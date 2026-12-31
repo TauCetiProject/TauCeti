@@ -34,8 +34,8 @@ the action of one element of `A`.
 * `IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`: over any commutative semiring `k`, if
   `A` maps onto each `End_k(T_j)` for finitely many pairwise non-isomorphic simple modules `T_j`
   that are finitely generated over `k`, then it maps onto `∏ j, End_k(T_j)`.
-* `IsSemisimpleRing.pi_lsmul_bijective_of_surjective`: if moreover `A` is semisimple and every
-  simple `A`-module is isomorphic to some `T_j`, then `A → ∏ j, End_k(T_j)` is bijective.
+* `IsSemisimpleRing.pi_lsmul_bijective_of_surjective`: if moreover `k` is a field, `A` is semisimple
+  and every simple `A`-module is isomorphic to some `T_j`, then `A → ∏ j, End_k(T_j)` is bijective.
 * `IsSemisimpleModule.exists_lsmul_eq_and_lsmul_eq_zero_of_surjective`: over any field, if `A`
   maps onto `End_k(S)` for a finite-dimensional simple module `S`, then every endomorphism of `S`
   is the action of an element killing a given non-isomorphic finite-dimensional simple module `T`.
@@ -75,15 +75,15 @@ theorem exists_forall_mem_smul_eq (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[
   have h : Pairwise fun i j => Subsingleton (T i →ₗ[R] T j) :=
     hT.mono fun _ _ => subsingleton_linearMap_of_isEmpty_linearEquiv
   let F : Module.End (Module.End R (⨁ i, T i)) (⨁ i, T i) :=
-    { toFun := DFinsupp.mapRange (fun i => f i) fun i => map_zero (f i)
-      map_add' := DFinsupp.mapRange_add _ _ fun i => map_add (f i)
+    { toFun := DirectSum.map fun i => (f i).toAddMonoidHom
+      map_add' := map_add _
       map_smul' φ x := by
         obtain ⟨g, rfl⟩ := (DirectSum.endRingEquivPi h).symm.surjective φ
-        refine DFinsupp.ext fun i => ?_
+        refine DirectSum.ext fun i => ?_
         rw [DirectSum.endRingEquivPi_symm_apply]
-        simpa [DirectSum.lmap_apply] using map_smul (f i) (g i) (x i) }
-  have hF (x : ⨁ i, T i) (i : ι) : F x i = f i (x i) :=
-    DFinsupp.mapRange_apply _ (fun i => map_zero (f i)) x i
+        simpa [DirectSum.lmap_apply, DirectSum.map_apply] using map_smul (f i) (g i) (x i) }
+  have hF (x : ⨁ i, T i) (i : ι) : F x i = f i (x i) := DirectSum.map_apply _ i x
+  -- Mathlib states this instance for `Π₀ i, T i`, which is the definition of `⨁ i, T i`.
   have : IsSemisimpleModule R (⨁ i, T i) := inferInstanceAs (IsSemisimpleModule R (Π₀ i, T i))
   obtain ⟨r, hr⟩ := jacobson_density F
     (Finset.univ.biUnion fun i => (s i).image (DirectSum.lof R ι T i))
@@ -95,19 +95,15 @@ theorem exists_forall_mem_smul_eq (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[
 
 end Density
 
-section Family
-
-variable {k A ι : Type*} [CommSemiring k] [Ring A] [Algebra k A] [Finite ι] {T : ι → Type*}
-  [∀ i, AddCommGroup (T i)] [∀ i, Module k (T i)]
-  [∀ i, Module A (T i)] [∀ i, IsScalarTower k A (T i)] [∀ i, IsSimpleModule A (T i)]
-  [∀ i, Module.Finite k (T i)]
-
 /-- **Jacobson density for simple modules with surjective action maps.** Let `T_i` be finitely many
 pairwise non-isomorphic simple `A`-modules, finitely generated over `k`, such that each action map
 `A → End_k(T_i)` is surjective. Then `A → ∏ i, End_k(T_i)` is surjective: any family of `k`-linear
 endomorphisms is the action of one element. Over an algebraically closed field the surjectivity of
 each action map is Burnside's theorem, and this is `IsSemisimpleModule.exists_forall_lsmul_eq`. -/
-theorem exists_forall_lsmul_eq_of_surjective (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[A] T j))
+theorem exists_forall_lsmul_eq_of_surjective {k A ι : Type*} [CommSemiring k] [Ring A] [Algebra k A]
+    [Finite ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)] [∀ i, Module k (T i)] [∀ i, Module A (T i)]
+    [∀ i, IsScalarTower k A (T i)] [∀ i, IsSimpleModule A (T i)] [∀ i, Module.Finite k (T i)]
+    (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[A] T j))
     (hs : ∀ i, Function.Surjective (Algebra.lsmul k k (T i) : A →ₐ[k] Module.End k (T i)))
     (f : ∀ i, Module.End k (T i)) : ∃ a : A, ∀ i, Algebra.lsmul k k (T i) a = f i := by
   choose b hb using fun i => hs i (f i)
@@ -119,8 +115,16 @@ theorem exists_forall_lsmul_eq_of_surjective (hT : Pairwise fun i j => IsEmpty (
   rw [← hb i]
   simpa using ha i x hx
 
+variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
+
+section Family
+
+variable {ι : Type*} [Finite ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)] [∀ i, Module k (T i)]
+  [∀ i, Module A (T i)] [∀ i, IsScalarTower k A (T i)] [∀ i, IsSimpleModule A (T i)]
+  [∀ i, FiniteDimensional k (T i)]
+
 /-- **The split Wedderburn isomorphism.** Let `T_i` be a complete finite family of pairwise
-non-isomorphic simple modules of a semisimple `k`-algebra `A`, finitely generated over `k`, such
+non-isomorphic simple modules of a semisimple `k`-algebra `A`, finite-dimensional over `k`, such
 that each action map `A → End_k(T_i)` is surjective. Then `A → ∏ i, End_k(T_i)` is bijective. -/
 theorem _root_.IsSemisimpleRing.pi_lsmul_bijective_of_surjective [IsSemisimpleRing A]
     (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[A] T j))
@@ -139,8 +143,6 @@ theorem _root_.IsSemisimpleRing.pi_lsmul_bijective_of_surjective [IsSemisimpleRi
   rwa [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one, Submodule.Quotient.mk_eq_zero] at hz
 
 end Family
-
-variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
 
 /-- **Jacobson density for a simple module against another one.** Let `S` and `T` be
 non-isomorphic simple `A`-modules, finite-dimensional over `k`, such that the action map
