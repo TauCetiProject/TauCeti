@@ -312,7 +312,9 @@ noncomputable def toComod : M ⥤ Comod Dᴹᵒᵖ c.pt.X :=
 
 /-- The underlying functor of `E.toComod ι c` is `F ⋙ ι`, with values in the monoidal opposite. -/
 theorem toComod_comp_forget : E.toComod ι c ⋙ Comod.forget Dᴹᵒᵖ c.pt.X = F ⋙ ι ⋙ mopFunctor D :=
-  (rfl)
+  -- By `glue_comp_forget`, the left side is `(F ⋙ mopFunctor A) ⋙ ι.opMop`. By `Functor.opMop_obj`
+  -- and `Functor.opMop_map`, which hold by definition, this has the values of the right side.
+  ((E.comodExhaustion.map ι.opMop).glue_comp_forget c).trans rfl
 
 /-- The underlying object of the comodule attached to `X` is `ι.obj (F.obj X)`. -/
 @[simp]

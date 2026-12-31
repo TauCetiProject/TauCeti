@@ -138,12 +138,12 @@ theorem essImage_mapComod_iff [F.Full] [F.Faithful] (N : Comod D (F.obj K)) :
   refine ⟨fun ⟨M, ⟨e⟩⟩ => ⟨M.X, ⟨(Comod.forget D (F.obj K)).mapIso e⟩⟩, fun ⟨X, ⟨e⟩⟩ => ?_⟩
   -- Transport the comodule structure to `F.obj X`, and lift its coaction `d` along `F`.
   let d : F.obj X ⟶ F.obj K ⊗ F.obj X := (N.transport e).coact
-  -- The counit and the comultiplication of `F.obj K` are the images of those of `K`.
+  -- The axioms for `N.transport e`, whose underlying object is `F.obj X`, by `Comod.transport_X`.
   have hd₁ : d ≫ (F.map ε[K] ≫ η F) ▷ F.obj X = (λ_ (F.obj X)).inv :=
-    Comod.coact_counit_self (N.transport e)
+    obj.ε_def F K ▸ Comod.coact_counit_self (N.transport e)
   have hd₂ : d ≫ (F.map Δ[K] ≫ δ F K K) ▷ F.obj X =
       d ≫ F.obj K ◁ d ≫ (α_ (F.obj K) (F.obj K) (F.obj X)).inv :=
-    Comod.coact_comul_self (N.transport e)
+    obj.Δ_def F K ▸ Comod.coact_comul_self (N.transport e)
   obtain ⟨c, hc⟩ := F.map_surjective (d ≫ LaxMonoidal.μ F K X)
   replace hc : F.map c ≫ δ F K X = d := by simp [hc]
   let M : Comod C K :=
