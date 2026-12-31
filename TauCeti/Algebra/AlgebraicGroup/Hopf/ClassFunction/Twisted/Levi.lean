@@ -81,8 +81,8 @@ variable {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
 /-- If `σ` fixes the cocharacter `l`, then a twisted class function that vanishes on `Z(l)` vanishes
 on `P(l)`. -/
-theorem apply_eq_zero_of_mem_twistedClassFunctions_of_mem_leviDefiningHopfIdeal_of_mem_parabolic (hl : l.comp σ = l)
-    (hf : f ∈ twistedClassFunctions σ) (h : f ∈ leviDefiningHopfIdeal l)
+theorem apply_eq_zero_of_mem_twistedClassFunctions_of_mem_leviDefiningHopfIdeal_of_mem_parabolic
+    (hl : l.comp σ = l) (hf : f ∈ twistedClassFunctions σ) (h : f ∈ leviDefiningHopfIdeal l)
     {A : Type*} [CommRing A] [Algebra R A] {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) :
     g.ofConv f = 0 := by
   rw [← limit_ofConv_of_mem_twistedClassFunctions hl hf ⟨g, hg⟩]
