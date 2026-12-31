@@ -29,8 +29,9 @@ In the namespace `TauCeti.SymplecticSimilitude`:
   `splitRootDatum_root`, `splitRootDatum_coroot`, `splitRootDatum_toLinearMap_latticeEquiv` and
   `splitRootDatum_reflectionPerm`.
 * `splitRootDatumEquiv`: the equivalence from `TauCeti.gspRootDatum` to `splitRootDatum`; it gives
-  the reducedness of `splitRootDatum` and its base `splitBase`, with `splitBase_isPos_iff` and the
-  numbering `splitBaseSupportEquiv` of its members.
+  the reducedness of `splitRootDatum` and its base `splitBase`, with
+  `gspBase_map_splitRootDatumEquiv`, `splitBase_map_symm_splitRootDatumEquiv`, `splitBase_isPos_iff`
+  and the numbering `splitBaseSupportEquiv` of its members.
 * `coe_pointsMulEquiv_corootPoints`: the coroots on points.
 * `rootGroups`: the system of root groups of `GSp₂ₘ`.
 * `rootGroups_rootVector`: the root vectors of `GSp₂ₘ` are the images of those of `Sp₂ₘ`, with
@@ -189,6 +190,18 @@ theorem splitRootDatumEquiv_coweightMap :
     (splitRootDatumEquiv.{u} m).coweightMap = LinearMap.id :=
   (rfl)
 
+/-- On characters, the linear equivalence of `splitRootDatumEquiv` is `latticeEquiv`. -/
+@[simp]
+theorem splitRootDatumEquiv_weightEquiv :
+    (splitRootDatumEquiv.{u} m).weightEquiv = latticeEquiv m :=
+  LinearEquiv.ext fun x ↦ by simp
+
+/-- On cocharacters, the linear equivalence of `splitRootDatumEquiv` is the identity. -/
+@[simp]
+theorem splitRootDatumEquiv_coweightEquiv :
+    (splitRootDatumEquiv.{u} m).coweightEquiv = .refl ℤ _ :=
+  LinearEquiv.ext fun y ↦ by simp
+
 /-- `splitRootDatumEquiv` keeps the indices of the roots. -/
 @[simp]
 theorem splitRootDatumEquiv_indexEquiv :
@@ -203,6 +216,18 @@ instance instIsReducedSplitRootDatum : (splitRootDatum.{u} m).IsReduced :=
 `TauCeti.gspBase`. -/
 noncomputable def splitBase : (splitRootDatum.{u} m).Base :=
   (gspBase m).map (splitRootDatumEquiv m)
+
+/-- `splitRootDatumEquiv` carries `TauCeti.gspBase` to `splitBase`. -/
+@[simp]
+theorem gspBase_map_splitRootDatumEquiv :
+    (gspBase.{u} m).map (splitRootDatumEquiv m) = splitBase m :=
+  (rfl)
+
+/-- The inverse of `splitRootDatumEquiv` carries `splitBase` to `TauCeti.gspBase`. -/
+@[simp]
+theorem splitBase_map_symm_splitRootDatumEquiv :
+    (splitBase.{u} m).map (RootPairing.Equiv.symm _ _ (splitRootDatumEquiv m)) = gspBase m := by
+  rw [splitBase, RootPairing.Base.map_symm_map]
 
 /-- The simple roots of `splitBase` have the same indices as those of `TauCeti.gspBase`. -/
 @[simp]
