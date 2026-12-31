@@ -191,12 +191,12 @@ theorem filledHull_eq_self
 
 /-- **An open set with preconnected frontier has no holes**, in a preconnected space: if the
 complement of `K` is unbounded, filling `K` changes nothing. The complement is then preconnected
-(`TauCeti.isPreconnected_compl_of_isPreconnected_frontier`), so this is
+(`IsOpen.isPreconnected_compl_of_isPreconnected_frontier`), so this is
 `TauCeti.filledHull_eq_self`. A bounded open set of the plane whose frontier is a Jordan curve is
 the basic example. -/
 theorem filledHull_eq_self_of_isPreconnected_frontier [PreconnectedSpace E] (hK : IsOpen K)
     (hf : IsPreconnected (frontier K)) (hu : ¬ IsBounded Kᶜ) : filledHull K = K :=
-  filledHull_eq_self (isPreconnected_compl_of_isPreconnected_frontier hK hf) hu
+  filledHull_eq_self (hK.isPreconnected_compl_of_isPreconnected_frontier hf) hu
 
 /-- **A preconnected set that a set cuts off from infinity lies in its filled hull.** If `S` is
 preconnected and disjoint from `K`, then `S` lies in a single connected component of `Kᶜ`; meeting

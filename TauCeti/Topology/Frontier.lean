@@ -116,7 +116,7 @@ let alone a holomorphic map.
   closure of a subset exactly where it meets that subset's frontier.
 * `TauCeti.closure_subset_interior_of_subset_of_disjoint_frontier` — the closure of a subset
   lies in the larger set's interior when the two frontiers are disjoint.
-* `TauCeti.frontier_subset_frontier_union_of_disjoint_closure` — the frontier of one of two
+* `Disjoint.frontier_subset_frontier_union_of_disjoint_closure` — the frontier of one of two
   separated sets lies in the frontier of their union.
 * `IsClosed.forall_mem_of_forall_mem_closure_interior` — a property holds on a closed set once
   it holds on its frontier and follows, on the closure of its interior, from holding on the
@@ -329,7 +329,7 @@ theorem closure_subset_interior_of_subset_of_disjoint_frontier {B C : Set X}
 
 /-- If neither of two sets `B` and `C` meets the closure of the other, then the frontier of `C` lies
 in the frontier of `B ∪ C`. -/
-theorem frontier_subset_frontier_union_of_disjoint_closure {B C : Set X}
+theorem _root_.Disjoint.frontier_subset_frontier_union_of_disjoint_closure {B C : Set X}
     (hB : Disjoint (closure B) C) (hC : Disjoint B (closure C)) :
     frontier C ⊆ frontier (B ∪ C) := by
   refine fun x hx ↦ ⟨closure_mono subset_union_right hx.1, fun hi ↦ hx.2 ?_⟩

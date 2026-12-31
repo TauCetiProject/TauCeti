@@ -46,7 +46,7 @@ in one component of `bᶜ`, but in different components of `(a ∪ b)ᶜ`.
 
 * `IsPreconnected.inter_of_disjoint_frontier`: in a unicoherent, locally connected space, two
   preconnected sets with disjoint frontiers have a preconnected intersection.
-* `TauCeti.mem_connectedComponentIn_compl_union`: the Phragmén–Brouwer property.
+* `Disjoint.mem_connectedComponentIn_compl_union`: the Phragmén–Brouwer property.
 * `IsPreconnected.compl_union`: in a unicoherent, locally connected space, the union of two sets
   with disjoint frontiers and preconnected complements has a preconnected complement.
 * `IsPreconnected.inter_of_isOpen_of_union_eq_univ`: two open preconnected sets covering a
@@ -92,9 +92,6 @@ private theorem TauCeti.disjoint_of_frontier_connectedComponentIn_compl_subset
       ⟨z, hz, mem_connectedComponentIn hze⟩ hw
     have hzw : c z = c w := connectedComponentIn_eq hwz
     exact ⟨connectedComponentIn_subset _ _ hwz, by rw [hzw]⟩
-  have hnhds {z : X} {o : Set X} (ho : o ∈ 𝓝 z) : ∃ n ∈ 𝓝 z, n ⊆ o ∧ IsPreconnected n :=
-    ⟨_, connectedComponentIn_mem_nhds ho, connectedComponentIn_subset _ _,
-      isPreconnected_connectedComponentIn⟩
   -- The components of `eᶜ` with frontier in `frontier s` form a set that is open and closed in `s`.
   let u := {w | w ∈ eᶜ ∧ frontier (c w) ⊆ frontier s}
   refine disjoint_left.2 fun x hx hxe ↦ ((hs.induction₂ (fun z w ↦ z ∈ u ↔ w ∈ u) (fun z hz ↦ ?_)
@@ -107,8 +104,9 @@ private theorem TauCeti.disjoint_of_frontier_connectedComponentIn_compl_subset
     have hsq {w : X} (hw : w ∈ s) (hwt : w ∈ interior t) (hwp : w ∉ p) : w ∈ q :=
       (hpq.le ⟨hw, interior_subset hwt⟩).resolve_left hwp
     have hzq : z ∈ q := hsq hz hzt (disjoint_right.1 hq hzf.2.1)
-    obtain ⟨n, hzn, hn, hnc⟩ := hnhds (Filter.inter_mem (isOpen_interior.mem_nhds hzt)
-      (isClosed_closure.isOpen_compl.mem_nhds (disjoint_right.1 hp hzq)))
+    obtain ⟨n, hzn, hnc, hn⟩ := locallyConnectedSpace_iff_connected_subsets.1 inferInstance z _
+      (Filter.inter_mem (isOpen_interior.mem_nhds hzt)
+        (isClosed_closure.isOpen_compl.mem_nhds (disjoint_right.1 hp hzq)))
     have hnt := disjoint_interior_frontier.mono_left (hn.trans inter_subset_left)
     filter_upwards [nhdsWithin_le_nhds hzn, self_mem_nhdsWithin] with w hw hws
     have hwq : w ∈ q := hsq hws (hn hw).1 fun h ↦ (hn hw).2 (subset_closure h)
@@ -118,7 +116,7 @@ private theorem TauCeti.disjoint_of_frontier_connectedComponentIn_compl_subset
       fun h ↦ ⟨hqe hzq, (hside z).elim id fun hct ↦
         (key hnc hnt hz' hw (hqe hzq) hct).2.2 h.2⟩⟩
   · -- Otherwise a connected neighbourhood of `z` misses the frontiers of all these components.
-    obtain ⟨n, hzn, hn, hnc⟩ := hnhds
+    obtain ⟨n, hzn, hnc, hn⟩ := locallyConnectedSpace_iff_connected_subsets.1 inferInstance z _
       ((isClosed_frontier.inter isClosed_frontier).isOpen_compl.mem_nhds hzf)
     have hcq (w : X) : frontier (c w) ⊆ frontier q :=
       (frontier_connectedComponentIn_compl_subset_frontier w).trans he
@@ -142,7 +140,7 @@ theorem IsPreconnected.inter_of_disjoint_frontier (hs : IsPreconnected s) (ht : 
   -- The frontier of a component of `eᶜ`, where `e` is the component of `x` in `qᶜ`, is preconnected
   -- and lies in `frontier s ∪ frontier t`.
   have hqst : frontier q ⊆ frontier s ∪ frontier t :=
-    (frontier_subset_frontier_union_of_disjoint_closure hp hq).trans <| hpq ▸
+    (hp.frontier_subset_frontier_union_of_disjoint_closure hq).trans <| hpq ▸
       (frontier_inter_subset s t).trans (union_subset_union inter_subset_left inter_subset_right)
   have hside w := (isPreconnected_iff_subset_of_fully_disjoint_closed isClosed_frontier).1
     (isPreconnected_connectedComponentIn.frontier_connectedComponentIn_compl w) _ _
@@ -159,7 +157,7 @@ theorem IsPreconnected.inter_of_disjoint_frontier (hs : IsPreconnected s) (ht : 
 sets with disjoint frontiers, for instance disjoint closed sets. If two points lie in the same
 connected component of `aᶜ` and in the same connected component of `bᶜ`, then they lie in the same
 connected component of `(a ∪ b)ᶜ`. -/
-theorem TauCeti.mem_connectedComponentIn_compl_union (hab : Disjoint (frontier a) (frontier b))
+theorem Disjoint.mem_connectedComponentIn_compl_union (hab : Disjoint (frontier a) (frontier b))
     (hya : y ∈ connectedComponentIn aᶜ x) (hyb : y ∈ connectedComponentIn bᶜ x) :
     y ∈ connectedComponentIn (a ∪ b)ᶜ x := by
   have hxa : x ∈ aᶜ := connectedComponentIn_nonempty_iff.1 ⟨y, hya⟩
