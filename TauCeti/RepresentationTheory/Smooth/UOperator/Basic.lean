@@ -48,14 +48,11 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
 
 ## Main results
 
-* `Representation.uOperator_uOperator_apply`: `U_t (U_{t'} v) = U_{t t'} v` for `v ∈ V^C`, when
-  `C` splits along `t` and `t'`.
+* `Representation.uOperator_uOperator_apply`, `Representation.invariantsUOperator_mul`:
+  `U_t (U_{t'} v) = U_{t t'} v` for `v ∈ V^C`, when `C` splits along `t` and `t'`.
 * `Representation.uOperator_mul_mul_apply_of_mem`, `Representation.uOperator_apply_of_forall_mem`,
   `Representation.uOperator_smoothAverage_apply`: on `V^C`, `U_t` depends only on `C t C`,
   `U_t v = ρ(t) v` when `t⁻¹ C t ⊆ C`, and `U_t (e_C v) = U_t v` when `t C t⁻¹ ⊆ C`.
-* `Representation.uOperator_mul_left_apply_of_mem_normalizer`,
-  `Representation.invariantsUOperator_mul_mul_eq_zero_iff`: elements normalising `C` factor out of
-  `U_t`, so they do not affect whether it vanishes on `V^C`.
 * `Representation.commute_uOperator`: an endomorphism commuting with the action commutes with
   every `U_t`.
 * `Representation.uOperator_apply_eq_inverse_relIndex_smul_finsum`: for `C ∩ t C t⁻¹` open in
@@ -141,13 +138,6 @@ theorem uOperator_mul_right_apply (t g : G) (v : V) :
     ρ.uOperator C hC (t * g) v = ρ.uOperator C hC t (ρ g v) := by
   rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp]
 
-/-- An element `g` that normalises `C` factors out on the left: `U_{g t} v = ρ(g) (U_t v)`. -/
-theorem uOperator_mul_left_apply_of_mem_normalizer {g : G}
-    (hg : g ∈ Subgroup.normalizer (C : Set G)) (t : G) (v : V) :
-    ρ.uOperator C hC (g * t) v = ρ g (ρ.uOperator C hC t v) := by
-  rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp,
-    smoothAverage_apply_comm_of_mem_normalizer ρ C hC hg]
-
 /-- On `V^C`, `U_t` depends only on the double coset `C t C`. -/
 theorem uOperator_mul_mul_apply_of_mem {c c' : G} (hc : c ∈ C) (hc' : c' ∈ C) (t : G) {v : V}
     (hv : v ∈ invariants (ρ.comp C.subtype)) :
@@ -218,25 +208,20 @@ theorem coe_invariantsUOperator_apply (t : G) (v : invariants (ρ.comp C.subtype
     (ρ.invariantsUOperator C hC t v : V) = ρ.uOperator C hC t v :=
   (rfl)
 
-/-- Whether `U_t` vanishes on `V^C` does not change when `t` is multiplied on both sides by elements
-that normalise `C`. -/
-theorem invariantsUOperator_mul_mul_eq_zero_iff {g g' : G}
-    (hg : g ∈ Subgroup.normalizer (C : Set G)) (hg' : g' ∈ Subgroup.normalizer (C : Set G))
-    (t : G) :
-    ρ.invariantsUOperator C hC (g * t * g') = 0 ↔ ρ.invariantsUOperator C hC t = 0 := by
-  have key (v : V) : ρ.uOperator C hC (g * t * g') v = 0 ↔ ρ.uOperator C hC t (ρ g' v) = 0 := by
-    rw [uOperator_mul_right_apply, uOperator_mul_left_apply_of_mem_normalizer ρ C hC hg,
-      map_eq_zero_iff _ (ρ.apply_bijective g).1]
-  simp only [LinearMap.ext_iff, Subtype.ext_iff, coe_invariantsUOperator_apply,
-    LinearMap.zero_apply, ZeroMemClass.coe_zero, key, Subtype.forall]
-  refine ⟨fun H v hv ↦ ?_, fun H v hv ↦ H _ (apply_mem_invariants_of_mem_normalizer hg' hv)⟩
-  simpa using H _ (apply_mem_invariants_of_mem_normalizer (inv_mem hg') hv)
-
 /-- On `V^C`, `U_1` is the identity. -/
 @[simp]
 theorem invariantsUOperator_one : ρ.invariantsUOperator C hC 1 = 1 := by
   ext v
   exact ρ.uOperator_one_apply C hC v.property
+
+/-- **Multiplicativity of the operators `U_t` on `V^C`.** If every `c ∈ C` factors as `c = a * b`
+with `t a t⁻¹ ∈ C` and `t'⁻¹ b t' ∈ C`, then `U_{t t'} = U_t ∘ U_{t'}` on `V^C`. -/
+theorem invariantsUOperator_mul {t t' : G}
+    (h : ∀ c ∈ C, ∃ a b : G, c = a * b ∧ t * a * t⁻¹ ∈ C ∧ t'⁻¹ * b * t' ∈ C) :
+    ρ.invariantsUOperator C hC (t * t') =
+      ρ.invariantsUOperator C hC t * ρ.invariantsUOperator C hC t' := by
+  ext v
+  exact (ρ.uOperator_uOperator_apply C hC h v.property).symm
 
 /-- **Powers of `U_t`.** Suppose that every `c ∈ C` factors as `c = a * b` with `t a t⁻¹ ∈ C` and
 `t⁻ᵏ b tᵏ ∈ C` for all `k`. Then the `k`-th power of `U_t` on `V^C` is the operator of `tᵏ`. -/
@@ -246,12 +231,10 @@ theorem invariantsUOperator_pow {t : G}
   induction k with
   | zero => rw [pow_zero, pow_zero, invariantsUOperator_one]
   | succ k ih =>
-    ext v
-    rw [pow_succ', ih, mul_apply_eq_comp, coe_invariantsUOperator_apply,
-      coe_invariantsUOperator_apply, coe_invariantsUOperator_apply, pow_succ']
-    exact ρ.uOperator_uOperator_apply C hC (fun c hc ↦
+    rw [pow_succ', ih, pow_succ', invariantsUOperator_mul]
+    exact fun c hc ↦
       let ⟨a, b, hab, ha, hb⟩ := h c hc
-      ⟨a, b, hab, ha, hb k⟩) v.property
+      ⟨a, b, hab, ha, hb k⟩
 
 /-- **The operators `U_t` as a monoid homomorphism.** For a submonoid `T` of `G` such that every
 pair `t, t' ∈ T` splits `C` (every `c ∈ C` is `a * b` with `t a t⁻¹ ∈ C` and
@@ -262,9 +245,7 @@ noncomputable def uOperatorHom (T : Submonoid G)
     T →* Module.End A (invariants (ρ.comp C.subtype)) where
   toFun t := ρ.invariantsUOperator C hC t
   map_one' := ρ.invariantsUOperator_one C hC
-  map_mul' t t' := by
-    ext v
-    exact (ρ.uOperator_uOperator_apply C hC (hT t t.property t' t'.property) v.property).symm
+  map_mul' t t' := ρ.invariantsUOperator_mul C hC (hT t t.property t' t'.property)
 
 @[simp]
 theorem uOperatorHom_apply (T : Submonoid G)

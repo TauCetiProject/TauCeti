@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
+import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -48,6 +49,9 @@ they apply to every model of the Jacquet module.
 
 ## Main results
 
+* `Representation.isNilpotent_invariantsUOperator`: if `V^K` is finitely generated and contained in
+  `V(N)`, the powers of `t` contract `N` into `K`, and `U_t ^ m = U_{t ^ m}` on `V^K` for all `m`,
+  then `U_t` is nilpotent on `V^K`.
 * `Representation.IntertwiningMap.map_uOperator_apply`: `pr (U v) = a (pr v)` on `V^K`.
 * `Representation.IntertwiningMap.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero`:
   the kernel of `pr` on `V^K`.
@@ -107,6 +111,23 @@ theorem eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer
   | smul r x _ hx =>
     filter_upwards [hx] with k h
     rw [map_smul, h, smul_zero]
+
+/-- **Contracting elements act nilpotently if the coinvariants vanish.** Suppose that `V^K` is
+finitely generated and contained in the span `V(N)` of the vectors `n v - v` with `n ∈ N`, for
+instance because the coinvariants `V_N` are zero. Suppose that conjugation by `t ^ m` carries each
+element of `N` into `K` for all large `m`, and that the powers of `U_t` are the operators of the
+powers of `t` (see `Representation.invariantsUOperator_pow` and `Representation.uOperatorHom`). Then
+`U_t` is nilpotent on `V^K`. -/
+theorem isNilpotent_invariantsUOperator [Module.Finite A (invariants (ρ.comp K.subtype))]
+    (hK : TauCeti.HasUnitProOrder A K)
+    (hN : invariants (ρ.comp K.subtype) ≤ Coinvariants.ker (ρ.comp N.subtype)) {t : G}
+    (ht : ∀ n ∈ N, ∀ᶠ m : ℕ in atTop, t ^ m * n * (t ^ m)⁻¹ ∈ K)
+    (hpow : ∀ m : ℕ, ρ.invariantsUOperator K hK t ^ m = ρ.invariantsUOperator K hK (t ^ m)) :
+    IsNilpotent (ρ.invariantsUOperator K hK t) := by
+  refine Module.End.isNilpotent_iff_of_finite.2 fun v ↦ ?_
+  obtain ⟨m, hm⟩ :=
+    (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hK ht (hN v.property)).exists
+  exact ⟨m, Subtype.ext (by simpa [hpow] using hm)⟩
 
 namespace IntertwiningMap
 
