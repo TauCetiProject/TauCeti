@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Character
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Algebra.Lie.Semisimple.Basic
+public import TauCeti.Algebra.Lie.CharacterTwist
 public import TauCeti.Algebra.Lie.Matrix.Single
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -62,6 +63,8 @@ sits *inside* the derived ideal and the two are not complementary.
   `TauCeti.derivedSeries_one_toLieSubalgebra_eq_sl` reads this as `LieAlgebra.SpecialLinear.sl n R`.
 * `LieAlgebra.SpecialLinear.mem_sl_iff`: membership in `LieAlgebra.SpecialLinear.sl n R` is the
   vanishing of the trace.
+* `LieAlgebra.SpecialLinear.sl_toSubmodule`: the underlying submodule of
+  `LieAlgebra.SpecialLinear.sl n R` is the kernel of `Matrix.traceLinearMap`.
 * `TauCeti.isCompl_center_derivedSeries_one_matrix`: when `Fintype.card n` is invertible in `R`,
   the centre and the derived ideal are complementary submodules of `gl n R`.
 * `TauCeti.exists_sl_add_smul_one_eq`: every matrix is a trace-zero matrix plus a scalar matrix
@@ -98,6 +101,7 @@ namespace TauCeti
 open Matrix LieAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+attribute [local instance] isLieAbelian_of_commRing
 
 variable {R : Type*} {n : Type*} [DecidableEq n] [Fintype n]
 
@@ -213,6 +217,13 @@ theorem _root_.LieAlgebra.SpecialLinear.mem_sl_iff {A : Matrix n n R} :
     A ∈ LieAlgebra.SpecialLinear.sl n R ↔ A.trace = 0 := by
   rw [← slIdeal_toLieSubalgebra_eq_sl R n]
   exact mem_slIdeal_iff
+
+variable (R n) in
+/-- The underlying submodule of Mathlib's special linear Lie algebra `sl n R` is the kernel of the
+trace. -/
+theorem _root_.LieAlgebra.SpecialLinear.sl_toSubmodule :
+    (LieAlgebra.SpecialLinear.sl n R).toSubmodule = LinearMap.ker (Matrix.traceLinearMap n R R) :=
+  rfl
 
 variable (R n) in
 /-- The trace `gl n R → R`, a Lie algebra homomorphism since the trace of a commutator vanishes.
@@ -359,27 +370,22 @@ theorem exists_sl_add_smul_one_eq
       exact ⟨⟨X, hXsl⟩, r, (add_comm X (r • 1)).trans hZX⟩
 
 /-- **The trace twist of a representation** `f : gl n → A` in an associative algebra by a scalar
-`c`: the map `X ↦ f X + c · tr(X) · 1`. It is again a Lie algebra homomorphism because the trace
-kills every commutator and `1` is central. -/
+`c`: the map `X ↦ f X + c · tr(X) · 1`, the twist of `f` by the character `c · tr`. -/
 def glTraceTwistHom {A : Type*} [Ring A] [Algebra R A] (f : Matrix n n R →ₗ⁅R⁆ A) (c : R) :
-    Matrix n n R →ₗ⁅R⁆ A where
-  toFun X := f X + (c * X.trace) • 1
-  map_add' X Y := by
-    simp only [map_add, trace_add, mul_add, add_smul]
-    abel
-  map_smul' r X := by
-    simp only [map_smul, trace_smul, smul_eq_mul, RingHom.id_apply, smul_add, smul_smul,
-      mul_left_comm r c]
-  map_lie' {X Y} := by
-    rw [LieAlgebra.matrix_trace_commutator_zero, mul_zero, zero_smul, add_zero, LieHom.map_lie]
-    simp only [LieRing.of_associative_ring_bracket, add_mul, mul_add, smul_mul_assoc,
-      mul_smul_comm, one_mul, mul_one]
-    module
+    Matrix n n R →ₗ⁅R⁆ A :=
+  f.charTwist (c • traceLieCharacter R n)
+
+/-- The trace twist by `c` is the twist by the character `c · tr`. This makes the lemmas on
+`LieHom.charTwist`, such as `LieHom.charTwist_charTwist`, available for trace twists. -/
+theorem glTraceTwistHom_eq_charTwist {A : Type*} [Ring A] [Algebra R A]
+    (f : Matrix n n R →ₗ⁅R⁆ A) (c : R) :
+    glTraceTwistHom f c = f.charTwist (c • traceLieCharacter R n) :=
+  (rfl)
 
 @[simp]
 theorem glTraceTwistHom_apply {A : Type*} [Ring A] [Algebra R A] (f : Matrix n n R →ₗ⁅R⁆ A)
-    (c : R) (X : Matrix n n R) : glTraceTwistHom f c X = f X + (c * X.trace) • 1 :=
-  (rfl)
+    (c : R) (X : Matrix n n R) : glTraceTwistHom f c X = f X + (c * X.trace) • 1 := by
+  simp [glTraceTwistHom_eq_charTwist]
 
 variable (R n) in
 /-- The projection `A ↦ A - (tr A / card n) • 1` of `gl n R` onto `sl n R` along the scalar

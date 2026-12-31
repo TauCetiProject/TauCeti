@@ -36,7 +36,8 @@ every tame family trivial on the `q₁`-torsion of the residue fields is compati
   `chiM_apply_eq_one`.
 * `AdmissibleData.untwistedLiftChar` (`μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j`): the character of lift `j` at
   the trivial twist, `ThetaLift.untwistedLiftCharacter` of `χ₀`, `υ` and `χ_M`, with
-  `hasWeightTamePart_untwistedLiftChar` (weight `-κ_j`, tame part `ω ^ j`),
+  `hasWeightTamePart_untwistedLiftChar` (weight `-κ_j`, tame part `ω ^ j`), its form
+  `hasWeightTamePart_untwistedLiftChar_of_weight` for `υ` of arbitrary weight,
   `hasWeightTamePart_untwistedLiftChar_mul_untwistedLiftChar` (weight `-(κ_i + κ_j)`, tame part
   `ω ^ (i + j)`) and
   `untwistedLiftChar_add_div_untwistedLiftChar` (`μ_{i+n}⁰ / μ_i⁰ = (υ^{-Δ} χ_M)^n`, of weight
@@ -304,6 +305,14 @@ theorem hasWeightTamePart_chiM :
   simpa only [neg_zero, zero_mul, zpow_one] using
     (D.exists_hasWeightTamePart_auxiliaryResidueChar 0 1).choose_spec.2
 
+/-- The `k`-th power of `χ_M` has weight zero and tame part `ω ^ k` at the auxiliary places. -/
+theorem hasWeightTamePart_chiM_zpow (k : ℤ) :
+    (P.hostCMType s).HasWeightTamePart 0
+      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ k) (D.chiM ^ k) := by
+  have hψ := funext fun w : D.auxiliaryPrimePlaces ↦
+    Pi.pow_apply (fun u : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar u) k w
+  simpa only [← Pi.zero_def, smul_zero, hψ] using D.hasWeightTamePart_chiM.zpow k
+
 local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
   (GlobalNumberFields.ideleNormMap (maximalRealSubfield E) E))
 
@@ -340,6 +349,19 @@ theorem untwistedLiftChar_add_div_untwistedLiftChar (υ : U →ₜ* Circle) (i n
   ext y
   simp [pow_apply, div_apply, ContinuousMonoidHom.zpow_apply, pow_add, ← mul_assoc]
 
+/-- If `υ` has weight `e` and trivial tame part, `(υ ^ (-Δ) χ_M) ^ n` with `Δ = 2 (3 ^ e') ^ 8`
+has weight `-n Δ e` and tame part `ω ^ n`. -/
+theorem hasWeightTamePart_zpow_mul_chiM_pow_of_weight {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ) (n : ℕ) :
+    (P.hostCMType s).HasWeightTamePart
+      (fun w ↦ -((2 * n * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ) * e w)
+      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n)
+      ((υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ n) := by
+  convert ((hυ.zpow (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ)))).mul D.hasWeightTamePart_chiM).pow n
+    using 1
+  · funext w; simp; ring
+  · funext w; simp
+
 /-- If `υ` has weight one and trivial tame part, `(υ ^ (-Δ) χ_M) ^ n` with `Δ = 2 (3 ^ e') ^ 8`
 has weight `-n Δ` and tame part `ω ^ n`. -/
 theorem hasWeightTamePart_zpow_mul_chiM_pow {υ : U →ₜ* Circle}
@@ -347,7 +369,22 @@ theorem hasWeightTamePart_zpow_mul_chiM_pow {υ : U →ₜ* Circle}
     (P.hostCMType s).HasWeightTamePart (fun _ ↦ -((2 * n * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))
       (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n)
       ((υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ n) := by
-  convert ((hυ.zpow (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ)))).mul D.hasWeightTamePart_chiM).pow n
+  simpa only [Pi.one_apply, mul_one] using D.hasWeightTamePart_zpow_mul_chiM_pow_of_weight hυ n
+
+/-- If `υ` has weight `e` and trivial tame part, `μ_j⁰` has weight `-(w₀ + j Δ e)`, with `w₀` the
+initial lift weight and `Δ = 2 (3 ^ e') ^ 8`, and tame part `ω ^ j`. -/
+theorem hasWeightTamePart_untwistedLiftChar_of_weight {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ) (j : ℕ) :
+    (P.hostCMType s).HasWeightTamePart
+      (fun w ↦ -((D.initialLiftWeight (P.hostPlaceEquiv s w) : ℤ) +
+        (2 * j * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) * e w))
+      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
+      (D.untwistedLiftChar υ j) := by
+  have h : D.untwistedLiftChar υ j = D.chiZero *
+      (υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ j := by
+    ext x; simp [pow_apply, ContinuousMonoidHom.zpow_apply]
+  rw [h]
+  convert D.hasWeightTamePart_chiZero.mul (D.hasWeightTamePart_zpow_mul_chiM_pow_of_weight hυ j)
     using 1
   · funext w; simp; ring
   · funext w; simp
@@ -359,13 +396,9 @@ theorem hasWeightTamePart_untwistedLiftChar {υ : U →ₜ* Circle}
       (fun w ↦ -(D.liftWeight j (P.hostPlaceEquiv s w) : ℤ))
       (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ j)
       (D.untwistedLiftChar υ j) := by
-  have h : D.untwistedLiftChar υ j = D.chiZero *
-      (υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ j := by
-    ext x; simp [pow_apply, ContinuousMonoidHom.zpow_apply]
-  rw [h]
-  convert D.hasWeightTamePart_chiZero.mul (D.hasWeightTamePart_zpow_mul_chiM_pow hυ j) using 1
-  · funext w; simp [liftWeight_def]; ring
-  · funext w; simp
+  convert D.hasWeightTamePart_untwistedLiftChar_of_weight hυ j using 1
+  funext w
+  simp [liftWeight_def]
 
 /-- If `υ` has weight one and trivial tame part, `μ_i⁰ μ_j⁰` has weight `-(κ_i + κ_j)` and tame
 part `ω ^ (i + j)`. -/

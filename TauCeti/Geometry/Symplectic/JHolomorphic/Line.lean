@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
@@ -46,6 +48,8 @@ continuous.
   `TauCeti.equivRealProdCLM_I`.
 * `TauCeti.fderiv_comp_equivRealProdCLM_one` and `TauCeti.fderiv_comp_equivRealProdCLM_I`: read
   in the complex coordinate, the derivatives in the directions `1` and `i` are `∂s` and `∂t`.
+* `TauCeti.fderiv_comp_equivRealProdCLM_one_nonneg`: a function nondecreasing in `s` has
+  nonnegative derivative in the direction `1` of the complex coordinate.
 * `ContinuousLinearMap.norm_apply_stdComplexLineImag_sub_le`: the value of a map
   `A : ℝ × ℝ →L[ℝ] V` on `(0, 1)` is within `‖A - (σ, τ) ↦ τ X‖` of `X`.
 * `LinearMap.apply_stdComplexLine` and `ContinuousLinearMap.apply_stdComplexLine`: a real-linear
@@ -156,6 +160,15 @@ lemma fderiv_comp_equivRealProdCLM_I {E : Type*} [NormedAddCommGroup E] [NormedS
       fderiv ℝ u (Complex.equivRealProdCLM y) stdComplexLineImag := by
   rw [ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe, equivRealProdCLM_I]
+
+/-- If `a(s, t)` is nondecreasing in `s` and differentiable at the point of `y`, then, read in the
+complex coordinate `Complex.equivRealProdCLM`, its derivative at `y` in the direction `1` is
+nonnegative. -/
+lemma fderiv_comp_equivRealProdCLM_one_nonneg {a : ℝ × ℝ → ℝ} {y : ℂ}
+    (ha : DifferentiableAt ℝ a (Complex.equivRealProdCLM y)) (has : Monotone fun s ↦ a (s, y.im)) :
+    0 ≤ fderiv ℝ (a ∘ Complex.equivRealProdCLM) y 1 := by
+  rw [fderiv_comp_equivRealProdCLM_one, stdComplexLineReal_eq, fderiv_apply_mk_one_zero ha]
+  exact has.deriv_nonneg
 
 /-- Applying a map `A : ℝ × ℝ →L[ℝ] V` to `(0, 1)` and subtracting `X` costs at most the distance of
 `A` from `(σ, τ) ↦ τ X`. -/

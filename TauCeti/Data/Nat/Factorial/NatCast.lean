@@ -36,6 +36,7 @@ a power of `n` exceeds the corresponding falling factorial by at most the pairwi
 ## Main results
 
 * `Nat.cast_factorial_eq_zero_of_le`: `(m : R) = 0` with `0 < m ≤ k` gives `(k ! : R) = 0`.
+* `Nat.cast_two_pow_mul_factorial_ne_zero`: `(2 ^ n * n ! : R) ≠ 0` in characteristic zero.
 * `Nat.cast_factorial_le_pow_of_le`: `(n ! : R) ≤ M ^ n` when `(n : R) ≤ M`.
 * `Nat.cast_pow_succ_sub_descFactorial_succ_le`:
   `(n : R) ^ (k + 1) - (n)_{k + 1} ≤ ((k + 1).choose 2) * (n : R) ^ k` in an ordered ring.
@@ -54,11 +55,23 @@ namespace Nat
 
 variable {R : Type*} [Semiring R]
 
+/-- The factorial at the next odd index gains two factors, also after casting. -/
+theorem cast_factorial_two_mul_succ_add_one (n : ℕ) :
+    ((2 * (n + 1) + 1)! : R) = (2 * n + 3) * (2 * n + 2) * (2 * n + 1)! := by
+  rw [show 2 * (n + 1) + 1 = 2 * n + 3 by omega, factorial_succ, factorial_succ, ← mul_assoc]
+  push_cast
+  norm_num [add_assoc]
+
 /-- If `m` is positive and vanishes in `R`, so does the factorial of every `k ≥ m`. -/
 theorem cast_factorial_eq_zero_of_le {m k : ℕ} (hm : 0 < m) (hmR : (m : R) = 0) (hk : m ≤ k) :
     (k.factorial : R) = 0 := by
   simpa only [hmR, zero_dvd_iff] using
     (Nat.cast_dvd_cast (Nat.dvd_factorial hm hk) : (m : R) ∣ (k.factorial : R))
+
+/-- In a semiring of characteristic zero, `2 ^ n * n !` is nonzero. -/
+theorem cast_two_pow_mul_factorial_ne_zero [CharZero R] (n : ℕ) :
+    (2 ^ n * n.factorial : R) ≠ 0 := by
+  exact_mod_cast (Nat.mul_pos (Nat.two_pow_pos n) n.factorial_pos).ne'
 
 /-- In an ordered semiring, `n ! ≤ M ^ n` whenever `n ≤ M`. -/
 theorem cast_factorial_le_pow_of_le [PartialOrder R] [IsOrderedRing R] {n : ℕ} {M : R}

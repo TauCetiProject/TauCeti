@@ -29,6 +29,9 @@ The infimum of a function over a larger finite set is close to the infimum over 
 each value on the larger set is almost bounded below by a value on the smaller set. For a sequence,
 this bounds the variation of its running minimum by that of the sequence.
 
+A function taking exactly the two values `a` and `b` on a finite set has oscillation, the difference
+of its supremum and its infimum, equal to `|a - b|`.
+
 ## Main results
 
 * `WithBot.finset_sup_add`: `s.sup f + a = s.sup fun i ↦ f i + a`.
@@ -39,6 +42,8 @@ this bounds the variation of its running minimum by that of the sequence.
   there is `j ∈ s` with `f j ≤ f i + c`.
 * `Finset.abs_sub_inf'_range_sub_le`: the height of a sequence above its running minimum moves by at
   most twice as much as the sequence.
+* `Finset.sup'_sub_inf'_eq_abs_of_image_eq_pair`: `s.sup' hs f - s.inf' hs f = |a - b|` if the
+  values of `f` on `s` are exactly `a` and `b`.
 -/
 
 public section
@@ -90,6 +95,19 @@ theorem abs_sub_inf'_range_sub_le {α : Type*} [AddCommGroup α] [LinearOrder α
           (sub_le_of_abs_sub_le_left (h l hil (mem_range_succ_iff.1 hl)))⟩
   rw [sub_sub_sub_comm, two_nsmul]
   exact (abs_sub _ _).trans (add_le_add (h j hij le_rfl) hinf)
+
+/-- If the values of `f` on `s` are exactly `a` and `b`, the quotient of the supremum and the
+infimum of `f` over `s` is `|a / b|ₘ`. -/
+@[to_additive /-- If the values of `f` on `s` are exactly `a` and `b`, the difference of the
+supremum and the infimum of `f` over `s` is `|a - b|`. -/]
+theorem sup'_div_inf'_eq_mabs_of_image_eq_pair {G : Type*} [Group G] [LinearOrder G]
+    [MulLeftMono G] [MulRightMono G] {s : Finset ι} (hs : s.Nonempty) {f : ι → G} {a b : G}
+    (h : s.image f = {a, b}) : s.sup' hs f / s.inf' hs f = |a / b|ₘ := by
+  have hsup : s.sup' hs f = max a b := by
+    simpa [h] using (sup'_image (hs.image f) id).symm
+  have hinf : s.inf' hs f = min a b := by
+    simpa [h] using (inf'_image (hs.image f) id).symm
+  rw [hsup, hinf, max_div_min_eq_mabs']
 
 end Finset
 

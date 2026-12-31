@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Walk.InducedPath
 
 import TauCeti.Combinatorics.SimpleGraph.Clique.CliqueCoclique
 import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
@@ -144,15 +145,117 @@ theorem IsBerge.even_length_iff_of_isInducedPath (hG : G.IsBerge) {u v : V} {p q
   rw [Walk.length_append, Walk.length_reverse] at this
   exact Nat.even_add.1 this
 
-/-- In a Berge graph, a vertex outside an induced path of odd length at least three that is
-adjacent to both ends of the path is adjacent to some interior vertex of it. -/
+/-- In a Berge graph, a vertex adjacent to both ends of an induced path of odd length
+at least three is adjacent to some interior vertex of it. -/
 theorem IsBerge.exists_mem_interior_adj (hG : G.IsBerge) {u v x : V} {p : G.Walk u v}
-    (hp : p.IsInducedPath) (hodd : Odd p.length) (hl : 3 ≤ p.length) (hx : x ∉ p.support)
+    (hp : p.IsInducedPath) (hodd : Odd p.length) (hl : 3 ≤ p.length)
     (hux : G.Adj u x) (hvx : G.Adj v x) : ∃ y ∈ p.interior, G.Adj y x := by
+  have hx : x ∉ p.support := fun h ↦ by
+    have := hp.length_eq_two_of_mem_support h hux hvx
+    omega
   by_contra! hn
   have := hG.even_length_of_isHole (hp.isHole_concat_concat (by lia) hx hux hvx hn)
   rw [Walk.length_concat, Walk.length_concat] at this
   exact Nat.not_even_iff_odd.2 hodd (by simpa [Nat.even_add_one] using this)
+
+/-- In a Berge graph, if two nonadjacent vertices see only opposite ends of an odd induced
+path, every common neighbour lies outside the path and sees a vertex of it. -/
+theorem IsBerge.exists_mem_support_adj_of_odd_interval (hG : G.IsBerge)
+    {s t a b : V} {q : G.Walk s t} (hq : q.IsInducedPath)
+    (ho : Odd q.length) (hab : Gᶜ.Adj a b)
+    (hsa : G.Adj s a) (htb : G.Adj t b)
+    (hna : ∀ w ∈ q.support, G.Adj w a → w = s)
+    (hnb : ∀ w ∈ q.support, G.Adj w b → w = t)
+    {z : V} (hza : G.Adj z a) (hzb : G.Adj z b) :
+    z ∉ q.support ∧ ∃ w ∈ q.support, G.Adj w z := by
+  have hst := hq.isPath.nil_iff_eq.not.mp (Walk.not_nil_iff_lt_length.mpr ho.pos)
+  have hz : z ∉ q.support := fun h ↦ hst ((hna z h hza).symm.trans (hnb z h hzb))
+  have exclude {u v x : V} {p : G.Walk u v} (hp : p.IsPath) (hxu : x ≠ u) (hx : x ≠ v)
+      (h : ∀ w ∈ p.support, G.Adj w x → w = u) : x ∉ p.support := by
+    intro hm
+    obtain ⟨w, hw, hne⟩ := hp.exists_toSubgraph_adj_ne hm hxu hx u
+    exact hne (h w (Walk.mem_support_of_adj_toSubgraph hw.symm) hw.symm.adj_sub)
+  have ha := exclude hq.isPath hsa.ne.symm
+    (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ htb)) hna
+  have hb := exclude hq.reverse.isPath htb.ne.symm
+    (fun e ↦ ((G.compl_adj _ _).mp hab).2 (e.symm ▸ hsa.symm)) (by simpa using hnb)
+  rw [Walk.support_reverse, List.mem_reverse] at hb
+  have hpath := hq.cons_concat hsa.symm htb hab ha hb hna hnb
+  obtain ⟨w, hw, hadj⟩ := hG.exists_mem_interior_adj hpath
+    (by simpa [Nat.odd_add_one] using ho)
+    (by have := ho.pos; simp only [Walk.length_concat, Walk.length_cons]; omega)
+    hza.symm hzb.symm
+  rw [Walk.interior_cons_concat _ _ ha hb] at hw
+  exact ⟨hz, w, hw, hadj⟩
+
+/-- In a Berge graph, a vertex adjacent to every interior vertex of an odd antipath of
+length at least three is adjacent to at least one end. -/
+theorem IsBerge.adj_or_adj_of_odd_antipath (hG : G.IsBerge) {a b x : V}
+    {r : Gᶜ.Walk a b} (hr : r.IsInducedPath)
+    (ho : Odd r.length) (h₁ : r.length ≠ 1)
+    (hx : ∀ w ∈ r.interior, G.Adj x w) : G.Adj a x ∨ G.Adj b x := by
+  by_contra! hn
+  have hab : G.Adj a b := by
+    by_contra h
+    have hne := hr.isPath.nil_iff_eq.not.mp (Walk.not_nil_iff_lt_length.mpr ho.pos)
+    exact h₁ (hr.adj_iff_length_eq_one.mp ((G.compl_adj _ _).mpr ⟨hne, h⟩))
+  obtain ⟨w, hw, h⟩ := hG.compl.exists_mem_interior_adj hr ho
+    (by have := Nat.odd_iff.mp ho; omega)
+    ((G.compl_adj _ _).mpr ⟨fun (e : a = x) ↦ hn.2 (e ▸ hab.symm), hn.1⟩)
+    ((G.compl_adj _ _).mpr ⟨fun (e : b = x) ↦ hn.1 (e ▸ hab), hn.2⟩)
+  exact ((G.compl_adj _ _).mp h).2 (hx w hw).symm
+
+/-- In a Berge graph, two vertices each adjacent to every vertex of an even antipath
+of length at least two except its corresponding end must be adjacent to each other. -/
+theorem IsBerge.adj_of_even_antipath (hG : G.IsBerge) {a b x y : V}
+    {q : Gᶜ.Walk a b} (hq : q.IsInducedPath) (hl : 2 ≤ q.length) (he : Even q.length)
+    (hx : ∀ w ∈ q.support, G.Adj x w ↔ w ≠ a)
+    (hy : ∀ w ∈ q.support, G.Adj y w ↔ w ≠ b) : G.Adj x y := by
+  by_contra hxy
+  obtain ⟨_, _, _, hc⟩ := hq.exists_isHole_compl_of_adj_iff_ne
+    (Walk.not_nil_iff_lt_length.mpr (by omega)) hxy hx hy
+  exact Nat.not_odd_iff_even.mpr he (by
+    simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc)
+
+/-- In a Berge graph, an induced antipath between the second and penultimate vertices of
+an induced path of length at least three has odd length if both ends of the path see every
+interior vertex of the antipath. -/
+theorem IsBerge.odd_length_antipath_of_three_le_length (hG : G.IsBerge) {u v : V}
+    {p : G.Walk u v} (hp : p.IsInducedPath) (hl : 3 ≤ p.length)
+    {r : Gᶜ.Walk p.snd p.penultimate} (hr : r.IsInducedPath)
+    (hu : ∀ w ∈ r.interior, G.Adj u w) (hv : ∀ w ∈ r.interior, G.Adj v w) :
+    Odd r.length := by
+  have hnil : ¬p.Nil := Walk.not_nil_iff_lt_length.mpr (by omega)
+  have hus := p.adj_snd hnil
+  have htv := p.adj_penultimate hnil
+  have huv : ¬G.Adj u v := fun h ↦ by
+    have := hp.adj_iff_length_eq_one.mp h
+    omega
+  have hst : p.snd ≠ p.penultimate := fun h ↦ by
+    have := hp.isPath.getVert_injOn (by simp; omega) (by simp) h
+    omega
+  have hsv : ¬G.Adj p.snd v := by
+    have hn := (hp.adj_getVert_iff_succ (i := 1) (by omega) le_rfl).not.mpr (by omega)
+    simpa [Walk.snd] using hn
+  have hut : ¬G.Adj u p.penultimate := by
+    have hn := (hp.adj_getVert_iff_succ (i := 0) (j := p.length - 1)
+      (by omega) (by omega)).not.mpr (by omega)
+    simpa [Walk.penultimate] using hn
+  have hx : ∀ w ∈ r.support, G.Adj v w ↔ w ≠ p.snd := by
+    intro w hw
+    rcases Walk.mem_support_iff_eq_or_mem_interior.mp hw with rfl | rfl | hw
+    · simp [show ¬G.Adj v p.snd from fun h ↦ hsv h.symm]
+    · simp [htv.symm, hst.symm]
+    · simp [hv w hw, (Walk.mem_interior.mp hw).2.1]
+  have hy : ∀ w ∈ r.support, G.Adj u w ↔ w ≠ p.penultimate := by
+    intro w hw
+    rcases Walk.mem_support_iff_eq_or_mem_interior.mp hw with rfl | rfl | hw
+    · simp [hus, hst]
+    · simp [hut]
+    · simp [hu w hw, (Walk.mem_interior.mp hw).2.2]
+  obtain ⟨_, _, _, hc⟩ := hr.exists_isHole_compl_of_adj_iff_ne
+    (hr.isPath.nil_iff_eq.not.mpr hst) (fun h ↦ huv h.symm) hx hy
+  simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc
 
 /-- A graph is Berge exactly when every hole in it and in its complement has even length. -/
 theorem isBerge_iff_forall_isHole :

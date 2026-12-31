@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Measure.Map
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import TauCeti.MeasureTheory.Measure.Sub
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Integer-valued measures
@@ -121,21 +122,24 @@ theorem IsIntegerValued.nsmul (hμ : μ.IsIntegerValued) (n : ℕ) : (n • μ).
 set of finite total mass only finitely many summands have nonzero mass. -/
 theorem IsIntegerValued.sum {μ : ι → Measure X} (hμ : ∀ i, (μ i).IsIntegerValued) :
     (Measure.sum μ).IsIntegerValued := by
-  classical
   intro A hA hfin
   rw [Measure.sum_apply _ hA] at hfin ⊢
   have hi (i : ι) : μ i A < ∞ := (le_tsum (fun j => μ j A) i).trans_lt hfin
-  choose n hn using fun i => hμ i hA (hi i)
-  have hs : {i | μ i A ≠ 0}.Finite :=
-    (ENNReal.finite_const_le_of_tsum_ne_top hfin.ne one_ne_zero).subset
-      fun i hi => (hμ i).one_le_apply hi
-  refine ⟨∑ i ∈ hs.toFinset, n i, ?_⟩
-  rw [tsum_eq_sum (s := hs.toFinset) (fun i hi => by simpa using hi)]
-  simp [hn]
+  exact ENNReal.exists_tsum_eq_natCast (fun i => hμ i hA (hi i)) hfin.ne
 
 /-- Counting measure is integer-valued even on a space without measurable singletons. -/
 @[simp] theorem isIntegerValued_count : (count : Measure X).IsIntegerValued :=
   IsIntegerValued.sum fun x => isIntegerValued_dirac x
+
+/-- An integer-valued measure of total mass at most one gives every set mass `0` or `1`. -/
+theorem IsIntegerValued.isZeroOneMeasure (hμ : μ.IsIntegerValued) (h : μ Set.univ ≤ 1) :
+    IsZeroOneMeasure μ where
+  zero_one₀ A hA := by
+    have hA1 : μ A ≤ 1 := (measure_mono (Set.subset_univ A)).trans h
+    obtain ⟨n, hn⟩ := hμ.exists_eq_natCast hA (hA1.trans_lt ENNReal.one_lt_top)
+    rw [hn, Nat.cast_eq_zero, Nat.cast_eq_one]
+    rw [hn, Nat.cast_le_one] at hA1
+    lia
 
 /-- Restricting to any set preserves integrality. -/
 theorem IsIntegerValued.restrict (hμ : μ.IsIntegerValued) {A : Set X} :
@@ -194,19 +198,11 @@ theorem isIntegerValued_of_isPiSystem {S : Set (Set X)}
     refine ⟨m - n, ?_⟩
     rw [measure_compl hs (measure_ne_top _ _), hm, hn, ENNReal.natCast_sub]
   | iUnion s hd hs ih =>
-    choose n hn using ih
     have hfin : (∑' i, μ (s i)) ≠ ∞ := by
       rw [← measure_iUnion hd hs]
       exact measure_ne_top _ _
-    have hsupport : {i | μ (s i) ≠ 0}.Finite :=
-      (ENNReal.finite_const_le_of_tsum_ne_top hfin one_ne_zero).subset fun i hi => by
-        simp only [Set.mem_ofPred_eq] at hi ⊢
-        rw [hn i] at hi ⊢
-        exact_mod_cast Nat.one_le_iff_ne_zero.2 (by simpa using hi)
-    refine ⟨∑ i ∈ hsupport.toFinset, n i, ?_⟩
-    rw [measure_iUnion hd hs,
-      tsum_eq_sum (s := hsupport.toFinset) (fun i hi => by simpa using hi)]
-    simp [hn]
+    rw [measure_iUnion hd hs]
+    exact ENNReal.exists_tsum_eq_natCast ih hfin
 
 /-- Integrality can be checked on the restrictions to any countable cover.
 The cover need not be disjoint or measurable. -/

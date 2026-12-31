@@ -28,7 +28,10 @@ invariant target and equivariant inverse (`OpenPartialHomeomorph.symm_map_smul_o
 special case of `PartialEquiv.symm_map_of_intertwines`), and
 invariant restriction preserves equivariance (`OpenPartialHomeomorph.restrInvariant_map_smul`).
 For a jointly continuous action, the pairs `(w, g)` for which `χ (g • χ.symm w)` is defined form
-an open set (`OpenPartialHomeomorph.isOpen_setOf_mem_target_smul_symm_mem_source`).
+an open set (`OpenPartialHomeomorph.isOpen_setOf_mem_target_smul_symm_mem_source`). If every
+invariant open set contains full preimages under maps `p₁` and `p₂` intertwined by an equivariant
+`e`, so do the source and the target of `e`, over a common open set
+(`OpenPartialHomeomorph.exists_isOpen_preimage_subset_source_target`).
 -/
 
 public section
@@ -82,6 +85,28 @@ theorem isOpen_setOf_mem_target_smul_symm_mem_source {M Y : Type*} [SMul M X]
     continuous_snd.continuousOn.fun_smul (e.continuousOn_symm.comp continuous_fst.continuousOn
       (mapsTo_preimage _ _))
   exact hc.isOpen_inter_preimage (e.open_target.preimage continuous_fst) e.open_source
+
+/-- **An equivariant open partial homeomorphism contains full preimages.** Let `e : X → Y` be
+equivariant with invariant source, and let `p₁ : X → Z` and `p₂ : Y → Z` satisfy `p₂ ∘ e = p₁` on
+the source. Suppose that every invariant open subset of `X`, and of `Y`, contains around each of its
+points the preimage under `p₁`, respectively `p₂`, of an open neighbourhood of the image of the
+point. Then every `x` in the source has an open neighbourhood `W` of `p₁ x` whose preimages under
+`p₁` and `p₂` lie in the source and in the target of `e`. -/
+theorem exists_isOpen_preimage_subset_source_target {M Y Z : Type*} [SMul M X] [SMul M Y]
+    [TopologicalSpace Y] [TopologicalSpace Z] (e : OpenPartialHomeomorph X Y)
+    (hequiv : ∀ (g : M) (x : X), x ∈ e.source → g • x ∈ e.source ∧ e (g • x) = g • e x)
+    {p₁ : X → Z} {p₂ : Y → Z} (hp : ∀ x ∈ e.source, p₂ (e x) = p₁ x)
+    (h₁ : ∀ {U : Set X}, IsOpen U → (∀ (g : M), ∀ x ∈ U, g • x ∈ U) → ∀ {x}, x ∈ U →
+      ∃ W : Set Z, IsOpen W ∧ p₁ x ∈ W ∧ p₁ ⁻¹' W ⊆ U)
+    (h₂ : ∀ {U : Set Y}, IsOpen U → (∀ (g : M), ∀ y ∈ U, g • y ∈ U) → ∀ {y}, y ∈ U →
+      ∃ W : Set Z, IsOpen W ∧ p₂ y ∈ W ∧ p₂ ⁻¹' W ⊆ U)
+    {x : X} (hx : x ∈ e.source) :
+    ∃ W : Set Z, IsOpen W ∧ p₁ x ∈ W ∧ p₁ ⁻¹' W ⊆ e.source ∧ p₂ ⁻¹' W ⊆ e.target := by
+  obtain ⟨W₁, hW₁, hxW₁, hW₁s⟩ := h₁ e.open_source (fun g x hx ↦ (hequiv g x hx).1) hx
+  obtain ⟨W₂, hW₂, hxW₂, hW₂t⟩ := h₂ e.open_target
+    (fun g y hy ↦ (e.symm_map_smul_of_map_smul hequiv g y hy).1) (e.map_source hx)
+  rw [hp x hx] at hxW₂
+  exact ⟨W₁ ∩ W₂, hW₁.inter hW₂, ⟨hxW₁, hxW₂⟩, fun y hy ↦ hW₁s hy.1, fun y hy ↦ hW₂t hy.2⟩
 
 section InvariantRestriction
 

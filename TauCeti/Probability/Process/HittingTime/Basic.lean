@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Process.HittingTime
 import Mathlib.Order.Int.ConditionallyCompleteOrder
 import TauCeti.Order.SuccPred.IntermediateValue
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Basic properties and composition identities for hitting times
@@ -63,6 +63,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
   first hit, or the final time if there is none before it.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
+* `Function.min_hittingAfter_eq_left`: the first hit, cut off at `T`, is `T` if there is no hit up
+  to time `T`.
 * `Function.hittingAfter_le_natCast_iff`, `Function.hittingAfter_eq_natCast_iff`: in discrete time,
   the sublevel and exact-hit characterizations at a time cast from `ℕ`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
@@ -170,6 +172,14 @@ theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
   intro t ht htB
   have hnt := h.trans (hittingAfter_le_of_mem ht htB)
   exact hittingAfter_le_of_mem (WithTop.coe_le_coe.mp hnt) htB
+
+/-- If a path avoids the set `A` at the times in `[a, T]`, then its first hit of `A` after the time
+`a`, cut off at `T`, is `T`. -/
+theorem Function.min_hittingAfter_eq_left {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
+    {f : ι → α} {A : Set α} {a T : ι} (h : ∀ s ∈ Set.Icc a T, f s ∉ A) :
+    min (T : WithTop ι) (hittingAfter f A a) = T :=
+  min_eq_left (le_hittingAfter fun s has hsA ↦ WithTop.coe_le_coe.2
+    (le_of_not_ge fun hsT ↦ h s ⟨has, hsT⟩ hsA))
 
 /-- In discrete time, the first hit from time `m` on is at most `n` exactly when the path hits the
 target at some time in `[m, n]`, with `n` cast to `WithTop ℕ` as a natural number. -/

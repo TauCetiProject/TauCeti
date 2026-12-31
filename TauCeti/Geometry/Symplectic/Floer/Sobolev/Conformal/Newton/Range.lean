@@ -88,7 +88,6 @@ theorem exists_eventually_forall_exists_mem_range_ae_floerConformal_add
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder ρ
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y) (C₁ : ℝ≥0) :
     ∃ C' r : ℝ, 0 < r ∧ ∀ᶠ R in atTop, ∀ Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p,
       (ω.floerConformalW1pOperator U ρ p
@@ -129,7 +128,7 @@ theorem exists_eventually_forall_exists_mem_range_ae_floerConformal_add
   -- The solution with kernel component `0`, that is, in the range of `Q`.
   obtain ⟨ξ, hξn, hξF, hξ⟩ :=
     exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_finite_compl hρ hU hp hpt hJc
-      (hGc R) hJ'c (hG'c R) hwm hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R) (hKt R) hQ
+      (hGc R) hJ'c (hG'c R) hwm hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKt R) hQ
       hFm (map_zero _) (κ := 0) (r := 2 * C₁ * CF * exp (-(κ * R))) norm_zero.le
       (by rw [← hΛ]; linarith) (by rw [← hΛ]; linarith)
   rw [sub_zero] at hξn
@@ -138,7 +137,7 @@ theorem exists_eventually_forall_exists_mem_range_ae_floerConformal_add
   refine ⟨fun hηF ↦ ?_, fun h ↦ h ▸ hξF⟩
   -- Two solutions in the ball and in the range of `Q` have kernel component `0`, so they agree.
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_compl hρ hU hp
-    hpt hJc (hGc R) hJ'c (hG'c R) hwm hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R) (hKt R)
+    hpt hJc (hGc R) hJ'c (hG'c R) hwm hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKt R)
     Q hη (hξn.trans hRr.le) hηF hξF
   have hQy : ω.floerConformalW1pOperator U ρ p
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) (w R) (Q y) = y :=
@@ -180,7 +179,6 @@ theorem exists_eventually_exists_apply_eq_zero_ae_floerConformal_add
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder ρ
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ℓ : ℝ → W1p V U ρ p →L[ℝ] E} {A : ℝ}
     (hS : ∀ᶠ R in atTop, ∃ S : Lp V p (areaMeasure U ρ) × E →L[ℝ] W1p V U ρ p,
@@ -203,7 +201,7 @@ theorem exists_eventually_exists_apply_eq_zero_ae_floerConformal_add
                 (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z
                 (w R z + continuousValue p hρ η z) = 0) ↔ η = ξ R) := by
   obtain ⟨C', r, hr, h⟩ := ω.exists_eventually_forall_exists_mem_range_ae_floerConformal_add hρ hU
-    hκ hw hwB hp hpt hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt A.toNNReal
+    hκ hw hwB hp hpt hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt A.toNNReal
   -- The right inverse of `D_{w_R}` whose range is the kernel of the constraint.
   have hsol := (h.and hS).mono fun R ⟨hR, S, hS₁, hS₂, hSA⟩ ↦ by
     obtain ⟨Q, hQ, hQr, hQn⟩ :=

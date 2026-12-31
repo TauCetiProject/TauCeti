@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
+public import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Topology.Instances.CantorSpace
--- Non-public: independence of disjoint coordinate blocks, absolute continuity of finite products
--- and dependent extension along an injection are used only inside the proofs.
+-- Non-public: independence of disjoint coordinate blocks, absolute continuity of finite products,
+-- dependent extension along an injection and Markov's inequality are used only inside the proofs.
+import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.Independence.Integration
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
@@ -99,12 +103,17 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.infinitePi_iInter_preimage_reindex_eq_prod_cylinder`: the product formula for the
   measure of an intersection of cylinders reindexed along injective maps onto pairwise disjoint
   blocks of coordinates.
+* `TauCeti.infinitePi_setOf_forall_exists_mem_le`: the probability that each of finitely many
+  pairwise disjoint finite blocks has a coordinate in a prescribed set is at most the product over
+  the blocks of the sums of the probabilities of these sets.
 * `TauCeti.infinitePi_inter_preimage_shift_eq_mul`: for `ℕ`-indexed coordinates, an event of the
   first `s` coordinates and the shift by `s` places of an event are independent.
 * `TauCeti.infinitePi_real_setOf_mem_and_mem`: two distinct coordinates are independent.
 * `TauCeti.infinitePi_setOf_apply_ne_apply_ne_zero`: under the product of copies of `μ`, two
   distinct coordinates have different values under `f` with positive probability, unless `f` is
   `μ`-almost everywhere constant.
+* `TauCeti.infinitePi_setOf_sum_le_le_exp_mul_laplaceTransformENN_pow`: Chernoff's bound from
+  below for a finite sum of independent coordinates of law `ν` on `ℝ≥0`.
 * `TauCeti.infinitePi_uniformOn_univ_pi_singleton`: independent uniform coordinates on a finite
   type `α` take prescribed values on a finite set `s` with probability `(card α)⁻¹ ^ #s`.
 * `TauCeti.infinitePi_uniformOn_univ_setOf_forall_eq_le`: independent uniform coordinates are
@@ -478,6 +487,37 @@ theorem infinitePi_iInter_preimage_reindex_eq_prod_cylinder {ι κ S : Type*} [F
     (measurePreserving_infinitePi_comp_of_injective (fun _ ↦ ν) (he i)).measure_preimage
       (MeasurableSet.cylinder _ (hs i)).nullMeasurableSet
 
+/-- **A union bound over disjoint blocks of coordinates.** Under a product of probability measures
+`P i`, for pairwise disjoint finite sets of indices `E k`, the probability that every block `E k`
+has an index `i` with `x i ∈ s i` is at most `∏ k, ∑ i ∈ E k, P i (s i)`: the blocks are
+independent, and a union bound applies within each. The sets `s i` need not be measurable, and the
+`P i` need not be probability measures: if one of them is not, the product measure is `0`. -/
+theorem infinitePi_setOf_forall_exists_mem_le {ι κ : Type*} [Fintype κ] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i))
+    {E : κ → Finset ι} (hE : Pairwise (Function.onFun Disjoint E)) (s : ∀ i, Set (X i)) :
+    Measure.infinitePi P {x | ∀ k, ∃ i ∈ E k, x i ∈ s i} ≤ ∏ k, ∑ i ∈ E k, P i (s i) := by
+  by_cases hP : ∀ i, IsProbabilityMeasure (P i)
+  swap
+  · simp [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hP]
+  -- Enlarge the sets `s i` to measurable sets of the same measure.
+  let t (i : ι) : Set (X i) := toMeasurable (P i) (s i)
+  have ht (i : ι) : MeasurableSet (t i) := measurableSet_toMeasurable _ _
+  have hsub : {x : ∀ i, X i | ∀ k, ∃ i ∈ E k, x i ∈ s i} ⊆
+      ⋂ k, ⋃ i ∈ E k, (fun x ↦ x i) ⁻¹' t i := fun x hx ↦ by
+    simp only [Set.mem_iInter, Set.mem_iUnion, exists_prop]
+    exact fun k ↦ (hx k).imp fun i hi ↦ ⟨hi.1, subset_toMeasurable _ _ hi.2⟩
+  have hind := (Probability.iIndepFun_eval_infinitePi P).iIndep_blockSigma
+    (B := fun k ↦ (E k : Set ι)) (fun _ _ _ ↦ measurable_pi_apply _)
+    fun k l hkl ↦ Finset.disjoint_coe.2 (hE hkl)
+  refine (measure_mono hsub).trans ((hind.meas_iInter fun k ↦ ?_).trans_le ?_)
+  · exact Finset.measurableSet_biUnion _ fun i hi ↦
+      Probability.measurable_blockSigma_of_mem (Z := fun i (x : ∀ i, X i) ↦ x i)
+        (Finset.mem_coe.2 hi) (ht i)
+  · refine Finset.prod_le_prod fun k _ ↦ (measure_biUnion_finset_le _ _).trans_eq ?_
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [(measurePreserving_eval_infinitePi P i).measure_preimage (ht i).nullMeasurableSet,
+      measure_toMeasurable]
+
 /-- **Prefix events and shifted events are independent.** Under the product of copies of a
 measure `ρ` indexed by `ℕ`, an event `A` that depends only on the first `s`
 coordinates and the preimage of an event `B` under the shift by `s` places are independent. The
@@ -565,6 +605,62 @@ theorem infinitePi_setOf_apply_ne_apply_ne_zero {ι α δ : Type*} [MeasurableSp
   obtain ⟨c, hfc, -⟩ := exists_ae_eq_const_of_ae_prod_eq (IsProbabilityMeasure.ne_zero μ)
     (IsProbabilityMeasure.ne_zero μ) hprod
   exact hc c hfc
+
+open scoped NNReal in
+/-- **Chernoff's bound from below.** Under the product of copies of a measure `ν` on `ℝ≥0`, for
+`λ ≥ 0` the sum of the coordinates in a finite set `s` is at most `a` with mass at most
+`exp(λ a) L(λ) ^ #s`, where `L = TauCeti.laplaceTransformENN ν` is the Laplace transform of `ν`.
+Unless `ν` is a probability measure or `ι` is empty, the product is `0` and the bound is
+trivial. -/
+theorem infinitePi_setOf_sum_le_le_exp_mul_laplaceTransformENN_pow {ι : Type*} (ν : Measure ℝ≥0)
+    (lam : ℝ≥0) (s : Finset ι) (a : ℝ≥0) :
+    Measure.infinitePi (fun _ : ι ↦ ν) {τ | ∑ e ∈ s, τ e ≤ a} ≤
+      ENNReal.ofReal (Real.exp (lam * a)) * laplaceTransformENN ν lam ^ s.card := by
+  by_cases hν : ∀ _ : ι, IsProbabilityMeasure ν
+  swap
+  · rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hν]
+    exact zero_le
+  set μ := Measure.infinitePi fun _ : ι ↦ ν
+  set g : ℝ≥0 → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (Real.exp (-(lam : ℝ) * t))
+  have hg : Measurable g := by fun_prop
+  set F : (ι → ℝ≥0) → ℝ≥0∞ := fun τ ↦ ∏ e ∈ s, g (τ e)
+  have hF (τ) : F τ = ENNReal.ofReal (Real.exp (-(lam * ∑ e ∈ s, τ e))) := by
+    simp only [F, g]
+    rw [← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le, ← Real.exp_sum]
+    push_cast
+    rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
+    simp only [neg_mul]
+  -- The coordinates are independent with law `ν`, so `E F = L(λ) ^ #s`.
+  have hint : ∫⁻ τ, F τ ∂μ = laplaceTransformENN ν lam ^ s.card := by
+    have hind : iIndepFun (fun e (τ : ι → ℝ≥0) ↦ g (τ e)) μ :=
+      -- Instance search cannot use `hν : ι → IsProbabilityMeasure ν`, so abstract the factors
+      -- and pass `hν` as the instance hypothesis.
+      (fun P (_ : ∀ e, IsProbabilityMeasure (P e)) ↦
+        iIndepFun_infinitePi (P := P) (X := fun _ ↦ g) fun _ ↦ hg) (fun _ ↦ ν) hν
+    rw [lintegral_prod_eq_prod_lintegral_of_indepFun s _ hind
+      fun e ↦ hg.comp (measurable_pi_apply e)]
+    rw [Finset.prod_congr rfl fun e _ ↦
+      (measurePreserving_eval_infinitePi (hμ := hν) (fun _ ↦ ν) e).lintegral_comp hg,
+      Finset.prod_const, laplaceTransformENN_apply]
+  have hFm : Measurable F := Finset.measurable_prod _ fun e _ ↦ hg.comp (measurable_pi_apply e)
+  have hsub : {τ | ∑ e ∈ s, τ e ≤ a} ⊆ {τ | ENNReal.ofReal (Real.exp (-(lam * a))) ≤ F τ} := by
+    intro τ hτ
+    rw [Set.mem_ofPred_eq, hF]
+    refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (neg_le_neg ?_))
+    exact mul_le_mul_of_nonneg_left (by exact_mod_cast hτ) lam.coe_nonneg
+  have hε : ENNReal.ofReal (Real.exp (lam * a)) * ENNReal.ofReal (Real.exp (-(lam * a))) = 1 := by
+    rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
+      ENNReal.ofReal_one]
+  -- Markov's inequality for `F`.
+  have hmarkov := mul_meas_ge_le_lintegral₀ (μ := μ) hFm.aemeasurable
+    (ENNReal.ofReal (Real.exp (-(lam * a))))
+  rw [hint] at hmarkov
+  calc μ {τ | ∑ e ∈ s, τ e ≤ a} ≤ μ {τ | ENNReal.ofReal (Real.exp (-(lam * a))) ≤ F τ} :=
+        measure_mono hsub
+    _ = ENNReal.ofReal (Real.exp (lam * a)) * (ENNReal.ofReal (Real.exp (-(lam * a))) *
+          μ {τ | ENNReal.ofReal (Real.exp (-(lam * a))) ≤ F τ}) := by
+        rw [← mul_assoc, hε, one_mul]
+    _ ≤ _ := by gcongr
 
 section UniformCoordinates
 

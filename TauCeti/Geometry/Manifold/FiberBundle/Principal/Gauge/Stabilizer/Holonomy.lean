@@ -12,8 +12,10 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 /-!
 # The stabilizer of a connection is the centralizer of its holonomy
 
+For the stabilizer identification we assume the group model is complete.
+
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a connected
-finite-dimensional base without boundary, and fix a point `x₀` of the total space over `b₀`. The
+Banach base without boundary, and fix a point `x₀` of the total space over `b₀`. The
 stabilizer of `A` in the gauge group (`TauCeti.PrincipalBundle.gaugeStabilizer A`) embeds in `G`
 by evaluation at `x₀` (`TauCeti.PrincipalBundle.evalGaugeStabilizer`,
 `TauCeti.PrincipalBundle.IsConnectionForm.evalGaugeStabilizer_injective`), and its values commute
@@ -73,7 +75,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -83,7 +85,7 @@ namespace IsConnectionForm
 /-! ### The stabilizer and the centralizer of the holonomy -/
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-  [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB]
+  [PreconnectedSpace B] [BoundarylessManifold IB B] [CompleteSpace EB]
 
 /-- **Every element centralizing the holonomy at `x₀` is the value at `x₀` of a gauge
 transformation fixing `A`**: conjugation by such an element fixes the holonomies of `A` at `x₀`. -/
@@ -95,7 +97,7 @@ private theorem exists_mem_gaugeStabilizer_apply_eq (hA : IsConnectionForm A)
   exact ⟨u, by rw [mem_gaugeStabilizer_iff, ← inv_smul_eq_mpullback, hu], hux₀⟩
 
 /-- **The stabilizer of a connection is the centralizer of its holonomy.** Over a connected
-finite-dimensional base without boundary, the values at a point `x₀` of the total space of the
+Banach base without boundary, the values at a point `x₀` of the total space of the
 gauge transformations fixing a connection form `A` are exactly the elements of `G` commuting with
 every holonomy of `A` along a `C²` loop based at the base point of `x₀`. -/
 theorem range_evalGaugeStabilizer (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
@@ -104,15 +106,15 @@ theorem range_evalGaugeStabilizer (hA : IsConnectionForm A) (x₀ : ManifoldTota
   rw [MonoidHom.mem_range, Subgroup.mem_centralizer_iff]
   constructor
   · rintro ⟨u, rfl⟩ _ hh
-    obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
+    obtain ⟨γ, s, t, -, -, -, rfl⟩ := mem_holonomySet.1 hh
     rw [evalGaugeStabilizer_apply]
-    exact (hA.commute_holonomy_of_mem_gaugeStabilizer u.property hγ hs.symm hts).eq.symm
+    exact (hA.commute_holonomy_of_mem_gaugeStabilizer u.property).eq.symm
   · intro hg
     obtain ⟨u, hu, hux₀⟩ := exists_mem_gaugeStabilizer_apply_eq hA hg
     exact ⟨⟨u, hu⟩, by rw [evalGaugeStabilizer_apply]; exact hux₀⟩
 
 /-- **Evaluation identifies the stabilizer of a connection with the centralizer of its
-holonomy.** Over a connected finite-dimensional base without boundary, evaluation at a point `x₀`
+holonomy.** Over a connected Banach base without boundary, evaluation at a point `x₀`
 of the total space is an isomorphism from the stabilizer of a connection form `A` in the gauge
 group onto the centralizer in `G` of the holonomies of `A` along `C²` loops based at the base point
 of `x₀`. -/

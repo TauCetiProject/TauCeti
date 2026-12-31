@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Projectivization.Map
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Topology.FiberBundle.Trivial
 
 /-!
 # Stiefel–Whitney classes from the projective relation
@@ -552,8 +553,7 @@ theorem stiefelWhitneyClass_trivial_eq_zero (B : Type) [TopologicalSpace B] [Com
   have hΦ : Continuous fun x : TotalSpace F (Trivial B F) ↦
       TotalSpace.mk' F (E := Trivial Unit F) (ContinuousMap.const B () x.proj)
         (LinearIsometryEquiv.refl ℝ F x.snd) :=
-    (Trivial.isInducing_toProd Unit F).continuous_iff.2
-      (continuous_const.prodMk (continuous_snd.comp (Trivial.isInducing_toProd B F).continuous))
+    Trivial.continuous_totalSpaceMap continuous_const (LinearIsometryEquiv.refl ℝ F).continuous
   rw [← singularCohomologyMap_stiefelWhitneyClass (E := Trivial Unit F) (E' := Trivial B F)
     (g := ContinuousMap.const B ()) (Φ := fun _ ↦ LinearIsometryEquiv.refl ℝ F) hΦ i]
   have : Unique (TopCat.of Unit) := inferInstanceAs (Unique Unit)

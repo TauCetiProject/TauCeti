@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm.Completion
 public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
-public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
-import TauCeti.Analysis.Normed.Operator.Dense
+public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.SmoothVectors
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # The Hilbert space completion of a unitary representation of exponent `A`
@@ -23,9 +23,18 @@ representation `π_ℋ` of `U(J)` on `ℋ_B`. Derivatives along a linear map `ι
 operators `π(f) = ∫ f(g) π(g) dμ(g)` carry over from `π` to `π_ℋ` through `j`. As `ℋ_B` depends
 only on `B`, two representations with the same invariant form act on the same space.
 
+As `j` intertwines `π` with `π_ℋ`, it carries smooth vectors of `π` to smooth vectors of `π_ℋ`
+(`ContIntertwiningMap.mapLieSmoothVectors`). For a Hermitian involution `J` and a Lie group
+structure on `U(J)`, a derivative of `π` along `ι` agrees after `j` with the `𝔤𝔩_n`-module
+`ContRepresentation.unitaryDerivedAction` of smooth vectors of `π_ℋ`, at every vector whose image
+in `ℋ_B` is smooth; and the smooth vectors of `π_ℋ` are dense
+(`ContRepresentation.dense_lieSmoothVectors`, as `ℋ_B` is complete).
+
 ## Main definitions
 
 * `TauCeti.DiscreteSeries.IsUnitaryRep.hilbertRep`: the representation `π_ℋ` of `U(J)` on `ℋ_B`.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.toHilbertCompletionIntertwiningMap`: `j` as a continuous
+  intertwiner from `π` to `π_ℋ`.
 
 ## Main results
 
@@ -36,10 +45,16 @@ only on `B`, two representations with the same invariant form act on the same sp
   continuous into the unitary group of `ℋ_B` with the strong operator topology.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.isUnitaryRep_hilbertRep`: `π_ℋ` is a unitary representation
   of exponent `0` whose invariant form is the inner product of `ℋ_B`.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.commute_hilbertRep_iff`: operators of two unitary
+  representations with invariant form `B` commute on `ℋ_B` exactly when they commute on `X`.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.exists_norm_hilbertRep_le`: `π_ℋ` keeps the growth
   `‖π_ℋ g‖ ≤ C ‖g‖ ^ A` of `π`.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.isDerivedAction_hilbertRep`: if `ρ` is the derivative of
   `π` along `ι`, it is the derivative of `π_ℋ` along `j ∘ ι`.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.toHilbertCompletion_apply_eq_unitaryDerivedAction`: for a
+  Hermitian involution `J`, if `ρ` is the derivative of `π` along `ι` and `j (ι v)` is a smooth
+  vector `w` of `π_ℋ`, then `j (ι (ρ Z v))` is the `𝔤𝔩_n`-module of smooth vectors of `π_ℋ` at `Z`
+  and `w`.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.toHilbertCompletion_pointwiseIntegral`: for `X` complete and
   `g ↦ f(g) ‖g‖ ^ A` integrable, `j (π(f) x) = π_ℋ(f) (j x)`.
 
@@ -49,6 +64,8 @@ only on `B`, two representations with the same invariant form act on the same sp
   those of `TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation`; the strong
   operator topology on the unitary group is that of
   `TauCeti.Analysis.InnerProductSpace.StrongUnitary.Basic`.
+* Smooth vectors and their `𝔤𝔩_n`-module are those of
+  `TauCeti.RepresentationTheory.DiscreteSeries.Unitary.SmoothVectors`.
 -/
 
 public noncomputable section
@@ -80,6 +97,32 @@ theorem hilbertRep_toHilbertCompletion (g : Matrix.unitaryGroupOf J) (x : X) :
       B.toHilbertCompletion hπ.conj_symm hπ.pos (π g x) :=
   -- `π_ℋ` is `hilbertCompletionHom π` by definition
   ContinuousLinearMap.hilbertCompletionHom_toHilbertCompletion π hπ.invariant g x
+
+/-- Operators of two unitary representations of possibly different unitary groups and exponents
+with the same invariant form commute on the common Hilbert completion exactly when they commute
+on the original normed space. -/
+theorem commute_hilbertRep_iff {n' : Type*} [Fintype n'] [DecidableEq n']
+    {J' : Matrix n' n' ℂ} {A' : ℕ} {π' : Matrix.unitaryGroupOf J' →* X →L[ℂ] X}
+    (hπ' : IsUnitaryRep A' π' B) (g : Matrix.unitaryGroupOf J) (g' : Matrix.unitaryGroupOf J') :
+    Commute (hπ.hilbertRep g) (hπ'.hilbertRep g') ↔ Commute (π g) (π' g') := by
+  simpa only [hilbertRep] using
+    ContinuousLinearMap.commute_hilbertCompletionHom_iff (hB := hπ.conj_symm) (hpos := hπ.pos)
+      π π' hπ.invariant hπ'.invariant g g'
+
+/-- The embedding `j : X → ℋ_B` as a continuous intertwiner from `π` to `π_ℋ`: the intertwiner
+`ContinuousLinearMap.toHilbertCompletionIntertwiningMap` of `π`. Through
+`ContIntertwiningMap.mapLieSmoothVectors` it carries smooth vectors of `π` to smooth vectors of
+`π_ℋ`. -/
+def toHilbertCompletionIntertwiningMap : ContIntertwiningMap
+    (ContRepresentation.ofMonoidHom π) (ContRepresentation.ofMonoidHom hπ.hilbertRep) :=
+  -- `π_ℋ` is `hilbertCompletionHom π` by definition
+  B.toHilbertCompletionIntertwiningMap hπ.conj_symm hπ.pos π hπ.invariant
+
+/-- The intertwiner `toHilbertCompletionIntertwiningMap` is `j` on vectors. -/
+@[simp]
+theorem toHilbertCompletionIntertwiningMap_apply (x : X) :
+    hπ.toHilbertCompletionIntertwiningMap x = B.toHilbertCompletion hπ.conj_symm hπ.pos x :=
+  ContinuousLinearMap.toHilbertCompletionIntertwiningMap_apply π hπ.invariant x
 
 /-- Each operator `π_ℋ g` of `ℋ_B` is an isometry: `‖π_ℋ g f‖ = ‖f‖`. -/
 @[simp]
@@ -123,6 +166,42 @@ theorem isDerivedAction_hilbertRep {M : Type*} [AddCommGroup M] [Module ℂ M] {
     IsDerivedAction hπ.hilbertRep
       ((B.toHilbertCompletion hπ.conj_symm hπ.pos).toLinearMap ∘ₗ ι) ρ :=
   hd.continuousLinearMap_comp _ hπ.hilbertRep_toHilbertCompletion
+
+section SmoothVectors
+
+open Matrix
+open scoped ContDiff Manifold
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  [ChartedSpace H (unitaryGroupOf J)] [LieGroup I ∞ (unitaryGroupOf J)]
+  (hJ : Jᴴ = J) (hJJ : J * J = 1)
+
+/-- **After `j ∘ ι`, derivatives along `ι` agree with the `𝔤𝔩_n`-module of smooth vectors of
+`π_ℋ` at vectors with smooth image.** Let `J` be a Hermitian involution, `U(J)` carry a Lie
+group structure for its subspace topology, and `ρ` be the derivative of `π` along `ι : M → X`. If
+`j (ι v)` is a smooth vector `w` of the representation `π_ℋ` on `ℋ_B`, then
+`j (ι (ρ Z v)) = π_ℋ.unitaryDerivedAction I hJ hJJ Z w` for every complex matrix `Z`. For `ι` the
+inclusion of the smooth vectors of `π` and `w` the image of `v` under
+`hπ.toHilbertCompletionIntertwiningMap.mapLieSmoothVectors`, this is also
+`ContIntertwiningMap.mapLieSmoothVectors_unitaryDerivedAction`. -/
+theorem toHilbertCompletion_apply_eq_unitaryDerivedAction {M : Type*} [AddCommGroup M]
+    [Module ℂ M] {ι : M →ₗ[ℂ] X} {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M}
+    (hd : IsDerivedAction π ι ρ) {v : M}
+    {w : ContRepresentation.lieSmoothVectors I (ContRepresentation.ofMonoidHom hπ.hilbertRep)}
+    (hw : B.toHilbertCompletion hπ.conj_symm hπ.pos (ι v) = w) (Z : Matrix n n ℂ) :
+    B.toHilbertCompletion hπ.conj_symm hπ.pos (ι (ρ Z v)) =
+      (ContRepresentation.ofMonoidHom hπ.hilbertRep).unitaryDerivedAction I hJ hJJ Z w :=
+  -- `ρ` is the derivative of `π_ℋ` along `j ∘ ι`, and the `𝔤𝔩_n`-module of smooth vectors of
+  -- `π_ℋ` is its derivative along their inclusion; `(ContRepresentation.ofMonoidHom f).toMonoidHom`
+  -- is `f`, and `hw` is `(j ∘ ι) v = w` in `ℋ_B`, by definition
+  (hπ.isDerivedAction_hilbertRep hd).unique hJ hJJ
+    ((ContRepresentation.ofMonoidHom hπ.hilbertRep).isDerivedAction_unitaryDerivedAction I hJ hJJ)
+    hw Z
+
+end SmoothVectors
 
 section Integrated
 

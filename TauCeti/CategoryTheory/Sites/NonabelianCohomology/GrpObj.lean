@@ -12,15 +12,16 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.CategoryTheory.Sites.Canonical
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Map
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Cocycle
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Torsors under a group object of a site
 
-Let `(C, J)` be a site whose topology is subcanonical, where `C` is cartesian monoidal, and let `G`
-be a group object of `C`, for instance a group scheme over a base scheme `S` in `Over S` with the
-fppf topology. The functor of points `T ↦ (T ⟶ G)` is a sheaf of groups on `C`, the sheaf of
-points `h_G`. This file compares the torsors of `C` itself with the torsors under `h_G` in the
-sense of `CategoryTheory.Sheaf.Torsor`.
+Let `(C, J)` be a site, where `C` is cartesian monoidal, and let `G` be a group object of `C`, for
+instance a group scheme over a base scheme `S` in `Over S` with the fppf topology. If `J` is
+subcanonical, the functor of points `T ↦ (T ⟶ G)` is a sheaf of groups on `C`, the sheaf of points
+`h_G`. This file compares the torsors of `C` itself with the torsors under `h_G` in the sense of
+`CategoryTheory.Sheaf.Torsor`. The topology is assumed subcanonical wherever `h_G` occurs.
 
 An object `X` of `C` with an action of `G` is a `G`-torsor for `J`, `J.IsTorsor G X`, when the
 morphism `(g, x) ↦ (g • x, x)` from `G ⊗ X` to `X ⊗ X` is an isomorphism and `X` has sections
@@ -45,12 +46,19 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
   sheaf of points, whose underlying sheaf of sets is represented by the group object
   (`uliftYonedaGrpObjRepresentableBy`). Its sections over `U`, and those of its restriction to
   the slice over `T` (`uliftYonedaGrpOverObjEquiv`), are the morphisms `U ⟶ G`.
+* `CategoryTheory.GrothendieckTopology.uliftYonedaGrpObjIsoYonedaGrp`: the isomorphism from the
+  underlying presheaf of groups of the lifted sheaf of points to the presheaf of points without
+  the universe lift.
+* `CategoryTheory.GrothendieckTopology.uliftYonedaGrpMap`: a continuous monoidal functor `F` maps
+  the sheaf of points of `G` to the direct image of the sheaf of points of `F G`.
 * `CategoryTheory.GrothendieckTopology.isMulCommutative_uliftYonedaGrp_obj_obj`: the sheaf of
   points of a commutative group object has commutative groups of sections.
 * `CategoryTheory.GrothendieckTopology.uliftYonedaMulActionSheaf`: the sheaf of points of an
   object with an action of `G`, with the action of the sheaf of points of `G`, represented by the
   object (`uliftYonedaMulActionSheafRepresentableBy`).
 * `CategoryTheory.GrothendieckTopology.IsTorsor`: a torsor of `C` under a group object.
+* `CategoryTheory.GrothendieckTopology.IsTorsor.ofArrows_hom_mem`: the structure morphism of a
+  torsor over `S` is a covering.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsor`: its functor of points, a torsor under
   the sheaf of points.
 * `CategoryTheory.GrothendieckTopology.IsTorsor.toTorsorSectionEquiv`: its sections are the
@@ -72,6 +80,12 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
   corresponding sections of the sheaf torsor. The identity of `X` is its tautological point, and
   the cocycles of all points are pullbacks of that of the tautological point
   (`IsTorsor.oneCocycle_ev_eq_oneCocycle_id_ev`).
+* `CategoryTheory.Grp.tautologicalCocycle`: the cocycle of the identity point of a pseudo-torsor,
+  with values in the presheaf of points without the universe lift. It needs no topology. A global
+  point makes the trivial cocycle cohomologous to it
+  (`CategoryTheory.Grp.oneCohomologyRelation_one_tautologicalCocycle`). For a torsor on a
+  subcanonical site it is the image of the cocycle of the point `𝟙 X`
+  (`IsTorsor.tautologicalCocycle_eq_map_oneCocycle`).
 * `CategoryTheory.GrothendieckTopology.IsTorsor.map_mk_toTorsor_eq_mk_toTorsor_iff`: the map on
   torsor classes induced by a homomorphism `φ` of group objects, computed by `φ`-equivariant
   morphisms.
@@ -102,7 +116,69 @@ public section
 open CategoryTheory Opposite MonoidalCategory CartesianMonoidalCategory
 open scoped MonObj
 
-universe t w v u
+universe t w v v' u u'
+
+namespace CategoryTheory.Grp
+
+open TauCeti.ModObj
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] (G : Grp C) (X : C)
+  [ModObj G.X X] [IsIso (ModObj.leftSMul G.X X)]
+
+/-- The cocycle of the tautological point `𝟙 X` of a pseudo-torsor `X` under a group object `G`,
+with values in the presheaf of points `yonedaGrp.obj G`. Its value on `a b : T ⟶ X` is the point of
+`G` taking `b` to `a` (`CategoryTheory.Grp.tautologicalCocycle_ev_smul`,
+`CategoryTheory.Grp.eq_tautologicalCocycle_ev_iff`). For a torsor on a subcanonical site it is the
+image of the cocycle `IsTorsor.oneCocycle` of the point `𝟙 X`
+(`CategoryTheory.GrothendieckTopology.IsTorsor.tautologicalCocycle_eq_map_oneCocycle`). -/
+noncomputable def tautologicalCocycle :
+    PresheafOfGroups.OneCocycle (yonedaGrp.obj G) fun _ : Unit ↦ X where
+  -- In `yonedaGrp.obj G`, restriction along `φ` is composition with `φ` and multiplication is that
+  -- of `T ⟶ G.X`, both by definition.
+  ev _ _ _ a b := lift b a ≫ diff G.X X
+  ev_precomp _ _ _ _ φ a b := comp_lift_assoc φ b a (diff G.X X)
+  ev_trans _ _ _ _ a b c := lift_diff_mul_lift_diff G.X c b a
+
+variable {X}
+
+/-- The tautological cocycle is given by the difference morphism `TauCeti.ModObj.diff` of the
+pseudo-torsor `X`. -/
+lemma tautologicalCocycle_ev {T : C} (a b : T ⟶ X) :
+    (tautologicalCocycle G X).ev () () a b = lift b a ≫ diff G.X X :=
+  (rfl)
+
+/-- A point `g : T ⟶ G` is the value of the tautological cocycle on `a b : T ⟶ X` if and only if it
+takes `b` to `a`. -/
+lemma eq_tautologicalCocycle_ev_iff {T : C} {a b : T ⟶ X} {g : T ⟶ G.X} :
+    g = (tautologicalCocycle G X).ev () () a b ↔ g • b = a := by
+  rw [tautologicalCocycle_ev, eq_lift_diff_iff]
+
+/-- The value of the tautological cocycle on `a b : T ⟶ X` takes `b` to `a`. -/
+-- The type `T ⟶ G.X` of the acting point is given explicitly, since the action on `T ⟶ X` is not
+-- found for the type `(yonedaGrp.obj G).obj (op T)` of the values of the cocycle.
+@[simp]
+lemma tautologicalCocycle_ev_smul {T : C} (a b : T ⟶ X) :
+    HSMul.hSMul (α := T ⟶ G.X) ((tautologicalCocycle G X).ev () () a b) b = a :=
+  (eq_tautologicalCocycle_ev_iff G).1 rfl
+
+/-- A global point `x` of a pseudo-torsor makes the trivial cocycle cohomologous to the tautological
+cocycle, through the difference `TauCeti.ModObj.diff` between `x` and the tautological
+point. -/
+lemma oneCohomologyRelation_one_tautologicalCocycle (x : 𝟙_ C ⟶ X) :
+    PresheafOfGroups.OneCohomologyRelation
+      (1 : PresheafOfGroups.OneCocycle (yonedaGrp.obj G) fun _ : Unit ↦ X).toOneCochain
+      (tautologicalCocycle G X).toOneCochain
+      fun _ ↦ lift (toUnit X ≫ x) (𝟙 X) ≫ diff G.X X :=
+  fun _ _ T a b ↦ by
+    -- The trivial cocycle has value `1`, and restriction in `yonedaGrp.obj G` along `a` is
+    -- composition with `a`, both by definition.
+    let d := lift (toUnit X ≫ x) (𝟙 X) ≫ diff G.X X
+    -- The value on `a` and `b` is the difference from `b` to `a` (`tautologicalCocycle_ev`).
+    change (a ≫ d) * 1 = (lift b a ≫ diff G.X X) * (b ≫ d)
+    simp only [d, mul_one, comp_lift_assoc, comp_toUnit_assoc, Category.comp_id]
+    exact (lift_diff_mul_lift_diff G.X (toUnit T ≫ x) b a).symm
+
+end CategoryTheory.Grp
 
 namespace CategoryTheory
 
@@ -158,6 +234,100 @@ lemma uliftYonedaGrpObjEquiv_map_hom_app {G H : Grp C} (φ : G ⟶ H) (T : Cᵒ�
     uliftYonedaGrpObjEquiv H T ((J.uliftYonedaGrp.{w}.map φ).hom.app T g) =
       uliftYonedaGrpObjEquiv G T g ≫ φ.hom.hom :=
   (rfl)
+
+variable (J) in
+/-- For the sheaf of points of a group object `G`, taken in the universe of the morphisms of `C`,
+the underlying presheaf of groups is isomorphic to `yonedaGrp.obj G`. On sections the isomorphism is
+`uliftYonedaGrpObjEquiv`. This is `uliftYonedaIsoYoneda` for group objects. -/
+noncomputable def uliftYonedaGrpObjIsoYonedaGrp (G : Grp C) :
+    (J.uliftYonedaGrp.{v}.obj G).obj ≅ yonedaGrp.obj G :=
+  NatIso.ofComponents (fun T ↦ (uliftYonedaGrpObjEquiv (J := J) G T).toGrpIso) fun f ↦ by
+    ext g
+    -- The components are `uliftYonedaGrpObjEquiv`, and restriction in `yonedaGrp.obj G` is
+    -- precomposition, both by definition.
+    exact uliftYonedaGrpObjEquiv_map G f g
+
+variable (J) in
+/-- The comparison sends a lifted point of `G` to the corresponding morphism to `G.X`. -/
+@[simp]
+lemma uliftYonedaGrpObjIsoYonedaGrp_hom_app_apply (G : Grp C) (T : Cᵒᵖ)
+    (g : (J.uliftYonedaGrp.{v}.obj G).obj.obj T) :
+    (J.uliftYonedaGrpObjIsoYonedaGrp G).hom.app T g = uliftYonedaGrpObjEquiv G T g :=
+  (rfl)
+
+variable (J) in
+/-- On sections the inverse comparison lifts a morphism to `G.X` to a point of the sheaf. -/
+@[simp]
+lemma uliftYonedaGrpObjIsoYonedaGrp_inv_app_apply (G : Grp C) (T : Cᵒᵖ)
+    (g : (yonedaGrp.obj G).obj T) :
+    (J.uliftYonedaGrpObjIsoYonedaGrp G).inv.app T g = (uliftYonedaGrpObjEquiv G T).symm g :=
+  (rfl)
+
+variable (J) in
+/-- The isomorphism `uliftYonedaGrpObjIsoYonedaGrp` is natural in the group object. -/
+@[reassoc (attr := simp)]
+lemma uliftYonedaGrpObjIsoYonedaGrp_hom_naturality {G H : Grp C} (φ : G ⟶ H) :
+    (J.uliftYonedaGrp.{v}.map φ).hom ≫ (J.uliftYonedaGrpObjIsoYonedaGrp H).hom =
+      (J.uliftYonedaGrpObjIsoYonedaGrp G).hom ≫ yonedaGrp.map φ := by
+  ext T g
+  -- The components are `uliftYonedaGrpObjEquiv` (`uliftYonedaGrpObjIsoYonedaGrp_hom_app_apply`),
+  -- and `yonedaGrp.map φ` is composition with `φ`, both by definition.
+  exact uliftYonedaGrpObjEquiv_map_hom_app φ T g
+
+section Functor
+
+open scoped CategoryTheory.Obj
+
+variable {D : Type u'} [Category.{v'} D] [CartesianMonoidalCategory D] (K : GrothendieckTopology D)
+  [K.Subcanonical] (F : C ⥤ D) [F.Monoidal] [F.IsContinuous J K]
+
+variable (J) in
+/-- A monoidal functor `F` that is continuous for subcanonical topologies `J` and `K` sends the
+points of a group object `G` to points of `F G`. This is the resulting homomorphism of sheaves of
+groups `h_G ⟶ F_* h_{F G}`, given on sections by `x ↦ F.map x`. The morphisms of the two sites may
+lie in different universes `v` and `v'`, so both sheaves of points are lifted to `max w v v'`. -/
+noncomputable def uliftYonedaGrpMap (G : Grp C) :
+    J.uliftYonedaGrp.{max w v'}.obj G ⟶
+      (F.sheafPushforwardContinuous GrpCat.{max w v v'} J K).obj
+        (K.uliftYonedaGrp.{max w v}.obj (F.mapGrp.obj G)) :=
+  ObjectProperty.homMk
+    -- By definition of `Functor.mapGrp`, the group object `(F.mapGrp.obj G).X` is `F.obj G.X` with
+    -- the group structure used by `F.homMonoidHom`, so the two homomorphisms compose.
+    { app T := GrpCat.ofHom (((uliftYonedaGrpObjEquiv (J := K) (F.mapGrp.obj G)
+          (op (F.obj T.unop))).symm.toMonoidHom.comp F.homMonoidHom).comp
+        (uliftYonedaGrpObjEquiv G T).toMonoidHom)
+      -- Restriction is precomposition with `f.unop` in `h_G` and with `F.map f.unop` in
+      -- `F_* h_{F G}`, both by definition.
+      naturality T T' f := GrpCat.hom_ext (MonoidHom.ext fun x ↦
+        (uliftYonedaGrpObjEquiv (J := K) (F.mapGrp.obj G) (op (F.obj T'.unop))).injective
+          (F.map_comp f.unop (uliftYonedaGrpObjEquiv G T x))) }
+
+variable (J) in
+/-- On sections, `uliftYonedaGrpMap` is the action of `F` on morphisms. -/
+@[simp]
+lemma uliftYonedaGrpObjEquiv_uliftYonedaGrpMap_hom_app (G : Grp C) (T : Cᵒᵖ)
+    (x : (J.uliftYonedaGrp.{max w v'}.obj G).obj.obj T) :
+    uliftYonedaGrpObjEquiv (J := K) (F.mapGrp.obj G) (op (F.obj T.unop))
+      ((uliftYonedaGrpMap.{w} J K F G).hom.app T x) = F.map (uliftYonedaGrpObjEquiv G T x) :=
+  (rfl)
+
+variable (J) in
+/-- The homomorphisms `uliftYonedaGrpMap` are natural in the group object. -/
+@[reassoc (attr := simp)]
+lemma uliftYonedaGrpMap_naturality {G H : Grp C} (φ : G ⟶ H) :
+    J.uliftYonedaGrp.{max w v'}.map φ ≫ uliftYonedaGrpMap.{w} J K F H =
+      uliftYonedaGrpMap.{w} J K F G ≫ (F.sheafPushforwardContinuous GrpCat.{max w v v'} J K).map
+        (K.uliftYonedaGrp.{max w v}.map (F.mapGrp.map φ)) := by
+  ext T x
+  -- By definition, the left side sends `x` to `F.map (x ≫ φ)` and the right side sends it to
+  -- `F.map x ≫ F.map φ`: see `uliftYonedaGrpObjEquiv_map_hom_app` and
+  -- `uliftYonedaGrpObjEquiv_uliftYonedaGrpMap_hom_app`. Rewriting with these lemmas fails, since
+  -- the sections of the direct image over `T` agree with those over `F.obj T.unop` only by
+  -- unfolding.
+  exact (uliftYonedaGrpObjEquiv (J := K) (F.mapGrp.obj H) (op (F.obj T.unop))).injective
+    (F.map_comp (uliftYonedaGrpObjEquiv G T x) φ.hom.hom)
+
+end Functor
 
 /-- The group of sections over `U` of the restriction `(J.uliftYonedaGrp.obj G).over T` of the
 sheaf of points of `G` to the slice over `T` is the group of morphisms `U.left ⟶ G`. -/
@@ -279,6 +449,15 @@ omit [J.Subcanonical] in
 lemma existsUnique_smul_eq (h : J.IsTorsor G X) {T : C} (x y : T ⟶ X) :
     ∃! g : T ⟶ G.X, g • x = y :=
   (ModObj.isIso_leftSMul_iff (M := G.X) (X := X)).1 h.isIso_leftSMul T x y
+
+omit [CartesianMonoidalCategory C] [J.Subcanonical] in
+/-- The structure morphism of a torsor over `S`, for the topology on `Over S` induced by `J`, is a
+covering for `J`. -/
+lemma ofArrows_hom_mem {S : C} [CartesianMonoidalCategory (Over S)] {G : Grp (Over S)}
+    {P : Over S} [ModObj G.X P] (h : (J.over S).IsTorsor G P) :
+    Sieve.ofArrows _ (fun _ : Unit ↦ P.hom) ∈ J S := by
+  rw [Sieve.ofArrows, Presieve.ofArrows_of_unique]
+  exact (J.coversTop_over_iff P).1 h.coversTop
 
 /-- The functor of points of a torsor `X` under `G`, a torsor under the sheaf of points of `G`:
 the sections over `T` are the morphisms `T ⟶ X`, on which `T ⟶ G` acts through the action of
@@ -540,6 +719,18 @@ lemma oneCocycle_ev_eq_oneCocycle_id_ev {i j : I} {T : C} (a : T ⟶ U i) (b : T
   rw [oneCocycle_def, oneCocycle_def, funext hx]
   exact h.toTorsor.oneCocycle_map_ev (fun _ : Unit ↦ (h.toTorsorSectionEquiv (op X)).symm (𝟙 X))
     (fun _ ↦ ()) x a b
+
+/-- The tautological cocycle is the image of the cocycle `oneCocycle` of the point `𝟙 X` under the
+isomorphism `uliftYonedaGrpObjIsoYonedaGrp`. -/
+lemma tautologicalCocycle_eq_map_oneCocycle :
+    haveI := h.isIso_leftSMul
+    G.tautologicalCocycle X =
+      (oneCocycle.{0, v} h fun _ ↦ 𝟙 X).map (J.uliftYonedaGrpObjIsoYonedaGrp G).hom := by
+  have := h.isIso_leftSMul
+  ext _ _ T a b
+  rw [PresheafOfGroups.OneCocycle.map_ev, uliftYonedaGrpObjIsoYonedaGrp_hom_app_apply,
+    uliftYonedaGrpObjEquiv_oneCocycle_ev, G.tautologicalCocycle_ev, Category.comp_id,
+    Category.comp_id]
 
 end Cocycle
 

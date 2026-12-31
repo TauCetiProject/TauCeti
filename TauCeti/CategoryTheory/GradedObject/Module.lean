@@ -9,23 +9,25 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Category.ModuleCat.DirectSum
 public import TauCeti.CategoryTheory.GradedObject.FiniteSupport.Basic
 
 /-!
-# Finiteness, projectivity and freeness of graded modules under convolution
+# Finiteness, projectivity, freeness and flatness of graded modules under convolution
 
 Reindexing a finitely supported family of finite modules by coproducts again has finite
 components. Consequently the convolution of two finitely supported graded finite modules has
 finite components, even if the grading monoid is infinite. Reindexing any family of projective
 modules by coproducts has projective components, with no finiteness assumption, since a coproduct
 of projective objects is projective; so the convolution of two graded projective modules has
-projective components. The same two statements hold for free modules, since a coproduct of free
-modules is free. These facts allow restricting cocycle-twisted graded modules over a
-commutative ring to the finitely supported objects with finite projective components, which are
-the dualizable ones.
+projective components. The same two statements hold for free modules and for flat modules, since a
+coproduct of free modules is free and a coproduct of flat modules is flat. These facts allow
+restricting cocycle-twisted graded modules over a commutative ring to the finitely supported
+objects with finite projective components, which are the dualizable ones when the grading monoid is
+a group.
 
 The convolution monoidal structure on `ℕ`-graded modules is recorded as an instance, to shorten
 instance search.
@@ -106,6 +108,12 @@ lemma free_mapObj (X : GradedObject I (ModuleCat.{w} R)) [∀ i, Module.Free R (
 
 end Ring
 
+/-- Reindexing flat modules by coproducts gives flat modules in each degree. -/
+lemma flat_mapObj [CommRing R] (X : GradedObject I (ModuleCat.{w} R)) [∀ i, Module.Flat R (X i)]
+    (p : I → J) [X.HasMap p] (j : J) : Module.Flat R (X.mapObj p j) :=
+  have (i : p ⁻¹' {j}) : Module.Flat R (X.mapObjFun p j i) := inferInstanceAs (Module.Flat R (X i))
+  TauCeti.ModuleCat.flat_of_isColimit_cofan (X.isColimitCofanMapObj p j)
+
 /-- Graded modules over a commutative ring form a monoidal category under convolution. This is
 `CategoryTheory.GradedObject.monoidalCategory`; the search for its hypotheses on tensor products and
 colimits of modules is long enough to fail inside larger problems, so its result is recorded. -/
@@ -149,5 +157,16 @@ lemma free_tensorObj (X Y : GradedObject I (ModuleCat.{u} R))
       ((((GradedObject.mapBifunctor (curriedTensor (ModuleCat R)) I I).obj X).obj Y) ij) :=
     inferInstanceAs (Module.Free R (X ij.1 ⊗[R] Y ij.2))
   exact free_mapObj _ _ i
+
+/-- Convolution of graded flat modules has flat components. -/
+lemma flat_tensorObj (X Y : GradedObject I (ModuleCat.{u} R))
+    [∀ i, Module.Flat R (X i)] [∀ i, Module.Flat R (Y i)] [HasTensor X Y]
+    (i : I) : Module.Flat R (Monoidal.tensorObj (C := ModuleCat.{u} R) X Y i) := by
+  -- As in `HasFiniteSupport.finite_tensorObj`, the external tensor product evaluates
+  -- definitionally to the module tensor product.
+  have (ij : I × I) : Module.Flat R
+      ((((GradedObject.mapBifunctor (curriedTensor (ModuleCat R)) I I).obj X).obj Y) ij) :=
+    inferInstanceAs (Module.Flat R (X ij.1 ⊗[R] Y ij.2))
+  exact flat_mapObj _ _ i
 
 end CategoryTheory.GradedObject

@@ -17,13 +17,17 @@ import TauCeti.LinearAlgebra.QuadraticForm.Witt.Round
 /-!
 # Quadratic Pfister forms
 
-For units `a₁, …, aₘ` and a scalar `a₀` of a field `K`, the quadratic Pfister form of fold `m + 1`
-is `⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]`: the bilinear Pfister form `⟨1, -a₁⟩_b ⊗ ⋯ ⊗ ⟨1, -aₘ⟩_b`, with
-diagonal weights `TauCeti.pfisterForm a`, tensored with the binary block
-`[1, a₀] = x² + x y + a₀ y²` (`TauCeti.binaryQuadraticForm K 1 a₀`), the norm form of the quadratic
-algebra `K[t]/(t² + t + a₀)`. Concretely `TauCeti.quadraticPfister a a₀` is the orthogonal sum,
-over the `2ᵐ` weights `w k` of `TauCeti.pfisterForm a`, of the scaled blocks `w k • [1, a₀]`, on
-`Fin (2 ^ m) × Fin 2 → K`, a space of dimension `2 ^ (m + 1)`.
+For units `a₁, …, aₘ` and a scalar `a₀` of a commutative ring `R`, the quadratic Pfister form of
+fold `m + 1` is `⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]`: the bilinear Pfister form
+`⟨1, -a₁⟩_b ⊗ ⋯ ⊗ ⟨1, -aₘ⟩_b`, with diagonal weights `TauCeti.pfisterForm a`, tensored with the
+binary block `[1, a₀] = x² + x y + a₀ y²` (`TauCeti.binaryQuadraticForm R 1 a₀`), the norm form of
+the quadratic algebra `R[t]/(t² + t + a₀)`. Concretely `TauCeti.quadraticPfister a a₀` is the
+orthogonal sum, over the `2ᵐ` weights `w k` of `TauCeti.pfisterForm a`, of the scaled blocks
+`w k • [1, a₀]`, on `Fin (2 ^ m) × Fin 2 → R`, a free module of rank `2 ^ (m + 1)`.
+
+The definition, its evaluation, the splitting off of a slot and its scalar extensions are stated
+over commutative rings, so that a form with slots in a ring can be compared with its images over
+several fields. The results on nonsingularity, roundness and hyperbolicity are over a field `K`.
 
 Unlike the diagonal Pfister forms `⟨⟨a₁, …, aₙ⟩⟩` of `TauCeti.pfisterForm`, this family is uniform
 in the characteristic: the mixed term `x y` keeps it nonsingular in characteristic two, where every
@@ -45,10 +49,15 @@ Pfister form of positive fold arises this way.
 * `TauCeti.quadraticPfister_zero_equivalent_binaryQuadraticForm`: the one-fold form is `[1, a₀]`.
 * `TauCeti.quadraticPfister_cons_equivalent_prod`: adding a slot `b` gives `ρ ⊥ -b ρ`, that is
   `⟨⟨b⟩⟩_b ⊗ ρ` for `ρ = TauCeti.quadraticPfister a a₀`.
+* `TauCeti.quadraticPfister_append_cons_equivalent_prod`: the same for a slot added in front of
+  slots `Fin.append π a`.
+* `TauCeti.not_anisotropic_quadraticPfister_append`: adding slots `π` in front preserves isotropy.
 * `TauCeti.nondegenerate_polarBilin_quadraticPfister_iff`: it is nonsingular if and only if
   `1 - 4 a₀ ≠ 0`.
 * `TauCeti.extendScalars_quadraticPfister`: its coordinate scalar extension is the quadratic
-  Pfister form of the mapped slots.
+  Pfister form of the mapped slots, along any algebra map of commutative rings.
+* `TauCeti.not_anisotropic_quadraticPfister_of_isSquare`: a quadratic Pfister form with a square
+  slot is isotropic.
 * `TauCeti.quadraticPfister_equivalent_presentedForm`,
   `TauCeti.presentedForm_pfisterForm_snoc_equivalent_quadraticPfister`: with `2` invertible, the
   nonsingular quadratic Pfister forms are exactly the diagonal Pfister forms of positive fold.
@@ -76,62 +85,129 @@ namespace TauCeti
 
 universe u
 
-variable {K : Type u} [Field K] {m : ℕ}
+variable {m : ℕ}
+
+section CommRing
+
+variable {R : Type u} [CommRing R]
 
 /-- The quadratic Pfister form `⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]` of fold `m + 1` on
-`Fin (2 ^ m) × Fin 2 → K`: the orthogonal sum over the diagonal weights `w k` of the bilinear
+`Fin (2 ^ m) × Fin 2 → R`: the orthogonal sum over the diagonal weights `w k` of the bilinear
 Pfister form `TauCeti.pfisterForm a` of the scaled binary blocks
 `w k • [1, a₀] = w k (x² + x y + a₀ y²)`, the `k`-th block on the coordinates `(k, 0)` and
 `(k, 1)` (Elman--Karpenko--Merkurjev, Example 9.4 and §9.B). -/
-noncomputable def quadraticPfister (a : Fin m → Kˣ) (a₀ : K) :
-    QuadraticForm K (Fin (2 ^ m) × Fin 2 → K) :=
-  (QuadraticMap.pi fun k ↦ (pfisterForm a k : K) • binaryQuadraticForm K 1 a₀).comp
-    (LinearEquiv.curry K K (Fin (2 ^ m)) (Fin 2)).toLinearMap
+noncomputable def quadraticPfister (a : Fin m → Rˣ) (a₀ : R) :
+    QuadraticForm R (Fin (2 ^ m) × Fin 2 → R) :=
+  (QuadraticMap.pi fun k ↦ (pfisterForm a k : R) • binaryQuadraticForm R 1 a₀).comp
+    (LinearEquiv.curry R R (Fin (2 ^ m)) (Fin 2)).toLinearMap
 
 /-- `TauCeti.quadraticPfister a a₀` is the orthogonal sum `QuadraticMap.pi` of the scaled blocks
-`w k • [1, a₀]`, read on `Fin (2 ^ m) × Fin 2 → K` through currying. -/
-theorem quadraticPfister_def (a : Fin m → Kˣ) (a₀ : K) :
+`w k • [1, a₀]`, read on `Fin (2 ^ m) × Fin 2 → R` through currying. -/
+theorem quadraticPfister_def (a : Fin m → Rˣ) (a₀ : R) :
     quadraticPfister a a₀ =
-      (QuadraticMap.pi fun k ↦ (pfisterForm a k : K) • binaryQuadraticForm K 1 a₀).comp
-        (LinearEquiv.curry K K (Fin (2 ^ m)) (Fin 2)).toLinearMap :=
+      (QuadraticMap.pi fun k ↦ (pfisterForm a k : R) • binaryQuadraticForm R 1 a₀).comp
+        (LinearEquiv.curry R R (Fin (2 ^ m)) (Fin 2)).toLinearMap :=
   (rfl)
 
 /-- `TauCeti.quadraticPfister a a₀` is isometric to the orthogonal sum `QuadraticMap.pi` of the
-scaled blocks `w k • [1, a₀]` on `Fin (2 ^ m) → Fin 2 → K`, by currying. -/
-theorem quadraticPfister_equivalent_pi (a : Fin m → Kˣ) (a₀ : K) :
+scaled blocks `w k • [1, a₀]` on `Fin (2 ^ m) → Fin 2 → R`, by currying. -/
+theorem quadraticPfister_equivalent_pi (a : Fin m → Rˣ) (a₀ : R) :
     (quadraticPfister a a₀).Equivalent
-      (QuadraticMap.pi fun k ↦ (pfisterForm a k : K) • binaryQuadraticForm K 1 a₀) := by
+      (QuadraticMap.pi fun k ↦ (pfisterForm a k : R) • binaryQuadraticForm R 1 a₀) := by
   rw [quadraticPfister_def]
   exact ⟨((QuadraticMap.pi _).isometryEquivOfCompLinearEquiv _).symm⟩
 
 /-- Evaluation of the quadratic Pfister form in coordinates. -/
 @[simp]
-theorem quadraticPfister_apply (a : Fin m → Kˣ) (a₀ : K) (x : Fin (2 ^ m) × Fin 2 → K) :
+theorem quadraticPfister_apply (a : Fin m → Rˣ) (a₀ : R) (x : Fin (2 ^ m) × Fin 2 → R) :
     quadraticPfister a a₀ x =
-      ∑ k, (pfisterForm a k : K) * (x (k, 0) ^ 2 + x (k, 0) * x (k, 1) + a₀ * x (k, 1) ^ 2) := by
+      ∑ k, (pfisterForm a k : R) * (x (k, 0) ^ 2 + x (k, 0) * x (k, 1) + a₀ * x (k, 1) ^ 2) := by
   simp [quadraticPfister_def, pi_apply]
 
 /-- The quadratic Pfister form represents `1`, at the first coordinate vector. -/
-theorem represents_quadraticPfister_one (a : Fin m → Kˣ) (a₀ : K) :
+theorem represents_quadraticPfister_one (a : Fin m → Rˣ) (a₀ : R) :
     Represents (quadraticPfister a a₀) 1 := by
   classical
   rw [represents_iff]
   exact ⟨Pi.single (0, 0) 1, by simp [Pi.single_apply, Prod.ext_iff]⟩
 
 /-- The one-fold quadratic Pfister form, with no slots, is the binary block `[1, a₀]`. -/
-theorem quadraticPfister_zero_equivalent_binaryQuadraticForm (a : Fin 0 → Kˣ) (a₀ : K) :
-    (quadraticPfister a a₀).Equivalent (binaryQuadraticForm K 1 a₀) := by
+theorem quadraticPfister_zero_equivalent_binaryQuadraticForm (a : Fin 0 → Rˣ) (a₀ : R) :
+    (quadraticPfister a a₀).Equivalent (binaryQuadraticForm R 1 a₀) := by
   have : Unique (Fin (2 ^ 0)) := (finCongr (pow_zero 2)).unique
-  exact ⟨{ toLinearEquiv := LinearEquiv.funCongrLeft K K (Equiv.uniqueProd (Fin 2) _).symm
+  exact ⟨{ toLinearEquiv := LinearEquiv.funCongrLeft R R (Equiv.uniqueProd (Fin 2) _).symm
            map_app' x := by rw [quadraticPfister_apply]; simp }⟩
 
 /-- Adding a slot `b` to a quadratic Pfister form `ρ` gives `⟨⟨b⟩⟩_b ⊗ ρ = ρ ⊥ -b ρ`. -/
-theorem quadraticPfister_cons_equivalent_prod (b : Kˣ) (a : Fin m → Kˣ) (a₀ : K) :
+theorem quadraticPfister_cons_equivalent_prod (b : Rˣ) (a : Fin m → Rˣ) (a₀ : R) :
     (quadraticPfister (Fin.cons b a) a₀).Equivalent
-      ((quadraticPfister a a₀).prod (-(b : K) • quadraticPfister a a₀)) := by
+      ((quadraticPfister a a₀).prod (-(b : R) • quadraticPfister a a₀)) := by
   have e := quadraticPfister_equivalent_pi a a₀
   exact (quadraticPfister_equivalent_pi _ a₀).trans
     ((b.pi_pfisterForm_cons_smul_equivalent_prod a _).trans (e.prod (e.smul _)).symm)
+
+/-- Reindexing the slots of a quadratic Pfister form along an equality of lengths `m = n`, through
+`Fin.cast`, gives an isometric form. -/
+theorem quadraticPfister_comp_cast_equivalent {n : ℕ} (h : m = n) (a : Fin n → Rˣ) (a₀ : R) :
+    (quadraticPfister (a ∘ Fin.cast h) a₀).Equivalent (quadraticPfister a a₀) := by
+  subst h
+  exact .refl _
+
+/-- Adding a slot `b` in front of the slots `Fin.append π a` gives `ρ ⊥ -b ρ`, that is
+`⟨⟨b⟩⟩_b ⊗ ρ` for `ρ = TauCeti.quadraticPfister (Fin.append π a) a₀`. -/
+theorem quadraticPfister_append_cons_equivalent_prod {s : ℕ} (b : Rˣ) (π : Fin s → Rˣ)
+    (a : Fin m → Rˣ) (a₀ : R) :
+    (quadraticPfister (Fin.append (Fin.cons b π) a) a₀).Equivalent
+      ((quadraticPfister (Fin.append π a) a₀).prod
+        (-(b : R) • quadraticPfister (Fin.append π a) a₀)) := by
+  rw [Fin.append_cons]
+  exact (quadraticPfister_comp_cast_equivalent _ _ a₀).trans
+    (quadraticPfister_cons_equivalent_prod b _ a₀)
+
+/-- Adding slots preserves isotropy: if `ρ = ⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]` is isotropic, then so is
+`⟨⟨π₁, …, πₛ⟩⟩_b ⊗ ρ`, the quadratic Pfister form with slots `Fin.append π a`, which contains `ρ`
+as an orthogonal summand. -/
+theorem not_anisotropic_quadraticPfister_append {s : ℕ} (π : Fin s → Rˣ) {a : Fin m → Rˣ}
+    {a₀ : R} (h : ¬(quadraticPfister a a₀).Anisotropic) :
+    ¬(quadraticPfister (Fin.append π a) a₀).Anisotropic := by
+  induction s with
+  | zero =>
+    obtain rfl : π = Fin.elim0 := Subsingleton.elim _ _
+    rwa [Fin.elim0_append, (quadraticPfister_comp_cast_equivalent _ _ a₀).anisotropic_iff]
+  | succ s ih =>
+    rw [← Fin.cons_self_tail π,
+      (quadraticPfister_append_cons_equivalent_prod _ _ _ a₀).anisotropic_iff]
+    exact fun h' ↦ ih (Fin.tail π) (anisotropic_of_prod h').1
+
+/-- The coordinate scalar extension of a quadratic Pfister form along `R → S` is the quadratic
+Pfister form of the mapped slots. -/
+@[simp]
+theorem extendScalars_quadraticPfister (S : Type*) [CommRing S] [Algebra R S] (a : Fin m → Rˣ)
+    (a₀ : R) :
+    QuadraticForm.extendScalars S (quadraticPfister a a₀) =
+      quadraticPfister (fun i ↦ Units.map (algebraMap R S : R →* S) (a i))
+        (algebraMap R S a₀) := by
+  refine ((QuadraticForm.eq_extendScalars_iff S).mpr fun v ↦ ?_).symm
+  simp [map_sum]
+
+/-- A quadratic Pfister form with a square slot `aᵢ = c²` is isotropic, because its outer factor
+`⟨1, -c²⟩_b` is metabolic. This holds for every `a₀`, so also for singular forms. -/
+theorem not_anisotropic_quadraticPfister_of_isSquare [Nontrivial R] (a : Fin m → Rˣ) (a₀ : R)
+    {i : Fin m} (hi : IsSquare (a i : R)) : ¬(quadraticPfister a a₀).Anisotropic := by
+  classical
+  obtain ⟨c, hc⟩ := hi
+  obtain ⟨k, k', hne, hw⟩ := exists_ne_pfisterForm_eq_neg_mul a i
+  -- the vector `c` at `(k, 0)` and `1` at `(k', 0)` has value `w k c² - aᵢ w k = 0`
+  refine (not_anisotropic_iff_exists _).mpr
+    ⟨Pi.single (k, 0) c + Pi.single (k', 0) 1, Function.ne_iff.mpr ⟨(k', 0), ?_⟩, ?_⟩
+  · simp [hne.symm]
+  · rw [quadraticPfister_apply, Fintype.sum_eq_add k k' hne fun l hl ↦ by simp [hl.1, hl.2]]
+    simp [hne, hne.symm, hw, hc]
+    ring
+
+end CommRing
+
+variable {K : Type u} [Field K]
 
 /-- The quadratic Pfister form is nonsingular, that is its polar form is nondegenerate, if and
 only if `1 - 4 a₀ ≠ 0`. -/
@@ -148,17 +224,6 @@ theorem nondegenerate_polarBilin_quadraticPfister [CharP K 2] (a : Fin m → Kˣ
     (quadraticPfister a a₀).polarBilin.Nondegenerate := by
   have h4 : (4 : K) = 0 := by linear_combination 2 * CharTwo.two_eq_zero (R := K)
   simp [nondegenerate_polarBilin_quadraticPfister_iff, h4]
-
-/-- The coordinate scalar extension of a quadratic Pfister form along `K → L` is the quadratic
-Pfister form of the mapped slots. -/
-@[simp]
-theorem extendScalars_quadraticPfister (L : Type*) [Field L] [Algebra K L] (a : Fin m → Kˣ)
-    (a₀ : K) :
-    QuadraticForm.extendScalars L (quadraticPfister a a₀) =
-      quadraticPfister (fun i ↦ Units.map (algebraMap K L : K →* L) (a i))
-        (algebraMap K L a₀) := by
-  refine ((QuadraticForm.eq_extendScalars_iff L).mpr fun v ↦ ?_).symm
-  simp [map_sum]
 
 /-- With `2` invertible, the quadratic Pfister form `⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]` with
 `1 - 4 a₀ = b` a unit is isometric to the diagonal Pfister form `⟨⟨a₁, …, aₘ, b⟩⟩`. -/

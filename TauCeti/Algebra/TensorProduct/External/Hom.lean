@@ -46,18 +46,6 @@ local notation "C" => A ⊗[k] B
 local notation "ιA" => LinearMap.restrictScalarsₗ k A M P k
 local notation "ιB" => LinearMap.restrictScalarsₗ k B N Q k
 
-/-- Tensor products of module maps intertwine the external actions even for arbitrary sources. -/
-private theorem homTensorHomMap_map_restrictScalars_apply_smul
-    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (c : C) (x : M ⊗[k] N) :
-    homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) (c • x) =
-      c • homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) x := by
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, LinearMap.add_apply, smul_add, hs, ht]
-  | tmul f g =>
-    simp only [TensorProduct.map_tmul, homTensorHomMap_apply, LinearMap.restrictScalarsₗ_apply,
-      BialgebraModule.smul_eq_tensorPairAction]
-    exact BialgebraModule.tensorPairAction_natural k f g c x
-
 variable {U V : Type*}
   [AddCommMonoid U] [Module k U] [Module A U] [IsScalarTower k A U]
   [AddCommMonoid V] [Module k V] [Module B V] [IsScalarTower k B V]
@@ -69,7 +57,14 @@ def _root_.TensorProduct.externalHomMap :
   let e := homTensorHomMap (.id k) M N P Q ∘ₗ TensorProduct.map ιA ιB
   { toFun := fun t ↦ { (e t).toAddHom with
       toFun := e t
-      map_smul' := homTensorHomMap_map_restrictScalars_apply_smul t }
+      map_smul' := by
+        intro c x
+        induction t using TensorProduct.inductionOn with
+        | add s t hs ht => simp only [map_add, LinearMap.add_apply, smul_add, hs, ht]
+        | tmul f g =>
+          simp only [e, LinearMap.comp_apply, TensorProduct.map_tmul, homTensorHomMap_apply,
+            LinearMap.restrictScalarsₗ_apply, BialgebraModule.smul_eq_tensorPairAction]
+          exact BialgebraModule.tensorPairAction_natural k f g c x }
     map_add' := fun s t ↦ LinearMap.ext fun x ↦ DFunLike.congr_fun (e.map_add s t) x
     map_smul' := fun r t ↦ LinearMap.ext fun x ↦ DFunLike.congr_fun (e.map_smul r t) x }
 

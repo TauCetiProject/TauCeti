@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.Algebra.DirectSum.Algebra
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Basic
 public import TauCeti.Algebra.DirectSum.Ring
 
 /-!
@@ -26,6 +27,15 @@ ring structure on the family of carriers:
 * `TauCeti.ModuleCat.gAlgebraOfHomogeneous`: the `DirectSum.GAlgebra R` structure whose
   structure map is `one`.
 
+The homogeneous multiplications often come as bilinear maps `m p q n h : M p → M q → M n`, one for
+each proof `h` of `p + q = n`, whose laws are equations between elements. The graded laws of the
+morphisms they induce out of the tensor products follow:
+
+* `TauCeti.ModuleCat.one_mul_of_bilinear`, `TauCeti.ModuleCat.mul_one_of_bilinear`,
+  `TauCeti.ModuleCat.mul_assoc_of_bilinear`, `TauCeti.ModuleCat.mul_comm_of_bilinear`: the unit
+  laws, associativity and graded commutativity, in the form used here and by
+  `CategoryTheory.GradedObject.monObjOfHomogeneous`.
+
 Through Mathlib's instances on direct sums these make `⨁ i, M i` a (commutative) `R`-algebra in
 which `DirectSum.of _ i a * DirectSum.of _ j b = DirectSum.of _ (i + j) (mul i j (a ⊗ₜ b))`.
 This is the graded analogue of `ModuleCat.MonModuleEquivalenceAlgebra.MonObj.toRing`, which
@@ -39,6 +49,7 @@ not determined by the family `M`.
 public section
 
 open CategoryTheory MonoidalCategory
+open ModuleCat.MonoidalCategory (ofHom_lift_hom_tmul)
 
 namespace TauCeti.ModuleCat
 
@@ -56,6 +67,91 @@ lemma gradedMonoid_mk_eqToHom_hom [Ring R] (M : ι → ModuleCat.{v} R) {n m : �
   rfl
 
 variable [CommRing R]
+
+section Bilinear
+
+variable {M : ι → ModuleCat.{u} R}
+
+/-- Transporting the morphism induced by a bilinear map along an identification of degrees
+`n = n'` gives the morphism induced by the bilinear map with values in degree `n'`. -/
+lemma ofHom_lift_comp_eqToHom [Add ι] (m : ∀ p q n, p + q = n → (M p →ₗ[R] M q →ₗ[R] M n))
+    {p q n n' : ι} (h : p + q = n) (h' : p + q = n') (e : M n = M n') :
+    ModuleCat.ofHom (TensorProduct.lift (m p q n h)) ≫ eqToHom e =
+      ModuleCat.ofHom (TensorProduct.lift (m p q n' h')) := by
+  obtain rfl : n = n' := h.symm.trans h'
+  rw [eqToHom_refl, Category.comp_id]
+
+/-- The graded left unit law of the morphisms induced by bilinear maps `m p q n : M p → M q → M n`,
+when `one 1` is a left unit. -/
+lemma one_mul_of_bilinear [AddZeroClass ι] (one : 𝟙_ (ModuleCat.{u} R) ⟶ M 0)
+    (m : ∀ p q n, p + q = n → (M p →ₗ[R] M q →ₗ[R] M n)) {n : ι}
+    (one_mul : ∀ b : M n, m 0 n n (zero_add n) (one.hom (1 : R)) b = b) :
+    (one ▷ M n) ≫ ModuleCat.ofHom (TensorProduct.lift (m 0 n (0 + n) rfl)) =
+      (λ_ (M n)).hom ≫ eqToHom (congrArg M (zero_add n).symm) := by
+  rw [← ofHom_lift_comp_eqToHom m (zero_add n) rfl (congrArg M (zero_add n).symm),
+    ← Category.assoc]
+  congr 1
+  refine ModuleCat.MonoidalCategory.tensor_ext fun r b ↦ ?_
+  have hr : one.hom r = r • one.hom (1 : R) := by rw [← map_smul, smul_eq_mul, _root_.mul_one]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerRight_apply,
+    ModuleCat.MonoidalCategory.leftUnitor_hom_apply]
+  rw [ofHom_lift_hom_tmul, hr, map_smul, LinearMap.smul_apply, one_mul]
+
+/-- The graded right unit law of the morphisms induced by bilinear maps
+`m p q n : M p → M q → M n`, when `one 1` is a right unit. -/
+lemma mul_one_of_bilinear [AddZeroClass ι] (one : 𝟙_ (ModuleCat.{u} R) ⟶ M 0)
+    (m : ∀ p q n, p + q = n → (M p →ₗ[R] M q →ₗ[R] M n)) {n : ι}
+    (mul_one : ∀ a : M n, m n 0 n (add_zero n) a (one.hom (1 : R)) = a) :
+    (M n ◁ one) ≫ ModuleCat.ofHom (TensorProduct.lift (m n 0 (n + 0) rfl)) =
+      (ρ_ (M n)).hom ≫ eqToHom (congrArg M (add_zero n).symm) := by
+  rw [← ofHom_lift_comp_eqToHom m (add_zero n) rfl (congrArg M (add_zero n).symm),
+    ← Category.assoc]
+  congr 1
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a r ↦ ?_
+  have hr : one.hom r = r • one.hom (1 : R) := by rw [← map_smul, smul_eq_mul, _root_.mul_one]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply,
+    ModuleCat.MonoidalCategory.rightUnitor_hom_apply]
+  rw [ofHom_lift_hom_tmul, hr, map_smul, mul_one]
+
+/-- The graded associativity law of the morphisms induced by bilinear maps
+`m p q n : M p → M q → M n`, when these are associative. -/
+lemma mul_assoc_of_bilinear [AddSemigroup ι]
+    (m : ∀ p q n, p + q = n → (M p →ₗ[R] M q →ₗ[R] M n)) {i j k : ι}
+    (mul_assoc : ∀ (a : M i) (b : M j) (c : M k),
+      m (i + j) k (i + j + k) rfl (m i j (i + j) rfl a b) c =
+        m i (j + k) (i + j + k) (add_assoc i j k).symm a (m j k (j + k) rfl b c)) :
+    (ModuleCat.ofHom (TensorProduct.lift (m i j (i + j) rfl)) ▷ M k) ≫
+        ModuleCat.ofHom (TensorProduct.lift (m (i + j) k (i + j + k) rfl)) =
+      (α_ _ _ _).hom ≫ (M i ◁ ModuleCat.ofHom (TensorProduct.lift (m j k (j + k) rfl))) ≫
+        ModuleCat.ofHom (TensorProduct.lift (m i (j + k) (i + (j + k)) rfl)) ≫
+          eqToHom (congrArg M (add_assoc i j k).symm) := by
+  rw [ofHom_lift_comp_eqToHom m rfl (add_assoc i j k).symm]
+  refine ModuleCat.MonoidalCategory.tensor_ext₃' fun a b c ↦ ?_
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.associator_hom_apply,
+    ModuleCat.MonoidalCategory.whiskerRight_apply]
+  -- `simp` does not apply `whiskerLeft_apply` to the nested tensor `a ⊗ₜ (b ⊗ₜ c)`; `rw` does.
+  rw [ModuleCat.MonoidalCategory.whiskerLeft_apply, ofHom_lift_hom_tmul, ofHom_lift_hom_tmul,
+    ofHom_lift_hom_tmul, ofHom_lift_hom_tmul, mul_assoc]
+
+/-- The graded commutativity law of the morphisms induced by bilinear maps
+`m p q n : M p → M q → M n`, when these are commutative. -/
+lemma mul_comm_of_bilinear [AddCommMagma ι]
+    (m : ∀ p q n, p + q = n → (M p →ₗ[R] M q →ₗ[R] M n)) {i j : ι}
+    (mul_comm : ∀ (a : M i) (b : M j),
+      m j i (j + i) rfl b a = m i j (j + i) (add_comm i j) a b) :
+    (β_ (M i) (M j)).hom ≫ ModuleCat.ofHom (TensorProduct.lift (m j i (j + i) rfl)) =
+      ModuleCat.ofHom (TensorProduct.lift (m i j (i + j) rfl)) ≫
+        eqToHom (congrArg M (add_comm i j)) := by
+  rw [ofHom_lift_comp_eqToHom m rfl (add_comm i j)]
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.braiding_hom_apply]
+  rw [ofHom_lift_hom_tmul, ofHom_lift_hom_tmul, mul_comm]
+
+end Bilinear
 
 section AddZeroClass
 

@@ -8,9 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Symplectic.Weinstein.Basic
-import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.Morse.Examples.Bowl
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Symplectic.Liouville.Ball
 import TauCeti.Topology.Maps.Proper.Metric
 
@@ -23,8 +22,9 @@ radial primitive `λₓ(v) = ω(x, v) / 2`, whose Liouville field is `Z(x) = x /
 (`TauCeti.SymplecticForm.isWeinstein_norm_sq`). Its one critical point is the origin. No
 compatibility between `ω` and the inner product is needed.
 
-Here `dφ(Z) = ‖x‖²`, `|Z|² = ‖x‖² / 4` and `|dφ|² = 4 ‖x‖²`, so the gradient-like inequality holds
-with the constant `4 / 17`.
+The function is `‖x‖² = ⟪S x, x⟫ / 2` for `S = 2`, and `⟪S (x / 2), x⟫ = ‖x‖²`, so `S` is a Lyapunov
+form of the field `x / 2`, which is therefore gradient-like for `‖x‖²`
+(`LinearMap.IsSymmetric.exists_pos_forall_mul_le_mvfderiv_inner_apply_self_div_two`).
 
 ## References
 
@@ -57,20 +57,15 @@ theorem isWeinstein_norm_sq (ω : SymplecticForm E) :
     rw [criticalPoints_norm_sq]
     exact Set.finite_singleton 0
   gradientLike := by
-    refine ⟨4 / 17, by norm_num, fun x ↦ ?_⟩
-    -- `|Z| = ‖x‖ / 2` and `|dφ| ≤ 2 ‖x‖`, while `dφ(Z) = ‖x‖²`.
-    let Z : TangentSpace 𝓘(ℝ, E) x := (2⁻¹ : ℝ) • x
-    have hZ : ‖Z‖ = 2⁻¹ * ‖x‖ := by
-      rw [norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply]
-      exact (norm_smul _ _).trans (by rw [Real.norm_of_nonneg (by positivity)])
-    have hφ : ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x‖ ≤ 2 * ‖x‖ := by
-      refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-      rw [mvfderiv_eq_fderiv_apply, norm_tangentSpace_vectorSpace]
-      exact ContinuousLinearMap.le_of_opNorm_le _ (norm_fderiv_norm_sq x).le v
-    calc 4 / 17 * (‖Z‖ ^ 2 + ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x‖ ^ 2)
-        ≤ 4 / 17 * ((2⁻¹ * ‖x‖) ^ 2 + (2 * ‖x‖) ^ 2) := by rw [hZ]; gcongr
-      _ = ‖x‖ ^ 2 := by ring
-      _ = mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x Z := by
-        rw [mvfderiv_norm_sq_model_space_smul_self, mul_inv_cancel₀ two_ne_zero, one_mul]
+    -- `‖x‖² = ⟪S x, x⟫ / 2` for `S = 2`, and `⟪S (x / 2), x⟫ = ‖x‖²`.
+    let S : E →L[ℝ] E := (2 : ℝ) • ContinuousLinearMap.id ℝ E
+    have hS : (S : E →ₗ[ℝ] E).IsSymmetric :=
+      fun v w ↦ by simp [S, real_inner_smul_left, real_inner_smul_right]
+    have hφ : (fun y : E ↦ ‖y‖ ^ 2) = fun y ↦ inner ℝ (S y) y / 2 :=
+      funext fun y ↦ by simp [S, real_inner_smul_left]
+    rw [hφ]
+    exact hS.exists_pos_forall_mul_le_mvfderiv_inner_apply_self_div_two
+      (A := (2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ E) one_pos (fun v ↦ by simp [S])
+      (Z := fun x ↦ (2⁻¹ : ℝ) • x) fun x ↦ NormedSpace.fromTangentSpace_apply _ _
 
 end TauCeti.SymplecticForm

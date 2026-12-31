@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Basic.Real.Sign
 import TauCeti.Topology.MetricSpace.Holder
@@ -35,6 +36,17 @@ Conversely, on a nontrivial real normed space no exponent `β > s` works for `�
 near the origin: a function equal to `k + c ‖x‖ ^ s` with `c ≠ 0` on a neighbourhood of the
 origin is `β`-Hölder there for no `β > s` and no constant
 (`TauCeti.not_holderOnWith_of_eqOn_add_mul_norm_rpow`).
+
+The logarithm and the reciprocal are not Hölder on `(0, ∞)`, but their increments are bounded by a
+power of the increment of the variable times a negative power of the smaller point
+(`Real.abs_log_sub_log_le_rpow`, `Real.abs_inv_sub_inv_le_rpow`):
+`|log a - log b| ≤ β⁻¹ |a - b|^β min(a, b)^(-β)` and
+`|a⁻¹ - b⁻¹| ≤ |a - b|^β min(a, b)^(-(1 + β))`. For the radii `a = ‖x - z‖`, `b = ‖y - z‖` these
+are the increments of the fundamental solutions of the Laplace equation in the plane and in space.
+
+A quotient `N / a ^ n` whose numerator vanishes to second order, `|N| ≤ L a²`, satisfies a bound of
+the same kind, with the exponent `2 - n - β` at both points (`Real.abs_div_pow_sub_div_pow_le`).
+This is the form of the double-layer kernel of the Laplace equation on a `C²` boundary.
 -/
 
 public section
@@ -54,6 +66,171 @@ theorem abs_rpow_sub_rpow_le {a b p : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hp : 0
   rw [abs_of_nonneg (sub_nonneg.mpr (rpow_le_rpow hb hab hp)),
     abs_of_nonneg (sub_nonneg.mpr hab)]
   linarith
+
+/-- For `0 < β ≤ 1` the increments of the logarithm on `(0, ∞)` satisfy
+`|log a - log b| ≤ |a - b| ^ β / β * min a b ^ (-β)`. -/
+theorem abs_log_sub_log_le_rpow {a b β : ℝ} (ha : 0 < a) (hb : 0 < b) (hβ : 0 < β)
+    (hβ1 : β ≤ 1) : |log a - log b| ≤ |a - b| ^ β / β * min a b ^ (-β) := by
+  wlog hab : b ≤ a generalizing a b
+  · rw [abs_sub_comm, abs_sub_comm a, min_comm]
+    exact this hb ha (le_of_not_ge hab)
+  have hab' := sub_nonneg.2 hab
+  rw [min_eq_right hab, abs_of_nonneg (sub_nonneg.2 (log_le_log hb hab)), abs_of_nonneg hab',
+    ← log_div ha.ne' hb.ne']
+  calc log (a / b) = log ((a - b) / b + 1) := by rw [sub_div, div_self hb.ne', sub_add_cancel]
+    _ ≤ ((a - b) / b) ^ β / β := log_add_one_le_rpow_div (by positivity) hβ hβ1
+    _ = (a - b) ^ β / β * b ^ (-β) := by
+        rw [div_rpow hab' hb.le, rpow_neg hb.le]
+        ring
+
+/-- For `0 ≤ β ≤ 1` the increments of the reciprocal on `(0, ∞)` satisfy
+`|a⁻¹ - b⁻¹| ≤ |a - b| ^ β * min a b ^ (-(1 + β))`. -/
+theorem abs_inv_sub_inv_le_rpow {a b β : ℝ} (ha : 0 < a) (hb : 0 < b) (hβ : 0 ≤ β)
+    (hβ1 : β ≤ 1) : |a⁻¹ - b⁻¹| ≤ |a - b| ^ β * min a b ^ (-(1 + β)) := by
+  wlog hab : b ≤ a generalizing a b
+  · rw [abs_sub_comm, abs_sub_comm a, min_comm]
+    exact this hb ha (le_of_not_ge hab)
+  have hab' := sub_nonneg.2 hab
+  -- `t = (a - b) / a ≤ 1` is at most `t ^ β ≤ ((a - b) / b) ^ β`.
+  have ht : (a - b) / a ≤ ((a - b) / b) ^ β :=
+    calc (a - b) / a ≤ ((a - b) / a) ^ β :=
+          self_le_rpow_of_le_one (by positivity) ((div_le_one ha).2 (by linarith)) hβ1
+      _ ≤ ((a - b) / b) ^ β := by gcongr
+  rw [min_eq_right hab, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (inv_anti₀ hb hab)),
+    abs_of_nonneg hab']
+  calc b⁻¹ - a⁻¹ = (a - b) / a * b⁻¹ := by field_simp
+    _ ≤ ((a - b) / b) ^ β * b⁻¹ := by gcongr
+    _ = (a - b) ^ β * b ^ (-(1 + β)) := by
+        rw [div_rpow hab' hb.le, neg_add, rpow_add hb, rpow_neg_one, rpow_neg hb.le]
+        ring
+
+/-- `c² / cⁿ` as a real power. -/
+private theorem rpow_mul_sq_div_pow {c : ℝ} (hc : 0 < c) (n : ℕ) (t : ℝ) :
+    c ^ t * (c ^ 2 / c ^ n) = c ^ (2 - n + t) := by
+  rw [← Real.rpow_natCast c 2, ← Real.rpow_natCast c n, ← Real.rpow_sub hc, ← Real.rpow_add hc]
+  push_cast
+  ring_nf
+
+/-- A quotient `N / c ^ n` with `|N| ≤ L c²`, at distance `c ≤ 3 ρ` from the pole. -/
+private theorem abs_div_pow_le_of_le_three_mul (n : ℕ) {L c ρ N β : ℝ} (hL : 0 ≤ L) (hc : 0 ≤ c)
+    (hcρ : c ≤ 3 * ρ) (hN : |N| ≤ L * c ^ 2) (hβ : 0 ≤ β) (hβ1 : β ≤ 1) :
+    |N / c ^ n| ≤ 3 * L * ρ ^ β * c ^ (2 - n - β) := by
+  have hρ : 0 ≤ ρ := by linarith
+  rcases hc.eq_or_lt with rfl | hc
+  · obtain rfl : N = 0 := by simpa using hN
+    simp only [zero_div, abs_zero]
+    positivity
+  have h3 : c ^ β ≤ 3 * ρ ^ β :=
+    calc c ^ β ≤ (3 * ρ) ^ β := by gcongr
+      _ = 3 ^ β * ρ ^ β := Real.mul_rpow (by norm_num) hρ
+      _ ≤ 3 * ρ ^ β := by
+          gcongr
+          exact Real.rpow_le_self_of_one_le (by norm_num) hβ1
+  calc |N / c ^ n| ≤ L * c ^ 2 / c ^ n := by
+        rw [abs_div, abs_of_pos (pow_pos hc n)]
+        gcongr
+    _ = L * c ^ β * c ^ (2 - n - β) := by
+        rw [sub_eq_add_neg _ β, ← rpow_mul_sq_div_pow hc, ← mul_assoc, mul_assoc L,
+          ← Real.rpow_add hc]
+        simp [mul_div_assoc]
+    _ ≤ L * (3 * ρ ^ β) * c ^ (2 - n - β) := by gcongr
+    _ = _ := by ring
+
+/-- The increment of a quotient `N / a ^ n` far from the pole, where `2 ρ ≤ a`, is `O(ρ a / a ^ n)`
+if `|N'| ≤ L b²` and `|N - N'| ≤ L ρ (a + ρ)`. -/
+private theorem abs_div_pow_sub_div_pow_le_of_two_mul_le (n : ℕ) {L a b ρ N N' : ℝ}
+    (hab : |a - b| ≤ ρ) (hfar : 2 * ρ ≤ a) (hN' : |N'| ≤ L * b ^ 2)
+    (hd : |N - N'| ≤ L * ρ * (a + ρ)) :
+    |N / a ^ n - N' / b ^ n| ≤ (3 / 2 + 3 / 2 * n * 3 ^ n) * L * (ρ * a / a ^ n) := by
+  have hρ : 0 ≤ ρ := (abs_nonneg _).trans hab
+  obtain ⟨hab1, hab2⟩ := abs_le.1 hab
+  rcases (by linarith : 0 ≤ a).eq_or_lt with rfl | ha
+  · -- `a = 0` forces `ρ = b = N' = N = 0`.
+    obtain rfl : ρ = 0 := by linarith
+    obtain rfl : b = 0 := by linarith
+    obtain rfl : N' = 0 := by simpa using hN'
+    obtain rfl : N = 0 := by simpa using hd
+    simp
+  have hb : 0 < b := by linarith
+  have hL : 0 ≤ L := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hN') (by positivity)
+  have h1 : |(N - N') / a ^ n| ≤ L * (3 / 2) * (ρ * a / a ^ n) := by
+    rw [abs_div, abs_of_pos (pow_pos ha n), ← mul_div_assoc]
+    gcongr
+    calc |N - N'| ≤ L * ρ * (a + ρ) := hd
+      _ ≤ L * ρ * (3 / 2 * a) := by gcongr; linarith
+      _ = _ := by ring
+  have h2 : |b ^ n - a ^ n| ≤ ρ * n * (3 / 2 * a) ^ (n - 1) := by
+    refine (abs_pow_sub_pow_le b a n).trans ?_
+    rw [abs_sub_comm, abs_of_pos hb, abs_of_pos ha]
+    gcongr
+    exact max_le (by linarith) (by linarith)
+  have h3 : |N' * (b ^ n - a ^ n) / (a ^ n * b ^ n)| ≤
+      L * (3 / 2 * n * 3 ^ n) * (ρ * a / a ^ n) := by
+    have hbn : (a / 2) ^ n ≤ b ^ n := by gcongr; linarith
+    calc |N' * (b ^ n - a ^ n) / (a ^ n * b ^ n)|
+        = |N'| * |b ^ n - a ^ n| / (a ^ n * b ^ n) := by
+          rw [abs_div, abs_mul, abs_of_pos (by positivity : 0 < a ^ n * b ^ n)]
+      _ ≤ L * (3 / 2 * a) ^ 2 * (ρ * n * (3 / 2 * a) ^ (n - 1)) / (a ^ n * (a / 2) ^ n) := by
+          gcongr
+          exact hN'.trans (by gcongr; linarith)
+      _ = _ := by
+          rcases n with - | k
+          · simp
+          have h32 : (3 : ℝ) ^ k = (3 / 2) ^ k * 2 ^ k := by rw [← mul_pow]; norm_num
+          simp only [Nat.add_sub_cancel, mul_pow, div_pow, pow_succ] at h32 ⊢
+          field_simp
+  calc |N / a ^ n - N' / b ^ n|
+      = |(N - N') / a ^ n + N' * (b ^ n - a ^ n) / (a ^ n * b ^ n)| := by
+        congr 1
+        field_simp
+        ring
+    _ ≤ L * (3 / 2) * (ρ * a / a ^ n) + L * (3 / 2 * n * 3 ^ n) * (ρ * a / a ^ n) :=
+        (abs_add_le _ _).trans (add_le_add h1 h3)
+    _ = _ := by ring
+
+/-- The increments of a quotient `N / a ^ n` whose numerator vanishes to second order: if
+`|N| ≤ L a²`, `|N'| ≤ L b²` and `|N - N'| ≤ L ρ (a + ρ)`, where `|a - b| ≤ ρ`, then
+`|N / a ^ n - N' / b ^ n|` is at most a constant times `L ρ^β (a^(2 - n - β) + b^(2 - n - β))`. -/
+theorem abs_div_pow_sub_div_pow_le (n : ℕ) {L a b ρ N N' β : ℝ} (hL : 0 ≤ L)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : |a - b| ≤ ρ) (hN : |N| ≤ L * a ^ 2) (hN' : |N'| ≤ L * b ^ 2)
+    (hd : |N - N'| ≤ L * ρ * (a + ρ)) (hβ : 0 ≤ β) (hβ1 : β ≤ 1) :
+    |N / a ^ n - N' / b ^ n| ≤
+      (3 + 2 * n * 3 ^ n) * L * ρ ^ β * (a ^ (2 - n - β) + b ^ (2 - n - β)) := by
+  have hρ : 0 ≤ ρ := (abs_nonneg _).trans hab
+  obtain ⟨hab1, hab2⟩ := abs_le.1 hab
+  rcases lt_or_ge a (2 * ρ) with hnear | hfar
+  · -- Near the pole each of the two quotients is bounded separately.
+    calc |N / a ^ n - N' / b ^ n| ≤ |N / a ^ n| + |N' / b ^ n| := abs_sub _ _
+      _ ≤ 3 * L * ρ ^ β * a ^ (2 - n - β) + 3 * L * ρ ^ β * b ^ (2 - n - β) :=
+          add_le_add (abs_div_pow_le_of_le_three_mul n hL ha (by linarith) hN hβ hβ1)
+            (abs_div_pow_le_of_le_three_mul n hL hb (by linarith) hN' hβ hβ1)
+      _ = 3 * L * ρ ^ β * (a ^ (2 - n - β) + b ^ (2 - n - β)) := by ring
+      _ ≤ _ := by
+          gcongr
+          exact le_add_of_nonneg_right (by positivity)
+  rcases ha.eq_or_lt with rfl | ha
+  · -- `a = 0` forces `b = 0` and `N = N' = 0`.
+    obtain rfl : b = 0 := by linarith
+    obtain rfl : N = 0 := by simpa using hN
+    obtain rfl : N' = 0 := by simpa using hN'
+    simp only [zero_div, sub_zero, abs_zero]
+    positivity
+  have h : ρ * a / a ^ n ≤ ρ ^ β * a ^ (2 - n - β) :=
+    calc ρ * a / a ^ n = ρ ^ β * ρ ^ (1 - β) * a / a ^ n := by
+          rw [← Real.rpow_add_of_nonneg hρ hβ (sub_nonneg.2 hβ1), add_sub_cancel, Real.rpow_one]
+      _ ≤ ρ ^ β * a ^ (1 - β) * a / a ^ n := by gcongr; linarith
+      _ = ρ ^ β * (a ^ (-β) * (a ^ 2 / a ^ n)) := by
+          rw [sub_eq_add_neg, Real.rpow_add ha, Real.rpow_one]
+          ring
+      _ = _ := by rw [rpow_mul_sq_div_pow ha, ← sub_eq_add_neg]
+  calc |N / a ^ n - N' / b ^ n| ≤ (3 / 2 + 3 / 2 * n * 3 ^ n) * L * (ρ * a / a ^ n) :=
+        abs_div_pow_sub_div_pow_le_of_two_mul_le n hab hfar hN' hd
+    _ ≤ (3 + 2 * n * 3 ^ n) * L * (ρ ^ β * (a ^ (2 - n - β) + b ^ (2 - n - β))) := by
+        gcongr
+        · norm_num
+        · norm_num
+        · exact h.trans (by gcongr; exact le_add_of_nonneg_right (by positivity))
+    _ = _ := by ring
 
 end Real
 

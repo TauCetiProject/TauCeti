@@ -13,8 +13,12 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
+import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.RingTheory.Localization.Integer
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The lattice of integral points of a rational subspace
@@ -22,11 +26,15 @@ import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 For a subspace `V` of `ℚ^ι`, the integral points `V ∩ ℤ^ι` form a full lattice in the real span
 of `V` inside the Euclidean space `ℝ^ι`. The lattice is the whole intersection `V ∩ ℤ^ι`, which
 is saturated in `ℤ^ι`, and a `ℤ`-basis of it is a `ℚ`-basis of `V` and an `ℝ`-basis of the real
-span.
+span. The integral points are defined for a submodule of `K^ι` over any ring `K`. For a field `K`
+of characteristic zero they are saturated, so `ℤ^ι` modulo them is torsion-free. For finite `ι` this
+quotient is therefore free, and a form that is integral on the integral points agrees there with an
+integral form.
 
 ## Main definitions
 
-* `Submodule.intPoints V`: the integral points `V ∩ ℤ^ι`, as a `ℤ`-submodule of `ℤ^ι`.
+* `Submodule.intPoints V`: the integral points `V ∩ ℤ^ι` of a submodule `V` of `K^ι`, as a
+  `ℤ`-submodule of `ℤ^ι`.
 * `Submodule.realSpan V`: the real span of `V` in the Euclidean space `ℝ^ι`.
 * `Submodule.intLattice V`: the points of `V.realSpan` with integral coordinates, as a
   `ℤ`-submodule of `V.realSpan`.
@@ -38,14 +46,22 @@ span.
 * `Matrix.intPoints_ker_mulVecLin`: the integral points of a rational matrix kernel are its
   integral kernel.
 * `Submodule.toLp_mem_realSpan_iff`: the rational points of `V.realSpan` are the points of `V`.
-* `Submodule.mem_intPoints_of_smul_mem`: the integral points of `V` are saturated in `ℤ^ι`.
+* `Submodule.mem_intPoints_of_smul_mem`: over a field of characteristic zero, the integral points
+  of `V` are saturated in `ℤ^ι`, and the instance `Submodule.isTorsionFree_quotient_intPoints`
+  says that `ℤ^ι` modulo them is torsion-free.
+* `Submodule.exists_int_forall_sum_mul_eq_of_mem_intPoints`: for finite `ι` and a field of
+  characteristic zero, a form that takes integer values on the integral points agrees there with an
+  integral form.
 * `Submodule.gcd_eq_one_of_mem_intPoints`: a primitive integral point of `V` has coprime
   coordinates.
 * `Submodule.gcd_intPointsEquivIntLattice_symm_eq_one`: a primitive vector of `V.intLattice`
   corresponds to an integral point of `V` with coprime coordinates.
-* `Submodule.linearIndependent_intCast_basis_intPoints`,
-  `Submodule.span_intCast_basis_intPoints`: a `ℤ`-basis of the integral points of `V` is a
-  `ℚ`-basis of `V`.
+* `Submodule.linearIndependent_intCast_basis_intPoints`: a `ℤ`-basis of the integral points of a
+  submodule of `K^ι` is linearly independent over every commutative domain of characteristic zero.
+* `Submodule.exists_intPoints_basis`: for finite `ι` and a field `K` of characteristic zero, the
+  integral points have a `ℤ`-basis, independent over `K`, with coordinates defined on all of `ℤ^ι`.
+* `Submodule.span_intCast_basis_intPoints`: a `ℤ`-basis of the integral points of `V ⊆ ℚ^ι` spans
+  `V` over `ℚ`.
 * `Submodule.finrank_intPoints`, `Submodule.finrank_realSpan`: the integral points form a free
   `ℤ`-module of rank `dim V`, and the real span has dimension `dim V`.
 * The instances `DiscreteTopology V.intLattice` and `IsZLattice ℝ V.intLattice`: the integral
@@ -74,33 +90,59 @@ open Module Set
 
 namespace Submodule
 
-variable {ι : Type*}
+variable {ι K : Type*}
 
-/-- The integral points of a subspace `V` of `ℚ^ι`: the tuples `z : ι → ℤ` whose image in `ℚ^ι`
+/-- The integral points of a submodule `V` of `K^ι`: the tuples `z : ι → ℤ` whose image in `K^ι`
 lies in `V`. -/
-def intPoints (V : Submodule ℚ (ι → ℚ)) : Submodule ℤ (ι → ℤ) :=
-  (V.restrictScalars ℤ).comap ((Algebra.linearMap ℤ ℚ).compLeft ι)
+def intPoints [Ring K] (V : Submodule K (ι → K)) : Submodule ℤ (ι → ℤ) :=
+  (V.restrictScalars ℤ).comap ((Algebra.linearMap ℤ K).compLeft ι)
 
-/-- An integral tuple is an integral point of `V` when its image in `ℚ^ι` lies in `V`. -/
+/-- An integral tuple is an integral point of `V` when its image in `K^ι` lies in `V`. -/
 @[simp]
-theorem mem_intPoints {V : Submodule ℚ (ι → ℚ)} {z : ι → ℤ} :
-    z ∈ V.intPoints ↔ (fun i ↦ (z i : ℚ)) ∈ V :=
+theorem mem_intPoints [Ring K] {V : Submodule K (ι → K)} {z : ι → ℤ} :
+    z ∈ V.intPoints ↔ (fun i ↦ (z i : K)) ∈ V :=
   Iff.rfl
 
 /-- The integral points of `V` form a saturated submodule of `ℤ^ι`: if a nonzero multiple of `z`
 is an integral point of `V`, so is `z`. -/
-theorem mem_intPoints_of_smul_mem {V : Submodule ℚ (ι → ℚ)} {c : ℤ} {z : ι → ℤ} (hc : c ≠ 0)
-    (h : c • z ∈ V.intPoints) : z ∈ V.intPoints := by
+theorem mem_intPoints_of_smul_mem [Field K] [CharZero K] {V : Submodule K (ι → K)} {c : ℤ}
+    {z : ι → ℤ} (hc : c ≠ 0) (h : c • z ∈ V.intPoints) : z ∈ V.intPoints := by
   rw [mem_intPoints] at h ⊢
-  convert V.smul_mem (c : ℚ)⁻¹ h using 1
+  convert V.smul_mem (c : K)⁻¹ h using 1
   ext i
   simp [hc]
+
+/-- The quotient of `ℤ^ι` by the integral points of a subspace of `K^ι` is torsion-free, for a
+field `K` of characteristic zero. -/
+instance isTorsionFree_quotient_intPoints [Field K] [CharZero K] (V : Submodule K (ι → K)) :
+    IsTorsionFree ℤ ((ι → ℤ) ⧸ V.intPoints) :=
+  isTorsionFree_quotient_comap_restrictScalars V _
+
+/-- **Forms that are integral on integral points.** Let `V` be a subspace of `K^ι` for a field `K`
+of characteristic zero. A form `g` with coefficients in a commutative ring `A` of characteristic
+zero that takes integer values on the integral points of `V` agrees there with an integral form,
+since `ℤ^ι` modulo these points is torsion-free and, as `ι` is finite, hence free. -/
+theorem exists_int_forall_sum_mul_eq_of_mem_intPoints [Fintype ι] [Field K] [CharZero K]
+    {A : Type*} [CommRing A] [CharZero A] {V : Submodule K (ι → K)} {g : ι → A}
+    (hg : ∀ d ∈ V.intPoints, ∃ m : ℤ, ∑ i, g i * d i = m) :
+    ∃ f : ι → ℤ, ∀ d ∈ V.intPoints, ∑ i, (f i : A) * d i = ∑ i, g i * d i := by
+  classical
+  -- Lift the form `d ↦ g ⬝ d` on `ℤ^ι` through `ℤ → A` on the integral points of `V`.
+  obtain ⟨ψ, hψ⟩ := exists_forall_apply_eq_of_isComplemented
+    V.intPoints.isComplemented_of_projective_quotient (j := Algebra.linearMap ℤ A)
+    (FaithfulSMul.algebraMap_injective ℤ A)
+    (g := (dotProductEquiv A ι g).restrictScalars ℤ ∘ₗ (Algebra.linearMap ℤ A).compLeft ι)
+    fun d hd ↦ by
+      obtain ⟨m, hm⟩ := hg d hd
+      exact ⟨m, by simpa [dotProduct] using hm.symm⟩
+  obtain ⟨f, rfl⟩ := (dotProductEquiv ℤ ι).surjective ψ
+  exact ⟨f, fun d hd ↦ by simpa [dotProduct] using hψ d hd⟩
 
 /-- **A primitive integral point has coprime coordinates.** If an integral point `z` of `V` is not
 a proper integral multiple of another integral point of `V`, the gcd of its coordinates is `1`:
 dividing `z` by that gcd `g` gives an integral point `y` of `V` with `g • y = z`, by saturation. -/
-theorem gcd_eq_one_of_mem_intPoints [Fintype ι] {V : Submodule ℚ (ι → ℚ)} {z : ι → ℤ}
-    (hz : z ∈ V.intPoints) (hprim : ∀ y ∈ V.intPoints, ∀ c : ℤ, c • y = z → IsUnit c) :
+theorem gcd_eq_one_of_mem_intPoints [Fintype ι] [Field K] [CharZero K] {V : Submodule K (ι → K)}
+    {z : ι → ℤ} (hz : z ∈ V.intPoints) (hprim : ∀ y ∈ V.intPoints, ∀ c : ℤ, c • y = z → IsUnit c) :
     Finset.univ.gcd z = 1 := by
   choose y hy using fun j ↦ Finset.gcd_dvd (f := z) (Finset.mem_univ j)
   set g := Finset.univ.gcd z
@@ -110,6 +152,36 @@ theorem gcd_eq_one_of_mem_intPoints [Fintype ι] {V : Submodule ℚ (ι → ℚ)
     exact (funext fun j ↦ Finset.gcd_eq_zero_iff.1 h j (Finset.mem_univ j)).symm
   exact Finset.normalize_gcd.symm.trans
     (normalize_eq_one.2 (hprim y (mem_intPoints_of_smul_mem hg (hgy ▸ hz)) g hgy))
+
+/-- A basis of the integral points of a submodule `V` of `K^ι` is linearly independent over every
+commutative domain of characteristic zero. -/
+theorem linearIndependent_intCast_basis_intPoints [Finite ι] [Ring K] {V : Submodule K (ι → K)}
+    {κ : Type*} (b : Basis κ ℤ V.intPoints) (S : Type*) [CommRing S] [IsDomain S] [CharZero S] :
+    LinearIndependent S fun i j ↦ ((b i : ι → ℤ) j : S) := by
+  have h : LinearIndependent ℤ fun i ↦ (b i : ι → ℤ) :=
+    b.linearIndependent.map' V.intPoints.subtype V.intPoints.ker_subtype
+  have h' := (linearIndependent_algebraMap_comp_iff (S := S) (v := fun i ↦ (b i : ι → ℤ))).2 h
+  simpa [Function.comp_def] using h'
+
+/-- **Coordinates on the integral points.** For a subspace `V` of `K^ι`, with `ι` finite and `K` a
+field of characteristic zero, the integral points of `V` have a `ℤ`-basis `μ`, linearly
+independent over `K`, whose coordinate map extends to an additive map `φ` on all of `ℤ^ι`: every
+integral point `s` of `V` is `∑ₖ φ(s)ₖ μₖ`. -/
+theorem exists_intPoints_basis [Finite ι] [Field K] [CharZero K] (V : Submodule K (ι → K)) :
+    ∃ (r : ℕ) (μ : Fin r → ι → ℤ) (φ : (ι → ℤ) →ₗ[ℤ] Fin r → ℤ),
+      (∀ k, μ k ∈ V.intPoints) ∧ (∀ s ∈ V.intPoints, ∑ k, φ s k • μ k = s) ∧
+      LinearIndependent K fun k i ↦ (μ k i : K) := by
+  classical
+  cases nonempty_fintype ι
+  obtain ⟨r, e⟩ := Submodule.basisOfPid (Pi.basisFun ℤ ι) V.intPoints
+  obtain ⟨q, hq⟩ := V.intPoints.isComplemented_of_projective_quotient
+  -- The coordinates in the basis `e`, extended to `ℤ^ι` by the projection along `q`.
+  refine ⟨r, fun k ↦ e k, (Finsupp.linearEquivFunOnFinite ℤ ℤ (Fin r)).toLinearMap ∘ₗ
+      e.repr.toLinearMap ∘ₗ Submodule.projectionOnto V.intPoints q hq, fun k ↦ (e k).property,
+      fun s hs ↦ ?_, linearIndependent_intCast_basis_intPoints e K⟩
+  have h := congrArg Subtype.val (e.sum_repr ⟨s, hs⟩)
+  simp only [Submodule.coe_sum, Submodule.coe_smul] at h
+  simpa [Submodule.projectionOnto_apply_of_mem_left hq hs] using h
 
 /-- The coordinatewise inclusion of `ℚ^ι` in the Euclidean space `ℝ^ι`. -/
 private def ratCastEuclidean (ι : Type*) : (ι → ℚ) →ₗ[ℚ] EuclideanSpace ℝ ι :=
@@ -218,15 +290,6 @@ private theorem apply_mem_span_intCast_basis_intPoints {M : Type*} [AddCommGroup
       map_subtype_top]
   have h := apply_mem_span_image_of_mem_span φ (hspan.symm ▸ hz : z ∈ _)
   rwa [← range_comp'] at h
-
-/-- A basis of the integral points of `V` is linearly independent over every field of
-characteristic zero. -/
-theorem linearIndependent_intCast_basis_intPoints (S : Type*) [Field S] [CharZero S] :
-    LinearIndependent S fun i j ↦ ((b i : ι → ℤ) j : S) := by
-  have h : LinearIndependent ℤ fun i ↦ (b i : ι → ℤ) :=
-    b.linearIndependent.map' V.intPoints.subtype V.intPoints.ker_subtype
-  have h' := (linearIndependent_algebraMap_comp_iff (S := S) (v := fun i ↦ (b i : ι → ℤ))).2 h
-  simpa [Function.comp_def] using h'
 
 /-- A basis of the integral points of `V` spans `V` over `ℚ`. -/
 theorem span_intCast_basis_intPoints : span ℚ (range fun i j ↦ ((b i : ι → ℤ) j : ℚ)) = V := by

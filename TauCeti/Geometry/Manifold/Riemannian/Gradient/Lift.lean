@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.RegularValue
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Basic
 import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
@@ -382,14 +383,7 @@ theorem mfderiv_gradientLift {f : M → M} (hf : MDifferentiableAt I I f x)
     rw [gradientLift_eq_zero_of_notMem_range hw, map_zero,
       gradientLift_eq_zero_of_notMem_range hw']
   refine eq_gradientLift ?_ (by rw [hchain, mvfderiv_gradientLift_of_mem_range hw])
-  -- The differential of `f` maps `ker dμ_x` onto `ker dμ_(f x)` and preserves orthogonality.
-  rw [Submodule.mem_orthogonal]
-  intro k hk
-  obtain ⟨k', rfl⟩ := hsurj k
-  have hk' : k' ∈ (mvfderiv I μ x).ker := by
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hchain]
-    exact LinearMap.mem_ker.1 hk
-  rw [hinner]
-  exact Submodule.inner_right_of_mem_orthogonal hk' (gradientLift_mem_orthogonal_ker w)
+  exact mfderiv_mem_orthogonal_ker_mfderiv hμ hf hμf hsurj hinner
+    (gradientLift_mem_orthogonal_ker w)
 
 end TauCeti.Manifold

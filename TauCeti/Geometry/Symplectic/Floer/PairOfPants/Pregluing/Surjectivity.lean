@@ -35,7 +35,7 @@ norms tending to zero.
   the class of its jet is an element of `W^{1,p}_0(S)`
   (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal`), whose norm, the `Lᵖ`
   norm of the jet, tends to zero, so it is eventually at most any given `δ > 0`
-  (`TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`).
+  (`Filter.Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le`).
 * **The pairs of pants are weak solutions near `w_{R_k}`.** Each `w_k` is a classical solution, so
   `w_{R_k} + ξ_k` solves the Floer equation in the orthonormal frame
   (`TauCeti.SymplecticForm.ae_floerConformal_add_of_floerOperator_eq_zero`).
@@ -168,7 +168,6 @@ exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglu
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
     (hF : ∃ CF, ∀ᶠ R in atTop,
       MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
@@ -252,7 +251,7 @@ exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglu
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt
     (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hκ
     ((eventually_ge_atTop 1).mono fun _ hR1 ↦ contDiffOn_preglueEnd hx₂ hxp hu hv hvp hR1) hB' hCF
-    hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwj hwlim
+    hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ hR hw hwF hwj hwlim
 
 /-- **Floer pairs of pants converging to a broken pair of pants are glued solutions.** Let
 `2 < p < ∞`. Under the hypotheses of `TauCeti.SymplecticForm.`
@@ -315,7 +314,6 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight)
         →L[ℝ] W1p V thricePuncturedSphereReal cylindricalWeight p,
@@ -384,7 +382,7 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
       (contDiff_uncurry_positiveEndHamiltonian hHs) hx)
     hxp hu hv hvp hκ hux hdux hvx huB hvB hp hpt hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K
-    hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt)
+    hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt)
     (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le ω hH hHs hJe
       hJeq hK hx hxp (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hκ hux hdux hvx hdvx p)
     hQ hR hw hwF hwj hwlim

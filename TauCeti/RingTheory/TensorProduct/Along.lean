@@ -13,21 +13,24 @@ import TauCeti.RingTheory.TensorProduct.Maps
 /-!
 # Base change of an algebra along a ring homomorphism
 
-For a ring homomorphism `f : A →+* B` and a commutative `A`-algebra `S`, the extension of scalars
-`TauCeti.TensorAlong f S = B ⊗[A, f] S` is a commutative `B`-algebra through its left factor. It is
-the pushout of `f` and `A → S`: ring homomorphisms out of it are pairs of ring homomorphisms out of
+For a ring homomorphism `f : A →+* B` and an `A`-algebra `S`, the extension of scalars
+`TauCeti.TensorAlong f S = B ⊗[A, f] S` is a `B`-algebra through its left factor, commutative when
+`S` is. Ring homomorphisms from it to a commutative semiring are pairs of ring homomorphisms out of
 `B` and `S` that agree on `A` (`TauCeti.TensorAlong.liftRingHom`,
-`TauCeti.TensorAlong.ringHom_ext`). As for modules, the `A`-algebra structure `f.toAlgebra` on `B`
-is not installed as an instance, so that `B = A` with `f` an endomorphism is allowed. In that case
-`B ⊗[A, f] S` is the twist `TauCeti.AlgebraTwist f S`
+`TauCeti.TensorAlong.ringHom_ext`), so for commutative `S` it is the pushout of `f` and `A → S`.
+The `B`-algebra homomorphisms out of it are determined on `S`
+(`TauCeti.TensorAlong.algHom_ext`). As for modules, the `A`-algebra structure `f.toAlgebra` on `B`
+is not installed as an instance, so that `B = A` with `f` an endomorphism is allowed. In that case,
+for commutative `S`, `B ⊗[A, f] S` is the twist `TauCeti.AlgebraTwist f S`
 (`TauCeti.TensorAlong.algebraTwistEquiv`).
 
-If `S` is formally étale or étale over `A`, then so is `B ⊗[A, f] S` over `B`.
+If `S` is commutative and formally étale or étale over `A`, then so is `B ⊗[A, f] S` over `B`.
 
 ## Main definitions
 
-* `TauCeti.TensorAlong.instCommSemiring`, `TauCeti.TensorAlong.instCommRing`,
-  `TauCeti.TensorAlong.instAlgebra`: the `B`-algebra `B ⊗[A, f] S`.
+* `TauCeti.TensorAlong.instSemiring`, `TauCeti.TensorAlong.instCommSemiring`,
+  `TauCeti.TensorAlong.instCommRing`, `TauCeti.TensorAlong.instAlgebra`: the `B`-algebra
+  `B ⊗[A, f] S`.
 * `TauCeti.TensorAlong.includeRightRingHom`: the ring homomorphism `s ↦ 1 ⊗ s`.
 * `TauCeti.TensorAlong.liftRingHom`: the ring homomorphism out of `B ⊗[A, f] S` given by compatible
   ring homomorphisms out of `B` and `S`.
@@ -45,11 +48,17 @@ namespace TauCeti.TensorAlong
 section Semiring
 
 variable {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
-  (S : Type*) [CommSemiring S] [Algebra A S]
+  (S : Type*) [Semiring S] [Algebra A S]
 
-/-- The extension of scalars of a commutative algebra is a commutative semiring, with
+/-- The extension of scalars of an algebra is a semiring, with
 `(b ⊗ s) * (b' ⊗ s') = (b * b') ⊗ (s * s')`. -/
-instance instCommSemiring : CommSemiring (TensorAlong f S) :=
+instance instSemiring : Semiring (TensorAlong f S) :=
+  letI := f.toAlgebra
+  (inferInstance : Semiring (B ⊗[A] S))
+
+/-- The extension of scalars of a commutative algebra is a commutative semiring. -/
+instance instCommSemiring (S : Type*) [CommSemiring S] [Algebra A S] :
+    CommSemiring (TensorAlong f S) :=
   letI := f.toAlgebra
   (inferInstance : CommSemiring (B ⊗[A] S))
 
@@ -65,6 +74,12 @@ theorem tmul_mul_tmul (b b' : B) (s s' : S) :
     (tmul b s * tmul b' s' : TensorAlong f S) = tmul (b * b') (s * s') := by
   simp only [tmul_def]
   exact letI := f.toAlgebra; Algebra.TensorProduct.tmul_mul_tmul b b' s s'
+
+@[simp]
+theorem tmul_pow (b : B) (s : S) (n : ℕ) :
+    (tmul b s ^ n : TensorAlong f S) = tmul (b ^ n) (s ^ n) := by
+  simp only [tmul_def]
+  exact letI := f.toAlgebra; Algebra.TensorProduct.tmul_pow b s n
 
 theorem one_def : (1 : TensorAlong f S) = tmul 1 1 := by
   rw [tmul_def]
@@ -110,7 +125,20 @@ theorem ringHom_ext [Semiring C] {φ ψ : TensorAlong f S →+* C}
   refine Algebra.TensorProduct.ringHom_ext hB (RingHom.ext fun s ↦ ?_)
   simpa [tmul_def] using congr($hS s)
 
-variable [CommSemiring C] (g : B →+* C) (h : S →+* C) (H : ∀ a, h (algebraMap A S a) = g (f a))
+/-- `B`-algebra homomorphisms out of `B ⊗[A, f] S` agree once they agree on the tensors `1 ⊗ s`. -/
+@[ext high]
+theorem algHom_ext [Semiring C] [Algebra B C] {φ ψ : TensorAlong f S →ₐ[B] C}
+    (h : ∀ s : S, φ (tmul 1 s) = ψ (tmul 1 s)) : φ = ψ :=
+  AlgHom.toLinearMap_injective (TensorAlong.ext h)
+
+end Semiring
+
+section Lift
+
+variable {A B : Type*} [CommSemiring A] [CommSemiring B] {f : A →+* B}
+  {S : Type*} [Semiring S] [Algebra A S]
+  {C : Type*} [CommSemiring C] (g : B →+* C) (h : S →+* C)
+  (H : ∀ a, h (algebraMap A S a) = g (f a))
 
 /-- **The universal property of `B ⊗[A, f] S`.** Ring homomorphisms `g` on `B` and `h` on `S` that
 agree on `A`, in the sense that `h a = g (f a)`, induce the ring homomorphism `b ⊗ s ↦ g b * h s` on
@@ -132,6 +160,20 @@ theorem liftRingHom_comp_algebraMap : (liftRingHom g h H).comp (algebraMap B _) 
 theorem liftRingHom_comp_includeRightRingHom :
     (liftRingHom g h H).comp (includeRightRingHom f S) = h := by
   ext; simp
+
+variable (f) in
+/-- If the structure map `A → S` is bijective, so is that of the base change `B ⊗[A, f] S`. -/
+theorem algebraMap_bijective (hS : Function.Bijective (algebraMap A S)) :
+    Function.Bijective (algebraMap B (TensorAlong f S)) :=
+  letI := f.toAlgebra
+  -- By definition, the algebra map of `B ⊗[A, f] S` is `includeLeft`.
+  Algebra.TensorProduct.includeLeft_bijective (S := B) hS
+
+end Lift
+
+section Twist
+
+variable {A : Type*} [CommSemiring A] {S : Type*} [CommSemiring S] [Algebra A S]
 
 /-- The twist of an algebra along an endomorphism `φ` of its scalars is its base change along `φ`,
 the two tautological maps agreeing. On the underlying modules this is
@@ -168,7 +210,7 @@ theorem algebraTwistEquiv_toLinearEquiv (φ : A →+* A) :
   | tmul a s => simp [← AlgEquiv.toLinearEquiv_symm]
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
-end Semiring
+end Twist
 
 section Ring
 

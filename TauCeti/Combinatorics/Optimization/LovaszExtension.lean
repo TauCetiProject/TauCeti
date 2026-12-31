@@ -58,8 +58,8 @@ problem.
 * `TauCeti.lovaszExtension_smul_right`, `TauCeti.lovaszExtension_add_const_right`: positive
   homogeneity and the effect of adding a constant to `w`.
 * `TauCeti.lovaszExtension_add_left`, `TauCeti.lovaszExtension_smul_left`,
-  `TauCeti.lovaszExtension_add_const_left`: linearity in `f`, and invariance under adding a
-  constant to `f`.
+  `TauCeti.lovaszExtension_sum_left`, `TauCeti.lovaszExtension_add_const_left`: linearity in `f`,
+  and invariance under adding a constant to `f`.
 * `TauCeti.sub_le_lovaszExtension`: a lower bound `m` for `f` gives the lower bound `m - f ∅` for
   the extension on the unit cube.
 * `TauCeti.isLeast_image_lovaszExtension_iff`: for `f ∅ = 0`, the least value of the extension
@@ -269,6 +269,15 @@ theorem lovaszExtension_smul_left (c : ℝ) (f : Finset α → ℝ) (w : α → 
 @[simp]
 theorem lovaszExtension_zero_left (w : α → ℝ) : lovaszExtension (0 : Finset α → ℝ) w = 0 := by
   simpa using lovaszExtension_smul_left 0 0 w
+
+/-- The Lovász extension of a finite sum of set functions is the sum of their extensions. -/
+@[simp]
+theorem lovaszExtension_sum_left {ι : Type*} (s : Finset ι) (f : ι → Finset α → ℝ)
+    (w : α → ℝ) : lovaszExtension (∑ i ∈ s, f i) w = ∑ i ∈ s, lovaszExtension (f i) w := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [sum_insert hi, sum_insert hi, lovaszExtension_add_left, ih]
 
 /-- The Lovász extension does not change when a constant is added to the set function. -/
 @[simp]

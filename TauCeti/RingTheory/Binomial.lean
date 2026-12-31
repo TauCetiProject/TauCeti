@@ -70,6 +70,8 @@ span. This gives independence of integral toral constructions from a choice of l
   element `ε` satisfy `(n + 1) • (ε choose (n + 1)) = (-1) ^ n * ε`.
 * `TauCeti.Ring.choose_succ_smul_of_sq_eq_zero`: over a rational module, `ε choose (j + 1)` acts
   as `ε • ((-1) ^ j / (j + 1))` for a square-zero element `ε`.
+* `TauCeti.Ring.finsum_choose_zero_smul`: a binomially weighted sum at zero is its zeroth term;
+  no additive scalar action is required.
 * `TauCeti.Ring.finsum_choose_zero_mul_smul`: a sum weighted by the coefficients `(0 choose i)`
   is its term at `i = 0`.
 * `TauCeti.Ring.natCast_dvd_choose_neg_natCast_sub_one`: `(-q i - 1 choose i)` is divisible by
@@ -496,6 +498,10 @@ The identity combines them without division, which is the integral step needed i
   and `s`, obtained from `Ring.add_choose_eq` at `-r` and `-s` by upper negation.
 * `TauCeti.Ring.multichoose_natCast`: the multiset coefficients of a natural number are its
   `Nat.multichoose` numbers.
+* `TauCeti.Ring.sum_range_multichoose`: the partial sums of the multiset coefficients of `r` are
+  the multiset coefficients of `r + 1`.
+* `TauCeti.Ring.multichoose_nonneg`: the multiset coefficients of a nonnegative element of a
+  linearly ordered binomial semiring are nonnegative.
 * `TauCeti.ringChooseSpan_neg`: negation leaves the integral span unchanged.
 * `TauCeti.Ring.mul_weighted_choose_add_mul_choose`: a scalar-weighted Pascal identity.
 * `TauCeti.Ring.choose_mul_add_one_eq`: the analogue `(r choose k) (r + 1) =
@@ -703,6 +709,25 @@ theorem multichoose_natCast {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPow
       rw [Nat.cast_succ, _root_.Ring.multichoose_succ_succ, ← Nat.cast_succ, ihn, ihk,
         Nat.multichoose_succ_succ, Nat.cast_add]
 
+/-- The partial sums of the multiset coefficients of `r` are the multiset coefficients of `r + 1`:
+`∑_{k ≤ n} (r multichoose k) = (r + 1 multichoose n)`. -/
+theorem sum_range_multichoose {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPowAssoc R]
+    [BinomialRing R] (r : R) (n : ℕ) :
+    ∑ k ∈ range (n + 1), _root_.Ring.multichoose r k = _root_.Ring.multichoose (r + 1) n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, ih, _root_.Ring.multichoose_succ_succ, add_comm]
+
+/-- The multiset coefficients of a nonnegative element of a linearly ordered binomial semiring are
+nonnegative. -/
+theorem multichoose_nonneg {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
+    [BinomialRing R] {r : R} (hr : 0 ≤ r) (n : ℕ) : 0 ≤ _root_.Ring.multichoose r n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [← nsmul_nonneg_iff n.succ_ne_zero, Nat.succ_eq_add_one, add_one_nsmul_multichoose_add_one]
+    exact mul_nonneg ih (add_nonneg hr n.cast_nonneg)
+
 /-! ## The coefficients of zero -/
 
 /-- A sum weighted by the binomial coefficients `(0 choose i)` is its term at `i = 0`. -/
@@ -712,6 +737,13 @@ theorem finsum_choose_zero_mul_smul {R X : Type*} [NonAssocRing R] [Pow R ℕ] [
   rw [finsum_eq_single _ 0 (fun i hi ↦ by
     simp [_root_.Ring.choose_zero_pos R (Nat.pos_of_ne_zero hi)])]
   simp
+
+/-- A sum weighted only by the binomial coefficients `(0 choose i)` is its term at `i = 0`. -/
+theorem finsum_choose_zero_smul {R X : Type*} [Ring R] [BinomialRing R]
+    [AddCommMonoid X] [MulActionWithZero R X] (f : ℕ → X) :
+    (∑ᶠ i : ℕ, _root_.Ring.choose (0 : R) i • f i) = f 0 := by
+  simpa only [one_mul, one_smul] using
+    finsum_choose_zero_mul_smul (fun _ ↦ (1 : R)) f
 
 /-! ## The coefficients of one -/
 
