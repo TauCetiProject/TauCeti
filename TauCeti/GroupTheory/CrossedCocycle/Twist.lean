@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Automorphism.Outer.Basic
 
 /-!
 # Twisting a semidirect product by a crossed cocycle
@@ -102,9 +103,7 @@ theorem twistAction_eq_twistAction_iff {c c' : CrossedCocycle α} :
   refine MonoidHom.ext_iff.trans (forall_congr' fun γ ↦ ?_)
   have h (d : CrossedCocycle α) : d.twistAction γ = MulAut.conj (d γ) * α γ :=
     MulEquiv.ext fun x ↦ by simp
-  rw [h, h, mul_left_inj, ← div_eq_one, ← map_div, MulEquiv.ext_iff, Subgroup.mem_center_iff]
-  exact forall_congr' fun x ↦ by
-    rw [MulAut.conj_apply, MulAut.one_apply, mul_inv_eq_iff_eq_mul, eq_comm]
+  rw [h, h, mul_left_inj, ← div_eq_one, ← map_div, ← MonoidHom.mem_ker, MulAut.ker_conj]
 
 /-- Gauge by `h` conjugates the twisted action by `h`: twisting by gauge-equivalent crossed
 cocycles gives actions that differ by an inner automorphism of `H`. -/
