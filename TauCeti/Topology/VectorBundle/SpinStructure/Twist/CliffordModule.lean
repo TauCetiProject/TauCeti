@@ -136,31 +136,15 @@ private local instance instContinuousSMulMulSign :
     ContinuousSMul (realCliffordSpinGroupZero n × C₂) (SpinorModel hQ b ρ hρ) :=
   MulAction.continuousSMul_compHom (X := SpinorModel hQ b ρ hρ) hμ
 
-/-- The model spinors as the tensor product of the model spinors and the line of the sign
-character, `ψ ↦ ψ ⊗ 1`. -/
-private def twistModelEquiv :
-    SpinorModel hQ b ρ hρ ≃ₗ[ℂ] SpinorModel hQ b ρ hρ ⊗[ℂ] ℂ :=
-  (TensorProduct.rid ℂ (SpinorModel hQ b ρ hρ)).symm
-
-omit [NeZero n] in
-private theorem twistModelEquiv_apply (ψ : SpinorModel hQ b ρ hρ) :
-    twistModelEquiv ψ = ψ ⊗ₜ[ℂ] (1 : ℂ) := by
-  simp [twistModelEquiv]
-
-omit [NeZero n] in
-private theorem twistModelEquiv_symm_tmul (ψ : SpinorModel hQ b ρ hρ) (w : ℂ) :
-    twistModelEquiv.symm (ψ ⊗ₜ[ℂ] w) = w • ψ := by
-  simp [twistModelEquiv]
-
 /-- `(g, ε)` acts on the model spinors as `g ⊗ ε`, since the central sign `ε` acts on the spinors
 and on the line of the sign character by the same scalar. -/
-private theorem twistModelEquiv_smul (g : realCliffordSpinGroupZero n) (ε : C₂)
+private theorem rid_symm_smul (g : realCliffordSpinGroupZero n) (ε : C₂)
     (ψ : SpinorModel hQ b ρ hρ) :
-    twistModelEquiv ((g, ε) • ψ) =
+    (TensorProduct.rid ℂ (SpinorModel hQ b ρ hρ)).symm ((g, ε) • ψ) =
       TensorProduct.map (DistribSMul.toLinearMap ℂ (SpinorModel hQ b ρ hρ) g)
         (letI := (σ).distribMulActionComplex; DistribSMul.toLinearMap ℂ ℂ ε)
-        (twistModelEquiv ψ) := by
-  rw [twistModelEquiv_apply, twistModelEquiv_apply, TensorProduct.map_tmul,
+        ((TensorProduct.rid ℂ (SpinorModel hQ b ρ hρ)).symm ψ) := by
+  rw [TensorProduct.rid_symm_apply, TensorProduct.rid_symm_apply, TensorProduct.map_tmul,
     DistribSMul.toLinearMap_apply, DistribSMul.toLinearMap_apply]
   rw [(σ).distribMulActionComplex_smul ε 1]
   rw [← smul_eq_mul, ← TensorProduct.smul_tmul]
@@ -185,7 +169,7 @@ def spinorBundleTwistEquiv (s : SpinStructure F E n) (x : X) :
   letI := (σ).distribMulActionComplex
   -- `(P ×_X L) ×_μ Spin(n) ×_{Spin(n)} W ≃ (P ×_X L) ×_{Spin(n) × ℤ/2} W ≃ S(s) ⊗ L_ℂ`.
   (Extend.associatedContinuousLinearEquiv ℂ (P := FiberProd s.P L) μ hμ (fun _ _ ↦ rfl) x).trans
-    (AssociatedBundle.fiberProdTensorEquiv s.P L twistModelEquiv_smul x)
+    (AssociatedBundle.fiberProdTensorEquiv s.P L rid_symm_smul x)
 
 /-- **The comparison of spinor bundles in a frame**: `[[(p, l), h], ψ] ↦ [p, h ψ] ⊗ [l, 1]`. -/
 @[simp]
@@ -197,11 +181,11 @@ theorem spinorBundleTwistEquiv_mk (s : SpinStructure F E n) {x : X} (p : s.P x) 
       AssociatedBundle.mk (realCliffordSpinGroupZero n) p (h • ψ) ⊗ₜ[ℂ]
         CharacterLineBundle.mk σ l 1 :=
   letI := (σ).distribMulActionComplex
-  (congrArg (AssociatedBundle.fiberProdTensorEquiv s.P L twistModelEquiv_smul x)
+  (congrArg (AssociatedBundle.fiberProdTensorEquiv s.P L rid_symm_smul x)
     (Extend.associatedContinuousLinearEquiv_mk (𝕜 := ℂ) μ hμ (fun _ _ ↦ rfl)
       (FiberProd.mk p l) h ψ)).trans
-    ((AssociatedBundle.fiberProdTensorEquiv_mk twistModelEquiv_smul p l (h • ψ)).trans
-      (by simp [twistModelEquiv_apply]))
+    ((AssociatedBundle.fiberProdTensorEquiv_mk rid_symm_smul p l (h • ψ)).trans
+      (by simp))
 
 /-- **The comparison of spinor bundles at `[(p, l), 1]`**: `[[(p, l), 1], ψ] ↦ [p, ψ] ⊗ [l, 1]`. -/
 @[simp]
@@ -228,8 +212,8 @@ theorem spinorBundleTwistEquiv_symm_tmul (s : SpinStructure F E n) {x : X} (p : 
   letI := (σ).distribMulActionComplex
   (congrArg (Extend.associatedContinuousLinearEquiv ℂ (P := FiberProd s.P L) μ hμ
       (fun _ _ ↦ rfl) x).symm
-    ((AssociatedBundle.fiberProdTensorEquiv_symm_tmul twistModelEquiv_smul p l ψ w).trans
-      (congrArg _ (twistModelEquiv_symm_tmul ψ w)))).trans
+    ((AssociatedBundle.fiberProdTensorEquiv_symm_tmul rid_symm_smul p l ψ w).trans
+      (congrArg _ (TensorProduct.rid_tmul ψ w)))).trans
     (Extend.associatedContinuousLinearEquiv_symm_mk μ hμ (fun _ _ ↦ rfl) (FiberProd.mk p l) _)
 
 /-- **The comparison of spinor bundles intertwines Clifford multiplication**: under
@@ -280,7 +264,7 @@ theorem continuous_spinorBundleTwistEquiv (s : SpinStructure F E n) :
         (E := fun x ↦ s.spinorBundle hQ b ρ hρ x ⊗[ℂ] Lℂ x)
         v.proj (s.spinorBundleTwistEquiv L hQ b ρ hρ v.proj v.snd) :=
   letI := (σ).distribMulActionComplex
-  (AssociatedBundle.continuous_fiberProdTensorEquiv twistModelEquiv_smul).comp
+  (AssociatedBundle.continuous_fiberProdTensorEquiv rid_symm_smul).comp
     (Extend.continuous_associatedContinuousLinearEquiv (P := FiberProd s.P L) μ hμ fun _ _ ↦ rfl)
 
 variable (hQ b ρ hρ) in
@@ -294,7 +278,7 @@ theorem continuous_spinorBundleTwistEquiv_symm (s : SpinStructure F E n) :
         ((s.spinorBundleTwistEquiv L hQ b ρ hρ v.proj).symm v.snd) :=
   letI := (σ).distribMulActionComplex
   (Extend.continuous_associatedContinuousLinearEquiv_symm (P := FiberProd s.P L) μ hμ
-    fun _ _ ↦ rfl).comp (AssociatedBundle.continuous_fiberProdTensorEquiv_symm twistModelEquiv_smul)
+    fun _ _ ↦ rfl).comp (AssociatedBundle.continuous_fiberProdTensorEquiv_symm rid_symm_smul)
 
 end SpinStructure
 

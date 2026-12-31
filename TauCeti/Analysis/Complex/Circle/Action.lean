@@ -10,9 +10,9 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 /-!
-# The action of a group on `ℂ` through a character
+# The action of a monoid on `ℂ` through a character
 
-For a continuous character `χ : G →ₜ* U(1)` of a topological group `G`, this file gives the action
+For a continuous character `χ : G →ₜ* U(1)` of a monoid `G` with a topology, this file gives the action
 of `G` on `ℂ` by `g • w = χ(g) w`. It is explicit data and not an instance, since there is one such
 action for every character. The action commutes with the complex and the real scalars, is
 continuous and is isometric.
@@ -33,7 +33,7 @@ public noncomputable section
 
 namespace ContinuousMonoidHom
 
-variable {G : Type*} [Group G] [TopologicalSpace G] (χ : G →ₜ* Circle)
+variable {G : Type*} [Monoid G] [TopologicalSpace G] (χ : G →ₜ* Circle)
 
 /-- The action of `G` on `ℂ` through a continuous character `χ : G →ₜ* U(1)`, in which `g` acts as
 multiplication by `χ g` (`ContinuousMonoidHom.distribMulActionComplex_smul`). It is explicit data,

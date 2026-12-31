@@ -346,11 +346,8 @@ theorem exists_orthonormalBasis_orientation_eq_complex_characterLineBundle
         Complex.basisOneI.map (f.restrictScalars ℝ) := by
       ext i
       simp [e, f]
-    rw [hb, Basis.orientation_map, ← Complex.orientation,
-      VectorBundleOrientation.reindex_apply, VectorBundleOrientation.complex_apply,
-      Orientation.reindex_finCongr_reindex_finCongr, ← reindex_complexOrientation_complex,
-      Orientation.map_reindex, f.map_complexOrientation,
-      Orientation.reindex_finCongr_reindex_finCongr]
+    rw [hb, Basis.orientation_map, ← Complex.orientation]
+    exact VectorBundleOrientation.map_orientation_eq_reindex_complex h f
   · have h1 : f Complex.I = Complex.I • f 1 := by
       rw [← map_smul, smul_eq_mul, mul_one]
     simpa [e, f] using h1

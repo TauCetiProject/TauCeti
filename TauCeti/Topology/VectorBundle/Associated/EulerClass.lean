@@ -190,10 +190,18 @@ theorem complexEulerClass_associatedBundle_prod (hV₁ : finrank ℂ V₁ = r₁
 
 end Prod
 
+section FixedVector
+
+universe u
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type u} [TopologicalSpace B]
+  (P : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+
 /-- **A nonzero fixed vector kills the Euler class.** If a complex representation `V` of `G` has a
 nonzero vector `v` fixed by `G`, then `b ↦ [p, v]` is a nowhere vanishing section of `P ×_G V`, so
 the Euler class of `P ×_G V` is zero. -/
-theorem complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints {V : Type}
+theorem complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints {V : Type u}
     [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V] [NormedSpace ℝ V]
     [IsScalarTower ℝ ℂ V] [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V] {r : ℕ}
     {v : V} (hv : v ∈ MulAction.fixedPoints G V) (hv₀ : v ≠ 0) (hV : finrank ℂ V = r + 1) :
@@ -202,6 +210,8 @@ theorem complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints {V : Type}
     (AssociatedBundle.continuous_fixedPointSection ⟨v, hv⟩) fun b ↦ ?_
   obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P b
   rwa [AssociatedBundle.fixedPointSection_apply _ p, Ne, AssociatedBundle.mk_eq_zero_iff]
+
+end FixedVector
 
 namespace PrincipalBundle
 
@@ -287,16 +297,26 @@ theorem complexEulerClass_associatedBundle_pi_line :
     exact congrArg _ (complexEulerClass_associatedBundle_pi_line (fun j ↦ χ j.succ)
       (fun j ↦ hL j.succ) (fun j ↦ hsmul j.succ) hr)
 
+end PrincipalBundle
+
+namespace PrincipalBundle
+
+universe u
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type u} [TopologicalSpace B]
+  (P : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+
 /-- **A trivial factor kills the Euler class.** If `G` acts trivially on a nonzero factor `L j`, for
 instance on a line, then the bundle associated with a finite product of representations that has
 `L j` as a factor has Euler class zero. -/
 theorem complexEulerClass_associatedBundle_pi_eq_zero_of_forall_smul_eq_self
-    {κ : Type} [Fintype κ] {L : κ → Type}
+    {κ : Type u} [Fintype κ] {L : κ → Type u}
     [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)] [∀ j, FiniteDimensional ℂ (L j)]
     [∀ j, NormedSpace ℝ (L j)] [∀ j, IsScalarTower ℝ ℂ (L j)] [∀ j, DistribMulAction G (L j)]
     [∀ j, SMulCommClass G ℂ (L j)] [∀ j, ContinuousSMul G (L j)] {j : κ}
     [Nontrivial (L j)] (hj : ∀ (g : G) (v : L j), g • v = v)
-    (h : finrank ℂ ((j : κ) → L j) = r + 1) :
+    {r : ℕ} (h : finrank ℂ ((j : κ) → L j) = r + 1) :
     complexEulerClass ((j : κ) → L j) (AssociatedBundle G P ((j : κ) → L j)) h = 0 := by
   classical
   obtain ⟨w, hw⟩ := exists_ne (0 : L j)
