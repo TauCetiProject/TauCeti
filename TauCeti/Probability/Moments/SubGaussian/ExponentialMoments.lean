@@ -10,22 +10,20 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Probability.Moments.SubGaussian.Basic
-import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Moments.SubExponential
-import TauCeti.Probability.Moments.SubGaussian.EvenMoments
+import TauCeti.Probability.Moments.SubGaussian.Vector
 
 /-!
 # Squared and directional exponential moments of sub-Gaussian variables
 
 We develop squared-variable exponential moment bounds for
 `ProbabilityTheory.HasSubgaussianMGF` (`integrable_exp_mul_sq`, `integral_exp_mul_sq_le`,
-`integrable_exp_mul_add_sq`, `mgf_sq_sub_integral_le`), the fourth-moment bound
-`E X⁴ ≤ 32 √2 c²` (`integral_pow_four_le`), complex directional sub-Gaussianity, and
+`integrable_exp_mul_add_sq`, `mgf_sq_sub_integral_le`), complex directional sub-Gaussianity, and
 Gaussianization and decoupled bilinear MGF bounds for jointly sub-Gaussian vectors
 (`TauCeti.integral_exp_half_mul_sum_mulVec_sq_le`,
 `TauCeti.mgf_dotProduct_mulVec_prod_le`; Vershynin 2018, §2.5–2.7, §6.2; Rudelson–Vershynin 2013).
@@ -127,17 +125,6 @@ theorem integrable_exp_mul_add_sq (h : HasSubgaussianMGF X c μ) (m : ℝ) {s : 
     (((h.aemeasurable.add_const m).pow_const 2).const_mul s) (h.integrable_exp_mul_sq hs')
     (s * m ^ 2 + ε⁻¹ * (s * m) ^ 2) (.of_forall fun ω ↦ ?_)
   nlinarith [two_mul_le_add_mul_sq (a := X ω) (b := s * m) hε]
-
-/-- **Fourth moment of a sub-Gaussian variable.** For `c`-sub-Gaussian `X`,
-`E X⁴ ≤ 32 √2 c²`. -/
-theorem integral_pow_four_le (h : HasSubgaussianMGF X c μ) :
-    ∫ ω, X ω ^ 4 ∂μ ≤ 32 * √2 * (c : ℝ) ^ 2 := by
-  have he : 2 * exp 1 ^ 2 ≤ 32 * √2 := by
-    have h2 : (1 : ℝ) ≤ √2 := one_le_sqrt.2 one_le_two
-    nlinarith [exp_one_lt_three, exp_pos 1]
-  calc ∫ ω, X ω ^ 4 ∂μ ≤ 2 * (exp 1 * c) ^ 2 := by simpa using h.integral_pow_two_mul_le 2
-    _ = 2 * exp 1 ^ 2 * (c : ℝ) ^ 2 := by ring
-    _ ≤ 32 * √2 * (c : ℝ) ^ 2 := by gcongr
 
 /-- **Sub-exponential MGF bound for a centred squared sub-Gaussian variable.** -/
 theorem mgf_sq_sub_integral_le [IsZeroOrProbabilityMeasure μ] (h : HasSubgaussianMGF X c μ)

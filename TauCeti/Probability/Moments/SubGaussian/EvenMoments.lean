@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.SubGaussian.Vector
-import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Integral.SumSqPow
 
 /-!
 # Even moments of sub-Gaussian variables and vectors
@@ -25,6 +26,8 @@ real projections are all sub-Gaussian.
 
 * `ProbabilityTheory.HasSubgaussianMGF.integral_pow_two_mul_le`: the even moments of a
   sub-Gaussian variable.
+* `ProbabilityTheory.HasSubgaussianMGF.integral_pow_four_le`: the fourth-moment bound
+  `𝔼 X ^ 4 ≤ 32 √2 c ^ 2`.
 * `TauCeti.IsSubgaussianVector.integral_norm_pow_two_mul_le`: the even moments of a sub-Gaussian
   vector.
 * `TauCeti.IsSubgaussianVector.eLpNorm_two_mul_le`: the same bound for the `L^{2m}` norm.
@@ -83,6 +86,18 @@ theorem ProbabilityTheory.HasSubgaussianMGF.integral_pow_two_mul_le {X : Ω → 
       rw [← exp_one_pow, div_pow, mul_pow (exp 1)]
       field_simp
 
+/-- **Fourth moment of a sub-Gaussian variable.** For `c`-sub-Gaussian `X`,
+`𝔼 X ^ 4 ≤ 32 √2 c ^ 2`. -/
+theorem ProbabilityTheory.HasSubgaussianMGF.integral_pow_four_le {X : Ω → ℝ} {c : ℝ≥0}
+    (h : HasSubgaussianMGF X c μ) :
+    ∫ ω, X ω ^ 4 ∂μ ≤ 32 * √2 * (c : ℝ) ^ 2 := by
+  have he : 2 * exp 1 ^ 2 ≤ 32 * √2 := by
+    have h2 : (1 : ℝ) ≤ √2 := one_le_sqrt.2 one_le_two
+    nlinarith [exp_one_lt_three, exp_pos 1]
+  calc ∫ ω, X ω ^ 4 ∂μ ≤ 2 * (exp 1 * c) ^ 2 := by simpa using h.integral_pow_two_mul_le 2
+    _ = 2 * exp 1 ^ 2 * (c : ℝ) ^ 2 := by ring
+    _ ≤ 32 * √2 * (c : ℝ) ^ 2 := by gcongr
+
 namespace TauCeti.IsSubgaussianVector
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -92,38 +107,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 proxy `c` in a space of finite dimension `d`, then `𝔼 ‖x‖ ^ (2m) ≤ m! (d e c) ^ m`. -/
 theorem integral_norm_pow_two_mul_le (h : IsSubgaussianVector x c μ) (m : ℕ) :
     ∫ ω, ‖x ω‖ ^ (2 * m) ∂μ ≤ m ! * (Module.finrank ℝ E * exp 1 * c) ^ m := by
-  rcases m with _ | n
+  rcases eq_or_ne m 0 with rfl | hm
   · simpa using (h.hasSubgaussianMGF_inner 0).measureReal_univ_le_one
-  set d := Module.finrank ℝ E
   let b := stdOrthonormalBasis ℝ E
-  have hX (i : Fin d) : HasSubgaussianMGF (fun ω ↦ ⟪b i, x ω⟫) c μ :=
+  have hX (i) : HasSubgaussianMGF (fun ω ↦ ⟪b i, x ω⟫) c μ :=
     (h.hasSubgaussianMGF_inner (b i)).mono (by simp)
-  have hpt (ω : Ω) : ‖x ω‖ ^ (2 * (n + 1)) ≤ d ^ n * ∑ i, ⟪b i, x ω⟫ ^ (2 * (n + 1)) := by
-    have h1 := pow_sum_div_card_le_sum_pow (s := Finset.univ) (f := fun i ↦ ⟪b i, x ω⟫ ^ 2)
-      (fun i _ ↦ sq_nonneg _) n
-    simp only [← pow_mul, Finset.card_univ, Fintype.card_fin] at h1
-    have h2 : ∑ i, ⟪b i, x ω⟫ ^ 2 = ‖x ω‖ ^ 2 := by
-      simpa using b.sum_sq_norm_inner_right (x ω)
-    rw [h2, ← pow_mul] at h1
-    rcases Nat.eq_zero_or_pos d with hd | hd
-    · have : Subsingleton E := Module.finrank_zero_iff.1 hd
-      simp [Subsingleton.elim (x ω) 0]
-    · rwa [div_le_iff₀' (by positivity)] at h1
-  have hint (i : Fin d) : Integrable (fun ω ↦ ⟪b i, x ω⟫ ^ (2 * (n + 1))) μ := by
-    simpa [Even.pow_abs (even_two_mul (n + 1))] using
-      ((hX i).memLp (2 * (n + 1) : ℕ)).integrable_norm_pow (by simp)
-  calc ∫ ω, ‖x ω‖ ^ (2 * (n + 1)) ∂μ
-      ≤ ∫ ω, d ^ n * ∑ i, ⟪b i, x ω⟫ ^ (2 * (n + 1)) ∂μ :=
-        integral_mono_of_nonneg (.of_forall fun ω ↦ by positivity)
-          ((integrable_finsetSum _ fun i _ ↦ hint i).const_mul _) (.of_forall hpt)
-    _ = d ^ n * ∑ i, ∫ ω, ⟪b i, x ω⟫ ^ (2 * (n + 1)) ∂μ := by
-        rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ hint i]
-    _ ≤ d ^ n * ∑ _i : Fin d, (n + 1)! * (exp 1 * c) ^ (n + 1) := by
-        gcongr with i
-        exact (hX i).integral_pow_two_mul_le (n + 1)
-    _ = (n + 1)! * (d * exp 1 * c) ^ (n + 1) := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        ring
+  have hint (i) : Integrable (fun ω ↦ ⟪b i, x ω⟫ ^ (2 * m)) μ := by
+    simpa [Even.pow_abs (even_two_mul m)] using
+      ((hX i).memLp (2 * m : ℕ)).integrable_norm_pow (by simpa using hm)
+  have hnorm (ω : Ω) : ‖x ω‖ ^ (2 * m) = (∑ i, ⟪b i, x ω⟫ ^ 2) ^ m := by
+    rw [pow_mul, ← b.sum_sq_norm_inner_right (x ω)]
+    simp
+  simpa [hnorm, mul_assoc] using integral_sum_sq_pow_le hm (A := fun _ ↦ exp 1 * c)
+    (fun _ ↦ by positivity) hint fun i ↦ (hX i).integral_pow_two_mul_le m
 
 /-- **`L^{2m}` norms of a sub-Gaussian vector.** If `x` is a sub-Gaussian vector with variance
 proxy `c` in a space of finite dimension `d`, then `‖x‖_{2m} ≤ √(m d e c)`. -/
