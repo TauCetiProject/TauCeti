@@ -96,19 +96,9 @@ variable {C}
 
 section Adapters
 
-/-! Two facts about a half-braiding read through equations of objects, each proved by
-substituting the equations. They adapt the equations of a section to `Center.obj_ext` and to the
-compatibility condition of `BraidedCategory.ofFaithful`. -/
-
-private theorem obj_eq_of_braiding {A B : Center C} {X : C} (hA : A.1 = X) (hB : B.1 = X)
-    (h : ∀ U, eqToHom hA.symm ▷ U ≫ (A.2.β U).hom ≫ U ◁ eqToHom hA =
-      eqToHom hB.symm ▷ U ≫ (B.2.β U).hom ≫ U ◁ eqToHom hB) :
-    A = B := by
-  obtain ⟨A, a⟩ := A
-  obtain ⟨B, b⟩ := B
-  dsimp only at hA hB h
-  subst hA hB
-  exact Center.obj_ext rfl fun U ↦ by simpa using (h U).symm
+/-! A fact about a half-braiding read through equations of objects, proved by substituting the
+equations. It adapts the equations of a section to the compatibility condition of
+`BraidedCategory.ofFaithful`. -/
 
 private theorem eqToHom_comp_braiding {A B P Q X Y : C} (a : HalfBraiding A) (hA : A = X)
     (hB : B = Y) (hP : P = X ⊗ Y) (hQ : Q = Y ⊗ X) :
@@ -134,25 +124,35 @@ theorem toFunctor_map_f {X Y : C} (f : X ⟶ Y) :
       eqToHom (s.toFunctor_obj_fst X) ≫ f ≫ eqToHom (s.toFunctor_obj_fst Y).symm :=
   Functor.congr_hom s.toFunctor_comp_forget f
 
+/-- The functor of a monoidal section is faithful, since it lies over the identity functor. -/
+instance faithful : s.toFunctor.Faithful :=
+  Functor.Faithful.of_comp_eq s.toFunctor_comp_forget
+
 /-- The braiding given by a monoidal section `s`: its component at `(X, Y)` is the half-braiding
-of `s.toFunctor.obj X` at `Y`. -/
+of `s.toFunctor.obj X` at `Y`, transported to `X` along `(s.toFunctor.obj X).1 = X`. -/
 def braiding (X Y : C) : X ⊗ Y ≅ Y ⊗ X :=
-  whiskerRightIso (eqToIso (s.toFunctor_obj_fst X).symm) Y ≪≫ (s.toFunctor.obj X).2.β Y ≪≫
-    whiskerLeftIso Y (eqToIso (s.toFunctor_obj_fst X))
+  (HalfBraiding.ofIso (eqToIso (s.toFunctor_obj_fst X).symm) (s.toFunctor.obj X).2).β Y
 
 /-- The braiding of a monoidal section, written with the equations
 `(s.toFunctor.obj X).1 = X`. -/
 theorem braiding_hom (X Y : C) :
     (s.braiding X Y).hom = eqToHom (s.toFunctor_obj_fst X).symm ▷ Y ≫
       ((s.toFunctor.obj X).2.β Y).hom ≫ Y ◁ eqToHom (s.toFunctor_obj_fst X) :=
-  (rfl)
+  HalfBraiding.ofIso_β_hom _ _ _
+
+/-- The inverse of the braiding of a monoidal section, written with the equations
+`(s.toFunctor.obj X).1 = X`. -/
+theorem braiding_inv (X Y : C) :
+    (s.braiding X Y).inv = Y ◁ eqToHom (s.toFunctor_obj_fst X).symm ≫
+      ((s.toFunctor.obj X).2.β Y).inv ≫ eqToHom (s.toFunctor_obj_fst X) ▷ Y :=
+  HalfBraiding.ofIso_β_inv _ _ _
 
 /-- Two monoidal sections with the same braiding are equal. -/
 @[ext]
 theorem ext {s t : MonoidalSection C}
     (h : ∀ X Y : C, (s.braiding X Y).hom = (t.braiding X Y).hom) : s = t := by
   have hobj (X : C) : s.toFunctor.obj X = t.toFunctor.obj X :=
-    obj_eq_of_braiding (s.toFunctor_obj_fst X) (t.toFunctor_obj_fst X) (h X)
+    Center.obj_eq_of_ofIso_β_hom_eq (s.toFunctor_obj_fst X) (t.toFunctor_obj_fst X) (h X)
   have hF : s.toFunctor = t.toFunctor := CategoryTheory.Functor.ext hobj fun X Y f ↦ by
     apply (Center.forget C).map_injective
     rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
@@ -173,7 +173,6 @@ functor: `s` sends the braiding of `s` to the braiding of the centre, since both
 morphism the half-braiding of `s.toFunctor.obj X`. -/
 @[instance_reducible]
 def toBraidedCategory : BraidedCategory C :=
-  haveI : s.toFunctor.Faithful := Functor.Faithful.of_comp_eq s.toFunctor_comp_forget
   .ofFaithful s.toFunctor s.braiding fun X Y ↦ by
     ext
     rw [Center.comp_f, Center.comp_f, μ_f, μ_f, toFunctor_map_f, braiding_hom,
@@ -213,6 +212,7 @@ theorem toMonoidalSection_toFunctor (B : BraidedCategory C) :
 theorem toMonoidalSection_braiding [B : BraidedCategory C] (X Y : C) :
     B.toMonoidalSection.braiding X Y = β_ X Y := by
   ext
+  rw [MonoidalSection.braiding_hom]
   -- The section `ofBraided C` stores `β_ X -` and lies over `X` by definition.
   change eqToHom rfl ▷ Y ≫ (β_ X Y).hom ≫ Y ◁ eqToHom rfl = _
   simp

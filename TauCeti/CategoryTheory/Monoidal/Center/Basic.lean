@@ -46,6 +46,8 @@ family of objects or reflected along a faithful monoidal functor.
 * `CategoryTheory.Center.instFaithfulForget`: the forgetful functor from the centre is faithful;
 * `CategoryTheory.Center.obj_ext`: two objects of the centre are equal when their underlying
   objects are equal compatibly with the half-braidings;
+* `CategoryTheory.Center.obj_eq_of_ofIso_β_hom_eq`: two objects of the centre over a common
+  object are equal when their half-braidings transported to it agree;
 * `CategoryTheory.Center.mkIso`: an isomorphism in the centre from an isomorphism of underlying
   objects commuting with the half-braidings;
 * `CategoryTheory.Center.braiding_hom_f'` and `CategoryTheory.Center.braiding_inv_f'`: the
@@ -311,6 +313,18 @@ theorem obj_ext {X Y : Center C} (h : X.1 = Y.1)
   cases b
   cases hab
   rfl
+
+/-- Two objects of the centre lying over a common object `X` are equal when their half-braidings,
+transported to `X` along the identifications of their underlying objects with `X`, agree. -/
+theorem obj_eq_of_ofIso_β_hom_eq {A B : Center C} {X : C} (hA : A.1 = X) (hB : B.1 = X)
+    (h : ∀ U, ((HalfBraiding.ofIso (eqToIso hA.symm) A.2).β U).hom =
+      ((HalfBraiding.ofIso (eqToIso hB.symm) B.2).β U).hom) :
+    A = B := by
+  obtain ⟨A, a⟩ := A
+  obtain ⟨B, b⟩ := B
+  dsimp only at hA hB h
+  subst hA hB
+  exact obj_ext rfl fun U ↦ by simpa using (h U).symm
 
 -- These lemmas state identity-component equations in `C`. They apply by `exact` to centre-level
 -- goals because the centre objects and identity tensorators agree with those of `C` only after
