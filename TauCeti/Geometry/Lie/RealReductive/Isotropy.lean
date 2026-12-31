@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Semisimple.Defs
-public import TauCeti.Geometry.Lie.RealReductive.Quotient
+public import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
+public import TauCeti.Geometry.Lie.RealReductive.Basic
 import Mathlib.Algebra.Lie.Semisimple.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.Isotropy
 import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
