@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.LeftEquivariant
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
-public import TauCeti.Topology.Algebra.GroupAction.Quotient
+public import TauCeti.Topology.Algebra.GroupAction.CommutingAction
 
 /-!
 # Square-integrable smooth functions on an adelic quotient

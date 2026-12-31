@@ -125,9 +125,6 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `N` is a normal subgroup, the residual action of `G ⧸ N` on `X ⧸ N`, `[g] • [x] = [g • x]`, is
   continuous: both projections are open quotient maps, so their product is a quotient map, and on
   representatives the residual action is the action of `G` followed by the projection.
-* `MulAction.orbitRel.Quotient.instContinuousConstSMulOfSMulCommClass`: an action of `L` on `Z` by
-  continuous maps that commutes with an action of `K` descends to an action by continuous maps on
-  the orbit space of `K`.
 * `MulAction.orbitRel.Quotient.instContinuousSMulOfSMulCommClass`: a continuous action of `L` on `Z`
   that commutes with an action of `K` by homeomorphisms descends to a continuous action of `L` on
   the orbit space of `K`. For instance a group `G` acts continuously by right translation, that is
@@ -972,17 +969,6 @@ instance continuousSMul_quotientGroup [SeparatelyContinuousMul G] [ContinuousSMu
       funext fun p ↦ mk_smul_mk N p.1 p.2
     rw [hcomp]
     exact continuous_quot_mk.comp continuous_smul
-
-/-- An action on `Z` by continuous maps that commutes with an action of `K` descends to an action by
-continuous maps on the space of `K`-orbits. -/
-@[to_additive /-- An additive action on `Z` by continuous maps that commutes with an additive action
-of `K` descends to an additive action by continuous maps on the space of `K`-orbits. -/]
-instance instContinuousConstSMulOfSMulCommClass {L K Z : Type*} [Group K] [TopologicalSpace Z]
-    [MulAction K Z] [SMul L Z] [SMulCommClass L K Z] [ContinuousConstSMul L Z] :
-    ContinuousConstSMul L (orbitRel.Quotient K Z) where
-  continuous_const_smul l :=
-    isQuotientMap_quot_mk.continuous_iff.2 <|
-      (continuous_quot_mk.comp (continuous_const_smul l)).congr fun z ↦ (smul_mk l z).symm
 
 /-- A continuous action on `Z` that commutes with an action of `K` by homeomorphisms descends to a
 continuous action on the space of `K`-orbits. -/
