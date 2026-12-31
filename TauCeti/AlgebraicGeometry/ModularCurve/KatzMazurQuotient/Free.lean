@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
+public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.FiniteEtale
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sections
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.FreeLocus
+import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
 # Quotients of moduli problems by free actions of finite groups
@@ -48,6 +50,8 @@ order of `H` is needed, and no rigidifying moduli problem is used.
   `TauCeti.AlgebraicGeometry.ModuliProblem.isFinite_mapRep_freeQuotientπ_left`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.isPullback_mapRep_freeQuotientπ_left`: the morphism
   `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is a finite étale `H`-torsor.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.isFppfQuotient_freeQuotientπ`: the projection
+  exhibits `𝒫/H` as the fppf quotient of `𝒫` by `H`.
 * `𝒫/H` is affine over `Ell/B`, and inherits from `𝒫` the properties of being locally of finite
   type, locally of finite presentation, étale, finite, or surjective over `Ell/B`
   (`TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_freeQuotientRelRepData`, and similarly
@@ -331,6 +335,47 @@ theorem isPullback_mapRep_freeQuotientπ_left (X : EllObj B) :
   rw [mapRep_freeQuotientπ_left]
   exact InvariantQuotient.isPullback_projection_of_forall_inertia_eq_bot _
     (hρ.inertia_schemeAction_eq_bot D X)
+
+/-- **The projection exhibits `𝒫/H` as the fppf quotient of `𝒫` by `H`**: for a free action, two
+`𝒫`-structures with the same image in `𝒫/H` are locally on the base translates of each other, and
+every `𝒫/H`-structure lifts to `𝒫` locally on the base. -/
+theorem isFppfQuotient_freeQuotientπ : IsFppfQuotient ρ (freeQuotientπ hD hρ) := by
+  let D' := freeQuotientRelRepData hD hρ
+  refine .of_relRepData D' (asIso_hom_comp_freeQuotientπ hD hρ) (fun X p p' h ↦ ?_) fun X q ↦ ?_
+  · -- the classifying points of `p` and `p'` give a point of `∐_h 𝒫_{E/S}`
+    obtain ⟨t, ht, ht'⟩ := (isPullback_mapRep_freeQuotientπ_left hD hρ X).exists_lift
+      (D.classifyingPoint (𝟙 X) p) (D.classifyingPoint (𝟙 X) p') (by
+        rw [D.classifyingPoint_comp_mapRep_left, D.classifyingPoint_comp_mapRep_left, h])
+    refine ⟨_, Scheme.fppfTopology.pullback_stable t (Scheme.zariskiTopology_le_fppfTopology _
+      (sigmaOpenCover fun _ : H ↦ (D.rep X).left).mem_grothendieckTopology), fun Y f hf ↦ ?_⟩
+    obtain ⟨g, k, hk⟩ : ∃ (g : H) (k : Y.base ⟶ (D.rep X).left),
+        f.base ≫ t = k ≫ Sigma.ι (fun _ : H ↦ (D.rep X).left) g :=
+      Sieve.ofArrows.exists hf
+    refine ⟨g, (D.classifyingPoint_inj (f ≫ 𝟙 X)).mp ?_⟩
+    rw [D.classifyingPoint_comp, D.classifyingPoint_comp, ← D.classifyingPoint_comp_mapRep_left D,
+      ← D.schemeAction_asIso_hom, ← ht, ← ht', Category.assoc, reassoc_of% hk, reassoc_of% hk,
+      Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc, Category.id_comp]
+  · have := etale_mapRep_freeQuotientπ_left hD hρ X
+    have := surjective_mapRep_freeQuotientπ_left hD hρ X
+    refine ⟨_, Scheme.fppfTopology.pullback_stable (D'.classifyingPoint (𝟙 X) q)
+      (Precoverage.generate_mem_toGrothendieck
+        (D.mapRep D' (freeQuotientπ hD hρ) X).left.singleton_mem_fppfPrecoverage), fun Y f hf ↦ ?_⟩
+    obtain ⟨_, k, _, ⟨⟩, hk⟩ := hf
+    -- the structure on `Y` with classifying point `k`
+    let u := X.baseChangeFunctorHom (D.rep X)
+    have hku : k ≫ u.base = f.base := by
+      rw [EllObj.baseChangeFunctorHom_base, ← Over.w (D.mapRep D' (freeQuotientπ hD hρ) X),
+        reassoc_of% hk, D'.classifyingPoint_comp_hom, EllObj.id_base, Category.comp_id]
+    let l := EllObj.Hom.lift u f k hku
+    refine ⟨P.map l.op (D.universal X), (D'.classifyingPoint_inj f).mp ?_⟩
+    have hl : D.classifyingPoint f (P.map l.op (D.universal X)) = k := by
+      rw [← EllObj.Hom.lift_comp u f k hku, D.classifyingPoint_comp, D.classifyingPoint_universal]
+      -- the base of `X.baseChangeFunctor.obj (D.rep X)` is `(D.rep X).left` by definition
+      exact (Category.comp_id _).trans (EllObj.Hom.lift_base _ _ _ _)
+    rw [← D.classifyingPoint_comp_mapRep_left D', hl]
+    have := D'.classifyingPoint_comp f (𝟙 X) q
+    rw [Category.comp_id] at this
+    rw [this, hk]
 
 /-! ### Properties of the quotient over `Ell/B` -/
 
