@@ -141,7 +141,7 @@ private theorem exists_density (hT : T.HasLocallyFiniteMass) :
   -- So at almost every point they are the values of a functional.
   obtain ⟨τ, hτ⟩ := exists_strongDual_ae_forall_apply_eq (C := 1)
     (W := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) hΦ
-    (fun c c' x ↦ by rw [map_add, TestForm.formEquiv.map_add, BundleTest.add_apply]) hadd
+    (fun c c' x ↦ by rw [map_add, TestForm.formEquiv_add_apply]) hadd
     fun c ↦ by simpa only [NNReal.coe_one, one_mul] using hule (Φ c)
   refine ⟨τ, hτ.mono fun x hx ↦ hx.1.trans_eq NNReal.coe_one, fun s ↦ ?_⟩
   -- The density of an arbitrary test form is the value of `τ` on it, by approximation.
@@ -150,7 +150,7 @@ private theorem exists_density (hT : T.HasLocallyFiniteMass) :
       (fun g _ ↦ hTu s g) fun g _ ↦ hTu (Φ c) g] with x hx hxs
     refine ContinuousLinearMap.eq_apply_of_denseRange (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
       (C := 1) (τ x) (hΦ x) fun c ↦ ?_
-    rw [one_mul, Real.norm_eq_abs, hx.2 c, ← BundleTest.sub_apply, ← TestForm.formEquiv.map_sub]
+    rw [one_mul, Real.norm_eq_abs, hx.2 c, ← TestForm.formEquiv_sub_apply]
     exact hxs c
   refine ⟨(hu s).aestronglyMeasurable.congr hs, ?_⟩
   have h₁ := hTu s 1

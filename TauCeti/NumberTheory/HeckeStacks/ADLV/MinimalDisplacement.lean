@@ -375,14 +375,7 @@ theorem exists_twistedReduces_forall_affineDeligneLusztigPoints_nonempty_iff
   rw [affineDeligneLusztigPoints_nonempty_iff_of_minimalDisplacement hσ hf hφ hπ hφπ hu hy hy' hg
     hν]
   -- `g` is conjugate to `w`, and `σ` fixes the lifts, so the lifts are `σ`-conjugate.
-  obtain ⟨x, -, hx⟩ := hwg.exists_mem_closure
-  obtain ⟨x, rfl⟩ := (diagonalExtendedAffineWeylGroupMulEquiv _).surjective x
-  rw [MonoidHom.id_apply, ← map_inv, ← map_mul, ← map_mul, EmbeddingLike.apply_eq_iff_eq] at hx
-  have hσu : Units.map (σ : L →* L) u = u := Units.ext (by simp [hu, hσ, hφπ])
-  have hgw : TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u g) =
-      .mk _ (iwahoriWeylLift u w) := TwistedConjClasses.mk_eq_mk_iff.2
-    ⟨iwahoriWeylLift u x, by rw [map_iwahoriWeylLift, hσu, ← map_inv, ← map_mul, ← map_mul, hx]⟩
-  rw [hgw]
+  rw [mk_iwahoriWeylLift_eq_of_mk_eq (by rw [hu, hσ, hφπ]) hwg.mk_eq_mk]
 
 end DiscreteValuationRing
 

@@ -221,27 +221,15 @@ theorem exists_pos_eventually_preglue_add_continuousValue_mem {K : Set V} (hK : 
   set T := continuousValue (V := V) q
   refine ⟨δ / (‖T‖ + 1), by positivity, ?_⟩
   -- Off the neck `w_R` has values in `K`, and on the neck it is near `x`.
-  have h₁ := Metric.tendstoUniformly_iff.1 hux (δ / 2) (by positivity)
-  have h₂ := Metric.tendstoUniformly_iff.1 hvx (δ / 2) (by positivity)
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 h₁
-  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 h₂
-  filter_upwards [eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)] with R hR₁ hR₂ ξ hξ z
-  have hpre : ∃ y ∈ K, ‖preglue x u v R z - y‖ < δ := by
-    rcases le_total z.1 (-1) with hz | hz
-    · exact ⟨_, huK (z + (R, 0)), by rw [preglue_of_le_neg_one hz]; simpa using hδ⟩
-    rcases le_total 1 z.1 with hz' | hz'
-    · exact ⟨_, hvK (z - (R, 0)), by rw [preglue_of_one_le hz']; simpa using hδ⟩
-    have hu' := hs₁ (z.1 + R) (by linarith) z.2
-    have hv' := hs₂ (z.1 - R) (by linarith) z.2
-    rw [dist_eq_norm'] at hu' hv'
-    have hxK : x z.2 ∈ K :=
-      hK.isClosed.mem_of_tendsto (hux.tendsto_at z.2) (.of_forall fun _ ↦ huK _)
-    refine ⟨_, hxK, norm_preglue_sub_le.trans_lt ?_⟩
-    rw [show z + (R, 0) = (z.1 + R, z.2) by ext <;> simp,
-      show z - (R, 0) = (z.1 - R, z.2) by ext <;> simp]
-    linarith
-  obtain ⟨y, hy, hyz⟩ := hpre
-  exact hδU _ (Metric.mem_thickening_iff.2 ⟨y, hy, by rwa [dist_eq_norm]⟩) _
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1
+    (tendstoUniformlyOn_preglue_setOf_abs_fst_le hux hvx 1) δ hδ] with R hR ξ hξ z
+  refine hδU _ (Metric.mem_thickening_iff.2 ?_) _
     (((T ξ).norm_coe_le_norm z).trans (T.norm_apply_le_of_norm_le_div hξ))
+  rcases le_total z.1 (-1) with hz | hz
+  · exact ⟨_, huK (z + (R, 0)), by rw [preglue_of_le_neg_one hz]; simpa using hδ⟩
+  rcases le_total 1 z.1 with hz' | hz'
+  · exact ⟨_, hvK (z - (R, 0)), by rw [preglue_of_one_le hz']; simpa using hδ⟩
+  exact ⟨x z.2, hK.isClosed.mem_of_tendsto (hux.tendsto_at z.2) (.of_forall fun _ ↦ huK _),
+    dist_comm (x z.2) _ ▸ hR z (abs_le.2 ⟨hz, hz'⟩)⟩
 
 end TauCeti.Floer

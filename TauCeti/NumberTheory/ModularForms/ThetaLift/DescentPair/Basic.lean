@@ -10,9 +10,12 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Edge
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Data.Finset.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
@@ -43,7 +46,9 @@ the forms on `V` of this weight, of level `K_O` with this character
 doubled parameter `l_O` of the weight (`TauCeti.ThetaLift.DescentPair.paramV`); the parameters on
 `W` that fit the pair (`TauCeti.ThetaLift.DescentPair.FitsParams`); the characters
 `ν_W = υ^{r₋}` and `ν_V = μ υ^{⌊n/2⌋}` (`TauCeti.ThetaLift.DescentPair.charW`,
-`TauCeti.ThetaLift.DescentPair.charV`), read through their values `χ(ϖ_w) q^{m/2}` at uniformisers
+`TauCeti.ThetaLift.DescentPair.charV`, and as norm-one automorphic characters
+`TauCeti.ThetaLift.DescentPair.charWAut`, `TauCeti.ThetaLift.DescentPair.charVAut`), read through
+their values `χ(ϖ_w) q^{m/2}` at uniformisers
 (`TauCeti.WeilData.frobeniusValue`); and the lift Hecke polynomials of forms on `V`
 (`TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial`), indexed by the split places `w` such
 that neither `w` nor its conjugate is a level place
@@ -55,6 +60,10 @@ that neither `w` nor its conjugate is a level place
 * `TauCeti.ThetaLift.DescentPair.paramV_eq`: `l_O` is twice the Harish-Chandra parameter of
   `μ = columnEmbeddingWeight n c_O e_O`, the highest weight of the Weyl modules from which
   `weightRep` is built, before the pullback by entrywise conjugation.
+* `TauCeti.ThetaLift.DescentPair.strictAnti_paramV`: the entries of `l_O` at an infinite place are
+  strictly decreasing.
+* `TauCeti.ThetaLift.DescentPair.card_signs_eq_one_add_negCount`: the numbers of basis vectors of
+  `W` of signs `1` and `-1` add up to the rank.
 * `TauCeti.ThetaLift.DescentPair.levelChar_eq_prod_residueLevelChar`: the level character is the
   product of the residue characters of the reductions at the twist places.
 * `TauCeti.ThetaLift.DescentPair.levelGroup_eq_residueLevel`,
@@ -64,9 +73,12 @@ that neither `w` nor its conjugate is a level place
 * `TauCeti.ThetaLift.DescentPair.residuePi_columnFixingPlaces_surjective`: reduction at the level
   places is surjective.
 * `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_injOn`,
-  `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_lt`: for a fitting parameter the numbering
-  of the vectors of each sign is injective with values below the number of vectors of that sign,
-  so a bijection onto an initial segment.
+  `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_lt`,
+  `TauCeti.ThetaLift.DescentPair.FitsParams.existsUnique_numbering`: for a fitting parameter the
+  numbering of the vectors of each sign is injective with values below the number of vectors of
+  that sign, and takes every such value exactly once.
+* `TauCeti.ThetaLift.DescentPair.FitsParams.paramsCorrespond`: a fitting parameter and `l_O`
+  correspond (`TauCeti.ParamsCorrespond`).
 * `TauCeti.ThetaLift.DescentPair.inf_supportedOn_compl_levelPlaces_le_levelGroup`,
   `TauCeti.ThetaLift.DescentPair.levelChar_eq_one_of_mem_supportedOn`: the level contains the
   integral points supported off the level places, and the level character is trivial on the
@@ -431,6 +443,11 @@ theorem paramV_eq (τ : InfinitePlace E) (i : Fin n) :
       2 * (columnEmbeddingWeight n O.columnWeight O.detWeight τ).val i + n - 1 - 2 * i := by
   rw [paramV, columnEmbeddingWeight_apply_coe, doubledHCParameter_def]
 
+/-- The entries of `l_O` at an infinite place are strictly decreasing. -/
+theorem strictAnti_paramV (τ : InfinitePlace E) : StrictAnti (O.paramV τ) :=
+  (doubledHCParameter_strictAnti n (O.columnWeight τ) (O.detWeight τ)).comp_strictMono
+    Fin.val_strictMono
+
 /-! ### Parameters that fit the pair -/
 
 /-- The number `r₋` of basis vectors of `W` of sign `-1`. -/
@@ -439,6 +456,13 @@ def negCount : ℕ := Fintype.card {c // O.signs c = -1}
 /-- `r₋` is the number of basis vectors of sign `-1`. -/
 theorem negCount_def : O.negCount = Fintype.card {c // O.signs c = -1} :=
   (rfl)
+
+/-- The numbers of basis vectors of `W` of sign `1` and of sign `-1` add up to the rank. -/
+theorem card_signs_eq_one_add_negCount :
+    Fintype.card {c // O.signs c = 1} + O.negCount = Fintype.card r := by
+  rw [negCount_def, Fintype.card_subtype, Fintype.card_subtype]
+  simpa [Int.units_ne_iff_mul_eq_neg_one] using
+    Finset.card_filter_add_card_filter_not (s := Finset.univ) (p := fun c : r ↦ O.signs c = 1)
 
 /-- A doubled parameter `l` on `W` fits the pair: at every infinite place `τ`, `l` (signs `ε`) and
 `l_O` (signs `1`) satisfy the block rule for the weights `r₋` and `⌊n/2⌋ + e_μ(τ)`, with the gap
@@ -462,6 +486,14 @@ structure FitsParams (l : InfinitePlace E → r → ℤ) : Prop where
 namespace FitsParams
 
 variable {O} {l : InfinitePlace E → r → ℤ}
+
+/-- A fitting parameter `l` (signs `ε`) and `l_O` (signs `1`) correspond for the weights `r₋` and
+`⌊n/2⌋ + e_μ(τ)`. -/
+theorem paramsCorrespond (h : O.FitsParams l) :
+    ParamsCorrespond (fun _ ↦ (O.negCount : ℤ)) (fun τ ↦ ((n / 2 : ℕ) : ℤ) + O.weight τ) l
+      O.paramV O.signs 1 :=
+  (paramsCorrespond_iff _ _ _ _).mpr fun τ ↦ by
+    simpa only [Fintype.card_fin] using h.isBlockRule τ
 
 /-- For a fitting parameter, of two vectors of the same sign `ε`, the one with the larger `ε l` at
 some place has the smaller number. -/
@@ -503,6 +535,24 @@ theorem numbering_lt (h : O.FitsParams l) (c : r) :
   rw [h.numbering_eq τ c, Fintype.card_subtype, ← Finset.filter_filter]
   exact Finset.card_lt_card (Finset.filter_ssubset.mpr ⟨c, by simp, lt_irrefl _⟩)
 
+/-- For a fitting parameter, each `m` below the number of vectors of sign `ε` is the number of a
+unique vector of sign `ε`. -/
+theorem existsUnique_numbering (h : O.FitsParams l) (ε : ℤˣ) {m : ℕ}
+    (hm : m < Fintype.card {c // O.signs c = ε}) :
+    ∃! c : r, O.signs c = ε ∧ O.numbering c = m := by
+  obtain ⟨τ⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  have hcard : m < (Finset.univ.filter fun c : r ↦ O.signs c = ε).card := by
+    rwa [← Fintype.card_subtype]
+  have hinj : Set.InjOn (fun c : r ↦ (ε : ℤ) * l τ c)
+      (Finset.univ.filter fun c : r ↦ O.signs c = ε) :=
+    ((mul_right_injective₀ ε.ne_zero).comp (h.isBlockRule τ).left.injective).injOn
+  obtain ⟨c, hc, hcm⟩ := Finset.exists_card_filter_apply_lt_eq hinj hcard
+  have hc' : O.signs c = ε := by simpa using hc
+  have hnum : O.numbering c = m := by
+    rw [h.numbering_eq τ c, hc', ← Finset.filter_filter]
+    exact hcm
+  exact ⟨c, ⟨hc', hnum⟩, fun c' hc'' ↦ h.numbering_injOn ε hc''.1 hc' (hc''.2.trans hnum.symm)⟩
+
 end FitsParams
 
 /-! ### The characters of `W` and `V` and the lift Hecke polynomials -/
@@ -530,6 +580,39 @@ theorem charV_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
       HeckeCharacter.normOneRestriction D.υ x ^ (n / 2) := by
   simp only [charV, mul_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply,
     ContinuousMulEquiv.coe_toContinuousMonoidHom, pow_apply]
+
+/-- The character `ν_W = υ^{r₋}` is trivial on rational norm-one ideles. -/
+theorem charW_apply_of_mem_principalSubgroup (D : WeilData Φ) (x : normOneIdeles E⁺ E)
+    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : O.charW D x = 1 := by
+  rw [charW_apply, D.υ.normOneRestriction_apply_of_mem_principalSubgroup x hx, one_pow]
+
+/-- The character `ν_V = μ υ^{⌊n/2⌋}` is trivial on rational norm-one ideles. -/
+theorem charV_apply_of_mem_principalSubgroup (D : WeilData Φ) (x : normOneIdeles E⁺ E)
+    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : O.charV D x = 1 := by
+  rw [charV_apply, O.apply_principal (normOneIdelesEquivKer E⁺ E x) (by simpa using hx),
+    D.υ.normOneRestriction_apply_of_mem_principalSubgroup x hx, one_pow, one_mul]
+
+/-- The character `ν_W = υ^{r₋}` as a norm-one automorphic character. -/
+def charWAut (D : WeilData Φ) : HeckeCharacter.normOneAutomorphicCharacters E :=
+  HeckeCharacter.circleNormOneAutomorphicCharacter (O.charW D)
+    (O.charW_apply_of_mem_principalSubgroup D)
+
+/-- The character `ν_V = μ υ^{⌊n/2⌋}` as a norm-one automorphic character. -/
+def charVAut (D : WeilData Φ) : HeckeCharacter.normOneAutomorphicCharacters E :=
+  HeckeCharacter.circleNormOneAutomorphicCharacter (O.charV D)
+    (O.charV_apply_of_mem_principalSubgroup D)
+
+/-- The value of `charWAut` at `x` is `ν_W(x)` viewed in `ℂˣ`. -/
+@[simp]
+theorem charWAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
+    (O.charWAut D).val x = Circle.toUnits (O.charW D x) := by
+  rw [charWAut, HeckeCharacter.circleNormOneAutomorphicCharacter_apply]
+
+/-- The value of `charVAut` at `x` is `ν_V(x)` viewed in `ℂˣ`. -/
+@[simp]
+theorem charVAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
+    (O.charVAut D).val x = Circle.toUnits (O.charV D x) := by
+  rw [charVAut, HeckeCharacter.circleNormOneAutomorphicCharacter_apply]
 
 /-- The places at which the lift Hecke polynomials are read: the split places `w` such that
 neither `w` nor its conjugate is a level place. -/

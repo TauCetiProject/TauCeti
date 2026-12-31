@@ -117,21 +117,6 @@ private lemma commute_map_inl (a b : ℚ_[p]) :
     Commute (ρ (inl (ofAdd a))) (ρ (inl (ofAdd b))) := by
   rw [Commute, SemiconjBy, ← map_inl_add, ← map_inl_add, add_comm]
 
-/-- `diag(a, 1) u(b) = u(a b) diag(a, 1)`. -/
-private lemma semiconjBy_map_inr_map_inl (a : ℚ_[p]ˣ) (b : ℚ_[p]) :
-    SemiconjBy (ρ (inr a)) (ρ (inl (ofAdd b))) (ρ (inl (ofAdd ((a : ℚ_[p]) * b)))) := by
-  rw [SemiconjBy, ← map_mul, ← map_mul]
-  congr 1
-  ext <;> simp
-
-/-- `φ^m u(x) = u(p^m x) φ^m`. -/
-private lemma semiconjBy_map_padicPhi_zpow (m : ℤ) (x : ℚ_[p]) :
-    SemiconjBy (ρ (AffineGroup.padicPhi p ^ m)) (ρ (inl (ofAdd x)))
-      (ρ (inl (ofAdd ((p : ℚ_[p]) ^ m * x)))) := by
-  rw [SemiconjBy, ← map_mul, ← map_mul]
-  congr 1
-  ext <;> simp
-
 private lemma commute_map_padicPhi_zpow_map_inr (m : ℤ) (a : ℚ_[p]ˣ) :
     Commute (ρ (AffineGroup.padicPhi p ^ m)) (ρ (inr a)) := by
   rw [Commute, SemiconjBy, ← map_mul, ← map_mul]
@@ -168,8 +153,9 @@ private lemma sub_one_pow_apply_padicPhi_zpow_eq_zero {n k : ℕ} {v : V}
   have hx : (p : ℚ_[p]) ^ j * (((p ^ c : ℕ) : ℚ_[p]) * (p : ℚ_[p]) ^ n) = (p : ℚ_[p]) ^ N := by
     rw [← zpow_natCast (p : ℚ_[p]) N, show (N : ℤ) = j + (c + n) by omega]
     simp [zpow_add₀ p_ne_zero]
-  have h := ((semiconjBy_map_padicPhi_zpow ρ j (((p ^ c : ℕ) : ℚ_[p]) * (p : ℚ_[p]) ^ n)).sub_right
-    (SemiconjBy.one_right _)).pow_right k
+  have hφ := AffineGroup.semiconjBy_padicPhi_zpow_inl p j
+    (((p ^ c : ℕ) : ℚ_[p]) * (p : ℚ_[p]) ^ n)
+  have h := ((hφ.map ρ).sub_right (SemiconjBy.one_right _)).pow_right k
   rw [hx] at h
   exact h.apply_eq_zero
     (sub_one_pow_map_inl_natCast_mul_apply_eq_zero ρ hv _ le_rfl)
@@ -268,7 +254,8 @@ private lemma aeval_geom_sum_pow_apply_padicPhi_zpow_add_one_eq_zero {n k : ℕ}
     rw [← map_inl_natCast_mul, mul_inv_cancel₀ p_ne_zero]
   -- `φ u(p⁻¹) = u(1) φ`.
   have hφ : SemiconjBy (ρ (AffineGroup.padicPhi p ^ (1 : ℤ))) B (ρ (inl (ofAdd (1 : ℚ_[p])))) := by
-    simpa [mul_inv_cancel₀ p_ne_zero] using semiconjBy_map_padicPhi_zpow ρ 1 (p : ℚ_[p])⁻¹
+    simpa [mul_inv_cancel₀ p_ne_zero] using
+      (AffineGroup.semiconjBy_padicPhi_zpow_inl p 1 (p : ℚ_[p])⁻¹).map ρ
   have hφ' : SemiconjBy (ρ (AffineGroup.padicPhi p ^ (1 : ℤ)))
       (aeval B ((∑ i ∈ range (p ^ (n + 1)), (X : L[X]) ^ i) ^ k))
       (aeval (ρ (inl (ofAdd (1 : ℚ_[p])))) ((∑ i ∈ range (p ^ (n + 1)), (X : L[X]) ^ i) ^ k)) := by
@@ -386,7 +373,7 @@ private lemma map_inl_apply_mem_infiniteSlope (b : ℚ_[p]) {v : V} (hv : v ∈ 
   have hc : Commute (ρ (inl (ofAdd ((p : ℚ_[p]) ^ m * b))))
       ((∑ i ∈ range (p ^ n), ρ (inl (ofAdd (i : ℚ_[p])))) ^ k) :=
     (Commute.sum_right _ _ _ fun i _ ↦ commute_map_inl ρ _ _).pow_right k
-  rw [(semiconjBy_map_padicPhi_zpow ρ m b).apply_apply]
+  rw [((AffineGroup.semiconjBy_padicPhi_zpow_inl p m b).map ρ).apply_apply]
   exact SemiconjBy.apply_eq_zero hc hv
 
 /-- The infinite-slope condition is stable under the powers of `φ`. -/
@@ -529,8 +516,8 @@ private lemma sub_one_pow_map_inr_apply_eq_zero {v : V}
     (hv : Continuous fun x : ℚ_[p] ↦ ρ (inl (ofAdd x)) v) {a : ℚ_[p]ˣ} (ha : ‖(a : ℚ_[p])‖ = 1)
     {n k : ℕ} (hn : ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) v = 0) :
     ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) (ρ (inr a) v) = 0 := by
-  have h := ((semiconjBy_map_inr_map_inl ρ a ((p : ℚ_[p]) ^ n * (a : ℚ_[p])⁻¹)).sub_right
-    (SemiconjBy.one_right _)).pow_right k
+  have hdiag := AffineGroup.semiconjBy_inr_inl a ((p : ℚ_[p]) ^ n * (a : ℚ_[p])⁻¹)
+  have h := ((hdiag.map ρ).sub_right (SemiconjBy.one_right _)).pow_right k
   have hx : (a : ℚ_[p]) * ((p : ℚ_[p]) ^ n * (a : ℚ_[p])⁻¹) = (p : ℚ_[p]) ^ n := by
     field_simp [a.ne_zero]
   rw [hx] at h
@@ -564,7 +551,8 @@ private lemma map_inr_apply_mem_infiniteSlope
   set P : L[X] := (∑ i ∈ range (p ^ n), X ^ i) ^ k
   rw [sum_pow_eq_aeval] at hv ⊢
   have hs : SemiconjBy (ρ (inr a)) (ρ (inl (ofAdd (a : ℚ_[p])⁻¹))) A := by
-    simpa [mul_inv_cancel₀ a.ne_zero] using semiconjBy_map_inr_map_inl ρ a (a : ℚ_[p])⁻¹
+    simpa [mul_inv_cancel₀ a.ne_zero] using
+      (AffineGroup.semiconjBy_inr_inl a (a : ℚ_[p])⁻¹).map ρ
   have hs' : SemiconjBy (ρ (inr a)) (aeval (ρ (inl (ofAdd (a : ℚ_[p])⁻¹))) P) (aeval A P) := by
     simpa only [aeval_eq_smeval] using hs.smeval_right P
   rw [(commute_map_padicPhi_zpow_map_inr ρ m a).apply_apply]
@@ -606,7 +594,7 @@ theorem sum_pow_apply_padicPhi_zpow_one_sub_pow_eq_zero
     sub_one_pow_apply_padicPhi_zpow_eq_zero ρ hv (by omega)
   -- `φ^m (1 - u(b))^k = (1 - u(c))^k φ^m` and `(1 - u(c))^k` commutes with `S^k`.
   have h₁ := ((SemiconjBy.one_right (ρ (AffineGroup.padicPhi p ^ m))).sub_right
-    (semiconjBy_map_padicPhi_zpow ρ m b)).pow_right k
+    ((AffineGroup.semiconjBy_padicPhi_zpow_inl p m b).map ρ)).pow_right k
   have h₂ : Commute (S ^ k) ((1 - ρ (inl (ofAdd c))) ^ k) :=
     (((Commute.one_right _).sub_right (Commute.sum_left _ _ _ fun i _ ↦
       commute_map_inl ρ _ _)).pow_pow k k)
@@ -722,7 +710,8 @@ private lemma map_inl_apply_mem_mirabolicFinite
     rw [hy, h]
     ring
   simp only [SetLike.mem_coe]
-  rw [(semiconjBy_map_inr_map_inl ρ a b).apply_apply, hab, map_inl_add, mul_apply_eq_comp]
+  rw [((AffineGroup.semiconjBy_inr_inl a b).map ρ).apply_apply, hab, map_inl_add,
+    mul_apply_eq_comp]
   exact mem_iSup_of_mem ⟨α.appr e, PadicInt.appr_lt α e⟩
     (mem_map_of_mem (hF (subset_span ⟨a, ha, rfl⟩) y))
 

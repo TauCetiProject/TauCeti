@@ -21,6 +21,8 @@ gives local path connectedness of the subspace.
 
 * `TauCeti.homotopic_pathComponent_of_map_subtypeVal_homotopic`: path homotopies reflect along
   the inclusion of a path component.
+* `Topology.IsEmbedding.homotopic_of_map_homotopic`: path homotopies reflect along an embedding
+  whose range contains the path component of the source.
 * Instances making `↥(pathComponent x₀)` and `↥Set.univ` path connected, and `↥(pathComponent x₀)`
   locally path connected.
 * `TauCeti.pathComponentSelf`: a point viewed in its own path component.
@@ -239,6 +241,26 @@ theorem PathComponentBasepoints.mk_apply_point_mk {Y : Type*} [TopologicalSpace 
   Quotient.sound ((β.joined_point_mk y).map hf)
 
 end TauCeti
+
+/-- **Path homotopies reflect along an embedding whose range contains a path component.** Let
+`e : X → Y` be an embedding whose range contains the path component of `e a`. Two paths in `X` from
+`a` to `b` whose images in `Y` are homotopic are already homotopic: the homotopy never leaves the
+range of `e`. -/
+theorem Topology.IsEmbedding.homotopic_of_map_homotopic {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {e : X → Y} (he : IsEmbedding e) {a b : X}
+    (hS : pathComponent (e a) ⊆ Set.range e) {p q : Path a b}
+    (h : (p.map he.continuous).Homotopic (q.map he.continuous)) : p.Homotopic q := by
+  let f := he.toHomeomorph
+  -- By definition `f x` is `e x` as a point of `range e` (`Equiv.ofInjective` and
+  -- `Equiv.toHomeomorphOfIsInducing` keep the values of `e`), so `hS` bounds the path component of
+  -- `f a` and `h` is about the paths `f ∘ p` and `f ∘ q` read in `Y`.
+  have hf : (p.map f.continuous).Homotopic (q.map f.continuous) :=
+    TauCeti.homotopic_of_map_subtypeVal_homotopic_of_pathComponent_subset hS h
+  -- The images of `p` and `q` under `f.symm ∘ f` are `p` and `q`.
+  convert (hf.map f.symm.toContinuousMap).pathCast
+    (f.symm_apply_apply a).symm (f.symm_apply_apply b).symm using 1 <;>
+  · ext t
+    exact (f.symm_apply_apply _).symm
 
 /-- **The preimage of a union of path components is a union of path components.** A continuous map
 sends the path component of `x` into the path component of its image. -/

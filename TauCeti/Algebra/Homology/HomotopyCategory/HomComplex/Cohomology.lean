@@ -22,7 +22,9 @@ of a cycle to the class of the corresponding cocycle
 
 Under an additive functor, the chain map `K ⟶ L⟦n⟧` of a cocycle is carried to the chain map of the
 image cocycle, up to the commutation of the functor with the shift
-(`CochainComplex.HomComplex.Cocycle.equivHomShift_symm_mk_map`).
+(`CochainComplex.HomComplex.Cocycle.equivHomShift_symm_mk_map`). In degree `0`, the chain map of
+the cocycle of a morphism `φ` is `φ` followed by the identification `L ≅ L⟦0⟧`
+(`CochainComplex.HomComplex.Cocycle.equivHomShift_symm_ofHom`).
 
 In an `R`-linear category, Mathlib's identification of cohomology classes of degree `n` with
 morphisms `K ⟶ L⟦n⟧` in the homotopy category is `R`-linear
@@ -87,6 +89,17 @@ lemma Cocycle.equivHomShift_symm_mk_map {D : Type*} [Category D] [Preadditive D]
   ext p
   simp [Cocycle.equivHomShift_symm_apply,
     Cochain.rightShift_v _ _ _ (zero_add n) p p (add_zero p) (p + n) rfl]
+
+/-- The chain map `K ⟶ L⟦0⟧` of the degree-zero cocycle of a morphism `φ : K ⟶ L` is `φ` followed
+by the identification of `L` with its shift by `0`. -/
+lemma Cocycle.equivHomShift_symm_ofHom (φ : K ⟶ L) :
+    Cocycle.equivHomShift.symm (Cocycle.ofHom φ) =
+      φ ≫ (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app L := by
+  ext p : 1
+  rw [Cocycle.equivHomShift_symm_apply, Cocycle.homOf_f, Cocycle.rightShift_coe,
+    Cochain.rightShift_v _ 0 0 (zero_add 0) p p (add_zero p) p (add_zero p),
+    HomologicalComplex.comp_f, CochainComplex.shiftFunctorZero_inv_app_f]
+  simp [CochainComplex.shiftFunctorObjXIso, HomologicalComplex.XIsoOfEq]
 
 end CochainComplex.HomComplex
 
