@@ -295,7 +295,7 @@ private theorem tendsto_slowPart_div_of_ratio {α : ℝ} {F : ℝ → ℝ} {x : 
   exact (slowPart_div_eq ht hx hFt.ne').symm
 
 private theorem tendsto_remainder_of_tendsto {α : ℝ} {F A : ℝ → ℝ} {x : ℝ}
-    (hpos : ∀ᶠ t in atTop, 0 < F t) (hA : IsSignedNull A) (hx : 0 < x) {ℓ : ℝ}
+    (hpos : ∀ᶠ t in atTop, 0 < F t) (hx : 0 < x) {ℓ : ℝ}
     (hlim : Tendsto (fun t ↦ (F (t * x) / F t - x ^ α) / A t) atTop (𝓝 ℓ)) :
     Tendsto (fun t ↦ remainder α F A t x) atTop (𝓝 (ℓ / x ^ α)) := by
   refine (hlim.div_const (x ^ α)).congr' ?_
@@ -357,7 +357,7 @@ theorem isRegularlyVarying (h : IsSecondOrderRegularlyVarying α ρ F A) :
 private theorem tendsto_slowRemainder (h : IsSecondOrderRegularlyVarying α ρ F A) {x : ℝ}
     (hx : 0 < x) :
     Tendsto (fun t ↦ remainder α F A t x) atTop (𝓝 (secondOrderRate ρ x)) := by
-  have := tendsto_remainder_of_tendsto h.eventually_pos h.signedNull hx (h.tendsto_remainder x hx)
+  have := tendsto_remainder_of_tendsto h.eventually_pos hx (h.tendsto_remainder x hx)
   rwa [mul_div_cancel_left₀ _ (Real.rpow_pos_of_pos hx α).ne'] at this
 
 /-- If `F` is second-order regularly varying with second index `ρ` and auxiliary `A`, and
@@ -479,7 +479,7 @@ private theorem exists_remainder_increment {α : ℝ} {F A h : ℝ → ℝ}
   let q : ℝ → ℝ := fun x ↦ h x / x ^ α
   have hSq {x : ℝ} (hx : 0 < x) :
       Tendsto (fun t ↦ remainder α F A t x) atTop (𝓝 (q x)) :=
-    tendsto_remainder_of_tendsto hpos hA hx (hlim x hx)
+    tendsto_remainder_of_tendsto hpos hx (hlim x hx)
   have hqy : q y ≠ 0 := div_ne_zero hhy (Real.rpow_pos_of_pos hy α).ne'
   have haux {x : ℝ} (hx : 0 < x) :
       Tendsto (fun t ↦ A (t * x) / A t) atTop (𝓝 ((q (x * y) - q x) / q y)) :=
@@ -524,7 +524,11 @@ theorem exists_secondOrderRate_of_tendsto {α : ℝ} {F A h : ℝ → ℝ} (hF :
       fun k hk t ht ↦ by
         simp only [q]
         rw [hqmul k hk t ht, add_comm]
-  · have hc0 : c ≠ 0 := fun hc0 ↦ hqy (by rw [hc y hy, hc0, zero_mul])
+  · have hc0 : c ≠ 0 := by
+      intro hc0
+      apply hqy
+      have hq : q y = 0 := by rw [hc y hy, hc0, zero_mul]
+      simpa only [q] using hq
     have hh : ∀ x > 0, h x = c * x ^ α * secondOrderRate 0 x := fun x hx ↦ by
       have hxα : h x = q x * x ^ α := by simp only [q]; field_simp
       rw [hxα, hc x hx, secondOrderRate_zero_left]
