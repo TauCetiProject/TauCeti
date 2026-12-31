@@ -53,6 +53,9 @@ points.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_adelicTupleHeight_le`: its sublevel sets are compact.
 * `TauCeti.GlobalNumberFields.finite_setOf_adelicTupleHeight_le`: only finitely many tuples of
   elements of `K` have height at most `t`.
+* `TauCeti.GlobalNumberFields.supLocalHeight_algebraMap`,
+  `TauCeti.GlobalNumberFields.finprod_supLocalHeight_algebraMap`: the local heights of a tuple of
+  elements of `K` at the finite places, and their product, in terms of `NumberField.FinitePlace`.
 * `TauCeti.GlobalNumberFields.exists_nat_le_adelicTupleHeight`: a tuple of adeles has a common
   denominator at the finite places which is a natural number at most its height.
 * `TauCeti.GlobalNumberFields.exists_adelicTupleHeight_aeval_le`: the polynomial bound.
@@ -287,8 +290,9 @@ theorem finite_setOf_adelicTupleHeight_le (t : ℝ) :
 
 /-! ### Common denominators -/
 
-/-- The local height at a finite place of a tuple of elements of `K`. -/
-private theorem supLocalHeight_algebraMap (v : HeightOneSpectrum (𝓞 K)) (x : ι → K) :
+/-- The local height at a finite place `v` of a tuple of elements of `K`, in terms of Mathlib's
+absolute value `FinitePlace.mk v`. -/
+theorem supLocalHeight_algebraMap (v : HeightOneSpectrum (𝓞 K)) (x : ι → K) :
     supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) =
       max (⨆ i, FinitePlace.mk v (x i)) 1 := by
   have h (i : ι) : ‖algebraMap K 𝔸ᶠ[K] (x i) v‖ = FinitePlace.mk v (x i) := by
@@ -301,8 +305,9 @@ private theorem supLocalHeight_algebraMap (v : HeightOneSpectrum (𝓞 K)) (x : 
   · rw [← h]
     exact norm_apply_le_supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) i
 
-/-- The finite part of the height of a tuple of elements of `K`. -/
-private theorem finprod_supLocalHeight_algebraMap (x : ι → K) :
+/-- The finite part of the height of a tuple of elements of `K`, as a product over Mathlib's finite
+places. -/
+theorem finprod_supLocalHeight_algebraMap (x : ι → K) :
     ∏ᶠ v : HeightOneSpectrum (𝓞 K), supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) =
       ∏ᶠ v : FinitePlace K, max (⨆ i, v (x i)) 1 := by
   rw [← FinitePlace.finprod_comp_mk]

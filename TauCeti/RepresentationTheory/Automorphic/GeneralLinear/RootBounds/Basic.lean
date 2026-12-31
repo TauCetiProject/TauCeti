@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import Mathlib.NumberTheory.Height.NumberField
-import TauCeti.NumberTheory.Height.House
 import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.NumberTheory.NumberField.Global.Adeles.PontryaginDual
 
@@ -184,7 +183,7 @@ theorem HasRootBounds.exists_mulHeight₁_le (hF : HasRootBounds F M) {a₀ : K}
       have h := hlaw t
       rw [hlev g k hab D hD t ht1 ht2] at h
       exact Circle.ext (by simpa [h0] using h.symm)
-  have hy := mulHeight₁_le_pow_finrank_of_isIntegral hint (B := C₁ * D ^ 2 * B)
+  have hy := mulHeight₁_le_pow_finrank_of_isIntegral hint (c := C₁ * D ^ 2 * B)
     (one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hC₁1 (one_le_pow₀ hD1)) hB)
     fun w ↦ by
       have hwD : w (D : K) = D := by

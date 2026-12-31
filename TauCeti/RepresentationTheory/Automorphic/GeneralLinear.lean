@@ -60,19 +60,6 @@ section Units
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
   {D : Type*} [Group D] [TopologicalSpace D]
 
-/-- On the units of a complete normed real algebra `R`, the derived action of `X : R` differentiates
-the archimedean component along `s ↦ x exp (s X)`. -/
-theorem hasDerivAt_apply_mul_expUnit_smul_zero (X : R)
-    (f : adelicSmoothFunctions 𝓘(ℝ, R) Rˣ D) (x : Rˣ) (t : D) :
-    HasDerivAt (fun s : ℝ ↦ f.val (x * TauCeti.expUnit (s • X), t))
-      ((derivedAction 𝓘(ℝ, R) Rˣ D
-        (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) f).val (x, t)) 0 := by
-  have h := hasDerivAt_apply_mul_mulInvariantExp_smul_zero (I := 𝓘(ℝ, R)) (G := Rˣ)
-    (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) f x t
-  refine HasDerivAt.congr_of_eventuallyEq h (Filter.Eventually.of_forall fun s ↦ ?_)
-  -- The Lie algebra of `Rˣ` is definitionally `R`, with the same real scalar action.
-  exact congrArg (fun y : Rˣ ↦ f.val (x * y, t)) (mulInvariantExp_eq_expUnit (s • X)).symm
-
 /-- On the units of a complete normed real algebra `R`, the derivative of `s ↦ f (x exp (s X), t)`
 at any `s` is the value of the derived action of `X : R` on `f` at `(x exp (s X), t)`. -/
 theorem hasDerivAt_apply_mul_expUnit_smul (X : R)
@@ -85,6 +72,16 @@ theorem hasDerivAt_apply_mul_expUnit_smul (X : R)
       (r • (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) := (mulInvariantExp_eq_expUnit (r • X)).symm
   simp only [hexp]
   exact hasDerivAt_apply_mul_mulInvariantExp_smul (I := 𝓘(ℝ, R)) (G := Rˣ) X f x t s
+
+/-- On the units of a complete normed real algebra `R`, the derived action of `X : R` differentiates
+the archimedean component along `s ↦ x exp (s X)`. -/
+theorem hasDerivAt_apply_mul_expUnit_smul_zero (X : R)
+    (f : adelicSmoothFunctions 𝓘(ℝ, R) Rˣ D) (x : Rˣ) (t : D) :
+    HasDerivAt (fun s : ℝ ↦ f.val (x * TauCeti.expUnit (s • X), t))
+      ((derivedAction 𝓘(ℝ, R) Rˣ D
+        (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) f).val (x, t)) 0 := by
+  simpa only [zero_smul, expUnit_zero, mul_one] using
+    hasDerivAt_apply_mul_expUnit_smul X f x t 0
 
 /-- **Iterated differences along a one-parameter subgroup.** On the units of a complete normed real
 algebra `R`, the alternating `N`-th difference of `s ↦ f (x exp (s X), t)` at the integers

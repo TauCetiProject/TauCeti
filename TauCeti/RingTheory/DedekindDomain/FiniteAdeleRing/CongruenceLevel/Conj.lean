@@ -105,7 +105,7 @@ theorem mul_transvectionUnit_mul_inv_mem_principalLevel {N : Ideal R} {r : R} (h
       (algebraMap R 𝔸ᶠ[R, K] r * d ^ 2 * u) * k⁻¹).val i j ∈ integralAdeles R K := by
     obtain ⟨v, hv, h⟩ := key hu i j
     rw [h, Matrix.one_apply]
-    refine add_mem ?_ (mul_mem (algebraMap R (integralAdeles R K) r).property hv)
+    refine add_mem ?_ (mul_mem (Subalgebra.algebraMap_mem _ r) hv)
     split_ifs
     exacts [one_mem _, zero_mem _]
   refine mem_principalLevel_iff.2 ⟨hint hu, fun i j ↦ ?_, fun i j ↦ ?_⟩
@@ -115,11 +115,11 @@ theorem mul_transvectionUnit_mul_inv_mem_principalLevel {N : Ideal R} {r : R} (h
   · obtain ⟨v, hv, h⟩ := key hu i j
     convert Ideal.mul_mem_right ⟨v, hv⟩ _ (algebraMap_mem_completedIdeal (K := K) hr)
     refine Subtype.ext ?_
-    rw [AddSubgroupClass.coe_sub]
-    refine sub_eq_iff_eq_add'.2 (h.trans ?_)
-    rw [MulMemClass.coe_mul]
-    congr 1
-    simp only [Matrix.one_apply]
-    split_ifs <;> rfl
+    have h1 : (((1 : Matrix ι ι (integralAdeles R K)) i j : integralAdeles R K) : 𝔸ᶠ[R, K]) =
+        (1 : Matrix ι ι 𝔸ᶠ[R, K]) i j := by
+      simp only [Matrix.one_apply]
+      split_ifs <;> simp
+    rw [AddSubgroupClass.coe_sub, MulMemClass.coe_mul, Subalgebra.coe_algebraMap, h1]
+    exact sub_eq_iff_eq_add'.2 h
 
 end IsDedekindDomain.FiniteAdeleRing

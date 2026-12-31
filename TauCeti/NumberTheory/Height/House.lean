@@ -51,8 +51,6 @@ of bounded degree and bounded house.
 * `NumberField.house_le_exp_logHeight₁`, `NumberField.logHeight₁_le_finrank_mul_posLog_house`:
   `house x ≤ exp h(x)` for the relative height `h` over a number field `K`, and conversely
   `h(x) ≤ [K : ℚ] log⁺ (house x)` for an algebraic integer `x` of `K`.
-* `NumberField.mulHeight₁_le_pow_finrank_of_isIntegral`: an algebraic integer of `K` with all its
-  archimedean absolute values at most `B`, `1 ≤ B`, has relative height at most `B ^ [K : ℚ]`.
 * `TauCeti.house_map`, `TauCeti.house_eq_of_minpoly_eq`: invariance under field embeddings and
   conjugation.
 * `TauCeti.house_mul_le`, `TauCeti.house_add_le`, `TauCeti.house_pow`: the house is
@@ -193,24 +191,6 @@ theorem _root_.NumberField.logHeight₁_le_finrank_mul_posLog_house {K : Type*} 
     (posLog_le_posLog (by linarith [apply_nonneg w x]) ?_) (Nat.cast_nonneg _)
   rw [← InfinitePlace.norm_embedding_eq]
   exact NumberField.norm_embedding_le_house _ _
-
-open Height NumberField Real in
-/-- An algebraic integer `x` of a number field `K` with `|x|_w ≤ B` at every infinite place `w`,
-where `1 ≤ B`, has relative height at most `B ^ [K : ℚ]`. -/
-theorem _root_.NumberField.mulHeight₁_le_pow_finrank_of_isIntegral {K : Type*} [Field K]
-    [NumberField K] {x : K} (hx : IsIntegral ℤ x) {B : ℝ} (hB : 1 ≤ B)
-    (h : ∀ w : InfinitePlace K, w x ≤ B) : mulHeight₁ x ≤ B ^ Module.finrank ℚ K := by
-  have hB0 : 0 < B := zero_lt_one.trans_le hB
-  have hhouse : NumberField.house x ≤ B := by
-    rw [NumberField.house, pi_norm_le_iff_of_nonneg hB0.le]
-    exact fun φ ↦ h (.mk φ)
-  rw [← log_le_log_iff (mulHeight₁_pos x) (pow_pos hB0 _), log_pow]
-  refine (logHeight₁_le_finrank_mul_posLog_house hx).trans
-    (mul_le_mul_of_nonneg_left (max_le (log_nonneg hB) ?_) (Nat.cast_nonneg _))
-  rcases (NumberField.house_nonneg x).eq_or_lt with h0 | h0
-  · rw [← h0, log_zero]
-    exact log_nonneg hB
-  · exact log_le_log h0 hhouse
 
 /-- The house depends only on `minpoly ℚ x`: conjugates, possibly lying in different fields, have
 equal house. -/

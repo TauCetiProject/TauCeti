@@ -200,8 +200,6 @@ private theorem exists_adelicGLToUnitsProd_conj_transvectionUnit_eq [CompleteSpa
 
 /-! ### The three bounds -/
 
-variable [CompleteSpace R]
-
 /-- **Iterated differences along root subgroups at the infinite places.** For a smooth function `f`
 of uniform growth of exponent `n`, with respect to a height that pulls back to a function of
 moderate growth on `GLₙ(𝔸)`. -/
@@ -268,7 +266,7 @@ private theorem exists_norm_sum_adelicGLToUnitsProd_le [FiniteDimensional ℝ R]
 
 /-- **Invariance under root subgroups at the finite places** of a smooth function of finite
 level. -/
-private theorem exists_apply_adelicGLToUnitsProd_mul_eq
+private theorem exists_apply_adelicGLToUnitsProd_mul_eq [CompleteSpace R]
     (e : Matrix ι ι (InfiniteAdeleRing K) →+* R)
     (f : adelicSmoothFunctions 𝓘(ℝ, R) Rˣ (GL ι 𝔸ᶠ[K])) :
     ∃ d : K, d ≠ 0 ∧ ∀ (g k : GL ι 𝔸[K]) {a b : ι} (hab : a ≠ b) (D : ℕ),
