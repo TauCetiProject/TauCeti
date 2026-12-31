@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.Unramified.Field
+import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
 # The tensor square of a purely inseparable extension
@@ -74,17 +75,10 @@ theorem surjective_algebraMap_of_isReduced_tensorProduct [IsReduced (L ⊗[K] L)
   have : IsPurelyInseparable K E := IsPurelyInseparable.tower_bot K E L
   have : IsReduced (E ⊗[K] E) := isReduced_of_injective (Algebra.TensorProduct.map E.val E.val)
     (TensorProduct.map_injective_of_flat_flat _ _ E.val.injective E.val.injective)
-  -- Every differential `d y = [1 ⊗ y - y ⊗ 1]` vanishes, so `E` is unramified over `K`.
-  have : Algebra.FormallyUnramified K E := by
-    refine ⟨subsingleton_of_forall_eq 0 fun ω ↦ ?_⟩
-    have hD : Set.range (KaehlerDifferential.D K E) ⊆ {0} := by
-      rintro _ ⟨y, rfl⟩
-      rw [Set.mem_singleton_iff, KaehlerDifferential.D_apply]
-      simp_rw [(isNilpotent_one_tmul_sub_tmul_one K E y).eq_zero]
-      exact (KaehlerDifferential.ideal K E).toCotangent.map_zero
-    have hω : ω ∈ Submodule.span E (Set.range (KaehlerDifferential.D K E)) := by
-      rw [KaehlerDifferential.span_range_derivation]; trivial
-    simpa using Submodule.span_mono hD hω
+  -- The nilpotent elements `1 ⊗ y - y ⊗ 1` vanish, so `E` is unramified over `K`.
+  have : Algebra.FormallyUnramified K E :=
+    TauCeti.Algebra.FormallyUnramified.iff_forall_mk_tmul_one_eq.mpr fun y ↦
+      congrArg _ (sub_eq_zero.mp (isNilpotent_one_tmul_sub_tmul_one K E y).eq_zero).symm
   obtain ⟨y, hy⟩ : AdjoinSimple.gen K x ∈ (algebraMap K E).range := by
     rw [Algebra.FormallyUnramified.range_eq_top_of_isPurelyInseparable K E]; trivial
   exact ⟨y, congrArg Subtype.val hy⟩

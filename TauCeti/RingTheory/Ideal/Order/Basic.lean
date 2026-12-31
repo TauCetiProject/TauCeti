@@ -10,8 +10,10 @@ public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
+public import TauCeti.RingTheory.Ideal.Order.Adic
 import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 /-!
 # Local order of an ideal
@@ -21,6 +23,9 @@ it is contained in the `n`-th power of the maximal ideal. Its value lies in `ℕ
 The threshold characterization gives formulas for sums and generating families, including
 empty families. No Noetherian hypothesis is needed for these formulas; Krull intersection
 is needed to characterize infinite order by vanishing.
+
+The local order of a principal ideal `(x)` is the `𝔪`-adic order of `x`
+(`Ideal.localOrder_span_singleton`).
 
 `Ideal.orderAt` applies this construction after localization at a prime. It is the local
 algebraic order used in order-threshold loci of marked ideals, rather than the order of their
@@ -33,6 +38,9 @@ in particular in a regular local ring, where `gr_𝔪 R` is a polynomial ring ov
 It is not multiplicative in an arbitrary local ring: in `k[ε] ⧸ (ε²)` the maximal ideal has
 order one while its square is zero, of order `∞`.
 
+For an arbitrary ideal `I` of a commutative ring, the `I`-adic order of elements multiplies by `k`
+on `k`-th powers, for `k ≠ 0`, when `gr_I R` is reduced (`Ideal.adicOrder_pow`).
+
 This is the order convention of Bierstone–Milman, *Canonical desingularization in
 characteristic zero by blowing up the maximum strata of a local invariant* (1997),
 Remark 1.8 and §4.1.
@@ -43,6 +51,29 @@ public section
 namespace Ideal
 
 open IsLocalRing
+
+section AdicOrder
+
+variable {R : Type*} [CommRing R] (I : Ideal R) [IsReduced I.AssociatedGraded]
+
+/-- If the associated graded ring of `I` is reduced, the `I`-adic order is homogeneous:
+`ord_I(xᵏ) = k · ord_I(x)` for `k ≠ 0`. For `k = 0` it fails when `I = R`, where
+`ord_I(1) = ∞`. -/
+@[simp]
+theorem adicOrder_pow (x : R) {k : ℕ} (hk : k ≠ 0) : I.adicOrder (x ^ k) = k • I.adicOrder x := by
+  refine le_antisymm ?_ (nsmul_adicOrder_le_adicOrder_pow I x k)
+  cases hx : I.adicOrder x with
+  | top => simp [hk]
+  | coe r =>
+    obtain ⟨hr, hr'⟩ := (adicOrder_eq_natCast_iff I r).mp hx
+    -- the `k`-th power of the initial form of `x` is the class of `x ^ k` in degree `k * r`
+    have h := (pow_eq_zero_iff hk).not.mpr ((AssociatedGraded.mk_eq_zero_iff ⟨x, hr⟩).not.mpr hr')
+    rw [AssociatedGraded.mk_pow, AssociatedGraded.mk_eq_zero_iff,
+      ← natCast_le_adicOrder_iff, not_le] at h
+    rw [nsmul_eq_mul, ← Nat.cast_mul]
+    exact Order.le_of_lt_add_one (by exact_mod_cast h)
+
+end AdicOrder
 
 section Local
 
@@ -111,6 +142,11 @@ theorem localOrder_span_singleton_eq_one_iff (x : R) :
     (span {x}).localOrder = 1 ↔ x ∈ maximalIdeal R ∧ x ∉ maximalIdeal R ^ 2 := by
   simpa only [Nat.cast_one, pow_one, span_singleton_le_iff_mem] using
     localOrder_eq_natCast_iff (span {x}) 1
+
+/-- The local order of a principal ideal `(x)` is the `𝔪`-adic order of `x`. -/
+theorem localOrder_span_singleton (x : R) :
+    (span {x}).localOrder = (maximalIdeal R).adicOrder x :=
+  ENat.eq_of_forall_natCast_le_iff fun n ↦ by simp
 
 /-- Inclusion of ideals reverses their local orders. -/
 theorem localOrder_anti {I J : Ideal R} (h : I ≤ J) : J.localOrder ≤ I.localOrder := by
@@ -381,6 +417,12 @@ theorem orderAt_span_range {ι : Type*} (f : ι → R) (p : PrimeSpectrum R) :
 theorem orderAt_add_le_orderAt_mul (I J : Ideal R) (p : PrimeSpectrum R) :
     I.orderAt p + J.orderAt p ≤ (I * J).orderAt p := by
   simpa only [orderAt, Ideal.map_mul] using localOrder_add_le_localOrder_mul _ _
+
+/-- At a prime not containing `J`, the factor `J` becomes the unit ideal after localization, so
+multiplying by `J` does not change the order. No regularity is needed. -/
+theorem orderAt_mul_of_not_le (I : Ideal R) {J : Ideal R} {p : PrimeSpectrum R}
+    (h : ¬ J ≤ p.asIdeal) : (I * J).orderAt p = I.orderAt p := by
+  rw [orderAt_def, orderAt_def, IsLocalization.AtPrime.map_mul_of_not_le _ I h]
 
 /-- At a prime, the `n`-th power of an ideal has at least `n` times its order. -/
 theorem nsmul_orderAt_le_orderAt_pow (I : Ideal R) (n : ℕ) (p : PrimeSpectrum R) :

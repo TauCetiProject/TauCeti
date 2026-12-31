@@ -75,8 +75,9 @@ The rows are not stored. They are computed from the row of the point `0` by the 
 invariance check is run on the rows it produces, whatever they are.
 
 The numbers of neighbours are counted modulo `8`, which is enough to tell the cells apart. The
-checks form one declaration, because the kernel computes the rows again for each declaration
-that reads them.
+checks of the two generators are declarations of their own, and the other checks form a third one.
+The kernel computes the rows again for each of the three, at a few seconds each time, but it frees
+the memory of a check before the next one.
 
 ## References
 
@@ -812,17 +813,26 @@ whether `x` and `y` are adjacent. The rows are computed by a walk through the po
 noncomputable def graphRow (x : ℕ) : ℕ :=
   bitRowWalkRow 3510 128 12 rowChunks posTable x
 
-/-! ### The certificate -/
+/-! ### The kernel checks -/
 
-/-- The kernel-checked facts about the graph: the check `TauCeti.bitRowCheck` holds at every point
-for the two generators and their networks; the cells of the seven base points have `3510`, `693`,
-`512`, `240`, `36`, `6` and `2` points; the cell of each of the points `fixedPts`, with respect
-to the seven base points, is that point alone; and the rows of these points tell all the points
-apart. They are one declaration because they read the same computed rows. -/
-private theorem certificate :
-    (((List.range 3510).all (bitRowCheck graphRow networkA a)) = true ∧
-      ((List.range 3510).all (bitRowCheck graphRow networkB b)) = true) ∧
-      bitRowCellSizes graphRow 3 seeds = [3510, 693, 512, 240, 36, 6, 2] ∧
+/-- The check `TauCeti.bitRowCheck` holds at every point for the generator `a` and its network. -/
+private theorem all_bitRowCheck_a :
+    ((List.range 3510).all (bitRowCheck graphRow networkA a)) = true := by
+  decide +kernel
+
+/-- The check `TauCeti.bitRowCheck` holds at every point for the generator `b` and its network. -/
+private theorem all_bitRowCheck_b :
+    ((List.range 3510).all (bitRowCheck graphRow networkB b)) = true := by
+  decide +kernel
+
+/-- The kernel-checked facts about the cells: the cell of each of the seven base points, with
+respect to the base points before it in `seeds` and with the numbers of neighbours counted modulo
+`8`, has `3510`, `693`, `512`, `240`, `36`, `6` and `2` points, in this order; the cell of each of
+the points `fixedPts`, with respect to the seven base points, is that point alone; and the rows of
+these points tell all the points apart. They are one declaration because they read the same
+computed rows, and the first two also the same numbers of neighbours. -/
+private theorem cells :
+    bitRowCellSizes graphRow 3 seeds = [3510, 693, 512, 240, 36, 6, 2] ∧
       (fixedPts.all fun f : Fin 3510 ↦ bitRowCell graphRow 3 seeds f == 2 ^ (f : ℕ)) = true ∧
       ((List.range 3510).all fun z ↦
         Nat.bitPlanesCell (fixedPts.map fun f : Fin 3510 ↦ graphRow f) (2 ^ 3510 - 1) z == 2 ^ z) =
@@ -841,21 +851,21 @@ theorem testBit_graphRow_apply_apply {g : Equiv.Perm (Fin 3510)} (hg : g ∈ Fi2
   rw [Fi22_def] at hg
   refine testBit_bitRow_apply_apply_of_mem_closure ?_ hg x y
   rintro _ (rfl | rfl)
-  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck (fun x ↦ graphRow_lt x) certificate.1.1
-  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck (fun x ↦ graphRow_lt x) certificate.1.2
+  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck (fun x ↦ graphRow_lt x) all_bitRowCheck_a
+  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck (fun x ↦ graphRow_lt x) all_bitRowCheck_b
 
 /-- The seven base points form a base of every group that preserves the graph: only the identity
 preserves the graph and fixes all of them. -/
 private theorem eq_one_of_forall_mem_seeds {g : Equiv.Perm (Fin 3510)}
     (hg : ∀ x y : Fin 3510, (graphRow (g x)).testBit (g y) = (graphRow x).testBit y)
     (hB : ∀ s ∈ seeds, g s = s) : g = 1 := by
-  obtain ⟨-, -, hpts, hsep⟩ := certificate
   -- Such a permutation fixes the points that are alone in their cells,
   have hfix : ∀ f ∈ fixedPts, g f = f := fun f hf ↦
-    apply_eq_of_bitRowCell_eq_two_pow hg hB (beq_iff_eq.mp (List.all_eq_true.mp hpts f hf))
+    apply_eq_of_bitRowCell_eq_two_pow hg hB
+      (beq_iff_eq.mp (List.all_eq_true.mp cells.2.1 f hf))
   -- so it preserves their rows, which tell all the points apart.
   exact Equiv.ext fun z ↦ apply_eq_of_bitPlanesCell_map_eq_two_pow hg hfix
-    (beq_iff_eq.mp (List.all_eq_true.mp hsep z (List.mem_range.mpr z.isLt)))
+    (beq_iff_eq.mp (List.all_eq_true.mp cells.2.2 z (List.mem_range.mpr z.isLt)))
 
 /-- A group of permutations of the `3510` points that preserve the graph with the rows
 `Fi22.graphRow` has at most `129123503308800 = 3510 * 693 * 512 * 240 * 36 * 6 * 2` elements. -/
@@ -864,7 +874,7 @@ theorem natCard_le_of_forall_testBit_graphRow {H : Subgroup (Equiv.Perm (Fin 351
     Nat.card H ≤ 129123503308800 := by
   refine (natCard_le_prod_bitRowCellSizes hH
     (fun g hg hB ↦ eq_one_of_forall_mem_seeds (hH g hg) hB) 3).trans ?_
-  rw [certificate.2.1]
+  rw [cells.1]
   decide
 
 end Fi22

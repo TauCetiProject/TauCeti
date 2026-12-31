@@ -26,8 +26,9 @@ representation for scalar complex linear ordinary differential equations around 
 
 * **Monic scalar equations** `TauCeti.LinearEquation U n`:
   - On any preconnected open domain `U`, solutions are uniquely determined by their initial `n`-jet
-    (`LinearEquation.IsSolution.eqOn_of_isPreconnected`, `LinearEquation.initialJet_injective`), so
-    `E.solutionSpace` has dimension at most `n`
+    (`LinearEquation.IsSolution.eqOn_of_isPreconnected`,
+    `LinearEquation.initialJet_injective_of_isPreconnected`), so `E.solutionSpace` has dimension at
+    most `n`
     (`LinearEquation.finrank_solutionSpace_le_of_isPreconnected`).
   - On any open disc `(U : Set ℂ) = Metric.eball c r`, the initial-jet map at any point `a ∈ U`
     (not necessarily the disc center `c`) is a `ℂ`-linear equivalence
@@ -51,6 +52,9 @@ representation for scalar complex linear ordinary differential equations around 
     `TauCeti.exists_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff_eball`,
     `TauCeti.exists_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff_ball`,
     `TauCeti.exists_differentiable_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff`).
+  - A solution on a convex open set `U` extends analytically across every boundary point of `U` at
+    which `f`, `g` and `h` are analytic
+    (`IsOpen.exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq`).
 
 When the first-derivative term vanishes, `TauCeti.eq_ordinaryPointCoeff_zero_iff_coeff_mul`
 expresses the recurrence using the coefficient of a formal power-series product.
@@ -108,19 +112,6 @@ theorem IsSolution.eqOn_of_isPreconnected {E : LinearEquation U n} {y₁ y₂ : 
     (funext fun j ↦ hjet j j.isLt)
   exact fun z hz ↦ by simpa using congrFun (heq hz) ⟨0, E.order_pos⟩
 
-/-- On a preconnected open domain, the initial-jet map on `E.solutionSpace` is injective. -/
-theorem initialJet_injective (E : LinearEquation U n) (hU : IsPreconnected (U : Set ℂ)) {a : ℂ}
-    (ha : a ∈ U) : Function.Injective (E.initialJet ha) := by
-  intro f₁ f₂ h
-  have hjet : ∀ j < n, iteratedDeriv j (HolomorphicFunctions.extend f₁.val) a =
-      iteratedDeriv j (HolomorphicFunctions.extend f₂.val) a := fun j hj ↦ by
-    simpa [initialJet_apply] using congrFun h ⟨j, hj⟩
-  have heq := IsSolution.eqOn_of_isPreconnected
-    ((E.mem_solutionSpace f₁.val).mp f₁.property) ((E.mem_solutionSpace f₂.val).mp f₂.property)
-    hU ha hjet
-  apply Subtype.ext; apply Subtype.ext; ext ⟨z, hz⟩
-  simpa [HolomorphicFunctions.extend_apply _ ⟨z, hz⟩] using heq hz
-
 private theorem subsingleton_solutionSpace_of_eq_empty (E : LinearEquation U n)
     (hU_empty : (U : Set ℂ) = ∅) : Subsingleton E.solutionSpace := by
   have : IsEmpty U := Set.isEmpty_coe_sort.mpr hU_empty
@@ -134,7 +125,8 @@ theorem finiteDimensional_solutionSpace_of_isPreconnected (E : LinearEquation U 
   rcases Set.eq_empty_or_nonempty (U : Set ℂ) with hU_empty | ⟨a, ha⟩
   · have : Subsingleton E.solutionSpace := E.subsingleton_solutionSpace_of_eq_empty hU_empty
     exact Module.Finite.of_finite
-  · exact FiniteDimensional.of_injective (E.initialJet ha) (E.initialJet_injective hU ha)
+  · exact FiniteDimensional.of_injective (E.initialJet ha)
+      (E.initialJet_injective_of_isPreconnected hU ha)
 
 /-- On a preconnected open domain, `E.solutionSpace` has dimension at most `n`. -/
 theorem finrank_solutionSpace_le_of_isPreconnected (E : LinearEquation U n)
@@ -143,7 +135,8 @@ theorem finrank_solutionSpace_le_of_isPreconnected (E : LinearEquation U n)
   · have : Subsingleton E.solutionSpace := E.subsingleton_solutionSpace_of_eq_empty hU_empty
     rw [Module.finrank_zero_of_subsingleton]
     exact Nat.zero_le n
-  · simpa using LinearMap.finrank_le_finrank_of_injective (E.initialJet_injective hU ha)
+  · simpa using LinearMap.finrank_le_finrank_of_injective
+      (E.initialJet_injective_of_isPreconnected hU ha)
 
 /-- On any open disc `(U : Set ℂ) = Metric.eball c r`, the initial-jet map `E.initialJet ha` at any
 point `a ∈ U` (not necessarily the disc center `c`) is a `ℂ`-linear equivalence between
@@ -152,7 +145,7 @@ def initialJetEquivOfEqEBall (E : LinearEquation U n) {c a : ℂ} {r : ℝ≥0�
     (hU : (U : Set ℂ) = Metric.eball c r) (ha : a ∈ U) :
     E.solutionSpace ≃ₗ[ℂ] (Fin n → ℂ) :=
   LinearEquiv.ofBijective (E.initialJet ha)
-    ⟨E.initialJet_injective (hU ▸ isPreconnected_eball) ha, by
+    ⟨E.initialJet_injective_of_isPreconnected (hU ▸ isPreconnected_eball) ha, by
       have ha_eball : a ∈ Metric.eball c r := by rwa [← hU, SetLike.mem_coe]
       have hr : 0 < r := zero_le.trans_lt (Metric.mem_eball.mp ha_eball)
       have hc : c ∈ U := by
@@ -172,11 +165,11 @@ def initialJetEquivOfEqEBall (E : LinearEquation U n) {c a : ℂ} {r : ℝ≥0�
         exact ⟨hv_comp.toSolutionSpace, (hv_comp.initialJet_toSolutionSpace hc).trans hv₀⟩
       let ec : E.solutionSpace ≃ₗ[ℂ] (Fin n → ℂ) :=
         LinearEquiv.ofBijective (E.initialJet hc)
-          ⟨E.initialJet_injective (hU ▸ isPreconnected_eball) hc, hsurj_c⟩
+          ⟨E.initialJet_injective_of_isPreconnected (hU ▸ isPreconnected_eball) hc, hsurj_c⟩
       have : FiniteDimensional ℂ E.solutionSpace :=
         E.finiteDimensional_solutionSpace_of_isPreconnected (hU ▸ isPreconnected_eball)
       exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ec.finrank_eq).mp
-        (E.initialJet_injective (hU ▸ isPreconnected_eball) ha)⟩
+        (E.initialJet_injective_of_isPreconnected (hU ▸ isPreconnected_eball) ha)⟩
 
 /-- Applying `initialJetEquivOfEqEBall` agrees with `E.initialJet ha`. -/
 @[simp]
@@ -671,6 +664,53 @@ theorem exists_differentiableOn_eball_deriv_deriv_add_mul_deriv_add_mul_eq
     (hf.analyticOnNhd Metric.isOpen_eball z₀ (mem_eball_self hr))
     (hg.analyticOnNhd Metric.isOpen_eball z₀ (mem_eball_self hr))
     hu hw_diff hode_ev (hu₀.trans hw₀.symm) (hdu₀.trans hdw₀.symm)
+
+/-- **Extension across a boundary point.** Let `f`, `g` and `h` be analytic at `ζ`, and let `w` be
+holomorphic on a convex open set `U`. If `w'' + f(z) w' + g(z) w = h(z)` at the points of `U` near
+`ζ`, then `w` agrees, on the part of a neighbourhood of `ζ` inside `U`, with a function analytic at
+`ζ`. This has content only when `ζ` is in the closure of `U`. -/
+theorem
+    _root_.IsOpen.exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq
+    {f g h w : ℂ → ℂ} {U : Set ℂ} {ζ : ℂ} (hU : IsOpen U) (hUc : Convex ℝ U)
+    (hf : AnalyticAt ℂ f ζ) (hg : AnalyticAt ℂ g ζ) (hh : AnalyticAt ℂ h ζ)
+    (hw : DifferentiableOn ℂ w U)
+    (hode : ∀ᶠ z in 𝓝[U] ζ, deriv (deriv w) z + f z * deriv w z + g z * w z = h z) :
+    ∃ v : ℂ → ℂ, AnalyticAt ℂ v ζ ∧ v =ᶠ[𝓝[U] ζ] w := by
+  by_cases hζ : ζ ∈ closure U
+  swap
+  · exact ⟨0, analyticAt_const, by
+      rw [notMem_closure_iff_nhdsWithin_eq_bot.1 hζ]
+      exact Filter.eventually_bot⟩
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1
+    (hf.eventually_analyticAt.and (hg.eventually_analyticAt.and
+      (hh.eventually_analyticAt.and (eventually_nhdsWithin_iff.1 hode))))
+  -- solve the initial-value problem on a disc about a point `z₀` of `U` that contains `ζ`
+  obtain ⟨z₀, hz₀U, hz₀⟩ := Metric.mem_closure_iff.1 hζ (ε / 2) (half_pos hε)
+  have hsub : Metric.ball z₀ (ε / 2) ⊆ Metric.ball ζ ε :=
+    Metric.ball_subset_ball' (by linarith [dist_comm ζ z₀])
+  have hball' : ∀ z ∈ Metric.eball z₀ (ENNReal.ofReal (ε / 2)),
+      AnalyticAt ℂ f z ∧ AnalyticAt ℂ g z ∧ AnalyticAt ℂ h z := fun z hz ↦
+    have hz := hball z (hsub (by simpa using hz))
+    ⟨hz.1, hz.2.1, hz.2.2.1⟩
+  obtain ⟨v, hv, hv₀, hdv₀, hvode, -⟩ :=
+    exists_differentiableOn_eball_deriv_deriv_add_mul_deriv_add_mul_eq (by positivity)
+      (fun z hz ↦ (hball' z hz).1.differentiableAt.differentiableWithinAt)
+      (fun z hz ↦ (hball' z hz).2.1.differentiableAt.differentiableWithinAt)
+      (fun z hz ↦ (hball' z hz).2.2.differentiableAt.differentiableWithinAt) (w z₀) (deriv w z₀)
+  rw [Metric.eball_ofReal] at hv hvode
+  have hz₀B : z₀ ∈ Metric.ball z₀ (ε / 2) := Metric.mem_ball_self (half_pos hε)
+  have hζB : Metric.ball z₀ (ε / 2) ∈ 𝓝 ζ := Metric.isOpen_ball.mem_nhds hz₀
+  -- by uniqueness it agrees with `w` on the convex set where both are defined
+  have heq : EqOn v w (Metric.ball z₀ (ε / 2) ∩ U) := by
+    refine eqOn_of_deriv_deriv_add_mul_deriv_add_mul_eq (Metric.isOpen_ball.inter hU)
+      ((convex_ball z₀ (ε / 2)).inter hUc).isPreconnected ⟨hz₀B, hz₀U⟩ (hball z₀ (hsub hz₀B)).1
+      (hball z₀ (hsub hz₀B)).2.1 (hv.mono inter_subset_left) (hw.mono inter_subset_right) ?_ hv₀
+      hdv₀
+    filter_upwards [Metric.isOpen_ball.mem_nhds hz₀B, hU.mem_nhds hz₀U] with z hz hzU
+    rw [hvode z hz, (hball z (hsub hz)).2.2.2 hzU]
+  refine ⟨v, hv.analyticAt hζB, ?_⟩
+  filter_upwards [mem_nhdsWithin_of_mem_nhds hζB, self_mem_nhdsWithin] with z hz hzU
+  exact heq ⟨hz, hzU⟩
 
 /-- If `f` and `g` admit scalar power series `fs` and `gs` on `Metric.eball z₀ r`, then for all
 `w₀, w₁ : ℂ` there exists a unique holomorphic solution `w` of `w'' + f(z) w' + g(z) w = 0` on

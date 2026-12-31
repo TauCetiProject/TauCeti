@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Normal-form charts of maps between manifolds
@@ -53,6 +54,9 @@ Banach spaces the derivative of the map at `x` has a generalized inverse.
 * `TauCeti.NormalFormAt.mfderiv_eq`: the chain rule in normal-form charts, and
   `TauCeti.NormalFormAt.mfderiv_eq_linear_comp`: its form at `x`, with the linear part of the
   normal form.
+* `TauCeti.NormalFormAt.rank_range_fderiv_normalForm_eq`: for `C^n` normal-form charts, `1 ≤ n`, the
+  derivatives of the normal form and of the map have the same rank on the source of the chart of
+  `M`.
 * `TauCeti.NormalFormAt.hasGeneralizedInverse_mfderiv`: on Banach spaces, the derivative at `x` of
   a map with `C^n` normal-form charts, `1 ≤ n`, has a generalized inverse.
 * `TauCeti.exists_normalFormAt_id` and `TauCeti.exists_normalFormAt_const`: the identity has
@@ -210,6 +214,19 @@ theorem mfderiv_eq (hn : 1 ≤ n) {y : M} (hy : y ∈ h.domChart.source) :
   exact (HasMFDerivAt.mfderiv h₁).symm.trans (HasMFDerivAt.mfderiv (h₂.congr_of_eventuallyEq
     (h.eqOn_normalForm_comp.eventuallyEq_of_mem (h.domChart.open_source.mem_nhds hy))))
 
+/-- For `1 ≤ n`, at every point `y` of the source of the chart of `M`, the derivative of the normal
+form at the image of `y` has the rank of the derivative of `f` at `y`, as a cardinal. -/
+theorem rank_range_fderiv_normalForm_eq (hn : 1 ≤ n) {y : M} (hy : y ∈ h.domChart.source) :
+    Module.rank 𝕜 (fderiv 𝕜 h.normalForm (h.domChart y)).range =
+      Module.rank 𝕜 (mfderiv I J f y).range := by
+  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  obtain ⟨c, hc⟩ := h.codChart.isInvertible_mfderiv hn0 (h.mapsTo hy)
+  have hd := (h.domChart.isInvertible_mfderiv hn0 hy).surjective
+  have heq := h.mfderiv_eq hn hy
+  rw [← hc] at heq
+  exact LinearMap.rank_range_eq_of_comp_eq (mfderiv I J f y).toLinearMap c.toLinearEquiv hd
+    congr(ContinuousLinearMap.toLinearMap $heq.symm)
+
 /-- The chain rule in normal-form charts at `x`: the derivative of `f` at `x`, followed by that of
 the chart of `N`, is the derivative of the chart of `M`, followed by the linear part of the normal
 form. -/
@@ -353,8 +370,7 @@ variable (I n) in
 `1` and singular part `0`. -/
 theorem exists_normalFormAt_id [I.Boundaryless] [IsManifold I n M] (x : M) :
     ∃ h : NormalFormAt I I n id x, h.normalForm.linear = 1 ∧ h.normalForm.singular = 0 := by
-  let c := (chartAt H x).centeredPartialDiffeomorph
-    (IsManifold.chart_mem_maximalAtlas (I := I) (n := n) x) x
+  let c := centeredChartAt I n x
   have hker : (1 : E →L[𝕜] E).ker.IsTopCompl ⊤ := by
     rw [ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, LinearMap.ker_id]
     exact Submodule.isTopCompl_bot_top
@@ -365,15 +381,14 @@ theorem exists_normalFormAt_id [I.Boundaryless] [IsManifold I n M] (x : M) :
     { domChart := c
       codChart := c
       mem_domChart_source := ?_
-      domChart_self := OpenPartialHomeomorph.centeredPartialDiffeomorph_self _ _ x
-      codChart_self := OpenPartialHomeomorph.centeredPartialDiffeomorph_self _ _ x
+      domChart_self := centeredChartAt_self I n x
+      codChart_self := centeredChartAt_self I n x
       mapsTo := fun _ hy ↦ hy
       normalForm := .ofLinear 1 ⊤ ⊥ hker hrange
       target_subset_source := ?_
       eqOn := fun v hv ↦ ?_ },
     AbstractNormalForm.ofLinear_linear .., AbstractNormalForm.ofLinear_singular ..⟩
-  · rw [OpenPartialHomeomorph.centeredPartialDiffeomorph_source]
-    exact mem_chart_source H x
+  · exact mem_centeredChartAt_source I n x
   · rw [AbstractNormalForm.ofLinear_source]
     exact subset_univ _
   · rw [Function.comp_apply, Function.comp_apply, id, c.apply_symm_apply hv,
@@ -386,10 +401,8 @@ theorem exists_normalFormAt_const [I.Boundaryless] [J.Boundaryless] [IsManifold 
     [IsManifold J n N] (x : M) (y : N) :
     ∃ h : NormalFormAt I J n (fun _ ↦ y) x, h.normalForm.linear = 0 ∧
       h.normalForm.coimage = ⊥ ∧ h.normalForm.cokernel = ⊤ ∧ h.normalForm.singular = 0 := by
-  let c := (chartAt H x).centeredPartialDiffeomorph
-    (IsManifold.chart_mem_maximalAtlas (I := I) (n := n) x) x
-  let d := (chartAt G y).centeredPartialDiffeomorph
-    (IsManifold.chart_mem_maximalAtlas (I := J) (n := n) y) y
+  let c := centeredChartAt I n x
+  let d := centeredChartAt J n y
   have hker : (0 : E →L[𝕜] E').ker.IsTopCompl ⊥ := by
     rw [ContinuousLinearMap.toLinearMap_zero, LinearMap.ker_zero]
     exact Submodule.isTopCompl_top_bot
@@ -400,22 +413,19 @@ theorem exists_normalFormAt_const [I.Boundaryless] [J.Boundaryless] [IsManifold 
     { domChart := c
       codChart := d
       mem_domChart_source := ?_
-      domChart_self := OpenPartialHomeomorph.centeredPartialDiffeomorph_self _ _ x
-      codChart_self := OpenPartialHomeomorph.centeredPartialDiffeomorph_self _ _ y
+      domChart_self := centeredChartAt_self I n x
+      codChart_self := centeredChartAt_self J n y
       mapsTo := fun _ _ ↦ ?_
       normalForm := .ofLinear 0 ⊥ ⊤ hker hrange
       target_subset_source := ?_
       eqOn := fun v _ ↦ ?_ },
     AbstractNormalForm.ofLinear_linear .., AbstractNormalForm.ofLinear_coimage ..,
     AbstractNormalForm.ofLinear_cokernel .., AbstractNormalForm.ofLinear_singular ..⟩
-  · rw [OpenPartialHomeomorph.centeredPartialDiffeomorph_source]
-    exact mem_chart_source H x
-  · rw [OpenPartialHomeomorph.centeredPartialDiffeomorph_source]
-    exact mem_chart_source G y
+  · exact mem_centeredChartAt_source I n x
+  · exact mem_centeredChartAt_source J n y
   · rw [AbstractNormalForm.ofLinear_source]
     exact subset_univ _
   · rw [Function.comp_apply, Function.comp_apply,
-      OpenPartialHomeomorph.centeredPartialDiffeomorph_self, AbstractNormalForm.ofLinear_apply,
-      zero_apply]
+      centeredChartAt_self, AbstractNormalForm.ofLinear_apply, zero_apply]
 
 end TauCeti

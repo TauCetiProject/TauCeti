@@ -95,14 +95,13 @@ private theorem exists_isNearId_isNondegenerateFixedPt_iterate_comp_closedBall
     (fun y hy j hj hjk h ↦ hret y (ball_subset_closedBall hy) j hj hjk (ball_subset_closedBall h))
     hη
   obtain ⟨-, -, hdisp, hderiv, hnd⟩ := hψ hX
-  have hH' (n : ℕ) : ContDiff ℝ (n + 2) H := hH.of_le (by simp)
-  have hψs (n : ℕ) : ContDiff ℝ (n + 1) (ω.hamiltonianFlow H hX 1) :=
-    ω.contDiff_hamiltonianFlow_apply H n hX (hH' n) 1
-  refine ⟨ω.hamiltonianFlow H hX 1, contDiff_infty.2 fun n ↦ (hψs n).of_le (by norm_cast; omega),
+  have hψs : ContDiff ℝ (⊤ : ℕ∞) (ω.hamiltonianFlow H hX 1) :=
+    ω.contDiff_hamiltonianFlow_apply H ⊤ hX (hH.of_le (by simp)) 1
+  refine ⟨ω.hamiltonianFlow H hX 1, hψs,
     ⟨tsupport H, hHc, hHW, fun w hw ↦
       (ω.hamiltonianFlow_eventuallyEq_id_of_notMem_tsupport H hX hw 1).eq_of_nhds⟩,
-    ⟨(hψs 0).differentiable (by simp), hdisp, hderiv⟩,
-    ω.apply_fderiv_hamiltonianFlow H hX (by simpa using hH' 0) 1, hnd⟩
+    ⟨hψs.differentiable (by simp), hdisp, hderiv⟩,
+    ω.apply_fderiv_hamiltonianFlow H hX (hH.of_le (by simp)) 1, hnd⟩
 
 /-- The invariant of the induction over the balls `closedBall x (r x)`, `x ∈ t`, after the balls of
 `s ⊆ t` have been treated by the perturbation `Ψ`: `Ψ` is a smooth symplectic map, equal to the

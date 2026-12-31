@@ -13,6 +13,8 @@ import Mathlib.Data.Fin.Tuple.Take
 import Mathlib.Data.Set.Finite.List
 import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Topology.MetricSpace.Polish
+import TauCeti.Data.List.OfFn
+import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Order.SuccPred.Limit
 
@@ -187,15 +189,12 @@ theorem not_isWellFounded_iff :
     have hnil : [] ∈ T := mem_of_prefix List.nil_prefix u₀.property
     have hroot : ¬ Acc (ChildRel T) ⟨[], hnil⟩ :=
       not_acc_of_append (x := []) (l := u₀.val) (by simp) (by simp [hu₀])
-    obtain ⟨c, hc0, hstep⟩ := not_acc_iff_exists_descending_chain.mp hroot
-    choose f hf using hstep
-    have hpath (n : ℕ) : (c n).val = List.ofFn (fun i : Fin n => f i) := by
-      induction n with
-      | zero => simp [hc0]
-      | succ n ih =>
-        rw [hf n, ih, List.ofFn_succ', List.concat_eq_append]
-        simp
-    exact ⟨f, fun n => hpath n ▸ (c n).property⟩
+    obtain ⟨f, hf⟩ := List.exists_forall_ofFn
+      (P := fun w => ∃ hw : w ∈ T, ¬ Acc (ChildRel T) ⟨w, hw⟩)
+      ⟨hnil, hroot⟩ fun _ ⟨_, hna⟩ => by
+        obtain ⟨⟨_, hl⟩, hnv, a, rfl⟩ := exists_not_acc_lt_of_not_acc hna
+        exact ⟨a, hl, hnv⟩
+    exact ⟨f, fun n => (hf n).1⟩
   · obtain ⟨n, hn⟩ := hT.exists_notMem f
     exact hn (hf n)
 
@@ -723,20 +722,16 @@ theorem AnalyticSet.exists_treeRank_lt_omega_one {X : Type*} [TopologicalSpace X
     (hwf : ∀ x ∈ s, IsWellFounded (F x))
     (hcl : ∀ u : List A, IsClosed {x : s | u ∈ F x.val}) :
     ∃ β : Ordinal.{u}, β < ω₁ ∧ ∀ x ∈ s, rank (F x) < β := by
-  obtain ⟨Y, _, _, f, hf, rfl⟩ := analyticSet_iff_exists_polishSpace_range.mp hs
-  rcases isEmpty_or_nonempty Y with hY | hY
-  · refine ⟨0, Ordinal.omega_pos 1, ?_⟩
-    rintro _ ⟨y, rfl⟩
-    exact isEmptyElim y
-  · obtain ⟨g, hg, hsurj⟩ := PolishSpace.exists_nat_nat_continuous_surjective Y
-    let toS : (ℕ → ℕ) → range f := fun z => ⟨f (g z), mem_range_self (g z)⟩
-    have htoS : Continuous toS := (hf.comp hg).subtype_mk fun z => mem_range_self (g z)
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, Ordinal.omega_pos 1, by simp⟩
+  · obtain ⟨g, hg, rfl⟩ := hs.exists_nat_nat_continuous_range_eq hne
+    let toS : (ℕ → ℕ) → range g := fun z => ⟨g z, mem_range_self z⟩
+    have htoS : Continuous toS := hg.subtype_mk mem_range_self
     obtain ⟨β, hβ, hb⟩ := exists_rank_lt_omega_one_of_nat_nat (fun z => F (toS z).val)
       (fun z => hwf (toS z).val (toS z).property)
       (fun u => (hcl u).preimage htoS)
     refine ⟨β, hβ, ?_⟩
-    rintro _ ⟨y, rfl⟩
-    obtain ⟨z, rfl⟩ := hsurj y
+    rintro _ ⟨z, rfl⟩
     exact hb z
 
 /-- **Lusin–Sierpiński / Kunen–Martin boundedness theorem** (ambient-closed form). If `s ⊆ X` is

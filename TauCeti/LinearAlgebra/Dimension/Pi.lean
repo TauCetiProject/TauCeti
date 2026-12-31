@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import TauCeti.Algebra.BigOperators.Finset.SDiff
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
@@ -32,12 +33,19 @@ a nonzero ideal has rank one (`Ideal.finrank_eq_one_of_ne_bot`).
 Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι` for
 every index type `ι` (`Module.finrank_fun_eq_nat_card`), both sides being `0` for infinite `ι`. More
 generally, the functions `ι → M` to a free module `M` have `finrank` equal to `Nat.card ι` times
-that of `M` (`Module.finrank_fun_eq_nat_card_mul`).
+that of `M` (`Module.finrank_fun_eq_nat_card_mul`). For finsets `s ⊆ t ⊆ u`, the products of a
+family of finite free modules over `u ∖ t` and over `t ∖ s` have `finrank`s adding up to that of
+the product over `u ∖ s` (`Module.finrank_pi_sdiff_add_finrank_pi_sdiff`).
 
 Over a ring `F` with the strong rank condition, every submodule `U` of `X → F` (`X` finite)
 contains a function vanishing outside a prescribed finset `S` whose support on `S` has size at
 least `Module.finrank F U - (Nat.card X - S.card)`
 (`Submodule.exists_mem_forall_notMem_apply_eq_zero_and_finrank_sub_le_card_filter_ne_zero`).
+For arbitrary `X`, restriction to a finite set bounds the dimension from above when it detects
+zero (`Submodule.finrank_le_card_of_forall_eq_zero`). For a finitely generated submodule,
+interpolating all point indicators gives the reverse bound
+(`Submodule.card_le_finrank_of_interpolation`).
+
 Over a division ring `K`, an injective linear map into `ι → K` whose values vanish outside `s`,
 from a space of dimension at least the number of elements of `s`, is onto the span of the
 coordinate vectors indexed by `s` (`LinearMap.range_eq_spanSubset_of_injective`).
@@ -107,6 +115,22 @@ theorem Module.finrank_fun_eq_nat_card (R ι : Type*) [Semiring R] [StrongRankCo
     Module.finrank R (ι → R) = Nat.card ι := by
   rw [Module.finrank_fun_eq_nat_card_mul, Module.finrank_self, mul_one]
 
+/-- For finsets `s ⊆ t ⊆ u` and a family `M` of finite free modules over a semiring with the strong
+rank condition, the `finrank`s of the products over `u ∖ t` and over `t ∖ s` add up to that of the
+product over `u ∖ s`. -/
+theorem Module.finrank_pi_sdiff_add_finrank_pi_sdiff {R ι : Type*} [Semiring R]
+    [StrongRankCondition R] [DecidableEq ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)]
+    [∀ i, Module R (M i)] [∀ i, Module.Free R (M i)] [∀ i, Module.Finite R (M i)]
+    {s t u : Finset ι} (hst : s ⊆ t) (htu : t ⊆ u) :
+    finrank R (∀ i : ↥(u \ t), M i) + finrank R (∀ i : ↥(t \ s), M i) =
+      finrank R (∀ i : ↥(u \ s), M i) := by
+  -- Both sides are sums of the `finrank`s of the factors, and `u ∖ s` is the disjoint union of
+  -- `u ∖ t` and `t ∖ s`.
+  rw [Module.finrank_pi_fintype, Module.finrank_pi_fintype, Module.finrank_pi_fintype,
+    Finset.sum_coe_sort (u \ t) fun i ↦ finrank R (M i),
+    Finset.sum_coe_sort (t \ s) fun i ↦ finrank R (M i),
+    Finset.sum_coe_sort (u \ s) fun i ↦ finrank R (M i), Finset.sum_sdiff_add_sum_sdiff htu hst]
+
 section Rank
 
 variable {R ι : Type*} [CommRing R] [IsDomain R] [Fintype ι]
@@ -144,6 +168,39 @@ theorem Ideal.finrank_eq_one_of_ne_bot {I : Ideal R} (hI : I ≠ ⊥) : Module.f
     (LinearEquiv.piUnique R fun _ : Unit ↦ I).symm
 
 end Rank
+
+namespace Submodule
+
+open Finset
+
+variable {X K : Type*} [Ring K] [StrongRankCondition K] (V : Submodule K (X → K)) {Y : Finset X}
+
+/-- A function space determined by its values on a finite set has dimension at most the
+size of that set. -/
+theorem finrank_le_card_of_forall_eq_zero
+    (h : ∀ f ∈ V, (∀ x ∈ Y, f x = 0) → f = 0) : Module.finrank K V ≤ #Y := by
+  by_contra! hlt
+  obtain ⟨v, hv, h₀⟩ := TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
+    (fun x : Y ↦ (LinearMap.proj (R := K) x.val).comp V.subtype) (by simpa using hlt)
+  exact hv (Subtype.ext (h v v.property fun x hx ↦ h₀ ⟨x, hx⟩))
+
+/-- If each point indicator on a finite set extends to a member of a finitely generated
+function space, its dimension is at least the size of that set. -/
+theorem card_le_finrank_of_interpolation [DecidableEq X] [Module.Finite K V]
+    (h : ∀ y ∈ Y, ∃ f ∈ V, ∀ x ∈ Y, f x = if x = y then 1 else 0) :
+    #Y ≤ Module.finrank K V := by
+  choose f hf he using fun y : Y ↦ h y y.property
+  let v : Y → V := fun y ↦ ⟨f y, hf y⟩
+  have hi : LinearIndependent K v := by
+    refine .of_pairwise_dual_eq_zero_one v (fun y ↦ (LinearMap.proj (R := K) y.val).comp
+      V.subtype) ?_ ?_
+    · intro x y hxy
+      exact (he y x x.property).trans (ite_eq_right (fun e ↦ hxy (Subtype.ext e)))
+    · intro y
+      exact (he y y y.property).trans (ite_eq_left rfl)
+  simpa only [Fintype.card_coe] using hi.fintype_card_le_finrank
+
+end Submodule
 
 section Support
 

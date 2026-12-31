@@ -16,8 +16,10 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 # Isometric endomorphisms of a bilinear form
 
 This file defines the predicate that an endomorphism preserves a bilinear form and provides its
-elementary API, including the bridge to Mathlib's bundled isometric maps. The underlying linear
-equivalence determines an isometric equivalence
+elementary API, including the bridge to Mathlib's bundled isometric maps and the fact that a right
+inverse of an isometry is its adjoint
+(`TauCeti.BilinForm.IsIsometry.isAdjointPair_of_mul_eq_one`). The underlying linear equivalence
+determines an isometric equivalence
 (`LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_injective`).
 It also records that
 scaling two forms by the same regular scalar preserves whether they are isometric
@@ -99,6 +101,13 @@ protected theorem id : IsIsometry B LinearMap.id := fun _ _ => rfl
 protected theorem comp (hf : IsIsometry B f) (hg : IsIsometry B g) : IsIsometry B (f ∘ₗ g) :=
   fun x y => (hf (g x) (g y)).trans (hg x y)
 
+/-- **A right inverse of an isometry is its adjoint.** If `f` is an isometry of `B` and `f * g = 1`,
+then `B (f x) y = B x (g y)`. In particular an isometry `f` with `f * f = 1` is self-adjoint. -/
+theorem isAdjointPair_of_mul_eq_one (hf : IsIsometry B f) (h : f * g = 1) :
+    LinearMap.IsAdjointPair B B f g := fun x y ↦ by
+  have hy : f (g y) = y := by simpa using congr($h y)
+  rw [← hf.apply x (g y), hy]
+
 end IsIsometry
 
 end CommSemiring
@@ -149,6 +158,35 @@ open LinearMap (BilinForm)
 
 variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
   [Module R M'] {C : BilinForm R M} {C' : BilinForm R M'} {a : R}
+
+section Transport
+
+open scoped LinearEquiv
+
+/-- Transport of bilinear forms by linear automorphisms. Use
+`attribute [local instance] LinearMap.BilinForm.transportAction` to enable this action. -/
+@[instance_reducible]
+def transportAction : MulAction (M ≃ₗ[R] M) (BilinForm R M) where
+  smul e C := congr e C
+  one_smul _ := LinearMap.ext₂ fun _ _ ↦ rfl
+  mul_smul _ _ _ := LinearMap.ext₂ fun _ _ ↦ rfl
+
+attribute [local instance] transportAction
+
+/-- Transport by a linear automorphism is congruence of bilinear forms. -/
+@[simp]
+theorem transportAction_smul (e : M ≃ₗ[R] M) (B : BilinForm R M) : e • B = congr e B :=
+  (rfl)
+
+end Transport
+
+/-- Transport gives the second form exactly when the equivalence preserves pairings. -/
+theorem congr_eq_iff {e : M ≃ₗ[R] M'} :
+    congr e C = C' ↔ ∀ x y, C' (e x) (e y) = C x y := by
+  refine ⟨?_, fun h ↦ LinearMap.ext₂ fun x y ↦ ?_⟩
+  · rintro rfl x y
+    rw [congr_apply, e.symm_apply_apply, e.symm_apply_apply]
+  · rw [congr_apply, ← h, e.apply_symm_apply, e.apply_symm_apply]
 
 /-- Scaling two bilinear forms by the same regular scalar `a` neither creates nor destroys an
 isometry between them. In particular the constituents `a • C` and `a • C'` of two Jordan splittings

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.Perm.Partition
@@ -26,7 +27,8 @@ being increasing on the fibers of a map.
 
 The same invariants may also be read off the image of a permutation representation instead of
 the acting group: an action of `G` on `α` and the action of the subgroup
-`(MulAction.toPermHom G α).range` of `Equiv.Perm α` have the same orbits and the same blocks.
+`(MulAction.toPermHom G α).range` of `Equiv.Perm α` have the same orbits, the same blocks and the
+same orbits on tuples of distinct points.
 For a faithful action, the permutation image also detects freeness.
 
 ## Main results
@@ -52,9 +54,9 @@ For a faithful action, the permutation image also detects freeness.
   transitivity of the even part of a subgroup.
 * `Equiv.isPreprimitive_map_permCongrHom_iff`: transport preserves primitivity.
 * `Equiv.image_fullCycleType_map_permCongrHom`: transport preserves the full cycle-type set.
-* `MulAction.isPretransitive_range_toPermHom_iff`, `MulAction.isPreprimitive_range_toPermHom_iff`:
-  a group action and its image in the permutations are transitive, respectively primitive,
-  together.
+* `MulAction.isPretransitive_range_toPermHom_iff`, `MulAction.isPreprimitive_range_toPermHom_iff`,
+  `MulAction.isMultiplyPretransitive_range_toPermHom_iff`: a group action and its image in the
+  permutations are transitive, primitive, respectively `n`-transitive, together.
 * `MulAction.map_toPermHom_eq_range`: the permutation image of a subgroup is the image of its
   inherited action.
 * `MulAction.isCancelSMul_range_toPermHom_iff`: a faithful action and its image in the
@@ -235,6 +237,13 @@ theorem isPretransitive_range_toPermHom_iff :
 theorem isPreprimitive_range_toPermHom_iff :
     IsPreprimitive (toPermHom G α).range α ↔ IsPreprimitive G α :=
   (isPreprimitive_congr (toPermHom G α).rangeRestrict_surjective
+    (f := rangeToPermHomMulActionHom G α) Function.bijective_id).symm
+
+/-- A group action is `n`-pretransitive exactly when its image in the permutations is. -/
+@[simp]
+theorem isMultiplyPretransitive_range_toPermHom_iff {n : ℕ} :
+    IsMultiplyPretransitive (toPermHom G α).range α n ↔ IsMultiplyPretransitive G α n :=
+  (IsPretransitive.of_embedding_congr (toPermHom G α).rangeRestrict_surjective
     (f := rangeToPermHomMulActionHom G α) Function.bijective_id).symm
 
 variable {G α}

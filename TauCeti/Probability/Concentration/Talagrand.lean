@@ -18,7 +18,9 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.SpecialFunctions.Pow.Exp.TwoSub
 import TauCeti.MeasureTheory.Measure.Tail
 
 /-!
@@ -51,43 +53,6 @@ private abbrev Euclidean (n : ℕ) := EuclideanSpace ℝ (Fin n)
 
 open EuclideanSpace (consEquivL consEquivL_apply consEquivL_apply_zero consEquivL_apply_succ
   consEquivL_symm_apply_fst consEquivL_symm_apply_snd dist_consEquivL_sq)
-
-private theorem exp_one_div_four_le_four_div_three : Real.exp (1 / 4 : ℝ) ≤ 4 / 3 := by
-  convert Real.exp_bound_div_one_sub_of_interval (x := 1 / 4) (by norm_num) (by norm_num)
-    using 1
-  norm_num
-
-private theorem exp_sq_div_four_le_two_sub {r : ℝ} (hr₁ : r ≤ 1) :
-    ∃ b ∈ Icc (0 : ℝ) 1,
-      Real.exp (b ^ 2 / 4 + (1 - b) * Real.log r⁻¹) ≤ 2 - r := by
-  by_cases h : r ≤ 1 / 2
-  · refine ⟨1, right_mem_Icc.2 zero_le_one, ?_⟩
-    simp only [one_pow, sub_self, zero_mul, add_zero]
-    linarith [exp_one_div_four_le_four_div_three]
-  have hr : 0 < r := by linarith [lt_of_not_ge h]
-  let b := 2 * (1 - r)
-  have hb₀ : 0 ≤ b := by dsimp [b]; linarith
-  have hb₁ : b ≤ 1 := by dsimp [b]; linarith
-  refine ⟨b, ⟨hb₀, hb₁⟩, ?_⟩
-  have he := convexOn_exp.2 (mem_univ (Real.log r⁻¹)) (mem_univ (0 : ℝ))
-    (sub_nonneg.2 hb₁) hb₀ (sub_add_cancel 1 b)
-  simp only [smul_eq_mul, mul_zero, add_zero, Real.exp_zero, mul_one,
-    Real.exp_log (inv_pos.2 hr)] at he
-  have h₀ : 0 ≤ b ^ 2 / 4 := by positivity
-  have h₁ : b ^ 2 / 4 < 1 := by nlinarith [mul_nonneg hb₀ (sub_nonneg.2 hb₁)]
-  rw [Real.exp_add]
-  calc
-    _ ≤ (1 - b ^ 2 / 4)⁻¹ * ((1 - b) * r⁻¹ + b) :=
-      mul_le_mul (by simpa only [one_div] using Real.exp_bound_div_one_sub_of_interval h₀ h₁) he
-        (Real.exp_nonneg _) (by positivity)
-    _ ≤ 2 - r := by
-      rw [mul_comm, ← div_eq_mul_inv, div_le_iff₀ (sub_pos.2 h₁)]
-      calc
-        (1 - b) * r⁻¹ + b = ((1 - b) + b * r) / r := by field_simp
-        _ ≤ _ := by
-          rw [div_le_iff₀ hr]
-          dsimp [b]
-          nlinarith [pow_nonneg (sub_nonneg.2 hr₁) 4]
 
 private def tailProj (n : ℕ) : Euclidean (n + 1) →L[ℝ] Euclidean n :=
   (ContinuousLinearMap.snd ℝ ℝ (Euclidean n)).comp (consEquivL ℝ n).symm.toContinuousLinearMap
@@ -285,7 +250,7 @@ private theorem integral_expSqInfDist_cons_le_of_projection {n : ℕ} {μ : Fin 
     have hx := infDist_cons_sq_le_of_projection hline (WithLp.toLp 2 x)
     exact div_le_div_of_nonneg_right (by linarith only [hx]) (by norm_num)
   have he : Real.exp (1 / 4 : ℝ) ≤ 2 :=
-    exp_one_div_four_le_four_div_three.trans (by norm_num)
+    (Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)).trans (by norm_num)
   calc
     (∫ x, H x ∂Measure.pi μ) ≤ ∫ x, Real.exp (1 / 4) * G x ∂Measure.pi μ :=
       integral_mono hH (hG.const_mul _) hle
@@ -330,7 +295,13 @@ private theorem integral_expSqInfDist_cons_le {n : ℕ} {μ : Fin n → Measure 
       _ = (2 - q / p) / p := by rw [hq, zero_div, sub_zero]
   have hqpos : 0 < q := lt_of_le_of_ne measureReal_nonneg (Ne.symm hq)
   have hqp : q ≤ p := measureReal_mono (preimage_mono (slice_subset_image_tail A t))
-  obtain ⟨c, hc, hexp⟩ := exp_sq_div_four_le_two_sub ((div_le_one hp).2 hqp)
+  obtain ⟨c, hc, hexp⟩ : ∃ c ∈ Icc (0 : ℝ) 1,
+      Real.exp (c ^ 2 / 4 + (1 - c) * Real.log (q / p)⁻¹) ≤ 2 - q / p := by
+    have hu : 0 < q / p := div_pos hqpos hp
+    obtain ⟨θ, hθ, h⟩ := Real.exists_exp_mul_rpow_le ((div_le_one hp).2 hqp)
+    refine ⟨1 - θ, Icc.one_sub_mem hθ, le_trans (le_of_eq ?_) h⟩
+    rw [Real.exp_add, Real.rpow_def_of_pos hu, Real.log_inv]
+    ring_nf
   let C := Real.exp (c ^ 2 / 4 + (1 - c) * Real.log (q / p)⁻¹) / p
   have hne : (slice A t).Nonempty := by
     contrapose! hqpos
@@ -455,11 +426,8 @@ private theorem measureReal_mul_integral_expSqInfDist_le_succ {n : ℕ}
         simp
   calc
     _ ≤ m * ((2 - m / p) / p) := mul_le_mul_of_nonneg_left hi hmpos.le
-    _ ≤ 1 := by
-      have : 0 ≤ (1 - m / p) ^ 2 := sq_nonneg _
-      calc
-        _ = (m / p) * (2 - m / p) := by ring
-        _ ≤ 1 := by nlinarith only [this]
+    _ = (m / p) * (2 - m / p) := by ring
+    _ ≤ 1 := mul_two_sub_le_one _
 
 private theorem measureReal_mul_integral_expSqInfDist_le_box (n : ℕ)
     (μ : Fin n → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)]

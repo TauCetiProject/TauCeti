@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
@@ -141,12 +142,27 @@ theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
   simpa only [pow_apply] using
     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
 
+/-- Multiplication by the Fourier mode of frequency `k` raises the exponent by `k`. -/
+theorem fourier_mul_toCircle_pow (k n : ℕ) (x : AddCircle T) :
+    AddCircle.fourier (k : ℤ) x * (AddCircle.toCircle x : ℂ) ^ n =
+      (AddCircle.toCircle x : ℂ) ^ (n + k) := by
+  simp only [← AddCircle.fourier_one, fourier_one_pow_apply, Nat.cast_add, AddCircle.fourier_add]
+  exact mul_comm _ _
+
+open scoped ComplexConjugate in
+/-- Multiplication by the conjugate Fourier mode lowers the exponent by `k` when `k ≤ n`. -/
+theorem conj_fourier_mul_toCircle_pow {k n : ℕ} (hk : k ≤ n) (x : AddCircle T) :
+    conj (AddCircle.fourier (k : ℤ) x) * (AddCircle.toCircle x : ℂ) ^ n =
+      (AddCircle.toCircle x : ℂ) ^ (n - k) := by
+  simp only [← AddCircle.fourier_one, fourier_one_pow_apply, Nat.cast_sub hk, AddCircle.fourier_sub]
+  exact mul_comm _ _
+
 /-- For a nonzero period, every complex number of modulus `1` is a value of the fundamental Fourier
 monomial. -/
 theorem exists_fourier_one_apply_eq (hT : T ≠ 0) {z : ℂ} (hz : ‖z‖ = 1) :
     ∃ x : AddCircle T, AddCircle.fourier 1 x = z := by
-  obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle hT).surjective ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
-  exact ⟨x, by rw [AddCircle.fourier_one, ← AddCircle.homeomorphCircle_apply hT, hx]⟩
+  obtain ⟨x, hx⟩ := AddCircle.surjective_toCircle hT ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
+  exact ⟨x, by rw [AddCircle.fourier_one, hx]⟩
 
 /-- A Fourier monomial turns a sum of points into a product:
 `fourier n (x + y) = fourier n x * fourier n y`. -/

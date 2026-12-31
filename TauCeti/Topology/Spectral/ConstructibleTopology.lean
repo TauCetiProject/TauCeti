@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Connected.Separation
 public import Mathlib.Topology.Spectral.Basic
 public import Mathlib.Topology.Spectral.ConstructibleTopology
@@ -28,6 +29,8 @@ makes compact subsets of it closed.
   the constructible topology.
 * `TauCeti.continuous_ofTopology_withConstructibleTopology`: the map from the constructible
   topology to the given topology of a prespectral space is continuous.
+* `TopCat.ofConstructibleTopology`: the same map as a morphism of `TopCat`; it is bijective
+  (`TopCat.ofConstructibleTopology_bijective`).
 * `TauCeti.compactSpace_constructibleTopology`: on a compact, quasi-sober, quasi-separated
   prespectral space the constructible topology is compact.
 * `IsSpectralMap.continuous_constructibleTopology`: a spectral map is continuous for the
@@ -67,7 +70,7 @@ makes compact subsets of it closed.
 
 public section
 
-open Set Topology TopologicalSpace
+open CategoryTheory Set Topology TopologicalSpace
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
@@ -89,6 +92,24 @@ theorem TauCeti.continuous_ofTopology_withConstructibleTopology [PrespectralSpac
     Continuous (WithTopology.ofTopology : WithConstructibleTopology X → X) :=
   continuous_def.2 fun _ hs ↦
     WithConstructibleTopology.isOpen_iff.2 hs.isOpen_constructibleTopology
+
+/-- The identity map from the constructible topology to the given topology of a prespectral space,
+as a morphism of `TopCat`. -/
+def TopCat.ofConstructibleTopology (X : TopCat) [PrespectralSpace X] :
+    TopCat.of (WithConstructibleTopology X) ⟶ X :=
+  TopCat.ofHom ⟨WithTopology.ofTopology, TauCeti.continuous_ofTopology_withConstructibleTopology X⟩
+
+/-- The underlying map of `TopCat.ofConstructibleTopology X` is `WithTopology.ofTopology`. -/
+@[simp]
+theorem TopCat.coe_ofConstructibleTopology (X : TopCat) [PrespectralSpace X] :
+    ⇑X.ofConstructibleTopology = WithTopology.ofTopology :=
+  (rfl)
+
+/-- The map from the constructible topology to the given topology is bijective. -/
+theorem TopCat.ofConstructibleTopology_bijective (X : TopCat) [PrespectralSpace X] :
+    Function.Bijective X.ofConstructibleTopology := by
+  rw [coe_ofConstructibleTopology]
+  exact ⟨WithTopology.ofTopology_injective _, WithTopology.ofTopology_surjective _⟩
 
 variable (X) in
 /-- On a compact, quasi-sober, quasi-separated prespectral space (for instance a spectral space) the
@@ -311,3 +332,23 @@ instance WithConstructibleTopology.instTotallySeparatedSpace [PrespectralSpace X
 instance WithConstructibleTopology.instSpectralSpace [SpectralSpace X] :
     SpectralSpace (WithConstructibleTopology X) :=
   TauCeti.spectralSpace_of_zeroDimensionalSpace _
+
+/-- In a prespectral space the closure of a set compact in the constructible topology
+consists of the specializations of its points. -/
+theorem IsCompact.closure_eq_setOfPred_specializes_of_preimage_ofTopology
+    [PrespectralSpace X] {s : Set X}
+    (hs : IsCompact (WithTopology.ofTopology ⁻¹' s : Set (WithConstructibleTopology X))) :
+    closure s = {y | ∃ x ∈ s, x ⤳ y} := by
+  refine Set.Subset.antisymm (fun y hy ↦ ?_) ?_
+  · -- Membership in the preimage reduces to membership in s since ofTopology (toTopology z) = z.
+    obtain ⟨x, hx, hxy⟩ := hs.exists_mapClusterPt_of_frequently
+      (f := WithTopology.toTopology (constructibleTopology X))
+      (l := 𝓝 y) (mem_closure_iff_frequently.mp hy)
+    refine ⟨WithTopology.ofTopology x, hx,
+      PrespectralSpace.isTopologicalBasis.nhds_hasBasis.specializes_iff.mpr ?_⟩
+    rintro U ⟨⟨ho, hc⟩, hyU⟩
+    -- Again, ofTopology (toTopology z) = z identifies the preimage condition with membership in U.
+    exact (hc.isClopen_preimage_ofTopology_of_isOpen ho).isClosed.mem_of_mapClusterPt
+      hxy (ho.mem_nhds hyU)
+  · rintro y ⟨x, hx, hxy⟩
+    exact closure_mono (Set.singleton_subset_iff.2 hx) hxy.mem_closure

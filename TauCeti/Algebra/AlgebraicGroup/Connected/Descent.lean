@@ -136,18 +136,14 @@ theorem baseChangeHopfIdeal_identityComponentHopfIdeal :
   · -- The identity component has connected spectrum and the counit as a rational point, so it is
     -- geometrically connected: the quotient morphism onto its base change kills the ideal of the
     -- identity component of the base change.
-    have : ConnectedSpace (PrimeSpectrum (quotient A I)) := by
-      -- Expose the quotient carrier of the bundled Hopf algebra.
-      change ConnectedSpace (PrimeSpectrum
-        (A ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := A)).toIdeal))
-      rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal]
-      exact PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal _
+    have : ConnectedSpace (PrimeSpectrum (quotient A I)) :=
+      HopfAlgebra.connectedSpace_quotient_identityComponentHopfIdeal (k := k) (H := A)
     have : ConnectedSpace (PrimeSpectrum (baseChange (K := K) (quotient A I))) :=
       ((geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k (quotient A I)).baseChange
         k K _).connectedSpace
     exact (mem_baseChangeHopfIdeal_iff I x).mpr (RingHom.mem_ker.mp
-      (identityComponentHopfIdeal_toIdeal_le_ker_of_connected
-        (baseChangeMap (K := K) (mkQuotient A I)) (HopfIdeal.mem_toIdeal.mpr hx)))
+      (HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
+        (baseChangeMap (K := K) (mkQuotient A I)).hom (HopfIdeal.mem_toIdeal.mpr hx)))
 
 /-- **A connected group maps into the identity component.** Let `A` be the coordinate Hopf algebra
 of an affine group `G` of finite type over a field `k`, and `K / k` a field extension. Let
@@ -165,7 +161,7 @@ theorem apply_one_tmul_eq_zero_of_mem_identityComponentHopfIdeal
     baseChangeHopfIdeal_identityComponentHopfIdeal (K := K) (A := A) ▸
       one_tmul_mem_baseChangeHopfIdeal hx
   exact RingHom.mem_ker.mp
-    (identityComponentHopfIdeal_toIdeal_le_ker_of_connected g (HopfIdeal.mem_toIdeal.mpr h))
+    (HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker g.hom (HopfIdeal.mem_toIdeal.mpr h))
 
 end FieldExtension
 

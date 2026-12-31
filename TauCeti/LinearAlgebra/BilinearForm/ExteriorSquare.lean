@@ -8,13 +8,16 @@ module
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.BilinearForm.Squares
+import TauCeti.Algebra.Lie.SkewAdjoint
+import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
 
 /-!
 # Exterior squares and skew-adjoint endomorphisms
 
 A perfect symmetric bilinear form on a finite free module identifies the second exterior power
 with its skew-adjoint endomorphisms, provided `2` is invertible. The construction factors through
-alternating bilinear forms and Mathlib's dual pairing for exterior powers.
+alternating bilinear forms and Mathlib's dual pairing for exterior powers. In particular the
+skew-adjoint endomorphisms of a module of rank `n` form a module of rank `n.choose 2`.
 
 Over a field, a nondegenerate form on a finite-dimensional vector space is perfect, as witnessed
 by `LinearMap.BilinForm.toDual`. Over a commutative ring, perfection means that the linear map
@@ -29,6 +32,8 @@ from the module to its dual is bijective.
 
 * `LinearMap.BilinForm.exteriorSquareEquivSkewAdjoint_apply_ιMulti_apply`: the action of a
   decomposable bivector.
+* `LinearMap.BilinForm.finrank_skewAdjointSubmodule`: on a module of rank `n`, the skew-adjoint
+  endomorphisms have rank `n.choose 2`.
 -/
 
 public section
@@ -41,30 +46,23 @@ namespace LinearMap.BilinForm
 
 variable {R : Type u} [CommRing R] {V : Type v} [AddCommGroup V] [Module R V]
 
-private theorem isAlt_compLeft_of_skewAdjoint
-    (B : BilinForm R V) (hBsymm : B.IsSymm) [Invertible (2 : R)]
-    (f : skewAdjointLieSubalgebra B) : LinearMap.IsAlt (B.compLeft f) := by
-  intro x
-  have hskew := (LinearMap.mem_skewAdjointSubmodule
-    (B := B) (f : Module.End R V)).mp f.property x x
-  have ha : B ((f : Module.End R V) x) x = -B ((f : Module.End R V) x) x := by
-    simpa [hBsymm.eq] using hskew
-  calc
-    B ((f : Module.End R V) x) x = ⅟(2 : R) * (2 * B ((f : Module.End R V) x) x) := by
-      rw [← mul_assoc, invOf_mul_self, one_mul]
-    _ = 0 := by rw [two_mul, add_eq_zero_iff_eq_neg.mpr ha, mul_zero]
-
+attribute [local instance 100] LieRing.ofAssociativeRing in
 private noncomputable def skewAdjointEquivExteriorDual
     (B : BilinForm R V) (hB : Function.Bijective B) (hBsymm : B.IsSymm)
     [Invertible (2 : R)] :
     skewAdjointLieSubalgebra B ≃ₗ[R] Module.Dual R (⋀[R]^2 V) where
   toFun f := exteriorPower.alternatingMapLinearEquiv
-    (LinearMap.IsAlt.toAlternatingMap (isAlt_compLeft_of_skewAdjoint B hBsymm f))
+    (LinearMap.IsAlt.toAlternatingMap
+      (hBsymm.isAlt_compLeft_of_skewAdjoint (A := (f : Module.End R V))
+        (isUnit_of_invertible (2 : R)).isRegular.left
+        (by
+          rw [← mem_skewAdjointSubmodule, ← skewAdjointLieSubalgebra_toSubmodule,
+            LieSubalgebra.mem_toSubmodule]
+          exact f.property)))
   invFun ψ := ⟨(LinearEquiv.ofBijective B hB).symm.comp
     (TauCeti.BilinForm.ofExteriorSquareDual ψ), by
-    -- Membership in the Lie subalgebra is membership in its underlying submodule.
-    change _ ∈ B.skewAdjointSubmodule
-    rw [LinearMap.mem_skewAdjointSubmodule]
+    rw [← LieSubalgebra.mem_toSubmodule, skewAdjointLieSubalgebra_toSubmodule,
+      mem_skewAdjointSubmodule, IsSkewAdjoint, IsAdjointPair]
     intro x y
     have hxy := (TauCeti.BilinForm.isAlt_ofExteriorSquareDual ψ).neg_eq x y
     rw [LinearMap.comp_apply, Pi.neg_apply, map_neg, hBsymm.eq x]
@@ -117,7 +115,7 @@ noncomputable def exteriorSquareEquivSkewAdjoint
           exteriorPower.map_surjective hB.surjective⟩)).trans
       (skewAdjointEquivExteriorDual B hB hBsymm).symm
 
-/-- A decomposable bivector acts by the standard skew-adjoint rank-two endomorphism. -/
+/-- The bivector `u ∧ v` sends `x` to `B v x • u - B u x • v`. -/
 @[simp]
 theorem exteriorSquareEquivSkewAdjoint_apply_ιMulti_apply
     (B : BilinForm R V) (hB : Function.Bijective B) (hBsymm : B.IsSymm)
@@ -138,5 +136,14 @@ theorem exteriorSquareEquivSkewAdjoint_apply_ιMulti_apply
   rw [hcomp]
   simp [exteriorPower.map_apply_ιMulti, exteriorPower.pairingDual_ιMulti_ιMulti,
     Matrix.det_fin_two]
+
+/-- The endomorphisms skew-adjoint for a perfect symmetric bilinear form on a finite free module
+of rank `n` form a module of rank `n.choose 2`, the rank of the second exterior power. -/
+theorem finrank_skewAdjointSubmodule [Nontrivial R] {B : BilinForm R V}
+    (hB : Function.Bijective B) (hBsymm : B.IsSymm) [Invertible (2 : R)] :
+    Module.finrank R B.skewAdjointSubmodule = (Module.finrank R V).choose 2 := by
+  rw [← skewAdjointLieSubalgebra_toSubmodule, ← exteriorPower.finrank_eq]
+  -- A Lie subalgebra and its underlying submodule have the same elements and module structure.
+  exact (exteriorSquareEquivSkewAdjoint B hB hBsymm).finrank_eq.symm
 
 end LinearMap.BilinForm

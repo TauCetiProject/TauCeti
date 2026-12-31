@@ -9,11 +9,10 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.RingTheory.Algebraic.Basic
-import Mathlib.RingTheory.Localization.Algebra
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.RatFunc.Automorphism
+import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.Separable.SimpleRoot
-import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # The rational function field as a base for a transcendental element
@@ -35,7 +34,7 @@ When `F = k(x)` and the variable `t` of `k(t)` acts as `q(x)` for a polynomial `
 generator `x` is a root of `q(X) - t`, so `F` is finite over `k(t)`, and separable over it when
 `q′ ≠ 0`.
 
-The nonconstant rational function `X - X⁻¹` is also shown to be transcendental.
+Each rational function `X + a X⁻¹`, including `X - X⁻¹`, is also shown to be transcendental.
 Consequently substitution at it loses no polynomial information, including in positive
 characteristic.
 
@@ -112,23 +111,18 @@ open scoped Polynomial
 
 namespace TauCeti
 
+/-- The rational function `X + a X⁻¹` is transcendental over the coefficient field. -/
+theorem transcendental_ratFunc_X_add_C_mul_inv {k : Type*} [Field k] (a : k) :
+    Transcendental k (RatFunc.X + RatFunc.C a * RatFunc.X⁻¹) := by
+  refine RatFunc.transcendental_of_ne_C _ fun ⟨e, he⟩ ↦ one_ne_zero
+    ((RatFunc.C_mul_X_add_C_mul_X_inv_eq_C_iff (d := a) (e := e)).1 ?_).1
+  rw [← he, map_one, one_mul]
+
 /-- The rational function `X - X⁻¹` is transcendental over the coefficient field,
 in every characteristic. -/
 theorem transcendental_ratFunc_X_sub_inv (k : Type*) [Field k] :
     Transcendental k (RatFunc.X - RatFunc.X⁻¹ : RatFunc k) := by
-  apply RatFunc.transcendental_of_ne_C
-  rintro ⟨c, hc⟩
-  have he : Polynomial.aeval (RatFunc.X : RatFunc k)
-      (Polynomial.X ^ 2 - Polynomial.C c * Polynomial.X - 1) = 0 := by
-    simp only [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C, map_mul, map_one]
-    rw [RatFunc.algebraMap_eq_C]
-    have hx := RatFunc.X_ne_zero (K := k)
-    field_simp at hc
-    linear_combination hc
-  have hp := (transcendental_iff_injective.mp (RatFunc.transcendental_X (K := k)))
-    (he.trans (map_zero _).symm)
-  have hcoeff := congrArg (fun p : k[X] ↦ p.coeff 2) hp
-  norm_num [Polynomial.coeff_one] at hcoeff
+  simpa [sub_eq_add_neg] using transcendental_ratFunc_X_add_C_mul_inv (-1 : k)
 
 variable {k : Type*} [Field k] {F : Type*} [Field F] [Algebra k F] {x : F}
 
@@ -558,20 +552,13 @@ theorem _root_.Transcendental.isFractionRing_adjoin_simple {R K E : Type*} [Comm
     letI := (aeval (R := R) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
     IsFractionRing R[X] K⟮y⟯ := by
   let := (aeval (R := R) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
-  have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
-  -- `K(y)` is a fraction field of `K[X]`, transported from `RatFunc K`.
-  let := (aeval (R := K) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
-  let e : RatFunc K ≃ₐ[K[X]] K⟮y⟯ :=
-    .ofCommutes (RatFunc.algEquivOfTranscendental y hy).toRingEquiv
-      (RatFunc.algEquivOfTranscendental_algebraMap y hy)
-  have : IsFractionRing K[X] K⟮y⟯ := IsLocalization.isLocalization_of_algEquiv _ e
-  -- `K[X]` is the localization of `R[X]` at the nonzero constants.
+  -- Transport the fraction field `K(X)` of `R[X]` along `K(X) ≃ K(y)`.
   let : Algebra R[X] K[X] := Polynomial.algebra R K
-  have : IsScalarTower R[X] K[X] K⟮y⟯ := .of_algebraMap_eq fun f ↦ by
-    simp only [RingHom.algebraMap_toAlgebra, coe_mapRingHom,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_map_algebraMap]
-  have := Polynomial.isLocalization (nonZeroDivisors R) K
-  exact TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing ((nonZeroDivisors R).map C)
-    K[X] _ (map_le_nonZeroDivisors_of_injective C C_injective le_rfl)
+  have := isFractionRing_polynomial_ratFunc R K
+  refine IsLocalization.isLocalization_of_algEquiv _
+    (.ofCommutes (RatFunc.algEquivOfTranscendental y hy).toRingEquiv fun f ↦ ?_ :
+      RatFunc K ≃ₐ[R[X]] K⟮y⟯)
+  rw [IsScalarTower.algebraMap_apply R[X] K[X] (RatFunc K)]
+  simp [RingHom.algebraMap_toAlgebra, aeval_map_algebraMap]
 
 end TauCeti

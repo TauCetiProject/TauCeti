@@ -42,11 +42,11 @@ cotangent bundles. For a diffeomorphism `h : M → N` and a one-form `α` on `N`
 (`Diffeomorph.mpullback_cotangent_trans_vectorBundleTranslateDiffeomorph_liouvilleForm`),
 hence pulls `ω_N` back to `ω_M` when `α` is closed
 (`Diffeomorph.mpullback_cotangent_trans_vectorBundleTranslateDiffeomorph_symplecticForm`).
-A fibre translation alone is never a cotangent lift unless it is the identity: cotangent lifts of
-diffeomorphisms, and cotangent maps of local diffeomorphisms, preserve `λ`, while `τ_α` does not
-for `α ≠ 0` (`Diffeomorph.cotangent_ne_vectorBundleTranslateDiffeomorph`,
-`IsLocalDiffeomorph.cotangent_ne_vectorBundleTranslateDiffeomorph`). So a fibre translation by a
-closed nonzero one-form is a symplectomorphism that is not a cotangent lift.
+A fibre translation alone is never a cotangent lift unless it is the identity: for `α ≠ 0`, `τ_α` is
+neither the cotangent lift of a diffeomorphism
+(`Diffeomorph.cotangent_ne_vectorBundleTranslateDiffeomorph`) nor the cotangent map of any map
+(`TauCeti.CotangentBundle.cotangentMap_ne_vectorBundleTranslateDiffeomorph`). So a fibre translation
+by a closed nonzero one-form is a symplectomorphism that is not a cotangent lift.
 
 The cotangent projection pulls forms back injectively, because it has the zero section as a
 smooth right inverse (`TauCeti.SmoothForm.mpullback_proj_injective`); this turns the identity
@@ -68,8 +68,8 @@ convention, whereas `τ_α` translates by `+α`.
   `Diffeomorph.mpullback_cotangent_trans_vectorBundleTranslateDiffeomorph_symplecticForm`: a
   cotangent lift followed by a fibre translation.
 * `Diffeomorph.cotangent_ne_vectorBundleTranslateDiffeomorph` and
-  `IsLocalDiffeomorph.cotangent_ne_vectorBundleTranslateDiffeomorph`: a fibre translation by a
-  nonzero one-form is not a cotangent lift.
+  `TauCeti.CotangentBundle.cotangentMap_ne_vectorBundleTranslateDiffeomorph`: a fibre translation
+  by a nonzero one-form is not a cotangent lift, nor the cotangent map of any map.
 
 ## References
 
@@ -318,28 +318,30 @@ end Diffeomorph
 
 /-! ### Fibre translations are not cotangent lifts -/
 
-namespace IsLocalDiffeomorph
-
-open TauCeti TauCeti.CotangentBundle
+namespace TauCeti.CotangentBundle
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 2 M]
 
 /-- **A nonzero fibre translation is not a cotangent map.** Translating the fibres of the cotangent
-bundle by a nonzero one-form `α` is not the cotangent map of any smooth local diffeomorphism of `M`:
-cotangent maps preserve the Liouville form, and the translation by `α` does not. -/
-theorem cotangent_ne_vectorBundleTranslateDiffeomorph {f : M → M}
-    (hf : IsLocalDiffeomorph I I ∞ f) {α : SmoothForm I M ℝ 1} (hα : α ≠ 0) :
-    hf.cotangent ≠ vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
+bundle by a nonzero one-form `α` is not the cotangent map of any map `f : M → M`: since the
+translation covers the identity, `f` would be the identity, whose cotangent map is the identity,
+and the translation by `α` is not. -/
+theorem cotangentMap_ne_vectorBundleTranslateDiffeomorph (f : M → M) {α : SmoothForm I M ℝ 1}
+    (hα : α ≠ 0) :
+    cotangentMap I I f ≠ vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
       (SmoothForm.degreeOneEquiv α).contMDiff := by
   intro heq
+  obtain rfl : f = id := funext fun x ↦ by
+    simpa using congrArg TotalSpace.proj
+      (congrFun heq (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x))
+  rw [cotangentMap_id] at heq
   refine hα ((mpullback_vectorBundleTranslateDiffeomorph_liouvilleForm_eq_self_iff α).1 ?_)
-  refine Eq.trans ?_ hf.mpullback_cotangent_liouvilleForm
-  congr 2
-  exact heq.symm
+  exact (SmoothForm.mpullback_congr _ contMDiff_id heq.symm _).trans
+    (LinearMap.congr_fun SmoothForm.mpullback_id _)
 
-end IsLocalDiffeomorph
+end TauCeti.CotangentBundle
 
 namespace Diffeomorph
 
@@ -356,7 +358,6 @@ theorem cotangent_ne_vectorBundleTranslateDiffeomorph (h : M ≃ₘ⟮I, I⟯ M)
     {α : SmoothForm I M ℝ 1} (hα : α ≠ 0) :
     h.cotangent ≠ vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
       (SmoothForm.degreeOneEquiv α).contMDiff := fun heq ↦
-  h.isLocalDiffeomorph.cotangent_ne_vectorBundleTranslateDiffeomorph hα <| by
-    rw [← coe_cotangent, heq]
+  cotangentMap_ne_vectorBundleTranslateDiffeomorph h hα <| by rw [← coe_cotangent, heq]
 
 end Diffeomorph

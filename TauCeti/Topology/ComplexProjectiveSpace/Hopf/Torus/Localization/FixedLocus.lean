@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.TorusBorel.Homotopy
+public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Borel
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Localization
 
 /-!
@@ -51,7 +52,7 @@ The proof composes two comparisons.
 * **`V` and `F`.** The equivariant deformation retraction makes the map
   `(CPⁿ)^ι × F → ETₙ ×_T V` an isomorphism on cohomology in every degree
   (`isIso_singularCohomologyMap_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm`, in the namespace
-  `TauCeti.ComplexProjectiveSpace`), hence on the cohomology rings
+  `TauCeti.AssociatedBundle`), hence on the cohomology rings
   (`TopCat.bijective_singularCohomologyAlgHom`), and it lies over `(CPⁿ)^ι`, so it carries
   `π_V^* e` to `pr₁^* e`.
 
@@ -139,8 +140,8 @@ theorem exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq
       (continuous_totalSpaceMap i hi).comp (Homeomorph.continuous _)⟩
   have hbij : Function.Bijective (TopCat.singularCohomologyAlgHom (k := ℤ) β) :=
     TopCat.bijective_singularCohomologyAlgHom β
-      (isIso_singularCohomologyMap_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm ℤ ℤ
-        (𝟙_ (ModuleCat ℤ)) hF i r hi hr hri H hH)
+      (isIso_singularCohomologyMap_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm
+        (MapFiber (torusModelProj ι n)) ℤ ℤ (𝟙_ (ModuleCat ℤ)) hF i r hi hr hri H hH)
   -- The Borel map of `F → M` factors through `β`, and `β` lies over `(CPⁿ)^ι`.
   have hcomp : TopCat.ofHom ⟨totalSpaceMap (P := MapFiber (torusModelProj ι n))
       (V.subtype.comp i) ∘ (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hF).symm,
@@ -156,9 +157,8 @@ theorem exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq
       (MapFiber (torusModelProj ι n)) V = TopCat.ofHom ContinuousMap.fst := by
     refine TopCat.hom_ext (ContinuousMap.ext fun y ↦ ?_)
     simp only [β, TopCat.hom_comp, TopCat.hom_ofHom, ContinuousMap.comp_apply,
-      ContinuousMap.coe_mk, Function.comp_apply, totalSpaceMap_proj, ContinuousMap.fst_apply]
-    exact (fst_prodHomeomorphOfTrivial (P := MapFiber (torusModelProj ι n)) hF _).symm.trans
-      (congrArg Prod.fst (Homeomorph.apply_symm_apply _ y))
+      ContinuousMap.coe_mk, Function.comp_apply, totalSpaceMap_proj,
+      proj_prodHomeomorphOfTrivial_symm, ContinuousMap.fst_apply]
   rw [hcomp, TopCat.singularCohomologyAlgHom_comp, ← hproj, TopCat.singularCohomologyAlgHom_comp]
   refine ⟨fun y hy ↦ (hloc n).1 y (hbij.1 (hy.trans (map_zero _).symm)), fun z ↦ ?_⟩
   obtain ⟨z', rfl⟩ := hbij.2 z

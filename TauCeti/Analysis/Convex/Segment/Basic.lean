@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.Ray
 public import Mathlib.Order.Interval.Set.ProjIcc
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Order.Interval.Set.Infinite
@@ -59,12 +60,15 @@ A convex set with at least two points contains a segment, so it is infinite
 (`Convex.infinite_of_nontrivial`).
 
 The affine half-open segment result is also recorded here: in an additive commutative group with a
-module structure over a linear ordered field, it identifies the image of a scalar interval under
-an affine parametrization with a segment whose terminal endpoint is removed.
+module structure over a linear ordered field, it identifies the image of a scalar interval of
+positive length under an affine parametrization of nonzero direction with a segment whose terminal
+endpoint is removed.
 
 ## Main results
 
 * `Set.convexSegment` — an affine segment in a convex set, clamped to `[0, 1]`.
+* `Set.lipschitzWith_convexSegment` — in a real seminormed space, that segment is Lipschitz with
+  constant the distance between its endpoints.
 * `Set.add_projIcc_smul_sub_mem_segment` — `x + projIcc 0 1 t • (y - x)` lies on the segment
   between `x` and `y`.
 * `Set.sub_mul_add_mem_uIcc` — `(b - a) * t + a ∈ [[a, b]]` for `t ∈ [0, 1]`, in a
@@ -81,6 +85,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   `m ∈ [0 -[ℝ] w] ↔ SameRay ℝ m w ∧ ‖m‖ ≤ ‖w‖`. Both conjuncts are needed.
 * `TauCeti.zero_notMem_segment_of_norm_sub_smul_lt` — the segment from `c` to a point of the open
   ball of radius `μ ‖c‖` about `μ • c` avoids the origin.
+* `TauCeti.add_smul_sub_ne_zero_of_norm_sub_lt` — the segment from `v` to a point closer to `v`
+  than the origin avoids the origin.
 * `TauCeti.eq_of_mem_segment_zero_left_of_norm_eq` — the norm separates the points of `[0, w]`.
 * `TauCeti.norm_mem_Icc_of_mem_segment` — a chord of length at most `r` between two vectors of
   norm `r` stays in the annulus `r / 2 ≤ ‖z‖ ≤ r`.
@@ -93,10 +99,11 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   `⟪x, y⟫ ∈ [0, 1]` differs from `⟪x, y⟫ • y`; for unit `y`, it lies off the line through `y`.
 * `TauCeti.add_smul_mem_segment` — a point `p + t • v` with `t` between `t₀` and `t₁` lies on
   the segment from `p + t₀ • v` to `p + t₁ • v`.
-* `TauCeti.image_add_smul_Ico` — the affine image of `Ico 0 D` is a segment with its terminal
-  endpoint removed.
-* `TauCeti.image_eq_segment_sdiff_of_forall_eq_add_smul` — a map equal to `c + d x • u` on a set
-  where `d` takes exactly the values in `Ico 0 D` has the half-open segment as its image.
+* `TauCeti.image_add_smul_Ico` — for `D > 0` and `u ≠ 0`, the image of `Ico 0 D` under
+  `t ↦ x + t • u` is the segment from `x` to `x + D • u` with its terminal endpoint removed.
+* `TauCeti.image_eq_segment_sdiff_of_forall_eq_add_smul` — for `D > 0` and `u ≠ 0`, a map equal to
+  `c + d x • u` on a set where `d` takes exactly the values in `Ico 0 D` has as its image the
+  segment from `c` to `c + D • u` without `c + D • u`.
 * `TauCeti.ne_neg_of_zero_notMem_segment_smul` — if the segment from `x` to `c • y` with `c > 0`
   misses the origin, then `x ≠ -y`.
 * `TauCeti.zero_notMem_segment_smul` — the segment from a nonzero vector `v` to a positive
@@ -175,6 +182,17 @@ theorem add_projIcc_smul_sub_mem_segment (x y : E) (t : 𝕜) :
     (projIcc 0 1 zero_le_one t).prop
 
 end ClampedSegment
+
+/-- In a real seminormed space, the clamped segment from `x` to `y` is Lipschitz on all of `ℝ`, with
+constant the distance from `x` to `y`. -/
+theorem lipschitzWith_convexSegment {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (s : Set E) (hs : Convex ℝ s) (x y : s) :
+    LipschitzWith (nnDist x y) (convexSegment s hs x y) := by
+  have h := (lipschitzWith_lineMap (𝕜 := ℝ) (x : E) (y : E)).comp
+    ((LipschitzWith.subtypeVal _).comp (LipschitzWith.projIcc zero_le_one))
+  intro a b
+  simpa only [Subtype.edist_eq, Subtype.nnDist_eq, coe_convexSegment_apply, Function.comp_apply,
+    mul_one] using h a b
 
 section UIcc
 
@@ -358,6 +376,14 @@ theorem zero_notMem_segment_of_norm_sub_smul_lt {T c : E} {μ : ℝ}
   obtain rfl : a = 1 := by linarith
   simp only [one_mul, add_zero] at hn
   linarith
+
+/-- The segment from `v` to a point closer to `v` than the origin avoids the origin: the point
+`v + c • (w - v)` with `c ∈ [0, 1]` is nonzero when `‖w - v‖ < ‖v‖`. -/
+theorem add_smul_sub_ne_zero_of_norm_sub_lt {v w : E} {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1)
+    (h : ‖w - v‖ < ‖v‖) : v + c • (w - v) ≠ 0 := fun h₀ ↦
+  zero_notMem_segment_of_norm_sub_smul_lt (μ := 1) (by simpa using h) <| by
+    rw [segment_symm, segment_eq_image']
+    exact ⟨c, hc, h₀⟩
 
 end Seminormed
 

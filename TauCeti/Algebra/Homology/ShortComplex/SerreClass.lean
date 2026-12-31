@@ -21,12 +21,10 @@ are an extension of the homology by a quotient of `X₁`. Hence `X₂` lies in `
 homology does and each of `X₁` and `X₃` either lies in `P` or is joined to `X₂` by a zero map
 (`CategoryTheory.ObjectProperty.prop_X₂_of_prop_homology`).
 
-A morphism of short complexes which is an isomorphism modulo `P` on each of the three objects
-induces an isomorphism modulo `P` on homology
-(`CategoryTheory.ObjectProperty.isoModSerre_homologyMap`). This is the five lemma modulo a Serre
-class. It is proved through the localization of `C` with respect to `P`, which is abelian and
-into which the localization functor is exact, so it preserves homology; there, isomorphisms
-modulo `P` become isomorphisms.
+A morphism of short complexes whose components are respectively an epimorphism, an isomorphism
+and a monomorphism modulo `P` induces an isomorphism modulo `P` on homology
+(`CategoryTheory.ObjectProperty.isoModSerre_homologyMap`). The exact localization functor
+preserves homology and turns the hypotheses into the ordinary epi, iso and mono conditions.
 
 These are the homological algebra steps of the arguments of Serre's theory of classes of abelian
 groups, for instance in spectral sequences
@@ -94,27 +92,22 @@ lemma epiModSerre_f_of_exact (hS : S.Exact) (h₃ : P S.X₃) : P.epiModSerre S.
   have := hS.mono_cokernelDesc
   exact P.prop_of_mono (cokernel.desc S.f S.g S.zero) h₃
 
-/-- **The five lemma modulo a Serre class.** A morphism of short complexes which is an
-isomorphism modulo a Serre class `P` on each of the three objects induces an isomorphism modulo
-`P` on homology. -/
+/-- **The five lemma modulo a Serre class.** A morphism of short complexes with components
+that are respectively epi, iso and mono modulo `P` induces an isomorphism modulo `P` on homology. -/
 lemma isoModSerre_homologyMap {S₁ S₂ : ShortComplex C} (φ : S₁ ⟶ S₂)
-    (h₁ : P.isoModSerre φ.τ₁) (h₂ : P.isoModSerre φ.τ₂) (h₃ : P.isoModSerre φ.τ₃) :
+    (h₁ : P.epiModSerre φ.τ₁) (h₂ : P.isoModSerre φ.τ₂) (h₃ : P.monoModSerre φ.τ₃) :
     P.isoModSerre (ShortComplex.homologyMap φ) := by
-  -- In the abelian localization `L` with respect to `P`, which is exact, the three components
-  -- become isomorphisms, and `L` commutes with homology.
   let L := P.isoModSerre.Q
   let := Localization.preadditive L P.isoModSerre
   have := Localization.functor_additive L P.isoModSerre
   let := SerreClassLocalization.abelian L P
   have := SerreClassLocalization.preservesFiniteLimits L P
   have := SerreClassLocalization.preservesFiniteColimits L P
-  rw [← SerreClassLocalization.isIso_map_iff L P] at h₁ h₂ h₃ ⊢
-  have : IsIso (L.mapShortComplex.map φ) := by
-    rw [ShortComplex.isIso_iff]
-    exact ⟨h₁, h₂, h₃⟩
-  have h := ShortComplex.mapHomologyIso_hom_naturality φ L
-  rw [← Iso.inv_comp_eq] at h
-  rw [← h]
-  infer_instance
+  rw [← SerreClassLocalization.epi_map_iff L P] at h₁
+  rw [← SerreClassLocalization.isIso_map_iff L P] at h₂ ⊢
+  rw [← SerreClassLocalization.mono_map_iff L P] at h₃
+  have : IsIso (ShortComplex.homologyMap (L.mapShortComplex.map φ)) :=
+    ShortComplex.isIso_homologyMap_of_epi_of_isIso_of_mono' (L.mapShortComplex.map φ) h₁ h₂ h₃
+  exact IsIso.of_isIso_fac_left (ShortComplex.mapHomologyIso_hom_naturality φ L).symm
 
 end CategoryTheory.ObjectProperty

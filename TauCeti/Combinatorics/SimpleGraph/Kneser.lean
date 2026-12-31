@@ -53,6 +53,7 @@ among them) are vertex- and arc-transitive.
   `k ≥ 1`, every vertex of `KG(α, k)` has degree `binom(|α| - k, k)`.
 * `TauCeti.petersenGraph_card`: the Petersen graph has `10` vertices, is `3`-regular and has `15`
   edges.
+* `TauCeti.petersenGraph_ne_top`: the Petersen graph is not complete.
 * `TauCeti.isVertexTransitive_kneserGraph`, `TauCeti.isArcTransitive_kneserGraph`: for every
   ground type `α` and every `k`, `KG(α, k)` is vertex- and arc-transitive, already under the
   permutations of `α` (`Equiv.Perm.exists_finsetCardCongr_apply_eq`,
@@ -257,6 +258,11 @@ theorem petersenGraph_card :
   have h := hreg.two_mul_card_edgeFinset
   rw [hcard] at h
   omega
+
+/-- The Petersen graph is not complete: the vertices `{0, 1}` and `{0, 2}` are not adjacent. -/
+theorem petersenGraph_ne_top : petersenGraph ≠ ⊤ := fun heq ↦
+  (by decide : ¬petersenGraph.Adj ⟨{0, 1}, by decide⟩ ⟨{0, 2}, by decide⟩)
+    (heq ▸ (top_adj _ _).mpr (by decide))
 
 end TauCeti
 

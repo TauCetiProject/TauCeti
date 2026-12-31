@@ -68,6 +68,9 @@ The descent data, prestacks and stacks are Mathlib's `Pseudofunctor.DescentData`
   by a strong transformation.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_mapDescentData`: it is an equivalence
   when the components are.
+* `CategoryTheory.Pseudofunctor.StrongTrans.bijective_toDescentData_map_iff`: descent of morphisms
+  between two given objects is tested on their images under a transformation with fully faithful
+  components.
 * `CategoryTheory.Pseudofunctor.StrongTrans.mem_essImage_of_toDescentData`: descent of the
   essential image along a transformation with fully faithful components.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_toDescentData_of_essImage`: effective
@@ -877,6 +880,21 @@ lemma isEquivalence_mapDescentData
   have := (η.fullyFaithfulMapDescentData f hff).faithful
   { }
 
+/-- Suppose that the components of `η : F ⟶ G` are fully faithful and the descent functor
+of `F` along `f` is essentially surjective. Every descent datum of `G` along `f` whose components
+lie in the essential images of the corresponding components of `η` is the canonical datum of
+an object in the image of `η`, up to isomorphism. -/
+lemma mem_essImage_comp_toDescentData
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful)
+    [(F.toDescentData f).EssSurj] (D : G.DescentData f)
+    (hD : ∀ i, (η.app (.mk (op (X i)))).toFunctor.essImage (D.obj i)) :
+    ((η.app (.mk (op S))).toFunctor ⋙ G.toDescentData f).essImage D := by
+  choose M e using hD
+  let D' := η.liftDescentData f hη D (fun i ↦ (e i).some)
+  refine Functor.essImage.ofNatIso (η.toDescentDataCompMapDescentDataIso f) ?_
+  exact Functor.essImage_comp_apply_of_essSurj.mpr
+    ⟨D', ⟨η.mapDescentDataLiftDescentDataIso f hη D _⟩⟩
+
 /-- **Descent of the essential image.** Let the components of `η : F ⟶ G` be fully faithful, and
 let `F` have effective descent and `G` descent of morphisms along a family `f i : X i ⟶ S`. If the
 pullback of `z` along every `f i` is in the essential image of `η`, then so is `z`: the lift of the
@@ -889,12 +907,8 @@ lemma mem_essImage_of_toDescentData
     (hz : ∀ i, (η.app (.mk (op (X i)))).toFunctor.essImage
       ((G.map (f i).op.toLoc).toFunctor.obj z)) :
     (η.app (.mk (op S))).toFunctor.essImage z := by
-  choose M e using hz
-  let D := η.liftDescentData f hη ((G.toDescentData f).obj z) (fun i ↦ (e i).some)
-  exact ⟨(F.toDescentData f).objPreimage D, ⟨hG.preimageIso
-    ((η.toDescentDataCompMapDescentDataIso f).symm.app _ ≪≫
-      (η.mapDescentData f).mapIso ((F.toDescentData f).objObjPreimageIso D) ≪≫
-      η.mapDescentDataLiftDescentDataIso f hη _ _)⟩⟩
+  obtain ⟨M, ⟨e⟩⟩ := η.mem_essImage_comp_toDescentData f hη ((G.toDescentData f).obj z) hz
+  exact ⟨M, ⟨hG.preimageIso e⟩⟩
 
 end CategoryTheory.Pseudofunctor.StrongTrans
 
@@ -911,6 +925,16 @@ noncomputable def StrongTrans.fullyFaithfulToDescentData
   have := (η.fullyFaithfulMapDescentData f hη).faithful
   .ofCompFaithful (G := η.mapDescentData f)
     (((hη S).comp hG).ofIso (η.toDescentDataCompMapDescentDataIso f).symm)
+
+/-- If the components of `η : F ⟶ G` are fully faithful, then morphisms `M ⟶ N` of `F` satisfy
+descent along a family `f` if and only if morphisms between the images of `M` and `N` in `G` do. -/
+theorem StrongTrans.bijective_toDescentData_map_iff
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful) (M N : F.obj (.mk (op S))) :
+    Function.Bijective ((F.toDescentData f).map : (M ⟶ N) → _) ↔
+      Function.Bijective ((G.toDescentData f).map :
+        ((η.app (.mk (op S))).toFunctor.obj M ⟶ (η.app (.mk (op S))).toFunctor.obj N) → _) := by
+  rw [Pseudofunctor.bijective_toDescentData_map_iff, Pseudofunctor.bijective_toDescentData_map_iff]
+  exact Presieve.isSheafFor_iff_of_iso (η.presheafHomIsoOfFullyFaithful hη M N)
 
 /-- Effective descent restricts to a fibrewise full subcategory when membership in its
 essential image can be checked on the cover. -/

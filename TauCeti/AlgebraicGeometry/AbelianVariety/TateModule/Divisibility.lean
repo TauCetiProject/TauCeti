@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Divisibility
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
-import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
 
 /-!
@@ -62,7 +61,6 @@ theorem exists_zpow_eq_of_isSepClosed (A : AbelianVariety K) (n : ℤ) {Ω : Typ
     [IsSepClosed Ω] [Algebra K Ω] [Etale (Hom.toSchemeHom (mulBy A n))]
     (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver) :
     ∃ z : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver, z ^ n = y := by
-  have := (isIsogeny_mulBy_of_etale A n).surjective
   obtain ⟨z, hz⟩ := exists_comp_eq_of_isSepClosed (f := mulBy A n) y
   exact ⟨z, by rwa [← comp_toOverHom_mulBy]⟩
 

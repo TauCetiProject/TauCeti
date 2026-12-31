@@ -13,6 +13,7 @@ import Mathlib.Algebra.Module.Shrink
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
+import TauCeti.RingTheory.Flat.Balanced.Closure
 import TauCeti.RingTheory.Flat.Balanced.SingleObj
 
 /-!
@@ -30,11 +31,12 @@ For a left module `M` over a ring `A`, the following are equivalent
 6. (Lambek) the character module `Hom_ℤ(M, ℚ ⧸ ℤ)` is an injective right module.
 
 A flat module also has `Tor_{n+1}^A(N, M) = 0` for all `n`
-(`TauCeti.Module.BalancedFlat.isZero_balancedTor_succ`). The cyclic test (5) ⇒ (1) holds in
-every module universe `v` with `A` small in `v`, testing against `Shrink.{v} (A ⧸ I)`
-(`TauCeti.Module.balancedFlat_of_isZero_balancedTor_one_shrink_quotient`). The `Tor` statements
-hold for `BalancedTor R A` over any commutative ring `R` with `A` an `R`-algebra, since the
-vanishing of `BalancedTor R A` does not depend on `R`.
+(`TauCeti.Module.BalancedFlat.isZero_balancedTor_succ`). The implication (1) ⇒ (3) holds for
+modules in any universes (`TauCeti.Module.BalancedFlat.injective_rTensor`). The cyclic test
+(5) ⇒ (1) holds in every module universe `v` with `A` small in `v`, testing against
+`Shrink.{v} (A ⧸ I)` (`TauCeti.Module.balancedFlat_of_isZero_balancedTor_one_shrink_quotient`). The
+`Tor` statements hold for `BalancedTor R A` over any commutative ring `R` with `A` an `R`-algebra,
+since the vanishing of `BalancedTor R A` does not depend on `R`.
 
 Everything is deduced from the corresponding statements for modules over the one-object category
 `SingleObj Aᵐᵒᵖ` (`TauCeti.ModCat.flat_tfae`), through the identification of flatness
@@ -54,23 +56,44 @@ Everything is deduced from the corresponding statements for modules over the one
 public section
 
 open CategoryTheory Limits CharacterModule TauCeti BalancedTensorProduct
+open scoped SmallModel
 
-universe v u
+universe v v₁ v₂ v₃ u
 
 namespace TauCeti.Module
 
-variable {A : Type u} [Ring A] {M : Type u} [AddCommGroup M] [Module A M]
+variable {A : Type u} [Ring A]
 
-/-- Tensoring with a flat left module preserves injectivity of maps of right modules. -/
-theorem BalancedFlat.injective_rTensor [BalancedFlat A M] {P Q : Type u} [AddCommGroup P]
-    [Module Aᵐᵒᵖ P] [AddCommGroup Q] [Module Aᵐᵒᵖ Q] {i : P →ₗ[Aᵐᵒᵖ] Q}
-    (hi : Function.Injective i) : Function.Injective (rTensor ℤ M i) := by
-  have := ModCat.flat_iff_tensor_preservesMonomorphisms.mp
-    (balancedFlat_iff_flat_singleObj.mp ‹BalancedFlat A M›)
+/-- `TauCeti.Module.BalancedFlat.injective_rTensor` when `A` is small in the common universe of the
+modules, where `Tor` over `A` is available. -/
+private theorem injective_rTensor_of_small [Small.{v} A] {M P Q : Type v} [AddCommGroup M]
+    [Module A M] [BalancedFlat A M] [AddCommGroup P] [Module Aᵐᵒᵖ P] [AddCommGroup Q]
+    [Module Aᵐᵒᵖ Q] {i : P →ₗ[Aᵐᵒᵖ] Q} (hi : Function.Injective i) :
+    Function.Injective (rTensor ℤ M i) := by
   have : Mono (ModuleCat.ofHom i) := (ModuleCat.mono_iff_injective _).mpr hi
-  exact (ModuleCat.mono_tensor_map_app_iff_injective_rTensor (ModuleCat.ofHom i) (.of A M)).mp
-    ((ModCat.tensor.flip.obj _).map_mono
-      ((moduleCatMulOppositeEquivModCatOp A).functor.map (ModuleCat.ofHom i)))
+  have := (balancedFlat_iff_flat_smallModel (.of A M)).mp ‹BalancedFlat A M›
+  -- The cokernel of `i` has vanishing `Tor₁` against `M`.
+  have hS := (ShortComplex.ShortExact.mk (S := ShortComplex.mk (ModuleCat.ofHom i)
+    (cokernel.π (ModuleCat.ofHom i)) (by simp)) (ShortComplex.exact_cokernel _)).map_of_exact
+      (moduleCatMulOppositeEquivModCatOp A).functor
+  exact (ModuleCat.mono_tensor_map_app_iff_injective_rTensor (ModuleCat.ofHom i) (.of A M)).mp <|
+    hS.mono_tensor_map_app_of_isZero_tor_one _ <|
+      (isZero_balancedTor_obj_obj_iff ℤ A 1 _ (.of A M)).mp <|
+        (isZero_balancedTor_obj_obj_iff_smallModel ℤ A 1 _ (.of A M)).mpr
+          (ModCat.Flat.isZero_tor_one _)
+
+/-- Tensoring with a flat left module preserves injectivity of maps of right modules. The modules
+may lie in any universes. -/
+theorem BalancedFlat.injective_rTensor {M : Type v₃} [AddCommGroup M] [Module A M]
+    [BalancedFlat A M] {P : Type v₁} {Q : Type v₂} [AddCommGroup P] [Module Aᵐᵒᵖ P]
+    [AddCommGroup Q] [Module Aᵐᵒᵖ Q] {i : P →ₗ[Aᵐᵒᵖ] Q} (hi : Function.Injective i) :
+    Function.Injective (rTensor ℤ M i) := by
+  -- Lift the modules to the universe `max u v₁ v₂ v₃`, in which `A` is small.
+  have := small_max.{max v₁ v₂ v₃} A
+  exact (rTensor_ulift_injective_iff.{max u v₁ v₂ v₃} i).mp <| injective_rTensor_of_small <|
+    ULift.moduleEquiv.symm.injective.comp (hi.comp ULift.moduleEquiv.injective)
+
+variable {M : Type u} [AddCommGroup M] [Module A M]
 
 variable (R : Type*) [CommRing R] [Algebra R A]
 

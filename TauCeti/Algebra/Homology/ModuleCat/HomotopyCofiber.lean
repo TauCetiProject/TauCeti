@@ -29,7 +29,9 @@ differential of the cone is `d (inrX x) = inrX (d x)` and `d (inlX x) = -inlX (d
 (`HomologicalComplex.homotopyCofiber.inrX_d_apply`,
 `HomologicalComplex.homotopyCofiber.inlX_d_apply`); where the differential of `K` vanishes, the
 latter is `d (inlX x) = inrX (φ x)`
-(`HomologicalComplex.homotopyCofiber.inlX_d_apply_of_d_eq_zero`).
+(`HomologicalComplex.homotopyCofiber.inlX_d_apply_of_d_eq_zero`). The coordinates of `d x` are
+`HomologicalComplex.homotopyCofiber.d_fstX_apply` and
+`HomologicalComplex.homotopyCofiber.d_sndX_apply`.
 
 For chain complexes indexed by `ℤ`, bases of `K` and `L` give the mapping cone the basis
 `HomologicalComplex.homotopyCofiber.basis`: the basis of `L.X i` followed by that of
@@ -52,7 +54,8 @@ For cochain complexes indexed by `ℤ`, Mathlib's `CochainComplex.mappingCone` d
 mapping cone through the cochains `inl`, `fst`, `snd` and the morphism `inr`. On elements, the
 differential of the cone and its two components are `CochainComplex.mappingCone.inl_v_d_apply`,
 `CochainComplex.mappingCone.d_fst_v_apply` and `CochainComplex.mappingCone.d_snd_v_apply`; on the
-image of `inr` it is `HomologicalComplex.Hom.comm_apply`.
+image of `inr` it is `HomologicalComplex.Hom.comm_apply`. An element of the cone is determined by
+its images under `fst` and `snd` (`CochainComplex.mappingCone.ext_apply`).
 -/
 
 public section
@@ -106,6 +109,19 @@ theorem inlX_sndX_apply {i j : ι} (hij : c.Rel i j) (x : K.X j) :
     (sndX φ i).hom ((inlX φ j i hij).hom x) = 0 :=
   congr(($(inlX_sndX φ j i hij)).hom x)
 
+/-- The coordinate in `K` of the differential of an element of the mapping cone. -/
+theorem d_fstX_apply {i j k : ι} (hij : c.Rel i j) (hjk : c.Rel j k)
+    (x : (homotopyCofiber φ).X i) :
+    (fstX φ j k hjk).hom (((homotopyCofiber φ).d i j).hom x) =
+      -(K.d j k).hom ((fstX φ i j hij).hom x) :=
+  congr(($(d_fstX φ i j k hij hjk)).hom x)
+
+/-- The coordinate in `L` of the differential of an element of the mapping cone. -/
+theorem d_sndX_apply {i j : ι} (hij : c.Rel i j) (x : (homotopyCofiber φ).X i) :
+    (sndX φ j).hom (((homotopyCofiber φ).d i j).hom x) =
+      (φ.f j).hom ((fstX φ i j hij).hom x) + (L.d i j).hom ((sndX φ i).hom x) :=
+  congr(($(d_sndX φ i j hij)).hom x)
+
 /-- The inverse of `XEquiv` is the sum of the inclusions `inrX` and `inlX`. -/
 @[simp]
 theorem XEquiv_symm_apply {i j : ι} (hij : c.Rel i j) (y : L.X i × K.X j) :
@@ -143,7 +159,7 @@ theorem zeroEquiv_d {i j k : ι} (hij : c.Rel i j) (hjk : c.Rel j k)
     (x : (homotopyCofiber (0 : K ⟶ 0)).X i) :
     zeroEquiv K hjk (((homotopyCofiber (0 : K ⟶ 0)).d i j).hom x) =
       -(K.d j k).hom (zeroEquiv K hij x) :=
-  congr(($(d_fstX (0 : K ⟶ 0) i j k hij hjk)).hom x)
+  d_fstX_apply (0 : K ⟶ 0) hij hjk x
 
 /-- The inclusion `inrX` of `L.X i` into the mapping cone is injective. -/
 theorem inrX_hom_injective (i : ι) : Function.Injective (inrX φ i).hom :=
@@ -325,6 +341,16 @@ namespace CochainComplex.mappingCone
 open HomComplex
 
 variable {R : Type*} [Ring R] {K L : CochainComplex (ModuleCat R) ℤ} (φ : K ⟶ L)
+
+/-- An element of the mapping cone is determined by its two components; this is
+`CochainComplex.mappingCone.ext_to` on elements. -/
+theorem ext_apply (i j : ℤ) (hij : i + 1 = j) {x y : (mappingCone φ).X i}
+    (h₁ : (fst φ).val.v i j hij x = (fst φ).val.v i j hij y)
+    (h₂ : (snd φ).v i i (add_zero i) x = (snd φ).v i i (add_zero i) y) : x = y := by
+  have h (x : (mappingCone φ).X i) := ConcreteCategory.congr_hom (id_X φ i j hij) x
+  simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply,
+    ModuleCat.id_apply] at h
+  rw [← h x, ← h y, h₁, h₂]
 
 /-- The differential of the mapping cone on an element of `K`; this is
 `CochainComplex.mappingCone.inl_v_d` on elements. -/

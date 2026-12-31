@@ -38,8 +38,8 @@ It is an involutive homeomorphism, and it maps the cylinder of a word `w` onto t
 the word obtained by negating the `n`-th letter of `w` (`PiNat.image_flipAt_wordCylinder`). In
 particular it exchanges the two halves `wordCylinder (s ++ [false])` and
 `wordCylinder (s ++ [true])` of `wordCylinder s` when `s` has length `n`: this is the symmetry
-used in Miller's proof that the graphs `G_S` have no countable Baire-measurable coloring, and in
-the proof that eventual equality `E₀` is generically ergodic.
+used in Miller's proof that, for a dense set `S` of words, the graph `G_S` has no countable
+Baire-measurable coloring, and in the proof that eventual equality `E₀` is generically ergodic.
 
 ## Main definitions
 
@@ -51,14 +51,15 @@ the proof that eventual equality `E₀` is generically ergodic.
 
 * `PiNat.mem_wordCylinder_iff`: a point lies in `wordCylinder w` iff it agrees with `w` on the
   first `w.length` coordinates. `PiNat.mem_wordCylinder_ofFn_iff` is the version for a word given
-  as a function on `Fin n`, and `PiNat.map_range_length_eq_iff_mem_wordCylinder` compares `w` with
-  the word of the first `w.length` coordinates.
+  as a function on `Fin n`, `PiNat.ofFn_eq_iff_mem_wordCylinder` compares `List.ofFn` of the first
+  `w.length` coordinates with `w`, and `PiNat.map_range_length_eq_iff_mem_wordCylinder` compares `w`
+  with the word of the first `w.length` coordinates.
 * `PiNat.wordCylinder_ofFn`: the cylinder of `List.ofFn y` is the set of points `x` with `x i = y i`
   for all `i : Fin n`.
 * `PiNat.wordCylinder_subset_wordCylinder_iff`: over a nontrivial alphabet, inclusion of word
   cylinders is the reverse of the prefix order on words.
-* `PiNat.disjoint_wordCylinder_iff`: two word cylinders are disjoint iff neither word is a prefix
-  of the other.
+* `PiNat.disjoint_wordCylinder_iff`: over a nonempty alphabet, two word cylinders are disjoint iff
+  neither word is a prefix of the other.
 * `PiNat.isOpenEmbedding_prependWord`: over a discrete alphabet, `prependWord w` is an open
   embedding onto the clopen set `wordCylinder w`.
 * `PiNat.wordCylinder_reverse_res`: `wordCylinder (res x n).reverse = cylinder x n`.
@@ -67,8 +68,9 @@ the proof that eventual equality `E₀` is generically ergodic.
   `wordCylinder w` contains the cylinder of an extension of `w`.
 * `BaireMeasurableSet.exists_isMeagre_wordCylinder_sdiff`: a non-meagre set with the Baire
   property is comeagre in the cylinder of some word.
-* `PiNat.exists_prependWord_append_mem_of_dense`: Miller's Lemma 12. Inside a dense open set of
-  pairs, every pair of words extends to a pair whose product of cylinders lies in the set.
+* `PiNat.exists_prependWord_append_mem_of_dense`: the cylinder step in the proof of Miller's
+  Lemma 12. Over a discrete alphabet, inside a dense open set of pairs, every pair of words extends
+  to a pair whose product of cylinders lies in the set.
 * `TauCeti.continuous_bitFlip`: flipping one bit is continuous on `ι → Bool`.
 * `PiNat.image_flipAt_wordCylinder`: `flipAt n` maps `wordCylinder w` onto the cylinder of `w`
   with its `n`-th letter negated.
@@ -80,7 +82,7 @@ the proof that eventual equality `E₀` is generically ergodic.
 * B. D. Miller, "The graph-theoretic approach to descriptive set theory", *Bulletin of Symbolic
   Logic* 18 (2012), 554–575, for the graphs `G_S` and the coordinate flip.
 * B. D. Miller, *Forceless, ineffective, powerless proofs of descriptive dichotomy theorems.
-  Lecture III: the Harrington–Kechris–Louveau theorem* (2009), Lemma 12, p. 7.
+  Lecture III: the Harrington–Kechris–Louveau theorem* (2009), proof of Lemma 12, p. 7.
 -/
 
 public section
@@ -203,6 +205,13 @@ theorem mem_wordCylinder_ofFn_iff {u : Fin n → α} :
     y ∈ wordCylinder (List.ofFn u) ↔ (fun i : Fin n => y i) = u := by
   simp only [mem_wordCylinder_iff, List.length_ofFn, List.getElem_ofFn, funext_iff, Fin.forall_iff]
 
+/-- A point lies in the cylinder of `w` iff `List.ofFn` of its first `w.length` coordinates
+equals `w`. -/
+theorem ofFn_eq_iff_mem_wordCylinder :
+    (List.ofFn fun i : Fin w.length => y i) = w ↔ y ∈ wordCylinder w := by
+  simpa only [← List.ofFn_inj, List.ofFn_get] using
+    (mem_wordCylinder_ofFn_iff (y := y) (u := w.get)).symm
+
 /-- A point lies in the cylinder of `w` iff the word of its first `w.length` coordinates is `w`. -/
 theorem map_range_length_eq_iff_mem_wordCylinder :
     (List.range w.length).map y = w ↔ y ∈ wordCylinder w := by
@@ -225,7 +234,8 @@ theorem wordCylinder_nil : wordCylinder ([] : List α) = univ := by
 theorem wordCylinder_nonempty [Nonempty α] (w : List α) : (wordCylinder w).Nonempty :=
   ⟨_, prependWord_mem_wordCylinder w fun _ => Classical.arbitrary α⟩
 
-/-- A longer word has a smaller cylinder. -/
+/-- Extending a word gives a subset of its cylinder: if `v` is a prefix of `w`, then the cylinder of
+`w` is contained in that of `v`. -/
 theorem _root_.List.IsPrefix.wordCylinder_subset (h : v <+: w) :
     wordCylinder w ⊆ wordCylinder v := by
   obtain ⟨u, rfl⟩ := h
@@ -256,7 +266,8 @@ theorem wordCylinder_subset_wordCylinder_iff [Nontrivial α] :
     have := mem_wordCylinder_iff.1 (h (prependWord_mem_wordCylinder w fun _ => a)) w.length hwv
     simp [ha] at this
 
-/-- Two word cylinders are disjoint iff neither word is a prefix of the other. -/
+/-- Over a nonempty alphabet, two word cylinders are disjoint iff neither word is a prefix of the
+other. -/
 theorem disjoint_wordCylinder_iff [Nonempty α] :
     Disjoint (wordCylinder v) (wordCylinder w) ↔ ¬ (v <+: w ∨ w <+: v) := by
   refine ⟨fun hd h => ?_, fun h => disjoint_left.2 fun y hv hw =>
@@ -333,6 +344,14 @@ theorem res_prependWord_length_add (w : List α) (x : ℕ → α) (n : ℕ) :
     exact List.ext_getElem (by simp) fun i _ hi => by simp [prependWord_apply_of_lt hi]
   | succ n ih => rw [← Nat.add_assoc, res_succ, ih, prependWord_apply_length_add, res_succ,
       List.cons_append]
+
+/-- The first `w.length + m` coordinates of `prependWord w x`, read left to right, are the letters
+of `w` followed by the first `m` coordinates of `x`. -/
+theorem ofFn_prependWord (w : List α) (x : ℕ → α) {m n : ℕ} (hn : n = w.length + m) :
+    (List.ofFn fun i : Fin n => prependWord w x i) = w ++ List.ofFn fun i : Fin m => x i := by
+  subst hn
+  rw [← reverse_res, res_prependWord_length_add, List.reverse_append, List.reverse_reverse,
+    reverse_res]
 
 /-- Every list over a nonempty alphabet is the list `res x L.length` of the first coordinates,
 newest first, of some point `x`. -/
@@ -459,8 +478,8 @@ theorem exists_wordCylinder_subset_of_mem_nhds [TopologicalSpace α]
   simpa using exists_wordCylinder_append_subset_of_mem_nhds hs (w := [])
     (by simp [wordCylinder_nil])
 
-/-- **Miller's Lemma 12.** Inside a dense open set `D` of pairs of points of `ℕ → α`, over a
-discrete alphabet, every pair of words `(p, q)` extends to a pair of words
+/-- **The cylinder step in the proof of Miller's Lemma 12.** Inside a dense open set `D` of pairs of
+points of `ℕ → α`, over a discrete alphabet, every pair of words `(p, q)` extends to a pair of words
 `(p ++ a, q ++ b)` whose product of cylinders lies in `D`. -/
 theorem exists_prependWord_append_mem_of_dense [TopologicalSpace α] [DiscreteTopology α]
     {D : Set ((ℕ → α) × (ℕ → α))} (hDo : IsOpen D) (hDd : Dense D) (p q : List α) :
@@ -479,10 +498,10 @@ theorem exists_prependWord_append_mem_of_dense [TopologicalSpace α] [DiscreteTo
   exact ⟨a, b, fun y z => huv ⟨ha (prependWord_mem_wordCylinder _ y),
     hb (prependWord_mem_wordCylinder _ z)⟩⟩
 
-/-- **Miller's Lemma 12** for finitely many pairs of words at once: inside a dense open set `D` of
-pairs of points of `ℕ → α`, over a discrete alphabet, a single pair of words `(a, b)` puts the
-product of the cylinders of `p ++ a` and `q ++ b` inside `D` for every pair `(p, q)` of a finite
-set `S`. -/
+/-- **The cylinder step in the proof of Miller's Lemma 12** for finitely many pairs of words at
+once: inside a dense open set `D` of pairs of points of `ℕ → α`, over a discrete alphabet, a single
+pair of words `(a, b)` puts the product of the cylinders of `p ++ a` and `q ++ b` inside `D` for
+every pair `(p, q)` of a finite set `S`. -/
 theorem exists_forall_prependWord_append_mem_of_dense [TopologicalSpace α] [DiscreteTopology α]
     {D : Set ((ℕ → α) × (ℕ → α))} (hDo : IsOpen D) (hDd : Dense D) {S : Set (List α × List α)}
     (hS : S.Finite) :

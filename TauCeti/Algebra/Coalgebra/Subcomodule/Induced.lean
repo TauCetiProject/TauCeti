@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.OfInjective
+public import TauCeti.Algebra.Coalgebra.Comodule.OfSubmodule
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 
 /-!
 # The induced comodule on a subcomodule
@@ -33,9 +34,9 @@ coaction has a unique lift to `N ⊗ C`.
 ## References
 
 This is the standard inherited comodule structure on a subcomodule; see Sweedler,
-*Hopf Algebras*, Chapter 2.  The formalization uses Mathlib's
-`LinearMap.codRestrictOfInjective` and flatness preservation of injective maps under tensor
-product; the comodule laws are inherited along the inclusion by `TauCeti.Comodule.ofInjective`.
+*Hopf Algebras*, Chapter 2.  The construction is
+`Submodule.toComodule`; flatness preserves the injectivity of the inclusion under tensor
+products.
 -/
 
 public section
@@ -55,36 +56,23 @@ namespace Subcomodule
 
 variable (N : Subcomodule R C M)
 
-private theorem subtype_rTensor_injective :
-    Function.Injective ((SMulMemClass.subtype N).rTensor C) :=
-  Module.Flat.rTensor_preserves_injective_linearMap (SMulMemClass.subtype N)
-    Subtype.val_injective
-
-omit [Module.Flat R C] in
-/-- The ambient coaction of an element of a subcomodule lies in the range of the tensored
-inclusion `N ⊗ C → M ⊗ C`. -/
-private theorem coact_mem_range (n : N) :
-    ((Comodule.coact (R := R) (C := C) (M := M)).comp (SMulMemClass.subtype N)) n ∈
-      LinearMap.range ((SMulMemClass.subtype N).rTensor C) := by
-  rw [LinearMap.comp_apply, LinearMap.rTensor_def, SMulMemClass.subtype_apply]
-  exact N.coact_mem n.property
-
 /-- The coaction induced on the subtype of a subcomodule.
 
 It is the unique lift of the ambient coaction along `N ⊗ C → M ⊗ C`. -/
 noncomputable def inducedCoact : N →ₗ[R] N ⊗[R] C :=
-  LinearMap.codRestrictOfInjective
-    ((Comodule.coact (R := R) (C := C) (M := M)).comp (SMulMemClass.subtype N))
-    ((SMulMemClass.subtype N).rTensor C) (subtype_rTensor_injective N) (coact_mem_range N)
+  -- Here and below, `N` and `N.toSubmodule` have by definition the same elements, the same module
+  -- structure and the same inclusion into `M`. Also by definition, `N.coact_mem` is stated with
+  -- `TensorProduct.map _ id`, which is `LinearMap.rTensor` (`LinearMap.rTensor_def`).
+  N.toSubmodule.inducedCoact
+    (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
+    fun _ ↦ N.coact_mem
 
 /-- The induced coaction, included back into `M ⊗ C`, is the ambient coaction. -/
 @[simp]
 theorem subtype_rTensor_inducedCoact (n : N) :
     (SMulMemClass.subtype N).rTensor C (N.inducedCoact n) =
       Comodule.coact (R := R) (C := C) (M := M) n :=
-  LinearMap.codRestrictOfInjective_comp_apply
-    ((Comodule.coact (R := R) (C := C) (M := M)).comp (SMulMemClass.subtype N))
-    ((SMulMemClass.subtype N).rTensor C) (subtype_rTensor_injective N) (coact_mem_range N) n
+  N.toSubmodule.subtype_rTensor_inducedCoact _ _ n
 
 /-- The induced coaction included into the ambient tensor product, as an equality of linear maps. -/
 @[simp]
@@ -95,15 +83,15 @@ theorem subtype_rTensor_comp_inducedCoact : (SMulMemClass.subtype N).rTensor C �
 
 /-- The subtype of a subcomodule carries the inherited right-comodule structure. -/
 noncomputable instance instComodule : Comodule R C N :=
-  Comodule.ofInjective N.inducedCoact (SMulMemClass.subtype N) Subtype.val_injective
+  N.toSubmodule.toComodule
     (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
-    (subtype_rTensor_comp_inducedCoact N)
+    fun _ ↦ N.coact_mem
 
 /-- The inherited coaction on a subcomodule is `Subcomodule.inducedCoact`. -/
 @[simp]
 theorem induced_coact :
     Comodule.coact (R := R) (C := C) (M := N) = N.inducedCoact :=
-  Comodule.ofInjective_coact ..
+  N.toSubmodule.toComodule_coact _ _ _
 
 /-- The inherited coaction, included back into `M ⊗ C`, is the ambient coaction. -/
 theorem subtype_rTensor_coact (n : N) :
@@ -169,24 +157,9 @@ noncomputable def codRestrict (f : Hom R C M N) (P : Subcomodule R C N)
       map_add' := fun x y ↦ Subtype.ext (map_add f.toLinearMap x y)
       map_smul' := fun r x ↦ Subtype.ext (map_smul f.toLinearMap r x) }
   { toLinearMap := g
-    map_coact := by
-      ext m
-      apply Module.Flat.rTensor_preserves_injective_linearMap
-        (SMulMemClass.subtype P) Subtype.val_injective
-      simp only [LinearMap.comp_apply]
-      calc
-        (SMulMemClass.subtype P).rTensor C
-            (TensorProduct.map g LinearMap.id
-              (Comodule.coact (R := R) (C := C) (M := M) m)) =
-          TensorProduct.map f.toLinearMap LinearMap.id
-            (Comodule.coact (R := R) (C := C) (M := M) m) := by
-              rw [LinearMap.rTensor_def, TensorProduct.map_map]
-              rfl
-        _ = Comodule.coact (R := R) (C := C) (M := N) (f m) :=
-          f.map_coact_apply m
-        _ = (SMulMemClass.subtype P).rTensor C
-            (Comodule.coact (R := R) (C := C) (M := P) ⟨f m, h m⟩) :=
-          (Subcomodule.subtype_rTensor_coact P ⟨f m, h m⟩).symm }
+    map_coact := map_coact_of_comp_eq f P.subtype
+      (Module.Flat.rTensor_preserves_injective_linearMap _ P.subtype_injective)
+      (LinearMap.ext fun _ ↦ rfl) }
 
 private theorem codRestrict_toLinearMap_def (f : Hom R C M N) (P : Subcomodule R C N)
     (h : ∀ m, f m ∈ P) :

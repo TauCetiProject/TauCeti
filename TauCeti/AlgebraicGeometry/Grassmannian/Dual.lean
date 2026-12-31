@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Grassmannian.Points
+public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Dual
 
 /-!
@@ -105,5 +105,26 @@ theorem schemeDualIso_hom_toSpec (h : ∀ p, rankAtStalk (R := R) M p = k + l) :
 theorem schemeDualIso_inv_toSpec (h : ∀ p, rankAtStalk (R := R) M p = k + l) :
     (schemeDualIso h).inv ≫ toSpec R M k = toSpec R (Module.Dual R M) l := by
   rw [Iso.inv_comp_eq, schemeDualIso_hom_toSpec]
+
+variable {S : Type u} [CommRing S] [Algebra R S] {V : Type u} [AddCommGroup V]
+  [Module S V] [Module R V] [IsScalarTower R S V] [Module.Finite S V] [Module.Projective S V]
+  {f : M →ₗ[R] V} (hf : IsBaseChange S f)
+
+/-- The dual Grassmannian isomorphism commutes with arbitrary scalar extension, using the
+canonical dual of the module base change. -/
+@[reassoc]
+theorem _root_.IsBaseChange.grassmannianSchemeHom_comp_schemeDualIso_hom
+    (h : ∀ p, rankAtStalk (R := R) M p = k + l) :
+    hf.grassmannianSchemeHom k ≫ (schemeDualIso h).hom =
+      (schemeDualIso (fun p ↦ (Module.rankAtStalk_isBaseChange hf p).trans (h _))).hom ≫
+        hf.dual_of_finite_projective.grassmannianSchemeHom l := by
+  apply scheme_hom_ext
+  intro A _ _ N
+  let _ : Algebra R A := ((algebraMap S A).comp (algebraMap R S)).toAlgebra
+  have : IsScalarTower R S A := .of_algebraMap_eq' rfl
+  simp only [IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom_assoc,
+    toSchemeHom_comp_schemeDualIso_hom_assoc, toSchemeHom_comp_schemeDualIso_hom,
+    IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom]
+  exact congrArg toSchemeHom (hf.grassmannianEquiv_baseChangeDualEquiv h N).symm
 
 end Module.Grassmannian

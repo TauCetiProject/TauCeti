@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.BaseChange
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
+import TauCeti.NumberTheory.LocalField.Henselian
 
 /-!
 # The local invariant of central simple algebras
@@ -100,7 +101,7 @@ theorem invMap_brauerGroupEquivBr_eq_half_iff {x : BrauerGroup K} (hx : x ∈ tw
 section BaseChange
 
 variable (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
-  [Algebra K L] [ValuativeExtension K L] [Algebra.IsSeparable K L]
+  [Algebra K L] [Algebra.IsSeparable K L]
 
 /-- **Extension of scalars multiplies the local invariant by the degree**: for a finite separable
 extension `L/K` of nonarchimedean local fields and a Brauer class `x` of `K`, the invariant of the
@@ -109,6 +110,7 @@ class of `x` over `L` is `[L : K]` times the invariant of `x`. -/
 theorem invMap_brauerGroupEquivBr_baseChange (x : BrauerGroup K) :
     invMap L (brauerGroupEquivBr L (Additive.ofMul (baseChange K L x))) =
       Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul x)) := by
+  have := ValuativeExtension.of_isNonarchimedeanLocalField K L
   have := finite_of_valuativeExtension K L
   let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   rw [brauerGroupEquivBr_baseChange σ, invMap_brRes]
@@ -131,12 +133,7 @@ theorem isSplittingField_iff_finrank_nsmul_invMap_eq_zero (L : Type) [Field L] [
     [FiniteDimensional K L] [Algebra.IsSeparable K L] (A : CSA.{0, 0} K) :
     Algebra.IsSplittingField K A L ↔
       Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul (mk A))) = 0 := by
-  -- `L` is a local field for the valuation and the topology of the spectral norm.
-  let : ValuativeRel L := algebraicExtensionValuativeRel K L
-  let : TopologicalSpace L := algebraicExtensionNormedFieldTopology K L
-  have : IsNonarchimedeanLocalField L := finiteExtension_isNonarchimedeanLocalField K L
-  have : ValuativeExtension K L := algebraicExtension_valuativeExtension K L
-  rw [← brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff, ← (invMap L).map_eq_zero_iff,
-    brBaseChange_eq_brRes K L IsSepClosed.lift, invMap_brRes]
+  rw [← brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff,
+    brBaseChange_eq_zero_iff_finrank_nsmul_eq_zero, ← (invMap K).map_eq_zero_iff, map_nsmul]
 
 end TauCeti.BrauerGroup

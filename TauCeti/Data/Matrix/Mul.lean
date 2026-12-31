@@ -85,8 +85,15 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   through an injective inner reindexing whose range carries the relevant rows of the left factor.
 * `Matrix.submatrix_mul_of_injective_right`: the same when the range carries the relevant columns
   of the right factor.
-* `Matrix.submatrix_val_mul_of_forall`: the same through the inclusions of subtypes, when the
-  relevant rows of the left factor vanish off the inner subtype.
+* `Matrix.submatrix_mulVec_of_injective`: the rows `e₁` of `A *ᵥ w` can be computed through
+  the columns `e₂` alone, when `e₂` is injective and the rows `e₁` of `A` vanish outside
+  its range.
+* `Matrix.submatrix_val_mulVec_of_forall`: if the rows satisfying `r` of a matrix vanish at the
+  columns not satisfying `s`, then the block on `r` and `s`, applied to the restriction of a vector
+  to `s`, gives the restriction to `r` of the product with the whole matrix.
+* `Matrix.submatrix_val_mul_of_forall`: a submatrix of a product is the product of submatrices
+  through the inclusions of subtypes, when the relevant rows of the left factor vanish off the inner
+  subtype.
 * `Matrix.submatrix_val_pow_of_forall`: the diagonal block of a power on a set of indices that no
   nonzero entry leaves is the power of the diagonal block.
 * `Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one`: multiplying on both sides by matrices whose
@@ -112,6 +119,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.vecMulVec_const_const`: the outer product of constant vectors is a constant matrix.
 * `Matrix.map_vecMulVec`: a multiplicative map sends an outer product to the outer product of the
   images of the vectors.
+* `Matrix.map_sub_one_vecMulVec`: an additive map preserves subtraction of a fixed row
+  from every row of a matrix.
 * `Matrix.vecMulVec_apply_mul_vecMulVec_apply`: the `2 × 2` minors of an outer product vanish.
 * `Matrix.eq_vecMulVec_of_isUnit_apply`: conversely, a matrix with vanishing `2 × 2` minors and a
   unit entry `A i j` is the outer product of its column `j` and its row `i` divided by `A i j`.
@@ -139,6 +148,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
+* `NonUnitalRingHomClass.map_mulVec_comp`: for a matrix with finitely many columns and a
+  nonunital ring homomorphism `f` between nonassociative semirings,
+  `M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v)`.
 * `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
   `B.map f *ᵥ (A.map f *ᵥ z) = z` for a ring homomorphism `f`.
 * `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
@@ -263,15 +275,26 @@ theorem left_ne_zero_of_mul_ne_zero {A : Matrix m n K} {B : Matrix n p K} (h : A
 theorem right_ne_zero_of_mul_ne_zero {A : Matrix m n K} {B : Matrix n p K} (h : A * B ≠ 0) :
     B ≠ 0 := fun hB ↦ h (by simp [hB])
 
+/-- The rows `e₁` of `A *ᵥ w` can be computed through the columns `e₂` alone, when `e₂` is
+injective and the rows `e₁` of `A` vanish outside its range. -/
+theorem submatrix_mulVec_of_injective {l o : Type*} [Fintype o] (A : Matrix m n K) (w : n → K)
+    (e₁ : l → m) (e₂ : o → n) (he₂ : Function.Injective e₂)
+    (hA : ∀ i j, A (e₁ i) j ≠ 0 → j ∈ Set.range e₂) :
+    A.submatrix e₁ e₂ *ᵥ (w ∘ e₂) = (A *ᵥ w) ∘ e₁ := by
+  ext i
+  exact Fintype.sum_of_injective e₂ he₂ _ _
+    (fun j hj ↦ by simp [not_ne_iff.mp (mt (hA i j) hj)]) fun _ ↦ rfl
+
 /-- The rows `e₁` and columns `e₃` of a matrix product can be computed through the inner indices
 `e₂` alone, when `e₂` is injective and the rows `e₁` of the left factor vanish outside its range.
-For a bijective `e₂` this is `Matrix.submatrix_mul`. -/
+For a bijective `e₂` this is `Matrix.submatrix_mul`. This is
+`Matrix.submatrix_mulVec_of_injective` for each column of the right factor. -/
 theorem submatrix_mul_of_injective {l o q : Type*} [Fintype o] (A : Matrix m n K)
     (B : Matrix n p K) (e₁ : l → m) (e₂ : o → n) (e₃ : q → p) (he₂ : Function.Injective e₂)
     (hA : ∀ i j, A (e₁ i) j ≠ 0 → j ∈ Set.range e₂) :
     (A * B).submatrix e₁ e₃ = A.submatrix e₁ e₂ * B.submatrix e₂ e₃ :=
-  ext fun i k ↦ (Fintype.sum_of_injective e₂ he₂ _ _
-    (fun j hj ↦ by simp [not_ne_iff.mp (mt (hA i j) hj)]) fun _ ↦ rfl).symm
+  ext fun i k ↦
+    (congrFun (submatrix_mulVec_of_injective A (fun j ↦ B j (e₃ k)) e₁ e₂ he₂ hA) i).symm
 
 /-- The rows `e₁` and columns `e₃` of a matrix product can be computed through the inner indices
 `e₂` alone, when `e₂` is injective and the columns `e₃` of the right factor vanish outside its
@@ -282,6 +305,17 @@ theorem submatrix_mul_of_injective_right {l o q : Type*} [Fintype o] (A : Matrix
     (A * B).submatrix e₁ e₃ = A.submatrix e₁ e₂ * B.submatrix e₂ e₃ :=
   ext fun i k ↦ (Fintype.sum_of_injective e₂ he₂ _ _
     (fun j hj ↦ by simp [not_ne_iff.mp (mt (hB j k) hj)]) fun _ ↦ rfl).symm
+
+/-- If the rows satisfying `r` of a matrix `A` vanish at the columns not satisfying `s`, then the
+entries satisfying `r` of `A *ᵥ w` are computed by the block of `A` on `r` and `s` from the entries
+satisfying `s` of `w`. This is `Matrix.submatrix_mulVec_of_injective` for the inclusions of
+subtypes. -/
+theorem submatrix_val_mulVec_of_forall {r : m → Prop} {s : n → Prop} [Fintype {j // s j}]
+    (A : Matrix m n K) (w : n → K) (hA : ∀ i j, r i → ¬s j → A i j = 0) :
+    A.submatrix (Subtype.val : {i // r i} → m) (Subtype.val : {j // s j} → n) *ᵥ
+        (w ∘ Subtype.val) = (A *ᵥ w) ∘ Subtype.val :=
+  submatrix_mulVec_of_injective A w _ _ Subtype.val_injective fun i j hij ↦
+    ⟨⟨j, by_contra fun hsj ↦ hij (hA i j i.property hsj)⟩, rfl⟩
 
 /-- The rows satisfying `r` of a matrix product can be computed through the inner indices
 satisfying `s` alone, when the rows satisfying `r` of the left factor vanish at the inner indices
@@ -457,6 +491,15 @@ theorem map_vecMulVec {F α β m n : Type*} [Mul α] [Mul β] [FunLike F α β] 
   ext
   simp [vecMulVec_apply]
 
+/-- An additive map applied to the entries of the rank-one perturbation `A - vecMulVec 1 b`
+gives `A.map f - vecMulVec 1 (f ∘ b)`. -/
+theorem map_sub_one_vecMulVec {F R S m n : Type*} [AddGroup R] [SubtractionMonoid S]
+    [MulOneClass R] [MulOneClass S] [FunLike F R S] [AddMonoidHomClass F R S] (f : F)
+    (A : Matrix m n R) (b : n → R) :
+    (A - vecMulVec 1 b).map f = A.map f - vecMulVec 1 (f ∘ b) := by
+  ext i j
+  simp
+
 /-- The `2 × 2` minors of an outer product vanish. -/
 theorem vecMulVec_apply_mul_vecMulVec_apply {α m n : Type*} [CommSemigroup α] (u : m → α)
     (v : n → α) (i k : m) (j l : n) :
@@ -472,6 +515,32 @@ theorem eq_vecMulVec_of_isUnit_apply {α m n : Type*} [CommMonoid α] {A : Matri
   ext k l
   rw [vecMulVec_apply, col_apply, Pi.smul_apply, row_apply, smul_eq_mul, mul_left_comm,
     hA k j i l, mul_left_comm, h.val_inv_mul, mul_one]
+
+/-- Equal nonzero outer products determine both factors up to reciprocal scaling. -/
+theorem exists_smul_of_vecMulVec_eq {K m n : Type*} [CommGroupWithZero K]
+    {u u' : m → K} {v v' : n → K} (hne : vecMulVec u v ≠ 0)
+    (e : vecMulVec u v = vecMulVec u' v') :
+    ∃ c : K, c ≠ 0 ∧ u' = c • u ∧ v = c • v' := by
+  obtain ⟨hu₀, hv₀⟩ := not_or.mp (mt vecMulVec_eq_zero.mpr hne)
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hu₀
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hv₀
+  simp only [Pi.zero_apply] at hi hj
+  have he (k : m) (l : n) : u k * v l = u' k * v' l := by
+    simpa only [vecMulVec_apply] using congrArg (fun A => A k l) e
+  have hj' : v' j ≠ 0 := by
+    intro hz
+    exact mul_ne_zero hi hj ((he i j).trans (by rw [hz, mul_zero]))
+  let c := v j / v' j
+  have hu : u' = c • u := by
+    funext k
+    apply mul_right_cancel₀ hj'
+    rw [← he, Pi.smul_apply, smul_eq_mul, mul_comm c, mul_assoc,
+      show c * v' j = v j from div_mul_cancel₀ _ hj']
+  refine ⟨c, div_ne_zero hj hj', hu, ?_⟩
+  funext l
+  apply mul_left_cancel₀ hi
+  rw [he, hu, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_comm c (u i),
+    mul_assoc]
 
 /-- A matrix product is the sum, over the inner index `k`, of the outer products of column `k` of
 the left factor and row `k` of the right factor. -/
@@ -637,6 +706,17 @@ theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [Comm
     Vᵀ.map f * Uᵀ.map f = 1 := by
   rw [← Matrix.map_mul, ← transpose_mul, h, transpose_one,
     Matrix.map_one _ (map_zero f) (map_one f)]
+
+omit [DecidableEq n] in
+/-- Matrix-vector multiplication commutes with a map preserving addition, zero and multiplication.
+This extends `RingHom.map_mulVec` to nonunital maps and gives an equality of vectors.
+Use it explicitly to move the map across a matrix-vector product in either direction. -/
+theorem _root_.NonUnitalRingHomClass.map_mulVec_comp {R S F m : Type*}
+    [NonUnitalNonAssocSemiring R] [NonUnitalNonAssocSemiring S] [FunLike F R S]
+    [NonUnitalRingHomClass F R S] (f : F)
+    (M : Matrix m n R) (v : n → R) : M.map f *ᵥ (f ∘ v) = f ∘ (M *ᵥ v) := by
+  funext i
+  simp only [Matrix.mulVec, dotProduct, Function.comp_apply, Matrix.map_apply, map_sum, map_mul]
 
 /-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
 cancel on vectors: `B.map f *ᵥ (A.map f *ᵥ z) = z`. -/

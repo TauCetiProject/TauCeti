@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.Invertible
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Fintype.Fin
 public import Mathlib.Data.Multiset.Range
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Data.List.Permutation
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -18,10 +21,12 @@ the image of `Multiset.range n` under `g` (`Fin.univ_val_map_eq_map_range`). Thi
 analogue of `Fin.prod_univ_eq_prod_range`, and lets a statement about a family indexed by `Fin n`
 be compared with one about an initial segment of `ℕ` without passing through lists. The multiset
 of values of a family indexed by `Fin (m + n)` splits into those of its first `m` and its last `n`
-entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`. The final
-segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`), and the elements of
-`Fin (n + 1)` satisfying a predicate are counted by splitting off the last index
-(`Fin.card_filter_univ_castSucc`). A filtered count over `S : Finset (Fin (n + 1))` splits at the
+entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`. A pair has multiset
+of values `{a, b}` exactly when it is `![a, b]` or `![b, a]` (`Fin.univ_val_map_eq_pair_iff`). The
+final segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`), and the
+elements of `Fin (n + 1)` satisfying a predicate are counted by splitting off the last index
+(`Fin.card_filter_univ_castSucc`). So appending an entry to a tuple enlarges the fibre over that
+entry by one (`Fin.card_fiber_snoc`). A filtered count over `S : Finset (Fin (n + 1))` splits at the
 index `0` (`Finset.card_filter_eq_ite_add_card_filter_succ`).
 
 If the cast of `n` is a unit, so is the cast of the cardinality of `Fin n`
@@ -52,6 +57,13 @@ theorem univ_val_map_add {α : Type*} {m n : ℕ} (f : Fin (m + n) → α) :
       Finset.univ.val.map (fun j : Fin n ↦ f (j.natAdd m)) := by
   simp [univ_val_map, List.ofFn_add, castAdd]
 
+/-- A pair `f : Fin 2 → α` has multiset of values `{a, b}` exactly when it is `![a, b]` or
+`![b, a]`. -/
+theorem univ_val_map_eq_pair_iff {α : Type*} {f : Fin 2 → α} {a b : α} :
+    Finset.univ.val.map f = {a, b} ↔ f = ![a, b] ∨ f = ![b, a] := by
+  have h : ({a, b} : Multiset α) = ([a, b] : List α) := by simp [← Multiset.cons_coe]
+  simp [h, univ_val_map, List.ofFn_succ, List.perm_pair, funext_iff, forall_fin_two]
+
 /-- In `Fin n`, the number of elements `i` with `k ≤ i` is `n - k`. -/
 theorem card_filter_le_val (n k : ℕ) : #{i : Fin n | k ≤ (i : ℕ)} = n - k := by
   have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin n)))
@@ -76,6 +88,14 @@ theorem card_filter_univ_castSucc {n : ℕ} (p : Fin (n + 1) → Prop) [Decidabl
     filter_congr fun x _ => (congrArg p (castSuccEmb_apply x)).to_iff
   rw [hfilter]
   split_ifs <;> simp
+
+/-- Appending `c` to a tuple `g` adds one to the size of the fibre over `c`, and does not change the
+sizes of the other fibres. -/
+theorem card_fiber_snoc {β : Type*} [DecidableEq β] {n : ℕ} (g : Fin n → β) (b c : β) :
+    Nat.card {i // Fin.snoc (α := fun _ => β) g c i = b} =
+      Nat.card {i // g i = b} + if c = b then 1 else 0 := by
+  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter_univ_castSucc,
+    snoc_castSucc, snoc_last]
 
 /-- Split a filtered count over `S : Finset (Fin (n + 1))` at the index `0`. -/
 theorem _root_.Finset.card_filter_eq_ite_add_card_filter_succ {n : ℕ} (S : Finset (Fin (n + 1)))

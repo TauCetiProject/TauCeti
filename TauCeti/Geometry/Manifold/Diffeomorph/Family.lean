@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+public import Mathlib.Geometry.Manifold.VectorField.Pullback
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Data.Set.InjOnUnion
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Immersion.Family
 import TauCeti.Topology.Compactness.Injectivity
 
@@ -80,6 +83,8 @@ source manifolds to apply the inverse function theorem at every point of `P × M
   near `p₀` the whole slice lies in `W`.
 * `Diffeomorph.contMDiff_symm_family`: the inverses of a jointly `C^n` family of diffeomorphisms
   form a jointly `C^n` family; `Diffeomorph.contDiff_symm_family` is the same for normed spaces.
+* `Diffeomorph.contMDiff_mpullback_family`: the pullbacks of a `C^k` vector field along a jointly
+  `C^n` family of diffeomorphisms form a jointly `C^k` family, for `k + 1 ≤ n`.
 * `Diffeomorph.prodCongrRight`, `Diffeomorph.prodCongrLeft`: the diffeomorphisms
   `(p, x) ↦ (p, f p x)` and `(x, p) ↦ (f p x, p)` of a jointly `C^n` family `f`.
 * `TauCeti.exists_contMDiff_inverse_slices_of_deriv_pos`: the inverses of a jointly `C^n` family of
@@ -373,6 +378,24 @@ theorem contMDiff_symm_family (hf : ContMDiff (I'.prod I) J n fun z : P × M ↦
     calc Φ.symm z = Φ.symm (Φ (e.symm z)) := by rw [h]
       _ = e.symm z := Φ.symm_apply_apply _
   exact (contMDiff_snd.comp Φ.symm.contMDiff).congr fun z ↦ by simp [hΦ, e]
+
+/-- **The pullbacks of a vector field along a smooth family of diffeomorphisms form a smooth
+family.** If `(p, x) ↦ f p x` is `C^n` on `P × M` and the vector field `V` on `N` is `C^k`, with
+`k + 1 ≤ n`, then `(p, x) ↦ ((f p)^* V) x` is `C^k` on `P × M`. -/
+theorem contMDiff_mpullback_family [IsManifold I 1 M] [IsManifold J 1 N] {k : ℕ∞ω}
+    (hf : ContMDiff (I'.prod I) J n fun z : P × M ↦ f z.1 z.2) {V : Π y : N, TangentSpace J y}
+    (hV : ContMDiff J J.tangent k fun y ↦ (⟨y, V y⟩ : TangentBundle J N)) (hkn : k + 1 ≤ n) :
+    ContMDiff (I'.prod I) I.tangent k fun z : P × M ↦
+      (⟨z.2, VectorField.mpullback I J (f z.1) V z.2⟩ : TangentBundle I M) := by
+  have hn : 1 ≤ n := le_add_self.trans hkn
+  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  -- The pullback at `x` is the image of `V (f p x)` under the differential of `(f p)⁻¹`.
+  refine ((ContMDiff.contMDiff_tangentMap_family (f := fun p ↦ (f p).symm)
+    (contMDiff_symm_family hf hn) hkn).comp
+      (contMDiff_fst.prodMk (hV.comp (hf.of_le (le_self_add.trans hkn))))).congr fun ⟨p, x⟩ ↦ ?_
+  rw [← (f p).tangentMap_symm_apply hn0 ⟨x, VectorField.mpullback I J (f p) V x⟩]
+  exact congrArg (tangentMap J I (f p).symm)
+    (congrArg (Bundle.TotalSpace.mk (f p x)) ((f p).mfderiv_apply_mpullback hn0 V x))
 
 /-- **The inverses of a smooth family of diffeomorphisms of normed spaces form a smooth family.**
 If `(p, x) ↦ f p x` is `C^n` on `E' × E`, `1 ≤ n`, then so is `(p, y) ↦ (f p)⁻¹ y` on `E' × F`.

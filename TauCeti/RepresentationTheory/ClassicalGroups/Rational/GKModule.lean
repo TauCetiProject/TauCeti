@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Complex
 public import TauCeti.RepresentationTheory.ClassicalGroups.Differential.Basic
 public import TauCeti.RepresentationTheory.GKModule.Compatible
-public import TauCeti.RepresentationTheory.GKModule.Irreducible
+public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 public import TauCeti.Algebra.Lie.Orthogonal.ComplexAd
 import TauCeti.RepresentationTheory.ClassicalGroups.Differential.Analytic
 
@@ -119,10 +119,8 @@ def gkModule : GKModule (orthogonalAd (Fin n)) (hρ.GKSpace s) where
         Matrix (Fin n) (Fin n) ℂ) = (orthogonalComplexMatrix g : Matrix (Fin n) (Fin n) ℂ)ᵀ := by
       ext i j
       simp [← map_inv]
-    have htr : (orthogonalAd (Fin n) g X).trace = X.trace := by
-      rw [orthogonalAd_apply, ← hinv, ← Unitary.val_toUnits_apply, trace_units_conj]
     refine (hρ.gkSpaceEquiv s).injective ?_
-    simp only [MonoidHom.comp_apply, gkSpaceEquiv_lie, htr]
+    simp only [MonoidHom.comp_apply, gkSpaceEquiv_lie, trace_orthogonalAd]
     have h := hρ.apply_differential_apply (Unitary.toUnits (orthogonalComplexMatrix g)) X
       (hρ.gkSpaceEquiv s v)
     rw [hinv, Unitary.val_toUnits_apply, ← orthogonalAd_apply] at h

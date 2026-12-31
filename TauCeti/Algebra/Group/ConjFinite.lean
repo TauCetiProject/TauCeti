@@ -12,16 +12,19 @@ public import Mathlib.GroupTheory.ClassEquation
 # Sizes of conjugacy classes
 
 Two elementary facts about the carrier of a conjugacy class: the class of the identity is the
-singleton `{1}`, and every finite class has positive size. The class equation then counts the
-conjugacy classes of a finite group whose noncentral classes all have two elements, as happens for
-groups `G` with a central element `ε` of order two such that every noncentral `x` is conjugate to
-`ε * x` and to nothing else: there are `(|G| + |Z(G)|) / 2` classes.
+singleton `{1}`, and every finite class has positive size. A sum over a finite monoid of a function
+of the conjugacy class is a sum over the classes weighted by their sizes. The class equation then
+counts the conjugacy classes of a finite group whose noncentral classes all have two elements, as
+happens for groups `G` with a central element `ε` of order two such that every noncentral `x` is
+conjugate to `ε * x` and to nothing else: there are `(|G| + |Z(G)|) / 2` classes.
 
 ## Main results
 
 * `ConjClasses.carrier_mk_one`: the class of `1` is `{1}`, with its counting form
   `ConjClasses.card_carrier_mk_one`.
 * `ConjClasses.card_carrier_pos`: a finite conjugacy class has positive size.
+* `ConjClasses.sum_comp_mk`: a sum over a finite monoid of a function of the conjugacy class is
+  the sum over the classes, each counted as often as its size.
 * `ConjClasses.sum_card_carrier_eq_card`: the classes contained in a set closed under conjugacy
   partition it, so their sizes add up to its size.
 * `ConjClasses.natCard_eq_natCard_center_add_ncard_noncenter`: when a group has finitely many
@@ -57,6 +60,16 @@ theorem card_carrier_pos (C : ConjClasses G) [Finite C.carrier] : 0 < Nat.card C
   obtain ⟨g, rfl⟩ := C.exists_rep
   have : Nonempty (ConjClasses.mk g).carrier := ⟨⟨g, mem_carrier_mk⟩⟩
   exact Nat.card_pos
+
+/-- **A sum grouped by conjugacy class**: a function of the conjugacy class of an element is summed
+over a finite monoid by summing over the classes `C`, with the class sizes as multiplicities. -/
+theorem sum_comp_mk {M : Type*} [AddCommMonoid M] [Fintype G] [Fintype (ConjClasses G)]
+    (f : ConjClasses G → M) :
+    ∑ g : G, f (ConjClasses.mk g) = ∑ C : ConjClasses G, Nat.card C.carrier • f C := by
+  classical
+  simp_rw [Finset.sum_comp f ConjClasses.mk, Finset.image_univ_of_surjective mk_surjective,
+    carrier_eq_preimage_mk, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp
 
 open scoped Classical in
 /-- **A set closed under conjugacy is the disjoint union of the classes it contains**: in a finite

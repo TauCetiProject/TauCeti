@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
 public import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
@@ -37,6 +38,8 @@ Extending the test function read from `s` back through the chart gives `ρ s`
 ## Main declarations
 
 * `TauCeti.BundleChartCutoff`: a chart, a frame over its source and a test function on its target.
+* `TauCeti.SectionChartCutoff`: the bundle chart cutoffs reading distributional sections of a
+  bundle over a manifold modelled on `ℝⁿ`.
 * `TauCeti.BundleChartCutoff.support` and `TauCeti.BundleChartCutoff.tsupport`: where the
   cutoff does not vanish, and its closed support, read on `M`.
 * `TauCeti.BundleChartCutoff.localization`: the cut-off component `ψ T_v` of a functional `T`.
@@ -82,6 +85,25 @@ structure BundleChartCutoff extends ChartTestData I F V ⊤ where
   cutoff : 𝓓(⟨chart.target, chart.open_target⟩, ℂ)
 
 end Structure
+
+section SectionChartCutoff
+
+variable (n : ℕ) (M : Type*) [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
+  (E : M → Type*) [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle V E] [VectorBundle ℝ V E]
+
+/-- A **section chart cutoff** for the bundle `E`: a chart of `M`, a frame of the dual-density
+bundle `Hom(E, |Λ|)` over its source, and a complex test function on the chart target. It reads
+distributional sections of `E` as tempered distributions on `ℝⁿ`
+(`TauCeti.BundleChartCutoff.localization`). -/
+abbrev SectionChartCutoff :=
+  BundleChartCutoff 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
+    (fun x : M ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
+
+end SectionChartCutoff
 
 namespace BundleChartCutoff
 
@@ -233,7 +255,7 @@ theorem localization_apply_of_forall (v : F) (T : BundleTest I F V →L_c[ℝ] �
         ℂ) := by
   rw [localization_apply, cutoffTempered_apply _ _ (χ := TestFunction.postcompCLM (𝕜 := ℝ)
     ofRealCLM τ) fun y ↦ by simpa using hτ y, complexPairing_postcompCLM_ofRealCLM,
-    Bundle.Trivialization.chartComponent_apply]
+    Bundle.Trivialization.chartComponent_apply, coe_algebraMap]
 
 end Localization
 

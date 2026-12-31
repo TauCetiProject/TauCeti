@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Fourier.FourierTransform
+public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Average
@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Mollifier
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -194,5 +193,13 @@ theorem ae_norm_symbol_le_of_fourierInv_bound (hp : p ≠ 0) (hm : LocallyIntegr
     ∀ᵐ ξ, ‖m ξ‖ ≤ C := by
   filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_average_ball_norm_sub volume hm] with ξ hξ
   exact norm_symbol_le_of_fourierInv_bound_of_tendsto_average_norm_sub hp hm h hξ
+
+/-- At every positive exponent, a multiplier bound controls the operator norm of a
+Bochner measurable symbol outside a single null set. -/
+theorem FourierMultiplierBound.ae_norm_le (h : FourierMultiplierBound p m C) (hp : p ≠ 0)
+    (hm : AEStronglyMeasurable m volume) : ∀ᵐ ξ, ‖m ξ‖ ≤ C :=
+  ae_norm_symbol_le_of_fourierInv_bound hp
+    ((h.isFourierSymbol.memLp_top hm).locallyIntegrable le_top)
+    (fun _ ha hap _ ↦ (h.memLp_and_eLpNorm_le ha hap).2)
 
 end TauCeti

@@ -42,6 +42,10 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
   contains the constant field of `K`.
 * `ValuationSubring.valuation_natCast_eq_one_iff`: a natural number has valuation `1` at `O`
   exactly when the residue characteristic does not divide it.
+* `ValuationSubring.valuation_natCast_lt_one`: the residue characteristic has valuation less
+  than `1`.
+* `Valuation.map_intCast_eq_one_of_residueField_intCast_ne_zero`: an integer that is nonzero in
+  the residue field of a valuation has valuation `1`.
 * `Valuation.eq_zero_of_intCast_lt_one`: if the residue characteristic is `0`, then no nonzero
   integer has valuation less than `1`.
 * `ValuationSubring.ringChar_residueField_eq_iff_valuation_lt_one`: a prime is the residue
@@ -75,6 +79,13 @@ open IsLocalRing
 
 namespace Valuation
 
+/-- An integer that is nonzero in the residue field of a valuation has valuation `1`. -/
+theorem map_intCast_eq_one_of_residueField_intCast_ne_zero {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {n : ℤ}
+    (hn : (n : ResidueField v.valuationSubring) ≠ 0) : v n = 1 := by
+  rw [← map_intCast (residue v.valuationSubring), residue_ne_zero_iff_isUnit] at hn
+  simpa using (valuationSubring.integers v).one_of_isUnit hn
+
 /-- If the residue field of a valuation has characteristic zero, then no nonzero integer is in
 the maximal ideal. -/
 theorem eq_zero_of_intCast_lt_one {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
@@ -97,6 +108,12 @@ not divide `n`. -/
 theorem valuation_natCast_eq_one_iff {n : ℕ} :
     O.valuation n = 1 ↔ ¬ ringChar (ResidueField O) ∣ n := by
   rw [← isUnit_natCast_iff_not_dvd, O.valuation_eq_one_iff, ← map_natCast O.subtype, coe_subtype]
+
+/-- If the residue field has characteristic `p`, then `p` has valuation less than `1`. -/
+theorem valuation_natCast_lt_one (p : ℕ) [CharP (ResidueField O) p] : O.valuation (p : K) < 1 := by
+  have : (p : O) ∈ maximalIdeal O := by
+    rw [← residue_eq_zero_iff, map_natCast, CharP.cast_eq_zero]
+  simpa using (O.valuation_lt_one_iff _).1 this
 
 /-- A prime `q` is the characteristic of the residue field of a valuation subring `O` exactly when
 its valuation is less than `1`, that is when `q` lies in the maximal ideal of `O`. -/

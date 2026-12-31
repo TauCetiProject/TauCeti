@@ -5,17 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.Algebra.Group.Action.Faithful
 public import Mathlib.Algebra.Group.Subgroup.Actions
+public import TauCeti.Algebra.GroupAction.TypeTags
+import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.Basic.IsEmpty.Basic
+import Mathlib.GroupTheory.Perm.Support.Disjoint
 
 /-!
 # Faithful actions
 
-Three facts on faithful actions (`FaithfulSMul`). A type on which a type with at least two
-elements acts faithfully is not empty. A subgroup of a subgroup that acts faithfully acts
-faithfully. In any semigroup `R` whose left regular action on itself is faithful
-(`FaithfulSMul R R`), a left identity exists if and only if a two-sided identity exists.
+Five facts on faithful actions (`FaithfulSMul`). A type on which a type with at least two
+elements acts faithfully is not empty. Two elements of a group
+acting faithfully commute if each point is fixed by one of them. A subgroup of a subgroup that acts
+faithfully acts faithfully. In any semigroup `R` whose left regular action on itself is faithful
+(`FaithfulSMul R R`), a left identity exists if and only if a two-sided identity exists. A group
+which acts faithfully on an additive monoid `A` embeds in the automorphism group of
+`Multiplicative A`.
 
 ## Main results
 
@@ -23,10 +30,14 @@ faithfully. In any semigroup `R` whose left regular action on itself is faithful
   types.
 * `FaithfulSMul.subsingleton`: a type acting faithfully on a type with at most one element has at
   most one element.
+* `FaithfulSMul.commute_of_smul_eq_self_or_smul_eq_self`: for a faithful group action, elements with
+  disjoint supports commute.
 * `Subgroup.faithfulSMul_of_le`: a subgroup contained in a subgroup that acts faithfully acts
   faithfully. For a subgroup of a group that acts faithfully, Mathlib has an instance.
 * `FaithfulSMul.exists_left_identity_iff`: in a semigroup with `FaithfulSMul R R`, a left identity
   exists if and only if a two-sided identity exists.
+* `MulDistribMulAction.toMulAut_multiplicative_injective`: a faithful distributive action on `A` is
+  an injective homomorphism to the automorphisms of `Multiplicative A`.
 -/
 
 public section
@@ -49,6 +60,14 @@ theorem subsingleton (M α : Type*) [SMul M α] [Subsingleton α] [FaithfulSMul 
     Subsingleton M :=
   ⟨fun _ _ ↦ eq_of_smul_eq_smul fun _ : α ↦ Subsingleton.elim _ _⟩
 
+/-- For a faithful group action, elements with disjoint supports commute. -/
+theorem commute_of_smul_eq_self_or_smul_eq_self {G α : Type*} [Group G] [MulAction G α]
+    [FaithfulSMul G α] {g h : G} (hgh : ∀ x : α, g • x = x ∨ h • x = x) : Commute g h := by
+  have hd : (MulAction.toPerm g : Equiv.Perm α).Disjoint (MulAction.toPerm h) := fun x ↦ by
+    simpa only [MulAction.toPerm_apply] using hgh x
+  refine eq_of_smul_eq_smul (α := α) fun x ↦ ?_
+  simpa [mul_smul] using congr($(hd.commute.eq) x)
+
 /-- In a semigroup whose left regular action is faithful, a left identity exists if and only if a
 two-sided identity exists. -/
 theorem exists_left_identity_iff {R : Type*} [Semigroup R] [FaithfulSMul R R] :
@@ -70,3 +89,12 @@ theorem Subgroup.faithfulSMul_of_le {G α : Type*} [Group G] [MulAction G α] {H
     have hK : Subgroup.inclusion h h₁ = Subgroup.inclusion h h₂ :=
       eq_of_smul_eq_smul fun a : α ↦ by simpa [Subgroup.smul_def] using hh a
     exact Subgroup.inclusion_injective h hK
+
+/-- A group `G` acting faithfully and distributively on an additive monoid `A` embeds in the
+automorphism group of `Multiplicative A`. -/
+theorem MulDistribMulAction.toMulAut_multiplicative_injective {G A : Type*} [Group G]
+    [AddMonoid A] [DistribMulAction G A] [FaithfulSMul G A] :
+    Function.Injective (MulDistribMulAction.toMulAut G (Multiplicative A)) := fun _ _ h ↦
+  FaithfulSMul.eq_of_smul_eq_smul fun x : A ↦ Multiplicative.ofAdd.injective <| by
+    simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+      ← Multiplicative.ofAdd_smul] using DFunLike.congr_fun h (Multiplicative.ofAdd x)

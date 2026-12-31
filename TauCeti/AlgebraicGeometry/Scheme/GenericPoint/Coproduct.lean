@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-public import TauCeti.Topology.NoetherianSpace.Decomposition
+public import TauCeti.Topology.NoetherianSpace.Basic
 
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 import Mathlib.AlgebraicGeometry.Properties
@@ -24,7 +24,8 @@ import TauCeti.Topology.Sober
 For an arbitrary scheme, its scheme of generic points is the disjoint union of the spectra of
 the residue fields at its component-generic points. Its structural morphism is a dominant
 monomorphism, and the pullback along a morphism has image the points mapping to component-generic
-points. The generic-point scheme is normal and discrete. When the structural morphism is
+points. The generic-point scheme is normal and discrete, and for an irreducible scheme it is
+integral with a single point. When the structural morphism is
 quasi-compact, it is affine, so we can take the relative normalization in these residue fields.
 This holds when the scheme has finitely many irreducible components, and when it is locally
 Noetherian.
@@ -69,6 +70,11 @@ instance (X : Scheme.{u}) [IrreducibleSpace X] (x : genericPoints X) :
   let : Unique (genericPoints X) := uniqueOfSubsingleton x
   rw [Subsingleton.elim x default, ← coproductUniqueIso_inv]
   infer_instance
+
+/-- The generic-point scheme of an irreducible scheme is integral, being the spectrum of a field. -/
+instance (X : Scheme.{u}) [IrreducibleSpace X] : IsIntegral X.genericPointScheme :=
+  let η : genericPoints X := ⟨genericPoint X, by simp [genericPoints_eq_singleton]⟩
+  .of_isIso (Sigma.ι (fun x : genericPoints X ↦ Spec (X.residueField x)) η)
 
 /-- The canonical morphism from the scheme of generic points to the original scheme. -/
 noncomputable def fromGenericPointScheme (X : Scheme.{u}) : X.genericPointScheme ⟶ X :=
@@ -124,6 +130,10 @@ instance (X : Scheme.{u}) : IsNormalScheme X.genericPointScheme :=
 /-- The generic-point scheme has the discrete topology, even with infinitely many components. -/
 instance (X : Scheme.{u}) : DiscreteTopology X.genericPointScheme :=
   (sigmaMk _).discreteTopology
+
+/-- The generic-point scheme of an irreducible scheme has a single point. -/
+instance (X : Scheme.{u}) [IrreducibleSpace X] : Subsingleton X.genericPointScheme :=
+  subsingleton_of_preconnected_totallyDisconnected
 
 /-- A scheme with finitely many irreducible components has a finite generic-point scheme
 as a space. -/

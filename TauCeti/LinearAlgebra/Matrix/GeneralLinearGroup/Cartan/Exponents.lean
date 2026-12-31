@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.Algebra.BigOperators.ZPow
@@ -41,6 +42,9 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
   coset of `diag(π^(g.cartanExponents R))` for any uniformizer `ϖ`.
 * `Matrix.GeneralLinearGroup.cartanExponents_eq_comp_sort_of_mem_doubleCoset`: the exponents of an
   element of the double coset of `diag(π^a)` are the entries of `a` in increasing order.
+* `Matrix.GeneralLinearGroup.apply_eq_apply_diagGL_zpow_cartanExponents` and
+  `Matrix.GeneralLinearGroup.eq_of_apply_diagGL_zpow_eq`: a function which is bi-invariant under
+  `GLₙ(R)` is determined by its values at the matrices `diag(π^a)` with `a` monotone.
 * `Matrix.GeneralLinearGroup.cartanExponents_mul_map_left`,
   `Matrix.GeneralLinearGroup.cartanExponents_mul_map_right`,
   `Matrix.GeneralLinearGroup.cartanExponents_one`,
@@ -49,6 +53,7 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
 * `Matrix.GeneralLinearGroup.cartanExponents_eq_zero_iff` and
   `Matrix.GeneralLinearGroup.cartanExponents_nonneg_iff`: vanishing iff `g ∈ GLₙ(R)`, and
   nonnegativity iff `g` has all entries in `R`.
+* `Matrix.GeneralLinearGroup.forall_cartanExponents_le_iff`: a denominator bound for the inverse.
 * `Matrix.GeneralLinearGroup.cartanExponents_inv`: inversion negates and reverses the exponents.
 * `Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents`: the determinant
   is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`.
@@ -130,6 +135,29 @@ theorem exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map (hϖ : Irreducible
   obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
   exact ⟨x, y, hg⟩
+
+/-- **Cartan decomposition**: a function on `GLₙ(K)` which is bi-invariant under the image of
+`GLₙ(R)` takes the same value at `g` as at `diag(π^(g.cartanExponents R))`, for any uniformizer `ϖ`
+of `R` with image `π` in `Kˣ`. -/
+theorem apply_eq_apply_diagGL_zpow_cartanExponents (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    {X : Type*} {f : GL (Fin n) K → X}
+    (hf : (map (n := Fin n) (algebraMap R K)).range.BiInvariant f) (g : GL (Fin n) K) :
+    f g = f (GeneralLinearGroup.diagonal fun i ↦ π ^ g.cartanExponents R i) := by
+  obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
+  conv_lhs => rw [hg, hf.mul_right _ ⟨y, rfl⟩, hf.mul_left _ ⟨x, rfl⟩]
+
+/-- A function on `GLₙ(K)` which is bi-invariant under the image of `GLₙ(R)` is determined by its
+values at the diagonal matrices `diag(π^a)` with `a` monotone, for any uniformizer `ϖ` of `R` with
+image `π` in `Kˣ`. -/
+theorem eq_of_apply_diagGL_zpow_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    {X : Type*} {f f' : GL (Fin n) K → X}
+    (hf : (map (n := Fin n) (algebraMap R K)).range.BiInvariant f)
+    (hf' : (map (n := Fin n) (algebraMap R K)).range.BiInvariant f')
+    (h : ∀ a : Fin n → ℤ, Monotone a → f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) =
+      f' (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)) : f = f' :=
+  funext fun g ↦ by
+    rw [apply_eq_apply_diagGL_zpow_cartanExponents hϖ hπ hf,
+      apply_eq_apply_diagGL_zpow_cartanExponents hϖ hπ hf', h _ (monotone_cartanExponents g)]
 
 private theorem cartanExponents_mul_map_left_right (u v : GL (Fin n) R) (g : GL (Fin n) K) :
     (map (algebraMap R K) u * g * map (algebraMap R K) v).cartanExponents R =
@@ -313,6 +341,19 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
     (cartanExponents_eq_iff hϖ hπ _ _).mpr
       ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)), htarget⟩
   exact congrFun hvec i
+
+/-- An upper bound for the Cartan exponents is a denominator bound for the inverse. -/
+theorem forall_cartanExponents_le_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (g : GL (Fin n) K) {m : ℤ} :
+    (∀ i, g.cartanExponents R i ≤ m) ↔
+      ∀ i j, (π : K) ^ m * (g⁻¹).val i j ∈ Set.range (algebraMap R K) := by
+  have he := cartanExponents_nonneg_iff (R := R) (scalar (Fin n) (π ^ m) * g⁻¹)
+  simp only [cartanExponents_scalar_zpow_mul hϖ hπ, cartanExponents_inv, Units.val_mul,
+    coe_scalar, Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul, Matrix.smul_apply,
+    smul_eq_mul, Units.val_zpow_eq_zpow_val] at he
+  rw [← he]
+  simp only [neg_add_eq_sub, sub_nonneg]
+  exact Fin.rev_surjective.forall
 
 /-- Inversion preserves trivial Cartan type. -/
 @[simp] theorem cartanExponents_inv_eq_zero_iff (g : GL (Fin n) K) :

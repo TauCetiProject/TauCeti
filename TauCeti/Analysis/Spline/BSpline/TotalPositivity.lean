@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Spline.BSpline.KnotInsertion
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.ZeroBlock
+import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 
 /-!
 # Total positivity of the B-spline collocation matrix
@@ -58,8 +59,8 @@ block forces the minor to vanish (`Matrix.det_eq_zero_of_card_lt_card_add_card`)
 * `TauCeti.det_bSpline_collocation_pos_iff`: a collocation minor with strictly increasing sites
   and indices is positive if and only if its diagonal entries are positive.
 * `TauCeti.det_bSpline_collocation_ne_zero_iff`: the Schoenberg–Whitney theorem.
-* `TauCeti.existsUnique_sum_mul_bSpline_eq`: under the Schoenberg–Whitney condition, spline
-  interpolation at the sites is uniquely solvable.
+* `TauCeti.forall_existsUnique_sum_mul_bSpline_eq_iff`: spline interpolation at the sites is
+  uniquely solvable for all data if and only if the Schoenberg–Whitney condition holds.
 * `TauCeti.neg_one_pow_mul_inv_bSpline_collocation_nonneg`: the inverse of a collocation matrix
   has the checkerboard sign pattern.
 
@@ -411,20 +412,21 @@ theorem det_bSpline_collocation_ne_zero_iff (ht : Monotone t) (k N : ℕ) {τ : 
     |>.trans <| (det_bSpline_collocation_pos_iff ht k N hτ Fin.val_strictMono).trans <|
       forall_congr' fun _ ↦ (bSpline_nonneg ht k _ _).lt_iff_ne'
 
-/-- **Spline interpolation** (Schoenberg–Whitney). For a nondecreasing knot sequence and strictly
-increasing sites `τ 0 < ⋯ < τ (N - 1)` with `N_{r,k}(τ r) ≠ 0` for every `r`, and for all data
-`y`, exactly one spline `∑_{j < N} c_j N_{j,k}` takes the value `y r` at `τ r` for every `r`. -/
-theorem existsUnique_sum_mul_bSpline_eq (ht : Monotone t) (k N : ℕ) {τ : Fin N → ℝ}
-    (hτ : StrictMono τ) (h : ∀ r : Fin N, bSpline t k r (τ r) ≠ 0) (y : Fin N → ℝ) :
-    ∃! c : Fin N → ℝ, ∀ r, ∑ j, c j * bSpline t k j (τ r) = y r := by
+/-- **Unique solvability of spline interpolation** (Schoenberg–Whitney). For a nondecreasing knot
+sequence and strictly increasing sites `τ 0 < ⋯ < τ (N - 1)`, the following are equivalent: for all
+data `y` exactly one spline `∑_{j < N} c_j N_{j,k}` takes the value `y r` at `τ r` for every `r`;
+and `N_{r,k}(τ r) ≠ 0` for every `r`. -/
+theorem forall_existsUnique_sum_mul_bSpline_eq_iff (ht : Monotone t) (k N : ℕ) {τ : Fin N → ℝ}
+    (hτ : StrictMono τ) :
+    (∀ y : Fin N → ℝ, ∃! c : Fin N → ℝ, ∀ r, ∑ j, c j * bSpline t k j (τ r) = y r) ↔
+      ∀ r : Fin N, bSpline t k r (τ r) ≠ 0 := by
   set A := Matrix.of fun r j : Fin N ↦ bSpline t k j (τ r)
-  have hA : IsUnit A := (Matrix.isUnit_iff_isUnit_det A).2
-    (isUnit_iff_ne_zero.2 ((det_bSpline_collocation_ne_zero_iff ht k N hτ).2 h))
-  refine (existsUnique_congr fun c ↦ ?_).2 ((Function.bijective_iff_existsUnique A.mulVec).1
-    ⟨Matrix.mulVec_injective_iff_isUnit.2 hA, Matrix.mulVec_surjective_iff_isUnit.2 hA⟩ y)
-  rw [funext_iff]
-  refine forall_congr' fun r ↦ ?_
-  simp [A, Matrix.mulVec, dotProduct, mul_comm]
+  have hA (c y : Fin N → ℝ) : (∀ r, ∑ j, c j * bSpline t k j (τ r) = y r) ↔ A.mulVec c = y := by
+    simp [A, funext_iff, Matrix.mulVec, dotProduct, mul_comm]
+  simp only [hA]
+  rw [← Function.bijective_iff_existsUnique, ← Matrix.mulVec_injective_iff_bijective_of_card_eq rfl,
+    Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+  exact det_bSpline_collocation_ne_zero_iff ht k N hτ
 
 /-- **Checkerboard inverse of the collocation matrix.** For a nondecreasing knot sequence,
 nondecreasing sites `τ 0 ≤ ⋯ ≤ τ (p - 1)` and nondecreasing indices `ν 0 ≤ ⋯ ≤ ν (p - 1)`, the

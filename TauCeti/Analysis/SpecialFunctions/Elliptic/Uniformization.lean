@@ -9,12 +9,13 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Point
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Framed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
@@ -122,6 +123,8 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
 * `PeriodPair.smul_mk_weierstrassPoint`: the same rescaling as an isomorphism of pointed curves
   (`TauCeti.PointedWeierstrassCurve`), carrying `E_Λ` with the point of `z` to `E_{cΛ}` with the
   point of `c z`.
+* `PeriodPair.smul_mk_weierstrassPoint_weierstrassPoint`: the same for curves with an ordered pair
+  of points (`TauCeti.FramedWeierstrassCurve`).
 
 ## References
 
@@ -364,6 +367,22 @@ lemma weierstrassPoint_eq_zero_iff : L.weierstrassPoint z = 0 ↔ z ∈ L.lattic
   refine ⟨fun h ↦ by_contra fun hz ↦ ?_, L.weierstrassPoint_of_mem⟩
   rw [L.weierstrassPoint_of_notMem hz] at h
   exact Affine.Point.some_ne_zero _ h
+
+/-- The `x`-coordinate of the point of `z` is `℘(z)`, also at lattice points, where both are `0`. -/
+@[simp]
+lemma xCoord_weierstrassPoint (z : ℂ) : (L.weierstrassPoint z).xCoord = ℘[L] z := by
+  by_cases hz : z ∈ L.lattice
+  · rw [L.weierstrassPoint_of_mem hz, Affine.Point.xCoord_zero, L.weierstrassP_coe ⟨z, hz⟩]
+  · rw [L.weierstrassPoint_of_notMem hz, Affine.Point.xCoord_some]
+
+/-- The `y`-coordinate of the point of `z` is `℘'(z) / 2`, also at lattice points, where both are
+`0`. -/
+@[simp]
+lemma yCoord_weierstrassPoint (z : ℂ) : (L.weierstrassPoint z).yCoord = ℘'[L] z / 2 := by
+  by_cases hz : z ∈ L.lattice
+  · rw [L.weierstrassPoint_of_mem hz, Affine.Point.yCoord_zero, L.derivWeierstrassP_coe ⟨z, hz⟩,
+      zero_div]
+  · rw [L.weierstrassPoint_of_notMem hz, Affine.Point.yCoord_some]
 
 lemma weierstrassPoint_add_coe (z : ℂ) (l : L.lattice) :
     L.weierstrassPoint (z + l) = L.weierstrassPoint z := by
@@ -702,5 +721,19 @@ theorem smul_mk_weierstrassPoint (h : L'.lattice = (c • L).lattice) (z : ℂ) 
     (weierstrassCurve_eq_smul_of_lattice_eq h).symm ?_
   rw [← pointAddEquivOfLatticeEq_symm_weierstrassPoint h z]
   simp [pointAddEquivOfLatticeEq, TauCeti.PointedWeierstrassCurve.smul_point]
+
+/-- **Rescaling lattices is an isomorphism of framed curves.** If `Λ' = c Λ`, the change of
+variables with `u = c` and `r = s = t = 0` carries `E_Λ` with the points of `z` and `w` to `E_{Λ'}`
+with the points of `c z` and `c w`. -/
+theorem smul_mk_weierstrassPoint_weierstrassPoint (h : L'.lattice = (c • L).lattice) (z w : ℂ) :
+    (⟨c, 0, 0, 0⟩ : VariableChange ℂ) •
+        (⟨L.weierstrassCurve, L.weierstrassPoint z, L.weierstrassPoint w⟩ :
+          TauCeti.FramedWeierstrassCurve ℂ) =
+      ⟨L'.weierstrassCurve, L'.weierstrassPoint (c * z), L'.weierstrassPoint (c * w)⟩ :=
+  TauCeti.FramedWeierstrassCurve.ext_toPointed
+    (by simp only [TauCeti.FramedWeierstrassCurve.toPointedFst_smul,
+      TauCeti.FramedWeierstrassCurve.toPointedFst_mk, smul_mk_weierstrassPoint h])
+    (by simp only [TauCeti.FramedWeierstrassCurve.toPointedSnd_smul,
+      TauCeti.FramedWeierstrassCurve.toPointedSnd_mk, smul_mk_weierstrassPoint h])
 
 end PeriodPair

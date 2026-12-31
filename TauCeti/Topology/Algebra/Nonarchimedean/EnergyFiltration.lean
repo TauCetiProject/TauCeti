@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.LocallyConstant.Preconnected
+import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Energy filtrations of topological groups
@@ -48,6 +50,12 @@ cutoff but infinitely many may occur in all.
 * `TauCeti.IsEnergyFiltration.isOpen` and `TauCeti.IsEnergyFiltration.isClosed`: the members of
   the filtration are open and closed.
 * `TauCeti.IsEnergyFiltration.nonarchimedeanAddGroup`: the topology is nonarchimedean.
+* `TauCeti.IsEnergyFiltration.continuous_of_forall_mem`: an additive map that does not lower
+  energy is continuous.
+* `TauCeti.IsEnergyFiltration.isClosed_piece`: for a filtration by homogeneous subgroups of a
+  graded module, the graded pieces are closed.
+* `TauCeti.IsEnergyFiltration.continuousConstSMul`: for a filtration by submodules, scalar
+  multiplication by a fixed scalar is continuous.
 * `TauCeti.IsEnergyFiltration.tendsto_nhds_zero_iff`: a family tends to `0` exactly when it
   eventually has energy at least `c`, for every `c`.
 * `TauCeti.IsEnergyFiltration.summable_of_mem`: on a complete group, a family whose energies
@@ -178,6 +186,31 @@ theorem nonarchimedeanAddGroup : NonarchimedeanAddGroup M where
     obtain ⟨c, -, hc⟩ := hF.hasBasis_nhds_zero.mem_iff.1 hU
     exact ⟨⟨F c, hF.isOpen c⟩, hc⟩
 
+/-- **A map that does not lower energy is continuous.** An additive map between groups with
+energy filtrations `F` and `G` sending each `F c` into `G c` is continuous. -/
+theorem continuous_of_forall_mem {N : Type*} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] {G : ℝ → AddSubgroup N} (hG : IsEnergyFiltration G) (f : M →+ N)
+    (hf : ∀ c x, x ∈ F c → f x ∈ G c) : Continuous f := by
+  refine continuous_of_continuousAt_zero f ?_
+  rw [ContinuousAt, map_zero]
+  exact (hF.hasBasis_nhds_zero.tendsto_iff hG.hasBasis_nhds_zero).2
+    fun c _ ↦ ⟨c, trivial, fun x hx ↦ hf c x hx⟩
+
+/-- **The graded pieces are closed** for an energy filtration by homogeneous subgroups: the
+projection to a piece does not lower energy, so it is continuous, and the piece is its set of fixed
+points. -/
+theorem isClosed_piece [T1Space M] {ι R : Type*} [DecidableEq ι] [Semiring R] [Module R M]
+    {ℳ : ι → Submodule R M} [DirectSum.Decomposition ℳ]
+    (hhom : ∀ c, DirectSum.SetLike.IsHomogeneous ℳ (F c)) (i : ι) :
+    IsClosed (ℳ i : Set M) := by
+  have hcont : Continuous (homogeneousComponent ℳ i) :=
+    hF.continuous_of_forall_mem hF (homogeneousComponent ℳ i).toAddMonoidHom fun c x hx ↦ by
+      simpa using hhom c i hx
+  have hset : (ℳ i : Set M) = {x | homogeneousComponent ℳ i x = x} :=
+    Set.ext fun _ ↦ mem_iff_homogeneousComponent_apply_eq ℳ
+  rw [hset]
+  exact isClosed_eq hcont continuous_id
+
 /-- **Infinite sums do not lower energy.** An infinite sum of elements of energy at least `c` has
 energy at least `c`, since `F c` is closed. -/
 theorem tsum_mem {ι : Type*} {f : ι → M} {c : ℝ} (hf : ∀ i, f i ∈ F c) : ∑' i, f i ∈ F c :=
@@ -241,6 +274,15 @@ theorem eq_or_eq_neg_of_tendsto_nhdsWithin [T1Space M] [PreconnectedSpace X] {S 
 end CutoffInvariance
 
 end IsEnergyFiltration
+
+/-- **Scalar multiplication is continuous for a filtration by submodules.** If an energy
+filtration of a module consists of submodules, multiplication by each fixed scalar is continuous,
+as it sends each member of the filtration into itself. -/
+theorem IsEnergyFiltration.continuousConstSMul [IsTopologicalAddGroup M] {R : Type*} [Ring R]
+    [Module R M] {F : ℝ → Submodule R M} (hF : IsEnergyFiltration fun c ↦ (F c).toAddSubgroup) :
+    ContinuousConstSMul R M where
+  continuous_const_smul r := hF.continuous_of_forall_mem hF (DistribSMul.toAddMonoidHom M r)
+    fun c _ hx ↦ (F c).smul_mem r hx
 
 end TopologicalSpace
 

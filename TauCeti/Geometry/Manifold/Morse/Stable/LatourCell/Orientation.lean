@@ -64,11 +64,11 @@ trajectories, and give it the drop `f (end) - f x` of `f` along it, with the sid
 `c j₀` as sign. This real function on `Ū(x)` is continuous, since the side is locally constant
 away from the trivial half-trajectory and the drop tends to `0` at it, and injective, since the side
 tells the trajectory and the drop the end. So it orients the arc
-(`TauCeti.IsOrientingCoordinates`), and the induced orientation of the unbroken half-trajectories
-(`TauCeti.IsOrientingCoordinates.homologicalOrientation`) has boundary orientation `+1` at the end
-where the coordinate is smallest and `-1` where it is largest. At `u ⋆ z` the coordinate is
-`ε(u) δ(z) (f z - f x)`: on the side of sign `1` it is the smallest value, and on the side of sign
-`-1` the largest, so the boundary orientation is `ε(u) δ(z)` there.
+(`TauCeti.IsOrientingCoordinates`), and the opposite of the induced orientation of the unbroken
+half-trajectories (`TauCeti.IsOrientingCoordinates.homologicalOrientation`) has boundary orientation
+`+1` at the end where the coordinate is smallest and `-1` where it is largest. At `u ⋆ z` the
+coordinate is `ε(u) δ(z) (f z - f x)`: on the side of sign `1` it is the smallest value, and on the
+side of sign `-1` the largest, so the boundary orientation is `ε(u) δ(z)` there.
 
 ## Main results
 
@@ -557,10 +557,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type} [Countable ι]
   {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
   {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
   (𝔬 : MorseOrientation f X)
 
-include h hf hc hdense in
+include h hf hc in
 /-- **The boundary orientation of an index-one Latour cell.** Let `x` be a critical point of index
 `1`, with Latour cell `Ū(x)`, the compactified unstable manifold, and `𝔬` orientations of the
 unstable manifolds. The unbroken half-trajectories leaving `x` carry an orientation whose boundary
@@ -572,6 +571,7 @@ Barraud, Damian, Humilière and Oancea asks for along the faces `L(x, z) × Ū(z
 augmentation sign of `z`. -/
 theorem exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_augmentationSign_smul
     {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 1)
+    (hdense : ∀ z : criticalPoints 𝓘(ℝ, E) f, Ioo (f z) (f x) ⊆ closure (range c))
     {D B : Type} [NormedAddCommGroup D] [NormedSpace ℝ D] [FiniteDimensional ℝ D]
     [ChartedSpace D ↥(hX.morseLatourCellBoundary c x)ᶜ] (hD : finrank ℝ D = 1)
     [NormedAddCommGroup B] [NormedSpace ℝ B] [FiniteDimensional ℝ B]
@@ -587,50 +587,52 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_a
         (w : hX.morseLatourCell c x) =
             hX.morseLatourCellComp hc x z (u, hX.morseLatourCellBase c z) →
           (τ.boundary (F := B) hD (IsOpen.isOpenEmbedding_subtypeVal
-              (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl)
+              (h.isClosed_morseLatourCellBoundary hc hf hdense).isOpen_compl)
               (by rw [Subtype.range_coe, Subtype.range_coe])
               (h.isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one hf hc hx
-                (hdense x)) rfl w).val =
+                hdense) rfl w).val =
             (hX.trajectorySign (𝔬.chart x) (𝔬.chart z) (𝔬.orientation x) (𝔬.orientation z) hxz
-                (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x z) hxz u) *
+                (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense z) hxz u) *
               𝔬.augmentationSign z) •
               (localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ({w} : Set _) w).hom
                 (ULift.up 1) := by
   have := h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
   have hφ := 𝔬.coord_mfderiv_chart x
-  obtain ⟨j₀, hj₀⟩ := exists_level_lt_of_manifoldMorseIndex_eq_one hf hx (hdense x)
+  obtain ⟨j₀, hj₀⟩ := exists_level_lt_of_manifoldMorseIndex_eq_one hf hx hdense
   -- A basis of the line of coordinates of negative weight giving the orientation `𝔬` of `W^u(x)`.
   have : Nonempty (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) := ⟨⟨0, by omega⟩⟩
   obtain ⟨C₀, hC₀⟩ := Orientation.exists_basis_orientation_eq (𝔬.orientation x)
     ⟨Module.finBasisOfFinrankEq ℝ _ (𝔬.chart x).finrank_negativeWeight_fun⟩
   set j : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x) := ⟨0, by omega⟩
   have hv := C₀.ne_zero j
-  -- Orient the cell by its coordinate.
+  -- Orient the cell opposite to its coordinate.
   have hG := isOrientingCoordinates_latourCellCoord h hf hc hx hj₀ hφ hv
   have hι := IsOpen.isOpenEmbedding_subtypeVal
-    (h.isClosed_morseLatourCellBoundary hc hf hdense x).isOpen_compl
-  refine ⟨(hG.comp hι.continuous hι.injective).homologicalOrientation hD,
+    (h.isClosed_morseLatourCellBoundary hc hf hdense).isOpen_compl
+  refine ⟨-(hG.comp hι.continuous hι.injective).homologicalOrientation hD,
     fun z hxz u w hw ↦ ?_⟩
+  rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
+    LocalOrientation.coe_neg]
   -- The boundary point is extreme for the coordinate, on the side of the sign of its trajectory.
   obtain ⟨hb1, t, ht, ⟨hpu, hps⟩, hbx⟩ :=
-    morseLatourCellComp_morseLatourCellBase_spec h hf hc hj₀ (hdense x) hxz u
+    morseLatourCellComp_morseLatourCellBase_spec h hf hc hj₀ hdense hxz u
   have hzx : f z < f x := (hj₀ z _ ⟨hpu, hps⟩ hbx).trans j₀.property
   have hext := mul_latourCellCoord_sub_nonneg h hf hc hx hj₀ hφ hv hzx hb1 (ht ▸ hpu)
     (ht ▸ hps) (ht ▸ hbx)
-  rw [← sign_mvfderiv_unstableFrame_morseLatourCellComp h hf hc hx hj₀ (hdense x) 𝔬 hC₀ j hxz u]
+  rw [← sign_mvfderiv_unstableFrame_morseLatourCellComp h hf hc hx hj₀ hdense 𝔬 hC₀ j hxz u]
   rcases sign_eq_neg_one_or_eq_one
     (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx (ht ▸ hpu) (ht ▸ hbx)
       hv) with h₁ | h₁
-  · rw [h₁, SignType.coe_neg_one, neg_one_zsmul]
-    refine
-      hG.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax
-        hD hι _ _ w (Filter.Eventually.of_forall fun r ↦ ?_)
+  · rw [h₁, SignType.coe_neg_one, neg_one_zsmul, neg_inj]
+    refine hG.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMax
+      hD hι _ _ w (Filter.Eventually.of_forall fun r ↦ ?_)
     have := hext r
     rw [h₁, SignType.coe_neg_one, neg_one_mul, ← hw] at this
     linarith
-  · rw [h₁, SignType.coe_one, one_smul]
-    refine hG.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin
-      hD hι _ _ w (Filter.Eventually.of_forall fun r ↦ ?_)
+  · rw [h₁, SignType.coe_one, one_smul, neg_eq_iff_eq_neg]
+    refine
+      hG.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMin
+        hD hι _ _ w (Filter.Eventually.of_forall fun r ↦ ?_)
     have := hext r
     rw [h₁, SignType.coe_one, one_mul, ← hw] at this
     linarith

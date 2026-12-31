@@ -39,8 +39,6 @@ from a commutative ring to a field extends to the fraction field exactly when it
   follows from the other hypotheses, since the elements of `M` become units in `T`. It
   generalizes Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`, which is stated for
   commutative rings and takes that bound as a hypothesis.
-* `TauCeti.IsFractionRing.inv_mul_mem_bot_iff_dvd`: a fraction `s⁻¹ c` lies in the coefficient
-  ring exactly when `s ∣ c`, for nonzero `s`.
 * `TauCeti.IsFractionRing.surjective_smul_quotient_one`: a nonzero element of a domain acts
   surjectively on the quotient `K/R` of its fraction field, by division on representatives.
 * `TauCeti.IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero`: over a principal ideal
@@ -50,6 +48,8 @@ from a commutative ring to a field extends to the fraction field exactly when it
 * `IsFractionRing.exists_comp_algebraMap_eq_iff_injective`: a ring homomorphism from `A` to a field
   extends to the fraction field of `A` exactly when it is injective. The extension is Mathlib's
   `IsFractionRing.lift`, and it is unique by `IsFractionRing.ringHom_ext`.
+* `IsFractionRing.quotientEquivOfRingEquiv`: a ring isomorphism `A ≃+* B` induces a semilinear
+  equivalence `K ⧸ A ≃ L ⧸ B` of the quotients of the total rings of fractions.
 
 The file also records how a ring isomorphism acts on fraction rings of quotients:
 
@@ -77,19 +77,6 @@ theorem iff_injective_and_closure_range (R F : Type*) [CommRing R] [Field F] [Al
     rw [Subfield.mem_closure_iff, ← (algebraMap R F).coe_range, Subring.closure_eq] at hz
     obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab⟩ := hz
     exact ⟨a, b, hab.symm⟩
-
-/-- For `s ≠ 0`, `s⁻¹ c` lies in `A` exactly when `s ∣ c`. -/
-theorem inv_mul_mem_bot_iff_dvd {A K : Type*} [CommRing A] [Field K] [Algebra A K]
-    [IsFractionRing A K] {s : A} (hs : algebraMap A K s ≠ 0) (c : A) :
-    (algebraMap A K s)⁻¹ * algebraMap A K c ∈ (⊥ : Subalgebra A K) ↔ s ∣ c := by
-  rw [Algebra.mem_bot]
-  constructor
-  · rintro ⟨a, ha⟩
-    refine ⟨a, IsFractionRing.injective A K ?_⟩
-    rw [map_mul, ha]
-    simp [hs]
-  · rintro ⟨a, rfl⟩
-    exact ⟨a, by rw [map_mul]; simp [hs]⟩
 
 variable {R : Type*} [CommRing R] (M : Submonoid R) (S T : Type*) [CommRing S] [CommRing T]
   [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
@@ -180,6 +167,41 @@ theorem exists_comp_algebraMap_eq_iff_injective {A F K : Type*} [CommRing A] [Fi
   · rintro ⟨g, rfl⟩
     exact g.injective.comp (IsFractionRing.injective A F)
   · exact fun h => ⟨lift h, IsLocalization.lift_comp _⟩
+
+section QuotientEquivOfRingEquiv
+
+variable {A B : Type*} (K L : Type*) [CommRing A] [CommRing B] [CommRing K] [CommRing L]
+  [Algebra A K] [IsFractionRing A K] [Algebra B L] [IsFractionRing B L] (f : A ≃+* B)
+
+local instance : RingHomInvPair (f : A →+* B) f.symm := .of_ringEquiv f
+
+local instance : RingHomInvPair (f.symm : B →+* A) f := .of_ringEquiv_symm f
+
+/-- Let `K` and `L` be total rings of fractions of `A` and `B`. An isomorphism `f : A ≃+* B`
+induces an `f`-semilinear equivalence `K ⧸ A ≃ L ⧸ B`, the reduction of Mathlib's
+`IsFractionRing.semilinearEquivOfRingEquiv`. -/
+noncomputable def quotientEquivOfRingEquiv :
+    (K ⧸ LinearMap.range (Algebra.linearMap A K)) ≃ₛₗ[(f : A →+* B)]
+      L ⧸ LinearMap.range (Algebra.linearMap B L) :=
+  Submodule.Quotient.equiv _ _ (semilinearEquivOfRingEquiv K L f) <| by
+    ext y
+    simp only [Submodule.mem_map, LinearMap.mem_range, Algebra.linearMap_apply,
+      exists_exists_eq_and, LinearEquiv.coe_toLinearMap, semilinearEquivOfRingEquiv_algebraMap]
+    exact (f.surjective.exists (p := fun b ↦ algebraMap B L b = y)).symm
+
+@[simp]
+theorem quotientEquivOfRingEquiv_mk (x : K) :
+    quotientEquivOfRingEquiv K L f (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (ringEquivOfRingEquiv f x) := by
+  simp [quotientEquivOfRingEquiv, semilinearEquivOfRingEquiv_apply]
+
+@[simp]
+theorem quotientEquivOfRingEquiv_symm_mk (x : L) :
+    (quotientEquivOfRingEquiv K L f).symm (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ((ringEquivOfRingEquiv (K := K) f).symm x) := by
+  simp [quotientEquivOfRingEquiv, semilinearEquivOfRingEquiv_symm_apply]
+
+end QuotientEquivOfRingEquiv
 
 end IsFractionRing
 

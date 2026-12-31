@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
 /-!
 # The Möbius-action conjugation at a positive determinant
@@ -30,16 +31,26 @@ unfolded by hand.
   scalar act identically on `ℍ`.
 * `UpperHalfPlane.ofReal_mul_add_eq_zero_iff`: `m z + n = 0` for real `m`, `n` and `z ∈ ℍ` only
   when `m = n = 0`, the `iff` form of Mathlib's `UpperHalfPlane.linear_ne_zero`.
+* `UpperHalfPlane.denom_sub_conj_denom`: the automorphy factor `j = c z + d` satisfies
+  `j - conj j = 2 i c Im z`.
+* `UpperHalfPlane.ofReal_im_smul`: `Im (g • z) = |det g| · Im z / (j · conj j)`, as an identity in
+  `ℂ`.
 * `UpperHalfPlane.num_sub_smul_mul_denom`: the difference formula
   `g • z - g • τ = det g · (z - τ) / ((cz + d)(cτ + d))` for `det g > 0`, with the denominator of
   `g • z` cleared.
+* `UpperHalfPlane.smul_eq_vadd_smul_of_apply_one_zero_eq_zero`: an upper triangular real matrix
+  of positive determinant acts by scaling by `a / d` followed by translation by `b / d`.
 * `UpperHalfPlane.coe_smul_of_apply_zero_one_eq_zero`: an upper triangular element
   `!![a, b; 0, a⁻¹]` of `SL(2, ℝ)` acts on `ℍ` by `τ ↦ a ^ 2 * τ + a * b`.
 * `UpperHalfPlane.J_smul_re`, `UpperHalfPlane.J_smul_im`, `UpperHalfPlane.J_smul_J_smul`: the
   involution `J : z ↦ -conj z` negates the real part, preserves the imaginary part, and is an
   involution of `ℍ`.
-* `Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J`, `Matrix.SpecialLinearGroup.J_mul_mapGL`:
-  conjugation by `J` realizes `conjJ` on the image of `SL(2, R)` in `GL(2, ℝ)`.
+* `UpperHalfPlane.J_notMem_glPos`: the matrix `J` does not have positive determinant.
+* `UpperHalfPlane.val_J_mul_mul_val_J`: conjugation by `J` changes the signs of the off-diagonal
+  entries of a matrix.
+* `Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J`, `Matrix.SpecialLinearGroup.inv_J_mul_mapGL_mul_J`,
+  `Matrix.SpecialLinearGroup.J_mul_mapGL`: conjugation by `J` realizes `conjJ` on the image of
+  `SL(2, R)` in `GL(2, ℝ)`.
 * `ModularGroup.sl_smul_set`: the `SL(2, ℤ)`-action on subsets of `ℍ` is the `GL(2, ℝ)`-action
   along the coercion, the pointwise-image counterpart of Mathlib's `ModularGroup.sl_moeb`.
 * `ModularGroup.smul_eq_smul_of_eq_or_eq_neg`: elements of `SL(2, ℤ)` that agree up to sign act
@@ -49,6 +60,9 @@ unfolded by hand.
   matrix, generalizing Mathlib's `ModularGroup.sl_moeb`.
 * `Matrix.SpecialLinearGroup.normSq_smul_I` expresses the squared modulus of the image of
   `i` as the ratio of the squared row lengths after mapping the entries to ℝ.
+* `Matrix.GeneralLinearGroup.normSq_denom_I`, `Matrix.GeneralLinearGroup.im_smul_I`: for
+  `g = !![a, b; c, d]` in `GL(2, ℝ)`, the squared modulus of `c i + d` is `c ^ 2 + d ^ 2`, and the
+  imaginary part of `g • i` is `|det g| / (c ^ 2 + d ^ 2)`.
 * `Matrix.SpecialLinearGroup.map_intCastRingHom_smul`: an integral matrix acts on `ℍ` as its
   image in `SL(2, ℝ)`.
 * `UpperHalfPlane.coe_specialLinearGroup_int_apply`: an integral matrix `!![a, b; c, d]` acts on
@@ -110,6 +124,22 @@ lemma σ_eq_refl_of_det_pos {g : GL (Fin 2) ℝ}
     (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) : σ g = ContinuousAlgEquiv.refl ℝ ℂ :=
   ite_eq_left (by rwa [Matrix.GeneralLinearGroup.val_det_apply])
 
+/-- An upper triangular real matrix with positive diagonal ratio acts on the upper half-plane
+by scaling by `a / d` and then translating by `b / d`. -/
+theorem smul_eq_vadd_smul_of_apply_one_zero_eq_zero {g : GL (Fin 2) ℝ} (hg : g 1 0 = 0)
+    (hpos : 0 < g 0 0 / g 1 1) (τ : ℍ) :
+    g • τ = (g 0 1 / g 1 1 : ℝ) +ᵥ (⟨g 0 0 / g 1 1, hpos⟩ : {x : ℝ // 0 < x}) • τ := by
+  have hd : ((g 1 1 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr fun h ↦ by
+    simp [h] at hpos
+  have hdet : 0 < g.det.val := by
+    rw [Matrix.GeneralLinearGroup.val_det_apply]
+    exact Matrix.GeneralLinearGroup.det_pos_of_apply_one_zero_eq_zero_of_div_pos hg hpos
+  apply UpperHalfPlane.ext
+  rw [coe_smul_of_det_pos hdet, coe_vadd, coe_pos_real_smul, num, denom, hg]
+  simp only [Complex.ofReal_zero, zero_mul, zero_add, Complex.real_smul, Complex.ofReal_div]
+  field_simp
+  ring
+
 /-- The `SL(2, ℝ)`-action on `ℍ` is the `GL(2, ℝ)`-action of the underlying matrix. -/
 @[simp]
 theorem _root_.Matrix.SpecialLinearGroup.toGL_smul (g : SL(2, ℝ)) (τ : ℍ) :
@@ -137,6 +167,18 @@ theorem _root_.Matrix.SpecialLinearGroup.normSq_smul_I {R : Type*} [CommRing R] 
   rw [coe_specialLinearGroup_apply, coe_I, Complex.normSq_div]
   simp only [add_comm (_ * Complex.I) _, Complex.normSq_add_mul_I]
   rw [add_comm, add_comm (algebraMap R ℝ (g 1 1) ^ 2)]
+
+/-- The squared modulus of the automorphy factor `c i + d` of `g = !![a, b; c, d]` in `GL(2, ℝ)` at
+`i` is `c ^ 2 + d ^ 2`. -/
+theorem _root_.Matrix.GeneralLinearGroup.normSq_denom_I (g : GL (Fin 2) ℝ) :
+    Complex.normSq (denom g UpperHalfPlane.I) = g 1 0 ^ 2 + g 1 1 ^ 2 := by
+  rw [denom, coe_I, add_comm, Complex.normSq_add_mul_I, add_comm]
+
+/-- The imaginary part of the translate of `i` by `g = !![a, b; c, d]` in `GL(2, ℝ)` is
+`|det g| / (c ^ 2 + d ^ 2)`. -/
+theorem _root_.Matrix.GeneralLinearGroup.im_smul_I (g : GL (Fin 2) ℝ) :
+    (g • UpperHalfPlane.I).im = |g.det.val| / (g 1 0 ^ 2 + g 1 1 ^ 2) := by
+  rw [im_smul_eq_div_normSq, g.normSq_denom_I, I_im, mul_one]
 
 /-- An integral matrix acts on `ℍ` as its image in `SL(2, ℝ)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.map_intCastRingHom_smul (g : SL(2, ℤ)) (τ : ℍ) :
@@ -186,6 +228,17 @@ theorem J_smul_im (τ : ℍ) : (J • τ).im = τ.im := by
 theorem J_smul_J_smul (τ : ℍ) : J • J • τ = τ := by
   rw [← mul_smul, ← sq, J_sq, one_smul]
 
+/-- The matrix `J = diag(-1, 1)` has negative determinant. -/
+theorem J_notMem_glPos : J ∉ GL(2, ℝ)⁺ := by
+  rw [Matrix.mem_glpos, det_J]
+  norm_num
+
+/-- Conjugation by `J = diag(-1, 1)` changes the signs of the off-diagonal entries of a matrix. -/
+theorem val_J_mul_mul_val_J (M : Matrix (Fin 2) (Fin 2) ℝ) :
+    (J : Matrix (Fin 2) (Fin 2) ℝ) * M * J = !![M 0 0, -M 0 1; -M 1 0, M 1 1] := by
+  rw [val_J, Matrix.eta_fin_two M]
+  simp
+
 /-- Conjugation by `J` realizes `conjJ` on the image of `SL(2, R)` in `GL(2, ℝ)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J {R : Type*} [CommRing R]
     [Algebra R ℝ] (γ : SL(2, R)) :
@@ -203,6 +256,14 @@ theorem _root_.Matrix.SpecialLinearGroup.J_mul_mapGL {R : Type*} [CommRing R] [A
       Matrix.SpecialLinearGroup.mapGL ℝ (Matrix.SpecialLinearGroup.conjJ γ) * J := by
   rw [← Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J, mul_assoc, ← sq, J_sq, mul_one]
 
+/-- Conjugation by `J` realizes `conjJ`, with `J⁻¹` on the left, as for the inner automorphism. -/
+theorem _root_.Matrix.SpecialLinearGroup.inv_J_mul_mapGL_mul_J {R : Type*} [CommRing R]
+    [Algebra R ℝ] (γ : SL(2, R)) :
+    J⁻¹ * Matrix.SpecialLinearGroup.mapGL ℝ γ * J =
+      Matrix.SpecialLinearGroup.mapGL ℝ (Matrix.SpecialLinearGroup.conjJ γ) := by
+  rw [inv_eq_of_mul_eq_one_left (by rw [← sq, J_sq] : J * J = 1),
+    Matrix.SpecialLinearGroup.J_mul_mapGL_mul_J]
+
 /-- A real linear combination `m z + n` of a point `z` of the upper half-plane and `1` vanishes only
 when both coefficients do, as `z` is not real: the `iff` form of `UpperHalfPlane.linear_ne_zero`. -/
 theorem ofReal_mul_add_eq_zero_iff (z : ℍ) {m n : ℝ} : (m : ℂ) * z + n = 0 ↔ m = 0 ∧ n = 0 := by
@@ -210,6 +271,20 @@ theorem ofReal_mul_add_eq_zero_iff (z : ℍ) {m n : ℝ} : (m : ℂ) * z + n = 0
   -- the imaginary part `m (im z)` of `m z + n` vanishes only for `m = 0`
   obtain rfl : m = 0 := by simpa [z.im_ne_zero] using congrArg Complex.im h
   simpa using h
+
+/-- The automorphy factor `j = c z + d` of a real matrix satisfies `j - conj j = 2 i c Im z`. -/
+theorem denom_sub_conj_denom (g : GL (Fin 2) ℝ) (z : ℂ) :
+    denom g z - conj (denom g z) = 2 * Complex.I * (g 1 0 : ℂ) * z.im := by
+  rw [denom, map_add, map_mul, Complex.conj_ofReal, Complex.conj_ofReal,
+    add_sub_add_right_eq_sub, ← mul_sub, Complex.sub_conj]
+  push_cast
+  ring
+
+/-- `Im (g • z) = |det g| · Im z / (j · conj j)` in `ℂ`, for the automorphy factor `j = c z + d`:
+the form of `UpperHalfPlane.im_smul_eq_div_normSq` for computations with `j` and its conjugate. -/
+theorem ofReal_im_smul (g : GL (Fin 2) ℝ) (z : ℍ) :
+    ((g • z).im : ℂ) = (|g.det.val| : ℝ) * z.im / (denom g z * conj (denom g z)) := by
+  rw [im_smul_eq_div_normSq, Complex.mul_conj, Complex.ofReal_div, Complex.ofReal_mul]
 
 /-- For `g = !![a, b; c, d]` of positive determinant,
 `(az + b) - (g • τ)(cz + d) = det g · (z - τ) / (cτ + d)`: dividing by `cz + d` gives the

@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.Huber.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 
-import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Order.Filter.Pi
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
 # The natural topology of a finite module over a Huber ring
@@ -25,6 +25,9 @@ This is the description of the natural topology through which finite modules ove
 are compared with `I`-adically topologised modules over its ring of definition: it is the input
 for strictness of linear maps and for completeness of finite modules when `A₀` is noetherian.
 
+An `A₀`-submodule spanning `M` over `A` is open for the natural topology because `A₀` is an open
+subring of `A`; see `IsModuleTopology.isOpen_of_span_eq_top`.
+
 The file also records the absorption property of a ring of definition: a power of `I` carries a
 finitely generated `A₀`-submodule lying in the `A`-span of `K` into `K`.
 
@@ -32,8 +35,6 @@ finitely generated `A₀`-submodule lying in the `A`-span of `K` into `K`.
 
 * `TauCeti.Huber.PairOfDefinition.hasBasis_nhds_zero_idealOfDefinition_pow_smul`: the
   submodules `Iⁿ • M₀` form a neighbourhood basis of `0` for the natural topology.
-* `TauCeti.Huber.PairOfDefinition.isOpen_of_span_eq_top`: an `A₀`-submodule spanning a finite
-  module over `A` is open.
 * `TauCeti.Huber.PairOfDefinition.exists_pow_smul_le`: some `Iʲ • L` lies in `K` whenever `L` is
   finitely generated and lies in the `A`-span of `K`. This is the ideal-of-definition analogue
   of `Subring.exists_pow_smul_le`, which uses the powers of a single topologically nilpotent
@@ -100,24 +101,6 @@ theorem hasBasis_nhds_zero_idealOfDefinition_pow_smul (P : PairOfDefinition A)
   simpa only [nhds_pi, Pi.zero_apply, image_linearCombination_pi_idealImage, hv] using
     (P.hasBasis_nhds_zero.pi_self_of_finite (ι := s)).map (Fintype.linearCombination A v)
 
-/-- **A spanning lattice is open.** If `M` is a finite `A`-module with its natural topology, every
-`A₀`-submodule of `M` spanning `M` over `A` is open in `M`. -/
-theorem isOpen_of_span_eq_top (P : PairOfDefinition A) [Module.Finite A M] [TopologicalSpace M]
-    [IsModuleTopology A M] {M₀ : Submodule P.ringOfDefinition M}
-    (hspan : Submodule.span A (M₀ : Set M) = ⊤) : IsOpen (M₀ : Set M) := by
-  have := IsModuleTopology.isTopologicalAddGroup A M
-  -- `M₀` contains the `A₀`-span `L` of finitely many of its elements, still spanning `M`.
-  obtain ⟨t, htM₀, ht⟩ := (Submodule.fg_span_iff_fg_span_finset_subset (M₀ : Set M)).mp
-    (hspan ▸ Module.Finite.fg_top)
-  let L := Submodule.span P.ringOfDefinition (t : Set M)
-  have hLspan : Submodule.span A (L : Set M) = ⊤ := by
-    rw [Submodule.span_span_of_tower, ← ht, hspan]
-  have hL : (L : Set M) ∈ 𝓝 0 := by
-    simpa using (P.hasBasis_nhds_zero_idealOfDefinition_pow_smul ⟨t, rfl⟩ hLspan).mem_of_mem
-      (i := 0) trivial
-  exact M₀.toAddSubgroup.isOpen_of_mem_nhds
-    (mem_of_superset hL (Submodule.span_le.mpr htM₀))
-
 end IsTopologicalRing
 
 section SeparatelyContinuousMul
@@ -128,29 +111,9 @@ variable [SeparatelyContinuousMul A]
 private theorem exists_pow_smul_mem (P : PairOfDefinition A) (K : Submodule P.ringOfDefinition M)
     {m : M} (hm : m ∈ Submodule.span A (K : Set M)) :
     ∃ j : ℕ, ∀ t ∈ P.idealOfDefinition ^ j, t • m ∈ K := by
-  induction hm using Submodule.span_induction with
-  | mem x hx => exact ⟨0, fun t _ ↦ K.smul_mem t hx⟩
-  | zero => exact ⟨0, fun t _ ↦ by simp⟩
-  | add x y _ _ ihx ihy =>
-    obtain ⟨jx, hjx⟩ := ihx
-    obtain ⟨jy, hjy⟩ := ihy
-    refine ⟨max jx jy, fun t ht ↦ ?_⟩
-    rw [smul_add]
-    exact K.add_mem (hjx t (Ideal.pow_le_pow_right (le_max_left _ _) ht))
-      (hjy t (Ideal.pow_le_pow_right (le_max_right _ _) ht))
-  | smul c x _ ih =>
-    obtain ⟨j, hj⟩ := ih
-    obtain ⟨i, hi⟩ := P.exists_pow_idealOfDefinition_mul_mem P.isOpen_ringOfDefinition c
-    refine ⟨i + j, fun t ht ↦ ?_⟩
-    rw [pow_add] at ht
-    refine Submodule.mul_induction_on ht (fun a ha b hb ↦ ?_) fun a b ha hb ↦ ?_
-    · have h : (a * b) • c • x = (⟨c * a, hi a ha⟩ : P.ringOfDefinition) • b • x := by
-        simp only [Subring.smul_def, smul_smul, Subring.coe_mul]
-        ring_nf
-      rw [h]
-      exact K.smul_mem _ (hj b hb)
-    · rw [add_smul]
-      exact K.add_mem ha hb
+  obtain ⟨j, -, hj⟩ := P.hasBasis_nhds_zero.eventually_iff.mp
+    (Submodule.eventually_smul_mem_of_mem_span P.isOpen_ringOfDefinition hm)
+  exact ⟨j, fun t ht ↦ hj ((P.mem_idealImage j).2 ⟨t, ht, rfl⟩)⟩
 
 /-- **A ring of definition absorbs finitely generated submodules of the span.** If `L` is a
 finitely generated `A₀`-submodule lying in the `A`-span of an `A₀`-submodule `K`, then

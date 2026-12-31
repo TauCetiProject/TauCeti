@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Determinant.Line
 public import TauCeti.LinearAlgebra.FixedSubmodule.Intertwining
 public import TauCeti.LinearAlgebra.Orientation.Character
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.LinearAlgebra.Determinant.FiniteOrder
+import TauCeti.LinearAlgebra.Determinant.FiniteOrder.Basic
 
 /-!
 # Finite-order symmetries of real determinant lines

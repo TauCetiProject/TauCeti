@@ -11,7 +11,11 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.TorsionBy
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.FieldTheory.IsAlgClosed.Factor
+import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Invariants
 import TauCeti.RepresentationTheory.BaseChange.InvertibleOrder
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
@@ -31,7 +35,10 @@ of `A ⊗[R] ρ` is the space of invariants of the scalar extension of the twist
 under scalar extension apply to eigenspaces: for a finitely generated group `G`, the rank of the
 eigenspace is unchanged by an injective extension of domains, and, for a finite group `G` and a
 lattice over a local ring in which `#G` is invertible, by any extension at all, in particular by
-reduction to the residue field.
+reduction to the residue field. If `A` is free over `R`, for instance for an extension of fields,
+the `χ_A`-eigenspace is the scalar extension of the `χ`-eigenspace for every monoid `G` and every
+module; over an algebraically closed field every character with a nonzero eigenspace after an
+extension to a domain comes from one with values in the ground field.
 
 A representation on a finitely generated module with torsion behaves differently: the eigenspace of
 the reduction also sees the torsion. Let `V` be a finitely generated module over a principal ideal
@@ -50,6 +57,13 @@ group modulo `p` with its multiplicity in characteristic zero.
   linear character to any field extension is irreducible.
 * `Representation.nonempty_equiv_baseChange_ofLinearCharacter`: the base change to `A` of the line
   of `χ` is the line of `χ` with values mapped to `A`.
+* `Representation.charEigenspace_baseChange_of_free`: eigenspaces commute with a free extension of
+  scalars.
+* `Representation.charEigenspace_baseChange_comp_eq_bot_iff`: an eigenspace vanishes after a free
+  extension of scalars exactly when it vanishes before.
+* `Representation.charEigenspace_baseChange_ne_bot_iff`: for a representation over an algebraically
+  closed field `k`, the characters with a nonzero eigenspace after an extension to a domain are
+  those of `k`.
 * `Representation.finrank_charEigenspace_baseChange`: for a finitely generated group, the rank of an
   eigenspace is unchanged by an injective extension of domains;
   `Representation.finrank_charEigenspace_baseChange_tower` is the form for a tower `R → A → B` and a
@@ -102,6 +116,60 @@ theorem baseChange_charTwist (A : Type*) [CommRing A] [Algebra R A] [Monoid G] (
   MonoidHom.ext fun g ↦ by
     simp only [baseChange_apply, charTwist_apply, LinearMap.baseChange_smul, MonoidHom.comp_apply,
       Units.coe_map, MonoidHom.coe_ofClass, algebraMap_smul]
+
+section Monoid
+
+variable [Monoid G] {A : Type*} [CommRing A] [Algebra R A]
+
+/-- **Eigenspaces commute with free extension of scalars.** The monoid and the module are
+arbitrary. -/
+theorem charEigenspace_baseChange_of_free [Module.Free R A] (ρ : Representation R G V)
+    (χ : G →* Rˣ) :
+    (ρ.baseChange A).charEigenspace ((Units.map (algebraMap R A : R →* A)).comp χ) =
+      (ρ.charEigenspace χ).baseChange A := by
+  ext w
+  rw [mem_baseChange_iff_fixed_of_free (charTwist χ⁻¹ ρ) _ fun v ↦ by
+    rw [mem_charEigenspace_iff_inv_smul]; simp]
+  rw [mem_charEigenspace_iff_inv_smul, baseChange_charTwist]
+  simp
+
+/-- The eigenspace of a character `χ` vanishes after a free extension of scalars to a nontrivial
+ring exactly when it vanishes before. -/
+@[simp]
+theorem charEigenspace_baseChange_comp_eq_bot_iff [Module.Free R A] [Nontrivial A]
+    (ρ : Representation R G V) (χ : G →* Rˣ) :
+    (ρ.baseChange A).charEigenspace ((Units.map (algebraMap R A : R →* A)).comp χ) = ⊥ ↔
+      ρ.charEigenspace χ = ⊥ := by
+  rw [charEigenspace_baseChange_of_free, ← Submodule.baseChange_bot, Submodule.baseChange_inj]
+
+/-- **The characters occurring after an extension of an algebraically closed field.** For a
+representation `ρ` over an algebraically closed field `k` and a domain `L` over `k`, a character
+`G →* Lˣ` has a nonzero eigenspace in `L ⊗[k] ρ` exactly when its values lie in `k` and it has a
+nonzero eigenspace in `ρ`. -/
+theorem charEigenspace_baseChange_ne_bot_iff {k L W : Type*} [Field k] [IsAlgClosed k]
+    [CommRing L] [IsDomain L] [Algebra k L] [AddCommGroup W] [Module k W]
+    (ρ : Representation k G W) (χ : G →* Lˣ) :
+    (ρ.baseChange L).charEigenspace χ ≠ ⊥ ↔
+      ∃ χ₀ : G →* kˣ, (Units.map (algebraMap k L : k →* L)).comp χ₀ = χ ∧
+        ρ.charEigenspace χ₀ ≠ ⊥ := by
+  have hinj : Function.Injective (Units.map (algebraMap k L : k →* L)) :=
+    Units.map_injective (algebraMap k L).injective
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+    rw [mem_charEigenspace_iff] at hx
+    -- Each value `χ g` is an eigenvalue, hence algebraic over `k`, hence in `k`.
+    obtain ⟨χ₀, hχ₀, -⟩ := (χ.existsUnique_comp_eq_iff_of_injective _ hinj).2 fun g ↦ by
+      have hg : End.HasEigenvalue ((ρ g).baseChange L) (χ g : L) :=
+        End.hasEigenvalue_of_hasEigenvector (End.hasEigenvector_iff.2
+          ⟨End.mem_eigenspace_iff.2 (by rw [← baseChange_apply, hx]), hx0⟩)
+      exact (TauCeti.mem_range_iff_exists_units_map_eq (algebraMap k L) (χ g)).1
+        (TauCeti.IsAlgClosed.isIntegral_iff_mem_range.1 hg.isAlgebraic_of_baseChange.isIntegral)
+    subst hχ₀
+    exact ⟨χ₀, rfl, (charEigenspace_baseChange_comp_eq_bot_iff ρ χ₀).not.1 h⟩
+  · rintro ⟨χ₀, rfl, h⟩
+    exact (charEigenspace_baseChange_comp_eq_bot_iff ρ χ₀).not.2 h
+
+end Monoid
 
 variable [Group G] {A : Type*} [CommRing A] [Algebra R A]
 

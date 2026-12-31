@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Ball
 import TauCeti.Analysis.Sobolev.W1p.Extension
-import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
+import TauCeti.Analysis.Sobolev.W1p.Holder.Embedding
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Integral.JohnNirenberg
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace

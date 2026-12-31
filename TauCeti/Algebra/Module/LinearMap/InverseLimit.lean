@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # The inverse limit of a module along an endomorphism
@@ -35,6 +36,8 @@ scalar, `TauCeti.ModuleTower.smulTower`, are objects of `ModuleCat R`.
 * `Module.End.inverseLimit_ext`: coordinates of large index determine an element.
 * `Module.End.inverseLimit_coe_zero_surjective`: if `φ` is surjective, every element of `M` is the
   zeroth coordinate of an element of the inverse limit.
+* `Module.End.inverseLimit_coe_zero_bijective`: if `φ` is bijective, the zeroth coordinate
+  identifies the inverse limit with `M`.
 * `Module.End.bijective_smul_inverseLimit`: a scalar acts bijectively on the inverse limit along
   its own multiplication map.
 -/
@@ -74,9 +77,9 @@ theorem apply_inverseLimit_coe_succ (x : φ.inverseLimit) (n : ℕ) :
 @[simp]
 theorem pow_apply_inverseLimit_coe_add (x : φ.inverseLimit) (n k : ℕ) :
     (φ ^ k) ((x : ℕ → M) (n + k)) = (x : ℕ → M) n := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, mul_apply_eq_comp, ← add_assoc, apply_inverseLimit_coe_succ, ih]
+  simpa only [Module.End.smul_def, add_zero] using
+    TauCeti.pow_smul_eq_of_forall_smul_succ_eq (a := φ) (x := fun i ↦ (x : ℕ → M) (n + i))
+      (fun i ↦ apply_inverseLimit_coe_succ x (n + i)) k
 
 /-- An element of the inverse limit is determined by its coordinates of large index. -/
 theorem inverseLimit_ext {x y : φ.inverseLimit} (N : ℕ)
@@ -90,8 +93,23 @@ inverse limit. -/
 theorem inverseLimit_coe_zero_surjective (hφ : Function.Surjective φ) :
     Function.Surjective fun x : φ.inverseLimit ↦ (x : ℕ → M) 0 := by
   intro z
-  refine ⟨⟨fun n ↦ (Function.surjInv hφ)^[n] z, fun n ↦ ?_⟩, rfl⟩
-  simp only [Function.iterate_succ_apply', Function.surjInv_eq hφ]
+  obtain ⟨x, h0, hx⟩ := TauCeti.exists_forall_smul_succ_eq (a := φ) (by simpa using hφ) z
+  exact ⟨⟨x, mem_inverseLimit.2 (by simpa using hx)⟩, h0⟩
+
+/-- If `φ` is bijective, the zeroth coordinate is a bijection from the inverse limit to `M`. -/
+theorem inverseLimit_coe_zero_bijective (hφ : Function.Bijective φ) :
+    Function.Bijective fun x : φ.inverseLimit ↦ (x : ℕ → M) 0 := by
+  refine ⟨?_, inverseLimit_coe_zero_surjective hφ.2⟩
+  intro x y h
+  have heq : ∀ n, (x : ℕ → M) n = (y : ℕ → M) n := by
+    intro n
+    induction n with
+    | zero => exact h
+    | succ n ih =>
+      apply hφ.1
+      rw [apply_inverseLimit_coe_succ, apply_inverseLimit_coe_succ]
+      exact ih
+  exact inverseLimit_ext 0 fun n _ ↦ heq n
 
 variable (φ) in
 /-- Forgetting the zeroth coordinate is a linear automorphism of the inverse limit, with inverse

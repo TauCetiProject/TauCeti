@@ -71,6 +71,9 @@ the pullbacks of the curvatures of `A` and of `A'`
 
 * `TauCeti.SpinCStructure.frameFiber_op_smul`: equivariance of the frame map along
   `Spinᶜ(n) → SO(n) ⊆ O(n)`.
+* `TauCeti.SpinCStructure.mpullback_fiberwiseMap_frameFiber_eq_mpullback_mpullback`: pulling a form
+  back along the frame map is pulling it back along the first projection of `Fr(E) ×_B Q` and then
+  along the map to `Fr(E) ×_B Q`.
 * `TauCeti.SpinCStructure.isConnectionForm_connectionForm`: the `Spinᶜ` connection form is a
   connection form.
 * `TauCeti.SpinCStructure.connectionForm_add_mpullback_proj`: the `½` law for changing the
@@ -159,6 +162,25 @@ variable (s : SpinCStructure F E n)
     (fiberwiseMap (F := spinCGroup (realCliffordForm n 0)
       (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)))
       (F' := EuclideanOrthogonal(n)) s.frameFiber))
+
+/-- **Pullback along the frame map factors through `Fr(E) ×_B Q`.** For a form `θ` on the
+orthonormal frame bundle, the pullback of `θ` along the frame map of `s` is the pullback
+`f^* pr₁^* θ` along `f : p ↦ (frame of p, [p, 1])` into `Fr(E) ×_B Q`, where `Q` is the determinant
+circle bundle. -/
+theorem mpullback_fiberwiseMap_frameFiber_eq_mpullback_mpullback {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {k : ℕ}
+    (θ : SmoothForm (IB.prod IO(n))
+      (ManifoldTotalSpace EuclideanOrthogonal(n)
+        (OrthonormalFrameBundle.Fiber ℝ F E (EuclideanSpace ℝ (Fin n)))) G k) :
+    SmoothForm.mpullback _ hs θ =
+      SmoothForm.mpullback _
+        ((contMDiff_fiberwiseMap_spinCToProdDetCircle_iff n hQ s.frameFiber).2 hs)
+        (SmoothForm.mpullback _ FiberProd.contMDiff_fiberwiseMap_fst θ) := by
+  rw [SmoothForm.mpullback_mpullback]
+  refine SmoothForm.mpullback_congr _ _ ?_ _
+  rw [← ManifoldTotalSpace.fiberwiseMap_comp]
+  exact congrArg fiberwiseMap (funext fun b ↦ funext fun p ↦
+    (fst_spinCToProdDetCircle n hQ s.frameFiber b p).symm)
 
 /-- The **`Spinᶜ` connection form** of a smooth `Spinᶜ` structure `s`, of a connection form `A` on
 the orthonormal frame bundle `Fr(E)` and of a connection form `A'` on the determinant circle bundle

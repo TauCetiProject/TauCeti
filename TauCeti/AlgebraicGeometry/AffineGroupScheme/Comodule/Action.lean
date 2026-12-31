@@ -6,15 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
-import TauCeti.CategoryTheory.Monoidal.Mod.Basic
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ModObj
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
+import TauCeti.CategoryTheory.Monoidal.Mod.Faithful
 
 /-!
 # Scheme actions from comodule algebras
 
 A right comodule algebra represents a right action. Composing its group coordinate with
 inversion gives a left action on the same affine scheme, with Mathlib's native `ModObj` structure.
+Every action of an affine group scheme on an affine scheme arises in this way from exactly one
+comodule algebra structure, because the spectrum functor is fully faithful and monoidal, and the
+statement holds in the opposite category of algebras
+(`TauCeti.ComoduleAlgebra.coordinateModObjEquiv`).
+
+The group scheme `Spec H` is `(hopfSpec _).obj (op (.of R H))`. Its underlying scheme over `Spec R`
+is by definition `(algSpec _).obj (op (.of R H))`, with the monoid structure that the monoidal
+functor `algSpec` gives. The action, the equivalence and the equivariance criterion
+use `hopfSpec`. The formulas for the action morphism (`specModObj_smul`) and for its value on
+points (`specModObj_smul_map`) use `algSpec`.
+
+## Main declarations
+
+* `TauCeti.ComoduleAlgebra.specModObj`: the action of `Spec H` on `Spec A` of a coaction.
+* `TauCeti.ComoduleAlgebra.specModObj_smul_map`: this action on points with values in an algebra.
+* `TauCeti.ComoduleAlgebra.toUnit_comp_smul`,
+  `TauCeti.ComoduleAlgebra.smul_eq_iff_pointAct_inv_eq` and
+  `TauCeti.ComoduleAlgebra.exists_smul_eq_iff_exists_pointAct_eq`: this action on rational points.
+* `AlgHom.specModObj_isModHom_iff`: a morphism of affine schemes is equivariant if
+  and only if the algebra homomorphism is colinear.
+* `TauCeti.ComoduleAlgebra.specModObjEquiv`: actions of `Spec H` on `Spec A` are comodule algebra
+  structures on `A`.
+
+## References
+
+* D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, third edition, Springer (1994),
+  Chapter 0, §1.
 -/
 
 public section
@@ -28,107 +56,16 @@ universe u
 
 noncomputable section
 
-section Bialgebra
+/-- Reuse Mathlib's braided spectrum functor with its bundled base fixed to `CommRingCat.of R`,
+so instance search does not need to recover that bundled base from its carrier. -/
+local instance algSpecBraided (R : Type u) [CommRing R] :
+    (AlgebraicGeometry.algSpec (CommRingCat.of R)).Braided :=
+  AlgebraicGeometry.braidedAlgSpec
 
-variable (R H A : Type u) [CommRing R] [CommRing H] [Bialgebra R H]
-  [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
-
-/-- The represented right action before conversion to a left action. -/
-private def rightAction :
-    op (CommAlgCat.of R A) ⊗ op (CommAlgCat.of R H) ⟶ op (CommAlgCat.of R A) :=
-  (CommAlgCat.ofHom (coactAlgHom R H A)).op
-
-private theorem rightAction_one :
-    (op (CommAlgCat.of R A)) ◁ MonObj.one ≫ rightAction R H A =
-      (ρ_ (op (CommAlgCat.of R A))).hom := by
-  apply Quiver.Hom.unop_inj
-  apply CommAlgCat.hom_ext
-  ext a
-  -- Opposite morphisms and their tensor unitors reduce to the coordinate algebra maps.
-  change (Algebra.TensorProduct.map (AlgHom.id R A) (Bialgebra.counitAlgHom R H))
-    (coactAlgHom R H A a) = a ⊗ₜ[R] 1
-  rw [coactAlgHom_apply]
-  -- The underlying linear tensor map is precisely the comodule counit contraction.
-  change TensorProduct.map LinearMap.id (Coalgebra.counit (R := R))
-    (Comodule.coact (R := R) (C := H) a) = _
-  exact Comodule.lTensor_counit_coact (R := R) (C := H) a
-
-private theorem rightAction_mul :
-    (rightAction R H A ▷ op (CommAlgCat.of R H)) ≫ rightAction R H A =
-      (α_ (op (CommAlgCat.of R A)) (op (CommAlgCat.of R H))
-        (op (CommAlgCat.of R H))).hom ≫
-      (op (CommAlgCat.of R A)) ◁ MonObj.mul ≫ rightAction R H A := by
-  apply Quiver.Hom.unop_inj
-  apply CommAlgCat.hom_ext
-  ext a
-  -- The opposite associator becomes the inverse tensor associator on coordinates.
-  change (Algebra.TensorProduct.map (coactAlgHom R H A) (AlgHom.id R H))
-      (coactAlgHom R H A a) =
-    (Algebra.TensorProduct.assoc R R R A H H).symm
-      ((Algebra.TensorProduct.map (AlgHom.id R A) (Bialgebra.comulAlgHom R H))
-        (coactAlgHom R H A a))
-  rw [coactAlgHom_apply]
-  -- Expose only the linear tensor maps needed by the public coassociativity equation.
-  change TensorProduct.map (coactAlgHom R H A).toLinearMap LinearMap.id
-      (Comodule.coact (R := R) (C := H) a) =
-    (TensorProduct.assoc R A H H).symm
-      ((Coalgebra.comul (R := R)).lTensor A (Comodule.coact a))
-  rw [toLinearMap_coactAlgHom]
-  exact (Comodule.coassoc_symm_apply (R := R) (C := H) a).symm
-
-private theorem lift_rightAction_one {Z : (CommAlgCat.{u} R)ᵒᵖ}
-    (x : Z ⟶ op (CommAlgCat.of R A)) (e : Z ⟶ 𝟙_ _) :
-    lift x (e ≫ MonObj.one) ≫ rightAction R H A = x := by
-  have h := lift x e ≫= rightAction_one R H A
-  simpa using h
-
-private theorem lift_rightAction_mul {Z : (CommAlgCat.{u} R)ᵒᵖ}
-    (x : Z ⟶ op (CommAlgCat.of R A))
-    (g h : Z ⟶ op (CommAlgCat.of R H)) :
-    lift (lift x g ≫ rightAction R H A) h ≫ rightAction R H A =
-      lift x (g * h) ≫ rightAction R H A := by
-  have h := lift (lift x g) h ≫= rightAction_mul R H A
-  simpa only [Category.assoc, lift_whiskerRight_assoc,
-    lift_lift_associator_hom_assoc, lift_whiskerLeft_assoc, Hom.mul_def] using h
-
-end Bialgebra
+section Spec
 
 variable (R H A : Type u) [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
-
-/-- Reuse Mathlib's braided spectrum functor with its bundled base fixed to `CommRingCat.of R`,
-so instance search does not need to recover that bundled base from its carrier. -/
-local instance algSpecBraided : (AlgebraicGeometry.algSpec (CommRingCat.of R)).Braided :=
-  AlgebraicGeometry.braidedAlgSpec
-
-/-- The left action on the opposite coordinate algebra, obtained from the right action by
-inverting the group coordinate. -/
-@[instance_reducible]
-private def coordinateModObj :
-    ModObj (op (CommAlgCat.of R H)) (op (CommAlgCat.of R A)) where
-  smul := lift (snd _ _) (fst _ _)⁻¹ ≫ rightAction R H A
-  one_smul := by
-    -- The self-action of the monoidal category is its tensor product.
-    change (MonObj.one ▷ op (CommAlgCat.of R A)) ≫ _ = (λ_ _).hom
-    simp only [comp_lift_assoc, GrpObj.comp_inv, whiskerRight_snd, whiskerRight_fst]
-    rw [Hom.inv_def, Category.assoc, GrpObj.one_inv]
-    simpa only [leftUnitor_hom] using
-      lift_rightAction_one R H A (snd (𝟙_ _) _) (fst (𝟙_ _) _)
-  mul_smul := by
-    -- Expose the self-action associator before using cartesian projection laws.
-    change (MonObj.mul ▷ op (CommAlgCat.of R A)) ≫ _ =
-      (α_ _ _ _).hom ≫ (op (CommAlgCat.of R H)) ◁ _ ≫ _
-    simp only [comp_lift_assoc, whiskerRight_snd, whiskerRight_fst,
-      GrpObj.comp_inv, whiskerLeft_fst, whiskerLeft_snd,
-      associator_hom_fst, associator_hom_snd_fst, associator_hom_snd_snd]
-    have hmul : fst (op (CommAlgCat.of R H) ⊗ op (CommAlgCat.of R H))
-        (op (CommAlgCat.of R A)) ≫ MonObj.mul =
-        (fst _ _ ≫ fst _ _) * (fst _ _ ≫ snd _ _) := by
-      rw [← MonObj.comp_mul, MonObj.mul_eq_mul]
-    rw [hmul]
-    rw [mul_inv_rev]
-    exact (lift_rightAction_mul R H A (snd _ _)
-      (fst _ _ ≫ snd _ _)⁻¹ (fst _ _ ≫ fst _ _)⁻¹).symm
 
 /-- The native action on the relative spectrum of a commutative Hopf comodule algebra. -/
 @[instance_reducible]
@@ -154,8 +91,10 @@ theorem specModObj_smul :
       (AlgebraicGeometry.algSpec (CommRingCat.of R)).map
         (lift (snd _ _) (fst _ _)⁻¹ ≫ (CommAlgCat.ofHom (coactAlgHom R H A)).op) := by
   let := coordinateModObj R H A
-  exact (AlgebraicGeometry.algSpec (CommRingCat.of R)).modObjObj_smul
-    (op (CommAlgCat.of R H)) (op (CommAlgCat.of R A))
+  exact ((AlgebraicGeometry.algSpec (CommRingCat.of R)).modObjObj_smul
+    (op (CommAlgCat.of R H)) (op (CommAlgCat.of R A))).trans
+      (congrArg (fun f ↦ _ ≫ (AlgebraicGeometry.algSpec (CommRingCat.of R)).map f)
+        (coordinateModObj_smul R H A))
 
 /-- The action on algebra-valued points evaluates the original coaction against the inverse
 group point. -/
@@ -184,42 +123,115 @@ theorem specModObj_smul_map (T : Type u) [CommRing T] [Algebra R T]
   simp only [unop_comp, Quiver.Hom.unop_op, CommAlgCat.hom_comp, CommAlgCat.lift_unop_hom,
     Hom.inv_def, CommAlgCat.inv_op_of_unop_hom, CommAlgCat.hom_ofHom]
 
+section RationalPoints
+
+attribute [local instance] specModObj
+
+variable {R H A} {x y : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of R))) ⟶
+    (AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R A))}
+  {g : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of R))) ⟶
+    ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))).X}
+  {p q : A →ₐ[R] R} {u : H →ₐ[R] R}
+
+/-- **The action on rational points.** Let the rational points `x` of `Spec A` and `g` of `Spec H`
+correspond to `p : A → R` and `u : H → R`. Then `g • x` corresponds to the translate of `p` by
+`u⁻¹`: the scheme action is a left action, and the action on points of a comodule algebra is a right
+action. -/
+theorem toUnit_comp_smul
+    (hx : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ x =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op)
+    (hg : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ g =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom u).op) :
+    toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ (g • x) =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map
+        (CommAlgCat.ofHom (p.pointAct (WithConv.toConv u)⁻¹)).op := by
+  have hu : u.comp (HopfAlgebra.antipodeAlgHom R H) = (WithConv.toConv u)⁻¹.ofConv :=
+    AlgHom.ext fun h ↦ (WithConv.algHom_inv_apply (WithConv.toConv u) h).symm
+  refine (ModObj.comp_smul _ _ _).trans ?_
+  rw [hg, hx, AlgHom.pointAct_def, ← hu]
+  exact specModObj_smul_map R H A R u p
+
+/-- Let the rational points `x`, `y` and `g` correspond to `p`, `q` and `u`. Then `g` moves `x` to
+`y` if and only if the translate of `p` by `u⁻¹` is `q`. -/
+theorem smul_eq_iff_pointAct_inv_eq
+    (hx : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ x =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op)
+    (hy : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ y =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op)
+    (hg : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ g =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom u).op) :
+    g • x = y ↔ p.pointAct (WithConv.toConv u)⁻¹ = q := by
+  have h := toUnit_comp_smul hx hg
+  constructor
+  · rintro rfl
+    exact congrArg CommAlgCat.Hom.hom (Quiver.Hom.op_inj
+      ((AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).map_injective
+        (h.symm.trans hy)))
+  · rintro rfl
+    exact (existsUnique_toUnit_comp_eq_algSpec_map R _).unique h hy
+
+/-- Let the rational points `x` and `y` correspond to `p` and `q`. Then `y` is a translate of `x` if
+and only if `q` is a translate of `p`. -/
+theorem exists_smul_eq_iff_exists_pointAct_eq
+    (hx : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ x =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op)
+    (hy : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ y =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op) :
+    (∃ g : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of R))) ⟶
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))).X,
+        g • x = y) ↔ ∃ g : WithConv (H →ₐ[R] R), p.pointAct g = q := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
+  · obtain ⟨u, hu⟩ := exists_toUnit_comp_eq_algSpec_map R g
+    exact ⟨_, (smul_eq_iff_pointAct_inv_eq hx hy hu).mp hg⟩
+  · obtain ⟨g, hg, -⟩ := existsUnique_toUnit_comp_eq_algSpec_map R (CommAlgCat.ofHom u⁻¹.ofConv)
+    exact ⟨g, (smul_eq_iff_pointAct_inv_eq hx hy hg).mpr
+      (by rwa [WithConv.toConv_ofConv, inv_inv])⟩
+
+end RationalPoints
+
 variable {R H A} {B : Type u} [CommRing B] [Algebra R B] [ComoduleAlgebra R H B]
 
-private theorem coordinateModObj_isModHom (f : A →ₐ[R] B)
-    (hf : (coactAlgHom R H B).comp f =
-      (Algebra.TensorProduct.map f (AlgHom.id R H)).comp (coactAlgHom R H A)) :
-    letI := coordinateModObj R H A
-    letI := coordinateModObj R H B
-    IsModHom (op (CommAlgCat.of R H)) (CommAlgCat.ofHom f).op := by
-  let := coordinateModObj R H A
-  let := coordinateModObj R H B
-  have hright : rightAction R H B ≫ (CommAlgCat.ofHom f).op =
-      ((CommAlgCat.ofHom f).op ▷ op (CommAlgCat.of R H)) ≫ rightAction R H A := by
-    apply Quiver.Hom.unop_inj
-    apply CommAlgCat.hom_ext
-    exact hf
-  constructor
-  -- Express the two self-action maps using their cartesian product projections.
-  change (lift (snd _ _) (fst _ _)⁻¹ ≫ rightAction R H B) ≫ _ =
-    (op (CommAlgCat.of R H)) ◁ _ ≫ lift (snd _ _) (fst _ _)⁻¹ ≫ rightAction R H A
-  simp only [Category.assoc, hright, lift_whiskerRight_assoc, comp_lift_assoc,
-    GrpObj.comp_inv, whiskerLeft_snd, whiskerLeft_fst]
-
-/-- A colinear algebra homomorphism induces an equivariant morphism of affine schemes. -/
-theorem specModObj_isModHom (f : A →ₐ[R] B)
-    (hf : (coactAlgHom R H B).comp f =
-      (Algebra.TensorProduct.map f (AlgHom.id R H)).comp (coactAlgHom R H A)) :
+/-- **Equivariant morphisms of affine schemes are colinear algebra homomorphisms.** -/
+theorem _root_.AlgHom.specModObj_isModHom_iff (f : A →ₐ[R] B) :
     letI := specModObj R H A
     letI := specModObj R H B
     IsModHom ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
-      (op (CommHopfAlgCat.of R H))).X
-      ((AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom f).op) := by
+        (op (CommHopfAlgCat.of R H))).X
+        ((AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom f).op) ↔
+      (coactAlgHom R H B).comp f =
+        (Algebra.TensorProduct.map f (AlgHom.id R H)).comp (coactAlgHom R H A) := by
   let := coordinateModObj R H A
   let := coordinateModObj R H B
-  let := coordinateModObj_isModHom f hf
-  exact (AlgebraicGeometry.algSpec (CommRingCat.of R)).modObjObj_isModHom
-    (op (CommAlgCat.of R H)) (CommAlgCat.ofHom f).op
+  let _ := (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
+  exact ((AlgebraicGeometry.algSpec (CommRingCat.of R)).isModHom_map_iff
+    (op (CommAlgCat.of R H)) (CommAlgCat.ofHom f).op).trans
+    f.coordinateModObj_isModHom_iff
+
+end Spec
+
+variable (R H A : Type u) [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing A] [Algebra R A]
+
+/-- **Actions of an affine group scheme on an affine scheme are coactions.** The left actions of
+`Spec H` on `Spec A` over `Spec R` are the right `H`-comodule algebra structures on `A`. -/
+def specModObjEquiv :
+    ComoduleAlgebra R H A ≃
+      ModObj ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))).X
+        ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R A))) :=
+  (coordinateModObjEquiv R H A).trans <|
+    (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).modObjEquiv
+      (op (CommAlgCat.of R H)) (op (CommAlgCat.of R A))
+
+/-- The action attached to a coaction by `specModObjEquiv` is `specModObj`. -/
+theorem specModObjEquiv_apply (c : ComoduleAlgebra R H A) :
+    specModObjEquiv R H A c = letI := c; specModObj R H A :=
+  (congrArg ((AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).modObjEquiv
+    (op (CommAlgCat.of R H)) (op (CommAlgCat.of R A))) (coordinateModObjEquiv_apply R H A c)).trans
+      ((AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).modObjEquiv_apply _ _ _)
+
+/-- The coaction attached to the action `specModObj` is the original one. -/
+theorem specModObjEquiv_symm_specModObj [c : ComoduleAlgebra R H A] :
+    (specModObjEquiv R H A).symm (specModObj R H A) = c :=
+  (Equiv.symm_apply_eq _).mpr (specModObjEquiv_apply R H A c).symm
 
 end
 

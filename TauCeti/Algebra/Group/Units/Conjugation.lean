@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Algebra.Module.Submodule.GroupAction
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 
 /-!
 # Conjugation kernels, stabilizers and invariant cores
@@ -18,7 +19,9 @@ conjugation, its elements that fix `V` modulo `W` form a subgroup. This subgroup
 normal when the group also preserves `V`.
 
 `Submodule.conjStabilizer` is the subgroup of units that preserve a submodule
-under conjugation. `Subgroup.conjInvariantCore` is the largest submodule of `M`
+under conjugation. It contains the units commuting with the submodule, and for a
+finite-dimensional subspace of an algebra over a field it consists of the units `g`
+with `g D g⁻¹ ⊆ D`. `Subgroup.conjInvariantCore` is the largest submodule of `M`
 that is invariant under conjugation by `P`. A unit that normalizes `P` and
 stabilizes `M` also stabilizes this core.
 
@@ -121,6 +124,32 @@ theorem mem_conjStabilizer_iff_toConjAct :
     rw [Units.conjLinear_eq_smul, smul_algebraMap]
   exact eq_top_iff.2 fun b _ ↦ mem_conjStabilizer_iff.2
     ⟨fun y hy ↦ (h b y hy).symm ▸ hy, fun y hy ↦ (h b⁻¹ y hy).symm ▸ hy⟩
+
+/-- A unit commuting with every element of `D` stabilizes `D` under conjugation. -/
+theorem mem_conjStabilizer_of_forall_commute (h : ∀ y ∈ D, Commute (g : E) y) :
+    g ∈ D.conjStabilizer := by
+  refine mem_conjStabilizer_iff.2 ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩
+  · rwa [Units.conjLinear_eq_smul, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
+      (h y hy).eq, Units.mul_inv_cancel_right]
+  · rwa [Units.conjLinear_eq_smul, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
+      ((h y hy).units_inv_left).eq, Units.mul_inv_cancel_right]
+
+/-- **A unit stabilizes a finite-dimensional subspace as soon as it maps it into itself**: for a
+finite-dimensional subspace `D` of an algebra over a field, `g D g⁻¹ ⊆ D` already gives
+`g D g⁻¹ = D`, by dimension. -/
+theorem mem_conjStabilizer_iff_forall_mul_mul_inv_mem {K A : Type*} [Field K] [Ring A]
+    [Algebra K A] {D : Submodule K A} [FiniteDimensional K D] {g : Aˣ} :
+    g ∈ D.conjStabilizer ↔ ∀ y ∈ D, (g : A) * y * ↑g⁻¹ ∈ D := by
+  rw [mem_conjStabilizer_iff_toConjAct, Submodule.mem_stabilizer_iff_forall_smul_mem]
+  simp only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
+
+/-- If a submodule is stable under an involution, so is its stabilizer under conjugation. -/
+theorem star_mem_conjStabilizer {E : Type*} [Semiring E] [StarMul E] [Algebra R E]
+    {D : Submodule R E} (hD : ∀ x ∈ D, star x ∈ D) {g : Eˣ} (hg : g ∈ D.conjStabilizer) :
+    star g ∈ D.conjStabilizer := by
+  rw [mem_conjStabilizer_iff] at hg ⊢
+  exact ⟨fun y hy ↦ by simpa [mul_assoc] using hD _ (hg.2 _ (hD y hy)),
+    fun y hy ↦ by simpa [mul_assoc] using hD _ (hg.1 _ (hD y hy))⟩
 
 end Submodule
 
