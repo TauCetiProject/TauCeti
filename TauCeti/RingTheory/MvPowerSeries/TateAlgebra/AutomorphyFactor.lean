@@ -192,7 +192,6 @@ theorem slash_apply_one (γ : M) : A.slash (op γ) 1 = A.factor γ := by
 
 /-- Slashing a monomial multiplies the corresponding powers of the substituted
 coordinates by the automorphy factor. -/
-@[simp↓]
 theorem slash_monomial (γ : M) (t : Fin k →₀ ℕ) :
     A.slash (op γ) ⟨monomial t 1, isRestricted_monomial _ t 1⟩ =
       A.factor γ * ∏ i, A.subst γ i ^ t i := by

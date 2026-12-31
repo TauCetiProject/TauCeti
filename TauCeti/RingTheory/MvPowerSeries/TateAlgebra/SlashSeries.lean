@@ -33,12 +33,19 @@ noncomputable def slashSeries (γ : M) :
     MvPowerSeries (Fin k) (IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :=
   fun t => A.slash (op γ) ⟨monomial t 1, isRestricted_monomial _ t 1⟩
 
+-- Let `coeff_zero_eq_constantCoeff` handle the zero column first.
 /-- Extract a column of the slash matrix as an element of the Tate algebra. -/
-@[simp]
+@[simp low]
 theorem coeff_slashSeries (γ : M) (t : Fin k →₀ ℕ) :
     coeff t (A.slashSeries γ) =
       A.slash (op γ) ⟨monomial t 1, isRestricted_monomial _ t 1⟩ := by
   rw [coeff_apply, slashSeries]
+
+/-- The constant coefficient of the slash series is the automorphy factor. -/
+@[simp]
+theorem constantCoeff_slashSeries (γ : M) : constantCoeff (A.slashSeries γ) = A.factor γ := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_slashSeries, slash_monomial]
+  simp
 
 /-- The generating series of slashed monomials is a product of geometric series
 times the multiplier. Each denominator has constant term one, even when the
