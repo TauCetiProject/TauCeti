@@ -92,12 +92,13 @@ theorem ofReal_mul_measure_inter_le_norm_le {F : Type*} [SeminormedAddCommGroup 
 end TauCeti
 
 /-- If `g ≤ t` is at most as likely as `f ≤ t`, then `t < f` is at most as likely as `t < g`.
-The two real random variables may live on different probability spaces. Only `f` needs
-to be almost everywhere measurable. -/
-theorem AEMeasurable.measure_lt_le_of_measure_le_le {α β : Type*}
+The two random variables take values in a linear order and may live on different probability
+spaces. Only `f` needs to be almost everywhere measurable. -/
+theorem AEMeasurable.measure_lt_le_of_measure_le_le {α β γ : Type*}
     [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {f : α → ℝ} {g : β → ℝ}
-    (hf : AEMeasurable f μ) {t : ℝ} (h : ν {x | g x ≤ t} ≤ μ {x | f x ≤ t}) :
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [LinearOrder γ] [TopologicalSpace γ]
+    [ClosedIicTopology γ] [MeasurableSpace γ] [OpensMeasurableSpace γ] {f : α → γ} {g : β → γ}
+    (hf : AEMeasurable f μ) {t : γ} (h : ν {x | g x ≤ t} ≤ μ {x | f x ≤ t}) :
     μ {x | t < f x} ≤ ν {x | t < g x} := by
   have hm : NullMeasurableSet {x | f x ≤ t} μ :=
     hf.nullMeasurableSet_preimage measurableSet_Iic
