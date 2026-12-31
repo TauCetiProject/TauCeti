@@ -110,7 +110,7 @@ theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSp
     rw [hn']
     exact (congrArg _ (ofAdd_nsmul n _)).trans (D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn)
   · have h := LinearMap.congr_fun h (Bialgebra.cotangentMap R H a)
-    simpa [Derivation.dualCotangentMap_apply_cotangentMap, coeff_one_gaScale] using h
+    simpa [Derivation.dualCotangentMap_apply_cotangentMap] using h
 
 /-- **Homomorphisms on opposite root groups.** Let `φ : G' → G` restrict on the tori to the
 isomorphism given by `e`, and let `c` be a unit. If `φ(x'_{e(i)}(t)) = x_i(c t)`, then

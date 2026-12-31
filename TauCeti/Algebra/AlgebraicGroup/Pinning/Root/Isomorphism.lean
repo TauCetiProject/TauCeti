@@ -105,8 +105,8 @@ private theorem exists_rootModel {T : SplitMaximalTorus R H r} (hT : p.torus = T
     ∃ M : p.torus.RootModel p.borel b, M.characterEquiv = .refl ℤ _ := by
   subst hT
   obtain ⟨x⟩ : Nonempty (PrimeSpectrum R) := inferInstance
-  have := p.reductive.connectedSpace_baseChange x.asIdeal.ResidueField
-  exact ⟨D.rootModel x.asIdeal.ResidueField hb, D.rootModel_characterEquiv _ hb⟩
+  exact ⟨D.rootModel ⟨x.asIdeal.ResidueField, inferInstance, inferInstance,
+    p.reductive.connectedSpace_baseChange _⟩ hb, D.rootModel_characterEquiv _ hb⟩
 
 variable (e : P.Equiv Q)
 

@@ -49,7 +49,8 @@ variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : CommH
   [Algebra.Smooth R H] {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
   {T : SplitMaximalTorus R H r}
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
-  (E : Type u) [Field E] [Algebra R E] [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))]
+  (hconn : ∃ (E : Type u) (_ : Field E) (_ : Algebra R E),
+    ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
 
 /-- The Weyl group of the root datum `P` is the Weyl group of the torus `T`: an element goes to its
 action on the character lattice, written multiplicatively. -/
@@ -57,15 +58,17 @@ private noncomputable def weylGroupMulEquiv [P.IsReduced] :
     P.weylGroup ≃* BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
   (P.weylGroup.equivMapOfInjective _ (MulDistribMulAction.toMulAut_multiplicative_injective
     (A := ULift.{u} (Fin r) →₀ ℤ))).trans
-    (MulEquiv.subgroupCongr (D.weylGroup_eq_map_weylGroup E)).symm
+    (MulEquiv.subgroupCongr <| by
+      obtain ⟨E, _, _, _⟩ := hconn
+      exact D.weylGroup_eq_map_weylGroup E).symm
 
 variable {B : HopfIdeal R H} {b : P.Base}
   (hb : ∀ i, T.IsSimpleRoot B (P.root i) ↔ i ∈ b.support)
 
 /-- **A system of root groups realizes its based root datum.** If the simple roots of `T` relative
 to `B` are the members of the base `b`, then `T` and `B` realize `(P, b)`, with the identity as the
-identification of the character lattices. The field `E` only witnesses that `G` has a connected
-fibre. -/
+identification of the character lattices. The hypothesis `hconn` says that the fibre of `G` over
+some field is connected. -/
 noncomputable def rootModel : T.RootModel B b :=
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   have hroots := D.nontrivialAdjointWeights_eq_range_root
@@ -74,9 +77,9 @@ noncomputable def rootModel : T.RootModel B b :=
   { characterEquiv := .refl ℤ _
     range_root_eq := hroots.symm
     isSimpleRoot_root_iff := hb
-    weylGroupEquiv := (D.weylGroupMulEquiv E).symm
+    weylGroupEquiv := (D.weylGroupMulEquiv hconn).symm
     weylGroupEquiv_apply w x := by
-      obtain ⟨w, rfl⟩ := (D.weylGroupMulEquiv E).surjective w
+      obtain ⟨w, rfl⟩ := (D.weylGroupMulEquiv hconn).surjective w
       rw [MulEquiv.symm_apply_apply]
       -- The equivalence sends `w` to its action on `Multiplicative` of the character lattice, which
       -- is by definition the action of `w` on the lattice.
@@ -84,7 +87,7 @@ noncomputable def rootModel : T.RootModel B b :=
 
 /-- The realization of `(P, b)` identifies the character lattices by the identity. -/
 @[simp]
-theorem rootModel_characterEquiv : (D.rootModel E hb).characterEquiv = .refl ℤ _ :=
+theorem rootModel_characterEquiv : (D.rootModel hconn hb).characterEquiv = .refl ℤ _ :=
   (rfl)
 
 end TauCeti.SplitMaximalTorus.RootGroups

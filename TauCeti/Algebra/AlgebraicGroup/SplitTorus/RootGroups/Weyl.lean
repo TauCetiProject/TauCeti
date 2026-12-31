@@ -437,7 +437,8 @@ theorem weylGroup_eq_map_weylGroup [ConnectedSpace (PrimeSpectrum R)] {H : CommH
   obtain ⟨b⟩ := P.nonempty_base_int
   refine le_antisymm (fun w hw ↦ ?_)
     (BialgHom.map_weylGroup_le_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) D.reflection_mem_weylGroup)
-  -- An element of the Weyl group of `T` stays in the Weyl group over `E`.
+  -- An element of the Weyl group of `T` stays in the Weyl group over `E`. The carrier of the base
+  -- change is `E ⊗[R] H` by definition, so the hypothesis gives its connectedness.
   have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := E) H)) := ‹_›
   have hE := BialgHom.conj_mem_weylGroup_of_baseChange T.surjective (T.baseChange E).surjective
     (.refl _) (fun h ↦ by

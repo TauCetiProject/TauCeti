@@ -360,8 +360,8 @@ end Converse
 section PinnedAutHom
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u} [CommRing R]
-  [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
-  [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning R H r}
+  [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.Smooth R H]
+  {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning R H r}
   (M : p.torus.RootModel p.borel b)
 
 /-- The action of a pinned automorphism on the characters is a based automorphism. -/
@@ -439,7 +439,7 @@ end PinnedAutHom
 automorphism. -/
 theorem pinnedAutHom_injective {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u}
     [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{u} R}
-    [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base}
+    [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base}
     {p : Pinning R H r} (M : p.torus.RootModel p.borel b) :
     Function.Injective M.pinnedAutHom :=
   M.pinnedAutHom_injective_of_characterAction_injective p.characterAction_injective

@@ -268,6 +268,7 @@ theorem existsUnique_map_eq_of_vanishingIdeal_eq_bot [IsNoetherianRing R] [Modul
         rw [LinearMap.lTensor_rTensor_comm, ← BialgHom.ofConv_mapDomain_pointsLTensor, ← hδ]
         have hq1 : q 1 = 0 := by simpa using hq.apply_apply_eq_zero (1 : R)
         simp [hq1]
+    -- The sequence `R ⊗ H → S ⊗ H → (S / R) ⊗ H` is exact, so `F (1 ⊗ b)` comes from `R ⊗ H = H`.
     obtain ⟨z, hz⟩ := (rTensor_exact H hq (Submodule.mkQ_surjective _) _).mp h0
     have h1 := LinearMap.congr_fun (TensorProduct.mk_one_eq_rTensor_comp_lid_symm (R := R) H S)
       (TensorProduct.lid R H z)

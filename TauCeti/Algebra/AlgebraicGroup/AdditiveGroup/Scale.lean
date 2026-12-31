@@ -30,8 +30,7 @@ conjugation. If `x` and `y` satisfy the relation of `SL₂`, then so do `a ↦ x
   and composites.
 * `TauCeti.AdditiveGroup.mapDomain_gaScale`: on points it is multiplication by `c`.
 * `TauCeti.AdditiveGroup.coeff_gaScale`: it multiplies the coefficient of `xⁿ` by `cⁿ`. For `n = 1`
-  this says that its differential is multiplication by `c`
-  (`TauCeti.AdditiveGroup.coeff_one_gaScale`).
+  this says that its differential is multiplication by `c`.
 * `TauCeti.AdditiveGroup.gaScalarTensorBialgEquiv_comp_map_gaScale`: compatibility with base change.
 * `BialgHom.HasConjugationWeight.gaScale_comp`: rescaling preserves the conjugation weight.
 * `BialgHom.HasOppositeRootRelation.gaScale_comp`: rescaling two opposite root groups by `c`
@@ -91,7 +90,8 @@ theorem gaScalarTensorBialgEquiv_comp_map_gaScale (S : Type*) [CommSemiring S] [
   ext
   simp
 
-/-- Multiplication by `c` on `𝔾ₐ` multiplies the coefficient of `xⁿ` in a function by `cⁿ`. -/
+/-- Multiplication by `c` on `𝔾ₐ` multiplies the coefficient of `xⁿ` in a function by `cⁿ`. For
+`n = 1` this says that its differential is multiplication by `c`. -/
 @[simp]
 theorem coeff_gaScale (c : R) (n : ℕ) (f : SymmetricAlgebra R R) :
     coeff R n (gaScale c f) = c ^ n * coeff R n f := by
@@ -100,12 +100,6 @@ theorem coeff_gaScale (c : R) (n : ℕ) (f : SymmetricAlgebra R R) :
   refine (monomialBasis R).ext fun m ↦ ?_
   have hc : ι R R c = c • ι R R 1 := by rw [← map_smul, smul_eq_mul, mul_one]
   obtain rfl | h := eq_or_ne m n <;> simp [*, smul_pow]
-
-/-- **The differential of `gaScale c` is multiplication by `c`**: it multiplies the linear
-coefficient of a function by `c`. -/
-theorem coeff_one_gaScale (c : R) (f : SymmetricAlgebra R R) :
-    coeff R 1 (gaScale c f) = c * coeff R 1 f := by
-  rw [coeff_gaScale, pow_one]
 
 end TauCeti.AdditiveGroup
 
