@@ -193,19 +193,16 @@ theorem fullSymbolPrincipalSymbol_comp (a : fullSymbolsOfOrder m X Y)
 
 /-! ### Isomorphisms and elliptic symbols -/
 
-/-- **The principal symbol of the inverse.** If an isomorphism of the full symbol category has order
-`m` and its inverse has order `-m`, then at every nonzero covector the principal symbol of the
-inverse is a left inverse of the principal symbol. Applied to `e.symm`, this shows that it is also a
-right inverse. -/
-theorem fullSymbolPrincipalSymbol_inv_comp_hom
-    (e : (fullSymbol n M).obj X ≅ (fullSymbol n M).obj Y)
-    (he : e.hom ∈ fullSymbolsOfOrder m X Y) (hm : m + m' = 0)
-    (he' : e.inv ∈ fullSymbolsOfOrder m' Y X) (x : M)
+/-- **The principal symbol of a one-sided inverse.** If a full symbol `a : X ⟶ Y` of order `m` and a
+full symbol `b : Y ⟶ X` of the opposite order `m'` satisfy `a ≫ b = 𝟙`, then at every nonzero
+covector the principal symbol of `b` is a left inverse of the principal symbol of `a`. -/
+theorem fullSymbolPrincipalSymbol_comp_eq_id (a : fullSymbolsOfOrder m X Y)
+    (b : fullSymbolsOfOrder m' Y X) (hm : m + m' = 0) (hab : a.val ≫ b.val = 𝟙 _) (x : M)
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
-    (fullSymbolPrincipalSymbol m' Y X ⟨e.inv, he'⟩).val x ξ ∘ₗ
-      (fullSymbolPrincipalSymbol m X Y ⟨e.hom, he⟩).val x ξ = LinearMap.id := by
-  rw [← fullSymbolPrincipalSymbol_comp _ _ hm]
-  simp only [e.hom_inv_id]
+    (fullSymbolPrincipalSymbol m' Y X b).val x ξ ∘ₗ
+      (fullSymbolPrincipalSymbol m X Y a).val x ξ = LinearMap.id := by
+  rw [← fullSymbolPrincipalSymbol_comp a b hm]
+  simp only [hab]
   exact fullSymbolPrincipalSymbol_id X x hξ
 
 /-- An operator is elliptic of order `m` exactly when the principal symbol of its full symbol is
@@ -227,11 +224,11 @@ theorem bijective_fullSymbolPrincipalSymbol_of_iso (a : fullSymbolsOfOrder m X Y
     (he' : e.inv ∈ fullSymbolsOfOrder (-m) Y X) :
     ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       Function.Bijective ((fullSymbolPrincipalSymbol m X Y a).val x ξ) := by
-  obtain ⟨_, ha⟩ := a
-  subst he
   intro x ξ hξ
-  have h₁ := fullSymbolPrincipalSymbol_inv_comp_hom e ha (add_neg_cancel m) he' x hξ
-  have h₂ := fullSymbolPrincipalSymbol_inv_comp_hom e.symm he' (neg_add_cancel m) ha x hξ
+  have h₁ := fullSymbolPrincipalSymbol_comp_eq_id a ⟨e.inv, he'⟩ (add_neg_cancel m)
+    (he ▸ e.hom_inv_id) x hξ
+  have h₂ := fullSymbolPrincipalSymbol_comp_eq_id ⟨e.inv, he'⟩ a (neg_add_cancel m)
+    (he ▸ e.inv_hom_id) x hξ
   exact Function.bijective_iff_has_inverse.2
     ⟨_, LinearMap.congr_fun h₁, LinearMap.congr_fun h₂⟩
 
