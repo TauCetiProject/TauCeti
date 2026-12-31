@@ -12,11 +12,12 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 /-!
 # The L-group of an action twisted by a crossed cocycle
 
-Let `W` act on an affine group `G = Spec B` over `E` through `τ`, and let `a` be a continuous
-crossed cocycle of `W` with values in `G(E)`. The twisted action `ρ`, in which `w` acts by
-`Ad(a(w)) ∘ w`, has the same L-group: if the multiplication of `G(E)` is continuous, for example if
-`E` is a topological ring, then `(g, w) ↦ (g a(w), w)` is a group isomorphism and a homeomorphism
-from `G(E) ⋊ W` for `ρ` to `G(E) ⋊ W` for `τ`. No continuity of the actions is assumed, so the two
+Let `W` act on an affine group `G = Spec B` over `E` through `τ`, and let `a` be a crossed cocycle
+of `W` with values in `G(E)`. In the twisted action `ρ`, an element `w` acts by `Ad(a(w)) ∘ w`. Let
+`K` be an `E`-algebra with a topology for which the image of `a` in `G(K)` is continuous. The
+twisted action has the same L-group: if the multiplication of `G(K)` is continuous, for example if
+`K` is a topological ring, then `(g, w) ↦ (g a(w), w)` is a group isomorphism and a homeomorphism
+from `G(K) ⋊ W` for `ρ` to `G(K) ⋊ W` for `τ`. No continuity of the actions is assumed, so the two
 L-groups need not be topological groups; if one of them is, then so is the other. These are the
 results of `TauCeti.GroupTheory.CrossedCocycle.Continuous` on semidirect products, for the action
 on the points of `G`.
@@ -51,62 +52,65 @@ namespace TauCeti.Langlands.LGroup
 
 universe u
 
-variable {E : Type u} [CommRing E] [TopologicalSpace E] {B : _root_.CommHopfAlgCat.{u} E}
+variable {E : Type u} [CommRing E] {B : _root_.CommHopfAlgCat.{u} E}
   {W : Type*} [Group W] [TopologicalSpace W]
-  {τ ρ : W →* Aut B} (a : CrossedCocycle (pointsAction τ E))
-  (hρ : ρ = cocycleTwist τ a) (ha : Continuous a)
+  {τ ρ : W →* Aut B} (a : CrossedCocycle (pointsAction τ E)) (hρ : ρ = cocycleTwist τ a)
+  {K : Type*} [CommRing K] [Algebra E K] [TopologicalSpace K] (ha : Continuous (mapCocycle a K))
 
 section Equiv
 
-variable [ContinuousMul (WithConv (B →ₐ[E] E))]
+variable [ContinuousMul (WithConv (B →ₐ[E] K))]
 
 /-- **The L-group of a twisted action.** For the action `ρ` twisted by the crossed cocycle `a`, the
 map `(g, w) ↦ (g a(w), w)` is a group isomorphism and a homeomorphism from the L-group of `ρ` to the
-L-group of the original action. The multiplication of the points of `G` has to be continuous, which
-holds for example over a topological ring. If only the action on the points of `G` is known to be
-the twisted one, use `TauCeti.CrossedCocycle.semidirectProductTwistContinuousMulEquiv`. -/
-def cocycleTwistContinuousMulEquiv : LGroup ρ E ≃ₜ* LGroup τ E :=
-  (a.semidirectProductTwistContinuousMulEquiv (ψ := pointsAction ρ E)
-    (fun w ↦ by rw [hρ, pointsAction_cocycleTwist_self]) ha).symm
+L-group of the original action. Here `a(w)` stands for its image in `G(K)`, the value of
+`mapCocycle a K`. The multiplication of `G(K)` has to be continuous, which holds for example if `K`
+is a topological ring. If only the action on the points of `G` is known to be the twisted one, use
+`TauCeti.CrossedCocycle.semidirectProductTwistContinuousMulEquiv`. -/
+def cocycleTwistContinuousMulEquiv : LGroup ρ K ≃ₜ* LGroup τ K :=
+  ((mapCocycle a K).semidirectProductTwistContinuousMulEquiv (ψ := pointsAction ρ K)
+    (fun w ↦ by rw [hρ, pointsAction_cocycleTwist]) ha).symm
 
 /-- The isomorphism `(g, w) ↦ (g a(w), w)` is the inverse of the isomorphism of semidirect products
-attached to the crossed cocycle `a`. -/
+attached to the crossed cocycle `mapCocycle a K`. -/
 theorem cocycleTwistContinuousMulEquiv_def :
     cocycleTwistContinuousMulEquiv a hρ ha =
-      (a.semidirectProductTwistContinuousMulEquiv (ψ := pointsAction ρ E)
-        (fun w ↦ by rw [hρ, pointsAction_cocycleTwist_self]) ha).symm :=
+      ((mapCocycle a K).semidirectProductTwistContinuousMulEquiv (ψ := pointsAction ρ K)
+        (fun w ↦ by rw [hρ, pointsAction_cocycleTwist]) ha).symm :=
   (rfl)
 
 @[simp]
-theorem cocycleTwistContinuousMulEquiv_apply (x : LGroup ρ E) :
-    cocycleTwistContinuousMulEquiv a hρ ha x = ⟨x.left * a x.right, x.right⟩ := by
+theorem cocycleTwistContinuousMulEquiv_apply (x : LGroup ρ K) :
+    cocycleTwistContinuousMulEquiv a hρ ha x = ⟨x.left * mapCocycle a K x.right, x.right⟩ := by
   ext1 <;> simp [cocycleTwistContinuousMulEquiv_def]
 
 @[simp]
-theorem cocycleTwistContinuousMulEquiv_symm_apply (x : LGroup τ E) :
-    (cocycleTwistContinuousMulEquiv a hρ ha).symm x = ⟨x.left * (a x.right)⁻¹, x.right⟩ := by
+theorem cocycleTwistContinuousMulEquiv_symm_apply (x : LGroup τ K) :
+    (cocycleTwistContinuousMulEquiv a hρ ha).symm x =
+      ⟨x.left * (mapCocycle a K x.right)⁻¹, x.right⟩ := by
   ext1 <;> simp [cocycleTwistContinuousMulEquiv_def]
 
 /-- If the twists by `a` and `c` are the same action, then the isomorphism for `c` is the
-isomorphism for `a` multiplied by the points `c(w) a(w)⁻¹`, which are central by
-`TauCeti.CommHopfAlgCat.cocycleTwist_eq_cocycleTwist_iff`. -/
+isomorphism for `a` multiplied by the images in `G(K)` of the points `c(w) a(w)⁻¹`, which are
+central by `TauCeti.CommHopfAlgCat.cocycleTwist_eq_cocycleTwist_iff`. -/
 theorem cocycleTwistContinuousMulEquiv_apply_eq_mul (c : CrossedCocycle (pointsAction τ E))
-    (hρ' : ρ = cocycleTwist τ c) (hc : Continuous c) (x : LGroup ρ E) :
+    (hρ' : ρ = cocycleTwist τ c) (hc : Continuous (mapCocycle c K)) (x : LGroup ρ K) :
     cocycleTwistContinuousMulEquiv c hρ' hc x =
-      inl (c x.right / a x.right) * cocycleTwistContinuousMulEquiv a hρ ha x := by
+      inl (mapCocycle c K x.right / mapCocycle a K x.right) *
+        cocycleTwistContinuousMulEquiv a hρ ha x := by
   rw [cocycleTwistContinuousMulEquiv_def, cocycleTwistContinuousMulEquiv_def,
     CrossedCocycle.semidirectProductTwistContinuousMulEquiv_symm_apply,
     CrossedCocycle.semidirectProductTwistContinuousMulEquiv_symm_apply,
-    a.semidirectProductTwistEquiv_symm_apply_eq_mul c]
+    (mapCocycle a K).semidirectProductTwistEquiv_symm_apply_eq_mul (mapCocycle c K)]
 
 end Equiv
 
 include hρ ha in
-/-- The L-group of an action twisted by a continuous crossed cocycle is a topological group exactly
-when the L-group of the original action is. -/
+/-- The L-group of an action twisted by a crossed cocycle whose image in `G(K)` is continuous is a
+topological group exactly when the L-group of the original action is. -/
 theorem isTopologicalGroup_iff_of_cocycleTwist :
-    IsTopologicalGroup (LGroup ρ E) ↔ IsTopologicalGroup (LGroup τ E) :=
-  a.isTopologicalGroup_semidirectProduct_iff_of_twistAction
-    (fun w ↦ by rw [hρ, pointsAction_cocycleTwist_self]) ha
+    IsTopologicalGroup (LGroup ρ K) ↔ IsTopologicalGroup (LGroup τ K) :=
+  (mapCocycle a K).isTopologicalGroup_semidirectProduct_iff_of_twistAction
+    (fun w ↦ by rw [hρ, pointsAction_cocycleTwist]) ha
 
 end TauCeti.Langlands.LGroup

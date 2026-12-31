@@ -88,7 +88,7 @@ it is `(g, w) ↦ (g a(w)⁻¹, w)`. -/
 def toCocycleTwist : LHom τ ρ where
   hom := 𝟙 B
   cocycle := ⟨fun w ↦ (a w)⁻¹, fun v w ↦ by
-    rw [hρ, pointsAction_cocycleTwist_self]
+    rw [hρ, pointsAction_cocycleTwist, mapCocycle_self]
     simpa only [CrossedCocycle.divEquiv_apply_apply, CrossedCocycle.one_apply, one_mul] using
       (a.divEquiv 1).apply_mul v w⟩
   continuous_cocycle := ha.inv
@@ -123,13 +123,14 @@ theorem pointHom_toCocycleTwist_apply (x : LGroup τ E) :
 
 /-- The point homomorphism of `(id, a)` is the isomorphism of L-groups of the twisted action. -/
 theorem pointHom_ofCocycleTwist : (ofCocycleTwist a hρ ha).pointHom =
-    .ofClass (LGroup.cocycleTwistContinuousMulEquiv a hρ ha) :=
+    .ofClass (LGroup.cocycleTwistContinuousMulEquiv a hρ (K := E) (by rwa [mapCocycle_self])) :=
   ContinuousMonoidHom.ext fun x ↦ by simp
 
 /-- The point homomorphism of `(id, a⁻¹)` is the inverse of the isomorphism of L-groups of the
 twisted action. -/
 theorem pointHom_toCocycleTwist : (toCocycleTwist a hρ ha).pointHom =
-    .ofClass (LGroup.cocycleTwistContinuousMulEquiv a hρ ha).symm :=
+    .ofClass (LGroup.cocycleTwistContinuousMulEquiv a hρ (K := E)
+      (by rwa [mapCocycle_self])).symm :=
   ContinuousMonoidHom.ext fun x ↦ by simp
 
 @[simp]

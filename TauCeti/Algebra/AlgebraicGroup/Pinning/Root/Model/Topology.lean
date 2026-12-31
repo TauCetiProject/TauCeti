@@ -22,7 +22,8 @@ cocharacter twists a pinned action is continuous for a continuous character.
 * `TauCeti.SplitMaximalTorus.RootModel.continuous_cocharacterPoints`: a cocharacter is continuous on
   points.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.continuous_cocharacterCocycle`: the crossed
-  cocycle `q ↦ y(κ q)` is continuous if `κ` is.
+  cocycle `q ↦ y(κ q)` with values in `G(A)` is continuous if `κ` is, as a character with values in
+  `Aˣ`.
 -/
 
 public section
@@ -54,15 +55,18 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} {M : p.torus.RootModel p.borel b}
   {Q : Type*} [Monoid Q] {a : Q →* b.basedAut} (L : M.PinnedAction a)
-  [TopologicalSpace Q] [TopologicalSpace k] [IsTopologicalSemiring k]
+  [TopologicalSpace Q]
+  {A : Type*} [CommRing A] [Algebra k A] [TopologicalSpace A] [IsTopologicalSemiring A]
 
-/-- The cocycle `q ↦ y(κ q)` is continuous if `κ` is. -/
+/-- The cocycle `q ↦ y(κ q)` with values in `G(A)` is continuous if `κ`, as a character with values
+in `Aˣ`, is. -/
 @[fun_prop]
 theorem PinnedAction.continuous_cocharacterCocycle {y : Y}
     (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y) {κ : Q →* kˣ}
-    (hκ : Continuous κ) : Continuous (L.cocharacterCocycle hy κ) :=
+    (hκ : Continuous fun q ↦ Units.map (algebraMap k A).toMonoidHom (κ q)) :
+    Continuous (CommHopfAlgCat.mapCocycle (L.cocharacterCocycle hy κ) A) :=
   ((M.continuous_cocharacterPoints y).comp hκ).congr fun q ↦
-    (L.cocharacterCocycle_apply hy κ q).symm
+    (L.mapCocycle_cocharacterCocycle_apply hy κ A q).symm
 
 end PinnedAction
 

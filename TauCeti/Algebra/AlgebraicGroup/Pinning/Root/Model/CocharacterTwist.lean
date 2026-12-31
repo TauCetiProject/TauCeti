@@ -98,6 +98,15 @@ theorem cocharacterCocycle_apply (κ : Q →* kˣ) (q : Q) :
     L.cocharacterCocycle hy κ q = M.cocharacterPoints y (κ q) :=
   CrossedCocycle.ofMonoidHom_apply ..
 
+/-- In the points over a `k`-algebra `R`, the value of the cocycle at `q` is `y` at the image of
+`κ q`. -/
+theorem mapCocycle_cocharacterCocycle_apply (κ : Q →* kˣ) (R : Type*) [CommRing R] [Algebra k R]
+    (q : Q) : mapCocycle (L.cocharacterCocycle hy κ) R q =
+      M.cocharacterPoints y (Units.map (algebraMap k R).toMonoidHom (κ q)) := by
+  rw [mapCocycle_apply, cocharacterCocycle_apply, M.mapValue_cocharacterPoints]
+  -- The structure map of `R` as a homomorphism of `k`-algebras is `algebraMap` by definition.
+  rfl
+
 /-- **The twist of a pinned action by a cocharacter**: `q` acts by `Ad(y(κ q)) ∘ q`. -/
 def cocharacterTwist (κ : Q →* kˣ) : Q →* Aut H :=
   cocycleTwist L.coordinate (L.cocharacterCocycle hy κ)
@@ -121,9 +130,7 @@ theorem pointsAction_cocharacterTwist_apply (κ : Q →* kˣ) (R : Type*) [CommR
         pointsAction L.coordinate R q g *
           (M.cocharacterPoints y (Units.map (algebraMap k R).toMonoidHom (κ q)))⁻¹ := by
   rw [cocharacterTwist_def, pointsAction_cocycleTwist, CrossedCocycle.twistAction_apply,
-    mapCocycle_apply, cocharacterCocycle_apply, M.mapValue_cocharacterPoints]
-  -- The structure map of `R` as a homomorphism of `k`-algebras is `algebraMap` by definition.
-  rfl
+    mapCocycle_cocharacterCocycle_apply]
 
 /-- The twisted action agrees with the pinned action on the points of the torus. -/
 @[simp]
