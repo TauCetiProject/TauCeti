@@ -19,7 +19,9 @@ the cube, multiplication by an integer `n` pulls `c` back to
 `c ^ (n(n+1)/2) · ([-1]^* c) ^ (n(n-1)/2)`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.pullback_toSchemeHom_mulBy`). If `c` is symmetric, that
 is `[-1]^* c = c`, this is `c ^ (n²)`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.pullback_toSchemeHom_mulBy_of_symmetric`).
+(`TauCeti.AlgebraicGeometry.AbelianVariety.pullback_toSchemeHom_mulBy_of_symmetric`). If `c` is
+antisymmetric, that is `[-1]^* c = c⁻¹`, this is `c ^ n`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.pullback_toSchemeHom_mulBy_of_antisymmetric`).
 
 These are the formulas for abelian schemes in `TauCeti.AlgebraicGeometry.AbelianScheme.Cube`. Over
 a field their hypothesis is automatic: the pullback of `c` along the zero section is trivial, as
@@ -65,5 +67,15 @@ theorem pullback_toSchemeHom_mulBy_of_symmetric (A : AbelianVariety K)
   have h := (AbelianScheme.ofAbelianVariety A).pullback_mulBy_left_of_symmetric (c := c)
     (pullback_one_left_eq_one (G := A.toOver) c) hc n
   rwa [← AbelianScheme.toOverHom_mulBy_toAbelianVariety] at h
+
+/-- **Multiplication by `n` pulls an antisymmetric class back to its `n`-th power.** If a
+line-bundle class `c` on an abelian variety satisfies `[-1]^* c = c⁻¹`, then `[n]^* c = c ^ n` for
+every integer `n`. -/
+theorem pullback_toSchemeHom_mulBy_of_antisymmetric (A : AbelianVariety K)
+    {c : LineBundleClass A.toScheme} (hc : pullback ι[A.toOver].left c = c⁻¹) (n : ℤ) :
+    pullback (Hom.toSchemeHom (mulBy A n)) c = c ^ n := by
+  rw [Hom.toSchemeHom, mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id,
+    pullback_zpow_of_cubeClass_eq_one_of_antisymmetric (cubeClass_eq_one c)
+      (pullback_one_left_eq_one (G := A.toOver) c) hc, Over.id_left, pullback_id]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
