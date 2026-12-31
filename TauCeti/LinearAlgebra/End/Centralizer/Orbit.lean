@@ -9,11 +9,9 @@ public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.Topology.Separation.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Projectivization
 public import TauCeti.LinearAlgebra.End.CyclicVector
-import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.LinearAlgebra.Center
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
-import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Centralizer orbits on the projective line
@@ -25,15 +23,12 @@ By `Module.End.encard_eigenlines_eq_encard_spectrum`, the complement has one poi
 distinct eigenvalue in the ground field, hence at most two points.
 The orbit is open in any T₁ topology on the projective line. No splitting or separability
 hypothesis on the characteristic polynomial is needed.
-
-Conjugating an operator by `g` moves its eigenlines by `g`. So if an operator on a plane commutes
-with its conjugate by `g`, then `g` permutes its eigenlines.
 -/
 
 public section
 
 open Module Submodule
-open scoped LinearAlgebra.Projectivization Pointwise
+open scoped LinearAlgebra.Projectivization
 
 namespace Module.End
 
@@ -88,37 +83,6 @@ theorem centralizer_smul_eq_of_mem_eigenlines (hV : finrank K V = 2) (hT : ∀ a
   obtain ⟨a, ha⟩ := (mk_mem_eigenlines_iff hv).mp hu
   rw [Projectivization.smul_mk, Projectivization.mk_eq_mk_iff']
   exact ⟨a, ha.symm⟩
-
-/-! ### Conjugation -/
-
-/-- Conjugating an operator by `g` moves its eigenlines by `g`. -/
-@[simp]
-theorem smul_mem_eigenlines_conj_iff (g : (End K V)ˣ) {p : ℙ K V} :
-    g • p ∈ eigenlines (g * T * ↑g⁻¹ : End K V) ↔ p ∈ T.eigenlines := by
-  induction p using Projectivization.ind with | h v hv => ?_
-  have hinj : Function.Injective (g : End K V) := ((End.isUnit_iff _).mp g.isUnit).injective
-  simp only [Projectivization.smul_mk, mk_mem_eigenlines_iff, Units.smul_def, Module.End.smul_def,
-    mul_apply_eq_comp, units_inv_apply_apply, ← map_smul, hinj.eq_iff]
-
-/-- The eigenlines of `g * T * g⁻¹` are the images under `g` of the eigenlines of `T`. -/
-theorem eigenlines_conj (g : (End K V)ˣ) :
-    eigenlines (g * T * ↑g⁻¹ : End K V) = g • T.eigenlines := by
-  ext p
-  rw [Set.mem_smul_set_iff_inv_smul_mem, ← smul_mem_eigenlines_conj_iff (T := T) g, smul_inv_smul]
-
-/-- If an operator `T` on a plane commutes with its conjugate `g * T * g⁻¹`, then `g` permutes the
-eigenlines of `T`. -/
-theorem smul_eigenlines_eq_of_commute_conj (hV : finrank K V = 2)
-    {g : (End K V)ˣ} (h : Commute T (g * T * ↑g⁻¹)) : g • T.eigenlines = T.eigenlines := by
-  by_cases hT : ∃ a : K, T = a • 1
-  · -- A scalar operator equals its conjugates.
-    obtain ⟨a, rfl⟩ := hT
-    rw [← eigenlines_conj, mul_smul_comm, mul_one, smul_mul_assoc, Units.mul_inv]
-  rw [not_exists] at hT
-  have hsub := eigenlines_subset_of_commute hV hT h
-  rw [eigenlines_conj] at hsub
-  exact (Set.eq_of_subset_of_ncard_le hsub (Set.ncard_smul_set g _).le
-    (finite_eigenlines hV hT).smul_set).symm
 
 /-! ### The complement of the eigenlines -/
 

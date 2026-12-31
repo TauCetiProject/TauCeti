@@ -26,34 +26,43 @@ import TauCeti.LinearAlgebra.Projectivization.Action
 /-!
 # Subgroups of `GL₂` of order prime to the characteristic
 
-Let `V` be a plane over a field `k` and `H` a subgroup of `GL(V)` whose image in
-`PGL(V) = GL(V) / k*` is finite of order nonzero in `k`. Serre's Proposition 16 says that one of the
-following holds.
+Let `V` be a plane over `𝔽ₚ` and `H` a subgroup of `GL(V)` of order prime to `p`. Serre's
+Proposition 16 says that one of the following holds for the image of `H` in `PGL(V)`.
 
-* `H` lies in the normalizer of a split Cartan subgroup: it preserves a pair of distinct lines.
+* It is cyclic, and `H` lies in a Cartan subgroup.
+* It is dihedral, and `H` lies in the normalizer of a Cartan subgroup, but not in the Cartan
+  subgroup itself.
+* It is *exceptional*: isomorphic to `A₄`, `S₄` or `A₅`.
+
+This file proves a weaker trichotomy, for a plane `V` over any field `k` and a subgroup `H` of
+`GL(V)` whose image in `PGL(V) = GL(V) / k*` is finite of order nonzero in `k`.
+
+* `H` preserves a pair of distinct lines, so it lies in the normalizer of a split Cartan subgroup.
 * `H` lies in the normalizer of a nonsplit Cartan subgroup.
-* The image of `H` in `PGL(V)` is *exceptional*: tetrahedral, octahedral or icosahedral.
+* The image of `H` in `PGL(V)` has the order `12`, `24` or `60` of an exceptional group, and its
+  elements have order at most `3`, `4` or `5` respectively.
 
-In the exceptional case this file records the order of the projective image, `12`, `24` or `60`,
-together with the resulting bound `3`, `4` or `5` on the orders of its elements; it does not
-identify the image with `A₄`, `S₄` or `A₅` up to isomorphism. These bounds are what one uses to
-exclude the exceptional case: a subgroup with an element of projective order at least `6` lies in
-the normalizer of a Cartan subgroup. When `k` has `q` elements, order `60` moreover forces
-`q ≡ ±1 mod 5`.
+It is weaker in two ways: it does not separate the cyclic case, where `H` lies in the Cartan
+subgroup, from the dihedral one, and it does not identify the image in the third case with `A₄`,
+`S₄` or `A₅` up to isomorphism.
+
+The bounds on the orders of the elements are what one uses to exclude the third case: a subgroup
+with an element of projective order at least `6` lies in the normalizer of a Cartan subgroup. When
+`k` has `q` elements, order `60` moreover forces `q ≡ ±1 mod 5`.
 
 Together with Serre's Proposition 15
-(`Subgroup.range_toGeneralLinearGroup_le_or_exists_stable_line_of_dvd_natCard`) this gives the list
-of the subgroups of `GL₂(𝔽ₚ)`: such a subgroup contains `SL₂(𝔽ₚ)`, preserves a line, lies in the
-normalizer of a Cartan subgroup, or has exceptional projective image.
+(`Subgroup.range_toGeneralLinearGroup_le_or_exists_stable_line_of_dvd_natCard`) this restricts the
+subgroups of `GL₂(𝔽ₚ)`: each of them contains `SL₂(𝔽ₚ)`, preserves a line, lies in the normalizer of
+a Cartan subgroup, or has projective image of one of the three exceptional orders.
 
 ## The proof
 
 Embed `PGL(V)` in `PGL₂(K)`, for `K` an algebraic closure of `k`, and let the image of `H` act on
 the projective line over `K`. By the count of poles
-(`Matrix.ProjGenLinGroup.exists_forall_smul_fixedBy_eq_or_natCard_eq`) either the image is
-exceptional, or it preserves the pair of points fixed by the class of some nonscalar `g ∈ H`. In
-the second case, for `h ∈ H`, the matrices of `g` and `h g h⁻¹` over `K` fix the same two points,
-so they commute, and hence `g` commutes with `h g h⁻¹` already in `GL(V)`.
+(`Matrix.ProjGenLinGroup.exists_forall_smul_fixedBy_eq_or_natCard_eq`) either the image has one of
+the three exceptional orders, or it preserves the pair of points fixed by the class of some
+nonscalar `g ∈ H`. In the second case, for `h ∈ H`, the matrices of `g` and `h g h⁻¹` over `K` fix
+the same two points, so they commute, and hence `g` commutes with `h g h⁻¹` already in `GL(V)`.
 
 This descends the pair to `k`. As `g` commutes with its conjugates, `H` permutes the eigenlines of
 `g` in `V`, and it normalizes the centralizer of `g` in `End(V)`. A power of `g` prime to the
@@ -62,20 +71,22 @@ which `H` permutes, or none, in which case its centralizer is a nonsplit Cartan 
 
 ## Main results
 
-* `Subgroup.exists_stable_pair_or_exists_isNonsplitCartan_of_forall_commute_conj`: a group
-  containing a nonscalar semisimple element which commutes with its conjugates lies in the
-  normalizer of a Cartan subgroup.
-* `Subgroup.exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center`: Serre's
-  Proposition 16.
-* `Subgroup.exists_stable_pair_or_exists_isNonsplitCartan_of_five_lt_orderOf`: an element of
-  projective order greater than five rules out the exceptional case.
-* `Subgroup.natCard_mod_five_of_five_dvd_natCard_map_mk_center`: over a finite field with `q`
-  elements and of characteristic other than `5`, a projective image of order divisible by `5`
+All declarations are in the namespace `Subgroup`.
+
+* `exists_stable_pair_or_exists_isNonsplitCartan_of_forall_commute_conj`: a group containing a
+  nonscalar semisimple element which commutes with its conjugates lies in the normalizer of a
+  Cartan subgroup.
+* `exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center`: the weak form of
+  Serre's Proposition 16 described above.
+* `exists_stable_pair_or_exists_isNonsplitCartan_of_five_lt_orderOf`: an element of projective order
+  greater than five rules out the exceptional orders.
+* `natCard_mod_five_eq_one_or_eq_four_of_five_dvd_natCard_map_mk_center`: over a finite field with
+  `q` elements and of characteristic other than `5`, a projective image of order divisible by `5`
   forces `q ≡ ±1 mod 5`.
-* `Subgroup.range_toGeneralLinearGroup_le_or_exists_stable_line_or_natCard_map_mk_center`: the
-  list of the subgroups of `GL₂(𝔽ₚ)`.
-* `Subgroup.range_toGeneralLinearGroup_le_or_exists_stable_line_or_of_five_lt_orderOf`: the same
-  list for a subgroup with an element of projective order greater than five.
+* `range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_or_natCard_eq`: the
+  resulting alternatives for an arbitrary subgroup of `GL₂(𝔽ₚ)`.
+* `range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_of_five_lt_orderOf`: the
+  same for a subgroup with an element of projective order greater than five.
 
 ## References
 
@@ -147,8 +158,9 @@ private theorem exists_ne_le_stabilizer_of_le_center (hV : finrank k V = 2)
 
 /-! ### Passage to the projective line over the algebraic closure -/
 
-/-- The count of poles for a nonscalar group: either the projective image is exceptional, or the
-group contains a nonscalar element commuting with its conjugates. -/
+/-- The count of poles for a nonscalar group: either the group contains a nonscalar element
+commuting with its conjugates, or the projective image has order `12`, `24` or `60`, with elements
+of order at most `3`, `4` or `5` respectively. -/
 private theorem exists_forall_commute_conj_or_natCard_eq (hV : finrank k V = 2)
     (hH : (Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup k V)))) : k) ≠ 0)
     (hc : ¬ H ≤ center (GeneralLinearGroup k V)) :
@@ -201,13 +213,16 @@ private theorem exists_forall_commute_conj_or_natCard_eq (hV : finrank k V = 2)
   rw [map_mul, map_mul, map_inv]
   exact Matrix.ProjGenLinGroup.commute_conj_of_smul_fixedBy_eq htwo hstabh
 
-/-! ### Serre's Proposition 16 -/
+/-! ### Normalizers of Cartan subgroups and exceptional orders -/
 
-/-- **Serre's Proposition 16.** Let `H` be a subgroup of the general linear group of a plane over a
-field `k`, whose image in `PGL(V)` is finite of order nonzero in `k`. Then `H` preserves a pair of
-distinct lines (it lies in the normalizer of a split Cartan subgroup), or `H` lies in the normalizer
-of a nonsplit Cartan subgroup, or its image in `PGL(V)` has order `12`, `24` or `60` with elements
-of order at most `3`, `4` or `5` respectively. -/
+/-- **Normalizer of a Cartan subgroup, or exceptional order**: a weak form of Serre's
+Proposition 16. Let `H` be a subgroup of the general linear group of a plane over a field `k`,
+whose image in `PGL(V)` is finite of order nonzero in `k`. Then `H` preserves a pair of distinct
+lines (it lies in the normalizer of a split Cartan subgroup), or `H` lies in the normalizer of a
+nonsplit Cartan subgroup, or its image in `PGL(V)` has order `12`, `24` or `60` with elements of
+order at most `3`, `4` or `5` respectively. Unlike Serre's statement, this does not say when `H`
+lies in the Cartan subgroup itself, nor that the image is isomorphic to `A₄`, `S₄` or `A₅` in the
+last case. -/
 theorem exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center
     (hV : finrank k V = 2)
     (hH : (Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup k V)))) : k) ≠ 0) :
@@ -230,8 +245,8 @@ theorem exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center
         (natCast_orderOf_ne_zero _ (mem_map_of_mem _ hg) hH)) hcomm)
   · exact .inr (.inr h)
 
-/-- **An element of projective order greater than five rules out the exceptional case.** Let `H` be
-a subgroup of the general linear group of a plane over a field `k`, whose image in `PGL(V)` is
+/-- **An element of projective order greater than five rules out the exceptional orders.** Let `H`
+be a subgroup of the general linear group of a plane over a field `k`, whose image in `PGL(V)` is
 finite of order nonzero in `k`. If some element of `H` has image of order greater than `5` in
 `PGL(V)`, then `H` lies in the normalizer of a split or of a nonsplit Cartan subgroup. -/
 theorem exists_stable_pair_or_exists_isNonsplitCartan_of_five_lt_orderOf (hV : finrank k V = 2)
@@ -248,12 +263,12 @@ theorem exists_stable_pair_or_exists_isNonsplitCartan_of_five_lt_orderOf (hV : f
   · exact .inr h
   all_goals exact absurd (h _ hg') (by omega)
 
-/-- **The icosahedral case needs `q ≡ ±1 mod 5`.** Let `H` be a subgroup of the general linear
-group of a plane over a field with `q` elements, of characteristic other than `5`. If the order of
-the image of `H` in `PGL(V)` is divisible by `5`, then `q` is `1` or `4` modulo `5`, since this
-order divides `|PGL₂(k)| = q³ - q`. -/
-theorem natCard_mod_five_of_five_dvd_natCard_map_mk_center [Finite k] (hV : finrank k V = 2)
-    (h5 : (5 : k) ≠ 0)
+/-- **Projective order divisible by `5` needs `q ≡ ±1 mod 5`.** Let `H` be a subgroup of the
+general linear group of a plane over a field with `q` elements, of characteristic other than `5`.
+If the order of the image of `H` in `PGL(V)` is divisible by `5`, then `q` is `1` or `4` modulo `5`,
+since this order divides `|PGL₂(k)| = q³ - q`. -/
+theorem natCard_mod_five_eq_one_or_eq_four_of_five_dvd_natCard_map_mk_center [Finite k]
+    (hV : finrank k V = 2) (h5 : (5 : k) ≠ 0)
     (hH : 5 ∣ Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup k V))))) :
     Nat.card k % 5 = 1 ∨ Nat.card k % 5 = 4 := by
   classical
@@ -276,19 +291,19 @@ theorem natCard_mod_five_of_five_dvd_natCard_map_mk_center [Finite k] (hV : finr
 
 end Field
 
-/-! ### The subgroups of `GL₂(𝔽ₚ)` -/
+/-! ### Subgroups of `GL₂(𝔽ₚ)` -/
 
 section ZMod
 
 variable {p : ℕ} [Fact p.Prime] {V : Type*} [AddCommGroup V] [Module (ZMod p) V]
   (H : Subgroup (GeneralLinearGroup (ZMod p) V))
 
-/-- **The subgroups of `GL₂(𝔽ₚ)`** (Serre's Propositions 15 and 16). A subgroup of the general
-linear group of a plane over `𝔽ₚ` contains the special linear group, or preserves a line, or lies in
-the normalizer of a split or of a nonsplit Cartan subgroup, or has an exceptional image in `PGL(V)`:
-of order `12`, `24` or `60`, with elements of order at most `3`, `4` or `5` respectively, the last
-only when `p ≡ ±1 mod 5`. -/
-theorem range_toGeneralLinearGroup_le_or_exists_stable_line_or_natCard_map_mk_center
+/-- **Alternatives for a subgroup of `GL₂(𝔽ₚ)`**, from Serre's Proposition 15 and the weak form of
+his Proposition 16 above. A subgroup of the general linear group of a plane over `𝔽ₚ` contains the
+special linear group, or preserves a line, or lies in the normalizer of a split or of a nonsplit
+Cartan subgroup, or has image in `PGL(V)` of order `12`, `24` or `60`, with elements of order at
+most `3`, `4` or `5` respectively, the last only when `p ≡ ±1 mod 5`. -/
+theorem range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_or_natCard_eq
     (hV : finrank (ZMod p) V = 2) :
     (SpecialLinearGroup.toGeneralLinearGroup (R := ZMod p) (V := V)).range ≤ H ∨
       (∃ L : Submodule (ZMod p) V, finrank (ZMod p) L = 1 ∧ ∀ g ∈ H, L.map g.val ≤ L) ∨
@@ -313,13 +328,13 @@ theorem range_toGeneralLinearGroup_le_or_exists_stable_line_or_natCard_map_mk_ce
       (.imp_right (.imp_right (.imp_right fun ⟨h60, h⟩ ↦ ⟨h60, ?_, h⟩)))
   have h5 : 5 ∣ Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup (ZMod p) V)))) :=
     h60 ▸ by norm_num
-  simpa using H.natCard_mod_five_of_five_dvd_natCard_map_mk_center hV
+  simpa using H.natCard_mod_five_eq_one_or_eq_four_of_five_dvd_natCard_map_mk_center hV
     (fun h0 ↦ hp (((ZMod.natCast_eq_zero_iff 5 p).mp (mod_cast h0)).trans (h5.trans hdvd))) h5
 
-/-- **The subgroups of `GL₂(𝔽ₚ)` with an element of projective order greater than five.** Such a
+/-- **Subgroups of `GL₂(𝔽ₚ)` with an element of projective order greater than five.** Such a
 subgroup contains the special linear group, preserves a line, or lies in the normalizer of a split
 or of a nonsplit Cartan subgroup. -/
-theorem range_toGeneralLinearGroup_le_or_exists_stable_line_or_of_five_lt_orderOf
+theorem range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_of_five_lt_orderOf
     (hV : finrank (ZMod p) V = 2) {g : GeneralLinearGroup (ZMod p) V} (hg : g ∈ H)
     (h5 : 5 < orderOf (QuotientGroup.mk' (center (GeneralLinearGroup (ZMod p) V)) g)) :
     (SpecialLinearGroup.toGeneralLinearGroup (R := ZMod p) (V := V)).range ≤ H ∨
@@ -330,7 +345,7 @@ theorem range_toGeneralLinearGroup_le_or_exists_stable_line_or_of_five_lt_orderO
   have hg' := mem_map_of_mem
     (QuotientGroup.mk' (center (GeneralLinearGroup (ZMod p) V))) hg
   obtain h | h | h | h | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, -, h⟩ :=
-    H.range_toGeneralLinearGroup_le_or_exists_stable_line_or_natCard_map_mk_center hV
+    H.range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_or_natCard_eq hV
   · exact .inl h
   · exact .inr (.inl h)
   · exact .inr (.inr (.inl h))
