@@ -671,22 +671,13 @@ public noncomputable def liftSymbols {M : Type*} [AddCommGroup M] [Module A M]
     Forms A B n →ₗ[A] M :=
   (symbolRelations A B n).liftQ g hg ∘ₗ (symbolQuotientEquiv A B n).symm.toLinearMap
 
-/-- The map induced by `liftSymbols g hg` sends `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` to `g [c; v]`. -/
-@[simp]
-public theorem liftSymbols_elementary {M : Type*} [AddCommGroup M] [Module A M]
-    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g) (c : B)
-    (v : Fin n → B) : liftSymbols g hg (elementary A c v) = g (sym A c v) := by
-  rw [← symbolMap_sym, ← symbolQuotientEquiv_mk, liftSymbols, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.liftQ_apply]
-
 /-- The map induced by `liftSymbols g hg` factors `g` through `symbolMap A B n`. -/
 @[simp]
 public theorem liftSymbols_comp_symbolMap {M : Type*} [AddCommGroup M] [Module A M]
     (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g) :
     (liftSymbols g hg).comp (symbolMap A B n) = g := by
   refine LinearMap.ext fun s ↦ ?_
-  rw [LinearMap.comp_apply, ← symbolQuotientEquiv_mk, liftSymbols, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Submodule.liftQ_apply]
+  simp [liftSymbols, ← symbolQuotientEquiv_mk]
 
 /-- Pointwise form of `liftSymbols_comp_symbolMap`. -/
 @[simp]
@@ -694,6 +685,13 @@ public theorem liftSymbols_symbolMap_apply {M : Type*} [AddCommGroup M] [Module 
     (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g)
     (s : Symbols A B n) : liftSymbols g hg (symbolMap A B n s) = g s :=
   LinearMap.congr_fun (liftSymbols_comp_symbolMap g hg) s
+
+/-- The map induced by `liftSymbols g hg` sends `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` to `g [c; v]`. -/
+@[simp]
+public theorem liftSymbols_elementary {M : Type*} [AddCommGroup M] [Module A M]
+    (g : Symbols A B n →ₗ[A] M) (hg : symbolRelations A B n ≤ LinearMap.ker g) (c : B)
+    (v : Fin n → B) : liftSymbols g hg (elementary A c v) = g (sym A c v) := by
+  rw [← symbolMap_sym, liftSymbols_symbolMap_apply]
 
 /-- **Uniqueness of descent along the symbol presentation**: an `A`-linear map `h` on `Forms A B n`
 equals `liftSymbols g hg` if and only if `h ∘ symbolMap = g`. -/
