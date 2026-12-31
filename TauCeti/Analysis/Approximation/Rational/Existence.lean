@@ -80,14 +80,6 @@ theorem isRationalOn_div_of_forall_abs_eval_le (hab : a < b) {p q : ℝ[X]} (hp 
   obtain ⟨u, v, huv⟩ := RatFunc.isCoprime_num_denom z
   simpa [hle, h₀] using congrArg (eval x₀) huv
 
-/-- For `b ≤ a`, every continuous function on `[a, b]` is constant, hence a rational function of
-type `(m, n)` without poles on `[a, b]`. -/
-private theorem mem_rationalSet_of_le (hba : b ≤ a) (f : C(Icc a b, ℝ)) :
-    f ∈ rationalSet a b m n := by
-  obtain ⟨p, hp, hfp⟩ := exists_norm_sub_eq_bestApproxError (n := 0) f
-  rw [bestApproxError_eq_zero_of_le hba, norm_sub_eq_zero_iff] at hfp
-  exact hfp ▸ polyDegLE_subset_rationalSet (toContinuousMapOn_mem_polyDegLE (hp.trans m.zero_le))
-
 /-- For `a ≤ b`, a rational function of type `(m, n)` on `[a, b]` is a quotient `p / q` of
 polynomials of degrees at most `m` and `n` with `q` of norm `1` on `[a, b]` and without zeros
 there. -/
