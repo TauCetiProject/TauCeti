@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Card
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Order.Comparable
 public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Order.Extension.Fintype
@@ -23,8 +24,11 @@ The definition makes sense for a preorder `P`, where only the strict order has t
 ## Main definitions
 
 * `TauCeti.LinExt P n`: the linear extensions of `P`, as bijections `Fin n ≃ P`.
+* `TauCeti.LinExt.init`: the linear extension left after deleting the last letter.
 * `TauCeti.LinExt.equivSurjectiveOrderHom`: the linear extensions of a partial order with `n`
   elements are its surjective order-preserving maps to `Fin n`.
+* `TauCeti.LinExt.equivMonotone`: the linear extensions of a partial order are its monotone
+  bijections with `Fin n`.
 * `OrderIso.linExtCongr`: an order isomorphism `P ≃o Q` carries linear extensions of `P` to linear
   extensions of `Q`.
 * `TauCeti.LinExt.dualEquiv`: reversing a linear extension of `P` gives a linear extension of the
@@ -67,10 +71,36 @@ namespace LinExt
 
 variable {P : Type*} {n : ℕ}
 
+/-- Delete the last letter of a linear extension and restrict the preorder to the other letters. -/
+def init [Preorder P] (w : LinExt P (n + 1)) :
+    LinExt {x : P // x ≠ w.val (Fin.last n)} n :=
+  ⟨(finSuccAboveEquiv (Fin.last n)).trans
+    (w.val.subtypeEquiv fun _ => w.val.injective.ne_iff.symm), by
+      intro x y h
+      simpa only [Equiv.symm_trans_apply, finSuccAboveEquiv_symm_apply_last,
+        Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, Fin.lt_def, Fin.val_castLT] using
+        w.property (Subtype.coe_lt_coe.mpr h)⟩
+
+@[simp]
+theorem coe_val_init_apply [Preorder P] (w : LinExt P (n + 1)) (i : Fin n) :
+    (w.init.val i).val = w.val i.castSucc := by
+  simp [init, finSuccAboveEquiv_apply]
+
+@[simp]
+theorem castSucc_symm_val_init_apply [Preorder P] (w : LinExt P (n + 1))
+    (x : {x : P // x ≠ w.val (Fin.last n)}) :
+    (w.init.val.symm x).castSucc = w.val.symm x.val := by
+  apply w.val.injective
+  simp [← coe_val_init_apply]
+
 /-- In a linear extension, a smaller element comes earlier. -/
 theorem lt_of_apply_lt [Preorder P] (w : LinExt P n) {a b : Fin n} (h : w.val a < w.val b) :
     a < b := by
   simpa using w.property h
+
+/-- Linear extensions are equal when they list every element at the same position. -/
+theorem ext_symm [Preorder P] {v w : LinExt P n} (h : ∀ x, v.val.symm x = w.val.symm x) : v = w :=
+  Subtype.ext <| Equiv.symm_bijective.injective <| Equiv.ext h
 
 /-- Two elements of a partial order are incomparable exactly when the one that comes earlier in a
 linear extension is not smaller than the other. -/
@@ -98,8 +128,8 @@ noncomputable def equivSurjectiveOrderHom (hn : Nat.card P = n) :
     LinExt P n ≃ {f : P →o Fin n // Function.Surjective f} :=
   Equiv.ofBijective
     (fun w => ⟨⟨w.val.symm, w.property.monotone⟩, w.val.symm.surjective⟩) <| by
-      refine ⟨fun v w hvw => Subtype.ext <| Equiv.symm_bijective.injective <| Equiv.ext fun x =>
-        DFunLike.congr_fun (congrArg Subtype.val hvw) x, fun ⟨f, hf⟩ => ?_⟩
+      refine ⟨fun v w hvw => ext_symm fun x => DFunLike.congr_fun (congrArg Subtype.val hvw) x,
+        fun ⟨f, hf⟩ => ?_⟩
       have hbij : Function.Bijective f := by
         cases finite_or_infinite P
         · exact hf.bijective_of_nat_card_le (by rw [hn, Nat.card_fin])
@@ -122,6 +152,24 @@ theorem equivSurjectiveOrderHom_symm_symm_apply (hn : Nat.card P = n)
     (f : {f : P →o Fin n // Function.Surjective f}) (x : P) :
     ((equivSurjectiveOrderHom hn).symm f).val.symm x = f.val x := by
   rw [← equivSurjectiveOrderHom_apply hn, Equiv.apply_symm_apply]
+
+/-- The linear extensions of a partial order `P` are the monotone bijections of `P` with `Fin n`: a
+linear extension goes to the bijection giving the position of each element. -/
+def equivMonotone (P : Type*) [PartialOrder P] (n : ℕ) :
+    LinExt P n ≃ {e : P ≃ Fin n // Monotone e} :=
+  (Equiv.symmEquiv (Fin n) P).subtypeEquiv fun w =>
+    ⟨StrictMono.monotone, fun h => h.strictMono_of_injective w.symm.injective⟩
+
+/-- The monotone bijection of a linear extension gives the position of each element. -/
+@[simp]
+theorem val_equivMonotone_apply (w : LinExt P n) : (equivMonotone P n w).val = w.val.symm :=
+  (rfl)
+
+/-- The linear extension of a monotone bijection `e` lists the element `e.symm a` at place `a`. -/
+@[simp]
+theorem val_equivMonotone_symm_apply (e : {e : P ≃ Fin n // Monotone e}) :
+    ((equivMonotone P n).symm e).val = e.val.symm :=
+  (rfl)
 
 end OrderHom
 

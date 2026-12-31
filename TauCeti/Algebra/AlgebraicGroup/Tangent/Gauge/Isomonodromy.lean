@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Widesubcategory
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
 public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
+import TauCeti.CategoryTheory.Groupoid.Basic
 
 /-!
 # The isomonodromy groupoid of a family of connections
@@ -35,6 +37,10 @@ structures; see `TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy`.
   gauge stabilizer of `c x`.
 * `Derivation.IsomonodromyGroupoid.toGaugeGroupoid`: the comparison with the gauge groupoid, and
   `Derivation.IsomonodromyGroupoid.fullyFaithfulToGaugeGroupoid`.
+* `Derivation.IsomonodromyGroupoid.ofGaugeGroupoid`: the quasi-inverse of the comparison given by a
+  choice, for every connection, of a gauge equivalent member of the family.
+* `Derivation.IsomonodromyGroupoid.gaugeMem S`: the arrows whose gauge transformation belongs to a
+  subgroup `S` of `G(B)`. They form a wide subgroupoid.
 * `Derivation.IsomonodromyGroupoid.reindex`: the functor given by a map of parameters.
 * `Derivation.IsomonodromyGroupoid.map`: base change along an algebra map intertwining the
   derivations.
@@ -74,6 +80,12 @@ abbrev IsomonodromyGroupoid (D : Derivation R B B)
 namespace IsomonodromyGroupoid
 
 variable {D : Derivation R B B} {c : X → Derivation R H (Bialgebra.CounitAlgebra R H B)}
+
+/-- Every arrow of the isomonodromy groupoid is invertible. The instance is stated for a general
+coefficient ring because it is not found by unfolding over rings such as `R[ε]⸨X⸩`, where the group
+structure on the points is only recognized up to unfolding of the ring structure. -/
+instance isGroupoid : IsGroupoid (D.IsomonodromyGroupoid c) :=
+  inferInstance
 
 variable (D c) in
 /-- The objects of the isomonodromy groupoid are the parameters of the family. -/
@@ -168,6 +180,46 @@ theorem isIsomorphic_objEquiv_iff {x y : X} :
   Groupoid.isIsomorphic_iff_nonempty_hom.trans <|
     homEquiv.nonempty_congr.trans nonempty_subtype
 
+/-! ### Gauge transformations in a subgroup -/
+
+section GaugeMem
+
+/-- The property of an arrow of the isomonodromy groupoid that its gauge transformation belongs to
+the subgroup `S` of `G(B)`. -/
+def gaugeMem (S : Subgroup (WithConv (H →ₐ[R] B))) : MorphismProperty (D.IsomonodromyGroupoid c) :=
+  fun _ _ f ↦ gauge f ∈ S
+
+variable {S : Subgroup (WithConv (H →ₐ[R] B))}
+
+/-- The defining property of the arrows with gauge transformation in `S`. -/
+@[simp]
+theorem gaugeMem_iff {a b : D.IsomonodromyGroupoid c} (f : a ⟶ b) :
+    gaugeMem S f ↔ gauge f ∈ S :=
+  Iff.rfl
+
+/-- Identities have their gauge transformation in `S`, and so have composites of arrows which
+do. -/
+instance : (gaugeMem (D := D) (c := c) S).IsMultiplicative where
+  id_mem _ := by rw [gaugeMem_iff, gauge_id]; exact one_mem _
+  comp_mem _ _ hf hg := by
+    rw [gaugeMem_iff, gauge_comp]
+    exact mul_mem hg hf
+
+/-- If an arrow has its gauge transformation in `S`, so has its inverse. -/
+theorem stableUnderInverse_gaugeMem :
+    (gaugeMem (D := D) (c := c) S).StableUnderInverse := fun _ _ f hf ↦ by
+  rw [gaugeMem_iff, ← IsIso.Iso.inv_hom, gauge_inv]
+  exact inv_mem hf
+
+instance : IsGroupoid (WideSubcategory (gaugeMem (D := D) (c := c) S)) :=
+  MorphismProperty.StableUnderInverse.isGroupoid_wideSubcategory stableUnderInverse_gaugeMem
+
+/-- **The wide subgroupoid** of the arrows with gauge transformation in `S`. -/
+noncomputable instance : Groupoid (WideSubcategory (gaugeMem (D := D) (c := c) S)) :=
+  .ofIsGroupoid
+
+end GaugeMem
+
 /-! ### The comparison with the gauge groupoid -/
 
 variable (D c) in
@@ -216,6 +268,76 @@ theorem essSurj_toGaugeGroupoid_iff :
   · obtain ⟨A, rfl⟩ := (GaugeGroupoid.objEquiv D).surjective a
     obtain ⟨x, hx⟩ := h A
     exact ⟨objEquiv D c x, GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr hx⟩
+
+/-! ### Quasi-inverses of the comparison functor -/
+
+section OfGaugeGroupoid
+
+variable (u : Derivation R H (Bialgebra.CounitAlgebra R H B) → X)
+  (g : Derivation R H (Bialgebra.CounitAlgebra R H B) → WithConv (H →ₐ[R] B))
+  (hg : ∀ A, D.pointGauge (g A) (c (u A)) = A)
+
+/-- **The quasi-inverse given by a choice of parameters**: a choice, for every connection `A`, of a
+parameter `u A` and a point `g A` carrying `c (u A)` to `A` gives a functor from the gauge groupoid
+to the isomonodromy groupoid. It sends `A` to `u A`, and it conjugates gauge transformations by the
+points `g A`. -/
+noncomputable def ofGaugeGroupoid : D.GaugeGroupoid H ⥤ D.IsomonodromyGroupoid c where
+  obj a := objEquiv D c (u ((GaugeGroupoid.objEquiv D).symm a))
+  map {a b} f := homMk
+    ((g ((GaugeGroupoid.objEquiv D).symm b))⁻¹ * GaugeGroupoid.gauge f *
+      g ((GaugeGroupoid.objEquiv D).symm a)) <| by
+    rw [pointGauge_mul, pointGauge_mul, hg, GaugeGroupoid.pointGauge_gauge]
+    nth_rw 2 [← hg ((GaugeGroupoid.objEquiv D).symm b)]
+    exact D.pointGauge_inv_pointGauge _ _
+  map_id _ := hom_ext (by simp)
+  map_comp _ _ := hom_ext (by simp [mul_assoc])
+
+@[simp]
+theorem ofGaugeGroupoid_obj_objEquiv (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (ofGaugeGroupoid u g hg).obj (GaugeGroupoid.objEquiv D A) = objEquiv D c (u A) :=
+  congrArg (fun A ↦ objEquiv D c (u A)) ((GaugeGroupoid.objEquiv D).symm_apply_apply A)
+
+@[simp]
+theorem gauge_ofGaugeGroupoid_map {a b : D.GaugeGroupoid H} (f : a ⟶ b) :
+    gauge ((ofGaugeGroupoid u g hg).map f) =
+      (g ((GaugeGroupoid.objEquiv D).symm b))⁻¹ * GaugeGroupoid.gauge f *
+        g ((GaugeGroupoid.objEquiv D).symm a) :=
+  gauge_homMk _ _
+
+/-- The chosen point `g A`, as an arrow from the connection of the image of `a` to `a`. -/
+private noncomputable def ofGaugeGroupoidCompHom (a : D.GaugeGroupoid H) :
+    (toGaugeGroupoid D c).obj ((ofGaugeGroupoid u g hg).obj a) ⟶ a :=
+  GaugeGroupoid.homMk (g ((GaugeGroupoid.objEquiv D).symm a)) (hg _) ≫
+    eqToHom ((GaugeGroupoid.objEquiv D).apply_symm_apply a)
+
+private theorem gauge_ofGaugeGroupoidCompHom (a : D.GaugeGroupoid H) :
+    GaugeGroupoid.gauge (ofGaugeGroupoidCompHom u g hg a) =
+      g ((GaugeGroupoid.objEquiv D).symm a) :=
+  (GaugeGroupoid.gauge_comp _ _).trans <|
+    (congrArg₂ (· * ·) (GaugeGroupoid.gauge_eqToHom _) (GaugeGroupoid.gauge_homMk _ _)).trans
+      (one_mul _)
+
+/-- The functor given by a choice of parameters is a quasi-inverse of the comparison functor: at a
+connection `A` the isomorphism is the chosen point `g A`. -/
+noncomputable def ofGaugeGroupoidCompIso :
+    ofGaugeGroupoid u g hg ⋙ toGaugeGroupoid D c ≅ 𝟭 (D.GaugeGroupoid H) :=
+  NatIso.ofComponents (fun a ↦ asIso (ofGaugeGroupoidCompHom u g hg a)) fun f ↦
+    GaugeGroupoid.hom_ext (by simp [gauge_ofGaugeGroupoidCompHom, mul_assoc])
+
+@[simp]
+theorem gauge_ofGaugeGroupoidCompIso_hom_app (a : D.GaugeGroupoid H) :
+    GaugeGroupoid.gauge ((ofGaugeGroupoidCompIso u g hg).hom.app a) =
+      g ((GaugeGroupoid.objEquiv D).symm a) :=
+  gauge_ofGaugeGroupoidCompHom u g hg a
+
+@[simp]
+theorem gauge_ofGaugeGroupoidCompIso_inv_app (a : D.GaugeGroupoid H) :
+    GaugeGroupoid.gauge ((ofGaugeGroupoidCompIso u g hg).inv.app a) =
+      (g ((GaugeGroupoid.objEquiv D).symm a))⁻¹ := by
+  rw [← gauge_ofGaugeGroupoidCompIso_hom_app u g hg a, ← GaugeGroupoid.gauge_inv,
+    NatIso.inv_hom_app]
+
+end OfGaugeGroupoid
 
 variable (D c) in
 /-- **The automorphisms of a parameter** `x` in the isomonodromy groupoid are the gauge stabilizer
@@ -290,6 +412,11 @@ theorem map_comp_toGaugeGroupoid :
 theorem faithful_map (hφinj : Function.Injective φ) : (map φ hφ u hu).Faithful where
   map_injective h := hom_ext <| AlgHom.mapValue_injective hφinj <| by
     simpa using congrArg gauge h
+
+/-- Base change of the isomonodromy groupoid of any family of connections is full when base change
+of the gauge groupoid is. -/
+theorem full_map [(GaugeGroupoid.map (H := H) φ D' hφ).Full] : (map φ hφ u hu).Full :=
+  .of_comp_faithful_iso (eqToIso (map_comp_toGaugeGroupoid φ hφ u hu))
 
 /-- **When isomorphisms of connections lift along a base change.** Base change along `φ` is an
 isofibration exactly when every isomorphism `g : φ ∘ c x → c' y` over `C` lifts to an isomorphism

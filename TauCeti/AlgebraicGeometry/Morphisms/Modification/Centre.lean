@@ -36,6 +36,8 @@ witness.
 * `TauCeti.AlgebraicGeometry.IsModification.dense_isoLocus` and
   `TauCeti.AlgebraicGeometry.IsModification.isNowhereDense_centre`: for a modification, the iso
   locus is dense and the centre is nowhere dense.
+* `AlgebraicGeometry.Scheme.Hom.map_genericPoint_mem_isoLocus`: a dominant morphism from an
+  irreducible scheme maps the generic point to the iso locus of a modification of the target.
 
 ## References
 
@@ -113,3 +115,17 @@ theorem isNowhereDense_centre (f : X ⟶ Y) [IsModification f] : IsNowhereDense 
 end IsModification
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- A dominant morphism `g` from an irreducible scheme to the target of a modification `f` maps the
+generic point to the iso locus of `f`. -/
+theorem map_genericPoint_mem_isoLocus {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [TauCeti.AlgebraicGeometry.IsModification f] {Z : Scheme.{u}} [IrreducibleSpace Z] (g : Z ⟶ Y)
+    [IsDominant g] : g (genericPoint Z) ∈ f.isoLocus := by
+  have : Nonempty Y := ⟨g (genericPoint Z)⟩
+  have : Nonempty f.isoLocus :=
+    (TauCeti.AlgebraicGeometry.IsModification.dense_isoLocus f).nonempty.to_subtype
+  exact g.mem_preimage.mp (TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem (g ⁻¹ᵁ f.isoLocus))
+
+end AlgebraicGeometry.Scheme.Hom

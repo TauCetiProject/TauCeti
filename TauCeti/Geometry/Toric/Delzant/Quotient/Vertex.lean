@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
-public import TauCeti.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.RealExtension
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Basic
 public import TauCeti.Geometry.Toric.Delzant.TangentCone
 public import TauCeti.Geometry.Toric.Delzant.Torus
@@ -227,7 +227,6 @@ private theorem vertexMoment_apply_active
   simp [weightMomentMap_apply, hk, IsSmoothVertex.edgeBasis_apply]
   ring
 
-open Classical in
 /-- The point of `ℂ^ι` over `w ∈ ℂ^A` used by the inverse of the vertex chart: its coordinates in
 `A` are those of `w`, and its coordinates outside `A` are the nonnegative reals
 `√(2(⟨y, u j⟩ - c j))`, for `y = v + Σ_k ½ |w_k|² ε_k`. -/
@@ -235,9 +234,14 @@ def vertexLift
     (w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)) :
     EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
-  (WithLp.toLp 2 fun j ↦ if h : j ∈ activeSet (facetPairing i u) c v then w.1 ⟨j, h⟩ else
-      √(2 * ((v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) - c j)),
-    WithLp.toLp 2 fun j ↦ if h : j ∈ activeSet (facetPairing i u) c v then w.2 ⟨j, h⟩ else 0)
+  realExtension (fun w j ↦
+    √(2 * ((v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) - c j))) w
+
+/-- The lift is the extension of `w` by the real coordinates `√(2(⟨y, u j⟩ - c j))`. -/
+theorem vertexLift_eq_realExtension :
+    vertexLift hv hi = realExtension fun w j ↦
+      √(2 * ((v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) - c j)) :=
+  (rfl)
 
 /-- The coordinates of `vertexLift w` in `A` are those of `w`. -/
 @[simp]
@@ -245,16 +249,16 @@ theorem vertexLift_fst_of_mem
     (w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v))
     {j : ι} (hj : j ∈ activeSet (facetPairing i u) c v) :
-    (vertexLift hv hi w).1 j = w.1 ⟨j, hj⟩ := by
-  simp only [vertexLift, PiLp.toLp_apply, dite_eq_left_of_eq_true (eq_true hj)]
+    (vertexLift hv hi w).1 j = w.1 ⟨j, hj⟩ :=
+  realExtension_fst_of_mem _ w hj
 
 @[simp]
 theorem vertexLift_snd_of_mem
     (w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v))
     {j : ι} (hj : j ∈ activeSet (facetPairing i u) c v) :
-    (vertexLift hv hi w).2 j = w.2 ⟨j, hj⟩ := by
-  simp only [vertexLift, PiLp.toLp_apply, dite_eq_left_of_eq_true (eq_true hj)]
+    (vertexLift hv hi w).2 j = w.2 ⟨j, hj⟩ :=
+  realExtension_snd_of_mem _ w hj
 
 /-- The coordinates of `vertexLift w` outside `A` are nonnegative reals, determined by the
 translated moment value of `w`. -/
@@ -264,23 +268,20 @@ theorem vertexLift_fst_of_notMem
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v))
     {j : ι} (hj : j ∉ activeSet (facetPairing i u) c v) :
     (vertexLift hv hi w).1 j =
-      √(2 * ((v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) - c j)) := by
-  simp only [vertexLift, PiLp.toLp_apply, dite_eq_right_of_eq_false (eq_false hj)]
+      √(2 * ((v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) - c j)) :=
+  realExtension_fst_of_notMem _ w hj
 
 @[simp]
 theorem vertexLift_snd_of_notMem
     (w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v))
     {j : ι} (hj : j ∉ activeSet (facetPairing i u) c v) :
-    (vertexLift hv hi w).2 j = 0 := by
-  simp only [vertexLift, PiLp.toLp_apply, dite_eq_right_of_eq_false (eq_false hj)]
+    (vertexLift hv hi w).2 j = 0 :=
+  realExtension_snd_of_notMem _ w hj
 
 /-- The lift `w ↦ vertexLift w` of the inverse vertex chart is continuous. -/
-theorem continuous_vertexLift : Continuous (vertexLift hv hi) := by
-  refine Continuous.prodMk (PiLp.continuous_toLp _ _ |>.comp (continuous_pi fun j ↦ ?_))
-    (PiLp.continuous_toLp _ _ |>.comp (continuous_pi fun j ↦ ?_)) <;>
-  by_cases hj : j ∈ activeSet (facetPairing i u) c v <;> simp only [hj, dite_true, dite_false] <;>
-  fun_prop
+theorem continuous_vertexLift : Continuous (vertexLift hv hi) :=
+  continuous_realExtension fun _ _ ↦ by fun_prop
 
 /-- Over a point `w` whose translated moment value lies in `Δ`, the lift has moment value
 `v + Σ_k ½ |w_k|² ε_k`. -/
@@ -291,12 +292,10 @@ private theorem vertexLift_moment
       c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) (j : ι) :
     ((vertexLift hv hi w).1 j ^ 2 + (vertexLift hv hi w).2 j ^ 2) / 2 + c j =
       (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) := by
-  by_cases hj : j ∈ activeSet (facetPairing i u) c v
-  · rw [vertexLift_fst_of_mem hv hi w hj, vertexLift_snd_of_mem hv hi w hj]
-    exact (vertexMoment_apply_active hv hi w ⟨j, hj⟩).symm
-  · rw [vertexLift_fst_of_notMem hv hi w hj, vertexLift_snd_of_notMem hv hi w hj,
-      Real.sq_sqrt (by linarith [hw j hj])]
-    ring
+  rw [← halfSqRadii_apply, vertexLift_eq_realExtension]
+  exact halfSqRadii_realExtension_sqrt_add
+    (y := fun w j ↦ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)))
+    (fun k ↦ by rw [vertexMoment_apply_active, halfSqRadii_apply]) hw j
 
 /-- At `w = 0`, the translated weight model is `v`, so it satisfies the facet inequalities
 outside `A`. -/
@@ -432,42 +431,28 @@ private theorem normalizer_eq_zero {x : EuclideanSpace ℝ ι × EuclideanSpace 
     Function.extend_const _ _
   rw [normalizer, harg, map_zero, hext, sub_zero]
 
-open Classical in
-/-- The coordinates in `A` of a point of `ℂ^ι`: the first factor of the splitting
-`EuclideanSpace.sumComplEquivProd` along `A`, applied to both real coordinates. -/
-private def activeCoords :
-    EuclideanSpace ℝ ι × EuclideanSpace ℝ ι →L[ℝ]
-      EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
-        EuclideanSpace ℝ (activeSet (facetPairing i u) c v) :=
-  (ContinuousLinearMap.fst ℝ _ _ ∘L (EuclideanSpace.sumComplEquivProd ℝ
-      (· ∈ activeSet (facetPairing i u) c v)).toContinuousLinearMap).prodMap
-    (ContinuousLinearMap.fst ℝ _ _ ∘L (EuclideanSpace.sumComplEquivProd ℝ
-      (· ∈ activeSet (facetPairing i u) c v)).toContinuousLinearMap)
-
-@[simp]
-private theorem activeCoords_apply_fst (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-    (j : activeSet (facetPairing i u) c v) :
-    (activeCoords (i := i) (u := u) (c := c) (v := v) x).1 j = x.1 j := by
-  simp [activeCoords]
-
-@[simp]
-private theorem activeCoords_apply_snd (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-    (j : activeSet (facetPairing i u) c v) :
-    (activeCoords (i := i) (u := u) (c := c) (v := v) x).2 j = x.2 j := by
-  simp [activeCoords]
+/-- A point of the level satisfies the strict facet inequalities outside `A` exactly when its
+coordinates outside `A` have positive squared modulus. -/
+private theorem lt_reducedMomentMap_mk_iff_pos (hi : IsIntegralLattice i) {x : delzantLevel i u c} :
+    (∀ j ∉ activeSet (facetPairing i u) c v,
+      haveI := hi.finiteDimensional
+      c j < reducedMomentMap (hv.surjective_linearCombination_real hi) (mk x) (i (u j))) ↔
+      ∀ j ∉ activeSet (facetPairing i u) c v, 0 < x.val.1 j ^ 2 + x.val.2 j ^ 2 := by
+  have := hi.finiteDimensional
+  refine forall₂_congr fun j _ ↦ ?_
+  rw [reducedMomentMap_mk_apply, lt_add_iff_pos_left, div_pos_iff_of_pos_right two_pos]
 
 /-- The coordinates in `A` of the normalized representative do not change when the point is moved
 by the kernel torus. Both normalized representatives lie in one orbit of the kernel torus and
 have the same nonnegative real coordinates outside `A`. The element relating them therefore
 vanishes outside `A`, and so is zero, since the active normals form a lattice basis. -/
-private theorem activeCoords_torusRotation_normalizer_torusRotation (hi : IsIntegralLattice i)
+private theorem coordRestrict_torusRotation_normalizer_torusRotation (hi : IsIntegralLattice i)
     {θ : ι → AddCircle (2 * π)} (hθ : θ ∈ (facetTorusHom i u (2 * π)).ker)
     {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
     (hx : ∀ j ∉ activeSet (facetPairing i u) c v, 0 < x.1 j ^ 2 + x.2 j ^ 2) :
-    activeCoords (i := i) (u := u) (c := c) (v := v)
+    coordRestrict (activeSet (facetPairing i u) c v)
         (torusRotation (normalizer hv (torusRotation θ x)) (torusRotation θ x)) =
-      activeCoords (i := i) (u := u) (c := c) (v := v)
-        (torusRotation (normalizer hv x) x) := by
+      coordRestrict (activeSet (facetPairing i u) c v) (torusRotation (normalizer hv x) x) := by
   set δ := normalizer hv (torusRotation θ x) + θ - normalizer hv x
   have hb : torusRotation (normalizer hv (torusRotation θ x)) (torusRotation θ x) =
       torusRotation δ (torusRotation (normalizer hv x) x) := by
@@ -495,37 +480,24 @@ private def vertexChartFun (hi : IsIntegralLattice i) (q : DelzantQuotient i u c
     EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v) :=
   lift (fun x ↦ if ∀ j ∉ activeSet (facetPairing i u) c v, 0 < x.val.1 j ^ 2 + x.val.2 j ^ 2 then
-      activeCoords (i := i) (u := u) (c := c) (v := v)
-        (torusRotation (normalizer hv x) x) else 0)
+      coordRestrict (activeSet (facetPairing i u) c v) (torusRotation (normalizer hv x) x) else 0)
     fun θ hθ x ↦ by
       simp only [coe_vadd_delzantLevel, torusRotation_apply_normSq]
       split_ifs with h
-      · exact activeCoords_torusRotation_normalizer_torusRotation hv hi hθ h
+      · exact coordRestrict_torusRotation_normalizer_torusRotation hv hi hθ h
       · rfl
   q
 
 private theorem vertexChartFun_mk (hi : IsIntegralLattice i) {x : delzantLevel i u c}
     (hx : ∀ j ∉ activeSet (facetPairing i u) c v, 0 < x.val.1 j ^ 2 + x.val.2 j ^ 2) :
     vertexChartFun hv hi (mk x) =
-      activeCoords (i := i) (u := u) (c := c) (v := v)
-        (torusRotation (normalizer hv x) x) := by
+      coordRestrict (activeSet (facetPairing i u) c v) (torusRotation (normalizer hv x) x) := by
   rw [vertexChartFun, lift_mk, ite_eq_left hx]
 
 private theorem vertexChartFun_mk_of_not (hi : IsIntegralLattice i) {x : delzantLevel i u c}
     (hx : ¬ ∀ j ∉ activeSet (facetPairing i u) c v, 0 < x.val.1 j ^ 2 + x.val.2 j ^ 2) :
     vertexChartFun hv hi (mk x) = 0 := by
   rw [vertexChartFun, lift_mk, ite_eq_right hx]
-
-/-- A point of the level satisfies the strict facet inequalities outside `A` exactly when its
-coordinates outside `A` have positive squared modulus. -/
-private theorem lt_reducedMomentMap_mk_iff_pos (hi : IsIntegralLattice i) {x : delzantLevel i u c} :
-    (∀ j ∉ activeSet (facetPairing i u) c v,
-      haveI := hi.finiteDimensional
-      c j < reducedMomentMap (hv.surjective_linearCombination_real hi) (mk x) (i (u j))) ↔
-      ∀ j ∉ activeSet (facetPairing i u) c v, 0 < x.val.1 j ^ 2 + x.val.2 j ^ 2 := by
-  have := hi.finiteDimensional
-  refine forall₂_congr fun j _ ↦ ?_
-  rw [reducedMomentMap_mk_apply, lt_add_iff_pos_left, div_pos_iff_of_pos_right two_pos]
 
 /-- The vertex chart is continuous on its source. -/
 private theorem continuousOn_vertexChartFun (hi : IsIntegralLattice i) :
@@ -545,8 +517,7 @@ private theorem continuousOn_vertexChartFun (hi : IsIntegralLattice i) :
     exact isOpen_iInter_of_finite fun j ↦ isOpen_iInter_of_finite fun _ ↦
       isOpen_lt continuous_const (by fun_prop)
   refine ContinuousAt.congr (f := fun y : delzantLevel i u c ↦
-    activeCoords (i := i) (u := u) (c := c) (v := v)
-      (torusRotation (normalizer hv y) y)) ?_
+    coordRestrict (activeSet (facetPairing i u) c v) (torusRotation (normalizer hv y) y)) ?_
     (Filter.eventuallyEq_of_mem (hU.mem_nhds hx) fun y hy ↦
       (vertexChartFun_mk hv hi hy).symm)
   exact (ContinuousLinearMap.continuous _).continuousAt.comp
@@ -565,29 +536,27 @@ variable [Fintype ι] {v : StrongDual ℝ V} (hv : IsSmoothVertex i u c v)
 
 /-- The translated weight model at the image of a normalized representative is the moment value
 of its class. -/
-private theorem vertexMoment_activeCoords_normalizer (x : delzantLevel i u c) :
+private theorem vertexMoment_coordRestrict_normalizer (x : delzantLevel i u c) :
     haveI := hi.finiteDimensional
     v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k)
-        (activeCoords (i := i) (u := u) (c := c) (v := v)
-          (torusRotation (normalizer hv x) x)) =
+        (coordRestrict (activeSet (facetPairing i u) c v) (torusRotation (normalizer hv x) x)) =
       reducedMomentMap (hv.surjective_linearCombination_real hi) (mk x) := by
   have := hi.finiteDimensional
   refine (hv.edgeBasis hi).ext_elem fun k ↦ ?_
   rw [IsSmoothVertex.edgeBasis_repr, IsSmoothVertex.edgeBasis_repr, vertexMoment_apply_active,
-    reducedMomentMap_mk_apply, activeCoords_apply_fst, activeCoords_apply_snd,
+    reducedMomentMap_mk_apply, coordRestrict_apply_fst, coordRestrict_apply_snd,
     torusRotation_apply_normSq]
 
 /-- `vertexLift` recovers a normalized representative from its coordinates in `A`. -/
-private theorem vertexLift_activeCoords_normalizer (x : delzantLevel i u c) :
+private theorem vertexLift_coordRestrict_normalizer (x : delzantLevel i u c) :
     vertexLift hv hi
-        (activeCoords (i := i) (u := u) (c := c) (v := v)
-          (torusRotation (normalizer hv x) x)) =
+        (coordRestrict (activeSet (facetPairing i u) c v) (torusRotation (normalizer hv x) x)) =
       torusRotation (normalizer hv x) x := by
   have := hi.finiteDimensional
   ext j <;> by_cases hj : j ∈ activeSet (facetPairing i u) c v
   · simp [hj]
   · rw [vertexLift_fst_of_notMem hv hi _ hj, (torusRotation_normalizer_inactive hv x hj).1,
-      vertexMoment_activeCoords_normalizer, reducedMomentMap_mk_apply]
+      vertexMoment_coordRestrict_normalizer, reducedMomentMap_mk_apply]
     congr 1
     ring
   · simp [hj]
@@ -604,7 +573,7 @@ private theorem vertexChartFun_mem_target {q : DelzantQuotient i u c}
   induction q using DelzantQuotient.inductionOn with | h x =>
   intro j hj
   rw [vertexChartFun_mk hv hi ((lt_reducedMomentMap_mk_iff_pos hv hi).1 hq),
-    vertexMoment_activeCoords_normalizer]
+    vertexMoment_coordRestrict_normalizer]
   exact hq j hj
 
 variable (hvP : v ∈ facetPolyhedron i u c)
@@ -665,16 +634,15 @@ private theorem vertexChartSymm_vertexChartFun {q : DelzantQuotient i u c}
   induction q using DelzantQuotient.inductionOn with | h x =>
   have hle : ∀ j ∉ activeSet (facetPairing i u) c v, c j ≤
       (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k)
-        (activeCoords (i := i) (u := u) (c := c) (v := v)
-          (torusRotation (normalizer hv x) x)))
+        (coordRestrict (activeSet (facetPairing i u) c v) (torusRotation (normalizer hv x) x)))
         (i (u j)) := fun j _ ↦ by
-    rw [vertexMoment_activeCoords_normalizer]
+    rw [vertexMoment_coordRestrict_normalizer]
     exact mem_facetPolyhedron.1 (reducedMomentMap_mem_facetPolyhedron _ _) j
   rw [vertexChartFun_mk hv hi ((lt_reducedMomentMap_mk_iff_pos hv hi).1 hq),
     vertexChartSymm_of_le hv hi hvP hle]
   -- The normalized representative is a rotation of `x` by the kernel torus.
   rw [← mk_vadd_of_mem_ker (normalizer_mem_ker hv hi x) x]
-  exact congrArg mk (Subtype.ext (vertexLift_activeCoords_normalizer hv hi x))
+  exact congrArg mk (Subtype.ext (vertexLift_coordRestrict_normalizer hv hi x))
 
 /-- The inverse of the vertex chart is a right inverse on the target. -/
 private theorem vertexChartFun_vertexChartSymm
@@ -844,21 +812,17 @@ theorem vertexChart_symm_of_not_forall_le
   rw [coe_vertexChart_symm, vertexChartSymm_of_not_le hv hi hvP hw,
     vertexChartSymm_of_le hv hi hvP (vertexMoment_zero_le hv hi hvP)]
 
-open Classical in
 /-- **The vertex chart on a normalized representative.** If the coordinates outside `A` of a point
 `x` of the level are positive reals, then the chart sends the class of `x` to the coordinates of
 `x` in `A`. That this class lies in the source of the chart is `mk_mem_vertexChart_source_iff`. -/
 theorem vertexChart_mk {x : delzantLevel i u c}
     (hx : ∀ j ∉ activeSet (facetPairing i u) c v, 0 < x.val.1 j ∧ x.val.2 j = 0) :
-    vertexChart hv hi hvP (mk x) =
-      ((EuclideanSpace.sumComplEquivProd ℝ (· ∈ activeSet (facetPairing i u) c v) x.val.1).1,
-        (EuclideanSpace.sumComplEquivProd ℝ (· ∈ activeSet (facetPairing i u) c v) x.val.2).1) := by
+    vertexChart hv hi hvP (mk x) = coordRestrict (activeSet (facetPairing i u) c v) x := by
   have hpos : ∀ j ∉ activeSet (facetPairing i u) c v, 0 < x.val.1 j ^ 2 + x.val.2 j ^ 2 :=
     fun j hj ↦ by nlinarith [(hx j hj).1]
   rw [coe_vertexChart, vertexChartFun_mk hv hi hpos,
     normalizer_eq_zero hv fun j hj ↦ ⟨(hx j hj).1.le, (hx j hj).2⟩, torusRotation_zero,
     ContinuousLinearMap.id_apply]
-  ext j <;> simp
 
 /-- Outside its source, the vertex chart takes the value `0`. -/
 theorem vertexChart_of_notMem_source {q : DelzantQuotient i u c}

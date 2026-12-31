@@ -40,6 +40,8 @@ The bounded-kernel estimate is extracted from the native partial-sum norm estima
   `log t`-weighted companion with local integrability.
 * `TauCeti.hasDerivAt_integral_mul_cpow_of_isBigO`: complex derivative of the upper tail on
   `r < Re s` with local integrability.
+* `TauCeti.integrableOn_Ioi_cpow_smul_of_re_le`: integrability of `t ^ s g(t)` on `(a, ∞)` passes to
+  every power `t ^ w` with `Re w ≤ Re s`.
 * `TauCeti.integrableOn_mul_cpow_of_bound`: absolute convergence for a bounded kernel.
 * `TauCeti.norm_integral_mul_cpow_le_of_bound`: the explicit bound for a bounded kernel.
 * `TauCeti.integrableOn_ramp_mul_cpow` and `TauCeti.integral_ramp_mul_cpow`: integrability and
@@ -60,7 +62,8 @@ namespace TauCeti
 
 /-- A cutoff below `a > 0` gives Mellin convergence, log-weighted convergence, and the complex
 derivative in its strip. -/
-private theorem upperTail_mellin_regular {g : ℝ → ℂ} {r a : ℝ} (ha : 0 < a) {s : ℂ}
+private theorem upperTail_mellin_regular {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {g : ℝ → E} {r a : ℝ} (ha : 0 < a) {s : ℂ}
     (hg : LocallyIntegrableOn g (Ici a)) (hO : g =O[atTop] fun t ↦ t ^ r)
     (hs : r < s.re) :
     MellinConvergent ((Ici a).indicator g) (-s) ∧
@@ -87,38 +90,68 @@ private theorem upperTail_mellin_regular {g : ℝ → ℂ} {r a : ℝ} (ha : 0 <
     mellin_hasDerivAt_of_isBigO_rpow hlocal htop hstrip hbot (sub_one_lt (-s).re)⟩
 
 /-- **Holomorphy of an integral against `t ^ (-(s + 1))`.** If `a > 0` and `g` is `O(t ^ r)` at
+infinity, then `s ↦ ∫ t in Set.Ioi a, t ^ (-(s + 1)) • g t` is complex-differentiable on `r < Re s`.
+No local-integrability hypothesis is needed: if it fails, all these Bochner integrals are zero. -/
+theorem differentiableOn_integral_cpow_smul_of_isBigO {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : ℝ → E} {r a : ℝ} (ha : 0 < a)
+    (hO : g =O[atTop] fun t ↦ t ^ r) :
+    DifferentiableOn ℂ (fun s : ℂ ↦ ∫ t in Set.Ioi a, (t : ℂ) ^ (-(s + 1)) • g t)
+      {s | r < s.re} := by
+  by_cases hg : LocallyIntegrableOn g (Set.Ici a)
+  · intro s hs
+    have hmellin : DifferentiableAt ℂ (fun z : ℂ ↦ mellin ((Set.Ici a).indicator g) (-z)) s :=
+      (upperTail_mellin_regular ha hg hO hs).2.2.differentiableAt.comp s differentiableAt_id.neg
+    simpa only [mellin_indicator_Ici _ ha.le, neg_add'] using
+      hmellin.differentiableWithinAt
+  · have hzero (s : ℂ) :
+        (∫ t in Set.Ioi a, (t : ℂ) ^ (-(s + 1)) • g t) = 0 := by
+      apply integral_undef
+      intro hi
+      apply hg
+      have hi' : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (-(s + 1)) • g t) (Set.Ici a) :=
+        (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr hi
+      have hm := (mellinConvergent_indicator_iff_of_subset_Ioi (z := -s) (f := g) measurableSet_Ici
+        (Ici_subset_Ioi.mpr ha)).mpr (by simpa only [neg_add'] using hi')
+      exact (hm.locallyIntegrableOn.mono_set (Ici_subset_Ioi.mpr ha)).congr
+        (eqOn_indicator.eventuallyEq_of_mem (ae_restrict_mem measurableSet_Ici))
+    simp_rw [hzero]
+    exact differentiableOn_const 0
+
+/-- **Holomorphy of an integral against `t ^ (-(s + 1))`.** If `a > 0` and `g` is `O(t ^ r)` at
 infinity, then `s ↦ ∫ t in Set.Ioi a, g t * t ^ (-(s + 1))` is complex-differentiable on `r < Re s`.
 No local-integrability hypothesis is needed: if it fails, all these Bochner integrals are zero. -/
 theorem differentiableOn_integral_mul_cpow_of_isBigO {g : ℝ → ℂ} {r a : ℝ} (ha : 0 < a)
     (hO : g =O[atTop] fun t ↦ t ^ r) :
     DifferentiableOn ℂ (fun s : ℂ ↦ ∫ t in Set.Ioi a, g t * (t : ℂ) ^ (-(s + 1)))
       {s | r < s.re} := by
-  classical
-  by_cases hg : LocallyIntegrableOn g (Set.Ici a)
-  · intro s hs
-    have hmellin : DifferentiableAt ℂ (fun z : ℂ ↦ mellin ((Set.Ici a).indicator g) (-z)) s :=
-      (upperTail_mellin_regular ha hg hO hs).2.2.differentiableAt.comp s differentiableAt_id.neg
-    simpa only [mellin_indicator_Ici _ ha.le, smul_eq_mul, neg_add', mul_comm] using
-      hmellin.differentiableWithinAt
-  · have hzero (s : ℂ) :
-        (∫ t in Set.Ioi a, g t * (t : ℂ) ^ (-(s + 1))) = 0 := by
-      apply integral_undef
-      intro hi
-      apply hg
-      have hi' : IntegrableOn (fun t : ℝ ↦ g t * (t : ℂ) ^ (-(s + 1))) (Set.Ici a) :=
-        (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr hi
-      have hc : ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ (s + 1)) (Set.Ici a) :=
-        Complex.continuous_ofReal.continuousOn.cpow_const fun t ht ↦
-          Or.inl (by simpa using (ha.trans_le (Set.mem_Ici.mp ht)))
-      refine (hi'.locallyIntegrableOn.mul_continuousOn hc isClosed_Ici.isLocallyClosed).congr ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ici] with t ht
-      rw [mul_assoc, ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr
-        (ha.trans_le (Set.mem_Ici.mp ht)).ne')]
-      simp
-    have heq : (fun s : ℂ ↦ ∫ t in Set.Ioi a, g t * (t : ℂ) ^ (-(s + 1))) =
-        fun _ ↦ (0 : ℂ) := funext hzero
-    rw [heq]
-    exact differentiableOn_const 0
+  simpa only [smul_eq_mul, mul_comm] using differentiableOn_integral_cpow_smul_of_isBigO ha hO
+
+/-- On `(a, ∞)`, `a > 0`, integrability of `t ^ s g(t)` gives that of `t ^ w g(t)` for
+`Re w ≤ Re s`: the factor `t ^ (w - s)` is bounded there by `a ^ (Re w - Re s)`. -/
+theorem integrableOn_Ioi_cpow_smul_of_re_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {g : ℝ → E} {a : ℝ} (ha : 0 < a) {s w : ℂ} (hws : w.re ≤ s.re)
+    (hg : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s • g t) (Ioi a)) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ w • g t) (Ioi a) := by
+  refine IntegrableOn.congr_fun (f := fun t : ℝ ↦ (t : ℂ) ^ (w - s) • ((t : ℂ) ^ s • g t)) ?_
+    (fun t (ht : a < t) ↦ ?_) measurableSet_Ioi
+  · refine hg.bdd_smul (a ^ (w - s).re) (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : a < t)
+    rw [norm_cpow_eq_rpow_re_of_pos (ha.trans ht)]
+    exact Real.rpow_le_rpow_of_nonpos ha ht.le (by simpa using hws)
+  · simp only [smul_smul, ← cpow_add _ _ (ofReal_ne_zero.2 (ha.trans ht).ne'), sub_add_cancel]
+
+/-- If `g` is locally integrable on `[a, ∞)`, `a > 0`, and `O(t ^ r)` at infinity, then
+`t ↦ t ^ (-(s + 1)) • g t` is integrable on `(a, ∞)` for `r < Re s`. -/
+theorem integrableOn_cpow_smul_of_isBigO {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : ℝ → E} {r a : ℝ} (ha : 0 < a)
+    (hg : LocallyIntegrableOn g (Set.Ici a)) (hO : g =O[atTop] fun t ↦ t ^ r) {s : ℂ}
+    (hs : r < s.re) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (-(s + 1)) • g t) (Set.Ioi a) := by
+  have hconv := (upperTail_mellin_regular ha hg hO hs).1
+  refine (hconv.mono_set (Set.Ioi_subset_Ioi ha.le)).congr_fun (fun t ht ↦ ?_)
+    measurableSet_Ioi
+  dsimp only
+  rw [Set.indicator_of_mem (Set.mem_Ici.mpr (Set.mem_Ioi.mp ht).le), neg_add']
 
 /-- If `g` is locally integrable on `[a, ∞)`, `a > 0`, and `O(t ^ r)` at infinity, then
 `t ↦ g t * t ^ (-(s + 1))` is integrable on `(a, ∞)` for `r < Re s`. -/
@@ -126,12 +159,7 @@ theorem integrableOn_mul_cpow_of_isBigO {g : ℝ → ℂ} {r a : ℝ} (ha : 0 < 
     (hg : LocallyIntegrableOn g (Set.Ici a)) (hO : g =O[atTop] fun t ↦ t ^ r) {s : ℂ}
     (hs : r < s.re) :
     IntegrableOn (fun t : ℝ ↦ g t * (t : ℂ) ^ (-(s + 1))) (Set.Ioi a) := by
-  have hconv := (upperTail_mellin_regular ha hg hO hs).1
-  refine (hconv.mono_set (Set.Ioi_subset_Ioi ha.le)).congr_fun (fun t ht ↦ ?_)
-    measurableSet_Ioi
-  dsimp only
-  rw [Set.indicator_of_mem (Set.mem_Ici.mpr (Set.mem_Ioi.mp ht).le), smul_eq_mul, mul_comm,
-    neg_add']
+  simpa only [smul_eq_mul, mul_comm] using integrableOn_cpow_smul_of_isBigO ha hg hO hs
 
 /-- If `g` is locally integrable on `[a, ∞)`, `a > 0`, and `O(t ^ r)` at infinity, then
 `t ↦ g t * log t * t ^ (-(s + 1))` is integrable on `(a, ∞)` for `r < Re s`. -/

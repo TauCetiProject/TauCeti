@@ -73,6 +73,9 @@ nonreduced ones included.
 * `Derivation.zero_pointGauge`: for the zero derivation the gauge action is the adjoint action.
 * `Derivation.pointGauge_eq_iff`: gauge transformations are the solutions of a linear
   differential equation.
+* `Derivation.pointGauge_mapDomain_eq_iff`, `Derivation.comap_pointGaugeStabilizer_derivationComp`,
+  `Derivation.ker_mapDomain_le_pointGaugeStabilizer`: a group homomorphism with injective
+  differential detects gauge transformations, and its kernel fixes every connection.
 * `Derivation.mul_mul_inv_mem_pointGaugeStabilizer`: gauge transformations of two connections to
   the same connection conjugate the arrows between them into its stabilizer.
 * `Derivation.pointGauge_of_isCocomm`: for a commutative group the gauge action is translation
@@ -83,7 +86,9 @@ nonreduced ones included.
 * E. Frenkel, *Langlands correspondence for loop groups*, Cambridge Stud. Adv. Math. 103 (2007),
   §1.2.4, (1.2-4), and §1.2.6, (1.2-7).
 * E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
-  algebras*, §1.1, (1.2).
+  algebras*, §1.1, (1.2). The derivative term is printed there as `g⁻¹ · d(g)`, a left logarithmic
+  derivative. This file uses the right logarithmic derivative `(Dg) g⁻¹`, as in (1.2-4) of the
+  first reference.
 -/
 
 public section
@@ -188,6 +193,21 @@ theorem toConv_algEquivSelf_comp_adDerivation (g : WithConv (H →ₐ[R] B))
     ← AlgEquiv.toAlgHom_toLinearMap, LinearMap.algHom_comp_convMul_distrib, ofConv_toConv,
     LinearMap.algHom_comp_convMul_distrib, ofConv_toConv, toConv_ofConv]
   simp only [AlgEquiv.toAlgHom_toLinearMap, WithConv.algEquivSelf_comp_pointsMulEquiv_symm]
+
+/-- The convolution powers of `Ad g d`, read in the coefficient algebra, are the convolution
+conjugates `g ⋆ dⁿ ⋆ g⁻¹` of the convolution powers of `d`. -/
+theorem toConv_algEquivSelf_comp_adDerivation_pow (g : WithConv (H →ₐ[R] B))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) (n : ℕ) :
+    toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
+        ↑(adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) d)) ^ n =
+      toConv g.ofConv.toLinearMap *
+        toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ ↑d) ^ n *
+          toConv (g⁻¹).ofConv.toLinearMap := by
+  let c : (WithConv (H →ₗ[R] B))ˣ :=
+    ⟨toConv g.ofConv.toLinearMap, toConv (g⁻¹).ofConv.toLinearMap,
+      algHom_toConv_mul_toConv_inv g, algHom_toConv_inv_mul_toConv g⟩
+  rw [toConv_algEquivSelf_comp_adDerivation]
+  simpa only [c, Units.val_mk, Units.inv_mk] using c.conj_pow _ n
 
 /-- Rescaling the derivation rescales the right logarithmic derivative. -/
 theorem pointRightLogDeriv_smul (b : B) (g : WithConv (H →ₐ[R] B)) :
@@ -526,6 +546,35 @@ theorem stabilizer_pointGaugeMulAction (A : Derivation R H (Bialgebra.CounitAlge
 theorem mem_pointGaugeStabilizer_iff {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     {g : WithConv (H →ₐ[R] B)} : g ∈ D.pointGaugeStabilizer A ↔ D.pointGauge g A = A :=
   Iff.rfl
+
+/-- **Gauge transformations are detected after a homomorphism with injective differential**: the
+point `g` carries `A` to `A'` exactly when its image carries the image of `A` to that of `A'`. -/
+theorem pointGauge_mapDomain_eq_iff {H' : Type*} [CommRing H'] [HopfAlgebra R H']
+    {φ : H' →ₐc[R] H} (hφ : Function.Injective (derivationComp (B := B) φ))
+    {g : WithConv (H →ₐ[R] B)} {A A' : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    D.pointGauge (BialgHom.mapDomain φ g) (derivationComp (B := B) φ A) =
+      derivationComp (B := B) φ A' ↔ D.pointGauge g A = A' := by
+  rw [← derivationComp_pointGauge, hφ.eq_iff]
+
+/-- The gauge stabilizer of `A` is the preimage of the gauge stabilizer of its image under a
+homomorphism with injective differential. -/
+theorem comap_pointGaugeStabilizer_derivationComp {H' : Type*} [CommRing H'] [HopfAlgebra R H']
+    {φ : H' →ₐc[R] H} (hφ : Function.Injective (derivationComp (B := B) φ))
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (D.pointGaugeStabilizer (derivationComp (B := B) φ A)).comap (BialgHom.mapDomain φ) =
+      D.pointGaugeStabilizer A := by
+  ext g
+  rw [Subgroup.mem_comap, mem_pointGaugeStabilizer_iff, mem_pointGaugeStabilizer_iff,
+    D.pointGauge_mapDomain_eq_iff hφ]
+
+/-- **Kernel points fix every connection**: a point in the kernel of a homomorphism with injective
+differential stabilizes every connection. For `A = 0` this says that it is horizontal. -/
+theorem ker_mapDomain_le_pointGaugeStabilizer {H' : Type*} [CommRing H'] [HopfAlgebra R H']
+    {φ : H' →ₐc[R] H} (hφ : Function.Injective (derivationComp (B := B) φ))
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (BialgHom.mapDomain (A := B) φ).ker ≤ D.pointGaugeStabilizer A := by
+  rw [← D.comap_pointGaugeStabilizer_derivationComp hφ]
+  exact MonoidHom.ker_le_comap _ _
 
 /-- If `g` carries the connection `D + A` to `D + A'`, and `u` and `u'` carry `D + A` and `D + A'`
 to the same connection `D + C`, then `u' g u⁻¹` is an automorphism of `D + C`. -/

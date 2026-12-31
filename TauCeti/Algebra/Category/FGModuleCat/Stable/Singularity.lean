@@ -149,7 +149,7 @@ instance isEquivalence_stableModuleCategoryToSingularityCategory :
   rw [stableModuleCategoryToSingularityCategory_def]
   infer_instance
 
-/-- The Happel triangulation of `stmod-A`, from the Frobenius exact structure of `mod-A`. -/
+/-- The triangulation of `stmod-A`, from the Frobenius exact structure of `mod-A`. -/
 local notation "hE" => (FGModuleCat.abelian_isFrobenius k hr hl)
 
 /-- The commutation of `stableModuleCategoryToSingularityCategory` with the shifts: that of the
@@ -200,7 +200,7 @@ theorem stableModuleCategoryToSingularityCategory_def_commShift :
     hE').inverse ⋙ GorensteinProjective.toSingularityCategory (FGModuleCat.{u} Aᵐᵒᵖ))) ℤ)
 
 /-- **Buchweitz's theorem for self-injective algebras**, triangulated form: the functor
-`stmod-A ⥤ D_sg(A)` is a triangle functor for Happel's triangulation of `stmod-A`. Together with
+`stmod-A ⥤ D_sg(A)` is a triangle functor for the triangulation of `stmod-A`. Together with
 `TauCeti.FGModuleCat.isEquivalence_stableModuleCategoryToSingularityCategory`, it is a triangle
 equivalence. -/
 theorem stableModuleCategoryToSingularityCategory_isTriangulated :

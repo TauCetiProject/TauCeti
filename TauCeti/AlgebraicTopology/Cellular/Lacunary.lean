@@ -8,7 +8,10 @@ module
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.AlgebraicTopology.Cellular.Comparison
 public import TauCeti.AlgebraicTopology.Cellular.Coproduct
+public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
+import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Category.ModuleCat.Products
 
 /-!
 # Homology of a CW complex in a degree without neighbouring cells
@@ -30,6 +33,8 @@ CW model of a Morse function on it: `Hₙ(Y; R) ≅ ∐_{n-cells} R`. This needs
 the cells of every dimension to be exact, and the `(n + 1)`-skeleton comparison of `C` to induce an
 isomorphism on `Hₙ`, as it does when `C` is finite-dimensional or sequential colimits in `A` are
 exact. The complex projective spaces, with one cell in each even dimension, are the basic example.
+In particular the `n`-th Betti number of such a space `Y` is then the number of `n`-cells of `C`
+(`ContinuousMap.HomotopyEquiv.bettiNumber_eq_natCard_cell`).
 
 ## Main declarations
 
@@ -39,6 +44,8 @@ exact. The complex projective spaces, with one cell in each even dimension, are 
   the coproduct of one copy of `R` for each cell of that degree.
 * `ContinuousMap.HomotopyEquiv.singularHomologyIsoSigma`: the same for the singular homology of a
   space homotopy equivalent to a CW complex.
+* `ContinuousMap.HomotopyEquiv.bettiNumber_eq_natCard_cell`: the Betti number is the number of
+  cells, and `TauCeti.bettiNumber_univ_eq_natCard_cell` for a CW complex itself.
 
 ## References
 
@@ -146,4 +153,33 @@ lemma singularHomologyIsoSigma_hom (n : ℕ) [∀ m, HasExactColimitsOfShape (Di
         (cellularHomologyIsoSigma C R n hsucc hpred).hom := by
   simp only [singularHomologyIsoSigma, Iso.trans_hom, Iso.symm_hom]
 
+include e in
+/-- **The lacunary principle for Betti numbers.** Let `Y` be homotopy equivalent to a CW complex
+`C`. If of the dimensions `n` and `n + 1` one carries no cells of `C`, and likewise of `m` and `n`
+whenever `n = m + 1`, then the `n`-th Betti number of `Y` over a ring with the strong rank condition
+is the number of `n`-cells of `C`, read as zero when there are infinitely many. -/
+theorem bettiNumber_eq_natCard_cell (k : Type w) [Ring k] [StrongRankCondition k] {n : ℕ}
+    (hsucc : IsEmpty (cell C n) ∨ IsEmpty (cell C (n + 1)))
+    (hpred : ∀ m, m + 1 = n → IsEmpty (cell C m) ∨ IsEmpty (cell C n)) :
+    bettiNumber k Y n = Nat.card (cell C n) := by
+  rw [bettiNumber_def, ((e.singularHomologyIsoSigma (ModuleCat.of k k) n hsucc hpred).toLinearEquiv
+    ≪≫ₗ ModuleCat.coprodLinearEquivFinsupp (ModuleCat.of k k) _).finrank_eq, Module.finrank,
+    rank_finsupp_self', Cardinal.toNat_mk]
+
 end ContinuousMap.HomotopyEquiv
+
+namespace TauCeti
+
+/-- **The lacunary principle for Betti numbers of a CW complex.** The case `C = univ` of
+`ContinuousMap.HomotopyEquiv.bettiNumber_eq_natCard_cell`: if of the dimensions `n` and `n + 1` one
+carries no cells, and likewise of `m` and `n` whenever `n = m + 1`, then the `n`-th Betti number of
+a CW complex `X` is its number of `n`-cells. -/
+theorem bettiNumber_univ_eq_natCard_cell (k : Type w) [Ring k] [StrongRankCondition k] (X : Type w)
+    [TopologicalSpace X] [T2Space X] [CWComplex (Set.univ : Set X)] {n : ℕ}
+    (hsucc : IsEmpty (cell (Set.univ : Set X) n) ∨ IsEmpty (cell (Set.univ : Set X) (n + 1)))
+    (hpred : ∀ m, m + 1 = n →
+      IsEmpty (cell (Set.univ : Set X) m) ∨ IsEmpty (cell (Set.univ : Set X) n)) :
+    bettiNumber k X n = Nat.card (cell (Set.univ : Set X) n) :=
+  (Homeomorph.Set.univ X).symm.toHomotopyEquiv.bettiNumber_eq_natCard_cell k hsucc hpred
+
+end TauCeti

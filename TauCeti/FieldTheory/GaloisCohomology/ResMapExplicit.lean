@@ -7,18 +7,20 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
+import TauCeti.FieldTheory.GaloisCohomology.RestrictedCoefficients
 import TauCeti.RepresentationTheory.Continuous.TopRep.Discrete
+import TauCeti.RepresentationTheory.Continuous.TopRep.Res
 import TauCeti.RepresentationTheory.Homological.ContCohomology.InnerConjugation
 
 /-!
-# Restriction in degree two on the explicit separable-closure model
+# Restriction in degrees one and two on the explicit separable-closure model
 
 Mathlib's `ContinuousCohomology.tateShafarevich` is the common kernel of the localization maps
 `Hⁿ(G_K, A) → Hⁿ(G_{K_v}, A)` along `Field.absoluteGaloisGroup.map (algebraMap K K_v)`, a map
 defined with algebraic closures. The explicit low-degree cohomology of a discrete Galois module
 `M` uses `Gal(Kˢ/K)` and the maps `absoluteGaloisGroupMap τ` of embeddings `τ : Kˢ → K_vˢ`. This
-file compares the two, so that a class of a Tate–Shafarevich kernel in degree two can be used on
-the explicit model.
+file compares the two, so that a class of a Tate–Shafarevich kernel in degree one or two can be used
+on the explicit model.
 
 The comparison itself is about the groups alone. It holds for fields `K` and `L` and for every pair
 of continuous homomorphisms `φ : G_L → G_K` and `ψ : Gal(Lˢ/L) → Gal(Kˢ/K)` that correspond under
@@ -29,11 +31,13 @@ the explicit local model holds along every embedding `τ`.
 
 ## Main results
 
-* `TauCeti.explicitMap2_eq_zero_of_resMap_eq_zero`: a class of degree two that restricts to zero
-  along `φ` has zero pullback along `ψ`.
-* `TauCeti.explicitMap2_absoluteGaloisGroupMap_eq_zero_of_resMap_eq_zero`: for a field extension
-  `L/K`, a class of degree two that restricts to zero in `H²(G_L, M)` pulls back to zero on the
-  explicit local model, along every embedding `τ : Kˢ → Lˢ`.
+* `TauCeti.explicitMap1_eq_zero_of_resMap_eq_zero` and
+  `TauCeti.explicitMap2_eq_zero_of_resMap_eq_zero`: a class of degree one or two that restricts to
+  zero along `φ` has zero pullback along `ψ`.
+* `TauCeti.explicitMap1_absoluteGaloisGroupMap_eq_zero_of_resMap_eq_zero` and
+  `TauCeti.explicitMap2_absoluteGaloisGroupMap_eq_zero_of_resMap_eq_zero`: for a field extension
+  `L/K`, a class of degree one or two that restricts to zero in the cohomology of `G_L` pulls back
+  to zero on the explicit local model, along every embedding `τ : Kˢ → Lˢ`.
 
 ## References
 
@@ -51,6 +55,61 @@ universe u
 variable {K L : Type u} [Field K] [Field L]
   {M : Type u} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
   [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+
+/-! ### Degree one -/
+
+section DegreeOne
+
+attribute [local instance] TopRep.distribMulAction
+
+/-- **A class of degree one that restricts to zero has zero pullback on the explicit model.** Let
+`φ : G_L → G_K` and `ψ : Gal(Lˢ/L) → Gal(Kˢ/K)` be continuous homomorphisms that correspond under
+restriction to the separable closures. Let `x` be a class in `H¹(Gal(Kˢ/K), M)` whose image in
+`H¹(G_K, M)` restricts to zero along `φ`, and `f : M → N` an additive map to a topological module
+`N` with a continuous action of `Gal(Lˢ/L)`, equivariant along `ψ`. Then the pullback of `x` along
+`ψ` and `f` is zero. The scalars `R` act only on `M`. -/
+theorem explicitMap1_eq_zero_of_resMap_eq_zero
+    (R : Type*) [Ring R] [TopologicalSpace R] [Module R M]
+    [SMulCommClass (AbsoluteGaloisGroup K) R M] [ContinuousSMul R M]
+    {N : Type*} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+    [DistribMulAction (AbsoluteGaloisGroup L) N] [ContinuousSMul (AbsoluteGaloisGroup L) N]
+    {φ : Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup K}
+    {ψ : AbsoluteGaloisGroup L →ₜ* AbsoluteGaloisGroup K}
+    (hφψ : ∀ g : Field.absoluteGaloisGroup L,
+      absoluteGaloisGroupRestrictEquiv K (φ g) = ψ (absoluteGaloisGroupRestrictEquiv L g))
+    (f : M →+ N)
+    (hf : ∀ (g : AbsoluteGaloisGroup L) (m : M), f (ψ g • m) = g • f m)
+    {x : H1 (AbsoluteGaloisGroup K) M}
+    (hx : (_root_.ContinuousCohomology.resMap φ (𝟙 _) 1).hom (galRepOfModuleH1Equiv R K M x) = 0) :
+    explicitMap1 (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup L) N ψ f
+      continuous_of_discreteTopology hf x = 0 := by
+  rw [← resH1CoeffMap_resMap R hφψ f hf, hx, map_zero]
+
+/-- **A class of degree one that restricts to zero dies on the explicit local model, along every
+embedding.** Let `L/K` be a field extension and `τ : Kˢ → Lˢ` any embedding over `K`. Let `x` be a
+class in `H¹(Gal(Kˢ/K), M)` whose image in `H¹(G_K, M)` restricts to zero in `H¹(G_L, M)`, and
+`f : M → N` an additive map, equivariant along `absoluteGaloisGroupMap τ`. Then the pullback of `x`
+along `absoluteGaloisGroupMap τ` and `f` is zero. -/
+theorem explicitMap1_absoluteGaloisGroupMap_eq_zero_of_resMap_eq_zero [Algebra K L]
+    (R : Type*) [Ring R] [TopologicalSpace R] [Module R M]
+    [SMulCommClass (AbsoluteGaloisGroup K) R M] [ContinuousSMul R M]
+    {N : Type*} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+    [DistribMulAction (AbsoluteGaloisGroup L) N] [ContinuousSMul (AbsoluteGaloisGroup L) N]
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) (f : M →+ N)
+    (hf : ∀ (g : AbsoluteGaloisGroup L) (m : M), f (absoluteGaloisGroupMap τ g • m) = g • f m)
+    {x : H1 (AbsoluteGaloisGroup K) M}
+    (hx : (_root_.ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K L))
+      (𝟙 _) 1).hom (galRepOfModuleH1Equiv R K M x) = 0) :
+    explicitMap1 (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup L) N (absoluteGaloisGroupMap τ) f
+      continuous_of_discreteTopology hf x = 0 := by
+  obtain ⟨φ, h, hφ, hconj⟩ := exists_conj_absoluteGaloisGroupMap τ
+  exact explicitMap1_eq_zero_of_resMap_eq_zero R hφ f hf
+    ((ContinuousCohomology.map_hom_apply_eq_zero_iff_of_conj (galRepOfModule R K M) _ φ
+      (Field.absoluteGaloisGroup.map (algebraMap K L)) hconj _).1 hx)
+
+end DegreeOne
+
+/-! ### Degree two -/
 
 /-- The case of `TauCeti.explicitMap2_eq_zero_of_resMap_eq_zero` with unchanged coefficients: `M`
 carries an action of `Gal(Lˢ/L)` that is the given one along `ψ`. -/
@@ -75,7 +134,7 @@ private theorem explicitMap2_id_eq_zero_of_resMap_eq_zero
   -- `Y` is `M` with the action of `G_L` through `φ`.
   let Y : TopRep R (Field.absoluteGaloisGroup L) :=
     TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) X
-  have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology X.V)
+  have : DiscreteTopology Y.V := TopRep.discreteTopology_res _ X
   let q : X.V →+ W.V := e'.toAddMonoidHom.comp e.symm.toAddMonoidHom
   have hq (m : M) : q (e m) = e' m := congrArg e' (e.symm_apply_apply m)
   -- The identity of `M` as a morphism of coefficients along `φ`.
@@ -157,25 +216,7 @@ theorem explicitMap2_absoluteGaloisGroupMap_eq_zero_of_resMap_eq_zero [Algebra K
       (𝟙 _) 2).hom (galRepOfModuleH2Equiv R K M x) = 0) :
     explicitMap2 (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup L) N (absoluteGaloisGroupMap τ) f
       continuous_of_discreteTopology hf x = 0 := by
-  -- `φ` is the map `G_L → G_K` that corresponds to `absoluteGaloisGroupMap τ`.
-  obtain ⟨φ, hφ⟩ : ∃ φ : Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup K,
-      ∀ g, absoluteGaloisGroupRestrictEquiv K (φ g) =
-        absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g) :=
-    ⟨((absoluteGaloisGroupRestrictEquiv K).symm.toContinuousMonoidHom.comp
-        (absoluteGaloisGroupMap τ)).comp
-          (absoluteGaloisGroupRestrictEquiv L).toContinuousMonoidHom,
-      fun g ↦ (absoluteGaloisGroupRestrictEquiv K).apply_symm_apply
-        (absoluteGaloisGroupMap τ (absoluteGaloisGroupRestrictEquiv L g))⟩
-  -- Mathlib's map is realized by an embedding `τ ∘ h`, so it is conjugate to `φ`.
-  obtain ⟨τ₀, hτ₀⟩ := exists_absoluteGaloisGroupMap_eq_map K L
-  obtain ⟨h, rfl⟩ := τ.exists_comp_eq_of_normal τ₀
-  have hconj (g : Field.absoluteGaloisGroup L) :
-      Field.absoluteGaloisGroup.map (algebraMap K L) g =
-        ((absoluteGaloisGroupRestrictEquiv K).symm h)⁻¹ * φ g *
-          (absoluteGaloisGroupRestrictEquiv K).symm h :=
-    (absoluteGaloisGroupRestrictEquiv K).injective <| by
-      rw [hτ₀, absoluteGaloisGroupMap_comp, map_mul, map_mul, map_inv, hφ,
-        ContinuousMulEquiv.apply_symm_apply]
+  obtain ⟨φ, h, hφ, hconj⟩ := exists_conj_absoluteGaloisGroupMap τ
   exact explicitMap2_eq_zero_of_resMap_eq_zero R hφ f hf
     ((ContinuousCohomology.map_hom_apply_eq_zero_iff_of_conj (galRepOfModule R K M) _ φ
       (Field.absoluteGaloisGroup.map (algebraMap K L)) hconj _).1 hx)

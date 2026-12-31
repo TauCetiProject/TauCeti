@@ -443,6 +443,33 @@ lemma differentialFormsPullbackEquiv_apply
       differentialFormsPullback R (X := X) (Y := Y) e.hom.left p s :=
   (rfl)
 
+/-- Pullback along the identity isomorphism is the identity equivalence on global `p`-forms. -/
+@[simp]
+theorem differentialFormsPullbackEquiv_refl (p : ℕ) :
+    differentialFormsPullbackEquiv R (Iso.refl (Over.mk (X ↘ Spec (.of R)))) p =
+      LinearEquiv.refl R _ := by
+  apply LinearEquiv.toLinearMap_injective
+  exact (toLinearMap_differentialFormsPullbackEquiv R _ p).trans (differentialFormsPullback_id R p)
+
+/-- Reversing an isomorphism reverses the induced equivalence on global `p`-forms. -/
+@[simp]
+theorem differentialFormsPullbackEquiv_symm
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R))) (p : ℕ) :
+    differentialFormsPullbackEquiv R e.symm p = (differentialFormsPullbackEquiv R e p).symm := by
+  apply LinearEquiv.toLinearMap_injective
+  exact (toLinearMap_differentialFormsPullbackEquiv R e.symm p).trans
+    (toLinearMap_differentialFormsPullbackEquiv_symm R e p).symm
+
+/-- Composing isomorphisms composes the induced equivalences on global `p`-forms contravariantly. -/
+theorem differentialFormsPullbackEquiv_trans
+    (e₁ : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R)))
+    (e₂ : Over.mk (Y ↘ Spec (.of R)) ≅ Over.mk (Z ↘ Spec (.of R))) (p : ℕ) :
+    differentialFormsPullbackEquiv R (e₁ ≪≫ e₂) p =
+      (differentialFormsPullbackEquiv R e₂ p).trans (differentialFormsPullbackEquiv R e₁ p) := by
+  apply LinearEquiv.toLinearMap_injective
+  exact (toLinearMap_differentialFormsPullbackEquiv R (e₁ ≪≫ e₂) p).trans
+    (differentialFormsPullback_comp R e₁.hom.left e₂.hom.left p)
+
 /-- Applying the inverse of `differentialFormsPullbackEquiv R e p` to a form is pulling it back
 along `e⁻¹`. -/
 @[simp]
@@ -537,14 +564,12 @@ theorem differentialFormsToPushforward_app_top (p : ℕ)
   have hn := (j.pullbackSections_naturality _ W (eqToHom e)
     ((eqToHom e.symm).app W t)).trans (congrArg (j.pullbackSections _ W)
       (Scheme.Modules.eqToHom_app_eqToHom_symm_app e W t))
-  have hw := (congrArg (((Scheme.Modules.pullbackExteriorPowerComparison j p).app M).app
-    (j ⁻¹ᵁ W)) hn).trans
-      (Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSections_mk M j W m)
   refine congrArg ((eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W)) ?_
-  refine (congrArg (Scheme.Modules.Hom.app (X := U)
-    ((SheafOfModules.exteriorPower U.sheaf p).map (cotangentMap R j)) (j ⁻¹ᵁ W)) hw).trans ?_
-  refine (Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk _
-    (cotangentMap R j) (j ⁻¹ᵁ W) (j.pullbackSections M W ∘ m)).trans ?_
+  -- A composite acts on sections by definition.
+  refine (congrArg (((Scheme.Modules.pullbackExteriorPowerComparison j p).app M ≫
+    (SheafOfModules.exteriorPower U.sheaf p).map (cotangentMap R j)).app (j ⁻¹ᵁ W)) hn).trans ?_
+  refine (Scheme.Modules.pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk
+    (cotangentMap R j) W m).trans ?_
   exact congrArg (fun w ↦ (U.relativeDifferentials R).exteriorPowerSections (j ⁻¹ᵁ W) p
     (ModuleCat.exteriorPower.mk w)) (funext fun k ↦ cotangentMap_app_pullbackSections_d R j W (v k))
 

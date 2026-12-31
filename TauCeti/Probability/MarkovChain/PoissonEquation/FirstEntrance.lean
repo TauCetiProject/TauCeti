@@ -49,6 +49,10 @@ to a boundary term, and express the variance of their central limit theorem.
   entrance is integrable from every state.
 * `ProbabilityTheory.Kernel.Invariant.integrable_poissonSolution`: the solution is integrable for
   every transition law.
+* `ProbabilityTheory.Kernel.Invariant.integral_sub_integral_cycleOccupation`: the centred function
+  has mean zero over a return cycle.
+* `ProbabilityTheory.Kernel.Invariant.integral_cycleSum_eq_poissonSolution`: the solution is the
+  expected cycle sum of the centred function from every state.
 * `ProbabilityTheory.Kernel.Invariant.poissonSolution_sub_integral`: the Poisson equation.
 
 ## References
@@ -115,6 +119,38 @@ theorem Invariant.integrable_poissonSolution (hπ : κ.Invariant π) (hf : Integ
     (hπ.integrable_sub_integral_cycleOccupation hf x)
     (isIrreducible_count_iff_forall_reaches.mp inferInstance x y)
 
+/-- On an irreducible chain with invariant probability `π`, a `π`-integrable function centred at its
+`π`-mean has mean zero over a return cycle: its integral against the cycle occupation measure of
+every state vanishes. -/
+theorem Invariant.integral_sub_integral_cycleOccupation (hπ : κ.Invariant π)
+    (hf : Integrable f π) (x : α) :
+    ∫ z, (f z - ∫ u, f u ∂π) ∂κ.cycleOccupation x = 0 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · exact integral_of_not_completeSpace hE
+  have hx : κ.IsRecurrent x := (hπ.isPositiveRecurrent x).isRecurrent
+  have hmean : ∫ z, (f z - ∫ u, f u ∂π) ∂π = 0 := by
+    simpa only [average_eq_integral] using integral_sub_average π f
+  have hcycle := hπ.integral_eq_measureReal_smul_integral_cycleSum hx
+    (hf.sub (integrable_const (∫ u, f u ∂π)))
+  simp only [Pi.sub_def, hmean] at hcycle
+  rw [← hx.integral_cycleSum (hπ.integrable_sub_integral_cycleOccupation hf x)]
+  exact (smul_eq_zero.mp hcycle.symm).resolve_left (hπ.measureReal_singleton_pos x).ne'
+
+/-- On an irreducible chain with invariant probability `π`, for `π`-integrable `f`, the expected
+cycle sum of `f - ∫ f ∂π` from any state `y` is the first-entrance solution of the Poisson equation
+at `y`. At `y = x` both vanish, since the centred function has mean zero over a return cycle. -/
+theorem Invariant.integral_cycleSum_eq_poissonSolution (hπ : κ.Invariant π)
+    (hf : Integrable f π) (x y : α) :
+    ∫ w, cycleSum x (fun z => f z - ∫ u, f u ∂π) w ∂markovChainLaw (Measure.dirac y) κ =
+      κ.poissonSolution π f x y := by
+  rcases eq_or_ne y x with rfl | hyx
+  · rw [poissonSolution_self, (hπ.isPositiveRecurrent y).isRecurrent.integral_cycleSum
+      (hπ.integrable_sub_integral_cycleOccupation hf y),
+      hπ.integral_sub_integral_cycleOccupation hf y]
+  · rw [poissonSolution_def]
+    exact (integral_congr_ae (entranceSum_ae_eq_cycleSum κ hyx _)).symm
+
 /-- **The first-entrance solution of the Poisson equation.** Let `κ` be irreducible with invariant
 probability `π`, and `f` a `π`-integrable function with values in a Banach space. For every
 reference state `x`, the function `g = poissonSolution κ π f x` satisfies
@@ -122,19 +158,10 @@ reference state `x`, the function `g = poissonSolution κ π f x` satisfies
 theorem Invariant.poissonSolution_sub_integral [CompleteSpace E] (hπ : κ.Invariant π)
     (hf : Integrable f π) (x y : α) :
     κ.poissonSolution π f x y - ∫ z, κ.poissonSolution π f x z ∂κ y = f y - ∫ u, f u ∂π := by
-  have hx : κ.IsRecurrent x := (hπ.isPositiveRecurrent x).isRecurrent
-  have hint := hπ.integrable_sub_integral_cycleOccupation hf x
-  -- The centred function has mean zero over a return cycle.
-  have hzero : ∫ z, (f z - ∫ u, f u ∂π) ∂κ.cycleOccupation x = 0 := by
-    have hmean : ∫ z, (f z - ∫ u, f u ∂π) ∂π = 0 := by
-      simpa only [average_eq_integral] using integral_sub_average π f
-    have hcycle := hπ.integral_eq_measureReal_smul_integral_cycleSum hx
-      (hf.sub (integrable_const (∫ u, f u ∂π)))
-    simp only [Pi.sub_def, hmean] at hcycle
-    rw [← hx.integral_cycleSum hint]
-    exact (smul_eq_zero.mp hcycle.symm).resolve_left (hπ.measureReal_singleton_pos x).ne'
-  simpa only [← poissonSolution_def, hzero, Set.indicator_zero, sub_zero] using
-    hx.integral_entranceSum_sub_integral hint
+  simpa only [← poissonSolution_def, hπ.integral_sub_integral_cycleOccupation hf x,
+    Set.indicator_zero, sub_zero] using
+    (hπ.isPositiveRecurrent x).isRecurrent.integral_entranceSum_sub_integral
+      (hπ.integrable_sub_integral_cycleOccupation hf x)
       (isIrreducible_count_iff_forall_reaches.mp inferInstance x y)
 
 end ProbabilityTheory.Kernel

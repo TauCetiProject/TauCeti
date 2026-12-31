@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Defs
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
-import TauCeti.Probability.Kernel.Finite
+import TauCeti.Probability.Kernel.Integral
 
 /-!
 # The kernel of the Stieltjes measures of the paths of a process
@@ -28,6 +28,10 @@ file bundles `ω ↦ dX(ω)` as a kernel from `Ω` to `R`.
   time is subtracted from `X`.
 * `TauCeti.isSFiniteKernel_stieltjesKernelOfMono`: it is always s-finite, so it can be composed with
   an s-finite measure on `Ω`. The masses of the measures `dX(ω)` may be infinite.
+* `Measurable.setLIntegral_stieltjesMeasureOfMono`: the integral
+  `∫⁻ s in {s | (s, ω) ∈ D}, f (s, ω)` against `dX(ω)` is a random variable, for a jointly
+  measurable function `f` and a measurable set `D`, if the measures `dX(ω)` form a measurable
+  family.
 
 ## Provenance
 
@@ -110,5 +114,17 @@ instance isSFiniteKernel_stieltjesKernelOfMono (X : R → Ω → ℝ) :
   · rw [stieltjesKernelOfMono_apply hX]
     refine measure_union_ne_top ?_ (by simp)
     exact stieltjesMeasureOfMono_Ioc_ne_top _ _ _
+
+/-- If the Stieltjes measures of the paths of `X` form a measurable family, then the integrals
+against them of a jointly measurable function `f`, over the sections of a measurable set `D`, form
+a random variable. See `measurable_stieltjesMeasureOfMono` for the measurability of the family. For
+instance `D` can be the set of the pairs `(s, ω)` such that `s` is strictly before a measurable
+random time. -/
+theorem _root_.Measurable.setLIntegral_stieltjesMeasureOfMono {f : R × Ω → ℝ≥0∞}
+    (hf : Measurable f) (hX : Measurable fun ω ↦ stieltjesMeasureOfMono (X · ω)) {D : Set (R × Ω)}
+    (hD : MeasurableSet D) :
+    Measurable fun ω ↦ ∫⁻ s in {s | (s, ω) ∈ D}, f (s, ω) ∂(stieltjesMeasureOfMono (X · ω)) := by
+  simpa only [stieltjesKernelOfMono_apply hX] using
+    hf.setLIntegral_kernel_prodMk_right (κ := stieltjesKernelOfMono X) hD
 
 end TauCeti

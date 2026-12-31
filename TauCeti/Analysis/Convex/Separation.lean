@@ -34,10 +34,11 @@ In finite dimension, every point `x ∉ interior C` outside the interior of a no
 supporting hyperplane (Rockafellar's Theorem 11.6). When `interior C` is nonempty this comes from
 separating `x` from `interior C`, and when `interior C` is empty `affineSpan ℝ C` is a proper
 closed affine subspace whose orthogonal complement supplies a nonzero normal, along which every
-point of `closure C` has the same height. The same holds with a nonzero continuous linear
-functional in place of a nonzero normal in any finite-dimensional real Hausdorff topological
-vector space (`Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`), by a Euclidean
-model.
+point of `closure C` has the same height
+(`Convex.exists_ne_zero_forall_closure_inner_eq_of_interior_eq_empty`). A hyperplane through `x`
+with `C` on one side also exists with a nonzero continuous linear functional in place of a nonzero
+normal in any finite-dimensional real Hausdorff topological vector space
+(`Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`), by a Euclidean model.
 
 A point `x` outside the intrinsic interior of a nonempty convex set `C` even admits a
 *nontrivial* such hyperplane, one that does not contain `C`: it separates `{x}` and `C` properly
@@ -58,9 +59,15 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 
 * `Convex.subset_of_forall_exists_inner_le`: if along every unit vector each point of a set `U` is
   at most as high as some point of a nonempty open convex set `W`, then `U` is contained in `W`.
+* `Convex.exists_ne_zero_forall_closure_inner_eq_of_interior_eq_empty`: a convex set `C` with empty
+  interior in a finite-dimensional real inner product space lies in a hyperplane: for `c ∈ C` there
+  is a nonzero vector `y` with `⟪z, y⟫ = ⟪c, y⟫` for all `z ∈ closure C`.
 * `Convex.exists_ne_zero_forall_closure_inner_sub_nonpos`: at every point `x` outside the interior
   of a nonempty convex set `C` in a finite-dimensional real inner product space, there is a nonzero
   vector `y` with `⟪z - x, y⟫ ≤ 0` for all `z ∈ closure C`.
+* `Convex.exists_norm_eq_one_forall_inner_sub_le_infDist_compl`: for every point `x` of a proper
+  convex set `C` in a finite-dimensional real inner product space, there is a unit vector `v` with
+  `⟪z - x, v⟫ ≤ dist(x, Cᶜ)` for all `z ∈ C`.
 * `Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior`: at every point
   `x` outside the intrinsic interior of a nonempty convex set `C` in a finite-dimensional real
   inner product space, there is a `y` with `⟪c, y⟫ ≤ ⟪x, y⟫` for all `c ∈ C`, strictly for some
@@ -70,6 +77,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`: at every point `x` outside the
   interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff topological vector
   space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all `c ∈ C`.
+* `TauCeti.exists_affine_le_of_strictConvex`: lower semicontinuous data on the frontier of a
+  compact strictly convex set are approached from below at each frontier point by continuous affine
+  functions.
 * `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub`: finitely many points of a
   set `A` in a finite-dimensional real inner product space surround an interior point `t` of the
   convex hull of `A` uniformly: in every direction `η` one of them lies at height at least
@@ -81,6 +91,9 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_pos_weights_of_isUpperSet`: a closed convex upper set of vectors `ι → ℝ`, `ι`
   finite, that is bounded below is strictly separated from each point outside it by a functional
   with positive coefficients.
+* `Convex.exists_forall_snd_le_of_notMem`: a closed convex set `C ⊆ E × ℝ`, with `E` a real locally
+  convex space, lies below the graph of a continuous affine function through any point `(x, a) ∉ C`
+  that is above some point `(x, b)` of `C`.
 
 ## References
 
@@ -90,6 +103,10 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   Counterexamples*, Cambridge University Press, 2010, Theorem 2.4.7.
 * K. Fan, I. Glicksberg and A. J. Hoffman, *Systems of inequalities involving convex functions*,
   Proc. Amer. Math. Soc. **8** (1957), 617–622.
+* C. E. Gutiérrez, *The Monge–Ampère Equation*, Progress in Nonlinear Differential Equations and
+  their Applications 44, Birkhäuser, 2001, Theorem 1.6.2.
+* D. Hartenstine, *The Dirichlet problem for the Monge–Ampère equation in convex (but not strictly
+  convex) domains*, Electron. J. Differential Equations 2006 (2006), no. 138, Theorem 2.1.
 
 `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub` is adapted from
 `CKSD/Inference/ExponentialFamilyMLE.lean` in the lean-CKSD project,
@@ -126,6 +143,69 @@ theorem Convex.subset_of_forall_exists_inner_le {E : Type*} [NormedAddCommGroup 
     mul_le_mul_iff_of_pos_left (by simpa using hw), ← hfw, ← hfw] at hax
   exact (hf a ha).not_ge hax
 
+/-- At a frontier point `z` of a compact strictly convex set `K`, lower semicontinuous boundary data
+are approached from below by affine functions: for `c < g z` some affine function is at most `g` on
+the frontier and larger than `c` at `z` (for continuous data on a strictly convex domain, proof of
+Gutiérrez, Theorem 1.6.2; Hartenstine 2006, Theorem 2.1). -/
+theorem TauCeti.exists_affine_le_of_strictConvex {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {K : Set E} {g : E → ℝ} (hK : IsCompact K) (hKs : StrictConvex ℝ K)
+    (hg : LowerSemicontinuousOn g (frontier K)) {z : E} (hz : z ∈ frontier K) {c : ℝ}
+    (hc : c < g z) :
+    ∃ (f : StrongDual ℝ E) (b : ℝ), (∀ y ∈ frontier K, f y + b ≤ g y) ∧ c < f z + b := by
+  have hfK : frontier K ⊆ K := hK.isClosed.frontier_subset
+  have hfc : IsCompact (frontier K) := hK.of_isClosed_subset isClosed_frontier hfK
+  rcases K.subsingleton_or_nontrivial with hKn | ⟨x₁, hx₁, x₂, hx₂, hne⟩
+  · exact ⟨0, g z, fun y hy => by simp [hKn (hfK hy) (hfK hz)], by simpa using hc⟩
+  have hint : (interior K).Nonempty :=
+    ⟨_, hKs hx₁ hx₂ hne one_half_pos one_half_pos (add_halves 1)⟩
+  obtain ⟨f, hf⟩ := geometric_hahn_banach_open_point hKs.convex.interior isOpen_interior hz.2
+  have hle (y : E) (hy : y ∈ K) : f y ≤ f z :=
+    le_on_closure (fun x hx => (hf x hx).le) f.continuous.continuousOn continuousOn_const <| by
+      rw [hKs.convex.closure_interior_eq_closure_of_nonempty_interior hint]
+      exact subset_closure hy
+  -- By strict convexity the functional `f` attains its maximum on `K` only at `z`.
+  have hlt (y : E) (hy : y ∈ frontier K) (hyz : y ≠ z) : f y < f z := by
+    refine (hle y (hfK hy)).lt_of_ne fun heq => ?_
+    have h := hf _ (hKs (hfK hy) (hfK hz) hyz one_half_pos one_half_pos (add_halves 1))
+    rw [map_add, map_smul, map_smul, heq, ← add_smul] at h
+    norm_num at h
+  obtain ⟨c', hcc', hc'⟩ := exists_between hc
+  -- Off a neighbourhood of `z` where `g > c'`, a large multiple of `f - f z` lies below `g`.
+  obtain ⟨N, hN, hNg⟩ := mem_nhdsWithin.1 (hg z hz c' hc')
+  have hKN : IsCompact (frontier K \ N) := hfc.diff hN
+  obtain ⟨η, hη, hηK⟩ := hKN.exists_forall_le' (f := fun y => f z - f y) (by fun_prop)
+    fun y hy => sub_pos.2 (hlt y hy.1 fun h => hy.2 (h ▸ hNg.1))
+  obtain ⟨m, hm⟩ := hg.bddBelow_of_isCompact hfc
+  have hC : 0 ≤ |c' - m| / η := by positivity
+  refine ⟨(|c' - m| / η) • f, c' - |c' - m| / η * f z, fun y hy => ?_, by simpa using hcc'⟩
+  simp only [smul_apply, smul_eq_mul]
+  by_cases hyN : y ∈ N
+  · have h1 : c' < g y := hNg.2 ⟨hyN, hy⟩
+    nlinarith [hle y (hfK hy)]
+  · have h1 : m ≤ g y := hm (mem_image_of_mem g hy)
+    have h2 := mul_le_mul_of_nonneg_left (hηK y ⟨hy, hyN⟩) hC
+    rw [div_mul_cancel₀ _ hη.ne'] at h2
+    linarith [le_abs_self (c' - m)]
+
+/-- **A convex set with empty interior lies in a hyperplane.** If a convex set `C` in a
+finite-dimensional real inner product space has empty interior and `c ∈ C`, then some nonzero vector
+`y` has `⟪z, y⟫ = ⟪c, y⟫` for all `z ∈ closure C`: any nonzero `y` orthogonal to the affine span of
+`C` does. -/
+theorem Convex.exists_ne_zero_forall_closure_inner_eq_of_interior_eq_empty {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {C : Set E}
+    (hC : Convex ℝ C) (hint : interior C = ∅) {c : E} (hc : c ∈ C) :
+    ∃ y : E, y ≠ 0 ∧ ∀ z ∈ closure C, ⟪z, y⟫ = ⟪c, y⟫ := by
+  have hdir : (affineSpan ℝ C).direction ≠ ⊤ := by
+    rw [Ne, AffineSubspace.direction_eq_top_iff_of_nonempty ⟨c, subset_affineSpan ℝ C hc⟩,
+      ← hC.interior_nonempty_iff_affineSpan_eq_top, hint]
+    exact Set.not_nonempty_empty
+  obtain ⟨y, hy, hy0⟩ :=
+    Submodule.exists_mem_ne_zero_of_ne_bot (mt Submodule.orthogonal_eq_bot_iff.1 hdir)
+  refine ⟨y, hy0, fun z hz ↦ ?_⟩
+  rw [← sub_eq_zero, ← inner_sub_left]
+  exact Submodule.inner_right_of_mem_orthogonal (AffineSubspace.vsub_mem_direction
+    (TauCeti.closure_subset_affineSpan C hz) (subset_affineSpan ℝ C hc)) hy
+
 /-- **A hyperplane through a point outside the interior with `C` on one side** (a supporting
 hyperplane at frontier points: Rockafellar, *Convex Analysis*, Theorem 11.6). Let `C` be a
 nonempty convex set in a finite-dimensional real inner product space `E`. At every point
@@ -138,23 +218,11 @@ theorem Convex.exists_ne_zero_forall_closure_inner_sub_nonpos {E : Type*} [Norme
     ∃ y : E, y ≠ 0 ∧ ∀ z ∈ closure C, ⟪z - x, y⟫ ≤ 0 := by
   rcases (interior C).eq_empty_or_nonempty with hint_empty | hint
   · obtain ⟨c, hc⟩ := hCne
-    have haff_ne : affineSpan ℝ C ≠ ⊤ := fun htop =>
-      (Set.not_nonempty_iff_eq_empty.mpr hint_empty)
-        (hC.interior_nonempty_iff_affineSpan_eq_top.mpr htop)
-    have hdir_ne : vectorSpan ℝ C ≠ ⊤ := by
-      rw [← direction_affineSpan]
-      exact fun hdir => haff_ne
-        ((AffineSubspace.direction_eq_top_iff_of_nonempty ⟨c, subset_affineSpan ℝ C hc⟩).mp hdir)
-    obtain ⟨y, hy_mem, hy0⟩ :=
-      Submodule.exists_mem_ne_zero_of_ne_bot (mt Submodule.orthogonal_eq_bot_iff.mp hdir_ne)
+    obtain ⟨y, hy0, hy⟩ :=
+      hC.exists_ne_zero_forall_closure_inner_eq_of_interior_eq_empty hint_empty hc
     -- the normal `y` has the same height on all of `closure C`
     have hconst (z : E) (hz : z ∈ closure C) : ⟪z - x, y⟫ = ⟪c - x, y⟫ := by
-      have hsub_mem : z - c ∈ vectorSpan ℝ C := by
-        rw [← direction_affineSpan]
-        exact AffineSubspace.vsub_mem_direction (TauCeti.closure_subset_affineSpan C hz)
-          (subset_affineSpan ℝ C hc)
-      rw [← sub_add_sub_cancel z c x, inner_add_left,
-        Submodule.inner_right_of_mem_orthogonal hsub_mem hy_mem, zero_add]
+      rw [inner_sub_left, inner_sub_left, hy z hz]
     rcases le_total ⟪c - x, y⟫ 0 with hle | hle
     · exact ⟨y, hy0, fun z hz => (hconst z hz).trans_le hle⟩
     · refine ⟨-y, neg_ne_zero.2 hy0, fun z hz => ?_⟩
@@ -168,6 +236,27 @@ theorem Convex.exists_ne_zero_forall_closure_inner_sub_nonpos {E : Type*} [Norme
     rw [real_inner_comm, ← InnerProductSpace.toDual_apply_apply,
       LinearIsometryEquiv.apply_symm_apply, map_sub, sub_nonpos]
     exact hcl_le z hz
+
+/-- A proper convex set, seen from one of its points `x`, lies in a half-space whose bounding
+hyperplane is as far from `x` as the complement of the set: for some unit vector `v`,
+`⟪z - x, v⟫ ≤ dist(x, Cᶜ)` for all `z ∈ C`. The set need not be open or closed. -/
+theorem Convex.exists_norm_eq_one_forall_inner_sub_le_infDist_compl
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {C : Set E} (hC : Convex ℝ C) (hproper : C ≠ univ) {x : E} (hx : x ∈ C) :
+    ∃ v : E, ‖v‖ = 1 ∧ ∀ z ∈ C, ⟪z - x, v⟫ ≤ Metric.infDist x Cᶜ := by
+  obtain ⟨y, hy, hdist⟩ := exists_mem_frontier_infDist_compl_eq_dist hx hproper
+  obtain ⟨v, hv, hsupport⟩ := hC.exists_ne_zero_forall_closure_inner_sub_nonpos ⟨x, hx⟩ hy.2
+  have hν : ‖‖v‖⁻¹ • v‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hv
+  refine ⟨‖v‖⁻¹ • v, hν, fun z hz ↦ ?_⟩
+  have hzy : ⟪z - x, v⟫ ≤ ⟪y - x, v⟫ := by
+    simpa only [inner_sub_left, sub_nonpos, sub_le_sub_iff_right] using
+      hsupport z (subset_closure hz)
+  calc
+    ⟪z - x, ‖v‖⁻¹ • v⟫ ≤ ⟪y - x, ‖v‖⁻¹ • v⟫ := by
+      simp only [real_inner_smul_right]
+      exact mul_le_mul_of_nonneg_left hzy (by positivity)
+    _ ≤ ‖y - x‖ := by simpa only [hν, mul_one] using real_inner_le_norm (y - x) (‖v‖⁻¹ • v)
+    _ = Metric.infDist x Cᶜ := by rw [hdist, dist_comm, dist_eq_norm]
 
 /-- **Proper separation of a point off the relative interior** (Rockafellar, *Convex Analysis*,
 Theorem 11.3 for `{x}` and `C`; a nontrivial supporting hyperplane for `x ∈ C`, Rockafellar,
@@ -495,3 +584,32 @@ theorem Convex.exists_pos_weights_of_isUpperSet {ι : Type*} [Fintype ι] {U : S
     have h₂ : η * M ≤ η * ∑ i, v i :=
       mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hm hv i) hη.le
     linarith [hφU v hv]
+
+/-- **Non-vertical separation.** Let `C` be a closed convex subset of `E × ℝ`, for a real locally
+convex space `E`. If `(x, a) ∉ C` lies above a point `(x, b)` of `C`, then some continuous affine
+function `l + c` with value `a` at `x` lies above `C`. -/
+theorem Convex.exists_forall_snd_le_of_notMem {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
+    {C : Set (E × ℝ)} (hC : Convex ℝ C) (hCc : IsClosed C) {x : E} {a b : ℝ} (hb : (x, b) ∈ C)
+    (hba : b < a) (ha : (x, a) ∉ C) :
+    ∃ (l : StrongDual ℝ E) (c : ℝ), (∀ p ∈ C, p.2 ≤ l p.1 + c) ∧ l x + c = a := by
+  obtain ⟨L, u, hLC, hLa⟩ := geometric_hahn_banach_closed_point hC hCc ha
+  replace hLC (p : E × ℝ) (hp : p ∈ C) : L p < L (x, a) := (hLC p hp).trans hLa
+  set m : ℝ := L (0, 1)
+  have hL (y : E) (t : ℝ) : L (y, t) = L (y, 0) + t * m := by
+    rw [show (y, t) = (y, (0 : ℝ)) + t • ((0 : E), (1 : ℝ)) by simp, map_add, map_smul, smul_eq_mul]
+  -- The separating hyperplane is not vertical.
+  have hm : 0 < m := by
+    have h := hLC _ hb
+    rw [hL x b, hL x a] at h
+    nlinarith
+  refine ⟨-(m⁻¹ • L.comp (.inl ℝ E ℝ)), a + m⁻¹ * L (x, 0), fun ⟨y, t⟩ hp ↦ ?_, by simp⟩
+  have h := hLC _ hp
+  rw [hL y t, hL x a] at h
+  have key : t ≤ m⁻¹ * (L (x, 0) + a * m - L (y, 0)) := by
+    rw [le_inv_mul_iff₀ hm]
+    linarith
+  have hexp : m⁻¹ * (L (x, 0) + a * m - L (y, 0)) = -(m⁻¹ * L (y, 0)) + (a + m⁻¹ * L (x, 0)) := by
+    field_simp
+    ring
+  simpa [hexp] using key

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.RingTheory.PowerSeries.Ideal
+import TauCeti.RingTheory.MvPowerSeries.Jacobson
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -33,6 +34,9 @@ Adjoining the variables one at a time gives `dim R⟦X₁, …, Xₙ⟧ = dim R 
   `dim R⟦X⟧ = dim R + 1`.
 * `TauCeti.MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite`: for a Noetherian ring `R` and
   finitely many variables, `dim R⟦X₁, …, Xₙ⟧ = dim R + n`.
+* `TauCeti.MvPowerSeries.ringKrullDim_quotient_span_singleton_add_one`: over a Noetherian ring
+  `R`, a hypersurface `g = 0` cut out by a non-zero-divisor `g` whose constant coefficient lies in
+  the Jacobson radical of `R` has `dim (R⟦X₁, …, Xₙ⟧ ⧸ (g)) + 1 = dim R + n`.
 -/
 
 public section
@@ -81,5 +85,18 @@ theorem ringKrullDim_of_isNoetherianRing_of_finite [IsNoetherianRing R] {σ : Ty
       ← add_assoc] at IH ⊢
     rw [ringKrullDim_eq_of_ringEquiv (optionEquivLeft _ _).toRingEquiv,
       PowerSeries.ringKrullDim_of_isNoetherianRing, IH]
+
+/-- **The dimension of a hypersurface in a power series ring.** Over a Noetherian ring `R`, the
+quotient of `R⟦X₁, …, Xₙ⟧` by a non-zero-divisor `g` whose constant coefficient lies in the Jacobson
+radical of `R` has dimension `dim R + n - 1`, in the form
+`dim (R⟦X₁, …, Xₙ⟧ ⧸ (g)) + 1 = dim R + n`. -/
+theorem ringKrullDim_quotient_span_singleton_add_one [IsNoetherianRing R] {σ : Type*} [Finite σ]
+    {g : MvPowerSeries σ R} (hg : g ∈ nonZeroDivisors (MvPowerSeries σ R))
+    (hm : constantCoeff g ∈ Ring.jacobson R) :
+    ringKrullDim (MvPowerSeries σ R ⧸ Ideal.span {g}) + 1 = ringKrullDim R + Nat.card σ := by
+  rw [← ringKrullDim_of_isNoetherianRing_of_finite]
+  exact ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim_of_mem_jacobson
+    (isRegular_iff_mem_nonZeroDivisors.mpr hg).left.isSMulRegular
+    (_root_.MvPowerSeries.mem_jacobson_iff.2 hm)
 
 end TauCeti.MvPowerSeries

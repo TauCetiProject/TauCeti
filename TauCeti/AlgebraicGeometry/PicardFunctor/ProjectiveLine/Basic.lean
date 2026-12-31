@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Relative
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Coproduct
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Relative Picard classes of the projective line
@@ -119,7 +120,7 @@ private theorem exists_test_neighborhood_twist (T : Over S₀) (t : T.left)
     refine ⟨x, ?_⟩
     exact (congrArg (fun m : (Over.mk (V.ι ≫ φ)).left ⟶ T.left ↦ m x) hbc).trans
       ((Scheme.Hom.comp_apply V.ι (A.f i) x).trans hy')
-  · rw [Functor.map_comp, Over.comp_left, ← LineBundleClass.pullback_comp]
+  · rw [LineBundleClass.pullback_overPullback_map_comp]
     exact hn
 
 private theorem imageSieve_relativePicardCoproductMap_mem_of_representative (T : Over S₀)

@@ -871,6 +871,30 @@ theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : 
     α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=
   Globular.comp_def α β
 
+namespace Globular
+
+/-- Equality cells compose by transitivity of the loose-arrow equalities. -/
+@[simp]
+theorem eqToHom_trans {a b : D} {m n p : LooseHom a b} (h : m = n) (k : n = p) :
+    Globular.comp (eqToHom h) (eqToHom k) = eqToHom (h.trans k) :=
+  CategoryTheory.eqToHom_trans h k
+
+/-- Left whiskering of an equality cell is the equality cell of the loose composites. -/
+@[simp]
+theorem whiskerLeft_eqToHom {a b c : D} (m : Loose a b) {n p : LooseHom b c} (h : n = p) :
+    Globular.whiskerLeft m (eqToHom h) = eqToHom (C := LooseHom a c) (congrArg (m ⊙ ·) h) := by
+  cases h
+  exact whiskerLeft_id m n
+
+/-- Right whiskering of an equality cell is the equality cell of the loose composites. -/
+@[simp]
+theorem eqToHom_whiskerRight {a b c : D} {m n : LooseHom a b} (h : m = n) (p : Loose b c) :
+    Globular.whiskerRight (eqToHom h) p = eqToHom (C := LooseHom a c) (congrArg (· ⊙ p) h) := by
+  cases h
+  exact id_whiskerRight m p
+
+end Globular
+
 /-- Transport the globular hom-category along equalities of its two endpoints. -/
 -- Exposed so `(LooseHom.castFunctor ha hb).obj m` reduces definitionally to `m.cast ha hb` in
 -- morphism types (such as `castFunctor_map`, `globularOfEqToHom_naturality`,
@@ -1115,6 +1139,46 @@ theorem hcomp_vcomp_globular_right_left
     (interchange _ _ _ _ _ _ _).symm
   symm
   rw [Globular.whiskerLeft_def, Globular.whiskerRight_def, ih1, ih2, id_vcomp, vcomp_id]
+
+/-- Horizontal composition of a cell `u` conjugated by globular cells `α` and `β` on the left with
+a cell `v` on the right factors by whiskering `α` before `hcomp u v` and `β` after it. -/
+theorem hcomp_vcomp_globular_vcomp_globular_left
+    {a b c a' b' c' : D} {m₀ m₁ : Loose a b} {p₀ p₁ : Loose a' b'} {n : Loose b c}
+    {q : Loose b' c'} {f₁ : a ⟶ a'} {f₂ : b ⟶ b'} {f₃ : c ⟶ c'}
+    (α : Globular m₀ m₁) (u : Cell m₁ p₀ f₁ f₂) (β : Globular p₀ p₁) (v : Cell n q f₂ f₃) :
+    hcomp (vcomp (vcomp α u (Category.id_comp f₁) (Category.id_comp f₂)) β
+        (Category.comp_id f₁) (Category.comp_id f₂)) v =
+      vcomp (vcomp (Globular.whiskerRight α n) (hcomp u v)
+          (Category.id_comp f₁) (Category.id_comp f₃))
+        (Globular.whiskerRight β q) (Category.comp_id f₁) (Category.comp_id f₃) := by
+  have ih1 := interchange (vcomp α u (Category.id_comp f₁) (Category.id_comp f₂)) β
+    (vcomp (cellId n) v (Category.id_comp f₂) (Category.id_comp f₃)) (cellId q)
+    (Category.comp_id f₁) (Category.comp_id f₂) (Category.comp_id f₃)
+  have ih2 := interchange α u (cellId n) v
+    (Category.id_comp f₁) (Category.id_comp f₂) (Category.id_comp f₃)
+  rw [id_vcomp, vcomp_id] at ih1
+  rw [id_vcomp] at ih2
+  rw [ih1, ih2, Globular.whiskerRight_def, Globular.whiskerRight_def]
+
+/-- Horizontal composition of a cell `u` on the left with a cell `v` conjugated by globular cells
+`α` and `β` on the right factors by whiskering `α` before `hcomp u v` and `β` after it. -/
+theorem hcomp_vcomp_globular_vcomp_globular_right
+    {a b c a' b' c' : D} {m : Loose a b} {p : Loose a' b'} {n₀ n₁ : Loose b c}
+    {q₀ q₁ : Loose b' c'} {f₁ : a ⟶ a'} {f₂ : b ⟶ b'} {f₃ : c ⟶ c'}
+    (u : Cell m p f₁ f₂) (α : Globular n₀ n₁) (v : Cell n₁ q₀ f₂ f₃) (β : Globular q₀ q₁) :
+    hcomp u (vcomp (vcomp α v (Category.id_comp f₂) (Category.id_comp f₃)) β
+        (Category.comp_id f₂) (Category.comp_id f₃)) =
+      vcomp (vcomp (Globular.whiskerLeft m α) (hcomp u v)
+          (Category.id_comp f₁) (Category.id_comp f₃))
+        (Globular.whiskerLeft p β) (Category.comp_id f₁) (Category.comp_id f₃) := by
+  have ih1 := interchange (vcomp (cellId m) u (Category.id_comp f₁) (Category.id_comp f₂))
+    (cellId p) (vcomp α v (Category.id_comp f₂) (Category.id_comp f₃)) β
+    (Category.comp_id f₁) (Category.comp_id f₂) (Category.comp_id f₃)
+  have ih2 := interchange (cellId m) u α v
+    (Category.id_comp f₁) (Category.id_comp f₂) (Category.id_comp f₃)
+  rw [id_vcomp, vcomp_id] at ih1
+  rw [id_vcomp] at ih2
+  rw [ih1, ih2, Globular.whiskerLeft_def, Globular.whiskerLeft_def]
 
 /-- An equality of globular composites yields the corresponding equality of `vcomp` composites with
 arbitrary identity-composite frame proofs. -/

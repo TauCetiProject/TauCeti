@@ -9,6 +9,9 @@ public import Mathlib.Combinatorics.Enumerative.Composition
 public import Mathlib.Combinatorics.Enumerative.DyckWord
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.List.ChainOfFn
+import TauCeti.Combinatorics.Enumerative.Composition
+import TauCeti.Data.Fin.PrefixCount
+import TauCeti.Order.SuccPred.IntermediateValue
 
 /-!
 # Area sequences of Dyck paths
@@ -34,15 +37,21 @@ words of semilength `n`, North steps being `U` and East steps `D`.
 * `TauCeti.DyckArea.area`: the area `∑ j, a j` of the path.
 * `TauCeti.DyckArea.coarea`: the column `j - a j` of the `j`-th North step.
 * `TauCeti.DyckArea.touchComposition`: the composition of `n` cut at the rows of area `0`.
+* `TauCeti.DyckArea.bounceLabel`, `TauCeti.DyckArea.bounce`: the bounce labels and their sum.
+* `TauCeti.DyckArea.areaCells`: the cells counted by area.
 
 ## Main results
 
+* `TauCeti.DyckArea.exists_level_between`, `TauCeti.DyckArea.exists_prev_level`: a rising
+  sequence visits each intermediate level, including the predecessor of any positive area.
 * `TauCeti.DyckArea.toList_toDyckWord_eq_flatMap`: the steps of the path in terms of the areas.
 * `TauCeti.DyckArea.ofDyckWord_apply`: the area of row `j` is `j` minus the number of East steps
   before the `j`-th North step, that is, the height of the path just before that step.
 * `TauCeti.DyckArea.coarea_ofDyckWord`: the coarea `j - a j` is the number of East steps before
   the `j`-th North step.
 * `TauCeti.DyckArea.card_eq_catalan`: there are `catalan n` area sequences of size `n`.
+* `TauCeti.DyckArea.touchComposition_eq_iff`: a composition is the touch composition exactly when
+  its boundaries other than `n` are the rows of area `0`.
 * `TauCeti.DyckArea.mem_touchComposition_boundaries_ofDyckWord`: the boundaries of the touch
   composition are exactly the diagonal points `(k, k)` visited by the path.
 * `TauCeti.DyckArea.touchComposition_eq_ones_iff` and
@@ -281,6 +290,29 @@ theorem apply_le (a : DyckArea n) (j : Fin n) : a j ≤ j := by
     have := ih (by omega)
     simp only at *
     omega
+
+/-- Between a lower and a higher row area the path visits every intermediate level. -/
+theorem exists_level_between (a : DyckArea n) {i j : Fin n} {k : ℕ} (h : i < j) (hi : a i ≤ k)
+    (hj : k < a j) : ∃ l, i ≤ l ∧ l < j ∧ a l = k := by
+  let f := Function.extend Fin.val a (0 : ℕ → ℕ)
+  have hf (l : Fin n) : f l.val = a l := Fin.val_injective.extend_apply _ _ _
+  have step (l : ℕ) (_ : i.val ≤ l) (hl : l < j.val) : f (l + 1) ≤ Order.succ (f l) := by
+    rw [hf ⟨l + 1, by omega⟩, hf ⟨l, by omega⟩, Nat.succ_eq_succ]
+    exact a.apply_le_apply_add_one rfl
+  obtain ⟨l, ⟨hil, hlj⟩, he⟩ := Nat.exists_mem_Icc_eq_of_le_succ h.le step
+    ((hf i).le.trans hi) (hj.le.trans (hf j).ge)
+  have hne : l ≠ j.val := by rintro rfl; rw [hf] at he; omega
+  exact ⟨⟨l, by omega⟩, hil, Fin.lt_def.mpr (hlj.lt_of_ne hne), (hf ⟨l, by omega⟩).symm.trans he⟩
+
+/-- Every positive row area has an earlier row one level below it. -/
+theorem exists_prev_level (a : DyckArea n) {j : Fin n} (hj : 0 < a j) :
+    ∃ i, i < j ∧ a i + 1 = a j := by
+  let z : Fin n := ⟨0, by have := j.isLt; omega⟩
+  have hz := a.apply_eq_zero_of_val_eq_zero (j := z) rfl
+  have := a.apply_le j
+  obtain ⟨i, _, hi, he⟩ := a.exists_level_between (i := z) (j := j) (k := a j - 1)
+    (by simp only [z, Fin.lt_def]; omega) (by omega) (by omega)
+  exact ⟨i, hi, by omega⟩
 
 /-- The lists of areas of the rows of a Dyck path of size `n`, from the bottom row up, are the lists
 of length `n` whose first entry, if any, is `0` and in which each entry is at most one more than the
@@ -527,6 +559,15 @@ theorem castSucc_mem_touchComposition_boundaries (a : DyckArea n) (j : Fin n) :
     j.castSucc ∈ a.touchComposition.boundaries ↔ a j = 0 := by
   simp [touchComposition_boundaries, Fin.castSucc_ne_last]
 
+/-- An area sequence has touch composition `c` exactly when its rows of area `0` are the boundaries
+of `c` other than `n`. -/
+theorem touchComposition_eq_iff (a : DyckArea n) {c : Composition n} :
+    a.touchComposition = c ↔ ∀ j : Fin n, a j = 0 ↔ j.castSucc ∈ c.boundaries := by
+  refine ⟨?_, fun h => Composition.eq_of_forall_castSucc_mem_boundaries_iff fun _ k _ => ?_⟩
+  · rintro rfl j
+    exact (a.castSucc_mem_touchComposition_boundaries j).symm
+  · rw [castSucc_mem_touchComposition_boundaries, h]
+
 /-- The touch composition has one block for each row of area `0`. -/
 theorem length_touchComposition (a : DyckArea n) :
     a.touchComposition.length = (Finset.univ.filter fun j => a j = 0).card := by
@@ -604,6 +645,62 @@ theorem mem_touchComposition_boundaries_ofDyckWord (p : DyckWord) (hp : p.semile
       rw [take_length, ← hp]
     · rw [DyckWord.semilength]
     · exact p.semilength_eq_count_D.symm
+
+section
+
+open Finset
+
+variable (a : DyckArea n)
+
+/-- Label the vertical segments of the bounce path consecutively from zero. The segment
+containing row `j` is one later than that containing the row just below the diagonal
+at column `a.coarea j`, with the first column labelled zero. -/
+def bounceLabel (j : Fin n) : ℕ :=
+  if h : 0 < a.coarea j then
+    bounceLabel ⟨a.coarea j - 1, by have := a.apply_add_coarea j; omega⟩ + 1
+  else 0
+termination_by j.val
+decreasing_by have := a.apply_add_coarea j; omega
+
+@[simp]
+theorem bounceLabel_eq_zero {j : Fin n} (h : a.coarea j = 0) : a.bounceLabel j = 0 := by
+  rw [bounceLabel, dite_eq_right (by omega)]
+
+theorem bounceLabel_eq_succ {i j : Fin n} (h : a.coarea j = i.val + 1) :
+    a.bounceLabel j = a.bounceLabel i + 1 := by
+  rw [bounceLabel, dite_eq_left (by omega)]
+  congr 2
+  exact Fin.ext (by simp [h])
+
+/-- The bounce statistic, summed over all rows. -/
+def bounce : ℕ := ∑ j, a.bounceLabel j
+
+theorem bounce_def : a.bounce = ∑ j, a.bounceLabel j := (rfl)
+
+/-- Cells strictly above the diagonal and to the right of the path, indexed by
+(column, row). -/
+def areaCells : Finset (Fin n × Fin n) :=
+  {c | a.coarea c.2 ≤ c.1.val ∧ c.1 < c.2}
+
+@[simp]
+theorem mem_areaCells {c : Fin n × Fin n} :
+    c ∈ a.areaCells ↔ a.coarea c.2 ≤ c.1.val ∧ c.1 < c.2 := by
+  simp [areaCells]
+
+/-- The number of cells in a row is its area. -/
+@[simp↓]
+theorem card_filter_mem_areaCells (j : Fin n) :
+    #{i | (i, j) ∈ a.areaCells} = a j := by
+  simp only [mem_areaCells, Fin.lt_def, Fin.card_filter_le_val_lt, min_eq_right j.isLt.le,
+    coarea_def, Nat.sub_sub_self (a.apply_le j)]
+
+@[simp]
+theorem card_areaCells : #a.areaCells = a.area := by
+  rw [areaCells, Finset.card_filter, Fintype.sum_prod_type_right, area_def]
+  refine sum_congr rfl fun j _ => ?_
+  simpa only [mem_areaCells, Finset.card_filter] using a.card_filter_mem_areaCells j
+
+end
 
 end DyckArea
 

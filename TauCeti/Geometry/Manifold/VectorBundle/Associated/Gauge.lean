@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
 public import TauCeti.Topology.VectorBundle.Associated.Equiv
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 
 /-!
 # The gauge group acting on an associated vector bundle
@@ -34,7 +36,7 @@ local section of `P` at `x`, so differentiable sections and `C^n` sections are c
 of the same kind (`MDifferentiableAt.associatedBundleGaugeAction`,
 `ContMDiff.associatedBundleGaugeAction`). Its compatibility with the covariant derivatives induced
 by connection forms is proved in
-`TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge`.
+`TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Basic`.
 
 If `G` acts freely on the nonzero vectors of `F`, a gauge transformation fixing a nonzero vector
 `[p, v]` has `u(p) = 1` (`TauCeti.AssociatedBundle.apply_eq_one_of_gaugeAction_eq_self`). For a
@@ -59,6 +61,7 @@ gauge theory.
   transformation fixing a connection form and a nonzero vector of `P ×_G F` is `1`.
 * `MDifferentiableAt.associatedBundleGaugeAction`, `ContMDiffAt.associatedBundleGaugeAction`,
   `ContMDiff.associatedBundleGaugeAction`: the action preserves differentiable and `C^n` sections.
+* `TauCeti.AssociatedBundle.contMDiff_gaugeAction`: `ρ(u)` is a `C^n` bundle endomorphism.
 
 ## References
 
@@ -260,6 +263,31 @@ theorem _root_.ContMDiff.associatedBundleGaugeAction {n : ℕ∞} [ContMDiffSMul
     ContMDiff IB (IB.prod 𝓘(ℝ, F)) n
       (fun y ↦ TotalSpace.mk' F y (gaugeAction ℝ F y u (σ y))) :=
   fun x ↦ (hσ x).associatedBundleGaugeAction u
+
+/-- The gauge action `ρ(u)` of a gauge transformation `u` on an associated bundle is a `C^n` bundle
+endomorphism. -/
+theorem contMDiff_gaugeAction {n : ℕ∞} [FiniteDimensional ℝ F]
+    [ContMDiffSMul IG 𝓘(ℝ, F) n G F] (u : gaugeGroup G P IB IG) :
+    ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n (fun x ↦ TotalSpace.mk' (F →L[ℝ] F)
+      (E := fun x ↦ AssociatedBundle G P F x →L[ℝ] AssociatedBundle G P F x) x
+        (gaugeAction ℝ F x u : AssociatedBundle G P F x →L[ℝ] AssociatedBundle G P F x)) := by
+  intro x
+  refine (contMDiffAt_hom_bundle _).2 ⟨contMDiffAt_id, contMDiffAt_clm_apply.2 fun v ↦ ?_⟩
+  let e := trivializationAt F (AssociatedBundle G P F) x
+  have hu : ContMDiffAt IB IG n
+      (fun y ↦ (u : ManifoldTotalSpace G P → G) (preferredSection G P x y)) x :=
+    ((contMDiff_of_mem_gaugeGroup u.property).of_le (by exact_mod_cast le_top) _).comp x
+      (contMDiffAt_preferredSection x)
+  have h : ContMDiffAt IB 𝓘(ℝ, F) n
+      (fun y ↦ (u : ManifoldTotalSpace G P → G) (preferredSection G P x y) • v) x :=
+    ((ContMDiffSMul.contMDiff_smul (I := IG) (I' := 𝓘(ℝ, F)) (n := n)) _).comp x
+      (hu.prodMk contMDiffAt_const)
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [eventually_trivializationAt_gaugeAction_snd u (fun y ↦ e.symm y v) x,
+    e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F (AssociatedBundle G P F) x)]
+    with y hy he
+  rw [ContinuousLinearMap.inCoordinates_eq he he]
+  simpa [e, Trivialization.continuousLinearEquivAt_apply, e.apply_mk_symm he] using hy
 
 end Smooth
 

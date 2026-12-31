@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Module.CharacterModule
 public import TauCeti.Data.ZMod.Units
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.Frobenius
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -31,6 +36,9 @@ resulting character therefore has local invariant `1 / N` at a uniformizer of th
   `TauCeti.CharacterModule.exists_apply_eq_inv_addOrderOf`.
 * `IsPrimitiveRoot.exists_character_autToPow_apply`: the corresponding character on a
   cyclotomic Galois group.
+* `TauCeti.ClassFieldTheory.exists_character_cyclotomicField_apply_eq_one_div`: for an extension
+  `L/K` with `L` a number field and each `n`, some `Gal(L(μ_m)/K)` has a character that takes the
+  value `1 / n`.
 
 ## References
 
@@ -40,6 +48,8 @@ resulting character therefore has local invariant `1 / N` at a uniformizer of th
 public section
 
 noncomputable section
+
+open IsDedekindDomain NumberField
 
 namespace TauCeti
 
@@ -66,18 +76,21 @@ namespace IsPrimitiveRoot
 
 /-- **The prescribed cyclotomic character.** Let `ζ` be a primitive `(q ^ N - 1)`-th root of
 unity in an extension `E/K`. There is a character of `Aut(E/K)` taking every automorphism acting
-on `ζ` by the `q`-th power to `1 / N`.
+on `ζ` by the `q`-th power to `1 / N`. For `N = 0` this value is `0` by convention, and the zero
+character has it.
 
-At a finite place of residue cardinality `q`, this hypothesis is precisely the arithmetic
-Frobenius action on roots of unity. -/
+For `N > 0`, at a finite place of residue cardinality `q`, the condition `ζ ^ q = σ ζ` is
+precisely the arithmetic Frobenius action on roots of unity. -/
 theorem exists_character_autToPow_apply {K E : Type*} [CommRing K] [CommRing E] [IsDomain E]
     [Algebra K E]
-    {q N : ℕ} (hq : 1 < q) (hN : N ≠ 0) {ζ : E}
+    {q N : ℕ} (hq : 1 < q) {ζ : E}
     (hζ : IsPrimitiveRoot ζ (q ^ N - 1)) :
     ∃ χ : Additive (E ≃ₐ[K] E) →+ AddCircle (1 : ℚ),
       ∀ σ : E ≃ₐ[K] E,
         ζ ^ q = σ ζ →
           χ (.ofMul σ) = ((1 / N : ℚ) : AddCircle (1 : ℚ)) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · exact ⟨0, by simp⟩
   let _ : NeZero (q ^ N - 1) := ⟨by
     have : 1 < q ^ N := one_lt_pow₀ hq hN
     omega⟩
@@ -93,3 +106,38 @@ theorem exists_character_autToPow_apply {K E : Type*} [CommRing K] [CommRing E] 
   rw [haut, hχ]
 
 end IsPrimitiveRoot
+
+namespace TauCeti.ClassFieldTheory
+
+variable (K L : Type*) [Field K] [Field L] [NumberField L] [Algebra K L]
+
+/-- **Characters with a prescribed value.** For each `n` there is a cyclotomic extension `L(μ_m)` of
+`L` such that some character of `Gal(L(μ_m)/K)` takes the value `1/n`. -/
+theorem exists_character_cyclotomicField_apply_eq_one_div (n : ℕ) :
+    ∃ (m : ℕ) (_ : NeZero m) (χ : Additive Gal(CyclotomicField m L/K) →+ AddCircle (1 : ℚ))
+      (σ : Gal(CyclotomicField m L/K)), χ (.ofMul σ) = ((1 / n : ℚ) : AddCircle (1 : ℚ)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨1, inferInstance, 0, 1, by simp⟩
+  -- Take `m = q ^ n - 1` for the norm `q` of a prime `v` of `L`.
+  let v : HeightOneSpectrum (𝓞 L) := Classical.arbitrary _
+  obtain ⟨q, hqv⟩ : ∃ q, q = Ideal.absNorm v.asIdeal := ⟨_, rfl⟩
+  have hq : 1 < q := hqv ▸ Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top
+  have : NeZero (q ^ n - 1) := ⟨(Nat.sub_pos_of_lt (Nat.one_lt_pow hn hq)).ne'⟩
+  let M := CyclotomicField (q ^ n - 1) L
+  have : IsGalois L M := IsCyclotomicExtension.isGalois {q ^ n - 1} L M
+  have hζ := IsCyclotomicExtension.zeta_spec (q ^ n - 1) L M
+  obtain ⟨χ, hχ⟩ := hζ.exists_character_autToPow_apply (K := K) hq
+  obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 L) (𝓞 M) v
+  have : w.asIdeal.LiesOver v.asIdeal := hw ▸ inferInstance
+  -- An arithmetic Frobenius at `w` raises the root of unity to its `q`-th power.
+  obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt L w.asIdeal w.ne_bot
+  refine ⟨q ^ n - 1, ‹_›, χ, σ.restrictScalars K, hχ _ ?_⟩
+  refine ((hσ.apply_eq_pow_absNorm_of_pow_eq_one hζ.pow_eq_one v (fun h ↦ v.isPrime.ne_top ?_)
+    w.asIdeal).trans (congrArg _ hqv.symm)).symm
+  -- `q` lies in `v`, so `q ^ n - 1` does not.
+  have hqv' : (q : 𝓞 L) ∈ v.asIdeal := hqv ▸ Ideal.absNorm_mem _
+  rw [Ideal.eq_top_iff_one]
+  rw [Nat.cast_pred (Nat.pow_pos (by lia)), Nat.cast_pow] at h
+  simpa using sub_mem (Ideal.pow_mem_of_mem _ hqv' n (by lia)) h
+
+end TauCeti.ClassFieldTheory

@@ -12,8 +12,10 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The one-sided Laplace transform
@@ -280,8 +282,7 @@ theorem HasLaplace.const_smul {R E : Type*} [NormedRing R] [NormedAddCommGroup E
     {f : ℝ → E} {s : ℂ} {z : E} {μ : Measure ℝ}
     (hf : HasLaplace f s z μ) (c : R) :
     HasLaplace (c • f) s (c • z) μ := by
-  have : SMulCommClass ℝ R E := ⟨fun r c x ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
+  have := (ContinuousConstSMul.smulCommClass_real R E).symm
   refine ⟨?_, ?_⟩
   · simpa only [Pi.smul_def, Pi.smul_apply, smul_comm _ c] using hf.1.smul c
   · simpa only [Pi.smul_apply, smul_comm _ c, ← hf.2] using hf.1.integral_smul c
@@ -587,8 +588,23 @@ theorem differentiableOn_of_hasLaplace_re_gt {E : Type*}
     DifferentiableOn ℂ F {s : ℂ | a < s.re} :=
   differentiableOn_of_hasLaplace (isOpen_lt continuous_const Complex.continuous_re) hF
 
+open Complex in
+/-- For real `x`, an integrable Laplace kernel with strictly positive real weight on
+`(0, ∞)` has integral with positive real part. -/
+theorem re_integral_mul_exp_neg_mul_pos {x : ℝ} (w : ℝ → ℝ)
+    (hw : ∀ t, 0 < t → 0 < w t)
+    (hint : IntegrableOn (fun t : ℝ ↦ w t * cexp (-(x * t))) (Ioi 0)) :
+    0 < (∫ t in Ioi (0 : ℝ), w t * cexp (-(x * t))).re := by
+  rw [← reCLM_apply, ← reCLM.integral_comp_comm hint]
+  refine setIntegral_pos_of_ae_pos (by simp) (reCLM.integrable_comp hint) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+  have h := mul_pos (hw t ht) (Real.exp_pos (-(x * t)))
+  rw [← Complex.ofReal_re (w t * Real.exp (-(x * t)))] at h
+  push_cast at h
+  exact h
+
 /-- Integrability at the real boundary point gives integrability on the closed half-plane. -/
-private theorem integrableOn_cexp_neg_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+theorem integrableOn_cexp_neg_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {q : ℝ → E} {c : ℝ} (hq : IntegrableOn (fun t => Real.exp (-c * t) • q t) (Ioi 0))
     {z : ℂ} (hz : c ≤ z.re) :
     IntegrableOn (fun t : ℝ => Complex.exp (-z * t) • q t) (Ioi 0) := by
@@ -631,6 +647,22 @@ theorem differentiableOn_setIntegral_cexp_neg_mul_smul {E : Type*}
       {z | c < z.re} := by
   exact differentiableOn_of_hasLaplace_re_gt (f := q) fun z hz =>
     HasLaplace.intro (integrableOn_cexp_neg_mul_smul hq hz.le) rfl
+
+/-- **A value of the Laplace transform from its limit.** Suppose `f` has a Laplace transform at some
+`s₀` with `Re s₀ < Re s`, and `F w` is its transform for `w ≠ s` near `s`. If `F w → z` as `w → s`,
+then the transform of `f` at `s` is `z`. This evaluates a transform at a point where a closed form
+for it degenerates. -/
+theorem HasLaplace.of_tendsto {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {F : ℂ → E} {s₀ s : ℂ} {z₀ z : E} (hf : HasLaplace f s₀ z₀) (hs : s₀.re < s.re)
+    (hF : ∀ᶠ w in 𝓝[≠] s, HasLaplace f w (F w)) (hz : Tendsto F (𝓝[≠] s) (𝓝 z)) :
+    HasLaplace f s z := by
+  refine HasLaplace.intro (hf.integrableOn_of_re_le hs.le) ?_
+  have hcont : ContinuousAt (fun w : ℂ ↦ ∫ t in Ioi (0 : ℝ), Complex.exp (-w * t) • f t) s :=
+    ((differentiableOn_of_hasLaplace_re_gt fun w hw ↦
+      (hf.integrableOn_of_re_le (le_of_lt hw)).hasLaplace).differentiableAt
+        ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs)).continuousAt
+  exact tendsto_nhds_unique (hcont.tendsto.mono_left nhdsWithin_le_nhds)
+    (hz.congr' (hF.mono fun w hw ↦ hw.integral_eq.symm))
 
 /-- **Derivatives of a Laplace transform.** If `F` is the one-sided Laplace transform of `f` near
 `s`, then the `n`-th derivative of `F` at `s` is the Laplace transform of `u ↦ (-u) ^ n • f u`. -/
@@ -755,6 +787,28 @@ theorem intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral {f g : ℝ
           (1 - Complex.exp (-s * T)) • f 0) :=
     eq_sub_of_add_eq' (add_eq_of_eq_sub hibp)
   rw [heq, smul_sub, sub_smul, one_smul, neg_smul]
+  abel
+
+/-- If `f` tends to zero and is a primitive of an integrable `g` on the positive half-line,
+its improper Laplace integral converges for `Re s ≥ 0`, `s ≠ 0`, including the imaginary axis. -/
+theorem tendsto_intervalIntegral_cexp_neg_mul_smul_of_tendsto_zero {f g : ℝ → E} {s : ℂ}
+    (hs : 0 ≤ s.re) (hs0 : s ≠ 0) (hfg : ∀ t, 0 ≤ t → f t = f 0 + ∫ u in (0 : ℝ)..t, g u)
+    (hg : IntegrableOn g (Ioi 0)) (hf : Tendsto f atTop (𝓝 0)) :
+    Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, Complex.exp (-s * t) • f t) atTop
+      (𝓝 (s⁻¹ • (f 0 + ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • g t))) := by
+  have hint := integrableOn_cexp_neg_mul_smul (q := g) (by simpa using hg) hs
+  have hbd : Tendsto (fun T : ℝ ↦ Complex.exp (-s * T) • f T) atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (show Tendsto (fun t ↦ ‖f t‖) atTop (𝓝 0) by simpa using hf.norm)
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    simpa using norm_cexp_neg_mul_smul_le (q := f) hs ht
+  have hlim := (((intervalIntegral_tendsto_integral_Ioi 0 hint tendsto_id).const_add
+    (f 0)).sub hbd).const_smul s⁻¹
+  rw [sub_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  rw [id_eq, intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral (f := f) s hT
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT).mpr (hg.mono_set Ioc_subset_Ioi_self))
+    (fun t ht ↦ hfg t ht.1), inv_smul_eq_iff₀ hs0]
   abel
 
 omit [CompleteSpace E] in

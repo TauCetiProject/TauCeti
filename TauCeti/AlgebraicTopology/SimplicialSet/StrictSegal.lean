@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Colimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Truncated
 import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Boundary
+import TauCeti.AlgebraicTopology.SimplicialSet.ULift
 
 /-!
 # Strict Segal simplicial sets
@@ -61,21 +62,28 @@ an isomorphism, since simplices correspond to their spines.
   by its first and last faces.
 * `SSet.IsStrictSegal.exists_boundary_extension`: every map `∂Δ[n + 3] ⟶ X` extends to
   `Δ[n + 3]`.
+* `SSet.IsStrictSegal.hom_ext`: maps to a strict Segal simplicial set agree when they agree on
+  edges.
+* `SSet.Edge.CompStruct.edge_eq_of_isStrictSegal`: in a strict Segal simplicial set, the long edges
+  of two triangles agree when the other edges do.
 * `SSet.Edge.CompStruct.eq_of_isStrictSegal`: in a strict Segal simplicial set, the edge `e₀₂` of
   a `CompStruct e₀₁ e₁₂ e₀₂` is determined by the spine edges `e₀₁` and `e₁₂`.
 * `SSet.StrictSegal.core`: a strict Segal structure gives `SSet.StrictSegalCore` in every
   dimension.
 * `SSet.IsStrictSegal.of_isColimit`: a filtered colimit of strict Segal simplicial sets is strict
   Segal, for diagrams of any size.
-* `SSet.Truncated.isIso_of_bijective_app_one`: a morphism of strict Segal truncated simplicial sets
-  that is bijective on edges is an isomorphism.
+* `SSet.Truncated.isIso_of_bijective_app_one`, `SSet.IsStrictSegal.isIso_of_bijective_app_one`: a
+  morphism of strict Segal (truncated) simplicial sets that is bijective on edges is an isomorphism.
+* `SSet.IsStrictSegal.nonempty_isColimit_of_evaluation_one`: a cocone over a filtered
+  diagram of strict Segal simplicial sets with strict Segal point is a colimit cocone if it is one
+  on edges.
 -/
 
 public section
 
 open CategoryTheory Limits Opposite Simplicial SimplexCategory
 
-universe u
+universe w w' u
 
 namespace SSet
 
@@ -324,15 +332,34 @@ lemma StrictSegal.core_concat (sx : X.StrictSegal) (n : ℕ) (e : X _⦋1⦌) (s
       sx.spineToSimplex ((X.spine n s).cons e (h.trans (X.spine_vertex n s 0).symm)) :=
   (rfl)
 
+/-- Maps to a strict Segal simplicial set agree when they agree on edges. This is the untruncated
+version of Mathlib's `SSet.Truncated.IsStrictSegal.hom_ext`, from which it follows. -/
+lemma IsStrictSegal.hom_ext {Y : SSet.{u}} [Y.IsStrictSegal] {f g : X ⟶ Y}
+    (h : ∀ x : X _⦋1⦌, f.app _ x = g.app _ x) : f = g := by
+  ext ⟨n⟩ x
+  induction n using SimplexCategory.rec with | _ n
+  have := Truncated.IsStrictSegal.hom_ext (f := (truncation (n + 1)).map f)
+    (g := (truncation (n + 1)).map g) h
+  exact ConcreteCategory.congr_hom (NatTrans.congr_app this (op ⟨⦋n⦌, by simp⟩)) x
+
+/-- In a strict Segal simplicial set, the long edges of two triangles agree when the other edges
+do. -/
+lemma Edge.CompStruct.edge_eq_of_isStrictSegal [X.IsStrictSegal] {x y z x' y' z' : X _⦋0⦌}
+    {e₀₁ : Edge x y} {e₁₂ : Edge y z} {e₀₂ : Edge x z} {e₀₁' : Edge x' y'}
+    {e₁₂' : Edge y' z'} {e₀₂' : Edge x' z'} (s : CompStruct e₀₁ e₁₂ e₀₂)
+    (s' : CompStruct e₀₁' e₁₂' e₀₂') (h : e₀₁.edge = e₀₁'.edge) (h' : e₁₂.edge = e₁₂'.edge) :
+    e₀₂.edge = e₀₂'.edge := by
+  have : s.simplex = s'.simplex :=
+    IsStrictSegal.ext_of_δ_zero_of_δ_last (n := 0) (s.d₀.trans (h'.trans s'.d₀.symm))
+      (s.d₂.trans (h.trans s'.d₂.symm))
+  rw [← s.d₁, ← s'.d₁, this]
+
 /-- In a strict Segal simplicial set, the edge `e₀₂` of a `CompStruct e₀₁ e₁₂ e₀₂` is determined
 by the spine edges `e₀₁` and `e₁₂`. -/
 lemma Edge.CompStruct.eq_of_isStrictSegal [X.IsStrictSegal] {x₀ x₁ x₂ : X _⦋0⦌}
     {e₀₁ : Edge x₀ x₁} {e₁₂ : Edge x₁ x₂} {e₀₂ e₀₂' : Edge x₀ x₂}
-    (h : CompStruct e₀₁ e₁₂ e₀₂) (h' : CompStruct e₀₁ e₁₂ e₀₂') : e₀₂ = e₀₂' := by
-  have : h.simplex = h'.simplex :=
-    IsStrictSegal.ext_of_δ_zero_of_δ_last (n := 0) (h.d₀.trans h'.d₀.symm)
-      (h.d₂.trans h'.d₂.symm)
-  exact Edge.ext (by rw [← h.d₁, ← h'.d₁, this])
+    (h : CompStruct e₀₁ e₁₂ e₀₂) (h' : CompStruct e₀₁ e₁₂ e₀₂') : e₀₂ = e₀₂' :=
+  Edge.ext (h.edge_eq_of_isStrictSegal h' rfl rfl)
 
 end Core
 
@@ -393,6 +420,17 @@ theorem isIso_of_bijective_app_one [V.IsStrictSegal] [W.IsStrictSegal] (f : V �
     · exact Function.surjInv_eq h₁.surjective _
 
 end Truncated
+
+/-- A morphism of strict Segal simplicial sets that is bijective on edges is an isomorphism. This is
+the untruncated version of `SSet.Truncated.isIso_of_bijective_app_one`. -/
+theorem IsStrictSegal.isIso_of_bijective_app_one {X Y : SSet.{u}} [X.IsStrictSegal]
+    [Y.IsStrictSegal] (f : X ⟶ Y) (h : Function.Bijective (f.app (op ⦋1⦌))) : IsIso f := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  rintro ⟨n⟩
+  induction n using SimplexCategory.rec with | _ n
+  have := Truncated.isIso_of_bijective_app_one ((truncation (n + 1)).map f) h
+  -- The truncation of `f` has the same components as `f`, by definition.
+  exact inferInstanceAs (IsIso (((truncation (n + 1)).map f).app (op ⟨⦋n⦌, by simp⟩)))
 
 section Colimit
 
@@ -463,5 +501,44 @@ theorem IsStrictSegal.of_isColimit : c.pt.IsStrictSegal :=
       injective := ext_of_isColimit hc }).isStrictSegal
 
 end Colimit
+
+/-- Lifting the universe of a strict Segal simplicial set gives a strict Segal simplicial set. -/
+instance IsStrictSegal.uliftFunctor_obj (X : SSet.{u}) [X.IsStrictSegal] :
+    (SSet.uliftFunctor.{w}.obj X).IsStrictSegal :=
+  -- A simplex of the lifted simplicial set is, by definition, a lifted simplex of `X`.
+  (StrictSegal.ofCore (X := SSet.uliftFunctor.{w}.obj X) fun n ↦
+    let sx := (StrictSegal.ofIsStrictSegal X).core n
+    { concat e s h := ⟨sx.concat e.down s.down congr(($h).down)⟩
+      map_mkOfSucc_zero_concat _ _ h := ULift.ext (sx.map_mkOfSucc_zero_concat _ _ congr(($h).down))
+      δ₀_concat _ _ h := ULift.ext (sx.δ₀_concat _ _ congr(($h).down))
+      injective h h₀ := ULift.ext (sx.injective congr(($h).down) congr(($h₀).down)) }).isStrictSegal
+
+/-- **Filtered colimits of strict Segal simplicial sets are detected on edges.** A cocone over a
+filtered (or empty) diagram of strict Segal simplicial sets, of any size, whose point is strict
+Segal is a colimit cocone as soon as it is one on the sets of edges. -/
+theorem IsStrictSegal.nonempty_isColimit_of_evaluation_one {J : Type w} [Category.{w'} J]
+    [IsFilteredOrEmpty J] {F : J ⥤ SSet.{u}} [∀ j, (F.obj j).IsStrictSegal]
+    {c : Cocone F} [c.pt.IsStrictSegal]
+    (h : IsColimit (((evaluation _ _).obj (op ⦋1⦌)).mapCocone c)) :
+    Nonempty (IsColimit c) := by
+  -- After lifting the universe, the diagram has a colimit, which is compared with the cocone.
+  let U : SSet.{u} ⥤ SSet.{max u w} := SSet.uliftFunctor
+  have (j : J) : ((F ⋙ U).obj j).IsStrictSegal := uliftFunctor_obj (F.obj j)
+  have : (U.mapCocone c).pt.IsStrictSegal := uliftFunctor_obj c.pt
+  let hF := colimit.isColimit (F ⋙ U)
+  have := IsStrictSegal.of_isColimit hF
+  have h₁ := isColimitOfPreserves ((evaluation _ _).obj (op ⦋1⦌)) hF
+  -- The edges of the lifted cocone are, by definition, the lifts of the edges of `c`.
+  have h₂ : IsColimit (((evaluation _ _).obj (op ⦋1⦌)).mapCocone (U.mapCocone c)) :=
+    isColimitOfPreserves CategoryTheory.uliftFunctor.{w} h
+  have hφ : (hF.desc (U.mapCocone c)).app (op ⦋1⦌) =
+      (h₁.coconePointUniqueUpToIso h₂).hom := h₁.hom_ext fun j ↦ by
+    rw [IsColimit.comp_coconePointUniqueUpToIso_hom]
+    exact NatTrans.congr_app (hF.fac (U.mapCocone c) j) _
+  have : IsIso (hF.desc (U.mapCocone c)) := by
+    refine isIso_of_bijective_app_one _ ((isIso_iff_bijective _).1 ?_)
+    rw [hφ]
+    infer_instance
+  exact ⟨isColimitOfReflects SSet.uliftFunctor.{w} hF.ofPointIso⟩
 
 end SSet

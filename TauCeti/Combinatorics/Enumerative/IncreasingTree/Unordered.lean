@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.Combinatorics.Enumerative.Eulerian
 public import TauCeti.Combinatorics.Enumerative.Records
+import TauCeti.Combinatorics.Enumerative.Stirling.Records
 import TauCeti.Data.Fintype.BigOperators
 
 /-!
@@ -24,8 +26,9 @@ This is a bijection from the permutations of `Fin n` to the increasing trees on 
 turns two statistics of words into statistics of trees: the children of the root come from the
 left-to-right minima of `σ`, and the vertices without children come from the descents of `σ` and
 its last position. (Stanley calls a vertex other than the root an *endpoint* if it has no child.)
-Hence the increasing trees with a given number of vertices without children are
-counted by an Eulerian number.
+Hence the increasing trees whose root has a given number of children are counted by a Stirling
+number of the first kind, and those with a given number of vertices without children by an Eulerian
+number.
 
 The increasing trees of `TauCeti.Combinatorics.Enumerative.IncreasingTree.Binary` are binary: there
 every child is a left child or a right child. An infinite sequence of parents, giving one increasing
@@ -41,6 +44,8 @@ tree for each `n`, is a `TauCeti.RandomRecursiveTree.History`.
 ## Main results
 
 * `TauCeti.card_increasingTrees`: there are `n!` increasing trees on `0, 1, …, n`.
+* `TauCeti.sum_increasingTrees_succ`: a sum over the increasing trees on `0, 1, …, n + 1` is a sum
+  over the increasing trees on `0, 1, …, n` and the vertices to which `n + 1` can be attached.
 * `Equiv.Perm.filter_increasingTree_eq_zero`: the children of the root of `T'(σ)` are the vertices
   `σ k + 1` for the left-to-right minima `k` of `σ`.
 * `Equiv.Perm.forall_increasingTree_ne_succ_iff`: the vertex `σ k + 1` of `T'(σ)` has no child
@@ -49,6 +54,11 @@ tree for each `n`, is a `TauCeti.RandomRecursiveTree.History`.
   `Equiv.Perm.card_filter_forall_increasingTree_ne_succ`: among the vertices `1, …, n` of `T'(σ)`,
   as many have a child as `σ` has ascents, and for `n ≥ 1` one more than the number of descents of
   `σ` have none.
+* `TauCeti.card_filter_increasingTrees`: counting increasing trees with a given property is counting
+  the permutations whose tree has it.
+* `Nat.card_filter_increasingTrees_card_eq_zero_eq_stirlingFirst`: the increasing trees on
+  `0, 1, …, n` whose root has exactly `k` children are counted by the unsigned Stirling number of
+  the first kind `c(n, k)`.
 * `TauCeti.card_filter_increasingTrees_card_eq_eulerianNumber`: for `n ≥ 1` the increasing trees on
   `0, 1, …, n` in which exactly `k + 1` vertices have no child are counted by the Eulerian number
   `A(n, k)`.
@@ -56,14 +66,15 @@ tree for each `n`, is a `TauCeti.RandomRecursiveTree.History`.
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.5, p. 53, and
-  Proposition 1.5.5 (a), (c).
+  Proposition 1.5.5.
 * F. Bergeron, P. Flajolet, B. Salvy, *Varieties of increasing trees*, CAAP '92, Lecture Notes in
   Computer Science 581, 24–48, §1 (recursive trees).
 * The statements and most proofs follow `unorderedTree`, `card_increasingTrees`,
   `unorderedTree_eq_zero_iff`, `exists_of_unorderedTree_eq_succ`,
   `symm_lt_symm_iff_of_unorderedTree_eq`, `unorderedTree_injective`,
   `unorderedTree_mem_increasingTrees`, `bijOn_unorderedTree`, `unorderedTree_eq_zero`,
-  `endpoints_unorderedTree`, `card_endpoints_unorderedTree` and `card_increasingTrees_endpoints` in
+  `endpoints_unorderedTree`, `card_endpoints_unorderedTree`, `card_increasingTrees_root` (statement
+  only), `card_filter_increasingTrees` and `card_increasingTrees_endpoints` in
   `EnumerativeCombinatorics/Permutation/IncreasingTree.lean`, and `increasingTrees` in
   `EnumerativeCombinatorics/Definitions.lean`, of AxiomMath/EnumerativeCombinatorics by Colin
   Defant (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There the parents are
@@ -91,6 +102,26 @@ theorem mem_increasingTrees {n : ℕ} {p : Fin n → Fin (n + 1)} :
 @[simp]
 theorem card_increasingTrees (n : ℕ) : #(increasingTrees n) = n ! := by
   simpa [increasingTrees, Fintype.card_piFinset] using Fintype.card_piFinset_range_add_one n
+
+/-- **Increasing trees grow by one vertex.** The sum of `f` over the increasing trees on
+`0, 1, …, n + 1` is the sum, over the increasing trees `p` on `0, 1, …, n` and their vertices `v`,
+of the value of `f` at the tree obtained from `p` by attaching the new vertex `n + 1` to `v`. Every
+increasing tree on `0, 1, …, n + 1` arises in this way exactly once. -/
+theorem sum_increasingTrees_succ {M : Type*} [AddCommMonoid M] {n : ℕ}
+    (f : (Fin (n + 1) → Fin (n + 2)) → M) :
+    ∑ q ∈ increasingTrees (n + 1), f q = ∑ p ∈ increasingTrees n, ∑ v : Fin (n + 1),
+      f (Fin.castSucc ∘ (Fin.snoc p v : Fin (n + 1) → Fin (n + 1))) := by
+  rw [← sum_product']
+  symm
+  refine sum_bij (fun x _ ↦ Fin.castSucc ∘ (Fin.snoc x.1 x.2 : Fin (n + 1) → Fin (n + 1)))
+    (fun x hx ↦ ?_) (fun x _ y _ h ↦ ?_) (fun q hq ↦ ?_) fun _ _ ↦ rfl
+  · simpa [Fin.forall_fin_succ', Fin.le_last] using hx
+  · exact Prod.ext_iff.2 (Fin.snoc_inj.1 ((Fin.castSucc_injective _).comp_left h))
+  · rw [mem_increasingTrees] at hq
+    obtain ⟨r, rfl⟩ : ∃ r : Fin (n + 1) → Fin (n + 1), Fin.castSucc ∘ r = q :=
+      ⟨fun i ↦ (q i).castPred ((hq i).trans_lt i.castSucc_lt_last).ne, by ext; simp⟩
+    refine ⟨(Fin.init r, r (Fin.last n)), ?_, by rw [Fin.snoc_init_self]⟩
+    simpa [Fin.init] using fun i ↦ hq (Fin.castSucc i)
 
 end TauCeti
 
@@ -273,14 +304,29 @@ theorem increasingTree_permEquivIncreasingTrees_symm {n : ℕ} (p : increasingTr
     ((permEquivIncreasingTrees n).symm p).increasingTree = p := by
   rw [← coe_permEquivIncreasingTrees_apply, Equiv.apply_symm_apply]
 
+/-- The number of increasing trees on `0, 1, …, n` with a property `P` is the number of permutations
+`σ` of `Fin n` whose tree `T'(σ)` has the property `P`. -/
+theorem card_filter_increasingTrees {n : ℕ} (P : (Fin n → Fin (n + 1)) → Prop) [DecidablePred P] :
+    #{p ∈ increasingTrees n | P p} = #{σ : Equiv.Perm (Fin n) | P σ.increasingTree} := by
+  rw [← image_univ_increasingTree, filter_image, card_image_of_injective _ increasingTree_injective]
+
+/-- **Increasing trees by number of children of the root** (Stanley, EC1, Proposition 1.5.5 (b)):
+the increasing trees on `0, 1, …, n` whose root has exactly `k` children are counted by the unsigned
+Stirling number of the first kind `c(n, k)`, the number of permutations of `Fin n` with `k`
+cycles. -/
+@[simp]
+theorem _root_.Nat.card_filter_increasingTrees_card_eq_zero_eq_stirlingFirst (n k : ℕ) :
+    #{p ∈ increasingTrees n | #{i | p i = 0} = k} = n.stirlingFirst k := by
+  simp only [card_filter_increasingTrees, card_filter_increasingTree_eq_zero,
+    Nat.card_filter_card_ltrMinima_eq_stirlingFirst]
+
 /-- **Increasing trees by number of vertices without children** (Stanley, EC1, Proposition 1.5.5
 (c)): for `n ≥ 1`, the increasing trees on `0, 1, …, n` in which exactly `k + 1` of the vertices
 `1, …, n` have no child are counted by the Eulerian number `A(n, k)`, the number of permutations of
 `Fin n` with `k` descents. In Stanley's indexing this is `A(n, k + 1)`. -/
 theorem card_filter_increasingTrees_card_eq_eulerianNumber {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
     #{p ∈ increasingTrees n | #{i : Fin n | ∀ j, p j ≠ i.succ} = k + 1} = eulerianNumber n k := by
-  rw [← image_univ_increasingTree, filter_image, card_image_of_injective _ increasingTree_injective,
-    eulerianNumber_def]
+  rw [card_filter_increasingTrees, eulerianNumber_def]
   simp [card_filter_forall_increasingTree_ne_succ hn]
 
 end TauCeti

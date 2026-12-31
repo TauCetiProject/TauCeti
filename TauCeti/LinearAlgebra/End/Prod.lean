@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Semisimple
+public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 public import TauCeti.RingTheory.Nilpotent.Log
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Polynomial.Module.AEval
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.RingTheory.Nilpotent.Pi
 import TauCeti.LinearAlgebra.End.Aeval
@@ -34,6 +36,8 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 * `IsNilpotent.prodMap`: a product of nilpotent endomorphisms is nilpotent.
 * `Module.End.isNilpotent_prodMap_iff`: a product of endomorphisms is nilpotent exactly when both
   factors are.
+* `Module.End.wordKer_prodMap`: the vectors killed by all composites of length `d` of the family
+  `(f i).prodMap (g i)` are the product of those for `f` and those for `g`.
 * `Module.End.prodMap_sub_one`: `f.prodMap g - 1` is `(f - 1).prodMap (g - 1)`.
 * `IsNilpotent.exp_prodMap`, `IsNilpotent.log_prodMap`: the exponential of a product of nilpotent
   endomorphisms, and the finite logarithm of a product of unipotent ones, are computed
@@ -94,6 +98,20 @@ theorem _root_.Module.End.isNilpotent_prodMap_iff {f : Module.End K V} {g : Modu
   refine ⟨fun ⟨n, hn⟩ ↦ ?_, fun ⟨hf, hg⟩ ↦ hf.prodMap hg⟩
   rw [Module.End.prodMap_pow, ← LinearMap.prodMap_zero, LinearMap.prodMap_inj] at hn
   exact ⟨⟨n, hn.1⟩, ⟨n, hn.2⟩⟩
+
+/-- The word kernel of the product family `i ↦ (f i).prodMap (g i)` is the product of the word
+kernels of `f` and `g`. -/
+@[simp]
+theorem _root_.Module.End.wordKer_prodMap {ι : Type*} (f : ι → Module.End K V)
+    (g : ι → Module.End K W) (d : ℕ) :
+    Module.End.wordKer (fun i ↦ (f i).prodMap (g i)) d =
+      (Module.End.wordKer f d).prod (Module.End.wordKer g d) := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    ext ⟨x, y⟩
+    simp only [Module.End.mem_wordKer_succ, ih, Submodule.mem_prod, LinearMap.prodMap_apply,
+      forall_and]
 
 end Semiring
 
@@ -266,26 +284,7 @@ theorem _root_.Module.End.IsSemisimple.prodMap {f : Module.End K V} {g : Module.
   rw [Module.End.IsSemisimple] at hf hg ⊢
   let _ : IsSemisimpleModule K[X] (Module.AEval' f) := hf
   let _ : IsSemisimpleModule K[X] (Module.AEval' g) := hg
-  have hprod : IsSemisimpleModule K[X] (Module.AEval' f × Module.AEval' g) := inferInstance
-  let E : Module.AEval' (f.prodMap g) ≃ₗ[K[X]]
-      Module.AEval' f × Module.AEval' g := {
-    toFun x := (x.1, x.2)
-    invFun x := (x.1, x.2)
-    left_inv _ := rfl
-    right_inv _ := rfl
-    map_add' _ _ := rfl
-    map_smul' p x := by
-      -- Unfold the two `AEval` scalar actions to compare their underlying endomorphisms.
-      apply Prod.ext
-      · change ((aeval (f.prodMap g) p) x).1 = (aeval f p) x.1
-        rw [Module.End.aeval_prodMap]
-        rfl
-      · change ((aeval (f.prodMap g) p) x).2 = (aeval g p) x.2
-        rw [Module.End.aeval_prodMap]
-        rfl
-  }
-  let _ := hprod
-  exact IsSemisimpleModule.congr E
+  exact IsSemisimpleModule.congr (Module.AEval'.prodMapEquiv f g)
 
 /-- If `f` and `g` have coprime minimal polynomials, the endomorphisms of `V × W` commuting with
 `f × g` are the componentwise products `a × b` with `a` commuting with `f` and `b` commuting with

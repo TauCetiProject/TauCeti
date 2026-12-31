@@ -65,7 +65,9 @@ isocrystals) is developed.
   geometric, normalization. `frobenius_symm_coe_pow_natCard_of_pow_natCard_pow_eq_self` gives
   `σ⁻¹(ζ^q) = ζ`.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_unramifiedExtensionEmbedding`: `σ` restricts to the
-  arithmetic Frobenius of `E_n / E`.
+  arithmetic Frobenius of `E_n / E`, and
+  `TauCeti.MaxUnramifiedCompletion.unramifiedExtensionEmbedding_comp_frobeniusAlgEquiv` states this
+  for maps of `E`-algebras.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_ne_one`: `σ` is not the identity.
 * `TauCeti.MaxUnramifiedCompletion.breveValuativeExtension`,
   `TauCeti.MaxUnramifiedCompletion.breveIsNontrivial`: the valuation of `Breve E` extends that of
@@ -171,6 +173,12 @@ instance breveValuativeExtension : ValuativeExtension E (Breve E) :=
 /-- The valuation of `Breve E` is nontrivial. -/
 instance breveIsNontrivial : IsNontrivial (Breve E) :=
   .of_valuativeExtension E
+
+/-- The algebraic closure of `Breve E` is a tower over `E`. Instance search does not see that the
+scalar action of `E` on the completion `Breve E` is the one Mathlib's general instance expects. -/
+instance breveAlgebraicClosureIsScalarTower :
+    IsScalarTower E (Breve E) (AlgebraicClosure (Breve E)) :=
+  AlgebraicClosure.instIsScalarTower (R := E) (S := Breve E) (Breve E)
 
 /-- The embedding of the unramified extension `E_n = unramifiedExtension E (AlgebraicClosure E) n`
 into `Breve E`, through `E^{ur}`. For `n ≠ 0` the field `E_n` has degree `n` over `E`, and `E_0` is
@@ -294,6 +302,15 @@ theorem frobenius_unramifiedExtensionEmbedding
       unramifiedExtensionEmbedding E n (frobeniusAlgEquiv (K := E) x) := by
   rw [unramifiedExtensionEmbedding_apply, unramifiedExtensionEmbedding_apply, frobenius_coe]
   exact congrArg _ (Subtype.ext (coe_maximalUnramifiedFrobenius_apply_of_mem x.property))
+
+/-- The arithmetic Frobenius of `Breve E` extends the arithmetic Frobenius of `E_n / E`, as an
+equality of maps of `E`-algebras. -/
+theorem unramifiedExtensionEmbedding_comp_frobeniusAlgEquiv :
+    (unramifiedExtensionEmbedding E n).comp
+        ((frobeniusAlgEquiv (K := E) (L := unramifiedExtension E (AlgebraicClosure E) n) :
+          _ ≃ₐ[E] _) : _ →ₐ[E] _) =
+      (frobenius E : Breve E →ₐ[E] Breve E).comp (unramifiedExtensionEmbedding E n) :=
+  AlgHom.ext fun x ↦ (frobenius_unramifiedExtensionEmbedding x).symm
 
 end UnramifiedExtension
 

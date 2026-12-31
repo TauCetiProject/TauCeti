@@ -13,6 +13,7 @@ import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.Compact
 import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Growth
 
 /-!
@@ -32,6 +33,8 @@ Chebyshev polynomial of the first kind. For `0 ≤ α < β` the affine map
 
 * `TauCeti.chebyshevResidual_spec`: for `0 ≤ α < β`, the residual polynomial has degree at most
   `k`, value `1` at `0`, and absolute value at most `1/T_k(μ)` on `[α, β]`.
+* `TauCeti.exists_polynomial_abs_eval_le_inv_chebyshev`: the corresponding bound on
+  `[c, a]` for a polynomial normalized at any point `lam ≤ c`.
 * `TauCeti.eval_zero_le_eval_T_of_abs_le_one`: for `0 ≤ α < β`, a real polynomial of degree at
   most `k` with absolute value at most `1` on `[α, β]` has value at most `T_k(μ)` at `0`.
 * `TauCeti.exists_inv_eval_T_le_abs_eval`: the min-max property. For `0 ≤ α < β`, every real
@@ -39,6 +42,7 @@ Chebyshev polynomial of the first kind. For `0 ≤ α < β` the affine map
   `t ∈ [α, β]`.
 * `TauCeti.inv_eval_T_le_two_mul_pow`: the closed-form bound
   `1/T_k(μ) ≤ 2 ((√κ - 1)/(√κ + 1))^k` for `0 < α < β` and `κ = β/α`.
+* `TauCeti.pow_le_inv_eval_T`: the matching lower bound `((√κ - 1)/(√κ + 1))^k ≤ 1/T_k(μ)`.
 
 ## References
 
@@ -145,6 +149,31 @@ theorem chebyshevResidual_spec {α β : ℝ} (hα : 0 ≤ α) (hαβ : α < β) 
   ⟨natDegree_chebyshevResidual_le α β k, eval_zero_chebyshevResidual hα hαβ k,
     fun _ ht => abs_eval_chebyshevResidual_le hα hαβ k ht⟩
 
+/-- A shifted Chebyshev polynomial of degree at most `k`, normalized to one at
+`lam ≤ c`, has absolute value at most `1 / T_k(1 + 2 * (c - lam) / (a - c))` on
+`[c, a]`. The constant polynomial one suffices if the interval is a singleton or empty. -/
+theorem exists_polynomial_abs_eval_le_inv_chebyshev {lam c a : ℝ} (hc : lam ≤ c) (k : ℕ) :
+    ∃ p : ℝ[X], p.natDegree ≤ k ∧ p.eval lam = 1 ∧
+      ∀ t ∈ Set.Icc c a, |p.eval t| ≤
+        ((Chebyshev.T ℝ k).eval (1 + 2 * (c - lam) / (a - c)))⁻¹ := by
+  rcases lt_or_ge c a with h | h
+  · obtain ⟨hd, he, hb⟩ := chebyshevResidual_spec (sub_nonneg.mpr hc)
+      (sub_lt_sub_right h lam) k
+    refine ⟨(chebyshevResidual (c - lam) (a - lam) k).comp (X - C lam), ?_, ?_, ?_⟩
+    · simpa only [natDegree_comp, natDegree_X_sub_C, mul_one] using hd
+    · simpa only [eval_comp, eval_sub, eval_X, eval_C, sub_self] using he
+    · intro t ht
+      have hx : (a - lam + (c - lam)) / (a - lam - (c - lam)) =
+          1 + 2 * (c - lam) / (a - c) := by
+        rw [sub_sub_sub_cancel_right]
+        field_simp [(sub_pos.mpr h).ne']
+        ring
+      rw [eval_comp, eval_sub, eval_X, eval_C, ← hx]
+      exact hb (t - lam) ⟨sub_le_sub ht.1 le_rfl, sub_le_sub ht.2 le_rfl⟩
+  · refine ⟨1, by simp, by simp, fun t ht ↦ ?_⟩
+    have : a = c := h.antisymm (ht.1.trans ht.2)
+    simp [this, Chebyshev.T_eval_one]
+
 /-- For `0 ≤ α < β`, a real polynomial of degree at most `k` with absolute value at most `1` on
 `[α, β]` has value at most `T_k((β + α)/(β - α))` at `0`. -/
 theorem eval_zero_le_eval_T_of_abs_le_one {α β : ℝ} (hα : 0 ≤ α) (hαβ : α < β) {k : ℕ}
@@ -198,27 +227,25 @@ theorem exists_inv_eval_T_le_abs_eval {α β : ℝ} (hα : 0 ≤ α) (hαβ : α
 theorem inv_eval_T_le_two_mul_pow {α β : ℝ} (hα : 0 < α) (hαβ : α < β) (k : ℕ) :
     ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ ≤
       2 * ((√(β / α) - 1) / (√(β / α) + 1)) ^ k := by
-  set r := √(β / α) with hr
-  have hr1 : 1 < r := by
-    rw [hr, ← sqrt_one]
-    exact sqrt_lt_sqrt zero_le_one ((one_lt_div hα).2 hαβ)
-  have hβ : β = α * r ^ 2 := by
-    rw [hr, sq_sqrt (div_pos (hα.trans hαβ) hα).le]
-    field_simp
-  have hρ : 0 < (r + 1) / (r - 1) := div_pos (by linarith) (by linarith)
-  -- `μ = (ρ + ρ⁻¹)/2 = cosh (log ρ)` with `ρ = (r + 1)/(r - 1)`.
-  have hμ : (β + α) / (β - α) = ((r + 1) / (r - 1) + ((r + 1) / (r - 1))⁻¹) / 2 := by
-    have h1 : r - 1 ≠ 0 := by linarith
-    have h2 : r + 1 ≠ 0 := by linarith
-    have h4 : r ^ 2 - 1 ≠ 0 := (by nlinarith [hr1] : (0 : ℝ) < r ^ 2 - 1).ne'
-    rw [hβ]
-    field_simp
-    ring
-  have h := Chebyshev.pow_div_two_le_eval_T_real k hρ
+  have hρ := one_lt_sqrt_add_one_div_sqrt_sub_one ((one_lt_div hα).2 hαβ)
+  have hμ := add_div_sub_eq_add_inv_div_two hα (hα.trans hαβ).le
+  have hρ₀ := one_pos.trans hρ
+  have h := Chebyshev.pow_div_two_le_eval_T_real k hρ₀
   rw [← hμ] at h
-  calc ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ ≤ (((r + 1) / (r - 1)) ^ k / 2)⁻¹ :=
-        inv_anti₀ (by positivity) h
-    _ = 2 * ((r - 1) / (r + 1)) ^ k := by
-      rw [inv_div, div_eq_mul_inv, ← inv_pow, inv_div]
+  refine (inv_anti₀ (by positivity) h).trans_eq ?_
+  rw [inv_div, div_eq_mul_inv, ← inv_pow, inv_div]
+
+/-- The closed-form lower bound: for `0 < α < β` and `κ = β/α`,
+`((√κ - 1)/(√κ + 1))^k ≤ 1 / T_k((β + α)/(β - α))`. So the bound of
+`TauCeti.inv_eval_T_le_two_mul_pow` is sharp up to the factor `2`. -/
+theorem pow_le_inv_eval_T {α β : ℝ} (hα : 0 < α) (hαβ : α < β) (k : ℕ) :
+    ((√(β / α) - 1) / (√(β / α) + 1)) ^ k ≤
+      ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ := by
+  have hρ := one_lt_sqrt_add_one_div_sqrt_sub_one ((one_lt_div hα).2 hαβ)
+  have hμ := add_div_sub_eq_add_inv_div_two hα (hα.trans hαβ).le
+  have h := Chebyshev.eval_T_real_le_pow k hρ.le
+  rw [← hμ] at h
+  rw [← inv_div (√(β / α) + 1), inv_pow]
+  exact inv_anti₀ (one_pos.trans_le (one_le_eval_T_add_div_sub hα.le hαβ k)) h
 
 end TauCeti

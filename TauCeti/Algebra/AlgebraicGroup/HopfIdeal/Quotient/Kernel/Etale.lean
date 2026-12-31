@@ -30,6 +30,9 @@ For formal unramifiedness flatness is not needed: over any commutative base ring
 formally unramified exactly when its kernel is
 (`CommHopfAlgCat.formallyUnramified_iff_algebraFormallyUnramified_quotient_kernelHopfIdeal`).
 
+If the coordinate ring of the target group is étale over the base, the inclusion of the kernel is
+étale (`CommHopfAlgCat.algebraEtale_quotient_kernelHopfIdeal_of_etale_source`).
+
 The Lie algebra of the kernel is identified with the kernel of the differential by
 `CommHopfAlgCat.kernelLieEquiv`. The zero-Lie-algebra criterion for étaleness then applies.
 The morphism criterion uses `CommHopfAlgCat.kernelPairTensorEquiv` and Mathlib's
@@ -69,6 +72,18 @@ theorem algebraEtale_quotient_kernelHopfIdeal_of_etale {f : H ⟶ K}
     Algebra.Etale.of_equiv ((Algebra.TensorProduct.comm H R K).restrictScalars R)
   exact Algebra.Etale.of_equiv
     ((quotientKernelHopfIdealAlgEquiv f).restrictScalars R).symm
+
+/-- If the source `H` of `f : H ⟶ K` is étale over the base, the coordinate ring of the kernel is
+étale over `K`. Here `Spec H` is the target of the homomorphism `Spec K → Spec H` of affine group
+schemes. -/
+theorem algebraEtale_quotient_kernelHopfIdeal_of_etale_source (f : H ⟶ K) [Algebra.Etale R H] :
+    Algebra.Etale K (K ⧸ (kernelHopfIdeal f).toIdeal) := by
+  let := f.hom.toAlgHom.toAlgebra
+  let := (Bialgebra.counitAlgHom R H).toAlgebra
+  have : IsScalarTower R H R :=
+    .of_algebraMap_eq fun r ↦ ((Bialgebra.counitAlgHom R H).commutes r).symm
+  have : Algebra.Etale H R := .of_restrictScalars R H R
+  exact .of_equiv (quotientKernelHopfIdealAlgEquiv f).symm
 
 /-- A faithfully flat affine group homomorphism is étale exactly when its
 scheme-theoretic kernel is étale over the base. Neither ambient group is required

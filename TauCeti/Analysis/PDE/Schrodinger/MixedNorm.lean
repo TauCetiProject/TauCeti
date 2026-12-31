@@ -18,7 +18,8 @@ import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Bounded
 
 On a finite-dimensional real inner product space `E` of dimension `n ≥ 1`, let `S(t) = exp(itΔ)` be
 the Schrödinger propagator. A pair `(q, r)` is admissible when `2 ≤ q ≤ ∞` and
-`2 / q + n / r = n / 2`, with `n ≥ 3` when `q = 2`; then `2 ≤ r ≤ ∞`. For `2 < q < ∞` it is a
+`2 / q + n / r = n / 2` with `r > 0`, and `n ≥ 3` when `q = 2`; then `2 ≤ r ≤ ∞`. For
+`2 < q < ∞` it is a
 non-endpoint pair, and `r = ∞` occurs only on the line, at `(4, ∞)`; for `q = 2` it is the
 endpoint pair `(2, 2n / (n - 2))` of Keel and Tao; for `q = ∞` it is the energy pair `(∞, 2)`.
 The Schrödinger propagator is unitary and satisfies the dispersive estimate
@@ -55,12 +56,15 @@ values in `L²`, so that Duhamel's formula is a Bochner integral.
 The dimension `n = 0` is excluded: there `2 / q + n / r = n / 2` forces only `q = ∞` and leaves
 every `r` admissible.
 
+The theorems do not assume `r > 0`. They write `1 / r` as `(r⁻¹).toReal`, which is `0` for `r = 0`,
+so on the line they also allow `(4, 0)`. That case is trivial, since the `L^0` norm is `0`.
+
 ## References
 
 * T. Tao, *Nonlinear Dispersive Equations: Local and Global Analysis*, CBMS Regional Conference
   Series in Mathematics 106, AMS, 2006, Theorem 2.3.
 * M. Keel and T. Tao, *Endpoint Strichartz estimates*, Amer. J. Math. 120 (1998), 955–980,
-  Theorem 1.2 and Corollary 1.3.
+  Theorem 1.2 and Corollary 1.4.
 -/
 
 public section

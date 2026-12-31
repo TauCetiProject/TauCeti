@@ -108,6 +108,22 @@ theorem mapOfAlgebra_apply (x : SpectralAlgClosure K) :
       algEquiv L (algebraMap (AlgebraicClosure K) (AlgebraicClosure L) ((algEquiv K).symm x)) :=
   (rfl)
 
+/-- The canonical self-algebra structure on the algebraic closure induces the identity
+on its spectral norm synonym. -/
+@[simp]
+theorem mapOfAlgebra_self : mapOfAlgebra K K = RingHom.id _ := by
+  ext x
+  simp [mapOfAlgebra_apply]
+
+/-- Compatible embeddings compose on the spectral norm synonyms. -/
+theorem mapOfAlgebra_comp (M : Type*) [Field M]
+    [Algebra (AlgebraicClosure L) (AlgebraicClosure M)]
+    [Algebra (AlgebraicClosure K) (AlgebraicClosure M)]
+    [IsScalarTower (AlgebraicClosure K) (AlgebraicClosure L) (AlgebraicClosure M)] :
+    (mapOfAlgebra L M).comp (mapOfAlgebra K L) = mapOfAlgebra K M := by
+  ext x
+  simp [mapOfAlgebra_apply, ← IsScalarTower.algebraMap_apply]
+
 /-- `SpectralAlgClosure.mapOfAlgebra K L` is `K`-linear: it sends the image of `c : K` in `K^alg`
 to the image of `c` in `L^alg`, through `L`. -/
 @[simp]
@@ -203,6 +219,24 @@ theorem completionMapOfAlgebra_algebraMap (c : K) :
 /-- `SpectralAlgClosure.completionMapOfAlgebra K L` is an isometry. -/
 theorem isometry_completionMapOfAlgebra : Isometry (completionMapOfAlgebra K L) :=
   funext (completionMapOfAlgebra_apply K L) ▸ (isometry_mapOfAlgebra K L).completion_map
+
+/-- The canonical self-algebra structure on the algebraic closure induces the identity
+on its completion. -/
+@[simp]
+theorem completionMapOfAlgebra_self : completionMapOfAlgebra K K = RingHom.id _ := by
+  simp only [completionMapOfAlgebra, mapOfAlgebra_self, Completion.mapRingHom_id]
+
+/-- The completed embedding for a composite lift is the composite of the completed embeddings. -/
+theorem completionMapOfAlgebra_comp (M : Type*) [NontriviallyNormedField M]
+    [CompleteSpace M] [IsUltrametricDist M] [NormedAlgebra L M] [NormedAlgebra K M]
+    [Algebra (AlgebraicClosure L) (AlgebraicClosure M)]
+    [Algebra (AlgebraicClosure K) (AlgebraicClosure M)]
+    [IsScalarTower L (AlgebraicClosure L) (AlgebraicClosure M)]
+    [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure M)]
+    [IsScalarTower (AlgebraicClosure K) (AlgebraicClosure L) (AlgebraicClosure M)] :
+    (completionMapOfAlgebra L M).comp (completionMapOfAlgebra K L) =
+      completionMapOfAlgebra K M := by
+  simp only [completionMapOfAlgebra, Completion.mapRingHom_comp, mapOfAlgebra_comp]
 
 section Algebraic
 
