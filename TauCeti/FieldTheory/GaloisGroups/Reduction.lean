@@ -10,6 +10,12 @@ public import Mathlib.GroupTheory.GroupAction.Jordan
 public import TauCeti.FieldTheory.GaloisGroups.CycleTypes.Basic
 public import TauCeti.NumberTheory.NumberField.Frobenius.CycleType
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.FieldTheory.Finite.Galois.Group
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Polynomial.IsIntegral
+import TauCeti.RingTheory.Polynomial.Monic.Normalization
+import TauCeti.RingTheory.RamificationInertia.Inertia
 import TauCeti.FieldTheory.GaloisGroups.Degree
 import TauCeti.FieldTheory.GaloisGroups.FactorDegrees
 import TauCeti.FieldTheory.GaloisGroups.Orbits
@@ -56,7 +62,7 @@ three reductions are prescribed modulo `2`, `3` and `5`.
 * `TauCeti.factorDegrees_mem_cycleTypes`: those factor degrees belong to the intrinsic set of
   Galois cycle types, independently of a splitting extension or root numbering.
 * `TauCeti.lcm_factorDegrees_dvd_natCard_gal`: the least common multiple of the factor degrees
-  at any degree-preserving prime divides the Galois group order for separable polynomials.
+  at any degree-preserving prime divides the Galois group order, even for repeated factors.
 * `TauCeti.exists_isCycle_mem_range_galActionHom_of_irreducible_map`: an irreducible reduction
   exhibits a cycle moving every root.
 * `TauCeti.not_irreducible_map_of_even_natDegree_of_range_le_alternatingGroup`: an even-degree
@@ -136,18 +142,44 @@ theorem factorDegrees_mem_cycleTypes (p : ℕ) [Fact p.Prime]
   rw [Gal.mem_cycleTypes_iff_exists_mem_range _ ℂ]
   exact exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p hlc hp
 
-open scoped Classical in
+open Ideal in
+open scoped _root_.NumberField in
 /-- At every degree-preserving prime, the least common multiple of the factor degrees
-divides the Galois group order for a polynomial separable over `ℚ`. Even at a ramified prime,
-the factor degrees merge to cycle lengths whose least common multiple is a permutation order. -/
+divides the Galois group order, even for repeated factors and ramified primes. -/
 theorem lcm_factorDegrees_dvd_natCard_gal (p : ℕ) [Fact p.Prime]
-    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) (hsep : (f.map (Int.castRingHom ℚ)).Separable) :
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     (f.factorDegrees p).lcm ∣ Nat.card (f.map (Int.castRingHom ℚ)).Gal := by
-  obtain ⟨σ, hσ⟩ :=
-    NumberField.exists_gal_equalPartMerging_factorDegrees_fullCycleType f hsep p hlc
-  refine hσ.lcm_dvd.trans ?_
-  rw [Equiv.Perm.fullCycleType_def, Equiv.Perm.lcm_parts_partition]
-  exact (orderOf_map_dvd _ σ).trans (orderOf_dvd_natCard σ)
+  let g := f.map (Int.castRingHom ℚ)
+  let M := g.SplittingField
+  have : IsGalois ℚ M := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
+  have : (span {(p : ℤ)}).IsMaximal := Int.ideal_span_isMaximal_of_prime p
+  obtain ⟨⟨Q, _, _⟩⟩ := (span {(p : ℤ)}).nonempty_primesOver (S := 𝓞 M)
+  obtain ⟨σ, hσ⟩ := _root_.NumberField.exists_isArithFrobAt_int_of_liesOver (K := M) (p := p) Q
+  refine dvd_trans ?_ ((Q.inertiaDeg_dvd_orderOf hσ).trans (orderOf_dvd_natCard σ))
+  have hQ : Q ≠ ⊥ := ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)}) (by
+    rw [Ne, span_singleton_eq_bot]
+    exact_mod_cast (Fact.out : p.Prime).ne_zero) Q
+  have : Q.IsMaximal := Ring.DimensionLEOne.maximalOfPrime hQ inferInstance
+  let := Quotient.field Q
+  have : Finite (𝓞 M ⧸ Q) := Ring.HasFiniteQuotients.finiteQuotient hQ
+  have := Q.charP_quotient_of_liesOver_span_int p
+  let := ZMod.algebra (𝓞 M ⧸ Q) p
+  rw [← factorDegrees_integralNormalization f p hlc, factorDegrees_def,
+    inertiaDeg_eq_finrank_zmod (p := p), ← splits_map_iff_lcm_natDegree_dvd_finrank]
+  -- The monic normalization splits over the integers of M, hence over the residue field.
+  have hf : f ≠ 0 := by rintro rfl; simp at hlc
+  have hs : (f.map (algebraMap ℤ M)).Splits := by
+    have h := SplittingField.splits g
+    unfold g at h
+    rw [Polynomial.map_map] at h
+    exact (congrArg (fun i ↦ (f.map i).Splits) (RingHom.ext_int _ _)).mp h
+  have hi : (f.integralNormalization.map (algebraMap ℤ (𝓞 M))).Splits := by
+    apply Splits.map_integralClosure (S := M) (monic_integralNormalization hf)
+    rw [← integralNormalization_map _ _ (by simpa using hf)]
+    exact hs.integralNormalization
+  have h := hi.map (Ideal.Quotient.mk Q)
+  rw [Polynomial.map_map] at h ⊢
+  exact (congrArg (fun i ↦ (f.integralNormalization.map i).Splits) (RingHom.ext_int _ _)).mp h
 
 open scoped Classical in
 /-- **An irreducible reduction exhibits a full cycle.** If an integral polynomial `f` of degree

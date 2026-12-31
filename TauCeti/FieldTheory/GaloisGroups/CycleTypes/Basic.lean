@@ -63,10 +63,12 @@ open scoped Classical in
 /-- Counting automorphisms of a splitting field by full cycle type gives the same counts
 as the polynomial Galois action in any splitting extension. -/
 theorem natCard_setOf_fullCycleType_restrict_eq (L : Type w) [Field L] [Algebra F L]
-    [p.IsSplittingField F L] [Fact ((p.map (algebraMap F L)).Splits)] (lam : Multiset ℕ) :
+    [p.IsSplittingField F L] (lam : Multiset ℕ) :
+    letI : Fact ((p.map (algebraMap F L)).Splits) := ⟨IsSplittingField.splits L p⟩
     Nat.card {σ : L ≃ₐ[F] L |
         (Gal.galActionHom p L (Gal.restrict p L σ)).fullCycleType = lam} =
       Nat.card {σ : p.Gal // (Gal.galActionHom p E σ).fullCycleType = lam} := by
+  let : Fact ((p.map (algebraMap F L)).Splits) := ⟨IsSplittingField.splits L p⟩
   refine Nat.card_congr ((Equiv.ofBijective _ (restrict_bijective p L)).subtypeEquiv fun σ ↦ ?_)
   rw [Equiv.ofBijective_apply, Gal.galActionHom_eq_permCongr p L E,
     Equiv.Perm.fullCycleType_permCongr, Set.mem_ofPred_eq]

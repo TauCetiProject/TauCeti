@@ -493,6 +493,17 @@ theorem mem_carrier_iff_of_isConj {M : Type*} [Monoid M] {a b : M} {C : ConjClas
     (h : IsConj a b) : a ∈ C.carrier ↔ b ∈ C.carrier := by
   rw [mem_carrier_iff_mk_eq, mem_carrier_iff_mk_eq, mk_eq_mk_iff_isConj.mpr h]
 
+/-- The classes meeting a conjugacy-closed set are precisely those contained in it. -/
+theorem image_mk_eq_setOf_carrier_subset {M : Type*} [Monoid M] {X : Set M}
+    (hX : ∀ x ∈ X, ∀ y, IsConj x y → y ∈ X) :
+    ConjClasses.mk '' X = {C | C.carrier ⊆ X} := by
+  ext C
+  constructor
+  · rintro ⟨x, hx, rfl⟩ y hy
+    exact hX x hx y (mk_eq_mk_iff_isConj.mp (mem_carrier_iff_mk_eq.mp hy)).symm
+  · obtain ⟨x, rfl⟩ := mk_surjective C
+    exact fun h ↦ ⟨x, h mem_carrier_mk, rfl⟩
+
 /-- The class of the chosen representative of a conjugacy class is that class. -/
 @[simp]
 theorem mk_out {M : Type*} [Monoid M] (C : ConjClasses M) : ConjClasses.mk C.out = C :=

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 public import TauCeti.NumberTheory.NumberField.ArtinSymbol
+import TauCeti.Algebra.Group.Conj
 import TauCeti.RingTheory.Unramified.AlgEquiv
 
 /-!
@@ -319,13 +320,8 @@ theorem biUnion_frobeniusPrimeSet_mk_eq {X : Set (L ≃ₐ[K] L)}
     (⋃ σ ∈ X, frobeniusPrimeSet K L (ConjClasses.mk σ)) =
       ⋃ C ∈ Finset.univ.filter (fun C : ConjClasses (L ≃ₐ[K] L) ↦ C.carrier ⊆ X),
         frobeniusPrimeSet K L C := by
-  -- The classes meeting `X` are those contained in it.
-  ext 𝔭
-  simp only [Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, exists_prop]
-  refine ⟨fun ⟨σ, hσ, h𝔭⟩ ↦ ⟨_, fun τ hτ ↦ hX σ hσ τ ?_, h𝔭⟩, fun ⟨C, hC, h𝔭⟩ ↦ ?_⟩
-  · exact (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mem_carrier_iff_mk_eq.mp hτ)).symm
-  · obtain ⟨σ, rfl⟩ := ConjClasses.mk_surjective C
-    exact ⟨σ, hC ConjClasses.mem_carrier_mk, h𝔭⟩
+  rw [← Set.biUnion_image, ConjClasses.image_mk_eq_setOf_carrier_subset hX]
+  simp only [Set.mem_ofPred_eq, Finset.mem_filter, Finset.mem_univ, true_and]
 
 variable (K L) in
 /-- **The fibres cover the unramified primes.** The union of the Artin fibres over all conjugacy

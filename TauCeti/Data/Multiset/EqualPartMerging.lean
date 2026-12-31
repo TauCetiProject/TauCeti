@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Algebra.GCDMonoid.Multiset
-public import Mathlib.Algebra.GCDMonoid.Nat
 import TauCeti.Data.Multiset.Map
 
 /-!
@@ -164,17 +162,6 @@ theorem EqualPartMerging.sum_eq (h : EqualPartMerging y a b) : a.sum = b.sum := 
   induction P using Multiset.induction_on with
   | empty => simp
   | cons p P ih => simp [ih, sum_replicate]
-
-/-- Each part divides its block sum, so merging can only increase the least common
-multiple in the divisibility order. -/
-theorem EqualPartMerging.lcm_dvd (h : EqualPartMerging y a b) : a.lcm ∣ b.lcm := by
-  obtain ⟨P, -, rfl, rfl⟩ := h
-  induction P using Multiset.induction_on with
-  | empty => exact dvd_rfl
-  | cons p P ih =>
-    rw [map_cons, sum_cons, map_cons, lcm_add, lcm_cons]
-    refine lcm_dvd_lcm ?_ ih
-    exact Multiset.lcm_dvd.mpr fun k hk => (eq_of_mem_replicate hk) ▸ dvd_mul_left _ _
 
 /-- Below bound `2` every nonempty block is a single occurrence, so a merging is an equality.
 No positivity of the entries is needed. -/

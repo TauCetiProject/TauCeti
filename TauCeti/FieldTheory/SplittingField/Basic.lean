@@ -45,8 +45,10 @@ namespace Polynomial.Gal
 /-- Restriction identifies the automorphisms of any splitting field with the polynomial
 Galois group. -/
 theorem restrict_bijective {F : Type*} [Field F] (p : F[X]) (E : Type*) [Field E]
-    [Algebra F E] [Fact ((p.map (algebraMap F E)).Splits)] [p.IsSplittingField F E] :
+    [Algebra F E] [p.IsSplittingField F E] :
+    letI : Fact ((p.map (algebraMap F E)).Splits) := ⟨IsSplittingField.splits E p⟩
     Function.Bijective (Gal.restrict p E) := by
+  let : Fact ((p.map (algebraMap F E)).Splits) := ⟨IsSplittingField.splits E p⟩
   let : Normal F E := Normal.of_isSplittingField p
   refine ⟨?_, Gal.restrict_surjective p E⟩
   intro φ ψ h
