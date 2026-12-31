@@ -294,18 +294,6 @@ private theorem exists_isUnit_norm_apply_le [OperatorSpace E] [Nonempty m] [None
   rw [hF', Complex.ofReal_re, hα1, hβ1] at h1
   exact (div_le_one (mul_pos ha hb)).1 (by linarith)
 
-/-- For a linear functional `T` on `M_{m,n}(E)`, the matrix of functionals `a ↦ T(a e_{ij})` pairs
-with matrices `y` over `E` by `∑ w i p v j q T(y p q e_{ij}) = T(w y vᵀ)`. -/
-private theorem sum_mul_apply_single_eq {k l : Type*} [Fintype k] [Fintype l] [DecidableEq m]
-    [DecidableEq n] (T : Matrix m n E →ₗ[ℂ] ℂ) (w : Matrix m k ℂ) (y : Matrix k l E)
-    (v : Matrix l n ℂ) :
-    ∑ i : m × k, ∑ j : n × l, w i.1 i.2 * v j.2 j.1 * T (single i.1 j.1 (y i.2 j.2)) =
-      T (scalarMulMul w y v) := by
-  rw [matrix_eq_sum_single (scalarMulMul w y v)]
-  simp only [scalarMulMul_apply, ← singleLinearMap_apply (R := ℂ), map_sum, map_smul, smul_eq_mul,
-    Fintype.sum_prod_type]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-
 /-- **Hahn–Banach** for the matrix norms of an operator space: some linear functional on
 `M_{m,n}(E)` of norm at most `1` takes the value `‖x‖` at `x`. -/
 private theorem exists_linearMap_apply_eq_matrixNorm [OperatorSpace E] (x : Matrix m n E) :
@@ -346,17 +334,17 @@ private theorem exists_matrixNorm_dual_le_one_and_matrixNorm_le [Nonempty m] [No
   refine ⟨f, matrixNorm_dual_le_iff_forall_le_one.2 fun r t y hy ↦
     (norm_ofMatrix_le_iff_forall_norm_sum_le zero_le_one).2 fun w v ↦ ?_, ?_⟩
   · have h := hgk (g⁻¹ * EuclideanSpace.toMatrix w) y ((EuclideanSpace.toMatrix v)ᵀ * k⁻¹) hy
-    rw [← scalarMulMul_scalarMulMul, ← hT, ← sum_mul_apply_single_eq,
+    rw [← scalarMulMul_scalarMulMul, ← hT, apply_scalarMulMul_eq_sum_single,
       mul_nonsing_inv_cancel_left _ _ hg, nonsing_inv_mul_cancel_right _ _ hk,
       frobenius_norm_transpose, EuclideanSpace.frobenius_norm_toMatrix,
       EuclideanSpace.frobenius_norm_toMatrix] at h
-    simpa only [one_mul, kroneckerMap_apply, hf, EuclideanSpace.toMatrix_apply,
+    simpa only [one_mul, smul_eq_mul, kroneckerMap_apply, hf, EuclideanSpace.toMatrix_apply,
       Matrix.transpose_apply] using h
   -- Pair `f` with `x`, using the entries of `g` and `k` as test vectors: this gives `F x`.
   have hx : F x = ∑ i : m × m, ∑ j : n × n, g i.1 i.2 * k j.2 j.1 *
       kroneckerMap (fun φ a ↦ φ a) f x i j := by
-    simp only [kroneckerMap_apply, hf]
-    rw [sum_mul_apply_single_eq, hT, scalarMulMul_scalarMulMul, nonsing_inv_mul _ hg,
+    simp only [kroneckerMap_apply, hf, ← smul_eq_mul (_ * _)]
+    rw [← apply_scalarMulMul_eq_sum_single, hT, scalarMulMul_scalarMulMul, nonsing_inv_mul _ hg,
       mul_nonsing_inv _ hk, scalarMulMul_one_one]
   have h := (norm_ofMatrix_le_iff_forall_norm_sum_le
     (α := kroneckerMap (fun φ a ↦ φ a) f x) (norm_nonneg _)).1 le_rfl
