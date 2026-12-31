@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
+import TauCeti.RepresentationTheory.AsModule
 
 /-!
 # Subrepresentations of a semisimple representation
@@ -58,6 +59,8 @@ modules over the group algebra, carried across the supremum by
   an injective intertwining map into a semisimple representation is semisimple.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_of_surjective`: a representation with
   a surjective intertwining map from a semisimple representation is semisimple.
+* `Representation.IntertwiningMap.exists_comp_eq_id_of_surjective`: a surjective intertwining map
+  out of a semisimple representation has a section.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_range`: the range of an intertwining
   map out of a semisimple representation is semisimple.
 * `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
@@ -106,6 +109,21 @@ theorem Representation.IntertwiningMap.isSemisimpleRepresentation_of_surjective
   have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
   exact (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mpr
     (IsSemisimpleModule.of_surjective (equivLinearMapAsModule ρ σ f) hf)
+
+/-- **A surjective intertwining map out of a semisimple representation splits.** -/
+theorem Representation.IntertwiningMap.exists_comp_eq_id_of_surjective
+    {σ : Representation k G V} [ρ.IsSemisimpleRepresentation] (f : ρ.IntertwiningMap σ)
+    (hf : Function.Surjective f) : ∃ s : σ.IntertwiningMap ρ, f.comp s = IntertwiningMap.id σ := by
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  obtain ⟨s, hs⟩ := IsSemisimpleModule.lifting_property (equivLinearMapAsModule ρ σ f)
+    ((equivLinearMapAsModule_surjective_iff f).2 hf) LinearMap.id
+  refine ⟨(equivLinearMapAsModule σ ρ).symm s, IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
+  have h := LinearMap.congr_fun hs (σ.asModuleEquiv.symm w)
+  rw [LinearMap.comp_apply, LinearMap.id_apply, equivLinearMapAsModule_apply,
+    asModuleEquiv_symm_apply] at h
+  simp only [toLinearMap_apply, comp_apply, id_apply, equivLinearMapAsModule_symm_apply,
+    asModuleEquiv_apply, asModuleEquiv_symm_apply]
+  exact h
 
 /-- **The image of a semisimple representation is semisimple.** The range of an intertwining map
 out of a semisimple representation carries a semisimple representation. -/

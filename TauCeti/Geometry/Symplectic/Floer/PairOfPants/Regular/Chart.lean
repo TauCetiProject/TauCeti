@@ -287,7 +287,6 @@ theorem exists_hasStrictFDerivAt_forall_eq_zero_iff_mem_floerPairsOfPants (hp : 
     (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt
     hJ.continuousOn hGc hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u
-    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKs.of_le hle) hz)
     (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKt.of_le hle) hz)
     (contDiffOn_one_of_mem_floerPairsOfPants hv).continuousOn (B := C * ‖((0, 1) : ℝ × ℝ)‖)
     (fun z hz ↦ (((√(cylindricalWeight z))⁻¹ • fderiv ℝ v z).le_opNorm (0, 1)).trans

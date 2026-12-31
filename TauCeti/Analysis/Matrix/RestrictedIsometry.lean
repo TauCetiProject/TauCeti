@@ -41,6 +41,8 @@ Gram matrix of at most `s` columns from the identity, in the Euclidean operator 
   bounds in norm form, `√(1 - δ) ‖x‖ ≤ ‖A x‖ ≤ √(1 + δ) ‖x‖` for `s`-sparse `x`.
 * `Matrix.HasRIP.mono`: the restricted isometry property passes to smaller orders and larger
   constants.
+* `Matrix.hasRIP_min_card_iff`: the restricted isometry properties of orders `s` and
+  `min s (Fintype.card ι)` are equivalent.
 * `Matrix.toEuclideanLin_injOn_of_forall_mul_norm_sq_le`: a positive lower bound
   `c ‖x‖² ≤ ‖A x‖²` on `2s`-sparse vectors makes `A` injective on `s`-sparse vectors.
 * `Matrix.HasRIP.injOn`: with a constant `δ < 1` at order `2s`, the matrix is injective on
@@ -127,6 +129,12 @@ theorem hasRIP_def (A : Matrix m ι ℝ) (s : ℕ) (δ : ℝ) :
       (1 - δ) * ‖x‖ ^ 2 ≤ ‖toEuclideanLin A x‖ ^ 2 ∧
         ‖toEuclideanLin A x‖ ^ 2 ≤ (1 + δ) * ‖x‖ ^ 2 :=
   Iff.rfl
+
+/-- Every vector is `Fintype.card ι`-sparse, so the restricted isometry property of order `s` is
+the property of order `min s (Fintype.card ι)`. -/
+@[simp] theorem hasRIP_min_card_iff {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ} :
+    A.HasRIP (min s (Fintype.card ι)) δ ↔ A.HasRIP s δ := by
+  simp only [hasRIP_def, le_min_iff, hammingNorm_le_card_fintype, and_true]
 
 /-- A matrix with a lower bound `c ‖x‖² ≤ ‖A x‖²`, `c > 0`, on every `2s`-sparse vector is
 injective on `s`-sparse vectors. -/
