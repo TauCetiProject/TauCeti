@@ -158,14 +158,26 @@ def equivFiniteRootedTree : ButcherTree ≃ Quotient finiteRootedTreeSetoid :=
     equivFiniteRootedTree (mk τ) = Quotient.mk _ τ.toFiniteRootedTree :=
   class_out_mk τ
 
+/-- Recovering a tree from its ancestry order forgets the ordering of siblings. -/
+@[simp] theorem equivFiniteRootedTree_symm_mk (τ : OrderedTree) :
+    equivFiniteRootedTree.symm (Quotient.mk _ τ.toFiniteRootedTree) = mk τ :=
+  equivFiniteRootedTree.symm_apply_eq.mpr (equivFiniteRootedTree_mk τ).symm
+
+/-- The Butcher tree of a finite rooted tree has one vertex for each element of the order. -/
+@[simp] theorem order_equivFiniteRootedTree_symm (T : {T : RootedTree.{0} // Finite T}) :
+    (equivFiniteRootedTree.symm (Quotient.mk _ T)).order = Nat.card T.val := by
+  obtain ⟨τ, hτ⟩ := mk_surjective (equivFiniteRootedTree.symm (Quotient.mk _ T))
+  have h := equivFiniteRootedTree.eq_symm_apply.mp hτ
+  rw [equivFiniteRootedTree_mk, Quotient.eq, finiteRootedTreeSetoid_apply] at h
+  rw [← hτ, order_mk, ← OrderedTree.card_toFiniteRootedTree]
+  exact Nat.card_congr h.some.toEquiv
+
 /-- The order of an unordered tree is the number of vertices in any representing order. -/
 theorem order_eq_card_of_equivFiniteRootedTree_eq {t : ButcherTree}
     {T : {T : RootedTree.{0} // Finite T}} (h : equivFiniteRootedTree t = Quotient.mk _ T) :
     t.order = Nat.card T.val := by
-  obtain ⟨τ, rfl⟩ := mk_surjective t
-  rw [equivFiniteRootedTree_mk, Quotient.eq, finiteRootedTreeSetoid_apply] at h
-  rw [order_mk, ← OrderedTree.card_toFiniteRootedTree]
-  exact Nat.card_congr h.some.toEquiv
+  rw [← Equiv.eq_symm_apply] at h
+  rw [h, order_equivFiniteRootedTree_symm]
 
 /-- A finite rooted tree represents a node exactly when its immediate subtrees match
 the children of the node bijectively, with each child in the corresponding class. -/
@@ -194,16 +206,12 @@ theorem exists_equiv_finiteRootedTree :
 
 /-- A finite rooted tree represents a node exactly when its immediate subtrees give
 the multiset of children, counting isomorphic subtrees with their multiplicities. -/
-@[simp] theorem equivFiniteRootedTree_node_eq_iff (s : Multiset ButcherTree)
-    (T : {T : RootedTree.{0} // Finite T}) :
+theorem equivFiniteRootedTree_node_eq_iff (s : Multiset ButcherTree)
+    (T : {T : RootedTree.{0} // Finite T}) [Fintype T.val.subtrees] :
     equivFiniteRootedTree (node s) = Quotient.mk _ T ↔
-      letI := T.property
-      letI := Fintype.ofFinite T.val.subtrees
       s = Finset.univ.val.map fun x : T.val.subtrees ↦
-        equivFiniteRootedTree.symm
-          (Quotient.mk _ ⟨SubRootedTree.coeTree x.val, Subtype.finite⟩) := by
-  have := T.property
-  let := Fintype.ofFinite T.val.subtrees
+        equivFiniteRootedTree.symm (Quotient.mk _ ⟨SubRootedTree.coeTree x.val,
+          by have := T.property; exact Subtype.finite⟩) := by
   obtain ⟨⟨m, ch⟩, h⟩ := mk_surjective (equivFiniteRootedTree.symm (Quotient.mk _ T))
   obtain ⟨r, hr⟩ := (equivFiniteRootedTree_mk_node_eq_iff m ch T).mp
     (equivFiniteRootedTree.eq_symm_apply.mp h)
