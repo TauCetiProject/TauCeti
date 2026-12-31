@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Constructions.Pullback
 public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Basic
 public import TauCeti.Topology.Homotopy.HurewiczFibration.WeakHomotopyEquivalence
@@ -560,13 +561,6 @@ theorem isWeakHomotopyEquivalence_ofPullback_right (f : C(A, B)) {q : C(C, B)}
     (HomotopyPullback.ofPullback f q).IsWeakHomotopyEquivalence :=
   (HomotopyPullback.isWeakHomotopyEquivalence_ofPullback_comm_iff f q).mp
     (hq.isWeakHomotopyEquivalence_ofPullback_left f)
-
-/-- The square of the strict pullback of `f : C(A, B)` and `q : C(C, B)` commutes. It is stated here
-rather than beside `ContinuousMap.pullbackFst`, where `f` and `q` are unbundled functions, since it
-is used to state that this square is homotopy cartesian. -/
-theorem _root_.ContinuousMap.comp_pullbackFst_eq_comp_pullbackSnd (f : C(A, B)) (q : C(C, B)) :
-    f.comp (ContinuousMap.pullbackFst ⇑f ⇑q) = q.comp (ContinuousMap.pullbackSnd ⇑f ⇑q) :=
-  ContinuousMap.ext fun x ↦ by simpa [Function.Pullback.fst, Function.Pullback.snd] using x.property
 
 /-- **The strict pullback along a Hurewicz fibration is a homotopy pullback**: for a Hurewicz
 fibration `q : C(C, B)` in any lifting universe and any `f : C(A, B)`, the square of the strict
