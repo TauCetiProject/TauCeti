@@ -40,9 +40,13 @@ The specialization map is surjective
 a given minimal prime `𝔭`; a generization `x` of `y` of rank at most one
 (`TauCeti.ValuationSpectrum.exists_specializes_isRankLeOne`) specializes to a generization of `𝔭`,
 since `sp` is continuous, and that generization is `𝔭` by minimality. In particular a nonzero
-Hausdorff Tate ring has a Shilov point. For an affinoid algebra there is moreover only one Shilov
-point over each minimal prime (Bhatt and Hansen, Proposition 2.2); the argument above gives
-existence only.
+Hausdorff Tate ring has a Shilov point. Since the canonical reduction is reduced, the class of an
+element of `A°` that is not topologically nilpotent avoids some minimal prime, so the element has
+absolute value `1` at the Shilov point over it. For affinoid algebras this shows that supremum
+seminorms are attained at Shilov points
+(`TauCeti.AlgebraicGeometry.AdicSpace.Spa.ShilovPoint.SupSeminorm`). For an affinoid algebra
+there is moreover only one Shilov point over each minimal prime (Bhatt and Hansen,
+Proposition 2.2); the argument above gives existence only.
 
 ## Main definitions
 
@@ -65,6 +69,9 @@ existence only.
   components of `Spec(A° / A°°)`.
 * `TauCeti.ValuationSpectrum.exists_isShilovPoint`: a nonzero Hausdorff Tate ring has a Shilov
   point.
+* `TauCeti.ValuationSpectrum.exists_isShilovPoint_valuation_eq_one_iff`: over a Tate ring, an
+  element of `A°` has absolute value `1` at some Shilov point exactly when it is not topologically
+  nilpotent.
 
 ## References
 
@@ -171,6 +178,33 @@ theorem exists_isShilovPoint [T2Space A] [Nontrivial A] :
   obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp fun h ↦ not_subsingleton A (hspa.mp h)
   obtain ⟨x, hx, -⟩ := exists_isShilovPoint_canonicalSpecialization_le ⟨y, hy⟩
   exact ⟨x, hx⟩
+
+/-- **Power-bounded elements of absolute value one at a Shilov point.** For a Tate ring `A` and
+`a ∈ A°`, some Shilov point `x` has `|a(x)| = 1` exactly when `a` is not topologically nilpotent.
+Equivalently, `a ∈ A°°` exactly when `|a(x)| < 1` at every Shilov point: the Shilov points detect
+the topologically nilpotent elements of `A°`. -/
+theorem exists_isShilovPoint_valuation_eq_one_iff (a : powerBoundedSubring A) :
+    (∃ x : spa (powerBoundedSubring A), IsShilovPoint x ∧ (x : Spv A).valuation a = 1) ↔
+      ¬ IsTopologicallyNilpotent (a : A) := by
+  refine ⟨fun ⟨x, _, hx⟩ ha ↦ ?_, fun ha ↦ ?_⟩
+  · -- The class of a topologically nilpotent `a` is zero, so it lies in `sp(x)`.
+    have hmem : Ideal.Quotient.mk (topologicallyNilpotentIdeal A) a ∈
+        (canonicalSpecialization x).asIdeal := by
+      rw [Ideal.Quotient.eq_zero_iff_mem.mpr (mem_topologicallyNilpotentIdeal.mpr ha)]
+      exact zero_mem _
+    exact ((mk_mem_canonicalSpecialization_asIdeal_iff x a).mp hmem).ne hx
+  · -- The canonical reduction is reduced, so the nonzero class of `a` avoids a minimal prime.
+    have hmk : Ideal.Quotient.mk (topologicallyNilpotentIdeal A) a ∉
+        sInf (minimalPrimes (CanonicalReduction A)) := by
+      rw [minimalPrimes, Ideal.sInf_minimalPrimes, Ideal.radical_bot_of_isReduced, Ideal.mem_bot,
+        Ideal.Quotient.eq_zero_iff_mem, mem_topologicallyNilpotentIdeal]
+      exact ha
+    rw [Ideal.mem_sInf] at hmk
+    push Not at hmk
+    obtain ⟨𝔭, h𝔭, ha𝔭⟩ := hmk
+    obtain ⟨x, hx, rfl⟩ := exists_isShilovPoint_canonicalSpecialization_eq h𝔭
+    rw [mk_mem_canonicalSpecialization_asIdeal_iff, not_lt] at ha𝔭
+    exact ⟨x, hx, le_antisymm (valuation_le_one_of_mem_spa x.property a.property) ha𝔭⟩
 
 end TateRing
 
