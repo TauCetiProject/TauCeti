@@ -137,9 +137,8 @@ theorem isInducing_adjoint :
     @IsInducing (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N) (n := n))
       C^n⟮I'.prod I, P × M; J, N⟯ jointWeakWhitneyTopology
       ContMDiffMap.manifoldWeakWhitneyTopology adjoint := by
-  constructor
   -- This is the defining induced topology.
-  rfl
+  exact IsInducing.induced _
 
 omit [LocallyCompactSpace E] in
 /-- The topology on smooth families induced by compact-open convergence in the diffeomorphism
@@ -155,9 +154,8 @@ omit [LocallyCompactSpace E] in
 theorem isInducing_ofSmoothFamily :
     @IsInducing (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N) (n := n))
       C(P, M ≃ₘ^n⟮I, J⟯ N) compactOpenTopology ContinuousMap.compactOpen ofSmoothFamily := by
-  constructor
   -- This is the defining induced topology.
-  rfl
+  exact IsInducing.induced _
 
 variable [LocallyCompactSpace E']
 
