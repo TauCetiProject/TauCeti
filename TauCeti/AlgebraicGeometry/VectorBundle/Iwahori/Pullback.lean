@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
-public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Twist
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
@@ -34,6 +34,8 @@ a point over a residue field.
 * `IsIwahoriChain.comp_pullback`: the pullback of an Iwahori chain;
 * `IwahoriBundle.pullback`: the pullback of Iwahori bundles, as a functor;
 * `IwahoriBundle.pullbackCompToFixedRank`: the vector bundle `(g^* E)(d)` is `g^* (E(e_* d))`;
+* `IwahoriBundle.pullbackShiftIso`: pullback commutes with the fractional twists, in the form
+  `g^* (E⟦e_* v⟧) ≅ (g^* E)⟦v⟧`;
 * `IwahoriBundle.pullbackCompIsoOfEq`: pullback along two morphisms and along their composite.
 -/
 
@@ -159,6 +161,44 @@ theorem pullbackCompToFixedRank_inv_app_hom_hom (d : σ' →₀ ℤ) (E : Iwahor
       (FiniteLocallyFreeSheaf.pullbackCompιIso g).hom.app
         ((toFixedRank D n (d.mapDomain e)).obj E).obj :=
   (rfl)
+
+/-- **Pullback commutes with fractional twists**: `(g^* E)⟦v⟧ ≅ g^* (E⟦e_* v⟧)`. Both sides have the
+member `g^* E(e_* d + e_* v)` at `d`. -/
+def pullbackShiftIso (v : σ' →₀ ℤ) :
+    IwahoriBundle.pullback n H e hD ⋙ shiftFunctor (IwahoriBundle D' n) v ≅
+      shiftFunctor (IwahoriBundle D n) (v.mapDomain e) ⋙ IwahoriBundle.pullback n H e hD :=
+  let r : Shift.translation v ⋙ (Finsupp.mapDomain_mono (f := e) (α := ℤ)).functor ≅
+      (Finsupp.mapDomain_mono (f := e)).functor ⋙ Shift.translation (v.mapDomain e) :=
+    NatIso.ofComponents fun _ ↦ eqToIso Finsupp.mapDomain_add
+  NatIso.ofComponents (fun E ↦ ObjectProperty.isoMk _
+    -- The functors underlying the two sides are the composites of the source and of the target of
+    -- `r` with `E` and the pullback, by definition; on members, see `pullback_obj_obj_obj` and
+    -- `shiftFunctor_obj_obj_obj`.
+    (Functor.isoWhiskerRight r (E.obj ⋙ Scheme.Modules.pullback g))) fun φ ↦ by
+    ext d : 3
+    -- For the same reason the goal is the naturality of `φ` at a map of indices by definition.
+    exact ((Functor.whiskerRight φ.hom (Scheme.Modules.pullback g)).naturality
+      (eqToHom Finsupp.mapDomain_add)).symm
+
+/-- The members of the comparison `(g^* E)⟦v⟧ ≅ g^* (E⟦e_* v⟧)` are pullbacks of maps of `E`, which
+identify the indices. -/
+theorem pullbackShiftIso_hom_app_hom_app (E : IwahoriBundle D n) {v d : σ' →₀ ℤ}
+    (f : (d + v).mapDomain e ⟶ d.mapDomain e + v.mapDomain e) :
+    ((pullbackShiftIso H e hD v).hom.app E).hom.app d =
+      (Scheme.Modules.pullback g).map (E.obj.map f) := by
+  -- The index category is a poset, so `f` is the identification used in the definition.
+  obtain rfl : f = eqToHom Finsupp.mapDomain_add := Subsingleton.elim _ _
+  rfl
+
+/-- The members of the comparison `g^* (E⟦e_* v⟧) ≅ (g^* E)⟦v⟧` are pullbacks of maps of `E`, which
+identify the indices. -/
+theorem pullbackShiftIso_inv_app_hom_app (E : IwahoriBundle D n) {v d : σ' →₀ ℤ}
+    (f : d.mapDomain e + v.mapDomain e ⟶ (d + v).mapDomain e) :
+    ((pullbackShiftIso H e hD v).inv.app E).hom.app d =
+      (Scheme.Modules.pullback g).map (E.obj.map f) := by
+  -- The index category is a poset, so `f` is the identification used in the definition.
+  obtain rfl : f = eqToHom Finsupp.mapDomain_add.symm := Subsingleton.elim _ _
+  rfl
 
 end
 

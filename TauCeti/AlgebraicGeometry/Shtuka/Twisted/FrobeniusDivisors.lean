@@ -41,6 +41,8 @@ The pullback along `Frob_S × id_X` of an Iwahori bundle `E` along the `Dᵢ` is
 * `FrobeniusDivisors.ofDivisors`: the family of the inverse images of closed subschemes of `X`;
 * `FrobeniusDivisors.ofPoints`, `FrobeniusDivisors.ofPeriodicPoint`: families of graphs of points;
 * `FrobeniusDivisors.frobeniusTwist`: the Frobenius twist of Iwahori bundles;
+* `FrobeniusDivisors.frobeniusTwistShiftIso`: the Frobenius twist and the fractional twists commute
+  up to `ψ_*`, that is, `(τE)⟦v⟧ ≅ τ(E⟦ψ_* v⟧)`;
 * `FrobeniusDivisors.finrank_divisor_index`: `Dᵢ` and `D_{ψ i}` have the same degree over `S`.
 
 ## References
@@ -237,6 +239,31 @@ theorem frobeniusTwistCompToFixedRank_inv_app_hom_hom (d : σ →₀ ℤ) (E : I
         (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).hom.app
           ((IwahoriBundle.toFixedRank 𝔇.divisor n (d.mapDomain 𝔇.index)).obj E).obj :=
   IwahoriBundle.pullbackCompToFixedRank_inv_app_hom_hom _ _ _ d E
+
+/-- **The Frobenius twist and the fractional twists** commute up to the map `ψ` of the index set:
+`(τE)⟦v⟧ ≅ τ(E⟦ψ_* v⟧)`. -/
+def frobeniusTwistShiftIso (v : σ →₀ ℤ) :
+    𝔇.frobeniusTwist n ⋙ shiftFunctor (IwahoriBundle 𝔇.divisor n) v ≅
+      shiftFunctor (IwahoriBundle 𝔇.divisor n) (v.mapDomain 𝔇.index) ⋙ 𝔇.frobeniusTwist n :=
+  IwahoriBundle.pullbackShiftIso _ _ _ v
+
+/-- The members of the comparison `(τE)⟦v⟧ ≅ τ(E⟦ψ_* v⟧)` are pullbacks of maps of `E`, which
+identify the indices. -/
+theorem frobeniusTwistShiftIso_hom_app_hom_app (E : IwahoriBundle 𝔇.divisor n) {v d : σ →₀ ℤ}
+    (g : (d + v).mapDomain 𝔇.index ⟶ d.mapDomain 𝔇.index + v.mapDomain 𝔇.index) :
+    ((𝔇.frobeniusTwistShiftIso n v).hom.app E).hom.app d =
+      (Scheme.Modules.pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
+        (E.obj.map g) :=
+  IwahoriBundle.pullbackShiftIso_hom_app_hom_app _ _ _ E g
+
+/-- The members of the comparison `τ(E⟦ψ_* v⟧) ≅ (τE)⟦v⟧` are pullbacks of maps of `E`, which
+identify the indices. -/
+theorem frobeniusTwistShiftIso_inv_app_hom_app (E : IwahoriBundle 𝔇.divisor n) {v d : σ →₀ ℤ}
+    (g : d.mapDomain 𝔇.index + v.mapDomain 𝔇.index ⟶ (d + v).mapDomain 𝔇.index) :
+    ((𝔇.frobeniusTwistShiftIso n v).inv.app E).hom.app d =
+      (Scheme.Modules.pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
+        (E.obj.map g) :=
+  IwahoriBundle.pullbackShiftIso_inv_app_hom_app _ _ _ E g
 
 section OfDivisors
 
