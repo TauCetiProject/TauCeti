@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.Base
-public import TauCeti.LinearAlgebra.PerfectPairing.Prod
 public import TauCeti.LinearAlgebra.RootSystem.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Pi
+import TauCeti.LinearAlgebra.Pi.Prod
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
+import TauCeti.Logic.Equiv.Sigma
 
 /-!
 # The product of a root pairing with a torus
@@ -27,6 +29,10 @@ cocharacter lattices of a split torus `S`, this is the root datum of `G × S`.
   and back, given on weights by `x ↦ (x, 0)` and by the first projection.
 * `RootPairing.Hom.prodTorus`: the morphism to a product with a torus given by a morphism `f` and by
   a linear map to `T` which kills the roots. On weights it is `x ↦ (f x, g x)`.
+* `RootPairing.Equiv.prodTorus`: the equivalence of products given by an equivalence of root
+  pairings and a linear isomorphism of the tori.
+* `RootPairing.piOptionEquivProdTorus`: an orthogonal sum with one factor without roots, as the
+  product of the sum of the other factors with a torus.
 * `RootPairing.Base.prodTorus`: a base of `P` as a base of the product.
 
 ## Main results
@@ -216,6 +222,133 @@ theorem eq_prodTorus (h : P.Hom (Q.prodTorus p)) :
   ext <;> simp
 
 end Hom
+
+/-! ### Equivalences -/
+
+namespace Equiv
+
+variable {P} {Q : RootPairing ι₂ R M₂ N₂} {U U' : Type*} [AddCommGroup U] [Module R U]
+  [AddCommGroup U'] [Module R U'] (e : P.Equiv Q) (q : U →ₗ[R] U' →ₗ[R] R) [q.IsPerfPair]
+  (f : T ≃ₗ[R] U)
+
+/-- **An equivalence of root pairings and an isomorphism of tori** give an equivalence of the
+products. The isomorphism of tori is given by the isomorphism `f` of their characters. -/
+noncomputable def prodTorus : (P.prodTorus p).Equiv (Q.prodTorus q) :=
+  ofWeightEquiv _ _ (e.weightEquiv.prodCongr f) e.indexEquiv
+    (fun i ↦ by simpa using e.toHom.root_weightMap_apply _ _ i)
+    (fun i x ↦ by simpa [coroot'] using e.toHom.coroot'_weightMap i x.1)
+
+@[simp]
+theorem prodTorus_weightEquiv :
+    (e.prodTorus p q f).weightEquiv = e.weightEquiv.prodCongr f :=
+  weightEquiv_ofWeightEquiv ..
+
+@[simp]
+theorem prodTorus_weightMap_apply (x : M × T) :
+    (e.prodTorus p q f).weightMap x = (e.weightMap x.1, f x.2) := by
+  rw [← weightEquiv_apply, prodTorus_weightEquiv, LinearEquiv.prodCongr_apply, weightEquiv_apply]
+
+/-- On coweights, the equivalence of products acts by `e` on the first component and by the
+transpose of `f` on the second. -/
+@[simp]
+theorem prodTorus_coweightMap_apply (y : N₂ × U') :
+    (e.prodTorus p q f).coweightMap y =
+      (e.coweightMap y.1, p.flip.toPerfPair.symm (q.flip y.2 ∘ₗ f.toLinearMap)) := by
+  refine (P.prodTorus p).flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
+  have h := (e.prodTorus p q f).toLinearMap_weightEquiv x y
+  have he := e.toLinearMap_weightEquiv x.1 y.1
+  simp_all
+
+@[simp]
+theorem prodTorus_indexEquiv : (e.prodTorus p q f).indexEquiv = e.indexEquiv :=
+  indexEquiv_ofWeightEquiv ..
+
+variable (P) in
+/-- The identities of a root pairing and of a torus give the identity of the product. -/
+@[simp]
+theorem prodTorus_id : (Equiv.id P).prodTorus p p (.refl R T) = Equiv.id (P.prodTorus p) :=
+  weightEquiv_injective <| LinearEquiv.ext fun x ↦ by simp
+
+/-- The equivalence given by the inverses of an equivalence of root pairings and of an isomorphism
+of tori is the inverse of the equivalence of the products. -/
+@[simp]
+theorem prodTorus_symm :
+    (Equiv.symm _ _ e).prodTorus q p f.symm = Equiv.symm _ _ (e.prodTorus p q f) :=
+  weightEquiv_injective <| LinearEquiv.ext fun x ↦ by simp
+
+/-- The equivalence given by composites of equivalences of root pairings and of isomorphisms of tori
+is the composite of the equivalences of the products. This is not a simp lemma: the pairing `q` of
+the torus in the middle does not occur on its left-hand side. -/
+theorem prodTorus_comp {ι₃ M₃ N₃ V V' : Type*} [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃]
+    [Module R N₃] [AddCommGroup V] [Module R V] [AddCommGroup V'] [Module R V']
+    {S : RootPairing ι₃ R M₃ N₃} (s : V →ₗ[R] V' →ₗ[R] R) [s.IsPerfPair] (g : Q.Equiv S)
+    (f' : U ≃ₗ[R] V) :
+    (Equiv.comp g e).prodTorus p s (f.trans f') =
+      Equiv.comp (g.prodTorus q s f') (e.prodTorus p q f) :=
+  weightEquiv_injective <| LinearEquiv.ext fun x ↦ by simp
+
+end Equiv
+
+/-! ### Orthogonal sums with a torus as one factor -/
+
+section PiOption
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] [NeZero (2 : R)] {ι M N : Option κ → Type*}
+  [∀ o, AddCommGroup (M o)] [∀ o, Module R (M o)] [∀ o, AddCommGroup (N o)] [∀ o, Module R (N o)]
+  (P : ∀ o, RootPairing (ι o) R (M o) (N o)) [IsEmpty (ι none)]
+  (q : M none →ₗ[R] T' →ₗ[R] R) [q.IsPerfPair]
+
+/-- **An orthogonal sum with a factor without roots** is the product of the orthogonal sum of the
+other factors with a torus. The factor without roots has the index `none`. Its coweights may be
+replaced by any module `T'` in perfect pairing `q` with its weights. -/
+noncomputable def piOptionEquivProdTorus :
+    (pi P).Equiv ((pi fun k ↦ P (some k)).prodTorus q) :=
+  Equiv.ofWeightEquiv _ _
+    ((LinearEquiv.piOptionEquivProd R).trans (LinearEquiv.prodComm R (M none) _))
+    (_root_.Equiv.sigmaOptionEquivOfSome ι ‹_›)
+    (by
+      rintro ⟨_ | k, i⟩
+      · exact isEmptyElim i
+      · simp [LinearEquiv.piOptionEquivProd_single_some, -LinearEquiv.piOptionEquivProd_apply])
+    (by
+      rintro ⟨_ | k, i⟩ x
+      · exact isEmptyElim i
+      · simp [coroot'])
+
+@[simp]
+theorem piOptionEquivProdTorus_weightMap_apply (x : ∀ o, M o) :
+    (piOptionEquivProdTorus P q).weightMap x = (fun k ↦ x (some k), x none) := by
+  rw [← Equiv.weightEquiv_apply, piOptionEquivProdTorus, Equiv.weightEquiv_ofWeightEquiv]
+  simp
+
+/-- On coweights, the component at `some k` is unchanged. -/
+@[simp]
+theorem piOptionEquivProdTorus_coweightMap_apply_some (y : (∀ k, N (some k)) × T') (k : κ) :
+    (piOptionEquivProdTorus P q).coweightMap y (some k) = y.1 k := by
+  refine (P (some k)).flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
+  have h := (piOptionEquivProdTorus P q).toLinearMap_weightEquiv (Pi.single (some k) x) y
+  have hx : (fun l ↦ (Pi.single (some k) x : ∀ o, M o) (some l)) = Pi.single k x := by
+    simpa using LinearEquiv.piOptionEquivProd_single_some R k x
+  rw [Equiv.weightEquiv_apply, piOptionEquivProdTorus_weightMap_apply, hx] at h
+  simpa using h.symm
+
+/-- On coweights, the component at `none` is the coweight of the factor without roots which has the
+same pairing with every weight. -/
+@[simp]
+theorem piOptionEquivProdTorus_coweightMap_apply_none (y : (∀ k, N (some k)) × T') :
+    (piOptionEquivProdTorus P q).coweightMap y none =
+      (P none).flip.toPerfPair.symm (q.flip y.2) := by
+  refine (P none).flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
+  have h := (piOptionEquivProdTorus P q).toLinearMap_weightEquiv (Pi.single none x) y
+  simp_all
+
+@[simp]
+theorem piOptionEquivProdTorus_indexEquiv_mk (k : κ) (i : ι (some k)) :
+    (piOptionEquivProdTorus P q).indexEquiv ⟨some k, i⟩ = ⟨k, i⟩ := by
+  rw [piOptionEquivProdTorus, Equiv.indexEquiv_ofWeightEquiv,
+    _root_.Equiv.sigmaOptionEquivOfSome_mk_some]
+
+end PiOption
 
 /-! ### Bases -/
 
