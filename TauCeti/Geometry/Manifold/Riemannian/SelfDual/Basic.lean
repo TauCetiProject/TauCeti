@@ -83,6 +83,9 @@ The integrated energy identities and their applications to closed and exact form
   `k`, the projections onto `Ω⁺` and `Ω⁻`, with kernels `Ω⁻` and `Ω⁺`.
 * `TauCeti.RoughForm.isCompl_selfDualForms_antiSelfDualForms`: for even `k`, `Ω⁺ ⊕ Ω⁻` is all of
   the middle-degree forms.
+* `TauCeti.RoughForm.selfDualForms_eq_bot_of_odd`,
+  `TauCeti.RoughForm.antiSelfDualForms_eq_bot_of_odd`: for odd `k`, where `⋆⋆ = -1`, `Ω⁺` and
+  `Ω⁻` are zero.
 * `TauCeti.RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms` and its
   anti-self-dual counterpart express the pairing with a Hodge eigenform as a signed wedge.
 * `TauCeti.RoughForm.alternatingFormInner_eq_zero_of_mem_selfDualForms`: self-dual and
@@ -794,6 +797,23 @@ are complementary. -/
 theorem isCompl_selfDualForms_antiSelfDualForms (hk : Even k) :
     IsCompl (selfDualForms o) (antiSelfDualForms o) := by
   simpa using (isProj_selfDualPart o hk).isCompl
+
+/-- **There is no nonzero self-dual form in odd middle degree**: `⋆⋆α = -α` and `⋆α = α` force
+`α = 0`. -/
+theorem selfDualForms_eq_bot_of_odd (hk : Odd k) : selfDualForms o = ⊥ := by
+  refine eq_bot_iff.2 fun α hα ↦ (Submodule.mem_bot ℝ).2 ?_
+  have h := hodgeStar_hodgeStar o rfl rfl α
+  rw [mem_selfDualForms.1 hα, mem_selfDualForms.1 hα, (hk.mul hk).neg_one_pow] at h
+  linear_combination (norm := module) (2⁻¹ : ℝ) • h
+
+/-- **There is no nonzero anti-self-dual form in odd middle degree**: `⋆⋆α = -α` and `⋆α = -α`
+force `α = 0`. -/
+theorem antiSelfDualForms_eq_bot_of_odd (hk : Odd k) : antiSelfDualForms o = ⊥ := by
+  refine eq_bot_iff.2 fun α hα ↦ (Submodule.mem_bot ℝ).2 ?_
+  have h := hodgeStar_hodgeStar o rfl rfl α
+  rw [mem_antiSelfDualForms.1 hα, map_neg, mem_antiSelfDualForms.1 hα,
+    (hk.mul hk).neg_one_pow] at h
+  linear_combination (norm := module) (2⁻¹ : ℝ) • h
 
 /-! ### Pointwise orthogonality and the wedge square -/
 
