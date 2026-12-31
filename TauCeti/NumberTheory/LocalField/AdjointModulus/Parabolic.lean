@@ -37,7 +37,8 @@ here, and it can fail when `G` is not reductive, already for `P = G`.
 
 ## Main declarations
 
-* `TauCeti.LocalIntegration.modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_isParabolic`:
+* `TauCeti.LocalIntegration.
+    modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_baseChangeHopfIdeal_eq`:
   the modular character of `P(E)`, for a given `N`.
 * `TauCeti.LocalIntegration.
     modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical`:
@@ -66,7 +67,7 @@ variable {k E : Type u} [Field k] [Field E] [Algebra k E] [ValuativeRel E] [Topo
 characteristic is `|det (Ad p | Lie N)|_E`. Here `P` is a parabolic subgroup of a smooth connected
 affine group over a field `k` with a homomorphism to `E`, and `N` is a normal closed subgroup of `P`
 whose base change to an algebraic closure of `k` is the unipotent radical of `P` there. -/
-theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_isParabolic
+theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_baseChangeHopfIdeal_eq
     (hP : HopfIdeal.IsParabolic k G.obj P)
     (hG : geometricallyConnectedCommHopfAlgProperty k G.obj)
     {N : HopfIdeal k (FiniteTypeCommHopfAlgCat.quotient G P)} (hN : N.IsNormal)
@@ -94,7 +95,7 @@ theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical
       (normalizedAbsoluteValue E (LinearMap.det
         ((FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
           (FiniteTypeCommHopfAlgCat.quotient G P)).adjointRepresentation E p)) : ℝ≥0) :=
-  modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_isParabolic hP hG _
+  modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_baseChangeHopfIdeal_eq hP hG _
     (FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_perfectField _) p
 
 end TauCeti.LocalIntegration
