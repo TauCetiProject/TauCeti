@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FreeModule.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Projective
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Basis
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ScalarExtension
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
+public import TauCeti.Algebra.Module.Equiv.AutCongr
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
@@ -20,8 +23,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 Let `R` be a commutative ring and `V` a finite projective `R`-module. The *general linear group
 scheme* `GL(V)` is the affine group scheme over `R` whose points over a commutative `R`-algebra `A`
-are the `A`-linear automorphisms of `A ⊗[R] V`. For `V` free it is
-`TauCeti.GeneralLinear.FreeModule.groupScheme` (`TauCeti.GeneralLinear.ProjectiveModule.isoOfFree`).
+are the `A`-linear automorphisms of `A ⊗[R] V`. No basis of `V` enters this description. A basis of
+`V` with `n` elements, if there is one, identifies `GL(V)` with the matrix group scheme `GLₙ`
+(`TauCeti.GeneralLinear.ProjectiveModule.isoOfBasis`).
 
 The module `V` is a retract of some `Rⁿ`, say by `i : V → Rⁿ` and `r : Rⁿ → V` with `r ∘ i = 1`. An
 automorphism of `A ⊗[R] V` extends to one of `A ⊗[R] Rⁿ` by the identity on the kernel of `r`
@@ -34,11 +38,15 @@ the points only.
 ## Main declarations
 
 * `TauCeti.GeneralLinear.ProjectiveModule.coordinateHopfAlgebra` and
-  `TauCeti.GeneralLinear.ProjectiveModule.groupScheme`: the group scheme `GL(V)`.
+  `TauCeti.GeneralLinear.ProjectiveModule.groupScheme`: the group scheme `GL(V)`, which is of finite
+  type over `R` (`algebraFiniteType_coordinateHopfAlgebra`).
 * `TauCeti.GeneralLinear.ProjectiveModule.pointsMulEquiv`: its points over `A` are the automorphisms
   of `A ⊗[R] V`, naturally in `A` (`pointsMulEquiv_mapValue_rTensor`).
-* `TauCeti.GeneralLinear.ProjectiveModule.isoOfFree`: the comparison with the general linear group
-  scheme of a finite free module.
+* `TauCeti.GeneralLinear.ProjectiveModule.pointsFunctorIso`: the isomorphism of its functor of
+  points with `TauCeti.GeneralLinear.scalarExtensionAutomorphismsFunctor`.
+* `TauCeti.GeneralLinear.ProjectiveModule.isoOfBasis` and
+  `TauCeti.GeneralLinear.ProjectiveModule.groupSchemeIsoOfBasis`: the comparison with `GLₙ` for a
+  basis of `V`.
 * `TauCeti.GeneralLinear.ProjectiveModule.congr`: transport along a linear equivalence, which is
   conjugation on points.
 
@@ -57,7 +65,7 @@ open CategoryTheory TensorProduct WithConv
 
 namespace TauCeti.GeneralLinear.ProjectiveModule
 
-universe u v v' v'' w t
+universe u v v' v'' w
 
 variable {R : Type u} [CommRing R] {V : Type v} [AddCommGroup V] [Module R V]
   [Module.Projective R V] [Module.Finite R V]
@@ -124,26 +132,32 @@ private theorem mem_extendSubgroup_iff
       ext v : 3; simpa using (h (Pi.single v 1)).2
   exact fun x ↦ ⟨LinearMap.congr_fun h1 x, LinearMap.congr_fun h2 x⟩
 
-/-! ### The equations of `GL(V)` in `GL(Rⁿ)` -/
+/-! ### The equations of `GL(V)` in `GLₙ` -/
 
-/-- The automorphism of the generic point of `GL(Rⁿ)`. -/
+/-- The points of `GLₙ` as the automorphisms of `A ⊗[R] Rⁿ`, through the standard basis. -/
+private noncomputable abbrev ambientPointsMulEquiv :
+    HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R (size R V))
+        (CommAlgCat.of R A) ≃* ((A ⊗[R] Ambient R V) ≃ₗ[A] (A ⊗[R] Ambient R V)) :=
+  pointsMulEquivOfBasis (Pi.basisFun R (Fin (size R V))) A
+
+/-- The automorphism of the generic point of `GLₙ`. -/
 private noncomputable def genericAut :
-    (FreeModule.coordinateHopfAlgebra R (Ambient R V) ⊗[R] Ambient R V)
-      ≃ₗ[FreeModule.coordinateHopfAlgebra R (Ambient R V)]
-        (FreeModule.coordinateHopfAlgebra R (Ambient R V) ⊗[R] Ambient R V) :=
-  FreeModule.pointsMulEquiv R (Ambient R V) (FreeModule.coordinateHopfAlgebra R (Ambient R V))
+    (GeneralLinear.coordinateHopfAlgebra R (size R V) ⊗[R] Ambient R V)
+      ≃ₗ[GeneralLinear.coordinateHopfAlgebra R (size R V)]
+        (GeneralLinear.coordinateHopfAlgebra R (size R V) ⊗[R] Ambient R V) :=
+  ambientPointsMulEquiv R V (GeneralLinear.coordinateHopfAlgebra R (size R V))
     (toConv (AlgHom.id R _))
 
 /-- The differences of the two sides of the equations of `mem_extendSubgroup_iff`, for the generic
 point. -/
 private noncomputable def equation (v : Ambient R V) :
-    Bool → FreeModule.coordinateHopfAlgebra R (Ambient R V) ⊗[R] Ambient R V
+    Bool → GeneralLinear.coordinateHopfAlgebra R (size R V) ⊗[R] Ambient R V
   | true => genericAut R V (1 ⊗ₜ compl R V v) - 1 ⊗ₜ compl R V v
   | false => (compl R V).baseChange _ (genericAut R V (1 ⊗ₜ v)) - 1 ⊗ₜ compl R V v
 
 /-- The ideal of the coordinates of the equations. -/
 private noncomputable def equationIdeal :
-    Ideal (FreeModule.coordinateHopfAlgebra R (Ambient R V)) :=
+    Ideal (GeneralLinear.coordinateHopfAlgebra R (size R V)) :=
   Ideal.span (Set.range fun x : Ambient R V × Bool × Fin (size R V) ↦
     ((Pi.basisFun R (Fin (size R V))).baseChange _).repr (equation R V x.1 x.2.1) x.2.2)
 
@@ -151,18 +165,19 @@ variable {R V A} in
 /-- A point kills the ideal of the equations exactly when its automorphism is extended from
 `A ⊗[R] V`. -/
 private theorem equationIdeal_le_ker_iff
-    (p : HopfAlgebra.points (R := R) (H := FreeModule.coordinateHopfAlgebra R (Ambient R V))
+    (p : HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R (size R V))
       (CommAlgCat.of R A)) :
     equationIdeal R V ≤ RingHom.ker
-        (p.ofConv : FreeModule.coordinateHopfAlgebra R (Ambient R V) →+* A) ↔
-      FreeModule.pointsMulEquiv R (Ambient R V) A p ∈ extendSubgroup R V A := by
-  have hp : AlgHom.mapValue (H := FreeModule.coordinateHopfAlgebra R (Ambient R V)) p.ofConv
+        (p.ofConv : GeneralLinear.coordinateHopfAlgebra R (size R V) →+* A) ↔
+      ambientPointsMulEquiv R V A p ∈ extendSubgroup R V A := by
+  have hp : AlgHom.mapValue (H := GeneralLinear.coordinateHopfAlgebra R (size R V)) p.ofConv
       (toConv (AlgHom.id R _)) = p := by
     rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
   have hg (v : Ambient R V) : p.ofConv.toLinearMap.rTensor (Ambient R V)
-      (genericAut R V (1 ⊗ₜ v)) = FreeModule.pointsMulEquiv R (Ambient R V) A p (1 ⊗ₜ v) := by
-    rw [genericAut, ← FreeModule.pointsMulEquiv_mapValue_one_tmul, hp]
-  have hz (z : FreeModule.coordinateHopfAlgebra R (Ambient R V) ⊗[R] Ambient R V) :
+      (genericAut R V (1 ⊗ₜ v)) = ambientPointsMulEquiv R V A p (1 ⊗ₜ v) := by
+    rw [genericAut, ← pointsMulEquivOfBasis_mapValue_rTensor, hp, LinearMap.rTensor_tmul,
+      AlgHom.toLinearMap_apply, map_one]
+  have hz (z : GeneralLinear.coordinateHopfAlgebra R (size R V) ⊗[R] Ambient R V) :
       (∀ j, p.ofConv (((Pi.basisFun R (Fin (size R V))).baseChange _).repr z j) = 0) ↔
         p.ofConv.toLinearMap.rTensor (Ambient R V) z = 0 := by
     rw [← ((Pi.basisFun R (Fin (size R V))).baseChange A).repr.map_eq_zero_iff, Finsupp.ext_iff]
@@ -174,12 +189,12 @@ private theorem equationIdeal_le_ker_iff
     hz, equation, map_sub, hg, sub_eq_zero, LinearMap.rTensor_baseChange]
   simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one, and_comm]
 
-/-- The Hopf ideal of `GL(V)` in the coordinate Hopf algebra of `GL(Rⁿ)`. -/
+/-- The Hopf ideal of `GL(V)` in the coordinate Hopf algebra of `GLₙ`. -/
 private noncomputable def ambientHopfIdeal :
-    HopfIdeal R (FreeModule.coordinateHopfAlgebra R (Ambient R V)) :=
+    HopfIdeal R (GeneralLinear.coordinateHopfAlgebra R (size R V)) :=
   HopfIdeal.ofIdealOfPointsSubgroup (equationIdeal R V)
     (fun A ↦ (extendSubgroup R V A).comap
-      (FreeModule.pointsMulEquiv R (Ambient R V) A).toMonoidHom)
+      (ambientPointsMulEquiv R V A).toMonoidHom)
     fun _ p ↦ (equationIdeal_le_ker_iff p).symm
 
 private theorem ambientHopfIdeal_toIdeal : (ambientHopfIdeal R V).toIdeal = equationIdeal R V :=
@@ -187,10 +202,10 @@ private theorem ambientHopfIdeal_toIdeal : (ambientHopfIdeal R V).toIdeal = equa
 
 variable {R V A} in
 private theorem mem_quotientPointsSubgroup_ambientHopfIdeal_iff
-    (p : HopfAlgebra.points (R := R) (H := FreeModule.coordinateHopfAlgebra R (Ambient R V))
+    (p : HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R (size R V))
       (CommAlgCat.of R A)) :
     p ∈ CommHopfAlgCat.quotientPointsSubgroup _ (ambientHopfIdeal R V) (CommAlgCat.of R A) ↔
-      FreeModule.pointsMulEquiv R (Ambient R V) A p ∈ extendSubgroup R V A := by
+      ambientPointsMulEquiv R V A p ∈ extendSubgroup R V A := by
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, ambientHopfIdeal_toIdeal]
   exact equationIdeal_le_ker_iff p
 
@@ -201,10 +216,17 @@ end Retract
 variable (R V) in
 /-- **The coordinate Hopf algebra of `GL(V)`**, for a finite projective module `V`. Its points over
 `A` are the automorphisms of `A ⊗[R] V` (`pointsMulEquiv`). It is defined as a quotient of the
-coordinate Hopf algebra of the general linear group of a free module of which `V` is a retract, but
-does not depend on this choice. -/
+coordinate Hopf algebra of `GLₙ`, for `Rⁿ` a free module of which `V` is a retract, but does not
+depend on this choice. -/
 noncomputable def coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   CommHopfAlgCat.quotient _ (ambientHopfIdeal R V)
+
+variable (R V) in
+/-- **`GL(V)` is of finite type** over the base ring. -/
+instance algebraFiniteType_coordinateHopfAlgebra :
+    Algebra.FiniteType R (coordinateHopfAlgebra R V) := by
+  unfold coordinateHopfAlgebra
+  infer_instance
 
 variable (R V) in
 /-- **The general linear group scheme `GL(V)`** of a finite projective module. -/
@@ -219,16 +241,16 @@ noncomputable def pointsMulEquiv (A : Type w) [CommRing A] [Algebra R A] :
     HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A) ≃*
       ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) :=
   (CommHopfAlgCat.quotientPointsMulEquivOfMemIff _ (ambientHopfIdeal R V)
-      (FreeModule.pointsMulEquiv R (Ambient R V) A) (extendSubgroup R V A)
+      (ambientPointsMulEquiv R V A) (extendSubgroup R V A)
       mem_quotientPointsSubgroup_ambientHopfIdeal_iff).trans
     (LinearEquiv.autEquivOfRetract (baseChange_retr_comp_incl R V A)).symm
 
 /-- The automorphism of a point of `GL(V)` extends to that of the corresponding point of
-`GL(Rⁿ)`. -/
+`GLₙ`. -/
 private theorem autOfRetract_pointsMulEquiv (A : Type w) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A)) :
     LinearEquiv.autOfRetract (baseChange_retr_comp_incl R V A) (pointsMulEquiv R V A p) =
-      FreeModule.pointsMulEquiv R (Ambient R V) A
+      ambientPointsMulEquiv R V A
         (CommHopfAlgCat.quotientPointsHom _ (ambientHopfIdeal R V) (CommAlgCat.of R A) p) := by
   rw [← LinearEquiv.coe_autEquivOfRetract]
   -- `pointsMulEquiv` is by definition the composite of the points of the quotient with the inverse
@@ -237,13 +259,13 @@ private theorem autOfRetract_pointsMulEquiv (A : Type w) [CommRing A] [Algebra R
     (CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff _ _ _ _
       mem_quotientPointsSubgroup_ambientHopfIdeal_iff p)
 
-/-- A point of `GL(V)` acts on `A ⊗[R] V` through the action of the corresponding point of `GL(Rⁿ)`
+/-- A point of `GL(V)` acts on `A ⊗[R] V` through the action of the corresponding point of `GLₙ`
 on `A ⊗[R] Rⁿ`. -/
 private theorem pointsMulEquiv_apply_eq (A : Type w) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A))
     (x : A ⊗[R] V) :
     pointsMulEquiv R V A p x = (retr R V).baseChange A
-      (FreeModule.pointsMulEquiv R (Ambient R V) A
+      (ambientPointsMulEquiv R V A
         (CommHopfAlgCat.quotientPointsHom _ (ambientHopfIdeal R V) (CommAlgCat.of R A) p)
         ((incl R V).baseChange A x)) := by
   rw [← autOfRetract_pointsMulEquiv, LinearEquiv.apply_autOfRetract_apply]
@@ -260,8 +282,8 @@ theorem pointsMulEquiv_mapValue_rTensor {A : Type w} [CommRing A] [Algebra R A]
         (φ.toLinearMap.rTensor V x) =
       φ.toLinearMap.rTensor V (pointsMulEquiv R V A p x) := by
   rw [pointsMulEquiv_apply_eq, pointsMulEquiv_apply_eq, LinearMap.rTensor_baseChange,
-    ← FreeModule.pointsMulEquiv_mapValue_rTensor, LinearMap.rTensor_baseChange]
-  exact congrArg (fun y ↦ (retr R V).baseChange B (FreeModule.pointsMulEquiv R (Ambient R V) B y _))
+    ← pointsMulEquivOfBasis_mapValue_rTensor, LinearMap.rTensor_baseChange]
+  exact congrArg (fun y ↦ (retr R V).baseChange B (ambientPointsMulEquiv R V B y _))
     (CommHopfAlgCat.mapValue_quotientPointsHom _ (ambientHopfIdeal R V) φ p).symm
 
 /-- The image of a point of `GL(V)` along `φ : A →ₐ[R] B`, on a vector `v` of `V`. -/
@@ -296,6 +318,9 @@ noncomputable def pointsFunctorIso (V : Type u) [AddCommGroup V] [Module R V]
   NatIso.ofComponents (fun A ↦ ((pointsMulEquiv R V A).trans
       (LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[R] V)).symm).toGrpIso) fun φ ↦ by
     ext p
+    -- By definition, `HopfAlgebra.pointsFunctor` and `scalarExtensionAutomorphismsFunctor` send `φ`
+    -- to `AlgHom.mapValue φ.hom` and `mapScalarExtensionAutomorphisms φ`, and a composite in
+    -- `GrpCat` with a `MulEquiv.toGrpIso` evaluates to the composite of the functions.
     exact (generalLinearEquiv_symm_pointsMulEquiv_mapValue φ.hom p).trans <| Units.ext <|
       (Module.End.mapValueGL_coe φ.hom _).trans (val_mapScalarExtensionAutomorphisms φ _).symm
 
@@ -321,74 +346,75 @@ theorem pointsFunctorIso_inv_app_apply (V : Type u) [AddCommGroup V] [Module R V
         (LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[R] V) g) :=
   (rfl)
 
-/-! ### Comparison with the free case -/
+/-! ### Comparison with `GLₙ` -/
 
-section Free
+section Basis
 
-variable [Module.Free R V]
+variable {n : ℕ} (b : Module.Basis (Fin n) R V)
 
-/-- Points of the two general linear groups of a free module with the same automorphism still have
-the same automorphism after changing the value algebra. -/
-private theorem pointsMulEquiv_mapValue_eq_free {A B : Type*} [CommRing A] [Algebra R A]
+/-- Points of `GL(V)` and `GLₙ` with the same automorphism still have the same automorphism after
+changing the value algebra. -/
+private theorem pointsMulEquiv_mapValue_eq_ofBasis {A B : Type*} [CommRing A] [Algebra R A]
     [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
     (x : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A))
-    (y : HopfAlgebra.points (R := R) (H := FreeModule.coordinateHopfAlgebra R V)
+    (y : HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R n)
       (CommAlgCat.of R A))
-    (h : pointsMulEquiv R V A x = FreeModule.pointsMulEquiv R V A y) :
+    (h : pointsMulEquiv R V A x = pointsMulEquivOfBasis b A y) :
     pointsMulEquiv R V B (AlgHom.mapValue (H := coordinateHopfAlgebra R V) φ x) =
-      FreeModule.pointsMulEquiv R V B
-        (AlgHom.mapValue (H := FreeModule.coordinateHopfAlgebra R V) φ y) := by
+      pointsMulEquivOfBasis b B
+        (AlgHom.mapValue (H := GeneralLinear.coordinateHopfAlgebra R n) φ y) := by
   refine LinearEquiv.eq_of_forall_apply_rTensor (pointsMulEquiv_mapValue_rTensor φ x) ?_
   rw [h]
-  exact FreeModule.pointsMulEquiv_mapValue_rTensor φ y
+  exact pointsMulEquivOfBasis_mapValue_rTensor b φ y
 
-variable (R V) in
-/-- **For a finite free module `V`, the two constructions of `GL(V)` agree**, on coordinate Hopf
-algebras. The isomorphism matches the points with the same action on `A ⊗[R] V`
-(`freePointsMulEquiv_comp_isoOfFree_hom`). -/
-noncomputable def isoOfFree :
-    FreeModule.coordinateHopfAlgebra R V ≅ coordinateHopfAlgebra R V :=
+/-- **`GL(V)` in a basis.** For every basis `b` of `V`, the coordinate Hopf algebra of `GLₙ` is
+isomorphic to that of `GL(V)`. The isomorphism matches the points with the same action on
+`A ⊗[R] V` (`pointsMulEquivOfBasis_comp_isoOfBasis_hom`). -/
+noncomputable def isoOfBasis :
+    GeneralLinear.coordinateHopfAlgebra R n ≅ coordinateHopfAlgebra R V :=
   CommHopfAlgCat.isoOfPoints (fun A ↦ (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V))
-    (fun A ↦ pointsMulEquiv R V A) (fun A ↦ FreeModule.pointsMulEquiv R V A)
-    fun φ ↦ pointsMulEquiv_mapValue_eq_free φ.hom
+    (fun A ↦ pointsMulEquiv R V A) (fun A ↦ pointsMulEquivOfBasis b A)
+    fun φ ↦ pointsMulEquiv_mapValue_eq_ofBasis b φ.hom
 
-/-- **The comparison with the free case preserves the action on `A ⊗[R] V`.** -/
+/-- **The comparison with `GLₙ` preserves the action on `A ⊗[R] V`**: a point of `GL(V)` and the
+point of `GLₙ` that it induces through the basis `b` are the same automorphism. -/
 @[simp]
-theorem freePointsMulEquiv_comp_isoOfFree_hom (A : Type w) [CommRing A] [Algebra R A]
+theorem pointsMulEquivOfBasis_comp_isoOfBasis_hom (A : Type w) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A)) :
-    FreeModule.pointsMulEquiv R V A (toConv (p.ofConv.comp ((isoOfFree R V).hom.hom :
-        FreeModule.coordinateHopfAlgebra R V →ₐ[R] coordinateHopfAlgebra R V))) =
+    pointsMulEquivOfBasis b A (toConv (p.ofConv.comp ((isoOfBasis b).hom.hom :
+        GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R V))) =
       pointsMulEquiv R V A p := by
-  unfold isoOfFree
+  unfold isoOfBasis
   exact CommHopfAlgCat.apply_comp_isoOfPoints_hom _ _ _
-    (fun φ ↦ pointsMulEquiv_mapValue_eq_free φ.hom) (pointsMulEquiv R V A)
-    (FreeModule.pointsMulEquiv R V A) (fun _ φ ↦ pointsMulEquiv_mapValue_eq_free φ) p
+    (fun φ ↦ pointsMulEquiv_mapValue_eq_ofBasis b φ.hom) (pointsMulEquiv R V A)
+    (pointsMulEquivOfBasis b A) (fun _ φ ↦ pointsMulEquiv_mapValue_eq_ofBasis b φ) p
 
-/-- The point of `GL(V)` induced by a point of the general linear group of the free module `V` has
-the same action on `A ⊗[R] V`. -/
+/-- **The point of `GL(V)` induced by a matrix**: through the basis `b`, a point of `GLₙ` induces
+the point of `GL(V)` with the same action on `A ⊗[R] V`. -/
 @[simp]
-theorem pointsMulEquiv_comp_isoOfFree_inv (A : Type w) [CommRing A] [Algebra R A]
-    (x : HopfAlgebra.points (R := R) (H := FreeModule.coordinateHopfAlgebra R V)
+theorem pointsMulEquiv_comp_isoOfBasis_inv (A : Type w) [CommRing A] [Algebra R A]
+    (x : HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R n)
       (CommAlgCat.of R A)) :
-    pointsMulEquiv R V A (toConv (x.ofConv.comp ((isoOfFree R V).inv.hom :
-        coordinateHopfAlgebra R V →ₐ[R] FreeModule.coordinateHopfAlgebra R V))) =
-      FreeModule.pointsMulEquiv R V A x :=
-  (freePointsMulEquiv_comp_isoOfFree_hom A _).symm.trans
-    (congrArg _ (CommHopfAlgCat.toConv_comp_inv_comp_hom (isoOfFree R V) x))
+    pointsMulEquiv R V A (toConv (x.ofConv.comp ((isoOfBasis b).inv.hom :
+        coordinateHopfAlgebra R V →ₐ[R] GeneralLinear.coordinateHopfAlgebra R n))) =
+      pointsMulEquivOfBasis b A x :=
+  (pointsMulEquivOfBasis_comp_isoOfBasis_hom b A _).symm.trans
+    (congrArg _ (CommHopfAlgCat.toConv_comp_inv_comp_hom (isoOfBasis b) x))
 
-variable (R V) in
-/-- **For a finite free module `V`, the two group schemes `GL(V)` agree.** -/
-noncomputable def groupSchemeIsoOfFree : groupScheme R V ≅ FreeModule.groupScheme R V :=
-  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (isoOfFree R V).op
+/-- **`GL(V)` is the matrix group scheme `GLₙ` through every basis** `b` of `V`. -/
+noncomputable def groupSchemeIsoOfBasis : groupScheme R V ≅ GeneralLinear.groupScheme R n :=
+  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (isoOfBasis b).op ≪≫
+    eqToIso (groupScheme_def R n).symm
 
-variable (R V) in
-/-- The comparison of group schemes is the spectrum of the comparison of coordinate algebras. -/
-theorem groupSchemeIsoOfFree_def :
-    groupSchemeIsoOfFree R V =
-      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (isoOfFree R V).op :=
+/-- The comparison of group schemes is the spectrum of the comparison of coordinate algebras,
+followed by the presentation of `GLₙ` as a spectrum. -/
+theorem groupSchemeIsoOfBasis_def :
+    groupSchemeIsoOfBasis b =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (isoOfBasis b).op ≪≫
+        eqToIso (groupScheme_def R n).symm :=
   (rfl)
 
-end Free
+end Basis
 
 /-! ### Transport along linear equivalences -/
 
@@ -444,7 +470,7 @@ theorem congr_refl : congr (.refl R V) = Iso.refl (coordinateHopfAlgebra R V) :=
     (fun A ↦ (pointsMulEquiv R V A).injective) fun A p ↦ by
       have h := autCongr_pointsMulEquiv_comp_congr_hom (.refl R V) A p
       rw [LinearEquiv.baseChange_refl, LinearEquiv.autCongr_refl, MulEquiv.refl_apply] at h
-      exact h
+      rw [h, Iso.refl_hom, CommHopfAlgCat.toConv_comp_id_hom]
 
 /-- Transport respects composition of linear equivalences. -/
 @[simp]

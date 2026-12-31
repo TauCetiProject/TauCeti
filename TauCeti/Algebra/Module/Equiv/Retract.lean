@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Equiv.Basic
-public import Mathlib.Algebra.Module.LinearMap.End
-public import Mathlib.Algebra.Module.Submodule.LinearMap
 
 /-!
 # Automorphisms of a retract
@@ -121,5 +119,14 @@ noncomputable def autEquivOfRetract : (M ≃ₗ[R] M) ≃* (autOfRetract h).rang
 theorem coe_autEquivOfRetract (g : M ≃ₗ[R] M) :
     (autEquivOfRetract h g : N ≃ₗ[R] N) = autOfRetract h g :=
   (rfl)
+
+/-- The inverse of `autEquivOfRetract` restricts an extended automorphism to `M`: it is `r ∘ f ∘ i`.
+-/
+@[simp]
+theorem autEquivOfRetract_symm_apply (f : (autOfRetract h).range) (m : M) :
+    (autEquivOfRetract h).symm f m = r ((f : N ≃ₗ[R] N) (i m)) := by
+  obtain ⟨g, rfl⟩ := (autEquivOfRetract h).surjective f
+  have h' (m : M) : r (i m) = m := LinearMap.congr_fun h m
+  rw [MulEquiv.symm_apply_apply, coe_autEquivOfRetract, apply_autOfRetract_apply, h']
 
 end LinearEquiv
