@@ -223,16 +223,31 @@ def _root_.Matrix.GeneralLinearGroup.torus3Homeomorph (A : GL (Fin 3) ℤ) :
 theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_eq_toHomeomorph (A : GL (Fin 3) ℤ) :
     A.torus3Homeomorph = (torus3Diffeomorph ω A).toHomeomorph := (rfl)
 
+@[simp]
 theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_apply (A : GL (Fin 3) ℤ)
     (x : UnitAddCircle × (UnitAddCircle × UnitAddCircle)) :
     A.torus3Homeomorph x = torus3Map A x :=
   congrFun (coe_torus3Diffeomorph ω A) x
 
+@[simp]
 theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_symm (A : GL (Fin 3) ℤ) :
     A.torus3Homeomorph.symm = A⁻¹.torus3Homeomorph := by
   ext x : 1
   exact (congrFun (coe_torus3Diffeomorph_symm ω A) x).trans
     (A⁻¹.torus3Homeomorph_apply x).symm
+
+-- Cancel before the evaluation rules expand the inner map into three coordinates.
+@[simp↓]
+theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_symm_apply_apply (A : GL (Fin 3) ℤ)
+    (x : UnitAddCircle × (UnitAddCircle × UnitAddCircle)) :
+    A.torus3Homeomorph.symm (A.torus3Homeomorph x) = x :=
+  A.torus3Homeomorph.symm_apply_apply x
+
+@[simp↓]
+theorem _root_.Matrix.GeneralLinearGroup.torus3Homeomorph_apply_symm_apply (A : GL (Fin 3) ℤ)
+    (x : UnitAddCircle × (UnitAddCircle × UnitAddCircle)) :
+    A.torus3Homeomorph (A.torus3Homeomorph.symm x) = x :=
+  A.torus3Homeomorph.apply_symm_apply x
 
 /-! ### The action on the fundamental group -/
 
