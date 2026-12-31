@@ -30,7 +30,12 @@ There is a unique pairing between the Jacquet modules of `V` along `U(λ)(E)` an
 `U(-λ)(E)` such that `⟨λ(t) v, f⟩ = f (λ(t) v)` for all `v` and `f` and all sufficiently small `t`.
 It is nondegenerate and invariant under `Z(λ)(E)`. Uniqueness holds over noetherian rings and does
 not need this assumption on the Jacquet module. The statement does not refer to a choice of
-uniformizer.
+uniformizer. By uniqueness the pairing is `Representation.IntertwiningMap.casselmanPairing` for
+`λ(ϖ)`, for every element `ϖ ≠ 0` of the maximal ideal, and the corresponding identification of the
+Jacquet module of `V^∨` with the smooth dual of that of `V` is
+`Representation.IntertwiningMap.casselmanEquiv`. Their hypotheses are supplied by
+`BialgHom.isClosed_levi`, `BialgHom.pointsHom_mem_center_levi` and
+`TauCeti.Cocharacter.hasCofinalContractingLevels_unipotent`.
 
 ## Main results
 
