@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product.Basic
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.MaximalProP
+import TauCeti.Algebra.GroupAction.Trivial
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.MaximalNilpotentQuotient
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Product
 
@@ -64,26 +66,15 @@ universe uG uQ uM uA uP
 
 /-! ### Cup products of characters as inflated classes -/
 
-/-- The trivial action of `Multiplicative W` on an additive commutative group. -/
-private abbrev trivialAction (W X : Type*) [AddCommGroup W] [AddCommGroup X] :
-    DistribMulAction (Multiplicative W) X where
-  smul _ z := z
-  one_smul _ := rfl
-  mul_smul _ _ _ := rfl
-  smul_zero _ := rfl
-  smul_add _ _ _ := rfl
+attribute [local instance] trivialDistribMulAction
 
-attribute [local instance] trivialAction
+/-- The trivial action `TauCeti.trivialDistribMulAction` of `Multiplicative W` is continuous. -/
+private theorem continuousSMul_trivialDistribMulAction (W X : Type*) [AddMonoid W]
+    [TopologicalSpace W] [AddMonoid X] [TopologicalSpace X] :
+    ContinuousSMul (Multiplicative W) X :=
+  continuousSMul_of_forall_smul_eq_self trivialDistribMulAction_smul
 
-private theorem trivialAction_smul {W X : Type*} [AddCommGroup W] [AddCommGroup X]
-    (w : Multiplicative W) (z : X) : w • z = z :=
-  rfl
-
-private theorem continuousSMul_trivialAction (W X : Type*) [AddCommGroup W] [TopologicalSpace W]
-    [AddCommGroup X] [TopologicalSpace X] : ContinuousSMul (Multiplicative W) X :=
-  ⟨continuous_snd⟩
-
-attribute [local instance] continuousSMul_trivialAction
+attribute [local instance] continuousSMul_trivialDistribMulAction
 
 section Coordinates
 
@@ -109,12 +100,12 @@ coordinates; and the cup product of their inflations along `f : G → Q` is the 
 private theorem exists_explicitMap2_eq_explicitCup11 (f : G →ₜ* Q) (x : H1 Q M) (y : H1 Q A) :
     ∃ (ρ : Q →ₜ* Multiplicative (M × A)) (c : H2 (Multiplicative (M × A)) P),
       explicitMap2 _ P G P (ρ.comp f) (.id P) continuous_id
-          (fun g z ↦ by simp [trivialAction_smul, htGP]) c =
+          (fun g z ↦ by simp [htGP]) c =
         explicitCup11 G M A P μ hμ (fun g m x ↦ by rw [htGM, htGA, htGP])
           (explicitMap1 Q M G M f (.id M) continuous_id (fun g m ↦ by simp [htQM, htGM]) x)
           (explicitMap1 Q A G A f (.id A) continuous_id (fun g x ↦ by simp [htQA, htGA]) y) ∧
       explicitMap2 _ P Q P ρ (.id P) continuous_id
-          (fun q z ↦ by simp [trivialAction_smul, htQP]) c =
+          (fun q z ↦ by simp [htQP]) c =
         explicitCup11 Q M A P μ hμ (fun q m x ↦ by rw [htQM, htQA, htQP]) x y := by
   induction x using QuotientAddGroup.induction_on with
   | _ a =>
@@ -125,23 +116,24 @@ private theorem exists_explicitMap2_eq_explicitCup11 (f : G →ₜ* Q) (x : H1 Q
       rw [map_mul_of_smul_eq_self_of_mem_Z1 a.property (htQM q),
         map_mul_of_smul_eq_self_of_mem_Z1 b.property (htQA q), ← ofAdd_add, Prod.mk_add_mk],
       continuous_ofAdd.comp ((mem_Z1_iff.1 a.property).1.prodMk (mem_Z1_iff.1 b.property).1)⟩
-  -- The two coordinate characters of `M × A`, and their cup product.
+  -- The two coordinate characters of `M × A`, and their cup product. For the trivial action
+  -- their cocycle identities are commutativity of addition.
   let a₀ : Z1 (Multiplicative (M × A)) M :=
     ⟨fun w ↦ (toAdd w).1, mem_Z1_iff.2 ⟨continuous_fst.comp continuous_toAdd,
-      fun _ _ ↦ add_comm _ _⟩⟩
+      fun v w ↦ by simp [add_comm]⟩⟩
   let b₀ : Z1 (Multiplicative (M × A)) A :=
     ⟨fun w ↦ (toAdd w).2, mem_Z1_iff.2 ⟨continuous_snd.comp continuous_toAdd,
-      fun _ _ ↦ add_comm _ _⟩⟩
+      fun v w ↦ by simp [add_comm]⟩⟩
   have hc : explicitMap2 _ P Q P ρ (.id P) continuous_id
-      (fun q z ↦ by simp [trivialAction_smul, htQP])
+      (fun q z ↦ by simp [htQP])
       (explicitCup11 _ M A P μ hμ (fun _ _ _ ↦ rfl) (a₀ : H1 _ M) (b₀ : H1 _ A)) =
       explicitCup11 Q M A P μ hμ (fun q m x ↦ by rw [htQM, htQA, htQP]) (a : H1 Q M)
         (b : H1 Q A) := by
     rw [explicitMap2_explicitCup11 _ M A P μ hμ (fun _ _ _ ↦ rfl) Q M A P μ hμ
       (fun q m x ↦ by rw [htQM, htQA, htQP]) ρ (.id M) (.id A) (.id P) continuous_id continuous_id
-      continuous_id (fun q m ↦ by simp [trivialAction_smul, htQM])
-      (fun q x ↦ by simp [trivialAction_smul, htQA])
-      (fun q z ↦ by simp [trivialAction_smul, htQP]) (fun _ _ ↦ rfl), explicitMap1_mk,
+      continuous_id (fun q m ↦ by simp [htQM])
+      (fun q x ↦ by simp [htQA])
+      (fun q z ↦ by simp [htQP]) (fun _ _ ↦ rfl), explicitMap1_mk,
       explicitMap1_mk]
     congr 3 <;> ext q <;> exact cocyclesMap1_apply _ _ _ _ ρ _ continuous_id _ _ q
   refine ⟨ρ, _, ?_, hc⟩
@@ -149,7 +141,7 @@ private theorem exists_explicitMap2_eq_explicitCup11 (f : G →ₜ* Q) (x : H1 Q
     hμ (fun g m x ↦ by rw [htGM, htGA, htGP]) f (.id M) (.id A) (.id P) continuous_id
     continuous_id continuous_id _ _ (fun g z ↦ by simp [htQP, htGP]) (fun _ _ ↦ rfl), ← hc]
   exact DFunLike.congr_fun (explicitMap2_comp _ P Q P ρ (.id P) continuous_id
-    (fun q z ↦ by simp [trivialAction_smul, htQP]) G P f (.id P) continuous_id
+    (fun q z ↦ by simp [htQP]) G P f (.id P) continuous_id
     (fun g z ↦ by simp [htQP, htGP])) _
 
 end Coordinates
@@ -202,7 +194,7 @@ theorem explicitCup11_explicitMap1_maximalNilpotentQuotient_eq_zero_iff [T1Space
     ⟨maximalNilpotentQuotient.mk n G, maximalNilpotentQuotient.continuous_mk n G⟩ x y
   rw [← hG, ← hQ]
   exact explicitMap2_comp_maximalNilpotentQuotient_eq_zero_iff
-    (CommGroup.nilpotencyClass_le_one.trans_lt hn) trivialAction_smul htGP htQP ρ c
+    (CommGroup.nilpotencyClass_le_one.trans_lt hn) trivialDistribMulAction_smul htGP htQP ρ c
 
 end Nilpotent
 
@@ -256,7 +248,7 @@ theorem explicitCup11_explicitMap1_maximalProPQuotient_maximalNilpotentQuotient_
   rw [← hG, ← hQ]
   exact explicitMap2_comp_maximalProPQuotient_maximalNilpotentQuotient_eq_zero_iff
     ((hM.prod hA).of_equiv (ContinuousMulEquiv.prodMultiplicative M A).symm) hP
-    (CommGroup.nilpotencyClass_le_one.trans_lt hn) trivialAction_smul htGP htQP ρ c
+    (CommGroup.nilpotencyClass_le_one.trans_lt hn) trivialDistribMulAction_smul htGP htQP ρ c
 
 end ProP
 

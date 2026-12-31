@@ -75,6 +75,10 @@ private theorem exists_factorSet_forall_explicitMap2_eq_zero_iff
         explicitMap2 B P H P φ (.id P) continuous_id (fun h z ↦ by simp [htB, htH]) c = 0 ↔
           ∃ x : H → P, Continuous x ∧
             ∀ h k : H, x h + x k - x (h * k) = toAdd (α (φ h, φ k)) := by
+  -- `Additive (Multiplicative P)` is `P` with the same group, topology and action instances, so
+  -- the factor-set statements for the multiplicative coefficients `Multiplicative P` apply to
+  -- `c : H2 B P` as they stand; `key.trans` below uses this again to read `explicitMap2` on
+  -- `Additive (Multiplicative P)` as `explicitMap2` on `P`.
   obtain ⟨α, hα, hc⟩ := exists_contCohomologyClass_eq (M := Multiplicative P) c
   refine ⟨α, hα, fun {H} _ _ _ _ _ φ htH ↦ ?_⟩
   have hφ (h : H) (z : Multiplicative P) : h • z = φ h • z :=
@@ -186,7 +190,7 @@ theorem explicitMap2_comp_maximalNilpotentQuotient_eq_zero_iff [ContinuousMul B]
       (isClosed_singleton.preimage (continuous_toAdd.comp (continuous_left.comp hL)))
   have hker : (⊤ : Subgroup G).lowerCentralSeries n ≤ L.ker := by
     rw [← Subgroup.map_eq_bot_iff, Subgroup.map_lowerCentralSeries, ← le_bot_iff,
-      ← α.top_lowerCentralSeries_extension_eq_bot (fun b z ↦ toAdd.injective (htB b _)) hn]
+      ← α.top_lowerCentralSeries_extension_eq_bot (fun b z ↦ toAdd.injective (by simp [htB])) hn]
     exact Subgroup.lowerCentralSeries_mono n le_top
   have hle : closedLowerCentralSeries G n ≤ L.ker :=
     ((closedLowerCentralSeries_le_iff hN).2 (le_inf
@@ -221,15 +225,14 @@ theorem explicitMap2_comp_maximalProPQuotient_maximalNilpotentQuotient_eq_zero_i
     ((maximalProPQuotient.mk_surjective p _).comp (maximalNilpotentQuotient.mk_surjective n G)) ρ
     (fun α hα L hL _ ↦ ?_) c
   -- The twisted product of `α` is a profinite pro-`p` group of class at most `n`.
-  have : ContinuousSMul B (Multiplicative P) :=
-    ⟨continuous_snd.congr fun q ↦ (toAdd.injective (htB q.1 _)).symm⟩
   have := Extension.isTopologicalGroup hα
   have hE : IsProP p α.Extension := α.groupExtension.isProP
     (by simpa only [groupExtension_inl] using continuous_inl α)
     (by simpa only [groupExtension_rightHom] using isOpenMap_rightHom α) hP hB
   obtain ⟨L', ⟨hL', hL'f⟩, -⟩ :=
     existsUnique_continuousMonoidHom_maximalProPQuotient_maximalNilpotentQuotient hE
-      (α.top_lowerCentralSeries_extension_eq_bot (fun b z ↦ toAdd.injective (htB b _)) hn) L hL
+      (α.top_lowerCentralSeries_extension_eq_bot (fun b z ↦ toAdd.injective (by simp [htB])) hn)
+      L hL
   exact ⟨L', hL', hL'f⟩
 
 end MaximalNilpotentQuotient
