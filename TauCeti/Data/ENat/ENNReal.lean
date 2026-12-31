@@ -55,10 +55,12 @@ theorem toENNReal_sum {ι : Type*} (s : Finset ι) (f : ι → ℕ∞) :
 
 /-- `WithTop ℕ` is `ℕ∞` with its own cast of `ℕ`, which the coercion to `ℝ≥0∞` sends to the cast
 of `ℕ` in `ℝ≥0∞`, as for `ℕ∞`. This is useful for `WithTop ℕ`-valued hitting times. -/
+@[simp]
 theorem toENNReal_natCast_withTop (n : ℕ) : ENat.toENNReal (n : WithTop ℕ) = n :=
   ENat.toENNReal_coe n
 
 /-- The coercion to `ℝ≥0∞` sends the top element of `WithTop ℕ`, that is of `ℕ∞`, to `⊤`. -/
+@[simp]
 theorem toENNReal_top_withTop : ENat.toENNReal (⊤ : WithTop ℕ) = ⊤ :=
   ENat.toENNReal_top
 

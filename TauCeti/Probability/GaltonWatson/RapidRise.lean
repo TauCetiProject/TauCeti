@@ -126,6 +126,18 @@ theorem tendsto_limsup_infinitePi_exists_le_forestHeight (hb : Tendsto b l atTop
       linarith [Nat.le_ceil (η * b i)]
   · exact Eventually.of_forall fun _ ↦ heε
 
+/-- On the time scale `A > 0`, the rescaled gap between finite times `i` and `k` in `WithTop ℕ` is
+less than `y > 0` if and only if `k - i < y A`. -/
+private theorem toENNReal_natCast_withTop_div_ofReal_sub_lt_iff (i k : ℕ) {A y : ℝ} (hA : 0 < A)
+    (hy : 0 < y) :
+    ENat.toENNReal (k : WithTop ℕ) / ENNReal.ofReal A -
+        ENat.toENNReal (i : WithTop ℕ) / ENNReal.ofReal A < ENNReal.ofReal y ↔
+      (k : ℝ) - i < y * A := by
+  rw [ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
+    ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
+    ← ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_lt_ofReal_iff hy, ← sub_div,
+    div_lt_iff₀ hA]
+
 /-- The gap after the `j`-th rise time above the threshold `m`, on the time scale `A`: it is shorter
 than `y` after a time before `T` with at most the probability that the height exceeds `m` within
 `y A` steps. For `A ≤ 0`, where division by `0` gives `⊤` or `0 / 0 = 0`, there is no short gap. -/
@@ -167,10 +179,7 @@ private theorem measure_forestRiseTime_gap_le (ν : Measure ℕ) [IsProbabilityM
         ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top,
         ENNReal.top_sub ENNReal.ofReal_ne_top] at hx'
       exact not_top_lt hx'
-    rw [hi, hk, ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
-      ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
-      ← ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_lt_ofReal_iff hy, ← sub_div,
-      div_lt_iff₀ hA] at hx'
+    rw [hi, hk, toENNReal_natCast_withTop_div_ofReal_sub_lt_iff _ _ hA hy] at hx'
     have hlt : (k : ℝ) < i + (⌊y * A⌋₊ + 1 : ℕ) := by
       push_cast
       linarith [Nat.lt_floor_add_one (y * A)]
@@ -205,10 +214,7 @@ private theorem exists_forestRiseTime_gap_lt {m j k : ℕ} {y : ℕ → ℕ} {A 
   · rw [hp, ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
       ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity), div_lt_iff₀ hA]
     nlinarith
-  · rw [hp, hq, ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
-      ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
-      ← ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_lt_ofReal_iff hx, ← sub_div,
-      div_lt_iff₀ hA]
+  · rw [hp, hq, toENNReal_natCast_withTop_div_ofReal_sub_lt_iff _ _ hA hx]
     linarith
 
 /-- **The rescaled height of a Galton–Watson forest rarely rises rapidly** (the proof of

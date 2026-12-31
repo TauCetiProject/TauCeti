@@ -14,7 +14,6 @@ import Mathlib.Analysis.Subadditive
 import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import TauCeti.Order.SuccPred.IntermediateValue
 import TauCeti.Probability.GaltonWatson.Forest
-import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.Process
 import TauCeti.Probability.GaltonWatson.Survival.Basic
 import TauCeti.Probability.Independence.ConvolutionPower
