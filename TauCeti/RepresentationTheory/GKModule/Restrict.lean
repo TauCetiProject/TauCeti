@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Faithful
 public import TauCeti.RepresentationTheory.GKModule.Hom
 
 /-!
@@ -59,7 +60,8 @@ variable {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W] [LieMo
   {M : GKModule Ad V} {N : GKModule Ad W}
 
 /-- **Restriction of a morphism along a morphism of pairs**: a morphism of `(𝔤, K)`-modules is, as
-the same map, a morphism of the restrictions. -/
+the same map, a morphism of the restrictions. On the Lie algebra side this is
+`LieModuleHom.compLieHom`. -/
 def restrict (f : M.Hom N) (φ : H →* K) (ψ : 𝔥 →ₗ⁅k⁆ 𝔤)
     (h : ∀ g X, ψ (β g X) = Ad (φ g) (ψ X)) :
     letI := LieRingModule.compLieHom V ψ
@@ -71,8 +73,7 @@ def restrict (f : M.Hom N) (φ : H →* K) (ψ : 𝔥 →ₗ⁅k⁆ 𝔤)
   letI := LieModule.compLieHom (R := k) V ψ
   letI := LieRingModule.compLieHom W ψ
   letI := LieModule.compLieHom (R := k) W ψ
-  { f.toLieModuleHom.toLinearMap with
-    map_lie' := fun {X v} ↦ by simp [LieRingModule.compLieHom_apply]
+  { toLieModuleHom := f.toLieModuleHom.compLieHom ψ
     map_ρ := fun g v ↦ by simp }
 
 /-- The restriction of a morphism is the same map. -/
@@ -84,7 +85,7 @@ theorem coe_restrict (f : M.Hom N) (φ : H →* K) (ψ : 𝔥 →ₗ⁅k⁆ 𝔤
     letI := LieRingModule.compLieHom W ψ
     letI := LieModule.compLieHom (R := k) W ψ
     ⇑(f.restrict φ ψ h) = f :=
-  (rfl)
+  f.toLieModuleHom.coe_compLieHom ψ
 
 /-- The restriction of the identity is the identity. -/
 @[simp]
@@ -93,8 +94,8 @@ theorem restrict_id (M : GKModule Ad V) (φ : H →* K) (ψ : 𝔥 →ₗ⁅k⁆
     letI := LieRingModule.compLieHom V ψ
     letI := LieModule.compLieHom (R := k) V ψ
     (Hom.id M).restrict φ ψ h = Hom.id (M.restrict φ ψ h) :=
-    let := LieRingModule.compLieHom V ψ
-    let := LieModule.compLieHom (R := k) V ψ
+  let := LieRingModule.compLieHom V ψ
+  let := LieModule.compLieHom (R := k) V ψ
   Hom.ext fun _ ↦ by simp
 
 /-- Restriction is compatible with the composition of morphisms. -/
