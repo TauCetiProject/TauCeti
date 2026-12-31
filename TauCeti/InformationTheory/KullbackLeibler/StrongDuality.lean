@@ -13,7 +13,8 @@ import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Function.Komlos
 import TauCeti.MeasureTheory.Integral.EReal.Concave
 import TauCeti.MeasureTheory.Integral.EReal.Linear
-import TauCeti.MeasureTheory.Integral.EReal.Log
+import TauCeti.MeasureTheory.Integral.EReal.Log.Basic
+import TauCeti.MeasureTheory.Integral.EReal.Order
 import TauCeti.MeasureTheory.Measure.WithDensity.Lintegral
 
 /-!
@@ -96,33 +97,22 @@ private theorem erealIntegral_log_add_mul_le [IsFiniteMeasure P] (h𝓔 : Convex
   gcongr
   exact hv W hW
 
-/-- The integral of `log (1 + W)` is the integral of a function with values in `[0, ∞]`. -/
-private theorem erealIntegral_log_one_add (W : 𝓧 → ℝ≥0∞) :
-    erealIntegral P (fun x ↦ ENNReal.log (1 + W x)) =
-      (∫⁻ x, (ENNReal.log (1 + W x)).toENNReal ∂P : ℝ≥0∞) := by
-  rw [← erealIntegral_coe_ennreal]
-  congr! 2 with x
-  exact (EReal.coe_toENNReal (ENNReal.log_one ▸ ENNReal.log_monotone le_self_add)).symm
-
 /-- Fatou's lemma for the functions `log (1 + W n)`. -/
 private theorem erealIntegral_log_one_add_le_of_tendsto {W : ℕ → 𝓧 → ℝ≥0∞} {Z : 𝓧 → ℝ≥0∞}
     {v : EReal} (hW : ∀ n, AEMeasurable (W n) P)
     (hlim : ∀ᵐ x ∂P, Tendsto (W · x) atTop (𝓝 (Z x)))
     (hv : ∀ n, erealIntegral P (fun x ↦ ENNReal.log (1 + W n x)) ≤ v) :
     erealIntegral P (fun x ↦ ENNReal.log (1 + Z x)) ≤ v := by
-  simp only [erealIntegral_log_one_add] at hv ⊢
-  have hv0 : 0 ≤ v := (EReal.coe_ennreal_nonneg _).trans (hv 0)
-  have hcont : Continuous fun y : ℝ≥0∞ ↦ (ENNReal.log (1 + y)).toENNReal :=
-    EReal.continuous_toENNReal.comp (ENNReal.continuous_log.comp (by fun_prop))
-  rw [← EReal.coe_toENNReal hv0, EReal.coe_ennreal_le_coe_ennreal_iff]
-  calc ∫⁻ x, (ENNReal.log (1 + Z x)).toENNReal ∂P
-    _ = ∫⁻ x, liminf (fun n ↦ (ENNReal.log (1 + W n x)).toENNReal) atTop ∂P :=
-      lintegral_congr_ae (hlim.mono fun x hx ↦ ((hcont.tendsto _).comp hx).liminf_eq.symm)
-    _ ≤ liminf (fun n ↦ ∫⁻ x, (ENNReal.log (1 + W n x)).toENNReal ∂P) atTop :=
-      lintegral_liminf_le' fun n ↦ hcont.measurable.comp_aemeasurable (hW n)
-    _ ≤ v.toENNReal := liminf_le_of_frequently_le' (.of_forall fun n ↦ by
-      rw [← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_toENNReal hv0]
-      exact hv n)
+  have hcont : Continuous fun y : ℝ≥0∞ ↦ ENNReal.log (1 + y) :=
+    ENNReal.continuous_log.comp (by fun_prop)
+  calc erealIntegral P (fun x ↦ ENNReal.log (1 + Z x))
+    _ = erealIntegral P (fun x ↦ liminf (fun n ↦ ENNReal.log (1 + W n x)) atTop) :=
+      erealIntegral_congr_ae (hlim.mono fun x hx ↦ ((hcont.tendsto _).comp hx).liminf_eq.symm)
+    _ ≤ liminf (fun n ↦ erealIntegral P fun x ↦ ENNReal.log (1 + W n x)) atTop :=
+      erealIntegral_liminf_le (g := 0) (fun n ↦ hcont.measurable.comp_aemeasurable (hW n))
+        (.of_forall fun n ↦ .of_forall fun x ↦
+          ENNReal.log_one.symm.trans_le (ENNReal.log_monotone le_self_add)) (by simp)
+    _ ≤ v := liminf_le_of_frequently_le' (.of_forall hv)
 
 /-- First-order condition for an almost optimal `X`: if its expected logarithm is at most `s ^ 2`
 below an upper bound `v` for the elements of `𝓔`, the ratios `Y / (X + s Y)` have integral at most
