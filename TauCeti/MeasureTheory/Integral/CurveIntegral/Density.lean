@@ -129,6 +129,16 @@ theorem _root_.LocallyBoundedVariationOn.arclengthLIntegral_zero
     (hγ : LocallyBoundedVariationOn γ J) : arclengthLIntegral γ J 0 = 0 := by
   simp [hγ.arclengthLIntegral_eq_iSup]
 
+/-- A finite nonzero factor pulls out on any parameter set. The nonzero condition
+preserves the infinite contribution of a nonrectifiable compact subarc. -/
+theorem arclengthLIntegral_const_mul {r : ℝ≥0∞} (hr₀ : r ≠ 0) (hr : r ≠ ∞) (ρ : X → ℝ≥0∞) :
+    arclengthLIntegral γ J (fun x ↦ r * ρ x) = r * arclengthLIntegral γ J ρ := by
+  simp only [arclengthLIntegral_def, ENNReal.mul_iSup]
+  refine iSup_congr fun a ↦ iSup_congr fun b ↦ iSup_congr fun _ ↦ iSup_congr fun _ ↦ ?_
+  split_ifs
+  · exact lintegral_const_mul' r _ hr
+  · exact (ENNReal.mul_top hr₀).symm
+
 /-- A path of infinite length on a compact interval has infinite extended integral. -/
 @[simp]
 theorem arclengthLIntegral_Icc_of_not_boundedVariationOn (hγ : ¬ BoundedVariationOn γ (Icc a b)) :
@@ -235,6 +245,20 @@ theorem _root_.BoundedVariationOn.arclengthLIntegral_Icc (hbv : BoundedVariation
         (Subset.rfl : Icc a b ⊆ Icc a b) le_rfl
     · simp [Icc_eq_empty_of_lt hba]
 
+/-- Absolute integrability of a density along the curve is exactly integrability of its
+pullback to the length interval. -/
+theorem _root_.BoundedVariationOn.integrableOn_comp_naturalParameterization_iff
+    {F : Type*} [TopologicalSpace F] [ContinuousENorm F]
+    (hbv : BoundedVariationOn γ (Icc a b))
+    (hc : ContinuousOn γ (Icc a b)) {f : X → F}
+    (hf : AEStronglyMeasurable (f ∘ naturalParameterization γ (Icc a b) a)
+      (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
+    IntegrableOn (f ∘ naturalParameterization γ (Icc a b) a)
+      (Icc 0 (eVariationOn γ (Icc a b)).toReal) ↔
+      arclengthLIntegral γ (Icc a b) (fun x ↦ ‖f x‖ₑ) < ∞ := by
+  rw [hbv.arclengthLIntegral_Icc hc, IntegrableOn, Integrable, hasFiniteIntegral_def]
+  exact and_iff_right hf
+
 /-- The integral distributes over addition when the first density is a.e. measurable
 along the natural parametrization. -/
 theorem _root_.ContinuousOn.arclengthLIntegral_add (hc : ContinuousOn γ (Icc a b))
@@ -251,11 +275,13 @@ theorem _root_.ContinuousOn.arclengthLIntegral_add (hc : ContinuousOn γ (Icc a 
 infinite factor if the density is a.e. measurable along the natural parametrization. -/
 theorem _root_.BoundedVariationOn.arclengthLIntegral_const_mul
     (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b)) (r : ℝ≥0∞)
-    (hρ : AEMeasurable (ρ ∘ naturalParameterization γ (Icc a b) a)
+    (hρ : r = ∞ → AEMeasurable (ρ ∘ naturalParameterization γ (Icc a b) a)
       (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
     arclengthLIntegral γ (Icc a b) (fun x ↦ r * ρ x) = r * arclengthLIntegral γ (Icc a b) ρ := by
   simp only [hbv.arclengthLIntegral_Icc hc]
-  exact lintegral_const_mul'' r hρ
+  by_cases hr : r = ∞
+  · exact lintegral_const_mul'' r (hρ hr)
+  · exact lintegral_const_mul' r _ hr
 
 /-- Arclength is additive on adjacent intervals, even when one subarc has infinite length. -/
 theorem _root_.ContinuousOn.arclengthLIntegral_Icc_add_Icc
@@ -409,41 +435,31 @@ theorem _root_.AbsolutelyContinuousOnInterval.arclengthLIntegral_eq_lintegral_en
   filter_upwards [hη.boundedVariationOn.ae_metricDerivative_eq_enorm_deriv] with t ht hmem
   rw [ht (Icc_subset_uIcc hmem)]
 
-/-- On the graph of a real `C¹` function the arclength element is `√(1 + h'(t)²) dt`. -/
-theorem _root_.ContDiffOn.arclengthLIntegral_graph {h : ℝ → ℝ}
-    (hh : ContDiffOn ℝ 1 h (Icc a b)) {ρ : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞}
+/-- On an absolutely continuous real graph the arclength element is `√(1 + h'(t)²) dt`. -/
+theorem _root_.AbsolutelyContinuousOnInterval.arclengthLIntegral_graph {h : ℝ → ℝ}
+    (hh : AbsolutelyContinuousOnInterval h a b) {ρ : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞}
     (hρ : let γ : ℝ → EuclideanSpace ℝ (Fin 2) := fun t ↦ WithLp.toLp 2 ![t, h t]
       AEMeasurable (ρ ∘ naturalParameterization γ (Icc a b) a)
         (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
     arclengthLIntegral (fun t ↦ WithLp.toLp 2 ![t, h t]) (Icc a b) ρ =
       ∫⁻ t in Icc a b, ρ (WithLp.toLp 2 ![t, h t]) *
         ENNReal.ofReal (Real.sqrt (1 + deriv h t ^ 2)) := by
-  rcases le_or_gt a b with hab | hba
-  case inr => simp [Icc_eq_empty_of_lt hba]
-  let e := (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 2 ↦ ℝ).symm
-  have hg : ContDiffOn ℝ 1 (fun t ↦ ![t, h t]) (uIcc a b) := by
-    rw [uIcc_of_le hab, contDiffOn_pi]
-    intro i
-    fin_cases i
-    · exact contDiffOn_id
-    · exact hh
+  let e := (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm.trans
+    (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 2 ↦ ℝ).symm
+  have he (p : ℝ × ℝ) : e p = WithLp.toLp 2 ![p.1, p.2] := by
+    simp only [e, ContinuousLinearEquiv.trans_apply, PiLp.coe_symm_continuousLinearEquiv,
+      ContinuousLinearEquiv.finTwoArrow_symm_apply]
   have hac : AbsolutelyContinuousOnInterval (fun t ↦ WithLp.toLp 2 ![t, h t]) a b := by
-    simpa only [e, PiLp.coe_symm_continuousLinearEquiv, Function.comp_def] using
-      (e.contDiff.comp_contDiffOn hg).absolutelyContinuousOnInterval
+    simpa only [ContinuousLinearEquiv.coe_coe, Function.comp_def, he, id_eq] using
+      e.toContinuousLinearMap.lipschitzWith.comp_absolutelyContinuousOnInterval
+        (LipschitzWith.id.lipschitzOnWith.absolutelyContinuousOnInterval.prodMk hh)
   rw [hac.arclengthLIntegral_eq_lintegral_enorm_deriv hρ]
   apply setLIntegral_congr_fun_ae measurableSet_Icc
-  filter_upwards [volume.ae_ne a, volume.ae_ne b] with t ha hb ht
-  have hdt := (hh.differentiableOn one_ne_zero).differentiableAt
-    (Icc_mem_nhds (ht.1.lt_of_ne ha.symm) (ht.2.lt_of_ne hb))
-  have hd : HasDerivAt (fun x ↦ ![x, h x]) ![1, deriv h t] t := by
-    rw [hasDerivAt_pi]
-    intro i
-    fin_cases i
-    · exact hasDerivAt_id' t
-    · exact hdt.hasDerivAt
+  filter_upwards [hh.ae_differentiableAt] with t ht hmem
+  have hd := (hasDerivAt_id' t).prodMk (ht (Icc_subset_uIcc hmem)).hasDerivAt
   have hd' : HasDerivAt (fun x ↦ WithLp.toLp 2 ![x, h x]) (WithLp.toLp 2 ![1, deriv h t]) t := by
-    simpa only [e, ContinuousLinearEquiv.coe_coe, PiLp.coe_symm_continuousLinearEquiv,
-      Function.comp_def] using e.hasFDerivAt.comp_hasDerivAt t hd
+    simpa only [ContinuousLinearEquiv.coe_coe, Function.comp_def, he] using
+      e.hasFDerivAt.comp_hasDerivAt t hd
   rw [hd'.deriv, ← ofReal_norm]
   simp [EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.norm_eq_abs]
 
@@ -457,7 +473,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- **Multiplicity formula for rectifiable curves.** The density is integrated against
 one-dimensional Hausdorff measure with multiplicity in the original parameter interval. -/
 theorem _root_.BoundedVariationOn.arclengthLIntegral_eq_lintegral_encard_mul
-    (hbv : BoundedVariationOn η (Icc a b)) (hc : ContinuousOn η (Icc a b)) (hf : Measurable f) :
+    (hbv : BoundedVariationOn η (Icc a b)) (hc : ContinuousOn η (Icc a b))
+    (hf : AEMeasurable (f ∘ naturalParameterization η (Icc a b) a)
+      (volume.restrict (Icc 0 (eVariationOn η (Icc a b)).toReal))) :
     arclengthLIntegral η (Icc a b) f =
       ∫⁻ y, ((Icc a b ∩ η ⁻¹' {y}).encard : ℝ≥0∞) * f y ∂μHE[1] := by
   rw [hbv.arclengthLIntegral_Icc hc]
@@ -623,20 +641,6 @@ theorem _root_.BoundedVariationOn.arclengthIntegral_add_adjacent_intervals
   exact intervalIntegral.integral_add_adjacent_intervals
     (hi.mono_set (uIcc_subset_uIcc left_mem_uIcc ht))
     (hi.mono_set (uIcc_subset_uIcc ht right_mem_uIcc))
-
-omit [NormedSpace ℝ F] in
-/-- Absolute integrability of a density along the curve is exactly integrability of its
-pullback to the length interval. -/
-theorem _root_.BoundedVariationOn.integrableOn_comp_naturalParameterization_iff
-    (hbv : BoundedVariationOn γ (Icc a b))
-    (hc : ContinuousOn γ (Icc a b)) {f : X → F}
-    (hf : AEStronglyMeasurable (f ∘ naturalParameterization γ (Icc a b) a)
-      (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
-    IntegrableOn (f ∘ naturalParameterization γ (Icc a b) a)
-      (Icc 0 (eVariationOn γ (Icc a b)).toReal) ↔
-      arclengthLIntegral γ (Icc a b) (fun x ↦ ‖f x‖ₑ) < ∞ := by
-  rw [hbv.arclengthLIntegral_Icc hc, IntegrableOn, Integrable, hasFiniteIntegral_def]
-  exact and_iff_right hf
 
 end EMetric
 

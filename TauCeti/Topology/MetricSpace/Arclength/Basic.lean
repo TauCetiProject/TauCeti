@@ -285,10 +285,12 @@ theorem injOn_naturalParameterization_Ioo {γ : ℝ → X} {a b : ℝ}
     (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
       (Ioo_subset_Icc_self ht)).symm
 
+variable {Y : Type*} [PseudoEMetricSpace Y]
+
 /-- The natural parameterization of a curve continuous on `[a, b]` is `1`-Lipschitz on its length
 interval. When the curve has unbounded variation on `[a, b]` or `b < a`, the length interval is the
 point `0`. -/
-theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization {γ : ℝ → X} {a b : ℝ}
+theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
     (hcont : ContinuousOn γ (Icc a b)) :
     LipschitzOnWith 1 (naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
@@ -307,7 +309,7 @@ theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization {γ : ℝ �
 
 /-- The natural parameterization of a curve continuous on `[a, b]` is continuous on its length
 interval, being `1`-Lipschitz there (`ContinuousOn.lipschitzOnWith_naturalParameterization`). -/
-theorem _root_.ContinuousOn.continuousOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
+theorem _root_.ContinuousOn.continuousOn_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
     (hcont : ContinuousOn γ (Icc a b)) :
     ContinuousOn (naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) :=
@@ -335,7 +337,7 @@ theorem image_naturalParameterization_uIcc {γ : ℝ → X} {a b : ℝ}
 
 /-- The natural parameterization of a continuous rectifiable curve has unit speed on its length
 interval. -/
-theorem hasUnitSpeedOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
+theorem hasUnitSpeedOn_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
     (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     HasUnitSpeedOn (naturalParameterization γ (Icc a b) a)
@@ -345,7 +347,7 @@ theorem hasUnitSpeedOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
 
 /-- The natural parameterization of a continuous rectifiable curve has, on its length interval,
 the same length as the curve. -/
-theorem eVariationOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
+theorem eVariationOn_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
     (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     eVariationOn (naturalParameterization γ (Icc a b) a)

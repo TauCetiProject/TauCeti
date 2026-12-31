@@ -11,7 +11,10 @@ public import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
+import TauCeti.MeasureTheory.Integral.FiberCardinality
 import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # The area formula for curves
@@ -193,27 +196,31 @@ variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   {γ : ℝ → V} {a b : ℝ}
 
 /-- Integrating a density along a unit-speed curve counts every traversal, with an infinite
-fibre counted by infinity. -/
+fibre counted by infinity. Only the pullback needs to be a.e. measurable. -/
 theorem setLIntegral_eq_lintegral_encard_mul {f : V → ℝ≥0∞}
-    (hγ : HasUnitSpeedOn γ (Icc a b)) (hf : Measurable f) :
+    (hγ : HasUnitSpeedOn γ (Icc a b)) (hf : AEMeasurable (f ∘ γ) (volume.restrict (Icc a b))) :
     (∫⁻ t in Icc a b, f (γ t)) =
       ∫⁻ y, ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) * f y ∂μHE[1] := by
   rcases le_or_gt a b with hab | hba
   case inr => simp [Icc_eq_empty_of_lt hba]
-  obtain ⟨g, hg, heq⟩ := hγ.lipschitzOnWith.extend_finite_dimension
   have hu : HasUnitSpeedOn γ (uIcc a b) := by rwa [uIcc_of_le hab]
   have hae := HasConstantSpeedOnWith.ae_norm_deriv_eq hu
   rw [uIcc_of_le hab] at hae
+  have hN := hγ.lipschitzOnWith.locallyLipschitzOn.hasLusinN_euclideanHausdorffMeasure 1
+  have hvol : (μHE[1] : Measure ℝ) = volume := by
+    rw [Measure.euclideanHausdorffMeasure_one, hausdorffMeasure_real]
+  rw [hvol] at hN
   refine Eq.trans ?_ ((hγ.lipschitzOnWith.lintegral_enorm_deriv_mul_eq_lintegral_tsum
-    (hf.comp hg.continuous.measurable)).trans ?_)
+    hf.measurable_mk).trans ?_)
   · apply lintegral_congr_ae
-    filter_upwards [hae, ae_restrict_mem measurableSet_Icc] with t ht hmem
-    simp [Function.comp_apply, ← heq hmem, ← ofReal_norm, ht.2]
-  · apply lintegral_congr
+    filter_upwards [hae, hf.ae_eq_mk] with t ht heq
+    rw [← heq, Function.comp_apply, ← ofReal_norm, ht.2]
+    simp
+  · rw [← lintegral_congr_ae (hN.tsum_fiber_congr_ae_fun hf.ae_eq_mk)]
+    apply lintegral_congr
     intro y
     rw [← ENNReal.tsum_set_const]
-    refine tsum_congr fun t ↦ congrArg f ?_
-    exact (heq t.property.1).symm.trans t.property.2
+    exact tsum_congr fun t ↦ congrArg f t.property.2
 
 /-- For a unit-speed curve on `[a, b]` injective on `(a, b)`, the pushforward of Lebesgue measure
 on `[a, b]` along `γ` is `μHE[1]` restricted to `γ '' Icc a b`. -/
