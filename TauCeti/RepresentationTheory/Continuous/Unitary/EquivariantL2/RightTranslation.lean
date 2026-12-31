@@ -78,8 +78,8 @@ variable [Group G] [MulAction Gᵐᵒᵖ X] [SMulCommClass Gᵐᵒᵖ H X]
 private def translate (ω : H →* unitary 𝕜) (g : Gᵐᵒᵖ) :
     EquivariantL2 ω ρ E →ₗᵢ[𝕜] EquivariantL2 ω ρ E :=
   liftIsometry (fun _ hf ↦ (hf.comp_smul g).toEquivariantL2)
-    (fun _ _ hf hg ↦ toEquivariantL2_add (hf.comp_smul g) (hg.comp_smul g))
-    (fun c _ hf ↦ toEquivariantL2_const_smul (hf.comp_smul g) c) fun f hf ↦ by
+    (fun _ _ hf hg ↦ (hf.comp_smul g).toEquivariantL2_add (hg.comp_smul g))
+    (fun c _ hf ↦ (hf.comp_smul g).toEquivariantL2_const_smul c) fun f hf ↦ by
       rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_toEquivariantL2,
         norm_sq_toEquivariantL2]
       exact integral_smul_out_eq_self ρ (f := fun x ↦ ‖f x‖ ^ 2)
@@ -204,7 +204,7 @@ theorem continuous_rightTranslation_apply [SFinite m] [IsSeparable m] [Measurabl
       rightTranslation G E ω ρ k hf.toEquivariantL2‖ =
       ‖rightTranslation G F ω ρ g hf'.toEquivariantL2 -
         rightTranslation G F ω ρ k hf'.toEquivariantL2‖ := by
-    simp only [rightTranslation_toEquivariantL2, ← toEquivariantL2_sub]
+    simp only [rightTranslation_toEquivariantL2, ← IsEquivariantL2.toEquivariantL2_sub]
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_toEquivariantL2,
       norm_sq_toEquivariantL2]
     simp only [Pi.sub_apply, f', ← Submodule.norm_coe, Submodule.coe_sub,
@@ -228,14 +228,15 @@ theorem rightTranslation_apply_of_mem_center [MeasurableMul G] (z : H)
     rightTranslation G E ω ρ z u = (ω z : 𝕜) • u := by
   induction u using induction_on with
   | h f hf =>
-    rw [rightTranslation_toEquivariantL2, ← toEquivariantL2_const_smul]
+    rw [rightTranslation_toEquivariantL2, ← hf.toEquivariantL2_const_smul]
     have h (x : G) : f (op (z : G) • x) = (ω z : 𝕜) • f x := by
       rw [op_smul_eq_mul, Subgroup.mem_center_iff.1 hz, ← hf.map_smul, Subgroup.smul_def,
         smul_eq_mul]
     simp only [h]
 
 /-- A subgroup of `H` that is central in `G` acts on `L²(H \ G, ω; ρ)` through a unitary
-character, the restriction of `ω`. -/
+character. By `TauCeti.EquivariantL2.rightTranslation_apply_of_mem_center` its elements act by the
+values of `ω`. -/
 theorem hasUnitaryCentralCharacter_rightTranslation [MeasurableMul G] {Z : Subgroup G}
     (hZH : Z ≤ H) (hZ : Z ≤ Subgroup.center G) :
     (rightTranslation G E ω ρ).HasUnitaryCentralCharacter Z :=

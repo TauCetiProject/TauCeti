@@ -37,8 +37,8 @@ of a scalar matrix over a topological algebra `A` and an invertible matrix over 
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular.
 * `Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one`: for a topological algebra
   `A` over a field `F`, the group `Z(A) GLₙ(F)` is unimodular if it is locally compact.
-* `Matrix.GeneralLinearGroup.modularCharacter_coe_centerMulRange`: the modular character of
-  `GLₙ(A)` is trivial on this group.
+* `Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_mem_centerMulRange`: the modular character
+  of `GLₙ(A)` is trivial on this group.
 * `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: the subgroup `N` of `GLₙ(K)` is
   unimodular.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
@@ -69,7 +69,19 @@ section Rational
 
 variable {F A ι : Type*} [Field F] [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [Algebra F A] [Fintype ι] [DecidableEq ι]
-  [LocallyCompactSpace (GeneralLinearGroup.centerMulRange ι F A)]
+
+/-- Let `A` be a topological algebra over a field `F`. The modular character of `GLₙ(A)` is trivial
+on the products of a scalar matrix over `A` and an invertible matrix over `F`. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_mem_centerMulRange
+    [LocallyCompactSpace (GL ι A)] {g : GL ι A} (hg : g ∈ GeneralLinearGroup.centerMulRange ι F A) :
+    modularCharacter g = 1 := by
+  have h : ((modularCharacter : GL ι A →* ℝ≥0).comp
+      (GeneralLinearGroup.centerMulRange ι F A).subtype).toHomUnits = 1 :=
+    eq_one_of_forall_mem_center_centerMulRange fun z hz ↦ Units.ext <|
+      TauCeti.modularCharacter_eq_one_of_mem_center hz
+  exact congrArg Units.val (DFunLike.congr_fun h ⟨g, hg⟩)
+
+variable [LocallyCompactSpace (GeneralLinearGroup.centerMulRange ι F A)]
 
 /-- Let `A` be a topological algebra over a field `F`. If the group of products of a scalar matrix
 over `A` and an invertible matrix over `F` is locally compact, then it is unimodular. -/
@@ -82,16 +94,12 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one :
   exact MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
 
 /-- The modular character of the group of products of a scalar matrix over `A` and an invertible
-matrix over `F` is the restriction of that of `GLₙ(A)`: both are trivial. -/
+matrix over `F` is the restriction of that of `GLₙ(A)`. -/
 theorem Matrix.GeneralLinearGroup.modularCharacter_coe_centerMulRange
     [LocallyCompactSpace (GL ι A)] (h : GeneralLinearGroup.centerMulRange ι F A) :
     modularCharacter (h : GL ι A) = modularCharacter h := by
-  have h' : ((modularCharacter : GL ι A →* ℝ≥0).comp
-      (GeneralLinearGroup.centerMulRange ι F A).subtype).toHomUnits = 1 :=
-    eq_one_of_forall_mem_center_centerMulRange fun z hz ↦ Units.ext <|
-      TauCeti.modularCharacter_eq_one_of_mem_center hz
-  rw [modularCharacter_centerMulRange_eq_one, one_apply]
-  exact congrArg Units.val (DFunLike.congr_fun h' h)
+  rw [modularCharacter_eq_one_of_mem_centerMulRange h.property,
+    modularCharacter_centerMulRange_eq_one, one_apply]
 
 end Rational
 

@@ -248,19 +248,7 @@ variable {ω : H →* unitary 𝕜} {ρ : Measure (orbitRel.Quotient H X)} {f g 
 def IsEquivariantL2.toEquivariantL2 (hf : IsEquivariantL2 ω ρ f) : EquivariantL2 ω ρ E :=
   SeparationQuotient.mk (⟨f, hf⟩ : equivariantL2Submodule ω ρ E)
 
-namespace EquivariantL2
-
-/-- Every element of the space is the class of a function. -/
-theorem exists_toEquivariantL2_eq (u : EquivariantL2 ω ρ E) :
-    ∃ (f : X → E) (hf : IsEquivariantL2 ω ρ f), hf.toEquivariantL2 = u := by
-  obtain ⟨f, rfl⟩ := SeparationQuotient.surjective_mk u
-  exact ⟨f.val, f.property, rfl⟩
-
-@[elab_as_elim]
-theorem induction_on {p : EquivariantL2 ω ρ E → Prop} (u : EquivariantL2 ω ρ E)
-    (h : ∀ (f : X → E) (hf : IsEquivariantL2 ω ρ f), p hf.toEquivariantL2) : p u := by
-  obtain ⟨f, hf, rfl⟩ := u.exists_toEquivariantL2_eq
-  exact h f hf
+namespace IsEquivariantL2
 
 @[simp]
 theorem toEquivariantL2_zero (h : IsEquivariantL2 ω ρ (0 : X → E)) : h.toEquivariantL2 = 0 :=
@@ -281,6 +269,22 @@ theorem toEquivariantL2_sub (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2
 theorem toEquivariantL2_const_smul (hf : IsEquivariantL2 ω ρ f) (c : 𝕜) :
     (hf.const_smul c).toEquivariantL2 = c • hf.toEquivariantL2 :=
   (rfl)
+
+end IsEquivariantL2
+
+namespace EquivariantL2
+
+/-- Every element of the space is the class of a function. -/
+theorem exists_toEquivariantL2_eq (u : EquivariantL2 ω ρ E) :
+    ∃ (f : X → E) (hf : IsEquivariantL2 ω ρ f), hf.toEquivariantL2 = u := by
+  obtain ⟨f, rfl⟩ := SeparationQuotient.surjective_mk u
+  exact ⟨f.val, f.property, rfl⟩
+
+@[elab_as_elim]
+theorem induction_on {p : EquivariantL2 ω ρ E → Prop} (u : EquivariantL2 ω ρ E)
+    (h : ∀ (f : X → E) (hf : IsEquivariantL2 ω ρ f), p hf.toEquivariantL2) : p u := by
+  obtain ⟨f, hf, rfl⟩ := u.exists_toEquivariantL2_eq
+  exact h f hf
 
 /-- **The inner product** of `L²(H \ X, ω; ρ)` is `∫_{H \ X} ⟪f, g⟫ dρ`. -/
 theorem inner_toEquivariantL2 (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) :
@@ -315,7 +319,7 @@ namespace IsEquivariantL2
 almost every orbit. -/
 theorem toEquivariantL2_eq_iff (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) :
     hf.toEquivariantL2 = hg.toEquivariantL2 ↔ ∀ᵐ q ∂ρ, f q.out = g q.out := by
-  rw [← sub_eq_zero, ← EquivariantL2.toEquivariantL2_sub, ← eNorm_eq_zero,
+  rw [← sub_eq_zero, ← hf.toEquivariantL2_sub hg, ← eNorm_eq_zero,
     EquivariantL2.eNorm_toEquivariantL2, eLpNorm_eq_zero_iff two_ne_zero]
   refine eventually_congr (.of_forall fun q ↦ ?_)
   rw [Pi.zero_apply, norm_eq_zero, Pi.sub_apply, sub_eq_zero]
@@ -323,7 +327,7 @@ theorem toEquivariantL2_eq_iff (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivarian
 /-- The class of `f` vanishes exactly when `f` vanishes on almost every orbit. -/
 theorem toEquivariantL2_eq_zero_iff (hf : IsEquivariantL2 ω ρ f) :
     hf.toEquivariantL2 = 0 ↔ ∀ᵐ q ∂ρ, f q.out = 0 := by
-  rw [← EquivariantL2.toEquivariantL2_zero (.zero ω ρ), hf.toEquivariantL2_eq_iff]
+  rw [← toEquivariantL2_zero (.zero ω ρ), hf.toEquivariantL2_eq_iff]
   rfl
 
 /-- Finite sums of functions in the space lie in the space. -/
@@ -338,8 +342,8 @@ theorem toEquivariantL2_sum {ι : Type*} (s : Finset ι) {f : ι → X → E}
       ∑ i ∈ s.attach, (hf i i.property).toEquivariantL2 := by
   let φ : equivariantL2Submodule ω ρ E →+ EquivariantL2 ω ρ E :=
     { toFun k := (mem_equivariantL2Submodule.1 k.property).toEquivariantL2
-      map_zero' := EquivariantL2.toEquivariantL2_zero _
-      map_add' k l := EquivariantL2.toEquivariantL2_add _ _ }
+      map_zero' := toEquivariantL2_zero _
+      map_add' k l := toEquivariantL2_add _ _ }
   let F (i : s) : equivariantL2Submodule ω ρ E :=
     ⟨f i, mem_equivariantL2Submodule.2 (hf i i.property)⟩
   have h : ((∑ i ∈ s.attach, F i : equivariantL2Submodule ω ρ E) : X → E) = ∑ i ∈ s, f i := by
@@ -398,7 +402,7 @@ instance instCompleteSpace [CompleteSpace E] : CompleteSpace (EquivariantL2 ω �
       fun n ↦ ?_⟩
   have hsum := IsEquivariantL2.sum (Finset.range n) fun i _ ↦ hf i
   have h : ∑ i ∈ Finset.range n, u i - hg.toEquivariantL2 = (hsum.sub hg).toEquivariantL2 := by
-    rw [toEquivariantL2_sub hsum hg, IsEquivariantL2.toEquivariantL2_sum _ fun i _ ↦ hf i]
+    rw [hsum.toEquivariantL2_sub hg, IsEquivariantL2.toEquivariantL2_sum _ fun i _ ↦ hf i]
     simp only [hfu, Finset.sum_attach _ u]
   rw [h, eNorm_toEquivariantL2]
   exact eLpNorm_mono_ae (hsum.sub hg).memLp_norm.aestronglyMeasurable
