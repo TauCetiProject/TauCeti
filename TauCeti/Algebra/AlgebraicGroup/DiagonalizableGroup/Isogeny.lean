@@ -5,8 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Etale
+public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 import TauCeti.Algebra.MonoidAlgebra.FaithfullyFlat
 import TauCeti.Algebra.MonoidAlgebra.Finite
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
@@ -22,10 +21,6 @@ restriction: this criterion includes inseparable isogenies.
 
 The finiteness and faithful-flatness criteria for group-algebra maps supply the isogeny
 conditions. Cocommutativity of the target coordinate algebra makes its kernel central.
-
-If `p` is injective and the order of its cokernel is invertible in the base ring, then the kernel of
-the isogeny is étale, so its differential is bijective
-(`derivationCompLieHom_mapDomainBialgHom_bijective`).
 
 ## References
 
@@ -65,25 +60,5 @@ theorem isCentralIsogeny_mapDomainBialgHom_iff [Nontrivial R] :
       (MonoidAlgebra.mapDomainRingHom_finite_iff_finite_quotient R p).mp hp.finite⟩
   · rintro ⟨hp, hfinite⟩
     exact isCentralIsogeny_mapDomainBialgHom_of_injective_of_finite_quotient R p hp
-
-variable {p} in
-/-- The differential of `D(N) → D(M)` is bijective if `p : M →* N` is injective and the order of its
-cokernel is invertible in the base ring. Over a nonzero ring this forces the cokernel to be
-finite. -/
-theorem derivationCompLieHom_mapDomainBialgHom_bijective {B : Type*} [CommRing B] [Algebra R B]
-    (hp : Function.Injective p) (h : IsUnit (Nat.card (N ⧸ p.range) : R)) :
-    Function.Bijective (derivationCompLieHom (B := B) (MonoidAlgebra.mapDomainBialgHom R p)) := by
-  cases subsingleton_or_nontrivial R
-  · -- Over the zero ring all modules are zero, so both Lie algebras are.
-    have := Module.subsingleton R (Derivation R (MonoidAlgebra R M)
-      (Bialgebra.CounitAlgebra R (MonoidAlgebra R M) B))
-    have := Module.subsingleton R (Derivation R (MonoidAlgebra R N)
-      (Bialgebra.CounitAlgebra R (MonoidAlgebra R N) B))
-    exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
-  · have : Finite (N ⧸ p.range) :=
-      Nat.finite_of_card_ne_zero fun h0 ↦ h.ne_zero (by rw [h0, Nat.cast_zero])
-    exact (isCentralIsogeny_mapDomainBialgHom_of_injective_of_finite_quotient
-      R p hp).isIsogeny.derivationCompLieHom_bijective_of_etaleKernel
-        (etale_kernelCoordinate_of_isUnit_card R p h)
 
 end TauCeti.DiagonalizableGroup

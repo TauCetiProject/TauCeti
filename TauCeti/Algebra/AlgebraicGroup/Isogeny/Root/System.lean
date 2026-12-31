@@ -9,13 +9,13 @@ public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Isogeny
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Surjectivity
 import TauCeti.Algebra.DirectSum.Supported
+import Mathlib.Algebra.Category.Grp.Injective
 
 /-!
 # Isogenies of split reductive groups in terms of characters and roots
@@ -29,8 +29,9 @@ then `G' → G` is an isogeny. No surjectivity or finiteness is assumed for `G' 
 The proof shows that the differential `𝔤' → 𝔤` is surjective, and bijective if the cokernel is
 finite.
 
-* On the tori it is the differential of the dominant homomorphism `T' → T`, so it is surjective. If
-  the cokernel is finite, then `T' → T` is an isogeny with étale kernel, and it is bijective.
+* The tangent vectors of the tori are the additive maps from the character lattices to the base field
+  `k`, and the differential restricts them along `p`. This is surjective because `k` is divisible. If
+  the cokernel is finite, it is also injective because `k` is torsion-free.
 * It is nonzero on the root space of `T'` for `p α`: if a nonzero root vector `x` goes to zero, then
   so does the element `h = [x, y]` of `Lie T'` in an `sl₂`-triple, and then `h` acts by zero on `x`,
   but `[h, x] = 2x`.
@@ -95,26 +96,28 @@ variable (h : T'.coordinateMap.hom.comp φ.hom =
 include h
 
 omit [CharZero k] in
-/-- On the tangent vectors of the tori, the differential is that of `D(p)`. -/
-private theorem dualCotangentMap_symm_derivationComp (e) :
+/-- On the tangent vectors of the tori, the differential restricts the derivatives of the characters
+along `p`. -/
+private theorem dualCotangentMap_tangentVector_coordinateMap
+    (c : (ULift.{u} (Fin r') →₀ ℤ) →ₗ[ℤ] k) :
     dualCotangentMap φ.hom
-        (cotangentDualLieEquiv.symm (derivationComp (B := k) T'.coordinateMap.hom e)) =
-      cotangentDualLieEquiv.symm (derivationComp T.coordinateMap.hom
-        (derivationCompLieHom (MonoidAlgebra.mapDomainBialgHom k p) e)) := by
-  rw [cotangentDualLieEquiv_symm_apply, cotangentDualLieEquiv_symm_apply,
-    dualCotangentMap_cotangentLinearEquiv_symm, derivationCompLieHom_apply,
-    ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← derivationComp_comp, ← derivationComp_comp, h]
+        (BialgHom.tangentVector (X := ULift.{u} (Fin r') →₀ ℤ) T'.coordinateMap.hom c) =
+      BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
+        (c ∘ₗ (AddMonoidHom.toMultiplicative.symm p).toIntLinearMap) := by
+  rw [BialgHom.dualCotangentMap_tangentVector, h, ← BialgHom.tangentVector_mapDomainBialgHom_comp,
+    Equiv.apply_symm_apply]
 
 omit [CharZero k] in
-/-- On the tangent vectors of the tori, the differential vanishes exactly when that of `D(p)`
-does. -/
-private theorem dualCotangentMap_symm_derivationComp_eq_zero_iff (e) :
-    dualCotangentMap φ.hom
-        (cotangentDualLieEquiv.symm (derivationComp (B := k) T'.coordinateMap.hom e)) = 0 ↔
-      derivationCompLieHom (MonoidAlgebra.mapDomainBialgHom k p) e = 0 := by
-  rw [dualCotangentMap_symm_derivationComp h, cotangentDualLieEquiv_symm_apply,
-    LinearEquiv.map_eq_zero_iff,
-    map_eq_zero_iff _ (derivationComp_injective_of_surjective _ T.surjective)]
+/-- If the differential kills a tangent vector of `T'`, then the derivatives of the characters in
+the image of `p` are zero. -/
+private theorem apply_eq_zero_of_dualCotangentMap_tangentVector_eq_zero
+    {c : (ULift.{u} (Fin r') →₀ ℤ) →ₗ[ℤ] k}
+    (hc : dualCotangentMap φ.hom
+      (BialgHom.tangentVector (X := ULift.{u} (Fin r') →₀ ℤ) T'.coordinateMap.hom c) = 0)
+    (α : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) : c (p α).toAdd = 0 := by
+  rw [dualCotangentMap_tangentVector_coordinateMap h, map_eq_zero_iff _
+    (BialgHom.tangentVector_injective (X := ULift.{u} (Fin r) →₀ ℤ) _ T.surjective)] at hc
+  simpa using LinearMap.congr_fun hc α.toAdd
 
 variable (hp : Function.Injective p)
 include hp
@@ -125,11 +128,14 @@ private theorem exists_dualCotangentMap_eq_of_mem_one
     {x : Dual k (Bialgebra.CotangentSpace k H)}
     (hx : x ∈ adjointWeightSpace T.coordinateMap.hom 1) :
     ∃ y, dualCotangentMap φ.hom y = x := by
-  obtain ⟨e, rfl⟩ := T.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH hx
-  obtain ⟨e', rfl⟩ := CommHopfAlgCat.Hom.derivationCompLieHom_surjective_of_injective
-    (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom k p))
-    (MonoidAlgebra.mapDomain_injective hp) k e
-  exact ⟨_, dualCotangentMap_symm_derivationComp h e'⟩
+  obtain ⟨c, rfl⟩ := (T.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH).mp hx
+  -- As `k` is divisible, `c` extends along `p`.
+  obtain ⟨c', hc'⟩ := (Module.Baer.of_isDivisibleBy k).extension_property_addMonoidHom
+    (AddMonoidHom.toMultiplicative.symm p)
+      (fun x y hxy ↦ by simpa [hp.eq_iff] using hxy) c.toAddMonoidHom
+  have hc : c'.toIntLinearMap ∘ₗ (AddMonoidHom.toMultiplicative.symm p).toIntLinearMap = c :=
+    LinearMap.ext fun x ↦ by simpa using DFunLike.congr_fun hc' x
+  exact ⟨_, by rw [dualCotangentMap_tangentVector_coordinateMap h c'.toIntLinearMap, hc]⟩
 
 /-- The differential is injective on the root space for `p α` if `α` is nontrivial. -/
 private theorem eq_zero_of_mem_adjointWeightSpace_of_dualCotangentMap_eq_zero
@@ -140,18 +146,11 @@ private theorem eq_zero_of_mem_adjointWeightSpace_of_dualCotangentMap_eq_zero
     x = 0 := by
   by_contra hne
   -- The coroot vector of an `sl₂`-triple goes to zero, so it acts on `x` by zero.
-  obtain ⟨c, hc, -, he, h2⟩ := exists_mem_one_of_dualCotangentMap_eq_zero hH'
+  obtain ⟨v, hv, -, hv₀, h2⟩ := exists_mem_one_of_dualCotangentMap_eq_zero hH'
     (fun h0 ↦ hα ((map_eq_one_iff p hp).mp h0)) hx hx₀ hne
-  obtain ⟨e, rfl⟩ := T'.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH' hc
-  rw [dualCotangentMap_symm_derivationComp_eq_zero_iff h] at he
-  have heα : Bialgebra.CounitAlgebra.algEquivSelf k _ k (e (MonoidAlgebra.single (p α) 1)) = 0 := by
-    have := congrArg (Bialgebra.CounitAlgebra.algEquivSelf k _ k)
-      (DFunLike.congr_fun he (MonoidAlgebra.single α 1))
-    rw [derivationCompLieHom_apply, algEquivSelf_derivationComp_apply, zero_apply, map_zero] at this
-    -- The coordinate map of `D(p)` sends the character `α` to `p α`.
-    rwa [BialgHom.coe_toAlgHom, MonoidAlgebra.mapDomainBialgHom_single] at this
-  rw [lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx, heα,
-    zero_smul] at h2
+  obtain ⟨c, rfl⟩ := (T'.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH').mp hv
+  rw [BialgHom.lie_tangentVector _ c (x := (p α).toAdd) hx,
+    apply_eq_zero_of_dualCotangentMap_tangentVector_eq_zero h hv₀, zero_smul] at h2
   exact hne ((smul_eq_zero_iff_right two_ne_zero).mp h2.symm)
 
 /-- The differential is surjective if `p` is injective and the roots of `T` go to roots of `T'`. -/
@@ -200,20 +199,26 @@ theorem injective_of_injective_of_forall_mem_nontrivialAdjointWeights
 
 variable [Finite (_ ⧸ p.range)]
 
+omit hp in
 /-- The differential is injective on `Lie T'`. -/
 private theorem eq_zero_of_mem_one_of_dualCotangentMap_eq_zero
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
     {x : Dual k (Bialgebra.CotangentSpace k H')}
     (hx : x ∈ adjointWeightSpace T'.coordinateMap.hom 1) (hx₀ : dualCotangentMap φ.hom x = 0) :
     x = 0 := by
-  obtain ⟨e, rfl⟩ := T'.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH' hx
-  rw [dualCotangentMap_symm_derivationComp_eq_zero_iff h, map_eq_zero_iff _
-      (DiagonalizableGroup.derivationCompLieHom_mapDomainBialgHom_bijective k hp
-        (Nat.cast_ne_zero.mpr Nat.card_pos.ne').isUnit).injective] at hx₀
-  rw [hx₀, map_zero, map_zero]
+  obtain ⟨c, rfl⟩ := (T'.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH').mp hx
+  suffices c = 0 by rw [this, map_zero]
+  -- A multiple of every character is in the image of `p`.
+  refine LinearMap.ext fun χ ↦ ?_
+  obtain ⟨α, hα⟩ := p.range.pow_index_mem (.ofAdd χ)
+  have h0 := apply_eq_zero_of_dualCotangentMap_tangentVector_eq_zero h hx₀ α
+  rw [hα, toAdd_pow, toAdd_ofAdd, map_nsmul] at h0
+  have : p.range.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  exact (smul_eq_zero_iff_right Subgroup.FiniteIndex.index_ne_zero).mp h0
 
+omit hp in
 /-- The differential of a homomorphism from a reductive group is injective if its restriction to
-split maximal tori is an isogeny. -/
+split maximal tori has finite kernel. -/
 private theorem dualCotangentMap_injective
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H')) :
     Function.Injective (dualCotangentMap φ.hom) := by
@@ -222,10 +227,10 @@ private theorem dualCotangentMap_injective
       ∀ x ∈ adjointWeightSpace T'.coordinateMap.hom α, dualCotangentMap φ.hom x = 0 → x = 0 := by
     intro x hx hx₀
     by_cases hα : α = 1
-    · exact eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hp hH' (hα ▸ hx) hx₀
+    · exact eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hH' (hα ▸ hx) hx₀
     by_contra hne
     obtain ⟨c, hc, hc₀, hc', -⟩ := exists_mem_one_of_dualCotangentMap_eq_zero hH' hα hx hx₀ hne
-    exact hc₀ (eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hp hH' hc hc')
+    exact hc₀ (eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hH' hc hc')
   let : DecidableEq (SplitTorus.characterGroup (ULift.{u} (Fin r'))) := Classical.decEq _
   -- The differential respects the decompositions into weight spaces.
   let _ := (isInternal_adjointWeightSpace T'.coordinateMap.hom).chooseDecomposition
@@ -252,7 +257,7 @@ theorem isIsogeny_of_injective_of_forall_mem_nontrivialAdjointWeights
       p α ∈ nontrivialAdjointWeights T'.coordinateMap.hom) :
     CommHopfAlgCat.IsIsogeny φ := by
   have hd : Function.Bijective (dualCotangentMap φ.hom) :=
-    ⟨dualCotangentMap_injective h hp hH', dualCotangentMap_surjective h hp hH hH' hroot⟩
+    ⟨dualCotangentMap_injective h hH', dualCotangentMap_surjective h hp hH hH' hroot⟩
   have hb : Function.Bijective (derivationCompLieHom (B := k) φ.hom) := by
     rw [show ⇑(derivationCompLieHom (B := k) φ.hom) = derivationComp φ.hom from
       funext (derivationCompLieHom_apply φ.hom)]
