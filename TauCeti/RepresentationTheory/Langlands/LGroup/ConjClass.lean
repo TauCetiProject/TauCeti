@@ -35,6 +35,7 @@ where `w` is the component of the class. This is automatic in characteristic zer
 ## Main definitions
 
 * `TauCeti.Langlands.LGroup.ConjClass σ K`: the classes of the L-group under conjugation by `G(K)`.
+* `TauCeti.Langlands.LGroup.ConjClass.congr`: isomorphic actions have the same classes.
 * `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple`: semisimple classes.
 
 ## Main results
@@ -65,6 +66,43 @@ abbrev ConjClass {k : Type*} [CommRing k] {H : _root_.CommHopfAlgCat k} {W : Typ
   InlConjClasses (pointsAction σ K)
 
 namespace ConjClass
+
+section Congr
+
+variable {k : Type u} [CommRing k] {H H' : _root_.CommHopfAlgCat.{u} k} {W W' : Type*} [Group W]
+  [Group W'] {σ : W →* Aut H} {σ' : W' →* Aut H'} (e : H ≅ H') (f : W ≃* W')
+  (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom)
+  (K : Type*) [CommRing K] [Algebra k K]
+
+/-- **Isomorphic actions have the same conjugacy classes.** This is the bijection of conjugacy
+classes induced by the isomorphism `TauCeti.Langlands.LGroup.congr` of L-groups. -/
+noncomputable def congr : ConjClass σ K ≃ ConjClass σ' K where
+  toFun := InlConjClasses.map (LGroup.congr e f h K : _ →* _) fun _ ↦ by simp
+  invFun := InlConjClasses.map ((LGroup.congr e f h K).symm : _ →* _) fun _ ↦ by simp
+  left_inv c := by
+    induction c using InlConjClasses.ind with | h x => simp [-congr_symm]
+  right_inv c := by
+    induction c using InlConjClasses.ind with | h x => simp [-congr_symm]
+
+@[simp]
+theorem congr_mk (x : LGroup σ K) :
+    ConjClass.congr e f h K (.mk x) = .mk (LGroup.congr e f h K x) :=
+  InlConjClasses.map_mk ..
+
+@[simp]
+theorem right_congr (c : ConjClass σ K) : (ConjClass.congr e f h K c).right = f c.right := by
+  induction c using InlConjClasses.ind with | h x => simp
+
+/-- The inverse of the bijection is the bijection for the inverses. -/
+@[simp]
+theorem congr_symm : (ConjClass.congr e f h K).symm = ConjClass.congr e.symm f.symm (fun w ↦ by
+    simpa using (CommSq.mk (h (f.symm w)).symm).horiz_inv.w.symm) K :=
+  Equiv.ext fun c ↦ by
+    induction c using InlConjClasses.ind with
+    | h x => rw [Equiv.symm_apply_eq, congr_mk, congr_mk, ← LGroup.congr_symm e f h K,
+        MulEquiv.apply_symm_apply]
+
+end Congr
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W]
   {σ : W →* Aut H} [Finite σ.range] {K : Type u} [Field K] [Algebra k K]

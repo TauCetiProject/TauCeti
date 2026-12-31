@@ -66,6 +66,8 @@ of `O`.
   `𝓞 F ⧸ P` is finite; `TauCeti.GaloisRep.exists_isArithFrobAtIntegralPrime_of_ne_bot` is the
   number-field form. `TauCeti.GaloisRep.exists_prime_and_isArithFrobAtIntegralPrime` chooses both
   a prime above a given prime of `𝓞 F` with finite residue ring and a Frobenius at that prime.
+* `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.quotientMk_eq_iff`: the Frobenius elements at `Q`
+  form one class of `D_Q ⧸ I_Q`.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
 * `TauCeti.GaloisRep.exists_apply_eq_conj_of_inertiaGroup_le_ker`: a homomorphism out of `G_F` that
@@ -150,6 +152,17 @@ theorem exists_prime_and_isArithFrobAtIntegralPrime [PerfectField F]
   have hQP : Q.val.under (𝓞 F) = P := (Ideal.over_def Q.val P).symm
   have : Finite (𝓞 F ⧸ Q.val.under (𝓞 F)) := hQP.symm ▸ inferInstance
   exact ⟨Q.val, inferInstance, hQP, exists_isArithFrobAtIntegralPrime Q.val⟩
+
+/-- **The Frobenius elements at `Q` form one class of `D_Q ⧸ I_Q`**: an element of `D_Q` has the
+class of a given arithmetic Frobenius at `Q` exactly when it is an arithmetic Frobenius at `Q`. -/
+theorem IsArithFrobAtIntegralPrime.quotientMk_eq_iff
+    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} {σ τ : decompositionGroup F Q}
+    (hσ : IsArithFrobAtIntegralPrime (σ : Field.absoluteGaloisGroup F) Q) :
+    (τ : decompositionGroup F Q ⧸ (inertiaGroup F Q).subgroupOf (decompositionGroup F Q)) = σ ↔
+      IsArithFrobAtIntegralPrime (τ : Field.absoluteGaloisGroup F) Q := by
+  rw [QuotientGroup.eq_iff_div_mem, div_eq_mul_inv, Subgroup.mem_subgroupOf, Subgroup.coe_mul,
+    Subgroup.coe_inv]
+  exact (IsArithFrobAt.iff_mul_inv_mem_inertia hσ).symm
 
 /-- **A Frobenius and inertia generate the decomposition group**, as a product of subsets: for an
 arithmetic Frobenius `σ` at a prime `Q` of `O`, every element of `D_Q` is `s * i` with `s` in the
