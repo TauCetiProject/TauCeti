@@ -8,10 +8,12 @@ module
 public import Mathlib.Data.List.Sort
 public import TauCeti.Computability.Problem.Reducibility
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
+import Mathlib.Data.Nat.Nth
 import TauCeti.Combinatorics.Ramsey.Infinite
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
+import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.Set.Infinite
 
 /-!
@@ -148,7 +150,9 @@ theorem mem_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {x : ℕ} :
   simp only [encodeColoring, Set.graphOn, Set.image_image, Set.mem_image, Set.mem_ofPred_eq,
     Encodable.encode_prod_val, Encodable.encode_nat, eq_comm, and_assoc]
 
-@[simp]
+/-- Membership of a coded tuple–color pair in `encodeColoring n f`. Marked `simp↓` so that it
+fires before `Encodable.encode_list_cons` unfolds literal lists. -/
+@[simp↓]
 theorem pair_encode_mem_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {s : List ℕ} {c : ℕ} :
     Nat.pair (Encodable.encode s) c ∈ encodeColoring n f ↔
       s.SortedLT ∧ s.length = n ∧ f s = c := by
@@ -204,27 +208,74 @@ theorem isColoringSet_iff_exists_encodeColoring {n k : ℕ} {C : Set ℕ} :
   · rintro ⟨hn, f, hf, rfl⟩
     exact isColoringSet_encodeColoring_iff.2 ⟨hn, fun s _ _ => hf s⟩
 
+/-- An encoded coloring `encodeColoring n f` is Turing reducible to `Z` iff some `Z`-computable
+function agrees with `f` on all strictly increasing lists of length `n`. -/
+theorem turingReducible_encodeColoring_iff {n : ℕ} {f : List ℕ → ℕ} {Z : Set ℕ} :
+    TuringReducible (encodeColoring n f).oracle Z.oracle ↔
+      ∃ g : List ℕ → ℕ, ComputableIn {Z.oracle} g ∧
+        ∀ s : List ℕ, s.SortedLT → s.length = n → g s = f s := by
+  have hdomP : PrimrecPred fun s : List ℕ => s.SortedLT ∧ s.length = n :=
+    (List.primrecPred_sortedLT Primrec.nat_lt).and
+      (Primrec.eq.comp Primrec.list_length (Primrec.const n))
+  constructor
+  · intro h
+    classical
+    let P : List ℕ → ℕ → Prop := fun s c =>
+      s.SortedLT ∧ s.length = n → Nat.pair (Encodable.encode s) c ∈ encodeColoring n f
+    have hex : ∀ s : List ℕ, ∃ c : ℕ, P s c := fun s =>
+      ⟨f s, fun ⟨hs, hlen⟩ => pair_encode_mem_encodeColoring_iff.2 ⟨hs, hlen, rfl⟩⟩
+    have hdom : ComputableIn {Z.oracle}
+        (fun p : List ℕ × ℕ => decide (p.1.SortedLT ∧ p.1.length = n)) :=
+      (hdomP.comp Primrec.fst).decide.computableIn
+    have hmem : ComputableIn {Z.oracle}
+        (fun p : List ℕ × ℕ => decide (Nat.pair (Encodable.encode p.1) p.2 ∈ encodeColoring n f)) :=
+      ((Set.turingReducible_iff_computableIn_decide_mem (encodeColoring n f) Z.oracle).1 h).comp
+        (Primrec₂.natPair.comp (Primrec.encode.comp Primrec.fst) Primrec.snd).computableIn
+    have hP : ComputableIn₂ {Z.oracle} fun s c => decide (P s c) :=
+      ((Primrec.or.comp (Primrec.not.comp Primrec.fst) Primrec.snd).computableIn.comp
+        (hdom.pair hmem)).of_eq fun ⟨s, c⟩ => by
+        by_cases h1 : s.SortedLT <;> by_cases h2 : s.length = n <;> simp [P, h1, h2]
+    refine ⟨fun s => Nat.find (hex s), ComputableIn.find hP hex, fun s hs hlen => ?_⟩
+    exact (pair_encode_mem_encodeColoring_iff.1 (Nat.find_spec (hex s) ⟨hs, hlen⟩)).2.2.symm
+  · rintro ⟨g, hg, hgf⟩
+    rw [← encodeColoring_inj.2 hgf, encodeColoring_def,
+      ← ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible_image_encode]
+    have hdom : ArithmeticalHierarchy.IsSigma Z 0
+        fun p : List ℕ × ℕ => p.1.SortedLT ∧ p.1.length = n :=
+      (ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2
+        (hdomP.comp Primrec.fst).computablePred).of_empty
+    have hval : ArithmeticalHierarchy.IsSigma Z 0 fun p : List ℕ × ℕ => g p.1 = p.2 :=
+      ArithmeticalHierarchy.isSigma_zero_iff.2
+        ⟨fun p => g p.1 == p.2,
+          Primrec.beq.computableIn.comp ((hg.comp ComputableIn.fst).pair ComputableIn.snd),
+          fun _ => beq_iff_eq⟩
+    exact (hdom.and hval).of_eq fun ⟨s, d⟩ => by rw [Set.mem_graphOn, Set.mem_ofPred_eq]
+
 /-- The canonical encoding of a `Z`-computable coloring function is Turing reducible to `Z`. -/
 theorem turingReducible_encodeColoring {n : ℕ} {f : List ℕ → ℕ} {Z : Set ℕ}
-    (hf : ComputableIn {Z.oracle} f) : TuringReducible (encodeColoring n f).oracle Z.oracle := by
-  rw [encodeColoring_def, ← ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible_image_encode]
-  have hdom : ArithmeticalHierarchy.IsSigma Z 0
-      fun p : List ℕ × ℕ => p.1.SortedLT ∧ p.1.length = n :=
-    (ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2
-      (((List.primrecPred_sortedLT Primrec.nat_lt).comp Primrec.fst).and
-        (Primrec.eq.comp (Primrec.list_length.comp Primrec.fst)
-          (Primrec.const n))).computablePred).of_empty
-  have hval : ArithmeticalHierarchy.IsSigma Z 0 fun p : List ℕ × ℕ => f p.1 = p.2 :=
-    ArithmeticalHierarchy.isSigma_zero_iff.2
-      ⟨fun p => f p.1 == p.2,
-        Primrec.beq.computableIn.comp ((hf.comp ComputableIn.fst).pair ComputableIn.snd),
-        fun _ => beq_iff_eq⟩
-  exact (hdom.and hval).of_eq fun ⟨s, d⟩ => by rw [Set.mem_graphOn, Set.mem_ofPred_eq]
+    (hf : ComputableIn {Z.oracle} f) : TuringReducible (encodeColoring n f).oracle Z.oracle :=
+  turingReducible_encodeColoring_iff.2 ⟨f, hf, fun _ _ _ => rfl⟩
 
 /-- The canonical encoding of a computable coloring function is computable. -/
 theorem computablePred_mem_encodeColoring {n : ℕ} {f : List ℕ → ℕ} (hf : Computable f) :
     ComputablePred (· ∈ encodeColoring n f) :=
   (Set.turingReducible_empty_iff _).1 (turingReducible_encodeColoring hf.computableIn)
+
+/-- Every coded `k`-coloring `C` Turing reducible to `Z` is encoded by a `Z`-computable function
+taking values strictly below `k`. -/
+theorem IsColoringSet.exists_computableIn_encodeColoring {n k : ℕ} {C Z : Set ℕ}
+    (h : IsColoringSet n k C) (hCZ : TuringReducible C.oracle Z.oracle) :
+    ∃ f : List ℕ → ℕ, ComputableIn {Z.oracle} f ∧ (∀ s : List ℕ, f s < k) ∧
+      encodeColoring n f = C := by
+  obtain ⟨-, f, hf, rfl⟩ := isColoringSet_iff_exists_encodeColoring.1 h
+  obtain ⟨g, hg, hgf⟩ := turingReducible_encodeColoring_iff.1 hCZ
+  refine ⟨fun s => min (g s) (k - 1),
+    (Primrec.nat_min.comp Primrec.id (Primrec.const (k - 1))).computableIn.comp hg,
+    fun s => by dsimp only; have := h.one_le_right; omega,
+    encodeColoring_inj.2 fun s hs hlen => ?_⟩
+  rw [hgf s hs hlen]
+  have := hf s
+  omega
 
 /-- `H : Set ℕ` is an infinite homogeneous set for the coded `n`-tuple coloring `C`. -/
 def IsHomogeneousFor (n : ℕ) (H C : Set ℕ) : Prop :=
@@ -237,6 +288,19 @@ theorem isHomogeneousFor_iff {n : ℕ} {H C : Set ℕ} :
       H.Infinite ∧ ∃ c : ℕ, ∀ s : List ℕ,
         s.SortedLT → s.length = n → (∀ x ∈ s, x ∈ H) → Nat.pair (Encodable.encode s) c ∈ C :=
   Iff.rfl
+
+/-- For a coded `k`-coloring, any homogeneous color is automatically strictly less than `k`. -/
+theorem IsColoringSet.isHomogeneousFor_iff {n k : ℕ} {H C : Set ℕ} (h : IsColoringSet n k C) :
+    IsHomogeneousFor n H C ↔
+      H.Infinite ∧ ∃ c < k, ∀ s : List ℕ,
+        s.SortedLT → s.length = n → (∀ x ∈ s, x ∈ H) → Nat.pair (Encodable.encode s) c ∈ C := by
+  refine ⟨fun ⟨hinf, c, hc⟩ => ?_, fun ⟨hinf, c, _, hc⟩ => ⟨hinf, c, hc⟩⟩
+  refine ⟨hinf, c, h.lt_of_pair_mem (hc ((List.range n).map (Nat.nth (· ∈ H))) ?_ ?_ ?_), hc⟩
+  · exact ((Nat.nth_strictMono hinf).sortedLT_listMap).2 (List.sortedLT_range n)
+  · simp
+  · intro x hx
+    obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
+    exact Nat.nth_mem_of_infinite hinf i
 
 /-- A homogeneous set is infinite. -/
 theorem IsHomogeneousFor.infinite {n : ℕ} {H C : Set ℕ} (h : IsHomogeneousFor n H C) :
@@ -321,8 +385,7 @@ theorem isStableColoringSet_encodeColoring_iff {k : ℕ} {f : List ℕ → ℕ} 
       forall_congr' fun y => imp_congr_right fun _ => imp_congr_right fun hxy => ?_)
   · obtain ⟨x, y, rfl⟩ := List.length_eq_two.1 hlen
     exact h x y (by simpa [List.sortedLT_iff_pairwise] using hs)
-  · rw [pair_encode_mem_encodeColoring_iff]
-    simp [List.sortedLT_iff_pairwise, hxy]
+  · simp [List.sortedLT_iff_pairwise, hxy]
 
 /-- A constant coded `k`-coloring of pairs is stable for any color `c < k`. -/
 theorem isStableColoringSet_encodeColoring_const {k c : ℕ} (hc : c < k) :
