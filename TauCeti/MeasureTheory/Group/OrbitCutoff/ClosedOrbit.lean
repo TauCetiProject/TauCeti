@@ -42,12 +42,14 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
 
 namespace Measure
 
-variable {γ : G} (μ : Measure G) [μ.IsHaarMeasure]
+variable {γ : G} (μ : Measure G)
 
 /-- **Orbital integrals over a closed conjugacy class converge.** If the conjugacy class of `γ` is
 closed and `H` is a closed unimodular cocompact subgroup of the centralizer of `γ`, the orbital
-measure of `H \ G` is finite on compact sets. -/
+measure of `H \ G` is finite on compact sets. The measure on `G` need only be invariant under
+`H`. -/
 theorem isFiniteMeasureOnCompacts_orbitalMeasure {H : Subgroup G} [IsClosed (H : Set G)]
+    [IsFiniteMeasureOnCompacts μ] [SMulInvariantMeasure H G μ]
     (ν : Measure H) [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
     (hH : H ≤ Subgroup.centralizer {γ}) (hγ : IsClosed (conjugatesOf γ)) {C : Set G}
     (hC : IsCompact C) (hHC : (Subgroup.centralizer {γ} : Set G) ⊆ H * C) :

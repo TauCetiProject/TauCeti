@@ -11,7 +11,6 @@ public import TauCeti.GroupTheory.BruhatTits.LatticeClass.Standard
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import Mathlib.Algebra.Order.Group.Action.End
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.NumberTheory.LocalField.Units.Shell
 import TauCeti.Topology.Algebra.GroupAction.Discrete

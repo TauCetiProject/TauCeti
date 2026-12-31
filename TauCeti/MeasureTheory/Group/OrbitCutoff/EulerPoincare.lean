@@ -31,13 +31,14 @@ invariant under `H`, and the measure `ν` on `H` is invariant under inversion an
 on `G`, so that integrals over `H \ G` are defined.
 
 Suppose that `G` is transitive on the oriented edges of `X`. The orbital integral of `ζ` at `γ`
-counts, with the volumes of their orbits, the edges and the vertices which `γ` stabilizes, so it is
-an Euler characteristic of the fixed points of `γ`. The count is organized by a relation `P`, with
-`P a b` read as "`b` is the parent of `a`", for which every edge joins a vertex to its parent. If
-every vertex has exactly one parent and `P` is invariant under `γ`, the edges and vertices
-stabilized by `γ` match, and the orbital integral vanishes. If a set `O` of vertices has no parent,
-the fixed vertices in `O` remain. Both statements assume that the stabilizer of `v` has finite
-orbital measure.
+counts, with the volumes of their orbits, the edges and the vertices which `γ` stabilizes, edges
+positively and vertices negatively, so up to a volume factor it is minus an Euler characteristic of
+the fixed points of `γ`. The count is organized by a relation `P`, with `P a b` read as "`b` is the
+parent of `a`", for which every edge joins a vertex to its parent. Suppose that `P` is invariant
+under `γ` and `H`, and that the stabilizer of `v` has finite orbital measure. If every vertex has
+exactly one parent, the edges and vertices stabilized by `γ` match, and the orbital integral
+vanishes. If the vertices in a set `O` have no parent and all others exactly one, the fixed vertices
+in `O` remain.
 
 When `X` is a tree and `γ` preserves a nonempty finite set of vertices, it fixes a vertex, which
 serves as the root, or it inverts exactly one edge. In both cases the orbital integral, for a
@@ -55,6 +56,9 @@ subgroup `H` acting trivially on `X`, is minus the volume of the set of `x ∈ H
   presence of an invariant parent relation.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_eq_zero`: it vanishes when each vertex has
   a parent.
+* `TauCeti.cutoffMeasure_setOf_apply_eq`: the volume of the set of elements carrying `v` to a given
+  vertex is that of the set of elements carrying `(v, w)` to a given oriented edge, times the number
+  of neighbours of `v`.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_of_finite`: the value at an element
   preserving a nonempty finite set of vertices of a tree.
 
@@ -361,17 +365,19 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_eq_zero
   simpa using integral_orbitalMeasure_eulerPoincareFunction_of_parent (O := ∅) hH hρ hvw htrans
     hPX hP (by simp) (fun a _ ↦ hP' a) hPγ hPH hfin
 
-/-- Let the stabilizer of `v` carry `w` to every neighbour of `v`, and let `H` act trivially. For an
-oriented edge `(a, b)`, the set of the `x` which carry `v` to `a` has volume `N` times that of the
-set of the `x` which carry `(v, w)` to `(a, b)`, with `N` the finite number of neighbours of `v`. -/
-private theorem cutoffMeasure_setOf_apply_eq (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x)
-    [Finite (X.neighborSet v)] (htrans : ∀ b, X.Adj v b → ∃ g, ρ g v = v ∧ ρ g w = b)
-    (hH1 : ∀ h ∈ H, ρ h = 1) {a b : V} (hab : X.Adj a b) :
+/-- **Vertices and oriented edges.** Let the stabilizer of `v` carry `w` to every neighbour of `v`,
+and let `H` fix the ends of the oriented edge `(a, b)`. In `H \ G`, the set of the `x` which carry
+`v` to `a` has volume `N` times that of the set of the `x` which carry `(v, w)` to `(a, b)`, with
+`N` the number of neighbours of `v`, which may be infinite. -/
+theorem cutoffMeasure_setOf_apply_eq (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x)
+    (htrans : ∀ b, X.Adj v b → ∃ g, ρ g v = v ∧ ρ g w = b) {a b : V} (hab : X.Adj a b)
+    (ha : ∀ h ∈ H, ρ h a = a) (hb : ∀ h ∈ H, ρ h b = b) :
     ν.cutoffMeasure μ {x | ρ x v = a} =
-      Nat.card (X.neighborSet v) * ν.cutoffMeasure μ {x | ρ x v = a ∧ ρ x w = b} := by
-  rw [← ENat.toENNReal_coe, ← ENat.card_eq_coe_natCard]
+      ENat.card (X.neighborSet v) * ν.cutoffMeasure μ {x | ρ x v = a ∧ ρ x w = b} := by
   simpa using cutoffMeasure_setOf_exists (μ := μ) (ν := ν) (w := w) hρ htrans
-    (Q := fun c d ↦ c = a ∧ d = b) (fun h hh c d ↦ by simp [hH1 h hh])
+    (Q := fun c d ↦ c = a ∧ d = b)
+    (fun h hh c d ↦ by
+      rw [(ρ h).injective.eq_iff' (ha h hh), (ρ h).injective.eq_iff' (hb h hh)])
     (by rintro _ _ ⟨rfl, rfl⟩; exact hab) (fun c d d' hd hd' ↦ hd.2.trans hd'.2.symm)
 
 /-- Let `G` act on a connected graph, transitively on oriented edges, and let the subgroup `H` act
@@ -390,9 +396,13 @@ theorem cutoffMeasure_setOf_apply_eq_apply_eq (hX : X.Connected)
   -- `E a b` is the volume of the `x` with `x v = a`, divided by the number of neighbours of `v`.
   have hstar {a b b' : V} (hb : X.Adj a b) (hb' : X.Adj a b') : E a b = E a b' := by
     have hN : Nat.card (X.neighborSet v) ≠ 0 := Nat.card_ne_zero.2 ⟨⟨w, hvw⟩, inferInstance⟩
-    have h := (cutoffMeasure_setOf_apply_eq (μ := μ) (ν := ν) hρ (htrans v) hH1 hb).symm.trans
-      (cutoffMeasure_setOf_apply_eq hρ (htrans v) hH1 hb')
-    exact (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 hN) (ENNReal.natCast_ne_top _)).1 h
+    have hE {b : V} (hb : X.Adj a b) : ν.cutoffMeasure μ {x | ρ x v = a} =
+        Nat.card (X.neighborSet v) * E a b := by
+      simpa only [ENat.card_eq_coe_natCard, ENat.toENNReal_coe] using
+        cutoffMeasure_setOf_apply_eq (μ := μ) (ν := ν) hρ (htrans v) hb
+          (fun h hh ↦ by simp [hH1 h hh]) (fun h hh ↦ by simp [hH1 h hh])
+    exact (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 hN) (ENNReal.natCast_ne_top _)).1
+      ((hE hb).symm.trans (hE hb'))
   have key {a : V} (ha : Relation.ReflTransGen X.Adj v a) : ∀ b, X.Adj a b → E a b = E v w := by
     induction ha with
     | refl => exact fun b hb ↦ hstar hb hvw
@@ -433,8 +443,10 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_apply_eq (hX : 
     exact ⟨And.right, fun h ↦ ⟨by rw [h, ho], h⟩⟩
   have hN : (Nat.card (X.neighborSet v) : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (Nat.card_ne_zero.2 ⟨⟨w, hvw⟩, inferInstance⟩)
-  rw [hparent, hset, measureReal_def, cutoffMeasure_setOf_apply_eq hρ (htrans v) hH1 hoo', hedge]
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, measureReal_def]
+  rw [hparent, hset, measureReal_def, cutoffMeasure_setOf_apply_eq hρ (htrans v) hoo'
+    (fun h hh ↦ by simp [hH1 h hh]) (fun h hh ↦ by simp [hH1 h hh]), hedge]
+  simp only [ENNReal.toReal_mul, ENat.card_eq_coe_natCard, ENat.toENNReal_coe,
+    ENNReal.toReal_natCast, measureReal_def]
   field_simp
 
 /-- The case of `integral_orbitalMeasure_eulerPoincareFunction_of_finite` where `γ` inverts an

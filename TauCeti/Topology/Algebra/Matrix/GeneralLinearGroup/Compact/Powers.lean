@@ -51,13 +51,12 @@ form a compact subset of the general linear group. -/
 theorem isCompact_setOf_abs_apply_le_and_le_abs_det (C : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     IsCompact {x : GeneralLinearGroup ι ℝ |
       (∀ i j, |x.val i j| ≤ C) ∧ δ ≤ |(x : Matrix ι ι ℝ).det|} := by
-  have hM : IsCompact {A : Matrix ι ι ℝ | ∀ i j, A i j ∈ Icc (-C) C} :=
-    isCompact_pi_infinite fun _ ↦ isCompact_pi_infinite fun _ ↦ isCompact_Icc
+  have hM : IsCompact ((Icc (-C) C).matrix : Set (Matrix ι ι ℝ)) := isCompact_Icc.matrix
   obtain ⟨B, hB⟩ := hM.exists_bound_of_continuousOn (f := Matrix.det) (by fun_prop)
   convert isCompact_setOf_val_mem_and_det_mem hM
     (TauCeti.isCompact_setOf_le_norm_val_le (K := ℝ) hδ B) using 1
   ext x
-  simp only [mem_ofPred_eq, mem_Icc, ← abs_le, val_det_apply, Real.norm_eq_abs]
+  simp only [mem_ofPred_eq, mem_matrix, mem_Icc, ← abs_le, val_det_apply, Real.norm_eq_abs]
   exact and_congr_right fun hx ↦ (and_iff_left (hB _ fun i j ↦ abs_le.1 (hx i j))).symm
 
 /-- An entrywise bound on integer powers gives compact containment in the unit group. -/
