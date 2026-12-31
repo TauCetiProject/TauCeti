@@ -81,6 +81,8 @@ of singular values give at most the sum of its first `k` terms
 * `LinearMap.IsSymmetric.prefixSum_eigenvalues_smul_add_smul_le`,
   `LinearMap.IsSymmetric.prefixSum_eigenvalues_add_le`: the sum of the `k` largest eigenvalues is
   a convex and subadditive function of a symmetric operator.
+* `LinearMap.IsSymmetric.abs_prefixSum_eigenvalues_sub_le_min_mul_opNorm`: Weyl's bound
+  gives a Lipschitz constant of `min k n` for this sum in dimension `n`.
 
 ## Provenance
 
@@ -724,6 +726,19 @@ theorem prefixSum_eigenvalues_add_le {S : E →ₗ[𝕜] E} (hS : S.IsSymmetric)
   have h := hS.prefixSum_eigenvalues_smul_add_smul_le hT hn zero_le_one zero_le_one k
   rwa [eigenvalues_congr (S₁ := ((1 : ℝ) : 𝕜) • S + ((1 : ℝ) : 𝕜) • T) (by simp) _ (hS.add hT),
     one_mul, one_mul] at h
+
+open TauCeti in
+/-- Summing Weyl's bound gives a perturbation estimate for the largest `k` eigenvalues
+of a symmetric operator, counting the entire spectrum when `k ≥ n`. -/
+theorem abs_prefixSum_eigenvalues_sub_le_min_mul_opNorm {S : E →ₗ[𝕜] E}
+    (hT : T.IsSymmetric) (hS : S.IsSymmetric) (hn : finrank 𝕜 E = n) (k : ℕ) :
+    |prefixSum k (hT.eigenvalues hn) - prefixSum k (hS.eigenvalues hn)| ≤
+      (min k n : ℕ) * ‖LinearMap.toContinuousLinearMap (T - S)‖ := by
+  rw [← prefixSum_sub, ← prefixSum_min, prefixSum_eq_sum_castLE (min_le_right _ _)]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  simpa only [Pi.sub_apply, Finset.sum_const, Finset.card_fin, nsmul_eq_mul] using
+    Finset.sum_le_sum (s := Finset.univ) fun i _ ↦
+      hT.abs_eigenvalues_sub_le_opNorm hS hn (Fin.castLE (min_le_right k n) i)
 
 /-- The eigenvalues of a sum add up: `∑ᵢ λᵢ(T + S) = ∑ᵢ λᵢ(T) + ∑ᵢ λᵢ(S)`. -/
 theorem sum_eigenvalues_add {S : E →ₗ[𝕜] E} (hT : T.IsSymmetric) (hS : S.IsSymmetric)
