@@ -454,7 +454,8 @@ variable [Countable ι]
 are countably many levels, none of them the value at a rest point. -/
 theorem isCompact_brokenOrbitSpace : IsCompact (brokenOrbitSpace φ f c p q) :=
   (isConnectingRelation_unstableSet_inter_stableSet hlt hf).isCompact_brokenRecords hc hfin
-    fun _ _ _ hw ↦ exists_subseq_tendsto_mem_brokenOrbitSpace hlt hf hc hfin hw
+    (fun _ _ _ hw ↦ exists_subseq_tendsto_mem_brokenOrbitSpace hlt hf hc hfin hw) isCompact_univ
+    fun _ _ _ _ ↦ mem_univ _
 
 /-- **Limits of orbits are broken orbits.** For countably many levels, none of them the value at one
 of the finitely many rest points, the closure of the records of the unbroken orbits consists of

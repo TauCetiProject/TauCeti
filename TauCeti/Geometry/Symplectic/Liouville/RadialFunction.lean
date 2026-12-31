@@ -68,7 +68,8 @@ in `TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian` and
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, for a radial function `ρ` on `U`:
 
 * `apply_hamiltonianVectorField_of_eventuallyEq_comp`: `α(X_F) = -ρ φ'(ρ)` where `F = φ ∘ ρ`.
-* `mem_and_apply_eq_of_isMIntegralCurve`: the orbits of `X_F` stay on the levels of `ρ` in `U`.
+* `mem_and_apply_eq_of_isMIntegralCurve`: the orbits of `X_F` stay on the levels of `ρ` in `U`;
+  `mem_and_apply_eq_of_forall_hasMFDerivAt`: so do those of a time-dependent `F_t = φ_t ∘ ρ`.
 * `neg_pathIntegral_sub_integral_of_isMIntegralCurve`,
   `contractibleLoopAction_of_isMIntegralCurve`: the action of an orbit on the level `c` is
   `c φ'(c) - φ(c)`.
@@ -133,6 +134,41 @@ theorem apply_hamiltonianVectorField_of_eventuallyEq_comp (hω : ω.IsNondegener
 
 variable {U : Set M} {γ : ℝ → M} {t₀ : ℝ}
 
+/-- **Orbits of time-dependent radial Hamiltonians stay on the levels.** Let `ρ` be differentiable
+on an open set `U`, and let the Hamiltonians `G t` agree with `ψ t ∘ ρ` on `U`, where `ψ t` is
+differentiable on `ρ(U)`. If a solution `γ` of `γ' t = X_{G t}(γ t)` meets `U` at time `t₀`, and the
+part `{y ∈ U | ρ y = ρ (γ t₀)}` of its level inside `U` is closed in `M`, then `γ` stays in `U` on
+that level for all time. -/
+theorem mem_and_apply_eq_of_forall_hasMFDerivAt {G : ℝ → M → ℝ} {ψ : ℝ → ℝ → ℝ}
+    (hω : ω.IsNondegenerate) (hU : IsOpen U) (hρ : ∀ y ∈ U, MDifferentiableAt I 𝓘(ℝ) ρ y)
+    (hG : ∀ t, EqOn (G t) (ψ t ∘ ρ) U) (hψ : ∀ t, ∀ y ∈ U, DifferentiableAt ℝ (ψ t) (ρ y))
+    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (ω.hamiltonianVectorField (G t) (γ t))))
+    (ht₀ : γ t₀ ∈ U) (hK : IsClosed {y | y ∈ U ∧ ρ y = ρ (γ t₀)}) (t : ℝ) :
+    γ t ∈ U ∧ ρ (γ t) = ρ (γ t₀) := by
+  have hγc : Continuous γ := continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt
+  -- While `γ` is in `U`, the derivative of `ρ ∘ γ` is `dρ(X_{G t}) = (ψ t)'(ρ) dρ(X_ρ) = 0`.
+  have hd (u : ℝ) (hu : γ u ∈ U) : HasDerivAt (ρ ∘ γ) 0 u := by
+    have h := TauCeti.Manifold.hasDerivWithinAt_comp_curve (s := univ) (hρ _ hu)
+      (hγ u).hasMFDerivWithinAt
+    rwa [((hG u).eventuallyEq_of_mem (hU.mem_nhds hu)).hamiltonianVectorField_eq,
+      SmoothTwoForm.hamiltonianVectorField_comp (hψ u _ hu) (hρ _ hu), map_smul,
+      (hω.isHamiltonianVectorField_hamiltonianVectorField _).mvfderiv_apply_self, smul_zero,
+      hasDerivWithinAt_univ] at h
+  -- The set of times at which `γ` is on the level inside `U` is clopen and nonempty.
+  set S := {t | γ t ∈ U ∧ ρ (γ t) = ρ (γ t₀)}
+  have hclosed : IsClosed S := hK.preimage hγc
+  have hopen : IsOpen S := by
+    refine Metric.isOpen_iff.2 fun u hu ↦ ?_
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 (hU.preimage hγc) u hu.1
+    refine ⟨ε, hε, fun v hv ↦ ⟨hball hv, Eq.trans ?_ hu.2⟩⟩
+    exact Metric.isOpen_ball.is_const_of_deriv_eq_zero (convex_ball u ε).isPreconnected
+      (fun w hw ↦ (hd w (hball hw)).differentiableAt.differentiableWithinAt)
+      (fun w hw ↦ (hd w (hball hw)).deriv) hv (Metric.mem_ball_self hε)
+  have hS := (isClopen_iff.1 ⟨hclosed, hopen⟩).resolve_left
+    (Nonempty.ne_empty ⟨t₀, ht₀, rfl⟩)
+  exact eq_univ_iff_forall.1 hS t
+
 /-- **Orbits of radial Hamiltonians stay on the levels.** Let `F` agree with `φ ∘ ρ` on an open
 set `U`, where `ρ` is differentiable on `U` and `φ` is differentiable on `ρ(U)`. If an integral
 curve `γ` of `X_F` meets `U` at time `t₀`, and the part `{y ∈ U | ρ y = ρ (γ t₀)}` of its level
@@ -142,27 +178,9 @@ theorem mem_and_apply_eq_of_isMIntegralCurve (hω : ω.IsNondegenerate) (hU : Is
     (hφ : ∀ y ∈ U, DifferentiableAt ℝ φ (ρ y))
     (hγ : IsMIntegralCurve γ (ω.hamiltonianVectorField F)) (ht₀ : γ t₀ ∈ U)
     (hK : IsClosed {y | y ∈ U ∧ ρ y = ρ (γ t₀)}) (t : ℝ) :
-    γ t ∈ U ∧ ρ (γ t) = ρ (γ t₀) := by
-  -- The set of times at which `γ` is on the level inside `U` is clopen and nonempty.
-  set S := {t | γ t ∈ U ∧ ρ (γ t) = ρ (γ t₀)}
-  have hclosed : IsClosed S := hK.preimage hγ.continuous
-  have hopen : IsOpen S := by
-    refine Metric.isOpen_iff.2 fun u hu ↦ ?_
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 (hU.preimage hγ.continuous) u hu.1
-    refine ⟨ε, hε, fun v hv ↦ ⟨hball hv, ?_⟩⟩
-    -- On the ball `γ` stays in `U`, where `dρ(X_F) = φ'(ρ) dρ(X_ρ) = 0`.
-    have heq := (hγ.isMIntegralCurveOn (Metric.ball u ε)).apply_eq_of_mvfderiv_apply_eq_zero
-      (convex_ball u ε).isPreconnected (fun w hw ↦ hρ _ (hball hw))
-      (fun w hw ↦ by
-        rw [(hF.eventuallyEq_of_mem (hU.mem_nhds (hball hw))).hamiltonianVectorField_eq,
-          SmoothTwoForm.hamiltonianVectorField_comp (hφ _ (hball hw)) (hρ _ (hball hw)),
-          map_smul,
-          (hω.isHamiltonianVectorField_hamiltonianVectorField _).mvfderiv_apply_self, smul_zero])
-      (Metric.mem_ball_self hε) hv
-    exact heq.trans hu.2
-  have hS := (isClopen_iff.1 ⟨hclosed, hopen⟩).resolve_left
-    (Nonempty.ne_empty ⟨t₀, ht₀, rfl⟩)
-  exact eq_univ_iff_forall.1 hS t
+    γ t ∈ U ∧ ρ (γ t) = ρ (γ t₀) :=
+  hω.mem_and_apply_eq_of_forall_hasMFDerivAt (G := fun _ ↦ F) (ψ := fun _ ↦ φ) hU hρ (fun _ ↦ hF)
+    (fun _ ↦ hφ) hγ ht₀ hK t
 
 variable (hZ : RoughForm.interior Z ω.val = α.val)
 
