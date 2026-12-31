@@ -79,14 +79,28 @@ local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat) (holomorphicSt
 
 variable {J K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
 
-/-- A ring homomorphism to the quotient stalk `𝒪_{X,w} ⧸ J_w` which sends every global holomorphic
-function to the class of its germ maps an ideal `K` onto the image of the stalk of `K`. -/
-private theorem map_eq_map_stalkIdeal (w : zeroLocus J)
-    (φ : (holomorphicStructureSheaf I X).presheaf.obj (op ⊤) →+*
-      (𝒪).stalk w.val ⧸ (𝒪).stalkIdeal J w.val)
-    (hφ : ∀ g, φ g = Ideal.Quotient.mk _ ((𝒪).germ ⊤ w.val (Opens.mem_top _) g)) :
-    K.map φ = ((𝒪).stalkIdeal K w.val).map (Ideal.Quotient.mk _) := by
-  rw [show φ = (Ideal.Quotient.mk _).comp ((𝒪).germ ⊤ w.val (Opens.mem_top _)).hom from
+/-- The germ at `p` of the class on the local model `V(J)` of a holomorphic function `g`, written as
+the composite ring homomorphism used to state `stalkIdeal_ker_inclusion`, is the germ of the
+class of `g`: the composite unfolds through `RingHom.comp` and `ULift.ringEquiv`. -/
+private theorem Γgerm_comp_restrictRingHom_apply (p : (toOver.{u} J).left)
+    (g : (holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) :
+    ((toOver.{u} J).left.presheaf.Γgerm p).hom.comp (ULift.ringEquiv.symm.toRingHom.comp
+        (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom 𝒪 J (zeroLocus J) ⊤)) g =
+      (toOver.{u} J).left.presheaf.Γgerm p
+        (ULift.up (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom 𝒪 J (zeroLocus J) ⊤ g)) :=
+  rfl
+
+/-- In stalk coordinates `e : R ≃+* 𝒪_{X,w} ⧸ J_w`, a ring homomorphism `φ` to `R` which sends
+every global holomorphic function to the class of its germ maps an ideal `K` onto the preimage
+under `e` of the image of the stalk of `K`. -/
+private theorem map_eq_comap_map_stalkIdeal (w : zeroLocus J) {R : Type*} [CommRing R]
+    (e : R ≃+* (𝒪).stalk w.val ⧸ (𝒪).stalkIdeal J w.val)
+    (φ : (holomorphicStructureSheaf I X).presheaf.obj (op ⊤) →+* R)
+    (hφ : ∀ g, e (φ g) = Ideal.Quotient.mk _ ((𝒪).germ ⊤ w.val (Opens.mem_top _) g)) :
+    K.map φ = (((𝒪).stalkIdeal K w.val).map (Ideal.Quotient.mk _)).comap e.toRingHom := by
+  refine (Ideal.comap_map_of_bijective _ e.bijective).symm.trans (congrArg _ ?_)
+  rw [Ideal.map_map, show e.toRingHom.comp φ =
+    (Ideal.Quotient.mk _).comp ((𝒪).germ ⊤ w.val (Opens.mem_top _)).hom from
     RingHom.ext hφ, ← Ideal.map_map]
   exact congrArg _ (TopCat.Presheaf.stalkIdeal_eq_map _ K w.val).symm
 
@@ -116,18 +130,15 @@ theorem stalkIdeal_ker_inclusion (h : J ≤ K) (p : (toOver.{u} J).left) :
         ← map_eq_zero_iff _ (toOverStalkEquiv.{u} K q).injective]
       exact iff_of_eq (congrArg (· = 0) (toOverStalkEquiv_stalkMap_inclusion_eq_factor h q a))
     -- A germ at `c q` is moved to `w` and then read in the stalk coordinates of `V(J)`.
-    have hφ (g) : (e.toRingHom.comp φ) g =
-        Ideal.Quotient.mk _ ((𝒪).germ ⊤ w.val (Opens.mem_top _) g) :=
-      (inclusionStalkEquiv_apply h q _).trans ((congrArg (toOverStalkEquiv J w)
-        (TopCat.Presheaf.germ_stalkSpecializes_apply _ (Opens.mem_top _)
-          (specializes_of_eq (inclusion_base h q).symm) _)).trans
-        (toOverStalkEquiv_Γgerm_restrictRingHom w g))
-    have h₂ : (K.map φ).map e.toRingHom =
-        ((𝒪).stalkIdeal K w.val).map (Ideal.Quotient.mk ((𝒪).stalkIdeal J w.val)) :=
-      (Ideal.map_map φ e.toRingHom).trans (map_eq_map_stalkIdeal w _ hφ)
+    have hφ (g) : e (φ g) = Ideal.Quotient.mk _ ((𝒪).germ ⊤ w.val (Opens.mem_top _) g) :=
+      (congrArg e (Γgerm_comp_restrictRingHom_apply _ g)).trans
+        ((inclusionStalkEquiv_apply h q _).trans ((congrArg (toOverStalkEquiv J w)
+          (TopCat.Presheaf.germ_stalkSpecializes_apply _ (Opens.mem_top _)
+            (specializes_of_eq (inclusion_base h q).symm) _)).trans
+          (toOverStalkEquiv_Γgerm_restrictRingHom w g)))
     refine (LocallyRingedSpace.stalkIdeal_ker hc.isInducing _).trans (hk.trans ?_)
-    exact (congrArg (Ideal.comap e.toRingHom) ((Ideal.Quotient.factor_ker _).trans h₂.symm)).trans
-      (Ideal.comap_map_of_bijective _ e.bijective)
+    exact (congrArg _ (Ideal.Quotient.factor_ker _)).trans
+      (map_eq_comap_map_stalkIdeal w e φ hφ).symm
   · -- Off `V(K)`, both ideals are the unit ideal.
     rw [LocallyRingedSpace.Hom.stalkIdeal_ker_eq_top c (by rwa [hc.isClosed_range.closure_eq])]
     obtain ⟨w, rfl⟩ : ∃ w : zeroLocus J, ULift.up w = p := ⟨p.down, rfl⟩
@@ -137,12 +148,11 @@ theorem stalkIdeal_ker_inclusion (h : J ≤ K) (p : (toOver.{u} J).left) :
       (ULift.ringEquiv.symm.toRingHom.comp
         (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom 𝒪 J (zeroLocus J) ⊤))
     let e := toOverStalkEquiv.{u} J w
-    have h₁ : (K.map φ).map e.toRingHom = ⊤ := by
-      rw [Ideal.map_map,
-        map_eq_map_stalkIdeal w _ fun g ↦ toOverStalkEquiv_Γgerm_restrictRingHom w g,
-        not_not.mp (mt stalkIdeal_ne_top_iff.mp hwK), Ideal.map_top]
-    exact Ideal.comap_top.symm.trans ((congrArg (Ideal.comap e.toRingHom) h₁).symm.trans
-      (Ideal.comap_map_of_bijective _ e.bijective))
+    refine Eq.symm ((map_eq_comap_map_stalkIdeal w e φ fun g ↦ (congrArg e
+      (Γgerm_comp_restrictRingHom_apply _ g)).trans
+        (toOverStalkEquiv_Γgerm_restrictRingHom w g)).trans ?_)
+    rw [not_not.mp (mt stalkIdeal_ne_top_iff.mp hwK), Ideal.map_top]
+    exact Ideal.comap_top
 
 /-- The stalks of the kernel of the inclusion of the local model cut out by `J + (g)` into the
 local model `V(J)` are generated by the germs of the classes of the functions `g i`. -/
@@ -155,7 +165,8 @@ theorem stalkIdeal_ker_inclusion_sup_span {ι : Type*}
           (g i)))) := by
   rw [stalkIdeal_ker_inclusion, Ideal.map_sup, Ideal.map_span, ← Set.range_comp,
     (Ideal.map_eq_bot_iff_le_ker _).mpr fun a ha ↦ ?_, bot_sup_eq]
-  · rfl
+  · exact congrArg (Ideal.span ∘ Set.range)
+      (funext fun i ↦ Γgerm_comp_restrictRingHom_apply p (g i))
   -- The functions in `J` vanish on `V(J)`.
   rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.comp_apply,
     TopCat.Presheaf.quotientIdealSheaf.le_ker_restrictRingHom _ _ _ ha, map_zero, map_zero]
@@ -228,14 +239,17 @@ private theorem exists_chart_stalkIdeal_eq_span (h𝒥 : 𝒥.toSheafOfModules.I
   -- Restrict the chart `f₀` to the part over `V`.
   obtain ⟨U₁, J₁, hJ₁, m, hm, hmV⟩ :=
     exists_isOpenImmersion_toOver_range_eq J₀ hJ₀ ((Opens.map f₀.left.base).obj V)
-  have : LocallyRingedSpace.IsOpenImmersion (m ≫ f₀).left :=
-    inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (m.left ≫ f₀.left))
+  have : LocallyRingedSpace.IsOpenImmersion (m ≫ f₀).left := by
+    rw [Over.comp_left]
+    infer_instance
   obtain ⟨p₁, hp₁⟩ : p₀ ∈ Set.range m.left.base := by
     rw [hmV]
     exact (congrArg (· ∈ V) hp₀).mpr hxV
   have hle : (⊤ : Opens (toOver.{u} J₁).left) ≤ (Opens.map (m ≫ f₀).left.base).obj V :=
     fun p _ ↦ (Set.ext_iff.mp hmV (m.left.base p)).mp ⟨p, rfl⟩
-  refine ⟨n, U₁, J₁, hJ₁, m ≫ f₀, this, ⟨p₁, (congrArg f₀.left.base hp₁).trans hp₀⟩, S,
+  have hx : (m ≫ f₀).left.base p₁ = x := by
+    rw [Over.comp_left, LocallyRingedSpace.comp_base, ConcreteCategory.comp_apply, hp₁, hp₀]
+  refine ⟨n, U₁, J₁, hJ₁, m ≫ f₀, this, ⟨p₁, hx⟩, S,
     hS.to_subtype, fun s ↦ (toOver.{u} J₁).left.presheaf.map (homOfLE hle).op
       ((m ≫ f₀).left.c.app (op V) s.val), fun p ↦ ?_⟩
   -- The stalk map sends the germ of a generator `s` to the germ of its pullback.
@@ -275,7 +289,8 @@ private theorem exists_chart_stalkIdeal_eq_span_restrictRingHom
   let m := mapOver.{u} (J := J₁) hι₂ le_rfl
   have : LocallyRingedSpace.IsOpenImmersion (m ≫ f₁).left := by
     have : LocallyRingedSpace.IsOpenImmersion m.left := isOpenImmersion_mapOver rfl
-    exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (m.left ≫ f₁.left))
+    rw [Over.comp_left]
+    infer_instance
   -- The functions `g i`, pulled back to `U₂`, generate the stalks of `𝒥` in the chart `m ≫ f₁`.
   have hle : (⊤ : Opens U₂) ≤
       (Opens.map (TopCat.ofHom ⟨Opens.inclusion hU₂, hι₂.continuous⟩)).obj S :=
@@ -284,7 +299,8 @@ private theorem exists_chart_stalkIdeal_eq_span_restrictRingHom
     fun i ↦ (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U₂).presheaf.map (homOfLE hle).op
       (holomorphicStructureSheaf.precomp _ _ _ hι₂ (op S) (g i)), fun p ↦ ?_⟩
   · obtain ⟨w, hw⟩ := hm.ge hS
-    exact ⟨w, (congrArg f₁.left.base hw).trans hp₁⟩
+    exact ⟨w, by
+      rw [Over.comp_left, LocallyRingedSpace.comp_base, ConcreteCategory.comp_apply, hw, hp₁]⟩
   · obtain ⟨q, rfl⟩ : ∃ q : zeroLocus (J₁.map (holomorphicStructureSheaf.precompTop _ _ _ hι₂)),
         (ULift.up q : (toOver.{u} _).left) = p := ⟨p.down, rfl⟩
     refine (LocallyRingedSpace.map_stalkIdeal_comp 𝒥 m.left f₁.left _).trans ?_
@@ -369,6 +385,18 @@ theorem closedSubspaceι_hom_left :
 instance isClosedImmersion_closedSubspaceι :
     LocallyRingedSpace.IsClosedImmersion (X.closedSubspaceι 𝒥 h𝒥).hom.left :=
   inferInstanceAs (LocallyRingedSpace.IsClosedImmersion (X.obj.left.closedSubspaceι 𝒥))
+
+/-- The inclusion of the closed subspace cut out by `𝒥` has image the support of `𝒥`. -/
+theorem range_closedSubspaceι_hom_left_base :
+    Set.range (X.closedSubspaceι 𝒥 h𝒥).hom.left.base = X.obj.left.support 𝒥 :=
+  -- `closedSubspaceι_hom_left` holds by `rfl`; it cannot be rewritten with, since the source of
+  -- `X.obj.left.closedSubspaceι 𝒥` is only definitionally `(X.closedSubspace 𝒥 h𝒥).obj.left`.
+  X.obj.left.range_closedSubspaceι_base 𝒥
+
+/-- The kernel of the inclusion of the closed subspace cut out by `𝒥` is `𝒥`. -/
+theorem ker_closedSubspaceι_hom_left : (X.closedSubspaceι 𝒥 h𝒥).hom.left.ker = 𝒥 :=
+  -- As above, through the definitional equality `closedSubspaceι_hom_left`.
+  X.obj.left.ker_closedSubspaceι 𝒥
 
 variable {X 𝒥 h𝒥} {T : ComplexAnalyticSpace.{u}} (g : T ⟶ X) (hg : 𝒥 ≤ g.hom.left.ker)
 

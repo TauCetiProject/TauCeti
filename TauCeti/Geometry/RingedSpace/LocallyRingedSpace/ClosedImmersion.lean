@@ -186,7 +186,8 @@ theorem closedSubspaceMap_closedSubspaceι :
 @[simp]
 theorem closedSubspaceMap_base_apply (t : Y.closedSubspace 𝒥') :
     ((closedSubspaceMap o h).base t).val = o.base t.val :=
-  (rfl)
+  (closedSubspaceLift_base_apply _ _ t).trans (by
+    rw [comp_base, ConcreteCategory.comp_apply, closedSubspaceι_base_apply])
 
 omit h in
 /-- The identity induces the identity of a closed subspace. -/
@@ -226,7 +227,8 @@ theorem range_closedSubspaceMap_base :
   ext z
   refine ⟨?_, fun ⟨y, hy⟩ ↦ ?_⟩
   · rintro ⟨t, rfl⟩
-    exact ⟨t.val, rfl⟩
+    exact ⟨t.val,
+      ((X.closedSubspaceι_base_apply 𝒥 _).trans (closedSubspaceMap_base_apply o _ t)).symm⟩
   · -- `𝒥'` is proper at `y` since `𝒥` is proper at `o y`, the stalk map of `o` being local
     have hyz : o.base y = z.val := hy.trans (X.closedSubspaceι_base_apply 𝒥 z)
     have hy' : y ∈ Y.support 𝒥' := by
