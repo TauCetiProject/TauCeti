@@ -17,9 +17,9 @@ import TauCeti.Analysis.Complex.UnitDisc.EntropyContraction
 import TauCeti.Analysis.Fourier.AddCircle.PositiveApproximation
 import TauCeti.Analysis.Polynomial.Fourier
 import TauCeti.MeasureTheory.Integral.Circle.Average
+import TauCeti.MeasureTheory.Integral.Circle.Entropy
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.MeasureTheory.Integral.Entropy.Duality
 
 /-!
 # Contractive dilations of holomorphic functions on the unit disc
@@ -36,7 +36,8 @@ Exponents `p < 1` are allowed. For affine functions `f z = x + z • y` it compa
 sums with independent uniform phases.
 
 The proof uses the dual form of the estimate instead of a logarithmic Sobolev inequality. For
-`f = exp Q` with a polynomial `Q` and `p = 1`, the Gibbs variational principle bounds the mean of
+`f = exp Q` with a polynomial `Q` and `p = 1`, the Gibbs variational principle
+(`Real.circleAverage_mul_le_entropy_add_mul_log_circleAverage_exp`) bounds the mean of
 `re Q * h` for a positive function `h` in terms of its entropy and the mean of `|exp Q|`.
 On harmonic functions the adjoint of dilation by `c` is dilation by `conj c`, so the mean of
 `re Q (c z) * h z` equals that of `re Q z * h (conj c * z)`. The entropy of this dilation of `h`
@@ -72,26 +73,6 @@ namespace TauCeti
 
 local instance : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
-/-- The Gibbs variational principle for circle averages: the mean of `W * g`, for `g ≥ 0`, is at
-most the entropy of `g` plus the mean of `g` times the logarithm of the mean of `exp W`. -/
-private theorem circleAverage_mul_le_entropy_add {W g : ℂ → ℝ} (hW : ContinuousOn W (sphere 0 1))
-    (hg : ContinuousOn g (sphere 0 1)) (hg0 : ∀ z ∈ sphere (0 : ℂ) 1, 0 ≤ g z) :
-    circleAverage (fun z ↦ W z * g z) 0 1 ≤
-      circleAverage (fun z ↦ g z * log (g z)) 0 1 -
-          circleAverage g 0 1 * log (circleAverage g 0 1) +
-        circleAverage g 0 1 * log (circleAverage (fun z ↦ exp (W z)) 0 1) := by
-  have hmem (t : AddCircle (2 * π)) : (AddCircle.toCircle t : ℂ) ∈ sphere (0 : ℂ) 1 := by simp
-  have hWc : Continuous fun t : AddCircle (2 * π) ↦ W (AddCircle.toCircle t) :=
-    hW.comp_continuous (by fun_prop) hmem
-  have hgc : Continuous fun t : AddCircle (2 * π) ↦ g (AddCircle.toCircle t) :=
-    hg.comp_continuous (by fun_prop) hmem
-  simp only [← AddCircle.integral_haarAddCircle_comp_toCircle_zero_one (T := 2 * π)]
-  rw [← Measure.entropy_def]
-  exact Measure.integral_mul_le_entropy_add_mul_log_integral_exp _
-    (.of_forall fun t ↦ hg0 _ (hmem t)) hgc.integrable_of_compactSpace
-    (continuous_mul_log.comp hgc).integrable_of_compactSpace hWc.rexp.integrable_of_compactSpace
-    (hWc.mul hgc).integrable_of_compactSpace
-
 /-- The dual form of the exponential estimate, for a positive density `re G`. -/
 private theorem mul_circleAverage_re_eval_mul_re_eval_le (Q : ℂ[X]) {G : ℂ[X]}
     (hG : ∀ z ∈ closedBall (0 : ℂ) 1, 0 < (G.eval z).re) {s : ℝ} (hs : 0 ≤ s) {c : ℂ}
@@ -109,12 +90,18 @@ private theorem mul_circleAverage_re_eval_mul_re_eval_le (Q : ℂ[X]) {G : ℂ[X
   have hmean := hg.circleAverage_re_comp_mul (c := 1) (by simp)
   simp only [one_mul] at hmean
   have hmean' := hg.circleAverage_re_comp_mul hc1'
-  have hgibbs := circleAverage_mul_le_entropy_add (W := fun z ↦ (Q.eval z).re)
-    (g := fun z ↦ (G.eval (conj c * z)).re) (Continuous.continuousOn (by fun_prop))
-    (Continuous.continuousOn (by fun_prop)) fun z hz ↦
-      (hG _ (balanced_closedBall_zero.smul_mem hc1' (sphere_subset_closedBall hz))).le
-  have hent := circleAverage_mul_le_entropy_add (W := fun _ ↦ 0) (g := fun z ↦ (G.eval z).re)
-    continuousOn_const (Continuous.continuousOn (by fun_prop)) fun z hz ↦ (hG' z hz).le
+  have hci {u : ℂ → ℝ} (hu : Continuous u) : CircleIntegrable u 0 1 :=
+    hu.continuousOn.circleIntegrable'
+  have hG1 : Continuous fun z ↦ (G.eval z).re := by fun_prop
+  have hG2 : Continuous fun z ↦ (G.eval (conj c * z)).re := by fun_prop
+  have hgibbs := circleAverage_mul_le_entropy_add_mul_log_circleAverage_exp
+    (W := fun z ↦ (Q.eval z).re) (g := fun z ↦ (G.eval (conj c * z)).re)
+    (fun z hz ↦ (hG _ (balanced_closedBall_zero.smul_mem hc1'
+      (sphere_subset_closedBall (by simpa using hz)))).le) (hci hG2)
+    (hci (continuous_mul_log.comp hG2)) (hci (by fun_prop)) (hci (by fun_prop))
+  have hent := circleAverage_mul_le_entropy_add_mul_log_circleAverage_exp (W := fun _ ↦ 0)
+    (fun z hz ↦ (hG' z (by simpa using hz)).le) (hci hG1) (hci (continuous_mul_log.comp hG1))
+    (hci (by fun_prop)) (hci (by fun_prop))
   have hcontr := G.differentiable.diffContOnCl.circleAverage_mul_log_re_comp_mul_le
     (fun z hz ↦ (hG z hz).le) hc1'
   simp only [zero_mul, exp_zero, circleAverage_const, log_one, mul_zero, add_zero, hmean] at hent
