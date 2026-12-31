@@ -31,25 +31,12 @@ open scoped TensorProduct TauCeti.Algebra.TensorProduct.External
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- On restriction to `NHₙ ⊗ NH₁`, the first block's dot sum acts by minus the last dot. -/
-theorem sum_x_tmul_one_smul_lastStrand (q : PolynomialCoinvariant R (Fin (n + 1))) :
-    ((∑ i : Fin n, x (R := R) i) ⊗ₜ[R] (1 : NilHeckeAlgebra R 1)) • q =
-      -lastDotPowMap R n 1 q := by
-  have h := sum_x_smul_coinvariant q
-  rw [Fin.sum_univ_castSucc, add_smul, add_eq_zero_iff_eq_neg] at h
-  have hi (i : Fin n) : (⟨0 + i.val, by omega⟩ : Fin (n + 1)) = i.castSucc :=
-    Fin.ext (by simp)
-  rw [tensorProduct_smul_eq_concat_smul, concat_tmul, map_one, mul_one, map_sum]
-  simp only [blockMap_x, hi]
-  rw [h, smul_eq_coinvariantRepresentation, coinvariantRepresentation_x,
-    LinearMap.mulLeft_apply, lastDotPowMap_apply, pow_one]
-
-variable {M : Type*} [AddCommGroup M] [Module R M] [Module (NilHeckeAlgebra R 1) M]
+variable {M : Type*} [AddCommMonoid M] [Module R M] [Module (NilHeckeAlgebra R 1) M]
   [IsScalarTower R (NilHeckeAlgebra R 1) M]
 
 /-- Every intertwiner into an outer product with first factor `L(n)` kills the multiples
 of the last dot. -/
-theorem lastDotPowSubmodule_one_le_ker_of_outerTensor
+theorem _root_.LinearMap.lastDotPowSubmodule_one_le_ker_of_outerTensor
     (f : PolynomialCoinvariant R (Fin (n + 1)) →ₗ[NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R 1]
       PolynomialCoinvariant R (Fin n) ⊗[R] M) :
     lastDotPowSubmodule R n 1 ≤ LinearMap.ker f := by
@@ -71,7 +58,7 @@ theorem not_nonempty_lastStrandEquivOuterTensor [Nontrivial R] (hn : 0 < n) :
     ¬ Nonempty (PolynomialCoinvariant R (Fin (n + 1)) ≃ₗ[NilHeckeAlgebra R n ⊗[R]
       NilHeckeAlgebra R 1] PolynomialCoinvariant R (Fin n) ⊗[R] M) := by
   rintro ⟨e⟩
-  have h := lastDotPowSubmodule_one_le_ker_of_outerTensor e.toLinearMap
+  have h := e.toLinearMap.lastDotPowSubmodule_one_le_ker_of_outerTensor
   rw [LinearMap.ker_eq_bot.mpr e.injective] at h
   exact (lastDotPowSubmodule_strictAntiOn (R := R) (n := n)
     (Set.mem_Iic.mpr (by omega : 1 ≤ n + 1)) Set.self_mem_Iic (by omega)).not_ge

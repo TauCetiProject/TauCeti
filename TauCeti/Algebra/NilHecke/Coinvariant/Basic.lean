@@ -208,6 +208,7 @@ theorem smul_eq_coinvariantRepresentation (a : NilHeckeAlgebra R n)
   (rfl)
 
 /-- The sum of the dots kills the coinvariant module. -/
+@[simp↓]
 theorem sum_x_smul_coinvariant (q : PolynomialCoinvariant R (Fin n)) :
     (∑ i : Fin n, x (R := R) i) • q = 0 := by
   simp only [Finset.sum_smul, smul_eq_coinvariantRepresentation, coinvariantRepresentation_x,
