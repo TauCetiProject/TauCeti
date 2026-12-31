@@ -18,7 +18,8 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 Let `E` be a nonarchimedean local field of any characteristic, let `k` be a field with a
 homomorphism to `E`, for instance `k = E` or a number field with a completion `E`, and let `P` be a
 parabolic subgroup of a smooth connected affine group `G` over `k`, for instance of a reductive
-group. Let `N` be the unipotent radical of `P`. This file proves that the modular character of the
+group. Let `N` be a normal closed subgroup of `P` over `k` whose base change to an algebraic closure
+of `k` is the unipotent radical of `P` there. This file proves that the modular character of the
 locally compact group `P(E)` is
 
 `δ_P(p) = |det (Ad p | Lie N)|_E`,
@@ -30,13 +31,14 @@ The modular character of `P(E)` is `|det (Ad p | Lie P)|_E` by
 `Lie N` agree because `P ⧸ N` is a connected reductive group. With this convention the modular
 character of the upper triangular Borel subgroup of `GL₂(E)` is `|a / d|_E` at `diag(a, d)`.
 
-The unipotent radical is the geometric one: `N` is a normal closed subgroup of `P` over `k` whose
-base change to an algebraic closure of `k` is the unipotent radical there. When `k` is perfect, for
-instance of characteristic zero, the unipotent radical of `P` over `k` has this property.
+When `k` is perfect, for instance of characteristic zero, the unipotent radical of `P` over `k` is
+such a subgroup `N`. When `k` is imperfect, the existence of `N` is a hypothesis: it is not proved
+here, and it can fail when `G` is not reductive, already for `P = G`.
 
 ## Main declarations
 
-* `TauCeti.LocalIntegration.modularCharacter_eq_of_isParabolic`: the modular character of `P(E)`.
+* `TauCeti.LocalIntegration.modularCharacter_eq_of_isParabolic`: the modular character of `P(E)`,
+  for a given `N`.
 * `TauCeti.LocalIntegration.modularCharacter_eq_of_isParabolic_of_perfectField`: the case of a
   perfect field `k`, with `N` the unipotent radical over `k`.
 

@@ -15,8 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.AdjointDeterminant
 # The adjoint determinant of a parabolic subgroup
 
 Let `P` be a parabolic subgroup of a smooth connected affine group `G` over a field `k` of any
-characteristic, for instance of a reductive group, and let `N` be its unipotent radical. This file
-proves
+characteristic, for instance of a reductive group. Let `N` be a normal closed subgroup of `P` over
+`k` whose base change to an algebraic closure of `k` is the unipotent radical of `P` there. This
+file proves
 
 `det (Ad p | Lie P) = det (Ad p | Lie N)`
 
@@ -28,16 +29,16 @@ connected (`TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`), the quotient
 connected reductive group, so its adjoint determinant is `1`. When `P = M ⋉ N` is a Levi
 decomposition, `P ⧸ N` is the Levi subgroup `M`; the identity does not depend on the choice of `M`.
 
-Over an arbitrary field, `N` is a normal closed subgroup of `P` whose base change to an algebraic
-closure is the unipotent radical there. Over a perfect field the unipotent radical of `P` has this
-property.
+Over a perfect field the unipotent radical of `P` over `k` is such a subgroup `N`. Over an imperfect
+field the existence of `N` is a hypothesis: it is not proved here, and it can fail when `G` is not
+reductive, already for `P = G`.
 
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsParabolic.det_adjointRepresentation_eq_of_baseChangeHopfIdeal_eq`: the
-  identity over an arbitrary field.
+  identity over an arbitrary field, for a given `N`.
 * `TauCeti.HopfIdeal.IsParabolic.det_adjointRepresentation_eq_unipotentRadical`: the identity over a
-  perfect field.
+  perfect field, with `N` the unipotent radical over `k`.
 
 ## References
 

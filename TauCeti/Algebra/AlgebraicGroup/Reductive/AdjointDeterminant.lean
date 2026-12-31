@@ -37,10 +37,10 @@ The main example is a parabolic subgroup `P = M ⋉ N` of a reductive group, wit
 `N`. For a local field `k` the normalized absolute value of this determinant is the modulus
 character of `P(k)`. This file proves the identity in three forms. Over an arbitrary field `P` may
 be any smooth connected group and `N` a normal subgroup whose base change to an algebraic closure is
-the unipotent radical there. Over a perfect field the unipotent radical `N` of `P` has this
-property. Over an arbitrary field `P = P(λ)` is the parabolic subgroup defined by a
-cocharacter `λ` of a smooth group, `N = U(λ)`, and the centralizer `Z(λ)` is assumed to be
-reductive.
+the unipotent radical there; the existence of such an `N` is a hypothesis. Over a perfect field the
+unipotent radical `N` of `P` has this property. Over an arbitrary field `P = P(λ)` is the parabolic
+subgroup defined by a cocharacter `λ` of a smooth group, `N = U(λ)`, and the centralizer `Z(λ)` is
+assumed to be reductive.
 
 ## Main declarations
 
