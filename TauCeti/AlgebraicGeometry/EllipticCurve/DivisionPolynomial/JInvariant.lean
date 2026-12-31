@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Invariant
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # The `j`-invariant at a root of the `3`-division polynomial
@@ -71,8 +72,6 @@ variable {R : Type*} [CommRing R] (W : WeierstrassCurve R) {x : R}
 theorem j_mul_eq_of_eval_Ψ₃_eq_zero [W.IsElliptic] (hx : W.Ψ₃.eval x = 0) {u : R}
     (hu : u * W.Ψ₂Sq.eval x ^ 2 = W.Δ) : W.j * u = (u + 27) * (u + 3) ^ 3 := by
   have hb := W.translated_b_relation_of_eval_Ψ₃_eq_zero hx
-  have hj : W.j * W.Δ = W.c₄ ^ 3 := by
-    rw [j, mul_comm, ← coe_Δ', Units.mul_inv_cancel_left]
   have h4 := congr(eval x $W.C_c₄)
   simp only [eval_mul, eval_sub, eval_add, eval_pow, eval_C, eval_X, eval_ofNat] at h4
   -- `c₄ Ψ₂Sq(x)² = invar(x) (invar(x)³ - 24 Ψ₂Sq(x)²)`
@@ -83,7 +82,8 @@ theorem j_mul_eq_of_eval_Ψ₃_eq_zero [W.IsElliptic] (hx : W.Ψ₃.eval x = 0) 
   -- Cancel the unit `Ψ₂Sq(x)⁸`: both sides become `invar(x)³ (invar(x)³ - 24 Ψ₂Sq(x)²)³`.
   refine ((W.isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero hx).pow 8).mul_right_cancel ?_
   calc W.j * u * W.Ψ₂Sq.eval x ^ 8 = W.c₄ ^ 3 * W.Ψ₂Sq.eval x ^ 6 := by
-        linear_combination W.j * W.Ψ₂Sq.eval x ^ 6 * hu + W.Ψ₂Sq.eval x ^ 6 * hj
+        linear_combination W.j * W.Ψ₂Sq.eval x ^ 6 * hu -
+          W.Ψ₂Sq.eval x ^ 6 * W.c₄_pow_three_eq_j_mul_Δ
     _ = (W.Δ + 27 * W.Ψ₂Sq.eval x ^ 2) * (W.Δ + 3 * W.Ψ₂Sq.eval x ^ 2) ^ 3 := by
         rw [W.Δ_eq_of_eval_Ψ₃_eq_zero hx]
         linear_combination ((W.c₄ * W.Ψ₂Sq.eval x ^ 2) ^ 2 + W.c₄ * W.Ψ₂Sq.eval x ^ 2 *
