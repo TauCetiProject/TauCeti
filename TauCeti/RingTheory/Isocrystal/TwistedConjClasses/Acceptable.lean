@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Order.BigOperators.Majorization
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 import TauCeti.Algebra.BigOperators.Expect
 
 /-!

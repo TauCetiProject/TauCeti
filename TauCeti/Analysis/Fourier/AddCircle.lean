@@ -1088,29 +1088,10 @@ theorem dense_span_fourierModeLp (hp : p ≠ ∞) :
     Dense (↑(Submodule.span ℂ {f : Lp E p (haarAddCircle (T := T)) |
       ∃ (n : ℤ) (x : E), fourierModeLp p n x = f}) :
         Set (Lp E p (haarAddCircle (T := T)))) := by
-  let S := Submodule.span ℂ {f : Lp E p (haarAddCircle (T := T)) |
-    ∃ (n : ℤ) (x : E), fourierModeLp p n x = f}
-  rw [Submodule.dense_iff_topologicalClosure_eq_top]
-  apply top_unique
-  rw [← Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top
-    (𝕜 := ℂ) (E := E) (μ := haarAddCircle (T := T)) hp]
-  apply Submodule.topologicalClosure_minimal
-  · refine Submodule.span_le.mpr ?_
-    rintro f ⟨φ, x, rfl⟩
-    let J := (ContinuousLinearMap.toSpanSingleton ℂ x).compLpL p (haarAddCircle (T := T))
-    have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr
-      (AddCircle.span_fourierLp_closure_eq_top (T := T) hp)
-    have hmem : ∀ ψ, J ψ ∈ S.topologicalClosure := by
-      refine hd.induction ?_ (S.isClosed_topologicalClosure.preimage J.continuous)
-      intro ψ hψ
-      exact (Submodule.image_span_subset J.toLinearMap _ S.topologicalClosure).2
-        (by
-          rintro ψ ⟨n, rfl⟩
-          refine S.le_topologicalClosure (Submodule.subset_span ⟨n, x, ?_⟩)
-          simpa only [J, ContinuousLinearMap.coe_coe, ContinuousLinearMap.compLpL_apply] using
-            (fourierModeLp_apply (T := T) (p := p) n x)) ⟨ψ, hψ, rfl⟩
-    exact hmem φ
-  · exact S.isClosed_topologicalClosure
+  rw [Submodule.dense_iff_topologicalClosure_eq_top,
+    ← Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_closure_eq_top hp
+      (AddCircle.span_fourierLp_closure_eq_top (T := T) hp)]
+  simp only [Set.exists_range_iff, fourierModeLp_apply]
 
 /-- The span of vector-valued Fourier modes is the supremum of the individual mode ranges. -/
 theorem span_fourierModeLp_eq_iSup_range :

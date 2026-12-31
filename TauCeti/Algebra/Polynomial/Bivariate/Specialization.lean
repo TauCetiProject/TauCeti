@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Polynomial.Bivariate
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-import Mathlib.RingTheory.Polynomial.ContentIdeal
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.RingTheory.Polynomial.ContentIdeal
 
 /-!
 # Bivariate specialization
@@ -66,14 +66,8 @@ theorem IsPrimitive.isAlgebraic_of_aevalAeval_eq_zero
     {k K : Type*} [Field k] [Field K] [Algebra k K] {P : k[X][Y]} (hP : P.IsPrimitive)
     {w z : K} (h : aevalAeval w z P = 0) (hw : IsAlgebraic k w) : IsAlgebraic k z := by
   let Q : Polynomial k⟮w⟯ := P.map (aeval (IntermediateField.AdjoinSimple.gen k w)).toRingHom
-  have hQ : Q ≠ 0 := by
-    intro h0
-    have h := P.contentIdeal_map_eq_map_contentIdeal
-      (aeval (IntermediateField.AdjoinSimple.gen k w)).toRingHom
-    dsimp only [Q] at h0
-    rw [h0, contentIdeal_zero, (isPrimitive_iff_contentIdeal_eq_top P).mp hP,
-      Ideal.map_top] at h
-    exact bot_ne_top h
+  have hQ : Q ≠ 0 :=
+    map_ne_zero_of_contentIdeal_eq_top ((isPrimitive_iff_contentIdeal_eq_top P).mp hP) _
   have hroot : aeval z Q = 0 := by
     simpa only [Q, aeval_map_aeval, IntermediateField.algebraMap_apply,
       IntermediateField.AdjoinSimple.coe_gen] using h

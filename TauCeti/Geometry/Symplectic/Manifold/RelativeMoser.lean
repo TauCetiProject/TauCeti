@@ -95,7 +95,18 @@ diffeomorphism `g` preserving `σ₀`, `σ₁` and `β` carries the Moser field 
 source of `Φ` into itself and commutes with `Φ` there
 (`MDifferentiable.mem_timeDependentFlowDomain`, `MDifferentiable.apply_timeDependentFlowOf`).
 Neither `M` nor the zero set of `β` need be compact.
-Run on an open subset `W` of `M` where these hypotheses hold and read in `M`
+
+The nondegeneracy of the path only serves to construct the field. For closed forms, possibly
+degenerate, and any smooth field `X_t` with `ι_{X_t} σ_{c(t)} = -c'(t) β`, the time-one map `Φ` of
+the flow of `X` pulls `σ₁` back to `σ₀` on its source, fixes the common zeros of the fields `X_t`,
+and commutes with the diffeomorphisms carrying every `X_t` to itself
+(`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_eq_timeDependentFlowOf_of_interior_eq`). When the
+forms are degenerate, `β` does not determine `X_t`, so `Φ` need not fix the zeros of `β` or commute
+with the diffeomorphisms preserving `σ₀`, `σ₁` and `β`. The case of forms with prescribed null
+directions is in `TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Presymplectic`.
+
+Run on an open subset `W` of `M` where `dβ = σ₁ - σ₀` and the path is nondegenerate, and read
+in `M`
 (`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_mpullback_eq_of_opens`),
 this gives a germ of diffeomorphisms along the zero set `K` of `β`, fixing `K` and pulling `σ₁`
 back to `σ₀`, which commutes with every symmetry of the data. This is Moser's argument along an
@@ -122,6 +133,14 @@ choosing `W` inside it, the uncut Moser flow on `W` gives the partial diffeomorp
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_fix_eventually_mpullback_eq_of_mextDeriv_eq_sub`:
   Moser's theorem relative to a compact set along which a given primitive of `σ₁ - σ₀` vanishes,
   with identity differential wherever the primitive has zero first jet.
+* `TauCeti.SmoothTwoForm.contMDiff_flat_add_smoothTransition_smul_sub`: the flat maps of the
+  reparametrized path `σ₀ + c(t) (σ₁ - σ₀)` depend smoothly on `t` and on the point.
+* `TauCeti.SmoothTwoForm.contMDiff_neg_deriv_smoothTransition_smul_degreeOneEquiv`: the
+  right-hand side `-c'(t) β` of Moser's equation depends smoothly on `t` and on the point.
+* `TauCeti.SmoothTwoForm.flat_add_smul_sub_apply_mfderiv_of_mpullback_eq`: a map preserving `σ₀`
+  and `σ₁` preserves every form of the path between them.
+* `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_eq_timeDependentFlowOf_of_interior_eq`: Moser's
+  argument for a given solution `X` of Moser's equation, with no nondegeneracy assumption.
 * `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_mpullback_eq_of_mextDeriv_eq_sub`: Moser's
   theorem on the domain of the uncut Moser flow, with no compactness, natural with respect to the
   diffeomorphisms preserving the data.
@@ -193,10 +212,8 @@ theorem bilinFormAt_add_smul_sub_of_eq {σ₀ σ₁ : SmoothTwoForm I M} {x : M}
     (h : σ₁.val x = σ₀.val x) (s : ℝ) :
     (σ₀ + s • (σ₁ - σ₀)).bilinFormAt x = σ₀.bilinFormAt x := by
   have h : (σ₁ - σ₀).val x = 0 := by rw [AddSubgroupClass.coe_sub, Pi.sub_apply, h, sub_self]
-  ext v w
-  simp only [SmoothForm.bilinFormAt_apply, SmoothBundleForm.eval₂_apply,
-    SmoothForm.add_toRoughForm, Pi.add_apply, SetLike.val_smul, Pi.smul_apply, h, smul_zero,
-    add_zero]
+  rw [SmoothForm.bilinFormAt_add, SmoothForm.bilinFormAt_smul,
+    (SmoothForm.bilinFormAt_eq_zero_iff _ _).2 h, smul_zero, add_zero]
 
 /-- The Moser vector field of the path `σ₀ + c(t) (σ₁ - σ₀)` and the primitive `β`, cut off by
 `ρ`: `X_t = ρ (σ_t♭)⁻¹ (-c'(t) β)`. -/
@@ -242,6 +259,19 @@ private theorem interior_moserField_eq {σ₀ σ₁ : SmoothTwoForm I M} (β : S
     ext v
     simp
 
+/-- A map `g` preserving `σ₀` and `σ₁` preserves every form `σ = σ₀ + s (σ₁ - σ₀)` of the path
+between them: `σ♭_(g x) (dg v) (dg w) = σ♭_x v w`. -/
+theorem flat_add_smul_sub_apply_mfderiv_of_mpullback_eq {σ₀ σ₁ : SmoothTwoForm I M} {g : M → M}
+    (hg₀ : mpullback I I g σ₀.val = σ₀.val) (hg₁ : mpullback I I g σ₁.val = σ₁.val) (s : ℝ)
+    (x : M) (v w : TangentSpace I x) :
+    (σ₀ + s • (σ₁ - σ₀)).flat (g x) (mfderiv I I g x v) (mfderiv I I g x w) =
+      (σ₀ + s • (σ₁ - σ₀)).flat x v w := by
+  have hgσ : mpullback I I g (σ₀ + s • (σ₁ - σ₀)).val = (σ₀ + s • (σ₁ - σ₀)).val := by
+    simp only [AddSubgroupClass.coe_sub, Submodule.coe_add, Submodule.coe_smul,
+      map_add, mpullback_smul, map_sub, hg₀, hg₁]
+  rw [flat_apply, flat_apply, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
+    ← mpullback_apply_pair, hgσ]
+
 /-- **The Moser field is natural.** A diffeomorphism which preserves `σ₀`, `σ₁`, the primitive
 `β` and the cut-off `ρ` carries the Moser field to itself: `dg (X_t x) = X_t (g x)`. -/
 private theorem mfderiv_moserField {σ₀ σ₁ : SmoothTwoForm I M} {β : SmoothForm I M ℝ 1}
@@ -259,13 +289,7 @@ private theorem mfderiv_moserField {σ₀ σ₁ : SmoothTwoForm I M} {β : Smoot
   have hB := hinv t (g x) (subset_tsupport _ (by rwa [Function.mem_support, hgρ]))
   have hL : (mfderiv I I g x).IsInvertible := g.isInvertible_mfderiv (by simp)
   -- `g` preserves the slice `σ`, so `σ_(g x) (dg v, dg w) = σ_x (v, w)`.
-  have hgσ : mpullback I I g σ.val = σ.val := by
-    simp only [σ, AddSubgroupClass.coe_sub, Submodule.coe_add, Submodule.coe_smul,
-      map_add, mpullback_smul, map_sub, hg₀, hg₁]
-  have key (v w : TangentSpace I x) :
-      σ.flat (g x) (mfderiv I I g x v) (mfderiv I I g x w) = σ.flat x v w := by
-    rw [flat_apply, flat_apply, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
-      ← mpullback_apply_pair, hgσ]
+  have key := flat_add_smul_sub_apply_mfderiv_of_mpullback_eq hg₀ hg₁ (Real.smoothTransition t) x
   -- Both sides solve `σ♭_(g x) v = β_(g x)`, tested on the vectors `dg w`.
   have hv : mfderiv I I g x ((σ.flat x).inverse (SmoothForm.degreeOneEquiv β x)) =
       (σ.flat (g x)).inverse (SmoothForm.degreeOneEquiv β (g x)) := by
@@ -297,9 +321,9 @@ private theorem norm_flatL_inChartAt_mpullbackWithin_moserField [IsManifold I 1 
   exact (congrArg norm (ContinuousAlternatingMap.ofSubsingleton_flatL_apply _ _)).trans
     ((congrArg norm h.symm).trans (norm_smul _ _))
 
-/-- The flat maps of the slices of the Moser family form a smooth section along the projection
-`ℝ × M → M`. -/
-private theorem contMDiff_flat_moserFamily (σ₀ σ₁ : SmoothTwoForm I M) :
+/-- The flat maps of the slices `σ₀ + c(t) (σ₁ - σ₀)` of the Moser family form a smooth section
+along the projection `ℝ × M → M`, where `c` is the smooth step function `Real.smoothTransition`. -/
+theorem contMDiff_flat_add_smoothTransition_smul_sub (σ₀ σ₁ : SmoothTwoForm I M) :
     ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) p.2
@@ -308,6 +332,19 @@ private theorem contMDiff_flat_moserFamily (σ₀ σ₁ : SmoothTwoForm I M) :
   have hσ := SmoothForm.contMDiff_mpullback_prodMk (moserFamily σ₀ σ₁) p
   simp only [moserFamily, SmoothForm.mpullback_prodMk_lineMapFamily] at hσ
   simpa only [← flat_def] using contMDiffAt_sectionAlong_flatL (b := Prod.snd) hσ
+
+/-- The right-hand side `(t, x) ↦ -c'(t) β_x` of Moser's equation is a smooth section along the
+projection `ℝ × M → M`, where `c` is the smooth step function `Real.smoothTransition`. -/
+theorem contMDiff_neg_deriv_smoothTransition_smul_degreeOneEquiv (β : SmoothForm I M ℝ 1) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) p.2
+        (-deriv Real.smoothTransition p.1 • SmoothForm.degreeOneEquiv β p.2)) := by
+  have hd : ContDiff ℝ ∞ (deriv Real.smoothTransition) :=
+    (contDiff_infty_iff_deriv.1 (Real.smoothTransition.contDiff (n := ⊤))).2
+  exact fun p ↦ (hd.neg.contMDiff.comp contMDiff_fst).contMDiffAt.smul_totalSpace
+    (SmoothForm.contMDiffAt_sectionAlong_degreeOneEquiv_iff (α := fun _ ↦ β).2
+      ((β.contMDiff.comp contMDiff_snd).contMDiffAt))
 
 variable [FiniteDimensional ℝ E]
 
@@ -322,21 +359,11 @@ private theorem contMDiff_moserField {σ₀ σ₁ : SmoothTwoForm I M} (β : Smo
       (fun p : ℝ × M ↦ (⟨p.2, moserField σ₀ σ₁ β ρ p.1 p.2⟩ : TangentBundle I M)) := by
   rintro ⟨t₀, x₀⟩
   by_cases hx₀ : x₀ ∈ tsupport ρ
-  · have hc : ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) ∞
-        (fun p : ℝ × M ↦ -deriv Real.smoothTransition p.1) (t₀, x₀) := by
-      have hd : ContDiff ℝ ∞ (deriv Real.smoothTransition) :=
-        (contDiff_infty_iff_deriv.1 (Real.smoothTransition.contDiff (n := ⊤))).2
-      exact (hd.neg.contMDiff.comp contMDiff_fst).contMDiffAt
-    have hβ : ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
-        (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
-          (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) p.2
-          (SmoothForm.degreeOneEquiv β p.2)) (t₀, x₀) :=
-      SmoothForm.contMDiffAt_sectionAlong_degreeOneEquiv_iff (α := fun _ ↦ β).2
-        ((β.contMDiff.comp contMDiff_snd).contMDiffAt)
-    have h := (ContMDiffAt.clm_bundle_inverse (x := (t₀, x₀)) (b := Prod.snd)
+  · have h := (ContMDiffAt.clm_bundle_inverse (x := (t₀, x₀)) (b := Prod.snd)
       (ϕ := fun p : ℝ × M ↦ (σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2)
-      (contMDiff_flat_moserFamily σ₀ σ₁ _)
-      (hinv t₀ x₀ hx₀)).clm_bundle_apply (hc.smul_totalSpace hβ)
+      (contMDiff_flat_add_smoothTransition_smul_sub σ₀ σ₁ _)
+      (hinv t₀ x₀ hx₀)).clm_bundle_apply
+        (contMDiff_neg_deriv_smoothTransition_smul_degreeOneEquiv β _)
     exact (hρ.comp contMDiff_snd).contMDiffAt.smul_totalSpace h
   · -- Away from the support of `ρ` the field vanishes identically.
     refine ((contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd).contMDiffAt
@@ -361,7 +388,7 @@ private theorem exists_isOpen_isInvertible_flat {σ₀ σ₁ : SmoothTwoForm I M
   have hO : IsOpen O := Continuous.isOpen_setOf_clm_bundle_isInvertible (𝕜 := ℝ) (F₁ := E)
     (F₂ := E →L[ℝ] ℝ) (E₁ := TangentSpace I) (E₂ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
     (b := Prod.snd) (ϕ := fun p : ℝ × M ↦ (σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2)
-    (contMDiff_flat_moserFamily σ₀ σ₁).continuous
+    (contMDiff_flat_add_smoothTransition_smul_sub σ₀ σ₁).continuous
   have hsub : Icc (0 : ℝ) 1 ×ˢ K ⊆ O := fun p hp ↦ isInvertible_flat_iff.2
     (hnd p.2 hp.2 _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩)
   obtain ⟨u, N, -, hN, hu, hKN, huN⟩ := generalized_tube_lemma isCompact_Icc hK hO hsub
@@ -463,19 +490,21 @@ private theorem hasFDerivAt_mpullbackWithin_moserField
   simp only [hβ₀, sub_zero, zero_apply] at hβo
   exact .of_isLittleO (by simpa only [hV₀, sub_zero, zero_apply] using hbig.trans_isLittleO hβo)
 
-/-- **Moser's equation for the cut-off Moser field.** Near a point around which `ρ = 1`, the rate
-`∂_t σ_t + L_{X_t} σ_t` of the Moser family vanishes: `∂_t σ_t = c'(t) dβ`, while Cartan's formula
-gives `L_{X_t} σ_t = d (ι_{X_t} σ_t) = -c'(t) dβ`. -/
+omit [FiniteDimensional ℝ E] in
+/-- **Moser's equation.** Let `X` be a time-dependent field with `ι_{X_t} σ_t = -c'(t) β` near `y`,
+where `σ_t = σ₀ + c(t) (σ₁ - σ₀)` is the Moser family and `dβ = σ₁ - σ₀` at `y`. Then the rate
+`∂_t σ_t + L_{X_t} σ_t` vanishes at `y`: `∂_t σ_t = c'(t) dβ`, while Cartan's formula gives
+`L_{X_t} σ_t = d (ι_{X_t} σ_t) = -c'(t) dβ`. -/
 private theorem moserRate_eq_zero {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsClosed)
-    (h₁ : σ₁.IsClosed) {β : SmoothForm I M ℝ 1} {ρ : M → ℝ}
-    (hβ : ∀ x ∈ tsupport ρ, mextDeriv β.val x = (σ₁ - σ₀).val x)
-    (hρ : ContMDiff I 𝓘(ℝ) ∞ ρ)
-    (hinv : ∀ t, ∀ x ∈ tsupport ρ,
-      ((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x).IsInvertible)
-    (t : ℝ) {y : M} (hy : ∀ᶠ z in 𝓝 y, ρ z = 1) :
+    (h₁ : σ₁.IsClosed) {β : SmoothForm I M ℝ 1} {X : ℝ → (x : M) → TangentSpace I x} {t : ℝ} {y : M}
+    (hβ : mextDeriv β.val y = (σ₁ - σ₀).val y)
+    (hX : MDifferentiableAt I I.tangent (fun z ↦ (⟨z, X t z⟩ : TangentBundle I M)) y)
+    (hint : ∀ᶠ z in 𝓝 y, RoughForm.interior (X t)
+      (σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).val z =
+        (-deriv Real.smoothTransition t • β.val) z) :
     (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t)
         (mlieDerivForm (fun _ ↦ ((1 : ℝ), (0 : E))) (moserFamily σ₀ σ₁).val) +
-      mlieDerivForm (moserField σ₀ σ₁ β ρ t)
+      mlieDerivForm (X t)
         (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t) (moserFamily σ₀ σ₁).val)) y = 0 := by
   -- The slices `σ₀ + c(u) (σ₁ - σ₀)` have velocity `c'(t) (σ₁ - σ₀)`.
   have hvel : mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t)
@@ -488,26 +517,34 @@ private theorem moserRate_eq_zero {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ�
   -- The slice at time `t` is closed, since `σ₀` and `σ₁` are.
   have hclosed : (σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).IsClosed :=
     h₀.add ((h₁.sub h₀).smul _)
-  have hXt : MDifferentiableAt I I.tangent
-      (fun z ↦ (⟨z, moserField σ₀ σ₁ β ρ t z⟩ : TangentBundle I M)) y :=
-    ((contMDiff_moserField β hρ hinv).comp (contMDiff_const.prodMk contMDiff_id)
-      |>.mdifferentiableAt (by simp))
   -- Near `y` the contraction `ι_{X_t} σ_t` is `-c'(t) β`, whose exterior derivative is
   -- `-c'(t) (σ₁ - σ₀)`.
-  have hL : mlieDerivForm (moserField σ₀ σ₁ β ρ t)
-      (σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).val y =
-        -deriv Real.smoothTransition t • (σ₁ - σ₀).val y := by
-    rw [mlieDerivForm_eq_mextDeriv_interior_apply (SmoothForm.mdifferentiableAt _ y) hXt
-      (congrFun ((SmoothForm.isClosed_def _).1 hclosed) y)]
-    have hev : ∀ᶠ z in 𝓝 y, RoughForm.interior (moserField σ₀ σ₁ β ρ t)
-        (σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).val z =
-          (-deriv Real.smoothTransition t • β.val) z := by
-      filter_upwards [hy] with z hz
-      have hz' : z ∈ tsupport ρ := subset_tsupport _ (by simp [hz])
-      rw [interior_moserField β ρ (hinv t z hz'), hz, one_mul, Pi.smul_apply]
-    rw [mextDeriv_congr_of_eventuallyEq hev, mextDeriv_smul, Pi.smul_apply,
-      hβ y (subset_tsupport _ (by simp [hy.self_of_nhds]))]
+  have hL : mlieDerivForm (X t) (σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).val y =
+      -deriv Real.smoothTransition t • (σ₁ - σ₀).val y := by
+    rw [mlieDerivForm_eq_mextDeriv_interior_apply (SmoothForm.mdifferentiableAt _ y) hX
+      (congrFun ((SmoothForm.isClosed_def _).1 hclosed) y), mextDeriv_congr_of_eventuallyEq hint,
+      mextDeriv_smul, Pi.smul_apply, hβ]
   rw [Pi.add_apply, hvel, mpullback_prodMk_moserFamily_coe, hL, neg_smul, add_neg_cancel]
+
+/-- **Moser's equation for the cut-off Moser field.** At a point around which `ρ = 1`, the rate
+`∂_t σ_t + L_{X_t} σ_t` of the Moser family along the Moser field vanishes. -/
+private theorem moserRate_moserField_eq_zero {σ₀ σ₁ : SmoothTwoForm I M} (h₀ : σ₀.IsClosed)
+    (h₁ : σ₁.IsClosed) {β : SmoothForm I M ℝ 1} {ρ : M → ℝ}
+    (hβ : ∀ x ∈ tsupport ρ, mextDeriv β.val x = (σ₁ - σ₀).val x)
+    (hρ : ContMDiff I 𝓘(ℝ) ∞ ρ)
+    (hinv : ∀ t, ∀ x ∈ tsupport ρ,
+      ((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x).IsInvertible)
+    (t : ℝ) {y : M} (hy : ∀ᶠ z in 𝓝 y, ρ z = 1) :
+    (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t)
+        (mlieDerivForm (fun _ ↦ ((1 : ℝ), (0 : E))) (moserFamily σ₀ σ₁).val) +
+      mlieDerivForm (moserField σ₀ σ₁ β ρ t)
+        (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t) (moserFamily σ₀ σ₁).val)) y = 0 := by
+  refine moserRate_eq_zero h₀ h₁ (hβ y (subset_tsupport _ (by simp [hy.self_of_nhds])))
+    (((contMDiff_moserField β hρ hinv).comp
+      (contMDiff_const.prodMk contMDiff_id)).mdifferentiableAt (by simp)) ?_
+  filter_upwards [hy] with z hz
+  rw [interior_moserField_eq β hinv]
+  simp only [hz, one_mul, Pi.smul_apply]
 
 variable [T2Space M]
 
@@ -594,7 +631,7 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff {σ₀ σ₁ : 
   -- Along these trajectories Moser's equation holds, so the flow carries `σ₁` back to `σ₀`.
   have h := mpullback_timeDependentFlowOf_mpullback_prodMk_apply_eq_of_forall_mem_uIcc
     (hX.of_le (by simp)) hc (fun _ _ ↦ ((moserFamily σ₀ σ₁).contMDiff.of_le (by simp)).contMDiffAt)
-    fun t ht ↦ moserRate_eq_zero h₀ h₁ hβ hρ hinv t
+    fun t ht ↦ moserRate_moserField_eq_zero h₀ h₁ hβ hρ hinv t
       (huW (mk_mem_prod (hu ((uIcc_of_le (zero_le_one' ℝ)).subset ht)) hx))
   rw [mpullback_prodMk_one_moserFamily_coe, mpullback_prodMk_zero_moserFamily_coe] at h
   rw [SmoothForm.coe_mpullback, hΦ]
@@ -627,6 +664,61 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_mextDeriv_eq_sub
 
 /-! ### Moser's argument on the domain of the flow -/
 
+/-- **Moser's argument with a given field.** Let `σ₀`, `σ₁` be closed two-forms on a boundaryless
+Hausdorff manifold `M`, with `σ₁ - σ₀ = dβ` for a smooth one-form `β`, and let `X` be a smooth
+time-dependent vector field with `ι_{X_t} σ_t = -c'(t) β`, where `σ_t = σ₀ + c(t) (σ₁ - σ₀)` and
+`c` is the smooth step function `Real.smoothTransition`. Then there is a smooth partial
+diffeomorphism `Φ` of `M`, whose underlying map is the time-one map `timeDependentFlowOf X 0 1` of
+the flow of `X`, such that
+
+* its source and its target contain every common zero of the fields `X_t`, and `Φ` fixes it;
+* `Φ` pulls `σ₁` back to `σ₀` at every point of its source;
+* for every diffeomorphism `g` of `M` carrying the fields `X_t` to themselves, the source of `Φ` is
+  invariant under `g` and `Φ ∘ g = g ∘ Φ` there.
+
+The forms may be degenerate. If the `σ_t` are nondegenerate, `X` is determined by `β`
+(`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_fix_mpullback_eq_of_mextDeriv_eq_sub`). -/
+theorem exists_partialDiffeomorph_eq_timeDependentFlowOf_of_interior_eq {σ₀ σ₁ : SmoothTwoForm I M}
+    (h₀ : σ₀.IsClosed) {β : SmoothForm I M ℝ 1} (hβ : mextDeriv β.val = (σ₁ - σ₀).val)
+    {X : ℝ → (x : M) → TangentSpace I x}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    (hXβ : ∀ t, RoughForm.interior (X t) (σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).val =
+      -deriv Real.smoothTransition t • β.val) :
+    ∃ Φ : PartialDiffeomorph I I M M ∞, ⇑Φ = timeDependentFlowOf X 0 1 ∧
+      (∀ x, (∀ t, X t x = 0) → x ∈ Φ.source ∧ x ∈ Φ.target ∧ Φ x = x) ∧
+      (∀ x ∈ Φ.source, mpullback I I Φ σ₁.val x = σ₀.val x) ∧
+      ∀ g : M ≃ₘ⟮I, I⟯ M, (∀ t x, mfderiv I I g x (X t x) = X t (g x)) →
+        ∀ x ∈ Φ.source, g x ∈ Φ.source ∧ Φ (g x) = g (Φ x) := by
+  have h₁ := h₀.of_mextDeriv_eq_sub hβ
+  have hX₁ := hX.of_le (m := 1) (by simp)
+  let Φ := timeDependentFlowPartialDiffeomorph le_top hX 0 1
+  have hΦ : ⇑Φ = timeDependentFlowOf X 0 1 :=
+    funext (timeDependentFlowPartialDiffeomorph_apply le_top hX 0 1)
+  have hsrc {x : M} : x ∈ Φ.source ↔ ((0, 1), x) ∈ timeDependentFlowDomain X :=
+    mem_timeDependentFlowPartialDiffeomorph_source_iff le_top hX
+  refine ⟨Φ, hΦ, fun x hx ↦ ⟨?_, ?_, ?_⟩, fun x hx ↦ ?_, fun g hg x hx ↦ ⟨?_, ?_⟩⟩
+  · exact hsrc.2 (mem_timeDependentFlowDomain_of_forall_eq_zero hx 0 1)
+  · exact (mem_timeDependentFlowPartialDiffeomorph_target_iff le_top hX).2
+      (mem_timeDependentFlowDomain_of_forall_eq_zero hx 1 0)
+  · rw [hΦ]
+    exact timeDependentFlowOf_eq_self_of_forall_eq_zero (fun _ ↦ hX₁.contMDiffAt) hx 0 1
+  · -- Moser's equation holds everywhere, so the flow carries `σ₁` back to `σ₀` along every
+    -- trajectory defined up to time one.
+    have h := mpullback_timeDependentFlowOf_mpullback_prodMk_apply_eq_of_forall_mem_uIcc_of_mem
+      (hX.of_le (by simp)) (hsrc.1 hx)
+      (fun _ _ ↦ ((moserFamily σ₀ σ₁).contMDiff.of_le (by simp)).contMDiffAt)
+      fun t _ ↦ moserRate_eq_zero h₀ h₁ (congrFun hβ _)
+        ((hX.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiableAt (by simp))
+        (.of_forall (congrFun (hXβ t)))
+    rw [mpullback_prodMk_one_moserFamily_coe, mpullback_prodMk_zero_moserFamily_coe] at h
+    rw [hΦ]
+    exact h
+  · exact hsrc.2 ((g.mdifferentiable (by simp)).mem_timeDependentFlowDomain hg (hsrc.1 hx))
+  · rw [hΦ]
+    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf
+      (fun _ _ _ ↦ hX₁.contMDiffAt) hg (hsrc.1 hx)).symm
+
 /-- **Moser's theorem on the domain of the flow.** Let `σ₀`, `σ₁` be closed two-forms on a
 boundaryless Hausdorff manifold `M`, with `σ₁ - σ₀ = dβ` for a smooth one-form `β`, and suppose
 that the path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, is nondegenerate at every point of `M`. Then there
@@ -654,7 +746,6 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_mextDeriv_eq_sub
           mfderiv I I Φ x = ContinuousLinearMap.id ℝ (TangentSpace I x)) ∧
       ∀ g : M ≃ₘ⟮I, I⟯ M, mpullback I I g σ₀.val = σ₀.val → mpullback I I g σ₁.val = σ₁.val →
         mpullback I I g β.val = β.val → ∀ x ∈ Φ.source, g x ∈ Φ.source ∧ Φ (g x) = g (Φ x) := by
-  have h₁ := h₀.of_mextDeriv_eq_sub hβ
   -- The Moser field with the constant cut-off `1`, smooth since every slice is nondegenerate.
   set ρ : M → ℝ := fun _ ↦ 1
   have hρ : ContMDiff I 𝓘(ℝ) ∞ ρ := contMDiff_const
@@ -663,43 +754,16 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_mextDeriv_eq_sub
       ((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x).IsInvertible :=
     isInvertible_flat_iff.2
       (hnd x _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩)
-  have hX := contMDiff_moserField β hρ hinv
-  have hX₁ := hX.of_le (m := 1) (by simp)
-  let Φ := timeDependentFlowPartialDiffeomorph le_top hX 0 1
-  have hΦ : ⇑Φ = timeDependentFlowOf (moserField σ₀ σ₁ β ρ) 0 1 :=
-    funext (timeDependentFlowPartialDiffeomorph_apply le_top hX 0 1)
-  have hsrc {x : M} : x ∈ Φ.source ↔
-      ((0, 1), x) ∈ timeDependentFlowDomain (moserField σ₀ σ₁ β ρ) :=
-    mem_timeDependentFlowPartialDiffeomorph_source_iff le_top hX
-  -- A diffeomorphism preserving the data carries the Moser field to itself.
-  have hgX (g : M ≃ₘ⟮I, I⟯ M) (hg₀ : mpullback I I g σ₀.val = σ₀.val)
-      (hg₁ : mpullback I I g σ₁.val = σ₁.val) (hgβ : mpullback I I g β.val = β.val) :=
-    mfderiv_moserField hinv g hg₀ hg₁ hgβ fun _ ↦ rfl
-  refine ⟨Φ, fun x hx ↦ ⟨?_, ?_, ?_⟩, fun x hx ↦ ?_, fun x hx hjet ↦ ?_,
-    fun g hg₀ hg₁ hgβ x hx ↦ ⟨?_, ?_⟩⟩
-  · exact hsrc.2 (mem_timeDependentFlowDomain_of_forall_eq_zero (moserField_eq_zero ρ hx) 0 1)
-  · exact (mem_timeDependentFlowPartialDiffeomorph_target_iff le_top hX).2
-      (mem_timeDependentFlowDomain_of_forall_eq_zero (moserField_eq_zero ρ hx) 1 0)
-  · rw [hΦ]
-    exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-      (fun _ ↦ hX₁.contMDiffAt) (moserField_eq_zero ρ hx) 0 1
-  · -- Moser's equation holds everywhere, so the flow carries `σ₁` back to `σ₀` along every
-    -- trajectory defined up to time one.
-    have h := mpullback_timeDependentFlowOf_mpullback_prodMk_apply_eq_of_forall_mem_uIcc_of_mem
-      (hX.of_le (by simp)) (hsrc.1 hx)
-      (fun _ _ ↦ ((moserFamily σ₀ σ₁).contMDiff.of_le (by simp)).contMDiffAt)
-      fun t _ ↦ moserRate_eq_zero h₀ h₁ (fun y _ ↦ congrFun hβ y) hρ hinv t (.of_forall fun _ ↦ rfl)
-    rw [mpullback_prodMk_one_moserFamily_coe, mpullback_prodMk_zero_moserFamily_coe] at h
-    rw [hΦ]
-    exact h
-  · rw [hΦ]
-    exact mfderiv_timeDependentFlowOf_moserField_eq_id hρ hinv (hρs x) hx hjet 0 1
-  · exact hsrc.2 ((g.mdifferentiable (by simp)).mem_timeDependentFlowDomain
-      (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx))
-  · rw [hΦ]
-    exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf
-      (fun _ _ _ ↦ hX₁.contMDiffAt)
-      (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx)).symm
+  obtain ⟨Φ, hΦ, hΦ0, hΦσ, hΦg⟩ := exists_partialDiffeomorph_eq_timeDependentFlowOf_of_interior_eq
+    h₀ hβ (contMDiff_moserField β hρ hinv) fun t ↦ by
+      rw [interior_moserField_eq β hinv]
+      simp only [ρ, one_mul]
+      -- Scalar multiplication of rough forms is pointwise.
+      rfl
+  refine ⟨Φ, fun x hx ↦ hΦ0 x (moserField_eq_zero ρ hx), hΦσ, fun x hx hjet ↦ ?_,
+    fun g hg₀ hg₁ hgβ ↦ hΦg g (mfderiv_moserField hinv g hg₀ hg₁ hgβ fun _ ↦ rfl)⟩
+  rw [hΦ]
+  exact mfderiv_timeDependentFlowOf_moserField_eq_id hρ hinv (hρs x) hx hjet 0 1
 
 open TopologicalSpace in
 /-- **Moser's theorem on the domain of the flow, in an open subset.** Let `σ₀`, `σ₁` be two-forms

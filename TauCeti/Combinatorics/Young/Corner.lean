@@ -102,6 +102,10 @@ theorem eq_of_le (h : IsCorner μ c) (hd : d ∈ μ) (hcd : c ≤ d) : d = c := 
 theorem le_iff (h : IsCorner μ c) (hd : d ∈ μ) : c ≤ d ↔ d = c :=
   ⟨h.eq_of_le hd, fun hdc => hdc ▸ le_rfl⟩
 
+/-- A cell strictly greater than a corner of `μ` in the product order does not lie in `μ`. -/
+theorem notMem_of_lt (h : IsCorner μ c) (hcd : c < d) : d ∉ μ :=
+  fun hd => hcd.ne' (h.eq_of_le hd hcd.le)
+
 end IsCorner
 
 /-- The corners of a Young diagram, as a finite set of cells. -/
