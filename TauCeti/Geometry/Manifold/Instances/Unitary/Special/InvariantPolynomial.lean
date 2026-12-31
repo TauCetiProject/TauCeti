@@ -67,6 +67,8 @@ theorem reTraceInvariantPolynomial_apply
       RCLike.re (mvfderiv (model n 𝕜) (Subtype.val : specialUnitaryGroup n 𝕜 → Matrix n n 𝕜) 1 X *
         mvfderiv (model n 𝕜) (Subtype.val : specialUnitaryGroup n 𝕜 → Matrix n n 𝕜) 1 Y).trace := by
   rw [reTraceInvariantPolynomial_def, ← reTraceCLM_apply, ← Submonoid.coe_subtype]
+  -- `reTraceCLM` is stated for the product topology of the matrices, which agrees with that of the
+  -- `ℓ²` operator norm.
   exact Lie.traceInvariantPolynomial_two_apply (I := model n 𝕜) (specialUnitaryGroup n 𝕜).subtype
     (reTraceCLM n 𝕜) reTraceCLM_mul_comm X Y
 

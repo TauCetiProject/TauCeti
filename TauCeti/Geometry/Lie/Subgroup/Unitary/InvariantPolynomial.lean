@@ -73,6 +73,8 @@ theorem reTraceInvariantPolynomial_apply (X Y : G.modelSpace) :
       RCLike.re (G.matrixInclusionDeriv X * G.matrixInclusionDeriv Y).trace := by
   rw [reTraceInvariantPolynomial_def, matrixInclusionDeriv_apply, matrixInclusionDeriv_apply,
     ← Matrix.reTraceCLM_apply, ← coe_matrixInclusionHom]
+  -- `reTraceCLM` is stated for the product topology of the matrices, which agrees with that of the
+  -- operator norm.
   exact traceInvariantPolynomial_two_apply G.matrixInclusionHom (Matrix.reTraceCLM n 𝕜)
     Matrix.reTraceCLM_mul_comm X Y
 
