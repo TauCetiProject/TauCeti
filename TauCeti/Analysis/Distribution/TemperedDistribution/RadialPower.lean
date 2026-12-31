@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TemperedDistribution.Weighted
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Homogeneous
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Norm
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
@@ -28,6 +28,10 @@ On the common strip the two formulas agree by analytic continuation from the rea
 Riesz kernel formula `TauCeti.integral_rpow_mul_eq_integral_fourier`. Holomorphy of the
 integrals follows from `TauCeti.differentiableOn_integral_mul_cpow` and the integrability
 of Schwartz functions against singular power weights.
+
+Every `u_z` is homogeneous of degree `z` (`TauCeti.isHomogeneous_rieszDistribution`): on the
+half-plane of local integrability because its kernel is, and elsewhere because the Fourier
+transform exchanges the degrees `w` and `-n - w`.
 
 ## References
 
@@ -288,6 +292,30 @@ theorem _root_.Complex.fourier_rieszDistribution (z : ℂ) :
   intro t ht
   have hw : (-(finrank ℝ V : ℂ) - t).re ≤ -(finrank ℝ V : ℝ) := by simp [ht.le]
   rw [rieszDistribution_eq_fourier_of_re_le hw, sub_sub_cancel, TemperedDistribution.fourier_apply]
+
+/-! ## Homogeneity -/
+
+/-- **Homogeneity of the Riesz family** (Grafakos, p. 137): `u_z` is homogeneous of
+degree `z`. -/
+theorem isHomogeneous_rieszDistribution (z : ℂ) : IsHomogeneous (rieszDistribution V z) z := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · simp
+  have hn : 0 < (finrank ℝ V : ℝ) := Nat.cast_pos.mpr (finrank_pos (R := ℝ) (M := V))
+  -- In the half-plane of local integrability the kernel is homogeneous of degree `w`.
+  have h (w : ℂ) (hw : -(finrank ℝ V : ℝ) < w.re) : IsHomogeneous (rieszDistribution V w) w := by
+    rw [rieszDistribution_eq_of_lt_re hw]
+    refine isHomogeneous_ofIntegrableWeighted fun a ha ↦ .of_forall fun x ↦ ?_
+    simp only [Complex.rieszFun_apply, ← normCpow_def, normCpow_smul, Real.norm_of_nonneg ha.le,
+      smul_eq_mul]
+    ring
+  rcases lt_or_ge (-(finrank ℝ V : ℝ)) z.re with hz | hz
+  · exact h z hz
+  -- Otherwise `u_z = 𝓕 u_{-n-z}`, and `-n - z` lies in the half-plane of local integrability.
+  have hw : -(finrank ℝ V : ℝ) < (-(finrank ℝ V : ℂ) - z).re := by
+    simp only [Complex.sub_re, Complex.neg_re, Complex.natCast_re]
+    linarith
+  simpa only [Complex.fourier_rieszDistribution, sub_sub_cancel] using
+    isHomogeneous_fourier_iff.mpr (h _ hw)
 
 /-! ## Unnormalized powers -/
 
