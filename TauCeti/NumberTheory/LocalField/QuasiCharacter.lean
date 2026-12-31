@@ -166,10 +166,8 @@ theorem normalizedAbsCpowCharacter_neg (s : ℂ) :
 variable (K) in
 /-- `ω_{n s} = ω_s ^ n`. -/
 theorem normalizedAbsCpowCharacter_natCast_mul (n : ℕ) (s : ℂ) :
-    normalizedAbsCpowCharacter K (n * s) = normalizedAbsCpowCharacter K s ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Nat.cast_succ, add_one_mul, normalizedAbsCpowCharacter_add, ih, pow_succ]
+    normalizedAbsCpowCharacter K (n * s) = normalizedAbsCpowCharacter K s ^ n :=
+  MonoidHom.cpowCharacter_natCast_mul _ _ n s
 
 variable (K) in
 /-- `ω_s` is the unramified character `x ↦ (q ^ (-s)) ^ v_K(x)`. -/
@@ -383,7 +381,7 @@ on `U(K,0) = 𝒪[K]ˣ`, since `ω` is trivial on a subgroup `U(K,n)`, of finite
 theorem exists_ne_zero_forall_pow_eq_one_of_mem_unitFiltration_zero (ω : Kˣ →ₜ* ℂˣ) :
     ∃ n ≠ 0, ∀ u ∈ unitFiltration K 0, ω u ^ n = 1 :=
   ⟨_, Subgroup.IsFiniteRelIndex.relIndex_ne_zero, fun u hu ↦ (map_pow ω u _).symm.trans <|
-    ClassFieldTheory.unitFiltration_characterConductorExp_le_ker K ω
+    MonoidHom.mem_ker.1 <| ClassFieldTheory.unitFiltration_characterConductorExp_le_ker K ω
       (Subgroup.pow_relIndex_mem _ hu)⟩
 
 /-- **Every quasi-character is of finite order up to a norm power**: for each `ω` there is `s : ℂ`

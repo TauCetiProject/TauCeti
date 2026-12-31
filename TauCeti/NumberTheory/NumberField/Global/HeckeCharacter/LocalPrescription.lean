@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Components
 
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.FieldTheory.IsAlgClosed.Units
@@ -206,13 +206,18 @@ theorem exists_components_eq_and_conductorExponent_le_iff (𝔪 : Modulus K) :
       IdeleClassGroup.mk_principal ⟨_, x, rfl⟩, map_one]
   · obtain ⟨Θ, hΘ, hres, hN⟩ := (MonoidHom.exists_continuous_domRestrict_eq_iff_of_isOpen
       (N := IdeleGroup.principalSubgroup (𝓞 K) K)
-      ((prodLocal S χ ψ).toMonoidHom.domRestrict (levelAway S 𝔪)) (isOpen_levelAway 𝔪)).2 ⟨
+      ((prodLocal S χ ψ : IdeleGroup (𝓞 K) K →* ℂˣ).domRestrict (levelAway S 𝔪))
+      (isOpen_levelAway 𝔪)).2 ⟨
         (prodLocal S χ ψ).continuous.comp continuous_subtypeVal, by
           rintro ⟨_, hx⟩ ⟨x, rfl⟩
+          rw [MonoidHom.mem_ker, MonoidHom.domRestrict_apply, MonoidHom.coe_ofClass]
           exact (unitEmbedding_mem_levelAway_iff.1 hx).elim (h x)⟩
     let Ψ : HeckeCharacter K := ContinuousMonoidHom.quotientLift ⟨Θ, hΘ⟩ _ hN
-    have hΨ {x} (hx : x ∈ levelAway S 𝔪) : Ψ (QuotientGroup.mk x) = prodLocal S χ ψ x :=
-      (ContinuousMonoidHom.quotientLift_mk _ _ hN x).trans (DFunLike.congr_fun hres ⟨x, hx⟩)
+    have hΨ {x} (hx : x ∈ levelAway S 𝔪) : Ψ (QuotientGroup.mk x) = prodLocal S χ ψ x := by
+      have h := DFunLike.congr_fun hres ⟨x, hx⟩
+      simp only [MonoidHom.domRestrict_apply, MonoidHom.coe_ofClass] at h
+      exact (ContinuousMonoidHom.quotientLift_mk _ _ hN x).trans
+        (by rw [ContinuousMonoidHom.coe_mk, h])
     refine ⟨Ψ, fun v hv ↦ ContinuousMonoidHom.ext fun u ↦ ?_,
       fun w ↦ ContinuousMonoidHom.ext fun u ↦ ?_,
       fun v hv ↦ (conductorExponent_le_iff _ _ _).2 fun u hu ↦ ?_⟩
@@ -268,10 +273,10 @@ private theorem isOfFinOrder_prod_components (Ψ : HeckeCharacter K) {x : Kˣ}
   simp only [HeightOneSpectrum.ideleFiniteCoord_unitEmbedding,
     InfinitePlace.ideleInfiniteCoord_unitEmbedding] at h
   rw [eq_inv_of_mul_eq_one_left h.symm]
-  refine (inv_mem (prod_mem fun v hv ↦ ?_) : _ ∈ CommGroup.torsion ℂˣ)
+  refine (CommGroup.mem_torsion _).1 (inv_mem (prod_mem fun v hv ↦ ?_))
   obtain ⟨n, hn, hpow⟩ := exists_ne_zero_forall_pow_eq_one_of_mem_unitFiltration_zero
     (Ψ.finiteComponent v)
-  exact isOfFinOrder_iff_pow_eq_one.2
+  exact (CommGroup.mem_torsion _).2 <| isOfFinOrder_iff_pow_eq_one.2
     ⟨n, Nat.pos_of_ne_zero hn, hpow _ (hu v (Finset.mem_sdiff.1 hv).2)⟩
 
 /-- **The existence criterion for prescribed local components.** There is a Hecke character with
@@ -289,19 +294,24 @@ theorem exists_components_eq_iff_forall_isOfFinOrder :
     simp only [hinf] at hx'
     rwa [Finset.prod_congr rfl fun v hv ↦ by rw [← hS v hv]]
   · let f : (S : Set (HeightOneSpectrum (𝓞 K))).unit K →* ℂˣ :=
-      (prodLocal S χ ψ).toMonoidHom.comp
+      (prodLocal S χ ψ : IdeleGroup (𝓞 K) K →* ℂˣ).comp
         ((IdeleGroup.unitEmbedding (𝓞 K) K).comp (Subgroup.subtype _))
+    have hf_apply (x) : f x =
+        (∏ v ∈ S, χ v (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x)) *
+          ∏ w, ψ w (Units.map (algebraMap K w.Completion).toMonoidHom x) := by
+      simp only [f, MonoidHom.comp_apply, MonoidHom.coe_ofClass, Subgroup.subtype_apply,
+        prodLocal_unitEmbedding]
     have hf (x) : IsOfFinOrder (f x) := by
-      have hx := h x x.property
-      rwa [← prodLocal_unitEmbedding] at hx
+      rw [hf_apply]
+      exact h x x.property
     have : Finite f.range := CommGroup.finite_of_fg_isMulTorsion _ fun ⟨_, x, hx⟩ ↦
       Submonoid.isOfFinOrder_coe.1 (hx ▸ hf x)
     have : f.ker.FiniteIndex := Subgroup.finiteIndex_ker f
     obtain ⟨𝔪, hinf𝔪, hdisj, hker⟩ :=
       Subgroup.exists_congruenceSubgroup_subgroupOf_le_of_finiteIndex f.ker S
     obtain ⟨Ψ, hS, hinf, -⟩ := (exists_components_eq_and_conductorExponent_le_iff χ ψ 𝔪).2
-      fun x hx hx1 ↦ (prodLocal_unitEmbedding χ ψ x).symm.trans <|
-        hker (x := ⟨x, hx⟩) <| Subgroup.mem_subgroupOf.2 <| mem_congruenceSubgroup.2 <|
+      fun x hx hx1 ↦ (hf_apply ⟨x, hx⟩).symm.trans <|
+        MonoidHom.mem_ker.1 <| hker <| Subgroup.mem_subgroupOf.2 <| mem_congruenceSubgroup.2 <|
           isCongrOne_iff.2 ⟨fun v hv ↦ hx1 v fun hvS ↦
             Finset.disjoint_left.1 hdisj ((𝔪.mem_support_iff v).2 hv) hvS, by simp [hinf𝔪]⟩
     exact ⟨Ψ, hS, hinf⟩
@@ -320,11 +330,11 @@ theorem exists_isFiniteOrder_components_eq (hχ : ∀ v ∈ S, IsOfFinOrder (χ 
     ∃ Ψ : HeckeCharacter K, Ψ.IsFiniteOrder ∧ (∀ v ∈ S, Ψ.finiteComponent v = χ v) ∧
       ∀ w, Ψ.infiniteComponent w = ψ w := by
   have key {G : Type _} [Group G] [TopologicalSpace G] {f : G →ₜ* ℂˣ} (hf : IsOfFinOrder f)
-      (x : G) : f x ∈ CommGroup.torsion ℂˣ := by
-    obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 hf
-    exact isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, by simpa using DFunLike.congr_fun h x⟩
+      (x : G) : f x ∈ CommGroup.torsion ℂˣ :=
+    (CommGroup.mem_torsion _).2 <| (MonoidHom.eval x).isOfFinOrder (f.isOfFinOrder_coe.2 hf)
   obtain ⟨Ψ, hS, hinf⟩ := (exists_components_eq_iff_forall_isOfFinOrder χ ψ).2 fun x _ ↦
-    mul_mem (prod_mem fun v hv ↦ key (hχ v hv) _) (prod_mem fun w _ ↦ key (hψ w) _)
+    (CommGroup.mem_torsion _).1 <|
+      mul_mem (prod_mem fun v hv ↦ key (hχ v hv) _) (prod_mem fun w _ ↦ key (hψ w) _)
   exact ⟨Ψ, Ψ.isFiniteOrder_iff_infiniteComponent.2 fun w ↦ hinf w ▸ hψ w, hS, hinf⟩
 
 /-- **Changing finitely many finite components of a Hecke character.** If the prescribed characters
@@ -338,11 +348,10 @@ theorem exists_isFiniteOrder_mul_components_eq (Φ : HeckeCharacter K)
   obtain ⟨ν, hν, hS, hinf⟩ := exists_isFiniteOrder_components_eq
     (χ := fun v ↦ χ v * (Φ.finiteComponent v)⁻¹) (ψ := fun _ ↦ 1) hχ fun _ ↦ .one
   exact ⟨ν, hν, fun v hv ↦ by rw [finiteComponent_mul, hS v hv, inv_mul_cancel_right],
-    fun w ↦ ContinuousMonoidHom.ext fun u ↦ by
-      have hu : ν.infiniteComponent w u = 1 := DFunLike.congr_fun (hinf w) u
-      rw [infiniteComponent_apply] at hu
-      rw [infiniteComponent_apply, infiniteComponent_apply, mul_apply, hu,
-        one_mul]⟩
+    fun w ↦ by
+      rw [infiniteComponent_mul, hinf w]
+      -- `rw [one_mul]` does not see through the instances on `w.Completion`.
+      exact one_mul (Φ.infiniteComponent w)⟩
 
 /-- **Prescribing one arbitrary quasi-character.** At a finite place `v` let `χ v` be any continuous
 character of `K_vˣ`, and let `χ u`, for the other `u ∈ S`, and `ψ w`, for `w` infinite, have finite
