@@ -79,8 +79,8 @@ theorem IsLeftStronglyPrestandardlyStratified.isClosedUnderQuotients_properCosta
     exact fun i ↦ ObjectProperty.extRightOrthogonal_iff.mp
       ((P.extRightOrthogonal 1).prop_of_epi (e.inv ≫ g) ho) ⟨i⟩
 
-/-- It suffices to test proper costandard flags on the cokernels of the inclusions
-of the labelled simples into their injective hulls. -/
+/-- A prestandard stratification is left strong if the cokernels of the inclusions
+of the labelled simples into their injective hulls have proper costandard flags. -/
 theorem IsPrestandardlyStratified.isLeftStronglyPrestandardlyStratified_of_hasFiniteFlag_cokernel
     (h : IsPrestandardlyStratified D)
     (hι : ∀ i, IsEssentialMono (ι i))
@@ -107,8 +107,9 @@ theorem IsPrestandardlyStratified.isLeftStronglyPrestandardlyStratified_of_hasFi
   rw [hy]
   exact map_zero _
 
-/-- For finite-length injective hulls of the simples, left strength is characterized
-by quotient closure of proper costandard flags, also for nonsingleton strata. -/
+/-- For a prestandard stratification with finite-length injective hulls of the simples,
+left strength is equivalent to closure of proper costandard flags under quotients,
+even for nonsingleton strata. -/
 theorem isLeftStronglyPrestandardlyStratified_iff_isClosedUnderQuotients_properCostandardFlags
     (hι : ∀ i, IsEssentialMono (ι i))
     (hE : ∀ i, IsFiniteLength A (E i)) :
