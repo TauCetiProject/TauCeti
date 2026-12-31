@@ -188,6 +188,38 @@ lemma homOfOrderHom_comp {n m p : ℕ} (f : Fin n →o Fin m) (g : Fin m →o Fi
   | _ + 1, _ + 1, 0, _, g => (g 0).elim0
   | _ + 1, _ + 1, _ + 1, _, _ => rfl
 
+/-- Morphisms between the augmented ordinals with `n` and `m` elements correspond to monotone
+maps `Fin n →o Fin m`, by conjugating the underlying map with casts between the cardinalities. -/
+def homEquivOrderHom (n m : ℕ) : (ofCard n ⟶ ofCard m) ≃ (Fin n →o Fin m) where
+  toFun φ :=
+    { toFun i :=
+        Fin.castOrderIso (card_ofCard m)
+          (toOrderHom φ (Fin.castOrderIso (card_ofCard n).symm i))
+      monotone' := (Fin.castOrderIso (card_ofCard m)).monotone.comp
+        ((toOrderHom φ).monotone.comp (Fin.castOrderIso (card_ofCard n).symm).monotone) }
+  invFun := homOfOrderHom
+  left_inv φ := by
+    apply hom_ext
+    ext i
+    simp
+  right_inv g := by
+    ext i
+    simp
+
+/-- The monotone map corresponding to a morphism of augmented ordinals preserves the numerical
+indices of that morphism. -/
+@[simp]
+lemma homEquivOrderHom_apply (n m : ℕ) (φ : ofCard n ⟶ ofCard m) (i : Fin n) :
+    (homEquivOrderHom n m φ i : ℕ) =
+      toOrderHom φ (Fin.cast (card_ofCard n).symm i) := by
+  simp [homEquivOrderHom]
+
+/-- The inverse of `homEquivOrderHom` is the morphism given by a monotone map. -/
+@[simp]
+lemma homEquivOrderHom_symm_apply (n m : ℕ) (g : Fin n →o Fin m) :
+    (homEquivOrderHom n m).symm g = homOfOrderHom g :=
+  (rfl)
+
 end TauCeti.AugmentedSimplexCategory
 
 namespace AugmentedSimplexCategory

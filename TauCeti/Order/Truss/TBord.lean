@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Order.Truss.Bordism
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # The category of 1-trusses and bordisms
@@ -26,6 +27,8 @@ category also needs the characterization of invertible bordisms, which is not pr
 * `TBord.isTerminalTrivialClosed`: the trivial closed 1-truss `𝕋(1, 0)`, a single point, is
   terminal. `TBord.isInitialTrivialOpen`: the trivial open 1-truss `𝕋(1, 1)`, a single open
   interval, is initial.
+
+* `TBord.Open`: the full subcategory of open objects of `TBord`.
 
 ## References
 
@@ -203,6 +206,114 @@ noncomputable def isInitialTrivialOpen : IsInitial trivialOpen :=
     (fun Y => ⟨_, (⟨fun a => isEmptyElim a, fun a => isEmptyElim a, fun a => isEmptyElim a⟩ :
       trivialOpen.truss.IsSingFun Y.truss isEmptyElim).isBordism⟩)
     fun _ _ => Hom.ext_singFun <| funext isEmptyElim
+
+end TBord
+
+/-! ### The open subcategory of `TBord` -/
+
+namespace TBord
+
+open OneTruss
+
+/-- An object of `TBord` is open when its underlying 1-truss is open. -/
+def IsOpen (X : TBord) : Prop :=
+  X.truss.IsOpen
+
+/-- An object of `TBord` is open if and only if its underlying 1-truss is open. -/
+lemma isOpen_iff_isOpen_truss (X : TBord) : X.IsOpen ↔ X.truss.IsOpen :=
+  Iff.rfl
+
+/-- An object of `TBord` is open if and only if its first element is regular and it has an
+odd number of elements. -/
+lemma isOpen_iff (X : TBord) : X.IsOpen ↔ X.dim = 1 ∧ Odd X.card := by
+  rw [isOpen_iff_isOpen_truss]
+  exact isOpen_coord_iff
+
+/-- The open 1-truss of length `k`: the coordinate 1-truss `𝕋(2k + 1, 1)`. -/
+def openOfLength (k : ℕ) : TBord :=
+  ⟨2 * k + 1, 1, Nat.succ_ne_zero _⟩
+
+@[simp]
+lemma openOfLength_card (k : ℕ) : (openOfLength k).card = 2 * k + 1 :=
+  (rfl)
+
+@[simp]
+lemma openOfLength_dim (k : ℕ) : (openOfLength k).dim = 1 :=
+  (rfl)
+
+/-- The coordinate 1-truss `𝕋(2k + 1, 1)` is open. -/
+@[simp]
+lemma isOpen_openOfLength (k : ℕ) : (openOfLength k).IsOpen :=
+  (isOpen_iff _).2 ⟨rfl, odd_two_mul_add_one _⟩
+
+/-- The open 1-truss of length `0` is the trivial open 1-truss. -/
+lemma openOfLength_zero : openOfLength 0 = trivialOpen :=
+  TBord.ext ((openOfLength_card 0).trans trivialOpen_card.symm)
+    ((openOfLength_dim 0).trans trivialOpen_dim.symm)
+
+/-- The length of an object of `TBord`: the number of its singular elements. For an open
+object this is the length of the corresponding open 1-truss. -/
+noncomputable def length (X : TBord) : ℕ :=
+  Fintype.card X.truss.sing
+
+lemma length_def (X : TBord) : length X = Fintype.card X.truss.sing :=
+  (rfl)
+
+/-- The open 1-truss `𝕋(2k + 1, 1)` has length `k`. -/
+@[simp]
+lemma length_openOfLength (k : ℕ) : length (openOfLength k) = k := by
+  have h : Fintype.card (openOfLength k).Carrier = 2 * k + 1 := Coord.card
+  simpa [length] using (openOfLength k).truss.card_sing_of_card_eq (isOpen_openOfLength k) h
+
+/-- An open object of `TBord` of length `k` has `2k + 1` elements. -/
+lemma card_eq_two_mul_length_add_one {X : TBord} (h : X.IsOpen) :
+    X.card = 2 * length X + 1 := by
+  simpa [length, Coord.card] using X.truss.card_eq_two_mul_card_sing_add_one h
+
+/-- The first element of an open object of `TBord` is regular. -/
+lemma dim_eq_one_of_isOpen {X : TBord} (h : X.IsOpen) : X.dim = 1 :=
+  ((isOpen_iff X).1 h).1
+
+/-- An open object of `TBord` is the open 1-truss of its length. -/
+lemma eq_openOfLength_length {X : TBord} (h : X.IsOpen) : X = openOfLength (length X) :=
+  TBord.ext (card_eq_two_mul_length_add_one h) (dim_eq_one_of_isOpen h)
+
+/-- The carrier of an open object of `TBord` of length `k` has `2k + 1` elements. -/
+lemma card_carrier_eq_two_mul_length_add_one {X : TBord} (h : X.IsOpen) :
+    Fintype.card X.Carrier = 2 * length X + 1 := by
+  rw [Coord.card, card_eq_two_mul_length_add_one h]
+
+/-- The open objects of `TBord`. -/
+def openProperty : ObjectProperty TBord :=
+  IsOpen
+
+/-- Membership in the open objects of `TBord`. -/
+@[simp]
+lemma openProperty_iff (X : TBord) : openProperty X ↔ X.IsOpen :=
+  Iff.rfl
+
+/-- The full subcategory of open 1-trusses in `TBord`. -/
+abbrev Open : Type :=
+  openProperty.FullSubcategory
+
+namespace Open
+
+/-- The open 1-truss of length `k`, as an object of the open subcategory. -/
+def ofLength (k : ℕ) : Open :=
+  ⟨openOfLength k, isOpen_openOfLength k⟩
+
+@[simp]
+lemma ofLength_obj (k : ℕ) : (ofLength k).obj = openOfLength k :=
+  (rfl)
+
+lemma length_ofLength (k : ℕ) : length (ofLength k).obj = k :=
+  length_openOfLength k
+
+/-- The underlying 1-truss of an object of the open subcategory is open. -/
+lemma isOpen_truss (X : Open) : X.obj.truss.IsOpen :=
+  (isOpen_iff_isOpen_truss X.obj).1 ((openProperty_iff X.obj).1 X.property)
+
+end Open
 
 end TBord
 

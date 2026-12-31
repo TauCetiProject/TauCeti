@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Order.Hom.Set
 public import Mathlib.Order.SuccPred.Nat
+public import TauCeti.Data.Fin.Parity
 import Mathlib.Order.Atoms.Finite
 
 /-!
@@ -49,6 +50,10 @@ carries the frame order as its `LinearOrder` instance, in the style of `OrderDua
   `OneTruss.nonempty_iso_coord_iff` says this is the only coordinate model `T` is isomorphic to.
   In particular `OneTruss.nonempty_iso_coord_coord_iff`: two coordinate 1-trusses with at least
   one element are isomorphic only if they are equal.
+
+* `OneTruss.IsOpen`: both frame-endpoints are regular.
+* `OneTruss.card_eq_two_mul_card_sing_add_one`: an open 1-truss with `k` singular elements has
+  `2k + 1` elements.
 
 ## References
 
@@ -907,6 +912,150 @@ theorem nonempty_iso_coord_iff (t : OneTruss T) :
 theorem nonempty_iso_coord_coord_iff [NeZero n] {m : ℕ} {e : Fin 2} :
     Nonempty ((coord n d).Iso (coord m e)) ↔ n = m ∧ d = e := by
   rw [nonempty_iso_coord_iff, Coord.card, coord_dim_endMin, eq_comm (a := m), eq_comm (a := e)]
+
+end OneTruss
+
+namespace OneTruss
+
+variable {T : Type u} [PartialOrder T] {t : OneTruss T}
+
+/-! ### Open 1-trusses -/
+
+/-- A 1-truss is **open** when both of its frame-endpoints are regular. -/
+def IsOpen [Fintype T] [Nonempty T] (t : OneTruss T) : Prop :=
+  t.endMin ∈ t.reg ∧ t.endMax ∈ t.reg
+
+/-- A 1-truss is open if and only if both of its frame-endpoints are regular. -/
+lemma isOpen_iff [Fintype T] [Nonempty T] :
+    t.IsOpen ↔ t.endMin ∈ t.reg ∧ t.endMax ∈ t.reg :=
+  Iff.rfl
+
+/-- An open 1-truss has no singular frame-minimum. -/
+lemma endMin_notMem_sing_of_isOpen [Fintype T] [Nonempty T] (h : t.IsOpen) :
+    t.endMin ∉ t.sing :=
+  notMem_sing_iff.2 h.1
+
+/-- An open 1-truss has no singular frame-maximum. -/
+lemma endMax_notMem_sing_of_isOpen [Fintype T] [Nonempty T] (h : t.IsOpen) :
+    t.endMax ∉ t.sing :=
+  notMem_sing_iff.2 h.2
+
+/-- No singular element of an open 1-truss is the frame-minimum. -/
+lemma not_isMin_toFrame_of_mem_sing_of_isOpen [Fintype T] [Nonempty T] (h : t.IsOpen)
+    {a : t.sing} : ¬ IsMin (t.toFrame (a : T)) := fun ha =>
+  endMin_notMem_sing_of_isOpen h <| (t.isMin_toFrame_iff.1 ha) ▸ a.property
+
+/-- No singular element of an open 1-truss is the frame-maximum. -/
+lemma not_isMax_toFrame_of_mem_sing_of_isOpen [Fintype T] [Nonempty T] (h : t.IsOpen)
+    {a : t.sing} : ¬ IsMax (t.toFrame (a : T)) := fun ha =>
+  endMax_notMem_sing_of_isOpen h <| (t.isMax_toFrame_iff.1 ha) ▸ a.property
+
+/-- A 1-truss is open if and only if its frame-minimum is regular and it has an odd number of
+elements. -/
+lemma isOpen_iff_dim_eq_one_and_odd_card [Fintype T] [Nonempty T] :
+    t.IsOpen ↔ t.dim t.endMin = 1 ∧ Odd (Fintype.card T) := by
+  have hdim := t.val_dim_endMax
+  have hpos : 0 < Fintype.card T := Fintype.card_pos
+  constructor
+  · intro h
+    have hmax : (t.dim t.endMax : ℕ) = 1 := by
+      rw [← Fin.val_one, mem_reg_iff.1 h.2]
+    have hmin : (t.dim t.endMin : ℕ) = 1 := by
+      rw [← Fin.val_one, mem_reg_iff.1 h.1]
+    rw [hmax, hmin] at hdim
+    exact ⟨mem_reg_iff.1 h.1, Nat.odd_iff.2 (by omega)⟩
+  · rintro ⟨hmin, hodd⟩
+    rw [hmin, Fin.val_one] at hdim
+    have hodd' := Nat.odd_iff.1 hodd
+    refine ⟨mem_reg_iff.2 hmin, mem_reg_iff.2 (Fin.ext ?_)⟩
+    rw [Fin.val_one]
+    omega
+
+/-- An open coordinate 1-truss is `𝕋(n, 1)` with `n` odd. -/
+lemma isOpen_coord_iff {n : ℕ} {d : Fin 2} [NeZero n] :
+    (coord n d).IsOpen ↔ d = 1 ∧ Odd n := by
+  rw [isOpen_iff_dim_eq_one_and_odd_card, coord_dim_endMin, Coord.card]
+
+/-! ### Singular elements of an open 1-truss -/
+
+/-- In a 1-truss whose frame-minimum is regular, an element is singular exactly when its frame
+position is odd. -/
+lemma mem_sing_iff_odd_framePos [Fintype T] [Nonempty T] (h : t.endMin ∈ t.reg) {a : T} :
+    a ∈ t.sing ↔ Odd (t.framePos (t.toFrame a) : ℕ) := by
+  have hdim : t.dim t.endMin = 1 := mem_reg_iff.1 h
+  rw [mem_sing_iff, ← Fin.val_eq_zero_iff, t.val_dim_eq_add_framePos_mod_two, hdim]
+  simp [Nat.odd_iff]
+  omega
+
+/-- In a 1-truss whose frame-minimum is regular, an element is regular exactly when its frame
+position is even. -/
+lemma mem_reg_iff_even_framePos [Fintype T] [Nonempty T] (h : t.endMin ∈ t.reg) {a : T} :
+    a ∈ t.reg ↔ Even (t.framePos (t.toFrame a) : ℕ) := by
+  rw [← notMem_sing_iff, t.mem_sing_iff_odd_framePos h, Nat.odd_iff, Nat.even_iff]
+  omega
+
+/-- Numbering of the singular elements of an open 1-truss with `2k + 1` elements. -/
+noncomputable def openSingEquivFin [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
+    (hk : Fintype.card T = 2 * k + 1) : t.sing ≃ Fin k :=
+  Equiv.trans
+    ({ toFun a :=
+        ⟨Fin.cast hk (t.framePos (t.toFrame a.val)),
+          (t.mem_sing_iff_odd_framePos h.1).1 a.property⟩
+       invFun i :=
+        ⟨t.toFrame.symm (t.framePos.symm (Fin.cast hk.symm i.val)), by
+          rw [t.mem_sing_iff_odd_framePos h.1]
+          simpa using i.property⟩
+       left_inv a := Subtype.ext <| by simp
+       right_inv i := Subtype.ext <| by simp } :
+      t.sing ≃ {i : Fin (2 * k + 1) // Odd (i : ℕ)})
+    ((Fin.oddFinEquiv (2 * k + 1)).trans
+      (finCongr (by omega : (2 * k + 1) / 2 = k)))
+
+/-- An open 1-truss with `2k + 1` elements has `k` singular elements. -/
+lemma card_sing_of_card_eq [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
+    (hk : Fintype.card T = 2 * k + 1) : Fintype.card t.sing = k := by
+  rw [Fintype.card_congr (t.openSingEquivFin h hk), Fintype.card_fin]
+
+/-- An open 1-truss has odd cardinality. -/
+lemma odd_card_of_isOpen [Fintype T] [Nonempty T] (h : t.IsOpen) : Odd (Fintype.card T) :=
+  (isOpen_iff_dim_eq_one_and_odd_card.1 h).2
+
+/-- An open 1-truss with `k` singular elements has `2k + 1` elements. -/
+lemma card_eq_two_mul_card_sing_add_one [Fintype T] [Nonempty T] (h : t.IsOpen) :
+    Fintype.card T = 2 * Fintype.card t.sing + 1 := by
+  obtain ⟨k, hk⟩ := t.odd_card_of_isOpen h
+  have hcard : Fintype.card T = 2 * k + 1 := by omega
+  rw [hcard, t.card_sing_of_card_eq h hcard]
+
+/-- The numbering of a singular element of an open 1-truss is half its frame position. -/
+@[simp]
+lemma openSingEquivFin_val [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
+    (hk : Fintype.card T = 2 * k + 1) (a : t.sing) :
+    (t.openSingEquivFin h hk a : ℕ) = (t.framePos (t.toFrame a.val) : ℕ) / 2 := by
+  simp [openSingEquivFin]
+
+/-- The `i`-th singular element of an open 1-truss has frame position `2i + 1`. -/
+@[simp]
+lemma framePos_openSingEquivFin_symm [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
+    (hk : Fintype.card T = 2 * k + 1) (i : Fin k) :
+    (t.framePos (t.toFrame ((t.openSingEquivFin h hk).symm i).val) : ℕ) = 2 * i + 1 := by
+  have hodd := (t.mem_sing_iff_odd_framePos h.1).1 ((t.openSingEquivFin h hk).symm i).property
+  have hval := t.openSingEquivFin_val h hk ((t.openSingEquivFin h hk).symm i)
+  rw [Equiv.apply_symm_apply] at hval
+  rw [Nat.odd_iff] at hodd
+  omega
+
+/-- The numbering of singular elements of an open 1-truss is monotone for the frame order. -/
+lemma openSingEquivFin_le_iff [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
+    (hk : Fintype.card T = 2 * k + 1) {a b : t.sing} :
+    t.openSingEquivFin h hk a ≤ t.openSingEquivFin h hk b ↔
+      t.toFrame a.val ≤ t.toFrame b.val := by
+  have ha := (t.mem_sing_iff_odd_framePos h.1).1 a.property
+  have hb := (t.mem_sing_iff_odd_framePos h.1).1 b.property
+  rw [Fin.le_iff_val_le_val, openSingEquivFin_val, openSingEquivFin_val, ← t.framePos.le_iff_le,
+    Fin.le_iff_val_le_val]
+  rw [Nat.odd_iff] at ha hb
+  omega
 
 end OneTruss
 
