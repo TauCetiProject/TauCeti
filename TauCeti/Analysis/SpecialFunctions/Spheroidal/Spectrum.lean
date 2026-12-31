@@ -219,16 +219,6 @@ theorem _root_.Differentiable.differentiable_factorSeries_one_of_spheroidal_fact
   · exact absurd hd h1
   · exact ho h1
 
-/-- If the power series solution of parity `j` is entire, it solves the factor equation
-everywhere. -/
-private theorem factorSeries_ode_of_differentiable (hf : Differentiable ℂ (factorSeries m lam c2 j))
-    (z : ℂ) :
-    (1 - z ^ 2) * deriv (deriv (factorSeries m lam c2 j)) z -
-        2 * (m + 1) * z * deriv (factorSeries m lam c2 j) z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 :=
-  AnalyticOnNhd.spheroidal_factor_equation_of_eventually (fun z _ ↦ hf.analyticAt z)
-    isPreconnected_univ (mem_univ 0) (eventually_factorSeries_ode m lam c2 j) (mem_univ z)
-
 /-- **Simplicity.** If the power series solution of parity `j ∈ {0, 1}` is entire, then every
 entire solution of the factor equation is a constant multiple of it. -/
 theorem exists_eq_const_mul_factorSeries_of_spheroidal_factor_equation (hj : j < 2)
