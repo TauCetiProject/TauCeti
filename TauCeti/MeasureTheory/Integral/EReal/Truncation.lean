@@ -30,6 +30,10 @@ function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
 
 * `MeasureTheory.truncatedIntegral_dirac`: the truncated integral against a point mass is the
   value of the kernel at that point.
+* `MeasureTheory.truncatedIntegral_const_mul`: scaling the kernel by a positive real scales the
+  truncated integral.
+* `MeasureTheory.truncatedIntegral_eq_top_of_atom`: an atom where `K = ⊤` forces the truncated
+  integral to be `⊤`, for every measure.
 * `MeasureTheory.truncatedIntegral_smul_measure`: scaling the measure scales the truncated
   integral, with the zero measure giving zero.
 * `MeasureTheory.truncatedIntegral_eq_integral`: for a finite measure and an integrable real
@@ -114,6 +118,23 @@ theorem truncatedIntegral_smul_measure (K : γ → EReal) (μ : Measure γ) (c :
   congr 1
   ring
 
+/-- Scaling the kernel by a positive real scales the truncated integral. -/
+theorem truncatedIntegral_const_mul {c : ℝ} (hc : 0 < c) (K : γ → EReal) (μ : Measure γ) :
+    truncatedIntegral (fun z ↦ (c : EReal) * K z) μ = (c : EReal) * truncatedIntegral K μ := by
+  have hc' : (0 : EReal) ≤ c := EReal.coe_nonneg.mpr hc.le
+  rw [truncatedIntegral_def, truncatedIntegral_def,
+    EReal.mul_iInf (EReal.coe_pos.mpr hc) (EReal.coe_ne_top _)]
+  -- Truncating `c * K` at the level `c * a` is `c` times truncating `K` at the level `a`.
+  refine ((Equiv.mulLeft₀ c hc.ne').iInf_congr fun a ↦ ?_).symm
+  have hlint : ∫⁻ z, ((c : EReal) * K z - ((c * a : ℝ) : EReal)).toENNReal ∂μ =
+      ENNReal.ofReal c * ∫⁻ z, (K z - a).toENNReal ∂μ := by
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_congr fun z ↦ ?_
+    rw [EReal.coe_mul, ← EReal.mul_sub_of_nonneg_of_ne_top hc' (EReal.coe_ne_top _),
+      EReal.toENNReal_mul hc', EReal.real_coe_toENNReal]
+  rw [Equiv.mulLeft₀_apply, hlint, EReal.left_distrib_of_nonneg_of_ne_top hc' (EReal.coe_ne_top _),
+    EReal.coe_ennreal_mul, EReal.coe_ennreal_ofReal, max_eq_left hc.le, mul_assoc, EReal.coe_mul c]
+
 /-- An atom `z₀` where `K z₀ = ⊤` forces the infimum of the truncated integrals to be `⊤`. -/
 theorem iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom [MeasurableSingletonClass γ]
     {K : γ → EReal} {z₀ : γ} (hz₀ : μ {z₀} ≠ 0) (hK : K z₀ = ⊤) :
@@ -127,6 +148,15 @@ theorem iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom [MeasurableSingleton
         simp [hz₀]
       _ ≤ _ := setLIntegral_le_lintegral _ _
   rw [hint, EReal.coe_ennreal_top, EReal.top_add_coe]
+
+/-- An atom `z₀` where `K z₀ = ⊤` forces the truncated integral to be `⊤`. -/
+theorem truncatedIntegral_eq_top_of_atom [MeasurableSingletonClass γ]
+    {K : γ → EReal} {z₀ : γ} (hz₀ : μ {z₀} ≠ 0) (hK : K z₀ = ⊤) :
+    truncatedIntegral K μ = ⊤ := by
+  refine iInf_eq_top.mpr fun a ↦ ?_
+  have h := iInf_eq_top.mp (iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom hz₀ hK) a
+  rw [EReal.add_coe_eq_top_iff] at h ⊢
+  exact h
 
 section Probability
 

@@ -165,7 +165,7 @@ theorem gasKernel_zero_eq_neg_log (x : F) :
     simp
 
 /-- A positive-exponent kernel is the extended nonnegative power kernel, including its pole. -/
-theorem gasKernel_of_pos_eq_coe_ennreal {s : ℝ} (hs : 0 < s) (x : F) :
+theorem gasKernel_eq_coe_ennreal_of_pos {s : ℝ} (hs : 0 < s) (x : F) :
     gasKernel s x = ((ENNReal.ofReal (1 / s) * (ENNReal.ofReal ‖x‖) ^ (-s) : ℝ≥0∞) : EReal) := by
   by_cases hx : x = 0
   · simp only [hx, gasKernel_apply_zero_of_nonneg hs.le, norm_zero, ENNReal.ofReal_zero,
@@ -187,7 +187,7 @@ private theorem continuous_gasKernel_zero : Continuous (gasKernel 0 : F → ERea
 /-- A positive-exponent kernel is continuous into the extended reals, including at its pole. -/
 private theorem continuous_gasKernel_of_pos {s : ℝ} (hs : 0 < s) :
     Continuous (gasKernel s : F → EReal) := by
-  rw [show (gasKernel s : F → EReal) = _ from funext (gasKernel_of_pos_eq_coe_ennreal hs)]
+  rw [show (gasKernel s : F → EReal) = _ from funext (gasKernel_eq_coe_ennreal_of_pos hs)]
   exact continuous_coe_ennreal_ereal.comp ((ENNReal.continuous_const_mul
     ENNReal.ofReal_ne_top).comp
     (ENNReal.continuous_rpow_const.comp (ENNReal.continuous_ofReal.comp continuous_norm)))
