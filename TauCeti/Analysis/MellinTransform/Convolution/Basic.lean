@@ -323,6 +323,46 @@ theorem contDiff_mellinConv {f g : ℝ → ℂ} {n : ℕ∞} {a b c d : ℝ} (ha
 
 /-! ### Mellin product formulas -/
 
+/-- The exponential weight distributes over bilinear convolution in logarithmic coordinates. -/
+theorem _root_.ContinuousLinearMap.cexp_smul_integral_inv_smul_eq_convolution
+    {E F G : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G]
+    [NormedSpace ℂ E] [NormedSpace ℂ F] [NormedSpace ℂ G]
+    (L : E →L[ℂ] F →L[ℂ] G) (f : ℝ → E) (g : ℝ → F) (s : ℂ) :
+    (fun u : ℝ ↦ cexp (-s * u) •
+      ∫ y in Ioi 0, y⁻¹ • L (f y) (g (Real.exp (-u) / y))) =
+      convolution (fun v : ℝ ↦ cexp (-s * v) • f (Real.exp (-v)))
+        (fun v : ℝ ↦ cexp (-s * v) • g (Real.exp (-v))) L volume := by
+  funext u
+  have h := ContinuousLinearMap.integral_inv_smul_bilinear_eq_convolution
+    (L.bilinearRestrictScalars ℝ ℝ) f g u
+  simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars'] at h
+  rw [h, convolution_def, convolution_def, ← integral_smul]
+  refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
+  have he : cexp (-s * u) = cexp (-s * ((u - v : ℝ) : ℂ)) * cexp (-s * v) := by
+    rw [← Complex.exp_add]
+    push_cast
+    ring_nf
+  rw [he]
+  simp [mul_smul]
+
+open scoped Convolution in
+open ContinuousLinearMap (lsmul) in
+/-- In the variable `v = -log x`, the Mellin convolution with the weight `x ^ c` is the convolution
+on `ℝ` of the two functions with the same weight. No integrability is needed. -/
+theorem exp_neg_rpow_smul_mellinConv (f g : ℝ → ℂ) (c v : ℝ) :
+    Real.exp (-v) ^ c • mellinConv f g (Real.exp (-v)) =
+      ((fun u ↦ Real.exp (-u) ^ c • g (Real.exp (-u))) ⋆[lsmul ℂ ℂ, volume]
+        fun u ↦ Real.exp (-u) ^ c • f (Real.exp (-u))) v := by
+  rw [mellinConv_comm_of_pos f g (Real.exp_pos _)]
+  have he (u : ℝ) : cexp (-(c : ℂ) * u) = (Real.exp (-u) ^ c : ℝ) := by
+    rw [← Real.exp_mul, ofReal_exp]
+    push_cast
+    ring_nf
+  simpa only [he, Complex.coe_smul, mellinConv_def, ContinuousLinearMap.lsmul_apply,
+    smul_eq_mul, real_smul, ofReal_inv, div_eq_inv_mul] using
+    congrFun ((lsmul ℂ ℂ).cexp_smul_integral_inv_smul_eq_convolution g f c) v
+
 /-- The Mellin transform of the multiplicative convolution `x ↦ ∫₀^∞ L(f(y), g(x/y)) dy/y` along a
 continuous bilinear map `L` is `L(𝓜f(s), 𝓜g(s))`, with absolute convergence. -/
 theorem hasMellin_integral_inv_smul_bilinear {E F G : Type*} [NormedAddCommGroup E]
@@ -334,24 +374,7 @@ theorem hasMellin_integral_inv_smul_bilinear {E F G : Type*} [NormedAddCommGroup
       (L (mellin f s) (mellin g s)) := by
   have hfi := (mellinConvergent_iff_integrable_exp_smul f s).mp hf
   have hgi := (mellinConvergent_iff_integrable_exp_smul g s).mp hg
-  -- The weight `e^{-su}` distributes over the convolution in logarithmic coordinates.
-  have hfun : (fun u : ℝ ↦ cexp (-s * u) •
-      ∫ y in Ioi 0, y⁻¹ • L (f y) (g (Real.exp (-u) / y))) =
-      convolution (fun v : ℝ ↦ cexp (-s * v) • f (Real.exp (-v)))
-        (fun v : ℝ ↦ cexp (-s * v) • g (Real.exp (-v))) L volume := by
-    funext u
-    have h := ContinuousLinearMap.integral_inv_smul_bilinear_eq_convolution
-      (L.bilinearRestrictScalars ℝ ℝ) f g u
-    simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
-      ContinuousLinearMap.coe_restrictScalars'] at h
-    rw [h, convolution_def, convolution_def, ← integral_smul]
-    refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
-    have he : cexp (-s * u) = cexp (-s * ((u - v : ℝ) : ℂ)) * cexp (-s * v) := by
-      rw [← Complex.exp_add]
-      push_cast
-      ring_nf
-    rw [he]
-    simp [mul_smul]
+  have hfun := L.cexp_smul_integral_inv_smul_eq_convolution f g s
   refine ⟨(mellinConvergent_iff_integrable_exp_smul _ _).mpr ?_, ?_⟩
   · rw [hfun]
     exact hfi.integrable_convolution L hgi
