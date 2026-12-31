@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.Basic
 public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.RingTheory.WittVector.Units
 import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.RingTheory.Localization.Away.NatCast.Map
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 
@@ -107,15 +108,11 @@ theorem minorSpan_eq_span_singleton_zpow_of_forall_perfectField {A : Type u} [Co
       rw [← WittVector.constantCoeff_apply]
       exact h𝔞φ (Ideal.mem_map_of_mem WittVector.constantCoeff (by simpa [𝔞] using hd))
   refine Submodule.mem_span_singleton.mpr ⟨y, ?_⟩
-  have hu : Localization.awayNatCastMap p (WittVector.map φ)
-      ((hξ.unit ^ m : (Localization.Away (p : 𝕎 A))ˣ) : Localization.Away (p : 𝕎 A)) =
-        ((hK.unit ^ m : (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K)) := by
-    rw [← Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ hK, ← map_zpow]
-    exact (Units.coe_map _ _).symm
   have hp : ((hK.unit ^ (m + 1) : (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K)) =
       (p : 𝕎 K) •
         ((hK.unit ^ m : (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K)) := by
     rw [add_comm, _root_.zpow_add, zpow_one, Units.val_mul, IsUnit.unit_spec, Algebra.smul_def]
-  rw [Localization.awayNatCastMap_smul, hy, hu, hp, pow_one, smul_smul, mul_comm y]
+  rw [Localization.awayNatCastMap_smul, hy, Localization.awayNatCastMap_val_unit_zpow p _ hξ hK,
+    hp, pow_one, smul_smul, mul_comm y]
 
 end TauCeti.AffineGrassmannian

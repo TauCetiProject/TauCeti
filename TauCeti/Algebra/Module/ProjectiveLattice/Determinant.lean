@@ -439,7 +439,7 @@ theorem minorSpan_univ (Λ : ProjectiveLattice B K (ι → K)) :
 /-- The determinant of a family of vectors of a lattice lies in its determinant module. -/
 theorem det_mem_detSpan {v : ι → ι → K} (hv : ∀ a, v a ∈ Λ) : (of v).det ∈ detSpan Λ := by
   rw [detSpan_def, ← Pi.basisFun_det_apply]
-  exact Submodule.det_mem_detNorm hv
+  exact Submodule.det_mem_detNorm fun a ↦ mem_toSubmodule.mpr (hv a)
 
 /-- The determinant module is contained in a submodule exactly when all determinants of vectors of
 the lattice are. -/
@@ -489,6 +489,7 @@ theorem eq_of_le_of_detSpan_le {Λ' : ProjectiveLattice B K (ι → K)} (h : Λ 
   suffices hle : detSpan Λ ≤ (c • Λ.toSubmodule).comap
       ((LinearMap.toSpanSingleton K (ι → K) x).restrictScalars B) by
     obtain ⟨y, hy, hyx⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hle hc)
+    rw [LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply] at hyx
     exact hcu.smul_left_cancel.mp hyx ▸ hy
   refine detSpan_le.mpr fun v hv ↦ ?_
   have hcramer : (of v).det • x = ∑ i, ((of v).updateRow i x).det • (of v).row i := by
@@ -510,13 +511,17 @@ theorem detSpan_eq_map_minorsIdeal_integral [FaithfulSMul B K] (h : Λ ≤ stand
     detSpan Λ =
       Submodule.map (Algebra.linearMap B K) (Λ.integral.minorsIdeal (Fintype.card ι)) := by
   rw [Submodule.minorsIdeal_card_eq_span_det, Ideal.span, Submodule.map_span]
+  have hdet (A : Matrix ι ι B) :
+      Algebra.linearMap B K A.det = (of fun a ↦ algebraMap B K ∘ A a).det := by
+    rw [Algebra.linearMap_apply, RingHom.map_det]
+    exact congrArg det (Matrix.ext fun _ _ ↦ by simp)
   refine le_antisymm (detSpan_le.mpr fun v hv ↦ ?_) (Submodule.span_le.mpr ?_)
   · choose w hw using fun a ↦ mem_standard.mp (h (hv a))
     obtain rfl : (fun a ↦ algebraMap B K ∘ w a) = v := funext₂ hw
-    exact Submodule.subset_span ⟨_, ⟨of w, hv, rfl⟩, RingHom.map_det _ _⟩
+    exact Submodule.subset_span ⟨_, ⟨w, fun a ↦ mem_integral.mpr (hv a), rfl⟩, hdet w⟩
   · rintro _ ⟨_, ⟨A, hA, rfl⟩, rfl⟩
-    rw [Algebra.linearMap_apply, RingHom.map_det]
-    exact det_mem_detSpan hA
+    rw [hdet]
+    exact det_mem_detSpan fun a ↦ mem_integral.mp (hA a)
 
 end DetSpan
 
