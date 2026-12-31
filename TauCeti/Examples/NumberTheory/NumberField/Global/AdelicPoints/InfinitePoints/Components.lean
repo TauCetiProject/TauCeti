@@ -40,10 +40,11 @@ namespace TauCeti.AdelicPoints
 
 section FiniteType
 
-variable (K H : Type*) [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
-  [Algebra.FiniteType K H]
+variable (K H : Type*) [Field K] [CommRing H] [HopfAlgebra K H]
 
 example : T2Space (InfinitePoints K H) := inferInstance
+
+variable [NumberField K] [Algebra.FiniteType K H]
 
 example : SecondCountableTopology (InfinitePoints K H) := inferInstance
 

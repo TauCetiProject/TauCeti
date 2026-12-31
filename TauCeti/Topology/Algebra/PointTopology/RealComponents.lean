@@ -71,8 +71,8 @@ private theorem finite_connectedComponents_moduleTopology (k A B : Type*) [CommS
   -- Since `B` is commutative, the points of `A` are the points of its abelianization `C`.
   let C := RingQuot (commRel A)
   let g : A →ₐ[k] C := RingQuot.mkAlgHom k (commRel A)
-  -- `Algebra.TensorProduct.map_surjective` needs `k` to be a ring. The map is `LinearMap.lTensor B g`
-  -- by definition.
+  -- `Algebra.TensorProduct.map_surjective` needs `k` to be a ring. The map is by definition
+  -- `LinearMap.lTensor B g`.
   have : Algebra.FiniteType B (B ⊗[k] C) :=
     .of_surjective (Algebra.TensorProduct.map (.id B B) g)
       (LinearMap.lTensor_surjective B (g := g.toLinearMap) (RingQuot.mkAlgHom_surjective k _))
@@ -89,9 +89,10 @@ connected components** whenever the coordinate algebra is of finite type after e
 to `B`. The cases `B = ℝ` and `B = ℂ` are the real and the complex points. The topology of `B` can
 be any one for which addition and real scalar multiplication are continuous. -/
 instance instFiniteConnectedComponentsPoints (k A B : Type*) [CommSemiring k] [Semiring A]
-    [Algebra k A] [CommRing B] [Algebra k B] [Algebra ℝ B] [Module.Finite ℝ B]
+    [Algebra k A] [CommSemiring B] [Algebra k B] [Algebra ℝ B] [Module.Finite ℝ B]
     [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul ℝ B]
     [Algebra.FiniteType B (B ⊗[k] A)] : Finite (ConnectedComponents (A →ₐ[k] B)) := by
+  let : CommRing B := (algebraMap ℝ B).commSemiringToCommRing
   -- The module topology is the finest topology on `B` compatible with the vector space structure,
   -- so the identity of `B` is continuous from the module topology to the given one.
   -- The topologies are given explicitly because there are two of them on `B`.

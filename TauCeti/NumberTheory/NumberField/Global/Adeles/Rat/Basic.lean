@@ -39,9 +39,9 @@ namespace NumberField.InfiniteAdeleRing
 /-- The infinite adele ring of `ℚ` is `ℝ`, as a topological `ℚ`-algebra: the only infinite place of
 `ℚ` is real. -/
 def ratContinuousAlgEquiv : InfiniteAdeleRing ℚ ≃A[ℚ] ℝ :=
-  -- `realContinuousAlgEquiv` uses the algebra structure of a completion over its ground field, which
-  -- is found here for a general field. Over `ℚ`, instance search would instead find the structure of
-  -- a division ring of characteristic zero, which does not unify with it.
+  -- `realContinuousAlgEquiv` uses the algebra structure of a completion over its ground field,
+  -- which is found here for a general field. Over `ℚ`, instance search would instead find the
+  -- structure of a division ring of characteristic zero, which does not unify with it.
   let inst (K : Type) [Field K] (w : InfinitePlace K) : Algebra K w.Completion := inferInstance
   let : Algebra ℚ Rat.infinitePlace.Completion := inst ℚ _
   let r := InfinitePlace.Completion.realContinuousAlgEquiv Rat.isReal_infinitePlace
@@ -58,8 +58,8 @@ theorem ratContinuousAlgEquiv_apply (x : InfiniteAdeleRing ℚ) :
     ratContinuousAlgEquiv x =
       InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
         (x Rat.infinitePlace) :=
-  -- By definition the left side is the inverse of `realContinuousAlgEquiv` at the value of `x` at the
-  -- default place, and this place is `Rat.infinitePlace` by definition. After unfolding, `rw` with
+  -- By definition the left side is the inverse of `realContinuousAlgEquiv` at the value of `x` at
+  -- the default place, and this place is `Rat.infinitePlace` by definition. After unfolding, `rw` with
   -- `ContinuousAlgEquiv.coe_mk` fails: the term is not type-correct at the transparency `rw` uses.
   InfinitePlace.Completion.realContinuousAlgEquiv_symm_apply _ _ _
 
