@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Sobolev
+public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Sobolev.Basic
 public import TauCeti.Analysis.Sobolev.GraphStep.Couple
 public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 public import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Marchaud
-import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.SobolevApproximation
+import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Sobolev.Approximation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
 /-!

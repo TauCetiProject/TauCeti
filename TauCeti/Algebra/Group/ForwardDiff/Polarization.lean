@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Field.Defs
 public import TauCeti.Algebra.Group.ForwardDiff.List
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.CharZero.Defs
 import Mathlib.Tactic.Abel
-import TauCeti.Algebra.BigOperators.Finset.Powerset.Alternating
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
 # Kemperman's identity: mixed differences as combinations of iterated differences
@@ -51,23 +50,31 @@ theorem fwdDiffList_ofFn_eq_sum_fwdDiff_iter (K : Type*) {M G : Type*} [Division
     (f : M → G) (x : M) :
     fwdDiffList (List.ofFn h) f x = ∑ J : Finset (Fin n), (-1 : ℤ) ^ #J •
       Δ_[-∑ j ∈ J, ((j : K) + 1)⁻¹ • h j]^[n] f (x + ∑ j ∈ J, h j) := by
+  have hsign (J : Finset (Fin n)) : (-1 : ℤ) ^ #J * (-1) ^ n = (-1) ^ (n - #J) := by
+    have hJ : #J ≤ n := by simpa using card_le_univ J
+    rw [← pow_add]
+    exact neg_one_pow_congr (by rw [Nat.even_add, Nat.even_sub hJ]; exact iff_comm)
   simp only [fwdDiff_iter_eq_sum_shift, smul_sum]
   rw [sum_comm, sum_range_succ', sum_eq_zero, zero_add, fwdDiffList_ofFn_apply]
   · -- the terms without the step form the inclusion–exclusion sum of the mixed difference
     refine sum_congr rfl fun J _ ↦ ?_
-    have hJ : #J ≤ n := by simpa using card_le_univ J
-    have hsign : (-1 : ℤ) ^ #J * (-1) ^ n = (-1) ^ (n - #J) := by
-      rw [← pow_add]
-      exact neg_one_pow_congr (by rw [Nat.even_add, Nat.even_sub hJ]; exact iff_comm)
     rw [zero_smul, add_zero, Nat.choose_zero_right, Nat.cast_one, mul_one, Nat.sub_zero, smul_smul,
       hsign]
   · -- the terms with `k + 1` copies of the step do not see `h k`, so they cancel in pairs
     intro k hk
     have hkn : k < n := mem_range.1 hk
     simp only [smul_comm ((-1 : ℤ) ^ _) ((-1 : ℤ) ^ (n - (k + 1)) * _) (_ : G)]
-    rw [← smul_sum, ← powerset_univ,
-      sum_powerset_neg_one_pow_card_smul_eq_zero (mem_univ ⟨k, hkn⟩), smul_zero]
-    intro J _ hJ
+    have hpair (F : Finset (Fin n) → G) := by
+      simpa only [insert_erase (mem_univ _), powerset_univ, card_univ, Fintype.card_fin] using
+        sum_powerset_insert_neg_one_pow_smul (notMem_erase (⟨k, hkn⟩ : Fin n) univ) F
+    have hunit : IsUnit ((-1 : ℤ) ^ n) := isUnit_one.neg.pow n
+    rw [← smul_sum]
+    refine smul_eq_zero_of_right _ (hunit.smul_left_cancel.1 ?_)
+    simp only [smul_zero, smul_sum, smul_smul, mul_comm ((-1 : ℤ) ^ n), hsign]
+    rw [hpair]
+    refine sum_eq_zero fun J hJ' ↦ ?_
+    have hJ : (⟨k, hkn⟩ : Fin n) ∉ J := fun h ↦ notMem_erase _ _ (mem_powerset.1 hJ' h)
+    refine smul_eq_zero_of_right _ (sub_eq_zero.2 ?_)
     rw [sum_insert hJ, sum_insert hJ]
     congr 1
     have hk0 : ((k : K) + 1) ≠ 0 := by exact_mod_cast k.succ_ne_zero

@@ -190,7 +190,7 @@ private theorem norm_prod_incr_le (f : Lp F p μ) {t : ℝ} (ht : 0 ≤ t) {l : 
     ‖(l.map (incr F p μ)).prod f‖ ≤
       2 ^ l.length * l.length ^ l.length * (μ.modulusOfSmoothness p l.length f t).toReal := by
   have hρ : (min 1 p).toReal = 1 := by rw [min_eq_left Fact.out, ENNReal.toReal_one]
-  have hfin := Measure.modulusOfSmoothness_ne_top (Lp.memLp f) l.length t
+  have hfin := Measure.modulusOfSmoothness_ne_top (Lp.eLpNorm_ne_top f) l.length t
   have h := Measure.eLpNorm_fwdDiffList_rpow_min_le_pow_mul (μ := μ) (p := p) (f : E → F) ht
     fun h hh ↦ mem_closedBall_zero_iff.1 (hl h hh)
   rw [hρ, ENNReal.rpow_one, ENNReal.rpow_one, ← eLpNorm_congr_ae (coeFn_prod_incr l f)] at h
@@ -378,16 +378,16 @@ theorem exists_sobolevGraph_eLpNorm_sub_le_modulusOfSmoothness [CompleteSpace F]
   have hCc {n : ℕ} (hn : n ∈ Finset.range (r + 1)) : c n ≤ C :=
     (Finset.single_le_sum (fun n _ ↦ hc n) hn).trans (le_add_of_nonneg_left (by positivity))
   refine ⟨C, fun f t ht ↦ ?_⟩
-  have hfin (n : ℕ) := Measure.modulusOfSmoothness_ne_top (Lp.memLp f) n t
+  have hfin (n : ℕ) := Measure.modulusOfSmoothness_ne_top (Lp.eLpNorm_ne_top f) n t
   obtain ⟨T, K, hT⟩ := hsm t ht
   obtain ⟨g, hfg, hg⟩ := hT.exists_approx ht r f
   -- transport `g` and its weak derivatives to `Lᵖ(μ.restrict ⊤)`, where the graph lives
   let e := castLpₗᵢ (E := F) (p := p) (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm
   have he (g : Lp F p μ) : ⇑(e g) = ⇑g := funext (coeFn_castLpₗᵢ _ g)
   obtain ⟨u, hu, hun⟩ := exists_sobolevGraph_value_eq_of_hasWeakIteratedLineDerivOn b
-    (g := e g) fun n hn v ↦
-      let ⟨d, hd, hdB⟩ := hg n hn v
-      ⟨e d, by rwa [he, he], fun hv ↦ (e.norm_map d).trans_le (hdB hv)⟩
+    (g := e g) fun n hn w ↦
+      let ⟨d, hd, hdB⟩ := hg n hn (b ∘ w)
+      ⟨e d, by rwa [he, he], (e.norm_map d).trans_le (hdB fun i ↦ ⟨w i, rfl⟩)⟩
   refine ⟨u, ?_, ?_⟩
   · have hfg' : ‖f - g‖ ≤ C * (μ.modulusOfSmoothness p r f t).toReal :=
       hfg.trans (by rw [← mul_assoc]; gcongr)
