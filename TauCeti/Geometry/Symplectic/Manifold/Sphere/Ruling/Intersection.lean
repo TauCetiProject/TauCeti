@@ -62,16 +62,7 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 attribute [local instance low] chartedSpaceProd
 
-/-- `S² × S²` with its product charts, read with values in the normed space `ℂ × ℂ` as embedded
-pseudoholomorphic curves require. -/
-local instance instIsManifoldProdRulingIntersection :
-    IsManifold (H := ℂ × ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (OnePoint ℂ × OnePoint ℂ) :=
-  IsManifold.prod (OnePoint ℂ) (OnePoint ℂ)
-
-/-- The product model of `ℂ × ℂ`, read with values in the normed space `ℂ × ℂ`, has no boundary. -/
-local instance instBoundarylessProdRulingIntersection :
-    ModelWithCorners.Boundaryless (H := ℂ × ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) :=
-  ModelWithCorners.range_eq_univ_prod _ _
+attribute [local instance] boundaryless_prod_of_boundaryless isManifold_prod_chartedSpaceOfModelProd
 
 /-- The orientation of the Riemann sphere as a complex manifold. -/
 local notation "oS" => (Manifold.Orientation.reindex
@@ -85,6 +76,14 @@ local notation "hoS" => complexHomologicalOrientation (OnePoint ℂ)
 
 variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
   {m n : ℤ} {u v : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)} {z w : OnePoint ℂ}
+
+/-- The bidegree of a sphere, as the degrees of its components as bundled continuous maps. -/
+private theorem degree_comp_toContinuousMap_of_mk_mem
+    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n) :
+    degree oS oS (ContinuousMap.fst.comp u.toContinuousMap) = m ∧
+      degree oS oS (ContinuousMap.snd.comp u.toContinuousMap) = n := by
+  simpa only [ContinuousMap.coe_comp, ContinuousMap.fst_apply, ContinuousMap.snd_apply,
+    NonconstantMap.coe_toContinuousMap] using (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).2.2
 
 /-- Embedded pseudoholomorphic spheres of bidegrees `(1, 0)` and `(0, 1)` have distinct images,
 since the first component of the second sphere is null-homotopic and that of the first sphere is
@@ -101,8 +100,10 @@ private theorem range_ne_and_abs_intersectionForm_homologyClass_eq_one
         finrank_real_complex_prod rfl
         (EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding f hf).homologyClass
         (EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding g hg).homologyClass| = 1 := by
-  obtain ⟨hus, -, hu₁, hu₂⟩ := mk_mem_bidegreeMarkedSphereModuli_iff.1 hu
-  obtain ⟨hvs, -, hv₁, hv₂⟩ := mk_mem_bidegreeMarkedSphereModuli_iff.1 hv
+  have hus := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hu).1
+  have hvs := (mk_mem_bidegreeMarkedSphereModuli_iff.1 hv).1
+  obtain ⟨hu₁, hu₂⟩ := degree_comp_toContinuousMap_of_mk_mem hu
+  obtain ⟨hv₁, hv₂⟩ := degree_comp_toContinuousMap_of_mk_mem hv
   set C := EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding f hf
   set D := EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding g hg
   constructor
@@ -141,10 +142,7 @@ private theorem range_ne_and_abs_intersectionForm_homologyClass_eq_one
       Complex.finrank_real_complex Complex.finrank_real_complex u.toContinuousMap
       v.toContinuousMap)).trans ?_
     rw [hd _ (contMDiff_fst.comp hus'), hd _ (contMDiff_snd.comp hvs'),
-      hd _ (contMDiff_snd.comp hus'), hd _ (contMDiff_fst.comp hvs')]
-    simp only [ContinuousMap.coe_comp, ContinuousMap.fst_apply, ContinuousMap.snd_apply,
-      NonconstantMap.coe_toContinuousMap]
-    rw [hu₁, hu₂, hv₁, hv₂]
+      hd _ (contMDiff_snd.comp hus'), hd _ (contMDiff_fst.comp hvs'), hu₁, hu₂, hv₁, hv₂]
     norm_num
 
 open EmbeddedPseudoholomorphicCurve in

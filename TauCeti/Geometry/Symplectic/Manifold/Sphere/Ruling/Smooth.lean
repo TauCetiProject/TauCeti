@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.TransverseRulings
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
 import TauCeti.Geometry.Manifold.SmoothEmbedding.DefiningEquation
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Evaluation
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Bidegree
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Evaluation
@@ -87,16 +88,7 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 attribute [local instance low] chartedSpaceProd
 
-/-- `S² × S²` with its product charts, read with values in the normed space `ℂ × ℂ` as embedded
-pseudoholomorphic curves require. -/
-local instance instIsManifoldProdRulingSmooth :
-    IsManifold (H := ℂ × ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (OnePoint ℂ × OnePoint ℂ) :=
-  IsManifold.prod (OnePoint ℂ) (OnePoint ℂ)
-
-/-- The product model of `ℂ × ℂ`, read with values in the normed space `ℂ × ℂ`, has no boundary. -/
-local instance instBoundarylessProdRulingSmooth :
-    ModelWithCorners.Boundaryless (H := ℂ × ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) :=
-  ModelWithCorners.range_eq_univ_prod _ _
+attribute [local instance] boundaryless_prod_of_boundaryless isManifold_prod_chartedSpaceOfModelProd
 
 /-- The real dimension of `ℂ × ℂ` is twice the complex dimension of the model fibre `ℂ²`. -/
 local instance instFactFinrankRulingSmooth :
@@ -152,6 +144,10 @@ private theorem exists_mem_ker_mvfderiv_eq_mvfderiv_eq
   obtain ⟨ζ, hζ, hζy, hζy'⟩ :=
     exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_apply_add_of_eulerChar_eq_two
       (Fin 2 → ℂ) hhol hχ hξ hy ((TangentSpace.complexToRealEquiv y').symm a)
+  -- `fiberEquiv y` takes values in the fibre of `f *ᵖ T(S² × S²)` at `y`, while the domain of
+  -- `mvfderiv I₂ h (f y)` is the tangent space at `f y`. These types agree by definition, but only
+  -- after unfolding the pullback, so `rw` and `simp` do not find the terms below. We therefore give
+  -- the equations as terms, whose types are compared up to this unfolding. The same holds at `y'`.
   refine ⟨ζ, hζ, ?_, ?_⟩
   · rw [hζy, hξy]
     exact (congrArg _ (((J.pullbackComplexStructure f.toContMDiffMap).fiberEquiv
@@ -316,21 +312,13 @@ private theorem IsLeafLabel.contMDiffAt_of_notMem_range (hp : IsLeafLabel J m n 
     obtain ⟨t, ht⟩ := (hkv _ hxS).2 (by rw [hkx, hy']; exact hk0.self_of_nhds)
     rw [hp.eq_of_mem_range hmn hadd hemb hemb' hv hfm ⟨y, by rw [hf, hx]⟩ (t := t)
       ⟨y', by rw [hf, ht]⟩, ht]
-  -- So `p` is the composite of `x ↦ V x y'` with a local smooth left inverse of `v`.
-  obtain ⟨U, W, r, hU, hxU, hW, hUW, hr, hrv⟩ :=
-    (hve.isImmersion.isImmersionAt (p (u y))).exists_contMDiffOn_leftInverse
-  have hpt : Tendsto p (𝓝 (u y)) (𝓝 (p (u y))) := by
-    refine hve.isEmbedding.tendsto_nhds_iff.2 ?_
-    have h := hV.continuousAt.tendsto
-    rw [hV₀, hy'] at h
-    exact h.congr' (hpV.mono fun x hx ↦ hx.symm)
-  have hrV : ContMDiffAt I₂ 𝓘(ℝ, ℂ) ∞ (fun x ↦ r (V x y')) (u y) :=
-    ContMDiffAt.comp (g := r) (u y) (hr.contMDiffAt (hW.mem_nhds (by rw [hV₀, hy']; exact hUW hxU)))
-      hV
-  refine hrV.congr_of_eventuallyEq ?_
-  filter_upwards [hpV, hpt.eventually (hU.mem_nhds hxU)] with x hx hxU'
-  rw [← hx]
-  exact (hrv hxU').symm
+  -- So `x ↦ V x y'` factors through the embedding `v`, and the factor is `p`.
+  obtain ⟨τ, hτ, -, hτV⟩ :=
+    (hve.isImmersion.isImmersionAt (p (u y))).exists_contMDiffAt_comp_eventuallyEq
+      hve.isEmbedding hV (hV₀.trans hy') (hpV.mono fun x hx ↦ ⟨p x, hx⟩)
+  refine hτ.congr_of_eventuallyEq ?_
+  filter_upwards [hpV, hτV] with x hx hx'
+  exact hve.isEmbedding.injective (hx.trans hx'.symm)
 
 variable (hcov' : ∀ x, ∃ (v : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ))
   (w : OnePoint ℂ), Quotient.mk _ (v, w) ∈ bidegreeMarkedSphereModuli J n m ∧ v w = x)
@@ -455,12 +443,9 @@ private theorem IsLeafLabel.isTransverseRulingPair (hp : IsLeafLabel J m n v p)
     obtain ⟨v', w', hv', hvw⟩ := hcov' (u' z')
     have hc := isCompl_range_mfderiv_of_mk_mem_bidegreeMarkedSphereModuli hmn hadd hu' hv'
       (hemb _ _ hu') (hemb' _ _ hv') hvw.symm
-    have h₁ := (SetLike.ext_iff.1 ((hP hu' z').range_mfderiv_eq z') ξ).2 hξp
-    have hξq' : mfderiv I₂ 𝓘(ℝ, ℂ) q (v' w') (ξ : ℂ × ℂ) = 0 := by
-      rw [hvw]
-      exact hξq
-    have h₂ := (SetLike.ext_iff.1 ((hQ hv' w').range_mfderiv_eq w') (ξ : ℂ × ℂ)).2 hξq'
-    exact (Submodule.disjoint_def (R := ℝ) (M := ℂ × ℂ)).1 hc.disjoint ξ h₁ h₂
+    -- Both tangent planes are submodules of the model space `ℂ × ℂ`, so `hvw` can be rewritten.
+    rw [(hP hu' z').range_mfderiv_eq, (hQ hv' w').range_mfderiv_eq, hvw] at hc
+    exact Submodule.disjoint_def.1 hc.disjoint ξ hξp hξq
   · rw [finrank_real_complex_prod, Complex.finrank_real_complex]
 
 /-- The fibres of the label are `J`-complex, since they are pseudoholomorphic spheres. -/
