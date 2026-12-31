@@ -22,9 +22,11 @@ One direction is Kaplansky's construction of immediate extensions: a pseudo-Cauc
 pseudolimit in `K` acquires one in the immediate extension `K(X)` or `K[X] / (f)`, which is then a
 proper extension. The other direction is van den Dries's Lemma 4.2: in an immediate extension
 `L / K`, every `x ∈ L` outside `K` is a pseudolimit of a pseudo-Cauchy family in `K` with no
-pseudolimit in `K`. The family runs through the elements of `K` ordered by decreasing distance
-to `x`; since `L / K` is immediate, every element of `K` can be moved closer to `x`, so these
-distances have no least value and no element of `K` is closer to `x` than all of them.
+pseudolimit in `K`. The family runs through elements of `K` at decreasing distances from `x`,
+indexed by a well-ordered cofinal set of these distances; since `L / K` is immediate, every
+element of `K` can be moved closer to `x`, so these distances have no least value and no element
+of `K` is closer to `x` than all of them. As in van den Dries, the characterisations therefore
+only ask for pseudolimits of well-ordered pseudo-Cauchy sequences.
 
 Immediacy of an extension `w` of `v` is expressed, as in Kaplansky's theorems, by ramification
 index `1` and surjectivity of the residue field map. The definitions quantify over extensions in
@@ -40,13 +42,18 @@ any universe and with any value type (`Valuation.IsMaximal.surjective_algebraMap
 ## Main results
 
 * `Valuation.HasExtension.exists_isPseudoLimit_of_notMem_range`: in an immediate extension of
-  `K`, every element outside `K` is a pseudolimit of a pseudo-Cauchy family in `K` without a
-  pseudolimit in `K` (Lemma 4.2 of van den Dries).
-* `Valuation.isMaximal_iff`: `K` is maximal exactly when every pseudo-Cauchy family in `K` has a
-  pseudolimit in `K` (Corollary 4.12 of van den Dries).
+  `K`, every element outside `K` is a pseudolimit of a well-ordered pseudo-Cauchy family in `K`
+  without a pseudolimit in `K` (Lemma 4.2 of van den Dries).
+* `Valuation.isMaximal_iff`: `K` is maximal exactly when every well-ordered pseudo-Cauchy family in
+  `K` has a pseudolimit in `K` (Corollary 4.12 of van den Dries).
 * `Valuation.isAlgebraicallyMaximal_iff`: `K` is algebraically maximal exactly when every
-  pseudo-Cauchy family of algebraic type in `K` has a pseudolimit in `K` (Lemma 4.15 and
-  Corollary 4.16 of van den Dries).
+  well-ordered pseudo-Cauchy family of algebraic type in `K` has a pseudolimit in `K` (Lemma 4.15
+  and Corollary 4.16 of van den Dries).
+* `Valuation.IsMaximal.exists_isPseudoLimit` and
+  `Valuation.IsAlgebraicallyMaximal.exists_isPseudoLimit`: conversely, pseudolimits exist for
+  pseudo-Cauchy families indexed by any linear order.
+* `Valuation.IsEquiv.isMaximal_iff` and `Valuation.IsEquiv.isAlgebraicallyMaximal_iff`: both
+  notions depend only on the equivalence class of the valuation.
 * `Valuation.IsMaximal.surjective_algebraMap` and
   `Valuation.IsAlgebraicallyMaximal.surjective_algebraMap`: the defining property holds for
   extensions in every universe and with every value type.
@@ -73,49 +80,73 @@ variable {K : Type u} {L Γ₀ Γ₁ ι : Type*} [Field K] [Field L] [Algebra K 
 
 /-! ### Elements of immediate extensions as pseudolimits -/
 
+/-- Every linear order has a well-ordered cofinal subset: the elements that lie above every
+element preceding them in a well-ordering of the type. -/
+private theorem exists_isCofinal_wellFoundedLT (α : Type*) [LinearOrder α] :
+    ∃ s : Set α, IsCofinal s ∧ WellFoundedLT s := by
+  refine ⟨{x | ∀ y, WellOrderingRel y x → y < x}, fun x ↦ ?_, ?_⟩
+  · -- The first element of `Set.Ici x` in the well-ordering lies above all its predecessors.
+    obtain ⟨m, hm, hmin⟩ := WellOrderingRel.isWellOrder.wf.has_min (Set.Ici x) ⟨x, le_rfl⟩
+    exact ⟨m, fun y hy ↦ (not_le.1 fun h ↦ hmin y h hy).trans_le hm, hm⟩
+  · -- On this set, `<` is contained in the well-ordering.
+    refine Subrelation.wf (fun {a b} hab ↦ ?_)
+      (InvImage.wf Subtype.val WellOrderingRel.isWellOrder.wf)
+    rcases trichotomous_of WellOrderingRel a.val b.val with h | h | h
+    · exact h
+    · exact absurd (Subtype.ext h) hab.ne
+    · exact absurd (a.prop _ h) hab.not_gt
+
 namespace HasExtension
 
 variable (v) {w : Valuation L Γ₁} [v.HasExtension w]
 
 /-- **Lemma 4.2 of van den Dries.** Let `w` extend `v` with ramification index `1` and surjective
 residue field map. Then every `x ∈ L` outside `K` is a pseudolimit of a pseudo-Cauchy family `a`
-in `K`, indexed by a linear order without a largest element, such that `a` has no pseudolimit in
-`K`. -/
+in `K`, indexed by a well-ordered type without a largest element, such that `a` has no
+pseudolimit in `K`. -/
 theorem exists_isPseudoLimit_of_notMem_range (hram : w.ramificationIdx K = 1)
     (hres : Function.Surjective
       (algebraMap (ResidueField v.valuationSubring) (ResidueField w.valuationSubring)))
     {x : L} (hx : x ∉ Set.range (algebraMap K L)) :
-    ∃ (ι : Type u) (_ : LinearOrder ι) (_ : NoMaxOrder ι) (a : ι → K),
+    ∃ (ι : Type u) (_ : LinearOrder ι) (_ : WellFoundedLT ι) (_ : NoMaxOrder ι) (a : ι → K),
       w.IsPseudoLimit (fun i ↦ algebraMap K L (a i)) x ∧ v.IsPseudoCauchy a ∧
         ∀ y, ¬ v.IsPseudoLimit a y := by
-  -- Index by the classes of elements of `K` at the same distance from `x`, farther ones first.
+  -- Classify the elements of `K` by their distance from `x`, farther ones first.
   let d : K → Γ₁ᵒᵈ := fun c ↦ OrderDual.toDual (w (x - algebraMap K L c))
-  let ι := Quotient (Setoid.ker d)
-  let : LinearOrder ι := LinearOrder.lift' (Setoid.kerLift d) (Setoid.kerLift_injective d)
-  -- The order on `ι` is pulled back from `Γ₁ᵒᵈ` along the injective map `Setoid.kerLift d`.
-  have hle {i j : ι} : i ≤ j ↔ Setoid.kerLift d i ≤ Setoid.kerLift d j := .rfl
-  have hlt {i j : ι} : i < j ↔ Setoid.kerLift d i < Setoid.kerLift d j := .rfl
-  -- The family `a` picks an element of each class.
-  let a : ι → K := fun i ↦ i.out
-  have ha (i : ι) : Setoid.kerLift d i = d (a i) := by
+  let κ := Quotient (Setoid.ker d)
+  let : LinearOrder κ := LinearOrder.lift' (Setoid.kerLift d) (Setoid.kerLift_injective d)
+  -- The order on `κ` is pulled back from `Γ₁ᵒᵈ` along the injective map `Setoid.kerLift d`.
+  have hle {i j : κ} : i ≤ j ↔ Setoid.kerLift d i ≤ Setoid.kerLift d j := .rfl
+  have hlt {i j : κ} : i < j ↔ Setoid.kerLift d i < Setoid.kerLift d j := .rfl
+  -- The family `b` picks an element of each class.
+  let b : κ → K := fun i ↦ i.out
+  have hb (i : κ) : Setoid.kerLift d i = d (b i) := by
     conv_lhs => rw [← Quotient.out_eq i]
     exact Setoid.kerLift_mk d _
   have hne (c : K) : x - algebraMap K L c ≠ 0 := sub_ne_zero.2 fun h ↦ hx ⟨c, h.symm⟩
   -- By immediacy, every element of `K` can be moved closer to `x`.
-  have : NoMaxOrder ι := ⟨fun i ↦ by
-    obtain ⟨b, hb⟩ := exists_map_sub_lt v hram hres (hne (a i))
-    refine ⟨⟦a i + b⟧, ?_⟩
-    rw [hlt, ha, Setoid.kerLift_mk]
-    simpa [d, sub_sub] using hb⟩
+  have : NoMaxOrder κ := ⟨fun i ↦ by
+    obtain ⟨c, hc⟩ := exists_map_sub_lt v hram hres (hne (b i))
+    refine ⟨⟦b i + c⟧, ?_⟩
+    rw [hlt, hb, Setoid.kerLift_mk]
+    simpa [d, sub_sub] using hc⟩
+  -- Index the family by a well-ordered cofinal set of classes.
+  obtain ⟨ι, hι, _⟩ := exists_isCofinal_wellFoundedLT κ
+  have : NoMaxOrder ι := hι.noMaxOrder
+  let a : ι → K := fun i ↦ b i
+  obtain ⟨i₀, hi₀, -⟩ := hι ⟦0⟧
   have hxa : w.IsPseudoLimit (fun i ↦ algebraMap K L (a i)) x :=
-    isPseudoLimit_def.2 ⟨⟦0⟧, fun i j _ hij ↦ by simpa [hlt, ha, d] using hij⟩
-  refine ⟨ι, inferInstance, inferInstance, a, hxa,
+    isPseudoLimit_def.2 ⟨⟨i₀, hi₀⟩, fun i j _ hij ↦ by
+      simpa [hlt, hb, d] using Subtype.coe_lt_coe.2 hij⟩
+  refine ⟨ι, inferInstance, inferInstance, inferInstance, a, hxa,
     isPseudoCauchy_algebraMap_iff.1 hxa.isPseudoCauchy, fun y hy ↦ ?_⟩
   -- A pseudolimit `y ∈ K` would be closer to `x` than every `a i`, including those as far as `y`.
-  obtain ⟨i₀, h⟩ := (hxa.isPseudoLimit_iff _).1 (isPseudoLimit_algebraMap_iff.2 hy)
-  have hy' : (⟦y⟧ : ι) ≤ max i₀ ⟦y⟧ := le_max_right _ _
-  rw [hle, Setoid.kerLift_mk, ha] at hy'
-  exact (h _ (le_max_left _ _)).not_ge (by simpa [d] using hy')
+  obtain ⟨i₁, h⟩ := (hxa.isPseudoLimit_iff _).1 (isPseudoLimit_algebraMap_iff.2 hy)
+  obtain ⟨j, hj, hj₁⟩ := hι (max i₁.val ⟦y⟧)
+  have hi₁ : i₁.val ≤ j := (le_max_left _ _).trans hj₁
+  have hy' : (⟦y⟧ : κ) ≤ j := (le_max_right _ _).trans hj₁
+  rw [hle, Setoid.kerLift_mk, hb] at hy'
+  exact (h ⟨j, hj⟩ hi₁).not_ge (by simpa [d] using hy')
 
 end HasExtension
 
@@ -133,6 +164,15 @@ def IsMaximal (v : Valuation K Γ₀) : Prop :=
       (algebraMap (ResidueField v.valuationSubring) (ResidueField w.valuationSubring)) →
     Function.Surjective (algebraMap K L)
 
+/-- Unfolding lemma for `Valuation.IsMaximal`. -/
+theorem isMaximal_def :
+    v.IsMaximal ↔ ∀ (L : Type u) [Field L] [Algebra K L] (w : Valuation L Γ₀) [v.HasExtension w],
+      w.ramificationIdx K = 1 →
+      Function.Surjective
+        (algebraMap (ResidueField v.valuationSubring) (ResidueField w.valuationSubring)) →
+      Function.Surjective (algebraMap K L) :=
+  .rfl
+
 /-- A valued field `(K, v)` is *algebraically maximal* when it has no proper immediate algebraic
 extension: whenever a valuation `w` on an algebraic extension field `L` of `K` extends `v` with
 ramification index `1` and surjective residue field map, `L = K`. Here `L` ranges over the
@@ -144,6 +184,15 @@ def IsAlgebraicallyMaximal (v : Valuation K Γ₀) : Prop :=
     Function.Surjective
       (algebraMap (ResidueField v.valuationSubring) (ResidueField w.valuationSubring)) →
     Function.Surjective (algebraMap K L)
+
+/-- Unfolding lemma for `Valuation.IsAlgebraicallyMaximal`. -/
+theorem isAlgebraicallyMaximal_def :
+    v.IsAlgebraicallyMaximal ↔ ∀ (L : Type u) [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
+      (w : Valuation L Γ₀) [v.HasExtension w], w.ramificationIdx K = 1 →
+      Function.Surjective
+        (algebraMap (ResidueField v.valuationSubring) (ResidueField w.valuationSubring)) →
+      Function.Surjective (algebraMap K L) :=
+  .rfl
 
 /-- A maximal valued field is algebraically maximal. -/
 theorem IsMaximal.isAlgebraicallyMaximal (hv : v.IsMaximal) : v.IsAlgebraicallyMaximal :=
@@ -181,10 +230,10 @@ theorem IsMaximal.exists_isPseudoLimit (hv : v.IsMaximal) {a : ι → K} (ha : v
   obtain ⟨c, hc⟩ := hv (RatFunc K) w hram hres RatFunc.X
   exact ⟨c, isPseudoLimit_algebraMap_iff.1 (hc ▸ hx)⟩
 
-/-- If every pseudo-Cauchy family in `K` indexed by an order without a largest element has a
-pseudolimit in `K`, then every immediate extension of `K` is trivial. -/
+/-- If every pseudo-Cauchy family in `K` indexed by a well-ordered type without a largest element
+has a pseudolimit in `K`, then every immediate extension of `K` is trivial. -/
 private theorem surjective_algebraMap_of_forall_exists_isPseudoLimit
-    (h : ∀ (ι : Type u) [LinearOrder ι] [NoMaxOrder ι] (a : ι → K),
+    (h : ∀ (ι : Type u) [LinearOrder ι] [WellFoundedLT ι] [NoMaxOrder ι] (a : ι → K),
       v.IsPseudoCauchy a → ∃ x, v.IsPseudoLimit a x)
     {w : Valuation L Γ₁} [v.HasExtension w] (hram : w.ramificationIdx K = 1)
     (hres : Function.Surjective
@@ -192,16 +241,17 @@ private theorem surjective_algebraMap_of_forall_exists_isPseudoLimit
     Function.Surjective (algebraMap K L) := by
   intro x
   by_contra hx
-  obtain ⟨ι, _, _, a, -, ha, hna⟩ :=
+  obtain ⟨ι, _, _, _, a, -, ha, hna⟩ :=
     HasExtension.exists_isPseudoLimit_of_notMem_range v hram hres (x := x) hx
   obtain ⟨y, hy⟩ := h ι a ha
   exact hna y hy
 
-/-- If every pseudo-Cauchy family of algebraic type in `K` indexed by an order without a largest
-element has a pseudolimit in `K`, then every immediate algebraic extension of `K` is trivial. -/
+/-- If every pseudo-Cauchy family of algebraic type in `K` indexed by a well-ordered type without
+a largest element has a pseudolimit in `K`, then every immediate algebraic extension of `K` is
+trivial. -/
 private theorem surjective_algebraMap_of_forall_exists_isPseudoLimit_of_isOfAlgebraicType
     [Algebra.IsAlgebraic K L]
-    (h : ∀ (ι : Type u) [LinearOrder ι] [NoMaxOrder ι] (a : ι → K),
+    (h : ∀ (ι : Type u) [LinearOrder ι] [WellFoundedLT ι] [NoMaxOrder ι] (a : ι → K),
       v.IsPseudoCauchy a → v.IsOfAlgebraicType a → ∃ x, v.IsPseudoLimit a x)
     {w : Valuation L Γ₁} [v.HasExtension w] (hram : w.ramificationIdx K = 1)
     (hres : Function.Surjective
@@ -209,7 +259,7 @@ private theorem surjective_algebraMap_of_forall_exists_isPseudoLimit_of_isOfAlge
     Function.Surjective (algebraMap K L) := by
   intro x
   by_contra hx
-  obtain ⟨ι, _, _, a, hxa, ha, hna⟩ :=
+  obtain ⟨ι, _, _, _, a, hxa, ha, hna⟩ :=
     HasExtension.exists_isPseudoLimit_of_notMem_range v hram hres (x := x) hx
   -- As `x` is algebraic over `K`, the family is of algebraic type.
   obtain ⟨y, hy⟩ :=
@@ -217,24 +267,37 @@ private theorem surjective_algebraMap_of_forall_exists_isPseudoLimit_of_isOfAlge
   exact hna y hy
 
 /-- **Corollary 4.12 of van den Dries.** A valued field is maximal exactly when every pseudo-Cauchy
-family in it has a pseudolimit in it. The families on the right are indexed by linear orders in the
-universe of `K`; `Valuation.IsMaximal.exists_isPseudoLimit` covers index types in every universe. -/
+sequence in it has a pseudolimit in it. The families on the right are indexed by well-ordered types
+in the universe of `K`; `Valuation.IsMaximal.exists_isPseudoLimit` covers all linearly ordered
+index types in every universe. -/
 theorem isMaximal_iff :
-    v.IsMaximal ↔ ∀ (ι : Type u) [LinearOrder ι] (a : ι → K),
+    v.IsMaximal ↔ ∀ (ι : Type u) [LinearOrder ι] [WellFoundedLT ι] (a : ι → K),
       v.IsPseudoCauchy a → ∃ x, v.IsPseudoLimit a x :=
-  ⟨fun hv _ _ _ ha ↦ hv.exists_isPseudoLimit ha, fun h _ _ _ _ _ hram hres ↦
-    surjective_algebraMap_of_forall_exists_isPseudoLimit (fun ι _ _ a ha ↦ h ι a ha) hram hres⟩
+  ⟨fun hv _ _ _ _ ha ↦ hv.exists_isPseudoLimit ha, fun h _ _ _ _ _ hram hres ↦
+    surjective_algebraMap_of_forall_exists_isPseudoLimit (fun ι _ _ _ a ha ↦ h ι a ha) hram hres⟩
 
 /-- **Corollary 4.16 of van den Dries.** A valued field is algebraically maximal exactly when every
-pseudo-Cauchy family of algebraic type in it has a pseudolimit in it. The families on the right are
-indexed by linear orders in the universe of `K`;
-`Valuation.IsAlgebraicallyMaximal.exists_isPseudoLimit` covers index types in every universe. -/
+pseudo-Cauchy sequence of algebraic type in it has a pseudolimit in it. The families on the right
+are indexed by well-ordered types in the universe of `K`;
+`Valuation.IsAlgebraicallyMaximal.exists_isPseudoLimit` covers all linearly ordered index types in
+every universe. -/
 theorem isAlgebraicallyMaximal_iff :
-    v.IsAlgebraicallyMaximal ↔ ∀ (ι : Type u) [LinearOrder ι] (a : ι → K),
+    v.IsAlgebraicallyMaximal ↔ ∀ (ι : Type u) [LinearOrder ι] [WellFoundedLT ι] (a : ι → K),
       v.IsPseudoCauchy a → v.IsOfAlgebraicType a → ∃ x, v.IsPseudoLimit a x :=
-  ⟨fun hv _ _ _ ha halg ↦ hv.exists_isPseudoLimit ha halg, fun h _ _ _ _ _ _ hram hres ↦
+  ⟨fun hv _ _ _ _ ha halg ↦ hv.exists_isPseudoLimit ha halg, fun h _ _ _ _ _ _ hram hres ↦
     surjective_algebraMap_of_forall_exists_isPseudoLimit_of_isOfAlgebraicType
-      (fun ι _ _ a ha halg ↦ h ι a ha halg) hram hres⟩
+      (fun ι _ _ _ a ha halg ↦ h ι a ha halg) hram hres⟩
+
+/-- Equivalent valuations have the same maximal fields. -/
+theorem IsEquiv.isMaximal_iff {w : Valuation K Γ₁} (h : v.IsEquiv w) :
+    v.IsMaximal ↔ w.IsMaximal := by
+  simp only [Valuation.isMaximal_iff, h.isPseudoCauchy_iff, h.isPseudoLimit_iff]
+
+/-- Equivalent valuations have the same algebraically maximal fields. -/
+theorem IsEquiv.isAlgebraicallyMaximal_iff {w : Valuation K Γ₁} (h : v.IsEquiv w) :
+    v.IsAlgebraicallyMaximal ↔ w.IsAlgebraicallyMaximal := by
+  simp only [Valuation.isAlgebraicallyMaximal_iff, h.isPseudoCauchy_iff, h.isPseudoLimit_iff,
+    h.isOfAlgebraicType_iff]
 
 /-- A maximal valued field has no proper immediate extension, in any universe and for valuations
 with any value type: if `w` on `L` extends `v` with ramification index `1` and surjective residue
@@ -245,7 +308,7 @@ theorem IsMaximal.surjective_algebraMap (hv : v.IsMaximal) {w : Valuation L Γ�
       (algebraMap (ResidueField v.valuationSubring) (ResidueField w.valuationSubring))) :
     Function.Surjective (algebraMap K L) :=
   surjective_algebraMap_of_forall_exists_isPseudoLimit
-    (fun _ _ _ _ ha ↦ hv.exists_isPseudoLimit ha) hram hres
+    (fun _ _ _ _ _ ha ↦ hv.exists_isPseudoLimit ha) hram hres
 
 /-- An algebraically maximal valued field has no proper immediate algebraic extension, in any
 universe and for valuations with any value type: if `w` on an algebraic extension `L` extends `v`
@@ -257,6 +320,6 @@ theorem IsAlgebraicallyMaximal.surjective_algebraMap [Algebra.IsAlgebraic K L]
       (algebraMap (ResidueField v.valuationSubring) (ResidueField w.valuationSubring))) :
     Function.Surjective (algebraMap K L) :=
   surjective_algebraMap_of_forall_exists_isPseudoLimit_of_isOfAlgebraicType
-    (fun _ _ _ _ ha halg ↦ hv.exists_isPseudoLimit ha halg) hram hres
+    (fun _ _ _ _ _ ha halg ↦ hv.exists_isPseudoLimit ha halg) hram hres
 
 end Valuation
