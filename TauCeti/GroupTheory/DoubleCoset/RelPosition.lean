@@ -36,6 +36,10 @@ Iwahori–Weyl group whose lengths add.
 * `DoubleCoset.relPosition_eq_of_mul_subset`: composition of two steps when `(HuK)(KvL) ⊆ HwL`.
 * `DoubleCoset.IsExactMul`: the product `(IuI)(IvI) = IuvI` is exact.
 * `DoubleCoset.IsExactMul.existsUnique_relPosition_eq`: the intermediate coset is unique.
+* `DoubleCoset.IsExactMul.mk_eq_mk_of_mk_mul_eq_mk`: the coset of a product determines the coset of
+  the first factor.
+* `DoubleCoset.IsExactMul.of_mem_normalizer_left`, `DoubleCoset.IsExactMul.of_mem_normalizer_right`:
+  the product is exact if one of the two factors normalizes `I`.
 * `DoubleCoset.IsExactMul.map_mul_of_mem_normalizer`: exactness passes to the image under a
   homomorphism `ι` whose kernel lies in `I`, also after multiplication on the right by elements `s`
   and `t` normalizing `ι(I)`, where `v` is replaced by an element `v'` with `ι(v) = s ι(v') s⁻¹`.
@@ -167,17 +171,53 @@ theorem existsUnique_relPosition_eq (h : IsExactMul I u v) {p q : G ⧸ I}
       group
   exact ⟨r₀, hr₀, fun r hr ↦ (key hr).trans (key hr₀).symm⟩
 
-/-- The product of `I = I1I` and `IvI` is exact. -/
-theorem one_left (I : Subgroup G) (v : G) : IsExactMul I 1 v where
+/-- **For an exact product, the coset of a product determines the coset of the first factor.** If
+`y, y' ∈ IuI` and `z, z' ∈ IvI` satisfy `y z I = y' z' I`, then `y I = y' I`. -/
+theorem mk_eq_mk_of_mk_mul_eq_mk (h : IsExactMul I u v) {y y' z z' : G}
+    (hy : y ∈ doubleCoset u I I) (hy' : y' ∈ doubleCoset u I I) (hz : z ∈ doubleCoset v I I)
+    (hz' : z' ∈ doubleCoset v I I) (hyz : ((y * z : G) : G ⧸ I) = ((y' * z' : G) : G ⧸ I)) :
+    (y : G ⧸ I) = y' := by
+  -- Both are the intermediate coset between `I` and `y z I`.
+  have hmem {x w : G} (hx : x ∈ doubleCoset u I I) (hw : w ∈ doubleCoset v I I) :
+      relPosition ((1 : G) : G ⧸ I) (x : G ⧸ I) = DoubleCoset.mk I I u ∧
+        relPosition (x : G ⧸ I) ((x * w : G) : G ⧸ I) = DoubleCoset.mk I I v := by
+    simpa only [relPosition_mk_mk_eq_mk_iff, inv_one, one_mul, inv_mul_cancel_left] using
+      And.intro hx hw
+  refine (h.existsUnique_relPosition_eq (relPosition_eq_of_mul_subset h.mul_subset (hmem hy hz).1
+    (hmem hy hz).2)).unique (hmem hy hz) ?_
+  rw [hyz]
+  exact hmem hy' hz'
+
+/-- If `u` normalizes `I`, the product of `IuI = Iu` with every double coset `IvI` is exact. -/
+theorem of_mem_normalizer_left (hu : u ∈ Subgroup.normalizer (I : Set G)) : IsExactMul I u v where
   mul_subset := by
-    rw [doubleCoset_one_self, one_mul, doubleCoset, mul_assoc, ← mul_assoc (I : Set G), coe_mul_coe]
-  conj_mem x hx _ := by simpa using hx
+    rintro _ ⟨y, hy, z, hz, rfl⟩
+    obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hy
+    obtain ⟨c, hc, d, hd, rfl⟩ := mem_doubleCoset.mp hz
+    exact mem_doubleCoset.mpr ⟨a * (u * (b * c) * u⁻¹),
+      mul_mem ha ((Subgroup.mem_normalizer_iff.mp hu _).mp (mul_mem hb hc)), d, hd, by group⟩
+  conj_mem x hx _ := (Subgroup.mem_normalizer_iff''.mp hu x).mp hx
+
+/-- If `v` normalizes `I`, the product of every double coset `IuI` with `IvI = vI` is exact. -/
+theorem of_mem_normalizer_right (hv : v ∈ Subgroup.normalizer (I : Set G)) : IsExactMul I u v where
+  mul_subset := by
+    rintro _ ⟨y, hy, z, hz, rfl⟩
+    obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hy
+    obtain ⟨c, hc, d, hd, rfl⟩ := mem_doubleCoset.mp hz
+    exact mem_doubleCoset.mpr ⟨a, ha, v⁻¹ * (b * c) * v * d,
+      mul_mem ((Subgroup.mem_normalizer_iff''.mp hv _).mp (mul_mem hb hc)) hd, by group⟩
+  conj_mem x _ hxv := by
+    obtain ⟨a, ha, b, hb, h⟩ := mem_doubleCoset.mp hxv
+    rw [eq_mul_inv_of_mul_eq h, mul_assoc a, mul_assoc a]
+    exact mul_mem ha ((Subgroup.mem_normalizer_iff.mp hv b).mp hb)
+
+/-- The product of `I = I1I` and `IvI` is exact. -/
+theorem one_left (I : Subgroup G) (v : G) : IsExactMul I 1 v :=
+  .of_mem_normalizer_left (one_mem _)
 
 /-- The product of `IuI` and `I = I1I` is exact. -/
-theorem one_right (I : Subgroup G) (u : G) : IsExactMul I u 1 where
-  mul_subset := by
-    rw [doubleCoset_one_self, mul_one, doubleCoset, mul_assoc, coe_mul_coe]
-  conj_mem x _ hx := by simpa [doubleCoset_one_self] using hx
+theorem one_right (I : Subgroup G) (u : G) : IsExactMul I u 1 :=
+  .of_mem_normalizer_right (one_mem _)
 
 /-- **Exactness and elements normalizing the subgroup.** Let `ι : G →* G'` be a homomorphism whose
 kernel lies in `I`, and let `s` and `t` normalize `ι(I)`. If the product of `IuI` and `IvI` is

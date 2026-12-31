@@ -415,35 +415,18 @@ private lemma m1_eq_one_and_m2_eq_of_eq_one (P m1 m2 : ℤ) (hP : 2 ≤ P)
   exact ⟨h_m1_eq, by rw [h_m1_eq] at h_deg; nlinarith⟩
 
 include hp in
-/-- The diagonal elements multiply as expected: `diag(1, p) · diag(1, pᵏ) = diag(1, p^(k+1))`. -/
-private lemma natDiagGL_one_p_mul_one_prime_pow (k : ℕ) :
-    natDiagGL 2 (![1, p]) * natDiagGL 2 (![1, p ^ k]) = natDiagGL 2 (![1, p ^ (k + 1)]) := by
-  rw [natDiagGL_mul 2 _ _ (fun i ↦ by fin_cases i <;> simp [hp.pos])
-    (fun i ↦ by fin_cases i <;> simp [pow_pos hp.pos k])]
-  exact congrArg (natDiagGL 2) (funext fun i ↦ by
-    fin_cases i <;> simp [Pi.mul_apply, pow_succ'])
-
-include hp in
-/-- `T(1, p^(k+1))` genuinely occurs in `T(1,p) · T(1,pᵏ)`: its representative is the product
-of the two representatives, up to `SL₂(ℤ)` factors on either side. -/
+/-- `T(1, p^(k+1))` genuinely occurs in `T(1,p) · T(1,pᵏ)`: it is the double coset of
+`diag(1, p) · diag(1, pᵏ)`. -/
 private lemma multiplicity_one_prime_pow_succ_pos (k : ℕ) :
     0 < multiplicity (SLnZ 2) (SLnZ 2) (SLnZ 2)
       (((diagCoset ![1, p]).rep : GL (Fin 2) ℚ))
       (((diagCoset ![1, p ^ k]).rep : GL (Fin 2) ℚ))
       (((diagCoset ![1, p ^ (k + 1)]).rep : GL (Fin 2) ℚ)) := by
-  refine Nat.pos_of_ne_zero (multiplicity_ne_zero_iff.mpr ?_)
-  obtain ⟨L₁, hL₁, R₁, hR₁, hD1⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (![1, p])
-  obtain ⟨L₂, hL₂, R₂, hR₂, hD2⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (![1, p ^ k])
-  obtain ⟨L, hL, R, hR, hD⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (![1, p ^ (k + 1)])
-  rw [mem_doubleCoset]
-  refine ⟨L * L₁⁻¹ * ((diagCoset ![1, p]).rep : GL (Fin 2) ℚ) * (R₁⁻¹ * L₂⁻¹),
-    mem_doubleCoset.mpr ⟨L * L₁⁻¹,
-      (SLnZ 2).mul_mem hL ((SLnZ 2).inv_mem hL₁),
-      R₁⁻¹ * L₂⁻¹,
-      (SLnZ 2).mul_mem ((SLnZ 2).inv_mem hR₁) ((SLnZ 2).inv_mem hL₂), rfl⟩,
-    R₂⁻¹ * R, (SLnZ 2).mul_mem ((SLnZ 2).inv_mem hR₂) hR, ?_⟩
-  rw [hD, hD1, hD2, ← natDiagGL_one_p_mul_one_prime_pow p hp k]
-  group
+  have h : ![1, p ^ (k + 1)] = ![1, p] * ![1, p ^ k] :=
+    funext fun i ↦ by fin_cases i <;> simp [pow_succ']
+  rw [h]
+  exact Nat.pos_of_ne_zero (multiplicity_diagCoset_mul_ne_zero
+    (by simp [Fin.forall_fin_two, hp.pos]) (by simp [Fin.forall_fin_two, hp.pos]))
 
 include hp in
 /-- The degree balance for `T(1,p) · T(1,pᵏ)` over `ℤ`: the multiplicity-weighted degrees of the
