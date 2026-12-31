@@ -48,8 +48,8 @@ subtracted.
 * `TauCeti.ADLV.hasDimensionAdvantage_of_twistedReduces`: **if `w` reduces to `v` by conjugations
   with simple reflections of the affine Weyl group that do not increase the length, and
   `ℓ(η(w)) ≤ ℓ(η(v))`, then `w ⇒ v`.** The case of one conjugation is
-  `TauCeti.ADLV.hasDimensionAdvantage_affineSimpleReflection_mul_mul_affineSimpleReflection_right`.
-* `TauCeti.ADLV.hasDimensionAdvantage_affineSimpleReflection_mul_right`: if `ℓ(s w s) < ℓ(w)` for a
+  `TauCeti.ADLV.hasDimensionAdvantage_self_affineSimpleReflection_mul_mul_affineSimpleReflection`.
+* `TauCeti.ADLV.hasDimensionAdvantage_self_affineSimpleReflection_mul`: if `ℓ(s w s) < ℓ(w)` for a
   simple reflection `s` of the affine Weyl group, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`.
 * `TauCeti.ADLV.hasDimensionAdvantage_inr_mul_inl_mul_inr`: `x t_a y` and `y x t_a` have advantage
   over each other, if `a` is decreasing, no inversion of `y⁻¹` is orthogonal to `a`, and
@@ -279,7 +279,7 @@ local notation "s" => affineSimpleReflection n t
 
 /-- **Advantage over `s w`**: if `ℓ(s w s) < ℓ(w)` for a simple reflection `s` of the affine Weyl
 group, possibly the affine one, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`. -/
-theorem hasDimensionAdvantage_affineSimpleReflection_mul_right (hw : ℓ(s * w * s) < ℓ(w))
+theorem hasDimensionAdvantage_self_affineSimpleReflection_mul (hw : ℓ(s * w * s) < ℓ(w))
     (hη : ℓη(w) ≤ ℓη(s * w) + 1) : HasDimensionAdvantage.{w} p r k w (s * w) := by
   have hn : n ≠ 0 := by
     rintro rfl
@@ -290,7 +290,7 @@ theorem hasDimensionAdvantage_affineSimpleReflection_mul_right (hw : ℓ(s * w *
 
 /-- **Advantage over `s w s`**: if `ℓ(s w s) ≤ ℓ(w)` for a simple reflection `s` of the affine Weyl
 group, possibly the affine one, and `ℓ(η(w)) ≤ ℓ(η(s w s))`, then `w ⇒ s w s`. -/
-theorem hasDimensionAdvantage_affineSimpleReflection_mul_mul_affineSimpleReflection_right
+theorem hasDimensionAdvantage_self_affineSimpleReflection_mul_mul_affineSimpleReflection
     (hw : ℓ(s * w * s) ≤ ℓ(w)) (hη : ℓη(w) ≤ ℓη(s * w * s)) :
     HasDimensionAdvantage.{w} p r k w (s * w * s) :=
   hasDimensionAdvantage_of_twistedReduces ((MonoidHom.TwistedReduces.refl w).conj_of_mul_self_eq_one
@@ -378,7 +378,7 @@ theorem hasDimensionAdvantage_inr_swap_mul_mul_inl {j : Fin n} (hj : a j.castSuc
   have h₂ :=
     iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0} ha
       (swap j.castSucc j.succ * x)
-  have h := hasDimensionAdvantage_affineSimpleReflection_mul_right (p := p) (r := r) (k := k)
+  have h := hasDimensionAdvantage_self_affineSimpleReflection_mul (p := p) (r := r) (k := k)
     (t := some j) (w := inr (swap j.castSucc j.succ * x) * inl a)
   rw [affineSimpleReflection_some, hmul,
     ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl ha,
