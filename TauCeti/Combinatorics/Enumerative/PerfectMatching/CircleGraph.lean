@@ -28,8 +28,8 @@ equality exactly for `D = E`, and the triangle inequality of the reflection leng
 inequality for circle counts. When the three matchings have a common transversal, which for
 crossingless matchings is the set of even points, the sign of a permutation gives the parity rule.
 
-A component of the circle graph is either a common arc of `D` and `E`, a single edge, or a cycle
-through at least four points along which arcs of `D` and of `E` alternate.
+If `α` is finite, a component of the circle graph is either a common arc of `D` and `E`, a single
+edge, or a cycle through at least four points along which arcs of `D` and of `E` alternate.
 
 ## Main definitions
 
@@ -49,10 +49,11 @@ through at least four points along which arcs of `D` and of `E` alternate.
 * `TauCeti.PerfectMatching.circleCount_add_circleCount_modEq`: the parity rule
   `c(D,E) + c(E,F) ≡ |T| + c(D,F) [MOD 2]` for a common transversal `T`; without one it can fail
   (`TauCeti.PerfectMatching.not_circleCount_add_circleCount_modEq_fin_four`).
-* `TauCeti.PerfectMatching.even_ncard_supp`, `TauCeti.PerfectMatching.supp_eq_pair_iff`,
+* `TauCeti.PerfectMatching.even_ncard_supp_circleGraph`,
+  `TauCeti.PerfectMatching.supp_connectedComponentMk_circleGraph_eq_pair_iff`,
   `TauCeti.PerfectMatching.exists_isCycle_of_apply_ne`: every circle passes through an even number
   of points; it is a common arc exactly when it passes through a point whose two partners agree,
-  and a cycle covering its points otherwise.
+  and, if `α` is finite, a cycle covering its points otherwise.
 
 ## References
 
@@ -84,6 +85,7 @@ variable {D E F : PerfectMatching α} {x y : α}
 
 /-- Two points are adjacent in the circle graph when one is the partner of the other in `D` or in
 `E`. -/
+@[simp]
 theorem circleGraph_adj : (circleGraph D E).Adj x y ↔ y = D.val x ∨ y = E.val x := by
   rw [circleGraph, SimpleGraph.fromRel_adj]
   constructor
@@ -118,8 +120,8 @@ theorem circleGraph_comm (D E : PerfectMatching α) : circleGraph D E = circleGr
   ext x y
   simp only [circleGraph_adj, or_comm]
 
-/-- Relabelling the points along `e` relabels the circle graph. -/
-@[simp]
+/-- Relabelling the points along `e` relabels the circle graph. Since `circleGraph_adj` is a simp
+lemma, `simp` proves this by itself. -/
 theorem circleGraph_congr_adj_apply_apply (e : α ≃ β) :
     (circleGraph (congr e D) (congr e E)).Adj (e x) (e y) ↔ (circleGraph D E).Adj x y := by
   simp [circleGraph_adj, e.injective.eq_iff]
@@ -145,15 +147,15 @@ theorem reachable_circleGraph_iff :
     · exact SimpleGraph.ConnectedComponent.sound (circleGraph_adj_right D E a).reachable.symm
 
 /-- The circles of `D` and `E`, the components of the circle graph, are the alternating cycles. -/
-def connectedComponentEquiv (D E : PerfectMatching α) :
+def circleGraphConnectedComponentEquiv (D E : PerfectMatching α) :
     (circleGraph D E).ConnectedComponent ≃ Quotient (unionSetoid D E) :=
   Quot.congrRight fun _ _ ↦ reachable_circleGraph_iff
 
 /-- The equivalence of the circles with the alternating cycles sends the circle through a point
 to the alternating cycle through it. -/
 @[simp]
-theorem connectedComponentEquiv_mk (D E : PerfectMatching α) (x : α) :
-    connectedComponentEquiv D E ((circleGraph D E).connectedComponentMk x) =
+theorem circleGraphConnectedComponentEquiv_mk (D E : PerfectMatching α) (x : α) :
+    circleGraphConnectedComponentEquiv D E ((circleGraph D E).connectedComponentMk x) =
       Quotient.mk (unionSetoid D E) x := (rfl)
 
 /-! ### The circle count -/
@@ -170,7 +172,7 @@ theorem circleCount_def (D E : PerfectMatching α) :
 /-- The circle count is the number of alternating cycles. -/
 theorem circleCount_eq_natCard_quotient (D E : PerfectMatching α) :
     circleCount D E = Nat.card (Quotient (unionSetoid D E)) :=
-  Nat.card_congr (connectedComponentEquiv D E)
+  Nat.card_congr (circleGraphConnectedComponentEquiv D E)
 
 /-- The circle count is the number of parts of the cycle type of the union. -/
 theorem circleCount_eq_card_unionCycleType [Finite α] (D E : PerfectMatching α) :
@@ -231,6 +233,7 @@ theorem two_mul_circleCount_add_two_mul_circleCount_le [Finite α] (D E F : Perf
 
 /-- Two matchings of `α ⊕ β` given by bijections `e, e' : α ≃ β` have one circle for each orbit
 of the permutation `e.symm ∘ e'` of `α`. -/
+@[simp]
 theorem circleCount_ofEquiv (e e' : α ≃ β) :
     circleCount (ofEquiv e) (ofEquiv e') = orbitCount (e'.trans e.symm) := by
   rw [circleCount_eq_natCard_quotient, orbitCount_def]
@@ -258,23 +261,7 @@ theorem circleCount_add_circleCount_modEq [Fintype α] {T : Finset α}
   rw [show (Equiv.refl _).trans c.symm = c⁻¹ by rw [Equiv.refl_trans, Perm.inv_def],
     show c'.trans c.symm = c⁻¹ * c' by rw [Perm.mul_def, Perm.inv_def], orbitCount_inv]
   -- The three circle counts are the orbit counts of `c`, `c'` and `c⁻¹ * c'`.
-  have hsign := sign_mul c⁻¹ c'
-  rw [sign_inv, sign_eq_neg_one_pow_card_sub_orbitCount, sign_eq_neg_one_pow_card_sub_orbitCount,
-    sign_eq_neg_one_pow_card_sub_orbitCount, ← pow_add, neg_one_pow_eq_ite,
-    neg_one_pow_eq_ite] at hsign
-  have h₁ := c.orbitCount_le_card
-  have h₂ := c'.orbitCount_le_card
-  have h₃ := (c⁻¹ * c').orbitCount_le_card
-  simp only [Nat.card_eq_fintype_card, Fintype.card_coe] at h₁ h₂ h₃ hsign
-  have hne : (1 : ℤˣ) ≠ -1 := by decide
-  unfold Nat.ModEq
-  split_ifs at hsign with ha hb hb
-  · rw [Nat.even_iff] at ha hb
-    omega
-  · exact absurd hsign hne
-  · exact absurd hsign.symm hne
-  · rw [Nat.not_even_iff] at ha hb
-    omega
+  simpa [orbitCount_inv, Fintype.card_coe] using c⁻¹.orbitCount_add_orbitCount_modEq c'
 
 /-- Two distinct perfect matchings of four points close up into a single circle. -/
 theorem circleCount_eq_one_of_ne_fin_four {D E : PerfectMatching (Fin 4)} (h : D ≠ E) :
@@ -297,12 +284,14 @@ theorem not_circleCount_add_circleCount_modEq_fin_four {D E F : PerfectMatching 
 /-! ### The shape of the circles -/
 
 /-- A point lies on the same circle as its partner in `D`. -/
+@[simp]
 theorem connectedComponentMk_apply_left (D E : PerfectMatching α) (x : α) :
     (circleGraph D E).connectedComponentMk (D.val x) = (circleGraph D E).connectedComponentMk x :=
   (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
     (circleGraph_adj_left D E x)).symm
 
 /-- A point lies on the same circle as its partner in `E`. -/
+@[simp]
 theorem connectedComponentMk_apply_right (D E : PerfectMatching α) (x : α) :
     (circleGraph D E).connectedComponentMk (E.val x) = (circleGraph D E).connectedComponentMk x :=
   (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj
@@ -310,7 +299,8 @@ theorem connectedComponentMk_apply_right (D E : PerfectMatching α) (x : α) :
 
 /-- **Every circle passes through an even number of points**: the matching `D` pairs off its
 points. An infinite circle has `Set.ncard` zero. -/
-theorem even_ncard_supp (C : (circleGraph D E).ConnectedComponent) : Even C.supp.ncard := by
+theorem even_ncard_supp_circleGraph (C : (circleGraph D E).ConnectedComponent) :
+    Even C.supp.ncard := by
   by_cases hfin : C.supp.Finite
   · rw [Set.ncard_eq_toFinset_card _ hfin]
     refine D.prop.even_card_of_mapsTo fun x hx ↦ ?_
@@ -321,7 +311,7 @@ theorem even_ncard_supp (C : (circleGraph D E).ConnectedComponent) : Even C.supp
 
 /-- **The circles through two points are the common arcs.** The circle through `x` consists of
 `x` and its partner in `D` alone exactly when `x` has the same partner in `D` and in `E`. -/
-theorem supp_eq_pair_iff :
+theorem supp_connectedComponentMk_circleGraph_eq_pair_iff :
     ((circleGraph D E).connectedComponentMk x).supp = {x, D.val x} ↔ D.val x = E.val x := by
   constructor
   · intro h
@@ -357,35 +347,48 @@ private theorem apply_ne_of_circleGraph_adj {z : α} (hne : D.val y ≠ E.val y)
   · rw [E.apply_apply] at hz
     exact hne (D.apply_eq_of_apply_eq hz)
 
-/-- The circle graph with the common arcs of `D` and `E` deleted. -/
+/-- The graph of the arcs of `D`, of which `D` is a perfect matching in Mathlib's sense. -/
+private def arcGraph (D : PerfectMatching α) : SimpleGraph α :=
+  SimpleGraph.fromRel fun y z ↦ D.val y = z
+
+private theorem arcGraph_adj {z : α} : (arcGraph D).Adj y z ↔ z = D.val y := by
+  rw [arcGraph, SimpleGraph.fromRel_adj]
+  constructor
+  · rintro ⟨-, h | h⟩
+    · exact h.symm
+    · exact (D.apply_eq_of_apply_eq h).symm
+  · rintro rfl
+    exact ⟨(D.apply_ne y).symm, .inl rfl⟩
+
+private theorem isPerfectMatching_arcGraph : (⊤ : (arcGraph D).Subgraph).IsPerfectMatching :=
+  SimpleGraph.Subgraph.isPerfectMatching_iff.2 fun y ↦
+    ⟨D.val y, SimpleGraph.Subgraph.top_adj.2 (arcGraph_adj.2 rfl),
+      fun _ h ↦ arcGraph_adj.1 (SimpleGraph.Subgraph.top_adj.1 h)⟩
+
+/-- The circle graph with the common arcs of `D` and `E` deleted: the symmetric difference of the
+graphs of their arcs. -/
 private def noncommonGraph (D E : PerfectMatching α) : SimpleGraph α :=
-  SimpleGraph.fromRel fun y z ↦ D.val y ≠ E.val y ∧ (D.val y = z ∨ E.val y = z)
+  symmDiff (arcGraph D) (arcGraph E)
 
 private theorem noncommonGraph_adj {z : α} :
     (noncommonGraph D E).Adj y z ↔ D.val y ≠ E.val y ∧ (circleGraph D E).Adj y z := by
-  rw [noncommonGraph, SimpleGraph.fromRel_adj, circleGraph_adj]
+  rw [noncommonGraph, symmDiff_def, SimpleGraph.sup_adj, SimpleGraph.sdiff_adj,
+    SimpleGraph.sdiff_adj, arcGraph_adj, arcGraph_adj, circleGraph_adj]
   constructor
-  · rintro ⟨-, ⟨hne, h⟩ | ⟨hne, h⟩⟩
-    · exact ⟨hne, h.imp Eq.symm Eq.symm⟩
-    · have h' : y = D.val z ∨ y = E.val z := h.imp Eq.symm Eq.symm
-      exact ⟨apply_ne_of_circleGraph_adj hne (circleGraph_adj.2 h'),
-        h.imp (fun h ↦ (D.apply_eq_of_apply_eq h).symm) fun h ↦ (E.apply_eq_of_apply_eq h).symm⟩
-  · rintro ⟨hne, h⟩
-    refine ⟨fun hyz ↦ ?_, .inl ⟨hne, h.imp Eq.symm Eq.symm⟩⟩
-    subst hyz
-    exact h.elim (fun h ↦ D.apply_ne y h.symm) fun h ↦ E.apply_ne y h.symm
+  · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩)
+    · exact ⟨h, .inl rfl⟩
+    · exact ⟨Ne.symm h, .inr rfl⟩
+  · rintro ⟨hne, rfl | rfl⟩
+    · exact .inl ⟨rfl, hne⟩
+    · exact .inr ⟨rfl, Ne.symm hne⟩
 
 private theorem noncommonGraph_le : noncommonGraph D E ≤ circleGraph D E :=
   fun _ _ h ↦ (noncommonGraph_adj.1 h).2
 
-/-- Deleting the common arcs leaves a union of disjoint cycles. -/
-private theorem isCycles_noncommonGraph : (noncommonGraph D E).IsCycles := by
-  intro y ⟨z, hz⟩
-  have hne := (noncommonGraph_adj.1 hz).1
-  have hset : (noncommonGraph D E).neighborSet y = {D.val y, E.val y} := by
-    ext w
-    simp [noncommonGraph_adj, hne, circleGraph_adj]
-  rw [hset, Set.ncard_pair hne]
+/-- Deleting the common arcs leaves a union of disjoint cycles, by Mathlib's theorem on the
+symmetric difference of two perfect matchings. -/
+private theorem isCycles_noncommonGraph : (noncommonGraph D E).IsCycles :=
+  (isPerfectMatching_arcGraph (D := D)).symmDiff_isCycles (isPerfectMatching_arcGraph (D := E))
 
 /-- Starting from a point whose two partners differ, the circle graph and the graph without the
 common arcs reach the same points. -/
@@ -429,7 +432,7 @@ theorem four_le_ncard_supp_of_apply_ne [Finite α] (hne : D.val x ≠ E.val x) :
   have h3 : ({x, D.val x, E.val x} : Set α).ncard = 3 :=
     Set.ncard_eq_three.2 ⟨x, D.val x, E.val x, (D.apply_ne x).symm, (E.apply_ne x).symm, hne, rfl⟩
   have hle := h3 ▸ Set.ncard_le_ncard hsub (Set.toFinite _)
-  obtain ⟨k, hk⟩ := even_ncard_supp ((circleGraph D E).connectedComponentMk x)
+  obtain ⟨k, hk⟩ := even_ncard_supp_circleGraph ((circleGraph D E).connectedComponentMk x)
   omega
 
 end PerfectMatching

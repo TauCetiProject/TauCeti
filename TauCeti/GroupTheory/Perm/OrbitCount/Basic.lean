@@ -73,6 +73,8 @@ permutations of the same type.
 * `Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount`: the sign is determined by the parity of
   the number of points minus the number of orbits, and `Equiv.Perm.neg_one_pow_card_mul_sign`
   restates this as `(-1) ^ |α| * sign σ = (-1) ^ orbitCount σ` in any ring.
+* `Equiv.Perm.orbitCount_add_orbitCount_modEq`: the sign being multiplicative,
+  `orbitCount σ + orbitCount τ ≡ |α| + orbitCount (σ * τ) [MOD 2]`.
 * `Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one`: if `σ ^ p = 1` for a prime `p`, then
   `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed
   points.
@@ -401,6 +403,29 @@ theorem _root_.Equiv.Perm.neg_one_pow_card_mul_sign {R : Type*} [Ring R] (σ : E
   rw [Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount, Units.val_pow_eq_pow_val, Units.val_neg,
     Units.val_one, Int.cast_pow, Int.cast_neg, Int.cast_one, ← pow_add, hadd, pow_add, pow_mul]
   simp
+
+omit [DecidableEq α] in
+/-- **The parity of orbit counts**: since the sign is multiplicative,
+`orbitCount σ + orbitCount τ ≡ |α| + orbitCount (σ * τ) [MOD 2]`. -/
+theorem _root_.Equiv.Perm.orbitCount_add_orbitCount_modEq (σ τ : Equiv.Perm α) :
+    orbitCount σ + orbitCount τ ≡ Fintype.card α + orbitCount (σ * τ) [MOD 2] := by
+  classical
+  have hs : (sign σ : ℤ) * sign σ = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
+  have ht : (sign τ : ℤ) * sign τ = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
+  have hn : (-1 : ℤ) ^ Fintype.card α * (-1) ^ Fintype.card α = 1 := by
+    rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
+  have h :
+      (-1 : ℤ) ^ (orbitCount σ + orbitCount τ + (Fintype.card α + orbitCount (σ * τ))) = 1 := by
+    rw [pow_add, pow_add, pow_add, ← σ.neg_one_pow_card_mul_sign, ← τ.neg_one_pow_card_mul_sign,
+      ← (σ * τ).neg_one_pow_card_mul_sign, sign_mul, Units.val_mul, Int.cast_id, Int.cast_id,
+      Int.cast_mul, Int.cast_id, Int.cast_id]
+    -- Regroup into the three squares `((-1) ^ |α|) ^ 2`, `(sign σ) ^ 2` and `(sign τ) ^ 2`.
+    rw [show ∀ m s t : ℤ,
+        m * s * (m * t) * (m * (m * (s * t))) = m * m * (m * m) * (s * s) * (t * t)
+      from fun _ _ _ ↦ by ac_rfl, hn, hs, ht, one_mul, one_mul, one_mul]
+  rw [neg_one_pow_eq_one_iff_even (by decide), Nat.even_iff] at h
+  unfold Nat.ModEq
+  omega
 
 /-- If `σ ^ p = 1` for a prime `p`, every orbit of `σ` is a fixed point or has exactly `p` points,
 so `p` times the number of orbits is the number of points plus `p - 1` times the number of fixed
