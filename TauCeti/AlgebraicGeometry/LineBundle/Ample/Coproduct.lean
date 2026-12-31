@@ -7,20 +7,17 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Ample line bundles on finite coproducts
 
 A line bundle on a finite coproduct `∐ X` of schemes is ample exactly when its restriction to
-each summand is. The summands are the basic opens of the idempotent functions which are `1` on one
-summand and `0` on the others, so this is an instance of the criterion for ampleness on a finite
-cover by basic opens of global functions.
+each summand is. The summands are basic opens of global functions
+(`TauCeti.AlgebraicGeometry.exists_basicOpen_eq_opensRange_sigmaι`), so this is an instance of the
+criterion for ampleness on a finite cover by basic opens of global functions.
 
-## Main results
+## Main result
 
-* `TauCeti.AlgebraicGeometry.exists_basicOpen_eq_opensRange_sigmaι`: each summand of a coproduct is
-  the basic open of a global function.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isAmple_iff_forall_isAmple_pullback_sigmaι`:
   ampleness on a finite coproduct is ampleness on each summand.
 
@@ -37,15 +34,6 @@ open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
 universe u v
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- **Each summand of a coproduct of schemes is a basic open.** It is the nonvanishing locus of the
-global function which is `1` on this summand and `0` on the others. -/
-theorem exists_basicOpen_eq_opensRange_sigmaι {ι : Type v} [Small.{u} ι] (X : ι → Scheme.{u})
-    (i : ι) :
-    ∃ g : Γ(∐ X, ⊤), (∐ X).basicOpen g = (Sigma.ι X i).opensRange :=
-  (∐ X).exists_basicOpen_eq_of_isCompl
-    (W := ⟨(Set.range (Sigma.ι X i))ᶜ, (isClopen_range_sigmaι X i).compl.isOpen⟩)
-    (IsCompl.of_eq (Opens.ext (Set.inter_compl_self _)) (Opens.ext (Set.union_compl_self _)))
 
 namespace LineBundleClass
 

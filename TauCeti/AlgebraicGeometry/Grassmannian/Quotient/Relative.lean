@@ -69,12 +69,7 @@ theorem classifiedSectionsKernel_grassmannianClassifyingHom {Q : FiniteLocallyFr
   have := IsScalarTower.of_compHom Γ(Spec R, W) Γ(Y, V)
     Γ((Scheme.Modules.pullback π).obj (tilde M), V)
   have hV : IsAffineOpen V.val := V.property
-  have : IsScalarTower R Γ(Spec R, W) Γ(Y, V) := .of_algebraMap_eq' <| by
-    refine congrArg CommRingCat.Hom.hom (Spec.map_injective ?_ :
-      CommRingCat.ofHom (algebraMap R Γ(Y, V)) = CommRingCat.ofHom _)
-    rw [CommRingCat.ofHom_comp, Spec.map_comp, ← π.fromSpec_toSpec hV,
-      Spec_map_algebraMap_Spec_top, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom,
-      IsAffineOpen.SpecMap_appLE_fromSpec π (isAffineOpen_top _) hV hVW]
+  have : IsScalarTower R Γ(Spec R, W) Γ(Y, V) := .of_algebraMap_eq' (π.algebraMap_sections V)
   have hB := isBaseChange_tildeToTop M
   have hP := π.isBaseChange_pullbackSectionsLE_appLE (tilde M) W.property hV hVW
   -- The two identifications of the sections of `π^* M~` over `V` with `Γ(Y, V) ⊗[R] M` agree.
@@ -111,17 +106,6 @@ theorem classifiedSectionsKernel_grassmannianClassifyingHom {Q : FiniteLocallyFr
 section Classified
 
 variable (f : Y ⟶ scheme R M k) (hf : f ≫ toSpec R M k = π)
-
-/-- The quotient of `π^* M~` classified by a morphism `f : Y ⟶ G(k, M)` over `Spec R`, as a finite
-locally free sheaf. -/
-abbrev classifiedQuotientBundle : FiniteLocallyFreeSheaf Y :=
-  ⟨classifiedQuotient f hf, isFiniteLocallyFree_classifiedQuotient f hf⟩
-
-/-- The quotient classified by a morphism to `G(k, M)` has rank `k`. -/
-@[simp]
-theorem rank_classifiedQuotientBundle (x : Y) : (classifiedQuotientBundle f hf).rank x = k :=
-  ((classifiedQuotientBundle f hf).forall_rankAtStalk_sections_iff (P := (· = k))).1
-    (rankAtStalk_sectionsClassifiedQuotient f hf) x
 
 /-- **The morphism of a classified quotient.** Under the isomorphism `G(k, M~) ≅ G(k, M)` over
 `Spec R`, the morphism to the relative Grassmannian defined by the quotient `Q_f` classified by

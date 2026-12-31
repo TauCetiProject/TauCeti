@@ -38,7 +38,9 @@ constructions are inverse to each other, so for a finite flat module of stalk ra
 the coproduct represents the stable kernels with finite projective quotient of varying rank
 (`Module.Grassmannian.stableQuotientEquiv`). Both directions commute with arbitrary base change
 (`Module.Grassmannian.stableQuotientToScheme_ker_baseChangeMkQ` and
-`Module.Grassmannian.stableCoproductKernel_specMap_comp`). For `d = 0` every affine point
+`Module.Grassmannian.stableCoproductKernel_specMap_comp`), and the kernel over the larger algebra is
+spanned by the image of the original one
+(`Module.Grassmannian.stableCoproductKernel_specMap_comp_eq_span`). For `d = 0` every affine point
 classifies the whole module, so there is at most one affine point over each test algebra.
 
 ## References
@@ -724,6 +726,20 @@ theorem stableCoproductKernel_specMap_comp {B : Type u} [CommRing B] [Algebra R 
     subst hg'
     exact stableCoproductKernel_stableQuotientToScheme d t _ hdB _
   exact key _ hf' h.symm
+
+/-- The kernel classified by the composite of `f` with the morphism of an algebra homomorphism `φ`
+is spanned by the image of the kernel classified by `f`. -/
+theorem stableCoproductKernel_specMap_comp_eq_span {B : Type u} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) {f' : Spec (.of B) ⟶ schemeStableLocusCoproduct d t}
+    (hf' : f' ≫ schemeStableLocusCoproductToSpec d t =
+      Spec.map (CommRingCat.ofHom (algebraMap R B)))
+    (h : f' = Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ f) :
+    stableCoproductKernel d t f' hf' =
+      Submodule.span B (φ.toLinearMap.rTensor M '' stableCoproductKernel d t f hf) := by
+  subst h
+  algebraize [(φ : A →+* B)]
+  have : IsScalarTower R A B := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  exact (stableCoproductKernel_specMap_comp d t f hf hf').trans (ker_baseChangeMkQ _)
 
 end Inverse
 

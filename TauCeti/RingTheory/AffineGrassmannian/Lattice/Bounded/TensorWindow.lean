@@ -206,6 +206,24 @@ theorem piLatticeQuotientTensorEquiv_rTensor
   | tmul x q => simp [Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
   | add y z hy hz => simp only [map_add, Pi.add_apply, hy, hz]
 
+omit [Algebra A B] [IsScalarTower R A B] in
+/-- Scalar extension along a homomorphism `φ` of `R`-algebras sends the tensor of the class of a
+Laurent vector `v` to the tensor of the class of its coefficientwise image. -/
+theorem rTensor_piLatticeQuotientTensorEquiv_symm_mk (φ : A →ₐ[R] B) (v : piLattice A ι a) :
+    φ.toLinearMap.rTensor _
+        ((piLatticeQuotientTensorEquiv R A ι a b).symm (Submodule.Quotient.mk v)) =
+      (piLatticeQuotientTensorEquiv R B ι a b).symm (Submodule.Quotient.mk
+        ⟨fun i ↦ HahnSeries.mapRingHom (φ : A →+* B) (v.val i),
+          mem_piLattice_iff.mpr fun i ↦
+            mapRingHom_mem_lattice _ (mem_piLattice_iff.mp v.property i)⟩) := by
+  algebraize [(φ : A →+* B)]
+  have : IsScalarTower R A B := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  have h := piLatticeQuotientTensorEquiv_rTensor (B := B)
+    ((piLatticeQuotientTensorEquiv R A ι a b).symm (Submodule.Quotient.mk v))
+  rw [LinearEquiv.apply_symm_apply, piLatticeQuotientMap_mk] at h
+  -- the algebra structure of `B` over `A` is the one defined by `φ`
+  exact (LinearEquiv.eq_symm_apply _).2 h
+
 end TauCeti.LaurentSeries
 
 namespace TauCeti.ProjectiveLattice
