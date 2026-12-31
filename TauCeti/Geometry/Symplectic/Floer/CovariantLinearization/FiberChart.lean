@@ -616,7 +616,7 @@ theorem fderiv_const_smul_fiberChartZerothOrder_eq_smul_floerFrameCoeff
     fderiv ℝ (fun y ↦ c • ω.fiberChartZerothOrder J Ks Kt Φ z y) y =
       c • ω.floerFrameCoeff cov J Ks Kt (fun w ↦ Φ w y) (fun w ↦ fiberChartFrame I Φ w y) z := by
   rw [← ω.fderiv_fiberChartZerothOrder_eq_floerFrameCoeff J Ks Kt cov htor hΦ hi hJ hKs hKt hF]
-  exact congrFun (fderiv_const_smul_field _) y
+  rw [← Pi.smul_def, fderiv_const_smul_field, Pi.smul_apply]
 
 end Linearization
 

@@ -156,8 +156,7 @@ theorem IsFloerPairOfPantsChart.exists_isOpen_forall_eqOn
       ((hΦ.contMDiffOn.contMDiffAt ((hS.prod isOpen_ball).mem_nhds
         ⟨hz, (hξr z hz).1⟩)).mdifferentiableAt (by simp)) (hΦ.isInvertible z hz _ (hξr z hz).1)
       ((hξc.contDiffAt (hS.mem_nhds hz)).differentiableAt one_ne_zero)).1
-        ((σ.floerOperator_eq_zero_iff J _ _ ((hv'.contMDiffOn_one.contMDiffAt
-          (hS.mem_nhds hz)).mdifferentiableAt one_ne_zero)).2 (hv'.isComplexLinearMap z hz))
+        (hv'.floerOperator_eq_zero hz)
   intro z hz
   rw [← hΦ.apply_zero z hz, ← (hξr z hz).2, hξ0 hz, Pi.zero_apply]
 

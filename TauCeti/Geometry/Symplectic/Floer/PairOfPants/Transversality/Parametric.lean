@@ -110,10 +110,7 @@ theorem IsFloerPairOfPantsChart.ae_equation_of_isFloerPairOfPants
   refine σ.ae_fiberChart_equation_of_floerOperator_eq_zero _ _ _
     hasBoundedGeometry_cylindricalWeight hp hpt hΦd
     (fun z hz ↦ hΦ.isInvertible z hz _ (hξr z hz)) hξ hξ' fun z hz ↦ ?_
-  have hv' := hv.congr (u' := fun z ↦ Φ z (ξ z)) hvξ
-  refine (σ.floerOperator_eq_zero_iff J _ _
-    ((hv'.contMDiffOn_one.contMDiffAt (hS.mem_nhds hz)).mdifferentiableAt one_ne_zero)).2 ?_
-  simpa using hv'.isComplexLinearMap z hz
+  simpa using (hv.congr (u' := fun z ↦ Φ z (ξ z)) hvξ).floerOperator_eq_zero hz
 
 end Solutions
 
@@ -215,8 +212,9 @@ theorem
   have hσ' := hσ.isNondegenerate
   exact hσ'.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
     htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible
-    (fun z hz ↦ mdifferentiableAt_mk_of_contDiffOn_thricePuncturedSphereReal
-      ((hJ _).of_le (by simp)) hz)
+    (fun z hz ↦ (contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
+      ((hJ _).of_le (by simp)) (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt
+        one_ne_zero)
     (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
       ((hK z hz _ 1).of_le (by simp)))
     (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation

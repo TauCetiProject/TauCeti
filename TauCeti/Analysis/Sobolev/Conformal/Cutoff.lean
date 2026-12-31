@@ -135,7 +135,8 @@ theorem norm_cutoffCoeff_sub_smul_le (β : ℝ × ℝ → ℝ) (z : ℝ × ℝ) 
     exact ((fderiv ℝ β z).le_opNorm_of_le he).trans_eq (mul_one _)
   rw [cutoffCoeff_apply, Prod.smul_def, Prod.mk_sub_mk, Prod.smul_def, Prod.mk_sub_mk, sub_self,
     add_sub_cancel_left, add_sub_cancel_left]
-  exact max_le (by simpa using by positivity) (max_le (h _ (by simp)) (h _ (by simp)))
+  exact norm_prod_le_iff.2 ⟨by simpa using by positivity,
+    norm_prod_le_iff.2 ⟨h _ (by simp), h _ (by simp)⟩⟩
 
 /-- The coefficient fields of two cutoffs add up to that of their sum. -/
 theorem cutoffCoeff_add_cutoffCoeff {β₁ β₂ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}

@@ -31,14 +31,14 @@ properties.
   Only the values of `u` on `S` matter (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.congr`).
   Along `u` the structure in the chart is multiplication by `i`
   (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.fiberChartStructure_zero`), the zero section
-  solves the Floer equation (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.floerOperator_eq_zero`),
+  solves the Floer equation (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.floerOperator_eq_zero`,
+  as does every Floer pair of pants by
+  `TauCeti.SmoothTwoForm.IsFloerPairOfPants.floerOperator_eq_zero`),
   and the coefficients of the linearized operator along `u` are those of the linearization of the
   equation in the chart
   (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.floerFrameConformalJetCoeff_eq`). The coordinate
   of a `Cⁿ` map in the chart is `Cⁿ` for `1 ≤ n ≤ ∞`
   (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.contDiffOn_of_apply_eq`).
-* `TauCeti.Floer.mdifferentiableAt_mk_of_contDiffOn_thricePuncturedSphereReal`: if the structures
-  `J` are `C¹` over `S` in the charts of `M`, then every `J z` is a differentiable section.
 * `TauCeti.SmoothTwoForm.IsFloerPairOfPants.exists_isFloerPairOfPantsChart`: every Floer pair of
   pants with nondegenerate contractible orbits has such a chart, in which the linearized Floer
   operator `W^{1,p}_0(S, F) → Lᵖ(S, F)` is Fredholm for `2 ≤ p < ∞`, with index the index of `u`
@@ -66,24 +66,6 @@ open Bundle Complex CovariantDerivative Filter Function MeasureTheory Metric Mod
   AlgebraicTopology HomotopyGroup TauCeti.ConformalSobolev TauCeti.Floer TauCeti.Manifold
   TauCeti.SymplecticForm TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal Manifold Topology
-
-/-- **The structures of a `C¹` family over the pair of pants are differentiable.** If the family `J`
-of almost complex structures over `S` is `C¹` in the chart at `x`, then for every `z ∈ S` the
-structure `J z` is differentiable at `x` as a section of the bundle of endomorphisms of the tangent
-spaces. -/
-theorem TauCeti.Floer.mdifferentiableAt_mk_of_contDiffOn_thricePuncturedSphereReal
-    {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-    [IsManifold I (⊤ : ℕ∞) M] {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
-    {x : M} (hJ : ContDiffOn ℝ 1 (almostComplexInChartAt I x J)
-      (thricePuncturedSphereReal ×ˢ (extChartAt I x).target))
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
-    MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
-      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x
-        (J z x).toLinearMap.toContinuousLinearMap) x :=
-  ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (n := 1) hJ
-    (isOpen_thricePuncturedSphereReal.mem_nhds hz)).comp x
-      (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
 
 namespace TauCeti.SmoothTwoForm
 
@@ -197,6 +179,16 @@ theorem IsFloerPairOfPantsChart.fiberChartStructure_zero
   (fiberChartStructure_eq_iff _ (hΦ.isInvertible z hz 0 (mem_ball_self hΦ.pos))).2 fun v ↦
     (hΦ.apply_I_smul z hz v).trans (by simp)
 
+/-- The Floer operator vanishes on `S` at a Floer pair of pants. -/
+theorem IsFloerPairOfPants.floerOperator_eq_zero {x : Puncture → ℝ → M} {v : ℝ × ℝ → M}
+    (hv : IsFloerPairOfPants σ K J x v) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
+    σ.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ K (equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ K (equivRealProdCLM.symm z) y Complex.I) v z = 0 :=
+  (σ.floerOperator_eq_zero_iff J _ _ ((hv.contMDiffOn_one.contMDiffAt
+    (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt one_ne_zero)).2
+      (hv.isComplexLinearMap z hz)
+
 omit [FiniteDimensional ℂ F] in
 /-- The Floer operator vanishes at a Floer pair of pants written as the zero section of a chart. -/
 theorem IsFloerPairOfPantsChart.floerOperator_eq_zero
@@ -205,10 +197,7 @@ theorem IsFloerPairOfPantsChart.floerOperator_eq_zero
     σ.floerOperator (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
       (fun z y ↦ K (equivRealProdCLM.symm z) y 1)
       (fun z y ↦ K (equivRealProdCLM.symm z) y Complex.I) (fun z ↦ Φ z 0) z = 0 :=
-  have hu0 := hu.congr (u' := fun z ↦ Φ z 0) fun z hz ↦ (hΦ.apply_zero z hz).symm
-  (σ.floerOperator_eq_zero_iff J _ _ ((hu0.contMDiffOn_one.contMDiffAt
-    (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt one_ne_zero)).2
-      (hu0.isComplexLinearMap z hz)
+  (hu.congr fun z hz ↦ (hΦ.apply_zero z hz).symm).floerOperator_eq_zero hz
 
 /-- The coefficients of the linearized Floer operator along `u`, computed with a torsion-free
 connection, are those of the linearization at the zero section of the Floer equation in a chart. -/
@@ -240,7 +229,9 @@ theorem IsFloerPairOfPantsChart.floerFrameConformalJetCoeff_eq
       ((hΦ.contMDiffOn.contMDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_ball).mem_nhds
         ⟨hz, h0⟩)).of_le (by simp))
       (eventually_of_mem (isOpen_ball.mem_nhds h0) (hΦ.isInvertible z hz))
-      (mdifferentiableAt_mk_of_contDiffOn_thricePuncturedSphereReal ((hJ _).of_le (by simp)) hz)
+      ((contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
+        ((hJ _).of_le (by simp)) (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt
+          one_ne_zero)
       (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation ((hK z hz _ 1).of_le (by simp)))
       (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
         ((hK z hz _ Complex.I).of_le (by simp))) (hΦ.floerOperator_eq_zero hu z hz)]
