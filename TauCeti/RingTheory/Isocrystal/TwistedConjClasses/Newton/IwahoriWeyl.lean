@@ -27,9 +27,9 @@ determine the dominant Newton point of `w`. It follows that the lifts of two str
   same Newton slopes have the same dominant Newton point.
 * `TauCeti.GeneralLinear.hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint`: the Newton
   slopes of a lift are the negatives of the coordinates of the dominant Newton point.
-* `TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLift`: the map on classes
-  `TauCeti.GeneralLinear.mapIwahoriWeylLift`, which is given by the lifts for `u⁻¹`, preserves the
-  Newton points.
+* `TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLiftInv`: the map on classes
+  `TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`, which is given by the lifts for `u⁻¹`, preserves
+  the Newton points.
 * `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff`: if `σ` has elements of
   every minimal period, the lifts of two elements are `σ`-conjugate if and only if the elements have
   the same dominant Newton point.
@@ -143,9 +143,9 @@ theorem hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint
 
 /-- **The map on classes preserves Newton points.** The Newton slopes of the image of a class `c`
 are the coordinates of the dominant Newton point of `c`. -/
-theorem hasNewtonSlopes_mapIwahoriWeylLift (b : (diagonalRootDatum.{v} n).Base)
+theorem hasNewtonSlopes_mapIwahoriWeylLiftInv (b : (diagonalRootDatum.{v} n).Base)
     (c : (MonoidHom.id (diagonalRootDatum.{v} n).extendedAffineWeylGroup).TwistedConjClasses) :
-    (mapIwahoriWeylLift n σ hu c).HasNewtonSlopes (u : L) fun i ↦
+    (mapIwahoriWeylLiftInv n σ hu c).HasNewtonSlopes (u : L) fun i ↦
       TensorProduct.piScalarRight ℤ ℚ ℚ (ULift.{v} (Fin n))
         (b.twistedConjClassesNewtonPoint
           (fun _ ↦ mk_mem_periodicPts one_pos (is_periodic_id 1 _)) c) (.up i) := by
@@ -196,7 +196,7 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight {n : ℕ}
     exact (twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight b hw hw').2
       (dominantNewtonPoint_eq_of_hasNewtonSlopes hu hv hvu _ hs (h ▸ hs))
   · have hu' : σ (u⁻¹ : Lˣ) = (u⁻¹ : Lˣ) := by simp [hu]
-    simpa only [mapIwahoriWeylLift_mk, MulEquiv.symm_apply_apply, inv_inv] using
-      congrArg (mapIwahoriWeylLift n σ hu') h
+    simpa only [mapIwahoriWeylLiftInv_mk, MulEquiv.symm_apply_apply, inv_inv] using
+      congrArg (mapIwahoriWeylLiftInv n σ hu') h
 
 end TauCeti.GeneralLinear
