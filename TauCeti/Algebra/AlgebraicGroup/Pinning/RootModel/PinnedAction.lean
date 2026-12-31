@@ -18,6 +18,8 @@ A lift of the dual based action to the pinned dual group recovers the original
 action on the weight lattice. More precisely, `PinnedAction.pointsAction_cocharacterPoints`
 computes this action on the points of every cocharacter of the dual torus.
 For a trivial based action, `trivialLift` supplies the identity lift.
+An isomorphism of based root data transports a lift, without changing the action
+on the group (`PinnedAction.map`).
 
 A lift preserves the Borel, the torus and the chosen simple root vectors.
 It suffices to check the torus formula at the universal point because every
@@ -123,6 +125,66 @@ def trivialLift
 theorem trivialLift_coordinate
     {a : Q →* b.basedAut} (ha : a = 1) : (M.trivialLift ha).coordinate = 1 :=
   (rfl)
+
+section Map
+
+variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {P' : RootDatum ι' X' Y'}
+  {c : P'.Base}
+
+/-- The simple root vectors of a transported model are those of the original model. -/
+theorem map_simpleRootVector (e : P.Equiv P') (h : b.map e = c) (i : b.support) (j : c.support)
+    (hij : e.indexEquiv i = j) :
+    (M.map e h).simpleRootVector j = M.simpleRootVector i := by
+  rw [simpleRootVector_eq_rootVector, simpleRootVector_eq_rootVector]
+  congr 2
+  rw [map_characterEquiv, LinearEquiv.trans_apply, ← hij,
+    RootPairing.Equiv.weightEquiv_symm_root]
+
+variable {M} in
+/-- **Transport of a pinned action along an isomorphism of based root data.** An action on a pinned
+group that lifts the based action `a` for a root model also lifts the transported action for the
+transported root model `N`. The action on the group does not change. -/
+def PinnedAction.map {a : Q →* b.basedAut} (L : M.PinnedAction a) (e : P.Equiv P')
+    (h : b.map e = c) {N : p.torus.RootModel p.borel c} (hN : M.map e h = N) {a' : Q →* c.basedAut}
+    (ha : ∀ q, (a' q : P'.Aut) = e.autCongr (a q : P.Aut)) : N.PinnedAction a' where
+  coordinate := L.coordinate
+  pointsAction_torusPoints_universal q := by
+    subst hN
+    dsimp only
+    rw [map_torusPoints, L.pointsAction_torusPoints, map_torusPoints]
+    refine congrArg M.torusPoints (MonoidHom.ext fun x ↦ ?_)
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    -- Both sides evaluate the universal character on weights, where `e` intertwines the actions.
+    have hx : ((a' q)⁻¹ : P'.Aut) • e.weightEquiv x =
+        e.weightEquiv (((a q)⁻¹ : P.Aut) • x) := by
+      rw [ha, ← map_inv, RootPairing.Equiv.autCongr_smul]
+    simp only [MonoidHom.comp_apply, RootPairing.dualAction_weightRepresentation_apply,
+      AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, Subgroup.subtype_apply,
+      LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, hx]
+  coordinate_mem_borel_iff := L.coordinate_mem_borel_iff
+  dualCotangentMap_simpleRootVector q j := by
+    subst hN
+    obtain ⟨i, hi⟩ : ∃ i : b.support, e.indexEquiv i = j := by
+      classical
+      subst h
+      obtain ⟨i, rfl⟩ := (b.supportMapEquiv e).surjective j
+      exact ⟨i, (b.supportMapEquiv_apply_coe e i).symm⟩
+    rw [M.map_simpleRootVector e h i j hi, L.dualCotangentMap_simpleRootVector]
+    refine (M.map_simpleRootVector e h _ _ ?_).symm
+    rw [RootPairing.Base.coe_basedAutSupportPerm_apply,
+      RootPairing.Base.coe_basedAutSupportPerm_apply, ha, ← hi,
+      RootPairing.Equiv.indexEquiv_autCongr_apply, _root_.Equiv.symm_apply_apply]
+
+variable {M} in
+/-- Transport along an isomorphism of based root data does not change the action on the group. -/
+@[simp]
+theorem PinnedAction.map_coordinate {a : Q →* b.basedAut} (L : M.PinnedAction a) (e : P.Equiv P')
+    (h : b.map e = c) {N : p.torus.RootModel p.borel c} (hN : M.map e h = N) {a' : Q →* c.basedAut}
+    (ha : ∀ q, (a' q : P'.Aut) = e.autCongr (a q : P.Aut)) :
+    (L.map e h hN ha).coordinate = L.coordinate :=
+  (rfl)
+
+end Map
 
 section Dual
 

@@ -19,7 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Orbit
 The fixed-point subgroup scheme of a twisted action represents the stabilizer of the cocycle.
 
 The orbit map identifies the coinvariants of this stabilizer with the image of its map
-on rings when the group is faithfully flat over this image. For the trivial cocycle
+on rings when the inclusion of that image is effective. For the trivial cocycle
 the stabilizer is the fixed subgroup of the original action.
 
 ## Main results
@@ -27,9 +27,9 @@ the stabilizer is the fixed subgroup of the original action.
 * `range_mapDomain_mkFixedPoints_cocycleTwist`: the fixed points of the twisted action
   represent the stabilizer of the cocycle.
 * `injective_canonicalMap_fixedPointsHopfIdeal`: the canonical map for the fixed subgroup
-  of a small monoid acting on a flat affine group over a commutative ring is injective.
+  of any monoid acting on a flat affine group over a commutative ring is injective.
 * `range_crossedCocycleOrbitHom_eq_coinvariants`: the orbit ring of any cocycle is the
-  coinvariant algebra of its stabilizer under the faithful flatness hypothesis above.
+  coinvariant algebra of its stabilizer under the effectiveness hypothesis above.
 * `faithfullyFlat_coinvariants_fixedPointsHopfIdeal`: for a smooth affine group over a field
   and a finite group action of invertible order, the coordinate ring is faithfully flat
   over the coinvariants of the fixed subgroup.
@@ -88,65 +88,40 @@ private theorem orbit_fibre_iff (e : (cocycleFunctor ρ).CorepresentableBy A)
     (CommAlgCat.hom_ext hgh)).symm, fun hgh ↦
     congrArg (fun c ↦ ((e.homEquiv (Y := .of R S)).symm c).hom) hgh.symm⟩
 
-/-- Let a small monoid act on a flat affine group `Spec H` over a commutative ring `R`.
+/-- Let a monoid act on a flat affine group `Spec H` over a commutative ring `R`.
 For the ideal `I` of the fixed subgroup and its coinvariant algebra `B`, the canonical map
 `H ⊗[B] H → H ⊗[R] (H ⧸ I)` is injective. -/
-theorem injective_canonicalMap_fixedPointsHopfIdeal [Small.{u} Θ] [Module.Flat R H]
+theorem injective_canonicalMap_fixedPointsHopfIdeal [Module.Flat R H]
     (ρ : Θ →* Aut H) :
     Function.Injective (fixedPointsHopfIdeal fun θ ↦ (ρ θ).asIso.hom).canonicalMap := by
-  let e := (cocycleFunctor.{u, u, w, u} ρ).corepresentableBy
-  let I := fixedPointsHopfIdeal fun γ ↦ (ρ γ).asIso.hom
-  have hfibre (S : CommAlgCat.{u} R) (g h : WithConv (H →ₐ[R] S)) :
-      g.ofConv.comp (crossedCocycleOrbitHom e 1) = h.ofConv.comp (crossedCocycleOrbitHom e 1) ↔
-        g⁻¹ * h ∈ quotientPointsSubgroup H I S := by
-    simpa only [cocycleTwist_one] using orbit_fibre_iff e 1 S g h
-  have hr := HopfIdeal.range_le_coinvariants_of_fibre_iff (crossedCocycleOrbitHom e 1) hfibre
-  -- The fibre of the trivial orbit at the identity coset cuts out the fixed subgroup.
-  let J := Ideal.span {x : H | x ∈ I.coinvariants ∧ Coalgebra.counit (R := R) x = 0}
-  let S := CommAlgCat.of R (H ⧸ J)
-  let q : WithConv (H →ₐ[R] S) := toConv (Ideal.Quotient.mkₐ R J)
-  have hq : q ∈ quotientPointsSubgroup H I S := by
-    have h := (hfibre S 1 q).mp (by
-      ext a
-      let x := crossedCocycleOrbitHom e 1 a
-      have hx : x ∈ I.coinvariants := hr ⟨a, rfl⟩
-      have hz : x - algebraMap R H (Coalgebra.counit (R := R) x) ∈ J :=
-        Ideal.subset_span ⟨I.coinvariants.sub_mem hx (I.coinvariants.algebraMap_mem _),
-          by rw [map_sub, Bialgebra.counit_algebraMap, sub_self]⟩
-      have hm := (Ideal.Quotient.eq_zero_iff_mem (I := J)).mpr hz
-      rw [map_sub, sub_eq_zero] at hm
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.convOne_apply]
-      exact (((Ideal.Quotient.mkₐ R J).commutes _).symm.trans hm.symm))
-    simpa only [inv_one, one_mul] using h
-  rw [HopfIdeal.canonicalMap_injective_iff_toIdeal_eq_span_coinvariants_counit_eq_zero]
-  refine le_antisymm (fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mp ?_)
-    (HopfIdeal.span_coinvariants_counit_eq_zero_le I)
-  exact (mem_quotientPointsSubgroup_iff H I S q).mp hq x (HopfIdeal.mem_toIdeal.mp hx)
+  -- The image monoid acts with the same fixed points and lies in the universe of H.
+  let σ : MonoidHom.mrange ρ →* Aut H := (MonoidHom.mrange ρ).subtype
+  have hI : fixedPointsHopfIdeal (fun θ ↦ (ρ θ).asIso.hom) =
+      fixedPointsHopfIdeal (fun γ ↦ (σ γ).asIso.hom) := by
+    rw [fixedPointsHopfIdeal_def, fixedPointsHopfIdeal_def]
+    exact ρ.mrangeRestrict_surjective.iSup_comp fun γ : MonoidHom.mrange ρ ↦
+      equalizerHopfIdeal (σ γ).asIso.hom (𝟙 H)
+  rw [hI]
+  let e := (cocycleFunctor.{u, u, u, u} σ).corepresentableBy
+  apply HopfIdeal.canonicalMap_injective_of_fibre_iff (crossedCocycleOrbitHom e 1)
+  intro S g h
+  simpa only [cocycleTwist_one] using orbit_fibre_iff e 1 S g h
 
--- Not a simp rule: this identification requires faithful flatness over the orbit ring.
-/-- If the orbit map of a crossed cocycle is faithfully flat onto its image, its image
-ring is the coinvariant algebra of the fixed subgroup of the twisted action. -/
+-- Not a simp rule: the inclusion of the orbit ring must be effective.
+/-- If the inclusion of the orbit ring of a crossed cocycle is effective, the orbit ring
+is the coinvariant algebra of the fixed subgroup of the twisted action. -/
 theorem range_crossedCocycleOrbitHom_eq_coinvariants
     (e : (cocycleFunctor ρ).CorepresentableBy A) (c : CrossedCocycle (pointsAction ρ R))
-    (hf : (crossedCocycleOrbitHom e c).range.val.toRingHom.FaithfullyFlat) :
+    (hf : Algebra.IsEffective (crossedCocycleOrbitHom e c).range H) :
     (crossedCocycleOrbitHom e c).range =
       (fixedPointsHopfIdeal fun θ ↦ (cocycleTwist ρ c θ).asIso.hom).coinvariants := by
   let f := crossedCocycleOrbitHom e c
-  let B := f.range
-  have : Module.FaithfullyFlat B H := RingHom.faithfullyFlat_algebraMap_iff.mp hf
-  refine (Subalgebra.range_val B).symm.trans ?_
+  refine (Subalgebra.range_val f.range).symm.trans ?_
   symm
-  apply HopfIdeal.coinvariants_eq_range_of_isEffective B.val
-    (Algebra.IsEffective.of_faithfullyFlat B H)
+  apply HopfIdeal.coinvariants_eq_range_of_isEffective f.range.val hf
   intro S g h
-  rw [← orbit_fibre_iff e c S g h]
-  constructor
-  · intro he
-    exact AlgHom.ext fun a ↦ AlgHom.congr_fun he (⟨f a, a, rfl⟩ : B)
-  · intro he
-    apply AlgHom.ext
-    rintro ⟨_, a, rfl⟩
-    exact AlgHom.congr_fun he a
+  rw [← AlgHom.cancel_right f.rangeRestrict_surjective, AlgHom.comp_assoc, AlgHom.comp_assoc,
+    f.val_comp_rangeRestrict, orbit_fibre_iff e c S g h]
 
 variable {k : Type u} [Field k] {G : _root_.CommHopfAlgCat.{u} k}
   {Γ : Type w} [Group Γ] [Algebra.Smooth k G]
@@ -160,7 +135,10 @@ private theorem faithfullyFlat_coinvariants_fixedPointsHopfIdeal_of_isAlgClosed 
   have : _root_.Finite Γ := Nat.finite_of_card_ne_zero fun h ↦ hΓ.ne_zero (by rw [h, Nat.cast_zero])
   let e := (cocycleFunctor.{u, u, w, u} ρ).corepresentableBy
   have hf := e.faithfullyFlat_range_crossedCocycleOrbitHom hΓ 1
-  rwa [range_crossedCocycleOrbitHom_eq_coinvariants e 1 hf, cocycleTwist_one] at hf
+  have : Module.FaithfullyFlat (crossedCocycleOrbitHom e 1).range G :=
+    RingHom.faithfullyFlat_algebraMap_iff.mp hf
+  have he := Algebra.IsEffective.of_faithfullyFlat (crossedCocycleOrbitHom e 1).range G
+  rwa [range_crossedCocycleOrbitHom_eq_coinvariants e 1 he, cocycleTwist_one] at hf
 
 /-- Let a finite group of invertible order act on a smooth affine group over a field.
 The coordinate ring is faithfully flat over the coinvariants of the fixed subgroup. -/

@@ -15,9 +15,10 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 # Reductivity of fixed points with an affine quotient
 
 Let a finite group of invertible order act on a smooth linearly reductive affine group
-of finite type over a field. Then the fixed subgroup is linearly reductive
-(`linearlyReductiveCommHopfAlgProperty_fixedPoints`). Over an algebraically closed field,
-its identity component is reductive (`reductive_identityComponent_fixedPoints`).
+over a field. Then the fixed subgroup is linearly reductive
+(`CommHopfAlgCat.linearlyReductiveCommHopfAlgProperty_fixedPoints`).
+For a group of finite type over an algebraically closed field, the identity component
+of the fixed subgroup is reductive (`reductive_identityComponent_fixedPoints`).
 This covers connected reductive groups in characteristic zero. Over an algebraically closed
 field of positive characteristic, the identity component of a smooth linearly reductive affine
 group of finite type is a torus. Thus this result does not cover general connected reductive
@@ -41,6 +42,24 @@ universe u w
 
 variable {k : Type u} [Field k]
 
+namespace CommHopfAlgCat
+
+/-- For a smooth linearly reductive affine group over a field, the fixed subgroup
+of a finite group action of invertible order is linearly reductive. -/
+theorem linearlyReductiveCommHopfAlgProperty_fixedPoints
+    {H : _root_.CommHopfAlgCat.{u} k}
+    (hH : smoothCommHopfAlgProperty k H) (hL : linearlyReductiveCommHopfAlgProperty k H)
+    {Θ : Type w} [Group Θ] (ρ : Θ →* Aut H) (hΘ : IsUnit (Nat.card Θ : k)) :
+    linearlyReductiveCommHopfAlgProperty k (fixedPoints fun θ ↦ (ρ θ).asIso.hom) := by
+  have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp hH
+  exact (linearlyReductiveCommHopfAlgProperty_iff _ _).mpr
+    ((fixedPointsHopfIdeal fun θ ↦ (ρ θ).asIso.hom).isLinearlyReductive_quotient_of_faithfullyFlat
+      ((linearlyReductiveCommHopfAlgProperty_iff _ _).mp hL)
+      (faithfullyFlat_coinvariants_fixedPointsHopfIdeal ρ hΘ)
+      (injective_canonicalMap_fixedPointsHopfIdeal ρ))
+
+end CommHopfAlgCat
+
 namespace FiniteTypeCommHopfAlgCat
 
 /-- For a smooth linearly reductive affine group of finite type over a field, the fixed
@@ -50,7 +69,6 @@ theorem linearlyReductiveCommHopfAlgProperty_fixedPoints
     (hH : smoothCommHopfAlgProperty k H.obj) (hL : linearlyReductiveCommHopfAlgProperty k H.obj)
     {Θ : Type w} [Group Θ] (ρ : Θ →* Aut H) (hΘ : IsUnit (Nat.card Θ : k)) :
     linearlyReductiveCommHopfAlgProperty k (fixedPoints fun θ ↦ (ρ θ).asIso.hom).obj := by
-  have : _root_.Finite Θ := Nat.finite_of_card_ne_zero fun h ↦ hΘ.ne_zero (by rw [h, Nat.cast_zero])
   let σ : Θ →* Aut H.obj := ((forget₂ (FiniteTypeCommHopfAlgCat.{u, u} k)
     (_root_.CommHopfAlgCat.{u} k)).mapAut H).comp ρ
   have hσ (θ : Θ) : (σ θ).asIso.hom = ((ρ θ).asIso.hom).hom := by
@@ -59,14 +77,9 @@ theorem linearlyReductiveCommHopfAlgProperty_fixedPoints
   have hI : CommHopfAlgCat.fixedPointsHopfIdeal (fun θ ↦ (σ θ).asIso.hom) =
       fixedPointsHopfIdeal (fun θ ↦ (ρ θ).asIso.hom) :=
     congrArg (CommHopfAlgCat.fixedPointsHopfIdeal (H := H.obj)) (funext hσ)
-  have : Algebra.Smooth k H.obj := (smoothCommHopfAlgProperty_iff _).mp hH
-  refine (linearlyReductiveCommHopfAlgProperty_iff _ _).mpr
-    ((fixedPointsHopfIdeal fun θ ↦ (ρ θ).asIso.hom).isLinearlyReductive_quotient_of_faithfullyFlat
-      ((linearlyReductiveCommHopfAlgProperty_iff _ _).mp hL) ?_ ?_)
-  · rw [← hI]
-    exact CommHopfAlgCat.faithfullyFlat_coinvariants_fixedPointsHopfIdeal σ hΘ
-  · rw [← hI]
-    exact CommHopfAlgCat.injective_canonicalMap_fixedPointsHopfIdeal σ
+  have h := CommHopfAlgCat.linearlyReductiveCommHopfAlgProperty_fixedPoints hH hL σ hΘ
+  rw [CommHopfAlgCat.fixedPoints, hI] at h
+  exact h
 
 /-- Let a finite group of order invertible in an algebraically closed field `k` act on a
 smooth linearly reductive affine group of finite type over `k`. Then the identity component

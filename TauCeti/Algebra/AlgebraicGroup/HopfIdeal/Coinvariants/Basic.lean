@@ -58,9 +58,10 @@ This file sets up that candidate and proves its Hopf-algebraic closure propertie
   `TauCeti.HopfIdeal.mem_coinvariants_iff_comul_sub_mem_rightTensorIdeal`: membership criteria.
 * `TauCeti.HopfIdeal.ofConv_mul_apply_of_mem_coinvariants` and
   `TauCeti.HopfIdeal.mem_coinvariants_iff_forall_mul`: the functor-of-points characterization.
-* `TauCeti.HopfIdeal.range_le_coinvariants_of_fibre_iff` and
-  `TauCeti.HopfIdeal.coinvariants_eq_range_of_isEffective`: a map whose fibres are the right
-  translates by `N` pulls back to coinvariants, and gives all of them if it is effective.
+* `TauCeti.HopfIdeal.range_le_coinvariants_of_constant_on_cosets`: a map constant on cosets
+  pulls back to coinvariants.
+* `TauCeti.HopfIdeal.coinvariants_eq_range_of_isEffective`: an effective map whose fibres
+  are the cosets of `N` gives all the coinvariants.
 * `TauCeti.HopfIdeal.sub_algebraMap_counit_mem_of_mem_coinvariants` and
   `TauCeti.HopfIdeal.span_coinvariants_counit_eq_zero_le`: coinvariants are constant on `N`.
 * `IsGroupLikeElem.mem_coinvariants_iff`: a group-like element is coinvariant exactly when it is
@@ -366,19 +367,17 @@ theorem mem_coinvariants_iff_forall_mul :
   rw [coinvariants_eq_rightInvariants]
   exact AlgHom.mem_rightInvariants.mpr key
 
--- Both applications supply the same fibre criterion. The inclusion uses its reverse direction
--- before effectiveness is available, and the equality below also uses its forward direction.
-/-- If two points have the same image precisely when their ratio lies in the subgroup cut
-out by `I`, then functions pulled back along the map are coinvariants. -/
-theorem range_le_coinvariants_of_fibre_iff {A : Type*} [CommRing A] [Algebra R A]
+/-- If points in the same coset of the subgroup cut out by `I` have equal images,
+then functions pulled back along the map are coinvariants. -/
+theorem range_le_coinvariants_of_constant_on_cosets {A : Type*} [CommRing A] [Algebra R A]
     (f : A →ₐ[R] H)
     (hfibre : ∀ (S : CommAlgCat.{v} R) (g h : HopfAlgebra.points (R := R) (H := H) S),
-      g.ofConv.comp f = h.ofConv.comp f ↔ g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup H I S) :
+      g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup H I S → g.ofConv.comp f = h.ofConv.comp f) :
     f.range ≤ I.coinvariants := by
   rintro _ ⟨a, rfl⟩
   apply mem_coinvariants_iff_forall_mul.mpr
   intro S g n hn
-  have he := (hfibre S g (g * n)).mpr (by rwa [inv_mul_cancel_left])
+  have he := hfibre S g (g * n) (by rwa [inv_mul_cancel_left])
   exact (AlgHom.congr_fun he a).symm
 
 -- Not a simp rule: the choice of the effective map is not determined by the Hopf ideal.
@@ -389,7 +388,8 @@ theorem coinvariants_eq_range_of_isEffective {A : Type*} [CommRing A] [Algebra R
     (hfibre : ∀ (S : CommAlgCat.{v} R) (g h : HopfAlgebra.points (R := R) (H := H) S),
       g.ofConv.comp f = h.ofConv.comp f ↔ g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup H I S) :
     I.coinvariants = f.range := by
-  refine le_antisymm (fun x hx ↦ ?_) (range_le_coinvariants_of_fibre_iff f hfibre)
+  refine le_antisymm (fun x hx ↦ ?_)
+    (range_le_coinvariants_of_constant_on_cosets f fun S g h ↦ (hfibre S g h).mpr)
   let : Algebra A H := f.toAlgebra
   have : IsScalarTower R A H := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
   let S : CommAlgCat.{v} R := CommAlgCat.of R (H ⊗[A] H)

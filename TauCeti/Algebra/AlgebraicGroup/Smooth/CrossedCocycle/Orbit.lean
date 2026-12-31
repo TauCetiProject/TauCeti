@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Spectrum.Prime.Jacobson
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.GroupTheory.CrossedCocycle.Corepresentable
+import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 import TauCeti.RingTheory.Idempotents.Clopen.Basic
 import TauCeti.Topology.JacobsonSpace
 import TauCeti.Topology.Sets.Opens
@@ -51,6 +52,10 @@ The names without a namespace are in `CategoryTheory.Functor.CorepresentableBy`.
 * `faithfullyFlat_lift_crossedCocycleOrbitHom`: the orbit map is faithfully flat over its orbit.
 * `faithfullyFlat_range_crossedCocycleOrbitHom`: over an algebraically closed field, the
   coordinate ring of the group is faithfully flat over the image of the orbit map on rings.
+* `TauCeti.CrossedCocycle.exists_forall_exists_smul_mapCocycle_eq_map`: for smooth `G` over an
+  algebraically closed field `k` and `Γ` of order invertible in `k`, all members of a family of
+  crossed cocycles with a connected base, at points of the base with values in an algebraically
+  closed field, are gauge equivalent to one crossed cocycle over `k`.
 
 ## References
 
@@ -248,6 +253,30 @@ theorem isClopen_range_comap_crossedCocycleOrbitHom (c : CrossedCocycle (pointsA
     (fun _ _ h ↦ TopologicalSpace.Opens.coe_disjoint.1
       (disjoint_range_comap_crossedCocycleOrbitHom_out e h)) (Quotient.mk'' c)
 
+/-- **A family of crossed cocycles with a connected base stays in one orbit.** Let `G` be a smooth
+affine group over an algebraically closed field `k` with an action of a finite group `Γ` whose order
+is invertible in `k`, and let `A` represent the crossed cocycles of `Γ` with values in `G`. Let `R`
+be a `k`-algebra with connected spectrum, and let `f : A → R` be a family of crossed cocycles with
+base `Spec R`. Then one orbit map `G → Z¹(Γ, G)` lifts the member of the family at each point of
+`Spec R` with values in an algebraically closed field. -/
+theorem exists_forall_exists_comp_crossedCocycleOrbitHom_eq {R : Type*} [CommRing R] [Algebra k R]
+    [ConnectedSpace (PrimeSpectrum R)] (f : A →ₐ[k] R) :
+    ∃ c : CrossedCocycle (pointsAction ρ k), ∀ {K : Type*} [Field K] [IsAlgClosed K] [Algebra k K]
+      (s : R →ₐ[k] K), ∃ g : H →ₐ[k] K, g.comp (e.crossedCocycleOrbitHom c) = s.comp f := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty (PrimeSpectrum R))
+  obtain ⟨c, hc⟩ := Set.mem_iUnion.1 <|
+    (iUnion_range_comap_crossedCocycleOrbitHom e hΓ).ge (Set.mem_univ (comap (f : A →+* R) x))
+  refine ⟨c, fun {K} _ _ _ s ↦ ?_⟩
+  -- The preimage of the orbit in `Spec R` is open, closed and nonempty.
+  have hU := (isClopen_range_comap_crossedCocycleOrbitHom e hΓ c).preimage
+    (continuous_comap (f : A →+* R))
+  obtain ⟨P, hP⟩ := (hU.eq_univ ⟨x, Set.mem_preimage.2 hc⟩).ge
+    (Set.mem_univ ⟨RingHom.ker (s : R →+* K), RingHom.ker_isPrime _⟩)
+  refine AlgHom.exists_comp_eq_of_comap_eq_ker _
+    (RingHom.FiniteType.of_comp_finiteType (f := algebraMap k A) ?_) (s.comp f) P hP
+  exact (AlgHom.comp_algebraMap (e.crossedCocycleOrbitHom c)).symm ▸
+    RingHom.finiteType_algebraMap.2 inferInstance
+
 /-- **The orbit decomposition by idempotents.** Let `G` be a smooth affine group over an
 algebraically closed field `k` with an action of a finite group `Γ` whose order is invertible in
 `k`, and let `A` represent the crossed cocycles of `Γ` with values in `G`. Then `A` has a complete
@@ -280,30 +309,10 @@ is faithfully flat onto its image when the acting group has invertible order. -/
 theorem faithfullyFlat_range_crossedCocycleOrbitHom
     (h : IsUnit (Nat.card Γ : k)) (c : CrossedCocycle (pointsAction ρ k)) :
     (crossedCocycleOrbitHom e c).range.val.toRingHom.FaithfullyFlat := by
-  let f := crossedCocycleOrbitHom e c
-  obtain ⟨a, ha₀, ha⟩ := PrimeSpectrum.exists_idempotent_basicOpen_eq_of_isClopen
-    (e.isClopen_range_comap_crossedCocycleOrbitHom h.ne_zero c)
-  let B := Localization.Away a
-  have hu : IsUnit (f a) := (range_comap_subset_basicOpen_iff _ a).mp ha.subset
-  let l : B →ₐ[k] H := IsLocalization.Away.liftAlgHom (f := f) a hu
-  have hl : l.toRingHom.FaithfullyFlat := by
-    unfold l
-    rw [IsLocalization.Away.liftAlgHom_toRingHom]
-    exact e.faithfullyFlat_lift_crossedCocycleOrbitHom h c ha B
-  have hl' (x : A) : l (algebraMap A B x) = f x := by
-    unfold l
-    rw [IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-  have hr : f.range = l.range := by
-    apply le_antisymm
-    · rintro _ ⟨x, rfl⟩
-      exact ⟨algebraMap A B x, hl' x⟩
-    · rintro _ ⟨b, rfl⟩
-      obtain ⟨x, rfl⟩ := IsLocalization.Away.algebraMap_surjective_of_isIdempotentElem
-        (S := B) a ha₀ b
-      exact ⟨x, (hl' x).symm⟩
-  rw [hr]
-  exact RingHom.faithfullyFlat_algebraMap_iff.mpr (RingHom.FaithfullyFlat.range (f := l) hl)
+  exact RingHom.faithfullyFlat_algebraMap_iff.mpr
+    ((crossedCocycleOrbitHom e c).faithfullyFlat_range_of_flat_of_isClopen
+      (e.smooth_crossedCocycleOrbitHom h c).flat
+      (e.isClopen_range_comap_crossedCocycleOrbitHom h.ne_zero c))
 
 end IsAlgClosed
 
@@ -343,5 +352,34 @@ theorem finite_gaugeClass_pointsAction (ρ : Γ →* Aut H) :
     (AlgHom.kernelPoint ((e.homEquiv (Y := .of k k)).symm c').hom)))
   exact ⟨⟨c, hc⟩, Quotient.sound'
     (MulAction.mem_orbit_symm.1 ((kernelPoint_mem_range_comap_crossedCocycleOrbitHom_iff e).1 hc'))⟩
+
+/-- **Rigidity of crossed cocycles of a finite group.** Let `G` be a smooth affine group over an
+algebraically closed field `k` with an action of a finite group `Γ` whose order is invertible in
+`k`. Let `R` be a `k`-algebra with connected spectrum, and let `c` be a crossed cocycle of `Γ` with
+values in `G(R)`. Then there is a crossed cocycle `c₀` with values in `G(k)` such that, for each
+point `s : R → K` with values in an algebraically closed field, the image of `c` in `G(K)` is a
+gauge transform of `c₀`. -/
+theorem exists_forall_exists_smul_mapCocycle_eq_map {ρ : Γ →* Aut H} {R : Type u} [CommRing R]
+    [Algebra k R] [ConnectedSpace (PrimeSpectrum R)] (c : CrossedCocycle (pointsAction ρ R)) :
+    ∃ c₀ : CrossedCocycle (pointsAction ρ k), ∀ {K : Type u} [Field K] [IsAlgClosed K]
+      [Algebra k K] (s : R →ₐ[k] K), ∃ g : WithConv (H →ₐ[k] K),
+        g • mapCocycle c₀ K = c.map (AlgHom.mapValue s) (mapValue_pointsAction ρ s) := by
+  have : Finite Γ := Nat.finite_of_card_ne_zero fun h ↦ hΓ (by rw [h, Nat.cast_zero])
+  let e := crossedCocycleFunctor.corepresentableByCoequalizer (pointsFunctor (R := k) (H := H))
+    (fun S ↦ pointsAction ρ S) (fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x)
+    (pointsCorepresentableBy (R := k) H)
+  obtain ⟨c₀, hc₀⟩ := e.exists_forall_exists_comp_crossedCocycleOrbitHom_eq hΓ
+    ((e.homEquiv (Y := .of k R)).symm c).hom
+  refine ⟨c₀, fun {K} _ _ _ s ↦ ?_⟩
+  obtain ⟨g, hg⟩ := hc₀ s
+  have hs := e.homEquiv_symm_comp (Y := .of k R) (Y' := .of k K) c (CommAlgCat.ofHom s)
+  -- The functor of crossed cocycles sends `s` to the change of coefficients along `s`.
+  have hmap : (cocycleFunctor ρ).map (CommAlgCat.ofHom s) c =
+      c.map (AlgHom.mapValue s) (mapValue_pointsAction ρ s) :=
+    crossedCocycleFunctor_map_eq_map (pointsFunctor (R := k) (H := H)) (fun S ↦ pointsAction ρ S)
+      (fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x) (CommAlgCat.ofHom s) c
+  exact ⟨toConv g, (e.homEquiv (Y := .of k K)).symm.injective <| CommAlgCat.hom_ext <|
+    (e.comp_crossedCocycleOrbitHom c₀ g).symm.trans <| hg.trans <|
+      congrArg CommAlgCat.Hom.hom (hs.trans (congrArg _ hmap))⟩
 
 end TauCeti.CrossedCocycle

@@ -67,6 +67,8 @@ faithful flatness of its finite-type stages.
   whose prime-spectrum map hits every maximal ideal is faithfully flat.
 * `RingHom.FaithfullyFlat.isLocalizationAway_lift`: a flat ring homomorphism whose image on prime
   spectra is the basic open set `D(a)` is faithfully flat over the localization at `a`.
+* `AlgHom.faithfullyFlat_range_of_flat_of_isClopen`: a flat algebra map with clopen image
+  on prime spectra is faithfully flat over its range.
 * `RingHom.FaithfullyFlat.of_forall_finite_exists_restrict`: faithful flatness is detected on
   subrings containing any prescribed finite sets, by `RingHom.Flat.of_forall_finite_exists_restrict`
   and a finite equation `1 = ∑ cᵢ f(mᵢ)` for a maximal ideal `m`.
@@ -404,6 +406,32 @@ end TauCeti
 
 
 namespace AlgHom
+
+/-- If an algebra map is flat and its image on prime spectra is clopen, the target
+is faithfully flat over the range of the map. -/
+public theorem faithfullyFlat_range_of_flat_of_isClopen {R A B : Type*}
+    [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (f : A →ₐ[R] B) (hf : f.toRingHom.Flat)
+    (hc : IsClopen (Set.range (PrimeSpectrum.comap f.toRingHom))) :
+    Module.FaithfullyFlat f.range B := by
+  obtain ⟨a, ha₀, ha⟩ := PrimeSpectrum.exists_idempotent_basicOpen_eq_of_isClopen hc
+  let L := Localization.Away a
+  have hu : IsUnit (f a) := (PrimeSpectrum.range_comap_subset_basicOpen_iff _ a).mp ha.subset
+  let l : L →ₐ[R] B := IsLocalization.Away.liftAlgHom (f := f) a hu
+  have hl : l.toRingHom.FaithfullyFlat := by
+    unfold l
+    rw [IsLocalization.Away.liftAlgHom_toRingHom]
+    exact RingHom.FaithfullyFlat.isLocalizationAway_lift hf ha L
+  have hl' (x : A) : l (algebraMap A L x) = f x := by
+    unfold l
+    rw [IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  have hr : f.range = l.range := by
+    apply SetLike.coe_injective
+    have hs := IsLocalization.Away.algebraMap_surjective_of_isIdempotentElem (S := L) a ha₀
+    exact (congrArg Set.range (funext hl')).symm.trans (hs.range_comp l)
+  rw [hr]
+  exact RingHom.FaithfullyFlat.range (f := l) hl
 
 /-- The product of the principal localizations of a finite Zariski cover is a faithfully flat,
 finitely presented algebra extension. -/
