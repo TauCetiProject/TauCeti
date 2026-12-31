@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.BlockRepresentation
 public import TauCeti.RepresentationTheory.CharacterTable.Independence
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.Group.Conj
 
 /-!
 # Completeness of the irreducible characters, and the second orthogonality relation
@@ -54,6 +55,8 @@ conjugate or not.
 * `TauCeti.ClassFunction.card_conjClass_mul_sum_char_mul_char_inv`: **the second orthogonality
   relation**, in a form free of division, and `TauCeti.ClassFunction.sum_char_mul_char_inv` in the
   quotient form `|G| / |C_g|`.
+* `TauCeti.ClassFunction.sum_char_mul_char_inv_eq_natCard`: column orthogonality as a count of
+  conjugators, the number of `x` with `x * g * x⁻¹ = h`.
 
 ## Implementation notes
 
@@ -248,6 +251,22 @@ theorem sum_char_mul_char_inv (g h : G) :
     exact hgh
   · rw [ite_eq_right hconj] at hgh ⊢
     exact (mul_eq_zero.mp hgh).resolve_left hc
+
+/-- **Column orthogonality as a count of conjugators.** The columns of the character table at `g`
+and at `h` pair to the number of elements `x` with `x * g * x⁻¹ = h`. This form of
+`TauCeti.ClassFunction.sum_char_mul_char_inv` has no case distinction, so it can be summed over `g`
+and `h`. -/
+theorem sum_char_mul_char_inv_eq_natCard (g h : G) :
+    ∑ i, (ρ i).character g * (ρ i).character h⁻¹ = Nat.card {x : G // x * g * x⁻¹ = h} := by
+  classical
+  rw [sum_char_mul_char_inv ρ hind hcard]
+  split_ifs with hgh
+  · have hc := hgh.natCard_conj_mul_natCard_carrier
+    have hne : (Nat.card (ConjClasses.mk g).carrier : k) ≠ 0 := fun h0 ↦
+      Invertible.ne_zero (Nat.card G : k) (by rw [← hc, Nat.cast_mul, h0, mul_zero])
+    rw [div_eq_iff hne, ← Nat.cast_mul, hc]
+  · have : IsEmpty {x : G // x * g * x⁻¹ = h} := ⟨fun x ↦ hgh (isConj_iff.2 ⟨x, x.property⟩)⟩
+    simp
 
 end Columns
 

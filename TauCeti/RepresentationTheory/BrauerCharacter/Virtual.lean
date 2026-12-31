@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.Data.Fintype.Shrink
+import TauCeti.Algebra.Group.Indicator
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RepresentationTheory.BrauerCharacter.Induction
 import TauCeti.RepresentationTheory.BrauerCharacter.Multiplicity
 import TauCeti.RepresentationTheory.Induction.Brauer.Induction
@@ -124,10 +126,10 @@ theorem comp_mem_virtualBrauerCharacters {G H : Type*} [Monoid G] [Monoid H] {φ
   exact h hf
 
 variable {p τ} in
-/-- Virtual Brauer characters are preserved by induction from subgroups. -/
+/-- Virtual Brauer characters are preserved by induction from subgroups of finite index. -/
 theorem indClassFun_mem_virtualBrauerCharacters [IsDomain L] [HasEnoughRootsOfUnity k m]
-    {G : Type*} [Group G] [Finite G] (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m)
-    (S : Subgroup G) {f : S → L} (hf : f ∈ virtualBrauerCharacters p τ S) :
+    {G : Type*} [Group G] (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m)
+    (S : Subgroup G) [S.FiniteIndex] {f : S → L} (hf : f ∈ virtualBrauerCharacters p τ S) :
     S.indClassFun f ∈ virtualBrauerCharacters p τ G := by
   have h : virtualBrauerCharacters p τ S ≤
       (virtualBrauerCharacters p τ G).comap S.indClassFunAddHom :=
@@ -170,12 +172,12 @@ end Defs
 
 section LinearCharacter
 
-variable {k L : Type*} [Field k] [CommRing L] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
-  (p : ℕ) [Fact p.Prime] [CharP k p] (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
+variable {k L : Type*} [Field k] [CommRing L] {m : ℕ} [NeZero m] (p : ℕ) [Fact p.Prime]
+  (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
   {G : Type*} [Group G] [Finite G]
 
-/-- **Reduction of linear characters.** Let `k` be a field of characteristic `p` with a primitive
-`m`-th root of unity, where `m` is divisible by the order of every `p`-regular element of the finite
+/-- **Reduction of linear characters.** Let `τ` identify the `m`-th roots of unity of a field `k`
+with those of `L`, where `m` is divisible by the order of every `p`-regular element of the finite
 group `G`. Every linear character `G →* Lˣ` agrees on the `p`-regular elements with the Brauer
 character of a linear character `G →* kˣ`. -/
 theorem exists_brauerCharacter_ofLinearCharacter_eq
@@ -183,17 +185,10 @@ theorem exists_brauerCharacter_ofLinearCharacter_eq
     ∃ ψ : G →* kˣ, ∀ g : G, p.Coprime (orderOf g) →
       (Representation.ofLinearCharacter ψ).brauerCharacter p τ g = χ g := by
   have hp : p.Prime := Fact.out
-  have hpm : p.Coprime m := by
-    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k m
-    refine (Nat.Prime.coprime_iff_not_dvd hp).2 fun h ↦ (hζ.neZero' (R := k)).out ?_
-    exact (CharP.cast_eq_zero_iff k p m).2 h
-  -- `χ ^ N` has values in the `m`-th roots of unity and agrees with `χ` on `p`-regular elements.
-  set N := (p ^ (Nat.card G).factorization p) ^ m.totient
-  have hN (g : G) (hg : p.Coprime (orderOf g)) : g ^ N = g := by
-    have hmod : N ≡ 1 [MOD orderOf g] :=
-      (Nat.ModEq.pow_totient (hpm.pow_left _)).of_dvd (hdvd g hg)
-    simpa using pow_eq_pow_iff_modEq.2 hmod
-  have hmem (g : G) : (powMonoidHom N).comp χ g ∈ rootsOfUnity m L := by
+  -- `χ ^ p ^ N` takes values in the `m`-th roots of unity and equals `χ` at `p`-regular elements.
+  obtain ⟨N, hle, hN⟩ := exists_le_forall_pow_prime_pow_eq_self_of_coprime (G := G) hp
+    ((Nat.card G).factorization p)
+  have hmem (g : G) : (powMonoidHom (p ^ N)).comp χ g ∈ rootsOfUnity m L := by
     have hg : p.Coprime (orderOf (g ^ p ^ (Nat.card G).factorization p)) := by
       refine Nat.Coprime.coprime_dvd_right (orderOf_dvd_of_pow_eq_one ?_)
         (Nat.coprime_ordCompl hp (Nat.card_pos (α := G)).ne')
@@ -201,15 +196,14 @@ theorem exists_brauerCharacter_ofLinearCharacter_eq
     have h1 : (g ^ p ^ (Nat.card G).factorization p) ^ m = 1 :=
       orderOf_dvd_iff_pow_eq_one.1 (hdvd _ hg)
     rw [MonoidHom.comp_apply, powMonoidHom_apply, mem_rootsOfUnity, ← map_pow, ← map_pow]
-    obtain ⟨t, ht⟩ : p ^ (Nat.card G).factorization p ∣ N :=
-      dvd_pow_self _ (Nat.totient_pos.2 (NeZero.pos m)).ne'
+    obtain ⟨t, ht⟩ := pow_dvd_pow p hle
     rw [ht, pow_mul, ← pow_mul, mul_comm t m, pow_mul, h1, one_pow, map_one]
-  let χ' : G →* rootsOfUnity m L := ((powMonoidHom N).comp χ).codRestrict _ hmem
+  let χ' : G →* rootsOfUnity m L := ((powMonoidHom (p ^ N)).comp χ).codRestrict _ hmem
   refine ⟨(rootsOfUnity m k).subtype.comp (τ.symm.toMonoidHom.comp χ'), fun g hg ↦ ?_⟩
   rw [Representation.brauerCharacter_ofLinearCharacter p τ _ hg]
   have hχ' : ((χ' g : Lˣ)) = χ g := by
     simp only [χ', MonoidHom.codRestrict_apply, MonoidHom.comp_apply, powMonoidHom_apply]
-    rw [← map_pow, hN g hg]
+    rw [← map_pow, hN g hg.symm]
   simp [hχ']
 
 end LinearCharacter
@@ -217,12 +211,8 @@ end LinearCharacter
 section Ordinary
 
 variable {k : Type u} {L : Type w} [Field k] [Field L] [CharZero L] [IsAlgClosed L] {m : ℕ}
-  [NeZero m] [HasEnoughRootsOfUnity k m] (p : ℕ) [Fact p.Prime] [CharP k p]
+  [NeZero m] [HasEnoughRootsOfUnity k m] (p : ℕ) [Fact p.Prime]
   (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
-
-/-- The defining formula of Mathlib's `Set.indicatorHom`, which has no such lemma there. -/
-private theorem indicatorHom_apply {α M : Type*} [AddZeroClass M] (s : Set α) (f : α → M) :
-    Set.indicatorHom M s f = s.indicator f := rfl
 
 /-- The case of `TauCeti.indicator_mem_virtualBrauerCharacters` where `G` lives in the universe of
 `L`, as the monomiality theorem requires. -/
@@ -259,7 +249,7 @@ private theorem indicator_mem_virtualBrauerCharacters_aux {G : Type w} [Group G]
       G → L) = E.indClassFun (D.indClassFun fun h ↦ (χ h : L)) := by
     rw [← hρχ]
     exact funext (Subgroup.indClassFunction_apply E (ClassFunction.ofCharacter ρ))
-  rw [AddSubgroup.mem_comap, hInd, indicatorHom_apply, htrunc, htrunc]
+  rw [AddSubgroup.mem_comap, hInd, Set.indicatorHom_apply, htrunc, htrunc]
   refine indClassFun_mem_virtualBrauerCharacters (k := k) hdvd E
     (indClassFun_mem_virtualBrauerCharacters (k := k) (hsub hdvd E) D ?_)
   -- On the `p`-regular elements the linear character is the lift of one with values in `k`.
@@ -275,7 +265,7 @@ private theorem indicator_mem_virtualBrauerCharacters_aux {G : Type w} [Group G]
 variable {G : Type v} [Group G] [Finite G]
 
 /-- **Ordinary characters are virtual Brauer characters on the `p`-regular elements.** Let `k` be a
-field of characteristic `p` with a primitive `m`-th root of unity, where `m` is divisible by the
+field with a primitive `m`-th root of unity, where `m` is divisible by the
 order of every `p`-regular element of the finite group `G`, and let `τ` identify the `m`-th roots of
 unity of `k` with those of an algebraically closed field `L` of characteristic zero. A virtual
 character of `G` over `L`, set to zero at the `p`-singular elements, is an integral combination of

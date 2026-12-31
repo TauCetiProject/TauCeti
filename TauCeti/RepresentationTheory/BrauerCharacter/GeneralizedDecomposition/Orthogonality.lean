@@ -17,7 +17,7 @@ import TauCeti.Algebra.Module.ProjectiveCover.Multiplicity
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.BrauerCharacter.Conj
 import TauCeti.RepresentationTheory.BrauerCharacter.Projective.Pairing
-import TauCeti.RepresentationTheory.CharacterTable.ColumnOrthogonality
+import TauCeti.RepresentationTheory.CharacterTable.Completeness
 import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
 import TauCeti.RepresentationTheory.Irreducible

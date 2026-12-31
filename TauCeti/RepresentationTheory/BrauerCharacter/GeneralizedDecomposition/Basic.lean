@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Decomp
 import TauCeti.RepresentationTheory.BrauerCharacter.Virtual
 import TauCeti.RepresentationTheory.CentralCharacter
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
-import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -203,32 +203,6 @@ end Definition
 
 /-! ### The case `u = 1` -/
 
-section Transport
-
-variable {F G H : Type*} [Field F] [Group G] [Group H] (e : G ≃* H) {ι : Type*} {V : ι → Type*}
-  [∀ i, AddCommGroup (V i)] [∀ i, Module F (V i)] {σ : ∀ i, Representation F H (V i)}
-
-/-- Pulling back along a group isomorphism preserves pairwise inequivalence. -/
-private theorem pairwise_isEmpty_equiv_comp
-    (h : Pairwise fun i j ↦ IsEmpty ((σ i).Equiv (σ j))) :
-    Pairwise fun i j ↦ IsEmpty (Representation.Equiv ((σ i).comp e.toMonoidHom)
-      ((σ j).comp e.toMonoidHom)) := fun _ _ hij ↦
-  not_nonempty_iff.1 fun hij' ↦ not_nonempty_iff.2 (h hij)
-    ((Representation.nonempty_equiv_comp_iff_of_surjective _ e.surjective).1 hij')
-
-/-- Pulling back along a group isomorphism preserves completeness of a family of irreducible
-representations. -/
-private theorem exists_equiv_comp {W : Type*} [AddCommGroup W] [Module F W]
-    (hcomp : ∀ σ' : Representation F H W, σ'.IsIrreducible → ∃ i, Nonempty (σ'.Equiv (σ i)))
-    (π : Representation F G W) (hπ : π.IsIrreducible) :
-    ∃ i, Nonempty (π.Equiv ((σ i).comp e.toMonoidHom)) := by
-  have hπe : (π.comp e.symm.toMonoidHom).comp e.toMonoidHom = π := by ext; simp
-  obtain ⟨i, ⟨φ⟩⟩ := hcomp (π.comp e.symm.toMonoidHom)
-    ((e.symm.toMonoidHom.isIrreducible_comp_surjective_iff e.symm.surjective π).2 hπ)
-  exact ⟨i, ⟨hπe ▸ φ.res e.toMonoidHom⟩⟩
-
-end Transport
-
 section One
 
 variable {O : Type u} [CommRing O] [IsDomain O] [IsLocalRing O] {G : Type v} [Group G] [Finite G]
@@ -274,7 +248,8 @@ theorem generalizedDecompositionNumber_one_eq_decompositionMatrix (f : O →+* L
     (d := fun i ↦ (decompositionMatrix ρ (fun i ↦ (σ' i).asModule) c i : L))).2 fun v hv ↦ ?_) i
   have hv' : p.Coprime (orderOf (v : G)) := by rwa [Subgroup.orderOf_coe]
   rw [one_mul, hχ, character_eq_sum_decompositionMatrix_mul ρ σ' p τ
-    (pairwise_isEmpty_equiv_comp e h) (fun W ↦ exists_equiv_comp e (hcomp W)) f hf hv'
+    ((Representation.pairwise_isEmpty_equiv_comp_iff_of_surjective _ e.surjective).2 h)
+    (fun W ↦ (e.forall_isIrreducible_exists_equiv_comp_iff σ).2 (hcomp W)) f hf hv'
     (by rw [Subgroup.orderOf_coe]; exact hdvd v hv) c]
   refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
   have hev : e.toMonoidHom (v : G) = v := Subtype.ext (coe_centralizerOneEquiv_symm_apply (v : G))
