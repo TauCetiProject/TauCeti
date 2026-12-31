@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Small
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Dimension
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -51,11 +53,10 @@ variable {X Y : Scheme.{u}}
 /-- **A modification is either small or divisorial.** A modification with locally Noetherian source
 is small exactly when its exceptional locus contains no prime divisor. -/
 theorem isSmall_iff_not_isDivisorial [IsLocallyNoetherian X] (f : X ⟶ Y) [IsModification f] :
-    IsSmall f ↔ ¬ IsDivisorial f := by
-  refine ⟨fun _ ↦ IsSmall.not_isDivisorial f, fun h ↦ ⟨fun x hx ↦ ?_⟩⟩
-  have h1 := f.one_le_coheight_of_mem_exceptionalLocus hx
-  have hne : 1 ≠ coheight x := fun hx1 ↦ h ⟨x, hx, hx1.symm⟩
-  simpa [one_add_one_eq_two] using add_one_le_of_lt (lt_of_le_of_ne h1 hne)
+    IsSmall f ↔ ¬ IsDivisorial f :=
+  f.isSmall_iff_not_isDivisorial_of_genericPoints_subset <|
+    (f ⁻¹ᵁ f.isoLocus).genericPoints_subset_of_dense
+      (IsModification.witness_isoLocus f).dense_preimage
 
 /-- **Small modifications with source of dimension at most two are isomorphisms.** A modification of
 a normal integral scheme whose source is reduced of dimension at most two is small exactly when it

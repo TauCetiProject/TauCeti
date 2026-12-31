@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.Topology.Sober
 
 /-!
 # The iso locus and centre of a morphism of schemes
@@ -76,6 +77,9 @@ open neighbourhood of that point.
   isomorphisms of stalks and is quasi-finite.
 * `AlgebraicGeometry.Scheme.Hom.coheight_apply_of_mem_isoLocus`: over the iso locus, `f`
   preserves the coheight of points.
+* `AlgebraicGeometry.Scheme.Hom.one_le_coheight_of_mem_exceptionalLocus_of_genericPoints_subset`: if
+  the generic points of `X` lie over the iso locus, exceptional points have codimension at least
+  one.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_mem_isoLocus`: a morphism to an irreducible scheme
   with nonempty iso locus is dominant.
 * `AlgebraicGeometry.Scheme.Hom.le_isoLocus_of_isDominant_of_comp_eq_ι`: a separated morphism with
@@ -451,6 +455,14 @@ theorem coheight_apply_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.iso
   refine WithBot.coe_injective ?_
   rw [← ringKrullDim_stalk_eq_coheight, ← ringKrullDim_stalk_eq_coheight]
   exact ringKrullDim_eq_of_ringEquiv (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv
+
+/-- If the generic points of the irreducible components of `X` lie over the iso locus of
+`f : X ⟶ Y`, then every exceptional point of `f` has codimension at least one. -/
+theorem one_le_coheight_of_mem_exceptionalLocus_of_genericPoints_subset (f : X ⟶ Y)
+    (hf : genericPoints X ⊆ f ⁻¹ᵁ f.isoLocus) {x : X} (hx : x ∈ f.exceptionalLocus) :
+    1 ≤ Order.coheight x :=
+  Order.one_le_iff_pos.mpr <| Order.coheight_pos.mpr fun hmax ↦
+    f.mem_exceptionalLocus_iff.mp hx (hf (TauCeti.isMax_iff_mem_genericPoints.mp hmax))
 
 /-- A morphism to an irreducible scheme with nonempty iso locus is dominant: the iso locus is a
 nonempty, hence dense, open subset of the target, and it lies in the range. -/

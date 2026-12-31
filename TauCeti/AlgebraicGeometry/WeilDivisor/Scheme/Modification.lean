@@ -23,13 +23,14 @@ prime divisors of the first kind to zero and those of the second kind to their i
 a section of `f_*`, and the kernel of `f_*` consists of the divisors all of whose components are
 contracted.
 
-If `f` is small, then no prime divisor is contracted, `f_*` and the strict transform are mutually
-inverse, and `X` and `Y` have the same Weil divisors.
+If `f` is small, then no prime divisor is contracted, and `f_*` and the strict transform are
+mutually inverse. More generally, any surjective small morphism `f : X ⟶ Y` is a bijection on prime
+divisors, so it identifies the Weil divisors of `X` and `Y`.
 
 Suppose moreover that `X` is integral and that `X` and `Y` are Noetherian, so that principal
 divisors are defined on both. Then the pushforward commutes with principal divisors,
-`f_* div (f^* g) = div g`, so it preserves linear equivalence, and if `f` is small it identifies the
-divisor class groups of `X` and `Y`.
+`f_* div (f^* g) = div g`, so it preserves linear equivalence. A surjective small morphism of
+Noetherian integral schemes identifies the divisor class groups of `X` and `Y`.
 
 The pushforward agrees with Mathlib's pushforward of algebraic cycles, weighted by codimension
 (`AlgebraicGeometry.Scheme.Hom.toAlgebraicCycle_pushforwardWeilDivisor`). Over a field,
@@ -42,9 +43,9 @@ All in the namespace `AlgebraicGeometry.Scheme.Hom`.
 
 * `pushforwardWeilDivisor f` and `strictTransformWeilDivisor f`: the two homomorphisms between Weil
   divisors.
-* `weilDivisorEquivOfIsSmall f` and `divisorClassGroupEquivOfIsSmall f`: for small `f`, the
-  isomorphisms they give between Weil divisors and, for Noetherian `X` and `Y`, between divisor
-  class groups.
+* `weilDivisorEquivOfIsSmall f` and `divisorClassGroupEquivOfIsSmall f`: for `f` small and
+  surjective, the isomorphisms between Weil divisors and, for Noetherian integral `X` and `Y`,
+  between divisor class groups.
 
 ## Main results
 
@@ -77,6 +78,59 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y Z : Scheme.{u}}
+
+section SurjectiveSmall
+
+variable (f : X ⟶ Y) [Surjective f] [IsSmall f]
+
+/-- **A surjective small morphism identifies Weil divisors**, by reindexing along the bijection
+`codimensionOnePointEquivOfIsSmall f` of prime divisors. For a small modification this is `f_*`,
+with inverse the strict transform (`weilDivisorEquivOfIsSmall_apply` and
+`weilDivisorEquivOfIsSmall_symm_apply`). -/
+def weilDivisorEquivOfIsSmall : SchemeWeilDivisor X ≃+ SchemeWeilDivisor Y :=
+  Finsupp.domCongr f.codimensionOnePointEquivOfIsSmall
+
+/-- `weilDivisorEquivOfIsSmall f` is reindexing along `codimensionOnePointEquivOfIsSmall f`. -/
+theorem weilDivisorEquivOfIsSmall_def :
+    f.weilDivisorEquivOfIsSmall = Finsupp.domCongr f.codimensionOnePointEquivOfIsSmall :=
+  (rfl)
+
+/-- The coefficient of `weilDivisorEquivOfIsSmall f D` at `y` is that of `D` at the prime divisor
+over `y`. -/
+@[simp]
+theorem coeff_weilDivisorEquivOfIsSmall (D : SchemeWeilDivisor X) (y : CodimensionOnePoint Y) :
+    (f.weilDivisorEquivOfIsSmall D).coeff y =
+      D.coeff (f.codimensionOnePointEquivOfIsSmall.symm y) := by
+  simp [weilDivisorEquivOfIsSmall_def, WeilDivisor.coeff_eq_apply]
+
+/-- The coefficient of `(weilDivisorEquivOfIsSmall f).symm D` at `x` is that of `D` at the image of
+`x`. -/
+@[simp]
+theorem coeff_weilDivisorEquivOfIsSmall_symm (D : SchemeWeilDivisor Y)
+    (x : CodimensionOnePoint X) :
+    (f.weilDivisorEquivOfIsSmall.symm D).coeff x =
+      D.coeff (f.codimensionOnePointEquivOfIsSmall x) := by
+  simp [weilDivisorEquivOfIsSmall_def, WeilDivisor.coeff_eq_apply]
+
+/-- `weilDivisorEquivOfIsSmall f` sends a prime divisor to its image. -/
+@[simp]
+theorem weilDivisorEquivOfIsSmall_ofPoint (x : CodimensionOnePoint X) :
+    f.weilDivisorEquivOfIsSmall (.ofPoint x) = .ofPoint (f.codimensionOnePointEquivOfIsSmall x) :=
+  WeilDivisor.domCongr_ofPoint _ x
+
+/-- The isomorphism of Weil divisors given by the identity is the identity. -/
+@[simp]
+theorem weilDivisorEquivOfIsSmall_id : weilDivisorEquivOfIsSmall (𝟙 X) = .refl _ :=
+  AddEquiv.ext fun D ↦ WeilDivisor.ext fun x ↦ by simp
+
+/-- The isomorphism of Weil divisors given by a composite is the composite of the isomorphisms. -/
+@[simp]
+theorem weilDivisorEquivOfIsSmall_comp (g : Y ⟶ Z) [Surjective g] [IsSmall g] :
+    (f ≫ g).weilDivisorEquivOfIsSmall =
+      f.weilDivisorEquivOfIsSmall.trans g.weilDivisorEquivOfIsSmall :=
+  AddEquiv.ext fun D ↦ WeilDivisor.ext fun z ↦ by simp
+
+end SurjectiveSmall
 
 section Reduced
 
@@ -193,13 +247,13 @@ theorem pushforwardWeilDivisor_mono : Monotone f.pushforwardWeilDivisor :=
 
 /-- The strict transform along a modification preserves the order of Weil divisors. -/
 theorem strictTransformWeilDivisor_mono : Monotone f.strictTransformWeilDivisor := fun D E h ↦ by
-  rw [← sub_nonneg, ← map_sub]
-  exact WeilDivisor.pushforward_nonneg (sub_nonneg.mpr h) _
+  simpa only [strictTransformWeilDivisor_def, WeilDivisor.pushforward_apply] using
+    Finsupp.mapDomain_mono h
 
 /-- The strict transform of an effective Weil divisor is effective. -/
 theorem strictTransformWeilDivisor_nonneg {D : SchemeWeilDivisor Y} (hD : 0 ≤ D) :
     0 ≤ f.strictTransformWeilDivisor D :=
-  (map_zero f.strictTransformWeilDivisor).symm.trans_le (f.strictTransformWeilDivisor_mono hD)
+  WeilDivisor.pushforward_nonneg hD f.strictTransformCodimensionOnePoint
 
 /-- Pushforward of Weil divisors along the identity. -/
 @[simp]
@@ -238,23 +292,11 @@ section Small
 
 variable [IsSmall f]
 
-/-- Along a small modification, `f_*` reindexes Weil divisors by the bijection
-`codimensionOnePointEquivOfIsSmall f` of prime divisors. -/
-theorem domCongr_codimensionOnePointEquivOfIsSmall (D : SchemeWeilDivisor X) :
-    Finsupp.domCongr f.codimensionOnePointEquivOfIsSmall D = f.pushforwardWeilDivisor D :=
-  WeilDivisor.ext fun y ↦ by
-    simpa [WeilDivisor.coeff_eq_apply] using (f.coeff_pushforwardWeilDivisor D y).symm
-
-/-- **A small modification identifies Weil divisors**: `f_*` as an isomorphism, with inverse the
-strict transform. -/
-def weilDivisorEquivOfIsSmall : SchemeWeilDivisor X ≃+ SchemeWeilDivisor Y :=
-  Finsupp.domCongr f.codimensionOnePointEquivOfIsSmall
-
 /-- `weilDivisorEquivOfIsSmall f` is the pushforward along `f`. -/
 @[simp]
 theorem weilDivisorEquivOfIsSmall_apply (D : SchemeWeilDivisor X) :
     f.weilDivisorEquivOfIsSmall D = f.pushforwardWeilDivisor D :=
-  f.domCongr_codimensionOnePointEquivOfIsSmall D
+  WeilDivisor.ext fun y ↦ by simp
 
 /-- The inverse of `weilDivisorEquivOfIsSmall f` is the strict transform along `f`. -/
 @[simp]
@@ -320,13 +362,78 @@ theorem toAlgebraicCycle_pushforwardWeilDivisor (D : SchemeWeilDivisor X) :
 
 end Reduced
 
+open WeilDivisor.OrderSystem (ofScheme)
+
+section SurjectiveSmallPrincipal
+
+variable [IsIntegral X] [IsNoetherian X] [IsIntegral Y] [IsNoetherian Y] (f : X ⟶ Y)
+  [Surjective f] [IsSmall f]
+
+/-- A surjective small morphism `f` identifies the divisor of `f^* g` with that of `g`, for every
+rational function `g` on the target. -/
+theorem weilDivisorEquivOfIsSmall_principalDivisor_functionFieldMap
+    (g : Additive Y.functionFieldˣ) :
+    f.weilDivisorEquivOfIsSmall ((ofScheme X).principalDivisor
+        (.ofMul (Units.map f.functionFieldMap.hom.toMonoidHom g.toMul))) =
+      (ofScheme Y).principalDivisor g := by
+  refine WeilDivisor.ext fun y ↦ ?_
+  have := f.isIso_stalkMap_of_mem_isoLocus
+    (x := (f.codimensionOnePointEquivOfIsSmall.symm y : X))
+    (by simpa using f.mem_isoLocus_of_isSmall y.property.le)
+  -- `f` preserves the order of vanishing at a point where its stalk map is an isomorphism.
+  simp
+
+/-- **A surjective small morphism identifies divisor class groups**, by reindexing Weil divisors
+along the bijection of prime divisors. -/
+def divisorClassGroupEquivOfIsSmall : (ofScheme X).ClassGroup ≃+ (ofScheme Y).ClassGroup :=
+  WeilDivisor.OrderSystem.classGroupCongr f.codimensionOnePointEquivOfIsSmall
+    (Units.mapEquiv f.functionFieldEquiv.toMulEquiv).toAdditive.symm fun g ↦ by
+      obtain ⟨g, rfl⟩ := (Units.mapEquiv f.functionFieldEquiv.toMulEquiv).toAdditive.surjective g
+      rw [AddEquiv.symm_apply_apply, ← weilDivisorEquivOfIsSmall_def,
+        ← f.weilDivisorEquivOfIsSmall_principalDivisor_functionFieldMap g]
+      exact congrArg _ (congrArg _ (Additive.toMul.injective (Units.ext (by simp))))
+
+/-- `divisorClassGroupEquivOfIsSmall f` sends the class of `D` to the class of
+`weilDivisorEquivOfIsSmall f D`, which is `f_* D` when `f` is a modification. -/
+@[simp]
+theorem divisorClassGroupEquivOfIsSmall_divisorClass (D : SchemeWeilDivisor X) :
+    f.divisorClassGroupEquivOfIsSmall ((ofScheme X).divisorClass D) =
+      (ofScheme Y).divisorClass (f.weilDivisorEquivOfIsSmall D) :=
+  WeilDivisor.OrderSystem.classGroupCongr_divisorClass _ _ _ D
+
+/-- The inverse of `divisorClassGroupEquivOfIsSmall f` sends the class of `D` to the class of
+`(weilDivisorEquivOfIsSmall f).symm D`, the strict transform of `D` when `f` is a modification. -/
+@[simp]
+theorem divisorClassGroupEquivOfIsSmall_symm_divisorClass (D : SchemeWeilDivisor Y) :
+    f.divisorClassGroupEquivOfIsSmall.symm ((ofScheme Y).divisorClass D) =
+      (ofScheme X).divisorClass (f.weilDivisorEquivOfIsSmall.symm D) :=
+  WeilDivisor.OrderSystem.classGroupCongr_symm_divisorClass _ _ _ D
+
+/-- The isomorphism of divisor class groups given by the identity is the identity. -/
+@[simp]
+theorem divisorClassGroupEquivOfIsSmall_id : divisorClassGroupEquivOfIsSmall (𝟙 X) = .refl _ :=
+  AddEquiv.ext fun c ↦ by
+    obtain ⟨D, rfl⟩ := (ofScheme X).divisorClass_surjective c
+    simp
+
+/-- The isomorphism of divisor class groups given by a composite is the composite of the
+isomorphisms. -/
+@[simp]
+theorem divisorClassGroupEquivOfIsSmall_comp [IsIntegral Z] [IsNoetherian Z] (g : Y ⟶ Z)
+    [Surjective g] [IsSmall g] :
+    (f ≫ g).divisorClassGroupEquivOfIsSmall =
+      f.divisorClassGroupEquivOfIsSmall.trans g.divisorClassGroupEquivOfIsSmall :=
+  AddEquiv.ext fun c ↦ by
+    obtain ⟨D, rfl⟩ := (ofScheme X).divisorClass_surjective c
+    simp
+
+end SurjectiveSmallPrincipal
+
 section Principal
 
 variable [IsIntegral X] [IsNoetherian X] [IsIntegral Y] [IsNoetherian Y]
   [∀ y : CodimensionOnePoint Y, ValuationRing (Y.presheaf.stalk (y : Y))]
   (f : X ⟶ Y) [IsModification f]
-
-open WeilDivisor.OrderSystem (ofScheme)
 
 /-- **`f_*` commutes with principal divisors.** For a rational function `g` on `Y`, the pushforward
 of the divisor of `f^* g` is the divisor of `g`. -/
@@ -358,46 +465,14 @@ theorem linearlyEquivalent_pushforwardWeilDivisor {D E : SchemeWeilDivisor X}
   exact (ofScheme Y).linearlyEquivalent_iff_exists_principalDivisor.mpr
     ⟨_, by rw [← f.pushforwardWeilDivisor_principalDivisor g, hg, map_sub]⟩
 
-section Small
-
-variable [IsSmall f]
-
 /-- For a small modification, the strict transform of the divisor of a rational function `g` is the
 divisor of `f^* g`. -/
-theorem strictTransformWeilDivisor_principalDivisor (g : Additive Y.functionFieldˣ) :
+theorem strictTransformWeilDivisor_principalDivisor [IsSmall f] (g : Additive Y.functionFieldˣ) :
     f.strictTransformWeilDivisor ((ofScheme Y).principalDivisor g) =
       (ofScheme X).principalDivisor
         (.ofMul (Units.map f.functionFieldMap.hom.toMonoidHom g.toMul)) := by
   rw [← f.pushforwardWeilDivisor_principalDivisor_functionFieldMap g,
     strictTransformWeilDivisor_pushforwardWeilDivisor]
-
-/-- **A small modification identifies divisor class groups**, by pushforward of divisors. -/
-def divisorClassGroupEquivOfIsSmall : (ofScheme X).ClassGroup ≃+ (ofScheme Y).ClassGroup :=
-  WeilDivisor.OrderSystem.classGroupCongr f.codimensionOnePointEquivOfIsSmall
-    (Units.mapEquiv (asIso f.functionFieldMap).symm.commRingCatIsoToRingEquiv.toMulEquiv).toAdditive
-    fun g ↦ by
-      rw [domCongr_codimensionOnePointEquivOfIsSmall, pushforwardWeilDivisor_principalDivisor]
-      -- The two units are the image of `g` under `inv f.functionFieldMap`, by definition the
-      -- inverse of the isomorphism `asIso f.functionFieldMap`.
-      exact congrArg _ (Additive.toMul.injective (Units.ext rfl))
-
-/-- `divisorClassGroupEquivOfIsSmall f` sends the class of `D` to the class of `f_* D`. -/
-@[simp]
-theorem divisorClassGroupEquivOfIsSmall_divisorClass (D : SchemeWeilDivisor X) :
-    f.divisorClassGroupEquivOfIsSmall ((ofScheme X).divisorClass D) =
-      (ofScheme Y).divisorClass (f.pushforwardWeilDivisor D) := by
-  rw [divisorClassGroupEquivOfIsSmall, WeilDivisor.OrderSystem.classGroupCongr_divisorClass,
-    domCongr_codimensionOnePointEquivOfIsSmall]
-
-/-- The inverse of `divisorClassGroupEquivOfIsSmall f` sends the class of `D` to the class of its
-strict transform. -/
-@[simp]
-theorem divisorClassGroupEquivOfIsSmall_symm_divisorClass (D : SchemeWeilDivisor Y) :
-    f.divisorClassGroupEquivOfIsSmall.symm ((ofScheme Y).divisorClass D) =
-      (ofScheme X).divisorClass (f.strictTransformWeilDivisor D) := by
-  simp [AddEquiv.symm_apply_eq]
-
-end Small
 
 end Principal
 

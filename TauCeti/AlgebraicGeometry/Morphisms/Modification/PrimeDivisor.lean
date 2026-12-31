@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Small
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
-import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Prime divisors along a modification
@@ -24,8 +24,9 @@ generic points, the codimension-one points. The strict transforms are exactly th
 `X` that `f` does not contract, that is, those outside the exceptional locus, and equivalently those
 whose image again has codimension one.
 
-When `f` is small there are no contracted prime divisors, so that `f` and the strict transform are
-mutually inverse bijections between the prime divisors of `X` and those of `Y`.
+When `f` is small there are no contracted prime divisors, and the strict transform is the inverse of
+the bijection `AlgebraicGeometry.Scheme.Hom.codimensionOnePointEquivOfIsSmall f` between the prime
+divisors of `X` and those of `Y`.
 
 ## Main definitions
 
@@ -33,8 +34,6 @@ All in the namespace `AlgebraicGeometry.Scheme.Hom`.
 
 * `strictTransformCodimensionOnePoint f`: the strict transform of a prime divisor of the target of
   a modification `f`.
-* `codimensionOnePointEquivOfIsSmall f`: for small `f`, the bijection between prime divisors of the
-  source and of the target.
 
 ## Main results
 
@@ -45,6 +44,8 @@ All in the namespace `AlgebraicGeometry.Scheme.Hom`.
   the prime divisors whose image has codimension one.
 * `strictTransformCodimensionOnePoint_id` and `strictTransformCodimensionOnePoint_comp`:
   functoriality.
+* `codimensionOnePointEquivOfIsSmall_symm_apply`: for small `f`, the strict transform is the inverse
+  of the bijection on prime divisors given by `f`.
 * `isSmall_iff_surjective_strictTransformCodimensionOnePoint`: a modification is small exactly when
   every prime divisor of its source is a strict transform.
 -/
@@ -133,50 +134,33 @@ theorem strictTransformCodimensionOnePoint_id (y : CodimensionOnePoint Y) :
     strictTransformCodimensionOnePoint (𝟙 Y) y = y := by
   simp [strictTransformCodimensionOnePoint_eq_iff]
 
-/-- **A small modification is a bijection on prime divisors**, with inverse the strict
-transform. -/
-noncomputable def codimensionOnePointEquivOfIsSmall [IsSmall f] :
-    CodimensionOnePoint X ≃ CodimensionOnePoint Y where
-  toFun := f.codimensionOneMap fun x hx ↦ CodimensionOnePoint.coheight_apply_eq_one (x := ⟨x, hx⟩)
-    (f.notMem_exceptionalLocus_of_isSmall ⟨x, hx⟩)
-  invFun := f.strictTransformCodimensionOnePoint
-  left_inv _ :=
-    f.strictTransformCodimensionOnePoint_eq_iff.mpr (f.codimensionOneMap_apply _ _).symm
-  right_inv y := Subtype.ext
-    ((f.codimensionOneMap_apply _ _).trans (f.apply_strictTransformCodimensionOnePoint y))
-
-/-- `codimensionOnePointEquivOfIsSmall f` sends a prime divisor to its image. -/
-@[simp]
-theorem coe_codimensionOnePointEquivOfIsSmall_apply [IsSmall f] (x : CodimensionOnePoint X) :
-    (f.codimensionOnePointEquivOfIsSmall x : Y) = f x :=
-  f.codimensionOneMap_apply _ x
-
 /-- The inverse of `codimensionOnePointEquivOfIsSmall f` is the strict transform. -/
 @[simp]
 theorem codimensionOnePointEquivOfIsSmall_symm_apply [IsSmall f] (y : CodimensionOnePoint Y) :
     f.codimensionOnePointEquivOfIsSmall.symm y = f.strictTransformCodimensionOnePoint y :=
-  (rfl)
+  (f.strictTransformCodimensionOnePoint_eq_iff.mpr (by simp)).symm
 
 /-- `codimensionOnePointEquivOfIsSmall f` sends the strict transform of `y` to `y`. -/
 @[simp]
 theorem codimensionOnePointEquivOfIsSmall_strictTransformCodimensionOnePoint [IsSmall f]
     (y : CodimensionOnePoint Y) :
     f.codimensionOnePointEquivOfIsSmall (f.strictTransformCodimensionOnePoint y) = y :=
-  f.codimensionOnePointEquivOfIsSmall.apply_symm_apply y
+  Subtype.ext (by simp)
 
 /-- `codimensionOnePointEquivOfIsSmall f` followed by the strict transform is the identity. -/
 @[simp]
 theorem strictTransformCodimensionOnePoint_codimensionOnePointEquivOfIsSmall [IsSmall f]
     (x : CodimensionOnePoint X) :
-    f.strictTransformCodimensionOnePoint (f.codimensionOnePointEquivOfIsSmall x) = x :=
-  f.codimensionOnePointEquivOfIsSmall.symm_apply_apply x
+    f.strictTransformCodimensionOnePoint (f.codimensionOnePointEquivOfIsSmall x) = x := by
+  simp [strictTransformCodimensionOnePoint_eq_iff]
 
 /-- **Small modifications and prime divisors.** A modification with reduced source of an integral
 scheme whose local rings in codimension one are valuation rings is small exactly when every prime
 divisor of its source is the strict transform of a prime divisor of its target. -/
 theorem isSmall_iff_surjective_strictTransformCodimensionOnePoint :
     IsSmall f ↔ Function.Surjective f.strictTransformCodimensionOnePoint := by
-  refine ⟨fun _ ↦ f.codimensionOnePointEquivOfIsSmall.symm.surjective, fun h ↦ ?_⟩
+  refine ⟨fun _ x ↦ ⟨_, f.strictTransformCodimensionOnePoint_codimensionOnePointEquivOfIsSmall x⟩,
+    fun h ↦ ?_⟩
   have := (IsModification.birational f).irreducibleSpace
   have hne := (IsModification.dense_isoLocus f).nonempty.preimage f.surjective
   exact ⟨fun x hx ↦ Scheme.two_le_coheight_of_notMem (U := f ⁻¹ᵁ f.isoLocus) hne

@@ -267,8 +267,9 @@ codimension at least one: the exceptional locus contains no generic point of a c
 theorem Scheme.Hom.one_le_coheight_of_mem_exceptionalLocus {X Y : Scheme.{u}}
     [IsLocallyNoetherian X] (f : X ⟶ Y) [IsModification f] {x : X}
     (hx : x ∈ f.exceptionalLocus) : 1 ≤ coheight x :=
-  Scheme.Opens.one_le_coheight_of_notMem (IsModification.witness_isoLocus f).dense_preimage
-    (f.mem_exceptionalLocus_iff.mp hx)
+  f.one_le_coheight_of_mem_exceptionalLocus_of_genericPoints_subset
+    ((f ⁻¹ᵁ f.isoLocus).genericPoints_subset_of_dense
+      (IsModification.witness_isoLocus f).dense_preimage) hx
 
 /-- **A modification lies over its centre at only finitely many points of codimension one.** For a
 modification `f : X ⟶ Y` from a scheme with Noetherian underlying space, the points of codimension
@@ -288,12 +289,10 @@ theorem Scheme.Hom.finite_setOf_mem_exceptionalLocus_coheight_eq_one {X Y : Sche
     NoetherianSpace.finite_irreducibleComponents).image Subtype.val).subset ?_
   rintro x ⟨hx, h1⟩
   -- The points of the exceptional locus have positive coheight, so `x` is maximal among them.
-  have hpos {y : X} (hy : y ∈ f.exceptionalLocus) : (1 : ℕ) ≤ coheight y :=
-    one_le_iff_pos.mpr <| coheight_pos.mpr fun h ↦
-      f.mem_exceptionalLocus_iff.mp hy (hgen (isMax_iff_mem_genericPoints.mp h))
   have hmax := (coheight_eq_coe_iff_maximal_le_coheight (n := 1)).mp h1
   exact ⟨⟨x, hx⟩, isMax_iff_mem_genericPoints.mp fun y hxy ↦ (subtype_specializes_iff _ _).mpr <|
-    Scheme.le_iff_specializes.mp <| hmax.le_of_ge (hpos y.property) <|
+    Scheme.le_iff_specializes.mp <| hmax.le_of_ge
+      (f.one_le_coheight_of_mem_exceptionalLocus_of_genericPoints_subset hgen y.property) <|
       Scheme.le_iff_specializes.mpr ((subtype_specializes_iff _ _).mp hxy), rfl⟩
 
 end AlgebraicGeometry

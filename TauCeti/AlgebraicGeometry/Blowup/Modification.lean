@@ -49,6 +49,9 @@ points of codimension at least two (`IdealSheafData.isDivisorial_blowupToBase`).
   support of `I`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isDivisorial_blowupToBase`: the blowup of a locally
   Noetherian scheme along a nonempty closed subscheme of codimension at least two is divisorial.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isDivisorial_blowupToBase_ker_fromSpecResidueField`: in
+  particular, so is the blowup along the reduced closure of a point of codimension at least two, for
+  example at a closed point of a surface.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isIntegral_blowup`: the blowup of an integral scheme
   along an ideal sheaf whose support is not everything is integral.
 * `AlgebraicGeometry.Scheme.isIntegral_blowup_ker_fromSpecResidueField`: in particular, so is the
@@ -138,6 +141,19 @@ theorem isDivisorial_blowupToBase [IsLocallyNoetherian X] (hne : (I.support : Se
   refine ⟨w, ?_, w.property⟩
   by_contra h
   simpa [CodimensionOnePoint.coheight_apply_eq_one h] using hI _ ((hcomap w).mp hw)
+
+/-- **Point blowups are divisorial.** The blowup of a locally Noetherian scheme along the reduced
+closure of a point `p` of codimension at least two is divisorial. In particular it is not small,
+although `p` has codimension at least two in `X`. For a closed point `p` this is the blowup at
+`p`. -/
+theorem isDivisorial_blowupToBase_ker_fromSpecResidueField [IsLocallyNoetherian X] {p : X}
+    (hp : 2 ≤ Order.coheight p) : IsDivisorial (X.fromSpecResidueField p).ker.blowupToBase := by
+  have hsupp : ((X.fromSpecResidueField p).ker.support : Set X) = closure {p} := by
+    rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal, coe_support_vanishingIdeal,
+      Closeds.coe_mk]
+  refine isDivisorial_blowupToBase (hsupp ▸ ⟨p, subset_closure rfl⟩) fun x hx ↦ ?_
+  rw [← SetLike.mem_coe, hsupp, ← specializes_iff_mem_closure] at hx
+  exact hp.trans (Order.coheight_anti (Scheme.le_iff_specializes.mpr hx))
 
 /-- **Blowups of integral schemes are integral.** The blowup of an integral scheme along an ideal
 sheaf whose support is not everything is integral. -/

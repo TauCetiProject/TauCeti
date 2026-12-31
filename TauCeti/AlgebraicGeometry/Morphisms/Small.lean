@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
+import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Basic
 import TauCeti.Topology.Sober
 
 /-!
@@ -22,6 +24,10 @@ of a prime divisor. A small morphism is not divisorial, and small morphisms are 
 composition. No hypothesis on the morphisms is needed for this. Conversely, if `f ≫ g` is small
 and `f` is surjective onto a reduced scheme, then `f` and `g` are small.
 
+A surjective small morphism is an isomorphism over every point of codimension at most one, so it is
+a bijection on prime divisors and, for irreducible schemes, an isomorphism on generic stalks. If the
+generic points of `X` lie over the iso locus of `f`, then `f` is either small or divisorial.
+
 For modifications, which are either small or divisorial when the source is locally Noetherian, see
 `TauCeti.AlgebraicGeometry.Morphisms.Modification.Small`.
 
@@ -29,6 +35,8 @@ For modifications, which are either small or divisorial when the source is local
 
 * `TauCeti.AlgebraicGeometry.IsSmall f`: every exceptional point has codimension at least two.
 * `TauCeti.AlgebraicGeometry.IsDivisorial f`: some exceptional point has codimension one.
+* `AlgebraicGeometry.Scheme.Hom.codimensionOnePointEquivOfIsSmall f`: for `f` small and surjective,
+  the bijection between prime divisors of the source and of the target.
 
 ## Main results
 
@@ -36,6 +44,13 @@ For modifications, which are either small or divisorial when the source is local
   composite of small morphisms is small, and if `f ≫ g` is small with `f` surjective onto a reduced
   scheme, then `f` is small.
 * `TauCeti.AlgebraicGeometry.IsSmall.not_isDivisorial`: a small morphism is not divisorial.
+* `AlgebraicGeometry.Scheme.Hom.isSmall_iff_not_isDivisorial_of_genericPoints_subset`: if the
+  generic points of `X` lie over the iso locus of `f`, then `f` is small exactly when it is not
+  divisorial.
+* `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_of_isSmall`: a surjective small morphism is an
+  isomorphism near every point of the target of codimension at most one.
+* `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_of_isSmall`: a dominant small morphism of
+  irreducible schemes induces an isomorphism of generic stalks.
 * `AlgebraicGeometry.Scheme.Hom.isSmall_comp_iff`: for `f` surjective onto a reduced scheme, `f ≫ g`
   is small exactly when `f` and `g` are.
 * `AlgebraicGeometry.Scheme.Hom.notMem_exceptionalLocus_of_isSmall`: the exceptional locus of a
@@ -142,6 +157,40 @@ theorem notMem_exceptionalLocus_of_isSmall (f : X ⟶ Y) [IsSmall f]
     (x : CodimensionOnePoint X) : (x : X) ∉ f.exceptionalLocus := fun hx ↦
   IsSmall.not_isDivisorial f ⟨x, hx, x.property⟩
 
+/-- **A surjective small morphism is an isomorphism in codimension one.** If `f : X ⟶ Y` is small
+and surjective, then it is an isomorphism over a neighbourhood of every point of `Y` of codimension
+at most one. -/
+theorem mem_isoLocus_of_isSmall (f : X ⟶ Y) [Surjective f] [IsSmall f] {y : Y}
+    (hy : coheight y ≤ 1) : y ∈ f.isoLocus := by
+  -- Let `x` be a generic point of the fibre over `y`. It is enough that it has codimension at most
+  -- one, for then it is not exceptional.
+  obtain ⟨x₀, rfl⟩ := f.surjective y
+  obtain ⟨x, hx, -, hxy⟩ := f.exists_isFiberGenericPoint_specializes x₀
+  rw [← hxy] at hy ⊢
+  by_contra hfx
+  have hx2 := IsSmall.two_le_coheight f x (f.mem_exceptionalLocus_iff.mpr hfx)
+  suffices h : coheight x ≤ (1 : ℕ) by
+    have := hx2.trans h
+    norm_num at this
+  refine coheight_le_coe_iff.mpr fun z hz ↦ ?_
+  -- A proper generization `z` of `x` has the same image as a generic point `w` of `X`. As `f` is
+  -- small, `w` is not exceptional, so that `w = z`.
+  have hzx := Scheme.le_iff_specializes.mp hz.le
+  have hfzx := hzx.map f.continuous
+  have hlt : f x < f z := lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hfzx) fun h ↦
+    hz.ne' <| (f.isFiberGenericPoint_iff_forall_specializes x).mp hx z
+      (hfzx.antisymm (Scheme.le_iff_specializes.mp h)).eq hzx
+  have hmax : IsMax (f z) := by
+    simpa using coheight_le_coe_iff.mp (hy.trans_eq Nat.cast_one.symm) _ hlt
+  obtain ⟨w, hw, -, hfw⟩ := f.continuous.exists_mem_genericPoints_specializes_apply_eq
+    (TauCeti.isMax_iff_mem_genericPoints.mp hmax)
+  have hw0 : coheight w = 0 := coheight_eq_zero.mpr (TauCeti.isMax_iff_mem_genericPoints.mpr hw)
+  have hwiso : f w ∈ f.isoLocus := by
+    by_contra h
+    simpa [hw0] using IsSmall.two_le_coheight f w (f.mem_exceptionalLocus_iff.mpr h)
+  have hwz : w = z := f.injOn_preimage_isoLocus hwiso (by simpa [← hfw] using hwiso) hfw
+  simp [← hwz, hw0]
+
 /-- **Smallness of a composite.** For `f : X ⟶ Y` surjective onto a reduced scheme, for instance a
 modification of a reduced scheme, and any `g : Y ⟶ Z`, the composite `f ≫ g` is small exactly when
 `f` and `g` are. -/
@@ -150,35 +199,75 @@ theorem isSmall_comp_iff (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f] [IsReduced Y
   refine ⟨fun _ ↦ ?_, fun ⟨_, _⟩ ↦ inferInstance⟩
   have hf : IsSmall f := .of_comp f g
   refine ⟨hf, ⟨fun y hy ↦ ?_⟩⟩
-  -- Let `x` be a generic point of the fibre over `y`. It is exceptional for `f ≫ g`.
-  obtain ⟨x₀, rfl⟩ := f.surjective y
-  obtain ⟨x, hx, -, hxy⟩ := f.exists_isFiberGenericPoint_specializes x₀
-  rw [← hxy] at hy ⊢
-  have hx2 := IsSmall.two_le_coheight (f ≫ g) x (f.exceptionalLocus_comp g ▸ .inr hy)
-  by_contra! hy1
-  have hy1 : coheight (f x) ≤ (1 : ℕ) := le_of_lt_add_one (hy1.trans_eq one_add_one_eq_two.symm)
-  suffices h : coheight x ≤ (1 : ℕ) by
-    have := hx2.trans h
-    norm_num at this
-  refine coheight_le_coe_iff.mpr fun z hz ↦ ?_
-  -- If `f x` has codimension at most one, a proper generization `z` of `x` has the same image as a
-  -- generic point `w` of `X`. As `f` is small, `w` is not exceptional, so that `w = z`.
-  have hzx := Scheme.le_iff_specializes.mp hz.le
-  have hfzx := hzx.map f.continuous
-  have hlt : f x < f z := lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hfzx) fun h ↦
-    hz.ne' <| (f.isFiberGenericPoint_iff_forall_specializes x).mp hx z
-      (hfzx.antisymm (Scheme.le_iff_specializes.mp h)).eq hzx
-  have hmax : IsMax (f z) := by simpa using coheight_le_coe_iff.mp hy1 _ hlt
-  obtain ⟨w, -, hwz, hw⟩ := isClosed_univ.exists_maximal_specializes (Set.mem_univ z)
-  have hw0 : coheight w = 0 := coheight_eq_zero.mpr fun v hv ↦
-    (hw v trivial (Scheme.le_iff_specializes.mp hv)).le
-  have hfwz := hwz.map f.continuous
-  have hfw : f w = f z := (hfwz.antisymm
-    (Scheme.le_iff_specializes.mp (hmax (Scheme.le_iff_specializes.mpr hfwz)))).eq
-  have hwiso : f w ∈ f.isoLocus := by
+  obtain ⟨x, rfl⟩ := f.surjective y
+  -- If `f x` had codimension at most one, then so would `x`, which is exceptional for `f ≫ g`.
+  by_contra! hlt
+  have hiso := f.mem_isoLocus_of_isSmall
+    (le_of_lt_add_one (hlt.trans_eq one_add_one_eq_two.symm))
+  rw [f.coheight_apply_of_mem_isoLocus hiso] at hlt
+  exact hlt.not_ge (IsSmall.two_le_coheight (f ≫ g) x (f.exceptionalLocus_comp g ▸ .inr hy))
+
+/-- **A morphism that is an isomorphism at the generic points is either small or divisorial.** If
+the generic points of the irreducible components of `X` lie over the iso locus of `f : X ⟶ Y`, then
+`f` is small exactly when its exceptional locus contains no prime divisor. -/
+theorem isSmall_iff_not_isDivisorial_of_genericPoints_subset (f : X ⟶ Y)
+    (hf : genericPoints X ⊆ f ⁻¹ᵁ f.isoLocus) : IsSmall f ↔ ¬ IsDivisorial f := by
+  refine ⟨fun _ ↦ IsSmall.not_isDivisorial f, fun h ↦ ⟨fun x hx ↦ ?_⟩⟩
+  have h1 := f.one_le_coheight_of_mem_exceptionalLocus_of_genericPoints_subset hf hx
+  have hne : 1 ≠ coheight x := fun hx1 ↦ h ⟨x, hx, hx1.symm⟩
+  simpa [one_add_one_eq_two] using add_one_le_of_lt (lt_of_le_of_ne h1 hne)
+
+/-- **A surjective small morphism is a bijection on prime divisors**, sending a prime divisor to the
+closure of its image. -/
+noncomputable def codimensionOnePointEquivOfIsSmall (f : X ⟶ Y) [Surjective f] [IsSmall f] :
+    CodimensionOnePoint X ≃ CodimensionOnePoint Y :=
+  .ofBijective (f.codimensionOneMap fun x hx ↦
+      CodimensionOnePoint.coheight_apply_eq_one
+        (f.notMem_exceptionalLocus_of_isSmall ⟨x, hx⟩)) <| by
+    refine ⟨fun x x' h ↦ Subtype.ext (f.injOn_preimage_isoLocus ?_ ?_ ?_), fun y ↦ ?_⟩
+    · simpa using f.notMem_exceptionalLocus_of_isSmall x
+    · simpa using f.notMem_exceptionalLocus_of_isSmall x'
+    · simpa using congrArg Subtype.val h
+    · obtain ⟨x, hx⟩ := f.surjective y
+      have hiso := f.mem_isoLocus_of_isSmall y.property.le
+      exact ⟨⟨x, by rw [← f.coheight_apply_of_mem_isoLocus (hx ▸ hiso), hx, y.property]⟩,
+        Subtype.ext ((f.codimensionOneMap_apply _ _).trans hx)⟩
+
+/-- `codimensionOnePointEquivOfIsSmall f` sends a prime divisor to its image. -/
+@[simp]
+theorem coe_codimensionOnePointEquivOfIsSmall_apply (f : X ⟶ Y) [Surjective f] [IsSmall f]
+    (x : CodimensionOnePoint X) : (f.codimensionOnePointEquivOfIsSmall x : Y) = f x :=
+  f.codimensionOneMap_apply _ x
+
+/-- The inverse of `codimensionOnePointEquivOfIsSmall f` sends `y` to a point over `y`. -/
+@[simp]
+theorem apply_codimensionOnePointEquivOfIsSmall_symm (f : X ⟶ Y) [Surjective f] [IsSmall f]
+    (y : CodimensionOnePoint Y) : f (f.codimensionOnePointEquivOfIsSmall.symm y : X) = y := by
+  rw [← coe_codimensionOnePointEquivOfIsSmall_apply, Equiv.apply_symm_apply]
+
+/-- The bijection on prime divisors given by the identity is the identity. -/
+@[simp]
+theorem codimensionOnePointEquivOfIsSmall_id :
+    codimensionOnePointEquivOfIsSmall (𝟙 X) = .refl _ :=
+  Equiv.ext fun x ↦ Subtype.ext (by simp)
+
+/-- The bijection on prime divisors given by a composite is the composite of the bijections. -/
+@[simp]
+theorem codimensionOnePointEquivOfIsSmall_comp (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f] [IsSmall f]
+    [Surjective g] [IsSmall g] :
+    (f ≫ g).codimensionOnePointEquivOfIsSmall =
+      f.codimensionOnePointEquivOfIsSmall.trans g.codimensionOnePointEquivOfIsSmall :=
+  Equiv.ext fun x ↦ Subtype.ext (by simp)
+
+/-- A dominant small morphism of irreducible schemes, for instance a surjective one, induces an
+isomorphism of generic stalks, the function fields when the schemes are integral. -/
+instance isIso_functionFieldMap_of_isSmall [IrreducibleSpace X] [IrreducibleSpace Y] (f : X ⟶ Y)
+    [IsDominant f] [IsSmall f] : IsIso f.functionFieldMap := by
+  -- The generic point has codimension zero, so it is not exceptional.
+  have : IsIso (f.stalkMap (genericPoint X)) := f.isIso_stalkMap_of_mem_isoLocus <| by
     by_contra h
-    simpa [hw0] using IsSmall.two_le_coheight f w (f.mem_exceptionalLocus_iff.mpr h)
-  have hwz' : w = z := f.injOn_preimage_isoLocus hwiso (by simpa [← hfw] using hwiso) hfw
-  simp [← hwz', hw0]
+    simpa [coheight_eq_zero.mpr Scheme.isMax_genericPoint] using
+      IsSmall.two_le_coheight f _ (f.mem_exceptionalLocus_iff.mpr h)
+  infer_instance
 
 end AlgebraicGeometry.Scheme.Hom

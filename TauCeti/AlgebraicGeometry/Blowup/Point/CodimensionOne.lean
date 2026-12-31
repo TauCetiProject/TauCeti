@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
-public import TauCeti.AlgebraicGeometry.Morphisms.Small
+public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Reduced
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
@@ -64,9 +64,6 @@ generic point.
   and
   `AlgebraicGeometry.Scheme.vanishingIdeal_closure_pointBlowupCodimensionOnePointEquiv_symm_some`:
   the reduced prime divisors of the blowup are the exceptional divisor and the strict transforms.
-* `IdealSheafData.isDivisorial_blowupToBase_ker_fromSpecResidueField`: the blowup of a locally
-  Noetherian scheme along the reduced closure of any point of codimension at least two, for example
-  at a closed point of a surface, is divisorial, so it is not small.
 * `IdealSheafData.coheight_blowup_ker_fromSpecResidueField_le_two`: point blowups of a scheme whose
   points have codimension at most two again have this property.
 * `AlgebraicGeometry.Scheme.finite_preimage_singleton_subschemeι_comp_blowupToBase`: a prime
@@ -147,19 +144,6 @@ theorem blowupToBase_ker_fromSpecResidueField_genericPoint [IsIntegral X]
     ((X.fromSpecResidueField p).ker.blowupToBase.isDominant_of_mem_isoLocus
       ((X.fromSpecResidueField p).ker.blowupToBase.mem_isoLocus_iff_notMem_centre.mpr
         fun h ↦ hc ((X.fromSpecResidueField p).ker.centre_blowupToBase_subset h)))
-
-/-- **Point blowups are divisorial.** The blowup of a locally Noetherian scheme along the reduced
-closure of a point `p` of codimension at least two is divisorial. In particular it is not small,
-although `p` has codimension at least two in `X`. For a closed point `p` this is the blowup at
-`p`. -/
-theorem isDivisorial_blowupToBase_ker_fromSpecResidueField [IsLocallyNoetherian X]
-    (hp : 2 ≤ coheight p) : IsDivisorial (X.fromSpecResidueField p).ker.blowupToBase := by
-  have hsupp : ((X.fromSpecResidueField p).ker.support : Set X) = closure {p} := by
-    rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal, coe_support_vanishingIdeal,
-      TopologicalSpace.Closeds.coe_mk]
-  refine isDivisorial_blowupToBase (hsupp ▸ ⟨p, subset_closure rfl⟩) fun x hx ↦ ?_
-  rw [← SetLike.mem_coe, hsupp, ← specializes_iff_mem_closure] at hx
-  exact hp.trans (coheight_anti (Scheme.le_iff_specializes.mpr hx))
 
 variable [IsRegularLocalRing (X.presheaf.stalk p)]
 

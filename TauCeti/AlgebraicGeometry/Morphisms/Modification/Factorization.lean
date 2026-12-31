@@ -22,12 +22,12 @@ import TauCeti.Topology.KrullDimension.Basic
 /-!
 # Modifications separating the contracted curves factor through
 
-Let `p : W ⟶ X` be a modification, a proper birational morphism, from a normal Noetherian integral
-scheme `W` of dimension at most two, and `q : Z ⟶ X` a modification from a normal Noetherian
-integral scheme. The non-closed points `η` of `W` of codimension one over the centre of `p` are
-the generic points of the curves that `p` contracts, and each local ring `𝒪_{W,η}` is a discrete
-valuation ring. If for each such `η` the canonical morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a
-centre which is not a closed point, then `q` factors through `p`
+Let `p : W ⟶ X` be a modification, a proper birational morphism, from a normal, locally Noetherian,
+integral scheme `W` of dimension at most two, and `q : Z ⟶ X` a modification from a normal, locally
+Noetherian, integral scheme. The non-closed points `η` of `W` of codimension one over the centre of
+`p` are the generic points of the curves that `p` contracts, and each local ring `𝒪_{W,η}` is a
+discrete valuation ring. If for each such `η` the canonical morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z`
+with a centre which is not a closed point, then `q` factors through `p`
 (`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed`).
 
 ## Implementation notes
@@ -120,15 +120,15 @@ private theorem apply_closedPoint_eq_of_comp_eq {X W Z Γ : Scheme.{u}} [IsReduc
   exact (Scheme.Hom.comp_apply ℓ fst _).trans (congrArg fst hℓγ)
 
 /-- **A modification separating the contracted curves factors through.** Let `p : W ⟶ X` be a
-modification from a normal Noetherian scheme of dimension at most two and `q : Z ⟶ X` a
-modification from a normal Noetherian scheme, over an integral `X`; both sources are then
+modification from a normal locally Noetherian scheme of dimension at most two and `q : Z ⟶ X` a
+modification from a normal locally Noetherian scheme, over an irreducible `X`; both sources are then
 integral. Suppose that for every non-closed point `η` of codimension one in the exceptional locus of
 `p`, the morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a centre which is not closed. Then `q`
 factors through `p`. -/
 theorem Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed {X W Z : Scheme.{u}}
-    [IsIntegral X] [IsNoetherian W] [IsNormalScheme W]
+    [IrreducibleSpace X] [IsLocallyNoetherian W] [IsNormalScheme W]
     (hW : topologicalKrullDim W ≤ 2) (p : W ⟶ X) [IsModification p]
-    [IsNoetherian Z] [IsNormalScheme Z] (q : Z ⟶ X) [IsModification q]
+    [IsLocallyNoetherian Z] [IsNormalScheme Z] (q : Z ⟶ X) [IsModification q]
     (hq : ∀ η : W, η ∈ p.exceptionalLocus → coheight η = 1 → ¬ IsClosed ({η} : Set W) →
       ∃ t : Spec (W.presheaf.stalk η) ⟶ Z, t ≫ q = W.fromSpecStalk η ≫ p ∧
         ¬ IsClosed {t (closedPoint (W.presheaf.stalk η))}) :
@@ -152,36 +152,32 @@ theorem Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed {X W Z : Scheme.{u
   set snd := graphClosureSnd q p U g hg
   have hcomm : fst ≫ q = snd ≫ p := graphClosureFst_comp q p U g hg
   suffices IsIso fst from ⟨inv fst ≫ snd, by rw [Category.assoc, ← hcomm, IsIso.inv_hom_id_assoc]⟩
-  have : IsNoetherian (graphClosure q p U g hg) := isNoetherian_of_finiteType fst
+  have : IsLocallyNoetherian (graphClosure q p U g hg) :=
+    LocallyOfFiniteType.isLocallyNoetherian fst
   rw [← Scheme.Hom.centre_eq_empty_iff]
   by_contra hne
   -- Over a closed point `z` of the centre of `fst` lies a point `γ` which is not closed; it
   -- specializes properly to a closed point `γ'`, also over `z`.
-  obtain ⟨z, hz, hzcl⟩ :=
-    fst.isClosed_centre.exists_closed_singleton (Set.ne_empty_iff_nonempty.mp hne)
+  obtain ⟨z₀, hz₀⟩ := Set.ne_empty_iff_nonempty.mp hne
+  obtain ⟨z, hz₀z, hzcl⟩ := Scheme.exists_specializes_closedPoint z₀
+  have hz : z ∈ fst.centre := hz₀z.mem_closed fst.isClosed_centre hz₀
   obtain ⟨γ, rfl, hγ⟩ := fst.exists_not_isClosed_of_mem_centre hz
-  obtain ⟨γ', hγ'γ, hγ'cl⟩ := isClosed_closure.exists_closed_singleton
-    ⟨γ, subset_closure (Set.mem_singleton γ)⟩
-  have hsp : γ ⤳ γ' := specializes_iff_mem_closure.mpr hγ'γ
+  obtain ⟨γ', hsp, hγ'cl⟩ := Scheme.exists_specializes_closedPoint γ
   -- The image `w` of `γ` in `W` is not closed and lies over the centre of `p`.
   have hw := not_isClosed_graphClosureSnd hsp (fun h ↦ hγ (h ▸ hγ'cl)) hzcl
     ((hsp.map fst.continuous).mem_closed hzcl rfl)
-  have hwc : p (snd γ) ∈ p.centre := by
-    by_contra h
+  have hwc : snd γ ∈ p.exceptionalLocus := by
+    refine p.mem_exceptionalLocus_iff_mem_centre.mpr (by_contra fun h ↦ ?_)
     have hU : fst γ ∈ U := q.mem_preimage.mpr (by
       rw [← Scheme.Hom.comp_apply, hcomm, Scheme.Hom.comp_apply]
       exact p.mem_isoLocus_iff_notMem_centre.mpr h)
     exact fst.mem_isoLocus_iff_notMem_centre.mp ((fst.le_isoLocus_iff.mpr inferInstance) hU) hz
   -- So `w` has codimension one: it is neither the generic point nor of codimension two.
-  have hcoh1 : coheight (snd γ) = 1 := by
-    have hgen : snd γ ≠ genericPoint W := fun h ↦ p.mem_isoLocus_iff_notMem_centre.mp
-      (h ▸ p.map_genericPoint_mem_isoLocus p) hwc
-    refine le_antisymm (Order.le_of_lt_add_one (lt_of_not_ge fun h ↦
+  have hcoh1 : coheight (snd γ) = 1 :=
+    le_antisymm (Order.le_of_lt_add_one (lt_of_not_ge fun h ↦
       hw (isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight (n := 2) hW
-        (by exact_mod_cast h)))) ?_
-    exact Order.one_le_iff_pos.mpr (coheight_pos.mpr (not_isMax_iff.mpr
-      ⟨_, lt_of_le_of_ne (genericPoint_specializes _) hgen⟩))
-  obtain ⟨t, ht, htcl⟩ := hq _ (p.mem_exceptionalLocus_iff_mem_centre.mpr hwc) hcoh1 hw
+        (by exact_mod_cast h)))) (p.one_le_coheight_of_mem_exceptionalLocus hwc)
+  obtain ⟨t, ht, htcl⟩ := hq _ hwc hcoh1 hw
   have : IsModification (snd ≫ p) := by rw [← hcomm]; infer_instance
   have := IsModification.of_comp snd p
   exact htcl ((apply_closedPoint_eq_of_comp_eq hcomm hcoh1 ht).symm ▸ hzcl)
