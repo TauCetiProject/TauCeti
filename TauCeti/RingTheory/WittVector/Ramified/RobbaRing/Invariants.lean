@@ -46,7 +46,9 @@ The constants in the equivalences of norms depend on `n`.
 * `TauCeti.RamifiedWittVector.instTopologicalSpaceFixedVectors`: the canonical topology on the fixed
   vectors of a finite projective Frobenius module over `ℛ`.
 * `TauCeti.RamifiedWittVector.twistedInvariants`: the module `Γ_n(M)`, with its inclusion
-  `TauCeti.RamifiedWittVector.twistedInvariantsι` in `M`.
+  `TauCeti.RamifiedWittVector.twistedInvariantsι` in `M` and its universal property
+  `TauCeti.RamifiedWittVector.twistedInvariantsLift`.
+* `TauCeti.RamifiedWittVector.twistedInvariantsFunctor`: the functor `M ↦ Γ_n(M)`.
 
 ## Main results
 
@@ -64,7 +66,7 @@ The constants in the equivalences of norms depend on `n`.
   complete ultrametric norm that is homogeneous over `E`.
 * `TauCeti.RamifiedWittVector.mem_range_twistedInvariantsι_iff`: the image of `Γ_n(M)` in `M` is the
   eigenspace of the Frobenius for `πⁿ`.
-* `TauCeti.RamifiedWittVector.continuous_twistedInvariantsMap`: morphisms of Frobenius modules act
+* `TauCeti.RamifiedWittVector.continuous_twistedInvariantsFunctor_map`: morphisms of Frobenius modules act
   continuously on `Γ_n`.
 
 ## References
@@ -241,11 +243,11 @@ private theorem Coordinates.exists_mulVec_eq (C : Coordinates e he M i) (hp : p 
   rw [LinearMap.toMatrix'_mulVec, LinearMap.comp_apply]
   exact congrArg j (LinearMap.congr_fun hp _)
 
-private theorem Coordinates.isClosedEmbedding [t : TopologicalSpace ((fixedVectors e he).obj M)]
-    (C : Coordinates e he M i) (hp : p ∘ₗ i = .id) (ht : t = .induced C.y inferInstance)
+private theorem Coordinates.isClosedEmbedding [τ : TopologicalSpace ((fixedVectors e he).obj M)]
+    (C : Coordinates e he M i) (hp : p ∘ₗ i = .id) (hτ : τ = .induced C.y inferInstance)
     {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ q * C.r) :
     IsClosedEmbedding fun x ↦ puncturedDiscToInterval hs hst htr ∘ C.y x := by
-  refine isClosedEmbedding_puncturedDiscToInterval_comp ⟨⟨⟨ht⟩, fun x x' h ↦ ?_⟩, C.isClosed_range⟩
+  refine isClosedEmbedding_puncturedDiscToInterval_comp ⟨⟨⟨hτ⟩, fun x x' h ↦ ?_⟩, C.isClosed_range⟩
     (le_q_mul C.hr) C.hU C.hV hs hst htr
   have hi : Function.Injective i := Function.LeftInverse.injective (LinearMap.congr_fun hp)
   exact M.fixedVectorsι_injective e he (hi (by rw [← C.of_y, ← C.of_y, h]))
@@ -529,7 +531,9 @@ theorem exists_addGroupNorm_fixedVectors
           eq_inv_mul_iff_mul_eq₀ (norm_ne_zero_iff.2 a.ne_zero), ← ha, smul_inv_smul] }
   have hunit (u : Oˣ) : Units.map (algebraMap O E).toMonoidHom u ∈ H := fun x ↦ by
     have hu : ‖algebraMap O E u‖ = 1 := norm_map_eq_one_of_isUnit hE u.isUnit
-    refine (hNO u x).antisymm ?_ |>.trans (by simp [hu])
+    have hcoe : (Units.map (algebraMap O E).toMonoidHom u : E) = algebraMap O E u := by simp
+    rw [Units.smul_def, hcoe, hu, one_mul]
+    refine (hNO u x).antisymm ?_
     simpa only [smul_smul, ← map_mul, Units.inv_mul, map_one, one_smul] using
       hNO ↑u⁻¹ (algebraMap O E u • x)
   have huniformizer : (IsLocalization.Away.algebraMap_isUnit (S := E) π).unit ∈ H := fun x ↦ by
@@ -543,7 +547,11 @@ theorem exists_addGroupNorm_fixedVectors
     ((Fact.out : maximalIdeal O = Ideal.span {π}) ▸ inferInstance)
   obtain ⟨u, k, h⟩ := IsLocalization.Away.exists_unit_mul_zpow_of_prime π hprime
     (isRegular_iff_mem_nonZeroDivisors.2 hreg).left (Units.mk0 a ha)
-  exact (h ▸ H.mul_mem (hunit u) (H.zpow_mem huniformizer k) : Units.mk0 a ha ∈ H) x
+  have ha' : Units.mk0 a ha ∈ H := by
+    rw [h]
+    exact H.mul_mem (hunit u) (H.zpow_mem huniformizer k)
+  have hax : N (Units.mk0 a ha • x) = ‖(Units.mk0 a ha : E)‖ * N x := ha' x
+  rwa [Units.smul_def, Units.val_mk0] at hax
 
 /-- The fixed vectors form a topological vector space over the normed field `E = O[1/π]`. -/
 theorem continuousSMul_fixedVectors
@@ -596,6 +604,26 @@ theorem frobenius_twistedInvariantsι (x : twistedInvariants e he M n) :
         twistedInvariantsι e he M n x :=
   (mem_range_twistedInvariantsι_iff e he M n).1 ⟨x, rfl⟩
 
+variable {M} in
+/-- **Universal property of `Γ_n(M)`.** A map `h : P → M` from a `K`-module, semilinear along `e`
+and with values in the eigenspace of the Frobenius for `πⁿ`, factors through a `K`-linear map
+`P → Γ_n(M)`. -/
+def twistedInvariantsLift {P : Type*} [AddCommGroup P] [Module K P] (h : P →ₛₗ[e] M.carrier)
+    (hF : ∀ x, M.frobenius (h x) =
+      ((ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n : ℛˣ) : ℛ) • h x) :
+    P →ₗ[K] twistedInvariants e he M n :=
+  fixedVectorsLift (M := M.twist (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)⁻¹) he h
+    fun x ↦ (M.twist_inv_frobenius_apply_eq_self_iff _ _).2 (hF x)
+
+variable {M} in
+@[simp]
+theorem twistedInvariantsι_twistedInvariantsLift {P : Type*} [AddCommGroup P] [Module K P]
+    (h : P →ₛₗ[e] M.carrier)
+    (hF : ∀ x, M.frobenius (h x) =
+      ((ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n : ℛˣ) : ℛ) • h x) (x : P) :
+    twistedInvariantsι e he M n (twistedInvariantsLift e he n h hF x) = h x :=
+  fixedVectorsι_fixedVectorsLift he _ _ x
+
 /-- The invariants `Γ_0(M)` are the Frobenius-fixed vectors of `M`. -/
 theorem twistedInvariants_zero : twistedInvariants e he M 0 = (fixedVectors e he).obj M := by
   rw [twistedInvariants, zpow_zero, inv_one, twist_one]
@@ -603,35 +631,27 @@ theorem twistedInvariants_zero : twistedInvariants e he M 0 = (fixedVectors e he
 variable {M} {M' : FrobeniusModuleCat
   (RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc))} (g : M ⟶ M')
 
-/-- The map `Γ_n(M) → Γ_n(M')` induced by a morphism `M ⟶ M'` of Frobenius modules. -/
-def twistedInvariantsMap : twistedInvariants e he M n ⟶ twistedInvariants e he M' n :=
-  (fixedVectors e he).map ((twistFunctor _).map g)
+/-- **The functor `Γ_n`** from Frobenius modules over the relative Robba ring to `K`-modules, with
+values `TauCeti.RamifiedWittVector.twistedInvariants`. -/
+abbrev twistedInvariantsFunctor : FrobeniusModuleCat φ ⥤ ModuleCat K :=
+  twistFunctor (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)⁻¹ ⋙ fixedVectors e he
 
 /-- On twisted invariants, the map induced by a morphism `g` is `g`. -/
 @[simp]
-theorem twistedInvariantsι_twistedInvariantsMap (x : twistedInvariants e he M n) :
-    twistedInvariantsι e he M' n (twistedInvariantsMap e he n g x) =
+theorem twistedInvariantsι_map (x : twistedInvariants e he M n) :
+    twistedInvariantsι e he M' n ((twistedInvariantsFunctor e he n).map g x) =
       g.hom.f (twistedInvariantsι e he M n x) := by
   refine (fixedVectorsι_map e he _ x).trans ?_
   rw [twistFunctor_map_hom_f]
 
-@[simp]
-theorem twistedInvariantsMap_id : twistedInvariantsMap e he n (𝟙 M) = 𝟙 _ :=
-  (congrArg _ ((twistFunctor _).map_id M)).trans ((fixedVectors e he).map_id _)
-
-@[simp, reassoc]
-theorem twistedInvariantsMap_comp {M'' : FrobeniusModuleCat φ} (g' : M' ⟶ M'') :
-    twistedInvariantsMap e he n (g ≫ g') =
-      twistedInvariantsMap e he n g ≫ twistedInvariantsMap e he n g' :=
-  (congrArg _ ((twistFunctor _).map_comp g g')).trans ((fixedVectors e he).map_comp _ _)
-
 /-- **Morphisms of Frobenius modules act continuously on `Γ_n`.** -/
 @[fun_prop]
-theorem continuous_twistedInvariantsMap [Module.Finite ℛ M.carrier] [Module.Projective ℛ M.carrier]
-    [Module.Finite ℛ M'.carrier] [Module.Projective ℛ M'.carrier] :
-    Continuous (twistedInvariantsMap e he n g) :=
+theorem continuous_twistedInvariantsFunctor_map [Module.Finite ℛ M.carrier]
+    [Module.Projective ℛ M.carrier] [Module.Finite ℛ M'.carrier] [Module.Projective ℛ M'.carrier] :
+    Continuous (X := twistedInvariants e he M n) (Y := twistedInvariants e he M' n)
+      ((twistedInvariantsFunctor e he n).map g) :=
   continuous_of_fixedVectorsι_apply_eq (M := M.twist _) (M' := M'.twist _) g.hom.f.hom
-    (twistedInvariantsι_twistedInvariantsMap e he n g)
+    (twistedInvariantsι_map e he n g)
 
 end Twisted
 

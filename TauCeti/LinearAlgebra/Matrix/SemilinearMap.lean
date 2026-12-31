@@ -195,8 +195,7 @@ theorem mulVecSemilinear_toMatrix_basisFun [Finite m] {σ : R →+* S}
     ((Pi.basisFun S m).toMatrix (Φ ∘ Pi.basisFun R n)).mulVecSemilinear σ = Φ := by
   classical
   refine (Pi.basisFun R n).ext fun j ↦ funext fun i ↦ ?_
-  rw [Pi.basisFun_apply, mulVecSemilinear_single_one, col_apply, Module.Basis.toMatrix_apply,
-    Function.comp_apply, Pi.basisFun_apply, Pi.basisFun_repr]
+  simp [mulVecSemilinear_single_one, Module.Basis.toMatrix_apply, -mulVecSemilinear_apply]
 
 end Matrix
 
