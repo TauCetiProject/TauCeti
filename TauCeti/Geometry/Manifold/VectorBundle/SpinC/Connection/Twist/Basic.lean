@@ -141,14 +141,24 @@ theorem contMDiff_fiberwiseMap_twistEquiv {s t : SpinCStructure F E n} {φ : s.E
       (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ ψ.toEquiv x)) :
     ContMDiff (IB.prod IC(n)) (IB.prod IC(n)) ∞
       (fiberwiseMap (F := SpinC(n)) (F' := SpinC(n)) fun x ↦ (twistEquiv φ ψ).toEquiv x) := by
-  refine contMDiff_fiberwiseMap_of_comp contMDiff_id
-    (fun b q g ↦ (twistEquiv φ ψ).map_smul b q g) s.contMDiff_fiberwiseMap_twistInl ?_
-  convert (t.contMDiff_fiberwiseMap_twistInl (L := L')).fiberwiseMap_comp
-    (PrincipalBundle.Equiv.contMDiff_fiberwiseMap_fiberProd
-      (φ := φ.toPrincipalBundleEquiv) hφ hψ) using 2
-  funext x z
-  simp only [Function.comp_apply, twistInl_def]
-  exact OrthonormalFrameLift.twistEquiv_toEquiv_inl _ _ _ _ _ φ ψ x z.fst z.snd
+  -- `twistEquiv φ ψ` is the extension along `μ` of the equivalence `φ ×_B ψ` of fibre products,
+  -- whose smoothness is `h`. As for `contMDiff_fiberwiseMap_twistInl`, `h` is elaborated at the
+  -- extension `Extend (FiberProd s.P L) μ _`, so that instance search finds the structure of the
+  -- fibre products. The definition of `twistEquiv` is not exposed, so the two equivalences are
+  -- identified on representatives `[(p, l), a]` by `twistEquiv_toEquiv_mk`.
+  have h := PrincipalBundle.Equiv.contMDiff_fiberwiseMap_extend (P := FiberProd s.P L)
+    (P' := FiberProd t.P L') (IB := IB) (IG := IC(n).prod (𝓡 1))
+    (PrincipalBundle.Equiv.contMDiff_fiberwiseMap_fiberProd (φ := φ.toPrincipalBundleEquiv) hφ hψ)
+    (continuous_mulCircle _ hpos(n)) (contMDiff_realMulCircle n hpos(n))
+  rw [show (fun x ↦ ⇑((twistEquiv φ ψ).toEquiv x)) = fun x ↦
+      ⇑(((φ.toPrincipalBundleEquiv.fiberProd ψ).extend μ(n)
+        (continuous_mulCircle _ hpos(n))).toEquiv x) from funext fun x ↦ funext fun z ↦ ?_]
+  · exact h
+  obtain ⟨w, a, rfl⟩ := Extend.exists_mk (P := FiberProd s.P L) (ρ := μ(n))
+    (hρ := continuous_mulCircle _ hpos(n)) (b := x) z
+  rw [← FiberProd.mk_fst_snd w, PrincipalBundle.Equiv.extend_toEquiv_mk,
+    PrincipalBundle.Equiv.fiberProd_toEquiv_mk]
+  exact OrthonormalFrameLift.twistEquiv_toEquiv_mk _ _ _ _ _ φ ψ x w.fst w.snd a
 
 variable (L) in
 /-- The frame map of the twist after `(p, q) ↦ [(p, q), 1]` is the frame map of `s` after the
