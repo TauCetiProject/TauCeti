@@ -439,27 +439,27 @@ lemma map_def : map a b h = DerivedCategory.Q.map (modelMap a b h) ≫
 
 /-- The identity square induces the identity of the cotangent complex, up to the comparison of
 restriction of scalars along the identity with the identity. -/
-lemma map_id (h : (RingHom.id B).comp (algebraMap A B) =
-      (algebraMap A B).comp (RingHom.id A)) :
-    map (RingHom.id A) (RingHom.id B) h =
+@[simp]
+lemma map_id :
+    map (RingHom.id A) (RingHom.id B) (by rw [RingHom.id_comp, RingHom.comp_id]) =
       (restrictScalarsIdMapDerivedCategoryIso B).inv.app (CotangentComplex A B) := by
   rw [← cancel_mono ((restrictScalarsIdMapDerivedCategoryIso B).hom.app (CotangentComplex A B)),
     Iso.inv_hom_id_app]
   simpa only [map_def, restrictScalarsIdMapDerivedCategoryIso_def,
     NatIso.mapDerivedCategoryToId_hom, NatTrans.comp_app, Functor.id_obj, CotangentComplex] using
     Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app (ModuleCat.restrictScalarsId B).hom _
-      (modelMap_id h)
+      (modelMap_id _)
 
 /-- A composite of commutative squares induces the composite of the morphisms of cotangent
 complexes. -/
-lemma map_comp (h'' : (b'.comp b).comp (algebraMap A B) =
-      (algebraMap A'' B'').comp (a'.comp a)) :
-    map (a'.comp a) (b'.comp b) h'' =
+lemma map_comp :
+    map (a'.comp a) (b'.comp b)
+        (by rw [RingHom.comp_assoc, h, ← RingHom.comp_assoc, h', RingHom.comp_assoc]) =
       map a b h ≫ (ModuleCat.restrictScalars.{u} b).mapDerivedCategory.map (map a' b' h') ≫
         (b.restrictScalarsCompMapDerivedCategoryIso b').inv.app _ := by
   rw [RingHom.restrictScalarsCompMapDerivedCategoryIso_inv, NatTrans.comp_app]
   exact Functor.Q_map_comp_mapDerivedCategoryFactors_inv_app_eq
-    (ModuleCat.restrictScalarsComp.{u} b b') _ _ _ (modelMap_comp a b h a' b' h' h'')
+    (ModuleCat.restrictScalarsComp.{u} b b') _ _ _ (modelMap_comp a b h a' b' h' _)
 
 /-- **The base change morphism of a square.** A commutative square of rings from `A → B` to
 `A' → B'` induces a morphism `L_(B/A) ⊗^L_B B' ⟶ L_(B'/A')`. It is adjoint to `map`; its identity
@@ -475,26 +475,25 @@ lemma homEquiv_baseChangeMap :
 /-- **The identity law for the base change morphism.** The identity square induces the
 identification `L_(B/A) ⊗^L_B B ≅ L_(B/A)`. -/
 @[simp]
-lemma baseChangeMap_id (h : (RingHom.id B).comp (algebraMap A B) =
-      (algebraMap A B).comp (RingHom.id A)) :
-    baseChangeMap (RingHom.id A) (RingHom.id B) h =
+lemma baseChangeMap_id :
+    baseChangeMap (RingHom.id A) (RingHom.id B) (by rw [RingHom.id_comp, RingHom.comp_id]) =
       (derivedExtendScalarsId B).hom.app (CotangentComplex A B) := by
   apply ((derivedExtendScalarsAdj (RingHom.id B)).homEquiv _ _).injective
   exact (homEquiv_baseChangeMap ..).trans
-    ((map_id h).trans (homEquiv_derivedExtendScalarsId_hom_app ..).symm)
+    (map_id.trans (homEquiv_derivedExtendScalarsId_hom_app ..).symm)
 
 /-- **The composition law for the base change morphism.** Through the identification of
 `L_(B/A) ⊗^L_B B''` with `(L_(B/A) ⊗^L_B B') ⊗^L_(B') B''`, the morphism induced by a composite
 square is the base change of the morphism induced by the first square, followed by the morphism
 induced by the second. -/
-lemma baseChangeMap_comp (h'' : (b'.comp b).comp (algebraMap A B) =
-      (algebraMap A'' B'').comp (a'.comp a)) :
-    baseChangeMap (a'.comp a) (b'.comp b) h'' =
+lemma baseChangeMap_comp :
+    baseChangeMap (a'.comp a) (b'.comp b)
+        (by rw [RingHom.comp_assoc, h, ← RingHom.comp_assoc, h', RingHom.comp_assoc]) =
       (derivedExtendScalarsComp b b').hom.app (CotangentComplex A B) ≫
         (derivedExtendScalars b').map (baseChangeMap a b h) ≫ baseChangeMap a' b' h' := by
   apply ((derivedExtendScalarsAdj (b'.comp b)).homEquiv _ _).injective
   rw [homEquiv_derivedExtendScalarsComp_hom_app_comp]
-  simp only [homEquiv_baseChangeMap, map_comp a b h a' b' h' h'']
+  simp only [homEquiv_baseChangeMap, map_comp a b h a' b' h']
 
 /-- The `B'`-linear map of complexes adjoint to `modelMap`, in degree `-n` the map
 `B' ⊗_B (B ⊗_(P_n) Ω_(P_n/A)) ⟶ B' ⊗_(P'_n) Ω_(P'_n/A')`. -/

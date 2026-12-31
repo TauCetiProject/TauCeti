@@ -74,7 +74,7 @@ so that the values can be used as objects and morphisms of `D(B)`. -/
     refine CoGrothendieck.Hom.ext _ _ rfl ?_
     rw [CoGrothendieck.categoryStruct_id_fiber,
       CommRingCat.derivedRestrictScalarsPseudofunctor_mapId, eqToHom_refl]
-    exact (CotangentComplex.map_id _).trans (Category.comp_id _).symm
+    exact CotangentComplex.map_id.trans (Category.comp_id _).symm
   map_comp {f g k} φ ψ := by
     let := f.hom.hom.toAlgebra
     let := g.hom.hom.toAlgebra
@@ -84,7 +84,7 @@ so that the values can be used as objects and morphisms of `D(B)`. -/
       CommRingCat.derivedRestrictScalarsPseudofunctor_mapComp, eqToHom_refl]
     exact (CotangentComplex.map_comp φ.left.hom φ.right.hom
       (congrArg CommRingCat.Hom.hom φ.w).symm ψ.left.hom ψ.right.hom
-      (congrArg CommRingCat.Hom.hom ψ.w).symm _).trans (Category.comp_id _).symm
+      (congrArg CommRingCat.Hom.hom ψ.w).symm).trans (Category.comp_id _).symm
 
 section
 
@@ -120,6 +120,7 @@ lemma cotangentComplexFunctor_map_fiber :
 end
 
 /-- The functor `(A → B) ↦ (B, L_(B/A))` lies over the functor `(A → B) ↦ B`. -/
+@[simp]
 lemma cotangentComplexFunctor_comp_forget :
     cotangentComplexFunctor.{w, u} ⋙ CoGrothendieck.forget _ = Arrow.rightFunc := (rfl)
 

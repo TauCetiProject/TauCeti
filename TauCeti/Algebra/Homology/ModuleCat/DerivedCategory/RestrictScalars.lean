@@ -97,6 +97,12 @@ lemma restrictScalarsCompMapDerivedCategoryIso_inv :
   rw [restrictScalarsCompMapDerivedCategoryIso, Iso.trans_inv, Iso.symm_inv,
     NatIso.mapDerivedCategory_inv]
 
+/-- The comparison of derived restrictions of scalars for a composite respects shifts. -/
+instance restrictScalarsCompMapDerivedCategoryIso_commShift :
+    NatTrans.CommShift (f.restrictScalarsCompMapDerivedCategoryIso g).hom ℤ := by
+  rw [restrictScalarsCompMapDerivedCategoryIso_hom]
+  infer_instance
+
 /-- The comparisons for composites are associative: the two ways of recombining restriction along
 `h`, then `g`, then `f` into restriction along `h.comp (g.comp f)` agree. -/
 lemma restrictScalarsCompMapDerivedCategoryIso_associativity :

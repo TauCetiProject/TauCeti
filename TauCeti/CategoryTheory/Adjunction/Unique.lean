@@ -39,8 +39,9 @@ theorem homEquiv_comp_rightAdjointUniq_hom_app {F : C ⥤ D} {G G' : D ⥤ C}
   rw [homEquiv_unit, homEquiv_unit, Category.assoc, (rightAdjointUniq adj1 adj2).hom.naturality f,
     unit_rightAdjointUniq_hom_app_assoc]
 
-/-- For any two left adjoints to the same right adjoint, precomposing with the comparison
-`leftAdjointUniq` turns the second adjunction's hom-set bijection into that of the first. -/
+/-- For any two left adjoints to the same right adjoint, applying the first adjunction's hom-set
+bijection after precomposing with the comparison `leftAdjointUniq` yields the second adjunction's
+hom-set bijection. -/
 @[simp]
 theorem homEquiv_leftAdjointUniq_hom_app_comp {F F' : C ⥤ D} {G : D ⥤ C}
     (adj1 : F ⊣ G) (adj2 : F' ⊣ G) {x : C} {y : D} (f : F'.obj x ⟶ y) :

@@ -45,11 +45,11 @@ def CommRingCat.derivedRestrictScalarsPseudofunctor
     (fun f g ↦ Cat.Hom.isoMk (g.unop.hom.restrictScalarsCompMapDerivedCategoryIso f.unop.hom))
     (fun f g h ↦ by
       ext1
-      exact h.unop.hom.restrictScalarsCompMapDerivedCategoryIso_associativity' g.unop.hom
+      simpa using h.unop.hom.restrictScalarsCompMapDerivedCategoryIso_associativity' g.unop.hom
         f.unop.hom)
     (fun f ↦ by
       ext1
-      exact f.unop.hom.restrictScalarsCompMapDerivedCategoryIso_left_unitality')
+      simpa using f.unop.hom.restrictScalarsCompMapDerivedCategoryIso_left_unitality')
     (fun f ↦ by
       ext1
-      exact f.unop.hom.restrictScalarsCompMapDerivedCategoryIso_right_unitality')
+      simpa using f.unop.hom.restrictScalarsCompMapDerivedCategoryIso_right_unitality')
