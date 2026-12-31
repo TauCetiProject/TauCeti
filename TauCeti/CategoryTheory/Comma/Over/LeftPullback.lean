@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.MorphismProperty.Limits
 
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
-import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Fibre products in `Over X` computed on underlying objects
@@ -22,8 +21,6 @@ in `C`, the object `CategoryTheory.Over.leftPullback v g` of `Over X` is the pul
 `Limits.pullback v g` in `Over X`, its underlying object is `pullback v.left g.left` by
 definition, so properties of the underlying morphisms of its projections can be read off from
 those of `pullback.fst` and `pullback.snd`.
-
-Lifts of a morphism of `Over X` along another one can be computed on underlying objects as well.
 
 ## Main declarations
 
@@ -39,8 +36,6 @@ Lifts of a morphism of `Over X` along another one can be computed on underlying 
   projections inherit a property stable under base change from `g.left` and `v.left`.
 * `CategoryTheory.Over.exists_comp_eq_comp`: a morphism to `Y` lifts along `g` after precomposition
   with a morphism that inherits all such properties from `g`.
-* `CategoryTheory.Over.Hom.exists_comp_eq_iff`: a morphism of `Over X` lifts along `f` exactly when
-  its underlying morphism lifts along that of `f`.
 -/
 
 public section
@@ -127,12 +122,3 @@ theorem CategoryTheory.Over.exists_comp_eq_comp {C : Type u} [Category.{v} C] {X
       ∀ (P : MorphismProperty C) [P.IsStableUnderBaseChange], P g.left → P c.left :=
   ⟨_, leftPullbackFst v g, leftPullbackSnd v g, (leftPullback_condition v g).symm,
     fun _ _ H ↦ MorphismProperty.leftPullbackFst_left v g H⟩
-
-/-- **Lifting on underlying objects.** A morphism `y : Z ⟶ Y` of `Over S` factors through
-`f : X ⟶ Y` in `Over S` exactly when its underlying morphism factors through that of `f`. -/
-theorem CategoryTheory.Over.Hom.exists_comp_eq_iff {C : Type u} [Category.{v} C] {S : C}
-    {X Y Z : Over S} (f : X ⟶ Y) (y : Z ⟶ Y) :
-    (∃ g : Z ⟶ X, g ≫ f = y) ↔ ∃ g : Z.left ⟶ X.left, g ≫ f.left = y.left :=
-  ⟨fun ⟨g, hg⟩ ↦ ⟨g.left, (Over.comp_left ..).symm.trans (congrArg _ hg)⟩,
-    fun ⟨g, hg⟩ ↦ ⟨Over.homMk g ((f.comp_hom_eq_of_comp_left_eq hg).trans (Over.w y)),
-      Over.OverMorphism.ext hg⟩⟩

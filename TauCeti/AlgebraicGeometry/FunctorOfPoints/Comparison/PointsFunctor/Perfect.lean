@@ -16,9 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
-import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 import TauCeti.CategoryTheory.Subfunctor.Equalizer
-import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # The points of a perfect scheme over perfect algebras
@@ -720,8 +718,8 @@ theorem surjective_left_of_isPullback {Y : Over (Spec (CommRingCat.of R))}
     isPerfectFpAlgebra_iff.2 ⟨inferInstanceAs (PerfectRing K p), hp⟩
   have hq : Spec.map (CommRingCat.ofHom (algebraMap R K)) = q ≫ Y.hom := by
     rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
-  -- By definition (`algSpec_obj_hom`) the left side of `hq` is the structure morphism of `Spec K` as
-  -- an object over `Spec R`. A rewrite with this lemma does not unify the algebra structures on `K`.
+  -- By definition (`algSpec_obj_hom`) the left side of `hq` is the structure morphism of `Spec K`
+  -- as an object over `Spec R`. A rewrite with this lemma does not unify the algebra structures.
   let a : ((perfectPointsFunctor p R).obj Y).obj ⟨of R K, hK⟩ :=
     Over.homMk q hq.symm
   obtain ⟨e, he⟩ := hπ K hK (y.app _ a)
