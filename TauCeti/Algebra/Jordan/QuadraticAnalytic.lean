@@ -35,9 +35,10 @@ import TauCeti.Analysis.Normed.Operator.Exponential
 # Quadratic representations, Jordan inversion and the positive cone
 
 Write `P(x)` for `quadratic K x`. For a finite-dimensional formally real unital commutative Jordan
-algebra `J` over a real closed field, `P(x)` is invertible exactly when `x` is, and `P` commutes
-with inversion. Over `ℝ` the trace form makes `J` a Euclidean space, in which Jordan inversion is
-differentiable with derivative `-P(z)⁻¹`, and `P(x)` preserves the cone of squares.
+algebra `J` over a real closed field, `P(x)` is invertible exactly when `x` is, and then its inverse
+is `P(x⁻¹)`. Over `ℝ` the trace form makes `J` a Euclidean space, in which Jordan inversion is
+differentiable at every invertible `z` with derivative `-P(z)⁻¹`, and `P(x)` preserves the cone of
+squares.
 
 Invertibility of `x` is written `(0 : K) ∉ spectralEigenvalues K x`, as for `jordanInv`.
 
@@ -49,6 +50,8 @@ Invertibility of `x` is written `(0 : K) ∉ spectralEigenvalues K x`, as for `j
 
 ## Main results
 
+* `TauCeti.Jordan.isProj_quadratic`: for an idempotent `c`, `P(c)` is the projection onto the
+  Peirce `1`-space of `c`.
 * `TauCeti.Jordan.quadratic_npowRec`: `P(x ^ n) = P(x) ^ n`.
 * `TauCeti.Jordan.isUnit_quadratic_iff` and `TauCeti.Jordan.ringInverse_quadratic`: `P(x)` is
   invertible iff `x` is, and then its inverse is `P(x⁻¹)`.
@@ -79,12 +82,26 @@ attribute [local instance] IsScalarTower.of_commMagma
 
 section Algebraic
 
-/-- For an idempotent `c`, `P(c)` is the Peirce projection onto the `1`-space of `c`. -/
-theorem quadratic_eq_peirceOne {R J : Type*} [CommRing R] [NonUnitalNonAssocCommRing J]
-    [Module R J] [SMulCommClass R J J] {c : J} (hc : IsIdempotentElem c) :
-    quadratic R c = peirceOne R c := by
+section Idempotent
+
+variable {R J : Type*} [CommRing R] [NonUnitalNonAssocCommRing J] [Module R J]
+  [SMulCommClass R J J] {c : J}
+
+/-- For an idempotent `c`, `P(c)` is the polynomial `peirceOne R c = 2 L_c² - L_c` in left
+multiplication by `c`. This needs neither the Jordan identity nor an inverse of `2`. With both,
+`P(c)` is a projection, see `isProj_quadratic`. -/
+theorem quadratic_eq_peirceOne (hc : IsIdempotentElem c) : quadratic R c = peirceOne R c := by
   ext y
   simp [quadratic_apply, peirceOne_apply, hc.eq]
+
+/-- For an idempotent `c` of a commutative Jordan algebra over a ring in which `2` is invertible,
+`P(c)` is the projection onto the Peirce `1`-space of `c`. -/
+theorem isProj_quadratic [Invertible (2 : R)] [IsCommJordan J] (hc : IsIdempotentElem c) :
+    LinearMap.IsProj (peirceSpace R c 1) (quadratic R c) := by
+  simpa only [quadratic_eq_peirceOne hc, peirceProjections_zero, peirceSpaces_zero] using
+    isProj_peirceProjections (R := R) hc.eq 0
+
+end Idempotent
 
 /-- A multiplicative linear map intertwines the quadratic representations. -/
 theorem map_quadratic {R J J' F : Type*} [CommSemiring R] [NonUnitalNonAssocRing J] [Module R J]
@@ -106,8 +123,8 @@ section FundamentalFormula
 variable {R J : Type*} [CommSemiring R] [NonAssocCommRing J] [Module R J] [SMulCommClass R J J]
   [IsCommJordan J]
 
-/-- The quadratic representation commutes with powers: `P(x ^ n) = P(x) ^ n`. Powers in `J` are
-`npowRec`, since `J` is not associative. -/
+/-- If doubling is injective on `J`, the quadratic representation commutes with powers:
+`P(x ^ n) = P(x) ^ n`. Powers in `J` are `npowRec`, since `J` is not associative. -/
 theorem quadratic_npowRec (h₂ : IsSMulRegular J (2 : ℕ)) (x : J) (n : ℕ) :
     quadratic R (npowRec n x) = quadratic R x ^ n := by
   induction n using Nat.twoStepInduction with
@@ -125,7 +142,8 @@ theorem quadratic_npowRec (h₂ : IsSMulRegular J (2 : ℕ)) (x : J) (n : ℕ) :
       pow_succ, pow_succ' _ n]
     simp only [mul_assoc]
 
-/-- `P(P(x) y)` is invertible iff both `P(x)` and `P(y)` are. No finiteness is needed. -/
+/-- If doubling is injective on `J`, then `P(P(x) y)` is invertible iff both `P(x)` and `P(y)` are.
+No finiteness is needed. -/
 theorem isUnit_quadratic_apply_iff (h₂ : IsSMulRegular J (2 : ℕ)) (x y : J) :
     IsUnit (quadratic R (quadratic R x y)) ↔ IsUnit (quadratic R x) ∧ IsUnit (quadratic R y) := by
   rw [fundamentalFormula R h₂, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp]
