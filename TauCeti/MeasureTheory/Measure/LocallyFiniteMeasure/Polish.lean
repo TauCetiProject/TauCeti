@@ -93,16 +93,6 @@ def vagueTestSeq (n : ℕ) : C_c(S, ℝ) :=
   if j = 0 then cutoffCc m
   else cutoffMul m (denseSeq C(S, ℝ) (j - 1))
 
-/-- The coercion of `cutoffCc m` to a function on `S`. -/
-theorem cutoffCc_apply (m : ℕ) :
-    ((cutoffCc (S := S) m : C_c(S, ℝ)) : S → ℝ) = cutoffCc (S := S) m :=
-  rfl
-
-/-- The coercion of `cutoffMul m g` to a function on `S`. -/
-theorem cutoffMul_apply (m : ℕ) (g : C(S, ℝ)) :
-    ((cutoffMul (S := S) m g : C_c(S, ℝ)) : S → ℝ) = cutoffMul (S := S) m g :=
-  rfl
-
 private theorem vagueTestSeq_pair_zero (m : ℕ) :
     vagueTestSeq (S := S) (Nat.pair m 0) = cutoffCc m := by simp [vagueTestSeq]
 
