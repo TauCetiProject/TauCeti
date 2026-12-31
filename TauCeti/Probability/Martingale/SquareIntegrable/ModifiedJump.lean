@@ -41,7 +41,7 @@ variation `⟨M⟩`.
 
 * `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt`: the modification of one jump.
 * `MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le`: the right side of the inequality above
-  is at most `2 E‖ξ 1_{S < ∞}‖²`, for every random variable `ξ`.
+  is at most `2 E‖ξ 1_{S < ∞}‖²`, for every function `ξ`.
 * `TauCeti.IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt`: the modification of a series
   of jumps.
 
@@ -75,20 +75,24 @@ section OneJump
 variable {S τ : Ω → WithTop ι} {ξ : Ω → E}
 
 omit [IsFiniteMeasure P] in
-/-- For a stopping time `S`, a random variable `ξ` and any random time `τ`,
+/-- For a stopping time `S`, any function `ξ` and any random time `τ`,
 `E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])] ≤ 2 E‖ξ 1_{S < ∞}‖²`, where the right side can be
-infinite. For a centered jump `ξ`, which is in `L²`, this shows that the bound of
+infinite, and is so if `ξ` is not almost everywhere strongly measurable on `{S < ∞}`. For a
+centered jump `ξ`, which is in `L²`, this shows that the bound of
 `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt` is finite. -/
 theorem _root_.MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le
-    [(atTop : Filter ι).IsCountablyGenerated] (hS : IsStoppingTime 𝓕 S)
-    (hξm : AEStronglyMeasurable ξ P) (τ : Ω → WithTop ι) :
+    [(atTop : Filter ι).IsCountablyGenerated] (hS : IsStoppingTime 𝓕 S) (ξ : Ω → E)
+    (τ : Ω → WithTop ι) :
     ∫⁻ ω in {ω | S ω < τ ω}, (‖ξ ω‖ₑ ^ 2 +
         ENNReal.ofReal ((P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]) ω)) ∂P ≤
       2 * eLpNorm ({ω | S ω < ⊤}.indicator ξ) 2 P ^ 2 := by
   have hm := hS.leftMeasurableSpace_le_ambient
   have hB : MeasurableSet[𝓕.leftMeasurableSpace S] {ω | S ω < ⊤} :=
     𝓕.measurableSet_leftMeasurableSpace_lt_top S
-  have hξ : AEStronglyMeasurable ξ (P.restrict {ω | S ω < ⊤}) := hξm.restrict
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict (hm _ hB).nullMeasurableSet]
+  by_cases hξ : AEStronglyMeasurable ξ (P.restrict {ω | S ω < ⊤})
+  swap
+  · simp [eLpNorm_of_not_aestronglyMeasurable hξ]
   have hcond : ∫⁻ ω in {ω | S ω < ⊤},
       ENNReal.ofReal ((P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]) ω) ∂P ≤
         ∫⁻ ω in {ω | S ω < ⊤}, ‖ξ ω‖ₑ ^ 2 ∂P := by
@@ -100,9 +104,7 @@ theorem _root_.MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le
     simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   have hsub : {ω | S ω < τ ω} ⊆ {ω | S ω < ⊤} := ofPred_subset_ofPred.2 fun _ ↦ lt_top_of_lt
   refine (lintegral_mono_set hsub).trans ?_
-  rw [lintegral_add_left' (hξ.eNorm.pow_const 2),
-    eLpNorm_indicator_eq_eLpNorm_restrict (hm _ hB).nullMeasurableSet,
-    eLpNorm_two_sq_eq_lintegral hξ, two_mul]
+  rw [lintegral_add_left' (hξ.eNorm.pow_const 2), eLpNorm_two_sq_eq_lintegral hξ, two_mul]
   gcongr
 
 variable [NormedSpace ℝ E] [CompleteSpace E] [TopologicalSpace ι] [OrderTopology ι]
@@ -192,8 +194,7 @@ theorem IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt [InnerProductSp
         ENNReal.ofReal ((P[fun ω ↦ ‖ξ n ω‖ ^ 2 | 𝓕.leftMeasurableSpace (S n)]) ω)) ∂P := by
   choose ξ' h' heq hle using fun n ↦ (h n).exists_isCenteredJump_eq_on_lt hτ
   have hterm (n : κ) : ‖(h' n).toSquareIntegrable‖ ^ 2 ≤ 2 * ‖(h n).toSquareIntegrable‖ ^ 2 := by
-    have hn := (hle n).trans <| (h n).isStoppingTime.setLIntegral_add_condExp_le
-      (h n).memLp_two.aestronglyMeasurable τ
+    have hn := (hle n).trans <| (h n).isStoppingTime.setLIntegral_add_condExp_le (ξ n) τ
     rw [← (h' n).eNorm_toSquareIntegrable, ← (h n).eNorm_toSquareIntegrable] at hn
     simpa using ENNReal.toReal_mono (by finiteness) hn
   have hsum : Summable fun n ↦ (h' n).toSquareIntegrable :=
