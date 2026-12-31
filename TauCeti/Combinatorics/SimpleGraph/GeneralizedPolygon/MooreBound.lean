@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 public import TauCeti.Combinatorics.SimpleGraph.GeneralizedPolygon.Basic
+import TauCeti.Combinatorics.SimpleGraph.GeneralizedPolygon.FeitHigman
 
 /-!
 # Equality in the bipartite Moore bound
@@ -17,16 +18,22 @@ proves that a graph attaining the bound is a generalized `m`-gon: it is connecte
 diameter `m`. For `k = 3` the graph `K_{3,3}`, the Heawood graph and Tutte's `8`-cage are examples,
 with `m = 2, 3, 4`. For `k = 2` the graph is the cycle of length `2m`.
 
+When the graph is moreover `k`-regular of degree at least `3`, the Feit–Higman theorem restricts
+the girth: `m` is `2`, `3`, `4` or `6`, and every `2`-colouring has order `(k - 1, k - 1)`.
+
 ## Main results
 
 * `SimpleGraph.isGeneralizedPolygon_of_card_le_bipartiteMooreBound`: a finite graph with all degrees
   at least `k`, extended girth `2m` and at most `bipartiteMooreBound k m` vertices is a generalized
   `m`-gon.
+* `SimpleGraph.isGeneralizedPolygon_of_isRegularOfDegree_of_card_le_bipartiteMooreBound`: a
+  `k`-regular graph, `k ≥ 3`, of extended girth `2m` with at most `bipartiteMooreBound k m`
+  vertices is a generalized `m`-gon of order `(k - 1, k - 1)`, and `m ∈ {2, 3, 4, 6}`.
 
 ## References
 
 * N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge University Press, 1993,
-  Proposition 23.1 (2), p. 180.
+  Proposition 23.1 (2), p. 180, and Theorem 23.6, p. 185.
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer, 2012, §12.9, p. 182.
 -/
 
@@ -77,5 +84,21 @@ theorem isGeneralizedPolygon_of_card_le_bipartiteMooreBound (hdeg : ∀ v, k ≤
     have h := girth_le_two_mul_diam_add_one htop
     rw [(girth_eq_iff_of_not_isAcyclic hcyc).2 hg] at h
     omega
+
+/-- **The even equality case of the bipartite Moore bound.** A `k`-regular graph, `k ≥ 3`, of
+extended girth `2m` with at most `bipartiteMooreBound k m` vertices is a generalized `m`-gon of
+order `(k - 1, k - 1)`, and `m ∈ {2, 3, 4, 6}`. -/
+theorem isGeneralizedPolygon_of_isRegularOfDegree_of_card_le_bipartiteMooreBound
+    (hk : G.IsRegularOfDegree k) (hk3 : 3 ≤ k) (hg : G.egirth = (2 * m : ℕ))
+    (hcard : Fintype.card V ≤ bipartiteMooreBound k m) :
+    G.IsGeneralizedPolygon m ∧ m ∈ ({2, 3, 4, 6} : Finset ℕ) ∧
+      ∀ c : G.Coloring Bool, G.HasOrder c (k - 1) (k - 1) := by
+  classical
+  have hP := isGeneralizedPolygon_of_card_le_bipartiteMooreBound
+    (fun v ↦ (hk.degree_eq v).ge) hg hcard
+  refine ⟨hP, hP.mem_of_isRegularOfDegree (fun v ↦ ?_) hk3,
+    fun c ↦ HasOrder.of_isRegularOfDegree (c := c) (by omega) hk⟩
+  -- `degree` depends on the `LocallyFinite` instance; both instances compute the same value.
+  convert hk.degree_eq v
 
 end SimpleGraph
