@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Comp
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Id
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Flat
 
 /-!
 # Pushforward on coherent homology
@@ -47,6 +48,9 @@ composite of the pushforwards along `f` and `g`. For an automorphism `δ` of `Y`
 * `CoherentHomology.pushforward_comp_map`: the pushforward is natural in the coefficient.
 * `CoherentHomology.pushforward_id` and `CoherentHomology.pushforward_comp`: functoriality in
   the morphism.
+* `CoherentHomology.isIso_dualCoefficientPullbackHom`: along a flat morphism whose cotangent map
+  is an isomorphism, such as an étale one, the comparison of Serre-dual coefficients is an
+  isomorphism for a finitely presented `F`.
 
 ## References
 
@@ -320,6 +324,44 @@ theorem dualCoefficientPullback_comp_apply (F : Y''.Modules) (a : O) (i : ℕ) (
     Category.assoc]
 
 end Comp
+
+section IsIso
+
+variable (g : Y ⟶ Y') [g.IsOver (Spec (.of O))] [Flat g] [IsIso (cotangentMap O g)]
+  (F : Y'.Modules) [F.IsFinitePresentation]
+
+/-- Along a flat morphism whose cotangent map is an isomorphism, for instance an étale one, the
+comparison `g^* Hom(F, Ωᵈ_{Y'/O}) ⟶ Hom(g^* F, Ωᵈ_{Y/O})` of Serre-dual coefficients is an
+isomorphism for a finitely presented `F`. -/
+instance isIso_ihomDifferentialFormsPullbackHom :
+    IsIso (ihomDifferentialFormsPullbackHom O d g F) := by
+  have := g.isIso_pullback_ihomComparison_app F (differentialForms O (Y' ↘ Spec (.of O)) d)
+  rw [ihomDifferentialFormsPullbackHom_def]
+  infer_instance
+
+/-- Along a flat morphism whose cotangent map is an isomorphism, for instance an étale one, the
+comparison `g^* (Hom(F, Ωᵈ_{Y'/O}) ⊗ O/(a)) ⟶ Hom(g^* F, Ωᵈ_{Y/O}) ⊗ O/(a)` of reduced Serre-dual
+coefficients is an isomorphism for a finitely presented `F`. -/
+instance isIso_dualCoefficientPullbackHom (a : O) :
+    IsIso (dualCoefficientPullbackHom d g F a) := by
+  -- The inverse is induced on the quotient by the inverse of the unreduced comparison.
+  have w : ((ihom ((Scheme.Modules.pullback g).obj F)).obj
+        (differentialForms O (Y ↘ Spec (.of O)) d)).globalSectionsSmul
+          (baseRingToGlobalSections O Y a) ≫ inv (ihomDifferentialFormsPullbackHom O d g F) ≫
+      (Scheme.Modules.pullback g).map (Limits.cokernel.π
+        (((ihom F).obj (differentialForms O (Y' ↘ Spec (.of O)) d)).globalSectionsSmul
+          (baseRingToGlobalSections O Y' a))) = 0 := by
+    rw [globalSectionsSmul_naturality_assoc, ← g.appTop_baseRingToGlobalSections,
+      ← pullback_map_globalSectionsSmul, ← Functor.map_comp, Limits.cokernel.condition,
+      Functor.map_zero, Limits.comp_zero]
+  refine ⟨Limits.cokernel.desc _ _ w, ?_, ?_⟩
+  · rw [← cancel_epi ((Scheme.Modules.pullback g).map (Limits.cokernel.π _)),
+      pullback_map_π_comp_dualCoefficientPullbackHom_assoc]
+    simp
+  · refine Limits.coequalizer.hom_ext ?_
+    simp
+
+end IsIso
 
 variable (K : Type v) [CommRing K] [Algebra O K]
 
