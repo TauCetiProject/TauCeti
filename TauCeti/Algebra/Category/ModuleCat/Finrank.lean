@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
@@ -40,6 +41,10 @@ module isomorphic to a finite coproduct (`ModuleCat.finrank_eq_sum_of_iso_sigma`
 `ModuleCat.finrank_eq_natCard_mul_of_iso_sigma_const` for copies of one module). Unlike Mathlib's
 `ModuleCat.free_shortExact_rank_add` and `ModuleCat.free_shortExact_finrank_add`, no freeness is
 assumed, so this covers biproducts and sequences of finitely generated abelian groups with torsion.
+
+Over a field, in an exact sequence `U → V → W` with `U` and `W` finite-dimensional, bounds `p` and
+`q` on the dimensions of `U` and `W` with `p + q ≤ dim V` are attained by `U`, and `U → V` is
+injective (`CategoryTheory.ShortComplex.Exact.moduleCat_injective_and_finrank_eq`).
 
 The first translation is what bounds the `Module.finrank` support of a bounded complex of vector
 spaces by its bounding interval, which is in turn what makes Mathlib's `finsum`-based Euler
@@ -142,6 +147,31 @@ theorem moduleCat_finrank_eq_add {S : ShortComplex (ModuleCat.{v} R)} (hS : S.Sh
   rw [h, Cardinal.toNat_add (le_self_add.trans_lt h₂) (le_add_self.trans_lt h₂)]
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace CategoryTheory.ShortComplex.Exact
+
+/-- **Bounds attained in an exact sequence of vector spaces.** In an exact sequence `U → V → W` of
+vector spaces with `U` and `W` finite-dimensional, if the dimensions of `U` and `W` are bounded by
+numbers `p` and `q` with `p + q ≤ dim V`, then `U → V` is injective and the first bound is attained.
+-/
+theorem moduleCat_injective_and_finrank_eq {K : Type u} [Field K]
+    {T : ShortComplex (ModuleCat.{v} K)} (hT : T.Exact) (h₁ : Module.Finite K T.X₁)
+    (h₃ : Module.Finite K T.X₃) {p q : ℕ} (hp : Module.finrank K T.X₁ ≤ p)
+    (hq : Module.finrank K T.X₃ ≤ q) (hpq : p + q ≤ Module.finrank K T.X₂) :
+    Function.Injective T.f ∧ Module.finrank K T.X₁ = p := by
+  have hex : Function.Exact T.f.hom T.g.hom :=
+    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hT
+  have hex' : Function.Exact T.f.hom T.g.hom.rangeRestrict :=
+    fun v ↦ Subtype.ext_iff.trans (hex v)
+  have : Module.Finite K T.X₂ := Module.Finite.of_exact hex' T.g.hom.surjective_rangeRestrict
+  have h₁ := T.f.hom.finrank_range_add_finrank_ker
+  have h₂ := T.g.hom.finrank_range_add_finrank_ker
+  have h₃ := T.g.hom.range.finrank_le
+  rw [hex.linearMap_ker_eq] at h₂
+  have hker : Module.finrank K T.f.hom.ker = 0 := by omega
+  exact ⟨LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 hker), by omega⟩
+
+end CategoryTheory.ShortComplex.Exact
 
 namespace ModuleCat
 
