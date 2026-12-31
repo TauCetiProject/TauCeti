@@ -31,6 +31,8 @@ and its Gubinelli derivative need not be controlled by `X`.
   a complete space.
 * `TauCeti.roughIntegral_canonicalLift_of_continuousOn`: the rough integral of a continuous `Y`,
   with any bounded `Y'`, against the canonical lift of `X` is `∫_s^t Y r (X' r) dr`.
+* `TauCeti.roughIntegral_canonicalLift_add_smul_of_continuousOn`: for continuous `Y` and `Y'`,
+  adding `(v - u) A` to the lift adds the integral of `contract2 (Y' r) A`.
 
 ## References
 
@@ -111,5 +113,27 @@ theorem roughIntegral_canonicalLift_of_continuousOn [CompleteSpace W] (hX : Cont
     roughIntegral X (canonicalLift X) Y Y' s t = ∫ r in s..t, Y r (deriv X r) := by
   rw [roughIntegral_def, sewing_def]
   exact (tendsto_map_dyadicSum_roughIncrement_canonicalLift (.id ℝ W) hX hst hY hY').limUnder_eq
+
+/-- With continuous `Y` and `Y'`, a linear perturbation of the canonical lift contributes
+the integral of the contraction of `Y'` with the perturbing tensor. -/
+theorem roughIntegral_canonicalLift_add_smul_of_continuousOn [CompleteSpace W]
+    (hX : ContDiff ℝ 1 X) {Y : ℝ → Vec d →L[ℝ] W} {Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W}
+    {s t : ℝ} (hst : s ≤ t) (hY : ContinuousOn Y (Icc s t)) (hY' : ContinuousOn Y' (Icc s t))
+    (A : Ten2 d) :
+    roughIntegral X (fun u v ↦ canonicalLift X u v + (v - u) • A) Y Y' s t =
+      (∫ r in s..t, Y r (deriv X r)) + ∫ r in s..t, contract2 (Y' r) A := by
+  have hb := isCompact_Icc.exists_bound_of_continuousOn (f := Y') hY'
+  have h₁ := tendsto_map_dyadicSum_roughIncrement_canonicalLift (.id ℝ W) hX hst hY hb
+  have hc : ContinuousOn (fun r ↦ contract2 (Y' r) A) (Icc s t) :=
+    continuous_contract2.comp_continuousOn (hY'.prodMk continuousOn_const)
+  have h₂ := tendsto_dyadicSum_intervalIntegral (X := id) (X' := fun _ ↦ (1 : ℝ))
+    (Y := fun r ↦ ContinuousLinearMap.toSpanSingleton ℝ (contract2 (Y' r) A))
+    hst continuousOn_id (fun r _ ↦ hasDerivAt_id r) continuousOn_const
+    ((ContinuousLinearMap.toSpanSingletonLIE ℝ W).continuous.comp_continuousOn hc)
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, one_smul] at h₂
+  rw [roughIntegral_def, sewing_def]
+  refine ((h₁.add h₂).congr fun n ↦ ?_).limUnder_eq
+  simp only [dyadicSum_def, roughIncrement_def, contract2_add_right, contract2_smul_right,
+    Finset.sum_add_distrib, ContinuousLinearMap.id_apply, id_eq, add_assoc]
 
 end TauCeti

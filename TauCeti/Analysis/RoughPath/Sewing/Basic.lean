@@ -120,6 +120,7 @@ theorem sewing_def [TopologicalSpace E] (Ξ : ℝ → ℝ → E) (s t : ℝ) :
   rw [sewing]
 
 /-- A germ vanishing at `(s, s)` sews to zero over the degenerate interval `[s, s]`. -/
+@[simp]
 theorem sewing_self [TopologicalSpace E] [T2Space E] {Ξ : ℝ → ℝ → E} {s : ℝ}
     (h : Ξ s s = 0) : sewing Ξ s s = 0 := by
   rw [sewing_def]

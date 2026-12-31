@@ -207,7 +207,8 @@ theorem roughIntegral_def (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (Y :
   (rfl)
 
 /-- The rough integral over a trivial interval `[s, s]` is `0` if the second level vanishes at
-`(s, s)`, as it does for a rough path. -/
+`(s, s)`, as it does for a rough path. For `h : IsHolderRoughPath α T X XX` and `hs : s ∈ Icc 0 T`,
+the diagonal hypothesis follows by `simpa using h.chen s hs s hs s hs`. -/
 @[simp]
 theorem roughIntegral_self {s : ℝ} (hXX : XX s s = 0) :
     roughIntegral X XX Y Y' s s = 0 := by

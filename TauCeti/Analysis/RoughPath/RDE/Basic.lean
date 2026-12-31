@@ -124,7 +124,9 @@ theorem isRDESolution_const_iff {f₀ : Vec d →L[ℝ] W} :
   rw [h s hs, h t ht]
   simp
 
-/-- A solution of a rough differential equation starts at the prescribed initial value. -/
+/-- A solution of a rough differential equation starts at the prescribed initial value.
+For `h : IsHolderRoughPath α T X XX` and `h₀ : 0 ∈ Icc 0 T`, the diagonal hypothesis follows
+by `simpa using h.chen 0 h₀ 0 h₀ 0 h₀`. -/
 theorem IsRDESolution.apply_zero (hY : IsRDESolution α T f X XX ξ Y) (hT : 0 ≤ T)
     (hXX : XX 0 0 = 0) : Y 0 = ξ := by
   rw [hY.eq_add_roughIntegral (left_mem_Icc.2 hT), roughIntegral_self hXX, add_zero]
