@@ -39,9 +39,11 @@ squares, so `⟨m, m, m, m⟩ ≅ ⟨1, 1, 1, 1⟩`
 `TauCeti.RegularFormClass ℚ` removes these blocks from the congruence. For
 `v ≡ 1 (mod 4)` this leaves `⟨1, m v⟩ ≅ ⟨m, v⟩`, so `m a² + v b² = 1` for some rationals `a`, `b`;
 for `v ≡ 3 (mod 4)` adjoining one more `⟨m⟩` leaves `⟨m, m v⟩ ≅ ⟨1, v⟩`, so `a² + v b² = m`. Unless
-`b = 0`, in which case `m` is a square, this exhibits `(-1) ^ ((v - 1) / 2) v` as a value
-`X² - m Y²` of the norm form of `ℚ(√m)`. So is `ℓ v = k² - m`, and the product of the two values,
-divided by `v²`, is a value `(-1) ^ ((v - 1) / 2) ℓ = x² - m y²`. Clearing denominators
+`b = 0`, in which case `m` is a square, this exhibits `(-1) ^ ((v - 1) / 2) v` as a value of the
+form `X² - m Y²`. This is the norm form of the quadratic algebra `ℚ[T]/(T² - m)`, which is the field
+`ℚ(√m)` when `m` is not a square, so products of its values are values. Now `ℓ v = k² - m` is also a
+value, and the product of the two values, divided by `v²`, is a value
+`(-1) ^ ((v - 1) / 2) ℓ = x² - m y²`. Clearing denominators
 (`TauCeti.exists_int_sq_eq_mul_sq_add_mul_sq_of_rat`) gives the integer solution.
 
 For `ℓ = 1` and `v ≡ 3 (mod 4)` the equation reads `x² + z² = (k - 1) y²`; a solution other than
@@ -150,9 +152,10 @@ private theorem add_eq_add_of_mod_four_eq_three {M : Type*} [AddCommMonoid M]
     _ = (v • b + b) + d := by rw [h]; abel
     _ = v • a + (a + d) := by rw [hb]; abel
 
-/-- The last step of the odd case: if `X² - m Y² = ε v`, then `x² = m y² + ε ℓ z²` has a rational
-solution with `z = 1`. Here `m = k - ℓ` and `k² - m = ℓ v`, so this is the product of two values
-`X² - m Y²` and `k² - m · 1²` of the norm form of `ℚ(√m)`, divided by `v²`. -/
+/-- The last step of the odd case: for `v ≠ 0`, if `X² - m Y² = ε v`, then `x² = m y² + ε ℓ z²` has
+a rational solution with `z = 1`. Here `m = k - ℓ` and `k² - m = ℓ v`, so this is the product of two
+values `X² - m Y²` and `k² - m · 1²` of the norm form of the algebra `ℚ[T]/(T² - m)`, divided by
+`v²`. -/
 private theorem exists_brc_solution_of_sq_sub_mul_sq {k ℓ v ε X Y : ℚ} (hv : v ≠ 0)
     (hrel : k ^ 2 - (k - ℓ) = ℓ * v) (h : X ^ 2 - (k - ℓ) * Y ^ 2 = ε * v) :
     ∃ x y z : ℚ, ¬(x = 0 ∧ y = 0 ∧ z = 0) ∧ x ^ 2 = (k - ℓ) * y ^ 2 + ε * ℓ * z ^ 2 := by
@@ -160,8 +163,8 @@ private theorem exists_brc_solution_of_sq_sub_mul_sq {k ℓ v ε X Y : ℚ} (hv 
   field_simp
   linear_combination (k ^ 2 - (k - ℓ)) * h + ε * v * hrel
 
-/-- The case `v ≡ 1 (mod 4)` of the odd case: if `m a² + v b² = 1`, then `x² = m y² + ℓ z²` has a
-nonzero rational solution. -/
+/-- The case `v ≡ 1 (mod 4)` of the odd case: if `m a² + v b² = 1`, where `m = k - ℓ`,
+`k² - m = ℓ v` and `v ≠ 0`, then `x² = m y² + ℓ z²` has a nonzero rational solution. -/
 private theorem exists_brc_solution_of_add_eq_one {k ℓ v a b : ℚ} (hv : v ≠ 0)
     (hrel : k ^ 2 - (k - ℓ) = ℓ * v) (hab : (k - ℓ) * a ^ 2 + v * b ^ 2 = 1) :
     ∃ x y z : ℚ, ¬(x = 0 ∧ y = 0 ∧ z = 0) ∧ x ^ 2 = (k - ℓ) * y ^ 2 + 1 * ℓ * z ^ 2 := by
@@ -174,8 +177,8 @@ private theorem exists_brc_solution_of_add_eq_one {k ℓ v a b : ℚ} (hv : v �
     field_simp
     linear_combination -hab
 
-/-- The case `v ≡ 3 (mod 4)` of the odd case: if `a² + v b² = m`, then `x² = m y² - ℓ z²` has a
-nonzero rational solution. -/
+/-- The case `v ≡ 3 (mod 4)` of the odd case: if `a² + v b² = m`, where `m = k - ℓ`,
+`k² - m = ℓ v` and `v ≠ 0`, then `x² = m y² - ℓ z²` has a nonzero rational solution. -/
 private theorem exists_brc_solution_of_add_eq_sub {k ℓ v a b : ℚ} (hv : v ≠ 0)
     (hrel : k ^ 2 - (k - ℓ) = ℓ * v) (hab : a ^ 2 + v * b ^ 2 = k - ℓ) :
     ∃ x y z : ℚ, ¬(x = 0 ∧ y = 0 ∧ z = 0) ∧ x ^ 2 = (k - ℓ) * y ^ 2 + -1 * ℓ * z ^ 2 := by
