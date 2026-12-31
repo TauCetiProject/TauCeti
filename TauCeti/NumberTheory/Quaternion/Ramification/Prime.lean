@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Ramification of a rational quaternion algebra at a prime, from integer data
@@ -32,6 +33,9 @@ discriminant `D` of any explicit symbol algebra `ℍ[ℚ,a,b]` with integers `a`
 
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_iff_of_ne_two`: ramification at an odd prime in
   Legendre symbols.
+* `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two`: at an odd prime
+  `p`, `ℍ[ℚ,c,b]` with `c` an integer prime to `p` ramifies exactly when `v_p(b)` is odd and `c` is
+  not a square modulo `p`.
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_iff`: ramification at `2` by Serre's signs.
 * `TauCeti.QuaternionAlgebra.exists_pos_pos_isRamifiedAtPrime`: every rational prime ramifies in
   `ℍ[ℚ,a,b]` for some positive `a, b ∈ ℚˣ`.
@@ -58,6 +62,32 @@ theorem isRamifiedAtPrime_iff_of_ne_two {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) 
   rw [← Padic.coe_hilbertSymbol_pow_mul_intCast_pow_mul_intCast hp α β hm hn,
     isRamifiedAtPrime_def, Units.ext_iff, Units.val_neg, Units.val_one]
   congr! <;> ext <;> simp [ha, hb]
+
+/-- **Ramification against an integer prime to an odd prime.** For an odd prime `p` and an integer
+`c` prime to `p`, `ℍ[ℚ,c,b]` is ramified at `p` exactly when `v_p(b)` is odd and `c` is not a
+square modulo `p`. -/
+theorem isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two {p : ℕ} [Fact p.Prime] (hp : p ≠ 2)
+    {c : ℤ} (hc : ¬(p : ℤ) ∣ c) (ha : (a : ℚ) = c) :
+    IsRamifiedAtPrime a b p ↔ Odd (padicValRat p b) ∧ legendreSym p c = -1 := by
+  obtain ⟨v, hv⟩ := Padic.exists_eq_zpow_valuation_mul (p := p) (x := ((b : ℚ) : ℚ_[p]))
+    (by simp)
+  have hcu := PadicInt.isUnit_intCast_iff.2 hc
+  rw [isRamifiedAtPrime_def, Padic.hilbertSymbol_formula_of_ne_two hp (α := 0) (u := hcu.unit)
+    (v := v) (by simp [ha]) (by simpa using hv)]
+  -- Only the factor `(c / p) ^ v_p(b)` survives; it is a sign with value `legendreSym p c`.
+  have hs : (((quadraticChar (ZMod p)).toUnitHom
+      (Units.map (PadicInt.toZMod (p := p) : ℤ_[p] →* ZMod p) hcu.unit) : ℤˣ) : ℤ) =
+      legendreSym p c := by
+    simp [legendreSym]
+  generalize (quadraticChar (ZMod p)).toUnitHom
+      (Units.map (PadicInt.toZMod (p := p) : ℤ_[p] →* ZMod p) hcu.unit) = s at hs
+  rw [← hs]
+  simp only [zero_mul, zpow_zero, one_mul, mul_one]
+  rcases Int.units_eq_one_or s with rfl | rfl
+  · simp
+  · rcases Int.even_or_odd (padicValRat p b) with he | ho
+    · simp [he.neg_one_zpow, Int.not_odd_iff_even.2 he]
+    · simp [ho.neg_one_zpow, ho]
 
 /-- **Ramification at `2`.** If `a = 2 ^ α m` and `b = 2 ^ β n` with odd integers `m` and `n`, then
 `ℍ[ℚ,a,b]` is ramified at `2` exactly when `(m - 1)/2 · (n - 1)/2 + α (n² - 1)/8 + β (m² - 1)/8`
