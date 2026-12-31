@@ -33,9 +33,10 @@ public section
 open MeasureTheory
 open scoped ENNReal NNReal
 
-/-- The factors in the Khintchine–Maurey inequality at the moment `2q`: the lattice concavity
-constant of a space of cotype `q ≥ 1` times the moment multiplier of real signs from `2` to `2q` is
-at most `5 √q`. -/
+/-- The numerical factors in the Khintchine–Maurey inequality at the moment `2q`, for `q ≥ 1`. The
+factor `q ^ (1 / q) * lorentzEmbeddingConstant q (2 * q)`, which multiplies the cotype `q` constant
+in the `2q`-concavity bound of a Banach lattice, times the moment multiplier of real signs from `2`
+to `2q` is at most `5 √q`. The cotype constant itself is not included. -/
 theorem TauCeti.rpow_mul_lorentzEmbeddingConstant_mul_bestSignConstant_le {q : ℝ} (hq : 1 ≤ q) :
     q ^ (1 / q) * lorentzEmbeddingConstant q (2 * q) * bestSignConstant (2 * q) 2 ≤ 5 * √q := by
   have hk : (bestSignConstant (2 * q) 2 : ℝ) ≤ √(2 * q) := by

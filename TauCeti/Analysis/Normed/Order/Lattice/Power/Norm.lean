@@ -12,14 +12,17 @@ import TauCeti.Analysis.Normed.Order.Lattice.Basic
 /-!
 # The norm of a lattice `ℓᵖ` sum
 
-`TauCeti.latticePowerENorm p x` is the norm of the lattice `ℓᵖ` sum `(∑ i, |xᵢ| ^ p) ^ (1 / p)` of
-a finite family in a normed lattice, as an extended nonnegative number. For `p = 2` it is the norm
-of the lattice square function. The lattice sum is given by the predicate `TauCeti.LatticePower`;
-if a family has no lattice sum, which cannot happen in a Banach lattice, the value is zero.
+`TauCeti.latticePowerENorm p x` is the norm of the lattice `ℓᵖ` sum of a finite family in a normed
+lattice, as an extended nonnegative number. The lattice sum is given by the predicate
+`TauCeti.LatticePower`. It is `(∑ i, |xᵢ| ^ p) ^ (1 / p)` for `1 ≤ p < ∞` and `⨆ i, |xᵢ|` at
+`p = ∞`. For `p < 1` it is, by convention, the `ℓ¹` sum `∑ i, |xᵢ|` and not the quasi-norm
+expression. For `p = 2` the value is the norm of the lattice square function. If a family has no
+lattice sum, which cannot happen in a Banach lattice, the value is zero.
 
-In a Banach lattice it is a norm on the space of families: it is finite, vanishes only at zero, is
-homogeneous and satisfies the triangle inequality. It depends only on the absolute values of the
-vectors and is monotone in them. On the real line it is the `ℓᵖ` norm, for `1 ≤ p`.
+In a Banach lattice it is a norm on the space of families, for every `p` with this convention below
+one: it is finite, vanishes only at zero, is homogeneous and satisfies the triangle inequality. It
+depends only on the absolute values of the vectors and is monotone in them. On the real line it is
+the `ℓᵖ` norm, for `1 ≤ p`.
 
 ## References
 
@@ -37,7 +40,9 @@ variable {ι E : Type*} [Fintype ι] {p : ℝ≥0∞}
 
 /-- The norm of the lattice `ℓᵖ` sum of a finite family, as an extended nonnegative number. In a
 Banach lattice this is `‖y‖ₑ` for the unique `y` with `LatticePower p x y`
-(`TauCeti.LatticePower.latticePowerENorm_eq`). It is zero if the family has no lattice sum. -/
+(`TauCeti.LatticePower.latticePowerENorm_eq`). Here `y` is `(∑ i, |xᵢ| ^ p) ^ (1 / p)` for
+`1 ≤ p < ∞`, it is `⨆ i, |xᵢ|` at `p = ∞`, and for `p < 1` it is, by convention, the `ℓ¹` sum
+`∑ i, |xᵢ|`. The value is zero if the family has no lattice sum. -/
 def latticePowerENorm [AddCommMonoid E] [Module ℝ E] [PartialOrder E] [ENorm E] (p : ℝ≥0∞)
     (x : ι → E) : ℝ≥0∞ :=
   ⨆ (y : E) (_ : LatticePower p x y), ‖y‖ₑ
@@ -124,7 +129,8 @@ theorem latticePowerENorm_const_smul (c : ℝ) (x : ι → E) :
   simp
 
 /-- **Minkowski's inequality.** In a Banach lattice, the norm of the lattice `ℓᵖ` sum satisfies
-the triangle inequality, for every exponent `p`. -/
+the triangle inequality, for every exponent `p`. For `p < 1` this is the triangle inequality for the
+norm of `∑ i, |xᵢ|`, by the convention for lattice `ℓᵖ` sums below one. -/
 theorem latticePowerENorm_add_le (x x' : ι → E) :
     latticePowerENorm p (x + x') ≤ latticePowerENorm p x + latticePowerENorm p x' := by
   obtain ⟨y, hy, -⟩ := existsUnique_latticePower p x

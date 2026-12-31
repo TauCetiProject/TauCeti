@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.SquareFunction.MomentBound
 public import TauCeti.Probability.RandomSums.SquareFunction.Lp
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.Probability.RandomSums.MomentBound.SecondMoment
 
 /-!
 # Square bounds and families between Lᵖ spaces
@@ -316,7 +316,9 @@ theorem squareFunctionBound_le_mul_familyBound_mul (h0 : ∫ z, z ∂ρ = 0)
           Pi.zero_apply])]
     exact bot_le
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  exact squareBound_le_mul_familyBound_mul (hb.memLp_id_of_integral_norm_sq_eq_one h2 hp0) hp0
+  have hL2 : MemLp id 2 ρ :=
+    aestronglyMeasurable_id.memLp_two_of_integral_norm_sq_ne_zero (h2.trans_ne one_ne_zero)
+  exact squareBound_le_mul_familyBound_mul (hb.memLp_id hL2 hp0) hp0
     (fun x ↦ lawNorm_le_mul_squareFunctionNorm hp h0 h2 (by simpa only [max_self] using hb) x)
     (fun y ↦ squareFunctionNorm_le_mul_lawNorm hq h0 h2 (by simpa only [min_self] using ha) y)
 

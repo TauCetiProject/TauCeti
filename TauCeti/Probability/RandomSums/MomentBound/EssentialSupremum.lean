@@ -56,9 +56,7 @@ theorem _root_.MeasureTheory.MemLp.exists_momentBound_top_iff (hν : MemLp id p 
   obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq
   refine ⟨?_, ?_⟩
   · rintro ⟨K, hK⟩
-    have hνtop : MemLp id ∞ ν :=
-      memLp_iff_eLpNorm_of_isFiniteMeasure.2 (hK.eLpNorm_id_le.trans_lt
-        (ENNReal.mul_lt_top ENNReal.coe_lt_top hν.eLpNorm_lt_top))
+    have hνtop : MemLp id ∞ ν := hK.memLp_id hν ENNReal.top_ne_zero
     have hν₂ : MemLp id 2 ν := hνtop.mono_exponent le_top
     by_contra hp
     let s := max p 2

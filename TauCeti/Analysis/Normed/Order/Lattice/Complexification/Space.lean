@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Order.Lattice.Complexification.Basic
+public import TauCeti.Analysis.Normed.Order.Lattice.Power.Norm
 import TauCeti.Analysis.Normed.Order.Lattice.Basic
 import TauCeti.Algebra.Order.Module.Lattice
 import Mathlib.Analysis.Normed.Module.Normalize
@@ -35,7 +36,7 @@ Gaussian norms. The comparison with the Taylor norm gives completeness.
 
 public noncomputable section
 
-open scoped ComplexConjugate Real
+open scoped ComplexConjugate ENNReal Real
 
 namespace TauCeti
 
@@ -142,6 +143,12 @@ theorem modulus_eq_zero_iff {z : Z} : L.modulus z = 0 ↔ z = 0 := by
 
 @[simp]
 theorem modulus_zero : L.modulus 0 = 0 := L.modulus_eq_zero_iff.mpr rfl
+
+/-- The norm of the lattice `ℓᵖ` sum of the moduli vanishes only for the zero family. -/
+theorem latticePowerENorm_modulus_eq_zero_iff [IsOrderedAddMonoid E] [HasSolidNorm E]
+    [IsOrderedModule ℝ E] [CompleteSpace E] {ι : Type*} [Fintype ι] {p : ℝ≥0∞} {x : ι → Z} :
+    latticePowerENorm p (fun i ↦ L.modulus (x i)) = 0 ↔ x = 0 := by
+  simp [funext_iff]
 
 /-- The modulus is the least upper bound of the real parts of the multiples by scalars in the
 closed unit disc. -/

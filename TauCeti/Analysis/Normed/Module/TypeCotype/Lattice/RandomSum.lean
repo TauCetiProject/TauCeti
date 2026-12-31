@@ -15,6 +15,7 @@ public import TauCeti.Probability.RandomSums.MomentBound.Basic
 import TauCeti.Analysis.Normed.Module.TypeCotype.Lattice.KhintchineMaurey
 import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Lattice
 import TauCeti.Analysis.Normed.Order.Lattice.Power.Synthesis
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.RandomSums.MomentBound.Complex
 import TauCeti.Probability.RandomSums.MomentBound.Real
 import TauCeti.Probability.RandomSums.MomentBound.SecondMoment
@@ -43,6 +44,10 @@ moments up to `2q`. The complex case has the constants of the real case.
 Consequently, for signs, phases and standard Gaussian coefficients, the random norm of any positive
 order dominates the norm of the square function up to a constant, and in a lattice of finite cotype
 the random norm of any finite order is dominated by it.
+
+In an inner product space, with the norm in place of the absolute value, the square function of a
+family is exactly the second moment of the random sum
+(`TauCeti.latticePowerENorm_two_norm_eq_lawNorm`).
 
 ## References
 
@@ -81,12 +86,6 @@ private theorem eLpNorm_sum_smul_le_mul_ofReal_norm (h0 : ∫ z, z ∂ν = 0)
   rw [PiLp.norm_eq_of_L2, ← lawNorm_two_eq_ofReal_sqrt h0 h2, ← lawNorm_def]
   exact hb.lawNorm_le c
 
-private theorem integrable_eval_of_integral_norm_sq (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (i : ι) :
-    Integrable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ ↦ ν) := by
-  have hL2 : MemLp id 2 ν := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
-    (Integrable.of_integral_ne_zero (h2.trans_ne one_ne_zero))
-  exact integrable_eval (hL2.integrable one_le_two)
-
 /-- The cotype constant may be infinite in an estimate whose other factors are nonzero. -/
 private theorem le_mul_cot_mul_of_forall {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     {μ : Measure 𝕜} {s k T U : ℝ≥0∞} (hk : k ≠ 0) (hU : U ≠ 0)
@@ -103,7 +102,10 @@ private theorem concavityConst_mul_ne_zero (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (
   have hq0 : 0 < q := zero_lt_one.trans_le hq
   have hL := lorentzEmbeddingConstant_pos hq0 hqr (hq.trans_lt hqr)
   refine mul_ne_zero (ENNReal.ofReal_pos.2 (by positivity)).ne' (ENNReal.coe_ne_zero.2 ?_)
-  exact hb.ne_zero_of_integral_norm_sq_eq_one h2 (ENNReal.ofReal_pos.2 (hq0.trans hqr)).ne'
+  -- A law with vanishing `r`-th moment is concentrated at zero.
+  refine hb.ne_zero fun h ↦ one_ne_zero (h2.symm.trans (integral_eq_zero_of_ae ?_))
+  exact ((eLpNorm_eq_zero_iff (ENNReal.ofReal_pos.2 (hq0.trans hqr)).ne').1 h).mono fun z hz ↦ by
+    simp [show z = 0 from hz]
 
 private theorem ofReal_concavityConst_mul_bestSignConstant_le (hq : 1 ≤ q) :
     ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q (2 * q)) * bestSignConstant (2 * q) 2 ≤
@@ -124,6 +126,42 @@ private theorem exists_lt_le_ofReal (q : ℝ) {p : ℝ≥0∞} (hp : p ≠ ∞) 
   ⟨max (q + 1) p.toReal, (lt_add_one q).trans_le (le_max_left _ _),
     (ENNReal.ofReal_toReal hp).ge.trans (ENNReal.ofReal_le_ofReal (le_max_right _ _))⟩
 
+section Exponent
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p s : ℝ≥0∞}
+
+/-- An upper bound by the first moment gives one by every moment of order `p ≥ s`, if the first
+moments of random sums in `X` are bounded by a multiple of their `s`-th moments. -/
+private theorem le_mul_lawNorm_of_le_mul_lawNorm_one {K : ℝ≥0} (hK : MomentBound ν X 1 s K)
+    (hsp : s ≤ p) {Q : ℝ≥0∞} {x : ι → X} (h : Q ≤ a * ν.lawNorm 1 x) :
+    Q ≤ (a * K : ℝ≥0) * ν.lawNorm p x := by
+  calc Q ≤ a * (K * ν.lawNorm p x) := by
+        refine h.trans ?_
+        gcongr
+        exact (hK.lawNorm_le x).trans (by gcongr; exact lawNorm_mono_exponent hsp x)
+    _ = (a * K : ℝ≥0) * ν.lawNorm p x := by push_cast; ring
+
+/-- An upper bound for the moments of order `s` gives one with a finite constant for the moments of
+order `p ≤ s`. -/
+private theorem exists_lawNorm_le_mul_of_lawNorm_le (hps : p ≤ s) {A : ℝ≥0∞} (hA : A ≠ ∞)
+    {Q : ∀ {n : ℕ}, (Fin n → X) → ℝ≥0∞} (h : ∀ {n : ℕ} (x : Fin n → X), ν.lawNorm s x ≤ A * Q x) :
+    ∃ C : ℝ≥0, ∀ (n : ℕ) (x : Fin n → X), ν.lawNorm p x ≤ C * Q x := by
+  refine ⟨A.toNNReal, fun n x ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal hA]
+  exact (lawNorm_mono_exponent hps x).trans (h x)
+
+end Exponent
+
+/-- In an inner product space, with the norm in place of the absolute value, the lattice square
+function of a finite family is the second moment of its random sum, for every centred probability
+law of second absolute moment one. -/
+theorem latticePowerENorm_two_norm_eq_lawNorm {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (x : ι → H) :
+    latticePowerENorm 2 (fun i ↦ ‖x i‖) = ν.lawNorm 2 x := by
+  rw [latticePowerENorm_eq_ofReal_norm_toLp one_le_two, lawNorm_two_eq_ofReal_sqrt h0 h2,
+    PiLp.norm_eq_of_L2]
+  simp only [norm_norm]
+
 end Scalar
 
 variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
@@ -141,9 +179,11 @@ theorem latticePowerENorm_two_le_mul_lawNorm_one (h0 : ∫ z, z ∂ν = 0) (h2 :
     (ha : MomentBound ν ℝ 2 1 a) (x : ι → E) :
     latticePowerENorm 2 x ≤ a * ν.lawNorm 1 x := by
   obtain ⟨u, hu, -⟩ := existsUnique_latticePower 2 x
+  have hL2 : MemLp id 2 ν :=
+    aestronglyMeasurable_id.memLp_two_of_integral_norm_sq_ne_zero (h2.trans_ne one_ne_zero)
   rw [hu.latticePowerENorm_eq, lawNorm_def]
-  exact hu.eNorm_le_mul_eLpNorm_one_sum_smul one_le_two (integrable_eval_of_integral_norm_sq h2)
-    (ofReal_norm_toLp_two_le h0 h2 ha)
+  exact hu.eNorm_le_mul_eLpNorm_one_sum_smul one_le_two
+    (fun _ ↦ integrable_eval (hL2.integrable one_le_two)) (ofReal_norm_toLp_two_le h0 h2 ha)
 
 /-- **Lower Khintchine–Maurey inequality for real signs.** The norm of the lattice square function
 in a real Banach lattice is at most `bestSignConstant 2 1` times the first moment of the random sum
@@ -173,7 +213,7 @@ theorem lawNorm_le_mul_cot_mul_latticePowerENorm_two (h0 : ∫ z, z ∂ν = 0)
   obtain ⟨u, hu, -⟩ := existsUnique_latticePower 2 x
   rw [hu.latticePowerENorm_eq, lawNorm_def]
   exact (hu.eLpNorm_sum_smul_le_of_cot_le one_le_two hμ hq hqr hC
-    (fun i ↦ (integrable_eval_of_integral_norm_sq h2 i).aestronglyMeasurable)
+    (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable)
     (eLpNorm_sum_smul_le_mul_ofReal_norm h0 h2 hb)).trans_eq (by ring)
 
 /-- **Upper Khintchine–Maurey inequality for real signs.** In a real Banach lattice of cotype `q`,
@@ -202,14 +242,9 @@ theorem exists_latticePowerENorm_two_le_mul_lawNorm (hν : ν.IsUnitLaw ∨ ν.I
     simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := ℝ) hν one_pos two_pos
   have hE : MomentBound ν E 1 (.ofReal p') (kahaneConst p' 1) := by
     simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := E) hν hp' one_pos
-  refine ⟨kahaneConst 1 2 * kahaneConst p' 1, fun n x ↦ ?_⟩
-  calc latticePowerENorm 2 x ≤ kahaneConst 1 2 * ν.lawNorm 1 x :=
-        latticePowerENorm_two_le_mul_lawNorm_one (hν.elim (·.integral_id) (·.integral_id))
-          (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) ha x
-    _ ≤ kahaneConst 1 2 * (kahaneConst p' 1 * ν.lawNorm p x) := by
-        gcongr
-        exact (hE.lawNorm_le x).trans (by gcongr; exact lawNorm_mono_exponent hpp' x)
-    _ = _ := by push_cast; ring
+  exact ⟨_, fun n x ↦ le_mul_lawNorm_of_le_mul_lawNorm_one hE hpp'
+    (latticePowerENorm_two_le_mul_lawNorm_one (hν.elim (·.integral_id) (·.integral_id))
+      (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) ha x)⟩
 
 /-- In a real Banach lattice of finite cotype, for real signs or standard real Gaussians and every
 moment of finite order, the random norm is at most a constant times the norm of the lattice square
@@ -223,26 +258,16 @@ theorem exists_lawNorm_le_mul_latticePowerENorm_two (hν : ν.IsUnitLaw ∨ ν.I
   have hb : MomentBound ν ℝ (.ofReal r) 2 (kahaneConst 2 r) := by
     simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := ℝ) hν two_pos
       (by linarith : 0 < r)
-  refine ⟨(ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) * kahaneConst 2 r *
-    cot E μ (.ofReal q) (.ofReal q)).toNNReal, fun n x ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal (by finiteness)]
-  exact (lawNorm_mono_exponent hpr x).trans
+  exact exists_lawNorm_le_mul_of_lawNorm_le hpr (by finiteness)
     (lawNorm_le_mul_cot_mul_latticePowerENorm_two (hν.elim (·.integral_id) (·.integral_id))
-      (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) hμ hq hqr hb x)
+      (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) hμ hq hqr hb)
 
 end Real
 
 namespace LatticeComplexification
 
 variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z] (L : LatticeComplexification E Z)
-  {μ ν : Measure ℂ}
-
-/-- The norm of the lattice `ℓᵖ` sum of the moduli vanishes only for the zero family. -/
-theorem latticePowerENorm_modulus_eq_zero_iff {p : ℝ≥0∞} {x : ι → Z} :
-    latticePowerENorm p (fun i ↦ L.modulus (x i)) = 0 ↔ x = 0 := by
-  simp [funext_iff]
-
-variable [IsProbabilityMeasure ν]
+  {μ ν : Measure ℂ} [IsProbabilityMeasure ν]
 
 /-- **Lower Khintchine–Maurey inequality, complex case.** For a centred probability law of second
 absolute moment one, the norm of the lattice square function of the moduli in a complex Banach
@@ -252,9 +277,11 @@ theorem latticePowerENorm_two_modulus_le_mul_lawNorm_one (h0 : ∫ z, z ∂ν = 
     (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (ha : MomentBound ν ℂ 2 1 a) (x : ι → Z) :
     latticePowerENorm 2 (fun i ↦ L.modulus (x i)) ≤ a * ν.lawNorm 1 x := by
   obtain ⟨u, hu, -⟩ := existsUnique_latticePower 2 fun i ↦ L.modulus (x i)
+  have hL2 : MemLp id 2 ν :=
+    aestronglyMeasurable_id.memLp_two_of_integral_norm_sq_ne_zero (h2.trans_ne one_ne_zero)
   rw [hu.latticePowerENorm_eq, lawNorm_def]
-  exact L.eNorm_le_mul_eLpNorm_one_sum_smul hu one_le_two (integrable_eval_of_integral_norm_sq h2)
-    (ofReal_norm_toLp_two_le h0 h2 ha)
+  exact L.eNorm_le_mul_eLpNorm_one_sum_smul hu one_le_two
+    (fun _ ↦ integrable_eval (hL2.integrable one_le_two)) (ofReal_norm_toLp_two_le h0 h2 ha)
 
 /-- **Lower Khintchine–Maurey inequality for phases.** The norm of the lattice square function of
 the moduli in a complex Banach lattice is at most `bestSignConstant 2 1` times the first moment of
@@ -285,7 +312,7 @@ theorem lawNorm_le_mul_cot_mul_latticePowerENorm_two_modulus (h0 : ∫ z, z ∂�
   obtain ⟨u, hu, -⟩ := existsUnique_latticePower 2 fun i ↦ L.modulus (x i)
   rw [hu.latticePowerENorm_eq, lawNorm_def]
   exact (L.eLpNorm_sum_smul_le_of_cot_le hu one_le_two hμ hq hqr hC
-    (fun i ↦ (integrable_eval_of_integral_norm_sq h2 i).aestronglyMeasurable)
+    (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable)
     (eLpNorm_sum_smul_le_mul_ofReal_norm h0 h2 hb)).trans_eq (by ring)
 
 /-- **Upper Khintchine–Maurey inequality for phases.** In a complex Banach lattice of cotype `q`,
@@ -316,15 +343,9 @@ theorem exists_latticePowerENorm_two_modulus_le_mul_lawNorm
       le_rfl⟩
   obtain ⟨K, hK⟩ : ∃ K, MomentBound ν Z 1 (.ofReal p') K := ⟨_, by
     simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := Z) (q := 1) hν hp' le_rfl⟩
-  refine ⟨a * K, fun n x ↦ ?_⟩
-  calc latticePowerENorm 2 (fun i ↦ L.modulus (x i)) ≤ a * ν.lawNorm 1 x :=
-        L.latticePowerENorm_two_modulus_le_mul_lawNorm_one
-          (hν.elim (·.integral_id) (·.integral_id))
-          (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) ha x
-    _ ≤ a * (K * ν.lawNorm p x) := by
-        gcongr
-        exact (hK.lawNorm_le x).trans (by gcongr; exact lawNorm_mono_exponent hpp' x)
-    _ = (a * K : ℝ≥0) * ν.lawNorm p x := by push_cast; ring
+  exact ⟨_, fun n x ↦ le_mul_lawNorm_of_le_mul_lawNorm_one hK hpp'
+    (L.latticePowerENorm_two_modulus_le_mul_lawNorm_one (hν.elim (·.integral_id) (·.integral_id))
+      (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) ha x)⟩
 
 /-- In a complex Banach lattice of finite cotype, for uniform phases or standard complex Gaussians
 and every moment of finite order, the random norm is at most a constant times the norm of the
@@ -339,14 +360,11 @@ theorem exists_lawNorm_le_mul_latticePowerENorm_two_modulus
   have hb : MomentBound ν ℂ (.ofReal r) 2 (4 * kahaneConst 1 r * kahaneConst 2 1) := by
     simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := ℂ) (q := r) hν two_pos
       le_rfl
-  refine ⟨(ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) *
-    (4 * kahaneConst 1 r * kahaneConst 2 1 : ℝ≥0) *
-      cot Z μ (.ofReal q) (.ofReal q)).toNNReal, fun n x ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal (by finiteness)]
-  exact (lawNorm_mono_exponent hpr x).trans
+  exact exists_lawNorm_le_mul_of_lawNorm_le hpr (by finiteness)
+    (Q := fun {_} x ↦ latticePowerENorm 2 fun i ↦ L.modulus (x i))
     (L.lawNorm_le_mul_cot_mul_latticePowerENorm_two_modulus
       (hν.elim (·.integral_id) (·.integral_id))
-      (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) hμ hq hqr hb x)
+      (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) hμ hq hqr hb)
 
 end LatticeComplexification
 

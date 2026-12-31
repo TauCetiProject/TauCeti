@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Lattice.RandomSum
 public import TauCeti.Analysis.Normed.Operator.RBounded.SquareFunction
-import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
 /-!
 # Square bounds between Banach lattices
@@ -18,7 +17,10 @@ For operators between Banach lattices, `TauCeti.RBounded.latticeSquareBound` is 
 for all finite families of operators `Tᵢ` in the given set, repetitions allowed, and of vectors
 `xᵢ`. The absolute values are taken with respect to two given maps into real normed lattices: the
 absolute value itself for real Banach lattices, and the modulus of a
-`TauCeti.LatticeComplexification` for complex ones.
+`TauCeti.LatticeComplexification` for complex ones. In both cases a constant, possibly infinite,
+bounds `latticeSquareBound` if and only if it passes all these finite tests
+(`TauCeti.RBounded.latticeSquareBound_abs_le_iff`,
+`TauCeti.RBounded.latticeSquareBound_modulus_le_iff`).
 
 The square bound is compared with the bound `TauCeti.RBounded.familyBound` of random sums with
 independent coefficients: real signs over `ℝ` and uniform phases over `ℂ`. Let `C(q, X)` denote the
@@ -32,8 +34,9 @@ scalars, and let `K = 5 √q * bestSignConstant 2 1`.
 
 Each estimate needs finite cotype of one lattice only. If both lattices have finite cotype, then
 square boundedness is equivalent to boundedness of the family for signs or phases and for standard
-Gaussian coefficients, for all finite nonzero moments. For operators on the real line and second
-moments, the square bound and the random bound are equal.
+Gaussian coefficients, for all finite nonzero moments. For operators between inner product spaces,
+with the norm in place of the absolute value, and second moments, the square bound and the random
+bound are equal. This includes operators on the real line.
 
 ## References
 
@@ -70,6 +73,14 @@ theorem latticeSquareBound_def : latticeSquareBound mX mY S =
       latticePowerENorm 2 (fun i ↦ mY (T i (x i))) / latticePowerENorm 2 fun i ↦ mX (x i) := by
   rw [latticeSquareBound, squareBound_def]
 
+/-- Every finite test ratio is at most the lattice square bound. -/
+theorem div_le_latticeSquareBound {k : ℕ} {T : Fin k → X →L[𝕜] Y} (hT : ∀ i, T i ∈ S)
+    (x : Fin k → X) :
+    latticePowerENorm 2 (fun i ↦ mY (T i (x i))) / latticePowerENorm 2 (fun i ↦ mX (x i)) ≤
+      latticeSquareBound mX mY S :=
+  div_le_squareBound (QX := fun {_} x ↦ latticePowerENorm 2 fun i ↦ mX (x i))
+    (QY := fun {_} y ↦ latticePowerENorm 2 fun i ↦ mY (y i)) hT x
+
 /-- A constant passing every finite test bounds the lattice square bound. -/
 theorem latticeSquareBound_le_of_forall {C : ℝ≥0∞}
     (h : ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y), (∀ i, T i ∈ S) → ∀ x : Fin k → X,
@@ -88,6 +99,21 @@ theorem latticePowerENorm_le_latticeSquareBound_mul {k : ℕ} {T : Fin k → X �
   le_squareBound_mul (QX := fun {_} x ↦ latticePowerENorm 2 fun i ↦ mX (x i))
     (QY := fun {_} y ↦ latticePowerENorm 2 fun i ↦ mY (y i)) hT x (latticePowerENorm_ne_top _) hzero
 
+/-- If a vanishing input square function forces a vanishing output square function, then a constant
+bounds the lattice square bound exactly when it passes every finite test. The constant may be
+infinite. For the absolute value and the modulus of Banach lattices this condition holds, see
+`latticeSquareBound_abs_le_iff` and `latticeSquareBound_modulus_le_iff`. -/
+theorem latticeSquareBound_le_iff {C : ℝ≥0∞}
+    (hzero : ∀ {k : ℕ} (T : Fin k → X →L[𝕜] Y), (∀ i, T i ∈ S) → ∀ x : Fin k → X,
+      latticePowerENorm 2 (fun i ↦ mX (x i)) = 0 →
+        latticePowerENorm 2 (fun i ↦ mY (T i (x i))) = 0) :
+    latticeSquareBound mX mY S ≤ C ↔
+      ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y), (∀ i, T i ∈ S) → ∀ x : Fin k → X,
+        latticePowerENorm 2 (fun i ↦ mY (T i (x i))) ≤ C * latticePowerENorm 2 fun i ↦ mX (x i) :=
+  squareBound_le_iff (QX := fun {_} x ↦ latticePowerENorm 2 fun i ↦ mX (x i))
+    (QY := fun {_} y ↦ latticePowerENorm 2 fun i ↦ mY (y i)) (fun _ ↦ latticePowerENorm_ne_top _)
+    hzero
+
 /-- Enlarging the operator family increases the lattice square bound. -/
 @[gcongr]
 theorem latticeSquareBound_mono (h : S ⊆ S') :
@@ -104,6 +130,28 @@ theorem latticeSquareBound_empty :
 
 end Definition
 
+section InnerProduct
+
+variable {𝕜 H K : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+
+/-- For operators between real or complex inner product spaces, with the norm in place of the
+absolute value, the lattice square bound equals the random bound at second moments, for every
+centred coefficient law of second absolute moment one. -/
+theorem latticeSquareBound_norm_eq_familyBound_two (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
+    (S : Set (H →L[𝕜] K)) :
+    latticeSquareBound (fun x : H ↦ ‖x‖) (fun y : K ↦ ‖y‖) S = familyBound ν 2 2 S := by
+  simp only [latticeSquareBound_def, familyBound_def, latticePowerENorm_two_norm_eq_lawNorm h0 h2]
+
+/-- For operators on the real line, the lattice square bound equals the random bound at second
+moments, for every centred coefficient law of second absolute moment one. -/
+theorem latticeSquareBound_abs_eq_familyBound_two {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (S : Set (ℝ →L[ℝ] ℝ)) :
+    latticeSquareBound (abs : ℝ → ℝ) (abs : ℝ → ℝ) S = familyBound ν 2 2 S := by
+  simpa only [Real.norm_eq_abs] using latticeSquareBound_norm_eq_familyBound_two h0 h2 S
+
+end InnerProduct
+
 variable {E F : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
   [NormedSpace ℝ E] [IsOrderedModule ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [Lattice F]
   [IsOrderedAddMonoid F] [HasSolidNorm F] [NormedSpace ℝ F] [IsOrderedModule ℝ F] [CompleteSpace F]
@@ -113,9 +161,19 @@ section Real
 
 variable {μ ν : Measure ℝ} [IsProbabilityMeasure ν] {S : Set (E →L[ℝ] F)}
 
-private theorem latticePowerENorm_abs_eq_zero {n : ℕ} {x : Fin n → E}
-    (h : latticePowerENorm 2 (fun i ↦ |x i|) = 0) : x = 0 := by
-  simpa only [latticePowerENorm_abs, latticePowerENorm_eq_zero_iff] using h
+omit [HasSolidNorm F] [CompleteSpace F] in
+/-- In real Banach lattices, a constant bounds the lattice square bound exactly when it passes every
+finite test. The constant may be infinite, and the output lattice need not be complete. The absolute
+values are omitted from the tests, since they do not change the square functions. -/
+theorem latticeSquareBound_abs_le_iff {C : ℝ≥0∞} :
+    latticeSquareBound (abs : E → E) (abs : F → F) S ≤ C ↔
+      ∀ (k : ℕ) (T : Fin k → E →L[ℝ] F), (∀ i, T i ∈ S) → ∀ x : Fin k → E,
+        latticePowerENorm 2 (fun i ↦ T i (x i)) ≤ C * latticePowerENorm 2 x := by
+  rw [latticeSquareBound_le_iff]
+  · simp only [latticePowerENorm_abs]
+  · intro k T _ x hx
+    obtain rfl : x = 0 := by simpa using hx
+    simp [← Pi.zero_def]
 
 section Cotype
 
@@ -154,7 +212,7 @@ theorem familyBound_le_mul_cot_mul_latticeSquareBound_abs (hν : ν.IsUnitLaw)
     (QX := fun {_} x ↦ latticePowerENorm 2 fun i ↦ |x i|)
     (QY := fun {_} y ↦ latticePowerENorm 2 fun i ↦ |y i|)
     (a := ENNReal.ofReal (5 * √q) * cot F μ (.ofReal q) (.ofReal q)) (b := bestSignConstant 2 1)
-    latticePowerENorm_abs_eq_zero (fun x ↦ ?_) fun y ↦ ?_).trans_eq
+    (fun {_ _} h ↦ by simpa using h) (fun x ↦ ?_) fun y ↦ ?_).trans_eq
       (by rw [latticeSquareBound]; ring) <;> rw [latticePowerENorm_abs]
   · exact latticePowerENorm_two_le_bestSignConstant_mul_lawNorm_one hν x
   · exact lawNorm_le_five_mul_sqrt_mul_cot_mul_latticePowerENorm_two hν hμ hq le_rfl y
@@ -175,22 +233,11 @@ theorem latticeSquareBound_abs_lt_top_iff_familyBound_lt_top
   obtain ⟨c, hc⟩ := exists_lawNorm_le_mul_latticePowerENorm_two (E := F) hν hμ hq' hF hs'
   obtain ⟨d, hd⟩ := exists_latticePowerENorm_two_le_mul_lawNorm (E := E) hν hp
   refine squareBound_lt_top_iff_familyBound_lt_top (a := a) (b := b) (c := c) (d := d)
-    (hν.elim (·.memLp_id p) (·.memLp_id hp')) hp latticePowerENorm_abs_eq_zero
+    (hν.elim (·.memLp_id p) (·.memLp_id hp')) hp (fun {_ _} h ↦ by simpa using h)
     (fun x ↦ ?_) (fun y ↦ ?_) (fun x ↦ ?_) (fun y ↦ ?_) <;> rw [latticePowerENorm_abs]
   exacts [hb _ x, ha _ y, hd _ x, hc _ y]
 
 end Cotype
-
-/-- For operators on the real line, the lattice square bound equals the random bound at second
-moments, for every centred coefficient law of second absolute moment one. -/
-theorem latticeSquareBound_abs_eq_familyBound_two (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    (S : Set (ℝ →L[ℝ] ℝ)) :
-    latticeSquareBound (abs : ℝ → ℝ) (abs : ℝ → ℝ) S = familyBound ν 2 2 S := by
-  have h {n : ℕ} (x : Fin n → ℝ) : latticePowerENorm 2 (fun i ↦ |x i|) = lawNorm ν 2 x := by
-    rw [latticePowerENorm_abs, latticePowerENorm_eq_ofReal_norm_toLp one_le_two,
-      lawNorm_two_eq_ofReal_sqrt h0 h2, PiLp.norm_eq_of_L2]
-  rw [latticeSquareBound_def, familyBound_def]
-  simp only [h]
 
 end Real
 
@@ -198,7 +245,22 @@ section Complex
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
   [NormedSpace ℂ W] (L : LatticeComplexification E V) (M : LatticeComplexification F W)
-  {μ ν : Measure ℂ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {S : Set (V →L[ℂ] W)}
+  {μ ν : Measure ℂ} {S : Set (V →L[ℂ] W)}
+
+omit [IsOrderedAddMonoid F] [HasSolidNorm F] [IsOrderedModule ℝ F] [CompleteSpace F] in
+/-- In complex Banach lattices, a constant bounds the lattice square bound of the moduli exactly
+when it passes every finite test. The constant may be infinite, and the output lattice need not be
+complete. -/
+theorem latticeSquareBound_modulus_le_iff {C : ℝ≥0∞} :
+    latticeSquareBound L.modulus M.modulus S ≤ C ↔
+      ∀ (k : ℕ) (T : Fin k → V →L[ℂ] W), (∀ i, T i ∈ S) → ∀ x : Fin k → V,
+        latticePowerENorm 2 (fun i ↦ M.modulus (T i (x i))) ≤
+          C * latticePowerENorm 2 fun i ↦ L.modulus (x i) := by
+  refine latticeSquareBound_le_iff fun T _ x hx ↦ ?_
+  obtain rfl := L.latticePowerENorm_modulus_eq_zero_iff.1 hx
+  simp [← Pi.zero_def]
+
+variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
 /-- **Square bounds from phase bounds in complex Banach lattices.** Let the input lattice have
 cotype `q`, for some probability law on the closed unit disc and `1 ≤ q < ∞`. Then the lattice

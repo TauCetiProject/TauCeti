@@ -36,7 +36,9 @@ multipliers are admissible for scalar-valued sums, in which the fixed vectors ar
 scalars and the coefficient measure stays `ν` (`TauCeti.MomentBound.scalar`). For inner-product
 spaces the converse holds as well, see `TauCeti.Probability.RandomSums.MomentBound.InnerProduct`.
 In particular an admissible multiplier bounds the moment ratio `‖z‖_q / ‖z‖_p` of a single
-coefficient `z` with law `ν` (`TauCeti.MomentBound.eLpNorm_id_le`).
+coefficient `z` with law `ν` (`TauCeti.MomentBound.eLpNorm_id_le`). Hence a finite `p`-th moment of
+the law gives a finite `q`-th moment (`TauCeti.MomentBound.memLp_id`), and the multiplier is nonzero
+if the `q`-th moment is (`TauCeti.MomentBound.ne_zero`).
 
 ## References
 
@@ -180,5 +182,22 @@ theorem MomentBound.eLpNorm_id_le {E : Type*} [NormedAddCommGroup E] [NormedSpac
     aestronglyMeasurable_id.lawNorm_of_subsingleton 0,
     aestronglyMeasurable_id.lawNorm_of_subsingleton 0] at h₁
   simpa using h₁
+
+/-- A law with a finite `p`-th moment has a finite `q`-th moment, for `q ≠ 0`, as soon as the `q`-th
+moments of its random sums in some nonzero normed space are bounded by a multiple of their `p`-th
+moments. -/
+theorem MomentBound.memLp_id {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E]
+    {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) (hp : MemLp id p ν) (hq : q ≠ 0) :
+    MemLp id q ν :=
+  (memLp_iff_eLpNorm_of_ne_zero hq).2
+    (h.eLpNorm_id_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hp.eLpNorm_lt_top))
+
+/-- A multiplier between the `q`-th and the `p`-th moments of random sums in a nonzero normed space
+is nonzero if the `q`-th moment of the law is nonzero. -/
+theorem MomentBound.ne_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E]
+    {q p : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) (h0 : eLpNorm (id : 𝕜 → 𝕜) q ν ≠ 0) :
+    K ≠ 0 := by
+  rintro rfl
+  exact h0 (by simpa using h.eLpNorm_id_le)
 
 end TauCeti
