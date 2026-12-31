@@ -256,6 +256,17 @@ omit [Fintype κ] in
 theorem apply_mem_simplicialMonoid (α : κ → ι → ℕ) (k : κ) : α k ∈ simplicialMonoid α :=
   AddSubmonoid.le_nsmulSaturation (AddSubmonoid.subset_closure ⟨k, rfl⟩)
 
+/-- For a finite coordinate type `ι`, the simplicial monoid of the unit vectors `Pi.single k 1`,
+each having `1` in coordinate `k` and `0` elsewhere, is all of `ℕ^ι`. -/
+theorem simplicialMonoid_single [Finite ι] [DecidableEq ι] :
+    simplicialMonoid (fun k : ι => (Pi.single k (1 : ℕ) : ι → ℕ)) = ⊤ := by
+  have := Fintype.ofFinite ι
+  refine eq_top_iff.2 fun γ _ => ?_
+  refine (mem_simplicialMonoid (α := fun k : ι => (Pi.single k (1 : ℕ) : ι → ℕ))).2
+    ⟨1, Nat.one_pos, γ, ?_⟩
+  ext i
+  simp [Finset.sum_apply, Pi.smul_apply, Pi.single_apply]
+
 omit [Fintype κ] in
 /-- A simplicial monoid contains every vector having a positive multiple in it. -/
 theorem nsmulSaturated_simplicialMonoid (α : κ → ι → ℕ) :
