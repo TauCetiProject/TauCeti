@@ -28,7 +28,7 @@ assumption is needed: for an infinite `F` both `Nat.card F - 1` and `Nat.card F�
 * `MonoidHom.unitsEquivRootsOfUnity` identifies the units of the source with the
   `(#k - 1)`-st roots of unity in the target.
 * `MonoidHom.pow_natCard_sub_one_eq_one_iff_exists`: for an injective multiplicative map
-  `μ : k →* R` from a finite commutative group with zero `k` into an integral domain `R`, the
+  `μ : k →* R` from a finite group with zero `k` into an integral domain `R`, the
   `(#k - 1)`-st roots of unity in `R` are precisely the images `μ x` for `x : kˣ`.
 
 ## Provenance
@@ -38,7 +38,7 @@ assumption is needed: for an infinite `F` both `Nat.card F - 1` and `Nat.card F�
 `grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from Teichmüller maps on finite fields to
-arbitrary injective monoid homomorphisms from a finite commutative group with zero.
+arbitrary injective monoid homomorphisms from a finite group with zero.
 -/
 
 public section
@@ -69,9 +69,9 @@ end TauCeti
 
 namespace MonoidHom
 
-variable {k R : Type*} [CommGroupWithZero k] [Finite k] [CommRing R] [IsDomain R]
+variable {k R : Type*} [GroupWithZero k] [Finite k] [CommRing R] [IsDomain R]
 
-/-- An injective monoid homomorphism from a finite commutative group with zero to a domain
+/-- An injective monoid homomorphism from a finite group with zero to a domain
 identifies the units of the source with the `(#k - 1)`-st roots of unity of the target. -/
 noncomputable def unitsEquivRootsOfUnity (μ : k →* R) (hμ : Function.Injective μ) :
     kˣ ≃* rootsOfUnity (Nat.card k - 1) R := by
@@ -97,7 +97,7 @@ theorem apply_unitsEquivRootsOfUnity_symm (μ : k →* R) (hμ : Function.Inject
   rw [← μ.coe_unitsEquivRootsOfUnity_apply hμ, MulEquiv.apply_symm_apply]
 
 /-- **Roots of `y ^ (#k - 1) = 1` via an injective multiplicative map from a finite group with
-zero.** For a finite commutative group with zero `k` (such as a finite field) and an injective
+zero.** For a finite group with zero `k` (such as a finite field) and an injective
 monoid homomorphism `μ : k →* R` into an integral domain `R`, an element `y : R` satisfies
 `y ^ (Nat.card k - 1) = 1` if and only if `y = μ x` for some unit `x : kˣ`. -/
 theorem pow_natCard_sub_one_eq_one_iff_exists (μ : k →* R) (hμ : Function.Injective μ) (y : R) :
