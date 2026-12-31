@@ -81,8 +81,8 @@ theorem constantCoeff_adicSeriesSum (d : ℕ → R⟦X⟧) :
     constantCoeff (adicSeriesSum d) = constantCoeff (d 0) := by
   simp only [adicSeriesSum, constantCoeff_adicSum_apply, LinearMap.toSpanSingleton_apply, one_smul]
 
-/-- The value of the `t`-adic sum `∑ fₙ` of linear maps at `x` is the `t`-adic sum of the power series
-`fₙ x`. -/
+/-- The value at `x` of the `t`-adic sum `∑ fₙ` of linear maps is the `t`-adic sum of the power
+series `fₙ x`. -/
 theorem adicSum_apply_eq_adicSeriesSum (f : ℕ → M →ₗ[k] R⟦X⟧) (x : M) :
     adicSum f x = adicSeriesSum fun n ↦ f n x := by
   ext m

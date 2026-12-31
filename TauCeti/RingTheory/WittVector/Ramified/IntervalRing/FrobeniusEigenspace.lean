@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.Analysis.Normed.Ring.Scaling
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
@@ -319,11 +319,10 @@ theorem bijOn_intervalRingRestrict_frobeniusEigenspace (a : O) {r' s' : ℝ} (h�
       (h₁₂.trans h₂) hb₁
     exact ⟨b₂, hb₂, (intervalRingRestrict_intervalRingRestrict ..).symm⟩
 
-/-- **Bounded eigenvectors of the Frobenius for topologically nilpotent eigenvalues vanish.** Let `a`
+/-- **Bounded eigenvectors of the Frobenius for eigenvalues in the maximal ideal vanish.** Let `a`
 be in the maximal ideal of `O`, for example `a = π`. Let `b_[r,s]` be a family of functions on the
-annuli with exponents in `[r, s]`, for all `r, s > 0`, such that `φ(b_[q r,q s]) = a b_[r,s]`. If the
-norms of all `b_[r,s]` have a common bound, then the functions are zero. Indeed `φ` is isometric, so
-the norm of `b_[q r,q s]` is at most `c` times that of `b_[r,s]`. -/
+annuli with exponents in `[r, s]`, for all `r, s > 0`, such that `φ(b_[q r,q s]) = a b_[r,s]`. If
+the norms of all `b_[r,s]` have a common bound, then the functions are zero. -/
 theorem eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq {a : O} (ha : a ∈ maximalIdeal O)
     {b : ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s), B[hr, hs]} {C : ℝ}
     (hle : ∀ {r s : ℝ} (hr : 0 < r) (hs : 0 < s), ‖b hr hs‖ ≤ C)
@@ -331,6 +330,7 @@ theorem eq_zero_of_forall_norm_le_of_intervalRingFrobenius_eq {a : O} (ha : a �
       intervalRingFrobenius hpow hπ hc hr hs (b (q*hr) (q*hs)) = algebraMap O _ a * b hr hs)
     (hr : 0 < r) (hs : 0 < s) : b hr hs = 0 := by
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
+  -- As `φ` is isometric, the norm of `b_[q r,q s]` is at most `c` times that of `b_[r,s]`.
   refine eq_zero_of_forall_exists_norm_le_mul hc.2
     (d := fun p : {p : ℝ × ℝ // 0 < p.1 ∧ 0 < p.2} ↦ b p.property.1 p.property.2)
     (fun p ↦ hle _ _) (fun ⟨⟨r, s⟩, hr, hs⟩ ↦ ?_) ⟨(r, s), hr, hs⟩
