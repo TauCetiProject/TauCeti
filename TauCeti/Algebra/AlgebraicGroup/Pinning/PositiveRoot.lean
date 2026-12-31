@@ -48,10 +48,11 @@ by adding positive roots.
   simple roots are positive has all positive roots.
 * `TauCeti.SplitMaximalTorus.borel_eq_of_isSimpleRoot_imp`: the simple roots determine the Borel
   subgroup.
-* `TauCeti.SplitMaximalTorus.hom_mem_of_isSimpleRoot`: over a field, a homomorphism maps the Borel
-  subgroup into a closed subgroup if it does so on the torus and on the simple root spaces.
-* `TauCeti.SplitMaximalTorus.eq_top_of_adjointWeightSpace_le`: over a field, the torus and the
-  root spaces of the simple roots and of their negatives generate the Lie algebra.
+* `TauCeti.SplitMaximalTorus.hom_mem_of_isSimpleRoot`: over a field of characteristic zero, a
+  homomorphism from a reductive group maps the Borel subgroup into a closed subgroup `I` if it maps
+  the torus into `I` and its differential maps the simple root spaces into the Lie algebra of `I`.
+* `TauCeti.SplitMaximalTorus.eq_top_of_adjointWeightSpace_le`: over a field of characteristic zero,
+  the torus and the root spaces of the simple roots and of their negatives generate the Lie algebra.
 
 ## References
 

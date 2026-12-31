@@ -60,7 +60,8 @@ homomorphism of groups is a central isogeny.
 * `TauCeti.SplitMaximalTorus.RootModel.hom_mem_borel`: it maps the Borel subgroup of one pinning
   into that of the other.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isCentralIsogeny`: it is a central isogeny if the
-  simple roots correspond bijectively and the character lattices have the same rank.
+  simple roots correspond bijectively and the map of character lattices is injective with image of
+  finite index.
 * `TauCeti.SplitMaximalTorus.RootModel.existsUnique_hom_of_rootPairingHom` and
   `TauCeti.SplitMaximalTorus.RootModel.exists_isCentralIsogeny_of_rootPairingHom`: the same results
   for a morphism of based root data. The second is the isogeny theorem.
