@@ -9,8 +9,11 @@ public import Mathlib.Probability.Process.Stopping
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Measure.Continuity
+import TauCeti.Probability.Process.HittingTime.Sampled
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Quasimartingales at stopping times
@@ -38,6 +41,11 @@ order with a least element. If the order topology is second countable, a general
 from above of stopping times with finite range. If moreover the paths are almost surely
 right-continuous at `ρ`, the values of `X` converge along these times, and Fatou's lemma concludes.
 
+Applied to the first time of a finite set at which `‖X‖` exceeds `ε`, the bound gives a maximal
+inequality along countable sets `S` of times `s ≤ T`: `ε P(∃ s ∈ S, ε < ‖X_s‖) ≤ E‖X_T‖ + C`. If
+the order topology is second countable, almost every right-continuous path is thus bounded on
+`(-∞, T]`.
+
 The bound controls the running supremum of `X` up to a stopping time before which `X` is bounded:
 if `‖X_s‖ ≤ a` for `s < ρ`, the supremum of `‖X‖` over the times `s ≤ T` with `s ≤ ρ` is at most
 `a + ‖X_{ρ ∧ T}‖`, the size of a jump at `ρ` being the only thing which is not controlled by `a`.
@@ -48,6 +56,10 @@ The supremum need not be measurable, and it is this measurable majorant whose in
 * `MeasureTheory.StronglyAdapted.sum_setIntegral_norm_le`: the estimate for disjoint events.
 * `MeasureTheory.StronglyAdapted.integrable_and_integral_norm_stoppedValue_le_of_countable_range`:
   the bound at the stopping times with countable range, on any linear order with a least element.
+* `MeasureTheory.StronglyAdapted.mul_measure_exists_lt_norm_le`: the maximal inequality along a
+  countable set of times.
+* `MeasureTheory.StronglyAdapted.ae_bddAbove_norm_image_Iic`: almost sure boundedness on `(-∞, T]`
+  of right-continuous paths, for a second countable order topology on the times.
 * `MeasureTheory.StronglyAdapted.integrable_and_integral_norm_le_of_tendsto_stoppedValue`: the
   bound for the almost sure limits of values at such stopping times.
 * `MeasureTheory.StronglyAdapted.integrable_and_integral_norm_stoppedValue_le`: the bound at all
@@ -70,13 +82,14 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `IsQuasimartingale.integrable_and_integral_norm_le_of_finite` and
 `IsQuasimartingale.integrable_and_integral_norm_stoppedValue_le`. There the process has values in a
 Hilbert space and the first statement is for stopping times with finite range. The estimate for
-disjoint events, the almost norming functionals and the bound for the supremum are not in that file.
+disjoint events, the almost norming functionals, the maximal inequality and the bound for the
+supremum are not in that file.
 -/
 
 public section
 
 open MeasureTheory Filter Set TauCeti
-open scoped ENNReal Topology TauCeti.SimpleProcess
+open scoped ENNReal NNReal Topology TauCeti.SimpleProcess
 
 namespace MeasureTheory.StronglyAdapted
 
@@ -188,6 +201,40 @@ theorem integrable_and_integral_norm_stoppedValue_le_of_countable_range
   exact ENNReal.toReal_le_of_le_ofReal
     (add_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) hC0) hle
 
+/-- **Maximal inequality for quasimartingales.** Let `X` be an adapted process, integrable at the
+times `t ≤ T`, such that the elementary integrals at `T` of the simple processes with values in the
+unit ball of the dual have expectations at most `C`. Then, for every countable set `S` of times
+`s ≤ T`, `ε P(∃ s ∈ S, ε < ‖X_s‖) ≤ E‖X_T‖ + C`. No topology on the times is needed. -/
+theorem mul_measure_exists_lt_norm_le
+    (hX : StronglyAdapted 𝓕 X) (hint : ∀ t ≤ T, Integrable (X t) P)
+    (hC : ∀ V : SimpleProcess (F →L[ℝ] ℝ) 𝓕, (∀ s ω, ‖V s ω‖ ≤ 1) → ∫ ω, (V ●L X) T ω ∂P ≤ C)
+    (ε : ℝ≥0) {S : Set ι} (hS : S.Countable) (hST : S ⊆ Iic T) :
+    ε * P {ω | ∃ s ∈ S, ε < ‖X s ω‖} ≤ ENNReal.ofReal (∫ ω, ‖X T ω‖ ∂P + C) := by
+  refine mul_measure_exists_mem_le_of_forall_finset hS fun D hD ↦ ?_
+  -- stop at the first time of `D` at which the norm exceeds `ε`, and at `T` if there is none
+  set σ := sampledHit (fun s ω ↦ ‖X s ω‖) (Ioi (ε : ℝ)) D with hσ
+  have hσs : IsStoppingTime 𝓕 σ :=
+    Adapted.isStoppingTime_sampledHit (fun s ↦ (hX s).norm.measurable) measurableSet_Ioi D
+  obtain ⟨hρ, hle⟩ := hX.integrable_and_integral_norm_stoppedValue_le_of_countable_range hint hC
+    (hσs.min_const T) (((finite_range_sampledHit _ _ D).image (min · (T : WithTop ι))).subset
+      (by rintro _ ⟨ω, rfl⟩; exact ⟨_, ⟨ω, rfl⟩, rfl⟩)).countable
+    (ae_of_all _ fun ω ↦ min_le_right _ _)
+  calc ε * P {ω | ∃ s ∈ D, ε < ‖X s ω‖}
+      ≤ ε * P {ω | ε ≤ ‖stoppedValue X (fun ω ↦ min (σ ω) T) ω‖ₑ} := by
+        gcongr with ω
+        rintro ⟨s, hs, hsω⟩
+        obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1
+          (mt sampledHit_eq_top_iff.1 fun h ↦ h s hs hsω : σ ω ≠ ⊤)
+        obtain ⟨htD, htε, -⟩ := sampledHit_eq_coe_iff.1 (hσ ▸ ht.symm)
+        rw [stoppedValue_of_eq (i := t)
+          (by rw [← ht, min_eq_left (WithTop.coe_le_coe.2 (hST (hD htD)))])]
+        exact ENNReal.coe_le_coe.2 (le_of_lt htε)
+    _ ≤ ∫⁻ ω, ‖stoppedValue X (fun ω ↦ min (σ ω) T) ω‖ₑ ∂P :=
+        mul_meas_ge_le_lintegral₀ hρ.aestronglyMeasurable.eNorm _
+    _ ≤ ENNReal.ofReal (∫ ω, ‖X T ω‖ ∂P + C) := by
+        rw [← ofReal_integral_norm_eq_lintegral_eNorm hρ]
+        gcongr
+
 /-- **Limits of values of a quasimartingale at stopping times.** Let `X` be an adapted process,
 integrable at the times `t ≤ T`, such that the elementary integrals at `T` of the simple processes
 with values in the unit ball of the dual have expectations at most `C`. If `Y` is the almost sure
@@ -215,6 +262,32 @@ theorem integrable_and_integral_norm_le_of_tendsto_stoppedValue
     integral_le_of_tendsto_of_integral_le hF hF0 hlim hD⟩
 
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+
+/-- **Right-continuous quasimartingales have locally bounded paths.** Let `X` be an adapted process,
+integrable at the times `t ≤ T`, such that the elementary integrals at `T` of the simple processes
+with values in the unit ball of the dual have expectations at most `C`. If almost every path of `X`
+is right-continuous at the times `t < T`, then almost every path is bounded on `(-∞, T]`. -/
+theorem ae_bddAbove_norm_image_Iic
+    (hX : StronglyAdapted 𝓕 X) (hint : ∀ t ≤ T, Integrable (X t) P)
+    (hC : ∀ V : SimpleProcess (F →L[ℝ] ℝ) 𝓕, (∀ s ω, ‖V s ω‖ ≤ 1) → ∫ ω, (V ●L X) T ω ∂P ≤ C)
+    (hrc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (X · ω) (Ioi t) t) :
+    ∀ᵐ ω ∂P, BddAbove ((fun t ↦ ‖X t ω‖) '' Iic T) := by
+  obtain ⟨S, hSc, hST, hS⟩ :=
+    TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt (α := ℝ) T
+  -- almost every path is bounded along the countable set `S`
+  have hb : ∀ᵐ ω ∂P, ∃ n : ℕ, ∀ s ∈ S, ‖X s ω‖ ≤ n := by
+    rw [ae_iff]
+    by_contra h0
+    obtain ⟨n, hn⟩ := ENNReal.exists_nat_mul_gt h0
+      (ENNReal.ofReal_ne_top (r := ∫ ω, ‖X T ω‖ ∂P + C))
+    refine (hn.trans_le (le_trans ?_ (hX.mul_measure_exists_lt_norm_le hint hC n hSc hST))).false
+    rw [ENNReal.coe_natCast]
+    gcongr
+    exact fun hω ↦ by push Not at hω; exact hω n
+  filter_upwards [hb, hrc] with ω ⟨n, hn⟩ hω
+  refine ⟨n, forall_mem_image.2 fun t ht ↦ not_lt.1 fun hlt ↦ ?_⟩
+  obtain ⟨s, hs, hns⟩ := hS (fun t ht ↦ (hω t ht).norm) ht hlt
+  exact (hn s hs).not_gt hns
 
 /-- **A quasimartingale at a bounded stopping time.** Let `X` be an adapted process,
 integrable at the times `t ≤ T`, such that the elementary integrals at `T` of the simple processes

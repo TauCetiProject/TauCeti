@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.ClassD
+import TauCeti.Probability.Process.IntegrableSup.StoppedValue
 import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Probability.Process.LocalProperty.IntegrableSup
 
 /-!
 # Processes of class DL have locally integrable supremum
@@ -16,7 +16,7 @@ Let the filtration be right-continuous with complete trims, in particular under 
 conditions, and let the measure be σ-finite on the initial σ-algebra. Then a strongly progressive
 process of class DL whose paths are almost surely bounded on every interval `[⊥, t]` has locally
 integrable supremum: its values at bounded stopping times are integrable, so the criterion for
-strongly progressive processes of `TauCeti.Probability.Process.LocalProperty.IntegrableSup` applies.
+strongly progressive processes of `TauCeti.Probability.Process.IntegrableSup.StoppedValue` applies.
 The same holds for a process which is locally of this form, since the processes with integrable
 supremum form a stable class. Càdlàg paths are bounded on every interval `[⊥, t]`
 (`isBounded_image_of_isCadlag_of_isCompact`), so this covers the processes with almost surely càdlàg
