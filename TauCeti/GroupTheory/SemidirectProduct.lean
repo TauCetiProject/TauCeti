@@ -77,6 +77,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.map_injective`, `SemidirectProduct.mem_range_map_iff`: a map of semidirect
   products is injective if it is injective on both factors, and its image is described in
   coordinates.
+* `SemidirectProduct.existsUnique_map_eq`: a map of semidirect products that is bijective on the
+  normal factors is a pullback of the map on the acting groups.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.inl_mem_center_iff`: `inl n` is central exactly when `n` is central in the
   normal factor and fixed by the action.
@@ -503,6 +505,19 @@ theorem mem_range_map_iff {N N' Q Q' : Type*} [Group N] [Group N'] [Group Q] [Gr
     exact ⟨⟨x.left, (map_left ..).symm⟩, ⟨x.right, (map_right ..).symm⟩⟩
   · rintro ⟨⟨n, hn⟩, ⟨q, hq⟩⟩
     exact ⟨⟨n, q⟩, SemidirectProduct.ext hn hq⟩
+
+/-- **Pullback of semidirect products.** If the homomorphism of normal factors is bijective, then
+`N ⋊[φ] Q` is the pullback of `N' ⋊[φ'] Q'` along the homomorphism `f : Q →* Q'` of acting
+groups. -/
+theorem existsUnique_map_eq {N N' Q Q' : Type*} [Group N] [Group N'] [Group Q] [Group Q']
+    {φ : Q →* MulAut N} {φ' : Q' →* MulAut N'} {fn : N →* N'} {f : Q →* Q'}
+    (h : ∀ q, fn.comp (φ q).toMonoidHom = (φ' (f q)).toMonoidHom.comp fn)
+    (hfn : Function.Bijective fn) {x : N' ⋊[φ'] Q'} {q : Q} (hx : x.right = f q) :
+    ∃! y : N ⋊[φ] Q, map fn f h y = x ∧ y.right = q := by
+  obtain ⟨n, hn⟩ := hfn.surjective x.left
+  refine ⟨⟨n, q⟩, ⟨SemidirectProduct.ext (by simp [hn]) (by simp [hx]), rfl⟩, ?_⟩
+  rintro y ⟨rfl, rfl⟩
+  exact SemidirectProduct.ext (hfn.injective (by simp [hn])) rfl
 
 /-- The kernel of the projection of a semidirect product to the acting group, together with the
 image of the acting group, generates the semidirect product. -/

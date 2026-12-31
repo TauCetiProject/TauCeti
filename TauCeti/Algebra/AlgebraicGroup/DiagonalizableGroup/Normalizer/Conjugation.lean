@@ -214,11 +214,16 @@ subgroup.** The coordinate map of `D(X)` in the group of `H` is that in the grou
 with the isomorphism `f` of coordinate algebras. -/
 theorem mem_weylGroup_comp_bialgEquiv_iff {L : Type*} [CommRing L] [HopfAlgebra R L]
     {σ : L →ₐc[R] MonoidAlgebra R X} (hσ : Function.Surjective σ) (f : H ≃ₐc[R] L) {w : MulAut X} :
-    w ∈ weylGroup (σ.comp f.toBialgHom) (hσ.comp f.surjective) ↔ w ∈ weylGroup σ hσ :=
-  (symm_trans_trans_mem_weylGroup_iff_of_comp_eq (π := σ.comp f.toBialgHom)
-    (hσ.comp f.surjective) hσ (f := f) (u := .refl X) (BialgHom.ext fun x ↦ (DFunLike.congr_fun
-      (congrArg AlgEquiv.toAlgHom (MonoidAlgebra.domCongr_refl (R := R) (A := R) (M := X)))
-        (σ (f x))).symm)).symm
+    w ∈ weylGroup (σ.comp f.toBialgHom) (hσ.comp f.surjective) ↔ w ∈ weylGroup σ hσ := by
+  have hid : (MonoidAlgebra.domCongrBialgEquiv R R (.refl X)).toBialgHom =
+      .id R (MonoidAlgebra R X) := by
+    have h : (MulEquiv.refl X).toMonoidHom = .id X := MonoidHom.ext fun _ ↦ by simp
+    rw [MonoidAlgebra.domCongrBialgEquiv_toBialgHom, h, MonoidAlgebra.mapDomainBialgHom_id]
+  have hw : ((MulEquiv.refl X).symm.trans w).trans (.refl X) = w := by
+    ext1
+    simp
+  rw [← symm_trans_trans_mem_weylGroup_iff_of_comp_eq (π := σ.comp f.toBialgHom)
+    (hσ.comp f.surjective) hσ (f := f) (u := .refl X) (by rw [hid, BialgHom.id_comp]), hw]
 
 end WeylGroup
 

@@ -44,6 +44,8 @@ For the Weil form, restrict the lifts to the Weil groups with
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coordinate_baseChange`: every lift for `G_K` is
   the restriction of that for `G`.
 * `TauCeti.Langlands.LGroup.existsUnique_ofFieldExtension_eq`: the L-group of `G_K` is a pullback.
+* `TauCeti.Langlands.LGroup.changeOfProlongation_def`: the change of embedding is a change of
+  pinning.
 * `TauCeti.Langlands.LGroup.ofFieldExtension_changeOfProlongation`: the change of embedding is
   conjugation by `γ` in the L-group of `G`.
 
@@ -111,17 +113,6 @@ theorem coordinate_baseChange : L'.coordinate =
 
 end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 
-variable (D) in
-/-- The dual action of `τ` is the conjugate by that of `γ` of the dual action of `γ⁻¹ τ γ`. -/
-private theorem coe_dualGaloisAction_eq_autCongr (γ τ : Field.absoluteGaloisGroup k) :
-    (D.base.dualGaloisAction D.basedGaloisAction τ : D.rootDatum.flip.Aut) =
-      RootPairing.Equiv.autCongr
-        (D.base.dualGaloisAction D.basedGaloisAction γ : D.rootDatum.flip.Aut)
-        (D.base.dualGaloisAction D.basedGaloisAction (γ⁻¹ * τ * γ) : D.rootDatum.flip.Aut) := by
-  rw [RootPairing.Equiv.autCongr_eq_mul_mul_inv, map_mul, map_mul, map_inv, Subgroup.coe_mul,
-    Subgroup.coe_mul, Subgroup.coe_inv]
-  group
-
 namespace TauCeti.Langlands.LGroup
 
 variable (A : Type*) [CommRing A] [Algebra R A]
@@ -131,6 +122,12 @@ of the algebraic closures: the identity of the dual group and the restriction `�
 def ofFieldExtension : LGroup L'.coordinate A →* LGroup L.coordinate A :=
   map (𝟙 H) (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom
     (fun σ ↦ by simp [L.coordinate_baseChange L']) A
+
+/-- The definition of `ofFieldExtension`, in terms of the functoriality of the L-group. -/
+theorem ofFieldExtension_def : ofFieldExtension L L' A =
+    map (𝟙 H) (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom
+      (fun σ ↦ by simp [L.coordinate_baseChange L']) A :=
+  (rfl)
 
 @[simp]
 theorem ofFieldExtension_left (x : LGroup L'.coordinate A) :
@@ -159,6 +156,12 @@ theorem existsUnique_ofFieldExtension_eq {x : LGroup L.coordinate A}
     ∃! y : LGroup L'.coordinate A, ofFieldExtension L L' A y = x ∧ y.right = σ :=
   existsUnique_map_eq _ _ _ A (by simp [Function.bijective_id]) h
 
+/-- The homomorphism from the L-group of `G_K` to that of `G` is natural in the coefficients. -/
+theorem mapValue_ofFieldExtension {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (x : LGroup L'.coordinate A) :
+    mapValue _ f (ofFieldExtension L L' A x) = ofFieldExtension L L' B (mapValue _ f x) :=
+  mapValue_map ..
+
 /-- The homomorphism from the L-group of `G_K` to that of `G` is continuous. -/
 theorem continuous_ofFieldExtension [TopologicalSpace A] :
     Continuous (ofFieldExtension L L' A) :=
@@ -174,12 +177,15 @@ variable (γ : Field.absoluteGaloisGroup k) (L'' : N.PinnedAction
 `φ ∘ γ` is isomorphic to that for `φ`, through the action of `γ` on the dual group and the identity
 of `Γ_K`. -/
 def changeOfProlongation : LGroup L''.coordinate A ≃* LGroup L'.coordinate A :=
-  changeOfPinning A (L.isPinnedIso_coordinate γ) L'' L' fun σ ↦ by
-    rw [D.dualGaloisAction_baseChange, D.dualGaloisAction_baseChange, MonoidHom.comp_apply,
-      MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom,
-      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
-      Field.absoluteGaloisGroup.mapOfProlongation_comp_toAlgEquiv,
-      ← coe_dualGaloisAction_eq_autCongr]
+  changeOfPinning A (L.isPinnedIso_coordinate γ) L'' L'
+    (D.dualGaloisAction_baseChange_eq_autCongr φ γ)
+
+/-- **The change of embedding is a change of pinning**, for the dual action of `γ` on the root datum
+and its lift to the dual group. -/
+theorem changeOfProlongation_def : changeOfProlongation L L' A γ L'' =
+    changeOfPinning A (L.isPinnedIso_coordinate γ) L'' L'
+      (D.dualGaloisAction_baseChange_eq_autCongr φ γ) :=
+  (rfl)
 
 /-- On the dual group the change of embedding is the action of `γ`. -/
 @[simp]
@@ -204,6 +210,13 @@ theorem changeOfProlongation_inl (g : WithConv (H →ₐ[R] A)) :
 theorem changeOfProlongation_inr (σ : Field.absoluteGaloisGroup K) :
     changeOfProlongation L L' A γ L'' (inr σ) = inr σ :=
   changeOfPinning_inr ..
+
+/-- The change of embedding is natural in the coefficients. -/
+theorem mapValue_changeOfProlongation {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (x : LGroup L''.coordinate A) :
+    mapValue _ f (changeOfProlongation L L' A γ L'' x) =
+      changeOfProlongation L L' B γ L'' (mapValue _ f x) :=
+  mapValue_changeOfPinning ..
 
 /-- The change of embedding is continuous. -/
 theorem continuous_changeOfProlongation [TopologicalSpace A] :

@@ -42,6 +42,8 @@ action of `γ`. The two restrictions to the absolute Galois group of `K` are con
   `φ`.
 * `TauCeti.AbsoluteRootData.comparison_baseChange_comp_toAlgEquiv`: the canonical equivalence
   between the based root data for two embeddings.
+* `TauCeti.AbsoluteRootData.dualGaloisAction_baseChange_eq_autCongr`: the dual action of `γ`
+  intertwines the dual Galois actions for the two embeddings.
 
 ## References
 
@@ -176,11 +178,8 @@ theorem torusGaloisAction_baseChange :
     characterMulEquiv_torusGaloisAction]
   refine ((characterMulEquiv_eq_iff _ _).mpr fun x ↦ ?_).symm
   rw [toMul_characterEquiv_baseChange, toMul_characterEquiv_baseChange, MonoidHom.comp_apply,
-    ← D.characterMulEquiv_apply D, characterMulEquiv_torusGaloisAction,
-    MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulAut_apply,
-    MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
-    ← HopfIdeal.characterBaseChangeEquiv_smul, ContinuousMonoidHom.coe_toMonoidHom,
-    MonoidHom.coe_ofClass]
+    toMul_characterEquiv_weightEquiv_torusGaloisAction]
+  simp
 
 /-- **The Galois action on the based root datum of `G_K` is the restriction along `φ` of the action
 on that of `G`.** -/
@@ -231,9 +230,8 @@ theorem isConjugation_baseChange_comp_toAlgEquiv :
       (D.baseChange φ) (D.torusGaloisAction γ).weightEquiv = .refl _ := by
     refine (characterMulEquiv_eq_iff _ _).mpr fun x ↦ ?_
     rw [MulEquiv.refl_apply, toMul_characterEquiv_baseChange, toMul_characterEquiv_baseChange,
-      HopfIdeal.characterBaseChangeEquiv_comp_toAlgEquiv, ← D.characterMulEquiv_apply D,
-      characterMulEquiv_torusGaloisAction, MulDistribMulAction.toMulAut_apply,
-      MulDistribMulAction.toMulEquiv_apply]
+      HopfIdeal.characterBaseChangeEquiv_comp_toAlgEquiv,
+      toMul_characterEquiv_weightEquiv_torusGaloisAction]
   rw [h]
   exact HopfIdeal.isCharacterConjugation_refl (D.baseChange φ).isTorus
 
@@ -251,6 +249,27 @@ theorem comparison_baseChange_comp_toAlgEquiv :
     have := h'.comp (D.isConjugation_baseChange_comp_toAlgEquiv φ γ)
     simpa using this
   · exact D.base.map_eq_of_mem_basedAut (D.galoisAction_mem_basedAut γ)
+
+/-- **The dual action of `γ` intertwines the dual Galois actions** on the root data of `G_K` for
+`φ ∘ γ` and for `φ`. -/
+theorem dualGaloisAction_baseChange_eq_autCongr (σ : Field.absoluteGaloisGroup K) :
+    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction σ :
+        (D.baseChange φ).rootDatum.flip.Aut) =
+      RootPairing.Equiv.autCongr
+        (D.base.dualGaloisAction D.basedGaloisAction γ : D.rootDatum.flip.Aut)
+        ((D.baseChange
+            (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).base.dualGaloisAction
+          (D.baseChange
+            (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).basedGaloisAction σ :
+          (D.baseChange
+            (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).rootDatum.flip.Aut) := by
+  rw [D.dualGaloisAction_baseChange, D.dualGaloisAction_baseChange, MonoidHom.comp_apply,
+    MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
+    Field.absoluteGaloisGroup.mapOfProlongation_comp_toAlgEquiv,
+    RootPairing.Equiv.autCongr_eq_mul_mul_inv, map_mul, map_mul, map_inv, Subgroup.coe_mul,
+    Subgroup.coe_mul, Subgroup.coe_inv]
+  group
 
 end Embedding
 

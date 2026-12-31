@@ -382,6 +382,16 @@ theorem characterMulEquiv_torusGaloisAction (σ : Field.absoluteGaloisGroup k) :
   rw [torusGaloisAction, RootPairing.weightEquiv_autOfWeightAction,
     characterMulEquiv_weightAction]
 
+/-- The weight map of the action of `σ` on the root datum of the torus sends the weight of a
+character to that of its image under `σ`. -/
+-- Not `@[simp]`: `RootPairing.Equiv.weightEquiv_apply` rewrites the left side.
+theorem toMul_characterEquiv_weightEquiv_torusGaloisAction (σ : Field.absoluteGaloisGroup k)
+    (x : X) :
+    (D.characterEquiv ((D.torusGaloisAction σ).weightEquiv x)).toMul =
+      σ • (D.characterEquiv x).toMul := by
+  rw [(D.characterMulEquiv_eq_iff D).mp (D.characterMulEquiv_torusGaloisAction σ),
+    MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
+
 /-- **The dual action on the root datum of the torus is the Galois action on its cocharacters.** -/
 theorem cocharacterEquiv_dualGaloisAction_torusGaloisAction_smul
     (σ : Field.absoluteGaloisGroup k) (y : Y) :

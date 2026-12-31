@@ -65,12 +65,19 @@ theorem torusGaloisAction_baseChange_eq_one_of_mem_inertiaSubgroup {E : Type u} 
   let i : E →ₐ[F] AlgebraicClosure F := IsAlgClosed.lift
   let _ : Algebra E (AlgebraicClosure F) := i.toRingHom.toAlgebra
   have : IsScalarTower F E (AlgebraicClosure F) := .of_algebraMap_eq fun a ↦ (i.commutes a).symm
-  refine D.torusGaloisAction_eq_one_of_split hE fun a ↦ φ.injective ?_
+  refine D.torusGaloisAction_eq_one_of_split hE fun a ↦ ?_
   -- The splitting field embeds in an unramified extension of `F_v`, which `σ` fixes.
   obtain ⟨M, hM⟩ :=
     (φ.comp i).exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
-  exact (Field.absoluteGaloisGroup.mapOfProlongation_commutes φ σ (i a)).trans
-    (mem_inertiaSubgroup_iff.mp hσ _ (M.le_maximalUnramifiedExtension (hM a)))
+  have h : φ (Field.absoluteGaloisGroup.toAlgEquiv
+      (Field.absoluteGaloisGroup.mapOfProlongation φ σ) (i a)) = φ (i a) := by
+    rw [Field.absoluteGaloisGroup.mapOfProlongation_commutes]
+    exact mem_inertiaSubgroup_iff.mp hσ _ (M.le_maximalUnramifiedExtension (hM a))
+  -- The structure map of the algebra structure just defined is `i`.
+  have hi : algebraMap E (AlgebraicClosure F) a = i a := rfl
+  rw [hi, Field.absoluteGaloisGroup.smul_def, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass]
+  exact φ.injective h
 
 /-- **Inertia acts trivially on the characters of the torus at almost all places**, for every
 embedding of the algebraic closures. -/

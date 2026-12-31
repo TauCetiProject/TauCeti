@@ -576,6 +576,7 @@ private theorem finiteDimensional_and_isGalois_adjoin_map (E : IntermediateField
   have h : IntermediateField.adjoin K (Set.range (algebraMap E L)) = ⊤ := by
     have hE : Set.range (algebraMap E L) = Subtype.val ⁻¹' (E.map φ : Set Ω') := by
       ext y
+      -- The structure map of the algebra structure just defined is `i`, the restriction of `φ`.
       exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, x.property, congrArg Subtype.val hx⟩,
         fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩
     rw [hE, IntermediateField.adjoin_preimage_val_eq_top]

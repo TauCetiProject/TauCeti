@@ -118,10 +118,8 @@ private theorem characterRestriction_towerEquiv_one_tmul
         hb_apply, Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
         CommHopfAlgCat.baseChangeMap_apply_tmul]
   rw [BialgEquiv.trans_apply, TensorProduct.baseChangeTowerBialgEquiv_one_tmul]
-  refine (BialgHom.characterRestriction_apply_of_comp_eq
-    (span_groupLike_eq_top_of_scalarTower hspan) _
-    (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H.obj
-      (AlgebraicClosure K)).symm.toBialgHom b h _).trans ?_
+  refine (BialgHom.characterRestriction_eq_domCongr_of_map_eq
+    (span_groupLike_eq_top_of_scalarTower hspan) _ b (h _)).trans ?_
   rw [BialgHom.characterRestriction_baseChange _ hspan, hb,
     ← MonoidAlgebra.trans_domCongr_domCongr, AlgEquiv.trans_apply]
 
@@ -141,11 +139,15 @@ theorem characterBaseChangeEquiv_mem_absoluteRoots_iff
   let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
   have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) :=
     .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
+  -- The structure map of the algebra structure just defined is `φ`.
+  have hφ : IsScalarTower.toAlgHom k (AlgebraicClosure k) (AlgebraicClosure K) = φ :=
+    AlgHom.ext fun _ ↦ rfl
+  have h := T.characterRestriction_towerEquiv_one_tmul (hT.multiplicativeType k _)
+    ((hT.quotient_baseChangeHopfIdeal K).multiplicativeType K _)
+  rw [hφ] at h
   rw [mem_absoluteRoots_iff, mem_absoluteRoots_iff, toMul_ofMul, toMul_ofMul,
     ← Derivation.nontrivialAdjointWeights_comp_bialgEquiv (towerEquiv K H)]
-  exact Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange _ _ _
-    (T.characterRestriction_towerEquiv_one_tmul (hT.multiplicativeType k _)
-      ((hT.quotient_baseChangeHopfIdeal K).multiplicativeType K _))
+  exact Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange _ _ _ h
 
 /-- **The identification of the characters of `T` and of `T_K` carries the absolute Weyl group of
 `T` into that of `T_K`.** -/
@@ -159,10 +161,14 @@ theorem conj_characterBaseChangeEquiv_mem_absoluteWeylGroup
   let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
   have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) :=
     .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
+  -- The structure map of the algebra structure just defined is `φ`.
+  have hφ : IsScalarTower.toAlgHom k (AlgebraicClosure k) (AlgebraicClosure K) = φ :=
+    AlgHom.ext fun _ ↦ rfl
+  have h := T.characterRestriction_towerEquiv_one_tmul (hT.multiplicativeType k _)
+    ((hT.quotient_baseChangeHopfIdeal K).multiplicativeType K _)
+  rw [hφ] at h
   rw [absoluteWeylGroup_def] at hw ⊢
   rw [← BialgHom.mem_weylGroup_comp_bialgEquiv_iff _ (towerEquiv K H)]
-  exact BialgHom.conj_mem_weylGroup_of_baseChange _ _ _
-    (T.characterRestriction_towerEquiv_one_tmul (hT.multiplicativeType k _)
-      ((hT.quotient_baseChangeHopfIdeal K).multiplicativeType K _)) hw
+  exact BialgHom.conj_mem_weylGroup_of_baseChange _ _ _ h hw
 
 end TauCeti.HopfIdeal

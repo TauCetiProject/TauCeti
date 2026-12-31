@@ -304,11 +304,8 @@ theorem exists_map_comp_eq_iff {M : Type*} [Monoid M]
 identity of `G`, then the L-group of `G` is the pullback of the L-group of `G'` along `f`. -/
 theorem existsUnique_map_eq (hφ : Function.Bijective (BialgHom.mapDomain (A := K) φ.hom))
     {x : LGroup σ' K} {w : W} (hx : x.right = f w) :
-    ∃! y : LGroup σ K, map φ f h K y = x ∧ y.right = w := by
-  obtain ⟨g, hg⟩ := hφ.surjective x.left
-  refine ⟨⟨g, w⟩, ⟨SemidirectProduct.ext (by simp [hg]) (by simp [hx]), rfl⟩, ?_⟩
-  rintro y ⟨rfl, rfl⟩
-  exact SemidirectProduct.ext (hφ.injective (by simp [hg])) rfl
+    ∃! y : LGroup σ K, map φ f h K y = x ∧ y.right = w :=
+  SemidirectProduct.existsUnique_map_eq _ hφ hx
 
 /-- The homomorphism of L-groups sends the kernel `G(K)` of the projection to `W` to the kernel
 `G'(K)` of the projection to `W'`. This is its restriction to these subgroups. -/

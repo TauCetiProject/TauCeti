@@ -99,6 +99,8 @@ theorem geometricCharacterBaseChangeEquiv_smul (σ : Field.absoluteGaloisGroup K
     rw [ScalarAut.smul_tmul, Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul,
       Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
       Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul, ScalarAut.smul_tmul]
+    -- `val_smul` states the action through `Field.absoluteGaloisGroup` as a type of algebra
+    -- automorphisms, which is `Field.absoluteGaloisGroup.toAlgEquiv` by definition.
     exact congrArg (· ⊗ₜ[K] _) (Field.absoluteGaloisGroup.mapOfProlongation_commutes φ σ a)
 
 /-- **Dependence on the embedding of algebraic closures**: precomposing `φ` with an element `γ` of
@@ -115,7 +117,8 @@ theorem geometricCharacterBaseChangeEquiv_comp_toAlgEquiv (γ : Field.absoluteGa
   | add x y hx hy => rw [ScalarAut.smul_add_tensor, map_add, map_add, hx, hy]
   | tmul a h =>
     rw [ScalarAut.smul_tmul, Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul]
-    -- Both sides are `φ (γ a) ⊗ h`.
+    -- Both sides are `φ (γ a) ⊗ h`, where `val_smul` states the action of `γ` without
+    -- `Field.absoluteGaloisGroup.toAlgEquiv`, which is the identity by definition.
     rfl
 
 /-- Extension of characters along `φ` is natural in the group. -/
