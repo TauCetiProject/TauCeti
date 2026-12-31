@@ -289,7 +289,7 @@ variable [Countable I]
 
 /-- The a priori measure is absolutely continuous with respect to every single-site law
 of an admissible potential. -/
-theorem IsAdmissible.absolutelyContinuous_singleSiteLaw_of_base (hΦ : Φ.IsAdmissible ρ)
+theorem IsAdmissible.absolutelyContinuous_singleSiteLaw (hΦ : Φ.IsAdmissible ρ)
     (i : I) (ω : I → E) : ρ ≪ Φ.singleSiteLaw ρ i ω := by
   have := hΦ.sigmaFinite i
   rcases eq_zero_or_neZero ρ with rfl | _
@@ -309,7 +309,7 @@ theorem ae_ae_update_of_isGibbs [SigmaFinite ρ] [NeZero ρ]
     ∀ᵐ ω ∂μ, ∀ᵐ y ∂ρ, p (update ω.val i y) := by
   filter_upwards [ae_ae_gibbsDistributionWith_of_isGibbs Γ hμ {i} hp] with ω hω
   rw [gibbsDistributionWith_singleton] at hω
-  exact (hΦ.absolutelyContinuous_singleSiteLaw_of_base i ω.val).ae_le
+  exact (hΦ.absolutelyContinuous_singleSiteLaw i ω.val).ae_le
     (ae_of_ae_map (measurable_update ω.val).aemeasurable hω)
 
 /-- The single-site density of an admissible potential is jointly measurable in the boundary

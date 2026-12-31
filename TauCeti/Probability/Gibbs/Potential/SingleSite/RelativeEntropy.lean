@@ -34,12 +34,12 @@ variable {Φ Ψ : Potential I E}
 
 /-- The single-site laws of any potential are absolutely continuous with respect to those of an
 admissible potential, whatever the sites and the boundary conditions. -/
-theorem IsAdmissible.absolutelyContinuous_singleSiteLaw (hΨ : Ψ.IsAdmissible ρ)
+theorem IsAdmissible.singleSiteLaw_absolutelyContinuous_singleSiteLaw (hΨ : Ψ.IsAdmissible ρ)
     (Φ : Potential I E) (i j : I) (ω η : I → E) :
     Φ.singleSiteLaw ρ i ω ≪ Ψ.singleSiteLaw ρ j η := by
   rw [singleSiteLaw_def Φ]
   exact (withDensity_absolutelyContinuous _ _).trans
-    (hΨ.absolutelyContinuous_singleSiteLaw_of_base j η)
+    (hΨ.absolutelyContinuous_singleSiteLaw j η)
 
 /-- Almost everywhere under the first single-site law, the log-likelihood ratio of two
 admissible potentials equals the difference of the logarithms of their densities. -/
@@ -47,7 +47,7 @@ theorem IsAdmissible.llr_singleSiteLaw_ae_eq (hΦ : Φ.IsAdmissible ρ) (hΨ : �
     (i j : I) (ω η : I → E) :
     llr (Φ.singleSiteLaw ρ i ω) (Ψ.singleSiteLaw ρ j η) =ᵐ[Φ.singleSiteLaw ρ i ω]
       fun y ↦ Real.log (Φ.singleSiteDensity ρ i ω y) - Real.log (Ψ.singleSiteDensity ρ j η y) := by
-  have hac := hΨ.absolutelyContinuous_singleSiteLaw Φ i j ω η
+  have hac := hΨ.singleSiteLaw_absolutelyContinuous_singleSiteLaw Φ i j ω η
   have hσ : SigmaFinite (Ψ.singleSiteLaw ρ j η) := inferInstance
   rw [singleSiteLaw_def Ψ] at hσ hac ⊢
   rw [singleSiteLaw_def Φ] at hac ⊢
@@ -70,7 +70,7 @@ theorem IsAdmissible.toReal_klDiv_singleSiteLaw (hΦ : Φ.IsAdmissible ρ) (hΨ 
     (hΦ.partitionFunctionWith_ne_top {i} ω)
   have := Ψ.isProbabilityMeasure_singleSiteLaw ρ (hΨ.partitionFunctionWith_ne_zero {j} η)
     (hΨ.partitionFunctionWith_ne_top {j} η)
-  rw [toReal_klDiv_of_measure_eq (hΨ.absolutelyContinuous_singleSiteLaw Φ i j ω η)
+  rw [toReal_klDiv_of_measure_eq (hΨ.singleSiteLaw_absolutelyContinuous_singleSiteLaw Φ i j ω η)
     (by simp only [measure_univ])]
   exact integral_congr_ae (hΦ.llr_singleSiteLaw_ae_eq hΨ i j ω η)
 
