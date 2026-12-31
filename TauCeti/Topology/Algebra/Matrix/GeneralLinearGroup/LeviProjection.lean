@@ -40,6 +40,9 @@ subgroup is a continuous section.
 * `TauCeti.leviSubgroupLeviProjection_leviSubgroupLeviInclusion`,
   `TauCeti.ker_leviSubgroupLeviProjection`: the inclusion of the Levi subgroup of `b'` is a section
   of the projection onto it, and the kernel is the block upper unitriangular subgroup.
+* `TauCeti.isClosed_leviSubgroup`, `TauCeti.isClosed_blockTriangularGroup`: if the points of `R`
+  are closed, the Levi subgroup and the standard parabolic subgroup are closed, hence locally
+  compact when `GL m R` is.
 * `TauCeti.locallyCompactSpace_unitriangularSubgroup_subgroupOf_leviSubgroup`: over a locally
   compact Hausdorff ring, the unitriangular subgroup of a Levi subgroup is locally compact.
 * `TauCeti.leviSubgroupLeviProjection_leviProjectionRestrict`: the two projections for a finer
@@ -111,6 +114,26 @@ theorem isClosed_leviSubgroup [T1Space R] : IsClosed (leviSubgroup b R : Set (GL
   convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b i ≠ b j) (0 : Matrix m m R)).preimage
     Units.continuous_val
   exact Set.ext fun _ ↦ mem_leviSubgroup b
+
+/-- The standard parabolic subgroup is closed in `GL m R` if the points of `R` are closed. -/
+theorem isClosed_blockTriangularGroup [T1Space R] :
+    IsClosed (blockTriangularGroup R b : Set (GL m R)) := by
+  convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b j < b i) (0 : Matrix m m R)).preimage
+    Units.continuous_val
+  exact Set.ext fun _ ↦ mem_blockTriangularGroup_iff
+
+/-- The standard parabolic subgroup of a locally compact `GL m R` is locally compact if the points
+of `R` are closed. -/
+instance locallyCompactSpace_blockTriangularGroup [T1Space R] [LocallyCompactSpace (GL m R)] :
+    LocallyCompactSpace (blockTriangularGroup R b) :=
+  isClosed_blockTriangularGroup.locallyCompactSpace
+
+omit [LinearOrder α] in
+/-- The Levi subgroup of a locally compact `GL m R` is locally compact if the points of `R` are
+closed. -/
+instance locallyCompactSpace_leviSubgroup [T1Space R] [LocallyCompactSpace (GL m R)] :
+    LocallyCompactSpace (leviSubgroup b R) :=
+  isClosed_leviSubgroup.locallyCompactSpace
 
 omit [LinearOrder α] in
 /-- The block upper unitriangular matrices for `b'` in the Levi subgroup of `b` form a locally

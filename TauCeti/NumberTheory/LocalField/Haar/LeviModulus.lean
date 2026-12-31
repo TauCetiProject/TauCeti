@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
-public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.StrictlyTriangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic

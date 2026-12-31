@@ -66,6 +66,8 @@ nontrivial elements is
 * `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over a semilocal commutative ring, for
   instance a field, a homomorphism from `GLₙ` to a torsion-free commutative monoid that is trivial
   on scalar matrices is trivial.
+* `Matrix.GeneralLinearGroup.eq_one_of_forall_mulSingle_scalar`: the same for a finite product of
+  general linear groups, with the scalar matrices of each factor.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and
@@ -152,6 +154,21 @@ theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {R M : Type*} [
   have h := MonoidHom.mem_ker.1 (htrans hmem)
   rw [map_mul, map_inv, hφ, inv_one, mul_one, map_pow] at h
   exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 h
+
+/-- A homomorphism from a finite product `∏ₖ GL_{nₖ}(R)`, for a commutative ring `R` with finitely
+many maximal ideals, to a torsion-free commutative monoid that is trivial on the scalar matrices of
+each factor is trivial. Such products are the Levi subgroups of the standard parabolic subgroups of
+`GLₙ(R)`. -/
+theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_mulSingle_scalar {κ : Type*} [Finite κ]
+    [DecidableEq κ] {n : κ → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)] {R M : Type*}
+    [CommRing R] [Finite (MaximalSpectrum R)] [CommMonoid M] [IsMulTorsionFree M]
+    {f : ((k : κ) → GL (n k) R) →* M}
+    (hf : ∀ k u, f (Pi.mulSingle k (GeneralLinearGroup.scalar (n k) u)) = 1) : f = 1 :=
+  MonoidHom.pi_ext fun k x ↦ by
+    have h := GeneralLinearGroup.eq_one_of_forall_scalar
+      (f := f.comp (MonoidHom.mulSingle (fun k ↦ GL (n k) R) k))
+      fun u ↦ by rw [MonoidHom.comp_apply, MonoidHom.mulSingle_apply, hf]
+    rw [← MonoidHom.mulSingle_apply, ← MonoidHom.comp_apply, h, one_apply, one_apply]
 
 /-- Over a field with more than two elements, the determinant realizes the abelianization
 of the general linear group of positive degree. -/
