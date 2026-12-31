@@ -444,20 +444,19 @@ times the squared size of the mean. -/
 theorem gpaObjective_eq (Z : ι → Matrix k m ℝ) (β : ι → ℝ) (R : ι → specialOrthogonalGroup m ℝ) :
     gpaObjective Z β R = ∑ i, β i ^ 2 * ∑ a, ∑ b, Z i a b ^ 2 -
       Fintype.card ι * ∑ a, ∑ b, gpaMean Z β R a b ^ 2 := by
-  set M := gpaMean Z β R with hM
-  have hi (i : ι) : ∑ a, ∑ b, (β i • (Z i * (R i : Matrix m m ℝ)) - M) a b ^ 2 =
-      β i ^ 2 * ∑ a, ∑ b, Z i a b ^ 2 + ∑ a, ∑ b, M a b ^ 2 -
-        2 * (β i * (Mᵀ * Z i * (R i : Matrix m m ℝ)).trace) := by
-    have h := sum_sum_sq_sub_mul (β i • Z i) M ((mem_orthogonalGroup_iff m ℝ).1 (R i).property.1)
-    rw [sum_sum_smul_sq] at h
-    simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul] at h
-    rw [add_comm (β i ^ 2 * _), ← h]
-    refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
-    rw [Matrix.sub_apply, Matrix.sub_apply, sub_sq_comm]
-  rw [gpaObjective_def, sum_congr rfl fun i _ ↦ hi i, sum_sub_distrib, sum_add_distrib, ← mul_sum,
-    ← card_mul_trace_gpaMean, ← hM, trace_transpose_mul_eq_sum]
-  simp only [sum_const, card_univ, nsmul_eq_mul, ← sq]
-  ring
+  let X (i : ι) := β i • (Z i * (R i : Matrix m m ℝ))
+  have hsize (i : ι) : ∑ a, ∑ b, X i a b ^ 2 = β i ^ 2 * ∑ a, ∑ b, Z i a b ^ 2 := by
+    unfold X
+    rw [sum_sum_smul_sq,
+      ← procrustesCos_self (Z i * (R i : Matrix m m ℝ)), procrustesCos_mul_left,
+      procrustesCos_mul_right, procrustesCos_self]
+  rw [gpaObjective_def]
+  simp_rw [← hsize, sum_comm (s := (univ : Finset ι)), mul_sum, ← sum_sub_distrib]
+  refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
+  have hmean : gpaMean Z β R a b = finiteMean ℝ (fun i ↦ X i a b) := by
+    simp [gpaMean_def, finiteMean_eq_inv_smul_sum, Matrix.sum_apply, X]
+  simp only [Matrix.sub_apply, hmean]
+  simpa only [sub_zero] using sum_sub_finiteMean_sq (fun i ↦ X i a b) 0
 
 /-- The generalized Procrustes objective is nonnegative. -/
 theorem gpaObjective_nonneg (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
