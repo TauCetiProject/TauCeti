@@ -179,7 +179,7 @@ private theorem hasFDerivAt_shearDisp (hf : ContDiffOn ℝ ∞ f Ω) {p : WithLp
     HasFDerivAt (fun q : WithLp 2 (E × E') ↦ inrL2 ℝ E E' (f q.fst))
       (inrL2 ℝ E E' ∘L fderiv ℝ f p.fst ∘L fstL 2 ℝ E E') ((inlL2 ℝ E E' ∘L fstL 2 ℝ E E') p) := by
   have hfd : HasFDerivAt f (fderiv ℝ f p.fst) ((inlL2 ℝ E E' ∘L fstL 2 ℝ E E') p).fst := by
-    simpa using (hf.differentiableAt_of_isOpen (by simp) Ω.isOpen hp).hasFDerivAt
+    simpa using (hf.differentiableAt (by simp) (Ω.isOpen.mem_nhds hp)).hasFDerivAt
   exact (inrL2 ℝ E E').hasFDerivAt.comp _ (hfd.comp _ (fstL 2 ℝ E E').hasFDerivAt)
 
 /-- The derivative of the shear is `(u, v) ↦ (u, Df(x) u + v)`. -/
@@ -287,7 +287,7 @@ private theorem sndL_adjoint_fderiv_addSnd (hf : ContDiffOn ℝ ∞ f Ω) {p : W
     (hp : p ∈ addSndDomain hf.continuousOn Ω') (η : E') :
     sndL 2 ℝ E E' ((fderiv ℝ (addSnd f) p).adjoint η) = η := by
   simp [adjoint_fderiv_addSnd_apply
-    (hf.differentiableAt_of_isOpen (by simp) Ω.isOpen (mem_addSndDomain.1 hp).1)]
+    (hf.differentiableAt (by simp) (Ω.isOpen.mem_nhds (mem_addSndDomain.1 hp).1))]
 
 /-- **The cone `g^* Γ` is closed** in `W × ((E × E') \ {0})`, since the transpose of
 `Dg(x, y)` has the continuous left inverse `(x, y) ↦ y`. -/
@@ -334,7 +334,7 @@ private theorem pullbackInlCone_covectorPullback_addSnd_subset (hf : ContDiffOn 
   obtain ⟨η, hη⟩ := mem_pullbackInlCone.1 hmem
   have hxΩ : x ∈ Ω := by simpa using (mem_addSndDomain.1 (mem_covectorPullback.1 hη).1).1
   obtain ⟨-, hΓ, hξ⟩ := (mem_covectorPullback_addSnd_iff (p := toLp 2 (x, 0))
-    (hf.differentiableAt_of_isOpen (by simp) Ω.isOpen hxΩ)).1 hη
+    (hf.differentiableAt (by simp) (Ω.isOpen.mem_nhds hxΩ))).1 hη
   exact mem_covectorPullback.2 ⟨hxΩ, η, by simpa using hΓ, by simpa using hξ⟩
 
 end AddSndCone
@@ -401,7 +401,7 @@ def pullbackCLM (f : E → E') (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f �
       (fun _ hp ↦ ne_zero_of_mem_covectorPullback_addSnd hf hΓ0 hp)
       (fun x hx η _ ↦
         notMem_covectorPullback_addSnd
-          (hf.differentiableAt_of_isOpen (by simp) Ω.isOpen hx) (hN x hx) η) ∘L
+          (hf.differentiableAt (by simp) (Ω.isOpen.mem_nhds hx)) (hN x hx) η) ∘L
     inclusionCLM (covectorPullback_shear_subset hf) ∘L
     compCLMOfOpenPartialHomeomorph (shear hf.continuousOn) (contDiffOn_shear hf)
       (contDiffOn_shear_symm hf) (addSndDomain_subset_shear_source hf.continuousOn)
