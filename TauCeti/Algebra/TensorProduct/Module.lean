@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.Algebra.TensorProduct.Ideal
 
+import TauCeti.Algebra.Algebra.Bilinear
+
 /-!
 # Modules over tensor-product algebras
 
@@ -29,6 +31,9 @@ without a new bimodule type.
 A ground-linear map equivariant for the two factor inclusions is linear over the whole
 tensor-product algebra. `linearMapOfFactors` packages this criterion, so constructions
 with commuting outer actions can reuse the same extension of linearity.
+Conversely, a map that is linear for Mathlib's action `(a ⊗ b) • m = a • b • m` commutes with the
+given actions of `A` and `B` (`LinearMap.map_smul_left_of_tensorProductAlgebraModule`,
+`LinearMap.map_smul_right_of_tensorProductAlgebraModule`).
 
 `BialgebraModule.tensorPairAction` assembles the actions of `A` on `M` and of `B` on `N` into
 an action of `A ⊗[R] B` on `M ⊗[R] N`, using Mathlib's `Algebra.lsmul`,
@@ -37,7 +42,8 @@ algebras, without a coproduct. A pure tensor acts as the tensor product of the t
 (`TauCeti.BialgebraModule.tensorPairAction_tmul_eq_map`), the action is compatible with the flips
 (`TauCeti.BialgebraModule.comm_tensorPairAction`) and with maps of modules along maps of the acting
 algebras (`TauCeti.BialgebraModule.map_tensorPairAction`), and it can be computed after a change of
-algebras (`TauCeti.BialgebraModule.tensorPairAction_map`).
+algebras (`TauCeti.BialgebraModule.tensorPairAction_map`). On the regular modules `A` and `B` it
+is left multiplication in `A ⊗[R] B` (`TauCeti.BialgebraModule.tensorPairAction_eq_mulLeft`).
 
 When `A` and `B` act through all `R`-linear endomorphisms of finite projective modules `M` and `N`,
 so does `A ⊗[R] B` on `M ⊗[R] N` (`TauCeti.BialgebraModule.tensorPairAction_surjective`). Over a
@@ -178,6 +184,28 @@ theorem isScalarTower_enveloping_self :
     let := instModuleTensorProductMop (R := k) (A := A)
     IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) A :=
   isScalarTower_module A
+
+section FactorActions
+
+variable {M N : Type*} [AddCommMonoid M] [Module k M] [Module A M] [Module B M]
+  [IsScalarTower k A M] [IsScalarTower k B M] [SMulCommClass A B M] [AddCommMonoid N] [Module k N]
+  [Module A N] [Module B N] [IsScalarTower k A N] [IsScalarTower k B N] [SMulCommClass A B N]
+
+attribute [local instance] TensorProduct.Algebra.module
+
+/-- For modules with commuting actions of `A` and `B`, a map that is linear for the action
+`(a ⊗ b) • m = a • b • m` of `A ⊗[k] B` commutes with the action of `A`. -/
+theorem _root_.LinearMap.map_smul_left_of_tensorProductAlgebraModule (f : M →ₗ[A ⊗[k] B] N) (a : A)
+    (m : M) : f (a • m) = a • f m := by
+  simpa only [TensorProduct.Algebra.smul_def, one_smul] using f.map_smul (a ⊗ₜ[k] (1 : B)) m
+
+/-- For modules with commuting actions of `A` and `B`, a map that is linear for the action
+`(a ⊗ b) • m = a • b • m` of `A ⊗[k] B` commutes with the action of `B`. -/
+theorem _root_.LinearMap.map_smul_right_of_tensorProductAlgebraModule (f : M →ₗ[A ⊗[k] B] N) (b : B)
+    (m : M) : f (b • m) = b • f m := by
+  simpa only [TensorProduct.Algebra.smul_def, one_smul] using f.map_smul ((1 : A) ⊗ₜ[k] b) m
+
+end FactorActions
 
 section ScalarTower
 
@@ -360,6 +388,22 @@ theorem tensorPairAction_map {f : A →ₗ[R] A'} {g : B →ₗ[R] B'}
         (fun a m => (hM a m).symm) (fun b n => (hN b n).symm) t x).symm
 
 end PairAction
+
+section Regular
+
+variable {R} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- On the regular modules, `t : A ⊗[R] B` acts on `A ⊗[R] B` by left multiplication. -/
+theorem tensorPairAction_eq_mulLeft (t : A ⊗[R] B) :
+    tensorPairAction R A B t = LinearMap.mulLeft R t := by
+  have h : tensorPairAction R A B = Algebra.lsmul R R (A ⊗[R] B) :=
+    Algebra.TensorProduct.ext' fun a b => by
+      rw [tensorPairAction_tmul_eq_map, TauCeti.Algebra.lsmul_eq_mulLeft,
+        TauCeti.Algebra.lsmul_eq_mulLeft, TauCeti.Algebra.lsmul_eq_mulLeft,
+        LinearMap.mulLeft_tmul]
+  rw [h, TauCeti.Algebra.lsmul_eq_mulLeft]
+
+end Regular
 
 section LegAction
 

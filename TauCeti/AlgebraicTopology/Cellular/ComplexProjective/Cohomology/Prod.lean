@@ -35,6 +35,9 @@ classifying space of a torus.
 
 * `TauCeti.ComplexProjectiveSpace.bijective_sum_evenSingularCohomologyAlgHom_fst_mul_pow`: the
   even cohomology ring of `X × CPⁿ` is free over that of `X` on `1, pr₂^* c, …, (pr₂^* c)ⁿ`.
+* `TauCeti.ComplexProjectiveSpace.injective_sum_singularCup_fst_singularCohomologyPow`: in a single
+  degree of either parity, the coefficients `aᵢ` of `∑ᵢ pr₁^* aᵢ ⌣ pr₂^* cⁱ` are determined by the
+  sum.
 * `TauCeti.ComplexProjectiveSpace.isZero_singularCohomology_prod_of_odd`: if `X` has no
   cohomology in odd degrees, neither has `X × CPⁿ`.
 
@@ -278,6 +281,48 @@ theorem bijective_sum_evenSingularCohomologyAlgHom_fst_mul_pow {c : H K n 1}
     | zero => exact Submodule.zero_mem _
     | of d z => exact of_mem_range_mulPowSum X hc d z
     | add y y' hy hy' => exact Submodule.add_mem _ hy hy'
+
+/-- **Products with different powers of a generator of `H²(CPⁿ; K)` are independent.** Let `c` span
+`H²(CPⁿ; K)`, and let `d i ≤ n` be distinct exponents and `q i` degrees with `q i + 2 d i = m`, for
+`i` in a finite type. Then a class `∑ᵢ pr₁^* aᵢ ⌣ pr₂^* c^(d i)` of `Hᵐ(X × CPⁿ; K)`, with
+`aᵢ ∈ H^(q i)(X; K)`, determines all the `aᵢ`. -/
+theorem injective_sum_singularCup_fst_singularCohomologyPow {c : H K n 1}
+    (hc : Submodule.span K {c} = ⊤) {ι : Type*} [Fintype ι] {d q : ι → ℕ} {m : ℕ}
+    (hd : Function.Injective d) (hdn : ∀ i, d i ≤ n) (hq : ∀ i, q i + 2 * d i = m) :
+    Function.Injective fun a : ∀ i, X.singularCohomology (𝟙_ (ModuleCat K)) K
+        (𝟙_ (ModuleCat K)) (q i) ↦
+      ∑ i, (X ⊗ TopCat.of (ComplexProjectiveSpace n)).singularCup K (λ_ _).inv (λ_ _).hom
+        (q i) (2 * d i) m (hq i)
+        (TopCat.singularCohomologyMap (fst X (TopCat.of (ComplexProjectiveSpace n))) (q i) (a i))
+        (TopCat.singularCohomologyMap (snd X (TopCat.of (ComplexProjectiveSpace n))) (2 * d i)
+          (TopCat.singularCohomologyPow c (d i) (mul_comm _ _))) := by
+  classical
+  -- The index of the summand of `c^(d i)` in the source of the Leray–Hirsch map.
+  let f (i : ι) : Σ pq : {pq : ℕ × ℕ // pq.fst + pq.snd = m},
+      {j : Fin (n + 1) // 2 * (j : ℕ) = pq.val.fst} :=
+    ⟨⟨(2 * d i, q i), (add_comm _ _).trans (hq i)⟩, ⟨⟨d i, Nat.lt_succ_of_le (hdn i)⟩, rfl⟩⟩
+  have hf : Function.Injective f := fun i j h ↦ hd (congrArg (fun t ↦ (t.snd.val : ℕ)) h)
+  have hterm (a : ∀ i, X.singularCohomology (𝟙_ (ModuleCat K)) K (𝟙_ (ModuleCat K)) (q i)) :
+      ∑ i, (X ⊗ TopCat.of (ComplexProjectiveSpace n)).singularCup K (λ_ _).inv (λ_ _).hom
+        (q i) (2 * d i) m (hq i)
+        (TopCat.singularCohomologyMap (fst X (TopCat.of (ComplexProjectiveSpace n))) (q i) (a i))
+        (TopCat.singularCohomologyMap (snd X (TopCat.of (ComplexProjectiveSpace n))) (2 * d i)
+          (TopCat.singularCohomologyPow c (d i) (mul_comm _ _))) =
+      lerayHirschPowEquiv X hc m (∑ i, DirectSum.lof K _ (fun j ↦ X.singularCohomology
+        (𝟙_ (ModuleCat K)) K (𝟙_ (ModuleCat K)) j.fst.val.snd) (f i) (a i)) := by
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    refine Eq.trans ?_ (TopCat.lerayHirschProdEquiv_apply ..).symm
+    rw [TopCat.lerayHirsch_lof, powFamily_mk c ⟨d i, Nat.lt_succ_of_le (hdn i)⟩,
+      TopCat.singularCohomologyPow_eq_of_one_pow_apply]
+  intro a b hab
+  simp only [hterm] at hab
+  funext i
+  have h := congrArg (DirectSum.component K _ _ (f i)) ((lerayHirschPowEquiv X hc m).injective hab)
+  simp only [map_sum, DirectSum.component.of] at h
+  rw [Finset.sum_eq_single i, Finset.sum_eq_single i] at h
+  · simpa using h
+  all_goals simp +contextual [hf.eq_iff]
 
 /-- **A product with `CPⁿ` has no odd cohomology if the other factor has none**: if
 `H^q(X; K) = 0` for every odd `q`, then `H^q(X × CPⁿ; K) = 0` for every odd `q`. By the Leray–Hirsch

@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Analysis.Normed.Affine.Generic
+import TauCeti.LinearAlgebra.LinearIndependent.Perturbation
 
 /-!
 # Points in general position are generic
@@ -26,11 +27,17 @@ balls, families in general position are dense.
 
 This is the general-position step in approximating maps into `ℝⁿ` by maps missing `0`: a convex
 combination of at most `k` points, every `k` of which are linearly independent, is nonzero.
+
+Over a nontrivially normed field `𝕜`, linearly independent families of at most `rank E` vectors
+of a topological vector space `E` are dense (`TauCeti.dense_setOfPred_linearIndependent`): for an
+independent family `w` and any family `v`, the family `v + t • w = t • (w + t⁻¹ • v)` is independent
+for all but finitely many `t ≠ 0` (`LinearIndependent.eventually_cofinite_add_smul`).
 -/
 
 public section
 
 open Module Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -104,5 +111,33 @@ theorem exists_forall_mem_and_linearIndepOn {ι : Type*} [Finite ι] {k : ℕ}
     rw [Finset.coe_insert] at hs
     exact linearIndepOn_update hy
       (fun u hut huk ↦ Submodule.mem_toAffineSubspace.not.1 (hzS ⟨u, hut, huk⟩)) hs hsk
+
+/-- **Linearly independent families are dense.** Over a nontrivially normed field `𝕜`, the families
+of vectors of a topological vector space `E`, indexed by a finite type with at most `rank E`
+elements, which are linearly independent are dense. -/
+theorem dense_setOfPred_linearIndependent {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+    [Fintype ι] (h : (Fintype.card ι : Cardinal) ≤ Module.rank 𝕜 E) :
+    Dense {v : ι → E | LinearIndependent 𝕜 v} := by
+  obtain ⟨w₀, hw₀⟩ := exists_linearIndependent_of_le_rank h
+  let w : ι → E := w₀ ∘ Fintype.equivFin ι
+  have hw : LinearIndependent 𝕜 w := hw₀.comp _ (Fintype.equivFin ι).injective
+  refine dense_iff_inter_open.2 fun N hN ⟨v, hvN⟩ ↦ ?_
+  have hev : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), v + t • w ∈ N := by
+    have hc : Continuous fun t : 𝕜 ↦ v + t • w := by fun_prop
+    refine ((hc.tendsto 0).eventually (hN.mem_nhds ?_)).filter_mono nhdsWithin_le_nhds
+    simpa using hvN
+  -- For small `t ≠ 0` the family `w + t⁻¹ • v` is independent, and so is `v + t • w`, its
+  -- multiple by `t`.
+  have hind : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), LinearIndependent 𝕜 (w + t⁻¹ • v) :=
+    nhdsNE_le_cofinite 0
+      (inv_injective.tendsto_cofinite.eventually (hw.eventually_cofinite_add_smul v))
+  obtain ⟨t, ⟨htN, ht⟩, ht0⟩ := ((hev.and hind).and self_mem_nhdsWithin).exists
+  have ht0 : t ≠ 0 := ht0
+  refine ⟨_, htN, ?_⟩
+  have heq : v + t • w = (fun _ : ι ↦ Units.mk0 t ht0) • (w + t⁻¹ • v) := by
+    ext i
+    simp [Units.smul_def, smul_smul, ht0, add_comm]
+  exact heq ▸ ht.units_smul _
 
 end TauCeti

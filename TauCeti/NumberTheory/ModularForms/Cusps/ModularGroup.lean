@@ -23,7 +23,8 @@ The center `±1` of `SL(2, ℤ)` acts trivially, so `PSL(2, ℤ)` acts on the cu
 (`TauCeti.ModularGroup.stabilizer_infty`): an integral matrix fixing `∞` has lower-left entry `0`,
 so it is `±Tⁿ` (`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`). So two elements of
 `PSL(2, ℤ)` send `∞` to the same cusp exactly when they differ by a power of `T` on the right
-(`TauCeti.ModularGroup.smul_infty_eq_smul_infty_iff`).
+(`TauCeti.ModularGroup.smul_infty_eq_smul_infty_iff`). In `SL(2, ℤ)` the same holds
+up to sign (`TauCeti.ModularGroup.mapGL_smul_infty_eq_mapGL_smul_infty_iff`).
 -/
 
 public section
@@ -98,6 +99,20 @@ theorem mapGL_T_mul_S_sq_smul_infty :
 theorem mapGL_T_mul_S_sq_smul_zero :
     (mapGL K T * mapGL K S) ^ 2 • ((0 : K) : OnePoint K) = (1 : K) := by
   rw [pow_two, mul_smul, mapGL_T_mul_S_smul_zero, mapGL_T_mul_S_smul_infty]
+
+/-- Two matrices in `SL(2, ℤ)` send `∞` to the same cusp exactly when they differ, up to sign, by a
+power of `T` on the right. -/
+theorem ModularGroup.mapGL_smul_infty_eq_mapGL_smul_infty_iff [CharZero K] {σ σ' : SL(2, ℤ)} :
+    mapGL K σ • (∞ : OnePoint K) = mapGL K σ' • ∞ ↔
+      ∃ n : ℤ, σ' = σ * T ^ n ∨ σ' = -(σ * T ^ n) := by
+  have hfix (g : SL(2, ℤ)) : mapGL K g • (∞ : OnePoint K) = ∞ ↔ g 1 0 = 0 := by
+    simp [smul_infty_eq_self_iff]
+  rw [eq_comm, ← inv_smul_eq_iff, ← mul_smul, ← map_inv, ← map_mul, hfix]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain hT | hT := ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero h
+    · exact ⟨_, .inl (inv_mul_eq_iff_eq_mul.mp hT)⟩
+    · exact ⟨_, .inr (by rw [← mul_neg]; exact inv_mul_eq_iff_eq_mul.mp hT)⟩
+  · rintro ⟨n, rfl | rfl⟩ <;> simp [← mul_neg, coe_T_zpow]
 
 section PSL
 

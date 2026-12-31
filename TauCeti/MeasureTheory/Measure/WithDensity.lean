@@ -72,6 +72,8 @@ requiring the reference measure itself to be sigma-finite.
   of the tuple reindexed along an equality of lengths.
 * `MeasureTheory.MeasurePreserving.withDensity_comp`: a measure-preserving map carries a measure
   weighted by a pulled-back weight to the target measure weighted by that weight.
+* `MeasureTheory.MeasurePreserving.withDensity_comp_of_measurableEmbedding`: the same for a
+  measurable embedding, with no measurability of the weight.
 * `MeasureTheory.Measure.withDensity_withDensity_inv_of_monoidHom` cancels a character weight
   by evaluating the character at inverse elements.
 * `MeasureTheory.Measure.isMulRightInvariant_withDensity_of_map` produces a right invariant
@@ -505,6 +507,14 @@ theorem rnDeriv_map_affine (μ : Measure E) [μ.IsAddHaarMeasure] (A : E ≃L[�
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- **A measure-preserving embedding preserves pulled-back weights.** Unlike
+`MeasureTheory.MeasurePreserving.withDensity_comp`, no measurability of the weight `g` is needed. -/
+theorem MeasurePreserving.withDensity_comp_of_measurableEmbedding {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} {f : α → β} (hf : MeasurePreserving f μ ν)
+    (he : MeasurableEmbedding f) (g : β → ℝ≥0∞) :
+    MeasurePreserving f (μ.withDensity (g ∘ f)) (ν.withDensity g) :=
+  ⟨hf.measurable, by rw [he.map_withDensity_comp, hf.map_eq]⟩
 
 /-- **A measure-preserving map preserves pulled-back weights.** If `f` carries `μ` to `ν` and `g`
 is almost everywhere measurable for `ν`, then `f` carries `μ` weighted by `g ∘ f` to `ν` weighted

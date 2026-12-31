@@ -83,6 +83,8 @@ completion, compactness or transversality is asserted.
   under a nontrivial translation has zero energy.
 * `SmoothTwoForm.IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`:
   translations act freely on nonstationary finite-energy solutions.
+* `SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero`: a
+  Floer cylinder of period one in `t` with zero energy over the strip `ℝ × [0, 1]` is stationary.
 * `SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`: for a
   weakly exact form, a Floer cylinder along which the action is constant is stationary.
 * `SmoothTwoForm.IsNondegenerate.lt_of_tendsto_contractibleLoopAction`: for a weakly exact form,
@@ -438,7 +440,7 @@ variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : ℝ → M → �
 
 /-- A Floer cylinder of period one in `t` with zero energy over the strip `ℝ × [0, 1]` is
 stationary: every loop `u(s, ·)` is `u(0, ·)`. -/
-private theorem IsNondegenerate.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero
+theorem IsNondegenerate.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))

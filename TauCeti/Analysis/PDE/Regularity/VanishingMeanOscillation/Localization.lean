@@ -186,8 +186,8 @@ theorem exists_shifted_wholeSpace_cutoff {p r : ℝ≥0∞} [Fact (1 ≤ p)] (hp
     · simp only [f₁, f₂, indicator_of_mem hx, map_zero, inner_zero_left]
       ring
     · simp only [f₁, f₂, indicator_of_notMem hx, add_zero]
-  have heq := integral_matrixBilinearForm_add_mul_cutoff_eq ham hbd hVm hball hGp hfp hu hζ hζc hts
-    m κ (hadd ▸ hf₁p.add hf₂p) hHp hwv hwg
+  have heq := integral_matrixBilinearForm_add_mul_cutoff_eq ham hbd hVm hball
+    (hGp.integrable hp1) (hfp.integrable hp1) (fun φ _ => hu φ) hζ hζc hts m κ hwv hwg
   rw [hadd] at heq
   have hlow := eLpNorm_indicator_le_of_ae_eq_indicator_cutoff (p := r) (S := univ) (V := V)
     (by rw [univ_inter, inter_eq_right.2 (ball_subset_ball hsR)]) u hζ1 m hwg

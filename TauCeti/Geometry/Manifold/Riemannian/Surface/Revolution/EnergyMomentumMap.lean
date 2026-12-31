@@ -15,7 +15,7 @@ The geodesic flow of the surface of revolution `(u, v) ↦ (f(v) cos u, f(v) sin
 conserved quantities: the energy `E = ½ (f(v)² w₁² + (f'(v)² + g'(v)²) w₂²)` of a velocity `w` at
 the point `(u, v)`, and Clairaut's angular momentum `L = f(v)² w₁`. Their momentum map
 `(E, L)` is `TauCeti.SurfaceOfRevolution.geodesicEnergyMomentumMap`, the energy–momentum map
-`TauCeti.energyMomentumMap` of the two, and it is constant along every geodesic
+`TauCeti.energyMomentumMap` of the two in coordinates, and it is constant along every geodesic
 (`TauCeti.SurfaceOfRevolution.geodesicEnergyMomentumMap_eq_of_isGeodesicCurveOn`).
 
 Its level sets reduce the geodesic equations to an equation for the meridional coordinate `v`
@@ -57,36 +57,37 @@ and a velocity `x.2` in the revolution coordinates `(u, v)`: the energy, half th
 `f(v)² w₁² + (f'(v)² + g'(v)²) w₂²` of the velocity `w` in the first fundamental form `metric f g`,
 and Clairaut's angular momentum `f(v)² w₁`. -/
 def geodesicEnergyMomentumMap (f g : ℝ → ℝ) : P × P → Fin 2 → ℝ :=
-  energyMomentumMap (fun x ↦ metric f g x.1 x.2 x.2 / 2) (fun x ↦ angularMomentum f x.1.2 x.2.1)
+  energyMomentumCoord ∘ energyMomentumMap (fun x ↦ metric f g x.1 x.2 x.2 / 2)
+    fun x ↦ LinearMap.toSpanSingleton ℝ ℝ (angularMomentum f x.1.2 x.2.1)
 
 /-- The energy–momentum map of the geodesic flow is `TauCeti.energyMomentumMap` of the energy and
-Clairaut's angular momentum. -/
+Clairaut's angular momentum, in the coordinates `TauCeti.energyMomentumCoord`. -/
 theorem geodesicEnergyMomentumMap_def (f g : ℝ → ℝ) :
     geodesicEnergyMomentumMap f g =
-      energyMomentumMap (fun x ↦ metric f g x.1 x.2 x.2 / 2)
-        (fun x ↦ angularMomentum f x.1.2 x.2.1) :=
+      energyMomentumCoord ∘ energyMomentumMap (fun x ↦ metric f g x.1 x.2 x.2 / 2)
+        fun x ↦ LinearMap.toSpanSingleton ℝ ℝ (angularMomentum f x.1.2 x.2.1) :=
   (rfl)
 
 /-- The first component of the energy–momentum map of the geodesic flow is the energy, half the
 squared length of the velocity. -/
 @[simp]
 theorem geodesicEnergyMomentumMap_zero (f g : ℝ → ℝ) (x : P × P) :
-    geodesicEnergyMomentumMap f g x 0 = metric f g x.1 x.2 x.2 / 2 :=
-  energyMomentumMap_zero _ _ x
+    geodesicEnergyMomentumMap f g x 0 = metric f g x.1 x.2 x.2 / 2 := by
+  simp [geodesicEnergyMomentumMap_def]
 
 /-- The second component of the energy–momentum map of the geodesic flow is Clairaut's angular
 momentum. -/
 @[simp]
 theorem geodesicEnergyMomentumMap_one (f g : ℝ → ℝ) (x : P × P) :
-    geodesicEnergyMomentumMap f g x 1 = angularMomentum f x.1.2 x.2.1 :=
-  energyMomentumMap_one _ _ x
+    geodesicEnergyMomentumMap f g x 1 = angularMomentum f x.1.2 x.2.1 := by
+  simp [geodesicEnergyMomentumMap_def]
 
 /-- The energy–momentum map of the geodesic flow at the point `p = (u, v)` and the velocity `w` is
 `(½ (f(v)² w₁² + (f'(v)² + g'(v)²) w₂²), f(v)² w₁)`. -/
 theorem geodesicEnergyMomentumMap_apply (f g : ℝ → ℝ) (p w : P) :
     geodesicEnergyMomentumMap f g (p, w) =
       ![(f p.2 ^ 2 * w.1 ^ 2 + profileSpeedSq f g p.2 * w.2 ^ 2) / 2, f p.2 ^ 2 * w.1] := by
-  rw [geodesicEnergyMomentumMap_def, energyMomentumMap_eq_iff]
+  rw [geodesicEnergyMomentumMap_def, energyMomentumCoord_comp_eq_iff]
   simp only [metric_apply, angularMomentum_def, Matrix.cons_val_zero, Matrix.cons_val_one,
     and_true]
   ring
@@ -97,7 +98,7 @@ map of the geodesic flow, the meridional velocity `w₂` at the profile paramete
 theorem sq_mul_profileSpeedSq_mul_sq_eq_of_geodesicEnergyMomentumMap_eq {f g : ℝ → ℝ}
     {x : P × P} {E a : ℝ} (hx : geodesicEnergyMomentumMap f g x = ![E, a]) :
     f x.1.2 ^ 2 * profileSpeedSq f g x.1.2 * x.2.2 ^ 2 = 2 * E * f x.1.2 ^ 2 - a ^ 2 := by
-  rw [geodesicEnergyMomentumMap_def, energyMomentumMap_eq_iff] at hx
+  rw [geodesicEnergyMomentumMap_def, energyMomentumCoord_comp_eq_iff] at hx
   simp only [metric_apply, angularMomentum_def, Matrix.cons_val_zero, Matrix.cons_val_one] at hx
   obtain ⟨hE, ha⟩ := hx
   linear_combination 2 * f x.1.2 ^ 2 * hE - (f x.1.2 ^ 2 * x.2.1 + a) * ha
@@ -125,8 +126,8 @@ theorem geodesicEnergyMomentumMap_eq_of_isGeodesicCurveOn (hc : IsPreconnected s
     (hγ : IsGeodesicCurveOn IP γ s) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) :
     geodesicEnergyMomentumMap f g ((γ a).val, derivWithin (fun r ↦ (γ r).val) s a) =
       geodesicEnergyMomentumMap f g ((γ b).val, derivWithin (fun r ↦ (γ r).val) s b) := by
-  rw [geodesicEnergyMomentumMap_def, energyMomentumMap_eq_iff, energyMomentumMap_zero,
-    energyMomentumMap_one]
+  rw [geodesicEnergyMomentumMap_def, energyMomentumCoord_comp_eq_iff,
+    ← geodesicEnergyMomentumMap_def, geodesicEnergyMomentumMap_zero, geodesicEnergyMomentumMap_one]
   refine ⟨?_, angularMomentum_eq hmetric hf hg hc hγ ha hb⟩
   rw [← inner_curveVelocityWithin_self_eq_metric hmetric,
     ← inner_curveVelocityWithin_self_eq_metric hmetric,

@@ -98,6 +98,28 @@ theorem reflectAt (h : G.IsSimplyLacedLabeling q) (i : V) :
   rw [label_reflectAt_of_ne_of_ne _ ha hb, Quiver.card_reflectHom_of_ne_of_ne ha hb]
   exact h.label a b
 
+/-- Reflection along any list preserves a simply laced labeling, even if the list
+is not sink-admissible. -/
+theorem reflectList (h : G.IsSimplyLacedLabeling q) (l : List V) :
+    @IsSimplyLacedLabeling V (G.reflectList l) (Quiver.reflectList q l)
+      (Quiver.fintypeHomReflectList l q hq) := by
+  induction l generalizing G q with
+  | nil => exact h
+  | cons i _ ih =>
+    exact ih (q := Quiver.reflectAt q i) (hq := @Quiver.instFintypeReflectHom V q hq i)
+      (h.reflectAt i)
+
+/-- Reflecting once at each vertex restores a simply laced labeling, since both
+allowed labels are constant under rotation. -/
+theorem reflectList_eq_self (h : G.IsSimplyLacedLabeling q) {l : List V} (hnd : l.Nodup)
+    (hall : ∀ i, i ∈ l) : G.reflectList l = G := by
+  ext a b : 3
+  let _ := Quiver.fintypeHomReflectList l q hq
+  have hc := Fintype.card_congr (Equiv.cast (Quiver.hom_reflectList_of_forall_mem q hnd hall a b))
+  have h₁ := (h.reflectList l).label a b
+  have h₂ := h.label a b
+  grind
+
 omit [DecidableEq V] in
 /-- The two orientations admit the same sink words. -/
 theorem isSinkAdmissible_iff (h : G.IsSimplyLacedLabeling q) (l : List V) :

@@ -8,8 +8,10 @@ module
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 public import TauCeti.Algebra.Category.FGModuleCat.SumOfUnits
+public import TauCeti.CategoryTheory.Monoidal.CartanFamily
 public import TauCeti.CategoryTheory.Tannaka.Connected
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.HopfAlgebra
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.CartanFamily
 
 /-!
 # Connectedness of the group of a rigid neutral Tannakian category
@@ -38,6 +40,10 @@ The statements transport
 `TauCeti.Tannaka.connectedSpace_primeSpectrum_of_forall_not_tensorLE_subquotientHull` along the
 monoidal equivalence `ω.reconstructionEquivalence`.
 
+The hull condition holds if the simple objects of `C` form a Cartan family
+(`TauCeti.IsCartanFamily`) indexed by an additive monoid in which the multiples of every nonzero
+element are pairwise distinct.
+
 As a check, for `FGModuleCat K` with its identity fibre every object is a sum of units, so the
 hull condition holds vacuously and the group is geometrically connected.
 
@@ -47,6 +53,8 @@ hull condition holds vacuously and the group is geometrically connected.
   criterion in characteristic zero.
 * `CategoryTheory.Functor.geometricallyConnected_reconstructionCoalgebra_of_forall_not_tensorLE`:
   the sufficient condition for geometric connectedness over every field.
+* `CategoryTheory.Functor.geometricallyConnected_reconstructionCoalgebra_of_isCartanFamily`:
+  geometric connectedness from a Cartan family.
 * `TauCeti.FGModuleCat.geometricallyConnected_forget₂_reconstructionCoalgebra`: the check for
   the identity fibre, using `FGModuleCat.isSumOfUnits`.
 
@@ -115,6 +123,15 @@ theorem geometricallyConnected_reconstructionCoalgebra_iff [CharZero K] :
         ¬ (subquotientHull X).TensorLE (subquotientHull X) (subquotientHull X) :=
   ⟨fun h ↦ (ω.connectedSpace_primeSpectrum_reconstructionCoalgebra_iff).1 h.connectedSpace,
     ω.geometricallyConnected_reconstructionCoalgebra_of_forall_not_tensorLE⟩
+
+/-- If the simple objects of a rigid neutral Tannakian category form a Cartan family indexed by
+`M`, and the multiples of every nonzero element of `M` are pairwise distinct, its group is
+geometrically connected. -/
+theorem geometricallyConnected_reconstructionCoalgebra_of_isCartanFamily {M : Type*}
+    [AddMonoid M] {S : M → C} (hS : IsCartanFamily S)
+    (hM : ∀ μ : M, μ ≠ 0 → Function.Injective fun n : ℕ ↦ n • μ) :
+    geometricallyConnectedCommHopfAlgProperty K (CommHopfAlgCat.of K ω.ReconstructionCoalgebra) :=
+  (hS.map_equivalence ω.reconstructionEquivalence).geometricallyConnected hM
 
 end CategoryTheory.Functor
 
