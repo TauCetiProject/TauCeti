@@ -27,13 +27,6 @@ namespace TauCeti.MvPowerSeries.RestrictedAutomorphyFactor
 variable {M R : Type*} [Monoid M] [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
   [NormOneClass R] {k : ℕ} (A : RestrictedAutomorphyFactor M R k)
 
-/-- Slashing a monomial multiplies the corresponding powers of the substituted
-coordinates by the automorphy factor. -/
-theorem slash_monomial (γ : M) (t : Fin k →₀ ℕ) :
-    A.slash (op γ) ⟨monomial t 1, isRestricted_monomial _ t 1⟩ =
-      A.factor γ * ∏ i, A.subst γ i ^ t i := by
-  rw [slash_apply, restrictedAnalyticSubst_apply, restrictedEval₂_monomial, map_one, one_mul]
-
 /-- The formal series whose coefficient at `t` is the image of the monomial of exponent
 `t` under the slash by `γ`. Its coefficients are entire columns of the slash matrix. -/
 noncomputable def slashSeries (γ : M) :
