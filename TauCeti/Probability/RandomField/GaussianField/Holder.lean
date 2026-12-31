@@ -8,8 +8,8 @@ module
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Probability.RandomField.GaussianField.Dudley
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.RootGrowth
 import TauCeti.Probability.RandomField.GaussianField.Basic
 import TauCeti.Probability.RandomField.LogModulus
 import TauCeti.Topology.MetricSpace.Holder
@@ -19,10 +19,11 @@ import TauCeti.Topology.MetricSpace.Holder
 
 Let `f : E → Ω → ℝ` be a Gaussian field on a finite-dimensional real normed space `E` (for
 instance `ℝ^N`) whose canonical pseudometric `d(s, t) = (E (f s − f t)²)^{1/2}` satisfies the
-Hölder modulus `d(s, t) ≤ C ‖s − t‖^α` with `α > 0`. Then `f` has a modification whose paths are
-`γ`-Hölder on every ball, for every `γ < α`. For Brownian motion `d(s, t) = |s − t|^{1/2}`, which
-gives every exponent `γ < 1/2`; by Lévy's modulus of continuity the exponent `1/2` itself fails,
-so the strict inequality `γ < α` cannot be dropped. The field need not be centred.
+Hölder modulus `d(s, t) ≤ C ‖s − t‖^α` with `α > 0` on every ball, with `C` depending on the
+ball. Then `f` has a modification whose paths are `γ`-Hölder on every ball, for every `γ < α`. For
+Brownian motion `d(s, t) = |s − t|^{1/2}`, which gives every exponent `γ < 1/2`; by Lévy's modulus
+of continuity the exponent `1/2` itself fails, so the strict inequality `γ < α` cannot be dropped.
+The field need not be centred.
 
 ## Main results
 
@@ -36,13 +37,14 @@ so the strict inequality `γ < α` cannot be dropped. The field need not be cent
 
 The proof replaces the Kolmogorov–Chentsov theorem of the textbook route by Dudley's modulus
 bound. A Hölder modulus makes the entropy integral small,
-`∫_0^δ H(ε)^{1/2} dε ≤ a δ + K δ^{1−θ}` for any `θ ∈ (0, 1)`
+`∫_0^δ H(ε)^{1/2} dε ≤ a δ + K δ^{1−θ}` for any `θ > 0`
 (`TauCeti.exists_entropyIntegral_le_of_holderModulus`), so Dudley's bound
 (`ProbabilityTheory.IsGaussianProcess.lintegral_iSup_enorm_sub_le_entropyIntegral`) makes the
 expected modulus of the centred field over pairs of a countable set at distance at most `2^{−k}`
 at most a multiple of `2^{−kβ}` with `β = α (1 − θ) > γ`. Markov's inequality and the
-Borel–Cantelli lemma show that almost surely this modulus is eventually below `2^{−kγ}`, a Hölder
-bound between nearby points; the means are `α`-Hölder since `|E f s − E f t| ≤ d(s, t)`.
+Borel–Cantelli lemma (`MeasureTheory.ae_eventually_lt_pow_of_limsup_lintegral_lt`) show that
+almost surely this modulus is eventually below `2^{−kγ}`, a Hölder bound between nearby points;
+the means are `α`-Hölder since `|E f s − E f t| ≤ d(s, t)`.
 
 The modification is built as in the continuity theorem
 (`ProbabilityTheory.IsGaussianProcess.exists_continuous_modification_of_entropyIntegral`), along
@@ -70,32 +72,43 @@ namespace ProbabilityTheory.IsGaussianProcess
 variable {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω} [NormedAddCommGroup E]
   [NormedSpace ℝ E] [FiniteDimensional ℝ E] {f : E → Ω → ℝ} {C α : ℝ}
 
-/-- Markov's inequality and the Borel–Cantelli lemma at dyadic scales: if the random variables
-`M k` have means `E M k ≤ B 2^{−kβ}` with `B < ∞` and `γ < β`, then almost surely
-`M k < 2^{−kγ}` for all large `k`. -/
-private theorem ae_eventually_lt_of_lintegral_le {M : ℕ → Ω → ℝ≥0∞}
-    (hM : ∀ k, AEMeasurable (M k) P) {B : ℝ≥0∞} (hB : B ≠ ⊤) {β : ℝ} {γ : ℝ≥0}
-    (hγβ : (γ : ℝ) < β)
-    (hMle : ∀ k, ∫⁻ ω, M k ω ∂P ≤ B * ENNReal.ofReal (((2⁻¹ : ℝ) ^ k) ^ β)) :
-    ∀ᵐ ω ∂P, ∀ᶠ k in atTop, M k ω < ENNReal.ofReal (((2⁻¹ : ℝ) ^ k) ^ (γ : ℝ)) := by
-  set ρ := (2⁻¹ : ℝ) ^ (β - γ)
-  have hρ1 : ρ < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (sub_pos.2 hγβ)
-  -- Markov's inequality: `P(M k ≥ 2^{−kγ}) ≤ B ρ^k`.
-  have hA (k : ℕ) : P {ω | ENNReal.ofReal (((2⁻¹ : ℝ) ^ k) ^ (γ : ℝ)) ≤ M k ω} ≤
-      B * ENNReal.ofReal (ρ ^ k) := by
-    refine (meas_ge_le_lintegral_div (hM k) (by simpa using by positivity)
-      ENNReal.ofReal_ne_top).trans ?_
-    refine (ENNReal.div_le_div_right (hMle k) _).trans_eq ?_
-    rw [mul_div_assoc, ← ENNReal.ofReal_div_of_pos (by positivity),
-      ← Real.rpow_sub (by positivity), Real.rpow_pow_comm (by norm_num)]
-  -- The probabilities are summable, so Borel–Cantelli applies.
-  have hsum : ∑' k, P {ω | ENNReal.ofReal (((2⁻¹ : ℝ) ^ k) ^ (γ : ℝ)) ≤ M k ω} ≠ ⊤ := by
-    refine ne_top_of_le_ne_top ?_ (tsum_le_tsum hA)
-    rw [ENNReal.tsum_mul_left, ← ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity)
-      (summable_geometric_of_lt_one (by positivity) hρ1)]
-    exact ENNReal.mul_ne_top hB ENNReal.ofReal_ne_top
-  filter_upwards [ae_eventually_notMem hsum] with ω hω
-  exact hω.mono fun k hk ↦ not_le.1 hk
+/-- Dudley's bound at dyadic scales: on a countable bounded set `S` where `d(s, t) ≤ C ‖s − t‖^α`
+with `α > 0`, for every `β < α` the mean of the supremum of the increments of the centred field
+between points of `S` at distance at most `2^{−k}` is at most `B 2^{−kβ}`, for some `B > 0`. -/
+private theorem exists_lintegral_iSup_le {S : Set E} (hf : IsGaussianProcess (fun t : S ↦ f t) P)
+    (hS : S.Countable) (hSb : Bornology.IsBounded S)
+    (hd : ∀ s ∈ S, ∀ t ∈ S, canonicalDist f P s t ≤ C * dist s t ^ α) (hα : 0 < α) {β : ℝ}
+    (hβ : β < α) :
+    ∃ B > 0, ∀ k : ℕ, ∫⁻ ω, ⨆ p ∈ {p : S × S | dist (p.1 : E) p.2 ≤ (2⁻¹ : ℝ) ^ k},
+      ‖(f p.2 ω - P[f p.2]) - (f p.1 ω - P[f p.1])‖ₑ ∂P ≤
+        ENNReal.ofReal (B * ((2⁻¹ : ℝ) ^ β) ^ k) := by
+  have : Countable S := hS.to_subtype
+  -- Only `max C 0 ≥ 0` matters: replace `C` by it.
+  obtain ⟨C, hC, hd⟩ : ∃ C' : ℝ, 0 ≤ C' ∧
+      ∀ s ∈ S, ∀ t ∈ S, canonicalDist f P s t ≤ C' * dist s t ^ α :=
+    ⟨max C 0, le_max_right C 0, fun s hs t ht ↦
+      (hd s hs t ht).trans (by gcongr; exact le_max_left C 0)⟩
+  -- The entropy integral is `O(δ^{1−θ})`, with `α (1 − θ) = β`.
+  set θ := 1 - β / α with hθdef
+  have hθ : 0 < θ := by rw [hθdef, sub_pos, div_lt_one hα]; exact hβ
+  have hβθ : α * (1 - θ) = β := by rw [hθdef]; field_simp; ring
+  obtain ⟨a, K, ha, hK, hJ⟩ := TauCeti.exists_entropyIntegral_le_of_holderModulus hSb hα hd hθ
+  refine ⟨30 * (a * C + K * C ^ (1 - θ)) + 1, by positivity, fun k ↦ ?_⟩
+  set q : ℝ := (2⁻¹ : ℝ) ^ k
+  have hq0 : 0 < q := by positivity
+  refine (hf.lintegral_iSup_enorm_sub_le_entropyIntegral (to_countable _)
+    (δ := C * q ^ α) fun p hp ↦ by
+      rw [canonicalDist_comp]
+      exact (hd _ p.1.property _ p.2.property).trans (by gcongr; exact hp)).trans ?_
+  refine (mul_le_mul_right (hJ _) 30).trans ?_
+  rw [← ENNReal.ofReal_ofNat 30, ← ENNReal.ofReal_mul (by norm_num)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hqβ : q ^ α ≤ q ^ β :=
+    Real.rpow_le_rpow_of_exponent_ge hq0 (pow_le_one₀ (by norm_num) (by norm_num)) hβ.le
+  rw [Real.mul_rpow hC (by positivity), ← Real.rpow_mul hq0.le, hβθ,
+    show ((2⁻¹ : ℝ) ^ β) ^ k = q ^ β from Real.rpow_pow_comm (by norm_num) _ _]
+  nlinarith [mul_le_mul_of_nonneg_left hqβ (mul_nonneg ha hC),
+    show 0 ≤ K * C ^ (1 - θ) * q ^ β by positivity, show 0 ≤ q ^ β by positivity]
 
 /-- The dyadic step of the Hölder criterion: on a countable bounded set `S` where
 `d(s, t) ≤ C ‖s − t‖^α`, almost surely, for all large `k`, the increments of the centred field
@@ -107,49 +120,33 @@ private theorem ae_eventually_abs_sub_lt {S : Set E} (hf : IsGaussianProcess (fu
     ∀ᵐ ω ∂P, ∀ᶠ k in atTop, ∀ s ∈ S, ∀ t ∈ S, dist s t ≤ (2⁻¹ : ℝ) ^ k →
       |(f s ω - P[f s]) - (f t ω - P[f t])| < ((2⁻¹ : ℝ) ^ k) ^ (γ : ℝ) := by
   have : Countable S := hS.to_subtype
-  have hα : 0 < α := γ.coe_nonneg.trans_lt hγ
-  -- Only `max C 0 ≥ 0` matters: replace `C` by it.
-  obtain ⟨C, hC, hd⟩ : ∃ C' : ℝ, 0 ≤ C' ∧
-      ∀ s ∈ S, ∀ t ∈ S, canonicalDist f P s t ≤ C' * dist s t ^ α :=
-    ⟨max C 0, le_max_right C 0, fun s hs t ht ↦
-      (hd s hs t ht).trans (by gcongr; exact le_max_left C 0)⟩
-  -- Exponents `γ < β = α (1 − θ) ≤ α`, with `θ ∈ (0, 1)`.
-  set θ := (1 - γ / α) / 2 with hθdef
-  have hγα : (γ : ℝ) / α < 1 := (div_lt_one hα).2 hγ
-  have hθ : 0 < θ := by rw [hθdef]; linarith
-  have hθ1 : θ < 1 := by rw [hθdef]; linarith [div_nonneg γ.coe_nonneg hα.le]
-  set β := α * (1 - θ) with hβdef
-  have hγβ : (γ : ℝ) < β := by
-    have : β = (α + γ) / 2 := by rw [hβdef, hθdef]; field_simp; ring
-    linarith
-  have hβα : β ≤ α := mul_le_of_le_one_right hα.le (by linarith)
-  obtain ⟨a, K, ha, hK, hJ⟩ := TauCeti.exists_entropyIntegral_le_of_holderModulus hSb hα hd hθ hθ1
-  -- The modulus `M k` of the centred field over the pairs of `S` at distance at most `2^{−k}`.
-  set q : ℕ → ℝ := fun k ↦ (2⁻¹ : ℝ) ^ k
+  -- The means of the dyadic moduli `M k` are at most `B 2^{−kβ}`, with `γ < β < α`.
+  obtain ⟨β, hγβ, hβα⟩ := exists_between hγ
+  obtain ⟨B, hB, hMle⟩ := exists_lintegral_iSup_le hf hS hSb hd (γ.coe_nonneg.trans_lt hγ) hβα
   set X : S → Ω → ℝ := fun t ω ↦ f t ω - P[f t]
-  set R : ℕ → Set (S × S) := fun k ↦ {p | dist (p.1 : E) p.2 ≤ q k}
+  set R : ℕ → Set (S × S) := fun k ↦ {p | dist (p.1 : E) p.2 ≤ (2⁻¹ : ℝ) ^ k}
   set M : ℕ → Ω → ℝ≥0∞ := fun k ω ↦ ⨆ p ∈ R k, ‖X p.2 ω - X p.1 ω‖ₑ
   have hM (k : ℕ) : AEMeasurable (M k) P := AEMeasurable.biSup _ (R k).to_countable fun p _ ↦
     (((hf.aemeasurable _).sub_const _).sub ((hf.aemeasurable _).sub_const _)).eNorm
-  -- Dudley's bound with the entropy estimate: `E M k ≤ 30 (a C + K C^{1−θ}) 2^{−kβ}`.
-  have hMle (k : ℕ) : ∫⁻ ω, M k ω ∂P ≤
-      ENNReal.ofReal (30 * (a * C + K * C ^ (1 - θ))) * ENNReal.ofReal (q k ^ β) := by
-    have hq0 : 0 < q k := by positivity
-    refine (hf.lintegral_iSup_enorm_sub_le_entropyIntegral (R k).to_countable
-      (δ := C * q k ^ α) fun p hp ↦ by
-        rw [canonicalDist_comp]
-        exact (hd _ p.1.property _ p.2.property).trans (by gcongr; exact hp)).trans ?_
-    refine (mul_le_mul_right (hJ _) 30).trans ?_
-    rw [← ENNReal.ofReal_ofNat 30, ← ENNReal.ofReal_mul (by norm_num),
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hqβ : q k ^ α ≤ q k ^ β :=
-      Real.rpow_le_rpow_of_exponent_ge hq0 (pow_le_one₀ (by norm_num) (by norm_num)) hβα
-    rw [Real.mul_rpow hC (by positivity), ← Real.rpow_mul hq0.le]
-    nlinarith [mul_le_mul_of_nonneg_left hqβ (mul_nonneg ha hC),
-      show 0 ≤ K * C ^ (1 - θ) * q k ^ β by positivity]
-  filter_upwards [ae_eventually_lt_of_lintegral_le hM ENNReal.ofReal_ne_top hγβ hMle] with ω hω
+  -- The means decay at the rate `2^{−β} < 2^{−γ}`: `B^{1/k} 2^{−β} → 2^{−β}`.
+  have hlim : limsup (fun k : ℕ ↦ (∫⁻ ω, M k ω ∂P) ^ (k : ℝ)⁻¹) atTop <
+      ENNReal.ofReal ((2⁻¹ : ℝ) ^ (γ : ℝ)) := by
+    have ht : Tendsto (fun k : ℕ ↦ B ^ (k : ℝ)⁻¹ * (2⁻¹ : ℝ) ^ β) atTop
+        (𝓝 ((2⁻¹ : ℝ) ^ β)) := by
+      simpa using ((Real.continuousAt_const_rpow hB.ne').tendsto.comp
+        tendsto_natCast_atTop_atTop.inv_tendsto_atTop).mul_const ((2⁻¹ : ℝ) ^ β)
+    refine (limsup_le_limsup (v := fun k : ℕ ↦ ENNReal.ofReal (B ^ (k : ℝ)⁻¹ * (2⁻¹ : ℝ) ^ β))
+      ?_).trans_lt ?_
+    · filter_upwards [eventually_gt_atTop 0] with k hk
+      refine (ENNReal.rpow_le_rpow (hMle k) (by positivity)).trans_eq ?_
+      rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
+        Real.mul_rpow hB.le (by positivity), Real.pow_rpow_inv_natCast (by positivity) hk.ne']
+    · rw [(ENNReal.tendsto_ofReal ht).limsup_eq, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
+      exact Real.rpow_lt_rpow_of_exponent_gt (by norm_num) (by norm_num) hγβ
+  -- Markov's inequality and the Borel–Cantelli lemma.
+  filter_upwards [ae_eventually_lt_pow_of_limsup_lintegral_lt hM hlim] with ω hω
   filter_upwards [hω] with k hk s hs t ht hst
+  rw [← ENNReal.ofReal_pow (by positivity), Real.rpow_pow_comm (by norm_num)] at hk
   have hmem : ((⟨t, ht⟩, ⟨s, hs⟩) : S × S) ∈ R k := by
     simp only [R, mem_ofPred_eq]
     rw [dist_comm]
@@ -200,21 +197,23 @@ theorem ae_exists_holderOnWith {S : Set E} (hf : IsGaussianProcess (fun t : S �
         mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_ge hx hx1 hγ.le)
           (le_max_right C 0))
   calc |f s ω - f t ω| = |((f s ω - P[f s]) - (f t ω - P[f t])) + (P[f s] - P[f t])| := by
-        ring_nf
+        congr 1
+        ring
     _ ≤ |(f s ω - P[f s]) - (f t ω - P[f t])| + |P[f s] - P[f t]| := abs_add_le _ _
     _ ≤ 2 ^ (γ : ℝ) * dist s t ^ (γ : ℝ) + max C 0 * dist s t ^ (γ : ℝ) :=
         add_le_add ((hk₀ k hkk s hs t ht hk2).le.trans hq) hm
     _ = _ := by ring
 
 /-- A countable set `D` of points approximating every point of `E`: points `π n t ∈ D` within
-distance `1` of `t` that converge to `t`. -/
+distance `1` of `t` that converge to `t`, so that `π n t ∈ closedBall 0 r` whenever
+`‖t‖ + 1 ≤ r`. -/
 private theorem exists_countable_approx : ∃ D : Set E, D.Countable ∧ ∃ π : ℕ → E → E,
-    (∀ n t, π n t ∈ D) ∧ (∀ n t, ‖π n t‖ ≤ ‖t‖ + 1) ∧
+    (∀ n t, ∀ {r : ℝ}, ‖t‖ + 1 ≤ r → π n t ∈ D ∩ closedBall 0 r) ∧
       ∀ t, Tendsto (fun n ↦ π n t) atTop (𝓝 t) := by
   obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense E
   choose π hπ hπD using fun (n : ℕ) (t : E) ↦
     Metric.dense_iff.mp hDd t (1 / (n + 1)) (by positivity)
-  refine ⟨D, hDc, π, hπD, fun n t ↦ ?_, fun t ↦ ?_⟩
+  refine ⟨D, hDc, π, fun n t {r} hr ↦ ⟨hπD n t, mem_closedBall_zero_iff.2 ?_⟩, fun t ↦ ?_⟩
   · have h1 : 1 / ((n : ℝ) + 1) ≤ 1 := by
       rw [div_le_one (by positivity)]
       linarith [n.cast_nonneg (α := ℝ)]
@@ -228,36 +227,43 @@ private theorem exists_countable_approx : ∃ D : Set E, D.Countable ∧ ∃ π 
 countable set `D`, for every integer radius `m` and every exponent `γs j < α`, the path of `g` is
 `γs j`-Hölder on `D ∩ closedBall 0 m`. -/
 private theorem ae_forall_exists_holderOnWith (hf : IsGaussianProcess f P)
-    (hd : ∀ s t, canonicalDist f P s t ≤ C * dist s t ^ α) {D : Set E} (hD : D.Countable)
+    (hd : ∀ R : ℝ, ∃ C : ℝ, ∀ s ∈ closedBall (0 : E) R, ∀ t ∈ closedBall 0 R,
+      canonicalDist f P s t ≤ C * dist s t ^ α) {D : Set E} (hD : D.Countable)
     {g : E → Ω → ℝ} (hg : ∀ t, f t =ᵐ[P] g t) {γs : ℕ → ℝ≥0} (hγs : ∀ j, (γs j : ℝ) < α) :
     ∀ᵐ ω ∂P, ∀ m j : ℕ, ∃ K : ℝ≥0,
       HolderOnWith K (γs j) (fun s ↦ g s ω) (D ∩ closedBall 0 m) := by
   have hagree : ∀ᵐ ω ∂P, ∀ s ∈ D, f s ω = g s ω := (ae_ball_iff hD).mpr fun s _ ↦ hg s
   refine ae_all_iff.2 fun m ↦ ae_all_iff.2 fun j ↦ ?_
+  obtain ⟨C, hC⟩ := hd m
   filter_upwards [hagree, (hf.restrict (D ∩ closedBall 0 m)).ae_exists_holderOnWith
     (hD.mono inter_subset_left) (isBounded_closedBall.subset inter_subset_right)
-    (fun s _ t _ ↦ hd s t) (hγs j)] with ω h₁ ⟨K, hK⟩
+    (fun s hs t ht ↦ hC s hs.2 t ht.2) (hγs j)] with ω h₁ ⟨K, hK⟩
   exact ⟨K, fun s hs t ht ↦ by simpa only [← h₁ s hs.1, ← h₁ t ht.1] using hK s hs t ht⟩
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- Under a Hölder modulus a field is continuous in `L²(P)`, so an almost sure limit of its values
-along points converging to `t` is a version of `f t`. -/
+/-- Under a Hölder modulus on every ball a field is continuous in `L²(P)`, so an almost sure limit
+of its values along points `π n ∈ closedBall 0 (‖t‖ + 1)` converging to `t` is a version of
+`f t`. -/
 private theorem ae_eq_of_tendsto (hf : IsGaussianProcess f P) (hα : 0 < α)
-    (hd : ∀ s t, canonicalDist f P s t ≤ C * dist s t ^ α) {π : ℕ → E} {t : E}
-    (hπ : Tendsto π atTop (𝓝 t)) {y : Ω → ℝ}
+    (hd : ∀ R : ℝ, ∃ C : ℝ, ∀ s ∈ closedBall (0 : E) R, ∀ t ∈ closedBall 0 R,
+      canonicalDist f P s t ≤ C * dist s t ^ α) {π : ℕ → E} {t : E}
+    (hπR : ∀ n, π n ∈ closedBall 0 (‖t‖ + 1)) (hπ : Tendsto π atTop (𝓝 t)) {y : Ω → ℝ}
     (hy : ∀ᵐ ω ∂P, Tendsto (fun n ↦ f (π n) ω) atTop (𝓝 (y ω))) : y =ᵐ[P] f t := by
+  obtain ⟨C, hC⟩ := hd (‖t‖ + 1)
+  have ht : t ∈ closedBall (0 : E) (‖t‖ + 1) := mem_closedBall_zero_iff.2 (by linarith)
   refine hf.isSecondOrderField.ae_eq_of_tendsto_canonicalDist
-    (squeeze_zero (fun _ ↦ canonicalDist_nonneg ..) (fun n ↦ hd _ _) ?_) hy
+    (squeeze_zero (fun _ ↦ canonicalDist_nonneg ..) (fun n ↦ hC _ (hπR n) _ ht) ?_) hy
   simpa [Real.zero_rpow hα.ne'] using ((Real.continuousAt_rpow_const 0 α
     (Or.inr hα.le)).tendsto.comp (tendsto_iff_dist_tendsto_zero.1 hπ)).const_mul C
 
 /-- **The Hölder criterion.** Let `f` be a Gaussian field on a finite-dimensional real normed
-space `E` (for instance `ℝ^N`) whose canonical pseudometric satisfies `d(s, t) ≤ C ‖s − t‖^α`.
-Then `f` has a modification with measurable coordinates whose every path is
-`γ`-Hölder on every closed ball about the origin, for every `γ < α`. The field need not be
-centred. -/
+space `E` (for instance `ℝ^N`) whose canonical pseudometric satisfies `d(s, t) ≤ C ‖s − t‖^α` on
+every closed ball about the origin, with a constant `C` depending on the ball. Then `f` has a
+modification with measurable coordinates whose every path is `γ`-Hölder on every closed ball about
+the origin, for every `γ < α`. The field need not be centred. -/
 theorem exists_holder_modification (hf : IsGaussianProcess f P)
-    (hd : ∀ s t, canonicalDist f P s t ≤ C * dist s t ^ α) :
+    (hd : ∀ R : ℝ, ∃ C : ℝ, ∀ s ∈ closedBall (0 : E) R, ∀ t ∈ closedBall 0 R,
+      canonicalDist f P s t ≤ C * dist s t ^ α) :
     ∃ f' : E → Ω → ℝ, (∀ t, Measurable (f' t)) ∧ (∀ t, f' t =ᵐ[P] f t) ∧
       ∀ ω, ∀ γ : ℝ≥0, (γ : ℝ) < α → ∀ R : ℝ, ∃ K : ℝ≥0,
         HolderOnWith K γ (fun t ↦ f' t ω) (closedBall 0 R) := by
@@ -266,14 +272,11 @@ theorem exists_holder_modification (hf : IsGaussianProcess f P)
   · exact ⟨fun t ↦ (hf.aemeasurable t).mk (f t), fun t ↦ (hf.aemeasurable t).measurable_mk,
       fun t ↦ (hf.aemeasurable t).ae_eq_mk.symm,
       fun ω γ hγ ↦ absurd hγ (by linarith [γ.coe_nonneg])⟩
-  obtain ⟨D, hDc, π, hπD, hπn, hπt⟩ := exists_countable_approx (E := E)
-  have hball (n : ℕ) (t : E) {r : ℝ} (hr : ‖t‖ + 1 ≤ r) : π n t ∈ D ∩ closedBall 0 r :=
-    ⟨hπD n t, mem_closedBall_zero_iff.2 ((hπn n t).trans hr)⟩
+  obtain ⟨D, hDc, π, hball, hπt⟩ := exists_countable_approx (E := E)
   have hcl (t : E) {r : ℝ} (hr : ‖t‖ + 1 ≤ r) : t ∈ closure (D ∩ closedBall 0 r) :=
     mem_closure_of_tendsto (hπt t) (Eventually.of_forall fun n ↦ hball n t hr)
-  -- Exponents `γs j ∈ (0, α)` increasing to `α`, and a measurable version `f₀` of `f` whose
-  -- paths are `γs j`-Hölder on each `D ∩ closedBall 0 m` on a measurable event `G` of full
-  -- probability.
+  -- Exponents `γs j ∈ (0, α)` increasing to `α`, and a measurable version `f₀` of `f`, with
+  -- `γs j`-Hölder paths on each `D ∩ closedBall 0 m` on a measurable event `G` of full measure.
   obtain ⟨γs, -, hγs, hγlim⟩ := exists_seq_strictMono_tendsto' (Real.toNNReal_pos.2 hα)
   have hγα (j : ℕ) : (γs j : ℝ) < α := Real.lt_toNNReal_iff_coe_lt.1 (hγs j).2
   set f₀ : E → Ω → ℝ := fun t ↦ (hf.aemeasurable t).mk (f t)
@@ -299,13 +302,12 @@ theorem exists_holder_modification (hf : IsGaussianProcess f P)
     by_cases hω : ω ∈ G
     · simpa [indicator_of_mem hω] using hlim ω hω t
     · simp [f', indicator_of_notMem hω]
-  · refine ae_eq_of_tendsto hf hα hd (hπt t) ?_
+  · refine ae_eq_of_tendsto hf hα hd (fun n ↦ (hball n t le_rfl).2) (hπt t) ?_
     filter_upwards [(ae_ball_iff hDc).mpr fun s _ ↦ (hf.aemeasurable s).ae_eq_mk, hGae]
       with ω h₁ hω
-    simpa only [h₁ _ (hπD _ t)] using hlim ω hω t
-  by_cases hω : ω ∉ G
+    simpa only [h₁ _ (hball _ t le_rfl).1] using hlim ω hω t
+  obtain hω | hω := (em (ω ∈ G)).symm
   · exact ⟨0, fun x _ y _ ↦ by simp [f', indicator_of_notMem hω]⟩
-  rw [not_not] at hω
   -- On `G`, `f'` agrees on `closedBall 0 R` with a Hölder extension, of an exponent `γs j > γ`.
   obtain ⟨j, hj⟩ := ((tendsto_order.1 hγlim).1 γ (Real.lt_toNNReal_iff_coe_lt.2 hγ)).exists
   obtain ⟨K, hK⟩ := hG ω hω (⌈R⌉₊ + 1) j

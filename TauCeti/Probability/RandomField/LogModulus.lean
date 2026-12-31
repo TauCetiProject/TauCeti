@@ -28,7 +28,7 @@ exponent `1/(1+α)` is below `1`, so `∫_0^δ H(ε)^{1/2} dε < ∞`.
 
 A Hölder modulus `d(s, t) ≤ C ‖s − t‖^α` with `α > 0` is a logarithmic modulus of every order
 near the diagonal, so it gives `H(ε)^{1/2} ≤ a + K ε^{−θ}` for every `θ > 0`, and an entropy
-integral `∫_0^δ H(ε)^{1/2} dε ≤ a δ + K δ^{1−θ}` for `θ < 1`, which is small for small `δ`.
+integral `∫_0^δ H(ε)^{1/2} dε ≤ a δ + K δ^{1−θ}`, which for `θ < 1` is small for small `δ`.
 
 By Dudley's theory a Gaussian field with a finite entropy integral has a continuous
 modification, and Dudley's bound on its modulus of continuity tends to `0`; the estimate here
@@ -50,8 +50,7 @@ power bound under a Hölder modulus is what turns Dudley's bound into Hölder co
   integral up to half of it.
 * `TauCeti.exists_sqrtEntropy_le_of_holderModulus` and
   `TauCeti.exists_entropyIntegral_le_of_holderModulus`: under a Hölder modulus,
-  `H(ε)^{1/2} ≤ a + K ε^{−θ}` for every `θ > 0`, and `∫_0^δ H(ε)^{1/2} dε ≤ a δ + K δ^{1−θ}` for
-  `θ ∈ (0, 1)`.
+  `H(ε)^{1/2} ≤ a + K ε^{−θ}` and `∫_0^δ H(ε)^{1/2} dε ≤ a δ + K δ^{1−θ}` for every `θ > 0`.
 
 ## References
 
@@ -252,8 +251,37 @@ theorem IsSecondOrderField.entropyIntegral_canonicalDiam_div_two_lt_top_of_logMo
     (ENNReal.div_lt_top (hf.canonicalDiam_lt_top_of_logModulus hT (by linarith) hη hmod).ne
       two_ne_zero).ne
 
-
 section HolderModulus
+
+/-- A power is dominated by a negative power of the logarithm near `0`: for `|x| < 1`, `p > 0` and
+`θ ≥ 0`, `x^p ≤ (p θ)^{−1/θ} |log x|^{−1/θ}`, from `|log x| |x|^{pθ} < 1/(pθ)`. -/
+private theorem rpow_le_mul_abs_log_rpow {x p θ : ℝ} (hx : |x| < 1) (hp : 0 < p) (hθ : 0 ≤ θ) :
+    x ^ p ≤ (p * θ) ^ (-θ⁻¹) * |Real.log x| ^ (-θ⁻¹) := by
+  refine (le_abs_self _).trans <| (Real.abs_rpow_le_abs_rpow x p).trans ?_
+  rcases hθ.eq_or_lt with rfl | hθ
+  · simpa using Real.rpow_le_one (abs_nonneg x) hx.le hp.le
+  rcases (abs_nonneg x).eq_or_lt with h0 | hx0
+  · rw [← h0, Real.zero_rpow hp.ne']
+    positivity
+  have ht : 0 < p * θ := by positivity
+  have hlog : 0 < |Real.log x| := by
+    rw [← Real.log_abs]
+    exact abs_pos.2 (Real.log_neg hx0 hx).ne
+  have h := Real.abs_log_mul_self_rpow_lt |x| (p * θ) hx0 hx.le ht
+  rw [Real.log_abs, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hx0 _)] at h
+  -- Raise `|log x| |x|^{pθ} ≤ (pθ)⁻¹` to the power `1/θ`.
+  have h' : |Real.log x| ^ θ⁻¹ * |x| ^ p ≤ (p * θ) ^ (-θ⁻¹) := by
+    calc |Real.log x| ^ θ⁻¹ * |x| ^ p = (|Real.log x| * |x| ^ (p * θ)) ^ θ⁻¹ := by
+          rw [Real.mul_rpow hlog.le (by positivity), ← Real.rpow_mul hx0.le,
+            mul_inv_cancel_right₀ hθ.ne']
+      _ ≤ (p * θ)⁻¹ ^ θ⁻¹ := by
+          gcongr
+          simpa using h.le
+      _ = (p * θ) ^ (-θ⁻¹) := by rw [Real.inv_rpow ht.le, Real.rpow_neg ht.le]
+  calc |x| ^ p = |Real.log x| ^ (-θ⁻¹) * (|Real.log x| ^ θ⁻¹ * |x| ^ p) := by
+        rw [← mul_assoc, ← Real.rpow_add hlog, neg_add_cancel, Real.rpow_zero, one_mul]
+    _ ≤ |Real.log x| ^ (-θ⁻¹) * (p * θ) ^ (-θ⁻¹) := by gcongr
+    _ = _ := mul_comm _ _
 
 /-- **The entropy estimate under a Hölder modulus.** If the canonical pseudometric of a field `f`
 satisfies `d(s, t) ≤ C ‖s − t‖^α` for `s, t` in a bounded set `T`, where `α > 0`, then for every
@@ -264,26 +292,7 @@ theorem exists_sqrtEntropy_le_of_holderModulus (hT : Bornology.IsBounded T) (hα
     (hd : ∀ s ∈ T, ∀ t ∈ T, canonicalDist f P s t ≤ C * dist s t ^ α) {θ : ℝ} (hθ : 0 < θ) :
     ∃ a K : ℝ, ∀ ε > 0,
       sqrtEntropy (fun t : T ↦ f t) P ε ≤ ENNReal.ofReal (a + K * ε ^ (-θ)) := by
-  -- On `[0, 1)`, `x^{2α} ≤ (2αθ)^{−1/θ} |log x|^{−1/θ}`, from `|log x| x^{2αθ} < 1/(2αθ)`.
-  have hpow (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x < 1) :
-      x ^ (2 * α) ≤ (2 * α * θ) ^ (-θ⁻¹) * |Real.log x| ^ (-θ⁻¹) := by
-    rcases hx0.eq_or_lt with rfl | hx
-    · rw [Real.zero_rpow (by positivity)]
-      positivity
-    have ht : 0 < 2 * α * θ := by positivity
-    have hlog : 0 < |Real.log x| := abs_pos.2 (Real.log_neg hx hx1).ne
-    have h := Real.abs_log_mul_self_rpow_lt x (2 * α * θ) hx hx1.le ht
-    rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos hx _)] at h
-    have h' : (|Real.log x| * x ^ (2 * α * θ)) ^ θ⁻¹ ≤ (1 / (2 * α * θ)) ^ θ⁻¹ :=
-      Real.rpow_le_rpow (by positivity) h.le (by positivity)
-    rw [Real.mul_rpow hlog.le (by positivity), ← Real.rpow_mul hx.le, one_div,
-      Real.inv_rpow ht.le, ← Real.rpow_neg ht.le,
-      show 2 * α * θ * θ⁻¹ = 2 * α by field_simp] at h'
-    calc x ^ (2 * α) = |Real.log x| ^ (-θ⁻¹) * (|Real.log x| ^ θ⁻¹ * x ^ (2 * α)) := by
-          rw [← mul_assoc, ← Real.rpow_add hlog, neg_add_cancel, Real.rpow_zero, one_mul]
-      _ ≤ |Real.log x| ^ (-θ⁻¹) * (2 * α * θ) ^ (-θ⁻¹) := by gcongr
-      _ = _ := mul_comm _ _
-  -- Hence the logarithmic modulus of order `θ⁻¹ − 1 > −1` below distance `1`.
+  -- The logarithmic modulus of order `θ⁻¹ − 1 > −1` below distance `1`.
   have hmod : ∀ s ∈ T, ∀ t ∈ T, dist s t < 1 →
       ∫ ω, (f s ω - f t ω) ^ 2 ∂P ≤
         C ^ 2 * (2 * α * θ) ^ (-θ⁻¹) * |Real.log (dist s t)| ^ (-1 - (θ⁻¹ - 1)) := by
@@ -296,19 +305,17 @@ theorem exists_sqrtEntropy_le_of_holderModulus (hT : Bornology.IsBounded T) (hα
           ring_nf
       _ ≤ _ := by
           gcongr
-          exact hpow _ dist_nonneg hst
+          exact rpow_le_mul_abs_log_rpow (by rwa [abs_of_nonneg dist_nonneg]) (by positivity)
+            hθ.le
   obtain ⟨a, K, h⟩ := exists_sqrtEntropy_le_of_logModulus hT
     (by linarith [inv_pos.2 hθ] : -1 < θ⁻¹ - 1) one_pos hmod
   exact ⟨a, K, fun ε hε ↦ by simpa [show 1 + (θ⁻¹ - 1) = θ⁻¹ by ring] using h ε hε⟩
 
-/-- **The entropy integral under a Hölder modulus.** If the canonical pseudometric of a field `f`
-satisfies `d(s, t) ≤ C ‖s − t‖^α` for `s, t` in a bounded set `T`, where `α > 0`, then for every
-`θ ∈ (0, 1)` there are constants `a, K ≥ 0` with `∫_0^δ H(ε)^{1/2} dε ≤ a δ + K δ^{1−θ}` for all
-`δ ≥ 0`, and the entropy integral up to `ENNReal.ofReal δ = 0` vanishes for `δ < 0`. For small
-`δ > 0` the entropy integral is thus at most a multiple of `δ^{1−θ}`. -/
-theorem exists_entropyIntegral_le_of_holderModulus (hT : Bornology.IsBounded T) (hα : 0 < α)
-    (hd : ∀ s ∈ T, ∀ t ∈ T, canonicalDist f P s t ≤ C * dist s t ^ α) {θ : ℝ} (hθ : 0 < θ)
-    (hθ1 : θ < 1) :
+/-- The entropy integral under a Hölder modulus for `θ ∈ (0, 1)`, by integrating the bound
+`H(ε)^{1/2} ≤ a + K ε^{−θ}` of `exists_sqrtEntropy_le_of_holderModulus`. -/
+private theorem exists_entropyIntegral_le_of_holderModulus_of_lt_one (hT : Bornology.IsBounded T)
+    (hα : 0 < α) (hd : ∀ s ∈ T, ∀ t ∈ T, canonicalDist f P s t ≤ C * dist s t ^ α) {θ : ℝ}
+    (hθ : 0 < θ) (hθ1 : θ < 1) :
     ∃ a K : ℝ, 0 ≤ a ∧ 0 ≤ K ∧ ∀ δ : ℝ,
       entropyIntegral (fun t : T ↦ f t) P (ENNReal.ofReal δ) ≤
         ENNReal.ofReal (a * δ + K * δ ^ (1 - θ)) := by
@@ -325,10 +332,10 @@ theorem exists_entropyIntegral_le_of_holderModulus (hT : Bornology.IsBounded T) 
   -- `∫_0^δ (|a| + |K| ε^{−θ}) dε = |a| δ + |K| δ^{1−θ} / (1 − θ)`.
   have hval : ∫ ε in Ioc 0 δ, (|a| + |K| * ε ^ (-θ)) =
       |a| * δ + |K| / (1 - θ) * δ ^ (1 - θ) := by
-    rw [integral_add (integrableOn_const measure_Ioc_lt_top.ne) (hrpow.const_mul |K|),
-      setIntegral_const, integral_const_mul, ← intervalIntegral.integral_of_le hδ,
-      integral_rpow (Or.inl hγ), Real.zero_rpow (by linarith), Measure.real, Real.volume_Ioc,
-      ENNReal.toReal_ofReal (by linarith), smul_eq_mul, show -θ + 1 = 1 - θ by ring]
+    rw [← intervalIntegral.integral_of_le hδ, intervalIntegral.integral_add intervalIntegrable_const
+      ((intervalIntegral.intervalIntegrable_rpow' hγ).const_mul |K|)]
+    simp [integral_rpow (Or.inl hγ), show -θ + 1 = 1 - θ by ring,
+      Real.zero_rpow (sub_ne_zero.2 hθ1.ne')]
     ring
   calc entropyIntegral (fun t : T ↦ f t) P (ENNReal.ofReal δ)
       = ∫⁻ ε in Ioc 0 δ, sqrtEntropy (fun t : T ↦ f t) P ε := by
@@ -345,6 +352,37 @@ theorem exists_entropyIntegral_le_of_holderModulus (hT : Bornology.IsBounded T) 
           ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun ε hε ↦
             add_nonneg (abs_nonneg a) (mul_nonneg (abs_nonneg K)
               (Real.rpow_nonneg hε.1.le _))))]
+
+/-- **The entropy integral under a Hölder modulus.** If the canonical pseudometric of a field `f`
+satisfies `d(s, t) ≤ C ‖s − t‖^α` for `s, t` in a bounded set `T`, where `α > 0`, then for every
+`θ > 0` there are constants `a, K ≥ 0` with `∫_0^δ H(ε)^{1/2} dε ≤ a δ + K δ^{1−θ}` for all
+`δ ≥ 0`, and the entropy integral up to `ENNReal.ofReal δ = 0` vanishes for `δ < 0`. For
+`θ ∈ (0, 1)` and small `δ > 0` the entropy integral is thus at most a multiple of `δ^{1−θ}`. -/
+theorem exists_entropyIntegral_le_of_holderModulus (hT : Bornology.IsBounded T) (hα : 0 < α)
+    (hd : ∀ s ∈ T, ∀ t ∈ T, canonicalDist f P s t ≤ C * dist s t ^ α) {θ : ℝ} (hθ : 0 < θ) :
+    ∃ a K : ℝ, 0 ≤ a ∧ 0 ≤ K ∧ ∀ δ : ℝ,
+      entropyIntegral (fun t : T ↦ f t) P (ENNReal.ofReal δ) ≤
+        ENNReal.ofReal (a * δ + K * δ ^ (1 - θ)) := by
+  rcases lt_or_ge θ 1 with hθ1 | hθ1
+  · exact exists_entropyIntegral_le_of_holderModulus_of_lt_one hT hα hd hθ hθ1
+  -- For `θ ≥ 1`, the bound `a δ + K δ^{1/2}` for `θ = 1/2` is at most `(a + K) δ + K δ^{1−θ}`.
+  obtain ⟨a, K, ha, hK, hJ⟩ := exists_entropyIntegral_le_of_holderModulus_of_lt_one hT hα hd
+    (θ := 1 / 2) (by norm_num) (by norm_num)
+  refine ⟨a + K, K, by positivity, hK, fun δ ↦ ?_⟩
+  rcases lt_or_ge δ 0 with hδ | hδ
+  · simp [ENNReal.ofReal_of_nonpos hδ.le, entropyIntegral_zero]
+  refine (hJ δ).trans (ENNReal.ofReal_le_ofReal ?_)
+  have h : δ ^ (1 - 1 / 2 : ℝ) ≤ δ + δ ^ (1 - θ) := by
+    rcases hδ.eq_or_lt with rfl | hδ
+    · rw [Real.zero_rpow (by norm_num)]
+      positivity
+    rcases le_or_gt δ 1 with hδ1 | hδ1
+    · linarith [Real.rpow_le_one hδ.le hδ1 (by norm_num : (0 : ℝ) ≤ 1 - 1 / 2),
+        Real.one_le_rpow_of_pos_of_le_one_of_nonpos hδ hδ1 (by linarith : 1 - θ ≤ 0)]
+    · have := Real.rpow_le_rpow_of_exponent_le hδ1.le (by norm_num : (1 - 1 / 2 : ℝ) ≤ 1)
+      rw [Real.rpow_one] at this
+      linarith [Real.rpow_nonneg hδ.le (1 - θ)]
+  nlinarith [mul_le_mul_of_nonneg_left h hK]
 
 end HolderModulus
 
