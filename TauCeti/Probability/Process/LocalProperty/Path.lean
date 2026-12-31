@@ -26,9 +26,11 @@ property (`ProbabilityTheory.isStable_forall_path`). Right continuity, the càdl
 continuity are such properties (`MeasureTheory.Filtration.isStable_isRightContinuous`,
 `MeasureTheory.Filtration.isStable_isCadlag`, `MeasureTheory.Filtration.isStable_continuous`).
 The strongly predictable processes with càdlàg paths also form a stable class
-(`MeasureTheory.Filtration.isStable_isStronglyPredictable_isCadlag`), and so do the processes whose
-jumps are almost surely bounded by a given random variable
-(`MeasureTheory.Filtration.isStable_ae_norm_jump_le`).
+(`MeasureTheory.Filtration.isStable_isStronglyPredictable_isCadlag`), and so do the processes
+almost surely bounded by a given random variable
+(`MeasureTheory.Filtration.isStable_ae_norm_le`) or by some constant
+(`MeasureTheory.Filtration.isStable_exists_ae_norm_le`), and those whose jumps are almost surely
+bounded by a given random variable (`MeasureTheory.Filtration.isStable_ae_norm_jump_le`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`). Consequently a property of paths which
@@ -229,10 +231,31 @@ theorem isStable_continuous (𝓕 : Filtration ι mΩ) :
     hf.comp (continuous_id.min continuous_const)
 
 omit [TopologicalSpace ι] [OrderClosedTopology ι] in
+/-- The processes which are almost surely bounded in norm at all times by a random variable `ξ` form
+a stable class. No measurability of `ξ` is needed. -/
+theorem isStable_ae_norm_le {E : Type*} [SeminormedAddGroup E] (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) (ξ : Ω → ℝ) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, ∀ t, ‖X t ω‖ ≤ ξ ω :=
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ↦ hX.mono fun ω hω t ↦ by
+    rw [stopIndicator_apply]
+    split_ifs
+    · exact hω _
+    · exact norm_zero.trans_le ((norm_nonneg _).trans (hω t))
+
+omit [TopologicalSpace ι] [OrderClosedTopology ι] in
+/-- The processes which are almost surely bounded in norm at all times by some constant form a
+stable class. -/
+theorem isStable_exists_ae_norm_le {E : Type*} [SeminormedAddGroup E] (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∃ C : ℝ, ∀ᵐ ω ∂P, ∀ t, ‖X t ω‖ ≤ C :=
+  fun X ⟨C, hC⟩ τ hτ ↦ ⟨C, 𝓕.isStable_ae_norm_le P (fun _ ↦ C) X hC τ hτ⟩
+
+omit [TopologicalSpace ι] [OrderClosedTopology ι] in
 /-- The processes whose jumps are almost surely bounded in norm by a random variable `ξ` form a
 stable class. The jump at a time `t` is measured from the value at the immediate predecessor of `t`
-if there is one, and from the left limit otherwise; no measurability of `ξ` is needed. -/
-theorem isStable_ae_norm_jump_le {E : Type*} [NormedAddCommGroup E] (𝓕 : Filtration ι mΩ)
+if there is one. Otherwise it is measured from the left limit of the path if this limit exists, and
+it is zero if not. No measurability of `ξ` is needed. -/
+theorem isStable_ae_norm_jump_le {E : Type*} [NormedAddGroup E] (𝓕 : Filtration ι mΩ)
     (P : Measure Ω) (ξ : Ω → ℝ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ ξ ω :=
   isStable_iff_stopIndicator.2 fun _ hX _ _ ↦ hX.mono fun ω hω t ↦ by

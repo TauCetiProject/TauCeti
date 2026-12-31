@@ -340,18 +340,22 @@ theorem norm_stoppedProcessBefore_le (hX : ∀ r, ∃ l, Tendsto (X · ω) (𝓝
 /-- For a path of `X` with left limits, if the norm of `X` is at most `c ≥ 0` strictly before `τ`,
 then `1_{τ > ⊥} X^τ` is bounded in norm by `c` plus the norm of the jump of `X` at `τ`. This jump is
 zero where `τ = ⊤`: it is evaluated at `(τ ω).untopD ⊥`, and there is no jump at the time `⊥`. -/
-theorem norm_stopIndicator_le_add_norm_jump {E : Type*} [SeminormedAddCommGroup E] {X : ι → Ω → E}
-    (hX : ∀ r, ∃ l, Tendsto (X · ω) (𝓝[<] r) (𝓝 l)) (hc : 0 ≤ c)
-    (h : ∀ s : ι, s < τ ω → ‖X s ω‖ ≤ c) (t : ι) :
+theorem norm_stopIndicator_le_add_norm_jump (hX : ∀ r, ∃ l, Tendsto (X · ω) (𝓝[<] r) (𝓝 l))
+    (hc : 0 ≤ c) (h : ∀ s : ι, s < τ ω → ‖X s ω‖ ≤ c) (t : ι) :
     ‖stopIndicator τ X t ω‖ ≤
       c + ‖X ((τ ω).untopD ⊥) ω - leftLimProcess X ((τ ω).untopD ⊥) ω‖ := by
   rcases eq_bot_or_bot_lt (τ ω) with h0 | h0
   · simpa [stopIndicator_apply_of_eq_bot h0] using add_nonneg hc (norm_nonneg _)
-  rw [stopIndicator_eq_indicator, indicator_of_mem h0, ← stoppedProcessBefore_add_singleJump]
-  refine norm_add_le_of_le (norm_stoppedProcessBefore_le hX (h ⊥ h0) h t) ?_
-  cases hτ : τ ω with
-  | top => simp [hτ]
-  | coe r => exact (norm_singleJump_le _ _ t ω).trans_eq (by simp [stoppedValue, hτ])
+  rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
+  · rw [stopIndicator_apply_of_lt ht]
+    exact (h t ht).trans (le_add_of_nonneg_right (norm_nonneg _))
+  -- From `τ = r` on, the value is `X r`, and the left value at `r` is bounded by `c`.
+  obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top ht)
+  have hleft := norm_stoppedProcessBefore_le hX (h ⊥ h0) h r
+  rw [stoppedProcessBefore_of_eq_coe hr.symm le_rfl] at hleft
+  rw [stopIndicator_apply_eq_of_le hr.ge (WithTop.coe_le_coe.1 (hr ▸ ht)),
+    stopIndicator_apply_of_le h0 hr.le, ← hr, WithTop.untopD_coe]
+  exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add_left hleft _)
 
 end Bound
 

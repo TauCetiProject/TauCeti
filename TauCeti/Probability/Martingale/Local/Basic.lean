@@ -277,7 +277,7 @@ theorem IsLocalMartingale.locally_martingale_uniformIntegrable (hX : IsLocalMart
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
   obtain ⟨T, hTmono, hTtop, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
   refine locally_iff_stopIndicator.2
-    ⟨_, (isLocalizingSequence_const 𝓕 P hTmono hTtop).min hτ, fun n ↦ ?_⟩
+    ⟨_, (𝓕.isLocalizingSequence_const P hTmono hTtop).min hτ, fun n ↦ ?_⟩
   obtain ⟨w, hw⟩ := hT n
   have hM : Martingale (stopIndicator (τ n) X) 𝓕 P := (h n).1
   have hstage : stopIndicator (min (fun n _ ↦ T n) τ n) X =
