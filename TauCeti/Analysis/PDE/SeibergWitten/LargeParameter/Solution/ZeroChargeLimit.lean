@@ -80,6 +80,17 @@ open scoped ContDiff InnerProductSpace Manifold NNReal Real RealInnerProductSpac
 
 namespace TauCeti.SeibergWitten
 
+/-- A smooth step which vanishes near `0` and is `1` from `min (δ ^ 2) 1` on. As a function of
+`‖α‖ ^ 2`, it is `1` wherever `δ ≤ ‖α‖`. -/
+private theorem exists_vacuum_cutoff {δ : ℝ} (hδ : 0 < δ) :
+    ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ Monotone ψ ∧ (∀ s, ψ s ∈ Icc (0 : ℝ) 1) ∧ ψ =ᶠ[𝓝 0] 0 ∧
+      ψ 1 = 1 ∧ ∀ s, min (δ ^ 2) 1 ≤ s → ψ s = 1 := by
+  have hab : min (δ ^ 2) 1 / 2 < min (δ ^ 2) 1 := half_lt_self (by positivity)
+  exact ⟨smoothStep (min (δ ^ 2) 1 / 2) (min (δ ^ 2) 1), contDiff_smoothStep _ _,
+    monotone_smoothStep hab.le, smoothStep_mem_Icc _ _,
+    (gt_mem_nhds (by positivity)).mono fun s hs ↦ smoothStep_of_le_left hab.le hs.le,
+    smoothStep_of_right_le hab (min_le_right _ _), fun s hs ↦ smoothStep_of_right_le hab hs⟩
+
 attribute [local instance] finiteDimensional_of_finrank_four
 
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
@@ -265,15 +276,7 @@ theorem dsupport_subset_of_mapClusterPt_of_tendsto_of_isLargeParameterSolution {
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   obtain ⟨δ, hδ, hvac⟩ := exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ
-  have hab : min (δ ^ 2) 1 / 2 < min (δ ^ 2) 1 := half_lt_self (by positivity)
-  set ψ : ℝ → ℝ := smoothStep (min (δ ^ 2) 1 / 2) (min (δ ^ 2) 1)
-  have hψ : ContDiff ℝ ∞ ψ := contDiff_smoothStep _ _
-  have hψm : Monotone ψ := monotone_smoothStep hab.le
-  have hψI : ∀ s, ψ s ∈ Icc (0 : ℝ) 1 := smoothStep_mem_Icc _ _
-  have hψδ (s : ℝ) (hs : min (δ ^ 2) 1 ≤ s) : ψ s = 1 := smoothStep_of_right_le hab hs
-  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds (by positivity)).mono fun s hs ↦
-    smoothStep_of_le_left hab.le hs.le
-  have hψ₁ : ψ 1 = 1 := hψδ 1 (min_le_right _ _)
+  obtain ⟨ψ, hψ, hψm, hψI, hψ₀, hψ₁, hψδ⟩ := exists_vacuum_cutoff hδ
   obtain ⟨U, hU, hUT⟩ := mapClusterPt_iff_ultrafilter.1 hT
   suffices hv : BundleTest.IsVanishingOn T (Z₀ : Set M)ᶜ from
     disjoint_compl_left_iff_subset.1 (hv.disjoint_dsupport Z₀.isClosed.isOpen_compl)
@@ -349,15 +352,7 @@ theorem isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution {Λ : �
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   obtain ⟨δ, hδ, hvac⟩ := exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ
-  have hab : min (δ ^ 2) 1 / 2 < min (δ ^ 2) 1 := half_lt_self (by positivity)
-  set ψ : ℝ → ℝ := smoothStep (min (δ ^ 2) 1 / 2) (min (δ ^ 2) 1)
-  have hψ : ContDiff ℝ ∞ ψ := contDiff_smoothStep _ _
-  have hψm : Monotone ψ := monotone_smoothStep hab.le
-  have hψI : ∀ s, ψ s ∈ Icc (0 : ℝ) 1 := smoothStep_mem_Icc _ _
-  have hψδ (s : ℝ) (hs : min (δ ^ 2) 1 ≤ s) : ψ s = 1 := smoothStep_of_right_le hab hs
-  have hψ₀ : ψ =ᶠ[𝓝 0] 0 := (gt_mem_nhds (by positivity)).mono fun s hs ↦
-    smoothStep_of_le_left hab.le hs.le
-  have hψ₁ : ψ 1 = 1 := hψδ 1 (min_le_right _ _)
+  obtain ⟨ψ, hψ, hψm, hψI, hψ₀, hψ₁, hψδ⟩ := exists_vacuum_cutoff hδ
   have hLθ (n : ι) := hL.addOneForm_smulRightOneForm (θ n)
   borelize E
   refine CovariantDerivative.IsHermitianLine.isSectionZeroChargeLimit_of_tendsto hLθ hJL hα hψ hψ₀
