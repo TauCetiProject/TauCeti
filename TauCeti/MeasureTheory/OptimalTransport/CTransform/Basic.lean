@@ -390,9 +390,10 @@ product of uniform spaces, and let `φ`, `ψ` be real potentials each of which i
 transform of the other: `φ x = ⨅ y, (c (x, y) - ψ y)` and `ψ y = ⨅ x, (c (x, y) - φ x)`. Then both
 are bounded and uniformly continuous, so they are bounded continuous functions.
 
-The infima are taken in `ℝ`, where an empty or unbounded infimum takes the junk value `0`. The
-values of each potential differ by at most `|M - m|`, whether or not the infima are bounded below
-and also when one factor is empty. -/
+The infima are taken in `ℝ`, where an empty or unbounded infimum takes the junk value `0`.
+Boundedness holds whether or not the infima are bounded below and also when one factor is empty. It
+comes from an estimate on the oscillation of the potentials which is internal to the proof: the
+conclusion gives bounded continuous functions, not an explicit bound. -/
 theorem _root_.UniformContinuous.exists_boundedContinuousFunction_of_eq_iInf_sub [UniformSpace X]
     [UniformSpace Y] {c : X × Y → ℝ} (hc : UniformContinuous c)
     {m M : ℝ} (hcm : ∀ z, m ≤ c z) (hcM : ∀ z, c z ≤ M) {φ : X → ℝ} {ψ : Y → ℝ}
