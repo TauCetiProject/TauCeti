@@ -146,9 +146,9 @@ private theorem variance_intensityEstimator_of_cover [IsProbabilityMeasure P]
   have hσ : ∀ᵐ ω ∂P, SigmaFinite (N ω : Measure S) :=
     hw.mono fun _ h ↦ ⟨⟨⟨B, fun _ ↦ trivial, h, hu⟩⟩⟩
   have hp := aemeasurable_factorialMeasure_two hN' hi hm hu hw
-  have hmem := hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top hi hσ hp hW hfin₂
+  have hmem := hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top hσ hp hW hfin₂
   have hsq := hN'.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity hi hσ hp hW hfin₂
-  have hfin := hN'.intensity_ne_top_of_factorialMomentMeasure_ne_top hi hσ hp hW hfin₂
+  have hfin := hN'.intensity_ne_top_of_factorialMomentMeasure_ne_top hσ hp hW hfin₂
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv _ (μ W).toReal]
   rw [variance_mul_const, variance_eq_sub hmem]
   simp only [Pi.pow_apply, hsq]
@@ -171,7 +171,7 @@ theorem memLp_two_intensityEstimator [IsFiniteMeasure P] (hN : AEMeasurable N P)
   have hp := aemeasurable_factorialMeasure_two hN' hi (fun _ ↦ isClosed_closure.measurableSet)
     (iUnion_closure_compactCovering S)
     (.of_forall fun _ n ↦ (isCompact_compactCovering S n).closure.measure_lt_top)
-  exact (hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top hi
+  exact (hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top
     (.of_forall fun _ ↦ inferInstance) hp hW hfin₂).mul_const _
 
 /-- **Variance of the intensity estimator.** If the second factorial moment measure

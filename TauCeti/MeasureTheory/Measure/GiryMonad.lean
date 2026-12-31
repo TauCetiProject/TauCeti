@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Random measures and algebraic properties of the Giry monad
@@ -25,6 +27,9 @@ This permits constructions on sigma-finite measures to be
 applied everywhere without changing the law of the random measure. The conclusion is not
 almost-sure absolute continuity with respect to the average: a uniformly located Dirac
 measure is a counterexample to that stronger assertion.
+
+For an almost everywhere measurable family, restricting the mixing measure to nonzero slices
+preserves the mixture. If the mixture is σ-finite, the mixing measure is σ-finite there.
 
 For `MeasureTheory.Measure.join` and `MeasureTheory.Measure.bind`, this file also records
 monotonicity, binary and `Finset`-sum additivity in the mixing measure, and the singleton
@@ -205,6 +210,38 @@ theorem singleton_mul_apply_le_bind_apply (μ : Measure α) {f : α → Measure 
       _ ≤ ∫⁻ a, g a t ∂μ := setLIntegral_le_lintegral _ _
       _ = (μ.bind g) t := (bind_apply ht hg.aemeasurable).symm
       _ = (μ.bind g) s := measure_toMeasurable s
+
+/-- Restricting the mixing measure to the nonzero slices preserves the mixture. -/
+theorem _root_.AEMeasurable.bind_restrict_ne_zero {μ : Measure α} {η : α → Measure β}
+    (hη : AEMeasurable η μ) :
+    (μ.restrict {p | η p ≠ 0}).bind η = μ.bind η := by
+  ext s hs
+  rw [Measure.bind_apply hs hη.restrict, Measure.bind_apply hs hη,
+    setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])]
+
+/-- If the mixture is σ-finite, the mixing measure is σ-finite where the kernel is nonzero. -/
+theorem _root_.AEMeasurable.sigmaFinite_restrict_ne_zero_of_bind {Θ : Measure α}
+    {η : α → Measure β} {ν : Measure β} [SigmaFinite ν] (hη : AEMeasurable η Θ)
+    (hν : Θ.bind η = ν) : SigmaFinite (Θ.restrict {p | η p ≠ 0}) := by
+  have he : {p | η p ≠ 0} = ⋃ n, {p | 0 < η p (spanningSets ν n)} := by
+    ext p
+    simp only [mem_ofPred_eq, mem_iUnion, pos_iff_ne_zero]
+    constructor
+    · contrapose!
+      intro hp
+      rw [← Measure.measure_univ_eq_zero, ← iUnion_spanningSets ν]
+      exact measure_iUnion_null hp
+    · rintro ⟨n, hn⟩ h
+      simp [h] at hn
+  rw [he]
+  have hfin (n : ℕ) : SigmaFinite (Θ.restrict {p | 0 < η p (spanningSets ν n)}) := by
+    have hn := measurableSet_spanningSets ν n
+    refine TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top
+      ((Measure.measurable_coe hn).comp_aemeasurable hη) one_pos ?_
+    simp_rw [ENNReal.rpow_one]
+    rw [← Measure.bind_apply hn hη, hν]
+    exact (measure_spanningSets_lt_top ν n).ne
+  exact Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
 
 end OrderAndAdditivity
 

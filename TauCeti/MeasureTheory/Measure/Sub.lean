@@ -27,6 +27,9 @@ Subtracting a σ-finite summand recovers the other summand
 `MeasureTheory.Measure.sub_add_cancel_of_le_measure` shows that subtracting a dominated
 measure and adding it back recovers the original measure without any finiteness assumption.
 
+For measurable families, dominated subtraction is measurable when the subtrahends are finite
+on each member of a common countable measurable cover.
+
 ## References
 
 * Günter Last and Mathew Penrose, *Lectures on the Poisson Process*, 2018, Chapters 2 and 9.
@@ -63,19 +66,42 @@ theorem sub_add_cancel_of_le_measure {μ ν : Measure X} (h : ν ≤ μ) : μ - 
   rw [← restrict_apply_self, restrict_add, restrict_sub_eq_restrict_sub_restrict hs,
     sub_add_cancel_of_le (restrict_mono Subset.rfl h), restrict_apply_self]
 
+/-- Adding the subtracted measure back always bounds the original measure from above. -/
+theorem le_sub_add (μ ν : Measure X) : μ ≤ μ - ν + ν := by
+  have h : (μ ⊔ ν) - ν ≤ μ - ν := by
+    rw [sub_def (μ := μ)]
+    exact le_sInf fun d hd ↦ sub_le_of_le_add (sup_le hd (Measure.le_add_left le_rfl))
+  exact le_sup_left.trans ((sub_add_cancel_of_le_measure
+    (show ν ≤ μ ⊔ ν from le_sup_right)).ge.trans (add_le_add_left h ν))
+
+/-- Dominated subtraction of measurable families is measurable when the subtrahends
+are finite on each member of a common countable measurable cover. -/
+theorem _root_.Measurable.measure_sub_of_iUnion_eq_univ {α : Type*} [MeasurableSpace α]
+    {μ ν : α → Measure X} (hμ : Measurable μ) (hν : Measurable ν)
+    {W : ℕ → Set X} (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
+    (hf : ∀ a n, ν a (W n) < ∞) (hle : ∀ a, ν a ≤ μ a) :
+    Measurable (fun a ↦ μ a - ν a) := by
+  refine Measure.measurable_of_measurable_coe _ fun C hC ↦ ?_
+  let B n := C ∩ W n
+  have hd : ∀ n, MeasurableSet (disjointed B n) := .disjointed fun n ↦ hC.inter (hm n)
+  have he (a : α) : (μ a - ν a) C =
+      ∑' n, (μ a (disjointed B n) - ν a (disjointed B n)) := by
+    have hc : ⋃ n, disjointed B n = C := by simp [iUnion_disjointed, B, ← inter_iUnion, hu]
+    conv_lhs => rw [← hc, measure_iUnion (disjoint_disjointed B) hd]
+    refine tsum_congr fun n ↦ ENNReal.eq_sub_of_add_eq
+      (measure_ne_top_of_subset ((disjointed_subset B n).trans inter_subset_right) (hf a n).ne) ?_
+    rw [← add_apply, sub_add_cancel_of_le_measure (hle a)]
+  simp_rw [he]
+  exact Measurable.tsum fun n ↦ ((Measure.measurable_coe (hd n)).comp hμ).sub
+    ((Measure.measurable_coe (hd n)).comp hν)
+
 /-- Subtracting a dominated finite measure in measurable families is measurable. -/
 theorem _root_.Measurable.measure_sub {α : Type*} [MeasurableSpace α]
     {μ ν : α → Measure X} (hμ : Measurable μ) (hν : Measurable ν)
     (hfinite : ∀ a, IsFiniteMeasure (ν a)) (hle : ∀ a, ν a ≤ μ a) :
     Measurable (fun a => μ a - ν a) := by
-  apply Measure.measurable_of_measurable_coe
-  intro s hs
-  have heq : (fun a => (μ a - ν a) s) = fun a => μ a s - ν a s := by
-    funext a
-    have := hfinite a
-    exact sub_apply hs (hle a)
-  rw [heq]
-  exact ((Measure.measurable_coe hs).comp hμ).sub ((Measure.measurable_coe hs).comp hν)
+  exact hμ.measure_sub_of_iUnion_eq_univ (W := fun _ ↦ univ) hν
+    (fun _ ↦ .univ) (iUnion_const univ) (fun a _ ↦ measure_lt_top _ _) hle
 
 /-- Removing one occurrence at `x` does not change the mass of a measurable set avoiding `x`. -/
 theorem sub_dirac_apply_of_notMem (μ : Measure X) {x : X} {A : Set X}

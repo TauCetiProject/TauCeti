@@ -6,17 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.WithDensity
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
-# Pointwise finite kernels and restriction to nonzero slices
+# Pointwise finite kernels and measurability of nonzero slices
 
 For any kernel `η`, the set of parameters where `η p ≠ 0` is measurable
-(`ProbabilityTheory.Kernel.measurableSet_ne_zero`). Restricting the mixing measure to this
-set preserves the mixture (`ProbabilityTheory.Kernel.bind_restrict_ne_zero`). If the mixture
-is σ-finite, the mixing measure is σ-finite on this set
-(`ProbabilityTheory.Kernel.sigmaFinite_restrict_ne_zero_of_bind`).
+(`ProbabilityTheory.Kernel.measurableSet_ne_zero`).
 
 A kernel whose measures are individually finite is s-finite, even when their total masses have no
 uniform bound. More generally, it suffices that the measures are finite on each set of a fixed
@@ -104,43 +99,12 @@ theorem isSFiniteKernel_of_iUnion_eq_univ (κ : Kernel α β) {s : ℕ → Set �
 
 section Support
 
-variable {S : Type*} [MeasurableSpace S] {ν : Measure S} [SigmaFinite ν]
+variable {S : Type*} [MeasurableSpace S]
 
 /-- The set where a kernel gives a nonzero measure is measurable. -/
 theorem measurableSet_ne_zero (η : Kernel α S) : MeasurableSet {p | η p ≠ 0} := by
   simp_rw [Ne, ← Measure.measure_univ_eq_zero, ← ne_eq, ← pos_iff_ne_zero]
   exact measurableSet_lt measurable_const (η.measurable_coe MeasurableSet.univ)
-
-/-- Restricting the mixing measure to the nonzero slices preserves the mixture. -/
-theorem bind_restrict_ne_zero (η : Kernel α S) (μ : Measure α) :
-    (μ.restrict {p | η p ≠ 0}).bind η = μ.bind η := by
-  ext s hs
-  rw [Measure.bind_apply hs η.aemeasurable, Measure.bind_apply hs η.aemeasurable,
-    setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])]
-
-open Set in
-/-- If the mixture is σ-finite, the mixing measure is σ-finite where the kernel is nonzero. -/
-theorem sigmaFinite_restrict_ne_zero_of_bind {Θ : Measure α} {η : Kernel α S}
-    (hν : Θ.bind η = ν) : SigmaFinite (Θ.restrict {p | η p ≠ 0}) := by
-  have he : {p | η p ≠ 0} = ⋃ n, {p | 0 < η p (spanningSets ν n)} := by
-    ext p
-    simp only [mem_ofPred_eq, mem_iUnion, pos_iff_ne_zero]
-    constructor
-    · contrapose!
-      intro hp
-      rw [← Measure.measure_univ_eq_zero, ← iUnion_spanningSets ν]
-      exact measure_iUnion_null hp
-    · rintro ⟨n, hn⟩ h
-      simp [h] at hn
-  rw [he]
-  have hfin (n : ℕ) : SigmaFinite (Θ.restrict {p | 0 < η p (spanningSets ν n)}) := by
-    have hn := measurableSet_spanningSets ν n
-    refine TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top
-      (η.measurable_coe hn).aemeasurable one_pos ?_
-    simp_rw [ENNReal.rpow_one]
-    rw [← Measure.bind_apply hn η.aemeasurable, hν]
-    exact (measure_spanningSets_lt_top ν n).ne
-  exact Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
 
 end Support
 

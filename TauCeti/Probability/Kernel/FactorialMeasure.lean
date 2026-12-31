@@ -35,26 +35,19 @@ theorem measurable_factorialMeasure_two {α : Type*} [MeasurableSpace α]
     (hf : ∀ a n, κ a (W n) < ∞) :
     Measurable fun a ↦ (κ a).factorialMeasure 2 := by
   have := Kernel.isSFiniteKernel_of_iUnion_eq_univ κ hm hu fun a n ↦ (hf a n).ne
-  refine Measure.measurable_of_measurable_coe _ fun C hC ↦ ?_
   have (a : α) : SigmaFinite (κ a) := ⟨⟨⟨W, fun _ ↦ trivial, hf a, hu⟩⟩⟩
-  -- Partition by the first coordinate so the diagonal has finite mass on each piece.
-  let B (n : ℕ) := C ∩ (fun x : Fin 2 → S ↦ x 0) ⁻¹' W n
-  have hB (n : ℕ) : MeasurableSet (B n) := hC.inter (measurable_pi_apply 0 (hm n))
-  have hd : ∀ n, MeasurableSet (disjointed B n) := .disjointed hB
-  have hsum (a : α) : (κ a).factorialMeasure 2 C =
-      ∑' n, (κ a).factorialMeasure 2 (disjointed B n) := by
-    rw [← measure_iUnion (disjoint_disjointed B) hd, iUnion_disjointed]
-    simp only [B, ← inter_iUnion, ← preimage_iUnion, hu, preimage_univ, inter_univ]
-  simp_rw [hsum]
-  refine Measurable.tsum fun n ↦ ?_
-  have hdiag : MeasurableSet ((fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' disjointed B n) :=
-    measurableSet_preimage (by fun_prop) (hd n)
-  have hfin (a : α) : κ a ((fun x _ ↦ x) ⁻¹' disjointed B n) ≠ ∞ :=
-    ((measure_mono (s := (fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' disjointed B n)
-      fun _ hx ↦ (disjointed_subset B n hx).2).trans_lt (hf a n)).ne
-  simp_rw [fun a ↦ ENNReal.eq_sub_of_add_eq (hfin a)
-    ((hi a).factorialMeasure_two_add_preimage (hd n)), ← Kernel.prod_apply]
-  exact ((κ ×ₖ κ).measurable_coe
-    (MeasurableEquiv.finTwoArrow.symm.measurable (hd n))).sub (κ.measurable_coe hdiag)
+  have hp : Measurable fun a ↦ Measure.pi fun _ : Fin 2 ↦ κ a := by
+    simp_rw [← fun a ↦ (measurePreserving_finTwoArrow (κ a)).symm.map_eq, ← Kernel.prod_apply]
+    exact (Measure.measurable_map _ MeasurableEquiv.finTwoArrow.symm.measurable).comp
+      (κ ×ₖ κ).measurable
+  simp_rw [Measure.factorialMeasure_two_eq_pi_sub_map]
+  refine hp.measure_sub_of_iUnion_eq_univ
+    ((Measure.measurable_map _ (by fun_prop)).comp κ.measurable)
+    (W := fun n ↦ (fun x : Fin 2 → S ↦ x 0) ⁻¹' W n)
+    (fun n ↦ measurable_pi_apply 0 (hm n)) ?_ ?_ (fun a ↦ (hi a).map_diag_le_pi)
+  · rw [← preimage_iUnion, hu, preimage_univ]
+  · intro a n
+    rw [Measure.map_apply (by fun_prop) (measurable_pi_apply 0 (hm n))]
+    exact hf a n
 
 end ProbabilityTheory.Kernel

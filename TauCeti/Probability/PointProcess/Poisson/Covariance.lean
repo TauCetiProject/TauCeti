@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Kernel.Composition.ParallelComp
+import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
@@ -152,10 +153,10 @@ theorem IsPoissonRandomMeasure.lintegral_prod_self [SigmaFinite ν]
   obtain ⟨ζ, _, hζ⟩ := Measure.exists_isSFiniteKernel_ae_eq hη
   have hζν : Θ.bind ζ = ν := (Measure.bind_congr_right hζ).trans hν
   -- `Θ` is σ-finite on the set of points with a nonzero cluster
-  have := sigmaFinite_restrict_ne_zero_of_bind hζν
+  have := ζ.aemeasurable.sigmaFinite_restrict_ne_zero_of_bind hζν
   have h := (hM.restrict ζ.measurableSet_ne_zero).lintegral_prod_self_of_sigmaFinite
-    ((ζ.bind_restrict_ne_zero Θ).trans hζν) hC
-  simp_rw [ζ.bind_restrict_ne_zero] at h
+    ((ζ.aemeasurable.bind_restrict_ne_zero).trans hζν) hC
+  simp_rw [fun μ ↦ (ζ.aemeasurable (μ := μ)).bind_restrict_ne_zero] at h
   rw [setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])] at h
   have heq : ∫⁻ p, (ζ p).prod (ζ p) C ∂Θ = ∫⁻ p, (η p).prod (η p) C ∂Θ :=
     lintegral_congr_ae (hζ.mono fun p hp ↦ by simp only [hp])

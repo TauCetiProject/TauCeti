@@ -45,6 +45,8 @@ need not carry this combinatorial meaning: for an infinite point measure such as
   `μ ⊗ μ` minus the diagonal image of `μ`.
 * `MeasureTheory.Measure.factorialMeasure_restrict`: for s-finite `μ` and measurable `W`, the
   factorial powers of `μ` restricted to `W` are the factorial powers of `μ` restricted to `Wⁿ`.
+* `MeasureTheory.Measure.sq_le_factorialMeasure_two_add`: for σ-finite measures the squared
+  window mass is at most the second factorial power on the box plus the window mass.
 * `MeasureTheory.Measure.IsIntegerValued.factorialMeasure_two_add_map`: for a σ-finite
   integer-valued `μ`, the second factorial power and the image on the diagonal add up to `μ ⊗ μ`.
 * `MeasureTheory.Measure.factorialMeasure_sum_dirac`: the factorial powers of `∑ᵢ δ_{xᵢ}` over a
@@ -181,6 +183,18 @@ theorem factorialMeasure_two_eq_pi_sub_map [SigmaFinite μ] :
     funext x i
     fin_cases i <;> rfl
   rw [factorialMeasure_two, hp, hd, (measurePreserving_finTwoArrow μ).symm.map_eq]
+
+/-- On a measurable window, the second factorial power plus the window mass bounds
+the squared mass from above, even for noninteger measures. -/
+theorem sq_le_factorialMeasure_two_add [SigmaFinite μ] {A : Set X} (hA : MeasurableSet A) :
+    μ A ^ 2 ≤ μ.factorialMeasure 2 (univ.pi fun _ ↦ A) + μ A := by
+  have hb : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
+  have hd : (fun (x : X) (_ : Fin 2) ↦ x) ⁻¹' (univ.pi fun _ ↦ A) = A := by ext; simp
+  have h := Measure.le_sub_add (Measure.pi fun _ : Fin 2 ↦ μ)
+    (μ.map fun x _ ↦ x) (univ.pi fun _ ↦ A)
+  rw [add_apply, ← factorialMeasure_two_eq_pi_sub_map, map_apply (by fun_prop) hb,
+    hd, pi_pi, Fin.prod_univ_two, ← sq] at h
+  exact h
 
 /-- **Pairs of points of an integer-valued measure.** For a σ-finite integer-valued measure `μ`, the
 product `μ ⊗ μ`, which counts all pairs of points of `μ`, is the sum of the second factorial power,
