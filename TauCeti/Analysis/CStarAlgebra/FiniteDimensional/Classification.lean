@@ -9,12 +9,12 @@ public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
-import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 import Mathlib.LinearAlgebra.Matrix.StdBasis
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Category.Karoubi
 import TauCeti.Analysis.CStarAlgebra.Category.Simple.EndMatrix
+import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Unit
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 import TauCeti.Analysis.CStarAlgebra.Module.Category.Basic
 import TauCeti.CategoryTheory.Dagger.Functor
@@ -24,10 +24,9 @@ import TauCeti.CategoryTheory.Dagger.Functor
 
 Every finite-dimensional complex C⋆-algebra `A` is isomorphic, as a star algebra, to a finite
 product of matrix algebras `M_{n i}(ℂ)` with every `n i` positive
-(`TauCeti.CStarAlgebra.exists_nonempty_starAlgEquiv_pi_cstarMatrix`). A unit is not assumed: a
-cluster point of the approximate unit of `A` is a unit
-(`TauCeti.CStarAlgebra.exists_forall_mul_eq_of_finiteDimensional`). The zero algebra is the product
-over the empty family.
+(`TauCeti.CStarAlgebra.exists_nonempty_starAlgEquiv_pi_cstarMatrix`). A unit is not assumed: it
+exists by `TauCeti.CStarAlgebra.isUnital_of_finiteDimensional`. The zero algebra is the product over
+the empty family.
 
 The proof takes the result from C⋆-categories. The algebra `A` acts on itself by left
 multiplication, and as `A` has a unit this identifies `A` with the endomorphism algebra of the
@@ -36,52 +35,32 @@ unitary splittings, so there the module is an orthogonal sum of objects with sca
 and `TauCeti.CStarCategory.exists_nonempty_end_starAlgEquiv_pi_cstarMatrix` applies.
 
 For a star algebra `A`, an isomorphism `e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ` gives matrix
-units in `A`, which form a linear basis (`TauCeti.CStarAlgebra.matrixUnitBasis`). So the dimension
+units in `A`, which form a linear basis (`StarAlgEquiv.matrixUnitBasis`). So the dimension
 of `A` is the sum of the squares of the block sizes
-(`TauCeti.CStarAlgebra.finrank_eq_sum_card_sq`), and `A` is commutative exactly when every block has
-size at most one (`TauCeti.CStarAlgebra.forall_mul_comm_iff_forall_subsingleton`). Hence a
+(`StarAlgEquiv.finrank_eq_sum_card_sq`), and `A` is commutative exactly when every block has
+size at most one (`StarAlgEquiv.forall_mul_comm_iff_forall_subsingleton`). Hence a
 commutative finite-dimensional C⋆-algebra is `ℂ^d`, with `d` its dimension
 (`TauCeti.CStarAlgebra.nonempty_starAlgEquiv_pi_of_mul_comm`).
 -/
 
 public section
 
-open CategoryTheory Filter Module Topology
+open CategoryTheory Module
 
 namespace TauCeti.CStarAlgebra
 
-variable {A : Type*}
-
 section Classification
 
-variable [NonUnitalCStarAlgebra A] [FiniteDimensional ℂ A]
-
-variable (A) in
-/-- A finite-dimensional C⋆-algebra has a unit. -/
-theorem exists_forall_mul_eq_of_finiteDimensional :
-    ∃ e : A, (∀ a, e * a = a) ∧ ∀ a, a * e = a := by
-  let := _root_.CStarAlgebra.spectralOrder A
-  have := _root_.CStarAlgebra.spectralOrderedRing A
-  have : ProperSpace A := FiniteDimensional.proper_rclike ℂ A
-  have h := _root_.CStarAlgebra.increasingApproximateUnit A
-  obtain ⟨e, -, he⟩ := (isCompact_closedBall (0 : A) 1).exists_clusterPt
-    (le_principal_iff.2 h.closedBall_mem)
-  have : (𝓝 e ⊓ _root_.CStarAlgebra.approximateUnit A).NeBot := he
-  have hid : Tendsto id (𝓝 e ⊓ _root_.CStarAlgebra.approximateUnit A) (𝓝 e) := inf_le_left
-  exact ⟨e, fun a ↦ tendsto_nhds_unique (hid.mul_const a)
-      ((h.tendsto_mul_right a).mono_left inf_le_right),
-    fun a ↦ tendsto_nhds_unique (hid.const_mul a)
-      ((h.tendsto_mul_left a).mono_left inf_le_right)⟩
+variable {A : Type*} [NonUnitalCStarAlgebra A] [FiniteDimensional ℂ A]
 
 /-- A finite-dimensional C⋆-algebra is the algebra of adjointable operators on itself, as a right
 Hilbert module. -/
 private theorem bijective_mulLeftStarHom [PartialOrder A] [StarOrderedRing A] :
     Function.Bijective (AdjointableMap.mulLeftStarHom A) := by
-  refine ⟨AdjointableMap.isometry_mulLeftStarHom.injective, fun T ↦ ?_⟩
-  obtain ⟨e, he, -⟩ := exists_forall_mul_eq_of_finiteDimensional A
-  refine ⟨T e, AdjointableMap.ext fun x ↦ ?_⟩
-  have h := T.map_smul_coeff (MulOpposite.op x) e
-  simpa [he] using h.symm
+  obtain ⟨e, he⟩ := (isUnital_of_finiteDimensional A).isUnital
+  rw [AdjointableMap.coe_mulLeftStarHom]
+  exact ⟨AdjointableMap.mulLeft_injective,
+    AdjointableMap.mulLeft_surjective_of_forall_mul_eq fun a ↦ (he a).1⟩
 
 variable (A) in
 /-- **Finite-dimensional C⋆-algebras are direct sums of matrix algebras.** Every finite-dimensional
@@ -111,16 +90,20 @@ theorem exists_nonempty_starAlgEquiv_pi_cstarMatrix :
 
 end Classification
 
+end TauCeti.CStarAlgebra
+
+namespace StarAlgEquiv
+
 section Blocks
 
 -- Only the operations that `e` transports are used, not the norm of a C⋆-algebra.
-variable [NonUnitalNonAssocSemiring A] [Star A] [Module ℂ A]
+variable {A : Type*} [NonUnitalNonAssocSemiring A] [Star A] [Module ℂ A]
   {ι : Type*} [Fintype ι] {m : ι → Type*} [∀ i, Fintype (m i)]
   (e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ)
 
 /-- The **matrix units** of a star algebra `A` with an isomorphism `e` to a direct sum of matrix
 algebras, as a linear basis of `A`. The vector at `⟨i, p, q⟩` corresponds under `e` to the matrix
-unit `e_{pq}` of the block `i` (`TauCeti.CStarAlgebra.map_matrixUnitBasis_apply`). -/
+unit `e_{pq}` of the block `i` (`StarAlgEquiv.map_matrixUnitBasis_apply`). -/
 noncomputable def matrixUnitBasis : Basis (Σ i, m i × m i) ℂ A :=
   (Pi.basis fun i ↦ (Matrix.stdBasis ℂ (m i) (m i)).map (CStarMatrix.ofMatrixₗ (R := ℂ))).map
     (e.symm : (∀ i, CStarMatrix (m i) (m i) ℂ) ≃⋆ₐ[ℂ] A).toLinearEquiv
@@ -170,6 +153,7 @@ theorem matrixUnitBasis_mul_matrixUnitBasis_same (i : ι) (p q r : m i) :
   simp [← Pi.single_mul]
 
 /-- The product of the matrix units `e_{pq}` and `e_{q'r}` of one block is `0` for `q ≠ q'`. -/
+@[simp]
 theorem matrixUnitBasis_mul_matrixUnitBasis_of_ne (i : ι) (p : m i) {q q' : m i} (h : q ≠ q')
     (r : m i) : matrixUnitBasis e ⟨i, p, q⟩ * matrixUnitBasis e ⟨i, q', r⟩ = 0 := by
   classical
@@ -177,6 +161,7 @@ theorem matrixUnitBasis_mul_matrixUnitBasis_of_ne (i : ι) (p : m i) {q q' : m i
   simp [← Pi.single_mul, h]
 
 /-- The product of matrix units of different blocks is `0`. -/
+@[simp]
 theorem matrixUnitBasis_mul_matrixUnitBasis_of_fst_ne {x y : Σ i, m i × m i} (h : x.1 ≠ y.1) :
     matrixUnitBasis e x * matrixUnitBasis e y = 0 := by
   classical
@@ -229,19 +214,23 @@ theorem forall_mul_comm_iff_forall_subsingleton :
 
 end Blocks
 
+end StarAlgEquiv
+
+namespace TauCeti.CStarAlgebra
+
 section Commutative
 
-variable [NonUnitalCStarAlgebra A] [FiniteDimensional ℂ A]
+variable {A : Type*} [NonUnitalCStarAlgebra A] [FiniteDimensional ℂ A]
 
 /-- **Commutative finite-dimensional C⋆-algebras.** A commutative C⋆-algebra of finite dimension `d`
 is isomorphic, as a star algebra, to `ℂ^d`. -/
 theorem nonempty_starAlgEquiv_pi_of_mul_comm (h : ∀ a b : A, a * b = b * a) :
     Nonempty (A ≃⋆ₐ[ℂ] (Fin (finrank ℂ A) → ℂ)) := by
   obtain ⟨k, n, hn, ⟨e⟩⟩ := exists_nonempty_starAlgEquiv_pi_cstarMatrix A
-  have hs := (forall_mul_comm_iff_forall_subsingleton e).1 h
+  have hs := e.forall_mul_comm_iff_forall_subsingleton.1 h
   obtain rfl : n = fun _ ↦ 1 := funext fun i ↦
     le_antisymm (by simpa using Fintype.card_le_one_iff_subsingleton.2 (hs i)) (hn i)
-  have hd : finrank ℂ A = k := by simp [finrank_eq_sum_card_sq e]
+  have hd : finrank ℂ A = k := by simp [e.finrank_eq_sum_card_sq]
   rw [hd]
   exact ⟨e.trans (.piCongrRight fun _ ↦ (CStarMatrix.toOneByOne (Fin 1) ℂ ℂ).symm)⟩
 

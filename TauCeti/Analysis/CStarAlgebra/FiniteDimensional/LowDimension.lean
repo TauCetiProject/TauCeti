@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Classification
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -20,9 +21,11 @@ the dimension determines the algebra. In dimension `4` it does not: `ℂ⁴` and
 isomorphic (`TauCeti.CStarAlgebra.isEmpty_pi_fin_four_starAlgEquiv_cstarMatrix`).
 
 The `n × n` matrices over a field contain at most `n` nonzero orthogonal idempotents
-(`Matrix.OrthogonalIdempotents.card_le_card`). So a three-dimensional C⋆-algebra does not embed in
-`M_2(ℂ)`, even if the embedding is not required to preserve the unit
-(`TauCeti.CStarAlgebra.not_injective_nonUnitalStarAlgHom_cstarMatrix_fin_two_of_finrank_eq_three`).
+(`Matrix.OrthogonalIdempotents.card_le_card`). So a commutative C⋆-algebra which embeds in `M_n(ℂ)`
+has dimension at most `n`, even if the embedding is not required to preserve the unit
+(`TauCeti.CStarAlgebra.finrank_le_card_of_mul_comm_of_injective`). In particular a three-dimensional
+C⋆-algebra does not embed in `M_2(ℂ)`
+(`TauCeti.CStarAlgebra.not_injective_nonUnitalAlgHom_cstarMatrix_fin_two_of_finrank_eq_three`).
 -/
 
 public section
@@ -41,9 +44,9 @@ theorem nonempty_starAlgEquiv_pi_of_finrank_lt_four (h : finrank ℂ A < 4) :
     Nonempty (A ≃⋆ₐ[ℂ] (Fin (finrank ℂ A) → ℂ)) := by
   obtain ⟨k, n, -, ⟨e⟩⟩ := exists_nonempty_starAlgEquiv_pi_cstarMatrix A
   refine nonempty_starAlgEquiv_pi_of_mul_comm <|
-    (forall_mul_comm_iff_forall_subsingleton e).2 fun i ↦ ?_
+    e.forall_mul_comm_iff_forall_subsingleton.2 fun i ↦ ?_
   rw [← Fintype.card_le_one_iff_subsingleton]
-  rw [finrank_eq_sum_card_sq e] at h
+  rw [e.finrank_eq_sum_card_sq] at h
   have := (Finset.single_le_sum (f := fun i ↦ Fintype.card (Fin (n i)) ^ 2)
     (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_lt h
   by_contra! hi
@@ -72,27 +75,40 @@ theorem nonempty_starAlgEquiv_pi_fin_three (h : finrank ℂ A = 3) :
   exact nonempty_starAlgEquiv_of_finrank_eq_of_lt_four (by simp [h]) (by simp)
 
 omit [FiniteDimensional ℂ A] in
-/-- A three-dimensional C⋆-algebra does not embed in `M_2(ℂ)`, not even with a different unit. -/
-theorem not_injective_nonUnitalStarAlgHom_cstarMatrix_fin_two_of_finrank_eq_three
-    (h : finrank ℂ A = 3)
-    (f : A →⋆ₙₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ) : ¬ Function.Injective f := by
-  intro hf
-  obtain ⟨e⟩ := nonempty_starAlgEquiv_pi_fin_three h
-  have he : OrthogonalIdempotents fun i : Fin 3 ↦
+/-- A commutative C⋆-algebra which embeds in `M_n(ℂ)` has dimension at most `n`. The embedding need
+not preserve the unit or the adjoint. -/
+theorem finrank_le_card_of_mul_comm_of_injective {n : Type*} [Fintype n]
+    (h : ∀ a b : A, a * b = b * a) (f : A →ₙₐ[ℂ] CStarMatrix n n ℂ) (hf : Function.Injective f) :
+    finrank ℂ A ≤ Fintype.card n := by
+  classical
+  have : FiniteDimensional ℂ A := .of_injective (LinearMap.ofClass f) hf
+  obtain ⟨e⟩ := nonempty_starAlgEquiv_pi_of_mul_comm h
+  have he : OrthogonalIdempotents fun i : Fin (finrank ℂ A) ↦
       CStarMatrix.ofMatrix.symm (f (e.symm (Pi.single i 1))) := by
-    have h1 := (CompleteOrthogonalIdempotents.single fun _ : Fin 3 ↦ ℂ).toOrthogonalIdempotents
+    have h1 := (CompleteOrthogonalIdempotents.single
+      fun _ : Fin (finrank ℂ A) ↦ ℂ).toOrthogonalIdempotents
     refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
     · rw [IsIdempotentElem, ← CStarMatrix.ofMatrix_symm_mul, ← map_mul f, ← map_mul e.symm,
         (h1.idem i).eq]
     · beta_reduce
       rw [← CStarMatrix.ofMatrix_symm_mul, ← map_mul f, ← map_mul e.symm, h1.ortho hij,
         map_zero, map_zero, CStarMatrix.ofMatrix_symm_zero]
-  have := Matrix.OrthogonalIdempotents.card_le_card he fun i h0 ↦ by
+  simpa using Matrix.OrthogonalIdempotents.card_le_card he fun i h0 ↦ by
     have h1 : f (e.symm (Pi.single i 1)) = 0 := CStarMatrix.ofMatrix.symm.injective h0
     have h2 := EquivLike.injective e.symm
       ((hf (h1.trans (map_zero f).symm)).trans (map_zero e.symm).symm)
     simp at h2
-  simp at this
+
+omit [FiniteDimensional ℂ A] in
+/-- A three-dimensional C⋆-algebra does not embed in `M_2(ℂ)`, not even with a different unit. -/
+theorem not_injective_nonUnitalAlgHom_cstarMatrix_fin_two_of_finrank_eq_three
+    (h : finrank ℂ A = 3) (f : A →ₙₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ) :
+    ¬ Function.Injective f := by
+  intro hf
+  obtain ⟨e⟩ := nonempty_starAlgEquiv_pi_fin_three h
+  have := finrank_le_card_of_mul_comm_of_injective
+    (fun a b ↦ EquivLike.injective e (by rw [map_mul, map_mul, mul_comm])) f hf
+  simp [h] at this
 
 /-- `ℂ⁴` and `M_2(ℂ)` have the same dimension. -/
 theorem finrank_pi_fin_four_eq_finrank_cstarMatrix :
@@ -106,11 +122,9 @@ non-isomorphic C⋆-algebras of the smallest possible equal dimension. -/
 theorem isEmpty_pi_fin_four_starAlgEquiv_cstarMatrix :
     IsEmpty ((Fin 4 → ℂ) ≃⋆ₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ) := by
   refine ⟨fun e ↦ ?_⟩
-  have h : CStarMatrix.matrixUnit (0 : Fin 2) (1 : Fin 2) * CStarMatrix.matrixUnit 1 1 =
-      CStarMatrix.matrixUnit 1 1 * CStarMatrix.matrixUnit 0 1 := by
-    apply EquivLike.injective e.symm
-    rw [map_mul, map_mul, mul_comm]
-  have h' := congrFun₂ h 0 1
-  simp [CStarMatrix.mul_apply, CStarMatrix.matrixUnit_apply] at h'
+  have := (StarAlgEquiv.funUnique ℂ Unit
+    (CStarMatrix (Fin 2) (Fin 2) ℂ)).symm.forall_mul_comm_iff_forall_subsingleton.1
+      (fun a b ↦ EquivLike.injective e.symm (by rw [map_mul, map_mul, mul_comm])) ()
+  exact not_subsingleton (Fin 2) this
 
 end TauCeti.CStarAlgebra

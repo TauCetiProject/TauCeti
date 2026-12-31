@@ -123,6 +123,19 @@ theorem piCongrRight_symm (e : ∀ i, A i ≃⋆ₐ[R] B i) :
     (piCongrRight e).symm = piCongrRight fun i ↦ (e i).symm :=
   (rfl)
 
+/-- `StarAlgEquiv.piCongrRight` sends the identities of the factors to the identity. -/
+@[simp]
+theorem piCongrRight_refl :
+    (piCongrRight fun i ↦ .refl R (A i)) = .refl R (∀ i, A i) :=
+  (rfl)
+
+/-- `StarAlgEquiv.piCongrRight` is compatible with composition. -/
+@[simp]
+theorem piCongrRight_trans {C : ι → Type*} [∀ i, Add (C i)] [∀ i, Mul (C i)] [∀ i, SMul R (C i)]
+    [∀ i, Star (C i)] (e₁ : ∀ i, A i ≃⋆ₐ[R] B i) (e₂ : ∀ i, B i ≃⋆ₐ[R] C i) :
+    (piCongrRight e₁).trans (piCongrRight e₂) = piCongrRight fun i ↦ (e₁ i).trans (e₂ i) :=
+  (rfl)
+
 end PiCongrRight
 
 section Unique

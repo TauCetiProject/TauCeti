@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.LowDimension
+public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Classification
 public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Trace
 
 /-!
@@ -29,7 +29,7 @@ namespace TauCeti.FiniteDimensionalCStarAlgebraExample
 theorem eq_zero_of_subsingleton {A : Type*} [NonUnitalCStarAlgebra A] [Subsingleton A] {k : ℕ}
     {n : Fin k → ℕ} (hn : ∀ i, 0 < n i)
     (e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (Fin (n i)) (Fin (n i)) ℂ) : k = 0 := by
-  have h := CStarAlgebra.finrank_eq_sum_card_sq e
+  have h := e.finrank_eq_sum_card_sq
   rw [finrank_zero_of_subsingleton, eq_comm, Finset.sum_eq_zero_iff] at h
   by_contra hk
   have := h ⟨0, Nat.pos_of_ne_zero hk⟩ (Finset.mem_univ _)
@@ -45,12 +45,12 @@ abbrev Blocks : Type := ∀ i, CStarMatrix (Fin (size i)) (Fin (size i)) ℂ
 
 /-- The dimension of `ℂ ⊕ M_2(ℂ)` is `5`. -/
 theorem finrank_blocks : finrank ℂ Blocks = 5 := by
-  rw [CStarAlgebra.finrank_eq_sum_card_sq (.refl ℂ Blocks)]
+  rw [(StarAlgEquiv.refl ℂ Blocks).finrank_eq_sum_card_sq]
   simp [size, Fin.sum_univ_two]
 
 /-- The algebra `ℂ ⊕ M_2(ℂ)` is not commutative. -/
 theorem not_forall_mul_comm_blocks : ¬ ∀ a b : Blocks, a * b = b * a := by
-  rw [CStarAlgebra.forall_mul_comm_iff_forall_subsingleton (.refl ℂ Blocks)]
+  rw [(StarAlgEquiv.refl ℂ Blocks).forall_mul_comm_iff_forall_subsingleton]
   intro h
   have := Fintype.card_le_one_iff_subsingleton.2 (h 1)
   simp [size] at this
@@ -61,7 +61,7 @@ theorem isTracialState_of_forall_eq {A : Type*} [NonUnitalCStarAlgebra A] [Parti
     [StarOrderedRing A] (e : A ≃⋆ₐ[ℂ] Blocks) {τ : A →P[ℂ] ℂ}
     (hτ : ∀ a, τ a = (e a 0 0 0 + (e a 1 0 0 + e a 1 1 1)) / 3) :
     τ.IsTracialState := by
-  refine (CStarAlgebra.isTracialState_iff_exists_weights e).2
+  refine e.isTracialState_iff_exists_eq_sum_mul_normalizedTrace.2
     ⟨![1 / 3, 2 / 3], fun i ↦ by fin_cases i <;> norm_num, by norm_num [Fin.sum_univ_two],
       fun a ↦ ?_⟩
   -- The sizes are variables here, so that `simp` can rewrite the traces.
