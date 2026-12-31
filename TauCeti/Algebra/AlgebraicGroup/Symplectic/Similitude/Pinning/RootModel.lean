@@ -1,0 +1,172 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.SelfDual
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Pinning
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+
+/-!
+# `GSp₄` is its own dual group
+
+The standard pinning of `GSp₂ₘ` over a ring `R` with connected spectrum, for example `R = ℤ`,
+realizes the based root datum `TauCeti.gspBase` of `GSp₂ₘ`: characters of the diagonal torus are
+pairs of an integer vector and an exponent of the multiplier, and the Weyl group of the torus over
+`R` is that of the root datum.
+
+The based root datum of `GSp₄` is isomorphic to its dual
+(`TauCeti.gspBase_map_gspFourRootDatumEquivFlip`). So the torus and the Borel subgroup of the
+standard pinning of `GSp₄` realize the dual based root datum as well: `GSp₄` is a dual group of
+itself. The dual root datum of `GSp₄` is that of `GSpin₅` (`TauCeti.flip_gspRootDatum`), and in the
+dual realization the multiplier of `GSp₄` is the Clifford norm of `GSpin₅`.
+
+## Main definitions
+
+In the namespace `TauCeti.SymplecticSimilitude`:
+
+* `rootModel`: the standard torus and Borel subgroup of `GSp₂ₘ` realize its based root datum.
+* `dualRootModel`: those of `GSp₄` also realize the dual based root datum.
+
+## Main results
+
+* `rootModel_characterEquiv` and `dualRootModel_characterEquiv`: the identifications of the weight
+  lattices with the characters of the diagonal torus.
+* `coe_pointsMulEquiv_rootModel_torusPoints` and `coe_pointsMulEquiv_dualRootModel_torusPoints`: the
+  torus embeddings of the two models, as diagonal similitudes.
+
+## References
+
+* V. Pilloni, *Higher coherent cohomology and p-adic modular forms of singular weights*, §5.1.1.
+* B. Conrad, *Reductive Group Schemes* (2014), Theorem 6.1.17.
+-/
+
+public section
+
+noncomputable section
+
+open Matrix
+
+namespace TauCeti.SymplecticSimilitude
+
+universe u
+
+variable (R : Type u) [CommRing R] [ConnectedSpace (PrimeSpectrum R)] (m : ℕ)
+
+private theorem splitBase_map_symm :
+    (splitBase.{u} m).map (RootPairing.Equiv.symm _ _ (splitRootDatumEquiv m)) = gspBase m := by
+  classical
+  rw [RootPairing.Base.ext_iff, RootPairing.Base.support_map_eq, splitBase_support]
+  simp
+
+/-- The standard pinning of `GSp₂ₘ` realizes the based root datum on the character lattice of the
+diagonal torus. -/
+private def splitRootModel :
+    (standardPinning R m).torus.RootModel (standardPinning R m).borel (splitBase.{u} m) where
+  characterEquiv := .refl ℤ _
+  range_root_eq := by
+    have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+    rw [standardPinning_torus]
+    exact (rootGroups R m).nontrivialAdjointWeights_eq_range_root.symm
+  isSimpleRoot_root_iff := by
+    have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+    rw [standardPinning_torus, standardPinning_borel]
+    exact (rootGroups R m).isSimpleRoot_root_iff fun p ↦
+      rootGroups_rootVector_mem_lieSubalgebra_borelHopfIdeal_iff p
+  weylGroupEquiv := (MulEquiv.subgroupCongr (by simp only [standardPinning_torus])).trans
+    ((rootGroups R m).weylGroupEquiv (standardPinning R m).reductive)
+  weylGroupEquiv_apply w x := by
+    rw [MulEquiv.trans_apply, LinearEquiv.refl_apply, LinearEquiv.refl_apply,
+      SplitMaximalTorus.RootGroups.weylGroupEquiv_smul]
+    exact congrArg (fun v : MulAut _ ↦ Multiplicative.toAdd (v (.ofAdd x)))
+      (MulEquiv.subgroupCongr_apply _ w)
+
+/-- **The standard pinning of `GSp₂ₘ` realizes its based root datum** `TauCeti.gspBase`, over every
+ring with connected spectrum. -/
+def rootModel :
+    (standardPinning R m).torus.RootModel (standardPinning R m).borel (gspBase.{u} m) :=
+  (splitRootModel R m).map (RootPairing.Equiv.symm _ _ (splitRootDatumEquiv m))
+    (splitBase_map_symm m)
+
+/-- The identification of the weight lattice of `TauCeti.gspRootDatum` with the characters of the
+diagonal torus is `latticeEquiv`. -/
+@[simp]
+theorem rootModel_characterEquiv : (rootModel R m).characterEquiv = latticeEquiv m := by
+  rw [rootModel, SplitMaximalTorus.RootModel.map_characterEquiv, splitRootModel]
+  ext1 x
+  apply (latticeEquiv m).symm.injective
+  simp
+
+variable {R m} in
+/-- The torus embedding of the standard model of `GSp₂ₘ` sends a homomorphism `t` on the weights to
+the diagonal similitude of the values of `t` on the weights of the standard representation, with
+multiplier the value of `t` on the multiplier weight. -/
+theorem coe_pointsMulEquiv_rootModel_torusPoints {A : Type*} [CommRing A] [Algebra R A]
+    (t : Multiplicative ((ULift.{u} (Fin m) →₀ ℤ) × ℤ) →* Aˣ) :
+    (pointsMulEquiv R m A ((rootModel R m).torusPoints t) : GL (Fin (m + m)) A × Aˣ) =
+      (GeneralLinearGroup.diagonal fun k ↦
+          t (.ofAdd (toGspCharacterLattice m (letterWeight (finSumFinEquiv.symm k)))),
+        t (.ofAdd (0, 1))) := by
+  let f := (rootModel R m).torusPointsMulEquiv t
+  have hf : (rootModel R m).torusPoints t =
+      BialgHom.mapDomain (splitTorusCoordinateMap R m).hom f := by
+    ext x
+    rw [SplitMaximalTorus.RootModel.torusPoints_apply, BialgHom.mapDomain_apply_apply]
+    -- The torus of the pinning occurs in the type of `f`, so it cannot be rewritten in place.
+    exact congrArg (fun π : coordinateHopfAlgebra R m ⟶ _ ↦ f.ofConv (π.hom x))
+      ((congrArg SplitMaximalTorus.coordinateMap (standardPinning_torus R m)).trans
+        (splitMaximalTorus_coordinateMap R m))
+  have hval (wt : Weight m) : torusCharacter (SplitTorus.pointsMulEquiv f)
+      (weightEquiv.{u} m wt) = t (.ofAdd (toGspCharacterLattice m wt)) := by
+    rw [← SplitTorus.charOfPoint_weightCharacter, SplitTorus.weightCharacter_coe,
+      ← DiagonalizableGroup.pointsMulEquiv_apply,
+      SplitMaximalTorus.RootModel.pointsMulEquiv_torusPointsMulEquiv, rootModel_characterEquiv,
+      latticeEquiv_symm_apply, AddEquiv.symm_apply_apply]
+  have hmul : toGspCharacterLattice.{u} m (multiplierWeight m) = (0, 1) := by
+    ext <;> simp
+  rw [hf, coe_pointsMulEquiv_mapDomain_splitTorusCoordinateMap,
+    ← torusCharacter_weightEquiv_multiplierWeight (SplitTorus.pointsMulEquiv f), hval, hmul]
+  exact congrArg (Prod.mk · _) (congrArg _ (funext fun k ↦ hval _))
+
+/-- **`GSp₄` is its own dual group**: over every ring with connected spectrum, the standard pinning
+of `GSp₄` also realizes the dual of its based root datum. -/
+def dualRootModel :
+    (standardPinning R 2).torus.RootModel (standardPinning R 2).borel (gspBase.{u} 2).flip :=
+  (rootModel R 2).map gspFourRootDatumEquivFlip gspBase_map_gspFourRootDatumEquivFlip
+
+/-- The dual realization is the transport of the standard one along the self-duality of the based
+root datum. -/
+theorem dualRootModel_eq_map :
+    dualRootModel R = (rootModel R 2).map gspFourRootDatumEquivFlip
+      gspBase_map_gspFourRootDatumEquivFlip :=
+  (rfl)
+
+/-- The dual realization takes a cocharacter `y` of the diagonal torus of `GSp₄` to the character
+`x` with `gspFourDualityEquiv x = y`. -/
+@[simp]
+theorem dualRootModel_characterEquiv :
+    (dualRootModel R).characterEquiv = gspFourDualityEquiv.symm.trans (latticeEquiv 2) := by
+  rw [dualRootModel, SplitMaximalTorus.RootModel.map_characterEquiv, rootModel_characterEquiv,
+    weightEquiv_gspFourRootDatumEquivFlip]
+
+variable {R} in
+/-- The torus embedding of the dual model of `GSp₄` sends a homomorphism `s` on the cocharacters to
+the diagonal similitude of the values of `s` on the images of the weights of the standard
+representation under `gspFourDualityEquiv`. Its multiplier is the value of `s` on the character
+`Υ = 2ε₀ + ε₁ + ε₂` of `GSpin₅`. -/
+theorem coe_pointsMulEquiv_dualRootModel_torusPoints {A : Type*} [CommRing A] [Algebra R A]
+    (s : Multiplicative ((ULift.{u} (Fin 2) → ℤ) × ℤ) →* Aˣ) :
+    (pointsMulEquiv R 2 A ((dualRootModel R).torusPoints s) : GL (Fin (2 + 2)) A × Aˣ) =
+      (GeneralLinearGroup.diagonal fun k ↦ s (.ofAdd (gspFourDualityEquiv
+          (toGspCharacterLattice 2 (letterWeight (finSumFinEquiv.symm k))))),
+        s (.ofAdd (gspinOddUpsilon 2))) := by
+  rw [dualRootModel, SplitMaximalTorus.RootModel.map_torusPoints,
+    coe_pointsMulEquiv_rootModel_torusPoints, weightEquiv_gspFourRootDatumEquivFlip,
+    ← gspFourDualityEquiv_multiplier]
+  -- The two sides evaluate the composite of `s` with the lattice map.
+  rfl
+
+end TauCeti.SymplecticSimilitude
