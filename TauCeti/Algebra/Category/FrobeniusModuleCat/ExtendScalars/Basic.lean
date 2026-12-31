@@ -405,6 +405,16 @@ theorem extendScalarsSquareIso_hom_app_hom_f (hsq : f'.comp i = j.comp f)
   exact congrArg (· ≫ (ModuleCat.extendScalarsComp' f j (f'.comp i) hsq).hom.app M.carrier)
     (extendScalarsComp_inv_app_hom_f _ _ _ _ _ _)
 
+/-- The square comparison sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ (1 ⊗ m)`. -/
+theorem extendScalarsSquareIso_hom_app_oneTmul_oneTmul (hsq : f'.comp i = j.comp f)
+    (M : FrobeniusModuleCat σ) (m : M.carrier) :
+    ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app
+        M).hom.f.hom (ModuleCat.ExtendScalars.oneTmul f' _
+          (ModuleCat.ExtendScalars.oneTmul i M.carrier m)) =
+      ModuleCat.ExtendScalars.oneTmul j _ (ModuleCat.ExtendScalars.oneTmul f M.carrier m) := by
+  rw [extendScalarsSquareIso_hom_app_hom_f]
+  exact ModuleCat.extendScalarsSquareIso_hom_app_oneTmul_oneTmul _ _ _ _ hsq M.carrier m
+
 /-- The inverse square comparison uses transport along the reversed square equality. -/
 @[simp]
 theorem extendScalarsSquareIso_inv_app (hsq : f'.comp i = j.comp f) (M : FrobeniusModuleCat σ) :
@@ -642,6 +652,20 @@ theorem extendScalars_map_hom_f_oneTmul {X Y : FrobeniusModuleCat σ} (φ : X �
       ModuleCat.ExtendScalars.oneTmul f Y.carrier (φ.hom.f.hom x) := by
   rw [extendScalars_map_hom_f]
   exact ModuleCat.ExtendScalars.map_oneTmul f φ.hom.f x
+
+/-- If the scalar extension of a module map `g` is horizontal, then `g` commutes with the Frobenii
+after passing to the elements `1 ⊗ n`. -/
+theorem oneTmul_map_frobenius {M N : FrobeniusModuleCat σ} (g : M.carrier ⟶ N.carrier)
+    (w : (extendScalars f h).obj M ⟶ (extendScalars f h).obj N)
+    (hw : (ModuleCat.extendScalars f).map g = w.hom.f) (m : M.carrier) :
+    ModuleCat.ExtendScalars.oneTmul f N.carrier (g (M.frobenius m)) =
+      ModuleCat.ExtendScalars.oneTmul f N.carrier (N.frobenius (g m)) := by
+  have hg (x : M.carrier) : ModuleCat.ExtendScalars.oneTmul f N.carrier (g x) =
+      w.hom.f (ModuleCat.ExtendScalars.oneTmul f M.carrier x) :=
+    (ModuleCat.ExtendScalars.map_oneTmul f g x).symm.trans
+      congr(($hw).hom (ModuleCat.ExtendScalars.oneTmul f _ x))
+  rw [hg, ← extendScalars_frobenius_oneTmul f h N, hg]
+  exact (congrArg _ (extendScalars_frobenius_oneTmul f h M m).symm).trans (map_frobenius w _)
 
 /-- The unit comparison of scalar extension sends `a` to `a ⊗ 1`. -/
 theorem extendScalarsεIso_hom_hom_f_apply

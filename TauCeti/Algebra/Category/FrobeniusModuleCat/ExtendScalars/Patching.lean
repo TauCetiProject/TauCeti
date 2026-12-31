@@ -11,10 +11,10 @@ import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Patching
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
+import TauCeti.LinearAlgebra.Basis.ToMatrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
 
 /-!
 # Patching linearized Frobenius modules over a fibre product of rings
@@ -33,10 +33,13 @@ with this pair.
 * An object `T` of the categorical pullback comes from a module over `R₁` as soon as its two
   components have bases which its comparison isomorphism matches
   (`exists_finiteProjectivePatchingFunctor_iso_of_basis`). Equivalently, the matrix `P` of the
-  comparison isomorphism in any two bases has the form `G⁻¹ F` with `F` invertible over `R₂` and `G`
-  invertible over `R₃`; the system matrix over `R₁` is then the common gauge transform by `F` and
-  by `G` (`exists_finiteProjectivePatchingFunctor_iso_of_mul_toMatrix_eq`). Over a principal ideal
-  domain `R₁` this condition is also necessary (`essImage_finiteProjectivePatchingFunctor_iff`).
+  comparison isomorphism in two bases with the same finite index type has the form `G⁻¹ F` with `F`
+  invertible over `R₂` and `G` invertible over `R₃`; the system matrix over `R₁` is then the common
+  gauge transform by `F` and by `G`
+  (`exists_finiteProjectivePatchingFunctor_iso_of_mul_toMatrix_eq`). When finite projective modules
+  over `R₁` are free, this condition is also necessary
+  (`essImage_finiteProjectivePatchingFunctor_iff_of_le`), for instance over a principal ideal domain
+  (`essImage_finiteProjectivePatchingFunctor_iff`).
 
 No map in the square has to be surjective, so not every object of the categorical pullback comes
 from `R₁` in general. In the applications `R₁` is a ring of rational functions on the projective
@@ -64,28 +67,7 @@ variable {R₁ R₂ R₃ R₄ : Type u} [CommRing R₁] [CommRing R₂] [CommRin
   {f : R₁ →+* R₃} {hf : f.comp σ₁ = σ₃.comp f} {j : R₃ →+* R₄} {hj : j.comp σ₃ = σ₄.comp j}
   (hsq : f'.comp i = j.comp f)
 
-/-- The square comparison sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ (1 ⊗ m)`. -/
-theorem extendScalarsSquareIso_hom_app_oneTmul_oneTmul (M : FrobeniusModuleCat σ₁)
-    (m : M.carrier) :
-    ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app
-        M).hom.f.hom (oneTmul f' _ (oneTmul i M.carrier m)) =
-      oneTmul j _ (oneTmul f M.carrier m) := by
-  rw [extendScalarsSquareIso_hom_app_hom_f]
-  exact ModuleCat.extendScalarsSquareIso_hom_app_oneTmul_oneTmul hsq M.carrier m
-
 section Morphisms
-
-/-- If the scalar extension of a linear map is horizontal, then the map is horizontal after passing
-to the elements `1 ⊗ n`. -/
-private theorem oneTmul_map_frobenius {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R}
-    {τ : S →+* S} (k : R →+* S) (hk : k.comp σ = τ.comp k) {M N : FrobeniusModuleCat σ}
-    (g : M.carrier ⟶ N.carrier) (w : (extendScalars k hk).obj M ⟶ (extendScalars k hk).obj N)
-    (hw : (ModuleCat.extendScalars k).map g = w.hom.f) (m : M.carrier) :
-    oneTmul k N.carrier (g (M.frobenius m)) = oneTmul k N.carrier (N.frobenius (g m)) := by
-  have hg (x : M.carrier) : oneTmul k N.carrier (g x) = w.hom.f (oneTmul k M.carrier x) :=
-    (ModuleCat.ExtendScalars.map_oneTmul k g x).symm.trans congr(($hw).hom (oneTmul k _ x))
-  rw [hg, ← extendScalars_frobenius_oneTmul k hk N, hg]
-  exact (congrArg _ (extendScalars_frobenius_oneTmul k hk M m).symm).trans (map_frobenius w _)
 
 variable (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
 include hcart
@@ -114,7 +96,7 @@ theorem existsUnique_extendScalars_map_eq_and_map_eq {M N : FrobeniusModuleCat �
   refine ⟨homMkOfFrobenius g fun m ↦ ?_, ⟨hom_ext ?_, hom_ext ?_⟩, fun g' hg' ↦ hom_ext ?_⟩
   · -- Both sides have the same images `1 ⊗ _` over `R₂` and over `R₃`.
     refine (ModuleCat.existsUnique_oneTmul_eq_and_oneTmul_eq hsq hcart N.carrier
-      (ModuleCat.extendScalarsSquareIso_hom_app_oneTmul_oneTmul hsq N.carrier
+      (ModuleCat.extendScalarsSquareIso_hom_app_oneTmul_oneTmul _ _ _ _ hsq N.carrier
         (N.frobenius (g m)))).unique ⟨?_, ?_⟩ ⟨rfl, rfl⟩
     · exact oneTmul_map_frobenius i hi g u hgu m
     · exact oneTmul_map_frobenius f hf g v hgv m
@@ -177,44 +159,88 @@ end FullyFaithful
 
 section EssImage
 
-variable {T : (extendScalarsFiniteProjective f' hf') ⊡ (extendScalarsFiniteProjective j hj)} {n : ℕ}
+/-- A square of horizontal maps over the square comparison of `M` commutes exactly when the basis
+vectors `1 ⊗ dₖ` of the two scalar extensions of `M` have the same images over `R₄`. -/
+private theorem map_comp_eq_squareIso_comp_map_iff {ι : Type*} {M : FrobeniusModuleCat σ₁}
+    (d : Basis ι R₁ M.carrier) {N₂ : FrobeniusModuleCat σ₂} {N₃ : FrobeniusModuleCat σ₃}
+    (θ : (extendScalars f' hf').obj N₂ ⟶ (extendScalars j hj).obj N₃)
+    (u : (extendScalars i hi).obj M ⟶ N₂) (v : (extendScalars f hf).obj M ⟶ N₃) :
+    (extendScalars f' hf').map u ≫ θ =
+        (extendScalarsSquareIso (hf := hf) (hi := hi) hsq).hom.app M ≫ (extendScalars j hj).map v ↔
+      ∀ k, θ.hom.f.hom (oneTmul f' _ (u.hom.f.hom (oneTmul i M.carrier (d k)))) =
+        oneTmul j _ (v.hom.f.hom (oneTmul f M.carrier (d k))) := by
+  let B := extendScalarsBasis f' hf' (extendScalarsBasis i hi d)
+  have hB (k : ι) : B k = oneTmul f' _ (oneTmul i M.carrier (d k)) :=
+    (extendScalarsBasis_apply f' hf' _ k).trans
+      (congrArg (oneTmul f' _) (extendScalarsBasis_apply i hi d k))
+  have hcomp {A B C : FrobeniusModuleCat σ₄} (φ : A ⟶ B) (ψ : B ⟶ C) (x : A.carrier) :
+      (φ ≫ ψ).hom.f.hom x = ψ.hom.f.hom (φ.hom.f.hom x) := by
+    rw [comp_hom_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- The values of the two composites on the basis `1 ⊗ (1 ⊗ dₖ)`.
+  have hl (k : ι) : ((extendScalars f' hf').map u ≫ θ).hom.f.hom (B k) =
+      θ.hom.f.hom (oneTmul f' _ (u.hom.f.hom (oneTmul i M.carrier (d k)))) := by
+    refine (congrArg _ (hB k)).trans ((hcomp _ _ _).trans ?_)
+    exact congrArg θ.hom.f.hom (extendScalars_map_hom_f_oneTmul f' hf' u _)
+  have hr (k : ι) : ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) hsq).hom.app M ≫
+      (extendScalars j hj).map v).hom.f.hom (B k) =
+        oneTmul j _ (v.hom.f.hom (oneTmul f M.carrier (d k))) := by
+    refine (congrArg _ (hB k)).trans ((hcomp _ _ _).trans ?_)
+    exact (congrArg ((extendScalars j hj).map v).hom.f.hom
+      (extendScalarsSquareIso_hom_app_oneTmul_oneTmul hsq M (d k))).trans
+        (extendScalars_map_hom_f_oneTmul j hj v _)
+  refine ⟨fun h k ↦ (hl k).symm.trans (h ▸ hr k), fun h ↦ ?_⟩
+  exact hom_ext (ModuleCat.hom_ext (B.ext fun k ↦ (hl k).trans ((h k).trans (hr k).symm)))
 
-/-- Isomorphisms from the two scalar extensions of `M` to the components of `T` which send the
-extensions of a basis of `M` to matched bases are compatible with the comparison isomorphism. -/
-private theorem map_comp_iso_hom_eq_of_basis {M : FrobeniusModuleCat σ₁}
-    {d : Basis (Fin n) R₁ M.carrier} {b : Fin n → T.fst.obj.carrier} {c : Fin n → T.snd.obj.carrier}
-    (hbc : ∀ k, T.iso.hom.hom.hom.f.hom (oneTmul f' _ (b k)) = oneTmul j _ (c k))
-    (u : (extendScalars i hi).obj M ⟶ T.fst.obj)
-    (hu : ∀ k, u.hom.f.hom (oneTmul i M.carrier (d k)) = b k)
-    (v : (extendScalars f hf).obj M ⟶ T.snd.obj)
-    (hv : ∀ k, v.hom.f.hom (oneTmul f M.carrier (d k)) = c k) :
-    (extendScalars f' hf').map u ≫ T.iso.hom.hom =
-      (extendScalarsSquareIso (hf := hf) (hi := hi) (hf' := hf') (hj := hj) hsq).hom.app M ≫
-        (extendScalars j hj).map v := by
-  refine hom_ext (ModuleCat.hom_ext
-    ((extendScalarsBasis f' hf' (extendScalarsBasis i hi d)).ext fun k ↦ ?_))
-  rw [extendScalarsBasis_apply, extendScalarsBasis_apply]
-  -- Both composites send `1 ⊗ (1 ⊗ dₖ)` to `1 ⊗ cₖ`.
-  refine Eq.trans (b := oneTmul j _ (c k)) ?_ (Eq.symm ?_)
-  · refine (congrArg T.iso.hom.hom.hom.f.hom
-      (extendScalars_map_hom_f_oneTmul f' hf' u _)).trans ?_
-    exact (congrArg (fun x ↦ T.iso.hom.hom.hom.f.hom (oneTmul f' _ x)) (hu k)).trans (hbc k)
-  · refine (congrArg ((extendScalars j hj).map v).hom.f.hom
-      (extendScalarsSquareIso_hom_app_oneTmul_oneTmul hsq M (d k))).trans ?_
-    exact (extendScalars_map_hom_f_oneTmul j hj v _).trans (congrArg (oneTmul j _) (hv k))
+/-- The linear equivalence underlying an isomorphism of finite projective modules. -/
+private theorem exists_linearEquiv_of_iso {R : Type u} [CommRing R] {σ : R →+* R}
+    {X Y : (isFiniteProjective σ).FullSubcategory} (e : X ≅ Y) :
+    ∃ E : X.obj.carrier ≃ₗ[R] Y.obj.carrier, (∀ x, E x = e.hom.hom.hom.f.hom x) ∧
+      ∀ y, E.symm y = e.inv.hom.hom.f.hom y := by
+  let e' := (forget σ).mapIso ((isFiniteProjective σ).ι.mapIso e)
+  have hhom : e'.hom = e.hom.hom.hom.f := by
+    rw [Functor.mapIso_hom, Functor.mapIso_hom, forget_map, ObjectProperty.ι_map]
+  have hinv : e'.symm.hom = e.inv.hom.hom.f := by
+    rw [Iso.symm_hom, Functor.mapIso_inv, Functor.mapIso_inv, forget_map, ObjectProperty.ι_map]
+  exact ⟨e'.toLinearEquiv, fun x ↦ (Iso.toLinearEquiv_apply e' x).trans congr(($hhom).hom x),
+    fun y ↦ (congr($(Iso.toLinearEquiv_symm e') y)).trans
+      ((Iso.toLinearEquiv_apply e'.symm y).trans congr(($hinv).hom y))⟩
+
+variable {T : (extendScalarsFiniteProjective f' hf') ⊡ (extendScalarsFiniteProjective j hj)}
+
+/-- The linear equivalences underlying the two components of an isomorphism from the image of `M`,
+as maps out of the scalar extensions of `M`. -/
+private theorem exists_linearEquiv_of_patchingFunctor_obj_iso
+    {M : (isFiniteProjective σ₁).FullSubcategory}
+    (e : (finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M ≅ T) :
+    ∃ (E₂ : ((extendScalars i hi).obj M.obj).carrier ≃ₗ[R₂] T.fst.obj.carrier)
+      (E₃ : ((extendScalars f hf).obj M.obj).carrier ≃ₗ[R₃] T.snd.obj.carrier),
+      (∀ x, E₂ x = e.hom.fst.hom.hom.f.hom x) ∧ (∀ y, E₂.symm y = e.inv.fst.hom.hom.f.hom y) ∧
+        (∀ x, E₃ x = e.hom.snd.hom.hom.f.hom x) ∧ ∀ y, E₃.symm y = e.inv.snd.hom.hom.f.hom y := by
+  obtain ⟨E₂, hE₂, hE₂'⟩ := exists_linearEquiv_of_iso ((π₁ _ _).mapIso e)
+  obtain ⟨E₃, hE₃, hE₃'⟩ := exists_linearEquiv_of_iso ((π₂ _ _).mapIso e)
+  simp only [Functor.mapIso_hom, Functor.mapIso_inv, π₁_map, π₂_map] at hE₂ hE₂' hE₃ hE₃'
+  exact ⟨E₂, E₃, hE₂, hE₂', hE₃, hE₃'⟩
+
+section Reconstruction
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Patching along matched bases.** Over a fibre-product square, let the components of an object
-`T` of the categorical pullback have bases `b` and `c` such that the comparison isomorphism over
-`R₄` sends `1 ⊗ bₖ` to `1 ⊗ cₖ`. Then `T` comes from a module over `R₁` with a basis in which its
-system matrix restricts to the system matrices of the two components in `b` and `c`. -/
+`T` of the categorical pullback have bases `b` and `c` with the same finite index type, such that
+the comparison isomorphism over `R₄` sends `1 ⊗ bₖ` to `1 ⊗ cₖ`. Then `T` comes from a module over
+`R₁` with a basis `d` in which its system matrix restricts to the system matrices of the two
+components in `b` and `c`. The isomorphism sends `1 ⊗ dₖ` to `bₖ` over `R₂` and to `cₖ` over
+`R₃`. -/
 theorem exists_finiteProjectivePatchingFunctor_iso_of_basis
     (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
-    (b : Basis (Fin n) R₂ T.fst.obj.carrier) (c : Basis (Fin n) R₃ T.snd.obj.carrier)
+    (b : Basis ι R₂ T.fst.obj.carrier) (c : Basis ι R₃ T.snd.obj.carrier)
     (hbc : ∀ k, T.iso.hom.hom.hom.f.hom (oneTmul f' _ (b k)) = oneTmul j _ (c k)) :
-    ∃ (M : (isFiniteProjective σ₁).FullSubcategory) (d : Basis (Fin n) R₁ M.obj.carrier),
+    ∃ (M : (isFiniteProjective σ₁).FullSubcategory) (d : Basis ι R₁ M.obj.carrier)
+      (e : (finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M ≅ T),
       Matrix.GeneralLinearGroup.map i (M.obj.systemMatrix d) = T.fst.obj.systemMatrix b ∧
       Matrix.GeneralLinearGroup.map f (M.obj.systemMatrix d) = T.snd.obj.systemMatrix c ∧
-      Nonempty ((finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M ≅ T) := by
+      (∀ k, e.hom.fst.hom.hom.f.hom (oneTmul i M.obj.carrier (d k)) = b k) ∧
+      ∀ k, e.hom.snd.hom.hom.f.hom (oneTmul f M.obj.carrier (d k)) = c k := by
   -- The system matrices in the two bases agree over `R₄`, so they come from a matrix `A` over `R₁`.
   have hBC : Matrix.GeneralLinearGroup.map f' (T.fst.obj.systemMatrix b) =
       Matrix.GeneralLinearGroup.map j (T.snd.obj.systemMatrix c) := by
@@ -226,20 +252,79 @@ theorem exists_finiteProjectivePatchingFunctor_iso_of_basis
   obtain ⟨A, ⟨hAB, hAC⟩, -⟩ :=
     Matrix.GeneralLinearGroup.existsUnique_map_eq_and_map_eq hcart hBC
   -- The module `M` with matrix `A` extends to the two components of `T`.
-  obtain ⟨M, d, rfl⟩ : ∃ (M : FrobeniusModuleCat σ₁) (d : Basis (Fin n) R₁ M.carrier),
-      M.systemMatrix d = A :=
-    ⟨ofSystemMatrix σ₁ (P := ModuleCat.of R₁ (Fin n → R₁)) (Pi.basisFun R₁ (Fin n)) A,
-      Pi.basisFun R₁ (Fin n), systemMatrix_ofSystemMatrix σ₁ _ A⟩
+  obtain ⟨M, d, rfl⟩ := exists_systemMatrix_eq σ₁ A
   let M' : (isFiniteProjective σ₁).FullSubcategory :=
     ⟨M, isFiniteProjective_iff.mpr ⟨Module.Finite.of_basis d, Module.Projective.of_basis d⟩⟩
-  have hw := map_comp_iso_hom_eq_of_basis hsq hbc _
-    (extendScalarsIsoOfSystemMatrixEq_hom_hom_f_oneTmul d i hi b hAB) _
-    (extendScalarsIsoOfSystemMatrixEq_hom_hom_f_oneTmul d f hf c hAC)
-  refine ⟨M', d, hAB, hAC, ⟨CategoricalPullback.mkIso
+  have hu := extendScalarsIsoOfSystemMatrixEq_hom_hom_f_oneTmul d i hi b hAB
+  have hv := extendScalarsIsoOfSystemMatrixEq_hom_hom_f_oneTmul d f hf c hAC
+  have hw := (map_comp_eq_squareIso_comp_map_iff hsq d T.iso.hom.hom _ _).mpr fun k ↦
+    (congrArg (fun x ↦ T.iso.hom.hom.hom.f.hom (oneTmul f' _ x)) (hu k)).trans
+      ((hbc k).trans (congrArg (oneTmul j _) (hv k).symm))
+  exact ⟨M', d, CategoricalPullback.mkIso
     ((isFiniteProjective σ₂).isoMk (extendScalarsIsoOfSystemMatrixEq d i hi b hAB))
     ((isFiniteProjective σ₃).isoMk (extendScalarsIsoOfSystemMatrixEq d f hf c hAC))
     (ObjectProperty.hom_ext _ (hw.trans (congrArg (· ≫ _)
-      (extendScalarsFiniteProjectiveSquareIso_hom_app_hom_eq hsq M').symm)))⟩⟩
+      (extendScalarsFiniteProjectiveSquareIso_hom_app_hom_eq hsq M').symm))), hAB, hAC, hu, hv⟩
+
+/-- For bases `b`, `c` of the two components of `T` and matched bases `b'`, `c'`, all with the same
+index type, the matrix `P` of the comparison isomorphism in `b` and `c` is `G⁻¹ F` for the changes
+of basis `F` and `G`. -/
+private theorem forall_iso_hom_eq_iff_mul_toMatrix_eq (b b' : Basis ι R₂ T.fst.obj.carrier)
+    (c c' : Basis ι R₃ T.snd.obj.carrier) :
+    (∀ k, T.iso.hom.hom.hom.f.hom (oneTmul f' _ (b' k)) = oneTmul j _ (c' k)) ↔
+      (c'.toMatrix c).map j * LinearMap.toMatrix (extendScalarsBasis f' hf' b)
+        (extendScalarsBasis j hj c) T.iso.hom.hom.hom.f.hom = (b'.toMatrix b).map f' := by
+  have hiff : (∀ k, T.iso.hom.hom.hom.f.hom (oneTmul f' _ (b' k)) = oneTmul j _ (c' k)) ↔
+      LinearMap.toMatrix (extendScalarsBasis f' hf' b') (extendScalarsBasis j hj c')
+        T.iso.hom.hom.hom.f.hom = 1 := by
+    rw [LinearMap.toMatrix_eq_one_iff]
+    exact forall_congr' fun k ↦ Eq.congr
+      (congrArg T.iso.hom.hom.hom.f.hom (extendScalarsBasis_apply f' hf' b' k).symm)
+      (extendScalarsBasis_apply j hj c' k).symm
+  rw [hiff, ← extendScalarsBasis_toMatrix_extendScalarsBasis j hj,
+    basis_toMatrix_mul_linearMap_toMatrix,
+    ← linearMap_toMatrix_mul_basis_toMatrix (extendScalarsBasis f' hf' b)
+      (extendScalarsBasis f' hf' b'),
+    extendScalarsBasis_toMatrix_extendScalarsBasis, (b'.isUnit_toMatrix_map b f').mul_eq_right]
+
+/-- **Patching along a matrix factorization.** Over a fibre-product square, let the components of an
+object `T` of the categorical pullback have bases `b` and `c` with the same finite index type and
+with system matrices `B` and `C`, and let `P` be the matrix of the comparison isomorphism in the
+bases `1 ⊗ bₖ` and `1 ⊗ cₖ`. If `G P = F` over `R₄` for invertible matrices `F` over `R₂` and `G`
+over `R₃`, then `T` comes from a module over `R₁` with a basis `d` in which its system matrix
+restricts to the gauge transforms `σ₂(F) B F⁻¹` and `σ₃(G) C G⁻¹`. The inverse of the isomorphism
+has matrix `F` in the bases `b` and `1 ⊗ dₖ`, and matrix `G` in the bases `c` and `1 ⊗ dₖ`. -/
+theorem exists_finiteProjectivePatchingFunctor_iso_of_mul_toMatrix_eq
+    (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
+    (b : Basis ι R₂ T.fst.obj.carrier) (c : Basis ι R₃ T.snd.obj.carrier)
+    {F : GL ι R₂} {G : GL ι R₃}
+    (h : G.val.map j * LinearMap.toMatrix (extendScalarsBasis f' hf' b)
+      (extendScalarsBasis j hj c) T.iso.hom.hom.hom.f.hom = F.val.map f') :
+    ∃ (M : (isFiniteProjective σ₁).FullSubcategory) (d : Basis ι R₁ M.obj.carrier)
+      (e : (finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M ≅ T),
+      Matrix.GeneralLinearGroup.map i (M.obj.systemMatrix d) =
+        Matrix.GeneralLinearGroup.map σ₂ F * T.fst.obj.systemMatrix b * F⁻¹ ∧
+      Matrix.GeneralLinearGroup.map f (M.obj.systemMatrix d) =
+        Matrix.GeneralLinearGroup.map σ₃ G * T.snd.obj.systemMatrix c * G⁻¹ ∧
+      LinearMap.toMatrix b (extendScalarsBasis i hi d) e.inv.fst.hom.hom.f.hom = F.val ∧
+      LinearMap.toMatrix c (extendScalarsBasis f hf d) e.inv.snd.hom.hom.f.hom = G.val := by
+  obtain ⟨b', hb'⟩ := b.exists_toMatrix_eq F
+  obtain ⟨c', hc'⟩ := c.exists_toMatrix_eq G
+  obtain ⟨M, d, e, hB, hC, hb, hc⟩ := exists_finiteProjectivePatchingFunctor_iso_of_basis hsq hcart
+    b' c' ((forall_iso_hom_eq_iff_mul_toMatrix_eq b b' c c').mpr (by rw [hb', hc', h]))
+  obtain ⟨E₂, E₃, hE₂, hE₂', hE₃, hE₃'⟩ := exists_linearEquiv_of_patchingFunctor_obj_iso hsq e
+  refine ⟨M, d, e, hB.trans (systemMatrix_eq_map_mul_mul_inv b b' hb'),
+    hC.trans (systemMatrix_eq_map_mul_mul_inv c c' hc'), ?_, ?_⟩
+  · rw [← hb']
+    refine LinearMap.toMatrix_eq_basisToMatrix_of_forall_apply_eq b b' _ fun k ↦ ?_
+    refine (hE₂' _).symm.trans (E₂.symm_apply_eq.mpr ?_)
+    exact ((congrArg E₂ (extendScalarsBasis_apply i hi d k)).trans ((hE₂ _).trans (hb k))).symm
+  · rw [← hc']
+    refine LinearMap.toMatrix_eq_basisToMatrix_of_forall_apply_eq c c' _ fun k ↦ ?_
+    refine (hE₃' _).symm.trans (E₃.symm_apply_eq.mpr ?_)
+    exact ((congrArg E₃ (extendScalarsBasis_apply f hf d k)).trans ((hE₃ _).trans (hc k))).symm
+
+end Reconstruction
 
 /-- An object isomorphic to the image of `M` has bases, coming from a basis of `M`, which are
 matched by its comparison isomorphism. -/
@@ -248,141 +333,87 @@ private theorem exists_basis_of_iso {ι : Type*} {M : (isFiniteProjective σ₁)
     (d : Basis ι R₁ M.obj.carrier) :
     ∃ (b : Basis ι R₂ T.fst.obj.carrier) (c : Basis ι R₃ T.snd.obj.carrier),
       ∀ k, T.iso.hom.hom.hom.f.hom (oneTmul f' _ (b k)) = oneTmul j _ (c k) := by
-  -- The two components of `e`, as linear equivalences of the underlying modules.
-  obtain ⟨E₂, hE₂⟩ : ∃ E : ((extendScalars i hi).obj M.obj).carrier ≃ₗ[R₂] T.fst.obj.carrier,
-      ∀ x, E x = e.hom.fst.hom.hom.f.hom x :=
-    ⟨((forget σ₂).mapIso ((isFiniteProjective σ₂).ι.mapIso
-      ((π₁ _ _).mapIso e))).toLinearEquiv, fun _ ↦ rfl⟩
-  obtain ⟨E₃, hE₃⟩ : ∃ E : ((extendScalars f hf).obj M.obj).carrier ≃ₗ[R₃] T.snd.obj.carrier,
-      ∀ x, E x = e.hom.snd.hom.hom.f.hom x :=
-    ⟨((forget σ₃).mapIso ((isFiniteProjective σ₃).ι.mapIso
-      ((π₂ _ _).mapIso e))).toLinearEquiv, fun _ ↦ rfl⟩
-  refine ⟨(extendScalarsBasis i hi d).map E₂, (extendScalarsBasis f hf d).map E₃, fun k ↦ ?_⟩
-  rw [Basis.map_apply, Basis.map_apply, extendScalarsBasis_apply, extendScalarsBasis_apply]
+  obtain ⟨E₂, E₃, hE₂, -, hE₃, -⟩ := exists_linearEquiv_of_patchingFunctor_obj_iso hsq e
   have hw : (extendScalars f' hf').map e.hom.fst.hom ≫ T.iso.hom.hom =
       (extendScalarsSquareIso (hf := hf) (hi := hi) (hf' := hf') (hj := hj) hsq).hom.app M.obj ≫
         (extendScalars j hj).map e.hom.snd.hom := by
     rw [← extendScalarsFiniteProjectiveSquareIso_hom_app_hom_eq]
     exact congr(($(e.hom.w)).hom)
-  refine (congrArg T.iso.hom.hom.hom.f.hom ((congrArg (oneTmul f' _) (hE₂ _)).trans
-    (extendScalars_map_hom_f_oneTmul f' hf' e.hom.fst.hom _).symm)).trans ?_
-  refine congr(($hw).hom.f.hom (oneTmul f' _ (oneTmul i _ (d k)))).trans ?_
-  refine (congrArg ((extendScalars j hj).map e.hom.snd.hom).hom.f.hom
-    (extendScalarsSquareIso_hom_app_oneTmul_oneTmul hsq M.obj (d k))).trans ?_
-  exact (extendScalars_map_hom_f_oneTmul j hj e.hom.snd.hom _).trans
-    (congrArg (oneTmul j _) (hE₃ _).symm)
+  refine ⟨(extendScalarsBasis i hi d).map E₂, (extendScalarsBasis f hf d).map E₃, fun k ↦ ?_⟩
+  rw [Basis.map_apply, Basis.map_apply, extendScalarsBasis_apply, extendScalarsBasis_apply]
+  exact (congrArg (fun x ↦ T.iso.hom.hom.hom.f.hom (oneTmul f' _ x)) (hE₂ _)).trans
+    (((map_comp_eq_squareIso_comp_map_iff hsq d T.iso.hom.hom _ _).mp hw k).trans
+      (congrArg (oneTmul j _) (hE₃ _).symm))
 
-/-- Over a fibre-product square with nonzero corner, the sizes of bases of a module over `R₂` and of
-a module over `R₃` are determined by either module. -/
-private theorem card_eq_of_basis_of_basis [Nontrivial R₁]
+/-- Over a fibre-product square with nonzero corner `R₁`, one of `R₂` and `R₃` is nonzero. So if a
+module over `R₂` and a module over `R₃` have bases indexed by `κ`, and also have bases indexed by
+`ι`, then `κ` and `ι` are in bijection, by comparing the bases over a nonzero side. -/
+private theorem nonempty_equiv_of_basis_of_basis [Nontrivial R₁]
     (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
-    {M₂ M₃ : Type*} [AddCommGroup M₂] [Module R₂ M₂] [AddCommGroup M₃] [Module R₃ M₃] {m n : ℕ}
-    (b : Basis (Fin m) R₂ M₂) (b' : Basis (Fin n) R₂ M₂) (c : Basis (Fin m) R₃ M₃)
-    (c' : Basis (Fin n) R₃ M₃) : m = n := by
+    {M₂ M₃ ι κ : Type*} [AddCommGroup M₂] [Module R₂ M₂] [AddCommGroup M₃] [Module R₃ M₃]
+    (b : Basis κ R₂ M₂) (b' : Basis ι R₂ M₂) (c : Basis κ R₃ M₃) (c' : Basis ι R₃ M₃) :
+    Nonempty (κ ≃ ι) := by
   rcases subsingleton_or_nontrivial R₂ with h₂ | h₂
   · rcases subsingleton_or_nontrivial R₃ with h₃ | h₃
     · exact absurd ((hcart 0 0 (by simp)).unique ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩
         ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩) (zero_ne_one' R₁)
-    · simpa using Fintype.card_congr (c.indexEquiv c')
-  · simpa using Fintype.card_congr (b.indexEquiv b')
+    · exact ⟨c.indexEquiv c'⟩
+  · exact ⟨b.indexEquiv b'⟩
 
-/-- For bases `b`, `c` of the two components of `T` and matched bases `b'`, `c'`, the matrix `P` of
-the comparison isomorphism in `b` and `c` is `G⁻¹ F` for the changes of basis `F` and `G`. -/
-private theorem forall_iso_hom_eq_iff_mul_toMatrix_eq (b b' : Basis (Fin n) R₂ T.fst.obj.carrier)
-    (c c' : Basis (Fin n) R₃ T.snd.obj.carrier) :
-    (∀ k, T.iso.hom.hom.hom.f.hom (oneTmul f' _ (b' k)) = oneTmul j _ (c' k)) ↔
-      (c'.toMatrix c).map j * LinearMap.toMatrix (extendScalarsBasis f' hf' b)
-        (extendScalarsBasis j hj c) T.iso.hom.hom.hom.f.hom = (b'.toMatrix b).map f' := by
-  set Q := LinearMap.toMatrix (extendScalarsBasis f' hf' b') (extendScalarsBasis j hj c')
-    T.iso.hom.hom.hom.f.hom with hQ
-  have hiff : (∀ k, T.iso.hom.hom.hom.f.hom (oneTmul f' _ (b' k)) = oneTmul j _ (c' k)) ↔
-      Q = 1 := by
-    rw [hQ, LinearMap.toMatrix_eq_basisToMatrix, ← (extendScalarsBasis j hj c').toMatrix_self]
-    refine ⟨fun h ↦ congrArg _ (funext fun k ↦ ?_), fun h k ↦ ?_⟩
-    · rw [Function.comp_apply, extendScalarsBasis_apply, extendScalarsBasis_apply]
-      exact h k
-    · have hk := (extendScalarsBasis j hj c').repr.injective
-        (Finsupp.ext fun l ↦ congr($h l k) :
-          (extendScalarsBasis j hj c').repr (T.iso.hom.hom.hom.f.hom
-            (extendScalarsBasis f' hf' b' k)) = _)
-      rwa [extendScalarsBasis_apply, extendScalarsBasis_apply] at hk
-  have hQB : (c'.toMatrix c).map j * LinearMap.toMatrix (extendScalarsBasis f' hf' b)
-      (extendScalarsBasis j hj c) T.iso.hom.hom.hom.f.hom = Q * (b'.toMatrix b).map f' := by
-    rw [← extendScalarsBasis_toMatrix_extendScalarsBasis j hj,
-      ← extendScalarsBasis_toMatrix_extendScalarsBasis f' hf',
-      basis_toMatrix_mul_linearMap_toMatrix, linearMap_toMatrix_mul_basis_toMatrix]
-  have hinv : (b'.toMatrix b).map f' * (b.toMatrix b').map f' = 1 := by
-    rw [← Matrix.map_mul, b'.toMatrix_mul_toMatrix_flip b,
-      Matrix.map_one _ (map_zero _) (map_one _)]
-  rw [hiff, hQB]
-  refine ⟨fun h ↦ by rw [h, Matrix.one_mul], fun h ↦ ?_⟩
-  rw [← Matrix.mul_one Q, ← hinv, ← Matrix.mul_assoc, h, hinv]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Every invertible matrix is the change of basis from a given basis to another one. -/
-private theorem exists_basis_toMatrix_eq {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    (b : Basis (Fin n) R M) (F : GL (Fin n) R) :
-    ∃ b' : Basis (Fin n) R M, b'.toMatrix b = F.val := by
-  obtain ⟨e, rfl⟩ := b.toGL.surjective F
-  refine ⟨b.map e.symm, (b.toMatrix_map e.symm b).trans ?_⟩
-  rw [b.coe_toGL, LinearMap.toMatrix_eq_basisToMatrix]
-  rfl
-
-/-- **Patching along a matrix factorization.** Over a fibre-product square, let the components of an
-object `T` of the categorical pullback have bases `b` and `c` with system matrices `B` and `C`, and
-let `P` be the matrix of the comparison isomorphism in the bases `1 ⊗ bₖ` and `1 ⊗ cₖ`. If `G P = F`
-over `R₄` for invertible matrices `F` over `R₂` and `G` over `R₃`, then `T` comes from a module over
-`R₁` with a basis in which its system matrix restricts to the gauge transforms `σ₂(F) B F⁻¹` and
-`σ₃(G) C G⁻¹`. -/
-theorem exists_finiteProjectivePatchingFunctor_iso_of_mul_toMatrix_eq
+/-- Over a fibre-product square for which finite projective modules over `R₁` are free, let `T` be
+an object of the categorical pullback whose components have bases `b` and `c` with the same finite
+index type, and let `P` be the matrix of its comparison isomorphism in the bases `1 ⊗ bₖ` and
+`1 ⊗ cₖ`. Then `T` comes from a module over `R₁` exactly when `G P = F` over `R₄` for some
+invertible matrices `F` over `R₂` and `G` over `R₃`. For a local ring `R₁` the hypothesis `hfree` is
+`isFiniteProjective_eq_isFiniteFree`. -/
+theorem essImage_finiteProjectivePatchingFunctor_iff_of_le
+    (hfree : isFiniteProjective σ₁ ≤ isFiniteFree σ₁)
     (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
-    (b : Basis (Fin n) R₂ T.fst.obj.carrier) (c : Basis (Fin n) R₃ T.snd.obj.carrier)
-    {F : GL (Fin n) R₂} {G : GL (Fin n) R₃}
-    (h : G.val.map j * LinearMap.toMatrix (extendScalarsBasis f' hf' b)
-      (extendScalarsBasis j hj c) T.iso.hom.hom.hom.f.hom = F.val.map f') :
-    ∃ (M : (isFiniteProjective σ₁).FullSubcategory) (d : Basis (Fin n) R₁ M.obj.carrier),
-      Matrix.GeneralLinearGroup.map i (M.obj.systemMatrix d) =
-        Matrix.GeneralLinearGroup.map σ₂ F * T.fst.obj.systemMatrix b * F⁻¹ ∧
-      Matrix.GeneralLinearGroup.map f (M.obj.systemMatrix d) =
-        Matrix.GeneralLinearGroup.map σ₃ G * T.snd.obj.systemMatrix c * G⁻¹ ∧
-      Nonempty ((finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M ≅ T) := by
-  obtain ⟨b', hb'⟩ := exists_basis_toMatrix_eq b F
-  obtain ⟨c', hc'⟩ := exists_basis_toMatrix_eq c G
-  rw [← systemMatrix_eq_map_mul_mul_inv b b' hb', ← systemMatrix_eq_map_mul_mul_inv c c' hc']
-  exact exists_finiteProjectivePatchingFunctor_iso_of_basis hsq hcart b' c'
-    ((forall_iso_hom_eq_iff_mul_toMatrix_eq b b' c c').mpr (by rw [hb', hc', h]))
-
-/-- Over a fibre-product square whose corner `R₁` is a principal ideal domain, let `T` be an object
-of the categorical pullback whose components have bases `b` and `c`, and let `P` be the matrix of
-its comparison isomorphism in the bases `1 ⊗ bₖ` and `1 ⊗ cₖ`. Then `T` comes from a module over
-`R₁` exactly when `G P = F` over `R₄` for some invertible matrices `F` over `R₂` and `G` over
-`R₃`. -/
-theorem essImage_finiteProjectivePatchingFunctor_iff [IsDomain R₁] [IsPrincipalIdealRing R₁]
-    (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
-    (b : Basis (Fin n) R₂ T.fst.obj.carrier) (c : Basis (Fin n) R₃ T.snd.obj.carrier) :
+    (b : Basis ι R₂ T.fst.obj.carrier) (c : Basis ι R₃ T.snd.obj.carrier) :
     (finiteProjectivePatchingFunctor hi hf' hf hj hsq).essImage T ↔
-      ∃ (F : GL (Fin n) R₂) (G : GL (Fin n) R₃),
+      ∃ (F : GL ι R₂) (G : GL ι R₃),
         G.val.map j * LinearMap.toMatrix (extendScalarsBasis f' hf' b)
           (extendScalarsBasis j hj c) T.iso.hom.hom.hom.f.hom = F.val.map f' := by
   constructor
   · rintro ⟨M, ⟨e⟩⟩
-    have := (isFiniteProjective_iff.mp M.property).1
-    have := (isFiniteProjective_iff.mp M.property).2
-    have : Module.Free R₁ M.obj.carrier := Module.free_of_finite_type_torsion_free'
-    obtain ⟨b', c', hbc⟩ := exists_basis_of_iso hsq e (Module.finBasis R₁ M.obj.carrier)
-    have hn := card_eq_of_basis_of_basis hcart b' b c' c
-    let b'' := b'.reindex (finCongr hn)
-    let c'' := c'.reindex (finCongr hn)
-    refine ⟨(LinearEquiv.refl R₂ _).toMatrixGL b b'', (LinearEquiv.refl R₃ _).toMatrixGL c c'', ?_⟩
+    rcases subsingleton_or_nontrivial R₁ with h₁ | h₁
+    · -- All four rings are zero, so any two matrices over `R₄` agree.
+      have := (f'.comp i).codomain_trivial
+      exact ⟨1, 1, Subsingleton.elim _ _⟩
+    obtain ⟨_, _⟩ := isFiniteFree_iff.mp (hfree _ M.property)
+    obtain ⟨b₀, c₀, hbc⟩ := exists_basis_of_iso hsq e (Module.finBasis R₁ M.obj.carrier)
+    obtain ⟨g⟩ := nonempty_equiv_of_basis_of_basis hcart b₀ b c₀ c
+    refine ⟨(LinearEquiv.refl R₂ _).toMatrixGL b (b₀.reindex g),
+      (LinearEquiv.refl R₃ _).toMatrixGL c (c₀.reindex g), ?_⟩
     rw [LinearEquiv.coe_toMatrixGL, LinearEquiv.coe_toMatrixGL, LinearEquiv.refl_toLinearMap,
       LinearEquiv.refl_toLinearMap, LinearMap.toMatrix_id_eq_basis_toMatrix,
       LinearMap.toMatrix_id_eq_basis_toMatrix]
-    exact (forall_iso_hom_eq_iff_mul_toMatrix_eq b b'' c c'').mp fun k ↦ by
+    exact (forall_iso_hom_eq_iff_mul_toMatrix_eq b _ c _).mp fun k ↦ by
       rw [Basis.reindex_apply, Basis.reindex_apply]
       exact hbc _
   · rintro ⟨F, G, h⟩
-    obtain ⟨M, -, -, -, e⟩ :=
+    obtain ⟨M, -, e, -⟩ :=
       exists_finiteProjectivePatchingFunctor_iso_of_mul_toMatrix_eq hsq hcart b c h
-    exact ⟨M, e⟩
+    exact ⟨M, ⟨e⟩⟩
+
+/-- Over a fibre-product square whose corner `R₁` is a principal ideal domain, let `T` be an object
+of the categorical pullback whose components have bases `b` and `c` with the same finite index type,
+and let `P` be the matrix of its comparison isomorphism in the bases `1 ⊗ bₖ` and `1 ⊗ cₖ`. Then `T`
+comes from a module over `R₁` exactly when `G P = F` over `R₄` for some invertible matrices `F` over
+`R₂` and `G` over `R₃`. -/
+theorem essImage_finiteProjectivePatchingFunctor_iff [IsDomain R₁] [IsPrincipalIdealRing R₁]
+    (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
+    (b : Basis ι R₂ T.fst.obj.carrier) (c : Basis ι R₃ T.snd.obj.carrier) :
+    (finiteProjectivePatchingFunctor hi hf' hf hj hsq).essImage T ↔
+      ∃ (F : GL ι R₂) (G : GL ι R₃),
+        G.val.map j * LinearMap.toMatrix (extendScalarsBasis f' hf' b)
+          (extendScalarsBasis j hj c) T.iso.hom.hom.hom.f.hom = F.val.map f' :=
+  essImage_finiteProjectivePatchingFunctor_iff_of_le hsq (fun M hM ↦ by
+    obtain ⟨_, _⟩ := isFiniteProjective_iff.mp hM
+    exact isFiniteFree_iff.mpr ⟨inferInstance, Module.free_of_finite_type_torsion_free'⟩)
+    hcart b c
 
 end EssImage
 

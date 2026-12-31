@@ -240,6 +240,7 @@ def extendScalarsIsoOfSystemMatrixEq {N' : FrobeniusModuleCat σ'} (b' : Basis �
     (congrArg Units.val ((systemMatrix_extendScalarsBasis b f h).trans hb'))
 
 /-- The isomorphism of `extendScalarsIsoOfSystemMatrixEq` sends `1 ⊗ bᵢ` to `b'ᵢ`. -/
+@[simp]
 theorem extendScalarsIsoOfSystemMatrixEq_hom_hom_f_oneTmul {N' : FrobeniusModuleCat σ'}
     (b' : Basis ι S N'.carrier)
     (hb' : GeneralLinearGroup.map f (M.systemMatrix b) = N'.systemMatrix b') (i : ι) :
@@ -250,8 +251,23 @@ theorem extendScalarsIsoOfSystemMatrixEq_hom_hom_f_oneTmul {N' : FrobeniusModule
   exact (congrArg _ (extendScalarsBasis_apply f h b i).symm).trans
     ((extendScalarsBasis f h b).equiv_apply i b' (Equiv.refl _))
 
+/-- The inverse of the isomorphism of `extendScalarsIsoOfSystemMatrixEq` sends `b'ᵢ` to `1 ⊗ bᵢ`. -/
+@[simp]
+theorem extendScalarsIsoOfSystemMatrixEq_inv_hom_f_apply {N' : FrobeniusModuleCat σ'}
+    (b' : Basis ι S N'.carrier)
+    (hb' : GeneralLinearGroup.map f (M.systemMatrix b) = N'.systemMatrix b') (i : ι) :
+    (extendScalarsIsoOfSystemMatrixEq b f h b' hb').inv.hom.f.hom (b' i) =
+      ModuleCat.ExtendScalars.oneTmul f M.carrier (b i) := by
+  rw [extendScalarsIsoOfSystemMatrixEq, isoOfSystemMatrixEq_inv_hom_f,
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom]
+  exact ((LinearEquiv.symm_apply_eq _).mpr
+    ((extendScalarsBasis f h b).equiv_apply i b' (Equiv.refl _)).symm).trans
+      (extendScalarsBasis_apply f h b i)
+
+-- `simp↓`: `extendScalars_map_hom_f` would otherwise rewrite the underlying map first.
 /-- The base change along `f` of a horizontal map with matrix `H` has matrix `f(H)` in the bases
 `1 ⊗ bᵢ` and `1 ⊗ cₖ`. -/
+@[simp↓]
 theorem toMatrix_extendScalarsBasis_extendScalars_map [Finite κ] (φ : M ⟶ N) :
     LinearMap.toMatrix (extendScalarsBasis f h b) (extendScalarsBasis f h c)
         ((extendScalars f h).map φ).hom.f.hom =
@@ -276,7 +292,8 @@ theorem bijective_extendScalars_map_of_basis [Fintype κ] [DecidableEq κ]
       ((congrArg (fun w ↦ LinearMap.toMatrix _ _ w.hom.f.hom) hφψ).trans (hmap ψ)))
   · have hw := (map_comp_linearization_hom_iff_toMatrix (extendScalarsBasis f h b)
       (extendScalarsBasis f h c) w.hom.f).mp w.hom.h
-    rw [systemMatrix_extendScalarsBasis, systemMatrix_extendScalarsBasis] at hw
+    rw [systemMatrix_extendScalarsBasis, systemMatrix_extendScalarsBasis,
+      GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply] at hw
     obtain ⟨H, hH⟩ := hlift _ hw
     have hhor : H.map σ * (M.systemMatrix b).val = (N.systemMatrix c).val * H := by
       have hσ : (H.map σ).map f = (H.map f).map σ' := Matrix.ext fun k l ↦ congr($h (H k l))

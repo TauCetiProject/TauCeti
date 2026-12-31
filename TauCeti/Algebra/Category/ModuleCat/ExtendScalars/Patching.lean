@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Square
-public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.RingTheory.Patching.ExactSquare
 
 /-!
@@ -43,40 +42,6 @@ open ExtendScalars
 variable {R₁ R₂ R₃ R₄ : Type u} [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
   {i : R₁ →+* R₂} {f' : R₂ →+* R₄} {f : R₁ →+* R₃} {j : R₃ →+* R₄} (hsq : f'.comp i = j.comp f)
 
-/-- Extension of scalars around a commutative square sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ (1 ⊗ m)`. -/
--- Not `simp`: `Functor.comp_obj` rewrites the carriers in the type of the left-hand side.
-theorem extendScalarsSquareIso_hom_app_oneTmul_oneTmul (M : ModuleCat.{u} R₁) (m : M) :
-    ((extendScalarsSquareIso i f' f j hsq).hom.app M).hom (oneTmul f' _ (oneTmul i M m)) =
-      oneTmul j _ (oneTmul f M m) := by
-  -- The outer tensor factors are typed by `extendScalars`, so the equations for `oneTmul` are
-  -- chained with `Eq.trans` rather than rewritten.
-  refine (congrArg _ ((oneTmul_apply f' _ _).trans
-    (congrArg (fun x : (extendScalars i).obj M ↦ (1 : R₄) ⊗ₜ[R₂, f'] x)
-      (oneTmul_apply i M m)))).trans ?_
-  refine (extendScalarsSquareIso_hom_app_tmul i f' f j hsq M 1 m).trans ?_
-  exact ((oneTmul_apply j _ _).trans
-    (congrArg (fun x : (extendScalars f).obj M ↦ (1 : R₄) ⊗ₜ[R₃, j] x)
-      (oneTmul_apply f M m))).symm
-
-/-- For ring maps `g`, `k` and their composite `l`, the element `1 ⊗ x` of `R₄ ⊗ (S ⊗ N)` is the
-image of `x` in `R₄ ⊗_{R₁} N`. -/
-private theorem oneTmul_eq_extendScalarsComp' {S : Type u} [CommRing S] (g : R₁ →+* S)
-    (k : S →+* R₄) (l : R₁ →+* R₄) (hl : l = k.comp g) (N : ModuleCat.{u} R₁)
-    (x : (extendScalars g).obj N) :
-    letI := g.toAlgebra
-    letI := k.toAlgebra
-    letI := l.toAlgebra
-    haveI : IsScalarTower R₁ S R₄ := .of_algebraMap_eq fun r ↦ congr($hl r)
-    oneTmul k _ x = ((extendScalarsComp' g k l hl).hom.app N).hom
-      ((IsScalarTower.toAlgHom R₁ S R₄).toLinearMap.rTensor N x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul t n =>
-    exact (oneTmul_apply _ _ _).trans ((one_tmul_tmul g k N t n).trans
-      (extendScalarsComp'_hom_app_tmul g k l hl N (k t) n).symm)
-  | add x y hx hy =>
-    exact (map_add _ x y).trans ((congrArg₂ (· + ·) hx hy).trans
-      ((congrArg _ (map_add _ x y)).trans (map_add _ _ _)).symm)
-
 variable (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
 include hcart
 
@@ -95,14 +60,39 @@ theorem existsUnique_oneTmul_eq_and_oneTmul_eq (N : ModuleCat.{u} R₁) [Module.
   let := (f'.comp i).toAlgebra
   have : IsScalarTower R₁ R₂ R₄ := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower R₁ R₃ R₄ := .of_algebraMap_eq fun r ↦ congr($hsq r)
-  -- Read both sides of `hxy` in `R₄ ⊗_{R₁} N`.
-  rw [extendScalarsSquareIso_hom_app, oneTmul_eq_extendScalarsComp' i f' _ rfl,
-    oneTmul_eq_extendScalarsComp' f j _ hsq, extendScalarsComp'_rfl] at hxy
+  -- Read `x` in `R₂ ⊗[R₁] N`, read `y` in `R₃ ⊗[R₁] N`, and compare their images in `R₄ ⊗[R₁] N`.
+  -- For these algebra structures the maps `algebraMap` are the given ring maps by definition, which
+  -- is how the comparison for algebras applies to `i`, `f'`, `f` and `j` below.
+  let e₂ := extendScalarsAlgebraMapIso (R := R₁) (S := R₂) N
+  let e₃ := extendScalarsAlgebraMapIso (R := R₁) (S := R₃) N
+  let e₄ := extendScalarsAlgebraMapIso (R := R₁) (S := R₄) N
+  have hx : ((extendScalarsComp i f').hom.app N).hom (e₄.inv
+      ((IsScalarTower.toAlgHom R₁ R₂ R₄).toLinearMap.rTensor N (e₂.hom x))) = oneTmul f' _ x := by
+    have h := extendScalarsComp'_hom_app_extendScalarsAlgebraMapIso_inv_rTensor
+      (IsScalarTower.toAlgHom R₁ R₂ R₄) N (e₂.hom x)
+    rw [e₂.hom_inv_id_apply] at h
+    rw [← extendScalarsComp'_rfl, oneTmul_apply]
+    exact h
+  have hy : ((extendScalarsComp' f j (f'.comp i) hsq).hom.app N).hom (e₄.inv
+      ((IsScalarTower.toAlgHom R₁ R₃ R₄).toLinearMap.rTensor N (e₃.hom y))) = oneTmul j _ y := by
+    have h := extendScalarsComp'_hom_app_extendScalarsAlgebraMapIso_inv_rTensor
+      (IsScalarTower.toAlgHom R₁ R₃ R₄) N (e₃.hom y)
+    rw [e₃.hom_inv_id_apply] at h
+    rw [oneTmul_apply]
+    exact h
+  rw [extendScalarsSquareIso_hom_app, ← hx, ← hy] at hxy
   have hxy' := (ConcreteCategory.bijective_of_isIso
     ((extendScalarsComp' f j (f'.comp i) hsq).hom.app N)).1
       ((congrArg _ (((extendScalarsComp i f').app N).hom_inv_id_apply _).symm).trans hxy)
-  simp only [oneTmul_apply]
-  exact TauCeti.existsUnique_one_tmul_eq_and_one_tmul_eq hcart hxy'
+  have he (n : N) : (oneTmul i N n = x ∧ oneTmul f N n = y) ↔
+      ((1 : R₂) ⊗ₜ[R₁] n = e₂.hom x ∧ (1 : R₃) ⊗ₜ[R₁] n = e₃.hom y) := by
+    rw [← (ConcreteCategory.bijective_of_isIso e₂.hom).1.eq_iff,
+      ← (ConcreteCategory.bijective_of_isIso e₃.hom).1.eq_iff, oneTmul_apply, oneTmul_apply]
+    exact and_congr (Eq.congr_left (extendScalarsAlgebraMapIso_hom_tmul N 1 n))
+      (Eq.congr_left (extendScalarsAlgebraMapIso_hom_tmul N 1 n))
+  simp only [he]
+  exact TauCeti.existsUnique_one_tmul_eq_and_one_tmul_eq hcart
+    ((ConcreteCategory.bijective_of_isIso e₄.inv).1 hxy')
 
 /-- **Patching linear maps.** Over a fibre-product square of commutative rings, a pair of linear
 maps between the two extensions of scalars of `M` and of a flat module `N` which are identified
@@ -117,8 +107,9 @@ theorem existsUnique_extendScalars_map_eq_and_map_eq {M N : ModuleCat.{u} R₁} 
       (oneTmul f' _ (u.hom (oneTmul i M m))) = oneTmul j _ (v.hom (oneTmul f M m)) := by
     have h := congr($(huv).hom (oneTmul f' _ (oneTmul i M m)))
     simp only [hom_comp, LinearMap.comp_apply, Functor.comp_obj, map_oneTmul] at h
-    exact h.trans ((congrArg _ (extendScalarsSquareIso_hom_app_oneTmul_oneTmul hsq M m)).trans
-      (map_oneTmul j v _))
+    exact h.trans
+      ((congrArg _ (extendScalarsSquareIso_hom_app_oneTmul_oneTmul _ _ _ _ hsq M m)).trans
+        (map_oneTmul j v _))
   choose g hg huniq using fun m ↦ existsUnique_oneTmul_eq_and_oneTmul_eq hsq hcart N (hm m)
   let G : M →ₗ[R₁] N :=
     { toFun := g

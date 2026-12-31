@@ -22,9 +22,10 @@ The functor is fully faithful (`fullyFaithfulConnectionDataFunctor`): a pair of 
 the two charts which agree on `ℂˣ` is the same as one rational horizontal map. In particular two
 rational modules are isomorphic exactly when their connection data are.
 
-An object of the target is isomorphic to the connection data of a rational module exactly when the
-matrix `P` of its comparison isomorphism has a Birkhoff factorization `P = F_∞⁻¹ F₀`, with `F₀`
-invertible over the meromorphic functions on `ℂ` and `F_∞` invertible over those on `ℙ¹ \ {0}`
+An object of the target whose two components have bases with the same finite index type is
+isomorphic to the connection data of a rational module exactly when the matrix `P` of its comparison
+isomorphism in these bases has a Birkhoff factorization `P = F_∞⁻¹ F₀`, with `F₀` invertible over
+the meromorphic functions on `ℂ` and `F_∞` invertible over those on `ℙ¹ \ {0}`
 (`essImage_connectionDataFunctor_iff`). If `B₀` and `B_∞` are the system matrices of the two
 components, the rational module then has a system matrix `A` with
 `A = σ_q(F₀) B₀ F₀⁻¹ = σ_q(F_∞) B_∞ F_∞⁻¹` (`exists_connectionDataFunctor_iso_of_mul_toMatrix_eq`).
@@ -77,46 +78,52 @@ def fullyFaithfulConnectionDataFunctor (q : ℂˣ) : (connectionDataFunctor q).F
 
 section Birkhoff
 
-variable {q : ℂˣ} {n : ℕ}
+variable {q : ℂˣ} {ι : Type*} [Fintype ι] [DecidableEq ι]
   {T : (extendScalarsFiniteProjective _ (restrictPlaneToUnits_comp_rescalePlane q)) ⊡
     (extendScalarsFiniteProjective _ (restrictComplZeroToUnits_comp_rescaleComplZero q))}
-  (b : Basis (Fin n) (MeromorphicFunction ℂ) T.fst.obj.carrier)
-  (c : Basis (Fin n) (MeromorphicFunction (complZero ℂ)) T.snd.obj.carrier)
+  (b : Basis ι (MeromorphicFunction ℂ) T.fst.obj.carrier)
+  (c : Basis ι (MeromorphicFunction (complZero ℂ)) T.snd.obj.carrier)
 
 /-- **The rational module of a Birkhoff factorization.** Let `T` consist of `q`-difference modules
 over the meromorphic functions on `ℂ` and on `ℙ¹ \ {0}`, with system matrices `B₀` and `B_∞` in
-bases `b` and `c`, and of an isomorphism over `ℂˣ` with matrix `P` in these bases. If `F_∞ P = F₀`
-on `ℂˣ` for invertible matrices `F₀` over `ℂ` and `F_∞` over `ℙ¹ \ {0}`, then `T` is isomorphic to
-the connection data of a rational module with a basis in which its system matrix `A` satisfies
-`A = σ_q(F₀) B₀ F₀⁻¹` on `ℂ` and `A = σ_q(F_∞) B_∞ F_∞⁻¹` on `ℙ¹ \ {0}`. -/
+bases `b` and `c` with the same finite index type, and of an isomorphism over `ℂˣ` with matrix `P`
+in these bases. If `F_∞ P = F₀` on `ℂˣ` for invertible matrices `F₀` over `ℂ` and `F_∞` over
+`ℙ¹ \ {0}`, then `T` is isomorphic to the connection data of a rational module with a basis `d` in
+which its system matrix `A` satisfies `A = σ_q(F₀) B₀ F₀⁻¹` on `ℂ` and `A = σ_q(F_∞) B_∞ F_∞⁻¹` on
+`ℙ¹ \ {0}`. The isomorphism from `T` to the connection data has matrix `F₀` in the bases `b` and
+`1 ⊗ dₖ`, and matrix `F_∞` in the bases `c` and `1 ⊗ dₖ`. -/
 theorem exists_connectionDataFunctor_iso_of_mul_toMatrix_eq
-    {F₀ : GL (Fin n) (MeromorphicFunction ℂ)}
-    {FInfty : GL (Fin n) (MeromorphicFunction (complZero ℂ))}
+    {F₀ : GL ι (MeromorphicFunction ℂ)}
+    {FInfty : GL ι (MeromorphicFunction (complZero ℂ))}
     (h : FInfty.val.map restrictComplZeroToUnits.toRingHom *
         LinearMap.toMatrix (extendScalarsBasis _ (restrictPlaneToUnits_comp_rescalePlane q) b)
           (extendScalarsBasis _ (restrictComplZeroToUnits_comp_rescaleComplZero q) c)
           T.iso.hom.hom.hom.f.hom =
       F₀.val.map restrictPlaneToUnits.toRingHom) :
     ∃ (M : (isFiniteProjective (TauCeti.RatFunc.rescale q).toRingHom).FullSubcategory)
-      (d : Basis (Fin n) (RatFunc ℂ) M.obj.carrier),
+      (d : Basis ι (RatFunc ℂ) M.obj.carrier) (e : (connectionDataFunctor q).obj M ≅ T),
       GeneralLinearGroup.map restrictRatFuncPlane.toRingHom (M.obj.systemMatrix d) =
           GeneralLinearGroup.map (rescalePlane q).toRingHom F₀ * T.fst.obj.systemMatrix b * F₀⁻¹ ∧
         GeneralLinearGroup.map restrictRatFuncComplZero.toRingHom (M.obj.systemMatrix d) =
           GeneralLinearGroup.map (rescaleComplZero q).toRingHom FInfty *
             T.snd.obj.systemMatrix c * FInfty⁻¹ ∧
-        Nonempty ((connectionDataFunctor q).obj M ≅ T) :=
+        LinearMap.toMatrix b (extendScalarsBasis _ (restrictRatFuncPlane_comp_rescale q) d)
+          e.inv.fst.hom.hom.f.hom = F₀.val ∧
+        LinearMap.toMatrix c (extendScalarsBasis _ (restrictRatFuncComplZero_comp_rescale q) d)
+          e.inv.snd.hom.hom.f.hom = FInfty.val :=
   exists_finiteProjectivePatchingFunctor_iso_of_mul_toMatrix_eq _
     (fun _ _ ↦ existsUnique_ratFunc_of_restrict_eq) b c h
 
 /-- **Connection data and Birkhoff factorization.** Let `T` consist of `q`-difference modules over
-the meromorphic functions on `ℂ` and on `ℙ¹ \ {0}`, with bases `b` and `c`, and of an isomorphism
-over `ℂˣ` with matrix `P` in these bases. Then `T` is isomorphic to the connection data of a
-rational `q`-difference module exactly when `F_∞ P = F₀` for some invertible matrices `F₀` over the
-meromorphic functions on `ℂ` and `F_∞` over those on `ℙ¹ \ {0}`. -/
+the meromorphic functions on `ℂ` and on `ℙ¹ \ {0}`, with bases `b` and `c` with the same finite
+index type, and of an isomorphism over `ℂˣ` with matrix `P` in these bases. Then `T` is isomorphic
+to the connection data of a rational `q`-difference module exactly when `F_∞ P = F₀` for some
+invertible matrices `F₀` over the meromorphic functions on `ℂ` and `F_∞` over those on
+`ℙ¹ \ {0}`. -/
 theorem essImage_connectionDataFunctor_iff :
     (connectionDataFunctor q).essImage T ↔
-      ∃ (F₀ : GL (Fin n) (MeromorphicFunction ℂ))
-        (FInfty : GL (Fin n) (MeromorphicFunction (complZero ℂ))),
+      ∃ (F₀ : GL ι (MeromorphicFunction ℂ))
+        (FInfty : GL ι (MeromorphicFunction (complZero ℂ))),
         FInfty.val.map restrictComplZeroToUnits.toRingHom *
             LinearMap.toMatrix
               (extendScalarsBasis _ (restrictPlaneToUnits_comp_rescalePlane q) b)

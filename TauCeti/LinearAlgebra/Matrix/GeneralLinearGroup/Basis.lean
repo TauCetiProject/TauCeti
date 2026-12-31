@@ -60,6 +60,8 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 * `Module.Basis.toGL_smulOfUnit`: multiplication by a unit has the scalar matrix of that unit.
 * `Module.Basis.finTwoProd_toGL_symm_apply`: in the standard basis of `R × R`, an invertible
   `2 × 2` matrix acts by multiplication of column vectors.
+* `Module.Basis.exists_toMatrix_eq`: every invertible matrix is the change of basis from a given
+  basis to another one.
 * `Module.Basis.fin_two_basis_generators`: an invertible two-by-two change of basis has
   nonzero first generator and generates the whole module.
 -/
@@ -327,6 +329,14 @@ theorem toMatrixGL_eq_toGL (b : Module.Basis ι k V) (e : V ≃ₗ[k] V) : e.toM
 end Ring
 
 end LinearEquiv
+
+/-- Every invertible matrix is the change of basis from a given basis to another one. -/
+theorem Module.Basis.exists_toMatrix_eq {k V ι : Type*} [CommSemiring k] [AddCommMonoid V]
+    [Module k V] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k V) (F : GL ι k) :
+    ∃ b' : Module.Basis ι k V, b'.toMatrix b = F.val := by
+  refine ⟨b.map (b.matrixLinearEquiv F).symm, ?_⟩
+  rw [b.toMatrix_map, LinearEquiv.symm_symm, ← b.toMatrix_matrixLinearEquiv F,
+    LinearMap.toMatrix_eq_basisToMatrix, LinearEquiv.coe_toLinearMap]
 
 namespace LinearMap
 

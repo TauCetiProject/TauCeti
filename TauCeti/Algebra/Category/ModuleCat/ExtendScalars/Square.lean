@@ -27,7 +27,8 @@ algebras `L → L'` lying over a map of rings `A → B` gives `L' ⊗_L (L ⊗_A
 * `ModuleCat.extendScalarsSquareIso_hom_app`: its components as composites of the composition
   isomorphisms along the two pairs of sides.
 * `ModuleCat.extendScalarsSquareIso_hom_app_tmul`,
-  `ModuleCat.extendScalarsSquareIso_inv_app_tmul`: its value on `s ⊗ (1 ⊗ m)`.
+  `ModuleCat.extendScalarsSquareIso_inv_app_tmul`: its value on `s ⊗ (1 ⊗ m)`, and
+  `ModuleCat.extendScalarsSquareIso_hom_app_oneTmul_oneTmul`: its value on `1 ⊗ (1 ⊗ m)`.
 * `ModuleCat.extendScalarsSquareIso_hom_app_one_tmul_tmul`,
   `ModuleCat.extendScalarsSquareIso_inv_app_one_tmul_tmul`: its value on `1 ⊗ (t ⊗ m)`.
 * `ModuleCat.extendScalarsSquareIso_id_inv_app` and
@@ -76,6 +77,22 @@ theorem extendScalarsSquareIso_hom_app_tmul (M : ModuleCat.{u} R₁) (s : R₄) 
     ((congrArg ((extendScalarsComp i f').inv.app M) h₁.symm).trans
       (((extendScalarsComp i f').app M).hom_inv_id_apply _))).trans ?_
   exact extendScalarsComp'_hom_app_tmul f j (f'.comp i) hsq M s m
+
+/-- Extension of scalars around a commutative square sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ (1 ⊗ m)`. -/
+-- Not `simp`: `Functor.comp_obj` rewrites the carriers in the type of the left-hand side.
+theorem extendScalarsSquareIso_hom_app_oneTmul_oneTmul (M : ModuleCat.{u} R₁) (m : M) :
+    ((extendScalarsSquareIso i f' f j hsq).hom.app M).hom
+        (ExtendScalars.oneTmul f' _ (ExtendScalars.oneTmul i M m)) =
+      ExtendScalars.oneTmul j _ (ExtendScalars.oneTmul f M m) := by
+  -- The outer tensor factors are typed by `extendScalars`, so the equations for `oneTmul` are
+  -- chained with `Eq.trans` rather than rewritten.
+  refine (congrArg _ ((ExtendScalars.oneTmul_apply f' _ _).trans
+    (congrArg (fun x : (extendScalars i).obj M ↦ (1 : R₄) ⊗ₜ[R₂, f'] x)
+      (ExtendScalars.oneTmul_apply i M m)))).trans ?_
+  refine (extendScalarsSquareIso_hom_app_tmul i f' f j hsq M 1 m).trans ?_
+  exact ((ExtendScalars.oneTmul_apply j _ _).trans
+    (congrArg (fun x : (extendScalars f).obj M ↦ (1 : R₄) ⊗ₜ[R₃, j] x)
+      (ExtendScalars.oneTmul_apply f M m))).symm
 
 /-- The inverse of extension of scalars around a commutative square sends `s ⊗ (1 ⊗ m)` to
 `s ⊗ (1 ⊗ m)`. -/
