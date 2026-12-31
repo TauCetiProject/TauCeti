@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Conjugation
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 
@@ -187,16 +188,9 @@ theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
   have hsmooth : Algebra.Smooth k H.obj := hH.1
   have hconn : ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] H.obj)) :=
     hH.2.1.connectedSpace_algebraicClosureBaseChange
-  -- An automorphism acts on the weights through its weight map, which determines it.
-  have hinj : Function.Injective (MulDistribMulAction.toMulAut D.characterDatum.Aut (Multiplicative
-      (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))) :=
-    fun a b h ↦ Equiv.weightHom_injective _ <| LinearEquiv.ext fun m ↦
-      Multiplicative.ofAdd.injective <| by
-        simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-          ← Multiplicative.ofAdd_smul, Equiv.weightHom_apply_eq_smul] using
-          DFunLike.congr_fun h (Multiplicative.ofAdd m)
   rw [key, BialgHom.weylGroup_eq_map_weylGroup (D.base.map D.characterDatumEquiv)
-    D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem hinj,
+    D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem
+      MulDistribMulAction.toMulAut_multiplicative_injective,
     ← D.characterDatumEquiv.map_weylGroup]
   exact Subgroup.mem_map_iff_mem
     (f := (D.characterDatumEquiv.autCongr : D.rootDatum.Aut →* D.characterDatum.Aut))
