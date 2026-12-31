@@ -54,6 +54,8 @@ places.
   `G(K_S) ≃ₜ* ∏_{w ∈ S_∞} G(K_w) × ∏_{v ∈ S_f} G(K_v)`.
 * `TauCeti.AdelicPoints.hasWeakApproximation_iff_denseRange_pi`: weak approximation is the density
   of `G(K)` in the product of the local groups at the places of `S`.
+* `TauCeti.AdelicPoints.hasWeakApproximation_iff_denseRange_of_apply_eq`: weak approximation read
+  through coordinates on `G(K)` and `G(K_S)`.
 * `TauCeti.AdelicPoints.HasWeakApproximation.mono`: weak approximation for `S` implies weak
   approximation for every `S' ⊆ S`.
 * `TauCeti.AdelicPoints.hasWeakApproximation_empty`: weak approximation for the empty set of places.
@@ -133,6 +135,19 @@ theorem hasWeakApproximation_def :
     HasWeakApproximation R K H Sinf Sf ↔ DenseRange (completionsProdDiagonal R K H Sinf Sf) :=
   Iff.rfl
 
+/-- Weak approximation in coordinates. Let `e` be a homeomorphism from `G(K_S)` to `Y` and `r` a
+surjection onto `G(K)`, such as a parametrization of the rational points by coordinates in `K`.
+Then `G` has weak approximation with respect to `S` exactly when the diagonal `G(K) → G(K_S)`, read
+through `r` and `e`, has dense range in `Y`. -/
+theorem hasWeakApproximation_iff_denseRange_of_apply_eq {X Y F : Type*} [TopologicalSpace Y]
+    [EquivLike F (CompletionsProdPoints R K H Sinf Sf) Y]
+    [HomeomorphClass F (CompletionsProdPoints R K H Sinf Sf) Y] (e : F)
+    {r : X → WithConv (H →ₐ[K] K)} (hr : Function.Surjective r) {f : X → Y}
+    (h : ∀ x, e (completionsProdDiagonal R K H Sinf Sf (r x)) = f x) :
+    HasWeakApproximation R K H Sinf Sf ↔ DenseRange f := by
+  rw [hasWeakApproximation_def, ← HomeomorphClass.comp_denseRange_iff e, ← hr.denseRange_comp_iff]
+  exact iff_of_eq (congrArg DenseRange (funext h))
+
 /-! ### The points over `K_S` as a product of local groups -/
 
 variable (R K H Sinf Sf) in
@@ -185,11 +200,10 @@ theorem hasWeakApproximation_iff_denseRange_pi :
     HasWeakApproximation R K H Sinf Sf ↔
       DenseRange fun g : WithConv (H →ₐ[K] K) ↦
         ((fun w : Sinf ↦ AlgHom.mapValue (Algebra.ofId K w.val.Completion) g),
-          fun v : Sf ↦ AlgHom.mapValue (Algebra.ofId K (v.val.adicCompletion K)) g) := by
-  rw [hasWeakApproximation_def,
-    ← HomeomorphClass.comp_denseRange_iff (completionsProdPointsContinuousMulEquiv R K H Sinf Sf)]
-  exact iff_of_eq
-    (congrArg DenseRange (funext completionsProdPointsContinuousMulEquiv_completionsProdDiagonal))
+          fun v : Sf ↦ AlgHom.mapValue (Algebra.ofId K (v.val.adicCompletion K)) g) :=
+  hasWeakApproximation_iff_denseRange_of_apply_eq
+    (completionsProdPointsContinuousMulEquiv R K H Sinf Sf) Function.surjective_id
+    completionsProdPointsContinuousMulEquiv_completionsProdDiagonal
 
 /-! ### Changing the set of places -/
 
@@ -251,20 +265,17 @@ theorem hasWeakApproximation_tensorProduct_iff {H₁ H₂ : Type*} [Semiring H�
     [Semiring H₂] [Bialgebra K H₂] :
     HasWeakApproximation R K (H₁ ⊗[K] H₂) Sinf Sf ↔
       HasWeakApproximation R K H₁ Sinf Sf ∧ HasWeakApproximation R K H₂ Sinf Sf := by
-  let e := AffineGroup.Product.pointsContinuousMulEquiv K H₁ H₂ (CompletionsProd R K Sinf Sf)
-  -- Under `G₁ × G₂ (K_S) ≃ G₁(K_S) × G₂(K_S)`, the diagonal is the product of the diagonals,
-  -- precomposed with the bijection `(G₁ × G₂)(K) ≃ G₁(K) × G₂(K)`.
-  have he : ⇑e ∘ completionsProdDiagonal R K (H₁ ⊗[K] H₂) Sinf Sf =
-      Prod.map (completionsProdDiagonal R K H₁ Sinf Sf) (completionsProdDiagonal R K H₂ Sinf Sf) ∘
-        AffineGroup.Product.pointsMulEquiv := by
-    funext g
-    simp only [Function.comp_apply, e, AffineGroup.Product.pointsContinuousMulEquiv_apply,
-      mapDomain_completionsProdDiagonal, AffineGroup.Product.pointsMulEquiv_apply,
-      Prod.map_apply]
-  -- Transfer along `e`, rewrite by `he`, drop the bijection of rational points, and split the
-  -- product.
-  rw [hasWeakApproximation_def, ← HomeomorphClass.comp_denseRange_iff e, he,
-    AffineGroup.Product.pointsMulEquiv.surjective.denseRange_comp_iff, denseRange_prodMap_iff,
-    hasWeakApproximation_def, hasWeakApproximation_def]
+  -- Under `(G₁ × G₂)(A) ≃ G₁(A) × G₂(A)`, for `A = K` and `A = K_S`, the diagonal is the product of
+  -- the diagonals.
+  rw [hasWeakApproximation_iff_denseRange_of_apply_eq
+    (AffineGroup.Product.pointsContinuousMulEquiv K H₁ H₂ (CompletionsProd R K Sinf Sf))
+    AffineGroup.Product.pointsMulEquiv.symm.surjective
+    (f := Prod.map (completionsProdDiagonal R K H₁ Sinf Sf)
+      (completionsProdDiagonal R K H₂ Sinf Sf))
+    fun p ↦ ?_, denseRange_prodMap_iff, hasWeakApproximation_def, hasWeakApproximation_def]
+  obtain ⟨g, rfl⟩ := AffineGroup.Product.pointsMulEquiv.surjective p
+  rw [MulEquiv.symm_apply_apply]
+  simp only [AffineGroup.Product.pointsContinuousMulEquiv_apply, mapDomain_completionsProdDiagonal,
+    AffineGroup.Product.pointsMulEquiv_apply, Prod.map_apply]
 
 end TauCeti.AdelicPoints

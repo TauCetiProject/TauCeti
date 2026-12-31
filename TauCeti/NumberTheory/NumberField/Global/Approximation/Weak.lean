@@ -12,34 +12,35 @@ public import TauCeti.NumberTheory.NumberField.Units.Signature.Integer
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.RingTheory.Valuation.Approximation
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.Padics.AbsoluteValue
 
 /-!
 # Weak approximation at finite and infinite places
 
-This file proves Artin--Whaples weak approximation for a number field in a finite product that
-contains both nonarchimedean and archimedean completions.  The finite factors are Mathlib's
-`HeightOneSpectrum.adicCompletion`, and the infinite factors are
-`NumberField.InfinitePlace.Completion`.
+This file proves Artin--Whaples weak approximation for the fraction field `K` of a Dedekind domain
+`R`, for instance a number field, in a finite product that contains both nonarchimedean and
+archimedean completions.  The finite factors are Mathlib's `HeightOneSpectrum.adicCompletion` at
+height one primes of `R`, and the infinite factors are `NumberField.InfinitePlace.Completion`.
 
 The proof first applies Mathlib's weak approximation theorem for inequivalent real absolute
 values to the disjoint union of the chosen places.  At a finite place, the normalized discrete
 valuation is viewed as a real absolute value through `Valuation.toRealAbsoluteValue`.  Distinct
 finite places are inequivalent, distinct infinite places are inequivalent, and a finite place is
-inequivalent to an infinite one because every algebraic integer has finite absolute value at most
+inequivalent to an infinite one because every element of `R` has finite absolute value at most
 one whereas every infinite place sends `2` to `2`.
 
-The resulting approximation inside the number field is then promoted to the actual completions.
-Density of the field in each individual completion supplies nearby field-valued targets, and a
-second simultaneous approximation remains inside the prescribed product neighbourhood.
+The resulting approximation inside the field `K` is then promoted to the actual completions. Density
+of the field in each individual completion supplies nearby field-valued targets, and a second
+simultaneous approximation remains inside the prescribed product neighbourhood.
 
-Two consequences for a *unit* of `K` are derived from it.  Prescribing an approximation target at
-each of finitely many finite places and a sign at each real place is one open condition on the
-product, so one element of `Kˣ` meets all of them at once; specializing the finite targets to
-elements of prescribed valuation gives independent valuations instead.  The archimedean half of the
-prescription is not redone here: the target family and the estimate that reads a sign off an
-approximation of it are
+Two consequences for a *unit* of a number field `K` are derived from it.  Prescribing an
+approximation target at each of finitely many finite places and a sign at each real place is one
+open condition on the product, so one element of `Kˣ` meets all of them at once; specializing the
+finite targets to elements of prescribed valuation gives independent valuations instead.  The
+archimedean half of the prescription is not redone here: the target family and the estimate that
+reads a sign off an approximation of it are
 `NumberField.exists_forall_apply_eq_one_and_embedding_of_isReal_eq` and
 `NumberField.InfinitePlace.IsReal.mul_pos_of_apply_sub_lt`, shared with the purely archimedean
 statement `NumberField.exists_ne_zero_forall_isReal_pos`.
@@ -50,8 +51,9 @@ directly in terms of the real embeddings.
 
 ## Main results
 
-* `GlobalNumberFields.weakApproximation_denseRange`: the diagonal image of a number field is dense
-  in every finite product of finite and infinite completions.
+* `GlobalNumberFields.weakApproximation_denseRange`: the diagonal image of the fraction field of
+  a Dedekind domain, such as a number field, is dense in every finite product of finite and infinite
+  completions.
 * `GlobalNumberFields.exists_galois_padic_approximation`: simultaneous approximation in a Galois
   number field at embeddings into `p`-adic algebraic closures and at infinite places.
 * `GlobalNumberFields.denseRange_algebraMap_embedding_of_isReal`: the same with each real
@@ -78,21 +80,23 @@ open scoped NNReal Topology WithZero
 
 namespace TauCeti.GlobalNumberFields
 
-variable {K : Type*} [Field K] [NumberField K]
+section Mixed
 
-private abbrev FinitePlace (K : Type*) [Field K]
-    (S : Finset (HeightOneSpectrum (RingOfIntegers K))) :=
-  {v : HeightOneSpectrum (RingOfIntegers K) // v ∈ S}
+variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K]
+
+private abbrev FinitePlace (S : Finset (HeightOneSpectrum R)) :=
+  {v : HeightOneSpectrum R // v ∈ S}
 
 private noncomputable def mixedAbsoluteValue
-    {Sₑ : Finset (HeightOneSpectrum (RingOfIntegers K))} {Sinf : Finset (InfinitePlace K)} :
-    FinitePlace K Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} → AbsoluteValue K ℝ
+    {Sₑ : Finset (HeightOneSpectrum R)} {Sinf : Finset (InfinitePlace K)} :
+    FinitePlace Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} → AbsoluteValue K ℝ
   | .inl v => (v.val.valuation K).toRealAbsoluteValue
   | .inr w => w.val.val
 
 private theorem mixedAbsoluteValue_isNontrivial
-    {Sₑ : Finset (HeightOneSpectrum (RingOfIntegers K))} {Sinf : Finset (InfinitePlace K)}
-    (v : FinitePlace K Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf}) :
+    {Sₑ : Finset (HeightOneSpectrum R)} {Sinf : Finset (InfinitePlace K)}
+    (v : FinitePlace Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf}) :
     (mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) v).IsNontrivial := by
   cases v with
   | inl v =>
@@ -101,15 +105,15 @@ private theorem mixedAbsoluteValue_isNontrivial
       exact w.val.isNontrivial
 
 private theorem finite_mixedAbsoluteValue_not_isEquiv_infinite
-    {Sₑ : Finset (HeightOneSpectrum (RingOfIntegers K))} {Sinf : Finset (InfinitePlace K)}
-    (v : FinitePlace K Sₑ) (w : {w : InfinitePlace K // w ∈ Sinf}) :
+    {Sₑ : Finset (HeightOneSpectrum R)} {Sinf : Finset (InfinitePlace K)}
+    (v : FinitePlace Sₑ) (w : {w : InfinitePlace K // w ∈ Sinf}) :
     ¬(mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) (Sum.inl v)).IsEquiv
       (mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) (Sum.inr w)) := by
   intro h
   have hfinite : mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) (Sum.inl v) (2 : K) ≤
       mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) (Sum.inl v) 1 := by
     rw [mixedAbsoluteValue, Valuation.toRealAbsoluteValue_le_iff, map_one,
-      ← map_ofNat (algebraMap (RingOfIntegers K) K) 2]
+      ← map_ofNat (algebraMap R K) 2]
     exact v.val.valuation_le_one (K := K) 2
   have hinfinite : ¬mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) (Sum.inr w) (2 : K) ≤
       mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) (Sum.inr w) 1 := by
@@ -121,8 +125,8 @@ private theorem finite_mixedAbsoluteValue_not_isEquiv_infinite
   exact hinfinite ((h (2 : K) 1).mp hfinite)
 
 private theorem mixedAbsoluteValue_pairwise_not_isEquiv
-    {Sₑ : Finset (HeightOneSpectrum (RingOfIntegers K))} {Sinf : Finset (InfinitePlace K)} :
-    Pairwise fun v w : FinitePlace K Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} =>
+    {Sₑ : Finset (HeightOneSpectrum R)} {Sinf : Finset (InfinitePlace K)} :
+    Pairwise fun v w : FinitePlace Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} =>
       ¬(mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) v).IsEquiv
         (mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) w) := by
   intro v w hvw
@@ -150,18 +154,18 @@ private theorem mixedAbsoluteValue_pairwise_not_isEquiv
           exact (InfinitePlace.eq_iff_isEquiv (K := K)).mpr h
 
 private theorem exists_mixed_approximation
-    {Sₑ : Finset (HeightOneSpectrum (RingOfIntegers K))} {Sinf : Finset (InfinitePlace K)}
-    (aₑ : FinitePlace K Sₑ → K) (ainf : {w : InfinitePlace K // w ∈ Sinf} → K)
-    (εₑ : FinitePlace K Sₑ → ℤᵐ⁰) (hεₑ : ∀ v, εₑ v ≠ 0)
+    {Sₑ : Finset (HeightOneSpectrum R)} {Sinf : Finset (InfinitePlace K)}
+    (aₑ : FinitePlace Sₑ → K) (ainf : {w : InfinitePlace K // w ∈ Sinf} → K)
+    (εₑ : FinitePlace Sₑ → ℤᵐ⁰) (hεₑ : ∀ v, εₑ v ≠ 0)
     (einf : {w : InfinitePlace K // w ∈ Sinf} → ℝ) (heinf : ∀ w, 0 < einf w) :
     ∃ x : K, (∀ v, v.val.valuation K (x - aₑ v) < εₑ v) ∧
       ∀ w, w.val (x - ainf w) < einf w := by
   classical
-  choose p hp using fun (v : FinitePlace K Sₑ) => v.val.valuation_surjective K (εₑ v)
-  let a : FinitePlace K Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} → K
+  choose p hp using fun (v : FinitePlace Sₑ) => v.val.valuation_surjective K (εₑ v)
+  let a : FinitePlace Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} → K
     | .inl v => aₑ v
     | .inr w => ainf w
-  let ρ : FinitePlace K Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} → ℝ
+  let ρ : FinitePlace Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} → ℝ
     | .inl v => mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) (Sum.inl v) (p v)
     | .inr w => einf w
   have hρ : ∀ i, 0 < ρ i := by
@@ -169,17 +173,17 @@ private theorem exists_mixed_approximation
     · exact (mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) (Sum.inl v)).pos_iff.mpr
         ((v.val.valuation K).ne_zero_iff.mp (hp v ▸ hεₑ v))
     · exact heinf w
-  cases @isEmpty_or_nonempty (FinitePlace K Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf}) with
+  cases @isEmpty_or_nonempty (FinitePlace Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf}) with
   | inl h =>
       refine ⟨0,
         fun v => (h.false (Sum.inl (β := {w : InfinitePlace K // w ∈ Sinf}) v)).elim,
-        fun w => (h.false (Sum.inr (α := FinitePlace K Sₑ) w)).elim⟩
+        fun w => (h.false (Sum.inr (α := FinitePlace Sₑ) w)).elim⟩
   | inr h =>
-      let _ := Fintype.ofFinite (FinitePlace K Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf})
+      let _ := Fintype.ofFinite (FinitePlace Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf})
       let r := Finset.univ.inf' Finset.univ_nonempty ρ
       have hr : 0 < r := (Finset.lt_inf'_iff _).mpr fun i _ => hρ i
       obtain ⟨x, hx⟩ := (AbsoluteValue.denseRange_algebraMap_pi
-          (v := fun i : FinitePlace K Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} =>
+          (v := fun i : FinitePlace Sₑ ⊕ {w : InfinitePlace K // w ∈ Sinf} =>
             mixedAbsoluteValue (Sₑ := Sₑ) (Sinf := Sinf) i)
           (fun i => mixedAbsoluteValue_isNontrivial i)
           mixedAbsoluteValue_pairwise_not_isEquiv).exists_dist_lt
@@ -201,17 +205,38 @@ private theorem exists_mixed_approximation
         simp only [a, mixedAbsoluteValue] at hw
         exact hw.trans_le (Finset.inf'_le ρ (Finset.mem_univ (Sum.inr w)))
 
-/-- **Artin--Whaples weak approximation at mixed places.** For finite sets `Sₑ` of finite
-places and `Sinf` of infinite places, the diagonal image of a number field `K` is dense in the
+/-- A neighbourhood of an element `a` of `K` in the completion at a height one prime `v` contains
+all `x` in `K` with `v (x - a) < ε`, for some `ε ≠ 0`. -/
+private theorem exists_forall_valuation_sub_lt_algebraMap_mem (v : HeightOneSpectrum R) (a : K)
+    {V : Set (v.adicCompletion K)} (hV : V ∈ 𝓝 (algebraMap K (v.adicCompletion K) a)) :
+    ∃ ε : ℤᵐ⁰, ε ≠ 0 ∧
+      ∀ x : K, v.valuation K (x - a) < ε → algebraMap K (v.adicCompletion K) x ∈ V := by
+  obtain ⟨γ, hγ⟩ := Valued.mem_nhds.mp hV
+  -- Convert the value-group radius supplied by the valued topology back to a `ℤᵐ⁰` radius.
+  refine ⟨MonoidWithZeroHom.ValueGroup₀.embedding
+    (γ : (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).ValueGroup₀), fun h ↦ γ.ne_zero ?_,
+    fun x hx ↦ hγ ?_⟩
+  · exact MonoidWithZeroHom.ValueGroup₀.embedding_injective (h.trans (map_zero _).symm)
+  · -- `Valued.mem_nhds` presents the ball using `restrict`; expose that exact predicate.
+    change Valued.v.restrict
+      (algebraMap K (v.adicCompletion K) x - algebraMap K (v.adicCompletion K) a) < γ
+    rw [Valuation.restrict_lt_iff_lt_embedding, ← map_sub]
+    -- The completion algebra map is the canonical coercion on field elements.
+    change Valued.v ((x - a : K) : v.adicCompletion K) < _
+    rwa [v.valuedAdicCompletion_eq_valuation']
+
+/-- **Artin--Whaples weak approximation at mixed places.** Let `K` be the fraction field of a
+Dedekind domain `R`, for instance a number field with its ring of integers. For finite sets `Sₑ` of
+height one primes of `R` and `Sinf` of infinite places, the diagonal image of `K` is dense in the
 product of the corresponding finite and infinite completions.
 
 The finite factors are Mathlib's normalized adic completions and the infinite factors are its
 completions of `K` at `InfinitePlace K`; in particular, this is not merely approximation inside
 copies of `K` equipped with the place topologies. -/
 theorem weakApproximation_denseRange
-    (Sₑ : Finset (HeightOneSpectrum (RingOfIntegers K))) (Sinf : Finset (InfinitePlace K)) :
+    (Sₑ : Finset (HeightOneSpectrum R)) (Sinf : Finset (InfinitePlace K)) :
     DenseRange fun x : K =>
-      ((fun v : {v : HeightOneSpectrum (RingOfIntegers K) // v ∈ Sₑ} =>
+      ((fun v : {v : HeightOneSpectrum R // v ∈ Sₑ} =>
           algebraMap K (v.val.adicCompletion K) x),
         fun w : {w : InfinitePlace K // w ∈ Sinf} => algebraMap K w.val.Completion x) := by
   classical
@@ -221,52 +246,20 @@ theorem weakApproximation_denseRange
     mem_nhds_prod_iff'.mp (hU.mem_nhds hyU)
   obtain ⟨Vₑ, hVₑ, hVₑU⟩ := (isOpen_pi_iff'.mp hUₑ) y.1 hyₑ
   obtain ⟨Vinf, hVinf, hVinfU⟩ := (isOpen_pi_iff'.mp hUinf) y.2 hyinf
-  choose aₑ haₑ using fun (v : FinitePlace K Sₑ) =>
+  choose aₑ haₑ using fun (v : FinitePlace Sₑ) =>
     (v.val.denseRange_algebraMap K).exists_mem_open (hVₑ v).1 ⟨y.1 v, (hVₑ v).2⟩
-  have hdenseinf (w : {w : InfinitePlace K // w ∈ Sinf}) :
-      DenseRange (fun x : K => algebraMap K w.val.Completion x) := by
-    simp only [NumberField.InfinitePlace.Completion.algebraMap_apply_eq_coe]
-    change DenseRange
-      (((↑) : WithAbs w.val.val → w.val.Completion) ∘ (WithAbs.equiv w.val.val).symm)
-    exact (AbsoluteValue.Completion.denseRange_coe (v := w.val.val)).comp
-      (WithAbs.equiv w.val.val).symm.surjective.denseRange
-      (AbsoluteValue.Completion.continuous_coe (v := w.val.val))
   choose ainf hainf using fun (w : {w : InfinitePlace K // w ∈ Sinf}) =>
-    (hdenseinf w).exists_mem_open (hVinf w).1 ⟨y.2 w, (hVinf w).2⟩
-  choose γ hγ using fun (v : FinitePlace K Sₑ) =>
-    Valued.mem_nhds.mp ((hVₑ v).1.mem_nhds (haₑ v))
+    (AbsoluteValue.Completion.denseRange_algebraMap w.val.val).exists_mem_open (hVinf w).1
+      ⟨y.2 w, (hVinf w).2⟩
+  choose εₑ hεₑ hballₑ using fun (v : FinitePlace Sₑ) =>
+    exists_forall_valuation_sub_lt_algebraMap_mem v.val (aₑ v) ((hVₑ v).1.mem_nhds (haₑ v))
   choose einf heinf hballinf using fun (w : {w : InfinitePlace K // w ∈ Sinf}) =>
     Metric.mem_nhds_iff.mp ((hVinf w).1.mem_nhds (hainf w))
-  -- Convert the value-group radii supplied by the valued topology back to `ℤᵐ⁰` radii.
-  let εₑ : FinitePlace K Sₑ → ℤᵐ⁰ := fun v =>
-    MonoidWithZeroHom.ValueGroup₀.embedding
-      (γ v : (Valued.v : Valuation (v.val.adicCompletion K) ℤᵐ⁰).ValueGroup₀)
-  have hεₑ : ∀ v, εₑ v ≠ 0 := fun v => by
-    intro h
-    apply Units.ne_zero (γ v)
-    apply MonoidWithZeroHom.ValueGroup₀.embedding_injective
-    -- Unfold only the chosen radius; the value-group embedding itself remains abstract.
-    change MonoidWithZeroHom.ValueGroup₀.embedding
-      (γ v : (Valued.v : Valuation (v.val.adicCompletion K) ℤᵐ⁰).ValueGroup₀) = 0 at h
-    rw [map_zero]
-    exact h
   obtain ⟨x, hxₑ, hxinf⟩ := exists_mixed_approximation aₑ ainf εₑ hεₑ einf heinf
   refine ⟨_, ?_, ⟨x, rfl⟩⟩
   apply hprod
   constructor
-  · apply hVₑU
-    intro v _
-    apply hγ v
-    -- `Valued.mem_nhds` presents the ball using `restrict`; expose that exact predicate.
-    change Valued.v.restrict
-      (algebraMap K (v.val.adicCompletion K) x -
-        algebraMap K (v.val.adicCompletion K) (aₑ v)) < γ v
-    rw [Valuation.restrict_lt_iff_lt_embedding]
-    rw [← map_sub]
-    -- The completion algebra map is the canonical coercion on field elements.
-    change Valued.v ((x - aₑ v : K) : v.val.adicCompletion K) < εₑ v
-    rw [v.val.valuedAdicCompletion_eq_valuation']
-    exact hxₑ v
+  · exact hVₑU fun v _ => hballₑ v x (hxₑ v)
   · apply hVinfU
     intro w _
     apply hballinf w
@@ -277,6 +270,10 @@ theorem weakApproximation_denseRange
       ← (WithAbs.equiv w.val.val).apply_symm_apply (x - ainf w),
       AbsoluteValue.Completion.norm_coe]
     exact hxinf w
+
+end Mixed
+
+variable {K : Type*} [Field K] [NumberField K]
 
 /-- **Approximation at Galois `p`-adic embeddings.** Let
 `K ⊆ AlgebraicClosure ℚ_[p]` be a number field Galois over `ℚ`, let `y₀ ∈ K`, and let `L` be a

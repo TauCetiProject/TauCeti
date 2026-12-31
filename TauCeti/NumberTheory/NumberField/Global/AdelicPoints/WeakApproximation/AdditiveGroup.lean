@@ -14,13 +14,16 @@ import TauCeti.Topology.DenseRange
 /-!
 # Weak approximation for `𝔾ₐ`
 
-The additive group over a number field `K` has weak approximation with respect to every finite set
-of places. Its points over the product `K_S` of the completions at the places of `S` are the
-elements of `K_S`, and this is the Artin–Whaples density of `K` in `K_S`
+Let `K` be the fraction field of a Dedekind domain `R`, for instance a number field with its ring of
+integers, let `S` be a finite set of places of `K`, given by infinite places and height one primes
+of `R`, and let `K_S` be the product of the completions at the places of `S`. The points of the
+additive group over `K_S` are the elements of `K_S`, so weak approximation for `𝔾ₐ` is the density
+of `K` in `K_S`, which is the Artin–Whaples approximation theorem
 (`TauCeti.GlobalNumberFields.weakApproximation_denseRange`).
 
 ## Main results
 
+* `TauCeti.AdelicPoints.denseRange_algebraMap_completionsProd`: `K` is dense in `K_S`.
 * `TauCeti.AdelicPoints.hasWeakApproximation_additiveGroup`: weak approximation for `𝔾ₐ`.
 
 ## References
@@ -35,37 +38,35 @@ open IsDedekindDomain NumberField WithConv
 
 namespace TauCeti.AdelicPoints
 
-/-- **Weak approximation for `𝔾ₐ`** over a number field, with respect to every finite set of
-places. -/
-theorem hasWeakApproximation_additiveGroup (K : Type*) [Field K] [NumberField K]
-    (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum (𝓞 K))) :
-    HasWeakApproximation (𝓞 K) K (SymmetricAlgebra K K) Sinf Sf := by
-  let e := AdditiveGroup.gaPointsContinuousMulEquiv K (CompletionsProd (𝓞 K) K Sinf Sf)
-  -- The diagonal `K → K_S` is the diagonal of `weakApproximation_denseRange`, with the infinite
-  -- factors first.
-  have hd : ⇑(algebraMap K (CompletionsProd (𝓞 K) K Sinf Sf)) = Homeomorph.prodComm _ _ ∘
+variable (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum R))
+
+/-- The field `K` is dense in the product `K_S` of its completions at the places of a finite
+set `S`. -/
+theorem denseRange_algebraMap_completionsProd :
+    DenseRange (algebraMap K (CompletionsProd R K Sinf Sf)) := by
+  -- This is the diagonal of `weakApproximation_denseRange`, with the infinite factors first.
+  have hd : ⇑(algebraMap K (CompletionsProd R K Sinf Sf)) = Homeomorph.prodComm _ _ ∘
       fun x : K ↦ ((fun v : Sf ↦ algebraMap K (v.val.adicCompletion K) x),
         fun w : Sinf ↦ algebraMap K w.val.Completion x) := by
     funext x
     simp only [Prod.algebraMap_apply, Pi.algebraMap_def, Function.comp_apply,
       Homeomorph.coe_prodComm, Prod.swap_prod_mk]
-  have hK : DenseRange (algebraMap K (CompletionsProd (𝓞 K) K Sinf Sf)) := by
-    rw [hd, HomeomorphClass.comp_denseRange_iff]
-    exact GlobalNumberFields.weakApproximation_denseRange Sf Sinf
+  rw [hd, HomeomorphClass.comp_denseRange_iff]
+  exact GlobalNumberFields.weakApproximation_denseRange Sf Sinf
+
+/-- **Weak approximation for `𝔾ₐ`**, with respect to every finite set of places. -/
+theorem hasWeakApproximation_additiveGroup :
+    HasWeakApproximation R K (SymmetricAlgebra K K) Sinf Sf := by
   -- Under `𝔾ₐ(K_S) ≃ K_S`, the rational point corresponding to `a ∈ K` goes to the diagonal image
   -- of `a`.
-  have he : (⇑e ∘ completionsProdDiagonal (𝓞 K) K (SymmetricAlgebra K K) Sinf Sf) ∘
-      (AdditiveGroup.gaPointsMulEquiv.symm ∘ Multiplicative.ofAdd) =
-        Homeomorph.ofAdd ∘ algebraMap K (CompletionsProd (𝓞 K) K Sinf Sf) := by
-    funext a
-    -- `AlgHom.mapValue_apply` would unfold the naturality statement before it applies.
-    simp [e, completionsProdDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
-      -AlgHom.mapValue_apply]
-  -- Transfer along `e`, drop the bijection `K ≃ 𝔾ₐ(K)`, and rewrite by `he`.
-  rw [hasWeakApproximation_def, ← HomeomorphClass.comp_denseRange_iff e,
-    ← (AdditiveGroup.gaPointsMulEquiv.symm.surjective.comp
-      Multiplicative.ofAdd.surjective).denseRange_comp_iff, he,
-    HomeomorphClass.comp_denseRange_iff]
-  exact hK
+  refine (hasWeakApproximation_iff_denseRange_of_apply_eq
+    (AdditiveGroup.gaPointsContinuousMulEquiv K (CompletionsProd R K Sinf Sf))
+    (AdditiveGroup.gaPointsMulEquiv.symm.surjective.comp Multiplicative.ofAdd.surjective)
+    fun a ↦ ?_).2 ((HomeomorphClass.comp_denseRange_iff Homeomorph.ofAdd).2
+      (denseRange_algebraMap_completionsProd R K Sinf Sf))
+  -- `AlgHom.mapValue_apply` would unfold the naturality statement before it applies.
+  simp [completionsProdDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
+    -AlgHom.mapValue_apply]
 
 end TauCeti.AdelicPoints
