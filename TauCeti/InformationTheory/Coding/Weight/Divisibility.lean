@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.EuclideanDual
-public import Mathlib.InformationTheory.Hamming
+public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 public import Mathlib.Algebra.Field.ZMod
 
 /-!
 # Weight divisibility for ternary codes
 
 The self-dot-product of a ternary word is its Hamming weight modulo three. Consequently,
-every word in a Euclidean self-orthogonal ternary code has weight divisible by three.
+every word in a Euclidean self-orthogonal ternary code has weight divisible by three, and the weight
+distribution of such a code vanishes at all other weights.
 This supplies the weight constraint for self-dual codes such as the extended ternary Golay code.
 -/
 
@@ -46,5 +47,14 @@ theorem three_dvd_hammingNorm_of_isSelfOrthogonal {C : Submodule (ZMod 3) (ι �
     3 ∣ hammingNorm x :=
   (dotProduct_self_eq_zero_iff_three_dvd_hammingNorm x).mp
     (Submodule.isSelfOrthogonal_iff.mp hC x hx x hx)
+
+/-- A Euclidean self-orthogonal ternary code has no words of a weight that is not divisible by
+three. -/
+theorem _root_.Submodule.IsSelfOrthogonal.weightDistribution_eq_zero_of_not_three_dvd
+    {C : Submodule (ZMod 3) (ι → ZMod 3)} (hC : C.IsSelfOrthogonal) {w : ℕ} (hw : ¬ 3 ∣ w) :
+    (C : Set (ι → ZMod 3)).weightDistribution w = 0 := by
+  by_contra h
+  obtain ⟨x, hx, rfl⟩ := (Set.weightDistribution_ne_zero_iff (Set.toFinite _)).mp h
+  exact hw (three_dvd_hammingNorm_of_isSelfOrthogonal hC hx)
 
 end TauCeti
