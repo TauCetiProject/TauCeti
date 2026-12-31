@@ -18,7 +18,8 @@ of any sizes, the diagonal sum is additive under block sum, so it is an additive
 An additive map `f : R →+ M` into an abelian group with `f (a * b) = f (b * a)`, a *tracial* map,
 has this invariance (`Matrix.IsMurrayVonNeumannEquivalent.sum_map_eq`), so it induces the
 **trace pairing**
-`f_* : K₀(R) →+ M` on the projection `K₀`-group (`TauCeti.ProjectionKZero.tracePairing`), natural
+`f_* : K₀(R) →+ M` on the projection `K₀`-group (`TauCeti.ProjectionKZero.tracePairing`),
+restricting to the diagonal sum on `V(R)` (`TauCeti.ProjectionKZero.tracePairing_of`) and natural
 under star ring homomorphisms (`TauCeti.ProjectionKZero.tracePairing_comp_map`). Neither
 positivity nor linearity enters.
 
@@ -93,11 +94,19 @@ the unnormalized matrix trace `f_m(p) = ∑ i, f (p i i)`. -/
 def tracePairing (f : R →+ M) (hf : ∀ a b, f (a * b) = f (b * a)) : ProjectionKZero R →+ M :=
   GrothendieckAddGroup.lift (ProjectionMonoid.diagSumHom f fun h ↦ h.sum_map_eq f hf)
 
+/-- On the image of `V(R)`, the trace pairing restricts to the diagonal sum
+`TauCeti.ProjectionMonoid.diagSumHom`. -/
+theorem tracePairing_of (f : R →+ M) (hf : ∀ a b, f (a * b) = f (b * a))
+    (x : ProjectionMonoid R) :
+    tracePairing f hf (GrothendieckAddGroup.of x) =
+      ProjectionMonoid.diagSumHom f (fun h ↦ h.sum_map_eq f hf) x :=
+  GrothendieckAddGroup.lift_of _ _
+
 /-- The trace pairing sends the class of `p` to `∑ i, f (p i i)`. -/
 theorem tracePairing_of_mk (f : R →+ M) (hf : ∀ a b, f (a * b) = f (b * a)) {p : Matrix m m R}
     (hp : IsStarProjection p) :
     tracePairing f hf (GrothendieckAddGroup.of (ProjectionMonoid.mk p hp)) = ∑ i, f (p i i) :=
-  (GrothendieckAddGroup.lift_of _ _).trans (ProjectionMonoid.diagSumHom_mk _ _ hp)
+  (tracePairing_of f hf _).trans (ProjectionMonoid.diagSumHom_mk _ _ hp)
 
 /-- **Naturality.** For a star ring homomorphism `φ : R → S` and a tracial `f : S →+ M`, the
 pairing of `f ∘ φ` is the pairing of `f` composed with `φ_* : K₀(R) → K₀(S)`. -/
