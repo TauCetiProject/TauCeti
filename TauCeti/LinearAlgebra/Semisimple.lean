@@ -44,6 +44,11 @@ internal direct sum of its kernel and its range.
   `Module.End.isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple`: over a field, the
   semisimple endomorphisms are the locally finite endomorphisms that are semisimple on every
   finite-dimensional stable subspace.
+* `Module.End.IsSemisimple.map_ringHom`: over a perfect field, a ring homomorphism from the
+  endomorphism ring of a finite-dimensional space to another endomorphism ring preserves
+  semisimplicity if it is compatible with a field homomorphism.
+* `Module.End.isSemisimple_add_of_commute`: over a perfect field, the sum of two commuting
+  semisimple endomorphisms is semisimple.
 * `Module.End.IsSemisimple.isCompl_ker_range`: the kernel and the range of a semisimple
   endomorphism are complementary submodules.
 -/
@@ -202,6 +207,30 @@ theorem isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple :
     f.IsSemisimple ↔ f.IsLocallyFinite ⊥ ∧ f.IsFinitelySemisimple :=
   ⟨fun hf ↦ ⟨hf.isLocallyFinite, hf.isFinitelySemisimple⟩,
     fun h ↦ h.2.isSemisimple_of_isLocallyFinite h.1⟩
+
+/-- A ring homomorphism between endomorphism rings that carries scalars to scalars along a field
+homomorphism `σ : K →+* L` preserves semisimple endomorphisms, if the source is the endomorphism
+ring of a finite-dimensional space over a perfect field. -/
+theorem IsSemisimple.map_ringHom [PerfectField K] [FiniteDimensional K V] {L W : Type*} [Field L]
+    [AddCommGroup W] [Module L W] (hf : f.IsSemisimple) (σ : K →+* L) (φ : End K V →+* End L W)
+    (hφ : (algebraMap L (End L W)).comp σ = φ.comp (algebraMap K (End K V))) :
+    (φ f).IsSemisimple := by
+  have hp : (minpoly K f).Separable := PerfectField.separable_iff_squarefree.2 hf.minpoly_squarefree
+  refine isSemisimple_of_squarefree_aeval_eq_zero (hp.map (f := σ)).squarefree ?_
+  rw [← map_aeval_eq_aeval_map hφ, minpoly.aeval, map_zero]
+
+/-- The sum of two commuting semisimple endomorphisms over a perfect field is semisimple, in any
+dimension. Mathlib's `Module.End.IsSemisimple.add_of_commute` is the finite-dimensional case. -/
+theorem isSemisimple_add_of_commute [PerfectField K] {g : End K V} (hf : f.IsSemisimple)
+    (hg : g.IsSemisimple) (h : Commute f g) : (f + g).IsSemisimple := by
+  refine isSemisimple_of_forall_exists_isSemisimple_restrict fun v ↦ ?_
+  obtain ⟨N, hNf, hNg, hN, hv⟩ := IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute h
+    hf.isLocallyFinite hg.isLocallyFinite (Submodule.fg_span_singleton v)
+  have : FiniteDimensional K N := .of_fg hN
+  have hs : IsSemisimple (f.restrict hNf + g.restrict hNg) :=
+    (hf.restrict hNf).add_of_commute (LinearMap.restrict_commute h hNf hNg) (hg.restrict hNg)
+  exact ⟨N, fun x hx ↦ add_mem (hNf hx) (hNg hx),
+    (Submodule.span_singleton_le_iff_mem _ _).mp hv, hs⟩
 
 end Field
 

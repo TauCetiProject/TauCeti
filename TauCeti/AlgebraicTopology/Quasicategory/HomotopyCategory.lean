@@ -27,8 +27,9 @@ The comparison also describes the generators-and-relations homotopy category of 
 directly: every morphism between two vertices is the class of an edge
 (`SSet.HomotopyCategory.homMk_surjective`), two edges have the same class exactly when a
 `2`-simplex exhibits one as a composite of the identity and the other
-(`SSet.HomotopyCategory.homMk_eq_homMk_iff`), the class of an edge is the composite of the classes
-of two others exactly when a `2`-simplex exhibits it as their composite
+(`SSet.HomotopyCategory.homMk_eq_homMk_iff`), every isomorphism between two vertices is the class of
+an equivalence (`CategoryTheory.Iso.exists_isEquivalence_homMk_eq_hom`), the class of an edge is
+the composite of the classes of two others exactly when a `2`-simplex exhibits it as their composite
 (`SSet.HomotopyCategory.homMk_comp_homMk_eq_iff`), and two vertices are isomorphic exactly when an
 equivalence joins them (`SSet.HomotopyCategory.nonempty_iso_mk_iff`). Consequently a map into a
 quasicategory is essentially surjective on homotopy categories exactly when every vertex of the
@@ -49,7 +50,8 @@ image of a degenerate edge has invertible class
 (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
 edge `(a, b)` of a product has invertible class as soon as the images of `(a, σ₀ y₀)` and
 `(σ₀ x₁, b)` do, as it is their composite
-(`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_tensor`).
+(`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_tensor`). On morphisms, compatibility with
+composition is `SSet.mapHomotopyCategory_comp_map`.
 
 For an arbitrary simplicial-set map, `SSet.HomotopyCategory.edgeClass` represents the image of
 an edge with endpoints transported by equalities; its congruence and composition lemmas do not
@@ -339,14 +341,20 @@ lemma homMk_comp_homMk_eq_iff {z : X _⦋0⦌} (e : X.Edge x y) (f : X.Edge y z)
           (h.trans (toHomotopyCategory_map_homMk_toTruncated g).symm))))
   exact ⟨.ofTruncated h⟩
 
+/-- In a quasicategory, every isomorphism between two vertices in the homotopy category is the
+class of an equivalence. -/
+lemma _root_.CategoryTheory.Iso.exists_isEquivalence_homMk_eq_hom
+    (i : SSet.HomotopyCategory.mk x ≅ SSet.HomotopyCategory.mk y) :
+    ∃ e : X.Edge x y, e.IsEquivalence ∧ SSet.HomotopyCategory.homMk e = i.hom := by
+  obtain ⟨e, he⟩ := homMk_surjective i.hom
+  exact ⟨e, (Edge.isEquivalence_iff_isIso_homotopyCategoryHomMk e).2 (he ▸ inferInstance), he⟩
+
 /-- In a quasicategory, two vertices are isomorphic in the homotopy category exactly when an
 equivalence joins them. -/
 lemma nonempty_iso_mk_iff : Nonempty (mk x ≅ mk y) ↔ ∃ e : X.Edge x y, e.IsEquivalence := by
-  refine ⟨fun ⟨i⟩ ↦ ?_, fun ⟨e, he⟩ ↦ ?_⟩
-  · obtain ⟨e, he⟩ := homMk_surjective i.hom
-    exact ⟨e, (Edge.isEquivalence_iff_isIso_homotopyCategoryHomMk e).2 (he ▸ inferInstance)⟩
-  · have := (Edge.isEquivalence_iff_isIso_homotopyCategoryHomMk e).1 he
-    exact ⟨asIso (homMk e)⟩
+  refine ⟨fun ⟨i⟩ ↦ i.exists_isEquivalence_homMk_eq_hom.imp fun _ ↦ And.left, fun ⟨e, he⟩ ↦ ?_⟩
+  have := (Edge.isEquivalence_iff_isIso_homotopyCategoryHomMk e).1 he
+  exact ⟨asIso (homMk e)⟩
 
 end SSet.HomotopyCategory
 
@@ -443,6 +451,14 @@ composite of the induced functors. -/
 lemma mapHomotopyCategory_comp {X Y Z : SSet.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
     mapHomotopyCategory (f ≫ g) = mapHomotopyCategory f ⋙ mapHomotopyCategory g :=
   congrArg Cat.Hom.toFunctor (hoFunctor.map_comp f g)
+
+/-- The functor of homotopy categories induced by a composite of maps of simplicial sets, on
+morphisms. -/
+lemma mapHomotopyCategory_comp_map {X Y Z : SSet.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) {x y : X _⦋0⦌}
+    (φ : HomotopyCategory.mk x ⟶ HomotopyCategory.mk y) :
+    (mapHomotopyCategory (f ≫ g)).map φ =
+      (mapHomotopyCategory g).map ((mapHomotopyCategory f).map φ) :=
+  eq_of_heq (Functor.hcongr_hom (mapHomotopyCategory_comp f g) φ)
 
 /-- In a quasicategory, any two consecutive edges have a composite. -/
 lemma Edge.exists_compStruct {X : SSet.{u}} [Quasicategory X] {x y z : X _⦋0⦌} (e : X.Edge x y)

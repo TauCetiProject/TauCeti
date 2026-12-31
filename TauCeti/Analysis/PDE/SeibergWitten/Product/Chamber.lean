@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Topology
 /-!
 # The chamber of the zero perturbation on `(ℝ / pℤ) × Y` when `b₁(Y) = 1`
 
-Let `Y` be a closed connected oriented three-manifold with `b₁(Y) = 1`, and let `X = (ℝ / pℤ) × Y`,
+Let `Y` be a closed oriented three-manifold with `b₁(Y) = 1`, and let `X = (ℝ / pℤ) × Y`,
 with an arbitrary Riemannian metric. Then `b₂⁺(X) = 1`
 (`TauCeti.deRhamCohomology.sigPos_intersectionForm_addCircle_prod`), so the Seiberg–Witten
 invariants of `X` depend on a chamber. This file determines the chamber of the perturbations near
@@ -98,7 +98,7 @@ namespace TauCeti.SeibergWitten
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H Y] [T2Space Y] [CompactSpace Y]
-  [ConnectedSpace Y] [IsManifold I ∞ Y] [ChartedSpace E Y]
+  [IsManifold I ∞ Y] [ChartedSpace E Y]
   {p : ℝ} [Fact (0 < p)] [ChartedSpace (ℝ × E) (AddCircle p × Y)]
   {G : Type} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
@@ -129,7 +129,6 @@ private theorem singularCupPairing_two_smul_sub_snd_addCircle_prod
         ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE) e
         (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
           (TopCat.of Y)) 2 v) := by
-  have : PathConnectedSpace Y := I.pathConnectedSpace Y
   have hY : finrank ℝ E = 3 := by
     rw [finrank_prod, finrank_self] at hE
     omega
@@ -172,7 +171,6 @@ theorem integralTopForm_wedge_curvaturePairing_mpullback_snd_eq_addCircle_prod
         ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE) e
         (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
           (TopCat.of Y)) 2 v) : ℤ)) := by
-  have : PathConnectedSpace Y := I.pathConnectedSpace Y
   have hF := fun z ↦
     hA.closedFormHomologyPeriod_neg_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight hβ χ z
   rw [hl] at hF
@@ -187,7 +185,7 @@ theorem integralTopForm_wedge_curvaturePairing_mpullback_snd_eq_addCircle_prod
   push_cast
   ring
 
-omit [ConnectedSpace Y] [ChartedSpace E Y] [ChartedSpace (ℝ × E) (AddCircle p × Y)] in
+omit [ChartedSpace E Y] [ChartedSpace (ℝ × E) (AddCircle p × Y)] in
 /-- The square of a two-form pulled back from the three-manifold `Y` has integral zero. -/
 private theorem integralTopForm_wedge_self_mpullback_snd_eq_zero_addCircle_prod
     (o : Manifold.Orientation I Y (Fin 3)) (ζ : closedForms I Y 2) :
@@ -207,7 +205,7 @@ variable [RiemannianBundle (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ)
   [IsContMDiffRiemannianBundle (𝓘(ℝ).prod I) ∞ (ℝ × E)
     (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ).prod I) x)]
 
-/-- **The chamber of a small perturbation when `d(e) ≥ 0`.** Let `Y` be a closed connected
+/-- **The chamber of a small perturbation when `d(e) ≥ 0`.** Let `Y` be a closed
 three-manifold with `b₁(Y) = 1`, oriented by `o`, and let `X = (ℝ / pℤ) × Y` carry any Riemannian
 metric. Let `F` be the real curvature form of a connection on a line bundle of class `2e - κ`, with
 `κ` pulled back from `Y`, and suppose `d(e) = ⟨e ⌣ e - κ ⌣ e, [X]⟩ ≥ 0`. Let `ζ` be a closed
@@ -329,7 +327,7 @@ theorem sign_integralTopForm_inner_curvaturePairing_sub_addCircle_prod_of_lt
   exact h (integralTopForm_wedge_self_mpullback_snd_eq_zero_addCircle_prod o ζ).ge hγ hγζ
     (hη.trans_eq hF.symm)
 
-/-- **The chamber of the zero perturbation.** Let `Y` be a closed connected oriented three-manifold
+/-- **The chamber of the zero perturbation.** Let `Y` be a closed oriented three-manifold
 with `b₁(Y) = 1`, and let `X = (ℝ / pℤ) × Y` carry any Riemannian metric. Let `e` be a label with
 `d(e) ≥ 0`, let `ζ` be a closed two-form on `Y` whose periods are the values of `v`, and suppose
 that `c = ⟨e ⌣ pr₂^* v, [X]⟩` is not zero. Then there is an `ε > 0` such that for every perturbation

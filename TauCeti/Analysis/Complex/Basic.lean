@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -115,9 +116,7 @@ The canonical embedding of an `RCLike` field into `ℂ` is bundled as
 `TauCeti.toComplexStarAlgHom`, so real star-algebra constructions can be transported to `ℂ`.
 
 Dividing by a natural number does not increase the norm, so `‖(a z + b) / M‖ ≤ ‖a‖ C + ‖b‖`
-whenever `‖z‖ ≤ C` (`Complex.norm_mul_add_div_natCast_le`). If `s + β` vanishes for no natural
-number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
-(`Complex.exists_pos_mul_le_norm_natCast_add`).
+whenever `‖z‖ ≤ C` (`Complex.norm_mul_add_div_natCast_le`).
 
 The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
@@ -140,7 +139,9 @@ same absolute value compare in norm as their imaginary parts compare in absolute
 point `z` of the closed upper half-plane does not decrease the norm
 (`Complex.norm_le_norm_add_ofReal_mul_I`), and every point `z + s * I` of the vertical line
 through such a `z` has norm at least `(‖z‖ + s) / 2`
-(`Complex.norm_add_div_two_le_norm_add_ofReal_mul_I`).
+(`Complex.norm_add_div_two_le_norm_add_ofReal_mul_I`). For any `z` and a vertical shift leading away
+from the real axis, `0 ≤ s * z.im`, one has `s ^ 2 + ‖z‖ ^ 2 ≤ ‖z + s * I‖ ^ 2`
+(`Complex.sq_add_sq_norm_le_sq_norm_add_ofReal_mul_I`).
 
 The difference of the real parts of two points is at most their distance
 (`Complex.re_sub_re_le_dist`), their squared distance is the sum of the squares of the differences
@@ -159,6 +160,8 @@ are the `a + r * (b - a)` with `r` real (`Complex.mem_affineSpan_pair_iff`).
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
 half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η` (`Complex.one_sub_le_norm_one_add`).
+For real `t ≥ 0` and `β ≠ 0` with `0 ≤ β.re`, shifting both terms of a quotient gives
+`‖(α + t) / (β + t)‖ ≤ ‖α / β‖ + 1` (`Complex.norm_add_ofReal_div_add_ofReal_le`).
 
 For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); hence for real `x` with
 `‖y‖ < x` the segment `x + t y`, `t ∈ [0, 1]`, from `x` to `x + y` lies in the open right
@@ -167,8 +170,9 @@ half-plane and in the slit plane (`Complex.re_ofReal_add_mul_pos`,
 
 At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 (`Complex.one_le_norm_sub_one`), so `s ≠ 1` (`Complex.ne_one_of_one_le_abs_im`) and
-`‖(s - 1)⁻¹‖ ≤ 1` (`Complex.norm_inv_sub_one_le_one`). For real `1 ≤ r`,
-`‖(r : ℂ) - 1‖ = r - 1` (`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
+`‖(s - 1)⁻¹‖ ≤ 1` (`Complex.norm_inv_sub_one_le_one`). For real `x`,
+`‖(x : ℂ) - 1‖ = |x - 1|` (`Complex.norm_ofReal_sub_one_eq_abs`), which is `x - 1` for `1 ≤ x`
+(`Complex.norm_ofReal_sub_one`). For real `0 ≤ c ≤ 2`, the point `c` lies
 in the closed unit disc about `1` (`Complex.norm_one_sub_ofReal_le_one`), so every point is at most
 `1` farther from `c` than from `1` (`Complex.norm_sub_ofReal_le_norm_sub_one_add_one`).
 For real `η > 0`, the point `1 - η μ` lies in the open unit disc exactly when
@@ -204,6 +208,12 @@ point is one.
 -/
 
 public section
+
+/-- The complex denominator `x² - 1` does not vanish on the real ray `x > 1`. -/
+theorem Complex.ofReal_sq_sub_one_ne_zero_of_one_lt {x : ℝ} (hx : 1 < x) :
+    (x : ℂ) ^ 2 - 1 ≠ 0 := by
+  have h : 1 < x ^ 2 := by nlinarith
+  exact_mod_cast sub_ne_zero.mpr h.ne'
 
 open scoped ComplexConjugate
 
@@ -592,6 +602,22 @@ end Multiset
 
 namespace Complex
 
+/-- Membership in both open disks of radius `r` with conjugate centres `a ± b i` is
+determined by the larger vertical distance `|Im z| + |b|`. -/
+theorem norm_sub_add_mul_I_lt_and_norm_sub_sub_mul_I_lt_iff {z : ℂ} {a b r : ℝ} (hr : 0 ≤ r) :
+    (‖z - (a + b * I)‖ < r ∧ ‖z - (a - b * I)‖ < r) ↔
+      (z.re - a) ^ 2 + (|z.im| + |b|) ^ 2 < r ^ 2 := by
+  simp only [← sq_lt_sq₀ (norm_nonneg _) hr, Complex.sq_norm, normSq_apply, sub_re, add_re,
+    sub_im, add_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im, mul_zero,
+    mul_one, add_zero, sub_zero, zero_add, zero_sub, sub_neg_eq_add, ← sq]
+  rw [add_sq |z.im|, sq_abs, sq_abs, mul_assoc, ← abs_mul]
+  rcases abs_cases (z.im * b) with ⟨h, hs⟩ | ⟨h, hs⟩ <;> rw [h] <;>
+    constructor <;> intro H
+  · linarith [H.2]
+  · constructor <;> linarith
+  · linarith [H.1]
+  · constructor <;> linarith
+
 /-- Real arguments approaching `a` from above approach its complex image through a punctured
 neighborhood. -/
 theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :
@@ -890,32 +916,6 @@ theorem neg_ofReal_add_mul_I (x y : ℝ) :
     -((x : ℂ) + (y : ℂ) * I) = ((-x : ℝ) : ℂ) + ((-y : ℝ) : ℂ) * I := by
   rw [ofReal_neg, ofReal_neg, neg_add, neg_mul]
 
-/-- If `s + β` never vanishes for natural numbers `s ≥ 1`, then `‖s + β‖` is bounded below by a
-positive multiple of `s` for all `s ≥ 1`. -/
-theorem exists_pos_mul_le_norm_natCast_add {β : ℂ} (hβ : ∀ s : ℕ, 1 ≤ s → (s : ℂ) + β ≠ 0) :
-    ∃ c > 0, ∀ s : ℕ, 1 ≤ s → c * s ≤ ‖(s : ℂ) + β‖ := by
-  -- beyond `N` the bound `c = 1/2` holds; below it, take the least ratio `‖s + β‖ / s`
-  set N := ⌈2 * ‖β‖⌉₊ + 1
-  obtain ⟨s₀, hs₀, hmin⟩ := (Finset.Icc 1 N).exists_min_image (fun s : ℕ ↦ ‖(s : ℂ) + β‖ / s)
-    ⟨1, Finset.mem_Icc.2 ⟨le_rfl, by omega⟩⟩
-  have hs₀1 : (0 : ℝ) < s₀ := by exact_mod_cast (Finset.mem_Icc.1 hs₀).1
-  have hpos : 0 < ‖(s₀ : ℂ) + β‖ / s₀ :=
-    div_pos (norm_pos_iff.2 (hβ s₀ (Finset.mem_Icc.1 hs₀).1)) hs₀1
-  refine ⟨min (1 / 2) (‖(s₀ : ℂ) + β‖ / s₀), lt_min (by norm_num) hpos, fun s hs ↦ ?_⟩
-  have hs' : (0 : ℝ) < s := by exact_mod_cast hs
-  by_cases hsN : s ≤ N
-  · calc min (1 / 2) (‖(s₀ : ℂ) + β‖ / s₀) * s ≤ (‖(s : ℂ) + β‖ / s) * s := by
-          gcongr
-          exact (min_le_right _ _).trans (hmin s (Finset.mem_Icc.2 ⟨hs, hsN⟩))
-      _ = ‖(s : ℂ) + β‖ := div_mul_cancel₀ _ hs'.ne'
-  · have hceil : 2 * ‖β‖ ≤ s := (Nat.le_ceil _).trans (by exact_mod_cast (by omega : _ ≤ s))
-    have htri : (s : ℝ) ≤ ‖(s : ℂ) + β‖ + ‖β‖ := by
-      simpa using norm_sub_le ((s : ℂ) + β) β
-    calc min (1 / 2) (‖(s₀ : ℂ) + β‖ / s₀) * s ≤ 1 / 2 * s := by
-          gcongr
-          exact min_le_left _ _
-      _ ≤ ‖(s : ℂ) + β‖ := by linarith
-
 /-- The real coordinates `equivRealProdCLM` do not increase distances, so they map the disc of
 radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`. -/
 theorem dist_equivRealProdCLM_le (y : ℂ) (z₀ : ℝ × ℝ) :
@@ -1005,6 +1005,22 @@ theorem norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq (z : ℂ) {w : ℂ} (h : 
   rw [← sq_abs z.re, h, sq_abs] at hz
   constructor <;> intro <;> linarith
 
+/-- Shifting both terms of a quotient by a nonnegative real increases its norm by at most
+one when the denominator is nonzero and lies in the closed right half-plane. -/
+theorem norm_add_ofReal_div_add_ofReal_le (α : ℂ) {β : ℂ} (hβ : β ≠ 0)
+    (hre : 0 ≤ β.re) {t : ℝ} (ht : 0 ≤ t) : ‖(α + t) / (β + t)‖ ≤ ‖α / β‖ + 1 := by
+  have h₁ : ‖β‖ ≤ ‖β + t‖ := by
+    apply norm_le_norm_of_im_eq_of_abs_re_le β (by simp)
+    rw [add_re, ofReal_re, abs_of_nonneg hre]
+    exact (le_add_of_nonneg_right ht).trans (le_abs_self _)
+  have h₂ : t ≤ ‖β + t‖ := le_trans (by simpa using hre) (re_le_norm _)
+  have h₀ : 0 < ‖β‖ := norm_pos_iff.2 hβ
+  rw [norm_div, div_le_iff₀ (h₀.trans_le h₁)]
+  calc ‖α + t‖ ≤ ‖α / β‖ * ‖β‖ + t := by
+        rw [← norm_mul, div_mul_cancel₀ _ hβ]
+        exact (norm_add_le _ _).trans_eq (by rw [norm_real, Real.norm_of_nonneg ht])
+    _ ≤ (‖α / β‖ + 1) * ‖β + t‖ := by rw [add_one_mul]; gcongr
+
 /-- For `z` in the closed upper half-plane, every point `z + s * I` (`s ≥ 0`) of the vertical ray
 going upward from `z` is at least as far from the origin as `z`. -/
 theorem norm_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) {s : ℝ} (hs : 0 ≤ s) :
@@ -1012,6 +1028,15 @@ theorem norm_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) {s : ℝ} (hs 
   have him : (z + (s : ℂ) * I).im = z.im + s := by simp
   exact (norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq z (by simp)).2
     (abs_le_abs (by linarith) (by linarith))
+
+/-- For a vertical shift `s * I` leading away from the real axis, `0 ≤ s * z.im`, the squared
+distance of `z + s * I` from the origin is at least `s ^ 2 + ‖z‖ ^ 2`. -/
+theorem sq_add_sq_norm_le_sq_norm_add_ofReal_mul_I (z : ℂ) {s : ℝ} (hs : 0 ≤ s * z.im) :
+    s ^ 2 + ‖z‖ ^ 2 ≤ ‖z + (s : ℂ) * I‖ ^ 2 := by
+  have hre : (z + (s : ℂ) * I).re = z.re := by simp
+  have him : (z + (s : ℂ) * I).im = z.im + s := by simp
+  rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply, hre, him]
+  linarith
 
 /-- For `z` in the closed upper half-plane and every real `s`, the point `z + s * I` of the
 vertical line through `z` is at distance at least `(‖z‖ + s) / 2` from the origin. -/
@@ -1054,9 +1079,13 @@ theorem norm_inv_sub_one_le_one {s : ℂ} (ht : 1 ≤ |s.im|) : ‖(s - 1)⁻¹�
   rw [norm_inv]
   exact inv_le_one_of_one_le₀ (one_le_norm_sub_one ht)
 
+/-- The distance from a real number to `1`, computed in `ℂ`, is `|x - 1|`. -/
+theorem norm_ofReal_sub_one_eq_abs (x : ℝ) : ‖(x : ℂ) - 1‖ = |x - 1| := by
+  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_eq_abs]
+
 /-- For real `1 ≤ r`, the norm of `(r : ℂ) - 1` is `r - 1`. -/
 theorem norm_ofReal_sub_one {r : ℝ} (h : 1 ≤ r) : ‖(r : ℂ) - 1‖ = r - 1 := by
-  rw [← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonneg (sub_nonneg.mpr h)]
+  rw [norm_ofReal_sub_one_eq_abs, abs_of_nonneg (sub_nonneg.2 h)]
 
 /-- For `0 ≤ c ≤ 2`, the real point `c` lies in the closed unit disc about `1`. -/
 theorem norm_one_sub_ofReal_le_one {c : ℝ} (hc₀ : 0 ≤ c) (hc₂ : c ≤ 2) : ‖(1 : ℂ) - c‖ ≤ 1 := by

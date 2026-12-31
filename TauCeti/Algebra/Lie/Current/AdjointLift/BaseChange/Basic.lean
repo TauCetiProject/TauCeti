@@ -233,21 +233,18 @@ theorem cancelBaseChange_baseChangeLoopLogDeriv_mapValue {T : Type*} [CommRing T
     (relativeLaurentSeriesDerivation_mapAlgHom _) g).symm
 
 /-- **Naturality of the central correction in the coefficients**:
-`Res Φ(dlog φ(g), Ad φ(g) φ(z)) = φ(Res Φ(dlog g, Ad g z))` for the extensions of a current `z`. -/
+`Res Φ(dlog φ(g), φ(z)) = φ(Res Φ(dlog g, z))` for the currents given by `z ∈ S ⊗[R] 𝔤((t))`. -/
 theorem residueProductPairing_baseChangeLoopLogDeriv_mapValue {T : Type*} [CommRing T]
     [Algebra R T] (φ : S →ₐ[R] T) (Φ : LinearMap.BilinForm R 𝔤) (g : WithConv (H →ₐ[R] S⸨X⸩))
     (z : S ⊗[R] currentAlgebra R 𝔤) :
     residueProductPairing T (T ⊗[R] 𝔤) (Φ.baseChange T)
         (baseChangeLoopLogDeriv R H T (AlgHom.mapValue (HahnSeries.mapAlgHom φ) g))
-        (baseChangeLoopAdjoint R H T (AlgHom.mapValue (HahnSeries.mapAlgHom φ) g)
-          (baseChangeHom R T 𝔤 (φ.toLinearMap.rTensor _ z))) =
+        (baseChangeHom R T 𝔤 (φ.toLinearMap.rTensor _ z)) =
       φ (residueProductPairing S (S ⊗[R] 𝔤) (Φ.baseChange S) (baseChangeLoopLogDeriv R H S g)
-        (baseChangeLoopAdjoint R H S g (baseChangeHom R S 𝔤 z))) := by
+        (baseChangeHom R S 𝔤 z)) := by
   rw [residueProductPairing_baseChange, residueProductPairing_baseChange,
-    cancelBaseChange_baseChangeLoopLogDeriv_mapValue, cancelBaseChange_baseChangeLoopAdjoint,
-    cancelBaseChange_baseChangeHom_rTensor, ← Derivation.rTensor_adjointLieAut,
-    LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom,
-    cancelBaseChange_baseChangeLoopAdjoint]
+    cancelBaseChange_baseChangeLoopLogDeriv_mapValue, cancelBaseChange_baseChangeHom_rTensor,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom]
 
 /-! ### The group functor of the loops preserving a form -/
 

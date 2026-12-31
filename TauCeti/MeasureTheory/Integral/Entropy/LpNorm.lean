@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+public import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Analysis.Calculus.ParametricIntegral.Rpow
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv

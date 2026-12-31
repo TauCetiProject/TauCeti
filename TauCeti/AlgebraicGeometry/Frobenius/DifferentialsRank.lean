@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Frobenius.Smooth
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Pushforward
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
 
 /-!
 # Rank of the Frobenius pushforward of relative differential forms
@@ -50,9 +51,8 @@ theorem rank_pushforward_relativeFrobenius_exteriorPower_apply
       d.choose q * p ^ d := by
   have := SmoothOfRelativeDimension.smooth d π
   dsimp only
-  rw [FiniteLocallyFreeSheaf.rank_pushforward_apply _ _ y (n := d.choose q) (fun x _ ↦ by
-      rw [FiniteLocallyFreeSheaf.rank_exteriorPower_apply,
-        π.rank_relativeDifferentialsBundle_apply d x]),
+  rw [FiniteLocallyFreeSheaf.rank_pushforward_apply _ _ y (n := d.choose q) (fun x _ ↦
+      π.rank_exteriorPower_relativeDifferentialsBundle_apply d q x),
     π.finrank_relativeFrobenius_of_smoothOfRelativeDimension hS d]
 
 /-- For `π : X ⟶ S` smooth of relative dimension `d` over an `𝔽_p`-scheme `S`, the pushforward of
@@ -79,9 +79,8 @@ theorem rank_pushforward_iterateRelativeFrobenius_exteriorPower_apply
       d.choose q * p ^ (d * n) := by
   have := SmoothOfRelativeDimension.smooth d π
   dsimp only
-  rw [FiniteLocallyFreeSheaf.rank_pushforward_apply _ _ y (n := d.choose q) (fun x _ ↦ by
-      rw [FiniteLocallyFreeSheaf.rank_exteriorPower_apply,
-        π.rank_relativeDifferentialsBundle_apply d x]),
+  rw [FiniteLocallyFreeSheaf.rank_pushforward_apply _ _ y (n := d.choose q) (fun x _ ↦
+      π.rank_exteriorPower_relativeDifferentialsBundle_apply d q x),
     π.finrank_iterateRelativeFrobenius_of_smoothOfRelativeDimension p hS n d]
 
 end AlgebraicGeometry.Scheme.Hom

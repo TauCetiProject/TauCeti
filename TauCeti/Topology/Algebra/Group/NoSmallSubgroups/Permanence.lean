@@ -65,7 +65,8 @@ theorem hasNoSmallSubgroups_iff_of_quotient (N : Subgroup G) [N.Normal]
     HasNoSmallSubgroups N ↔ HasNoSmallSubgroups G := by
   apply N.hasNoSmallSubgroups_iff_of_forall_le
   simpa using
-    (QuotientTopGroup.mk N).exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups h
+    (QuotientGroup.mk' N).exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups
+      QuotientGroup.continuous_mk.continuousAt h
 
 end Subgroup
 

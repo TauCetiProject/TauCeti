@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.SelfDual
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Basic
 
 /-!
 # The internal product of the symmetric functions and the Kronecker coefficients
@@ -23,12 +23,18 @@ different degrees is `0`, and in degree `n` it is a product on `Λⁿ`
 coassociative, and `ω (f ∗ g) = (ω f) ∗ g`, as `(id ⊗ ω) ∘ δ = δ ∘ ω`. Changing the coefficients
 commutes with the internal product.
 
+The internal product distributes over the ordinary product along the comultiplication: if
+`Δ z = ∑ᵢ z₁ᵢ ⊗ z₂ᵢ`, then `(x y) ∗ z = ∑ᵢ (x ∗ z₁ᵢ) (y ∗ z₂ᵢ)`. This is dual to the distributivity
+of `δ` over `Δ` (`TauCeti.SymmetricFunction.rTensor_comul_internalComul`), as `Δ` is dual to the
+ordinary product. For `u` homogeneous of degree `n`, expanding `Δ z` in the Schur basis of its first
+factor gives `(u x) ∗ z = ∑_(μ ⊢ n) (u ∗ s_μ) (x ∗ s_μ^⊥ z)`, with `s_μ^⊥` the skewing operator.
+
 The **Kronecker coefficients** are the integers `g(μ, ν, ρ) = ⟨s_μ ∗ s_ν, s_ρ⟩` for partitions of
 the same `n` (`Nat.Partition.kroneckerCoeff`), the structure constants of the internal product in
 the Schur basis. They are symmetric in their first two arguments and `g(μᵗ, νᵗ, ρ) = g(μ, ν, ρ)`.
 The results that rest on the orthogonality of the power sums, among them the symmetry of
 `⟨f ∗ g, h⟩` in its three arguments, the unit `hₙ` and the values of the Kronecker coefficients,
-are in `TauCeti.RepresentationTheory.Symmetric.Stable.Kronecker`.
+are in `TauCeti.RepresentationTheory.Symmetric.Stable.Kronecker.Basic`.
 
 ## Main definitions
 
@@ -42,6 +48,11 @@ are in `TauCeti.RepresentationTheory.Symmetric.Stable.Kronecker`.
   `TauCeti.SymmetricFunction.eq_internalMul_iff`: this characterizes `f ∗ g`.
 * `TauCeti.SymmetricFunction.internalMul_comm`: `f ∗ g = g ∗ f`.
 * `TauCeti.SymmetricFunction.internalMul_assoc`: `(f ∗ g) ∗ h = f ∗ (g ∗ h)`.
+* `TauCeti.SymmetricFunction.internalMul_mul_left`,
+  `TauCeti.SymmetricFunction.internalMul_mul_right`: `(x y) ∗ z = ∑ᵢ (x ∗ z₁ᵢ) (y ∗ z₂ᵢ)` for
+  `Δ z = ∑ᵢ z₁ᵢ ⊗ z₂ᵢ`, and the same in the second factor;
+  `TauCeti.SymmetricFunction.internalMul_of_mul`:
+  `(u x) ∗ z = ∑_(μ ⊢ n) (u ∗ s_μ) (x ∗ s_μ^⊥ z)` for `u` of degree `n`.
 * `TauCeti.SymmetricFunction.internalMul_of_of_of_ne`: the internal product of symmetric functions
   of different degrees is `0`; `TauCeti.SymmetricFunction.of_stableInternalMul`: in degree `n` it
   is the internal product on `Λⁿ`.
@@ -68,6 +79,8 @@ coefficient of `x^a y^b`.
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 7: the internal product (7.12) and the Kronecker coefficients; Example 7.
+* D. E. Littlewood, *The Kronecker product of symmetric group representations*, Journal of the
+  London Mathematical Society 31 (1956): the internal product with an ordinary product.
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, Exercise 2.9.4 and Remark 2.9.5.
 -/
 
@@ -226,6 +239,98 @@ theorem omega_internalMul (x y : SymmetricFunction R) :
 theorem internalMul_omega_omega (x y : SymmetricFunction R) :
     internalMul R (omega R x) (omega R y) = internalMul R x y := by
   rw [← omega_internalMul, ← omega_internalMul_right, omega_omega]
+
+/-! ### The internal product with an ordinary product -/
+
+/-- Pairing `(x y) ⊗ z` with a tensor `t` is pairing `(x ⊗ y) ⊗ z` with `(Δ ⊗ id) t`. -/
+private theorem tmul_hallInner_mul_tmul (x y z : SymmetricFunction R)
+    (t : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    (hallInner R).tmul (hallInner R) ((x * y) ⊗ₜ z) t =
+      LinearMap.BilinForm.tmul ((hallInner R).tmul (hallInner R)) (hallInner R) ((x ⊗ₜ y) ⊗ₜ z)
+        ((Coalgebra.comul (R := R) (A := SymmetricFunction R)).rTensor _ t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a b => simp [hallInner_mul]
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
+/-- Pairing `(x ⊗ y) ⊗ z` with the tensor obtained from `s ⊗ u` by multiplying the second factors
+is pairing `x ⊗ z₁` with `s` and `y ⊗ z₂` with `u`, summed over `Δ z = ∑ z₁ ⊗ z₂`. -/
+private theorem tmul_hallInner_lTensor_mul' {ι : Type*} {z : SymmetricFunction R}
+    (𝓡 : Coalgebra.Repr R z ι) (x y : SymmetricFunction R)
+    (s u : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    LinearMap.BilinForm.tmul ((hallInner R).tmul (hallInner R)) (hallInner R) ((x ⊗ₜ y) ⊗ₜ z)
+        ((LinearMap.mul' R (SymmetricFunction R)).lTensor _
+          (TensorProduct.tensorTensorTensorComm R _ _ _ _ (s ⊗ₜ u))) =
+      ∑ i ∈ 𝓡.index, (hallInner R).tmul (hallInner R) (x ⊗ₜ 𝓡.left i) s *
+        (hallInner R).tmul (hallInner R) (y ⊗ₜ 𝓡.right i) u := by
+  induction s using TensorProduct.inductionOn with
+  | add s s' hs hs' =>
+    simp only [TensorProduct.add_tmul, map_add, hs, hs', add_mul, Finset.sum_add_distrib]
+  | tmul a b =>
+    induction u using TensorProduct.inductionOn with
+    | add u u' hu hu' =>
+      simp only [TensorProduct.tmul_add, map_add, hu, hu', mul_add, Finset.sum_add_distrib]
+    | tmul c d =>
+      have hz : hallInner R z (b * d) =
+          ∑ i ∈ 𝓡.index, hallInner R (𝓡.left i) b * hallInner R (𝓡.right i) d := by
+        rw [hallInner_comm, hallInner_mul, ← 𝓡.eq, map_sum]
+        simp [hallInner_comm b, hallInner_comm d, mul_comm]
+      simp only [TensorProduct.tensorTensorTensorComm_tmul, LinearMap.lTensor_tmul,
+        LinearMap.mul'_apply, LinearMap.BilinForm.tensorDistrib_tmul, hz, smul_eq_mul,
+        Finset.sum_mul]
+      exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- **The internal product distributes over the ordinary product along the comultiplication**: if
+`Δ z = ∑ᵢ z₁ᵢ ⊗ z₂ᵢ`, then `(x y) ∗ z = ∑ᵢ (x ∗ z₁ᵢ) (y ∗ z₂ᵢ)`. It is dual to the distributivity of
+the internal coproduct over the comultiplication. -/
+theorem internalMul_mul_left {ι : Type*} (x y : SymmetricFunction R) {z : SymmetricFunction R}
+    (𝓡 : Coalgebra.Repr R z ι) :
+    internalMul R (x * y) z =
+      ∑ i ∈ 𝓡.index, internalMul R x (𝓡.left i) * internalMul R y (𝓡.right i) := by
+  refine (eq_internalMul_iff.2 fun w => ?_).symm
+  rw [tmul_hallInner_mul_tmul, rTensor_comul_internalComul, map_sum, LinearMap.sum_apply]
+  simp only [hallInner_mul]
+  generalize Coalgebra.comul (R := R) w = t
+  induction t using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [TensorProduct.map_tmul, tmul_hallInner_lTensor_mul' 𝓡]
+    simp only [LinearMap.BilinForm.tensorDistrib_tmul, hallInner_internalMul,
+      AlgHom.toLinearMap_apply, smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+  | add t t' ht ht' => simp only [map_add, Finset.sum_add_distrib, ht, ht']
+
+/-- **The internal product distributes over the ordinary product along the comultiplication**, in
+the second factor: if `Δ x = ∑ᵢ x₁ᵢ ⊗ x₂ᵢ`, then `x ∗ (y z) = ∑ᵢ (x₁ᵢ ∗ y) (x₂ᵢ ∗ z)`. -/
+theorem internalMul_mul_right {ι : Type*} (y z : SymmetricFunction R) {x : SymmetricFunction R}
+    (𝓡 : Coalgebra.Repr R x ι) :
+    internalMul R x (y * z) =
+      ∑ i ∈ 𝓡.index, internalMul R (𝓡.left i) y * internalMul R (𝓡.right i) z := by
+  simp only [internalMul_comm x, internalMul_mul_left _ _ 𝓡, internalMul_comm y, internalMul_comm z]
+
+/-- **The internal product with a product whose first factor is homogeneous**: for `u` of degree
+`n`, `(u x) ∗ y = ∑_μ (u ∗ s_μ) (x ∗ s_μ^⊥ y)`, the sum over the partitions `μ` of `n`, where
+`s_μ^⊥` is the skewing operator of `s_μ`. -/
+theorem internalMul_of_mul {n : ℕ} (u : stableSymmetricSubmodule R n)
+    (x y : SymmetricFunction R) :
+    internalMul R (of _ n u * x) y = ∑ μ : n.Partition,
+      internalMul R (of _ n u) (of _ n (stableSchur R μ)) *
+        internalMul R x (skew R (of _ n (stableSchur R μ)) y) := by
+  obtain ⟨N, hN⟩ := exists_forall_skew_of_eq_zero y
+  -- Expand `Δ y` in the Schur basis of its first factor, up to a degree `N` where `s_κ^⊥ y`
+  -- vanishes; the term `u ∗ s_κ` vanishes unless `κ` is a partition of `n`.
+  let 𝓡 : Coalgebra.Repr R y (Σ k : ℕ, k.Partition) :=
+    { index := (Finset.range (max N (n + 1))).sigma fun _ => Finset.univ
+      left := schurBasis R
+      right := fun μ => skew R (schurBasis R μ) y
+      eq := (comul_eq_sum_tmul_skew hallInner_schurBasis y fun ⟨k, κ⟩ hk => by
+        have hNk : max N (n + 1) ≤ k := by
+          simpa only [Finset.mem_sigma, Finset.mem_range, Finset.mem_univ, and_true, not_lt]
+            using hk
+        rw [schurBasis_apply]
+        exact hN k (le_of_max_le_left hNk) _).symm }
+  rw [internalMul_mul_left _ _ 𝓡, Finset.sum_sigma, Finset.sum_eq_single_of_mem n
+    (Finset.mem_range.mpr (Nat.lt_of_succ_le (le_max_right _ _)))]
+  · simp [𝓡]
+  · exact fun k _ hk => Finset.sum_eq_zero fun κ _ => by simp [𝓡, hk.symm]
 
 /-! ### Changing the coefficients -/
 

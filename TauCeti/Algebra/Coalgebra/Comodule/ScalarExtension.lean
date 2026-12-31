@@ -8,10 +8,11 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
 
 import Mathlib.CategoryTheory.EqToHom
-import TauCeti.LinearAlgebra.LinearMap.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Scalar extension of comodules
@@ -34,6 +35,8 @@ No finiteness or bialgebra structure is needed for either construction.
 
 * `TauCeti.ComoduleCat.scalarExtensionFunctor`: scalar extension of underlying semimodules.
 * `TauCeti.ComoduleCat.baseChange`: scalar extension of comodules and their coefficient coalgebra.
+* `TauCeti.ComoduleCat.baseChangeCompCorestrictIso`: scalar extension commutes with corestriction,
+  also after identifying the scalar extensions of the coalgebras with given coalgebras over `A`.
 * `TauCeti.ComoduleCat.faithful_baseChange`: scalar extension along a faithfully flat algebra is a
   faithful functor.
 -/
@@ -45,7 +48,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v w x
+universe u v w x y v' y'
 
 variable (R : Type u) [CommSemiring R]
 variable (C : Type v) [AddCommMonoid C] [Module R C] [Coalgebra R C]
@@ -155,6 +158,72 @@ theorem baseChange_comp_forget₂ :
 
 end CommSemiring
 
+section Corestrict
+
+variable {R C} {D : Type y} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+  (A : Type x) [CommSemiring A] [Algebra R A]
+  {C' : Type v'} [AddCommMonoid C'] [Module A C'] [Coalgebra A C']
+  {D' : Type y'} [AddCommMonoid D'] [Module A D'] [Coalgebra A D']
+
+/-- In the situation of `baseChangeCompCorestrictIso`, the two coactions on `A ⊗ M` agree. -/
+private theorem coact_baseChange_corestrict (f : C →ₗc[R] D) (eC : A ⊗[R] C →ₗc[A] C')
+    (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
+    (M : ComoduleCat.{u, v, w} R C) :
+    Comodule.coact (R := A) (C := D')
+        (M := ((baseChange R C A ⋙ corestrict eC) ⋙ corestrict g).obj M) =
+      Comodule.coact (R := A) (C := D')
+        (M := (corestrict f ⋙ baseChange R D A ⋙ corestrict eD).obj M) := by
+  let := Comodule.baseChange (R := R) (H := C) (M := M) A
+  -- By `corestrict_obj` and `baseChange_obj`, which hold by definition, the coactions are iterated
+  -- corestrictions on the module `A ⊗[R] M`.
+  exact (Comodule.corestrictCoact_comp (M := A ⊗[R] M) eC g).symm.trans <|
+    (congrArg (Comodule.corestrictCoact (M := A ⊗[R] M)) h).trans <|
+      (Comodule.corestrictCoact_comp (M := A ⊗[R] M) _ eD).trans <|
+        congrArg (fun ρ : Comodule A (A ⊗[R] D) (A ⊗[R] M) ↦
+          letI := ρ
+          Comodule.corestrictCoact (M := A ⊗[R] M) eD) (Comodule.baseChange_corestrict A f).symm
+
+/-- Let `eC : A ⊗ C → C'` and `eD : A ⊗ D → D'` be coalgebra maps, for example identifications of
+the scalar extensions of `C` and `D`, and let `g : C' → D'` be compatible with the scalar extension
+of `f : C → D`. Then scalar extension, as a functor to comodules over `C'` and `D'`, carries
+corestriction along `f` to corestriction along `g`. The components are identity maps. -/
+noncomputable def baseChangeCompCorestrictIso (f : C →ₗc[R] D) (eC : A ⊗[R] C →ₗc[A] C')
+    (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f)) :
+    (baseChange.{u, v, w, x} R C A ⋙ corestrict eC) ⋙ corestrict g ≅
+      corestrict f ⋙ baseChange R D A ⋙ corestrict eD :=
+  NatIso.ofComponents (fun M ↦ isoOfLinearEquiv _ _ (LinearEquiv.refl A (A ⊗[R] M))
+    (TensorProduct.map_refl_id_comp_of_eq (R₀ := A) (M := A ⊗[R] M)
+      (coact_baseChange_corestrict A f eC eD g h M)))
+    fun i ↦ Comodule.Hom.toLinearMap_injective <| by
+    refine (toLinearMap_comp _ _ _ _).trans (.trans ?_ (toLinearMap_comp _ _ _ _).symm)
+    -- By definition, the linear maps of the components are the identity, and `corestrict` keeps the
+    -- linear maps of morphisms. So both composites are the scalar extension of `i`.
+    exact (baseChange_map_toLinearMap R C A i).trans
+      (baseChange_map_toLinearMap R D A ((corestrict f).map i)).symm
+
+/-- The components of `baseChangeCompCorestrictIso` are the identity on the underlying modules. -/
+@[simp]
+theorem baseChangeCompCorestrictIso_hom_app_toLinearMap (f : C →ₗc[R] D)
+    (eC : A ⊗[R] C →ₗc[A] C') (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
+    (M : ComoduleCat.{u, v, w} R C) :
+    ((baseChangeCompCorestrictIso A f eC eD g h).hom.app M).toLinearMap = LinearMap.id :=
+  (rfl)
+
+/-- The components of the inverse of `baseChangeCompCorestrictIso` are the identity on the
+underlying modules. -/
+@[simp]
+theorem baseChangeCompCorestrictIso_inv_app_toLinearMap (f : C →ₗc[R] D)
+    (eC : A ⊗[R] C →ₗc[A] C') (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
+    (M : ComoduleCat.{u, v, w} R C) :
+    ((baseChangeCompCorestrictIso A f eC eD g h).inv.app M).toLinearMap = LinearMap.id :=
+  (rfl)
+
+end Corestrict
+
 section CommRing
 
 /-- Scalar extension of comodules is an additive functor. -/
@@ -169,11 +238,7 @@ instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMono
     [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] [Module.FaithfullyFlat R A] :
     (baseChange.{u, v, w, x} R C A).Faithful where
   map_injective {M N} f g h := by
-    -- `LinearMap.baseChange_injective` is stated for additive groups.
-    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
-    let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
-    exact Comodule.Hom.toLinearMap_injective <| LinearMap.baseChange_injective (A := A) <| by
-      rw [← baseChange_map_toLinearMap, h, baseChange_map_toLinearMap]
+    exact Comodule.Hom.baseChange_injective (R := R) (H := C) (M := M) (N := N) A h
 
 end CommRing
 

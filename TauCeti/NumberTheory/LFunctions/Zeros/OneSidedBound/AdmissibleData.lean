@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.PrimeBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
@@ -246,6 +247,21 @@ theorem max_le_log_b (D : AdmissibleData P vacuumBound x) :
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
   (le_max_left _ _).trans D.max_le_log_b
 
+/-- The double logarithm of the large cutoff is at least `64 * 10 ^ 12`. -/
+theorem sixty_four_mul_ten_pow_twelve_le_log_log_b (D : AdmissibleData P vacuumBound x) :
+    64 * (10 : ℝ) ^ 12 ≤ log (log (D.b : ℝ)) := by
+  have h64 : (64 : ℝ) ≤ P.constantBound vacuumBound :=
+    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
+  linarith [D.constant_le]
+
+/-- The logarithm of the large cutoff is at least `exp 200`. -/
+theorem exp_two_hundred_le_log_b (D : AdmissibleData P vacuumBound x) :
+    exp 200 ≤ log (D.b : ℝ) := by
+  have h200 : (200 : ℝ) ≤ log (log (D.b : ℝ)) := by
+    linarith [D.sixty_four_mul_ten_pow_twelve_le_log_log_b]
+  have hlog : (0 : ℝ) < log (D.b : ℝ) := by linarith [D.sixty_four_le_log_b]
+  exact (exp_le_exp.mpr h200).trans_eq (exp_log hlog)
+
 /-- The error scale `f * a` of the data, where `f` is the number of cyclotomic place
 labels and `a = x * b`. The unit of loss per dimension is `errorUnit = errorScale * (log b) ^ 3`. -/
 def errorScale (D : AdmissibleData P vacuumBound x) : ℝ :=
@@ -356,6 +372,10 @@ theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 �
     _ ≤ x := D.log_b_pow_le
   exact_mod_cast h
 
+/-- At admissible scales the short cutoff is at least `2`. -/
+theorem two_le_cutoff (D : AdmissibleData P vacuumBound x) : 2 ≤ x :=
+  (by decide : 2 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
+
 /-- The ninth power of the large cutoff is at least two. -/
 theorem two_le_b_pow_nine (D : AdmissibleData P vacuumBound x) : 2 ≤ D.b ^ 9 := by
   have hb : (2 : ℝ) ≤ D.b := by
@@ -378,6 +398,24 @@ theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^
   apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
   exact D.chainLength_sq_mem.2.trans (by nlinarith only [Nat.mul_le_mul_right x hx₄])
 
+/-- Twice the product of the quadratic discriminant prime and the dyadic chain length is at most
+the short cutoff. -/
+theorem two_mul_d_mul_chainLength_le_x (D : AdmissibleData P vacuumBound x) :
+    2 * P.d * 2 ^ D.e ≤ x := by
+  have hd4 : (P.d : ℝ) ^ 4 ≤ (x : ℝ) :=
+    (pow_le_pow_left₀ (Nat.cast_nonneg _)
+      ((le_max_right _ _).trans (le_max_right _ _)) 4).trans
+      (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
+  have hd4N : P.d ^ 4 ≤ x := by exact_mod_cast hd4
+  have hx256 : 256 ≤ x := (by decide : 256 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
+  apply le_of_pow_le_pow_left₀ (n := 4) (by decide) (Nat.zero_le _)
+  calc (2 * P.d * 2 ^ D.e) ^ 4 = 16 * P.d ^ 4 * ((2 ^ D.e) ^ 2) ^ 2 := by ring
+    _ ≤ 16 * x * (4 * x) ^ 2 :=
+        Nat.mul_le_mul (Nat.mul_le_mul_left 16 hd4N) (Nat.pow_le_pow_left D.chainLength_sq_mem.2 2)
+    _ = 256 * x ^ 3 := by ring
+    _ ≤ x * x ^ 3 := Nat.mul_le_mul_right _ hx256
+    _ = x ^ 4 := by ring
+
 /-- The dyadic chain length is at most the target rank. -/
 theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
   D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
@@ -388,6 +426,53 @@ theorem three_pow_add_one_sub_two_pow_pos (D : AdmissibleData P vacuumBound x) :
     0 < 3 ^ D.e' + 1 - 2 ^ D.e := by
   have := D.chainLength_le_rank
   omega
+
+/-- The rank `n_j = k + j (t + 1)` of the `j`-th definite unitary space `X_j`, where
+`k = 3 ^ D.e' + 1 - 2 ^ D.e` is the source rank and `t = 5 · 3 ^ D.e'`. Defined by cases so
+that stage `0` is definitionally the source rank `3 ^ D.e' + 1 - 2 ^ D.e`. -/
+abbrev upperChainRank (D : AdmissibleData P vacuumBound x) : ℕ → ℕ
+  | 0 => 3 ^ D.e' + 1 - 2 ^ D.e
+  | j + 1 => (3 ^ D.e' + 1 - 2 ^ D.e) + (j + 1) * (5 * 3 ^ D.e' + 1)
+
+/-- Unfolding lemma for `upperChainRank`. -/
+theorem upperChainRank_def (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    D.upperChainRank j = (3 ^ D.e' + 1 - 2 ^ D.e) + j * (5 * 3 ^ D.e' + 1) := by
+  cases j <;> simp [upperChainRank]
+
+/-- At stage `0`, the upper chain rank is the source rank `k = 3 ^ D.e' + 1 - 2 ^ D.e`. -/
+theorem upperChainRank_zero (D : AdmissibleData P vacuumBound x) :
+    D.upperChainRank 0 = 3 ^ D.e' + 1 - 2 ^ D.e := (rfl)
+
+/-- Advancing one stage adds `5 · 3 ^ D.e' + 1` to the rank. -/
+theorem upperChainRank_succ (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    D.upperChainRank (j + 1) = D.upperChainRank j + (5 * 3 ^ D.e' + 1) := by
+  rw [upperChainRank_def, upperChainRank_def, Nat.add_mul, one_mul, add_assoc]
+
+/-- Every upper chain rank is at least the source rank `k`. -/
+theorem sourceRank_le_upperChainRank (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    3 ^ D.e' + 1 - 2 ^ D.e ≤ D.upperChainRank j := by
+  rw [upperChainRank_def]
+  exact Nat.le_add_right _ _
+
+/-- Every upper chain rank is positive. -/
+theorem upperChainRank_pos (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    0 < D.upperChainRank j :=
+  D.three_pow_add_one_sub_two_pow_pos.trans_le (D.sourceRank_le_upperChainRank j)
+
+/-- The upper chain ranks are strictly increasing. -/
+theorem upperChainRank_strictMono (D : AdmissibleData P vacuumBound x) :
+    StrictMono D.upperChainRank :=
+  strictMono_nat_of_lt_succ fun j ↦ by
+    rw [upperChainRank_succ]
+    omega
+
+/-- Every upper chain rank `n_j` is even, as both `k` and `5 · 3 ^ D.e' + 1` are even. -/
+theorem even_upperChainRank (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    Even (D.upperChainRank j) := by
+  have hstep : Even (5 * 3 ^ D.e' + 1) :=
+    ((by decide : Odd 5).mul (by decide : Odd 3).pow).add_odd (by decide : Odd 1)
+  rw [upperChainRank_def]
+  exact (even_sourceRank_of_pow D.e_pos.ne').add (hstep.mul_left j)
 
 /-- Twice the dyadic chain length is at most the target rank. -/
 theorem two_mul_chainLength_le_rank (D : AdmissibleData P vacuumBound x) :
@@ -449,9 +534,8 @@ theorem pow_eleven_le_towerDeg (D : AdmissibleData P vacuumBound x) :
 /-- The tower degree of admissible data is at most `x ^ 11 * (log b) ^ (1 / 5)`. -/
 theorem towerDeg_le_pow_mul_log_rpow (D : AdmissibleData P vacuumBound x) :
     (towerDeg (22 * D.e) : ℝ) ≤ (x : ℝ) ^ 11 * log (D.b : ℝ) ^ (1 / 5 : ℝ) := by
-  have hC : 64 ≤ P.constantBound vacuumBound :=
-    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
-  have hlog : 10 ^ (7 : ℕ) ≤ log (log (D.b : ℝ)) := by linarith only [hC, D.constant_le]
+  have hlog : 10 ^ (7 : ℕ) ≤ log (log (D.b : ℝ)) := by
+    linarith only [D.sixty_four_mul_ten_pow_twelve_le_log_log_b]
   have hhi : (2 : ℝ) ^ (22 * D.e) ≤ (4 * (x : ℝ)) ^ 11 := by
     rw [mul_pow, show (4 : ℝ) ^ 11 = 2 ^ 22 by norm_num]
     exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2

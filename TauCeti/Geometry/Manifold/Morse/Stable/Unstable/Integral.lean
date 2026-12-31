@@ -64,8 +64,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `unstableIntegral_eq_integral` and `unstableIntegral_eq_integral_unstableFrame`: the integral in a
   positively oriented basis, and in terms of the unstable frame.
 * `unstableIntegral_neg_orientation`: reversing the orientation reverses the sign.
+* `abs_unstableIntegral`: the absolute value of the integral, in any basis.
 * `IsMorseSmale.unstableIntegral_add`, `unstableIntegral_smul`: linearity.
 * `unstableIntegral_congr`: the integral depends only on the values of the form on `W^u(x)`.
+* `unstableIntegral_mpullback_flow`: the integral is invariant under the flow.
 * `unstableIntegral_of_morseIndex_eq_zero`, `unstableIntegral_of_morseIndex_eq_one`: the integral
   over the unstable manifold of a critical point of index `0` and `1`.
 * `exists_unstableIntegral_ne_zero`: a form concentrated near `x` with nonzero integral.
@@ -121,6 +123,16 @@ theorem unstableIntegral_eq_signBasis_mul (θ : RoughForm 𝓘(ℝ, E) M ℝ k)
       ∫ c, mpullback 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) (hX.unstableParam φ) θ c b
         ∂b.addHaar :=
   Basis.integral_signed_apply_eq _ _ b _
+
+/-- The absolute value of the integral over an unstable manifold does not depend on the orientation:
+it is that of the integral of the pullback in any basis. -/
+theorem abs_unstableIntegral (θ : RoughForm 𝓘(ℝ, E) M ℝ k)
+    (b : Basis (Fin k) ℝ ({i // φ.weight i < 0} → ℝ)) :
+    |hX.unstableIntegral o hk θ| =
+      |∫ c, mpullback 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) (hX.unstableParam φ) θ c b
+        ∂b.addHaar| := by
+  rw [unstableIntegral_eq_signBasis_mul θ b, abs_mul]
+  rcases Int.units_eq_one_or ((o.reindex ℝ _ (finCongr hk)).signBasis b) with h | h <;> simp [h]
 
 /-- The integral over an unstable manifold is the integral of the pullback along its
 parametrization, against any positively oriented basis. -/
@@ -185,6 +197,41 @@ theorem unstableIntegral_eq_zero (hf : IsMorse 𝓘(ℝ, E) f) {θ : RoughForm �
     (h : ∀ y ∈ hX.flow.unstableSet x, θ y = 0) : hX.unstableIntegral o hk θ = 0 := by
   rw [unstableIntegral_congr hφ hf (η := (0 : ℝ) • θ) fun y hy ↦ by simp [h y hy],
     unstableIntegral_smul, zero_mul]
+
+/-- **The integral over an unstable manifold is invariant under the flow**, which acts on `W^u(x)`
+by the scalings `c ↦ e^t c` of the parameters. -/
+theorem unstableIntegral_mpullback_flow (hf : IsMorse 𝓘(ℝ, E) f) (t : ℝ)
+    (θ : RoughForm 𝓘(ℝ, E) M ℝ k) :
+    hX.unstableIntegral o hk (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flow t) θ) =
+      hX.unstableIntegral o hk θ := by
+  have hu := (hX.isSmoothEmbedding_unstableParam hφ hf).isImmersion.contMDiff
+  let L : ({i // φ.weight i < 0} → ℝ) →L[ℝ] ({i // φ.weight i < 0} → ℝ) :=
+    Real.exp t • .id ℝ _
+  have hcomp : hX.flow t ∘ hX.unstableParam φ = hX.unstableParam φ ∘ L :=
+    funext fun c ↦ hX.flow_unstableParam hφ t c
+  have hdim := φ.finrank_negativeWeight_fun.trans hk
+  rw [unstableIntegral, unstableIntegral]
+  set b := finBasisOfFinrankEq ℝ ({i // φ.weight i < 0} → ℝ) hdim
+  set F : ({i // φ.weight i < 0} → ℝ) → ℝ := fun c ↦
+    mpullback 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) (hX.unstableParam φ) θ c b
+  have hval (c : {i // φ.weight i < 0} → ℝ) :
+      mpullback 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) (hX.unstableParam φ)
+        (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flow t) θ) c b =
+          Real.exp t ^ k * F (Real.exp t • c) := by
+    rw [← mpullback_comp_at (hu.mdifferentiable (by simp) c)
+      ((hX.contMDiff_flow_apply t).mdifferentiable (by simp) _), hcomp,
+      mpullback_comp_apply_of_hasFDerivAt L.hasFDerivAt (hu.mdifferentiable (by simp) _)]
+    refine (ContinuousAlternatingMap.map_smul_univ
+      (mpullback 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) (hX.unstableParam φ) θ (L c) :
+        ({i // φ.weight i < 0} → ℝ) [⋀^Fin k]→L[ℝ] ℝ)
+      (fun _ ↦ Real.exp t) b).trans ?_
+    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    -- `L c` is `e^t • c` by definition. It cannot be rewritten as the base point of the form,
+    -- whose value at a point lies in the tangent space at that point, a type depending on it.
+    rfl
+  simp only [hval]
+  rw [integral_const_mul, Measure.integral_comp_smul_of_nonneg _ F _ (hR := (Real.exp_pos t).le),
+    hdim, smul_eq_mul, mul_inv_cancel_left₀ (by positivity)]
 
 /-- **The integral over the unstable manifold of a critical point of index `0`** is the value at the
 point, with the sign of the orientation. -/
