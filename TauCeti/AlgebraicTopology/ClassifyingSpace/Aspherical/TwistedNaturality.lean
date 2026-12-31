@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.TwistedGroupHomology
 public import TauCeti.AlgebraicTopology.LocalCoefficient.ChangeOfGroup
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Uniqueness
+import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Basic
+import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Square
 
 /-!
@@ -16,8 +18,8 @@ import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Square
 Let a pointed map `f : X → Y` induce `φ : G →* H` under identifications of the fundamental
 groups. Given representations `A` of `G` and `D` of `H`, a map `ξ : A ⟶ Rep.res φ D` gives a
 map of local systems over `f`. For aspherical spaces with chosen pointed comparisons to
-Milnor's models and a Hausdorff CW source, the induced maps on twisted homology and
-cohomology correspond to change of group by `φ` and coefficient change by `ξ`
+Milnor's models, the induced maps on twisted homology and cohomology correspond to
+change of group by `φ` and coefficient change by `ξ`
 (`TauCeti.IsAspherical.twistedHomologyIsoGroupHomology_hom_naturality_over` and
 `TauCeti.IsAspherical.twistedCohomologyIsoGroupCohomology_hom_naturality_over`).
 
@@ -26,11 +28,13 @@ depends only on the identification of the fundamental group. In particular, on M
 model we recover the isomorphisms from the orbit cover via
 `TauCeti.classifyingSpaceLocalSystemIsoOfRepresentation`.
 
-The square of spaces commutes up to pointed homotopy by the classification of pointed
-maps to aspherical spaces (Hatcher, *Algebraic Topology*, Proposition 1B.9). Transport
+After precomposition with the pointed CW approximation of `X`, the square of spaces
+commutes up to pointed homotopy by the classification of pointed maps to aspherical
+spaces (Hatcher, *Algebraic Topology*, Proposition 1B.9). Transport
 along that homotopy identifies the two composite coefficient maps because both act by
-`ξ` on the base fibre in the coordinates given by the distinguished sheets. The resulting
-chain homotopy reduces both comparisons to naturality for Milnor's models from
+`ξ` on the base fibre in the coordinates given by the distinguished sheets. The approximation
+induces a chain homotopy equivalence on twisted chains, so we can cancel it and
+reduce both comparisons to naturality for Milnor's models from
 `TauCeti.AlgebraicTopology.ClassifyingSpace.LocalCoefficients`.
 -/
 
@@ -73,42 +77,45 @@ private theorem mapOver_comp_constant_path {z : classifyingSpace G}
   erw [map_mk_eq_eqToHom (classifyingSpaceLocalSystem k D) p hp, eqToHom_refl, Category.comp_id]
   exact φ.classifyingSpaceLocalSystemIsoOfRepresentation_inv_app_mapOver ξ
 
-/-- Transport along any pointed homotopy between the composites `Bφ ∘ c` and `d ∘ f`
-identifies the two ways to map the local system on `X` into the pullback from `BH`. -/
+/-- After pullback along a pointed map `p : W → X`, transport along a pointed homotopy
+between `Bφ ∘ c ∘ p` and `d ∘ f ∘ p` identifies the two composite coefficient maps. -/
 theorem _root_.MulEquiv.ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality_over
-    (K : (φ.classifyingSpaceMap.comp c).HomotopyRel (d.comp f) {x}) :
-    ((ofRepresentationIsoPullbackClassifyingSpaceLocalSystem Ψ hc hcΨ A).hom ≫
-        (pullback (X := TopCat.of X) (Y := TopCat.of (classifyingSpace G)) c).map
+    {W : TopCat.{u}} [PathConnectedSpace W] {w : W} {p : W ⟶ TopCat.of X} (hp : p w = x)
+    (K : (φ.classifyingSpaceMap.comp (c.comp p.hom)).HomotopyRel (d.comp (f.comp p.hom)) {w}) :
+    (((pullback p.hom).map
+          (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem Ψ hc hcΨ A).hom ≫
+        (pullbackCompIso (Z := TopCat.of (classifyingSpace G)) p.hom c).inv.app
+          (classifyingSpaceLocalSystem k A)) ≫
+        (pullback (X := W) (Y := TopCat.of (classifyingSpace G)) (c.comp p.hom)).map
           (φ.classifyingSpaceLocalSystemMapOver k ξ) ≫
-        (pullbackCompIso (X := TopCat.of X) (Y := TopCat.of (classifyingSpace G))
-          (Z := TopCat.of (classifyingSpace H)) c φ.classifyingSpaceMap).inv.app
+        (pullbackCompIso (X := W) (Y := TopCat.of (classifyingSpace G))
+          (Z := TopCat.of (classifyingSpace H)) (c.comp p.hom) φ.classifyingSpaceMap).inv.app
           (classifyingSpaceLocalSystem k D)) ≫
-      (pullbackHomotopyIso (X := TopCat.of X) (Y := TopCat.of (classifyingSpace H))
+      (pullbackHomotopyIso (X := W) (Y := TopCat.of (classifyingSpace H))
         K.toHomotopy).hom.app
         (classifyingSpaceLocalSystem k D) =
-    φ.ofRepresentationMapOver (X := TopCat.of X) (Y := TopCat.of Y)
-        Ψ.toMonoidHom Ψ'.toMonoidHom hf hφ ξ ≫
-      (pullback (X := TopCat.of X) (Y := TopCat.of Y) f).map
+    ((pullback p.hom).map (φ.ofRepresentationMapOver (X := TopCat.of X) (Y := TopCat.of Y)
+        Ψ.toMonoidHom Ψ'.toMonoidHom hf hφ ξ) ≫
+      (pullbackCompIso (Z := TopCat.of Y) p.hom f).inv.app
+        (ofRepresentation (X := TopCat.of Y) y (D.ρ.comp Ψ'.toMonoidHom))) ≫
+      (pullback (X := W) (Y := TopCat.of Y) (f.comp p.hom)).map
         (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem Ψ' hd hdΨ D).hom ≫
-      (pullbackCompIso (X := TopCat.of X) (Y := TopCat.of Y)
-        (Z := TopCat.of (classifyingSpace H)) f d).inv.app
+      (pullbackCompIso (X := W) (Y := TopCat.of Y)
+        (Z := TopCat.of (classifyingSpace H)) (f.comp p.hom) d).inv.app
         (classifyingSpaceLocalSystem k D) := by
   refine Groupoid.natTrans_ext (FundamentalGroupoid.nonempty_hom
-    (X := TopCat.of X) (FundamentalGroupoid.mk x)) ?_
+    (X := W) (FundamentalGroupoid.mk w)) ?_
   simp only [NatTrans.comp_app, pullback_map_app, pullbackCompIso_inv_app_app,
     pullbackHomotopyIso_hom_app_app]
-  subst y
+  subst x y
   -- The image of the base point in each groupoid is definitionally the point of the
   -- image space, and the iterated pullback fibres are definitionally those image fibres.
-  erw [Category.comp_id, Category.comp_id,
-    ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_app_mk Ψ hc hcΨ A,
+  erw [ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_app_mk Ψ hc hcΨ A,
     ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_app_mk Ψ' hd hdΨ D,
     MonoidHom.ofRepresentationMapOver_app_mk (X := TopCat.of X) (Y := TopCat.of Y)
       φ Ψ.toMonoidHom Ψ'.toMonoidHom rfl hφ ξ]
-  exact mapOver_comp_constant_path ξ hc (K.toHomotopy.evalAt x)
+  exact mapOver_comp_constant_path ξ hc (K.toHomotopy.evalAt w)
     fun t ↦ (K.eq_fst t rfl).trans (K.eq_fst 0 rfl).symm
-
-variable [T2Space X] [Topology.CWComplex (Set.univ : Set X)]
 
 /-- The two routes from the twisted chains of `X` to those of `BH` are chain homotopic. -/
 theorem _root_.MulEquiv.nonempty_twistedChainComplexHomotopy_classifyingSpaceMap :
@@ -127,18 +134,39 @@ theorem _root_.MulEquiv.nonempty_twistedChainComplexHomotopy_classifyingSpaceMap
         twistedChainComplexCoefficientMap
           (ofRepresentationIsoPullbackClassifyingSpaceLocalSystem Ψ' hd hdΨ D).hom ≫
         twistedChainComplexMap (TopCat.ofHom d) (classifyingSpaceLocalSystem k D))) := by
-  have h : (φ.classifyingSpaceMap.comp c).HomotopicRel (d.comp f) {x} := by
+  let p := cwApproximationMap (TopCat.of X) x
+  let w := cwApproximationBasepoint (TopCat.of X) x
+  have hp : p w = x := cwApproximationMap_cwApproximationBasepoint _ _
+  let := (cwApproximationCWComplex (TopCat.of X) x).toCWComplex
+  have h : (φ.classifyingSpaceMap.comp (c.comp p.hom)).HomotopicRel (d.comp (f.comp p.hom))
+      {w} := by
+    have hpc : (c.comp p.hom) w = classifyingSpaceBasepoint G := (congrArg c hp).trans hc
+    have hpf : (f.comp p.hom) w = y := (congrArg f hp).trans hf
     refine homotopicRel_of_classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_eq
-      (by rw [ContinuousMap.comp_apply, hc, φ.classifyingSpaceMap_basepoint])
-      (by rw [ContinuousMap.comp_apply, hf, hd]) fun a ↦ ?_
-    rw [← mapOfEq_comp _ _ hc φ.classifyingSpaceMap_basepoint, ← mapOfEq_comp _ _ hf hd,
+      (by rw [ContinuousMap.comp_apply, hpc, φ.classifyingSpaceMap_basepoint])
+      (by rw [ContinuousMap.comp_apply, hpf, hd]) fun a ↦ ?_
+    rw [← mapOfEq_comp _ _ hpc φ.classifyingSpaceMap_basepoint, ← mapOfEq_comp _ _ hpf hd,
+      ← mapOfEq_comp _ _ hp hc, ← mapOfEq_comp _ _ hp hf,
       MonoidHom.classifyingSpaceFundamentalGroupMulEquiv_mapOfEq, hcΨ, hdΨ, hφ]
   obtain ⟨K⟩ := h
-  exact TopCat.Homotopy.nonempty_twistedChainComplexHomotopy_square
-    (a := TopCat.ofHom c) (b := TopCat.ofHom φ.classifyingSpaceMap)
-    (c := TopCat.ofHom f) (d := TopCat.ofHom d) K.toHomotopy _ _ _ _
+  obtain ⟨Hchain⟩ := TopCat.Homotopy.nonempty_twistedChainComplexHomotopy_square
+    (a := p ≫ TopCat.ofHom c) (b := TopCat.ofHom φ.classifyingSpaceMap)
+    (c := p ≫ TopCat.ofHom f) (d := TopCat.ofHom d) K.toHomotopy _ _ _ _
     (Ψ.ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_naturality_over
-      Ψ' hc hcΨ hd hdΨ hf hφ ξ K)
+      Ψ' hc hcΨ hd hdΨ hf hφ ξ hp K)
+  -- Cancel the approximation in the homotopy category of twisted chains.
+  let L := ofRepresentation (X := TopCat.of X) x (A.ρ.comp Ψ.toMonoidHom)
+  have hw : p.hom.IsWeakHomotopyEquivalence :=
+    isWeakHomotopyEquivalence_cwApproximationMap (TopCat.of X) x
+  have he := hw.homotopyEquivalences_twistedChainComplexMap L
+  rw [← HomologicalComplex.isIso_quotient_map_iff_homotopyEquivalences, TopCat.ofHom_hom] at he
+  refine ⟨HomotopyCategory.homotopyOfEq _ _ ?_⟩
+  rw [← cancel_epi ((HomotopyCategory.quotient _ _).map (twistedChainComplexMap p L)),
+    ← Functor.map_comp, ← Functor.map_comp]
+  simp only [twistedChainComplexMap_comp, TopCat.hom_ofHom,
+    ← twistedChainComplexCoefficientMap_comp_assoc, Category.assoc, Iso.inv_hom_id_app] at Hchain
+  rw [twistedChainComplexMap_naturality_assoc p, twistedChainComplexMap_naturality_assoc p]
+  exact HomotopyCategory.eq_of_homotopy _ _ Hchain
 
 namespace IsAspherical
 
