@@ -87,6 +87,10 @@ many.
 * `TauCeti.ringKrullDim_quotient_nilradical`: reduction preserves Krull dimension.
 * `TauCeti.ringKrullDim_quotient_radical`: the quotients by an ideal and by its radical have the
   same Krull dimension.
+* `TauCeti.ringKrullDim_quotient_inf`: the dimension of `R ⧸ (I ⊓ J)` is the maximum of the
+  dimensions of `R ⧸ I` and `R ⧸ J`.
+* `TauCeti.height_map_quotientMk_maximalIdeal_eq_ringKrullDim`: for a proper ideal `J` of a local
+  ring `R`, the height of the maximal ideal of `R ⧸ J` is the dimension of `R ⧸ J`.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
   `n + 1`.
@@ -235,6 +239,27 @@ theorem ringKrullDim_quotient_radical {I : Ideal R} :
     ringKrullDim (R ⧸ I.radical) = ringKrullDim (R ⧸ I) :=
   le_antisymm (ringKrullDim_quotient_le_of_le_radical (Ideal.le_radical.trans Ideal.le_radical))
     (ringKrullDim_quotient_le_of_le_radical le_rfl)
+
+/-- The Krull dimension of `R ⧸ (I ⊓ J)` is the maximum of those of `R ⧸ I` and `R ⧸ J`, since
+`V(I ⊓ J)` is the union of `V(I)` and `V(J)`. -/
+theorem ringKrullDim_quotient_inf (I J : Ideal R) :
+    ringKrullDim (R ⧸ I ⊓ J) = max (ringKrullDim (R ⧸ I)) (ringKrullDim (R ⧸ J)) := by
+  have hup (K : Ideal R) : IsUpperSet (PrimeSpectrum.zeroLocus (K : Set R)) :=
+    fun _ _ hpq hp ↦ Set.Subset.trans hp hpq
+  rw [ringKrullDim_quotient, ringKrullDim_quotient, ringKrullDim_quotient,
+    PrimeSpectrum.zeroLocus_inf]
+  exact Order.krullDim_union_of_isUpperSet (hup I) (hup J)
+
+/-- For a proper ideal `J` of a local ring `R`, the height of the maximal ideal of `R ⧸ J`, written
+as the image of the maximal ideal of `R`, is the Krull dimension of `R ⧸ J`. -/
+theorem height_map_quotientMk_maximalIdeal_eq_ringKrullDim [IsLocalRing R] {J : Ideal R}
+    (hJ : J ≠ ⊤) :
+    (((IsLocalRing.maximalIdeal R).map (Ideal.Quotient.mk J)).height : WithBot ℕ∞) =
+      ringKrullDim (R ⧸ J) := by
+  have : Nontrivial (R ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ
+  have := IsLocalRing.of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
+  rw [IsLocalRing.map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective,
+    IsLocalRing.maximalIdeal_height_eq_ringKrullDim]
 
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/
