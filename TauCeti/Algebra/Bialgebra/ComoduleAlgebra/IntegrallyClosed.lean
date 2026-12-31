@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Invariants of a normal affine scheme are normal
@@ -21,11 +22,11 @@ multiplication by `b` is injective, then `a` is invariant, because this multipli
 of comodules, and injective ones reflect invariance by flatness of `H`.
 
 Consequently, if `A` is an integrally closed domain, so is the ring of invariants `A^{co H}`
-(`TauCeti.ComoduleAlgebra.isIntegrallyClosed_coinvariants`): an element of the fraction field of
-`A^{co H}` which is integral over `A^{co H}` is integral over `A`, hence lies in `A`, and it is then
-a quotient of invariants lying in `A`. Geometrically, the affine quotient `X // G` of a normal
-integral affine scheme is normal. No reductivity hypothesis is needed. Over a field every `H` is
-flat.
+(`TauCeti.ComoduleAlgebra.isIntegrallyClosed_coinvariants`): if a nonzero invariant divides an
+invariant in `A`, the quotient is invariant, so
+`TauCeti.IsIntegrallyClosed.of_forall_dvd_of_algebraMap_dvd` applies. Geometrically, the affine
+quotient `X // G` of a normal integral affine scheme is normal. No reductivity hypothesis is needed.
+Over a field every `H` is flat.
 
 ## Main results
 
@@ -69,34 +70,14 @@ variable {R : Type*} {H : Type*} {A : Type*} [CommRing R] [Semiring H] [Bialgebr
 of a normal integral affine scheme by a flat affine monoid scheme is normal. -/
 theorem isIntegrallyClosed_coinvariants [IsDomain A] [IsIntegrallyClosed A] :
     IsIntegrallyClosed (coinvariants R H A) := by
-  let B := coinvariants R H A
-  let K := FractionRing B
-  let L := FractionRing A
-  let g : B →+* L := (algebraMap A L).comp (algebraMap B A)
-  have hg : Function.Injective g :=
-    (IsFractionRing.injective A L).comp Subtype.val_injective
-  let ψ : K →+* L := IsFractionRing.lift hg
-  rw [isIntegrallyClosed_iff K]
-  intro x hx
-  -- The image of `x` in the fraction field of `A` is integral over `A`, so it comes from `A`.
-  have hcomp : (algebraMap A L).comp (algebraMap B A) = ψ.comp (algebraMap B K) :=
-    RingHom.ext fun b ↦ (IsFractionRing.lift_algebraMap (K := K) hg b).symm
-  have hψx : IsIntegral A (ψ x) := IsIntegral.map_of_comp_eq (algebraMap B A) ψ hcomp hx
-  obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.1 hψx
-  obtain ⟨⟨b₁, b₂⟩, hb⟩ := IsLocalization.surj (nonZeroDivisors B) x
-  have hb₂ : (b₂ : B) ≠ 0 := nonZeroDivisors.ne_zero b₂.property
-  -- `a * b₂ = b₁` in `A`, so `a` is a quotient of invariants.
-  have hab : a * (b₂ : B) = (b₁ : A) := by
-    apply IsFractionRing.injective A L
-    have := congrArg ψ hb
-    rw [map_mul, IsFractionRing.lift_algebraMap (K := K) hg,
-      IsFractionRing.lift_algebraMap (K := K) hg, ← ha] at this
-    simpa [g] using this
-  have hmem : a ∈ B :=
-    mem_coinvariants_of_mul_mem (b₂ : B).property
-      (IsRegular.of_ne_zero fun h ↦ hb₂ (Subtype.ext h)).right (hab ▸ b₁.property)
-  refine ⟨⟨a, hmem⟩, ψ.injective ?_⟩
-  rw [IsFractionRing.lift_algebraMap (K := K) hg, ← ha]
-  rfl
+  refine IsIntegrallyClosed.of_forall_dvd_of_algebraMap_dvd (A := A)
+    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ Subtype.val_injective)
+    fun {a b} hb ⟨c, hc⟩ ↦ ?_
+  rw [Subalgebra.algebraMap_apply, Subalgebra.algebraMap_apply] at hc
+  have hb0 : (b : A) ≠ 0 := fun h ↦ nonZeroDivisors.ne_zero hb (Subtype.ext h)
+  have hcB : c ∈ coinvariants R H A :=
+    mem_coinvariants_of_mul_mem b.property (IsRegular.of_ne_zero hb0).right
+      (by rw [mul_comm, ← hc]; exact a.property)
+  exact ⟨⟨c, hcB⟩, Subtype.ext hc⟩
 
 end TauCeti.ComoduleAlgebra

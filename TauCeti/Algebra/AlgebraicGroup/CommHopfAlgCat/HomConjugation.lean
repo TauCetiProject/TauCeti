@@ -78,6 +78,18 @@ theorem Hom.mapDomain_smul_apply (h : H ⟶ L)
       exact hmap ▸ HopfAlgebra.innerConjugationPointNatIso_hom_app_apply H g A
         (BialgHom.mapDomain h.hom s)
 
+/-- Evaluation of a conjugated algebraic homomorphism on ground-ring points: conjugating a
+homomorphism by `g` conjugates its values by `g`. -/
+-- `HopfAlgebra.points` at `CommAlgCat.of R R` is the group of `R`-points by definition. The action
+-- on homomorphisms is stated for that spelling.
+theorem Hom.mapDomain_smul_apply_self (h : H ⟶ L)
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
+    (s : WithConv (L →ₐ[R] R)) :
+    BialgHom.mapDomain (g • h).hom s =
+      (g : WithConv (H →ₐ[R] R)) * BialgHom.mapDomain h.hom s * (g : WithConv (H →ₐ[R] R))⁻¹ := by
+  have hg := h.mapDomain_smul_apply g (CommAlgCat.of R R) s
+  rwa [HopfAlgebra.extendPoint_self] at hg
+
 /-- A morphism of target groups intertwines conjugation along its map on ground-ring points. -/
 theorem Hom.comp_smul (f : K ⟶ H)
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (h : H ⟶ L) :
@@ -186,5 +198,24 @@ theorem baseChangeMap_smul
   rw [baseChangeMap_apply_tmul, _root_.CommHopfAlgCat.smul_hom_def,
     _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
     BialgHom.comp_apply, hS, baseChangeMap_apply_tmul]
+
+/-- The scalar extension of conjugation by a rational point is conjugation by its scalar
+extension. -/
+theorem baseChangeMap_innerConjugationIso_hom
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    baseChangeMap (K := S) (H.innerConjugationIso g).hom =
+      ((baseChange (K := S) H).innerConjugationIso (AlgHom.pointsBaseChange S g)).hom := by
+  have h := baseChangeMap_smul (S := S) g (𝟙 H)
+  rwa [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, baseChangeMap_id,
+    Category.comp_id] at h
+
+/-- The scalar extension of conjugation by a rational point, as an isomorphism, is conjugation by
+its scalar extension. -/
+theorem baseChangeFunctor_mapIso_innerConjugationIso
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (baseChangeFunctor (K := S)).mapIso (H.innerConjugationIso g) =
+      (baseChange (K := S) H).innerConjugationIso (AlgHom.pointsBaseChange S g) := by
+  ext1
+  rw [Functor.mapIso_hom, baseChangeFunctor_map, baseChangeMap_innerConjugationIso_hom]
 
 end TauCeti.CommHopfAlgCat

@@ -93,6 +93,10 @@ the elementary matrices against the diagonal torus.
   permutation matrix relabels the two indices.
 * `TauCeti.diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul`: conjugation by the inverse of a
   monomial matrix.
+* `TauCeti.diagGL_mulSingle_mul_permutationGL_swap_mul_transvectionUnit_mul` and
+  `TauCeti.diagGL_mulSingle_mul_permutationGL_swap_mul_transvectionUnit_mul_eq_inv_mul_mul`:
+  conjugation by the involution `diag(c, c⁻¹) (a b)`, as the opposite transvection and, for an
+  invertible parameter, as a product with the involution itself.
 * `TauCeti.map_transvectionUnit` and `TauCeti.map_transvectionWeylElement`: transvections and their
   Weyl representatives are natural in the base ring.
 * `TauCeti.coe_transvectionWeylElement` and `TauCeti.coe_transvectionWeylElement_fin_two`: the
@@ -870,6 +874,81 @@ theorem permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap {A : Type
   simpa only [permutationGL_swap_inv, Equiv.symm_swap, Equiv.swap_apply_left,
     Equiv.swap_apply_right] using
     permutationGL_inv_mul_transvectionUnit_mul_permutationGL (A := A) (Equiv.swap a b) hab c
+
+/-- The monomial matrix `diag(c, c⁻¹) (a b)`, with `c` at the index `a` and `c⁻¹` at `b`, is an
+involution. -/
+theorem inv_diagGL_mulSingle_mul_permutationGL_swap {A : Type*} [Ring A] [Fintype n] (a b : n)
+    (c : Aˣ) :
+    (GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+        permutationGL (k := A) (Equiv.swap a b))⁻¹ =
+      GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+        permutationGL (Equiv.swap a b) := by
+  obtain rfl | hab := eq_or_ne a b
+  · rw [← Pi.mulSingle_mul, mul_inv_cancel, Pi.mulSingle_one, map_one, one_mul,
+      permutationGL_swap_inv]
+  rw [_root_.mul_inv_rev, permutationGL_swap_inv, ← map_inv, permutationGL_mul_diagGL]
+  congr 2
+  ext i : 1
+  by_cases hia : i = a
+  · simp [hia, hab, hab.symm]
+  by_cases hib : i = b
+  · simp [hib, hab, hab.symm]
+  · simp [hia, hib, Equiv.swap_apply_of_ne_of_ne]
+
+/-- Conjugation by the involution `m = diag(c, c⁻¹) (a b)`, with `c` at the index `a` and `c⁻¹` at
+`b`, sends the transvection `x_{ab}(y)` to the opposite one `x_{ba}(c⁻¹ y c⁻¹)`. -/
+theorem diagGL_mulSingle_mul_permutationGL_swap_mul_transvectionUnit_mul {A : Type*} [Ring A]
+    [Fintype n] {a b : n} (hab : a ≠ b) (c : Aˣ) (y : A) :
+    GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+        permutationGL (Equiv.swap a b) * transvectionUnit hab y *
+        (GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+          permutationGL (Equiv.swap a b)) =
+      transvectionUnit hab.symm ((c⁻¹ : Aˣ) * y * (c⁻¹ : Aˣ)) := by
+  nth_rw 1 [← inv_diagGL_mulSingle_mul_permutationGL_swap]
+  rw [diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul]
+  simp [hab, hab.symm]
+
+/-- **The rank one relation for a monomial involution.** Let `m = diag(c, c⁻¹) (a b)`, with `c` at
+the index `a` and `c⁻¹` at `b`, and let `y` be a unit. Then
+`m x_{ab}(y) m = (x_{ab}(y) d)⁻¹ m x_{ab}(c y⁻¹ c)`, where `d` is the diagonal matrix with the
+entries `-y c⁻¹` at `a` and `y⁻¹ c` at `b`. -/
+theorem diagGL_mulSingle_mul_permutationGL_swap_mul_transvectionUnit_mul_eq_inv_mul_mul
+    {A : Type*} [Ring A] [Fintype n] {a b : n} (hab : a ≠ b) (c y : Aˣ) :
+    GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+        permutationGL (Equiv.swap a b) * transvectionUnit hab (y : A) *
+        (GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+          permutationGL (Equiv.swap a b)) =
+      (transvectionUnit hab (y : A) * GeneralLinearGroup.diagonal
+          (Pi.mulSingle a (-(y * c⁻¹)) * Pi.mulSingle b (y⁻¹ * c)))⁻¹ *
+        (GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+          permutationGL (Equiv.swap a b)) *
+        transvectionUnit hab ((c * y⁻¹ * c : Aˣ) : A) := by
+  have hdiag : GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+      transvectionUnit hab (((c * y⁻¹ * c)⁻¹ : Aˣ) : A) = transvectionUnit hab (y : A) *
+        GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) := by
+    rw [← mul_inv_eq_iff_eq_mul, diagGL_mul_transvectionUnit_mul_inv]
+    simp [hab, hab.symm, mul_assoc]
+  have hD : (Pi.mulSingle a c * Pi.mulSingle b c⁻¹ * (Pi.mulSingle a (-(c * y⁻¹ * c)⁻¹) *
+      Pi.mulSingle b (c * y⁻¹ * c)) : n → Aˣ) =
+        Pi.mulSingle a (-(y * c⁻¹)) * Pi.mulSingle b (y⁻¹ * c) := by
+    ext i : 1
+    by_cases hia : i = a
+    · subst hia
+      simp [hab, mul_assoc]
+    by_cases hib : i = b
+    · subst hib
+      simp [hab.symm, mul_assoc]
+    · simp [hia, hib]
+  have hrel : GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+        permutationGL (Equiv.swap a b) * transvectionUnit hab ((c * y⁻¹ * c : Aˣ) : A) =
+      transvectionUnit hab (y : A) * GeneralLinearGroup.diagonal
+        (Pi.mulSingle a (-(y * c⁻¹)) * Pi.mulSingle b (y⁻¹ * c)) *
+          transvectionUnit hab.symm (((c * y⁻¹ * c)⁻¹ : Aˣ) : A) := by
+    rw [mul_assoc, permutationGL_swap_mul_transvectionUnit hab, ← mul_assoc, ← mul_assoc, hdiag,
+      mul_assoc (transvectionUnit _ _), ← map_mul, hD]
+  rw [diagGL_mulSingle_mul_permutationGL_swap_mul_transvectionUnit_mul, mul_assoc _⁻¹, hrel,
+    inv_mul_cancel_left]
+  simp [mul_assoc]
 
 /-- Moving the transposition `permutationGL (Equiv.swap a b)` past `x_{ab}(c)` turns it into
 `x_{ba}(c)`. -/

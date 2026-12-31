@@ -21,7 +21,10 @@ computes `∇` in this trivialization: with the phase form `θ(v) = ⟪J e, ∇_
 
 * `∇_v e = θ(v) J e` (`CovariantDerivative.IsHermitianLine.apply_eq_phaseForm_smul`);
 * the coordinate of `∇_v σ` is `(d + i θ)(v)` applied to the coordinate of `σ`
-  (`CovariantDerivative.IsHermitianLine.frameCoord_apply_eq_mvfderiv_add`);
+  (`CovariantDerivative.IsHermitianLine.frameCoord_apply_eq_mvfderiv_add`), with real and
+  imaginary parts `df(v) - θ(v) g` and `dg(v) + θ(v) f` for the coordinates `f = ⟪e, σ⟫` and
+  `g = ⟪J e, σ⟫`
+  (`CovariantDerivative.IsHermitianLine.frameCoordCLM_covariantDerivative_apply`);
 * along a map `D` from a normed space, the coordinate of `∇_{dD(ξ)} σ` is `(d + i D^*θ)(ξ)` applied
   to the coordinate of `σ ∘ D`
   (`CovariantDerivative.IsHermitianLine.frameCoord_apply_mfderiv_eq_fderiv_add`);
@@ -102,6 +105,32 @@ theorem frameCoord_apply_eq_mvfderiv_add (hL : cov.IsHermitianLine J) {e σ : Π
   apply Complex.ext
   · simp [← hre, h₁]
   · simp [← him, h₂]
+
+/-- **A unitary connection in a unit frame, in real coordinates.** Let `e` be a section of a
+Hermitian line of length one near `x`, with phase form `θ`, and let `f = ⟪e, σ⟫` and
+`g = ⟪J e, σ⟫` be the coordinates of a section `σ`. Then the coordinate of `∇_v σ` is
+`(df(v) - θ(v) g) + i (dg(v) + θ(v) f)` at `x`: the real and imaginary parts of
+`CovariantDerivative.IsHermitianLine.frameCoord_apply_eq_mvfderiv_add`. -/
+theorem frameCoordCLM_covariantDerivative_apply (hL : cov.IsHermitianLine J) {e σ : Π x : M, V x}
+    {x : M} (he : MDiffAt (T% e) x) (he₁ : ∀ᶠ y in 𝓝 x, ‖e y‖ = 1) (hσ : MDiffAt (T% σ) x)
+    (v : TangentSpace I x) :
+    frameCoordCLM (J x) (e x) (cov σ x v) =
+      ⟨mvfderiv I (fun y ↦ inner ℝ (e y) (σ y)) x v -
+          cov.phaseForm J e x v * inner ℝ (J x (e x)) (σ x),
+        mvfderiv I (fun y ↦ inner ℝ (J y (e y)) (σ y)) x v +
+          cov.phaseForm J e x v * inner ℝ (e x) (σ x)⟩ := by
+  have hJe : MDiffAt (T% fun y ↦ J y (e y)) x :=
+    ((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he
+  have h := hL.frameCoord_apply_eq_mvfderiv_add he hσ he₁ v
+  have hc := he.frameCoord_bundle hJe hσ
+  have hre := Complex.reCLM.mvfderiv_comp_apply hc v
+  have him := Complex.imCLM.mvfderiv_comp_apply hc v
+  simp only [Function.comp_def, Complex.reCLM_apply, Complex.imCLM_apply, re_frameCoord,
+    im_frameCoord] at hre him
+  rw [frameCoordCLM_apply, h]
+  apply Complex.ext
+  · simp [← hre, sub_eq_add_neg]
+  · simp [← him]
 
 /-- **A unitary connection along a map, in a unit frame.** Let `D` be a map from a normed space,
 differentiable at `w`, and let `e` be a section of a Hermitian line of length one near `D w`, with
