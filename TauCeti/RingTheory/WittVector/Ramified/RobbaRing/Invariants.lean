@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.Basic
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Twist
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.Eigenvectors
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 
@@ -47,9 +46,10 @@ The constants in the equivalences of norms depend on `n`.
 
 * `TauCeti.RamifiedWittVector.instTopologicalSpaceFixedVectors`: the canonical topology on the fixed
   vectors of a finite projective Frobenius module over `ℛ`.
-* `TauCeti.RamifiedWittVector.twistedInvariants`: the module `Γ_n(M)`, with its inclusion
-  `TauCeti.RamifiedWittVector.twistedInvariantsι` in `M` and its universal property
-  `TauCeti.RamifiedWittVector.twistedInvariantsLift`.
+* `TauCeti.RamifiedWittVector.twistedInvariants`: the module `Γ_n(M)`. It is the module of
+  eigenvectors of the Frobenius for `πⁿ`, so its image in `M` is given by
+  `TauCeti.FrobeniusModuleCat.mem_range_eigenvectorsι_iff` and its universal property by
+  `TauCeti.FrobeniusModuleCat.eigenvectorsLift`.
 * `TauCeti.RamifiedWittVector.twistedInvariantsFunctor`: the functor `M ↦ Γ_n(M)`.
 
 ## Main results
@@ -69,8 +69,6 @@ The constants in the equivalences of norms depend on `n`.
   `‖a‖ ≤ 1` for `a` in `O` and `‖π‖ < 1`, acting through the canonical map to `ℛ`. By
   `TauCeti.RamifiedWittVector.exists_nonarchAddGroupNorm_fixedVectors_eq_norm_rpow`, a power of the
   norm on any annulus that defines the topology is such a norm.
-* `TauCeti.RamifiedWittVector.mem_range_twistedInvariantsι_iff`: the image of `Γ_n(M)` in `M` is the
-  eigenspace of the Frobenius for `πⁿ`.
 * `TauCeti.RamifiedWittVector.continuous_twistedInvariantsFunctor_map`: morphisms of Frobenius
   modules act continuously on `Γ_n`.
 
@@ -411,9 +409,9 @@ end Topology
 
 variable {e he} in
 omit [Fintype κ] in
-/-- Coordinates of fixed vectors on a punctured disc are `O`-linear, if `e` extends the structure
-map `O → ℛ`. -/
-theorem coordinates_algebraMap_smul [Algebra O K]
+/-- Taking the coordinates of fixed vectors on a punctured disc commutes with multiplication by
+scalars in `O`, if `e` extends the structure map `O → ℛ`. -/
+theorem map_algebraMap_smul_of_comp_eq_fixedVectorsι [Algebra O K]
     (heO : ∀ a, e (algebraMap O K a) = algebraMap O (ExtendedRobbaRing hpow hπ hc) a)
     {M : FrobeniusModuleCat φ} {i : M.carrier →ₗ[ℛ] (κ → ℛ)} {r : ℝ} (hr : 0 < r)
     {y : (fixedVectors e he).obj M → κ → D r}
@@ -440,8 +438,9 @@ variable (e he)
 
 variable {M} in
 /-- **The norm of an annulus defines a Banach norm on the fixed vectors.** Let `E = O[1/π]` be a
-normed field with `‖a‖ ≤ 1` for `a` in `O` and `‖π‖ < 1`, and let `y` be coordinates of the fixed
-vectors on a punctured disc. If restricting `y` to an annulus is a closed embedding, as it is for
+normed field with `‖a‖ ≤ 1` for `a` in `O` and `‖π‖ < 1`, let `e : E → ℛ` be the canonical map,
+that is, the one that extends `O → ℛ`, and let `y` be coordinates of the fixed vectors on a
+punctured disc. If restricting `y` to an annulus is a closed embedding, as it is for
 the coordinates in `TauCeti.RamifiedWittVector.exists_isClosedEmbedding_fixedVectors`, then the
 power with exponent `log_c ‖π‖` of the norm on this annulus is a complete ultrametric norm that
 defines the canonical topology and is homogeneous for the norm of `E`. -/
@@ -465,7 +464,8 @@ theorem exists_nonarchAddGroupNorm_fixedVectors_eq_norm_rpow
     simp [ρ]
   have hsmul (a : O) (x) : ρ (algebraMap O E a • x) = a • ρ x := by
     ext k
-    simp [hρ, coordinates_algebraMap_smul heO hr hy, Algebra.smul_def, AlgHom.map_algebraMap]
+    simp [hρ, map_algebraMap_smul_of_comp_eq_fixedVectorsι heO hr hy, Algebra.smul_def,
+      AlgHom.map_algebraMap]
   -- The norm of an annulus scales by `c` under `π`, so a power of it scales by `‖π‖`.
   have hπE : 0 < ‖algebraMap O E π‖ :=
     norm_pos_iff.2 (IsLocalization.Away.algebraMap_isUnit π).ne_zero
@@ -513,7 +513,10 @@ theorem continuousSMul_fixedVectors
   · obtain ⟨N, hN, htop, -⟩ := exists_nonarchAddGroupNorm_fixedVectors e he M heO hE hE'
     rw [← htop]
     let _ := (AddGroupNorm.ofClass N).toNormedAddCommGroup
-    let _ : NormedSpace E ((fixedVectors e he).obj M) := { norm_smul_le a x := (hN a x).le }
+    -- The norm of `(AddGroupNorm.ofClass N).toNormedAddCommGroup` is `N` by definition.
+    have hnorm (x : (fixedVectors e he).obj M) : ‖x‖ = N x := rfl
+    let _ : NormedSpace E ((fixedVectors e he).obj M) :=
+      { norm_smul_le a x := by rw [hnorm, hnorm, hN] }
     infer_instance
   · -- If `‖π‖ = 1`, the norm of `E` is trivial.
     have h (a : E) : ‖a‖ ≤ 1 := by
@@ -533,84 +536,34 @@ variable (M : FrobeniusModuleCat
     (RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc))) (n : ℤ)
 
 /-- **The twisted invariants** `Γ_n(M) = ker (F - πⁿ)` of a Frobenius module over the relative Robba
-ring: the vectors fixed by the Frobenius of the twist of `M` by `π⁻ⁿ`. For finite projective `M` it
-has the canonical topology of the fixed vectors. -/
+ring: the eigenvectors of the Frobenius for `πⁿ`. The inclusion in `M`, its image and the universal
+property are those of `TauCeti.FrobeniusModuleCat.eigenvectors`. For finite projective `M` it has
+the canonical topology of the fixed vectors, of the twist of `M` by `π⁻ⁿ`. -/
 abbrev twistedInvariants : ModuleCat K :=
-  (fixedVectors e he).obj (M.twist (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)⁻¹)
-
-/-- The inclusion `Γ_n(M) → M`. -/
-abbrev twistedInvariantsι : twistedInvariants e he M n →ₛₗ[e] M.carrier :=
-  (M.twist (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)⁻¹).fixedVectorsι e he
-
-/-- The image of `Γ_n(M) → M` is the eigenspace of the Frobenius for `πⁿ`. -/
-theorem mem_range_twistedInvariantsι_iff {m : M.carrier} :
-    m ∈ Set.range (twistedInvariantsι e he M n) ↔
-      M.frobenius m = ((ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n : ℛˣ) : ℛ) • m :=
-  (mem_range_fixedVectorsι_iff e he _).trans (M.twist_inv_frobenius_apply_eq_self_iff _ m)
-
-/-- The vectors in `Γ_n(M)` are eigenvectors of the Frobenius of `M` for `πⁿ`. -/
-@[simp]
-theorem frobenius_twistedInvariantsι (x : twistedInvariants e he M n) :
-    M.frobenius (twistedInvariantsι e he M n x) =
-      ((ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n : ℛˣ) : ℛ) •
-        twistedInvariantsι e he M n x :=
-  (mem_range_twistedInvariantsι_iff e he M n).1 ⟨x, rfl⟩
-
-variable {M} in
-/-- **Universal property of `Γ_n(M)`.** A map `h : P → M` from a `K`-module, semilinear along `e`
-and with values in the eigenspace of the Frobenius for `πⁿ`, factors through a `K`-linear map
-`P → Γ_n(M)`. -/
-def twistedInvariantsLift {P : Type*} [AddCommGroup P] [Module K P] (h : P →ₛₗ[e] M.carrier)
-    (hF : ∀ x, M.frobenius (h x) =
-      ((ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n : ℛˣ) : ℛ) • h x) :
-    P →ₗ[K] twistedInvariants e he M n :=
-  fixedVectorsLift (M := M.twist (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)⁻¹) he h
-    fun x ↦ (M.twist_inv_frobenius_apply_eq_self_iff _ _).2 (hF x)
-
-variable {M} in
-@[simp]
-theorem twistedInvariantsι_twistedInvariantsLift {P : Type*} [AddCommGroup P] [Module K P]
-    (h : P →ₛₗ[e] M.carrier)
-    (hF : ∀ x, M.frobenius (h x) =
-      ((ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n : ℛˣ) : ℛ) • h x) (x : P) :
-    twistedInvariantsι e he M n (twistedInvariantsLift e he n h hF x) = h x :=
-  fixedVectorsι_fixedVectorsLift he _ _ x
+  M.eigenvectors e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)
 
 /-- The invariants `Γ_0(M)` are the Frobenius-fixed vectors of `M`. -/
 @[simp]
 theorem twistedInvariants_zero : twistedInvariants e he M 0 = (fixedVectors e he).obj M := by
-  rw [twistedInvariants, zpow_zero, inv_one, twist_one]
-
-variable {M} {M' : FrobeniusModuleCat
-  (RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc))} (g : M ⟶ M')
+  rw [twistedInvariants, zpow_zero, eigenvectors_one]
 
 /-- **The functor `Γ_n`** from Frobenius modules over the relative Robba ring to `K`-modules, with
 values `TauCeti.RamifiedWittVector.twistedInvariants`. -/
-@[expose]
-def twistedInvariantsFunctor : FrobeniusModuleCat φ ⥤ ModuleCat K :=
-  twistFunctor (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)⁻¹ ⋙ fixedVectors e he
+abbrev twistedInvariantsFunctor : FrobeniusModuleCat φ ⥤ ModuleCat K :=
+  eigenvectorsFunctor e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)
 
-/-- The functor `Γ_n` takes `M` to `Γ_n(M)`. -/
-@[simp]
-theorem twistedInvariantsFunctor_obj (M : FrobeniusModuleCat φ) :
-    (twistedInvariantsFunctor e he n).obj M = twistedInvariants e he M n := (rfl)
-
-/-- On twisted invariants, the map induced by a morphism `g` is `g`. -/
-@[simp]
-theorem twistedInvariantsι_map (x : twistedInvariants e he M n) :
-    twistedInvariantsι e he M' n ((twistedInvariantsFunctor e he n).map g x) =
-      g.hom.f (twistedInvariantsι e he M n x) := by
-  refine (fixedVectorsι_map e he _ x).trans ?_
-  rw [twistFunctor_map_hom_f]
+variable {M} {M' : FrobeniusModuleCat
+  (RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc))} (g : M ⟶ M')
 
 /-- **Morphisms of Frobenius modules act continuously on `Γ_n`.** -/
 @[fun_prop]
 theorem continuous_twistedInvariantsFunctor_map [Module.Finite ℛ M.carrier]
     [Module.Projective ℛ M.carrier] [Module.Finite ℛ M'.carrier] [Module.Projective ℛ M'.carrier] :
+    -- The values of the functor are the modules `twistedInvariants` by definition.
     Continuous (X := twistedInvariants e he M n) (Y := twistedInvariants e he M' n)
       ((twistedInvariantsFunctor e he n).map g) :=
   LinearMap.continuous_of_fixedVectorsι_apply_eq (M := M.twist _) (M' := M'.twist _) g.hom.f.hom
-    (twistedInvariantsι_map e he n g)
+    (eigenvectorsι_map e he _ g)
 
 end Twisted
 

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Basis
-import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear.Basic
+import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Matrix.Congruence
@@ -368,18 +368,15 @@ theorem exists_mulVec_of_comp_eq_id {n : Type*} [Fintype n] (M : FrobeniusModule
       ∃ U : Matrix n n R, ∀ v, T v = U *ᵥ (τ ∘ v) :=
     ⟨_, fun v ↦ by rw [← mulVecSemilinear_apply, T.mulVecSemilinear_toMatrix_basisFun]⟩
   obtain ⟨U, hU⟩ := hmat (i ∘ₛₗ M.frobenius ∘ₛₗ p)
-  let g : M.carrier →ₛₗ[σ] (n → R) := σ.toSemilinearMap.compLeftSemilinear n ∘ₛₗ i
-  let G : (ModuleCat.extendScalars σ).obj M.carrier →ₗ[R] (n → R) :=
-    ModuleCat.ExtendScalars.liftSemilinear (RingHom.id R) σ.id_comp g
-  have hG (m : M.carrier) : G (M.linearization.inv.hom (M.frobenius m)) = σ ∘ i m :=
-    (congrArg G (M.linearization_inv_frobenius m)).trans <|
-      (ModuleCat.ExtendScalars.liftSemilinear_tmul σ.id_comp g 1 m).trans <| by
-        rw [map_one, one_smul]
-        exact funext fun k ↦ σ.toSemilinearMap.compLeftSemilinear_apply (i m) k
-  obtain ⟨V, hV⟩ := hmat (G ∘ₗ M.linearization.inv.hom ∘ₗ p)
+  -- In coordinates, the inverse of the linearization is given by the dual Frobenius.
+  let G : M.carrier →ₗ[R] (n → R) := LinearMap.pi fun k ↦ M.dualFrobenius (LinearMap.proj k ∘ₗ i)
+  have hG (m : M.carrier) : G (M.frobenius m) = σ ∘ i m := by
+    ext k
+    simp [G]
+  obtain ⟨V, hV⟩ := hmat (G ∘ₗ p)
   refine ⟨U, V, hU, fun m ↦ ?_⟩
   have hpi : p (i (M.frobenius m)) = M.frobenius m := LinearMap.congr_fun hp _
   have h := hV (i (M.frobenius m))
-  rwa [LinearMap.comp_apply, LinearMap.comp_apply, hpi, hG, RingHom.coe_id, Function.id_comp] at h
+  rwa [LinearMap.comp_apply, hpi, hG, RingHom.coe_id, Function.id_comp] at h
 
 end TauCeti.FrobeniusModuleCat
