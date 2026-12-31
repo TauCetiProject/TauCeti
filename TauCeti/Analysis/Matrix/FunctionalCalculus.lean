@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continu
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
@@ -102,8 +103,10 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   `cfc (Ω.indicator 1) A` is the orthogonal projection onto the point-spectral subspace
   `Module.End.pointSpectralSubspace A.toEuclideanLin Ω`;
 * `Matrix.IsHermitian.trace_cfc`, `Matrix.IsHermitian.trace_cfc_eq_sum_eigenvalues₀`,
+  `Matrix.IsHermitian.rank_cfc`,
   `Matrix.IsHermitian.trace_cfc_mul_cfc` and `Matrix.IsHermitian.re_trace_cfc_mul_cfc` — the
-  traces of `cfc f A` and of `cfc f A * cfc g B` in terms of eigenvalues and eigenvector overlaps;
+  traces and rank of `cfc f A`, and traces of `cfc f A * cfc g B`, in terms of eigenvalues and
+  eigenvector overlaps;
 * `Matrix.IsHermitian.re_trace_cfc_abs` — the trace norm `Tr |A|` is the sum of the absolute values
   of the eigenvalues of `A`;
 * `Matrix.IsHermitian.trace_cfc_mul_mul_cfc_mul_conjTranspose` and
@@ -396,6 +399,20 @@ theorem IsHermitian.trace_cfc_eq_sum_eigenvalues₀ (hA : A.IsHermitian) (f : �
     (cfc f A).trace = ∑ i, (f (hA.eigenvalues₀ i) : 𝕜) := by
   rw [hA.trace_cfc]
   exact hA.sum_comp_eigenvalues fun x ↦ (f x : 𝕜)
+
+/-- The rank of `cfc f A` for a Hermitian matrix `A` equals the number of eigenvalues `λ` of
+`A`, counted with multiplicity, where `f λ ≠ 0`. -/
+theorem IsHermitian.rank_cfc (hA : A.IsHermitian) (f : ℝ → ℝ) :
+    (cfc f A).rank = (Finset.univ.filter fun i : n ↦ f (hA.eigenvalues i) ≠ 0).card := by
+  let U : Matrix n n 𝕜 := hA.eigenvectorUnitary
+  have hU1 : U * star U = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property
+  have hU2 : star U * U = 1 := Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property
+  rw [hA.cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply,
+    Matrix.rank_mul_eq_left_of_isUnit_det _ _ (Matrix.isUnit_det_of_left_inverse hU1),
+    Matrix.rank_mul_eq_right_of_isUnit_det _ _ (Matrix.isUnit_det_of_left_inverse hU2),
+    Matrix.rank_diagonal, Fintype.card_subtype]
+  refine congrArg Finset.card (Finset.filter_congr fun i _ ↦ ?_)
+  simp [Function.comp_def]
 
 /-- The trace norm `‖A‖₁ = Tr |A|` of a Hermitian matrix is the sum of the absolute values of its
 eigenvalues. -/

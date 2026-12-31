@@ -32,7 +32,10 @@ only if every entry is (`Matrix.hasDerivWithinAt_iff_entries`, `Matrix.hasDerivA
 The inverse has derivative `-A⁻¹ * A' * A⁻¹` at an invertible
 matrix (`HasDerivAt.matrix_inv`, and entrywise `Matrix.hasDerivWithinAt_inv_of_entries`).
 Entrywise derivatives obey the product rule `(A B)' = A' B + A B'`
-(`Matrix.hasDerivWithinAt_mul_of_entries`). These rules apply to finite matrix curves over a
+(`Matrix.hasDerivWithinAt_mul_of_entries`) and constant sandwiching
+`(L M R)' = L M' R` (`Matrix.hasDerivWithinAt_const_mul_mul_const_of_entries`). Along a set with
+unique derivative at `t`, the derivative of a curve of Hermitian matrices is Hermitian
+(`Matrix.isHermitian_of_hasDerivWithinAt`). These rules apply to finite matrix curves over a
 nontrivially normed field. Matrices carry the operator norm, and no completeness assumption is
 needed. Over `ℝ` or `ℂ`, a product `A G B` of curves whose derivative
 `A' G B + A G' B + A G B'` vanishes everywhere is constant
@@ -235,6 +238,23 @@ theorem hasDerivWithinAt_mul_of_entries {𝕜 𝕜' l m p : Type*} [Nontrivially
   · exact funext fun τ ↦ by simp [Matrix.mul_apply]
   · simp [Matrix.mul_apply, Finset.sum_add_distrib]
 
+/-- **Entrywise derivative of a constant-sandwiched matrix curve.** If every entry of a matrix
+curve `M` has derivative given by the corresponding entry of `M'` at `t` within `s`, then every
+entry of `L * M * R` has derivative given by the corresponding entry of `L * M' * R` there. -/
+theorem hasDerivWithinAt_const_mul_mul_const_of_entries {𝕜 𝕜' l m p q : Type*}
+    [NontriviallyNormedField 𝕜] [NormedRing 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [Fintype m] [Fintype p] (L : Matrix l m 𝕜') (R : Matrix p q 𝕜')
+    {M : 𝕜 → Matrix m p 𝕜'} {M' : Matrix m p 𝕜'} {s : Set 𝕜} {t : 𝕜}
+    (hM' : ∀ i j, HasDerivWithinAt (fun τ ↦ M τ i j) (M' i j) s t) (i : l) (j : q) :
+    HasDerivWithinAt (fun τ ↦ (L * M τ * R) i j) ((L * M' * R) i j) s t := by
+  have h1 := hasDerivWithinAt_mul_of_entries
+    (A := fun _ ↦ L) (A' := 0) (B := M) (B' := M')
+    (fun _ _ ↦ hasDerivWithinAt_const _ _ _) hM'
+  have h2 := hasDerivWithinAt_mul_of_entries
+    (A := fun τ ↦ L * M τ) (A' := L * M') (B := fun _ ↦ R) (B' := 0)
+    (fun a b ↦ by simpa using h1 a b) (fun _ _ ↦ hasDerivWithinAt_const _ _ _) i j
+  simpa using h2
+
 /-- **A product of three matrix curves with vanishing derivative is constant.** Let `A`, `G`
 and `B` be matrix curves over `RCLike 𝕜` whose entries have, at every `s`, the derivatives given
 by the corresponding entries of `A' s`, `G' s` and `B' s`. If the product rule derivative
@@ -344,18 +364,20 @@ theorem hasDerivWithinAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedFie
       ∀ i j, HasDerivWithinAt (fun τ ↦ M τ i j) (M' i j) s t := by
   have := Fintype.ofFinite m
   have := Fintype.ofFinite n
-  let e : (m → n → E) ≃L[𝕜] Matrix m n E :=
-    { ofLinearEquiv 𝕜 with
-      continuous_toFun := continuous_id
-      continuous_invFun := continuous_id }
   constructor
   · intro h i j
-    have h' := e.symm.hasFDerivAt.comp_hasDerivWithinAt t h
+    have h' := (ofContinuousLinearEquiv 𝕜).symm.hasFDerivAt.comp_hasDerivWithinAt t h
+    simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe,
+      coe_ofContinuousLinearEquiv_symm] at h'
     exact hasDerivWithinAt_pi.1 (hasDerivWithinAt_pi.1 h' i) j
   · intro h
     have h' : HasDerivWithinAt (fun τ ↦ of.symm (M τ)) (of.symm M') s t :=
       hasDerivWithinAt_pi.2 fun i ↦ hasDerivWithinAt_pi.2 fun j ↦ h i j
-    exact e.hasFDerivAt.comp_hasDerivWithinAt t h'
+    have h'' := (ofContinuousLinearEquiv 𝕜).hasFDerivAt.comp_hasDerivWithinAt t h'
+    simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe, coe_ofContinuousLinearEquiv,
+      Equiv.apply_symm_apply] at h''
+    convert h'' using 1
+    exact (linftyOpTopologicalSpace_eq m n E).symm
 
 /-- A curve of finite matrices has derivative `M'` at `t` if and only if every entry has derivative
 `M' i j` at `t`. -/
@@ -364,6 +386,30 @@ theorem hasDerivAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedField �
     {M : 𝕜 → Matrix m n E} {M' : Matrix m n E} {t : 𝕜} :
     HasDerivAt M M' t ↔ ∀ i j, HasDerivAt (fun τ ↦ M τ i j) (M' i j) t := by
   simp_rw [← hasDerivWithinAt_univ, hasDerivWithinAt_iff_entries]
+
+/-- The derivative within `s` at `t` of a curve of finite matrices that are Hermitian on `s` is
+Hermitian, provided `s` has unique derivative at `t`. -/
+theorem isHermitian_of_hasDerivWithinAt {𝕜 R n : Type*} [NontriviallyNormedField 𝕜]
+    [StarRing 𝕜] [TrivialStar 𝕜] [NormedAddCommGroup R] [NormedSpace 𝕜 R]
+    [StarAddMonoid R] [StarModule 𝕜 R] [ContinuousStar R] [Finite n]
+    {H : 𝕜 → Matrix n n R} {H' : Matrix n n R} {s : Set 𝕜} {t : 𝕜}
+    (hs : UniqueDiffWithinAt 𝕜 s t) (hH : ∀ τ ∈ s, (H τ).IsHermitian)
+    (hHd : HasDerivWithinAt H H' s t) : H'.IsHermitian := by
+  have hHd' := hasDerivWithinAt_iff_entries.1 hHd
+  have : (nhdsWithin t s).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hs.mem_closure
+  ext i j
+  have hconj : HasDerivWithinAt (fun τ ↦ star (H τ j i)) (star (H' j i)) s t :=
+    (hHd' j i).star
+  have heq_t : star (H t j i) = H t i j :=
+    tendsto_nhds_unique hconj.continuousWithinAt.tendsto
+      ((hHd' i j).continuousWithinAt.tendsto.congr' <|
+        Filter.eventually_of_mem self_mem_nhdsWithin fun τ hτ ↦ by
+          simpa [Matrix.conjTranspose_apply] using (congrFun (congrFun (hH τ hτ).eq i) j).symm)
+  have hsame : HasDerivWithinAt (fun τ ↦ H τ i j) (star (H' j i)) s t :=
+    hconj.congr (fun τ hτ ↦ by
+        simpa [Matrix.conjTranspose_apply] using (congrFun (congrFun (hH τ hτ).eq i) j).symm)
+      heq_t.symm
+  exact (hsame.derivWithin hs).symm.trans ((hHd' i j).derivWithin hs)
 
 end Matrix
 

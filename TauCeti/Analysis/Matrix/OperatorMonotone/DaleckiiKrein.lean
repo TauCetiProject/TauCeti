@@ -46,7 +46,9 @@ Loewner matrices.
 For a polynomial `p`, the formula follows from the product rule: in the eigenbasis of `M t₀`,
 multiplying by `X` multiplies the `(i, j)` entry of the derivative by `λ j` and adds
 `p (λ i) • (Uᴴ M' U) i j`, which is the product rule `TauCeti.dslope_mul` for divided
-differences. For general `f`, Hermite interpolation gives a polynomial `p` with the same values
+differences (`Matrix.hasDerivWithinAt_aeval_diagonal_of_entries` and
+`Matrix.IsHermitian.hasDerivWithinAt_aeval_of_entries`, neither requiring `M` to stay Hermitian
+away from `t₀`). For general `f`, Hermite interpolation gives a polynomial `p` with the same values
 and derivatives as `f` at the eigenvalues of `M t₀`, so `f` and `p` have the same Loewner matrix,
 and `g = f - p` vanishes to first order at each eigenvalue. By Weyl's perturbation bound
 (`Matrix.isBigO_eigenvalues₀_sub_within`) the eigenvalues of `M t` move by `O(t - t₀)`, so `g` is
@@ -106,23 +108,9 @@ theorem loewnerMatrix_congr {f g : ℝ → ℝ} {x : n → ℝ} (h : ∀ i, f (x
 
 variable [Fintype n] [DecidableEq n]
 
-omit [DecidableEq n] in
-/-- Entrywise derivative of `t ↦ L * M t * R` for constant matrices `L` and `R`. -/
-private theorem hasDerivWithinAt_const_mul_mul_const_of_entries (L R : Matrix n n 𝕜)
-    {M : ℝ → Matrix n n 𝕜} {M' : Matrix n n 𝕜} {s : Set ℝ} {t₀ : ℝ}
-    (hM' : ∀ a b, HasDerivWithinAt (fun t ↦ M t a b) (M' a b) s t₀) (a b : n) :
-    HasDerivWithinAt (fun t ↦ (L * M t * R) a b) ((L * M' * R) a b) s t₀ := by
-  have h1 := Matrix.hasDerivWithinAt_mul_of_entries
-    (A := fun _ ↦ L) (A' := 0) (B := M) (B' := M')
-    (fun _ _ ↦ hasDerivWithinAt_const _ _ _) hM'
-  have h2 := Matrix.hasDerivWithinAt_mul_of_entries
-    (A := fun t ↦ L * M t) (A' := L * M') (B := fun _ ↦ R) (B' := 0)
-    (fun p q ↦ by simpa using h1 p q) (fun _ _ ↦ hasDerivWithinAt_const _ _ _) a b
-  simpa using h2
-
 /-- The entrywise Daleckii–Krein formula for a real polynomial along a curve passing through a real
-diagonal matrix. -/
-private theorem hasDerivWithinAt_aeval_diagonal_of_entries (d : n → ℝ) {A : ℝ → Matrix n n 𝕜}
+diagonal matrix. The curve `A` need not remain Hermitian away from `t₀`. -/
+theorem _root_.Matrix.hasDerivWithinAt_aeval_diagonal_of_entries (d : n → ℝ) {A : ℝ → Matrix n n 𝕜}
     {K : Matrix n n 𝕜} {s : Set ℝ} {t₀ : ℝ} (hA₀ : A t₀ = diagonal (RCLike.ofReal ∘ d))
     (hA' : ∀ a b, HasDerivWithinAt (fun t ↦ A t a b) (K a b) s t₀) (p : ℝ[X]) (a b : n) :
     HasDerivWithinAt (fun t ↦ aeval (A t) p a b)
@@ -171,9 +159,9 @@ private theorem hasDerivWithinAt_aeval_diagonal_of_entries (d : n → ℝ) {A : 
     ring
 
 /-- The entrywise Daleckii–Krein formula for a real polynomial along a curve passing through a
-Hermitian matrix. -/
-private theorem hasDerivWithinAt_aeval_of_isHermitian {M : ℝ → Matrix n n 𝕜} {M' : Matrix n n 𝕜}
-    {s : Set ℝ} {t₀ : ℝ} (hM₀ : (M t₀).IsHermitian)
+Hermitian matrix. The curve `M` need not remain Hermitian away from `t₀`. -/
+theorem _root_.Matrix.IsHermitian.hasDerivWithinAt_aeval_of_entries {M : ℝ → Matrix n n 𝕜}
+    {M' : Matrix n n 𝕜} {s : Set ℝ} {t₀ : ℝ} (hM₀ : (M t₀).IsHermitian)
     (hM' : ∀ a b, HasDerivWithinAt (fun t ↦ M t a b) (M' a b) s t₀) (p : ℝ[X]) (a b : n) :
     HasDerivWithinAt (fun t ↦ aeval (M t) p a b)
       (((hM₀.eigenvectorUnitary : Matrix n n 𝕜) *
@@ -187,15 +175,16 @@ private theorem hasDerivWithinAt_aeval_of_isHermitian {M : ℝ → Matrix n n �
     Unitary.mul_star_self_of_mem u.property
   have hA₀ : A t₀ = diagonal (RCLike.ofReal ∘ hM₀.eigenvalues) := by
     simpa [A] using hM₀.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary
-  have hA' := hasDerivWithinAt_const_mul_mul_const_of_entries (star (u : Matrix n n 𝕜)) u hM'
-  have hP := hasDerivWithinAt_aeval_diagonal_of_entries hM₀.eigenvalues hA₀ hA' p
+  have hA' := Matrix.hasDerivWithinAt_const_mul_mul_const_of_entries
+    (star (u : Matrix n n 𝕜)) (u : Matrix n n 𝕜) hM'
+  have hP := Matrix.hasDerivWithinAt_aeval_diagonal_of_entries hM₀.eigenvalues hA₀ hA' p
   have hconj (t : ℝ) :
       aeval (M t) p = (u : Matrix n n 𝕜) * aeval (A t) p * star (u : Matrix n n 𝕜) := by
     have hMt : M t = Unitary.conjStarAlgAut ℝ (Matrix n n 𝕜) u (A t) := by
       simp only [Unitary.conjStarAlgAut_apply, A, ← mul_assoc, hu, one_mul]
       simp only [mul_assoc, hu, mul_one]
     rw [hMt, aeval_algHom_apply, Unitary.conjStarAlgAut_apply]
-  have h := hasDerivWithinAt_const_mul_mul_const_of_entries (u : Matrix n n 𝕜)
+  have h := Matrix.hasDerivWithinAt_const_mul_mul_const_of_entries (u : Matrix n n 𝕜)
     (star (u : Matrix n n 𝕜)) hP a b
   exact h.congr (fun t _ ↦ by rw [hconj t]) (by rw [hconj t₀])
 
@@ -303,7 +292,7 @@ theorem _root_.Matrix.hasDerivWithinAt_cfc_of_entries {M : ℝ → Matrix n n �
             ((hM t₀ ht₀).eigenvectorUnitary : Matrix n n 𝕜))) *
         star ((hM t₀ ht₀).eigenvectorUnitary : Matrix n n 𝕜)) a b) s t₀ := by
   obtain ⟨p, hp⟩ := exists_eval_eq_and_derivative_eval_eq f (deriv f) (hM t₀ ht₀).eigenvalues
-  have hpoly := hasDerivWithinAt_aeval_of_isHermitian (hM t₀ ht₀) hM' p
+  have hpoly := (hM t₀ ht₀).hasDerivWithinAt_aeval_of_entries hM' p
   rw [loewnerMatrix_congr (g := f) (fun i ↦ (hp i).1)
     fun i ↦ by rw [(p.hasDerivAt _).deriv, (hp i).2]] at hpoly
   exact hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries ht₀ hM hM' hf hp hpoly a b
@@ -374,7 +363,7 @@ theorem _root_.Matrix.IsHermitian.hasDerivAt_cfc_diagonal_add_smul {x : n → �
   have hspec : spectrum ℝ D = Set.range x := spectrum_real_diagonal_ofReal (𝕜 := 𝕜) x
   have hDeq : D + (0 : ℝ) • H = D := by simp
   obtain ⟨p, hp⟩ := exists_eval_eq_and_derivative_eval_eq f (deriv f) x
-  have hpoly := hasDerivWithinAt_aeval_diagonal_of_entries x (A := fun t : ℝ ↦ D + t • H)
+  have hpoly := Matrix.hasDerivWithinAt_aeval_diagonal_of_entries x (A := fun t : ℝ ↦ D + t • H)
     (by simp [D]) hM' p
   rw [loewnerMatrix_congr (g := f) (fun i ↦ (hp i).1)
     fun i ↦ by rw [(p.hasDerivAt _).deriv, (hp i).2]] at hpoly

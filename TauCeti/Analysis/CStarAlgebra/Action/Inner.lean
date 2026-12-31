@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Exponential
 
 Let `h` be a self-adjoint element of a unital C⋆-algebra `A`. The unitaries `exp (ith)` define a
 point-norm continuous real action `τ_t a = exp (ith) a exp (-ith)` on `A`,
-`selfAdjoint.cstarAction`, with `selfAdjoint.cstarAction_apply`. These are the inner dynamics of
+`selfAdjoint.cstarAction`, with `selfAdjoint.cstarAction_apply`, preserving the norm
+(`IsSelfAdjoint.norm_exp_mul_mul_exp_neg`). These are the inner dynamics of
 quantum mechanics with bounded Hamiltonian `h`.
 
 Every element is entire analytic for this action, `selfAdjoint.isEntireAnalytic_cstarAction`, with
@@ -64,6 +65,16 @@ theorem cstarAction_apply (h : selfAdjoint A) (t : Multiplicative ℝ) (a : A) :
   rw [cstarAction_eq_conjStarAlgAut, Unitary.conjStarAlgAut_apply, ← Unitary.coe_star,
     star_expUnitary, ← neg_smul]
   simp only [expUnitary_coe, val_smul, ← Complex.coe_smul, ← mul_smul, ofReal_neg, mul_neg]
+
+/-- Conjugation by `exp ((I * t) • h)` for a self-adjoint element `h` preserves the norm in a
+unital C⋆-algebra. -/
+theorem _root_.IsSelfAdjoint.norm_exp_mul_mul_exp_neg {h : A} (hh : IsSelfAdjoint h) (t : ℝ)
+    (a : A) :
+    ‖exp ((I * (t : ℂ)) • h) * a * exp (-(I * (t : ℂ)) • h)‖ = ‖a‖ := by
+  have hact := cstarAction_apply ⟨h, hh⟩ (Multiplicative.ofAdd t) a
+  simp only [toAdd_ofAdd] at hact
+  rw [← hact]
+  exact StarAlgEquiv.norm_map (cstarAction ⟨h, hh⟩ (Multiplicative.ofAdd t)) a
 
 /-- The complex-time extension of the inner dynamics is `τ_z a = exp (izh) a exp (-izh)`. -/
 @[simp]
