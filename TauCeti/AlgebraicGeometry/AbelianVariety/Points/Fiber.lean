@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
+public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
-import TauCeti.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
@@ -17,15 +19,17 @@ import TauCeti.CategoryTheory.Comma.Over.Lift
 Let `f : A ⟶ B` be a homomorphism of abelian varieties over a field `K`. For a `K`-algebra `L`, the
 fibre of `A(L) → B(L)` over a point `Q` is the set of lifts of the morphism `Q : Spec L ⟶ B` along
 `f` as morphisms of schemes (`AbelianVariety.Points.fiberEquiv`): such a lift is automatically a
-morphism over `K`. This gives three facts about points.
+morphism over `K`. This gives the following facts about points.
 
 * `AbelianVariety.Points.natCard_ker_mapHom_eq_natCard_comp_eq`: the kernel of `A(L) → B(L)` has as
   many elements as the set of lifts of the image of any `L`-valued point of `A`.
 * `AbelianVariety.Points.finite_ker_mapHom`: if `f` is finite, then the kernel of `A(L) → B(L)` is
   finite for every `K`-algebra `L` that is a domain.
+* `AbelianVariety.Points.mem_range_map_of_mapHom_eq_map`: if `f` is unramified, then the points in
+  the fibre over a point with values in a separably closed field `Ω` have values in `Ω`.
 * `AbelianVariety.Points.mapHom_surjective_of_isAlgClosed`: if `f` is surjective, for instance an
   isogeny, then `A(Ω) → B(Ω)` is surjective for every algebraically closed extension `Ω` of `K`.
-  When `f` is étale it is enough that `Ω` be separably closed
+  When `f` is smooth it is enough that `Ω` be separably closed
   (`AbelianVariety.exists_comp_eq_of_isSepClosed`).
 -/
 
@@ -82,14 +86,31 @@ theorem finite_ker_mapHom (f : A ⟶ B) [IsFinite (Hom.toSchemeHom f)] (L : Type
   let F := FractionRing L
   have : Finite (mapHom F f).ker := (fiberEquiv f 0).finite_iff.mpr
     ((Hom.toSchemeHom f).finite_comp_eq (0 : B.Points F).toMul.left)
-  -- a point with values in `L` is determined by its values in `F`, as `A` is separated
-  let φ := IsScalarTower.toAlgHom K L F
-  have hφ : Function.Injective (map φ : A.Points L →+ A.Points F) := fun P Q h ↦
-    Additive.toMul.injective <| A.toOver.specOverMap_comp_injective (IsFractionRing.injective L F)
-      (by simpa only [toMul_map] using congrArg Additive.toMul h)
-  exact .of_injective (β := (mapHom F f).ker) (Subtype.map (map φ)
-    (AddMonoidHom.ker_le_comap_ker_of_comp_eq (AddMonoidHom.ext (map_mapHom φ f))))
-    (Subtype.map_injective _ hφ)
+  -- a point with values in `L` is determined by its values in `F`
+  exact .of_injective _
+    (kerMap_injective (IsScalarTower.toAlgHom K L F) (IsFractionRing.injective L F) f)
+
+/-- **The fibres of an unramified homomorphism do not change under extension of a separably closed
+field.** Let `f : A ⟶ B` be unramified, for instance étale, and `ψ : Ω → L` a homomorphism of
+`K`-algebras from a separably closed field to a domain. A point `P` of `A` with values in `L` whose
+image under `f` comes from a point `Q` with values in `Ω` itself comes from a point with values in
+`Ω`. -/
+theorem mem_range_map_of_mapHom_eq_map (f : A ⟶ B) [FormallyUnramified (Hom.toSchemeHom f)]
+    {Ω L : Type u} [Field Ω] [IsSepClosed Ω] [Algebra K Ω] [CommRing L] [IsDomain L] [Algebra K L]
+    (ψ : Ω →ₐ[K] L) {P : A.Points L} {Q : B.Points Ω} (h : mapHom L f P = map ψ Q) :
+    P ∈ (map ψ : A.Points Ω →+ A.Points L).range := by
+  have := isProper_toSchemeHom f
+  -- the image of `P` over the fraction field of `L` is a lift of the image of `Q`
+  let φ := IsScalarTower.toAlgHom K L (FractionRing L)
+  obtain ⟨⟨l, hl⟩, hl'⟩ := ((Hom.toSchemeHom f).bijective_comp_of_formallyUnramified
+    (Spec.map (CommRingCat.ofHom (φ.comp ψ).toRingHom)) Q.toMul.left).2
+    ⟨(map φ P).toMul.left, by
+      rw [← toMul_map_left, ← map_map, ← h, map_mapHom, toMul_mapHom, Over.comp_left]⟩
+  refine ⟨((fiberEquiv f Q).symm ⟨l, hl⟩).val,
+    map_injective_of_injective φ (IsFractionRing.injective L (FractionRing L)) ?_⟩
+  ext1
+  rw [map_map, toMul_map_left, fiberEquiv_symm_apply_val_left]
+  exact congrArg Subtype.val hl'
 
 /-- **A surjective homomorphism of abelian varieties is surjective on geometric points**: for an
 algebraically closed extension `Ω` of `K`, the map `A(Ω) → B(Ω)` is surjective. -/

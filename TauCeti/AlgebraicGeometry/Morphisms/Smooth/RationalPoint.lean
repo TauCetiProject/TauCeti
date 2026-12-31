@@ -37,8 +37,11 @@ and keeping the component through `y` gives a curve over `k` through `y`.
 
 * `AlgebraicGeometry.Scheme.Hom.denseRange_rationalSections`: rational points are dense on a
   smooth scheme over a separably closed field.
-* `AlgebraicGeometry.Scheme.Hom.infinite_range_rationalSections`: there are infinitely many of them
-  if the scheme has positive Krull dimension, and so
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_iff_mem_range_of_smooth`: a point of the target of a
+  smooth morphism with values in a separably closed field lifts exactly when its image point is in
+  the image of the morphism.
+* `AlgebraicGeometry.Scheme.Hom.infinite_range_rationalSections`: a smooth scheme over a separably
+  closed field has infinitely many rational points if it has positive Krull dimension, and so
   `AlgebraicGeometry.Scheme.Hom.exists_injective_rationalSections` gives any finite number of
   them with distinct images.
 * `AlgebraicGeometry.Smooth.exists_isAffineOpen_isIntegral_of_mem`: an integral affine open
@@ -76,6 +79,23 @@ theorem denseRange_rationalSections {k : Type u} [Field k] [IsSepClosed k]
   refine ⟨V.ι y, hy, ⟨s ≫ V.ι, ?_⟩, ?_⟩
   · rw [Category.assoc, ← hgf, ← Category.assoc, hs, ht]
   · exact (Scheme.Hom.comp_apply s V.ι default).trans (congrArg V.ι hsy)
+
+/-- **Smooth morphisms lift geometric points.** Let `f : X ⟶ Y` be a smooth morphism and `Ω` a
+separably closed field. A point `y : Spec Ω ⟶ Y` lifts along `f` to an `Ω`-valued point of `X`
+exactly when its image point is in the image of `f`. For `f` étale, the image point of the lift can
+be prescribed (`AlgebraicGeometry.Scheme.exists_fac_of_etale_of_isSepClosed`). -/
+theorem exists_comp_eq_iff_mem_range_of_smooth {X Y : Scheme.{u}} (f : X ⟶ Y) [Smooth f]
+    {Ω : Type u} [Field Ω] [IsSepClosed Ω] (y : Spec (.of Ω) ⟶ Y) :
+    (∃ x : Spec (.of Ω) ⟶ X, x ≫ f = y) ↔ y (IsLocalRing.closedPoint Ω) ∈ Set.range f := by
+  refine ⟨?_, fun ⟨a, ha⟩ ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    exact ⟨_, (x.comp_apply f _).symm⟩
+  · -- the fibre of `f` over `y` is a nonempty smooth scheme over `Ω`, so it has a rational point
+    obtain ⟨z, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := f) (g := y) a _ ha
+    have : Nonempty ↥(pullback f y) := ⟨z⟩
+    obtain ⟨s, hs⟩ := (denseRange_rationalSections (pullback.snd f y)).nonempty
+    exact ⟨s ≫ pullback.fst f y, by
+      rw [Category.assoc, pullback.condition, reassoc_of% hs]⟩
 
 /-- **Smooth schemes of positive dimension have infinitely many rational points.** Let `X` be a
 smooth scheme of positive Krull dimension over a separably closed field. Then the set of the points

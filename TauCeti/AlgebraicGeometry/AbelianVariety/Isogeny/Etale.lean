@@ -8,11 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.FieldTheory.IsSepClosed
-import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
@@ -43,8 +43,8 @@ statements hold for every étale homomorphism, such as multiplication by `n` whe
   étale.
 * `AbelianVariety.natCard_fiber_eq_deg`: for an étale homomorphism `f` and a separably closed
   extension `Ω` of `K`, the fibers of `A(Ω) → B(Ω)` have `deg f` elements.
-* `AbelianVariety.exists_comp_eq_of_isSepClosed`: for an étale homomorphism and such an `Ω`,
-  `A(Ω) → B(Ω)` is surjective.
+* `AbelianVariety.exists_comp_eq_of_isSepClosed`: for a smooth homomorphism, for instance an étale
+  one, and such an `Ω`, `A(Ω) → B(Ω)` is surjective.
 * `AbelianVariety.natCard_ker_eq_deg`: for an étale homomorphism `f` and such an `Ω`, the kernel of
   `A(Ω) → B(Ω)` has `deg f` elements.
 
@@ -108,17 +108,17 @@ theorem natCard_fiber_eq_deg [Etale (Hom.toSchemeHom f)]
       left_inv _ := rfl
       right_inv _ := rfl }
 
-/-- **An étale homomorphism is surjective on geometric points.** For a separably closed
-extension `Ω` of `K`, every `Ω`-valued point of `B` is the image of an `Ω`-valued point of `A`.
-Such a homomorphism is flat, hence surjective (`AbelianVariety.surjective_of_flat`). -/
-theorem exists_comp_eq_of_isSepClosed [Etale (Hom.toSchemeHom f)]
+/-- **A smooth homomorphism is surjective on geometric points.** For a separably closed
+extension `Ω` of `K`, every `Ω`-valued point of `B` is the image of an `Ω`-valued point of `A`. This
+applies in particular to étale homomorphisms. A smooth homomorphism is flat, hence surjective
+(`AbelianVariety.surjective_of_flat`). -/
+theorem exists_comp_eq_of_isSepClosed [Smooth (Hom.toSchemeHom f)]
     (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver) :
     ∃ x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver,
       x ≫ Hom.toOverHom f = y := by
   have := surjective_of_flat f
-  obtain ⟨a, ha⟩ := (Hom.toSchemeHom f).surjective (y.left (default : Spec (.of Ω)))
-  -- The fiber of `f` over `y` is étale over `Ω`, so it has an `Ω`-valued point.
-  obtain ⟨l, hl, -⟩ := Scheme.exists_fac_of_etale_of_isSepClosed (Hom.toSchemeHom f) y.left a ha
+  obtain ⟨l, hl⟩ := ((Hom.toSchemeHom f).exists_comp_eq_iff_mem_range_of_smooth y.left).mpr
+    ((Hom.toSchemeHom f).surjective _)
   exact ⟨_, (((Hom.toOverHom f).liftEquiv y).symm ⟨l, hl⟩).property⟩
 
 variable (f Ω) in

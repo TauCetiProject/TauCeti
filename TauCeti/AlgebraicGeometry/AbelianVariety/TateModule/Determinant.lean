@@ -12,12 +12,11 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.SeparableDegree
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.BaseChange
+import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Cokernel
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.FiniteKernel
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Isogeny
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.SeparablyClosed
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant.GeometricFiber
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.GroupTheory.Index.Map
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Determinant
@@ -102,27 +101,9 @@ theorem IsIsogeny.index_range_tateMap {f : A ⟶ B} (hf : IsIsogeny f) (hℓ : (
   let σ : SeparableClosure K →ₐ[K] SeparableClosure Ω := IsSepClosed.lift
   have hfΩ : IsIsogeny (Hom.baseChange f Ω) := (isIsogeny_baseChange_iff f Ω).mpr hf
   have := hfΩ.surjective
-  obtain ⟨q, _⟩ := ExpChar.exists K
-  have : ExpChar Ω q := expChar_of_injective_algebraMap (algebraMap K Ω).injective q
-  have := hfΩ.isFinite
-  let φ := Hom.toSchemeHom (Hom.baseChange f Ω)
-  obtain ⟨n, hqn⟩ := φ.exists_finInsepDegree_fieldRange_functionFieldMap_eq_pow
-    φ.finite_functionFieldMap_of_locallyQuasiFinite Ω q
-  have hn := hqn ▸ deg_eq_natCard_ker_mapHom_mul_finInsepDegree (Hom.baseChange f Ω) Ω
-  have hdeg := hn ▸ (deg_pos hfΩ).ne'
-  -- `ℓ` is prime to the characteristic exponent, so the degree and the order of the kernel have the
-  -- same `ℓ`-part
-  have hq : ¬ ℓ ∣ q ^ n := fun h ↦ by
-    replace h := (Fact.out : ℓ.Prime).dvd_of_dvd_pow h
-    rcases ‹ExpChar K q› with _ | hq
-    · exact (Fact.out : ℓ.Prime).not_dvd_one h
-    · exact hℓ ((Nat.prime_dvd_prime_iff_eq Fact.out hq).mp h ▸ CharP.cast_eq_zero K q)
-  have hv : (deg f).factorization ℓ =
-      (Nat.card (Points.mapHom Ω (Hom.baseChange f Ω)).ker).factorization ℓ := by
-    rw [← deg_baseChange f Ω, hn,
-      Nat.factorization_mul (left_ne_zero_of_mul hdeg) (right_ne_zero_of_mul hdeg)]
-    simp [-Nat.factorization_pow, Nat.factorization_eq_zero_of_not_dvd hq]
-  rw [hv, ← hfΩ.index_range_tateMap_of_isAlgClosed, LinearMap.range_toAddSubgroup,
+  have hℓΩ : (ℓ : Ω) ≠ 0 := by simpa using (algebraMap K Ω).injective.ne hℓ
+  rw [← deg_baseChange f Ω, ← factorization_natCard_ker_mapHom_eq_factorization_deg _ Ω hℓΩ,
+    ← hfΩ.index_range_tateMap_of_isAlgClosed, LinearMap.range_toAddSubgroup,
     LinearMap.range_toAddSubgroup]
   exact (AddMonoidHom.index_range_eq_and_natCard_ker_eq_of_comp_addEquiv
     (A.tateModuleBaseChangeEquiv σ hℓ).toAddEquiv (B.tateModuleBaseChangeEquiv σ hℓ).toAddEquiv

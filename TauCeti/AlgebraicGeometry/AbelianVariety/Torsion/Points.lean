@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
+import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 
 /-!
 # The geometric points of the torsion of an abelian variety
@@ -17,6 +19,9 @@ For an integer `n`, the points over the separable closure of the scheme-theoreti
 `A[n]` of an abelian variety `A` form the `n`-torsion subgroup of the geometric points of `A`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.torsionPointsEquiv`). This specializes
 `TauCeti.GroupScheme.torsionPointsMulEquiv` and is written additively.
+
+If `n` is nonzero in the ground field, then the torsion points do not change under extension of a
+separably closed field (`AbelianVariety.Points.mem_range_map_of_nsmul_eq_zero`).
 -/
 
 public section
@@ -61,5 +66,16 @@ theorem torsionPointsEquiv_symm_apply_torsionι (A : AbelianVariety K) (n : ℤ)
     ((A.torsionPointsEquiv n).symm x).toMul ≫ GroupScheme.torsionι (CommGrp.mk A.toOver) n =
       (x : (A.Points (SeparableClosure K))).toMul := by
   rw [← coe_torsionPointsEquiv_apply, AddEquiv.apply_symm_apply]
+
+/-- **Torsion points do not change under extension of a separably closed field.** Let `ψ : Ω → L` be
+a homomorphism of `K`-algebras from a separably closed extension `Ω` of `K` to a domain and `n` a
+natural number nonzero in `K`. Every point of `A` with values in `L` killed by `n` comes from a
+point with values in `Ω`. -/
+theorem Points.mem_range_map_of_nsmul_eq_zero {A : AbelianVariety K} {Ω L : Type u} [Field Ω]
+    [IsSepClosed Ω] [Algebra K Ω] [CommRing L] [IsDomain L] [Algebra K L] (ψ : Ω →ₐ[K] L) {n : ℕ}
+    (hn : (n : K) ≠ 0) {P : A.Points L} (hP : n • P = 0) :
+    P ∈ (Points.map ψ : A.Points Ω →+ A.Points L).range := by
+  have := A.etale_mulBy_of_intCast_ne_zero (n := n) (by simpa using hn)
+  exact Points.mem_range_map_of_mapHom_eq_map (mulBy A n) ψ (Q := 0) (by simpa using hP)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

@@ -91,7 +91,9 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.eq_one_of_isOfFinOrder_of_forall_proj_eq`: **Serre's lemma**. An
   endomorphism of finite order of `T_p A` that is the identity after projection to `A[p^k]`, that
   is modulo `p^k T_p A`, with `p^k ≥ 3`, is the identity.
-* `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`.
+* `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`. Hence a
+  homomorphism with finite kernel, injective or not, induces an injective map on Tate modules
+  (`TauCeti.TateModule.mapLinearMap_injective_of_finite_ker`).
 * `TauCeti.TateModule.subsingleton_of_pow_nsmul_eq_zero`: if `p ^ N` kills the `p`-power torsion
   of `A`, then `T_p A = 0`. In particular the Tate module of a torsion-free group, such as `ℤ`,
   is zero.
@@ -999,6 +1001,20 @@ instance instIsTorsionFreePadicInt [Fact p.Prime] :
     rw [PadicInt.unitCoeff_spec ha, mul_comm, mul_smul, ← Nat.cast_pow,
       Nat.cast_smul_eq_nsmul] at h
     simpa using eq_zero_of_pow_nsmul_eq_zero h
+
+/-- **A homomorphism with finite kernel induces an injective map on Tate modules.** The kernel of
+`T_p g` is the Tate module of `ker g`, which is torsion-free and killed by the order of `ker g`. -/
+theorem mapLinearMap_injective_of_finite_ker [Fact p.Prime] {B : Type*} [AddCommGroup B]
+    (g : A →+ B) [Finite g.ker] : Function.Injective (mapLinearMap (p := p) g) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  rw [mapLinearMap_apply] at hx
+  obtain ⟨y, rfl⟩ := (exact_map (f := g.ker.subtype) (fun a ↦ by simp [AddMonoidHom.mem_ker])
+    Subtype.val_injective x).mp hx
+  have hy : (Nat.card g.ker : ℤ_[p]) • y = 0 := by
+    rw [Nat.cast_smul_eq_nsmul]
+    refine ext fun n ↦ Subtype.ext ?_
+    rw [map_nsmul, AddSubgroup.coe_nsmul, card_nsmul_eq_zero', map_zero, ZeroMemClass.coe_zero]
+  rw [(smul_eq_zero.mp hy).resolve_left (Nat.cast_ne_zero.mpr Nat.card_pos.ne'), map_zero]
 
 /-- **The Tate module vanishes under bounded exponent.** If `p ^ N` kills the whole `p`-power
 torsion subgroup of `A`, then `T_p A = 0`. This applies in particular when `A` itself is killed by

@@ -26,11 +26,13 @@ at the generic point of `B` the fibre of `f` is the set of extensions of an embe
 The degree of `f` is the full degree `[K(A) : f^* K(B)]`, so it is the number of elements of the
 kernel times the inseparable degree, a power of the characteristic exponent `q` of `K`
 (`AlgebraicGeometry.Scheme.Hom.exists_finInsepDegree_fieldRange_functionFieldMap_eq_pow`). In
-particular the kernel determines the part of the degree prime to `q`. No separability of `f` is
+particular the kernel determines the part of the degree prime to `q`, even on points with values in
+a separably closed field
+(`AbelianVariety.factorization_natCard_ker_mapHom_eq_factorization_deg`). No separability of `f` is
 assumed; for an étale isogeny the kernel has exactly `deg f` elements
 (`AbelianVariety.natCard_ker_eq_deg`), and then `Ω` may be separably closed.
 
-The two formulas hold for every surjective `f`. If `f` is not an isogeny, then its kernel is
+These formulas hold for every surjective `f`. If `f` is not an isogeny, then its kernel is
 infinite and `K(A)` is transcendental over `f^* K(B)`, so the number of elements of the kernel, the
 separable degree and `deg f` are all `0` by convention.
 
@@ -40,6 +42,9 @@ separable degree and `deg f` are all `0` by convention.
   points with values in an algebraically closed field has as many elements as the separable degree.
 * `AbelianVariety.deg_eq_natCard_ker_mapHom_mul_finInsepDegree`: the degree is the number of
   elements of the kernel times the inseparable degree.
+* `AbelianVariety.factorization_natCard_ker_mapHom_eq_factorization_deg`: the degree and the number
+  of elements of the kernel have the same `ℓ`-adic valuation, for `ℓ` nonzero in `K`; here the
+  field may be separably closed.
 
 ## References
 
@@ -96,6 +101,14 @@ theorem natCard_ker_mapHom_eq_finSepDegree (f : A ⟶ B) [Surjective (Hom.toSche
       not_finite_iff_infinite.mp (mt (isFinite_toSchemeHom_iff_finite_ker_mapHom f Ω).mpr hfin)
     rw [Field.finSepDegree_eq_zero_of_transcendental, Nat.card_eq_zero_of_infinite]
 
+/-- The kernel of a surjective homomorphism that is not an isogeny has infinitely many geometric
+points. -/
+private theorem infinite_ker_mapHom_of_not_isIsogeny {f : A ⟶ B} [Surjective (Hom.toSchemeHom f)]
+    (hf : ¬ IsIsogeny f) (Ω : Type u) [Field Ω] [IsSepClosed Ω] [Algebra K Ω] :
+    Infinite (Points.mapHom Ω f).ker :=
+  not_finite_iff_infinite.mp fun h ↦ hf <| (isIsogeny_iff f).mpr
+    ⟨(isFinite_toSchemeHom_iff_finite_ker_mapHom f Ω).mpr h, inferInstance⟩
+
 /-- **The degree of a surjective homomorphism is the number of elements of its geometric kernel
 times the inseparable degree** `[K(A) : f^* K(B)]_i`. If `f` is not an isogeny, the degree is `0`
 and the kernel is infinite. -/
@@ -107,9 +120,40 @@ theorem deg_eq_natCard_ker_mapHom_mul_finInsepDegree (f : A ⟶ B)
   by_cases hf : IsIsogeny f
   · rw [natCard_ker_mapHom_eq_finSepDegree f Ω, Field.finSepDegree_mul_finInsepDegree,
       deg_eq_finrank_fieldRange_functionFieldMap hf]
-  · have : Infinite (Points.mapHom Ω f).ker := not_finite_iff_infinite.mp fun h ↦ hf <|
-      (isIsogeny_iff f).mpr
-        ⟨(isFinite_toSchemeHom_iff_finite_ker_mapHom f Ω).mpr h, inferInstance⟩
+  · have := infinite_ker_mapHom_of_not_isIsogeny hf Ω
     rw [(deg_eq_zero_iff f).mpr hf, Nat.card_eq_zero_of_infinite, zero_mul]
+
+/-- **The degree of a surjective homomorphism and the order of its geometric kernel have the same
+`ℓ`-adic valuation**, for `ℓ` nonzero in the ground field. If `Ω` is algebraically closed, they
+differ by a power of the characteristic exponent; it is enough that `Ω` be separably closed, since
+the part of the kernel prime to the characteristic does not change over an algebraic closure. -/
+theorem factorization_natCard_ker_mapHom_eq_factorization_deg (f : A ⟶ B)
+    [Surjective (Hom.toSchemeHom f)] (Ω : Type u) [Field Ω] [IsSepClosed Ω] [Algebra K Ω] {ℓ : ℕ}
+    (hℓ : (ℓ : K) ≠ 0) :
+    (Nat.card (Points.mapHom Ω f).ker).factorization ℓ = (deg f).factorization ℓ := by
+  by_cases hp : ℓ.Prime
+  swap
+  · rw [Nat.factorization_eq_zero_of_not_prime _ hp, Nat.factorization_eq_zero_of_not_prime _ hp]
+  let Ω' := AlgebraicClosure Ω
+  rw [Points.factorization_natCard_ker_mapHom_congr f (IsScalarTower.toAlgHom K Ω Ω') hℓ]
+  by_cases hf : IsIsogeny f
+  swap
+  · have := infinite_ker_mapHom_of_not_isIsogeny hf Ω'
+    rw [(deg_eq_zero_iff f).mpr hf, Nat.card_eq_zero_of_infinite]
+  have := hf.isFinite
+  obtain ⟨q, _⟩ := ExpChar.exists K
+  obtain ⟨n, hn⟩ :=
+    (Hom.toSchemeHom f).exists_finInsepDegree_fieldRange_functionFieldMap_eq_pow
+      (Hom.toSchemeHom f).finite_functionFieldMap_of_locallyQuasiFinite K q
+  have hdeg := hn ▸ deg_eq_natCard_ker_mapHom_mul_finInsepDegree f Ω'
+  have h0 := hdeg ▸ (deg_pos hf).ne'
+  -- `ℓ` is prime to the characteristic exponent `q`, hence to the inseparable degree
+  have hq : ¬ ℓ ∣ q ^ n := fun h ↦ by
+    replace h := hp.dvd_of_dvd_pow h
+    rcases ‹ExpChar K q› with _ | hq
+    · exact hp.not_dvd_one h
+    · exact hℓ ((Nat.prime_dvd_prime_iff_eq hp hq).mp h ▸ CharP.cast_eq_zero K q)
+  rw [hdeg, Nat.factorization_mul (left_ne_zero_of_mul h0) (right_ne_zero_of_mul h0),
+    add_apply, Nat.factorization_eq_zero_of_not_dvd hq, add_zero]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

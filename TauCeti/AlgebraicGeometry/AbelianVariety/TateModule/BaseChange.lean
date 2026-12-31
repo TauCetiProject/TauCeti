@@ -9,9 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Galois
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Torsion
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
-import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
-import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Tate modules under extension of the base field
@@ -29,10 +26,9 @@ with values in `Lˢᵉᵖ`, that is a point of the base change `A_L` with values
   (`geometricPointsBaseChange_mapHom`) and Galois-equivariant
   (`geometricPointsBaseChange_map_absoluteGaloisGroupMap`).
 * `AbelianVariety.levelMap_geometricPointsBaseChange_bijective`: for an integer `ℓ` invertible
-  in `K`, the map is a bijection on `ℓ ^ n`-torsion. The scheme-theoretic torsion
-  `A[ℓ ^ n]` is étale over `K`, and the points of an étale `K`-scheme are the same over every
-  extension of a separably closed field
-  (`AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`).
+  in `K`, the map is a bijection on `ℓ ^ n`-torsion. Multiplication by `ℓ ^ n` is étale, so its
+  kernel has the same points over every extension of a separably closed field
+  (`AbelianVariety.Points.mem_range_map_of_nsmul_eq_zero`).
   `AbelianVariety.tateModuleLevelBaseChangeEquiv` bundles the bijection.
 * `AbelianVariety.tateModuleBaseChange`: the `ℤ_ℓ`-linear map `T_ℓ A → T_ℓ A_L`. It is injective
   (`tateModuleBaseChange_injective`) and, for `ℓ` invertible in `K`, a `ℤ_ℓ`-linear equivalence
@@ -101,27 +97,17 @@ theorem levelMap_geometricPointsBaseChange_bijective (A : AbelianVariety K)
       (TateModule.levelMap (p := ℓ) (A.geometricPointsBaseChange σ) n) := by
   refine ⟨fun x y hxy ↦ Subtype.ext (A.geometricPointsBaseChange_injective σ
     (by simpa only [TateModule.levelMap_apply] using congrArg Subtype.val hxy)), fun y ↦ ?_⟩
-  have hn : (((ℓ : ℤ) ^ n : ℤ) : K) ≠ 0 := by
-    simpa only [Int.cast_pow, Int.cast_natCast] using pow_ne_zero n hℓ
-  -- The scheme-theoretic `ℓ ^ n`-torsion is étale over `K`.
-  have := GroupScheme.etale_torsion_hom_of_intCast_ne_zero (CommGrp.mk A.toOver) hn
-  -- The point of `A` attached to `y` is `ℓ ^ n`-torsion, so it is a point of `A[ℓ ^ n]`.
-  let p := (Points.baseChangeEquiv A L _
-    (y : (A.baseChange L).Points (SeparableClosure L))).toMul
-  have hp : p ^ ((ℓ : ℤ) ^ n) = 1 := by
-    have hy : ℓ ^ n • (y : (A.baseChange L).Points (SeparableClosure L)) = 0 :=
-      AddSubgroup.torsionBy.nsmul_iff.mp y.property
-    rw [← Int.natCast_pow, zpow_natCast, ← toMul_nsmul, ← map_nsmul, hy, map_zero, toMul_zero]
-  -- It comes from a point of `A[ℓ ^ n]` with values in `Kˢᵉᵖ`.
-  obtain ⟨q, hq⟩ := (bijective_homMk_comp_of_formallyUnramified
-    (GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X (specOverMap σ).left _
-    (Over.w (specOverMap σ))).2 (GroupScheme.torsionLift p hp)
-  simp only [Over.homMk_eta] at hq
-  refine ⟨A.tateModuleLevelEquiv ℓ n (.ofMul q), Subtype.ext ?_⟩
-  apply (Points.baseChangeEquiv A L _).injective
-  apply Additive.toMul.injective
-  rw [TateModule.levelMap_apply, baseChangeEquiv_geometricPointsBaseChange, Points.toMul_map,
-    coe_tateModuleLevelEquiv_apply, toMul_ofMul, ← Category.assoc, hq, GroupScheme.torsionLift_ι]
+  -- The point of `A` attached to `y` is killed by `ℓ ^ n`, so it comes from a point over `Kˢᵉᵖ`.
+  have hy := AddSubgroup.torsionBy.nsmul_iff.mp y.property
+  obtain ⟨x, hx⟩ := Points.mem_range_map_of_nsmul_eq_zero σ (n := ℓ ^ n)
+    (by simpa only [Nat.cast_pow] using pow_ne_zero n hℓ)
+    (P := Points.baseChangeEquiv A L _ y.val) (by rw [← map_nsmul, hy, map_zero])
+  have hxy : A.geometricPointsBaseChange σ x = y.val :=
+    (Points.baseChangeEquiv A L _).injective (by rw [baseChangeEquiv_geometricPointsBaseChange, hx])
+  refine ⟨⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr (A.geometricPointsBaseChange_injective σ ?_)⟩,
+    Subtype.ext ?_⟩
+  · rw [map_nsmul, hxy, hy, map_zero]
+  · rw [TateModule.levelMap_apply, hxy]
 
 /-- For an integer `ℓ` invertible in `K`, the `ℓ ^ n`-torsion points of `A` over `Kˢᵉᵖ`
 and of the base change `A_L` over `Lˢᵉᵖ` are identified by a `K`-embedding of separable

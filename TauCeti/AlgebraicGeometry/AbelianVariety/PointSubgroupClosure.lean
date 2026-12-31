@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Closure
 public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.IdentityComponent
@@ -52,6 +52,8 @@ the closure then has finitely many rational points
   is dense exactly when the identity component has the dimension of the original variety.
 * `AbelianVariety.finite_of_dim_pointSubgroupClosureIdentityComponent_eq_zero`: any subgroup whose
   closure has zero-dimensional identity component is finite.
+* `AbelianVariety.pointSubgroupClosureIdentityComponentι_comp_eq_one`: a homomorphism that is
+  trivial on `H` is trivial on the identity component of the closure of `H`.
 -/
 
 public section
@@ -216,6 +218,18 @@ theorem comp_toOverHom_pointSubgroupClosureIdentityComponentι_mem
     q ≫ Hom.toOverHom (A.pointSubgroupClosureIdentityComponentι H) ∈ H := by
   rw [toOverHom_pointSubgroupClosureIdentityComponentι, ← Category.assoc]
   exact ClosedSubgroupScheme.comp_identityComponentι_ofPointSubgroup_mem (G := Grp.mk A.toOver) hH _
+
+open scoped Hom in
+/-- A homomorphism of abelian varieties that is trivial on the points of `H` is trivial on the
+identity component of the closure of `H`. -/
+theorem pointSubgroupClosureIdentityComponentι_comp_eq_one {B : AbelianVariety K} {f : A ⟶ B}
+    (hf : ∀ x ∈ H, x ≫ Hom.toOverHom f = 1) :
+    A.pointSubgroupClosureIdentityComponentι H ≫ f = 1 := by
+  have h := ClosedSubgroupScheme.ofPointSubgroup_arrow_comp_eq (G := Grp.mk A.toOver)
+    (f := Hom.toOverHom f) (g := 1) fun x hx ↦ (hf x hx).trans (MonObj.comp_one x).symm
+  refine Hom.toOverHom_injective ?_
+  rw [Hom.toOverHom_comp, toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc,
+    Category.assoc, h, MonObj.comp_one, MonObj.comp_one, MonObj.comp_one, Hom.toOverHom_one]
 
 /-- Let `H` be a rootable subgroup of rational points of `A`. Then every point of `H` factors
 through the identity component of the closure of `H`. -/

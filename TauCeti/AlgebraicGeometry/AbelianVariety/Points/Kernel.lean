@@ -58,6 +58,13 @@ theorem coe_kerMapHomEquivKerCoeff_apply (P : (Points.mapHom (SeparableClosure L
   rw [kerMapHomEquivKerCoeff]
   exact AddEquiv.coe_kerEquivOfComp_apply _ _ _ P
 
+@[simp]
+theorem coe_kerMapHomEquivKerCoeff_symm_apply (P : KerCoeff L φ) :
+    ((kerMapHomEquivKerCoeff L φ).symm P : A.Points (SeparableClosure L)) =
+      (A.pointCoeffEquiv L).symm P := by
+  rw [kerMapHomEquivKerCoeff]
+  exact AddEquiv.coe_kerEquivOfComp_symm_apply _ _ _ P
+
 /-- **The kernel of an étale homomorphism on `A(Lˢ)` has as many elements as the degree.** -/
 theorem natCard_kerCoeff_eq_deg [Etale (Hom.toSchemeHom φ)] :
     Nat.card (KerCoeff L φ) = deg φ := by

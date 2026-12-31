@@ -10,12 +10,12 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.AbelianVariety.PointSubgroupClosure
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.GaloisAction
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Complement
-import TauCeti.AlgebraicGeometry.AbelianVariety.Points.FiniteKernel
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
-import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Divisibility
+import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.FiniteKernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.PairingKernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Surjective
@@ -23,8 +23,8 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Fiber
-import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
 /-!
@@ -172,12 +172,10 @@ private lemma comp_toOverHom_fst_comp_mul_snd_comp {T : Over (Spec (.of K))}
         ((x ≫ Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j) := by
   simp only [Hom.toOverHom_mul, Hom.toOverHom_comp, MonObj.comp_mul, Category.assoc]
 
-variable [IsAlgClosed K]
-
-/-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
+/-- Over a separably closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
 finite if `j` is finite, for instance a closed immersion, and only finitely many rational points `b`
 of `B` satisfy `i b ∈ j (C(K))`. -/
-theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [IsFinite (Hom.toSchemeHom j)]
+theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [IsSepClosed K] [IsFinite (Hom.toSchemeHom j)]
     (h : {b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver |
       ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver,
         c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i}.Finite) :
@@ -206,27 +204,31 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [IsFinite (Hom.toSchemeHom j)
     · simpa using congr(($hy).1.val)
     · simpa using congr(($hy).2.val)
 
-/-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
-surjective if for some `n ≠ 0` it takes the value `n a` for every rational point `a` of `A`: the
-group `A(K)` is divisible. -/
-theorem surjective_toSchemeHom_fst_comp_mul_snd_comp {n : ℕ} (hn : n ≠ 0)
+/-- Over a separably closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is surjective
+if for some `n ≠ 0` it takes the value `n a` for every rational point `a` of `A`: the points `n a`
+are dense in `A`, as `[n]` is surjective and the rational points are dense. -/
+theorem surjective_toSchemeHom_fst_comp_mul_snd_comp [IsSepClosed K] {n : ℕ} (hn : n ≠ 0)
     (h : ∀ a : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver,
       ∃ (b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver) (c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver),
         (b ≫ Hom.toOverHom i) * (c ≫ Hom.toOverHom j) = a ^ n) :
     Surjective (Hom.toSchemeHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j))) := by
   let φ : prod B C ⟶ A := (prod.fst B C ≫ i) * (prod.snd B C ≫ j)
   have := isProper_toSchemeHom φ
-  have : LocallyOfFiniteType (Hom.toSchemeHom φ ≫ A.toOver.hom) := inferInstance
-  refine ⟨((Hom.toSchemeHom φ).surjective_iff_forall_rationalPoint A.toOver.hom).mpr
-    fun p hp ↦ ?_⟩
-  obtain ⟨a, ha⟩ := A.exists_pow_eq_of_ne_zero hn (Over.homMk p hp)
-  obtain ⟨b, c, hbc⟩ := h a
+  have hs : Surjective (Hom.toSchemeHom (mulBy A n)) :=
+    (isIsogeny_mulBy A (Int.natCast_ne_zero.mpr hn)).surjective
+  have hd := (Hom.toSchemeHom (mulBy A n)).surjective.denseRange.comp
+    (Scheme.Hom.denseRange_rationalSections A.toOver.hom) (Hom.toSchemeHom (mulBy A n)).continuous
+  -- The image is closed, so it suffices that it contains the dense set of the points `n a`.
+  refine ⟨Set.range_eq_univ.mp (Set.eq_univ_of_univ_subset ?_)⟩
+  rw [← hd.closure_range]
+  refine closure_minimal ?_ (Hom.toSchemeHom φ).isClosedMap.isClosed_range
+  rintro _ ⟨⟨p, hp⟩, rfl⟩
+  obtain ⟨b, c, hbc⟩ := h (Over.homMk p hp)
   let x := CartesianMonoidalCategory.lift b c ≫ eqToHom (prod_toOver B C).symm
-  refine ⟨x.left, ?_⟩
-  have hx : x ≫ Hom.toOverHom φ = Over.homMk p hp := by
-    rw [comp_toOverHom_fst_comp_mul_snd_comp, ← ha, ← hbc]
+  have hx : x ≫ Hom.toOverHom φ = Over.homMk p hp ≫ Hom.toOverHom (mulBy A n) := by
+    rw [comp_toOverHom_fst_comp_mul_snd_comp, comp_toOverHom_mulBy, zpow_natCast, ← hbc]
     simp [x]
-  exact congrArg Over.Hom.left hx
+  exact ⟨x.left (default : Spec (.of K)), congrArg (fun q ↦ q.left (default : Spec (.of K))) hx⟩
 
 end Sum
 

@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
 public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
+import TauCeti.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Points
 
 /-!
@@ -39,14 +39,16 @@ extensions of `K` whose image is the set of elements fixed by a family `S` of en
 * `AbelianVariety.Points.map`: the map `A(L) → A(M)` of a `K`-algebra homomorphism `L → M`.
 * `AbelianVariety.Points.mapEquiv`: the isomorphism `A(L) ≃ A(M)` of an isomorphism `L ≃ M`.
 * `AbelianVariety.Points.mapHom`: the map `A(L) → B(L)` of a homomorphism `A ⟶ B`.
+* `AbelianVariety.Points.kerMap`: the map from the kernel of `A(L) → B(L)` to that of `A(M) → B(M)`
+  of a homomorphism `L → M`.
 * `AbelianVariety.Points.baseChangeEquiv`: for a tower `K → L → M`, the points of `A.baseChange L`
   over `M` are the points of `A` over `M`.
 
 ## Main results
 
 * `AbelianVariety.Points.map_mapHom`: extension of scalars commutes with homomorphisms.
-* `AbelianVariety.Points.map_injective`: `A(L) → A(M)` is injective for `L` a field and `M`
-  nonzero.
+* `AbelianVariety.Points.map_injective_of_injective`: `A(L) → A(M)` is injective if `L → M` is, for
+  instance if `L` is a field and `M` is nonzero (`AbelianVariety.Points.map_injective`).
 * `AbelianVariety.Points.mem_range_map_iff`: Galois descent for points.
 * `AbelianVariety.Points.ker_mapHom_mulBy`: the kernel of `[n]` on `A(L)` is the `n`-torsion.
 
@@ -144,13 +146,21 @@ theorem toMul_map_algEquiv (σ : L ≃ₐ[K] L) (P : A.Points L) :
     rw [toMul_map_left, Over.pointGaloisAction_smul_left, AlgHom.toRingHom_eq_coe,
       AlgEquiv.toAlgHom_toRingHom]
 
+/-- **Extension of scalars along an injective homomorphism is injective on points**, because an
+abelian variety is separated. -/
+theorem map_injective_of_injective (f : L →ₐ[K] M) (hf : Function.Injective f) :
+    Function.Injective (map f : A.Points L →+ A.Points M) := fun P Q h ↦ by
+  let := f.toRingHom.toAlgebra
+  have : IsScalarTower K L M := .of_algHom f
+  have hf' : IsScalarTower.toAlgHom K L M = f := AlgHom.ext fun _ ↦ rfl
+  refine Additive.toMul.injective (A.toOver.specOverMap_comp_injective (O := L) (M := M) hf ?_)
+  simpa only [toMul_map, hf'] using congrArg Additive.toMul h
+
 /-- The points of an abelian variety over a field inject into its points over any nonzero
 extension ring. -/
 theorem map_injective {F : Type u} [Field F] [Algebra K F] [Nontrivial M] (f : F →ₐ[K] M) :
-    Function.Injective (map f : A.Points F →+ A.Points M) := fun P Q h ↦ by
-  ext1
-  rw [← cancel_epi (Spec.map (CommRingCat.ofHom f.toRingHom)), ← toMul_map_left,
-    ← toMul_map_left, h]
+    Function.Injective (map f : A.Points F →+ A.Points M) :=
+  map_injective_of_injective f f.toRingHom.injective
 
 /-- **Galois descent for points.** Let `j : F → E` be a homomorphism of field extensions of `K`
 whose image is the set of elements of `E` fixed by a family `S` of endomorphisms. A point of `A`
@@ -232,6 +242,26 @@ theorem ker_mapHom_mulBy (n : ℤ) :
 theorem map_mapHom (f : L →ₐ[K] M) (φ : A ⟶ B) (P : A.Points L) :
     map f (mapHom L φ P) = mapHom M φ (map f P) :=
   Additive.toMul.injective <| by simp only [toMul_map, toMul_mapHom, Category.assoc]
+
+/-- **The map from the kernel of `A(L) → B(L)` to the kernel of `A(M) → B(M)`** induced by a
+homomorphism `f : L →ₐ[K] M`: extension of scalars along `f`. -/
+noncomputable def kerMap (f : L →ₐ[K] M) (φ : A ⟶ B) : (mapHom L φ).ker →+ (mapHom M φ).ker :=
+  ((map f).comp (mapHom L φ).ker.subtype).codRestrict _ fun P ↦
+    AddSubgroup.mem_comap.mp <| AddMonoidHom.ker_le_comap_ker_of_comp_eq
+      (AddMonoidHom.ext (map_mapHom f φ) : (map f).comp (mapHom L φ) = (mapHom M φ).comp (map f))
+      P.property
+
+/-- On underlying points, `kerMap f φ` is extension of scalars along `f`. -/
+@[simp]
+theorem coe_kerMap_apply (f : L →ₐ[K] M) (φ : A ⟶ B) (P : (mapHom L φ).ker) :
+    (kerMap f φ P : A.Points M) = map f P :=
+  (rfl)
+
+/-- Extension of scalars along an injective homomorphism is injective on kernels. -/
+theorem kerMap_injective (f : L →ₐ[K] M) (hf : Function.Injective f) (φ : A ⟶ B) :
+    Function.Injective (kerMap f φ) := fun P Q h ↦
+  Subtype.ext <| map_injective_of_injective f hf <| by
+    simpa only [coe_kerMap_apply] using congrArg Subtype.val h
 
 /-- The trivial abelian variety has exactly one point over every `K`-algebra. -/
 noncomputable instance uniqueTrivial : Unique ((trivial K).Points L) where

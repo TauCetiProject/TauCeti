@@ -256,6 +256,21 @@ theorem dense_pointValue_ofPointSubgroup :
     (ofPointSubgroup H).val.arrow.hom.hom.left.isClosedEmbedding (range_ofPointSubgroup_arrow H)
     fun _ hp ↦ (exists_comp_ofPointSubgroup_arrow_iff H).2 (point_mem_closure hp)
 
+variable {H} in
+/-- Two morphisms over the field from a group scheme `G` to a separated scheme that agree on the
+points of a subgroup `H` of rational points agree on the closure subgroup of `H`. -/
+theorem ofPointSubgroup_arrow_comp_eq {Y : Over (Spec (.of K))} [IsSeparated Y.hom]
+    {f g : G.X ⟶ Y} (h : ∀ p ∈ H, p ≫ f = p ≫ g) :
+    (ofPointSubgroup H).val.arrow.hom.hom ≫ f = (ofPointSubgroup H).val.arrow.hom.hom ≫ g := by
+  let i := (ofPointSubgroup H).val.arrow.hom.hom
+  ext1
+  refine ext_of_dense_iUnion_range_of_isSeparated Y.hom (by rw [Over.w, Over.w])
+    (fun q : {q : 𝟙_ _ ⟶ _ | q ≫ i ∈ H} ↦ q.val.left)
+    ((dense_pointValue_ofPointSubgroup H).mono ?_) fun q ↦ ?_
+  · rintro _ ⟨q, hq, rfl⟩
+    exact Set.mem_iUnion.mpr ⟨⟨q, hq⟩, _, rfl⟩
+  · simpa using congrArg Over.Hom.left (h _ q.property)
+
 /-- The closure subgroup is the least closed subgroup scheme whose support contains the
 underlying points of the given subgroup. The competing subgroup scheme can have nilpotents. -/
 theorem ofPointSubgroup_le_iff (P : ClosedSubgroupScheme G) :
