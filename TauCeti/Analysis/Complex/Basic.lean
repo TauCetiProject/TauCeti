@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -23,8 +24,8 @@ domains for reflection across the real axis, for instance the even reflection
 exactly when `r < ρ` (`TauCeti.ofReal_mem_eball_zero_iff`). A disc centred in the closed upper
 half-plane is not invariant, but its mirror image meets the closed upper half-plane inside the disc
 itself, since a point of the closed upper half-plane is at least as close to such a centre as to its
-mirror image
-(`TauCeti.dist_le_dist_conj_of_im_nonneg`, `TauCeti.mem_ball_of_conj_mem_ball_of_im_nonneg`).
+mirror image: the squared distances differ by `4 Im z Im w` (`TauCeti.norm_sub_conj_sq`,
+`TauCeti.dist_le_dist_conj_of_im_nonneg`, `TauCeti.mem_ball_of_conj_mem_ball_of_im_nonneg`).
 Consequently, for `a` in the closed upper half-plane, the Möbius map `w ↦ (w - a) / (w - conj a)`
 sends the closed upper half-plane into the closed unit disc
 (`TauCeti.norm_sub_div_sub_conj_le_one`); for nonreal `a` it sends the real axis into the unit
@@ -32,7 +33,10 @@ circle (`TauCeti.norm_sub_div_sub_conj_of_im_eq_zero`), and for `a` in the open 
 its denominator does not vanish on the closed upper half-plane
 (`TauCeti.sub_conj_ne_zero_of_im_nonneg`). Likewise, the closure of the mirror images of any
 family in the closed upper half-plane misses the open upper half-plane
-(`TauCeti.notMem_closure_range_conj_of_im_nonneg`).
+(`TauCeti.notMem_closure_range_conj_of_im_nonneg`). The mirror images of points that tend to
+infinity form a closed set (`Filter.Tendsto.isClosed_range_conj_of_cofinite_cocompact`), which
+misses the real axis if the points are nonreal
+(`TauCeti.ofReal_notMem_closure_range_conj_of_tendsto_cofinite_cocompact`).
 Any set becomes invariant under conjugation once its mirror image is added
 (`TauCeti.conj_mem_union_preimage_conj`).
 Conjugation maps the real axis into itself
@@ -383,14 +387,19 @@ theorem conj_mem_closedBall_of_im_eq_zero (hx₀ : x₀.im = 0) (hz : z ∈ clos
     conj z ∈ closedBall x₀ r := by
   rwa [mem_closedBall, ← Complex.conj_eq_iff_im.2 hx₀, Complex.dist_conj_conj]
 
+/-- The squared distances from `z` to the mirror image `conj w` of a point `w` and to `w` itself
+differ by `4 Im z Im w`. -/
+theorem norm_sub_conj_sq (z w : ℂ) : ‖z - conj w‖ ^ 2 = ‖z - w‖ ^ 2 + 4 * z.im * w.im := by
+  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
+    Complex.conj_re, Complex.conj_im]
+  ring
+
 /-- A point `w` of the closed upper half-plane is at least as close to a point `z` of the closed
 upper half-plane as to its mirror image `conj z`. -/
 theorem dist_le_dist_conj_of_im_nonneg {w : ℂ} (hw : 0 ≤ w.im) (hz : 0 ≤ z.im) :
     dist w z ≤ dist w (conj z) := by
-  rw [Complex.dist_eq_re_im, Complex.dist_eq_re_im]
-  refine Real.sqrt_le_sqrt ?_
-  simp only [Complex.conj_re, Complex.conj_im]
-  nlinarith [mul_nonneg hw hz]
+  rw [dist_eq_norm, dist_eq_norm, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_conj_sq]
+  linarith [mul_nonneg hw hz]
 
 /-- If the mirror image of a point `z` of the closed upper half-plane lies in an open disc centred
 in the closed upper half-plane, then so does `z`. -/
@@ -422,6 +431,23 @@ theorem notMem_closure_range_conj_of_im_nonneg {ι : Sort*} {a : ι → ℂ} (ha
     Set.range_subset_iff.2 fun i ↦ by simpa using ha i
   have hz' : z.im ≤ 0 := by simpa only [Set.mem_ofPred_eq] using closure_minimal hsub hc h
   exact hz.not_ge hz'
+
+open Filter in
+/-- The conjugates of points that tend to infinity form a closed set. -/
+theorem _root_.Filter.Tendsto.isClosed_range_conj_of_cofinite_cocompact {ι : Type*} {a : ι → ℂ}
+    (htop : Tendsto a cofinite (cocompact ℂ)) : IsClosed (Set.range fun i ↦ conj (a i)) :=
+  (Complex.conjCLE.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp
+    htop).isClosed_range_of_cofinite_cocompact
+
+open Filter in
+/-- If the nonreal points `aᵢ` tend to infinity, no real point is in the closure of their
+conjugates. -/
+theorem ofReal_notMem_closure_range_conj_of_tendsto_cofinite_cocompact {ι : Type*} {a : ι → ℂ}
+    (ha : ∀ i, (a i).im ≠ 0) (htop : Tendsto a cofinite (cocompact ℂ)) (x : ℝ) :
+    (x : ℂ) ∉ closure (Set.range fun i ↦ conj (a i)) := by
+  rw [htop.isClosed_range_conj_of_cofinite_cocompact.closure_eq]
+  rintro ⟨i, hi⟩
+  exact ha i (by simpa using congrArg Complex.im hi)
 
 /-- The Möbius map `w ↦ (w - a) / (w - conj a)` centred at a point `a` of the closed upper
 half-plane sends the closed upper half-plane into the closed unit disc. -/
