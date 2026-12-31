@@ -180,6 +180,12 @@ theorem smoothAutomorphicFormsSubrepresentation_toSubmodule (H : GroupHeight (G 
     (smoothAutomorphicFormsSubrepresentation I H Γ).toSubmodule = smoothAutomorphicForms I H Γ :=
   (rfl)
 
+/-- The additive group of smooth automorphic forms, as the carrier of the representation. It is
+declared because the search for it otherwise times out in statements about this representation. -/
+instance instAddCommGroupSmoothAutomorphicFormsSubrepresentation (H : GroupHeight (G × D)) :
+    AddCommGroup (smoothAutomorphicFormsSubrepresentation I H Γ).toSubmodule :=
+  Submodule.addCommGroup _
+
 /-- **The finite adelic group acts smoothly on the smooth automorphic forms**: every vector has an
 open stabilizer. -/
 instance isSmooth_smoothAutomorphicFormsSubrepresentation_comp_inr [SeparatelyContinuousMul D]

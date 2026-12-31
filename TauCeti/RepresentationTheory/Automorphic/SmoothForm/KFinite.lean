@@ -133,11 +133,6 @@ theorem automorphicForms_eq_smoothAutomorphicForms [Finite C.fixedSubgroup] :
 
 end Growth
 
-/-- The additive group of smooth automorphic forms, named because the search for it otherwise times
-out in the statements below. -/
-local instance : AddCommGroup (smoothAutomorphicFormsSubrepresentation I H Γ).toSubmodule :=
-  Submodule.addCommGroup _
-
 variable (H Γ) in
 /-- The `K`-finite vectors of the representation on the smooth automorphic forms, as a subspace of
 its carrier, are the automorphic forms. -/

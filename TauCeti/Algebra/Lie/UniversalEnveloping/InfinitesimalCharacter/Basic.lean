@@ -152,9 +152,10 @@ theorem centralAction_lie (z : Subalgebra.center R U) (y : L) (m : M) :
 /-- The action of the centre commutes with the action of the enveloping algebra. -/
 theorem centralAction_representation (z : Subalgebra.center R U) (u : U) (m : M) :
     centralAction R L M z (representation R L M u m) =
-      representation R L M u (centralAction R L M z m) :=
-  (LinearMap.congr_fun (((commute_iff_eq _ _).2 (Subalgebra.mem_center_iff.1 z.property u)).map
-    (representation R L M)).eq m).symm
+      representation R L M u (centralAction R L M z m) := by
+  have h := ((commute_iff_eq _ _).2 (Subalgebra.mem_center_iff.1 z.property u)).map
+    (representation R L M)
+  simpa only [centralAction_apply, mul_apply_eq_comp] using (LinearMap.congr_fun h.eq m).symm
 
 /-- A homomorphism of Lie modules intertwines the actions of the centre. -/
 theorem map_centralAction (f : M →ₗ⁅R,L⁆ N) (z : Subalgebra.center R U) (m : M) :

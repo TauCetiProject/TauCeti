@@ -225,8 +225,8 @@ omit [FiniteDimensional ℝ E] [ContinuousConstSMul (ConjAct D) D] in
 component, then every derivative `R(u) g` is of the same form, with a test function depending only
 on `u` and `α`. -/
 theorem exists_lieTestFunction_forall_representation_eq_integral [CompleteSpace E]
-    [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [IsLocallyFiniteMeasure μ]
-    [μ.IsMulLeftInvariant]
+    [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G] (μ : Measure G)
+    [IsLocallyFiniteMeasure μ] [μ.IsMulLeftInvariant]
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (α : LieTestFunction I G) :
     ∃ β : LieTestFunction I G, ∀ f g : adelicSmoothFunctions I G D,
       (∀ x t, g.val (x, t) = ∫ y, α y * f.val (x * y, t) ∂μ) → ∀ x t,
@@ -272,7 +272,8 @@ theorem exists_lieTestFunction_forall_representation_eq_integral [CompleteSpace 
         simp⟩
     | tmul c X =>
       refine ⟨c • -LieTestFunction.leftDeriv X α, fun f g h x t ↦ ?_⟩
-      rw [hsmul, TensorProduct.tmul_eq_smul_one_tmul, map_smul]
+      rw [hsmul, TensorProduct.tmul_eq_smul_one_tmul, map_smul, LinearMap.smul_apply,
+        Subalgebra.coe_smul, Pi.smul_apply, smul_eq_mul]
       refine congrArg (c * ·) ((hasDerivAt_apply_mul_mulInvariantExp_smul_zero X g x t).unique ?_)
       simpa only [h, slice_apply] using
         LieTestFunction.hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero μ X α
@@ -291,6 +292,7 @@ theorem exists_lieTestFunction_forall_representation_eq_integral_of_isCenterFini
       (representation ℂ _ (adelicSmoothFunctions I G D) u f).val (x, t) =
         ∫ y, β y * f.val (x * y, t) ∂μ := by
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
   obtain ⟨α, -, hα⟩ := exists_lieTestFunction_forall_integral_mul_eq C μ hfK hfZ
   obtain ⟨β, hβ⟩ := exists_lieTestFunction_forall_representation_eq_integral (D := D) μ u α
   exact ⟨β, hβ f f fun x t ↦ (hα x t).symm⟩
