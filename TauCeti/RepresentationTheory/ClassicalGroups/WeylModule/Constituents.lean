@@ -53,6 +53,8 @@ Young diagram occur in it.
   representation.
 * `FDRep.finrank_hom_rationalWeylFDRep` and `FDRep.finrank_hom_schurFunctor`: the multiplicity
   formulas in `FDRep ℂ (GL (Fin n) ℂ)`.
+* `TauCeti.nonempty_schurFunctor_iso_rationalWeylFDRep`: the Schur module of a shape `μ` with at
+  most `n` rows is the rational Weyl module whose highest weight is given by the rows of `μ`.
 * `TauCeti.finrank_hom_schurFunctor_tensor`: the multiplicities in a tensor product of two Schur
   modules are the coefficients of the product of their Schur polynomials.
 
@@ -256,6 +258,19 @@ theorem finrank_hom_schurFunctor (V : FDRep ℂ (GL (Fin n) ℂ)) (hV : IsRation
 end FDRep
 
 namespace TauCeti
+
+/-- **A Schur module is a rational Weyl module**: for a Young diagram `μ` with at most `n` rows, the
+Schur module of shape `μ` is isomorphic to the rational Weyl module of highest weight
+`(μ₁, …, μₙ)`. -/
+theorem nonempty_schurFunctor_iso_rationalWeylFDRep (n : ℕ) {μ : YoungDiagram}
+    (hμ : μ.colLen 0 ≤ n) :
+    Nonempty (schurFunctor n μ ≅ rationalWeylFDRep ℂ n (weightOfShape n μ)) := by
+  -- The two modules have the same torus character.
+  exact nonempty_fdRepIso_iff.mpr <| IsRationalRep.nonempty_equiv_of_forall_character_diagGL_eq
+    (W := ↥(weylModuleOfShape ℂ n μ).toSubmodule)
+    (W' := ↥(weylModuleOfShape ℂ n (weightOfShape n μ).detShiftShape).toSubmodule)
+    (isPolynomialRep_weylRepOfShape n μ).isRationalRep (isRationalRep_rationalWeylRep n _)
+    fun t ↦ (char_rationalWeylRep_weightOfShape_diagonal ℂ n hμ t).symm
 
 open scoped MonoidalCategory in
 /-- **Tensor product multiplicities of Schur modules.** If

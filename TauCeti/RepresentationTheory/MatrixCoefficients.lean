@@ -38,7 +38,7 @@ often expressed by asking that all of them lie in some fixed space `A` of functi
 that they are polynomial in the entries of `g`, say, or bounded, or continuous.
 
 This file also collects the closure properties of such a condition, for finite bases. The first
-three hold for *every* submodule `A` of the functions on the group, so that a proof of the condition
+four hold for *every* submodule `A` of the functions on the group, so that a proof of the condition
 never has to be repeated for each choice; the last two express entries as products, so they give
 closure properties when `A` is a subalgebra:
 
@@ -50,6 +50,8 @@ closure properties when `A` is a subalgebra:
   field, it passes to subrepresentations;
 * changing the basis of a single representation is the special case of the identity map, so the
   condition is basis independent;
+* against the product of two bases, the matrix of a direct sum of two representations is block
+  diagonal, so the condition passes to the direct sum;
 * against the basis of pure tensors of basis vectors, the matrix coefficients of a tensor power of a
   representation are the products of matrix coefficients of the representation;
 * against a tensor product of bases, the matrix coefficients of a tensor product of representations
@@ -86,6 +88,9 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
   `Representation.toMatrix_tensorPower_mem`: the matrix coefficients of a tensor power are
   products of matrix coefficients, hence stay inside any subalgebra containing those of the
   representation.
+* `Representation.toMatrix_prod_mem`: the matrix coefficients of a direct sum of two
+  representations, against the product of two finite bases, stay inside any submodule of functions
+  containing those of the two summands.
 * `Representation.toMatrix_tprod` and `Representation.toMatrix_tprod_mem`: the
   matrix coefficients of a tensor product are products of matrix coefficients, hence stay inside
   any subalgebra containing those of the two factors.
@@ -334,6 +339,24 @@ theorem toMatrix_tensorPower_mem (A : Subalgebra k (G → k))
     simpa using toMatrix_tensorPower b ρ d g i j
   rw [hentry]
   exact prod_mem fun l _ => h (i l) (j l)
+
+/-- **The matrix coefficients of a direct sum of two representations stay inside any linear
+space of functions** containing those of the two summands: against the product of two bases, the
+matrix is block diagonal. -/
+theorem toMatrix_prod_mem (A : Submodule k (G → k))
+    {V : Type y} [AddCommMonoid V] [Module k V]
+    {ι : Type w} [Fintype ι] [DecidableEq ι] {κ : Type x} [Fintype κ] [DecidableEq κ]
+    (b : Module.Basis ι k W) (c : Module.Basis κ k V)
+    {ρ : Representation k G W} {σ : Representation k G V}
+    (hb : ∀ p l, (fun g => LinearMap.toMatrix b b (ρ g) p l) ∈ A)
+    (hc : ∀ p l, (fun g => LinearMap.toMatrix c c (σ g) p l) ∈ A) (i j : ι ⊕ κ) :
+    (fun g => LinearMap.toMatrix (b.prod c) (b.prod c) ((ρ.prod σ) g) i j) ∈ A := by
+  simp only [prod_apply, LinearMap.toMatrix_prodMap]
+  rcases i with i | i <;> rcases j with j | j
+  · simpa using hb i j
+  · exact A.zero_mem
+  · exact A.zero_mem
+  · simpa using hc i j
 
 end CommSemiring
 
