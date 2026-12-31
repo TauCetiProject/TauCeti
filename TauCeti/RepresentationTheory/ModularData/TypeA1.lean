@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.SineProgressionSum
 public import TauCeti.QuantumGroups.QuantumInteger.Complex
 public import TauCeti.QuantumGroups.QuantumInteger.Real
 public import TauCeti.RepresentationTheory.ModularData.Verlinde
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # The finite modular data of type `A₁` at level `k`
@@ -82,6 +83,10 @@ alternating sums `q ^ n - q ^ (-n)`, and `θ a = s ^ (a (a + 2))` for `s = exp (
 * `TauCeti.QuantumGroupModularData.normalizedS_eq_inv_smul_unnormalizedS`:
   `normalizedS k = Δ⁻¹ • S`.
 * `TauCeti.QuantumGroupModularData.unnormalizedS_mul_self`: `S * S = Δ² • 1`.
+* `TauCeti.QuantumGroupModularData.conjTranspose_unnormalizedS`,
+  `TauCeti.QuantumGroupModularData.unnormalizedS_mul_conjTranspose`,
+  `TauCeti.QuantumGroupModularData.unnormalizedS_zero_ne_zero`: `Sᴴ = S`, `S * Sᴴ = Δ² • 1` and
+  the entries of the unit row are nonzero, as the `Matrix.verlinde` API requires.
 * `TauCeti.QuantumGroupModularData.totalDimension_sq`: `Δ² = ∑ a, d a ^ 2`.
 * `TauCeti.QuantumGroupModularData.dimension_mul_dimension`: `d a * d b = ∑ c, N a b c * d c`.
 * `sum_unnormalizedS_mul_div_eq_totalDimension_sq_mul_fusionCoefficient`, in the namespace
@@ -157,9 +162,9 @@ theorem add_two_mul_angle (k : ℕ) : ((k : ℝ) + 2) * angle k = π := by
   field_simp
 
 /-- The sine of the angle `π / (k + 2)` is positive. -/
-theorem sin_angle_pos (k : ℕ) : 0 < sin (angle k) :=
-  sin_pos_of_pos_of_lt_pi (angle_pos k) <| by
-    nlinarith [add_two_mul_angle k, angle_pos k, (k.cast_nonneg : (0 : ℝ) ≤ k)]
+theorem sin_angle_pos (k : ℕ) : 0 < sin (angle k) := by
+  rw [angle_def]
+  exact sin_pi_div_pos (by linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)])
 
 /-- The entries of the normalized sine matrix. -/
 @[simp]
@@ -553,11 +558,30 @@ theorem unnormalizedS_eq_smul_normalizedS (k : ℕ) :
   rw [normalizedS_eq_inv_smul_unnormalizedS, smul_smul,
     mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 (totalDimension_pos k).ne'), one_smul]
 
+/-- The unit row of the unnormalized `S`-matrix has no zero entry. -/
+theorem unnormalizedS_zero_ne_zero (k : ℕ) (b : Labels k) : unnormalizedS k 0 b ≠ 0 := by
+  rw [unnormalizedS_eq_smul_normalizedS, Matrix.smul_apply, smul_eq_mul]
+  exact mul_ne_zero (Complex.ofReal_ne_zero.2 (totalDimension_pos k).ne')
+    (normalizedS_zero_ne_zero k b)
+
+/-- The unnormalized `S`-matrix is self-adjoint, `(unnormalizedS k)ᴴ = unnormalizedS k`. -/
+@[simp]
+theorem conjTranspose_unnormalizedS (k : ℕ) : (unnormalizedS k)ᴴ = unnormalizedS k := by
+  rw [unnormalizedS_eq_smul_normalizedS, Matrix.conjTranspose_smul, conjTranspose_normalizedS,
+    Complex.star_def, Complex.conj_ofReal]
+
 /-- `S * S = Δ² • 1` for the unnormalized `S`-matrix. -/
 theorem unnormalizedS_mul_self (k : ℕ) :
     unnormalizedS k * unnormalizedS k = ((totalDimension k : ℂ) ^ 2) • 1 := by
   rw [unnormalizedS_eq_smul_normalizedS, Matrix.smul_mul, Matrix.mul_smul, normalizedS_square,
     smul_smul, sq]
+
+/-- The rows of the unnormalized `S`-matrix are orthogonal of squared length `Δ²`,
+`S * Sᴴ = Δ² • 1`: the row-orthogonality hypothesis `S * Sᴴ = c • 1` of the `Matrix.verlinde`
+API. -/
+theorem unnormalizedS_mul_conjTranspose (k : ℕ) :
+    unnormalizedS k * (unnormalizedS k)ᴴ = ((totalDimension k : ℂ) ^ 2) • 1 := by
+  rw [conjTranspose_unnormalizedS, unnormalizedS_mul_self]
 
 /-- **The total dimension squares to the sum of the squared dimensions**, `Δ² = ∑ a, d a ^ 2`. -/
 theorem totalDimension_sq (k : ℕ) : totalDimension k ^ 2 = ∑ a, dimension k a ^ 2 := by
@@ -567,16 +591,6 @@ theorem totalDimension_sq (k : ℕ) : totalDimension k ^ 2 = ∑ a, dimension k 
     ← Complex.ofReal_sum, ← Complex.ofReal_pow, Complex.ofReal_inj, ← sq] at h
   exact h.symm
 
-/-- **The quantum dimensions satisfy the fusion rule**, `d a * d b = ∑ c, N a b c * d c`. -/
-theorem dimension_mul_dimension (k : ℕ) (a b : Labels k) :
-    dimension k a * dimension k b = ∑ c, (fusionCoefficient k a b c : ℝ) * dimension k c := by
-  have hx : sin (((k : ℝ) + 2) * angle k) = 0 := by rw [add_two_mul_angle, sin_pi]
-  have h := sin_mul_sin_eq_sin_mul_sum_fusionCoefficient hx a b
-  have hs := (sin_angle_pos k).ne'
-  simp only [dimension_def]
-  rw [div_mul_div_comm, h, mul_div_mul_left _ _ hs, Finset.sum_div]
-  simp_rw [mul_div_assoc]
-
 /-- The columns of the unnormalized `S`-matrix diagonalize the type-A1 fusion rule:
 `S a z * S b z = S 0 z * ∑ c, N a b c * S c z`. -/
 theorem unnormalizedS_apply_mul_unnormalizedS_apply (k : ℕ) (a b z : Labels k) :
@@ -585,6 +599,13 @@ theorem unnormalizedS_apply_mul_unnormalizedS_apply (k : ℕ) (a b z : Labels k)
   simp only [unnormalizedS_eq_smul_normalizedS, Matrix.smul_apply, smul_eq_mul]
   simp_rw [mul_left_comm _ (totalDimension k : ℂ), ← Finset.mul_sum]
   linear_combination (totalDimension k : ℂ) ^ 2 * normalizedS_apply_mul_normalizedS_apply k a b z
+
+/-- **The quantum dimensions satisfy the fusion rule**, `d a * d b = ∑ c, N a b c * d c`. -/
+theorem dimension_mul_dimension (k : ℕ) (a b : Labels k) :
+    dimension k a * dimension k b = ∑ c, (fusionCoefficient k a b c : ℝ) * dimension k c := by
+  have h := unnormalizedS_apply_mul_unnormalizedS_apply k a b 0
+  simp only [unnormalizedS_apply_zero, dimension_zero, Complex.ofReal_one, one_mul] at h
+  exact_mod_cast h
 
 /-- The Verlinde formula for the unnormalized `S`-matrix:
 `∑ z, S a z * S b z * S c z / S 0 z = Δ² * N a b c`. -/
