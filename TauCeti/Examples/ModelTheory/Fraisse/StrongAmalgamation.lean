@@ -62,8 +62,7 @@ private theorem graphRoot_range :
 
 -- Two edges sharing a root amalgamate freely in three vertices. Their images meet exactly in
 -- the root, and the two new vertices are not adjacent.
-/-- Two edges sharing a root amalgamate freely in three vertices. -/
-theorem graph_check :
+example :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
     letI := (⊤ : SimpleGraph (Fin 2)).structure
     letI := (Language.graph.freeAmalgamGraph graphRoot graphRoot).structure
@@ -127,8 +126,7 @@ private theorem orderRoot_apply (x : Fin 1) : orderRoot x = 0 := by
 
 -- The extensions `a < b` and `a < c` of the root `a` amalgamate as `a < b < c`, with
 -- distinct `b` and `c`.
-/-- Two chains extending a single root amalgamate into a three-element chain. -/
-theorem linearOrder_check :
+example :
     let b : linearOrderAmalgamCarrier (B := Fin 2) orderRoot := .inl 1
     let c : linearOrderAmalgamCarrier (B := Fin 2) orderRoot :=
       linearOrderAmalgamInr orderRoot orderRoot 1
