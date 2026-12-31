@@ -34,8 +34,8 @@ shift `0` with these limits, see
 
 This file defines the space and its flow, and describes the rest points and the convergence of
 translates to them. Exactness of `ω` is not needed here, and compactness of the set `Q` of values
-only for metrizability of the space. For an exact form and a compact set `Q` the space is compact,
-see
+only to test the topology of the space after a map that is injective on `Q`, and for its
+metrizability. For an exact form and a compact set `Q` the space is compact, see
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ShiftedCylinder`.
 
 ## Main definitions

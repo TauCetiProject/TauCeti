@@ -22,9 +22,10 @@ of Floer data that is constant for `s ≤ -r` and for `s ≥ r`. The translation
 the space of pairs `(σ, u)` of a shift `σ ∈ [-∞, ∞]` and a solution `u`, with values in `Q`, of the
 Floer equation of the data shifted by `σ`
 (`TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder`). This file describes its rest
-points and its connecting orbits. None of this needs exactness of `ω` or compactness of `Q`. For an
-exact form and a compact set `Q` the space is compact, and a cylinder converges to a rest point
-exactly when its loops converge pointwise
+points and its connecting orbits. Apart from the finiteness of the rest points, which assumes that
+the space is compact, none of this needs exactness of `ω` or compactness of `Q`. For an exact form
+and a compact set `Q` the space is compact, and a cylinder converges to a rest point exactly when
+its loops converge pointwise
 (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ShiftedCylinder`).
 
 * The rest points are the stationary cylinders over the one-periodic orbits in `Q` of the
@@ -56,7 +57,8 @@ whose elements are not divided by translations.
   `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.exists_shiftedCylinderFlow_eq`: the rest points
   are the stationary cylinders over the one-periodic orbits of the ends.
 * `SmoothTwoForm.finite_setOf_shiftedCylinderFlow_eq`: there are finitely many rest points if the
-  one-periodic orbits in `Q` are isolated.
+  space is compact (as for an exact form and a compact set `Q`) and the one-periodic orbits in `Q`
+  are isolated.
 * `SmoothTwoForm.fst_eq_bot_or_eq_coe_or_eq_top_of_mem_unstableSet_inter_stableSet`: the ends
   over which an orbit runs.
 * `mem_continuationCylinderSpace_iff_mem_unstableSet_inter_stableSet`, in the namespace
@@ -104,8 +106,9 @@ theorem mem_periodicSolutions_of_shiftedCylinderFlow_eq {x : shiftedCylinderSpac
     (isShiftedFloerCylinder_val x).apply_add_one
     ((isShiftedFloerCylinder_val x).isComplexLinearMap_of_eq_bot_or_eq_top hx'.1) hx'.2
 
-/-- **The rest points are finite in number** when the one-periodic orbits in `Q` of the
-Hamiltonians of the ends are isolated. -/
+/-- **The rest points are finite in number** when the space of shifted cylinders is compact (as
+for an exact form and a compact set `Q`) and the one-periodic orbits in `Q` of the Hamiltonians of
+the ends are isolated. -/
 theorem finite_setOf_shiftedCylinderFlow_eq [T2Space M]
     [CompactSpace (shiftedCylinderSpace ω r G J Q)]
     (hiso : ∀ σ : EReal, σ = ⊥ ∨ σ = ⊤ → ∀ y ∈
