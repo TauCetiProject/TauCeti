@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Mul
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import TauCeti.Analysis.Convex.StrictConvexSpace
 
 /-!
@@ -23,6 +24,9 @@ costs satisfy the Monge four-point inequality. In particular this holds for `|x 
 `Real.norm_one_div_add_pow_add_one_div_add_sub_pow_le` uses Mathlib's `convexOn_zpow`
 and `TauCeti.add_le_add_of_convexOn_of_add_eq` to bound paired reciprocal powers by their
 sum at the endpoints.
+
+For exponents in `[0, 1]` the power is concave on `[0, ∞)`, and the inequality is reversed for
+nonnegative points: `Real.rpow_add_rpow_le_of_add_eq`.
 
 ## References
 
@@ -107,6 +111,15 @@ end TauCeti
 namespace Real
 
 open Set
+
+/-- For `0 ≤ p ≤ 1`, moving two nonnegative numbers towards one another with their sum fixed does
+not decrease the sum of their `p`-th powers. -/
+theorem rpow_add_rpow_le_of_add_eq {p a b c d : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (hc : 0 ≤ c)
+    (hca : c ≤ a) (had : a ≤ d) (hsum : a + b = c + d) : c ^ p + d ^ p ≤ a ^ p + b ^ p := by
+  have h := TauCeti.add_le_add_of_convexOn_of_add_eq (Real.concaveOn_rpow hp₀ hp₁).neg
+    (mem_Ici.2 hc) (mem_Ici.2 (hc.trans (hca.trans had))) hca had hsum
+  simp only [Pi.neg_apply] at h
+  linarith
 
 /-- Moving two positive bases towards one another with their sum fixed bounds the
 norm of the sum of their reciprocal powers by the original reciprocal-power sum. -/
