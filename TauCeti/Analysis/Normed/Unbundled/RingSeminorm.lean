@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.Algebra.Algebra.Hom
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
@@ -260,15 +261,17 @@ theorem _root_.IsPowMul.isNonarchimedean_of_maximalIdeal_le_ker {O F : Type*} [C
     rw [hμ _ (hq n), hμ _ (hq n), two_mul]
     gcongr
     exacts [le_max_left _ _, le_max_right _ _]
-  by_contra! hlt
   rcases hB.eq_or_lt with hB0 | hB0
-  · exact hlt.not_ge (by simpa [← hB0] using hle 0)
-  · have h1 := (one_lt_div hB0).2 hlt
-    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt 2 h1
-    have hqn : n ≤ q ^ n := (Nat.lt_pow_self Finite.one_lt_card).le
-    have hn' := hn.trans_le (pow_le_pow_right₀ h1.le hqn)
-    rw [div_pow, lt_div_iff₀ (pow_pos hB0 _)] at hn'
-    exact (hle n).not_gt hn'
+  · simpa [← hB0] using hle 0
+  -- compare the `q ^ j`-th powers to obtain the same bound for the exponents `2 ^ j`
+  refine TauCeti.le_of_forall_pow_two_pow_le (m := 2) hB0 fun j ↦
+    le_of_pow_le_pow_left₀ (Nat.one_le_iff_ne_zero.1 (hq j)) (by positivity) ?_
+  have hj : 2 ^ j ≤ q ^ j := Nat.pow_le_pow_left Finite.one_lt_card j
+  calc (μ (x + y) ^ 2 ^ j) ^ q ^ j = (μ (x + y) ^ q ^ j) ^ 2 ^ j := pow_right_comm ..
+    _ ≤ (2 * B ^ q ^ j) ^ 2 ^ j := pow_le_pow_left₀ (pow_nonneg (apply_nonneg μ _) _) (hle j) _
+    _ = 2 ^ 2 ^ j * (B ^ 2 ^ j) ^ q ^ j := by rw [mul_pow, pow_right_comm]
+    _ ≤ 2 ^ q ^ j * (B ^ 2 ^ j) ^ q ^ j := by gcongr; exact one_le_two
+    _ = (2 * B ^ 2 ^ j) ^ q ^ j := (mul_pow ..).symm
 
 /-- If `R` is an algebra over a local ring `O` with finite residue field and a generator of the
 maximal ideal of `O` vanishes in `R`, then every power-multiplicative additive group seminorm on `R`

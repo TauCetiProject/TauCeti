@@ -58,12 +58,13 @@ continuous functions, are not proved here.
 
 ## Proofs
 
-Both proofs approximate a function by finite sums of monomials `πⁱ [a]`. If `A` is not perfect, this
-is possible only after passing to a larger ring, which contains roots of the elements of `A`, by the
-isometric map `TauCeti.RamifiedWittVector.intervalRingPowMap`. The map `φ - ρ`, where `ρ` is the
-restriction to the boundary circle, sends `πⁱ [a]` to `πⁱ [a ^ q - a]` up to an error of norm at
-most `c ‖πⁱ [a]‖`, where `c` is the norm of `π`. If `f(a) ≠ 1`, then `πⁱ [a ^ q - a]` has the same
-norm as `πⁱ [a]` (`TauCeti.RamifiedWittVector.norm_teichmullerMonomial_pow_sub_self`).
+Both proofs approximate a function by finite sums of monomials `πⁱ [a]`. If the `q`-th power map of
+`A` is not surjective, this is in general possible only after passing to a larger ring, which
+contains roots of the elements of `A`, by the isometric map
+`TauCeti.RamifiedWittVector.intervalRingPowMap`. The map `φ - ρ`, where `ρ` is the restriction to
+the boundary circle, sends `πⁱ [a]` to `πⁱ [a ^ q - a]` up to an error of norm at most `c ‖πⁱ [a]‖`,
+where `c` is the norm of `π`. If `f(a) ≠ 1`, then `πⁱ [a ^ q - a]` has the same norm as `πⁱ [a]`
+(`TauCeti.RamifiedWittVector.norm_teichmullerMonomial_pow_sub_self`).
 
 * Let `b` be invariant with `‖b‖ ≤ 1`. Then the coefficients `dᵢ` of an approximation of `b`
   almost satisfy `a ^ q = a`. So the terms with `i ≠ 0` have norm at most `c`, and `d₀` is close to

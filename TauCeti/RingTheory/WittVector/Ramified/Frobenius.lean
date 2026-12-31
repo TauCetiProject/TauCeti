@@ -56,7 +56,8 @@ diagonal of Fargues and Fontaine.
   by `F` are those whose coordinates satisfy `a ^ q = a`.
 * `TauCeti.RamifiedWittVector.frobenius_eq_id_iff`: `F` is the identity exactly when
   `a ^ q = a` for all `a : A`.
-* `TauCeti.RamifiedWittVector.frobenius_bijective`: if moreover `A` is perfect, `F` is bijective.
+* `TauCeti.RamifiedWittVector.frobenius_bijective`: if `π` maps to `0` in `A` and `A` is perfect,
+  `F` is bijective.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_pow_of_algebraMap_eq_zero`: the same for the
   iterates, `F^m` raises each coordinate to the `q ^ m`-th power.
 * `TauCeti.RamifiedWittVector.frobenius_surjective`: if `π` maps to `0` in `A` and every element
