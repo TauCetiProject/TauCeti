@@ -52,19 +52,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-- The partial diffeomorphism `y ↦ A (Φ y - a)`: the partial diffeomorphism `Φ` into a normed
 space, followed by the translation taking `a` to `0` and the continuous linear equivalence `A`. -/
 def recenter : PartialDiffeomorph I 𝓘(𝕜, G) M G n :=
-  (Φ.trans (Diffeomorph.smulAdd n (1 : 𝕜) (-a) one_ne_zero).toPartialDiffeomorph).trans
-    A.toPartialDiffeomorph
+  Φ.trans (A.affineDiffeomorph a 0 n).toPartialDiffeomorph
 
 /-- The recentred partial diffeomorphism is `y ↦ A (Φ y - a)`. -/
 @[simp]
 theorem recenter_apply (y : M) : Φ.recenter a A y = A (Φ y - a) := by
-  simp [recenter, Diffeomorph.toPartialDiffeomorph_toPartialEquiv, sub_eq_add_neg]
+  simp [recenter, Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
 
 /-- The inverse of the recentred partial diffeomorphism is `x ↦ Φ⁻¹ (A⁻¹ x + a)`. -/
 @[simp]
 theorem recenter_toPartialEquiv_symm_apply (x : G) :
     (Φ.recenter a A).toPartialEquiv.symm x = Φ.toPartialEquiv.symm (A.symm x + a) := by
-  simp [recenter, Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
+  simp [recenter, Diffeomorph.toPartialDiffeomorph_toPartialEquiv, add_comm a]
 
 /-- The inverse partial diffeomorphism of the recentred one is `x ↦ Φ⁻¹ (A⁻¹ x + a)`. Not
 `@[simp]`, like `PartialDiffeomorph.coe_toPartialEquiv_symm`. -/
@@ -74,7 +73,7 @@ theorem recenter_symm_apply (x : G) : (Φ.recenter a A).symm x = Φ.symm (A.symm
 /-- Recentring keeps the source. -/
 @[simp]
 theorem recenter_source : (Φ.recenter a A).source = Φ.source := by
-  rw [recenter, trans_toPartialDiffeomorph_source, trans_source]
+  rw [recenter, trans_source]
   simp [Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
 
 /-- The target of the recentred partial diffeomorphism consists of the points `x` with
@@ -82,7 +81,7 @@ theorem recenter_source : (Φ.recenter a A).source = Φ.source := by
 @[simp]
 theorem recenter_target : (Φ.recenter a A).target = (fun x ↦ A.symm x + a) ⁻¹' Φ.target := by
   ext x
-  simp [recenter, Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
+  simp [recenter, Diffeomorph.toPartialDiffeomorph_toPartialEquiv, add_comm a]
 
 /-- The differential of the recentred partial diffeomorphism `y ↦ A (Φ y - a)`, read in the target
 space, is `A` applied to the differential of `Φ`. -/

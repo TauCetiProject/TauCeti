@@ -255,8 +255,7 @@ private theorem exists_diffeomorph_unitBallOpens_subset
   let eF : E ≃L[ℝ] F :=
     (ContinuousLinearEquiv.ofFinrankEq
       (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := Module.finrank ℝ E))).symm
-  let T₁ : E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, F)⟯ F :=
-    (Diffeomorph.smulAdd ∞ (1 : ℝ) (-y₀) one_ne_zero).trans (eF.toContDiffDiffeomorph ∞)
+  let T₁ : E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, F)⟯ F := eF.affineDiffeomorph y₀ 0 ∞
   have h0_tgt : (0 : F) ∈ T₁.symm ⁻¹' V := by
     rw [mem_preimage, T₁.injective (by simp [T₁] : T₁ (T₁.symm 0) = T₁ y₀)]
     exact hy₀

@@ -69,22 +69,17 @@ theorem exists_diffeomorph_eventually_fderiv_eq_stdSymplecticForm
   let e := e₀.toContinuousLinearEquiv
   obtain ⟨ψ, hψ₀, hψω⟩ :=
     exists_diffeomorph_eventually_compContinuousLinearMap_fderiv_eq hr hW hx₀ hω hdω hnd
-  let a := (e.toContDiffDiffeomorph r).trans (Diffeomorph.smulAdd r (1 : ℝ) x₀ one_ne_zero)
-  have ha (z) : a z = e z + x₀ := by simp [a]
-  have ha_fun : ⇑a = fun z ↦ e z + x₀ := funext ha
-  have ha' (z) : HasFDerivAt a e.toContinuousLinearMap z := by
-    rw [ha_fun]
-    exact e.hasFDerivAt.add_const x₀
+  let a := e.affineDiffeomorph 0 x₀ r
+  have ha₀ : a 0 = x₀ := by simp [a]
+  have ha' (z) : HasFDerivAt a e.toContinuousLinearMap z :=
+    e.hasFDerivAt_affineDiffeomorph 0 x₀ r z
   let φ := a.trans ψ
   -- Composition of the two diffeomorphisms is evaluation in the affine coordinates.
   have hφa (z) : φ z = ψ (a z) := congrFun (Diffeomorph.coe_trans a ψ) z
-  have hφ (z) : φ z = ψ (e z + x₀) := by rw [hφa, ha]
-  have hφ₀ : φ 0 = x₀ := by simp [hφ, hψ₀]
+  have hφ₀ : φ 0 = x₀ := by rw [hφa, ha₀, hψ₀]
   have hφcont : Continuous φ := φ.contMDiff.continuous
   refine ⟨φ, hφ₀, ?_⟩
-  have hnear : Tendsto a (𝓝 0) (𝓝 x₀) := by
-    have ha₀ : a 0 = x₀ := by simp [ha]
-    exact ha₀ ▸ a.contMDiff.continuous.tendsto 0
+  have hnear : Tendsto a (𝓝 0) (𝓝 x₀) := ha₀ ▸ a.contMDiff.continuous.tendsto 0
   have hmem : ∀ᶠ z in 𝓝 0, φ z ∈ W := by
     have ht : Tendsto φ (𝓝 0) (𝓝 x₀) := hφ₀ ▸ hφcont.continuousAt
     exact ht.eventually (hW.mem_nhds hx₀)

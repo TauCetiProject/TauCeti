@@ -394,10 +394,12 @@ theorem mk_mulInvariantExp_eq_one_of_eq_zero
     (h0 : ξ = 0) : (⟨_, mulInvariantExp_mem_gaugeGroup hξ⟩ : gaugeGroup G P IB IG) = 1 := by
   have := FiniteDimensional.completeSpace ℝ EG
   subst h0
-  -- The zero form takes the value `0` by definition (`SmoothBundleForm.val_zero_apply`); the
-  -- values of `ξ` are read in the Lie algebra by the same unfolding as in
+  refine Subtype.ext (funext fun y ↦ ?_)
+  rw [OneMemClass.coe_one, Pi.one_apply]
+  -- The values of the form are read in the Lie algebra, as in
   -- `TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`.
-  exact Subtype.ext (funext fun _ ↦ mulInvariantExp_zero)
+  exact (congrArg (mulInvariantExp (I := IG) (G := G))
+    (SmoothBundleForm.val_zero_apply y 0)).trans mulInvariantExp_zero
 
 /-! ### The based gauge group -/
 

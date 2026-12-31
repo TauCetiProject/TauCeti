@@ -423,8 +423,7 @@ theorem exists_diffeomorph_eventually_innerProductContactForm_apply_fderiv_eq_mu
       hα₀s hα hα₀x₀.symm hdα₀x₀.symm hc
   have hψx₀ : ψ x₀ = x₀ := hfix.self_of_nhds hα₀x₀.symm
   obtain ⟨Φ, hΦ⟩ : ∃ Φ : V ≃ₘ^r⟮𝓘(ℝ, V), 𝓘(ℝ, P)⟯ P, ⇑Φ = f ∘ ψ.symm :=
-    ⟨ψ.symm.trans ((Diffeomorph.smulAdd r (1 : ℝ) (-x₀) one_ne_zero).trans
-      (e.toContDiffDiffeomorph r)), by funext y; simp [hf_def, sub_eq_add_neg]⟩
+    ⟨ψ.symm.trans (e.affineDiffeomorph x₀ 0 r), by funext y; simp [hf_def]⟩
   have hψsymm : ψ.symm x₀ = x₀ := ψ.symm_apply_eq.2 hψx₀.symm
   refine ⟨n, Φ, fun y ↦ (g (ψ.symm y))⁻¹, by rw [hΦ, Function.comp_apply, hψsymm, hfx₀], ?_⟩
   have hev' : ∀ᶠ y in 𝓝 x₀, 0 < g (ψ.symm y) ∧

@@ -122,7 +122,7 @@ variable [IG.Boundaryless]
 include hκs in
 /-- **The Atiyah–Bott form is nondegenerate on the harmonic one-forms** `ℋ¹_Θ` in `H^s`, for a
 symmetric nondegenerate `κ`. -/
-theorem eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero
+theorem eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero
     [IsIsometricSMul G (AdjointModule IG G)] (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (v : sobolevHarmonicOneForms hΘ B s)
@@ -165,8 +165,8 @@ theorem nonempty_kuranishiSymplecticChart [IsIsometricSMul G (AdjointModule IG G
     ← hpre.trans (Set.ext fun _ ↦ (mem_sobolevKuranishiThickening hΘ B).symm)]
   exact (SymplecticSubspaceChart.exists_of_openPartialHomeomorph _ φ
     (sobolevAtiyahBottForm_self hκ o B hs hκs)
-    (eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ') h0 hφ0
-    hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)).nonempty
+    (eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ')
+    h0 hφ0 hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)).nonempty
 
 namespace KuranishiSymplecticChart
 

@@ -30,11 +30,11 @@ is the constant form `Ω` on `ℋ`. This is an **equivariant Darboux chart**. Th
 infinite dimension, and `Ω` need not be nondegenerate on it.
 
 In such a chart a moment map is determined by its values on `ℋ`. Suppose that the function `m` on
-`X` has the derivative `Ω(T a, ·)` at every `a ∈ S ∪ ℋ`, where `T a` is the velocity at `a` of the
-orbit under a curve in `K`. Then `m` takes the same value at the point of `S` with coordinate `y` as
-at `y ∈ ℋ`. If `m` is a quadratic function on `X`, as for the action of the stabilizer of a
-connection on the space of connections, then the moment map on `S` is exactly quadratic in the
-chart.
+`X` has the derivative `Ω(T a, ·)` at every point `a` of the range of the chart and of its domain in
+`ℋ`, where `T a` is the velocity at `a` of the orbit under a curve in `K`. Then `m` takes the same
+value at the point of `S` with coordinate `y` as at `y ∈ ℋ`. If `m` is a quadratic function on `X`,
+as for the action of the stabilizer of a connection on the space of connections, then the moment map
+on `S` is exactly quadratic in the chart.
 
 ## Main definitions
 
@@ -232,40 +232,43 @@ variable {D : SymplecticSubspaceChart Ω ℋ S} {ρ : ContRepresentation ℝ K X
   {hρ : ∀ g, ∀ v ∈ ℋ, ρ g v ∈ ℋ}
 
 /-- **The moment map in an equivariant Darboux chart.** Let `m` be a function on `X` with the
-derivative `Ω (T a)` at every point `a ∈ S ∪ ℋ`, where `T a` is the velocity at `a` of the orbit
-under a curve `c` in the group with `c 0 = 1`. Then the value of `m` at the point of the chart with
-the coordinate `y ∈ ℋ` is `m y`. -/
+derivative `Ω (T a)` at every point `a` of the range of the chart and of its domain in `ℋ`, where
+`T a` is the velocity at `a` of the orbit under a curve `c` in the group with `c 0 = 1`. Then the
+value of `m` at the point of the chart with the coordinate `y ∈ ℋ` is `m y`. -/
 theorem comp_apply_eq [FiniteDimensional ℝ ℋ] (h : D.IsEquivariantDarboux ρ hρ) {m : X → ℝ}
-    {T : X → X} (hm : ∀ a ∈ S ∪ ℋ, HasFDerivAt m (Ω (T a)) a) {c : ℝ → K} (hc0 : c 0 = 1)
-    (hc : ∀ a ∈ S ∪ ℋ, HasDerivAt (fun t ↦ ρ (c t) a) (T a) 0) (y : D.source) :
+    {T : X → X} (hm : ∀ a ∈ range D ∪ (↑) '' (D.source : Set ℋ), HasFDerivAt m (Ω (T a)) a)
+    {c : ℝ → K} (hc0 : c 0 = 1)
+    (hc : ∀ a ∈ range D ∪ (↑) '' (D.source : Set ℋ), HasDerivAt (fun t ↦ ρ (c t) a) (T a) 0)
+    (y : D.source) :
     m (D y) = m y := by
   obtain ⟨ψ, hψ, hψD, hψ'⟩ := D.exists_contDiffOn
   have hdψ {y : ℋ} (hy : y ∈ D.source) : HasFDerivAt ψ (fderiv ℝ ψ y) y :=
     ((hψ.contDiffAt (D.source.isOpen.mem_nhds hy)).differentiableAt (by simp)).hasFDerivAt
-  have hψS {y : ℋ} (hy : y ∈ D.source) : ψ y ∈ S := hψD ⟨y, hy⟩ ▸ D.apply_mem _
+  have hψr {y : ℋ} (hy : y ∈ D.source) : ψ y ∈ range D := ⟨⟨y, hy⟩, (hψD ⟨y, hy⟩).symm⟩
   have hm₁ {y : ℋ} (hy : y ∈ D.source) :
       HasFDerivAt (m ∘ ψ) ((Ω (T (ψ y))).comp (fderiv ℝ ψ y)) y :=
-    (hm (ψ y) (.inl (hψS hy))).comp y (hdψ hy)
-  have hm₂ (y : ℋ) : HasFDerivAt (m ∘ ℋ.subtypeL) ((Ω (T y)).comp ℋ.subtypeL) y :=
-    (hm y (.inr y.property)).comp y ℋ.subtypeL.hasFDerivAt
+    (hm (ψ y) (.inl (hψr hy))).comp y (hdψ hy)
+  have hm₂ {y : ℋ} (hy : y ∈ D.source) :
+      HasFDerivAt (m ∘ ℋ.subtypeL) ((Ω (T y)).comp ℋ.subtypeL) y :=
+    (hm y (.inr (mem_image_of_mem _ hy))).comp y ℋ.subtypeL.hasFDerivAt
   have heq : EqOn (m ∘ ψ) (m ∘ ℋ.subtypeL) D.source := by
     refine D.source.isOpen.eqOn_of_fderiv_eq h.convex_source.isPreconnected
       (fun y hy ↦ (hm₁ hy).differentiableAt.differentiableWithinAt)
-      (fun y _ ↦ (hm₂ y).differentiableAt.differentiableWithinAt) (fun y hy ↦ ?_)
+      (fun y hy ↦ (hm₂ hy).differentiableAt.differentiableWithinAt) (fun y hy ↦ ?_)
       D.zero_mem_source ?_
     · -- The infinitesimal action at `y` is a vector `w` of `ℋ`, which `dD` maps to that at `D y`.
       obtain ⟨w, hwT, hw⟩ := ℋ.exists_hasDerivAt_of_hasDerivAt_coe
         ℋ.isClosed_of_finiteDimensional (g := fun t ↦ ρ.subrepresentation ℋ hρ (c t) y) (v := T y)
         (by simpa only [ContRepresentation.coe_subrepresentation_apply] using
-          hc y (.inr y.property))
+          hc y (.inr (mem_image_of_mem _ hy)))
       have hc0y : ρ.subrepresentation ℋ hρ (c 0) y = y := by
         rw [hc0, map_one, one_apply_eq_self]
       have hwψ : fderiv ℝ ψ y w = T (ψ y) := by
         refine (HasFDerivAt.comp_hasDerivAt 0 (by rw [hc0y]; exact hdψ hy) hw).unique ?_
-        convert hc (ψ y) (.inl (hψS hy)) using 2 with t
+        convert hc (ψ y) (.inl (hψr hy)) using 2 with t
         rw [comp_apply, hψD ⟨_, h.apply_mem_source (c t) hy⟩, h.map_apply (c t) hy,
           ← hψD ⟨y, hy⟩]
-      rw [(hm₁ hy).fderiv, (hm₂ y).fderiv]
+      rw [(hm₁ hy).fderiv, (hm₂ hy).fderiv]
       ext v
       have h' := (hψ' ⟨y, hy⟩ w v).symm.trans (h.eval₂_form_eq ⟨y, hy⟩ w v)
       simpa [hwψ, hwT] using h'

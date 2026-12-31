@@ -241,7 +241,8 @@ theorem exists_kuranishiSymplecticChart_isLinearModel [PreconnectedSpace M]
     ∃ D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs, D.IsLinearModel ∧ range D ⊆ N := by
   obtain ⟨φ, hS, h0, hφ0, hφ', hφ, hφs, hsource, hφu⟩ :=
     exists_openPartialHomeomorph_sobolevStabilizerRepresentation hΘ B hβ hs hF
-  have hnd := eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ'
+  have hnd := eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hκ o
+    hκs hs hκ'
   exact SymplecticSubspaceChart.exists_isEquivariantDarboux_of_openPartialHomeomorph
     (Ω := sobolevAtiyahBottForm hκ o B hs) (ℋ := sobolevHarmonicOneForms hΘ B s)
     (ρ := sobolevStabilizerRepresentation hΘ B s) φ hS
@@ -256,6 +257,18 @@ namespace KuranishiSymplecticChart.IsLinearModel
 variable {hΘ B hκ o} {hs : finrank ℝ (CoordinateSpace n) < 2 * s}
   {D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs}
 
+omit [IG.Boundaryless] in
+/-- The points of the thickening and the harmonic one-forms are smooth. -/
+private theorem exists_ofContMDiffSection_eq_of_mem {a : B.sobolevSpace s}
+    (ha : a ∈ sobolevKuranishiThickening hΘ B s ∨ a ∈ sobolevHarmonicOneForms hΘ B s) :
+    ∃ η : adTensorialForms G P I₀ IG 1,
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a := by
+  rcases ha with ha | ha
+  · obtain ⟨τ, -, rfl⟩ := (mem_sobolevKuranishiThickening hΘ B).1 ha
+    exact ⟨adTensorialOneFormsEquivSection.symm τ, by rw [LinearEquiv.apply_symm_apply]⟩
+  · obtain ⟨η, -, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 ha
+    exact ⟨η, rfl⟩
+
 /-- **The moment map is quadratic in a linear model.** For a parallel section `ξ`, the component
 `⟨m, ξ⟩` of the moment map of the stabilizer of `Θ`, at the point of the chart with the coordinate
 `y ∈ ℋ¹_Θ`, is `½ Ω(-[y, ξ], y)`. -/
@@ -267,14 +280,11 @@ theorem stabilizerMoment_oneForm_eq (hD : D.IsLinearModel) (y : D.source)
     (LinearMap.mem_ker.1 ξ.property)
   refine hD.comp_apply_eq (fun a _ ↦ hasFDerivAt_sobolevStabilizerMoment hκ o B hs ξ a) hc0
     (fun a ha ↦ ?_) y
-  -- The points of the thickening and the harmonic one-forms are smooth.
-  obtain ⟨η, rfl⟩ : ∃ η : adTensorialForms G P I₀ IG 1,
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a := by
-    rcases ha with ha | ha
-    · obtain ⟨τ, -, rfl⟩ := (mem_sobolevKuranishiThickening hΘ B).1 ha
-      exact ⟨adTensorialOneFormsEquivSection.symm τ, by rw [LinearEquiv.apply_symm_apply]⟩
-    · obtain ⟨η, -, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 ha
-      exact ⟨η, rfl⟩
+  have ha' : a ∈ sobolevKuranishiThickening hΘ B s ∨ a ∈ sobolevHarmonicOneForms hΘ B s := by
+    rcases ha with ⟨z, rfl⟩ | ⟨z, -, rfl⟩
+    · exact .inl (D.apply_mem z)
+    · exact .inr z.property
+  obtain ⟨η, rfl⟩ := exists_ofContMDiffSection_eq_of_mem ha'
   exact hc η
 
 include hκs in
