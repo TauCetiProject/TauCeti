@@ -226,9 +226,9 @@ theorem mem_adjointWeightSpace_one_iff_mem_range_tangentVector
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {x : Dual k (Bialgebra.CotangentSpace k H)} :
     x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 ↔
-      x ∈ LinearMap.range (DiagonalizableGroup.tangentVector
+      x ∈ LinearMap.range (BialgHom.tangentVector
         (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom) := by
-  rw [T.mem_adjointWeightSpace_one_iff hH, DiagonalizableGroup.mem_range_tangentVector_iff,
+  rw [T.mem_adjointWeightSpace_one_iff hH, BialgHom.mem_range_tangentVector_iff,
     lieSubalgebra_definingIdeal, LieHom.mem_range]
   simp only [derivationCompLieHom_apply]
 
@@ -246,7 +246,7 @@ theorem exists_forall_lie_eq_smul
         ⁅h, x⁆ = c χ • x := by
   obtain ⟨c, rfl⟩ := (T.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH).mp hh
   exact ⟨c.toAddMonoidHom, fun χ x hx ↦
-    DiagonalizableGroup.lie_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) _ c hx⟩
+    BialgHom.lie_tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) _ c hx⟩
 
 omit [IsAlgClosed k] in
 /-- In a reductive group over a field of characteristic zero, a vector of weight zero for a split

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 
 /-!
@@ -20,7 +19,7 @@ differential of the coroot.
 
 The reflection `χ ↦ χ - β χ • α` is assumed to be induced by a rational point `g` of the normalizer
 of `T`. The root spaces are lines, so the computation for a closed diagonalizable subgroup of an
-affine group applies (`TauCeti.DiagonalizableGroup.eq_of_isSl2Triple_tangentVector`).
+affine group applies (`BialgHom.eq_of_isSl2Triple_tangentVector`).
 
 ## Main results
 
@@ -57,7 +56,7 @@ theorem eq_tangentVector_of_isSl2Triple
     {h x y : Dual k (Bialgebra.CotangentSpace k H)} (t : IsSl2Triple h x y)
     (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd α))
     (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (-α))) :
-    h = DiagonalizableGroup.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
+    h = BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
       (Algebra.linearMap ℤ k ∘ₗ β) := by
   have hα : α ≠ 0 := by rintro rfl; simp at hβ
   have hline {γ : ULift.{u} (Fin r) →₀ ℤ} (hγ : γ ≠ 0) {z}
@@ -68,7 +67,7 @@ theorem eq_tangentVector_of_isSl2Triple
       ((Submodule.span_singleton_le_iff_mem _ _).mpr hz)
   obtain ⟨c, rfl⟩ := (T.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH).mp
     (t.lie_e_f ▸ Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy)
-  rw [DiagonalizableGroup.eq_of_isSl2Triple_tangentVector
+  rw [BialgHom.eq_of_isSl2Triple_tangentVector
     (X := ULift.{u} (Fin r) →₀ ℤ) T.surjective hβ hg t
     (hline hα hx t.e_ne_zero) (hline (neg_ne_zero.mpr hα) hy t.f_ne_zero)]
 

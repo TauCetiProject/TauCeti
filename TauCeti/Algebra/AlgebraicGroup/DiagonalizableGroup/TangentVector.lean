@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
@@ -26,8 +24,11 @@ Let `D(X)` be the diagonalizable group with character group `X` over a commutati
 dual of the augmentation cotangent space.
 
 These vectors commute, and `tangentVector π c` acts on the adjoint weight space of a character `x`
-by the scalar `c x`. When `D(X)` is a closed subgroup, `c` is determined by its vector, and a
-rational point normalizing `D(X)` acts on the vectors through its action on the characters.
+by the scalar `c x`. When `D(X)` is a closed subgroup, `c` is determined by its vector. If moreover
+the spectrum of `R` is connected, a rational point normalizing `D(X)` acts on the characters, and
+its adjoint action on the vectors `tangentVector π c` is given by this action. The statements about
+weight spaces and the adjoint action assume that the cotangent space of `G` at the identity is a
+finite projective `R`-module.
 
 Over a domain in which `2 ≠ 0`, suppose that such a point `g` acts on the characters as a reflection
 `x ↦ x - β x • α`, and that the weight spaces of `α` and `-α` are spanned by the vectors `x` and `y`
@@ -38,22 +39,22 @@ character `χ` gives `c χ = β χ`.
 
 ## Main definitions
 
-* `TauCeti.DiagonalizableGroup.tangentVector`: the tangent vector of `G` given by an additive map on
+* `BialgHom.tangentVector`: the tangent vector of `G` given by an additive map on
   the characters.
 
 ## Main results
 
-* `TauCeti.DiagonalizableGroup.mem_range_tangentVector_iff`: these vectors form the image of the
+* `BialgHom.mem_range_tangentVector_iff`: these vectors form the image of the
   differential of `D(X) → G`.
-* `TauCeti.DiagonalizableGroup.tangentVector_injective`: for a closed subgroup, the vector
+* `BialgHom.tangentVector_injective`: for a closed subgroup, the vector
   determines the additive map.
-* `TauCeti.DiagonalizableGroup.dualCotangentMap_tangentVector` and
-  `TauCeti.DiagonalizableGroup.tangentVector_mapDomainBialgHom_comp`: naturality in `G` and in `X`.
-* `TauCeti.DiagonalizableGroup.lie_tangentVector`: the bracket with a vector of an adjoint weight
+* `BialgHom.dualCotangentMap_tangentVector` and
+  `BialgHom.tangentVector_mapDomainBialgHom_comp`: naturality in `G` and in `X`.
+* `BialgHom.lie_tangentVector`: the bracket with a vector of an adjoint weight
   space.
-* `TauCeti.DiagonalizableGroup.basePointsRepresentation_inv_tangentVector`: the adjoint action of
-  the normalizer.
-* `TauCeti.DiagonalizableGroup.eq_of_isSl2Triple_tangentVector`: a reflection in the normalizer
+* `BialgHom.basePointsRepresentation_inv_tangentVector`: the adjoint action of
+  the normalizer, over a base ring with connected spectrum.
+* `BialgHom.eq_of_isSl2Triple_tangentVector`: a reflection in the normalizer
   determines the semisimple element of an `sl₂`-triple in the weight spaces of `α` and `-α`, over a
   domain in which `2 ≠ 0`.
 
@@ -66,7 +67,9 @@ public section
 
 open Module
 
-namespace TauCeti.DiagonalizableGroup
+namespace BialgHom
+
+open TauCeti TauCeti.DiagonalizableGroup
 
 section Bialgebra
 
@@ -87,6 +90,9 @@ given by `c`. -/
 theorem cotangentLinearEquiv_tangentVector (c : X →ₗ[ℤ] R) :
     Derivation.cotangentLinearEquiv (B := R) (tangentVector π c) =
       derivationComp (B := R) π ((tangentLinearEquiv R X R).symm c) :=
+  -- `tangentVector π c` is by definition `cotangentLinearEquiv.symm` applied to the right side.
+  -- `LinearMap.comp_apply` cannot be rewritten here: `derivationComp` and `cotangentLinearEquiv`
+  -- use module structures on the derivations that agree only after unfolding.
   LinearEquiv.apply_symm_apply _ _
 
 /-- A vector of `Lie G` is of the form `tangentVector π c` exactly when it is in the image of the
@@ -152,14 +158,14 @@ attribute [local instance] Derivation.adjointComodule in
 point of the normalizer, then `g⁻¹` acts on the Lie algebra of `D(X)` through the action of `g` on
 the characters. -/
 theorem basePointsRepresentation_inv_tangentVector [ConnectedSpace (PrimeSpectrum R)]
-    (hπ : Function.Surjective π) (g : BialgHom.normalizerPoints π hπ) (c : X →ₗ[ℤ] R) :
+    (hπ : Function.Surjective π) (g : normalizerPoints π hπ) (c : X →ₗ[ℤ] R) :
     Comodule.basePointsRepresentation (H := H) (Dual R (Bialgebra.CotangentSpace R H))
         (g : WithConv (H →ₐ[R] R))⁻¹ (tangentVector π c) =
       tangentVector π (c ∘ₗ (AddMonoidHom.toMultiplicative.symm
-        (BialgHom.normalizerCharacterHom π hπ g).toMonoidHom).toIntLinearMap) := by
+        (normalizerCharacterHom π hπ g).toMonoidHom).toIntLinearMap) := by
   set w := AddMonoidHom.toMultiplicative.symm
-    (BialgHom.normalizerCharacterHom π hπ g).toMonoidHom with hw
-  have hw' : ((MonoidAlgebra.domCongr R R (BialgHom.normalizerCharacterHom π hπ g)).toAlgHom :
+    (normalizerCharacterHom π hπ g).toMonoidHom with hw
+  have hw' : ((MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom :
       _ →ₐ[R] _) = MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative w) := by
     rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom,
       hw, Equiv.apply_symm_apply]
@@ -168,7 +174,7 @@ theorem basePointsRepresentation_inv_tangentVector [ConnectedSpace (PrimeSpectru
         (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative w)).comp π := by
     refine BialgHom.coe_toAlgHom_injective ?_
     rw [BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
-      HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, BialgHom.normalizerCharacterHom_comp π hπ g,
+      HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, normalizerCharacterHom_comp π hπ g,
       ← hw']
   rw [← Derivation.dualCotangentMap_pointConjugationBialgEquiv, dualCotangentMap_tangentVector, h,
     tangentVector_mapDomainBialgHom_comp]
@@ -205,8 +211,8 @@ theorem eq_of_isSl2Triple_tangentVector {k H : Type u} {X : Type*} [CommRing k] 
     [Module.Projective k (Bialgebra.CotangentSpace k H)]
     [AddCommGroup X] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative X)}
     (hπ : Function.Surjective π) {α : X} {β : X →ₗ[ℤ] ℤ} (hβ : β α = 2)
-    {g : BialgHom.normalizerPoints π hπ}
-    (hg : ∀ χ : X, BialgHom.normalizerCharacterHom π hπ g (.ofAdd χ) = .ofAdd (χ - β χ • α))
+    {g : normalizerPoints π hπ}
+    (hg : ∀ χ : X, normalizerCharacterHom π hπ g (.ofAdd χ) = .ofAdd (χ - β χ • α))
     {c : X →ₗ[ℤ] k} {x y : Dual k (Bialgebra.CotangentSpace k H)}
     (t : IsSl2Triple (tangentVector π c) x y)
     (hx : Derivation.adjointWeightSpace π (.ofAdd α) = k ∙ x)
@@ -217,17 +223,17 @@ theorem eq_of_isSl2Triple_tangentVector {k H : Type u} {X : Type*} [CommRing k] 
       simpa [ha] using LinearMap.congr_fun h v⟩
   have hcα : c α = 2 := t.eq_two_of_lie_h_e_eq_smul
     (lie_tangentVector π c (hx ▸ Submodule.mem_span_singleton_self x))
-  have hwα : BialgHom.normalizerCharacterHom π hπ g⁻¹ (.ofAdd α) = .ofAdd (-α) := by
+  have hwα : normalizerCharacterHom π hπ g⁻¹ (.ofAdd α) = .ofAdd (-α) := by
     rw [map_inv, MulAut.inv_apply, MulEquiv.symm_apply_eq, hg, map_neg, hβ]
     exact congrArg Multiplicative.ofAdd (by module)
-  have hwα' : BialgHom.normalizerCharacterHom π hπ g⁻¹ (.ofAdd (-α)) = .ofAdd α := by
+  have hwα' : normalizerCharacterHom π hπ g⁻¹ (.ofAdd (-α)) = .ofAdd α := by
     rw [map_inv, MulAut.inv_apply, MulEquiv.symm_apply_eq, hg, hβ]
     exact congrArg Multiplicative.ofAdd (by module)
   let A := Comodule.basePointsRepresentation (H := H) (Dual k (Bialgebra.CotangentSpace k H))
-    ((g⁻¹ : BialgHom.normalizerPoints π hπ) : WithConv (H →ₐ[k] k))
+    ((g⁻¹ : normalizerPoints π hπ) : WithConv (H →ₐ[k] k))
   have hA {χ : Multiplicative X} {z} (hz : z ∈ Derivation.adjointWeightSpace π χ) :
-      A z ∈ Derivation.adjointWeightSpace π (BialgHom.normalizerCharacterHom π hπ g⁻¹ χ) := by
-    rw [← BialgHom.coe_normalizerAdjointWeightSpaceEquiv_apply π hπ g⁻¹ χ ⟨z, hz⟩]
+      A z ∈ Derivation.adjointWeightSpace π (normalizerCharacterHom π hπ g⁻¹ χ) := by
+    rw [← coe_normalizerAdjointWeightSpaceEquiv_apply π hπ g⁻¹ χ ⟨z, hz⟩]
     exact Subtype.property _
   -- The adjoint action `A` of `g⁻¹` exchanges the spans of `x` and `y`, so it multiplies their
   -- bracket `tangentVector π c` by a scalar.
@@ -259,4 +265,4 @@ theorem eq_of_isSl2Triple_tangentVector {k H : Type u} {X : Type*} [CommRing k] 
 
 end Bracket
 
-end TauCeti.DiagonalizableGroup
+end BialgHom

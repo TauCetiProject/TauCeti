@@ -11,7 +11,6 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 
 /-!
@@ -43,8 +42,8 @@ by adding positive roots.
   simple roots.
 * `TauCeti.SplitMaximalTorus.IsPositiveRoot.of_isSimpleRoot_imp`: the simple roots determine the
   positive roots.
-* `TauCeti.SplitMaximalTorus.borel_eq_of_isSimpleRoot_imp`: over a field, the simple roots determine
-  the Borel subgroup.
+* `TauCeti.SplitMaximalTorus.borel_eq_of_isSimpleRoot_imp`: the simple roots determine the Borel
+  subgroup.
 * `TauCeti.SplitMaximalTorus.eq_top_of_adjointWeightSpace_le`: over a field, the torus and the
   root spaces of the simple roots and of their negatives generate the Lie algebra.
 
@@ -161,31 +160,29 @@ theorem IsPositiveRoot.mem_closure_isSimpleRoot
     (fun _ h ↦ AddSubmonoid.subset_closure h) fun _ _ _ _ _ ↦ add_mem
 
 /-- **The simple roots determine the positive roots**: if the simple roots for a Borel subgroup `B`
-containing the split maximal torus are simple for another such subgroup `B'`, then the positive
+containing the split maximal torus are positive for another such subgroup `B'`, then all positive
 roots for `B` are positive for `B'`. -/
 theorem IsPositiveRoot.of_isSimpleRoot_imp
     (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
     {T : SplitMaximalTorus R H r} {B B' : HopfIdeal R H} (hB : B.IsBorelOver R H)
     (hBT : B ≤ T.definingIdeal) (hB' : B'.IsBorelOver R H) (hBT' : B' ≤ T.definingIdeal)
-    (h : ∀ α, T.IsSimpleRoot B α → T.IsSimpleRoot B' α) {α : ULift.{u} (Fin r) →₀ ℤ}
+    (h : ∀ α, T.IsSimpleRoot B α → T.IsPositiveRoot B' α) {α : ULift.{u} (Fin r) →₀ ℤ}
     (hα : T.IsPositiveRoot B α) : T.IsPositiveRoot B' α := by
   obtain ⟨ht, hht⟩ := T.exists_isPositiveRoot_iff_pos hH hB' hBT'
   have hroot {β : ULift.{u} (Fin r) →₀ ℤ} (hβ : T.IsPositiveRoot B β) :=
     hht β ((T.isPositiveRoot_iff B β).mp hβ).1
   refine (hroot hα).2.mpr (hα.induction hH hB hBT
-    (fun β hβ ↦ (hroot hβ.isPositiveRoot).2.mp (h β hβ).isPositiveRoot) fun β γ _ _ _ h₁ h₂ ↦ ?_)
+    (fun β hβ ↦ (hroot hβ.isPositiveRoot).2.mp (h β hβ)) fun β γ _ _ _ h₁ h₂ ↦ ?_)
   rw [map_add]
   exact add_pos h₁ h₂
 
-/-- **A Borel subgroup containing a split maximal torus is determined by its simple roots**, in a
-reductive group over a field of characteristic zero. It is enough that the simple roots for `B` are
-simple for `B'`. -/
-theorem borel_eq_of_isSimpleRoot_imp {k : Type u} [Field k] [CharZero k]
+/-- `borel_eq_of_isSimpleRoot_imp` over a field. -/
+private theorem borel_eq_of_isSimpleRoot_imp_of_field {k : Type u} [Field k] [CharZero k]
     {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {B B' : HopfIdeal k H} (hB : B.IsBorelOver k H)
     (hBT : B ≤ T.definingIdeal) (hB' : B'.IsBorelOver k H) (hBT' : B' ≤ T.definingIdeal)
-    (h : ∀ α, T.IsSimpleRoot B α → T.IsSimpleRoot B' α) : B = B' := by
+    (h : ∀ α, T.IsSimpleRoot B α → T.IsPositiveRoot B' α) : B = B' := by
   have hH' := reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH
   have himp {α} : T.IsPositiveRoot B α → T.IsPositiveRoot B' α :=
     .of_isSimpleRoot_imp hH' hB hBT hB' hBT' h
@@ -202,6 +199,35 @@ theorem borel_eq_of_isSimpleRoot_imp {k : Type u} [Field k] [CharZero k]
     T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT']
   simp only [hpos]
 
+/-- **A Borel subgroup containing a split maximal torus is determined by its simple roots**, in a
+reductive group over a domain of characteristic zero. It is enough that the simple roots for `B` are
+positive for `B'`. -/
+theorem borel_eq_of_isSimpleRoot_imp
+    (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
+    (T : SplitMaximalTorus R H r) {B B' : HopfIdeal R H} (hB : B.IsBorelOver R H)
+    (hBT : B ≤ T.definingIdeal) (hB' : B'.IsBorelOver R H) (hBT' : B' ≤ T.definingIdeal)
+    (h : ∀ α, T.IsSimpleRoot B α → T.IsPositiveRoot B' α) : B = B' := by
+  let K := FractionRing R
+  have hinj := FaithfulSMul.algebraMap_injective R K
+  have : CharZero K := charZero_of_injective_algebraMap hinj
+  have : Algebra.Smooth R H := hH.smooth
+  have hle {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) :
+      CommHopfAlgCat.baseChangeHopfIdeal (K := K) I ≤ (T.baseChange K).definingIdeal := by
+    rw [definingIdeal_baseChange]
+    exact CommHopfAlgCat.baseChangeHopfIdeal_mono hI
+  have hK := (T.baseChange K).borel_eq_of_isSimpleRoot_imp_of_field
+    (hH.baseChange K).reductiveCommHopfAlgProperty (hB.baseChange K) (hle hBT) (hB'.baseChange K)
+    (hle hBT') fun α ↦ by
+      rw [isSimpleRoot_baseChange_iff, isPositiveRoot_baseChange_iff]
+      exact h α
+  -- The quotients by `B` and `B'` are smooth, so they are flat and embed in their generic fibers.
+  have := hB.smooth
+  have := hB'.smooth
+  have := Algebra.Smooth.flat R (CommHopfAlgCat.quotient H B)
+  have := Algebra.Smooth.flat R (CommHopfAlgCat.quotient H B')
+  exact le_antisymm ((CommHopfAlgCat.baseChangeHopfIdeal_le_iff hinj).mp hK.le)
+    ((CommHopfAlgCat.baseChangeHopfIdeal_le_iff hinj).mp hK.ge)
+
 /-- **The Lie algebra of a reductive group is generated by the torus and the root spaces of the
 simple roots and of their negatives**, over a field of characteristic zero. -/
 theorem eq_top_of_adjointWeightSpace_le {k : Type u} [Field k] [CharZero k]
@@ -215,25 +241,6 @@ theorem eq_top_of_adjointWeightSpace_le {k : Type u} [Field k] [CharZero k]
         Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)) ≤
           S.toSubmodule) : S = ⊤ := by
   have hH' := reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH
-  -- The root space of a root which is a sum of two roots is spanned by a bracket.
-  have hadd {β γ : ULift.{u} (Fin r) →₀ ℤ} (hβ : β ≠ 0) (hγ : γ ≠ 0) (hβγ : β + γ ≠ 0)
-      (hβ' : Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β) ≠ ⊥)
-      (hγ' : Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd γ) ≠ ⊥)
-      (hβS : Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β) ≤
-        S.toSubmodule)
-      (hγS : Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd γ) ≤
-        S.toSubmodule) :
-      Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (β + γ)) ≤
-        S.toSubmodule := fun z hz ↦ by
-    rcases eq_or_ne z 0 with rfl | hz₀
-    · exact zero_mem _
-    obtain ⟨u, hu, hu₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hβ'
-    obtain ⟨v, hv, hv₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hγ'
-    obtain ⟨c, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hβγ
-      (Derivation.lie_mem_adjointWeightSpace_ofAdd (A := ULift.{u} (Fin r) →₀ ℤ) rfl hu hv)
-      (T.lie_ne_zero_of_mem_adjointWeightSpace hH hβ hγ
-        ((Submodule.ne_bot_iff _).mpr ⟨z, hz, hz₀⟩) hu hu₀ hv hv₀) hz
-    exact S.smul_mem c (S.lie_mem (hβS hu) (hγS hv))
   have hpos {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) :
       Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) ≤ S.toSubmodule ∧
         Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)) ≤
@@ -244,10 +251,10 @@ theorem eq_top_of_adjointWeightSpace_le {k : Type u} [Field k] [CharZero k]
     have hbot' {δ : ULift.{u} (Fin r) →₀ ℤ} (hδ : T.IsPositiveRoot B δ) :=
       Derivation.mem_nontrivialAdjointWeights.mp <|
         (T.ofAdd_neg_mem_nontrivialAdjointWeights_iff hH).mpr ((T.isPositiveRoot_iff B δ).mp hδ).1
-    refine ⟨hadd hβ.ne_zero hγ.ne_zero hβγ.ne_zero (hbot hβ).2 (hbot hγ).2 h₁.1 h₂.1, ?_⟩
+    refine ⟨T.adjointWeightSpace_add_le hH hβγ.ne_zero (hbot hβ).2 (hbot hγ).2 h₁.1 h₂.1, ?_⟩
     rw [neg_add]
-    exact hadd (neg_ne_zero.mpr hβ.ne_zero) (neg_ne_zero.mpr hγ.ne_zero)
-      (neg_add β γ ▸ neg_ne_zero.mpr hβγ.ne_zero) (hbot' hβ).2 (hbot' hγ).2 h₁.2 h₂.2
+    exact T.adjointWeightSpace_add_le hH (neg_add β γ ▸ neg_ne_zero.mpr hβγ.ne_zero)
+      (hbot' hβ).2 (hbot' hγ).2 h₁.2 h₂.2
   rw [← LieSubalgebra.toSubmodule_inj, LieSubalgebra.top_toSubmodule, eq_top_iff,
     ← Derivation.sup_iSup_adjointWeightSpace_eq_top T.coordinateMap.hom]
   refine sup_le htorus (iSup₂_le fun χ hχ ↦ ?_)
