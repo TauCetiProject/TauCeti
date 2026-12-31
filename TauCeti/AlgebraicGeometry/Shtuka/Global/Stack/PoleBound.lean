@@ -33,7 +33,8 @@ no algebraicity is claimed.
 * `TauCeti.AlgebraicGeometry.shtukaStack.boundedSubstack`,
   `TauCeti.AlgebraicGeometry.shtukaStack.comap_boundedSubstack`: the bounded substack, as the
   inverse image of the bounded Hecke stack;
-* `TauCeti.AlgebraicGeometry.shtukaStack.isClosed_boundedSubstack`: it is a closed substack.
+* `TauCeti.AlgebraicGeometry.shtukaStack.isClosed_boundedSubstack`: it is a closed substack if
+  `X` is quasi-compact.
 
 ## References
 
@@ -90,8 +91,9 @@ theorem isPoleBounded_prop_iff (t : T ⟶ S) {y : I → (T ⟶ Over.mk f)} (hy :
 
 variable (ha c n x b b') in
 /-- The **bounded stack of global shtukas**: the substack of the points of the stack of global
-shtukas with legs `x_i` whose modifications have poles bounded by the divisors `∑ b_i Γ_{x_i}`, and
-their inverses by `∑ b'_i Γ_{x_i}`. -/
+shtukas with legs `x_i` for which, for every `j`, the poles of `E_j ⤳ E_{j + 1}` are bounded by the
+divisor `∑ b_i Γ_{x_i}`, and those of its inverse by `∑ b'_i Γ_{x_i}`, the sums being over the legs
+in the block `j`. -/
 def boundedSubstack : Substack (StackInGroupoids.sigmaOver (shtukaStack ha c n x)) :=
   Substack.ofObjectProperty (isPoleBounded ha c n x b b')
 

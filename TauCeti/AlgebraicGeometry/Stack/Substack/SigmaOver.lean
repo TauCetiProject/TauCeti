@@ -110,7 +110,7 @@ theorem isClosed_ofObjectProperty_iff : (ofObjectProperty P).IsClosed ↔
         P.prop _ ((F.map r.op.toLoc).toFunctor.obj x) ↔ K ≤ r.left.ker := by
   rw [isClosed_iff_forall_exists_le_ker]
   refine ⟨fun h T _ x ↦ ?_, fun h T (_ : IsAffine T) x ↦ ?_⟩
-  · -- The pair `(T.hom, x)` is an object of `sigmaOver F` over `T.left` by definition of its fibres.
+  · -- The pair `(T.hom, x)` is an object of `sigmaOver F` over `T.left`, by definition.
     let z : Obj F T.left := ⟨T.hom, x⟩
     obtain ⟨K, hK⟩ := h (T := T.left) z
     exact ⟨K, fun T' r ↦ (P.prop_map_homMk_left_iff r x).symm.trans

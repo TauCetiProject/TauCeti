@@ -79,6 +79,7 @@ variable {D I J I' J' : Fin k → Y.left.IdealSheafData} {T T' : Over S}
 
 /-- A point of the stack of chains has bounded poles if and only if its chain of modifications on
 `T ×_S Y` has. -/
+@[simp]
 lemma isPoleBounded_prop_iff (x : (modificationChainStack n U).obj (.mk (op T))) :
     (isPoleBounded n U I J).prop _ x ↔
       ModificationChain.isPoleBounded (n := n) (U := fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
@@ -125,8 +126,8 @@ lemma isPoleBounded_prop_map_iff (g : T' ⟶ T) (x : (modificationChainStack n U
     rw [← Over.fiberProductSnd_eq, ← Over.fiberProductSnd_eq]
     exact Over.fiberProduct_obj_map_comp_fiberProductSnd Y g
   rw [isPoleBounded_prop_iff, funext fun j ↦ hcomap (I j), funext fun j ↦ hcomap (J j)]
-  -- The chain on the right is the object of the composite functor in `mapObjEquivIso`, by definition
-  -- of `Functor.comp`, `Functor.core` and `Core.inclusion`.
+  -- The chain on the right is the object of the composite functor in `mapObjEquivIso`, by
+  -- definition of `Functor.comp`, `Functor.core` and `Core.inclusion`.
   exact (ModificationChain.isPoleBounded _ _).prop_iff_of_iso
     ((Core.inclusion _).mapIso ((modificationChainStack.mapObjEquivIso n U g).app x))
 

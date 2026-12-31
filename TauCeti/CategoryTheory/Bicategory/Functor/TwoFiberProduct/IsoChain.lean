@@ -193,8 +193,8 @@ lemma proj_naturality_hom_toNatTrans_app (j : Fin (k + 1)) :
       ((ρ.app Y).toFunctor.map_id _)) (pi.π_naturality_hom_app _ j f _)).trans
         (Category.id_comp _)
 
-/-- The inverses of the naturality isomorphisms of the projections of the pseudofunctor of chains are
-identities. -/
+/-- The inverses of the naturality isomorphisms of the projections of the pseudofunctor of chains
+are identities. -/
 @[simp]
 lemma proj_naturality_inv_toNatTrans_app (j : Fin (k + 1)) :
     ((proj.{u', v'} r j).naturality f).inv.toNatTrans.app x = 𝟙 _ :=
@@ -236,8 +236,8 @@ lemma stepIso_map_obj_inv (j : Fin k) :
         ((R j).map f).toFunctor.map (stepIso x j).inv ≫
         ((r j).naturality f).inv.toNatTrans.app
           (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) :=
-  -- As in `stepIso_map_obj_hom`, the sources and targets agree by `proj_app_obj_map_obj`, which holds
-  -- by definition, and the morphisms of `e i` are those of the statement by definition.
+  -- As in `stepIso_map_obj_hom`, the sources and targets agree by `proj_app_obj_map_obj`, which
+  -- holds by definition, and the morphisms of `e i` are those of the statement by definition.
   let e (i : Fin (k + 1)) := (Cat.Hom.toNatIso ((r j).naturality f)).app
     (((proj.{u', v'} r i).app X).toFunctor.obj x)
   (congrArg Iso.inv (Iso.ext

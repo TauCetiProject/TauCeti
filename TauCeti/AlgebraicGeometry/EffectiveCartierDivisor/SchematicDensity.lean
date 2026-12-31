@@ -130,7 +130,8 @@ theorem IsRelativeEffectiveCartier.isSchemeTheoreticallyDominant_preimage_ι {S 
     {f : X ⟶ S} (hI : I.IsRelativeEffectiveCartier f) {g : T ⟶ S} {g' : X' ⟶ X} {f' : X' ⟶ T}
     (h : IsPullback g' f' f g) {V : X.Opens} (hV : I.support.compl ≤ V) :
     IsSchemeTheoreticallyDominant (g' ⁻¹ᵁ V).ι :=
-  have := (hI.comap_of_isPullback h).isEffectiveCartier.isSchemeTheoreticallyDominant_support_compl_ι
+  have hI' := (hI.comap_of_isPullback h).isEffectiveCartier
+  have := hI'.isSchemeTheoreticallyDominant_support_compl_ι
   Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset
     (Scheme.Opens.ι (I.comap g').support.compl) <| (Scheme.Opens.range_ι _).trans_subset <|
       (I.compl_support_comap g').le.trans (Scheme.Hom.preimage_mono _ hV)

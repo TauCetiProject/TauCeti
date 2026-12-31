@@ -26,8 +26,9 @@ is the condition `t ^ N Λ ⊆ Λ' ⊆ t ^ (-N) Λ` on two lattices `Λ` and `Λ
 * `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.restrict`,
   `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.pullback`: restriction to smaller opens
   and pullback along a morphism of schemes;
-* `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded_iff_of_flat`: bounds on the poles can
-  be tested on a flat covering;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded_iff_of_flat`: if the `U_j` are
+  scheme-theoretically dense with quasi-compact inclusions, bounds on the poles can be tested on a
+  flat covering;
 * `TauCeti.AlgebraicGeometry.ModificationChain.exists_forall_isPoleBounded_pullback_iff`: bounds on
   the poles are closed conditions on the base of a family;
 * `TauCeti.AlgebraicGeometry.FramedModificationChain.isPoleBounded_top_iff_nonempty_iso_trivial`: if

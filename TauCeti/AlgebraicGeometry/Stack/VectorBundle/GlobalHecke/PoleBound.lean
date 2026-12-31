@@ -15,8 +15,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 # Bounded Hecke stacks of the general linear group
 
 For a separated smooth curve `X` over `B` and legs `(x_i)_{i ∈ I}` over `S`, we define the substacks
-`heckeStack.boundedSubstack p n x a b` of the Hecke stack, in which the poles are bounded by the
-multiples `∑ a_i Γ_{x_i}` and `∑ b_i Γ_{x_i}` of the graphs of the legs. They are closed if `X` is
+`heckeStack.boundedSubstack p n x a b` of the Hecke stack, in which the poles of `E_j ⤳ E_{j + 1}`
+are bounded by the multiple `∑ a_i Γ_{x_i}` of the graphs of the legs, and those of its inverse by
+`∑ b_i Γ_{x_i}`, the sums being over the legs in the block `j`. They are closed if `X` is
 quasi-compact over `B`. The case of the tautological legs gives the bounded parts of the global
 Hecke stack `globalHecke f p n` over `X^I`.
 
@@ -114,9 +115,10 @@ theorem isPoleBounded_prop_iff (t : T ⟶ S) {y : I → (T ⟶ Over.mk f)} (hy :
     fun _ j ↦ (inv_preimage_preimage_legsCompl p t hy j).symm).trans (forall_const _)
 
 variable (p n x a b) in
-/-- The **bounded Hecke stack**: the substack of the points of the Hecke stack with legs `x_i` whose
-modifications have poles bounded by the multiples `∑ a_i Γ_{x_i}` of the graphs of the legs, and
-their inverses by `∑ b_i Γ_{x_i}`. -/
+/-- The **bounded Hecke stack**: the substack of the points of the Hecke stack with legs `x_i` for
+which, for every `j`, the poles of `E_j ⤳ E_{j + 1}` are bounded by the multiple `∑ a_i Γ_{x_i}` of
+the graphs of the legs, and those of its inverse by `∑ b_i Γ_{x_i}`, the sums being over the legs in
+the block `j`. -/
 def boundedSubstack : Substack (StackInGroupoids.sigmaOver (heckeStack p n x)) :=
   Substack.ofObjectProperty (isPoleBounded p n x a b)
 
