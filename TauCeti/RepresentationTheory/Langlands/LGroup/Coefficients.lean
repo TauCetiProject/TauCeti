@@ -79,6 +79,16 @@ theorem mapValue_map {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
   · rw [mapValue_left, map_left, map_left, mapValue_left, BialgHom.mapDomain_mapValue_apply]
   · simp
 
+-- Not `@[simp]`, like the lemmas on `toFiniteForm` in `LGroup.Basic`: `simp` rewrites the type of
+-- `toFiniteForm`.
+/-- Coefficient change commutes with the comparison with a finite form. -/
+theorem toFiniteForm_mapValue {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q}
+    {σ : W →* Aut H} (h : ρ.comp η = σ) {K L : Type u} [CommRing K] [Algebra k K] [CommRing L]
+    [Algebra k L] (f : K →ₐ[k] L) (x : LGroup σ K) :
+    toFiniteForm h (mapValue σ f x) = AlgHom.mapValue f (toFiniteForm h x) := by
+  rw [toFiniteForm_apply, toFiniteForm_apply, ConstantGroup.mapValue_semidirectPoint,
+    mapValue_left, mapValue_right]
+
 /-- An abstract isomorphism of coefficient algebras transports the L-group
 by a group isomorphism over the identity on `W`. -/
 def mapValueMulEquiv (e : A ≃ₐ[k] B) : LGroup σ A ≃* LGroup σ B :=
