@@ -62,9 +62,11 @@ unimodular probability law, symmetric or not
 uniform phases are therefore at most those for real signs.
 
 The lower class has a single multiplier of each size, so the triangular truncation constant is a
-supremum over square arrays only (`TauCeti.TypeCotype.maskConst_lower_eq`). Pushing a real
-coefficient law into the scalar field of a real or complex space therefore leaves it unchanged
-(`TauCeti.TypeCotype.maskConst_lower_map_ofReal`).
+supremum over square arrays only (`TauCeti.TypeCotype.maskConst_lower_eq`). Pushing a σ-finite
+real coefficient law into the scalar field of a real or complex space therefore leaves it unchanged
+(`MeasureTheory.Measure.maskConst_lower_map_ofReal`), and for such a law it does not increase
+along norm-preserving additive maps
+(`AddMonoidHom.maskConst_lower_map_ofReal_le_of_isometry`).
 
 For every coefficient law the mask constants are stable under embeddings, and for a σ-finite
 law under passage to Bochner spaces:
@@ -608,13 +610,34 @@ theorem maskConst_lt_top_iff_of_momentBounds
 
 end MomentBound
 
-/-- On a real or complex normed space, a real coefficient law and its image in the scalar field
-have the same triangular truncation constants, at every moment. -/
-theorem maskConst_lower_map_ofReal {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+section RealLaw
+
+variable {𝕜 E : Type*} [RCLike 𝕜]
+
+/-- On a real or complex normed space, a σ-finite real coefficient law and its image in the scalar
+field have the same triangular truncation constants, at every moment. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.maskConst_lower_map_ofReal [SeminormedAddCommGroup E]
     [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] (μ : Measure ℝ) [SigmaFinite μ]
     (s : ℝ≥0∞) :
     maskConst E .lower (μ.map (RCLike.ofReal : ℝ → 𝕜)) s = maskConst E .lower μ s := by
   simp only [maskConst_lower_eq, doubleNorm_map_ofReal]
+
+/-- A norm-preserving additive map from a normed space `E` over `𝕜 = ℝ` or `ℂ` into a real normed
+space `F` bounds the triangular truncation constant of `E` for a σ-finite real coefficient law,
+viewed as a law of scalars in `𝕜`, by that of `F` for the real law, at every moment. -/
+theorem _root_.AddMonoidHom.maskConst_lower_map_ofReal_le_of_isometry {F : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E →+ F)
+    (hf : ∀ v, ‖f v‖ = ‖v‖) (μ : Measure ℝ) [SigmaFinite μ] (s : ℝ≥0∞) :
+    maskConst E .lower (μ.map (RCLike.ofReal : ℝ → 𝕜)) s ≤ maskConst F .lower μ s := by
+  let _ := NormedSpace.restrictScalars ℝ 𝕜 E
+  let _ := IsScalarTower.restrictScalars ℝ 𝕜 E
+  rw [μ.maskConst_lower_map_ofReal]
+  simpa using maskConst_le_of_distortion (M := .lower) (ν := μ) (s := s)
+    (f.toRealLinearMap (AddMonoidHomClass.isometry_of_norm f hf).continuous).toLinearMap
+    (b := 1) (D := 1) one_pos (fun v ↦ by simp [hf]) (fun v ↦ by simp [hf])
+
+end RealLaw
 
 section Rademacher
 
@@ -637,6 +660,17 @@ theorem maskConst_rademacherMeasure_lt_top_iff (hp : 0 < p) (hq : 0 < q) :
       maskConst E M Probability.rademacherMeasure (.ofReal q) < ∞ :=
   maskConst_lt_top_iff_of_momentBounds
     (momentBound_rademacherMeasure hp hq) (momentBound_rademacherMeasure hq hp)
+
+/-- For real signs, viewed as scalars in `𝕜 = ℝ` or `ℂ`, finiteness of the triangular truncation
+constant is independent of the positive finite random moment. -/
+theorem maskConst_lower_map_ofReal_rademacherMeasure_lt_top_iff {𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (hp : 0 < p) (hq : 0 < q) :
+    maskConst E .lower (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) (.ofReal p) < ∞ ↔
+      maskConst E .lower (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) (.ofReal q) < ∞ := by
+  let _ := NormedSpace.restrictScalars ℝ 𝕜 E
+  let _ := IsScalarTower.restrictScalars ℝ 𝕜 E
+  simpa only [Measure.maskConst_lower_map_ofReal] using
+    maskConst_rademacherMeasure_lt_top_iff (E := E) (M := .lower) hp hq
 
 end Rademacher
 

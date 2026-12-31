@@ -50,18 +50,21 @@ theorem norm_ofMatrix_mul_le (p q r : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ 
     ‖ofMatrix 𝕜 n r (x * y)‖ ≤ ‖ofMatrix 𝕜 n p x‖ * ‖ofMatrix 𝕜 n q y‖ := by
   have h := schattenGauge_comp_le_schattenGauge_mul_schattenGauge p q r
     (toEuclideanCLM (𝕜 := 𝕜) x) (toEuclideanCLM (𝕜 := 𝕜) y)
-  rw [← ContinuousLinearMap.mul_def, ← map_mul, schattenGauge_toEuclideanCLM,
-    schattenGauge_toEuclideanCLM, schattenGauge_toEuclideanCLM,
-    ← ENNReal.ofReal_mul (norm_nonneg _)] at h
+  have hxy : toEuclideanCLM (𝕜 := 𝕜) x ∘L toEuclideanCLM (𝕜 := 𝕜) y =
+      toEuclideanCLM (𝕜 := 𝕜) (x * y) := (map_mul _ x y).symm
+  simp only [hxy, schattenGauge_toEuclideanCLM, ← ENNReal.ofReal_mul (norm_nonneg _)] at h
   exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
 
 /-- The Schatten norms of `x` and of its Gram matrix `x xᴴ`: `‖x‖_q² ≤ ‖x xᴴ‖_p` for `q ≥ 2 p`. -/
 theorem sq_norm_ofMatrix_le_norm_ofMatrix_mul_conjTranspose (hpq : 2 * p ≤ q) (x : Matrix n n 𝕜) :
     ‖ofMatrix 𝕜 n q x‖ ^ 2 ≤ ‖ofMatrix 𝕜 n p (x * xᴴ)‖ := by
   have h := (toEuclideanCLM (𝕜 := 𝕜) xᴴ).sq_schattenGauge_le_schattenGauge_adjoint_comp_self p hpq
-  rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star, star_eq_conjTranspose,
-    conjTranspose_conjTranspose, ← ContinuousLinearMap.mul_def, ← map_mul,
-    schattenGauge_toEuclideanCLM, schattenGauge_toEuclideanCLM, norm_ofMatrix_conjTranspose,
+  have hadj : ContinuousLinearMap.adjoint (toEuclideanCLM (𝕜 := 𝕜) xᴴ) ∘L
+      toEuclideanCLM (𝕜 := 𝕜) xᴴ = toEuclideanCLM (𝕜 := 𝕜) (x * xᴴ) := by
+    rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star, star_eq_conjTranspose,
+      conjTranspose_conjTranspose]
+    exact (map_mul _ x xᴴ).symm
+  simp only [hadj, schattenGauge_toEuclideanCLM, norm_ofMatrix_conjTranspose,
     ← ENNReal.ofReal_pow (norm_nonneg _)] at h
   exact (ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)).1 h
 
@@ -76,16 +79,17 @@ theorem _root_.Matrix.norm_toSchattenClass (x : Matrix n n 𝕜) :
 theorem _root_.Matrix.tracePairing_toSchattenClass [p.HolderConjugate q] (x y : Matrix n n 𝕜) :
     SchattenClass.tracePairing p q (x.toSchattenClass p) (y.toSchattenClass q) =
       (x * y).trace := by
-  rw [SchattenClass.tracePairing_apply, toContinuousLinearMap_toSchattenClass,
-    toContinuousLinearMap_toSchattenClass, ← ContinuousLinearMap.mul_def, ← map_mul,
+  have hxy : toEuclideanCLM (𝕜 := 𝕜) x ∘L toEuclideanCLM (𝕜 := 𝕜) y =
+      toEuclideanCLM (𝕜 := 𝕜) (x * y) := (map_mul _ x y).symm
+  simp only [SchattenClass.tracePairing_apply, toContinuousLinearMap_toSchattenClass, hxy,
     ContinuousLinearMap.trace_eq_linearMap_trace, Matrix.trace_toEuclideanCLM]
 
 /-- **Hölder's inequality for the trace**: `|tr (x y)| ≤ ‖x‖_p ‖y‖_q` for conjugate exponents. -/
 theorem norm_trace_mul_le (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
     (x y : Matrix n n 𝕜) :
     ‖(x * y).trace‖ ≤ ‖ofMatrix 𝕜 n p x‖ * ‖ofMatrix 𝕜 n q y‖ := by
-  rw [← tracePairing_toSchattenClass (p := p) (q := q), ← norm_toSchattenClass (p := p) x,
-    ← norm_toSchattenClass (p := q) y, ← (SchattenClass.tracePairing p q).norm_map]
+  simp only [← tracePairing_toSchattenClass (p := p) (q := q), ← norm_toSchattenClass,
+    ← (SchattenClass.tracePairing p q).norm_map]
   exact ContinuousLinearMap.le_opNorm _ _
 
 /-- **Trace duality for the Schatten norms of matrices.** For conjugate exponents, a bound

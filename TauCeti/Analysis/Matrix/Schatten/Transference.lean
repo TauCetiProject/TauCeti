@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Matrix.Schatten
 import TauCeti.Analysis.Fourier.ZMod.CirculantNorm
 import TauCeti.Analysis.Matrix.Schatten.Holder
 import TauCeti.Analysis.Matrix.Schatten.TriangularTruncation
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Data.ZMod.ValOrder
 
 /-!
 # Triangular truncation of arrays of matrices by transference
@@ -81,9 +81,8 @@ private theorem blockCirculant_eq [NeZero N] (x : Fin k × Fin k → Matrix n n 
     split_ifs with h
     · refine Finset.sum_congr rfl fun ij _ ↦ ?_
       congr 1
-      rw [← AddChar.map_add_eq_mul, ZMod.dft_apply]
-      simp only [Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, ite_true]
+      rw [← AddChar.map_add_eq_mul]
+      simp only [dft_single, smul_eq_mul, mul_one]
       congr 1
       ring
     · simp
@@ -103,41 +102,12 @@ private theorem norm_blockCirculant_rpow [NeZero N] (hp : p ≠ ∞)
     norm_ofMatrix_mul_unitary _ ⟨_, hU⟩, ← star_eq_conjTranspose,
     norm_ofMatrix_unitary_mul ⟨_, Unitary.star_mem hU⟩]
 
-/-- In the middle half of `ℤ/4M` there is no wrap-around: differences of integers in `[0, M)`
-determine the order of the representatives. -/
-private theorem val_le_val_iff [NeZero (4 * M)] {a b : ZMod (4 * M)} {i j : ℕ}
-    (hi : i < M) (hj : j < M) (ha : M ≤ a.val) (ha' : a.val < 3 * M)
-    (h : a - b = i - j) : b.val ≤ a.val ↔ j ≤ i := by
-  have hb := b.val_lt
-  have h' : ((a.val + j : ℕ) : ZMod (4 * M)) = (i + b.val : ℕ) := by
-    push_cast
-    rw [ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]
-    linear_combination h
-  have hdvd : ((4 * M : ℕ) : ℤ) ∣ (i + b.val : ℕ) - (a.val + j : ℕ) :=
-    (Nat.modEq_iff_dvd).1 ((ZMod.natCast_eq_natCast_iff _ _ _).1 h')
-  have h0 := Int.eq_zero_of_abs_lt_dvd hdvd (by rw [abs_lt]; push_cast; omega)
-  push_cast at h0
-  omega
-
-/-- The shift by `2M` exchanges the middle half of `ℤ/4M` with its complement. -/
-private theorem middle_add_iff [NeZero (4 * M)] (a : ZMod (4 * M)) :
-    (M ≤ (a + (2 * M : ℕ)).val ∧ (a + (2 * M : ℕ)).val < 3 * M) ↔
-      ¬(M ≤ a.val ∧ a.val < 3 * M) := by
-  have ha := a.val_lt
-  have hM : 0 < 4 * M := Nat.pos_of_neZero _
-  rw [ZMod.val_add, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega : 2 * M < 4 * M)]
-  rcases lt_or_ge a.val (2 * M) with h | h
-  · rw [Nat.mod_eq_of_lt (by omega)]
-    omega
-  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    omega
-
 omit [Fintype n] [DecidableEq n] in
 /-- In the block rows of the middle half, truncating the array truncates the block-circulant
 matrix. -/
-private theorem blockCirculant_ite_apply [NeZero (4 * M)] (hM : k ≤ M)
+private theorem blockCirculant_ite_apply (hM : k ≤ M)
     (x : Fin k × Fin k → Matrix n n ℂ) {a b : n × ZMod (4 * M)}
-    (ha : M ≤ a.2.val ∧ a.2.val < 3 * M) :
+    (ha : a.2.val ∈ Set.Ico M (3 * M)) :
     blockCirculant (4 * M) (fun ij ↦ if ij.2 ≤ ij.1 then x ij else 0) a b =
       if b.2.val ≤ a.2.val then blockCirculant (4 * M) x a b else 0 := by
   have hterm (ij : Fin k × Fin k) :
@@ -147,7 +117,9 @@ private theorem blockCirculant_ite_apply [NeZero (4 * M)] (hM : k ≤ M)
         (if a.2 - b.2 = ((ij.1 : ℕ) : ZMod (4 * M)) - ((ij.2 : ℕ) : ZMod (4 * M)) then
           x ij a.1 b.1 else 0) else 0 := by
     by_cases hab : a.2 - b.2 = ((ij.1 : ℕ) : ZMod (4 * M)) - ((ij.2 : ℕ) : ZMod (4 * M))
-    · have h := val_le_val_iff (ij.1.isLt.trans_le hM) (ij.2.isLt.trans_le hM) ha.1 ha.2 hab
+    · -- In the middle half there is no wrap-around.
+      have h : b.2.val ≤ a.2.val ↔ ij.2 ≤ ij.1 := ZMod.val_le_val_iff_of_sub_eq_sub
+        ((ij.1.isLt.trans_le hM).le.trans ha.1) (by have := ij.2.isLt; have := ha.2; omega) hab
       rw [ite_eq_left hab, ite_eq_left hab]
       by_cases hij : ij.2 ≤ ij.1
       · rw [ite_eq_left hij, ite_eq_left (h.2 hij)]
@@ -165,7 +137,7 @@ private theorem norm_blockCirculant_ite_le [NeZero (4 * M)] (hM : k ≤ M) {C : 
   set y : Fin k × Fin k → Matrix n n ℂ := fun ij ↦ if ij.2 ≤ ij.1 then x ij else 0 with hy
   -- `R` keeps the block rows in the middle half.
   let R : Matrix (n × ZMod (4 * M)) (n × ZMod (4 * M)) ℂ :=
-    diagonal fun a ↦ if M ≤ a.2.val ∧ a.2.val < 3 * M then 1 else 0
+    diagonal fun a ↦ if a.2.val ∈ Set.Ico M (3 * M) then 1 else 0
   have hR : ‖ofMatrix ℂ _ ∞ R‖ ≤ 1 := by
     rw [norm_ofMatrix_diagonal, PiLp.norm_toLp, pi_norm_le_iff_of_nonneg zero_le_one]
     intro a
@@ -185,7 +157,8 @@ private theorem norm_blockCirculant_ite_le [NeZero (4 * M)] (hM : k ≤ M) {C : 
     ext a b
     rw [sub_mul, one_mul, Matrix.sub_apply, submatrix_apply]
     simp only [R, e, diagonal_mul, Equiv.prodCongr_apply, Prod.map, Equiv.coe_addRight,
-      middle_add_iff, blockCirculant, of_apply, add_sub_add_right_eq_sub, Equiv.refl_apply]
+      ZMod.val_add_two_mul_mem_Ico_iff, blockCirculant, of_apply, add_sub_add_right_eq_sub,
+      Equiv.refl_apply]
     split_ifs <;> simp_all
   have h₃ : ‖ofMatrix ℂ _ p (R * blockCirculant (4 * M) y)‖ ≤
       C * ‖ofMatrix ℂ _ p (blockCirculant (4 * M) x)‖ := by

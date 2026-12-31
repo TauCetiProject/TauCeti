@@ -153,28 +153,16 @@ private theorem norm_truncation_le_of_two_le (hp : 2 ≤ p) (hp' : p ≠ ∞) (r
   have : Fact (1 ≤ (2 : ℝ≥0∞) ^ (k + 1)) := ⟨one_le_pow₀ one_le_two⟩
   set P : ℝ := 2 ^ (k + 1) with hP
   have hP2 : 2 * p.toReal ≥ P := by rw [hP, pow_succ']; linarith
-  have h0 : (0 : ℝ) < 1 / 2 - 1 / P := by
-    rw [sub_pos]; exact one_div_lt_one_div_of_lt two_pos (h2.trans_lt hk')
-  have hθ₀ : 0 ≤ (1 / 2 - 1 / p.toReal) := sub_nonneg.2 (one_div_le_one_div_of_le two_pos h2)
-  have hθ₁ : (1 / 2 - 1 / p.toReal) ≤ 1 / 2 - 1 / P :=
-    sub_le_sub_left (one_div_le_one_div_of_le (by linarith) hk'.le) _
-  set θ : ℝ := (1 / 2 - 1 / p.toReal) / (1 / 2 - 1 / P)
-  have hθ : θ ∈ Icc (0 : ℝ) 1 := ⟨div_nonneg hθ₀ h0.le, (div_le_one h0).2 hθ₁⟩
-  have hexp : p⁻¹ = ENNReal.ofReal (1 - θ) * (2 : ℝ≥0∞)⁻¹ +
-      ENNReal.ofReal θ * ((2 : ℝ≥0∞) ^ (k + 1))⁻¹ := by
-    refine inv_eq_of_inv_toReal_eq (zero_lt_two.trans_le hp).ne' two_ne_zero (by simp) hθ ?_
-    have h : θ * (1 / 2 - 1 / P) = 1 / 2 - 1 / p.toReal := div_mul_cancel₀ _ h0.ne'
-    simp only [ENNReal.toReal_pow, ENNReal.toReal_ofNat, ← hP]
-    simp only [one_div] at h
-    linarith
+  have hpP : p ≤ (2 : ℝ≥0∞) ^ (k + 1) :=
+    (ENNReal.toReal_le_toReal hp' (by simp)).1 (by simpa [hP] using hk'.le)
+  obtain ⟨hθ, hexp⟩ := mem_Icc_and_inv_eq_of_le_of_le two_ne_zero hp hpP
   refine (norm_ofMatrix_apply_le hθ hexp hexp (truncation r c) (M₀ := 1) (M₁ := P - 1)
     (fun x ↦ by simpa using norm_truncation_two_le r c x)
     (fun x ↦ norm_truncation_two_pow_le k rfl r c x) A).trans ?_
   have hP1 : 1 ≤ P - 1 := by linarith
   gcongr
   rw [Real.one_rpow, one_mul]
-  calc (P - 1) ^ θ ≤ (P - 1) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hP1 hθ.2
-    _ ≤ _ := by rw [Real.rpow_one]; linarith
+  exact (Real.rpow_le_rpow_of_exponent_le hP1 hθ.2).trans (by rw [Real.rpow_one]; linarith)
 
 omit [Fact (1 ≤ q)] in
 /-- **Triangular truncation is bounded on the Schatten classes** (Macaev; Gohberg and Krein). Let

@@ -11,7 +11,10 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.Pi
+import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.FiniteSum
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
@@ -35,10 +38,11 @@ columns preserves the double norm of a probability law
 Conditioning on the column coefficients writes the double norm for a σ-finite law as the Lˢ
 average of the random norms of the resulting combinations of columns
 (`MeasureTheory.Measure.doubleNorm_eq_eLpNorm_lawNorm_left`), so estimates for single random sums
-can be applied for each fixed value of the column coefficients. Transposing the array preserves
-the double norm (`MeasureTheory.Measure.doubleNorm_comp_swap`), which exchanges the roles of rows
-and columns. Pushing a real coefficient law into the scalar field of a real or complex space
-leaves the double norm unchanged (`MeasureTheory.Measure.doubleNorm_map_ofReal`).
+can be applied for each fixed value of the column coefficients. For such a law, transposing the
+array preserves the double norm (`MeasureTheory.Measure.doubleNorm_comp_swap`), which exchanges the
+roles of rows and columns. Pushing a σ-finite real coefficient law into the scalar field of a real
+or complex space leaves the double norm unchanged
+(`MeasureTheory.Measure.doubleNorm_map_ofReal`).
 
 For a sigma-finite law `g` invariant under every scalar of norm one and a unimodular probability
 law `u`, the random norm with independent `g`-distributed entry coefficients is the Lˢ average
@@ -54,7 +58,9 @@ random norm is lower semicontinuous in the array for every coefficient law, by F
 (`MeasureTheory.Measure.lowerSemicontinuous_doubleNorm`), so the double random norms of the values
 of strongly measurable functions depend measurably on the point
 (`MeasureTheory.Measure.measurable_doubleNorm_apply`), which allows pointwise estimates to be
-integrated in Bochner spaces.
+integrated in Bochner spaces. For a finite measure with a finite scalar moment of the same order,
+the double random norm is finite and continuous in the array
+(`MeasureTheory.MemLp.doubleNorm_ne_top`, `MeasureTheory.MemLp.continuous_doubleNorm`).
 
 A linear map with an upper or a lower norm bound transfers that bound to double random norms
 (`LinearMap.doubleNorm_comp_le`, `LinearMap.doubleNorm_le_mul_comp`), for every coefficient law
@@ -112,6 +118,45 @@ theorem doubleNorm_smul_eq_eLpNorm_sum (x : ι × κ → E) (a : ι × κ → �
 theorem doubleNorm_zero : doubleNorm ν s (0 : ι × κ → E) = 0 := by
   simp [doubleNorm_def]
 
+/-- Transposing an array preserves its double random norm, for every σ-finite coefficient law and
+at every exponent. -/
+@[simp]
+theorem doubleNorm_comp_swap [SigmaFinite ν] (x : ι × κ → E) :
+    doubleNorm ν s (x ∘ Prod.swap) = doubleNorm ν s x := by
+  have hswap : MeasurableEmbedding (Prod.swap : (κ → 𝕜) × (ι → 𝕜) → (ι → 𝕜) × (κ → 𝕜)) :=
+    MeasurableEquiv.prodComm.measurableEmbedding
+  rw [doubleNorm_def, doubleNorm_def, ← Measure.prod_swap (μ := Measure.pi fun _ : κ ↦ ν),
+    hswap.eLpNorm_map_measure]
+  congr 1
+  funext z
+  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, Prod.swap_prod_mk]
+  rw [Finset.sum_comm]
+  simp only [mul_comm]
+
+/-- The products of the row and column coefficients have a finite moment if the coefficient law
+has. -/
+private theorem memLp_fst_mul_snd [IsFiniteMeasure ν] (hν : MemLp id s ν) (ij : ι × κ) :
+    MemLp (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ z.1 ij.1 * z.2 ij.2) s
+      ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) :=
+  (TauCeti.memLp_comp_eval (fun _ : ι ↦ ν) (fun _ _ ↦ inferInstance) hν).mul_prod
+    (TauCeti.memLp_comp_eval (fun _ : κ ↦ ν) (fun _ _ ↦ inferInstance) hν)
+
+/-- For a finite measure with a finite scalar moment of order `s`, every array has a finite double
+random norm of order `s`. The exponent is arbitrary, including `s < 1` and `s = ∞`. -/
+theorem _root_.MeasureTheory.MemLp.doubleNorm_ne_top [IsFiniteMeasure ν] (hν : MemLp id s ν)
+    (x : ι × κ → E) : doubleNorm ν s x ≠ ∞ := by
+  rw [doubleNorm_eq_eLpNorm_sum]
+  exact (memLp_finsetSum _ fun ij _ ↦ (memLp_fst_mul_snd hν ij).of_eNorm_le_mul (c := ‖x ij‖₊)
+    ((memLp_fst_mul_snd hν ij).aestronglyMeasurable.smul_const (x ij))
+    (.of_forall fun z ↦ by rw [eNorm_smul, mul_comm, eNorm_eq_nnNorm (x ij)])).eLpNorm_ne_top
+
+/-- For a finite measure with a finite scalar moment of order `s`, the double random norm of order
+`s` is continuous in the array. The exponent is arbitrary, including `s < 1` and `s = ∞`. -/
+theorem _root_.MeasureTheory.MemLp.continuous_doubleNorm [IsFiniteMeasure ν] (hν : MemLp id s ν) :
+    Continuous fun x : ι × κ → E ↦ doubleNorm ν s x := by
+  simp only [doubleNorm_eq_eLpNorm_sum]
+  exact TauCeti.continuous_eLpNorm_sum_smul (memLp_fst_mul_snd hν)
+
 section Bounded
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
@@ -139,19 +184,6 @@ theorem doubleNorm_eq_eLpNorm_lawNorm_left [SigmaFinite ν] (x : ι × κ → E)
   rw [doubleNorm_def, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left
     (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
   simp only [lawNorm_def, Finset.smul_sum, smul_smul]
-
-/-- Transposing an array preserves its double random norm, for every σ-finite coefficient law and
-at every exponent. -/
-@[simp]
-theorem doubleNorm_comp_swap [SigmaFinite ν] (x : ι × κ → E) :
-    doubleNorm ν s (x ∘ Prod.swap) = doubleNorm ν s x := by
-  rw [doubleNorm_def, doubleNorm_def, ← eLpNorm_comp_measurePreserving
-    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable measurePreserving_swap]
-  congr 1
-  funext z
-  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, Prod.swap_prod_mk]
-  rw [Finset.sum_comm]
-  simp only [mul_comm]
 
 /-- The double random norm of an array is lower semicontinuous in the array, for every
 coefficient law and every exponent, including laws without finite moments. -/
@@ -246,8 +278,8 @@ end Bounded
 
 end NormedField
 
-/-- On a real or complex normed space, a real coefficient law and its image in the scalar field
-give the same double random norms, at every exponent. -/
+/-- On a real or complex normed space, a σ-finite real coefficient law and its image in the scalar
+field give the same double random norms, at every exponent. -/
 @[simp]
 theorem doubleNorm_map_ofReal {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
     [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [Fintype ι] [Fintype κ]

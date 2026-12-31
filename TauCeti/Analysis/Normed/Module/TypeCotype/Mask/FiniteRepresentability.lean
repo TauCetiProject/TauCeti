@@ -57,8 +57,11 @@ theorem FinitelyRepresentable.doubleNorm_smul_le (h : FinitelyRepresentable 𝕜
   let S := Submodule.span 𝕜 (Set.range x)
   let : FiniteDimensional 𝕜 S := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range x)
   let y : ι × κ → S := fun ij ↦ ⟨x ij, Submodule.subset_span ⟨ij, rfl⟩⟩
-  have hnorm (b : ι × κ → 𝕜) : doubleNorm ν s (b • y) = doubleNorm ν s (b • x) :=
-    (S.subtypeₗᵢ.doubleNorm_comp (b • y)).symm
+  have hcoe (b : ι × κ → 𝕜) : (fun ij ↦ S.subtypeₗᵢ ((b • y) ij)) = b • x := by
+    funext ij
+    simp only [Pi.smul_apply', map_smul, Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, y]
+  have hnorm (b : ι × κ → 𝕜) : doubleNorm ν s (b • y) = doubleNorm ν s (b • x) := by
+    rw [← hcoe, LinearIsometry.doubleNorm_comp]
   have htest : doubleNorm ν s (a • y) ≤ C * doubleNorm ν s y := by
     rw [doubleNorm_def, doubleNorm_def]
     apply (h.submodule S).eLpNorm_le_of_forall_comp
