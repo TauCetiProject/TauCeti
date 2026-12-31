@@ -550,7 +550,8 @@ noncomputable def baseChangePointsMulEquiv (H : _root_.CommHopfAlgCat.{v} k) :
 
 /-- The bundled comparison of points is the inverse of the unbundled one,
 `AlgHom.baseChangePointsMulEquiv`. -/
-theorem algHomBaseChangePointsMulEquiv_symm_apply (H : _root_.CommHopfAlgCat.{v} k)
+theorem _root_.CommAlgCat.algHomBaseChangePointsMulEquiv_symm_apply
+    (H : _root_.CommHopfAlgCat.{v} k)
     (f : HopfAlgebra.points (R := K) (H := baseChange (K := K) H) A) :
     letI : Algebra k A := Algebra.compHom A (algebraMap k K)
     letI : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl

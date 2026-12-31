@@ -92,6 +92,14 @@ noncomputable def algebraPointsFunctorBaseChangeIso (Y : Over (Spec (CommRingCat
       _root_.CommAlgCat.restrictScalars (algebraMap R k) ⋙ (algebraPointsFunctor R).obj Y :=
   Functor.isoWhiskerLeft (opOp _) ((algPointsFunctorIso R k).app Y).symm
 
+end TauCeti.CommAlgCat
+
+namespace CategoryTheory.Over.Hom
+
+open TauCeti.CommAlgCat
+
+variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
+
 /-- `algebraPointsFunctorBaseChangeIso` composes a point of the base change of `Y` with the
 projection to `Y`. -/
 @[simp]
@@ -125,14 +133,6 @@ theorem algebraPointsFunctorBaseChangeIso_hom_app_comp {Y Z : Over (Spec (CommRi
     (NatTrans.congr_app ((algPointsFunctorIso R k).inv.naturality f) (op (op A))) y
   exact h
 
-end TauCeti.CommAlgCat
-
-namespace CategoryTheory.Over.Hom
-
-open TauCeti.CommAlgCat
-
-variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
-
 /-- A point of the base change of `Z` factors through the base change of a morphism `f : Y ⟶ Z`
 exactly when the corresponding point of `Z` factors through `f`. -/
 theorem exists_comp_pullback_map_eq_iff_exists_comp_eq {Y Z : Over (Spec (CommRingCat.of R))}
@@ -141,7 +141,7 @@ theorem exists_comp_pullback_map_eq_iff_exists_comp_eq {Y Z : Over (Spec (CommRi
     (∃ g, g ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).map f = z) ↔
       ∃ g, g ≫ f = (algebraPointsFunctorBaseChangeIso k Z).hom.app A z := by
   refine (((algebraPointsFunctorBaseChangeIso k Y).app A).toEquiv.exists_congr fun g ↦ ?_)
-  refine Iff.trans ?_ (Eq.congr_left (algebraPointsFunctorBaseChangeIso_hom_app_comp f g))
+  refine Iff.trans ?_ (Eq.congr_left (f.algebraPointsFunctorBaseChangeIso_hom_app_comp g))
   exact ((algebraPointsFunctorBaseChangeIso k Z).app A).toEquiv.apply_eq_iff_eq.symm
 
 /-- **Isomorphisms after base change are detected on `k`-algebras.** A morphism `f : X ⟶ Y` over

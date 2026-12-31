@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ParameterScheme.Ba
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Functor
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Discretization
 import TauCeti.CategoryTheory.Types.Basic
-import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # The parameter scheme represents the L-parameters of the Weil group
@@ -108,16 +107,6 @@ variable {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K]
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
   (hΔ : Δ = Subgroup.closure {toTameQuotient K τ, toTameQuotient K (weilToAbsolute K φ)})
 
-include hf hp hη in
-/-- The L-parameters of `W_K⁰`, for the action through `W_K`, are locally constant. -/
-private theorem isLocallyConstant_comp_continuousToWeil (A : CommAlgCat.{w'} R)
-    (ψ : LParameter ρ (η.comp (continuousToWeil Δ)) A) : IsLocallyConstant ψ :=
-  have : Algebra.FiniteType R H := .of_surjective
-    (f : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] H) hf
-  isLocallyConstant_weilDiscretization (IsNoetherianRing.isAdic_jacobson R) le_rfl hp
-    (η := η.comp (continuousToWeil Δ))
-    (isOpen_ker_of_eq_comp_continuousToWeil (fun _ ↦ rfl) hη) ψ
-
 /-- **The L-parameters of `W_K` as locally constant crossed cocycles of `W_K⁰`**, naturally in the
 algebra of values. The comparison is restriction to `W_K⁰`. The hypotheses are those of
 `TauCeti.LParameter.exists_forall_apply_toWeil_eq`: in particular, `W_K⁰` is defined by the subgroup
@@ -126,12 +115,14 @@ of a topological generator `τ` of tame inertia. The action `ρ'` of `W_K⁰` is
 `W_K`. -/
 noncomputable def weilFunctorIso :
     functor ρ η ≅ (locallyConstantCocycles.{u, v, w, w'} ρ').toFunctor :=
+  have : Algebra.FiniteType R H := .of_surjective
+    (f : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] H) hf
   have : IsIso (comapNatTrans.{u, v, w, w'} ρ η (continuousToWeil Δ)) :=
     (FunctorToTypes.isIso_iff_bijective _).2 fun A ↦
       funext (comapNatTrans_app_apply ρ η (continuousToWeil Δ) (A := A)) ▸
         comap_continuousToWeil_bijective hf hp hη hφ hηφ hτ hΔ
   asIso (comapNatTrans ρ η (continuousToWeil Δ)) ≪≫
-    functorIsoLocallyConstantCocycles hρ (isLocallyConstant_comp_continuousToWeil hf hp hη)
+    functorIsoLocallyConstantCocycles hρ fun _ ↦ isLocallyConstant_comp_continuousToWeil hp hη
 
 /-- The crossed cocycle of an L-parameter of `W_K` is its restriction to `W_K⁰`. -/
 -- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
@@ -168,11 +159,13 @@ theorem weilFunctorIso_hom_app_smul [DiscreteTopology Q] {A : CommAlgCat.{w'} R}
     ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A (g • ψ)).val =
       HSMul.hSMul (β := CrossedCocycle (pointsAction ρ' A)) g
         ((weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ).val := by
+  have : Algebra.FiniteType R H := .of_surjective
+    (f : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] H) hf
   -- By definition, `weilFunctorIso` is `comapNatTrans`, followed by
   -- `functorIsoLocallyConstantCocycles`.
   have key (ψ : LParameter ρ η A) : (weilFunctorIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ =
       (functorIsoLocallyConstantCocycles hρ
-        (isLocallyConstant_comp_continuousToWeil hf hp hη)).hom.app A
+        fun _ ↦ isLocallyConstant_comp_continuousToWeil hp hη).hom.app A
           (ψ.comap (continuousToWeil Δ)) :=
     congrArg _ (comapNatTrans_app_apply ρ η (continuousToWeil Δ) ψ)
   rw [key ψ, ← functorIsoLocallyConstantCocycles_hom_app_smul, ← comap_smul]

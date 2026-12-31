@@ -54,7 +54,7 @@ private theorem baseChangeCocycleEquiv_symm_apply_eq {A : CommAlgCat.{w'} K}
   let : Algebra k A := Algebra.compHom A (algebraMap k K)
   let : IsScalarTower k K A := .of_algebraMap_eq' rfl
   rw [baseChangeCocycleEquiv_symm_apply]
-  exact algHomBaseChangePointsMulEquiv_symm_apply A H (c γ)
+  exact A.algHomBaseChangePointsMulEquiv_symm_apply H (c γ)
 
 /-- **Base change of the functor of crossed cocycles.** The crossed cocycles with values in the base
 change of an affine group to `K`, on `K`-algebras, are those with values in the group itself, on the
@@ -125,7 +125,7 @@ theorem cocycleFunctorBaseChangeIso_hom_app_smul {A : CommAlgCat.{w'} K}
   -- By definition, the component at `A` is the inverse of `baseChangeCocycleEquiv`.
   refine (Equiv.symm_apply_eq (baseChangeCocycleEquiv K A ρ (.id Γ))).2 <|
     .trans ?_ (baseChangeCocycleEquiv_smul ρ (.id Γ) (baseChangePointsMulEquiv A H g) _).symm
-  rw [← algHomBaseChangePointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
+  rw [← A.algHomBaseChangePointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
   exact congrArg (g • ·) ((Equiv.symm_apply_eq (baseChangeCocycleEquiv K A ρ (.id Γ))).1 rfl)
 
 variable [TopologicalSpace Γ]
