@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.GroupTheory.Torsion.Basic
 
 /-!
 # Locally finite groups
@@ -114,9 +115,7 @@ theorem Group.isLocallyFinite_iff_isMulTorsion {G : Type*} [CommGroup G] :
 when it is a torsion group. This is the form in which the condition applies to the classifying
 space `B(Multiplicative A)` of an abelian group `A`, an Eilenberg--MacLane space `K(A, 1)`. -/
 theorem Group.isLocallyFinite_multiplicative_iff {A : Type*} [AddCommGroup A] :
-    Group.IsLocallyFinite (Multiplicative A) ↔ IsAddTorsion A :=
-  isLocallyFinite_iff_isMulTorsion.trans
-    ⟨fun h a ↦ isOfFinOrder_ofAdd_iff.1 (h (Multiplicative.ofAdd a)),
-      fun h g ↦ (isOfFinOrder_ofAdd_iff (α := A)).2 (h g.toAdd)⟩
+    Group.IsLocallyFinite (Multiplicative A) ↔ IsAddTorsion A := by
+  rw [isLocallyFinite_iff_isMulTorsion, isMulTorsion_multiplicative_iff]
 
 end TauCeti

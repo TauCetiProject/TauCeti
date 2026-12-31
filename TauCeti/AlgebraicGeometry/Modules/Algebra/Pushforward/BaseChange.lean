@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 
 import TauCeti.AlgebraicGeometry.Modules.Algebra.Quasicoherent
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-import TauCeti.AlgebraicGeometry.Scheme.HomExt
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Functions on base changes of an affine morphism over affine opens

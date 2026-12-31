@@ -346,9 +346,8 @@ pinned representatives. -/
 theorem extendedElementaryMap_titsSimpleRep (i : Fin t.rank) :
     D.extendedElementaryMap f (D.titsSimpleRep K i) = D.titsSimpleRep L i := by
   apply Subtype.ext
-  rw [coe_extendedElementaryMap, coe_titsSimpleRep, coe_titsSimpleRep]
-  apply Subtype.ext
-  rw [GeneralLinear.IntegralPointsPresentation.coe_map, map_weylElement, map_one]
+  rw [coe_extendedElementaryMap, coe_titsSimpleRep, coe_titsSimpleRep,
+    D.pointsPresentation_map_weylElement, map_one]
 
 end Map
 

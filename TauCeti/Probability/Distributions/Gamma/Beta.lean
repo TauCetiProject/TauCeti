@@ -30,6 +30,8 @@ Gamma-distributed, and the two are independent.
   product of a
   Beta law and a Gamma law.
 * `TauCeti.Probability.map_div_add_gammaMeasure` gives the Beta marginal.
+* `TauCeti.Probability.map_mul_prod_betaMeasure_gammaMeasure` gives the law of the product of
+  independent Beta and Gamma variables.
 * `TauCeti.Probability.map_div_add_sum_pi_gammaMeasure`,
   `TauCeti.Probability.map_div_add_pi_gammaMeasure`,
   `TauCeti.Probability.map_div_add_sum_pi_gammaMeasure_fin_two`, and
@@ -343,6 +345,18 @@ theorem map_div_add_gammaMeasure {a b r : ℝ} (ha : 0 < a) (hb : 0 < b) (hr : 0
   have h := congrArg (Measure.map Prod.fst) (map_div_add_prod_gammaMeasure ha hb hr)
   rw [Measure.map_map measurable_fst (by fun_prop)] at h
   simpa only [Function.comp_def, Measure.map_fst_prod, measure_univ, one_smul] using h
+
+/-- The product of independent variables with the laws `betaMeasure a b` and
+`gammaMeasure (a + b) r` has the law `gammaMeasure a r`. -/
+theorem map_mul_prod_betaMeasure_gammaMeasure {a b r : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hr : 0 < r) :
+    ((betaMeasure a b).prod (gammaMeasure (a + b) r)).map (fun z ↦ z.1 * z.2) =
+      gammaMeasure a r := by
+  let _ := isProbabilityMeasure_gammaMeasure hb hr
+  have h := congrArg (Measure.map Prod.fst) (map_betaGammaMap_prod_beta_gamma ha hb hr)
+  rw [Measure.map_map measurable_fst measurable_betaGammaMap, Measure.map_fst_prod, measure_univ,
+    one_smul] at h
+  simpa only [Function.comp_def, betaGammaMap] using h
 
 /-- For independent Gamma coordinates indexed by a finite type at a common positive rate, the
 ratio of one coordinate to the sum of two distinct coordinates and that sum have the product law

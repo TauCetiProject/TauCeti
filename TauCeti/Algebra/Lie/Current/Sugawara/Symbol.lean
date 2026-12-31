@@ -9,10 +9,9 @@ public import TauCeti.Algebra.Lie.Current.OrderQuotient.Arc
 public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
 public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symbol
-import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
 
 /-!
-# The symbols of the Segal--Sugawara modes and of central elements
+# The symbols of the Segal--Sugawara modes
 
 Let `L` be a finite-dimensional Lie algebra over a field `K` with nondegenerate Killing form, let
 `Û = lim_N U / I_N` be the completed enveloping algebra of the residue central extension `ĝ` of an
@@ -22,19 +21,21 @@ invariant symmetric form on `L` at a central value, and let `Sₙ ∈ Û` be the
 The associated graded of `U / I_N` is the symmetric algebra of the quotient of `ĝ` by the central
 line and the currents of order at least `N`, which is the arc algebra of `S(L)`
 (`TauCeti.CurrentAlgebra.orderExtensionArcEquiv`). The class of `Sₙ` in `U / I_N` is represented by
-the finite sum `∑ᵢ ∑ₘ :(xᵢ tᵐ) (yᵢ tⁿ⁻ᵐ):` for Killing-dual bases `xᵢ`, `yᵢ` of `L`. Its symbol
-`∑ᵢ ∑ₘ xᵢ⁽ᴺ⁻¹⁻ᵐ⁾ yᵢ⁽ᴺ⁻¹⁻ⁿ⁺ᵐ⁾` is, by the Leibniz rule for jet coordinates, the jet coordinate of
-order `2 N - 2 - n` of the quadratic Casimir element `Ω = ∑ᵢ xᵢ yᵢ` in `S(L)`.
+the finite sum `∑ᵢ ∑ₘ :(xᵢ tᵐ) (yᵢ tⁿ⁻ᵐ):` over `min (n + 1 - N) 0 ≤ m < N`, for Killing-dual bases
+`xᵢ`, `yᵢ` of `L`. The terms with `m < n + 1 - N` have symbol zero, because `yᵢ tⁿ⁻ᵐ` then has order
+at least `N`. For `n ≤ 2 N - 2` the symbol `∑ᵢ ∑ₘ xᵢ⁽ᴺ⁻¹⁻ᵐ⁾ yᵢ⁽ᴺ⁻¹⁻ⁿ⁺ᵐ⁾`, summed over
+`n + 1 - N ≤ m < N`, is, by the Leibniz rule for jet coordinates, the jet coordinate of order
+`2 N - 2 - n` of the quadratic Casimir element `Ω = ∑ᵢ xᵢ yᵢ` in `S(L)`.
 
-The symbol of an element of the center of `Û` is an invariant of the formal currents `L⟦u⟧` in the
-arc algebra. This holds at every central value and for every Lie algebra `L` over a field.
+The symbols of the central elements of `Û` are invariants of the formal currents `L⟦u⟧` in the arc
+algebra, and central elements whose symbols generate these invariants generate the center modulo
+each `I_N`: see `TauCeti.Algebra.Lie.Current.OrderQuotient.Symbol`, which needs neither the Killing
+form nor the modes `Sₙ`.
 
-## Main results
+## Main result
 
-* `TauCeti.CurrentAlgebra.exists_symbol_sugawaraMode_eq_jetCoord`: the symbol of `Sₙ` in `U / I_N`
-  is the jet coordinate `Ω⁽²ᴺ⁻²⁻ⁿ⁾`.
-* `TauCeti.CurrentAlgebra.orderExtensionArcEquiv_symbol_mem_currentInvariants`: the symbols of
-  central elements of `Û` are invariants on arcs.
+* `TauCeti.CurrentAlgebra.exists_symbol_sugawaraMode_eq_jetCoord`: for `n ≤ 2 N - 2` the symbol of
+  `Sₙ` in `U / I_N` is the jet coordinate `Ω⁽²ᴺ⁻²⁻ⁿ⁾`.
 
 ## References
 
@@ -53,10 +54,6 @@ open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply)
 namespace TauCeti.CurrentAlgebra
 
 open HasseSchmidtAlgebra
-
-/-! ### Symbols of the modes -/
-
-section Modes
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
   (Φ : LinearMap.BilinForm K L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
@@ -174,47 +171,5 @@ theorem exists_symbol_sugawaraMode_eq_jetCoord (a : K) {n : ℤ} {N : ℕ} (hn :
           jetCoord K ⊤ (symmetricCasimir K L) (2 * N - 2 - n).toNat :=
   ⟨sugawaraRepr Φ hΦ hΦs n N, sugawaraMode_sub_mk_sugawaraRepr_mem Φ hΦ hΦs a n N,
     orderExtensionArcEquiv_symbol_sugawaraRepr Φ hΦ hΦs hn⟩
-
-end Modes
-
-/-! ### Symbols of central elements -/
-
-section Center
-
-variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
-
-local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
-local notation "E" => LieAlgebra.ofTwoCocycle c
-local notation "B" => orderExtensionLieSubalgebra Φ hΦ hΦs
-local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
-local notation "Z" => Subalgebra.center K Û
-
-/-- **Symbols of central elements are invariants on arcs.** If an element `z` of the center of `Û`
-is represented in `U / I_N` by an element `w` of `U(ĝ)` of filtration degree `n`, then the symbol
-of `w` in degree `n`, read in the arc algebra of `S(L)`, is invariant under the formal currents
-`L⟦u⟧`. -/
-theorem orderExtensionArcEquiv_symbol_mem_currentInvariants {N n : ℕ} (z : Z)
-    (w : pbwFiltration K E n)
-    (hw : (z : Û) - toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.mk (centralElement c) a w) ∈
-      completedOrderLeftIdeal Φ hΦ hΦs a N) :
-    orderExtensionArcEquiv Φ hΦ hΦs N
-        (SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E n w)) ∈
-      ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) := by
-  rw [orderExtensionArcEquiv_mem_currentInvariants_iff]
-  intro m x
-  refine LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero (orderCharacter Φ hΦ hΦs a N)
-    (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
-    (I := completedOrderLeftIdeal Φ hΦ hΦs a N) (a := z) ?_ ?_ ?_ w
-    (by rwa [AlgHom.comp_apply])
-  · intro u hu
-    rwa [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff] at hu
-  · intro y hy
-    have := mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal
-      (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg m) 1 x) hy
-    simpa [envelopingι_apply, CentralQuotient.ι_apply] using this
-  · exact (Subalgebra.mem_center_iff.1 z.property _).symm
-
-end Center
 
 end TauCeti.CurrentAlgebra

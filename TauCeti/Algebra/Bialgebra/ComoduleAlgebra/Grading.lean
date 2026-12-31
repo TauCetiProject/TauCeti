@@ -35,8 +35,8 @@ multiplicative group `𝔾_m`. For the action on `Spec A`, see
 a function `a` of degree `d`. The interpretation of relative Hopf modules as equivariant
 quasi-coherent sheaves on `Spec A` is not formalized here. The results here are the algebraic
 statements: comodule algebras are gradings, and
-relative Hopf modules are compatible gradings. The consequence for `M = A` over a connected
-spectrum is in `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Connected`.
+relative Hopf modules are compatible gradings. The consequence for `M` free of rank one over a
+connected spectrum is in `TauCeti.Algebra.Category.RelativeHopfModuleCat.Picard.Grading`.
 
 ## Main definitions
 

@@ -43,7 +43,9 @@ same linear maps into every `T`, and the comparison is the map inducing this bij
   `TauCeti.SheafOfModules.toPullbackStalk`, `G_{f(y)} → (f^* G)_y`, `m_{f(y)} ↦ (η m)_y`, exhibits
   `(f^* G)_y` as a scalar extension of `G_{f(y)}`. This map is the stalk map of the unit followed
   by `(f_* f^* G)_{f(y)} → (f^* G)_y`
-  (`TauCeti.SheafOfModules.stalkPushforward_stalkFunctor_map_unit`), and is natural in `G`
+  (`TauCeti.SheafOfModules.stalkPushforward_stalkFunctor_map_unit`), its composite with the stalk
+  map of the counit is `(f_* M)_{f(y)} → M_y`
+  (`TauCeti.SheafOfModules.stalkMapCommRing_counit_app_toPullbackStalk`), and it is natural in `G`
   (`TauCeti.SheafOfModules.toPullbackStalk_naturality_apply`);
 * `TauCeti.SheafOfModules.pullbackStalkEquiv_naturality`: its naturality in `G`, so that the stalk
   map of `f^* g` at `y` is injective, or bijective, exactly when the base change of the stalk map
@@ -58,7 +60,7 @@ same linear maps into every `T`, and the comparison is the map inducing this bij
 public section
 
 open CategoryTheory Opposite TopologicalSpace
-open SheafOfModules (pullback pullbackPushforwardAdjunction)
+open SheafOfModules (pullback pushforward pullbackPushforwardAdjunction)
 open PresheafOfModules (presheaf_obj_coe)
 open scoped TensorProduct
 
@@ -203,6 +205,36 @@ theorem stalkPushforward_stalkFunctor_map_unit
   -- underlying `f^* G`
   exact ConcreteCategory.congr_hom
     (TopCat.Presheaf.stalkPushforward_germ _ f ((pullback φ).obj G).val.presheaf U y hy) _
+
+/-- The stalk at `y` of the counit `f^* f_* M ⟶ M`, composed with `(f_* M)_{f(y)} → (f^* f_* M)_y`,
+is the map `(f_* M)_{f(y)} → M_y`. -/
+theorem stalkMapCommRing_counit_app_toPullbackStalk (M : SheafOfModules.{u} (ringCatSheaf 𝒪Y))
+    (m : ↑(TopCat.Presheaf.stalk ((pushforward φ).obj M).val.presheaf (f y))) :
+    PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
+        ((pullbackPushforwardAdjunction φ).counit.app M).val (toPullbackStalk φ _ y m) =
+      stalkPushforwardₛₗ φ M y m := by
+  obtain ⟨U, hy, s, rfl⟩ := TopCat.Presheaf.exists_germ_eq _ m
+  refine (congrArg _ (toPullbackStalk_germ φ _ y U hy s)).trans ?_
+  refine (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪Y.obj) y _ _ hy _).trans ?_
+  refine Eq.trans (congrArg _ ?_) (stalkPushforwardₛₗ_germ φ M y U hy s).symm
+  have h := congr(($((pullbackPushforwardAdjunction φ).right_triangle_components M)).val.app
+    (op U) s)
+  rw [SheafOfModules.comp_val, PresheafOfModules.comp_app, SheafOfModules.pushforward_map_val,
+    SheafOfModules.id_val] at h
+  -- `h` evaluates the triangle identity on `s`. The component over `U` of the direct image of the
+  -- counit is by definition the component of the counit over `f⁻¹ U`, as in
+  -- `PresheafOfModules.pushforward_map_app_apply`.
+  exact h
+
+/-- The stalk at `f y` of the unit `G ⟶ f_* f^* G`, followed by `(f_* f^* G)_{f(y)} → (f^* G)_y`, is
+the map `G_{f(y)} → (f^* G)_y`. This is `stalkPushforward_stalkFunctor_map_unit` for the linear and
+semilinear forms of the two maps. -/
+theorem stalkPushforwardₛₗ_stalkMapCommRing_unit_app
+    (m : ↑(TopCat.Presheaf.stalk G.val.presheaf (f y))) :
+    stalkPushforwardₛₗ φ _ y (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y)
+        ((pullbackPushforwardAdjunction φ).unit.app G).val m) = toPullbackStalk φ G y m := by
+  rw [PresheafOfModules.coe_stalkMapCommRing, coe_stalkPushforwardₛₗ]
+  exact stalkPushforward_stalkFunctor_map_unit φ G y m
 
 /-- The comparison `𝒪_{Y,y} ⊗_{𝒪_{X,f(y)}} G_{f(y)} → (f^* G)_y`, `a ⊗ m_{f(y)} ↦ a · (η m)_y`,
 where `η : G ⟶ f_* f^* G` is the unit of the adjunction between pullback and pushforward. -/

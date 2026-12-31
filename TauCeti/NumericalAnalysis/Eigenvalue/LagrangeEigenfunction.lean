@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
 public import TauCeti.Analysis.PDE.DirichletProblem.LaplacianForm
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
+public import TauCeti.NumericalAnalysis.Eigenvalue.DiscreteEigenbasis
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
 import TauCeti.Algebra.Module.Projective.Schanuel
@@ -183,20 +184,14 @@ private theorem exists_eigenfunction_galerkin_error_le [NeZero d] (σ : ℝ) (hk
       (hrate _ (fun _ ↦ hM) hσ' (fun _ ↦ hstar) _ (hR ⟨u, hu⟩) hweak 0 _ huh)⟩
 
 variable (P σ k) in
-/-- `M` is a mesh of `Ω` with connected stars and shape bound `σ`, and `w j`, `j < dim V`, are
-discrete eigenvectors of `P` in its Lagrange space `V` of degree `k` with zero boundary values, for
-the Ritz values of `V` and with orthonormal images. -/
+/-- `M` is a mesh of `Ω` with connected stars and shape bound `σ`, and `w`, `ν` are an ordered
+discrete eigenbasis of `P` on its Lagrange space of degree `k` with zero boundary values. -/
 private structure IsLagrangeEigenbasisOnAdmissibleMesh [NeZero d] (M : SimplicialMesh d)
-    (w : ℕ → W1p0 volume Ω 2) : Prop where
+    (w : ℕ → W1p0 volume Ω 2) (ν : ℕ → ℝ) : Prop where
   domainOpens_eq : M.domainOpens = Ω
   cellDiam_le : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball
   hasConnectedStars : M.HasConnectedStars
-  mem : ∀ j < finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2), w j ∈ M.lagrangeSubmoduleW1p0 k Ω 2
-  orthonormal : Orthonormal ℝ fun j : Fin (finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2)) ↦
-    P.inclusion (w j)
-  form_eq : ∀ j < finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2), ∀ v ∈ M.lagrangeSubmoduleW1p0 k Ω 2,
-    P.form (w j) v = P.rayleighMinMax (M.lagrangeSubmoduleW1p0 k Ω 2) j *
-      ⟪P.inclusion (w j), P.inclusion v⟫_ℝ
+  isDiscreteEigenbasis : P.IsDiscreteEigenbasis (M.lagrangeSubmoduleW1p0 k Ω 2) w ν
 
 /-- The rates of `TauCeti.exists_ellipticEigenfunction_L2_rate` along a family of meshes whose sizes
 tend to zero. -/
@@ -209,7 +204,8 @@ private theorem exists_eventually_ellipticEigenfunction_L2_rate [NeZero d] (hk :
     (hreg : 1 < s → ∀ u ∈ P.formEigenspace mu, ∃ w : Wkp volume Ω 2 (s + 1),
       Wkp.firstOrder s w = (u : W1p volume Ω 2))
     {ι : Type*} {l : Filter ι} {M : ι → SimplicialMesh d} {w : ι → ℕ → W1p0 volume Ω 2}
-    (hw : ∀ i, IsLagrangeEigenbasisOnAdmissibleMesh P σ k (M i) (w i))
+    {ν : ι → ℕ → ℝ}
+    (hw : ∀ i, IsLagrangeEigenbasisOnAdmissibleMesh P σ k (M i) (w i) (ν i))
     (hh : Tendsto (fun i ↦ (M i).meshSize) l (𝓝 0)) :
     ∃ C : ℝ, ∀ᶠ i in l, ∀ u ∈ P.formEigenspace mu,
       ∃ v ∈ span ℝ (w i '' {j | j < finrank ℝ ((M i).lagrangeSubmoduleW1p0 k Ω 2) ∧
@@ -231,7 +227,10 @@ private theorem exists_eventually_ellipticEigenfunction_L2_rate [NeZero d] (hk :
       (hw i).cellDiam_le (hw i).hasConnectedStars _ (hS i))
       (by simpa using hh.const_mul K)
   obtain ⟨B, hB⟩ := P.exists_eventually_exists_mem_span_norm_sub_le hS₀ hS hconv
-    (fun i ↦ (hw i).mem) (fun i ↦ (hw i).orthonormal) (fun i ↦ (hw i).form_eq) mu
+    (fun i ↦ (hw i).isDiscreteEigenbasis.mem) (fun i ↦ (hw i).isDiscreteEigenbasis.orthonormal)
+    (fun i j hj v hv ↦ by
+      rw [← (hw i).isDiscreteEigenbasis.eq_rayleighMinMax hj]
+      exact (hw i).isDiscreteEigenbasis.form_apply j hj v hv) mu
   obtain ⟨C, hC, hCu⟩ :=
     exists_eigenfunction_galerkin_error_le σ hk hsk hval hform hA hAm hreg2 hreg
   refine ⟨|B| * (2 * C), (hB.and (hh.eventually_le_const one_pos)).mono fun i hi u hu ↦ ?_⟩
@@ -266,14 +265,15 @@ private theorem exists_eventually_ellipticEigenfunction_L2_rate [NeZero d] (hk :
 variable (σ) in
 /-- **The `L²` rate for eigenfunctions of an elliptic operator.** In positive dimension, let `P` be
 the compact form pair of the value map `H¹₀(Ω) → L²(Ω)` and the energy form of `-div(A ∇u)`, with
-`A` almost everywhere uniformly elliptic, and let the adjoint source problem have `H²` regularity.
-Let `s ≤ k` and `1 ≤ k`, and if `s > 1` let every eigenfunction for the eigenvalue `mu` lie in
-`H^{s+1}(Ω)`; for `s ≤ 1` this follows from the `H²` regularity. Then there is one constant `C` such
-that the following holds for every mesh `M` of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each
-cell.
+`A` almost everywhere uniformly elliptic and strongly measurable on `Ω`, and let the adjoint source
+problem have `H²` regularity. Let `s ≤ k` and `1 ≤ k`, and if `s > 1` let every eigenfunction for
+the eigenvalue `mu` lie in `H^{s+1}(Ω)`; for `s ≤ 1` this follows from the `H²` regularity. Then
+there is one constant `C` such that the following holds for every mesh `M` of `Ω` with connected
+stars and `h_K ≤ σ ρ_K` on each cell.
 
 Let `V` be the Lagrange space of degree `k` with zero boundary values, and let `w j`, `j < dim V`,
-be discrete eigenfunctions for its Ritz values, orthonormal in `L²(Ω)`. Let `λ₀ ≤ λ₁ ≤ ⋯` be the
+be discrete eigenfunctions in `V` for the discrete eigenvalues `ν 0 ≤ ν 1 ≤ ⋯`, counted with
+multiplicity and numbered from zero, and orthonormal in `L²(Ω)`. Let `λ₀ ≤ λ₁ ≤ ⋯` be the
 eigenvalues of the operator on `H¹₀(Ω)`, counted with multiplicity. Every eigenfunction `u` for `mu`
 has a combination `v` of the `w j` with `j < dim V` and `λ_j = mu` such that
 `‖u - v‖ ≤ C h^{s+1} ‖u‖` and `‖∇(u - v)‖ ≤ C h^s ‖u‖` in `L²(Ω)`. -/
@@ -287,13 +287,8 @@ theorem exists_ellipticEigenfunction_L2_rate [NeZero d] (hk : 1 ≤ k) (hsk : s 
       Wkp.firstOrder s w = (u : W1p volume Ω 2)) :
     ∃ C : ℝ, ∀ M : SimplicialMesh d, M.domainOpens = Ω →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
-      ∀ w : ℕ → W1p0 volume Ω 2,
-        (∀ j < finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2), w j ∈ M.lagrangeSubmoduleW1p0 k Ω 2) →
-        (Orthonormal ℝ fun j : Fin (finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2)) ↦
-          P.inclusion (w j)) →
-        (∀ j < finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2), ∀ v ∈ M.lagrangeSubmoduleW1p0 k Ω 2,
-          P.form (w j) v = P.rayleighMinMax (M.lagrangeSubmoduleW1p0 k Ω 2) j *
-            ⟪P.inclusion (w j), P.inclusion v⟫_ℝ) →
+      ∀ (w : ℕ → W1p0 volume Ω 2) (ν : ℕ → ℝ),
+        P.IsDiscreteEigenbasis (M.lagrangeSubmoduleW1p0 k Ω 2) w ν →
         ∀ u ∈ P.formEigenspace mu,
           ∃ v ∈ span ℝ (w '' {j | j < finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2) ∧
               P.rayleighMinMax ⊤ j = mu}),
@@ -304,16 +299,16 @@ theorem exists_ellipticEigenfunction_L2_rate [NeZero d] (hk : 1 ≤ k) (hsk : s 
   obtain ⟨K, hK, hKu⟩ := P.exists_norm_le_mul_norm_inclusion_of_mem_formEigenspace mu
   -- Apply the rate along the family of all admissible meshes and discrete eigenfunctions, as the
   -- mesh size tends to zero. This gives a constant for all meshes of size less than some `δ`.
-  let ι := {x : SimplicialMesh d × (ℕ → W1p0 volume Ω 2) //
-    IsLagrangeEigenbasisOnAdmissibleMesh P σ k x.1 x.2}
+  let ι := {x : SimplicialMesh d × (ℕ → W1p0 volume Ω 2) × (ℕ → ℝ) //
+    IsLagrangeEigenbasisOnAdmissibleMesh P σ k x.1 x.2.1 x.2.2}
   obtain ⟨C, hC⟩ := exists_eventually_ellipticEigenfunction_L2_rate (ι := ι) hk hsk hval hform hA
     hAm hreg2 hreg (fun x ↦ x.property) tendsto_comap
   obtain ⟨δ, hδ, hCδ⟩ := Metric.eventually_nhds_iff.1 (eventually_comap.1 hC)
-  refine ⟨max C ((1 + K) * (1 + δ⁻¹) ^ (s + 1)), fun M hM hσ hstar w hwL hw heq u hu ↦ ?_⟩
+  refine ⟨max C ((1 + K) * (1 + δ⁻¹) ^ (s + 1)), fun M hM hσ hstar w ν hw u hu ↦ ?_⟩
   have hh := M.meshSize_nonneg
   by_cases hMδ : M.meshSize < δ
   · obtain ⟨v, hv, h₀, h₁⟩ := hCδ (by rwa [Real.dist_0_eq_abs, abs_of_nonneg hh])
-      ⟨(M, w), hM, hσ, hstar, hwL, hw, heq⟩ rfl u hu
+      ⟨(M, w, ν), hM, hσ, hstar, hw⟩ rfl u hu
     exact ⟨v, hv, h₀.trans (by gcongr; exact le_max_left _ _),
       h₁.trans (by gcongr; exact le_max_left _ _)⟩
   -- On the other meshes `v = 0` satisfies both bounds.
@@ -342,7 +337,8 @@ Dirichlet Laplacian for the eigenvalue `mu` lie in `H^{s+1}(Ω)`; for `s ≤ 1` 
 `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell.
 
 Let `V` be the Lagrange space of degree `k` with zero boundary values, and let `w j`, `j < dim V`,
-be discrete eigenfunctions for its Ritz values, orthonormal in `L²(Ω)`. Let `λ₀ ≤ λ₁ ≤ ⋯` be the
+be discrete eigenfunctions in `V` for the discrete eigenvalues `ν 0 ≤ ν 1 ≤ ⋯`, counted with
+multiplicity and numbered from zero, and orthonormal in `L²(Ω)`. Let `λ₀ ≤ λ₁ ≤ ⋯` be the
 eigenvalues of the operator on `H¹₀(Ω)`, counted with multiplicity. Every eigenfunction `u` for `mu`
 has a combination `v` of the `w j` with `j < dim V` and `λ_j = mu` such that
 `‖u - v‖ ≤ C h^{s+1} ‖u‖` and `‖∇(u - v)‖ ≤ C h^s ‖u‖` in `L²(Ω)`. If `mu` has
@@ -355,31 +351,18 @@ theorem exists_dirichletEigenfunction_L2_rate [NeZero d]
       ∃ w : Wkp volume Ω 2 (s + 1), Wkp.firstOrder s w = (u : W1p volume Ω 2)) :
     ∃ C : ℝ, ∀ M : SimplicialMesh d, M.domainOpens = Ω →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
-      ∀ w : ℕ → W1p0 volume Ω 2,
-        (∀ j < finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2), w j ∈ M.lagrangeSubmoduleW1p0 k Ω 2) →
-        (Orthonormal ℝ fun j : Fin (finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2)) ↦
-          W1p.value (w j : W1p volume Ω 2)) →
-        (∀ j < finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2), ∀ v ∈ M.lagrangeSubmoduleW1p0 k Ω 2,
-          ⟪W1p.gradient (w j : W1p volume Ω 2), W1p.gradient (v : W1p volume Ω 2)⟫_ℝ =
-            (dirichletLaplacianFormPair hΩ).rayleighMinMax (M.lagrangeSubmoduleW1p0 k Ω 2) j *
-              ⟪W1p.value (w j : W1p volume Ω 2), W1p.value (v : W1p volume Ω 2)⟫_ℝ) →
+      ∀ (w : ℕ → W1p0 volume Ω 2) (ν : ℕ → ℝ),
+        (dirichletLaplacianFormPair hΩ).IsDiscreteEigenbasis (M.lagrangeSubmoduleW1p0 k Ω 2) w ν →
         ∀ u ∈ (dirichletLaplacianFormPair hΩ).formEigenspace mu,
           ∃ v ∈ span ℝ (w '' {j | j < finrank ℝ (M.lagrangeSubmoduleW1p0 k Ω 2) ∧
               (dirichletLaplacianFormPair hΩ).rayleighMinMax ⊤ j = mu}),
             ‖W1p.value ((u : W1p volume Ω 2) - (v : W1p volume Ω 2))‖ ≤
               C * M.meshSize ^ (s + 1) * ‖W1p.value (u : W1p volume Ω 2)‖ ∧
             ‖W1p.gradient ((u : W1p volume Ω 2) - (v : W1p volume Ω 2))‖ ≤
-              C * M.meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖ := by
-  obtain ⟨C, hC⟩ := exists_ellipticEigenfunction_L2_rate σ hk hsk
-    (dirichletLaplacianFormPair_inclusion hΩ)
+              C * M.meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖ :=
+  exists_ellipticEigenfunction_L2_rate σ hk hsk (dirichletLaplacianFormPair_inclusion hΩ)
     (fun u v ↦ by rw [dirichletLaplacianFormPair_form, dirichletFormH1L0_apply])
     ((uniformlyEllipticOn_const_one_one _).isUniformlyEllipticAE
       Ω.isOpen.measurableSet.nullMeasurableSet) aestronglyMeasurable_const hreg2 hreg
-  refine ⟨C, fun M hM hσ hstar w hwL hw heq ↦ hC M hM hσ hstar w hwL
-    (by simpa only [dirichletLaplacianFormPair_inclusion, W1p0.valueL_apply] using hw)
-    fun j hj v hv ↦ ?_⟩
-  rw [dirichletLaplacianFormPair_form, dirichletLaplacianFormPair_inclusion, W1p0.valueL_apply,
-    W1p0.valueL_apply, ← heq j hj v hv]
-  exact dirichletFormH1L0_apply_eq_inner _ _
 
 end TauCeti
