@@ -12,9 +12,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection.FirstJet
 # Distances to a submanifold in two orthogonal tubes
 
 Let `f : S → X` be an embedding of a compact manifold without boundary into an almost complex
-manifold `(X, J)`, with `J`-invariant tangent spaces and real codimension two, and with a Riemannian
-metric on `X` for which `J` is orthogonal along `f`; for instance an embedded pseudoholomorphic
-curve in an almost complex four-manifold. An orthogonal tube
+manifold `(X, J)`, with `J`-invariant tangent spaces and real codimension two, and with a continuous
+Riemannian metric on `X`; for instance an embedded pseudoholomorphic curve in an almost complex
+four-manifold. The metric need not be compatible with `J`. An orthogonal tube
 (`TauCeti.SmoothEmbedding.IsOrthogonalTube`) is a `C¹` tube around `f`, parametrized by a disc
 bundle in the normal bundle, whose differential along `f` is the orthogonal splitting of `TX`. The
 tubes of pseudoholomorphic normal discs (`TauCeti.SmoothEmbedding.IsNormalDiscTube`) are orthogonal
@@ -74,7 +74,6 @@ around `f`, of radii `R` and `R'`. For every `ε > 0` there is `δ > 0` such tha
 class `v` of length less than `δ` the point `Φ v` is `Ψ w` for some `w` of length less than `R'`,
 and the lengths of `v` and `w` differ by at most `ε` times that of `v`. -/
 theorem exists_pos_forall_exists_apply_eq
-    (hJg : ∀ x (u v : TangentSpace I' (f x)), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v)
     {Φ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
@@ -93,7 +92,7 @@ theorem exists_pos_forall_exists_apply_eq
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
-  have hν := isContinuousFiberNorm_normalLengthSeminorm (hn := hn) (hdim := hdim) (hJ := hJ) ℂ hJg
+  have hν := isContinuousFiberNorm_normalLengthSeminorm (hn := hn) (hdim := hdim) (hJ := hJ) ℂ
   obtain ⟨δ, hδ, hw⟩ := hν.exists_pos_forall_exists_apply_eq_of_firstJet_eq (I := I) (IX := I')
     isCompact_univ
     (fun x _ ↦ (hΦ.isLocalDiffeomorphAt_zeroSection x).contMDiffAt)
@@ -114,7 +113,6 @@ contained in the tube `Φ`. Let `a i` and `b i` be the largest lengths of the no
 the points of `Z i` in the tubes `Φ` and `Ψ`. If `a i` is eventually positive and tends to zero,
 then `a i / b i` tends to one. -/
 theorem tendsto_sSup_div_sSup
-    (hJg : ∀ x (u v : TangentSpace I' (f x)), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v)
     {Φ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
@@ -135,7 +133,7 @@ theorem tendsto_sSup_div_sSup
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   intro hZ ha hpos
-  have hν := isContinuousFiberNorm_normalLengthSeminorm (hn := hn) (hdim := hdim) (hJ := hJ) ℂ hJg
+  have hν := isContinuousFiberNorm_normalLengthSeminorm (hn := hn) (hdim := hdim) (hJ := hJ) ℂ
   simp only [← normalLengthSeminorm_apply] at ha hpos ⊢
   have key := hν.tendsto_sSup_div_sSup_of_firstJet_eq (I := I) (IX := I') isCompact_univ
     (fun x _ ↦ (hΦ.isLocalDiffeomorphAt_zeroSection x).contMDiffAt)

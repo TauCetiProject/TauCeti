@@ -522,17 +522,13 @@ theorem isOpen_normalDiscBundle [IsContMDiffRiemannianBundle I' 0 V
     IsOpen (f.normalDiscBundle J hn hdim hJ R) := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
-  have : IsManifold I (0 + 1) S := .of_le (n := ∞) (by simp)
-  have : IsManifold I' (0 + 1) X := .of_le (n := ∞) (by simp)
-  have : IsContinuousRiemannianBundle V (fun y : X ↦ TangentSpace I' y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 0) (F := V)
-      (V := fun y : X ↦ TangentSpace I' y)
-  -- The disc bundle is by definition the sublevel set `{v | ‖r(v)‖ < R}` of the length of the
-  -- orthogonal representative, which is continuous on the total space.
-  exact isOpen_lt ((continuous_norm_bundle V (fun y : X ↦ TangentSpace I' y)).comp
-    ((f.contMDiff_normalRepresentative (P := P) hn (m := 0) (by simp) hdim).continuous.comp
-      ((JN).continuous_totalSpaceMk_fiberEquiv ℂ (g := TotalSpace.proj)
-        (w := fun v : TotalSpace ℂ (JN).Fiber ↦ v.snd) continuous_id))) continuous_const
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  have hν := isContinuousFiberNorm_normalLengthSeminorm (J := J) (hn := hn) (hdim := hdim)
+    (hJ := hJ) ℂ
+  have hopen := isOpen_lt hν.continuous_totalSpace (continuous_const (y := R))
+  simp only [normalLengthSeminorm_apply] at hopen
+  -- The disc bundle is by definition this sublevel set of the normal length.
+  exact hopen
 
 namespace IsOrthogonalTube
 

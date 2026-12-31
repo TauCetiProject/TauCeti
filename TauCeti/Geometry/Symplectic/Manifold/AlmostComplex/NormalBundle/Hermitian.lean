@@ -23,8 +23,8 @@ is the norm of the Hermitian fibre metric, and it is homogeneous for the complex
 multiplication.
 
 As a function on the fibres of the complex normal bundle this length is the seminorm
-`TauCeti.SmoothEmbedding.normalLengthSeminorm`. If `J` is orthogonal along `f` and the metric is
-continuous, these seminorms are a continuous fibre norm (`TauCeti.IsContinuousFiberNorm`).
+`TauCeti.SmoothEmbedding.normalLengthSeminorm`. If the metric is continuous, these seminorms are a
+continuous fibre norm (`TauCeti.IsContinuousFiberNorm`), whether or not `J` is orthogonal.
 
 ## Main definitions
 
@@ -156,38 +156,33 @@ theorem normalLengthSeminorm_apply :
       ‖f.normalRepresentative x hn ((JN).fiberEquiv x v)‖ :=
   fun _ ↦ (rfl)
 
-/-- If the Riemannian metric is continuous and `J` is orthogonal along `f`, the lengths of the
-orthogonal representatives of normal classes are a continuous fibre norm on the complex normal
-bundle. -/
+/-- If the Riemannian metric is continuous, the lengths of the orthogonal representatives of normal
+classes are a continuous fibre norm on the complex normal bundle. -/
 theorem isContinuousFiberNorm_normalLengthSeminorm (W : Type*) [NormedAddCommGroup W]
     [NormedSpace ℂ W] [FiniteDimensional ℂ W] [Fact (finrank ℝ P = 2 * finrank ℂ W)]
-    [IsContMDiffRiemannianBundle I' 0 V (fun y : N ↦ TangentSpace I' y)]
-    (hJg : ∀ x (u v : TangentSpace I' (f x)), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
+    [IsContMDiffRiemannianBundle I' 0 V (fun y : N ↦ TangentSpace I' y)] :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     letI := VectorBundle.restrictScalars ℝ ℂ W (JN).Fiber
     IsContinuousFiberNorm W (JN).Fiber (f.normalLengthSeminorm J hn hdim hJ) := by
-  let N' : M → Type _ := fun x ↦ f.isImmersion.NormalSpace x hn
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
-  let : RiemannianBundle N' := ⟨f.normalRiemannianMetric hn⟩
-  let : ∀ x, NormedAddCommGroup (N' x) := fun _ ↦ inferInstance
-  let : ∀ x, InnerProductSpace ℝ (N' x) := fun _ ↦ inferInstance
+  let := VectorBundle.restrictScalars ℝ ℂ W (JN).Fiber
+  have : FiniteDimensional ℝ W := .complexToReal W
   have : IsManifold I (0 + 1) M := by rwa [zero_add]
   have : IsManifold I' (0 + 1) N := .of_le (n := ∞) (by simp)
-  have : IsContMDiffRiemannianBundle I 0 P N' :=
-    f.isContMDiffRiemannianBundle_normalRiemannianMetric hn
-      (by simpa using ENat.one_le_iff_ne_zero_withTop.2 hn) hdim
-  have : IsContinuousRiemannianBundle P N' :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
-  let := VectorBundle.restrictScalars ℝ ℂ W (JN).Fiber
-  have := (JN).isContinuousRiemannianBundle_fiber W
-  -- The normal length is the norm of the Hermitian fibre metric.
-  have h : f.normalLengthSeminorm J hn hdim hJ = fun x ↦ normSeminorm ℝ ((JN).Fiber x) :=
-    funext fun x ↦ Seminorm.ext fun v ↦ by
-      rw [normalLengthSeminorm_apply, coe_normSeminorm]
-      exact (norm_eq_norm_normalRepresentative_fiberEquiv (hdim := hdim) (hJ := hJ) (hJg x) v).symm
-  rw [h]
-  exact isContinuousFiberNorm_norm W (JN).Fiber
+  have : IsContinuousRiemannianBundle V (fun y : N ↦ TangentSpace I' y) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 0) (F := V)
+      (V := fun y : N ↦ TangentSpace I' y)
+  refine .of_continuous_totalSpace ?_ fun x v hv ↦ ?_
+  · simp only [normalLengthSeminorm_apply]
+    exact (continuous_norm_bundle V (fun y : N ↦ TangentSpace I' y)).comp
+      ((f.contMDiff_normalRepresentative (P := P) hn (m := 0)
+        (by simpa using ENat.one_le_iff_ne_zero_withTop.2 hn) hdim).continuous.comp
+        ((JN).continuous_totalSpaceMk_fiberEquiv W (g := TotalSpace.proj)
+          (w := fun v : TotalSpace W (JN).Fiber ↦ v.snd) continuous_id))
+  · rw [normalLengthSeminorm_apply, norm_eq_zero] at hv
+    refine ((JN).fiberEquiv x).map_eq_zero_iff.1 ?_
+    rw [← f.normalClass_normalRepresentative x hn ((JN).fiberEquiv x v), hv, map_zero]
 
 end TauCeti.SmoothEmbedding

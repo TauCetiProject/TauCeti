@@ -47,7 +47,8 @@ fibres but do not depend on the norm; nothing is claimed about how it varies wit
   on the same bundle are comparable near every point, and uniformly on compact sets.
 * `TauCeti.IsContinuousFiberNorm.continuous_totalSpace`: evaluation of the norm is continuous on
   the total space; in particular each `ν b` is continuous (`continuous_fiber`) and definite
-  (`eq_zero_of_apply_eq_zero`).
+  (`eq_zero_of_apply_eq_zero`). For a finite-dimensional model fibre these two properties suffice:
+  `TauCeti.IsContinuousFiberNorm.of_continuous_totalSpace`.
 * `TauCeti.isContinuousFiberNorm_trivial`: the norm of `F` on the trivial bundle.
 * `TauCeti.isContinuousFiberNorm_norm`: the norms of a continuous Riemannian bundle
   (`IsContinuousRiemannianBundle`).
@@ -302,6 +303,39 @@ theorem eq_zero_of_apply_eq_zero {b : B} {v : E b} (h : ν b v = 0) : v = 0 := b
   have hw : e.continuousLinearMapAt ℝ b v = 0 :=
     norm_le_zero_iff.1 (le_of_mul_le_mul_left (by rwa [mul_zero]) hc)
   rw [← e.symmL_continuousLinearMapAt (R := ℝ) hb v, hw, map_zero]
+
+omit hν in
+/-- With a finite-dimensional model fibre, definite seminorms on the fibres whose evaluation is
+continuous on the total space form a continuous fibre norm: by compactness of the unit ball of the
+model fibre, they vary continuously uniformly on it. The converse, for every model fibre, is
+`IsContinuousFiberNorm.continuous_totalSpace` and `IsContinuousFiberNorm.eq_zero_of_apply_eq_zero`.
+-/
+theorem of_continuous_totalSpace [FiniteDimensional ℝ F]
+    (hc : Continuous fun p : TotalSpace F E ↦ ν p.proj p.snd)
+    (h₀ : ∀ b (v : E b), ν b v = 0 → v = 0) : IsContinuousFiberNorm F E ν := by
+  have hproper : ProperSpace F := FiniteDimensional.proper_real F
+  -- The seminorms on `F` read in the trivialization at `b₀` depend continuously on `(b, v)`.
+  let N (b₀ b : B) : Seminorm ℝ F :=
+    (ν b).comp ((trivializationAt F E b₀).symmL ℝ b).toLinearMap
+  have hN (b₀ b : B) (v : F) : N b₀ b v = ν b ((trivializationAt F E b₀).symmL ℝ b v) :=
+    Seminorm.comp_apply _ _ v
+  have hcont (b₀ : B) (v : F) : ContinuousAt (fun w : B × F ↦ N b₀ w.1 w.2) (b₀, v) := by
+    have hb₀ := prod_mem_nhds ((trivializationAt F E b₀).open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt' b₀)) (univ_mem (f := 𝓝 v))
+    refine (hc.continuousAt.comp
+      ((trivializationAt F E b₀).continuousOn_symm.continuousAt hb₀)).congr ?_
+    filter_upwards [hb₀] with w hw
+    rw [hN, Trivialization.symmL_apply _ hw.1, Function.comp_apply]
+  refine ⟨fun b ↦ ?_, fun b₀ ε hε ↦ ?_⟩
+  · obtain ⟨C, -, hC⟩ := (hcont b 0).exists_eventually_forall_seminorm_le_mul_norm
+    obtain ⟨c, hc, hc'⟩ := exists_eventually_forall_norm_le_mul_seminorm (hcont b) fun v hv ↦ by
+      rw [hN] at hv
+      rw [← (trivializationAt F E b).continuousLinearMapAt_symmL (R := ℝ)
+        (FiberBundle.mem_baseSet_trivializationAt' b) v, h₀ b _ hv, map_zero, norm_zero]
+    refine ⟨c⁻¹, inv_pos.2 hc, C, fun v ↦ ?_⟩
+    rw [← hN]
+    exact ⟨(inv_mul_le_iff₀ hc).2 (hc'.self_of_nhds v), hC.self_of_nhds v⟩
+  · simpa only [hN] using eventually_forall_abs_sub_seminorm_le (hcont b₀) hε
 
 end IsContinuousFiberNorm
 
