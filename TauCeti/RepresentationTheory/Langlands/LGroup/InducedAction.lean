@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Induced
 public import TauCeti.GroupTheory.GroupAction.Coinduced.Transversal
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+public import TauCeti.GroupTheory.GroupAction.Coinduced.TwistedConj
+public import TauCeti.RepresentationTheory.Langlands.LGroup.ConjClass
 
 /-!
 # The L-group of an induced action
@@ -30,6 +31,16 @@ The L-group of the induced action has a description without choices. The group o
 `b (u * x) = ρ u • b x` for `u` in `U`, and `W` acts on it by right translation. In particular the
 L-group does not depend on the choice of representatives of the cosets.
 
+Let `w ∈ W` be such that every right coset `U x` contains exactly one of `1, w, …, w ^ (m - 1)`,
+for example a Frobenius element when `W` is the Weil group of a nonarchimedean local field `F` and
+`U` is the Weil group of an unramified extension of degree `m`. Then `w ^ m ∈ U`, and the classes
+under conjugation by `G ^ (W ⧸ U) (K)` of the elements of the L-group over `w` correspond to the
+classes under conjugation by `G(K)` of the elements of `G(K) ⋊ U` over `w ^ m`: the class of `x`
+goes to the class of the coordinate of `x ^ m` at the coset of `1`. For the Weil restriction
+`Res_{K'/K} G'` along an unramified extension of local fields, the classes over a Frobenius element
+`w` of `K` contain the Satake parameters of `Res_{K'/K} G'`, and the classes over the Frobenius
+element `w ^ m` of `K'` contain those of `G'`.
+
 For a subgroup `U` of index two, `CommHopfAlgCat.indexTwoPointsEquiv` identifies the points
 of `G ^ (W ⧸ U)` with the pairs of points of `G`, and the action of `W` is explicit. This is the
 shape of the L-group of `Res_{ℂ/ℝ} G'`.
@@ -40,6 +51,8 @@ shape of the L-group of `Res_{ℂ/ℝ} G'`.
   with the semidirect product of the coinduced group and `W`.
 * `TauCeti.Langlands.LGroup.changeTransversal`: the isomorphism between the L-groups of the induced
   actions for two choices of representatives.
+* `TauCeti.Langlands.LGroup.conjClassInducedEquiv`: the bijection between the classes over `w` and
+  the classes over `w ^ m` of the L-group of the action of `U`.
 
 ## Main results
 
@@ -48,6 +61,8 @@ shape of the L-group of `Res_{ℂ/ℝ} G'`.
 * `TauCeti.Langlands.LGroup.toMonoidHom_changeTransversal` and
   `TauCeti.Langlands.LGroup.continuous_changeTransversal`: the change of transversal is induced by
   an automorphism of `G ^ (W ⧸ U)`, and it is continuous.
+* `TauCeti.Langlands.LGroup.coe_conjClassInducedEquiv_mk_of_leftTransversalRep_eq_one`: the
+  bijection on classes is given by the `m`-th power.
 
 ## References
 
@@ -214,5 +229,53 @@ theorem continuous_changeTransversal [TopologicalSpace K] [TopologicalSpace W] :
     Continuous (changeTransversal ρ s s' K) := by
   rw [← MulEquiv.coe_toMonoidHom, toMonoidHom_changeTransversal]
   exact continuous_map _ _ _ K continuous_id
+
+/-! ### Classes over a generator of the cosets -/
+
+section ConjClass
+
+variable {w : W} {m : ℕ} (hw : ∀ x : W, ∃! i : Fin m, x * (w ^ (i : ℕ))⁻¹ ∈ U)
+
+variable (K) in
+/-- **Classes in the L-group of an induced action.** If every right coset of `U` contains exactly
+one of the elements `w ^ i` with `i < m`, then the classes under conjugation by `G ^ (W ⧸ U) (K)` of
+the elements of the L-group of the induced action over `w` correspond to the classes under
+conjugation by `G(K)` of the elements of the L-group `G(K) ⋊ U` of `ρ` over `w ^ m`. The class of
+`x` goes to the class of the coordinate of `x ^ m` at the coset of `1`
+(`TauCeti.Langlands.LGroup.coe_conjClassInducedEquiv_mk_of_leftTransversalRep_eq_one`). -/
+def conjClassInducedEquiv :
+    {c : ConjClass (inducedAction.{u, u} ρ s) K // c.right = w} ≃
+      {c : ConjClass ρ K //
+        c.right = ⟨w ^ m, U.pow_mem_of_forall_existsUnique_mul_inv_pow_mem hw⟩} :=
+  ((InlConjClasses.congr (inducedEquivCoind ρ s K) (fun _ ↦ by simp) fun _ ↦ by simp).subtypeEquiv
+    fun c ↦ by induction c with | h x => simp).trans (MonoidHom.coindInlConjClassesEquiv hw)
+
+/-- The bijection `TauCeti.Langlands.LGroup.conjClassInducedEquiv` sends the class of `x` to the
+class of the value at `1` of the image of `x ^ m` in the coinduced group. -/
+theorem coe_conjClassInducedEquiv_mk (x : LGroup (inducedAction.{u, u} ρ s) K)
+    (hx : (InlConjClasses.mk x).right = w) :
+    (conjClassInducedEquiv ρ s K hw ⟨InlConjClasses.mk x, hx⟩ : ConjClass ρ K) =
+      InlConjClasses.mk ⟨((inducedEquivCoind ρ s K (x ^ m)).left : W → WithConv (H →ₐ[k] K)) 1,
+        ⟨w ^ m, U.pow_mem_of_forall_existsUnique_mul_inv_pow_mem hw⟩⟩ := by
+  rw [conjClassInducedEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply]
+  simp only [InlConjClasses.congr_mk]
+  rw [MonoidHom.coe_coindInlConjClassesEquiv_mk, map_pow]
+
+/-- If the representative of the coset of `1` is `1`, then the bijection
+`TauCeti.Langlands.LGroup.conjClassInducedEquiv` sends the class of `x` to the class of the
+coordinate of `x ^ m` at the coset of `1`. -/
+theorem coe_conjClassInducedEquiv_mk_of_leftTransversalRep_eq_one
+    (h₁ : U.leftTransversalRep s ((1 : W) : W ⧸ U) = 1) (x : LGroup (inducedAction.{u, u} ρ s) K)
+    (hx : (InlConjClasses.mk x).right = w) :
+    (conjClassInducedEquiv ρ s K hw ⟨InlConjClasses.mk x, hx⟩ : ConjClass ρ K) =
+      InlConjClasses.mk ⟨iteratedTensorProductPointsMulEquiv k (CommAlgCat.of k K)
+          (fun _ : W ⧸ U ↦ H) (x ^ m).left ((1 : W) : W ⧸ U),
+        ⟨w ^ m, U.pow_mem_of_forall_existsUnique_mul_inv_pow_mem hw⟩⟩ := by
+  have h : (⟨1 * U.leftTransversalRep s ((1 : W)⁻¹ : W), U.mul_leftTransversalRep_inv_mem s 1⟩ :
+      U) = 1 := Subtype.ext (by simp [h₁])
+  rw [coe_conjClassInducedEquiv_mk, inducedEquivCoind_left_coe, h, map_one, inv_one,
+    MulAut.one_apply]
+
+end ConjClass
 
 end TauCeti.Langlands.LGroup
