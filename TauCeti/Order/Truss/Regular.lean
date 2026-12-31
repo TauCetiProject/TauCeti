@@ -15,8 +15,8 @@ import Mathlib.Order.Atoms.Finite
 A bordism of finite 1-trusses is determined by its action on open intervals, dually to singular
 determination. The *regular function* `reg^R : reg S → reg T` of a bordism `R` from `T` to `S` is
 monotone for the frame orders and sends a regular endpoint of `S` to the endpoint of `T` on the
-same side. Conversely, every such map of regular elements is the regular function of a unique
-bordism.
+same side. Conversely, between finite nonempty 1-trusses, every such map of regular elements is
+the regular function of a unique bordism.
 
 * `OneTruss.IsRegFun`: a map `reg S → reg T` that is monotone for the frame orders and respects
   regular endpoints.
@@ -25,7 +25,8 @@ bordism.
 * `OneTruss.IsBordism.rel_iff_regRel`: `R a b` holds exactly when `a` lies in the frame interval
   cut out by the values of `reg^R` at the regular elements on either side of `b`.
 * `OneTruss.bordismEquivRegFun`: **regular determination**, the bijection `R ↦ reg^R` between
-  bordisms from `T` to `S` and maps `reg S → reg T` with these two properties.
+  bordisms from `T` to `S`, for finite nonempty 1-trusses, and maps `reg S → reg T` with these
+  two properties.
 
 ## References
 
@@ -61,7 +62,8 @@ structure IsRegFun (t : OneTruss T) (s : OneTruss S) (g : s.reg → t.reg) : Pro
 /-- The relation determined by a map `g : reg S → reg T` between the regular elements of 1-trusses
 `s` on `S` and `t` on `T`: `a ∈ T` is related to `b ∈ S` when `a` lies in the frame interval from
 the values of `g` at the regular elements `c ≼ b` to its values at the regular elements `c ≽ b`.
-For a regular function `g` this is the bordism whose regular function is `g`. -/
+For a regular function `g`, with `S` finite and nonempty and `T` nonempty, this is the bordism
+whose regular function is `g`. -/
 def regRel (t : OneTruss T) (s : OneTruss S) (g : s.reg → t.reg) (a : T) (b : S) : Prop :=
   ∀ c : s.reg, (s.toFrame b ≤ s.toFrame c → t.toFrame a ≤ t.toFrame (g c)) ∧
     (s.toFrame c ≤ s.toFrame b → t.toFrame (g c) ≤ t.toFrame a)
@@ -71,7 +73,6 @@ variable {t : OneTruss T} {s : OneTruss S} {R : T → S → Prop} {g : s.reg →
 /-- Unfolding lemma for `regRel`: an element `a` of `T` is related to an element `b` of `S` by the
 relation determined by `g : reg S → reg T` exactly when `a` lies after every value `g c` with
 `c ≼ b` and before every value `g c` with `b ≼ c` in the frame order, equality being allowed. -/
-@[simp]
 lemma regRel_iff {a : T} {b : S} :
     t.regRel s g a b ↔
       ∀ c : s.reg, (s.toFrame b ≤ s.toFrame c → t.toFrame a ≤ t.toFrame (g c)) ∧
