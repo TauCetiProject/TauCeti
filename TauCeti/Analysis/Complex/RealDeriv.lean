@@ -96,10 +96,10 @@ end HasDerivAt
 
 namespace Complex
 
-/-- A function that vanishes on a horizontal ray to the right of `z` has derivative `0` at `z`.
+/-- A function constant on the horizontal ray from `z` to the right has derivative `0` at `z`.
 Where it is not differentiable, this is the junk value of `deriv`. -/
-theorem deriv_eq_zero_of_forall_add_ofReal {f : ℂ → ℂ} {z : ℂ}
-    (h : ∀ t : ℝ, 0 ≤ t → f (z + t) = 0) : deriv f z = 0 := by
+theorem deriv_eq_zero_of_forall_add_ofReal {f : ℂ → ℂ} {z c : ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → f (z + t) = c) : deriv f z = 0 := by
   by_cases hf : DifferentiableAt ℂ f z
   · have h₁ : HasDerivAt (fun t : ℝ => f (z + t)) (deriv f z) 0 :=
       (HasDerivAt.comp_const_add z ((0 : ℝ) : ℂ) (by simpa using hf.hasDerivAt)).comp_ofReal

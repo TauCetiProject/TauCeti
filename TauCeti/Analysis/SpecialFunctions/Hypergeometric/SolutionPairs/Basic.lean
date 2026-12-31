@@ -346,8 +346,8 @@ theorem _root_.IsOpen.exists_eq_mul_add_mul_regularizedGaussHGFun_of_hypergeomet
 
 /-! ### The pair at `1` -/
 
-/-- The second solution at `0` for the parameters `(a, b, a + b − c + 1)`
-for a symmetric kernel `F` is
+/-- For a symmetric kernel `F`, substituting `a + b − c + 1` for the lower parameter
+in the second-solution expression at `0` rewrites it as
 `w^{c−a−b} F(c − a, c − b; c − a − b + 1; w)`. -/
 theorem cpow_mul_hypergeometric_reflect {F : ℂ → ℂ → ℂ → ℂ → ℂ}
     (hs : ∀ a b c, F a b c = F b a c) (a b c : ℂ) :

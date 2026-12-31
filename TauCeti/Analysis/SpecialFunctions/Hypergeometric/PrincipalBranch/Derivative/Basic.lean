@@ -41,8 +41,6 @@ to the cut plane, where `𝐅` and its derivatives are holomorphic; those for `F
 
 ## Main results
 
-* `Complex.regularizedGaussHypergeometric_eventuallyEq_regularizedGaussHGFun`: near a point of the
-  open unit disk, `𝐅(a, b; c; ·)` is Mathlib's series.
 * `Complex.hasDerivAt_regularizedGaussHypergeometric`,
   `Complex.deriv_regularizedGaussHypergeometric`: the regularized DLMF 15.5.1.
 * `Complex.iteratedDeriv_regularizedGaussHypergeometric`: the regularized DLMF 15.5.2.

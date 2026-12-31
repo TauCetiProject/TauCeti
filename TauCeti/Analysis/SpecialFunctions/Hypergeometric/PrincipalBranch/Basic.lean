@@ -45,6 +45,8 @@ is their common value on the cut plane, and `0` off it; `Complex.gaussHypergeome
 * `Complex.regularizedGaussHypergeometric_eq_eulerIntegral`: DLMF 15.6.1.
 * `Complex.regularizedGaussHypergeometric_eq_regularizedGaussHGFun`: DLMF 15.2.2, the series on
   the unit disk; `Complex.gaussHypergeometric_eq_ordinaryHypergeometric`: DLMF 15.2.1.
+* `Complex.regularizedGaussHypergeometric_eventuallyEq_regularizedGaussHGFun`: near a point of the
+  open unit disk, `𝐅(a, b; c; ·)` is Mathlib's series.
 * `Complex.regularizedGaussHypergeometric_neg_natCast_eq_regularizedGaussHGFun`: the regularized
   DLMF 15.2.4, the terminating polynomial on the whole cut plane;
   `Complex.gaussHypergeometric_neg_natCast_eq_ordinaryHypergeometric`: DLMF 15.2.4.
