@@ -219,13 +219,20 @@ private theorem ite_dirac_erase_univ (x : Finset S) :
   · have : Nonempty x := (Finset.ne_empty_iff_nonempty.1 hx).to_subtype
     exact measure_univ
 
+/-- The total mass of the birth–death proposal, for every birth density: a birth is proposed with
+the mass of the normalised birth law, which is `0` if `∫_W φ dμ` is `0` or `∞`. -/
+private theorem birthDeathProposal_univ (x : Finset S) :
+    birthDeathProposal μ W φ p x Set.univ =
+      p * (μ.restrict W).weighted φ Set.univ + ((1 - p : ℝ≥0) : ℝ≥0∞) := by
+  rw [birthDeathProposal_def, add_apply, smul_apply, smul_apply, ite_dirac_erase_univ,
+    Measure.map_apply (measurable_apply_insert (F := fun y ↦ y) measurable_id x) .univ,
+    Set.preimage_univ, smul_eq_mul, smul_eq_mul, mul_one]
+
 /-- For `p ≤ 1` the birth–death proposal has mass at most `1`, for every birth density. If
 `∫_W φ dμ` is `0` or `∞`, no birth is proposed and the mass is `1 - p`. -/
 theorem birthDeathProposal_univ_le_one (hp : p ≤ 1) (x : Finset S) :
     birthDeathProposal μ W φ p x Set.univ ≤ 1 := by
-  rw [birthDeathProposal_def, add_apply, smul_apply, smul_apply, ite_dirac_erase_univ,
-    Measure.map_apply (measurable_apply_insert (F := fun y ↦ y) measurable_id x) .univ,
-    Set.preimage_univ, smul_eq_mul, smul_eq_mul, mul_one]
+  rw [birthDeathProposal_univ]
   refine (add_le_add_left (mul_le_of_le_one_right' prob_le_one) _).trans_eq ?_
   rw [← ENNReal.coe_add, add_tsub_cancel_of_le hp, ENNReal.coe_one]
 
@@ -237,10 +244,7 @@ theorem isProbabilityMeasure_birthDeathProposal (hc : ∫⁻ u in W, (φ u : ℝ
   have : IsProbabilityMeasure ((μ.restrict W).weighted φ) :=
     Measure.isProbabilityMeasure_weighted_iff.2 ⟨pos_iff_ne_zero.2 hc, hc'⟩
   constructor
-  rw [birthDeathProposal_def, add_apply, smul_apply, smul_apply, ite_dirac_erase_univ,
-    Measure.map_apply (measurable_apply_insert (F := fun y ↦ y) measurable_id x) .univ,
-    Set.preimage_univ, measure_univ, smul_eq_mul, smul_eq_mul, mul_one, mul_one,
-    ← ENNReal.coe_add, add_tsub_cancel_of_le hp,
+  rw [birthDeathProposal_univ, measure_univ, mul_one, ← ENNReal.coe_add, add_tsub_cancel_of_le hp,
     ENNReal.coe_one]
 
 /-- The birth–death proposal depends measurably on the configuration, for every birth density. -/
@@ -280,10 +284,7 @@ mass is at most `p + 1`. -/
 instance isFiniteKernel_birthDeathProposalKernel [MeasurableEq S] :
     IsFiniteKernel (birthDeathProposalKernel μ W φ p) := by
   refine ⟨⟨p + 1, by finiteness, fun x ↦ ?_⟩⟩
-  rw [birthDeathProposalKernel_apply, birthDeathProposal_def, add_apply, smul_apply, smul_apply,
-    ite_dirac_erase_univ,
-    Measure.map_apply (measurable_apply_insert (F := fun y ↦ y) measurable_id x) .univ,
-    Set.preimage_univ, smul_eq_mul, smul_eq_mul, mul_one]
+  rw [birthDeathProposalKernel_apply, birthDeathProposal_univ]
   exact add_le_add (mul_le_of_le_one_right' prob_le_one) (by exact_mod_cast tsub_le_self)
 
 /-- If `φ` has a positive finite integral over `W` and `p ≤ 1`, the birth–death proposal kernel is

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
+import TauCeti.MeasureTheory.Constructions.Polish.RealInjection
 import TauCeti.MeasureTheory.MeasurableSpace.Graph
 import TauCeti.Probability.PointProcess.Finite.ConfigurationBorel
 
@@ -53,11 +54,9 @@ theorem exists_measurable_enumeration_config (S : Type*) [MeasurableSpace S]
     [MeasurableSpace.CountablySeparated S] :
     ∃ e : Finset S → Σ n : ℕ, Fin n → S,
       Measurable e ∧ ∀ x, Injective (e x).2 ∧ toConfig (e x).2 = x := by
-  obtain ⟨f, hf, hinj⟩ := MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated S
   -- Order the points through a measurable injection into the reals.
-  let e := increasingTuplesMeasurableEquiv (embeddingReal _ ∘ f)
-    ((measurableEmbedding_embeddingReal _).measurable.comp hf)
-    ((measurableEmbedding_embeddingReal _).injective.comp hinj)
+  obtain ⟨f, hf, hinj, -⟩ := exists_measurable_injective_norm_le S
+  let e := increasingTuplesMeasurableEquiv f hf hinj
   exact ⟨fun x ↦ (e.symm x).val, measurable_subtypeVal.comp e.symm.measurable, fun x ↦
     ⟨(e.symm x).property.injective.of_comp,
       (increasingTuplesMeasurableEquiv_apply _ _ _ _).symm.trans (e.apply_symm_apply x)⟩⟩

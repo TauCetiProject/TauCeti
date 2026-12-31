@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import TauCeti.Probability.PointProcess.Finite.BirthDeath.Irreducibility
 public import TauCeti.Probability.PointProcess.Finite.BirthDeath.Reversibility
+import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -189,7 +190,8 @@ example {Q : Kernel (Finset I) (Finset I)} [IsSFiniteKernel Q] {a : Finset I →
   refine ⟨Kernel.isReversible_id, fun hirr ↦ ?_⟩
   obtain ⟨n, hn⟩ := hirr.irreducible measurableSet_singleton_empty
     (by simp [Measure.dirac_apply' _ measurableSet_singleton_empty]) {0}
-  have hid : (Kernel.id : Kernel (Finset I) (Finset I)) ^ n = Kernel.id := one_pow n
+  have hid : (Kernel.id : Kernel (Finset I) (Finset I)) ^ n = Kernel.id := by
+    rw [← Kernel.one_def, one_pow]
   rw [hid, Kernel.id_apply, Measure.dirac_apply' _ measurableSet_singleton_empty] at hn
   simp at hn
 
