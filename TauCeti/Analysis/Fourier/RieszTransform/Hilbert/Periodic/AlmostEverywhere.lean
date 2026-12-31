@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.PrincipalValue
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Basic
+import TauCeti.Analysis.Convolution.Commutator
 import TauCeti.Analysis.Fourier.AddCircle
-import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Annular.Limits
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.AlmostEverywhere
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
@@ -16,9 +17,14 @@ import TauCeti.Analysis.Normed.Module.UMD.L1
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.Lp.Integral.BoundedSmul
+import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Measure.AddCircle
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Almost everywhere existence, `Lᵖ` convergence, and multiplier of the conjugate function
@@ -78,16 +84,11 @@ namespace TauCeti
 
 /-! ### Measure-theoretic and kernel helpers -/
 
-private theorem volume_eq_haarAddCircle_one :
-    (volume : Measure (AddCircle (1 : ℝ))) = AddCircle.haarAddCircle := by
-  rw [AddCircle.volume_eq_smul_haarAddCircle]
-  simp
-
 private theorem measurePreserving_mk_Ioo :
     MeasurePreserving ((↑) : ℝ → AddCircle (1 : ℝ))
       (volume.restrict (Ioo (-(1 / 2) : ℝ) (1 / 2))) AddCircle.haarAddCircle := by
   have h := AddCircle.measurePreserving_mk (1 : ℝ) (-(1 / 2))
-  rw [show -(1 / 2 : ℝ) + 1 = 1 / 2 by norm_num, volume_eq_haarAddCircle_one] at h
+  rw [show -(1 / 2 : ℝ) + 1 = 1 / 2 by norm_num, UnitAddCircle.volume_eq_haarAddCircle] at h
   refine ⟨h.measurable, ?_⟩
   rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc]
   exact h.map_eq
@@ -97,50 +98,20 @@ private theorem measurePreserving_coe_equivIco_Ioo :
       AddCircle.haarAddCircle (volume.restrict (Ioo (-(1 / 2) : ℝ) (1 / 2))) := by
   refine ⟨AddCircle.measurable_coe_equivIco (-(1 / 2)), ?_⟩
   have h := AddCircle.map_coe_equivIco_volume (T := (1 : ℝ)) (-(1 / 2))
-  rw [volume_eq_haarAddCircle_one] at h
+  rw [UnitAddCircle.volume_eq_haarAddCircle] at h
   refine h.trans ?_
   rw [show -(1 / 2 : ℝ) + 1 = 1 / 2 by norm_num, Measure.restrict_congr_set Ioo_ae_eq_Ico.symm]
-
-private theorem measurePreserving_sub_coe_prod (ν : Measure ℝ) [SFinite ν] :
-    MeasurePreserving (fun p : AddCircle (1 : ℝ) × ℝ ↦ (p.1 - (p.2 : AddCircle (1 : ℝ)), p.2))
-      (AddCircle.haarAddCircle.prod ν) (AddCircle.haarAddCircle.prod ν) := by
-  have hskew : MeasurePreserving
-      (fun p : ℝ × AddCircle (1 : ℝ) ↦ (p.1, p.2 - (p.1 : AddCircle (1 : ℝ))))
-      (ν.prod AddCircle.haarAddCircle) (ν.prod AddCircle.haarAddCircle) :=
-    (MeasurePreserving.id ν).skew_product (g := fun t x ↦ x - (t : AddCircle (1 : ℝ)))
-      (measurable_snd.sub (AddCircle.measurable_mk'.comp measurable_fst))
-      (.of_forall fun t ↦ (measurePreserving_sub_right AddCircle.haarAddCircle
-        (t : AddCircle (1 : ℝ))).map_eq)
-  have h := (Measure.measurePreserving_swap.comp hskew).comp Measure.measurePreserving_swap
-  simpa [Function.comp_def, Prod.swap] using h
 
 private theorem memLp_indicator_Ioo_comp_coe {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
     {f : AddCircle (1 : ℝ) → E} (hf : MemLp f p AddCircle.haarAddCircle) :
     MemLp ((Ioo (-1 : ℝ) 1).indicator fun s : ℝ ↦ f (s : AddCircle (1 : ℝ))) p volume := by
-  have hmp₁ : MeasurePreserving ((↑) : ℝ → AddCircle (1 : ℝ))
-      (volume.restrict (Ioc (-1 : ℝ) 0)) AddCircle.haarAddCircle := by
-    have h := AddCircle.measurePreserving_mk (1 : ℝ) (-1)
-    rwa [show (-1 : ℝ) + 1 = 0 by norm_num, volume_eq_haarAddCircle_one] at h
-  have hmp₂ : MeasurePreserving ((↑) : ℝ → AddCircle (1 : ℝ))
-      (volume.restrict (Ioc (0 : ℝ) 1)) AddCircle.haarAddCircle := by
-    have h := AddCircle.measurePreserving_mk (1 : ℝ) 0
-    rwa [zero_add, volume_eq_haarAddCircle_one] at h
-  have hmem : MemLp (fun s : ℝ ↦ f (s : AddCircle (1 : ℝ))) p
-      (volume.restrict (Ioo (-1 : ℝ) 1)) := by
-    have hsub : volume.restrict (Ioo (-1 : ℝ) 1) ≤
-        volume.restrict (Ioc (-1 : ℝ) 0) + volume.restrict (Ioc (0 : ℝ) 1) := by
-      rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc,
-        show Ioc (-1 : ℝ) 1 = Ioc (-1 : ℝ) 0 ∪ Ioc (0 : ℝ) 1 from
-          (Ioc_union_Ioc_eq_Ioc (by norm_num) (by norm_num)).symm]
-      exact Measure.restrict_union_le _ _
-    exact ((hf.comp_measurePreserving hmp₁).add_measure
-      (hf.comp_measurePreserving hmp₂)).mono_measure hsub
-  exact (memLp_indicator_iff_restrict measurableSet_Ioo.nullMeasurableSet).2 hmem
-
-private theorem measurableSet_circleTrunc (ε : ℝ) :
-    MeasurableSet {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} :=
-  (measurableSet_lt measurable_const continuous_abs.measurable).inter
-    (measurableSet_le continuous_abs.measurable measurable_const)
+  rw [memLp_indicator_iff_restrict measurableSet_Ioo.nullMeasurableSet,
+    Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+  refine MemLp.comp_of_map ?_ AddCircle.measurable_mk'.aemeasurable
+  have hmap := UnitAddCircle.map_coe_restrict_Ioc (-1) 2
+  norm_num at hmap
+  rw [hmap]
+  exact hf.smul_measure_nnreal
 
 private theorem measurable_cot_pi_mul : Measurable fun t : ℝ ↦ Real.cot (π * t) :=
   Real.measurable_cot.comp (measurable_const.mul measurable_id)
@@ -148,14 +119,6 @@ private theorem measurable_cot_pi_mul : Measurable fun t : ℝ ↦ Real.cot (π 
 private theorem measurable_cot_pi_mul_sub_inv :
     Measurable fun t : ℝ ↦ Real.cot (π * t) - (π * t)⁻¹ :=
   measurable_cot_pi_mul.sub (measurable_const.mul measurable_id).inv
-
-private theorem abs_cot_pi_mul_le' {t : ℝ} (ht : |t| ≤ 1 / 2) :
-    |Real.cot (π * t)| ≤ (2 * |t|)⁻¹ := by
-  have habs : |π * t| = π * |t| := by rw [abs_mul, abs_of_pos Real.pi_pos]
-  refine (Real.abs_cot_le_inv_abs (by rw [habs]; nlinarith [Real.pi_pos])).trans ?_
-  rw [habs, mul_inv, mul_inv]
-  gcongr
-  exact Real.two_le_pi
 
 private theorem abs_cot_pi_mul_sub_inv_le {t : ℝ} (ht : |t| ≤ 1 / 2) :
     |Real.cot (π * t) - (π * t)⁻¹| ≤ π / 4 := by
@@ -170,144 +133,76 @@ private theorem hasCircleConjugateAt_zero_of_not_completeSpace {E : Type*} [Norm
   refine hasCircleConjugateAt_iff.2 (tendsto_const_nhds.congr fun ε ↦ ?_)
   rw [circleConjugateTruncated_def, integral_of_not_completeSpace hE]
 
-private theorem aestronglyMeasurable_circleConjugateTruncated {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : AddCircle (1 : ℝ) → E}
-    (hf : AEStronglyMeasurable f AddCircle.haarAddCircle) (ε : ℝ) :
-    AEStronglyMeasurable (circleConjugateTruncated f ε) AddCircle.haarAddCircle := by
-  have hsub : AEStronglyMeasurable
-      (fun p : AddCircle (1 : ℝ) × ℝ ↦ f (p.1 - (p.2 : AddCircle (1 : ℝ))))
-      (AddCircle.haarAddCircle.prod (volume.restrict {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2})) :=
-    (hf.comp_fst).comp_quasiMeasurePreserving
-      (measurePreserving_sub_coe_prod _).quasiMeasurePreserving
-  have hker : AEStronglyMeasurable (fun p : AddCircle (1 : ℝ) × ℝ ↦ Real.cot (π * p.2))
-      (AddCircle.haarAddCircle.prod (volume.restrict {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2})) :=
-    (measurable_cot_pi_mul.comp measurable_snd).aestronglyMeasurable
-  have h := (hker.smul hsub).integral_prod_right'
-  have heq : (fun x : AddCircle (1 : ℝ) ↦ ∫ y : ℝ in {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2},
-      ((fun p : AddCircle (1 : ℝ) × ℝ ↦ Real.cot (π * p.2)) •
-        fun p : AddCircle (1 : ℝ) × ℝ ↦ f (p.1 - (p.2 : AddCircle (1 : ℝ)))) (x, y)) =
-      circleConjugateTruncated f ε :=
-    funext fun x ↦ (circleConjugateTruncated_def f ε x).symm
-  rwa [heq] at h
+private theorem aestronglyMeasurable_setIntegral_smul_comp_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : Set ℝ} {K : ℝ → ℝ} (hK : AEStronglyMeasurable K (volume.restrict s))
+    {f : AddCircle (1 : ℝ) → E} (hf : AEStronglyMeasurable f AddCircle.haarAddCircle) :
+    AEStronglyMeasurable
+      (fun x : AddCircle (1 : ℝ) ↦ ∫ t in s, K t • f (x - (t : AddCircle (1 : ℝ))))
+      AddCircle.haarAddCircle :=
+  (hK.comp_snd.smul (hf.comp_prod_sub AddCircle.measurable_mk'.aemeasurable).prod_swap)
+    |>.integral_prod_right'
 
-private theorem aestronglyMeasurable_cot_sub_inv_Icc {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : AddCircle (1 : ℝ) → E}
-    (hf : AEStronglyMeasurable f AddCircle.haarAddCircle) (ε : ℝ) :
-    AEStronglyMeasurable (fun x : AddCircle (1 : ℝ) ↦
-      ∫ t in Icc (-ε) ε, (Real.cot (π * t) - (π * t)⁻¹) • f (x - (t : AddCircle (1 : ℝ))))
-      AddCircle.haarAddCircle := by
-  have hsub : AEStronglyMeasurable
-      (fun p : AddCircle (1 : ℝ) × ℝ ↦ f (p.1 - (p.2 : AddCircle (1 : ℝ))))
-      (AddCircle.haarAddCircle.prod (volume.restrict (Icc (-ε) ε))) :=
-    (hf.comp_fst).comp_quasiMeasurePreserving
-      (measurePreserving_sub_coe_prod _).quasiMeasurePreserving
-  have hker : AEStronglyMeasurable
-      (fun p : AddCircle (1 : ℝ) × ℝ ↦ Real.cot (π * p.2) - (π * p.2)⁻¹)
-      (AddCircle.haarAddCircle.prod (volume.restrict (Icc (-ε) ε))) :=
-    (measurable_cot_pi_mul_sub_inv.comp measurable_snd).aestronglyMeasurable
-  exact (hker.smul hsub).integral_prod_right'
-
-private theorem eLpNorm_circleConjugateTruncated_lt_top {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) {ε : ℝ} (hε : 0 < ε)
-    {f : AddCircle (1 : ℝ) → E} (hf : MemLp f p AddCircle.haarAddCircle) :
-    eLpNorm (circleConjugateTruncated f ε) p AddCircle.haarAddCircle < ∞ := by
-  set s : Set ℝ := {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2}
-  have hsub : AEStronglyMeasurable
-      (fun p : AddCircle (1 : ℝ) × ℝ ↦ f (p.1 - (p.2 : AddCircle (1 : ℝ))))
-      (AddCircle.haarAddCircle.prod (volume.restrict s)) :=
-    (hf.aestronglyMeasurable.comp_fst).comp_quasiMeasurePreserving
-      (measurePreserving_sub_coe_prod _).quasiMeasurePreserving
-  have hF : AEStronglyMeasurable
-      (Function.uncurry fun (x : AddCircle (1 : ℝ)) (t : ℝ) ↦
-        Real.cot (π * t) • f (x - (t : AddCircle (1 : ℝ))))
-      (AddCircle.haarAddCircle.prod (volume.restrict s)) :=
-    (measurable_cot_pi_mul.comp measurable_snd).aestronglyMeasurable.smul hsub
-  have hfin_s : volume s < ∞ := by
-    calc volume s ≤ volume (Icc (-(1 / 2) : ℝ) (1 / 2)) :=
-          measure_mono fun t ht ↦ abs_le.1 ht.2
-      _ < ∞ := by simp [Real.volume_Icc]
-  have hle : eLpNorm (circleConjugateTruncated f ε) p AddCircle.haarAddCircle ≤
-      ENNReal.ofReal (2 * ε)⁻¹ * eLpNorm f p AddCircle.haarAddCircle * volume s := by
-    have hmink := eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top hF hp hp_top
-    rw [show (fun x ↦ ∫ t in s, Real.cot (π * t) • f (x - (t : AddCircle (1 : ℝ)))) =
-      circleConjugateTruncated f ε from funext fun x ↦ (circleConjugateTruncated_def f ε x).symm]
-      at hmink
-    calc eLpNorm (circleConjugateTruncated f ε) p AddCircle.haarAddCircle
-        ≤ ∫⁻ t in s, eLpNorm (fun x ↦ Real.cot (π * t) • f (x - (t : AddCircle (1 : ℝ))))
-            p AddCircle.haarAddCircle := hmink
-      _ ≤ ∫⁻ _ in s, ENNReal.ofReal (2 * ε)⁻¹ * eLpNorm f p AddCircle.haarAddCircle := by
-          refine setLIntegral_mono_ae (by fun_prop) (.of_forall fun t ht ↦ ?_)
-          have hsmul : eLpNorm (fun x : AddCircle (1 : ℝ) ↦
-              Real.cot (π * t) • f (x - (t : AddCircle (1 : ℝ)))) p AddCircle.haarAddCircle =
-              ‖Real.cot (π * t)‖ₑ * eLpNorm (fun x : AddCircle (1 : ℝ) ↦
-                f (x - (t : AddCircle (1 : ℝ)))) p AddCircle.haarAddCircle :=
-            eLpNorm_const_smul (Real.cot (π * t))
-              (fun x : AddCircle (1 : ℝ) ↦ f (x - (t : AddCircle (1 : ℝ)))) p
-              AddCircle.haarAddCircle
-          have htr := eLpNorm_comp_measurePreserving (p := p) hf.aestronglyMeasurable
-            (measurePreserving_sub_right AddCircle.haarAddCircle (t : AddCircle (1 : ℝ)))
-          dsimp only [Function.comp_def] at htr
-          rw [hsmul, htr, Real.eNorm_eq_ofReal_abs]
-          gcongr
-          exact (abs_cot_pi_mul_le' ht.2).trans (by gcongr; exact ht.1.le)
-      _ = ENNReal.ofReal (2 * ε)⁻¹ * eLpNorm f p AddCircle.haarAddCircle * volume s :=
-          setLIntegral_const s _
-  exact hle.trans_lt (ENNReal.mul_lt_top
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top) hfin_s)
-
-private theorem eLpNorm_cot_sub_inv_Icc_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) {ε : ℝ} (hε₂ : ε ≤ 1 / 2)
-    {f : AddCircle (1 : ℝ) → E} (hf : MemLp f p AddCircle.haarAddCircle) :
-    eLpNorm (fun x : AddCircle (1 : ℝ) ↦
-      ∫ t in Icc (-ε) ε, (Real.cot (π * t) - (π * t)⁻¹) • f (x - (t : AddCircle (1 : ℝ))))
+private theorem eLpNorm_setIntegral_smul_comp_sub_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) {s : Set ℝ} {K : ℝ → ℝ}
+    (hK : AEStronglyMeasurable K (volume.restrict s)) {C : ℝ} (hKC : ∀ t ∈ s, |K t| ≤ C)
+    {f : AddCircle (1 : ℝ) → E} (hf : AEStronglyMeasurable f AddCircle.haarAddCircle) :
+    eLpNorm (fun x : AddCircle (1 : ℝ) ↦ ∫ t in s, K t • f (x - (t : AddCircle (1 : ℝ))))
       p AddCircle.haarAddCircle ≤
-        ENNReal.ofReal (π / 4) * eLpNorm f p AddCircle.haarAddCircle * volume (Icc (-ε) ε) := by
-  have hsub : AEStronglyMeasurable
-      (fun p : AddCircle (1 : ℝ) × ℝ ↦ f (p.1 - (p.2 : AddCircle (1 : ℝ))))
-      (AddCircle.haarAddCircle.prod (volume.restrict (Icc (-ε) ε))) :=
-    (hf.aestronglyMeasurable.comp_fst).comp_quasiMeasurePreserving
-      (measurePreserving_sub_coe_prod _).quasiMeasurePreserving
+        ENNReal.ofReal C * eLpNorm f p AddCircle.haarAddCircle * volume s := by
   have hF : AEStronglyMeasurable
       (Function.uncurry fun (x : AddCircle (1 : ℝ)) (t : ℝ) ↦
-        (Real.cot (π * t) - (π * t)⁻¹) • f (x - (t : AddCircle (1 : ℝ))))
-      (AddCircle.haarAddCircle.prod (volume.restrict (Icc (-ε) ε))) :=
-    (measurable_cot_pi_mul_sub_inv.comp measurable_snd).aestronglyMeasurable.smul hsub
-  calc eLpNorm (fun x ↦ ∫ t in Icc (-ε) ε,
-          (Real.cot (π * t) - (π * t)⁻¹) • f (x - (t : AddCircle (1 : ℝ))))
-        p AddCircle.haarAddCircle
-      ≤ ∫⁻ t in Icc (-ε) ε, eLpNorm (fun x ↦
-          (Real.cot (π * t) - (π * t)⁻¹) • f (x - (t : AddCircle (1 : ℝ))))
+        K t • f (x - (t : AddCircle (1 : ℝ))))
+      (AddCircle.haarAddCircle.prod (volume.restrict s)) :=
+    hK.comp_snd.smul (hf.comp_prod_sub AddCircle.measurable_mk'.aemeasurable).prod_swap
+  calc eLpNorm (fun x ↦ ∫ t in s, K t • f (x - (t : AddCircle (1 : ℝ)))) p AddCircle.haarAddCircle
+      ≤ ∫⁻ t in s, eLpNorm (fun x ↦ K t • f (x - (t : AddCircle (1 : ℝ))))
           p AddCircle.haarAddCircle :=
         eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top hF hp hp_top
-    _ ≤ ∫⁻ _ in Icc (-ε) ε, ENNReal.ofReal (π / 4) * eLpNorm f p AddCircle.haarAddCircle := by
+    _ ≤ ∫⁻ _ in s, ENNReal.ofReal C * eLpNorm f p AddCircle.haarAddCircle := by
         refine setLIntegral_mono_ae (by fun_prop) (.of_forall fun t ht ↦ ?_)
-        have hsmul : eLpNorm (fun x : AddCircle (1 : ℝ) ↦
-            (Real.cot (π * t) - (π * t)⁻¹) • f (x - (t : AddCircle (1 : ℝ))))
-            p AddCircle.haarAddCircle =
-            ‖Real.cot (π * t) - (π * t)⁻¹‖ₑ * eLpNorm (fun x : AddCircle (1 : ℝ) ↦
-              f (x - (t : AddCircle (1 : ℝ)))) p AddCircle.haarAddCircle :=
-          eLpNorm_const_smul (Real.cot (π * t) - (π * t)⁻¹)
-            (fun x : AddCircle (1 : ℝ) ↦ f (x - (t : AddCircle (1 : ℝ)))) p
-            AddCircle.haarAddCircle
-        have htr := eLpNorm_comp_measurePreserving (p := p) hf.aestronglyMeasurable
-          (measurePreserving_sub_right AddCircle.haarAddCircle (t : AddCircle (1 : ℝ)))
-        dsimp only [Function.comp_def] at htr
-        rw [hsmul, htr, Real.eNorm_eq_ofReal_abs]
+        rw [← Pi.smul_def, eLpNorm_const_smul,
+          MeasureTheory.eLpNorm_comp_sub_right f (t : AddCircle (1 : ℝ)), Real.eNorm_eq_ofReal_abs]
         gcongr
-        exact abs_cot_pi_mul_sub_inv_le ((abs_le.2 ht).trans hε₂)
-    _ = ENNReal.ofReal (π / 4) * eLpNorm f p AddCircle.haarAddCircle * volume (Icc (-ε) ε) :=
-        setLIntegral_const _ _
+        exact hKC t ht
+    _ = ENNReal.ofReal C * eLpNorm f p AddCircle.haarAddCircle * volume s :=
+        setLIntegral_const s _
+
+private theorem memLp_circleConjugateTruncated {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) {ε : ℝ} (hε : 0 < ε)
+    {f : AddCircle (1 : ℝ) → E} (hf : MemLp f p AddCircle.haarAddCircle) :
+    MemLp (circleConjugateTruncated f ε) p AddCircle.haarAddCircle := by
+  have heq : circleConjugateTruncated f ε =
+      fun x ↦ ∫ t in {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2},
+        Real.cot (π * t) • f (x - (t : AddCircle (1 : ℝ))) :=
+    funext (circleConjugateTruncated_def f ε)
+  rw [heq]
+  set s : Set ℝ := {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2}
+  have hfin_s : volume s < ∞ :=
+    (measure_mono (s := s) (t := Icc (-(1 / 2) : ℝ) (1 / 2)) fun _ ht ↦ abs_le.1 ht.2).trans_lt
+      (by simp [Real.volume_Icc])
+  refine (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2 ?_
+  refine (eLpNorm_setIntegral_smul_comp_sub_le (s := s) (C := (2 * ε)⁻¹) hp hp_top
+    measurable_cot_pi_mul.aestronglyMeasurable
+    (fun _ ht ↦ (abs_cot_pi_mul_le ht.2).trans (by gcongr; exact ht.1.le))
+    hf.aestronglyMeasurable).trans_lt ?_
+  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top) hfin_s
 
 private theorem integrableOn_cot_sub_inv_Icc {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : AddCircle (1 : ℝ) → E} (hf : Integrable f AddCircle.haarAddCircle)
     (x : AddCircle (1 : ℝ)) :
     IntegrableOn (fun t : ℝ ↦ (Real.cot (π * t) - (π * t)⁻¹) •
-      f (x - (t : AddCircle (1 : ℝ)))) (Icc (-(1 / 2)) (1 / 2)) := by
-  have hf_sub := AddCircle.integrableOn_comp_coe_Icc (hf.comp_sub_left x) (-(1 / 2))
-  rw [show -(1 / 2 : ℝ) + 1 = 1 / 2 by norm_num] at hf_sub
-  exact hf_sub.bdd_smul (π / 4) measurable_cot_pi_mul_sub_inv.aestronglyMeasurable
+      f (x - (t : AddCircle (1 : ℝ)))) (Icc (-(1 / 2)) (1 / 2)) :=
+  (integrableOn_comp_sub_coe hf x).bdd_smul (π / 4)
+    measurable_cot_pi_mul_sub_inv.aestronglyMeasurable
     (ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦ by
       rw [Real.norm_eq_abs]; exact abs_cot_pi_mul_sub_inv_le (abs_le.2 ht))
+
+private theorem Icc_sdiff_closedBall_eq_circleTrunc (ε : ℝ) :
+    Icc (-(1 / 2) : ℝ) (1 / 2) \ Metric.closedBall 0 ε = {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} := by
+  ext t
+  simp only [Set.mem_sdiff, mem_Icc, Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs,
+    not_le, mem_ofPred_eq]
+  rw [← abs_le, and_comm]
 
 private theorem setIntegral_inv_pi_mul_circleTrunc_eq {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : AddCircle (1 : ℝ) → E}
@@ -317,13 +212,13 @@ private theorem setIntegral_inv_pi_mul_circleTrunc_eq {E : Type*}
         (π * t)⁻¹ • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))) =
       ∫ t in {t : ℝ | ε < |t| ∧ |t| < 1 / 2}, (π * t)⁻¹ • g (x - t) := by
   intro g
+  have h1 : {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} = {t : ℝ | ε < |t|} ∩ Icc (-(1 / 2)) (1 / 2) := by
+    ext t; simp [abs_le]
+  have h2 : {t : ℝ | ε < |t| ∧ |t| < 1 / 2} = {t : ℝ | ε < |t|} ∩ Ioo (-(1 / 2)) (1 / 2) := by
+    ext t; simp [abs_lt]
   have hs_ae : {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} =ᵐ[volume] {t : ℝ | ε < |t| ∧ |t| < 1 / 2} := by
-    rw [ae_eq_set]
-    refine ⟨measure_mono_null (t := {(-(1 / 2 : ℝ)), (1 / 2 : ℝ)}) (fun t ht ↦ ?_)
-        (Set.Finite.measure_zero (by simp) _),
-      measure_mono_null (fun t ht ↦ (ht.2 ⟨ht.1.1, ht.1.2.le⟩).elim) measure_empty⟩
-    have heq : |t| = 1 / 2 := le_antisymm ht.1.2 (not_lt.1 fun hlt ↦ ht.2 ⟨ht.1.1, hlt⟩)
-    exact (eq_or_eq_neg_of_abs_eq heq).elim Or.inr Or.inl
+    rw [h1, h2]
+    exact ae_eq_set_inter .rfl Ioo_ae_eq_Icc.symm
   rw [setIntegral_congr_set hs_ae]
   refine setIntegral_congr_fun
     ((measurableSet_lt measurable_const continuous_abs.measurable).inter
@@ -347,24 +242,16 @@ private theorem circleConjugateTruncated_eq_hilbertTruncated_add_sub {E : Type*}
   set s₀ : Set ℝ := {t : ℝ | ε < |t| ∧ |t| < 1 / 2}
   set far : Set ℝ := {t : ℝ | 1 / 2 ≤ |t|}
   have hinv_s : IntegrableOn (fun t : ℝ ↦ (π * t)⁻¹ •
-      f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ)))) s := by
-    have h := AddCircle.integrableOn_comp_coe_Icc (hf.comp_sub_left (x : AddCircle (1 : ℝ)))
-      (-(1 / 2))
-    rw [show -(1 / 2 : ℝ) + 1 = 1 / 2 by norm_num] at h
-    exact (h.mono_set fun t (ht : t ∈ s) ↦ abs_le.1 ht.2).bdd_smul (π * ε)⁻¹
-      (measurable_const.mul measurable_id).inv.aestronglyMeasurable
-      (ae_restrict_of_forall_mem (measurableSet_circleTrunc ε) fun t ht ↦ by
-        rw [Real.norm_eq_abs, abs_inv, abs_mul, abs_of_pos Real.pi_pos]; gcongr; exact ht.1.le)
+      f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ)))) s :=
+    (integrableOn_hilbertKernel_smul (b := 1 / 2) hε₀
+      ((integrableOn_comp_sub_coe hf (x : AddCircle (1 : ℝ))).mono_set
+        fun _ ht ↦ abs_le.1 ht.2)).mono_set fun _ (ht : _ ∈ s) ↦ ⟨ht.1.le, ht.2⟩
   have hdiff_s := (integrableOn_cot_sub_inv_Icc hf (x : AddCircle (1 : ℝ))).mono_set
     fun t (ht : t ∈ s) ↦ abs_le.1 ht.2
-  have hg_mem : Integrable g volume :=
-    memLp_one_iff_integrable.1 (memLp_indicator_Ioo_comp_coe (memLp_one_iff_integrable.2 hf))
   have hg_int : IntegrableOn (fun t : ℝ ↦ (π * t)⁻¹ • g (x - t)) {t : ℝ | ε < |t|} :=
-    (hg_mem.comp_sub_left x).integrableOn.bdd_smul (π * ε)⁻¹
-      (measurable_const.mul measurable_id).inv.aestronglyMeasurable
-      (ae_restrict_of_forall_mem (measurableSet_lt measurable_const continuous_abs.measurable)
-        fun t ht ↦ by
-          rw [Real.norm_eq_abs, abs_inv, abs_mul, abs_of_pos Real.pi_pos]; gcongr; exact ht.le)
+    integrableOn_inv_sub_smul_iff_integrableOn_hilbertKernel.1
+      (integrableOn_inv_sub_smul_of_memLp le_rfl ENNReal.one_ne_top
+        (memLp_indicator_Ioo_comp_coe (memLp_one_iff_integrable.2 hf)) x hε₀)
   have hsplit : {t : ℝ | ε < |t|} = s₀ ∪ far := by
     ext t; simp only [mem_ofPred_eq, mem_union, s₀, far]
     exact ⟨fun ht ↦ (lt_or_ge |t| (1 / 2)).elim (fun h ↦ Or.inl ⟨ht, h⟩) Or.inr,
@@ -381,7 +268,7 @@ private theorem circleConjugateTruncated_eq_hilbertTruncated_add_sub {E : Type*}
         ∫ t in s, (Real.cot (π * t) - (π * t)⁻¹) •
           f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))) := by
     rw [circleConjugateTruncated_def, ← integral_add hinv_s hdiff_s]
-    exact setIntegral_congr_fun (measurableSet_circleTrunc ε) fun t _ ↦ by
+    exact setIntegral_congr_fun (measurableSet_setOf_lt_abs_and_abs_le ε) fun t _ ↦ by
       rw [← add_smul, add_sub_cancel]
   rw [hadd, setIntegral_inv_pi_mul_circleTrunc_eq hx, hH]
   abel
@@ -417,26 +304,14 @@ private theorem integrable_fourier_smul_circleTrunc {E : Type*} [NormedAddCommGr
       (Function.uncurry fun (x : AddCircle (1 : ℝ)) (t : ℝ) ↦
         AddCircle.fourier (-m) x • (Real.cot (π * t) • f (x - (t : AddCircle (1 : ℝ)))))
       (AddCircle.haarAddCircle.prod (volume.restrict {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2})) := by
-  set s : Set ℝ := {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2}
-  have hfin_s : volume s < ∞ :=
-    (measure_mono (t := Icc (-(1 / 2) : ℝ) (1 / 2)) fun t (ht : t ∈ s) ↦ abs_le.1 ht.2).trans_lt
-      (by simp [Real.volume_Icc])
-  have : IsFiniteMeasure (volume.restrict s) := ⟨by simpa using hfin_s⟩
-  have hsub_int : Integrable
-      (fun p : AddCircle (1 : ℝ) × ℝ ↦ f (p.1 - (p.2 : AddCircle (1 : ℝ))))
-      (AddCircle.haarAddCircle.prod (volume.restrict s)) :=
-    (measurePreserving_sub_coe_prod _).integrable_comp_of_integrable (hf.comp_fst _)
-  refine (hsub_int.norm.const_mul (2 * ε)⁻¹).mono' ?_ ?_
-  · exact ((AddCircle.fourier (T := 1) (-m)).continuous.comp continuous_fst
-      |>.aestronglyMeasurable).smul
-      ((measurable_cot_pi_mul.comp measurable_snd).aestronglyMeasurable.smul
-        hsub_int.aestronglyMeasurable)
-  · filter_upwards [Measure.quasiMeasurePreserving_snd.ae
-      (ae_restrict_mem (measurableSet_circleTrunc ε))] with p hp
-    rw [Function.uncurry_apply_pair, norm_smul, norm_smul, AddCircle.fourier_apply,
-      Circle.norm_coe, one_mul, Real.norm_eq_abs]
-    gcongr
-    exact (abs_cot_pi_mul_le' hp.2).trans (by gcongr; exact hp.1.le)
+  have hcot : Integrable (fun t : ℝ ↦ Real.cot (π * t))
+      (volume.restrict {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2}) := by
+    simpa [IntegrableOn, one_div] using
+      integrableOn_cot_smul_comp_sub (f := fun _ ↦ (1 : ℝ)) (integrable_const 1) 0 hε
+  have hbase := hcot.smul_comp_sub_comp AddCircle.measurable_mk'.aemeasurable hf
+  exact hbase.bdd_smul 1
+    ((AddCircle.fourier (T := 1) (-m)).continuous.comp continuous_fst).aestronglyMeasurable
+    (.of_forall fun _ ↦ by simp [AddCircle.fourier_apply])
 
 /-- The `m`-th Fourier coefficient of the truncated conjugate function is the truncation of the
 character `e_m` at `0` times the `m`-th Fourier coefficient of `f`. -/
@@ -462,15 +337,12 @@ theorem fourierCoeff_circleConjugateTruncated {E : Type*} [NormedAddCommGroup E]
         MeasureTheory.integral_integral_swap (integrable_fourier_smul_circleTrunc hf hε m)
     _ = ∫ t in s, (Real.cot (π * t) • AddCircle.fourier (T := 1) m (0 - (t : AddCircle (1 : ℝ)))) •
           AddCircle.fourierCoeff f m := by
-        refine setIntegral_congr_fun (measurableSet_circleTrunc ε) fun t _ ↦ ?_
-        rw [← integral_add_right_eq_self _ (t : AddCircle (1 : ℝ)), AddCircle.fourierCoeff,
-          ← integral_smul]
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        dsimp only
-        rw [add_sub_cancel_right, TauCeti.fourier_apply_add, TauCeti.fourier_apply_sub,
-          show AddCircle.fourier (T := 1) m 0 = 1 by simp [AddCircle.fourier_apply],
-          one_mul, Complex.real_smul, ← Complex.coe_smul (Real.cot (π * t)), smul_smul, smul_smul]
-        congr 1; ring
+        refine setIntegral_congr_fun (measurableSet_setOf_lt_abs_and_abs_le ε) fun t _ ↦ ?_
+        simp_rw [smul_comm (AddCircle.fourier (T := 1) (-m) _) (Real.cot (π * t)), integral_smul,
+          sub_eq_add_neg]
+        change Real.cot (π * t) • AddCircle.fourierCoeff
+            (fun x ↦ f (x + -(t : AddCircle (1 : ℝ)))) m = _
+        rw [TauCeti.fourierCoeff_comp_add_right, zero_add, ← smul_assoc]
     _ = circleConjugateTruncated (fun y ↦ AddCircle.fourier (T := 1) m y) ε 0 •
           AddCircle.fourierCoeff f m := by
         rw [integral_smul_const, circleConjugateTruncated_def]
@@ -481,14 +353,7 @@ private theorem tendsto_cot_sub_inv_Icc_bound {E : Type*} [NormedAddCommGroup E]
       ENNReal.ofReal (π / 4) * eLpNorm f p AddCircle.haarAddCircle * volume (Icc (-ε) ε))
       (𝓝[>] 0) (𝓝 0) := by
   have hvol : Tendsto (fun ε : ℝ ↦ volume (Icc (-ε) ε)) (𝓝[>] 0) (𝓝 0) := by
-    have heq : (fun ε : ℝ ↦ volume (Icc (-ε) ε)) = fun ε ↦ ENNReal.ofReal (2 * ε) := by
-      ext ε; rw [Real.volume_Icc]; ring_nf
-    rw [heq]
-    have h2 : Tendsto (fun ε : ℝ ↦ 2 * ε) (𝓝[>] 0) (𝓝 0) := by
-      simpa using ((continuous_const_mul (2 : ℝ)).tendsto 0).mono_left nhdsWithin_le_nhds
-    simpa only [Function.comp_def, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2),
-      ENNReal.ofReal_ofNat, ENNReal.ofReal_zero] using
-      (ENNReal.continuous_ofReal.tendsto 0).comp h2
+    simpa using tendsto_measure_Icc_nhdsWithin_right' (volume : Measure ℝ) 0
   simpa only [mul_zero] using ENNReal.Tendsto.const_mul hvol
     (Or.inr (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.eLpNorm_lt_top.ne))
 
@@ -525,15 +390,7 @@ private theorem ae_hasCircleConjugateAt_Ioo_of_randomBound :
       (𝓝[>] 0) (𝓝 (∫ t in Icc (-(1 / 2) : ℝ) (1 / 2),
         K t • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))))) := by
     refine (hK_int.tendsto_integral_sdiff_closedBall_nhdsGT (ξ := 0) (by simp)).congr fun ε ↦ ?_
-    have hset : Icc (-(1 / 2) : ℝ) (1 / 2) \ Metric.closedBall 0 ε =
-        {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} := by
-      ext t
-      constructor
-      · rintro ⟨ht, hcb⟩
-        exact ⟨lt_of_not_ge (by simpa [Metric.mem_closedBall] using hcb), abs_le.2 ht⟩
-      · rintro ⟨hlt, hle⟩
-        exact ⟨abs_le.1 hle, by simpa [Metric.mem_closedBall] using hlt.not_ge⟩
-    rw [hset]
+    rw [Icc_sdiff_closedBall_eq_circleTrunc]
   refine hasCircleConjugateAt_iff.2
     ((((hasHilbertTransformAt_iff_tendsto.1 hHx).add hK_lim).sub tendsto_const_nhds).congr' ?_)
   filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ε hε
@@ -552,21 +409,15 @@ private theorem ae_circleConjugateTruncated_sub_eq
   filter_upwards [ae_restrict_mem measurableSet_Ioo,
     ae_hasCircleConjugateAt_Ioo_of_randomBound hp hA hB hf] with x hx hLx
   have hK_int := integrableOn_cot_sub_inv_Icc hf1 (x : AddCircle (1 : ℝ))
-  have hu : Icc (-(1 / 2) : ℝ) (1 / 2) = Icc (-ε) ε ∪ {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} := by
-    ext t; simp only [mem_Icc, mem_union, mem_ofPred_eq, ← abs_le]
-    exact ⟨fun ht ↦ (le_or_gt |t| ε).elim Or.inl fun h ↦ Or.inr ⟨h, ht⟩,
-      fun h ↦ h.elim (fun ht ↦ ht.trans hε₂.le) And.right⟩
-  have hd : Disjoint (Icc (-ε) ε) {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} :=
-    disjoint_left.2 fun t ht ht' ↦ (abs_le.2 ht).not_gt ht'.1
-  have hI_split : ∫ t in Icc (-(1 / 2) : ℝ) (1 / 2),
+  have hsdiff : ∫ t in {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2},
         K t • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))) =
-      (∫ t in Icc (-ε) ε, K t • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ)))) +
-        ∫ t in {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2},
-          K t • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))) := by
-    rw [hu, setIntegral_union hd (measurableSet_circleTrunc ε)
-      (hK_int.mono_set (hu ▸ subset_union_left)) (hK_int.mono_set (hu ▸ subset_union_right))]
-  rw [hLx.circleConjugate_eq, circleConjugateTruncated_eq_hilbertTruncated_add_sub hf1 hx hε₀ hε₂]
-  rw [hI_split]
+      (∫ t in Icc (-(1 / 2) : ℝ) (1 / 2),
+          K t • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ)))) -
+        ∫ t in Icc (-ε) ε, K t • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))) := by
+    rw [← Icc_sdiff_closedBall_eq_circleTrunc ε, Real.closedBall_zero_eq_Icc]
+    exact setIntegral_sdiff measurableSet_Icc hK_int (Icc_subset_Icc (by linarith) hε₂.le)
+  rw [hLx.circleConjugate_eq, circleConjugateTruncated_eq_hilbertTruncated_add_sub hf1 hx hε₀ hε₂,
+    hsdiff]
   abel
 
 private theorem eLpNorm_circleConjugateTruncated_sub_le (hp_top : p ≠ ∞)
@@ -580,14 +431,17 @@ private theorem eLpNorm_circleConjugateTruncated_sub_le (hp_top : p ≠ ∞)
         ENNReal.ofReal (π / 4) * eLpNorm f p AddCircle.haarAddCircle * volume (Icc (-ε) ε) := by
   intro g
   let K : ℝ → ℝ := fun t ↦ Real.cot (π * t) - (π * t)⁻¹
-  have hK_meas := aestronglyMeasurable_cot_sub_inv_Icc hf.aestronglyMeasurable ε
+  have hK_meas := aestronglyMeasurable_setIntegral_smul_comp_sub (s := Icc (-ε) ε)
+    measurable_cot_pi_mul_sub_inv.aestronglyMeasurable hf.aestronglyMeasurable
   calc eLpNorm (fun x ↦ circleConjugateTruncated f ε x - circleConjugate f x)
           p AddCircle.haarAddCircle
       = eLpNorm (fun x : ℝ ↦ circleConjugateTruncated f ε (x : AddCircle (1 : ℝ)) -
           circleConjugate f (x : AddCircle (1 : ℝ)))
           p (volume.restrict (Ioo (-(1 / 2) : ℝ) (1 / 2))) :=
         (eLpNorm_comp_measurePreserving
-          ((aestronglyMeasurable_circleConjugateTruncated hf.aestronglyMeasurable ε).sub hmeas)
+          (((aestronglyMeasurable_setIntegral_smul_comp_sub
+              measurable_cot_pi_mul.aestronglyMeasurable hf.aestronglyMeasurable).congr
+              (.of_forall fun x ↦ (circleConjugateTruncated_def f ε x).symm)).sub hmeas)
           measurePreserving_mk_Ioo).symm
     _ = eLpNorm (fun x : ℝ ↦ (hilbertTruncated g ε x - hilbertTransform g x) -
           ∫ t in Icc (-ε) ε, K t • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))))
@@ -606,7 +460,10 @@ private theorem eLpNorm_circleConjugateTruncated_sub_le (hp_top : p ≠ ∞)
           filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
           rw [Pi.sub_apply, hilbertTruncated_indicator_Ioo_eq_annular hx (le_max_left 2 ε⁻¹)]
         · exact (eLpNorm_comp_measurePreserving hK_meas measurePreserving_mk_Ioo).trans_le
-            (eLpNorm_cot_sub_inv_Icc_le hp hp_top hε₂.le hf)
+            (eLpNorm_setIntegral_smul_comp_sub_le hp hp_top
+              measurable_cot_pi_mul_sub_inv.aestronglyMeasurable
+              (fun _ ht ↦ abs_cot_pi_mul_sub_inv_le ((abs_le.2 ht).trans hε₂.le))
+              hf.aestronglyMeasurable)
 
 private theorem circleConjugate_spec :
     (∀ᵐ x ∂AddCircle.haarAddCircle, HasCircleConjugateAt f (circleConjugate f x) x) ∧
@@ -631,7 +488,9 @@ private theorem circleConjugate_spec :
       rw [AddCircle.coe_equivIco] at hx; exact hasCircleConjugateAt_circleConjugate_iff.2 ⟨_, hx⟩
   have hmeas : AEStronglyMeasurable (circleConjugate f) AddCircle.haarAddCircle :=
     aestronglyMeasurable_of_tendsto_ae (𝓝[>] (0 : ℝ))
-      (fun ε ↦ aestronglyMeasurable_circleConjugateTruncated hf.aestronglyMeasurable ε)
+      (fun ε ↦ (aestronglyMeasurable_setIntegral_smul_comp_sub
+        measurable_cot_pi_mul.aestronglyMeasurable hf.aestronglyMeasurable).congr
+        (.of_forall fun x ↦ (circleConjugateTruncated_def f ε x).symm))
       (hae.mono fun _ hx ↦ hasCircleConjugateAt_iff.1 hx)
   have hterm₁ := (tendsto_eLpNorm_integral_hilbertKernel_sub_hilbertTransform_of_randomBound
     hp hA hB hg).comp
@@ -645,16 +504,10 @@ private theorem circleConjugate_spec :
       (.of_forall fun _ ↦ zero_le)
       (Filter.mem_of_superset (Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)) fun ε hε ↦
         eLpNorm_circleConjugateTruncated_sub_le hp hA hB hf hp_top hmeas hε.1 hε.2)
-  have hmem : MemLp (circleConjugate f) p AddCircle.haarAddCircle := by
-    obtain ⟨ε, hε_err, hε_Ioo⟩ := ((hlim.eventually (gt_mem_nhds zero_lt_one)).and
-      (Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2))).exists
-    refine (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2 ?_
-    rw [show circleConjugate f =
-        circleConjugateTruncated f ε - (circleConjugateTruncated f ε - circleConjugate f) by
-      ext x; simp]
-    exact (eLpNorm_sub_le hp).trans_lt (ENNReal.add_lt_top.2
-      ⟨eLpNorm_circleConjugateTruncated_lt_top hp hp_top hε_Ioo.1 hf,
-        hε_err.trans ENNReal.one_lt_top⟩)
+  have hmem : MemLp (circleConjugate f) p AddCircle.haarAddCircle :=
+    memLp_of_tendsto_eLpNorm_sub (zero_lt_one.trans_le hp).ne'
+      (eventually_nhdsWithin_of_forall fun _ hε ↦ memLp_circleConjugateTruncated hp hp_top hε hf)
+      hlim
   exact ⟨hae, hmem, hlim⟩
 
 /-- **Almost everywhere existence of the conjugate function.** For `f ∈ Lᵖ(AddCircle 1; X)` with
@@ -700,29 +553,21 @@ theorem fourierCoeff_circleConjugate_of_randomBound (m : ℤ) :
   · exact Subsingleton.elim _ _
   have hf1 : Integrable f AddCircle.haarAddCircle := hf.integrable hp
   have hcf := memLp_circleConjugate_of_randomBound hp hA hB hf
-  have hc1 : Integrable (circleConjugate f) AddCircle.haarAddCircle := hcf.integrable hp
   have hlim₁ : Tendsto (fun ε ↦ AddCircle.fourierCoeff (circleConjugateTruncated f ε) m)
       (𝓝[>] 0) (𝓝 (AddCircle.fourierCoeff (circleConjugate f) m)) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      (ENNReal.tendsto_toReal ENNReal.zero_ne_top |>.comp
-        (tendsto_eLpNorm_circleConjugateTruncated_sub_of_randomBound hp hA hB hf))
-      (.of_forall fun _ ↦ norm_nonneg _) ?_
     obtain ⟨_, hp_lt⟩ := (hB.cubeBound hA).one_lt_and_lt_top hp
-    filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-    have hεp : MemLp (circleConjugateTruncated f ε) p AddCircle.haarAddCircle :=
-      (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
-        (eLpNorm_circleConjugateTruncated_lt_top hp hp_lt.ne hε hf)
-    have hε1 : Integrable (circleConjugateTruncated f ε) AddCircle.haarAddCircle :=
-      hεp.integrable hp
-    have hsub := eNorm_fourierCoeff_le_eLpNorm_one
-      (fun x ↦ circleConjugateTruncated f ε x - circleConjugate f x) m
-    rw [TauCeti.fourierCoeff_sub hε1 hc1] at hsub
-    have htop : eLpNorm (fun x ↦ circleConjugateTruncated f ε x - circleConjugate f x)
-        p AddCircle.haarAddCircle ≠ ∞ :=
-      (hεp.sub hcf).eLpNorm_lt_top.ne
-    have hle := hsub.trans (eLpNorm_le_eLpNorm_of_exponent_le hp)
-    simpa [eNorm_eq_nnNorm] using ENNReal.toReal_mono htop hle
+    simp only [AddCircle.fourierCoeff]
+    exact tendsto_integral_smul_of_tendsto_eLpNorm_sub (W := univ) (B := 1)
+      (k := fun x ↦ AddCircle.fourier (T := 1) (-m) x)
+      (by simp) zero_le_one
+      (AddCircle.fourier (T := 1) (-m)).continuous.aestronglyMeasurable
+      (.of_forall fun _ ↦ by simp [AddCircle.fourier_apply])
+      hp
+      (eventually_nhdsWithin_of_forall fun _ hε ↦ memLp_circleConjugateTruncated hp hp_lt.ne hε hf)
+      hcf
+      (.of_forall fun _ ↦ .of_forall fun _ h ↦ (h (mem_univ _)).elim)
+      (.of_forall fun _ h ↦ (h (mem_univ _)).elim)
+      (tendsto_eLpNorm_circleConjugateTruncated_sub_of_randomBound hp hA hB hf)
   have hlim₂ : Tendsto (fun ε ↦ AddCircle.fourierCoeff (circleConjugateTruncated f ε) m)
       (𝓝[>] 0) (𝓝 ((-Complex.I * (m.sign : ℂ)) • AddCircle.fourierCoeff f m)) := by
     have hch : Tendsto (fun ε ↦

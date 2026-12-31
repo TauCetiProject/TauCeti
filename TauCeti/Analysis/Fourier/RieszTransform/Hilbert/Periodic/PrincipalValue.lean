@@ -168,13 +168,13 @@ private theorem setOf_lt_abs_and_abs_le_eq {ε : ℝ} (hε : 0 ≤ ε) :
     · rintro (h | h) <;> first | exact h | constructor <;> linarith [h.1, h.2]
 
 /-- The truncation domain `ε < |t| ≤ 1/2` is measurable. -/
-private theorem measurableSet_setOf_lt_abs_and_abs_le (ε : ℝ) :
+theorem measurableSet_setOf_lt_abs_and_abs_le (ε : ℝ) :
     MeasurableSet {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} :=
   (measurableSet_lt measurable_const continuous_abs.measurable).inter
     (measurableSet_le continuous_abs.measurable measurable_const)
 
 /-- The kernel is at most `(2 |t|)⁻¹` on `|t| ≤ 1/2`: `|cot (π t)| ≤ (π |t|)⁻¹` and `2 ≤ π`. -/
-private theorem abs_cot_pi_mul_le {t : ℝ} (ht : |t| ≤ 1 / 2) :
+theorem abs_cot_pi_mul_le {t : ℝ} (ht : |t| ≤ 1 / 2) :
     |Real.cot (π * t)| ≤ (2 * |t|)⁻¹ := by
   have habs : |π * t| = π * |t| := by rw [abs_mul, abs_of_pos Real.pi_pos]
   refine (Real.abs_cot_le_inv_abs (by rw [habs]; nlinarith [Real.pi_pos])).trans ?_
@@ -204,7 +204,7 @@ private theorem integrableOn_comp_add_coe (hf : Integrable f AddCircle.haarAddCi
 
 omit [NormedSpace ℝ E] in
 /-- For `f` integrable on the circle, `t ↦ f (x - t)` is integrable on `[-1/2, 1/2]`. -/
-private theorem integrableOn_comp_sub_coe (hf : Integrable f AddCircle.haarAddCircle)
+theorem integrableOn_comp_sub_coe (hf : Integrable f AddCircle.haarAddCircle)
     (x : AddCircle (1 : ℝ)) :
     IntegrableOn (fun t : ℝ ↦ f (x - t)) (Icc (-(1 / 2)) (1 / 2)) := by
   have := AddCircle.integrableOn_comp_coe_Icc (hf.comp_sub_left x) (-(1 / 2))
