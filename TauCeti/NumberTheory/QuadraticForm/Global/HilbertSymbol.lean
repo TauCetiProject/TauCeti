@@ -44,10 +44,13 @@ invariant of a global form.
 * `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even`: at a finite place at which `2` is a
   unit and `a` has even valuation, the localized symbol `(a, b)_v` is `1` exactly when `a` is a
   local square or `b` has even valuation.
-* `TauCeti.hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff`,
-  `TauCeti.hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff_isSquare`: at a finite place at which `2`
-  is a unit, criteria for `(β, γ)_v (β', γ')_v = 1` in terms of local squares, when the products
-  `ββ'` and `γγ'` have known valuations and either symbol `1` or `ββ'` a local square.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff`: at a finite place at which
+  `2` is a unit, if `ββ'` and `γγ'` have odd valuation and `(ββ', γγ')_v = 1`, then
+  `(β, γ)_v (β', γ')_v = 1` exactly when the one of `β`, `β'` and the one of `γ`, `γ'` that have
+  even valuation are both local squares or both not.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff_isSquare`: at a finite place
+  at which `2` is a unit, if `ββ'` is a local square, `β` has even valuation and `γγ'` has odd
+  valuation, then `(β, γ)_v (β', γ')_v = 1` exactly when `β` is a local square.
 * `TauCeti.hasFiniteMulSupport_hilbertSymbol_of_eventually_valued_eq_one`: the symbol of a family
   of elements of the completions that are almost all local units, with a localized global
   element, is `1` at all but finitely many finite places.
@@ -153,10 +156,12 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even {v : HeightOneSpectru
   exact hilbertSymbol_eq_one_iff_of_even (isUnit_two_integer_adicCompletion h2) ha _
 
 /-- At a place `v` not above `2`, let `ββ'` and `γγ'` have odd valuation and symbol
-`(ββ', γγ')_v = 1`. Then `(β, γ)_v (β', γ')_v` compares the squareness at `v` of the one of `β`,
-`β'` and the one of `γ`, `γ'` that have even valuation. This is
-`TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff` for global elements. -/
-theorem hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff {v : HeightOneSpectrum (𝓞 K)}
+`(ββ', γγ')_v = 1`. Then exactly one of `β`, `β'` and exactly one of `γ`, `γ'` have even valuation
+at `v`. Let `P` be a proposition equivalent to that element of the first pair being a square in
+`K_v` (hypotheses `hP`, `hP'`), and `Q` one for the second pair (`hQ`, `hQ'`). Then
+`(β, γ)_v (β', γ')_v = 1` exactly when `P ↔ Q`, that is, when both elements are local squares or
+neither is. This is `TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff` for global elements. -/
+theorem hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff {v : HeightOneSpectrum (𝓞 K)}
     (h2 : v.valuation K 2 = 1) {β β' γ γ' : Kˣ}
     (hsym : hilbertSymbol (v.unitAtFinitePlace (β * β')) (v.unitAtFinitePlace (γ * γ')) = 1)
     (hβ : Odd (log (v.valuation K ((β * β' : Kˣ) : K))))
@@ -176,8 +181,8 @@ theorem hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff {v : HeightOneSpectrum (�
 /-- At a place `v` not above `2`, let `ββ'` be a local square, `β` of even valuation and `γγ'` of
 odd valuation. Then `(β, γ)_v (β', γ')_v = 1` exactly when `β` is a local square. This is
 `TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare` for global elements. -/
-theorem hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff_isSquare {v : HeightOneSpectrum (𝓞 K)}
-    (h2 : v.valuation K 2 = 1) {β β' γ γ' : Kˣ}
+theorem hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff_isSquare
+    {v : HeightOneSpectrum (𝓞 K)} (h2 : v.valuation K 2 = 1) {β β' γ γ' : Kˣ}
     (hsq : IsSquare (v.unitAtFinitePlace (β * β'))) (hβ : Even (log (v.valuation K (β : K))))
     (hγ : Odd (log (v.valuation K ((γ * γ' : Kˣ) : K)))) :
     hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace γ) *

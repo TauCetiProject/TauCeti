@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.NumberTheory.HilbertSymbol.Basic
 public import TauCeti.NumberTheory.SumTwoSquares
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 /-!
 # The conic-solvability sign
@@ -212,11 +213,10 @@ theorem conicSymbol_rat_neg_one_eq_neg_one {r : ℚ} {p : ℕ} (hp : p.Prime) (h
   rintro ⟨x, y, h⟩
   -- `r x² = 1² + y²` is a sum of two squares, so its valuation at `p` is even.
   have hsum : r * x ^ 2 = 1 ^ 2 + y ^ 2 := by linear_combination h
-  have hne : r * x ^ 2 ≠ 0 := by rw [hsum]; positivity
+  have hx : x ≠ 0 := by rintro rfl; nlinarith
   have heven := Rat.even_padicValRat_sq_add_sq 1 y hp hp4
-  rw [← hsum, padicValRat.mul (left_ne_zero_of_mul hne) (right_ne_zero_of_mul hne),
-    padicValRat.pow] at heven
-  exact Int.not_even_iff_odd.mpr hr <| by simpa [Int.even_add, Int.even_mul] using heven
+  rw [← hsum] at heven
+  exact Int.not_even_iff_odd.mpr ((padicValRat.odd_mul_sq_iff hx).mpr hr) heven
 
 /-- The conic sign over `ℚ` is not multiplicative in its first coefficient: its value at
 `(3 · 7, -1)` is not the product of its values at `(3, -1)` and `(7, -1)`. All three values are

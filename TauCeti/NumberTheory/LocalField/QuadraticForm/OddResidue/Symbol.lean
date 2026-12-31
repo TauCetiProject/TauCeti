@@ -22,9 +22,12 @@ symbol. This calculation is one of the three values determining the local symbol
 classes. More generally, for `a` of even valuation, the symbol of `a` and `b` is `1` exactly when
 `a` is a square or `b` has even valuation (`TauCeti.hilbertSymbol_eq_one_iff_of_even`).
 
-This gives two criteria for `(a, b) (a', b') = 1` in terms of squares, when the products `aa'` and
-`bb'` have known valuations and symbol (`TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff`), or
-`aa'` is a square (`TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare`).
+This gives two criteria for `(a, b) (a', b') = 1` in terms of squares. If `aa'` and `bb'` have odd
+valuation and `(aa', bb') = 1`, it holds exactly when the one of `a`, `a'` and the one of `b`, `b'`
+that have even valuation are both squares or both not
+(`TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff`). If `aa'` is a square, `a` has even valuation
+and `bb'` has odd valuation, it holds exactly when `a` is a square
+(`TauCeti.hilbertSymbol_mul_hilbertSymbol_eq_one_iff_isSquare`).
 
 ## References
 
@@ -60,8 +63,10 @@ theorem hilbertSymbol_eq_one_iff_of_even (h2 : IsUnit (2 : 𝒪[K])) {a : Kˣ}
   simp [hsq]
 
 /-- In odd residue characteristic, let `aa'` and `bb'` have odd valuation and symbol
-`(aa', bb') = 1`. Then `(a, b) (a', b')` compares the squareness of the one of `a`, `a'` and the
-one of `b`, `b'` that have even valuation. -/
+`(aa', bb') = 1`. Then exactly one of `a`, `a'` and exactly one of `b`, `b'` have even valuation.
+Let `P` be a proposition equivalent to that element of the first pair being a square (hypotheses
+`hP`, `hP'`), and `Q` one for the second pair (`hQ`, `hQ'`). Then `(a, b) (a', b') = 1` exactly when
+`P ↔ Q`, that is, when both elements are squares or neither is. -/
 theorem hilbertSymbol_mul_hilbertSymbol_eq_one_iff (h2 : IsUnit (2 : 𝒪[K])) {a a' b b' : Kˣ}
     (hab : hilbertSymbol (a * a') (b * b') = 1)
     (ha : Odd (normalizedValuation K (a * a')).toAdd)

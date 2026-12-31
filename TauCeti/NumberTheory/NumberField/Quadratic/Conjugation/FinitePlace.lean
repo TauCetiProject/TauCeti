@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Galois
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.RamificationInertia.Galois
 
@@ -102,12 +103,6 @@ variable {R} [NumberField L] [IsDedekindDomain R] [Algebra R K] [IsFractionRing 
   [IsScalarTower R K L] [IsScalarTower R (𝓞 L) L] (u : HeightOneSpectrum R)
   [v.asIdeal.LiesOver u.asIdeal] {q : K} {x : L}
 
-/-- A Dedekind domain `R` with fraction field `K` is the ring of invariants of `𝓞 L`. -/
-private theorem isGaloisGroup_ringOfIntegers : IsGaloisGroup (L ≃ₐ[K] L) R (𝓞 L) := by
-  have : CharZero K := ((algebraMap K L).charZero_iff (algebraMap K L).injective).mpr inferInstance
-  have : Algebra.IsIntegral R (𝓞 L) := .tower_top ℤ
-  exact .of_isFractionRing (L ≃ₐ[K] L) R (𝓞 L) K L
-
 /-- If `x · τ x = q` has odd valuation at the place `u` below `v` and `v` is stable under `τ`, then
 `v` has residue degree one, and `x` has the valuation at `v` that `q` has at `u`. -/
 private theorem inertiaDeg_eq_one_and_log_valuation_eq (hq : Odd (log (u.valuation K q)))
@@ -115,8 +110,9 @@ private theorem inertiaDeg_eq_one_and_log_valuation_eq (hq : Odd (log (u.valuati
     v.asIdeal.inertiaDeg R = 1 ∧ log (v.valuation L x) = log (u.valuation K q) := by
   classical
   have : FaithfulSMul R (𝓞 L) := .of_field_isFractionRing R (𝓞 L) K L
-  have : IsGaloisGroup (L ≃ₐ[K] L) R (𝓞 L) := isGaloisGroup_ringOfIntegers
   have : CharZero K := ((algebraMap K L).charZero_iff (algebraMap K L).injective).mpr inferInstance
+  have : IsGaloisGroup (L ≃ₐ[K] L) R (𝓞 L) :=
+    TauCeti.NumberField.RingOfIntegers.isGaloisGroup _ R K L
   have hτx : v.valuation L (τ x) = v.valuation L x :=
     (eq_smul_iff_forall_valuation_eq τ).mp hv.symm x
   have hlog : 2 * log (v.valuation L x) =
@@ -147,7 +143,10 @@ theorem inertiaDeg_eq_one_of_odd_log_valuation (hq : Odd (log (u.valuation K q))
   by_cases hv : τ • v = v
   · exact (inertiaDeg_eq_one_and_log_valuation_eq v u hq hx hv).1
   · have : FaithfulSMul R (𝓞 L) := .of_field_isFractionRing R (𝓞 L) K L
-    have : IsGaloisGroup (L ≃ₐ[K] L) R (𝓞 L) := isGaloisGroup_ringOfIntegers
+    have : CharZero K :=
+      ((algebraMap K L).charZero_iff (algebraMap K L).injective).mpr inferInstance
+    have : IsGaloisGroup (L ≃ₐ[K] L) R (𝓞 L) :=
+      TauCeti.NumberField.RingOfIntegers.isGaloisGroup _ R K L
     have hef := ramificationIdx_mul_inertiaDeg_eq_ite R v (τ := τ)
       (by rintro rfl; exact hv (one_smul _ v))
     rw [ite_eq_right hv] at hef

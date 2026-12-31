@@ -12,12 +12,13 @@ import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.FinitePlace
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
+import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.NumberTheory.QuadraticForm.Global.ConicSymbol
 import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 import TauCeti.NumberTheory.QuadraticForm.Global.Transport.Quadratic
 import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.NumberTheory.Redei.ConicField.Splitting
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # The local comparison of Rédei values with Hilbert symbols at odd primes
@@ -77,12 +78,6 @@ private theorem finprod_eq_one_of_not_dvd (h : IsRedeiAdmissible a b c) (hp2 : p
     (hβ ▸ hF.even_log_valuation_add_mul hp2 ha hpb hα htop v) γ).mpr
       (.inr (hγ ▸ hF'.even_log_valuation_add_mul hp2 ha hpc hα htop v))
 
-/-- For a squarefree integer `d` divisible by `p`, the norm `d w²` has odd valuation at `p`. -/
-private theorem odd_padicValRat_mul_sq {d : ℤ} (hd : Squarefree d) (hpd : (p : ℤ) ∣ d) {w : ℚ}
-    (hw : w ≠ 0) : Odd (padicValRat p (d * w ^ 2)) := by
-  rw [padicValRat.mul (Int.cast_ne_zero.mpr hd.ne_zero) (pow_ne_zero 2 hw), padicValRat.pow]
-  exact ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree hd).mpr hpd).add_even (by simp)
-
 /-- The norms `b z²` and `c z'²` have trivial symbol at every place of `L`, since the conic of
 `(b, c)` has a rational point. -/
 private theorem hilbertSymbol_norm_eq_one (h : IsRedeiAdmissible a b c)
@@ -118,7 +113,8 @@ private theorem exists_conj_of_dvd (h : IsRedeiAdmissible a b c) (hL : Module.fi
       Odd (padicValRat p (c * z' ^ 2)) ∧ v.asIdeal.inertiaDeg ℤ = 1 ∧
       (τ • v = v → Odd (log (v.valuation L (γ : L)))) := by
   have ha := h.not_isSquare_left
-  have hN := odd_padicValRat_mul_sq h.squarefree₃ hpc (hF'.z_ne_zero ha)
+  have hN : Odd (padicValRat p (c * z' ^ 2)) := (padicValRat.odd_mul_sq_iff (hF'.z_ne_zero ha)).mpr
+    ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree h.squarefree₃).mpr hpc)
   obtain ⟨P, hP, hP0, hPp⟩ := exists_prime_ne_zero_liesOver (K := L) p hp.out
   let v : HeightOneSpectrum (𝓞 L) := ⟨P, hP, hP0⟩
   have : v.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := hPp
@@ -166,8 +162,8 @@ private theorem finprod_eq_one_iff_of_dvd (h : IsRedeiAdmissible a b c) (hp2 : p
       or_iff_left (Int.not_even_iff_odd.mpr (hγodd hv))]
   · have hef := v.ramificationIdx_mul_inertiaDeg_eq_ite ℤ hτ
     rw [ite_eq_right hv, hf, mul_one] at hef
-    refine hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff_isSquare (v.valuation_two_eq_one hp2) ?_
-      hev ?_
+    refine hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff_isSquare
+      (v.valuation_two_eq_one hp2) ?_ hev ?_
     · rw [← Units.isSquare_coe_iff, v.unitAtFinitePlace_apply]
       simp only [Units.val_mul, hβN, map_mul, map_pow]
       exact hbsq.mul (IsSquare.sq _)
@@ -204,7 +200,8 @@ private theorem finprod_eq_one_iff_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) (
       Odd (log (v.valuation L (algebraMap ℚ L (d * w ^ 2)))) := by
     rw [v.valuation_algebraMap_rat (p := p)
       (mul_ne_zero (Int.cast_ne_zero.mpr hd.ne_zero) (pow_ne_zero 2 hw)), he, log_exp]
-    simpa using odd_padicValRat_mul_sq hd hpd hw
+    simpa using (padicValRat.odd_mul_sq_iff hw).mpr
+      ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree hd).mpr hpd)
   have hbodd : Odd (log (v.valuation L (algebraMap ℚ L b))) := by
     simpa using hodd h.squarefree₂ hpb one_ne_zero
   have hcodd : Odd (log (v.valuation L (algebraMap ℚ L c))) := by
@@ -212,7 +209,7 @@ private theorem finprod_eq_one_iff_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) (
   have hz := hF.z_ne_zero ha
   have hz' := hF'.z_ne_zero ha
   rw [v.finprod_hilbertSymbol_rat_eq_ite hL hτ hβτ hγτ, ite_eq_right hv]
-  refine hilbertSymbol_unitAtFinitePlace_mul_eq_one_iff (v.valuation_two_eq_one hp2)
+  refine hilbertSymbol_unitAtFinitePlace_mul_hilbertSymbol_eq_one_iff (v.valuation_two_eq_one hp2)
     (h.hilbertSymbol_norm_eq_one v hz hz' hβN hγN)
     (by simpa only [Units.val_mul, hβN] using hodd h.squarefree₂ hpb hz)
     (by simpa only [Units.val_mul, hγN] using hodd h.squarefree₃ hpc hz')
