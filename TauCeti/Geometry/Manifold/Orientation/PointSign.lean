@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Orientation.Euclidean.Prod
-public import TauCeti.Geometry.Manifold.Orientation.Prod
-public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.Orientation.Interval
-import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
 # The point sign of an orientation of a zero-dimensional manifold
@@ -32,8 +29,8 @@ negatively oriented; the endpoints of an increasing interval have signs `-1` and
 
 * `TauCeti.Manifold.Orientation.pointSign o x`: the sign of the orientation `o` at the point `x` of
   a zero-dimensional manifold.
-* `TauCeti.Manifold.Orientation.ofPointSign σ`: the orientation of a zero-dimensional manifold with
-  point signs `σ : M → ℤˣ`.
+* `TauCeti.Manifold.Orientation.ofPointSign I σ`: the orientation of a zero-dimensional manifold
+  with point signs `σ : M → ℤˣ`.
 * `TauCeti.Manifold.Orientation.pointSignEquiv`: orientations of a zero-dimensional manifold are
   the functions `M → ℤˣ`.
 * `TauCeti.Manifold.Orientation.signedCount o`: the sum of the point signs of a finite oriented
@@ -54,8 +51,11 @@ negatively oriented; the endpoints of an increasing interval have signs `-1` and
 * `TauCeti.Manifold.Orientation.pointSign_pullback`: the point sign of a pullback orientation at
   `x` is the point sign of the original orientation at `f x`.
 * `TauCeti.Manifold.Orientation.signedCount_neg`, `TauCeti.Manifold.Orientation.signedCount_prod`,
+  `TauCeti.Manifold.Orientation.signedCount_prodEuclidean`,
+  `TauCeti.Manifold.Orientation.signedCount_reindex`,
   `TauCeti.Manifold.Orientation.signedCount_pullback`: the signed count changes sign under
-  reversal, is multiplicative in products and is invariant under pullback along bijections.
+  reversal, is multiplicative in products and is invariant under reindexing and under pullback
+  along bijections.
 * `TauCeti.pointSign_boundaryOrientation_eq_one_iff`,
   `TauCeti.pointSign_boundaryOrientation_eq_neg_one_iff`: the point sign of the boundary
   orientation of a one-manifold is `1` exactly where an outward vector is positively oriented, and
@@ -94,6 +94,12 @@ otherwise. -/
 def pointSign (o : Orientation I M ι) (x : M) : ℤˣ := by
   classical
   exact if o.orientationAt x = positiveOrientation then 1 else -1
+
+open scoped Classical in
+/-- The point sign of `o` at `x` is `1` if the tangent orientation of `o` at `x` is the positive
+orientation, and `-1` otherwise. -/
+theorem pointSign_def (o : Orientation I M ι) (x : M) :
+    pointSign o x = if o.orientationAt x = positiveOrientation then 1 else -1 := (rfl)
 
 /-- The point sign is `1` exactly where the tangent orientation is positive. -/
 theorem pointSign_eq_one_iff (o : Orientation I M ι) (x : M) :
@@ -175,14 +181,23 @@ def ofPointSign (σ : M → ℤˣ) : Orientation I M ι :=
       rw [nhds_discrete, eventually_pure]
       exact fun _ ↦ rfl⟩
 
+/-- The tangent orientation of `ofPointSign I σ` at `x` is positive where `σ x = 1` and negative
+otherwise. -/
+@[simp]
+theorem orientationAt_ofPointSign (σ : M → ℤˣ) (x : M) :
+    (ofPointSign (ι := ι) I σ).orientationAt x =
+      if σ x = 1 then positiveOrientation else -positiveOrientation := by
+  rw [ofPointSign, orientationAt_ofVectorBundleOrientation]
+  rfl
+
 /-- The point signs of `ofPointSign I σ` are `σ`. -/
 @[simp]
 theorem pointSign_ofPointSign (σ : M → ℤˣ) (x : M) :
     pointSign (ofPointSign (ι := ι) I σ) x = σ x := by
   rcases Int.units_eq_one_or (σ x) with h | h
-  · rw [h, pointSign_eq_one_iff, ofPointSign, orientationAt_ofVectorBundleOrientation]
+  · rw [h, pointSign_eq_one_iff]
     simp [h]
-  · rw [h, pointSign_eq_neg_one_iff, ofPointSign, orientationAt_ofVectorBundleOrientation]
+  · rw [h, pointSign_eq_neg_one_iff]
     simp [h]
 
 /-- An orientation is the orientation with its own point signs. -/
@@ -193,7 +208,6 @@ theorem ofPointSign_pointSign (o : Orientation I M ι) : ofPointSign I (pointSig
 variable (M I ι) in
 /-- **Orientations of a zero-dimensional manifold are sign functions.** An orientation corresponds
 to its point signs. -/
-@[expose]
 def pointSignEquiv : Orientation I M ι ≃ (M → ℤˣ) where
   toFun := pointSign
   invFun := ofPointSign I
@@ -279,10 +293,20 @@ signs. -/
 def signedCount (o : Orientation I M ι) : ℤ :=
   ∑ x, (pointSign o x : ℤ)
 
+/-- The signed count of `o` is the sum of its point signs. -/
+theorem signedCount_def (o : Orientation I M ι) : signedCount o = ∑ x, (pointSign o x : ℤ) :=
+  (rfl)
+
 /-- Reversing an orientation negates the signed count. -/
 @[simp]
 theorem signedCount_neg (o : Orientation I M ι) : signedCount (-o) = -signedCount o := by
   simp [signedCount, Finset.sum_neg_distrib]
+
+/-- Reindexing an orientation along an equivalence of empty index types keeps its signed count. -/
+@[simp]
+theorem signedCount_reindex {ι' : Type*} [Fintype ι'] [IsEmpty ι'] (e : ι ≃ ι')
+    (o : Orientation I M ι) : signedCount (o.reindex e) = signedCount o := by
+  simp [signedCount]
 
 /-- The signed count of a finite zero-dimensional manifold with point signs `σ` is the sum of
 `σ`. -/
@@ -300,6 +324,21 @@ variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Finite
 theorem signedCount_prod (o : Orientation I M (Fin 0)) (o' : Orientation I' M' (Fin 0)) :
     signedCount (o.prod o') = signedCount o * signedCount o' := by
   simp only [signedCount, pointSign_prod, Units.val_mul, Fintype.sum_prod_type,
+    Finset.sum_mul_sum]
+
+/-- **Signed counts multiply in Euclidean product charts.** The signed count of the product
+orientation of two finite zero-dimensional manifolds in the Euclidean product charts is the product
+of the signed counts. -/
+@[simp]
+theorem signedCount_prodEuclidean {N : Type*} [TopologicalSpace N]
+    [ChartedSpace (EuclideanSpace ℝ (Fin 0)) N]
+    [IsManifold (𝓡 0) 1 N] [Fintype N] {P : Type*} [TopologicalSpace P]
+    [ChartedSpace (EuclideanSpace ℝ (Fin 0)) P] [IsManifold (𝓡 0) 1 P] [Fintype P]
+    (o : Orientation (𝓡 0) N (Fin 0)) (o' : Orientation (𝓡 0) P (Fin 0)) :
+    letI := prodEuclideanChartedSpace (𝕜 := ℝ) (n := 0) (m := 0) (M := N) (N := P)
+    letI : IsManifold (𝓡 (0 + 0)) 1 (N × P) := isManifold_prodEuclideanChartedSpace 1
+    signedCount (prodEuclidean o o') = signedCount o * signedCount o' := by
+  simp only [signedCount, pointSign_prodEuclidean, Units.val_mul, Fintype.sum_prod_type,
     Finset.sum_mul_sum]
 
 /-- The signed count of the pullback of an orientation along a bijection is the signed count of
@@ -333,7 +372,8 @@ theorem pointSign_boundaryOrientation_eq_one_iff
     {v : TangentSpace (𝓡∂ (0 + 1)) (x : M)} (hv : IsOutwardPointing (x : M) v)
     (b : Module.Basis (Fin 1) ℝ (TangentSpace (𝓡∂ (0 + 1)) (x : M))) (hb : b 0 = v) :
     pointSign (boundaryOrientation o) x = 1 ↔ b.orientation = o.orientationAt (x : M) := by
-  rw [pointSign_eq_signBasis _ x (EuclideanSpace.basisFun (Fin 0) ℝ).toBasis]
+  rw [pointSign_eq_signBasis _ x (finBasisOfFinrankEq ℝ _
+    ((boundaryOrientation o).fact_finrank_tangentSpace x).out)]
   exact signBasis_orientationAt_boundaryOrientation_eq_one_iff o x hv b hb _
 
 /-- The point sign of the boundary orientation of a one-manifold at `x` is `-1` exactly when an
@@ -343,7 +383,8 @@ theorem pointSign_boundaryOrientation_eq_neg_one_iff
     {v : TangentSpace (𝓡∂ (0 + 1)) (x : M)} (hv : IsOutwardPointing (x : M) v)
     (b : Module.Basis (Fin 1) ℝ (TangentSpace (𝓡∂ (0 + 1)) (x : M))) (hb : b 0 = v) :
     pointSign (boundaryOrientation o) x = -1 ↔ b.orientation = -o.orientationAt (x : M) := by
-  rw [pointSign_eq_signBasis _ x (EuclideanSpace.basisFun (Fin 0) ℝ).toBasis]
+  rw [pointSign_eq_signBasis _ x (finBasisOfFinrankEq ℝ _
+    ((boundaryOrientation o).fact_finrank_tangentSpace x).out)]
   exact signBasis_orientationAt_boundaryOrientation_eq_neg_one_iff o x hv b hb _
 
 section Interval
