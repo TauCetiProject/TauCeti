@@ -7,14 +7,19 @@ module
 
 public import Mathlib.Algebra.Module.Rat
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
+import Mathlib.Algebra.TrivSqZeroExt.Basic
+import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
 
 /-!
 # Generators of symmetric algebras
 
-The canonical map from a module over a commutative semiring into its symmetric algebra is
-injective, without a freeness assumption (`SymmetricAlgebra.ι_injective`). Its main application
-is that an abelian Lie algebra embeds in its universal enveloping algebra, which is its symmetric
-algebra (`TauCeti.UniversalEnvelopingAlgebra.ι_injective_of_isLieAbelian`).
+The canonical map from a module over a commutative semiring into its symmetric algebra has a linear
+left inverse, the degree-one part `SymmetricAlgebra.ιInv` (`SymmetricAlgebra.ι_leftInverse`). It
+vanishes on scalars and satisfies a product rule (`SymmetricAlgebra.ιInv_mul`). In particular the
+canonical map is injective, without a freeness assumption (`SymmetricAlgebra.ι_injective`). The main
+application of injectivity is that an abelian Lie algebra embeds in its universal enveloping
+algebra, which is its symmetric algebra
+(`TauCeti.UniversalEnvelopingAlgebra.ι_injective_of_isLieAbelian`).
 
 The canonical generators generate the symmetric algebra (`SymmetricAlgebra.adjoin_range_ι`),
 and so do the images of any spanning family
@@ -45,15 +50,52 @@ namespace SymmetricAlgebra
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
+/-- The degree-one part of an element of the symmetric algebra, as a linear map to the module. It
+is a left inverse of `SymmetricAlgebra.ι`.
+
+As for Mathlib's `ExteriorAlgebra.ιInv`, the construction goes through the trivial square-zero
+extension of `R` by `M`. -/
+def ιInv : SymmetricAlgebra R M →ₗ[R] M :=
+  letI := TauCeti.TrivSqZeroExt.moduleMulOpposite R M
+  haveI := TauCeti.TrivSqZeroExt.isCentralScalar_moduleMulOpposite R M
+  TrivSqZeroExt.sndHom R M ∘ₗ (lift (TrivSqZeroExt.inrHom R M)).toLinearMap
+
+/-- The degree-one part of a generator is the corresponding vector. -/
+@[simp]
+theorem ιInv_ι (m : M) : ιInv (ι R M m) = m := by
+  simp [ιInv]
+
+/-- The degree-one part of a scalar is zero. -/
+@[simp]
+theorem ιInv_algebraMap (r : R) : ιInv (algebraMap R (SymmetricAlgebra R M) r) = 0 := by
+  simp [ιInv, TrivSqZeroExt.algebraMap_eq_inl]
+
+/-- The degree-one part of the unit is zero. -/
+@[simp]
+theorem ιInv_one : ιInv (1 : SymmetricAlgebra R M) = 0 := by
+  simpa only [map_one] using ιInv_algebraMap (M := M) (1 : R)
+
+/-- The product rule for the degree-one part: each factor contributes its own degree-one part,
+scaled by the constant term of the other factor. -/
+@[simp]
+theorem ιInv_mul (a b : SymmetricAlgebra R M) :
+    ιInv (a * b) = algebraMapInv a • ιInv b + algebraMapInv b • ιInv a := by
+  let := TauCeti.TrivSqZeroExt.moduleMulOpposite R M
+  have := TauCeti.TrivSqZeroExt.isCentralScalar_moduleMulOpposite R M
+  have h : (TrivSqZeroExt.fstHom R R M).comp (lift (TrivSqZeroExt.inrHom R M)) = algebraMapInv :=
+    algHom_ext <| LinearMap.ext fun m ↦ by simp [algebraMapInv_ι]
+  simp [ιInv, ← h]
+
+variable (R M) in
+/-- The degree-one part is a left inverse of the canonical map into the symmetric algebra. -/
+theorem ι_leftInverse : Function.LeftInverse ιInv (ι R M) :=
+  ιInv_ι
+
 variable (R M) in
 /-- The canonical map into the symmetric algebra is injective for every module over a
 commutative semiring. -/
-theorem ι_injective : Function.Injective (ι R M) := by
-  -- Adapted from Mathlib's `TensorAlgebra.ι_leftInverse`.
-  let : Module Rᵐᵒᵖ M := Module.compHom _ ((RingHom.id R).fromOpposite mul_comm)
-  have : IsCentralScalar R M := ⟨fun _ _ ↦ rfl⟩
-  exact Function.LeftInverse.injective (g := (TrivSqZeroExt.sndHom R M).comp
-    (lift (TrivSqZeroExt.inrHom R M)).toLinearMap) fun x ↦ by simp
+theorem ι_injective : Function.Injective (ι R M) :=
+  (ι_leftInverse R M).injective
 
 variable (R M) in
 /-- The symmetric algebra is generated as an algebra by the image of the generator map. -/

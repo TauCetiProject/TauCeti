@@ -9,6 +9,7 @@ public import TauCeti.Algebra.DirectSum.Internal
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 
 /-!
 # Total-degree grading of the symmetric algebra of a graded module
@@ -81,28 +82,21 @@ original module, even when the pieces do not form a decomposition. -/
 @[simp]
 theorem ι_mem_totalDegreeSubmodule_iff {n : Γ} {x : M} :
     ι R M x ∈ totalDegreeSubmodule ℳ n ↔ x ∈ ℳ n := by
-  -- As in SymmetricAlgebra.ι_injective, use the same scalar action on both sides.
-  let : Module Rᵐᵒᵖ M := Module.compHom _ ((RingHom.id R).fromOpposite mul_comm)
-  have : IsCentralScalar R M := ⟨fun _ _ => rfl⟩
-  let f := lift (TrivSqZeroExt.inrHom R M)
-  let g := (TrivSqZeroExt.sndHom R M).comp f.toLinearMap
-  -- The square-zero projection retains singleton words and kills all other lengths.
-  have hle : totalDegreeSubmodule ℳ n ≤ (ℳ n).comap g := by
+  -- The degree-one part retains singleton words and kills all other lengths.
+  have hle : totalDegreeSubmodule ℳ n ≤ (ℳ n).comap ιInv := by
     rw [totalDegreeSubmodule_le_iff]
     intro l hl
     cases l with
-    | nil => simp [g, f]
+    | nil => simp
     | cons a l =>
       cases l with
       | nil =>
         have ha : a.1 = n := by simpa using hl
-        simp [g, f, ← ha]
-      | cons b l =>
-        simp [g, f, map_list_prod, List.map_map, ← mul_assoc,
-          TrivSqZeroExt.inr_mul_inr]
+        simp [← ha]
+      | cons b l => simp [algebraMapInv_ι]
   constructor
   · intro hx
-    simpa [g, f] using hle hx
+    simpa using hle hx
   · exact ι_mem_totalDegreeSubmodule ℳ
 
 /-- The lift of a linear map preserving generator degrees preserves total degrees. -/
