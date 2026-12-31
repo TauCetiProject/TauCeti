@@ -94,6 +94,25 @@ theorem eulerPoincareFunction_eq_zero {g : G} (hv : ρ g v ≠ v) (hw : ρ g v �
     eulerPoincareFunction ρ v w g = 0 := by
   simp [eulerPoincareFunction_def, hv, hw]
 
+/-- The Euler–Poincaré function is unchanged by left multiplication by an element which acts
+trivially. -/
+theorem eulerPoincareFunction_mul_left {z : G} (hz : ρ z = 1) (v w : V) (g : G) :
+    eulerPoincareFunction ρ v w (z * g) = eulerPoincareFunction ρ v w g := by
+  classical simp [eulerPoincareFunction_def, indicator_apply, hz]
+
+/-- The Euler–Poincaré function is unchanged by right multiplication by an element which acts
+trivially. -/
+theorem eulerPoincareFunction_mul_right {z : G} (hz : ρ z = 1) (v w : V) (g : G) :
+    eulerPoincareFunction ρ v w (g * z) = eulerPoincareFunction ρ v w g := by
+  classical simp [eulerPoincareFunction_def, indicator_apply, hz]
+
+/-- Conjugation by `x` carries the Euler–Poincaré function at `(v, w)` to that at the translates of
+`v` and `w` by `x`. -/
+theorem eulerPoincareFunction_conj (ρ : G →* (X ≃g X)) (v w : V) (x g : G) :
+    eulerPoincareFunction ρ (ρ x v) (ρ x w) (x * g * x⁻¹) = eulerPoincareFunction ρ v w g := by
+  classical
+  simp [eulerPoincareFunction_def, indicator_apply, ← Nat.card_congr ((ρ x).mapNeighborSet v)]
+
 section Topology
 
 variable [TopologicalSpace G]

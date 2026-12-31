@@ -43,6 +43,8 @@ The conjugacy class of `γ` is closed, so its orbital measure is finite on compa
 
 ## Main results
 
+* `TauCeti.exists_isCompact_support_eulerPoincareFunction_subset`: the support of the
+  Euler–Poincaré function is compact modulo the powers of a scalar uniformizer.
 * `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos`,
   `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top`: the volume of the
   stabilizer of an oriented edge modulo the powers of a scalar uniformizer is positive and finite.
@@ -69,6 +71,40 @@ open scoped Pointwise MatrixGroups
 namespace TauCeti
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+
+section Support
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The Euler–Poincaré function of `GL_n(F)` is invariant under the centre. -/
+@[simp]
+theorem eulerPoincareFunction_glToGraphIso_scalar_mul (v w : LatticeClass 𝒪[F] F (ι → F)) (a : Fˣ)
+    (g : GL ι F) :
+    eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w (scalar ι a * g) =
+      eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w g :=
+  eulerPoincareFunction_mul_left (glToGraphIso_scalar a) v w g
+
+/-- The support of the Euler–Poincaré function of `GL_n(F)` is compact modulo the powers of a scalar
+uniformizer, and so modulo the centre. -/
+theorem exists_isCompact_support_eulerPoincareFunction_subset {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
+    (v w : LatticeClass 𝒪[F] F (ι → F)) :
+    ∃ C : Set (GL ι F), IsCompact C ∧
+      Function.support (eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w) ⊆
+        (Subgroup.zpowers (scalar ι ϖ) : Set (GL ι F)) * C := by
+  -- An element of the support carries `v` to `v` or to `w`.
+  obtain ⟨C, -, hC, hSC⟩ := exists_isCompact_subset_zpowers_scalar_mul hϖ
+    (S := {g | glToGraphIso 𝒪[F] F ι g v = v ∨ glToGraphIso 𝒪[F] F ι g v = w})
+    (by rintro _ ⟨k, rfl⟩ g hg; simpa using hg) (fun n ↦ by
+      convert (isCompact_setOf_glToGraphIso_apply_eq_and_normalizedValuation_det_eq v v n).union
+        (isCompact_setOf_glToGraphIso_apply_eq_and_normalizedValuation_det_eq v w n) using 1
+      ext g
+      simp [or_and_right])
+  refine ⟨C, hC, fun g hg ↦ hSC ?_⟩
+  by_contra h
+  rw [mem_ofPred_eq, not_or] at h
+  exact hg (eulerPoincareFunction_eq_zero h.1 h.2)
+
+end Support
 
 section Orbital
 
