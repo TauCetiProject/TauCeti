@@ -164,18 +164,25 @@ variable {V : SmoothRep.{w} A P} {W : SmoothRep.{w} A M} (T : V.obj →ₗ[A] W.
 
 variable (hT : ∀ m v, T (V.obj.ρ (φ m) v) = W.obj.ρ m (T v))
 
-/-- The map `T` as an intertwining map for `M`. -/
+/-- The map `T` as an intertwining map for `M`. By definition of `resFunctor`, the module underlying
+the restriction of `V` to `M` is that of `V`, so that `T` is a linear map on it. -/
 private def jacquetObjIsoMap : ((resFunctor A φ).obj V).obj.ρ.IntertwiningMap W.obj.ρ where
   toLinearMap := T
   isIntertwining' m := LinearMap.ext fun v ↦
     (congrArg (fun a ↦ T (a v)) (resFunctor_obj_obj_ρ_apply φ V m)).trans (hT m v)
 
+omit [SeparatelyContinuousMul P] in
+private theorem jacquetObjIsoMap_apply (v : V.obj) : jacquetObjIsoMap φ T hT v = T v :=
+  rfl
+
 include hTN hker in
 private theorem ker_jacquetMk_eq_ker_jacquetObjIsoMap :
     (jacquetMk A N φ V).hom.hom.ker = (jacquetObjIsoMap φ T hT).ker :=
   SetLike.ext fun v ↦ (jacquetMk_eq_zero_iff N φ V v).trans
-    ⟨fun hv ↦ (Coinvariants.lift_mk _ T (fun n ↦ LinearMap.ext (hTN n)) v).symm.trans <|
-      (congrArg _ ((Coinvariants.mk_eq_zero _).2 hv)).trans (map_zero _), hker v⟩
+    ⟨fun hv ↦ (jacquetObjIsoMap_apply φ T hT v).trans <|
+      (Coinvariants.lift_mk _ T (fun n ↦ LinearMap.ext (hTN n)) v).symm.trans <|
+        (congrArg _ ((Coinvariants.mk_eq_zero _).2 hv)).trans (map_zero _),
+      fun hv ↦ hker v ((jacquetObjIsoMap_apply φ T hT v).symm.trans hv)⟩
 
 /-- The equivalence of representations of `M` behind `Subgroup.jacquetObjIso`. -/
 private noncomputable def jacquetObjEquiv :

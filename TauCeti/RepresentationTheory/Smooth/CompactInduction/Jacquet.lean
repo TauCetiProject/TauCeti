@@ -77,7 +77,14 @@ namespace TauCeti.SmoothRep
 variable {G : Type v} [Group G] [TopologicalSpace G]
   {L : Type v'} [Group L] [TopologicalSpace L] {N H : Subgroup G}
 
-/-! ### Preliminaries on compact induction and on cosets -/
+/-! ### Preliminaries on compact induction and on cosets
+
+The functors `cIndFunctor`, `resFunctor`, `twist` and `jacquetFunctor` give bundled representations
+whose underlying modules are by definition those of the unbundled constructions, for instance the
+module of `X.obj.ρ.compactInduction`. The two forms of a module are equal only after unfolding the
+functor, and `rw` and `simp` do not unfold it. Therefore the lemmas on the unbundled constructions
+are applied below by composing equalities with `Eq.trans` and `congrArg`, whose types are compared
+up to this unfolding. -/
 
 section Prelim
 
@@ -91,13 +98,11 @@ private abbrev cInd (X : SmoothRep.{max v w} A H) : Rep.{max v w} A G :=
 private abbrev evalOne (X : SmoothRep.{max v w} A H) : cInd.{u, v, w} X →ₗ[A] X.obj :=
   (cIndEvalOne X).hom.hom.toLinearMap
 
-private theorem evalOne_apply_subtype (X : SmoothRep.{max v w} A H) (h : H)
-    (f : cInd.{u, v, w} X) :
-    evalOne X ((cInd.{u, v, w} X).ρ h f) = X.obj.ρ h (evalOne X f) :=
-  (congrArg (fun a ↦ evalOne X (a f)) (resFunctor_obj_obj_ρ_apply
-    (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)
-      ((cIndFunctor.{u, v, w} A H).obj X) h)).symm.trans <|
-    (IntertwiningMap.isIntertwining _ _ (cIndEvalOne X).hom.hom h f)
+/-- By definition of `cIndFunctor`, the module underlying `cInd X` is that of the compact induction
+of `X.obj.ρ`, with the same action of `G`. -/
+private theorem cInd_ρ_apply (X : SmoothRep.{max v w} A H) (g : G) (f : cInd.{u, v, w} X) :
+    (cInd.{u, v, w} X).ρ g f = X.obj.ρ.compactInduction.toRepresentation g f :=
+  rfl
 
 variable {φ : G →ₜ* L} {ι : L →ₜ* G} (hι : ∀ l, φ (ι l) = l) (hN : N = (φ : G →* L).ker)
   (hHι : ∀ h ∈ H, ι (φ h) ∈ H)
@@ -222,13 +227,17 @@ private theorem indicator_mem_ker {O : Set (L ⧸ H.comap (ι : L →* G))} (hO 
   have key := compactInductionIndicator_smul_apply (σ := X.obj.ρ)
     (hO.preimage (continuous_cosetMap hHι)) n f
   simp only [e] at key
-  exact key
+  exact (congrArg _ (cInd_ρ_apply X n f)).trans (key.trans (cInd_ρ_apply X n _).symm)
 
 /-! ### The fibres of the Jacquet module -/
 
 variable [N.Normal]
 
 section Fiber
+
+-- The module underlying `(twist χ hχ).obj X` is by definition that of `X`, and the action on the
+-- Jacquet module is stated for `jacquetFunctor`, not for `fiberFunctor`. So the equalities are
+-- composed with `Eq.trans` instead of rewritten.
 
 variable (χ : H →* Aˣ) (hχ : IsSmoothCharacter χ)
 
@@ -327,7 +336,8 @@ private theorem comp_evalOne_apply_of_mem (m : N) (hm : (m : G) ∈ H)
     (f : cInd.{u, v, max v' w} X) :
     (p ∘ₗ evalOne.{u, v, max v' w} X) ((cInd.{u, v, max v' w} X).ρ m f) =
       (p ∘ₗ evalOne.{u, v, max v' w} X) f :=
-  (congrArg p (evalOne_apply_subtype.{u, v, max v' w} X ⟨m, hm⟩ f)).trans (hp ⟨m, hm⟩ m.property _)
+  (congrArg p (cIndEvalOne_hom_hom_apply_coe_apply.{u, v, max v' w} X ⟨m, hm⟩ f)).trans
+    (hp ⟨m, hm⟩ m.property _)
 
 /-- The integral over `(H ∩ N) \ N` of the class of a compactly induced vector. -/
 private def integral : cInd.{u, v, max v' w} X →ₗ[A] Y.obj :=
@@ -347,8 +357,10 @@ private theorem integral_apply_section (f : cInd.{u, v, max v' w} X) (s : H.coma
   rw [← ContinuousMonoidHom.subgroupComap_apply_coe ι H s]
   refine (quotientIntegral_apply_apply_eq_smul _ _ _ _ _ hH h₀ le_normalizer_of_normal
     (ι.subgroupComap H s) T fun n ↦ ?_).trans ?_
-  · refine (congrArg p (evalOne_apply_subtype.{u, v, max v' w} X _
-      ((cInd.{u, v, max v' w} X).ρ n f))).trans ?_
+  · have h1 : evalOne.{u, v, max v' w} X _ = X.obj.ρ _ (evalOne.{u, v, max v' w} X _) :=
+      cIndEvalOne_hom_hom_apply_coe_apply.{u, v, max v' w} X (ι.subgroupComap H s)
+        ((cInd.{u, v, max v' w} X).ρ n f)
+    refine (congrArg p h1).trans ?_
     rw [LinearMap.comp_apply, hT, hpY s, inv_smul_smul]
   · rw [hT]
     exact smul_inv_smul u _
@@ -465,6 +477,7 @@ private theorem indicator_eq_zero {f : cInd.{u, v, max v' w} X} {K : OpenSubgrou
     (hf : ∀ n ∈ N, f.val.val (n * ι l) = 0) :
     X.obj.ρ.compactInductionIndicator
       ((isClopen_image_section H K l).preimage (continuous_cosetMap hHι)) f = 0 := by
+  -- a vector of `cInd X` is by definition one of `X.obj.ρ.compactInduction`, where cut-offs live
   refine cIndFunctor_obj_ext.{u, v, max v' w} fun x ↦ ?_
   rw [Submodule.coe_zero, Submodule.coe_zero, Pi.zero_apply]
   by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ cosetMap hHι ⁻¹' ((fun x : L ↦
@@ -500,7 +513,8 @@ private theorem exists_averageOver_eq_zero [IsSmooth (cInd.{u, v, max v' w} X).�
   obtain ⟨U, hU, h⟩ := exists_forall_map_apply_averageOver_eq_zero _ _ hex _ _ hH h₀
     (σ := X.obj.ρ.comp (Subgroup.inclusion (inf_le_left : H ⊓ N ≤ H)))
     (ev := evalOne.{u, v, max v' w} X)
-    (fun m f ↦ evalOne_apply_subtype.{u, v, max v' w} X (Subgroup.inclusion inf_le_left m) f)
+    (fun m f ↦ cIndEvalOne_hom_hom_apply_coe_apply.{u, v, max v' w} X
+      (Subgroup.inclusion inf_le_left m) f)
     (fun g hg ↦ hker _ hg)
     (forall_exists_isSupportedOver_evalOne.{u, v, v', max v' w} hι hN hHι hex X _) hf
   exact ⟨U, hU, fun n hn ↦
@@ -540,6 +554,7 @@ private theorem mem_ker_of_transform_eq_zero {f : cInd.{u, v, max v' w} X}
         by rw [Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv]⟩, ?_⟩
     have h0 := indicator_eq_zero hι hN hHι X (K := K) (fun k hk ↦ mem_stabilizer.1 hk) hf'
     have h1 := indicator_mem_ker.{u, v, v', max v' w} hN hHι X (isClopen_image_section H K l) hff'
+    -- not rewritten, because `f - f'` is formed in `cInd X` and not in `X.obj.ρ.compactInduction`
     have h2 := (map_sub (X.obj.ρ.compactInductionIndicator _) f f').trans
       ((congrArg (_ - ·) h0).trans (sub_zero (X.obj.ρ.compactInductionIndicator _ f)))
     exact (congrArg (· ∈ Coinvariants.ker (ρ.comp N.subtype)) h2).mp h1
@@ -702,6 +717,7 @@ private theorem transformIso_naturality [WeaklyLocallyCompactSpace G] (hpS : Sur
         (transformIso hι hN hHι hex hH h₀ X' Y' p' hp' hpY' hker' hpS' :).hom =
       (transformIso hι hN hHι hex hH h₀ X Y p hp hpY hker hpS :).hom ≫
         (cIndFunctor.{u, v', max v w} A (H.comap (ι : L →* G))).map b :=
+  -- the composites are unfolded to maps of modules, which `rw` does not see through
   ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun x ↦ by
     obtain ⟨f, rfl⟩ := Coinvariants.mk_surjective _ x
     refine (congrArg (transformIso hι hN hHι hex hH h₀ X' Y' p' hp' hpY' hker' hpS').hom.hom.hom
@@ -802,6 +818,8 @@ theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk [WeaklyLocallyCompactSpac
   have := (IsEmbedding.of_leftInverse hι φ.continuous ι.continuous).isInducing.isTopologicalGroup ι
   have : ((cIndFunctor.{u, v, max v' w} A H).obj X).obj.ρ.IsSmooth :=
     ((cIndFunctor.{u, v, max v' w} A H).obj X).property
+  -- the statement names the functors, and the lemmas `cInd X`, `modulusFiber` and `fiberMk`, which
+  -- are the same only after unfolding, so the equalities are composed and not rewritten
   refine (congrArg (fun k ↦ (k.hom.hom (Coinvariants.mk ((cInd.{u, v, max v' w} X).ρ.comp N.subtype)
     f)).val.val l) (cIndFunctorJacquetIso_hom_app.{u, v, v', w} hι hN hHι hex hH h₀ X)).trans ?_
   refine (congrArg (fun F : cInd.{u, v', max v w} ((modulusFiber N ι hH h₀).obj X) ↦ F.val.val l)

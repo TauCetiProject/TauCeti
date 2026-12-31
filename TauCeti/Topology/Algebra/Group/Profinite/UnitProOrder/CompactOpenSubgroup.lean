@@ -51,6 +51,8 @@ theorem HasUnitProOrder.infTrace {N H : Subgroup G} [NonarchimedeanGroup N]
   have : NonarchimedeanGroup U.toOpenSubgroup :=
     inferInstanceAs (NonarchimedeanGroup U.toSubgroup)
   rw [CompactOpenSubgroup.toSubgroup_infTrace]
+  -- `toOpenSubgroup` and `toSubgroup` have the same underlying topological group, and so do the
+  -- preimages of the two
   exact h.comap U.isCompact (.inclusion inf_le_right)
 
 end TauCeti

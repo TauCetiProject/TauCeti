@@ -401,6 +401,17 @@ theorem cIndEvalOne_hom_hom_apply_apply (X : SmoothRep.{max v w} A H) (g : G)
   (cIndEvalOne_hom_hom_apply X _).trans <|
     (cIndFunctor_obj_ρ_apply_val_val X g f 1).trans (by rw [one_mul])
 
+/-- Evaluation at `1` commutes with the action of `H`. -/
+theorem cIndEvalOne_hom_hom_apply_coe_apply (X : SmoothRep.{max v w} A H) (h : H)
+    (f : ((cIndFunctor A H).obj X).obj) :
+    (cIndEvalOne X).hom.hom (((cIndFunctor A H).obj X).obj.ρ (h : G) f) =
+      X.obj.ρ h ((cIndEvalOne X).hom.hom f) :=
+  -- the action of `H` on the restriction is not rewritten, because its module is that of
+  -- `c-Ind_H^G X` only after unfolding `resFunctor`
+  (congrArg (fun a ↦ (cIndEvalOne X).hom.hom (a f)) (resFunctor_obj_obj_ρ_apply
+    (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G) ((cIndFunctor A H).obj X) h)).symm.trans <|
+      IntertwiningMap.isIntertwining _ _ (cIndEvalOne X).hom.hom h f
+
 /-- Evaluation at `1` is natural in the representation of `H`. -/
 @[reassoc]
 theorem cIndEvalOne_naturality {X X' : SmoothRep.{max v w} A H} (f : X ⟶ X') :
