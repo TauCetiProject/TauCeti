@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 public import TauCeti.RingTheory.Huber.TateGauge.Normed
 
 import TauCeti.Algebra.Group.Basic
-import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # Tate gauges on the away localisation `A₀[1/π]`

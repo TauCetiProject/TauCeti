@@ -53,10 +53,10 @@ affinoid subspaces.
 
 ## Main results
 
-* `TauCeti.FarguesFontaine.rationalSubset_windowNumerators_eq_image`: a window of `𝒴` is a rational
-  subset of `Spa(W_π(R), W_π(R))`.
-* `TauCeti.FarguesFontaine.isSheafyRing_ratLoc_windowNumerators`: its coordinate ring is a sheafy
-  Huber ring.
+* `TauCeti.FarguesFontaine.rationalSubset_windowNumerators_eq_image_ramifiedSpaYWindow`: a window of `𝒴`
+  is a rational subset of `Spa(W_π(R), W_π(R))`.
+* `TauCeti.FarguesFontaine.isSheafyRing_ratLoc_ramifiedWindowNumerators`: its coordinate ring is a
+  sheafy Huber ring.
 * `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaYPreAdicSpace`: `𝒪_𝒴` is a sheaf.
 * `TauCeti.FarguesFontaine.isAdic_ramifiedSpaYPreAdicSpace`: `𝒴` is an adic space. Hence so is
   `X = 𝒴 / φ^ℤ`, by `TauCeti.FarguesFontaine.isAdic_ramifiedSpaXPreAdicSpace`.
@@ -95,7 +95,8 @@ local notation "W" => RamifiedWittVector π
 /-- **A window of `𝒴` is a rational subset of `Spa(W_π(R), W_π(R))`**: for `r = a / b ≠ 0` and
 `s = a' / b'` in lowest terms, the points of `𝒴` with radius between `r` and `s` form the rational
 subset with numerators `[ϖ] ^ (b + b')`, `π ^ (a + a')` and denominator `π ^ a [ϖ] ^ b'`. -/
-theorem rationalSubset_windowNumerators_eq_image {r : ℚ≥0} (hr : r ≠ 0) (s : ℚ≥0) :
+theorem rationalSubset_windowNumerators_eq_image_ramifiedSpaYWindow {r : ℚ≥0} (hr : r ≠ 0)
+    (s : ℚ≥0) :
     rationalSubset (⊤ : Subring (W R)) (RamifiedWittVector.windowNumerators π ϖ r s)
         (RamifiedWittVector.windowDenominator π ϖ r s) =
       Subtype.val '' (ramifiedSpaYWindow π ϖ r s : Set (ramifiedSpaY π ϖ)) := by
@@ -119,7 +120,7 @@ include hπ hR in
 /-- **The coordinate ring of a window of `𝒴` is a sheafy Huber ring**, for `0 < r ≤ s`: it is
 isomorphic to an interval ring `B_[r,s]` of `R[1/ϖ]`, for any power-multiplicative ring seminorm on
 `R[1/ϖ]` which satisfies `IsAwayGauge` with a constant `θ ∈ (0, 1)`. -/
-theorem isSheafyRing_ratLoc_windowNumerators {r s : ℚ≥0} (hr : r ≠ 0) (hrs : r ≤ s) :
+theorem isSheafyRing_ratLoc_ramifiedWindowNumerators {r s : ℚ≥0} (hr : r ≠ 0) (hrs : r ≤ s) :
     IsSheafyRing (ratLoc P (RamifiedWittVector.windowNumerators π ϖ r s)
       (RamifiedWittVector.windowDenominator π ϖ r s)
       (RamifiedWittVector.hasDenominatorPower_windowNumerators hI P _)) := by
@@ -149,8 +150,8 @@ private theorem isSheafy_ramifiedSpaYPreAdicSpace_restrict_window {r s : ℚ≥0
     (PreAdicSpace.restrictRestrictIso (ramifiedSpaPreAdicSpace P hI) hj U).symm ?_
   refine isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_ratLoc P _ le_top _
     (RamifiedWittVector.isOpen_span_windowNumerators hI)
-    (isSheafyRing_ratLoc_windowNumerators P hI hπ hR hr hrs) _ fun x ↦ ?_
-  rw [rationalSubset_windowNumerators_eq_image hr]
+    (isSheafyRing_ratLoc_ramifiedWindowNumerators P hI hπ hR hr hrs) _ fun x ↦ ?_
+  rw [rationalSubset_windowNumerators_eq_image_ramifiedSpaYWindow hr]
   obtain ⟨_, y, hy, rfl⟩ := x
   exact ⟨y, hy, (ramifiedSpaYInclusion_apply_val ϖ y).symm⟩
 
