@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
@@ -42,10 +41,9 @@ for every `a`, not only when `1 - a u⁻¹` is a unit: it is checked after the i
 
 Consequently, over a base with connected spectrum, every reflection of `P` is induced by a rational
 point of the normalizer of `T`, that is, it belongs to the Weyl group `BialgHom.weylGroup` of `T`.
-If moreover `G` is smooth with connected geometric fibres and `P` is reduced, then the Weyl group of
+If moreover `G` is smooth, one of its fibres is connected and `P` is reduced, then the Weyl group of
 `T` is the Weyl group of `P`: this is known over a field, and an element of the Weyl group of `T`
-stays in the Weyl group over a geometric point of the base. It is not proved here that `P` is
-reduced.
+stays in the Weyl group on the fibre. It is not proved here that `P` is reduced.
 
 ## Main definitions
 
@@ -69,8 +67,8 @@ reduced.
 * `TauCeti.SplitMaximalTorus.RootGroups.reflection_mem_weylGroup`: the reflections of `P` lie in
   the Weyl group of `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylGroup_eq_map_weylGroup`: the Weyl group of `T` is the
-  Weyl group of `P`, over a base with connected spectrum, for `G` smooth with connected geometric
-  fibres and `P` reduced.
+  Weyl group of `P`, over a base with connected spectrum, for `G` smooth with a connected fibre and
+  `P` reduced.
 
 ## References
 
@@ -421,14 +419,14 @@ theorem reflection_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (i : ι) :
     ⟨_, D.normalizerCharacterHom_weylElement i 1⟩
 
 /-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a smooth affine
-group with connected geometric fibres over a ring `R` with connected spectrum, and let `T` and `P`
-have a system of root groups. If `P` is reduced, then the automorphisms of the characters of `T`
-induced by rational points normalizing `T` are exactly the elements of the Weyl group of `P`. -/
+group over a ring `R` with connected spectrum, and let `T` and `P` have a system of root groups.
+Suppose that `G_E` is connected for one field `E` over `R`. If `P` is reduced, then the
+automorphisms of the characters of `T` induced by rational points normalizing `T` are exactly the
+elements of the Weyl group of `P`. -/
 theorem weylGroup_eq_map_weylGroup [ConnectedSpace (PrimeSpectrum R)] {H : CommHopfAlgCat.{u} R}
     [Algebra.Smooth R H] {T : SplitMaximalTorus R H r}
     {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P)
-    (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
-      ConnectedSpace (PrimeSpectrum (E ⊗[R] H))) :
+    (E : Type u) [Field E] [Algebra R E] [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))] :
     BialgHom.weylGroup T.coordinateMap.hom T.surjective =
       P.weylGroup.map
         (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
@@ -439,10 +437,8 @@ theorem weylGroup_eq_map_weylGroup [ConnectedSpace (PrimeSpectrum R)] {H : CommH
   obtain ⟨b⟩ := P.nonempty_base_int
   refine le_antisymm (fun w hw ↦ ?_)
     (BialgHom.map_weylGroup_le_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) D.reflection_mem_weylGroup)
-  -- An element of the Weyl group stays in the Weyl group over a geometric point of the base.
-  obtain ⟨x⟩ : Nonempty (PrimeSpectrum R) := inferInstance
-  let E := AlgebraicClosure x.asIdeal.ResidueField
-  have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := E) H)) := hconn E
+  -- An element of the Weyl group of `T` stays in the Weyl group over `E`.
+  have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := E) H)) := ‹_›
   have hE := BialgHom.conj_mem_weylGroup_of_baseChange T.surjective (T.baseChange E).surjective
     (.refl _) (fun h ↦ by
       rw [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_tmul, one_smul]

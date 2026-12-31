@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.Defs
+public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
@@ -44,6 +44,8 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
 * `TauCeti.SplitMaximalTorus.cocharacter_baseChange` and
   `TauCeti.SplitMaximalTorus.baseChangePointsMulEquiv_corootPoints`: the cocharacter of a fixed
   coweight of `P` commutes with base change of `T`, and so does each coroot.
+* `RootPairing.Equiv.cocharacter_coroot_comp`: a homomorphism which restricts on the tori to the
+  isomorphism given by an equivalence `e` of root data matches the coroots along `e`.
 * `TauCeti.SplitMaximalTorus.corootPoints_dualNumberUnit`: the differential of a coroot on
   dual-number points, `α_i^∨(1 + ε a) = 1 + ε a H_i`.
 * `TauCeti.SplitMaximalTorus.adDerivation_mapDomain_mapValue_corootVector`: the torus `T` acts
@@ -190,6 +192,25 @@ theorem baseChangePointsMulEquiv_corootPoints {A : Type*} [CommRing A] [Algebra 
     Cocharacter.baseChangePointsMulEquiv_pointsHom]
 
 end BaseChange
+
+/-- Let `φ : G' → G` be a homomorphism which restricts on split maximal tori to the isomorphism
+`T' ≅ T` given by an equivalence `e` of root data. Then `φ` sends the coroot of `e(i)` to the coroot
+of `i`. -/
+theorem _root_.RootPairing.Equiv.cocharacter_coroot_comp {ι' Y' : Type*} [AddCommGroup Y']
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {Q : RootDatum ι' (ULift.{u} (Fin r) →₀ ℤ) Y'}
+    (e : P.Equiv Q) {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
+    {T : SplitMaximalTorus R H r} {T' : SplitMaximalTorus R L r} {f : H →ₐc[R] L}
+    (hT : T'.coordinateMap.hom.comp f = (T.reindex e.weightEquiv.toAddEquiv).coordinateMap.hom)
+    (i : ι) :
+    (T'.cocharacter Q (Q.coroot (e.indexEquiv i))).comp f = T.cocharacter P (P.coroot i) := by
+  rw [hom_reindex_coordinateMap] at hT
+  rw [cocharacter_def, cocharacter_def]
+  refine (BialgHom.cocharacter_comp_of_comp_eq _ hT _).trans ?_
+  congr 1
+  refine MonoidHom.ext fun x ↦ ?_
+  exact (LinearMap.coweightCocharacter_apply Q.toLinearMap _ _).trans <|
+    (congrArg Multiplicative.ofAdd (e.coroot'_weightEquiv i x.toAdd)).trans
+      (LinearMap.coweightCocharacter_apply P.toLinearMap _ _).symm
 
 section CorootVector
 

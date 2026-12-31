@@ -14,7 +14,6 @@ public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import Mathlib.RingTheory.Noetherian.Defs
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.SchematicDensity
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -28,23 +27,26 @@ and `Q` (`TauCeti.SplitMaximalTorus.RootGroups`). Let `e` be an isomorphism from
 file studies homomorphisms `φ : G' → G` whose restriction to `T'` is the isomorphism `T' ≅ T` which
 `e` gives.
 
-If the differential of `φ` sends the root vector `X'_{e(i)}` to `c X_i`, then
+Suppose that `P` is reduced and that the cotangent space of `G` at the identity is projective. If
+the differential of `φ` sends the root vector `X'_{e(i)}` to `c X_i`, then
 `φ(x'_{e(i)}(t)) = x_i(c t)`: a homomorphism `𝔾ₐ → G` with the weight `α_i` is determined by its
 differential, since no multiple `n α_i` with `n ≥ 2` is a weight on the Lie algebra. If `c` is a
-unit, then the relation of `SL₂` between opposite root groups gives
-`φ(x'_{-e(i)}(t)) = x_{-i}(c⁻¹ t)`.
+unit and `φ(x'_{e(i)}(t)) = x_i(c t)`, then the relation of `SL₂` between opposite root groups gives
+`φ(x'_{-e(i)}(t)) = x_{-i}(c⁻¹ t)`. This needs neither of the two conditions.
 
-So if `R → S` is injective, a homomorphism `G'_S → G_S` of this kind for which the scalars `c` at
-the simple roots are units of `R` is given over `R` on `T'` and on the root groups of the simple
-roots and their negatives. If `R` is Noetherian and `G'` is flat with connected geometric fibres,
-these subgroups are schematically dense, and the homomorphism is defined over `R`.
+Now suppose that the cotangent spaces of `G` and `G'` are both projective and that `P` has a base,
+so that it is reduced. If `R → S` is injective, a homomorphism `G'_S → G_S` of this kind for which
+the scalars `c` at the simple roots are units of `R` is given over `R` on `T'` and on the root
+groups of the simple roots and their negatives. If `R` is Noetherian and `G'` is flat with connected
+geometric fibres, then the points of these subgroups generate a schematically dense subgroup of each
+geometric fibre of `G'`, and the homomorphism is defined over `R`.
 
 Homomorphisms are written contravariantly on coordinate Hopf algebras.
 
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootHom_comp_eq_gaScale_comp`: the restriction of `φ` to the
-  root group of `e(i)`.
+  root group of `e(i)`, for `P` reduced and the cotangent space of `G` projective.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootHom_reflectionPerm_comp_eq_gaScale_comp`: the
   restriction of `φ` to the opposite root group.
 * `TauCeti.SplitMaximalTorus.RootGroups.existsUnique_map_eq_of_rootVector`: a homomorphism over `S`
@@ -71,33 +73,6 @@ variable {R : Type u} [CommRing R] {H L : CommHopfAlgCat.{u} R} [Algebra.FiniteT
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {Q : RootDatum ι' (ULift.{u} (Fin r) →₀ ℤ) Y'}
   (D : T.RootGroups P) (D' : T'.RootGroups Q) (e : P.Equiv Q)
 
-omit [Algebra.FiniteType R L] in
-/-- The coordinate map of a reindexed torus, as a map to the group algebra. -/
-private theorem hom_reindex_coordinateMap
-    (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) :
-    (T.reindex φ).coordinateMap.hom =
-      (MonoidAlgebra.mapDomainBialgHom R (AddEquiv.toMultiplicative φ).toMonoidHom).comp
-        T.coordinateMap.hom := by
-  rw [reindex_coordinateMap, CommHopfAlgCat.hom_comp,
-    SplitTorus.hom_characterCoordinateRingIso_hom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
-
-include D in
-/-- The multiples `n e(α_i)` with `n ≥ 2` are not weights on the Lie algebra of `G` for the torus
-`T` reindexed by `e`. -/
-theorem adjointWeightSpace_reindex_ofAdd_root_pow_eq_bot
-    [Module.Projective R (Bialgebra.CotangentSpace R H)] [P.IsReduced] (i : ι) {n : ℕ}
-    (hn : 2 ≤ n) : Derivation.adjointWeightSpace
-      (T.reindex e.weightEquiv.toAddEquiv).coordinateMap.hom
-        (.ofAdd (Q.root (e.indexEquiv i)) ^ n) = ⊥ := by
-  have hroot : e.weightEquiv (P.root i) = Q.root (e.indexEquiv i) := by
-    simp [RootPairing.Hom.root_weightMap_apply]
-  refine (congrArg _ (ofAdd_nsmul n (Q.root (e.indexEquiv i))).symm).trans ?_
-  refine (T.adjointWeightSpace_reindex _ _).trans
-    (Eq.trans ?_ (D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn))
-  refine congrArg _ (Eq.trans (congrArg _ ?_) (ofAdd_nsmul n (P.root i)))
-  rw [← hroot, ← map_nsmul]
-  exact e.weightEquiv.toAddEquiv.symm_apply_apply _
-
 section Hom
 
 variable {f : H →ₐc[R] L}
@@ -105,8 +80,9 @@ variable {f : H →ₐc[R] L}
 
 include hT
 
-/-- **Homomorphisms on root groups.** Let `φ : G' → G` restrict on the tori to the isomorphism given
-by `e`. If the differential of `φ` sends the root vector `X'_{e(i)}` to `c X_i`, then
+/-- **Homomorphisms on root groups.** Let `P` be reduced and let the cotangent space of `G` at the
+identity be projective. Let `φ : G' → G` restrict on the tori to the isomorphism given by `e`. If
+the differential of `φ` sends the root vector `X'_{e(i)}` to `c X_i`, then
 `φ(x'_{e(i)}(t)) = x_i(c t)`. -/
 theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSpace R H)]
     [P.IsReduced] {i : ι} {c : R}
@@ -118,7 +94,7 @@ theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSp
     simp [RootPairing.Hom.root_weightMap_apply]
   refine (hT ▸ (D'.hasConjugationWeight _).comp f).eq_of_coeff_one
     (α := Multiplicative.ofAdd (Q.root (e.indexEquiv i))) ?_ (fun n hn ↦ ?_) fun a ↦ ?_
-  · rw [hom_reindex_coordinateMap, ← hroot]
+  · rw [T.hom_reindex_coordinateMap, ← hroot]
     exact ((D.hasConjugationWeight i).gaScale_comp c).mapDomainBialgHom_comp _
   · exact D.adjointWeightSpace_reindex_ofAdd_root_pow_eq_bot e i hn
   · have h := LinearMap.congr_fun h (Bialgebra.cotangentMap R H a)
@@ -126,19 +102,6 @@ theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSp
       cotangentLinearEquiv_symm_rootVector_apply_cotangentMap,
       cotangentLinearEquiv_symm_rootVector_apply_cotangentMap, smul_eq_mul,
       ← coeff_one_gaScale] at h
-
-/-- A homomorphism which restricts on the tori to the isomorphism given by `e` sends the coroot of
-`e(i)` to the coroot of `i`. -/
-theorem cocharacter_coroot_comp (i : ι) :
-    (T'.cocharacter Q (Q.coroot (e.indexEquiv i))).comp f = T.cocharacter P (P.coroot i) := by
-  rw [hom_reindex_coordinateMap] at hT
-  rw [cocharacter_def, cocharacter_def]
-  refine (BialgHom.cocharacter_comp_of_comp_eq _ hT _).trans ?_
-  congr 1
-  refine MonoidHom.ext fun x ↦ ?_
-  exact (LinearMap.coweightCocharacter_apply Q.toLinearMap _ _).trans <|
-    (congrArg Multiplicative.ofAdd (e.coroot'_weightEquiv i x.toAdd)).trans
-      (LinearMap.coweightCocharacter_apply P.toLinearMap _ _).symm
 
 /-- **Homomorphisms on opposite root groups.** Let `φ : G' → G` restrict on the tori to the
 isomorphism given by `e`, and let `c` be a unit. If `φ(x'_{e(i)}(t)) = x_i(c t)`, then
@@ -149,7 +112,7 @@ theorem rootHom_reflectionPerm_comp_eq_gaScale_comp {i : ι} {c : Rˣ}
       (gaScale (↑c⁻¹ : R)).comp (D.rootHom (P.reflectionPerm i i)).hom := by
   have h₁ := (D'.hasOppositeRootRelation (e.indexEquiv i) (LaurentPolynomial R)).comp f
   have h₂ := (D.hasOppositeRootRelation i (LaurentPolynomial R)).gaScale_comp c
-  rw [h, cocharacter_coroot_comp e hT] at h₁
+  rw [h, e.cocharacter_coroot_comp hT] at h₁
   exact BialgHom.HasOppositeRootRelation.right_unique (a := 1) (by simpa using h₁)
     (by simpa using h₂)
 
@@ -170,11 +133,13 @@ private theorem exists_map_id_eq_rootHom_comp {S : Type u} [CommRing S] [Algebra
       (Bialgebra.TensorProduct.map (.id S S) (D'.rootHom j).hom).comp F =
         Bialgebra.TensorProduct.map (.id S S) f := by
   refine ⟨(gaScale c).comp (D.rootHom i).hom, ?_⟩
-  rw [baseChange_rootHom, baseChange_rootHom,
-    hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom,
-    hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom, BialgHom.comp_assoc,
-    ← BialgHom.comp_assoc (gaScale _), ← gaScalarTensorBialgEquiv_comp_map_gaScale,
-    BialgHom.comp_assoc, ← TauCeti.Bialgebra.TensorProduct.map_id_comp] at h
+  -- Multiplication by `c` commutes with the change of coordinates on the root group.
+  have hc : (gaScale (algebraMap R S c)).comp ((D.baseChange S).rootHom i).hom =
+      (gaScalarTensorBialgEquiv (k := R) (K := S)).toBialgHom.comp
+        (Bialgebra.TensorProduct.map (.id S S) ((gaScale c).comp (D.rootHom i).hom)) := by
+    rw [hom_baseChange_rootHom, TauCeti.Bialgebra.TensorProduct.map_id_comp, ← BialgHom.comp_assoc,
+      ← BialgHom.comp_assoc, gaScalarTensorBialgEquiv_comp_map_gaScale]
+  rw [hc, hom_baseChange_rootHom, BialgHom.comp_assoc] at h
   ext a
   exact (gaScalarTensorBialgEquiv (k := R) (K := S)).injective (DFunLike.congr_fun h a)
 
@@ -184,10 +149,11 @@ variable (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S] [IsNoetheria
 include D D' e b
 
 /-- **Descent of homomorphisms which match tori and simple root vectors.** Let `R` be Noetherian,
-let `R → S` be injective, and suppose that `G'` is flat over `R` with connected geometric fibres.
-Let `G'_S → G_S` be a homomorphism which restricts on the tori to the isomorphism given by `e`, and
-whose differential sends the root vector `X'_{e(i)}`, for every `i` in the base `b`, to a multiple
-of `X_i` by a unit of `R`. Then it is the base change of a unique homomorphism `G' → G` over `R`. -/
+let `R → S` be injective, and suppose that the cotangent spaces of `G` and `G'` at the identity are
+projective and that `G'` is flat over `R` with connected geometric fibres. Let `G'_S → G_S` be a
+homomorphism which restricts on the tori to the isomorphism given by `e`, and whose differential
+sends the root vector `X'_{e(i)}`, for every `i` in the base `b`, to a multiple of `X_i` by a unit
+of `R`. Then it is the base change of a unique homomorphism `G' → G` over `R`. -/
 theorem existsUnique_map_eq_of_rootVector
     (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
       ConnectedSpace (PrimeSpectrum (E ⊗[R] L)))
@@ -218,8 +184,7 @@ theorem existsUnique_map_eq_of_rootVector
     have : Infinite E := IsAlgClosed.instInfinite
     simpa only [simpleRootTorusSubgroup_def, range_rootPoints] using
       D'.vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot (b.map e) E
-  · rw [hom_baseChange_coordinateMap, hom_baseChange_coordinateMap,
-      BialgHom.monoidAlgebraBaseChange_def, BialgHom.monoidAlgebraBaseChange_def,
+  · simp only [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def,
       BialgHom.comp_assoc] at hT
     ext a
     exact (MonoidAlgebra.scalarTensorBialgEquiv R S).injective (DFunLike.congr_fun hT a)

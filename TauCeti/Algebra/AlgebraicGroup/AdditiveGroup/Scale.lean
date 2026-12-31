@@ -26,8 +26,12 @@ conjugation. If `x` and `y` satisfy the relation of `SL₂`, then so do `a ↦ x
 
 ## Main results
 
+* `TauCeti.AdditiveGroup.gaScale_one` and `TauCeti.AdditiveGroup.gaScale_comp_gaScale`: the identity
+  and composites.
 * `TauCeti.AdditiveGroup.mapDomain_gaScale`: on points it is multiplication by `c`.
-* `TauCeti.AdditiveGroup.coeff_one_gaScale`: its differential is multiplication by `c`.
+* `TauCeti.AdditiveGroup.coeff_gaScale`: it multiplies the coefficient of `xⁿ` by `cⁿ`. For `n = 1`
+  this says that its differential is multiplication by `c`
+  (`TauCeti.AdditiveGroup.coeff_one_gaScale`).
 * `TauCeti.AdditiveGroup.gaScalarTensorBialgEquiv_comp_map_gaScale`: compatibility with base change.
 * `BialgHom.HasConjugationWeight.gaScale_comp`: rescaling preserves the conjugation weight.
 * `BialgHom.HasOppositeRootRelation.gaScale_comp`: rescaling two opposite root groups by inverse
@@ -45,8 +49,6 @@ open scoped TensorProduct
 
 namespace TauCeti.AdditiveGroup
 
-section CommSemiring
-
 variable {R : Type*} [CommSemiring R]
 
 /-- Multiplication by `c` on `𝔾ₐ`, on coordinate rings. -/
@@ -58,7 +60,19 @@ noncomputable def gaScale (c : R) : SymmetricAlgebra R R →ₐc[R] SymmetricAlg
 theorem gaScale_ι (c r : R) : gaScale c (ι R R r) = ι R R (c * r) := by
   rw [gaScale, ofPrimitiveElem_ι, ← map_smul, smul_eq_mul, mul_comm]
 
-/-- **On points, `gaScale c` is multiplication by `c`.** -/
+/-- Multiplication by `1` is the identity. -/
+@[simp]
+theorem gaScale_one : gaScale (1 : R) = BialgHom.id R (SymmetricAlgebra R R) :=
+  BialgHom.coe_toAlgHom_injective <| algHom_ext <| LinearMap.ext_ring <| by simp
+
+/-- The composite of the multiplications by `c` and `d` is multiplication by `c * d`. -/
+@[simp]
+theorem gaScale_comp_gaScale (c d : R) : (gaScale c).comp (gaScale d) = gaScale (c * d) :=
+  BialgHom.coe_toAlgHom_injective <| algHom_ext <| LinearMap.ext_ring <| by simp
+
+/-- **On points, `gaScale c` is multiplication by `c`.** The priority is high so that `simp` applies
+this before it writes the point as a composite of algebra maps. -/
+@[simp high]
 theorem mapDomain_gaScale {A : Type*} [CommSemiring A] [Algebra R A] (c : R) (a : A) :
     (gaScale c).mapDomain ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) =
       (gaPointsMulEquiv (R := R)).symm (.ofAdd (algebraMap R A c * a)) := by
@@ -77,22 +91,23 @@ theorem gaScalarTensorBialgEquiv_comp_map_gaScale (S : Type*) [CommSemiring S] [
   ext
   simp
 
-end CommSemiring
+/-- Multiplication by `c` on `𝔾ₐ` multiplies the coefficient of `xⁿ` in a function by `cⁿ`. -/
+@[simp]
+theorem coeff_gaScale (c : R) (n : ℕ) (f : SymmetricAlgebra R R) :
+    coeff R n (gaScale c f) = c ^ n * coeff R n f := by
+  suffices coeff R n ∘ₗ (gaScale c : SymmetricAlgebra R R →ₗ[R] SymmetricAlgebra R R) =
+    c ^ n • coeff R n from LinearMap.congr_fun this f
+  refine (monomialBasis R).ext fun m ↦ ?_
+  have hc : ι R R c = c • ι R R 1 := by rw [← map_smul, smul_eq_mul, mul_one]
+  rw [LinearMap.comp_apply, BialgHom.coe_toLinearMap, LinearMap.smul_apply, monomialBasis_apply,
+    map_pow, gaScale_ι, mul_one, hc, smul_pow, map_smul, coeff_pow]
+  obtain rfl | h := eq_or_ne m n <;> simp [*]
 
 /-- **The differential of `gaScale c` is multiplication by `c`**: it multiplies the linear
 coefficient of a function by `c`. -/
-@[simp]
-theorem coeff_one_gaScale {R : Type*} [CommRing R] (c : R) (f : SymmetricAlgebra R R) :
+theorem coeff_one_gaScale (c : R) (f : SymmetricAlgebra R R) :
     coeff R 1 (gaScale c f) = c * coeff R 1 f := by
-  suffices coeff R 1 ∘ₗ (gaScale c : SymmetricAlgebra R R →ₗ[R] SymmetricAlgebra R R) =
-    c • coeff R 1 from LinearMap.congr_fun this f
-  refine (monomialBasis R).ext fun n ↦ ?_
-  have hn : gaScale c (monomialBasis R n) = c ^ n • monomialBasis R n := by
-    have hc : ι R R c = c • ι R R 1 := by rw [← map_smul, smul_eq_mul, mul_one]
-    rw [monomialBasis_apply, map_pow, gaScale_ι, mul_one, hc, smul_pow]
-  rw [LinearMap.comp_apply, BialgHom.coe_toLinearMap, hn, map_smul, LinearMap.smul_apply,
-    monomialBasis_apply, coeff_pow]
-  obtain rfl | h := eq_or_ne n 1 <;> simp [*]
+  rw [coeff_gaScale, pow_one]
 
 end TauCeti.AdditiveGroup
 

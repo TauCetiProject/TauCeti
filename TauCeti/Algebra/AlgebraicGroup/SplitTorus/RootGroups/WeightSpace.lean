@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
@@ -50,6 +51,8 @@ central subgroup of `G` is contained in `T`.
   the nontrivial weights are exactly the roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_ofAdd_root_pow_eq_bot`: if `P` is
   reduced, then `n α_i` with `n ≥ 2` is not a weight.
+  `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_reindex_ofAdd_root_pow_eq_bot` states
+  this for the torus reindexed by an equivalence of root data.
 * `TauCeti.SplitMaximalTorus.RootGroups.definingIdeal_le_of_isCentral`: closed central subgroups of
   a smooth connected group over a field are contained in `T`.
 
@@ -230,5 +233,23 @@ theorem adjointWeightSpace_ofAdd_root_pow_eq_bot [P.IsReduced] (i : ι) {n : ℕ
     (Derivation.mem_nontrivialAdjointWeights.mpr ⟨hne, h⟩)
   rw [← ofAdd_nsmul] at hj
   exact P.nsmul_notMem_range_root (n := n) (i := i) ⟨j, Multiplicative.ofAdd.injective hj⟩
+
+include D in
+/-- If the root datum `P` of a system of root groups is reduced and `e` is an equivalence from `P`
+to `Q`, then the multiples `n e(α_i)` with `n ≥ 2` are not weights on `Lie G` of the torus `T`
+reindexed by `e`. -/
+theorem adjointWeightSpace_reindex_ofAdd_root_pow_eq_bot [P.IsReduced] {ι' Y' : Type*}
+    [AddCommGroup Y'] {Q : RootDatum ι' (ULift.{u} (Fin r) →₀ ℤ) Y'} (e : P.Equiv Q) (i : ι)
+    {n : ℕ} (hn : 2 ≤ n) :
+    Derivation.adjointWeightSpace (T.reindex e.weightEquiv.toAddEquiv).coordinateMap.hom
+      (.ofAdd (Q.root (e.indexEquiv i)) ^ n) = ⊥ := by
+  have h := (Derivation.adjointWeightSpace_domCongr
+    (AddEquiv.toMultiplicative e.weightEquiv.toAddEquiv) T.coordinateMap.hom
+    (.ofAdd (P.root i) ^ n)).trans (D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn)
+  have hroot : AddEquiv.toMultiplicative e.weightEquiv.toAddEquiv (.ofAdd (P.root i)) =
+      .ofAdd (Q.root (e.indexEquiv i)) := by
+    simp [RootPairing.Hom.root_weightMap_apply]
+  rwa [map_pow, hroot, MonoidAlgebra.domCongrBialgEquiv_toBialgHom,
+    ← hom_reindex_coordinateMap] at h
 
 end TauCeti.SplitMaximalTorus.RootGroups

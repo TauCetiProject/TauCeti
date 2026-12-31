@@ -14,6 +14,7 @@ import Mathlib.Algebra.Category.CommAlgCat.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.Bialgebra.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Flat.LocalCriterion
 
 /-!
@@ -171,17 +172,6 @@ section Hom
 
 variable {S B : Type*} [CommRing S] [Algebra R S]
 
-/-- The value of the image of a point `γ` under `f`, over `S ⊗ A`. -/
-private theorem ofConv_mapDomain_pointsLTensor [Semiring B] [Bialgebra S B]
-    (f : B →ₐc[S] S ⊗[R] H) {A : Type*} [CommRing A] [Algebra R A] (γ : WithConv (H →ₐ[R] A))
-    (b : B) : (f.mapDomain (AlgHom.pointsLTensor S γ)).ofConv b =
-      γ.ofConv.toLinearMap.lTensor S (f b) := by
-  rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, AlgHom.ofConv_pointsLTensor,
-    BialgHom.coe_toAlgHom]
-  induction f b with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul s a => simp
-
 /-- **Homomorphisms are determined on flat subgroups that are dense in the geometric fibres.** Let
 `G` be a flat affine group over a Noetherian ring `R`, and let `π : D → G` and `xᵢ : Kᵢ → G` be
 homomorphisms from flat affine groups over `R`. Suppose that for every algebraically closed field
@@ -221,8 +211,8 @@ theorem bialgHom_ext_baseChange_of_vanishingIdeal_eq_bot [IsNoetherianRing R] [M
   · rw [hP] at hγ ⊢
     rw [AlgHom.pointsLTensor_mapValue, BialgHom.mapDomain_mapValue_apply,
       BialgHom.mapDomain_mapValue_apply, hγ]
-  · rw [map_sub, sub_eq_zero, ← ofConv_mapDomain_pointsLTensor, ← ofConv_mapDomain_pointsLTensor,
-      hP.mp hγ]
+  · rw [map_sub, sub_eq_zero, ← BialgHom.ofConv_mapDomain_pointsLTensor,
+      ← BialgHom.ofConv_mapDomain_pointsLTensor, hP.mp hγ]
 
 /-- **Homomorphisms extend if they extend on flat subgroups that are dense in the geometric
 fibres.** Let `G` be a flat affine group over a Noetherian ring `R`, and let `π : D → G` and
@@ -275,17 +265,14 @@ theorem existsUnique_map_eq_of_vanishingIdeal_eq_bot [IsNoetherianRing R] [Modul
         rw [AlgHom.pointsLTensor_mapValue, AlgHom.pointsLTensor_mapValue,
           BialgHom.mapDomain_mapValue_apply, hδ]
       · obtain ⟨δ, hδ⟩ := hP.mp hγ
-        rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
-          ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply,
-          ← ofConv_mapDomain_pointsLTensor, ← hδ]
+        rw [LinearMap.lTensor_rTensor_comm, ← BialgHom.ofConv_mapDomain_pointsLTensor, ← hδ]
         have hq1 : q 1 = 0 := by simpa using hq.apply_apply_eq_zero (1 : R)
         simp [hq1]
     obtain ⟨z, hz⟩ := (rTensor_exact H hq (Submodule.mkQ_surjective _) _).mp h0
-    refine ⟨TensorProduct.lid R H z, hz.symm.trans ?_⟩
-    clear hz
-    induction z with
-    | add y z hy hz => simp only [map_add, TensorProduct.tmul_add, hy, hz]
-    | tmul s a => simp [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+    have h1 := LinearMap.congr_fun (TensorProduct.mk_one_eq_rTensor_comp_lid_symm (R := R) H S)
+      (TensorProduct.lid R H z)
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, hz] at h1
+    exact ⟨_, h1.symm⟩
   obtain ⟨f, hf, huniq⟩ := BialgHom.existsUnique_one_tmul_eq_of_adjoin_eq_top hS
     (s := Set.univ) (Algebra.adjoin_univ R B) F fun b _ ↦ hF b
   refine ⟨f, ?_, fun g hg ↦ huniq g fun b ↦ by simp [← hg]⟩

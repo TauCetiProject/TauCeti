@@ -89,40 +89,12 @@ private theorem dualCotangentMap_rootVector_eq_of_comapOfIso_eq {P : Pinning R L
 
 variable [IsNoetherianRing R]
 
-/-- **Uniqueness of isomorphisms of pinned groups, in every characteristic.** Let `P` be a pinning
-of `Spec L` over a Noetherian ring with connected spectrum, such that the torus of `P` has a system
-of root groups for a root datum with a base of simple roots of `P`. Then an isomorphism of a group
-`Spec H` with `Spec L` is determined by the pinning of `Spec H` which it gives by transport. So for
-every pinning `P'` of `Spec H` there is at most one isomorphism `e` with `P.comapOfIso e = P'`.
-
-If the positive roots of `P` are those of the base `b`, then `hb` holds by
-`TauCeti.SplitMaximalTorus.RootGroups.isSimpleRoot_root_iff`. -/
-theorem comapOfIso_injective_of_rootGroups (P : Pinning R L r)
-    {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
-    (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i)) :
-    Function.Injective fun e : H ≅ L ↦ P.comapOfIso e := fun e f h ↦ by
-  dsimp only at h
-  have := Algebra.Smooth.flat R L
-  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
-  have := b.isReduced
-  ext1
-  refine CommHopfAlgCat.hom_ext (D.bialgHom_ext_of_rootVector b
-    (fun E _ _ _ ↦ P.reductive.connectedSpace_baseChange E) ?_ (fun i hi ↦ ?_) fun i _ n hn ↦ ?_)
-  · simpa only [comapOfIso_torus, SplitMaximalTorus.hom_comapOfIso_coordinateMap,
-      CommHopfAlgCat.coe_ofIso] using
-        congrArg (fun Q : Pinning R H r ↦ Q.torus.coordinateMap.hom) h
-  · exact dualCotangentMap_rootVector_eq_of_comapOfIso_eq rfl D (hb i hi) h
-  · rw [← CommHopfAlgCat.coe_ofIso, ← Derivation.map_dualCotangentMap_adjointWeightSpace,
-      D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn, Submodule.map_bot]
-
 omit [Algebra.Smooth R H] in
 /-- **Uniqueness of isomorphisms of pinned groups after base change.** Let `P` be a pinning of
-`Spec L` over the Noetherian ring `R` as in `TauCeti.Pinning.comapOfIso_injective_of_rootGroups`,
-and let `S` be an `R`-algebra with connected spectrum. An isomorphism of a group over `S` with the
-base change of `Spec L` is determined by the pinning which it gives by transport. The ring `S` need
-not be Noetherian. -/
+`Spec L` over a Noetherian ring `R` with connected spectrum, such that the torus of `P` has a system
+of root groups for a root datum with a base of simple roots of `P`. Let `S` be an `R`-algebra with
+connected spectrum. An isomorphism of a group over `S` with the base change of `Spec L` is
+determined by the pinning which it gives by transport. The ring `S` need not be Noetherian. -/
 theorem baseChange_comapOfIso_injective_of_rootGroups (P : Pinning R L r)
     {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
     (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i))
@@ -148,6 +120,26 @@ theorem baseChange_comapOfIso_injective_of_rootGroups (P : Pinning R L r)
       (CommHopfAlgCat.coe_ofIso e).symm)).trans ?_
     rw [← Derivation.map_dualCotangentMap_adjointWeightSpace,
       (D.baseChange S).adjointWeightSpace_ofAdd_root_pow_eq_bot i hn, Submodule.map_bot]
+
+/-- **Uniqueness of isomorphisms of pinned groups, in every characteristic.** Let `P` be a pinning
+of `Spec L` over a Noetherian ring with connected spectrum, such that the torus of `P` has a system
+of root groups for a root datum with a base of simple roots of `P`. Then an isomorphism of a group
+`Spec H` with `Spec L` is determined by the pinning of `Spec H` which it gives by transport. So for
+every pinning `P'` of `Spec H` there is at most one isomorphism `e` with `P.comapOfIso e = P'`.
+
+If the positive roots of `P` are those of the base `b`, then `hb` holds by
+`TauCeti.SplitMaximalTorus.RootGroups.isSimpleRoot_root_iff`. -/
+theorem comapOfIso_injective_of_rootGroups (P : Pinning R L r)
+    {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
+    (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i)) :
+    Function.Injective fun e : H ≅ L ↦ P.comapOfIso e := fun e f h ↦ by
+  -- This is the case `S = R` of the base-changed statement, read through `L ≅ R ⊗[R] L`.
+  have key (g : H ≅ L) : (P.baseChange R).comapOfIso (g ≪≫ L.baseChangeSelfIso.symm) =
+      P.comapOfIso g := by
+    rw [← comapOfIso_comapOfIso, comapOfIso_baseChange_self]
+  have := P.baseChange_comapOfIso_injective_of_rootGroups D b hb R
+    ((key e).trans (h.trans (key f).symm))
+  simpa using congrArg (· ≪≫ L.baseChangeSelfIso) this
 
 /-- **An automorphism of a reductive group which preserves a pinning is the identity**, in every
 characteristic. The hypotheses are those of

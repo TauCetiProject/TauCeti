@@ -63,8 +63,10 @@ matches the Weyl groups of the tori.
   (`TauCeti.SplitMaximalTorus.RootModel.exists_equiv_map_eq_of_comapOfIso_eq_reindex`).
 * `TauCeti.SplitMaximalTorus.RootModel.exists_equiv_map_eq_of_pinning_comapOfIso_eq_reindex`: an
   isomorphism of pinned groups induces an isomorphism of based root data.
-* `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_injective`: over a domain of characteristic zero
-  a pinned automorphism is determined by its based automorphism.
+* `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_injective_of_characterAction_injective`: if a
+  pinned automorphism is determined by its action on the characters of the torus, then it is
+  determined by its based automorphism. This applies over a domain of characteristic zero
+  (`TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_injective`).
 * `TauCeti.SplitMaximalTorus.RootModel.exists_pinnedAutHom_eq_iff`: a based automorphism `δ` comes
   from a pinned automorphism exactly when some isomorphism transports the pinning to its reindexing
   by `δ`.
@@ -391,6 +393,14 @@ theorem characterEquiv_pinnedAutHom_smul (σ : p.pinnedAut) (x : X) :
       (p.characterAction σ).toAdd (M.characterEquiv x) :=
   (M.exists_basedAut σ).choose_spec x
 
+/-- If a pinned automorphism is determined by its action on the characters of the torus, then it is
+determined by its based automorphism. -/
+theorem pinnedAutHom_injective_of_characterAction_injective
+    (h : Function.Injective p.characterAction) : Function.Injective M.pinnedAutHom :=
+  fun σ τ hστ ↦ h <| Multiplicative.toAdd.injective <| AddEquiv.ext fun α ↦ by
+    obtain ⟨x, rfl⟩ := M.characterEquiv.surjective α
+    rw [← characterEquiv_pinnedAutHom_smul, ← characterEquiv_pinnedAutHom_smul, hστ]
+
 /-- The differential of a pinned automorphism permutes the simple root vectors as the inverse of its
 based automorphism permutes the simple roots. -/
 @[simp↓]
@@ -431,10 +441,8 @@ theorem pinnedAutHom_injective {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y
     [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{u} R}
     [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base}
     {p : Pinning R H r} (M : p.torus.RootModel p.borel b) :
-    Function.Injective M.pinnedAutHom := fun σ τ h ↦ p.characterAction_injective <| by
-  refine Multiplicative.toAdd.injective (AddEquiv.ext fun α ↦ ?_)
-  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective α
-  rw [← characterEquiv_pinnedAutHom_smul, ← characterEquiv_pinnedAutHom_smul, h]
+    Function.Injective M.pinnedAutHom :=
+  M.pinnedAutHom_injective_of_characterAction_injective p.characterAction_injective
 
 section PinnedAut
 

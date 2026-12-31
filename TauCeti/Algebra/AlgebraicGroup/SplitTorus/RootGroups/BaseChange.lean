@@ -32,7 +32,9 @@ root vector of `G_S` for a root is the scalar extension of the root vector of `G
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootGroups.baseChange_rootPoints`: its root groups on points.
+* `TauCeti.SplitMaximalTorus.RootGroups.hom_baseChange_rootHom` and
+  `TauCeti.SplitMaximalTorus.RootGroups.baseChange_rootPoints`: its root groups on coordinate rings
+  and on points.
 * `TauCeti.SplitMaximalTorus.RootGroups.coe_baseChange_rootSpaceEquiv_apply`: its trivializations of
   the root spaces.
 
@@ -95,6 +97,13 @@ theorem baseChange_rootHom (i : ι) :
       (coordinateHopfAlgebraBaseChangeIso R S).hom :=
   (rfl)
 
+/-- The root groups of the base change as homomorphisms of bialgebras: the scalar extension of
+`x_i`, followed by the identification of the coordinate rings of `𝔾ₐ` over the new ring. -/
+theorem hom_baseChange_rootHom (i : ι) :
+    ((D.baseChange S).rootHom i).hom = (gaScalarTensorBialgEquiv (k := R) (K := S)).toBialgHom.comp
+      (Bialgebra.TensorProduct.map (.id S S) (D.rootHom i).hom) := by
+  rw [baseChange_rootHom, hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
+
 /-- **The root groups of the base change on points.** For an `S`-algebra `A`, the root group of
 `G_S` sends `a : A` to the point `x_i(a)` of `G`, under the identification of the `A`-points of `G`
 and of `G_S`. -/
@@ -103,8 +112,7 @@ theorem baseChange_rootPoints {A : Type*} [CommRing A] [Algebra R A] [Algebra S 
     (D.baseChange S).rootPoints i a =
       AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (D.rootPoints i a) := by
   obtain ⟨a, rfl⟩ := Multiplicative.ofAdd.surjective a
-  rw [rootPoints_ofAdd, rootPoints_ofAdd, baseChange_rootHom,
-    hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
+  rw [rootPoints_ofAdd, rootPoints_ofAdd, hom_baseChange_rootHom]
   exact BialgHom.mapDomain_gaPointsMulEquiv_symm_baseChange (D.rootHom i).hom a
 
 /-- **The root vectors of the base change.** The trivialization of the root space of `α_i` for `G_S`
