@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoria
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
-import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
 import TauCeti.GroupTheory.GroupExtension.Of.Surjective
@@ -44,6 +43,7 @@ fundamental classes of a class formation satisfy, and transfer homomorphisms are
 * `GroupExtension.IsTransferHom.map_eq_prod_smul`: on the kernel it is the norm.
 * `GroupExtension.IsTransferHom.id`, `GroupExtension.IsTransferHom.comp`: the identity is a transfer
   homomorphism, and transitivity, for `q` surjective.
+* `GroupExtension.IsTransferHom.of_injective`: restriction to subgroups of the quotients.
 
 ## References
 
@@ -222,6 +222,51 @@ theorem map_transfer [Finite G] [Finite Q] (h : S.IsTransferHom T q i φ)
   have key := (hT.comp h hq).map_eq_transfer ⟨e, by simp⟩ (T.transfer (φ e)) rfl
   rwa [transfer_restrict_of_eq_top (by ext; simp)] at key
 
+/-- **Restriction of transfer homomorphisms to subgroups of the quotients.** Let `ρ` and `ρ'` be
+morphisms from extensions `S₁` and `T₁` to `S` and `T` that are the identity on the kernels and lie
+over injective homomorphisms `p : G₁ →* G` and `p' : Q₁ →* Q`. Let `q₁ : G₁ →* Q₁` be the
+restriction of `q : G →* Q`, that is `p' ∘ q₁ = q ∘ p`, and suppose that the image of `p` contains
+the kernel of `q`. If a transfer homomorphism `φ` from `S` to `T` over `q` restricts to `φ₁`, that
+is `ρ' ∘ φ₁ = φ ∘ ρ`, then `φ₁` is a transfer homomorphism from `S₁` to `T₁` over `q₁`. -/
+theorem of_injective {E₁ G₁ E₁' Q₁ : Type*} [Group E₁] [Group G₁] [Group E₁'] [Group Q₁]
+    {S₁ : GroupExtension M E₁ G₁} {T₁ : GroupExtension A E₁' Q₁} {q₁ : G₁ →* Q₁} [Finite q₁.ker]
+    {φ₁ : E₁ →* E₁'} (h : S.IsTransferHom T q i φ)
+    {p : G₁ →* G} {p' : Q₁ →* Q} {ρ : E₁ →* E} {ρ' : E₁' →* E'}
+    (hp : Function.Injective p) (hp' : Function.Injective p') (hker : q.ker ≤ p.range)
+    (hq : p'.comp q₁ = q.comp p) (hinl : ρ.comp S₁.inl = S.inl)
+    (hright : S.rightHom.comp ρ = p.comp S₁.rightHom) (hinl' : ρ'.comp T₁.inl = T.inl)
+    (hright' : T.rightHom.comp ρ' = p'.comp T₁.rightHom) (hφ : ρ'.comp φ₁ = φ.comp ρ) :
+    S₁.IsTransferHom T₁ q₁ i φ₁ := by
+  have hmem (g : G₁) : p g ∈ q.ker ↔ g ∈ q₁.ker := by
+    rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← MonoidHom.comp_apply, ← hq, MonoidHom.comp_apply,
+      map_eq_one_iff p' hp']
+  have hright_apply (e : E₁) : S.rightHom (ρ e) = p (S₁.rightHom e) := DFunLike.congr_fun hright e
+  refine ⟨MonoidHom.ext fun e ↦ hp' ?_, fun x a ha ↦ ?_⟩
+  · calc p' (T₁.rightHom (φ₁ e)) = T.rightHom (φ (ρ e)) := by
+          rw [← MonoidHom.comp_apply φ, ← hφ, ← MonoidHom.comp_apply p', ← hright',
+            MonoidHom.comp_apply, MonoidHom.comp_apply]
+      _ = p' (q₁ (S₁.rightHom e)) := by
+          rw [h.rightHom_apply, hright_apply, ← MonoidHom.comp_apply p', hq, MonoidHom.comp_apply]
+  · -- the restriction of `ρ` to the inverse images of the two kernels
+    let ρ₀ : q₁.ker.comap S₁.rightHom →* q.ker.comap S.rightHom :=
+      ρ.restrict fun e he ↦ Subgroup.mem_comap.2 <| by
+        rw [hright_apply]
+        exact (hmem _).2 he
+    let p₀ : q₁.ker →* q.ker := p.restrict fun g hg ↦ (hmem g).2 hg
+    have hp₀ : Function.Bijective p₀ := by
+      refine ⟨fun g g' hg ↦ Subtype.ext (hp (congrArg Subtype.val hg)), fun g ↦ ?_⟩
+      obtain ⟨g', hg'⟩ := hker g.property
+      exact ⟨⟨g', (hmem g').1 (hg' ▸ g.property)⟩, Subtype.ext hg'⟩
+    refine (h.map_eq_transfer (ρ₀ x) a ?_).trans
+      (transfer_apply_of_bijective hp₀ (MonoidHom.ext fun m ↦ Subtype.ext ?_)
+        (MonoidHom.ext fun e ↦ Subtype.ext ?_) x)
+    · refine (DFunLike.congr_fun hφ (x : E₁)).symm.trans ?_
+      rw [MonoidHom.comp_apply, ha, ← MonoidHom.comp_apply, hinl']
+    · exact (congrArg ρ (restrict_inl S₁ _ m)).trans
+        ((DFunLike.congr_fun hinl m).trans (restrict_inl S _ m).symm)
+    · exact (restrict_rightHom S _ _).trans
+        ((hright_apply e).trans (congrArg p (restrict_rightHom S₁ _ e).symm))
+
 end IsTransferHom
 
 end Basic
@@ -246,45 +291,16 @@ private theorem map_cohomologyClass_mapFactorSet
       Nat.card q.ker • (factorSet σ hσ hS).cohomologyClass := by
   have := Fintype.ofFinite q.ker
   set β := s.mapFactorSet hs f hf
-  let Φ := s.toMapFactorSetHom hs f hf
-  -- the action of `G` on `A` through `q`, for which `i` is equivariant
-  let _ : MulDistribMulAction G A := .compHom A q
-  let i' : A →*[G] M := { i with map_smul' := hi }
-  let γ : FactorSet G M := (β.comap q fun _ _ ↦ rfl).map i'
-  have hγ (p : G × G) : γ p = i (f (factorSetFun s (q p.1, q p.2))) :=
-    (FactorSet.map_apply _ _ _).trans <| congrArg i <|
-      (FactorSet.comap_apply _ _ _ _).trans (s.mapFactorSet_apply hs f hf _)
-  have hright (e : E) : (Φ e).right = q (S.rightHom e) := by
-    simp [Φ, hS'r]
-  have hΦ (x : q.ker.comap S.rightHom) : Φ x = FactorSet.inl _ (f x) := by
-    simpa [hS'l] using s.toMapFactorSetHom_inl hs f hf x
-  let ψ : E →* γ.Extension := MonoidHom.mk' (fun e ↦ ⟨i (Φ e).left, S.rightHom e⟩) fun e e' ↦ by
-    ext
-    · simp [FactorSet.Extension.mul_left, hright, hi, hγ]
-    · simp
-  let ν : M →*[G] M :=
-    { (S.restrict q.ker).transfer.comp (S.restrict q.ker).inl with
-      map_smul' := fun g m ↦ by
-        obtain ⟨e, rfl⟩ := S.rightHom_surjective g
-        have := hS.transfer_restrict_conjNormal q.ker e ((S.restrict q.ker).inl m)
-        rwa [conjNormal_restrict_inl, inducesAction_iff.1 hS] at this }
-  -- `ν` is the norm of `ker q` on `M`, and `ψ` extends it to a homomorphism into the extension of
-  -- `G` defined by the inflation `γ` of `β`.
-  have key := (exists_hom_iff_map_cohomologyClass_eq ν σ γ.canonicalSection hσ
-    γ.canonicalSection_one hS γ.inducesAction_groupExtension).1 ⟨ψ, by
-      ext m
-      · have := hΦ ((S.restrict q.ker).inl m)
-        rw [restrict_inl] at this
-        simp [ψ, ν, this, hif]
-      · simp [ψ], by ext; simp [ψ]⟩
-  rw [groupCohomology.map_toRepHom_two_eq_card_nsmul q.ker ν
-    (hS.restrict q.ker).transfer_inl,
-    cohomologyClass_factorSet_groupExtension, FactorSet.cohomologyClass_map,
-    FactorSet.cohomologyClass_comap, ← ModuleCat.comp_apply, ← groupCohomology.map_comp] at key
-  rw [key]
-  exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr (by simp)
-    (congrArg (·.hom.toLinearMap)
-      (Rep.mapOfMulDistribMulAction_eq_comp q (fun _ _ ↦ rfl) i')) 2)) _
+  rw [← cohomologyClass_factorSet_groupExtension β β.canonicalSection β.canonicalSection_one]
+  -- the homomorphism `E →* β.Extension` over `q` is `f` on the kernel of `E → Q`, hence the norm
+  -- on `M`
+  refine map_cohomologyClass_factorSet_eq_natCard_nsmul q (f.comp (S.restrict q.ker).inl) i hi
+    (fun m ↦ (hif _).trans ((hS.restrict q.ker).transfer_inl m)) (s.toMapFactorSetHom hs f hf)
+    (MonoidHom.ext fun m ↦ ?_) (MonoidHom.ext fun e ↦ by simp [β, hS'r]) hS
+    β.inducesAction_groupExtension σ hσ _ _
+  have := s.toMapFactorSetHom_inl hs f hf ((S.restrict q.ker).inl m)
+  rw [hS'l, Subgroup.subtype_apply, restrict_inl] at this
+  simpa [β] using this
 
 variable {q i}
 

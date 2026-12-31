@@ -25,9 +25,10 @@ simple root vector to the simple root vector with the index prescribed by `φ`.
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.adjointWeightSpace_reindex`,
+  `TauCeti.SplitMaximalTorus.mem_nontrivialAdjointWeights_reindex_iff`,
   `TauCeti.SplitMaximalTorus.isPositiveRoot_reindex_iff` and
-  `TauCeti.SplitMaximalTorus.isSimpleRoot_reindex_iff`: the root spaces, the positive roots and the
-  simple roots of a reparametrized split maximal torus.
+  `TauCeti.SplitMaximalTorus.isSimpleRoot_reindex_iff`: the root spaces, the roots, the positive
+  roots and the simple roots of a reparametrized split maximal torus.
 * `TauCeti.Pinning.reindex`: the reindexed pinning, with `TauCeti.Pinning.reindex_rootVector`.
 * `TauCeti.Pinning.reindex_refl` and `TauCeti.Pinning.reindex_reindex`: the action laws.
 * `TauCeti.Pinning.reindex_injective`: distinct lattice automorphisms give distinct pinnings.
@@ -80,23 +81,27 @@ theorem adjointWeightSpace_reindex (α : ULift.{u} (Fin r) →₀ ℤ) :
     SplitTorus.hom_characterCoordinateRingIso_hom]
   exact h
 
+/-- The nontrivial adjoint weights of the reparametrized torus are the images under `φ` of the
+original ones. -/
+@[simp↓]
+theorem mem_nontrivialAdjointWeights_reindex_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
+    Multiplicative.ofAdd α ∈
+        Derivation.nontrivialAdjointWeights (T.reindex φ).coordinateMap.hom ↔
+      Multiplicative.ofAdd (φ.symm α) ∈
+        Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
+  have hα : Multiplicative.ofAdd α = 1 ↔ Multiplicative.ofAdd (φ.symm α) = 1 := by
+    rw [ofAdd_eq_one, ofAdd_eq_one, EmbeddingLike.map_eq_zero_iff]
+  exact Derivation.mem_nontrivialAdjointWeights.trans
+    ((and_congr (not_congr hα) (not_congr (Eq.congr_left (T.adjointWeightSpace_reindex φ α)))).trans
+      Derivation.mem_nontrivialAdjointWeights.symm)
+
 /-- The positive roots of the reparametrized torus are the images under `φ` of the original
 positive roots. -/
 @[simp]
 theorem isPositiveRoot_reindex_iff (B : HopfIdeal R H) (α : ULift.{u} (Fin r) →₀ ℤ) :
     (T.reindex φ).IsPositiveRoot B α ↔ T.IsPositiveRoot B (φ.symm α) := by
-  have hW := T.adjointWeightSpace_reindex φ α
-  have hα : Multiplicative.ofAdd α = 1 ↔ Multiplicative.ofAdd (φ.symm α) = 1 := by
-    rw [ofAdd_eq_one, ofAdd_eq_one, EmbeddingLike.map_eq_zero_iff]
-  have hroot : Multiplicative.ofAdd α ∈
-        Derivation.nontrivialAdjointWeights (T.reindex φ).coordinateMap.hom ↔
-      Multiplicative.ofAdd (φ.symm α) ∈
-        Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
-    Derivation.mem_nontrivialAdjointWeights.trans
-      ((and_congr (not_congr hα) (not_congr (Eq.congr_left hW))).trans
-        Derivation.mem_nontrivialAdjointWeights.symm)
-  rw [isPositiveRoot_iff, isPositiveRoot_iff, hW]
-  exact and_congr_left fun _ ↦ hroot
+  rw [isPositiveRoot_iff, isPositiveRoot_iff, T.adjointWeightSpace_reindex φ α]
+  exact and_congr_left fun _ ↦ T.mem_nontrivialAdjointWeights_reindex_iff φ α
 
 /-- The simple roots of the reparametrized torus are the images under `φ` of the original simple
 roots. -/
@@ -265,9 +270,9 @@ theorem reindex_rescale (c : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ) :
       rw [reindex_rootVector, rescale_rootVector, rescale_rootVector, reindex_rootVector,
         Function.comp_apply]
 
-/-- **Reindexing commutes with base change** along an injective map `R → S` to a ring with
+/-- **Reindexing commutes with base change** along any map `R → S` to a ring with
 connected spectrum. -/
-theorem baseChange_reindex (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S]
+theorem baseChange_reindex (S : Type u) [CommRing S] [Algebra R S]
     [ConnectedSpace (PrimeSpectrum S)] :
     (P.reindex φ).baseChange S = (P.baseChange S).reindex φ :=
   ext_rootVector

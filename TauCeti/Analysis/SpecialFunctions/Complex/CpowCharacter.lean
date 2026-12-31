@@ -84,6 +84,14 @@ theorem _root_.MonoidHom.cpowCharacter_neg (f : G →* ℝ≥0ˣ) (hf : Continuo
   apply eq_inv_of_mul_eq_one_left
   rw [← MonoidHom.cpowCharacter_add, neg_add_cancel, MonoidHom.cpowCharacter_zero]
 
+/-- A natural multiple of the exponent gives a power of the character. -/
+@[simp]
+theorem _root_.MonoidHom.cpowCharacter_natCast_mul (f : G →* ℝ≥0ˣ) (hf : Continuous f) (n : ℕ)
+    (s : ℂ) : f.cpowCharacter hf (n * s) = f.cpowCharacter hf s ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Nat.cast_succ, add_one_mul, MonoidHom.cpowCharacter_add, ih, pow_succ]
+
 /-- For a surjective homomorphism `f` to the positive real numbers, the character `x ↦ (f x) ^ s`
 has finite image only for `s = 0`, when it is trivial. -/
 theorem _root_.MonoidHom.finite_range_cpowCharacter_iff (f : G →* ℝ≥0ˣ) (hf : Continuous f)
