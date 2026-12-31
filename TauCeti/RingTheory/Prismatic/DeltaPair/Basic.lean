@@ -106,6 +106,22 @@ abbrev ofHom (f : A →+* B) (hf : IsDeltaMap p f) (g : R →+* S) (h : g.comp �
   right := CommRingCat.ofHom g
   w := CommRingCat.hom_ext h.symm
 
+/-- The identity ring maps give the identity map of a `δ`-pair. -/
+@[simp]
+theorem ofHom_id : ofHom (φ := φ) (RingHom.id A) (isDeltaMap_id p A) (RingHom.id R) rfl =
+    𝟙 (of p φ) :=
+  rfl
+
+/-- `ofHom` takes composites of commutative squares to composites of maps of `δ`-pairs. -/
+@[simp]
+theorem ofHom_comp {C T : Type u} [CommRing C] [DeltaRing p C] [CommRing T] {χ : C →+* T}
+    {f : A →+* B} (hf : IsDeltaMap p f) {g : R →+* S} (h : g.comp φ = ψ.comp f)
+    {f' : B →+* C} (hf' : IsDeltaMap p f') {g' : S →+* T} (h' : g'.comp ψ = χ.comp f') :
+    ofHom (φ := φ) (ψ := χ) (f'.comp f) (hf'.comp hf) (g'.comp g)
+        (by rw [RingHom.comp_assoc, h, ← RingHom.comp_assoc, h', RingHom.comp_assoc]) =
+      ofHom f hf g h ≫ ofHom f' hf' g' h' :=
+  rfl
+
 end OfHom
 
 variable {X Y : DeltaPairCat.{u} p}

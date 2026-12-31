@@ -34,9 +34,13 @@ Let `(A, R)` be a `δ`-pair with structure map `f : A → R`. An invertible idea
 completeness.
 
 The source asks on each `D(g)` that *every* generator `d` of `I A_g` have `δ(d)` invertible, which
-is an empty condition on an open where `I` has no generator. On a cover that trivializes `I`, asking
-for one generator is the same as asking for all of them: if `I` is pre-prismatic, the invertibility
-holds for every `g` and every `d ∈ A` that generates `I A_g`
+is an empty condition on an open where `I` has no generator. For `p = 3` and `δ(x) = (x - x³) / 3`
+on `A = ℤ[√-5]`, the ideal `I = 9 (2, 1 + √-5)` is invertible and not principal, so the cover by
+`D(1)` alone would satisfy the condition for `(A, A ⧸ 9)`, although no ideal is pre-prismatic for
+this pair in the sense used here (`TauCeti.not_isPreprismaticIdeal_of_ker_le`).
+
+On a cover that trivializes `I`, asking for one generator is the same as asking for all of them: if
+`I` is pre-prismatic, the invertibility holds for every `g` and every `d ∈ A` that generates `I A_g`
 (`TauCeti.IsPreprismaticIdeal.isUnit_algebraMap_delta`).
 
 The cover and the completions can be removed: `I` is pre-prismatic exactly when it is invertible,

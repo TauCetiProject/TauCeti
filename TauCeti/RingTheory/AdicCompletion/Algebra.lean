@@ -674,14 +674,12 @@ instance expChar [IsHausdorff I R] (p : ℕ) [ExpChar R p] :
 
 /-- The projection `R̂ → R ⧸ I` from the completion of a commutative ring along any ideal `I` is a
 local homomorphism. -/
-instance isLocalHom_evalOneₐ (I : Ideal R) :
-    IsLocalHom (evalOneₐ I).toRingHom where
+instance isLocalHom_evalOneₐ (I : Ideal R) : IsLocalHom (evalOneₐ I) where
   map_nonunit x hx := by
     -- `x` is invertible modulo every `I ^ n`, and the inverses are compatible.
     have hu (n : ℕ) : IsUnit (x.val n) := by
       obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
-      rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        evalOneₐ_eq_mk_of_evalₐ_one (evalₐ_eq_mk_of_le (Nat.le_add_left 1 n) hr.symm),
+      rw [evalOneₐ_eq_mk_of_evalₐ_one (evalₐ_eq_mk_of_le (Nat.le_add_left 1 n) hr.symm),
         Ideal.Quotient.isUnit_mk_iff] at hx
       rw [← eval_apply, ← factor_evalₐ_eq_eval I x (by simp),
         evalₐ_eq_mk_of_le n.le_succ hr.symm]
@@ -696,8 +694,7 @@ instance isLocalHom_evalOneₐ (I : Ideal R) :
 `I`-adic completion exactly when it is a unit modulo `I`. -/
 theorem isUnit_algebraMap_iff {x : R} :
     IsUnit (algebraMap R (AdicCompletion I R) x) ↔ IsUnit (Ideal.Quotient.mk I x) := by
-  rw [← isUnit_map_iff (evalOneₐ I).toRingHom, ← evalOneₐ_comp_algebraMap_eq_mk,
-    RingHom.comp_apply]
+  rw [← isUnit_map_iff (evalOneₐ I), AlgHom.commutes, Ideal.Quotient.algebraMap_eq]
 
 /-- An element `x` of `R` becomes a unit in the completion along a principal ideal `(a)` exactly
 when `a` and `x` generate the unit ideal of `R`. -/
