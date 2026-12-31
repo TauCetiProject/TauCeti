@@ -263,11 +263,15 @@ theorem IsDeltaZero.liftAt {n' m : ℕ} (h : φ.IsDeltaZero) (hm : m ≤ n) :
     rintro a _ rfl ψ hψ
     simpa using hψ
   induction h with
-  | falsum => exact .falsum
+  | falsum =>
+    rw [liftAt_falsum]
+    exact .falsum
   | of_isAtomic h => exact .of_isAtomic h.liftAt
-  | imp _ _ ih₁ ih₂ => exact (ih₁ hm).imp (ih₂ hm)
+  | imp _ _ ih₁ ih₂ =>
+    rw [liftAt_imp]
+    exact (ih₁ hm).imp (ih₂ hm)
   | @allMem k φ t _ ih =>
-    let hle : k + 1 + n' ≤ k + n' + 1 := by rw [add_assoc, add_comm 1, add_assoc]
+    let hle : k + 1 + n' ≤ k + n' + 1 := (Nat.add_right_comm k 1 n').le
     let t' : Language.set.Term (α ⊕ Fin (k + n' + 1)) :=
       ((t.relabel (Sum.map id Fin.castSucc)).liftAt n' m).relabel (Sum.map id (Fin.castLE hle))
     have hneq : t' ≠ Term.var (Sum.inr (Fin.last (k + n'))) := by
@@ -282,15 +286,14 @@ theorem IsDeltaZero.liftAt {n' m : ℕ} (h : φ.IsDeltaZero) (hm : m ≤ n) :
         ((mem.boundedFormula₂ (Term.var (Sum.inr (Fin.last k)))
           (t.relabel (Sum.map id Fin.castSucc))).liftAt n' m).castLE hle =
         mem.boundedFormula₂ (Term.var (Sum.inr (Fin.last (k + n')))) t' := by
-      simp only [BoundedFormula.liftAt, Relations.boundedFormula₂, Relations.boundedFormula,
-        mapTermRel, castLE, Function.comp_def]
+      simp only [Relations.boundedFormula₂, Relations.boundedFormula, liftAt_rel, castLE,
+        Function.comp_def]
       refine congrArg (rel mem) (funext (Fin.forall_fin_two.2 ⟨?_, rfl⟩))
       simp [Term.liftAt, Fin.ext_iff, not_lt.2 hm]
     have hbody : ((φ.liftAt n' m).castLE hle).IsDeltaZero :=
-      hcast (by omega) (ih (hm.trans (Nat.le_succ k)))
-    have hres := hbody.all_mem_imp hneq
-    rw [← hmem] at hres
-    exact hres
+      hcast (Nat.add_right_comm k 1 n') (ih (hm.trans (Nat.le_succ k)))
+    rw [allMem_def, liftAt_all, liftAt_imp, castLE, hmem]
+    exact hbody.all_mem_imp hneq
 
 /-- Turning the bound positions of a `Δ₀` formula into free variables gives a `Δ₀` formula. -/
 theorem IsDeltaZero.toFormula (h : φ.IsDeltaZero) : φ.toFormula.IsDeltaZero := by

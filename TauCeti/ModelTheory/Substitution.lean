@@ -226,16 +226,11 @@ theorem subst_castLE {m : ℕ} (h : n ≤ m) (φ : L.BoundedFormula α n) (f : �
 theorem subst_liftAt (n' m : ℕ) (φ : L.BoundedFormula α n) (f : α → L.Term β) :
     (φ.liftAt n' m).subst f = (φ.subst f).liftAt n' m := by
   induction φ with
-  | falsum => rfl
-  | equal t₁ t₂ => simp only [liftAt, mapTermRel, subst_equal, Term.subst_liftAt]
-  | rel R ts => simp only [liftAt, mapTermRel, subst_rel, Term.subst_liftAt]
-  | imp φ ψ ihφ ihψ =>
-    change ((φ.liftAt n' m).imp (ψ.liftAt n' m)).subst f =
-      ((φ.subst f).liftAt n' m).imp ((ψ.subst f).liftAt n' m)
-    rw [subst_imp, ihφ, ihψ]
-  | all φ ih =>
-    change ((φ.liftAt n' m).castLE _).all.subst f = (((φ.subst f).liftAt n' m).castLE _).all
-    rw [subst_all, subst_castLE, ih]
+  | falsum => simp only [liftAt_falsum, subst_falsum]
+  | equal t₁ t₂ => simp only [liftAt_equal, subst_equal, Term.subst_liftAt]
+  | rel R ts => simp only [liftAt_rel, subst_rel, Term.subst_liftAt]
+  | imp φ ψ ihφ ihψ => rw [liftAt_imp, subst_imp, subst_imp, liftAt_imp, ihφ, ihψ]
+  | all φ ih => rw [liftAt_all, subst_all, subst_all, liftAt_all, subst_castLE, ih]
 
 /-- Opening the bound positions of a substituted formula is substituting in the opened formula,
 with the bound positions kept as variables. -/
