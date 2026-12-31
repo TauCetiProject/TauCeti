@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.QuantumGroups.TwoSidedBoson.Basic
 
 /-!
-# Strings of a boson action are orthogonal for a contravariant form
+# Different divided-power levels of boson strings are orthogonal for a contravariant form
 
 Let `l`, `L` be the left multiplication and the left removal operator of a
 `TauCeti.TwoSidedBoson` with parameter `p ≠ p⁻¹`, and let `φ` be a bilinear form for which `l` and
@@ -39,10 +39,10 @@ namespace TauCeti.TwoSidedBoson
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {p : K} {M : TwoSidedBoson p V}
 
-/-- **The strings are orthogonal.** Let `φ` be a bilinear form for which left multiplication `l` and
-`c` times the left removal operator `L` are adjoint to each other, on both sides, and let `x`, `y`
-be killed by `L`. If `p ≠ p⁻¹`, then `φ (l^(a) x) (l^(b) y)` is zero for `a ≠ b`, and for `a = b`
-it is `cᵃ ∏ (1 + p² + ⋯ + p^(2s))⁻¹ φ x y`, over `s < a`. -/
+/-- **Different divided-power levels of the strings are orthogonal.** Let `φ` be a bilinear form for
+which left multiplication `l` and `c` times the left removal operator `L` are adjoint to each other,
+on both sides, and let `x`, `y` be killed by `L`. If `p ≠ p⁻¹`, then `φ (l^(a) x) (l^(b) y)` is
+zero for `a ≠ b`, and for `a = b` it is `cᵃ ∏ (1 + p² + ⋯ + p^(2s))⁻¹ φ x y`, over `s < a`. -/
 theorem apply_dividedLeft_dividedLeft {φ : LinearMap.BilinForm K V} {c : K}
     (hl : LinearMap.IsAdjointPair φ φ M.mulLeft (c • M.removeLeft : Module.End K V))
     (hr : LinearMap.IsAdjointPair φ φ (c • M.removeLeft : Module.End K V) M.mulLeft) {x y : V}
