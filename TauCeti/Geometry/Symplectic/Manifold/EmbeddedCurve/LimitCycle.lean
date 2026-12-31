@@ -32,8 +32,10 @@ finitely many disjoint embedded `J`-holomorphic curves `C i`.
   `exists_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul`). Positivity is not used. The
   signs are fixed by the complex orientations.
 * **The support.** If `Z` is closed and the limit charges are positive, `Z` contains a curve `C i`
-  entirely or misses it, `mᵢ > 0` in the first case, and `mᵢ = 0` in the second. So the curves in
-  `Z` with the multiplicities `mᵢ` are a configuration of embedded pseudoholomorphic curves
+  entirely or misses it, `mᵢ > 0` in the first case, and `mᵢ = 0` in the second, for the same `mᵢ`
+  (`TauCeti.IsSectionZeroChargeLimit.`
+  `exists_nat_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul`). So the curves in `Z`
+  with the multiplicities `mᵢ` are a configuration of embedded pseudoholomorphic curves
   (`TauCeti.embeddedCurveConfigurations`) in the class `PD(c₁(L))`, with union `Z`
   (`TauCeti.IsSectionZeroChargeLimit.`
   `exists_mem_embeddedCurveConfigurations_biUnion_support_eq`). These are the configurations over
@@ -78,7 +80,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {L : X → Type} [∀ y, AddCommGroup (L y)] [∀ y, Module ℂ (L y)] [∀ y, TopologicalSpace (L y)]
   [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
   [∀ y, IsTopologicalAddGroup (L y)] [∀ y, ContinuousSMul ℂ (L y)]
-  [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)]
   {s : ι → ∀ y, L y} {hs : ∀ k, Continuous fun y ↦ TotalSpace.mk' ℂ y (s k y)} {Z : Set X}
   {κ : Type*} {C : κ → EmbeddedPseudoholomorphicCurve J} (hE : finrank ℝ E = 4)
 
@@ -132,7 +133,7 @@ theorem exists_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul [Fintype 
   · rw [h.limitSectionZeroCharge_eq_sum_mul_relativeCharge oN hΦ hΦf hd hZ' x φ hφ hφd hσ]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [(C i).thomClass_def hE hn hdim]
 
-omit [CompactSpace X] [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)] in
+omit [CompactSpace X] in
 /-- **The constancy theorem for a limit supported on embedded curves.** Let the limit charges of a
 section zero-charge limit with closed support `Z` be positive on the nonconstant pseudoholomorphic
 discs meeting `Z`, and let them be the intersection numbers with disjoint embedded curves `C i`
@@ -196,6 +197,38 @@ private theorem range_subset_and_pos_or_disjoint_and_eq_zero [Fintype κ]
     exact .inr ⟨Set.disjoint_left.2 fun x hx hxZ ↦ (hpos' hx hxZ).ne' (hzero hy hyZ),
       hzero hy hyZ⟩
 
+/-- **The multiplicities of the limit cycle.** Let `X` be a closed four-manifold oriented by its
+almost complex structure `J`, and let sections of a complex line bundle `L` form a section
+zero-charge limit whose support `Z` is closed and lies in a finite disjoint union of embedded
+`J`-holomorphic curves `C i`. Suppose that the limit zero charges are positive on the nonconstant
+`J`-holomorphic discs meeting `Z` in a compact set. There are natural numbers `m i` with
+`PD(c₁(L)) = ∑ i, m i • [C i]` in `H₂(X; ℤ)`, such that the limit zero charge of every disc meeting
+each `C i` in a compact set is the sum of its intersection numbers with the `C i`, the charges of
+their relative Thom classes, weighted by the `m i`, and such that `Z` contains the curves with
+`m i > 0` and misses those with `m i = 0`. -/
+theorem exists_nat_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul [Fintype κ]
+    (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
+    (hC : Pairwise (Disjoint on fun i ↦ range (C i).toFun)) (hZ : Z ⊆ ⋃ i, range (C i).toFun)
+    (hZc : IsClosed Z)
+    (hpos : ∀ (σ : C(𝔻, X)), IsCompact (σ ⁻¹' Z) → ∀ u : ℂ → X, (∀ z : 𝔻, u z = σ z) →
+      IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+        (ball 0 1) → (∃ z w, σ z ≠ σ w) → (∃ z, σ z ∈ Z) →
+          0 < limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z σ) :
+    ∃ m : κ → ℕ,
+      ((J.orientation hE).toHomologicalOrientation hE).secondPoincareDualEquiv hE rfl
+          (TopCat.uliftIntegralCohomologyEquiv (TopCat.of X) 2
+            (lineFirstChernClass ℂ L (finrank_self ℂ))) = ∑ i, m i • (C i).homologyClass ∧
+      (haveI := ChartedSpace.secondCountable_of_sigmaCompact E X
+        ∀ (σ : C(𝔻, X)) (hσ : ∀ i, IsCompact (σ ⁻¹' range (C i).toContinuousMap)),
+          limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z σ =
+            ∑ i, (m i : ℤ) * relativeCharge ((C i).thomClass hE) σ (hσ i)) ∧
+      ∀ i, (range (C i).toFun ⊆ Z ∧ 0 < m i) ∨ (Disjoint (range (C i).toFun) Z ∧ m i = 0) := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact E X
+  obtain ⟨m, hPD, hm⟩ := h.exists_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul hE hC hZ
+  have hdich := h.range_subset_and_pos_or_disjoint_and_eq_zero hE hC hZ hZc hpos hm
+  lift m to κ → ℕ using fun i ↦ (hdich i).elim (fun h ↦ h.2.le) fun h ↦ h.2.ge
+  exact ⟨m, by simpa only [natCast_zsmul] using hPD, hm, fun i ↦ by simpa using hdich i⟩
+
 /-- **The limit cycle is a configuration of embedded curves.** Let `X` be a closed four-manifold
 oriented by its almost complex structure `J`, and let sections of a complex line bundle `L` form a
 section zero-charge limit whose support `Z` is closed and lies in a finite disjoint union of
@@ -218,17 +251,15 @@ theorem exists_mem_embeddedCurveConfigurations_biUnion_support_eq [Finite κ]
         (TopCat.uliftIntegralCohomologyEquiv (TopCat.of X) 2
           (lineFirstChernClass ℂ L (finrank_self ℂ)))), ⋃ S ∈ c.support, S = Z := by
   have := Fintype.ofFinite κ
-  have := ChartedSpace.secondCountable_of_sigmaCompact E X
-  obtain ⟨m, hPD, hm⟩ := h.exists_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul hE hC hZ
-  have hdich := h.range_subset_and_pos_or_disjoint_and_eq_zero hE hC hZ hZc hpos hm
-  have hm₀ (i : κ) : 0 ≤ m i := (hdich i).elim (fun h ↦ h.2.le) fun h ↦ h.2.ge
+  obtain ⟨m, hPD, -, hdich⟩ :=
+    h.exists_nat_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul hE hC hZ hZc hpos
   -- Disjoint nonempty images are distinct, so `m` is a multiplicity function on the images.
   let e : κ ↪ Set X := ⟨fun i ↦ range (C i).toFun, fun i j hij ↦ by_contra fun hne ↦
     (range_nonempty (C i).toFun).ne_empty (disjoint_self.1 ((hC hne).mono_right hij.le))⟩
-  let n : κ →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i ↦ (m i).toNat
+  let n : κ →₀ ℕ := Finsupp.equivFunOnFinite.symm m
   have he (i : κ) : e i = range (C i).toFun := rfl
-  have hn (i : κ) : (n i : ℤ) = m i := by simp [n, hm₀ i]
-  have hsupp (i : κ) : i ∈ n.support ↔ 0 < m i := by simp [n]
+  have hn (i : κ) : n i = m i := rfl
+  have hsupp (i : κ) : i ∈ n.support ↔ 0 < m i := by simp [n, Nat.pos_iff_ne_zero]
   refine ⟨n.embDomain e, mem_embeddedCurveConfigurations.2 ⟨?_, ?_, ?_⟩, ?_⟩
   · simp only [Finsupp.support_embDomain, Finset.mem_map]
     rintro _ ⟨i, -, rfl⟩
@@ -240,7 +271,7 @@ theorem exists_mem_embeddedCurveConfigurations_biUnion_support_eq [Finite κ]
     refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_).trans
       (Finset.sum_congr rfl fun i _ ↦ ?_)
     · rw [Finsupp.embDomain_apply_self, Finsupp.notMem_support_iff.1 hi, zero_smul]
-    · rw [Finsupp.embDomain_apply_self, he, embeddedCurveClass_range, ← natCast_zsmul, hn]
+    · rw [Finsupp.embDomain_apply_self, he, embeddedCurveClass_range, hn]
   · rw [Finsupp.support_embDomain]
     refine Subset.antisymm (iUnion₂_subset fun S hS ↦ ?_) fun y hy ↦ ?_
     · obtain ⟨i, hi, rfl⟩ := Finset.mem_map.1 hS
