@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
+import TauCeti.LinearAlgebra.Eigenspace.Diagonalizable
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.NumberTheory.ModularForms.VectorValued.Intertwiner
@@ -23,7 +26,8 @@ on the eigenbasis `E` and on the lifts `r_j`. Collecting the terms of all compon
 exponent `x ∈ ℂ` gives a vector `c_F(x) ∈ ℂ^ι` in the original coordinates (`exponentCoeff`), and
 `F(τ) = ∑ₓ exp (2πi x τ) c_F(x)` for `τ` high in the upper half-plane. In this form an intertwiner
 acts without any shift of indices: `c_{P F}(x) = P c_F(x)`. In particular `c_F(x)` does not depend
-on `E` or on the lifts `r_j`.
+on `E` or on the lifts `r_j`. Moreover `ρ(T) c_F(x) = exp (2πi x) c_F(x)`, the vectors `c_F(x)` lie
+in every `ρ(T)`-invariant subspace containing the values of `F`, and together they determine `F`.
 
 ## Main declarations
 
@@ -35,6 +39,12 @@ on `E` or on the lifts `r_j`.
   expansion of `F`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.exponentCoeff_mulVec`: the
   formula `c_{P F}(x) = P c_F(x)`.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.mulVec_exponentCoeff`: the eigenvector equation
+  for `c_F(x)`.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.exponentCoeff_mem`: `c_F(x)`
+  lies in every invariant subspace containing the values of `F`.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.eq_of_exponentCoeff_eq`: the
+  coefficient vectors determine `F`.
 
 ## References
 
@@ -113,6 +123,27 @@ theorem inv_mulVec_exponentCoeff_eq_zero (E : GL ι ℂ) (F : ℍ → ι → ℂ
     (hx : ∀ n : ℤ, r j + n ≠ x) : ((↑E⁻¹ : Matrix ι ι ℂ) *ᵥ exponentCoeff E r F x) j = 0 := by
   rw [inv_mulVec_exponentCoeff]
   exact extend_apply' _ _ _ fun ⟨n, hn⟩ ↦ hx n hn
+
+/-- If `E⁻¹ A E = diag (exp (2πi r_j))`, the coefficient vector at the exponent `x` is zero or an
+eigenvector of `A` with eigenvalue `exp (2πi x)`. For `A = ρ(T)` this applies to weak forms
+for `ρ`. -/
+theorem mulVec_exponentCoeff {A : Matrix ι ι ℂ}
+    (hE : (↑E⁻¹ : Matrix ι ι ℂ) * A * E = diagonal fun j ↦ cexp (2 * π * I * r j))
+    (F : ℍ → ι → ℂ) (x : ℂ) :
+    A *ᵥ exponentCoeff E r F x = cexp (2 * π * I * x) • exponentCoeff E r F x := by
+  refine mulVec_injective_of_isUnit E⁻¹.isUnit (funext fun j ↦ ?_)
+  have h : (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ A *ᵥ exponentCoeff E r F x =
+      (diagonal fun j ↦ cexp (2 * π * I * r j)) *ᵥ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ
+        exponentCoeff E r F x := by
+    rw [← hE, mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc _ (E : Matrix ι ι ℂ), Units.mul_inv,
+      Matrix.mul_one]
+  rw [h, mulVec_diagonal, mulVec_smul, Pi.smul_apply, smul_eq_mul]
+  by_cases hx : ∃ n : ℤ, r j + n = x
+  · obtain ⟨n, rfl⟩ := hx
+    congr 1
+    exact Complex.exp_eq_exp_iff_exists_int.2 ⟨-n, by push_cast; ring⟩
+  · push Not at hx
+    rw [inv_mulVec_exponentCoeff_eq_zero E F hx, mul_zero, mul_zero]
 
 /-- With the trivial eigenbasis and the zero lifts, the `j`-th entry of the coefficient vector at an
 integer exponent `n` is the coefficient of index `n` of `F_j` in the gauge `0`. -/
@@ -300,6 +331,46 @@ theorem exponentCoeff_mulVec (hF : IsVectorWeakForm k ρ F)
       rw [← hn, hd l j hQ]
       push_cast
       ring
+
+/-- The coefficient vectors of a weak form lie in every subspace that is invariant under `ρ(T)` and
+contains the values of the form. -/
+theorem exponentCoeff_mem (hF : IsVectorWeakForm k ρ F)
+    (hE : (↑E⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E =
+      diagonal fun j ↦ cexp (2 * π * I * r j))
+    {U : Submodule ℂ (ι → ℂ)} (hU : ∀ v ∈ U, (ρ ModularGroup.T : Matrix ι ι ℂ) *ᵥ v ∈ U)
+    (hFU : ∀ τ, F τ ∈ U) (x : ℂ) : exponentCoeff E r F x ∈ U := by
+  -- A projection `P` onto `U` that commutes with `ρ(T)` satisfies `P F = F`.
+  obtain ⟨p, hp, hpT⟩ :=
+    (isSemisimple_toLin'_of_inv_mul_mul_eq_diagonal hE).exists_equivariant_retraction (D := U) hU
+  let P := LinearMap.toMatrix' (U.subtype ∘ₗ p)
+  have hP (v : ι → ℂ) : P *ᵥ v = p v := by simp [P, LinearMap.toMatrix'_mulVec]
+  have hcomm : P * (ρ ModularGroup.T : Matrix ι ι ℂ) = (ρ ModularGroup.T : Matrix ι ι ℂ) * P :=
+    Matrix.ext_of_mulVec_single fun i ↦ by
+      rw [← mulVec_mulVec, ← mulVec_mulVec, hP, hP]
+      exact hpT (Pi.single i 1)
+  have hPF : (fun τ ↦ P *ᵥ F τ) = F := funext fun τ ↦ by
+    rw [hP]
+    exact congrArg Subtype.val (LinearMap.congr_fun hp ⟨F τ, hFU τ⟩)
+  have h := hF.exponentCoeff_mulVec hE hE hcomm x
+  rw [hPF, hP] at h
+  exact h ▸ (p _).property
+
+/-- **A weak form is determined by its coefficient vectors.** -/
+theorem eq_of_exponentCoeff_eq {G : ℍ → ι → ℂ} (hF : IsVectorWeakForm k ρ F)
+    (hG : IsVectorWeakForm k ρ G)
+    (hE : (↑E⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E =
+      diagonal fun j ↦ cexp (2 * π * I * r j))
+    (h : exponentCoeff E r F = exponentCoeff E r G) : F = G := by
+  have hFG : ∀ᶠ τ in atImInfty, F τ = G τ := by
+    filter_upwards [hF.hasSum_exponentCoeff hE, hG.hasSum_exponentCoeff hE] with τ hFτ hGτ
+    rw [h] at hFτ
+    exact hFτ.unique hGτ
+  funext τ j
+  exact congrFun (TauCeti.UpperHalfPlane.eq_of_eventuallyEq_atImInfty
+    ((UpperHalfPlane.mdifferentiable_iff.mp (hF.mdifferentiable j)).analyticOnNhd
+      isOpen_upperHalfPlaneSet)
+    ((UpperHalfPlane.mdifferentiable_iff.mp (hG.mdifferentiable j)).analyticOnNhd
+      isOpen_upperHalfPlaneSet) (hFG.mono fun τ hτ ↦ congrFun hτ j)) τ
 
 /-- The coefficient vectors of a weak form do not depend on the eigenbasis of `ρ(T)` or on the
 lifts of the exponents. -/

@@ -24,10 +24,11 @@ forms occur for many data: one may change the coordinates of `ℂ^ι`, the eigen
 `r_j`. This file makes these changes precise and
 uses them to reduce a classification over a class of input data to one over a catalogue.
 
-The normalization of a datum `d` is a set `d.normalization x` of vectors for every exponent
-`x ∈ ℂ`, and a form `F` is normalized if its coefficient vector `c_F(x)` lies in that set for every
-`x`. A singleton prescribes the coefficient vector, `{0}` forbids the exponent, and `Set.univ`
-imposes nothing.
+The coefficient vector `c_F(x)` of a form `F` for a datum at the exponent `x ∈ ℂ` always lies in the
+subspace `U_x` of the vectors `v ∈ U` with `ρ(T) v = exp (2πi x) v`. The normalization of a datum
+`d` is a subset `d.normalization x` of `U_x` for every `x`, and `F` is normalized if `c_F(x)` lies
+in that set for every `x`. A singleton prescribes the coefficient vector, `{0}` forbids the
+exponent, and the whole of `U_x` imposes nothing.
 
 A transport from `d` to `e` is an invertible matrix `P` that intertwines `ρ(S)` and `ρ(T)` with
 their counterparts and carries the subspace and the normalization of `d` to those of `e`. Then
@@ -92,6 +93,10 @@ structure InputDatum where
     diagonal fun j ↦ cexp (2 * π * I * exponent j)
   /-- The coefficient vectors allowed at each exponent `x ∈ ℂ`. -/
   normalization : ℂ → Set (ι → ℂ)
+  /-- The vectors allowed at `x` lie in `U` and satisfy `ρ(T) v = exp (2πi x) v`, as the coefficient
+  vectors of all forms do. -/
+  normalization_subset (x : ℂ) : normalization x ⊆
+    {v | v ∈ space ∧ (rep T : Matrix ι ι ℂ) *ᵥ v = cexp (2 * π * I * x) • v}
 
 namespace InputDatum
 
@@ -106,6 +111,18 @@ def forms (d : InputDatum ι) : Submodule ℂ (ℍ → ι → ℂ) :=
 theorem mem_forms_iff {F : ℍ → ι → ℂ} :
     F ∈ d.forms ↔ IsVectorWeakForm d.weight d.rep F ∧ ∀ τ, F τ ∈ d.space := by
   simp [forms, Submodule.mem_pi]
+
+/-- The coefficient vector at `x` of a form for `d` lies in the subspace of `d` and satisfies
+`ρ(T) v = exp (2πi x) v`. So a normalization that allows all such vectors at `x` imposes no
+condition there. -/
+theorem exponentCoeff_mem_of_mem_forms {F : ℍ → ι → ℂ} (hF : F ∈ d.forms) (x : ℂ) :
+    exponentCoeff d.basis d.exponent F x ∈
+      {v | v ∈ d.space ∧ (d.rep T : Matrix ι ι ℂ) *ᵥ v = cexp (2 * π * I * x) • v} := by
+  rw [mem_forms_iff] at hF
+  refine ⟨hF.1.exponentCoeff_mem d.inv_basis_mul_mul_basis (fun v hv ↦ ?_) hF.2 x,
+    mulVec_exponentCoeff d.inv_basis_mul_mul_basis F x⟩
+  simpa [Representation.ofGL_apply] using
+    (Representation.mem_invtSubmodule _).1 d.space_mem_invtSubmodule T hv
 
 /-- `F` is normalized for `d` if its coefficient vector at every exponent `x` is one of those
 allowed by `d`. -/
@@ -236,6 +253,11 @@ def formsEquiv (w : Transport d e) : d.forms ≃ₗ[ℂ] e.forms where
 @[simp]
 theorem coe_formsEquiv_apply (w : Transport d e) (F : d.forms) :
     (w.formsEquiv F : ℍ → ι → ℂ) = fun τ ↦ (w.toGL : Matrix ι ι ℂ) *ᵥ (F : ℍ → ι → ℂ) τ := (rfl)
+
+@[simp]
+theorem coe_formsEquiv_symm_apply (w : Transport d e) (F : e.forms) :
+    (w.formsEquiv.symm F : ℍ → ι → ℂ) =
+      fun τ ↦ (↑w.toGL⁻¹ : Matrix ι ι ℂ) *ᵥ (F : ℍ → ι → ℂ) τ := (rfl)
 
 @[simp]
 theorem formsEquiv_refl (d : InputDatum ι) : (refl d).formsEquiv = LinearEquiv.refl ℂ d.forms := by

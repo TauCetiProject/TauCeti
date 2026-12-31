@@ -22,14 +22,16 @@ classified by one representative, the constant `1`, up to transport and the scal
 -/
 
 open Matrix TauCeti.PrincipalPartsOfVectorValuedModularForms TauCeti.VectorValuedModularForm
-open scoped ComplexOrder MatrixGroups UpperHalfPlane
+open scoped ComplexOrder MatrixGroups Real UpperHalfPlane
 
 public noncomputable section
 
 namespace TauCeti.Examples.RankOneInputDatum
 
-/-- No exponent with negative real part, and a nonzero coefficient at exponent zero. -/
-def regular (x : ℂ) : Set (Fin 1 → ℂ) := {v | (x.re < 0 → v = 0) ∧ (x = 0 → v ≠ 0)}
+/-- No exponent with negative real part, and a nonzero coefficient at exponent zero. Exponents that
+are not integers do not occur for the trivial representation, so only `0` is allowed there. -/
+def regular (x : ℂ) : Set (Fin 1 → ℂ) :=
+  {v | ((¬ ∃ n : ℤ, n = x) → v = 0) ∧ (x.re < 0 → v = 0) ∧ (x = 0 → v ≠ 0)}
 
 /-- The data of rank one and weight zero with trivial representation and this normalization. -/
 def Allowed (d : InputDatum (Fin 1)) : Prop :=
@@ -47,6 +49,15 @@ def entry : InputDatum (Fin 1) where
   exponent := 0
   inv_basis_mul_mul_basis := by simp
   normalization := regular
+  normalization_subset x v hv := by
+    refine ⟨Submodule.mem_top, ?_⟩
+    by_cases hx : ∃ n : ℤ, n = x
+    · obtain ⟨n, rfl⟩ := hx
+      have h : Complex.exp (2 * π * Complex.I * n) = 1 := by
+        rw [mul_comm]
+        exact Complex.exp_int_mul_two_pi_mul_I n
+      simp [h]
+    · simp [hv.1 hx]
 
 /-- An invertible matrix preserves the normalization. -/
 private theorem image_regular (P : GL (Fin 1) ℂ) (x : ℂ) :
@@ -98,14 +109,14 @@ theorem isNormalized_entry_iff (F : entry.forms) :
   · intro h
     have hF : IsVectorWeakForm 0 1 (F : ℍ → Fin 1 → ℂ) := (InputDatum.mem_forms_iff.1 F.property).1
     let v := exponentCoeff 1 0 (F : ℍ → Fin 1 → ℂ) 0
-    have hv : v ≠ 0 := ((isNormalized_entry_iff_forall _).1 h 0).2 rfl
+    have hv : v ≠ 0 := ((isNormalized_entry_iff_forall _).1 h 0).2.2 rfl
     have hFv : (F : ℍ → Fin 1 → ℂ) = fun _ ↦ v := by
       refine hF.eq_of_gaugeCoeff_eq (isVectorWeakForm_const fun _ ↦ by simp) le_rfl
         isExponent_one_zero Matrix.PosDef.one (fun _ ↦ by simp) fun j n hn ↦ ?_
       rw [gaugeCoeff_zero_const, ← exponentCoeff_one_zero_intCast]
       have hn' : n ≤ 0 := by simpa using hn
       rcases hn'.lt_or_eq with hn | rfl
-      · have h0 := ((isNormalized_entry_iff_forall _).1 h n).1 (by simpa using hn)
+      · have h0 := ((isNormalized_entry_iff_forall _).1 h n).2.1 (by simpa using hn)
         rw [ite_eq_right hn.ne]
         exact congrFun h0 j
       · simp [v]
@@ -120,7 +131,8 @@ theorem isNormalized_entry_iff (F : entry.forms) :
       funext τ j
       simp [oneForm, Units.smul_def]
     rw [this, exponentCoeff_one_zero_const]
-    refine ⟨fun hx ↦ ite_eq_right fun h0 ↦ by simp [h0] at hx, fun hx ↦ ?_⟩
+    refine ⟨fun hx ↦ ite_eq_right fun h0 ↦ hx ⟨0, by simp [h0]⟩,
+      fun hx ↦ ite_eq_right fun h0 ↦ by simp [h0] at hx, fun hx ↦ ?_⟩
     rw [ite_eq_left hx]
     exact fun h ↦ g.ne_zero (congrFun h 0)
 
