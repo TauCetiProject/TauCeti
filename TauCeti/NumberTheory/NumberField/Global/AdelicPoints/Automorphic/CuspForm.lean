@@ -14,8 +14,8 @@ import TauCeti.Algebra.Group.Subgroup.Conjugates
 /-!
 # Cusp forms on the adelic points of a reductive group
 
-Let `G` be a smooth affine group over a number field `K`, for instance a connected reductive group.
-A *cusp form* on `G(K) \ G(𝔸_K)` is an automorphic form `f` whose constant term
+Let `G` be a connected reductive group over a number field `K`. A *cusp form* on `G(K) \ G(𝔸_K)`
+is an automorphic form `f` whose constant term
 
   `f_P(g) = ∫_{N(K) \ N(𝔸_K)} f(n g) dn`
 
@@ -25,9 +25,16 @@ in the growth condition, an integral model, and maximal compact subgroups `K_w` 
 places. Automorphic forms are functions on `∏_w G(K_w) × G(𝔸_{K,f})`, where the infinite variable
 can be differentiated; the constant terms are those of the corresponding functions on `G(𝔸_K)`.
 
-For a reductive group it is enough to test the maximal proper parabolic subgroups
+It is enough to test the maximal proper parabolic subgroups
 (`AutomorphicData.mem_cuspForms_iff_forall_isMaximalParabolic_constantTerm_eq_zero`). If `G` has no
 proper parabolic subgroup, for instance if `G` is a torus, every automorphic form is a cusp form.
+
+The definition and most results are stated for every smooth affine group `G`, since they do not use
+that `G` is connected or reductive. But the space `AutomorphicData.cuspForms` is the usual space of
+cusp forms only for connected reductive `G`. If `G` is disconnected, its identity component `G°`
+contains a Borel subgroup and so is a proper parabolic subgroup in the sense of
+`HopfIdeal.IsParabolic`. If moreover `G°` is reductive, its unipotent radical is trivial, the
+constant term along `G°` is `f` itself, and the space is zero.
 
 ## Main definitions
 
@@ -75,7 +82,11 @@ local notation "φ" => infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G
 /-- **The space of cusp forms on `G(K) \ G(𝔸_K)`**, for the maximal compact subgroup
 `K_∞ = ∏_w K_w` and the height of the data `d`: the automorphic forms whose constant term along
 every proper parabolic subgroup of `G` over `K` vanishes. The zero Hopf ideal `⊥` defines the whole
-group. -/
+group.
+
+This is the usual space of cusp forms when `G` is connected and reductive. For disconnected `G` the
+identity component counts as a proper parabolic subgroup, and if it is reductive the space is
+zero. -/
 def cuspForms : Submodule ℂ (adelicSmoothFunctions I (∀ w, InfiniteLocalPoints K G w)
     (FiniteAdelicPoints (𝓞 K) K G)) :=
   adelicSmoothFunctions.cuspForms I Γ (Subgroup.pi Set.univ d.compactSubgroup)
