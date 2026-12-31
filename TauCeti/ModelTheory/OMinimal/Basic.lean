@@ -86,9 +86,7 @@ first factor are read in `Fin.append` coordinates.
 * `TauCeti.OMinimalStructure.DefinableFunOn.comp₂`: a binary operation with definable graph
   preserves definable functions; in particular (`TauCeti.OMinimalStructure.DefinableFunOn.add`,
   `TauCeti.OMinimalStructure.DefinableFunOn.mul`) sums and products of definable functions are
-  definable once the graphs of addition and multiplication are, and affine functions of a
-  coordinate are definable once addition and scaling by the coefficient are
-  (`TauCeti.OMinimalStructure.definableFunOn_affine`).
+  definable once the graphs of addition and multiplication are.
 
 ## Implementation notes
 
@@ -990,15 +988,6 @@ theorem DefinableFunOn.mul [Mul R] (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
     {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
     S.DefinableFunOn (fun x => f x * g x) A :=
   (definableFunOn_univ_iff_definable_graph.mpr hmul).comp₂ hf hg
-
-/-- An affine function `x ↦ c + s * x i` of a coordinate is definable on every definable set,
-provided addition and multiplication by the scalar `s` are definable. -/
-theorem definableFunOn_affine [Add R] [Mul R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    {s : R} (hsmul : S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
-    (hA : S.Definable m A) (i : Fin m) (c : R) :
-    S.DefinableFunOn (fun x => c + s * x i) A :=
-  (definableFunOn_const hA c).add hadd <|
-    hsmul.comp (definableMapOn_precomp hA fun _ => i) (mapsTo_univ _ _)
 
 end Functions
 

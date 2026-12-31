@@ -18,14 +18,14 @@ import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Definable path connectedness
 
-Let `S` be an o-minimal structure on a conditionally complete densely ordered field `R` equipped
-with the order topology in which addition and every fixed scalar multiplication are definable. Then
-every cell is definably path connected
+Let `S` be an o-minimal structure on a linearly ordered field `R` equipped with the order topology
+in which addition and the restriction of every fixed scalar multiplication to `[0, 1]` are
+definable. Then every cell is definably path connected
 (`TauCeti.OMinimalStructure.IsCell.exists_definableMapOn_Icc`), and by combining this with curve
 selection every connected definable set is definably path connected
 (`TauCeti.OMinimalStructure.Definable.exists_definableMapOn_Icc_of_isPreconnected`).
 
-Over `ℝ`, these results are exported directly in the namespace
+Over `ℝ`, the connected-definable-set results are exported directly in the namespace
 `FirstOrder.Language.IsOMinimalExpansion` for any first-order o-minimal expansion of the real field.
 
 ## Main results
@@ -130,7 +130,7 @@ private theorem definablePath_const (S : OMinimalStructure R) {C : Set (Fin n �
     fun _ _ => ha, rfl, rfl⟩
 
 private theorem definablePath_vertical (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
+    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) {t | t 0 ∈ Icc 0 1})
     {C : Set (Fin (n + 1) → R)} {y : Fin n → R}
     (hord : {t : R | Fin.cons t y ∈ C}.OrdConnected)
     {u v : R} (hu : Fin.cons u y ∈ C) (hv : Fin.cons v y ∈ C) :
@@ -138,7 +138,7 @@ private theorem definablePath_vertical (hadd : S.Definable 3 {x | x 2 = x 0 + x 
       (fun t => Fin.cons (u + (v - u) * t) y) := by
   have hIcc := S.definable_setOf_mem_Icc (n := 1) 0 0 1
   have hhead : S.DefinableFunOn (fun t : Fin 1 → R => u + (v - u) * t 0)
-      {t | t 0 ∈ Icc 0 1} := definableFunOn_affine hadd (hsmul (v - u)) hIcc 0 u
+      {t | t 0 ∈ Icc 0 1} := (definableFunOn_const hIcc u).add hadd (hsmul (v - u))
   have htail : S.DefinableMapOn (fun _ : Fin 1 → R => y) {t | t 0 ∈ Icc 0 1} :=
     definableMapOn_const hIcc y
   refine ⟨hhead.definableMapOn_finCons htail, by fun_prop, fun t ht => ?_, by simp, by simp⟩
@@ -148,7 +148,7 @@ private theorem definablePath_vertical (hadd : S.Definable 3 {x | x 2 = x 0 + x 
 
 private theorem IsCell.exists_definablePath_of_open
     (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
+    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) {t | t 0 ∈ Icc 0 1})
     {C : Set (Fin d → R)} (h : S.IsCell d d C) {a b : Fin d → R} (ha : a ∈ C) (hb : b ∈ C) :
     ∃ γ : R → Fin d → R, IsDefinablePath S C a b γ := by
   induction d with
@@ -183,10 +183,10 @@ private theorem IsCell.exists_definablePath_of_open
       exact ⟨_, definablePath_trans hadd (definablePath_trans hadd hγ₁ hγ₂) hγ₃⟩
 
 /-- **Cells are definably path connected.** Over an ordered field carrying an o-minimal structure
-in which addition and every fixed scalar multiplication are definable, any two points of a cell
-are joined by a continuous definable path `γ : [0, 1] → C`. -/
+in which addition and the restriction of every fixed scalar multiplication to `[0, 1]` are
+definable, any two points of a cell are joined by a continuous definable path `γ : [0, 1] → C`. -/
 theorem IsCell.exists_definableMapOn_Icc (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
+    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) {t | t 0 ∈ Icc 0 1})
     {C : Set (Fin n → R)} (h : S.IsCell n d C) {a b : Fin n → R} (ha : a ∈ C) (hb : b ∈ C) :
     ∃ γ : R → Fin n → R,
       S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 1} ∧
@@ -259,12 +259,12 @@ private theorem exists_definablePath_of_closure_adj
       hsym.2.2.1.mono_right (insert_subset (hBX hpB) hAX), hsym.2.2.2⟩
 
 /-- **Connected definable sets are definably path connected.** Over an ordered field carrying an
-o-minimal structure in which addition and every fixed scalar multiplication are definable, any two
-points of a connected definable set `X` are joined by a continuous definable path `γ : [0, 1] → X`.
--/
+o-minimal structure in which addition and the restriction of every fixed scalar multiplication to
+`[0, 1]` are definable, any two points of a connected definable set `X` are joined by a continuous
+definable path `γ : [0, 1] → X`. -/
 theorem Definable.exists_definableMapOn_Icc_of_isPreconnected
     (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) univ)
+    (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) {t | t 0 ∈ Icc 0 1})
     {X : Set (Fin n → R)} (hX : S.Definable n X) (hXc : IsPreconnected X)
     {a b : Fin n → R} (ha : a ∈ X) (hb : b ∈ X) :
     ∃ γ : R → Fin n → R,
@@ -321,10 +321,11 @@ theorem exists_definableMap_Icc_of_isPreconnected (hL : L.IsOMinimalExpansion)
       (univ : Set ℝ).DefinableMap L (fun t : Fin 1 → ℝ => γ (t 0)) ∧
         ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) X ∧ γ 0 = a ∧ γ 1 = b := by
   let S := hL.toOMinimalStructure
-  have hsmul (s : ℝ) : S.DefinableFunOn (fun x : Fin 1 → ℝ => s * x 0) univ :=
-    (OMinimalStructure.definableFunOn_const (S.definable_univ 1) s).mul
+  have hsmul (s : ℝ) : S.DefinableFunOn (fun x : Fin 1 → ℝ => s * x 0) {t | t 0 ∈ Icc 0 1} :=
+    ((OMinimalStructure.definableFunOn_const (S.definable_univ 1) s).mul
       hL.definable_mul_toOMinimalStructure
-      (OMinimalStructure.definableFunOn_apply (S.definable_univ 1) 0)
+      (OMinimalStructure.definableFunOn_apply (S.definable_univ 1) 0)).mono
+      (S.definable_setOf_mem_Icc 0 0 1) (subset_univ _)
   obtain ⟨γ, hγdef, hγcont, hγmaps, hγ0, hγ1⟩ :=
     OMinimalStructure.Definable.exists_definableMapOn_Icc_of_isPreconnected
       hL.definable_add_toOMinimalStructure hsmul

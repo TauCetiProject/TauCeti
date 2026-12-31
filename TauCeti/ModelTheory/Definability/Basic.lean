@@ -41,6 +41,8 @@ intervals.
 * `Set.definable_withConstants_iff`, `Set.definable_withConstants_univ_iff`: adding constants
   interpreted in the parameter set (or in `M`, when all parameters are allowed) does not change
   definability.
+* `Set.definableFun_term_realize`, `Set.definable_setOf_realize`: substituting definable functions
+  into terms and formulas of another language yields definable functions and sets.
 * `Set.Definable.of_definable_symbols`: definability transfers from any language whose function
   and relation symbols are interpreted by definable functions and sets.
 * `Set.DefinableFun.ofPred_lt`: comparison of two definable functions in a definable order.
@@ -158,7 +160,7 @@ theorem definable_withConstants_univ_iff {s : Set (α → M)} {γ : Type*} [L[[�
 /-- If the function symbols of `L'` are interpreted by `L`-definable functions with parameters
 in `A`, then substituting `L`-definable functions for the variables of an `L'`-term gives an
 `L`-definable function. Mirrors `TauCeti.OMinimalStructure.definableFunOn_term_realize`. -/
-private theorem definableFun_term_realize {L' : FirstOrder.Language} [L'.Structure M]
+theorem definableFun_term_realize {L' : FirstOrder.Language} [L'.Structure M]
     (hfun : ∀ {k} (f : L'.Functions k), A.DefinableFun L (Structure.funMap f))
     {β : Type*} (t : L'.Term β) {v : β → (α → M) → M}
     (hv : ∀ i, A.DefinableFun L (v i)) :
@@ -170,7 +172,7 @@ private theorem definableFun_term_realize {L' : FirstOrder.Language} [L'.Structu
 /-- If the symbols of `L'` are interpreted by `L`-definable sets and functions with parameters
 in `A`, then substituting `L`-definable functions for the variables of an `L'`-formula gives an
 `L`-definable set. Mirrors `TauCeti.OMinimalStructure.definable_setOf_realize`. -/
-private theorem definable_setOf_realize {L' : FirstOrder.Language} [L'.Structure M]
+theorem definable_setOf_realize {L' : FirstOrder.Language} [L'.Structure M]
     (hfun : ∀ {k} (f : L'.Functions k), A.DefinableFun L (Structure.funMap f))
     (hrel : ∀ {k} (r : L'.Relations k), A.Definable L {x : Fin k → M | Structure.RelMap r x})
     {β : Type*} {k : ℕ} (φ : L'.BoundedFormula β k) {γ : Type*}
@@ -212,6 +214,7 @@ private theorem definable_setOf_realize {L' : FirstOrder.Language} [L'.Structure
 /-- If every function symbol of `L'` is interpreted by an `L`-definable function with parameters
 in `A` and every relation symbol of `L'` defines an `L`-definable set with parameters in `A`, then
 every subset definable in `L'` with parameters in `A` is definable in `L` with parameters in `A`.
+Adapts `TauCeti.OMinimalStructure.definable_of_setDefinable` to general first-order definability.
 -/
 theorem Definable.of_definable_symbols {L' : FirstOrder.Language} [L'.Structure M]
     {s : Set (α → M)} (hs : A.Definable L' s)

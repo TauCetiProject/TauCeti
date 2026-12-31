@@ -425,6 +425,7 @@ theorem exists_band_section {R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrde
         (fun _ _ h => add_lt_add h h) fun y => by
           obtain ⟨x, hx⟩ := exists_nsmul_eq_of_definable_add hadd two_ne_zero y
           exact ⟨x, by simpa [two_nsmul] using hx⟩
+      have he (x : R) : e x = x + x := congrFun (StrictMono.coe_orderIsoOfSurjective _ _ _) x
       have hdef : S.DefinableFunOn (fun y => e.symm (f y + g y)) D := by
         rw [definableFunOn_iff_tail]
         have h0 := definableFunOn_apply hD.setOf_tail_mem 0
@@ -432,8 +433,7 @@ theorem exists_band_section {R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrde
         ext z
         simp only [mem_inter_iff, mem_ofPred_eq, and_congr_right_iff]
         intro _
-        exact e.eq_symm_apply
-      have he (x : R) : e x = x + x := rfl
+        rw [e.eq_symm_apply, he]
       refine ⟨fun y => e.symm (f y + g y), hdef,
         e.symm.continuous.comp_continuousOn (hfc.add hgc), fun y hy => ?_⟩
       have hfg := hlu f rfl g rfl y hy

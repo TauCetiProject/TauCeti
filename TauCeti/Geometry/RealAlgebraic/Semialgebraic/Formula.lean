@@ -9,28 +9,33 @@ public import Mathlib.ModelTheory.Complexity
 public import Mathlib.ModelTheory.Definability
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 public import TauCeti.ModelTheory.Algebra.OrderedRing.SignCondition
-import TauCeti.ModelTheory.Definability.Basic
+import TauCeti.ModelTheory.Algebra.OrderedRing.Definability
+import TauCeti.ModelTheory.Order
 
 /-!
 # Semialgebraic sets are the quantifier-free definable sets
 
-Let `R` be a commutative ring with a linear order compatible with addition, regarded as a structure
-in the first-order language of ordered rings `Language.ring.sum Language.order`, with the ring
-symbols and `≤` interpreted as usual. This file identifies the semialgebraic subsets of `σ → R`,
-defined intrinsically as finite Boolean combinations of polynomial zero sets and positivity sets
+Let `R` be a commutative ring with a linear order, regarded as a structure in the first-order
+language of ordered rings `Language.ring.sum Language.order`, with the ring symbols and `≤`
+interpreted as usual. This file identifies the semialgebraic subsets of `σ → R`, defined
+intrinsically as finite Boolean combinations of polynomial zero sets and positivity sets
 (`TauCeti.IsSemialgebraic`), with the sets defined by quantifier-free formulas with parameters
 from `R`.
 
 * `FirstOrder.Language.BoundedFormula.IsQF.isSemialgebraic_setOf_realize` and
-  `FirstOrder.Language.BoundedFormula.IsQF.isSemialgebraic_setOf_formula_realize`: a
-  quantifier-free formula without parameters defines a semialgebraic set, since it is a sign
-  condition on finitely many integer polynomials
+  `FirstOrder.Language.BoundedFormula.IsQF.isSemialgebraic_setOf_formula_realize`: assuming
+  `[IsOrderedAddMonoid R]`, a quantifier-free formula without parameters defines a semialgebraic
+  set, since it is a sign condition on finitely many integer polynomials
   (`FirstOrder.Language.BoundedFormula.IsQF.exists_realize_iff_sign`).
-* `TauCeti.isSemialgebraic_iff_exists_isQF`: a set is semialgebraic if and only if it is defined
-  by a quantifier-free formula whose extra variables `Sum.inl r` are assigned the parameters
-  `r ∈ R`. The strict inequality `0 < p` is expressed as the negation `¬ p ≤ 0`.
-* `TauCeti.IsSemialgebraic.definable`: hence every semialgebraic set is definable with parameters,
-  in the sense of Mathlib's `Set.Definable`.
+* `TauCeti.IsSemialgebraic.exists_isQF`: without requiring compatibility of the order with
+  addition, every semialgebraic set is defined by a quantifier-free formula whose extra variables
+  `Sum.inl r` are assigned the parameters `r ∈ R`. The strict inequality `0 < p` is expressed as
+  the negation `¬ p ≤ 0`.
+* `TauCeti.isSemialgebraic_iff_exists_isQF`: assuming `[IsOrderedAddMonoid R]`, the converse holds
+  as well, so a set is semialgebraic if and only if it is defined by such a quantifier-free formula.
+* `TauCeti.IsSemialgebraic.definable`: hence, without requiring compatibility of the order with
+  addition, every semialgebraic set is definable with parameters in the sense of Mathlib's
+  `Set.Definable`.
 * `TauCeti.IsSemialgebraic.definable_of_definable_lt_add_mul`: more generally, over any linearly
   ordered commutative ring (without requiring compatibility of the order with the ring operations),
   every semialgebraic set is definable with parameters in any first-order structure in which `<`,
@@ -61,12 +66,11 @@ open FirstOrder FirstOrder.Language MvPolynomial TauCeti
 
 variable {R : Type*} [CommRing R] [Ring.CompatibleRing R] [Language.order.Structure R]
 
-variable [LinearOrder R] [IsOrderedAddMonoid R]
-  [(Language.ring.sum Language.order).OrderedStructure R]
+variable [LinearOrder R] [(Language.ring.sum Language.order).OrderedStructure R]
 
 namespace FirstOrder.Language.BoundedFormula.IsQF
 
-variable {α : Type*} {n : ℕ}
+variable [IsOrderedAddMonoid R] {α : Type*} {n : ℕ}
 
 /-- A quantifier-free formula of ordered rings, with free variables `α` and `n` bound variables,
 defines a semialgebraic subset of `α ⊕ Fin n → R`. -/
@@ -97,42 +101,48 @@ namespace TauCeti
 
 variable {σ : Type*}
 
+/-- Every semialgebraic subset of `σ → R` is defined by a quantifier-free formula of ordered rings
+with parameters from `R`: the formula has free variables `R ⊕ σ`, and each variable `Sum.inl r`
+is assigned the value `r`. Does not require compatibility of the order with addition. -/
+theorem IsSemialgebraic.exists_isQF {s : Set (σ → R)} (hs : IsSemialgebraic s) :
+    ∃ φ : (Language.ring.sum Language.order).Formula (R ⊕ σ),
+      φ.IsQF ∧ s = {v | φ.Realize (Sum.elim id v)} := by
+  refine IsSemialgebraic.induction (fun p => ?_) (fun p => ?_)
+    (fun s _ ⟨φ, hφ, hs⟩ => ⟨φ.not, hφ.not, by ext; simp [hs]⟩)
+    (fun s t _ _ ⟨φ, hφ, hs⟩ ⟨ψ, hψ, ht⟩ => ⟨φ ⊔ ψ, hφ.sup hψ, by ext; simp [hs, ht]⟩) hs
+  · -- The zero set of `p` is defined by the equation `p = 0`.
+    obtain ⟨t, ht⟩ := p.exists_term_realize_eq_eval (L := Language.order)
+    obtain ⟨z, hz⟩ := (0 : MvPolynomial σ R).exists_term_realize_eq_eval (L := Language.order)
+    refine ⟨t.equal z, (BoundedFormula.IsAtomic.equal _ _).isQF, ?_⟩
+    ext v
+    simp [ht, hz]
+  · -- The positivity set of `p` is defined by `¬ p ≤ 0`.
+    obtain ⟨t, ht⟩ := p.exists_term_realize_eq_eval (L := Language.order)
+    obtain ⟨z, hz⟩ := (0 : MvPolynomial σ R).exists_term_realize_eq_eval (L := Language.order)
+    refine ⟨(leSymb.formula₂ t z).not, (BoundedFormula.IsAtomic.rel _ _).isQF.not, ?_⟩
+    ext v
+    simp [ht, hz]
+
 /-- A subset of `σ → R` is semialgebraic if and only if it is defined by a quantifier-free formula
 of ordered rings with parameters from `R`: the formula has free variables `R ⊕ σ`, and each
 variable `Sum.inl r` is assigned the value `r`. -/
-theorem isSemialgebraic_iff_exists_isQF {s : Set (σ → R)} :
+theorem isSemialgebraic_iff_exists_isQF [IsOrderedAddMonoid R] {s : Set (σ → R)} :
     IsSemialgebraic s ↔ ∃ φ : (Language.ring.sum Language.order).Formula (R ⊕ σ),
       φ.IsQF ∧ s = {v | φ.Realize (Sum.elim id v)} := by
-  constructor
-  · intro hs
-    refine IsSemialgebraic.induction (fun p => ?_) (fun p => ?_)
-      (fun s _ ⟨φ, hφ, hs⟩ => ⟨φ.not, hφ.not, by ext; simp [hs]⟩)
-      (fun s t _ _ ⟨φ, hφ, hs⟩ ⟨ψ, hψ, ht⟩ => ⟨φ ⊔ ψ, hφ.sup hψ, by ext; simp [hs, ht]⟩) hs
-    · -- The zero set of `p` is defined by the equation `p = 0`.
-      obtain ⟨t, ht⟩ := p.exists_term_realize_eq_eval (L := Language.order)
-      obtain ⟨z, hz⟩ := (0 : MvPolynomial σ R).exists_term_realize_eq_eval (L := Language.order)
-      refine ⟨t.equal z, (BoundedFormula.IsAtomic.equal _ _).isQF, ?_⟩
-      ext v
-      simp [ht, hz]
-    · -- The positivity set of `p` is defined by `¬ p ≤ 0`.
-      obtain ⟨t, ht⟩ := p.exists_term_realize_eq_eval (L := Language.order)
-      obtain ⟨z, hz⟩ := (0 : MvPolynomial σ R).exists_term_realize_eq_eval (L := Language.order)
-      refine ⟨(leSymb.formula₂ t z).not, (BoundedFormula.IsAtomic.rel _ _).isQF.not, ?_⟩
-      ext v
-      simp [ht, hz]
-  · rintro ⟨φ, hφ, rfl⟩
-    -- Substituting the parameters is a polynomial map.
-    have h := hφ.isSemialgebraic_setOf_formula_realize.preimage_eval
-      (Sum.elim C X : R ⊕ σ → MvPolynomial σ R)
-    have hf : (fun (v : σ → R) i => eval v (Sum.elim C X i)) = fun v => Sum.elim id v := by
-      ext v (r | i) <;> simp
-    rwa [hf] at h
+  refine ⟨IsSemialgebraic.exists_isQF, ?_⟩
+  rintro ⟨φ, hφ, rfl⟩
+  -- Substituting the parameters is a polynomial map.
+  have h := hφ.isSemialgebraic_setOf_formula_realize.preimage_eval
+    (Sum.elim C X : R ⊕ σ → MvPolynomial σ R)
+  have hf : (fun (v : σ → R) i => eval v (Sum.elim C X i)) = fun v => Sum.elim id v := by
+    ext v (r | i) <;> simp
+  rwa [hf] at h
 
 /-- A semialgebraic subset of `σ → R` is definable in the language of ordered rings with
-parameters from `R`. -/
+parameters from `R`. Does not require compatibility of the order with addition. -/
 theorem IsSemialgebraic.definable {s : Set (σ → R)} (hs : IsSemialgebraic s) :
     (Set.univ : Set R).Definable (Language.ring.sum Language.order) s := by
-  obtain ⟨φ, -, rfl⟩ := isSemialgebraic_iff_exists_isQF.1 hs
+  obtain ⟨φ, -, rfl⟩ := hs.exists_isQF
   rw [Set.definable_iff_exists_formula_sum]
   refine ⟨φ.relabel (Sum.map (fun r => ⟨r, Set.mem_univ r⟩) id), ?_⟩
   ext v
@@ -147,37 +157,18 @@ namespace TauCeti
 /-- **Semialgebraic sets are definable in any structure with definable order and ring operations.**
 Over a commutative ring carrying a linear order, which need not be compatible with the ring
 operations, every semialgebraic subset of `σ → R` is definable with parameters in any first-order
-structure on `R` in which `<`, `+`, and `*` are definable with parameters. -/
+structure on `R` in which `<`, `+`, and `*` are definable with parameters. This is the first-order
+counterpart of `TauCeti.OMinimalStructure.definable_of_isSemialgebraic`, obtained by combining
+`TauCeti.IsSemialgebraic.definable` and `Set.Definable.of_definable_lt_add_mul`. -/
 theorem IsSemialgebraic.definable_of_definable_lt_add_mul {R : Type*} [CommRing R]
     [LinearOrder R] {L : FirstOrder.Language} [L.Structure R] {σ : Type*} {s : Set (σ → R)}
     (hs : IsSemialgebraic s)
     (hlt : (Set.univ : Set R).Definable L {x : Fin 2 → R | x 0 < x 1})
     (hadd : (Set.univ : Set R).Definable L {x : Fin 3 → R | x 0 + x 1 = x 2})
     (hmul : (Set.univ : Set R).Definable L {x : Fin 3 → R | x 0 * x 1 = x 2}) :
-    (Set.univ : Set R).Definable L s := by
-  have haddFun : (Set.univ : Set R).DefinableFun L fun x : Fin 2 → R => x 0 + x 1 := by
-    rw [Set.definableFun_iff_definable_setOf_eq_tail]
-    convert hadd.preimage_comp (![1, 2, 0] : Fin 3 → Fin 3) using 1
-    ext z
-    simp [Fin.tail_def, eq_comm]
-  have hmulFun : (Set.univ : Set R).DefinableFun L fun x : Fin 2 → R => x 0 * x 1 := by
-    rw [Set.definableFun_iff_definable_setOf_eq_tail]
-    convert hmul.preimage_comp (![1, 2, 0] : Fin 3 → Fin 3) using 1
-    ext z
-    simp [Fin.tail_def, eq_comm]
-  have heval (p : MvPolynomial σ R) :
-      (Set.univ : Set R).DefinableFun L fun x : σ → R => eval x p := by
-    induction p using MvPolynomial.induction_on with
-    | C a => simpa using FirstOrder.Language.definableFun_const L σ (Set.mem_univ a)
-    | add p q hp hq =>
-      simpa using haddFun.comp (Fin.forall_fin_two.2 ⟨hp, hq⟩ :
-        (Set.univ : Set R).DefinableMap L fun x => ![eval x p, eval x q])
-    | mul_X p i hp =>
-      simpa using hmulFun.comp (Fin.forall_fin_two.2 ⟨hp, Set.DefinableFun.proj L⟩ :
-        (Set.univ : Set R).DefinableMap L fun x => ![eval x p, x i])
-  exact setOf_isSemialgebraic_subset (Set.isSetAlgebra_setOf_definable L Set.univ σ)
-    (fun p => (heval p).ofPred_eq_const (Set.mem_univ 0))
-    (fun p => (FirstOrder.Language.definableFun_const L σ (Set.mem_univ 0)).ofPred_lt (heval p) hlt)
-    hs
+    (Set.univ : Set R).Definable L s :=
+  letI := FirstOrder.Ring.compatibleRingOfRing R
+  letI := Language.orderStructure R
+  hs.definable.of_definable_lt_add_mul hlt hadd hmul
 
 end TauCeti

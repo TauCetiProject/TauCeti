@@ -10,6 +10,7 @@ public import TauCeti.ModelTheory.OMinimal.FirstOrder
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.OMinimal
 import TauCeti.ModelTheory.Algebra.OrderedRing.Definability
+import TauCeti.ModelTheory.Algebra.Ring.Definability
 import TauCeti.ModelTheory.OMinimal.Connected
 import TauCeti.ModelTheory.OMinimal.OneVariable
 import TauCeti.Topology.Order.Frontier
@@ -209,34 +210,6 @@ theorem definable_of_definable_orderedRing (hL : L.IsOMinimalExpansion) {σ : Ty
   letI := Language.orderStructure ℝ
   hs.of_definable_lt_add_mul hL.definable_lt hL.definable_add hL.definable_mul
 
-/-- A reduct of an o-minimal expansion of `ℝ` in which `+` and `*` remain definable with real
-parameters is again an o-minimal expansion of `ℝ`; the strict order is then definable as
-`x 0 < x 1 ↔ ¬ ∃ z w, z * z = w ∧ x 1 + w = x 0`. -/
-theorem reduct (hL : L.IsOMinimalExpansion) {L' : FirstOrder.Language} [L'.Structure ℝ]
-    (φ : L' →ᴸ L) [φ.IsExpansionOn ℝ]
-    (hadd : (univ : Set ℝ).Definable L' {x : Fin 3 → ℝ | x 0 + x 1 = x 2})
-    (hmul : (univ : Set ℝ).Definable L' {x : Fin 3 → ℝ | x 0 * x 1 = x 2}) :
-    L'.IsOMinimalExpansion := by
-  have hlt : (univ : Set ℝ).Definable L' {x : Fin 2 → ℝ | x 0 < x 1} := by
-    let g₁ : Fin 3 → Fin 2 ⊕ Fin 2 := ![Sum.inr 0, Sum.inr 0, Sum.inr 1]
-    let g₂ : Fin 3 → Fin 2 ⊕ Fin 2 := ![Sum.inl 1, Sum.inr 1, Sum.inl 0]
-    have h := ((hmul.preimage_comp g₁).inter (hadd.preimage_comp g₂)).exists_of_finite
-    convert h.compl using 1
-    ext x
-    simp only [mem_ofPred_eq, mem_compl_iff, mem_inter_iff, mem_preimage, Function.comp_def,
-      g₁, g₂, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.head_cons, Matrix.tail_cons, Sum.elim_inl, Sum.elim_inr]
-    constructor
-    · rintro hlt ⟨u, hmul', hadd'⟩
-      have h0 : 0 ≤ u 1 := hmul' ▸ mul_self_nonneg (u 0)
-      linarith
-    · intro hne
-      by_contra hnot
-      have hsub : 0 ≤ x 0 - x 1 := sub_nonneg.2 (not_lt.1 hnot)
-      obtain ⟨z, hz⟩ := IsRealClosed.nonneg_iff_isSquare.1 hsub
-      exact hne ⟨![z, x 0 - x 1], hz.symm, add_sub_cancel _ _⟩
-  exact ⟨hlt, hadd, hmul, fun _ hs => hL.finite_frontier (hs.map_expansion φ)⟩
-
 /-- Every countable unary subset of `ℝ` definable in an o-minimal expansion of `ℝ` is finite. -/
 theorem finite_of_countable (hL : L.IsOMinimalExpansion) {A : Set ℝ}
     (hA : (univ : Set ℝ).Definable L {x : Fin 1 → ℝ | x 0 ∈ A}) (hAc : A.Countable) : A.Finite :=
@@ -339,6 +312,19 @@ theorem isOMinimalExpansion_ring_sum_order :
   exact h
 
 end TauCeti
+
+/-- A reduct of an o-minimal expansion of `ℝ` in which `+` and `*` remain definable with real
+parameters is again an o-minimal expansion of `ℝ`; the strict order transfers from the real field
+`Language.ring` via `Set.Definable.of_definable_add_mul`. -/
+theorem _root_.FirstOrder.Language.IsOMinimalExpansion.reduct
+    {L : FirstOrder.Language} [L.Structure ℝ] (hL : L.IsOMinimalExpansion)
+    {L' : FirstOrder.Language} [L'.Structure ℝ] (φ : L' →ᴸ L) [φ.IsExpansionOn ℝ]
+    (hadd : (univ : Set ℝ).Definable L' {x : Fin 3 → ℝ | x 0 + x 1 = x 2})
+    (hmul : (univ : Set ℝ).Definable L' {x : Fin 3 → ℝ | x 0 * x 1 = x 2}) :
+    L'.IsOMinimalExpansion :=
+  letI := FirstOrder.Ring.compatibleRingOfRing ℝ
+  ⟨isOMinimalExpansion_ring.definable_lt.of_definable_add_mul hadd hmul,
+    hadd, hmul, fun _ hs => hL.finite_frontier (hs.map_expansion φ)⟩
 
 /-- No o-minimal expansion of `ℝ` defines the set of integers `ℤ ⊆ ℝ`. -/
 theorem _root_.Set.Definable.not_isOMinimalExpansion_of_definable_int
