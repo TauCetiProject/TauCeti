@@ -315,6 +315,14 @@ theorem smoothOneFormLaplacian_def :
         cov.smoothCovariantDerivative ∘ₗ cov.smoothFormalAdjoint covT :=
   (rfl)
 
+/-- The value of `d_∇* d_∇ + ∇ ∇*` on a one-form. -/
+theorem smoothOneFormLaplacian_apply
+    (α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) :
+    cov.smoothOneFormLaplacian covT α =
+      cov.smoothExteriorCodifferential covT (cov.smoothExteriorCovDeriv α) +
+        cov.smoothCovariantDerivative (cov.smoothFormalAdjoint covT α) :=
+  (rfl)
+
 /-- `d_∇* d_∇ + ∇ ∇*` is a differential operator of order at most two. -/
 theorem smoothOneFormLaplacian_mem_differentialOperators_two :
     cov.smoothOneFormLaplacian covT ∈

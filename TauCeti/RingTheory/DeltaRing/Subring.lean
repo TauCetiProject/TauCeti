@@ -24,6 +24,8 @@ injective.
 * `TauCeti.DeltaRing.isDeltaMap_subtype_subring`: the inclusion is a `δ`-map.
 * `TauCeti.DeltaRing.IsDeltaMap.codRestrict`: a `δ`-map landing in a `δ`-stable subring is a
   `δ`-map into it.
+* `TauCeti.DeltaRing.IsDeltaMap.exists_comp_eq_of_forall_mem_range`: a `δ`-map with values in the
+  range of an injective `δ`-map factors through it by a `δ`-map.
 -/
 
 public section
@@ -66,5 +68,17 @@ theorem IsDeltaMap.codRestrict {C : Type*} [CommRing C] [DeltaRing p C] {f : C �
     IsDeltaMap p (f.codRestrict S h) :=
   letI := subring S hS
   ⟨fun x ↦ Subtype.ext (hf.map_delta x)⟩
+
+/-- A `δ`-map `g` with values in the range of an injective `δ`-map `i` factors through `i` by a
+`δ`-map. -/
+theorem IsDeltaMap.exists_comp_eq_of_forall_mem_range {B C : Type*} [CommRing B] [CommRing C]
+    [DeltaRing p B] [DeltaRing p C] {i : B →+* A} (hi : IsDeltaMap p i)
+    (hinj : Function.Injective i) {g : C →+* A} (hg : IsDeltaMap p g) (h : ∀ x, g x ∈ i.range) :
+    ∃ g₀ : C →+* B, IsDeltaMap p g₀ ∧ i.comp g₀ = g := by
+  let e : B ≃+* i.range := .ofBijective i.rangeRestrict
+    ⟨fun _ _ hxy ↦ hinj (congrArg Subtype.val hxy), i.rangeRestrict_surjective⟩
+  let g₀ : C →+* B := e.symm.toRingHom.comp (g.codRestrict i.range h)
+  have hg₀ (x : C) : i (g₀ x) = g x := congrArg Subtype.val (e.apply_symm_apply ⟨g x, h x⟩)
+  exact ⟨g₀, ⟨fun x ↦ hinj (by rw [hg₀, hg.map_delta, hi.map_delta, hg₀])⟩, RingHom.ext hg₀⟩
 
 end TauCeti.DeltaRing

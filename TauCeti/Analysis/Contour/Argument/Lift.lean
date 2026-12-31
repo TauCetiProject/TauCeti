@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.UnitInterval
+import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Contour.Curve.Distance
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -244,24 +245,6 @@ private theorem segRatio_mem_slitPlane {γ : ℝ → ℂ} {w : ℂ} {a b δ' ρ 
 
 /-! ### Telescoping product over a partition -/
 
-/-- Telescoping product in `ℂ` over `Finset.range`. For `a : ℕ → ℂ` nonzero on indices `0..k`,
-`∏ j ∈ range k, a (j+1)/a j = a k / a 0`. The nonzero-field analogue of the group telescoping lemma
-`Finset.prod_range_div`, obtained from it by lifting the nonzero values into `ℂˣ`. -/
-private lemma prod_range_div_complex (a : ℕ → ℂ) (k : ℕ) (ha : ∀ j ≤ k, a j ≠ 0) :
-    ∏ j ∈ Finset.range k, (a (j + 1) / a j) = a k / a 0 := by
-  classical
-  set u : ℕ → ℂˣ := fun j ↦ if h : a j = 0 then 1 else Units.mk0 (a j) h with hu_def
-  have hu : ∀ j ≤ k, (u j : ℂ) = a j := by
-    intro j hj; simp only [hu_def, dite_eq_right (ha j hj), Units.val_mk0]
-  have hstep : ∏ j ∈ Finset.range k, (a (j + 1) / a j)
-      = ((∏ j ∈ Finset.range k, u (j + 1) / u j : ℂˣ) : ℂ) := by
-    rw [Units.coe_prod]
-    refine Finset.prod_congr rfl fun j hj ↦ ?_
-    rw [Finset.mem_range] at hj
-    rw [Units.val_div_eq_div_val, hu (j + 1) hj, hu j hj.le]
-  rw [hstep, Finset.prod_range_div u k, Units.val_div_eq_div_val, hu k le_rfl,
-    hu 0 (Nat.zero_le k)]
-
 /-- Telescoping product: for `t ∈ [s_k, s_{k+1}]` along a monotone partition
 `s : ℕ → ℝ` with `γ(s_j) ≠ w` for `j < N`, the product
 `∏_{j < N} segRatio γ w (s j) (s (j+1)) t` collapses to `(γ t - w) / (γ (s 0) - w)`.
@@ -296,7 +279,7 @@ private theorem prod_segRatio_telescope {γ : ℝ → ℂ} {w : ℂ} {N : ℕ} {
   -- Middle term: segRatio at index k = (γ t - w) / (γ s_k - w)
   rw [segRatio_eq_div_of_mem_Icc ⟨hk_lo, hk_hi⟩]
   -- Apply telescoping lemma to range k product
-  rw [prod_range_div_complex (fun j ↦ γ (s j) - w) k
+  rw [Finset.prod_range_div₀ (f := fun j ↦ γ (s j) - w) (n := k)
         (fun j hj ↦ h_avoid j (lt_of_le_of_lt hj hk))]
   -- Cancel γ s_k - w
   rw [div_mul_div_comm, mul_comm (γ (s k) - w) (γ t - w),

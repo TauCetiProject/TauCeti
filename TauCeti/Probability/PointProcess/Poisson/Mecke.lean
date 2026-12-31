@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Integral.Measurable
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.PointProcess.Poisson.Independence
+import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Law
 import TauCeti.Probability.PointProcess.Poisson.Sampling.Counts
@@ -43,8 +44,19 @@ measure `C(B × L) = 𝔼[N(B) 1{N ∈ L}]` on `X × Measure X`, as the image of
 * `TauCeti.Probability.IsPoissonRandomMeasure.campbellMeasure_eq_map`: the Campbell measure of a
   Poisson random measure with σ-finite intensity.
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_mecke`: the Mecke equation.
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_mecke_lintegral`: the Mecke equation for a
+  function of the point and of a linear statistic `∫ g(x, y) N(dy)`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero`: almost surely no two
   distinct atoms of `N` form a pair in a given `Λ ⊗ Λ`-null set.
+
+For a measurable kernel `g ≥ 0`, the linear statistic `∫ g(x, y) N(dy)` collects the
+contributions to the point `x` of all points of `N`, the point `x` included, and adding a point at
+`x` raises it by `g(x, x)`. The Mecke equation then reads
+`𝔼 ∫ F(x, ∫ g(x, y) N(dy)) N(dx) = ∫ 𝔼 F(x, ∫ g(x, y) N(dy) + g(x, x)) Λ(dx)`; with `g` the
+indicator of a set of pairs, the linear statistic is the number of neighbours of `x`. The
+functional `(x, μ) ↦ F(x, ∫ g(x, y) μ(dy))` need not be measurable on the space of all measures,
+but it is so on the measures that are finite on each set of a countable cover, and almost every
+realization of `N` is such a measure.
 
 Applied to `f(x, μ) = μ({y ≠ x | (x, y) ∈ B})`, the Mecke equation bounds the mean of
 `∫ f(x, N) N(dx)`, which counts the ordered pairs of distinct atoms in a set `B` of pairs, by
@@ -256,6 +268,33 @@ theorem IsPoissonRandomMeasure.lintegral_mecke [SigmaFinite Λ] (h : IsPoissonRa
   rw [h.campbellMeasure_eq_map, lintegral_map hf hm] at hC
   exact hC.symm.trans (lintegral_prod _ (hf.comp hm).aemeasurable)
 
+/-- **The Mecke equation for a linear statistic**: for a Poisson random measure `N` with σ-finite
+intensity `Λ` and measurable `F, g ≥ 0`, the mean of `∫ F(x, ∫ g(x, y) N(dy)) N(dx)` is
+`∫ 𝔼 F(x, ∫ g(x, y) N(dy) + g(x, x)) Λ(dx)`. -/
+theorem IsPoissonRandomMeasure.lintegral_mecke_lintegral [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) {g : X → X → ℝ≥0∞} (hg : Measurable (uncurry g))
+    {F : X → ℝ≥0∞ → ℝ≥0∞} (hF : Measurable (uncurry F)) :
+    ∫⁻ ω, ∫⁻ x, F x (∫⁻ y, g x y ∂N ω) ∂N ω ∂P =
+      ∫⁻ x, ∫⁻ ω, F x (∫⁻ y, g x y ∂N ω + g x x) ∂P ∂Λ := by
+  set G : Set (X × Measure X) := {p | ∀ n, p.2 (spanningSets Λ n) ≠ ∞}
+  -- Off the measures finite on the spanning sets, replace the linear statistic by `0`.
+  let m (x : X) (μ : Measure X) : ℝ≥0∞ := G.indicator (fun p ↦ ∫⁻ y, g p.1 y ∂p.2) (x, μ)
+  have hm : Measurable (uncurry m) :=
+    hg.indicator_lintegral_measure (measurableSet_spanningSets Λ) (iUnion_spanningSets Λ)
+  have hmeq {x : X} {μ : Measure X} (hμ : ∀ n, μ (spanningSets Λ n) ≠ ∞) :
+      m x μ = ∫⁻ y, g x y ∂μ := indicator_of_mem (s := G) hμ _
+  have hfin : ∀ᵐ ω ∂P, ∀ n, N ω (spanningSets Λ n) ≠ ∞ :=
+    ae_all_iff.2 h.ae_ne_top_spanningSets
+  have hmecke := h.lintegral_mecke (f := fun x μ ↦ F x (m x μ))
+    (hF.comp (measurable_fst.prodMk hm))
+  refine Eq.trans (lintegral_congr_ae ?_) (hmecke.trans (lintegral_congr fun x ↦ ?_))
+  · filter_upwards [hfin] with ω hω
+    simp only [hmeq hω]
+  · refine lintegral_congr_ae ?_
+    filter_upwards [hfin] with ω hω
+    rw [hmeq fun n ↦ by simp [hω n], lintegral_add_measure,
+      lintegral_dirac' x hg.of_uncurry_left]
+
 /-- The mass that `μ` restricted to `S` gives to the partners `y` of `x` in `T`, scaled by
 `(1 + μ S)⁻¹` so that it is the evaluation of a finite kernel. -/
 private def pairMass (S : Set X) (T : Set (X × X)) (x : X) (μ : Measure X) : ℝ≥0∞ :=
@@ -313,7 +352,8 @@ private theorem IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero_of_mem [SigmaFi
     refine (Measurable.aemeasurable_lintegral_measure (μ := fun ω ↦ (N ω).restrict S)
       (f := fun ω x ↦ pairMass S T' x (N ω))
       ((measurable_pairMass hS hT').comp (measurable_snd.prodMk (h.measurable.comp measurable_fst)))
-      (h.restrict hS).measurable (hfin.mono fun ω hω ↦ by rwa [Measure.restrict_apply_univ])).congr
+      (fun _ ht ↦ ((Measure.measurable_coe ht).comp (h.restrict hS).measurable).aemeasurable)
+      (hfin.mono fun ω hω ↦ by rwa [Measure.restrict_apply_univ])).congr
       (.of_forall fun ω ↦ setLIntegral_eq_of_support_subset fun x hx ↦ ?_)
     by_contra hxS
     have : Prod.mk x ⁻¹' T' = ∅ := eq_empty_of_forall_notMem fun y hy ↦ hxS hy.1.2.1

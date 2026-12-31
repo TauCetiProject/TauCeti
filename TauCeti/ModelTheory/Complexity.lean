@@ -53,7 +53,8 @@ free variables (`FirstOrder.Language.BoundedFormula.toFormula`), keeps a formula
 quantifier-free; the first and last also keep it equality-free. So does mapping its terms and
 relation symbols (`FirstOrder.Language.BoundedFormula.mapTermRel`); in particular a formula of
 `L[[γ]]` is quantifier-free exactly when the formula of `L` obtained by turning its constants from
-`γ` into free variables is (`FirstOrder.Language.BoundedFormula.isQF_constantsVarsEquiv_iff`). This
+`γ` into free variables is (`FirstOrder.Language.BoundedFormula.isQF_constantsVarsEquiv_iff`,
+`FirstOrder.Language.Formula.isQF_equivSentence_iff`). This
 is how formulas with parameters are reduced to formulas of the base language.
 
 Along an embedding, quantifier-free formulas are preserved and reflected
@@ -423,6 +424,26 @@ only quantifier-free formulas become quantifier-free. -/
 theorem isQF_constantsVarsEquiv_symm_iff {γ : Type*} {φ : L.BoundedFormula (γ ⊕ α) n} :
     (constantsVarsEquiv.symm φ).IsQF ↔ φ.IsQF := by
   rw [← isQF_constantsVarsEquiv_iff, constantsVarsEquiv.apply_symm_apply]
+
+/-- Turning all free variables of a formula into named constants keeps it quantifier-free, and
+only quantifier-free formulas become quantifier-free. -/
+@[simp]
+theorem _root_.FirstOrder.Language.Formula.isQF_equivSentence_iff {φ : L.Formula α} :
+    (Formula.equivSentence φ).IsQF ↔ φ.IsQF := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [← Formula.equivSentence.symm_apply_apply φ]
+    dsimp [Formula.equivSentence, BoundedFormula.relabelEquiv]
+    exact (isQF_constantsVarsEquiv_iff.2 h).mapTermRel
+  · dsimp [Formula.equivSentence, BoundedFormula.relabelEquiv]
+    rw [isQF_constantsVarsEquiv_symm_iff]
+    exact h.mapTermRel
+
+/-- Turning all named constants of a sentence of `L[[α]]` into free variables keeps it
+quantifier-free, and only quantifier-free sentences become quantifier-free. -/
+@[simp]
+theorem _root_.FirstOrder.Language.Formula.isQF_equivSentence_symm_iff {φ : L[[α]].Sentence} :
+    (Formula.equivSentence.symm φ).IsQF ↔ φ.IsQF := by
+  rw [← Formula.isQF_equivSentence_iff, Formula.equivSentence.apply_symm_apply]
 
 /-- Translating a universal formula along a language homomorphism gives a universal formula. -/
 theorem IsUniversal.onBoundedFormula (h : φ.IsUniversal) (ϕ : L →ᴸ L') :
