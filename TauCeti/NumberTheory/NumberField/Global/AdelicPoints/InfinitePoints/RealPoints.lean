@@ -174,7 +174,6 @@ theorem realPointsContinuousMulEquiv_apply_apply (x : WithConv (WeilRestriction 
 /-- **The inverse at an infinite place.** The real point of `Res_{K/ℚ} G` attached to an infinite
 adelic point `y` corresponds to the point of `G` over `K ⊗ ℝ` whose image under `K ⊗ ℝ → K_w` is the
 component of `y` at `w`, for every infinite place `w`. -/
-@[simp]
 theorem productMap_pointsMulEquiv_realPointsContinuousMulEquiv_symm (y : InfinitePoints K H)
     (h : H) (w : InfinitePlace K) :
     Algebra.TensorProduct.productMap (algebraMap K w.Completion).toRatAlgHom
