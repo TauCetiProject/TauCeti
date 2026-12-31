@@ -141,11 +141,14 @@ theorem tateTwistProj_surjective [NeZero ℓ] (r : ℕ) :
   have h (n : ℕ) : Function.Surjective (tateModuleTransition ℓ (UnitsCoeff K) n) := fun y ↦ by
     obtain ⟨z, hz⟩ := kummerCoeffPow_surjective (K := K) (pow_dvd_pow ℓ n.le_succ)
       (PadicTateTwist.levelAddEquivRootsOfUnity n y)
+    have hy : (y : Additive (SeparableClosure K)ˣ) =
+        .ofMul ((PadicTateTwist.levelAddEquivRootsOfUnity n y).toMul : (SeparableClosure K)ˣ) := by
+      rw [← PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm, AddEquiv.symm_apply_apply]
+    have he : ℓ ^ (n + 1) / ℓ ^ n = ℓ := by
+      rw [pow_succ, Nat.mul_div_cancel_left _ (pow_pos (NeZero.pos ℓ) n)]
     refine ⟨(PadicTateTwist.levelAddEquivRootsOfUnity (n + 1)).symm z, Subtype.ext ?_⟩
-    rw [tateModuleTransition_apply, PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm,
-      ← (PadicTateTwist.levelAddEquivRootsOfUnity n).symm_apply_apply y, ← hz,
-      PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm, coe_toMul_kummerCoeffPow,
-      Nat.pow_div n.le_succ (NeZero.pos ℓ), Nat.succ_sub le_rfl, Nat.sub_self, pow_one, ofMul_pow]
+    rw [tateModuleTransition_apply, PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm, hy, ← hz,
+      coe_toMul_kummerCoeffPow, he, ofMul_pow]
   intro ζ
   obtain ⟨x, hx⟩ := TateModule.proj_surjective h r
     ((PadicTateTwist.levelAddEquivRootsOfUnity r).symm ζ)
