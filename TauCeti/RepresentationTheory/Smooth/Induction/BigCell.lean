@@ -405,6 +405,27 @@ theorem mk_cellSection_eq_relIndex_smul (hUV : U ≤ V) (hVN : V ≤ N)
     (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) (Subgroup.inclusion hVN)
       (relNorm_sub_index_nsmul_mem _)
 
+/-- For compact open subgroups `U` and `V` of `N`, the classes of `f_{U,x}` and `f_{V,x}` are
+`[U : U ∩ V]` and `[V : U ∩ V]` times the class of `f_{U ∩ V, x}`. -/
+private theorem exists_mk_cellSection_eq_relIndex_smul (hUN : U ≤ N) (hVN : V ≤ N)
+    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
+    (hVo : IsOpen (V.subgroupOf N : Set N)) (hVc : IsCompact (V : Set G)) (x : X.obj) :
+    ∃ z, Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
+          (cellSection h hUN ho hc x) = (V.relIndex U : A) • z ∧
+      Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
+          (cellSection h hVN hVo hVc x) = (U.relIndex V : A) • z := by
+  have : CompactSpace U := isCompact_iff_compactSpace.1 hc
+  have hDo : IsOpen ((U ⊓ V).subgroupOf N : Set N) := by
+    rw [Subgroup.subgroupOf, Subgroup.comap_inf]
+    exact ho.inter hVo
+  have hDc : IsCompact ((U ⊓ V : Subgroup G) : Set G) :=
+    isCompact_iff_compactSpace.2 <| Subgroup.compactSpace_of_le_of_isOpen_subgroupOf inf_le_left
+      (hDo.preimage (Subgroup.continuous_inclusion hUN))
+  refine ⟨Coinvariants.mk _ (cellSection h (inf_le_left.trans hUN) hDo hDc x), ?_, ?_⟩
+  · rw [mk_cellSection_eq_relIndex_smul h inf_le_left hUN hDo hDc ho hc, Subgroup.inf_relIndex_left]
+  · rw [mk_cellSection_eq_relIndex_smul h inf_le_right hVN hDo hDc hVo hVc,
+      Subgroup.inf_relIndex_right]
+
 /-- **The class of a cell section depends on `U` only through its volume**:
 `[U : U ∩ V] • [f_{V,x}] = [V : U ∩ V] • [f_{U,x}]` for compact open subgroups `U` and `V` of
 `N`. -/
@@ -415,25 +436,16 @@ theorem relIndex_smul_mk_cellSection (hUN : U ≤ N) (hVN : V ≤ N)
         (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) (cellSection h hVN hVo hVc x) =
       (U.relIndex V : A) • Coinvariants.mk
         (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) (cellSection h hUN ho hc x) := by
-  have : CompactSpace U := isCompact_iff_compactSpace.1 hc
-  have hDo : IsOpen ((U ⊓ V).subgroupOf N : Set N) := by
-    rw [Subgroup.subgroupOf, Subgroup.comap_inf]
-    exact ho.inter hVo
-  have hDc : IsCompact ((U ⊓ V : Subgroup G) : Set G) :=
-    isCompact_iff_compactSpace.2 <| Subgroup.compactSpace_of_le_of_isOpen_subgroupOf inf_le_left
-      (hDo.preimage (Subgroup.continuous_inclusion hUN))
-  rw [mk_cellSection_eq_relIndex_smul h inf_le_right hVN hDo hDc hVo hVc,
-    mk_cellSection_eq_relIndex_smul h inf_le_left hUN hDo hDc ho hc, Subgroup.inf_relIndex_left,
-    Subgroup.inf_relIndex_right, smul_comm]
+  obtain ⟨z, hU, hV⟩ := exists_mk_cellSection_eq_relIndex_smul h hUN hVN ho hc hVo hVc x
+  rw [hU, hV, smul_comm]
 
 /-- **The action on the classes of cell sections.** Let `m` normalize `N`, with `w m = m' w` for
 `m' ∈ P`, and suppose that conjugation by `m` on `N` has modulus `q ^ k`. If `a` is a unit of `A`
 with `a = q`, then `m [f_{U,x}] = a ^ k [f_{U, m' x}]`. -/
 theorem mk_ρ_cellSection [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N] (hUN : U ≤ N)
-    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G)) (hU : HasUnitProOrder A U)
-    {m : G} (hmN : m ∈ Subgroup.normalizer (N : Set G)) {m' : P}
-    (hm' : w * m = m' * w) {q : ℕ} {a : Aˣ} (ha : (a : A) = q) {k : ℤ}
-    (hk : N.conjModulus ⟨m, hmN⟩ = (q : ℚ≥0) ^ k) (x : X.obj) :
+    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G)) {m : G}
+    (hmN : m ∈ Subgroup.normalizer (N : Set G)) {m' : P} (hm' : w * m = m' * w) {q : ℕ}
+    {a : Aˣ} (ha : (a : A) = q) {k : ℤ} (hk : N.conjModulus ⟨m, hmN⟩ = (q : ℚ≥0) ^ k) (x : X.obj) :
     Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
         (((indFunctor.{u, v, w'} A P).obj X).obj.ρ m (cellSection h hUN ho hc x)) =
       a ^ k • Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
@@ -449,18 +461,13 @@ theorem mk_ρ_cellSection [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N] 
     convert ho.preimage (N.normalizerConj ⟨m, hmN⟩).symm.continuous using 1
     ext n
     exact (Subgroup.mem_map_equiv (f := MulAut.conj m)).trans (by simp [Subgroup.mem_subgroupOf])
-  have hb : IsUnit (V.relIndex U : A) := by
-    have : CompactSpace U := isCompact_iff_compactSpace.1 hc
-    exact hU.isUnit_index (H := V.subgroupOf U)
-      (hVo.preimage (Subgroup.continuous_inclusion hUN))
   rw [Subgroup.conjModulus_apply_eq_indexRatio _ hUN ho hc, Subgroup.indexRatio_def] at hk
   have hindex : (U.relIndex V : A) = ((a ^ k : Aˣ) : A) * V.relIndex U :=
     Nat.cast_eq_zpow_mul_of_div_eq_zpow hk ha
-  -- After multiplication by `[U : U ∩ V]`, both sides are multiples of the class of
-  -- `f_{U, m' x}`.
-  rw [ρ_cellSection h hUN ho hc x hm' rfl hVN hVo hVc, ← hb.smul_left_cancel,
-    relIndex_smul_mk_cellSection h hUN hVN ho hc hVo hVc, hindex, Units.smul_def]
-  simp only [smul_smul, mul_comm]
+  -- Both sides are multiples of the class of `f_{U ∩ V, m' x}`.
+  obtain ⟨z, hzU, hzV⟩ :=
+    exists_mk_cellSection_eq_relIndex_smul h hUN hVN ho hc hVo hVc (X.obj.ρ m' x)
+  rw [ρ_cellSection h hUN ho hc x hm' rfl hVN hVo hVc, hzU, hzV, hindex, Units.smul_def, smul_smul]
 
 section Exhaustion
 

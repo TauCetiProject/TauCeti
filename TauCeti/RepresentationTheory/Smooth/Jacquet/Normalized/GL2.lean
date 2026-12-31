@@ -28,8 +28,7 @@ restriction-induction lemma: there is an exact sequence
 natural in `W`, for the normalized induction functor `i_B` and the normalized Jacquet functor `r_B`.
 The second map is the counit of normalized Frobenius reciprocity, the evaluation `[f] ↦ f 1`. The
 first one sends `x` to the class of the function `f_{U,x}` supported on `B w U` with value `x` on
-`w U`, for a fixed compact open subgroup `U` of `N` of pro-order invertible in `A`. Such subgroups
-exist by
+`w U`, for a fixed compact open subgroup `U` of `N`. Such subgroups exist by
 `TauCeti.exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder`.
 
 For a smooth character `χ` of `T` this is a sequence `0 → χ^w → r_B(i_B χ) → χ → 0`. It splits if
@@ -82,18 +81,17 @@ section BigCell
 variable {U : Subgroup (GL (Fin 2) F)} (hUN : U ≤ unitriangularSubgroup (id : Fin 2 → Fin 2) F)
   (ho : IsOpen (U.subgroupOf (unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
     Set (unitriangularSubgroup (id : Fin 2 → Fin 2) F)))
-  (hc : IsCompact (U : Set (GL (Fin 2) F))) (hU : HasUnitProOrder A U)
-  (hr : (r : A) ^ 2 = Nat.card 𝓀[F])
+  (hc : IsCompact (U : Set (GL (Fin 2) F))) (hr : (r : A) ^ 2 = Nat.card 𝓀[F])
 
 /-- **The big cell in the Jacquet module of a normalized induced representation of `GL₂`**: the
 natural transformation `W^w → r_B(i_B W)` that sends `x` to the class of the cell section `f_{U,x}`,
-for a compact open subgroup `U` of the upper unitriangular matrices of invertible pro-order. Here
-`W^w` is the restriction of `W` along `t ↦ w t w⁻¹`. -/
+for a compact open subgroup `U` of the upper unitriangular matrices. Here `W^w` is the restriction
+of `W` along `t ↦ w t w⁻¹`. -/
 noncomputable def gl2NormalizedBigCellHom :
     resFunctor.{max v w} A (gl2WeylConj F) ⟶
       normalizedParabolicIndGL.{u, v, 0, w} A (id : Fin 2 → Fin 2) r ⋙
         normalizedJacquetFunctorGL A id r :=
-  normalizedBigCellHom.{u, v, v, w} isBigCell_gl2WeylElement hUN ho hc hU
+  normalizedBigCellHom.{u, v, v, w} isBigCell_gl2WeylElement hUN ho hc
     (continuousLeviProjection id F) (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
     (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
     (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
@@ -104,7 +102,7 @@ noncomputable def gl2NormalizedBigCellHom :
 /-- The morphism `gl2NormalizedBigCellHom` sends `x` to the class of the cell section `f_{U,x}`. -/
 theorem gl2NormalizedBigCellHom_app_hom_hom_apply
     (W : SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F)) (x : W.obj) :
-    ((gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hU hr).app W).hom.hom x =
+    ((gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hr).app W).hom.hom x =
       Coinvariants.mk (((resBlockTriangular A (id : Fin 2 → Fin 2)).obj
         ((normalizedParabolicIndGL.{u, v, 0, w} A id r).obj W)).obj.ρ.comp
           ((unitriangularSubgroup (id : Fin 2 → Fin 2) F).subgroupOf
@@ -115,17 +113,17 @@ theorem gl2NormalizedBigCellHom_app_hom_hom_apply
           (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)).obj
             ((resFunctor A (continuousLeviProjection id F)).obj W))
           isBigCell_gl2WeylElement hUN ho hc x) :=
-  normalizedBigCellHom_app_hom_hom_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ W x
+  normalizedBigCellHom_app_hom_hom_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _ W x
 
 /-- The classes from the big cell are in the kernel of the counit of normalized Frobenius
 reciprocity. -/
 @[reassoc (attr := simp)]
 theorem gl2NormalizedBigCellHom_app_comp_counit_app
     (W : SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F)) :
-    (gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hU hr).app W ≫
+    (gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hr).app W ≫
       (normalizedJacquetAdjunctionGL.{u, v, 0, w} A id r).counit.app W = 0 := by
   rw [normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
-  exact normalizedBigCellHom_app_comp_counit_app _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ W
+  exact normalizedBigCellHom_app_comp_counit_app _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ W
 
 /-- **The restriction-induction lemma for `GL₂`.** For a smooth representation `W` of the diagonal
 matrices `T`, the sequence `0 → W^w → r_B(i_B W) → W → 0` is exact. The first map sends `x` to the
@@ -134,12 +132,12 @@ reciprocity. -/
 theorem shortExact_gl2NormalizedBigCellHom_counit
     (W : SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F)) :
     (ShortComplex.mk _ _
-      (gl2NormalizedBigCellHom_app_comp_counit_app.{u, v, w} hUN ho hc hU hr W)).ShortExact := by
+      (gl2NormalizedBigCellHom_app_comp_counit_app.{u, v, w} hUN ho hc hr W)).ShortExact := by
   obtain ⟨K, hK, hNK, hKi⟩ :=
     exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F)
       (id : Fin 2 → Fin 2) (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
   simp only [normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
-  exact shortExact_normalizedBigCellHom_counit _ _ _ _ _ _ _ _ _ _ _ _ _ _ hK.directed_le hNK
+  exact shortExact_normalizedBigCellHom_counit _ _ _ _ _ _ _ _ _ _ _ _ _ hK.directed_le hNK
     (fun i ↦ (hKi i).1) (fun i ↦ (hKi i).2.1) (fun i ↦ (hKi i).2.2) _ _ _ W
 
 end BigCell
@@ -152,11 +150,11 @@ theorem nonempty_normalizedJacquetFunctorGL_fin_two_linearEquiv_prod
     Nonempty (((normalizedJacquetFunctorGL.{u, v, 0, max v w} A id r).obj
       ((normalizedParabolicIndGL.{u, v, 0, w} A (id : Fin 2 → Fin 2) r).obj W)).obj ≃ₗ[A]
         W.obj × W.obj) := by
-  obtain ⟨U, hUN, ho, hc, hU⟩ :=
+  obtain ⟨U, hUN, ho, hc, _⟩ :=
     exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder (F := F) (id : Fin 2 → Fin 2)
       (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
-  have hS := shortExact_gl2NormalizedBigCellHom_counit.{u, v, w} hUN ho hc hU hr W
-  let f := ((gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hU hr).app W).hom.hom.toLinearMap
+  have hS := shortExact_gl2NormalizedBigCellHom_counit.{u, v, w} hUN ho hc hr W
+  let f := ((gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hr).app W).hom.hom.toLinearMap
   let g := ((normalizedJacquetAdjunctionGL.{u, v, 0, w} A id r).counit.app W).hom.hom.toLinearMap
   have hex : Function.Exact f g := (exact_iff_function_exact _).1 hS.exact
   have hf : Function.Injective f := (mono_iff_injective _).1 hS.mono_f
@@ -185,14 +183,14 @@ section Sequence
 variable {U : Subgroup (GL (Fin 2) F)} (hUN : U ≤ unitriangularSubgroup (id : Fin 2 → Fin 2) F)
   (ho : IsOpen (U.subgroupOf (unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
     Set (unitriangularSubgroup (id : Fin 2 → Fin 2) F)))
-  (hc : IsCompact (U : Set (GL (Fin 2) F))) (hU : HasUnitProOrder A U)
-  (hr : (r : A) ^ 2 = Nat.card 𝓀[F]) (hχ : IsSmoothCharacter χ)
+  (hc : IsCompact (U : Set (GL (Fin 2) F))) (hr : (r : A) ^ 2 = Nat.card 𝓀[F])
+  (hχ : IsSmoothCharacter χ)
 
 /-- For a smooth character `χ`, the map `χ^w → r_B(i_B χ)` from the big cell is in the kernel of the
 counit of normalized Frobenius reciprocity. -/
 theorem resSmoothRepIso_inv_gl2NormalizedBigCellHom_app_comp_counit_app :
     ((hχ.resSmoothRepIso (gl2WeylConj F)).inv ≫
-        (gl2NormalizedBigCellHom.{max v w, v, w} hUN ho hc hU hr).app hχ.smoothRep) ≫
+        (gl2NormalizedBigCellHom.{max v w, v, w} hUN ho hc hr).app hχ.smoothRep) ≫
       (normalizedJacquetAdjunctionGL.{max v w, v, 0, w} A id r).counit.app hχ.smoothRep = 0 := by
   rw [Category.assoc, gl2NormalizedBigCellHom_app_comp_counit_app, comp_zero]
 
@@ -201,9 +199,9 @@ conjugate `χ^w`: the sequence `0 → χ^w → r_B(i_B χ) → χ → 0` is exac
 of normalized Frobenius reciprocity. -/
 theorem shortExact_gl2NormalizedBigCellHom_counit_smoothRep :
     (ShortComplex.mk _ _ (resSmoothRepIso_inv_gl2NormalizedBigCellHom_app_comp_counit_app.{v, w}
-      hUN ho hc hU hr hχ)).ShortExact := by
+      hUN ho hc hr hχ)).ShortExact := by
   refine ShortComplex.shortExact_of_iso ?_
-    (shortExact_gl2NormalizedBigCellHom_counit.{max v w, v, w} hUN ho hc hU hr hχ.smoothRep)
+    (shortExact_gl2NormalizedBigCellHom_counit.{max v w, v, w} hUN ho hc hr hχ.smoothRep)
   exact ShortComplex.isoMk (hχ.resSmoothRepIso (gl2WeylConj F)) (Iso.refl _) (Iso.refl _)
     ((Iso.hom_inv_id_assoc _ _).trans (Category.comp_id _).symm)
     ((Category.id_comp _).trans (Category.comp_id _).symm)
@@ -215,8 +213,8 @@ theorem nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_su
     (t : leviSubgroup (id : Fin 2 → Fin 2) F) (ht : IsUnit ((χ t : A) - χ (gl2WeylConj F t))) :
     Nonempty (ShortComplex.mk _ _
       (resSmoothRepIso_inv_gl2NormalizedBigCellHom_app_comp_counit_app.{v, w}
-        hUN ho hc hU hr hχ)).Splitting := by
-  have hS := shortExact_gl2NormalizedBigCellHom_counit_smoothRep.{v, w} hUN ho hc hU hr hχ
+        hUN ho hc hr hχ)).Splitting := by
+  have hS := shortExact_gl2NormalizedBigCellHom_counit_smoothRep.{v, w} hUN ho hc hr hχ
   have : IsMulCommutative (leviSubgroup (id : Fin 2 → Fin 2) F) := by
     rw [leviSubgroup_eq_diagonalTorus_of_injective Function.injective_id]
     infer_instance
@@ -235,11 +233,11 @@ theorem nonempty_normalizedJacquetFunctorGL_fin_two_iso_biprod_of_isUnit_sub
     Nonempty ((normalizedJacquetFunctorGL.{max v w, v, 0, max v w} A id r).obj
         ((normalizedParabolicIndGL.{max v w, v, 0, w} A (id : Fin 2 → Fin 2) r).obj hχ.smoothRep) ≅
       (hχ.comp (gl2WeylConj F).continuous).smoothRep ⊞ hχ.smoothRep) :=
-  let ⟨_, hUN, ho, hc, hU⟩ :=
+  let ⟨_, hUN, ho, hc, _⟩ :=
     exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder (F := F) (id : Fin 2 → Fin 2)
       (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
   let ⟨s⟩ := nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_sub.{v, w}
-    hUN ho hc hU hr hχ t ht
+    hUN ho hc hr hχ t ht
   ⟨s.isoBinaryBiproduct⟩
 
 /-- Over a nontrivial ring, the Jacquet module of a principal series of `GL₂` has rank two. -/
@@ -267,15 +265,14 @@ theorem nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_ne
     {U : Subgroup (GL (Fin 2) F)} (hUN : U ≤ unitriangularSubgroup (id : Fin 2 → Fin 2) F)
     (ho : IsOpen (U.subgroupOf (unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
       Set (unitriangularSubgroup (id : Fin 2 → Fin 2) F)))
-    (hc : IsCompact (U : Set (GL (Fin 2) F))) (hU : HasUnitProOrder k U)
-    (hr : (r : k) ^ 2 = Nat.card 𝓀[F]) (hχ : IsSmoothCharacter χ)
-    (hne : χ.comp (gl2WeylConj F : _ →* _) ≠ χ) :
+    (hc : IsCompact (U : Set (GL (Fin 2) F))) (hr : (r : k) ^ 2 = Nat.card 𝓀[F])
+    (hχ : IsSmoothCharacter χ) (hne : χ.comp (gl2WeylConj F : _ →* _) ≠ χ) :
     Nonempty (ShortComplex.mk _ _
       (resSmoothRepIso_inv_gl2NormalizedBigCellHom_app_comp_counit_app.{v, w}
-        hUN ho hc hU hr hχ)).Splitting :=
+        hUN ho hc hr hχ)).Splitting :=
   let ⟨t, ht⟩ := exists_isUnit_sub_of_ne hne
   nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_sub.{v, w}
-    hUN ho hc hU hr hχ t ht
+    hUN ho hc hr hχ t ht
 
 /-- Over a field, the Jacquet module of the principal series of `χ` is `χ^w ⊕ χ` if `χ^w ≠ χ`. -/
 theorem nonempty_normalizedJacquetFunctorGL_fin_two_iso_biprod_of_ne

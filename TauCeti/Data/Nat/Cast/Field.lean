@@ -17,11 +17,11 @@ For an odd natural number `n`, the natural number `(n - 1)/2` (truncated subtrac
 division) is exact, so its cast into a division ring in which `2 ≠ 0` is `((n : K) - 1)/2`. For
 instance, `(q - 1)/2` is the degree of the Paley graph of a field with `q` elements.
 
-If a quotient of two natural numbers is a power `q ^ k`, for an integer `k`, the numerator is
-`q ^ k` times the denominator in every semiring in which `q` is a unit.
-
 The same arithmetic of odd natural numbers gives the lower-parameter exclusion used in
 Clausen's formula and the cubic transformations of the Gauss hypergeometric function.
+
+If a quotient of two natural numbers is a power `q ^ k`, for an integer `k`, the numerator is
+`q ^ k` times the denominator in every semiring in which `q` is a unit.
 
 ## Main results
 
