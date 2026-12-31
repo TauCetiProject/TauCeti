@@ -89,13 +89,10 @@ theorem exists_isSl2Triple_forall_apply_h_eq (t : IsSl2Triple h e f)
       (h0.trans (map_zero _).symm))).rescale (c g)⁻¹
     rw [hφ, hφ, he, smul_smul, Units.inv_mul, one_smul] at t'
     exact (t.exists_isSl2Triple_iff_sub_mem (K := K)).1 ⟨_, t'⟩
-  -- By semisimplicity, a fixed vector of `L / U` lifts to a fixed vector of `L`.
-  let π : ρ.IntertwiningMap (ρ.quotient U hU) := ⟨U.mkQ, fun g ↦ rfl⟩
-  have hπ : U.mkQ h ∈ LinearMap.range π.toLinearMap ⊓ (ρ.quotient U hU).invariants :=
-    ⟨⟨h, rfl⟩, fun g ↦ (Submodule.Quotient.eq U).2 (hh g)⟩
-  rw [← π.map_invariants_eq_range_inf_invariants] at hπ
-  obtain ⟨h', hh', hπh⟩ := hπ
-  obtain ⟨f', t'⟩ := (t.exists_isSl2Triple_iff_sub_mem (K := K)).2 ((Submodule.Quotient.eq U).1 hπh)
+  -- By semisimplicity, `h` differs from a fixed vector by an element of `U`.
+  let W : Subrepresentation ρ := ⟨U, fun g _ hx ↦ hU g hx⟩
+  obtain ⟨h', hh', hsub⟩ := W.exists_mem_invariants_sub_mem hh
+  obtain ⟨f', t'⟩ := (t.exists_isSl2Triple_iff_sub_mem (K := K)).2 (sub_mem_comm_iff.1 hsub)
   exact ⟨h', f', t', hh'⟩
 
 end IsSl2Triple

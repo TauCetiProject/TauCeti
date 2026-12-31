@@ -11,14 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Nilpotent
-public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Adjoint
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Reductive.JacobsonMorozov
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Conjugacy
 import TauCeti.Algebra.Lie.Sl2.Equivariant
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
-import TauCeti.RepresentationTheory.WeilDeligne.Semisimple
 
 /-!
 # The Weil–Deligne form of a homomorphism on `W × SL₂`
@@ -38,16 +33,17 @@ They satisfy the Weil–Deligne relation `Ad(ρ(w)) N = (χ w) ^ 2 • N`, that 
 conjugacy under the rational points of a closed subgroup of `G` with the full Lie algebra. For an
 L-group this is the dual group. The group `G` itself need not be connected.
 
-* If `G` is of finite type, two homomorphisms are conjugate exactly when their pairs are.
-* If moreover `k` is algebraically closed and the closed subgroup is reductive, then every pair that
-  satisfies the Weil–Deligne relation, with `N` nilpotent and the adjoint action of `W` through `ρ`
-  semisimple, comes from a homomorphism.
+* If `Lie(G)` is finite-dimensional, two homomorphisms are conjugate exactly when their pairs are.
+* If `G` is of finite type, `k` is algebraically closed and the closed subgroup is reductive, then
+  every pair that satisfies the Weil–Deligne relation, with `N` nilpotent and the adjoint action of
+  `W` through `ρ` semisimple, comes from a homomorphism.
 
 So, under the hypotheses of the second statement, `ψ ↦ (ρ, N)` is a bijection from conjugacy classes
 of homomorphisms `ψ` for which the adjoint action through `ρ` is semisimple onto conjugacy classes
 of such pairs. The adjoint action through `ρ` need not be semisimple for an arbitrary `ψ`, because
 the restriction of `ψ` to `W` is an arbitrary homomorphism. It is semisimple for Weil–Deligne
-parameters whose adjoint composite is Frobenius semisimple and whose inertia image is finite.
+parameters whose adjoint composite is Frobenius semisimple and whose inertia image is finite; that
+case is in `TauCeti.RepresentationTheory.WeilDeligne.GroupValued.ArthurHom`.
 
 For uniqueness, the neutral elements `h` and `h'` of two homomorphisms with the same pair `(ρ, N)`
 are fixed by `Ad ∘ ρ`. By Kostant's theorem a point that commutes with `ρ` and fixes `N` carries `h`
@@ -67,8 +63,6 @@ equivariant Jacobson–Morozov theorem provides an `sl₂` triple `(h, N, f)` wi
   given `ρ`, `N` and neutral element.
 * `TauCeti.Langlands.ArthurHom.exists_langlandsHom_eq_and_forall_exists_smul_eq`: existence, and
   uniqueness up to conjugacy, of the homomorphism with a given pair `(ρ, N)`.
-* `TauCeti.GroupWeilDeligneParameter.exists_langlandsHom_eq_and_forall_exists_smul_eq`: the same for
-  a Frobenius semisimple Weil–Deligne parameter with values in `G`.
 
 ## References
 
@@ -94,6 +88,8 @@ variable {W : Type*} [Monoid W] {k : Type u} [CommRing k] {H : CommHopfAlgCat.{u
 
 /-- **The Weil–Deligne relation.** The Langlands homomorphism of an Arthur homomorphism scales its
 nilpotent element: `Ad(ψ(w, diag(χ w, (χ w)⁻¹))) N_ψ = (χ w) ^ 2 • N_ψ`. -/
+-- Match the adjoint action before `Derivation.adjointRepresentation_apply` unfolds it.
+@[simp↓]
 theorem adjointRepresentation_langlandsHom_nilpotent (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
     Derivation.adjointRepresentation k H k (ψ.langlandsHom χ w) ψ.nilpotent =
       ((χ w ^ 2 : kˣ) : k) • ψ.nilpotent := by
@@ -103,32 +99,19 @@ theorem adjointRepresentation_langlandsHom_nilpotent (ψ : ArthurHom W H) (χ : 
     adDerivationLieEquiv_weil_nilpotent, Units.val_pow_eq_pow_val]
 
 /-- The Langlands homomorphism of an Arthur homomorphism fixes its neutral element. -/
+-- Match the adjoint action before `Derivation.adjointRepresentation_apply` unfolds it.
+@[simp↓]
 theorem adjointRepresentation_langlandsHom_neutral (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
     Derivation.adjointRepresentation k H k (ψ.langlandsHom χ w) ψ.neutral = ψ.neutral := by
   rw [langlandsHom_apply, map_mul, mul_apply_eq_comp]
   simp only [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra]
   rw [adDerivationLieEquiv_pointsHom_cocharacter_neutral, adDerivationLieEquiv_weil_neutral]
 
-/-- The left-invariant derivation of the nilpotent element is locally nilpotent. -/
-theorem exists_iterate_leftInvariantDerivation_nilpotent_eq_zero {k : Type u} [Field k]
-    {H : CommHopfAlgCat.{u} k} (ψ : ArthurHom W H) (x : H) :
-    ∃ n, (Bialgebra.leftInvariantDerivation ψ.nilpotent)^[n] x = 0 := by
-  refine Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
-    (fun N hN ↦ ?_) x
-  have : Module.Finite k N := hN
-  exact ψ.isNilpotent_comoduleDifferential_nilpotent N
-
 end CommRing
 
 section Field
 
 variable {W : Type*} [Monoid W] {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
-
-/-- In characteristic zero the neutral element determines the cocharacter. -/
-theorem cocharacter_eq_of_neutral_eq {W' : Type*} [Monoid W'] {ψ : ArthurHom W H}
-    {ψ' : ArthurHom W' H} (h : ψ.neutral = ψ'.neutral) : ψ.cocharacter = ψ'.cocharacter :=
-  BialgHom.eq_of_derivationComp_eq <| by
-    rw [derivationComp_cocharacter, derivationComp_cocharacter, h]
 
 /-- In characteristic zero, an Arthur homomorphism is determined by its Langlands homomorphism, its
 neutral element and its nilpotent element. -/
@@ -140,7 +123,9 @@ theorem ext_langlandsHom_neutral_nilpotent {ψ ψ' : ArthurHom W H} (χ : W →*
   rwa [langlandsHom_apply, langlandsHom_apply, cocharacter_eq_of_neutral_eq hh,
     mul_left_inj] at h
 
-variable [Algebra.FiniteType k H] {J : HopfIdeal k H} {χ : W →* kˣ}
+section Uniqueness
+
+variable [Module.Finite k (Bialgebra.CotangentSpace k H)] {J : HopfIdeal k H} {χ : W →* kˣ}
 
 /-- **Uniqueness up to conjugacy.** Two Arthur homomorphisms with the same Langlands homomorphism
 and the same nilpotent element are conjugate. The conjugating point can be taken in any closed
@@ -164,7 +149,8 @@ theorem exists_smul_eq_of_langlandsHom_eq {ψ ψ' : ArthurHom W H}
       |>.exists_mem_quotientPointsSubgroup_forall_commute_adjointRepresentation_eq
         (t'.isSl2Triple (t'.e_eq_zero_iff.not.1 h0)) (S := Set.range (ψ.langlandsHom χ))
         (Set.forall_mem_range.2 (ψ.adjointRepresentation_langlandsHom_neutral χ))
-        (Set.forall_mem_range.2 (hw ▸ ψ'.adjointRepresentation_langlandsHom_neutral χ)) hJ
+        (Set.forall_mem_range.2 (hw ▸ ψ'.adjointRepresentation_langlandsHom_neutral χ))
+        (hJ ▸ LieSubalgebra.mem_top _) (hJ ▸ LieSubalgebra.mem_top _)
   rw [Derivation.adjointRepresentation_apply, ← Derivation.adDerivationLieEquiv_apply] at hge hgh
   refine ⟨g, hg, ext_langlandsHom_neutral_nilpotent χ (MonoidHom.ext fun w ↦ ?_) ?_ ?_⟩
   · rw [langlandsHom_smul_apply, ← (hcomm _ ⟨w, rfl⟩).eq, mul_inv_cancel_right, hw]
@@ -193,28 +179,10 @@ theorem exists_smul_eq_iff_exists_conj_langlandsHom_eq {ψ ψ' : ArthurHom W H} 
         Derivation.adDerivationLieEquiv_apply]) hJ
     exact ⟨g' * g, mul_mem hg' hg, by rw [mul_smul, h]⟩
 
-variable {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+end Uniqueness
 
-/-- The inverse of a value of the cocharacter of an `sl₂` triple `(h, e, f)` fixes `h` and scales
-`e` with weight `-2`. -/
-private theorem adjointRepresentation_pointsHom_cocharacter_inv (t : IsSl2Triple h e f) (u : kˣ) :
-    Derivation.adjointRepresentation k H k (pointsHom k t.cocharacter u)⁻¹ h = h ∧
-      Derivation.adjointRepresentation k H k (pointsHom k t.cocharacter u)⁻¹ e =
-        (((u ^ 2)⁻¹ : kˣ) : k) • e := by
-  let ψ : ArthurHom Unit H := ofSl2Triple 1 t
-    (fun w ↦ by rw [Derivation.adDerivationLieEquiv_apply,
-      ← Derivation.adjointRepresentation_apply, one_apply, map_one, one_apply_eq_self])
-    (fun w ↦ by rw [Derivation.adDerivationLieEquiv_apply,
-      ← Derivation.adjointRepresentation_apply, one_apply, map_one, one_apply_eq_self])
-  have hc : ψ.cocharacter = t.cocharacter := cocharacter_ofSl2Triple ..
-  have hh : ψ.neutral = h := neutral_ofSl2Triple ..
-  have he : ψ.nilpotent = e := nilpotent_ofSl2Triple ..
-  rw [← map_inv, ← hc, ← hh, ← he, ← inv_pow, Units.val_pow_eq_pow_val]
-  simp only [← Derivation.adDerivationLieEquiv_pointInCounitAlgebra]
-  exact ⟨ψ.adDerivationLieEquiv_pointsHom_cocharacter_neutral _,
-    ψ.adDerivationLieEquiv_pointsHom_cocharacter_nilpotent _⟩
-
-variable {ρ : W →* WithConv (H →ₐ[k] k)}
+variable [Algebra.FiniteType k H] {χ : W →* kˣ} {ρ : W →* WithConv (H →ₐ[k] k)}
+  {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)}
 
 /-- **Existence for a given neutral element.** Let `(h, e, f)` be an `sl₂` triple in `Lie(G)` and
 `ρ : W → G(k)` a homomorphism such that `Ad(ρ w)` fixes `h` and multiplies `e` by `(χ w) ^ 2`. Then
@@ -234,12 +202,12 @@ theorem existsUnique_langlandsHom_eq_of_isSl2Triple (t : IsSl2Triple h e f)
   have hφh (w : W) : Derivation.adDerivationLieEquiv k
       (Derivation.pointInCounitAlgebra k (φ w)) h = h := by
     rw [Derivation.adDerivationLieEquiv_apply, ← Derivation.adjointRepresentation_apply, hφ,
-      map_mul, mul_apply_eq_comp, (adjointRepresentation_pointsHom_cocharacter_inv t _).1, hh]
+      map_mul, mul_apply_eq_comp, ← map_inv, t.adjointRepresentation_pointsHom_cocharacter_h, hh]
   have hφe (w : W) : Derivation.adDerivationLieEquiv k
       (Derivation.pointInCounitAlgebra k (φ w)) e = e := by
     rw [Derivation.adDerivationLieEquiv_apply, ← Derivation.adjointRepresentation_apply, hφ,
-      map_mul, mul_apply_eq_comp, (adjointRepresentation_pointsHom_cocharacter_inv t _).2,
-      _root_.map_smul, he, smul_smul, Units.inv_mul, one_smul]
+      map_mul, mul_apply_eq_comp, ← map_inv, t.adjointRepresentation_pointsHom_cocharacter_e,
+      _root_.map_smul, he, smul_smul, inv_pow, Units.inv_mul, one_smul]
   refine existsUnique_of_exists_of_unique
     ⟨ofSl2Triple φ t hφh hφe, MonoidHom.ext fun w ↦ ?_, neutral_ofSl2Triple ..,
       nilpotent_ofSl2Triple ..⟩ ?_
@@ -295,39 +263,6 @@ theorem exists_langlandsHom_eq_and_forall_exists_smul_eq [IsAlgClosed k]
     (HopfIdeal.eq_zero_or_exists_isSl2Triple hJ hlie hN) hρ
   exact ⟨ψ, ⟨hw, he⟩, fun ψ' hw' he' ↦
     exists_smul_eq_of_langlandsHom_eq (hw.trans hw'.symm) (he.trans he'.symm) hlie⟩
-
-/-- **The Weil–Deligne form of a homomorphism on `W × SL₂`.** Let `G` be an affine group of finite
-type over an algebraically closed field `k` of characteristic zero, and let `J` define a reductive
-closed subgroup with the full Lie algebra, such as the dual group in an L-group. Let `χ` be a
-character of `W` with `(χ w) ^ 2 = q ^ deg w`. Every Weil–Deligne parameter `(φ, N)` with values in
-`G`, with finite inertia image and Frobenius semisimple adjoint composite, consists of the Langlands
-homomorphism and the nilpotent element of an Arthur homomorphism, and the latter is unique up to
-conjugation by the points of the subgroup. -/
-theorem _root_.TauCeti.GroupWeilDeligneParameter.exists_langlandsHom_eq_and_forall_exists_smul_eq
-    [IsAlgClosed k] [TopologicalSpace W] [SeparatelyContinuousMul W]
-    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {J : HopfIdeal k H}
-    (hJ : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
-    (hlie : J.lieSubalgebra (B := k) = ⊤) {deg : W →* Multiplicative ℤ} {q : ℕ}
-    (hχ : ∀ w, ((χ w ^ 2 : kˣ) : k) = (q : k) ^ (deg w).toAdd)
-    (D : GroupWeilDeligneParameter k W H deg q) (hI : (D.φ '' (deg.ker : Set W)).Finite)
-    (hD : D.adjointComp.IsFrobeniusSemisimple) :
-    ∃ ψ : ArthurHom W H.obj, (ψ.langlandsHom χ = D.φ ∧ ψ.nilpotent = D.N) ∧
-      ∀ ψ' : ArthurHom W H.obj, ψ'.langlandsHom χ = D.φ → ψ'.nilpotent = D.N →
-        ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k), g • ψ = ψ' := by
-  have hss := hD.isSemisimpleRepresentation_r
-    (GroupWeilDeligneParameter.finite_image_adjointComp_r_ker hI)
-  have : Representation.IsSemisimpleRepresentation
-      ((Derivation.adjointRepresentation k H k).comp D.φ) := by
-    refine (Representation.Equiv.isSemisimpleRepresentation_iff (.mk
-      (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)) fun w ↦
-        LinearMap.ext fun x ↦ ?_)).1 hss
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply,
-      GroupWeilDeligneParameter.adjointComp_r_apply,
-      Derivation.cotangentLinearEquiv_basePointsRepresentation]
-  refine ArthurHom.exists_langlandsHom_eq_and_forall_exists_smul_eq hJ hlie D.exists_iterate_N
-    fun w ↦ ?_
-  rw [Derivation.adjointRepresentation_apply,
-    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, D.adDerivation_N, hχ]
 
 end Group
 

@@ -20,7 +20,7 @@ Let `G` be an affine group over a field `k` of characteristic zero with finite-d
 algebra. By Kostant's theorem two `sl₂` triples `(h, e, f)` and `(h', e, f')` in `Lie(G)` with the
 same nilpotent element are conjugate under the centralizer of `e`. If `h` and `h'` are fixed by the
 adjoint action of a set `S` of rational points, then the conjugating point can be chosen to commute
-with `S`, and to lie in any given closed subgroup with the full Lie algebra.
+with `S`, and to lie in any given closed subgroup whose Lie algebra contains `h` and `h'`.
 
 This is the uniqueness half of the equivariant Jacobson–Morozov theorem.
 
@@ -54,28 +54,30 @@ variable {k H : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
 /-- **Equivariant conjugacy of `sl₂` triples.** Let `(h, e, f)` and `(h', e, f')` be `sl₂` triples
 in `Lie(G)` such that the adjoint action of every element of a set `S` of rational points fixes `h`
 and `h'`. Then a rational point that commutes with `S` carries the first triple to the second. It
-can be taken in any closed subgroup with the full Lie algebra. -/
+can be taken in any closed subgroup whose Lie algebra contains `h` and `h'`. -/
 theorem exists_mem_quotientPointsSubgroup_forall_commute_adjointRepresentation_eq
     (t : IsSl2Triple h e f) (t' : IsSl2Triple h' e f') {S : Set (WithConv (H →ₐ[k] k))}
     (hh : ∀ s ∈ S, Derivation.adjointRepresentation k H k s h = h)
     (hh' : ∀ s ∈ S, Derivation.adjointRepresentation k H k s h' = h')
-    {J : HopfIdeal k H} (hJ : J.lieSubalgebra (B := k) = ⊤) :
+    {J : HopfIdeal k H} (hhJ : h ∈ J.lieSubalgebra (B := k))
+    (hhJ' : h' ∈ J.lieSubalgebra (B := k)) :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k k),
       (∀ s ∈ S, Commute s g) ∧ Derivation.adjointRepresentation k H k g e = e ∧
         Derivation.adjointRepresentation k H k g h = h' ∧
         Derivation.adjointRepresentation k H k g f = f' := by
   let c := (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm
-  -- The triples lie in the Lie algebra of the centralizer of `S` in the subgroup defined by `J`.
+  -- Both neutral elements lie in the Lie algebra of the centralizer of `S` in the subgroup of `J`.
   have hmem {x : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+      (hxJ : x ∈ J.lieSubalgebra (B := k))
       (hx : ∀ s ∈ S, Derivation.adjointRepresentation k H k s x = x) :
       Derivation.cotangentDualLieEquiv (c x) ∈
         (J ⊔ HopfIdeal.pointCentralizer S).lieSubalgebra (B := k) := by
-    rw [LieEquiv.apply_symm_apply, HopfIdeal.mem_lieSubalgebra_sup_iff, hJ,
+    rw [LieEquiv.apply_symm_apply, HopfIdeal.mem_lieSubalgebra_sup_iff,
       HopfIdeal.mem_lieSubalgebra_pointCentralizer_iff]
-    exact ⟨LieSubalgebra.mem_top _, hx⟩
+    exact ⟨hxJ, hx⟩
   obtain ⟨g, hg, hge, hgh, hgf⟩ :=
     (t.mapLieEquiv c).exists_mem_quotientPointsSubgroup_basePointsRepresentation_eq_of_h_mem
-      (t'.mapLieEquiv c) (hmem hh) (hmem hh')
+      (t'.mapLieEquiv c) (hmem hhJ hh) (hmem hhJ' hh')
   rw [CommHopfAlgCat.quotientPointsSubgroup_sup, Subgroup.mem_inf,
     HopfIdeal.quotientPointsSubgroup_pointCentralizer, Subgroup.mem_centralizer_iff] at hg
   have hAd {x y : Derivation k H (Bialgebra.CounitAlgebra k H k)}

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Points
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Differential
@@ -51,6 +52,10 @@ comes from an Arthur homomorphism that restricts to `φ`.
   `u` of the cocharacter of `ψ` scales `N_ψ` by `u ^ 2`.
 * `TauCeti.Langlands.ArthurHom.isNilpotent_comoduleDifferential_nilpotent`: `N_ψ` acts
   nilpotently on finitely generated representations.
+* `TauCeti.Langlands.ArthurHom.exists_iterate_leftInvariantDerivation_nilpotent_eq_zero`: over a
+  field, the left-invariant derivation of `N_ψ` is locally nilpotent.
+* `TauCeti.Langlands.ArthurHom.cocharacter_eq_of_neutral_eq`: over a field of characteristic zero,
+  the neutral element determines the cocharacter.
 * `TauCeti.Langlands.ArthurHom.nilpotent_eq_zero_iff`: `N_ψ = 0` exactly when `ψ` is trivial on
   `SL₂`.
 * `TauCeti.Langlands.ArthurHom.ext_differential`: `ψ` is determined by its restriction to `W` and
@@ -339,6 +344,15 @@ theorem isNilpotent_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (V : Typ
   rw [← hd]
   exact AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp _ d V
 
+/-- The left-invariant derivation of the nilpotent element is locally nilpotent. -/
+theorem exists_iterate_leftInvariantDerivation_nilpotent_eq_zero {k : Type u} [Field k]
+    {H : CommHopfAlgCat.{u} k} (ψ : ArthurHom W H) (x : H) :
+    ∃ n, (Bialgebra.leftInvariantDerivation ψ.nilpotent)^[n] x = 0 := by
+  refine Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
+    (fun N hN ↦ ?_) x
+  have : Module.Finite k N := hN
+  exact ψ.isNilpotent_comoduleDifferential_nilpotent N
+
 /-- Over a domain of characteristic zero, the weight-`i` space of the cocharacter of `ψ` on a
 torsion-free representation is the `i`-eigenspace of the neutral element. -/
 theorem cocharacterWeightSpace_cocharacter_eq_eigenspace [IsDomain k] [CharZero k]
@@ -354,6 +368,12 @@ end CommRing
 section Field
 
 variable {W : Type*} [Monoid W] {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k}
+
+/-- In characteristic zero the neutral element determines the cocharacter. -/
+theorem cocharacter_eq_of_neutral_eq {W' : Type*} [Monoid W'] {ψ : ArthurHom W H}
+    {ψ' : ArthurHom W' H} (h : ψ.neutral = ψ'.neutral) : ψ.cocharacter = ψ'.cocharacter :=
+  BialgHom.eq_of_derivationComp_eq <| by
+    rw [derivationComp_cocharacter, derivationComp_cocharacter, h]
 
 /-- In characteristic zero, an Arthur homomorphism is determined by its restriction to `W` and its
 differential. -/

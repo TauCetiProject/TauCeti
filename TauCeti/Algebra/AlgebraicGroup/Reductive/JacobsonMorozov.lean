@@ -38,8 +38,6 @@ reductive closed subgroup with the same Lie algebra.
 
 ## Main results
 
-* `IsSl2Triple.exists_iterate_leftInvariantDerivation_e_eq_zero`: the nilpositive element of an
-  `sl₂` triple in the Lie algebra of any affine group is nilpotent.
 * `TauCeti.reductiveCommHopfAlgProperty.eq_zero_of_mem_center`: a nilpotent tangent vector in the
   centre of `Lie(G)` is zero.
 * `TauCeti.reductiveCommHopfAlgProperty.eq_zero_or_exists_isSl2Triple`: a nilpotent tangent vector
@@ -75,20 +73,6 @@ private theorem exists_iterate_eq_zero_of_quotientLieHom {H : Type u} [CommRing 
   BialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective
     (Bialgebra.Quotient.mkBialgHom J.toIdeal) Ideal.Quotient.mk_surjective d <| by
       simpa only [HopfIdeal.quotientLieHom_apply] using hd
-
-omit [IsAlgClosed k] in
-/-- The nilpositive element of an `sl₂` triple in the Lie algebra of an affine group has a locally
-nilpotent left-invariant derivation. -/
-theorem _root_.IsSl2Triple.exists_iterate_leftInvariantDerivation_e_eq_zero {H : Type*} [CommRing H]
-    [HopfAlgebra k H] {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)}
-    (t : IsSl2Triple h e f) (x : H) : ∃ n, (leftInvariantDerivation e)^[n] x = 0 := by
-  let E := (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm
-  have t' := t.mapLieEquiv E
-  have hE := exists_iterate_leftInvariantDerivation_eq_zero_of_mem_ker_inf_range (e := E e)
-    (y := E e) ⟨by simp, -((2 : k)⁻¹ • E h), ?_⟩ x
-  · simpa only [E, LieEquiv.apply_symm_apply] using hE
-  · rw [LieAlgebra.ad_apply, lie_neg, lie_skew, smul_lie, t'.lie_h_e_nsmul,
-      ← Nat.cast_smul_eq_nsmul k, smul_smul, Nat.cast_ofNat, inv_mul_cancel₀ two_ne_zero, one_smul]
 
 namespace reductiveCommHopfAlgProperty
 

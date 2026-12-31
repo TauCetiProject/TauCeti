@@ -50,8 +50,7 @@ theorem exists_isSl2Triple_iff_mem_derivedSeries {e : L} :
   · rintro ⟨h, f, t⟩
     refine ⟨?_, t.isNilpotent_toEnd_e (M := L), t.e_ne_zero⟩
     have h2 : (2 : K)⁻¹ • ⁅h, e⁆ = e := by
-      rw [t.lie_h_e_nsmul, ← Nat.cast_smul_eq_nsmul K, smul_smul, Nat.cast_ofNat,
-        inv_mul_cancel₀ two_ne_zero, one_smul]
+      rw [t.lie_h_e_smul K, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
     exact h2 ▸ (derivedSeries K L 1).smul_mem _ (lie_mem_derivedSeries_one h e)
   · rintro ⟨hmem, hnil, h0⟩
     obtain ⟨h, f, t⟩ := (exists_isSl2Triple_iff (K := K) (e := (⟨e, hmem⟩ : derivedSeries K L 1))).2

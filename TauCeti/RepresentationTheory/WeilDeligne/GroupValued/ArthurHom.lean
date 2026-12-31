@@ -5,16 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 public import TauCeti.RepresentationTheory.IotaBounded.Basic
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Nilpotent
+public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Adjoint
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.RepresentationTheory.Langlands.ArthurHom.WeilDeligne
 import TauCeti.RepresentationTheory.Langlands.ArthurHom.Weights
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+import TauCeti.RepresentationTheory.WeilDeligne.Semisimple
 
 /-!
 # The Weil–Deligne parameter of a homomorphism from `W × SL₂`
@@ -45,7 +51,11 @@ standard representation of `GLₙ` the first condition says that the Weil part i
 In characteristic zero, and for `G` of finite type, a parameter is associated with some `ψ` as soon
 as `N` is zero or is the lowering element of an `sl₂` triple whose neutral element is fixed by
 `Ad ∘ φ` (`TauCeti.GroupWeilDeligneParameter.eq_ofArthurHom_ofWeil`,
-`TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`).
+`TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`). If `E` is algebraically
+closed and `G` has a reductive closed subgroup with the full Lie algebra, then every parameter with
+finite inertia image and Frobenius semisimple adjoint composite is associated with some `ψ`, unique
+up to conjugation by the points of that subgroup
+(`TauCeti.GroupWeilDeligneParameter.exists_langlandsHom_eq_and_forall_exists_smul_eq`).
 
 ## Main definitions
 
@@ -61,9 +71,14 @@ as `N` is zero or is the lowering element of an `sl₂` triple whose neutral ele
   equivalence of the two conditions.
 * `TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`: the parameters that are
   associated with some `ψ`.
+* `TauCeti.GroupWeilDeligneParameter.exists_langlandsHom_eq_and_forall_exists_smul_eq`: existence,
+  and uniqueness up to conjugacy, of `ψ` for a parameter with finite inertia image and Frobenius
+  semisimple adjoint composite.
 
 ## References
 
+* B. H. Gross, M. Reeder, *Arithmetic invariants of discrete Langlands parameters*, Duke Math. J.
+  **154** (2010), 431–508, Proposition 2.2.
 * W. T. Gan, M. Harris, W. Sawin, *Local parameters of supercuspidal representations*, §3.1.
 * R. Taylor, T. Yoshida, *Compatibility of local and global Langlands correspondences*, J. Amer.
   Math. Soc. 20 (2007), §1.
@@ -354,6 +369,35 @@ theorem exists_eq_ofArthurHom_of_isSl2Triple (t : IsSl2Triple h e D.N)
     (ρ := D.φ) t.symm (fun w ↦ by rw [map_neg, hh])
     fun w ↦ by rw [hD, Units.val_pow_eq_pow_val, hχ]
   exact ⟨ψ, hφ ▸ D.isOpen_ker, GroupWeilDeligneParameter.ext hφ.symm hN.symm⟩
+
+/-- **The Weil–Deligne form of a homomorphism on `W × SL₂`.** Let `G` be an affine group of finite
+type over an algebraically closed field `E` of characteristic zero, and let `J` define a reductive
+closed subgroup with the full Lie algebra, such as the dual group in an L-group. Let `χ` be a
+character of `W` with `(χ w) ^ 2 = q ^ deg w`. Every Weil–Deligne parameter `(φ, N)` with values in
+`G`, with finite inertia image and Frobenius semisimple adjoint composite, consists of the Langlands
+homomorphism and the nilpotent element of an Arthur homomorphism, and the latter is unique up to
+conjugation by the points of the subgroup. -/
+theorem exists_langlandsHom_eq_and_forall_exists_smul_eq [IsAlgClosed E] [SeparatelyContinuousMul W]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} E} {J : HopfIdeal E H}
+    (hJ : reductiveCommHopfAlgProperty E (FiniteTypeCommHopfAlgCat.quotient H J))
+    (hlie : J.lieSubalgebra (B := E) = ⊤) {χ : W →* Eˣ}
+    (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd)
+    (D : GroupWeilDeligneParameter E W H deg q) (hI : (D.φ '' (deg.ker : Set W)).Finite)
+    (hD : D.adjointComp.IsFrobeniusSemisimple) :
+    ∃ ψ : ArthurHom W H.obj, (ψ.langlandsHom χ = D.φ ∧ ψ.nilpotent = D.N) ∧
+      ∀ ψ' : ArthurHom W H.obj, ψ'.langlandsHom χ = D.φ → ψ'.nilpotent = D.N →
+        ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of E E), g • ψ = ψ' := by
+  have hss := hD.isSemisimpleRepresentation_r (finite_image_adjointComp_r_ker hI)
+  have : Representation.IsSemisimpleRepresentation
+      ((Derivation.adjointRepresentation E H E).comp D.φ) := by
+    refine (Representation.Equiv.isSemisimpleRepresentation_iff (.mk
+      (Derivation.cotangentLinearEquiv (R := E) (A := H) (B := E)) fun w ↦
+        LinearMap.ext fun x ↦ ?_)).1 hss
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply,
+      adjointComp_r_apply, Derivation.cotangentLinearEquiv_basePointsRepresentation]
+  refine ArthurHom.exists_langlandsHom_eq_and_forall_exists_smul_eq hJ hlie D.exists_iterate_N
+    fun w ↦ ?_
+  rw [← Derivation.adDerivation_pointsMulEquiv_symm, D.adDerivation_N, Units.val_pow_eq_pow_val, hχ]
 
 end Existence
 
