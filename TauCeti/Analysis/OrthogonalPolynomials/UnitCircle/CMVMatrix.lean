@@ -154,6 +154,29 @@ theorem cmvL_two_mul_add_one_two_mul_add_one (α : ℕ → ℂ) (m : ℕ) :
   rw [cmvL_of_div_eq rfl, fin_ofNat_two_mul_add_one, show (2 * m + 1) / 2 = m by omega]
   simp
 
+@[simp]
+theorem cmvL_zero_zero (α : ℕ → ℂ) : cmvL α 0 0 = conj (α 0) := by
+  simpa using cmvL_two_mul_two_mul α 0
+
+@[simp]
+theorem cmvL_zero_one (α : ℕ → ℂ) : cmvL α 0 1 = (Real.sqrt (1 - ‖α 0‖ ^ 2) : ℂ) := by
+  simpa using cmvL_two_mul_two_mul_add_one α 0
+
+@[simp]
+theorem cmvL_one_zero (α : ℕ → ℂ) : cmvL α 1 0 = (Real.sqrt (1 - ‖α 0‖ ^ 2) : ℂ) := by
+  simpa using cmvL_two_mul_add_one_two_mul α 0
+
+@[simp]
+theorem cmvL_one_one (α : ℕ → ℂ) : cmvL α 1 1 = -α 0 := by
+  simpa using cmvL_two_mul_add_one_two_mul_add_one α 0
+
+/-- Removing the first block of `L` gives the factor `L` of the sequence `n ↦ α (n + 2)`. -/
+theorem cmvL_add_two_add_two (α : ℕ → ℂ) (i j : ℕ) :
+    cmvL α (i + 2) (j + 2) = cmvL (fun n ↦ α (n + 2)) i j := by
+  simp only [cmvL, show (i + 2) / 2 = i / 2 + 1 by omega, show (j + 2) / 2 = j / 2 + 1 by omega,
+    add_left_inj, show 2 * (i / 2 + 1) = 2 * (i / 2) + 2 by ring]
+  congr 2 <;> ext <;> simp only [Fin.val_ofNat] <;> omega
+
 /-- The factor `L` is symmetric. -/
 theorem cmvL_comm (α : ℕ → ℂ) (i j : ℕ) : cmvL α j i = cmvL α i j := by
   by_cases h : i / 2 = j / 2
@@ -243,6 +266,34 @@ theorem cmvM_succ_zero (α : ℕ → ℂ) (i : ℕ) : cmvM α (i + 1) 0 = 0 := (
 theorem cmvM_succ_succ (α : ℕ → ℂ) (i j : ℕ) :
     cmvM α (i + 1) (j + 1) = cmvL (fun n ↦ α (n + 1)) i j := (rfl)
 
+/-- The factor `M` written as a single `if`-expression in the entries of the blocks `Θ(α₂ₘ₊₁)`. -/
+theorem cmvM_eq_ite (α : ℕ → ℂ) (i j : ℕ) :
+    cmvM α i j =
+      if i = 0 ∧ j = 0 then 1
+      else if i ≠ 0 ∧ j ≠ 0 ∧ (i + 1) / 2 = (j + 1) / 2 then
+        cmvTheta (α (2 * ((i + 1) / 2) - 1)) (Fin.ofNat 2 (i + 1)) (Fin.ofNat 2 (j + 1))
+      else 0 := by
+  cases i with
+  | zero => cases j <;> simp
+  | succ i =>
+    cases j with
+    | zero => simp
+    | succ j =>
+      rw [cmvM_succ_succ, cmvL]
+      simp only [Nat.add_one_ne_zero, and_false, ite_false, ne_eq, not_false_eq_true, true_and,
+        show (i + 1 + 1) / 2 = i / 2 + 1 by omega, show (j + 1 + 1) / 2 = j / 2 + 1 by omega,
+        add_left_inj, show 2 * (i / 2 + 1) - 1 = 2 * (i / 2) + 1 by omega]
+      congr 2 <;> ext <;> simp only [Fin.val_ofNat] <;> omega
+
+/-- The entries of `M` outside its diagonal blocks vanish. -/
+theorem cmvM_of_div_ne {α : ℕ → ℂ} {i j : ℕ} (h : (i + 1) / 2 ≠ (j + 1) / 2) : cmvM α i j = 0 := by
+  cases i <;> cases j
+  · omega
+  · simp
+  · simp
+  · rw [cmvM_succ_succ]
+    exact cmvL_of_div_ne (by omega)
+
 /-- The factor `M` is symmetric. -/
 theorem cmvM_comm (α : ℕ → ℂ) (i j : ℕ) : cmvM α j i = cmvM α i j := by
   cases i <;> cases j <;> simp [cmvL_comm]
@@ -306,6 +357,91 @@ theorem cmvMatrix_apply (α : ℕ → ℂ) (i k : ℕ) :
   · simp only [mem_insert, mem_singleton, not_or] at hl
     rw [cmvL_of_div_ne (by omega), zero_mul]
 
+/-! The nonzero entries of the CMV matrix, in the form of Simon's (5.8): rows `2m` and `2m + 1` at
+columns `2m + 1` and `2m + 2`, rows `2m + 2` and `2m + 3` at columns `2m + 1` and `2m + 2`, and the
+entries of column `0`. -/
+
+@[simp]
+theorem cmvMatrix_zero_zero (α : ℕ → ℂ) : cmvMatrix α 0 0 = conj (α 0) := by
+  simp [cmvMatrix_apply]
+
+@[simp]
+theorem cmvMatrix_one_zero (α : ℕ → ℂ) : cmvMatrix α 1 0 = (Real.sqrt (1 - ‖α 0‖ ^ 2) : ℂ) := by
+  simp [cmvMatrix_apply]
+
+@[simp]
+theorem cmvMatrix_two_mul_two_mul_add_one (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m) (2 * m + 1) =
+      conj (α (2 * m + 1)) * (Real.sqrt (1 - ‖α (2 * m)‖ ^ 2) : ℂ) := by
+  rw [cmvMatrix_apply, show 2 * (2 * m / 2) = 2 * m by omega,
+    cmvM_of_div_ne (i := 2 * m) (j := 2 * m + 1) (by omega)]
+  simp
+  ring
+
+@[simp]
+theorem cmvMatrix_two_mul_two_mul_add_two (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m) (2 * m + 2) =
+      (Real.sqrt (1 - ‖α (2 * m + 1)‖ ^ 2) : ℂ) * (Real.sqrt (1 - ‖α (2 * m)‖ ^ 2) : ℂ) := by
+  rw [cmvMatrix_apply, show 2 * (2 * m / 2) = 2 * m by omega,
+    cmvM_of_div_ne (i := 2 * m) (j := 2 * m + 2) (by omega)]
+  simp
+  ring
+
+@[simp]
+theorem cmvMatrix_two_mul_add_one_two_mul_add_one (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m + 1) (2 * m + 1) =
+      -(conj (α (2 * m + 1)) * α (2 * m)) := by
+  rw [cmvMatrix_apply, show 2 * ((2 * m + 1) / 2) = 2 * m by omega,
+    cmvM_of_div_ne (i := 2 * m) (j := 2 * m + 1) (by omega)]
+  simp
+  ring
+
+@[simp]
+theorem cmvMatrix_two_mul_add_one_two_mul_add_two (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m + 1) (2 * m + 2) =
+      -((Real.sqrt (1 - ‖α (2 * m + 1)‖ ^ 2) : ℂ) * α (2 * m)) := by
+  rw [cmvMatrix_apply, show 2 * ((2 * m + 1) / 2) = 2 * m by omega,
+    cmvM_of_div_ne (i := 2 * m) (j := 2 * m + 2) (by omega)]
+  simp
+  ring
+
+@[simp]
+theorem cmvMatrix_two_mul_add_two_two_mul_add_one (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m + 2) (2 * m + 1) =
+      conj (α (2 * m + 2)) * (Real.sqrt (1 - ‖α (2 * m + 1)‖ ^ 2) : ℂ) := by
+  rw [cmvMatrix_apply, show 2 * ((2 * m + 2) / 2) = 2 * m + 2 by omega,
+    cmvM_of_div_ne (i := 2 * m + 2 + 1) (j := 2 * m + 1) (by omega)]
+  simp [cmvL_add_two_add_two]
+
+@[simp]
+theorem cmvMatrix_two_mul_add_two_two_mul_add_two (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m + 2) (2 * m + 2) =
+      -(conj (α (2 * m + 2)) * α (2 * m + 1)) := by
+  rw [cmvMatrix_apply, show 2 * ((2 * m + 2) / 2) = 2 * m + 2 by omega,
+    cmvM_of_div_ne (i := 2 * m + 2 + 1) (j := 2 * m + 2) (by omega)]
+  simp [cmvL_add_two_add_two]
+
+@[simp]
+theorem cmvMatrix_two_mul_add_three_two_mul_add_one (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m + 3) (2 * m + 1) =
+      (Real.sqrt (1 - ‖α (2 * m + 2)‖ ^ 2) : ℂ) * (Real.sqrt (1 - ‖α (2 * m + 1)‖ ^ 2) : ℂ) := by
+  rw [cmvMatrix_apply, show 2 * ((2 * m + 3) / 2) = 2 * m + 2 by omega,
+    cmvM_of_div_ne (i := 2 * m + 2 + 1) (j := 2 * m + 1) (by omega)]
+  simp [cmvL_add_two_add_two]
+
+@[simp]
+theorem cmvMatrix_two_mul_add_three_two_mul_add_two (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m + 3) (2 * m + 2) =
+      -((Real.sqrt (1 - ‖α (2 * m + 2)‖ ^ 2) : ℂ) * α (2 * m + 1)) := by
+  rw [cmvMatrix_apply, show 2 * ((2 * m + 3) / 2) = 2 * m + 2 by omega,
+    cmvM_of_div_ne (i := 2 * m + 2 + 1) (j := 2 * m + 2) (by omega)]
+  simp [cmvL_add_two_add_two]
+
+@[simp]
+theorem cmvMatrix_zero_one (α : ℕ → ℂ) :
+    cmvMatrix α 0 1 = conj (α 1) * (Real.sqrt (1 - ‖α 0‖ ^ 2) : ℂ) := by
+  simpa using cmvMatrix_two_mul_two_mul_add_one α 0
+
 /-- The CMV matrix is five-diagonal: `C i k = 0` when `|i - k| > 2`. -/
 theorem cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt (α : ℕ → ℂ) {i k : ℕ}
     (h : i + 2 < k ∨ k + 2 < i) : cmvMatrix α i k = 0 := by
@@ -325,7 +461,7 @@ private theorem sum_range_conj_mul_of_eq_sum {A B C : ℕ → ℕ → ℂ}
     (hB0 : ∀ p k, k + 1 < p → B p k = 0)
     (hB : ∀ N p q, min p q + 2 ≤ N →
       ∑ l ∈ range N, conj (B l p) * B l q = if p = q then 1 else 0)
-    {N i k : ℕ} (hi : i + 3 ≤ N) (hk : k + 3 ≤ N) :
+    {N i k : ℕ} (hN : min i k + 3 ≤ N) :
     ∑ l ∈ range N, conj (C l i) * C l k = if i = k then 1 else 0 := by
   calc ∑ l ∈ range N, conj (C l i) * C l k
       = ∑ l ∈ range N, ∑ p ∈ range (N + 1), ∑ q ∈ range (N + 1),
@@ -362,19 +498,11 @@ rows as soon as `min i k + 3 ≤ N`. -/
 theorem sum_range_conj_cmvMatrix_mul_cmvMatrix {α : ℕ → ℂ} (hα : ∀ n, ‖α n‖ ≤ 1) {N i k : ℕ}
     (hN : min i k + 3 ≤ N) :
     ∑ l ∈ range N, conj (cmvMatrix α l i) * cmvMatrix α l k = if i = k then 1 else 0 := by
-  have hzero : ∀ l, min i k + 3 ≤ l → conj (cmvMatrix α l i) * cmvMatrix α l k = 0 := by
-    intro l hl
-    rcases le_total i k with h | h
-    · rw [cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt α (k := i) (by omega), map_zero, zero_mul]
-    · rw [cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt α (k := k) (by omega), mul_zero]
-  rw [← sum_subset (range_subset_range.2 hN) fun l _ hl ↦ hzero l (by simpa using hl),
-    sum_subset (range_subset_range.2 (show min i k + 3 ≤ i + k + 3 by omega))
-      fun l _ hl ↦ hzero l (by simpa using hl)]
   exact sum_range_conj_mul_of_eq_sum (A := cmvL α) (B := cmvM α) (C := cmvMatrix α)
     (fun l k N hN ↦ cmvMatrix_eq_sum_range α k hN)
     (fun _ _ _ ↦ sum_range_conj_cmvL_mul_cmvL fun m ↦ hα _)
     (fun _ _ h ↦ cmvM_eq_zero_of_add_one_lt_or_add_one_lt α (Or.inr h))
-    (fun _ _ _ ↦ sum_range_conj_cmvM_mul_cmvM fun m ↦ hα _) (by omega) (by omega)
+    (fun _ _ _ ↦ sum_range_conj_cmvM_mul_cmvM fun m ↦ hα _) hN
 
 /-- The rows of the CMV matrix are orthonormal when the coefficients lie in the closed unit disc.
 Row `i` vanishes beyond column `i + 2`, so the sum over `Finset.range N` is the sum over all
@@ -382,15 +510,6 @@ columns as soon as `min i k + 3 ≤ N`. -/
 theorem sum_range_cmvMatrix_mul_conj_cmvMatrix {α : ℕ → ℂ} (hα : ∀ n, ‖α n‖ ≤ 1) {N i k : ℕ}
     (hN : min i k + 3 ≤ N) :
     ∑ l ∈ range N, cmvMatrix α i l * conj (cmvMatrix α k l) = if i = k then 1 else 0 := by
-  have hzero : ∀ l, min i k + 3 ≤ l → cmvMatrix α i l * conj (cmvMatrix α k l) = 0 := by
-    intro l hl
-    rcases le_total i k with h | h
-    · rw [cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt α (i := i) (by omega), zero_mul]
-    · rw [cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt α (i := k) (by omega), map_zero,
-        mul_zero]
-  rw [← sum_subset (range_subset_range.2 hN) fun l _ hl ↦ hzero l (by simpa using hl),
-    sum_subset (range_subset_range.2 (show min i k + 3 ≤ i + k + 3 by omega))
-      fun l _ hl ↦ hzero l (by simpa using hl)]
   -- The transpose of `C = L M` is `M L`, because `L` and `M` are symmetric; its columns are
   -- orthonormal by the same argument as for `C`.
   have hT : ∀ l k N, l + 2 ≤ N → cmvMatrix α k l = ∑ p ∈ range N, cmvM α l p * cmvL α p k := by
@@ -404,7 +523,7 @@ theorem sum_range_cmvMatrix_mul_conj_cmvMatrix {α : ℕ → ℂ} (hα : ∀ n, 
     (fun _ _ _ ↦ sum_range_conj_cmvM_mul_cmvM fun m ↦ hα _)
     (fun _ _ h ↦ cmvL_eq_zero_of_add_one_lt_or_add_one_lt α (Or.inr h))
     (fun _ _ _ ↦ sum_range_conj_cmvL_mul_cmvL fun m ↦ hα _)
-    (N := i + k + 3) (i := i) (k := k) (by omega) (by omega)
+    hN
   exact sum_mul_conj_eq_ite h
 
 end TauCeti
