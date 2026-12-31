@@ -46,6 +46,8 @@ finite commutative ring the hypothesis is that `x ↦ ψ(n f_n x)` is nontrivial
 
 ## Main results
 
+* `AddChar.extensionSum_traceWeight`: the lifted sum of `μ_f` over a finite extension `E` is
+  `∑_{x ∈ E} ψ(Tr_{E/F}(f(x)))`.
 * `AddChar.traceWeight_X_sub_C`: `μ_f(X - c) = ψ(f(c))`.
 * `AddChar.isMonicMultiplicative_traceWeight`: `μ_f` is multiplicative on monic polynomials.
 * `AddChar.traceWeight_minpoly_pow`: at the minimal polynomial `P` of an element `α` of an
@@ -233,5 +235,13 @@ theorem exists_degree_lt_coe_eq_lSeries_traceWeight_of_ne_one {F R : Type*} [Fie
     simp at hf
   exact exists_degree_lt_coe_eq_lSeries_traceWeight
     (IsPrimitive.of_ne_one hψ (mul_ne_zero hf (leadingCoeff_ne_zero.2 hf0)))
+
+/-- Summing the weight over a finite extension `E` gives the character sum of the traces of
+`f(x)`: `extensionSum E (ψ.traceWeight f) = ∑_{x ∈ E} ψ(Tr_{E/F}(f(x)))`. -/
+theorem extensionSum_traceWeight {F R : Type*} [Field F] (E : Type*) [Field E] [Fintype E]
+    [Algebra F E] [Semiring R] (ψ : AddChar F R) (f : F[X]) :
+    TauCeti.Polynomial.extensionSum E (ψ.traceWeight f) =
+      ∑ x : E, ψ (Algebra.trace F E (aeval x f)) := by
+  simp only [TauCeti.Polynomial.extensionSum_def, traceWeight_minpoly_pow]
 
 end AddChar
