@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Analysis.Matrix.Normed
 
 /-!
-# Small subgroups of products and vector groups
+# Small subgroups of products, vector groups and general linear groups
 
 `TauCeti.hasNoSmallSubgroups_pi_iff` extends the binary product criterion
 `TauCeti.hasNoSmallSubgroups_prod_iff` to indexed products. Each factor must have no small
@@ -18,6 +21,9 @@ subgroups, and only finitely many factors may be nontrivial.
 For products with vector groups, `TauCeti.hasNoSmallSubgroups_multiplicative_iff` transfers
 the additive property to multiplicative notation. In particular,
 `TauCeti.hasNoSmallSubgroups_multiplicative_of_normedSpace` supplies the real normed space case.
+
+`TauCeti.hasNoSmallSubgroups_generalLinearGroup` is the case of the general linear groups over
+normed rings with integer norm homogeneity, such as `GLₙ(ℂ)`.
 
 See T. Tao, *Hilbert's Fifth Problem and Related Topics*, 2012 draft, §1.5.
 -/
@@ -80,5 +86,13 @@ theorem hasNoSmallSubgroups_multiplicative_of_normedSpace (E : Type*) [NormedAdd
     ⟨fun n x ↦ by simpa only [Int.norm_cast_real] using norm_zsmul ℝ n x⟩
   exact hasNoSmallSubgroups_multiplicative_iff.mpr
     (hasNoSmallAddSubgroups_of_normedAddCommGroup E)
+
+open scoped Matrix.Norms.Operator in
+/-- The general linear group over a commutative normed ring with integer norm homogeneity, such as
+`ℝ` or `ℂ`, has no small subgroups. -/
+theorem hasNoSmallSubgroups_generalLinearGroup (n A : Type*) [Fintype n] [DecidableEq n]
+    [NormedCommRing A] [NormSMulClass ℤ A] :
+    HasNoSmallSubgroups (Matrix.GeneralLinearGroup n A) :=
+  hasNoSmallSubgroups_units (Matrix n n A)
 
 end TauCeti
