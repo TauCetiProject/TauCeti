@@ -252,6 +252,35 @@ theorem maximalHilbertTransform_congr_ae (h : f =ᵐ[volume] g) (x : ℝ) :
     maximalHilbertTransform f x = maximalHilbertTransform g x := by
   simp only [maximalHilbertTransform_def, hilbertTruncated_congr_ae h]
 
+/-! ### Constant functions -/
+
+/-- The truncated Hilbert transform of a constant function is `0`. For a nonzero constant the
+truncated integral does not converge absolutely, and this is the value of the Bochner integral of a
+function that is not integrable. -/
+@[simp]
+theorem hilbertTruncated_const (c : E) (ε x : ℝ) : hilbertTruncated (fun _ ↦ c) ε x = 0 := by
+  rw [hilbertTruncated_eq_integral_hilbertKernel]
+  refine setIntegral_eq_zero_of_odd ?_ (.of_forall fun t ↦ ?_)
+  · ext t
+    rw [Set.mem_neg, mem_ofPred_eq, mem_ofPred_eq, abs_neg]
+  · rw [mul_neg, inv_neg, neg_smul]
+
+/-- A constant function has Hilbert principal value zero at every point. -/
+theorem hasHilbertTransformAt_const (c : E) (x : ℝ) :
+    HasHilbertTransformAt (fun _ ↦ c) 0 x := by
+  simpa only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_const] using tendsto_const_nhds
+
+/-- The Hilbert transform of a constant function vanishes. -/
+@[simp]
+theorem hilbertTransform_const (c : E) (x : ℝ) : hilbertTransform (fun _ ↦ c) x = 0 :=
+  (hasHilbertTransformAt_const c x).hilbertTransform_eq
+
+/-- The maximal Hilbert transform of a constant function vanishes. -/
+@[simp]
+theorem maximalHilbertTransform_const (c : E) (x : ℝ) :
+    maximalHilbertTransform (fun _ ↦ c) x = 0 := by
+  simp [maximalHilbertTransform_def]
+
 /-! ### Linearity -/
 
 @[simp]

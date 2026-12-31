@@ -78,6 +78,8 @@ which is a superposition operator in `ξ` with values in `L^∞`, and the transp
   `f` is of class `C¹`, it vanishes at `ξ` exactly when `f` is pseudoholomorphic.
 * `TauCeti.SobolevSection.cauchyRiemannMapChart_eq`: for `ξ` with values in the source of `Φ`, it
   does not depend on the connection.
+* `TauCeti.SobolevSection.cauchyRiemannMapChart_ofExponentLEL`: for `ξ` with values in the source
+  of `Φ`, it commutes with lowering the exponent `p`.
 * `TauCeti.SobolevSection.cauchyRiemannMapChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic`,
   `TauCeti.SobolevSection.bijOn_mapChart_cauchyRiemannMapChart_eq_zero`: on a closed Riemann
   surface and for `p > 2`, the chart is a bijection from its zeros in the source onto the smooth
@@ -449,6 +451,30 @@ theorem cauchyRiemannMapChart_eq (cov' : CovariantDerivative 𝓘(ℝ, E) F V)
   refine ((represents_cauchyRiemannMapChart j J cov hp hproj hξ hDf).eq_iff_ae_eq
     (represents_cauchyRiemannMapChart j J cov' hp hproj hξ hDf)).2 (.of_forall fun x ↦ ?_)
   rw [cov.fiberwiseChartVertical_eq cov' (by simp) hproj (hξ x)]
+
+omit hξ in
+/-- **The Cauchy–Riemann section does not depend on the exponent.** For `dim M < p ≤ q`, the
+Cauchy–Riemann section on `W^{1,p}(V)` at the image of `ξ ∈ W^{1,q}(V)` with values in the source of
+`Φ` is the image in `L^p(Hom(TM, V))` of the Cauchy–Riemann section on `W^{1,q}(V)` at `ξ`. -/
+theorem cauchyRiemannMapChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {ξ : SobolevSection A volume q 1}
+    (hξ : ∀ x, TotalSpace.mk' F x (toSection ξ x) ∈ Φ.source) :
+    cauchyRiemannMapChart j J cov hp Φ (A.sectionChartData.ofExponentLEL volume 1 hpq ξ) =
+      A.tangentHom.sectionChartData.ofExponentLEL volume 0 hpq
+        (cauchyRiemannMapChart j J cov (hp.trans_le hpq) Φ ξ) := by
+  have := A.compactSpace
+  have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact E M
+  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
+  have hq := hp.trans_le hpq
+  obtain ⟨Df, hDf⟩ :=
+    (isSobolevMap_snd_comp_toSection (.of_finrank_lt hq) (by simp) hξ).exists_hasWeakMFDerivMap
+  have hrep := represents_cauchyRiemannMapChart j J cov hq hproj hξ hDf
+  have hs := toSection_ofExponentLEL hpq (.of_finrank_lt hq) ξ
+  -- The two sections have the same continuous representative, hence the same weak differential.
+  generalize toSection ξ = s at hξ Df hDf hrep hs
+  subst hs
+  exact eq_of_ae_eq_coord (represents_cauchyRiemannMapChart j J cov hp hproj hξ hDf)
+    fun i ↦ (chartValueL_ofExponentLEL_ae_eq hpq _ i).trans (hrep i)
 
 end Zero
 

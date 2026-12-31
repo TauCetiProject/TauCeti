@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.CanonicalOrientation
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.AlmostComplex
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor
 
 /-!
@@ -47,18 +48,9 @@ noncomputable section
 
 open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
   TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
-open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open scoped ContDiff Manifold InnerProductSpace RealInnerProductSpace
 
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
-local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
-
-local notation "EuclideanOrthogonal" =>
-  unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
 namespace TauCeti.OrthonormalFrameBundle
 
@@ -102,14 +94,6 @@ local instance instFactFinrankTangentSpaceCanonicalSign (x : X) :
   ⟨(finrank_tangentSpace x).trans hF[n]⟩
 
 variable {oX : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2))}
-  [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF[n] e h₀ h₂).P
-    𝓘(ℝ, CoordinateSpace n) IC]
-  (hs : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod IC) (𝓘(ℝ, CoordinateSpace n).prod IO) ∞
-    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
-      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-        (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF[n] e h₀ h₂).frameFiber))
   {A' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
@@ -139,6 +123,11 @@ local notation "𝔰" => canonicalSpinCStructure
   (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
   (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF[n] e h₀ h₂
 
+/-- The frame map of the canonical `Spinᶜ` structure is smooth. -/
+local notation "h𝔰" =>
+  SmoothAlmostComplexStructure.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure _ hj hJ₀
+    hF[n] e h₀ h₂
+
 /-- The canonical spinor `u₀`, as a smooth section of `W⁺`. -/
 local notation "u₀" => canonicalSpinorSection
   (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
@@ -159,10 +148,10 @@ theorem
     (hjo : j.IsCompatibleOrientation oX) (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ {t k : ℝ} (hk : t + (1 : ℕ) = k),
-      ((𝔰).gaugeFixedLinearizationCanonicalOrientation hs hoX hjo hA' P P' (√r • u₀)
+      ((𝔰).gaugeFixedLinearizationCanonicalOrientation h𝔰 hoX hjo hA' P P' (√r • u₀)
         hk).detLineSign = 1 := by
   refine (𝔰).exists_forall_detLineSign_gaugeFixedLinearizationCanonicalOrientation_sqrt_smul_eq_one
-    hs hoX hjo hA' P P' hW u₀
+    h𝔰 hoX hjo hA' P P' hW u₀
     (canonicalSpinorSection_apply_ne_zero _ _ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
     fun x v ↦ ?_
   have h := cliffordMul_apply_apply_canonicalSpinor

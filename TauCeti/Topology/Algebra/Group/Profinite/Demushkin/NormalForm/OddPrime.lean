@@ -41,7 +41,7 @@ relators with `q = 2` are not treated here.
 
 ## References
 
-* J. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
+* J. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
   Theorem 3.
 * J.-P. Serre, *Galois Cohomology*, Chapter I, §4.5.
 -/

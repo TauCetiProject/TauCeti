@@ -50,6 +50,8 @@ values of this map lie in the image under `P` of the `(0, 1)`-forms along `f`, s
   which is `P ∘ ∂bar f` when `f` is of class `C¹`.
 * `TauCeti.SobolevSection.cauchyRiemannExpChart_eq`: on the source of the exponential chart it does
   not depend on the connection.
+* `TauCeti.SobolevSection.cauchyRiemannExpChart_ofExponentLEL`: on the source of the exponential
+  chart it commutes with lowering the exponent `p`.
 * `TauCeti.SobolevSection.cauchyRiemannExpChart_eq_zero_iff`: it vanishes at `ξ` in the source of
   the exponential chart exactly when `Df + J(f) ∘ Df ∘ j = 0` almost everywhere.
 * `TauCeti.SobolevSection.cauchyRiemannExpChart_eq_zero_iff_isPseudoholomorphic_of_contMDiff`: when
@@ -184,6 +186,25 @@ theorem cauchyRiemannExpChart_eq
   exact cauchyRiemannMapChart_eq j J cov hp
     (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply])
     (by simpa only [mapChart_source, mem_ofPred_eq] using hξ) cov'
+
+/-- **The Cauchy–Riemann section in the exponential chart does not depend on the exponent.** For
+`dim M < p ≤ q` and `ξ ∈ W^{1,q}(u^* TN)` in the source of the exponential chart, its value on
+`W^{1,p}(u^* TN)` at the image of `ξ` is the image in `L^p(Hom(TM, u^* TN))` of its value on
+`W^{1,q}(u^* TN)` at `ξ`. -/
+theorem cauchyRiemannExpChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {ξ : SobolevSection A volume q 1}
+    (hξ : ξ ∈ (expChart hu (.of_finrank_lt (hp.trans_le hpq)) hU hr).source) :
+    cauchyRiemannExpChart hu j J cov hp hU hr (A.sectionChartData.ofExponentLEL volume 1 hpq ξ) =
+      A.tangentHom.sectionChartData.ofExponentLEL volume 0 hpq
+        (cauchyRiemannExpChart hu j J cov (hp.trans_le hpq) hU hr ξ) := by
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace I' : N → Type _)) 𝓘(ℝ, E) :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart] at hξ
+  exact cauchyRiemannMapChart_ofExponentLEL j J cov hp
+    (Φ := Manifold.riemannianExpGraphTube hu hU hr)
+    (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply]) hpq
+    (by simpa only [mapChart_source, mem_ofPred_eq] using hξ)
 
 /-- Let `ξ` lie in the source of the exponential chart. The Cauchy–Riemann section in the
 exponential chart vanishes at `ξ` exactly when a weak differential `Df` of the map
