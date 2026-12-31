@@ -115,9 +115,18 @@ theorem maxCompact_mem_unitaryGroup (k : maxCompact ε) :
 
 variable {ε} in
 /-- For `k ∈ K_ε`, the conjugate transpose `star k` equals the matrix inverse `k⁻¹`. -/
-theorem maxCompact_star_eq_inv (k : maxCompact ε) :
+theorem star_coe_maxCompact_eq_inv (k : maxCompact ε) :
     star ((k : GL ι ℂ) : Matrix ι ι ℂ) = ((k : GL ι ℂ) : Matrix ι ι ℂ)⁻¹ :=
   (inv_eq_left_inv (mem_unitaryGroup_iff'.1 (maxCompact_mem_unitaryGroup k))).symm
+
+variable {ε} in
+/-- For `k ∈ K_ε` and a weight `w`, `m_w(k⁻¹) = conj (m_w(k))`. -/
+theorem principalMinorProd_coe_inv_maxCompact (k : maxCompact ε) (w : ι → ℤ) :
+    (((k⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w =
+      conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
+  rw [Subgroup.coe_inv, Matrix.coe_units_inv,
+    Matrix.principalMinorProd_inv_of_mem_unitaryGroup (maxCompact_mem_unitaryGroup k),
+    Complex.star_def]
 
 variable {ε} in
 /-- An element of `U(p, q)` goes into `K_ε` under `TauCeti.Fock.indefiniteUnitaryGroupEquiv`
@@ -226,6 +235,7 @@ theorem diagTorusK_val (t : ι → Circle) :
   simp [diagTorusK]
 
 /-- The diagonal torus homomorphism `TauCeti.Fock.diagTorusK ε` is continuous. -/
+@[fun_prop]
 theorem continuous_diagTorusK : Continuous (diagTorusK ε) :=
   Continuous.subtype_mk
     ((continuous_subtypeVal.comp (continuous_diagTorus ε)).congr fun t ↦

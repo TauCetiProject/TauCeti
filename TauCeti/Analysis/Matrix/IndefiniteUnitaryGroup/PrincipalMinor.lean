@@ -77,16 +77,8 @@ theorem PosDef.principalMinor_compl_of_conjTranspose_mul_diagonal_mul_eq (hz : z
     z.principalMinor sᶜ = z.principalMinor s := by
   have hinv := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε h
   rw [hz.isHermitian.eq] at hinv
-  have hJ := det_submatrix_comp_inr_eq_sign_mul_det_submatrix_comp_inl_of_det_eq_one z _
-    (mul_eq_one_comm.1 hinv) (det_eq_one hz h)
-    (Equiv.sumCompl (· ∈ s)) 1 1
-  let e : ↥(sᶜ) ≃ {i // i ∉ s} := Equiv.subtypeEquivRight fun i ↦ by simp
-  rw [← principalMinor_diagonal_mul_mul_diagonal ε z s, principalMinor_def, principalMinor_def]
-  calc
-    _ = (z.submatrix (Subtype.val : {i // i ∉ s} → ι) Subtype.val).det := by
-      simpa [Matrix.submatrix_submatrix, Function.comp_def, e] using
-        det_submatrix_equiv_self e (z.submatrix (Subtype.val : {i // i ∉ s} → ι) Subtype.val)
-    _ = _ := by simpa [Function.comp_def] using hJ
+  rw [principalMinor_compl_eq_det_mul_principalMinor_of_mul_eq_one z _ (mul_eq_one_comm.1 hinv) s,
+    det_eq_one hz h, one_mul, principalMinor_diagonal_mul_mul_diagonal]
 
 /-- One level of the comparison of minors. If the indices with `μ i < t ≤ μ i + c` all have the same
 sign, then the minor of the block diagonal part of `z` on `{t ≤ μ + c}` is at most the product of

@@ -40,14 +40,15 @@ so the formulas also hold near `G` in the space of all matrices.
 
 ## Main results
 
-In the first five statements the entries of `l` are distinct and of one parity.
+In all statements except `analyticAt_flenstedJensen`, the entries of `l` are distinct and of one
+parity.
 
 * `TauCeti.DiscreteSeries.flenstedJensen_eq_flenstedJensenIntegral`: `c_λ(g) = Ξ_l(a, a⁻¹ g)` for
   every block diagonal `a` with `a⁻¹ g` strictly accretive, if `a_g⁻¹ g` is strictly accretive.
 * `TauCeti.DiscreteSeries.flenstedJensen_mul_mul_conjTranspose`: the integral formula above for
   `c_λ(g)` at `g = p z q*`, for `p`, `q` block diagonal and `z` and `a_g⁻¹ g` strictly accretive.
-* `TauCeti.DiscreteSeries.flenstedJensen_polar`: specialization of the splitting formula to
-  `p z q⁻¹` with `p, q ∈ K` and `z ∈ U(ε)` strictly accretive.
+* `TauCeti.DiscreteSeries.flenstedJensen_mul_mul_inv`: specialization of the splitting formula to
+  `p z q⁻¹` with `p, q ∈ K` and `z ∈ U(ε)` strictly accretive (the polar formula).
 * `TauCeti.DiscreteSeries.flenstedJensenIntegral_inv_mul_eq_integral`: the same formula for
   `Ξ_l(a, a⁻¹ g)`, for every block diagonal `a` with `a⁻¹ g` strictly accretive.
 * `TauCeti.DiscreteSeries.flenstedJensenIntegral_one_mul_mul`:
@@ -196,8 +197,7 @@ private theorem splittingIntegral_mul_mul (hl : l.Injective) (hpar : ∀ a b, Ev
           (star ((k : GL ι ℂ) : Matrix ι ι ℂ) * (y⁻¹ * z * y⁻¹ᴴ) *
             (k : GL ι ℂ)).principalMinorProd (-paramAddRho l) := by
     have hinv : ((k : GL ι ℂ) : Matrix ι ι ℂ)⁻¹ = ((k : GL ι ℂ) : Matrix ι ι ℂ)ᴴ :=
-      inv_eq_left_inv (mem_unitaryGroup_iff'.1
-        (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k.property).1)
+      (star_coe_maxCompact_eq_inv k).symm.trans (star_eq_conjTranspose _)
     simp only [splittingDensity, Matrix.mul_inv_rev, hinv, conjTranspose_mul,
       conjTranspose_conjTranspose, star_eq_conjTranspose, Matrix.mul_assoc]
   have h := integral_haarProb_maxCompact_mul_left_eq_self hl (continuousOn_splittingDensity p q hz)
@@ -401,7 +401,7 @@ theorem isStrictlyAccretive_inv_compactPart_mul_coe (g : unitaryGroup ε) :
 `l = 2λ` with `μ = paramAddRho l` (so `μ = λ + ρ` when every `l a + #ι - 1` is even), `p, q ∈ K`,
 and `z ∈ U(ε)` strictly accretive,
 `c_λ(p z q⁻¹) = (∫_K m_Λ(p u) · conj m_Λ(q u) / m_{-μ}(u* z u) du) / ‖m_Λ‖²_K`. -/
-theorem flenstedJensen_polar (hl : l.Injective) (hpar : ∀ i j, Even (l i - l j))
+theorem flenstedJensen_mul_mul_inv (hl : l.Injective) (hpar : ∀ i j, Even (l i - l j))
     (p q : maxCompact ε) {z : unitaryGroup ε}
     (hz : ((z : GL ι ℂ) : Matrix ι ι ℂ).IsStrictlyAccretive) :
     flenstedJensen ε l
@@ -418,7 +418,7 @@ theorem flenstedJensen_polar (hl : l.Injective) (hpar : ∀ i j, Even (l i - l j
         kTypeNormSq ε (lowestKType ε l) := by
   have hq : (((q⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ) =
       ((q : GL ι ℂ) : Matrix ι ι ℂ)ᴴ := by
-    rw [Subgroup.coe_inv, Matrix.coe_units_inv, ← maxCompact_star_eq_inv q,
+    rw [Subgroup.coe_inv, Matrix.coe_units_inv, ← star_coe_maxCompact_eq_inv q,
       star_eq_conjTranspose]
   have hmem : (p : GL ι ℂ) * (z : GL ι ℂ) * ((q⁻¹ : maxCompact ε) : GL ι ℂ) ∈
       unitaryGroup ε :=

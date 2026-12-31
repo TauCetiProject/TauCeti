@@ -76,14 +76,15 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   transposition and field homomorphisms.
 * `Matrix.principalMinorProd_ite`: for a weight with two values `α` on `p` and `β` elsewhere,
   `β ≤ α` when both occur, `m_w(g) = det(g)^β * (principal minor on p)^(α - β)`.
+* `Matrix.principalMinorProd_eq_of_diagonal_intertwining`, `Matrix.principalMinorProd_neg`:
+  over any field, matrices intertwined by an invertible diagonal matrix have the same `m_w`, and
+  negating the weight inverts the matrix (`m_{-w}(g) = m_w(g⁻¹)`).
 * `Matrix.principalMinorProd_conjTranspose`, `Matrix.principalMinorProd_inv_of_mem_unitaryGroup`,
   `Matrix.principalMinorProd_inv_of_mem_unitaryGroupOf_diagonal`,
-  `Matrix.principalMinorProd_neg_of_mem_unitaryGroupOf_diagonal`,
-  `Matrix.principalMinorProd_diagonal_mul_mul_diagonal`, `Matrix.principalMinorProd_neg`:
+  `Matrix.principalMinorProd_neg_of_mem_unitaryGroupOf_diagonal`:
   over a field with an involution, `m_w` of the conjugate transpose, and of the inverse of a matrix
   unitary for a nondegenerate diagonal form (in particular a unitary matrix), is the conjugate of
-  `m_w`; conjugation by a diagonal sign matrix preserves `m_w`; and negating the weight inverts the
-  matrix (`m_{-w}(g) = m_w(g⁻¹)`).
+  `m_w`.
 * `Matrix.principalMinorProd_eq_one_of_eq_one_of_ne_zero`,
   `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero`: an invertible matrix equal to the
   identity on all nonzero-weight rows has `m_w(x) = 1`, and if it is also block triangular for `w`,
@@ -250,16 +251,16 @@ theorem principalMinorProd_inv_of_mem_unitaryGroup [StarRing K] {g : Matrix ι �
   rw [inv_eq_left_inv (mem_unitaryGroup_iff'.1 hg), star_eq_conjTranspose,
     principalMinorProd_conjTranspose]
 
-/-- Conjugation by a diagonal matrix of signs does not change the product of principal minors. -/
-@[simp]
-theorem principalMinorProd_diagonal_mul_mul_diagonal (ε : ι → ℤˣ) (g : Matrix ι ι K)
-    (w : ι → ℤ) :
-    (diagonal (fun i ↦ (ε i : K)) * g * diagonal (fun i ↦ (ε i : K))).principalMinorProd w =
-      g.principalMinorProd w := by
-  have hdet : (diagonal (fun i ↦ (ε i : K)) * g * diagonal (fun i ↦ (ε i : K))).det = g.det := by
-    simpa [principalMinor_univ] using
-      principalMinor_diagonal_mul_mul_diagonal ε g Finset.univ
-  simp only [principalMinorProd_def, principalMinor_diagonal_mul_mul_diagonal, hdet]
+/-- Two matrices intertwined by a nonzero diagonal matrix (`A * diag d = diag d * B`) have the
+same product of principal minors of every weight `w`. -/
+theorem principalMinorProd_eq_of_diagonal_intertwining {A B : Matrix ι ι K} {d : ι → K}
+    (hd : ∀ i, d i ≠ 0) (h : ∀ i j, A i j * d j = d i * B i j) (w : ι → ℤ) :
+    A.principalMinorProd w = B.principalMinorProd w := by
+  have hminor (s : Finset ι) : A.principalMinor s = B.principalMinor s :=
+    principalMinor_eq_of_diagonal_intertwining (d := d) s (fun i ↦ (hd i).isUnit.isRegular)
+      fun i j ↦ h i j
+  have hdet : A.det = B.det := by simpa only [principalMinor_univ] using hminor Finset.univ
+  simp only [principalMinorProd_def, hminor, hdet]
 
 /-- For singular `g` and a nonzero weight, the window of `Matrix.principalMinorProd` contains
 `t = 0`, whose factor has the denominator `det g = 0`; so the product is the junk value `0`. -/
@@ -308,17 +309,11 @@ theorem principalMinorProd_inv_of_mem_unitaryGroupOf_diagonal [StarRing K] {d : 
     ((g : Matrix ι ι K)⁻¹).principalMinorProd w =
       star ((g : Matrix ι ι K).principalMinorProd w) := by
   have hint := mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf hg
-  have hminor (s : Finset ι) :
-      ((g : Matrix ι ι K)⁻¹).principalMinor s = (g : Matrix ι ι K)ᴴ.principalMinor s := by
-    refine (principalMinor_eq_of_diagonal_intertwining (d := d) s
-      (fun i ↦ (hd i).isUnit.isRegular) fun i j ↦ ?_).symm
-    have hij := congrFun (congrFun hint i) j
-    simpa only [diagonal_mul, mul_diagonal, star_eq_conjTranspose, Matrix.coe_units_inv] using
-      hij.symm
-  have hdet : ((g : Matrix ι ι K)⁻¹).det = (g : Matrix ι ι K)ᴴ.det := by
-    simpa only [principalMinor_univ] using hminor Finset.univ
-  rw [← principalMinorProd_conjTranspose, principalMinorProd_def, principalMinorProd_def]
-  simp only [hminor, hdet]
+  rw [← principalMinorProd_conjTranspose]
+  refine (principalMinorProd_eq_of_diagonal_intertwining hd (fun i j ↦ ?_) w).symm
+  have hij := congrFun (congrFun hint i) j
+  simpa only [diagonal_mul, mul_diagonal, star_eq_conjTranspose, Matrix.coe_units_inv] using
+    hij.symm
 
 /-- For a matrix `g` preserving a nondegenerate diagonal sesquilinear form `diagonal d`,
 negating the weight conjugates the product of principal minors of `g`. -/
