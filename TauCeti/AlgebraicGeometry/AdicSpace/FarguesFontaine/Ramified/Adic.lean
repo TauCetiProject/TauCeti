@@ -119,7 +119,7 @@ theorem isSheafyRing_ratLoc_annulusNumerators {r s : ℚ≥0} (hr : r ≠ 0) (hr
     IsSheafyRing (ratLoc P
       (annulusNumerators (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num r.den s.num s.den)
       (annulusDenominator (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num s.den)
-      (P.hasDenominatorPower_annulusNumerators hI.isOpen _)) := by
+      (P.hasDenominatorPower_annulusNumerators (hI.isOpen.mem_nhds (zero_mem _)) _)) := by
   -- the constant `1 / 2` of the gauge is an arbitrary choice for the absolute value of `π`
   have hθ : (1 / 2 : ℝ) ∈ Set.Ioo 0 1 := by norm_num
   have hr' : 0 < (r : ℝ) := by exact_mod_cast pos_of_ne_zero hr

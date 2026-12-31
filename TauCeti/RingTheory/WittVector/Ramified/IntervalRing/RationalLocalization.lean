@@ -394,13 +394,13 @@ theorem isUnit_annulusDenominator_intervalRing (hϖ : IsUnit ϖ) : IsUnit s₀ :
     ((isUnit_teichmuller_intervalRing hpow hπ hc hr hs hϖ).pow b')
 
 /-- The presentation satisfies the standing hypothesis of the localization topology, for every pair
-of definition: the ideal `(π, [ϖ])` is open, because `π` is a unit of `B_[r,s]`. -/
+of definition: the ideal `(π, [ϖ])` is everything, because `π` is a unit of `B_[r,s]`. -/
 theorem hasDenominatorPower_annulusNumerators_intervalRing (P : PairOfDefinition B) (S : Type*)
     [CommRing S] [Algebra B S] [IsLocalization.Away s₀ S] : P.HasDenominatorPower T s₀ S := by
   refine P.hasDenominatorPower_annulusNumerators ?_ S
   rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert _ _))
     (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit]
-  exact isOpen_univ
+  exact Filter.univ_mem
 
 /-- A ring containing the fractions `t / s₀` contains `[ϖ] ^ b / π ^ a` and `π ^ a' / [ϖ] ^ b'`. -/
 private theorem exists_mem_comap (hϖ : IsUnit ϖ) {S : Type*} [CommRing S] [Algebra B S]

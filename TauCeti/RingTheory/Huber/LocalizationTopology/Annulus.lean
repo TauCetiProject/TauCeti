@@ -34,16 +34,19 @@ of Witt vectors; the subintervals of an interval ring are the case of its elemen
   `f ^ b / g ^ a` and `g ^ a' / f ^ b'`; `TauCeti.Huber.divBy_annulusDenominator_left_eq` and
   `TauCeti.Huber.divBy_annulusDenominator_right_eq`: these equations determine them.
 * `TauCeti.Huber.PairOfDefinition.isOpen_span_annulusNumerators`: if `(g, f)` is an open ideal of a
-  Huber ring, then the numerators span an open ideal.
-* `TauCeti.Huber.PairOfDefinition.hasDenominatorPower_annulusNumerators`: hence the presentation
-  satisfies the standing hypothesis of the localisation topology.
+  Huber ring, then the numerators span an open ideal;
+  `TauCeti.Huber.PairOfDefinition.span_annulusNumerators_mem_nhds_zero` is the same for
+  neighbourhoods of zero.
+* `TauCeti.Huber.PairOfDefinition.hasDenominatorPower_annulusNumerators`: if `(g, f)` is a
+  neighbourhood of zero, then the presentation satisfies the standing hypothesis of the localisation
+  topology.
 -/
 
 public section
 
 namespace TauCeti.Huber
 
-open TauCeti.Localization
+open TauCeti.Localization Topology
 
 section Semiring
 
@@ -136,22 +139,32 @@ end Semiring
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] {f g : A} {a b a' b' : ℕ}
 
-/-- **The numerators of an annulus span an open ideal** of a Huber ring in which the ideal `(g, f)`
-is open: they are powers of `f` and `g`. -/
-theorem PairOfDefinition.isOpen_span_annulusNumerators [SeparatelyContinuousAdd A]
-    (P : PairOfDefinition A) (h : IsOpen (Ideal.span {g, f} : Set A)) :
-    IsOpen (Ideal.span (annulusNumerators f g a b a' b' : Set A) : Set A) :=
-  (P.isOpen_iff_le_radical _).2 <| (P.le_radical_of_isOpen h).trans <|
+/-- If the ideal `(g, f)` of a Huber ring is a neighbourhood of zero, then so is the ideal spanned
+by the numerators of an annulus, which are powers of `f` and `g`. No continuity of addition is
+needed. -/
+theorem PairOfDefinition.span_annulusNumerators_mem_nhds_zero (P : PairOfDefinition A)
+    (h : (Ideal.span {g, f} : Set A) ∈ 𝓝 0) :
+    (Ideal.span (annulusNumerators f g a b a' b' : Set A) : Set A) ∈ 𝓝 0 :=
+  (P.mem_nhds_zero_iff_le_radical _).2 <| ((P.mem_nhds_zero_iff_le_radical _).1 h).trans <|
     Ideal.radical_le_radical_iff.2 <| Ideal.span_le.2 <| Set.pair_subset
       ⟨a + a', Ideal.subset_span (mem_annulusNumerators_iff.2 (.inr rfl))⟩
       ⟨b + b', Ideal.subset_span (mem_annulusNumerators_iff.2 (.inl rfl))⟩
 
+/-- **The numerators of an annulus span an open ideal** of a Huber ring in which the ideal `(g, f)`
+is open. -/
+theorem PairOfDefinition.isOpen_span_annulusNumerators [SeparatelyContinuousAdd A]
+    (P : PairOfDefinition A) (h : IsOpen (Ideal.span {g, f} : Set A)) :
+    IsOpen (Ideal.span (annulusNumerators f g a b a' b' : Set A) : Set A) :=
+  (Ideal.span (annulusNumerators f g a b a' b' : Set A)).toAddSubgroup.isOpen_of_mem_nhds
+    (P.span_annulusNumerators_mem_nhds_zero (h.mem_nhds (zero_mem _)))
+
 /-- **The presentation of an annulus satisfies the standing hypothesis of the localisation
-topology**, for every pair of definition of a Huber ring in which the ideal `(g, f)` is open. -/
-theorem PairOfDefinition.hasDenominatorPower_annulusNumerators [SeparatelyContinuousAdd A]
-    [SeparatelyContinuousMul A] (P : PairOfDefinition A) (h : IsOpen (Ideal.span {g, f} : Set A))
+topology**, for every pair of definition of a Huber ring in which the ideal `(g, f)` is a
+neighbourhood of zero. -/
+theorem PairOfDefinition.hasDenominatorPower_annulusNumerators [SeparatelyContinuousMul A]
+    (P : PairOfDefinition A) (h : (Ideal.span {g, f} : Set A) ∈ 𝓝 0)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away (annulusDenominator f g a b') S] :
     P.HasDenominatorPower (annulusNumerators f g a b a' b') (annulusDenominator f g a b') S :=
-  P.hasDenominatorPower_of_isOpen_span _ _ _ (P.isOpen_span_annulusNumerators h)
+  P.hasDenominatorPower_of_span_mem_nhds_zero _ _ _ (P.span_annulusNumerators_mem_nhds_zero h)
 
 end TauCeti.Huber
