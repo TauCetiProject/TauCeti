@@ -434,11 +434,13 @@ private theorem kerInvariantsFunctor_obj_indFunctor_apply_mul (W : SmoothRep.{ma
       ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
         ((indFunctor.{u, v, w} A H).obj W))).obj) (g : G) {m : H} (hm : φ m = 1) :
     f.val.val.val (g * m) = f.val.val.val g :=
+  have hι : (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G) m = m :=
+    TauCeti.ContinuousMonoidHom.subgroupSubtype_apply H m
+  have hm' : (φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →* Q) m = 1 := by simpa [hι] using hm
   (indFunctor_obj_ρ_apply_val_val W (m : G) f.val g).symm.trans <|
     congr(($(resFunctor_obj_obj_ρ_apply ⟨H.subtype, continuous_subtypeVal⟩
       ((indFunctor.{u, v, w} A H).obj W) m) f.val).val.val g).symm.trans
-        congr(($((mem_invariants _ _).1 f.property ⟨m, MonoidHom.mem_ker.2 (by simpa using hm)⟩)
-          ).val.val g)
+        congr(($((mem_invariants _ _).1 f.property ⟨m, MonoidHom.mem_ker.2 hm'⟩)).val.val g)
 
 /-- Let `f` be an induced function that is invariant under the elements of `H` in the kernel of `φ`,
 and let `γ` be in the kernel of `φ` with `γ⁻¹ H γ ≤ H`. Then the value at `γ` is equivariant for the
