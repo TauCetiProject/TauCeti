@@ -1,0 +1,352 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
+public import Mathlib.Analysis.Complex.UnitDisc.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import Mathlib.MeasureTheory.Measure.Hausdorff
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Analysis.Complex.UnitDisc.Basic
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Radial.Contraction
+import TauCeti.Geometry.Manifold.ExtChartAt.HausdorffMeasure
+import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LocalFoliation
+import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
+import TauCeti.MeasureTheory.Function.Coarea.UnitDisc
+
+/-!
+# Local foliations by pseudoholomorphic discs
+
+Let `(Y, J)` be an almost complex manifold without boundary, modelled on a finite-dimensional real
+normed space `E` of dimension at least `4`, such as an almost complex four-manifold, and let
+`Z ⊆ Y` be a closed set with finite two-dimensional Hausdorff measure near a point `y`. This file
+puts `y` in a chart foliated by `J`-holomorphic discs such that all intersections of the leaves with
+`Z` lie inside one compact subdisc of the parameter disc. In Taubes's reconstruction of a
+pseudoholomorphic curve from the large-parameter limits of Seiberg–Witten solutions, this is the
+chart in which the curve near `y` is read off the intersections of its support `Z` with the leaves.
+
+**The chart.** A foliation by `J`-holomorphic discs (`TauCeti.IsDiscFoliation`) is a `C¹` chart
+`e : N × 𝔻 → Y`, with `C¹` inverse, whose leaves `z ↦ e (w, z)` are `J`-holomorphic. The transverse
+parameter `w` runs over a whole real normed space `N`, so that the leaves form a continuous family
+of discs `𝔻 → Y` over a path-connected space (`TauCeti.IsDiscFoliation.leaves`).
+
+**Existence** (`TauCeti.exists_isDiscFoliation_and_norm_le`). In coordinates centred at `y`, some
+`J`-holomorphic disc through `y`, immersed at `y`, meets `Z` in countably many points; the discs
+with nearby centres and the same jet parameter `ξ` foliate a neighbourhood of `y`
+(`TauCeti.exists_openPartialHomeomorph_cauchyRiemann_slice_and_countable`). Here `ξ` is the first
+jet read in a frame `A(x)` moving with the centre `x`: in the fixed coordinates the derivative of
+the disc at its centre in the direction `1` is `A(x) ξ`, which varies with `x`. As the central disc
+meets `Z` countably often, some small circle in it misses `Z`. Then so does an annulus inside the
+circle, and by compactness the same annulus in the nearby leaves. Restricting to these leaves and to
+the disc bounded by the circle, and rescaling, gives a foliation whose leaves meet `Z` only at
+parameters `‖z‖ ≤ ρ`, with one `ρ < 1` for all leaves
+(`ContMDiffOn.exists_isDiscFoliation_of_forall_notMem`). In particular every leaf has compact
+preimage of `Z` (`TauCeti.IsDiscFoliation.isCompact_preimage_leaves`).
+
+**Almost every leaf.** The inverse of `e` is locally Lipschitz, so `e⁻¹(Z)` has locally finite
+Hausdorff measure when `Z` has finite Hausdorff measure in a chart containing the leaves
+(`OpenPartialHomeomorph.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top`). On a
+four-manifold, where `N` is a plane, Eilenberg's inequality shows that almost every leaf meets `Z`
+in finitely many points if it meets `Z` in a compact set
+(`TauCeti.IsDiscFoliation.ae_finite_preimage_leaves`).
+
+## Main definitions
+
+* `TauCeti.IsDiscFoliation J e`: `e` is a chart on `N × 𝔻` with `J`-holomorphic leaves.
+* `TauCeti.IsDiscFoliation.leaves`: the continuous family of the leaves.
+
+## Main results
+
+* `TauCeti.exists_isDiscFoliation_and_norm_le`: a foliation at `y`, inside a given neighbourhood,
+  whose leaves meet `Z` only at parameters `‖z‖ ≤ ρ < 1`, the central one countably often.
+* `ContMDiffOn.exists_isDiscFoliation_of_forall_notMem`: a chart with `J`-holomorphic slices and
+  finite-dimensional transverse space `N` shrinks to such a foliation around a slice that misses `Z`
+  on an annulus.
+* `TauCeti.IsDiscFoliation.ae_finite_preimage_leaves`: almost every leaf with compact preimage of a
+  set of finite Hausdorff measure in the dimension of `N` meets the set finitely often.
+
+## References
+
+* C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
+  J. Amer. Math. Soc. 9 (1996), 845–918, Section 6.
+-/
+
+public section
+
+noncomputable section
+
+open Complex.UnitDisc
+open Complex Filter Metric Set MeasureTheory Module
+open scoped Complex.UnitDisc ContDiff Manifold Topology
+
+namespace TauCeti
+
+variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I ∞ Y]
+
+/-- A **foliation by `J`-holomorphic discs**, on an open subset of an almost complex manifold
+`(Y, J)`: a `C¹` chart `e : N × 𝔻 → Y`, with `C¹` inverse on its target, defined for all transverse
+parameters `w` in the real normed space `N`, whose leaves `z ↦ e (w, z)`, `‖z‖ < 1`, are
+`J`-holomorphic. -/
+structure IsDiscFoliation (J : SmoothAlmostComplexStructure I Y)
+    (e : OpenPartialHomeomorph (N × ℂ) Y) : Prop where
+  /-- The leaves are the images of the unit disc, one for each parameter in `N`. -/
+  source_eq : e.source = univ ×ˢ ball 0 1
+  /-- The chart is `C¹`. -/
+  contMDiffOn : ContMDiffOn 𝓘(ℝ, N × ℂ) I 1 e e.source
+  /-- The inverse of the chart is `C¹`. -/
+  contMDiffOn_symm : ContMDiffOn I 𝓘(ℝ, N × ℂ) 1 e.symm e.target
+  /-- The leaves are `J`-holomorphic. -/
+  isPseudoholomorphicOn (w : N) :
+    IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+      (fun z ↦ e (w, z)) (ball 0 1)
+
+variable {J : SmoothAlmostComplexStructure I Y} {e : OpenPartialHomeomorph (N × ℂ) Y} {Z : Set Y}
+
+namespace IsDiscFoliation
+
+/-- The source of a foliation by discs consists of the points `(w, z)` with `‖z‖ < 1`. -/
+theorem mem_source_iff (h : IsDiscFoliation J e) {p : N × ℂ} : p ∈ e.source ↔ ‖p.2‖ < 1 := by
+  simp [h.source_eq]
+
+/-- The leaves of a foliation are `J`-holomorphic at each point of the unit disc. -/
+theorem isPseudoholomorphicAt (h : IsDiscFoliation J e) (w : N) {z : ℂ} (hz : ‖z‖ < 1) :
+    IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+      (fun z ↦ e (w, z)) z :=
+  (isPseudoholomorphicOn_iff.1 (h.isPseudoholomorphicOn w) z
+    (mem_ball_zero_iff.2 hz)).isPseudoholomorphicAt_of_mem_nhds
+    (isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz))
+
+/-- The continuous family of discs `σ_w : 𝔻 → Y`, `w ∈ N`, given by the leaves of a foliation. -/
+def leaves (h : IsDiscFoliation J e) : C(N × 𝔻, Y) where
+  toFun p := e (p.1, p.2)
+  continuous_toFun := e.continuousOn.comp_continuous (by fun_prop)
+    fun p ↦ h.mem_source_iff.2 p.2.norm_lt_one
+
+@[simp]
+theorem leaves_apply (h : IsDiscFoliation J e) (p : N × 𝔻) : h.leaves p = e (p.1, p.2) := by
+  simp [leaves]
+
+/-- If a leaf of a foliation meets the closed set `Z` only at parameters `‖z‖ ≤ ρ < 1`, its preimage
+of `Z` is compact. -/
+theorem isCompact_preimage_leaves (h : IsDiscFoliation J e) (hZ : IsClosed Z) {ρ : ℝ} (hρ : ρ < 1)
+    (w : N) (hT : ∀ z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ) :
+    IsCompact (h.leaves.curry w ⁻¹' Z) :=
+  (Complex.UnitDisc.isCompact_setOf_norm_le hρ).of_isClosed_subset
+    (hZ.preimage (h.leaves.curry w).continuous) fun z hz ↦
+      hT z z.norm_lt_one (by simpa using hz)
+
+end IsDiscFoliation
+
+section Hausdorff
+
+variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N] [MeasurableSpace N]
+  [BorelSpace N] [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace Y]
+  [ChartedSpace H Y] [IsManifold I ∞ Y] {J : SmoothAlmostComplexStructure I Y}
+  {e : OpenPartialHomeomorph (N × ℂ) Y} {Z : Set Y} [FiniteDimensional ℝ N]
+
+/-- **Almost every leaf meets a set of finite area finitely, if at all compactly.** Let the target
+of a foliation by `J`-holomorphic discs lie in the domain of the chart at `y`, and let the part of
+`Z` in the target have finite `(dim N)`-dimensional Hausdorff measure in the extended chart at `y`.
+Then for almost every `w ∈ N`, for an additive Haar measure, the leaf over `w` meets `Z` in a finite
+set if its preimage of `Z` is compact. For closed `Z` this compactness follows from a bound
+`‖z‖ ≤ ρ < 1` on the parameters in `Z` (`TauCeti.IsDiscFoliation.isCompact_preimage_leaves`). -/
+theorem IsDiscFoliation.ae_finite_preimage_leaves (h : IsDiscFoliation J e) (ν : Measure N)
+    [ν.IsAddHaarMeasure] {y : Y} (hy : e.target ⊆ (chartAt H y).source)
+    (hμ : μH[finrank ℝ N] (extChartAt I y '' (Z ∩ e.target)) ≠ ⊤) :
+    ∀ᵐ w ∂ν, IsCompact (h.leaves.curry w ⁻¹' Z) → (h.leaves.curry w ⁻¹' Z).Finite := by
+  have : IsManifold I 1 Y := .of_le (n := ∞) (by simp)
+  filter_upwards [ν.ae_finite_setOf_unitDisc_of_isCompact (S := e ⁻¹' Z) fun p _ hp ↦
+    e.exists_mem_nhds_hausdorffMeasure_preimage_inter_ne_top h.contMDiffOn_symm hy
+      (Nat.cast_nonneg _) hμ (h.mem_source_iff.2 hp)] with w hw
+  have heq : {z : 𝔻 | (w, (z : ℂ)) ∈ e ⁻¹' Z} = h.leaves.curry w ⁻¹' Z := by
+    ext z
+    simp
+  rwa [heq] at hw
+
+end Hausdorff
+
+section Shrink
+
+variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N] [FiniteDimensional ℝ N]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I ∞ Y]
+  {J : SmoothAlmostComplexStructure I Y} {Z : Set Y}
+
+/-- **Shrinking a chart foliated by discs around its central leaf.** Let `N` be a finite-dimensional
+real normed space, and let `e₀` be a `C¹` chart of `(Y, J)` with `C¹` inverse, defined near
+`{0} × closedBall 0 R` in `N × ℂ`, whose slices `z ↦ e₀ (w, z)` are `J`-holomorphic. Let `Z` be a
+closed set that the slice over `0` does not meet for `ρ R ≤ ‖z‖ ≤ R`. Then there is a foliation by
+`J`-holomorphic discs in the target of `e₀`, whose leaf over `0` is `z ↦ e₀ (0, R z)`, all of whose
+leaves meet `Z` only at parameters `‖z‖ ≤ ρ`. -/
+theorem _root_.ContMDiffOn.exists_isDiscFoliation_of_forall_notMem
+    {e₀ : OpenPartialHomeomorph (N × ℂ) Y}
+    (hC : ContMDiffOn 𝓘(ℝ, N × ℂ) I 1 e₀ e₀.source)
+    (hC' : ContMDiffOn I 𝓘(ℝ, N × ℂ) 1 e₀.symm e₀.target)
+    (hhol : ∀ p ∈ e₀.source, IsPseudoholomorphicAt
+      (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J (fun z ↦ e₀ (p.1, z)) p.2)
+    (hZ : IsClosed Z) {R ρ : ℝ} (hR : 0 < R) (hsrc : ∀ z : ℂ, ‖z‖ ≤ R → (0, z) ∈ e₀.source)
+    (hann : ∀ z : ℂ, ρ * R ≤ ‖z‖ → ‖z‖ ≤ R → e₀ (0, z) ∉ Z) :
+    ∃ e : OpenPartialHomeomorph (N × ℂ) Y, IsDiscFoliation J e ∧ e.target ⊆ e₀.target ∧
+      (∀ z, e (0, z) = e₀ (0, R • z)) ∧ ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ := by
+  -- By compactness of the closed disc, the hypotheses on the slice over `0` persist nearby.
+  have htube : ∀ᶠ w in 𝓝 (0 : N), ∀ z ∈ closedBall (0 : ℂ) R,
+      (w, z) ∈ e₀.source ∧ (ρ * R ≤ ‖z‖ → e₀ (w, z) ∉ Z) := by
+    refine (isCompact_closedBall (0 : ℂ) R).eventually_forall_of_forall_eventually fun z hz ↦ ?_
+    have hz' : ‖z‖ ≤ R := mem_closedBall_zero_iff.1 hz
+    refine (e₀.open_source.eventually_mem (hsrc z hz')).and ?_
+    rcases lt_or_ge ‖z‖ (ρ * R) with h | h
+    · filter_upwards [(continuous_snd.norm.continuousAt (x := ((0 : N), z))).eventually_lt_const h]
+        with p hp hp' using absurd hp hp'.not_gt
+    · filter_upwards [(e₀.continuousAt (hsrc z hz')).eventually_mem
+        (hZ.isOpen_compl.mem_nhds (hann z h hz'))] with p hp _ using hp
+  obtain ⟨δ, hδ, hball⟩ := Euclidean.nhds_basis_ball.eventually_iff.1 htube
+  -- Shrink `N` to a small Euclidean ball about `0`, and the closed disc of radius `R` to `𝔻`.
+  obtain ⟨Θ, hΘs, hΘ, hΘ', hΘeq⟩ :=
+    exists_radialContraction_eq_openPartialHomeomorph (0 : N) (κ := δ⁻¹ ^ 2) (by positivity)
+  set φ := Θ.prod (OpenPartialHomeomorph.unitBallBall (0 : ℂ) R hR)
+  have hφ_apply (p : N × ℂ) : φ p = (Θ p.1, R • p.2) := by simp [φ]
+  have hΘ0 : Θ 0 = 0 := by simp [hΘeq]
+  have hφs : φ.source = univ ×ˢ ball 0 1 := by simp [φ, hΘs]
+  have hΘδ (w : N) : Θ w ∈ Euclidean.ball 0 δ := hΘeq ▸ radialContraction_mem_ball 0 w hδ
+  have hnorm {z : ℂ} : ‖R • z‖ = R * ‖z‖ := by rw [norm_smul, Real.norm_of_nonneg hR.le]
+  have hφ {p : N × ℂ} (hp : ‖p.2‖ < 1) :
+      φ p ∈ e₀.source ∧ (ρ * R ≤ ‖(φ p).2‖ → e₀ (φ p) ∉ Z) := by
+    rw [hφ_apply]
+    exact hball (hΘδ p.1) _ (mem_closedBall_zero_iff.2
+      (hnorm.trans_le (mul_le_of_le_one_right hR.le hp.le)))
+  have hsource : (φ.trans e₀).source = univ ×ˢ ball 0 1 := by
+    rw [OpenPartialHomeomorph.trans_source, hφs, inter_eq_left]
+    exact fun p hp ↦ (hφ (mem_ball_zero_iff.1 hp.2)).1
+  refine ⟨φ.trans e₀, ⟨hsource, ?_, ?_, fun w ↦ ?_⟩, fun x hx ↦ hx.1, fun z ↦ ?_,
+    fun w z hz hzZ ↦ ?_⟩
+  · have hC₁ : ContDiffOn ℝ 1 φ φ.source := (hΘ.of_le (by simp)).prodMap
+      (OpenPartialHomeomorph.contDiff_unitBallBall hR).contDiffOn
+    exact hC.comp (hC₁.contMDiffOn.mono fun p hp ↦ hp.1) fun p hp ↦ hp.2
+  · have hC₁ : ContDiffOn ℝ 1 φ.symm φ.target := (hΘ'.of_le (by simp)).prodMap
+      (OpenPartialHomeomorph.contDiff_unitBallBall_symm hR).contDiffOn
+    exact hC₁.contMDiffOn.comp (hC'.mono fun x hx ↦ hx.1) fun x hx ↦ hx.2
+  · -- The leaf over `w` is the slice over `Θ w`, in the coordinate of the disc of radius `R`.
+    have hu : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+        (fun z ↦ e₀ (Θ w, z)) (ball 0 R) := isPseudoholomorphicOn_iff.2 fun z hz ↦
+      (hhol (Θ w, z) (hball (hΘδ w) z
+        (ball_subset_closedBall hz)).1).isPseudoholomorphicWithinAt
+    simpa [hφ_apply] using hu.comp_add_mul hR subset_rfl
+  · simp [hφ_apply, hΘ0]
+  · by_contra! hlt
+    refine (hφ (p := (w, z)) hz).2 ?_ hzZ
+    rw [hφ_apply, hnorm, mul_comm]
+    exact mul_le_mul_of_nonneg_left hlt.le hR.le
+
+end Shrink
+
+section Existence
+
+variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I ∞ Y] {Z : Set Y}
+
+/-- A chart of `(Y, J)` at `y` with `J`-holomorphic slices, the slice through `y` meeting `Z` in
+countably many points: the coordinate chart of
+`TauCeti.exists_openPartialHomeomorph_cauchyRiemann_slice_and_countable` read in `Y`. -/
+private theorem exists_openPartialHomeomorph_isPseudoholomorphicAt_and_countable
+    (hE : 4 ≤ finrank ℝ E) (hN : finrank ℝ N + 2 = finrank ℝ E)
+    (J : SmoothAlmostComplexStructure I Y) {y : Y} {U : Set Y} (hU : U ∈ 𝓝 y)
+    (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
+    ∃ e : OpenPartialHomeomorph (N × ℂ) Y, 0 ∈ e.source ∧ e 0 = y ∧ e.target ⊆ U ∧
+      ContMDiffOn 𝓘(ℝ, N × ℂ) I 1 e e.source ∧ ContMDiffOn I 𝓘(ℝ, N × ℂ) 1 e.symm e.target ∧
+      (∀ p ∈ e.source, IsPseudoholomorphicAt
+        (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J (fun z ↦ e (p.1, z)) p.2) ∧
+      {z | (0, z) ∈ e.source ∧ e (0, z) ∈ Z}.Countable := by
+  obtain ⟨e₁, h0, he0, heC, heC', hCR, hcount⟩ :=
+    exists_openPartialHomeomorph_cauchyRiemann_slice_and_countable hE hN
+      ((J.contDiffAt_inChart y (mem_extChartAt_target y)).of_le (by simp))
+      (by filter_upwards [extChartAt_target_mem_nhds (I := I) y] with z hz w
+          using J.inChart_inChart y hz w) one_pos
+      (ne_top_of_le_ne_top hZ (measure_mono inter_subset_left))
+  -- The extended chart at `y`, as an open partial homeomorphism, restricted to `U`.
+  set ψ := ((chartAt H y).transHomeomorph I.toHomeomorph).restrOpen (interior U) isOpen_interior
+  have hψs (x : E) : ψ.symm x = (extChartAt I y).symm x := by simp [ψ]
+  have hψ (x : Y) : ψ x = extChartAt I y x := by simp [ψ]
+  have hsrc : ψ.source ⊆ (extChartAt I y).source ∩ U := fun x hx ↦
+    ⟨by simpa using hx.1, interior_subset hx.2⟩
+  have htgt : ψ.target ⊆ (extChartAt I y).target := fun x hx ↦ by
+    rw [← ψ.right_inv hx, hψ]
+    exact (extChartAt I y).map_source (hsrc (ψ.map_target hx)).1
+  have hy : extChartAt I y y ∈ ψ.target := by
+    rw [← hψ]
+    exact ψ.map_source ⟨by simp, mem_interior_iff_mem_nhds.2 hU⟩
+  refine ⟨e₁.trans ψ.symm, ⟨h0, by simpa [he0] using hy⟩, by simp [he0, hψs],
+    fun x hx ↦ (hsrc hx.1).2, ?_, ?_, fun p hp ↦ ?_,
+    hcount.mono fun z hz ↦ mem_ofPred.2 ⟨hz.1.1, ?_⟩⟩
+  · refine ((contMDiffOn_extChartAt_symm y).comp (heC.mono inter_subset_left).contMDiffOn
+      fun p hp ↦ htgt hp.2).congr fun p _ ↦ hψs _
+  · refine (heC'.contMDiffOn.comp ((contMDiffOn_extChartAt (I := I) (x := y)).mono fun x hx ↦ ?_)
+      fun x hx ↦ ?_).congr fun x _ ↦ congrArg e₁.symm (hψ x)
+    · simpa using (hsrc hx.1).1
+    · rw [mem_preimage, ← hψ]
+      exact hx.2
+  · have hd : DifferentiableAt ℝ (fun z ↦ e₁ (p.1, z)) p.2 :=
+      ((heC.differentiableOn one_ne_zero p hp.1).differentiableAt
+        (e₁.open_source.mem_nhds hp.1)).comp p.2 (by fun_prop)
+    refine (isPseudoholomorphicAt_extChartAt_symm_comp J y hd (htgt hp.2)
+      (hCR p hp.1)).congr_of_eventuallyEq (.of_forall fun z ↦ hψs _)
+  · have hzt : e₁ (0, z) ∈ ψ.target := hz.1.2
+    exact ⟨ψ.symm (e₁ (0, z)), ⟨hz.2, (hsrc (ψ.map_target hzt)).2⟩, by rw [← hψ, ψ.right_inv hzt]⟩
+
+/-- **A local foliation by pseudoholomorphic discs adapted to a closed set of finite area.** Let
+`(Y, J)` be an almost complex manifold without boundary, modelled on a space `E` of dimension at
+least `4`, and `N` a real normed space of dimension `dim E - 2`. Let `Z ⊆ Y` be closed, with
+image of `Z ∩ U` in the extended chart at `y` of finite two-dimensional Hausdorff measure for some
+neighbourhood `U` of `y`. Then there is a foliation `e` of a neighbourhood of `y = e (0, 0)` inside
+`U` by `J`-holomorphic discs and a `ρ < 1` such that every leaf meets `Z` only at parameters
+`‖z‖ ≤ ρ`, and the leaf through `y` meets `Z` in countably many points. -/
+theorem exists_isDiscFoliation_and_norm_le (hE : 4 ≤ finrank ℝ E)
+    (hN : finrank ℝ N + 2 = finrank ℝ E) (J : SmoothAlmostComplexStructure I Y)
+    (hZc : IsClosed Z) {y : Y} {U : Set Y} (hU : U ∈ 𝓝 y)
+    (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
+    ∃ e : OpenPartialHomeomorph (N × ℂ) Y, IsDiscFoliation J e ∧ e 0 = y ∧ e.target ⊆ U ∧
+      {z | ‖z‖ < 1 ∧ e (0, z) ∈ Z}.Countable ∧
+      ∃ ρ < 1, ∀ w z, ‖z‖ < 1 → e (w, z) ∈ Z → ‖z‖ ≤ ρ := by
+  have : FiniteDimensional ℝ N := Module.finite_of_finrank_pos (by omega)
+  obtain ⟨e₀, h0, he0, htgt, hC, hC', hhol, hcount⟩ :=
+    exists_openPartialHomeomorph_isPseudoholomorphicAt_and_countable hE hN J hU hZ
+  have hcont : ContinuousAt (fun z : ℂ ↦ ((0 : N), z)) 0 := by fun_prop
+  obtain ⟨R₀, hR₀, hball⟩ := Metric.eventually_nhds_iff_ball.1
+    (hcont.eventually_mem (e₀.open_source.mem_nhds h0))
+  -- A circle of radius `R < R₀` in the central leaf that misses `Z`.
+  obtain ⟨R, hRn, hR, hRR₀⟩ :=
+    ((hcount.image (‖·‖)).dense_compl ℝ).exists_between hR₀
+  have hsrc (z : ℂ) (hz : ‖z‖ ≤ R) : ((0 : N), z) ∈ e₀.source :=
+    hball z (mem_ball_zero_iff.2 (hz.trans_lt hRR₀))
+  have hcontOn : ContinuousOn (fun z : ℂ ↦ e₀ (0, z)) (closedBall 0 R) :=
+    e₀.continuousOn.comp (by fun_prop) fun z hz ↦ hsrc z (mem_closedBall_zero_iff.1 hz)
+  -- By compactness, the central leaf misses `Z` for `r ≤ ‖z‖ ≤ R`, for some `r < R`.
+  obtain ⟨r, ⟨-, hrR⟩, hr⟩ := exists_pos_lt_subset_ball hR
+    (hcontOn.preimage_isClosed_of_isClosed isClosed_closedBall hZc) fun z hz ↦
+      mem_ball_zero_iff.2 ((mem_closedBall_zero_iff.1 hz.1).lt_of_ne fun h ↦
+        hRn ⟨z, ⟨hsrc z h.le, hz.2⟩, h⟩)
+  have hρ : r / R < 1 := (div_lt_one hR).2 hrR
+  obtain ⟨e, he, het, he0', hT⟩ := hC.exists_isDiscFoliation_of_forall_notMem hC' hhol hZc hR hsrc
+    (ρ := r / R) fun z hz hzR hzZ ↦ by
+      rw [div_mul_cancel₀ _ hR.ne'] at hz
+      exact hz.not_gt (mem_ball_zero_iff.1 (hr ⟨mem_closedBall_zero_iff.2 hzR, hzZ⟩))
+  refine ⟨e, he, ?_, het.trans htgt, ?_, _, hρ, hT⟩
+  · rw [← Prod.mk_zero_zero, he0' 0, smul_zero, Prod.mk_zero_zero, he0]
+  · refine (hcount.preimage (smul_right_injective ℂ hR.ne')).mono fun z hz ↦ ?_
+    refine ⟨hsrc _ ?_, he0' z ▸ hz.2⟩
+    rw [norm_smul, Real.norm_of_nonneg hR.le]
+    exact mul_le_of_le_one_right hR.le hz.1.le
+
+end Existence
+
+end TauCeti

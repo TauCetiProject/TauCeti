@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.MvPolynomial.Sphere
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.OrthonormalBasis
 
 /-!
 # The `L²` pairing of spherical harmonics
@@ -119,5 +120,17 @@ theorem sphereForm_harmonicRep [DecidableEq ι] (g : Matrix.orthogonalGroup ι �
   -- the rotation `e` preserves the uniform law on the sphere
   exact e.integral_comp_uniformSphereMeasure fun y ↦
     eval (fun i ↦ y i) (p : MvPolynomial ι ℝ) * eval (fun i ↦ y i) (q : MvPolynomial ι ℝ)
+
+/-- For nonempty `ι`, the degree-`d` harmonic polynomials admit a family of size
+`dim H_d` orthonormal for the uniform probability measure on the sphere. -/
+theorem exists_orthonormal_sphereEval (ι : Type*) [Fintype ι] [Nonempty ι] (d : ℕ) :
+    ∃ Y : Fin (Module.finrank ℝ (harmonicSubmodule ι ℝ d)) → harmonicSubmodule ι ℝ d,
+      ∀ i j, ∫ x, sphereEval (Y i : MvPolynomial ι ℝ) x * sphereEval (Y j : MvPolynomial ι ℝ) x
+        ∂uniformSphereMeasure (EuclideanSpace ℝ ι) = if i = j then 1 else 0 := by
+  obtain ⟨v, hv⟩ := LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one
+    (sphereForm_isSymm (ι := ι) (d := d)) (fun _ hp ↦ sphereForm_self_pos_iff.mpr hp)
+  refine ⟨v, fun i j ↦ ?_⟩
+  rw [← sphereForm_apply]
+  exact LinearMap.BilinForm.apply_basis_basis_of_toMatrix₂_eq_one hv i j
 
 end TauCeti

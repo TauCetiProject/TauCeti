@@ -28,9 +28,11 @@ their matrices.
   entries (`tendstoUniformly_matrixCoeff_of_tendsto`).
 * The value of `u` is given by the convergent matrix action: `(u x) i = ∑ j, A i j * x j` over a
   commutative ring (`hasSum_matrixCoeff_mul`), and the matrix of a composite is the convergent
-  matrix product (`hasSum_matrixCoeff_comp`).
-* A map is determined by its matrix (`matrixCoeff_injective`). Conversely a matrix with null
-  columns and bounded entries over a complete ultrametric ring is the matrix of the map
+  matrix product (`hasSum_matrixCoeff_comp`). Both are `HasSum` statements: when the seminorm of
+  `R` is not a norm, a sum can have other limits too.
+* Over a normed ring a map is determined by its matrix (`matrixCoeff_injective`). Conversely a
+  matrix with null columns and bounded entries over a complete ultrametric normed ring is the
+  matrix of the map
   `Matrix.toZeroAtInftyCLM` (`matrixCoeff_toZeroAtInftyCLM`), which acts by the same convergent
   sums (`hasSum_toZeroAtInftyCLM_apply`). Over Tate scalars this characterises the matrices of
   continuous linear maps (`mem_range_matrixCoeff_iff`).
@@ -44,7 +46,7 @@ their matrices.
 * A matrix over `R` with null columns and bounded entries also acts on the module-valued model
   space `C₀(J, E)` of a complete ultrametric normed `R`-module `E` with contractive action, by
   `(A x) i = ∑ j, A i j • x j` (`Matrix.toZeroAtInftySMulCLM`). This is linear over every
-  semiring acting on `E` compatibly with `R`, and a bound `C` on the entries bounds it by `C`
+  semiring acting on `E` compatibly with `R`, and a bound `C ≥ 0` on the entries bounds it by `C`
   (`Matrix.norm_toZeroAtInftySMulCLM_apply_le`). The map `Matrix.toZeroAtInftyCLM`, which
   multiplies by the entries on the right, is the case of the matrix over the opposite ring `Rᵐᵒᵖ`
   acting on `R` (`Matrix.toZeroAtInftySMulCLM_map_op`).
@@ -135,8 +137,9 @@ theorem tendsto_matrixCoeff_cofinite [DiscreteTopology I] (u : C₀(J, R) →L[R
     Tendsto (fun i ↦ u.matrixCoeff i j) cofinite (𝓝 0) :=
   (u (ZeroAtInftyContinuousMap.single j 1)).tendsto_cofinite
 
-/-- **The matrix action**: the `i`-th coordinate of `u x` is the unconditional sum of the
-`x j * u.matrixCoeff i j`. Over a commutative ring this is `hasSum_matrixCoeff_mul`. -/
+/-- **The matrix action**: the `x j * u.matrixCoeff i j` sum unconditionally to the `i`-th
+coordinate of `u x`. When the seminorm of `R` is not a norm, this limit need not be the only one.
+Over a commutative ring this is `hasSum_matrixCoeff_mul`. -/
 theorem hasSum_mul_matrixCoeff (u : C₀(J, R) →L[R] C₀(I, R)) (x : C₀(J, R)) (i : I) :
     HasSum (fun j ↦ x j * u.matrixCoeff i j) (u x i) := by
   simpa [matrixCoeff_apply] using ((hasSum_smul_single_one x).mapL u).mapL (evalCLM R i)
@@ -172,14 +175,14 @@ theorem matrixCoeff_smul (c : R) (u : C₀(J, R) →L[R] C₀(I, R)) :
     (c • u).matrixCoeff = c • u.matrixCoeff :=
   (rfl)
 
-/-- **The matrix action** over a commutative ring: the `i`-th coordinate of `u x` is the
-unconditional sum `∑ j, u.matrixCoeff i j * x j`. -/
+/-- **The matrix action** over a commutative ring: the sum `∑ j, u.matrixCoeff i j * x j` converges
+unconditionally to the `i`-th coordinate of `u x`. -/
 theorem hasSum_matrixCoeff_mul (u : C₀(J, R) →L[R] C₀(I, R)) (x : C₀(J, R)) (i : I) :
     HasSum (fun j ↦ u.matrixCoeff i j * x j) (u x i) := by
   simpa only [mul_comm] using u.hasSum_mul_matrixCoeff x i
 
-/-- **The matrix of a composite** is the product of the matrices, an unconditionally convergent
-sum over the middle index. -/
+/-- **The matrix of a composite**: the sum over the middle index that defines an entry of the
+product of the matrices converges unconditionally to the entry of the matrix of the composite. -/
 theorem hasSum_matrixCoeff_comp [TopologicalSpace K] [DiscreteTopology K] [DecidableEq K]
     (u : C₀(J, R) →L[R] C₀(I, R)) (v : C₀(K, R) →L[R] C₀(J, R)) (i : I) (k : K) :
     HasSum (fun j ↦ u.matrixCoeff i j * v.matrixCoeff j k) ((u.comp v).matrixCoeff i k) :=
@@ -515,7 +518,7 @@ theorem toZeroAtInftySMulCLM_single_apply [DecidableEq J] (A : Matrix I J R)
     simp [ZeroAtInftyContinuousMap.single_eq_of_ne hk]]
   simp
 
-/-- A bound `C` on the entries of `A` gives `‖A x‖ ≤ C * ‖x‖`. -/
+/-- A bound `C ≥ 0` on the entries of `A` gives `‖A x‖ ≤ C * ‖x‖`. -/
 theorem norm_toZeroAtInftySMulCLM_apply_le (A : Matrix I J R)
     (hcol : ∀ j, Tendsto (fun i ↦ A i j) cofinite (𝓝 0)) (hbdd : ∃ C, ∀ i j, ‖A i j‖ ≤ C)
     {C : ℝ} (hC0 : 0 ≤ C) (hC : ∀ i j, ‖A i j‖ ≤ C) (x : C₀(J, E)) :

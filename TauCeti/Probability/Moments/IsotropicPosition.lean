@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Probability.Moments.CenteredCovariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 public import TauCeti.Probability.Moments.SecondOrder
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
@@ -55,6 +56,8 @@ their geometry (thin-shell estimates, the isotropic constant) is studied.
 * `TauCeti.variance_inner_pos_of_absolutelyContinuous`: under a nonzero finite measure, a random
   vector whose law is absolutely continuous with respect to a Haar measure has positive variance
   in every direction in which it is square integrable.
+* `TauCeti.posDef_covMatrix_of_absolutelyContinuous`: a nonzero finite measure on a Euclidean space
+  with a finite second moment and a Haar density has a positive definite covariance matrix.
 
 ## References
 
@@ -231,5 +234,19 @@ theorem variance_inner_pos_of_absolutelyContinuous [MeasurableSpace F] [BorelSpa
       measure_eq_zero_iff_ae_notMem.1 hnull] with _ h1 h2
     exact h2 (by simpa [real_inner_comm] using h1)
   exact ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1 hfalse)
+
+/-- The covariance matrix of a nonzero finite measure on `EuclideanSpace ℝ ι` with a finite second
+moment that is absolutely continuous with respect to a Haar measure is positive definite. -/
+theorem posDef_covMatrix_of_absolutelyContinuous {ι : Type*} [Fintype ι]
+    {μ ρ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ] [ρ.IsAddHaarMeasure] (hμ0 : μ ≠ 0)
+    (hμ : MemLp id 2 μ) (hac : μ ≪ ρ) : (covMatrix μ).PosDef := by
+  classical
+  refine .of_dotProduct_mulVec_pos (isHermitian_covMatrix μ) fun x hx ↦ ?_
+  have h := variance_inner_pos_of_absolutelyContinuous (X := id) (ρ := ρ) hμ0
+    aemeasurable_id (by rwa [Measure.map_id]) (u := WithLp.toLp 2 x) (by simpa using hx)
+    (hμ.const_inner _)
+  simp only [id_eq] at h
+  rw [variance_inner_eq_inner_covMatrix μ hμ] at h
+  simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using h
 
 end TauCeti

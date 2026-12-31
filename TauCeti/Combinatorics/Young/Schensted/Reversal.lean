@@ -84,12 +84,10 @@ theorem Nodup.robinsonSchensted_reverse_fst {w : List β} (hw : w.Nodup) :
 /-- **Reversing a word without repeated letters transposes its shape.** -/
 @[simp]
 theorem Nodup.wordShape_reverse {w : List β} (hw : w.Nodup) :
-    w.reverse.wordShape = w.wordShape.transpose := by
-  ext ⟨j, i⟩
-  rw [YoungDiagram.mem_cells, YoungDiagram.mem_cells, YoungDiagram.mem_transpose]
-  simp only [Prod.swap_prod_mk, YoungDiagram.mem_iff_lt_rowLen, rowLen_wordShape,
-    hw.robinsonSchensted_reverse_fst]
-  exact lt_length_getD_transpose_iff (isTableauRows_robinsonSchensted_fst w).sortedGE_map_length
+    w.reverse.wordShape = w.wordShape.transpose :=
+  YoungDiagram.rowLen_injective <| funext fun j => by
+    rw [rowLen_wordShape, YoungDiagram.rowLen_transpose, colLen_wordShape,
+      hw.robinsonSchensted_reverse_fst]
 
 end List
 

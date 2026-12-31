@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # The acyclic assembly lemma for finite antidiagonals
@@ -295,10 +296,8 @@ noncomputable def shiftIsoTotalOfIsZero :
           (c + 1, n + -c) = n + 1 := by simp only [ComplexShape.π_def]; omega
       have h₂ : (ComplexShape.up ℤ).Rel (n + -c) (n + 1 + -c) := by
         simp only [ComplexShape.up_Rel]; omega
-      have h₂' : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ)
-          (c, n + 1 + -c) = n + 1 := by simp only [ComplexShape.π_def]; omega
-      simp [total_d, d₁_eq L _ h₁ _ _ h₁', hc.eq_of_tgt ((L.d c (c + 1)).f (n + -c)) 0,
-        d₂_eq L _ c h₂ _ h₂', Int.negOnePow_neg])
+      simp [L.ιTotal_total_d_of_rel _ h₁ h₂ _ h₁',
+        hc.eq_of_tgt ((L.d c (c + 1)).f (n + -c)) 0, Int.negOnePow_neg])
 
 /-- In degree `n`, the isomorphism `shiftIsoTotalOfIsZero` is the inclusion of the term
 `(c, n - c)` into the total complex. -/

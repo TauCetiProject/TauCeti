@@ -1,0 +1,419 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
+public import TauCeti.Topology.Homotopy.LoopRotation
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Topology.Subpath
+import TauCeti.Topology.Instances.Real.Periodic
+
+/-!
+# Rotating caps of loops
+
+Rotating a loop `t ↦ f t`, for a `1`-periodic curve `f`, by an angle `θ` gives the loop
+`t ↦ f (t + θ)`. The loops `t ↦ f (t + s θ)`, `s ∈ [0, 1]`, form a free homotopy between the two
+(`TauCeti.rotationHomotopy`), an annulus which runs inside the curve `f`. Transport along it
+turns a cap of the loop into a cap of the rotated loop. This file proves the two properties of this
+rotation of caps from which one reads off how the caps glued along a pair of pants change when its
+inputs are exchanged, an operation which turns the output loop by half a period.
+
+* **Rotation commutes with transport.** If a second free homotopy of loops is at each time the first
+  one rotated by `θ`, then rotating a cap and transporting it along the second gives the same cap as
+  transporting it along the first and then rotating it
+  (`TauCeti.Floer.SphericalCapClass.transportAlong_transportAlong_rotationHomotopy`). Both
+  composites run through a family of loops over a square, along the two paths around its boundary.
+* **Rotation by half a period exchanges glued caps.** The collared concatenation of two loops `a`
+  and `b` based at one point, rotated by half a period, is that of `b` and `a`
+  (`Path.collaredTrans_apply_eq_of_periodic`). The rotation carries the cap glued from
+  caps of `a` and `b` to the one glued from the caps in the other order
+  (`TauCeti.Floer.SphericalCapClass.transportAlong_rotationHomotopy_pantsGlue`). To see this, shrink
+  the two caps to the base point: the class by which the two sides differ does not change, and
+  vanishes for constant caps.
+
+For a one-periodic orbit `x` of a vector field and the rotated orbit `x'(t) = x (t + θ)`, rotation
+identifies the cap classes of `x` with those of `x'` (`TauCeti.Floer.OrbitCapClass.rotate`). It is
+the lift of cap classes along the cylinder `TauCeti.rotationHomotopy`
+(`TauCeti.Floer.OrbitCapClass.transportAlong`), so it is a bijection which preserves differences of
+cap classes and commutes with recapping
+(`TauCeti.Floer.OrbitCapClass.transportAlong_bijective`,
+`TauCeti.Floer.OrbitCapClass.transportAlong_vsub_transportAlong`,
+`TauCeti.Floer.OrbitCapClass.transportAlong_vadd`).
+
+## Main definitions
+
+* `TauCeti.Floer.OrbitCapClass.rotate`: the rotation of the cap classes of an orbit.
+
+## Main results
+
+* `TauCeti.Floer.RawCap.transportAlong_transportAlong_rotationHomotopy`,
+  `TauCeti.Floer.SphericalCapClass.transportAlong_transportAlong_rotationHomotopy`: rotation
+  commutes with transport along free homotopies of loops.
+* `TauCeti.Floer.SphericalCapClass.transportAlong_rotationHomotopy_pantsGlue`: rotating a glued cap
+  by half a period exchanges the glued caps.
+* `TauCeti.Floer.SphericalCapClass.transportAlong_rotationHomotopy_transportAlong_rotationHomotopy`,
+  `TauCeti.Floer.OrbitCapClass.rotate_rotate`: rotations of cap classes compose by adding angles,
+  and rotation by `0` is the identification `TauCeti.Floer.OrbitCapClass.congrOrbit`
+  (`TauCeti.Floer.OrbitCapClass.rotate_zero`).
+
+## References
+
+* H. Hofer and D. A. Salamon, *Floer homology and Novikov rings*, in *The Floer memorial volume*,
+  Progr. Math. 133 (1995), 483–524, Section 3, on capped loops.
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on the graded commutativity of the pair-of-pants product.
+-/
+
+public section
+
+noncomputable section
+
+open Function Set ContinuousMap CategoryTheory AlgebraicTopology
+open scoped unitInterval Topology.Homotopy
+
+namespace TauCeti.Floer
+
+section Homotopy
+
+variable {X : Type*} [TopologicalSpace X] {x y : X}
+
+namespace RawCap
+
+/-- Transport of a raw cap along two free homotopies of loops `F` and `F'` with the same ends is the
+same if they are the ends `μ = 0` and `μ = 1` of a jointly continuous family `Q μ` of continuous
+families of `1`-periodic curves, all from the loop `γ₀` to the loop `γ₁`. -/
+private theorem transportAlong_eq_of_periodic_family {Q : I → I → ℝ → X}
+    (hQ : Continuous fun q : I × I × ℝ ↦ Q q.1 q.2.1 q.2.2) (hQp : ∀ μ s, Periodic (Q μ s) 1)
+    {γ₀ : Path x x} {γ₁ : Path y y} (hQ₀ : ∀ μ (t : I), γ₀ t = Q μ 0 t)
+    (hQ₁ : ∀ μ (t : I), γ₁ t = Q μ 1 t)
+    {F F' : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
+    (hF : ∀ s t : I, F (s, t) = Q 0 s t) (hF' : ∀ s t : I, F' (s, t) = Q 1 s t) (D : RawCap γ₀) :
+    transportAlong F D = transportAlong F' D := by
+  convert transportAlong_eq_of_continuous (fun μ ↦ loopHomotopyOfPeriodic (P := Q μ)
+    (hQ.comp (Continuous.prodMk_right μ)) (hQp μ) (hQ₀ μ) (hQ₁ μ))
+    (continuous_loopHomotopyOfPeriodic hQ hQp hQ₀ hQ₁) D using 2
+  · exact HomotopyWith.ext fun q ↦ (hF q.1 q.2).trans (loopHomotopyOfPeriodic_apply ..).symm
+  · exact HomotopyWith.ext fun q ↦ (hF' q.1 q.2).trans (loopHomotopyOfPeriodic_apply ..).symm
+
+/-- Transport of caps commutes with rotation, for free homotopies `F` and `F'` given by a continuous
+family `G` of `1`-periodic curves and its rotation by `θ`. -/
+private theorem transportAlong_transportAlong_rotationHomotopy_aux {G : I → ℝ → X}
+    (hG : Continuous fun q : I × ℝ ↦ G q.1 q.2) (hp : ∀ s, Periodic (G s) 1) (θ : ℝ)
+    {x' y' : X} {γ₀ : Path x x} {γ₁ : Path y y} {γ₀' : Path x' x'} {γ₁' : Path y' y'}
+    {F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
+    {F' : HomotopyWith γ₀'.toContinuousMap γ₁'.toContinuousMap fun g ↦ g 0 = g 1}
+    (hF : ∀ s t : I, F (s, t) = G s t) (hF' : ∀ s t : I, F' (s, t) = G s (t + θ))
+    (h₀ : ∀ t : I, γ₀ t = G 0 t) (h₀' : ∀ t : I, γ₀' t = G 0 (t + θ))
+    (h₁ : ∀ t : I, γ₁ t = G 1 t) (h₁' : ∀ t : I, γ₁' t = G 1 (t + θ)) (D : RawCap γ₀) :
+    transportAlong F' (transportAlong (rotationHomotopy
+        (hG.comp (Continuous.prodMk_right 0)) (hp 0) θ h₀ h₀') D) =
+      transportAlong (rotationHomotopy
+        (hG.comp (Continuous.prodMk_right 1)) (hp 1) θ h₁ h₁') (transportAlong F D) := by
+  -- Both composites follow the family `(s, r) ↦ G s (· + r θ)` over the square along the two
+  -- paths around its boundary from `(0, 0)` to `(1, 1)`, which are homotopic in the square.
+  let p : Path ((0, 0) : I × I) (1, 1) :=
+    ((Path.refl 0).prod Path.id).trans (Path.id.prod (Path.refl 1))
+  let p' : Path ((0, 0) : I × I) (1, 1) :=
+    (Path.id.prod (Path.refl 0)).trans ((Path.refl 1).prod Path.id)
+  have : ContractibleSpace I := (convex_Icc (0 : ℝ) 1).contractibleSpace ⟨0, by simp⟩
+  obtain ⟨H⟩ : p.Homotopic p' := SimplyConnectedSpace.paths_homotopic p p'
+  rw [← transportAlong_trans, ← transportAlong_trans]
+  refine transportAlong_eq_of_periodic_family
+    (Q := fun μ s t ↦ G (H (μ, s)).1 (t + (H (μ, s)).2 * θ))
+    (hG.comp (f := fun q : I × I × ℝ ↦ ((H (q.1, q.2.1)).1, q.2.2 + (H (q.1, q.2.1)).2 * θ))
+      (by fun_prop)) (fun _ _ ↦ (hp _).add_const _) (fun μ t ↦ by simp [h₀])
+    (fun μ t ↦ by simp [h₁']) (fun s t ↦ ?_) (fun s t ↦ ?_) D
+  · rw [show H (0, s) = p s from H.apply_zero s, HomotopyWith.trans_apply, Path.trans_apply]
+    split_ifs <;> simp [hF']
+  · rw [show H (1, s) = p' s from H.apply_one s, HomotopyWith.trans_apply, Path.trans_apply]
+    split_ifs <;> simp [hF]
+
+/-- **Transport of caps commutes with rotation.** Let `F` and `F'` be free homotopies of loops such
+that the loop of `F'` at every time `s ∈ (0, 1)` is the loop of `F` at `s` rotated by `θ`: they are
+`t ↦ g t` and `t ↦ g (t + θ)` for a `1`-periodic curve `g`. Then rotating a raw cap by `θ` and
+transporting it along `F'` gives the same raw cap as transporting it along `F` and then rotating it
+by `θ`. -/
+theorem transportAlong_transportAlong_rotationHomotopy {x' y' : X} {γ₀ : Path x x} {γ₁ : Path y y}
+    {γ₀' : Path x' x'} {γ₁' : Path y' y'}
+    {F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
+    {F' : HomotopyWith γ₀'.toContinuousMap γ₁'.toContinuousMap fun g ↦ g 0 = g 1} {θ : ℝ}
+    (hF : ∀ s : I, (s : ℝ) ∈ Ioo 0 1 → ∃ g : ℝ → X, Periodic g 1 ∧ (∀ t : I, F (s, t) = g t) ∧
+      ∀ t : I, F' (s, t) = g (t + θ))
+    {f₀ f₁ : ℝ → X} (hf₀ : Continuous f₀) (hp₀ : Periodic f₀ 1) (h₀ : ∀ t : I, γ₀ t = f₀ t)
+    (h₀' : ∀ t : I, γ₀' t = f₀ (t + θ)) (hf₁ : Continuous f₁) (hp₁ : Periodic f₁ 1)
+    (h₁ : ∀ t : I, γ₁ t = f₁ t) (h₁' : ∀ t : I, γ₁' t = f₁ (t + θ)) (D : RawCap γ₀) :
+    transportAlong F' (transportAlong (rotationHomotopy hf₀ hp₀ θ h₀ h₀') D) =
+      transportAlong (rotationHomotopy hf₁ hp₁ θ h₁ h₁') (transportAlong F D) := by
+  obtain ⟨G, hG, hp, hFG⟩ := exists_continuous_periodic_extension F.continuous F.prop
+  have hG₀ (t : ℝ) : G 0 t = f₀ t := congrFun ((hp 0).eq_of_forall_unitInterval hp₀
+    fun t ↦ by rw [← hFG, ← h₀]; simp) t
+  have hG₁ (t : ℝ) : G 1 t = f₁ t := congrFun ((hp 1).eq_of_forall_unitInterval hp₁
+    fun t ↦ by rw [← hFG, ← h₁]; simp) t
+  have hF' (s t : I) : F' (s, t) = G s (t + θ) := by
+    rcases s.property.1.eq_or_lt with hs | hs
+    · rw [show s = 0 from Subtype.ext hs.symm, hG₀, ← h₀']
+      simp
+    rcases s.property.2.eq_or_lt with hs' | hs'
+    · rw [show s = 1 from Subtype.ext hs', hG₁, ← h₁']
+      simp
+    obtain ⟨g, hg, hFg, hF'g⟩ := hF s ⟨hs, hs'⟩
+    rw [hF'g]
+    exact congrFun (hg.eq_of_forall_unitInterval (hp s)
+      fun t ↦ (hFg t).symm.trans (hFG s t)) _
+  convert transportAlong_transportAlong_rotationHomotopy_aux hG hp θ hFG hF'
+    (fun t ↦ (h₀ t).trans (hG₀ t).symm) (fun t ↦ (h₀' t).trans (hG₀ _).symm)
+    (fun t ↦ (h₁ t).trans (hG₁ t).symm) (fun t ↦ (h₁' t).trans (hG₁ _).symm) D using 2
+  · congr 1
+    exact HomotopyWith.ext fun q ↦ by simp only [rotationHomotopy_apply, comp_apply, hG₀]
+  · exact HomotopyWith.ext fun q ↦ by simp only [rotationHomotopy_apply, comp_apply, hG₁]
+
+end RawCap
+
+/-- For constant discs at one point, transporting the cap glued from them along a constant free
+homotopy of loops gives the cap glued from them in the other order. -/
+private theorem RawCap.transportAlong_pantsGlue_of_forall_apply_eq {a b : Path x x}
+    {d : Path a (Path.refl x)} {e : Path b (Path.refl x)} (hd : ∀ r t, d r t = x)
+    (he : ∀ r t, e r t = x)
+    (F : HomotopyWith (a.collaredTrans b).toContinuousMap (b.collaredTrans a).toContinuousMap
+      fun g ↦ g 0 = g 1) (hF : ∀ q, F q = x) :
+    transportAlong F (pantsGlue (Groupoid.inv (Path.collaredTransHom a b))
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d))
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk e))) =
+      pantsGlue (Groupoid.inv (Path.collaredTransHom b a))
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk e))
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d)) := by
+  rw [pantsGlue_inv_collaredTransHom_fromPath_mk, pantsGlue_inv_collaredTransHom_fromPath_mk,
+    transportAlong_fromPath_mk_eq_transportPath]
+  -- Both sides are classes of paths of loops which are images of paths of loops in a point.
+  let v : C(Unit, X) := ⟨fun _ ↦ x, continuous_const⟩
+  let r₀ : Path (Path.refl ()) (Path.refl ()) := Path.refl _
+  let G : HomotopyWith ((Path.refl ()).collaredTrans (Path.refl ())).toContinuousMap
+      ((Path.refl ()).collaredTrans (Path.refl ())).toContinuousMap fun g ↦ g 0 = g 1 :=
+    HomotopyWith.refl _ rfl
+  have h (r t : I) := collaredPantsGluePath_apply_of_apply v (e₀' := r₀) (e₁' := r₀) he hd r t
+  have h' (r t : I) := transportPath_apply_of_apply v (G := G) hF
+    (collaredPantsGluePath_apply_of_apply v (e₀' := r₀) (e₁' := r₀) hd he) r t
+  congr 2
+  exact Path.ext (funext fun r ↦ Path.ext (funext fun t ↦ (h' r t).trans (h r t).symm))
+
+end Homotopy
+
+namespace SphericalCapClass
+
+variable {X : Type} [TopologicalSpace X] {x : X}
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℤ}
+
+/-- Transport of cap classes commutes with rotation: the statement of
+`TauCeti.Floer.RawCap.transportAlong_transportAlong_rotationHomotopy` for cap classes. -/
+theorem transportAlong_transportAlong_rotationHomotopy {x y x' y' : X} {γ₀ : Path x x}
+    {γ₁ : Path y y} {γ₀' : Path x' x'} {γ₁' : Path y' y'}
+    {F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
+    {F' : HomotopyWith γ₀'.toContinuousMap γ₁'.toContinuousMap fun g ↦ g 0 = g 1} {θ : ℝ}
+    (hF : ∀ s : I, (s : ℝ) ∈ Ioo 0 1 → ∃ g : ℝ → X, Periodic g 1 ∧ (∀ t : I, F (s, t) = g t) ∧
+      ∀ t : I, F' (s, t) = g (t + θ))
+    {f₀ f₁ : ℝ → X} (hf₀ : Continuous f₀) (hp₀ : Periodic f₀ 1) (h₀ : ∀ t : I, γ₀ t = f₀ t)
+    (h₀' : ∀ t : I, γ₀' t = f₀ (t + θ)) (hf₁ : Continuous f₁) (hp₁ : Periodic f₁ 1)
+    (h₁ : ∀ t : I, γ₁ t = f₁ t) (h₁' : ∀ t : I, γ₁' t = f₁ (t + θ))
+    (q : SphericalCapClass ω c γ₀) :
+    transportAlong F' (transportAlong (rotationHomotopy hf₀ hp₀ θ h₀ h₀') q) =
+      transportAlong (rotationHomotopy hf₁ hp₁ θ h₁ h₁') (transportAlong F q) := by
+  obtain ⟨D, rfl⟩ := mk_surjective q
+  simp only [transportAlong_mk]
+  rw [RawCap.transportAlong_transportAlong_rotationHomotopy hF hf₀ hp₀ h₀ h₀' hf₁ hp₁ h₁ h₁']
+
+/-- The statement of `TauCeti.Floer.SphericalCapClass.transportAlong_rotationHomotopy_pantsGlue` for
+caps `d₀` and `e₀` of loops `a₀` and `b₀` which are joined to constant discs by continuous families
+of caps `d μ` and `e μ` of loops `a μ` and `b μ`. The families start at `a₀`, `b₀`, `d₀` and `e₀`,
+but not by definition. -/
+private theorem transportAlong_rotationHomotopy_pantsGlue_aux {a b : I → Path x x}
+    (ha : Continuous ↿a) (hb : Continuous ↿b) (d : ∀ μ, Path (a μ) (Path.refl x))
+    (hd : Continuous ↿fun v : I × I ↦ d v.1 v.2) (e : ∀ μ, Path (b μ) (Path.refl x))
+    (he : Continuous ↿fun v : I × I ↦ e v.1 v.2) (hd₁ : ∀ r t, d 1 r t = x)
+    (he₁ : ∀ r t, e 1 r t = x) {a₀ b₀ : Path x x} {d₀ : Path a₀ (Path.refl x)}
+    {e₀ : Path b₀ (Path.refl x)} (ha₀ : a 0 = a₀) (hb₀ : b 0 = b₀) (hd₀ : ∀ r, d 0 r = d₀ r)
+    (he₀ : ∀ r, e 0 r = e₀ r) {f : ℝ → X} (hf : Continuous f) (hp : Periodic f 1)
+    (hab : ∀ t : I, a₀.collaredTrans b₀ t = f t)
+    (hba : ∀ t : I, b₀.collaredTrans a₀ t = f (t + 1 / 2)) :
+    transportAlong (rotationHomotopy hf hp (1 / 2) hab hba)
+        (pantsGlue (Groupoid.inv (Path.collaredTransHom a₀ b₀))
+          (mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₀)))
+          (mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk e₀)))) =
+      pantsGlue (Groupoid.inv (Path.collaredTransHom b₀ a₀))
+        (mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk e₀)))
+        (mk ω c (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₀))) := by
+  subst ha₀ hb₀
+  obtain rfl : d 0 = d₀ := Path.ext (funext hd₀)
+  obtain rfl : e 0 = e₀ := Path.ext (funext he₀)
+  -- The loops and their caps shrink to constant ones along the family, so the rotated glued caps
+  -- and the caps glued in the other order, which differ by a constant class, are equal.
+  obtain ⟨g, hg, hgE⟩ := RawCap.exists_continuous_pantsGlue_inv_collaredTransHom
+    (z := fun _ ↦ x) ha hb d hd e he
+  obtain ⟨g', hg', hgE'⟩ := RawCap.exists_continuous_pantsGlue_inv_collaredTransHom
+    (z := fun _ ↦ x) hb ha e he d hd
+  obtain ⟨P, hPc, hPp, hPab⟩ := exists_continuous_periodic_extension
+    (g := fun q : I × I ↦ (a q.1).collaredTrans (b q.1) q.2)
+    ((hg.comp (f := fun q : I × I ↦ (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ by simp)
+    fun μ ↦ by simp
+  let R : ∀ μ, HomotopyWith ((a μ).collaredTrans (b μ)).toContinuousMap
+      ((b μ).collaredTrans (a μ)).toContinuousMap fun g ↦ g 0 = g 1 := fun μ ↦
+    rotationHomotopy (hPc.comp (Continuous.prodMk_right μ)) (hPp μ) (1 / 2) (hPab μ)
+      (Path.collaredTrans_apply_eq_of_periodic (hPp μ) (hPab μ))
+  have hR (μ : I) (q : I × I) : R μ q = P μ (q.2 + q.1 * (1 / 2)) := rotationHomotopy_apply ..
+  have hRc : Continuous fun q : I × I × I ↦ R q.1 q.2 :=
+    (hPc.comp (f := fun q : I × I × I ↦ (q.1, (q.2.2 : ℝ) + q.2.1 * (1 / 2)))
+      (by fun_prop)).congr fun q ↦ (hR q.1 q.2).symm
+  have hR₀ : rotationHomotopy hf hp (1 / 2) hab hba = R 0 := HomotopyWith.ext fun q ↦ by
+    rw [hR, rotationHomotopy_apply]
+    exact (congrFun ((hPp 0).eq_of_forall_unitInterval hp
+      fun t ↦ (hPab 0 t).symm.trans (hab t)) _).symm
+  obtain ⟨k, hk, hkE⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk g hg R hRc
+  have key := mk_vsub_mk_eq_of_continuous (ω := ω) (c := c) g' k hg'
+    (hk.comp (f := fun q : I × I × I ↦ ((q.1, q.2.1), q.2.2)) (by fun_prop))
+  rw [← hkE, ← hkE, ← hgE, ← hgE, ← hgE', ← hgE'] at key
+  -- At the end of the family the loops, their caps and the rotation are constant.
+  have hc {a : Path x x} {d : Path a (Path.refl x)} (hd : ∀ r t, d r t = x) : a = Path.refl x :=
+    Path.ext (funext fun t ↦ by simpa using hd 0 t)
+  have hR₁ (q : I × I) : R 1 q = x := (hR 1 q).trans <| congrFun ((hPp 1).eq_of_forall_unitInterval
+    (g := fun _ ↦ x) (fun _ ↦ rfl) fun t ↦ by
+      rw [← hPab, hc hd₁, hc he₁, Path.collaredTrans_refl, Path.refl_apply]) _
+  rw [RawCap.transportAlong_pantsGlue_of_forall_apply_eq hd₁ he₁ (R 1) hR₁,
+    SphericalCapClass.vsub_self, SphericalCapClass.vsub_eq_zero_iff_eq] at key
+  rw [hR₀, pantsGlue_mk, pantsGlue_mk, transportAlong_mk]
+  exact key
+
+/-- **Rotating a glued cap by half a period exchanges the glued caps.** Let the `1`-periodic curve
+`f` run along the collared concatenation of the loops `a` and `b`, so that `t ↦ f (t + 1/2)` runs
+along that of `b` and `a` (`Path.collaredTrans_apply_eq_of_periodic`). Then the rotation by
+half a period carries the cap class glued from cap classes `qa` of `a` and `qb` of `b` to the one
+glued from `qb` and `qa`. -/
+theorem transportAlong_rotationHomotopy_pantsGlue {a b : Path x x} {f : ℝ → X}
+    (hf : Continuous f) (hp : Periodic f 1) (hab : ∀ t : I, a.collaredTrans b t = f t)
+    (hba : ∀ t : I, b.collaredTrans a t = f (t + 1 / 2))
+    (qa : SphericalCapClass ω c a) (qb : SphericalCapClass ω c b) :
+    transportAlong (rotationHomotopy hf hp (1 / 2) hab hba)
+        (pantsGlue (Groupoid.inv (Path.collaredTransHom a b)) qa qb) =
+      pantsGlue (Groupoid.inv (Path.collaredTransHom b a)) qb qa := by
+  obtain ⟨Da, rfl⟩ := mk_surjective qa
+  obtain ⟨Db, rfl⟩ := mk_surjective qb
+  induction Da using Path.Homotopic.Quotient.ind with | mk d =>
+  induction Db using Path.Homotopic.Quotient.ind with | mk e =>
+  -- The loops `d μ` of the disc `d` bound the rest of the disc, from the time `μ` on.
+  let T {a : Path x x} (d : Path a (Path.refl x)) (μ : I) : Path (d μ) (Path.refl x) :=
+    (d.subpath μ 1).cast rfl d.target.symm
+  have hdc {a : Path x x} (d : Path a (Path.refl x)) : Continuous ↿(d : I → Path x x) :=
+    Path.continuous_uncurry_iff.2 d.continuous
+  have hT {a : Path x x} (d : Path a (Path.refl x)) :
+      Continuous ↿fun v : I × I ↦ T d v.1 v.2 :=
+    Path.continuous_uncurry_iff.2 (d.subpath_continuous_family.comp
+      (f := fun v : I × I ↦ (v.1, 1, v.2)) (by fun_prop))
+  have hT₀ {a : Path x x} (d : Path a (Path.refl x)) (r : I) : T d 0 r = d r := by simp [T]
+  have hT₁ {a : Path x x} (d : Path a (Path.refl x)) (r t : I) : T d 1 r t = x := by simp [T]
+  exact transportAlong_rotationHomotopy_pantsGlue_aux (hdc d) (hdc e) (T d) (hT d) (T e) (hT e)
+    (hT₁ d) (hT₁ e) d.source e.source (hT₀ d) (hT₀ e) hf hp hab hba
+
+/-- **Rotations of caps compose.** Rotating a cap class by `θ` and then by `θ'` is rotating it by
+`θ + θ'`. -/
+theorem transportAlong_rotationHomotopy_transportAlong_rotationHomotopy {x' x'' : X} {γ : Path x x}
+    {γ' : Path x' x'} {γ'' : Path x'' x''} {f f' : ℝ → X} {θ θ' : ℝ} (hf : Continuous f)
+    (hp : Periodic f 1) (hγ : ∀ t : I, γ t = f t) (hγ' : ∀ t : I, γ' t = f (t + θ))
+    (hf' : Continuous f') (hp' : Periodic f' 1) (h' : ∀ t : I, γ' t = f' t)
+    (h'' : ∀ t : I, γ'' t = f' (t + θ')) (hγ'' : ∀ t : I, γ'' t = f (t + (θ + θ')))
+    (q : SphericalCapClass ω c γ) :
+    transportAlong (rotationHomotopy hf' hp' θ' h' h'')
+        (transportAlong (rotationHomotopy hf hp θ hγ hγ') q) =
+      transportAlong (rotationHomotopy hf hp (θ + θ') hγ hγ'') q := by
+  have hff' (t : ℝ) : f' t = f (t + θ) := congrFun (hp'.eq_of_forall_unitInterval (hp.add_const θ)
+    fun t ↦ (h' t).symm.trans (hγ' t)) t
+  obtain ⟨D, rfl⟩ := mk_surjective q
+  simp only [transportAlong_mk]
+  congr 1
+  -- The angles of the two composites are paths in `ℝ` from `0` to `θ + θ'`, joined by the
+  -- straight-line homotopy.
+  let p : Path (0 : ℝ) (θ + θ') := (Path.segment 0 θ).trans (Path.segment θ (θ + θ'))
+  rw [← RawCap.transportAlong_trans]
+  refine RawCap.transportAlong_eq_of_periodic_family
+    (Q := fun μ s t ↦ f (t + AffineMap.lineMap (p s) (s * (θ + θ')) (μ : ℝ)))
+    (hf.comp ((by fun_prop : Continuous fun q : I × I × ℝ ↦ q.2.2).add
+      ((p.continuous.comp (by fun_prop : Continuous fun q : I × I × ℝ ↦ q.2.1)).lineMap
+        (by fun_prop) (by fun_prop)))) (fun _ _ ↦ hp.add_const _) (fun μ t ↦ by simp [hγ])
+    (fun μ t ↦ by simp [hγ'']) (fun s t ↦ ?_) (fun s t ↦ by simp) D
+  rw [HomotopyWith.trans_apply]
+  simp only [p, Path.trans_apply, Icc.coe_zero, AffineMap.lineMap_apply_zero]
+  split_ifs
+  · simp [AffineMap.lineMap_apply]
+  · simp only [rotationHomotopy_apply, hff', Path.segment_apply, AffineMap.lineMap_apply,
+      vsub_eq_sub, smul_eq_mul, vadd_eq_add]
+    ring_nf
+
+/-- Rotating a cap class by `0` is identifying the cap classes of the two equal loops. -/
+private theorem transportAlong_rotationHomotopy_zero {y : X} {γ : Path x x} {γ' : Path y y}
+    {f : ℝ → X} (hf : Continuous f) (hp : Periodic f 1) (hγ : ∀ t : I, γ t = f t)
+    (hγ' : ∀ t : I, γ' t = f (t + 0)) (hxy : x = y) (hγγ' : ∀ t, γ t = γ' t)
+    (q : SphericalCapClass ω c γ) :
+    transportAlong (rotationHomotopy hf hp 0 hγ hγ') q = congrLoop hxy hγγ' q := by
+  subst hxy
+  obtain rfl : γ = γ' := Path.ext (funext hγγ')
+  rw [congrLoop_refl]
+  convert transportAlong_refl q using 2
+  exact HomotopyWith.ext fun q ↦ by simp [hγ]
+
+end SphericalCapClass
+
+/-! ### Rotating the cap classes of an orbit -/
+
+namespace OrbitCapClass
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {𝓘 : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M] [ChartedSpace H M]
+  {V V' : ℝ → (x : M) → TangentSpace 𝓘 x}
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ}
+  {x : contractiblePeriodicSolutions V 1} {x' : contractiblePeriodicSolutions V' 1} {θ : ℝ}
+
+/-- **The rotation of the cap classes of an orbit.** Let `x'` be the orbit `x` rotated by `θ`,
+`x'(t) = x (t + θ)`, for instance as a solution of the field `t ↦ V (t + θ)`
+(`TauCeti.comp_add_right_mem_contractiblePeriodicSolutions`). A cap class of `x` gives a cap class
+of `x'`, by gluing to it the annulus which the loops `t ↦ x (t + s θ)`, `s ∈ [0, 1]`, trace on `x`
+(`TauCeti.rotationHomotopy`): this is the lift of cap classes along that cylinder
+(`TauCeti.Floer.OrbitCapClass.transportAlong`). It is reducible, so that the lemmas about
+`TauCeti.Floer.OrbitCapClass.transportAlong` apply to it. -/
+abbrev rotate (hx : ∀ t, x'.val t = x.val (t + θ)) (q : OrbitCapClass ω c x) :
+    OrbitCapClass ω c x' :=
+  transportAlong
+    (rotationHomotopy
+      (continuous_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property))
+      (periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property)) θ
+      (orbitLoop_apply x) fun t ↦ (orbitLoop_apply x' t).trans (hx t)) q
+
+/-- Rotating a cap class of an orbit by `θ` and then by `θ'` is rotating it by `θ + θ'`. -/
+@[simp]
+theorem rotate_rotate {V'' : ℝ → (x : M) → TangentSpace 𝓘 x}
+    {x'' : contractiblePeriodicSolutions V'' 1} {θ' : ℝ} (hx : ∀ t, x'.val t = x.val (t + θ))
+    (hx' : ∀ t, x''.val t = x'.val (t + θ')) (q : OrbitCapClass ω c x) :
+    rotate hx' (rotate hx q) =
+      rotate (θ := θ + θ') (fun t ↦ by rw [hx', hx, add_assoc, add_comm θ']) q :=
+  toSphericalCapClass.injective (by
+    simp only [toSphericalCapClass_transportAlong]
+    exact SphericalCapClass.transportAlong_rotationHomotopy_transportAlong_rotationHomotopy
+      _ _ _ _ _ _ _ _ _ _)
+
+/-- Rotating a cap class of an orbit by `0` is identifying the cap classes of the two orbits, which
+are the same curve. -/
+@[simp]
+theorem rotate_zero (hx : ∀ t, x'.val t = x.val (t + 0)) (q : OrbitCapClass ω c x) :
+    rotate hx q = congrOrbit (fun t ↦ by rw [hx, add_zero]) q :=
+  toSphericalCapClass.injective (by
+    rw [toSphericalCapClass_transportAlong, toSphericalCapClass_congrOrbit]
+    exact SphericalCapClass.transportAlong_rotationHomotopy_zero _ _ _ _ _ _ _)
+
+end OrbitCapClass
+
+end TauCeti.Floer

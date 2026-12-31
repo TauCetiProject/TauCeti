@@ -50,7 +50,8 @@ adapted from
   `Sheaf.iteratedSliceEquivalenceUnitSheafIso` and
   `Sheaf.iteratedSliceEquivalenceInverseObjIso` as the two comparisons it
   provides on unit sheaves and on restrictions of a sheaf of modules;
-* `SheafOfModules.pushforward` and `SheafOfModules.overFunctor` are additive.
+* `SheafOfModules.pushforward`, `SheafOfModules.overFunctor` and `SheafOfModules.overMap`
+  are additive.
 
 These restriction compatibilities are what is needed to compare local trivializations of sheaves
 of modules on refinements of a cover.
@@ -176,6 +177,12 @@ instance : (_root_.SheafOfModules.pushforward.{v} φ).Additive where
 instance (R : Sheaf J RingCat.{u}) (X : C) :
     (_root_.SheafOfModules.overFunctor.{v} R X).Additive :=
   inferInstanceAs (_root_.SheafOfModules.pushforward _).Additive
+
+/-- Restriction along a map of site objects is additive. -/
+instance (R : Sheaf J RingCat.{u}) {X Y : C} (f : X ⟶ Y) :
+    (_root_.SheafOfModules.overMap.{v} R f).Additive :=
+  inferInstanceAs (_root_.SheafOfModules.pushforward.{v} (F := Over.map f)
+    (Sheaf.pushforwardOverMapIso R f).inv).Additive
 
 end Additive
 

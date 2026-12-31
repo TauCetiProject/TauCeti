@@ -47,6 +47,8 @@ many rational classes, so that scalar coefficients of forms are bounded.
 * `TauCeti.FramedHermitianSpace.scalarCoefficient_toAlgebraicModularForm`,
   `TauCeti.FramedHermitianSpace.val_toAlgebraicModularForm`: the scalar coefficient with `v` of
   `toAlgebraicModularForm F` is `F`, and `toAlgebraicModularForm F` is the reconstruction of `F`.
+* `TauCeti.FramedHermitianSpace.toAlgebraicModularForm_eq_iff`: the reconstruction of `F` equals
+  an algebraic modular form precisely when `F` is its scalar coefficient with `v`.
 * `TauCeti.FramedHermitianSpace.toAlgebraicModularForm_mem_algebraicModularFormsOfLevel`: forms of
   level `K` go to algebraic modular forms of level `K`.
 * `TauCeti.FramedHermitianSpace.mem_formsOfType_of_coe_eq_scalarCoefficient`: a bounded function
@@ -288,6 +290,14 @@ theorem scalarCoefficient_toAlgebraicModularForm (F : (V.formsOfType (haarProb H
     V.scalarCoefficient π v (toAlgebraicModularForm hπ hu hi hv F) = F.val :=
   (existsUnique_scalarCoefficient_eq hπ hu hi hv F).exists.choose_spec
 
+/-- The reconstruction of a form of type `d ⟪v, π(·) v⟫` equals an algebraic modular form `φ`
+exactly when the original form is the scalar coefficient of `φ` with `v`. -/
+theorem toAlgebraicModularForm_eq_iff (F : (V.formsOfType (haarProb H) e).toSubmodule) (φ : 𝒜) :
+    toAlgebraicModularForm hπ hu hi hv F = φ ↔ F.val = V.scalarCoefficient π v φ := by
+  have hinj := scalarCoefficient_injective (V := V) hu hi (norm_ne_zero_iff.1
+    (hv.trans_ne one_ne_zero))
+  rw [← hinj.eq_iff, scalarCoefficient_toAlgebraicModularForm]
+
 /-- `toAlgebraicModularForm F` is the reconstruction of `F` from its values on archimedean
 slices. -/
 theorem val_toAlgebraicModularForm (F : (V.formsOfType (haarProb H) e).toSubmodule) :
@@ -309,8 +319,7 @@ theorem toAlgebraicModularForm_toRepresentation (k : Gf)
     toAlgebraicModularForm hπ hu hi hv ((V.formsOfType (haarProb H) e).toRepresentation k F) =
       (V.algebraicModularForms π.toRepresentation).toRepresentation k
         (toAlgebraicModularForm hπ hu hi hv F) := by
-  refine scalarCoefficient_injective hu hi (norm_ne_zero_iff.1 (hv.trans_ne one_ne_zero)) ?_
-  rw [scalarCoefficient_toAlgebraicModularForm]
+  apply (toAlgebraicModularForm_eq_iff hπ hu hi hv _ _).2
   funext g
   rw [scalarCoefficient_apply]
   have h1 : (((V.algebraicModularForms π.toRepresentation).toRepresentation k
@@ -331,8 +340,7 @@ theorem toAlgebraicModularForm_mem_algebraicModularFormsOfLevel (K : OpenSubgrou
       V.algebraicModularFormsOfLevel π.toRepresentation K.toSubgroup 1 := by
   obtain ⟨φ, hφ⟩ := exists_scalarCoefficient_eq_of_mem_formsOfTypeOfLevel hπ hu hi hv K hF
   have h : toAlgebraicModularForm hπ hu hi hv F = levelInclusion φ :=
-    scalarCoefficient_injective hu hi (norm_ne_zero_iff.1 (hv.trans_ne one_ne_zero))
-      ((scalarCoefficient_toAlgebraicModularForm hπ hu hi hv F).trans hφ.symm)
+    (toAlgebraicModularForm_eq_iff hπ hu hi hv F _).2 hφ.symm
   rw [h, Submodule.coe_inclusion]
   exact φ.property
 
@@ -396,9 +404,7 @@ theorem toAlgebraicModularForm_boundedScalarCoefficient (φ : 𝒜) :
     toAlgebraicModularForm hπ hu hi hv
       ⟨_, mem_formsOfType_of_coe_eq_scalarCoefficient hπ hu hi hv
         (coe_boundedScalarCoefficient v hπ hu φ)⟩ = φ :=
-  scalarCoefficient_injective hu hi (norm_ne_zero_iff.1 (hv.trans_ne one_ne_zero))
-    ((scalarCoefficient_toAlgebraicModularForm hπ hu hi hv _).trans
-      (coe_boundedScalarCoefficient v hπ hu φ))
+  (toAlgebraicModularForm_eq_iff hπ hu hi hv _ φ).2 (coe_boundedScalarCoefficient v hπ hu φ)
 
 /-- **Forms of a type are algebraic modular forms.** At compact infinity, when `G_f ⧸ Γ_{V,f}` is
 compact, `toAlgebraicModularForm` is a linear equivalence between the forms of type
@@ -456,9 +462,8 @@ theorem toAlgebraicModularFormOfLevel_boundedScalarCoefficientOfLevel
       (Submodule.inclusion (V.formsOfTypeOfLevel_le_formsOfType (haarProb H) e K)
         ⟨_, boundedScalarCoefficientOfLevel_mem_formsOfTypeOfLevel hπ hu hi hv K φ⟩) =
         levelInclusion φ :=
-    scalarCoefficient_injective hu hi (norm_ne_zero_iff.1 (hv.trans_ne one_ne_zero))
-      ((scalarCoefficient_toAlgebraicModularForm hπ hu hi hv _).trans
-        (coe_boundedScalarCoefficientOfLevel v hπ hu K φ))
+    (toAlgebraicModularForm_eq_iff hπ hu hi hv _ _).2
+      (coe_boundedScalarCoefficientOfLevel v hπ hu K φ)
   rw [← inclusion_toAlgebraicModularFormOfLevel] at h
   exact Submodule.inclusion_injective _ h
 
