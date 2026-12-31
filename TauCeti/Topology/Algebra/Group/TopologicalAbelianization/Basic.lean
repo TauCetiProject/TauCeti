@@ -277,24 +277,11 @@ theorem conjAct_smul_mem_topologicalClosure_commutator (g : ConjAct G) {n : N}
   rw [map_commutator_eq]
   exact Subgroup.commutator_mono le_top le_top
 
-/-- Conjugation by `G` on a normal subgroup `N` descends to the topological abelianization of
-`N`. -/
+/-- Conjugation by `G` on a normal subgroup `N` descends to its topological abelianization.
+`QuotientGroup.mulDistribMulAction` provides the action by group automorphisms. -/
 instance : MulAction.QuotientAction (ConjAct G) (commutator N).topologicalClosure :=
   MulAction.quotientAction_of_smul_mem fun g _ ↦
     conjAct_smul_mem_topologicalClosure_commutator N g
-
-/-- **Conjugation on the topological abelianization of a normal subgroup.** The group `G`, as
-`ConjAct G`, acts on `N^{ab}` by group automorphisms, with `g • (n : N^{ab}) = (g • n : N)`
-(`MulAction.Quotient.smul_mk`). -/
-instance instMulDistribMulActionConjAct :
-    MulDistribMulAction (ConjAct G) (TopologicalAbelianization N) where
-  toMulAction := inferInstance
-  smul_mul g x y := by
-    induction x using QuotientGroup.induction_on with | H x => ?_
-    induction y using QuotientGroup.induction_on with | H y => ?_
-    rw [← QuotientGroup.mk_mul, MulAction.Quotient.smul_mk, MulAction.Quotient.smul_mk,
-      MulAction.Quotient.smul_mk, smul_mul', QuotientGroup.mk_mul]
-  smul_one _ := by rw [← QuotientGroup.mk_one, MulAction.Quotient.smul_mk, smul_one]
 
 /-- Conjugation by `g : G` on `N^{ab}`, on the class of `n : N`: it is the class of the conjugate
 `MulAut.conjNormal g n = g * n * g⁻¹`. -/

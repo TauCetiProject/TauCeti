@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Borromean.Basic
-import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
-import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.Tactic.Linarith
-import TauCeti.RingTheory.PowerSeries.Zigzag
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Dimension.Prod
+import TauCeti.RingTheory.PowerSeries.Zigzag.Basic
 
 /-!
 # The homology of the surgery cone of the Borromean knots, for negative framings
@@ -677,23 +677,12 @@ theorem finrank_homology_mappingCone_borromeanSurgeryConeMap [Nontrivial R] {n :
     [NeZero m] (hn : n = -m) :
     Module.finrank R⟦X⟧ ((mappingCone 0 0 (borromeanSurgeryConeMap R ι n)).homology
       (mappingCone_zero_zero_comp_self _)) = m * 4 ^ Fintype.card ι := by
-  let f := LinearMap.fst R⟦X⟧ (Fin m × Finset (ι ⊕ ι) → R⟦X⟧) ((y : ℤ × Finset (ι ⊕ ι)) →
-    R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧) ^ borromeanSurgeryConeTorsionExponent m y})
-  have hf : ker f ≤ Submodule.torsion R⟦X⟧ _ := by
-    rintro ⟨φ, q⟩ hφ
-    obtain rfl : φ = 0 := by rwa [LinearMap.mem_ker, LinearMap.fst_apply] at hφ
-    have hX : (X : R⟦X⟧) ^ Fintype.card ι ∈ nonZeroDivisors R⟦X⟧ :=
-      pow_mem MvPowerSeries.X_mem_nonZeroDivisors _
-    refine (Submodule.mem_torsion_iff _).2 ⟨⟨_, hX⟩, Prod.ext (smul_zero _) (funext fun y => ?_)⟩
-    obtain ⟨p, hp⟩ := Submodule.Quotient.mk_surjective _ (q y)
-    simp only [Submonoid.mk_smul, Prod.smul_mk, Pi.smul_apply, Prod.snd_zero, Pi.zero_apply]
-    rw [← hp, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-      Ideal.mem_span_singleton]
-    exact (pow_dvd_pow X (borromeanSurgeryConeTorsionExponent_le_card m y)).mul_right p
   rw [(borromeanSurgeryConeMapHomologyEquiv R m hn).finrank_eq,
-    ← finrank_quotient_eq_of_le_torsion hf,
-    (f.quotKerEquivOfSurjective LinearMap.fst_surjective).finrank_eq, Module.finrank_pi,
-    Fintype.card_prod, Fintype.card_fin, Fintype.card_finset, Fintype.card_sum, ← two_mul, pow_mul]
-  norm_num
+    Module.finrank_prod_of_isTorsion ?_, Module.finrank_pi, Fintype.card_prod, Fintype.card_fin,
+    Fintype.card_finset, Fintype.card_sum, ← two_mul, pow_mul]
+  · norm_num
+  · exact fun q => ⟨⟨X ^ Fintype.card ι, pow_mem MvPowerSeries.X_mem_nonZeroDivisors _⟩,
+      Module.isTorsionBy_pi_quotient_span_pow X
+        (borromeanSurgeryConeTorsionExponent_le_card m) (x := q)⟩
 
 end TauCeti

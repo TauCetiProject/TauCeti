@@ -57,7 +57,9 @@ as the projections onto spans of finitely many smooth sections, can be written i
 * `TauCeti.contMDiff_kernel_apply`: a smooth kernel sends a smooth section `s` of `E` to a smooth
   family `(x, y) ↦ K(x, y) (s y) ∈ F_x`. Conversely, a family of maps with this property is smooth
   in trivializations (`TauCeti.contMDiffOn_continuousLinearMapAt_kernel_symmL`), and the two
-  conditions are equivalent (`TauCeti.forall_contMDiff_kernel_apply_iff`).
+  conditions are equivalent (`TauCeti.forall_contMDiff_kernel_apply_iff`). At a fixed `x` and for a
+  real linear map `φ` on `F_x`, the function `y ↦ φ (K(x, y) (s y))` is smooth
+  (`TauCeti.contMDiff_apply_kernel_apply`).
 * `TauCeti.sectionEntry_apply_eq_integral`: the matrix entry `f ↦ χ ℓ(t' (P (f ψ t⁻¹ v)))` of an
   integral operator (`TauCeti.sectionEntry`) is the scalar integral operator with kernel
   `χ(x) ψ(y) ℓ(t'ₓ (K(x, y) (t_y⁻¹ v)))`, a smooth function on `M × M` when `K` is smooth.
@@ -475,7 +477,7 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   -- Finitely many cut-off frames expand the sections of `E` on the support of `g`, and those of
   -- `F` on the support of `f`.
   obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hE⟩ :=
-    hg.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
+    hg.exists_smul_eq_sum_sum_mul_cutoffFrameCoeff_smul_cutoffFrameSection
       (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) (Module.finBasis ℂ V)
   obtain ⟨κ, _, c', ρ', ψ', hρ', hψ', hF⟩ :=
     hf.isCompact.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
@@ -498,14 +500,6 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   by_cases hx : x ∈ tsupport f
   swap
   · simp [image_eq_zero_of_notMem_tsupport hx]
-  have hs : g • s = ∑ i, ∑ j, (g * (trivializationAt V E (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-      ((Module.finBasis ℂ V).coord j).toContinuousLinearMap s) •
-        (trivializationAt V E (c i)).cutoffFrameSection (ψ i) (hψ i) (Module.finBasis ℂ V j) := by
-    ext y
-    by_cases hy : y ∈ tsupport g
-    · conv_lhs => rw [← hE (g • s) y hy]
-      simp only [Bundle.Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra]
-    · simp [image_eq_zero_of_notMem_tsupport hy]
   have hPs := hF (P (g • s)) x hx
   simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
     ContMDiffSection.smul_apply_of_normedAlgebra] at hPs
@@ -514,7 +508,7 @@ theorem exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport
   rw [map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [map_smul, smul_eq_mul, Bundle.Trivialization.apply_cutoffFrameSection]
-  conv_lhs => rw [hs]
+  conv_lhs => rw [hE s]
   simp only [map_sum, ContMDiffMap.coe_sum, Finset.sum_apply, Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← sectionEntry_apply_eq_cutoffFrameCoeff]
@@ -680,6 +674,29 @@ theorem contMDiff_kernel_apply
     ((trivializationAt W F p₀.1).open_baseSet.mem_nhds hp₀)] with p hp
   exact ((trivializationAt W F p₀.1).continuousLinearMapAt_apply_of_mem ℂ hp _).symm
 
+omit [T2Space M] [MeasurableSpace M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- At a fixed `x`, a kernel `K(x, y) : E_y → F_x` smooth in trivializations gives a smooth function
+`y ↦ φ (K(x, y) (s y))` for every smooth section `s` of `E` and continuous real linear map `φ` from
+`F_x` to a normed space. -/
+theorem contMDiff_apply_kernel_apply
+    (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (x : M) {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] (φ : F x →L[ℝ] Z)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, Z) ∞ fun y ↦ φ (K x y (s y)) := fun y ↦ by
+  let e := trivializationAt W F x
+  have hx : x ∈ e.baseSet := mem_baseSet_trivializationAt W F x
+  have h := (Bundle.contMDiffAt_totalSpace_iff.1 ((contMDiff_kernel_apply hK s).comp
+    (contMDiff_const.prodMk contMDiff_id : ContMDiff _ _ ∞ fun y : M ↦ (x, y)) y)).2
+  refine ((φ ∘L e.symmL ℝ x).contMDiff.contMDiffAt.comp y h).congr_of_eventuallyEq
+    (.of_forall fun z ↦ congrArg φ ?_)
+  exact ((e.symmL_apply (R := ℝ) hx _).trans (e.symm_apply_apply_mk hx _)).symm
+
 omit [MeasurableSpace M] [FiniteDimensional ℂ V] in
 /-- Conversely, a family of maps `K(x, y) : E_y → F_x` that sends every smooth section `s` of `E` to
 a smooth family `(x, y) ↦ K(x, y) (s y) ∈ F_x` is smooth in trivializations. No linearity of
@@ -729,29 +746,122 @@ theorem forall_contMDiff_kernel_apply_iff [IsManifold 𝓘(ℝ, CoordinateSpace 
   ⟨fun hK t _ t' _ v ↦ contMDiffOn_continuousLinearMapAt_kernel_symmL (K := fun x y ↦ K x y) hK t
     t' v, contMDiff_kernel_apply⟩
 
+omit [T2Space M] [MeasurableSpace M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
+  [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ V] in
+/-- Multiplying a smooth kernel `K(x, y)` by `f(x) g(y)`, for smooth functions `f` and `g`, gives a
+smooth kernel. -/
+theorem contMDiffOn_mul_smul_kernel [∀ x, ContinuousSMul ℂ (F x)]
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V)
+    (hK : ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+      (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
+      (t'.baseSet ×ˢ t.baseSet))
+    (f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+      (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1
+        (((f p.1 * g p.2) • K p.1 p.2) (t.symmL ℂ p.2 v))) (t'.baseSet ×ˢ t.baseSet) := by
+  have hfg : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+      fun p : M × M ↦ f p.1 * g p.2 :=
+    (f.contMDiff.comp contMDiff_fst).mul (g.contMDiff.comp contMDiff_snd)
+  simpa [Function.comp_def] using
+    (contDiff_smul (𝕜 := ℝ) (𝕜' := ℂ) (F := W)).contMDiff.comp_contMDiffOn
+      (hfg.contMDiffOn.prodMk_space hK)
+
+omit [T2Space M] [MeasurableSpace M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
+  [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ V] in
+/-- A sum of smooth kernels `Lₚ` supported in the sets `Tₚ` of a locally finite family in `M × M`
+is a smooth kernel. -/
+theorem contMDiffOn_finsum_kernel {κ : Type*} {T : κ → Set (M × M)}
+    {L : κ → ∀ x y : M, E y →L[ℂ] F x} [∀ x, ContinuousAdd (F x)] (hT : LocallyFinite T)
+    (hL0 : ∀ p x y, (x, y) ∉ T p → L p x y = 0) (t : Trivialization V (π V E))
+    [MemTrivializationAtlas t] (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V)
+    (hL : ∀ p, ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+      (fun z : M × M ↦ t'.continuousLinearMapAt ℂ z.1 (L p z.1 z.2 (t.symmL ℂ z.2 v)))
+      (t'.baseSet ×ˢ t.baseSet)) :
+    ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+      (fun z : M × M ↦ t'.continuousLinearMapAt ℂ z.1 ((∑ᶠ p, L p z.1 z.2) (t.symmL ℂ z.2 v)))
+      (t'.baseSet ×ˢ t.baseSet) := by
+  refine (contMDiffOn_finsum (f := fun (p : κ) (z : M × M) ↦
+    t'.continuousLinearMapAt ℂ z.1 (L p z.1 z.2 (t.symmL ℂ z.2 v)))
+      (hT.subset fun p z hz ↦ not_imp_comm.1 (hL0 p z.1 z.2) fun h ↦ hz (by simp [h])) hL).congr
+      fun z _ ↦ ?_
+  refine map_finsum (AddMonoidHom.mk' (fun A : E z.2 →L[ℂ] F z.1 ↦
+    t'.continuousLinearMapAt ℂ z.1 (A (t.symmL ℂ z.2 v))) fun _ _ ↦ by simp) ?_
+  exact (hT.point_finite z).subset fun p hp ↦ not_imp_comm.1 (hL0 p z.1 z.2) hp
+
 variable [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ]
 
-omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+omit [T2Space M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)]
+  [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- Against a measure finite on compact sets, a kernel smooth in trivializations and vanishing off a
-compact set, applied to a smooth section and read in a trivialization of `F`, is integrable. -/
-private theorem integrable_continuousLinearMapAt_kernel_apply
+/-- Against a measure finite on compact sets, a kernel `K` smooth in trivializations, applied to a
+smooth section `s` such that `y ↦ K(x, y) (s y)` has compact support and read through a continuous
+linear map `φ` on `F_x`, is integrable. -/
+theorem integrable_kernel_apply
     (hK : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
       (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
         ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
           (fun p : M × M ↦ t'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (t.symmL ℂ p.2 v)))
           (t'.baseSet ×ˢ t.baseSet))
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {x : M}
+    (hs : HasCompactSupport fun y ↦ K x y (s y)) {Z : Type*} [NormedAddCommGroup Z]
+    [NormedSpace ℂ Z] (φ : F x →L[ℂ] Z) :
+    Integrable (fun y ↦ φ (K x y (s y))) μ := by
+  have hc : Continuous fun y ↦ K x y (s y) :=
+    (FiberBundle.totalSpaceMk_isInducing W F x).continuous_iff.2 <| by
+      simpa [Function.comp_def] using
+        (contMDiff_kernel_apply hK s).continuous.comp (.prodMk_right x)
+  exact (φ.continuous.comp hc).integrable_of_hasCompactSupport (hs.comp_left (map_zero φ))
+
+omit [T2Space M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)]
+  [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- Integrating a compactly supported smooth section `s` against a sum of smooth kernels `Lₚ`
+supported in the sets `Tₚ` of a locally finite family in `M × M` gives a finite sum of integrals: at
+`x`, only the `p` with `Tₚ` meeting `{x} × supp s` contribute. The integrals are read through a
+continuous linear map `φ` on `F_x`. -/
+theorem integral_finsum_kernel_apply {κ : Type*} {T : κ → Set (M × M)}
+    {L : κ → ∀ x y : M, E y →L[ℂ] F x} [∀ x, ContinuousAdd (F x)] (hT : LocallyFinite T)
+    (hL0 : ∀ p x y, (x, y) ∉ T p → L p x y = 0)
+    (hL : ∀ p (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (v : V),
+        ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+          (fun z : M × M ↦ t'.continuousLinearMapAt ℂ z.1 (L p z.1 z.2 (t.symmL ℂ z.2 v)))
+          (t'.baseSet ×ˢ t.baseSet))
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (hs : IsCompact s.tsupport) {x : M}
+    {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z] (φ : F x →L[ℂ] Z) :
+    ∫ y, φ ((∑ᶠ p, L p x y) (s y)) ∂μ =
+      ∑ p ∈ (hT.finite_nonempty_inter_compact ((isCompact_singleton (x := x)).prod hs)).toFinset,
+        ∫ y, φ (L p x y (s y)) ∂μ := by
+  have hint (p : κ) : Integrable (fun y ↦ φ (L p x y (s y))) μ :=
+    integrable_kernel_apply (hL p) s (hs.of_isClosed_subset (isClosed_tsupport _)
+      (closure_minimal (fun y hy ↦ s.mem_tsupport_of_ne_zero fun h ↦ hy (by simp [h]))
+        s.isClosed_tsupport)) φ
+  rw [← integral_finsetSum _ fun p _ ↦ hint p]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  by_cases hy : s y = 0
+  · simp [hy]
+  dsimp only
+  rw [finsum_eq_sum_of_support_subset (s := (hT.finite_nonempty_inter_compact
+    ((isCompact_singleton (x := x)).prod hs)).toFinset) _ fun p hp ↦ ?_]
+  · simp
+  · exact (Set.Finite.mem_toFinset _).2 ⟨(x, y), not_imp_comm.1 (hL0 p x y) hp,
+      mem_singleton x, s.mem_tsupport_of_ne_zero hy⟩
+
+omit [MeasurableSpace M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [∀ x, Module ℝ (F x)]
+  [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [OpensMeasurableSpace M]
+  [IsFiniteMeasureOnCompacts μ] [FiniteDimensional ℂ V] [VectorBundle ℂ V E] in
+/-- A kernel vanishing off a compact set, applied to a section, has compact support in `y`. -/
+private theorem hasCompactSupport_kernel_apply
     (hKc : ∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0)
-    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
-    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {x : M} (hx : x ∈ t'.baseSet) :
-    Integrable (fun y ↦ t'.continuousLinearMapAt ℂ x (K x y (s y))) μ := by
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+    HasCompactSupport fun y ↦ K x y (s y) := by
   obtain ⟨C, hC, hKC⟩ := hKc
-  refine Continuous.integrable_of_hasCompactSupport (continuous_iff_continuousAt.2 fun y ↦
-      (contMDiffAt_continuousLinearMapAt_kernel_apply hK t' s hx).continuousAt.comp
-        (continuous_const.prodMk continuous_id).continuousAt) ?_
   refine HasCompactSupport.intro (hC.image continuous_snd) fun y hy ↦ ?_
-  rw [hKC x y fun h ↦ hy ⟨_, h, rfl⟩, zero_apply, map_zero]
+  rw [hKC x y fun h ↦ hy ⟨_, h, rfl⟩, zero_apply]
 
 /-- The value at `x` of the integral operator of `K` on `s`: the vector of `F_x` whose coordinates
 in the preferred trivialization of `F` at `x` are `∫ tₓ (K(x, y) (s y)) dμ(y)`. -/
@@ -777,7 +887,7 @@ private theorem map_kernelIntegral [CompleteSpace W]
     L (kernelIntegral (W := W) (F := F) μ K s x) = ∫ y, L (K x y (s y)) ∂μ := by
   have hx := FiberBundle.mem_baseSet_trivializationAt W F x
   rw [kernelIntegral, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.integral_comp_comm _
-    (integrable_continuousLinearMapAt_kernel_apply hK hKc _ s hx)]
+    (integrable_kernel_apply hK s (hasCompactSupport_kernel_apply hKc s x) _)]
   simp only [ContinuousLinearMap.comp_apply,
     (trivializationAt W F x).symmL_continuousLinearMapAt hx]
 
@@ -836,11 +946,10 @@ noncomputable def sectionSmoothKernelOperator (μ : Measure M) [IsFiniteMeasureO
   toFun s := ⟨kernelIntegral μ K s, contMDiff_kernelIntegral hK hKc s⟩
   map_add' s s' := by
     ext x
-    have hx := FiberBundle.mem_baseSet_trivializationAt W F x
     simp only [ContMDiffSection.coeFn_mk, kernelIntegral, ContMDiffSection.coe_add, Pi.add_apply,
       map_add]
-    rw [integral_add (integrable_continuousLinearMapAt_kernel_apply hK hKc _ s hx)
-      (integrable_continuousLinearMapAt_kernel_apply hK hKc _ s' hx), map_add]
+    rw [integral_add (integrable_kernel_apply hK s (hasCompactSupport_kernel_apply hKc s x) _)
+      (integrable_kernel_apply hK s' (hasCompactSupport_kernel_apply hKc s' x) _), map_add]
   map_smul' c s := by
     ext x
     simp only [ContMDiffSection.coeFn_mk, kernelIntegral,

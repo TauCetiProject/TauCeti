@@ -79,10 +79,9 @@ private theorem continuous_lintegral_multivariateGaussianPDF (A : Matrix κ ι �
   have hle (y : EuclideanSpace ℝ κ) (u : EuclideanSpace ℝ ι) :
       ‖multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y‖ ≤
         multivariateGaussianPDFReal 0 Γ 0 := by
-    rw [Real.norm_of_nonneg (multivariateGaussianPDFReal_nonneg _ _ _),
-      multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential]
-    exact mul_le_of_le_one_right (multivariateGaussianPDFReal_nonneg _ _ _)
-      (Real.exp_le_one_iff.2 (neg_nonpos.2 (gaussianPotential_nonneg _ u y hΓ.posSemidef)))
+    rw [Real.norm_of_nonneg (multivariateGaussianPDFReal_nonneg _ _ _)]
+    simpa [multivariateGaussianPDFReal_def 0] using
+      multivariateGaussianPDFReal_le hΓ.posSemidef (A.toEuclideanLin u) y
   have hmeas (y : EuclideanSpace ℝ κ) : AEStronglyMeasurable
       (fun u ↦ multivariateGaussianPDFReal (A.toEuclideanLin u) Γ y) μ := by
     simp only [multivariateGaussianPDFReal_eq_mul_exp_gaussianPotential, gaussianPotential_def]

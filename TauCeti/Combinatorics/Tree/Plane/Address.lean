@@ -259,6 +259,12 @@ theorem mem_vertices_of_append_mem {t : PlaneTree α} {u v : List ℕ}
   rw [mem_vertices_iff_isSome_fringe?, fringe?_append] at h
   exact mem_vertices_iff_isSome_fringe?.2 (Option.isSome_of_isSome_bind h)
 
+/-- The descendants of a vertex `u` are the addresses `u ++ v` for the vertices `v` of the fringe
+subtree at `u`. -/
+theorem append_mem_vertices_iff_of_fringe?_eq_some {t s : PlaneTree α} {u v : List ℕ}
+    (h : t.fringe? u = some s) : u ++ v ∈ t.vertices ↔ v ∈ s.vertices := by
+  simp [mem_vertices_iff_isSome_fringe?, fringe?_append, h]
+
 /-- A prefix of a vertex is a vertex. -/
 theorem take_mem_vertices {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) (k : ℕ) :
     u.take k ∈ t.vertices :=
@@ -418,6 +424,16 @@ theorem degreeAt_injective : Function.Injective (degreeAt : PlaneTree Unit → L
     refine ih _ (List.getElem_mem hj) (funext fun v ↦ ?_)
     simpa [List.getElem?_eq_getElem hj, List.getElem?_eq_getElem hj'] using
       congrFun h ((j + 1) :: v)
+
+/-- The vertices determine an unlabelled plane tree: two trees with the same vertices are equal. -/
+theorem eq_of_forall_mem_vertices_iff {t s : PlaneTree Unit}
+    (h : ∀ v, v ∈ t.vertices ↔ v ∈ s.vertices) : t = s := by
+  refine degreeAt_injective (funext fun v ↦ ?_)
+  have key (j : ℕ) : 1 ≤ j ∧ j ≤ t.degreeAt v ↔ 1 ≤ j ∧ j ≤ s.degreeAt v := by
+    rw [← append_singleton_mem_vertices_iff, ← append_singleton_mem_vertices_iff, h]
+  have h₁ := key (t.degreeAt v)
+  have h₂ := key (s.degreeAt v)
+  omega
 
 /-- The degree identity for a forest, from the degree identity for each of its trees. -/
 private theorem sum_flatMap_degreeAt_add_length_of_forall {f : PlaneForest α}

@@ -13,10 +13,12 @@ public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Similitude
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.FiniteField.CharTwo
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Radical
 
 /-!
 # Projective similitude groups of quadratic forms
@@ -55,6 +57,8 @@ non-split one (Arf invariant one). The odd characteristic counterparts are
 * `QuadraticMap.natCard_projSimilitudeGroup_of_card_eq_four_of_traceArf_eq_zero` and
   `QuadraticMap.natCard_projSimilitudeGroup_of_card_eq_four_of_traceArf_eq_one`: the
   stabilizers of the split and non-split quadric surfaces in characteristic two.
+* `QuadraticMap.natCard_projSimilitudeGroup_of_card_eq_four_of_finrank_radical_eq_one`:
+  the stabilizer of the quadric cone in characteristic two.
 
 ## References
 
@@ -292,5 +296,42 @@ theorem natCard_projSimilitudeGroup_of_card_eq_four_of_traceArf_eq_one
   ring
 
 end QuadricSurface
+
+/-- **The stabilizer of the quadric cone in characteristic two.** Over a finite field
+of even order `q`, the stabilizer in `PGL₄` of a quadric with a one-dimensional quadratic
+radical has order `q⁷ - q⁶ - q⁵ + q⁴`. Its vertex is the projectivization of the radical,
+which is strictly smaller than the kernel of the polar form. -/
+theorem natCard_projSimilitudeGroup_of_card_eq_four_of_finrank_radical_eq_one
+    {K n : Type*} [Field K] [Finite K] [CharP K 2] [Fintype n] [DecidableEq n]
+    (Q : QuadraticForm K (n → K)) (hn : Fintype.card n = 4)
+    (hrad : finrank K Q.radical = 1) :
+    (Nat.card Q.projSimilitudeGroup : ℤ) =
+      (Nat.card K : ℤ) ^ 7 - (Nat.card K : ℤ) ^ 6 - (Nat.card K : ℤ) ^ 5 +
+        (Nat.card K : ℤ) ^ 4 := by
+  have hdim : finrank K ((n → K) ⧸ Q.radical) = 3 := by
+    have h := Q.radical.finrank_quotient_add_finrank
+    rw [finrank_fintype_fun_eq_card, hn, hrad] at h
+    omega
+  have hQ : Q ≠ 0 := by
+    rintro rfl
+    have htop : (0 : QuadraticForm K (n → K)).radical = ⊤ := by
+      ext
+      simp [mem_radical_iff']
+    rw [htop, finrank_top, finrank_fintype_fun_eq_card, hn] at hrad
+    contradiction
+  have hmaps : Nat.card (((n → K) ⧸ Q.radical) →ₗ[K] Q.radical) = Nat.card K ^ 3 := by
+    rw [Module.natCard_eq_pow_finrank (K := K), Module.finrank_linearMap, hdim, hrad, mul_one]
+  -- The regular ternary quotient contributes q(q² - 1), vertex scaling q - 1,
+  -- and the maps from the quotient to the vertex line q³.
+  rw [natCard_projSimilitudeGroup_of_charTwo hQ,
+    Q.natCard_orthogonalGroup_eq_natCard_lift_mul,
+    TauCeti.QuadraticMap.natCard_orthogonalGroup_of_finrank_eq_two_mul_add_one
+      Q.radical_lift_radical (m := 1) hdim,
+    TauCeti.natCard_linearEquiv_eq_natCard_GL K hrad hrad, TauCeti.natCard_GL, hmaps]
+  have hq : 1 ≤ Nat.card K := Nat.card_pos
+  simp only [Finset.prod_range_one, Fintype.card_fin, Nat.choose_eq_zero_of_lt (by decide : 1 < 2),
+    pow_zero, one_mul, zero_add, mul_one, pow_one]
+  zify [hq, one_le_pow₀ hq (n := 2)]
+  ring
 
 end QuadraticMap

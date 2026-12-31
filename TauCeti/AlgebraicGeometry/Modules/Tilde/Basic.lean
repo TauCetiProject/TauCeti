@@ -82,6 +82,8 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   is finitely generated and projective;
 * `TauCeti.AlgebraicGeometry.tilde_hom_ext`: a morphism out of `M~` is determined by its values
   on the global sections coming from `M`;
+* `TauCeti.AlgebraicGeometry.tilde_toOpen_self`: the section of `A~` given by `r : A` is the
+  global function `r` on `Spec A`;
 * `TauCeti.AlgebraicGeometry.tilde_map_smul_id`: on `M~`, multiplication by `r` on `M` induces
   multiplication by the global function `r`;
 * `AlgebraicGeometry.Scheme.Modules.moduleSpecΓFunctor_map_bijective`: morphisms of
@@ -706,6 +708,19 @@ theorem tilde_toOpen_one (A : CommRingCat.{u}) (U : (Spec A).Opens) :
   -- modulesSpecToSheafIso. For the ring as its own module the resulting LocalizedModule.mk
   -- of 1 over 1 is definitionally Localization.mk 1 1.
   Subtype.ext (funext fun _ ↦ Localization.mk_one)
+
+/-- The section of `A~` over `U` given by an element `r` of an affine ring `A` is the restriction
+to `U` of the global function `r` on `Spec A`. -/
+theorem tilde_toOpen_self (A : CommRingCat.{u}) (U : (Spec A).Opens) (r : A) :
+    tilde.toOpen (ModuleCat.of A A) U r =
+      (Spec A).presheaf.map U.leTop.op ((Scheme.ΓSpecIso A).inv r) := by
+  have h := (tilde.toOpen (ModuleCat.of A A) U).hom.map_smul r (1 : A)
+  rw [smul_eq_mul, mul_one] at h
+  refine h.trans ((Scheme.Modules.smul_Spec_def (M := tilde (ModuleCat.of A A)) r _).trans ?_)
+  rw [tilde_toOpen_one]
+  -- The sections of `A~` over `U` are by definition the functions on `U`, on which `Γ(Spec A, U)`
+  -- acts by multiplication, so `mul_one` is applied as a term.
+  exact mul_one ((Spec A).presheaf.map U.leTop.op ((Scheme.ΓSpecIso A).inv r))
 
 variable {R : CommRingCat.{u}}
 

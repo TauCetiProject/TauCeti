@@ -50,8 +50,12 @@ chooses one of its points.
 
 An open set is not preconnected exactly when it is the union of two disjoint nonempty open sets
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
+Likewise a closed set is preconnected exactly when it is not the union of two disjoint nonempty
+closed sets (`IsClosed.isPreconnected_iff_forall_disjoint`).
 In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
-while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`).
+while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`). The same holds for
+compact sets in an R₁ space, for instance in a Hausdorff space
+(`IsCompact.exists_isOpen_disjoint_of_not_isPreconnected`).
 
 For `f` continuously mapping a preconnected set `s` into `u`, with `x ∈ s` and
 `t ∈ closure s` at which `f` is continuous within `s`, `f t` lies in the closure of
@@ -297,6 +301,21 @@ theorem IsOpen.not_isPreconnected_iff {s : Set α} (hs : IsOpen s) :
     obtain ⟨z, -, hza, hzb⟩ := h a b ha hb subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
     exact disjoint_left.1 hab hza hzb
 
+/-- A closed set is preconnected if and only if it is not the union of two disjoint nonempty
+closed sets. -/
+theorem IsClosed.isPreconnected_iff_forall_disjoint {s : Set α} (hs : IsClosed s) :
+    IsPreconnected s ↔ ∀ c d : Set α, IsClosed c → IsClosed d → Disjoint c d → c ∪ d = s →
+      c.Nonempty → d.Nonempty → False := by
+  rw [isPreconnected_closed_iff]
+  refine ⟨?_, fun H u v hu hv huv hsu hsv ↦ ?_⟩
+  · rintro h c d hc hd hcd rfl ⟨x, hx⟩ ⟨y, hy⟩
+    obtain ⟨z, -, hzc, hzd⟩ := h c d hc hd subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
+    exact disjoint_left.1 hcd hzc hzd
+  · by_contra hne
+    refine H (s ∩ u) (s ∩ v) (hs.inter hu) (hs.inter hv) ?_ ?_ hsu hsv
+    · rwa [disjoint_iff_inter_eq_empty, ← inter_inter_distrib_left, ← not_nonempty_iff_eq_empty]
+    · rw [← inter_union_distrib_left, inter_eq_left.2 huv]
+
 /-- In a normal space a closed set that is not preconnected admits a cover by two disjoint
 open sets, each meeting it. -/
 theorem IsClosed.exists_isOpen_disjoint_of_not_isPreconnected [NormalSpace α] {s : Set α}
@@ -311,6 +330,28 @@ theorem IsClosed.exists_isOpen_disjoint_of_not_isPreconnected [NormalSpace α] {
   obtain ⟨y, hys, hyu⟩ := not_subset.1 hsu
   exact ⟨U, V, hU, hV, hUV, hsuv.trans (union_subset_union huU hvV),
     ⟨x, hxs, huU ((hsuv hxs).resolve_right hxv)⟩, ⟨y, hys, hvV ((hsuv hys).resolve_left hyu)⟩⟩
+
+/-- In an R₁ space a compact set that is not preconnected admits a cover by two disjoint open sets,
+each meeting it. -/
+theorem IsCompact.exists_isOpen_disjoint_of_not_isPreconnected [R1Space α] {s : Set α}
+    (hs : IsCompact s) (h : ¬IsPreconnected s) :
+    ∃ U V : Set α, IsOpen U ∧ IsOpen V ∧ Disjoint U V ∧ s ⊆ U ∪ V ∧
+      (s ∩ U).Nonempty ∧ (s ∩ V).Nonempty := by
+  simp only [IsPreconnected, not_forall, exists_prop] at h
+  obtain ⟨u, v, hu, hv, huv, ⟨x, hxs, hxu⟩, ⟨y, hys, hyv⟩, hsuv⟩ := h
+  -- the disjoint compact sets `s \ u` and `s \ v` have disjoint neighbourhoods
+  have hcl : closure (s \ v) ⊆ u :=
+    (hs.diff hv).closure_subset_of_isOpen hu (sdiff_subset_iff.2 (union_comm u v ▸ huv))
+  obtain ⟨U, V, hU, hV, hsU, hsV, hUV⟩ := SeparatedNhds.of_isCompact_isCompact_isClosed
+    (hs.diff hu) (hs.diff hv).closure isClosed_closure (disjoint_sdiff_left.mono_right hcl)
+  have hsV' : s \ v ⊆ V := subset_closure.trans hsV
+  refine ⟨U, V, hU, hV, hUV, fun z hz ↦ ?_, ⟨y, hys, hsU ⟨hys, fun hyu ↦ ?_⟩⟩,
+    ⟨x, hxs, hsV' ⟨hxs, fun hxv ↦ ?_⟩⟩⟩
+  · by_cases hzu : z ∈ u
+    · exact .inr (hsV' ⟨hz, fun hzv ↦ hsuv ⟨z, hz, hzu, hzv⟩⟩)
+    · exact .inl (hsU ⟨hz, hzu⟩)
+  · exact hsuv ⟨y, hys, hyu, hyv⟩
+  · exact hsuv ⟨x, hxs, hxu, hxv⟩
 
 namespace TauCeti
 

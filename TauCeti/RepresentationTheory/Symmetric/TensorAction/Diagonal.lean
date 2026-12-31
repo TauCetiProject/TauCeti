@@ -15,8 +15,8 @@ public import Mathlib.LinearAlgebra.TensorPower.Basic
 /-!
 # Symmetric powers of external tensor products
 
-The symmetric power of `V ⊗ W` is identified by symmetrization with the tensors in
-`V^{⊗d} ⊗ W^{⊗d}` fixed by simultaneous permutation of the two sets of tensor factors.
+When `d!` is a unit in `R`, symmetrization identifies the `d`th symmetric power of `V ⊗ W`
+with the tensors in `V^{⊗d} ⊗ W^{⊗d}` fixed by simultaneous permutation of the two sets of factors.
 The identification is equivariant for the independent actions on `V` and `W`. This is the
 fixed-space model used to apply Schur–Weyl duality to the two tensor powers separately.
 
@@ -105,11 +105,12 @@ end Diagonal
 
 section SymmetricPower
 
-variable {R : Type} {G H V W : Type*} [CommRing R] [Monoid G] [Monoid H]
+variable {R G H V W : Type*} [CommRing R] [Monoid G] [Monoid H]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
 
-/-- Symmetrize and then separate the tensor factors to identify the symmetric power of an
-external tensor product with the representation on its diagonal permutation invariants. -/
+/-- When `d!` is a unit in `R`, symmetrizing and then separating the factors identifies the
+`d`th symmetric power of an external tensor product with the representation on its diagonal
+permutation invariants. -/
 noncomputable def symmetricPowerExternalTensorEquiv (ρ : Representation R G V)
     (σ : Representation R H W) {d : ℕ} (h : IsUnit (d ! : R)) :
     ((ρ.externalTensor σ).symmetricPower d).Equiv (ρ.diagonalTensorInvariants σ d) :=
@@ -124,7 +125,8 @@ noncomputable def symmetricPowerExternalTensorEquiv (ρ : Representation R G V)
         SymmetricPower.toTensorPower_comp_map, LinearMap.comp_apply, tensorDistribEquiv_map])
 
 /-- The tensor underlying the comparison is the full symmetrization with the two components of
-each factor separated. -/
+each factor separated. Use this formula explicitly for general inputs: `simp` expands the
+permutation sum only when each factor is given as a pure tensor `v i ⊗ₜ[R] w i`. -/
 theorem coe_symmetricPowerExternalTensorEquiv_apply (ρ : Representation R G V)
     (σ : Representation R H W) {d : ℕ} (h : IsUnit (d ! : R))
     (z : SymmetricPower R (Fin d) (V ⊗[R] W)) :

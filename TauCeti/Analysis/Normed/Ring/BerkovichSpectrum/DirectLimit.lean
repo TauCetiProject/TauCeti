@@ -209,8 +209,8 @@ theorem completionDirectLimitHomeomorph_comap_mapRingHom
     (completionDirectLimitHomeomorph (comap
       (Completion.mapRingHom (map (hf := hf) φ hφ)
         (RingHom.continuous_of_norm_le (norm_map_le φ hφ hφn)))
-      (Completion.isBounded_mapRingHom (RingHom.isBounded_of_norm_le (norm_map_le φ hφ hφn))
-        (RingHom.continuous_of_norm_le (norm_map_le φ hφ hφn))) y)).val i =
+      (Completion.isBounded_mapRingHom
+        (RingHom.isBounded_of_norm_le (norm_map_le φ hφ hφn))) y)).val i =
       comap (φ i) (RingHom.isBounded_of_norm_le (hφn i))
         ((completionDirectLimitHomeomorph y).val i) :=
   ext fun a ↦ by
