@@ -223,7 +223,7 @@ theorem hasDerivAt_legendreK {k : ℝ} (hk : k ^ 2 < 1) :
   rw [← funext legendreK_def, ← legendreEc_def] at h
   simpa using h
 
-/-- **The derivative of `E`** (DLMF 19.4.1): for `k ^ 2 < 1`, `E′(k) = (E(k) - K(k)) / k`. At
+/-- **The derivative of `E`** (DLMF 19.4.2): for `k ^ 2 < 1`, `E′(k) = (E(k) - K(k)) / k`. At
 `k = 0` the right-hand side is `0` by the convention `x / 0 = 0`, in accordance with
 `hasDerivAt_legendreEc_zero`. -/
 theorem hasDerivAt_legendreEc {k : ℝ} (hk : k ^ 2 < 1) :

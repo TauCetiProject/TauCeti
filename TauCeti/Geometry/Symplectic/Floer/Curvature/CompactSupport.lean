@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 public import TauCeti.Geometry.Manifold.ContMDiff.Prod
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 
@@ -35,6 +36,11 @@ constant form `TauCeti.SymplecticForm.constSmooth`.
 * `SmoothTwoForm.IsNondegenerate.contMDiff_hamiltonianCurvature_family`: the curvature of a
   jointly `C^(n+1)` family is jointly `C^n` in the parameter, the domain point and the target
   point.
+* `SmoothTwoForm.IsNondegenerate.continuous_hamiltonianCurvature`: the curvature of a single `C¹`
+  one-form is jointly continuous in the domain point and the target point.
+* `SmoothTwoForm.IsNondegenerate.continuousOn_hamiltonianCurvature_family`: the curvature of a
+  family which is `C¹` over an open set of pairs of a parameter and a point of the domain is
+  continuous there.
 * `SmoothTwoForm.IsNondegenerate.continuousOn_hamiltonianCurvature_comp`: for a one-form which is
   `C¹` over an open set `U` of the domain, the curvature along a map continuous on `U` is
   continuous on `U`.
@@ -48,6 +54,11 @@ constant form `TauCeti.SymplecticForm.constSmooth`.
 * `SmoothTwoForm.IsNondegenerate.integrable_floerEnergyDensity_iff_of_isCompact`,
   `SymplecticForm.integrable_floerEnergyDensity_iff_of_isCompact`: for a compactly supported `C¹`
   one-form, a `C¹` map has finite energy exactly when it has finite symplectic area.
+* `SmoothTwoForm.IsNondegenerate.integrable_hamiltonianCurvature_of_eqOn`,
+  `SmoothTwoForm.IsNondegenerate.integrable_floerEnergyDensity_of_eqOn`: changing a `C¹` one-form
+  over a compact set preserves the integrability of the curvature and of the energy density.
+* `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`:
+  such a change preserves the energy plus the integrated curvature over the plane.
 * `SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_add_of_eq_zero_on`: a perturbation supported
   inside the zero region of a one-form adds its integrated curvature exactly.
 
@@ -102,6 +113,64 @@ theorem IsNondegenerate.contMDiff_hamiltonianCurvature_family (hω : ω.IsNondeg
       (g := fun p : N × (ℝ × ℝ) ↦ Kt p.1 p.2) hKs hKt)).congr fun _ ↦
     hamiltonianCurvature_def _ _ _ _ _
 
+/-- For a nondegenerate two-form on a finite-dimensional manifold, the curvature of a jointly `C¹`
+Hamiltonian one-form is jointly continuous in the domain point and the target point. -/
+theorem IsNondegenerate.continuous_hamiltonianCurvature (hω : ω.IsNondegenerate)
+    {Ks Kt : ℝ × ℝ → M → ℝ} (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt)) :
+    Continuous fun r : (ℝ × ℝ) × M ↦ ω.hamiltonianCurvature Ks Kt r.1 r.2 := by
+  -- Regard the one-form as a family which is constant in a real parameter.
+  have h {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry K)) :
+      ContMDiff ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (0 + 1)
+        (fun q : (ℝ × (ℝ × ℝ)) × M ↦ K q.1.2 q.2) := by
+    rw [zero_add]
+    exact hK.comp (contMDiff_fst.snd.prodMk contMDiff_snd)
+  exact (hω.contMDiff_hamiltonianCurvature_family (n := 0) (by simp) (Ks := fun _ : ℝ ↦ Ks)
+    (Kt := fun _ : ℝ ↦ Kt) (h hKs) (h hKt)).continuous.comp
+      (((continuous_const (y := (0 : ℝ))).prodMk continuous_fst).prodMk continuous_snd)
+
+/-- For a nondegenerate two-form on a finite-dimensional manifold and an open set `W` of pairs
+`(p, z)` of a parameter and a point of the domain, the curvature of a family of Hamiltonian
+one-forms which is `C¹` jointly at the points of `W × M` is continuous on `W × M`. -/
+theorem IsNondegenerate.continuousOn_hamiltonianCurvature_family (hω : ω.IsNondegenerate)
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W)
+    (hKs : ∀ q ∈ W, ∀ x, ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun r : (P × (ℝ × ℝ)) × M ↦ Ks r.1.1 r.1.2 r.2) (q, x))
+    (hKt : ∀ q ∈ W, ∀ x, ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun r : (P × (ℝ × ℝ)) × M ↦ Kt r.1.1 r.1.2 r.2) (q, x)) :
+    ContinuousOn (fun r : (P × (ℝ × ℝ)) × M ↦
+      ω.hamiltonianCurvature (Ks r.1.1) (Kt r.1.1) r.1.2 r.2) (W ×ˢ univ) := by
+  rintro ⟨q₀, x₀⟩ ⟨hq₀, -⟩
+  -- Multiply the family by a bump function which is `1` near `q₀` and supported in `W`. The
+  -- product is `C¹` everywhere, so its curvature is continuous, and near `q₀` this is `R_K`.
+  obtain ⟨r, hr, hrW⟩ := Metric.isOpen_iff.1 hW q₀ hq₀
+  let χ : ContDiffBump q₀ := ⟨r / 4, r / 2, by positivity, by linarith⟩
+  have hχW : tsupport χ ⊆ W := by
+    rw [χ.tsupport_eq]
+    exact (Metric.closedBall_subset_ball (show r / 2 < r by linarith)).trans hrW
+  have hcut (K : P → ℝ × ℝ → M → ℝ)
+      (hK : ∀ q ∈ W, ∀ x, ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+        (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 r.1.2 r.2) (q, x)) :
+      ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+        (fun r : (P × (ℝ × ℝ)) × M ↦ χ (r.1.1, r.1.2) * K r.1.1 r.1.2 r.2) :=
+    ContMDiffOn.contMDiff_smul_fst_of_tsupport_subset (ψ := χ)
+      (fun r hr ↦ (hK r.1 hr.1 r.2).contMDiffWithinAt) hW
+      (χ.contDiff.contMDiff.comp (contMDiff_fst.prodMk_space contMDiff_snd)).contMDiffOn hχW
+  have hc := (hω.contMDiff_hamiltonianCurvature_family (J := 𝓘(ℝ, P)) (n := 0) (by simp)
+    (Ks := fun p z x ↦ χ (p, z) * Ks p z x) (Kt := fun p z x ↦ χ (p, z) * Kt p z x)
+    (by simpa only [zero_add] using hcut Ks hKs)
+    (by simpa only [zero_add] using hcut Kt hKt)).continuous
+  refine (hc.continuousAt.congr ?_).continuousWithinAt
+  filter_upwards [continuousAt_fst.preimage_mem_nhds
+    (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self χ.rIn_pos))] with q hq
+  have hone : ∀ᶠ w in 𝓝 q.1.2, χ (q.1.1, w) = 1 :=
+    (Continuous.prodMk_right q.1.1).continuousAt.eventually
+      (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds hq) fun w hw ↦
+        χ.one_of_mem_closedBall (Metric.ball_subset_closedBall hw))
+  exact congrFun (ω.hamiltonianCurvature_congr_of_eventuallyEq
+    (hone.mono fun w hw ↦ by simp [hw]) (hone.mono fun w hw ↦ by simp [hw])) q.2
+
 /-- For a nondegenerate two-form on a finite-dimensional manifold and a Hamiltonian one-form which
 is jointly `C¹` at every point of `U × M`, for an open set `U` of the domain, the curvature
 evaluated along a map continuous on `U` is continuous on `U`. -/
@@ -111,49 +180,15 @@ theorem IsNondegenerate.continuousOn_hamiltonianCurvature_comp (hω : ω.IsNonde
     (hKt : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt) (z, x))
     {u : ℝ × ℝ → M} (hu : ContinuousOn u U) :
     ContinuousOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) U := by
-  intro z₀ hz₀
-  -- Multiply the one-form by a bump function which is `1` near `z₀` and supported in `U`. The
-  -- product is `C¹` everywhere, so its curvature is jointly continuous, and near `z₀` it has the
-  -- same curvature as the one-form.
-  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 hU z₀ hz₀
-  let χ : ContDiffBump z₀ := ⟨r / 4, r / 2, by positivity, by linarith⟩
-  have hχU : tsupport χ ⊆ U := by
-    rw [χ.tsupport_eq]
-    exact (Metric.closedBall_subset_ball (show r / 2 < r by linarith)).trans hrU
-  have hcut (K : ℝ × ℝ → M → ℝ)
-      (hK : ∀ z ∈ U, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry K) (z, x)) :
-      ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun z x ↦ χ z * K z x) := by
-    rintro ⟨z, x⟩
-    by_cases hz : z ∈ U
-    · exact ((χ.contDiff.contMDiff.comp contMDiff_fst).contMDiffAt).smul (hK z hz x)
-    · -- Off `U` the bump function vanishes near `z`.
-      have h0 : (χ : ℝ × ℝ → ℝ) =ᶠ[𝓝 z] 0 :=
-        notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hz (hχU h)
-      have hev : (uncurry fun z x ↦ χ z * K z x) =ᶠ[𝓝 (z, x)] fun _ ↦ (0 : ℝ) :=
-        ((continuous_fst.tendsto (z, x)).eventually h0).mono fun p hp ↦ by simp [uncurry, hp]
-      exact contMDiffAt_const.congr_of_eventuallyEq hev
-  have hc : Continuous fun q : (ℝ × (ℝ × ℝ)) × M ↦ ω.hamiltonianCurvature
-      (fun z x ↦ χ z * Ks z x) (fun z x ↦ χ z * Kt z x) q.1.2 q.2 :=
-    (hω.contMDiff_hamiltonianCurvature_family (J := 𝓘(ℝ, ℝ)) (n := 0) (by simp)
-      (Ks := fun _ z x ↦ χ z * Ks z x) (Kt := fun _ z x ↦ χ z * Kt z x)
-      (by simpa [Function.comp_def] using
-        (hcut Ks hKs).comp (contMDiff_fst.snd.prodMk contMDiff_snd))
-      (by simpa [Function.comp_def] using
-        (hcut Kt hKt).comp (contMDiff_fst.snd.prodMk contMDiff_snd))).continuous
-  -- On the ball where the bump function is `1` the two curvatures agree.
-  have heq : ∀ᶠ z in 𝓝 z₀, ω.hamiltonianCurvature (fun z x ↦ χ z * Ks z x)
-      (fun z x ↦ χ z * Kt z x) z (u z) = ω.hamiltonianCurvature Ks Kt z (u z) := by
-    have hball : ∀ᶠ z in 𝓝 z₀, z ∈ Metric.ball z₀ (r / 4) :=
-      Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self (by positivity))
-    filter_upwards [hball] with z hz
-    have hone : ∀ᶠ w in 𝓝 z, χ w = 1 :=
-      eventually_of_mem (Metric.isOpen_ball.mem_nhds hz) fun w hw ↦
-        χ.one_of_mem_closedBall (Metric.ball_subset_closedBall hw)
-    rw [ω.hamiltonianCurvature_congr_of_eventuallyEq (Ks' := Ks) (Kt' := Kt)
-      (hone.mono fun w hw ↦ by simp [hw]) (hone.mono fun w hw ↦ by simp [hw])]
-  exact ((hc.comp_continuousOn ((continuousOn_const.prodMk continuousOn_id).prodMk hu)
-    (f := fun z ↦ (((0 : ℝ), z), u z))) z₀ hz₀).congr_of_eventuallyEq
-    (eventually_nhdsWithin_of_eventually_nhds (heq.mono fun _ h ↦ h.symm)) heq.self_of_nhds.symm
+  have hsnd : ContMDiff ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) 1
+      fun r : (ℝ × (ℝ × ℝ)) × M ↦ (r.1.2, r.2) :=
+    contMDiff_fst.snd.prodMk contMDiff_snd
+  -- Regard the one-form as a family which does not depend on its parameter in `ℝ`.
+  exact (hω.continuousOn_hamiltonianCurvature_family (P := ℝ) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt)
+    (isOpen_univ.prod hU) (fun q hq x ↦ (hKs q.2 hq.2 x).comp (q, x) (hsnd (q, x)))
+    (fun q hq x ↦ (hKt q.2 hq.2 x).comp (q, x) (hsnd (q, x)))).comp
+      ((continuousOn_const (c := (0 : ℝ)).prodMk continuousOn_id).prodMk hu)
+      fun _ hz ↦ ⟨⟨mem_univ _, hz⟩, mem_univ _⟩
 
 /-- For a nondegenerate two-form on a finite-dimensional manifold, a jointly `C¹` family
 supported in a common compact domain set has a finite integrated curvature bound, uniform over
@@ -204,24 +239,66 @@ theorem IsNondegenerate.integrable_hamiltonianCurvature_of_isCompact (hω : ω.I
     (hD : IsCompact D) (hs : ∀ z ∉ D, Ks z = 0) (ht : ∀ z ∉ D, Kt z = 0) {u : ℝ × ℝ → M}
     (hu : ContinuousOn u D) :
     Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z) := by
-  -- The curvature is jointly continuous: regard the one-form as a family constant in a real
-  -- parameter.
-  have hc : Continuous fun q : (ℝ × (ℝ × ℝ)) × M ↦ ω.hamiltonianCurvature Ks Kt q.1.2 q.2 :=
-    (hω.contMDiff_hamiltonianCurvature_family (J := 𝓘(ℝ, ℝ)) (n := 0) (by simp)
-      (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt)
-      (by simpa [Function.comp_def] using hKs.comp (contMDiff_fst.snd.prodMk contMDiff_snd))
-      (by simpa [Function.comp_def] using hKt.comp (contMDiff_fst.snd.prodMk contMDiff_snd))
-      ).continuous
   refine IntegrableOn.integrable_of_forall_notMem_eq_zero
-    ((hc.comp_continuousOn ((continuousOn_const.prodMk continuousOn_id).prodMk hu)
-      (s := D) (f := fun z ↦ (((0 : ℝ), z), u z))).integrableOn_compact hD) fun z hz ↦ ?_
+    (((hω.continuous_hamiltonianCurvature hKs hKt).comp_continuousOn (continuousOn_id.prodMk hu)
+      (s := D) (f := fun z ↦ (z, u z))).integrableOn_compact hD) fun z hz ↦ ?_
   exact ω.hamiltonianCurvature_eq_zero_of_notMem hD.isClosed hs ht hz (u z)
+
+/-- **Changing the perturbation inside a compact region preserves integrable curvature.** Let the
+perturbation data `K = K_s ds + K_t dt` be `C¹` over an open set `U` of the domain, for a
+nondegenerate two-form on a finite-dimensional manifold, and let `D ⊆ U` be compact. If `K` agrees
+with `K'` at every point outside `D`, then along a map continuous on `U` the curvature of `K` is
+integrable over the plane as soon as that of `K'` is: over `D` it is continuous, and off `D` it is
+the curvature of `K'`. -/
+theorem IsNondegenerate.integrable_hamiltonianCurvature_of_eqOn (hω : ω.IsNondegenerate)
+    {Ks Kt Ks' Kt' : ℝ × ℝ → M → ℝ} {U D : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hKs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks) (U ×ˢ univ))
+    (hKt : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt) (U ×ˢ univ))
+    (hD : IsCompact D) (hDU : D ⊆ U) (hs : EqOn Ks Ks' Dᶜ) (ht : EqOn Kt Kt' Dᶜ)
+    {u : ℝ × ℝ → M} (hu : ContinuousOn u U)
+    (hR' : Integrable fun z ↦ ω.hamiltonianCurvature Ks' Kt' z (u z)) :
+    Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z) := by
+  have hUo := hU.prod (isOpen_univ (X := M))
+  rw [← integrableOn_univ, ← union_compl_self D]
+  refine .union (((hω.continuousOn_hamiltonianCurvature_comp hU
+    (fun z hz x ↦ hKs.contMDiffAt (hUo.mem_nhds ⟨hz, mem_univ x⟩))
+    (fun z hz x ↦ hKt.contMDiffAt (hUo.mem_nhds ⟨hz, mem_univ x⟩)) hu).mono
+      hDU).integrableOn_compact hD)
+    (hR'.integrableOn.congr_fun (fun z hz ↦ ?_) hD.measurableSet.compl)
+  have hDz := hD.isClosed.isOpen_compl.mem_nhds hz
+  exact congrFun (ω.hamiltonianCurvature_congr_of_eventuallyEq (eventually_of_mem hDz hs)
+    (eventually_of_mem hDz ht)).symm (u z)
+
+/-- **Changing the perturbation inside a compact region preserves finite energy.** Let `u` and the
+perturbation data `K' = K'_s ds + K'_t dt` be `C¹` over an open set `U` of the domain, for a
+nondegenerate two-form on a finite-dimensional manifold, and let `D ⊆ U` be compact. If `K'` agrees
+with `K` at every point outside `D` and the energy density of `u` for `K` is integrable over the
+plane, then so is the energy density of `u` for `K'`. -/
+theorem IsNondegenerate.integrable_floerEnergyDensity_of_eqOn (hω : ω.IsNondegenerate)
+    {Ks Kt Ks' Kt' : ℝ × ℝ → M → ℝ} {u : ℝ × ℝ → M} {U D : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hKs' : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks') (U ×ˢ univ))
+    (hKt' : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt') (U ×ˢ univ))
+    (hD : IsCompact D) (hDU : D ⊆ U) (hs : EqOn Ks Ks' Dᶜ) (ht : EqOn Kt Kt' Dᶜ)
+    (hE : Integrable (ω.floerEnergyDensity Ks Kt u)) :
+    Integrable (ω.floerEnergyDensity Ks' Kt' u) := by
+  have hUo := hU.prod (isOpen_univ (X := M))
+  -- Over `D` the curvature of `K'` is continuous, so the energy density of `K'` is integrable.
+  have hR' := ((hω.continuousOn_hamiltonianCurvature_comp hU
+    (fun z hz x ↦ hKs'.contMDiffAt (hUo.mem_nhds ⟨hz, mem_univ x⟩))
+    (fun z hz x ↦ hKt'.contMDiffAt (hUo.mem_nhds ⟨hz, mem_univ x⟩)) hu.continuousOn).mono
+      hDU).integrableOn_compact (μ := volume) hD
+  rw [← integrableOn_univ, ← union_compl_self D]
+  exact .union (hω.integrableOn_floerEnergyDensity hU hu hKs' hKt' hD hDU hR')
+    (hE.integrableOn.congr_fun (fun z hz ↦
+      ω.floerEnergyDensity_congr_perturbation u (hs hz) (ht hz)) hD.measurableSet.compl)
 
 /-- **Finite energy is finite area for a compactly supported perturbation.** For a nondegenerate
 two-form on a finite-dimensional manifold, a jointly `C¹` Hamiltonian one-form `K = K_s ds + K_t dt`
 supported in a compact domain set `D`, and a `C¹` map `u` of the plane, the Floer energy density
-of `u` is integrable exactly when its symplectic area density `ω(∂ₛu, ∂ₜu)` is. The two densities
-agree outside `D`, and both are integrable over it. -/
+of `u` is integrable exactly when its symplectic area density `ω(∂ₛu, ∂ₜu)` is. The area density is
+the energy density of the zero one-form, so this is a case of
+`SmoothTwoForm.IsNondegenerate.integrable_floerEnergyDensity_of_eqOn`. -/
 theorem IsNondegenerate.integrable_floerEnergyDensity_iff_of_isCompact (hω : ω.IsNondegenerate)
     {Ks Kt : ℝ × ℝ → M → ℝ} (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
     (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt)) {D : Set (ℝ × ℝ)}
@@ -231,20 +308,67 @@ theorem IsNondegenerate.integrable_floerEnergyDensity_iff_of_isCompact (hω : ω
       Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) := by
-  have hE := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
-    hKt.contMDiffOn hD (subset_univ D)
-    (hω.integrable_hamiltonianCurvature_of_isCompact hKs hKt hD hs ht
-      hu.continuous.continuousOn).integrableOn
-  have hA := ω.integrableOn_eval₂_mfderiv isOpen_univ hu.contMDiffOn hD (subset_univ D)
-    stdComplexLineReal stdComplexLineImag
-  -- Outside `D` the one-form vanishes, so the energy density is the area density.
-  have heq : EqOn (ω.floerEnergyDensity Ks Kt u)
-      (fun z ↦ (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) Dᶜ := fun z hz ↦
-    ω.floerEnergyDensity_of_eq_zero u (hs z hz) (ht z hz)
-  rw [← integrableOn_univ, ← integrableOn_univ, ← union_compl_self D, integrableOn_union,
-    integrableOn_union, integrableOn_congr_fun heq hD.isClosed.measurableSet.compl]
-  exact ⟨fun h ↦ ⟨hA, h.2⟩, fun h ↦ ⟨hE, h.2⟩⟩
+  -- The area density is the energy density of the zero one-form, which agrees with `K` off `D`.
+  have h0 : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry (0 : ℝ × ℝ → M → ℝ))
+      (univ ×ˢ univ) := contMDiffOn_const
+  have hs₀ : EqOn Ks 0 Dᶜ := hs
+  have ht₀ : EqOn Kt 0 Dᶜ := ht
+  have hA : ω.floerEnergyDensity 0 0 u = fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) :=
+    funext fun _ ↦ ω.floerEnergyDensity_of_eq_zero u rfl rfl
+  rw [← hA]
+  exact ⟨hω.integrable_floerEnergyDensity_of_eqOn isOpen_univ hu.contMDiffOn h0 h0 hD
+      (subset_univ D) hs₀ ht₀,
+    hω.integrable_floerEnergyDensity_of_eqOn isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+      hKt.contMDiffOn hD (subset_univ D) hs₀.symm ht₀.symm⟩
+
+/-- **Changing the perturbation inside a compact region, over the whole plane, for a manifold
+target.** Let `u` and two perturbation data `K = K_s ds + K_t dt` and `K' = K'_s ds + K'_t dt` be
+`C¹` over an open set `U` of the domain, for a nondegenerate two-form on a finite-dimensional
+manifold, and let `D ⊆ U` be compact. If `K` and `K'` agree at every point outside `D`, and the
+energy density and the curvature of `K` along `u` are integrable, then the energy plus the
+integrated curvature over the plane is the same for both data:
+
+`∫ E_K(u) + ∫ R_K(u) = ∫ E_{K'}(u) + ∫ R_{K'}(u)`.
+
+Both densities for `K'` are then integrable as well
+(`SmoothTwoForm.IsNondegenerate.integrable_floerEnergyDensity_of_eqOn` and
+`SmoothTwoForm.IsNondegenerate.integrable_hamiltonianCurvature_of_eqOn`). Off `D` both densities
+agree pointwise, and over `D` this is
+`SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`.
+-/
+theorem IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
+    (hω : ω.IsNondegenerate) {Ks Kt Ks' Kt' : ℝ × ℝ → M → ℝ} {u : ℝ × ℝ → M}
+    {U D : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hKs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks) (U ×ˢ univ))
+    (hKt : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt) (U ×ˢ univ))
+    (hKs' : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks') (U ×ˢ univ))
+    (hKt' : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt') (U ×ˢ univ))
+    (hD : IsCompact D) (hDU : D ⊆ U) (hs : EqOn Ks Ks' Dᶜ) (ht : EqOn Kt Kt' Dᶜ)
+    (hE : Integrable (ω.floerEnergyDensity Ks Kt u))
+    (hR : Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) :
+    (∫ z, ω.floerEnergyDensity Ks Kt u z) + ∫ z, ω.hamiltonianCurvature Ks Kt z (u z) =
+      (∫ z, ω.floerEnergyDensity Ks' Kt' u z) + ∫ z, ω.hamiltonianCurvature Ks' Kt' z (u z) := by
+  have hDc : IsOpen Dᶜ := hD.isClosed.isOpen_compl
+  have hE' := hω.integrable_floerEnergyDensity_of_eqOn hU hu hKs' hKt' hD hDU hs ht hE
+  have hR' := hω.integrable_hamiltonianCurvature_of_eqOn hU hKs' hKt' hD hDU hs.symm ht.symm
+    hu.continuousOn hR
+  -- Off `D` the data agree near every point, so the energy densities and the curvatures agree.
+  have hEc : ∫ z in Dᶜ, ω.floerEnergyDensity Ks Kt u z =
+      ∫ z in Dᶜ, ω.floerEnergyDensity Ks' Kt' u z :=
+    setIntegral_congr_fun hD.measurableSet.compl fun z hz ↦
+      ω.floerEnergyDensity_congr_perturbation u (hs hz) (ht hz)
+  have hRc : ∫ z in Dᶜ, ω.hamiltonianCurvature Ks Kt z (u z) =
+      ∫ z in Dᶜ, ω.hamiltonianCurvature Ks' Kt' z (u z) :=
+    setIntegral_congr_fun hD.measurableSet.compl fun z hz ↦ by
+      rw [ω.hamiltonianCurvature_congr_of_eventuallyEq (eventually_of_mem (hDc.mem_nhds hz) hs)
+        (eventually_of_mem (hDc.mem_nhds hz) ht)]
+  linarith [integral_add_compl hD.measurableSet hE, integral_add_compl hD.measurableSet hR,
+    integral_add_compl hD.measurableSet hE', integral_add_compl hD.measurableSet hR',
+    hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn hU hu hKs hKt hKs' hKt'
+      hD hDU (hs.mono fun _ hz ↦ hz.2) (ht.mono fun _ hz ↦ hz.2) hE.integrableOn hR.integrableOn
+      hE'.integrableOn hR'.integrableOn]
 
 omit [FiniteDimensional ℝ E] in
 /-- Adding a perturbation `δ` supported in a closed set `D`, inside an open set `U` on which the
@@ -296,12 +420,8 @@ theorem continuous_hamiltonianCurvature_family (ω : SymplecticForm V)
     (hKt : ContDiff ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦ Kt q.1.1 q.1.2 q.2)) :
     Continuous (fun q : (P × (ℝ × ℝ)) × V ↦
       ω.hamiltonianCurvature (Ks q.1.1) (Kt q.1.1) q.1.2 q.2) := by
-  have hKs' := contMDiff_prod_prod_modelWithCornersSelf_iff.2
-    (contMDiff_prod_modelWithCornersSelf_iff.2 hKs.contMDiff)
-  have hKt' := contMDiff_prod_prod_modelWithCornersSelf_iff.2
-    (contMDiff_prod_modelWithCornersSelf_iff.2 hKt.contMDiff)
-  simpa using ((isNondegenerate_constSmooth ω).contMDiff_hamiltonianCurvature_family (n := 0)
-    (by simp) (by simpa using hKs') (by simpa using hKt')).continuous
+  simpa only [univ_prod_univ, continuousOn_univ] using
+    ω.continuousOn_hamiltonianCurvature_family isOpen_univ hKs.contDiffOn hKt.contDiffOn
 
 /-- A jointly `C¹` family supported in a common compact domain set has a finite integrated
 curvature bound, uniform over compact parameter and target windows and over all maps into the

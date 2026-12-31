@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
+public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Alcove
 
@@ -44,15 +46,30 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 
 * `RootPairing.coweightAffineHom_mem_extendedAffineWeylGroup`: the extended affine Weyl group
   contains the Weyl group, acting on the coweight space.
+* `RootPairing.coweightAffineHom_mul_constVAdd_mul_mem_extendedAffineWeylGroup_iff`: for `x` and `y`
+  in the Weyl group, `x t_v y` lies in the extended affine Weyl group exactly when `v` lies in the
+  coweight lattice.
 * `RootPairing.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup`: the automorphisms
   of `P` normalize the extended affine Weyl group.
 * `RootPairing.coweightAffineHom_mul_affineCoreflection_mul_inv`: an automorphism `g` conjugates the
   affine reflection `s_{αᵢ,c}` to `s_{α_{g i},c}`.
+* `RootPairing.range_coweightAffineHom_le_normalizer_affineWeylGroup`: the automorphisms of `P`
+  normalize the affine Weyl group.
 * `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
   `RootPairing.coe_conjExtendedAffineWeylGroup_of_eq_constVAdd`: an automorphism `g` acts on
   translation parts by `g`, and carries the translation by `x` to the translation by `g x`.
+* `RootPairing.coe_conjExtendedAffineWeylGroup_neg_of_eq_mul`: `-1` carries `x t_v y`, for `x` and
+  `y` automorphisms of `P`, to `x t_{-v} y`.
+* `RootPairing.iterate_eq_conjExtendedAffineWeylGroup_pow`: the iterates of the conjugation by `g`
+  are the conjugations by the powers of `g`.
 * `RootPairing.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup`: every element of the extended
-  affine Weyl group is periodic under conjugation by an automorphism of finite order.
+  affine Weyl group is periodic under conjugation by an automorphism of finite order;
+  `RootPairing.mem_periodicPts_conjExtendedAffineWeylGroup` is the case of a finite root system,
+  where every automorphism has finite order.
+* `RootPairing.twistedNorm_apply_zero_sub_sum_mem_corootSpan`: if `σ` acts on the translation parts
+  modulo `ℤΦ^∨` as an automorphism `δ` of `P`, the translation part of the `n`-th twisted norm of
+  `w` is, modulo `ℤΦ^∨`, the sum of the translates `δⁱ (w 0)` for `i < n`. This holds in the
+  extended affine Weyl group of a root pairing over any commutative ring.
 * `RootPairing.ncard_separatingAffineRoots_coweightAffineHom`: automorphisms preserve the number of
   affine roots separating two points.
 * `RootPairing.image_coweightAffineHom_eq_of_mapsTo`: if every element of a subgroup of
@@ -60,6 +77,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 * `RootPairing.image_coweightAffineHom_fundamentalAlcove`: a based automorphism preserves the
   fundamental alcove; `RootPairing.image_coweightAffineHom_closedFundamentalAlcove` is the version
   for the closed alcove.
+* `RootPairing.Base.affineSimpleRoot_map_coweightAffineHom`: a based automorphism permutes the
+  affine simple roots.
 * `RootPairing.image_coweightAffineHom_neg_fundamentalAlcove`: a based automorphism preserves the
   opposite `-A` of the fundamental alcove.
 * `RootPairing.map_basedAut_le_normalizer_fundamentalAlcoveStabilizer`: the based automorphisms
@@ -94,6 +113,18 @@ theorem coweightAffineHom_mem_extendedAffineWeylGroup {w : P.Aut} (hw : w ∈ P.
   rw [SetLike.mem_coe, Subgroup.mem_comap, coweightAffineHom_reflection]
   exact P.toAffineEquiv_mem_extendedAffineWeylGroup (Subgroup.subset_closure ⟨i, rfl⟩)
 
+variable {P} in
+/-- **An element `x t_v y` with `x` and `y` in the Weyl group lies in the extended affine Weyl group
+exactly when its translation part `v` lies in the coweight lattice.** -/
+@[simp]
+theorem coweightAffineHom_mul_constVAdd_mul_mem_extendedAffineWeylGroup_iff
+    {x y : P.weylGroup} {v : N} :
+    P.coweightAffineHom x * AffineEquiv.constVAdd R N v * P.coweightAffineHom y ∈
+      P.extendedAffineWeylGroup ↔ v ∈ P.coweightLattice := by
+  rw [Subgroup.mul_mem_cancel_right _ (coweightAffineHom_mem_extendedAffineWeylGroup y.property),
+    Subgroup.mul_mem_cancel_left _ (coweightAffineHom_mem_extendedAffineWeylGroup x.property),
+    constVAdd_mem_extendedAffineWeylGroup_iff]
+
 /-! ### Automorphisms normalize the extended affine Weyl group -/
 
 /-- **The automorphisms of a root pairing normalize the extended affine Weyl group** `P∨ ⋊ W`:
@@ -122,6 +153,15 @@ theorem coweightAffineHom_mul_affineCoreflection_mul_inv (g : P.Aut) (i : ι) (c
   rw [mul_inv_eq_iff_eq_mul]
   ext x
   simp [affineCoreflection_apply_eq_sub, Equiv.root'_coweightEquiv_symm_apply]
+
+/-- **The automorphisms of a root pairing normalize the affine Weyl group** `Q∨ ⋊ W`, because they
+permute the reflections that generate it. -/
+theorem range_coweightAffineHom_le_normalizer_affineWeylGroup :
+    P.coweightAffineHom.range ≤ Subgroup.normalizer (P.affineWeylGroup : Set (N ≃ᵃ[R] N)) := by
+  refine P.affineWeylGroup_def ▸ Subgroup.le_normalizer_closure_iff.mpr ?_
+  rintro _ ⟨g, rfl⟩ _ ⟨⟨i, k⟩, rfl⟩
+  rw [coweightAffineHom_mul_affineCoreflection_mul_inv]
+  exact Subgroup.subset_closure ⟨(_, k), rfl⟩
 
 /-- **The action of the automorphisms of a root pairing on its extended affine Weyl group** by
 conjugation, `g • f = g f g⁻¹`, where `g` acts on the coweight space through
@@ -164,6 +204,28 @@ theorem coe_conjExtendedAffineWeylGroup_of_eq_constVAdd (g : P.Aut) {f : P.exten
     linear_coweightAffineHom]
 
 variable {P} in
+/-- **Conjugation by `-1` carries `x t_v y` to `x t_{-v} y`**, for automorphisms `x` and `y` of the
+root pairing. -/
+theorem coe_conjExtendedAffineWeylGroup_neg_of_eq_mul {f : P.extendedAffineWeylGroup} {x y : P.Aut}
+    {v : N} (hf : (f : N ≃ᵃ[R] N) =
+      P.coweightAffineHom x * AffineEquiv.constVAdd R N v * P.coweightAffineHom y) :
+    (P.conjExtendedAffineWeylGroup (Equiv.neg P) f : N ≃ᵃ[R] N) =
+      P.coweightAffineHom x * AffineEquiv.constVAdd R N (-v) * P.coweightAffineHom y := by
+  rw [coe_conjExtendedAffineWeylGroup_apply, hf, mul_inv_eq_iff_eq_mul]
+  ext z
+  simp [add_comm]
+
+variable {P} in
+/-- If `σ` is conjugation by the automorphism `g`, its `n`-th iterate is conjugation by `gⁿ`. -/
+theorem iterate_eq_conjExtendedAffineWeylGroup_pow
+    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup} {g : P.Aut}
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup g f) (n : ℕ) (f : P.extendedAffineWeylGroup) :
+    σ^[n] f = P.conjExtendedAffineWeylGroup (g ^ n) f := by
+  have h : ⇑σ = (P.conjExtendedAffineWeylGroup g • ·) :=
+    funext fun f ↦ (hσ f).trans (MulAut.smul_def _ f).symm
+  rw [h, smul_iterate_apply, ← map_pow, MulAut.smul_def]
+
+variable {P} in
 /-- If `σ` is conjugation by an automorphism `g` of finite order of the root pairing, every element
 of the extended affine Weyl group is periodic under `σ`. -/
 theorem mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
@@ -171,10 +233,50 @@ theorem mem_periodicPts_of_eq_conjExtendedAffineWeylGroup
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup g f) (f : P.extendedAffineWeylGroup) :
     f ∈ Function.periodicPts σ := by
   obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp hg
-  have hsmul : ⇑σ = (P.conjExtendedAffineWeylGroup g • ·) :=
-    funext fun f ↦ (hσ f).trans (MulAut.smul_def _ f).symm
   refine Function.mk_mem_periodicPts hn ?_
-  rw [hsmul, MulAction.isPeriodicPt_smul_iff, ← map_pow, h, map_one, one_smul]
+  rw [Function.IsPeriodicPt, Function.IsFixedPt, iterate_eq_conjExtendedAffineWeylGroup_pow hσ, h,
+    map_one, MulAut.one_apply]
+
+/-- Every element of the extended affine Weyl group of a finite root system is periodic under
+conjugation by an automorphism. -/
+theorem mem_periodicPts_conjExtendedAffineWeylGroup [Finite ι] [P.IsRootSystem] (g : P.Aut)
+    (f : P.extendedAffineWeylGroup) :
+    f ∈ Function.periodicPts (P.conjExtendedAffineWeylGroup g).toMonoidHom :=
+  have := P.finite_aut
+  P.mem_periodicPts_of_eq_conjExtendedAffineWeylGroup (isOfFinOrder_of_finite g) (fun _ ↦ rfl) f
+
+variable {P} in
+/-- **The translation part of a twisted norm.** If `σ` acts on the translation parts modulo the
+coroot lattice as `δ`, the translation part of `w · σ w ⋯ σ^(n-1) w` is, modulo the coroot lattice,
+the sum of the translates `δⁱ (w 0)` for `i < n`. The assumption holds for conjugation by `δ`, and
+for the action of Frobenius for an inner form
+(`RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`). -/
+theorem twistedNorm_apply_zero_sub_sum_mem_corootSpan
+    {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup} {δ : P.Aut}
+    (hσ : ∀ f, (σ f).val 0 - δ.coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ)
+    (w : P.extendedAffineWeylGroup) (n : ℕ) :
+    (σ.twistedNorm n w).val 0 -
+      ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[R] N) ^ i) (w.val 0) ∈
+        P.corootSpan ℤ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    set S := ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[R] N) ^ i) (w.val 0)
+    set u := (σ (σ.twistedNorm n w)).val 0
+    have hu : (σ.twistedNorm (n + 1) w).val 0 = w.val.linear u + w.val 0 := by
+      rw [MonoidHom.twistedNorm_succ, Subgroup.coe_mul, AffineEquiv.coe_mul, Function.comp_apply,
+        AffineEquiv.apply_eq_linear_add]
+    have hS : ∑ i ∈ Finset.range (n + 1), ((δ.coweightEquiv.symm : N →ₗ[R] N) ^ i) (w.val 0) =
+        δ.coweightEquiv.symm S + w.val 0 := by
+      simp [Finset.sum_range_succ', S, pow_succ']
+    have h1 := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
+      (P.mem_extendedAffineWeylGroup_iff.mp w.property).1 (x := u)
+      (P.mem_extendedAffineWeylGroup_iff.mp (σ (σ.twistedNorm n w)).property).2
+    have h2 := δ.coweightEquiv_symm_apply_mem_corootSpan ih
+    rw [hu, hS]
+    convert add_mem (add_mem h1 (hσ (σ.twistedNorm n w))) h2 using 1
+    rw [map_sub]
+    abel
 
 /-- If every element of a subgroup `H` of automorphisms maps `s` into itself, then each element of
 `H` maps `s` onto itself, since its inverse lies in `H` too. -/
@@ -232,6 +334,17 @@ private lemma coweightAffineHom_apply_mem_closedFundamentalAlcove {g : P.Aut}
   rw [mem_closedFundamentalAlcove] at hx ⊢
   simp only [coweightAffineHom_apply, Equiv.root'_coweightEquiv_symm_apply, hθ]
   exact ⟨fun i hi ↦ hx.1 _ (hsupp i hi), hx.2⟩
+
+omit [Preorder R] in
+/-- **A based automorphism `δ` permutes the affine simple roots** as it permutes the affine nodes:
+it fixes `1 - θ` and carries `αᵢ` to `α_{δ i}`. -/
+theorem Base.affineSimpleRoot_map_coweightAffineHom {δ : P.Aut} (hδ : δ ∈ b.basedAut)
+    (k : Option b.support) (x : N) :
+    b.affineSimpleRoot (k.map (b.basedAutSupportPerm ⟨δ, hδ⟩)) (P.coweightAffineHom δ x) =
+      b.affineSimpleRoot k x := by
+  rcases k with _ | i
+  · simp [Equiv.root'_coweightEquiv_symm_apply, (indexEquiv_symm_highestRoot_and_mem_support hδ).1]
+  · simp [Equiv.root'_coweightEquiv_symm_apply]
 
 /-- **A based automorphism preserves the fundamental alcove.** -/
 theorem image_coweightAffineHom_fundamentalAlcove {g : P.Aut} (hg : g ∈ b.basedAut) :

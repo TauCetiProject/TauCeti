@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Semigroups.Resolvent.Identity
 public import TauCeti.Analysis.Normed.Operator.Resolvent.LowerBound
+import TauCeti.Analysis.Semigroups.Resolvent.HalfPlane
 
 /-!
 # Dissipative operators
@@ -335,37 +336,19 @@ domain, it shows that the hypotheses of the Lumer--Phillips generation theorem a
 necessary. -/
 theorem isDissipative_generator (S : ContractionSemigroup X) :
     IsDissipative S.toStronglyContinuousSemigroup.generator := by
-  -- For `x` in the domain and `t > 0`, contractivity gives
-  -- `‖lambda x - t⁻¹ (S t x - x)‖ ≥ (lambda + t⁻¹) ‖x‖ - t⁻¹ ‖S t x‖ ≥ lambda ‖x‖`, and the left
-  -- side tends to `‖lambda x - A x‖` as `t → 0⁺`.
-  intro lambda hlambda x
-  have hx : (x : X) ∈ S.toStronglyContinuousSemigroup.domain := by
-    rw [← S.toStronglyContinuousSemigroup.generator_domain]
+  intro lambda _ x
+  let T := S.toStronglyContinuousSemigroup
+  have hx : (x : X) ∈ T.domain := by
+    rw [← T.generator_domain]
     exact x.property
-  have hlim := (S.toStronglyContinuousSemigroup.generator_tendsto ⟨(x : X), hx⟩).const_sub
-    (lambda • (x : X)) |>.norm
-  refine ge_of_tendsto hlim ?_
-  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-  have hS : ‖S.toStronglyContinuousSemigroup.realOperator t (x : X)‖ ≤ ‖(x : X)‖ :=
-    ((S.toStronglyContinuousSemigroup.realOperator t).le_opNorm _).trans
-      (by simpa using mul_le_mul_of_nonneg_right (S.contracting_real t) (norm_nonneg _))
-  have key : lambda • (x : X) - (1 / t) • (S.toStronglyContinuousSemigroup.realOperator t
-      (x : X) - (x : X)) = (lambda + 1 / t) • (x : X) -
-        (1 / t) • S.toStronglyContinuousSemigroup.realOperator t (x : X) := by
-    rw [smul_sub, add_smul]
-    abel
-  have h1 : (lambda + 1 / t) * ‖(x : X)‖ - 1 / t * ‖S.toStronglyContinuousSemigroup.realOperator
-      t (x : X)‖ ≤ ‖(lambda + 1 / t) • (x : X) -
-        (1 / t) • S.toStronglyContinuousSemigroup.realOperator t (x : X)‖ := by
-    have := norm_sub_norm_le ((lambda + 1 / t) • (x : X))
-      ((1 / t) • S.toStronglyContinuousSemigroup.realOperator t (x : X))
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
-      Real.norm_of_nonneg (by positivity)] at this
-    exact this
-  simp only [key]
-  have : 1 / t * ‖S.toStronglyContinuousSemigroup.realOperator t (x : X)‖ ≤ 1 / t * ‖(x : X)‖ :=
-    by gcongr
-  nlinarith
+  have hu (t : ℝ) (_ : 0 ≤ t) : ‖T.realOperator t (x : X)‖ ≤ ‖(x : X)‖ :=
+    ((T.realOperator t).le_opNorm _).trans
+      (mul_le_of_le_one_left (norm_nonneg _) (S.contracting_real t))
+  have hd := T.realOperator_hasDerivWithinAt_zero ⟨(x : X), hx⟩
+  have h := neg_re_mul_norm_le_norm_smul_sub (y := -T.generator x) hu
+    (T.realOperator_zero_apply x) (by rw [neg_neg]; exact hd) (-lambda)
+  rw [RCLike.re_to_real, neg_neg, neg_smul, neg_sub_neg, norm_sub_rev] at h
+  exact h
 
 /-- **The generator of a contraction semigroup is m-dissipative.** This is the full converse of
 the Lumer--Phillips theorem apart from the density of the domain (which is

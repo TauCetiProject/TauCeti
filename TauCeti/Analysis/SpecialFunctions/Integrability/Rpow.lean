@@ -21,9 +21,10 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 /-!
 # Integrability of real powers: `Lᵖ` near the origin, shifted powers, `|x| ^ p` and `|sin x| ^ p`
 
-On an interval `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` exactly when
-`-1 < s p` (`TauCeti.memLp_rpow_restrict_Ioo_iff`), the `Lᵖ` form of Mathlib's
-`intervalIntegral.integrableOn_Ioo_rpow_iff`; so `t ↦ t ^ (-a)` is in `Lᵖ` when `a p < 1`
+For `0 < c`, on `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` exactly when
+`-1 < s p` (`TauCeti.memLp_rpow_restrict_Ioo_iff`, and `TauCeti.memLp_rpow_restrict_Icc_iff` for
+`[0, c]`), the `Lᵖ` form of Mathlib's `intervalIntegral.integrableOn_Ioo_rpow_iff`; so
+`t ↦ t ^ (-a)` is in `Lᵖ` when `a p < 1`
 (`TauCeti.memLp_rpow_neg_restrict_Ioo`). For `a = 1 / 2` this shows that the derivative
 `(2 √t)⁻¹` of `t ↦ √t` is in `Lᵖ(0, c)` for `p < 2`. With `p = 2` and `c = 1`, the criterion
 shows that `t ↦ t ^ r` is in `L²(0, 1)` when `-1/2 < r` (`TauCeti.memLp_two_rpow_restrict_Ioo`).
@@ -40,7 +41,8 @@ if and only if `-1 < s`. On an upper ray `(a, ∞)`,
 At the origin, comparison with a divergent power detects nonintegrability
 (`TauCeti.not_integrableOn_Ioo_of_rpow_le_mul`). In particular, the inverse natural power
 `t ↦ t⁻¹ ^ k` has infinite integral over `(0, c)` for `1 ≤ k` and `0 < c`
-(`TauCeti.lintegral_Ioo_inv_pow_eq_top`). On the ray `(c, ∞)`, the reciprocal `(t ^ k)⁻¹`
+(`TauCeti.lintegral_Ioo_inv_pow_eq_top`, and `TauCeti.lintegral_Ioo_inv_enorm_pow_eq_top` for the
+extended norm `t ↦ ‖t‖ₑ⁻¹ ^ k`). On the ray `(c, ∞)`, the reciprocal `(t ^ k)⁻¹`
 is integrable exactly when `2 ≤ k` and `0 < c` (`TauCeti.integrableOn_Ioi_inv_pow_iff`,
 with `TauCeti.integrableOn_Ioi_inv_sq_iff` for squares). Both results use the identity
 `Real.rpow_neg_natCast_eq_inv_pow`, valid without a sign condition on the base.
@@ -80,6 +82,12 @@ theorem memLp_rpow_restrict_Ioo_iff {s c : ℝ} {p : ENNReal} (hc : 0 < c) (hp :
   rw [← integrable_norm_rpow_iff hmeas hp0 hp, ← intervalIntegral.integrableOn_Ioo_rpow_iff hc]
   refine integrableOn_congr_fun (fun t ht => ?_) measurableSet_Ioo
   rw [Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _), ← Real.rpow_mul ht.1.le]
+
+/-- For `0 < c`, the power `t ↦ t ^ s` is in `Lᵖ[0, c]` for finite `p` if and only if
+`-1 < s p`. For `p = 0` both sides hold. -/
+theorem memLp_rpow_restrict_Icc_iff {s c : ℝ} {p : ENNReal} (hc : 0 < c) (hp : p ≠ ⊤) :
+    MemLp (fun t : ℝ => t ^ s) p (volume.restrict (Icc 0 c)) ↔ -1 < s * p.toReal := by
+  rw [← restrict_Ioo_eq_restrict_Icc, memLp_rpow_restrict_Ioo_iff hc hp]
 
 /-- On `(0, b)`, the `i`-th derivative `s (s - 1) ⋯ (s - i + 1) x ^ (s - i)` of `x ^ s` lies in
 `Lᵖ` for a finite exponent `p` exactly when its coefficient vanishes or `-1 < (s - i) p`. -/
@@ -193,6 +201,21 @@ theorem lintegral_Ioo_inv_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 
   refine not_integrableOn_Ioo_of_rpow_le_mul (C := 1) hk' hc ?_ hint
   filter_upwards with t
   rw [Real.rpow_neg_natCast_eq_inv_pow, one_mul, inv_pow]
+
+/-- For `0 < a`, the weight `(a ^ k)⁻¹` in `[0, ∞]` is the power `‖a‖ₑ⁻¹ ^ k` of the inverse
+extended norm. -/
+theorem ofReal_inv_pow_mul_eq_inv_enorm_pow_mul {a : ℝ} (ha : 0 < a) (k : ℕ) (b : ℝ) :
+    ENNReal.ofReal ((a ^ k)⁻¹ * b) = ‖a‖ₑ⁻¹ ^ k * ENNReal.ofReal b := by
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
+    ENNReal.ofReal_pow ha.le, ENNReal.inv_pow, Real.eNorm_eq_ofReal ha.le]
+
+/-- On `(0, c)` with `0 < c`, the power `t ↦ ‖t‖ₑ⁻¹ ^ k` of the inverse extended norm has infinite
+integral for `1 ≤ k`. -/
+theorem lintegral_Ioo_inv_enorm_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 < c) :
+    ∫⁻ t in Ioo 0 c, ‖t‖ₑ⁻¹ ^ k = ⊤ := by
+  rw [← lintegral_Ioo_inv_pow_eq_top hk hc]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
+  simpa using (ofReal_inv_pow_mul_eq_inv_enorm_pow_mul ht.1 k 1).symm
 
 /-- The fractional part `{t} ∈ [0, 1)` weighted by `t^p` is integrable on `(a, ∞)` for `a > 0`
 and `p < -1`. -/

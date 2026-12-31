@@ -40,6 +40,8 @@ positive roots is `TauCeti.mapsTo_posRoots_of_forall_mem_support`.
   of `b` to positive roots of `b'`.
 * `RootPairing.Base.existsUnique_map_eq`: **the Weyl group acts simply transitively on the
   bases.**
+* `RootPairing.Base.natCard_height_eq_natCard_height`: the number of roots of a given height does
+  not depend on the base.
 
 ## References
 
@@ -106,31 +108,6 @@ theorem map_eq_iff_mapsTo_posRoots :
     obtain ⟨i, rfl⟩ := (P.weylGroupToPerm w).surjective j
     rw [hsupp, weylGroupToPerm_mem_support_iff_of_mapsTo_posRoots h]
 
-variable [P.IsReduced]
-
-/-- Right multiplication by the reflection in a simple root `αₖ` of `b` that `w` sends to a
-negative root of `b'` removes `αₖ` from the positive roots of `b` that `w` sends to negative roots
-of `b'`, and permutes the others by `sₖ`. -/
-private theorem setOf_isPos_not_isPos_mul_ofIdx {k : ι} (hk : k ∈ b.support)
-    (hk' : ¬ b'.IsPos (P.weylGroupToPerm w k)) :
-    {i | b.IsPos i ∧ ¬ b'.IsPos (P.weylGroupToPerm (w * RootPairing.weylGroup.ofIdx P k) i)} =
-      P.reflectionPerm k ⁻¹' ({i | b.IsPos i ∧ ¬ b'.IsPos (P.weylGroupToPerm w i)} \ {k}) := by
-  ext i
-  have hperm := reflectionPerm_mem_posRoots_diff_singleton_iff P b hk i
-  simp only [mem_sdiff, mem_posRoots, mem_singleton_iff] at hperm
-  simp only [mem_ofPred_eq, mem_preimage, mem_sdiff, mem_singleton_iff,
-    RootPairing.weylGroupToPerm_mul_ofIdx_apply]
-  refine ⟨fun ⟨hi, hi'⟩ ↦ ?_, fun ⟨⟨_, hi'⟩, hne⟩ ↦ ⟨(hperm.mp ⟨‹_›, hne⟩).1, hi'⟩⟩
-  -- The simple root `αₖ` itself is not counted after the reflection: `w (sₖ αₖ) = -(w αₖ)` is
-  -- positive for `b'`.
-  have hik : i ≠ k := by
-    rintro rfl
-    let := P.indexNeg
-    rw [← RootPairing.indexNeg_neg, P.weylGroupToPerm_neg,
-      RootPairing.Base.IsPos.neg_iff_not] at hi'
-    exact hi' hk'
-  exact ⟨⟨(hperm.mpr ⟨hi, hik⟩).1, hi'⟩, (hperm.mpr ⟨hi, hik⟩).2⟩
-
 /-- **Some Weyl-group element matches the positive roots of two bases.** -/
 theorem _root_.RootPairing.Base.exists_mapsTo_posRoots (b b' : P.Base) :
     ∃ w : P.weylGroup, MapsTo (P.weylGroupToPerm w) (posRoots P b) (posRoots P b') := by
@@ -150,10 +127,16 @@ theorem _root_.RootPairing.Base.exists_mapsTo_posRoots (b b' : P.Base) :
     by_contra! H
     exact hmaps <| mapsTo_posRoots_of_forall_mem_support P b fun i hi ↦
       (mem_posRoots P b' _).mpr (H i hi)
+  have hpos : b'.IsPos (P.weylGroupToPerm w (P.reflectionPerm k k)) := by
+    rwa [P.weylGroupToPerm_reflectionPerm_self, isPos_reflectionPerm_self_iff_mem_negRoots,
+      mem_negRoots]
+  have hcard := ncard_setOf_isPos_and_reflectionPerm_add_one
+    (p := fun i ↦ ¬ b'.IsPos (P.weylGroupToPerm w i)) hk hk' (not_not.mpr hpos)
   refine ih _ ?_ (w * RootPairing.weylGroup.ofIdx P k) rfl
-  rw [setOf_isPos_not_isPos_mul_ofIdx hk hk', ncard_preimage_of_injective_subset_range
-    (P.reflectionPerm k).injective (by simp), ← hw]
-  exact ncard_sdiff_singleton_lt_of_mem ⟨RootPairing.Base.isPos_of_mem_support hk, hk'⟩
+  simp only [RootPairing.weylGroupToPerm_mul_ofIdx_apply]
+  omega
+
+variable [P.IsReduced]
 
 /-- **At most one Weyl-group element matches the positive roots of two bases.** -/
 theorem eq_of_mapsTo_posRoots {v : P.weylGroup}
@@ -172,5 +155,12 @@ theorem _root_.RootPairing.Base.existsUnique_map_eq (b b' : P.Base) :
   simp only [map_eq_iff_mapsTo_posRoots]
   obtain ⟨w, hw⟩ := b.exists_mapsTo_posRoots b'
   exact ⟨w, hw, fun v hv ↦ eq_of_mapsTo_posRoots hv hw⟩
+
+/-- **The number of roots of height `k` does not depend on the base**, because an element of the
+Weyl group carrying one base to the other preserves heights. -/
+theorem _root_.RootPairing.Base.natCard_height_eq_natCard_height (b b' : P.Base) (k : ℤ) :
+    Nat.card {i // b.height i = k} = Nat.card {i // b'.height i = k} := by
+  obtain ⟨w, rfl, -⟩ := b.existsUnique_map_eq b'
+  exact Nat.card_congr ((w : P.Aut).indexEquiv.subtypeEquiv fun i ↦ by rw [b.height_map])
 
 end TauCeti

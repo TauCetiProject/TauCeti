@@ -52,6 +52,8 @@ commutes with every spectral projection, equivalently with every value of the Bo
 * `ContinuousLinearMap.spectralPVM_proj_eq_zero_iff`: the spectral measure has full support.
 * `ContinuousLinearMap.borelCalculus_apply_of_apply_eq_smul`: on eigenvectors the calculus acts
   by the value of the symbol at the eigenvalue.
+* `IsStarNormal.cfc_apply_of_apply_eq_smul`: if `a x = μ x` for a normal operator `a`, then
+  `cfc f a` multiplies `x` by `f μ`, for `f` continuous on the spectrum of `a`.
 * `ContinuousLinearMap.mul_spectralPVM_proj_preimage_singleton`,
   `ContinuousLinearMap.spectralPVM_proj_preimage_singleton_apply_eq_self_iff`,
   `ContinuousLinearMap.range_spectralPVM_proj_preimage_singleton`,
@@ -185,12 +187,14 @@ theorem norm_sq_borelCalculus_apply (f : BoundedBorelFunction (spectrum ℂ a)) 
     ‖a.borelCalculus f ξ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂(a.diagMeasure ξ) := by
   simpa using a.spectralPVM.norm_sq_integral_apply f ξ
 
-/-- A bound `‖f x‖ ≤ M` on the spectrum bounds the operator norm of `f(a)` by `M`. -/
+/-- A bound `‖f x‖ ≤ M` on the spectrum, with `0 ≤ M`, bounds the operator norm of `f(a)` by
+`M`. -/
 theorem norm_borelCalculus_le {f : BoundedBorelFunction (spectrum ℂ a)} {M : ℝ} (hM : 0 ≤ M)
     (hf : ∀ x, ‖f x‖ ≤ M) : ‖a.borelCalculus f‖ ≤ M :=
   a.spectralPVM.norm_integral_le hM hf
 
-/-- A bound `‖f x‖ ≤ M` on the spectrum gives `‖f(a) ξ‖ ≤ M ‖ξ‖` for every vector `ξ`. -/
+/-- A bound `‖f x‖ ≤ M` on the spectrum, with `0 ≤ M`, gives `‖f(a) ξ‖ ≤ M ‖ξ‖` for every vector
+`ξ`. -/
 theorem norm_borelCalculus_apply_le {f : BoundedBorelFunction (spectrum ℂ a)} {M : ℝ}
     (hM : 0 ≤ M) (hf : ∀ x, ‖f x‖ ≤ M) (ξ : H) : ‖a.borelCalculus f ξ‖ ≤ M * ‖ξ‖ :=
   (le_opNorm _ ξ).trans (by gcongr; exact a.norm_borelCalculus_le hM hf)
@@ -371,3 +375,14 @@ theorem mem_closure_span_spectralPVM_proj :
     (a.borelCalculus_mem_closure_span_spectralPVM_proj _)
 
 end ContinuousLinearMap
+
+/-- If `a x = μ x` for a normal operator `a` on a complex Hilbert space, then `cfc f a` multiplies
+`x` by `f μ`, for every `f` continuous on the spectrum of `a`. -/
+theorem IsStarNormal.cfc_apply_of_apply_eq_smul {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] {a : H →L[ℂ] H} (ha : IsStarNormal a) {x : H}
+    {μ : ℂ} (f : ℂ → ℂ) (hx : a x = μ • x)
+    (hf : ContinuousOn f (spectrum ℂ a) := by cfc_cont_tac) :
+    cfc f a x = f μ • x := by
+  have := ha
+  rw [← a.borelCalculus_ofContinuousMap_domRestrict f hf]
+  exact a.borelCalculus_apply_of_apply_eq_smul hx _ (fun w hw ↦ by simp [← hw])

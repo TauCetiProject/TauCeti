@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.DegreeTwo
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 
 /-!
@@ -41,6 +43,11 @@ of classes with values in `ULift ℤ` can be computed in the cohomology ring wit
 
 * `TopCat.uliftIntegralCohomologyEquiv`: classes with values in `ULift ℤ` read in unit
   coefficients.
+* `TopCat.uliftIntCohomologyIso`: cohomology with coefficients `ULift ℤ` is cohomology with
+  coefficients `ℤ`. Its inverse changes the chain coefficients and then the cochain values
+  (`TopCat.uliftIntCohomologyIso_inv`); it is natural in the space
+  (`TopCat.uliftIntCohomologyIso_naturality`) and preserves the pairing with homology
+  (`TopCat.singularKronecker_uliftIntCohomologyIso_hom`).
 
 ## Main results
 
@@ -54,6 +61,8 @@ of classes with values in `ULift ℤ` can be computed in the cohomology ring wit
 * `TopCat.uliftIntegralCohomologyEquiv_singularCup`,
   `TopCat.uliftIntegralCohomologyEquiv_homologyπ_constSingularCocycle`: reading in unit
   coefficients is multiplicative and preserves the unit.
+* `TopCat.uliftIntegralCohomologyEquiv_degreeTwoCupMultilinear_const`: the iterated cup product of
+  `r + 1` equal classes of degree two, read in unit coefficients, is the cup power.
 * `TopCat.uliftIntegralCohomologyEquiv_naturality`: reading in unit coefficients commutes with the
   maps induced by continuous maps.
 * `TopCat.singularKronecker_uliftIntegralCohomologyEquiv`: reading in unit coefficients does not
@@ -220,6 +229,24 @@ theorem uliftIntegralCohomologyEquiv_singularCup (p q n : ℕ) (h : p + q = n)
     uliftIntegralCohomologyEquiv_apply, singularCohomologyValueMap_integralCoeffIso_hom_singularCup,
     integralCohomologyEquiv_integralCup]
 
+/-- **Iterated cup products of one class, read in unit coefficients.** The iterated cup product
+`TopCat.degreeTwoCupMultilinear` of `r + 1` equal classes `c` of degree two is, read in unit
+coefficients, the cup power `cʳ⁺¹`. -/
+theorem uliftIntegralCohomologyEquiv_degreeTwoCupMultilinear_const
+    (c : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (r : ℕ) :
+    X.uliftIntegralCohomologyEquiv (2 * r + 2) (X.degreeTwoCupMultilinear r fun _ ↦ c) =
+      singularCohomologyPow (k := ℤ) (X.uliftIntegralCohomologyEquiv 2 c) (r + 1)
+        (by omega : (r + 1) * 2 = 2 * r + 2) := by
+  induction r with
+  | zero =>
+    rw [degreeTwoCupMultilinear_zero_apply]
+    exact (singularCohomologyPow_one (k := ℤ) _).symm
+  | succ r ih =>
+    have htail : Fin.tail (fun _ : Fin (r + 2) ↦ c) = fun _ ↦ c := rfl
+    rw [degreeTwoCupMultilinear_succ_apply, uliftIntegralCohomologyEquiv_singularCup, htail, ih]
+    exact singularCup_singularCohomologyPow (k := ℤ) _ (r + 1) (by omega) _
+
 /-- **Naturality of reading in unit coefficients.** `TopCat.uliftIntegralCohomologyEquiv` commutes
 with the maps induced by continuous maps. -/
 theorem uliftIntegralCohomologyEquiv_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (n : ℕ)
@@ -283,5 +310,69 @@ theorem uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff {Y : To
   · rintro ⟨c, rfl⟩
     exact ⟨Y.uliftIntegralCohomologyEquiv n c,
       (uliftIntegralCohomologyEquiv_naturality X f n c).symm⟩
+
+/-- **Cohomology with coefficients `ULift ℤ` is cohomology with coefficients `ℤ`.** Change both the
+chain coefficients and the cochain values along `TauCeti.integralCoeffIso`, as
+`TauCeti.uliftIntHomologyIso` changes the coefficients of homology. The cohomology with
+coefficients `ℤ`, unlike its reading `TopCat.uliftIntegralCohomologyEquiv` in unit coefficients,
+is taken with the `ℤ`-linear structure found by instance search, as the transition classes of
+circle bundles are. -/
+def uliftIntCohomologyIso (n : ℕ) :
+    X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n ≅
+      X.singularCohomology (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) n :=
+  (X.singularCohomologyChainCoefficientIso ℤ (ModuleCat.of ℤ ℤ) integralCoeffIso n ≪≫
+    X.singularCohomologyValueIso ℤ integralCoeffIso.symm n).symm
+
+/-- The inverse of `TopCat.uliftIntCohomologyIso` changes the chain coefficients along
+`TauCeti.integralCoeffIso` and then the cochain values along its inverse. -/
+theorem uliftIntCohomologyIso_inv (n : ℕ) :
+    (X.uliftIntCohomologyIso n).inv =
+      X.singularCohomologyChainCoefficientMap ℤ (ModuleCat.of ℤ ℤ) integralCoeffIso.hom n ≫
+        X.singularCohomologyValueMap ℤ integralCoeffIso.inv n := by
+  simp only [uliftIntCohomologyIso, Iso.symm_inv, Iso.trans_hom,
+    TopCat.singularCohomologyChainCoefficientIso_hom, TopCat.singularCohomologyValueIso_hom,
+    Iso.symm_hom]
+
+/-- **Naturality of the inverse of `TopCat.uliftIntCohomologyIso`**: changing the coefficients from
+`ℤ` to `ULift ℤ` commutes with the maps induced by continuous maps. -/
+@[reassoc]
+theorem uliftIntCohomologyIso_inv_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (n : ℕ) :
+    TopCat.singularCohomologyMap f n ≫ (X.uliftIntCohomologyIso n).inv =
+      (Y.uliftIntCohomologyIso n).inv ≫ TopCat.singularCohomologyMap f n := by
+  rw [uliftIntCohomologyIso_inv, uliftIntCohomologyIso_inv,
+    TopCat.singularCohomologyChainCoefficientMap_naturality_assoc,
+    TopCat.singularCohomologyValueMap_naturality, Category.assoc]
+
+/-- **Naturality of `TopCat.uliftIntCohomologyIso`**: changing the coefficients from `ULift ℤ` to
+`ℤ` commutes with the maps induced by continuous maps. -/
+@[reassoc]
+theorem uliftIntCohomologyIso_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (n : ℕ) :
+    TopCat.singularCohomologyMap f n ≫ (X.uliftIntCohomologyIso n).hom =
+      (Y.uliftIntCohomologyIso n).hom ≫ TopCat.singularCohomologyMap f n := by
+  rw [← cancel_epi (Y.uliftIntCohomologyIso n).inv, Iso.inv_hom_id_assoc,
+    ← uliftIntCohomologyIso_inv_naturality_assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- **Kronecker pairings through `TopCat.uliftIntCohomologyIso`**: evaluating the image of a class
+`a` with values in `ULift ℤ` on the reading of `z ∈ Hₙ(X; ULift ℤ)` in `Hₙ(X; ℤ)`
+(`TauCeti.uliftIntHomologyIso`) is evaluating `a` on `z`. -/
+theorem singularKronecker_uliftIntCohomologyIso_hom (n : ℕ)
+    (a : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n)
+    (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X) :
+    (X.singularKronecker ℤ n ((X.uliftIntCohomologyIso n).hom a)).hom
+        ((uliftIntHomologyIso X n).hom.hom z) =
+      ((X.singularKronecker ℤ n a).hom z).down := by
+  obtain ⟨b, rfl⟩ : ∃ b, (X.uliftIntCohomologyIso n).inv b = a :=
+    ⟨(X.uliftIntCohomologyIso n).hom a, Iso.hom_inv_id_apply _ a⟩
+  rw [Iso.inv_hom_id_apply, uliftIntCohomologyIso_inv, ConcreteCategory.comp_apply,
+    uliftIntHomologyIso_hom, uliftIntIso_hom_eq_integralCoeffIso_hom]
+  -- Change the cochain values back (`TopCat.singularCohomologyValueMap` unfolds to the map of
+  -- cohomology in `hv`), then the chain coefficients (`hc`).
+  have hv := singularKronecker_coefficient_naturality (k := ℤ) X integralCoeffIso.inv n
+    (X.singularCohomologyChainCoefficientMap ℤ (ModuleCat.of ℤ ℤ) integralCoeffIso.hom n b)
+  have hc := singularKronecker_singularCohomologyChainCoefficientMap X ℤ integralCoeffIso.hom n b
+  have h := congrArg (fun g ↦ (g.hom z).down) (hv.trans (congrArg (· ≫ integralCoeffIso.inv) hc))
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  exact (congrArg ULift.down (integralCoeffIso_inv_apply _)).symm.trans h.symm
 
 end TopCat

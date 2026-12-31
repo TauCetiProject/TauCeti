@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.Reflection
+public import TauCeti.Analysis.Sobolev.Cylinder.Reflection
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
@@ -19,8 +20,8 @@ map `U` onto itself and preserve `ρ`. Since `r` is the holomorphic map `w ↦ c
 derivative `-1`, it pulls Floer data `(J, K_s, K_t)` back to `(J ∘ r, -K_s ∘ r, -K_t ∘ r)`: a
 perturbation one-form `K` pulls back to `-K ∘ r`. If `u` solves the Floer equation for the data,
 then `u ∘ r` solves it for the pulled-back data
-(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_one_sub` for `c = (1, 0)`). This
-file shows that the linearized operators correspond as well.
+(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff`). This file shows
+that the linearized operators correspond as well.
 
 * The zeroth-order part of the linearized operator of the pulled-back data along `u ∘ r` is minus
   the reflected zeroth-order part, `C'(z) = -C(c - z)`
@@ -43,6 +44,17 @@ file shows that the linearized operators correspond as well.
 For the pair of pants `ℂ ∖ {0, 1}` and `c = (1, 0)`, `r` is the exchange `w ↦ 1 - w` of the two
 input punctures, which identifies the pair-of-pants product with exchanged inputs with the end of
 the input-exchange family.
+
+**The cylinder.** For `r(s, t) = (a - s, 1 - t)`, which maps the strip `ℝ × [0, 1]` onto itself, the
+same holds for the realizations `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)`
+(`TauCeti.SymplecticForm.floerSobolevOperator`): `D_{u ∘ r} = -R ∘ D_u ∘ R⁻¹`
+(`TauCeti.SymplecticForm.floerSobolevOperator_comp_const_sub`). So one is onto, or bijective,
+exactly when the other is
+(`TauCeti.SymplecticForm.surjective_floerSobolevOperator_comp_const_sub_iff`,
+`TauCeti.SymplecticForm.bijective_floerSobolevOperator_comp_const_sub_iff`), and their kernels have
+the same dimension (`TauCeti.SymplecticForm.finrank_ker_floerSobolevOperator_comp_const_sub`). For
+data and maps of period one in `t`, the point reflection `z ↦ -z` acts as `r` with `a = 0`
+(`TauCeti.SymplecticForm.floerSobolevOperator_comp_neg_eq`).
 
 ## References
 
@@ -173,5 +185,114 @@ theorem surjective_floerConformalSobolevOperator_comp_const_sub_iff (hρ : IsWei
   rw [floerConformalSobolevOperator_comp_const_sub ω c hρ hU hρc]
   simp only [coe_comp, ContinuousLinearEquiv.coe_coe, EquivLike.comp_surjective,
     EquivLike.surjective_comp]
+
+/-! ### The reflected operator on the cylinder -/
+
+section Cylinder
+
+open CylinderSobolev (W1p const_sub_mem_univ_prod_Icc_iff)
+
+variable (p : ENNReal) [Fact (1 ≤ p)] (a : ℝ)
+
+/-- **The linearized operator on the cylinder intertwines the point reflections.** For
+`r(s, t) = (a - s, 1 - t)`, the realization on `W^{1,p}(ℝ × S¹, V)` of the linearized operator of
+the pulled-back data `(J ∘ r, -K_s ∘ r, -K_t ∘ r)` along `u ∘ r`, applied to the reflection of `x`,
+is minus the reflection of the original operator applied to `x`. -/
+theorem floerSobolevOperator_comp_const_sub_reflection (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (x : W1p V p) :
+    ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+        (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z)) (CylinderSobolev.reflection V p a x) =
+      -volume.reflectLp p (a, 1) (const_sub_mem_univ_prod_Icc_iff a)
+        (ω.floerSobolevOperator p J Ks Kt u x) := by
+  set M' := ω.floerJetCoeff (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+    (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))
+  have h := jetOperator_reflectionJetLp (a, 1) (p := p) (const_sub_mem_univ_prod_Icc_iff a)
+    (M := ω.floerJetCoeff J Ks Kt u) (M' := -M') (fun z x ↦ by
+      rw [Pi.neg_apply, neg_apply, floerJetCoeff_apply, floerJetCoeff_apply,
+        floerLinearizationCoeff_comp_const_sub]
+      simp only [jetReflection_apply, map_neg, neg_apply]
+      abel) x
+  rw [jetOperator_neg, neg_apply] at h
+  simp only [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+    CylinderSobolev.coe_reflection]
+  rw [← h, neg_neg]
+
+/-- **The reflected linearized operator on the cylinder is conjugate to the original one**:
+`D_{u ∘ r} = (-R) ∘ D_u ∘ R⁻¹` for `r(s, t) = (a - s, 1 - t)`, where `R` are the point reflections
+of `Lᵖ(ℝ × S¹, V)` and of `W^{1,p}(ℝ × S¹, V)`. -/
+theorem floerSobolevOperator_comp_const_sub (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) :
+    ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+        (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z)) =
+      (((volume.reflectLp (F := V) p (a, 1)
+          (const_sub_mem_univ_prod_Icc_iff a)).toContinuousLinearEquiv.trans (.neg ℝ) :
+            _ →L[ℝ] _).comp
+        ((ω.floerSobolevOperator p J Ks Kt u).comp
+          ((CylinderSobolev.reflection V p a).symm.toContinuousLinearEquiv : _ →L[ℝ] _))) := by
+  ext1 x
+  rw [← (CylinderSobolev.reflection V p a).apply_symm_apply x,
+    floerSobolevOperator_comp_const_sub_reflection]
+  simp
+
+/-- **Regularity on the cylinder is invariant under the point reflection.** For
+`r(s, t) = (a - s, 1 - t)`, the linearized operator of the pulled-back data
+`(J ∘ r, -K_s ∘ r, -K_t ∘ r)` along `u ∘ r` is onto exactly when the original operator along `u`
+is. -/
+theorem surjective_floerSobolevOperator_comp_const_sub_iff (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) :
+    Surjective (ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+        (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))) ↔
+      Surjective (ω.floerSobolevOperator p J Ks Kt u) := by
+  rw [floerSobolevOperator_comp_const_sub]
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe, EquivLike.comp_surjective,
+    EquivLike.surjective_comp]
+
+/-- **Bijectivity on the cylinder is invariant under the point reflection.** For
+`r(s, t) = (a - s, 1 - t)`, the linearized operator of the pulled-back data
+`(J ∘ r, -K_s ∘ r, -K_t ∘ r)` along `u ∘ r` is bijective exactly when the original operator along
+`u` is. -/
+theorem bijective_floerSobolevOperator_comp_const_sub_iff (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) :
+    Bijective (ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+        (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))) ↔
+      Bijective (ω.floerSobolevOperator p J Ks Kt u) := by
+  rw [floerSobolevOperator_comp_const_sub]
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe, EquivLike.comp_bijective,
+    EquivLike.bijective_comp]
+
+/-- **The kernel on the cylinder has the same dimension after a point reflection.** For
+`r(s, t) = (a - s, 1 - t)`, the kernel of the linearized operator of the pulled-back data
+`(J ∘ r, -K_s ∘ r, -K_t ∘ r)` along `u ∘ r` has the same dimension as that of the original operator
+along `u`. -/
+theorem finrank_ker_floerSobolevOperator_comp_const_sub (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) :
+    Module.finrank ℝ (ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z))
+        (fun z ↦ -Ks ((a, 1) - z)) (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))).ker =
+      Module.finrank ℝ (ω.floerSobolevOperator p J Ks Kt u).ker := by
+  have h : (ω.floerSobolevOperator p (fun z ↦ J ((a, 1) - z)) (fun z ↦ -Ks ((a, 1) - z))
+      (fun z ↦ -Kt ((a, 1) - z)) (fun z ↦ u ((a, 1) - z))).ker =
+        (ω.floerSobolevOperator p J Ks Kt u).ker.comap
+          ((CylinderSobolev.reflection V p a).symm.toLinearEquiv : W1p V p →ₗ[ℝ] W1p V p) := by
+    ext x
+    simp [floerSobolevOperator_comp_const_sub]
+  rw [h]
+  exact ((CylinderSobolev.reflection V p a).symm.toLinearEquiv.ofSubmodule' _).finrank_eq
+
+/-- **The point reflection `z ↦ -z` of the cylinder.** For data `(J, K_s, K_t)` and a map `u`, all
+of period one in `t`, the linearized operator of the reflected data `(J(-z), -K_s(-z), -K_t(-z))`
+along `z ↦ u(-z)` is that of the data pulled back by `r(s, t) = (-s, 1 - t)`, to which the
+statements above about `r` apply. -/
+theorem floerSobolevOperator_comp_neg_eq {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {u : ℝ × ℝ → V} (hJ : ∀ s t, J (s, t + 1) = J (s, t)) (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t))
+    (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t)) (hu : ∀ s t, u (s, t + 1) = u (s, t)) :
+    ω.floerSobolevOperator p (fun z ↦ J (-z)) (fun z ↦ -Ks (-z)) (fun z ↦ -Kt (-z))
+        (fun z ↦ u (-z)) =
+      ω.floerSobolevOperator p (fun z ↦ J ((0, 1) - z)) (fun z ↦ -Ks ((0, 1) - z))
+        (fun z ↦ -Kt ((0, 1) - z)) (fun z ↦ u ((0, 1) - z)) := by
+  -- `(0, 1) - z` is `-z` translated by one period in `t`.
+  have hz (z : ℝ × ℝ) : (0, 1) - z = ((-z).1, (-z).2 + 1) := by ext <;> simp [sub_eq_neg_add]
+  simp only [hz, hJ, hKs, hKt, hu, Prod.mk.eta]
+
+end Cylinder
 
 end TauCeti.SymplecticForm

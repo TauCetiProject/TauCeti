@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
@@ -14,10 +15,12 @@ import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Group
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
@@ -60,6 +63,10 @@ This is the form of an Euler product in `[0, ∞]`.
 A family of finite terms bounded outside a finite set of indices by a family with finite sum has
 finite sum. This is the comparison test for eventual majorants of tail probabilities.
 
+If sets `S u` converge pointwise to `S₀` inside a set on which a family has a finite sum, then its
+sums over `S u` converge to its sum over `S₀`. This is the version in `ℝ≥0∞` of
+`Summable.tendsto_tsum_subtype`.
+
 If a sequence decays as `aₖ₊₁ ≤ q (aₖ + bₖ)` and `q M < 1`, then summing against the
 weights `Mᵏ` absorbs the sequence into the left side:
 `∑ₖ Mᵏ aₖ ≤ (1 - q M)⁻¹ (a₀ + q M ∑ₖ Mᵏ bₖ)`. This is how a decay of level sets becomes an `Lᵖ`
@@ -77,17 +84,25 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
 closed interval counts every integer at most twice.
 
+A product of copies of one factor `p` in `ℝ≥0∞` always converges and is monotone in `p`, and over
+an infinite type it vanishes when `p < 1`.
+
 A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so for `0 ≤ p` the `p`-th power
 sum of the distances from a real family that is not bounded above to one that is bounded above is
-infinite.
+infinite. For the same reason a finite sum of natural numbers is a natural number.
 
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
+* `ENNReal.tsum_ofReal_ne_top_iff`: a nonnegative real family is summable exactly when the
+  `ℝ≥0∞` sum of its terms is finite.
 * `ENNReal.tsum_sub_add_sub_ne_top`, `ENNReal.toReal_tsum_sub_add_sub`: the `ℓ¹` distance of two
   families written in `ℝ≥0∞` with truncated differences, and read in `ℝ`.
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
   sum.
+* `ENNReal.tendsto_tsum_subtype_of_ne_top`: sums over sets which converge pointwise inside a set
+  with finite sum converge.
+* `ENNReal.exists_tsum_eq_natCast`: a finite sum of natural numbers is a natural number.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
 * `ENNReal.tsum_ite_eq_div` factors a common divisor out of a sum omitting one index.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
@@ -120,6 +135,7 @@ infinite.
   over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
+* `ENNReal.tsum_le_add_of_add_le`: if `xₙ + uₙ₊₂ ≤ uₙ` for every `n`, then `∑ₙ xₙ ≤ u₀ + u₁`.
 * `ENNReal.add_tsum_sub_eq_of_antitone`: the decrements of an antitone sequence `b : ℕ → ℝ≥0∞`,
   together with its limit `L`, add up to `b 0`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
@@ -129,6 +145,11 @@ infinite.
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
 * `ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal`: the Cauchy product formula.
+* `ENNReal.prod_tsum_eq_tsum_sum_piAntidiag`, `ENNReal.tsum_pow_eq_tsum_sum_piAntidiag`: the
+  Cauchy product of finitely many series, and the power of a single series, grouped by the total
+  degree `n = ∑ i, m i` of the multi-indices `m`.
+* `ENNReal.multipliable_const`, `ENNReal.monotone_tprod_const`,
+  `ENNReal.tprod_const_eq_zero_of_lt_one`: products of a constant factor.
 * `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
   representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
 * `TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`: `∑' i, edist (f i) (g i) ^ p = ∞` for `0 ≤ p`
@@ -171,6 +192,13 @@ theorem ENNReal.summable_and_tsum_le_of_tsum_ofReal_le {α : Type*} {g : α → 
   simp only [ENNReal.toReal_ofReal (hg _)] at hs
   exact ⟨hs.summable, hs.tsum_eq ▸ ENNReal.toReal_le_of_le_ofReal hB h⟩
 
+/-- A family of nonnegative reals has finite `ℝ≥0∞` sum `∑' x, ofReal (g x)` exactly when it is
+summable. -/
+theorem ENNReal.tsum_ofReal_ne_top_iff {α : Type*} {g : α → ℝ} (hg : ∀ x, 0 ≤ g x) :
+    ∑' x, ENNReal.ofReal (g x) ≠ ∞ ↔ Summable g := by
+  refine ⟨fun h ↦ ?_, Summable.tsum_ofReal_ne_top⟩
+  simpa only [ENNReal.toReal_ofReal (hg _)] using ENNReal.summable_toReal h
+
 /-- Every tail of a divergent series of finite nonnegative terms has a nonzero term. -/
 theorem ENNReal.exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞)
     (hf : ∀ i, f i ≠ ∞)
@@ -211,6 +239,39 @@ theorem Filter.EventuallyLE.ennreal_tsum_lt_top {ι : Type*} {f b : ι → ℝ�
       rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
       exact ENNReal.toReal_mono (_root_.ne_top_of_tsum_ne_top hb.ne i) hi
   simpa only [ENNReal.ofReal_toReal (hf _)] using hs.tsum_ofReal_lt_top
+
+/-- **Dominated convergence for `ℝ≥0∞`-valued sums over a varying set.** If each index is eventually
+in `S u` exactly when it is in `S₀`, and `S u` is eventually contained in a set on which `φ` has a
+finite sum, then the sums of `φ` over `S u` tend to its sum over `S₀`. -/
+theorem ENNReal.tendsto_tsum_subtype_of_ne_top {α ι : Type*} {l : Filter α} {S : α → Set ι}
+    {S₀ B : Set ι} {φ : ι → ℝ≥0∞} (hφ : ∑' s : B, φ s ≠ ∞)
+    (hS : ∀ s, ∀ᶠ u in l, s ∈ S u ↔ s ∈ S₀) (hB : ∀ᶠ u in l, S u ⊆ B) :
+    Tendsto (fun u ↦ ∑' s : S u, φ s) l (𝓝 (∑' s : S₀, φ s)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hS₀ : S₀ ⊆ B := fun s hs ↦ by
+    obtain ⟨u, hu, huB⟩ := ((hS s).and hB).exists
+    exact huB (hu.2 hs)
+  have key {A : Set ι} (hA : A ⊆ B) :
+      ENNReal.ofReal (∑' s : A, (φ s).toReal) = ∑' s : A, φ s := by
+    have hA' : ∑' s : A, φ s ≠ ∞ := ne_top_of_le_ne_top hφ (tsum_mono_subtype φ hA)
+    rw [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hA'), ENNReal.ofReal_toReal hA']
+  rw [← key hS₀]
+  refine Tendsto.congr' (hB.mono fun u hu ↦ key hu) (ENNReal.tendsto_ofReal ?_)
+  exact (ENNReal.summable_toReal hφ).tendsto_tsum_subtype (φ := fun s ↦ (φ s).toReal) hS hB
+
+/-- The sum of a family of natural numbers in `ℝ≥0∞` is a natural number if it is finite. -/
+theorem ENNReal.exists_tsum_eq_natCast {ι : Type*} {a : ι → ℝ≥0∞} (ha : ∀ i, ∃ n : ℕ, a i = n)
+    (hfin : ∑' i, a i ≠ ∞) : ∃ n : ℕ, ∑' i, a i = n := by
+  choose n hn using ha
+  -- Only finitely many terms are at least one, and the others vanish.
+  have hs := ENNReal.finite_const_le_of_tsum_ne_top hfin one_ne_zero
+  refine ⟨∑ i ∈ hs.toFinset, n i, ?_⟩
+  rw [tsum_eq_sum (s := hs.toFinset) fun i hi ↦ ?_, Nat.cast_sum]
+  · exact Finset.sum_congr rfl fun i _ ↦ hn i
+  · have hi' : a i < 1 := by simpa using hi
+    rw [hn, Nat.cast_lt_one] at hi'
+    rw [hn, hi', Nat.cast_zero]
 
 /-- Summing the indicator of a set with value one counts its elements. -/
 theorem ENNReal.tsum_indicator_one {β : Type*} (s : Set β) :
@@ -669,6 +730,25 @@ theorem ENNReal.tsum_pow_mul_le_of_le_mul_add {a b : ℕ → ℝ≥0∞} {q M : 
     _ = a 0 + q * M * ∑' k, M ^ k * b k + q * M * ∑ k ∈ Finset.range (K + 1), M ^ k * a k := by
         ring
 
+/-- **Two interleaved telescoping sums.** If `x n + u (n + 2) ≤ u n` for every `n`, then
+`∑ₙ xₙ ≤ u₀ + u₁`. -/
+theorem ENNReal.tsum_le_add_of_add_le {x u : ℕ → ℝ≥0∞} (h : ∀ n, x n + u (n + 2) ≤ u n) :
+    ∑' n, x n ≤ u 0 + u 1 := by
+  -- The even and the odd terms each telescope.
+  have hpart (j : ℕ) : ∑' k, x (2 * k + j) ≤ u j := by
+    refine ENNReal.tsum_le_of_sum_range_le fun K ↦ ?_
+    have hK : ∑ k ∈ Finset.range K, x (2 * k + j) + u (2 * K + j) ≤ u j := by
+      induction K with
+      | zero => simp
+      | succ K ih =>
+        have hstep := h (2 * K + j)
+        rw [show 2 * K + j + 2 = 2 * (K + 1) + j by ring] at hstep
+        rw [Finset.sum_range_succ, add_assoc]
+        exact (add_le_add le_rfl hstep).trans ih
+    exact le_self_add.trans hK
+  rw [← tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable]
+  exact add_le_add (by simpa using hpart 0) (hpart 1)
+
 /-- **Telescoping series.** If `b : ℕ → ℝ≥0∞` is antitone and tends to `L`, then `L` together with
 the decrements `b k - b (k + 1)` adds up to `b 0`. No term needs to be finite. -/
 theorem ENNReal.add_tsum_sub_eq_of_antitone {b : ℕ → ℝ≥0∞} (hb : Antitone b) {L : ℝ≥0∞}
@@ -741,6 +821,52 @@ theorem ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal {A : Type*} [AddMonoid A]
   simp_rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left]
   rw [← tsum_prod (f := fun i j ↦ f i * g j)]
   exact CompleteLattice.summable.hasSum.sum_antidiagonal.tsum_eq.symm
+
+/-- **The Cauchy product of finitely many series** in `ℝ≥0∞`:
+`∏ i, ∑' k, f i k` is the sum over `n` of the finite sums of `∏ i, f i (m i)` over the
+multi-indices `m` of total degree `n`. -/
+theorem ENNReal.prod_tsum_eq_tsum_sum_piAntidiag {ι μ : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommMonoid μ] [Finset.HasAntidiagonal μ] [DecidableEq μ] (f : ι → μ → ℝ≥0∞) :
+    ∏ i, ∑' k, f i k = ∑' n, ∑ m ∈ (Finset.univ : Finset ι).piAntidiag n, ∏ i, f i (m i) := by
+  rw [ENNReal.prod_tsum, ← (Finset.sigmaPiAntidiagUnivEquiv ι μ).tsum_eq, tsum_sigma']
+  refine tsum_congr fun n ↦ ?_
+  simp only [Finset.sigmaPiAntidiagUnivEquiv_apply]
+  exact Finset.tsum_subtype _ fun m : ι → μ ↦ ∏ i, f i (m i)
+
+/-- The `d`-th power of a series in `ℝ≥0∞`, grouped by total degree. -/
+theorem ENNReal.tsum_pow_eq_tsum_sum_piAntidiag {μ : Type*} [AddCommMonoid μ]
+    [Finset.HasAntidiagonal μ] [DecidableEq μ] (f : μ → ℝ≥0∞) (d : ℕ) :
+    (∑' k, f k) ^ d = ∑' n, ∑ m ∈ (Finset.univ : Finset (Fin d)).piAntidiag n, ∏ i, f (m i) := by
+  simpa using ENNReal.prod_tsum_eq_tsum_sum_piAntidiag fun _ : Fin d ↦ f
+
+/-! ### Products of a constant factor -/
+
+namespace ENNReal
+
+variable {ι : Type*}
+
+/-- In `ℝ≥0∞` every product of copies of one factor converges: to the infimum of the finite
+products when the factor is at most one, and to their supremum when it is at least one. -/
+theorem multipliable_const (p : ℝ≥0∞) : Multipliable fun _ : ι ↦ p := by
+  rcases le_total p 1 with hp | hp
+  · exact ENNReal.multipliable_of_le_one fun _ ↦ hp
+  · exact ⟨_, tendsto_atTop_iSup (Finset.prod_mono_set_of_one_le fun _ ↦ hp)⟩
+
+/-- The product of copies of one factor in `ℝ≥0∞` is monotone in the factor. -/
+theorem monotone_tprod_const : Monotone fun p : ℝ≥0∞ ↦ ∏' _ : ι, p :=
+  fun p q hpq ↦ hasProd_le (fun _ ↦ hpq) (multipliable_const p).hasProd
+    (multipliable_const q).hasProd
+
+/-- Over an infinite type, the product of copies of `p < 1` vanishes. -/
+theorem tprod_const_eq_zero_of_lt_one [Infinite ι] {p : ℝ≥0∞} (hp : p < 1) :
+    ∏' _ : ι, p = 0 := by
+  rw [ENNReal.tprod_eq_iInf_prod fun _ ↦ hp.le]
+  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hp)
+    fun n ↦ ?_) bot_le
+  obtain ⟨s, -, hs⟩ := (Set.infinite_univ (α := ι)).exists_subset_card_eq n
+  exact iInf_le_of_le s (by simp [hs])
+
+end ENNReal
 
 namespace TauCeti
 

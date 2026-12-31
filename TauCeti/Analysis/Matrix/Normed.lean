@@ -38,7 +38,8 @@ complete. Its completeness instance is activated by `Matrix.Norms.Operator`, alo
 Hence the invertible matrices over a complete normed ring, not necessarily commutative, are open
 and carry the subspace topology for the entrywise topology.
 Similarly, the entrywise sup norm makes finite matrices over a proper space a proper space; this
-instance is activated by `Matrix.Norms.Elementwise`, alongside the norm.
+instance is activated by `Matrix.Norms.Elementwise`, alongside the norm. So is completeness of
+finite matrices with complete entries for the uniformity of that norm.
 
 Over a seminormed ring, a family of matrices whose entries are bounded along a filter, multiplied
 on either side by a family tending to `0`, tends to `0`. This is entrywise the corresponding
@@ -59,6 +60,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.linftyOpTopologicalSpace_eq`: that topology is the entrywise topology on matrices.
 * `Matrix.linftyOpContinuousStar`: conjugate transposition is continuous for that topology.
 * `Matrix.linftyOpCompleteSpace`: completeness for the operator uniformity, scoped with the norm.
+* `Matrix.elementwiseCompleteSpace`: completeness for the uniformity of the entrywise sup norm,
+  scoped with the norm.
 * `Matrix.instIsOpenUnitsOfCompleteSpace`: square matrices over a complete normed ring have open
   units, for the entrywise topology.
 * `Matrix.isUnit_continuousMap_iff_forall_isUnit`: a square matrix of continuous functions with
@@ -70,6 +73,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
 * `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
   products, with a factor given by the inner dimension.
+* `Matrix.norm_map_le_mul_norm`: if `0 ≤ c` and `‖f x‖ ≤ c * ‖x‖` for all `x`, then
+  `‖A.map f‖ ≤ c * ‖A‖` in the entrywise norm.
 * `Matrix.norm_adjugate_fin_two`, `Matrix.norm_inv_fin_two_of_det_eq_one`: adjugation and
   determinant-one inversion preserve the entrywise norm in dimension two. For this height on
   integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
@@ -93,8 +98,10 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
   entrywise bounded family times a family tending to `0`, in either order, tends to `0`.
 * `Matrix.isTopologicallyNilpotent_of_norm_mulVec_le`: a square matrix contracting the maximum
   norm on vectors has powers tending to `0`.
-* `Matrix.isBigO_inv_apply_of_tendsto_one`, `Matrix.isBigO_inv_sub_one_apply_of_tendsto_one`:
-  entrywise control of the inverses of matrices tending to the identity.
+* `Matrix.isBigO_inv_apply_of_tendsto_one`, `Matrix.isBigO_inv_mul_sub_one_apply_of_tendsto_one`,
+  `Matrix.isBigO_inv_sub_one_apply_of_tendsto_one`: entrywise control of the inverses of matrices
+  tending to the identity, with entries in a normed commutative ring with summable geometric
+  series, such as a normed field or a commutative Banach algebra.
 -/
 
 public section
@@ -133,6 +140,14 @@ theorem norm_mul_le_two_mul_norm {R m n : Type*} [NonUnitalSeminormedRing R]
     [Fintype m] [Fintype n] (A : Matrix m (Fin 2) R) (B : Matrix (Fin 2) n R) :
     ‖A * B‖ ≤ 2 * ‖A‖ * ‖B‖ := by
   simpa using norm_mul_le_card_mul_norm A B
+
+/-- A map that multiplies norms by at most `c ≥ 0` does so for the entrywise norm of matrices. -/
+theorem norm_map_le_mul_norm {α β m n : Type*} [SeminormedAddCommGroup α]
+    [SeminormedAddCommGroup β] [Fintype m] [Fintype n] (A : Matrix m n α) (f : α → β) {c : ℝ}
+    (hc : 0 ≤ c) (hf : ∀ a, ‖f a‖ ≤ c * ‖a‖) : ‖A.map f‖ ≤ c * ‖A‖ := by
+  refine (norm_le_iff (by positivity)).2 fun i j ↦ (hf (A i j)).trans ?_
+  gcongr
+  exact norm_apply_le_norm A
 
 /-- The adjugate of a two-by-two matrix has the same entrywise norm as the original matrix. -/
 theorem norm_adjugate_fin_two {R : Type*} [SeminormedCommRing R]
@@ -276,6 +291,20 @@ namespace Norms.Operator
 attribute [scoped instance] Matrix.linftyOpCompleteSpace
 end Norms.Operator
 
+/-- Finite matrices over a complete seminormed additive group are complete for the uniformity of
+the entrywise sup norm. That uniformity is definitionally the product uniformity on `p → q → R`,
+but it is not syntactically Mathlib's uniformity on matrices, so instance search does not find
+Mathlib's completeness instance for the latter. -/
+protected theorem elementwiseCompleteSpace {R p q : Type*} [SeminormedAddCommGroup R]
+    [CompleteSpace R] [Fintype p] [Fintype q] :
+    @CompleteSpace (Matrix p q R)
+      (Matrix.seminormedAddCommGroup (m := p) (n := q) (α := R)).toUniformSpace :=
+  inferInstanceAs (CompleteSpace (p → q → R))
+
+namespace Norms.Elementwise
+attribute [scoped instance] Matrix.elementwiseCompleteSpace
+end Norms.Elementwise
+
 /-- Over a complete normed ring, not necessarily commutative, the invertible matrices are open in
 the space of all matrices, and `GL n A` has the subspace topology, for the entrywise topology. -/
 instance instIsOpenUnitsOfCompleteSpace {n : Type*} [Fintype n] [DecidableEq n] {A : Type*}
@@ -294,8 +323,7 @@ theorem isUnit_continuousMap_iff_forall_isUnit {X n A : Type*} [TopologicalSpace
   · simpa only [RingHom.mapMatrix_apply] using
       h.map (FunLike.evalRingHom (β := fun _ ↦ A) C(X, A) x).mapMatrix
   -- The inverse matrices depend continuously on the point.
-  have hM : Continuous fun x ↦ M.map (FunLike.evalRingHom _ x) :=
-    continuous_matrix fun i j ↦ by simpa using (M i j).continuous
+  have hM := M.continuous_map_evalRingHom
   have hinv : Continuous fun x ↦ (↑(h x).unit⁻¹ : Matrix n n A) := by
     -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`).
     have hval : Topology.IsEmbedding (Units.val : GL n A → Matrix n n A) :=
@@ -459,32 +487,41 @@ section Inverse
 
 open Asymptotics Filter Topology
 
-variable {α n 𝕜 : Type*} [Fintype n] [DecidableEq n] [NormedField 𝕜] {L : Filter α}
-  {g : α → Matrix n n 𝕜}
+variable {α n R : Type*} [Fintype n] [DecidableEq n] [NormedCommRing R] [HasSummableGeomSeries R]
+  {L : Filter α} {g : α → Matrix n n R}
 
 /-- Square matrices tending to the identity along a filter have inverses with entries bounded
 along it. -/
 theorem isBigO_inv_apply_of_tendsto_one (hg : Tendsto g L (𝓝 1)) (k l : n) :
     (fun x ↦ (g x)⁻¹ k l) =O[L] fun _ ↦ (1 : ℝ) := by
+  have hc : ContinuousAt Ring.inverse (1 : Matrix n n R).det := by
+    simpa using NormedRing.inverse_continuousAt (1 : Rˣ)
   have hinv : Tendsto (fun x ↦ (g x)⁻¹) L (𝓝 1) := by
-    simpa [Function.comp_def] using
-      ((continuousAt_id (x := (1 : Matrix n n 𝕜))).matrix_inv (by simp)).tendsto.comp hg
+    simpa [Function.comp_def] using (continuousAt_matrix_inv _ hc).tendsto.comp hg
   exact (((continuous_apply_apply k l).tendsto _).comp hinv).isBigO_one ℝ
+
+/-- If square matrices `g` tend to the identity along a filter and `h - g = O(a)` entrywise, then
+`g⁻¹ h - 1 = g⁻¹ (h - g) = O(a)` entrywise. -/
+theorem isBigO_inv_mul_sub_one_apply_of_tendsto_one {F : Type*} [SeminormedAddCommGroup F]
+    {a : α → F} {h : α → Matrix n n R} (hg : Tendsto g L (𝓝 1))
+    (hhg : ∀ i j, (fun x ↦ (h x - g x) i j) =O[L] a) (k l : n) :
+    (fun x ↦ ((g x)⁻¹ * h x - 1) k l) =O[L] a := by
+  have hsum : (fun x ↦ ∑ m, (g x)⁻¹ k m * (h x - g x) m l) =O[L] a :=
+    IsBigO.fun_sum fun m _ ↦ ((isBigO_inv_apply_of_tendsto_one hg k m).mul
+      (hhg m l).norm_right).trans_le fun x ↦ by simp
+  refine hsum.congr' ?_ .rfl
+  have hdet : Tendsto (fun x ↦ (g x).det) L (𝓝 1) := by
+    simpa [Function.comp_def] using ((continuous_id.matrix_det).tendsto 1).comp hg
+  filter_upwards [hdet.eventually (Units.isOpen.mem_nhds isUnit_one)] with x hx
+  rw [← Matrix.mul_apply, Matrix.mul_sub, Matrix.nonsing_inv_mul _ hx]
 
 /-- If square matrices `g` tend to the identity along a filter and `g - 1 = O(a)` entrywise, then
 `g⁻¹ - 1 = -g⁻¹ (g - 1) = O(a)` entrywise. -/
 theorem isBigO_inv_sub_one_apply_of_tendsto_one {F : Type*} [SeminormedAddCommGroup F]
     {a : α → F} (hg : Tendsto g L (𝓝 1)) (hga : ∀ i j, (fun x ↦ (g x - 1) i j) =O[L] a) (k l : n) :
     (fun x ↦ ((g x)⁻¹ - 1) k l) =O[L] a := by
-  have hsum : (fun x ↦ -∑ m, (g x)⁻¹ k m * (g x - 1) m l) =O[L] a :=
-    (IsBigO.fun_sum fun m _ ↦ ((isBigO_inv_apply_of_tendsto_one hg k m).mul
-      (hga m l).norm_right).trans_le fun x ↦ by simp).neg_left
-  refine hsum.congr' ?_ .rfl
-  filter_upwards [hg.eventually_matrix_det_ne_zero (by simp)] with x hx
-  have h : (g x)⁻¹ * (g x - 1) = 1 - (g x)⁻¹ := by
-    simp [Matrix.mul_sub, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hx)]
-  rw [← Matrix.mul_apply, h]
-  simp
+  simpa using isBigO_inv_mul_sub_one_apply_of_tendsto_one (h := fun _ ↦ 1) hg
+    (fun i j ↦ by simpa [← neg_sub (g _)] using (hga i j).neg_left) k l
 
 end Inverse
 

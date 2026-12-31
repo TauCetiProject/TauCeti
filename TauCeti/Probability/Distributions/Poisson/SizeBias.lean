@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.Weighted
 import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.SizeBias
 
 /-!
 # Size biasing the Poisson distribution
@@ -15,13 +16,18 @@ import TauCeti.Probability.Distributions.Poisson.Basic
 Weighting a Poisson law by the count gives its successor pushforward multiplied by the rate.
 Consequently, at positive rate its normalized size-biased law is the law of one plus the original
 count. At rate zero the total weight vanishes, so the normalized weighted measure is zero.
+In terms of test functions, for a Poisson count `W` of positive rate `r`, the identity
+`E[W f(W)] = r E[f(Y)]` holds for all bounded `f` exactly when `Y` has the law of `W + 1`
+(`ProbabilityTheory.HasLaw.hasLaw_map_succ_poissonMeasure_iff_forall_bounded`).
 
 The statements use the native natural-number carrier and `Measure.weighted`; no separate
 size-biased probability structure is needed. The unnormalized identity also describes integration
 of count-weighted observables, including at rate zero.
 
 Pointwise, the identity is the recurrence `(n + 1) Po(r){n + 1} = r Po(r){n}` of the Poisson
-masses. This recurrence characterizes the Poisson law among probability measures on `ℕ`.
+masses. This recurrence characterizes the Poisson law among probability measures on `ℕ`. It
+makes the masses log-concave, `Po(r){a} Po(r){b + 1} ≤ Po(r){a + 1} Po(r){b}` for `a ≤ b`, and
+summed over `{0, …, m}` it gives `∑_{j ≤ m} (r - j) Po(r){j} = r Po(r){m}`.
 Evaluated on a set `s`, the identity reads `∫_s n dPo(r) = r Po(r)(s - 1)`; comparing the count with
 a constant on `s` gives `r Po(r)(s - 1) ≤ k Po(r)(s)` when `s` lies below `k` and
 `k Po(r)(s) ≤ r Po(r)(s - 1)` when it lies above. These inequalities fix the signs in the
@@ -50,6 +56,34 @@ theorem add_one_mul_poissonMeasure_real_singleton_add_one (r : ℝ≥0) (n : ℕ
     Nat.cast_mul, pow_succ]
   push_cast
   field_simp
+
+/-- The Poisson masses are log-concave: `Po(r){a} Po(r){b + 1} ≤ Po(r){a + 1} Po(r){b}` for
+`a ≤ b`. -/
+theorem poissonMeasure_real_singleton_mul_le (r : ℝ≥0) {a b : ℕ} (hab : a ≤ b) :
+    Po(r).real {a} * Po(r).real {b + 1} ≤ Po(r).real {a + 1} * Po(r).real {b} := by
+  have ha := add_one_mul_poissonMeasure_real_singleton_add_one r a
+  have hb := add_one_mul_poissonMeasure_real_singleton_add_one r b
+  have hrab : 0 ≤ (r : ℝ) * Po(r).real {a} * Po(r).real {b} := by positivity
+  have hab' : (a : ℝ) ≤ b := Nat.cast_le.2 hab
+  refine le_of_mul_le_mul_left ?_ (by positivity : 0 < ((a : ℝ) + 1) * ((b : ℝ) + 1))
+  calc ((a : ℝ) + 1) * ((b : ℝ) + 1) * (Po(r).real {a} * Po(r).real {b + 1})
+      = ((a : ℝ) + 1) * Po(r).real {a} * (((b : ℝ) + 1) * Po(r).real {b + 1}) := by ring
+    _ = ((a : ℝ) + 1) * Po(r).real {a} * (r * Po(r).real {b}) := by rw [hb]
+    _ ≤ ((b : ℝ) + 1) * Po(r).real {b} * (r * Po(r).real {a}) := by nlinarith
+    _ = ((b : ℝ) + 1) * Po(r).real {b} * (((a : ℝ) + 1) * Po(r).real {a + 1}) := by rw [ha]
+    _ = ((a : ℝ) + 1) * ((b : ℝ) + 1) * (Po(r).real {a + 1} * Po(r).real {b}) := by ring
+
+/-- The recurrence summed over `{0, …, m}`, a truncated first moment identity:
+`∑_{j ≤ m} (r - j) Po(r){j} = r Po(r){m}`. -/
+theorem sum_range_sub_mul_poissonMeasure_real (r : ℝ≥0) (m : ℕ) :
+    ∑ j ∈ Finset.range (m + 1), ((r : ℝ) - j) * Po(r).real {j} = r * Po(r).real {m} := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih]
+    have h := add_one_mul_poissonMeasure_real_singleton_add_one r m
+    push_cast
+    linarith
 
 /-- The recurrence `(k + 1) μ{k + 1} = r μ{k}` characterizes the Poisson law among
 probability measures on `ℕ`, including at rate zero. -/
@@ -97,6 +131,17 @@ theorem withDensity_natCast_poissonMeasure (r : ℝ≥0) :
     simpa only [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ (n + 1 : ℕ)),
       ENNReal.ofReal_mul r.coe_nonneg, ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal]
       using congrArg ENNReal.ofReal hmass
+
+/-- **The size-bias identity of the Poisson law** in integral form, for every function on `ℕ`:
+`E[N f(N)] = r E[f(N + 1)]` for `N` Poisson of rate `r` and `f` with values in a real normed
+space. If `n ↦ f (n + 1)` is not integrable then both sides are `0`. -/
+theorem integral_natCast_smul_poissonMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (r : ℝ≥0) (f : ℕ → E) :
+    ∫ n, (n : ℝ) • f n ∂poissonMeasure r = (r : ℝ) • ∫ n, f (n + 1) ∂poissonMeasure r := by
+  have h := congrArg (fun ν : Measure ℕ ↦ ∫ k, f k ∂ν) (withDensity_natCast_poissonMeasure r)
+  rw [integral_withDensity_eq_integral_toReal_smul (by fun_prop) (by simp),
+    integral_smul_measure, integral_map (by fun_prop) .of_discrete] at h
+  simpa using h
 
 /-- The count weight of a set under a Poisson law is the rate times the mass of its preimage under
 `Nat.succ`: `∑_{n ∈ s} n Po(r){n} = r Po(r)(s - 1)`. -/
@@ -169,5 +214,18 @@ theorem succ_poissonMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {
       ((poissonMeasure r).weighted (fun n : ℕ ↦ (n : ℝ≥0))) P := by
   rw [TauCeti.Probability.weighted_poissonMeasure, ite_eq_right hr]
   exact (hasLaw_map (by fun_prop : Measurable Nat.succ).aemeasurable).comp hX
+
+/-- **The size-bias identity of a Poisson count.** For a Poisson count `W` with rate `r ≠ 0`, a
+variable `Y` has the law of `W + 1` exactly when `E[W f(W)] = r E[f(Y)]` for every bounded
+`f : ℕ → ℝ`. -/
+theorem hasLaw_map_succ_poissonMeasure_iff_forall_bounded {Ω Ω' : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] {P : Measure Ω} {P' : Measure Ω'} {W : Ω → ℕ} {Y : Ω' → ℕ} {r : ℝ≥0}
+    (hW : HasLaw W (poissonMeasure r) P) (hr : r ≠ 0) :
+    HasLaw Y ((poissonMeasure r).map Nat.succ) P' ↔ ∀ f : ℕ → ℝ, (∃ C, ∀ k, |f k| ≤ C) →
+      ∫ ω, (W ω : ℝ) * f (W ω) ∂P = r * ∫ ω, f (Y ω) ∂P' := by
+  have hmean := hW.integral_natCast_poissonMeasure
+  have h := TauCeti.Probability.hasLaw_weighted_natCast_iff_forall_bounded (P' := P') (Y := Y)
+    (hmean.trans_ne (NNReal.coe_ne_zero.2 hr))
+  rwa [hW.map_eq, TauCeti.Probability.weighted_poissonMeasure, ite_eq_right hr, hmean] at h
 
 end ProbabilityTheory.HasLaw

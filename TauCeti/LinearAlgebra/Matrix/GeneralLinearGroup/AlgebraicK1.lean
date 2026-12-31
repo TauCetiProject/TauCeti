@@ -52,6 +52,8 @@ product of the classes of the matrices `(u, 1)` and `(1, v)`.
   `K₁(A)` of its image in `GL_∞(A)` through any enumeration of the index type.
 * `TauCeti.AlgebraicK1.mkOfFintype_reindexGL`,
   `TauCeti.AlgebraicK1.mkOfFintype_mul_mul_inv`: invariance under relabelling and conjugation.
+* `TauCeti.AlgebraicK1.map_eq_map_of_eq_conj`: ring homomorphisms conjugate by a unit of the target
+  induce the same map of `K₁`.
 * `TauCeti.AlgebraicK1.mkOfFintype_fromBlocksGL`: the block sum formula
   `[diag(u, v)] = [u] + [v]`.
 * `TauCeti.AlgebraicK1.elementarySubgroup_le_ker_mkOfFintype`: elementary matrices have trivial
@@ -217,6 +219,21 @@ theorem map_mkOfFintype {B : Type*} [Ring B] (f : A →+* B) (u : GL ι A) :
   congr 1
   ext : 1
   simp [Matrix.submatrix_map]
+
+/-- **Conjugate ring homomorphisms induce the same map of `K₁`**: if `g a = b (f a) b⁻¹` for a unit
+`b` of the target, then `f` and `g` agree on algebraic `K₁`, since they send an invertible matrix
+to matrices conjugate by the scalar matrix `b`. -/
+theorem map_eq_map_of_eq_conj {B : Type*} [Ring B] {f g : A →+* B} (b : Bˣ)
+    (h : ∀ a, g a = b * f a * (b⁻¹ : Bˣ)) : map g = map f := by
+  ext n u
+  have hu : Units.map (g.mapMatrix (m := Fin n)).toMonoidHom u =
+      GeneralLinearGroup.scalar (Fin n) b * Units.map (f.mapMatrix (m := Fin n)).toMonoidHom u *
+        (GeneralLinearGroup.scalar (Fin n) b)⁻¹ := by
+    rw [← map_inv]
+    ext i j
+    simp [h, GeneralLinearGroup.scalar]
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, map_mk, map_mk, hu, map_mul, map_mul, map_inv,
+    mul_inv_cancel_comm]
 
 /-! ## Elementary matrices and triangular matrices -/
 

@@ -20,6 +20,16 @@ The canonical map from `A ⊗[R] Hom_R(M,N)` to `Hom_A(A ⊗[R] M, A ⊗[R] N)` 
 no finiteness condition is needed on `N` or on the commutative value algebra `A`.
 This comparison allows a scalar-extended Hom representation to act on scalar-extended vectors.
 
+The `A`-linear extension `A ⊗[R] M → N` of a surjective `R`-linear map from `M` to an `A`-module
+`N` is surjective (`LinearMap.liftBaseChange_surjective`). For `R → A → B` and a `B`-module `N`, it
+is the restriction to `A ⊗[R] M` of the `B`-linear extension
+(`LinearMap.liftBaseChange_rTensor_algebraLinearMap`). For the identity of `N` it describes the map
+`P ⊗[A] (A ⊗[R] N) ≃ P ⊗[R] N → P ⊗[B] N`
+(`TensorProduct.AlgebraTensorModule.mapOfCompatibleSMul_cancelBaseChange_tmul`).
+
+If the composites of linear maps in two sets `s` and `t` lie in `u`, the same holds for the spans
+over `A` of their extensions of scalars (`LinearMap.comp_mem_span_image_baseChangeHom`).
+
 When the coefficient algebra is faithfully flat, extension of scalars is injective on linear
 maps (`LinearMap.baseChange_injective`). Faithful flatness therefore permits checking equality of
 linear maps after extension of scalars; in particular only the identity extends to the identity
@@ -69,7 +79,60 @@ theorem tensorProduct_distribBaseChange_symm_tmul
               simp [TensorProduct.smul_tmul', Algebra.smul_def, mul_comm, mul_left_comm,
                 mul_assoc]
 
+variable (A) in
+/-- The `A`-linear extension `A ⊗[R] M → N` of a surjective `R`-linear map `M → N` is surjective. -/
+theorem liftBaseChange_surjective [Module A N] [IsScalarTower R A N] {l : M →ₗ[R] N}
+    (hl : Function.Surjective l) : Function.Surjective (l.liftBaseChange A) := fun n ↦ by
+  obtain ⟨m, rfl⟩ := hl n
+  exact ⟨1 ⊗ₜ m, liftBaseChange_one_tmul A l m⟩
+
+/-- For algebras `R → A → B`, the `B`-linear extension `B ⊗[R] M → N` of an `R`-linear map
+`l : M → N` into a `B`-module restricts to the `A`-linear extension along `A ⊗[R] M → B ⊗[R] M`. -/
+theorem liftBaseChange_rTensor_algebraLinearMap (B : Type*) [CommSemiring B] [Algebra R B]
+    [Algebra A B] [IsScalarTower R A B] [Module A N] [Module B N] [IsScalarTower R A N]
+    [IsScalarTower R B N] [IsScalarTower A B N] (l : M →ₗ[R] N) (x : A ⊗[R] M) :
+    l.liftBaseChange B
+        (TensorProduct.AlgebraTensorModule.rTensor R M (Algebra.linearMap A B) x) =
+      l.liftBaseChange A x := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m => simp
+
+/-- If every composite `f ∘ g` with `f ∈ s` and `g ∈ t` lies in `u`, the same holds for the spans
+over an algebra `A` of the extensions of scalars of the maps in `s`, `t` and `u`. -/
+theorem comp_mem_span_image_baseChangeHom {P : Type*} [AddCommMonoid P] [Module R P]
+    {s : Set (N →ₗ[R] P)} {t : Set (M →ₗ[R] N)} {u : Set (M →ₗ[R] P)}
+    (h : ∀ f ∈ s, ∀ g ∈ t, f ∘ₗ g ∈ u) {f : A ⊗[R] N →ₗ[A] A ⊗[R] P}
+    (hf : f ∈ Submodule.span A (baseChangeHom R A N P '' s)) {g : A ⊗[R] M →ₗ[A] A ⊗[R] N}
+    (hg : g ∈ Submodule.span A (baseChangeHom R A M N '' t)) :
+    f ∘ₗ g ∈ Submodule.span A (baseChangeHom R A M P '' u) := by
+  refine BilinMap.apply_apply_mem_of_mem_span _ _ _
+    (llcomp A (A ⊗[R] M) (A ⊗[R] N) (A ⊗[R] P)) ?_ f g hf hg
+  rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
+  exact Submodule.subset_span ⟨f ∘ₗ g, h f hf g hg, baseChange_comp ..⟩
+
 end LinearMap
+
+namespace TensorProduct.AlgebraTensorModule
+
+/-- Let `N` and `P` be modules over `R`-algebras `A → B`. Under the maps
+`P ⊗[A] (A ⊗[R] N) ≃ P ⊗[R] N → P ⊗[B] N`, the element `p ⊗ (a ⊗ n)` goes to `p ⊗ a n`. -/
+@[simp]
+theorem mapOfCompatibleSMul_cancelBaseChange_tmul {R A B N P : Type*} [CommSemiring R]
+    [CommSemiring A] [CommSemiring B] [Algebra R A] [Algebra R B] [Algebra A B]
+    [AddCommMonoid N] [Module R N] [Module A N] [Module B N] [IsScalarTower R A N]
+    [IsScalarTower R B N] [IsScalarTower A B N] [AddCommMonoid P] [Module R P] [Module A P]
+    [Module B P] [IsScalarTower R A P] [IsScalarTower R B P] [IsScalarTower A B P] (p : P)
+    (y : A ⊗[R] N) :
+    mapOfCompatibleSMul B R B P N (cancelBaseChange R A A P N (p ⊗ₜ y)) =
+      p ⊗ₜ (LinearMap.id : N →ₗ[R] N).liftBaseChange A y := by
+  induction y with
+  | add y y' hy hy' => simp only [tmul_add, map_add, hy, hy']
+  | tmul a n =>
+    rw [cancelBaseChange_tmul, mapOfCompatibleSMul_tmul, LinearMap.liftBaseChange_tmul,
+      LinearMap.id_apply, ← algebraMap_smul B a p, ← algebraMap_smul B a n, smul_tmul]
+
+end TensorProduct.AlgebraTensorModule
 
 public section
 

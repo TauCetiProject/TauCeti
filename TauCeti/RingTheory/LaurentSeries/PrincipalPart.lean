@@ -38,6 +38,8 @@ of `GL_ι` are those complementary to `P_0(R)^ι`.
 * `TauCeti.LaurentSeries.isCompl_lattice_principalPartSubmodule`: `U_a(V)` and `P_a(V)` are
   complements.
 * `TauCeti.LaurentSeries.mul_mem_principalPartSubmodule`: `P_a P_b ⊆ P_{a + b - 1}`.
+* `TauCeti.LaurentSeries.map_mulRight_single_one_principalPartSubmodule`: multiplication by `Xⁿ`
+  carries `P_a` onto `P_{a + n}`.
 * `TauCeti.LaurentSeries.mulVec_mem_piPrincipalPartSubmodule`: a matrix with entries in
   `P_{a + 1}(R)` sends `P_b(R)^ι` into `P_{a + b}(R)^κ`.
 -/
@@ -105,11 +107,6 @@ section Complement
 
 variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
 
-/-- Subtracting from a series its truncation below `a` leaves a series in `U_a(V)`. -/
-theorem sub_truncLT_mem_lattice (a : ℤ) (f : HahnSeries ℤ V) :
-    f - truncLT a f ∈ lattice R V a :=
-  mem_lattice_iff.mpr fun n hn ↦ by rw [coeff_sub, coeff_truncLT_of_lt hn, sub_self]
-
 /-- The lattice `U_a(V)` and the series `P_a(V)` with terms below `a` are complements. -/
 theorem isCompl_lattice_principalPartSubmodule (a : ℤ) :
     IsCompl (lattice R V a) (principalPartSubmodule R V a) := by
@@ -122,19 +119,19 @@ end Complement
 
 section Ring
 
-variable {R : Type*} [Semiring R]
+variable {k R : Type*} [Semiring k] [Semiring R] [Module k R]
 
 /-- The constant `1` has no terms of positive exponent. -/
 theorem one_mem_principalPartSubmodule {a : ℤ} (ha : 0 < a) :
-    (1 : R⸨X⸩) ∈ principalPartSubmodule R R a := by
+    (1 : R⸨X⸩) ∈ principalPartSubmodule k R a := by
   rw [← single_zero_one]
   exact single_mem_principalPartSubmodule_iff.mpr (Or.inr ha)
 
 /-- The submodules of series with terms below `a` and below `b` multiply as
 `P_a P_b ⊆ P_{a + b - 1}`. -/
 theorem mul_mem_principalPartSubmodule {a b : ℤ} {f g : R⸨X⸩}
-    (hf : f ∈ principalPartSubmodule R R a) (hg : g ∈ principalPartSubmodule R R b) :
-    f * g ∈ principalPartSubmodule R R (a + b - 1) := by
+    (hf : f ∈ principalPartSubmodule k R a) (hg : g ∈ principalPartSubmodule k R b) :
+    f * g ∈ principalPartSubmodule k R (a + b - 1) := by
   refine mem_principalPartSubmodule_iff.mpr fun n hn ↦ ?_
   rw [coeff_mul]
   refine Finset.sum_eq_zero fun ij hij ↦ ?_
@@ -143,10 +140,28 @@ theorem mul_mem_principalPartSubmodule {a b : ℤ} {f g : R⸨X⸩}
   · exact absurd (coeff_eq_zero_of_mem_principalPartSubmodule hg (by omega)) hj
   · exact absurd (coeff_eq_zero_of_mem_principalPartSubmodule hf h) hi
 
+/-- Multiplication by `Xⁿ` shifts the exponents by `n`. -/
+@[simp]
+theorem mul_single_one_mem_principalPartSubmodule_iff {a n : ℤ} {f : R⸨X⸩} :
+    f * single n 1 ∈ principalPartSubmodule k R a ↔ f ∈ principalPartSubmodule k R (a - n) := by
+  rw [mem_principalPartSubmodule_iff, mem_principalPartSubmodule_iff,
+    ← (Equiv.addRight n).forall_congr_right]
+  simp [coeff_mul_single_add]
+
+/-- Multiplication by `Xⁿ` carries `P_a` onto `P_{a + n}`. -/
+@[simp]
+theorem map_mulRight_single_one_principalPartSubmodule {k R : Type*} [CommSemiring k] [Semiring R]
+    [Algebra k R] (a n : ℤ) :
+    (principalPartSubmodule k R a).map (LinearMap.mulRight k (single n (1 : R))) =
+      principalPartSubmodule k R (a + n) := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun f hf ↦ ?_) fun f hf ↦
+    ⟨f * single (-n) 1, by simpa using hf, by simp [mul_assoc]⟩
+  simpa using hf
+
 /-- A ring homomorphism of coefficients preserves the series with terms below `a`. -/
-theorem mapRingHom_mem_principalPartSubmodule {S : Type*} [Semiring S] (f : R →+* S) {a : ℤ}
-    {x : R⸨X⸩} (hx : x ∈ principalPartSubmodule R R a) :
-    mapRingHom f x ∈ principalPartSubmodule S S a :=
+theorem mapRingHom_mem_principalPartSubmodule {l S : Type*} [Semiring l] [Semiring S] [Module l S]
+    (f : R →+* S) {a : ℤ} {x : R⸨X⸩} (hx : x ∈ principalPartSubmodule k R a) :
+    mapRingHom f x ∈ principalPartSubmodule l S a :=
   mem_principalPartSubmodule_iff.mpr fun n hn ↦ by
     rw [coeff_mapRingHom, coeff_eq_zero_of_mem_principalPartSubmodule hx hn, map_zero]
 

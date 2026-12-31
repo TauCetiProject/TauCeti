@@ -7,8 +7,10 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -38,6 +40,11 @@ form a subcomodule of the ambient representation.
   scalar extension of a submodule, in terms of the coaction of `m`.
 * `TauCeti.Subcomodule.endOfPoint_mapsTo_baseChange`: every algebra-valued point preserves
   the scalar extension of a subcomodule.
+* `Submodule.endOfPoint_one_tmul_mem_span_image`: for a comodule over a scalar extension
+  `A ⊗[R] C`, a point that takes values in a subalgebra `B` on `C` sends `1 ⊗ m` into the `B`-span
+  of an `R`-submodule `W` if the restricted coaction of `m` comes from `W ⊗[R] C`.
+* `TauCeti.Subcomodule.mapsTo_endOfPoint_span_image`: such a point preserves the `B`-span of every
+  `C`-subcomodule.
 * `TauCeti.Subcomodule.lid_rTensor_endOfPoint_mem`: contracting the action of an
   algebra-valued point against a linear functional preserves every subcomodule.
 
@@ -141,18 +148,61 @@ theorem endOfPoint_mapsTo_baseChange (N : Subcomodule R C M) (g : C →ₐ[R] A)
 algebra preserves every subcomodule. -/
 theorem lid_rTensor_endOfPoint_mem (N : Subcomodule R C M) (g : C →ₐ[R] A) (ψ : A →ₗ[R] R)
     {m : M} (hm : m ∈ N) :
-    TensorProduct.lid R M (LinearMap.rTensor M ψ (Comodule.endOfPoint M g (1 ⊗ₜ m))) ∈ N := by
-  have key (x : M ⊗[R] C) :
-      TensorProduct.lid R M (LinearMap.rTensor M ψ
-        (TensorProduct.comm R M A (LinearMap.lTensor M g.toLinearMap x))) =
-      TensorProduct.rid R M (LinearMap.lTensor M (ψ ∘ₗ g.toLinearMap) x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul p h => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [Comodule.endOfPoint_tmul, one_smul, key]
-  exact N.rid_lTensor_coact_mem _ hm
+    TensorProduct.lid R M (LinearMap.rTensor M ψ (Comodule.endOfPoint M g (1 ⊗ₜ m))) ∈ N :=
+  N.toSubmodule.lid_rTensor_mem_of_mem_baseChange ψ (N.endOfPoint_tmul_mem_baseChange g 1 hm)
 
 end Preservation
+
+section RestrictScalars
+
+variable {R A C M L : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [Semiring C] [Algebra R C] [Coalgebra R C]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M] [Comodule A (A ⊗[R] C) M]
+  [CommSemiring L] [Algebra A L] [Algebra R L]
+
+/-- Let `M` be a comodule over `A ⊗[R] C`, and `y` a point of `A ⊗[R] C` with values in a
+commutative `A`-algebra `L`, whose values on `C` lie in an `R`-subalgebra `B` of `L`. If the
+restricted coaction of `m` comes from `W ⊗[R] C` for an `R`-submodule `W` of `M`, then `y` sends
+`1 ⊗ m` into the `B`-span of the elements `1 ⊗ w` with `w ∈ W`. -/
+theorem _root_.Submodule.endOfPoint_one_tmul_mem_span_image (W : Submodule R M)
+    (B : Subalgebra R L) {y : A ⊗[R] C →ₐ[A] L} (hy : ∀ c : C, y (1 ⊗ₜ[R] c) ∈ B) {m : M}
+    (hm : Comodule.restrictScalarsCoact (R := R) (A := A) (C := C) m ∈
+      LinearMap.range (W.subtype.rTensor C)) :
+    Comodule.endOfPoint M y (1 ⊗ₜ[A] m) ∈
+      Submodule.span B (TensorProduct.mk A L M 1 '' W) := by
+  obtain ⟨t, ht⟩ := hm
+  rw [Comodule.restrictScalarsCoact_apply, ← LinearEquiv.symm_apply_eq] at ht
+  rw [Comodule.endOfPoint_tmul, one_smul, ← ht]
+  clear ht
+  induction t with
+  | add s t hs ht => simpa only [map_add] using add_mem hs ht
+  | tmul w c =>
+    have hw : (1 : L) ⊗ₜ[A] (w : M) ∈ Submodule.span B (TensorProduct.mk A L M 1 '' W) :=
+      Submodule.subset_span ⟨w, w.property, rfl⟩
+    simpa [Subalgebra.smul_def, TensorProduct.smul_tmul'] using
+      Submodule.smul_mem _ (⟨_, hy c⟩ : B) hw
+
+/-- Let `M` be a comodule over `A ⊗[R] C`, and `y` a point of `A ⊗[R] C` with values in a
+commutative `A`-algebra `L`, whose values on `C` lie in an `R`-subalgebra `B` of `L`. If `N` is a
+`C`-subcomodule of `M`, the action of `y` on `L ⊗[A] M` preserves the `B`-span of the elements
+`1 ⊗ n` with `n ∈ N`. -/
+theorem mapsTo_endOfPoint_span_image
+    (N : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Subcomodule R C M)
+    (B : Subalgebra R L) {y : A ⊗[R] C →ₐ[A] L} (hy : ∀ c : C, y (1 ⊗ₜ[R] c) ∈ B) :
+    Set.MapsTo (Comodule.endOfPoint M y) (Submodule.span B (TensorProduct.mk A L M 1 '' N))
+      (Submodule.span B (TensorProduct.mk A L M 1 '' N)) := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+  suffices h : Submodule.span B (TensorProduct.mk A L M 1 '' N) ≤
+      (Submodule.span B (TensorProduct.mk A L M 1 '' N)).comap
+        ((Comodule.endOfPoint M y).restrictScalars B) from h
+  rw [Submodule.span_le]
+  rintro _ ⟨m, hm, rfl⟩
+  have h := N.coact_mem hm
+  rw [Comodule.restrictScalars_coact, ← toSubmodule_carrier, ← LinearMap.rTensor_def] at h
+  rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply, ← coe_toSubmodule]
+  exact N.toSubmodule.endOfPoint_one_tmul_mem_span_image B hy h
+
+end RestrictScalars
 
 variable {k : Type u} {C : Type v} {M : Type w} {K : Type x}
 variable [Field k] [CommRing C] [Algebra k C] [Coalgebra k C]

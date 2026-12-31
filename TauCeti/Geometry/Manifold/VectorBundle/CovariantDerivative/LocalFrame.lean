@@ -61,11 +61,18 @@ they give the classical coordinate formula for `∇ σ` along a frame direction.
   formula for an arbitrary covariant derivative.
 * `CovariantDerivative.ContMDiffCovariantDerivative.of_le`: on a `C^(n+1)` finite-rank real
   vector bundle over a finite-dimensional Hausdorff smooth manifold, a `C^n` connection is
-  `C^m` for `m ≤ n ≤ ∞`. `CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff`
-  gives the continuously differentiable case for a smooth connection on a smooth bundle.
+  `C^m` for `m ≤ n ≤ ∞`, and
+  `CovariantDerivative.ContMDiffCovariantDerivative.of_le_of_contMDiffVectorBundle` is the case of a
+  smooth bundle. `CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff`
+  gives the continuously differentiable case for a smooth connection on a smooth bundle, and
+  `CovariantDerivative.ContMDiffCovariantDerivative.one_of_one_le` that for a `C^n` connection on
+  a smooth bundle, `1 ≤ n ≤ ∞`. Instances supply the case `m = 0` for `C¹` and for smooth
+  connections.
 * `TauCeti.Manifold.covariantDerivative_eq_of_localFrame_eq`: two covariant derivatives which
   agree on the frame sections at a point agree at that point on every section differentiable
   there.
+* `TauCeti.Manifold.snd_covariantDerivative_eq_mvfderiv_of_parallel`: at a point where the frame
+  sections are parallel, a covariant derivative differentiates the coordinates of a section.
 * `TauCeti.Manifold.christoffelForm`: the Christoffel form of a covariant derivative in a local
   frame, with `TauCeti.Manifold.christoffelForm_apply` computing it,
   `TauCeti.Manifold.covariantDerivative_eq_add_christoffelForm` expressing the covariant
@@ -75,7 +82,8 @@ they give the classical coordinate formula for `∇ σ` along a frame direction.
   form transported to a continuous bilinear map on the model spaces (for a general vector bundle
   and for the tangent bundle), with `TauCeti.Manifold.bundleChristoffelMap_apply`,
   `TauCeti.Manifold.christoffelMap_apply`, `TauCeti.Manifold.contMDiffOn_bundleChristoffelMap`,
-  `CovariantDerivative.contMDiffOn_bundleChristoffelMap`, and
+  `CovariantDerivative.contMDiffOn_bundleChristoffelMap`,
+  `CovariantDerivative.continuousOn_bundleChristoffelMap` for a continuous connection, and
   `TauCeti.Manifold.contMDiffOn_christoffelMap`, and `TauCeti.Manifold.christoffelMap_congr`.
 * `TauCeti.Manifold.covariantDerivative_symm_eq_christoffelForm`,
   `TauCeti.Manifold.covariantDerivative_symm_apply_symm_bundle`, and
@@ -433,6 +441,41 @@ theorem christoffelForm_apply (hcov : IsCovariantDerivativeOn F cov e.baseSet)
   rw [covariantDerivative_eq_add_christoffelForm b hcov hx hext, hv] at h
   exact add_right_injective _ h
 
+/-- In a trivialization, the coordinate of `∇_v σ` is the derivative of the coordinates of `σ`
+plus the coordinate of the Christoffel form evaluated on `σ x` and `v`. -/
+theorem snd_covariantDerivative_eq_mvfderiv_add_christoffelForm
+    (hcov : IsCovariantDerivativeOn F cov e.baseSet) (hx : x ∈ e.baseSet)
+    (hσ : MDiffAt (T% σ) x) (v : TangentSpace I x) :
+    (e ⟨x, cov σ x v⟩).2 = mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x v +
+      (e ⟨x, christoffelForm b hcov x (σ x) v⟩).2 := by
+  -- `mvfderiv` has values in `F`, `mfderiv` in the definitionally equal tangent space of `F`.
+  have hg : HasMFDerivAt I 𝓘(𝕜, F) (fun y ↦ (e ⟨y, σ y⟩).2) x
+      (mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x) :=
+    ((e.mdifferentiableAt_section_iff I σ hx).1 hσ).hasMFDerivAt
+  have hcoeff (i : ι) : (fun y ↦ e.localFrameCoeff I b i y (σ y)) =ᶠ[𝓝 x]
+      fun y ↦ b.coord i (e ⟨y, σ y⟩).2 := by
+    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
+    rw [e.localFrameCoeff_eq_coeff (b := b) (s := σ) hy, Basis.coord_apply]
+  simp only [← e.continuousLinearMapAt_apply_of_mem 𝕜 hx]
+  rw [covariantDerivative_eq_add_christoffelForm b hcov hx hσ, add_apply, map_add,
+    frameCovariantDerivative_eq_symmL_comp b hg hcoeff, ContinuousLinearMap.comp_apply,
+    e.continuousLinearMapAt_symmL hx]
+
+omit [Fintype ι] [FiniteDimensional 𝕜 F] in
+/-- A covariant derivative over the base set of a trivialization, for which the frame sections are
+parallel at a point, is there the derivative of the coordinates: the coordinate of `∇_v σ` is the
+derivative along `v` of the coordinate of `σ`. -/
+theorem snd_covariantDerivative_eq_mvfderiv_of_parallel [Finite ι]
+    (hcov : IsCovariantDerivativeOn F cov e.baseSet) (hx : x ∈ e.baseSet)
+    (hσ : MDiffAt (T% σ) x) (hframe : ∀ i, cov (e.localFrame b i) x = 0)
+    (v : TangentSpace I x) :
+    (e ⟨x, cov σ x v⟩).2 = mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x v := by
+  have : Fintype ι := Fintype.ofFinite ι
+  have : FiniteDimensional 𝕜 F := Module.Finite.of_basis b
+  rw [snd_covariantDerivative_eq_mvfderiv_add_christoffelForm b hcov hx hσ,
+    christoffelForm_apply b hcov hx, ← e.continuousLinearMapAt_apply_of_mem 𝕜 hx]
+  simp [hframe]
+
 /-- **Christoffel forms of two connections differ by their difference tensor.** In the same local
 frame, the Christoffel forms of two covariant derivatives differ by
 `CovariantDerivative.difference`. -/
@@ -568,30 +611,14 @@ theorem covariantDerivative_symm_comp_apply_symm_bundle
     {g : M → F} (hg : MDifferentiableAt I 𝓘(𝕜, F) g x) (u : E) :
     cov (fun y ↦ e.symm y (g y)) x (eT.symm x u) =
       e.symm x (mvfderiv I g x (eT.symm x u) + bundleChristoffelMap b eT hcov x (g x) u) := by
-  have hread : ∀ᶠ y in 𝓝 x, (e ⟨y, e.symm y (g y)⟩).2 = g y :=
+  have hread : (fun y ↦ (e ⟨y, e.symm y (g y)⟩).2) =ᶠ[𝓝 x] g :=
     e.snd_apply_symm_eventuallyEq hx g
   have hσ : MDiffAt (T% (fun y ↦ e.symm y (g y))) x :=
     (e.mdifferentiableAt_section_iff I _ hx).2 (hg.congr_of_eventuallyEq hread)
-  have hcoeff (i : ι) :
-      (fun y ↦ e.localFrameCoeff I b i y (e.symm y (g y))) =ᶠ[𝓝 x] fun y ↦ b.coord i (g y) := by
-    filter_upwards [hread, e.open_baseSet.mem_nhds hx] with y hy hyb
-    simp [e.localFrameCoeff_eq_coeff (I := I) (b := b) (s := fun y ↦ e.symm y (g y)) hyb, hy]
-  -- `frameCovariantDerivative_eq_symmL_comp` takes the derivative with codomain `F`, which is
-  -- definitionally `TangentSpace 𝓘(𝕜, F) (g x)`, where `mvfderiv` and `mfderiv` coincide.
-  have hg' : HasMFDerivAt I 𝓘(𝕜, F) g x (mvfderiv I g x) := hg.hasMFDerivAt
-  have hframe : frameCovariantDerivative I b e (fun y ↦ e.symm y (g y)) x (eT.symm x u) =
-      e.symm x (mvfderiv I g x (eT.symm x u)) := by
-    rw [frameCovariantDerivative_eq_symmL_comp b hg' hcoeff,
-      ContinuousLinearMap.comp_apply, e.symmL_apply (R := 𝕜) hx]
-  have hchris : christoffelForm b hcov x (e.symm x (g x)) (eT.symm x u) =
-      e.symm x (bundleChristoffelMap b eT hcov x (g x) u) := by
-    rw [bundleChristoffelMap_apply b eT hcov, e.symmL_apply (R := 𝕜) hx,
-      eT.symmL_apply (R := 𝕜) hxT,
-      Bundle.Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 e hx,
-      e.symm_apply_apply_mk hx]
-  rw [covariantDerivative_eq_add_christoffelForm b hcov hx hσ, add_apply, hframe, hchris,
-    ← e.symmL_apply (R := 𝕜) hx, ← e.symmL_apply (R := 𝕜) hx, ← e.symmL_apply (R := 𝕜) hx,
-    map_add]
+  rw [← e.symm_apply_apply_mk hx (cov _ x _),
+    snd_covariantDerivative_eq_mvfderiv_add_christoffelForm b hcov hx hσ, hread.mvfderiv_eq,
+    bundleChristoffelMap_apply b eT hcov, e.symmL_apply (R := 𝕜) hx,
+    eT.symmL_apply (R := 𝕜) hxT, e.continuousLinearMapAt_apply_of_mem 𝕜 hx]
 
 /-- The bundle Christoffel map of a `C^n` covariant derivative is `C^n` on the intersection of the
 base sets of `e` and `eT`. -/
@@ -678,6 +705,37 @@ theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.of_le
     exact covariantDerivative_eq_frameCovariantDerivative_add_sum b hcov hy
       (((hσe y hy).contMDiffAt (e.open_baseSet.mem_nhds hy)).mdifferentiableAt (by simp))
 
+/-- On a smooth finite-rank real vector bundle over a Hausdorff smooth manifold, a `C^n` connection
+is `C^m` for every `m ≤ n ≤ ∞`. -/
+theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.of_le_of_contMDiffVectorBundle
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+    {cov : CovariantDerivative I F V} {m : ℕ∞ω} {n : ℕ∞} (h : cov.ContMDiffCovariantDerivative n)
+    (hmn : m ≤ n) : cov.ContMDiffCovariantDerivative m := by
+  have : ContMDiffVectorBundle ((n : ℕ∞ω) + 1) F V I := .of_le (n := ∞) (mod_cast le_top)
+  exact h.of_le hmn
+
+/-- A connection of class `C^n`, `1 ≤ n ≤ ∞`, on a smooth finite-rank vector bundle is continuously
+differentiable. -/
+theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.one_of_one_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+    {cov : CovariantDerivative I F V} {n : ℕ∞} (h : cov.ContMDiffCovariantDerivative n)
+    (hn : 1 ≤ n) : cov.ContMDiffCovariantDerivative 1 :=
+  h.of_le_of_contMDiffVectorBundle (mod_cast hn)
+
 /-- A smooth connection on a smooth finite-rank vector bundle is continuously differentiable. -/
 theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -689,14 +747,40 @@ theorem _root_.CovariantDerivative.ContMDiffCovariantDerivative.one_of_contMDiff
     [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
     [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
     {cov : CovariantDerivative I F V} (h : cov.ContMDiffCovariantDerivative ∞) :
-    cov.ContMDiffCovariantDerivative 1 := by
-  have : ContMDiffVectorBundle (∞ + 1) F V I := by
-    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
-  exact h.of_le (by simp)
+    cov.ContMDiffCovariantDerivative 1 :=
+  h.one_of_one_le (n := ⊤) le_top
 
-/-- For a `C^∞` connection `cov` on a `C^∞` real vector bundle over a `C^∞` manifold, the
-model-space Christoffel map
-`bundleChristoffelMap b eT (cov.isCovariantDerivativeOn (s := e.baseSet))` is `C^∞` on
+section Continuous
+
+variable
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] {cov : CovariantDerivative I F V}
+
+/-- A `C¹` connection on a `C²` finite-rank vector bundle is continuous. -/
+instance _root_.CovariantDerivative.instContMDiffCovariantDerivativeZeroOfOne
+    [ContMDiffVectorBundle 2 F V I] [h : cov.ContMDiffCovariantDerivative 1] :
+    cov.ContMDiffCovariantDerivative 0 := by
+  have : ContMDiffVectorBundle (1 + 1) F V I := by rwa [one_add_one_eq_two]
+  exact h.of_le zero_le_one
+
+/-- A smooth connection on a smooth finite-rank vector bundle is continuous. -/
+instance _root_.CovariantDerivative.instContMDiffCovariantDerivativeZeroOfInfty
+    [ContMDiffVectorBundle ∞ F V I] [h : cov.ContMDiffCovariantDerivative ∞] :
+    cov.ContMDiffCovariantDerivative 0 :=
+  have := h.one_of_contMDiff
+  inferInstance
+
+end Continuous
+
+/-- For a `C^n` connection `cov` on a `C^{n+1}` real vector bundle over a `C^∞` manifold, with
+`n ≤ ∞`, the model-space Christoffel map
+`bundleChristoffelMap b eT (cov.isCovariantDerivativeOn (s := e.baseSet))` is `C^n` on
 `e.baseSet ∩ eT.baseSet`. -/
 theorem _root_.CovariantDerivative.contMDiffOn_bundleChristoffelMap
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -706,27 +790,49 @@ theorem _root_.CovariantDerivative.contMDiffOn_bundleChristoffelMap
     {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
     [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
     [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-    [∀ x, ContinuousSMul ℝ (V x)]
-    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-    (cov : _root_.CovariantDerivative I F V) [cov.ContMDiffCovariantDerivative ∞]
+    [∀ x, ContinuousSMul ℝ (V x)] {n : ℕ∞ω} [ENat.LEInfty n]
+    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle (n + 1) F V I]
+    (cov : _root_.CovariantDerivative I F V) [cov.ContMDiffCovariantDerivative n]
     {ι : Type*} [Fintype ι] (b : Basis ι ℝ F)
     (e : Trivialization F (TotalSpace.proj : TotalSpace F V → M)) [MemTrivializationAtlas e]
     (eT : Trivialization E (TotalSpace.proj : TangentBundle I M → M)) [MemTrivializationAtlas eT] :
-    haveI : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
-    CMDiff[e.baseSet ∩ eT.baseSet] ∞
+    haveI : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
+    CMDiff[e.baseSet ∩ eT.baseSet] n
       (bundleChristoffelMap b eT (cov.isCovariantDerivativeOn (s := e.baseSet))) := by
-  have : ContMDiffCovariantDerivativeOn F ∞ cov.toFun e.baseSet :=
-    cov.contMDiffCovariantDerivativeOn_of_isOpen (n := ∞) e.open_baseSet
-  have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
-  have : ContMDiffVectorBundle (∞ + 1) F V I :=
-    by simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have : IsManifold I (∞ + 1) M :=
-    by simpa using (inferInstance : IsManifold I ∞ M)
-  have : ContMDiffVectorBundle ∞ E (TangentSpace I : M → Type _) I :=
+  have := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := n) e.open_baseSet
+  have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
+  have : IsManifold I (n + 1) M := .of_le (n := ∞) <| by
+    have hn : n ≤ ∞ := ENat.LEInfty.out
+    simp only [WithTop.le_coe_top, ne_eq, WithTop.add_eq_top, WithTop.one_ne_top, or_false]
+    rintro rfl
+    simp at hn
+  have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
-  exact TauCeti.Manifold.contMDiffOn_bundleChristoffelMap (n := ∞) b eT
+  exact TauCeti.Manifold.contMDiffOn_bundleChristoffelMap (n := n) b eT
     (cov.isCovariantDerivativeOn (s := e.baseSet))
+
+/-- For a continuous connection `cov` on a `C¹` real vector bundle over a smooth manifold, the
+model-space Christoffel map
+`bundleChristoffelMap b eT (cov.isCovariantDerivativeOn (s := e.baseSet))` is continuous on
+`e.baseSet ∩ eT.baseSet`. -/
+theorem _root_.CovariantDerivative.continuousOn_bundleChristoffelMap
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+    [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+    [∀ x, ContinuousSMul ℝ (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
+    (cov : _root_.CovariantDerivative I F V) [cov.ContMDiffCovariantDerivative 0]
+    {ι : Type*} [Fintype ι] (b : Basis ι ℝ F)
+    (e : Trivialization F (TotalSpace.proj : TotalSpace F V → M)) [MemTrivializationAtlas e]
+    (eT : Trivialization E (TotalSpace.proj : TangentBundle I M → M)) [MemTrivializationAtlas eT] :
+    ContinuousOn (bundleChristoffelMap b eT (cov.isCovariantDerivativeOn (s := e.baseSet)))
+      (e.baseSet ∩ eT.baseSet) := by
+  have : ContMDiffVectorBundle (0 + 1) F V I := by rwa [zero_add]
+  exact (cov.contMDiffOn_bundleChristoffelMap (n := 0) b e eT).continuousOn
 
 /-! ### Christoffel symbols on the tangent bundle -/
 

@@ -6,13 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Trace.Exact
+import Mathlib.Algebra.DirectSum.LinearMap
+import Mathlib.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
 # Traces on spanning and complementary invariant submodules
 
 When two invariant subspaces span a finite-dimensional vector space, the sum of the traces
-on them is the ambient trace plus the trace on their intersection. Over any commutative ring `R`,
+on them is the ambient trace plus the trace on their intersection, and an endomorphism that acts as
+the identity on one member of a spanning family of subspaces and as zero on all others has trace
+equal to that member's dimension.
+
+Over any commutative ring `R`, an endomorphism that acts as a scalar on each member of a finite
+decomposition into finite free submodules has as its trace the sum of these scalars, weighted by the
+ranks, and
 when two finite free invariant submodules are complementary, the ambient trace is the sum of the
 traces on the two summands; over an integral domain `R`, on a rank-one invariant line `R ∙ v`
 (`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`.
@@ -25,6 +33,25 @@ namespace LinearMap
 section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- **Trace of a projection onto one summand of a spanning family.** If a family of subspaces
+`W i` spans a finite-dimensional vector space `V` and an endomorphism `f` acts as the identity on
+`W q` and as `0` on `W i` for every `i ≠ q`, then `f` is a projection onto `W q`, so its trace is
+`Module.finrank K (W q)`. -/
+theorem trace_eq_finrank_of_iSup_eq_top {ι : Type*} {W : ι → Submodule K V} {f : V →ₗ[K] V}
+    (q : ι) (hspan : ⨆ i, W i = ⊤)
+    (hq : ∀ x ∈ W q, f x = x) (hzero : ∀ i ≠ q, ∀ x ∈ W i, f x = 0) :
+    trace K V f = (Module.finrank K (W q) : K) := by
+  have hle : (⊤ : Submodule K V) ≤ (W q).comap f := by
+    rw [← hspan]
+    refine iSup_le fun i x hx ↦ ?_
+    by_cases hi : i = q
+    · subst hi
+      rw [Submodule.mem_comap, hq x hx]
+      exact hx
+    · rw [Submodule.mem_comap, hzero i hi x hx]
+      exact zero_mem _
+  exact LinearMap.IsProj.trace (p := W q) ⟨fun _ ↦ hle Submodule.mem_top, hq⟩
 
 /-- **Inclusion-exclusion for traces.** If two invariant subspaces span the whole space,
 the sum of their traces equals the ambient trace plus the trace on their intersection. -/
@@ -46,6 +73,31 @@ theorem trace_restrict_add_trace_restrict_eq_trace_add_trace_restrict_inf
 
 end Field
 
+/-- **The trace of an endomorphism which is a scalar on each member of a decomposition.** Let a
+module `M` be the internal direct sum of finite free submodules `W i`, only finitely many of them
+nonzero, and let `f` act on `W i` as the scalar `a i`. Then the trace of `f` is the sum of the
+products `finrank (W i) * a i`. The sum can be taken over any finite set which contains every `i`
+with `W i ≠ ⊥` and `a i ≠ 0`. -/
+theorem trace_eq_sum_finrank_mul_of_isInternal
+    {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [DecidableEq ι]
+    {W : ι → Submodule R M} [∀ i, Module.Free R (W i)] [∀ i, Module.Finite R (W i)]
+    (h : DirectSum.IsInternal W) (hfin : {i | W i ≠ ⊥}.Finite) {f : M →ₗ[R] M} {a : ι → R}
+    (hf : ∀ i, ∀ x ∈ W i, f x = a i • x) {s : Finset ι} (hs : ∀ i, W i ≠ ⊥ → a i ≠ 0 → i ∈ s) :
+    trace R M f = ∑ i ∈ s, (Module.finrank R (W i) : R) * a i := by
+  nontriviality R
+  have hmaps (i) : Set.MapsTo f (W i) (W i) := fun x hx ↦ by
+    rw [hf i x hx]; exact (W i).smul_mem _ hx
+  have hterm (i) : trace R (W i) (f.restrict (hmaps i)) = Module.finrank R (W i) * a i := by
+    have : f.restrict (hmaps i) = a i • id :=
+      ext fun x ↦ Subtype.ext (hf i x x.property)
+    rw [this, map_smul, trace_id, smul_eq_mul, mul_comm]
+  rw [trace_eq_sum_trace_restrict' h hfin hmaps, Finset.sum_congr rfl fun i _ ↦ hterm i]
+  refine Finset.sum_congr_of_eq_on_inter (fun i _ hi ↦ ?_) (fun i _ hi ↦ ?_) fun _ _ _ ↦ rfl
+  · by_contra hne
+    exact hi (hs i (hfin.mem_toFinset.mp ‹_›) (right_ne_zero_of_mul hne))
+  · have : W i = ⊥ := not_not.mp fun hne ↦ hi (hfin.mem_toFinset.mpr hne)
+    rw [this, _root_.finrank_bot, Nat.cast_zero, zero_mul]
+
 /-- **Trace on complementary invariant submodules.** If `A` and `B` are complementary finite free
 submodules preserved by `f`, then the trace of `f` is the sum of the traces of its restrictions to
 `A` and `B`. -/
@@ -55,12 +107,8 @@ theorem trace_eq_trace_restrict_add_trace_restrict
     [Module.Free R B] [Module.Finite R B] (hAB : IsCompl A B) (f : M →ₗ[R] M)
     (hA : ∀ x ∈ A, f x ∈ A) (hB : ∀ x ∈ B, f x ∈ B) :
     trace R M f = trace R A (f.restrict hA) + trace R B (f.restrict hB) := by
-  have h : (Submodule.prodEquivOfIsCompl A B hAB).conj
-      (prodMap (f.restrict hA) (f.restrict hB)) = f := by
-    refine ext fun v ↦ ?_
-    obtain ⟨⟨a, b⟩, rfl⟩ := (Submodule.prodEquivOfIsCompl A B hAB).surjective v
-    simp [LinearEquiv.conj_apply]
-  exact (congrArg (trace R M) h.symm).trans ((trace_conj' _ _).trans (trace_prodMap' _ _))
+  rw [← trace_prodMap', ← Submodule.conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict hAB hA hB,
+    trace_conj']
 
 /-- **Trace on a spanned invariant line.** Over an integral domain `R`, if `v ≠ 0` in a torsion-free
 `R`-module `M` is an eigenvector of `f` with eigenvalue `c`, then the restriction of `f` to `R ∙ v`

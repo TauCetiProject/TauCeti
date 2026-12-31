@@ -6,15 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+public import TauCeti.AlgebraicGeometry.Modules.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # Pulling back sections along a closed immersion
 
-Let `i : Z ⟶ X` be a closed immersion with ideal sheaf `I`, `M` a quasi-coherent sheaf on `X` and
-`U` an affine open of `X`. Pulling back sections `Γ(M, U) → Γ(i^* M, i⁻¹ U)` is surjective with
-kernel `I(U) · Γ(M, U)`.
+Let `i : Z ⟶ X` be a closed immersion with ideal sheaf `I`. For every sheaf of modules `M` on `X`
+the unit `M ⟶ i_* i^* M` is an epimorphism, given on the stalks at `x` by the quotient map
+`M_x → M_x / I_x M_x`. If `M` is quasi-coherent, the same holds on sections over an affine open `U`
+of `X`: pulling back sections `Γ(M, U) → Γ(i^* M, i⁻¹ U)` is surjective with kernel
+`I(U) · Γ(M, U)`.
 
 ## Main results
 
@@ -22,6 +28,11 @@ kernel `I(U) · Γ(M, U)`.
   sections over an affine open along a closed immersion is surjective.
 * `AlgebraicGeometry.Scheme.Hom.ker_pullbackSections_of_isClosedImmersion`: its kernel is
   `I(U) · Γ(M, U)`.
+* `AlgebraicGeometry.Scheme.Hom.stalkₗ_unit_app_surjective_of_isClosedImmersion` and
+  `AlgebraicGeometry.Scheme.Hom.ker_stalkₗ_unit_app_of_isClosedImmersion`: the stalk of
+  `M ⟶ i_* i^* M` at `x` is surjective with kernel `I_x · M_x`.
+* `AlgebraicGeometry.Scheme.Modules.epi_pullbackPushforwardAdjunction_unit_app`: the unit
+  `M ⟶ i_* i^* M` is an epimorphism.
 -/
 
 public section
@@ -65,4 +76,51 @@ theorem ker_pullbackSections_of_isClosedImmersion {X Z : Scheme.{u}}
   -- the right. Both are restriction of scalars along `i.app U`, so they agree by definition.
   exact Iff.rfl
 
+section Stalk
+
+open Scheme.Modules
+
+variable {X Z : Scheme.{u}} (i : Z ⟶ X) (M : X.Modules) [IsClosedImmersion i]
+
+/-- For a closed immersion `i` and any sheaf of modules `M`, the unit `M ⟶ i_* i^* M` is surjective
+on stalks. -/
+theorem stalkₗ_unit_app_surjective_of_isClosedImmersion (x : X) :
+    Function.Surjective (((pullbackPushforwardAdjunction i).unit.app M).stalkₗ x) := by
+  rw [Hom.stalkₗ_eq_stalkMapCommRing]
+  -- the adjunction is by definition that of `SheafOfModules` along `i.toRingCatSheafHom`
+  exact TauCeti.SheafOfModules.stalkMapCommRing_unit_app_surjective i.isClosedEmbedding
+    i.ringStalkMap_surjective M x
+
+/-- For a closed immersion `i` with ideal sheaf `I` and any sheaf of modules `M`, the kernel of
+`M ⟶ i_* i^* M` on the stalks at `x` is `I_x · M_x`. -/
+theorem ker_stalkₗ_unit_app_of_isClosedImmersion (x : X) :
+    LinearMap.ker (((pullbackPushforwardAdjunction i).unit.app M).stalkₗ x) =
+      i.ker.stalkIdeal x • ⊤ := by
+  by_cases hx : x ∈ Set.range i
+  · obtain ⟨z, rfl⟩ := hx
+    rw [Hom.stalkₗ_eq_stalkMapCommRing]
+    -- the adjunction is by definition that of `SheafOfModules` along `i.toRingCatSheafHom`
+    have h := TauCeti.SheafOfModules.ker_stalkMapCommRing_unit_app_of_isInducing
+      i.toRingCatSheafHom i.isEmbedding.isInducing (i.ringStalkMap_surjective z) M
+    rwa [i.ringStalkMap_toRingCatSheafHom, i.ker_stalkMap_of_isClosedImmersion] at h
+  · have := subsingleton_stalk_pushforward i ((pullback i).obj M)
+      (i.isClosedEmbedding.isClosed_range.closure_eq.symm ▸ hx)
+    rw [i.stalkIdeal_ker_eq_top_of_notMem_range hx, Submodule.top_smul]
+    exact eq_top_iff.2 fun m _ ↦
+      Subsingleton.elim (α := ((pushforward i).obj _).presheaf.stalk x) _ _
+
+end Stalk
+
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- For a closed immersion `i` and any sheaf of modules `M`, the unit `M ⟶ i_* i^* M` is an
+epimorphism. -/
+instance epi_pullbackPushforwardAdjunction_unit_app {X Z : Scheme.{u}} (i : Z ⟶ X)
+    [IsClosedImmersion i] (M : X.Modules) : Epi ((pullbackPushforwardAdjunction i).unit.app M) :=
+  -- the adjunction is by definition that of `SheafOfModules` along `i.toRingCatSheafHom`
+  TauCeti.SheafOfModules.epi_pullbackPushforwardAdjunction_unit_app
+    (φ := i.toRingCatSheafHom) i.isClosedEmbedding i.ringStalkMap_surjective M
+
+end AlgebraicGeometry.Scheme.Modules

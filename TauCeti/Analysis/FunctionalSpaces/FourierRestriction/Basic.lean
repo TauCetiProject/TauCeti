@@ -46,7 +46,14 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
   isometry `X^{w,b}_{h₂} ≃ₗᵢ X^{w,b}_{h₁}` given by `F ↦ F(τ + h₂(ξ) - h₁(ξ), ξ)`.
 * `TauCeti.FourierRestrictionSpace.conjEquiv`: complex conjugation `F ↦ conj F(-τ, -ξ)`, a
   conjugate-linear isometry of `X^{w,b}_h` onto `X^{w',b}_{h*}`, where `h*(ξ) = -h(-ξ)` and
-  `w'(ξ) = w(-ξ)`.
+  `w'(ξ) = w(-ξ)`, for a measure `m` invariant under `ξ ↦ -ξ`.
+
+The formulas for the norm, the comparison of null sets, the statements on the shear, the
+reflection and translations, and the statement that moves the weight into the frequency measure
+assume that `h` and `w` are measurable. The statements on the shear, the reflection and
+translations, and the one that moves the weight, also assume that `m` is s-finite. Interpolation
+assumes that `h`, `w₀` and `w₁` are measurable and that `F` is a.e. strongly measurable for
+`dτ dm`.
 
 ## Main statements
 
@@ -56,17 +63,19 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
   measurable for the weighted measure and this integral is finite.
 * `TauCeti.fourierRestrictionWeight_inv_neg`: the weight of `(w⁻¹, -b)` is the reciprocal of the
   weight of `(w, b)`. When `h` and `w` are measurable and `w ≠ 0` `m`-a.e., this makes
-  `X^{1/w,-b}_h` the dual of `X^{w,b}_h` for complete `E`
+  `X^{1/w,-b}_h` the dual of `X^{w,b}_h` for a Hilbert space `E`
   (`TauCeti.FourierRestrictionSpace.dualEquiv`).
 * `TauCeti.fourierRestrictionMeasure_one_zero`: for `w = 1` and `b = 0` the measure is `dτ dm`,
   whatever `h` is, so `X^{1,0}_h = L²(ℝ × Ξ)`.
-* `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `w ≠ 0` almost everywhere, the
-  measure has the same null sets as `dτ dm`, so the elements of `X^{w,b}_h` are classes of
-  functions modulo `dτ dm`.
+* `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `h` and `w` are measurable and
+  `w ≠ 0` almost everywhere, the measure has the same null sets as `dτ dm`, so the elements of
+  `X^{w,b}_h` are classes of functions modulo `dτ dm`.
 * `TauCeti.fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity`: the weight can be
   moved into the frequency measure, so `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`.
 * `TauCeti.fourierRestrictionMeasure_mono`, `TauCeti.eLpNorm_fourierRestrictionMeasure_mono`: the
-  norm increases with `|w|` and with `b`, so `X^{w,b}_h` decreases as `|w|` or `b` increases.
+  norm increases with `|w|` and with `b`, so for `|w| ≤ |w'|` and `b ≤ b'` there is a natural map
+  `X^{w',b'}_h → X^{w,b}_h` of norm at most one. It is injective when the two measures have the
+  same null sets, for instance when `h` and `w` are measurable and `w ≠ 0` almost everywhere.
 * `TauCeti.eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow`: **interpolation**, if
   `|w| = |w₀|^{1-θ} |w₁|^θ` and `b = (1 - θ) b₀ + θ b₁` with `0 ≤ θ ≤ 1`, then
   `‖F‖_{X^{w,b}} ≤ ‖F‖_{X^{w₀,b₀}}^{1-θ} ‖F‖_{X^{w₁,b₁}}^θ`.
@@ -76,7 +85,7 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
 * `TauCeti.measurePreserving_fourierRestrictionMeasure_neg`,
   `TauCeti.eLpNorm_fourierRestrictionMeasure_star_comp_neg`: complex conjugation of functions of
   `(t, x)`, which is `F ↦ conj F(-τ, -ξ)`, is an isometry from `X^{w,b}_h` to `X^{w',b}_{h*}`, where
-  `h*(ξ) = -h(-ξ)` and `w'(ξ) = w(-ξ)`.
+  `h*(ξ) = -h(-ξ)` and `w'(ξ) = w(-ξ)`, if `m` is invariant under `ξ ↦ -ξ`.
 * `TauCeti.eLpNorm_fourierRestrictionMeasure_comp_sub_le`: translating `F` in `τ` by `τ₀`, which
   is multiplication of the function of time by `e^{2πitτ₀}`, has norm at most
   `2^{|b|/2} ⟨τ₀⟩^{|b|}` on `X^{w,b}_h`, by Peetre's inequality.
@@ -127,8 +136,8 @@ theorem fourierRestrictionWeight_pos {h w : Ξ → ℝ} (b : ℝ) {p : ℝ × Ξ
     (Real.rpow_pos_of_pos (by positivity) _)
 
 /-- The weight of `(w⁻¹, -b)` is the reciprocal of the weight of `(w, b)`, also where `w` vanishes,
-since `0⁻¹ = 0`. When `h` and `w` are measurable, `w ≠ 0` `m`-almost everywhere and `E` is
-complete, it makes `X^{1/w,-b}_h` the dual of `X^{w,b}_h` under the unweighted pairing (see
+since `0⁻¹ = 0`. When `h` and `w` are measurable, `w ≠ 0` `m`-almost everywhere and `E` is a
+Hilbert space, it makes `X^{1/w,-b}_h` the dual of `X^{w,b}_h` under the unweighted pairing (see
 `TauCeti.FourierRestrictionSpace.dualEquiv`). -/
 theorem fourierRestrictionWeight_inv_neg (h w : Ξ → ℝ) (b : ℝ) :
     fourierRestrictionWeight h w⁻¹ (-b) = (fourierRestrictionWeight h w b)⁻¹ := by
@@ -219,6 +228,18 @@ theorem fourierRestrictionMeasure_one_zero (m : Measure Ξ) (h : Ξ → ℝ) :
     fourierRestrictionMeasure m h 1 0 = volume.prod m := by
   simp [fourierRestrictionMeasure_def, fourierRestrictionWeight]
 
+/-- At zero dispersion the restriction measure is the product of the Sobolev measure in
+time frequency with `w² m` in space frequency. -/
+theorem fourierRestrictionMeasure_zero {m : Measure Ξ} [SFinite m] {w : Ξ → ℝ}
+    (hw : Measurable w) (b : ℝ) :
+    fourierRestrictionMeasure m 0 w b =
+      (volume.withDensity fun σ : ℝ ↦ ENNReal.ofReal ((1 + ‖σ‖ ^ 2) ^ b)).prod
+        (m.withDensity fun ξ ↦ ENNReal.ofReal (w ξ ^ 2)) := by
+  rw [fourierRestrictionMeasure_def, prod_withDensity (by fun_prop) (by fun_prop)]
+  congr 1
+  funext ⟨σ, ξ⟩
+  simp [ENNReal.ofReal_mul (sq_nonneg _), mul_comm]
+
 /-- The Fourier restriction measure is absolutely continuous with respect to `dτ dm`. -/
 theorem fourierRestrictionMeasure_absolutelyContinuous (m : Measure Ξ) (h w : Ξ → ℝ) (b : ℝ) :
     fourierRestrictionMeasure m h w b ≪ volume.prod m :=
@@ -233,9 +254,10 @@ theorem ae_fourierRestrictionWeight_pos {m : Measure Ξ} (h : Ξ → ℝ) {w : �
     with p hp
   exact fourierRestrictionWeight_pos b hp
 
-/-- If the weight `w` vanishes only on an `m`-null set, then `dτ dm` is absolutely continuous with
-respect to the Fourier restriction measure. So the two measures have the same null sets, and the
-elements of `X^{w,b}_h` are classes of functions modulo `dτ dm`. -/
+/-- If `h` and `w` are measurable and the weight `w` vanishes only on an `m`-null set, then
+`dτ dm` is absolutely continuous with respect to the Fourier restriction measure. So the two
+measures have the same null sets, and the elements of `X^{w,b}_h` are classes of functions modulo
+`dτ dm`. -/
 theorem absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ} {h w : Ξ → ℝ}
     (hh : Measurable h) (hw : Measurable w) (hw0 : ∀ᵐ ξ ∂m, w ξ ≠ 0) (b : ℝ) :
     volume.prod m ≪ fourierRestrictionMeasure m h w b :=
@@ -243,9 +265,9 @@ theorem absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ} {h w : �
     (measurable_fourierRestrictionWeight hh hw b).aemeasurable
     (ae_fourierRestrictionWeight_pos h hw0 b)
 
-/-- **Moving the weight into the frequency measure.** The Fourier restriction measure of `w` over
-`m` is that of the constant weight `1` over `w² m`: both are
-`w(ξ)² ⟨τ - h(ξ)⟩^{2b} dτ dm(ξ)`. So `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`, and its
+/-- **Moving the weight into the frequency measure.** For `m` s-finite and `h` and `w` measurable,
+the Fourier restriction measure of `w` over `m` is that of the constant weight `1` over `w² m`: both
+are `w(ξ)² ⟨τ - h(ξ)⟩^{2b} dτ dm(ξ)`. So `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`, and its
 companion space of functions of time is `L²(w² m)`. -/
 theorem fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity {m : Measure Ξ}
     [SFinite m] {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ) :
@@ -311,9 +333,10 @@ theorem memLp_fourierRestrictionMeasure_iff {E : Type*} [NormedAddCommGroup E] {
 
 /-! ### Monotonicity in the weight and in `b` -/
 
-/-- The Fourier restriction measure increases with `|w|` and with `b`. So `X^{w',b'}_h` is
-contained in `X^{w,b}_h` for `|w| ≤ |w'|` and `b ≤ b'`, with norm at most one: see Mathlib's
-`MeasureTheory.Lp.LpToLpOfMeasureLeSMul`. -/
+/-- The Fourier restriction measure increases with `|w|` and with `b`. So for `|w| ≤ |w'|` and
+`b ≤ b'` there is a natural linear map `X^{w',b'}_h → X^{w,b}_h` of norm at most one: see Mathlib's
+`MeasureTheory.Lp.LpToLpOfMeasureLeSMul`. It need not be injective: for `w = 0` its target is
+zero. -/
 theorem fourierRestrictionMeasure_mono (m : Measure Ξ) (h : Ξ → ℝ) {w w' : Ξ → ℝ} {b b' : ℝ}
     (hw : ∀ ξ, |w ξ| ≤ |w' ξ|) (hb : b ≤ b') :
     fourierRestrictionMeasure m h w b ≤ fourierRestrictionMeasure m h w' b' :=
@@ -332,8 +355,9 @@ theorem eLpNorm_fourierRestrictionMeasure_mono {E : Type*} [NormedAddCommGroup E
 
 /-- **Interpolation of Fourier restriction norms.** If `|w| = |w₀|^{1-θ} |w₁|^θ` and
 `b = (1 - θ) b₀ + θ b₁` with `0 ≤ θ ≤ 1`, then
-`‖F‖_{X^{w,b}} ≤ ‖F‖_{X^{w₀,b₀}}^{1-θ} ‖F‖_{X^{w₁,b₁}}^θ`. This is Hölder's inequality for the
-exponents `1/(1 - θ)` and `1/θ`. -/
+`‖F‖_{X^{w,b}} ≤ ‖F‖_{X^{w₀,b₀}}^{1-θ} ‖F‖_{X^{w₁,b₁}}^θ`, for `h`, `w₀` and `w₁` measurable
+and `F` a.e. strongly measurable for `dτ dm`. This is Hölder's inequality for the exponents
+`1/(1 - θ)` and `1/θ`. -/
 theorem eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow {E : Type*} [NormedAddCommGroup E]
     {m : Measure Ξ} {h w w₀ w₁ : Ξ → ℝ} {b b₀ b₁ θ : ℝ} (hh : Measurable h)
     (hw₀ : Measurable w₀) (hw₁ : Measurable w₁) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1)
@@ -449,8 +473,9 @@ end FourierRestrictionSpace
 
 /-! ### Reflection and complex conjugation -/
 
-/-- **Reflection.** The map `(τ, ξ) ↦ (-τ, -ξ)` carries the Fourier restriction measure of the
-dispersion relation `ξ ↦ -h(-ξ)` and the weight `ξ ↦ w(-ξ)` to that of `h` and `w`. -/
+/-- **Reflection.** If `m` is invariant under `ξ ↦ -ξ`, the map `(τ, ξ) ↦ (-τ, -ξ)` carries the
+Fourier restriction measure of the dispersion relation `ξ ↦ -h(-ξ)` and the weight `ξ ↦ w(-ξ)` to
+that of `h` and `w`. -/
 theorem measurePreserving_fourierRestrictionMeasure_neg [InvolutiveNeg Ξ] [MeasurableNeg Ξ]
     {m : Measure Ξ} [SFinite m] [m.IsNegInvariant] {h w : Ξ → ℝ} (hh : Measurable h)
     (hw : Measurable w) (b : ℝ) :
@@ -469,8 +494,9 @@ theorem measurePreserving_fourierRestrictionMeasure_neg [InvolutiveNeg Ξ] [Meas
     (Measure.measurePreserving_neg m)).withDensity_comp
       (measurable_fourierRestrictionWeight hh hw b).ennreal_ofReal.aemeasurable
 
-/-- **Complex conjugation.** The map `F ↦ ((τ, ξ) ↦ conj F(-τ, -ξ))` is an isometry from
-`X^{w,b}_h` to `X^{w',b}_{h*}`, where `h*(ξ) = -h(-ξ)` and `w'(ξ) = w(-ξ)`. On the space-time side
+/-- **Complex conjugation.** If `m` is invariant under `ξ ↦ -ξ`, the map
+`F ↦ ((τ, ξ) ↦ conj F(-τ, -ξ))` is an isometry from `X^{w,b}_h` to `X^{w',b}_{h*}`, where
+`h*(ξ) = -h(-ξ)` and `w'(ξ) = w(-ξ)`. On the space-time side
 it is complex conjugation of functions. For an odd dispersion relation such as the Airy relation
 `h(ξ) = 4π²ξ³`, `h* = h`, and for an even weight such as `⟨ξ⟩^s`, `w' = w`. -/
 theorem eLpNorm_fourierRestrictionMeasure_star_comp_neg [InvolutiveNeg Ξ] [MeasurableNeg Ξ]
@@ -504,7 +530,8 @@ variable (𝕜 : Type*) {E : Type*} [NormedCommRing 𝕜] [StarRing 𝕜] [Norme
   [InvolutiveNeg Ξ] [MeasurableNeg Ξ] {m : Measure Ξ} [SFinite m] [m.IsNegInvariant]
   {h w : Ξ → ℝ} {b : ℝ}
 
-/-- **Complex conjugation.** The map `F ↦ ((τ, ξ) ↦ conj F(-τ, -ξ))` is a conjugate-linear
+/-- **Complex conjugation.** If `m` is invariant under `ξ ↦ -ξ`, the map
+`F ↦ ((τ, ξ) ↦ conj F(-τ, -ξ))` is a conjugate-linear
 isometry of `X^{w,b}_h` onto `X^{w',b}_{h*}`, where `h*(ξ) = -h(-ξ)` and `w'(ξ) = w(-ξ)`. On the
 space-time side it is complex conjugation of functions. It is precomposition with the reflection
 `(τ, ξ) ↦ (-τ, -ξ)` followed by the pointwise `star`. -/

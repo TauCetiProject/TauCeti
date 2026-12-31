@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import TauCeti.Algebra.Module.Lattice
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -17,11 +19,22 @@ Given coefficient rings `R → S` acting compatibly on these modules, the extend
 lattice of `L` is the `S`-span of `f '' L` in `W`. When `F` is the total ring of fractions of
 `S`, this construction takes full lattices to full lattices. In particular the `S`-span of a full
 `R`-lattice in `V` is a full `S`-lattice when `K` is also the total ring of fractions of `S`
-(`Submodule.isFullLattice_span_of_isFractionRing`).
+(`Submodule.isFullLattice_span_of_isFractionRing`). In the other direction, a full `S`-lattice is a
+full `R`-lattice when `R → S` is surjective
+(`Submodule.IsFullLattice.restrictScalars_of_surjective`). In particular two coefficient
+rings that are isomorphic, compatibly with their maps to `F`, have the same full lattices
+(`Submodule.exists_coe_eq_of_ringEquiv`).
 
 An integral basis of `L` gives a basis of the extended lattice whose vectors are
 the images under `f` of the original basis vectors. This lets one compute with
 several lattices after extending their common ambient space.
+
+Two facts need neither fields nor full lattices, only that `V` is the scalar extension `K ⊗[R] L` of
+`L`. Then `W` is the scalar extension `F ⊗[S] L'` of the extended lattice `L'`
+(`IsBaseChange.subtype_span_image`). And a semilinear endomorphism of `W` compatible with one of `V`
+that maps `L` bijectively onto itself maps `L'` bijectively onto itself
+(`IsBaseChange.bijOn_span_image`), if it is semilinear for a bijective endomorphism of `F` and the
+coefficient endomorphisms of `R` and `S` are surjective.
 -/
 
 public section
@@ -88,3 +101,98 @@ instance Submodule.isFullLattice_span_of_isFractionRing [Module S V] [Algebra S 
     [IsScalarTower S K V] [IsScalarTower R S V] [IsFractionRing S K] (L : Submodule R V)
     [L.IsFullLattice K] : (span S (L : Set V)).IsFullLattice K := by
   simpa using (IsBaseChange.ofEquiv (LinearEquiv.refl K V)).isFullLattice_span_image (S := S) L
+
+/-- A full lattice over `B` is a full lattice over every ring `A` that maps onto `B`, compatibly
+with the scalar actions. -/
+theorem Submodule.IsFullLattice.restrictScalars_of_surjective {A B E W : Type*} [CommRing A]
+    [CommRing B] [CommRing E] [Algebra A B] [Algebra A E] [Algebra B E] [AddCommGroup W]
+    [Module A W] [Module B W] [Module E W]
+    [IsScalarTower A B W] [IsScalarTower A E W] [IsScalarTower B E W]
+    (h : Function.Surjective (algebraMap A B)) (Λ : Submodule B W) [Λ.IsFullLattice E] :
+    (Λ.restrictScalars A).IsFullLattice E where
+  fg := (IsLattice.fg E Λ).restrictScalars_of_surjective h
+  linearIndepOn s hs h' := IsLattice.linearIndepOn (M := Λ) s hs <|
+    h'.map_of_surjective_injective (algebraMap A B) (.id W) h (fun _ ↦ id)
+      fun a x ↦ (algebraMap_smul B a x).symm
+  span_eq_top := IsFullLattice.span_eq_top (A := E) (M := Λ)
+
+/-- For coefficient rings `A ≃ B` isomorphic compatibly with their maps to `E`, a `B`-submodule of
+an `E`-module is, as a set, an `A`-submodule, and it is a full lattice over `A` if it is one over
+`B`. -/
+theorem Submodule.exists_coe_eq_of_ringEquiv {A B E W : Type*} [CommRing A] [CommRing B]
+    [CommRing E] [Algebra A E] [Algebra B E] [AddCommGroup W] [Module A W] [Module B W] [Module E W]
+    [IsScalarTower A E W] [IsScalarTower B E W] (e : A ≃+* B)
+    (he : ∀ a, algebraMap B E (e a) = algebraMap A E a) (Λ : Submodule B W) :
+    ∃ Λ' : Submodule A W, (Λ' : Set W) = Λ ∧ (Λ.IsFullLattice E → Λ'.IsFullLattice E) := by
+  let : Algebra A B := e.toRingHom.toAlgebra
+  have : IsScalarTower A B W := .of_algebraMap_smul fun a x ↦ by
+    rw [← algebraMap_smul E a x, ← algebraMap_smul E (algebraMap A B a) x, ← he,
+      RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+  exact ⟨Λ.restrictScalars A, coe_restrictScalars A Λ,
+    fun _ ↦ IsFullLattice.restrictScalars_of_surjective e.surjective Λ⟩
+
+section Submodule
+
+variable {R S K F V W : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring K] [CommSemiring F]
+  [Algebra R K] [Algebra R S] [Algebra K F] [Algebra S F] [Algebra R F]
+  [IsScalarTower R K F] [IsScalarTower R S F]
+  [AddCommMonoid V] [Module R V] [Module K V] [IsScalarTower R K V]
+  [AddCommMonoid W] [Module R W] [Module K W] [Module S W] [Module F W]
+  [IsScalarTower R K W] [IsScalarTower R S W] [IsScalarTower K F W] [IsScalarTower S F W]
+  [IsScalarTower R F W] {f : V →ₗ[K] W} {L : Submodule R V}
+
+/-- If `V` is the scalar extension of `L`, then `W` is the scalar extension of the extended lattice
+of `L`. No flatness is needed. -/
+theorem IsBaseChange.subtype_span_image (hf : IsBaseChange F f) (hL : IsBaseChange K L.subtype) :
+    IsBaseChange F (span S (f '' (L : Set V))).subtype := by
+  have hg : IsBaseChange F (f.restrictScalars R ∘ₗ L.subtype) := hL.comp hf
+  refine IsBaseChange.of_lift_unique _ fun Q _ _ _ _ h ↦ ?_
+  let : Module R Q := Module.compHom Q (algebraMap R S)
+  have : IsScalarTower R S Q := IsScalarTower.of_compHom R S Q
+  have : IsScalarTower R F Q := .of_algebraMap_smul fun r x ↦ by
+    rw [IsScalarTower.algebraMap_apply R S F, algebraMap_smul, algebraMap_smul]
+  have mem (x : L) : f x ∈ span S (f '' (L : Set V)) :=
+    subset_span (Set.mem_image_of_mem f x.property)
+  -- The only possible lift is determined by its values on the image of `L`.
+  let g : L →ₗ[R] Q :=
+    { toFun x := h ⟨f x, mem x⟩
+      map_add' x y := by
+        rw [← map_add]
+        exact congrArg h (Subtype.ext (by simp))
+      map_smul' r x := by
+        rw [RingHom.id_apply, ← h.map_smul_of_tower]
+        exact congrArg h (Subtype.ext (by simp)) }
+  have hlift (x : L) : hg.lift g (f x) = h ⟨f x, mem x⟩ := by simpa [g] using hg.lift_eq g x
+  refine ⟨hg.lift g, LinearMap.ext_on span_span_coe_preimage ?_,
+    fun g' hg' ↦ hg.algHom_ext _ _ fun x ↦ ?_⟩
+  · rintro ⟨_, _⟩ ⟨y, hy, rfl⟩
+    simpa using hlift ⟨y, hy⟩
+  · simpa [hlift] using LinearMap.congr_fun hg' ⟨f x, mem x⟩
+
+omit [Algebra R S] [IsScalarTower R S F] [IsScalarTower R S W] in
+/-- Let `V` be the scalar extension of `L`, and let `θ` be a semilinear endomorphism of `V` that
+maps `L` bijectively onto itself. If all the coefficient endomorphisms are compatible, those of `R`
+and `S` are surjective and the one of `F` is bijective, then the endomorphism `Θ` of `W` that
+extends `θ` maps the extended lattice of `L` bijectively onto itself. -/
+theorem IsBaseChange.bijOn_span_image (hf : IsBaseChange F f) (hL : IsBaseChange K L.subtype)
+    {ρ : R →+* R} (hρ : Function.Surjective ρ) {ρ' : S →+* S} [RingHomSurjective ρ']
+    {σ : K →+* K} {τ : F →+* F} (hτb : Function.Bijective τ)
+    (hσ : ∀ r, σ (algebraMap R K r) = algebraMap R K (ρ r))
+    (hτ : ∀ a, τ (algebraMap K F a) = algebraMap K F (σ a))
+    (hτ' : ∀ s, τ (algebraMap S F s) = algebraMap S F (ρ' s))
+    {θ : V →ₛₗ[σ] V} {Θ : W →ₛₗ[τ] W} (hΘ : ∀ x, Θ (f x) = f (θ x))
+    (h : Set.BijOn θ L L) :
+    Set.BijOn Θ (span S (f '' (L : Set V))) (span S (f '' (L : Set V))) := by
+  have himage : Θ '' span S (f '' (L : Set V)) = span S (f '' (L : Set V)) := by
+    rw [← Θ.coe_restrictScalarsₛₗ hτ', ← map_coe, map_span, ← Set.image_comp,
+      show Θ.restrictScalarsₛₗ hτ' ∘ f = f ∘ θ from funext <| by simpa using hΘ, Set.image_comp,
+      h.image_eq]
+  have hg : IsBaseChange F (f.restrictScalars R ∘ₗ L.subtype) := hL.comp hf
+  have hθ : Set.BijOn (θ.restrictScalarsₛₗ hσ) L L := by simpa using h
+  have hbij : Function.Bijective Θ :=
+    hg.bijective_of_bijective hg hρ hτb
+      (fun r ↦ by simp only [IsScalarTower.algebraMap_apply R K F, hτ, hσ])
+      ((LinearMap.bijective_restrict_iff fun _ hx ↦ hθ.mapsTo hx).2 hθ) (fun x ↦ by simp [hΘ])
+  simpa only [himage] using hbij.injective.bijOn_image (s := span S (f '' (L : Set V)))
+
+end Submodule

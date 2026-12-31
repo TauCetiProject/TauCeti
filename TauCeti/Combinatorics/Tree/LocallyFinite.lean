@@ -13,7 +13,9 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
+import Mathlib.Data.ENat.BigOperators
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Data.List.Forall2
 import TauCeti.Data.Set.Card
 import TauCeti.Order.KonigLemma
 import TauCeti.Topology.Algebra.InfiniteSum.List
@@ -56,6 +58,9 @@ vertices that are actually reached, is a random locally finite tree.
   subtree `u.foldl child T` at the address `u`.
 * `TauCeti.LocallyFiniteTree.exists_eq_append_singleton_iff`: a vertex `y` other than the root is a
   child of its parent `y.dropLast` and of no other vertex.
+* `TauCeti.LocallyFiniteTree.rootDegree_eq_and_forall_child_mem_iff`: the root has `r` children
+  with subtrees in given sets exactly when the list of these subtrees is entrywise in the list of
+  the sets.
 * `TauCeti.LocallyFiniteTree.finsum_ite_exists_eq_append_singleton` and
   `TauCeti.LocallyFiniteTree.tsum_tsum_ite_exists_eq_append_singleton`: sums over the children of
   one vertex, and over all pairs of a vertex and a child.
@@ -161,6 +166,13 @@ checked against the degree of the prefix before it. -/
 @[simp] theorem isAddress_append_singleton (d : List ℕ → ℕ) (u : List ℕ) (j : ℕ) :
     IsAddress d (u ++ [j]) ↔ IsAddress d u ∧ 1 ≤ j ∧ j ≤ d u := by
   simp [isAddress_append]
+
+/-- The addresses of the constant degree function `b` are the words with letters in `1, …, b`. -/
+@[simp] theorem isAddress_const {b : ℕ} {u : List ℕ} :
+    IsAddress (fun _ ↦ b) u ↔ ∀ j ∈ u, 1 ≤ j ∧ j ≤ b := by
+  induction u with
+  | nil => simp
+  | cons j u ih => simp [ih, and_assoc]
 
 /-- If `d` has the value of `d'` at every address of `d'` that is a proper prefix of `u`, then `u`
 is an address of both degree functions or of neither. -/
@@ -367,6 +379,20 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 @[simp] theorem rootDegree_child (j : ℕ) : (T.child j).rootDegree = T.val [j] := by
   rw [rootDegree_eq, val_child_apply]
 
+/-- The root of `T` has `r` children whose subtrees lie in the sets `S 0, …, S (r - 1)` exactly when
+the list of these subtrees is entrywise in the list of the sets. -/
+theorem rootDegree_eq_and_forall_child_mem_iff {r : ℕ} {S : Fin r → Set LocallyFiniteTree} :
+    (T.rootDegree = r ∧ ∀ l : Fin r, T.child ((l : ℕ) + 1) ∈ S l) ↔
+      List.Forall₂ (· ∈ ·) (List.ofFn fun l : Fin T.rootDegree ↦ T.child ((l : ℕ) + 1))
+        (List.ofFn S) := by
+  constructor
+  · rintro ⟨rfl, h⟩
+    exact List.forall₂_ofFn_left_iff.2 ⟨S, h, rfl⟩
+  · intro h
+    obtain rfl : T.rootDegree = r := by simpa using h.length_eq
+    obtain ⟨g, hg, hSg⟩ := List.forall₂_ofFn_left_iff.1 h
+    exact ⟨rfl, List.ofFn_injective hSg ▸ hg⟩
+
 /-- The subtree at `[j]` is a continuous function of the tree, for the local topology on both sides.
 When `[j]` is not a vertex, it is the one-vertex tree. -/
 @[continuity, fun_prop]
@@ -474,6 +500,13 @@ theorem isVertex_append_iff_foldl_child {u v : List ℕ} :
     T.IsVertex (u ++ v) ↔ T.IsVertex u ∧ (u.foldl child T).IsVertex v := by
   have h : (u.foldl child T).val = fun w ↦ T.val (u ++ w) := funext (val_foldl_child_apply T u)
   rw [isVertex_iff, isVertex_iff, isVertex_iff, isAddress_append, h]
+
+/-- A word has infinitely many descendants in `T` exactly when it is a vertex of `T` and the subtree
+at this vertex is infinite. -/
+theorem infinite_setOf_isVertex_append_iff {x : List ℕ} :
+    {y | T.IsVertex (x ++ y)}.Infinite ↔ T.IsVertex x ∧ ¬(x.foldl child T).IsFinite := by
+  rw [isFinite_iff, Set.not_finite]
+  by_cases hx : T.IsVertex x <;> simp [isVertex_append_iff_foldl_child, hx]
 
 /-- The subtree of `prune d` at an address `u` of `d` is the pruning of the degree function of the
 subtree of `d` at `u`. -/
@@ -603,10 +636,13 @@ theorem generationSize_succ (n : ℕ) :
 @[simp] theorem generationSize_one : T.generationSize 1 = T.rootDegree := by
   simp [generationSize_succ 0]
 
-/-- The size of generation `n + 1` is the total number of children of the vertices of
-generation `n`. -/
-theorem generationSize_succ_eq_sum_val (n : ℕ) :
-    T.generationSize (n + 1) = ∑ u ∈ (T.finite_setOf_isVertex_length n).toFinset, T.val u := by
+/-- A sum over the generation `n + 1` of `T` is the sum over the vertices `u` of the generation
+`n` of the sums over the children `u ++ [j]` of `u`. -/
+theorem sum_setOf_isVertex_length_succ_eq_sum_append {M : Type*} [AddCommMonoid M]
+    (f : List ℕ → M) (n : ℕ) :
+    ∑ w ∈ (T.finite_setOf_isVertex_length (n + 1)).toFinset, f w =
+      ∑ u ∈ (T.finite_setOf_isVertex_length n).toFinset,
+        ∑ j ∈ Finset.Icc 1 (T.val u), f (u ++ [j]) := by
   have h : (T.finite_setOf_isVertex_length (n + 1)).toFinset =
       (T.finite_setOf_isVertex_length n).toFinset.biUnion
         fun u ↦ (Finset.Icc 1 (T.val u)).image fun j ↦ u ++ [j] := by
@@ -614,16 +650,21 @@ theorem generationSize_succ_eq_sum_val (n : ℕ) :
     induction w using List.reverseRecOn with
     | nil => simp
     | append_singleton u j _ => simp; tauto
-  rw [generationSize, Set.ncard_eq_toFinset_card _ (T.finite_setOf_isVertex_length (n + 1)), h,
-    Finset.card_biUnion]
-  · refine Finset.sum_congr rfl fun u _ ↦ ?_
-    rw [Finset.card_image_of_injective _ fun i j hij ↦ by simpa using hij, Nat.card_Icc,
-      Nat.add_sub_cancel]
+  rw [h, Finset.sum_biUnion]
+  · exact Finset.sum_congr rfl fun u _ ↦ Finset.sum_image fun i _ j _ hij ↦ by simpa using hij
   · intro u _ v _ huv
     refine Finset.disjoint_left.2 fun w hu hv ↦ huv ?_
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hu
     obtain ⟨j, -, hj⟩ := Finset.mem_image.1 hv
     exact (List.append_inj' hj rfl).1.symm
+
+/-- The size of generation `n + 1` is the total number of children of the vertices of
+generation `n`. -/
+theorem generationSize_succ_eq_sum_val (n : ℕ) :
+    T.generationSize (n + 1) = ∑ u ∈ (T.finite_setOf_isVertex_length n).toFinset, T.val u := by
+  rw [generationSize, Set.ncard_eq_toFinset_card _ (T.finite_setOf_isVertex_length (n + 1)),
+    Finset.card_eq_sum_ones, sum_setOf_isVertex_length_succ_eq_sum_append]
+  simp
 
 /-- A sum over the generation `n + 1` of `T` is the sum over the children `[j]` of the root of the
 sums over the generation `n` of their subtrees. -/
@@ -706,6 +747,17 @@ theorem vertexCount_eq_tsum_generationSize :
         Finset.sum_le_sum fun n _ ↦ Nat.one_le_cast.2 (hpos n)
       _ ≤ ∑' n, (T.generationSize n : ℕ∞) :=
         sum_le_tsum _
+
+/-- A tree that has a vertex at depth `n` has more than `n` vertices. -/
+theorem lt_vertexCount_of_generationSize_ne_zero {n : ℕ} (hn : T.generationSize n ≠ 0) :
+    (n : ℕ∞) < T.vertexCount := by
+  have hpos (m : ℕ) (hm : m ∈ Finset.range (n + 1)) : (1 : ℕ∞) ≤ T.generationSize m :=
+    Nat.one_le_cast.2 <| Nat.one_le_iff_ne_zero.2 <|
+      mt (generationSize_eq_zero_of_le (Finset.mem_range_succ_iff.1 hm)) hn
+  calc (n : ℕ∞) < (n + 1 : ℕ) := Nat.cast_lt.2 n.lt_succ_self
+    _ = ∑ _m ∈ Finset.range (n + 1), (1 : ℕ∞) := by simp
+    _ ≤ ∑ m ∈ Finset.range (n + 1), (T.generationSize m : ℕ∞) := Finset.sum_le_sum hpos
+    _ ≤ T.vertexCount := T.vertexCount_eq_tsum_generationSize ▸ sum_le_tsum _
 
 /-- **Branching recursion for the number of vertices.** A tree has one vertex more than the
 subtrees of the children of its root together. -/
@@ -794,6 +846,22 @@ theorem isFinite_foldl_child_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u
     (u.foldl child T).IsFinite := by
   rw [← prune_eq_self (u.foldl child T), val_foldl_child_eq_zero_of_not_isVertex hu]
   exact isFinite_prune_const_iff.2 rfl
+
+/-- The subtree at a child of the root of a finite tree is finite. -/
+theorem IsFinite.child (hT : T.IsFinite) (j : ℕ) : (T.child j).IsFinite := by
+  by_cases hj : T.IsVertex [j]
+  · rw [isVertex_singleton] at hj
+    rw [isFinite_iff] at hT ⊢
+    exact (hT.preimage List.cons_injective.injOn).subset fun u hu ↦
+      isVertex_cons.2 ⟨hj.1, hj.2, hu⟩
+  · simpa using isFinite_foldl_child_of_not_isVertex hj
+
+/-- A tree is finite exactly when the subtrees at all the children of its root are finite. -/
+theorem isFinite_iff_forall_child :
+    T.IsFinite ↔ ∀ j ∈ Finset.Icc 1 T.rootDegree, (T.child j).IsFinite := by
+  simp only [← vertexCount_ne_top_iff]
+  rw [vertexCount_eq_one_add_sum, ← ENat.sum_ne_top]
+  simp
 
 end LocallyFiniteTree
 

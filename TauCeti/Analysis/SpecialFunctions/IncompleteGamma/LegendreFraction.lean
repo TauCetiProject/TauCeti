@@ -8,18 +8,15 @@ module
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
-public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Asymptotics.Sum.Divergence
 import TauCeti.Analysis.Asymptotics.Sum.Telescoping
-import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.SpecialValues
-import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -50,8 +47,8 @@ for `Γ(1 - a)` make the pairs asymptotic to the forward differences of a multip
 `e^{4√(kz)}`. A discrete Stolz–Cesàro argument (`TauCeti.isLittleO_sum_range_sub`) then shows
 that both the odd and the even partial sums grow like `e^{4√(kz)}`. The reduction-of-order
 criterion `TauCeti.tendsto_convs_contFrac_of_tendsto_norm_sum` gives convergence of the continued
-fraction to `-f₁ / f₀ = K(0, a - 1; z)`, which the identity theorem identifies with
-`z^{-a} e^z Γ(a, z)` on the slit plane (DLMF 8.9.2).
+fraction to `-f₁ / f₀ = K(0, a - 1; z)`, which is `z^{-a} e^z Γ(a, z)` on the slit plane by
+`Complex.kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma` (DLMF 8.9.2).
 
 At a positive integer `a = m + 1` the partial numerator `a_{2m+2}` vanishes and the fraction
 terminates. The Pochhammer factor `(1 - a)_k = (-m)_k` then makes `f` vanish from index `2m + 2`
@@ -85,8 +82,6 @@ and at least `1`, so Legendre's fraction converges to `x^{-a} e^x Γ(a, x)` for 
 * `Complex.tendsto_norm_sum_upperIncompleteGammaContFracSolution_atTop`: for `z ∈ slitPlane` and
   `a ∉ {1, 2, …}`, the reduction-of-order partial sums of the solution tend to infinity in norm,
   so the solution is minimal.
-* `Complex.kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma`: on `slitPlane`,
-  `K(0, a - 1; z) = z^{-a} e^z Γ(a, z)`.
 * `Complex.tendsto_convs_upperIncompleteGamma`: DLMF 8.9.2: for `z ∈ slitPlane` and
   `a ∉ {1, 2, …}`, the continued fraction has eventually nonzero denominators and its convergents
   tend to `z^{-a} e^z Γ(a, z)`.
@@ -534,15 +529,8 @@ private theorem legendreModel_succ_sub_isEquivalent {z : ℂ} (hz : z ∈ slitPl
   have hx_pos (k : ℕ) : 0 < x k := sub_pos.2 (Real.sqrt_lt_sqrt (Nat.cast_nonneg k) (by linarith))
   have hsx : Tendsto (fun k : ℕ => Real.sqrt k * x k) atTop (𝓝 (1 / 2)) :=
     Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt.comp tendsto_natCast_atTop_atTop
-  have hinv : Tendsto (fun k : ℕ => (Real.sqrt k)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  have hx : Tendsto x atTop (𝓝 0) := by
-    have := hsx.mul hinv
-    rw [mul_zero] at this
-    refine this.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with k hk
-    have : Real.sqrt k ≠ 0 := Real.sqrt_ne_zero'.mpr (by positivity)
-    field_simp
+  have hx : Tendsto x atTop (𝓝 0) :=
+    Real.tendsto_sqrt_add_one_sub_sqrt.comp tendsto_natCast_atTop_atTop
   -- `u k = 4 √z (√(k + 1) - √k) → 0` through nonzero values, so `(e^{u k} - 1) / u k → 1`.
   set u : ℕ → ℂ := fun k => 4 * s * (x k : ℂ)
   have hu : Tendsto u atTop (𝓝[≠] 0) := by
@@ -756,37 +744,6 @@ theorem tendsto_norm_sum_upperIncompleteGammaContFracSolution_atTop {a : ℂ}
 end Minimality
 
 /-! ### Convergence of DLMF 8.9.2 -/
-
-/-- On `slitPlane`, the Kummer-Laplace integral `K(0, a - 1; z)` is the normalized upper
-incomplete Gamma function `z^{-a} e^z Γ(a, z)`. -/
-theorem kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma (a : ℂ) {z : ℂ}
-    (hz : z ∈ slitPlane) :
-    kummerLaplace 0 (a - 1) z = z ^ (-a) * cexp z * upperIncompleteGamma a z := by
-  have hexp (w : ℂ) : cexp w * upperIncompleteGamma a w =
-      ∫ t in Set.Ioi (0 : ℝ), cexp (-(t : ℂ)) * ((t : ℂ) + w) ^ (a - 1) := by
-    rw [upperIncompleteGamma_def, ← mul_assoc, ← Complex.exp_add, add_neg_cancel,
-      Complex.exp_zero, one_mul]
-    congr 1
-    ext t
-    rw [mul_comm, add_comm]
-  have hint : MeasureTheory.IntegrableOn
-      (fun t : ℝ => cexp (-(t : ℂ)) * ((t : ℂ) + 1) ^ (a - 1)) (Set.Ioi 0) := by
-    refine MeasureTheory.IntegrableOn.congr_fun
-      ((integrableOn_upperIncompleteGamma_integrand a one_mem_slitPlane).const_mul (cexp 1))
-      (fun t _ => ?_) measurableSet_Ioi
-    rw [neg_add, Complex.exp_add, Complex.exp_neg 1, add_comm (1 : ℂ)]
-    field_simp
-  have hI := TauCeti.differentiableOn_integral_mul_ofReal_add_cpow one_mem_slitPlane hint
-  have hg : AnalyticOnNhd ℂ (fun w => w ^ (-a) *
-      ∫ t in Set.Ioi (0 : ℝ), cexp (-(t : ℂ)) * ((t : ℂ) + w) ^ (a - 1)) slitPlane :=
-    DifferentiableOn.analyticOnNhd (fun w hw => ((differentiableAt_id.cpow_const hw).mul
-      ((hI w hw).differentiableAt (isOpen_slitPlane.mem_nhds hw))).differentiableWithinAt)
-      isOpen_slitPlane
-  have heq := ((differentiableOn_kummerLaplace 0 (a - 1)).analyticOnNhd
-    isOpen_slitPlane).eqOn_slitPlane_of_ofReal_pos_eq hg (fun x hx => ?_) hz
-  · simpa only [mul_assoc, hexp] using heq
-  · rw [kummerLaplace_zero_ofReal_eq_cpow_neg_mul_exp_mul_integral a hx, ← hexp,
-      upperIncompleteGamma_ofReal, mul_assoc]
 
 /-- **DLMF 8.9.2**: for `z ∈ slitPlane` and `a ∉ {1, 2, …}`, Legendre's continued fraction
 `z⁻¹ / (1 + (1 - a) z⁻¹ / (1 + z⁻¹ / (1 + (2 - a) z⁻¹ / (1 + 2 z⁻¹ / (1 + ⋯)))))` has eventually

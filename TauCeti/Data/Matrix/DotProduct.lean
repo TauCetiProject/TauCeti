@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.DotProduct
@@ -58,11 +59,23 @@ Frobenius matrix bound `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ (∑ p, B p ⬝ᵥ B 
 linearly ordered commutative ring yields the entrywise bound
 `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ #m * #n * M ^ 2 * (ξ ⬝ᵥ ξ)`.
 
+Over a linearly ordered commutative ring, let `R` be rectangular with `n` columns. If `0 ≤ γ`
+and `|E i j| ≤ γ (|R|ᵀ |R|) i j` for distinct `i, j` in the support of `v`, then
+`Matrix.dotProduct_mulVec_le_of_offDiag_gram` gives
+`v ⬝ᵥ (E *ᵥ v) ≤ ∑ i, (E i i + (n - 1) γ (Rᵀ R) i i) v i ^ 2`.
+The diagonal entries of `E` enter with their original signs.
+
 At weights of total weight `1`, the bilinear form of an affine change `c • A + d` of a matrix is
 the same affine change of the bilinear form of `A`.
 
 ## Main results
 
+* `Matrix.sum_sum_add_scalar_identity_mul_mul_eq`: over a semiring, adding `a • 1` to a matrix
+  adds `a * ∑ i, w i ^ 2` to its quadratic expression.
+* `Matrix.dotProduct_eq_mul_of_forall_ne`: if one of `x`, `y` vanishes at every index other than
+  `j`, then `x ⬝ᵥ y = x j * y j`.
+* `Matrix.dotProduct_mul_dotProduct_eq_of_forall_ne`: if two rows and two columns overlap only at
+  `j`, then their four products have determinant zero.
 * `RingHom.map_dotProduct_mulVec`: a ring homomorphism commutes with the bilinear form
   `v ⬝ᵥ A *ᵥ w`.
 * `Matrix.comp_equiv_symm_dotProduct_reindex_mulVec`: relabelling the row and column indices
@@ -74,6 +87,8 @@ the same affine change of the bilinear form of `A`.
 * `Matrix.sum_mulVec_dotProduct`: `(∑ j ∈ s, A j *ᵥ w j) ⬝ᵥ u = ∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`.
 * `Matrix.dotProduct_mulVec_sub_diagonal_eq_sum_offDiag`: the zero-diagonal part of a matrix
   bilinear form over a non-unital ring is its sum over ordered off-diagonal pairs.
+* `Matrix.lt_apply_self_of_lt_dotProduct_mulVec`: a strict lower bound for the quadratic
+  form relative to the self dot product bounds each diagonal entry from below.
 * `Matrix.dotProduct_self_nonneg`: over a linearly ordered semiring satisfying `ExistsAddOfLE`,
   `v ⬝ᵥ v` is nonnegative.
 * `Matrix.dotProduct_self_eq_sum_sq`: `v ⬝ᵥ v = ∑ i, v i ^ 2`, and
@@ -164,6 +179,17 @@ end RingHom
 
 namespace Matrix
 
+/-- Adding a scalar multiple of the identity adds that scalar times the sum of squares
+to the matrix's quadratic expression. -/
+theorem sum_sum_add_scalar_identity_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [Semiring R] (M : Matrix ι ι R) (w : ι → R) (a : R) :
+    (∑ i, ∑ j, (M i j + a * (if i = j then 1 else 0)) * w i * w j) =
+      (∑ i, ∑ j, M i j * w i * w j) + a * (∑ i, w i ^ 2) := by
+  simp only [add_mul, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero,
+    ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
+    ← Finset.mul_sum, mul_assoc, pow_two]
+
+
 /-- A constant matrix sends a vector to the constant vector with value the matrix entry
 times the sum of the vector's entries. -/
 theorem of_const_mulVec {m n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R]
@@ -173,6 +199,25 @@ theorem of_const_mulVec {m n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R
   simp [mulVec, dotProduct, Finset.mul_sum]
 
 variable {m n : Type*} [Fintype m] [Fintype n]
+
+/-- If at every index other than `j` one of the vectors `x` and `y` vanishes, then only the term at
+`j` contributes to their dot product. -/
+theorem dotProduct_eq_mul_of_forall_ne {R : Type*} [NonUnitalNonAssocSemiring R] {x y : m → R}
+    (j : m) (h : ∀ i ≠ j, x i = 0 ∨ y i = 0) : x ⬝ᵥ y = x j * y j :=
+  Fintype.sum_eq_single j fun i hi ↦ mul_eq_zero_of_ne_zero_imp_eq_zero fun hx ↦
+    (h i hi).resolve_left hx
+
+/-- If at every index other than `j` both rows `r`, `r'` or both columns `w`, `w'` vanish, then the
+`2 × 2` matrix of the products of a row and a column has determinant zero. The statement is free of
+subtraction. -/
+theorem dotProduct_mul_dotProduct_eq_of_forall_ne {R : Type*} [NonUnitalCommSemiring R]
+    {r r' w w' : m → R} (j : m) (h : ∀ i ≠ j, r i = 0 ∧ r' i = 0 ∨ w i = 0 ∧ w' i = 0) :
+    (r ⬝ᵥ w) * (r' ⬝ᵥ w') = (r ⬝ᵥ w') * (r' ⬝ᵥ w) := by
+  rw [dotProduct_eq_mul_of_forall_ne j fun i hi ↦ (h i hi).imp And.left And.left,
+    dotProduct_eq_mul_of_forall_ne j fun i hi ↦ (h i hi).imp And.right And.right,
+    dotProduct_eq_mul_of_forall_ne j fun i hi ↦ (h i hi).imp And.left And.right,
+    dotProduct_eq_mul_of_forall_ne j fun i hi ↦ (h i hi).imp And.right And.left]
+  ac_rfl
 
 /-- The dot product of the casts of integer vectors is the cast of their integer dot product. -/
 theorem intCast_dotProduct {R : Type*} [NonAssocRing R] (v w : m → ℤ) :
@@ -349,6 +394,81 @@ of squares, is nonnegative. -/
 theorem dotProduct_self_nonneg {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
     [ExistsAddOfLE R] (v : n → R) : 0 ≤ v ⬝ᵥ v :=
   Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+
+/-- Evaluating a strict quadratic form bound at a coordinate vector bounds the corresponding
+diagonal entry. The comparison need not be compatible with the semiring operations. -/
+theorem lt_apply_self_of_lt_dotProduct_mulVec {ι S : Type*} [Fintype ι]
+    [NonAssocSemiring S] [Nontrivial S] [LT S] {M : Matrix ι ι S} {t : S}
+    (h : ∀ v : ι → S, v ≠ 0 → t * (v ⬝ᵥ v) < v ⬝ᵥ (M *ᵥ v)) (i : ι) : t < M i i := by
+  classical
+  have hv : Pi.single i (1 : S) ≠ (0 : ι → S) := Pi.single_ne_zero_iff.mpr one_ne_zero
+  simpa only [single_dotProduct, Pi.single_eq_same, one_mul, mul_one, mulVec_single_one,
+    col_apply] using h _ hv
+
+section Gram
+
+open Finset
+
+variable {ι ρ S : Type*} [Fintype ρ] [CommRing S] [LinearOrder S] [IsStrictOrderedRing S]
+variable [Fintype ι]
+
+private theorem sum_gram_entries_le (y : ρ → ι → S) :
+    (∑ i, ∑ j, ∑ p, y p i * y p j) ≤ (Fintype.card ι : S) * ∑ i, ∑ p, y p i * y p i := by
+  calc
+    _ = ∑ p, (∑ i, y p i) ^ 2 := by
+      simp only [sq, Finset.sum_mul]
+      simp only [Finset.mul_sum]
+      conv_rhs => rw [Finset.sum_comm]
+      exact sum_congr rfl fun _ _ ↦ Finset.sum_comm
+    _ ≤ ∑ p, (Fintype.card ι : S) * ∑ i, y p i ^ 2 := by
+      refine sum_le_sum fun p _ ↦ ?_
+      simpa only [card_univ] using (sq_sum_le_card_mul_sum_sq (s := univ) (f := y p))
+    _ = _ := by rw [← Finset.mul_sum, Finset.sum_comm]; simp only [sq]
+
+/-- If `0 ≤ γ` and `|E i j| ≤ γ (|R|ᵀ |R|) i j` for distinct `i, j` in the support of `v`,
+then `v ⬝ᵥ (E *ᵥ v) ≤ ∑ i, (E i i + (card ι - 1) γ (Rᵀ R) i i) v i ^ 2`. -/
+theorem dotProduct_mulVec_le_of_offDiag_gram {E : Matrix ι ι S} {R : Matrix ρ ι S}
+    {γ : S} (hγ : 0 ≤ γ) (v : ι → S)
+    (hoff : ∀ i j, v i ≠ 0 → v j ≠ 0 → i ≠ j → |E i j| ≤ γ * (Rᵀ.map abs * R.map abs) i j) :
+    v ⬝ᵥ (E *ᵥ v) ≤ ∑ i, (E i i + ((Fintype.card ι : S) - 1) * γ * (Rᵀ * R) i i) * v i ^ 2 := by
+  classical
+  let g (i j : ι) := ∑ p, |R p i * v i| * |R p j * v j|
+  have hg (i) : g i i = (Rᵀ * R) i i * v i ^ 2 := by
+    simp only [g, ← sq, sq_abs, mul_pow, Matrix.mul_apply, transpose_apply, Finset.sum_mul]
+  have he (i j) : v i * (E i j * v j) ≤
+      γ * g i j + if i = j then E i i * v i ^ 2 - γ * g i i else 0 := by
+    by_cases hij : i = j
+    · subst j
+      simp only [↓reduceIte]
+      exact le_of_eq (by ring)
+    simp only [hij, ↓reduceIte, add_zero]
+    by_cases hi : v i = 0
+    · simp [g, hi]
+    by_cases hj : v j = 0
+    · simp [g, hj]
+    calc
+      _ ≤ |v i| * (γ * (Rᵀ.map abs * R.map abs) i j * |v j|) := by
+        apply (le_abs_self _).trans
+        rw [abs_mul, abs_mul]
+        exact mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_right (hoff i j hi hj hij) (abs_nonneg _)) (abs_nonneg _)
+      _ = _ := by
+        simp only [g, Matrix.mul_apply, transpose_apply, map_apply, Finset.sum_mul, Finset.mul_sum]
+        refine sum_congr rfl fun p _ ↦ ?_
+        simp only [abs_mul]
+        ring
+  have hb : (∑ i, ∑ j, g i j) ≤ (Fintype.card ι : S) * ∑ i, g i i :=
+    sum_gram_entries_le (fun p i ↦ |R p i * v i|)
+  simp only [mulVec, dotProduct, Finset.mul_sum]
+  refine (sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ he i j).trans ?_
+  simp only [sum_add_distrib, sum_ite_eq, mem_univ, ite_true, ← Finset.mul_sum]
+  refine (add_le_add (mul_le_mul_of_nonneg_left hb hγ) le_rfl).trans_eq ?_
+  rw [Finset.mul_sum, Finset.mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [hg]
+  ring
+
+end Gram
 
 omit [Fintype m] in
 /-- The dot product `v ⬝ᵥ v` is the sum of the squares of the entries of `v`. -/

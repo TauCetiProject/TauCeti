@@ -55,9 +55,27 @@ theorem eLpNorm_rademacherProjection_eq_ofReal_rademacherMoment
       (fun ε : ι → ℤˣ ↦ ∑ i, ε i • walshCoeff f {i}) := by
     ext ε
     simp only [Function.comp_apply, rademacherProjection_apply,
-      walsh_singleton_signCubeEquiv, Int.cast_smul_eq_zsmul, Units.smul_def]
+      sum_walsh_singleton_signCubeEquiv_smul]
   rw [hs, eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp] at h
   exact h.symm
+
+/-- A real linear isometric embedding pulls a Rademacher projection bound back to the
+domain at the same exponent and on the same cube. -/
+theorem _root_.LinearIsometry.eLpNorm_rademacherProjection_le
+    {E F : Type*} {p C : ℝ≥0∞} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] (J : E →ₗᵢ[ℝ] F)
+    (hC : ∀ g : (ι → ZMod 2) → F, eLpNorm (rademacherProjection g) p (uniformOn Set.univ) ≤
+      C * eLpNorm g p (uniformOn Set.univ)) (f : (ι → ZMod 2) → E) :
+    eLpNorm (rademacherProjection f) p (uniformOn Set.univ) ≤
+      C * eLpNorm f p (uniformOn Set.univ) := by
+  have hJ : (fun x ↦ J (rademacherProjection f x)) = rademacherProjection (fun x ↦ J (f x)) :=
+    funext (J.toLinearMap.map_rademacherProjection f)
+  have hiso (g : (ι → ZMod 2) → E) :
+      eLpNorm (fun x ↦ J (g x)) p (uniformOn Set.univ) =
+        eLpNorm g p (uniformOn Set.univ) :=
+    eLpNorm_congr_eNorm_ae .of_discrete .of_discrete (.of_forall fun _ ↦ J.eNorm_map _)
+  rw [← hiso f, ← hiso (rademacherProjection f), hJ]
+  exact hC _
 
 /-- At conjugate exponents the same bound holds for the Rademacher projection on a normed
 space and on its real continuous dual. The endpoint exponents are included. -/

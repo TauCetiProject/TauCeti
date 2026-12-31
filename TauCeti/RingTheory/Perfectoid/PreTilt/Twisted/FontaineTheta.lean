@@ -36,10 +36,13 @@ Modulo `π`, `θ_Q(x)` is the zeroth coordinate of the compatible system `x_0`
 (`TauCeti.RamifiedWittVector.mk_fontaineTheta`). When `Q(0) = 0`, the `Q`-Teichmüller
 representative `[a]_Q` (`TauCeti.RamifiedWittVector.twistedTeichmuller`), whose twisted
 coordinates are `(a, 0, 0, …)`, is sent to the zeroth coordinate `a⁽⁰⁾` of `a`
-(`TauCeti.RamifiedWittVector.fontaineTheta_twistedTeichmuller`). The map
-`θ_Q` is natural in `R` (`TauCeti.RamifiedWittVector.fontaineTheta_map`) and is surjective when
-Frobenius is surjective on `R ⧸ π` (`TauCeti.RamifiedWittVector.surjective_fontaineTheta`), by
-lifting one `π`-adic digit at a time.
+(`TauCeti.RamifiedWittVector.fontaineTheta_twistedTeichmuller`). If `π` vanishes in `R`, then
+`θ_Q(x)` is the zeroth coordinate of `x_0` itself
+(`TauCeti.RamifiedWittVector.fontaineTheta_of_algebraMap_eq_zero`). The map `θ_Q` is surjective
+when Frobenius is surjective on `R ⧸ π` (`TauCeti.RamifiedWittVector.surjective_fontaineTheta`), by
+lifting one `π`-adic digit at a time. Its naturality in `R` and `Q` is
+`TauCeti.RamifiedWittVector.fontaineTheta_map_mapOfResidueField`, in
+`TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Uniqueness`.
 
 The construction follows Mathlib's `WittVector.fontaineTheta`, which is the case `O = ℤ_p`,
 `Q = X ^ p` in the `p`-typical setting.
@@ -58,7 +61,8 @@ The construction follows Mathlib's `WittVector.fontaineTheta`, which is the case
   `Q(0) = 0`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_teichmuller`: `θ_Q([a])` is the multiplicative
   Teichmüller lift of the reduction of `a` modulo `π`, for every `Q`.
-* `TauCeti.RamifiedWittVector.fontaineTheta_map`: naturality in `R`.
+* `TauCeti.RamifiedWittVector.fontaineTheta_of_algebraMap_eq_zero`: `θ_Q(x) = x_0⁽⁰⁾` if `π`
+  vanishes in `R`.
 * `TauCeti.RamifiedWittVector.surjective_fontaineTheta`: surjectivity when Frobenius is surjective
   on `R ⧸ π`.
 
@@ -243,6 +247,15 @@ theorem coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta {ξ : RamifiedWittVecto
   mem_jacobson_of_coeffResidue_eq_zero (n := 0) <| by
     rw [coeffResidue_apply, ← mk_fontaineTheta, hξ, map_zero]
 
+/-- **`θ_Q` when `π` vanishes.** If `π` vanishes in `R`, then `θ_Q(x)` is the zeroth coordinate of
+the compatible system `x_0`. When `R` is moreover perfect, this coordinate identifies the twisted
+pretilt with `R ⧸ π`, that is with `R` (`TauCeti.TwistedPreTilt.equivOfPerfectRing`), and `θ_Q` is
+the zeroth Witt coordinate under this identification. -/
+theorem fontaineTheta_of_algebraMap_eq_zero (hπ : algebraMap O R π = 0)
+    (x : RamifiedWittVector π T) : fontaineTheta x = (x.coeff 0).coeff 0 := by
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1 (Ideal.Quotient.eq.1 (mk_fontaineTheta x))
+  exact sub_eq_zero.1 (hc.trans (by rw [hπ, zero_mul]))
+
 /-- **`θ_Q` on `Q`-Teichmüller representatives.** If `Q(0) = 0`, the `Q`-Teichmüller
 representative `[a]_Q`, whose twisted coordinates are `(a, 0, 0, …)`, is sent to the zeroth
 coordinate of `a`. -/
@@ -300,33 +313,6 @@ theorem surjective_fontaineTheta (hF : Function.Surjective (_root_.frobenius (R 
   rw [mk_pow_fontaineTheta, AlgEquiv.symm_apply_apply, Ideal.Quotient.eq, Ideal.span_singleton_pow,
     Ideal.mem_span_singleton]
   exact ⟨-r (n + 1), by linear_combination -hr (n + 1)⟩
-
-section Map
-
-variable {S : Type*} [CommRing S] [Algebra O S] [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
-  [IsAdicComplete (Ideal.span {algebraMap O S π}) S]
-
-/-- **Naturality of `θ_Q`.** For an `O`-algebra map `g : R → S`, `θ_Q` for `S` composed with the
-induced map on Witt vectors of twisted pretilts is `g` composed with `θ_Q` for `R`. -/
-@[simp]
-theorem fontaineTheta_map (g : R →ₐ[O] S) (x : RamifiedWittVector π T) :
-    fontaineTheta (RamifiedWittVector.map
-      (mapOfResidueField (P := Q.map (algebraMap O R)) (P' := Q.map (algebraMap O S)) g) x) =
-      g (fontaineTheta x) := by
-  have hP : (Q.map (algebraMap O R)).map (g : R →+* S) = Q.map (algebraMap O S) := by
-    rw [Polynomial.map_map, AlgHom.comp_algebraMap]
-  have hgI (n : ℕ) : (𝔭 ^ (n + 1)).map (g : R →+* S) ≤ Ideal.span {algebraMap O S π} ^ (n + 1) := by
-    rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton, RingHom.coe_coe, AlgHom.commutes]
-  refine congrFun (IsHausdorff.StrictMono.funext' (Ideal.span {algebraMap O S π}) (a := (· + 1))
-    (strictMono_id.add_const 1) (f := fun _ : Unit ↦ _) (g := fun _ ↦ _) fun n _ ↦ ?_) ()
-  rw [mk_pow_fontaineTheta, ramifiedEquiv_symm_map]
-  have h := mk_pow_fontaineTheta x n
-  rw [Ideal.Quotient.eq] at h ⊢
-  convert Ideal.mem_map_of_mem _ h |> hgI n |> neg_mem using 1
-  simp only [TwistedRamifiedWittVector.coeff_map, coeff_mapOfResidueField g hP, map_sub,
-    map_sum, map_mul, map_pow, RingHom.coe_coe, AlgHom.commutes, neg_sub]
-
-end Map
 
 end RamifiedWittVector
 

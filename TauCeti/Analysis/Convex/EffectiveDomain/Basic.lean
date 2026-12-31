@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
+import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.Convex.Prod
 import TauCeti.Data.EReal.Operations
+import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
@@ -24,10 +26,15 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 
 * `TauCeti.convex_epigraph_iff` — convexity of the real epigraph, unfolded into a bound at convex
   combinations;
+* `Convex.quasiconvexOn_of_convex_epigraph` — a function with convex real epigraph is quasiconvex;
 * `TauCeti.le_coe_of_convex_epigraph` — the epigraph gives a convex-combination bound;
+* `Convex.apply_add_le_of_convex_epigraph_of_forall_smul_eq` — a positively homogeneous function
+  with convex real epigraph is subadditive wherever the sum on the right does not add `⊥` and `⊤`;
 * `Convex.apply_add_smul_le_of_convex_epigraph` and
   `Convex.apply_add_smul_eq_bot_of_convex_epigraph` — along a ray the function lies below its
   chords, and a value `⊥` propagates towards a point where the function is below a real;
+* `TauCeti.eventually_forall_apply_add_lt_of_convex_epigraph` — a uniform chord bound for
+  functions with convex real epigraphs along sufficiently long rays;
 * `Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph` — a value `⊥` propagates along
   segments towards points of the effective domain;
 * `TauCeti.bot_lt_of_convex_epigraph` — a function with convex real epigraph that is not `⊥` at
@@ -46,7 +53,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
   — a real function extended by `⊤` off `Ω` has effective domain `Ω`, never takes the value `⊥`,
   and has convex real epigraph exactly when it is convex on `Ω`;
 * `ConvexOn.convex_epigraph_coe` — a real function convex on all of `E` has convex real epigraph;
-* `TauCeti.convex_epigraph_zero` — in particular the zero function has convex real epigraph.
+* `EReal.convex_epigraph_const` and `TauCeti.convex_epigraph_zero` — a constant function,
+  finite or not, has convex real epigraph; in particular the zero function does.
 
 ## References
 
@@ -71,6 +79,15 @@ theorem convex_epigraph_iff :
   · simpa using hf (x := (x, r)) (y := (y, s)) hx hy ha hb hab
   · simpa using hf hx hy ha hb hab
 
+/-- A function `f : E → EReal` with convex real epigraph is quasiconvex: every sublevel set
+`{x | f x ≤ c}` with `c : EReal` is convex. The values `⊥` and `⊤` are allowed. -/
+theorem _root_.Convex.quasiconvexOn_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
+    QuasiconvexOn ℝ univ f := by
+  refine quasiconvexOn_iff_le_max.2 ⟨convex_univ, fun x _ y _ a b ha hb hab ↦
+    EReal.le_of_forall_lt_iff_le.1 fun t ht ↦ ?_⟩
+  obtain ⟨hx, hy⟩ := max_lt_iff.1 ht
+  simpa only [← add_mul, hab, one_mul] using convex_epigraph_iff.1 hf hx.le hy.le ha hb hab
+
 /-- A convex real epigraph bounds the value at a convex combination by the corresponding
 combination of the real representatives of its endpoint values. -/
 theorem le_coe_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
@@ -78,6 +95,23 @@ theorem le_coe_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
     f (a • x + b • y) ≤ ((a * (f x).toReal + b * (f y).toReal : ℝ) : EReal) :=
   convex_epigraph_iff.1 hf (EReal.le_coe_toReal hx) (EReal.le_coe_toReal hy) ha hb hab
+
+/-- A positively homogeneous function `g` with convex real epigraph is subadditive, unless the two
+values on the right are `⊥` and `⊤`. In that case their sum is `⊥` in `EReal` and the inequality
+can fail. -/
+theorem _root_.Convex.apply_add_le_of_convex_epigraph_of_forall_smul_eq {V : Type*}
+    [AddCommMonoid V] [DistribSMul ℝ V] {g : V → EReal} (hg : Convex ℝ {p : V × ℝ | g p.1 ≤ p.2})
+    (hsmul : ∀ c : ℝ, 0 < c → ∀ v, g (c • v) = c * g v) {v w : V}
+    (h₁ : g v ≠ ⊥ ∨ g w ≠ ⊤) (h₂ : g v ≠ ⊤ ∨ g w ≠ ⊥) : g (v + w) ≤ g v + g w := by
+  refine EReal.le_add_of_forall_gt h₁ h₂ fun a ha b hb ↦ ?_
+  obtain ⟨r, hvr, hra⟩ := EReal.lt_iff_exists_real_btwn.1 ha
+  obtain ⟨s, hws, hsb⟩ := EReal.lt_iff_exists_real_btwn.1 hb
+  -- `v + w` is twice the midpoint of `v` and `w`.
+  have hmid : g ((2⁻¹ : ℝ) • v + (2⁻¹ : ℝ) • w) ≤ ((2⁻¹ * r + 2⁻¹ * s : ℝ) : EReal) :=
+    convex_epigraph_iff.1 hg hvr.le hws.le (by norm_num) (by norm_num) (by norm_num)
+  rw [← smul_add, hsmul _ (by norm_num), ← mul_add, EReal.coe_mul,
+    EReal.coe_mul_le_coe_mul_iff (by norm_num), EReal.coe_add] at hmid
+  exact hmid.trans (add_le_add hra.le hsb.le)
 
 /-- Along a ray from `x`, a function with convex epigraph lies below the chord: if `f x ≤ r` and
 `f (x + t • d) ≤ c` with `0 ≤ s ≤ t`, then `f (x + s • d) ≤ (1 - s / t) * r + s / t * c`. -/
@@ -107,6 +141,21 @@ theorem _root_.Convex.apply_add_smul_eq_bot_of_convex_epigraph {V : Type*} [AddC
     (c := (y - 1 - (1 - s / t) * r) / (s / t))).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
   rw [mul_div_cancel₀ _ ht.ne']
   linarith
+
+/-- **A uniform chord bound.** If `r < c`, then for all large `T`, every function with convex real
+epigraph that is at most `r` at `x` and at most `M` at `x + T • d` is below `c` at `x + d`. -/
+theorem eventually_forall_apply_add_lt_of_convex_epigraph {V : Type*} [AddCommMonoid V]
+    [Module ℝ V] {r M : ℝ} {c : EReal} (hrc : (r : EReal) < c) :
+    ∀ᶠ T : ℝ in atTop, ∀ f : V → EReal, Convex ℝ {p : V × ℝ | f p.1 ≤ p.2} →
+      ∀ x d : V, f x ≤ r → f (x + T • d) ≤ M → f (x + d) < c := by
+  -- The chord bound `(1 - 1 / T) * r + 1 / T * M` tends to `r` as `T → ∞`.
+  have h : Tendsto (fun T : ℝ ↦ (((1 - 1 / T) * r + 1 / T * M : ℝ) : EReal)) atTop (𝓝 r) := by
+    refine EReal.tendsto_coe.2 ?_
+    simpa only [Function.comp_def, AffineMap.lineMap_apply_ring, one_div] using
+      (AffineMap.tendsto_lineMap_zero (R := ℝ) r M).comp tendsto_inv_atTop_zero
+  filter_upwards [h.eventually_lt_const hrc, eventually_ge_atTop 1] with T hT hT1 f hf x d hx hd
+  simpa only [one_smul] using
+    (hf.apply_add_smul_le_of_convex_epigraph hx hd zero_le_one hT1).trans_lt hT
 
 /-- A function with convex real epigraph that is `⊥` at `x₁` and not `⊤` at `x₂` is `⊥` at every
 convex combination `a • x₁ + b • x₂` with `0 < a`. -/
@@ -228,9 +277,16 @@ theorem _root_.ConvexOn.convex_epigraph_coe {u : E → ℝ} (hu : ConvexOn ℝ u
     Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := by
   simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
 
+/-- A constant function `E → EReal`, possibly infinite, has convex real epigraph. -/
+theorem _root_.EReal.convex_epigraph_const (c : EReal) : Convex ℝ {p : E × ℝ | c ≤ p.2} := by
+  induction c with
+  | bot => simpa using convex_univ
+  | coe c => exact (convexOn_const c convex_univ).convex_epigraph_coe
+  | top => simpa using convex_empty
+
 /-- The zero function `E → EReal` has convex real epigraph. -/
-theorem convex_epigraph_zero : Convex ℝ {p : E × ℝ | (0 : E → EReal) p.1 ≤ p.2} := by
-  simpa using (convexOn_const (0 : ℝ) convex_univ).convex_epigraph_coe
+theorem convex_epigraph_zero : Convex ℝ {p : E × ℝ | (0 : E → EReal) p.1 ≤ p.2} :=
+  EReal.convex_epigraph_const 0
 
 /-- Scaling an extended-real potential by a positive real number `c` does not change convexity of
 its real epigraph: the two epigraphs differ by scaling the height coordinate. -/

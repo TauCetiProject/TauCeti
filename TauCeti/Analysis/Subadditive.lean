@@ -27,7 +27,10 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
    subadditive ergodic theorem.
 4. **Fekete in `ℝ≥0∞`**: a subadditive sequence `u : ℕ → ℝ≥0∞` with `u 1 < ∞`, or with
    `u 1 ≤ u n` for every `n > 0`, has `u n / n` converging to `⨅ n, u (n + 1) / (n + 1)`, for
-   instance the entropies of the convolution powers of a step law, divided by the time.
+   instance the entropies of the convolution powers of a step law, divided by the time. Dually, a
+   superadditive sequence `u : ℕ → ℝ≥0∞` has `u n / n` converging to `⨆ n, u (n + 1) / (n + 1)`
+   with no hypothesis at all, for instance the orders `ord_I(xⁿ)` of the powers of a ring element
+   with respect to an ideal, which give the asymptotic Samuel function.
 
 ## Main results
 
@@ -40,14 +43,16 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
   for two-index subadditive real arrays `F : ℕ → ℕ → ℝ`.
 * `TauCeti.tendsto_div_of_superadditive_error`: if `a n / n` is bounded above, it converges.
 * `TauCeti.tendsto_div_atTop_of_superadditive_error`: otherwise `a n / n` tends to `+∞`.
-* `TauCeti.exists_tendsto_rpow_inv_of_supermultiplicative`: the `n`-th roots of a positive
-  supermultiplicative sequence bounded by `C ^ n` converge to a positive limit.
+* `TauCeti.iSup_pos_and_tendsto_rpow_inv_of_supermultiplicative`: the `n`-th roots of a positive
+  supermultiplicative sequence bounded by `C ^ n` converge to their supremum, which is positive.
 * `TauCeti.eventually_pow_le_of_supermultiplicative`: if `r ^ k ≤ q k` for one `k ≠ 0`, an
   eventually positive supermultiplicative sequence `q` is eventually at least `s ^ n`, for
   `0 ≤ s < r`.
 * `TauCeti.tendsto_div_ennreal_of_subadditive`: Fekete's lemma in `ℝ≥0∞` when `u 1 < ∞`.
 * `TauCeti.tendsto_div_ennreal_of_subadditive_of_le`: Fekete's lemma in `ℝ≥0∞` when `u 1 ≤ u n`
   for every `n > 0`, allowing `u 1 = ∞`.
+* `TauCeti.tendsto_div_ennreal_of_superadditive`: Fekete's lemma in `ℝ≥0∞` for superadditive
+  sequences, which needs no finiteness hypothesis.
 
 ## Implementation notes
 
@@ -427,26 +432,41 @@ theorem le_mul_add_mul_add_sum_add_sum_of_subadditive {F : ℕ → ℕ → ℝ} 
 
 /-- **Fekete's lemma for supermultiplicative sequences.** If a positive sequence satisfies
 `q m * q n ≤ q (m + n)` and is bounded by `C ^ n`, then its `n`-th roots `q n ^ (1 / n)`
-converge, to a positive limit. -/
-theorem exists_tendsto_rpow_inv_of_supermultiplicative {q : ℕ → ℝ} (hpos : ∀ n, 0 < q n)
+converge to their supremum over `n ≥ 1`, which is positive. -/
+theorem iSup_pos_and_tendsto_rpow_inv_of_supermultiplicative {q : ℕ → ℝ} (hpos : ∀ n, 0 < q n)
     (hmul : ∀ m n, q m * q n ≤ q (m + n)) {C : ℝ} (hC : ∀ n, q n ≤ C ^ n) :
-    ∃ L, 0 < L ∧ Tendsto (fun n ↦ q n ^ (n : ℝ)⁻¹) atTop (𝓝 L) := by
+    0 < ⨆ n : ℕ, q (n + 1) ^ ((n + 1 : ℕ) : ℝ)⁻¹ ∧
+      Tendsto (fun n ↦ q n ^ (n : ℝ)⁻¹) atTop (𝓝 (⨆ n : ℕ, q (n + 1) ^ ((n + 1 : ℕ) : ℝ)⁻¹)) := by
   have hC₀ : 0 < C := by simpa using (hpos 1).trans_le (hC 1)
-  -- The reciprocals `(q n)⁻¹` are submultiplicative, and their roots are at least `C⁻¹`.
+  have hroot n : 0 < q n ^ (n : ℝ)⁻¹ := Real.rpow_pos_of_pos (hpos n) _
+  have hbdd : BddAbove (Set.range fun n : ℕ ↦ q (n + 1) ^ ((n + 1 : ℕ) : ℝ)⁻¹) := by
+    refine ⟨C, ?_⟩
+    rintro _ ⟨n, rfl⟩
+    exact (Real.rpow_le_rpow (hpos _).le (hC _) (by positivity)).trans_eq
+      (Real.pow_rpow_inv_natCast hC₀.le n.succ_ne_zero)
+  have hle : ∀ n ≠ 0, q n ^ (n : ℝ)⁻¹ ≤ ⨆ n : ℕ, q (n + 1) ^ ((n + 1 : ℕ) : ℝ)⁻¹ := fun n hn ↦ by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    exact le_ciSup hbdd m
+  have hS := (hroot 1).trans_le (hle 1 one_ne_zero)
+  refine ⟨hS, ?_⟩
+  -- The reciprocals `(q n)⁻¹` are submultiplicative, and their roots are bounded below by the
+  -- reciprocal of the supremum.
   have hsub : Submultiplicative fun n ↦ (q n)⁻¹ := fun m n ↦ by
     rw [← mul_inv]
     exact inv_anti₀ (mul_pos (hpos m) (hpos n)) (hmul m n)
-  have hlim := hsub.tendsto_lim fun n ↦ (inv_pos.2 (hpos n)).le
-  have hge : C⁻¹ ≤ hsub.lim := ge_of_tendsto hlim <| (eventually_ne_atTop 0).mono fun n hn ↦ by
-    calc C⁻¹ = ((C ^ n)⁻¹) ^ (n : ℝ)⁻¹ := by
-          rw [← inv_pow, Real.pow_rpow_inv_natCast (inv_pos.2 hC₀).le hn]
-      _ ≤ (q n)⁻¹ ^ (n : ℝ)⁻¹ := by
-          gcongr
-          · exact hpos n
-          · exact hC n
-  have hpos' : 0 < hsub.lim := (inv_pos.2 hC₀).trans_le hge
-  refine ⟨hsub.lim⁻¹, inv_pos.2 hpos', (hlim.inv₀ hpos'.ne').congr fun n ↦ ?_⟩
-  rw [Real.inv_rpow (hpos n).le, inv_inv]
+  have hnn n : 0 ≤ (q n)⁻¹ := (inv_pos.2 (hpos n)).le
+  have hlim := hsub.tendsto_lim hnn
+  have hlpos : 0 < hsub.lim := (inv_pos.2 hS).trans_le <|
+    ge_of_tendsto hlim <| (eventually_ne_atTop 0).mono fun n hn ↦ by
+      rw [Real.inv_rpow (hpos n).le]
+      exact inv_anti₀ (hroot n) (hle n hn)
+  have hlim' : Tendsto (fun n ↦ q n ^ (n : ℝ)⁻¹) atTop (𝓝 hsub.lim⁻¹) :=
+    (hlim.inv₀ hlpos.ne').congr fun n ↦ by rw [Real.inv_rpow (hpos n).le, inv_inv]
+  convert hlim' using 2
+  refine le_antisymm (ciSup_le fun n ↦ ?_)
+    (le_of_tendsto hlim' ((eventually_ne_atTop 0).mono hle))
+  have h := hsub.lim_le_rpow hnn n.succ_ne_zero
+  rwa [Real.inv_rpow (hpos _).le, le_inv_comm₀ hlpos (hroot _)] at h
 
 /-- **Exponential lower bounds for supermultiplicative sequences.** Let `q` be
 supermultiplicative and eventually positive. If `r ^ k ≤ q k` for a single `k ≠ 0`, then for every
@@ -549,5 +569,47 @@ theorem tendsto_div_ennreal_of_subadditive_of_le {u : ℕ → ℝ≥0∞}
     simpa only [Nat.cast_succ] using iInf_eq_top.2 fun n ↦ h (n + 1) n.succ_pos
   rw [hinf]
   exact tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun n hn ↦ (h n hn).symm⟩)
+
+/-- **Fekete's lemma in `ℝ≥0∞` for superadditive sequences.** If `u : ℕ → ℝ≥0∞` satisfies
+`u m + u n ≤ u (m + n)` for all `m, n`, then `u n / n` converges to its supremum
+`⨆ n, u (n + 1) / (n + 1)` over the positive indices. No finiteness hypothesis is needed: the
+terms and the limit may be `∞`. When every term is finite, this is
+`TauCeti.tendsto_div_ereal_of_superadditive` transferred to `ℝ≥0∞`. -/
+theorem tendsto_div_ennreal_of_superadditive {u : ℕ → ℝ≥0∞}
+    (hu : ∀ m n, u m + u n ≤ u (m + n)) :
+    Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (⨆ n : ℕ, u (n + 1) / (n + 1))) := by
+  have hle (n : ℕ) (hn : n ≠ 0) : u n / n ≤ ⨆ n : ℕ, u (n + 1) / (n + 1) := by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    simpa only [Nat.cast_succ] using le_iSup (fun m : ℕ ↦ u (m + 1) / (m + 1)) m
+  by_cases htop : ∃ k, u k = ∞
+  · -- as every term is nonnegative, `u` is monotone, so the tail and the supremum are `∞`
+    obtain ⟨k, hk⟩ := htop
+    have hmono : Monotone u := monotone_nat_of_le_succ fun n ↦ le_self_add.trans (hu n 1)
+    have hev : ∀ᶠ n : ℕ in atTop, u n / n = ∞ := by
+      filter_upwards [eventually_ge_atTop k] with n hn
+      rw [top_unique (hk ▸ hmono hn : ∞ ≤ u n),
+        ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top n)]
+    obtain ⟨n, hn, hn0⟩ := (hev.and (eventually_ne_atTop 0)).exists
+    rw [top_unique (hn ▸ hle n hn0 : ∞ ≤ ⨆ n : ℕ, u (n + 1) / (n + 1))]
+    exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ hn.symm)
+  -- otherwise apply the `EReal` lemma to the real sequence `v`
+  push Not at htop
+  set v : ℕ → ℝ := fun n ↦ (u n).toReal
+  have hv (m n : ℕ) (_ : 0 < m) (_ : 0 < n) : v m + v n ≤ v (m + n) := by
+    rw [← ENNReal.toReal_add (htop m) (htop n)]
+    exact ENNReal.toReal_mono (htop _) (hu m n)
+  have huv (n : ℕ) (hn : n ≠ 0) : u n / n = ((v n / n : ℝ) : EReal).toENNReal := by
+    rw [EReal.toENNReal_of_ne_top (EReal.coe_ne_top _), EReal.toReal_coe,
+      ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_toReal (htop n),
+      ENNReal.ofReal_natCast]
+  have hlim := (EReal.continuous_toENNReal.tendsto _).comp (tendsto_div_ereal_of_superadditive hv)
+  replace hlim : Tendsto (fun n : ℕ ↦ u n / n) atTop _ :=
+    hlim.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ (huv n hn).symm)
+  convert hlim using 2
+  refine le_antisymm (iSup_le fun n ↦ ?_)
+    (le_of_tendsto hlim ((eventually_ne_atTop 0).mono hle))
+  rw [← Nat.cast_succ, huv _ n.succ_ne_zero]
+  exact EReal.toENNReal_le_toENNReal
+    (le_iSup₂_of_le (f := fun n (_ : 0 < n) ↦ ((v n / n : ℝ) : EReal)) (n + 1) n.succ_pos le_rfl)
 
 end TauCeti

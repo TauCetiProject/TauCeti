@@ -12,10 +12,18 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Module.Filtration.HodgeNumber
+public import TauCeti.LinearAlgebra.LinearMap.Semiconj
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.LinearAlgebra.Dimension.Free
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Exact
+import TauCeti.LinearAlgebra.Basis.ToMatrix
+import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
+import TauCeti.RingTheory.Isocrystal.DecentBasis.Subquotient
+import TauCeti.RingTheory.Valuation.Discrete.Order
 
 /-!
 # Weakly admissible filtrations on isocrystals
@@ -41,7 +49,17 @@ number `t_H(W)` is that of the filtration induced on `K ⊗ W`.
 
 * `LinearMap.newtonNumber_eq_neg_log`: the Newton number can be computed in every basis.
 * `LinearMap.newtonNumber_congr`: isomorphic semilinear maps have the same Newton number.
+* `LinearMap.newtonNumber_eq_add_of_exact`: the Newton number is additive in short exact sequences.
+* `LinearMap.newtonNumber_restrict_inf_add_sup`: for a morphism `f` and stable subspaces `P` and
+  `Q` of its source and target, the Newton numbers of `P ⊓ f⁻¹ Q` and `Q ⊔ f P` have the same sum as
+  those of `P` and `Q`.
+* `LinearMap.mul_newtonNumber_eq_sum`: the Newton number from a basis on which an iterate is
+  diagonal.
 * `LinearMap.HasNewtonSlopes.newtonNumber_eq_sum`: the Newton number is the sum of the slopes.
+* `LinearMap.HasNewtonSlopes.sum_sub_prefixSum_le_newtonNumber_restrict`: the Newton number of a
+  stable subspace of dimension `r` is at least the sum of the `r` smallest slopes.
+* `LinearMap.HasNewtonSlopes.newtonNumber_restrict_le_prefixSum`: it is at most the sum of the `r`
+  largest slopes.
 * `LinearMap.IsWeaklyAdmissible.comap_linearEquiv`: weak admissibility is preserved by isomorphisms
   of semilinear maps.
 
@@ -89,22 +107,132 @@ theorem newtonNumber_congr {Φ : N →ₛₗ[σ] N} {Ψ : N' →ₛₗ[σ] N'} (
     (hg : ∀ x, g (Φ x) = Ψ (g x)) : Φ.newtonNumber v = Ψ.newtonNumber v := by
   rw [newtonNumber, newtonNumber, v.map_det_toMatrix_eq hv _ (finBasis L N') g hg]
 
+/-- **The Newton number is additive in short exact sequences.** Let `σ` be surjective and preserve
+the valuation `v`, and let `0 → N' → N → N'' → 0` be a short exact sequence of finite-dimensional
+spaces whose maps intertwine the `σ`-semilinear maps `Φ'`, `Φ` and `Φ''`. If `Φ` is injective, its
+Newton number is the sum of those of `Φ'` and `Φ''`. -/
+theorem newtonNumber_eq_add_of_exact [RingHomSurjective σ] {N'' : Type*} [AddCommGroup N'']
+    [Module L N''] {i : N' →ₗ[L] N} {p : N →ₗ[L] N''} (hi : Function.Injective i)
+    (hip : Function.Exact i p) (hp : Function.Surjective p) {Φ' : N' →ₛₗ[σ] N'} {Φ : N →ₛₗ[σ] N}
+    {Φ'' : N'' →ₛₗ[σ] N''} (hΦ : Function.Injective Φ) (h' : Function.Semiconj i Φ' Φ)
+    (h'' : Function.Semiconj p Φ Φ'') :
+    haveI := Module.Finite.of_surjective p hp
+    Φ.newtonNumber v = Φ'.newtonNumber v + Φ''.newtonNumber v := by
+  have := Module.Finite.of_surjective p hp
+  let e' := finBasis L N'
+  let e'' := finBasis L N''
+  have hs (j) : p (Function.surjInv hp (e'' j)) = e'' j := Function.surjInv_eq hp _
+  let e := Basis.ofExactLift hi hip e' e'' _ hs
+  have hdet : (e.toMatrix (Φ ∘ e)).det =
+      (e'.toMatrix (Φ' ∘ e')).det * (e''.toMatrix (Φ'' ∘ e'')).det := by
+    simpa only [Basis.det_apply] using Basis.ofExactLift_det_eq_mul hi hip e' e'' _ hs
+      (Φ' ∘ e') (Φ'' ∘ e'') (Φ ∘ e) (by simp [e, h'.eq]) (by simp [e, h''.eq, hs])
+  -- `Φ` is surjective, so its matrix is invertible
+  have h0 : (e.toMatrix (Φ ∘ e)).det ≠ 0 := by
+    refine ((Matrix.isUnit_iff_isUnit_det _).1 ((e.isUnit_toMatrix_iff_span_eq_top _).2 ?_)).ne_zero
+    rw [← e.range_eq_span_comp, range_eq_top]
+    exact surjective_of_injectiveₛₗ hΦ
+  rw [hdet, mul_ne_zero_iff] at h0
+  rw [newtonNumber_eq_neg_log hv Φ e, newtonNumber_eq_neg_log hv Φ' e',
+    newtonNumber_eq_neg_log hv Φ'' e'', hdet, map_mul,
+    WithZero.log_mul (v.ne_zero_iff.2 h0.1) (v.ne_zero_iff.2 h0.2), neg_add]
+
+/-- Let `σ` be surjective and preserve the valuation `v`. Let `f` be a morphism between spaces with
+injective `σ`-semilinear maps `Φ` and `Ψ`, and let `P` and `Q` be stable subspaces of its source and
+target. The Newton numbers of `P ⊓ f⁻¹ Q` and `Q ⊔ f P` have the same sum as those of `P` and
+`Q`. -/
+theorem newtonNumber_restrict_inf_add_sup [RingHomSurjective σ] {Φ : N →ₛₗ[σ] N}
+    {Ψ : N' →ₛₗ[σ] N'} (hΦ : Function.Injective Φ) (hΨ : Function.Injective Ψ) {f : N →ₗ[L] N'}
+    (hf : Function.Semiconj f Φ Ψ) {P : Submodule L N} {Q : Submodule L N'}
+    (hP : ∀ x ∈ P, Φ x ∈ P) (hQ : ∀ y ∈ Q, Ψ y ∈ Q) :
+    (Φ.restrict (mem_inf_comap_of_semiconj hf hP hQ)).newtonNumber v +
+        (Ψ.restrict (mem_sup_map_of_semiconj hf hP hQ)).newtonNumber v =
+      (Φ.restrict hP).newtonNumber v + (Ψ.restrict hQ).newtonNumber v := by
+  -- both `P ⧸ (P ⊓ f⁻¹ Q)` and `(Q ⊔ f P) ⧸ Q` are the image of `P` in `N' ⧸ Q`
+  let g : P →ₗ[L] N' ⧸ Q := Q.mkQ ∘ₗ f ∘ₗ P.subtype
+  let q : ↥(Q ⊔ P.map f) →ₗ[L] range g := (Q.mkQ ∘ₗ (Q ⊔ P.map f).subtype).codRestrict _ <| by
+    rintro ⟨y, hy⟩
+    obtain ⟨z, hz, _, ⟨x, hx, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hy
+    exact ⟨⟨x, hx⟩, by simpa [g] using hz⟩
+  have hR : ∀ y ∈ range g, Q.mapQ Q Ψ hQ y ∈ range g := by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨⟨Φ x, hP x x.property⟩, by simp [g, hf x.val]⟩
+  have hq : Function.Surjective q := by
+    rintro ⟨_, x, rfl⟩
+    exact ⟨⟨f x, Submodule.mem_sup_right (Submodule.mem_map_of_mem x.property)⟩, rfl⟩
+  have h₁ := newtonNumber_eq_add_of_exact hv (Φ := Φ.restrict hP)
+    (Φ'' := (Q.mapQ Q Ψ hQ).restrict hR)
+    (Submodule.inclusion_injective (inf_le_left : P ⊓ Q.comap f ≤ P))
+    (LinearMap.exact_iff.2 (by rw [Submodule.range_inclusion]; ext; simp [g]))
+    g.surjective_rangeRestrict (fun x y h ↦ Subtype.ext (hΦ (congrArg Subtype.val h)))
+    (Φ' := Φ.restrict (mem_inf_comap_of_semiconj hf hP hQ)) (fun _ ↦ rfl)
+    (fun x ↦ Subtype.ext (by simp [g, hf x.val]))
+  have h₂ := newtonNumber_eq_add_of_exact hv
+    (Φ := Ψ.restrict (mem_sup_map_of_semiconj hf hP hQ)) (Φ'' := (Q.mapQ Q Ψ hQ).restrict hR)
+    (Submodule.inclusion_injective (le_sup_left : Q ≤ Q ⊔ P.map f))
+    (LinearMap.exact_iff.2 (by rw [Submodule.range_inclusion]; ext; simp [q])) hq
+    (fun x y h ↦ Subtype.ext (hΨ (congrArg Subtype.val h))) (Φ' := Ψ.restrict hQ) (fun _ ↦ rfl)
+    (fun x ↦ Subtype.ext (by simp [q]))
+  omega
+
+/-- Let `σ` preserve the valuation `v`. If an iterate `Φ ^ r` acts on a basis by nonzero scalars
+`d i`, then `r` times the Newton number of `Φ` is the sum of the additive valuations of the `d i`.
+-/
+theorem mul_newtonNumber_eq_sum {ι : Type*} [Fintype ι] {Φ : N →ₛₗ[σ] N} {e : Basis ι L N} {r : ℕ}
+    {d : ι → L} (hd : ∀ i, d i ≠ 0) (he : ∀ i, Φ^[r] (e i) = d i • e i) :
+    r * Φ.newtonNumber v = ∑ i, -WithZero.log (v (d i)) := by
+  classical
+  simp only [newtonNumber_eq_neg_log hv Φ e, ← Valuation.ord_def]
+  rw [← v.ord_prod _ fun i _ ↦ v.ne_zero_iff.2 (hd i), ← v.ord_pow, v.ord_def, v.ord_def, map_pow,
+    v.map_det_toMatrix_pow_eq_prod hv he, map_prod]
+
 /-- **The Newton number is the sum of the Newton slopes.** Here `σ` preserves the valuation `v`, and
 the slopes are taken with respect to an element `π` of `L` with additive valuation `1`. -/
 theorem HasNewtonSlopes.newtonNumber_eq_sum {π : L} (hvπ : v π = WithZero.exp (-1)) {ι : Type*}
     [Fintype ι] {Φ : N →ₛₗ[σ] N} {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) :
     (Φ.newtonNumber v : ℚ) = ∑ i, s i := by
-  classical
   obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
   have hπ : π ≠ 0 := v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)
-  have hdet := congrArg WithZero.log (v.map_det_toMatrix_pow_eq_zpow_sum hv hπ he)
-  rw [WithZero.log_pow, WithZero.log_zpow, hvπ, WithZero.log_exp, nsmul_eq_mul, smul_eq_mul,
-    mul_neg_one] at hdet
-  rw [newtonNumber_eq_neg_log hv Φ e]
+  have hsum := mul_newtonNumber_eq_sum hv (fun i ↦ zpow_ne_zero (a i) hπ) he
+  simp only [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_exp, smul_eq_mul, mul_neg_one,
+    neg_neg] at hsum
   have hr' : (r : ℚ) ≠ 0 := by positivity
   refine mul_left_cancel₀ hr' ?_
   rw [Finset.mul_sum, ← Finset.sum_congr rfl fun i _ ↦ ha i]
-  exact_mod_cast by linear_combination -hdet
+  exact_mod_cast hsum
+
+/-- Let `σ` preserve the valuation `v` and let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect
+to an element `π` of additive valuation `1`. Then the Newton number of a `Φ`-stable subspace of
+dimension `r` is at least the sum of the `r` smallest slopes. -/
+theorem HasNewtonSlopes.sum_sub_prefixSum_le_newtonNumber_restrict {π : L}
+    (hvπ : v π = WithZero.exp (-1)) {n : ℕ} {ν : Fin n → ℚ} {Φ : N →ₛₗ[σ] N}
+    (h : Φ.HasNewtonSlopes π ν) (hν : Antitone ν) {W : Submodule L N}
+    (hW : ∀ x ∈ W, Φ x ∈ W) :
+    ∑ i, ν i - TauCeti.prefixSum (n - finrank L W) ν ≤ (Φ.restrict hW).newtonNumber v := by
+  classical
+  obtain ⟨s, hs⟩ := h.exists_set_restrict hW
+  obtain ⟨b, -⟩ := hasNewtonSlopes_iff.1 hs
+  have hcard : s.toFinsetᶜ.card = n - finrank L W := by
+    rw [Finset.card_compl, Fintype.card_fin, Set.toFinset_card, finrank_eq_card_basis b]
+  rw [hs.newtonNumber_eq_sum hv hvπ, sub_le_iff_le_add, ← hcard,
+    ← Finset.sum_add_sum_compl s.toFinset ν,
+    ← Finset.sum_subtype s.toFinset (fun _ ↦ Set.mem_toFinset) ν]
+  exact add_le_add_right (hν.sum_le_prefixSum _) _
+
+/-- Let `σ` preserve the valuation `v` and let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect
+to an element `π` of additive valuation `1`. Then the Newton number of a `Φ`-stable subspace of
+dimension `r` is at most the sum of the `r` largest slopes. -/
+theorem HasNewtonSlopes.newtonNumber_restrict_le_prefixSum {π : L}
+    (hvπ : v π = WithZero.exp (-1)) {n : ℕ} {ν : Fin n → ℚ} {Φ : N →ₛₗ[σ] N}
+    (h : Φ.HasNewtonSlopes π ν) (hν : Antitone ν) {W : Submodule L N}
+    (hW : ∀ x ∈ W, Φ x ∈ W) :
+    (Φ.restrict hW).newtonNumber v ≤ TauCeti.prefixSum (finrank L W) ν := by
+  classical
+  obtain ⟨s, hs⟩ := h.exists_set_restrict hW
+  obtain ⟨b, -⟩ := hasNewtonSlopes_iff.1 hs
+  rw [hs.newtonNumber_eq_sum hv hvπ, finrank_eq_card_basis b, ← Set.toFinset_card,
+    ← Finset.sum_subtype s.toFinset (fun _ ↦ Set.mem_toFinset) ν]
+  exact hν.sum_le_prefixSum _
 
 end NewtonNumber
 

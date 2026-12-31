@@ -85,7 +85,7 @@ local instance : Valued (Unramified K) (ValueGroupWithZero (Unramified K)) :=
   Valued.mk' (valuation (Unramified K))
 
 local instance : HenselianLocalRing (Valued.integer (Unramified K)) :=
-  henselianLocalRing_integerRing_unramified
+  unramifiedHenselianLocalRing
 
 /-- Prime-to-residue-characteristic roots of unity in the algebraic closure reduce
 isomorphically to roots of unity in the residue field of the maximal unramified extension. -/

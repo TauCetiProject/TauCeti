@@ -53,10 +53,7 @@ theorem integral_id_map_cast_betaBinomialMeasure {a b : ℝ}
       (n : ℝ) * a / (a + b) := by
   rw [integral_map (by fun_prop) (by fun_prop),
     integral_betaBinomialMeasure_eq_integral ha hb]
-  have hmean (p : unitInterval) :
-      ∫ k : ℕ, (k : ℝ) ∂binomial n p = (p : ℝ) * n :=
-    integral_of_hasLaw_binomial (hasLaw_map (by fun_prop))
-  simp_rw [hmean]
+  simp_rw [integral_natCast_binomial]
   calc
     _ = ∫ p : ℝ, p * n ∂betaMeasure a b := by
       apply integral_congr_ae

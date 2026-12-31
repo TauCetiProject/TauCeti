@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CellFiber
 public import TauCeti.AlgebraicTopology.Cohomology.Point
-public import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
 # Fibrations over even cells with fibres of even cohomology
@@ -96,11 +95,7 @@ theorem isZero_singularCohomology_preimageSkeletonPair_of_odd
     IsZero ((preimageSkeletonPair p C n).singularCohomology (ModuleCat.of R R) k M m) := by
   rcases lt_or_ge m n with hmn | hnm
   · -- Below the cell dimension the relative cohomology vanishes for any Serre fibration.
-    have h := isZero_singularCohomology_preimageSkeleton hp R k M C (n : ℤ) m (by lia)
-    rwa [TopPair.ofInclusion_congr _
-      (preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C n))
-      (preimageSkeleton_eq_preimage_skeletonLT p n _ rfl)
-      (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) _ (by lia))] at h
+    exact isZero_singularCohomology_preimageSkeletonPair_of_lt C R k M hp n hmn
   · obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hnm
     refine IsZero.of_iso ((IsZero.iff_id_eq_zero _).2 (Pi.hom_ext _ _ fun j ↦ ?_))
       (preimageSkeletonPairSingularCohomologyIsoPi C hp R k M n q)
@@ -207,12 +202,7 @@ theorem isZero_singularCohomology_of_evenCells_of_odd
   obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
   have hE : p ⁻¹' (skeletonLT (univ : Set B) (N : ℕ∞) : Set B) = univ := by
     rw [hN N le_rfl, preimage_univ]
-  have hD (q : ℕ) (_ : Odd q) : IsZero ((_root_.TopCat.of (p ⁻¹' (∅ : Set B) : Set E)
-      ).singularCohomology (ModuleCat.of R R) k M q) := by
-    have : IsEmpty (_root_.TopCat.of (p ⁻¹' (∅ : Set B) : Set E)) := by
-      simp only [preimage_empty]
-      infer_instance
-    exact isZero_singularCohomology_of_isEmpty _ _ _ _ q
+  have hD (q : ℕ) (_ : Odd q) := isZero_singularCohomology_preimage_empty (ModuleCat.of R R) k M p q
   exact (isZero_singularCohomology_preimage_skeletonLT_of_odd hp R k M hcell hfib hD N hm).of_iso
     (asIso (_root_.TopCat.singularCohomologyMap (p.preimageIsoOfEqUniv hE).hom m))
 
@@ -235,14 +225,9 @@ theorem epi_singularCohomologyMap_fiberι_of_evenCells [Subsingleton (cell (univ
   obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
   have hE : p ⁻¹' (skeletonLT (univ : Set B) ((N + 1 : ℕ) : ℕ∞) : Set B) = univ := by
     rw [hN (N + 1) (by lia), preimage_univ]
-  -- The zero-skeleton is the point `χⱼ(0)`, since `j` is the only zero-cell.
-  have h₁ : p ⁻¹' {map 0 j 0} = p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) := by
-    have hsub : (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B).Subsingleton :=
-      Set.subsingleton_coe _ |>.1 (zeroCellEquiv (univ : Set B)).symm.injective.subsingleton
-    rw [hsub.eq_singleton_of_mem (map_mem_skeletonLT_succ j (norm_zero.trans_le zero_le_one))]
   -- Restriction to the fibre is restriction from `E` to the stage `p⁻¹(skeletonLT univ (N + 1))`,
   -- which is all of `E`, then to the stage `p⁻¹(skeletonLT univ 1)`, which is the fibre.
-  have hfac : p.fiberι (map 0 j 0) = (_root_.TopCat.isoOfHomeo (Homeomorph.setCongr h₁)).hom ≫
+  have hfac : p.fiberι (map 0 j 0) = (fiberIsoPreimageSkeletonLTOne p j).hom ≫
       _root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p)
         (skeletonLT_mono (C := (univ : Set B))
           (Nat.cast_le.2 (by lia) : ((1 : ℕ) : ℕ∞) ≤ (N + 1 : ℕ))))) ≫
@@ -250,7 +235,7 @@ theorem epi_singularCohomologyMap_fiberι_of_evenCells [Subsingleton (cell (univ
     ext x
     rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
       TopCat.Hom.preimageIsoOfEqUniv_hom_apply, TopCat.Hom.fiberι_apply]
-    simp [Homeomorph.setCongr]
+    exact (coe_fiberIsoPreimageSkeletonLTOne_hom_apply p j x).symm
   have := epi_singularCohomologyMap_inclusion_preimage_skeletonLT_of_even hp R k M hcell hfib
     (by lia : 1 ≤ N + 1) hm
   rw [hfac, _root_.TopCat.singularCohomologyMap_comp, _root_.TopCat.singularCohomologyMap_comp]
