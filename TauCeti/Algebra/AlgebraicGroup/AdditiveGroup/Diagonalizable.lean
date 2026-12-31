@@ -12,39 +12,52 @@ public import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
+import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
-# The additive group has no nontrivial diagonalizable subgroups
+# Vector groups have no nontrivial diagonalizable subgroups
 
 Over a field, the additive group `𝔾ₐ` is unipotent, so a diagonalizable closed subgroup of it is
-trivial. Over an arbitrary commutative ring `R` we prove a stronger statement: a closed subgroup of
-`𝔾ₐ` is trivial if its functions are spanned over `R` by their group-like elements, that is, by its
-characters. The functions on a diagonalizable group `D(X)` are the group algebra `R[X]`, so this
-applies to every diagonalizable closed subgroup. The converse fails: a group whose functions are
+trivial. Over an arbitrary commutative ring `R` we prove a stronger statement. For an `R`-module `M`
+let `𝕍(M)` be the affine group scheme with functions `SymmetricAlgebra R M`, whose points in an
+`R`-algebra `A` are the linear maps `M → A`. The additive group is `𝕍(R)`, and `𝕍(Rⁿ)` is its `n`-th
+power. A closed subgroup of finite type of `𝕍(M)` is trivial if its functions are spanned over `R`
+by their group-like elements, that is, by its characters. When `M` is finite, every closed subgroup
+of `𝕍(M)` is of finite type.
+
+The functions on a diagonalizable group `D(X)` are the group algebra `R[X]`, so this applies to
+every diagonalizable closed subgroup of finite type. The converse fails: a group whose functions are
 spanned by characters need not be diagonalizable, or even flat over `R`. For instance, the functions
 on the closed subgroup of `μ₂` over `ℤ` which is trivial away from the prime `2` and is all of `μ₂`
 at `2` are `ℤ[t]/(t² - 1, 2(t - 1))`, spanned by the characters `1` and `t`.
 
-Consequently a closed subgroup `𝔾ₐ ⊆ G` of an affine group scheme meets every closed subgroup of
-`G` whose functions are spanned by characters trivially, as a group scheme. An example is a root
-group and a split maximal torus of a split reductive group over `ℤ`; no use is made of the roots.
+Finite type cannot be omitted. Since `ℚ/ℤ ⊗ ℚ/ℤ = 0`, the symmetric algebra of `ℚ/ℤ` over `ℤ` is
+the square-zero extension of `ℤ` by `ℚ/ℤ`, and it is spanned by the group-like elements `1 + ε` for
+`ε` in `ℚ/ℤ`. So the functions on the nontrivial group `𝕍(ℚ/ℤ)` are spanned by characters.
 
-The coordinate `a` of `𝔾ₐ`, restricted to a closed subgroup `N`, is a primitive function. Over a
-field a primitive element of a coalgebra spanned by group-like elements is zero, so `a` vanishes in
-every fibre of `N`
-(`Bialgebra.IsPrimitiveElem.one_tmul_eq_zero_of_groupLikeSetSpan_eq_top`). The functions on `N`
-which vanish at the identity are the multiples of `a`, and Nakayama's lemma gives `a = 0`
+Consequently a closed subgroup `𝕍(M) ⊆ G` of an affine group scheme, for `M` finite, meets every
+closed subgroup of `G` whose functions are spanned by characters trivially, as a group scheme. An
+example is a root group and a split maximal torus of a split reductive group over `ℤ`; no use is
+made of the roots.
+
+An element `m` of `M` gives a function on `𝕍(M)`, whose restriction to a closed subgroup `N` is
+primitive. Over a field a primitive element of a coalgebra spanned by group-like elements is zero,
+so this restriction vanishes in every fibre of `N`
+(`Bialgebra.IsPrimitiveElem.one_tmul_eq_zero_of_groupLikeSetSpan_eq_top`). These restrictions
+generate the ideal of the functions on `N` which vanish at the identity. It is finitely generated
+when `N` is of finite type, and then it is zero by Nakayama's lemma
 (`AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero`).
 
 ## Main results
 
 * `TauCeti.HopfIdeal.eq_augmentation_of_groupLikeSetSpan_quotient_eq_top`: a closed subgroup of
-  `𝔾ₐ` whose functions are spanned by characters is trivial.
+  finite type of `𝕍(M)` whose functions are spanned by characters is trivial.
 * `TauCeti.HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top`: a closed subgroup
-  `𝔾ₐ ⊆ G` meets every closed subgroup of `G` whose functions are spanned by characters trivially.
+  `𝕍(M) ⊆ G` meets a closed subgroup of `G` whose functions are spanned by characters trivially, if
+  the intersection is of finite type, for instance if `M` is finite.
 * `TauCeti.CommHopfAlgCat.surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top`: a
-  closed subgroup `𝔾ₐ ⊆ G` embeds in the quotient of `G` by a finite locally free normal subgroup
+  closed subgroup `𝕍(M) ⊆ G` embeds in the quotient of `G` by a finite locally free normal subgroup
   whose functions are spanned by characters.
 
 ## References
@@ -59,43 +72,49 @@ open CategoryTheory
 
 namespace TauCeti.HopfIdeal
 
-variable {R : Type*} [CommRing R]
+variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
 
-/-- **A closed subgroup of `𝔾ₐ` whose functions are spanned by characters is trivial**, over any
-commutative ring. In particular `𝔾ₐ` has no nontrivial diagonalizable closed subgroup. The subgroup
-is not assumed to be flat over the base. -/
+/-- **A closed subgroup of finite type of `𝕍(M)` whose functions are spanned by characters is
+trivial**, over any commutative ring. Here `𝕍(M)` is the group scheme with functions
+`SymmetricAlgebra R M`; when `M` is finite, every closed subgroup of it is of finite type. In
+particular `𝔾ₐ = 𝕍(R)` has no nontrivial diagonalizable closed subgroup. The subgroup is not assumed
+to be flat over the base. -/
 theorem eq_augmentation_of_groupLikeSetSpan_quotient_eq_top
-    {K : HopfIdeal R (SymmetricAlgebra R R)}
-    (hK : Subcoalgebra.groupLikeSetSpan (R := R) (C := SymmetricAlgebra R R ⧸ K.toIdeal)
-      Set.univ = ⊤) : K = augmentation R (SymmetricAlgebra R R) := by
-  let q : SymmetricAlgebra R R →ₐc[R] SymmetricAlgebra R R ⧸ K.toIdeal :=
+    {K : HopfIdeal R (SymmetricAlgebra R M)}
+    [Algebra.FiniteType R (SymmetricAlgebra R M ⧸ K.toIdeal)]
+    (hK : Subcoalgebra.groupLikeSetSpan (R := R) (C := SymmetricAlgebra R M ⧸ K.toIdeal)
+      Set.univ = ⊤) : K = augmentation R (SymmetricAlgebra R M) := by
+  let q : SymmetricAlgebra R M →ₐc[R] SymmetricAlgebra R M ⧸ K.toIdeal :=
     Bialgebra.Quotient.mkBialgHom K.toIdeal
   have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective _
-  have ha : Bialgebra.IsPrimitiveElem R (q (SymmetricAlgebra.ι R R 1)) := by
+  have ha (m : M) : Bialgebra.IsPrimitiveElem R (q (SymmetricAlgebra.ι R M m)) := by
     simpa [Bialgebra.IsPrimitiveElem] using
-      (SymmetricAlgebra.isPrimitiveElem_ι (R := R) (1 : R)).map q
-  -- The functions on `N` which vanish at the identity are the multiples of the coordinate.
-  have hker : Bialgebra.AugmentationIdeal R (SymmetricAlgebra R R ⧸ K.toIdeal) =
-      Ideal.span {q (SymmetricAlgebra.ι R R 1)} := by
-    have h : Bialgebra.AugmentationIdeal R (SymmetricAlgebra R R) =
-        Ideal.span {SymmetricAlgebra.ι R R 1} := by
-      rw [← SymmetricAlgebra.augmentation_toIdeal_eq_span_singleton_ι_one, augmentation_toIdeal]
-    rw [← BialgHom.map_augmentationIdeal_of_surjective hq, h, Ideal.map_span, Set.image_singleton,
+      (SymmetricAlgebra.isPrimitiveElem_ι (R := R) m).map q
+  -- The functions on `N` which vanish at the identity are generated by the restrictions of the
+  -- linear functions on `𝕍(M)`.
+  have hker : Bialgebra.AugmentationIdeal R (SymmetricAlgebra R M ⧸ K.toIdeal) =
+      Ideal.span (Set.range (q ∘ SymmetricAlgebra.ι R M)) := by
+    have h : Bialgebra.AugmentationIdeal R (SymmetricAlgebra R M) =
+        Ideal.span (Set.range (SymmetricAlgebra.ι R M)) := by
+      rw [← SymmetricAlgebra.augmentation_toIdeal_eq_span_range_ι, augmentation_toIdeal]
+    rw [← BialgHom.map_augmentationIdeal_of_surjective hq, h, Ideal.map_span, Set.range_comp,
       RingHom.coe_coe]
   rw [← augmentation_quotient_eq_bot_iff, ← toIdeal_eq_bot_iff, augmentation_toIdeal]
-  exact AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero _ (Set.finite_singleton _) hker
-    fun p s hs ↦ hs ▸ ha.one_tmul_eq_zero_of_groupLikeSetSpan_eq_top hK _
+  exact AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero _ (AlgHom.fg_ker_of_finiteType _) hker
+    fun p ↦ Set.forall_mem_range.mpr fun m ↦
+      (ha m).one_tmul_eq_zero_of_groupLikeSetSpan_eq_top hK _
 
-/-- **A closed subgroup `𝔾ₐ ⊆ G` meets every closed subgroup of `G` whose functions are spanned by
-characters trivially**, as group schemes over any commutative ring. Let `x` be the coordinate map of
-a closed immersion `𝔾ₐ → G`, and let `I` define a closed subgroup of `G`, for instance a
+/-- **A closed subgroup `𝕍(M) ⊆ G` meets every closed subgroup of `G` whose functions are spanned by
+characters trivially**, as group schemes over any commutative ring, if the intersection is of finite
+type. This is automatic when `M` is finite, for instance for `𝔾ₐ = 𝕍(R)`. Let `x` be the coordinate
+map of a closed immersion `𝕍(M) → G`, and let `I` define a closed subgroup of `G`, for instance a
 diagonalizable one, whose functions are spanned by their group-like elements. Then the inverse image
 of this subgroup under `x` is trivial. -/
 theorem map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top {H : Type*} [Ring H]
-    [HopfAlgebra R H] {x : H →ₐc[R] SymmetricAlgebra R R} (hx : Function.Surjective x)
-    {I : HopfIdeal R H}
+    [HopfAlgebra R H] {x : H →ₐc[R] SymmetricAlgebra R M} (hx : Function.Surjective x)
+    {I : HopfIdeal R H} [Algebra.FiniteType R (SymmetricAlgebra R M ⧸ (I.map x).toIdeal)]
     (hI : Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ I.toIdeal) Set.univ = ⊤) :
-    I.map x = augmentation R (SymmetricAlgebra R R) := by
+    I.map x = augmentation R (SymmetricAlgebra R M) := by
   let g := (Bialgebra.Quotient.mkBialgHom (R := R) (I.map x).toIdeal).comp x
   have hg : I.toIdeal ≤ RingHom.ker g.toAlgHom.toRingHom := fun y hy ↦ by
     rw [BialgHom.mem_ker_toAlgHom_toRingHom, BialgHom.comp_apply,
@@ -113,17 +132,25 @@ end TauCeti.HopfIdeal
 
 namespace TauCeti.CommHopfAlgCat
 
-/-- **A closed subgroup `𝔾ₐ ⊆ G` embeds in the quotient by a subgroup spanned by characters.** Let
-`N` be a finite locally free normal subgroup of a flat affine group `G`, with functions spanned by
-its characters. If `x : 𝔾ₐ → G` is a closed immersion, then so is the composite
-`𝔾ₐ → G → G ⧸ N`. -/
-theorem surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top {R : Type*} [CommRing R]
-    {H : _root_.CommHopfAlgCat R} {I : HopfIdeal R H} [Module.Flat R H]
-    [Module.Finite R (H ⧸ I.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)] (hI : I.IsNormal)
-    {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R R)} (hx : Function.Surjective x.hom)
+/-- **A closed subgroup `𝕍(M) ⊆ G` embeds in the quotient by a subgroup whose functions are spanned
+by characters.** Let `N` be a finite locally free normal subgroup of a flat affine group `G`, with
+functions spanned by its characters. Let `M` be any `R`-module, for instance `M = R`, for which
+`𝕍(M) = 𝔾ₐ`. If `x : 𝕍(M) → G` is a closed immersion, then so is the composite
+`𝕍(M) → G → G ⧸ N`. -/
+theorem surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top {R M : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] {H : _root_.CommHopfAlgCat R} {I : HopfIdeal R H}
+    [Module.Flat R H] [Module.Finite R (H ⧸ I.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)]
+    (hI : I.IsNormal)
+    {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R M)} (hx : Function.Surjective x.hom)
     (hN : Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ I.toIdeal) Set.univ = ⊤) :
-    Function.Surjective (coinvariantsι hI ≫ x).hom :=
-  (surjective_coinvariantsι_comp_iff_of_finite hI x
+    Function.Surjective (coinvariantsι hI ≫ x).hom := by
+  -- The intersection of `𝕍(M)` and `N` is finite, being a closed subgroup of `N`.
+  have hle : I.toIdeal ≤ (I.map x.hom).toIdeal.comap x.hom.toAlgHom :=
+    fun _ hy ↦ HopfIdeal.mem_map_of_mem x.hom hy
+  have : Module.Finite R (SymmetricAlgebra R M ⧸ (I.map x.hom).toIdeal) :=
+    .of_surjective (Ideal.quotientMapₐ _ x.hom.toAlgHom hle).toLinearMap
+      (Ideal.quotientMap_surjective (H := hle) hx)
+  exact (surjective_coinvariantsι_comp_iff_of_finite hI x
     (RingHom.Finite.of_surjective x.hom.toAlgHom.toRingHom hx)).mpr <|
       HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx hN
 

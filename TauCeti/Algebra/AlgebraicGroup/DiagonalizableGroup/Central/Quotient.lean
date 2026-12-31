@@ -70,8 +70,11 @@ namespace BialgHom
 
 universe u
 
-variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R}
-  {X Y : Type u} [CommGroup X] [CommGroup Y]
+section Invariants
+
+/-! ### Functions invariant under the subgroup -/
+
+variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
 /-- For `y : Y`, the character `p y` of `D(X)` extends to a function on `G` invariant under
@@ -86,10 +89,23 @@ theorem exists_mem_coinvariants_diagonalizableKernel_map_eq_single (y : Y) :
   rw [diagonalizableKernelMap_def, ← hy]
   exact weightSpace_le_weightSpace_mapDomainBialgHom_comp H π.toCoalgHom _ (p y) hh
 
+/-- The functions on `G` modulo those invariant under `D(X ⧸ p(Y))` are flat over the base. So the
+invariant functions are flat too (`TauCeti.HopfIdeal.flat_coinvariants`). -/
+instance flat_quotient_coinvariants_diagonalizableKernel [Module.Flat R H] :
+    Module.Flat R (H ⧸ Subalgebra.toSubmodule (π.diagonalizableKernel hπ p).coinvariants) := by
+  rw [diagonalizableKernel_def]
+  exact (Submodule.isPure_subtype_iff_flat _).mp (isPure_subtype_coinvariants_kerOfSurjective _ _)
+
+end Invariants
+
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R}
+
 section Central
 
 /-! ### Centrality -/
 
+variable {X Y : Type*} [CommGroup X] [CommGroup Y] (π : H →ₐc[R] MonoidAlgebra R X)
+  (hπ : Function.Surjective π) (p : Y →* X)
 variable {ι : Sort*} {x : ι → H →ₐc[R] SymmetricAlgebra R R} {α : ι → X}
 
 /-- **Centrality of `D(X ⧸ p(Y))`.** Suppose that `D(X)` normalizes homomorphisms `x i : 𝔾ₐ → G`
@@ -151,27 +167,10 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
 
 end Central
 
-section Flat
+/-! ### The quotient and its torus -/
 
-variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
-  [CommGroup X] [CommGroup Y] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
-  (p : Y →* X)
-
-/-- The functions on `G` invariant under `D(X ⧸ p(Y))` are flat over the base. -/
-instance flat_coinvariants_diagonalizableKernel :
-    Module.Flat R (π.diagonalizableKernel hπ p).coinvariants := by
-  rw [diagonalizableKernel_def]
-  exact (isPure_subtype_coinvariants_kerOfSurjective _ _).flat_of_flat
-
-/-- The functions on `G` modulo those invariant under `D(X ⧸ p(Y))` are flat over the base. -/
-instance flat_quotient_coinvariants_diagonalizableKernel :
-    Module.Flat R (H ⧸ Subalgebra.toSubmodule (π.diagonalizableKernel hπ p).coinvariants) := by
-  rw [diagonalizableKernel_def]
-  exact (Submodule.isPure_subtype_iff_flat _).mp (isPure_subtype_coinvariants_kerOfSurjective _ _)
-
-end Flat
-
-variable [Module.Flat R H]
+variable [Module.Flat R H] {X Y : Type u} [CommGroup X] [CommGroup Y]
+  (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
 /-- **The sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ D(X ⧸ p(Y)) → 1` is exact** when `D(X ⧸ p(Y))` is
 finite and normal in `G`. -/
@@ -203,7 +202,6 @@ private theorem existsUnique_comp_mapDomainBialgHom_eq
       (MonoidAlgebra.mapDomainBialgHom R p))).coinvariants).subtype.IsPure := by
     rw [hker]
     exact isPure_subtype_coinvariants_kerOfSurjective _ _
-  have := hpure.flat_of_flat
   have := (Submodule.isPure_subtype_iff_flat _).mp hpure
   refine (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     (_root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p)) _
@@ -266,11 +264,12 @@ section RootGroups
 
 /-! ### Root groups of the quotient -/
 
-variable {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R R)} {α : X} {β : Y}
-
-/-- **Root groups embed in the quotient.** If `x : 𝔾ₐ → G` is a closed immersion, then so is the
-composite `𝔾ₐ → G → G ⧸ D(X ⧸ p(Y))`, when `D(X ⧸ p(Y))` is finite. -/
+/-- **Root groups embed in the quotient.** Let `M` be an `R`-module, and let `x : V → G` be a closed
+immersion of the group scheme `V` with functions `SymmetricAlgebra R M`, for instance of `𝔾ₐ`. Then
+the composite `V → G → G ⧸ D(X ⧸ p(Y))` is a closed immersion too, when `D(X ⧸ p(Y))` is finite. -/
 theorem surjective_coinvariantsι_diagonalizableKernel_comp [Finite (X ⧸ p.range)]
+    {M : Type u} [AddCommMonoid M] [Module R M]
+    {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R M)}
     (hI : (π.diagonalizableKernel hπ p).IsNormal) (hx : Function.Surjective x.hom) :
     Function.Surjective (CommHopfAlgCat.coinvariantsι hI ≫ x).hom :=
   CommHopfAlgCat.surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top hI hx <| by
@@ -279,8 +278,9 @@ theorem surjective_coinvariantsι_diagonalizableKernel_comp [Finite (X ⧸ p.ran
 
 /-- **The roots of the quotient.** If `D(X)` normalizes `x : 𝔾ₐ → G` through `p β`, then `D(Y)`
 normalizes the composite `𝔾ₐ → G → G ⧸ D(X ⧸ p(Y))` through `β`. -/
-theorem hasConjugationWeight_quotientDiagonalizableMap (hI : (π.diagonalizableKernel hπ p).IsNormal)
-    (h : x.hom.HasConjugationWeight π (p β)) :
+theorem hasConjugationWeight_quotientDiagonalizableMap
+    {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R R)} {β : Y}
+    (hI : (π.diagonalizableKernel hπ p).IsNormal) (h : x.hom.HasConjugationWeight π (p β)) :
     -- The Hopf structure on the coinvariants depends on `hI`, so it is not an instance.
     letI := (CommHopfAlgCat.coinvariants hI).hopfAlgebra
     (CommHopfAlgCat.coinvariantsι hI ≫ x).hom.HasConjugationWeight
