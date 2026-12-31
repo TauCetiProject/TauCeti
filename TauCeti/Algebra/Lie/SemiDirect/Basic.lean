@@ -98,7 +98,10 @@ def lift (f : K →ₗ⁅R⁆ A) (g : L →ₗ⁅R⁆ A) (h : ∀ y x, ⁅g y, f
   toLinearMap := (f : K →ₗ[R] A).coprod (g : L →ₗ[R] A) ∘ₗ (toProdl ψ).toLinearMap
   map_lie' {z w} := by
     have h' : ⁅f z.left, g w.right⁆ = -f (ψ w.right z.left) := by rw [← lie_skew, h]
-    simp [h, h']
+    simp only [lie_eq_mk, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.coe_comp,
+      LinearEquiv.coe_toLinearMap, Function.comp_apply, toProdl_coe, toProd_apply,
+      LinearMap.coprod_apply, LieHom.coe_toLinearMap, map_sub, map_add, LieHom.map_lie, lie_add,
+      add_lie, h, h']
     abel
 
 @[simp]

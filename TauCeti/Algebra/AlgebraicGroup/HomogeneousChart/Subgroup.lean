@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.HomogeneousChart.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.UniversalPoint
 import TauCeti.Algebra.Module.Projective.FiniteOfDual
@@ -23,13 +23,8 @@ Lie algebras with image a complement of `𝔭`, then this point is a chart of th
 `P \ G` in the sense of `LieSubalgebra.IsHomogeneousChart`. On this chart the Lie algebra of `N`
 acts by its left-invariant derivations, without correction.
 
-The example of interest is the big cell. A cocharacter `l` of `G` has a dynamic unipotent subgroup
-`U(l)` and an opposite dynamic parabolic subgroup `P(-l)` with complementary Lie algebras, so the
-inclusion of `U(l)` is a chart of `P(-l) \ G` if the cotangent space of `U(l)` is projective, which
-holds when `G` is smooth. For a regular cocharacter of a split reductive group, `U(l)` is the
-unipotent radical `N₊` of a Borel subgroup and `P(-l)` is the opposite Borel subgroup `B₋`. The
-vector fields and the correction of this chart are then the action of `𝔤` on the functions of `N₊`,
-the big cell of `B₋ \ G`, and its correction in `𝔟₋`.
+The example of interest is the big cell of a cocharacter, in
+`TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.HomogeneousChart`.
 
 ## Main results
 
@@ -40,8 +35,6 @@ the big cell of `B₋ \ G`, and its correction in `𝔟₋`.
   left-invariant derivations, with zero correction.
 * `TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom`: closed subgroups with complementary Lie
   algebras, the first with projective cotangent space.
-* `BialgHom.isHomogeneousChart_unipotent_parabolic_oppositeCocharacter`: **the big cell of a
-  cocharacter is a chart**, if the cotangent space of `U(l)` is projective.
 
 ## References
 
@@ -93,8 +86,8 @@ theorem BialgHom.isHomogeneousChart_toConv [Module.Projective R (Bialgebra.Cotan
         LinearMap.ext fun x ↦ LinearEquiv.ofBijective_apply s x
       rw [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_baseChange, hs',
         LinearMap.baseChange_eq_lTensor]
-    rw [LieSubalgebra.homogeneousChartMap_apply, ← h₁, h₂, ← universalLogDerivEquiv_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    rw [LieSubalgebra.homogeneousChartMap_apply, ← h₁, h₂, ← universalLogDerivEquiv_apply]
+    simp only [e, s, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, h₃,
       TensorProduct.lTensor_coprod_prodRight_symm]
   rw [LieSubalgebra.isHomogeneousChart_iff, he]
@@ -164,44 +157,15 @@ theorem TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom (I J : HopfIdeal R H)
       exact ⟨_, (hπ y).symm⟩
     · refine ⟨(cotangentLinearEquiv (B := R)).symm d, e.injective ?_⟩
       rw [hπ, LinearEquiv.apply_symm_apply, hd]
-  refine BialgHom.isHomogeneousChart_toConv π (fun y z hyz ↦ ?_) ?_
-  · have h' := congrArg e hyz
-    rw [hπ, hπ] at h'
-    exact (cotangentLinearEquiv (B := R)).injective (I.quotientLieHom_injective h')
-  · have hcomap : ((J.lieSubalgebra (B := R)).comap
-        (cotangentDualLieEquiv (R := R) (H := H)).toLieHom).toSubmodule =
-          (J.lieSubalgebra (B := R)).toSubmodule.comap (e : _ →ₗ[R] _) := by
-      ext x
-      simp [e]
-    rw [hrange, hcomap, ← Submodule.orderIsoMapComap_symm_apply,
-      ← Submodule.orderIsoMapComap_symm_apply]
-    exact (Submodule.orderIsoMapComap e).symm.isCompl h
+  have hcomap : ((J.lieSubalgebra (B := R)).comap
+      (cotangentDualLieEquiv (R := R) (H := H)).toLieHom).toSubmodule =
+        (J.lieSubalgebra (B := R)).toSubmodule.comap (e : _ →ₗ[R] _) := by
+    ext x
+    simp [e]
+  refine BialgHom.isHomogeneousChart_toConv π
+    (π.dualCotangentMap_injective_of_surjective (Bialgebra.Quotient.mkBialgHom_surjective _)) ?_
+  rw [hrange, hcomap, ← Submodule.orderIsoMapComap_symm_apply,
+    ← Submodule.orderIsoMapComap_symm_apply]
+  exact (Submodule.orderIsoMapComap e).symm.isCompl h
 
 end Quotient
-
-namespace BialgHom
-
-open scoped LaurentPolynomial
-open TauCeti TauCeti.Cocharacter
-
-universe u
-
-variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
-
-/-- **The big cell of a cocharacter is a chart**: for a cocharacter `l` of `G`, the inclusion of the
-dynamic unipotent subgroup `U(l)` is a chart for the Lie algebra of the opposite dynamic parabolic
-subgroup `P(-l)`, if the cotangent space of `U(l)` is projective. This is automatic when `G` is
-smooth, since `U(l)` is then smooth. -/
-theorem isHomogeneousChart_unipotent_parabolic_oppositeCocharacter (l : H →ₐc[R] R[T;T⁻¹])
-    [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))] :
-    LieSubalgebra.IsHomogeneousChart
-      (((parabolicDefiningHopfIdeal l.oppositeCocharacter).lieSubalgebra (B := R)).comap
-        (cotangentDualLieEquiv (R := R) (H := H)).toLieHom)
-      (toConv (Bialgebra.Quotient.mkBialgHom (R := R) l.unipotentDefiningHopfIdeal.toIdeal :
-        H →ₐ[R] H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :=
-  HopfIdeal.isHomogeneousChart_mkBialgHom _ _
-    l.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter
-
-end BialgHom

@@ -65,7 +65,7 @@ noncomputable def extendScalarsRep :
     (((Module.End.rTensorAlgHom R A M : Module.End R A →ₐ[R] _) :
       Module.End R A →ₗ⁅R⁆ Module.End R (A ⊗[R] M)).comp (Derivation.toLinearMapLieHom R A))
     fun D β ↦ LinearMap.ext fun m ↦ by
-      simp [Ring.lie_def, _root_.Derivation.rTensor_lie,
+      simp [Ring.lie_def, _root_.Derivation.toLinearMap_rTensor_lie,
         -Module.End.rTensorAlgHom_apply_apply]
 
 @[simp]

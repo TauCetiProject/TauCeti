@@ -61,7 +61,7 @@ The derivations of `A ⊗[R] L` that come from the coefficients preserve the ext
 every submodule of `L` (`Lie.Derivation.ofDerivation_mem_baseChange`), and they are natural in the
 coefficient algebra with derivation and in `L` (`Lie.Derivation.ofDerivation_map`). For a Lie
 `L`-module `M`, a derivation of the coefficients satisfies the Leibniz rule for the action of
-`A ⊗[R] L` on `A ⊗[R] M` (`Derivation.rTensor_lie`).
+`A ⊗[R] L` on `A ⊗[R] M` (`Derivation.toLinearMap_rTensor_lie`).
 
 ## Derivations of algebras
 
@@ -112,7 +112,7 @@ theorem Lie.Derivation.ofDerivation_map {R A B L L' : Type*} [CommRing R] [CommR
 
 /-- The Leibniz rule for a derivation of the coefficients and the action of `A ⊗[R] L` on
 `A ⊗[R] M`. -/
-theorem Derivation.rTensor_lie {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+theorem Derivation.toLinearMap_rTensor_lie {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
     [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M]
     [LieModule R L M] (D : Derivation R A A) (β : A ⊗[R] L) (m : A ⊗[R] M) :
     (D : A →ₗ[R] A).rTensor M ⁅β, m⁆ =

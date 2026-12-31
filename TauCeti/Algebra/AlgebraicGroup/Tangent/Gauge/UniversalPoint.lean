@@ -60,11 +60,11 @@ theorem pointRightLogDeriv_leftInvariantDerivation
   induction z with
   | add y z hy hz => rw [map_add, map_add, map_add, hy, hz]
   | tmul b c =>
-    rw [LinearMap.tensorComponent_tmul, TensorProduct.map_tmul, LinearMap.mul'_apply,
-      AlgHom.toLinearMap_apply, AlgHom.id_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      Derivation.coeFn_coe, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
-      AlgEquiv.toLinearMap_apply, mapValue_apply, CounitAlgebra.algEquivSelf_map,
-      Algebra.ofId_apply, Algebra.smul_def, mul_comm]
+    simp only [LinearMap.tensorComponent_tmul, TensorProduct.map_tmul, LinearMap.mul'_apply,
+      AlgHom.toLinearMap_apply, AlgHom.id_apply, LinearMap.comp_apply, Derivation.coeFn_coe,
+      AlgEquiv.toLinearMap_apply]
+    rw [mapValue_apply, CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, Algebra.smul_def,
+      mul_comm]
 
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
@@ -88,10 +88,9 @@ theorem scalarExtensionLogDeriv_toConv_leftInvariantDerivation {K : Type*} [Comm
   apply (tangentScalarExtensionEquiv (R := R) (A := H) (B := K)).injective
   rw [tangentScalarExtensionEquiv_scalarExtensionLogDeriv,
     tangentScalarExtensionEquiv_adjointLieAut, ← hy, ← hφ, ← derivationComp_pointRightLogDeriv,
-    pointRightLogDeriv_leftInvariantDerivation, derivationComp_adDerivation,
-    ← pointInCounitAlgebra_eq_pointsMulEquiv_symm,
-    ← pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← pointInCounitAlgebra_comp, AlgHom.id_comp,
-    hφ]
+    pointRightLogDeriv_leftInvariantDerivation, derivationComp_adDerivation, hφ]
+  simp only [← pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← pointInCounitAlgebra_comp,
+    AlgHom.id_comp]
 
 /-- **The logarithmic derivative of the universal point** `u` along the left-invariant derivation
 of `x ∈ 𝔤` is `Ad u (1 ⊗ x)`. -/

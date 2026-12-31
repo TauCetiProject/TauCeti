@@ -168,11 +168,10 @@ private theorem adjointLieAut_lie_eq {x y : 𝔤} {D E : Derivation R B B} {β �
   have hxy : adjointLieAut R H B g (1 ⊗ₜ ⁅x, y⁆) =
       ⁅adjointLieAut R H B g (1 ⊗ₜ x), adjointLieAut R H B g (1 ⊗ₜ y)⁆ := by
     rw [← LieEquiv.map_lie, LieAlgebra.ExtendScalars.bracket_tmul, one_mul]
-  rw [hxy, ← hx, ← hy, scalarExtensionLogDeriv_lie, map_add, map_sub, LieHom.map_lie,
-    LieHom.baseChange_rTensor, LieHom.baseChange_rTensor, eq_sub_of_add_eq' hD,
-    eq_sub_of_add_eq' hE, LieRing.add_lie, LieRing.lie_add, LieRing.lie_add,
-    ← lie_skew (E.scalarExtensionLogDeriv g) (D.scalarExtensionLogDeriv g),
-    ← lie_skew (E.scalarExtensionLogDeriv g) (ι β)]
+  rw [← lie_skew _ (D.scalarExtensionLogDeriv g), ← lie_skew _ (ι β)] at hE
+  rw [hxy, ← hx, ← hy, scalarExtensionLogDeriv_lie]
+  simp only [map_add, map_sub, LieHom.map_lie, LieHom.baseChange_rTensor, eq_sub_of_add_eq' hD,
+    eq_sub_of_add_eq' hE, LieRing.add_lie, LieRing.lie_add]
   abel
 
 include hg in
@@ -236,7 +235,9 @@ noncomputable def toSemiDirectSum :
   map_add' x y := LieAlgebra.SemiDirectSum.ext (map_add _ x y) (map_add _ x y)
   map_smul' r x := LieAlgebra.SemiDirectSum.ext (map_smul _ r x) (map_smul _ r x)
   map_lie' {x y} := LieAlgebra.SemiDirectSum.ext
-    ((hg.correction_lie x y).trans <| by simp; abel) (LieHom.map_lie _ x y)
+    ((hg.correction_lie x y).trans <| by
+      simp only [LieAlgebra.SemiDirectSum.lie_eq_mk, Lie.Derivation.ofDerivation_apply]
+      abel) (LieHom.map_lie _ x y)
 
 @[simp]
 theorem toSemiDirectSum_left (x : 𝔤) : (hg.toSemiDirectSum x).left = hg.correction x :=
