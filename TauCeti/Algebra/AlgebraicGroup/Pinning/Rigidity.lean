@@ -17,7 +17,8 @@ import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 Let `G` be a reductive group over a Noetherian ring `R` with connected spectrum, and let `P` be a
 pinning of `G` whose split maximal torus `T` has a system of root groups
-(`TauCeti.SplitMaximalTorus.RootGroups`). This file proves that an isomorphism from `G` to another
+(`TauCeti.SplitMaximalTorus.RootGroups`), for a root datum with a base that consists of simple roots
+of `P`. This file proves that an isomorphism from `G` to another
 group is determined by the pinning to which it transports `P`. In particular an automorphism of `G`
 which preserves `P` is the identity, and the group of pinned automorphisms acts faithfully on the
 characters of `T`. There is no hypothesis on the characteristic of `R`. For a domain of
@@ -31,7 +32,8 @@ root of `G'` for `n ≥ 2`, they are equal. So `φ` and `ψ` agree on `T` and on
 which determines them by `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_base`.
 
 By [SGA 3, Exposé XXII, Théorème 1.1] every split reductive group has root groups. That theorem is
-not proved here, so the root groups are a hypothesis.
+not proved here, so the root groups are a hypothesis. A base of the root datum whose members are
+simple roots of `P` is a hypothesis too.
 
 ## Main results
 

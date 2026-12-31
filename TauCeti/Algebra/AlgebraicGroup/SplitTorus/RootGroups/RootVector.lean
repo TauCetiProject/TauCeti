@@ -76,6 +76,7 @@ theorem coe_rootSpaceEquiv_apply (i : ι) (c : R) :
     Derivation.dualCotangentMap_cotangentLinearEquiv_symm]
 
 /-- The linear coefficient of a function at `x_i` is the value of the root vector `X_i` at it. -/
+@[simp]
 theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (D : T.RootGroups P) (i : ι)
     (a : H) :
     Derivation.cotangentLinearEquiv.symm (D.rootVector i) (Bialgebra.cotangentMap R H a) =

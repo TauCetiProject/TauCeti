@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Distribution.FirstOrder
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Convolution
 
 /-!
 # The weight of the differential of a homomorphism from the additive group
@@ -44,8 +44,6 @@ root of a split reductive group over a base with connected spectrum.
   `𝔾ₐ → G` of weight `α` has its image in the weight space of `α`**.
 * `BialgHom.HasConjugationWeight.range_dualCotangentMap_eq`: the image is the whole weight space if
   this is invertible and `x` induces a surjection on cotangent spaces.
-* `BialgHom.mem_adjointWeightSpace_of_convPrecomp`: a criterion for a tangent vector to have weight
-  `β`, in the convolution algebra of linear functionals on the coordinate ring.
 * `BialgHom.exists_dual_cotangentMap_eq_coeff_sub`: the first difference of the coefficients of two
   homomorphisms `𝔾ₐ → G` is a tangent vector.
 * `BialgHom.HasConjugationWeight.eq_of_coeff_one`: **two homomorphisms `𝔾ₐ → G` of weight `α` with
@@ -131,52 +129,6 @@ end BialgHom.HasConjugationWeight
 
 namespace BialgHom
 
-section Weight
-
-variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
-  [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] {π : H →ₐc[R] MonoidAlgebra R X}
-
-/-- **Weights of tangent vectors in the convolution algebra.** Regard a tangent vector `D` of `G` as
-a linear functional on the coordinate ring. If `φ * D = D * (β · φ)` for all linear functionals `φ`
-on `R[X]`, pulled back to the coordinate ring of `G`, then `D` has weight `β`. Here `β · φ` is `φ`
-precomposed with multiplication by `β`. -/
-theorem mem_adjointWeightSpace_of_convPrecomp (β : X)
-    (D : Module.Dual R (Bialgebra.CotangentSpace R H))
-    (h : ∀ φ : MonoidAlgebra R X →ₗ[R] R,
-      π.toCoalgHom.convPrecomp (toConv φ) * toConv (D ∘ₗ Bialgebra.cotangentMap R H) =
-        toConv (D ∘ₗ Bialgebra.cotangentMap R H) * π.toCoalgHom.convPrecomp
-          (toConv (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single β (1 : R))))) :
-    D ∈ Derivation.adjointWeightSpace π β := by
-  -- The values of the tangent vector `D`, extended to `R[X]`.
-  have hE (a : H) : Bialgebra.CounitAlgebra.algEquivSelf R H (MonoidAlgebra R X)
-      (Derivation.mapValue (Algebra.ofId R _) (Derivation.cotangentLinearEquiv D) a) =
-        algebraMap R _ (D (Bialgebra.cotangentMap R H a)) := by
-    rw [Derivation.mapValue_cotangentLinearEquiv,
-      Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearMap.comp_apply,
-      AlgHom.toLinearMap_apply, Algebra.ofId_apply]
-  rw [BialgHom.mem_adjointWeightSpace_iff_adDerivation,
-    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← Derivation.zero_pointGauge,
-    Derivation.pointGauge_eq_iff]
-  rw [Derivation.coe_zero_linearMap, LinearMap.zero_comp, toConv_zero, eq_comm, sub_eq_zero]
-  refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
-  let r := Coalgebra.Repr.arbitrary R a
-  rw [LinearMap.convMul_apply, LinearMap.convMul_apply, ← r.eq]
-  simp only [map_sum, TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.comp_apply,
-    Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply,
-    BialgHom.coe_toAlgHom, algEquivSelf_derivation_smul_apply]
-  simp only [hE, mul_comm (π _) (algebraMap R _ _), mul_comm (MonoidAlgebra.single _ _)
-    (algebraMap R _ _), ← Algebra.smul_def, smul_mul_assoc]
-  -- Compare the coefficients of every character `m`.
-  ext m
-  have h := LinearMap.congr_fun (congrArg WithConv.ofConv (h (Comodule.monoidCoeff R X m))) a
-  simp only [LinearMap.convMul_apply, ← r.eq, map_sum, TensorProduct.map_tmul,
-    LinearMap.mul'_apply, CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply,
-    LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, LinearMap.mulLeft_apply] at h
-  simpa only [← Comodule.monoidCoeff_apply, map_sum, map_smul, smul_eq_mul, mul_comm] using h
-
-end Weight
-
 section Coefficients
 
 variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
@@ -246,7 +198,11 @@ theorem HasConjugationWeight.eq_of_coeff_one {X : Type*} [CommGroup X]
       refine mem_adjointWeightSpace_of_convPrecomp _ _ fun φ ↦ ?_
       have hδ : toConv (coeff R n ∘ₗ x.toCoalgHom.toLinearMap -
           coeff R n ∘ₗ x'.toCoalgHom.toLinearMap) = x.toCoalgHom.convPrecomp (toConv (coeff R n)) -
-            x'.toCoalgHom.convPrecomp (toConv (coeff R n)) := rfl
+            x'.toCoalgHom.convPrecomp (toConv (coeff R n)) := by
+        rw [toConv_sub]
+        ext a
+        simp only [ofConv_sub, LinearMap.sub_apply, CoalgHom.convPrecomp_apply_ofConv,
+          LinearMap.comp_apply, CoalgHom.toLinearMap_eq_ofClass]
       rw [hD, hδ, mul_sub, sub_mul, hx.convPrecomp_mul_convPrecomp_coeff φ n,
         hx'.convPrecomp_mul_convPrecomp_coeff φ n]
     rw [hα n hn, Submodule.mem_bot] at hmem

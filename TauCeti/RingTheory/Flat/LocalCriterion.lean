@@ -363,31 +363,10 @@ universe v
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- If `u` kills `y` after tensoring with `Q`, then it kills the image of `y` under a map `Q → Q'`
-after tensoring with `Q'`. -/
-theorem LinearMap.lTensor_rTensor_eq_zero {R M N Q Q' : Type*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid Q] [Module R Q]
-    [AddCommMonoid Q'] [Module R Q'] (u : M →ₗ[R] N) (f : Q →ₗ[R] Q') {y : Q ⊗[R] M}
-    (hy : u.lTensor Q y = 0) : u.lTensor Q' (f.rTensor M y) = 0 := by
-  rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
-    LinearMap.comp_apply, hy, map_zero]
-
-/-- Let `N` be flat and let `Q → Q'` be injective. If `u : M → N` kills the image of `y` in
-`Q' ⊗ M` after tensoring with `Q'`, then it kills `y` after tensoring with `Q`. -/
-theorem Module.Flat.lTensor_eq_zero_of_rTensor {N Q Q' : Type*} [AddCommGroup N] [Module R N]
-    [Module.Flat R N] [AddCommGroup Q] [Module R Q] [AddCommGroup Q'] [Module R Q']
-    (u : M →ₗ[R] N) {f : Q →ₗ[R] Q'} (hf : Function.Injective f) {y : Q ⊗[R] M}
-    (hy : u.lTensor Q' (f.rTensor M y) = 0) : u.lTensor Q y = 0 := by
-  refine (injective_iff_map_eq_zero _).mp
-    (Module.Flat.rTensor_preserves_injective_linearMap (M := N) f hf) _ ?_
-  rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-    LinearMap.comp_apply, hy]
-
 /-- **Joint injectivity can be tested on the fibres.** Let `u_j : M → N_j` be maps between flat
 modules over a Noetherian ring `R`. If for every prime `p` the zero vector is the only element of
 `κ(p) ⊗ M` that all `u_j` kill, then the same holds in `Q ⊗ M` for every `R`-module `Q`. The modules
-need not be finite. For a finite `Q` this is an induction along a filtration of `Q` with quotients
-`R ⧸ p`, each of which embeds into `κ(p)`.
+need not be finite.
 
 The ring has to be Noetherian. Let `V` be a valuation ring of rank one whose maximal ideal `m` is
 idempotent, and let `x ∈ m` be nonzero. Over `V ⧸ (x)`, whose only prime ideal is `m ⧸ (x)`, the
@@ -400,6 +379,14 @@ theorem Module.Flat.eq_zero_of_forall_lTensor_eq_zero [IsNoetherianRing R] [Modu
       (∀ j, (u j).lTensor p.ResidueField x = 0) → x = 0)
     {Q : Type v} [AddCommGroup Q] [Module R Q] {x : Q ⊗[R] M}
     (hx : ∀ j, (u j).lTensor Q x = 0) : x = 0 := by
+  -- What all `u j` kill in `N₁ ⊗ M` can be computed after an injection `N₁ → N₂`.
+  have of_injective {N₁ : Type v} [AddCommGroup N₁] [Module R N₁] {N₂ : Type v} [AddCommGroup N₂]
+      [Module R N₂] {f : N₁ →ₗ[R] N₂} (hf : Function.Injective f) {y : N₁ ⊗[R] M}
+      (hy : ∀ j, (u j).lTensor N₂ (f.rTensor M y) = 0) (j : J) : (u j).lTensor N₁ y = 0 :=
+    (injective_iff_map_eq_zero _).mp
+      (Module.Flat.rTensor_preserves_injective_linearMap (M := N j) f hf) _
+      (by rw [← LinearMap.lTensor_rTensor_comm, hy])
+  -- For a finite module use a filtration with quotients `R ⧸ p`, each of which embeds into `κ(p)`.
   have of_finite (Q₁ : Type v) [AddCommGroup Q₁] [Module R Q₁] (hfin : Module.Finite R Q₁) :
       ∀ y : Q₁ ⊗[R] M, (∀ j, (u j).lTensor Q₁ y = 0) → y = 0 := by
     refine IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime R hfin
@@ -413,16 +400,15 @@ theorem Module.Flat.eq_zero_of_forall_lTensor_eq_zero [IsNoetherianRing R] [Modu
         p.asIdeal.injective_algebraMap_quotient_residueField.comp e.injective
       exact (injective_iff_map_eq_zero _).mp
         (Module.Flat.rTensor_preserves_injective_linearMap (M := M) f hf) _
-        (h p.asIdeal _ fun j ↦ (u j).lTensor_rTensor_eq_zero f (hy j))
+        (h p.asIdeal _ fun j ↦ by rw [LinearMap.lTensor_rTensor_comm, hy, map_zero])
     · intro N₁ _ _ _ N₂ _ _ _ N₃ _ _ _ f g hf hg hfg h₁ h₃ y hy
       obtain ⟨z, rfl⟩ := (_root_.rTensor_exact M hfg hg y).mp
-        (h₃ _ fun j ↦ (u j).lTensor_rTensor_eq_zero g (hy j))
-      rw [h₁ z fun j ↦ lTensor_eq_zero_of_rTensor (u j) hf (hy j), map_zero]
+        (h₃ _ fun j ↦ by rw [LinearMap.lTensor_rTensor_comm, hy, map_zero])
+      rw [h₁ z (of_injective hf hy), map_zero]
   obtain ⟨Q', hfin, hQ'⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite {x}
     (Set.finite_singleton x)
   obtain ⟨y, rfl⟩ := hQ' rfl
-  rw [of_finite _ hfin y fun j ↦ lTensor_eq_zero_of_rTensor (u j) Q'.injective_subtype (hx j),
-    map_zero]
+  rw [of_finite _ hfin y (of_injective Q'.injective_subtype hx), map_zero]
 
 end JointFibreInjection
 

@@ -40,8 +40,8 @@ Homomorphisms are written contravariantly on coordinate rings.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.bialgHom_tensorProduct_ext_of_flat`: homomorphisms from `G_S` are determined on
-  flat groups which generate a dense subgroup of every geometric fibre.
+* `TauCeti.HopfIdeal.bialgHom_ext_baseChange_of_vanishingIdeal_eq_bot`: homomorphisms from `G_S` are
+  determined on flat groups which generate a dense subgroup of every geometric fibre.
 
 ## References
 
@@ -83,13 +83,9 @@ private theorem mem_eqPoints_iff {A : Type*} [CommRing A] [Algebra R A]
 private theorem mapValue_mem_eqPoints {A A' : Type*} [CommRing A] [Algebra R A] [CommRing A']
     [Algebra R A'] (φ : A →ₐ[R] A') {γ : WithConv (H →ₐ[R] A)} (h : γ ∈ eqPoints f g A) :
     AlgHom.mapValue φ γ ∈ eqPoints f g A' := by
-  have key : AlgHom.pointsLTensor S (AlgHom.mapValue φ γ) =
-      AlgHom.mapValue (Algebra.TensorProduct.lTensor S φ) (AlgHom.pointsLTensor S γ) := by
-    apply ofConv_injective
-    ext a
-    simp
   rw [mem_eqPoints_iff] at h ⊢
-  rw [key, BialgHom.mapDomain_mapValue_apply, BialgHom.mapDomain_mapValue_apply, h]
+  rw [AlgHom.pointsLTensor_mapValue, BialgHom.mapDomain_mapValue_apply,
+    BialgHom.mapDomain_mapValue_apply, h]
 
 /-- If `f` and `g` agree on the group `Spec K` over `S`, then they agree at the images in `G` of all
 points of `Spec K`. -/
@@ -97,13 +93,8 @@ private theorem mapDomain_mem_eqPoints {K : Type*} [CommRing K] [HopfAlgebra R K
     (h : (Bialgebra.TensorProduct.map (.id S S) x).comp f =
       (Bialgebra.TensorProduct.map (.id S S) x).comp g) {A : Type*} [CommRing A] [Algebra R A]
     (t : WithConv (K →ₐ[R] A)) : x.mapDomain t ∈ eqPoints f g A := by
-  have key : AlgHom.pointsLTensor S (x.mapDomain t) =
-      (Bialgebra.TensorProduct.map (.id S S) x).mapDomain (AlgHom.pointsLTensor S t) := by
-    apply ofConv_injective
-    ext a
-    simp
-  rw [mem_eqPoints_iff, key, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, h,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [mem_eqPoints_iff, ← BialgHom.mapDomain_pointsLTensor, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp, h, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
 variable (f g) in
 /-- The points of `G` with values in `E` that are specializations of a point with values in a flat
@@ -190,7 +181,7 @@ homomorphisms from flat affine groups over `R`. Suppose that for every algebraic
 `E` over `R` the subgroup of `G(E)` that the images of `D(E)` and of all `Kᵢ(E)` generate is Zariski
 dense in `G_E`. Let `S` be a commutative `R`-algebra. Two homomorphisms from `G_S` to an affine
 monoid over `S` are equal if they agree on `D_S` and on all `(Kᵢ)_S`. -/
-theorem bialgHom_tensorProduct_ext_of_flat [IsNoetherianRing R] [Module.Flat R H]
+theorem bialgHom_ext_baseChange_of_vanishingIdeal_eq_bot [IsNoetherianRing R] [Module.Flat R H]
     {S B : Type*} [CommRing S] [Algebra R S] [Semiring B] [Bialgebra S B]
     {L : Type u} [CommRing L] [HopfAlgebra R L] [Module.Flat R L] {π : H →ₐc[R] L}
     {ι : Sort*} {K : ι → Type u} [∀ i, CommRing (K i)] [∀ i, HopfAlgebra R (K i)]

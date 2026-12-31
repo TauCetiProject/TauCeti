@@ -38,6 +38,9 @@ of `𝔾ₘ` agree on rational points.
 
 ## Main results
 
+* `TauCeti.HopfIdeal.vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot`: a
+  split torus and homomorphisms from `𝔾ₐ` whose differentials span `Lie G` generate a Zariski dense
+  subgroup of `G_E`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_map_baseChangePointsMulEquiv_eq_bot`: `T(E)`
   and the `x_i(E)` generate a Zariski dense subgroup of `G_E`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_top_baseChange`: `G(E)` is Zariski dense in
@@ -65,6 +68,32 @@ open CategoryTheory TauCeti.HopfIdeal WithConv
 open scoped TensorProduct
 
 universe u v w
+
+/-- **A split torus and additive groups whose Lie algebras span generate a Zariski dense subgroup.**
+Let `G` be an affine group of finite type over a commutative ring `R` with projective cotangent
+space. Let `T` be a split torus, and let `T → G` and `xᵢ : 𝔾ₐ → G` be homomorphisms over `R` such
+that the images of their differentials span `Lie G`. If `E` is an infinite field over `R` and `G_E`
+is connected, then the subgroup of `G(E)` that the images of `T(E)` and all `xᵢ(E)` generate is
+Zariski dense in `G_E`. -/
+theorem TauCeti.HopfIdeal.vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot
+    {R H σ : Type*} {ι : Sort*} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra.FiniteType R H]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] (E : Type*) [Field E] [Infinite E]
+    [Algebra R E] [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))]
+    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative (σ →₀ ℤ))} {x : ι → H →ₐc[R] SymmetricAlgebra R R}
+    (h : LinearMap.range (Derivation.dualCotangentMap π) ⊔
+      ⨆ i, LinearMap.range (Derivation.dualCotangentMap (x i)) = ⊤) :
+    vanishingIdeal ((MonoidHom.range
+      (G := WithConv (MonoidAlgebra R (Multiplicative (σ →₀ ℤ)) →ₐ[R] E)) π.mapDomain ⊔
+        ⨆ i, ((x i).mapDomain (A := E)).range).map
+          (AlgHom.baseChangePointsMulEquiv (K := E)).toMonoidHom) = ⊥ := by
+  simp_rw [MonoidHom.range_eq_map]
+  refine vanishingIdeal_map_baseChangePointsMulEquiv_sup_iSup_map_eq_bot E h ?_ fun i ↦ ?_
+  · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
+    exact (vanishingIdeal_top_eq_bot_congr (MonoidAlgebra.scalarTensorBialgEquiv
+      (G := Multiplicative (σ →₀ ℤ)) R E).toAlgEquiv).mpr SplitTorus.vanishingIdeal_top
+  · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
+    exact (vanishingIdeal_top_eq_bot_congr
+      AdditiveGroup.gaScalarTensorBialgEquiv.toAlgEquiv).mpr AdditiveGroup.vanishingIdeal_top
 
 namespace TauCeti.SplitMaximalTorus.RootGroups
 
@@ -130,16 +159,9 @@ theorem vanishingIdeal_map_baseChangePointsMulEquiv_eq_bot :
     vanishingIdeal (((T.coordinateMap.hom.mapDomain (A := E)).range ⊔
       ⨆ i, (D.rootPoints (A := E) i).range).map
         (AlgHom.baseChangePointsMulEquiv (k := R) (K := E) (A := H) (R := E)).toMonoidHom) = ⊥ := by
-  simp_rw [D.range_rootPoints, MonoidHom.range_eq_map]
-  refine vanishingIdeal_map_baseChangePointsMulEquiv_sup_iSup_map_eq_bot E
-    D.range_sup_iSup_range_eq_top ?_ fun i ↦ ?_
-  · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
-    exact (vanishingIdeal_top_eq_bot_congr (MonoidAlgebra.scalarTensorBialgEquiv
-      (G := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) R E).toAlgEquiv).mpr
-        SplitTorus.vanishingIdeal_top
-  · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
-    exact (vanishingIdeal_top_eq_bot_congr
-      AdditiveGroup.gaScalarTensorBialgEquiv.toAlgEquiv).mpr AdditiveGroup.vanishingIdeal_top
+  simp_rw [D.range_rootPoints]
+  exact vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot E
+    D.range_sup_iSup_range_eq_top
 
 /-- **The rational points of a group with root groups are Zariski dense over an infinite field.**
 Let `G` be of finite type over `R` with projective cotangent space. If `E` is an infinite field over
