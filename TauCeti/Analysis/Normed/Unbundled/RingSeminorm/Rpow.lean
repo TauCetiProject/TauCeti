@@ -20,9 +20,9 @@ seminorm, `RingSeminorm.rpow`. The triangle inequality follows from the concavit
 (`IsPowMul.ringSeminormRpow`). For multiplicative seminorms, also with the exponent `0`, see
 `MulRingSeminorm.rpow`.
 
-The power with exponent `1 / m`, for a natural number `m ≠ 0`, is the root `RingSeminorm.natRoot`.
+The power with exponent `1 / m`, for a natural number `m ≠ 0`, is the root `RingSeminorm.nthRoot`.
 If `f` is power-multiplicative, then the `m`-th power map is isometric from `f` to its `m`-th root
-(`IsPowMul.ringSeminormNatRoot_pow`).
+(`IsPowMul.ringSeminormNthRoot_pow`).
 -/
 
 public section
@@ -68,37 +68,37 @@ namespace RingSeminorm
 variable {R F : Type*} [NonUnitalRing R] [FunLike F R ℝ] [RingSeminormClass F R ℝ]
 
 /-- The `m`-th root `a ↦ f a ^ (1 / m)` of a ring seminorm `f`, for a natural number `m ≠ 0`. -/
-noncomputable def natRoot (f : F) (m : ℕ) [NeZero m] : RingSeminorm R :=
+noncomputable def nthRoot (f : F) (m : ℕ) [NeZero m] : RingSeminorm R :=
   (RingSeminorm.ofClass f).rpow (p := (m : ℝ)⁻¹)
     ⟨inv_pos.2 (Nat.cast_pos.2 (NeZero.pos m)),
       inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (NeZero.pos m))⟩
 
-theorem natRoot_apply (f : F) (m : ℕ) [NeZero m] (a : R) :
-    natRoot f m a = f a ^ (m : ℝ)⁻¹ := by
-  rw [natRoot, rpow_apply, coe_ofClass]
+theorem nthRoot_apply (f : F) (m : ℕ) [NeZero m] (a : R) :
+    nthRoot f m a = f a ^ (m : ℝ)⁻¹ := by
+  rw [nthRoot, rpow_apply, coe_ofClass]
 
 /-- The `m`-th root of `f` has the same order on `R` as `f`. -/
 @[simp]
-theorem natRoot_le_natRoot_iff {f : F} {m : ℕ} [NeZero m] {a b : R} :
-    natRoot f m a ≤ natRoot f m b ↔ f a ≤ f b := by
-  rw [natRoot, rpow_le_rpow_iff, coe_ofClass]
+theorem nthRoot_le_nthRoot_iff {f : F} {m : ℕ} [NeZero m] {a b : R} :
+    nthRoot f m a ≤ nthRoot f m b ↔ f a ≤ f b := by
+  rw [nthRoot, rpow_le_rpow_iff, coe_ofClass]
 
 end RingSeminorm
 
-section NatRoot
+section NthRoot
 
 variable {R F : Type*} [NonUnitalRing R] [Pow R ℕ] [FunLike F R ℝ] [RingSeminormClass F R ℝ] {f : F}
 
 /-- The roots of a power-multiplicative ring seminorm are power-multiplicative. -/
-theorem IsPowMul.ringSeminormNatRoot (hf : IsPowMul f) (m : ℕ) [NeZero m] :
-    IsPowMul (RingSeminorm.natRoot f m) :=
+theorem IsPowMul.ringSeminormNthRoot (hf : IsPowMul f) (m : ℕ) [NeZero m] :
+    IsPowMul (RingSeminorm.nthRoot f m) :=
   IsPowMul.ringSeminormRpow (f := RingSeminorm.ofClass f) (by rwa [RingSeminorm.coe_ofClass]) _
 
 /-- If `f` is a power-multiplicative ring seminorm, then the `m`-th power map is isometric from `f`
 to `f ^ (1 / m)`. -/
-theorem IsPowMul.ringSeminormNatRoot_pow (hf : IsPowMul f) (m : ℕ) [NeZero m] (a : R) :
-    RingSeminorm.natRoot f m (a ^ m) = f a := by
-  rw [RingSeminorm.natRoot_apply, hf a (NeZero.pos m),
+theorem IsPowMul.ringSeminormNthRoot_pow (hf : IsPowMul f) (m : ℕ) [NeZero m] (a : R) :
+    RingSeminorm.nthRoot f m (a ^ m) = f a := by
+  rw [RingSeminorm.nthRoot_apply, hf a (NeZero.pos m),
     Real.pow_rpow_inv_natCast (apply_nonneg f a) (NeZero.ne m)]
 
-end NatRoot
+end NthRoot
