@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion.SeparableClosure
 
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Compositum
+import TauCeti.FieldTheory.Galois.CommonExtension
 import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -92,7 +92,7 @@ action on `Breve E` by powers of Frobenius (`weilAction_algebraMap`) and the Gal
 (`weilAction_separableClosureMap`), and `eq_weilAction` shows that these two properties
 determine it. -/
 def weilAction : WeilGroup E →* (SeparableClosure (Breve E) ≃ₐ[E] SeparableClosure (Breve E)) :=
-  (separableClosureMap E).separableClosureAction (adjoin_range_separableClosureMap_eq_top E)
+  (separableClosureMap E).compositumAction (adjoin_range_separableClosureMap_eq_top E)
     (GaloisRep.weilUnramifiedHom E (frobenius E))
     ((absoluteGaloisGroupRestrictEquiv E).toMulEquiv.toMonoidHom.comp (weilToAbsolute E))
     fun w x y hxy ↦ by simp [separableClosureMap_weilToAbsolute_eq w x y hxy]
@@ -102,14 +102,14 @@ def weilAction : WeilGroup E →* (SeparableClosure (Breve E) ≃ₐ[E] Separabl
 theorem weilAction_algebraMap (w : WeilGroup E) (y : Breve E) :
     weilAction E w (algebraMap (Breve E) _ y) =
       algebraMap (Breve E) _ ((frobenius E ^ (weilDegree E w).toAdd) y) := by
-  rw [weilAction, AlgHom.separableClosureAction_algebraMap, GaloisRep.weilUnramifiedHom_apply]
+  rw [weilAction, AlgHom.compositumAction_algebraMap, GaloisRep.weilUnramifiedHom_apply]
 
 /-- The Weil group acts on `Eˢ` through the absolute Galois group of `E`. -/
 @[simp]
 theorem weilAction_separableClosureMap (w : WeilGroup E) (x : SeparableClosure E) :
     weilAction E w (separableClosureMap E x) = separableClosureMap E
       (absoluteGaloisGroupRestrictEquiv E (weilToAbsolute E w) x) := by
-  rw [weilAction, AlgHom.separableClosureAction_commutes]
+  rw [weilAction, AlgHom.compositumAction_commutes]
   simp
 
 /-- An automorphism of the separable closure of `Breve E` that acts on `Breve E` and on `Eˢ` as `w`
@@ -120,7 +120,7 @@ theorem eq_weilAction {w : WeilGroup E}
       algebraMap (Breve E) _ ((frobenius E ^ (weilDegree E w).toAdd) y))
     (hg' : ∀ x, g (separableClosureMap E x) = separableClosureMap E
       (absoluteGaloisGroupRestrictEquiv E (weilToAbsolute E w) x)) : g = weilAction E w :=
-  (separableClosureMap E).eq_separableClosureAction _ _ _ _
+  (separableClosureMap E).eq_compositumAction _ _ _ _
     (by simpa only [GaloisRep.weilUnramifiedHom_apply] using hg)
     (by simpa using hg')
 

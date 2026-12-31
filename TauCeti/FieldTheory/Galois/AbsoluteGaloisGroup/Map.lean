@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.FieldTheory.Normal.FixedField
@@ -63,6 +64,8 @@ which statements about absolute Galois groups transport between isomorphic field
 ## Main results
 
 * `TauCeti.absoluteGaloisGroupMap_commutes`: `τ (absoluteGaloisGroupMap τ g x) = g (τ x)`.
+* `AlgHom.coe_absoluteGaloisGroupMap`: the map is Mathlib's
+  `IntermediateField.restrictRestrictAlgEquivMapHom` for the algebra structure on `Lˢ` given by `τ`.
 * `AlgHom.mem_range_absoluteGaloisGroupMap_iff`: the image consists of the automorphisms fixing
   the elements of `Kˢ` that `τ` maps into `L`.
 * `AlgHom.absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top`: the map is injective if `L` and
@@ -161,31 +164,43 @@ theorem absoluteGaloisGroupMap_eq_iff {g : AbsoluteGaloisGroup L} {h : AbsoluteG
     absoluteGaloisGroupMap τ g = h ↔ ∀ x, g (τ x) = τ (h x) :=
   τ.restrictNormalHom_eq_iff
 
+/-- If `Lˢ` is an algebra over `Kˢ` through `τ`, then `absoluteGaloisGroupMap τ` is Mathlib's
+restriction map `Gal(Lˢ/L) → Gal(Kˢ/K)`. -/
+theorem _root_.AlgHom.coe_absoluteGaloisGroupMap
+    [Algebra (SeparableClosure K) (SeparableClosure L)]
+    [IsScalarTower K (SeparableClosure K) (SeparableClosure L)]
+    (hτ : ∀ x, algebraMap (SeparableClosure K) (SeparableClosure L) x = τ x) :
+    ⇑(absoluteGaloisGroupMap τ) =
+      restrictRestrictAlgEquivMapHom K (SeparableClosure K) L (SeparableClosure L) :=
+  funext fun g ↦ (absoluteGaloisGroupMap_eq_iff τ).2 fun x ↦ by
+    rw [← hτ, ← hτ, algebraMap_restrictRestrictAlgEquivMapHom_apply]
+
 /-- **The image of the map of absolute Galois groups**: an automorphism of `Kˢ` over `K` lies in the
 image of `G_L` exactly when it fixes the elements of `Kˢ` that `τ` maps into `L`. -/
 theorem _root_.AlgHom.mem_range_absoluteGaloisGroupMap_iff {h : AbsoluteGaloisGroup K} :
     h ∈ Set.range (absoluteGaloisGroupMap τ) ↔
       ∀ x, τ x ∈ Set.range (algebraMap L (SeparableClosure L)) → h x = x := by
-  let f : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K := absoluteGaloisGroupMap τ
-  refine ⟨?_, fun hh ↦ ?_⟩
-  · rintro ⟨g, rfl⟩ x ⟨y, hy⟩
-    exact τ.injective <| (absoluteGaloisGroupMap_commutes τ g x).trans (hy ▸ g.commutes y)
-  · -- The image is compact, hence closed, so it is the fixing subgroup of its fixed field.
-    have hf : (fixedField f.range).fixingSubgroup = f.range :=
-      InfiniteGalois.fixingSubgroup_fixedField ⟨f.range,
-        (isCompact_range (absoluteGaloisGroupMap τ).continuous).isClosed⟩
-    refine hf.le ((IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦ hh x ?_)
-    exact (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) _).2 fun g ↦
-      (absoluteGaloisGroupMap_commutes τ g x).symm.trans <| congrArg τ <|
-        (IntermediateField.mem_fixedField_iff _ _).1 hx (f g) ⟨g, rfl⟩
+  let := τ.toRingHom.toAlgebra
+  have : IsScalarTower K (SeparableClosure K) (SeparableClosure L) :=
+    .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  rw [τ.coe_absoluteGaloisGroupMap fun _ ↦ rfl, ← MonoidHom.coe_range, SetLike.mem_coe,
+    range_restrictRestrictAlgEquivMapHom, IntermediateField.mem_fixingSubgroup_iff]
+  -- The algebra map `Kˢ → Lˢ` is `τ`, so `x` lies in the comap of the image of `L` exactly when `τ x`
+  -- comes from `L`, by definition of the comap and of the image.
+  rfl
 
 /-- If `L` and the image of `Kˢ` generate `Lˢ`, for instance if `K` is dense in the complete
 nonarchimedean field `L`, then `absoluteGaloisGroupMap τ` is injective. -/
 theorem _root_.AlgHom.absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
-    (h : adjoin L (Set.range τ) = ⊤) : Function.Injective (absoluteGaloisGroupMap τ) :=
-  fun g g' hg ↦ IntermediateField.algEquiv_ext_of_adjoin_eq_top h <|
-    Set.forall_mem_range.2 fun x ↦ by
-      rw [← absoluteGaloisGroupMap_commutes, hg, absoluteGaloisGroupMap_commutes]
+    (h : adjoin L (Set.range τ) = ⊤) : Function.Injective (absoluteGaloisGroupMap τ) := by
+  let := τ.toRingHom.toAlgebra
+  have : IsScalarTower K (SeparableClosure K) (SeparableClosure L) :=
+    .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  -- By definition of this algebra structure, the algebra map `Kˢ → Lˢ` is `τ`.
+  rw [τ.coe_absoluteGaloisGroupMap fun _ ↦ rfl]
+  exact restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top <|
+    (AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top
+      (IsScalarTower.toAlgHom K (SeparableClosure K) (SeparableClosure L))).1 h
 
 /-- Let `M/L` and `E/K` be normal with a compatible embedding `E → M`, and let `τ : Kˢ → Lˢ` extend,
 along `ι : E → Kˢ`, an embedding `ι' : M → Lˢ`. Then the image of `g ∈ G_L` in `G_K` acts on `ι(E)`

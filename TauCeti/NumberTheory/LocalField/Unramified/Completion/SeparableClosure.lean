@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 
 import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Analysis.Normed.Field.Dense
-import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
@@ -62,21 +61,30 @@ variable (E : Type*) [Field E] [ValuativeRel E] [TopologicalSpace E]
 
 /-! ### The embedding of separable closures -/
 
-/-- The map `E^{ur} → Breve E` extends to the algebraic closures. -/
-private theorem exists_algebraicClosureEmbedding :
-    ∃ φ : AlgebraicClosure E →ₐ[E] AlgebraicClosure (Breve E),
-      ∀ x : Unramified E, φ x = algebraMap (Breve E) _ (x : Breve E) := by
-  obtain ⟨φ, hφ⟩ := IsAlgClosed.surjective_domRestrict_of_isAlgebraic (K := E)
-    (L := Unramified E) (M := AlgebraicClosure (Breve E)) (E := AlgebraicClosure E)
-    ((IsScalarTower.toAlgHom E (Breve E) (AlgebraicClosure (Breve E))).comp
-      (IsScalarTower.toAlgHom E (Unramified E) (Breve E)))
-  refine ⟨φ, fun x ↦ (DFunLike.congr_fun hφ x).trans ?_⟩
-  rw [AlgHom.comp_apply, coe_toAlgHom, IsScalarTower.coe_toAlgHom']
+/-- `Eˢ` is an algebra over `E^{ur}` through the inclusion. -/
+private local instance : Algebra (Unramified E) (SeparableClosure E) :=
+  (inclusion (le_separableClosure E _ (Unramified E))).toAlgebra
+
+private local instance : IsScalarTower E (Unramified E) (SeparableClosure E) :=
+  .of_algebraMap_eq fun x ↦ ((inclusion (le_separableClosure E _ (Unramified E))).commutes x).symm
+
+/-- The inclusion of `E^{ur}` into `Eˢ` does not change the underlying element. -/
+private theorem algebraMap_mk {x : SeparableClosure E}
+    (hx : (x : AlgebraicClosure E) ∈ Unramified E) :
+    algebraMap (Unramified E) (SeparableClosure E) ⟨x, hx⟩ = x :=
+  Subtype.ext (coe_inclusion (le_separableClosure E _ (Unramified E)) ⟨x, hx⟩)
+
+/-- The embedding of `Eˢ` into the separable closure of `Breve E`, as a map over `E^{ur}`. -/
+private def separableClosureLift :
+    SeparableClosure E →ₐ[Unramified E] SeparableClosure (Breve E) :=
+  have : Algebra.IsSeparable (Unramified E) (SeparableClosure E) :=
+    Algebra.isSeparable_tower_top_of_isSeparable E _ _
+  IsSepClosed.lift
 
 /-- **An embedding of the separable closure of `E` into that of `Breve E`** over `E^{ur}`. It is
 chosen, and `separableClosureMap_of_mem` gives its values on `E^{ur}`. -/
 def separableClosureMap : SeparableClosure E →ₐ[E] SeparableClosure (Breve E) :=
-  (exists_algebraicClosureEmbedding E).choose.restrictSeparableClosure
+  (separableClosureLift E).restrictScalars E
 
 variable {E}
 
@@ -84,10 +92,11 @@ variable {E}
 theorem separableClosureMap_of_mem {x : SeparableClosure E}
     (hx : (x : AlgebraicClosure E) ∈ Unramified E) :
     separableClosureMap E x =
-      algebraMap (Breve E) (SeparableClosure (Breve E)) ((⟨x, hx⟩ : Unramified E) : Breve E) :=
-  Subtype.ext <| (AlgHom.coe_restrictSeparableClosure_apply _ x).trans <|
-    ((exists_algebraicClosureEmbedding E).choose_spec ⟨x, hx⟩).trans
-      (IntermediateField.coe_algebraMap_apply _ _).symm
+      algebraMap (Breve E) (SeparableClosure (Breve E)) ((⟨x, hx⟩ : Unramified E) : Breve E) := by
+  rw [separableClosureMap, AlgHom.restrictScalars_apply]
+  conv_lhs => rw [← algebraMap_mk E hx]
+  rw [AlgHom.commutes, IsScalarTower.algebraMap_apply (Unramified E) (Breve E),
+    Completion.algebraMap_def, Algebra.algebraMap_self_apply]
 
 /-- **The elements of `Eˢ` that lie in `Breve E` are the elements of `E^{ur}`.** -/
 theorem separableClosureMap_mem_range_algebraMap_iff {x : SeparableClosure E} :
@@ -111,20 +120,9 @@ variable (E) in
 /-- **`Breve E` and `Eˢ` generate the separable closure of `Breve E`.** -/
 theorem adjoin_range_separableClosureMap_eq_top :
     adjoin (Breve E) (Set.range (separableClosureMap E)) = ⊤ := by
-  let : Algebra (Unramified E) (SeparableClosure (Breve E)) :=
-    ((algebraMap (Breve E) (SeparableClosure (Breve E))).comp
-      (algebraMap (Unramified E) (Breve E))).toAlgebra
-  have : IsScalarTower (Unramified E) (Breve E) (SeparableClosure (Breve E)) :=
-    .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower E (Unramified E) (SeparableClosure (Breve E)) :=
-    .to₁₂₄ E (Unramified E) (Breve E) (SeparableClosure (Breve E))
-  -- `E^{ur}` is dense in `Breve E`, so the elements separable over `E^{ur}` generate.
-  refine top_unique <| (TauCeti.IntermediateField.adjoin_separableClosure_eq_top_of_denseRange
-    (K := Unramified E) (L := Breve E) Completion.denseRange_coe).ge.trans <|
-      adjoin.mono _ _ _ fun y hy ↦ ?_
-  exact AlgHom.mem_fieldRange.1 <| (separableClosureMap E).separableClosure_le_fieldRange <|
-    separableClosure.eq_restrictScalars_of_isSeparable E (Unramified E)
-      (SeparableClosure (Breve E)) ▸ hy
+  rw [separableClosureMap, AlgHom.coe_restrictScalars']
+  exact TauCeti.IntermediateField.adjoin_range_eq_top_of_denseRange (K := Unramified E)
+    (L := Breve E) Completion.denseRange_coe (separableClosureLift E)
 
 /-! ### The Galois group of `Breve E` is inertia -/
 

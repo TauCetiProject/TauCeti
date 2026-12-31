@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion.WeilAction.Basic
 
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
@@ -103,15 +104,18 @@ theorem mem_range_mapValue_iff {x : GaloisPoints E H (SeparableClosure (Breve E)
     x ∈ Set.range (GaloisPoints.mapValue H
         (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))) ↔
       ∀ w, weilDegree E w = 1 → w • x = x := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨b, rfl⟩ w hw
-    exact GaloisPoints.ext fun a ↦ by simp [hw, AlgEquiv.aut_one]
-  · obtain ⟨b, hb⟩ : (GaloisPoints.equiv E H _).symm x ∈ MonoidHom.mrange (mapValue (H := H)
-        (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))) :=
-      (mem_mrange_mapValue_iff (algebraMap (Breve E) (SeparableClosure (Breve E))).injective).2
-        fun a ↦ forall_weilDegree_eq_one_weilAction_eq_self_iff.1 fun w hw ↦ by
-          rw [← galoisPointsEquiv_symm_weilGroup_smul_apply, h w hw]
-    exact ⟨GaloisPoints.equiv E H _ b, by
-      rw [GaloisPoints.mapValue_equiv, hb, MulEquiv.apply_symm_apply]⟩
+  let τ := IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E))
+  have : IsGalois τ.fieldRange (SeparableClosure (Breve E)) :=
+    IsGalois.fieldRange_toAlgHom_iff.2 inferInstance
+  rw [GaloisPoints.mem_range_mapValue_iff τ, ← embeddingSubgroup_def,
+    ← range_restrictScalarsHom_eq_embeddingSubgroup]
+  -- Both sides say that the automorphisms of `Lˢ` over `L` fix `x`.
+  have h : (∀ w, weilDegree E w = 1 → w • x = x) ↔
+      ∀ g, (absoluteGaloisGroupBreveEquivKerWeilDegree E g : WeilGroup E) • x = x := by
+    rw [← (absoluteGaloisGroupBreveEquivKerWeilDegree E).surjective.forall
+      (p := fun w ↦ (w : WeilGroup E) • x = x)]
+    simp
+  rw [h]
+  simp [weilGroup_smul_galoisPoints_def]
 
 end TauCeti.MaxUnramifiedCompletion
