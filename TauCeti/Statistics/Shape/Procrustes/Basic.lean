@@ -80,6 +80,14 @@ structure IsPreshape (Z : Matrix k m ℝ) : Prop where
 theorem not_isPreshape_zero : ¬ IsPreshape (0 : Matrix k m ℝ) := fun h ↦ by
   simpa using h.sum_sum_sq_eq_one
 
+/-- Dividing a nonzero centred configuration by its size gives a pre-shape. -/
+theorem isPreshape_inv_smul (Z : Matrix k m ℝ) (hc : ∀ j, ∑ i, Z i j = 0) (hZ : Z ≠ 0) :
+    IsPreshape ((Real.sqrt (∑ i, ∑ j, Z i j ^ 2))⁻¹ • Z) where
+  sum_apply_eq_zero j := by simp [← Finset.mul_sum, hc]
+  sum_sum_sq_eq_one := by
+    rw [sum_sum_smul_sq, inv_pow, Real.sq_sqrt (by positivity),
+      inv_mul_cancel₀ (Z.sum_sum_sq_pos hZ).ne']
+
 namespace IsPreshape
 
 variable {Z : Matrix k m ℝ}

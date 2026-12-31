@@ -226,25 +226,28 @@ theorem partialProcrustesDist_sq (Z₁ Z₂ : Matrix k m ℝ) :
 theorem partialProcrustesDist_smul_smul {β : ℝ} (hβ : 0 ≤ β) (Z₁ Z₂ : Matrix k m ℝ) :
     partialProcrustesDist (β • Z₁) (β • Z₂) = β * partialProcrustesDist Z₁ Z₂ := by
   rw [partialProcrustesDist_eq_sqrt, partialProcrustesDist_eq_sqrt, sum_sum_smul_sq,
-    sum_sum_smul_sq, procrustesCos_smul_left hβ, procrustesCos_smul_right hβ,
-    ← mul_assoc β β, ← sq, mul_left_comm 2 (β ^ 2), ← mul_add, ← mul_sub,
-    Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq hβ]
+    sum_sum_smul_sq, procrustesCos_smul_left hβ, procrustesCos_smul_right hβ]
+  have hscale (x y c : ℝ) :
+      β ^ 2 * x + β ^ 2 * y - 2 * (β * (β * c)) = β ^ 2 * (x + y - 2 * c) := by ring
+  rw [hscale, Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq hβ]
 
 /-- Positive scaling of the fitted configuration preserves the full distance. -/
 theorem fullProcrustesDist_smul_left {β : ℝ} (hβ : 0 < β) (Z₁ Z₂ : Matrix k m ℝ) :
     fullProcrustesDist (β • Z₁) Z₂ = fullProcrustesDist Z₁ Z₂ := by
-  rw [fullProcrustesDist_eq_sqrt, sum_sum_smul_sq,
-    procrustesCos_smul_left hβ.le, ← mul_zero β, ← mul_max_of_nonneg _ _ hβ.le, mul_pow,
-    fullProcrustesDist_eq_sqrt,
-    mul_div_mul_left _ _ (pow_ne_zero 2 hβ.ne')]
+  have hmax : max (β * procrustesCos Z₁ Z₂) 0 = β * max (procrustesCos Z₁ Z₂) 0 := by
+    rw [mul_max_of_nonneg _ _ hβ.le, mul_zero]
+  rw [fullProcrustesDist_eq_sqrt, fullProcrustesDist_eq_sqrt, sum_sum_smul_sq,
+    procrustesCos_smul_left hβ.le, hmax, mul_pow, mul_div_mul_left _ _ (pow_ne_zero 2 hβ.ne')]
 
 /-- Nonnegative scaling of the target scales the full distance by the same factor. -/
 theorem fullProcrustesDist_smul_right {β : ℝ} (hβ : 0 ≤ β) (Z₁ Z₂ : Matrix k m ℝ) :
     fullProcrustesDist Z₁ (β • Z₂) = β * fullProcrustesDist Z₁ Z₂ := by
-  rw [fullProcrustesDist_eq_sqrt, sum_sum_smul_sq,
-    procrustesCos_smul_right hβ, ← mul_zero β, ← mul_max_of_nonneg _ _ hβ, mul_pow,
-    fullProcrustesDist_eq_sqrt,
-    mul_div_assoc, ← mul_sub, Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq hβ]
+  have hmax : max (β * procrustesCos Z₁ Z₂) 0 = β * max (procrustesCos Z₁ Z₂) 0 := by
+    rw [mul_max_of_nonneg _ _ hβ, mul_zero]
+  rw [fullProcrustesDist_eq_sqrt, fullProcrustesDist_eq_sqrt, sum_sum_smul_sq,
+    procrustesCos_smul_right hβ, hmax]
+  have hscale (x y c : ℝ) : β ^ 2 * y - (β * c) ^ 2 / x = β ^ 2 * (y - c ^ 2 / x) := by ring
+  rw [hscale, Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq hβ]
 
 /-- The partial distance from zero is the target size. -/
 @[simp]
@@ -512,22 +515,19 @@ private theorem exists_sum_procrustesCos_sq_le (hm : Fintype.card m ≠ 1)
       _ ≤ _ := by gcongr
   exact le_of_mul_le_mul_left h₁ hn
 
-/-- The mean of scaled and rotated pre-shapes is centred, so it is a pre-shape after division by
-its size, unless it is `0`. -/
-theorem isPreshape_inv_smul_gpaMean {Z : ι → Matrix k m ℝ} (hZ : ∀ i, IsPreshape (Z i)) (β : ι → ℝ)
-    (R : ι → specialOrthogonalGroup m ℝ) (h : gpaMean Z β R ≠ 0) :
-    IsPreshape ((√(∑ a, ∑ b, gpaMean Z β R a b ^ 2))⁻¹ • gpaMean Z β R) where
-  sum_apply_eq_zero j := by
-    have h₀ (i : ι) : ∑ a, (Z i * (R i : Matrix m m ℝ)) a j = 0 :=
-      ((hZ i).mul_of_mem_orthogonalGroup (R i).property.1).sum_apply_eq_zero j
-    have h₁ : ∑ a, gpaMean Z β R a j = (Fintype.card ι : ℝ)⁻¹ *
-        ∑ i, β i * ∑ a, (Z i * (R i : Matrix m m ℝ)) a j := by
-      simp only [gpaMean_def, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, mul_sum]
-      exact sum_comm
-    simp only [Matrix.smul_apply, smul_eq_mul, ← mul_sum, h₁, h₀, mul_zero, sum_const_zero]
-  sum_sum_sq_eq_one := by
-    rw [sum_sum_smul_sq, inv_pow, Real.sq_sqrt (by positivity),
-      inv_mul_cancel₀ ((gpaMean Z β R).sum_sum_sq_pos h).ne']
+/-- The nonzero mean of scaled and rotated centred configurations gives a pre-shape
+after division by its size. -/
+theorem isPreshape_inv_smul_gpaMean {Z : ι → Matrix k m ℝ} (hZ : ∀ i j, ∑ a, Z i a j = 0)
+    (β : ι → ℝ) (R : ι → specialOrthogonalGroup m ℝ) (h : gpaMean Z β R ≠ 0) :
+    IsPreshape ((√(∑ a, ∑ b, gpaMean Z β R a b ^ 2))⁻¹ • gpaMean Z β R) := by
+  refine (gpaMean Z β R).isPreshape_inv_smul (fun j ↦ ?_) h
+  have h₀ (i : ι) : ∑ a, (Z i * (R i : Matrix m m ℝ)) a j = 0 := by
+    simp only [Matrix.mul_apply]
+    rw [sum_comm]
+    simp [← sum_mul, hZ]
+  simp only [gpaMean_def, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, ← mul_sum]
+  rw [sum_comm]
+  simp [← mul_sum, h₀]
 
 /-- For scales `βᵢ ≥ 0`, the size of the mean `M` is at most the mean of
 `βᵢ * procrustesCos (Z i) (‖M‖⁻¹ • M)`. -/
@@ -578,7 +578,7 @@ theorem generalizedProcrustes_spec [Nonempty ι] (hm : Fintype.card m ≠ 1) {Z 
       (hle (hZ i))
     rw [(hZ i).procrustesCos_self, h] at h₁
     norm_num at h₁
-  have hμ := isPreshape_inv_smul_gpaMean hZ β R hM
+  have hμ := isPreshape_inv_smul_gpaMean (fun i ↦ (hZ i).sum_apply_eq_zero) β R hM
   have hge := card_mul_sqrt_le_sum_mul_procrustesCos Z hβ R
   set s := √(∑ a, ∑ b, gpaMean Z β R a b ^ 2)
   set μ := s⁻¹ • gpaMean Z β R
