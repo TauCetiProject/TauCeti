@@ -33,8 +33,8 @@ Joël Riou in the TODO of `Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectP
   on a covering sieve.
 * `CategoryTheory.Pseudofunctor.ObjectProperty.isStack_fullsubcategory`: the full subpseudofunctor
   of a stack on a local property is a stack.
-* `CategoryTheory.Pseudofunctor.ObjectProperty.isLocal_inverseImage`: inverse images of local
-  properties under strong transformations are local.
+* `CategoryTheory.Pseudofunctor.ObjectProperty.isLocal_inverseImage`: inverse images under
+  strong transformations of local properties invariant under isomorphism are local.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocal_essImageObjectProperty`: the essential image of
   a fully faithful transformation from a stack to a prestack is local.
 
@@ -120,7 +120,8 @@ lemma prop_map_homMk_left_iff {S : C} {F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ
   · rw [← he]
     exact (P.prop_map_comp_iff r e.hom x).mpr (P.map_obj h _)
 
-/-- The inverse image of a local property under a strong transformation is local. -/
+/-- The inverse image under a strong transformation of a local property invariant under isomorphism
+is local. -/
 instance isLocal_inverseImage {G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (η : StrongTrans G F)
     (P : F.ObjectProperty) [P.IsClosedUnderIsomorphisms] [P.IsLocal J] :
     (P.inverseImage η).IsLocal J where

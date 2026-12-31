@@ -31,8 +31,8 @@ through the glued closed subscheme exactly when its restrictions over the member
 through the closed subschemes of the `J i`
 (`AlgebraicGeometry.Scheme.IdealSheafData.glueOfLocallyDirected_le_ker_iff`).
 
-Consequently a condition on morphisms to a scheme is representable by a closed subscheme if it is so
-over the members of an open cover
+Consequently a condition on morphisms to a scheme which can be tested on the inverse images of the
+members of an open cover is representable by a closed subscheme if it is so over each member
 (`AlgebraicGeometry.Scheme.IdealSheafData.exists_forall_iff_le_ker_of_iSup_eq_top`).
 
 This locally directed gluing is the ideal-sheaf analogue of Mathlib's

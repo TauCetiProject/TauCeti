@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.CategoryTheory.CommSq
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
@@ -71,18 +72,6 @@ lemma preimageSndIso_hom_comp_fiberProduct_map_app (V : X.left.Opens) :
 
 section Functoriality
 
-/-- A formal lemma for the two naturality statements below: both composites of the square agree
-after the monomorphism `ι`. It is stated for arbitrary objects, and `Mono ι` is an explicit
-argument, because the values of `Over.fiberProduct B` are the fibre products `pullback T.hom X.hom`
-only by definition. -/
-private lemma commSq_of_mono_comp_eq {C : Type*} [Category* C] {a b c d e f : C} {r : a ⟶ d}
-    {π' : a ≅ b} {q : b ⟶ c} {π : d ≅ c} {i : c ⟶ e} {ι : d ⟶ e} {i' : b ⟶ f} {ι' : a ⟶ f}
-    {G : f ⟶ e} (hι : Mono ι) (h₁ : q ≫ i = i' ≫ G) (h₂ : π.hom ≫ i = ι) (h₃ : π'.hom ≫ i' = ι')
-    (h₄ : r ≫ ι = ι' ≫ G) : CommSq r π'.hom π.hom q := by
-  refine ⟨?_⟩
-  rw [← Iso.eq_comp_inv, ← cancel_mono ι, h₄, ← h₂, ← h₃]
-  simp [h₁]
-
 section Right
 
 variable {Y : Over B} (g : Y ⟶ X) {V : X.left.Opens} {W : Y.left.Opens} (h : W ≤ g.left ⁻¹ᵁ V)
@@ -110,10 +99,10 @@ lemma commSq_preimageSndIso :
   have hsq := congr_app (congrArg (Over.fiberProduct B).map
     (Scheme.overOpensMap_comp_overOpensι g h)) T
   simp only [Functor.map_comp, NatTrans.comp_app] at hsq
-  exact commSq_of_mono_comp_eq
-    (inferInstanceAs (Mono (Scheme.Opens.ι (X := pullback T.hom X.hom) _))) hsq
+  exact ⟨CommSq.w_of_vert_comp_w_of_mono
+    (d := ((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T) hsq
     (preimageSndIso_hom_comp_fiberProduct_map_app T V)
-    (preimageSndIso_hom_comp_fiberProduct_map_app T W) (Scheme.Hom.resLE_comp_ι _ _)
+    (preimageSndIso_hom_comp_fiberProduct_map_app T W) (Scheme.Hom.resLE_comp_ι _ _)⟩
 
 end Right
 
@@ -141,11 +130,10 @@ lemma commSq_preimageSndIso_obj_map :
         (preimage_snd_eq_preimage_fiberProduct_obj_map X g V).le)
       (preimageSndIso T' V).hom (preimageSndIso T V).hom
       (((Over.fiberProduct B).obj (Scheme.overOpens X V)).map g) :=
-  commSq_of_mono_comp_eq
-    (inferInstanceAs (Mono (Scheme.Opens.ι (X := pullback T.hom X.hom) _)))
+  ⟨CommSq.w_of_vert_comp_w_of_mono (d := ((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)
     (((Over.fiberProduct B).map (Scheme.overOpensι X V)).naturality g)
     (preimageSndIso_hom_comp_fiberProduct_map_app T V)
-    (preimageSndIso_hom_comp_fiberProduct_map_app T' V) (Scheme.Hom.resLE_comp_ι _ _)
+    (preimageSndIso_hom_comp_fiberProduct_map_app T' V) (Scheme.Hom.resLE_comp_ι _ _)⟩
 
 end Left
 

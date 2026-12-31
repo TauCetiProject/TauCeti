@@ -193,6 +193,16 @@ lemma proj_naturality_hom_toNatTrans_app (j : Fin (k + 1)) :
       ((ρ.app Y).toFunctor.map_id _)) (pi.π_naturality_hom_app _ j f _)).trans
         (Category.id_comp _)
 
+/-- The inverses of the naturality isomorphisms of the projections of the pseudofunctor of chains are
+identities. -/
+@[simp]
+lemma proj_naturality_inv_toNatTrans_app (j : Fin (k + 1)) :
+    ((proj.{u', v'} r j).naturality f).inv.toNatTrans.app x = 𝟙 _ :=
+  let e := (Cat.Hom.toNatIso ((proj.{u', v'} r j).naturality f)).app x
+  -- The source and target of `e` agree by `proj_app_obj_map_obj`, which holds by definition.
+  (Category.id_comp _).symm.trans
+    ((congrArg (· ≫ e.inv) (proj_naturality_hom_toNatTrans_app f x j).symm).trans e.hom_inv_id)
+
 -- This is not a `simp` lemma: `simp` rewrites the structure isomorphisms of chains only through
 -- `stepIso`, and the pullback functor of `isoChain r` is not in simp normal form.
 /-- The isomorphisms of the pullback of a chain along `f` are the pullbacks of its isomorphisms, up

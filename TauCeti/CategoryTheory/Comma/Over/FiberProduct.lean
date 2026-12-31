@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # The fibre product over a base as a functor of both factors
@@ -58,6 +59,12 @@ lemma fiberProduct_map_app {X Y : Over S} (f : X ⟶ Y) (T : Over S) :
     ((fiberProduct S).map f).app T =
       pullback.map T.hom X.hom T.hom Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp) :=
   Over.pullbackCompMapNatTrans_app_left f.left (Over.w f) T
+
+/-- The functor `T ×_S -` preserves monomorphisms. -/
+instance mono_fiberProduct_map_app {X Y : Over S} (f : X ⟶ Y) [Mono f.left] (T : Over S) :
+    Mono (((fiberProduct S).map f).app T) := by
+  rw [fiberProduct_map_app]
+  exact pullback.map_mono _ _ _
 
 /-- The fibre product with a fixed object over `S` preserves connected limits, for instance
 pullbacks. -/
