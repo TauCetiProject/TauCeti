@@ -49,7 +49,7 @@ isomorphism of relative free sheaves. -/
 private lemma isIso_relativeCokernelMap_overComplMap :
     IsIso (relativeCokernelMap (uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S))
       (overOpensι V (Z.preimage f.left.continuous).compl) (overOpensι T Z.compl)
-      (overComplMap f subset_rfl) f (overComplMap_comp_overOpensι f subset_rfl).symm) :=
+      (overComplMap f (by simp)) f (overComplMap_comp_overOpensι f (by simp)).symm) :=
   isIso_relativeCokernelMap_of_etale _ z (by simpa using hz) fun _ k₁ k₂ hk ↦
     exists_comp_overOpensι_preimage_eq f k₁ k₂ hk
 
@@ -60,15 +60,16 @@ noncomputable def etaleExcisionAddEquiv (n : ℕ) :
     fppfCohomologyWithSupport F T Z n ≃+
       fppfCohomologyWithSupport F V (Z.preimage f.left.continuous) n :=
   haveI := isIso_relativeCokernelMap_overComplMap f z hz
-  RelativeExt.mapAddEquiv _ F _ _ _ _ (overComplMap_comp_overOpensι f subset_rfl).symm n
+  RelativeExt.mapAddEquiv _ F _ _ _ _ (overComplMap_comp_overOpensι f _).symm n
 
 variable {F} in
 @[simp]
 lemma etaleExcisionAddEquiv_apply {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
     etaleExcisionAddEquiv F f z hz n x =
-      restrict F f (Z := Z) (Z' := Z.preimage f.left.continuous) subset_rfl n x :=
-  haveI := isIso_relativeCokernelMap_overComplMap f z hz
-  RelativeExt.mapAddEquiv_apply _ _ _ _ _ _ _ x
+      restrict F f (Z := Z) (Z' := Z.preimage f.left.continuous) (by simp) n x := by
+  have := isIso_relativeCokernelMap_overComplMap f z hz
+  rw [restrict_apply]
+  exact RelativeExt.mapAddEquiv_apply _ _ _ _ _ _ _ x
 
 include z hz in
 /-- **Étale excision**: restriction `Hⁿ_Z(T, F) ⟶ Hⁿ_{f⁻¹ Z}(V, F)` along an étale morphism
@@ -76,7 +77,7 @@ include z hz in
 with image containing `Z` is an isomorphism, is bijective. -/
 theorem restrict_bijective_of_etale (n : ℕ) :
     Function.Bijective
-      (restrict F f (Z := Z) (Z' := Z.preimage f.left.continuous) subset_rfl n) := by
+      (restrict F f (Z := Z) (Z' := Z.preimage f.left.continuous) (by simp) n) := by
   convert (etaleExcisionAddEquiv F f z hz n).bijective using 1
   ext x
   exact (etaleExcisionAddEquiv_apply f z hz x).symm

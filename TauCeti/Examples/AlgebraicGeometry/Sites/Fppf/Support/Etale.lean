@@ -35,7 +35,7 @@ variable {S : Scheme.{u}} (F : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}
 with underlying set `Z`. -/
 theorem restrict_bijective_of_isIso_reduced (n : ℕ) :
     Function.Bijective (fppfCohomologyWithSupport.restrict F f (Z := Z)
-      (Z' := Z.preimage f.left.continuous) subset_rfl n) :=
+      (Z' := Z.preimage f.left.continuous) (by simp) n) :=
   fppfCohomologyWithSupport.restrict_bijective_of_etale F f
     (IdealSheafData.vanishingIdeal Z).subschemeι (by simp) n
 
@@ -49,7 +49,7 @@ theorem existsUnique_section_of_isIso_reduced (s : F.obj.obj (op V))
   have hb := restrict_bijective_of_isIso_reduced F f Z 0
   obtain ⟨x, hx⟩ := hb.surjective (e'.symm ⟨s, hs⟩)
   have hr (y) : F.obj.map f.op (e y) = s ↔
-      fppfCohomologyWithSupport.restrict F f subset_rfl 0 y = e'.symm ⟨s, hs⟩ := by
+      fppfCohomologyWithSupport.restrict F f (by simp) 0 y = e'.symm ⟨s, hs⟩ := by
     rw [AddEquiv.eq_symm_apply, Subtype.ext_iff, fppfCohomologyWithSupport.coe_zeroEquiv_restrict]
   refine ⟨e x, ⟨(e x).property, (hr x).2 hx⟩, fun t ⟨ht, ht'⟩ ↦ ?_⟩
   obtain ⟨y, hy⟩ := e.surjective ⟨t, ht⟩

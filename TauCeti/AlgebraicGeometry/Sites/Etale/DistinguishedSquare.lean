@@ -66,7 +66,8 @@ theorem mem_range_diagonal_of_mono_pullback_snd {V T Z : Scheme.{u}} (f : V ⟶ 
   have h₁ : (q ≫ pullback.fst f f) ≫ f = r ≫ z := by
     simpa only [Category.assoc] using pullback.condition (f := pullback.fst f f ≫ f) (g := z)
   have h₂ : (q ≫ pullback.snd f f) ≫ f = r ≫ z := by
-    rw [← h₁, Category.assoc, Category.assoc, pullback.condition]
+    rw [← h₁, Category.assoc, Category.assoc]
+    exact congrArg (q ≫ ·) pullback.condition.symm
   have hq : q ≫ pullback.fst f f = q ≫ pullback.snd f f := by
     have h : pullback.lift _ _ h₁ = pullback.lift _ _ h₂ := by
       simp only [← cancel_mono (pullback.snd f z), pullback.lift_snd]
@@ -116,8 +117,9 @@ theorem equalizer_sup_pullback_mem_over {J : GrothendieckTopology Scheme.{u}}
       rintro _ ⟨y, rfl⟩
       exact y.property)
     have hl : l ≫ i.left = W₂.ι ≫ (k₁ ≫ f).left := IsOpenImmersion.lift_fac _ _ _
-    refine Or.inr ⟨U, Over.homMk l ?_, i, ⟨⟩, Over.OverMorphism.ext hl⟩
-    rw [← Over.w i, reassoc_of% hl, Over.w]
-    rfl
+    let g : overOpens Y W₂ ⟶ U := Over.homMk l (by
+      dsimp only [overOpens, Over.mk_hom]
+      rw [← Over.w i, reassoc_of% hl, Over.w])
+    exact Or.inr ⟨U, g, i, ⟨⟩, Over.OverMorphism.ext hl⟩
 
 end AlgebraicGeometry.Scheme
