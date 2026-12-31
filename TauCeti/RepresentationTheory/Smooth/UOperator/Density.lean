@@ -123,7 +123,9 @@ theorem span_range_invariantsUOperator_eq_top [IsAlgClosed k]
     Submodule.span k (Set.range fun g i ↦ (ρ i).invariantsUOperator K hK g) = ⊤ := by
   classical
   refine eq_top_iff.2 fun φ _ ↦ ?_
-  choose f hf using fun i ↦ IsIrreducible.exists_end_asModule_apply_eq (ρ := ρ i) K.subtype (φ i)
+  choose f hf using fun i ↦
+    IsIrreducible.exists_end_asModule_apply_eq_of_finiteDimensional_invariants (ρ := ρ i) K.subtype
+      (φ i)
   let b (i : ι) := finBasis k (invariants ((ρ i).comp K.subtype))
   obtain ⟨e, he, h⟩ := exists_mem_span_forall_mem_apply_eq hK hne f fun i ↦ Finset.univ.image (b i)
   suffices e = φ from this ▸ he

@@ -224,8 +224,7 @@ theorem invariantsUOperator_mul_right_of_forall_apply_eq_smul {z : G} {a : A}
     (ha : ∀ v ∈ invariants (ρ.comp C.subtype), ρ z v = a • v) (t : G) :
     ρ.invariantsUOperator C hC (t * z) = a • ρ.invariantsUOperator C hC t := by
   ext v
-  rw [LinearMap.smul_apply, SetLike.val_smul, coe_invariantsUOperator_apply,
-    coe_invariantsUOperator_apply, uOperator_mul_right_apply, ha v v.property, map_smul]
+  simp [uOperator_mul_right_apply, ha v v.property]
 
 /-- If `V` is projective, for instance over a field, then the operator `U_g = e_C ∘ ρ(g)` vanishes
 on `V^C` if and only if the matrix coefficients `l (ρ(g) v)` of all `C`-invariant linear forms `l`

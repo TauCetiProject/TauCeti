@@ -226,11 +226,8 @@ non-isomorphic irreducible smooth representations `V_i` with `V_i^K ≠ 0`, such
 the same scalars on all the `V_i^K`, are finite in number if the operators `U_g = e_K ∘ ρ_i(g)` on
 the `V_i^K` vanish for `g` outside one set that meets only finitely many double cosets
 `K g (K ⊔ Z)`. -/
-theorem finite_of_forall_invariantsUOperator_eq_zero : Finite ι := by
-  by_contra hinf
-  have := not_finite_iff_infinite.1 hinf
-  obtain ⟨s, hs⟩ := Infinite.exists_subset_card_eq ι (_ + 1)
-  exact absurd (hs ▸ card_le_ncard hK hne hZ hΩ h s) (Nat.not_succ_le_self _)
+theorem finite_of_forall_invariantsUOperator_eq_zero : Finite ι :=
+  (fintypeOfFinsetCardLe _ (card_le_ncard hK hne hZ hΩ h)).finite
 
 /-- Under the hypotheses of `Representation.finite_of_forall_invariantsUOperator_eq_zero`, the
 number of representations is at most the number of double cosets `K g (K ⊔ Z)` that meet `Ω`. -/

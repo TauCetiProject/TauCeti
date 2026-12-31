@@ -19,6 +19,10 @@ agrees with the action of an element of `k[G]` on any given finite set of vector
 (`Representation.IsIrreducible.exists_forall_mem_asAlgebraHom_apply_eq`). When `V` is
 finite-dimensional, it follows that `k[G]` maps onto `End V`:
 `Representation.asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective`.
+
+The representation need not be irreducible for the step before Jacobson density: if the intertwining
+endomorphisms are scalars, then every linear endomorphism of `V` is linear over `End_{k[G]}(V)`
+(`Representation.exists_end_asModule_apply_eq`).
 -/
 
 public section
@@ -30,6 +34,18 @@ namespace Representation
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V}
 
+/-- If the intertwining endomorphisms of `ρ` are scalars, then every linear endomorphism of the space
+`V` of the representation is an endomorphism of `V` as a module over `End_{k[G]}(V)`. -/
+theorem exists_end_asModule_apply_eq (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)))
+    (f : V →ₗ[k] V) : ∃ F : Module.End (Module.End k[G] ρ.asModule) ρ.asModule,
+      ∀ v, F (ρ.asModuleEquiv.symm v) = ρ.asModuleEquiv.symm (f v) := by
+  have h : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := by
+    rw [← (IntertwiningMap.equivAlgEnd (ρ := ρ)).toAlgHom.comp_algebraMap, RingHom.coe_comp]
+    exact (IntertwiningMap.equivAlgEnd (ρ := ρ)).surjective.comp hEnd
+  exact ⟨(ρ.asModuleEquiv.symm.conj f).extendScalarsOfSurjective h, fun v ↦ by
+    simp only [LinearMap.extendScalarsOfSurjective_apply, LinearEquiv.conj_apply_apply,
+      LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]⟩
+
 /-- **Density for an irreducible representation with scalar endomorphisms.** Every linear
 endomorphism of the space of the representation, which may be infinite-dimensional, agrees on any
 given finite set of vectors with an element of the monoid algebra. -/
@@ -38,15 +54,11 @@ theorem IsIrreducible.exists_forall_mem_asAlgebraHom_apply_eq (hρ : ρ.IsIrredu
     (s : Finset V) : ∃ a : k[G], ∀ v ∈ s, ρ.asAlgebraHom a v = f v := by
   classical
   have : ρ.IsIrreducible := hρ
-  have h : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := fun g ↦ by
-    obtain ⟨c, hc⟩ := hEnd ((IntertwiningMap.equivAlgEnd (ρ := ρ)).symm g)
-    exact ⟨c, by rw [← AlgEquiv.commutes (IntertwiningMap.equivAlgEnd (ρ := ρ)) c, hc,
-      AlgEquiv.apply_symm_apply]⟩
   -- As the endomorphisms are scalars, `f` is linear over them.
-  let T := (ρ.asModuleEquiv.symm.conj f).extendScalarsOfSurjective h
-  obtain ⟨a, ha⟩ := jacobson_density T (s.image ρ.asModuleEquiv.symm)
+  obtain ⟨F, hF⟩ := exists_end_asModule_apply_eq hEnd f
+  obtain ⟨a, ha⟩ := jacobson_density F (s.image ρ.asModuleEquiv.symm)
   refine ⟨a, fun v hv ↦ ?_⟩
-  have := congrArg ρ.asModuleEquiv (ha _ (Finset.mem_image_of_mem _ hv))
-  simpa [T, LinearEquiv.conj_apply, asModuleEquiv_map_smul] using this.symm
+  have := congrArg ρ.asModuleEquiv ((hF v).symm.trans (ha _ (Finset.mem_image_of_mem _ hv)))
+  simpa only [asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply] using this.symm
 
 end Representation
