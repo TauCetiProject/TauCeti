@@ -406,7 +406,7 @@ theorem IsPolynomialRep.prod (hρ : IsPolynomialRep ρ) (hσ : IsPolynomialRep �
   obtain ⟨b, P, hP⟩ := hρ
   obtain ⟨c, Q, hQ⟩ := hσ
   exact (isPolynomialRep_iff_forall_mem_polynomialFunctions (b.prod c)).mpr
-    (Representation.toMatrix_prod_mem _ b c
+    (Representation.toMatrix_prod_mem (polynomialFunctions ℂ n).toSubmodule b c
       (fun p l => mem_polynomialFunctions.mpr ⟨P p l, fun g => hP g p l⟩)
       (fun p l => mem_polynomialFunctions.mpr ⟨Q p l, fun g => hQ g p l⟩))
 
@@ -416,7 +416,7 @@ theorem IsRationalRep.prod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ) :
   obtain ⟨b, P, mP, hP⟩ := hρ
   obtain ⟨c, Q, mQ, hQ⟩ := hσ
   exact (isRationalRep_iff_forall_mem_rationalFunctions (b.prod c)).mpr
-    (Representation.toMatrix_prod_mem _ b c
+    (Representation.toMatrix_prod_mem (rationalFunctions ℂ n).toSubmodule b c
       (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨P p l, mP, fun g => hP g p l⟩)
       (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨Q p l, mQ, fun g => hQ g p l⟩))
 

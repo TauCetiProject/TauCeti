@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Young.Partitions
 public import TauCeti.Combinatorics.Young.VerticalStrip
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Completion
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
+import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
@@ -79,13 +80,10 @@ which contributes the factors of the product that involve `y`.
 * `TauCeti.SymmetricFunction.of_stableHsymm_mul_sum_forall_even_colLen_of_stableSchur`: the product
   of `h_r` and the sum of the `s_ν`, `ν ⊢ m` with even columns, is the sum of the `s_μ`,
   `μ ⊢ r + m` with exactly `r` columns of odd length.
-* `TauCeti.coeff_eq_ite_aeval_mul_hsymm_of_mul_prod_one_sub_eq_one`: the coefficients of the inverse
-  of a product of factors `1 - fᵢ fⱼ t²` are the values of the complete homogeneous symmetric
-  polynomials at the `fᵢ fⱼ`.
 * `TauCeti.aeval_mul_hsymm_eq_sum_schurPoly_forall_even_colLen` and
   `TauCeti.aeval_sumElim_hsymm_eq_sum_schurPoly_oddColumnCount`: the values of the complete
   homogeneous symmetric polynomials at the products `xᵢ xⱼ`, `i < j`, and at the letters `xᵢ`
-  together with these products, as sums of Schur polynomials.
+  together with these products, as sums of Schur polynomials, over every commutative semiring.
 * `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_hsymmSum_mul_mk_sum_forall_even_colLen`,
   `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_esymmSum_mul_mk_sum_forall_even_rowLen`:
   in the completion,
@@ -341,33 +339,11 @@ private theorem mk_sum_aeval_schurPoly_fin_mul_prod [CommRing S] [Algebra R S] {
       _ = _ := by ring
       _ = 1 := congr($hy * $hxy * $ih).trans (by simp only [mul_one])
 
-/-- **The series inverse to a product of factors `1 - fᵢ fⱼ t²`**, over the pairs `(i, j)` with
-`rel i j`: its coefficient at `t^m` is the value of `h_(m/2)` at the family of these products
-`fᵢ fⱼ` for even `m`, and zero for odd `m`. -/
-theorem coeff_eq_ite_aeval_mul_hsymm_of_mul_prod_one_sub_eq_one [Fintype σ] [DecidableEq σ]
-    [CommRing S] [Algebra R S] (rel : σ → σ → Prop) [DecidableRel rel] (f : σ → S) {F : S⟦X⟧}
-    (hF : F * ∏ p : σ × σ with rel p.1 p.2,
-      (1 - PowerSeries.C (f p.1 * f p.2) * PowerSeries.X ^ 2) = 1) (m : ℕ) :
-    PowerSeries.coeff m F =
-      if 2 ∣ m then
-        aeval (fun p : {p : σ × σ // rel p.1 p.2} => f p.val.1 * f p.val.2) (hsymm _ R (m / 2))
-      else 0 := by
-  -- The series of the `hₙ` at the products `fᵢ fⱼ`, in `t²`, has the same inverse.
-  have h := congrArg (PowerSeries.expand 2 two_ne_zero)
-    (mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R)
-      fun p : {p : σ × σ // rel p.1 p.2} => f p.val.1 * f p.val.2)
-  have hprod : ∏ p : {p : σ × σ // rel p.1 p.2},
-      (1 - PowerSeries.C (f p.val.1 * f p.val.2) * PowerSeries.X ^ 2) =
-        ∏ p : σ × σ with rel p.1 p.2,
-          (1 - PowerSeries.C (f p.1 * f p.2) * PowerSeries.X ^ 2) := by
-    rw [← prod_subtype_eq_prod_filter, subtype_univ]
-  simp only [map_mul (PowerSeries.expand 2 two_ne_zero), map_prod, map_sub, map_one,
-    PowerSeries.expand_C, PowerSeries.expand_X] at h
-  rw [hprod, mul_comm] at h
-  rw [left_inv_eq_right_inv hF h, PowerSeries.coeff_expand]
-  simp only [PowerSeries.coeff_mk]
+variable [Fintype σ] [LinearOrder σ]
 
-variable [Fintype σ] [LinearOrder σ] [CommRing S] [Algebra R S]
+section CommRing
+
+variable [CommRing S] [Algebra R S]
 
 /-- **Littlewood's identity for the sum of all Schur polynomials**: for a family `f` indexed by a
 finite linear order `σ`, with values in a commutative `R`-algebra,
@@ -416,53 +392,6 @@ theorem mk_sum_aeval_schurPoly_forall_even_colLen_mul_prod_one_sub (f : σ → S
   rwa [hmul, mul_mul_mul_comm, mk_aeval_hsymm_mul_prod_one_sub_C_mul_X, one_mul] at h
 
 open scoped Classical in
-/-- **The complete homogeneous symmetric polynomials of the products `fᵢ fⱼ`, `i < j`**: the value
-of `hₙ` at these products is the sum of the `s_ν(f)` over the partitions `ν` of `2n` whose diagram
-has all its columns of even length. This is Littlewood's identity for the diagrams with even
-columns, one degree at a time. -/
-theorem aeval_mul_hsymm_eq_sum_schurPoly_forall_even_colLen (f : σ → S) (n : ℕ) :
-    aeval (fun p : {p : σ × σ // p.1 < p.2} => f p.val.1 * f p.val.2) (hsymm _ R n) =
-      ∑ ν : (2 * n).Partition with ∀ j, Even ((ofPartition ν).colLen j),
-        aeval f (schurPoly σ R ν) := by
-  simpa using (coeff_eq_ite_aeval_mul_hsymm_of_mul_prod_one_sub_eq_one (R := R) (· < ·) f
-    (mk_sum_aeval_schurPoly_forall_even_colLen_mul_prod_one_sub (R := R) f) (2 * n)).symm
-
-open scoped Classical in
-/-- **The complete homogeneous symmetric polynomials of the letters and their products**: the value
-of `h_d` at the family of the `fᵢ` and the `fᵢ fⱼ`, `i < j`, is the sum of the `s_μ(f)` over the
-diagrams `μ` with `|μ| + c(μ) = 2d`, where `c(μ)` is the number of columns of `μ` of odd length. The
-diagrams are listed by `c(μ)` and `|μ|`. -/
-theorem aeval_sumElim_hsymm_eq_sum_schurPoly_oddColumnCount (f : σ → S) (d : ℕ) :
-    aeval (Sum.elim f fun p : {p : σ × σ // p.1 < p.2} => f p.val.1 * f p.val.2)
-        (hsymm _ R d) =
-      ∑ p ∈ antidiagonal (2 * d), ∑ μ : p.2.Partition with (ofPartition μ).oddColumnCount = p.1,
-        aeval f (schurPoly σ R μ) := by
-  let e := (Fintype.equivFin σ).symm
-  rw [hsymm_sum_type, map_sum]
-  -- The term `hᵢ(f) hⱼ(f_k f_l)` is the sum of the `s_μ(f)` with `|μ| = i + 2j` and `c(μ) = i`.
-  refine sum_of_injOn (fun p => (p.1, p.1 + 2 * p.2)) (fun p _ q _ h => ?_) (fun p hp => ?_)
-    (fun p hp hne => ?_) fun p _ => ?_
-  · rw [Prod.mk.injEq] at h
-    exact Prod.ext h.1 (by omega)
-  · rw [mem_coe, mem_antidiagonal] at hp ⊢
-    dsimp only
-    omega
-  · -- A diagram has at least as many cells as columns of odd length.
-    refine sum_eq_zero fun μ hμ => absurd ?_ hne
-    have h₁ := (oddColumnCount_le_rowLen_zero (ofPartition μ)).trans (rowLen_le_card _ 0)
-    rw [card_ofPartition, (mem_filter.mp hμ).2] at h₁
-    rw [mem_antidiagonal] at hp
-    exact ⟨(p.1, d - p.1), by rw [mem_coe, mem_antidiagonal]; omega,
-      Prod.ext rfl (by dsimp only; omega)⟩
-  · rw [map_mul, aeval_rename, aeval_rename, Sum.elim_comp_inl, Sum.elim_comp_inr,
-      aeval_mul_hsymm_eq_sum_schurPoly_forall_even_colLen]
-    simpa only [map_sum, map_mul, SymmetricFunction.eval_of, coe_stableSymmetricProj_stableSchur,
-      coe_stableSymmetricProj_stableHsymm, ← aeval_rename, rename_schurPoly, rename_hsymm] using
-      congrArg (SymmetricFunction.eval R (f ∘ e))
-        (SymmetricFunction.of_stableHsymm_mul_sum_forall_even_colLen_of_stableSchur
-          (R := R) (r := p.1) (m := 2 * p.2) rfl)
-
-open scoped Classical in
 /-- **Littlewood's identity for the diagrams with even rows**: for a family `f` indexed by a
 finite linear order `σ`, with values in a commutative `R`-algebra,
 
@@ -505,6 +434,74 @@ theorem mk_sum_aeval_schurPoly_forall_even_rowLen_mul_prod_one_sub (f : σ → S
   rw [hmul] at h
   rw [hpairs fun i j => 1 - PowerSeries.C (f i * f j) * PowerSeries.X ^ 2, hsq]
   linear_combination h
+
+end CommRing
+
+section CommSemiring
+
+variable [CommSemiring S] [Algebra R S]
+
+open scoped Classical in
+/-- **The complete homogeneous symmetric polynomials of the products `fᵢ fⱼ`, `i < j`**: the value
+of `hₙ` at these products is the sum of the `s_ν(f)` over the partitions `ν` of `2n` whose diagram
+has all its columns of even length. This is Littlewood's identity for the diagrams with even
+columns, one degree at a time. -/
+theorem aeval_mul_hsymm_eq_sum_schurPoly_forall_even_colLen (f : σ → S) (n : ℕ) :
+    aeval (fun p : {p : σ × σ // p.1 < p.2} => f p.val.1 * f p.val.2) (hsymm _ R n) =
+      ∑ ν : (2 * n).Partition with ∀ j, Even ((ofPartition ν).colLen j),
+        aeval f (schurPoly σ R ν) := by
+  -- The identity for the variables over `ℕ` follows from Littlewood's identity over `ℤ`.
+  have key : aeval (fun p : {p : σ × σ // p.1 < p.2} =>
+      (MvPolynomial.X p.val.1 * MvPolynomial.X p.val.2 : MvPolynomial σ ℕ)) (hsymm _ ℕ n) =
+        ∑ ν : (2 * n).Partition with ∀ j, Even ((ofPartition ν).colLen j), schurPoly σ ℕ ν := by
+    refine MvPolynomial.map_injective (Nat.castRingHom ℤ) Nat.cast_injective ?_
+    have h := coeff_eq_ite_aeval_mul_hsymm_of_mul_prod_one_sub_eq_one (R := ℤ) (· < ·)
+      MvPolynomial.X
+      (mk_sum_aeval_schurPoly_forall_even_colLen_mul_prod_one_sub (R := ℤ)
+        (MvPolynomial.X : σ → MvPolynomial σ ℤ)) (2 * n)
+    simpa [map_aeval_eq_aeval_map_map, map_hsymm, map_schurPoly, aeval_X_left_apply,
+      Function.comp_def] using h.symm
+  -- Evaluate it at `f`.
+  have h := congrArg (aeval f) key
+  simp only [comp_aeval_apply, map_sum, map_mul, aeval_X] at h
+  simpa only [← MvPolynomial.aeval_map_algebraMap R, map_hsymm, map_schurPoly] using h
+
+open scoped Classical in
+/-- **The complete homogeneous symmetric polynomials of the letters and their products**: the value
+of `h_d` at the family of the `fᵢ` and the `fᵢ fⱼ`, `i < j`, is the sum of the `s_μ(f)` over the
+diagrams `μ` with `|μ| + c(μ) = 2d`, where `c(μ)` is the number of columns of `μ` of odd length. The
+diagrams are listed by `c(μ)` and `|μ|`. -/
+theorem aeval_sumElim_hsymm_eq_sum_schurPoly_oddColumnCount (f : σ → S) (d : ℕ) :
+    aeval (Sum.elim f fun p : {p : σ × σ // p.1 < p.2} => f p.val.1 * f p.val.2)
+        (hsymm _ R d) =
+      ∑ p ∈ antidiagonal (2 * d), ∑ μ : p.2.Partition with (ofPartition μ).oddColumnCount = p.1,
+        aeval f (schurPoly σ R μ) := by
+  let e := (Fintype.equivFin σ).symm
+  rw [hsymm_sum_type, map_sum]
+  -- The term `hᵢ(f) hⱼ(f_k f_l)` is the sum of the `s_μ(f)` with `|μ| = i + 2j` and `c(μ) = i`.
+  refine sum_of_injOn (fun p => (p.1, p.1 + 2 * p.2)) (fun p _ q _ h => ?_) (fun p hp => ?_)
+    (fun p hp hne => ?_) fun p _ => ?_
+  · rw [Prod.mk.injEq] at h
+    exact Prod.ext h.1 (by omega)
+  · rw [mem_coe, mem_antidiagonal] at hp ⊢
+    dsimp only
+    omega
+  · -- A diagram has at least as many cells as columns of odd length.
+    refine sum_eq_zero fun μ hμ => absurd ?_ hne
+    have h₁ := (oddColumnCount_le_rowLen_zero (ofPartition μ)).trans (rowLen_le_card _ 0)
+    rw [card_ofPartition, (mem_filter.mp hμ).2] at h₁
+    rw [mem_antidiagonal] at hp
+    exact ⟨(p.1, d - p.1), by rw [mem_coe, mem_antidiagonal]; omega,
+      Prod.ext rfl (by dsimp only; omega)⟩
+  · rw [map_mul, aeval_rename, aeval_rename, Sum.elim_comp_inl, Sum.elim_comp_inr,
+      aeval_mul_hsymm_eq_sum_schurPoly_forall_even_colLen]
+    simpa only [map_sum, map_mul, SymmetricFunction.eval_of, coe_stableSymmetricProj_stableSchur,
+      coe_stableSymmetricProj_stableHsymm, ← aeval_rename, rename_schurPoly, rename_hsymm] using
+      congrArg (SymmetricFunction.eval R (f ∘ e))
+        (SymmetricFunction.of_stableHsymm_mul_sum_forall_even_colLen_of_stableSchur
+          (R := R) (r := p.1) (m := 2 * p.2) rfl)
+
+end CommSemiring
 
 end Finite
 

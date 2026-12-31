@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Young.OddColumns
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Constituents
 import TauCeti.Order.Hom.PowersetCard
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.ExteriorPower
-import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
+import TauCeti.RepresentationTheory.Intertwining.DirectSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Littlewood
 

@@ -14,10 +14,11 @@ import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Model
 Checks of `TauCeti.finrank_intertwiningMap_schurFunctor_symmetricPower_modelRep` for `U = V ⊕ Λ²V`,
 where `V = ℂⁿ`:
 
-* `U` contains the Schur modules of shapes `(1)` and `(1,1)`;
-* `Sym² U` contains the Schur modules of shapes `(2)`, `(2,1)`, `(1,1,1)`, `(2,2)` and `(1,1,1,1)`,
-  but not those of shapes `(3)` and `(1,1)`. For `n = 4` its dimension is `55`, the sum of the
-  dimensions `10`, `20`, `4`, `20` and `1` of these five modules;
+* for `n ≥ 2`, `U` contains the Schur modules of shapes `(1)` and `(1,1)` once each;
+* for `n ≥ 4`, `Sym² U` contains the Schur modules of shapes `(2)`, `(2,1)`, `(1,1,1)`, `(2,2)` and
+  `(1,1,1,1)` once each. For `n = 4` its dimension is `55`, the sum of the dimensions `10`, `20`,
+  `4`, `20` and `1` of these five modules;
+* for `n ≥ 2`, `Sym² U` does not contain the Schur modules of shapes `(3)` and `(1,1)`;
 * for `n = 1` the only polynomial irreducible in `Sym^d U` is `t ↦ t ^ d`, and `t ↦ t⁻¹` does not
   occur.
 -/
@@ -28,7 +29,8 @@ namespace TauCeti.Examples
 
 variable {n : ℕ}
 
-/-- `U = V ⊕ Λ²V` contains `V`, of shape `(1)`, and `Λ²V`, of shape `(1,1)`, once each. -/
+/-- For `n ≥ 2`, `U = V ⊕ Λ²V` contains `V`, of shape `(1)`, and `Λ²V`, of shape `(1,1)`, once
+each. -/
 example (hn : 2 ≤ n) :
     Module.finrank ℂ (IntertwiningMap (schurFunctor n (ofRowLens [1] (by decide))).ρ
       ((modelRep ℂ n).symmetricPower 1)) = 1 ∧
@@ -42,8 +44,8 @@ example (hn : 2 ≤ n) :
       rw [colLen_eq_card]
       decide
 
-/-- `Sym² U` contains the Schur modules of shapes `(2)`, `(2,1)`, `(1,1,1)`, `(2,2)` and
-`(1,1,1,1)` once each. -/
+/-- For `n ≥ 4`, `Sym² U` contains the Schur modules of shapes `(2)`, `(2,1)`, `(1,1,1)`, `(2,2)`
+and `(1,1,1,1)` once each. -/
 example (hn : 4 ≤ n) (μ : YoungDiagram)
     (hμ : μ = ofRowLens [2] (by decide) ∨ μ = ofRowLens [2, 1] (by decide) ∨
       μ = ofRowLens [1, 1, 1] (by decide) ∨ μ = ofRowLens [2, 2] (by decide) ∨
@@ -58,8 +60,8 @@ example (hn : 4 ≤ n) (μ : YoungDiagram)
       rw [colLen_eq_card]
       decide
 
-/-- The Schur modules of shapes `(3)` and `(1,1)` do not occur in `Sym² U`: they occur in `Sym³ U`
-and in `U`. -/
+/-- For `n ≥ 2`, the Schur modules of shapes `(3)` and `(1,1)` do not occur in `Sym² U`: they occur
+in `Sym³ U` and in `U`. -/
 example (hn : 2 ≤ n) (μ : YoungDiagram)
     (hμ : μ = ofRowLens [3] (by decide) ∨ μ = ofRowLens [1, 1] (by decide)) :
     Module.finrank ℂ (IntertwiningMap (schurFunctor n μ).ρ
