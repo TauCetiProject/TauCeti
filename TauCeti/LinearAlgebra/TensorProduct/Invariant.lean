@@ -102,19 +102,6 @@ theorem Submodule.quotientLmul_eq_zero_iff {R A D : Type*} [CommSemiring R] [Rin
 
 namespace IsBaseChange
 
-/-- Let `f : M → M'` be a base change along `R → R'`, and let `φ` and `φ'` be endomorphisms of `M`
-and `M'` with `φ' ∘ f = f ∘ φ`. Then the scalar extension of `φ'` on `A ⊗[R'] M'` is that of `φ` on
-`A ⊗[R] M`. -/
-theorem conj_cancelBaseChange_baseChange {R R' M M' : Type*} [CommSemiring R] [CommSemiring R']
-    [Algebra R R'] [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [Module R' M']
-    [IsScalarTower R R' M'] {f : M →ₗ[R] M'} (hf : IsBaseChange R' f) (A : Type*) [CommSemiring A]
-    [Algebra R A] [Algebra R' A] [IsScalarTower R R' A] {φ : Module.End R M}
-    {φ' : Module.End R' M'} (hφ : φ'.restrictScalars R ∘ₗ f = f ∘ₗ φ) :
-    (hf.cancelBaseChange A A).conj (φ'.baseChange A) = φ.baseChange A := by
-  ext x
-  have hx : φ' (f x) = f (φ x) := LinearMap.congr_fun hφ x
-  simp [LinearEquiv.conj_apply, hx]
-
 variable {R R' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R'] {D : Type*} {D' : Type*}
   [Semiring D] [Algebra R D] [Semiring D'] [Algebra R' D'] [Algebra R D'] [IsScalarTower R R' D']
   {f : D →ₐ[R] D'} (hf : IsBaseChange R' f.toLinearMap)
@@ -124,8 +111,12 @@ variable {R R' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R'] {D : T
 multiplication by `f d` on `A ⊗[R'] D'` is left multiplication by `d` on `A ⊗[R] D`. -/
 theorem conj_cancelBaseChange_baseChange_mulLeft (d : D) :
     (hf.cancelBaseChange A A).conj ((mulLeft R' (f d)).baseChange A) =
-      (mulLeft R d).baseChange A :=
-  hf.conj_cancelBaseChange_baseChange A <| by ext; simp
+      (mulLeft R d).baseChange A := by
+  refine LinearMap.ext fun x ↦ ?_
+  have h := hf.cancelBaseChange_lTensor hf A (φ := mulLeft R d) (φ' := mulLeft R' (f d))
+    (by ext; simp) ((hf.cancelBaseChange A A).symm x)
+  rwa [LinearEquiv.apply_symm_apply, ← baseChange_eq_lTensor, ← baseChange_eq_lTensor,
+    ← LinearEquiv.conj_apply_apply] at h
 
 variable {A}
 

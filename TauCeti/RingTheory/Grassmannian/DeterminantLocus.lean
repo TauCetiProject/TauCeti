@@ -140,7 +140,9 @@ theorem _root_.IsBaseChange.quotientDetPoly_grassmannianEquiv {R' M' : Type*} [C
   refine (LinearMap.projectiveDetPoly_congr (Submodule.Quotient.equiv _ _
     (hf.cancelBaseChange A A) (hf.toSubmodule_grassmannianEquiv N).symm) fun k l ↦ ?_).symm
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ l
-  simp [← hf.conj_cancelBaseChange_baseChange A (hφ k), LinearEquiv.conj_apply_apply]
+  simpa [LinearMap.baseChange_eq_lTensor] using
+    congrArg (Submodule.Quotient.mk (p := (hf.grassmannianEquiv A N).toSubmodule))
+      (hf.cancelBaseChange_lTensor hf A (hφ k) x)
 
 /-- **`quotientDetPoly` is compatible with base change of the module.** For an `R`-algebra `R'` and
 a point `N` of the Grassmannian of `R' ⊗[R] M` over an `R'`-algebra `A`, the determinant polynomial

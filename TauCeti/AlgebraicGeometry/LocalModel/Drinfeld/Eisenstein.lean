@@ -159,10 +159,7 @@ theorem IsEisensteinPoint.map {N : G(n + r, A ⊗[R] D; A)} (hN : IsEisensteinPo
   quotientDetPoly_eq := by
     rw [quotientDetPoly_map f N _ fun _ ↦ hN.mem_invtSubmodule _, hN.quotientDetPoly_eq,
       MvPolynomial.map_map, f.comp_algebraMap]
-  range_le := by
-    rw [range_baseChange, Submodule.baseChange_eq_span, Submodule.span_le]
-    rintro _ ⟨_, ⟨d, rfl⟩, rfl⟩
-    simpa using rTensor_mem_map f (hN.range_le ⟨1 ⊗ₜ d, baseChange_tmul ..⟩)
+  range_le := range_baseChange_le_map f _ hN.range_le
   exteriorPower_map_eq_zero :=
     exteriorPower_map_mapQ_map_eq_zero f
       ((Submodule.mem_invtSubmodule_baseChange_lsmul_iff _ u).2 (hN.mem_invtSubmodule _))
@@ -406,8 +403,9 @@ theorem homEquiv_comp_eisensteinModelBaseChangeIso_inv
     (i : Fin 1) :
     baseChangeEquiv S (baseChangeEquiv R ((NaiveModelDatum.homEquiv
       (g ≫ (eisensteinModelBaseChangeIso h b S R).inv)).val i)) =
-        baseChangeEquiv R ((NaiveModelDatum.homEquiv g).val i) :=
-  Module.Grassmannian.ext <|
+        baseChangeEquiv R ((NaiveModelDatum.homEquiv g).val i) := by
+  rw [eisensteinModelBaseChangeIso]
+  exact Module.Grassmannian.ext <|
     toSubmodule_homEquiv_comp_eqToIso_trans_inv (baseChange_drinfeldDatum h b S) _ g i
 
 end BaseChange

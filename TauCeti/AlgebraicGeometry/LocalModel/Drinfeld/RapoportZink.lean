@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Eisenstein
-public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Component
 public import TauCeti.RingTheory.AdjoinRoot.Pi
 public import TauCeti.RingTheory.TensorProduct.Generators
 public import TauCeti.RingTheory.TensorProduct.MulLeftAlgebra
@@ -14,6 +13,7 @@ public import TauCeti.RingTheory.TensorProduct.MulLeftAlgebra
 import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Polynomial
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.AdjoinRoot.QuotientSpan
+import TauCeti.RingTheory.Grassmannian.Range
 
 /-!
 # The Rapoport–Zink moduli problem of a division algebra, with a determinant condition
@@ -56,11 +56,11 @@ polynomial on `L`, and such that, for the submodules `L i` of `L` on which `W` a
 * `⋀ ^ (n + 1) (a i₀ (ϖ))` is zero on `L i₀`.
 
 The last three are the Eisenstein conditions of Rapoport and Zink. Their rank condition, on the
-ranks of the summands of `L` for the embeddings of the maximal unramified subring of `B'`, is replaced
-by the determinant condition; the equivalence of the two is not proved here. The determinant polynomial
-is `TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`, which is defined by the determinants on the
-quotients of `D` and `B'` that the polynomials `a i` and `φ₀` give. No formula for it as a product
-over the embeddings is proved here.
+ranks of the summands of `L` for the embeddings of the maximal unramified subring of `B'`, is
+replaced by the determinant condition; the equivalence of the two is not proved here. The
+determinant polynomial is `TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`, which is defined by the
+determinants on the quotients of `D` and `B'` that the polynomials `a i` and `φ₀` give. No formula
+for it as a product over the embeddings is proved here.
 
 The proof applies `TauCeti.AlgebraicGeometry.eisensteinHomEquiv` to the Eisenstein pair in
 `B ⊗[Z] R` which the polynomials `a i` define. The scheme is
@@ -210,6 +210,9 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace
   let ρ : O →ₐ[R] Module.End A ((A ⊗[Z] D) ⧸ N') :=
     ((isBaseChange_includeRight Z R B O D).quotientLmul hNN' hN).comp
       (IsScalarTower.toAlgHom R O (O ⊗[B] D))
+  have hρ₀ (y : O) : ρ y = (isBaseChange_includeRight Z R B O D).quotientLmul hNN' hN
+      (algebraMap O (O ⊗[B] D) y) := by
+    rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply]
   have hlsmul (y : O) :
       Algebra.lsmul R R (O ⊗[B] D) y = mulLeft R (algebraMap O (O ⊗[B] D) y) :=
     LinearMap.ext fun x ↦ Algebra.smul_def y x
@@ -218,15 +221,12 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace
     simp [ρ, ← IsScalarTower.algebraMap_apply]
   have hρ₁ (y : O) :
       range ((Algebra.lsmul R R (O ⊗[B] D) y).baseChange A) ≤ N ↔ ρ y = 0 := by
-    rw [hlsmul]
-    exact ((isBaseChange_includeRight Z R B O D).quotientLmul_eq_zero_iff hNN' hN _).symm
+    rw [hlsmul, hρ₀, IsBaseChange.quotientLmul_eq_zero_iff]
   have hρ₂ (y : O) (hy : N ≤ N.comap ((Algebra.lsmul R R (O ⊗[B] D) y).baseChange A)) :
       exteriorPower.map k (N.mapQ N _ hy) = 0 ↔ exteriorPower.map k (ρ y) = 0 := by
     simp only [hlsmul]
-    rw [← N.quotientLmul_apply hN]
-    rw [AlgHom.comp_apply, (isBaseChange_includeRight Z R B O D).quotientLmul_apply hNN' hN,
-      exteriorPower.map_conj, LinearEquiv.map_eq_zero_iff]
-    rfl
+    rw [← N.quotientLmul_apply hN, hρ₀, IsBaseChange.quotientLmul_apply, exteriorPower.map_conj,
+      LinearEquiv.map_eq_zero_iff]
   let ρ' := ρ.comp E.symm.toAlgHom
   have hρ' (y : O) : ρ y = ρ' (E y) := (congrArg ρ (E.symm_apply_apply y)).symm
   have hW (w : W) : ((N'.quotientLmul hN' : D →+* Module.End A _).comp
@@ -376,6 +376,44 @@ theorem algebraMap_tensorProduct_eq_eval {y : B ⊗[Z] R} {f : R[X]}
     rw [h, hθ, Polynomial.eval_mul, Polynomial.eval_C, hmap,
       Algebra.TensorProduct.algebraMap_mulLeftAlgebra_tmul, mul_comm]
 
+omit [Module.Finite B B'] [Module.Projective B B'] [IsScalarTower Z B R] [DecidableEq ι] in
+include hψ in
+/-- **Base change of points.** If the maps `ψ i` split `W` over `R`, then the base change of a point
+over `A` along a homomorphism `A → A'` is a point over `A'`. This holds for any polynomials `a i`
+and `P` and any rank. -/
+theorem IsRapoportZinkDetPoint.map {P : MvPolynomial κ R} {d : ℕ} {A A' : Type u} [CommRing A]
+    [Algebra R A] [Algebra Z A] [IsScalarTower Z R A] [CommRing A'] [Algebra R A'] [Algebra Z A']
+    [IsScalarTower Z R A'] {N : G(d, A ⊗[Z] D; A)}
+    (hN : IsRapoportZinkDetPoint h b hB.root ψ i₀ a P N) (f : A →ₐ[R] A') :
+    IsRapoportZinkDetPoint h b hB.root ψ i₀ a P
+      (Module.Grassmannian.map (f.restrictScalars Z) N) := by
+  classical
+  let E := rapoportZinkSplitting hB hψ
+  have hf := Algebra.IsPushout.isBaseChange_includeRight Z R B (B ⊗[Z] R) D
+  -- the Eisenstein conditions in terms of the action of two elements of `B ⊗[Z] R`
+  have key {C : Type u} [CommRing C] [Algebra R C] [Algebra Z C] [IsScalarTower Z R C]
+      {N : Submodule C (C ⊗[R] ((B ⊗[Z] R) ⊗[B] D))} {N' : Submodule C (C ⊗[Z] D)} hNN' hN hN' :=
+    range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace hB a hψ.surjective E
+      (rapoportZinkSplitting_algebraMap hB hψ) (u := E.symm fun i ↦ AdjoinRoot.mk _ (a i))
+      (v := E.symm (Pi.mulSingle i₀ (AdjoinRoot.mk _ (X - Polynomial.C (algebraMap B R hB.root)))))
+      (i₀ := i₀) (by simp) (by simp) (fun i hi ↦ by simp [hi]) (A := C) (N := N) (N' := N')
+      hNN' hN hN' (n + 1)
+  obtain ⟨N, rfl⟩ := (hf.grassmannianEquiv A).surjective N
+  have hstab := (hf.forall_map_cancelBaseChange_mem_invtSubmodule_iff N.toSubmodule).1
+    (hf.toSubmodule_grassmannianEquiv N ▸ hN.mem_invtSubmodule)
+  have hstab' (x : D) := mem_invtSubmodule_map (hN.mem_invtSubmodule x) (f.restrictScalars Z)
+  obtain ⟨h₁, h₂⟩ := (key (hf.toSubmodule_grassmannianEquiv N).symm hstab hN.mem_invtSubmodule).2
+    ⟨hN.aeval_eq_zero, hN.aeval_mul_eq_zero, hN.exteriorPower_map_eq_zero⟩
+  obtain ⟨h₁', h₂', h₃'⟩ := (key (N := (Module.Grassmannian.map f N).toSubmodule)
+    (by rw [← hf.toSubmodule_grassmannianEquiv, hf.grassmannianEquiv_map])
+    (fun x ↦ mem_invtSubmodule_map (hstab x) f) hstab').1
+      ⟨range_baseChange_le_map f _ h₁, exteriorPower_map_mapQ_map_eq_zero f
+        ((Submodule.mem_invtSubmodule_baseChange_lsmul_iff _ _).2 (hstab _)) h₂⟩
+  refine ⟨hstab', ?_, h₁', h₂', h₃'⟩
+  rw [quotientDetPoly_map _ _ _ fun _ ↦ hN.mem_invtSubmodule _, hN.quotientDetPoly_eq,
+    MvPolynomial.map_map]
+  exact congrArg (MvPolynomial.map · P) f.comp_algebraMap
+
 include hi₀ ha hdvd hdvd₀ in
 /-- **The Eisenstein pair of a rank function.** Let the monic polynomials `a i` be such that `a i`
 divides `ψ i (Q)` for `i ≠ i₀`, and `a i₀ * (X - φ₀(ϖ))` divides `ψ i₀ (Q)`. Under the isomorphism
@@ -484,20 +522,6 @@ theorem isEisensteinPoint_tensorProduct_iff {r : ℕ} {A : Type u} [CommRing A] 
   exact isEisensteinPoint_iff_isRapoportZinkDetPoint h b hB a hψ.surjective
     (rapoportZinkSplitting hB hψ) (rapoportZinkSplitting_algebraMap hB hψ) _ (by simp) (by simp)
     (fun i hi ↦ by simp [hi]) N
-
-/-- **Base change of points.** The base change of a point over `A` along a homomorphism `A → A'` is
-a point over `A'`. -/
-theorem IsRapoportZinkDetPoint.map {r : ℕ} {A A' : Type u} [CommRing A] [Algebra R A] [Algebra Z A]
-    [IsScalarTower Z R A] [CommRing A'] [Algebra R A'] [Algebra Z A'] [IsScalarTower Z R A']
-    {N : G(n + r, A ⊗[Z] D; A)} (hN : IsRapoportZinkDetPoint h b hB.root ψ i₀ a
-      (rapoportZinkDetPoly h b hB hψ hi₀ ha hdvd hdvd₀) N) (f : A →ₐ[R] A') :
-    IsRapoportZinkDetPoint h b hB.root ψ i₀ a (rapoportZinkDetPoly h b hB hψ hi₀ ha hdvd hdvd₀)
-      (Module.Grassmannian.map (f.restrictScalars Z) N) := by
-  obtain ⟨N, rfl⟩ := ((Algebra.IsPushout.isBaseChange_includeRight Z R B (B ⊗[Z] R)
-    D).grassmannianEquiv A).surjective N
-  rw [← isEisensteinPoint_tensorProduct_iff] at hN
-  rw [← IsBaseChange.grassmannianEquiv_map, ← isEisensteinPoint_tensorProduct_iff]
-  exact hN.map _ _ _ f
 
 variable (hn : ∀ q, Module.rankAtStalk (R := B) B' q = n) (hb : Algebra.adjoin B (Set.range b) = ⊤)
   (hb₁ : 1 ∈ Submodule.span Z (Set.range fun k ↦ h.ι (b k)))
