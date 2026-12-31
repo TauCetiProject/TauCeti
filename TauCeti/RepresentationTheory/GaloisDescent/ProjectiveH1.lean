@@ -108,13 +108,7 @@ private def twistedSystem [Nontrivial V] (hf : ∀ x v, defect b x v = f x • v
     CrossedSystem (FixedPoints.subfield G L) L G where
   action g := MulSemiringAction.toAlgEquiv (FixedPoints.subfield G L) L g
   factor := twistedFactor (f (1, 1)) f
-  factor_one_left g := by
-    obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    have hd : defect b (1, g) v = defect b (1, 1) v := by simp
-    rw [hf, hf] at hd
-    have h : f (1, g) = f (1, 1) := Units.ext (smul_left_injective L hv hd)
-    ext
-    simp [twistedFactor, h]
+  factor_one_one := by ext; simp [twistedFactor]
   action_mul g h d := by simp [mul_smul, mul_comm]
   factor_assoc g h j := by
     obtain ⟨v, hv⟩ := exists_ne (0 : V)

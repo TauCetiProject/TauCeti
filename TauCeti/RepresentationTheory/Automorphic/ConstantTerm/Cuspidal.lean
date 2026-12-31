@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Smooth
+import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Transitivity
 
 /-!
 # Cuspidal functions for a family of subgroups
@@ -21,7 +22,10 @@ The cuspidal functions form a complex subspace `cuspidalFunctions I Γ N`, stabl
 translation and under the enveloping algebra. A larger family imposes more conditions
 (`cuspidalFunctions_le_comp`), and only the `Γ`-conjugacy classes of the subgroups matter
 (`cuspidalFunctions_le_of_conj`): for a reductive group it is enough to test one parabolic subgroup
-in each class of rational conjugacy.
+in each class of rational conjugacy. A member of the family may also be omitted when it contains
+another member that its rational points normalise (`cuspidalFunctions_comp_eq_of_le`): for a
+reductive group it is enough to test the maximal proper parabolic subgroups, which have the smallest
+unipotent radicals.
 
 ## References
 
@@ -85,6 +89,30 @@ theorem cuspidalFunctions_le_of_conj {κ : Type*} {N' : κ → Subgroup (G × D)
     (fun δ hδ ↦ mem_leftInvariant_iff.mp f.property δ hδ.1) (γ⁻¹ * g)
   rw [mul_inv_cancel_left] at hfg
   exact hfg.trans (hf i _)
+
+/-- **Cuspidality passes to larger subgroups.** If every member of the family `N'` contains a member
+`N i` of `N` normalised by `Γ ∩ N' k`, then functions cuspidal for `N` are cuspidal for `N'`, by
+transitivity of constant terms. -/
+theorem cuspidalFunctions_le_of_le {κ : Type*} {N' : κ → Subgroup (G × D)}
+    [∀ i, LocallyCompactSpace (N' i)] [∀ i, SecondCountableTopology (N' i)] [∀ i, T2Space (N' i)]
+    [∀ i, DiscreteTopology (Γ.subgroupOf (N' i))] [∀ i, CompactSpace (N' i ⧸ Γ.subgroupOf (N' i))]
+    (h : ∀ k, ∃ i, N i ≤ N' k ∧ Γ ⊓ N' k ≤ Subgroup.normalizer (N i : Set (G × D))) :
+    cuspidalFunctions I Γ N ≤ cuspidalFunctions I Γ N' := by
+  intro f hf
+  rw [mem_cuspidalFunctions_iff_forall_apply] at hf ⊢
+  intro k
+  obtain ⟨i, hi, hΓ⟩ := h k
+  exact congrFun <| Γ.constantTerm_eq_zero_of_le hi hΓ
+    (adelicSmoothFunctions.continuous f.val).borel_measurable
+    (fun γ hγ ↦ mem_leftInvariant_iff.mp f.property γ hγ.1) (funext (hf i))
+
+/-- **Cuspidality can be tested on the smallest subgroups of a family.** Let `j` select a subfamily
+of `N` such that every member `N i` contains a selected member normalised by `Γ ∩ N i`. Then a
+function is cuspidal for the subfamily exactly when it is cuspidal for `N`. -/
+theorem cuspidalFunctions_comp_eq_of_le {κ : Type*} (j : κ → ι)
+    (h : ∀ i, ∃ k, N (j k) ≤ N i ∧ Γ ⊓ N i ≤ Subgroup.normalizer (N (j k) : Set (G × D))) :
+    cuspidalFunctions I Γ (fun k ↦ N (j k)) = cuspidalFunctions I Γ N :=
+  (cuspidalFunctions_le_of_le h).antisymm (cuspidalFunctions_le_comp j)
 
 /-- Constant functions other than zero are not cuspidal. -/
 theorem algebraMap_mem_cuspidalFunctions_iff [Nonempty ι] {c : ℂ} :

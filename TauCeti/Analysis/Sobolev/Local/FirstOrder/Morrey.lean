@@ -78,9 +78,9 @@ of constant maps to `ℓ²`, bounded in `W^{1,p}` of every ball, with no converg
   inequality for smooth functions, extended by smooth approximation. The proofs here follow this
   route.
 * W. Arendt, M. Kreuter, [*Mapping theorems for Sobolev-spaces of vector-valued
-  functions*](https://arxiv.org/abs/1611.06161), Studia Math. 240 (2018), 275–299, Theorem 6.2:
-  Hölder estimates for vector-valued functions, by a different route (transferring the scalar
-  estimates by functionals) that this file does not follow.
+  functions*](https://arxiv.org/abs/1611.06161), Studia Math. 240 (2018), 275–299, Theorem 5.2
+  (Theorem 6.2 in the arXiv version): Hölder estimates for vector-valued functions, by a different
+  route (transferring the scalar estimates by functionals) that this file does not follow.
 -/
 
 public section
@@ -496,8 +496,9 @@ theorem MemW1pLoc.exists_lipschitzOnWith_preciseRepresentative_of_isCompact
   simp only [ENNReal.div_top, tsub_zero, ENNReal.toNNReal_one] at hC
   exact ⟨C, holderOnWith_one.1 hC⟩
 
-/-- **Continuity of maps in `W^{1,p}_loc` for `p` above the dimension.** The precise representative
-of a map in `W^{1,p}_loc(Ω; F)`, which agrees with the map almost everywhere on `Ω`
+/-- **Continuity of maps in `W^{1,p}_loc` for `p` above the dimension.** If `p` exceeds the
+dimension of `E`, the precise representative of a map in `W^{1,p}_loc(Ω; F)`, for a real Banach
+space `F`, which agrees with the map almost everywhere on `Ω`
 (`TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative`), is continuous on `Ω`. -/
 theorem MemW1pLoc.continuousOn_preciseRepresentative
     (hp : (finrank ℝ E : ℝ≥0∞) < p) (hu : MemW1pLoc p Ω u μ) :

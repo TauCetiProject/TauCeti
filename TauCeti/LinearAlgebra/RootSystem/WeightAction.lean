@@ -103,6 +103,17 @@ theorem weightEquiv_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).weight
   LinearEquiv.ext fun _ ↦ rfl
 
 @[simp]
+theorem weightMap_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).weightMap = g :=
+  (rfl)
+
+/-- The coweight map of `RootPairing.Equiv.ofWeightEquiv` is the transpose of the action on
+weights. -/
+@[simp]
+theorem coweightMap_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).coweightMap =
+    Q.flip.toPerfPair.trans (g.dualMap.trans P.flip.toPerfPair.symm) :=
+  (rfl)
+
+@[simp]
 theorem indexEquiv_ofWeightEquiv : (ofWeightEquiv P Q g e hroot hcoroot).indexEquiv = e :=
   (rfl)
 

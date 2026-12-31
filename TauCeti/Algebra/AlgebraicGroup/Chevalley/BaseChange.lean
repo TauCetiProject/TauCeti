@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 
 /-!
 # Matrix points of a Chevalley group as points of its base change
@@ -27,6 +28,8 @@ values of the base changes of the root subgroups `𝔾ₐ → G_D`.
   natural in the `K`-algebra.
 * `TauCeti.DynkinType.ChevalleyDatum.baseChangePointsMulEquiv_rootSubgroupPoints`: root elements
   are values of the base changes of the root subgroups.
+* `TauCeti.DynkinType.ChevalleyDatum.baseChangePointsMulEquiv_mem_quotientPointsSubgroup_iff`: the
+  points of the base change of a closed subgroup scheme of `G_D`.
 -/
 
 public section
@@ -102,5 +105,18 @@ theorem baseChangePointsMulEquiv_rootSubgroupPoints (γ : Fin t.numRoots) (b : B
   congr 1
   rw [MulEquiv.symm_apply_eq, mulEquiv_mapDomain_rootSubgroupCoordinateMap,
     MulEquiv.apply_symm_apply]
+
+/-- **Points of a base-changed closed subgroup scheme.** A matrix point over a `K`-algebra lies in
+the base change to `K` of the closed subgroup scheme of `G_D` cut out by `J` exactly when it lies in
+that closed subgroup scheme. -/
+theorem baseChangePointsMulEquiv_mem_quotientPointsSubgroup_iff
+    (J : HopfIdeal ℤ D.coordinateHopfAlgebra) (g : D.points B) :
+    D.baseChangePointsMulEquiv K B g ∈ CommHopfAlgCat.quotientPointsSubgroup
+        (CommHopfAlgCat.baseChange (K := K) D.coordinateHopfAlgebra)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) J) (CommAlgCat.of K B) ↔
+      ((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).symm g ∈
+        CommHopfAlgCat.quotientPointsSubgroup D.coordinateHopfAlgebra J (CommAlgCat.of ℤ B) := by
+  rw [baseChangePointsMulEquiv, MulEquiv.trans_apply]
+  exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem J _).symm
 
 end TauCeti.DynkinType.ChevalleyDatum

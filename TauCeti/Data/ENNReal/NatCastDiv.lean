@@ -18,6 +18,8 @@ import Mathlib.Basic.ENNReal.BigOperators
   `m / n` in `ℝ≥0∞` is below `ENNReal.ofReal ε` exactly when `m < ε * n` in `ℝ`.
 * `ENNReal.one_lt_natCast_div_two_iff`: the quotient `d / 2` in `ℝ≥0∞` exceeds `1` exactly when
   `3 ≤ d`.
+* `ENNReal.natCast_div_two_eq_two_iff`, `ENNReal.two_le_natCast_div_two_iff`: the quotient `d / 2`
+  in `ℝ≥0∞` is `2` exactly when `d = 4`, and at least `2` exactly when `4 ≤ d`.
 * `ENNReal.one_le_natCast_div_natCast_iff`, `ENNReal.one_lt_natCast_div_natCast_iff`: the quotient
   `d / a` in `ℝ≥0∞` is at least `1` exactly when `a ≤ d`, for `d ≠ 0`, and exceeds `1` exactly when
   `a < d`.
@@ -82,6 +84,18 @@ theorem one_lt_natCast_div_natCast_iff {d a : ℕ} : (1 : ℝ≥0∞) < d / a �
 /-- For a natural number `d`, the quotient `d / 2` in `ℝ≥0∞` exceeds `1` exactly when `3 ≤ d`. -/
 theorem one_lt_natCast_div_two_iff {d : ℕ} : (1 : ℝ≥0∞) < d / 2 ↔ 3 ≤ d := by
   exact_mod_cast one_lt_natCast_div_natCast_iff (d := d) (a := 2)
+
+/-- For a natural number `d`, the quotient `d / 2` in `ℝ≥0∞` is `2` exactly when `d = 4`. -/
+theorem natCast_div_two_eq_two_iff {d : ℕ} : (d : ℝ≥0∞) / 2 = 2 ↔ d = 4 := by
+  rw [eq_comm, ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top]
+  norm_cast
+  omega
+
+/-- For a natural number `d`, the quotient `d / 2` in `ℝ≥0∞` is at least `2` exactly when
+`4 ≤ d`. -/
+theorem two_le_natCast_div_two_iff {d : ℕ} : (2 : ℝ≥0∞) ≤ d / 2 ↔ 4 ≤ d := by
+  rw [ENNReal.le_div_iff_mul_le (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top)]
+  norm_cast
 
 /-- For natural numbers `d` and `a ≠ 0`, the quotient `d / a` in `ℝ≥0∞` is finite. -/
 theorem natCast_div_natCast_ne_top {d a : ℕ} (ha : a ≠ 0) : (d : ℝ≥0∞) / a ≠ ∞ :=

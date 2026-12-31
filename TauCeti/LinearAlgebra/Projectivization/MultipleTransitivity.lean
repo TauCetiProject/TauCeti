@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.Topology.Compactification.OnePoint.MultipleTransitivity
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 import TauCeti.LinearAlgebra.Projectivization.Action
 import TauCeti.LinearAlgebra.Projectivization.Basic
@@ -337,16 +337,15 @@ corresponding to its scalar matrix
 (`TauCeti.Projectivization.coe_stabilizerThreeEquiv_symm_apply`). -/
 noncomputable def stabilizerThreeEquiv (p : Fin 3 ↪ ℙ K (Fin 2 → K)) :
     MulAction.stabilizer (GL (Fin 2) K) p ≃* Kˣ :=
-  (MulEquiv.subgroupCongr ((stabilizer_eq_center p).trans
-    Matrix.GeneralLinearGroup.center_eq_range_scalar)).trans
-      (MonoidHom.ofInjective Matrix.GeneralLinearGroup.scalar_injective).symm
+  (MulEquiv.subgroupCongr (stabilizer_eq_center p)).trans
+    (Matrix.GeneralLinearGroup.scalarEquivCenter (Fin 2) K).symm
 
 /-- A unit corresponds to its scalar matrix in the stabilizer of a triple of distinct points. -/
 @[simp]
 theorem coe_stabilizerThreeEquiv_symm_apply (p : Fin 3 ↪ ℙ K (Fin 2 → K)) (u : Kˣ) :
     ((stabilizerThreeEquiv p).symm u : GL (Fin 2) K) =
       Matrix.GeneralLinearGroup.scalar (Fin 2) u :=
-  MonoidHom.ofInjective_apply Matrix.GeneralLinearGroup.scalar_injective
+  Matrix.GeneralLinearGroup.coe_scalarEquivCenter_apply u
 
 /-- The unit attached to a matrix stabilizing three distinct points is its upper-left entry. -/
 @[simp]
