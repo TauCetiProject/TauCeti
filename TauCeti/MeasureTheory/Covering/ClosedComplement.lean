@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 /-!
 # Covering the complement of a closed set
 
-In a σ-compact pseudometric space, we cover the complement of a closed set by countably many
+In a pseudometric space, we cover the complement of a closed σ-compact set by countably many
 pieces and control the measure of small balls centred in the closed set that meet each piece.
 -/
 
@@ -21,27 +21,23 @@ public section
 open Filter Metric MeasureTheory Set Topology
 open scoped ENNReal
 
-variable {α : Type*} [PseudoMetricSpace α] [SigmaCompactSpace α] [MeasurableSpace α] {X : Set α}
+variable {α : Type*} [PseudoMetricSpace α] [MeasurableSpace α] {X : Set α}
 
-/-- Let `μ` be σ-finite and positive on nonempty open sets. The complement of a closed set
-`X` is covered by sets `C n ∩ W n` with `C n` of finite measure and `W n` open. For each `x ∈ X`
-and all sufficiently small `r > 0` depending only on `x`, every `W n` meeting `closedBall x r`
-satisfies `e n ≤ r * μ (closedBall x r)` for a positive constant `e n` depending only on `n`. -/
+/-- Let `μ` be σ-finite and positive on nonempty open sets. The complement of a closed
+σ-compact set `X` is covered by sets `C n ∩ W n` with `C n` of finite measure and `W n` open.
+For each `x ∈ X` and all sufficiently small `r > 0` depending only on `x`, every `W n` meeting
+`closedBall x r` satisfies `e n ≤ r * μ (closedBall x r)` for a fixed `e n > 0`. -/
 theorem IsClosed.exists_cover_compl_le_mul_measure_closedBall (hX : IsClosed X)
-    (μ : Measure α) [SigmaFinite μ] [μ.IsOpenPosMeasure] :
+    (hσ : IsSigmaCompact X) (μ : Measure α) [SigmaFinite μ] [μ.IsOpenPosMeasure] :
     ∃ (C W : ℕ → Set α) (e : ℕ → ℝ≥0∞), (∀ n, μ (C n) ≠ ∞ ∧ IsOpen (W n) ∧ e n ≠ 0) ∧
       Xᶜ ⊆ ⋃ n, C n ∩ W n ∧
       ∀ x ∈ X, ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ n, (W n ∩ closedBall x r).Nonempty →
         e n ≤ ENNReal.ofReal r * μ (closedBall x r) := by
-  let K (n : ℕ) : Set α := closure (compactCovering α n)
-  have hK (n : ℕ) : IsCompact (K n) := (isCompact_compactCovering α n).closure
-  have hKmono : Monotone K := fun _ _ h ↦ closure_mono (compactCovering_subset α h)
-  have hKmem (y : α) : ∃ n, y ∈ K n :=
-    (exists_mem_compactCovering y).imp fun _ h ↦ subset_closure h
+  obtain ⟨K, hK, hcov⟩ := hσ
   obtain ⟨a, ha, ha₀, hlim⟩ := exists_seq_strictAnti_tendsto' (one_pos : (0 : ℝ≥0∞) < 1)
-  -- positive lower bounds for the measures of the balls of radius `a (n + 1)` centred in `K n`
+  -- positive lower bounds for measures of balls of radius `a (n + 1)` centred in `accumulate K n`
   choose m hm hmK using fun n ↦
-    (hK n).exists_pos_forall_le_measure_eball μ (ha₀ (n + 1)).1.ne'
+    (isCompact_accumulate hK n).exists_pos_forall_le_measure_eball μ (ha₀ (n + 1)).1.ne'
   refine ⟨spanningSets μ, fun n ↦ {y | a (n + 1) < infEDist y X}, fun n ↦ a (n + 1) * m n,
     fun n ↦ ⟨(measure_spanningSets_lt_top μ n).ne,
       isOpen_lt continuous_const continuous_infEDist,
@@ -51,7 +47,7 @@ theorem IsClosed.exists_cover_compl_le_mul_measure_closedBall (hX : IsClosed X)
     obtain ⟨n, hn, hyn⟩ :=
       ((hlim.eventually_lt_const hpos).and (eventually_mem_spanningSets μ y)).exists
     exact mem_iUnion.2 ⟨n, hyn, (ha n.lt_succ_self).trans hn⟩
-  obtain ⟨j, hj⟩ := hKmem x
+  obtain ⟨j, hj⟩ := mem_iUnion.1 (show x ∈ ⋃ n, K n from hcov.symm ▸ hx)
   have hsmall : ∀ᶠ r in 𝓝[>] (0 : ℝ), ENNReal.ofReal r < a (j + 1) :=
     ((ENNReal.continuous_ofReal.tendsto' 0 0 ENNReal.ofReal_zero).mono_left
       nhdsWithin_le_nhds).eventually_lt_const (ha₀ (j + 1)).1
@@ -62,5 +58,5 @@ theorem IsClosed.exists_cover_compl_le_mul_measure_closedBall (hX : IsClosed X)
     (mem_ofPred_eq.mp hyW).trans_le ((infEDist_le_edist_of_mem hx).trans hyx)
   have hjn : j ≤ n := Nat.le_of_succ_le_succ (ha.lt_iff_gt.1 (har.trans hr)).le
   gcongr
-  exact (hmK n x (hKmono hjn hj)).trans
+  exact (hmK n x (mem_accumulate.2 ⟨j, hjn, hj⟩)).trans
     (measure_mono (eball_subset_closedEBall.trans (closedEBall_subset_closedEBall har.le)))
