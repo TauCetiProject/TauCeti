@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Order.Basic
 public import TauCeti.Topology.Connected.Separates
 import TauCeti.Topology.Connected.Complement
 
