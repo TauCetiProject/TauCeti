@@ -90,9 +90,11 @@ private theorem smul_eq_zero_of_orbitAlgHom_eq_zero {a : A} (ha : orbitAlgHom H 
   rw [mul_smul, sub_smul, one_smul, hn, sub_self, smul_zero]
 
 include hI in
-private theorem apply_one_sub_eq_zero : q (1 - e) = 0 :=
-  RingHom.mem_ker.mp <| ComoduleAlgebra.ker_orbitAlgHom_le_ker (H := H) q <|
-    hI ▸ Ideal.mem_span_singleton_self _
+private theorem apply_eq_one : q e = 1 := by
+  have h : q (1 - e) = 0 := RingHom.mem_ker.mp <|
+    ComoduleAlgebra.ker_orbitAlgHom_le_ker (H := H) q <| hI ▸ Ideal.mem_span_singleton_self _
+  rw [map_sub, map_one, sub_eq_zero] at h
+  exact h.symm
 
 include hI in
 private theorem mem_iInf_eigenspace_of_smul_eq {n : fixedSubcomodule k H N} (hn : e • (n : N) = n) :
@@ -119,7 +121,7 @@ theorem mem_maxGenCharSpace_iff {n : fixedSubcomodule k H N} :
   let f : ComoduleAlgebra.coinvariants k H A := ⟨1 - e, sub_mem (one_mem _) he⟩
   have hf : IsIdempotentElem f := Subtype.ext hidem.one_sub
   obtain ⟨m, hm⟩ := AlgHom.exists_pow_apply_eq_zero_of_mem_maxGenCharSpace _ hn (a := f)
-    (apply_one_sub_eq_zero hI)
+    (by simp [f, apply_eq_one hI])
   have h : fixedAction k H A N f n = 0 := by
     rw [← hf.pow_succ_eq m, map_pow, pow_succ', mul_apply_eq_comp, hm, map_zero]
   have h' := congrArg Subtype.val h
@@ -200,8 +202,7 @@ theorem bijOn_fixedSubcomodule_and_smul_eq_of_isFiberProjection :
       Submodule.comoduleSubtypeOfTower_apply]
   have hπ' : IsFiberProjection q π'.toLinearMap := by
     rw [show π'.toLinearMap = π.toLinearMap ∘ₗ P.subtype.restrictScalars k from LinearMap.ext hπP]
-    exact hπ.comp_subtype_smul_top <| (sub_eq_zero.mp <| by
-      simpa using apply_one_sub_eq_zero hI).symm
+    exact hπ.comp_subtype_smul_top (apply_eq_one hI)
   have h := bijOn_fixedSubcomodule_of_isFiberProjection hfs hf
     (fun a ha p ↦ Subtype.ext (smul_eq_zero_of_orbitAlgHom_eq_zero hI ha (hP.mp p.property))) π' hπ'
   have hi (p : P) : (p : N) ∈ fixedSubcomodule k H N ↔ p ∈ fixedSubcomodule k H P := by

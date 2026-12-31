@@ -97,7 +97,9 @@ theorem isIdempotentElem_ker_orbitAlgHom [Module.Flat k H]
   have := IsRelativeHopfModule.quotient (I • ⊤ : Submodule A I) hP
   -- It lives on the orbit, and its fibre `I ⧸ (ker q) I` at `q` is zero.
   have hfib : RingHom.ker (q : A →+* k) • (⊤ : Submodule A I) = ⊤ :=
-    top_le_iff.mp fun x _ ↦ (Submodule.mem_smul_top_iff _ _ x).mpr (h x.property)
+    top_le_iff.mp fun x _ ↦ by
+      rw [Submodule.mem_smul_top_iff, Ideal.smul_eq_mul]
+      exact h x.property
   have : Subsingleton (I ⧸ (I • ⊤ : Submodule A I)) := by
     refine IsRelativeHopfModule.subsingleton_of_ker_smul_top_eq_top (H := H) (q := q)
       (fun a ha x ↦ ?_) ?_
