@@ -50,7 +50,8 @@ of these `V_i` has dimension at least `d(n)`.
 * `Representation.IsAbsolutelyIrreducible.forall_trace_mul_apply_eq_zero_iff`: an endomorphism `f`
   with `tr (f * ρ g) = 0` for every `g` is zero, if `ρ` is absolutely irreducible.
 * `Representation.IsAbsolutelyIrreducible.apply_eq_smul_one_iff_character_mul`: whether an element
-  acts by a given scalar can be read off from the character.
+  acts by a given scalar on an absolutely irreducible representation can be read off from the
+  character.
 * `Representation.eq_zero_of_forall_sum_apply_eq_zero_of_isAbsolutelyIrreducible`: matrix
   coefficients of pairwise inequivalent absolutely irreducible representations are linearly
   independent.

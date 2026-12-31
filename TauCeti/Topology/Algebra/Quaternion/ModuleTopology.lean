@@ -33,12 +33,13 @@ field, `IsDedekindDomain.FiniteAdeleRing.not_isEmbedding_val` rules this out.
 Over a σ-compact Hausdorff ring the unit group `Qˣ` is σ-compact, which is the hypothesis of the
 open mapping theorem for homomorphisms out of `Qˣ`.
 
-Let `Q` be a division algebra over a Hausdorff field. The regular elliptic elements, whose reduced
-characteristic polynomial is irreducible and separable, form an open set
+Let `Q` be a division algebra over a Hausdorff topological field. The regular elliptic elements,
+whose reduced characteristic polynomial is irreducible and separable, form an open set
 (`QuaternionAlgebra.isOpen_setOf_irreducible_and_separable_reducedCharpoly`). If `Q` is central and
-the field is not discrete, they are dense in `Q` and in `Qˣ`
-(`QuaternionAlgebra.dense_setOf_irreducible_and_separable_reducedCharpoly` and
-`QuaternionAlgebra.dense_setOf_units_irreducible_and_separable_reducedCharpoly`).
+the field is not discrete, they are dense in `Q`
+(`QuaternionAlgebra.dense_setOf_irreducible_and_separable_reducedCharpoly`). If moreover inversion
+is continuous on the nonzero elements of the field, they are dense in `Qˣ`
+(`QuaternionAlgebra.dense_setOf_units_irreducible_and_separable_reducedCharpoly`).
 
 The results apply to any topology on `Q` satisfying `IsModuleTopology R Q`. The usual topology
 on the real Hamilton quaternions `ℍ[ℝ]` satisfies this condition by
@@ -172,8 +173,8 @@ theorem dense_setOf_irreducible_and_separable_reducedCharpoly :
   exact ⟨hirr, (separable_reducedCharpoly_iff hirr).2 (.inr h1)⟩
 
 omit [T2Space K] in
-/-- In the unit group of a central quaternion division algebra over a nondiscrete topological field
-with continuous inversion, the regular elliptic elements are dense. -/
+/-- In the unit group of a central quaternion division algebra over a nondiscrete Hausdorff
+topological field with continuous inversion, the regular elliptic elements are dense. -/
 theorem dense_setOf_units_irreducible_and_separable_reducedCharpoly [IsOpenUnits K] :
     Dense {u : ℍ[K,a,b,c]ˣ |
       Irreducible (reducedCharpoly a b c u) ∧ (reducedCharpoly a b c u).Separable} :=

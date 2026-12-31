@@ -23,14 +23,16 @@ with its `R`-module topology. If `R` has open units, then so does `D`: in a pres
 the module, multiplication by an element close to `1` lifts to a matrix close to `1`, which is
 invertible.
 
-If `D` is a division algebra over a locally compact field `K`, and `t` is a unit of `K` with
-`t ^ n → 0`, then `Dˣ` is compact modulo the powers of the scalar `t`.
+If `D` is a finite-dimensional division algebra over a locally compact Hausdorff topological field
+`K` with continuous inversion, and `t` is a unit of `K` with `t ^ n → 0`, then `Dˣ` is compact
+modulo the powers of the scalar `t`.
 
 ## Main results
 
-* `IsModuleTopology.isOpenUnits`: a finite algebra over a ring with open units has open units.
+* `IsModuleTopology.isOpenUnits`: a finite algebra over a commutative ring with open units has open
+  units.
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
-  finite-dimensional division algebra `D`.
+  finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
 -/
 
 public section
@@ -82,9 +84,10 @@ theorem isOpenUnits (R D : Type*) [CommRing R] [TopologicalSpace R] [IsTopologic
   exact ⟨⟨π c, _, hr, hinj (by simp [← mul_assoc, hr])⟩, rfl, hcU⟩
 
 /-- **The units of a finite-dimensional division algebra are compact modulo the powers of a
-contracting scalar.** Let `K` be a locally compact field with a unit `t` such that `t ^ n → 0`, and
-let `D` be a finite-dimensional division algebra over `K` with the module topology. Then the
-quotient of `Dˣ` by the powers of `t` is compact. -/
+contracting scalar.** Let `K` be a locally compact Hausdorff topological field with continuous
+inversion (`IsOpenUnits`), with a unit `t` such that `t ^ n → 0`, and let `D` be a
+finite-dimensional division algebra over `K` with the module topology. Then the quotient of `Dˣ` by
+the powers of `t` is compact. -/
 theorem compactSpace_units_quotient_zpowers (K D : Type*) [Field K] [TopologicalSpace K]
     [IsTopologicalRing K] [LocallyCompactSpace K] [IsOpenUnits K] [Ring D] [IsDomain D]
     [Algebra K D] [FiniteDimensional K D] [TopologicalSpace D] [IsModuleTopology K D] {t : Kˣ}

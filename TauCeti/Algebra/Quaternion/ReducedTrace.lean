@@ -57,8 +57,8 @@ quaternion algebra over a field, `reducedTrace` is the reduced trace of the cent
 ## Main results
 
 * `QuaternionAlgebra.coe_reducedTrace`: the reduced trace of `x` is `x + star x`.
-* `QuaternionAlgebra.reducedTrace_ne_zero`: the reduced trace of a central quaternion algebra is not
-  the zero map, in any characteristic.
+* `QuaternionAlgebra.reducedTrace_ne_zero`: the reduced trace of a central quaternion algebra over a
+  nontrivial ring is not the zero map, in any characteristic.
 * `QuaternionAlgebra.polar_normForm_eq_reducedTraceForm`: the polar form of the norm form is
   `(x, y) ↦ trd (x * star y)`.
 * `QuaternionAlgebra.toMatrix_reducedTraceForm` and
