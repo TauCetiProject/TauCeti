@@ -114,10 +114,8 @@ theorem adjointModulus_unipotentRadical_diagonal_two_one :
         (UpperTriangularGroup.diagonalHom ![twoInf ℚ, 1])) : ℝ≥0) : ℝ) = 2 := by
   rw [HopfIdeal.adjointModulus_unipotentRadicalDefiningIdeal_eq_adjointModulus _
     (UpperTriangular.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra 2 ℚ)]
-  -- `(finiteTypeCoordinateHopfAlgebra ℚ 2).obj` is `coordinateHopfAlgebra ℚ 2` by definition
-  -- (`UpperTriangular.finiteTypeCoordinateHopfAlgebra_obj`). Rewriting with this equality fails,
-  -- since the types of the adelic points depend on it.
-  exact adjointModulus_diagonal_two_one
+  simpa only [UpperTriangular.finiteTypeCoordinateHopfAlgebra_obj] using
+    adjointModulus_diagonal_two_one
 
 /-- The adelic matrix `diag(1, 2)`, with `2` at the real place, has modulus `1/2` for the upper
 triangular subgroup of `GL₂`. -/

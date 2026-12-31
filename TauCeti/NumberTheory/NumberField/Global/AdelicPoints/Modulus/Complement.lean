@@ -127,23 +127,24 @@ theorem adelicPoints_adjointModulus_mul (hIJ : I.IsComplement J) (hI : I.IsNorma
     AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_adjointModulus, Units.val_mul]
 
 /-- **The modulus is the Haar character of conjugation.** Let `P = N ⋊ M`. Conjugation by an adelic
-point `m` of `M` scales the Haar measures of `N(𝔸_K)` by `‖det(Ad(m) | Lie N)‖`. The hypothesis
-`hJI` holds by `TauCeti.HopfIdeal.IsNormal.quotientPointsSubgroup_le_normalizer`. -/
+point `g` of `M` scales the Haar measures of `N(𝔸_K)` by `‖det(Ad(g) | Lie N)‖`. As `N` is normal,
+every adelic point of `P` lies in the normalizer of `N(𝔸_K)`. -/
 theorem conjHaarChar_quotientPointsSubgroup_eq_adjointModulus (hIJ : I.IsComplement J)
     (hI : I.IsNormal) [MeasurableSpace (quotientPointsSubgroup P I 𝔸)]
     [BorelSpace (quotientPointsSubgroup P I 𝔸)]
-    (hJI : quotientPointsSubgroup P J 𝔸 ≤
-      Subgroup.normalizer (quotientPointsSubgroup P I 𝔸 : Set (AdelicPoints (𝓞 K) K P)))
-    (m : quotientPointsSubgroup P J 𝔸) :
-    Subgroup.conjHaarChar (G := AdelicPoints (𝓞 K) K P) (quotientPointsSubgroup P I 𝔸)
-        (Subgroup.inclusion hJI m) =
-      (hI.adjointModulus m : ℝ≥0) := by
+    (g : Subgroup.normalizer (quotientPointsSubgroup P I 𝔸 : Set (AdelicPoints (𝓞 K) K P)))
+    (hg : (g : AdelicPoints (𝓞 K) K P) ∈ quotientPointsSubgroup P J 𝔸) :
+    Subgroup.conjHaarChar (G := AdelicPoints (𝓞 K) K P) (quotientPointsSubgroup P I 𝔸) g =
+      (hI.adjointModulus g : ℝ≥0) := by
   borelize ↥(quotientPointsSubgroup P J 𝔸)
-  rw [(hIJ.isComplement'_adelicPoints hI).conjHaarChar_inclusion_eq_div,
-    AdelicPoints.modularCharacter_eq_adjointModulus]
+  have := quotientPointsSubgroup_normal P I hI 𝔸
+  let m : quotientPointsSubgroup P J 𝔸 := ⟨g, hg⟩
+  have hgm : Subgroup.inclusion Subgroup.le_normalizer_of_normal m = g :=
+    Subtype.ext (Subgroup.coe_inclusion _ m)
   have h := hIJ.adelicPoints_adjointModulus_mul hI 1 m
   rw [OneMemClass.coe_one, one_mul] at h
-  rw [h]
+  rw [← hgm, (hIJ.isComplement'_adelicPoints hI).conjHaarChar_inclusion_eq_div,
+    AdelicPoints.modularCharacter_eq_adjointModulus, h, Subgroup.coe_inclusion]
   exact mul_div_cancel_right₀ _ (Measure.modularCharacterFun_pos m).ne'
 
 /-- **The modular character of a semidirect product over the adeles.** Let `P = N ⋊ M`. Then
@@ -153,9 +154,10 @@ theorem modularCharacter_mul (hIJ : I.IsComplement J) (hI : I.IsNormal)
     modularCharacter ((n : AdelicPoints (𝓞 K) K P) * m) =
       modularCharacter n * modularCharacter m * hI.adjointModulus m := by
   borelize ↥(quotientPointsSubgroup P I 𝔸) ↥(quotientPointsSubgroup P J 𝔸)
-  have hJI := hI.quotientPointsSubgroup_le_normalizer J 𝔸
-  rw [(hIJ.isComplement'_adelicPoints hI).modularCharacter_mul hJI,
-    hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI]
+  have := quotientPointsSubgroup_normal P I hI 𝔸
+  rw [(hIJ.isComplement'_adelicPoints hI).modularCharacter_mul Subgroup.le_normalizer_of_normal,
+    hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI _ m.property,
+    Subgroup.coe_inclusion]
 
 section Measure
 
@@ -169,22 +171,18 @@ theorem isHaarMeasure_map_mul_prod_withDensity (hIJ : I.IsComplement J) (hI : I.
     [ν.IsHaarMeasure] [μ.IsHaarMeasure] :
     ((ν.prod (μ.withDensity fun m ↦ ((hI.adjointModulus m : ℝ≥0) : ℝ≥0∞)⁻¹)).map
       fun x ↦ (x.1 : AdelicPoints (𝓞 K) K P) * x.2).IsHaarMeasure := by
-  have hJI := hI.quotientPointsSubgroup_le_normalizer J 𝔸
-  simp_rw [← hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI hJI]
-  exact (hIJ.isComplement'_adelicPoints hI).isHaarMeasure_map_mul_prod_withDensity hJI ν μ
+  have := quotientPointsSubgroup_normal P I hI 𝔸
+  have h := (hIJ.isComplement'_adelicPoints hI).isHaarMeasure_map_mul_prod_withDensity
+    Subgroup.le_normalizer_of_normal ν μ
+  simp_rw [fun m : quotientPointsSubgroup P J 𝔸 ↦
+    hIJ.conjHaarChar_quotientPointsSubgroup_eq_adjointModulus hI
+      (Subgroup.inclusion Subgroup.le_normalizer_of_normal m) m.property,
+    Subgroup.coe_inclusion] at h
+  exact h
 
 end Measure
 
 /-! ### Levi decompositions -/
-
-/-- If `P = N ⋊ M` with `M` connected reductive, then the modular character of `P(𝔸_K)` is
-`p ↦ ‖det(Ad(p) | Lie N)‖`. -/
-theorem modularCharacter_eq_adjointModulus_of_reductive (hIJ : I.IsComplement J) (hI : I.IsNormal)
-    (hM : reductiveCommHopfAlgProperty K (.of K (P ⧸ J.toIdeal))) (p : AdelicPoints (𝓞 K) K P) :
-    modularCharacter p = hI.adjointModulus p := by
-  obtain ⟨⟨n, m⟩, rfl⟩ := (hIJ.isComplement'_adelicPoints hI).surjective p
-  rw [AdelicPoints.modularCharacter_eq_adjointModulus, hIJ.adelicPoints_adjointModulus_mul hI,
-    AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive hM, one_apply, mul_one]
 
 /-- **The modular character of a parabolic subgroup over the adeles.** Let `P = N ⋊ M` with `N`
 unipotent and `M` connected reductive. Then `Δ_P(n m) = ‖det(Ad(m) | Lie N)‖` for adelic points `n`
@@ -220,8 +218,9 @@ theorem isMulRightInvariant_map_mul_of_unipotent_of_reductive
   have := Measure.isMulRightInvariant_of_modularCharacter_eq_one μ
     (DFunLike.congr_fun
       (AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive hM))
+  have := quotientPointsSubgroup_normal P I hI 𝔸
   exact (hIJ.isComplement'_adelicPoints hI).isMulRightInvariant_map_mul
-    (hI.quotientPointsSubgroup_le_normalizer J 𝔸) ν μ
+    Subgroup.le_normalizer_of_normal ν μ
 
 end HopfIdeal.IsComplement
 

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AdjointDeterminant
+import TauCeti.Algebra.AlgebraicGroup.PseudoReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Determinant
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
@@ -43,8 +43,10 @@ of `P`.
 * `TauCeti.HopfIdeal.IsNormal.adelicPoints_adjointModulus_eq_mul`: multiplicativity along `P → L`.
 * `TauCeti.HopfIdeal.IsNormal.continuous_adjointModulus`,
   `TauCeti.HopfIdeal.IsNormal.adjointModulus_diagonal`: continuity, and triviality on `P(K)`.
-* `TauCeti.HopfIdeal.adjointModulus_unipotentRadicalDefiningIdeal_eq_adjointModulus`: for the
-  unipotent radical of a connected group `P` it is the modulus of `P`.
+* `TauCeti.HopfIdeal.IsNormal.adjointModulus_eq_adjointModulus_of_reductive`,
+  `TauCeti.HopfIdeal.adjointModulus_unipotentRadicalDefiningIdeal_eq_adjointModulus`: it is the
+  modulus of `P` if `P ⧸ N` is connected reductive, in particular for the unipotent radical of a
+  connected group `P`.
 
 ## References
 
@@ -103,6 +105,19 @@ theorem adelicPoints_adjointModulus_eq_mul (hI : I.IsNormal) (f : L ⟶ P)
     det_adjointRepresentation_eq_mul f
       (_root_.CommHopfAlgCat.Hom.derivationCompLieHom_surjective_of_injective f hf _) x
 
+/-- **The modulus is computed on the kernel of a reductive quotient.** Let `P` be an affine group of
+finite type over a number field with a quotient homomorphism onto a connected reductive group, and
+let `N` be the kernel. Then the homomorphisms `x ↦ ‖det(Ad(x) | Lie N)‖` and
+`x ↦ ‖det(Ad(x) | Lie P)‖` agree. So the former is the modular character of `P(𝔸_K)`, by
+`TauCeti.AdelicPoints.modularCharacter_eq_adjointModulus`. -/
+theorem adjointModulus_eq_adjointModulus_of_reductive (hI : I.IsNormal)
+    {L : FiniteTypeCommHopfAlgCat.{u, u} K} (hL : reductiveCommHopfAlgProperty K L)
+    (f : L.obj ⟶ P) (hf : Function.Injective f.hom) (hker : kernelHopfIdeal f = I) :
+    hI.adjointModulus = AdelicPoints.adjointModulus K P := by
+  ext1 x
+  rw [hI.adelicPoints_adjointModulus_eq_mul f hf hker,
+    AdelicPoints.adjointModulus_eq_one_of_reductive hL, one_apply, mul_one]
+
 /-- The modulus on a normal closed subgroup is continuous. -/
 @[fun_prop]
 theorem continuous_adjointModulus (hI : I.IsNormal) : Continuous hI.adjointModulus := by
@@ -134,11 +149,9 @@ theorem adjointModulus_unipotentRadicalDefiningIdeal_eq_adjointModulus
     (FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal P).adjointModulus =
       AdelicPoints.adjointModulus K P := by
   have := HopfAlgebra.smooth_of_charZero K P
-  ext1 x
-  rw [IsNormal.adjointModulus_eq_ideleNorm_detChar,
-    AdelicPoints.adjointModulus_eq_ideleNorm_detChar]
-  refine congrArg ideleNorm (Units.ext ?_)
-  simpa only [Representation.coe_detChar_apply] using
-    (FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_unipotentRadical P hP x).symm
+  have hR := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal P
+  exact hR.adjointModulus_eq_adjointModulus_of_reductive
+    (FiniteTypeCommHopfAlgCat.reductive_coinvariants_unipotentRadical P hP) (coinvariantsι hR)
+    (hopfSubalgebraι_injective hR.isHopfSubalgebra_coinvariants) (kernelHopfIdeal_coinvariantsι hR)
 
 end TauCeti.HopfIdeal

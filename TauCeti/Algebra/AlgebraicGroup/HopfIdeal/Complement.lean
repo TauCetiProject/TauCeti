@@ -228,16 +228,6 @@ theorem IsNormal.mem_centralizerPoints_of_le_conjugate (hI : I.IsNormal)
     (CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation
       (_root_.CommHopfAlgCat.of R H) A hc))
 
-/-- The points of a closed subgroup normalize the points of a normal closed subgroup. -/
-theorem IsNormal.quotientPointsSubgroup_le_normalizer (hI : I.IsNormal) (J : HopfIdeal R H)
-    (A : CommAlgCat.{w} R) :
-    CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) J A ≤
-      Subgroup.normalizer
-        (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I A :
-          Set (WithConv (H →ₐ[R] A))) :=
-  have := CommHopfAlgCat.quotientPointsSubgroup_normal (_root_.CommHopfAlgCat.of R H) I hI A
-  Subgroup.le_normalizer_of_normal
-
 /-- **The points of a group with a complemented subgroup.** Let `G` be flat, and let `N` be a closed
 subgroup of `G` that is cut out by the functions on `G` invariant under `N` and vanishing at the
 identity. Over a field every normal closed subgroup has this property
