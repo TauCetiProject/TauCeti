@@ -123,8 +123,8 @@ theorem infinite_setOf_forall_not_isRoot_map_eval {H : (MvPolynomial σ K)[X]}
     refine hle.antisymm' ?_
     rw [hfdeg, ← natDegree_map_eq_of_injective NumberField.RingOfIntegers.coe_injective, hmap]
     exact natDegree_C_mul_le _ _ |>.trans natDegree_map_le
-  obtain ⟨w, hw⟩ := exists_isRoot_map_of_isRoot_map_algebraMap (K := K) φ
-    (g := G.map (MvPolynomial.eval t)) (z := z) (by
+  obtain ⟨w, hw⟩ := (G.map (MvPolynomial.eval t)).exists_isRoot_map_of_isRoot_map_algebraMap
+    (K := K) φ (z := z) (by
       rwa [leadingCoeff, hGt, ← coeff_map, hred, coeff_map]) (by
       rw [hmap, IsRoot.def, eval_mul, hz.eq_zero, mul_zero])
   obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective w

@@ -86,8 +86,9 @@ theorem Monic.isInteger_aeval_div_iff {p : A[X]} (hp : p.Monic) (hdeg : 2 ≤ p.
 `O` to a field that does not kill the leading coefficient of `g ∈ O[X]`. If `g` has a root in `K`,
 then the image of `g` under `φ` has a root. -/
 theorem exists_isRoot_map_of_isRoot_map_algebraMap {O K k : Type*} [CommRing O]
-    [IsIntegrallyClosed O] [CommRing K] [Algebra O K] [IsFractionRing O K] [Field k] (φ : O →+* k)
-    {g : O[X]} (hg : φ g.leadingCoeff ≠ 0) {z : K} (hz : (g.map (algebraMap O K)).IsRoot z) :
+    [IsIntegrallyClosed O] [CommRing K] [Algebra O K] [IsFractionRing O K] [Field k]
+    (g : O[X]) (φ : O →+* k) (hg : φ g.leadingCoeff ≠ 0) {z : K}
+    (hz : (g.map (algebraMap O K)).IsRoot z) :
     ∃ w, (g.map φ).IsRoot w := by
   have hinj : Function.Injective (algebraMap O K) := IsFractionRing.injective O K
   rw [IsRoot.def, eval_map] at hz
