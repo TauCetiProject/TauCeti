@@ -240,6 +240,12 @@ theorem isValid_eq_true_iff (m n c : ℕ) :
     rw [Set.range_list_map] at hmem
     exact hmem
 
+/-- `TermCode.isValid` accepts the code of every term in `L.Term (Fin m ⊕ Fin n)`. -/
+@[simp]
+theorem isValid_encode {m n : ℕ} (t : L.Term (Fin m ⊕ Fin n)) :
+    TermCode.isValid L m n (encode t) = true :=
+  (isValid_eq_true_iff m n (encode t)).2 ⟨t, rfl⟩
+
 end Correctness
 
 section Computability

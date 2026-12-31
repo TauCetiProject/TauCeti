@@ -18,17 +18,20 @@ import TauCeti.ModelTheory.Syntax
 # Formula alphabet, `boundedCode`, `boundedDecode`, and formula constructors
 
 Mathlib's list encoding `FirstOrder.Language.BoundedFormula.listEncode` spells bounded formulas
-as Polish lists over the alphabet `FirstOrder.Language.FormulaAlphabet`. The natural-number code
-`FirstOrder.Language.BoundedFormula.boundedCode` is the code of that list; unlike
-`FirstOrder.Language.BoundedFormula.code`, it does not pair the list with the number of bound
-positions (the two are related by `code_eq_pair_boundedCode`). Because Mathlib's list decoder
+as Polish lists over the alphabet `FirstOrder.Language.FormulaAlphabet`, and
+`FirstOrder.Language.BoundedFormula.boundedCode` is the natural-number code of that list (both
+defined in `TauCeti.ModelTheory.Encoding.BoundedFormula`). Unlike
+`FirstOrder.Language.BoundedFormula.code`, `boundedCode` does not pair the list with the number of
+bound positions (the two are related by `code_eq_pair_boundedCode`). Because Mathlib's list decoder
 ignores trailing symbols, the exact decoder `FirstOrder.Language.boundedDecode` keeps a decoded
 formula only when re-encoding it reproduces the input code.
 
-This file also defines the primitive recursive formula constructors and shallow destructors on
-codes (`TauCeti.BoundedFormulaCode.mkEq`, `mkRel`, `tag`, and `args`) that do not depend on the
-Polish suffix parser, together with the correctness theorems for `mkBot`, `mkImp`, and `mkAll`
-(defined in `TauCeti.ModelTheory.Encoding.BoundedFormula`).
+This file develops the properties of `boundedCode` (`code_eq_pair_boundedCode`, injectivity, and
+relabelling), defines `FirstOrder.Language.boundedDecode`, and defines the primitive recursive
+formula constructors and shallow destructors on codes (`TauCeti.BoundedFormulaCode.mkEq`, `mkRel`,
+`tag`, and `args`) that do not depend on the Polish suffix parser, together with the correctness
+theorems for `mkBot`, `mkImp`, and `mkAll` (defined in
+`TauCeti.ModelTheory.Encoding.BoundedFormula`).
 
 ## References
 
@@ -44,23 +47,10 @@ open Encodable Denumerable
 
 namespace FirstOrder.Language
 
-/-- The symbol alphabet of Mathlib's list encoding of `L`-formulas with free variables in `α`: a
-term over `α ⊕ Fin k` for some `k`, a relation symbol, or a natural-number tag. -/
-abbrev FormulaAlphabet (L : Language.{u, v}) (α : Type w) :=
-  (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ l, L.Relations l) ⊕ ℕ)
-
 namespace BoundedFormula
 
 variable {L : Language.{u, v}} {α : Type w} {β : Type w'} {n : ℕ}
 variable [Encodable α] [Encodable (Σ l, L.Functions l)] [Encodable (Σ l, L.Relations l)]
-
-/-- The code of an `L`-formula with free variables in `α` and `n` bound positions: the
-natural-number code of Mathlib's list encoding `φ.listEncode`. -/
-def boundedCode (φ : L.BoundedFormula α n) : ℕ :=
-  encode (φ.listEncode : List (L.FormulaAlphabet α))
-
-theorem boundedCode_def (φ : L.BoundedFormula α n) :
-    φ.boundedCode = encode (φ.listEncode : List (L.FormulaAlphabet α)) := (rfl)
 
 /-- `φ.code` pairs the number of bound positions with `φ.boundedCode`. -/
 theorem code_eq_pair_boundedCode (φ : L.BoundedFormula α n) :
@@ -69,8 +59,11 @@ theorem code_eq_pair_boundedCode (φ : L.BoundedFormula α n) :
 
 /-- Bounded formulas, with any number of bound positions, are determined by `boundedCode`. -/
 theorem boundedCode_sigma_injective :
-    Function.Injective fun φ : Σ n, L.BoundedFormula α n => φ.2.boundedCode :=
-  fun _ _ h => listEncode_sigma_injective (encode_injective h)
+    Function.Injective fun φ : Σ n, L.BoundedFormula α n => φ.2.boundedCode := by
+  intro _ _ h
+  dsimp only at h
+  rw [boundedCode_def, boundedCode_def] at h
+  exact listEncode_sigma_injective (encode_injective h)
 
 /-- Bounded formulas with `n` bound positions are determined by `boundedCode`. -/
 theorem boundedCode_injective : Function.Injective (boundedCode : L.BoundedFormula α n → ℕ) :=

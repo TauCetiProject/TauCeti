@@ -34,6 +34,9 @@ these, following Mathlib's definitions.
 
 ## Main definitions and results
 
+* `FirstOrder.Language.FormulaAlphabet`: the symbol alphabet of Mathlib's list encoding of formulas.
+* `FirstOrder.Language.BoundedFormula.boundedCode`: the natural-number code of the list encoding
+  `φ.listEncode` (the second component of `φ.code` by `unpair_code_snd`).
 * `FirstOrder.Language.BoundedFormula.code`: the code of a bounded formula.
 * `FirstOrder.Language.BoundedFormula.code_sigma_injective`: the code is injective on bounded
   formulas with any number of bound variables.
@@ -297,6 +300,17 @@ theorem encode_inr_inl_letter (R : Σ n, L.Relations n) :
 
 end TauCeti.FormulaCode
 
+namespace FirstOrder.Language
+
+universe u v w
+
+/-- The symbol alphabet of Mathlib's list encoding of `L`-formulas with free variables in `α`: a
+term over `α ⊕ Fin k` for some `k`, a relation symbol, or a natural-number tag. -/
+abbrev FormulaAlphabet (L : Language.{u, v}) (α : Type w) :=
+  (Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ l, L.Relations l) ⊕ ℕ)
+
+end FirstOrder.Language
+
 namespace FirstOrder.Language.BoundedFormula
 
 open TauCeti
@@ -305,6 +319,14 @@ universe u v w
 
 variable {L : Language.{u, v}} {α : Type w} {n : ℕ}
 variable [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)]
+
+/-- The code of an `L`-formula with free variables in `α` and `n` bound positions: the
+natural-number code of Mathlib's list encoding `φ.listEncode`. -/
+def boundedCode (φ : L.BoundedFormula α n) : ℕ :=
+  encode (φ.listEncode : List (L.FormulaAlphabet α))
+
+theorem boundedCode_def (φ : L.BoundedFormula α n) :
+    φ.boundedCode = encode (φ.listEncode : List (L.FormulaAlphabet α)) := (rfl)
 
 /-- The code of a bounded formula with `n` bound variables: the natural-number code of the pair
 of `n` and Mathlib's list encoding of the formula. -/
@@ -318,11 +340,11 @@ theorem code_def (φ : L.BoundedFormula α n) : φ.code = encode (n, φ.listEnco
 theorem unpair_code_fst (φ : L.BoundedFormula α n) : φ.code.unpair.1 = n := by
   simp [code_def]
 
-/-- The second component of the code is the code of the list encoding. -/
+/-- The second component of the code is `φ.boundedCode`. -/
 @[simp]
 theorem unpair_code_snd (φ : L.BoundedFormula α n) :
-    φ.code.unpair.2 = encode φ.listEncode := by
-  simp [code_def]
+    φ.code.unpair.2 = φ.boundedCode := by
+  simp [code_def, boundedCode_def]
 
 /-- Bounded formulas, with any numbers of bound variables, are determined by their codes. -/
 theorem code_sigma_injective :

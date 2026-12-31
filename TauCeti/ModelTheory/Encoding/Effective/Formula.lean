@@ -17,11 +17,12 @@ import TauCeti.Logic.Equiv.List
 /-!
 # Effective syntax, validity, and decoding of first-order formulas
 
-Building on `TauCeti.ModelTheory.Encoding.Effective.Basic` (which defines
-`FirstOrder.Language.FormulaAlphabet`, `FirstOrder.Language.BoundedFormula.boundedCode`,
-`FirstOrder.Language.boundedDecode`, and the primitive recursive constructors and shallow
-destructors `mkEq`, `mkRel`, `tag`, `args`, and proves correctness of `mkBot`, `mkImp`, `mkAll`
-defined in `TauCeti.ModelTheory.Encoding.BoundedFormula`) and `TauCeti.TermCode`
+Building on `TauCeti.ModelTheory.Encoding.Effective.Basic` (which develops
+`FirstOrder.Language.BoundedFormula.boundedCode`, defines `FirstOrder.Language.boundedDecode`,
+the primitive recursive constructors and shallow destructors `mkEq`, `mkRel`, `tag`, `args`, and
+proves correctness of `mkBot`, `mkImp`, `mkAll`, with `FirstOrder.Language.FormulaAlphabet`,
+`boundedCode`, `mkBot`, `mkImp`, and `mkAll` defined in
+`TauCeti.ModelTheory.Encoding.BoundedFormula`) and `TauCeti.TermCode`
 (from `TauCeti.ModelTheory.Encoding.Effective.Term`), when the function and relation symbols carry
 `Primcodable` structures whose arity maps `Sigma.fst` are computable, this file constructs the
 computable Polish suffix parser and the remaining operations on formula codes
@@ -636,6 +637,13 @@ theorem isValid_eq_true_iff (m n c : ℕ) :
     refine ⟨hmem, ?_⟩
     simpa [parseList, parseTable_nil] using parseList_append_boundedFormula φ []
 
+/-- `BoundedFormulaCode.isValid` accepts `φ.boundedCode` for every
+`φ : L.BoundedFormula (Fin m) n`. -/
+@[simp]
+theorem isValid_boundedCode {m n : ℕ} (φ : L.BoundedFormula (Fin m) n) :
+    BoundedFormulaCode.isValid L m n φ.boundedCode = true :=
+  (isValid_eq_true_iff m n φ.boundedCode).2 ⟨φ, rfl⟩
+
 /-- Applying `boundedCode` to `L.boundedDecode (Fin m) n c` returns `some c` exactly on valid
 formula codes, and `none` otherwise. -/
 theorem map_boundedCode_boundedDecode (m n c : ℕ) :
@@ -1119,9 +1127,8 @@ example :
       TermCode.tag (encode sx0) = 1 ∧
       TermCode.head (encode sx0) = encode (⟨1, UnaryFunc.s⟩ : Σ l, unaryLang.Functions l) ∧
       TermCode.args unaryLang (encode sx0) = [encode x0] := by
-  refine ⟨boundedDecode_boundedCode _, ?_, TermCode.tag_encode_func _ _,
+  refine ⟨boundedDecode_boundedCode _, TermCode.isValid_encode _, TermCode.tag_encode_func _ _,
     TermCode.head_encode_func _ _, ?_⟩
-  · exact (TermCode.isValid_eq_true_iff _ _ _).2 ⟨_, rfl⟩
-  · simp
+  simp
 
 end Checks

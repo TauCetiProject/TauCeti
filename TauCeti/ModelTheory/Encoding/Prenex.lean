@@ -414,7 +414,7 @@ theorem code_toPrenex {n : ℕ} (φ : L.BoundedFormula α n) :
     φ.toPrenex.code = FormulaCode.toPrenex L α φ.code := by
   have h := popFormula_reduceTop_run φ []
   rw [List.append_nil] at h
-  rw [FormulaCode.toPrenex, unpair_code_snd, ofNat_encode_list, h]
+  rw [FormulaCode.toPrenex, unpair_code_snd, boundedCode_def, ofNat_encode_list, h]
   exact (isPrenexWith_toPrenex φ).code_eq
 
 /-! ### Checks
