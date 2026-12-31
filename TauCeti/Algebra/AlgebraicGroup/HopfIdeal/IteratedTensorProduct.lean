@@ -134,6 +134,15 @@ theorem mkQuotient_comp_quotientPiIso_hom (I : ∀ i, HopfIdeal R (H i)) :
       iteratedTensorProductMap.{u, w} R fun i ↦ mkQuotient (H i) (I i) :=
   Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom _ _ _
 
+/-- The product of the quotient maps, followed by the inverse of the identification of the
+coordinate algebra of a product of closed subgroups, is the quotient map of the product. -/
+@[reassoc (attr := simp)]
+theorem iteratedTensorProductMap_mkQuotient_comp_quotientPiIso_inv
+    (I : ∀ i, HopfIdeal R (H i)) :
+    (iteratedTensorProductMap.{u, w} R fun i ↦ mkQuotient (H i) (I i)) ≫ (quotientPiIso I).inv =
+      mkQuotient (iteratedTensorProduct.{u, w} R H) (pi.{u, w} I) :=
+  Hom.comp_quotientIsoOfKerOfSurjectiveEq_inv _ _ _
+
 /-- A product of smooth closed subgroups is smooth. -/
 theorem smooth_quotient_pi {I : ∀ i, HopfIdeal R (H i)}
     (hI : ∀ i, Algebra.Smooth R (quotient (H i) (I i))) :
@@ -185,7 +194,9 @@ theorem pi_injective :
 /-! ### Points -/
 
 /-- **Points of a product of closed subgroups**: a point of the product lies in it exactly when each
-component lies in the closed subgroup of the factor. -/
+component lies in the closed subgroup of the factor. The rule fires before the membership in the
+group of points is unfolded. -/
+@[simp↓]
 theorem mem_quotientPointsSubgroup_pi_iff (I : ∀ i, HopfIdeal R (H i)) (A : CommAlgCat.{v} R)
     (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct.{u, w} R H) A) :
     p ∈ quotientPointsSubgroup _ (pi.{u, w} I) A ↔
@@ -199,7 +210,9 @@ theorem mem_quotientPointsSubgroup_pi_iff (I : ∀ i, HopfIdeal R (H i)) (A : Co
 /-! ### The Lie algebra -/
 
 /-- **The Lie algebra of a product of closed subgroups**: a tangent vector is tangent to it exactly
-when each component is tangent to the closed subgroup of the factor. -/
+when each component is tangent to the closed subgroup of the factor. The rule fires before the
+membership in the Lie algebra is unfolded. -/
+@[simp↓]
 theorem mem_lieSubalgebra_pi_iff (I : ∀ i, HopfIdeal R (H i)) {B : Type*} [CommRing B] [Algebra R B]
     (d : Derivation R (iteratedTensorProduct.{u, w} R H)
       (Bialgebra.CounitAlgebra R (iteratedTensorProduct.{u, w} R H) B)) :
@@ -211,8 +224,9 @@ theorem mem_lieSubalgebra_pi_iff (I : ∀ i, HopfIdeal R (H i)) {B : Type*} [Com
     derivationCompLieHom_apply]
 
 /-- A tangent vector to the factor `i` is tangent to a product of closed subgroups exactly when it
-is tangent to the closed subgroup of this factor. -/
-@[simp↓]
+is tangent to the closed subgroup of this factor. The rule has priority over the general
+`mem_lieSubalgebra_pi_iff`. -/
+@[simp↓ high]
 theorem derivationComp_projectFactor_mem_lieSubalgebra_pi_iff (I : ∀ i, HopfIdeal R (H i))
     {B : Type*} [CommRing B] [Algebra R B] {i : ι}
     {d : Derivation R (H i) (Bialgebra.CounitAlgebra R (H i) B)} :
