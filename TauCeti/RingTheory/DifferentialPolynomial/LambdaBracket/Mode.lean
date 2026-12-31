@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLauren
 public import TauCeti.RingTheory.Poisson.LaurentCoordinateAlgebra
 import TauCeti.Algebra.BigOperators.Finsupp.Basic
 import TauCeti.RingTheory.Derivation.Basic
-import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Topology
 
 /-!
@@ -326,10 +325,6 @@ private theorem universalBidifferential_comp (m n : ℤ) (a b c : DifferentialPo
   have hD (r : ℕ) (f : k⸨X⸩) : (derivative ι k)^[r] (ofLaurentSeries ι k f) =
       ofLaurentSeries ι k ((LaurentSeries.derivative k)^[r] f) :=
     (Function.Semiconj.iterate_right (f := ofLaurentSeries ι k) (fun f ↦ by simp) r f).symm
-  have hL (r : ℕ) (x y : ℱ) : (derivative ι k)^[r] (x * y) = ∑ q ∈ antidiagonal r,
-      r.choose q.1 • ((derivative ι k)^[q.1] x * (derivative ι k)^[q.2] y) := by
-    simpa [pow_apply_eq_iterate] using
-      Module.End.pow_apply_mul_of_leibniz (derivative ι k).leibniz_toLinearMap r x y
   refine CompletedLaurentSeries.ext fun l ↦ ?_
   have hab : ρ (mode m a) (mode n b) = (lambdaBracket H a b).toFinsupp.sum fun i g ↦
       coeff (-1) (ofLaurentSeries ι k ((LaurentSeries.derivative k)^[i] (single m 1) * single n 1) *
@@ -345,7 +340,7 @@ private theorem universalBidifferential_comp (m n : ℤ) (a b c : DifferentialPo
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [universalOperator_smul_eq_sum, Finsupp.sum, map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_mul (ofLaurentSeries ι k), ← hD, hL, Finset.mul_sum, map_sum]
+  rw [map_mul (ofLaurentSeries ι k), ← hD, Derivation.iterate_apply_mul, Finset.mul_sum, map_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [universalBidifferential_single, ← Function.iterate_add_apply, add_comm q.1, map_nsmul,
     mul_smul_comm, smul_mul_assoc]

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Invariance
-public import TauCeti.LinearAlgebra.TensorProduct.SliceProjection
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Topology.Algebra.Ring.Ideal
 
@@ -185,10 +184,9 @@ def extendSlice : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgeb
   pullback (fun N ↦ t.normalFormCoordinates (relativeLaurentSeriesDerivation K _) p
       (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f (genericConnection c hκb N)))
     (fun _ ↦ exists_isPoleBound _) fun N j ↦ by
-      rw [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
-          (relativeLaurentSeriesDerivation_mapAlgHom _)
-          (Submodule.sliceProjection_sub_mem _ _ _)) j,
-        ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_sliceProjection,
+      rw [← HahnSeries.mapAlgHom_apply, ← congrFun
+          (t.normalFormCoordinates_sliceProjection_rTensor p _
+            (relativeLaurentSeriesDerivation_mapAlgHom _) _) j,
         rTensor_genericConnection hκb _ (A := genericConnection c hκb N)]
       simp [connectionCoordinates_genericConnection]
 
@@ -208,9 +206,9 @@ theorem evalConnection_extendSlice_eq_eval_sliceProjection (a : S⸨X⸩ ⊗[K] 
         (exists_isPoleBound _) u := by
   obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates c κ a
   rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ _ hN]
-  simp only [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
-      (relativeLaurentSeriesDerivation_mapAlgHom _) (Submodule.sliceProjection_sub_mem _ _ _)) _,
-    ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_sliceProjection,
+  simp only [← HahnSeries.mapAlgHom_apply, ← congrFun
+      (t.normalFormCoordinates_sliceProjection_rTensor p _
+        (relativeLaurentSeriesDerivation_mapAlgHom _) _) _,
     rTensor_genericConnection hκb _ (map_stageEval_genericTuple hN)]
 
 /-- **The values of the invariant extension**: at a connection `d + a dt` over a commutative

@@ -46,8 +46,9 @@ basis, and does not use a Lie bracket.
 * `TauCeti.CurrentAlgebra.isModeBracket_affinePoisson`: the affine Poisson bracket is the mode
   bracket of the affine λ-bracket. The formulas for the brackets of modes follow, for example
   `TauCeti.DifferentialPolynomial.IsModeBracket.mode_mode`.
-* `TauCeti.CurrentAlgebra.rTensor_polynomialConnection`: every connection is a specialization of the
-  universal connection.
+* `TauCeti.CurrentAlgebra.rTensor_polynomialConnection`,
+  `TauCeti.CurrentAlgebra.eq_lift_baseChange_rTensor_polynomialConnection`: every connection is a
+  specialization of the universal connection, in a unique way.
 
 ## References
 
@@ -118,6 +119,25 @@ theorem polynomialConnection_def : polynomialConnection c hκb =
     ∑ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i) :=
   (rfl)
 
+/-- The coordinates of the image of the universal connection under a homomorphism are the images of
+the indeterminates. -/
+@[simp]
+theorem baseChange_rTensor_polynomialConnection {B : Type*} [CommSemiring B] [Algebra k B]
+    (φ : DifferentialPolynomial k ι →ₐ[k] B) (i : ι) :
+    LinearMap.BilinForm.baseChange B κ (φ.toLinearMap.rTensor V (polynomialConnection c hκb))
+      (1 ⊗ₜ c i) = φ (X (i, 0)) := by
+  classical
+  have h (j : ι) : κ ((LinearEquiv.ofBijective κ hκb).symm (c.coord j)) = c.coord j :=
+    (LinearEquiv.ofBijective κ hκb).apply_symm_apply _
+  simp [polynomialConnection, LinearMap.BilinForm.baseChange_tmul, h, Finsupp.single_apply]
+
+/-- The coordinates of the universal connection are the indeterminates. -/
+@[simp]
+theorem baseChange_polynomialConnection (i : ι) :
+    LinearMap.BilinForm.baseChange (DifferentialPolynomial k ι) κ (polynomialConnection c hκb)
+      (1 ⊗ₜ c i) = X (i, 0) := by
+  simpa using baseChange_rTensor_polynomialConnection c hκb (AlgHom.id k _) i
+
 /-- **Every connection is a specialization of the universal one.** Let `B` be a commutative
 `k`-algebra with a derivation `D`, and `A` a connection with coefficients in `B`. The substitution
 of the coordinates `κ(A, c i)` for the indeterminates `y_i` carries the universal connection
@@ -141,6 +161,16 @@ theorem rTensor_polynomialConnection {B : Type*} [CommSemiring B] [Algebra k B]
         LinearEquiv.ofBijective_apply]
     simp only [LinearMap.BilinForm.baseChange_tmul, mul_one, TensorProduct.smul_tmul,
       ← TensorProduct.tmul_sum, hx]
+
+/-- **The specialization is unique**: a homomorphism `φ` of differential algebras out of the
+differential polynomials is the substitution of the coordinates of the connection to which it
+carries the universal one. -/
+theorem eq_lift_baseChange_rTensor_polynomialConnection {B : Type*} [CommSemiring B] [Algebra k B]
+    {D : Derivation k B B} {φ : DifferentialPolynomial k ι →ₐ[k] B}
+    (hφ : ∀ P, φ (deriv k ι P) = D (φ P)) :
+    φ = DifferentialPolynomial.lift D fun i ↦ LinearMap.BilinForm.baseChange B κ
+      (φ.toLinearMap.rTensor V (polynomialConnection c hκb)) (1 ⊗ₜ c i) :=
+  eq_lift hφ fun i ↦ (baseChange_rTensor_polynomialConnection c hκb φ i).symm
 
 end Semiring
 

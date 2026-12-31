@@ -62,6 +62,8 @@ Kac.
 * `TauCeti.DifferentialPolynomial.eq_lambdaBracket_iff`: the bracket is determined by these rules.
 * `TauCeti.DifferentialPolynomial.formalAdjoint_lambdaBracket`: skew-symmetry of the bracket follows
   from skew-symmetry on the indeterminates.
+* `TauCeti.DifferentialPolynomial.map_lambdaBracket_eq_map_lambdaBracket`: images of λ-brackets
+  under homomorphisms of differential rings can be compared on the indeterminates.
 * `TauCeti.DifferentialPolynomial.map_lambdaBracket`: a homomorphism of differential rings
   preserves brackets if it does so on the indeterminates.
 * `TauCeti.DifferentialPolynomial.lambdaBracket_eq_map_of_leftInverse`: a formula for the brackets
@@ -232,6 +234,35 @@ theorem formalAdjoint_lambdaBracket (hH : ∀ i j, formalAdjoint (H i j) = -H j 
 
 variable {K κ : Type*} [CommRing K]
 
+/-- **Comparison of λ-brackets.** Let `ψ`, `φ` and `θ` be homomorphisms of differential rings with
+`φ ∘ ψ = θ`. If the image under `θ` of the λ-bracket of `a` and `b` is the image under `φ` of the
+λ-bracket of `ψ a` and `ψ b` for the indeterminates `a` and `b`, then this holds for all
+differential polynomials. The homomorphisms need not be linear over the constants, nor map constants
+to constants. -/
+theorem map_lambdaBracket_eq_map_lambdaBracket {K' κ' : Type*} [CommRing K']
+    {G : Matrix κ κ (deriv K κ).OperatorRing}
+    {ψ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
+    {φ : DifferentialPolynomial K κ →+* DifferentialPolynomial K' κ'}
+    {θ : DifferentialPolynomial k ι →+* DifferentialPolynomial K' κ'}
+    (hψ : ∀ a, ψ (deriv k ι a) = deriv K κ (ψ a)) (hφ : ∀ a, φ (deriv K κ a) = deriv K' κ' (φ a))
+    (hθ : ∀ a, θ (deriv k ι a) = deriv K' κ' (θ a)) (h : ∀ a, φ (ψ a) = θ a)
+    (hH : ∀ i j, map θ hθ (H i j) = map φ hφ (lambdaBracket G (ψ (X (i, 0))) (ψ (X (j, 0)))))
+    (a b : DifferentialPolynomial k ι) :
+    map θ hθ (lambdaBracket H a b) = map φ hφ (lambdaBracket G (ψ a) (ψ b)) := by
+  have hC (r : k) : deriv K κ (ψ (C r)) = 0 := by rw [← hψ]; simp
+  induction a using induction_on_deriv with
+  | C r => simp [lambdaBracket_eq_zero_left G (hC r)]
+  | X i =>
+    induction b using induction_on_deriv with
+    | C r => simp [lambdaBracket_eq_zero_right G _ (hC r)]
+    | X j => simp [hH]
+    | add b c hb hc => simp [hb, hc]
+    | mul b c hb hc => simp [smul_eq_C_mul, hb, hc, h]
+    | deriv b hb => simp [hψ, hb]
+  | add a c ha hc => simp [ha, hc]
+  | mul a c ha hc => simp [ha, hc, h]
+  | deriv a ha => simp [hψ, ha]
+
 /-- **Homomorphisms of λ-brackets.** A homomorphism of rings which commutes with translation
 preserves the λ-brackets if it preserves the brackets of the indeterminates. It need not be linear
 over the constants, nor map constants to constants. -/
@@ -241,19 +272,8 @@ theorem map_lambdaBracket {H' : Matrix κ κ (deriv K κ).OperatorRing}
     (hH : ∀ i j, map φ hφ (H i j) = lambdaBracket H' (φ (X (i, 0))) (φ (X (j, 0))))
     (a b : DifferentialPolynomial k ι) :
     map φ hφ (lambdaBracket H a b) = lambdaBracket H' (φ a) (φ b) := by
-  have hC (r : k) : deriv K κ (φ (C r)) = 0 := by rw [← hφ]; simp
-  induction a using induction_on_deriv with
-  | C r => simp [lambdaBracket_eq_zero_left H' (hC r)]
-  | X i =>
-    induction b using induction_on_deriv with
-    | C r => simp [lambdaBracket_eq_zero_right H' _ (hC r)]
-    | X j => simp [hH]
-    | add b c hb hc => simp [hb, hc]
-    | mul b c hb hc => simp [smul_eq_C_mul, hb, hc]
-    | deriv b hb => simp [hφ, hb]
-  | add a c ha hc => simp [ha, hc]
-  | mul a c ha hc => simp [ha, hc]
-  | deriv a ha => simp [hφ, ha]
+  simpa using map_lambdaBracket_eq_map_lambdaBracket (φ := RingHom.id _) hφ (fun _ ↦ rfl) hφ
+    (fun _ ↦ rfl) (by simpa using hH) a b
 
 /-- **λ-brackets and differential retractions.** Let `ψ` be a homomorphism of differential rings
 with a left inverse `φ`. If the λ-bracket of `G` is computed on the indeterminates by applying `φ`
@@ -267,19 +287,8 @@ theorem lambdaBracket_eq_map_of_leftInverse {G : Matrix κ κ (deriv K κ).Opera
     (hG : ∀ i j, G i j = map φ hφ (lambdaBracket H (ψ (X (i, 0))) (ψ (X (j, 0)))))
     (a b : DifferentialPolynomial K κ) :
     lambdaBracket G a b = map φ hφ (lambdaBracket H (ψ a) (ψ b)) := by
-  have hC (r : K) : deriv k ι (ψ (C r)) = 0 := by rw [← hψ]; simp
-  induction a using induction_on_deriv with
-  | C r => simp [lambdaBracket_eq_zero_left H (hC r)]
-  | X i =>
-    induction b using induction_on_deriv with
-    | C r => simp [lambdaBracket_eq_zero_right H _ (hC r)]
-    | X j => simp [hG]
-    | add b c hb hc => simp [hb, hc]
-    | mul b c hb hc => simp [smul_eq_C_mul, hb, hc, hφψ _]
-    | deriv b hb => simp [hψ, hb]
-  | add a c ha hc => simp [ha, hc]
-  | mul a c ha hc => simp [ha, hc, hφψ _]
-  | deriv a ha => simp [hψ, ha]
+  simpa using map_lambdaBracket_eq_map_lambdaBracket (θ := RingHom.id _) hψ hφ (fun _ ↦ rfl) hφψ
+    (by simpa using hG) a b
 
 /-- The λ-bracket commutes with a change of the ring of constants. -/
 theorem map_lambdaBracket_map (ψ : k →+* K) (a b : DifferentialPolynomial k ι) :

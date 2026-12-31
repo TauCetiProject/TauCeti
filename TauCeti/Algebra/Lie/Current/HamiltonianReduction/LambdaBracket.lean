@@ -136,6 +136,13 @@ theorem restrictSlicePolynomial_deriv (P : DifferentialPolynomial K ι) :
       deriv K ν (restrictSlicePolynomial c κ f p P) :=
   lift_deriv ..
 
+/-- Restriction to the slice commutes with the iterates of translation. -/
+@[simp]
+theorem restrictSlicePolynomial_iterate_deriv (n : ℕ) (P : DifferentialPolynomial K ι) :
+    restrictSlicePolynomial c κ f p ((deriv K ι)^[n] P) =
+      (deriv K ν)^[n] (restrictSlicePolynomial c κ f p P) :=
+  Function.Semiconj.iterate_right (restrictSlicePolynomial_deriv c κ f p) n P
+
 /-- **Restriction to the slice of differential operators** which have differential polynomials as
 coefficients: the coefficients are restricted. The values of λ-brackets are such operators. -/
 def restrictSliceOperator : (deriv K ι).OperatorRing →+* (deriv K ν).OperatorRing :=
@@ -252,12 +259,10 @@ theorem extendSlice_mode (m : ℤ) (P : DifferentialPolynomial K ν) :
   refine map_mode (extendSlicePolynomial_deriv c hκb t p) (continuous_extendSlice c hκb t p)
     (fun j m ↦ ext_of_forall_evalConnection_eq c hκb fun A ↦ ?_) m P
   -- Specialize the universal connection to `A`; normal forms are natural.
-  have h := t.normalFormCoordinates_map p
+  have h := t.normalFormCoordinates_sliceProjection_rTensor p
     (lift (relativeLaurentSeriesDerivation K K) (connectionCoordinates c κ A))
-    (fun b ↦ (lift_deriv _ _ b).symm)
-    (Submodule.sliceProjection_sub_mem _ f (polynomialConnection c hκb))
-  rw [ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_sliceProjection,
-    rTensor_lift_connectionCoordinates_polynomialConnection] at h
+    (fun b ↦ (lift_deriv _ _ b).symm) (polynomialConnection c hκb)
+  rw [rTensor_lift_connectionCoordinates_polynomialConnection] at h
   rw [evalConnection_extendSlice_eq_eval_sliceProjection, eval_coord,
     evalConnection_eq_eval c κ rfl (exists_isPoleBound_connectionCoordinates c κ A), eval_mode,
     extendSlicePolynomial_X, Function.iterate_zero_apply, h]
@@ -269,6 +274,16 @@ theorem restrictSlicePolynomial_extendSlicePolynomial (P : DifferentialPolynomia
   refine universalValue_injective K ν (CompletedLaurentSeries.ext fun j ↦ ?_)
   rw [coeff_universalValue, coeff_universalValue, ← restrictSlice_mode, ← extendSlice_mode,
     restrictSlice_extendSlice]
+
+/-- The differential polynomial `Q_j` which extends the coordinate `q_j` restricts to `q_j` on the
+slice. -/
+@[simp]
+theorem restrictSlicePolynomial_normalFormCoordinates (j : ν) :
+    restrictSlicePolynomial c κ f (fun j ↦ (p j : 𝔤)) (t.normalFormCoordinates (deriv K ι) p
+      (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f
+        (polynomialConnection c hκb)) j) = X (j, 0) := by
+  simpa only [extendSlicePolynomial_X, Function.iterate_zero_apply] using
+    restrictSlicePolynomial_extendSlicePolynomial c hκb t p (X (j, 0))
 
 /-! ### The λ-bracket -/
 
