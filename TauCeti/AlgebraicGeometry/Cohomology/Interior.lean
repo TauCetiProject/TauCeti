@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Restriction
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Pullback
 public import TauCeti.LinearAlgebra.Submodule.CompatibleMaps
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Comp
@@ -105,7 +104,8 @@ section Boundary
 
 variable [Mono (I.tensorSheafι E)]
 
-/-- An interior class is exactly a class whose restriction to the boundary vanishes. -/
+/-- If `E ⊗ I ⟶ E` is monic, a class is interior exactly when its restriction to the
+boundary vanishes. -/
 theorem mem_interiorCohomology_iff_cohomologyPullback_eq_zero (x : Cohomology E n) :
     x ∈ I.interiorCohomology R E n ↔ I.subschemeι.cohomologyPullback E n x = 0 := by
   have : Mono (I.subschemeι.ker.tensorSheafι E) := by rw [ker_subschemeι]; infer_instance
@@ -114,7 +114,8 @@ theorem mem_interiorCohomology_iff_cohomologyPullback_eq_zero (x : Cohomology E 
   simp only [mem_interiorCohomology_iff, coe_cohomologyMapBaseLinear]
   exact (h x).symm
 
-/-- Interior cohomology is the kernel of base-linear restriction to the boundary. -/
+/-- If `E ⊗ I ⟶ E` is monic, interior cohomology is the kernel of base-linear restriction
+to the boundary. -/
 theorem interiorCohomology_eq_ker [I.subscheme.Over (Spec (.of R))]
     [I.subschemeι.IsOver (Spec (.of R))] :
     I.interiorCohomology R E n =

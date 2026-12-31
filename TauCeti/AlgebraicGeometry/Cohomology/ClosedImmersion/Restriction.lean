@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Leray
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Restriction
 import TauCeti.Algebra.Exact.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ClosedImmersion
 
@@ -33,44 +33,31 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {D X : Scheme.{u}} (i : D ⟶ X) [IsClosedImmersion i] (E : X.Modules)
+  [Mono (i.ker.tensorSheafι E)]
 
-/-- For a closed immersion the cohomology comparison for direct image can be chosen
-to carry the map of the adjunction unit to pullback. -/
-theorem exists_cohomologyPushforwardEquiv_comp_unit (n : ℕ) :
-    ∃ e : Cohomology ((pushforward i).obj ((Modules.pullback i).obj E)) n ≃+
-        Cohomology ((Modules.pullback i).obj E) n,
-      ⇑(i.cohomologyPullback E n) =
-        e ∘ cohomologyMap ((pullbackPushforwardAdjunction i).unit.app E) n := by
-  refine ⟨AddEquiv.ofBijective _ (i.lerayEdge_bijective_of_isZero_higherDirectImage
-    ((Modules.pullback i).obj E) (n := n) fun q _ ↦
-      i.isZero_higherDirectImage_succ_of_isClosedImmersion _ q), ?_⟩
-  funext x
-  have h := i.cohomologyMap_homEquiv_symm_cohomologyPullback
-    (M := E) (N := (Modules.pullback i).obj E)
-    ((pullbackPushforwardAdjunction i).unit.app E) n x
-  rw [(pullbackPushforwardAdjunction i).homEquiv_symm_unit E, cohomologyMap_id,
-    AddMonoidHom.id_apply] at h
-  exact h
-
-variable [Mono (i.ker.tensorSheafι E)]
-
-/-- A class restricts to zero on a closed subscheme exactly when it lifts to cohomology
-with coefficients twisted by the defining ideal. -/
+/-- If `E ⊗ I ⟶ E` is monic for the defining ideal `I` of a closed subscheme, a class
+restricts to zero there exactly when it lifts to cohomology with coefficients in `E ⊗ I`. -/
 theorem exact_cohomologyMap_tensorSheafι_cohomologyPullback (n : ℕ) :
     Function.Exact (cohomologyMap (i.ker.tensorSheafι E) n) (i.cohomologyPullback E n) := by
-  obtain ⟨e, he⟩ := i.exists_cohomologyPushforwardEquiv_comp_unit E n
-  rw [he]
+  have he := i.lerayEdge_bijective_of_isZero_higherDirectImage
+    ((Modules.pullback i).obj E) (n := n) fun q _ ↦
+      i.isZero_higherDirectImage_succ_of_isClosedImmersion _ q
+  rw [funext (i.cohomologyPullback_eq_lerayEdge_cohomologyMap_unit E n)]
   exact (exact_cohomologyMap_cohomologyMap (i.shortExact_tensorKerSequence E) n).comp_injective
-    e e.injective (map_zero e)
+    _ he.injective (map_zero _)
 
-/-- Uniqueness of lifts through the ideal twist in degree `n + 1` is equivalent to
-surjectivity of restriction in degree `n`. -/
-theorem injective_cohomologyMap_tensorSheafι_succ_iff (n : ℕ) :
+/-- If `E ⊗ I ⟶ E` is monic for the defining ideal `I` of a closed subscheme, lifts through
+the ideal twist in degree `n + 1` are unique exactly when restriction to the subscheme
+in degree `n` is surjective. -/
+theorem cohomologyMap_tensorSheafι_succ_injective_iff (n : ℕ) :
     Function.Injective (cohomologyMap (i.ker.tensorSheafι E) (n + 1)) ↔
       Function.Surjective (i.cohomologyPullback E n) := by
-  obtain ⟨e, he⟩ := i.exists_cohomologyPushforwardEquiv_comp_unit E n
+  have he := i.lerayEdge_bijective_of_isZero_higherDirectImage
+    ((Modules.pullback i).obj E) (n := n) fun q _ ↦
+      i.isZero_higherDirectImage_succ_of_isClosedImmersion _ q
+  rw [funext (i.cohomologyPullback_eq_lerayEdge_cohomologyMap_unit E n)]
   have h := i.shortExact_tensorKerSequence E
-  rw [he, EquivLike.comp_surjective]
+  refine Iff.trans ?_ (Function.Surjective.of_comp_iff' he _).symm
   exact ((exact_cohomologyMap_cohomologyδ h n _ rfl).surjective_iff_injective
     (exact_cohomologyδ_cohomologyMap h n _ rfl)).symm
 
