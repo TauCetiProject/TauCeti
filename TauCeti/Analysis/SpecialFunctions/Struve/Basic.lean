@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
@@ -586,12 +587,10 @@ theorem struveL_eq_mul_struveH_I_mul (ν : ℂ) {z : ℂ} (harg : arg (I * z) = 
   have hIs0 : I * z / 2 ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero hz) two_ne_zero
   -- the principal logarithm turns by `iπ/2`
   have hlog : log (I * z / 2) = log (z / 2) + π / 2 * I := by
-    have h2 : ((2 : ℝ) : ℂ) = 2 := by norm_num
-    apply Complex.ext
-    · simp [log_re]
-    · rw [log_im, add_im, log_im, ← h2, arg_div_ofReal _ two_pos, arg_div_ofReal _ two_pos,
-        harg]
-      simp
+    rw [mul_div_assoc]
+    apply log_I_mul hs0
+    rw [← ofReal_ofNat, arg_div_ofReal _ two_pos]
+    linarith [arg_le_pi (I * z)]
   have hsq : -(I * z / 2) ^ 2 = (z / 2) ^ 2 := by
     rw [div_pow, div_pow, mul_pow, I_sq]
     ring

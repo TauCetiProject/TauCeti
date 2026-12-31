@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Equivalence.Functoriality
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Map
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.RestrictScalars
 -- A polygonal path is indexed by the supports. The wall fields compute here so that
@@ -20,11 +21,12 @@ Restricting scalars in every wall of a directed diagram `D` over a commutative `
 to a smaller `ℚ`-algebra `K` yields `D.restrictScalars K` for `H.restrictScalars K` with the
 same active walls at every cutoff (`active_restrictScalars`) and path products transported by
 the inverse finite scalar-tower comparison (`levelPathProduct_restrictScalars`). Hence scalar
-restriction preserves and reflects consistency, transport equivalence and outgoing completions.
+restriction preserves and reflects consistency, equivalence, transport equivalence and outgoing
+completions.
 
 Composing with `DirectedDiagram.map` and `ofRestrictScalars` yields cross-ring coefficient
-changes (`mapRestrictScalars`), preserving consistency, transport equivalence and outgoing
-completions even when projected labels vanish and for noncommuting successive crossings.
+changes (`mapRestrictScalars`), preserving consistency, equivalence, transport equivalence and
+outgoing completions even when projected labels vanish and for noncommuting successive crossings.
 
 For the wall-crossing formalism see Kontsevich and Soibelman,
 [arXiv:1303.3253v2](https://arxiv.org/abs/1303.3253v2), §2.1.
@@ -149,6 +151,7 @@ theorem levelPathProduct_restrictScalars_eq (k : ℕ)
 variable {D}
 
 /-- Restriction of scalars preserves and reflects consistency at every order. -/
+@[simp]
 theorem isLevelConsistent_restrictScalars_iff {k : ℕ} :
     (D.restrictScalars K).IsLevelConsistent k ↔ D.IsLevelConsistent k := by
   rw [isLevelConsistent_iff, isLevelConsistent_iff]
@@ -159,31 +162,47 @@ theorem isLevelConsistent_restrictScalars_iff {k : ℕ} :
   · rw [levelPathProduct_restrictScalars_eq, levelPathProduct_restrictScalars_eq, hD]
 
 /-- Restriction of scalars preserves and reflects consistency. -/
+@[simp]
 theorem isConsistent_restrictScalars_iff : (D.restrictScalars K).IsConsistent ↔ D.IsConsistent :=
   (isConsistent_iff _).trans <| (forall_congr' fun _ => isLevelConsistent_restrictScalars_iff).trans
     (isConsistent_iff _).symm
 
+/-- Restriction of scalars preserves and reflects order-`k` equivalence. -/
+@[simp]
+theorem levelEquivalent_restrictScalars_iff {κ : Type*} {E : DirectedDiagram (d := d) h H κ}
+    {k : ℕ} :
+    (D.restrictScalars K).LevelEquivalent (E.restrictScalars K) k ↔ D.LevelEquivalent E k := by
+  rw [levelEquivalent_iff, levelEquivalent_iff]
+  refine ⟨fun hDE _ _ _ _ p q hpq => ?_, fun hDE _ _ _ _ p q hpq => ?_⟩
+  · apply (d.truncatedBCHRestrictScalarsTransEquiv (R := ℚ) (T := K) ℒ k).symm.injective
+    rw [← levelPathProduct_restrictScalars, ← levelPathProduct_restrictScalars]
+    exact hDE _ _ (by simpa [Function.comp_def] using hpq)
+  · rw [levelPathProduct_restrictScalars_eq, levelPathProduct_restrictScalars_eq]
+    exact congrArg _ (hDE _ _ (by simpa [Function.comp_def] using hpq))
+
+/-- Restriction of scalars preserves and reflects equivalence. -/
+@[simp]
+theorem equivalent_restrictScalars_iff {κ : Type*} {E : DirectedDiagram (d := d) h H κ} :
+    (D.restrictScalars K).Equivalent (E.restrictScalars K) ↔ D.Equivalent E := by
+  simp only [equivalent_iff, levelEquivalent_restrictScalars_iff]
+
 /-- Restriction of scalars preserves and reflects finite-order transport equivalence. -/
+@[simp]
 theorem levelTransportEquiv_restrictScalars_iff {κ : Type*} {E : DirectedDiagram (d := d) h H κ}
     {k : ℕ} :
     (D.restrictScalars K).LevelTransportEquiv (E.restrictScalars K) k ↔
       D.LevelTransportEquiv E k := by
-  rw [levelTransportEquiv_iff, levelTransportEquiv_iff]
-  refine ⟨fun hDE _ _ _ _ p q hx hy => ?_, fun hDE _ _ _ _ p q hx hy => ?_⟩
-  · apply (d.truncatedBCHRestrictScalarsTransEquiv (R := ℚ) (T := K) ℒ k).symm.injective
-    rw [← levelPathProduct_restrictScalars, ← levelPathProduct_restrictScalars]
-    exact hDE _ _ hx hy
-  · rw [levelPathProduct_restrictScalars_eq, levelPathProduct_restrictScalars_eq]
-    exact congrArg _ (hDE _ _ hx hy)
+  simp only [levelTransportEquiv_iff_isLevelConsistent_and_levelEquivalent,
+    isLevelConsistent_restrictScalars_iff, levelEquivalent_restrictScalars_iff]
 
 /-- Restriction of scalars preserves and reflects transport equivalence. -/
+@[simp]
 theorem transportEquiv_restrictScalars_iff {κ : Type*} {E : DirectedDiagram (d := d) h H κ} :
-    (D.restrictScalars K).TransportEquiv (E.restrictScalars K) ↔ D.TransportEquiv E :=
-  (transportEquiv_iff _ _).trans <|
-    (forall_congr' fun _ => levelTransportEquiv_restrictScalars_iff).trans
-      (transportEquiv_iff _ _).symm
+    (D.restrictScalars K).TransportEquiv (E.restrictScalars K) ↔ D.TransportEquiv E := by
+  simp only [transportEquiv_iff, levelTransportEquiv_restrictScalars_iff]
 
 /-- Restriction of scalars preserves and reflects outgoing completions. -/
+@[simp]
 theorem isOutgoingCompletion_restrictScalars_iff {κ : Type*}
     {E : DirectedDiagram (d := d) h H (ι ⊕ κ)} :
     (D.restrictScalars K).IsOutgoingCompletion (E.restrictScalars K) ↔
@@ -245,6 +264,11 @@ theorem active_mapRestrictScalars_subset (k : ℕ) :
     restrictScalars_mapRestrictScalars, ← active_restrictScalars (K := K) (D := D)]
   exact (D.restrictScalars K).active_map_subset f hf k
 
+/-- Changing the coefficient ring keeps the full hyperplanes among the walls of a diagram. -/
+theorem isFullHyperplane_mapRestrictScalars_wall {j : ι} (hj : (D.wall j).IsFullHyperplane) :
+    ((D.mapRestrictScalars f hf).wall j).IsFullHyperplane := by
+  rwa [mapRestrictScalars_wall, DirectedWall.isFullHyperplane_mapRestrictScalars_iff]
+
 /-- A path for `D` gives one for `D.mapRestrictScalars f hf` by forgetting killed walls. -/
 def mapRestrictScalarsLevelPath (k : ℕ) :
     WallComplement (D.levelSupport k) ⥤q
@@ -284,6 +308,18 @@ theorem IsLevelConsistent.mapRestrictScalars {k : ℕ} (hD : D.IsLevelConsistent
 theorem IsConsistent.mapRestrictScalars (hD : D.IsConsistent) :
     (D.mapRestrictScalars f hf).IsConsistent :=
   (isConsistent_iff _).mpr fun k => ((isConsistent_iff _).mp hD k).mapRestrictScalars f hf
+/-- Changing the coefficient ring preserves order-`k` equivalence. -/
+theorem LevelEquivalent.mapRestrictScalars {κ : Type*} {E : DirectedDiagram (d := d) h H κ}
+    {k : ℕ} (hDE : D.LevelEquivalent E k) :
+    (D.mapRestrictScalars f hf).LevelEquivalent (E.mapRestrictScalars f hf) k := by
+  rw [← levelEquivalent_restrictScalars_iff (K := K), restrictScalars_mapRestrictScalars,
+    restrictScalars_mapRestrictScalars]
+  exact (levelEquivalent_restrictScalars_iff.mpr hDE).map f hf
+/-- Changing the coefficient ring preserves equivalence. -/
+theorem Equivalent.mapRestrictScalars {κ : Type*} {E : DirectedDiagram (d := d) h H κ}
+    (hDE : D.Equivalent E) :
+    (D.mapRestrictScalars f hf).Equivalent (E.mapRestrictScalars f hf) :=
+  (equivalent_iff _ _).mpr fun k => (hDE.levelEquivalent k).mapRestrictScalars f hf
 /-- Changing the coefficient ring preserves finite-order transport equivalence. -/
 theorem LevelTransportEquiv.mapRestrictScalars {κ : Type*} {E : DirectedDiagram (d := d) h H κ}
     {k : ℕ} (hDE : D.LevelTransportEquiv E k) :
