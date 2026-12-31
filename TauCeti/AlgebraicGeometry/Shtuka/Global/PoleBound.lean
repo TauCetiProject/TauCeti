@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.PoleBound
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Coarsen
-public import TauCeti.AlgebraicGeometry.Shtuka.Global.LineBundleAction
+public import TauCeti.AlgebraicGeometry.Shtuka.Global.LineBundleAction.Basic
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.TwoLeg
 

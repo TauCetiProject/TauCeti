@@ -27,7 +27,8 @@ Both towers include `p = 2` and the trivial level `n = 0`.
 
 Every locally constant function on `ℤ_p` factors through one of the truncations
 (`IsLocallyConstant.exists_comp_toZModPow_eq`); in particular every clopen subset of `ℤ_p` is a
-union of residue classes modulo some `p ^ n` (`IsClopen.exists_toZModPow_preimage_eq`).
+union of residue classes modulo some `p ^ n` (`IsClopen.exists_toZModPow_preimage_eq`), hence
+modulo `p ^ m` for all large `m` (`TopologicalSpace.Clopens.exists_forall_mem_of_toZModPow_eq`).
 
 ## References
 
@@ -164,3 +165,14 @@ theorem exists_toZModPow_preimage_eq {s : Set ℤ_[p]} (hs : IsClopen s) :
   exact LocallyConstant.ofIsClopen_fiber_zero hs
 
 end IsClopen
+
+/-- **Descent of clopen subsets of `ℤ_p`.** Every clopen subset of `ℤ_p` is a union of residue
+classes modulo `p ^ m`, for all large `m`: whether `a` lies in it depends only on `a` modulo
+`p ^ m`. -/
+theorem TopologicalSpace.Clopens.exists_forall_mem_of_toZModPow_eq {p : ℕ} [Fact p.Prime]
+    (U : TopologicalSpace.Clopens ℤ_[p]) :
+    ∃ n, ∀ m, n ≤ m → ∀ a b, PadicInt.toZModPow m a = PadicInt.toZModPow m b → a ∈ U → b ∈ U := by
+  obtain ⟨n, t, ht⟩ := U.isClopen.exists_toZModPow_preimage_eq
+  refine ⟨n, fun m hnm a b hab ha ↦ ?_⟩
+  rw [← SetLike.mem_coe, ← ht, Set.mem_preimage] at ha ⊢
+  rwa [← PadicInt.cast_toZModPow n m hnm, ← hab, PadicInt.cast_toZModPow n m hnm]

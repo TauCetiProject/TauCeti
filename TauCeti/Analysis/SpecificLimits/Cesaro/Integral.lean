@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Asymptotics.Integration
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -20,6 +23,12 @@ Facts about the limits of the Cesàro means `T⁻¹ ∫₀ᵀ φ t dt` of functi
 
 ## Main results
 
+* `Filter.Tendsto.cesaro_intervalIntegral`: if `φ → A` and `φ` is interval integrable on
+  `[a, T]` for every `T ≥ a`, then `T⁻¹ ∫ₐ^T φ → A`.
+* `TauCeti.tendsto_average_of_tendsto_inv_smul_intervalIntegral_rpow_smul`: if `f` and
+  `u ^ β f(u)`
+  are integrable on `[0, 1]` and `∫₀^t u ^ β f(u) du / t ^ (β + 1) → A`, then
+  `T⁻¹ ∫₀^T f → (β + 1) A`. This gives the Cesàro form of Karamata's theorem.
 * `TauCeti.tendsto_average_of_forall_le`: if a nonnegative function is bounded, up to an
   arbitrarily small additive constant, by functions whose Cesàro means tend to `0`, its Cesàro
   means tend to `0`;
@@ -277,25 +286,41 @@ theorem tendsto_of_tendsto_average_of_slowlyOscillating {E : Type*} [NormedAddCo
     _ < ε / 2 + ε / 2 := add_lt_add_of_le_of_lt hle hwt
     _ = ε := add_halves ε
 
+end TauCeti
+
+open Set
+open scoped Asymptotics
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Cesàro means of a convergent function.** If `φ(s) → A` as `s → ∞` and `φ` is interval
+integrable on `[a, T]` for every `T ≥ a`, then `T⁻¹ ∫ₐ^T φ → A`. -/
+theorem Filter.Tendsto.cesaro_intervalIntegral [CompleteSpace E] {φ : ℝ → E} {a : ℝ} {A : E}
+    (hφ : Tendsto φ atTop (𝓝 A)) (hφi : ∀ T, a ≤ T → IntervalIntegrable φ volume a T) :
+    Tendsto (fun T ↦ T⁻¹ • ∫ s in a..T, φ s) atTop (𝓝 A) := by
+  have ho : (fun T ↦ ∫ s in a..T, (φ s - A)) =o[atTop] fun T : ℝ ↦ T ^ ((0 : ℝ) + 1) := by
+    refine Asymptotics.IsLittleO.intervalIntegral_rpow ?_ (by norm_num)
+    simp only [Real.rpow_zero]
+    exact (Asymptotics.isLittleO_one_iff ℝ).mpr (tendsto_sub_nhds_zero_iff.mpr hφ)
+  have hlim := ho.tendsto_inv_smul_nhds_zero.add
+    (((tendsto_const_nhds (x := (1 : ℝ))).sub (tendsto_inv_atTop_zero.const_mul a)).smul_const A)
+  simp only [zero_add, mul_zero, sub_zero, one_smul, Real.rpow_one] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ge_atTop a, eventually_gt_atTop 0] with T haT hT
+  rw [intervalIntegral.integral_sub (hφi T haT) intervalIntegrable_const,
+    intervalIntegral.integral_const, smul_sub, smul_smul,
+    show T⁻¹ * (T - a) = 1 - a * T⁻¹ by field_simp, sub_add_cancel]
+
+namespace TauCeti
+
 /-- If `φ` is locally integrable on `[0, ∞)` and `φ t → A` as `t → ∞`, then the Cesàro means
 `T⁻¹ ∫₀ᵀ φ` tend to `A`. -/
 theorem tendsto_average_of_tendsto {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {φ : ℝ → E} {A : E} (hφ : LocallyIntegrableOn φ (Set.Ici 0))
     (hA : Tendsto φ atTop (𝓝 A)) :
     Tendsto (fun T : ℝ => T⁻¹ • ∫ t in (0 : ℝ)..T, φ t) atTop (𝓝 A) := by
-  have h0 : (fun t => φ t - A) =o[atTop] fun _ : ℝ => (1 : ℝ) :=
-    (Asymptotics.isLittleO_one_iff ℝ).2 (by simpa using hA.sub_const A)
-  have h1 := (h0.intervalIntegral_of_tendsto_atTop (a := 0) (by simp)
-    (by simpa [Function.id_def] using tendsto_id (x := atTop (α := ℝ)))).tendsto_inv_smul_nhds_zero
-  have h2 := h1.add_const A
-  rw [zero_add] at h2
-  refine h2.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with T hT
-  have hφT : IntervalIntegrable φ volume 0 T :=
-    hφ.intervalIntegrable (by rw [Set.uIcc_of_le hT.le]; exact Set.Icc_subset_Ici_self)
-  simp only [intervalIntegral.integral_sub hφT intervalIntegrable_const,
-    intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one, smul_sub, smul_smul,
-    inv_mul_cancel₀ hT.ne', one_smul, sub_add_cancel]
+  exact hA.cesaro_intervalIntegral fun T hT ↦ hφ.intervalIntegrable
+    (by rw [Set.uIcc_of_le hT]; exact Set.Icc_subset_Ici_self)
 
 /-- **The increments of the Cesàro means.** Let `φ` be integrable on `[0, b]`, with Cesàro means
 `m(t) = t⁻¹ ∫₀ᵗ φ`. Then `∫ₐᵇ t⁻¹ (φ(t) - m(t)) dt = m(b) - m(a)` for `0 < a ≤ b`. -/
@@ -365,5 +390,64 @@ theorem inv_smul_integral_smul_eq_integral_sub_average {E : Type*} [NormedAddCom
     hf
   simp only [deriv_id, one_smul, id] at h
   rw [h, smul_sub, inv_smul_smul₀ hT.ne', sub_sub_cancel]
+
+open Real
+
+/-- **From a weighted primitive to Cesàro means.** Let `f` and `u ^ β f(u)` be integrable on
+`[0, 1]`. If `∫₀^t u ^ β f(u) du / t ^ (β + 1) → A` as `t → ∞`, then the Cesàro means
+`T⁻¹ ∫₀^T f` tend to `(β + 1) A`. -/
+theorem tendsto_average_of_tendsto_inv_smul_intervalIntegral_rpow_smul
+    {f : ℝ → E} {β : ℝ} {A : E}
+    (hf : IntervalIntegrable f volume 0 1)
+    (hg : IntervalIntegrable (fun u ↦ u ^ β • f u) volume 0 1)
+    (h : Tendsto (fun t ↦ (t ^ (β + 1))⁻¹ • ∫ u in (0 : ℝ)..t, u ^ β • f u) atTop (𝓝 A)) :
+    Tendsto (fun T ↦ T⁻¹ • ∫ t in (0 : ℝ)..T, f t) atTop (𝓝 ((β + 1) • A)) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [intervalIntegral, integral_of_not_completeSpace hE, sub_zero, smul_zero] at h ⊢
+    rw [tendsto_nhds_unique h tendsto_const_nhds, smul_zero]
+    exact tendsto_const_nhds
+  by_cases! hgi : ∀ T, 1 ≤ T → IntervalIntegrable (fun u ↦ u ^ β • f u) volume 1 T
+  swap
+  · -- Otherwise both primitives vanish near `∞`, and `A = 0`.
+    obtain ⟨T₀, hT₀, hT₀i⟩ := hgi
+    have hT₀' : (0 : ℝ) ≤ T₀ := zero_le_one.trans hT₀
+    have hsub : uIcc 1 T₀ ⊆ uIcc 0 T₀ := uIcc_subset_uIcc_right (mem_uIcc_of_le zero_le_one hT₀)
+    have hG := intervalIntegral.eventually_integral_eq_zero_of_not_intervalIntegrable hT₀'
+      fun hi ↦ hT₀i (hi.mono_set hsub)
+    have hF := intervalIntegral.eventually_integral_eq_zero_of_not_intervalIntegrable
+      (f := f) hT₀' fun hi ↦ hT₀i ((hi.mono_set hsub).continuousOn_smul
+        (continuousOn_rpow_const (p := β)
+          (.inl (notMem_uIcc_of_lt one_pos (one_pos.trans_le hT₀)))))
+    have hA : A = 0 := tendsto_nhds_unique h <|
+      tendsto_const_nhds.congr' (hG.mono fun t ht ↦ by simp only [ht, smul_zero])
+    rw [hA, smul_zero]
+    exact tendsto_const_nhds.congr' (hF.mono fun T hT ↦ by simp only [hT, smul_zero])
+  have h0T (T : ℝ) (hT : 1 ≤ T) := hg.trans (hgi T hT)
+  have hφ : Tendsto (fun s ↦ s ^ (-β - 1) • ∫ u in (0 : ℝ)..s, u ^ β • f u) atTop (𝓝 A) := by
+    refine h.congr' ((eventually_gt_atTop 0).mono fun s hs ↦ ?_)
+    simp only [show -β - 1 = -(β + 1) by ring, rpow_neg hs.le]
+  have hcont (T : ℝ) (hT : 1 ≤ T) : IntervalIntegrable
+      (fun s ↦ s ^ (-β - 1) • ∫ u in (0 : ℝ)..s, u ^ β • f u) volume 1 T :=
+    ((continuousOn_rpow_const (p := -β - 1)
+      (.inl (notMem_uIcc_of_lt one_pos (one_pos.trans_le hT)))).smul
+      ((intervalIntegral.continuousOn_primitive_interval' (h0T T hT)
+      left_mem_uIcc).mono (uIcc_subset_uIcc_right (mem_uIcc_of_le zero_le_one hT))))
+      |>.intervalIntegrable
+  have havg := hφ.cesaro_intervalIntegral hcont
+  have hlim := ((tendsto_inv_atTop_zero.smul_const
+    ((∫ t in (0 : ℝ)..1, f t) - ∫ u in (0 : ℝ)..1, u ^ β • f u)).add hφ).add (havg.const_smul β)
+  rw [zero_smul, zero_add, add_comm A] at hlim
+  rw [add_smul, one_smul]
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with T hT
+  rw [← intervalIntegral.integral_add_adjacent_intervals hf
+      ((hgi T hT).of_rpow_smul one_pos (one_pos.trans_le hT)),
+    intervalIntegral_eq_rpow_neg_smul_sub_add one_pos (one_pos.trans_le hT)
+      (mem_uIcc_of_le zero_le_one hT)
+      (h0T T hT), one_rpow, rpow_sub (one_pos.trans_le hT), rpow_one]
+  simp only [one_smul, div_eq_mul_inv, mul_smul, smul_add, smul_sub]
+  rw [smul_comm (T ^ (-β)) T⁻¹, smul_comm β T⁻¹]
+  abel
 
 end TauCeti

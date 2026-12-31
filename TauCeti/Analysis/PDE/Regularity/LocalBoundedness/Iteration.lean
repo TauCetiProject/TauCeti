@@ -125,12 +125,12 @@ private theorem exists_mem_w1p0Submodule_norm_gradient_sq_le_of_caccioppoli
   have hwl : MemLp (fun x => max (W1p.value u x - l) 0) 2 (mu.restrict Omega) :=
     W1p.memLp_posPartAbove_of_le u hkl.le hwLp
   set w := W1p.posPartAboveOfMemLp (by norm_num) l u hwl
-  obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
+  obtain ⟨M, -, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
   have hψM' : ∀ x ∈ Omega, |ψ x| ≤ M := fun x _ => hψM x
   have hgradM' : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ M := fun x _ => hgradM x
-  set z := W1p.contDiffSMul ψ hψ hM hψM' hgradM' w
+  set z := W1p.contDiffSMul ψ hψ hψM' hgradM' w
   have hzw : ∀ᵐ x ∂mu.restrict Omega, W1p.value z x = ψ x * max (W1p.value u x - l) 0 := by
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' w,
+    filter_upwards [W1p.value_contDiffSMul_ae hψ hψM' hgradM' w,
       W1p.value_posPartAboveOfMemLp_ae (by norm_num) l u hwl] with x hzx hwx
     rw [hzx, hwx, smul_eq_mul]
   set J := ∫ x in Omega, ‖∇ ψ x‖ ^ 2 * W1p.value w x ^ 2 ∂mu
@@ -141,10 +141,10 @@ private theorem exists_mem_w1p0Submodule_norm_gradient_sq_le_of_caccioppoli
     have hbound := W1p.setIntegral_norm_gradient_sq_mul_value_sq_le w hψ hG (S := T)
       (by simp [T]) hwLp.integrable_sq (value_posPartAboveOfMemLp_sq_le_ae hkl.le hwl)
     simpa only [J, I] using hbound
-  refine ⟨z, W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by norm_num) hψ hM hψM'
+  refine ⟨z, W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by norm_num) hψ hψM'
     hgradM' hcpt hts w, ?_, hzw.mono fun x hx => by rw [hx]; ring, ?_⟩
   -- The gradient `ψ ∇w + w ∇ψ` of `z = ψ w`, bounded through the Caccioppoli inequality.
-  · have hleib := W1p.norm_gradient_contDiffSMul_sq_le hψ hM hψM' hgradM' w
+  · have hleib := W1p.norm_gradient_contDiffSMul_sq_le hψ hψM' hgradM' w
     have hAJ := mul_le_mul_of_nonneg_left hJ (by linarith : (0 : ℝ) ≤ 1 + A)
     nlinarith
   -- `z` vanishes off `supp ψ ∩ {u > l}`.

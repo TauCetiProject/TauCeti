@@ -41,7 +41,7 @@ theorem condExp_comap_fst_prod_ae_eq_integral {μ : Measure α} [SigmaFinite μ]
     (μ.prod ν)[f | mα.comap Prod.fst] =ᵐ[μ.prod ν] fun z ↦ ∫ y, f (z.1, y) ∂ν := by
   have hfst : MeasurePreserving Prod.fst (μ.prod ν) μ := measurePreserving_fst
   have : SigmaFinite ((μ.prod ν).trim measurable_fst.comap_le) :=
-    (hfst.sigmaFinite_trim_comap_iff_sigmaFinite_trim le_rfl).2 (by rwa [trim_eq_self])
+    hfst.sigmaFinite_trim_comap_iff.2 ‹_›
   set g : α → E := fun x ↦ ∫ y, f (x, y) ∂ν
   have hg : Integrable (fun z : α × β ↦ g z.1) (μ.prod ν) := hf.integral_prod_left.comp_fst ν
   have hgm : AEStronglyMeasurable[mα.comap Prod.fst] (g ∘ Prod.fst) (μ.prod ν) :=
