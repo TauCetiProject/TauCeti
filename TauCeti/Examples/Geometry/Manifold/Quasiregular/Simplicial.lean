@@ -42,8 +42,8 @@ variable {α β : Type*} [DecidableEq β]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
 
-/-- The zero map at one point `x₀` and the identity elsewhere is a weak differential of the identity.
-In positive dimension it differs from the classical differential at `x₀`. -/
+/-- The zero map at one point `x₀` and the identity elsewhere is a weak differential of the
+identity. In positive dimension it differs from the classical differential at `x₀`. -/
 theorem hasWeakMFDerivMap_ite_id [DecidableEq M] (x₀ : M) :
     HasWeakMFDerivMap I I (id : M → M)
       (fun x ↦ if x = x₀ then 0 else ContinuousLinearMap.id ℝ (TangentSpace I x)) := by
