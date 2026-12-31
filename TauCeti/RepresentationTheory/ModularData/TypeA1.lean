@@ -84,7 +84,7 @@ alternating sums `q ^ n - q ^ (-n)`, and `θ a = s ^ (a (a + 2))` for `s = exp (
 * `TauCeti.QuantumGroupModularData.unnormalizedS_mul_self`: `S * S = Δ² • 1`.
 * `TauCeti.QuantumGroupModularData.totalDimension_sq`: `Δ² = ∑ a, d a ^ 2`.
 * `TauCeti.QuantumGroupModularData.dimension_mul_dimension`: `d a * d b = ∑ c, N a b c * d c`.
-* `TauCeti.QuantumGroupModularData.sum_unnormalizedS_mul_div_eq_fusionCoefficient`,
+* `sum_unnormalizedS_mul_div_eq_totalDimension_sq_mul_fusionCoefficient`,
   `TauCeti.QuantumGroupModularData.verlinde_unnormalizedS`: the Verlinde formula
   `∑ z, S a z * S b z * S c z / S 0 z = Δ² * N a b c`, and the raw Verlinde coefficients of
   `unnormalizedS k` are the fusion multiplicities.
@@ -480,35 +480,11 @@ theorem totalDimension_def (k : ℕ) :
     totalDimension k = √(((k : ℝ) + 2) / 2) / sin (angle k) :=
   (rfl)
 
-/-- Every quantum dimension of type A1 at level `k` is positive. -/
-theorem dimension_pos (k : ℕ) (a : Labels k) : 0 < dimension k a := by
-  have ha : (a.val : ℝ) + 1 < (k : ℝ) + 2 := by
-    have := a.isLt
-    have : (a.val : ℝ) < (k : ℝ) + 1 := by exact_mod_cast this
-    linarith
-  refine div_pos (sin_pos_of_pos_of_lt_pi (mul_pos (by positivity) (angle_pos k)) ?_)
-    (sin_angle_pos k)
-  nlinarith [add_two_mul_angle k, angle_pos k]
-
 /-- The unit has quantum dimension `1`. -/
 @[simp]
 theorem dimension_zero (k : ℕ) : dimension k 0 = 1 := by
   rw [dimension_def, Fin.val_zero, Nat.cast_zero, zero_add, one_mul,
     div_self (sin_angle_pos k).ne']
-
-/-- The quantum dimensions are invariant under the reflection `a ↦ k - a` of the labels. -/
-@[simp]
-theorem dimension_rev (k : ℕ) (a : Labels k) : dimension k a.rev = dimension k a := by
-  have h : (a.rev.val : ℝ) + a.val = k := by
-    have : a.rev.val + a.val = k := by rw [Fin.val_rev]; omega
-    exact_mod_cast this
-  have he : ((a.rev.val : ℝ) + 1) * angle k = π - ((a.val : ℝ) + 1) * angle k := by
-    linear_combination angle k * h + add_two_mul_angle k
-  rw [dimension_def, dimension_def, he, sin_pi_sub]
-
-/-- The label `k` has quantum dimension `1`. -/
-theorem dimension_last (k : ℕ) : dimension k (Fin.last k) = 1 := by
-  rw [← Fin.rev_zero, dimension_rev, dimension_zero]
 
 /-- The total quantum dimension is positive. -/
 theorem totalDimension_pos (k : ℕ) : 0 < totalDimension k :=
@@ -543,6 +519,18 @@ theorem unnormalizedS_rev_apply (k : ℕ) (a b : Labels k) :
   rw [unnormalizedS_apply, unnormalizedS_apply, he, sin_nat_mul_pi_sub, pow_succ]
   push_cast
   ring
+
+/-- The quantum dimensions are invariant under the reflection `a ↦ k - a` of the labels. -/
+@[simp]
+theorem dimension_rev (k : ℕ) (a : Labels k) : dimension k a.rev = dimension k a := by
+  have h := unnormalizedS_rev_apply k a 0
+  rw [unnormalizedS_apply_zero, unnormalizedS_apply_zero, Fin.val_zero, pow_zero, one_mul] at h
+  exact_mod_cast h
+
+/-- The label `k` has quantum dimension `1`. -/
+@[simp]
+theorem dimension_last (k : ℕ) : dimension k (Fin.last k) = 1 := by
+  rw [← Fin.rev_zero, dimension_rev, dimension_zero]
 
 /-- **The normalized sine matrix is the unnormalized one divided by the total dimension**,
 `normalizedS k = Δ⁻¹ • unnormalizedS k`. -/
@@ -599,7 +587,8 @@ theorem unnormalizedS_apply_mul_unnormalizedS_apply (k : ℕ) (a b z : Labels k)
 
 /-- The Verlinde formula for the unnormalized `S`-matrix:
 `∑ z, S a z * S b z * S c z / S 0 z = Δ² * N a b c`. -/
-theorem sum_unnormalizedS_mul_div_eq_fusionCoefficient (k : ℕ) (a b c : Labels k) :
+theorem sum_unnormalizedS_mul_div_eq_totalDimension_sq_mul_fusionCoefficient (k : ℕ)
+    (a b c : Labels k) :
     ∑ z, unnormalizedS k a z * unnormalizedS k b z * unnormalizedS k c z / unnormalizedS k 0 z =
       (totalDimension k : ℂ) ^ 2 * fusionCoefficient k a b c := by
   have hΔ : (totalDimension k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (totalDimension_pos k).ne'
@@ -631,6 +620,11 @@ theorem dimension_eq_quantumInteger (k : ℕ) (a : Labels k) :
 theorem dimension_eq_qInt (k : ℕ) (a : Labels k) :
     dimension k a = qInt ℝ (2 * cos (angle k)) (a.val + 1) := by
   rw [qInt_two_mul_cos (sin_angle_pos k).ne', dimension_def, Nat.cast_add_one]
+
+/-- Every quantum dimension of type A1 at level `k` is positive. -/
+theorem dimension_pos (k : ℕ) (a : Labels k) : 0 < dimension k a := by
+  have h := qInt_two_mul_cos_pi_div_pos (m := k + 2) (n := a.val + 1) a.val.succ_pos (by omega)
+  rwa [dimension_eq_qInt, angle_def, ← Nat.cast_ofNat, ← Nat.cast_add]
 
 /-- **The unnormalized `S`-matrix entries are quantum integers**,
 `S a b = [(a + 1) (b + 1)]_q = (q ^ n - q ^ (-n)) / (q - q⁻¹)` with `n = (a + 1) (b + 1)` and
