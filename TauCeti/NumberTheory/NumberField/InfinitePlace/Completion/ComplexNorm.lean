@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Analysis.Normed.Field.WithAbs
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Embedding
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.RingTheory.Complex
@@ -35,6 +36,8 @@ All in the namespace `NumberField.InfinitePlace.Completion`:
 
 * `extensionEmbeddingOf_complexNorm_of_isComplex`, `extensionEmbeddingOf_complexNorm_of_isReal`: the
   values of the norm.
+* `completionNormalizedAbsValue_complexNorm`: the normalized absolute value of the norm of `z` is
+  `|z|²`.
 * `normUnits_complexNorm`: transitivity of the norm in `K_v ⊆ L_w ⊆ ℂ`.
 * `complexNorm_conjugate`: the norm along the conjugate embedding.
 * `unitsMap_congr_complexNorm`: compatibility with field isomorphisms.
@@ -127,6 +130,18 @@ theorem extensionEmbeddingOf_complexNorm_of_isComplex (hv : v.IsComplex) (z : �
 theorem extensionEmbeddingOf_complexNorm_of_isReal (hv : v.IsReal) (z : ℂˣ) :
     extensionEmbeddingOf v σ (complexNorm v σ z : v.Completion) = Complex.normSq z := by
   rw [coe_complexNorm, extensionEmbeddingOf_norm_of_isReal σ hv]
+
+/-- The normalized absolute value of the norm of `z` to `K_v` is `|z|²`, at real and at complex
+places. -/
+@[simp↓]
+theorem completionNormalizedAbsValue_complexNorm (z : ℂˣ) :
+    completionNormalizedAbsValue v (complexNorm v σ z : v.Completion) = ‖(z : ℂ)‖ ^ 2 := by
+  rcases v.isReal_or_isComplex with h | h
+  · rw [completionNormalizedAbsValue_of_isReal _ h, ← norm_extensionEmbeddingOf v σ,
+      extensionEmbeddingOf_complexNorm_of_isReal σ h, Complex.norm_real, Complex.normSq_eq_norm_sq,
+      Real.norm_of_nonneg (sq_nonneg _)]
+  · rw [completionNormalizedAbsValue_of_isComplex _ h, ← norm_extensionEmbeddingOf v σ,
+      extensionEmbeddingOf_complexNorm_of_isComplex σ h]
 
 /-- At a complex place the norm `ℂˣ → K_vˣ` is injective. -/
 theorem complexNorm_injective (hv : v.IsComplex) : Function.Injective (complexNorm v σ) :=
