@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.BallUnion.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.MeasurableSpace.Relation
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Topology.Connected.OverlapChain
 
@@ -52,6 +55,10 @@ configurations.
   `MeasureTheory.Measure.measurable_clusterVolume`,
   `MeasureTheory.Measure.measurable_clusterBallCount`: the measurability of the events and
   quantities above.
+* `MeasureTheory.Measure.originCluster_subset_closedBall`,
+  `MeasureTheory.Measure.clusterVolume_le_clusterDiam_pow_mul`: a cluster of finite diameter `D`
+  lies in the closed ball of radius `D` about the origin, and in dimension `d` the volume of the
+  cluster is at most `D ^ d` times that of the unit ball.
 
 ## References
 
@@ -317,6 +324,15 @@ theorem zero_mem_originCluster_iff : 0 ∈ μ.originCluster ↔ 0 ∈ μ.ballUni
 theorem originCluster_subset_ballUnion (μ : Measure (E × ℝ)) : μ.originCluster ⊆ μ.ballUnion :=
   connectedComponentIn_subset _ _
 
+/-- If the balls `ball c r` with `‖c‖ + s < r` have positive mass, then the cluster of the origin
+contains `ball 0 s`, which lies in each of them. -/
+theorem ball_subset_originCluster [NormedSpace ℝ E] {s : ℝ} (h : μ {p | ‖p.1‖ + s < p.2} ≠ 0) :
+    ball 0 s ⊆ μ.originCluster := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [ball_eq_empty.2 hs]
+  · exact (convex_ball 0 s).isPreconnected.subset_connectedComponentIn (mem_ball_self hs)
+      (ball_subset_ballUnion (by simpa using h))
+
 @[simp]
 theorem originCluster_zero : (0 : Measure (E × ℝ)).originCluster = ∅ := by simp
 
@@ -333,6 +349,18 @@ theorem clusterBallCount_zero : (0 : Measure (E × ℝ)).clusterBallCount = 0 :=
 @[simp]
 theorem not_crossesAnnulus_zero (r : ℝ) : ¬ (0 : Measure (E × ℝ)).CrossesAnnulus r := by
   simp [crossesAnnulus_iff, connectedComponentIn_eq_empty]
+
+/-- A cluster of the origin of finite diameter lies in the closed ball about the origin whose radius
+is that diameter. -/
+theorem originCluster_subset_closedBall (h : μ.clusterDiam ≠ ∞) :
+    μ.originCluster ⊆ closedBall 0 μ.clusterDiam.toReal := by
+  intro x hx
+  have h0 : (0 : E) ∈ μ.originCluster := by
+    rw [originCluster_def] at hx ⊢
+    exact mem_connectedComponentIn (connectedComponentIn_nonempty_iff.1 ⟨x, hx⟩)
+  rw [clusterDiam_def] at h ⊢
+  rw [← diam, mem_closedBall]
+  exact dist_le_diam_of_mem' h hx h0
 
 /-- The cluster of the origin grows with the configuration. -/
 @[gcongr]
@@ -443,6 +471,15 @@ theorem clusterVolume_mono (h : μ ≤ ν) : μ.clusterVolume ≤ ν.clusterVolu
 theorem measurable_clusterVolume [LocallyConnectedSpace E] [SecondCountableTopology E]
     [OpensMeasurableSpace E] : Measurable (clusterVolume : Measure (E × ℝ) → ℝ≥0∞) :=
   measurable_measure_connectedComponentIn_ballUnion volume 0
+
+/-- In a real normed space of dimension `d`, the volume of the cluster of the origin is at most that
+of the unit ball times the power `d` of the diameter of the cluster. -/
+theorem clusterVolume_le_clusterDiam_pow_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+    (μ : Measure (E × ℝ)) :
+    μ.clusterVolume ≤ μ.clusterDiam ^ Module.finrank ℝ E * volume (ball (0 : E) 1) := by
+  rw [clusterVolume_def, clusterDiam_def, mul_comm]
+  exact (measure_mono subset_closure).trans (addHaar_closure_le_mul_ediam_pow volume _)
 
 end Volume
 

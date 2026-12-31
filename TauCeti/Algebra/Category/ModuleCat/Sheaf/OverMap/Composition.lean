@@ -65,6 +65,62 @@ noncomputable def overMapIdIso (X : C) :
   change 𝟙 _ ≫ R.obj.map (𝟙 (Opposite.op U.unop.left)) = 𝟙 _
   simp
 
+/-- Restricting to a slice takes sections on the corresponding object of the larger slice. -/
+@[defeq, simp]
+theorem overMap_obj_val_obj_carrier (f : X ⟶ Y)
+    (M : SheafOfModules.{v} (R.over Y)) (U : (Over X)ᵒᵖ) :
+    (↑(((overMap R f).obj M).val.obj U) : Type v) =
+      ↑(M.val.obj (Opposite.op ((Over.map f).obj U.unop))) :=
+  rfl
+
+/-- Restriction of scalars along a slice morphism preserves the type of sections. -/
+@[defeq, simp]
+theorem over_restrictScalars_obj_carrier {V W : (Over Z)ᵒᵖ} (i : V ⟶ W)
+    (M : SheafOfModules.{v} (R.over Z)) :
+    (↑((ModuleCat.restrictScalars ((R.over Z).obj.map i).hom).obj (M.val.obj W)) : Type v) =
+      ↑(M.val.obj W) :=
+  rfl
+
+/-- The hom of the composition comparison on sections. -/
+@[simp]
+theorem overMapCompIso_hom_app_val_app (f : X ⟶ Y) (g : Y ⟶ Z)
+    (M : SheafOfModules.{v} (R.over Z)) (U : (Over X)ᵒᵖ)
+    (x : M.val.obj (Opposite.op ((Over.map f ⋙ Over.map g).obj U.unop))) :
+    dsimp% ((overMapCompIso R f g).hom.app M).val.app U x =
+      M.val.map ((Over.mapComp f g).hom.app U.unop).op x := by
+  unfold overMapCompIso
+  rfl
+
+/-- The inverse of the composition comparison on sections. -/
+@[simp]
+theorem overMapCompIso_inv_app_val_app (f : X ⟶ Y) (g : Y ⟶ Z)
+    (M : SheafOfModules.{v} (R.over Z)) (U : (Over X)ᵒᵖ)
+    (x : M.val.obj (Opposite.op ((Over.map (f ≫ g)).obj U.unop))) :
+    dsimp% ((overMapCompIso R f g).inv.app M).val.app U x =
+      M.val.map ((Over.mapComp f g).inv.app U.unop).op x := by
+  unfold overMapCompIso
+  rfl
+
+/-- The hom of the identity comparison on sections. -/
+@[simp]
+theorem overMapIdIso_hom_app_val_app (X : C)
+    (M : SheafOfModules.{v} (R.over X)) (U : (Over X)ᵒᵖ)
+    (x : M.val.obj (Opposite.op ((Over.map (𝟙 X)).obj U.unop))) :
+    dsimp% ((overMapIdIso R X).hom.app M).val.app U x =
+      M.val.map ((Over.mapId X).inv.app U.unop).op x := by
+  unfold overMapIdIso
+  rfl
+
+/-- The inverse of the identity comparison on sections. -/
+@[simp]
+theorem overMapIdIso_inv_app_val_app (X : C)
+    (M : SheafOfModules.{v} (R.over X)) (U : (Over X)ᵒᵖ)
+    (x : M.val.obj (Opposite.op ((𝟭 (Over X)).obj U.unop))) :
+    dsimp% ((overMapIdIso R X).inv.app M).val.app U x =
+      M.val.map ((Over.mapId X).hom.app U.unop).op x := by
+  unfold overMapIdIso
+  rfl
+
 variable {f : X ⟶ Y} {g : Y ⟶ Z}
   {F : SheafOfModules.{v} (R.over X) ⥤ SheafOfModules.{v} (R.over Y)}
   {G : SheafOfModules.{v} (R.over Y) ⥤ SheafOfModules.{v} (R.over Z)}
@@ -95,8 +151,7 @@ noncomputable def overMapExtensionByZeroIdIso : L ≅ 𝟭 _ :=
 theorem overMapExtensionByZeroIdIso_unit (M : SheafOfModules.{v} (R.over X)) :
     (overMapIdIso R X).inv.app M =
       d.unit.app M ≫ (overMap R (𝟙 X)).map ((overMapExtensionByZeroIdIso R d).hom.app M) := by
-  change (overMapIdIso R X).inv.app M =
-    d.unit.app M ≫ (overMap R (𝟙 X)).map ((d.leftAdjointIdIso (overMapIdIso R X)).hom.app M)
+  unfold overMapExtensionByZeroIdIso
   have h := unit_conjugateEquiv Adjunction.id d (d.leftAdjointIdIso (overMapIdIso R X)).hom M
   rw [Adjunction.conjugateEquiv_leftAdjointIdIso_hom] at h
   simpa only [Adjunction.id_unit, NatTrans.id_app, Category.id_comp, Functor.id_obj] using h
