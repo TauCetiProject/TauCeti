@@ -29,7 +29,9 @@ straight elements whose lifts have the same Newton slopes are conjugate
 
 Equivalently the virtual dimension of `w` and `[b_w]` is `ℓ(w) - ⟨ν, 2ρ⟩`. By He's work this number
 is the dimension of the affine Deligne–Lusztig variety `X_w(b_w)` for every `w`, so `w` is cordial
-when that dimension equals the virtual dimension. This dimension formula is not proved here.
+when that dimension equals the virtual dimension. For the Witt vector affine flag variety, the
+dimension formula, and this criterion if `[b_w]` is the class of the lift of a given straight
+element, are proved in `TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.GenericClass`.
 
 Let `λ` be a decreasing vector. Then the elements `x t_λ` are cordial for all permutations `x`, and
 so are the elements `w₀ t_λ y` of the dominant chamber, where `w₀` is the longest permutation and

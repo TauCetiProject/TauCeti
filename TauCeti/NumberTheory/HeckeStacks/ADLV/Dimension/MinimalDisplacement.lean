@@ -43,10 +43,9 @@ of the closed fundamental alcove, for instance all permutations: there `ν = 0`,
 For elements `w` of minimal length in their conjugacy class, the formula is Theorem 4.8 of [He14].
 Every element of the Iwahori–Weyl group reduces to one with such a point `y` by conjugations with
 simple affine reflections which do not increase the length
-(`TauCeti.GeneralLinear.exists_twistedReduces_minimalDisplacement`). Conjugations by transpositions
-of adjacent indices preserve the dimension if they preserve the length
-(`TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_eq`). To obtain the theorem from this file, one also
-needs this for the remaining simple affine reflection.
+(`TauCeti.GeneralLinear.exists_twistedReduces_minimalDisplacement`). Such conjugations preserve the
+dimension if they preserve the length (`TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_eq`). In
+`TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Terminal` the theorem is deduced from this file.
 
 ## The proof
 
@@ -524,10 +523,8 @@ private theorem exists_twistedConjugate_wittMapGL_eq {K K' : Type*} [Field K] [F
       .mk _ (iwahoriWeylLift (ϖ K).unit w)) {l : GL (Fin n) (𝕃 K')} (hl : l ∈ I K') :
     ∃ g, (wittFrobeniusGL p _ r K').twistedConjugate (wittMapGL (k := k) K' b) g =
       l * iwahoriWeylLift (ϖ K').unit w := by
-  have h := congrArg (TwistedConjClasses.map (wittMapGL K')
-    (MonoidHom.ext (wittMapGL_wittFrobeniusGL K' r))) hb
-  rw [TwistedConjClasses.map_mk, TwistedConjClasses.map_mk, wittMapGL_wittMapGL,
-    wittMapGL_iwahoriWeylLift] at h
+  have h := twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL K' hb
+  rw [wittMapGL_wittMapGL, wittMapGL_iwahoriWeylLift] at h
   exact TwistedConjClasses.mk_eq_mk_iff_exists_twistedConjugate_eq.1
     (h.trans (mk_mul_iwahoriWeylLift hr hy hy' hw hν hl).symm)
 
