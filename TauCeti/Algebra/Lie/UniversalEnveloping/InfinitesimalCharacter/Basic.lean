@@ -82,9 +82,9 @@ of these characters on the trace-form Casimir of `gl n` are computed in
   `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.apply`: the defining property.
 * `TauCeti.UniversalEnvelopingAlgebra.exists_hasInfinitesimalCharacter_iff`: a torsion-free module
   has an infinitesimal character exactly when the centre acts by scalars.
-* `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.ker_centralAction_eq`: on a nonzero
-  torsion-free module with infinitesimal character `χ`, the central elements acting by zero are
-  those of `ker χ`.
+* `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.ker_centralAction_eq`: on a module
+  with infinitesimal character `χ` on which `R` acts faithfully, the central elements acting by zero
+  are those of `ker χ`.
 * `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.ker_le_annihilator`: for a
   compatible `U(L)`-module structure, the ideal `ker χ` of the centre acts by zero.
 * `TauCeti.UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_iff_centerEigenspace_eq_top`.
@@ -449,16 +449,16 @@ theorem HasInfinitesimalCharacter.apply {χ : Subalgebra.center R U →ₐ[R] R}
     centralAction R L M z m = χ z • m :=
   hasInfinitesimalCharacter_iff.mp h z m
 
-/-- The central elements that act by zero on a nonzero torsion-free module with infinitesimal
-character `χ` are those in the kernel of `χ`. -/
-theorem HasInfinitesimalCharacter.ker_centralAction_eq [IsDomain R] [Module.IsTorsionFree R M]
-    [Nontrivial M] {χ : Subalgebra.center R U →ₐ[R] R} (h : HasInfinitesimalCharacter R L M χ) :
+/-- If `R` acts faithfully on a module with infinitesimal character `χ`, for instance on a nonzero
+vector space, then the central elements that act by zero are those in the kernel of `χ`. -/
+theorem HasInfinitesimalCharacter.ker_centralAction_eq [FaithfulSMul R M]
+    {χ : Subalgebra.center R U →ₐ[R] R} (h : HasInfinitesimalCharacter R L M χ) :
     RingHom.ker (centralAction R L M : Subalgebra.center R U →+* Module.End R M) =
       RingHom.ker (χ : Subalgebra.center R U →+* R) := by
   ext z
-  obtain ⟨m, hm⟩ := exists_ne (0 : M)
   simp only [RingHom.mem_ker, RingHom.coe_coe, LinearMap.ext_iff, h.apply, LinearMap.zero_apply]
-  exact ⟨fun hz ↦ (smul_eq_zero.1 (hz m)).resolve_right hm, fun hz m ↦ by rw [hz, zero_smul]⟩
+  exact ⟨fun hz ↦ FaithfulSMul.eq_of_smul_eq_smul fun m : M ↦ by rw [hz, zero_smul],
+    fun hz m ↦ by rw [hz, zero_smul]⟩
 
 /-- **The kernel of an infinitesimal character kills the module.** For a `U(L)`-module structure on
 `M` compatible with the `R`-structure and with the Lie action, if `M` has infinitesimal character

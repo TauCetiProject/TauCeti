@@ -51,6 +51,8 @@ The hypothesis is verified for `(𝔤𝔩₂(ℂ), O(2))` in
   a nonzero map.
 * `TauCeti.GKModule.isHarishChandraModule_iff_finiteDimensional_quotient_ker_centralAction`:
   finite generation is equivalent to the finiteness of the action of the centre.
+* `wellFoundedLT_and_wellFoundedGT_of_finiteDimensional_quotient_ker_centralAction`, in the
+  namespace `TauCeti.GKModule`: finite length from the finiteness of the action of the centre.
 * `TauCeti.GKModule.IsHarishChandraModule.wellFoundedLT_and_wellFoundedGT`,
   `TauCeti.GKModule.IsHarishChandraModule.wellFoundedLT_and_wellFoundedGT_of_intertwiningMap`:
   Harish-Chandra modules have finite length.
@@ -75,14 +77,14 @@ variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid
 local notation "Z" => Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)
 
 /-- **Infinitesimal characters of subquotients.** Let `M` be a module on which `K` commutes with the
-centre, with annihilator of finite codimension in the centre. For consecutive `(𝔤, K)`-submodules
+centre and every central element satisfies a nonzero polynomial equation, for instance because the
+annihilator of `M` in the centre has finite codimension. For consecutive `(𝔤, K)`-submodules
 `N ⋖ N'`, the subquotient `N' / N` has an infinitesimal character `χ`, and `χ` vanishes on the
 central elements that kill `M`. -/
 theorem exists_hasInfinitesimalCharacter_quotient_comap_incl_of_covBy [IsAlgClosed k]
     (hZ : ∀ (g : K) (z : Z) (v : V),
       M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
-    [FiniteDimensional k (Z ⧸ RingHom.ker (centralAction k 𝔤 V : Z →+* Module.End k V))]
-    {N N' : GKSubmodule M} (h : N ⋖ N') :
+    (hint : ∀ z : Z, IsIntegral k (centralAction k 𝔤 V z)) {N N' : GKSubmodule M} (h : N ⋖ N') :
     ∃ χ : Z →ₐ[k] k,
       HasInfinitesimalCharacter k 𝔤 (N'.toLieSubmodule ⧸ (N.comap N'.incl).toLieSubmodule) χ ∧
         RingHom.ker (centralAction k 𝔤 V : Z →+* Module.End k V) ≤
@@ -92,15 +94,15 @@ theorem exists_hasInfinitesimalCharacter_quotient_comap_incl_of_covBy [IsAlgClos
   have hker := (ker_centralAction_le_of_injective N'.incl.toLieModuleHom (by simp)).trans <|
     ker_centralAction_le_of_surjective (N.comap N'.incl).mkQ.toLieModuleHom
       (by simpa using (N.comap N'.incl).mkQ_surjective)
-  have : FiniteDimensional k (Z ⧸ RingHom.ker
-      (centralAction k 𝔤 (N'.toLieSubmodule ⧸ (N.comap N'.incl).toLieSubmodule) :
-        Z →+* Module.End k (N'.toLieSubmodule ⧸ (N.comap N'.incl).toLieSubmodule))) :=
-    Module.Finite.of_surjective (hM := ‹_›) ((Submodule.factor hker).restrictScalars k)
-      (Submodule.factor_surjective hker)
-  obtain ⟨χ, hχ⟩ :=
-    hirr.exists_hasInfinitesimalCharacter_of_finiteDimensional_quotient_ker_centralAction fun g z ↦
-      map_centralAction_of_surjective _ (N.comap N'.incl).mkQ_surjective
-        (map_centralAction_of_injective _ N'.incl_injective (hZ g z))
+  obtain ⟨χ, hχ⟩ := hirr.exists_hasInfinitesimalCharacter_of_isIntegral
+    (fun g z ↦ map_centralAction_of_surjective _ (N.comap N'.incl).mkQ_surjective
+      (map_centralAction_of_injective _ N'.incl_injective (hZ g z)))
+    fun z ↦ by
+      -- A polynomial that kills the operator of `z` on `M` also kills it on `N' / N`.
+      obtain ⟨p, hp, hpz⟩ := hint z
+      refine ⟨p, hp, ?_⟩
+      rw [← Polynomial.aeval_def, Polynomial.aeval_algHom_apply] at hpz ⊢
+      exact hker hpz
   exact ⟨χ, hχ, hχ.ker_centralAction_eq ▸ hker⟩
 
 /-- **Subspaces that see the irreducible subquotients.** Let `M` be a module on which `K` commutes
@@ -125,7 +127,8 @@ theorem exists_finiteDimensional_forall_covBy [IsAlgClosed k]
     (RingHom.ker (centralAction k 𝔤 V : Z →+* Module.End k V)) ‹_›).to_subtype
   refine ⟨⨆ χ : {χ : Z →ₐ[k] k | RingHom.ker (centralAction k 𝔤 V : Z →+* Module.End k V) ≤
     RingHom.ker (χ : Z →+* k)}, E χ, inferInstance, fun N N' h ↦ ?_⟩
-  obtain ⟨χ, hχ, hker⟩ := exists_hasInfinitesimalCharacter_quotient_comap_incl_of_covBy hZ h
+  obtain ⟨χ, hχ, hker⟩ := exists_hasInfinitesimalCharacter_quotient_comap_incl_of_covBy hZ
+    (@AlgHom.isIntegral_apply_of_finite_quotient_ker _ _ _ _ _ _ _ _ (centralAction k 𝔤 V) ‹_›) h
   obtain ⟨v, hv, hvN⟩ := hE χ h hχ
   exact ⟨v, Submodule.mem_iSup_of_mem (p := fun χ : {χ : Z →ₐ[k] k | RingHom.ker
     (centralAction k 𝔤 V : Z →+* Module.End k V) ≤ RingHom.ker (χ : Z →+* k)} ↦ E χ) ⟨χ, hker⟩ hv,
@@ -174,6 +177,23 @@ theorem isHarishChandraModule_iff_finiteDimensional_quotient_ker_centralAction
   obtain ⟨E, _, h⟩ := exists_finiteDimensional_forall_covBy hZ hE
   exact (isHarishChandraModule_iff _).2 ⟨hM, exists_lieSpan_eq_top_of_forall_covBy h⟩
 
+/-- **Finite length from `Z`-finiteness.** Let `M` be a module on which `K` commutes with the centre,
+with annihilator of finite codimension in the centre. Suppose that for each `χ` a finite-dimensional
+subspace of `M` contains, for all consecutive `(𝔤, K)`-submodules `N ⋖ N'` such that `N' / N` has
+infinitesimal character `χ`, a vector of `N'` outside `N`. Then the `(𝔤, K)`-submodules of `M`
+satisfy both chain conditions. Admissibility is not needed. -/
+theorem wellFoundedLT_and_wellFoundedGT_of_finiteDimensional_quotient_ker_centralAction
+    (hZ : ∀ (g : K) (z : Z) (v : V),
+      M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
+    [FiniteDimensional k (Z ⧸ RingHom.ker (centralAction k 𝔤 V : Z →+* Module.End k V))]
+    (hE : ∀ χ : Z →ₐ[k] k, ∃ E : Submodule k V, FiniteDimensional k E ∧
+      ∀ ⦃N N' : GKSubmodule M⦄, N ⋖ N' →
+        HasInfinitesimalCharacter k 𝔤 (N'.toLieSubmodule ⧸ (N.comap N'.incl).toLieSubmodule) χ →
+          ∃ v ∈ E, v ∈ N' ∧ v ∉ N) :
+    WellFoundedLT (GKSubmodule M) ∧ WellFoundedGT (GKSubmodule M) :=
+  let ⟨_, _, h⟩ := exists_finiteDimensional_forall_covBy hZ hE
+  wellFoundedLT_and_wellFoundedGT_of_forall_covBy h
+
 namespace IsHarishChandraModule
 
 /-- **Harish-Chandra modules have finite length.** Let `M` be a Harish-Chandra module on which `K`
@@ -189,8 +209,7 @@ theorem wellFoundedLT_and_wellFoundedGT (hM : M.IsHarishChandraModule)
           ∃ v ∈ E, v ∈ N' ∧ v ∉ N) :
     WellFoundedLT (GKSubmodule M) ∧ WellFoundedGT (GKSubmodule M) := by
   have := hM.finiteDimensional_quotient_ker_centralAction hZ
-  obtain ⟨E, _, h⟩ := exists_finiteDimensional_forall_covBy hZ hE
-  exact wellFoundedLT_and_wellFoundedGT_of_forall_covBy h
+  exact wellFoundedLT_and_wellFoundedGT_of_finiteDimensional_quotient_ker_centralAction hZ hE
 
 /-- **Harish-Chandra modules have finite length, by `K`-types.** Let `M` be a Harish-Chandra module
 with semisimple action of `K`, commuting with the centre. Suppose that for each `χ` there is a

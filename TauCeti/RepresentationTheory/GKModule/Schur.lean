@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Bas
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
-import TauCeti.RingTheory.Ideal.FiniteCodimension
 
 /-!
 # Schur's lemma for admissible `(𝔤, K)`-modules and infinitesimal characters
@@ -43,9 +42,8 @@ holds when `Ad(K)` fixes `Z(U(𝔤))`, the centre acts by scalars, so an irreduc
   the unique scalar unit acting as a given automorphism in this setting.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter`: an irreducible admissible
   `(𝔤, K)`-module on which `K` commutes with the centre has an infinitesimal character.
-* `exists_hasInfinitesimalCharacter_of_finiteDimensional_quotient_ker_centralAction`, in the
-  namespace `TauCeti.GKModule.IsIrreducible`: the same without admissibility, when the centre acts
-  through a finite-dimensional quotient.
+* `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_isIntegral`: the same without
+  admissibility, when every central element satisfies a polynomial equation on the module.
 
 ## References
 
@@ -162,36 +160,26 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter [IsAlgClosed k] (hM : M.I
     ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun g v ↦ by
       simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
 
-namespace IsIrreducible
-
-/-- **An irreducible `(𝔤, K)`-module on which the centre of `U(𝔤)` acts through a finite-dimensional
-quotient has an infinitesimal character** when `K` commutes with the centre. Admissibility is not
-needed. -/
-theorem exists_hasInfinitesimalCharacter_of_finiteDimensional_quotient_ker_centralAction
-    [IsAlgClosed k] (hM : M.IsIrreducible)
+/-- **An irreducible `(𝔤, K)`-module on which every element of the centre of `U(𝔤)` satisfies a
+nonzero polynomial equation has an infinitesimal character** when `K` commutes with the centre.
+Admissibility is not needed. -/
+theorem IsIrreducible.exists_hasInfinitesimalCharacter_of_isIntegral [IsAlgClosed k]
+    (hM : M.IsIrreducible)
     (hZ : ∀ (g : K) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V),
       M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
-    [FiniteDimensional k (Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) ⧸ RingHom.ker
-      (centralAction k 𝔤 V : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →+*
-        Module.End k V))] :
+    (hint : ∀ z, IsIntegral k (centralAction k 𝔤 V z)) :
     ∃ χ : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →ₐ[k] k,
       HasInfinitesimalCharacter k 𝔤 V χ := by
   have := hM.nontrivial
   refine exists_hasInfinitesimalCharacter_iff.2 fun z ↦ ?_
   -- The operator of `z` is a root of a nonzero polynomial, so it has an eigenvector.
-  -- Instance search does not identify the ring structures on the centre behind the two quotients,
-  -- so the finiteness is passed explicitly.
-  have hint : IsIntegral k (centralAction k 𝔤 V z) :=
-    @AlgHom.isIntegral_apply_of_finiteDimensional_quotient_ker _ _ _ _ _ _ _ _
-      (centralAction k 𝔤 V) ‹_› z
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   obtain ⟨c, -, hc⟩ := Module.End.exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero
-    (IsAlgClosed.splits _) (minpoly.ne_zero hint) hv (LinearMap.congr_fun (minpoly.aeval _ _) v)
+    (IsAlgClosed.splits _) (minpoly.ne_zero (hint z)) hv
+    (LinearMap.congr_fun (minpoly.aeval _ _) v)
   obtain ⟨w, hw⟩ := hc.exists_hasEigenvector
   let f : Hom M M := ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ },
     fun g v ↦ by simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
   exact ⟨c, hM.apply_eq_smul_of_apply_eq_smul (f := f) hw.2 hw.apply_eq_smul⟩
-
-end IsIrreducible
 
 end TauCeti.GKModule
