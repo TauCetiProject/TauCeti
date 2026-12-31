@@ -97,6 +97,7 @@ variable [CommSemiring F] [Fintype ι] [DecidableEq ι]
 abstract rank of t for the restriction preorder equals its tensor rank. Both are the least natural
 number r such that t is a restriction of the unit tensor ⟨r⟩. This lets the abstract theory of
 asymptotic ranks apply to coordinate tensors. -/
+@[simp]
 theorem abstractRank_restrictLE (t : CoordTensor F ι) :
     abstractRank restrictLE t = t.tensorRank := by
   rw [abstractRank_def, t.tensorRank_eq_sInf_restrictLE_unaryCast]
