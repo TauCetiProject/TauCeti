@@ -31,6 +31,8 @@ coefficients as algebra homomorphisms `R → S`.
 
 * `TauCeti.HopfAlgebra.exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass`:
   every point becomes the class of a loop over one faithfully flat algebra.
+* `CommHopfAlgCat.Hom.loopGrassmannianMap_app_loopGrassmannianMapValue`: the map of loop
+  Grassmannians of a homomorphism of affine groups is natural in the coefficient algebra.
 
 ## References
 
@@ -45,9 +47,9 @@ open scoped LaurentSeries PowerSeries
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-namespace TauCeti.HopfAlgebra
-
 universe u v
+
+namespace TauCeti.HopfAlgebra
 
 noncomputable section
 
@@ -232,3 +234,20 @@ end MapValue
 end
 
 end TauCeti.HopfAlgebra
+
+namespace CommHopfAlgCat.Hom
+
+open TauCeti.HopfAlgebra
+
+/-- The map `Gr_G ⟶ Gr_G'` of a homomorphism of affine groups is natural in the coefficient
+algebra: it commutes with the maps `Gr(R) → Gr(S)` of a homomorphism `f : R →ₐ[k] S`. -/
+@[simp]
+theorem loopGrassmannianMap_app_loopGrassmannianMapValue {k : Type u} [CommRing k]
+    {H K : CommHopfAlgCat.{v} k} (φ : H ⟶ K) {R S : Type u} [CommRing R] [Algebra k R] [CommRing S]
+    [Algebra k S] (f : R →ₐ[k] S) (z : LoopGrassmannianPoints k K R) :
+    φ.loopGrassmannianMap.hom.app (op (op (.of k S))) (loopGrassmannianMapValue f z) =
+      loopGrassmannianMapValue f (φ.loopGrassmannianMap.hom.app (op (op (.of k R))) z) := by
+  rw [loopGrassmannianMapValue_def, loopGrassmannianMapValue_def]
+  exact NatTrans.naturality_apply _ _ _
+
+end CommHopfAlgCat.Hom

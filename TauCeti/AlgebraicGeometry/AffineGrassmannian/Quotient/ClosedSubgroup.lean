@@ -190,9 +190,8 @@ theorem loopGrassmannianClass_mem_range_loopGrassmannianMap_mkQuotient_iff
     have h : loopGrassmannianClass (BialgHom.mapDomain φ.hom m) =
         loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom f) g) := by
       rw [← φ.loopGrassmannianMap_app_loopGrassmannianClass, ← hm,
-        ← loopGrassmannianMapValue_loopGrassmannianClass, ← hw, loopGrassmannianMapValue_def,
-        loopGrassmannianMapValue_def]
-      exact NatTrans.naturality_apply _ _ _
+        φ.loopGrassmannianMap_app_loopGrassmannianMapValue, hw,
+        loopGrassmannianMapValue_loopGrassmannianClass]
     rw [loopGrassmannianClass_eq_iff, ← mem_range_mapValue_ofPowerSeriesAlg_iff] at h
     obtain ⟨p, hp⟩ := h
     have hval : (AlgHom.mapValue (HahnSeries.mapAlgHom f) g⁻¹).ofConv b =
@@ -323,11 +322,8 @@ theorem mem_range_loopGrassmannianMap_iff (h : IsShortExact p i) {A : ((CommAlgC
     exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass (R := A.unop.unop) z
   have hp : loopGrassmannianClass (BialgHom.mapDomain p.hom g) =
       loopGrassmannianBasePoint k Q (op (op (.of k S))) := by
-    rw [← loopGrassmannian_map_basePoint k Q (CommAlgCat.ofHom f).op.op, ← hz]
-    refine .trans ?_ (NatTrans.naturality_apply (F := (loopGrassmannian k G).obj)
-      (G := (loopGrassmannian k Q).obj) p.loopGrassmannianMap.hom
-      (Y := op (op (.of k S))) (CommAlgCat.ofHom f).op.op z)
-    rw [← loopGrassmannianMapValue_def, hg, p.loopGrassmannianMap_app_loopGrassmannianClass]
+    rw [← p.loopGrassmannianMap_app_loopGrassmannianClass, ← hg,
+      p.loopGrassmannianMap_app_loopGrassmannianMapValue, hz, loopGrassmannianMapValue_basePoint]
   rw [i.range_loopGrassmannianMap_of_surjective h.surjective,
     ← loopGrassmannianMapValue_mem_iff_of_faithfullyFlat (R := A.unop.unop)
       (HopfIdeal.isSheaf_range_loopGrassmannianMap_mkQuotient _) hf, hg,

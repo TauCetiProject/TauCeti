@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.Smooth.AdicCompletion
 public import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -52,7 +53,7 @@ to `Spec A` after a faithfully flat extension of `S`
 
 public section
 
-open scoped PowerSeries TensorProduct
+open scoped PowerSeries
 
 universe u v
 
@@ -141,23 +142,19 @@ theorem exists_faithfullyFlat_powerSeries_lift {k R : Type*} {S : Type u} {A : T
     ∃ (S' : Type (max u v)) (_ : CommRing S') (_ : Algebra k S') (f : S →ₐ[k] S'),
       f.toRingHom.FaithfullyFlat ∧ ∃ ψ : A →ₐ[k] S'⟦X⟧,
         ψ.comp (IsScalarTower.toAlgHom k R A) = (PowerSeries.mapAlgHom f).comp y := by
-  -- Through the constant coefficient of `y`, the ring `S` is an algebra over `R`, and the map
-  -- `A → S ⊗[R] A` lifts the constant coefficient of `y` to `A`.
-  let y₀ : R →ₐ[k] S := (PowerSeries.constantCoeffAlgHom k).comp y
-  let := y₀.toAlgebra
-  have : IsScalarTower k R S := .of_algHom y₀
-  let i : S →ₐ[k] S ⊗[R] A := Algebra.TensorProduct.includeLeft
-  let π := PowerSeries.constantCoeffAlgHom k (S := S ⊗[R] A)
-  have : IsAdicComplete (RingHom.ker (π : (S ⊗[R] A)⟦X⟧ →+* S ⊗[R] A)) (S ⊗[R] A)⟦X⟧ := by
+  -- Extend the constant coefficient of `y` to `A`, and lift the extension to power series.
+  obtain ⟨S', _, _, f, l, hf, hl⟩ :=
+    Module.FaithfullyFlat.exists_faithfullyFlat_comp_toAlgHom_eq_comp (B := A)
+      ((PowerSeries.constantCoeffAlgHom k).comp y)
+  let π := PowerSeries.constantCoeffAlgHom k (S := S')
+  have : IsAdicComplete (RingHom.ker (π : S'⟦X⟧ →+* S')) S'⟦X⟧ := by
     rw [PowerSeries.ker_constantCoeffAlgHom]
     infer_instance
   obtain ⟨ψ, hψ, -⟩ := exists_algHom_lift_of_isAdicComplete (π := π)
-    (fun b ↦ ⟨PowerSeries.C b, by simp [π]⟩) (φ := (PowerSeries.mapAlgHom i).comp y)
-    (g := (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A).restrictScalars k) <| by
+    (fun b ↦ ⟨PowerSeries.C b, by simp [π]⟩) (φ := (PowerSeries.mapAlgHom f).comp y) (g := l) <| by
+      rw [hl]
       ext r
-      -- The algebra structure of `S` over `R` is by definition `y₀`.
-      have hr : algebraMap R S r = y₀ r := rfl
-      simp [π, i, hr, y₀, PowerSeries.mapAlgHom_apply]
-  exact ⟨S ⊗[R] A, _, _, i, RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance, ψ, hψ⟩
+      simp [π, PowerSeries.mapAlgHom_apply]
+  exact ⟨S', _, _, f, hf, ψ, hψ⟩
 
 end Algebra.FormallySmooth

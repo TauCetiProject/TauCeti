@@ -179,8 +179,12 @@ theorem canonicalMap_injective (h : IsShortExact p i) :
   rw [h.kerOfSurjective_eq_kernelHopfIdeal] at hB ⊢
   let := p.hom.toAlgHom.toAlgebra
   have hmem (q : Q) : p.hom q ∈ (kernelHopfIdeal p).coinvariants := hB ▸ ⟨q, rfl⟩
+  have hsmul (q : Q) (x : G) :
+      q • x = (⟨p.hom q, hmem q⟩ : (kernelHopfIdeal p).coinvariants) • x := by
+    rw [Algebra.smul_def, Subalgebra.smul_def, smul_eq_mul, RingHom.algebraMap_toAlgebra]
+    simp
   have : TensorProduct.CompatibleSMul (kernelHopfIdeal p).coinvariants Q G G :=
-    ⟨fun q x y ↦ TensorProduct.smul_tmul (⟨p.hom q, hmem q⟩ : (kernelHopfIdeal p).coinvariants) x y⟩
+    ⟨fun q x y ↦ by rw [hsmul, hsmul, TensorProduct.smul_tmul]⟩
   -- The canonical map of `N` after the projection is the kernel-pair equivalence of `G → Q`.
   have hcomp (s : G ⊗[Q] G) : (kernelHopfIdeal p).canonicalMap
       (TensorProduct.mapOfCompatibleSMul (kernelHopfIdeal p).coinvariants Q Q G G s) =
