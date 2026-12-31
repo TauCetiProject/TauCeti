@@ -14,9 +14,11 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Residual
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.Conditional
 import TauCeti.Probability.Moments.CondVar
+import TauCeti.Probability.RandomField.GaussianField.Basic
 import TauCeti.Statistics.Spatial.Kriging.Projection
 
 /-!
@@ -76,18 +78,21 @@ namespace IsBestAffinePredictor
 
 variable {Y : ι → Ω → ℝ} {ψ : Ω → ℝ} {c : ℝ} {w : ι → ℝ}
 
+private theorem hasGaussianLaw_residual (c : ℝ) (w : ι → ℝ)
+    (hG : HasGaussianLaw (fun ω ↦ (ψ ω, fun i ↦ Y i ω)) P) :
+    HasGaussianLaw (fun ω ↦ (ψ ω - c - ∑ i, w i * Y i ω, fun i ↦ Y i ω)) P := by
+  let g : (ι → ℝ) →ᵃ[ℝ] ℝ :=
+    AffineMap.const ℝ _ c + (∑ i, w i • LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).toAffineMap
+  have hg (y : ι → ℝ) : g y = c + ∑ i, w i * y i := by simp [g]
+  simpa only [hg, sub_add_eq_sub_sub] using hG.hasGaussianLaw_sub_affineMap g
+
 /-- For jointly Gaussian `(ψ, Y)`, the error `ψ − c − ∑ wᵢ Yᵢ` of a best affine predictor is
 independent of the observations `Y`. -/
 theorem indepFun_sub (h : IsBestAffinePredictor P Y ψ c w)
     (hG : HasGaussianLaw (fun ω ↦ (ψ ω, fun i ↦ Y i ω)) P) :
     IndepFun (fun ω ↦ ψ ω - c - ∑ i, w i * Y i ω) (fun ω i ↦ Y i ω) P := by
   have := hG.isProbabilityMeasure
-  -- The error and the observations are jointly Gaussian.
-  let g : (ι → ℝ) →ᵃ[ℝ] ℝ :=
-    AffineMap.const ℝ _ c + (∑ i, w i • LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).toAffineMap
-  have hg (y : ι → ℝ) : g y = c + ∑ i, w i * y i := by simp [g]
-  have hE : HasGaussianLaw (fun ω ↦ (ψ ω - c - ∑ i, w i * Y i ω, fun i ↦ Y i ω)) P := by
-    simpa only [hg, sub_add_eq_sub_sub] using hG.hasGaussianLaw_sub_affineMap g
+  have hE := hasGaussianLaw_residual c w hG
   -- View the error as a family indexed by `Unit`, to use independence of uncorrelated families.
   have hE' := hE.map_fun
     ((ContinuousLinearMap.pi fun _ : Unit ↦ .fst ℝ ℝ (ι → ℝ)).prod (.snd ℝ ℝ (ι → ℝ)))
@@ -192,34 +197,17 @@ theorem condDistrib_ae_eq [IsFiniteMeasure P] (h : IsBestAffinePredictor P Y ψ 
   -- The error is Gaussian with mean zero and variance the mean squared error.
   set e : Ω → ℝ := fun ω ↦ ψ ω - c - ∑ i, w i * Y i ω with he
   have he0 : P[e] = 0 := by simpa using h.integral_mul_eq_zero hYL hψ 1 0
-  have heG : HasGaussianLaw e P := by
-    let g : (ι → ℝ) →ᵃ[ℝ] ℝ :=
-      AffineMap.const ℝ _ c + (∑ i, w i • LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).toAffineMap
-    have hg (y : ι → ℝ) : g y = c + ∑ i, w i * y i := by simp [g]
-    have := (hG.hasGaussianLaw_sub_affineMap g).fst
-    simpa only [hg, sub_add_eq_sub_sub] using this
-  have heL : HasLaw e (gaussianReal 0 (affineMSE P Y ψ c w).toNNReal) P := by
-    refine ⟨heG.aemeasurable, ?_⟩
-    rw [heG.map_eq_gaussianReal, he0, variance_of_integral_eq_zero heG.aemeasurable he0,
-      affineMSE_def]
+  have heG : HasGaussianLaw e P := (hasGaussianLaw_residual c w hG).fst
+  have heL := heG.hasLaw_gaussianReal
+  rw [he0, variance_of_integral_eq_zero heG.aemeasurable he0] at heL
   have hsplit : ψ = fun ω ↦ (c + ∑ i, w i * Y i ω) + e ω := by ext ω; simp only [he]; ring
   have key := condDistrib_comp_prodMk_ae_eq_of_indepFun hG.snd.aemeasurable heL
     (h.indepFun_sub hG) (f := fun p : (ι → ℝ) × ℝ ↦ (c + ∑ i, w i * p.1 i) + p.2) (by fun_prop)
   rw [← hsplit] at key
   filter_upwards [key] with y hy
-  rw [hy, gaussianReal_map_const_add, zero_add]
+  rw [hy, gaussianReal_map_const_add, zero_add, affineMSE_def]
 
 end IsBestAffinePredictor
-
-/-- The value of a Gaussian field at `x₀` and its values at the sites are jointly Gaussian. -/
-private theorem hasGaussianLaw_eval_prodMk {ι : Type*} [Finite ι] {Z : T → Ω → ℝ}
-    (hZ : IsGaussianProcess Z P) (x : ι → T) (x₀ : T) :
-    HasGaussianLaw (fun ω ↦ (Z x₀ ω, fun i ↦ Z (x i) ω)) P := by
-  have := Fintype.ofFinite ι
-  let L : (Unit ⊕ ι → ℝ) →L[ℝ] ℝ × (ι → ℝ) :=
-    (ContinuousLinearMap.proj (Sum.inl ())).prod
-      (ContinuousLinearMap.pi fun i ↦ .proj (Sum.inr i))
-  exact (hZ.comp_right (Sum.elim (fun _ : Unit ↦ x₀) x)).hasGaussianLaw_pi.map_fun L
 
 /-- **Simple kriging is Gaussian conditioning**: for a Gaussian field `Z`, measurable at the sites,
 with nonsingular observation covariance matrix `𝐊`, the conditional mean of `Z(x₀)` given the
@@ -236,9 +224,9 @@ theorem condExp_eq_simpleKriging [DecidableEq ι] {Z : T → Ω → ℝ} (x : ι
         fun _ ↦ Var[Z x₀; P] - k ⬝ᵥ (K⁻¹ *ᵥ k) := by
   intro K k
   have := hZ.isProbabilityMeasure
-  have hG := hasGaussianLaw_eval_prodMk hZ x x₀
+  have hG := hZ.hasGaussianLaw_eval_prodMk x x₀
   obtain ⟨hbest, hmse, -⟩ := isBestAffinePredictor_simpleKriging x x₀
-    (isSecondOrderField_iff.2 fun t ↦ (hZ.hasGaussianLaw_eval t).memLp_two) hK
+    hZ.isSecondOrderField hK
   refine ⟨(hbest.condExp_ae_eq hZm hG).trans (.of_forall fun ω ↦ ?_),
     (hbest.condVar_ae_eq hZm hG).trans (.of_forall fun _ ↦ hmse)⟩
   simp only [dotProduct, mul_sub, Finset.sum_sub_distrib]
@@ -256,9 +244,9 @@ theorem condDistrib_eq_simpleKriging [IsFiniteMeasure P] [DecidableEq ι] {Z : T
       fun z ↦ gaussianReal (P[Z x₀] + k ⬝ᵥ (K⁻¹ *ᵥ (z - fun i ↦ P[Z (x i)])))
         (Var[Z x₀; P] - k ⬝ᵥ (K⁻¹ *ᵥ k)).toNNReal := by
   intro K k
-  have hG := hasGaussianLaw_eval_prodMk hZ x x₀
+  have hG := hZ.hasGaussianLaw_eval_prodMk x x₀
   have := hZ.isProbabilityMeasure
-  have hs := isSecondOrderField_iff.2 fun t ↦ (hZ.hasGaussianLaw_eval t).memLp_two
+  have hs := hZ.isSecondOrderField
   obtain ⟨hbest, hmse, -⟩ := isBestAffinePredictor_simpleKriging x x₀ hs hK
   refine (hbest.condDistrib_ae_eq hG).trans (.of_forall fun z ↦ ?_)
   have hKs : K⁻¹.IsSymm := (posDef_obsCov_of_isUnit_det hs x hK).inv.isHermitian.isSymm

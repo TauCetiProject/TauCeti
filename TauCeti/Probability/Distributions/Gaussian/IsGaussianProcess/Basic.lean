@@ -327,6 +327,35 @@ theorem indepFun_iff_covariance_eq_zero {S : Type*} {X : S → Ω → ℝ} {Y : 
   exact ⟨fun h s t ↦ by simpa using h s t 1 1, fun h s t _ _ ↦ by
     simp [covariance_mul_const_left, covariance_mul_const_right, h s t]⟩
 
+/-- The value of a Gaussian field at `x₀` and its values at the sites are jointly Gaussian. -/
+theorem hasGaussianLaw_eval_prodMk {ι : Type*} [Finite ι] {Z : T → Ω → ℝ}
+    (hZ : IsGaussianProcess Z P) (x : ι → T) (x₀ : T) :
+    HasGaussianLaw (fun ω ↦ (Z x₀ ω, fun i ↦ Z (x i) ω)) P := by
+  have := Fintype.ofFinite ι
+  let L : (Unit ⊕ ι → ℝ) →L[ℝ] ℝ × (ι → ℝ) :=
+    (ContinuousLinearMap.proj (Sum.inl ())).prod
+      (ContinuousLinearMap.pi fun i ↦ .proj (Sum.inr i))
+  exact (hZ.comp_right (Sum.elim (fun _ : Unit ↦ x₀) x)).hasGaussianLaw_pi.map_fun L
+
+/-- A Gaussian process plus an independent Gaussian linear trend `f(t) ⬝ β` is a Gaussian
+process. -/
+theorem dotProduct_add {κ : Type*} [Fintype κ] {ε : T → Ω → ℝ}
+    {β : Ω → EuclideanSpace ℝ κ}
+    (hε : IsGaussianProcess ε P) (hβ : HasGaussianLaw β P)
+    (hind : IndepFun β (fun ω t ↦ ε t ω) P) (f : T → κ → ℝ) :
+    IsGaussianProcess (fun t ω ↦ f t ⬝ᵥ WithLp.ofLp (β ω) + ε t ω) P where
+  hasGaussianLaw I := by
+    have hI : IndepFun β (fun ω (i : I) ↦ ε i ω) P :=
+      hind.comp (φ := id) (ψ := fun (e : T → ℝ) (i : I) ↦ e i) measurable_id (by fun_prop)
+    have h : HasGaussianLaw (fun ω ↦ (β ω, fun i : I ↦ ε i ω)) P :=
+      hI.hasGaussianLaw hβ (hε.hasGaussianLaw I)
+    refine (h.map_fun (ContinuousLinearMap.pi fun i : I ↦
+      (innerSL ℝ (WithLp.toLp 2 (f i))).comp (.fst ℝ _ _) +
+        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : I ↦ ℝ) i).comp
+          (.snd ℝ _ _))).congr (.of_forall fun ω ↦ ?_)
+    ext i
+    simp [PiLp.inner_apply, dotProduct, mul_comm, Finset.restrict]
+
 end IsGaussianProcess
 
 end ProbabilityTheory
