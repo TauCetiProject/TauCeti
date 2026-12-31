@@ -94,26 +94,26 @@ private theorem exists_bilinear_eq_symm_apply (f : Y₂ →L[ℝ] Y₂ →L[ℝ]
       rw [← neg_neg z₁, ← h₁, ← h₀]
       simp [← map_sub]⟩
 
-/-- Let `f` and `c` be continuous bilinear maps, and let `L` be an operator which differs from a
-fixed one by `(θ, φ) ↦ (f(y₂, φ), c(y₁, φ) + c(θ, y₂))` on a dense set of pairs `(θ, φ)`. Then `L`
-is a continuous function of `y = (y₁, y₂)`, for the operator norm. -/
-private theorem exists_continuous_forall_eq_of_eq_add {S T : Type*}
-    {u : S → Y₁} {v : T → Y₂} (hu : DenseRange u) (hv : DenseRange v)
-    (f : Y₂ →L[ℝ] Y₂ →L[ℝ] Z₃) (c : Y₁ →L[ℝ] Y₂ →L[ℝ] Z₄) (L₀ : Y₁ × Y₂ →L[ℝ] Z₃ × Z₄) :
-    ∃ N : Y₁ × Y₂ → Y₁ × Y₂ →L[ℝ] Z₃ × Z₄, Continuous N ∧
-      ∀ (y : Y₁ × Y₂) (L : Y₁ × Y₂ →L[ℝ] Z₃ × Z₄),
-        (∀ θ φ, (L (u θ, v φ)).1 = (L₀ (u θ, v φ)).1 + f y.2 (v φ)) →
-        (∀ θ φ, (L (u θ, v φ)).2 = (L₀ (u θ, v φ)).2 + (c y.1 (v φ) + c (u θ) y.2)) →
-          L = N y := by
-  let N (y : Y₁ × Y₂) : Y₁ × Y₂ →L[ℝ] Z₃ × Z₄ :=
-    (f y.2 ∘L .snd ℝ Y₁ Y₂).prod (c y.1 ∘L .snd ℝ Y₁ Y₂ + c.flip y.2 ∘L .fst ℝ Y₁ Y₂)
-  have hN : Continuous N := (ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp
+/-- The operator which differs from `L₀` by `(θ, φ) ↦ (f(y₂, φ), c(y₁, φ) + c(θ, y₂))`. -/
+private abbrev addZerothOrder (f : Y₂ →L[ℝ] Y₂ →L[ℝ] Z₃) (c : Y₁ →L[ℝ] Y₂ →L[ℝ] Z₄)
+    (L₀ : Y₁ × Y₂ →L[ℝ] Z₃ × Z₄) (y : Y₁ × Y₂) : Y₁ × Y₂ →L[ℝ] Z₃ × Z₄ :=
+  L₀ + (f y.2 ∘L .snd ℝ Y₁ Y₂).prod (c y.1 ∘L .snd ℝ Y₁ Y₂ + c.flip y.2 ∘L .fst ℝ Y₁ Y₂)
+
+/-- The operators which differ from `L₀` by terms of order zero with coefficients `y` depend
+continuously on `y`, for the operator norm. -/
+private theorem continuous_addZerothOrder (f : Y₂ →L[ℝ] Y₂ →L[ℝ] Z₃)
+    (c : Y₁ →L[ℝ] Y₂ →L[ℝ] Z₄) (L₀ : Y₁ × Y₂ →L[ℝ] Z₃ × Z₄) :
+    Continuous (addZerothOrder f c L₀) :=
+  continuous_const.add <| (ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp
     (((f.continuous.comp continuous_snd).clm_comp continuous_const).prodMk
       (((c.continuous.comp continuous_fst).clm_comp continuous_const).add
         ((c.flip.continuous.comp continuous_snd).clm_comp continuous_const)))
-  exact ⟨fun y ↦ L₀ + N y, continuous_const.add hN, fun y L h₁ h₂ ↦ DFunLike.coe_injective <|
-    (hu.prodMap hv).equalizer L.continuous (L₀ + N y).continuous <| funext fun p ↦
-      Prod.ext (h₁ p.1 p.2) (h₂ p.1 p.2)⟩
+
+/-- The components of `addZerothOrder f c L₀ y` at a pair `p`. -/
+private theorem addZerothOrder_apply (f : Y₂ →L[ℝ] Y₂ →L[ℝ] Z₃) (c : Y₁ →L[ℝ] Y₂ →L[ℝ] Z₄)
+    (L₀ : Y₁ × Y₂ →L[ℝ] Z₃ × Z₄) (y p : Y₁ × Y₂) :
+    addZerothOrder f c L₀ y p = ((L₀ p).1 + f y.2 p.2, (L₀ p).2 + (c y.1 p.2 + c p.1 y.2)) := by
+  simp [addZerothOrder, Prod.ext_iff]
 
 /-- Linear maps `j` and `k` take `a` to its value at `b` plus the value at the difference. -/
 private theorem apply_apply_eq_add_of_eq {S S' : Type*} [AddCommGroup S] [Module ℝ S]
@@ -439,32 +439,6 @@ private theorem sobolevGaugeFixedLinearizationL_snd_eq_add (h : t + (1 : ℕ) �
   rw [sndLinearMap_gaugeFixedLinearizationSection_sub_apply, ← hσ₁, ← hσ₂,
     ContMDiffSection.sndLinearMap_apply, ContMDiffSection.fstLinearMap_apply]
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
-/-- The operators which differ from `L₀` by terms of order zero with coefficients `y`, given by the
-pairings `B` and `C`, depend continuously on `y`. -/
-private theorem exists_continuous_forall_eq_of_ofContMDiffSection
-    (B : P₂.sobolevSpace r →L[ℝ] P₂.sobolevSpace r →L[ℝ] P₃.sobolevSpace t)
-    (C : P₁.sobolevSpace r →L[ℝ] P₂.sobolevSpace r →L[ℝ] P₄.sobolevSpace t)
-    (L₀ : P₁.sobolevSpace r × P₂.sobolevSpace r →L[ℝ] P₃.sobolevSpace t × P₄.sobolevSpace t) :
-    ∃ N : P₁.sobolevSpace r × P₂.sobolevSpace r →
-        P₁.sobolevSpace r × P₂.sobolevSpace r →L[ℝ] P₃.sobolevSpace t × P₄.sobolevSpace t,
-      Continuous N ∧ ∀ (y : P₁.sobolevSpace r × P₂.sobolevSpace r)
-        (L : P₁.sobolevSpace r × P₂.sobolevSpace r →L[ℝ] P₃.sobolevSpace t × P₄.sobolevSpace t),
-        (∀ (θ : Cₛ^∞⟮I₀; CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ, Λ¹X⟯) (φ : Γ(W⁺)),
-          (L (P₁.ofContMDiffSection r θ, P₂.ofContMDiffSection r φ)).1 =
-            (L₀ (P₁.ofContMDiffSection r θ, P₂.ofContMDiffSection r φ)).1 +
-              B y.2 (P₂.ofContMDiffSection r φ)) →
-        (∀ (θ : Cₛ^∞⟮I₀; CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ, Λ¹X⟯) (φ : Γ(W⁺)),
-          (L (P₁.ofContMDiffSection r θ, P₂.ofContMDiffSection r φ)).2 =
-            (L₀ (P₁.ofContMDiffSection r θ, P₂.ofContMDiffSection r φ)).2 +
-              (C y.1 (P₂.ofContMDiffSection r φ) + C (P₁.ofContMDiffSection r θ) y.2)) →
-          L = N y :=
-  exists_continuous_forall_eq_of_eq_add (Y₁ := P₁.sobolevSpace r) (Y₂ := P₂.sobolevSpace r)
-    (Z₃ := P₃.sobolevSpace t) (Z₄ := P₄.sobolevSpace t) (P₁.denseRange_ofContMDiffSection r)
-    (P₂.denseRange_ofContMDiffSection r) B C L₀
-
 /-- In the `H^r` coordinates of the configurations for a reference connection `A₀`, the gauge-fixed
 linearization is given by a continuous map. -/
 private theorem exists_continuous_sobolevGaugeFixedLinearizationL_eq (h : t + (1 : ℕ) ≤ r)
@@ -477,11 +451,12 @@ private theorem exists_continuous_sobolevGaugeFixedLinearizationL_eq (h : t + (1
       Continuous N ∧ ∀ c : s.MonopoleConfiguration o hQ b ρ hρ I₀,
         s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ c.connection.isConnectionForm c.spinor h =
           N (MonopoleConfiguration.sobolevCoordinates P₁ P₂ r A₀ c) := by
-  obtain ⟨N, hN, hL⟩ := exists_continuous_forall_eq_of_ofContMDiffSection P₁ P₂ P₃ P₄ B C
-    (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ A₀.isConnectionForm 0 h)
-  exact ⟨N, hN, fun c ↦ hL _ _
-    (sobolevGaugeFixedLinearizationL_fst_eq_add hs P₁ P₂ P₃ P₄ h hB A₀ c)
-    (sobolevGaugeFixedLinearizationL_snd_eq_add hs P₁ P₂ P₃ P₄ h hC A₀ c)⟩
+  refine ⟨_, continuous_addZerothOrder B C
+    (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ A₀.isConnectionForm 0 h), fun c ↦
+      SquareChartPartition.continuousLinearMap_prod_ext fun θ φ ↦ ?_⟩
+  rw [addZerothOrder_apply]
+  exact Prod.ext (sobolevGaugeFixedLinearizationL_fst_eq_add hs P₁ P₂ P₃ P₄ h hB A₀ c θ φ)
+    (sobolevGaugeFixedLinearizationL_snd_eq_add hs P₁ P₂ P₃ P₄ h hC A₀ c θ φ)
 
 /-- **The gauge-fixed linearization depends continuously on the configuration.** Give the smooth
 configurations `c = (A, ψ)` the `H^r` topology, with `dim X = 4 < 2 r`. For `t + 1 ≤ r` the

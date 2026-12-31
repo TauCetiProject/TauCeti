@@ -20,11 +20,16 @@ Levi-Civita connection the gauge-fixed linearization
 
 `ℒ (θ, φ) = (2 div θ♯ + Re⟪i ψ, φ⟫, d⁺θ - q'(ψ, φ), D_A⁺ φ + (i / 2) c(θ♯) ψ)`
 
-is surjective on smooth sections. This file proves that the regular perturbations form an open set,
-and so do the regular perturbations off the wall of reducible solutions
-(`TauCeti.SpinCStructure.reducibleWall`). The topology is that of `H^t` on the self-dual part `η⁺`,
-for any `t > 2`; the statements are also given for families `η l` which are continuous in the
-parameter `l` for this topology.
+is surjective on smooth sections. This file proves that the regular perturbations form an open set.
+The topology is that of `H^t` on the self-dual part `η⁺`, for any `t > 2`; the statements are also
+given for families `η l` which are continuous in the parameter `l` for this topology.
+
+Regularity already excludes the wall of reducible solutions
+(`TauCeti.SpinCStructure.reducibleWall`): at a reducible solution `ψ = 0` the first component
+`2 div θ♯` of `ℒ` integrates to zero, so `ℒ` is never surjective there, and on a connected `X` every
+perturbation on the wall has a reducible solution. This fact is not proved here. The statements
+about the regular perturbations off the wall restate the openness results with the wall removed
+explicitly, as the wall-free regular parameters are usually written; they are not stronger.
 
 The proof combines two facts. Surjectivity of `ℒ` is a gauge-invariant condition on the
 configuration, which is open in the `H^t` topology: surjectivity is open among operators between
@@ -45,10 +50,11 @@ that regular perturbations exist.
 
 * `TauCeti.SpinCStructure.isOpen_setOf_mem_regularPerturbations`: for a continuous family of
   perturbations the regular parameters form an open set.
-* `TauCeti.SpinCStructure.isOpen_setOf_mem_regularPerturbations_sdiff_reducibleWall`: so do the
-  regular parameters off the wall.
+* `TauCeti.SpinCStructure.isOpen_setOf_mem_regularPerturbations_sdiff_reducibleWall`: the same with
+  the wall removed explicitly.
 * `TauCeti.SpinCStructure.exists_isOpen_preimage_eq_regularPerturbations_sdiff_reducibleWall`: the
-  regular perturbations off the wall are given by an open condition on `η⁺` in `H^t`.
+  regular perturbations, with the wall removed explicitly, are given by an open condition on `η⁺` in
+  `H^t`.
 * `TauCeti.SpinCStructure.isOpen_setOf_forall_isSolution_bijective_gaugeFixedLinearizationSection`:
   the parameters with only nondegenerate solutions form an open set.
 
@@ -117,7 +123,11 @@ local notation "hLC" => isMetricCompatible_leviCivitaConnection (M := X) I₀
 variable (o hQ b ρ hρ hs) in
 /-- **The regular perturbations**: the smooth two-forms `η` such that the gauge-fixed linearization
 `ℒ` is surjective at every smooth solution of the Seiberg–Witten equations with perturbation `η`,
-for the Levi-Civita connection. -/
+for the Levi-Civita connection.
+
+The condition is imposed at all solutions, reducible ones included. Since `ℒ` is never surjective at
+a reducible solution, whose first component `2 div θ♯` integrates to zero, on a connected `X` the
+regular perturbations lie off `TauCeti.SpinCStructure.reducibleWall`; this is not proved here. -/
 def regularPerturbations : Set (SmoothForm I₀ X ℝ 2) :=
   {η | ∀ c : s.MonopoleConfiguration o hQ b ρ hρ I₀, c.IsSolution hs hLC η →
     Function.Surjective
@@ -189,7 +199,8 @@ theorem isOpen_setOf_mem_regularPerturbations
 include hom in
 /-- **The regular wall-free parameters form an open set**: in the situation of
 `TauCeti.SpinCStructure.isOpen_setOf_mem_regularPerturbations`, the parameters `l` for which `η l`
-is regular and off the wall of reducible solutions form an open set. -/
+is regular and off the wall of reducible solutions form an open set. Since regular perturbations
+already lie off the wall, this restates that theorem with the wall removed explicitly. -/
 theorem isOpen_setOf_mem_regularPerturbations_sdiff_reducibleWall
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ht : 2 < t)
     {η : Λ → SmoothForm I₀ X ℝ 2} (hη : Continuous fun l ↦ P₃.ofContMDiffSection t
@@ -217,7 +228,8 @@ theorem isOpen_setOf_mem_regularPerturbations_sdiff_reducibleWall
 
 include hom in
 /-- **The regular wall-free perturbations are open in `H^t`**, for `2 < t`: they are the smooth
-two-forms `η` whose self-dual part `η⁺` lies in an open subset of `H^t`. -/
+two-forms `η` whose self-dual part `η⁺` lies in an open subset of `H^t`. The wall is removed
+explicitly, although regular perturbations already lie off it. -/
 theorem exists_isOpen_preimage_eq_regularPerturbations_sdiff_reducibleWall
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ht : 2 < t) :
     ∃ U : Set (P₃.sobolevSpace t), IsOpen U ∧
