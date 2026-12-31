@@ -99,7 +99,8 @@ private theorem exists_lt_setLIntegral_ball_of_tendsto {E : Type*} [NormedAddCom
           exact hk.trans (h k)
   have hint : IntegrableOn (fun x : E ↦ κ * ‖x‖ ^ s) (ball 0 1) μ :=
     ⟨Measurable.aestronglyMeasurable (by fun_prop),
-      (hasFiniteIntegral_iff_ofReal (.of_forall fun x ↦ by positivity)).2 (hfin.trans_lt ENNReal.ofReal_lt_top)⟩
+      (hasFiniteIntegral_iff_ofReal (.of_forall fun x ↦ by positivity)).2
+        (hfin.trans_lt ENNReal.ofReal_lt_top)⟩
   have hint' : IntegrableOn (fun x : E ↦ ‖x‖ ^ s) (ball 0 1) μ :=
     (integrable_const_mul_iff hκ.ne'.isUnit _).1 hint
   exact hs.not_gt ((integrableOn_norm_rpow_ball_iff one_pos).1 hint')

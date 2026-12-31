@@ -137,7 +137,8 @@ theorem setLIntegral_ball_eq_lintegral_toSphere_setLIntegral_ball {f : E → ℝ
 
 /-- **Integrating a bound on complex lines.** If the integral of a nonnegative function over every
 disc `{c + t • u | ‖t‖ < r}`, `‖u‖ = 1`, of an `n`-dimensional complex normed space is at most `K`,
-then its integral over the ball `ball c r` is at most `n / π * r ^ (2 * n - 2) * μ(ball 0 1) * K`. -/
+then its integral over the ball `ball c r` is at most
+`n / π * r ^ (2 * n - 2) * μ(ball 0 1) * K`. -/
 theorem setLIntegral_ball_le_of_forall_setLIntegral_ball_le {f : E → ℝ≥0∞} {c : E} {r K : ℝ}
     (hf : Measurable ((ball c r).indicator f)) (hK : 0 ≤ K)
     (h : ∀ u : E, ‖u‖ = 1 → ∫⁻ t in ball (0 : ℂ) r, f (c + t • u) ≤ ENNReal.ofReal K) :
