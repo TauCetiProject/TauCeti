@@ -34,8 +34,11 @@ applies to it.
 The actions are those of Statlib (https://github.com/stat-lib/statlib), commit
 `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2025 Gaëtan Serré:
 file `Statlib/ForMathlib/EReal.lean` by Gaëtan Serré, declarations `instance : SMul ℝ≥0 EReal`,
-`instance : SMul ℝ≥0∞ EReal`, `EReal.smul_nnreal_eq_mul` and `EReal.smul_ennreal_eq_mul`. The laws
-of the actions and their compatibility with the order are new.
+`instance : SMul ℝ≥0∞ EReal`, `EReal.smul_nnreal_eq_mul` and `EReal.smul_ennreal_eq_mul`. The last
+section of that file, on subtraction, `toENNReal` and continuity, is adapted from
+testing-lower-bounds (https://github.com/RemyDegenne/testing-lower-bounds) of Rémy Degenne and
+Lorenzo Luccioli; the actions are not in that section. The laws of the actions and their
+compatibility with the order are new.
 -/
 
 public section
@@ -46,20 +49,18 @@ namespace EReal
 
 /-! ### The action of `ℝ≥0∞` -/
 
-/-- Extended nonnegative real numbers act on the extended real numbers by multiplication. -/
-noncomputable instance instSMulENNReal : SMul ℝ≥0∞ EReal where
-  smul c x := (c : EReal) * x
+/-- Extended nonnegative real numbers act on the extended real numbers by multiplication, and this
+action preserves `0`. It is the restriction of the multiplication of `EReal` along the coercion from
+`ℝ≥0∞`. It is not a module structure, since `∞ • (1 + (-1)) = 0` and `∞ • 1 + ∞ • (-1) = ⊥`. -/
+noncomputable instance instMulActionWithZeroENNReal : MulActionWithZero ℝ≥0∞ EReal :=
+  MulActionWithZero.compHom EReal
+    ({ toFun := (↑)
+       map_zero' := coe_ennreal_zero
+       map_one' := coe_ennreal_one
+       map_mul' := coe_ennreal_mul } : ℝ≥0∞ →*₀ EReal)
 
 /-- The action of an element of `ℝ≥0∞` on `EReal` is the multiplication by this element. -/
 theorem ennreal_smul_def (c : ℝ≥0∞) (x : EReal) : c • x = (c : EReal) * x := (rfl)
-
-/-- The multiplication of extended real numbers by elements of `ℝ≥0∞` is an action, and it preserves
-`0`. It is not a module structure, since `∞ • (1 + (-1)) = 0` and `∞ • 1 + ∞ • (-1) = ⊥`. -/
-noncomputable instance instMulActionWithZeroENNReal : MulActionWithZero ℝ≥0∞ EReal where
-  one_smul x := by simp [ennreal_smul_def]
-  mul_smul a b x := by simp only [ennreal_smul_def, coe_ennreal_mul, mul_assoc]
-  smul_zero c := by simp [ennreal_smul_def]
-  zero_smul x := by simp [ennreal_smul_def]
 
 /-- The action of `ℝ≥0∞` on `EReal` extends its action on itself. -/
 @[norm_cast]
