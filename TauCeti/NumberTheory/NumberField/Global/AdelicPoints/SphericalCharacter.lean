@@ -8,11 +8,13 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
-import TauCeti.NumberTheory.HeckeRing.GLn.Topology
+import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 import TauCeti.RepresentationTheory.GKModule.CommutingAction.SphericalCharacter
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # Spherical characters at almost all finite places
@@ -108,26 +110,22 @@ theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter_generalLinea
         (A.comp (((FiniteAdeleRing.generalLinearGroupContinuousMulEquiv R F n).symm :
           RestrictedProductGL R F n →* GL n (FiniteAdeleRing R F)).comp
             (RestrictedProduct.mulSingleMonoidHom _ v))).ρ.HasSphericalCharacter _ χ := by
-  -- The levels are the subgroups `integralGL 𝒪_v F_v n`, for which the three facts are known.
-  have hGL (v : HeightOneSpectrum R) :=
-    (v.adicCompletionIntegers F).integralGL_eq_range_map_subtype (n := n)
-  have hO (v : HeightOneSpectrum R) :
-      IsOpenEmbedding (algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F)) := by
-    rw [funext (ValuationSubring.algebraMap_apply (v.adicCompletionIntegers F))]
-    exact (Valued.isOpen_valuationSubring (v.adicCompletion F)).isOpenEmbedding_subtypeVal
-  have ho (v : HeightOneSpectrum R) : IsOpen ((Matrix.GeneralLinearGroup.map (n := n)
-      (v.adicCompletionIntegers F).subtype).range : Set (GL n (v.adicCompletion F))) :=
-    hGL v ▸ HeckeRing.GLn.isOpen_integralGL n (hO v)
+  -- `𝒪_v` is by definition the valuation subring of the valued field `F_v`.
+  have he (v : HeightOneSpectrum R) : IsOpenEmbedding
+      (Matrix.GeneralLinearGroup.map (n := n) (v.adicCompletionIntegers F).subtype) :=
+    Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring n
   have hc (v : HeightOneSpectrum R) : CompactSpace (Matrix.GeneralLinearGroup.map (n := n)
       (v.adicCompletionIntegers F).subtype).range :=
-    hGL v ▸ HeckeRing.GLn.compactSpace_integralGL n (hO v).continuous
+    isCompact_iff_compactSpace.1 (isCompact_range (he v).continuous)
   have hcomm (v : HeightOneSpectrum R) : IsMulCommutative
       ((Matrix.GeneralLinearGroup.map (n := n)
-        (v.adicCompletionIntegers F).subtype).range.HeckeFunctionAlgebra k) :=
-    hGL v ▸ ⟨⟨mul_comm⟩⟩
+        (v.adicCompletionIntegers F).subtype).range.HeckeFunctionAlgebra k) := by
+    rw [← ValuationSubring.map_algebraMap_eq_map_subtype]
+    exact ⟨⟨mul_comm⟩⟩
   exact hA.eventually_existsUnique_hasSphericalCharacter hadm
     ⟨⟨_, FiniteAdeleRing.isOpen_range_integralGL F n⟩,
-      FiniteAdeleRing.isCompact_range_integralGL F n⟩ _ (.of_forall ho) (.of_forall hc)
+      FiniteAdeleRing.isCompact_range_integralGL F n⟩ _
+    (.of_forall fun v ↦ (he v).isOpen_range) (.of_forall hc)
     (.of_forall fun _ ↦ hasUnitProOrder_of_algebra ℚ) (.of_forall hcomm)
 
 end TauCeti.GKModule.CommutingAction

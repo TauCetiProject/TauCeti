@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
-public import TauCeti.RepresentationTheory.Smooth.Averaging
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 import TauCeti.RepresentationTheory.GKModule.Schur
 import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Schur

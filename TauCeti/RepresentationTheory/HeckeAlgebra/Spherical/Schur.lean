@@ -9,9 +9,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.GroupTheory.Index.IsUnit
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.RepresentationTheory.HeckeOperator.LeftMean
-import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Irreducible.PairwiseCommute
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -38,8 +36,6 @@ infinite dimension, but the Hecke algebra of `(G, K)` still acts on them through
 
 * `Representation.heckeOp_apply_eq_smul_of_mem_center`: a central Hecke operator acts by its
   eigenvalue.
-* `Representation.existsUnique_hasSphericalCharacter_iff`: the Hecke algebra acts through a unique
-  character exactly when there is a nonzero `K`-fixed vector and every element acts by a scalar.
 * `Representation.existsUnique_hasSphericalCharacter_of_forall_exists_eigenvector`: a commutative
   Hecke algebra each of whose elements has an eigenvector acts through a unique character.
 -/
@@ -119,23 +115,6 @@ end CommRing
 section Field
 
 variable [Field k] [AddCommGroup V] [Module k V] {π : Representation k G V}
-
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] [CompactSpace K] in
-/-- The Hecke algebra acts on the `K`-fixed vectors through a unique character exactly when there is
-a nonzero `K`-fixed vector and every element of the Hecke algebra acts on them by a scalar. -/
-theorem existsUnique_hasSphericalCharacter_iff :
-    (∃! χ, π.HasSphericalCharacter K χ) ↔ Nontrivial (weightSpace (π.comp K.subtype) 1) ∧
-      ∀ T : K.HeckeFunctionAlgebra k, ∃ c : k, ∀ v ∈ weightSpace (π.comp K.subtype) 1,
-        π.heckeOp K T v = c • v := by
-  refine ⟨fun ⟨χ, hχ, _⟩ ↦ ⟨hχ.nontrivial, fun T ↦
-    ⟨χ T, ((π.hasSphericalCharacter_iff K χ).1 hχ).2 T⟩⟩, fun ⟨_, h⟩ ↦ ?_⟩
-  choose c hc using h
-  obtain ⟨v, hv⟩ := exists_ne (0 : weightSpace (π.comp K.subtype) 1)
-  refine existsUnique_of_exists_of_unique
-    ⟨(π.heckeAction K).eigenvalueHomOfJointEigenvector c v hv fun T ↦
-      Module.End.mem_eigenspace_iff.2 (Subtype.ext (by simpa using hc T v v.property)), ?_⟩
-    fun _ _ h h' ↦ h.unique h'
-  exact (π.hasSphericalCharacter_iff K _).2 ⟨‹_›, fun T w hw ↦ by simpa using hc T w hw⟩
 
 /-- **A commutative Hecke algebra acts through a character.** Let `K` be a compact open subgroup of
 invertible pro-order whose Hecke algebra is commutative, and let `V` have no proper nonzero
