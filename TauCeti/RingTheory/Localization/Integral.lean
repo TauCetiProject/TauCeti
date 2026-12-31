@@ -42,6 +42,8 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
 * `TauCeti.exists_isIntegral_smul_of_isLocalization`: if `M⁻¹R` is integral over `M⁻¹A` for an
   `A`-algebra `R`, every element of `R` becomes integral over `A` after multiplication by an
   element of `M`.
+* `TauCeti.IsLocalization.exists_isIntegral_mul_eq_algebraMap`: an element of `M⁻¹S` integral over
+  `M⁻¹R` is, up to an element of `M`, the image of an element of `S` integral over `R`.
 * `TauCeti.IsLocalization.isIntegrallyClosedIn`: if `R` is integrally closed in `S`, then `M⁻¹R` is
   integrally closed in `M⁻¹S`. Ported from T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
@@ -233,6 +235,26 @@ variable {R S Rf Sf : Type*} [CommRing R] [CommRing S] [CommRing Rf] [CommRing S
   [Algebra R S] [Algebra R Rf] [Algebra S Sf] [Algebra Rf Sf] [Algebra R Sf]
   [IsScalarTower R S Sf] [IsScalarTower R Rf Sf]
 
+/-- Let `Rf` and `Sf` be the localizations of `R` and of an `R`-algebra `S` at a submonoid `M` of
+`R`. An element `x` of `Sf` integral over `Rf` becomes, after multiplication by an element `m` of
+`M`, the image of an element of `S` integral over `R`. -/
+theorem IsLocalization.exists_isIntegral_mul_eq_algebraMap (M : Submonoid R) [IsLocalization M Rf]
+    [IsLocalization (Algebra.algebraMapSubmonoid S M) Sf] {x : Sf} (hx : IsIntegral Rf x) :
+    ∃ y : S, IsIntegral R y ∧ ∃ m ∈ M, x * algebraMap R Sf m = algebraMap S Sf y := by
+  -- Use that `integralClosure Rf Sf` is the localization of `integralClosure R S` at `M`.
+  let := integralClosureMapAlgebra R S Rf Sf
+  have := isScalarTower_integralClosureMapAlgebra_right R S Rf Sf
+  have := isScalarTower_integralClosureMapAlgebra_left R S Rf Sf
+  have hloc := IsLocalization.integralClosure (R := R) (S := S) (Rf := Rf) (Sf := Sf) M
+  obtain ⟨⟨⟨y, hy⟩, _, m, hm, rfl⟩, e⟩ := IsLocalization.surj
+    (Algebra.algebraMapSubmonoid (integralClosure R S) M) (⟨x, hx⟩ : integralClosure Rf Sf)
+  refine ⟨y, hy, m, hm, ?_⟩
+  have e' := congrArg Subtype.val e
+  simp only [coe_algebraMap_integralClosureMapAlgebra, MulMemClass.coe_mul,
+    ← IsScalarTower.algebraMap_apply] at e'
+  rw [← e', IsScalarTower.algebraMap_apply R (integralClosure Rf Sf) Sf]
+  rfl
+
 /-- Being integrally closed in an algebra is preserved by localizing both rings at the same
 submonoid of the base: if `R` is integrally closed in `S`, then `M⁻¹R` is integrally closed in
 `M⁻¹S`. It is not an instance: the submonoid `M` does not appear in the conclusion, so it
@@ -249,16 +271,9 @@ theorem IsLocalization.isIntegrallyClosedIn (M : Submonoid R) [IsLocalization M 
     rw [IsLocalization.algebraMap_eq_map_map_submonoid M S Rf Sf]
     exact IsLocalization.map_injective_of_injective (M := M) (g := algebraMap R S) Rf Sf
       (isIntegrallyClosedIn_iff.mp ‹IsIntegrallyClosedIn R S›).1
-  · -- Use that `integralClosure Rf Sf` is the localization of `integralClosure R S` at `M`.
-    let := integralClosureMapAlgebra R S Rf Sf
-    have := isScalarTower_integralClosureMapAlgebra_right R S Rf Sf
-    have := isScalarTower_integralClosureMapAlgebra_left R S Rf Sf
-    have hloc := IsLocalization.integralClosure (R := R) (S := S) (Rf := Rf) (Sf := Sf) M
-    obtain ⟨⟨⟨y, hy⟩, _, m, hm, rfl⟩, e⟩ := IsLocalization.surj
-      (Algebra.algebraMapSubmonoid (integralClosure R S) M) (⟨x, hx⟩ : integralClosure Rf Sf)
+  · obtain ⟨y, hy, m, hm, e⟩ := exists_isIntegral_mul_eq_algebraMap (S := S) M hx
     obtain ⟨r, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hy
     refine ⟨IsLocalization.mk' Rf r ⟨m, hm⟩, ?_⟩
-    have e' := congrArg Subtype.val e
     have hu : IsUnit (algebraMap R Sf m) := by
       rw [IsScalarTower.algebraMap_apply R S Sf]
       exact IsLocalization.map_units Sf
@@ -266,11 +281,10 @@ theorem IsLocalization.isIntegrallyClosedIn (M : Submonoid R) [IsLocalization M 
           Algebra.algebraMapSubmonoid S M)
     refine (hu.mul_left_inj).mp ?_
     have h1 := congrArg (algebraMap Rf Sf) (IsLocalization.mk'_spec Rf r (⟨m, hm⟩ : M))
-    -- `e'`: `x * algebraMap R Sf m = algebraMap R Sf r`
-    simp only [coe_algebraMap_integralClosureMapAlgebra, map_mul, ← IsScalarTower.algebraMap_apply]
-      at h1 e'
+    -- `e`: `x * algebraMap R Sf m = algebraMap R Sf r`
+    simp only [map_mul, ← IsScalarTower.algebraMap_apply] at h1 e
     rw [h1]
-    exact e'.symm
+    exact e.symm
 
 end IsIntegrallyClosedIn
 
