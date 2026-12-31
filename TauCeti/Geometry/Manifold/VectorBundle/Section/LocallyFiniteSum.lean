@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 
 /-!
 # Locally finite sums of operators into smooth sections
@@ -28,6 +28,8 @@ a real manifold, the setting of pseudodifferential operators between bundles.
   the `C^n` sections.
 * `ContMDiffSection.locallyFiniteSum_apply_eq_sum`: at a point of a compact set `K`, the sum is
   the finite sum over the indices whose output supports `Sᵢ` meet `K`.
+* `ContMDiffSection.locallyFinite_smul_apply_ne_zero`: linear maps into the `C^n` sections,
+  multiplied by functions with locally finite supports, have locally finite sums.
 -/
 
 public section
@@ -66,6 +68,16 @@ def locallyFiniteSum (P : ι → X →ₗ[𝕜'] Cₛ^n⟮I; F, V⟯)
     exact (smul_finsum' c ((hP f).point_finite x)).symm
 
 variable {P : ι → X →ₗ[𝕜'] Cₛ^n⟮I; F, V⟯} {hP : ∀ f, LocallyFinite fun i ↦ {x | P i f x ≠ 0}}
+
+/-- Linear maps `Tᵢ` into the `C^n` sections, multiplied by `C^n` functions `gᵢ` with locally finite
+supports, have locally finite sums: for every `f` the sets where `(gᵢ Tᵢ) f` does not vanish form a
+locally finite family. -/
+theorem locallyFinite_smul_apply_ne_zero [ContMDiffRing 𝓘(𝕜, 𝕜') n 𝕜']
+    {g : ι → C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯} (hg : LocallyFinite fun i ↦ _root_.tsupport (g i))
+    (T : ι → X →ₗ[𝕜'] Cₛ^n⟮I; F, V⟯) (f : X) :
+    LocallyFinite fun i ↦ {x | (g i • T i) f x ≠ 0} :=
+  hg.subset fun i x hx ↦ subset_tsupport _ fun h ↦ hx <| by
+    rw [LinearMap.smul_apply, smul_apply_of_normedAlgebra, h, zero_smul]
 
 /-- A locally finite sum of operators is evaluated pointwise as a `finsum`. -/
 @[simp]

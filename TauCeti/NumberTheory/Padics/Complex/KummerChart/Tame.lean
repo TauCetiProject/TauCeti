@@ -233,7 +233,7 @@ private theorem exists_chart_z_eq_teichmuller {f e : ℕ} (hf : f ≠ 0) (he : e
       ((u.untilt : 𝓞_ℂ_[p]) : ℂ_[p]) = (ϖ : ℂ_[p]) ∧ ϖ ^ e = p := by
   obtain ⟨w, hw⟩ := TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq (p : 𝓞_ℂ_[p])
     (Nat.pos_of_ne_zero he)
-  obtain ⟨ev, -, hev⟩ := TauCeti.Perfectoid.Chart.exists_of_pow_mul_eq_neg hf
+  obtain ⟨ev, -, -, hev⟩ := TauCeti.Perfectoid.Chart.exists_of_pow_mul_eq_neg hf
     (PreTilt.untilt_surjective
       (fun y : 𝓞_ℂ_[p] ↦ TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq y hp.out.pos) w)
     (e := e) (v := -1) (by simp [hw])

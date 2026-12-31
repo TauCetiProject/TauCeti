@@ -55,7 +55,9 @@ Now let `Φ` be a CM type of `E` with a base embedding `φ₀ ∈ Φ`, let `x` b
 * `TauCeti.IsFrameFor.eq_of_posDef`: a frame determines its matrix among the `β` with `φ(β) J`
   positive definite, for a fixed embedding `φ` and matrix `J`.
 * `TauCeti.map_conjTranspose_mul_mul_mul_eq`: if `φ(y)` carries `J` to `J'`, then
-  `φ(yᴴ B y) J = φ(y)ᴴ (φ(B) J') φ(y)`.
+  `φ(yᴴ B y) J = φ(y)ᴴ (φ(B) J') φ(y)`, and
+  `φ(yᴴ B y) J` is positive definite exactly when `φ(B) J'` is
+  (`TauCeti.posDef_map_conjTranspose_mul_mul_mul_iff`).
 * `TauCeti.IsFrameFor.smul_conjTranspose_mul_mul_eq`: a change of basis relating two frames
   carries the matrix of one to a positive rational multiple of the matrix of the other.
 * `TauCeti.IsFrameFor.conjTranspose_mul_mul_eq_smul`: changes of basis between signed frames, in
@@ -146,6 +148,14 @@ theorem map_conjTranspose_mul_mul_mul_eq {φ : E →+* ℂ} {J J' : Matrix n n �
     Matrix.mul_assoc, hJ]
   simp only [Matrix.mul_assoc]
 
+/-- If `φ(y) J φ(y)⁻¹ = J'` for an embedding `φ` of the CM field `E`, then `φ(yᴴ B y) J` is
+positive definite exactly when `φ(B) J'` is. -/
+theorem posDef_map_conjTranspose_mul_mul_mul_iff {φ : E →+* ℂ} {J J' : Matrix n n ℂ} {y : GL n E}
+    (hyJ : ConjAct.toConjAct (GeneralLinearGroup.map φ y) • J = J') {B : Matrix n n E} :
+    (((y : Matrix n n E)ᴴ * B * y).map φ * J).PosDef ↔ (B.map φ * J').PosDef := by
+  refine Iff.trans ?_ (GeneralLinearGroup.map φ y).isUnit.posDef_star_left_conjugate_iff
+  rw [GeneralLinearGroup.val_map_apply, star_eq_conjTranspose, map_conjTranspose_mul_mul_mul_eq hyJ]
+
 /-- **A change of basis relating two frames carries the matrix of one to a multiple of the matrix
 of the other.** Let `x` be a frame for `β` and `x'` one for `β'`, and let `z ∈ GL_n(E)` carry `J`
 to `J'` at an embedding `φ`, with `φ(β) J` and `φ(β') J'` positive definite. If `k = x'⁻¹ z x`
@@ -168,15 +178,13 @@ theorem IsFrameFor.smul_conjTranspose_mul_mul_eq {β β' : Matrix n n E} {x x' :
   have h₁ := hβ'.mul_of_smul_star_mul_self_eq hk
   rw [hxk, isFrameFor_map_mul_iff, Matrix.mul_smul, Matrix.smul_mul] at h₁
   refine hβ.eq_of_posDef h₁ hβJ ?_
-  -- `φ(c zᴴ β' z) J = c φ(z)ᴴ (φ(β') J') φ(z)` is positive definite
+  -- `φ(c zᴴ β' z) J = c φ(zᴴ β' z) J` is positive definite
   have hmap := map_ratCast_smul φ.mapMatrix E ℂ c ((z : Matrix n n E)ᴴ * β' * z)
   simp only [RingHom.mapMatrix_apply] at hmap
-  rw [hmap, Matrix.smul_mul, map_conjTranspose_mul_mul_mul_eq hzJ]
-  refine PosDef.smul ?_ ?_
-  · convert (GeneralLinearGroup.map φ z).isUnit.posDef_star_left_conjugate_iff.2 hβJ' using 1
-    simp [star_eq_conjTranspose]
-  · rw [← Complex.ofReal_ratCast]
-    exact Complex.zero_lt_real.2 (by exact_mod_cast hc)
+  rw [hmap, Matrix.smul_mul]
+  refine ((posDef_map_conjTranspose_mul_mul_mul_iff hzJ).2 hβJ').smul ?_
+  rw [← Complex.ofReal_ratCast]
+  exact Complex.zero_lt_real.2 (by exact_mod_cast hc)
 
 /-- **Changes of basis between signed frames are similitudes**: let `x` be a frame for `β` and
 `x'` one for `β'`, with `φ(β) J` and `φ(β') J'` positive definite, and let `y ∈ GL_n(E)` carry

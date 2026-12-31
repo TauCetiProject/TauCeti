@@ -91,6 +91,8 @@ the elementary matrices against the diagonal torus.
   a transvection past an invertible diagonal matrix, in general and for powers of one unit.
 * `TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL`: conjugation by a
   permutation matrix relabels the two indices.
+* `TauCeti.diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul`: conjugation by the inverse of a
+  monomial matrix.
 * `TauCeti.map_transvectionUnit` and `TauCeti.map_transvectionWeylElement`: transvections and their
   Weyl representatives are natural in the base ring.
 * `TauCeti.coe_transvectionWeylElement` and `TauCeti.coe_transvectionWeylElement_fin_two`: the
@@ -844,6 +846,19 @@ theorem permutationGL_inv_mul_transvectionUnit_mul_permutationGL {A : Type*} [Ri
   simpa only [← map_inv, inv_inv, Equiv.Perm.inv_def, Equiv.symm_symm] using
     (permutationGL_mul_mul_inv (k := A) σ⁻¹ (transvectionUnit hij c)).trans
       (σ.symm.reindexGL_transvectionUnit hij c)
+
+/-- Conjugation by the inverse of the monomial matrix with diagonal part `d` and permutation part
+`σ` sends the transvection `xᵢⱼ(c)` to `x_{σ⁻¹ i, σ⁻¹ j}(dᵢ⁻¹ c dⱼ)`. -/
+theorem diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul {A : Type*} [Ring A] [Fintype n]
+    (d : n → Aˣ) (σ : Equiv.Perm n) {i j : n} (hij : i ≠ j) (c : A) :
+    (GeneralLinearGroup.diagonal d * permutationGL σ)⁻¹ * transvectionUnit hij c *
+        (GeneralLinearGroup.diagonal d * permutationGL σ) =
+      transvectionUnit (σ.symm.injective.ne hij) (((d i)⁻¹ : Aˣ) * c * d j) := by
+  have hd : (GeneralLinearGroup.diagonal d)⁻¹ * transvectionUnit hij c *
+      GeneralLinearGroup.diagonal d = transvectionUnit hij (((d i)⁻¹ : Aˣ) * c * d j) := by
+    rw [mul_assoc, transvectionUnit_mul_diagGL, inv_mul_cancel_left]
+  rw [← permutationGL_inv_mul_transvectionUnit_mul_permutationGL σ hij, ← hd]
+  group
 
 /-- Conjugating the transvection at `(a, b)` by the transposition of `a` and `b` gives the
 transvection at `(b, a)`. -/

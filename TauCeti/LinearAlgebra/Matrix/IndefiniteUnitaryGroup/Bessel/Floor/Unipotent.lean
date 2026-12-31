@@ -24,6 +24,12 @@ at `e_a` and `e*_a` for `a < l` (`TauCeti.mulVec_apply_inl_of_mem_floorFixingSub
 every hyperbolic pair, is determined by its middle block
 (`TauCeti.eq_iff_toBlocks₂₂_toBlocks₁₁_eq_of_mem_floorFixingSubgroup`).
 
+The group `H_{l+1}` normalises `𝒩_l = TauCeti.floorUnipotent ϱ T l`
+(`TauCeti.conj_mem_floorUnipotent`). On `𝒩_a` the entries just above the diagonal of the frame block
+vanish except for the entry `(e_a, f_{a+1})`
+(`TauCeti.apply_besselFrame_castSucc_besselFrame_succ_eq_zero_of_mem_floorUnipotent_of_ne`), which
+is therefore their sum `σ₀` (`TauCeti.besselSimpleRootSum_of_mem_floorUnipotent`).
+
 ## Attribution
 
 The statements on `H_l` are adapted from leanprover-community/riemann-hypothesis at commit
@@ -196,5 +202,52 @@ theorem besselSimpleRootSum_conj_of_mem_floorFixingSubgroup {l : ℕ}
   rw [besselSimpleRootSum_def, besselSimpleRootSum_def]
   exact Finset.sum_congr rfl fun a _ ↦
     conj_apply_besselFrame_castSucc_succ_of_mem_floorFixingSubgroup hs hg a
+
+/-- `H_{l+1}` normalises `𝒩_l`. -/
+theorem conj_mem_floorUnipotent {l : ℕ} {s n : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T (l + 1)) (hn : n ∈ floorUnipotent ϱ T l) :
+    s * n * s⁻¹ ∈ floorUnipotent ϱ T l := by
+  obtain ⟨hH, hU⟩ := mem_floorUnipotent.1 hn
+  have hs' : s ∈ floorFixingSubgroup ϱ T l := floorFixingSubgroup_antitone (Nat.le_succ _) hs
+  exact mem_floorUnipotent.2 ⟨mul_mem (mul_mem hs' hH) (inv_mem hs'),
+    conj_mem_unipotentBelow_of_mem_floorFixingSubgroup hs hU⟩
+
+/-- For `s ∈ 𝒩_a` and `b ≠ a`, the entry `(f_b, f_{b+1})` of `s`, just above the diagonal of the
+frame block, is `0`. -/
+theorem apply_besselFrame_castSucc_besselFrame_succ_eq_zero_of_mem_floorUnipotent_of_ne
+    {a b : Fin ϱ} {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorUnipotent ϱ T a)
+    (hba : b ≠ a) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+      (besselFrame b.castSucc) (besselFrame b.succ) = 0 := by
+  obtain ⟨hH, hU⟩ := mem_floorUnipotent.1 hs
+  have h_ne : besselFrame (κ := κ) b.castSucc ≠ besselFrame b.succ :=
+    besselFrame_injective.ne (Fin.castSucc_lt_succ (i := b)).ne
+  rcases lt_or_gt_of_ne hba with hlt | hgt
+  · -- the row `f_b = e_b`, `b < a`, is that of `1`
+    exact (apply_row_of_mem_floorFixingSubgroup a.isLt.le hH (by simpa using hlt) _).trans
+      (Matrix.one_apply_ne h_ne)
+  · -- both basis vectors have floor above `a`, where `𝒩_{<a+1}` agrees with `1`
+    refine (mem_unipotentBelow.1 hU _ _ ?_).trans (Matrix.one_apply_ne h_ne)
+    have h₁ : ¬besselFloor (besselFrame (κ := κ) b.succ) < a + 1 := by
+      rw [besselFloor_besselFrame]
+      simp only [Fin.val_succ]
+      omega
+    have h₂ : ¬besselFloor (besselFrame (κ := κ) b.castSucc) < a + 1 := by
+      rw [besselFloor_besselFrame]
+      simp only [Fin.val_castSucc]
+      omega
+    simp only [h₁, h₂, ite_false, le_refl]
+
+/-- On `𝒩_a` the sum `σ₀` of the entries just above the diagonal of the frame block is its entry
+`(e_a, f_{a+1})`. -/
+theorem besselSimpleRootSum_of_mem_floorUnipotent {a : Fin ϱ} {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorUnipotent ϱ T a) :
+    besselSimpleRootSum s =
+      ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl a)
+        (besselFrame a.succ) := by
+  rw [besselSimpleRootSum_def, Finset.sum_eq_single a
+    (fun b _ hba ↦
+      apply_besselFrame_castSucc_besselFrame_succ_eq_zero_of_mem_floorUnipotent_of_ne hs hba)
+    (by simp), besselFrame_castSucc]
 
 end TauCeti

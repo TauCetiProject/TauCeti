@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.Process.Markov.Chain
-import TauCeti.Probability.CentralLimitTheorem.Gordin.Basic
-import TauCeti.Probability.Martingale.Difference.Series
+import TauCeti.Probability.MarkovChain.MartingaleIncrement
 import TauCeti.Probability.Moments.Covariance.Sum
+import TauCeti.Probability.Process.PathLaw.Filtration
 
 /-!
 # The variance of the sums along a finite Markov chain
@@ -65,44 +65,6 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
   {κ : Kernel S S} [IsMarkovKernel κ]
 
-omit [Fintype S] in
-/-- A function of two coordinates of the path is square-integrable. -/
-private theorem memLp_comp_pair [Finite S] (ν : Measure S) [IsFiniteMeasure ν] (F : S × S → ℝ)
-    (i j : ℕ) :
-    MemLp (fun ω : ℕ → S ↦ F (ω i, ω j)) 2 (markovChainLaw ν κ) := by
-  obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S ↦ |F p|
-  exact .of_bound ((measurable_of_finite F).comp (by fun_prop)).aestronglyMeasurable C
-    (ae_of_all _ fun ω ↦ hC _)
-
-/-- Gordin's martingale differences have mean zero. -/
-private theorem integral_poisson_increment (ν : Measure S) [IsFiniteMeasure ν] (g : S → ℝ)
-    (j : ℕ) :
-    ∫ ω, (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j)) ∂markovChainLaw ν κ = 0 := by
-  rw [← integral_condExp (Filtration.piLE.le j), integral_congr_ae
-    (Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw κ ν g j)]
-  simp
-
-/-- The second moment of a sum of Gordin's martingale differences is the mean of the summed
-variances of `g` under the rows of the chain. -/
-private theorem integral_sq_sum_poisson_increment (ν : Measure S) [IsFiniteMeasure ν]
-    (g : S → ℝ) (n : ℕ) :
-    ∫ ω, (∑ j ∈ range n, (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j))) ^ 2
-        ∂markovChainLaw ν κ =
-      ∫ ω, ∑ j ∈ range n, Var[g; κ (ω j)] ∂markovChainLaw ν κ := by
-  have hm (j : ℕ) : StronglyMeasurable[Filtration.piLE (j + 1)]
-      fun ω : ℕ → S ↦ g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j) :=
-    (((measurable_of_finite g).comp (Filtration.adapted_piLE (j + 1))).sub
-      ((measurable_of_finite (κ.transitionMatrix *ᵥ g)).comp ((Filtration.adapted_piLE j).mono
-        (Filtration.piLE.mono j.le_succ) le_rfl))).stronglyMeasurable
-  rw [TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero hm
-    (fun j ↦ memLp_comp_pair ν (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) j (j + 1))
-    (Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw κ ν g) n,
-    integral_finsetSum _ fun j _ ↦
-      (memLp_comp_pair ν (fun p ↦ Var[g; κ p.1]) j j).integrable one_le_two]
-  refine sum_congr rfl fun j _ ↦ ?_
-  rw [← integral_condExp (Filtration.piLE.le j), integral_congr_ae
-    (Measure.condExp_sub_transitionMatrix_mulVec_sq_markovChainLaw κ ν g j)]
-
 /-- If `g - P g = f - m`, the sum of `f` along the chain has the variance of the sum of Gordin's
 martingale differences plus the boundary term. -/
 private theorem variance_sum_eq_of_poisson (ν : Measure S) [IsProbabilityMeasure ν] {f g : S → ℝ}
@@ -111,7 +73,7 @@ private theorem variance_sum_eq_of_poisson (ν : Measure S) [IsProbabilityMeasur
       Var[(fun ω : ℕ → S ↦ ∑ j ∈ range n, (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j))) +
         fun ω ↦ g (ω 0) - g (ω n); markovChainLaw ν κ] := by
   rw [← variance_sub_const (memLp_finsetSum _ fun k _ ↦
-    memLp_comp_pair ν (fun p ↦ f p.1) k k).aestronglyMeasurable (n * m)]
+    memLp_top_comp_eval_eval (fun x _ ↦ f x) k k _).aestronglyMeasurable (n * m)]
   congr 1
   ext ω
   rw [Pi.add_apply, ← κ.sum_range_sub_eq_of_poisson hg]
@@ -130,23 +92,15 @@ theorem Invariant.exists_abs_integral_sum_sub_le (hπ : κ.Invariant π)
   set u := κ.fundamentalMatrix π *ᵥ h
   obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S ↦ |u p.1 - u p.2|
   refine ⟨C, fun ν _ n ↦ ?_⟩
-  have hi (F : S × S → ℝ) (i j : ℕ) :
-      Integrable (fun ω : ℕ → S ↦ F (ω i, ω j)) (markovChainLaw ν κ) :=
-    (memLp_comp_pair ν F i j).integrable one_le_two
+  have hi (j : ℕ) : Integrable (fun ω : ℕ → S ↦ h (ω j)) (markovChainLaw ν κ) :=
+    (memLp_top_comp_eval_eval (fun x _ ↦ h x) j j _).integrable le_top
   have hsum : ∫ ω, ∑ j ∈ range n, h (ω j) ∂markovChainLaw ν κ - n * ∫ x, h x ∂π =
       ∫ ω, (u (ω 0) - u (ω n)) ∂markovChainLaw ν κ := by
-    have h1 : ∫ ω, ∑ j ∈ range n, (h (ω j) - ∫ x, h x ∂π) ∂markovChainLaw ν κ =
-        ∫ ω, (u (ω 0) - u (ω n)) ∂markovChainLaw ν κ := by
-      simp_rw [κ.sum_range_sub_eq_of_poisson fun x ↦ congrFun hu x]
-      rw [integral_add (integrable_finsetSum _ fun j _ ↦
-          hi (fun p ↦ u p.2 - (κ.transitionMatrix *ᵥ u) p.1) j (j + 1))
-        (hi (fun p ↦ u p.1 - u p.2) 0 n), integral_finsetSum _ fun j _ ↦
-          hi (fun p ↦ u p.2 - (κ.transitionMatrix *ᵥ u) p.1) j (j + 1)]
-      simp only [integral_poisson_increment, sum_const_zero, zero_add]
+    have h1 := κ.integral_sum_sub_eq_of_poisson ν (fun x ↦ congrFun hu x) 0 n
+    simp only [zero_add] at h1
     rw [← h1]
     simp only [sum_sub_distrib]
-    rw [integral_sub (integrable_finsetSum _ fun j _ ↦ hi (fun p ↦ h p.1) j j)
-      (integrable_const _)]
+    rw [integral_sub (integrable_finsetSum _ fun j _ ↦ hi j) (integrable_const _)]
     simp
   rw [hsum]
   have hb := norm_integral_le_of_norm_le_const (μ := markovChainLaw ν κ) (C := C)
@@ -162,14 +116,14 @@ private theorem Invariant.exists_abs_variance_sum_poisson_increment_sub_le (hπ 
         markovChainLaw ν κ] - n * ∫ x, Var[g; κ x] ∂π| ≤ C := by
   obtain ⟨C, hC⟩ := hπ.exists_abs_integral_sum_sub_le hA fun x ↦ Var[g; κ x]
   refine ⟨C, fun ν _ n ↦ ?_⟩
-  have hM (j : ℕ) := memLp_comp_pair (κ := κ) ν
-    (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) j (j + 1)
+  have hM (j : ℕ) := (memLp_top_comp_eval_eval (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x)
+    j (j + 1) (markovChainLaw ν κ)).mono_exponent (p := 2) le_top
   have h0 : ∫ ω, ∑ j ∈ range n, (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j))
       ∂markovChainLaw ν κ = 0 := by
     rw [integral_finsetSum _ fun j _ ↦ (hM j).integrable one_le_two]
-    exact sum_eq_zero fun j _ ↦ integral_poisson_increment ν g j
+    exact sum_eq_zero fun j _ ↦ κ.integral_sub_transitionMatrix_mulVec_markovChainLaw ν g j
   rw [variance_of_integral_eq_zero (memLp_finsetSum _ fun j _ ↦ hM j).aemeasurable h0,
-    integral_sq_sum_poisson_increment]
+    integral_sq_sum_sub_transitionMatrix_mulVec_markovChainLaw]
   exact hC ν n
 
 /-- **The variance of the sums along a finite Markov chain, with an error bound.** If `π` is a
@@ -197,8 +151,10 @@ theorem Invariant.exists_abs_variance_sum_sub_le (hπ : κ.Invariant π)
     ∑ j ∈ range n, (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j))
   set R : (ℕ → S) → ℝ := fun ω ↦ g (ω 0) - g (ω n)
   have hM2 : MemLp M 2 μ := memLp_finsetSum _ fun j _ ↦
-    memLp_comp_pair ν (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) j (j + 1)
-  have hR2 : MemLp R 2 μ := memLp_comp_pair ν (fun p ↦ g p.1 - g p.2) 0 n
+    (memLp_top_comp_eval_eval (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j (j + 1)
+      μ).mono_exponent le_top
+  have hR2 : MemLp R 2 μ :=
+    (memLp_top_comp_eval_eval (fun x y ↦ g x - g y) 0 n μ).mono_exponent le_top
   have hS : Var[fun ω : ℕ → S ↦ ∑ k ∈ range n, f (ω k); μ] = Var[M + R; μ] :=
     variance_sum_eq_of_poisson ν (fun x ↦ congrFun hg x) n
   -- `Var(M)` is within `C` of `n σ²`.
