@@ -36,10 +36,11 @@ small `c` and `t`, for every unit vector `s` it is then the disc `w ↦ u_{b, c 
 jet `s`, on the complex line spanned by `s` (`TauCeti.normalDiscMap_mk_smul`). The formula contains
 the direction `ξ / ‖ξ‖`, which is singular at `ξ = 0`, but on a line subbundle `ν : L → E` this
 singularity cancels: there `Φ(ν (w s(b))) = u_{b, c ν s(b)}(w / c)` for any local unit frame `s` of
-`L`, which can be chosen `C¹`. Hence, for suitable `c` and `t`, `Φ ∘ ν` is `C¹` on a disc bundle of
-`L` of small radius, including the zero section, over a compact set of base points
-(`TauCeti.exists_pos_contMDiffAt_normalDiscMap`). For `L = N_C ⊆ TX|_C` this is the global patching
-of the families of normal discs of all local unit frames.
+`L`, which can be chosen as smooth as `L`. Hence, for suitable `c` and `t`, `Φ ∘ ν` is `C^n` on a
+disc bundle of `L` of small radius, including the zero section, over a compact set of base points,
+if `n ≠ 0`, `B`, `E` and `J` are of class `C^(n+2)`, and `L`, `ν` and the squared fibre norm of `L`
+are of class `C^n` (`TauCeti.exists_pos_contMDiffAt_normalDiscMap`). For `L = N_C ⊆ TX|_C` this is
+the global patching of the families of normal discs of all local unit frames.
 
 ## References
 
@@ -169,10 +170,10 @@ variable [FiberBundle F E] {L : B → Type*} [TopologicalSpace (TotalSpace ℂ L
 /-- On a complex line bundle with an isometric embedding `ν` into `E`, in the local frame
 `σ b = e.symm b 1` of a trivialization `e`, the normal disc map sends `ν v`, with `v = z σ b`, to
 the point `c⁻¹ ‖σ b‖ z` of the disc with first jet `ν (c σ b / ‖σ b‖)`. -/
-private theorem normalDiscMap_mk_eq_of_mem_baseSet {J : ∀ b, E b → E b →L[ℝ] E b} {c₀ c t : ℝ}
-    (hc : 0 < c) (hc₀ : c ≤ c₀) (ν : ∀ b, L b →ₗᵢ[ℂ] E b) {b₀ : B} {v : TotalSpace ℂ L}
+private theorem normalDiscMap_mk_eq_of_mem_baseSet {J : ∀ b, E b → E b →L[ℝ] E b} {n : ℕ}
+    {c₀ c t : ℝ} (hc : 0 < c) (hc₀ : c ≤ c₀) (ν : ∀ b, L b →ₗᵢ[ℂ] E b) {b₀ : B} {v : TotalSpace ℂ L}
     (hv : v.proj ∈ (trivializationAt ℂ L b₀).baseSet)
-    (hd : IsDiscPoint (F := F) I J 1 c₀ t v.proj) :
+    (hd : IsDiscPoint (F := F) I J n c₀ t v.proj) :
     normalDiscMap J t c (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E) =
       ⟨v.proj, pseudoholomorphicDisc (J v.proj) t (ν v.proj ((trivializationAt ℂ L b₀).symm v.proj
         ((c / ‖(trivializationAt ℂ L b₀).symm v.proj 1‖ : ℝ) : ℂ)))
@@ -201,19 +202,19 @@ private theorem normalDiscMap_mk_eq_of_mem_baseSet {J : ∀ b, E b → E b →L[
 
 variable [VectorBundle ℝ ℂ L]
 
-/-- The normal disc map is `C¹` on the disc bundle of a line subbundle, near the vectors over a
-point near which the fibrewise discs have the properties `IsDiscPoint`. The embedding `ν` and the
-square of the fibre norm need only be `C¹` at the vectors over that point. -/
-private theorem contMDiffAt_normalDiscMap_of_isDiscPoint
-    [ContMDiffVectorBundle 1 ℂ L I] {J : ∀ b, E b → E b →L[ℝ] E b} {c₀ c t : ℝ} (hc : 0 < c)
+/-- The normal disc map is `C^n`, `n ≠ 0`, on the disc bundle of a line subbundle, near the vectors
+over a point near which the fibrewise discs have the properties `IsDiscPoint`. The embedding `ν` and
+the square of the fibre norm need only be `C^n` at the vectors over that point. -/
+private theorem contMDiffAt_normalDiscMap_of_isDiscPoint {n : ℕ} (hn : n ≠ 0)
+    [ContMDiffVectorBundle n ℂ L I] {J : ∀ b, E b → E b →L[ℝ] E b} {c₀ c t : ℝ} (hc : 0 < c)
     (hc₀ : c < c₀) {v₀ : TotalSpace ℂ L}
-    (h : ∀ᶠ b in 𝓝 v₀.proj, IsDiscPoint (F := F) I J 1 c₀ t b) (ν : ∀ b, L b →ₗᵢ[ℂ] E b)
-    (hν : ∀ s : L v₀.proj, ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1
+    (h : ∀ᶠ b in 𝓝 v₀.proj, IsDiscPoint (F := F) I J n c₀ t b) (ν : ∀ b, L b →ₗᵢ[ℂ] E b)
+    (hν : ∀ s : L v₀.proj, ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) n
       (fun v : TotalSpace ℂ L ↦ (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E)) ⟨v₀.proj, s⟩)
-    (hL : ∀ s : L v₀.proj, ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) 1
+    (hL : ∀ s : L v₀.proj, ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) n
       (fun v : TotalSpace ℂ L ↦ ‖v.snd‖ ^ 2) ⟨v₀.proj, s⟩)
     (hv₀ : ‖v₀.snd‖ < c * (t / 2)) :
-    ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1 (fun v : TotalSpace ℂ L ↦
+    ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) n (fun v : TotalSpace ℂ L ↦
       normalDiscMap J t c (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E)) v₀ := by
   set e := trivializationAt ℂ L v₀.proj
   have hb₀ : v₀.proj ∈ e.baseSet := mem_baseSet_trivializationAt ℂ L v₀.proj
@@ -221,26 +222,26 @@ private theorem contMDiffAt_normalDiscMap_of_isDiscPoint
     rw [← e.symm_apply_smul hb₀, smul_eq_mul, mul_one]
   have hne : ‖e.symm v₀.proj 1‖ ≠ 0 :=
     norm_ne_zero_iff.2 ((e.symm_apply_ne_zero_iff ℂ hb₀).2 one_ne_zero)
-  -- The local frame `σ b = e.symm b 1`, its norm `N` and its rescaling `c σ / N` are `C¹`.
-  have h1 : ContMDiffAt I (I.prod 𝓘(ℝ, ℂ)) 1 (fun b ↦ (⟨b, e.symm b 1⟩ : TotalSpace ℂ L)) v₀.proj :=
+  -- The local frame `σ b = e.symm b 1`, its norm `N` and its rescaling `c σ / N` are `C^n`.
+  have h1 : ContMDiffAt I (I.prod 𝓘(ℝ, ℂ)) n (fun b ↦ (⟨b, e.symm b 1⟩ : TotalSpace ℂ L)) v₀.proj :=
     e.contMDiffAt_of_eventuallyEq_mk_symm contMDiffAt_id hb₀ contMDiffAt_const
       (.of_forall fun _ ↦ rfl)
   set N : B → ℝ := fun b ↦ ‖e.symm b 1‖
-  have hN : ContMDiffAt I 𝓘(ℝ, ℝ) 1 N v₀.proj :=
-    ((Real.contDiffAt_sqrt (n := 1) (pow_ne_zero 2 hne)).contMDiffAt.comp v₀.proj
+  have hN : ContMDiffAt I 𝓘(ℝ, ℝ) n N v₀.proj :=
+    ((Real.contDiffAt_sqrt (n := n) (pow_ne_zero 2 hne)).contMDiffAt.comp v₀.proj
       ((hL (e.symm v₀.proj 1)).comp v₀.proj h1)).congr_of_eventuallyEq
         (.of_forall fun b ↦ (Real.sqrt_sq (norm_nonneg _)).symm)
-  have hs : ContMDiffAt I (I.prod 𝓘(ℝ, ℂ)) 1
+  have hs : ContMDiffAt I (I.prod 𝓘(ℝ, ℂ)) n
       (fun b ↦ (⟨b, e.symm b ((c / N b : ℝ) : ℂ)⟩ : TotalSpace ℂ L)) v₀.proj :=
     e.contMDiffAt_of_eventuallyEq_mk_symm contMDiffAt_id hb₀
       (((Complex.ofRealCLM.contDiff.contDiffAt.comp (N v₀.proj)
         (contDiffAt_const.div contDiffAt_id hne)).contMDiffAt).comp v₀.proj hN)
       (.of_forall fun _ ↦ rfl)
-  have hproj : ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) I 1 (fun v : TotalSpace ℂ L ↦ v.proj) v₀ :=
+  have hproj : ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) I n (fun v : TotalSpace ℂ L ↦ v.proj) v₀ :=
     contMDiffAt_proj L
-  have hcoord : ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) 1
+  have hcoord : ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) n
       (fun v : TotalSpace ℂ L ↦ c⁻¹ • ((N v.proj : ℂ) * (e v).2)) v₀ := by
-    have hsmul : ContDiff ℝ 1 fun p : ℝ × ℂ ↦ c⁻¹ • ((p.1 : ℂ) * p.2) :=
+    have hsmul : ContDiff ℝ n fun p : ℝ × ℂ ↦ c⁻¹ • ((p.1 : ℂ) * p.2) :=
       ((Complex.ofRealCLM.contDiff.comp contDiff_fst).mul contDiff_snd).const_smul c⁻¹
     exact hsmul.contMDiff.contMDiffAt.comp v₀ ((hN.comp v₀ hproj).prodMk_space
       (e.contMDiffAt (e.mem_source.2 hb₀)).snd)
@@ -253,7 +254,7 @@ private theorem contMDiffAt_normalDiscMap_of_isDiscPoint
     rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc.le),
       inv_mul_lt_iff₀ hc, norm_mul, Complex.norm_real, norm_norm]
     exact hv₀
-  have hjoint := (h.self_of_nhds.contMDiffAt one_ne_zero _ hξ _ hz).1
+  have hjoint := h.self_of_nhds.contMDiffAt hn _ hξ _ hz
   refine (hjoint.comp v₀ (((hν _).comp v₀ (hs.comp v₀ hproj)).prodMk
     hcoord)).congr_of_eventuallyEq ?_
   filter_upwards [(FiberBundle.continuous_proj ℂ L).continuousAt.eventually
@@ -261,12 +262,13 @@ private theorem contMDiffAt_normalDiscMap_of_isDiscPoint
   exact normalDiscMap_mk_eq_of_mem_baseSet hc hc₀.le ν hv.2 hv.1
 
 /-- **The global family of pseudoholomorphic normal discs of a line subbundle.** Let `B` be a
-finite-dimensional manifold without boundary of class `C³`, let `E → B` be a complex vector bundle
-of class `C³` with finite-dimensional model fibre and continuous fibre norm, and let `J b x`, for
-`x ∈ E_b`, be real endomorphisms of its fibres. Let `K ⊆ B` be compact, such that `J b 0 = i` for
-`b` near `K` and, near the zero vectors over `K`, `J` is of class `C³` and `J b x` has square `-1`.
-Let `ν : L → E` be a fibrewise isometric embedding of a `C¹` complex line bundle such that `ν` and
-the square of the fibre norm of `L` are `C¹` at the vectors over `K`; for an embedded
+finite-dimensional manifold without boundary of class `C^(n+2)`, `n ≠ 0`, let `E → B` be a complex
+vector bundle of class `C^(n+2)` with finite-dimensional model fibre and continuous fibre norm, and
+let `J b x`, for `x ∈ E_b`, be real endomorphisms of its fibres. Let `K ⊆ B` be compact, such that
+`J b 0 = i` for `b` near `K` and, near the zero vectors over `K`, `J` is of class `C^(n+2)` and
+`J b x` has square `-1`. Let `ν : L → E` be a fibrewise isometric embedding of a `C^n` complex line
+bundle such that `ν` and the square of the fibre norm of `L` are `C^n` at the vectors over `K`; for
+an embedded
 pseudoholomorphic curve `C` in an almost complex four-manifold `X`, `L` is its normal bundle in
 `E = TX|_C`. Then there are a normalization `c > 0`, a rescaling factor `t > 0` and a radius `R > 0`
 such that the normal disc map `Φ = normalDiscMap J t c` has the following properties.
@@ -276,25 +278,26 @@ such that the normal disc map `Φ = normalDiscMap J t c` has the following prope
   pseudoholomorphic disc with first jet `s`: on the disc of radius `R` it is `C¹` and solves
   `∂ₛu + J b (u) ∂ₜu = 0`, with `∂ₛu(0) = s`. In particular this holds for the images `ν s` of the
   unit vectors `s` of `L`.
-* The map `Φ ∘ ν` from the total space of `L` to that of `E` is `C¹` at all vectors over `K` of norm
-  less than `R`, including the zero vectors.
+* The map `Φ ∘ ν` from the total space of `L` to that of `E` is `C^n` at all vectors over `K` of
+  norm less than `R`, including the zero vectors.
 
 It covers the identity of `B` (`TauCeti.normalDiscMap_proj`) and is the identity on the zero section
 (`TauCeti.normalDiscMap_mk_zero`). -/
-theorem exists_pos_contMDiffAt_normalDiscMap [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+theorem exists_pos_contMDiffAt_normalDiscMap {n : ℕ} (hn : n ≠ 0)
+    [VectorBundle ℝ F E] [VectorBundle ℂ F E]
     [FiniteDimensional ℂ F] [I.Boundaryless] [FiniteDimensional ℝ EB] [ContinuousFiberNorm F E]
-    [IsManifold I 3 B] [ContMDiffVectorBundle 3 F E I]
-    [ContMDiffVectorBundle 1 ℂ L I] {J : ∀ b, E b → E b →L[ℝ] E b} {K : Set B} (hK : IsCompact K)
-    (hJ : ∀ b ∈ K, ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] F)) 3
+    [IsManifold I (n + 2) B] [ContMDiffVectorBundle (n + 2) F E I]
+    [ContMDiffVectorBundle n ℂ L I] {J : ∀ b, E b → E b →L[ℝ] E b} {K : Set B} (hK : IsCompact K)
+    (hJ : ∀ b ∈ K, ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F →L[ℝ] F)) (n + 2)
       (fun v : TotalSpace F E ↦
         (⟨v.proj, J v.proj v.snd⟩ : TotalSpace (F →L[ℝ] F) fun b ↦ E b →L[ℝ] E b)) ⟨b, 0⟩)
     (hJ0 : ∀ᶠ b in 𝓝ˢ K, ∀ v, J b 0 v = Complex.I • v)
     (hJJ : ∀ b ∈ K, ∀ᶠ v : TotalSpace F E in 𝓝 ⟨b, 0⟩,
       ∀ w, J v.proj v.snd (J v.proj v.snd w) = -w)
     (ν : ∀ b, L b →ₗᵢ[ℂ] E b)
-    (hν : ∀ v : TotalSpace ℂ L, v.proj ∈ K → ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1
+    (hν : ∀ v : TotalSpace ℂ L, v.proj ∈ K → ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) n
       (fun v : TotalSpace ℂ L ↦ (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E)) v)
-    (hL : ∀ v : TotalSpace ℂ L, v.proj ∈ K → ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) 1
+    (hL : ∀ v : TotalSpace ℂ L, v.proj ∈ K → ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℝ) n
       (fun v : TotalSpace ℂ L ↦ ‖v.snd‖ ^ 2) v) :
     ∃ c > 0, ∃ t > 0, ∃ R > 0,
       (∀ b ∈ K, ∀ s : E b, ‖s‖ = 1 →
@@ -308,18 +311,14 @@ theorem exists_pos_contMDiffAt_normalDiscMap [VectorBundle ℝ F E] [VectorBundl
               (fderiv ℝ (fun a ↦ pseudoholomorphicDisc (J b) t (c • s) (c⁻¹ • a)) z
                 Complex.I) = 0) ∧
       ∀ v : TotalSpace ℂ L, v.proj ∈ K → ‖v.snd‖ < R →
-        ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) 1
+        ContMDiffAt (I.prod 𝓘(ℝ, ℂ)) (I.prod 𝓘(ℝ, F)) n
           (fun v : TotalSpace ℂ L ↦
             normalDiscMap J t c (⟨v.proj, ν v.proj v.snd⟩ : TotalSpace F E)) v := by
-  have h3 : ((1 : ℕ) : ℕ∞ω) + 2 ≤ 3 := by norm_num
-  have : IsManifold I ((1 : ℕ) + 2) B := .of_le (n := 3) h3
-  have : ContMDiffVectorBundle ((1 : ℕ) + 2) F E I := .of_le (n := 3) h3
-  obtain ⟨c₀, hc₀, t, ht, h⟩ :=
-    exists_pos_forall_isDiscPoint (n := 1) hK (fun b hb ↦ (hJ b hb).of_le h3) hJ0 hJJ
+  obtain ⟨c₀, hc₀, t, ht, h⟩ := exists_pos_forall_isDiscPoint hK hJ hJ0 hJJ
   replace h := h.mono fun b hb ↦ hb t ⟨ht, le_rfl⟩
   have hc : 0 < c₀ / 2 := half_pos hc₀
   refine ⟨c₀ / 2, hc, t, ht, c₀ / 2 * (t / 2), by positivity, fun b hb s hs ↦ ?_,
-    fun v hv hvR ↦ contMDiffAt_normalDiscMap_of_isDiscPoint hc (half_lt_self hc₀)
+    fun v hv hvR ↦ contMDiffAt_normalDiscMap_of_isDiscPoint hn hc (half_lt_self hc₀)
       (h.filter_mono (nhds_le_nhdsSet hv)) ν (fun _ ↦ hν _ hv) (fun _ ↦ hL _ hv) hvR⟩
   have hb' := h.self_of_nhdsSet b hb
   have hcs : ‖(c₀ / 2) • s‖ ≤ c₀ := by

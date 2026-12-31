@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FormalMultilinearSeries
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.RCLike.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -35,6 +36,14 @@ differentiability of `u` is needed.
 * `TauCeti.hasDerivWithinAt_spatialDeriv_of_continuousWithinAt`: if `D_y ∂ₜ u` is jointly
   continuous at `(x, t)`, then the spatial derivative `D_y u (x, ·)` has time derivative
   `D_y ∂ₜ u (x, t)` within `s` at `t`.
+
+The second statement is the case `G = ℝ` of a theorem on functions of two variables in arbitrary
+normed spaces `E`, `F` and `G` over `ℝ` or `ℂ`:
+
+* `TauCeti.hasFDerivWithinAt_fderiv_flip_of_continuousWithinAt`: if `D_x D_y u` is jointly
+  continuous at `(x, y)`, with derivatives in `y` taken within a convex set `s ⊆ G`, then
+  `D_x u (x, ·)` has derivative `D_x D_y u (x, y)` within `s` at `y`, with the two arguments
+  exchanged. `TauCeti.hasFDerivAt_fderiv_flip_of_continuousAt` is the case `s = univ`.
 
 Iterating these one-step statements shows that all orders of a family of mixed derivatives agree.
 Index the candidate mixed derivatives by a family `Q r y t`, where `Q r y t n` stands for the
@@ -72,8 +81,11 @@ namespace TauCeti
 open Set Filter Metric
 open scoped Topology
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G]
+
+section Real
+
+variable [NormedSpace ℝ E] [NormedSpace ℝ F]
 
 /-- **Peano's theorem on mixed partial derivatives**, differentiating a time derivative in space.
 Let `u : E → ℝ → F`, let `s ⊆ ℝ` be convex, and let `t ∈ s` be a point at which derivatives within
@@ -127,6 +139,89 @@ theorem hasFDerivAt_timeDeriv_of_continuousWithinAt {u : E → ℝ → F}
   · filter_upwards [hg] with y hy
     exact hasDerivWithinAt_iff_tendsto_slope.1 hy
 
+end Real
+
+section RCLike
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedSpace 𝕜 E]
+  [NormedSpace 𝕜 F] [NormedSpace 𝕜 G]
+
+/-- **Mixed partial derivatives in two normed spaces**, within a convex set. Let `u : E → G → F` be
+a function of two variables in normed spaces over `ℝ` or `ℂ`, let `s ⊆ G` be convex, and let
+`y ∈ s`. Suppose
+that `v η` is the derivative of `u(·, η)` at `x` for `η ∈ s` near `y`, and that for `ξ` near `x` and
+`η ∈ s` near `y` the function `u(ξ, ·)` has derivative `g(ξ, η)` within `s` at `η`, whose derivative
+in `ξ` is `w(ξ, η)`, with `w` jointly continuous at `(x, y)`. Then `v` is differentiable within `s`
+at `y`, and its derivative is `w(x, y)` with the two arguments exchanged. Convexity of `s` refers to
+a real structure on `G`, such as the one obtained by restricting scalars. -/
+theorem hasFDerivWithinAt_fderiv_flip_of_continuousWithinAt [NormedSpace ℝ G] {u : E → G → F}
+    {v : G → E →L[𝕜] F} {g : E → G → G →L[𝕜] F} {w : E → G → E →L[𝕜] G →L[𝕜] F} {s : Set G}
+    {x : E} {y : G} (hs : Convex ℝ s) (hy : y ∈ s)
+    (hv : ∀ᶠ η in 𝓝[s] y, HasFDerivAt (u · η) (v η) x)
+    (hg : ∀ᶠ p in 𝓝 x ×ˢ 𝓝[s] y, HasFDerivWithinAt (u p.1) (g p.1 p.2) s p.2)
+    (hw : ∀ᶠ p in 𝓝 x ×ˢ 𝓝[s] y, HasFDerivAt (g · p.2) (w p.1 p.2) p.1)
+    (hwc : ContinuousWithinAt (fun p : E × G ↦ w p.1 p.2) (univ ×ˢ s) (x, y)) :
+    HasFDerivWithinAt v (w x y).flip s y := by
+  -- Balls in `E` are convex for the real structure obtained by restricting scalars.
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  rw [ContinuousWithinAt, nhdsWithin_prod_eq, nhdsWithin_univ] at hwc
+  rw [hasFDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
+  intro c hc
+  obtain ⟨δ, hδ, hbox⟩ := Metric.eventually_nhds_prod_nhdsWithin_iff.1
+    ((hg.and hw).and (hwc.eventually_mem (ball_mem_nhds (w x y) hc)))
+  have hvy : HasFDerivAt (u · y) (v y) x := hv.self_of_nhdsWithin hy
+  filter_upwards [hv, self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.ball_mem_nhds y hδ)]
+    with η hvη hηs hηδ
+  set W := w x y
+  -- The increment in `ξ` of `u(·, η) - u(·, y)` is `W · (η - y)` up to `c ‖η - y‖` per unit length,
+  -- by the mean value theorem in the second variable and then in the first.
+  have hψ : HasFDerivAt (fun ξ ↦ u ξ η - u ξ y - W.flip (η - y) ξ)
+      (v η - v y - W.flip (η - y)) x :=
+    (hvη.sub hvy).sub (W.flip (η - y)).hasFDerivAt
+  refine hψ.le_of_lip' (by positivity) ?_
+  filter_upwards [Metric.ball_mem_nhds x hδ] with ξ hξ
+  -- The derivative of `ζ ↦ u ξ ζ - u x ζ` is within `c ‖ξ - x‖` of `W (ξ - x)`.
+  have hfst : ∀ ζ ∈ s ∩ ball y δ, ‖(g ξ ζ - g x ζ) - W (ξ - x)‖ ≤ c * ‖ξ - x‖ := fun ζ hζ ↦
+    (convex_ball x δ).norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := (g · ζ))
+      (fun z hz ↦ (hbox z hz ζ hζ.1 hζ.2).1.2.hasFDerivWithinAt)
+      (fun z hz ↦ (mem_ball_iff_norm.1 (hbox z hz ζ hζ.1 hζ.2).2).le) (mem_ball_self hδ) hξ
+  have hsnd := (hs.inter (convex_ball y δ)).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+    (s := s ∩ ball y δ) (f := fun ζ ↦ u ξ ζ - u x ζ)
+    (fun ζ hζ ↦ ((hbox ξ hξ ζ hζ.1 hζ.2).1.1.sub
+      (hbox x (mem_ball_self hδ) ζ hζ.1 hζ.2).1.1).mono inter_subset_left)
+    hfst ⟨hy, mem_ball_self hδ⟩ ⟨hηs, hηδ⟩
+  convert hsnd using 1
+  · congr 1
+    simp only [ContinuousLinearMap.flip_apply, map_sub, sub_apply]
+    abel
+  · ring
+
+/-- **Mixed partial derivatives in two normed spaces.** Let `u : E → G → F` be a function of two
+variables in normed spaces over `ℝ` or `ℂ`. Suppose that `v η` is the derivative of `u(·, η)` at
+`x` for `η` near `y`, and that near `(x, y)` the function `u(ξ, ·)` has derivative `g(ξ, η)` at `η`,
+whose derivative in `ξ` is `w(ξ, η)`, with `w` continuous at `(x, y)`. Then `v` is
+differentiable at `y`, and its derivative is `w(x, y)` with the two arguments exchanged. -/
+theorem hasFDerivAt_fderiv_flip_of_continuousAt {u : E → G → F} {v : G → E →L[𝕜] F}
+    {g : E → G → G →L[𝕜] F} {w : E → G → E →L[𝕜] G →L[𝕜] F} {x : E} {y : G}
+    (hv : ∀ᶠ η in 𝓝 y, HasFDerivAt (u · η) (v η) x)
+    (hg : ∀ᶠ p in 𝓝 (x, y), HasFDerivAt (u p.1) (g p.1 p.2) p.2)
+    (hw : ∀ᶠ p in 𝓝 (x, y), HasFDerivAt (g · p.2) (w p.1 p.2) p.1)
+    (hwc : ContinuousAt (fun p : E × G ↦ w p.1 p.2) (x, y)) :
+    HasFDerivAt v (w x y).flip y := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ G := .restrictScalars ℝ 𝕜 G
+  rw [nhds_prod_eq] at hg hw
+  rw [← hasFDerivWithinAt_univ]
+  exact hasFDerivWithinAt_fderiv_flip_of_continuousWithinAt convex_univ (mem_univ y)
+    (by rwa [nhdsWithin_univ])
+    (by simpa only [nhdsWithin_univ, hasFDerivWithinAt_univ] using hg)
+    (by rwa [nhdsWithin_univ]) hwc.continuousWithinAt
+
+end RCLike
+
+variable [NormedSpace ℝ E] [NormedSpace ℝ F]
+
 /-- **Peano's theorem on mixed partial derivatives**, differentiating a spatial derivative in
 time. Let `u : E → ℝ → F`, let `s ⊆ ℝ` be convex, and let `t ∈ s`. Suppose that `v τ` is the
 spatial derivative of `u(·, τ)` at `x` for `τ ∈ s` near `t`, and that near `x` in space and near
@@ -140,37 +235,17 @@ theorem hasDerivWithinAt_spatialDeriv_of_continuousWithinAt {u : E → ℝ → F
     (hw : ∀ᶠ p in 𝓝 x ×ˢ 𝓝[s] t, HasFDerivAt (g · p.2) (w p.1 p.2) p.1)
     (hwc : ContinuousWithinAt (fun p : E × ℝ ↦ w p.1 p.2) (univ ×ˢ s) (x, t)) :
     HasDerivWithinAt v (w x t) s t := by
-  rw [ContinuousWithinAt, nhdsWithin_prod_eq, nhdsWithin_univ, Metric.tendsto_nhds] at hwc
-  rw [hasDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
-  intro c hc
-  obtain ⟨δ, hδ, hbox⟩ := Metric.eventually_nhds_prod_nhdsWithin_iff.1 ((hg.and hw).and (hwc c hc))
-  have hvt : HasFDerivAt (u · t) (v t) x := hv.self_of_nhdsWithin ht
-  filter_upwards [hv, self_mem_nhdsWithin, nhdsWithin_le_nhds (Metric.ball_mem_nhds t hδ)]
-    with σ hvσ hσs hσδ
-  set W := w x t
-  -- The spatial increment of `u(·, σ) - u(·, t)` is `(σ - t) • W` up to `c |σ - t|` per unit
-  -- length, by the mean value theorem in time and then in space.
-  have hψ : HasFDerivAt (fun y ↦ u y σ - u y t - (σ - t) • W y) (v σ - v t - (σ - t) • W) x :=
-    (hvσ.sub hvt).sub (W.hasFDerivAt.const_smul (σ - t))
-  refine hψ.le_of_lip' (by positivity) ?_
-  filter_upwards [Metric.ball_mem_nhds x hδ] with y hy
-  -- The time derivative of `τ ↦ u y τ - u x τ` is within `c ‖y - x‖` of `W (y - x)`.
-  have hspace : ∀ τ ∈ s ∩ ball t δ, ‖(g y τ - g x τ) - W (y - x)‖ ≤ c * ‖y - x‖ := fun τ hτ ↦
-    (convex_ball x δ).norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := (g · τ))
-      (fun z hz ↦ (hbox z hz τ hτ.1 hτ.2).1.2.hasFDerivWithinAt)
-      (fun z hz ↦ (mem_ball_iff_norm.1 (hbox z hz τ hτ.1 hτ.2).2).le) (mem_ball_self hδ) hy
-  have htime := (hs.inter (convex_ball t δ)).norm_image_sub_le_of_norm_hasDerivWithin_le'
-    (s := s ∩ ball t δ) (f := fun τ ↦ u y τ - u x τ) (f' := fun τ ↦ g y τ - g x τ)
-    (fun τ hτ ↦ ((hbox y hy τ hτ.1 hτ.2).1.1.sub
-      (hbox x (mem_ball_self hδ) τ hτ.1 hτ.2).1.1).mono inter_subset_left)
-    hspace ⟨ht, mem_ball_self hδ⟩ ⟨hσs, hσδ⟩
-  rw [Real.norm_eq_abs] at htime
-  convert htime using 1
-  · congr 1
-    simp only [map_sub, smul_sub, sub_smul]
-    abel
-  · rw [Real.norm_eq_abs]
-    ring
+  -- A time derivative `a : F` is the linear map `τ ↦ τ • a`, which depends linearly on `a`.
+  let T : F →L[ℝ] ℝ →L[ℝ] F :=
+    (ContinuousLinearMap.toSpanSingletonLIE ℝ F).toContinuousLinearEquiv.toContinuousLinearMap
+  have h := hasFDerivWithinAt_fderiv_flip_of_continuousWithinAt (g := fun y τ ↦ T (g y τ))
+    (w := fun y τ ↦ T ∘L w y τ) hs ht hv (hg.mono fun _ hp ↦ hp.hasFDerivWithinAt)
+    (hw.mono fun p hp ↦ T.hasFDerivAt.comp p.1 hp)
+    ((ContinuousLinearMap.compL ℝ E F (ℝ →L[ℝ] F) T).continuous.continuousAt.comp_continuousWithinAt
+      hwc)
+  refine h.hasDerivWithinAt.congr_deriv ?_
+  ext z
+  simp [T]
 
 section Iterated
 

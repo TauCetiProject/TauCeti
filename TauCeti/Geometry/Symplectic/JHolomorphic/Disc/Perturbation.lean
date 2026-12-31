@@ -229,7 +229,8 @@ private theorem exists_graphStructure_discs (hJ : ContDiffAt ℝ 3 J (u 0))
       exact (congrArg A.symm (hq (A v))).trans (by simp)
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1
     ((hu.continuousAt.eventually hJJ).and hCR)
-  obtain ⟨t₁, ht₁, h₁⟩ := exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc hK hK0 hKK
+  obtain ⟨t₁, ht₁, h₁⟩ := exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc
+    one_ne_zero (hK.of_le (by norm_num)) hK0 hKK
   obtain ⟨t₂, ht₂, h₂⟩ := exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann hK₂ hK0 hKK
   obtain ⟨t₃, ht₃, h₃⟩ := exists_pos_forall_norm_pseudoholomorphicDisc_sub_sub_le hK₂ hK0 hKK
   obtain ⟨t₄, ht₄, h₄⟩ := exists_pos_forall_pseudoholomorphicDisc_eq_smul hK₂ hK0 hKK
@@ -237,7 +238,7 @@ private theorem exists_graphStructure_discs (hJ : ContDiffAt ℝ 3 J (u 0))
     ⟨min t₁ (min t₂ (min t₃ (min t₄ ε))), by positivity, by simp⟩
   refine ⟨t / 2, by positivity,
     pseudoholomorphicDisc (Floer.graphStructure (graphFibre J u A) (graphForm u A)) t,
-    h₁ t ⟨ht, hle.1⟩, pseudoholomorphicDisc_apply_zero _ _, fun z ↦ ?_,
+    by simpa using h₁ t ⟨ht, hle.1⟩, pseudoholomorphicDisc_apply_zero _ _, fun z ↦ ?_,
     fun ξ hξ ↦ ⟨(h₂ t ⟨ht, hle.2.1⟩ ξ hξ).2.1, (h₂ t ⟨ht, hle.2.1⟩ ξ hξ).2.2.1⟩,
     h₃ t ⟨ht, hle.2.2.1⟩⟩
   rw [h₄ t ⟨ht, hle.2.2.2.1⟩ (WithLp.toLp 2 (2⁻¹, 0)) (by rw [WithLp.norm_toLp_fst]; norm_num)

@@ -14,9 +14,10 @@ import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Basic
 
 Let `C` be an embedded closed pseudoholomorphic curve
 (`TauCeti.EmbeddedPseudoholomorphicCurve`) in a σ-compact Hausdorff almost complex four-manifold
-`(X, J)`. Then `C` has an open neighbourhood `U` with a `C¹` submersion `p : U → C` whose fibres are
-embedded pseudoholomorphic discs, the one over each point of `C` being centred there and transverse
-to `C` (`TauCeti.EmbeddedPseudoholomorphicCurve.exists_isOpen_foliation`).
+`(X, J)`. Then, for every `m`, `C` has an open neighbourhood `U` with a `C^m` submersion `p : U → C`
+whose fibres are embedded pseudoholomorphic discs, the one over each point of `C` being centred
+there and transverse to `C`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.exists_isOpen_foliation`).
 
 This is the case of a curve in `TauCeti.SmoothEmbedding.exists_isOpen_foliation`: the smooth
 embedding of `C` has `J`-invariant tangent planes. The neighbourhood is the tube of normal discs
@@ -47,9 +48,9 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 
 /-- **A neighbourhood of an embedded pseudoholomorphic curve is foliated by transverse
 pseudoholomorphic discs.** Let `C` be an embedded closed pseudoholomorphic curve in a σ-compact
-Hausdorff almost complex four-manifold `X`. There are an open neighbourhood `U` of `C`, a map
-`p : X → C` which on `U` is `C¹` with surjective differentials, a radius `R > 0` and maps
-`D z : ℂ → X`, one for each point `z` of `C`, such that on the disc of radius `R`
+Hausdorff almost complex four-manifold `X`, and let `m : ℕ`. There are an open neighbourhood `U` of
+`C`, a map `p : X → C` which on `U` is `C^m` with surjective differentials, a radius `R > 0` and
+maps `D z : ℂ → X`, one for each point `z` of `C`, such that on the disc of radius `R`
 
 * `D z` is a pseudoholomorphic immersion and a topological embedding, with `D z 0 = C z`,
   transverse to `C` at `C z`;
@@ -57,9 +58,9 @@ Hausdorff almost complex four-manifold `X`. There are an open neighbourhood `U` 
 
 The parametrizations `D z` are not asserted to depend continuously on `z`. -/
 theorem exists_isOpen_foliation [SigmaCompactSpace X] (C : EmbeddedPseudoholomorphicCurve J)
-    (hE : finrank ℝ E = 4) :
+    (hE : finrank ℝ E = 4) (m : ℕ) :
     ∃ U : Set X, IsOpen U ∧ range C.toSmoothEmbedding ⊆ U ∧ ∃ p : X → C.carrier,
-      ContMDiffOn I 𝓘(ℝ, ℂ) 1 p U ∧
+      ContMDiffOn I 𝓘(ℝ, ℂ) m p U ∧
       (∀ y ∈ U, Function.Surjective (mfderiv I 𝓘(ℝ, ℂ) p y)) ∧
       ∃ R > 0, ∃ D : C.carrier → ℂ → X,
         (∀ z, D z 0 = C.toSmoothEmbedding z) ∧
@@ -73,6 +74,6 @@ theorem exists_isOpen_foliation [SigmaCompactSpace X] (C : EmbeddedPseudoholomor
         ∀ z, D z '' ball 0 R = U ∩ p ⁻¹' {z} :=
   have : IsManifold 𝓘(ℝ, ℂ) ∞ C.carrier := IsManifold.restrictScalars ℝ C.isManifold
   C.toSmoothEmbedding.exists_isOpen_foliation J (by simp)
-    (C.mapsTo_tangentRange_toSmoothEmbedding (by simp)) (by simp [hE])
+    (C.mapsTo_tangentRange_toSmoothEmbedding (by simp)) (by simp [hE]) m
 
 end TauCeti.EmbeddedPseudoholomorphicCurve

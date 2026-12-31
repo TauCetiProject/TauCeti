@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import TauCeti.Analysis.Calculus.ContinuousMap.CompactFamily
 public import TauCeti.Analysis.Holder.Normed
+import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -37,13 +39,20 @@ to the differentiability statements beyond the regularity of `Ψ` and of the sli
   the slices are themselves the values of a continuous family of Hölder functions, their joint
   continuity is the continuity statement above.
 
+* **Regularity on compact sets.** If `Ψ` is `C^n`, then `u` is a `C^n` family uniformly on compact
+  subsets of `s` (`TauCeti.HolderSpace.contDiffOnCompacts_of_apply_eq`), for any exponent. This is
+  the form in which higher joint regularity can be deduced from an equation for the slices.
+
 The differentiability statements need `α > 0`: for `α = 0` the space contains every bounded
 continuous function, and evaluations at distinct points are not close in the operator norm, however
 close the points are.
 
 Families of solutions of elliptic equations, such as pseudoholomorphic discs, are produced by the
-implicit function theorem as smooth families of Hölder fields; these results turn them into jointly
-continuously differentiable maps of the parameter and the point.
+implicit function theorem as smooth families of Hölder fields. The evaluation theorems above turn
+any such family into a jointly continuously differentiable map of the parameter and the point, with
+no equation needed. For solutions of an elliptic equation, `contDiffOnCompacts_of_apply_eq` gives
+families that are `C^n` uniformly on compact sets, and for pseudoholomorphic discs
+`TauCeti.contDiffOn_uncurry_of_fderiv_apply_I_eq` turns these into jointly `C^n` maps.
 -/
 
 public section
@@ -51,7 +60,7 @@ public section
 noncomputable section
 
 open Asymptotics Filter Function Set
-open scoped NNReal Topology
+open scoped ContDiff NNReal Topology
 
 namespace TauCeti
 
@@ -76,6 +85,24 @@ theorem continuousOn_uncurry_of_apply_eq {α : ℝ≥0} {P V Y : Type*} [Topolog
     (hΨ.comp_continuous (continuous_fst.comp continuous_subtypeVal)
       fun x : ↥(t ×ˢ s) ↦ x.property.1)).eval
     ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
+
+/-- **Smooth families of Hölder functions on compact sets.** If `Ψ` is `C^n` on `t` and
+`u p w = Ψ p w` for `p ∈ t` and `w ∈ s`, then `u` is a `C^n` family on `t`, uniformly on compact
+subsets of `s`. -/
+theorem contDiffOnCompacts_of_apply_eq {α : ℝ≥0} {P V Y : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [MetricSpace V] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {s : Set V}
+    {u : P → V → Y} {n : ℕ∞ω} {Ψ : P → HolderSpace α s Y} {t : Set P}
+    (hΨ : ContDiffOn ℝ n Ψ t) (hu : ∀ p ∈ t, ∀ w (hw : w ∈ s), u p w = Ψ p ⟨w, hw⟩) :
+    ContDiffOnCompacts ℝ n u t s := by
+  refine contDiffOnCompacts_iff.2 fun K hK ↦ ?_
+  let L : HolderSpace α s Y →L[ℝ] C(K, Y) :=
+    ((ContinuousMap.linearIsometryBoundedOfCompact K Y
+      ℝ).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+        (BoundedContinuousFunction.compContinuousCLM Y ℝ
+          ⟨fun z : K ↦ (⟨z, hK z.property⟩ : s), by fun_prop⟩)).comp
+      toBoundedContinuousFunctionCLM
+  refine ⟨fun p ↦ L (Ψ p), hΨ.continuousLinearMap_comp L, fun p hp z ↦ ?_⟩
+  simp [L, hu p hp z (hK z.property)]
 
 variable {α : ℝ≥0} {P V Y : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
