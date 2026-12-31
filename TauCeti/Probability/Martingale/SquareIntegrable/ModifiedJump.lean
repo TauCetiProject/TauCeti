@@ -22,7 +22,8 @@ jump on `{τ ≤ S}` by a random variable known strictly before `S`, chosen so t
 
 `E‖ξ' 1_{S < ∞}‖² ≤ E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])]`.
 
-Let the filtration be complete, and let `w` be the sum of a series, convergent in `ℳ²(E)`, of
+This holds for jumps with values in a Banach space. For series of jumps, let the filtration be
+complete and let `E` be a Hilbert space. Let `w` be the sum of a series, convergent in `ℳ²(E)`, of
 centered jumps `ξ_n` at countably many stopping times `S_n` with disjoint graphs. Modifying each
 term gives a series which converges in `ℳ²(E)` to a martingale `W` which coincides with `w` strictly
 before `τ`, with
@@ -172,9 +173,10 @@ section Series
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   [CompleteSpace E] {κ : Type*} {S : κ → Ω → WithTop ι} {ξ : κ → Ω → E} {τ : Ω → WithTop ι}
 
-/-- **Modifying a series of centered jumps from a stopping time on** (Métivier 19.5). Let `w` be the
-sum in `ℳ²(E)` of a series of centered jumps `ξ n` at stopping times `S n` which almost surely are
-pairwise different where they are finite, and let `τ` be a stopping time. There is a series of
+/-- **Modifying a series of centered jumps from a stopping time on** (Métivier 19.5). Let the
+filtration be complete and let `E` be a Hilbert space. Let `w` be the sum in `ℳ²(E)` of a series of
+countably many centered jumps `ξ n` at stopping times `S n` which almost surely are pairwise
+different where they are finite, and let `τ` be a stopping time. There is a series of
 centered jumps at the same times, with a sum `W` in `ℳ²(E)`, which almost surely coincides with `w`
 strictly before `τ` and satisfies
 `‖W‖² ≤ ∑ n, E[1_{S n < τ} (‖ξ n‖² + E[‖ξ n‖² | 𝓕_{S n −}])]`. -/
@@ -203,7 +205,8 @@ theorem IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt [InnerProductSp
   exact ⟨ξ', h', _, hsum.hasSum,
     SquareIntegrable.ae_eq_of_lt_of_hasSum_toSquareIntegrable h h' hw hsum.hasSum
       fun n ↦ .of_forall (heq n),
-    SquareIntegrable.eNorm_sq_le_tsum_of_hasSum_toSquareIntegrable h' hS hsum.hasSum hle⟩
+    (SquareIntegrable.eNorm_sq_eq_tsum_of_hasSum_toSquareIntegrable h' hS hsum.hasSum).trans_le
+      (tsum_le_tsum hle)⟩
 
 end Series
 

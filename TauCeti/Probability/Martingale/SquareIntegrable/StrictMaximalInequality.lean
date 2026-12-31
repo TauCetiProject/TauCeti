@@ -18,13 +18,15 @@ For a square-integrable martingale `M` and a stopping time `τ`, Doob's inequali
 `E sup_{t ≤ τ} ‖M_t‖²` by `4 E‖M_τ‖²`, which involves the jump of `M` at `τ`. For the theory of
 stochastic integration with respect to semimartingales, one needs a bound of the supremum
 _strictly_ before `τ` by quantities known strictly before `τ`. The inequality of Métivier and
-Pellaumail provides it. In discrete time, for a martingale `M` with `M_0 = 0` and increments in
-`L²`, it reads
+Pellaumail provides it. In discrete time, for a martingale `M` with values in a Hilbert space,
+with `M_0 = 0` and increments in `L²`, it reads
 
 `E sup_{k < τ} ‖M_k‖² ≤ 4 E ∑_{k + 1 < τ} (‖ΔM_{k+1}‖² + E[‖ΔM_{k+1}‖² | 𝓕_k])`.
 
-In general, let `M = N + ∑ n, ξ_n 1_{[[S_n, ∞[[}` with centered jumps `ξ_n` at stopping times `S_n`
-with disjoint graphs, and with `N` orthogonal to all the centered jumps at the times `S_n`. Then
+This inequality does not require a complete filtration. In general, let the filtration be complete
+and let `E` be a Hilbert space. Let `M = N + ∑ n, ξ_n 1_{[[S_n, ∞[[}`, where the series converges in
+`ℳ²(E)`, with centered jumps `ξ_n` at countably many stopping times `S_n` with disjoint graphs, and
+with `N ∈ ℳ²(E)` orthogonal to all the centered jumps at the times `S_n`. Then
 
 `E sup_{t < τ} ‖M_t‖² ≤ 4 (‖N‖² + ∑ n, E[1_{S_n < τ} (‖ξ_n‖² + E[‖ξ_n‖² | 𝓕_{S_n−}])])`.
 
@@ -103,8 +105,9 @@ private theorem lintegral_iSup_lt_le_add {Z : κ → SquareIntegrable E P 𝓕} 
 variable [OrderBot ι]
 
 /-- **The maximal inequality strictly before a stopping time** (Métivier 19.4–19.5, Métivier and
-Pellaumail). Let `ξ n` be centered jumps at stopping times `S n` which almost surely are pairwise
-different where they are finite, such that the series of the martingales
+Pellaumail). Let the filtration be complete, let `E` be a Hilbert space, and let `ξ n` be countably
+many centered jumps at stopping times `S n` which almost surely are pairwise different where they
+are finite, such that the series of the martingales
 `ξ n 1_{[[S n, ∞[[}` has a sum `w` in `ℳ²(E)`, and let `N ∈ ℳ²(E)` be orthogonal to every centered
 jump at one of the times `S n`. If a process `M` almost surely coincides with `N + w` strictly
 before the stopping time `τ`, then
@@ -168,8 +171,8 @@ private theorem lintegral_iSup_lt_min_le {𝓕 : Filtration ℕ mΩ} {M : ℕ �
     fun i j hij ↦ .of_forall fun _ hω ↦
       absurd (Fin.ext (Nat.succ_injective (WithTop.coe_injective hω))) hij
   rw [← hNnorm]
-  have hC := (SquareIntegrable.eNorm_sq_le_tsum_of_hasSum_toSquareIntegrable
-    (fun k : Fin n ↦ hζ k) hdisj hw fun k ↦ hle k).trans <|
+  have hC := ((SquareIntegrable.eNorm_sq_eq_tsum_of_hasSum_toSquareIntegrable
+    (fun k : Fin n ↦ hζ k) hdisj hw).trans_le (tsum_le_tsum fun k ↦ hle k)).trans <|
       tsum_comp_le_tsum_of_injective Fin.val_injective fun k ↦ ∫⁻ ω in {ω | (k + 1 : ℕ) < τ ω},
         (‖M (k + 1) ω - M k ω‖ₑ ^ 2 +
           ENNReal.ofReal ((P[fun ω ↦ ‖M (k + 1) ω - M k ω‖ ^ 2 | 𝓕 k]) ω)) ∂P

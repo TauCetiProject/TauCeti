@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Convergence.UniformIntegrable
 import TauCeti.Probability.Martingale.SingleJump
 import TauCeti.Probability.Martingale.SquareIntegrable.Complete
@@ -62,8 +61,9 @@ jump-martingale part at predictable times.
   constant in time.
 * `TauCeti.summable_toSquareIntegrable_iff`: for a complete filtration, convergence of a series of
   centered jumps at stopping times with pairwise disjoint graphs, up to null sets.
-* `TauCeti.SquareIntegrable.eNorm_sq_le_tsum_of_hasSum_toSquareIntegrable`: a bound on the norm of
-  such a series, from bounds on its terms.
+* `TauCeti.SquareIntegrable.eNorm_sq_eq_tsum_of_hasSum_toSquareIntegrable`: the squared norm of the
+  sum of a convergent series of centered jumps at such times is the sum of the second moments. The
+  filtration need not be complete.
 
 ## References
 
@@ -404,23 +404,22 @@ theorem summable_toSquareIntegrable_iff [𝓕.IsComplete P] {κ : Type*} {S : κ
   exact summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero (𝕜 := ℝ)
     fun n m hnm ↦ (h n).inner_toSquareIntegrable_eq_zero (h m) (hS hnm)
 
-/-- Let `w` be the sum in `ℳ²(E)` of a series of centered jumps at stopping times `S_n` such
-that, for each pair of distinct indices `n` and `m`, almost surely `S_n` and `S_m` do not coincide
-at a finite time. If `E‖ξ_n 1_{S_n < ∞}‖² ≤ b n` for every `n`, then `‖w‖² ≤ ∑ n, b n`. -/
-theorem SquareIntegrable.eNorm_sq_le_tsum_of_hasSum_toSquareIntegrable
+/-- **Pythagoras' identity for series of single jumps.** Let `w` be the sum in `ℳ²(E)` of a series
+of centered jumps at stopping times `S_n` such that, for each pair of distinct indices `n` and `m`,
+almost surely `S_n` and `S_m` do not coincide at a finite time. Then
+`‖w‖² = ∑ n, E‖ξ_n 1_{S_n < ∞}‖²`. -/
+theorem SquareIntegrable.eNorm_sq_eq_tsum_of_hasSum_toSquareIntegrable
     {κ : Type*} {S : κ → Ω → WithTop ι} {ξ : κ → Ω → E} {w : SquareIntegrable E P 𝓕}
     (h : ∀ n, IsCenteredJump (S n) (ξ n) 𝓕 P)
     (hS : Pairwise fun n m ↦ ∀ᵐ ω ∂P, S n ω = S m ω → S m ω = ⊤)
-    (hw : HasSum (fun n ↦ (h n).toSquareIntegrable) w) {b : κ → ℝ≥0∞}
-    (hb : ∀ n, eLpNorm ({ω | S n ω < ⊤}.indicator (ξ n)) 2 P ^ 2 ≤ b n) :
-    ‖w‖ₑ ^ 2 ≤ ∑' n, b n := by
+    (hw : HasSum (fun n ↦ (h n).toSquareIntegrable) w) :
+    ‖w‖ₑ ^ 2 = ∑' n, eLpNorm ({ω | S n ω < ⊤}.indicator (ξ n)) 2 P ^ 2 := by
   have hsum := hasSum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := ℝ)
     (fun n m hnm ↦ (h n).inner_toSquareIntegrable_eq_zero (h m) (hS hnm)) hw
   have hsq (X : SquareIntegrable E P 𝓕) : ENNReal.ofReal (‖X‖ ^ 2) = ‖X‖ₑ ^ 2 := by
     rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   rw [← hsq, ← hsum.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hsum.summable]
-  exact tsum_le_tsum fun n ↦ by
-    simpa only [hsq, (h n).eNorm_toSquareIntegrable] using hb n
+  simp only [hsq, (h _).eNorm_toSquareIntegrable]
 
 end Hilbert
 
