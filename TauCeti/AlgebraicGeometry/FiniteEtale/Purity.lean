@@ -39,10 +39,9 @@ is regular of dimension `d - 1 ≥ 2`, so purity holds for it by induction, whil
 
 The algebraic form follows: a finite torsion-free `A`-algebra `B` whose localizations at maximal
 ideals are normal domains, and which is unramified at every prime not lying over the maximal ideal,
-is étale over `A`. At such a prime `𝔮`, the heights of `𝔮` and of the prime below it agree by going
-down, so `B` is étale over `A` at `𝔮` (`Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown`), and
-purity for `A` in its algebraic form (`TauCeti.Algebra.etale_of_finiteNormal_of_purityHolds`)
-applies.
+is étale over `A`. At such a prime `𝔮`, going down over the normal domain `A` makes `B` étale
+over `A` (`Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown`), and purity for `A` in its
+algebraic form (`TauCeti.Algebra.etale_of_finiteNormal_of_purityHolds`) applies.
 
 ## Main results
 
@@ -148,8 +147,10 @@ theorem etale_of_finiteNormal_of_isRegularLocalRing (hdim : 2 ≤ ringKrullDim A
       Algebra.IsUnramifiedAt A q) : Algebra.Etale A B := by
   refine etale_of_finiteNormal_of_purityHolds (IsLocalRing.purityHolds_of_isRegularLocalRing hdim)
     hdim hnormal fun q _ hq ↦ ?_
-  -- Off the closed point, unramified is étale, since heights agree by going down.
+  -- Off the closed point, unramified is étale, by going down.
   have := hunram q hq
-  exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown q
+  have : IsIntegrallyClosed (Localization.AtPrime (q.under A)) :=
+    isIntegrallyClosed_of_isLocalization _ _ (q.under A).primeCompl_le_nonZeroDivisors
+  exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown (q.under A) q
 
 end TauCeti.Algebra

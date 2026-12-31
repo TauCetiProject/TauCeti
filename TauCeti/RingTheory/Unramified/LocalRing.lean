@@ -7,15 +7,12 @@ module
 
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.DedekindDomain.Basic
-public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.LocalRing.Quotient
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.RingHom.Unramified
 public import Mathlib.RingTheory.Unramified.LocalRing
 public import TauCeti.RingTheory.LocalRing.Localization
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import Mathlib.RingTheory.Unramified.LocalStructure
-import TauCeti.RingTheory.EssentialFiniteness
 
 /-!
 # Unramifiedness of a local algebra at its maximal ideal
@@ -77,9 +74,6 @@ separable residue-field extension `κ(p) → κ(q)` is bijective.
   domain but not a field, over a local ring of dimension at most one, is a faithful algebra.
 * `Algebra.FormallyUnramified.of_flat_of_formallyUnramified`: formal unramifiedness of local
   algebras essentially of finite type descends along a flat local homomorphism.
-* `Algebra.FormallyUnramified.exists_standardEtale_localization_surjective`: a local algebra
-  essentially of finite type and formally unramified over `R` is a quotient of a localization of a
-  standard étale `R`-algebra at a prime ideal.
 * `Algebra.FormallyUnramified.residueField`: the residue field `κ(p)` of a prime `p` of `S` is
   formally unramified over `S`.
 * `Localization.formallyUnramified_localRingHom_iff`: the local homomorphism `R_p → S_q` is formally
@@ -218,42 +212,6 @@ theorem of_flat_of_formallyUnramified [Module.Flat B C] [EssFiniteType A B] [Ess
   exact IsLocalRing.maximalIdeal_comap _
 
 end FlatDescent
-
-/-- **Local structure of an unramified local algebra.** Every local `R`-algebra that is
-essentially of finite type and formally unramified over `R` is a quotient of the localization of a
-standard étale `R`-algebra at a prime ideal. -/
-theorem exists_standardEtale_localization_surjective {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [IsLocalRing S] [EssFiniteType R S] [FormallyUnramified R S] :
-    ∃ (P : StandardEtalePair R) (Q : Ideal P.Ring) (_ : Q.IsPrime)
-      (θ : Localization.AtPrime Q →ₐ[R] S), Function.Surjective θ := by
-  let A := EssFiniteType.subalgebra R S
-  let q' : Ideal A := (IsLocalRing.maximalIdeal S).under A
-  have : IsLocalization.AtPrime S q' := EssFiniteType.isLocalization_atPrime_subalgebra R S
-  have : IsUnramifiedAt R q' :=
-    FormallyUnramified.of_equiv ((IsLocalization.algEquiv q'.primeCompl S _).restrictScalars R)
-  obtain ⟨f, hfq', P, φ, hφ⟩ := IsUnramifiedAt.exists_hasStandardEtaleSurjectionOn (R := R) q'
-  have hf (y : Submonoid.powers f) : IsUnit (IsScalarTower.toAlgHom R A S y) := by
-    obtain ⟨_, n, rfl⟩ := y
-    exact IsLocalization.map_units S (⟨f ^ n, q'.primeCompl.pow_mem hfq' n⟩ : q'.primeCompl)
-  let ψ : P.Ring →ₐ[R] S := (IsLocalization.liftAlgHom hf).comp φ
-  let Q := (IsLocalRing.maximalIdeal S).comap ψ.toRingHom
-  have hunit (y : Q.primeCompl) : IsUnit (ψ y) :=
-    IsLocalRing.notMem_maximalIdeal.mp
-      (Ideal.mem_comap.not.mp (Ideal.mem_primeCompl_iff.mp y.property))
-  refine ⟨P, Q, inferInstance, IsLocalization.liftAlgHom hunit, fun z ↦ ?_⟩
-  obtain ⟨⟨s, t⟩, rfl⟩ := IsLocalization.mk'_surjective q'.primeCompl z
-  obtain ⟨a, ha⟩ := hφ (algebraMap A _ s)
-  obtain ⟨b, hb⟩ := hφ (algebraMap A _ t)
-  have ha' : ψ a = algebraMap A S s := by simp [ψ, ha, IsLocalization.lift_eq]
-  have hb' : ψ b = algebraMap A S t := by simp [ψ, hb, IsLocalization.lift_eq]
-  have hbQ : b ∈ Q.primeCompl := by
-    rw [Ideal.mem_primeCompl_iff, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hb']
-    exact IsLocalRing.notMem_maximalIdeal.mpr (IsLocalization.map_units S t)
-  refine ⟨IsLocalization.mk' (Localization.AtPrime Q) a ⟨b, hbQ⟩, ?_⟩
-  simp only [IsLocalization.coe_liftAlgHom]
-  rw [IsLocalization.lift_mk'_spec]
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ha', hb']
-  exact (IsLocalization.mk'_spec' S s t).symm
 
 /-- The residue field `κ(p)` of a prime `p` of `S` is formally unramified over `S`: it is a quotient
 of the localization `S_p`, which is formally unramified over `S`. -/
