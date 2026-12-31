@@ -43,13 +43,13 @@ def toSemilinearMap (g : G) {σ : R →+* R} (h : ∀ (a : R) (v : V), ρ g (a �
   { ρ g with map_smul' := h }
 
 /-- `ρ.toSemilinearMap g h` has the values of `ρ g`. -/
-@[simp]
 theorem toSemilinearMap_apply (g : G) {σ : R →+* R}
     (h : ∀ (a : R) (v : V), ρ g (a • v) = σ a • ρ g v) (v : V) :
     ρ.toSemilinearMap g h v = ρ g v :=
   (rfl)
 
 /-- `ρ.toSemilinearMap g h` and `ρ g` are the same function. -/
+@[simp]
 theorem coe_toSemilinearMap (g : G) {σ : R →+* R}
     (h : ∀ (a : R) (v : V), ρ g (a • v) = σ a • ρ g v) : ⇑(ρ.toSemilinearMap g h) = ρ g :=
   funext (ρ.toSemilinearMap_apply g h)

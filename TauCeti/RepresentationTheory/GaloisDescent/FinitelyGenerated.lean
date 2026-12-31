@@ -126,7 +126,7 @@ private theorem apply_eq_of_moves [IsAlgClosed Ω] [CharZero E]
   let f := ρ.toSemilinearMap τ (σ := (τ : Ω →+* Ω)) (by simpa using hsemi τ)
   let U' : PolynomialModule Ω V := .ofCoeff Ω (U.coeff.mapRange f (map_zero f))
   have hU' (x : Ω) : PolynomialModule.eval x U' = ρ τ (PolynomialModule.eval (τ⁻¹ x) U) := by
-    simpa [f] using PolynomialModule.eval_ofCoeff_mapRange f U (τ⁻¹ x)
+    simpa [f, U'] using PolynomialModule.eval_ofCoeff_mapRange f U (τ⁻¹ x)
   -- Clearing denominators, the claim at `c` reads `Φ(c) = 0`. By `d(s) • y = U(s)`, `Φ(s) = 0`.
   let Φ : PolynomialModule Ω V := (τ • d) • U - d • U'
   have hΦ (x : Ω) : PolynomialModule.eval x Φ = τ (d.eval (τ⁻¹ x)) • PolynomialModule.eval x U -
