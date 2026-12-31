@@ -60,6 +60,8 @@ theorem exists_linearEquiv_prod_quotient {ι : K' →ₗ[R] E} {π : E →ₗ[R]
     ((Submodule.Quotient.equiv K _ θ hK).trans (h.linearEquivOfSurjective hπ)),
     fun x v ↦ ⟨?_, ?_⟩⟩
   · simp [i]
-  · simpa using Submodule.liftQ_apply _ _ _
+  · simp only [LinearEquiv.prodCongr_apply, LinearEquiv.trans_apply, Submodule.Quotient.equiv_apply,
+      Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
+    rw [← h.linearEquivOfSurjective_symm_apply hπ, LinearEquiv.apply_symm_apply]
 
 end Function.Exact

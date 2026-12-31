@@ -35,8 +35,8 @@ quotient is a vector bundle on it.
   the Grassmannian attached to a chain is the reduction of its lattice modulo `p`.
 * `TauCeti.AffineGrassmannian.mem_lattice_wittDemazureResolutionIsoGrassmannian_inv_app_iff`: the
   lattice of the chain attached to a point of the Grassmannian is the preimage of this point.
-* `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannianPoints_hom_app_left`: the
-  morphism of schemes attached to a chain is the one classifying this point.
+* `wittDemazureResolutionIsoGrassmannianPoints_hom_app_left_comp_grassmannianTildeIso_hom`:
+  the morphism of schemes attached to a chain is the one classifying this point.
 * `toSchemeHom_hom_app_wittDemazureResolutionIsoGrassmannianPoints_inv_app`:
   conversely, the chain attached to a morphism of schemes has the point which it classifies.
 
@@ -171,8 +171,8 @@ noncomputable def wittDemazureResolutionIsoGrassmannianPoints :
 /-- The morphism `Spec S ⟶ G(d, kⁿ)` attached to a chain over `S` is the one classifying the point
 `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannian` attached to this chain. -/
 @[reassoc (attr := simp)]
-theorem wittDemazureResolutionIsoGrassmannianPoints_hom_app_left {S : PerfectFpAlgCat.{u} p k}
-    (y : (perfectAlgebraWittDemazureResolution p n ν k).obj S) :
+theorem wittDemazureResolutionIsoGrassmannianPoints_hom_app_left_comp_grassmannianTildeIso_hom
+    {S : PerfectFpAlgCat.{u} p k} (y : (perfectAlgebraWittDemazureResolution p n ν k).obj S) :
     dsimp% Over.Hom.left ((wittDemazureResolutionIsoGrassmannianPoints p n k hν hd).hom.app S y) ≫
         (Scheme.Modules.grassmannianTildeIso (ModuleCat.of (CommRingCat.of k) (Fin n → k)) d).hom =
       Module.Grassmannian.toSchemeHom
@@ -201,6 +201,7 @@ theorem toSchemeHom_hom_app_wittDemazureResolutionIsoGrassmannianPoints_inv_app
       Over.Hom.left x ≫
         (Scheme.Modules.grassmannianTildeIso (ModuleCat.of (CommRingCat.of k) (Fin n → k)) d).hom :=
     by
-  rw [← wittDemazureResolutionIsoGrassmannianPoints_hom_app_left, Iso.inv_hom_id_app_apply]
+  rw [← wittDemazureResolutionIsoGrassmannianPoints_hom_app_left_comp_grassmannianTildeIso_hom,
+    Iso.inv_hom_id_app_apply]
 
 end TauCeti.AffineGrassmannian

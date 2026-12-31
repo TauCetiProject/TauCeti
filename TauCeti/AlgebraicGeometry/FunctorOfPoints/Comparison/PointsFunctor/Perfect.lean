@@ -44,6 +44,8 @@ another functor `F` gives compatible elements of `F(Γ(X, U))`, the images of th
 * `TauCeti.CommAlgCat.perfectPointsFunctor_obj_map_apply_left`,
   `TauCeti.CommAlgCat.perfectPointsFunctor_map_app_apply_left`: maps of algebras act on points by
   precomposition, and morphisms of schemes by postcomposition.
+* `TauCeti.CommAlgCat.isIso_perfectPointsFunctor_map_of_bijective`: a morphism of schemes over `R`
+  is bijective on points if composition with it is bijective on morphisms from the schemes `Spec A`.
 * `TauCeti.CommAlgCat.exists_isPerfect_isIso_perfectPointsFunctor_map`: every scheme over `R`
   receives a morphism from a perfect scheme which is bijective on points over perfect algebras.
 * `CategoryTheory.Over.map_fromSpecOver_left`: a map `φ : Γ(X, U) ⟶ A` sends the inclusion
@@ -119,23 +121,36 @@ theorem isSheaf_perfectPointsFunctor_obj :
   -- values and the same maps as the domain of `e`.
   exact Presieve.isSheaf_iso _ e h
 
+omit [Fact p.Prime] in
+variable {X} in
+/-- A morphism `f : Y ⟶ X` of schemes over `R` is bijective on points over perfect `R`-algebras if
+every morphism `Spec A ⟶ X`, for `A` a perfect `R`-algebra of characteristic `p`, factors uniquely
+through `f`. -/
+theorem isIso_perfectPointsFunctor_map_of_bijective {Y : Over (Spec (CommRingCat.of R))}
+    (f : Y ⟶ X) (h : ∀ A : PerfectFpAlgCat.{u} p R,
+      Function.Bijective fun g : Spec (.of A.obj) ⟶ Y.left ↦ g ≫ f.left) :
+    IsIso ((perfectPointsFunctor p R).map f) := by
+  refine (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2
+    ⟨fun a b hab ↦ Over.OverMorphism.ext <| (h A).1 <|
+      (perfectPointsFunctor_map_app_apply_left f a).symm.trans <|
+        congr(Over.Hom.left $hab).trans (perfectPointsFunctor_map_app_apply_left f b), fun g ↦ ?_⟩
+  obtain ⟨g₀, hg₀ : g₀ ≫ f.left = Over.Hom.left g⟩ := (h A).2 (Over.Hom.left g)
+  refine ⟨Over.homMk g₀ ?_,
+    Over.OverMorphism.ext ((perfectPointsFunctor_map_app_apply_left f _).trans hg₀)⟩
+  -- By definition the structure morphism of `g` is that of `Spec A` over `Spec R`.
+  exact (congrArg (g₀ ≫ ·) (Over.w f)).symm.trans <|
+    (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ X.hom) hg₀).trans (Over.w g)
+
 variable (hX : (p : Γ(X.left, ⊤)) = 0)
 
 /-- The perfection of a scheme on which `p = 0` has the same points over perfect algebras. -/
 theorem isIso_perfectPointsFunctor_map_fromPerfection :
     IsIso ((perfectPointsFunctor p R).map (Over.homMk (X.left.fromPerfection p hX) rfl :
       Over.mk (X.left.fromPerfection p hX ≫ X.hom) ⟶ X)) := by
-  refine (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2 ?_
+  refine isIso_perfectPointsFunctor_map_of_bijective p _ fun A ↦ ?_
   have : Scheme.IsPerfect (Spec (.of A.obj)) p :=
     (Scheme.isPerfect_Spec_iff _).2 (isPerfectFpAlgebra_iff.1 A.property).symm
-  have h := Scheme.bijective_comp_fromPerfection (T := Spec (.of A.obj)) (hX := hX)
-  refine ⟨fun a b hab ↦ Over.OverMorphism.ext <| h.1 <|
-    (perfectPointsFunctor_map_app_apply_left _ a).symm.trans <|
-      congr(Over.Hom.left $hab).trans (perfectPointsFunctor_map_app_apply_left _ b), fun g ↦ ?_⟩
-  obtain ⟨f, hf⟩ := h.2 (Over.Hom.left g)
-  exact ⟨Over.homMk f ((Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ X.hom) hf).trans (Over.w g)),
-      Over.OverMorphism.ext ((perfectPointsFunctor_map_app_apply_left _ _).trans hf)⟩
+  exact Scheme.bijective_comp_fromPerfection (T := Spec (.of A.obj)) (hX := hX)
 
 /-- A scheme over `R` in which `p = 0` and its perfection have the same points over perfect
 `R`-algebras. -/
@@ -165,18 +180,10 @@ theorem exists_isPerfect_isIso_perfectPointsFunctor_map :
   obtain ⟨X₀, i, _, hY, hfac⟩ := X.left.exists_isClosedImmersion_natCast_eq_zero p
   let Y : Over (Spec (.of R)) := Over.mk (i ≫ X.hom)
   let j : Y ⟶ X := Over.homMk i rfl
-  have hj : IsIso ((perfectPointsFunctor p R).map j) := by
-    refine (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2
-      ⟨fun a b hab ↦ Over.OverMorphism.ext ?_, fun g ↦ ?_⟩
-    · exact (cancel_mono i).1 <| (perfectPointsFunctor_map_app_apply_left j a).symm.trans <|
-        congr(Over.Hom.left $hab).trans (perfectPointsFunctor_map_app_apply_left j b)
-    · obtain ⟨g₀, hg₀⟩ := hfac (Over.Hom.left g)
-        ((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero (.of A.obj)).2
-          A.property.natCast_eq_zero |>.natCast_eq_zero ⊤)
-      refine ⟨Over.homMk g₀ ?_,
-        Over.OverMorphism.ext ((perfectPointsFunctor_map_app_apply_left j _).trans hg₀)⟩
-      simp only [Y, Over.mk_hom, reassoc_of% hg₀]
-      exact Over.w g
+  have hj : IsIso ((perfectPointsFunctor p R).map j) :=
+    isIso_perfectPointsFunctor_map_of_bijective p j fun A ↦ ⟨fun _ _ ↦ (cancel_mono i).1,
+      fun g ↦ hfac g <| ((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero
+        (.of A.obj)).2 A.property.natCast_eq_zero).natCast_eq_zero ⊤⟩
   have := isIso_perfectPointsFunctor_map_fromPerfection p Y hY
   refine ⟨Over.mk (Y.left.fromPerfection p hY ≫ Y.hom),
     Over.homMk (Y.left.fromPerfection p hY) rfl ≫ j, Y.left.isPerfect_perfection p hY, ?_⟩
