@@ -32,7 +32,7 @@ linear part is a `p`-adic unit. Conjugation by `φ` multiplies translation parts
 * `TauCeti.AffineGroup.norm_map_smul_le_one_iff`: elements of `P(ℤ_p)` preserve `ℤ_p ⊆ ℚ_p`.
 * `TauCeti.AffineGroup.exists_smul_natCast_val_eq`: `P(ℤ_p)` acts on residues modulo `p` through
   its reduction.
-* `TauCeti.AffineGroup.padicPhi_pow_mul_map_mul_inv`: `φ^k (b, a) φ^{-k} = (p^k b, a)`.
+* `TauCeti.AffineGroup.padicPhi_pow_mul_map_mul_inv_pow`: `φ^k (b, a) φ^{-k} = (p^k b, a)`.
 * `TauCeti.AffineGroup.exists_map_eq_padicPhi_pow_mul_mul_inv_pow`: for every `g ∈ P(ℚ_p)` and
   `n`, some `φ^m g φ^{-l}` with `n ≤ m` lies in `P(ℤ_p)`.
 * `TauCeti.AffineGroup.exists_eq_inl_mul_inr_mul_padicPhi_zpow`: every `g ∈ P(ℚ_p)` is
@@ -156,7 +156,7 @@ theorem exists_smul_natCast_val_eq (g : AffineGroup ℤ_[p]) (i : ZMod p) :
 
 /-- Conjugation by `φ^k` multiplies translation parts by `p^k`:
 `φ^k (b, a) φ^{-k} = (p^k b, a)`. -/
-theorem padicPhi_pow_mul_map_mul_inv (k : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
+theorem padicPhi_pow_mul_map_mul_inv_pow (k : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
     padicPhi p ^ k * map PadicInt.Coe.ringHom ⟨.ofAdd b, a⟩ * (padicPhi p ^ k)⁻¹ =
       map PadicInt.Coe.ringHom ⟨.ofAdd ((p : ℤ_[p]) ^ k * b), a⟩ := by
   ext
@@ -171,7 +171,7 @@ theorem padicPhi_pow_mul_map_mul_inv (k : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
 theorem padicPhi_mul_map_mul_inv (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
     padicPhi p * map PadicInt.Coe.ringHom ⟨.ofAdd b, a⟩ * (padicPhi p)⁻¹ =
       map PadicInt.Coe.ringHom ⟨.ofAdd ((p : ℤ_[p]) * b), a⟩ := by
-  simpa using padicPhi_pow_mul_map_mul_inv 1 b a
+  simpa using padicPhi_pow_mul_map_mul_inv_pow 1 b a
 
 /-- A power `φ^m φ^{-l}` comes from `P(ℤ_p)` only when `m = l`. -/
 theorem eq_of_map_eq_padicPhi_pow_mul_inv_pow {m l : ℕ} {h : AffineGroup ℤ_[p]}

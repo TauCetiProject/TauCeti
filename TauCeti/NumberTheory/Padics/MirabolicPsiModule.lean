@@ -361,7 +361,7 @@ coordinate of `h x` is `(p^n b, a) x_n`. -/
 theorem boxtimesRep_map_apply_coe (b : ℤ_[p]) (a : ℤ_[p]ˣ) (x : D.boxtimesQp) (n : ℕ) :
     (D.boxtimesRep (map PadicInt.Coe.ringHom ⟨.ofAdd b, a⟩) x : ℕ → M) n =
       D.ρ ⟨.ofAdd ((p : ℤ_[p]) ^ n * b), a⟩ ((x : ℕ → M) n) :=
-  boxtimesRep_apply_coe_of_eq _ x (padicPhi_pow_mul_map_mul_inv n b a).symm
+  boxtimesRep_apply_coe_of_eq _ x (padicPhi_pow_mul_map_mul_inv_pow n b a).symm
 
 /-- The zeroth coordinate `M ⊠ ℚ_p → M` is `P(ℤ_p)`-equivariant. -/
 @[simp]

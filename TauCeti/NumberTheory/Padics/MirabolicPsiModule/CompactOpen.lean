@@ -299,15 +299,17 @@ theorem resCompactOpen_eq_resZp {U : CompactOpens ℚ_[p]}
 theorem resCompactOpen_toBoxtimesQp {U : CompactOpens ℚ_[p]} {V : Clopens ℤ_[p]}
     (hV : ∀ z : ℤ_[p], z ∈ V ↔ (z : ℚ_[p]) ∈ U) (z : M) :
     D.resCompactOpen U (D.toBoxtimesQp z) = D.toBoxtimesQp (D.resClopen V z) := by
-  let B : CompactOpens ℚ_[p] :=
-    ⟨⟨Metric.closedBall 0 1, isCompact_closedBall 0 1⟩,
-      IsUltrametricDist.isOpen_closedBall 0 one_ne_zero⟩
-  have hB (x : ℚ_[p]) : x ∈ B ↔ ‖x‖ ≤ 1 := mem_closedBall_zero_iff
+  obtain ⟨B, hBc⟩ : ∃ B : CompactOpens ℚ_[p], (B : Set ℚ_[p]) = Metric.closedBall 0 1 :=
+    ⟨⟨⟨Metric.closedBall 0 1, isCompact_closedBall 0 1⟩,
+      IsUltrametricDist.isOpen_closedBall 0 one_ne_zero⟩,
+      by rw [CompactOpens.coe_mk, Compacts.coe_mk]⟩
+  have hB (x : ℚ_[p]) : x ∈ B ↔ ‖x‖ ≤ 1 := by
+    rw [← SetLike.mem_coe, hBc, mem_closedBall_zero_iff]
   have hUB (x : ℚ_[p]) : x ∈ U ⊓ B ↔ x ∈ U ∧ x ∈ B := by
     rw [← SetLike.mem_coe, CompactOpens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe,
       SetLike.mem_coe]
   have hz : D.resCompactOpen B (D.toBoxtimesQp z) = D.toBoxtimesQp z := by
-    rw [D.resCompactOpen_eq_resZp rfl, resZp_apply, coe_toBoxtimesQp_apply, pow_zero,
+    rw [D.resCompactOpen_eq_resZp hBc, resZp_apply, coe_toBoxtimesQp_apply, pow_zero,
       one_apply_eq_self]
   rw [← hz, ← LinearMap.comp_apply, ← resCompactOpen_inf,
     D.resCompactOpen_apply_of_norm_le_one (V := V) (fun x hx ↦ (hB x).mp ((hUB x).mp hx).2)
@@ -350,7 +352,7 @@ private theorem boxtimesRep_map_resCompactOpen_apply (h : AffineGroup ℤ_[p])
   -- `hₖ = diag(pᵏ, 1) h diag(p⁻ᵏ, 1)`
   set hk : AffineGroup ℤ_[p] := ⟨.ofAdd ((p : ℤ_[p]) ^ k * h.left.toAdd), h.right⟩
   have hhk : map PadicInt.Coe.ringHom hk = padicPhi p ^ k * g * (padicPhi p ^ k)⁻¹ :=
-    (padicPhi_pow_mul_map_mul_inv k h.left.toAdd h.right).symm
+    (padicPhi_pow_mul_map_mul_inv_pow k h.left.toAdd h.right).symm
   have hV : IsBdd V k := fun y hy ↦ by
     have h := (norm_map_smul_le_one_iff hk (padicPhi p ^ k • g⁻¹ • y)).mpr
       (hU _ (CompactOpens.mem_smul_iff_inv_smul_mem.mp hy))
