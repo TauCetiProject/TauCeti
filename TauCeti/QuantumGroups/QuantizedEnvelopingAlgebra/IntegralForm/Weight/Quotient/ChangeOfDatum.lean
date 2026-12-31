@@ -315,9 +315,11 @@ theorem IsWeightGrading.isSimpleModule_iff_of_specializedFormMap [DecidableEq X'
   constructor <;> intro h
   · have := IsSimpleModule.nontrivial (IntegralFormBaseChange D R) M
     have := e.symm.toEquiv.nontrivial
-    let g : M →ₛₗ[(specializedFormMap R φ).toRingHom] P := { e with map_smul' := hφ }
+    let g : M →ₛₗ[(specializedFormMap R φ).toRingHom] P :=
+      { toFun := e, map_add' := map_add e, map_smul' := hφ }
     have hg (N : Submodule (IntegralFormBaseChange D' R) P) (p : P) :
         e.symm p ∈ N.comap g ↔ p ∈ N := by
+      -- By definition, `g m = e m`.
       have hp : g (e.symm p) = p := e.apply_symm_apply p
       rw [Submodule.mem_comap, hp]
     refine (isSimpleModule_iff _ _).mpr ⟨fun N => ?_⟩

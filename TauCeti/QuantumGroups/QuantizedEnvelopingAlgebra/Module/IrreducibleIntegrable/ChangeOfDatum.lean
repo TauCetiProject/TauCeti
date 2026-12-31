@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.WeightIdeal
 
 /-!
@@ -65,12 +67,8 @@ private theorem span_integrableRelations_le_comap :
 data. -/
 noncomputable def weightMapHom :
     IrreducibleIntegrable D q (φ.weightMap lam) →ₗ[K] IrreducibleIntegrable D' q lam :=
-  let g := Submodule.mapQ _ _ _ (span_integrableRelations_le_comap φ q lam)
-  { toFun := g
-    map_add' := map_add g
-    map_smul' := fun c m => by
-      rw [← algebraMap_smul (QuantizedEnvelopingAlgebra D q) c m, LinearMap.map_smulₛₗ]
-      simp }
+  (Submodule.mapQ _ _ _ (span_integrableRelations_le_comap φ q lam)).restrictScalarsₛₗ
+    (τ := RingHom.id K) (map φ q).commutes
 
 variable {q lam}
 
@@ -78,15 +76,15 @@ variable {q lam}
 @[simp]
 theorem weightMapHom_highestVector :
     weightMapHom φ q lam (highestVector D q (φ.weightMap lam)) = highestVector D' q lam := by
-  simp only [weightMapHom, highestVector_def, LinearMap.coe_mk, AddHom.coe_mk, Submodule.mapQ_apply,
-    RingHom.coe_toSemilinearMap, map_one]
+  simp only [weightMapHom, highestVector_def, LinearMap.coe_restrictScalarsₛₗ,
+    Submodule.mapQ_apply, RingHom.coe_toSemilinearMap, map_one]
 
 /-- The map `V(φ^* λ) → V(λ)` carries the action of `u ∈ U_q(D)` to the action of `φ(u)`. -/
 @[simp]
 theorem weightMapHom_smul (u : QuantizedEnvelopingAlgebra D q)
     (m : IrreducibleIntegrable D q (φ.weightMap lam)) :
     weightMapHom φ q lam (u • m) = map φ q u • weightMapHom φ q lam m := by
-  simp only [weightMapHom, LinearMap.coe_mk, AddHom.coe_mk]
+  simp only [weightMapHom, LinearMap.coe_restrictScalarsₛₗ]
   rw [LinearMap.map_smulₛₗ]
   simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
@@ -127,9 +125,9 @@ private theorem mem_span_integrableRelations_of_map_mem (hq : q ≠ 0)
       · simpa using step (β := ((D'.coweight lam i).toNat + 1) • -D'.root i)
           (Submodule.subset_span (f_pow_toNat_succ_mem_integrableRelations D q _ i))
           (fun y => by
-            rw [map_pow, map_f, k_mul_f_pow, φ.coweight_weightMap, ← zpow_natCast, ← zpow_mul,
-              map_nsmul, LinearMap.smul_apply, map_neg, LinearMap.neg_apply, nsmul_eq_mul,
-              mul_comm]) r
+            rw [map_pow, map_f, k_mul_f_pow, φ.coweight_weightMap]
+            generalize (D'.coweight lam i).toNat + 1 = n
+            simp [zpow_mul']) r
   obtain ⟨w, hw, h⟩ := key _ hu
   rw [← map_sub, map_mem_weightLeftIdeal_iff φ hq] at h
   have hJ : weightLeftIdeal D q (φ.weightMap lam) ≤ J := weightLeftIdeal_le_iff.mpr fun y =>
@@ -139,10 +137,10 @@ private theorem mem_span_integrableRelations_of_map_mem (hq : q ≠ 0)
 /-- **`V(φ^* λ)` is the restriction of `V(λ)`** along `U_q(D) → U_q(D')`, for every weight `λ` and
 every `q ≠ 0`. -/
 theorem weightMapHom_bijective (hq : q ≠ 0) : Function.Bijective (weightMapHom φ q lam) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun m hm => ?_, fun m => ?_⟩
-  · obtain ⟨u, rfl⟩ := exists_smul_highestVector_eq m
-    rw [weightMapHom_smul, weightMapHom_highestVector, smul_highestVector_eq_zero_iff] at hm
-    exact (smul_highestVector_eq_zero_iff u).mpr (mem_span_integrableRelations_of_map_mem φ hq hm)
+  refine ⟨?_, fun m => ?_⟩
+  · rw [weightMapHom, LinearMap.coe_restrictScalarsₛₗ]
+    exact (Submodule.mapQ_injective_iff _ _ _ _).mpr fun _ hu =>
+      mem_span_integrableRelations_of_map_mem φ hq hu
   · obtain ⟨x, rfl⟩ := exists_negativeHalf_smul_highestVector_eq m
     exact ⟨negativeHalf D q ((halfEquiv φ q).symm x) • highestVector D q (φ.weightMap lam), by simp⟩
 

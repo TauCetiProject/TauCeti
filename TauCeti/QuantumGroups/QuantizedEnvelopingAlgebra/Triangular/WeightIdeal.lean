@@ -348,8 +348,7 @@ theorem exists_sub_map_mem_weightLeftIdeal (φ : CartanDatum.Hom D D') (μ : X')
     have h : a * k D' q y - map φ q ((q ^ D'.pairing ν y) • u) =
         a • (k D' q y - algebraMap K _ (q ^ D'.pairing ν y)) +
           (q ^ D'.pairing ν y) • (a - map φ q u) := by
-      rw [smul_eq_mul, mul_sub, ← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_sub,
-        sub_add_sub_cancel]
+      simp [mul_sub, Algebra.smul_def, Algebra.commutes]
     rw [h]
     exact add_mem (Submodule.smul_mem _ a (k_sub_algebraMap_mem_weightLeftIdeal D' q ν y))
       (Submodule.smul_of_tower_mem _ _ hu)

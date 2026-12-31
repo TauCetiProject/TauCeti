@@ -59,10 +59,11 @@ variable {ι X Y X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup 
 /-! ### The modules `Δ(λ)` -/
 
 /-- **`Δ(φ^* λ)` is the restriction of `Δ(λ)`** along `U_k(D) → U_k(D')`, by `1 ⊗ v_(φ^* λ) ↦
-1 ⊗ v_λ`. The weight `λ` need not be dominant. -/
+1 ⊗ v_λ`. The weight `λ` need not be dominant. This is `baseChangeWeylLatticeWeightMapEquiv` for the
+field `k` and the lattices over `ℚ(v)`. -/
 noncomputable def weylModuleWeightMapEquiv :
     weylModule D k (φ.weightMap lam) ≃ₗ[k] weylModule D' k lam :=
-  (LinearEquiv.ofBijective _ (weylLatticeWeightMapHom_bijective φ)).baseChange ℤ[T;T⁻¹] k _ _
+  baseChangeWeylLatticeWeightMapEquiv (FractionRing ℤ[T;T⁻¹]) φ k lam
 
 variable {k lam}
 
@@ -72,15 +73,15 @@ theorem weylModuleWeightMapEquiv_tmul (r : k)
     (w : weylLattice D (FractionRing ℤ[T;T⁻¹]) (φ.weightMap lam)) :
     weylModuleWeightMapEquiv k φ lam (r ⊗ₜ[ℤ[T;T⁻¹]] w) =
       r ⊗ₜ[ℤ[T;T⁻¹]] weylLatticeWeightMapHom (FractionRing ℤ[T;T⁻¹]) φ lam w := by
-  rw [weylModuleWeightMapEquiv, LinearEquiv.baseChange_tmul, LinearEquiv.ofBijective_apply]
+  rw [weylModuleWeightMapEquiv, baseChangeWeylLatticeWeightMapEquiv_tmul]
 
 /-- The isomorphism `Δ(φ^* λ) ≃ Δ(λ)` maps the generator to the generator. -/
 @[simp]
 theorem weylModuleWeightMapEquiv_highestVector :
     weylModuleWeightMapEquiv k φ lam (weylModuleHighestVector D k (φ.weightMap lam)) =
       weylModuleHighestVector D' k lam := by
-  rw [weylModuleHighestVector_def, weylModuleHighestVector_def, weylModuleWeightMapEquiv_tmul,
-    weylLatticeWeightMapHom_highestVector]
+  rw [weylModuleHighestVector_def, weylModuleHighestVector_def, weylModuleWeightMapEquiv,
+    baseChangeWeylLatticeWeightMapEquiv_one_tmul_highestVector]
 
 /-- The isomorphism `Δ(φ^* λ) ≃ Δ(λ)` carries the action of `x ∈ U_k(D)` to the action of its image
 in `U_k(D')`. -/
@@ -89,15 +90,8 @@ theorem weylModuleWeightMapEquiv_smul (x : IntegralFormBaseChange D k)
     (m : weylModule D k (φ.weightMap lam)) :
     weylModuleWeightMapEquiv k φ lam (x • m) =
       specializedFormMap k φ x • weylModuleWeightMapEquiv k φ lam m := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [add_smul, map_add, hx, hy]
-  | tmul r x =>
-    induction m using TensorProduct.inductionOn with
-    | add m n hm hn => simp only [smul_add, map_add, hm, hn]
-    | tmul s w =>
-      rw [CentralBaseChange.tmul_smul_tmul, weylModuleWeightMapEquiv_tmul,
-        weylModuleWeightMapEquiv_tmul, weylLatticeWeightMapHom_smul, specializedFormMap_tmul,
-        CentralBaseChange.tmul_smul_tmul]
+  rw [specializedFormMap_def, weylModuleWeightMapEquiv]
+  exact baseChangeWeylLatticeWeightMapEquiv_smul φ x m
 
 /-! ### The modules `L(λ)` -/
 
@@ -112,6 +106,7 @@ theorem weylModuleWeightMapEquiv_mem_jacobson_iff {m : weylModule D k (φ.weight
   · -- Let `U_k(D)` act on `L(λ)` through `U_k(D')`. Then `L(λ)` is a simple quotient of `Δ(φ^* λ)`.
     let _ : Module (IntegralFormBaseChange D k) (simpleModule D' k lam) :=
       Module.compHom _ (specializedFormMap k φ).toRingHom
+    -- This is the definition of the action.
     have hsmul (x : IntegralFormBaseChange D k) (m : simpleModule D' k lam) :
         x • m = specializedFormMap k φ x • m := rfl
     have : IsScalarTower k (IntegralFormBaseChange D k) (simpleModule D' k lam) :=
