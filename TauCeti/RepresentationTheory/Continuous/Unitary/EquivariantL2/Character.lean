@@ -28,13 +28,15 @@ almost everywhere a multiple of `χ`.
 ## Main results
 
 * `TauCeti.isEquivariantL2_character`: a character that extends `ω` lies in the space.
+* `TauCeti.EquivariantL2.toEquivariantL2_character_ne_zero`: it is nonzero if `ρ` is.
 * `TauCeti.EquivariantL2.continuous_of_forall_rightTranslation_apply_eq_smul`: a character through
   which `G` acts on a nonzero vector is continuous.
 * `TauCeti.EquivariantL2.coe_apply_eq_of_forall_rightTranslation_apply_eq_smul`: a character
   through which `G` acts on a nonzero vector extends `ω`.
 * `TauCeti.EquivariantL2.isFiniteMeasure_of_forall_rightTranslation_apply_eq_smul`: such a character
   exists only if `ρ` is finite.
-* `TauCeti.EquivariantL2.mem_span_character_iff`: multiplicity one.
+* `TauCeti.EquivariantL2.mem_span_character_iff`: the vectors on which `G` acts through a character
+  `χ` that extends `ω` are its multiples. So `χ` has multiplicity one, for `ρ` finite and nonzero.
 * `TauCeti.EquivariantL2.exists_character_eq_span_of_finrank_eq_one`: every one-dimensional
   invariant subspace is spanned by a continuous character that extends `ω`.
 -/
@@ -58,6 +60,13 @@ theorem isEquivariantL2_character [IsFiniteMeasure ρ] (hχ : Measurable fun g �
   memLp_norm := by simpa only [CStarRing.norm_coe_unitary] using memLp_const 1
 
 namespace EquivariantL2
+
+/-- For `ρ ≠ 0`, a unitary character of `G` that lies in `L²(H \ G, ω; ρ)` is a nonzero element. So
+it spans a one-dimensional subspace. -/
+theorem toEquivariantL2_character_ne_zero [NeZero ρ]
+    (hχ : IsEquivariantL2 ω ρ fun g ↦ (χ g : 𝕜)) : hχ.toEquivariantL2 ≠ 0 := fun h ↦ by
+  obtain ⟨q, hq⟩ := (hχ.toEquivariantL2_eq_zero_iff.1 h).exists
+  simpa using congrArg norm hq
 
 variable [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
 

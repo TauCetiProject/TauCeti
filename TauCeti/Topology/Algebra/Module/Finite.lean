@@ -21,9 +21,9 @@ import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 
 Let `M` be a finite module over a topological ring `A`. Choosing a finite spanning family of `M`
 presents it as an open quotient of `Aⁿ`, by Mathlib's
-`IsModuleTopology.isOpenQuotientMap_of_surjective`, and so three properties of `A` descend to
-`moduleTopology A M`: first countability, nonarchimedeanness, and — for the canonical right
-uniformity, by `IsOpenQuotientMap.completeSpace` — completeness.
+`IsModuleTopology.isOpenQuotientMap_of_surjective`, and so five properties of `A` descend to
+`moduleTopology A M`: first and second countability, local compactness, nonarchimedeanness, and —
+for the canonical right uniformity, by `IsOpenQuotientMap.completeSpace` — completeness.
 
 Each theorem asks of `A` exactly what its proof consumes, and none of them needs `A` to be a
 Huber or a Tate ring. Separatedness is different: it is equivalent to closedness of the kernel of
@@ -45,6 +45,9 @@ topology on `M` from typeclass search.
 
 * `TauCeti.firstCountableTopology_moduleTopology`: the module topology on a finite module over a
   first-countable topological ring is first countable.
+* `TauCeti.locallyCompactSpace_of_isModuleTopology` and
+  `TauCeti.secondCountableTopology_of_isModuleTopology`: over a locally compact, or second
+  countable, topological ring a finite module with the module topology is so too.
 * `TauCeti.nonarchimedeanAddGroup_moduleTopology`: over a nonarchimedean topological ring it makes
   the additive group of the module nonarchimedean.
 * `TauCeti.nonarchimedeanRing_of_isModuleTopology`: a finite algebra over a nonarchimedean ring,
@@ -87,6 +90,24 @@ theorem firstCountableTopology_moduleTopology [TopologicalSpace A]
   obtain ⟨x, rfl⟩ := hf y
   rw [← hquot.map_nhds_eq x]
   infer_instance
+
+variable (A) in
+/-- **A finite module with its module topology over a locally compact topological ring is locally
+compact.** -/
+theorem locallyCompactSpace_of_isModuleTopology [TopologicalSpace A] [IsTopologicalRing A]
+    [LocallyCompactSpace A] [TopologicalSpace M] [IsModuleTopology A M] :
+    LocallyCompactSpace M := by
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A M
+  exact (IsModuleTopology.isOpenQuotientMap_of_surjective hf).locallyCompactSpace
+
+variable (A) in
+/-- **A finite module with its module topology over a second countable topological ring is second
+countable.** -/
+theorem secondCountableTopology_of_isModuleTopology [TopologicalSpace A] [IsTopologicalRing A]
+    [SecondCountableTopology A] [TopologicalSpace M] [IsModuleTopology A M] :
+    SecondCountableTopology M := by
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A M
+  exact (IsModuleTopology.isOpenQuotientMap_of_surjective hf).secondCountableTopology
 
 /-- **The additive group of a finite module over a nonarchimedean topological ring, with its
 module topology, is nonarchimedean.** -/

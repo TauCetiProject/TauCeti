@@ -29,7 +29,7 @@ If `D` is a finite-dimensional division algebra over a locally compact Hausdorff
 `K` with continuous inversion, and `t` is a unit of `K` with `t ^ n → 0`, then `Dˣ` is compact
 modulo the powers of the scalar `t`.
 
-If `D` is a finite-dimensional algebra over a field `K` and `A` is its base change to a topological
+If `D` is an algebra over a field `K` and `A` is its base change to a commutative topological
 `K`-algebra `R` in which `K` is closed, for instance to the adeles of a number field, then the group
 `Dˣ Rˣ` of the products of a unit of `D` and a scalar unit is closed in `Aˣ`.
 
@@ -111,18 +111,18 @@ theorem compactSpace_units_quotient_zpowers (K D : Type*) [Field K] [Topological
 
 end IsModuleTopology
 
-/-- **`Dˣ Rˣ` is closed in the units of a base change.** Let `D` be a finite-dimensional algebra
-over a field `K`, let `R` be a commutative topological `K`-algebra in which `K` is closed, and let
-`A` be the base change of `D` to `R`, with the module topology. Then the products of a unit of `D`
-and a scalar unit over `R` form a closed subgroup of `Aˣ`. -/
+/-- **`Dˣ Rˣ` is closed in the units of a base change.** Let `D` be an algebra over a field
+`K`, let `R` be a commutative topological `K`-algebra in which `K` is closed, and let `A` be the
+base change of `D` to `R`, with the module topology. Then the products of a unit of `D` and a scalar
+unit over `R` form a closed subgroup of `Aˣ`. -/
 theorem IsBaseChange.isClosed_range_unitsMap_sup_range_algebraMap {K R D A : Type*} [Field K]
     [CommRing R] [Algebra K R] [TopologicalSpace R] [IsTopologicalRing R] [Ring D] [Algebra K D]
-    [FiniteDimensional K D] [Ring A] [Algebra R A] [Algebra K A] [IsScalarTower K R A]
-    [TopologicalSpace A] [IsModuleTopology R A] {f : D →ₐ[K] A}
+    [Ring A] [Algebra R A] [Algebra K A] [IsScalarTower K R A] [TopologicalSpace A]
+    [IsModuleTopology R A] {f : D →ₐ[K] A}
     (hf : IsBaseChange R f.toLinearMap) (hK : IsClosed (Set.range (algebraMap K R))) :
     IsClosed (((Units.map (f : D →* A)).range ⊔ (Units.map (algebraMap R A : R →* A)).range :
       Subgroup Aˣ) : Set Aˣ) := by
-  let b := Module.finBasis K D
+  let b := Module.Basis.ofVectorSpace K D
   have h (i) : Continuous fun x : A ↦ (hf.basis b).repr x i :=
     IsModuleTopology.continuous_of_linearMap ((hf.basis b).coord i)
   have heq : (((Units.map (f : D →* A)).range ⊔ (Units.map (algebraMap R A : R →* A)).range :

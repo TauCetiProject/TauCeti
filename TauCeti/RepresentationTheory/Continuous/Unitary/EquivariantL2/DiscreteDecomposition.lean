@@ -29,9 +29,10 @@ The proof is that of the Gelfand–Piatetski-Shapiro criterion. Let `μ` be a le
 `G`, finite on compact sets. For `φ` continuous of compact support on `G`, the operator
 `R(φ) = ∫ g, φ g • R(g) ∂μ` sends the class of `f` to the class of `x ↦ ∫ g, φ g * f (x g) ∂μ`. The
 absolute value of this function is left `H`-invariant, so it is enough to bound it on a compact set
-of representatives of `H \ G`, where it is at most `C ‖f‖₂` by Hölder's inequality. The space embeds isometrically into `L²(G, m)`, for a finite measure `m` on `G`
-with image `ρ`, and an operator into `L²(m)` whose values are bounded functions in this way is
-Hilbert–Schmidt. So the operators `R(φ)` are compact.
+of representatives of `H \ G`, where it is at most `C ‖f‖₂` by Hölder's inequality. The space embeds
+isometrically into `L²(G, m)`, for a finite measure `m` on `G` with image `ρ`, and an operator into
+`L²(m)` whose values are bounded functions in this way is Hilbert–Schmidt. So the operators `R(φ)`
+are compact.
 
 ## Main results
 
@@ -70,8 +71,8 @@ private theorem integrable_smul_rightTranslation [IsFiniteMeasureOnCompacts μ] 
     hc.smul_right
 
 /-- **Right convolution on `L²(H \ G, ω; ρ)`.** Let `μ` be a measure on `G`, finite on compact
-sets. For `φ` continuous of compact support, the operator `∫ g, φ g • R(g) ∂μ` sends the class of `f`
-to the class of `x ↦ ∫ g, φ g • f (x * g) ∂μ`. This is an equality almost everywhere for any
+sets. For `φ` continuous of compact support, the operator `∫ g, φ g • R(g) ∂μ` sends the class of
+`f` to the class of `x ↦ ∫ g, φ g • f (x * g) ∂μ`. This is an equality almost everywhere for any
 s-finite measure `m` on `G` with image `ρ`. -/
 theorem coeFn_toLp_integral_smul_rightTranslation [CompleteSpace E] [IsFiniteMeasureOnCompacts μ]
     {f : G → E} {m : Measure G} [SFinite m]

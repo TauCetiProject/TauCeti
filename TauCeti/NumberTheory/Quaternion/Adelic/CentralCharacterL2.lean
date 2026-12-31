@@ -44,6 +44,8 @@ coefficientwise map `ℍ[F,a,b] → ℍ[𝔸_F,a,b]`.
 
 * `TauCeti.QuaternionAlgebra.isEquivariantL2_heckeCharacter_comp_normIdeleClass`: `χ ∘ Nrd` lies in
   the space if `χ² = ω`.
+* `TauCeti.QuaternionAlgebra.toEquivariantL2_heckeCharacter_comp_normIdeleClass_ne_zero`: it is
+  nonzero if the measure is.
 * `TauCeti.QuaternionAlgebra.mem_span_heckeCharacter_comp_normIdeleClass_iff`: it has multiplicity
   one.
 * `TauCeti.QuaternionAlgebra.existsUnique_heckeCharacter_comp_normIdeleClass_eq_span`: every
@@ -121,6 +123,17 @@ theorem isEquivariantL2_heckeCharacter_comp_normIdeleClass {χ : HeckeCharacter 
       fun x ↦ (χ (normIdeleClass a b x) : ℂ) := by
   obtain ⟨ψ, hψ, hm, hψω⟩ := exists_unitary_eq_heckeCharacter_comp_normIdeleClass a b hω χ hχ
   simpa only [hψ] using isEquivariantL2_character (ρ := ρ) hm hψω
+
+variable {a b} in
+/-- For `ρ ≠ 0`, the function `χ ∘ Nrd` is a nonzero element of `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)`. So it
+spans a one-dimensional subspace. -/
+theorem toEquivariantL2_heckeCharacter_comp_normIdeleClass_ne_zero [NeZero ρ] {χ : HeckeCharacter F}
+    (hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z) :
+    (isEquivariantL2_heckeCharacter_comp_normIdeleClass (ρ := ρ) (a := a) (b := b)
+      hω hχ).toEquivariantL2 ≠ 0 := by
+  obtain ⟨ψ, hψ, hm, hψω⟩ := exists_unitary_eq_heckeCharacter_comp_normIdeleClass a b hω χ hχ
+  simpa only [hψ] using
+    EquivariantL2.toEquivariantL2_character_ne_zero (isEquivariantL2_character (ρ := ρ) hm hψω)
 
 variable [SMulInvariantMeasure ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣᵐᵒᵖ
   (orbitRel.Quotient (rationalUnitsMulIdeles a b)

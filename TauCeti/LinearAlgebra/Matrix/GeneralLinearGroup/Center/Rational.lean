@@ -198,7 +198,8 @@ theorem centerMulRangeCharacter_scalar_mul_map (ω : Aˣ →* D)
   have hγu : map (algebraMap R A) γ * scalar n u ∈
       (map (n := n) (algebraMap R A)).range ⊔ (scalar n).range :=
     mul_mem (Subgroup.mem_sup_left ⟨γ, rfl⟩) (Subgroup.mem_sup_right ⟨u, rfl⟩)
-  have hcongr (e : centerMulRange n R A = (map (n := n) (algebraMap R A)).range ⊔ (scalar n).range) :
+  have hcongr
+      (e : centerMulRange n R A = (map (n := n) (algebraMap R A)).range ⊔ (scalar n).range) :
       MulEquiv.subgroupCongr e ⟨_, h⟩ = ⟨_, hγu⟩ :=
     Subtype.ext ((MulEquiv.subgroupCongr_apply e _).trans (Subgroup.mem_center_iff.1 hu _).symm)
   rw [centerMulRangeCharacter, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hcongr,

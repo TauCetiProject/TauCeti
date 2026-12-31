@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Algebra.Units.BaseChange
 public import TauCeti.MeasureTheory.Function.EquivariantL2.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Algebra
+public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.DiscreteDecomposition
 import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
@@ -52,12 +53,13 @@ adeles with a homomorphism `f : D → A` that makes `A` the base change of `D`, 
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.UnitsCentralCharacterL2 hf hω ρ`: the Hilbert space. The functions
-  that represent its elements are described by `TauCeti.isEquivariantL2_unitsMulScalarsCharacter_iff`.
+  that represent its elements are described by
+  `TauCeti.isEquivariantL2_unitsMulScalarsCharacter_iff`, and ideles act on it through `ω` by
+  `TauCeti.EquivariantL2.rightTranslation_unitsMap_algebraMap`.
 
 ## Main results
 
 * `TauCeti.GlobalNumberFields.exists_smulInvariantMeasure_unitsMulIdeles`: the invariant measure.
-* `TauCeti.GlobalNumberFields.rightTranslation_unitsMap_algebraMap`: `𝔸ˣ` acts through `ω`.
 * `TauCeti.GlobalNumberFields.isDiscretelyDecomposable_unitsCentralCharacterL2`,
   `TauCeti.GlobalNumberFields.finiteDimensional_contIntertwiningMap_unitsCentralCharacterL2`: the
   spectrum is discrete, with finite multiplicities.
@@ -88,7 +90,7 @@ noncomputable abbrev unitsMulIdeles : Subgroup Aˣ :=
 
 section Topology
 
-variable [FiniteDimensional K D] [TopologicalSpace A] [IsModuleTopology 𝔸[K] A]
+variable [TopologicalSpace A] [IsModuleTopology 𝔸[K] A]
   (hf : IsBaseChange 𝔸[K] f.toLinearMap)
 
 include hf
@@ -173,19 +175,7 @@ variable {ρ : Measure (orbitRel.Quotient (unitsMulIdeles f) Aˣ)}
 
 variable [TopologicalSpace A] [ContinuousMul A] [BorelSpace Aˣ]
   [SMulInvariantMeasure Aˣᵐᵒᵖ (orbitRel.Quotient (unitsMulIdeles f) Aˣ) ρ]
-
-/-- **The central character**: ideles act on the `L²` space with central character `ω` through
-`ω`. -/
-@[simp]
-theorem rightTranslation_unitsMap_algebraMap (z : 𝔸[K]ˣ) (u : UnitsCentralCharacterL2 hf hω ρ) :
-    EquivariantL2.rightTranslation Aˣ ℂ (hf.unitsMulScalarsCharacter ω hω) ρ
-      (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) z) u = (ω z : ℂ) • u := by
-  have hz : Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) z ∈
-    (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A)).range := ⟨z, rfl⟩
-  simpa using EquivariantL2.rightTranslation_apply_of_mem_center (ω := hf.unitsMulScalarsCharacter
-    ω hω) ⟨_, Subgroup.mem_sup_right hz⟩ (Subgroup.range_unitsMap_algebraMap_le_center _ A hz) u
-
-variable [FiniteDimensional K D] [IsModuleTopology 𝔸[K] A] [IsFiniteMeasureOnCompacts ρ]
+  [FiniteDimensional K D] [IsModuleTopology 𝔸[K] A] [IsFiniteMeasureOnCompacts ρ]
 
 /-- **Right translation by `D(𝔸)ˣ` on the `L²` space with central character `ω` is strongly
 continuous.** By `TauCeti.EquivariantL2.isUnitary_rightTranslation` it is unitary. -/

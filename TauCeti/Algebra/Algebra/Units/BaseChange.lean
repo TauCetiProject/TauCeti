@@ -23,8 +23,8 @@ make the `R`-algebra `A` the base change of `D`. This file describes the subgrou
 of the products of a unit of `D` and a scalar unit over `R`, by equations: a unit `g` of `A` lies in
 it exactly when all products of a coordinate of `g` and a coordinate of `g⁻¹`, for a basis of `D`,
 lie in `K`. For matrix algebras the description is
-`Matrix.GeneralLinearGroup.mem_centerMulRange_iff`. If `D` is finite-dimensional, `R` is a
-topological ring in which `K` is closed, and `A` has the `R`-module topology, it follows that
+`Matrix.GeneralLinearGroup.mem_centerMulRange_iff`. If `R` is a topological ring in which `K` is
+closed, and `A` has the `R`-module topology, it follows that
 `Dˣ Rˣ` is closed in `Aˣ`: this is `IsBaseChange.isClosed_range_unitsMap_sup_range_algebraMap`, in
 `TauCeti/Topology/Algebra/Algebra/Units.lean`.
 

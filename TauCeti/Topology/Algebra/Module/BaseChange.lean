@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.IsTensorProduct
 import TauCeti.LinearAlgebra.Dimension.BaseChange
+import TauCeti.Topology.Algebra.Module.Finite
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 
@@ -25,7 +26,7 @@ These results provide the topological infrastructure for localizing matrix-defin
 
 Let `W` be the base change to `L` of a `K`-module `V`, with its module topology over `L`. If `V` is
 free and `L` is Hausdorff, so is `W`, by the coordinates in a basis. If `V` is finite and `L` is
-locally compact or second countable, so is `W`, as an open quotient of `Lⁿ`. The base change of a
+locally compact or second countable, so is `W`, as a finite module over `L`. The base change of a
 finite `K`-algebra is a topological ring. For `K` a number field and `L` its adele ring, this is the
 topology of the adelic points of a vector space or an algebra over `K`.
 
@@ -114,18 +115,15 @@ include hf
 
 /-- The base change of a finite module to a locally compact ring is locally compact for the module
 topology. -/
-theorem locallyCompactSpace [LocallyCompactSpace L] : LocallyCompactSpace W := by
+theorem locallyCompactSpace [LocallyCompactSpace L] : LocallyCompactSpace W :=
   have : Module.Finite L W := IsBaseChange.finite hf
-  obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' L W
-  exact (IsModuleTopology.isOpenQuotientMap_of_surjective hπ).locallyCompactSpace
+  TauCeti.locallyCompactSpace_of_isModuleTopology L
 
 /-- The base change of a finite module to a second countable ring is second countable for the module
 topology. -/
-theorem secondCountableTopology [SecondCountableTopology L] : SecondCountableTopology W := by
+theorem secondCountableTopology [SecondCountableTopology L] : SecondCountableTopology W :=
   have : Module.Finite L W := IsBaseChange.finite hf
-  obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' L W
-  exact Topology.IsOpenQuotientMap.secondCountableTopology
-    (IsModuleTopology.isOpenQuotientMap_of_surjective hπ)
+  TauCeti.secondCountableTopology_of_isModuleTopology L
 
 end Finite
 
