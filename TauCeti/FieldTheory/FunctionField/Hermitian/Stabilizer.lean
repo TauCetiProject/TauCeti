@@ -7,10 +7,8 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
-public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Roots
-import TauCeti.AlgebraicGeometry.WeilDivisor.Action
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.FunctionField.Hermitian.WeierstrassGaps
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
@@ -36,8 +34,8 @@ closure of `𝔽₃` this is `216`.
 The proof reads off the Riemann–Roch spaces at `P_∞`. Its Weierstrass semigroup is `⟨q, q + 1⟩`
 (`TauCeti.IsHermitianCoordinates.isPoleNumber_iff_mem_closure_of_ord_x_neg`), so `1, …, q - 1` are
 gaps, `L(q P_∞)` is spanned by `1, x` and `L((q + 1) P_∞)` by `1, x, y`
-(`TauCeti.IsHermitianCoordinates.exists_eq_of_mem_riemannRochSpace`,
-`TauCeti.IsHermitianCoordinates.exists_eq_of_mem_riemannRochSpace_succ`). An automorphism fixing
+(`TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_iff`,
+`TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_succ_iff`). An automorphism fixing
 `P_∞` preserves these spaces, so `σ x = a x + b` and `σ y = e y + d x + c`. Substituting into the
 Hermitian equation and using `y ^ q = x ^ (q + 1) - y` gives a relation between
 `1, x, x ^ q, x ^ (q + 1), y`. These have the pairwise distinct orders `0, -q, -q², -q (q + 1),
@@ -135,17 +133,9 @@ private theorem exists_apply_eq_add_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ �
     (mem_riemannRochSpace_zsmul_ofPoint_iff h.transcendental_y.ne_zero).mpr
       ⟨by rw [h.ord_y_eq_of_ord_x_neg hq hP]; push_cast; rfl,
         fun _ hQ ↦ h.ord_y_nonneg_of_ne hq hP hQ⟩
-  obtain ⟨a, b, hσx⟩ := h.exists_eq_of_mem_riemannRochSpace hq hchar hP (hmem hx)
-  obtain ⟨e, d, c, hσy⟩ := h.exists_eq_of_mem_riemannRochSpace_succ hq hchar hP (hmem hy)
+  obtain ⟨a, b, hσx⟩ := (h.mem_riemannRochSpace_iff hq hchar hP).mp (hmem hx)
+  obtain ⟨e, d, c, hσy⟩ := (h.mem_riemannRochSpace_succ_iff hq hchar hP).mp (hmem hy)
   exact ⟨a, b, e, d, c, hσx, hσy⟩
-
-omit h hq hP in
-/-- For `1 < Q` and `Q + 1 < R` the integers `0, -Q, -R, -(R + Q), -(Q + 1)` are pairwise distinct.
-With `Q = q` and `R = q²` these are the orders of `1, x, x ^ q, x ^ (q + 1), y` at `P_∞`. -/
-private theorem injective_ords {Q R : ℤ} (hQ : 1 < Q) (hR : Q + 1 < R) :
-    Function.Injective ![0, -Q, -R, -(R + Q), -(Q + 1)] := by
-  intro i j hij
-  fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> omega
 
 /-- The relation between `1, x, x ^ q, x ^ (q + 1), y` obtained by substituting `σ x = a x + b` and
 `σ y = e y + d x + c` into the Hermitian equation has vanishing coefficients. -/
@@ -167,10 +157,18 @@ private theorem coeffs_eq_zero {σ : F ≃ₐ[K] F} {a b e d c : K}
         -(((p ^ n : ℕ) : ℤ) * (p ^ n : ℕ) + (p ^ n : ℕ)), -(((p ^ n : ℕ) : ℤ) + 1)] i := fun i ↦ by
     fin_cases i <;> simp [v, P.ord_pow, hxP, hyP]
     ring
-  have hli : LinearIndependent K v := P.linearIndependent_of_injective_ord hv0 fun i j hij ↦
-    have hq' : (1 : ℤ) < (p ^ n : ℕ) := by exact_mod_cast hq
-    injective_ords (R := ((p ^ n : ℕ) : ℤ) * (p ^ n : ℕ)) hq' (by nlinarith)
-      (by simpa only [hvP] using hij)
+  have hq' : (1 : ℤ) < (p ^ n : ℕ) := by exact_mod_cast hq
+  have hq2' : ((p ^ n : ℕ) : ℤ) + 1 < ((p ^ n : ℕ) : ℤ) * (p ^ n : ℕ) := by nlinarith
+  have hords : Function.Injective
+      ![0, -((p ^ n : ℕ) : ℤ), -(((p ^ n : ℕ) : ℤ) * (p ^ n : ℕ)),
+        -(((p ^ n : ℕ) : ℤ) * (p ^ n : ℕ) + (p ^ n : ℕ)), -(((p ^ n : ℕ) : ℤ) + 1)] := by
+    generalize ((p ^ n : ℕ) : ℤ) = Q at hq' hq2' ⊢
+    generalize Q * Q = R at hq2' ⊢
+    simp only [Matrix.vecCons, Fin.cons_injective_iff, Fin.range_cons, Matrix.range_empty,
+      Set.mem_insert_iff, Set.mem_empty_iff_false, not_false_eq_true, or_false, not_or]
+    aesop (add safe (by omega)) (add safe Function.injective_of_subsingleton)
+  have hli : LinearIndependent K v := P.linearIndependent_of_injective_ord hv0 fun _ _ hij ↦
+    hords (by simpa only [hvP] using hij)
   -- Substituting `σ x` and `σ y` into `σ y ^ q + σ y = σ x ^ (q + 1)`.
   have hσeq : σ y ^ p ^ n + σ y = σ x ^ (p ^ n + 1) := by
     rw [← map_pow, ← map_add, h.equation, map_pow]

@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Consequences.WeierstrassGaps
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Genus
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
 public import TauCeti.NumberTheory.NumericalSemigroup.Basic
+import TauCeti.Algebra.Group.Submonoid.Membership
 import TauCeti.FieldTheory.FunctionField.Consequences.FirstPoleNumber
 import TauCeti.NumberTheory.NumericalSemigroup.TwoGenerator
 
@@ -46,8 +47,8 @@ place, so it does not apply to the Hermitian function fields with `q ≥ 3` and 
   the pole numbers at the pole of `x` are the elements of `⟨q, q + 1⟩`.
 * `TauCeti.IsHermitianCoordinates.coe_weierstrassGaps_of_ord_x_neg`: when `q = 0` in `K`, the
   Weierstrass gaps there are the gaps of `⟨q, q + 1⟩`.
-* `TauCeti.IsHermitianCoordinates.exists_eq_of_mem_riemannRochSpace` and
-  `TauCeti.IsHermitianCoordinates.exists_eq_of_mem_riemannRochSpace_succ`: when `q = 0` in `K`,
+* `TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_iff` and
+  `TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_succ_iff`: when `q = 0` in `K`,
   `L(q P_∞)` consists of the `a x + b`, and `L((q + 1) P_∞)` of the `e y + d x + c`.
 * `TauCeti.IsHermitianCoordinates.not_natCast_injOn_weierstrassGaps_of_ord_x_neg`: for `q ≥ 3`
   with `q = 0` in `K`, the gaps there are not pairwise distinct in `K`.
@@ -124,16 +125,6 @@ theorem isPoleNumber_iff_mem_closure_of_ord_x_neg (hq : 1 < q) (hchar : (q : K) 
 
 /-! ### Riemann–Roch spaces at infinity -/
 
-omit h in
-/-- The elements `1 ≤ m ≤ q + 1` of `⟨q, q + 1⟩` are `q` and `q + 1`. -/
-private theorem mem_closure_iff_of_le (hq : 1 < q) {m : ℕ} (h1 : 1 ≤ m) (hm : m ≤ q + 1) :
-    m ∈ AddSubmonoid.closure ({q, q + 1} : Set ℕ) ↔ m = q ∨ m = q + 1 := by
-  simp only [AddSubmonoid.mem_closure_pair, smul_eq_mul]
-  refine ⟨fun ⟨i, j, hij⟩ ↦ ?_, ?_⟩
-  · rcases i with _ | _ | i <;> rcases j with _ | _ | j <;> first | omega | nlinarith
-  · rintro (rfl | rfl)
-    exacts [⟨1, 0, by ring⟩, ⟨0, 1, by ring⟩]
-
 /-- `ℓ((q + 1) P_∞) = 3` when `q = 0` in `K`: the gaps up to `q + 1` are `1, …, q - 1`. -/
 private theorem dim_zsmul_ofPoint_eq (hq : 1 < q) (hchar : (q : K) = 0) {P : Place K F}
     (hP : P.ord x < 0) : Divisor.dim (((q + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P) = 3 := by
@@ -144,42 +135,46 @@ private theorem dim_zsmul_ofPoint_eq (hq : 1 < q) (hchar : (q : K) = 0) {P : Pla
       h.isPoleNumber_iff_mem_closure_of_ord_x_neg hq hchar hP]
     constructor
     · rintro ⟨h1, him, hi⟩
-      rw [mem_closure_iff_of_le hq h1 him] at hi
+      rw [AddSubmonoid.mem_closure_pair_iff_of_lt_two_mul (by omega) h1 (by omega)] at hi
       omega
     · rintro ⟨h1, hi⟩
       refine ⟨h1, by omega, ?_⟩
-      rw [mem_closure_iff_of_le hq h1 (by omega)]
+      rw [AddSubmonoid.mem_closure_pair_iff_of_lt_two_mul (by omega) h1 (by omega)]
       omega
   have := P.card_gapNumbersUpTo_add_dim h.isFunctionField (h.isIntegrallyClosedIn hq)
     (h.degree_eq_one_of_ord_x_neg hq hP) (q + 1)
   rw [hgaps, Nat.card_Icc] at this
   omega
 
-/-- **`L(q P_∞)` is spanned by `1` and `x`**: when `q > 1` and `q = 0` in `K`, every function whose
-only possible pole is the pole `P_∞` of `x`, of order at most `q`, is `a x + b` for constants `a`
-and `b`. -/
-theorem exists_eq_of_mem_riemannRochSpace (hq : 1 < q) (hchar : (q : K) = 0) {P : Place K F}
-    (hP : P.ord x < 0) {f : F} (hf : f ∈ riemannRochSpace ((q : ℤ) • WeilDivisor.ofPoint P)) :
-    ∃ a b : K, f = algebraMap K F a * x + algebraMap K F b := by
+/-- **Membership in `L(q P_∞)`**: when `q > 1` and `q = 0` in `K`, a function whose only
+possible pole is the pole `P_∞` of `x`, of order at most `q`, is exactly an `a x + b` for
+constants `a` and `b`. -/
+theorem mem_riemannRochSpace_iff (hq : 1 < q) (hchar : (q : K) = 0) {P : Place K F}
+    (hP : P.ord x < 0) {f : F} :
+    f ∈ riemannRochSpace ((q : ℤ) • WeilDivisor.ofPoint P) ↔
+      ∃ a b : K, f = algebraMap K F a * x + algebraMap K F b := by
   -- The numbers `1, …, q - 1` are not in `⟨q, q + 1⟩`, so they are gaps.
   have hgap (n : ℕ) (h0 : 0 < n) (hn : n < q) : P.IsGap n := by
     rw [P.isGap_iff_not_isPoleNumber n, h.isPoleNumber_iff_mem_closure_of_ord_x_neg hq hchar hP,
-      mem_closure_iff_of_le hq h0 (by omega)]
+      AddSubmonoid.mem_closure_pair_iff_of_lt_two_mul (by omega) h0 (by omega)]
     omega
   rw [Place.riemannRochSpace_zsmul_ofPoint_eq_span_pair h.isFunctionField
     (h.isIntegrallyClosedIn hq) (h.degree_eq_one_of_ord_x_neg hq hP) (by omega) hgap
     (h.ord_x_eq_of_ord_x_neg hq hP) (fun _ hQ ↦ h.ord_x_nonneg_of_ne hq hP hQ),
-    Submodule.mem_span_pair] at hf
-  obtain ⟨b, a, rfl⟩ := hf
-  exact ⟨a, b, by simp [Algebra.smul_def, add_comm]⟩
+    Submodule.mem_span_pair]
+  constructor
+  · rintro ⟨b, a, rfl⟩
+    exact ⟨a, b, by simp [Algebra.smul_def, add_comm]⟩
+  · rintro ⟨a, b, rfl⟩
+    exact ⟨b, a, by simp [Algebra.smul_def, add_comm]⟩
 
-/-- **`L((q + 1) P_∞)` is spanned by `1`, `x` and `y`**: when `q > 1` and `q = 0` in `K`, every
-function whose only possible pole is the pole `P_∞` of `x`, of order at most `q + 1`, is
-`e y + d x + c` for constants `c`, `d` and `e`. -/
-theorem exists_eq_of_mem_riemannRochSpace_succ (hq : 1 < q) (hchar : (q : K) = 0)
-    {P : Place K F} (hP : P.ord x < 0) {f : F}
-    (hf : f ∈ riemannRochSpace (((q + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P)) :
-    ∃ e d c : K, f = algebraMap K F e * y + algebraMap K F d * x + algebraMap K F c := by
+/-- **Membership in `L((q + 1) P_∞)`**: when `q > 1` and `q = 0` in `K`, a function whose only
+possible pole is the pole `P_∞` of `x`, of order at most `q + 1`, is exactly an `e y + d x + c`
+for constants `c`, `d` and `e`. -/
+theorem mem_riemannRochSpace_succ_iff (hq : 1 < q) (hchar : (q : K) = 0)
+    {P : Place K F} (hP : P.ord x < 0) {f : F} :
+    f ∈ riemannRochSpace (((q + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P) ↔
+      ∃ e d c : K, f = algebraMap K F e * y + algebraMap K F d * x + algebraMap K F c := by
   have hx0 := h.transcendental_x.ne_zero
   have hy0 := h.transcendental_y.ne_zero
   have hxP := h.ord_x_eq_of_ord_x_neg hq hP
@@ -187,17 +182,26 @@ theorem exists_eq_of_mem_riemannRochSpace_succ (hq : 1 < q) (hchar : (q : K) = 0
   have hv0 : ∀ i, ![1, x, y] i ≠ 0 := fun i ↦ by fin_cases i <;> simp [hx0, hy0]
   have hvP : ∀ i, P.ord (![1, x, y] i) = ![0, -(q : ℤ), -((q : ℤ) + 1)] i := fun i ↦ by
     fin_cases i <;> simp [hxP, hyP]
-  obtain ⟨c, hc⟩ := exists_sum_smul_eq_of_mem_riemannRochSpace (P := P) h.isFunctionField hv0
-    (fun i j hij ↦ by
-      simp only [hvP] at hij
-      fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> omega)
-    (fun i ↦ (mem_riemannRochSpace_zsmul_ofPoint_iff (hv0 i)).mpr
+  have hmem : ∀ i, ![1, x, y] i ∈
+      riemannRochSpace (((q + 1 : ℕ) : ℤ) • WeilDivisor.ofPoint P) := fun i ↦
+    (mem_riemannRochSpace_zsmul_ofPoint_iff (hv0 i)).mpr
       ⟨by rw [hvP]; fin_cases i <;> simp, fun Q hQ ↦ by
         have hxQ := h.ord_x_nonneg_of_ne hq hP hQ
         have hyQ := h.ord_y_nonneg_of_ne hq hP hQ
-        fin_cases i <;> simp [hxQ, hyQ]⟩)
-    (by rw [h.dim_zsmul_ofPoint_eq hq hchar hP]; simp) hf
-  exact ⟨c 2, c 1, c 0, by simp [← hc, Fin.sum_univ_three, Algebra.smul_def]; ring⟩
+        fin_cases i <;> simp [hxQ, hyQ]⟩
+  constructor
+  · intro hf
+    obtain ⟨c, hc⟩ := exists_sum_smul_eq_of_mem_riemannRochSpace (P := P) h.isFunctionField hv0
+      (fun i j hij ↦ by
+        simp only [hvP] at hij
+        fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> omega)
+      hmem (by rw [h.dim_zsmul_ofPoint_eq hq hchar hP]; simp) hf
+    exact ⟨c 2, c 1, c 0, by simp [← hc, Fin.sum_univ_three, Algebra.smul_def]; ring⟩
+  · rintro ⟨e, d, c, rfl⟩
+    simpa only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons, Algebra.smul_def, mul_one] using
+      add_mem (add_mem (Submodule.smul_mem _ e (hmem 2))
+        (Submodule.smul_mem _ d (hmem 1))) (Submodule.smul_mem _ c (hmem 0))
 
 /-- **The Weierstrass gaps at infinity are not distinct in `K`** for Hermitian coordinates with
 `q ≥ 3` and `q = 0` in `K`: both `2` and `q + 2` are gaps at the pole of `x`, and they agree in
@@ -206,16 +210,13 @@ theorem not_natCast_injOn_weierstrassGaps_of_ord_x_neg (hq : 3 ≤ q) (hchar : (
     {P : Place K F} (hP : P.ord x < 0) :
     ¬ Set.InjOn (Nat.cast : ℕ → K) P.weierstrassGaps := by
   have hgaps := h.coe_weierstrassGaps_of_ord_x_neg (by omega) hchar hP
-  -- Neither `2` nor `q + 2` is `i q + j (q + 1)`: `i + j = 0` gives `0`, `i + j = 1` gives `q` or
-  -- `q + 1`, and `i + j ≥ 2` gives at least `2 q > q + 2`.
+  -- Below `2 q`, the only positive elements of `⟨q, q + 1⟩` are the generators.
   have h2 : 2 ∉ AddSubmonoid.closure ({q, q + 1} : Set ℕ) := by
-    simp only [AddSubmonoid.mem_closure_pair, smul_eq_mul, not_exists]
-    intro i j hij
-    rcases i with _ | _ | i <;> rcases j with _ | _ | j <;> nlinarith
+    rw [AddSubmonoid.mem_closure_pair_iff_of_lt_two_mul (by omega) (by omega) (by omega)]
+    omega
   have hq2 : q + 2 ∉ AddSubmonoid.closure ({q, q + 1} : Set ℕ) := by
-    simp only [AddSubmonoid.mem_closure_pair, smul_eq_mul, not_exists]
-    intro i j hij
-    rcases i with _ | _ | i <;> rcases j with _ | _ | j <;> nlinarith
+    rw [AddSubmonoid.mem_closure_pair_iff_of_lt_two_mul (by omega) (by omega) (by omega)]
+    omega
   intro hinj
   have heq : ((q + 2 : ℕ) : K) = ((2 : ℕ) : K) := by
     rw [Nat.cast_add, hchar, zero_add]
@@ -241,10 +242,9 @@ theorem weierstrassGaps_eq_of_three (h : IsHermitianCoordinates K 3 x y) (hchar 
   have hgaps := h.coe_weierstrassGaps_of_ord_x_neg (by norm_num) (by exact_mod_cast hchar) hP
   -- `1, 2, 5` are not sums of multiples of `3` and `4`, and there are `g = 3` gaps.
   refine (Finset.eq_of_subset_of_card_le (fun n hn ↦ ?_) ?_).symm
-  · rw [← Finset.mem_coe, hgaps, AddSubmonoid.mem_numericalGaps, AddSubmonoid.mem_closure_pair]
+  · rw [← Finset.mem_coe, hgaps, AddSubmonoid.mem_numericalGaps]
     simp only [Finset.mem_insert, Finset.mem_singleton] at hn
-    rintro ⟨i, j, hij⟩
-    simp only [smul_eq_mul] at hij
+    rw [AddSubmonoid.mem_closure_pair_iff_of_lt_two_mul (by omega) (by omega) (by omega)]
     omega
   · rw [P.card_weierstrassGaps h.isFunctionField (h.degree_eq_one_of_ord_x_neg (by norm_num) hP),
       h.genus_eq_three hchar]

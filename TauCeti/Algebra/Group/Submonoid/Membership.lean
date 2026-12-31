@@ -11,6 +11,8 @@ public import Mathlib.Data.Nat.ModEq
 import Mathlib.Algebra.Group.Submonoid.Operations
 import Mathlib.Algebra.Ring.Int.Defs
 import Mathlib.Data.Nat.Cast.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import TauCeti.Data.Int.DivMod
 import TauCeti.Data.Set.Prod
 
@@ -27,7 +29,8 @@ contains `x ^ b * z` for all `b ≥ a` (`TauCeti.pow_mul_mem_of_le`). Finally, a
 that hits every element modulo `p • M` is everything whenever `p ^ k • M = 0`
 (`AddSubmonoid.eq_top_of_forall_exists_add_nsmul`). An additive submonoid of `ℕ` containing `n`
 contains every number above one of its elements and congruent to it modulo `n`
-(`AddSubmonoid.mem_of_le_of_modEq`).
+(`AddSubmonoid.mem_of_le_of_modEq`). In `⟨a, b⟩` with `a ≤ b`, a positive element below `2 a`
+must equal one of the generators (`AddSubmonoid.mem_closure_pair_iff_of_lt_two_mul`).
 -/
 
 public section
@@ -134,3 +137,13 @@ theorem AddSubmonoid.mem_of_le_of_modEq {S : AddSubmonoid ℕ} {n w m : ℕ} (hn
     (fun _ ha ↦ add_mem ha (mem_map_of_mem _ hn)) (mem_map_of_mem _ hw) (Int.ofNat_le.mpr hle)
     (Int.natCast_modEq_iff.mpr h)
   simpa using this
+
+/-- A positive element of `⟨a, b⟩`, with `a ≤ b`, below `2 a` equals one of the generators. -/
+theorem AddSubmonoid.mem_closure_pair_iff_of_lt_two_mul {a b m : ℕ} (hab : a ≤ b)
+    (h0 : 0 < m) (hm : m < 2 * a) :
+    m ∈ AddSubmonoid.closure ({a, b} : Set ℕ) ↔ m = a ∨ m = b := by
+  simp only [AddSubmonoid.mem_closure_pair, smul_eq_mul]
+  refine ⟨fun ⟨i, j, hij⟩ ↦ ?_, ?_⟩
+  · rcases i with _ | _ | i <;> rcases j with _ | _ | j <;> first | omega | nlinarith
+  · rintro (rfl | rfl)
+    exacts [⟨1, 0, by ring⟩, ⟨0, 1, by ring⟩]
