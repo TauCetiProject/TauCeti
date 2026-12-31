@@ -27,8 +27,8 @@ The distinct roots of the minimal polynomial are the *eigenvalues* of the elemen
 (`TauCeti.NatPowAssoc.eigenvalues`), and each is an eigenvalue of left multiplication by the
 element (`TauCeti.NatPowAssoc.hasEigenvalue_mulLeft_of_mem_eigenvalues`). The *spectral idempotent*
 at `μ` is the value at the element of the Lagrange basis polynomial `∏_{ν ≠ μ} (X - ν) / (μ - ν)`
-on the eigenvalues
-(`TauCeti.NatPowAssoc.spectralIdempotent`). For a split squarefree minimal polynomial:
+on the eigenvalues (`TauCeti.NatPowAssoc.spectralIdempotent`). For a split squarefree minimal
+polynomial:
 
 * `TauCeti.NatPowAssoc.smevalRingHom_eq_sum`: `f(x) = ∑ μ, f(μ) • p μ` for every polynomial `f`;
 * `TauCeti.NatPowAssoc.sum_smul_spectralIdempotent`: `∑ μ, μ • p μ = x`;
