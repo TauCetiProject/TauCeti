@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.Isotypic
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -24,9 +25,6 @@ finite.
 
 * `Representation.apply_mem_isotypicComponent_comp_mulSingle_of_mem`: the isotypic components of
   the restriction to a factor are stable under the product.
-* `Representation.IsIrreducible.isotypicComponent_comp_mulSingle_eq_top`: if a representation of a
-  factor maps nontrivially to the restriction of an irreducible representation, then the
-  restriction is isotypic of that type.
 * `Representation.IsIrreducible.exists_isotypicComponent_comp_mulSingle_eq_top`: the restriction of
   an irreducible representation to a factor is isotypic, if some nonzero vector is finite under that
   factor.
@@ -49,41 +47,18 @@ theorem apply_mem_isotypicComponent_comp_mulSingle_of_mem (g : ∀ i, G i) {j : 
     [AddCommMonoid U] [Module k U] {σ : Representation k (G j) U} {v : V}
     (hv : v ∈ isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) σ) :
     τ g v ∈ isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) σ := by
-  have hg : g = Pi.mulSingle j (g j) * Function.update g j 1 := by
-    ext i
-    obtain rfl | hij := eq_or_ne i j
-    · simp
-    · simp [hij]
-  have hcomm (x : G j) : Commute (Pi.mulSingle j x) (Function.update g j 1) := by
-    refine Pi.commute_iff.2 fun i ↦ ?_
-    obtain rfl | hij := eq_or_ne i j
-    · simp
-    · simp [hij]
+  obtain ⟨y, x, rfl, hy⟩ := Pi.exists_eq_mul_mulSingle g j
   let f : IntertwiningMap (τ.comp (MonoidHom.mulSingle G j)) (τ.comp (MonoidHom.mulSingle G j)) :=
-    (τ (Function.update g j 1)).intertwiningMap_of_isIntertwiningMap _ _ fun x v ↦
-      (LinearMap.congr_fun ((hcomm x).map τ) v).symm
-  rw [hg, map_mul, mul_apply_eq_comp]
-  exact apply_mem_isotypicComponent_of_mem (g j) (f.apply_mem_isotypicComponent_of_mem hv)
+    ⟨τ y, fun h ↦ ((hy h).map τ).eq⟩
+  rw [map_mul, mul_apply_eq_comp]
+  exact f.apply_mem_isotypicComponent_of_mem
+    (apply_mem_isotypicComponent_of_mem (ρ := τ.comp (MonoidHom.mulSingle G j)) x hv)
 
 end CommSemiring
 
 section Field
 
 variable [Field k] [AddCommGroup V] [Module k V] {τ : Representation k (∀ i, G i) V}
-
-/-- If a representation `σ` of one factor has a nonzero map to the restriction of an irreducible
-representation of a product of monoids, then this restriction is its own `σ`-isotypic component. -/
-theorem IsIrreducible.isotypicComponent_comp_mulSingle_eq_top (hτ : τ.IsIrreducible) {j : ι}
-    {W : Type*} [AddCommGroup W] [Module k W] {σ : Representation k (G j) W}
-    {f : IntertwiningMap σ (τ.comp (MonoidHom.mulSingle G j))} (hf : f ≠ 0) :
-    isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) σ = ⊤ := by
-  let S : Subrepresentation τ :=
-    ⟨_, fun g _ hv ↦ apply_mem_isotypicComponent_comp_mulSingle_of_mem (σ := σ) g hv⟩
-  have hS : S = ⊤ := (hτ.eq_bot_or_eq_top S).resolve_left fun h ↦ hf <| by
-    ext w
-    have hw : f w ∈ S.toSubmodule := apply_mem_isotypicComponent f w
-    simpa [h] using hw
-  simpa [S] using congrArg Subrepresentation.toSubmodule hS
 
 /-- The restriction of an irreducible representation of a product of monoids to one factor is
 isotypic, if some nonzero vector is finite under that factor. -/
@@ -94,8 +69,8 @@ theorem IsIrreducible.exists_isotypicComponent_comp_mulSingle_eq_top (hτ : τ.I
   obtain ⟨U, -, hU⟩ := exists_isIrreducible_subrepresentation_of_isGFinite hv hv0
   have := hU.nontrivial
   obtain ⟨u, hu⟩ := exists_ne (0 : U.toSubmodule)
-  exact ⟨U, hU, hτ.isotypicComponent_comp_mulSingle_eq_top (f := U.subtype) fun h ↦ hu <|
-    U.subtype_injective (by simp [h])⟩
+  exact ⟨U, hU, isotypicComponent_comp_eq_top (fun g ↦ Pi.exists_eq_mul_mulSingle g j)
+    (f := U.subtype) fun h ↦ hu <| U.subtype_injective (by simp [h])⟩
 
 /-- **Restriction to a factor preserves semisimplicity** of a representation of a product of monoids
 which is locally finite under that factor. -/

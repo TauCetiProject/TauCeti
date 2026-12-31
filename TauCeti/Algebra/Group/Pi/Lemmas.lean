@@ -34,6 +34,8 @@ range of `f`.
   one-point families to one-point families.
 * `MonoidHom.piMap_mulSingle`, `AddMonoidHom.piMap_single`: a product of homomorphisms maps
   one-point families to one-point families.
+* `Pi.exists_eq_mul_mulSingle`, `Pi.exists_eq_add_single`: an element of a product of monoids is an
+  element commuting with the factor at `i`, times an element of this factor.
 * `MonoidHom.pi_evalMonoidHom_surjective_of_injective`,
   `AddMonoidHom.pi_evalAddMonoidHom_surjective_of_injective`: restriction of a product of monoids
   along an injective map is surjective.
@@ -58,6 +60,16 @@ theorem Pi.single_decidableEq {I : Type*} {M : I → Type*} [∀ i, Zero (M i)]
     [d : DecidableEq I] (i : I) (x : M i) :
     @Pi.single I M _ d i x = @Pi.single I M _ (Classical.decEq I) i x := by
   congr!
+
+/-- An element of a product of monoids is the product of an element which commutes with the factor
+at `i` and of an element of this factor. -/
+@[to_additive /-- An element of a product of additive monoids is the sum of an element which commutes
+with the factor at `i` and of an element of this factor. -/]
+theorem Pi.exists_eq_mul_mulSingle {I : Type*} [DecidableEq I] {M : I → Type*}
+    [∀ i, MulOneClass (M i)] (x : ∀ i, M i) (i : I) :
+    ∃ y g, x = y * MonoidHom.mulSingle M i g ∧ ∀ h, Commute y (MonoidHom.mulSingle M i h) := by
+  refine ⟨Function.update x i 1, x i, funext fun j ↦ ?_, fun h ↦ Pi.commute_iff.2 fun j ↦ ?_⟩ <;>
+    obtain rfl | hij := eq_or_ne j i <;> simp [*]
 
 namespace TauCeti
 

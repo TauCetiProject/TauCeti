@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Commute.Pairwise
 public import TauCeti.RepresentationTheory.Pi.Restrict
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
@@ -136,12 +137,24 @@ noncomputable def piCyclicFactorsMap :
     · rw [mul_apply_eq_comp, haf]
       exact ((piCyclicFactor τ u i).coe_toRepresentation_apply (g i) (f i)).symm
 
+/-- **The map on pure tensors**: if the vector `f i` of the cyclic factor at `i` is `a i u`, for an
+operator `a i` in the image of the monoid algebra of `G i`, then `⨂ i, f i` is sent to
+`(∏ i, a i) u`. Such operators exist by `Representation.mem_piCyclicFactor_iff`. -/
+theorem piCyclicFactorsMap_tprod {f : ∀ i, (piCyclicFactor τ u i).toSubmodule}
+    {a : ι → Module.End k V}
+    (ha : ∀ i, a i ∈ (asAlgebraHom (τ.comp (MonoidHom.mulSingle G i))).range)
+    (haf : ∀ i, a i u = f i) :
+    piCyclicFactorsMap τ u (PiTensorProduct.tprod k f) =
+      Finset.univ.noncommProd a
+        (pairwise_commute_range_asAlgebraHom_comp_mulSingle.pairwise_commute_of_mem ha _) u :=
+  (LinearMap.toIntertwiningMap ..).trans (piCyclicFactorsLinearMap_tprod u ha haf)
+
 /-- The map sends the pure tensor with all entries `u` to `u`. -/
 @[simp]
 theorem piCyclicFactorsMap_tprod_self :
     piCyclicFactorsMap τ u
       (PiTensorProduct.tprod k fun i ↦ ⟨u, mem_piCyclicFactor_self τ u i⟩) = u :=
-  (piCyclicFactorsLinearMap_tprod u (a := fun _ ↦ 1) (fun _ ↦ one_mem _) fun _ ↦ rfl).trans <| by
+  (piCyclicFactorsMap_tprod u (a := fun _ ↦ 1) (fun _ ↦ one_mem _) fun _ ↦ rfl).trans <| by
     rw [Finset.noncommProd_eq_pow_card _ _ _ 1 fun _ _ ↦ rfl, one_pow, one_apply_eq_self]
 
 variable {u} in
