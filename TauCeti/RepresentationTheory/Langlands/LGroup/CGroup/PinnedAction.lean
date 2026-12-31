@@ -63,7 +63,7 @@ namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 universe u v
 
 variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
   {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Group W] {a : W →* b.basedAut}
   (L : N.PinnedAction (b.dualGaloisAction a)) (K : Type v) [CommRing K] [Algebra k K]
@@ -211,7 +211,7 @@ namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction.CGroup
 universe u v
 
 variable {ι X Y : Type*} [IsEmpty ι] [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
   {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Group W] {a : W →* b.basedAut}
   (L : N.PinnedAction (b.dualGaloisAction a)) (K : Type v) [CommRing K] [Algebra k K]

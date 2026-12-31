@@ -144,8 +144,8 @@ end Field
 section PinnedAction
 
 variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Type u} [CommRing k]
-  [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  [Algebra.Smooth k H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
+  [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H]
+  {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
   {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Monoid W] {a : W →* b.basedAut}
   (L : N.PinnedAction (b.dualGaloisAction a))
 
@@ -168,7 +168,7 @@ end PinnedAction
 section Twisting
 
 variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
 
 /-- For a pinned group over a field with root datum `P.flip`, the homomorphism `ε : μ₂ → G'` is
