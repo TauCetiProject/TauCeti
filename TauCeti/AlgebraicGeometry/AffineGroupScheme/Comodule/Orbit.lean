@@ -11,13 +11,14 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import Mathlib.RingTheory.Smooth.Basic
-import Mathlib.AlgebraicGeometry.Group.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
@@ -157,20 +158,18 @@ theorem smooth_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H] [HopfAl
   have : Algebra.FiniteType k D :=
     .of_surjective (orbitAlgHom H q).rangeRestrict (orbitAlgHom H q).rangeRestrict_surjective
   -- The group scheme `Spec H` is smooth, and smoothness descends along `Spec H ⟶ Spec D`.
-  -- By definition `𝐆[k, H]` is the scheme `Spec H` over `Spec k`.
-  let : GrpObj (Over.mk (Spec.algebraMap k H)) := (inferInstance : GrpObj 𝐆[k, H])
-  have hH : LocallyOfFiniteType (Spec.algebraMap k H) :=
-    HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
+  have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp <|
+    smoothCommHopfAlgProperty_of_geometricallyReduced k (.of k H) (.of_isGeometricallyReduced _)
   have hD : LocallyOfFinitePresentation (Spec.algebraMap k D) :=
     HasRingHomProperty.Spec_iff.mpr (RingHom.finitePresentation_algebraMap.mpr
       (Algebra.FinitePresentation.of_finiteType.mp inferInstance))
-  have hsm : Smooth (Spec.algebraMap k H) := smooth_of_grpObj _
+  have hsm : Smooth (Spec.algebraMap k H) := smooth_Spec_algebraMap_iff.mpr inferInstance
   have hf := (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap D H))).mpr
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
   have : Flat (Spec.algebraMap D H) := hf.1
   have : Surjective (Spec.algebraMap D H) := hf.2
   rw [← Spec.algebraMap_comp_algebraMap k D H] at hsm
-  have h := Smooth.of_comp_surjective (Spec.algebraMap D H) (Spec.algebraMap k D)
-  exact RingHom.smooth_algebraMap.mp (HasRingHomProperty.Spec_iff.mp h)
+  exact smooth_Spec_algebraMap_iff.mp <|
+    Smooth.of_comp_surjective (Spec.algebraMap D H) (Spec.algebraMap k D)
 
 end TauCeti.ComoduleAlgebra

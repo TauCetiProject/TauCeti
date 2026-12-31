@@ -51,6 +51,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
   `TauCeti.IsRelativeHopfModule.coact_smul_eq_tensorSMul`.
 * `TauCeti.IsRelativeHopfModule.smulHom`: the action of a coinvariant of `A`, as a morphism of
   comodules.
+* `TauCeti.IsRelativeHopfModule.fixedAction`: the action of the coinvariants of `A` on the fixed
+  subcomodule of `N`.
 * `TauCeti.IsRelativeHopfModule.galoisMap`: the Galois map `A ⊗[B] N → N ⊗[R] H`.
 * `TauCeti.IsRelativeHopfModule.coinvariants`: the `B`-submodule `N^{co H}`.
 * `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv`: the descent isomorphism
@@ -62,7 +64,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
   comodule is a relative Hopf module.
 * `TauCeti.IsRelativeHopfModule.of_surjective`, `TauCeti.IsRelativeHopfModule.of_injective`: a
   comodule with an action of `A` is a relative Hopf module if it is the target of an equivariant
-  surjection from one, or the source of an equivariant injection into one.
+  surjection from one, or the source of an equivariant map into one that stays injective after the
+  tensor product with `H`. For flat `H`, the latter holds for every equivariant injection.
 * `TauCeti.IsRelativeHopfModule.of_coact_algebraMap`: a comodule algebra `B` over `A` is a relative
   Hopf module over `A` if `algebraMap A B` commutes with the coactions.
 * `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_restrictScalars`: restriction of scalars
@@ -185,6 +188,20 @@ theorem tensorSMul_tmul_tmul {R H A N : Type*} [CommSemiring R] [Semiring H] [Bi
     tensorSMul R H A N (a ⊗ₜ h) (n ⊗ₜ h') = (a • n) ⊗ₜ (h * h') := by
   simp
 
+/-- An `A`-linear map commutes with the actions of `A ⊗[R] H`. -/
+theorem rTensor_tensorSMul {R H A N P : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+    [Semiring A] [Algebra R A] [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
+    [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P] (f : N →ₗ[A] P)
+    (x : A ⊗[R] H) (y : N ⊗[R] H) :
+    (f.restrictScalars R).rTensor H (tensorSMul R H A N x y) =
+      tensorSMul R H A P x ((f.restrictScalars R).rTensor H y) := by
+  induction x with
+  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
+  | tmul a h =>
+    induction y with
+    | add y y' hy hy' => simp only [map_add, hy, hy']
+    | tmul n h' => simp
+
 /-- A comodule with an `A`-module structure is a relative Hopf module if a surjective `A`-linear map
 from a relative Hopf module onto it commutes with the coactions. -/
 theorem of_surjective {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
@@ -195,13 +212,7 @@ theorem of_surjective {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [I
   refine ⟨fun a p ↦ ?_⟩
   obtain ⟨x, rfl⟩ := hf p
   rw [Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul, ← map_smul, hc, hc,
-    coact_smul_eq_tensorSMul]
-  induction Comodule.coact (R := R) (C := H) a using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
-  | tmul b h =>
-    induction Comodule.coact (R := R) (C := H) x using TensorProduct.inductionOn with
-    | add s t hs ht => simp only [map_add, hs, ht]
-    | tmul y l => simp
+    coact_smul_eq_tensorSMul, rTensor_tensorSMul]
 
 /-- An `A`-module with a comodule structure is a relative Hopf module if an `A`-linear map from it
 to a relative Hopf module commutes with the coactions and is injective after the tensor product with
@@ -214,13 +225,7 @@ theorem of_injective {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [Is
     IsRelativeHopfModule R H A P := by
   refine ⟨fun a p ↦ hf ?_⟩
   rw [Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul, ← hc, map_smul,
-    coact_smul_eq_tensorSMul, hc]
-  induction Comodule.coact (R := R) (C := H) a with
-  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
-  | tmul b h =>
-    induction Comodule.coact (R := R) (C := H) p with
-    | add s t hs ht => simp only [map_add, hs, ht]
-    | tmul y l => simp
+    coact_smul_eq_tensorSMul, hc, rTensor_tensorSMul]
 
 /-- **An equivariant algebra map gives a relative Hopf module.** Let the comodule algebra `B` be an
 algebra over the comodule algebra `A`. If `algebraMap A B` commutes with the coactions, then `B` is
@@ -298,6 +303,26 @@ theorem smulHom_toLinearMap {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H
 theorem smulHom_apply {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H A) (n : N) :
     smulHom N ha n = a • n :=
   (rfl)
+
+variable (R H A N) in
+/-- **The action of the coinvariants of `A` on the invariants of a relative Hopf module**: the
+subalgebra of coinvariants of `A` acts on the fixed subcomodule of a relative Hopf module `N`. For
+commutative `H` and `A` it is the action of the invariant functions `A^G` on the invariants `N^G` of
+an equivariant module. -/
+noncomputable def fixedAction :
+    ComoduleAlgebra.coinvariants R H A →ₐ[R] Module.End R (Comodule.fixedSubcomodule R H N) where
+  toFun a := (smulHom N a.property).fixedMap
+  map_one' := by ext; simp
+  map_mul' a b := by ext; simp [mul_smul]
+  map_zero' := by ext; simp
+  map_add' a b := by ext; simp [add_smul]
+  commutes' r := by ext; simp
+
+/-- A coinvariant of `A` acts on the fixed subcomodule of `N` as it does on `N`. -/
+@[simp]
+theorem coe_fixedAction_apply (a : ComoduleAlgebra.coinvariants R H A)
+    (n : Comodule.fixedSubcomodule R H N) : (fixedAction R H A N a n : N) = (a : A) • (n : N) := by
+  simp [fixedAction]
 
 variable [CommSemiring B] [Algebra R B] [Algebra B A]
   [Module B N] [IsScalarTower B A N] [IsScalarTower R B N]

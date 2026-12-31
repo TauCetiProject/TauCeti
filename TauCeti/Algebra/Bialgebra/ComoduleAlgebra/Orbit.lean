@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The orbit map of a point of a comodule algebra
@@ -34,6 +38,10 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`: the orbit map is equivariant.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_pointAct_antipodeAlgHom`: translation by the inverse of the
   universal point takes the orbit map back to the given point.
+* `TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_ker_orbitAlgHom`: the ideal of a closed orbit
+  is stable under the coaction.
+* `TauCeti.ComoduleAlgebra.mem_coinvariants_of_ker_orbitAlgHom_eq_span`: an idempotent that cuts out
+  a closed orbit is invariant.
 * `AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff`: a point of `G` fixes the point `q` if and
   only if it fixes the linear form of `q`.
 -/
@@ -129,5 +137,58 @@ theorem orbitAlgHom_pointAct_antipodeAlgHom {H : Type*} [CommSemiring H] [HopfAl
     (orbitAlgHom H q).pointAct (toConv (HopfAlgebra.antipodeAlgHom R H)) =
       (Algebra.ofId R H).comp q := by
   rw [orbitAlgHom_def, ← AlgHom.pointAct_mul, AlgHom.id_antipode_cancel, AlgHom.pointAct_one]
+
+section FaithfullyFlat
+
+variable {R H A : Type*} [CommRing R] [CommRing H] [CommRing A] [Algebra R A]
+
+/-- **The ideal of a closed orbit is stable.** Suppose that `H` is faithfully flat over the image of
+the orbit map of `q`. Then the kernel of the orbit map is stable under the coaction. If `H` is flat
+over `R`, this holds without the hypothesis on the image, by `AlgHom.coact_mem_map_includeLeft_ker`.
+-/
+theorem coact_mem_map_includeLeft_ker_orbitAlgHom [Bialgebra R H] [ComoduleAlgebra R H A]
+    (q : A →ₐ[R] R) [Module.FaithfullyFlat (orbitAlgHom H q).range H] {a : A}
+    (ha : a ∈ RingHom.ker (orbitAlgHom H q : A →+* H)) :
+    coact (R := R) (C := H) a ∈ (RingHom.ker (orbitAlgHom H q : A →+* H)).map
+      (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
+  let D := (orbitAlgHom H q).range
+  -- The map `D ⊗[R] H → H ⊗[R] H` is `x ↦ 1 ⊗ x`, for `H ⊗[R] H = H ⊗[D] (D ⊗[R] H)`.
+  have hinj : Function.Injective (Algebra.TensorProduct.map D.val (.id R H)) := by
+    have h (x : D ⊗[R] H) :
+        TensorProduct.AlgebraTensorModule.cancelBaseChange R D H H H (1 ⊗ₜ x) =
+          Algebra.TensorProduct.map D.val (.id R H) x := by
+      rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul]
+      -- Both sides are the tensor product of the inclusion of `D` with the identity.
+      rfl
+    intro x y hxy
+    rw [← h, ← h] at hxy
+    exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := D) (B := H) (D ⊗[R] H)
+      ((TensorProduct.AlgebraTensorModule.cancelBaseChange R D H H H).injective hxy)
+  have hker : Algebra.TensorProduct.map (orbitAlgHom H q).rangeRestrict (.id R H)
+      (coact (R := R) (C := H) a) = 0 := by
+    refine hinj ?_
+    rw [map_zero, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp,
+      AlgHom.val_comp_rangeRestrict, AlgHom.comp_id, ← coact_orbitAlgHom]
+    have ha' : orbitAlgHom H q a = 0 := RingHom.mem_ker.mp ha
+    rw [ha', map_zero]
+  have h := Algebra.TensorProduct.rTensor_ker (R := R) (C := H) (orbitAlgHom H q).rangeRestrict
+    (orbitAlgHom H q).rangeRestrict_surjective
+  rw [AlgHom.ker_rangeRestrict] at h
+  exact h.le (RingHom.mem_ker.mpr hker)
+
+/-- Suppose that `H` is faithfully flat over the image of the orbit map of `q`. If the orbit is the
+open and closed subscheme `e = 1` for an idempotent `e`, then `e` is invariant. -/
+theorem mem_coinvariants_of_ker_orbitAlgHom_eq_span [HopfAlgebra R H] [ComoduleAlgebra R H A]
+    {q : A →ₐ[R] R} [Module.FaithfullyFlat (orbitAlgHom H q).range H] {e : A}
+    (he : IsIdempotentElem e)
+    (hI : RingHom.ker (orbitAlgHom H q : A →+* H) = Ideal.span {1 - e}) :
+    e ∈ coinvariants R H A := by
+  have h : 1 - e ∈ coinvariants R H A := by
+    refine mem_coinvariants_of_isIdempotentElem he.one_sub ?_
+    rw [← hI]
+    exact coact_mem_map_includeLeft_ker_orbitAlgHom q (hI ▸ Ideal.mem_span_singleton_self _)
+  simpa using sub_mem (one_mem _) h
+
+end FaithfullyFlat
 
 end TauCeti.ComoduleAlgebra

@@ -10,9 +10,9 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Basic
 import Mathlib.RingTheory.Ideal.IdempotentFG
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Submodule
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
-import TauCeti.RingTheory.LocalRing.DualNumber
-import TauCeti.RingTheory.Smooth.QuotientLift
+import TauCeti.Algebra.TensorProduct.Ideal
+import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+import TauCeti.RingTheory.Kaehler.Conormal
 
 /-!
 # Closed orbits that are open
@@ -20,9 +20,10 @@ import TauCeti.RingTheory.Smooth.QuotientLift
 Let the affine group scheme `G = Spec H` act on the right on `X = Spec A` over a commutative ring
 `k`, and let `q` be a point of `X` over `k`. Suppose that the orbit of `q` is closed, in the sense
 that `H` is faithfully flat over the image of the orbit map `A → H`. This image is then the
-coordinate ring of the orbit, and the kernel `I` of the orbit map is its ideal. This file shows that
-a smooth closed orbit is also open as soon as it is so to first order at the one point `q`. In
-that case the orbit is cut out by an invariant idempotent function on `X`.
+coordinate ring of the orbit, and the kernel `I` of the orbit map is its ideal. This file shows
+that, if `H` is flat and `I` is finitely generated, a smooth closed orbit is also open as soon as it
+is so to first order at the one point `q`. In that case the orbit is cut out by an invariant
+idempotent function on `X`.
 
 The proof has three steps.
 
@@ -44,11 +45,10 @@ shtukas near such a `σ`.
 ## Main results
 
 * `TauCeti.ComoduleAlgebra.isIdempotentElem_ker_orbitAlgHom`: `I = I ^ 2` if `I = (ker q) * I`.
-* `TauCeti.ComoduleAlgebra.mem_coinvariants_of_ker_orbitAlgHom_eq_span`: an idempotent that cuts out
-  the orbit is invariant.
-* `TauCeti.ComoduleAlgebra.exists_coinvariants_ker_orbitAlgHom_eq_span_iff`: a smooth closed orbit
-  is cut out by an invariant idempotent if and only if `I ≤ (ker q) ^ 2`.
-* `TauCeti.ComoduleAlgebra.ker_orbitAlgHom_le_sq_of_forall_exists_comp_eq`: over a field,
+* `TauCeti.ComoduleAlgebra.exists_mem_coinvariants_ker_orbitAlgHom_eq_span_iff`: if `I` is finitely
+  generated, a smooth closed orbit is cut out by an invariant idempotent if and only if
+  `I ≤ (ker q) ^ 2`.
+* `TauCeti.ComoduleAlgebra.ker_orbitAlgHom_le_ker_sq_of_forall_exists_comp_eq`: over a field,
   infinitesimal rigidity implies `I ≤ (ker q) ^ 2`.
 
 ## References
@@ -83,15 +83,16 @@ theorem isIdempotentElem_ker_orbitAlgHom [Module.Flat k H]
     (orbitAlgHom H q).coact_mem_map_includeLeft_ker (coact_orbitAlgHom q)
   -- The ideal `I` is a relative Hopf module, and so is `I ⧸ I ^ 2`.
   have hstab : ∀ a ∈ (I : Submodule A A), coact (R := k) (C := H) a ∈
-      LinearMap.range ((I.restrictScalars k).subtype.rTensor H) :=
-    fun a ha ↦ (I.toSubcomodule hI).coact_mem ha
+      LinearMap.range ((I.restrictScalars k).subtype.rTensor H) := fun a ha ↦ by
+    rw [← Ideal.mem_leftTensorIdeal_iff, Ideal.leftTensorIdeal_def]
+    exact hI a ha
   have hinj : Function.Injective ((I.restrictScalars k).subtype.rTensor (H ⊗[k] H)) :=
     Module.Flat.rTensor_preserves_injective_linearMap _ (Submodule.subtype_injective _)
-  let := IsRelativeHopfModule.submoduleComodule I hstab hinj
+  let := Submodule.toComoduleOfTower I hstab hinj
   have := IsRelativeHopfModule.submodule I hstab hinj
   have hP (x : I) :=
     IsRelativeHopfModule.coact_mem_range_rTensor_subtype_smul_top (N := I) hI (n := x)
-  let := IsRelativeHopfModule.quotientComodule (I • ⊤ : Submodule A I) hP
+  let := (I • ⊤ : Submodule A I).quotientComodule hP
   have := IsRelativeHopfModule.quotient (I • ⊤ : Submodule A I) hP
   -- It lives on the orbit, and its fibre `I ⧸ (ker q) I` at `q` is zero.
   have hfib : RingHom.ker (q : A →+* k) • (⊤ : Submodule A I) = ⊤ :=
@@ -101,23 +102,10 @@ theorem isIdempotentElem_ker_orbitAlgHom [Module.Flat k H]
       (fun a ha x ↦ ?_) ?_
     · obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
       rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      exact Submodule.smul_mem_smul ha Submodule.mem_top
+      exact Submodule.smul_mem_smul (RingHom.mem_ker.mpr ha) Submodule.mem_top
     · rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'', hfib]
   -- By definition `I.Cotangent` is `I ⧸ I • ⊤`.
   exact I.cotangent_subsingleton_iff.mp this
-
-/-- If `H` is flat and the orbit of `q` is the open and closed subscheme `e = 1` for an idempotent
-`e`, then `e` is invariant. -/
-theorem mem_coinvariants_of_ker_orbitAlgHom_eq_span [Module.Flat k H] {e : A}
-    (he : IsIdempotentElem e)
-    (hI : RingHom.ker (orbitAlgHom H q : A →+* H) = Ideal.span {1 - e}) :
-    e ∈ coinvariants k H A := by
-  have h : 1 - e ∈ coinvariants k H A := by
-    refine mem_coinvariants_of_isIdempotentElem he.one_sub ?_
-    rw [← hI]
-    exact (orbitAlgHom H q).coact_mem_map_includeLeft_ker (coact_orbitAlgHom q)
-      (hI ▸ Ideal.mem_span_singleton_self _)
-  simpa using sub_mem (one_mem _) h
 
 /-- **When is a closed orbit open?** Suppose that `H` is flat, and faithfully flat over the image of
 the orbit map of `q`, and that this image is formally smooth, so that the orbit is a smooth closed
@@ -125,7 +113,7 @@ subscheme. Suppose also that the kernel of the orbit map is finitely generated. 
 the open and closed subscheme `e = 1` for an invariant idempotent `e` if and only if every function
 that vanishes on the orbit vanishes to second order at `q`. The second condition says that the orbit
 and `X` have the same cotangent space at `q`. -/
-theorem exists_coinvariants_ker_orbitAlgHom_eq_span_iff [Module.Flat k H]
+theorem exists_mem_coinvariants_ker_orbitAlgHom_eq_span_iff [Module.Flat k H]
     [Module.FaithfullyFlat (orbitAlgHom H q).range H]
     [Algebra.FormallySmooth k (orbitAlgHom H q).range]
     (hfg : (RingHom.ker (orbitAlgHom H q : A →+* H)).FG) :
@@ -137,11 +125,12 @@ theorem exists_coinvariants_ker_orbitAlgHom_eq_span_iff [Module.Flat k H]
       ker_orbitAlgHom_le_ker q (hI ▸ Ideal.mem_span_singleton_self _)
     rw [hI, Ideal.span_singleton_le_iff_mem, ← he.one_sub.pow_succ_eq 1]
     exact Ideal.pow_mem_pow hq 2
-  · have : Algebra.FormallySmooth k (A ⧸ RingHom.ker (orbitAlgHom H q : A →+* H)) :=
-      .of_equiv (Ideal.quotientKerEquivRange (orbitAlgHom H q)).symm
-    have hmul := Algebra.FormallySmooth.inf_sq_eq_mul k (ker_orbitAlgHom_le_ker (H := H) q)
+  · have hmul := (orbitAlgHom H q).rangeRestrict.ker_le_mul_ker_of_ker_le_sq
+      (orbitAlgHom H q).rangeRestrict_surjective (J := RingHom.ker (q : A →+* k))
+      (by rwa [AlgHom.ker_rangeRestrict])
+    rw [AlgHom.ker_rangeRestrict] at hmul
     obtain ⟨f, hf, hI⟩ := (Ideal.isIdempotentElem_iff_of_fg _ hfg).mp
-      (isIdempotentElem_ker_orbitAlgHom (le_inf le_rfl h |>.trans hmul.le))
+      (isIdempotentElem_ker_orbitAlgHom hmul)
     have hI' : RingHom.ker (orbitAlgHom H q : A →+* H) = Ideal.span {1 - (1 - f)} := by
       rwa [sub_sub_cancel]
     exact ⟨1 - f, mem_coinvariants_of_ker_orbitAlgHom_eq_span hf.one_sub hI', hf.one_sub, hI'⟩
@@ -149,8 +138,8 @@ theorem exists_coinvariants_ker_orbitAlgHom_eq_span_iff [Module.Flat k H]
 /-- **Infinitesimal rigidity.** Let `k` be a field. If each `k[ε]`-valued point of `X = Spec A` over
 `q` is the translate of `q` by a `k[ε]`-valued point of `G = Spec H`, then every function that
 vanishes on the orbit of `q` vanishes to second order at `q`. -/
-theorem ker_orbitAlgHom_le_sq_of_forall_exists_comp_eq {k A : Type*} [Field k] [HopfAlgebra k H]
-    [CommRing A] [Algebra k A] [ComoduleAlgebra k H A] {q : A →ₐ[k] k}
+theorem ker_orbitAlgHom_le_ker_sq_of_forall_exists_comp_eq {k H A : Type*} [Field k]
+    [CommRing H] [Bialgebra k H] [CommRing A] [Algebra k A] [ComoduleAlgebra k H A] {q : A →ₐ[k] k}
     (hq : ∀ p : A →ₐ[k] k[ε], (TrivSqZeroExt.fstHom k k k).comp p = q →
       ∃ g : H →ₐ[k] k[ε], g.comp (orbitAlgHom H q) = p) :
     RingHom.ker (orbitAlgHom H q : A →+* H) ≤ RingHom.ker (q : A →+* k) ^ 2 := fun a ha ↦

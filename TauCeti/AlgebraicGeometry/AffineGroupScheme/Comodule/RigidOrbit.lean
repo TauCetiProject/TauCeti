@@ -27,8 +27,8 @@ generalized eigenspaces of the excursion operators at `σ` are eigenspaces.
 
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.exists_coinvariants_ker_orbitAlgHom_eq_span_of_isClosed_orbit`: a closed
-  orbit of an infinitesimally rigid point is cut out by an invariant idempotent.
+* `TauCeti.ComoduleAlgebra.exists_mem_coinvariants_ker_orbitAlgHom_eq_span_of_isClosed_orbit`: a
+  closed orbit of an infinitesimally rigid point is cut out by an invariant idempotent.
 * `TauCeti.IsRelativeHopfModule.maxGenCharSpace_eq_iInf_eigenspace_of_isClosed_orbit`: at such a
   point, the generalized eigenspace of the invariant functions is the joint eigenspace.
 
@@ -76,19 +76,19 @@ type. Let the rational point `x` of `X`, given by `q : A → k`, have a closed o
 every `k[ε]`-valued point of `X` over `q` is the translate of `q` by a `k[ε]`-valued point of `G`.
 Then the orbit of `x` is the open and closed subscheme `e = 1` for an invariant idempotent `e` of
 `A`. -/
-theorem ComoduleAlgebra.exists_coinvariants_ker_orbitAlgHom_eq_span_of_isClosed_orbit :
+theorem ComoduleAlgebra.exists_mem_coinvariants_ker_orbitAlgHom_eq_span_of_isClosed_orbit :
     ∃ e ∈ coinvariants k H A, IsIdempotentElem e ∧
       RingHom.ker (orbitAlgHom H q : A →+* H) = Ideal.span {1 - e} := by
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
   have := faithfullyFlat_range_orbitAlgHom hq hx
   have := smooth_range_orbitAlgHom (H := H) q
-  exact (exists_coinvariants_ker_orbitAlgHom_eq_span_iff (IsNoetherian.noetherian _)).mpr
-    (ker_orbitAlgHom_le_sq_of_forall_exists_comp_eq hrig)
+  exact (exists_mem_coinvariants_ker_orbitAlgHom_eq_span_iff (IsNoetherian.noetherian _)).mpr
+    (ker_orbitAlgHom_le_ker_sq_of_forall_exists_comp_eq hrig)
 
 /-- **At an infinitesimally rigid point with a closed orbit, generalized eigenspaces are
 eigenspaces.** Under the hypotheses of
-`TauCeti.ComoduleAlgebra.exists_coinvariants_ker_orbitAlgHom_eq_span_of_isClosed_orbit`, let `N` be
-a relative Hopf module over `A`. On the invariants of `N`, the generalized eigenspace of the
+`TauCeti.ComoduleAlgebra.exists_mem_coinvariants_ker_orbitAlgHom_eq_span_of_isClosed_orbit`, let `N`
+be a relative Hopf module over `A`. On the invariants of `N`, the generalized eigenspace of the
 invariant functions `A^G` for the character `a ↦ q a` is the joint eigenspace. -/
 theorem IsRelativeHopfModule.maxGenCharSpace_eq_iInf_eigenspace_of_isClosed_orbit {N : Type*}
     [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N] [Comodule k H N]
@@ -96,7 +96,7 @@ theorem IsRelativeHopfModule.maxGenCharSpace_eq_iInf_eigenspace_of_isClosed_orbi
     (fixedAction k H A N).maxGenCharSpace (fun a ↦ q a) =
       ⨅ a, (fixedAction k H A N a).eigenspace (q a) := by
   obtain ⟨e, he, hidem, hI⟩ :=
-    ComoduleAlgebra.exists_coinvariants_ker_orbitAlgHom_eq_span_of_isClosed_orbit hq hx hrig
+    ComoduleAlgebra.exists_mem_coinvariants_ker_orbitAlgHom_eq_span_of_isClosed_orbit hq hx hrig
   exact maxGenCharSpace_eq_iInf_eigenspace he hidem hI
 
 end TauCeti
