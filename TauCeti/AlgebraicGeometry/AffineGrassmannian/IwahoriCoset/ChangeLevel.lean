@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.IwahoriCoset.Polynomial
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 
 /-!
@@ -41,14 +41,6 @@ section Formal
 
 variable (H : _root_.CommHopfAlgCat.{u} k) {I J : HopfIdeal k H} (h : I ≤ J)
 
-/-- Enlarging the defining ideal shrinks the level subgroup in the loop group. -/
-theorem iwahoriLoopSubgroup_antitone (R : CommAlgCat.{u} k) :
-    Antitone fun J : HopfIdeal k H ↦ iwahoriLoopSubgroup H J R := by
-  intro I J hIJ g hg
-  obtain ⟨a, ha, rfl⟩ := (mem_iwahoriLoopSubgroup_iff H J R g).mp hg
-  exact (mem_iwahoriLoopSubgroup_iff H I R _).mpr
-    ⟨a, positiveLoopPreimage_antitone H R hIJ ha, rfl⟩
-
 /-- Forget part of the reduction at zero, from the subgroup defined by `J` to the
 larger subgroup defined by `I`. -/
 def iwahoriCosetMap :
@@ -56,13 +48,30 @@ def iwahoriCosetMap :
   app R := ↾(Subgroup.quotientMapOfLE (iwahoriLoopSubgroup_antitone H R.unop.unop h))
   naturality _ _ _ := by
     ext q
-    -- Both composites map the representative along the coefficient morphism.
-    induction q using Quotient.inductionOn with | _ g => rfl
+    induction q using Quotient.inductionOn with | _ g =>
+      simp only [TypeCat.Fun.toFun_apply, types_comp_apply, TypeCat.ofHom_apply,
+        iwahoriCosetPresheaf_map_mk, Subgroup.quotientMapOfLE_apply_mk]
 
 @[simp]
 theorem iwahoriCosetMap_app_mk (R : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     (g : (loopGroup k H).obj R.unop.unop) :
-    (iwahoriCosetMap H h).app R (QuotientGroup.mk g) = QuotientGroup.mk g := (rfl)
+    (iwahoriCosetMap H h).app R (QuotientGroup.mk g) = QuotientGroup.mk g :=
+  Subgroup.quotientMapOfLE_apply_mk (iwahoriLoopSubgroup_antitone H R.unop.unop h) g
+
+@[simp]
+theorem iwahoriCosetMap_refl (I : HopfIdeal k H) :
+    iwahoriCosetMap H (le_refl I) = 𝟙 _ := by
+  ext R q
+  induction q using QuotientGroup.induction_on with | H g =>
+    exact iwahoriCosetMap_app_mk H (le_refl I) R g
+
+@[simp]
+theorem iwahoriCosetMap_comp {K : HopfIdeal k H} (h' : J ≤ K) :
+    iwahoriCosetMap H h' ≫ iwahoriCosetMap H h =
+      iwahoriCosetMap H (h.trans h') := by
+  ext R q
+  induction q using QuotientGroup.induction_on with | H g =>
+    simp only [TypeCat.Fun.toFun_apply, NatTrans.comp_app, types_comp_apply, iwahoriCosetMap_app_mk]
 
 @[simp]
 theorem iwahoriCosetMap_app_smul (R : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
@@ -99,7 +108,8 @@ theorem iwahoriCosetMap_eq_mk_iff (R : CommAlgCat.{u} k) (g : (loopGroup k H).ob
       smul_eq_mul, mul_inv_cancel_left]
   · rintro ⟨p, rfl⟩
     rw [iwahoriCosetMap_app_smul, constantIwahoriCoset_mk, iwahoriCosetMap_app_mk,
-      MulAction.Quotient.smul_mk, smul_eq_mul, eq_comm, QuotientGroup.eq, inv_mul_cancel_left]
+      MulAction.Quotient.smul_mk, smul_eq_mul]
+    apply QuotientGroup.mk_mul_of_mem
     apply (mem_iwahoriLoopSubgroup_iff H I R _).mpr
     exact ⟨constantPositiveLoop k H R p.val,
       constantPositiveLoop_mem_positiveLoopPreimage (H := H) (I := I) (R := R) p.property, rfl⟩
@@ -127,15 +137,23 @@ def iwahoriCosetMapFiberEquiv (R : CommAlgCat.{u} k) (g : (loopGroup k H).obj R)
     refine ⟨QuotientGroup.mk p, Subtype.ext ?_⟩
     simpa only [f, QuotientGroup.mapComap_mk, Subgroup.coe_subtype] using hp
 
+/-- The inverse fibre coordinate translates a constant coset by the chosen loop. -/
+@[simp]
+theorem iwahoriCosetMapFiberEquiv_symm_coe (R : CommAlgCat.{u} k)
+    (g : (loopGroup k H).obj R) (a : quotientPointsSubgroup H I R ⧸
+      (quotientPointsSubgroup H J R).comap (quotientPointsSubgroup H I R).subtype) :
+    dsimp% ((iwahoriCosetMapFiberEquiv H h R g).symm a).val =
+      g • constantIwahoriCoset H J R (QuotientGroup.mapComap
+        (quotientPointsSubgroup H I R).subtype (quotientPointsSubgroup H J R) a) := (rfl)
+
 /-- Constant representatives give the inverse fibre coordinates. -/
 @[simp]
 theorem iwahoriCosetMapFiberEquiv_symm_mk_coe (R : CommAlgCat.{u} k)
     (g : (loopGroup k H).obj R) (p : quotientPointsSubgroup H I R) :
     dsimp% ((iwahoriCosetMapFiberEquiv H h R g).symm (QuotientGroup.mk p)).val =
-      g • constantIwahoriCoset H J R (QuotientGroup.mk p.val) :=
-  congrArg (fun x ↦ g • constantIwahoriCoset H J R x)
-    (QuotientGroup.mapComap_mk (quotientPointsSubgroup H I R).subtype
-      (quotientPointsSubgroup H J R) p)
+      g • constantIwahoriCoset H J R (QuotientGroup.mk p.val) := by
+  refine (iwahoriCosetMapFiberEquiv_symm_coe H h R g (QuotientGroup.mk p)).trans ?_
+  simp only [QuotientGroup.mapComap_mk, Subgroup.coe_subtype]
 
 /-- The coordinate of a translated positive representative is its reduction at zero. -/
 @[simp]
@@ -143,7 +161,8 @@ theorem iwahoriCosetMapFiberEquiv_mk (R : CommAlgCat.{u} k)
     (g : (loopGroup k H).obj R) (a : positiveLoopPreimage H I R) :
     dsimp% iwahoriCosetMapFiberEquiv H h R g
       ⟨QuotientGroup.mk (g * ((positiveLoopToLoop k H).app R).hom a.val), by
-        rw [iwahoriCosetMap_app_mk, eq_comm, QuotientGroup.eq, inv_mul_cancel_left]
+        rw [iwahoriCosetMap_app_mk]
+        apply QuotientGroup.mk_mul_of_mem
         exact (mem_iwahoriLoopSubgroup_iff H I R _).mpr ⟨a.val, a.property, rfl⟩⟩ =
       QuotientGroup.mk (positiveLoopPreimageEvalZero H I R a) := by
   apply (Equiv.eq_symm_apply _).mp
@@ -161,15 +180,6 @@ end Formal
 section Polynomial
 
 variable (H : _root_.CommHopfAlgCat.{v} k) {I J : HopfIdeal k H} (h : I ≤ J)
-
-/-- The polynomial level subgroup decreases as the defining ideal increases. -/
-theorem polynomialIwahoriLoopSubgroup_antitone (R : CommAlgCat.{w} k) :
-    Antitone fun J : HopfIdeal k H ↦ polynomialIwahoriLoopSubgroup H J R := by
-  intro I J hIJ g hg
-  obtain ⟨a, ha, rfl⟩ := (mem_polynomialIwahoriLoopSubgroup_iff H J R g).mp hg
-  refine (mem_polynomialIwahoriLoopSubgroup_iff H I R _).mpr ⟨a, ?_, rfl⟩
-  rw [mem_positivePolynomialLoopPreimage_iff] at ha ⊢
-  exact CommHopfAlgCat.quotientPointsSubgroup_antitone H R hIJ ha
 
 /-- Change the level of a polynomial loop flag by enlarging the subgroup at zero. -/
 def polynomialIwahoriCosetMap :
@@ -189,6 +199,17 @@ theorem polynomialIwahoriCosetMap_app_mk (R : CommAlgCat.{w} k)
     (g : (polynomialLoopGroup k H).obj R) :
     (polynomialIwahoriCosetMap H h).app R (cosetPresheaf.mk.{w'} _ R g) =
       cosetPresheaf.mk _ R g := by
+  simp [polynomialIwahoriCosetMap]
+
+@[simp]
+theorem polynomialIwahoriCosetMap_refl (I : HopfIdeal k H) :
+    polynomialIwahoriCosetMap.{u, v, w, w'} H (le_refl I) = 𝟙 _ := by
+  simp [polynomialIwahoriCosetMap]
+
+@[simp]
+theorem polynomialIwahoriCosetMap_comp {K : HopfIdeal k H} (h' : J ≤ K) :
+    polynomialIwahoriCosetMap.{u, v, w, w'} H h' ≫ polynomialIwahoriCosetMap H h =
+      polynomialIwahoriCosetMap H (h.trans h') := by
   simp [polynomialIwahoriCosetMap]
 
 @[simp]
