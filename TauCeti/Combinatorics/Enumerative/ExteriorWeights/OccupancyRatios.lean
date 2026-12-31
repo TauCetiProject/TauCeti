@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.ExteriorWeights.Extremal
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Nat.Choose.Cast
@@ -31,8 +31,11 @@ the least weight has multiplicity `d = h(v).choose r`. Dividing by it, with `t =
 the identity of Lawrence and Sawin for the five occupancy ratios at the weight two above the least:
 their sum is `A(n, 2)`. The two occupancy ratios `R_a = h(v - 1) t / (r + 1)` and
 `R_b = h(v + 1) r / (t + 1)` at the weight one above the least satisfy the product bound
-`R_a R_b ≤ h(v - 1) h(v + 1)`, strict when both factors are positive. These are numerical inputs
-to the exclusion of exterior-power realizations of Eulerian rows of length at least five.
+`R_a R_b ≤ h(v - 1) h(v + 1)`, strict when both factors are positive; this is the case of natural
+number casts of the ordered-field inequalities `TauCeti.mul_div_add_one_mul_mul_div_add_one_le_mul`
+and `TauCeti.mul_div_add_one_mul_mul_div_add_one_lt_mul` in `TauCeti.Algebra.Order.Field.Basic`.
+These are numerical inputs to the exclusion of exterior-power realizations of Eulerian rows of
+length at least five.
 
 ## Main results
 
@@ -42,8 +45,6 @@ to the exclusion of exterior-power realizations of Eulerian rows of length at le
   above the least.
 * `TauCeti.hasEulerianExteriorWeights.occupancy_ratios_sum_eq_eulerianNumber_two`: the five
   occupancy ratios at the weight `s + 2` add up to `A(n, 2)`.
-* `TauCeti.mul_div_add_one_mul_mul_div_add_one_le_mul` and
-  `TauCeti.mul_div_add_one_mul_mul_div_add_one_lt_mul`: the product bound.
 
 ## References
 
@@ -259,11 +260,15 @@ theorem wedgeMultiplicity_sum_add_two_eq_of_forall_sum_le
   refine (Finset.sum_powerset_sum_powerset_ite_eq_two (X := {a | w a < v}) (Y := {a | v < w a})
     (g := fun a => v - w a) (g' := fun a => w a - v) (fun a ha => by simpa using ha)
     (fun a ha => by simpa using ha)
-    (fun i j => if j ≤ r + i then (#{a | w a = v}).choose (r + i - j) else 0)).trans ?_
-  rw [card_filter_lt_filter_sub_eq v one_pos, card_filter_gt_filter_sub_eq v one_pos,
+    (fun M C => if #C ≤ r + #M then (#{a | w a = v}).choose (r + #M - #C) else 0)).trans ?_
+  simp only [Finset.card_singleton, Finset.card_empty, Finset.sum_const, Nat.zero_le, ite_true,
+    Nat.sub_zero, add_zero]
+  rw [Finset.sum_powersetCard 2 _ fun i => (#{a | w a = v}).choose (r + i),
+    Finset.sum_powersetCard 2 _ fun i => if i ≤ r then (#{a | w a = v}).choose (r - i) else 0,
+    card_filter_lt_filter_sub_eq v one_pos, card_filter_gt_filter_sub_eq v one_pos,
     card_filter_lt_filter_sub_eq v two_pos, card_filter_gt_filter_sub_eq v two_pos]
-  simp only [smul_eq_mul, Nat.zero_le, ite_true, Nat.sub_zero, add_zero, le_add_iff_nonneg_left,
-    Nat.add_sub_cancel, ite_eq_left hr1]
+  simp only [smul_eq_mul, le_add_iff_nonneg_left, Nat.zero_le, ite_true, Nat.add_sub_cancel,
+    ite_eq_left hr1]
   ring
 
 /-! ### Occupancy ratios of an Eulerian row -/
@@ -324,32 +329,5 @@ theorem occupancy_ratios_sum_eq_eulerianNumber_two (h : hasEulerianExteriorWeigh
   field_simp
 
 end hasEulerianExteriorWeights
-
-section ProductBound
-
-variable {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] {a b r t : K}
-
-/-- **The product bound for occupancy ratios.** For nonnegative `a, b, r, t` in a linearly ordered
-semifield, the product of `a t / (r + 1)` and `b r / (t + 1)` is at most `a b`. For natural numbers
-this bounds the product of the two occupancy ratios `R_a` and `R_b` by `h(v - 1) h(v + 1)`. -/
-theorem mul_div_add_one_mul_mul_div_add_one_le_mul (ha : 0 ≤ a) (hb : 0 ≤ b) (hr : 0 ≤ r)
-    (ht : 0 ≤ t) : a * t / (r + 1) * (b * r / (t + 1)) ≤ a * b := by
-  rw [div_mul_div_comm, div_le_iff₀ (by positivity)]
-  calc a * t * (b * r) = a * b * (r * t) := by ring
-    _ ≤ a * b * ((r + 1) * (t + 1)) := by gcongr <;> exact le_add_of_nonneg_right zero_le_one
-
-/-- **The strict product bound for occupancy ratios.** If `a` and `b` are positive and `r` and `t`
-are nonnegative, the product of `a t / (r + 1)` and `b r / (t + 1)` is less than `a b`. For natural
-numbers this bounds the product of the two occupancy ratios `R_a` and `R_b` strictly by
-`h(v - 1) h(v + 1)` when both histogram values are positive. -/
-theorem mul_div_add_one_mul_mul_div_add_one_lt_mul (ha : 0 < a) (hb : 0 < b) (hr : 0 ≤ r)
-    (ht : 0 ≤ t) : a * t / (r + 1) * (b * r / (t + 1)) < a * b := by
-  rw [div_mul_div_comm, div_lt_iff₀ (by positivity)]
-  calc a * t * (b * r) = a * b * (r * t) := by ring
-    _ < a * b * ((r + 1) * (t + 1)) := by
-      gcongr
-      exacts [lt_add_of_pos_right r one_pos, lt_add_of_pos_right t one_pos]
-
-end ProductBound
 
 end TauCeti

@@ -94,10 +94,10 @@ over the subsets of a fixed small total.
 * `Finset.sum_powerset_card`: the sum of the cardinalities of all subsets of `s` equals
   `#s * 2 ^ (#s - 1)`.
 * `Finset.sum_powerset_ite_sum_eq_zero`, `Finset.sum_powerset_ite_sum_eq_one`,
-  `Finset.sum_powerset_ite_sum_eq_two`: sums of a function of the cardinality over the subsets on
-  which a positive integer function has total `0`, `1` and `2`.
-* `Finset.sum_powerset_sum_powerset_ite_eq_two`: sums of a function of the two cardinalities
-  over the pairs of subsets of two sets whose totals add up to `2`.
+  `Finset.sum_powerset_ite_sum_eq_two`: sums over the subsets on which a positive integer function
+  has total `0`, `1` and `2`.
+* `Finset.sum_powerset_sum_powerset_ite_eq_two`: sums over the pairs of subsets of two sets whose
+  totals add up to `2`.
 * `Finset.prod_powerset_eq_mul_prod_insert_max`, `Finset.sum_powerset_eq_add_sum_insert_max`:
   splitting a product or sum over `u.powerset` in a linear order into `∅` and nonempty subsets
   grouped by their maximum element.
@@ -457,10 +457,10 @@ private theorem card_le_sum_of_subset (hX : ∀ a ∈ X, 0 < g a) {M : Finset ι
     (#M : ℤ) ≤ ∑ a ∈ M, g a := by
   simpa using card_nsmul_le_sum M g 1 fun a ha => hX a (hM ha)
 
-/-- If `g` is positive on `X`, the sum of `ψ #M` over the subsets `M ⊆ X` with total `g` equal to
-`0` is `ψ 0`: the only such subset is the empty one. -/
-theorem sum_powerset_ite_sum_eq_zero (hX : ∀ a ∈ X, 0 < g a) (ψ : ℕ → N) :
-    ∑ M ∈ X.powerset, (if ∑ a ∈ M, g a = 0 then ψ #M else 0) = ψ 0 := by
+/-- If `g` is positive on `X`, the sum of `f M` over the subsets `M ⊆ X` with total `g` equal to
+`0` is `f ∅`: the only such subset is the empty one. -/
+theorem sum_powerset_ite_sum_eq_zero (hX : ∀ a ∈ X, 0 < g a) (f : Finset ι → N) :
+    ∑ M ∈ X.powerset, (if ∑ a ∈ M, g a = 0 then f M else 0) = f ∅ := by
   rw [← sum_filter]
   have : X.powerset.filter (fun M => ∑ a ∈ M, g a = 0) = {∅} := by
     ext M
@@ -493,12 +493,11 @@ private theorem subset_and_sum_eq_of_mem_powersetCard_filter {j : ℤ} {n : ℕ}
   rw [sum_congr rfl fun a ha => (mem_filter.mp (hM ha)).2]
   simp [hcard]
 
-/-- If `g` is positive on `X`, the sum of `ψ #M` over the subsets `M ⊆ X` with total `g` equal to
-`1` is `#{a ∈ X | g a = 1} • ψ 1`: these subsets are the singletons of the points where `g` equals
-`1`. -/
-theorem sum_powerset_ite_sum_eq_one (hX : ∀ a ∈ X, 0 < g a) (ψ : ℕ → N) :
-    ∑ M ∈ X.powerset, (if ∑ a ∈ M, g a = 1 then ψ #M else 0) =
-      #{a ∈ X | g a = 1} • ψ 1 := by
+/-- If `g` is positive on `X`, the sum of `f M` over the subsets `M ⊆ X` with total `g` equal to
+`1` is the sum of `f {a}` over the points `a ∈ X` where `g` equals `1`: these subsets are the
+singletons of those points. -/
+theorem sum_powerset_ite_sum_eq_one (hX : ∀ a ∈ X, 0 < g a) (f : Finset ι → N) :
+    ∑ M ∈ X.powerset, (if ∑ a ∈ M, g a = 1 then f M else 0) = ∑ a ∈ X with g a = 1, f {a} := by
   rw [← sum_filter]
   have : X.powerset.filter (fun M => ∑ a ∈ M, g a = 1) =
       (X.filter (g · = 1)).powersetCard 1 := by
@@ -508,14 +507,14 @@ theorem sum_powerset_ite_sum_eq_one (hX : ∀ a ∈ X, 0 < g a) (ψ : ℕ → N)
       simpa using subset_and_sum_eq_of_mem_powersetCard_filter h⟩
     have := card_le_sum_of_subset hX hM
     exact mem_powersetCard_one_filter_of_card_lt_two one_ne_zero hM hsum (by omega)
-  rw [this, sum_powersetCard, Nat.choose_one_right]
+  rw [this, sum_powersetCard_one]
 
-/-- If `g` is positive on `X`, the sum of `ψ #M` over the subsets `M ⊆ X` with total `g` equal to
-`2` is `#{a ∈ X | g a = 2} • ψ 1 + (#{a ∈ X | g a = 1}).choose 2 • ψ 2`: these subsets are the
-singletons of the points where `g` equals `2` and the pairs of points where `g` equals `1`. -/
-theorem sum_powerset_ite_sum_eq_two (hX : ∀ a ∈ X, 0 < g a) (ψ : ℕ → N) :
-    ∑ M ∈ X.powerset, (if ∑ a ∈ M, g a = 2 then ψ #M else 0) =
-      #{a ∈ X | g a = 2} • ψ 1 + (#{a ∈ X | g a = 1}).choose 2 • ψ 2 := by
+/-- If `g` is positive on `X`, the sum of `f M` over the subsets `M ⊆ X` with total `g` equal to
+`2` is the sum of `f {a}` over the points `a ∈ X` where `g` equals `2` plus the sum of `f M` over
+the two-element sets `M` of points where `g` equals `1`: these are the subsets of total `2`. -/
+theorem sum_powerset_ite_sum_eq_two (hX : ∀ a ∈ X, 0 < g a) (f : Finset ι → N) :
+    ∑ M ∈ X.powerset, (if ∑ a ∈ M, g a = 2 then f M else 0) =
+      ∑ a ∈ X with g a = 2, f {a} + ∑ M ∈ (X.filter (g · = 1)).powersetCard 2, f M := by
   classical
   rw [← sum_filter]
   have : X.powerset.filter (fun M => ∑ a ∈ M, g a = 2) =
@@ -537,28 +536,27 @@ theorem sum_powerset_ite_sum_eq_two (hX : ∀ a ∈ X, 0 < g a) (ψ : ℕ → N)
         · exact mem_filter.mpr ⟨hM (by simp), by omega⟩
         · exact mem_filter.mpr ⟨hM (by simp), by omega⟩
     · rintro (h | h) <;> simpa using subset_and_sum_eq_of_mem_powersetCard_filter h
-  rw [this, sum_union (disjoint_powersetCard_of_ne (by decide) _ _), sum_powersetCard,
-    sum_powersetCard, Nat.choose_one_right]
+  rw [this, sum_union (disjoint_powersetCard_of_ne (by decide) _ _), sum_powersetCard_one]
 
 variable {Y : Finset κ} {g' : κ → ℤ}
 
-/-- If `g` is positive on `X` and `g'` is positive on `Y`, this evaluates the sum of `F #M #C` over
+/-- If `g` is positive on `X` and `g'` is positive on `Y`, this evaluates the sum of `F M C` over
 the pairs of subsets `M ⊆ X` and `C ⊆ Y` for which the total of `g` over `M` and the total of `g'`
 over `C` add up to `2`. In such a pair, either `C` is empty and `M` is a point of value `2` or two
 points of value `1`, or each of `M` and `C` is a point of value `1`, or `M` is empty and `C` is a
 point of value `2` or two points of value `1`. -/
 theorem sum_powerset_sum_powerset_ite_eq_two (hX : ∀ a ∈ X, 0 < g a)
-    (hY : ∀ a ∈ Y, 0 < g' a) (F : ℕ → ℕ → N) :
+    (hY : ∀ a ∈ Y, 0 < g' a) (F : Finset ι → Finset κ → N) :
     ∑ M ∈ X.powerset, ∑ C ∈ Y.powerset,
-        (if ∑ a ∈ M, g a + ∑ a ∈ C, g' a = 2 then F #M #C else 0) =
-      #{a ∈ X | g a = 2} • F 1 0 + (#{a ∈ X | g a = 1}).choose 2 • F 2 0 +
-        #{a ∈ X | g a = 1} • (#{a ∈ Y | g' a = 1} • F 1 1) +
-        (#{a ∈ Y | g' a = 2} • F 0 1 + (#{a ∈ Y | g' a = 1}).choose 2 • F 0 2) := by
+        (if ∑ a ∈ M, g a + ∑ a ∈ C, g' a = 2 then F M C else 0) =
+      ∑ a ∈ X with g a = 2, F {a} ∅ + ∑ M ∈ (X.filter (g · = 1)).powersetCard 2, F M ∅ +
+        ∑ a ∈ X with g a = 1, ∑ b ∈ Y with g' b = 1, F {a} {b} +
+        (∑ b ∈ Y with g' b = 2, F ∅ {b} + ∑ C ∈ (Y.filter (g' · = 1)).powersetCard 2, F ∅ C) := by
   have hsplit : ∀ M ∈ X.powerset, ∀ C ∈ Y.powerset,
-      (if ∑ a ∈ M, g a + ∑ a ∈ C, g' a = 2 then F #M #C else 0) =
-        (if ∑ a ∈ M, g a = 2 then (if ∑ a ∈ C, g' a = 0 then F #M #C else 0) else 0) +
-        (if ∑ a ∈ M, g a = 1 then (if ∑ a ∈ C, g' a = 1 then F #M #C else 0) else 0) +
-        (if ∑ a ∈ M, g a = 0 then (if ∑ a ∈ C, g' a = 2 then F #M #C else 0) else 0) :=
+      (if ∑ a ∈ M, g a + ∑ a ∈ C, g' a = 2 then F M C else 0) =
+        (if ∑ a ∈ M, g a = 2 then (if ∑ a ∈ C, g' a = 0 then F M C else 0) else 0) +
+        (if ∑ a ∈ M, g a = 1 then (if ∑ a ∈ C, g' a = 1 then F M C else 0) else 0) +
+        (if ∑ a ∈ M, g a = 0 then (if ∑ a ∈ C, g' a = 2 then F M C else 0) else 0) :=
     fun M hM C hC => by
       have := card_le_sum_of_subset hX (mem_powerset.mp hM)
       have := card_le_sum_of_subset hY (mem_powerset.mp hC)
@@ -567,10 +565,10 @@ theorem sum_powerset_sum_powerset_ite_eq_two (hX : ∀ a ∈ X, 0 < g a)
   simp only [sum_add_distrib, sum_ite_irrel, sum_const_zero]
   simp_rw [sum_powerset_ite_sum_eq_zero hY, sum_powerset_ite_sum_eq_one hY,
     sum_powerset_ite_sum_eq_two hY]
-  rw [sum_powerset_ite_sum_eq_two hX (fun i => F i 0),
-    sum_powerset_ite_sum_eq_one hX (fun i => #{a ∈ Y | g' a = 1} • F i 1),
-    sum_powerset_ite_sum_eq_zero hX
-      (fun i => #{a ∈ Y | g' a = 2} • F i 1 + (#{a ∈ Y | g' a = 1}).choose 2 • F i 2)]
+  rw [sum_powerset_ite_sum_eq_two hX (fun M => F M ∅),
+    sum_powerset_ite_sum_eq_one hX (fun M => ∑ b ∈ Y with g' b = 1, F M {b}),
+    sum_powerset_ite_sum_eq_zero hX (fun M =>
+      ∑ b ∈ Y with g' b = 2, F M {b} + ∑ C ∈ (Y.filter (g' · = 1)).powersetCard 2, F M C)]
 
 end SmallSum
 
