@@ -26,10 +26,10 @@ representation `V` of `G`, the space `L ⊗[E] V` carries the `σ`-semilinear ma
 maximal unramified extension of a `p`-adic field and `σ` its Frobenius, this is the isocrystal of
 `V` attached to `b`.
 
-Let `K` be a ring mapping to the elements of `L` fixed by `σ ^ r`, for instance the unramified
-extension `ℚ_{p^r}` inside the completion of `ℚ_p^{ur}`. This file identifies the decent fibre
-`ω_r(L ⊗ V)` (`LinearMap.decentFiber`), the `K`-span of the vectors `x` with
-`(b σ) ^ r x = π ^ c • x`, with the `K`-structure `K ⊗[E] V` of `L ⊗[E] V`.
+Let `K` be a ring with a map to `L` whose image contains the elements of `L` fixed by `σ ^ r`, for
+instance the unramified extension `ℚ_{p^r}` inside the completion of `ℚ_p^{ur}`. This file
+identifies the decent fibre `ω_r(L ⊗ V)` (`LinearMap.decentFiber`), the `K`-span of the vectors `x`
+with `(b σ) ^ r x = π ^ c • x`, with the `K`-structure `K ⊗[E] V` of `L ⊗[E] V`.
 
 * Every vector `1 ⊗ v` lies in the decent fibre. Indeed `1 ⊗ v` is the sum of its components of
   the weights `n` of `l`, which are fixed by `σ ^ r` because `σ ^ r` fixes `l`, and on such a
@@ -63,8 +63,8 @@ representations of `G` become points of `G` over `ℚ_{p^r}`-algebras.
   lattice, the `K`-span of the vectors `1 ⊗ v`.
 * `TauCeti.IsDecentPoint.decentFiberBasis`: for a basis `e` of `V` and `K → L` injective, the
   `K`-basis `1 ⊗ e i` of the decent fibre.
-* `TauCeti.IsDecentPoint.finrank_decentFiber`: for `K → L` injective, the decent fibre has
-  `K`-dimension `dim_E V`.
+* `TauCeti.IsDecentPoint.finrank_decentFiber`: for `V` free and `K → L` injective, the decent
+  fibre has `K`-dimension `dim_E V`.
 * `TauCeti.IsDecentPoint.decentFiberEquiv`: for `V` flat and `K → L` injective, the decent
   identification `K ⊗[E] V ≃ ω_r(L ⊗ V)`; `TauCeti.IsDecentPoint.coe_decentFiberEquiv_tmul` and
   `TauCeti.IsDecentPoint.decentFiberEquiv_symm_one_tmul` compute it and its inverse.
