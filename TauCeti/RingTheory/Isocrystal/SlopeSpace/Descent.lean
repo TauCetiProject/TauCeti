@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.Basis.RangeSpan
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ZPow
 
@@ -25,6 +27,15 @@ field, `σ` is its Frobenius, `π` is a uniformizer, and `K` is the maximal unra
 the period `r` is allowed to depend on the vector. For a fixed period, see
 `LinearMap.decentFiber`.
 
+The second part of the file starts from a semilinear map over the smaller field. Let `Φ₀` be a
+semilinear endomorphism of a vector space `V₀` over a field `K` whose slope spaces span `V₀`, and
+let `Φ` be its extension to `V = L ⊗[K] V₀`. If the elements of `L` which are periodic under `σ`
+come from `K`, then all vectors `x` of `V` with `Φ ^ r x = π ^ c • x` lie in `V₀`, and the linear
+maps over `L` which commute with two such extensions are defined over `K`. For instance `K` and `L`
+are the fraction fields of the Witt vectors of two algebraically closed fields. In this case the
+result says that homomorphisms of isocrystals do not change under extensions of algebraically
+closed fields.
+
 ## Main results
 
 * `LinearMap.mem_span_range_of_iterate_eq`: for a basis `e` of `V` that consists of vectors with
@@ -32,6 +43,10 @@ the period `r` is allowed to depend on the vector. For a fixed period, see
 * `LinearMap.isBaseChange_span_setOf_iterate_eq`: `L ⊗[K] V₀ ≃ V`.
 * `LinearMap.mul_mem_span_setOf_iterate_eq`: if `V` is an algebra and `Φ` is multiplicative, then
   `V₀` is closed under multiplication.
+* `LinearMap.mem_range_of_iterate_eq`: vectors `x` of `L ⊗[K] V₀` with `Φ ^ r x = π ^ c • x` lie
+  in `V₀`.
+* `LinearMap.apply_mem_range_of_semiconj`: linear maps which commute with the semilinear maps are
+  defined over `K`.
 
 ## References
 
@@ -92,12 +107,10 @@ theorem isBaseChange_span_setOf_iterate_eq (hσπ : σ π = π) (hv : ∀ x, v (
     (h : ⨆ q, Φ.slopeSpace π q = ⊤) :
     IsBaseChange L (Submodule.span K
       {x | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] x = π ^ c • x}).subtype := by
-  let := Module.addCommMonoidToAddCommGroup L (M := V)
-  rw [iSup_slopeSpace] at h
   let S : Set V := {x | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] x = π ^ c • x}
-  obtain ⟨t, hts, hspan, hli⟩ := exists_linearIndependent L S
-  let e : Basis t L V := .mk hli (by rw [Subtype.range_coe, hspan, h])
-  have he (i : t) : e i ∈ S := by simpa [e] using hts i.property
+  let := Module.addCommMonoidToAddCommGroup L (M := V)
+  obtain ⟨e, he⟩ := exists_basis_iterate_eq_of_iSup_slopeSpace_eq_top
+    (Module.Free.chooseBasis L V) h
   have hS : Submodule.span K S = Submodule.span K (Set.range e) :=
     le_antisymm (Submodule.span_le.2 fun x ⟨r, c, hr, hx⟩ ↦
       mem_span_range_of_iterate_eq hσπ hv hπ hvπ hK e he hr hx)
@@ -125,5 +138,59 @@ theorem mul_mem_span_setOf_iterate_eq {A K : Type*} [Semiring A] [Algebra L A] [
   have hiter := iterate_map_mul (⟨Φ, hmul⟩ : A →ₙ* A) (r * s) x y
   exact hiter.trans <| (congrArg₂ (· * ·) (iterate_mul_apply_eq_zpow_smul hσπ hx s) hy').trans <| by
     rw [smul_mul_smul_comm, zpow_add₀ hπ]
+
+section Extension
+
+variable {K V₀ : Type*} [Field K] [Algebra K L] [AddCommMonoid V₀] [Module K V₀] [Module K V]
+  [IsScalarTower K L V] {σ₀ : K →+* K} {Φ₀ : V₀ →ₛₗ[σ₀] V₀} {π₀ : K} {j : V₀ →ₗ[K] V}
+
+/-- Let `Φ` extend `Φ₀` along `j`. If `Φ₀ ^ r x = π₀ ^ c • x`, then `Φ ^ r` multiplies `j x` by the
+image of `π₀ ^ c`. -/
+theorem iterate_apply_eq_of_semiconj (hj : Function.Semiconj j Φ₀ Φ) {r : ℕ} {c : ℤ} {x : V₀}
+    (hx : Φ₀^[r] x = π₀ ^ c • x) : Φ^[r] (j x) = algebraMap K L π₀ ^ c • j x := by
+  rw [← hj.iterate_right r x, hx, map_smul, ← map_zpow₀, algebraMap_smul]
+
+/-- **Vectors of a single slope do not change under extension of scalars.** Let the slope spaces of
+the semilinear endomorphism `Φ₀` of the `K`-vector space `V₀` span `V₀`, and let `Φ` extend `Φ₀` to
+`V = L ⊗[K] V₀`. Suppose that `σ` fixes `π₀`, that it preserves a valuation `v` with `v π₀` neither
+`0` nor `1`, and that every element of `L` that is periodic under `σ` comes from `K`. Then every
+vector `x` of `V` with `Φ ^ r x = π₀ ^ c • x` for some `r > 0` and `c ∈ ℤ` lies in `V₀`. -/
+theorem mem_range_of_iterate_eq (hσπ : σ (algebraMap K L π₀) = algebraMap K L π₀)
+    (hv : ∀ x, v (σ x) = v x) (hπ : π₀ ≠ 0) (hvπ : v (algebraMap K L π₀) ≠ 1)
+    (hK : Function.periodicPts σ ⊆ Set.range (algebraMap K L)) (hb : IsBaseChange L j)
+    (hj : Function.Semiconj j Φ₀ Φ) (h : ⨆ q, Φ₀.slopeSpace π₀ q = ⊤) {r : ℕ} {c : ℤ} {x : V}
+    (hr : 0 < r) (hx : Φ^[r] x = algebraMap K L π₀ ^ c • x) : x ∈ range j := by
+  let := Module.addCommMonoidToAddCommGroup K (M := V₀)
+  obtain ⟨e, he⟩ := exists_basis_iterate_eq_of_iSup_slopeSpace_eq_top
+    (Module.Free.chooseBasis K V₀) h
+  refine Submodule.span_le.2 ?_ <| mem_span_range_of_iterate_eq hσπ hv
+    ((map_ne_zero _).2 hπ) hvπ hK (hb.basis e) (fun i ↦ ?_) hr hx
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨e i, (hb.basis_apply e i).symm⟩
+  · obtain ⟨s, a, hs, ha⟩ := he i
+    exact ⟨s, a, hs, by rw [hb.basis_apply, iterate_apply_eq_of_semiconj hj ha]⟩
+
+/-- **Homomorphisms do not change under extension of scalars.** Let the slope spaces of the
+semilinear endomorphisms `Φ₀` of `V₀` and `Ψ₀` of `W₀` over `K` span, and let `Φ` and `Ψ` extend
+them to `V` and to `W = L ⊗[K] W₀`. Suppose that `σ` fixes `π₀`, that it preserves a valuation `v`
+with `v π₀` neither `0` nor `1`, and that every element of `L` that is periodic under `σ` comes from
+`K`. Then every `L`-linear map `f : V → W` with `f ∘ Φ = Ψ ∘ f` maps `V₀` into `W₀`. -/
+theorem apply_mem_range_of_semiconj {W W₀ : Type*} [AddCommMonoid W] [Module L W] [Module K W]
+    [IsScalarTower K L W] [AddCommMonoid W₀] [Module K W₀] {Ψ : W →ₛₗ[σ] W} {Ψ₀ : W₀ →ₛₗ[σ₀] W₀}
+    {i : W₀ →ₗ[K] W} (hσπ : σ (algebraMap K L π₀) = algebraMap K L π₀)
+    (hv : ∀ x, v (σ x) = v x) (hπ : π₀ ≠ 0) (hvπ : v (algebraMap K L π₀) ≠ 1)
+    (hK : Function.periodicPts σ ⊆ Set.range (algebraMap K L)) (hj : Function.Semiconj j Φ₀ Φ)
+    (h : ⨆ q, Φ₀.slopeSpace π₀ q = ⊤) (hb : IsBaseChange L i) (hi : Function.Semiconj i Ψ₀ Ψ)
+    (h' : ⨆ q, Ψ₀.slopeSpace π₀ q = ⊤) {f : V →ₗ[L] W} (hf : Function.Semiconj f Φ Ψ) (x : V₀) :
+    f (j x) ∈ range i := by
+  suffices hle : ⊤ ≤ (range i).comap (f.restrictScalars K ∘ₗ j) from
+    hle (Submodule.mem_top (x := x))
+  rw [← h, iSup_slopeSpace, Submodule.span_le]
+  rintro y ⟨r, c, hr, hy⟩
+  refine mem_range_of_iterate_eq hσπ hv hπ hvπ hK hb hi h' hr (c := c) ?_
+  rw [comp_apply, coe_restrictScalars, ← hf.iterate_right r, iterate_apply_eq_of_semiconj hj hy,
+    map_smul]
+
+end Extension
 
 end LinearMap

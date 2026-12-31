@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
-# Commutation with a universal diagonal matrix
+# Constant matrices and universal diagonal matrices
 
 Comparing monomial coefficients detects the off-diagonal entries of a matrix commuting with
 a diagonalizable group, without requiring an infinite field or reduced coefficients.
 The diagonal entries are universal characters in a monoid algebra, rather than scalar
-values of those characters at a single point.
+values of those characters at a single point. In the same way, a constant matrix with nonzero
+determinant which carries one such diagonal matrix to another one permutes the characters.
 
 The coefficient argument follows
 `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Centralizer`.
@@ -42,5 +45,24 @@ theorem apply_eq_zero_of_commute_diagonal_monomial
   have hc := congrArg
     (LinearMap.tensorComponent (R := R) (M := A) (TauCeti.Comodule.monoidCoeff R X (χ i))) he
   simpa [MonoidAlgebra.coeff_single, hij] using hc.symm
+
+/-- If a constant matrix `M` with nonzero determinant intertwines two diagonal matrices whose
+entries are monomial characters, then the two families of characters agree up to a permutation. -/
+theorem exists_perm_of_map_mul_diagonal_monomial_eq {A X ι : Type*} [CommRing A] [Monoid X]
+    [Fintype ι] [DecidableEq ι] {M : Matrix ι ι A} (hM : M.det ≠ 0) {χ ψ : ι → X}
+    (h : M.map (algebraMap A (MonoidAlgebra A X)) *
+        diagonal (fun i ↦ MonoidAlgebra.single (χ i) 1) =
+      diagonal (fun i ↦ MonoidAlgebra.single (ψ i) 1) *
+        M.map (algebraMap A (MonoidAlgebra A X))) :
+    ∃ σ : Equiv.Perm ι, ∀ i, ψ (σ i) = χ i := by
+  -- Some permutation picks a nonzero entry of `M` in every column, and a nonzero entry at `(i, j)`
+  -- forces `ψ i = χ j`: compare the entries of the two products.
+  obtain ⟨σ, hσ⟩ := exists_perm_forall_ne_zero_of_det_ne_zero hM
+  refine ⟨σ, fun j ↦ ?_⟩
+  have he := congrArg (fun N : Matrix ι ι (MonoidAlgebra A X) ↦ N (σ j) j) h
+  simp only [mul_diagonal, diagonal_mul, map_apply, MonoidAlgebra.coe_algebraMap,
+    Function.comp_apply, Algebra.algebraMap_self, RingHom.id_apply,
+    MonoidAlgebra.single_mul_single, one_mul, mul_one] at he
+  exact (MonoidAlgebra.single_left_injective (hσ j) he).symm
 
 end Matrix

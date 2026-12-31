@@ -29,6 +29,8 @@ form with the matrix special orthogonal group in the same coordinates.
   characterizes the resulting subgroup of the general linear group in matrix coordinates.
 * `Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq`: in dimension at least two, a special
   orthogonal matrix carries any vector to any other vector of the same length.
+* `Matrix.orbit_specialOrthogonalGroup`: in dimension at least two, the orbits of the special
+  orthogonal group are the spheres about the origin.
 * `TauCeti.Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`: in dimension
   at least two, every vector is reversed by a special orthogonal involution.
 -/
@@ -152,6 +154,22 @@ theorem Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq {ι : Type*} [Fintype
   rw [← Matrix.mulVecLin_apply, ← Matrix.toLin'_apply',
     ← TauCeti.QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply,
     MulEquiv.apply_symm_apply, hg]
+
+/-- **The orbits of the special orthogonal group are the spheres about the origin**: in dimension at
+least two, the orbit of `x` is the set of the `y` with `y ⬝ᵥ y = x ⬝ᵥ x`. For `x = 0` it is the
+origin. -/
+theorem Matrix.orbit_specialOrthogonalGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hι : 2 ≤ Fintype.card ι) (x : ι → ℝ) :
+    MulAction.orbit (Matrix.specialOrthogonalGroup ι ℝ) x = {y | y ⬝ᵥ y = x ⬝ᵥ x} := by
+  ext y
+  rw [MulAction.mem_orbit_iff, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨g, rfl⟩
+    rw [Submonoid.smul_def, smul_eq_mulVec]
+    exact mem_orthogonalGroup_iff_dotProduct_mulVec.1 g.property.1 x x
+  · intro h
+    obtain ⟨A, hA, hAx⟩ := exists_mem_specialOrthogonalGroup_mulVec_eq hι h.symm
+    exact ⟨⟨A, hA⟩, by rw [Submonoid.smul_def, smul_eq_mulVec, hAx]⟩
 
 /-- **Every vector is reversed by a special orthogonal involution**: in dimension at least two, for
 every real vector `x` there is a special orthogonal matrix `g` with `g² = 1` and `g x = -x`. The

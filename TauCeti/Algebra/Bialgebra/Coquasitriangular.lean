@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing
 
 import TauCeti.Algebra.Coalgebra.Basic
