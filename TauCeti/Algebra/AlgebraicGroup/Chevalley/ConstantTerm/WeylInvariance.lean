@@ -8,14 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ConstantTerm.OrbitalSum
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Weyl
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
-import TauCeti.Algebra.Polynomial.Roots
-import TauCeti.Data.Matrix.DotProduct
-import TauCeti.GroupTheory.DoubleCoset.Orbits
-import TauCeti.GroupTheory.GroupAction.Orbit.Normalizer
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.UnipotentOrbit
 import TauCeti.GroupTheory.GroupAction.Orbit.OrbitalSum
+import TauCeti.LinearAlgebra.Basis.DiagonalTorus.RegularPoint
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.Card
 
@@ -44,13 +40,12 @@ value `1` at `s`.
   orbit of `T(O)`, and `sᵢ` has a representative in `𝒢(O)` that normalizes `T(K)`.
 
 The constant term depends only on `s` modulo the units of `O`, and `s` can be changed by units such
-that no root takes the value `1`.
+that no root takes the value `1`. The proof follows the one for `GL_m` in
+`HeckeRing.GLn.tsum_kernel_self_diagonal_comp_perm` and
+`HeckeRing.GLn.prod_ennAbs_mul_tsum_kernel_comp_perm`.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.exists_torusPoints_smul_mem_orbit` and
-  `TauCeti.DynkinType.ChevalleyDatum.torusPoints_smul_mem_orbit_iff`: the Iwasawa decomposition and
-  the uniqueness of its torus part, in terms of the orbits of `T(K)` and `U` on `𝒢(K) ⧸ 𝒢(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.tsum_kernel_self_torusPoints_eq_of_conj`: the orbital sum is
   invariant under the Weyl group.
 * `TauCeti.DynkinType.ChevalleyDatum.rpow_mul_tsum_kernel_eq_of_conj`: the twisted Weyl invariance
@@ -75,35 +70,6 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
 local notation "Φ⁺" => posRootsFinset (DynkinType.rationalRootSystem t ht) (t.rationalBase ht)
 
-/-! ### Regular torus parameters -/
-
-/-- A torus parameter can be multiplied by a family of units of a subring such that no root takes
-the value `1`, if the subring has infinitely many units. -/
-private theorem exists_forall_torusCharacter_mul_ne_one {R K : Type*} [CommRing R] [Infinite Rˣ]
-    [Field K] {f : R →+* K} (hf : Function.Injective f) (s : Fin t.rank → Kˣ) :
-    ∃ r : Fin t.rank → Rˣ, ∀ γ,
-      torusCharacter (s * fun i ↦ Units.map f.toMonoidHom (r i)) (D.coordinateRoot γ) ≠ 1 := by
-  classical
-  -- an integral cocharacter that is nonzero on every root
-  obtain ⟨h, hh⟩ := (Finset.univ.image D.coordinateRoot).exists_forall_dotProduct_ne_zero
-    (by simp)
-  have hinj := Units.map_injective (f := f.toMonoidHom) hf
-  have hfin (n : ℤ) (hn : n ≠ 0) (c : Kˣ) :
-      {v : Rˣ | Units.map f.toMonoidHom v ^ n = c}.Finite := by
-    have hpow (k : ℕ) (hk : 0 < k) (c : Kˣ) : {v : Rˣ | Units.map f.toMonoidHom v ^ k = c}.Finite :=
-      (((Set.finite_singleton (c : K)).preimage_pow hk).preimage
-        (Units.val_injective.comp hinj).injOn).subset fun v hv ↦ by
-          simpa using congrArg Units.val hv
-    obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg
-    · simpa only [zpow_natCast] using hpow k (by omega) c
-    · simpa only [zpow_neg, zpow_natCast, inv_eq_iff_eq_inv] using hpow k (by omega) c⁻¹
-  obtain ⟨v, hv⟩ := (Set.finite_iUnion fun γ ↦ hfin _ (hh _ (by simp : D.coordinateRoot γ ∈ _))
-    (torusCharacter s (D.coordinateRoot γ))⁻¹).infinite_compl.nonempty
-  refine ⟨fun i ↦ v ^ h i, fun γ hγ ↦ hv (Set.mem_iUnion.mpr ⟨γ, ?_⟩)⟩
-  simp only [map_zpow] at hγ
-  rw [torusCharacter_mul, torusCharacter_zpow, ← dotProduct, mul_comm, mul_eq_one_iff_eq_inv] at hγ
-  exact hγ
-
 variable {K : Type*} [Field K] {O : ValuationSubring K}
 
 local notation "G₀" =>
@@ -111,40 +77,6 @@ local notation "G₀" =>
     (D.pointsPresentation K) (algebraMap O K))
 
 local notation "x₀" => (QuotientGroup.mk (1 : D.points K) : D.points K ⧸ G₀)
-
-/-! ### The Iwasawa decomposition in terms of orbits -/
-
-/-- **The Iwasawa decomposition in terms of orbits.** The orbit of the base point of `𝒢(K) ⧸ 𝒢(O)`
-under `U(K)` meets every orbit of `T(K)`. -/
-theorem exists_torusPoints_smul_mem_orbit (x : D.points K ⧸ G₀) :
-    ∃ s, D.torusPoints K s • x ∈ orbit (D.positivePoints K) x₀ := by
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  obtain ⟨b, hb, k, -, rfl⟩ := D.exists_mem_borelSubgroup_mul_map_eq O g
-  obtain ⟨u, hu, s, rfl⟩ := (D.mem_borelSubgroup_iff K).mp hb
-  refine ⟨s⁻¹, mem_orbit_iff.mpr ⟨⟨(D.torusPoints K s)⁻¹ * u * D.torusPoints K s,
-    (Subgroup.mem_normalizer_iff''.mp (D.range_torusPoints_le_normalizer_positivePoints K
-      ⟨s, rfl⟩) u).mp hu⟩, ?_⟩⟩
-  rw [QuotientGroup.mk_mul_of_mem (s := G₀) _ (MonoidHom.mem_range.mpr ⟨k, rfl⟩), Subgroup.mk_smul,
-    MulAction.Quotient.smul_mk, MulAction.Quotient.smul_mk, smul_eq_mul, smul_eq_mul, mul_one,
-    map_inv, mul_assoc]
-
-/-- An element of `T(K)` maps a point of the orbit of the base point of `𝒢(K) ⧸ 𝒢(O)` under `U(K)`
-into this orbit exactly when it is integral. So this orbit meets each orbit of `T(K)` in an orbit of
-the integral points of `T(K)`. -/
-theorem torusPoints_smul_mem_orbit_iff {x : D.points K ⧸ G₀}
-    (hx : x ∈ orbit (D.positivePoints K) x₀) (s : Fin t.rank → Kˣ) :
-    D.torusPoints K s • x ∈ orbit (D.positivePoints K) x₀ ↔ D.torusPoints K s ∈ G₀ := by
-  obtain ⟨u, rfl⟩ := mem_orbit_iff.mp hx
-  rw [← orbit_smul u x₀, smul_smul_mem_orbit_iff
-    (D.range_torusPoints_le_normalizer_positivePoints K ⟨s, rfl⟩), MulAction.Quotient.smul_mk,
-    smul_eq_mul, mul_one, ← mem_doubleCoset_iff_mk_mem_orbit, DoubleCoset.mem_doubleCoset]
-  constructor
-  · rintro ⟨v, hv, _, ⟨k, rfl⟩, h⟩
-    obtain ⟨r, rfl⟩ := (D.exists_mul_torusPoints_mul_map_eq_iff (s := 1) (s' := s)
-      (FaithfulSMul.algebraMap_injective O K)).mp ⟨v, hv, k, by rw [map_one, h]⟩
-    rw [one_mul]
-    exact ⟨D.torusPoints O r, D.map_torusPoints _ r⟩
-  · exact fun hs ↦ ⟨1, one_mem _, _, hs, by group⟩
 
 /-! ### The orbital sum -/
 
@@ -208,7 +140,11 @@ private theorem rpow_mul_tsum_kernel_simpleReflection_of_forall_ne_one
       (∏ γ ∈ Φ⁺, ennAbs O K (torusCharacter s (D.coordinateRoot γ))) ^ (1 / 2 : ℝ) *
         ∑' x : orbit (D.positivePoints K) x₀,
           κ x₀ (D.torusPoints K s • (x : D.points K ⧸ G₀)) := by
-  have hsum {s : Fin t.rank → Kˣ} (hs : ∀ γ, torusCharacter s (D.coordinateRoot γ) ≠ 1) := by
+  have hsum {s : Fin t.rank → Kˣ} (hs : ∀ γ, torusCharacter s (D.coordinateRoot γ) ≠ 1) :
+      ∑' x : orbit (D.positivePoints K) x₀, κ x₀ (D.torusPoints K s • (x : D.points K ⧸ G₀)) =
+        (∏ γ ∈ Φ⁺, ennAbs O K (1 - ((torusCharacter s (D.coordinateRoot γ))⁻¹ : Kˣ))) *
+          ∑' x : orbit (D.positivePoints K) x₀,
+            κ x (D.torusPoints K s • (x : D.points K ⧸ G₀)) := by
     simpa only [mul_one] using D.tsum_kernel_positivePoints (O := O) (fun g _ ↦ hκ g)
       (fun γ _ ↦ hs γ) (one_mem _)
   have hs' (γ : Fin t.numRoots) :
@@ -261,8 +197,8 @@ theorem rpow_mul_tsum_kernel_eq_of_conj {κ : (D.points K ⧸ G₀) → (D.point
       ∑' x : orbit (D.positivePoints K) x₀, κ x₀ (D.torusPoints K s • (x : D.points K ⧸ G₀)))
     (fun i s ↦ ?_) hn h
   -- multiplying `s` by units of `O` does not change either side
-  obtain ⟨r, hr⟩ := D.exists_forall_torusCharacter_mul_ne_one hinj s
-  rw [RingHom.toMonoidHom_eq_coe] at hr
+  obtain ⟨r, hr⟩ := exists_forall_torusCharacter_mul_ne_one
+    (Units.map_injective (f := (algebraMap O K : O →* K)) hinj) D.coordinateRoot_ne_zero s
   set r' : Fin t.rank → Kˣ := fun j ↦ Units.map (algebraMap O K : O →* K) (r j)
   have hr₀ : D.torusPoints K r' ∈ G₀ := ⟨D.torusPoints O r, D.map_torusPoints _ r⟩
   have hw₀ : D.weylElement (t.simpleIndex ht i) K 1 ∈ G₀ :=

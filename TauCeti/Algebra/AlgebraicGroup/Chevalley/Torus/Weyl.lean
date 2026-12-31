@@ -83,7 +83,7 @@ theorem torusCharacter_simpleReflectionTorusParameter (s : Fin t.rank → Aˣ)
     weightChar_apply, torusCharacter_simpleCorootParameter]
 
 /-- A simple reflection inverts its own root character. -/
-@[simp]
+@[simp high]
 theorem torusCharacter_simpleReflectionTorusParameter_simpleRoot (s : Fin t.rank → Aˣ) :
     torusCharacter (D.simpleReflectionTorusParameter i A s)
         (D.coordinateRoot (t.simpleIndex ht i)) =
@@ -251,6 +251,7 @@ theorem simpleReflectionCharacterMap_injective (i : Fin t.rank) :
 
 /-- The value of the root `γ` at the image of a torus parameter under a simple reflection is the
 value of the reflected root at the parameter. -/
+@[simp]
 theorem torusCharacter_simpleReflectionTorusParameter_coordinateRoot (i : Fin t.rank)
     {A : Type v} [CommRing A] (s : Fin t.rank → Aˣ) (γ : Fin t.numRoots) :
     torusCharacter (D.simpleReflectionTorusParameter i A s) (D.coordinateRoot γ) =
