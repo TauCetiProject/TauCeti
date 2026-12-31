@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Ext
-import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 
 /-!
 # Detecting standard flags on upper sets
@@ -43,17 +43,8 @@ theorem hasFiniteFlag_standardObjects_of_hom_eq_zero
     (he : ∀ i ∈ s, ∀ j ∉ s, ∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1,
       x = 0)
     (hh : ∀ j ∉ s, ∀ f : M ⟶ standardQuotient P j, f = 0) :
-    E.hasFiniteFlag (standardObjects P s) M := by
-  rw [standardObjects_univ_eq_sup_compl P s] at hM
-  refine hM.of_leftOrthogonal ?_ ?_
-  · intro Y f hY
-    obtain ⟨j, hj, ⟨e⟩⟩ := (standardObjects_iff _).mp hY
-    exact (comp_eq_zero_iff_of_mono e.hom).mp (hh j hj _)
-  · intro S hS h₃ Y hY f
-    obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff _).mp h₃
-    obtain ⟨j, hj, ⟨d⟩⟩ := (standardObjects_iff _).mp hY
-    refine (E.shortExact_of_conflation hS).exists_f_comp_eq_of_ext_eq_zero ?_ f
-    exact fun x ↦ (extAddEquivOfIso e d 1).map_eq_zero_iff.mp (he i hi j hj _)
+    E.hasFiniteFlag (standardObjects P s) M :=
+  hM.restrict_of_hom_eq_zero he hh
 
 /-- Suppose first extensions across the cut vanish and the presenters of nonzero
 standards in `s` are projective. Then the standards in `s` generate exactly the
