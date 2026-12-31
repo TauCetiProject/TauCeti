@@ -158,13 +158,20 @@ theorem extDerivAlong_sub (P : V →L[𝕜] E) (hω : DifferentiableAt 𝕜 ω x
   rw [sub_eq_add_neg, extDerivAlong_add P hω hη.neg, extDerivAlong_neg, Pi.neg_apply,
     sub_eq_add_neg]
 
-theorem extDerivAlong_fun_const_smul (P : V →L[𝕜] E) (c : 𝕜) (ω : E → V [⋀^Fin n]→L[𝕜] F) (x : E) :
+/-- The exterior derivative along a linear map commutes with multiplication by a scalar from a
+division semiring acting on the coefficients compatibly with `𝕜`, for instance by a complex number
+on complex-valued forms over `ℝ`. No differentiability is needed. -/
+theorem extDerivAlong_fun_const_smul {R : Type*} [DivisionSemiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] (P : V →L[𝕜] E) (c : R)
+    (ω : E → V [⋀^Fin n]→L[𝕜] F) (x : E) :
     extDerivAlong P (fun y ↦ c • ω y) x = c • extDerivAlong P ω x := by
   have h : fderiv 𝕜 (fun y ↦ c • ω y) x = c • fderiv 𝕜 ω x :=
     congrFun (fderiv_const_smul_field c) x
   rw [extDerivAlong, h, ContinuousLinearMap.smul_comp, alternatizeUncurryFin_smul, extDerivAlong]
 
-theorem extDerivAlong_const_smul (P : V →L[𝕜] E) (c : 𝕜) (ω : E → V [⋀^Fin n]→L[𝕜] F) (x : E) :
+theorem extDerivAlong_const_smul {R : Type*} [DivisionSemiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] (P : V →L[𝕜] E) (c : R)
+    (ω : E → V [⋀^Fin n]→L[𝕜] F) (x : E) :
     extDerivAlong P (c • ω) x = c • extDerivAlong P ω x :=
   extDerivAlong_fun_const_smul P c ω x
 

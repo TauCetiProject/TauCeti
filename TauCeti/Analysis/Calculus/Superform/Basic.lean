@@ -182,10 +182,14 @@ theorem sum {κ : Type*} {s : Finset κ} {α : κ → E → (E × E) [⋀^Fin n]
   ⟨.sum fun i hi ↦ (hα i hi).contDiffOn, fun x hx ↦
     Submodule.sum_mem _ fun i hi ↦ (hα i hi).mem_bidegree x hx⟩
 
-/-- The product of a superform with a smooth function is a superform of the same bidegree. -/
-theorem smul {f : E → 𝕜} (hα : IsSuperformOn p q α U) (hf : ContDiffOn 𝕜 ∞ f U) :
+/-- The product of a superform with a smooth function is a superform of the same bidegree. The
+function may take values in any normed field `𝕜'` acting on the coefficients compatibly with
+`𝕜`. -/
+theorem smul {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F]
+    [IsScalarTower 𝕜 𝕜' F] {f : E → 𝕜'} (hα : IsSuperformOn p q α U) (hf : ContDiffOn 𝕜 ∞ f U) :
     IsSuperformOn p q (fun x ↦ f x • α x) U :=
-  ⟨hf.smul hα.contDiffOn, fun x hx ↦ Submodule.smul_mem _ _ (hα.mem_bidegree x hx)⟩
+  ⟨hf.smul hα.contDiffOn, fun x hx ↦ mem_bidegree_iff.2 fun s v w h ↦ by
+    rw [smul_apply, mem_bidegree_iff.1 (hα.mem_bidegree x hx) s v w h, smul_zero]⟩
 
 end IsSuperformOn
 
@@ -305,14 +309,17 @@ theorem superformPullback_sub (f : E' →ᴬ[𝕜] E) (α β : E → (E × E) [�
   simp
 
 @[simp]
-theorem superformPullback_const_smul (f : E' →ᴬ[𝕜] E) (c : 𝕜) (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
+theorem superformPullback_const_smul {S : Type*} [Monoid S] [DistribMulAction S F]
+    [SMulCommClass 𝕜 S F] [ContinuousConstSMul S F] (f : E' →ᴬ[𝕜] E) (c : S)
+    (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
     f.superformPullback (c • α) = c • f.superformPullback α := by
   ext x v
   simp
 
 /-- The pullback of the product of a superform with a function `g` is the product of the pullback
 with `g ∘ f`. -/
-theorem superformPullback_fun_smul (f : E' →ᴬ[𝕜] E) (g : E → 𝕜)
+theorem superformPullback_fun_smul {S : Type*} [Monoid S] [DistribMulAction S F]
+    [SMulCommClass 𝕜 S F] [ContinuousConstSMul S F] (f : E' →ᴬ[𝕜] E) (g : E → S)
     (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) :
     f.superformPullback (fun y ↦ g y • α y) = fun x ↦ g (f x) • f.superformPullback α x := by
   ext x v

@@ -118,7 +118,8 @@ theorem superformIntegral_zero :
   simp [superformIntegral_def]
 
 @[simp]
-theorem superformIntegral_smul (c : ℝ) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
+theorem superformIntegral_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F]
+    [NormSMulClass 𝕜 F] [SMulCommClass ℝ 𝕜 F] (c : 𝕜) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
     b.superformIntegral h (c • α) = c • b.superformIntegral h α := by
   simp [superformIntegral_def, integral_smul]
 

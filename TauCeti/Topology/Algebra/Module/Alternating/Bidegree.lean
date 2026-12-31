@@ -26,7 +26,8 @@ This file defines the submodule
 uniquely the sum of its components of bidegree `(p, n - p)`.
 
 Forms of bidegree `(p, q)` scale by `s ^ p * t ^ q` under `(x, y) ↦ (s • x, t • y)`. Over an
-infinite field this characterizes them.
+infinite commutative ring without zero divisors, for instance an infinite field, and for values in a
+torsion-free module, this characterizes them.
 
 ## Main definitions
 
@@ -303,26 +304,27 @@ end Semiring
 
 section Scaling
 
-variable {𝕜 E₁ E₂ F ι : Type*} [Field 𝕜] [Infinite 𝕜]
-  [AddCommGroup E₁] [Module 𝕜 E₁] [TopologicalSpace E₁] [ContinuousConstSMul 𝕜 E₁]
-  [AddCommGroup E₂] [Module 𝕜 E₂] [TopologicalSpace E₂] [ContinuousConstSMul 𝕜 E₂]
-  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F] [ContinuousConstSMul 𝕜 F]
-  [Fintype ι] [DecidableEq ι] {p q : ℕ}
+variable {R E₁ E₂ F ι : Type*} [CommRing R] [IsCancelMulZero R] [Infinite R]
+  [AddCommMonoid E₁] [Module R E₁] [TopologicalSpace E₁] [ContinuousConstSMul R E₁]
+  [AddCommMonoid E₂] [Module R E₂] [TopologicalSpace E₂] [ContinuousConstSMul R E₂]
+  [AddCommGroup F] [Module R F] [Module.IsTorsionFree R F] [TopologicalSpace F] [ContinuousAdd F]
+  [ContinuousConstSMul R F] [Fintype ι] [DecidableEq ι] {p q : ℕ}
 
-/-- Over an infinite field, the forms of bidegree `(p, q)` are those multiplied by `s ^ p * t ^ q`
-when the first factor is scaled by `s` and the second by `t`. -/
-theorem mem_bidegree_iff_forall_smul {φ : (E₁ × E₂) [⋀^ι]→L[𝕜] F} :
-    φ ∈ bidegree 𝕜 E₁ E₂ F ι p q ↔ ∀ s t : 𝕜, φ.compContinuousLinearMap
-        ((s • ContinuousLinearMap.id 𝕜 E₁).prodMap (t • ContinuousLinearMap.id 𝕜 E₂)) =
+/-- Over an infinite commutative ring without zero divisors, for instance an infinite field, and for
+values in a torsion-free module, the forms of bidegree `(p, q)` are those multiplied by
+`s ^ p * t ^ q` when the first factor is scaled by `s` and the second by `t`. -/
+theorem mem_bidegree_iff_forall_smul {φ : (E₁ × E₂) [⋀^ι]→L[R] F} :
+    φ ∈ bidegree R E₁ E₂ F ι p q ↔ ∀ s t : R, φ.compContinuousLinearMap
+        ((s • ContinuousLinearMap.id R E₁).prodMap (t • ContinuousLinearMap.id R E₂)) =
       (s ^ p * t ^ q) • φ := by
   refine ⟨compContinuousLinearMap_smul_of_mem_bidegree, fun h u v w hu ↦ ?_⟩
   by_contra h0
-  have key (s t : 𝕜) : s ^ #u * t ^ #uᶜ = s ^ p * t ^ q := by
-    refine smul_left_injective 𝕜 h0 ?_
+  have key (s t : R) : s ^ #u * t ^ #uᶜ = s ^ p * t ^ q := by
+    refine smul_left_injective R h0 ?_
     simp only [← map_piecewise_prod_smul_smul]
     rw [← smul_apply, ← h, compContinuousLinearMap_apply]
     congr 1 with i <;> by_cases hi : i ∈ u <;> simp [hi]
-  have hpow {a b : ℕ} (hab : ∀ s : 𝕜, s ^ a = s ^ b) : a = b := by
+  have hpow {a b : ℕ} (hab : ∀ s : R, s ^ a = s ^ b) : a = b := by
     by_contra hne
     exact Set.infinite_univ ((TauCeti.finite_setOf_pow_eq_pow hne).subset fun s _ ↦ hab s)
   exact hu ⟨hpow fun s ↦ by simpa using key s 1, hpow fun t ↦ by simpa using key 1 t⟩
