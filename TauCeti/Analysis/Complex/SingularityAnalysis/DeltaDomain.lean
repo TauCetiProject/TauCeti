@@ -466,4 +466,16 @@ theorem tendsto_div_nhdsWithin_deltaDomainAt (φ R : ℝ) {ζ : ℂ} (hζ : ζ �
     fun z (hz : z ∈ deltaDomainAt ζ φ R) ↦ mem_deltaDomainAt.1 hz
   rwa [id, div_self hζ] at h
 
+/-- Multiplication by the vertex maps the within-domain filter at `1` to the one at `ζ`. -/
+theorem tendsto_mul_nhdsWithin_deltaDomainAt (φ R : ℝ) (ζ : ℂ) :
+    Tendsto (ζ * ·) (𝓝[deltaDomain φ R] 1) (𝓝[deltaDomainAt ζ φ R] ζ) := by
+  have h := ((continuous_const_mul ζ).continuousWithinAt (x := 1)).tendsto_nhdsWithin
+    (t := deltaDomainAt ζ φ R) fun z (hz : z ∈ deltaDomain φ R) ↦ by
+      rcases eq_or_ne ζ 0 with rfl | hζ
+      · rw [deltaDomainAt_zero (hz.2.2.trans_le (abs_arg_le_pi _))
+          ((norm_nonneg z).trans_lt hz.1)]
+        exact mem_univ _
+      exact (mul_mem_deltaDomainAt_iff hζ).2 hz
+  rwa [mul_one] at h
+
 end TauCeti

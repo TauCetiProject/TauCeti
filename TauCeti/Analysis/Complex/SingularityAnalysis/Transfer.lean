@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
+import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.SingularityAnalysis.Differentiation
@@ -114,10 +115,7 @@ private theorem eventually_norm_iteratedDeriv_le [CompleteSpace E] {α B K φ' :
       ‖iteratedDeriv m f z‖ ≤ (K + 1) * B * (‖1 - z / ζ‖⁻¹ ^ m * U ‖1 - z / ζ‖⁻¹) := by
   have hζ0 : ζ ≠ 0 := norm_ne_zero_iff.1 (by rw [hζ]; exact one_ne_zero)
   have hsub := deltaDomainAt_subset_deltaDomainAt (ζ := ζ) hφφ' (le_refl R)
-  have hlim : Tendsto (ζ * ·) (𝓝[deltaDomain φ R] 1) (𝓝[deltaDomainAt ζ φ R] ζ) := by
-    have h := ((continuous_const_mul ζ).continuousWithinAt (x := 1)).tendsto_nhdsWithin
-      fun z (hz : z ∈ deltaDomain φ R) ↦ (mul_mem_deltaDomainAt_iff hζ0).2 hz
-    rwa [mul_one] at h
+  have hlim := tendsto_mul_nhdsWithin_deltaDomainAt φ R ζ
   have hlim' := tendsto_div_nhdsWithin_deltaDomainAt φ' R hζ0
   have hwan := nhdsWithin_le_nhds (s := deltaDomainAt ζ φ R) hw.eventually_analyticAt
   have h := hlim'.eventually (hK (fun u ↦ (f - w) (ζ * u)) B
@@ -145,47 +143,6 @@ private theorem eventually_norm_iteratedDeriv_le [CompleteSpace E] {α B K φ' :
     _ = _ := by ring
 
 /-! ### The transfer theorem -/
-
-/-- A bound for the coefficients `(n + m)! / n! • a (n + m)` of the `m`-th derivative in the scale
-`x ^ m * U x` gives a bound for `a` in the scale `U`. -/
-private theorem eventually_norm_le_of_descFactorial {α C D : ℝ} {U : ℝ → ℝ} {m : ℕ}
-    (hU : IsRegularlyVarying α U)
-    (hUD : ∀ᶠ x in atTop, ∀ y ∈ Icc (1 / 2 : ℝ) 1, U (x * y) ≤ D * U x)
-    (h : ∀ᶠ n : ℕ in atTop,
-      ‖((n + m).descFactorial m : ℂ) • a (n + m)‖ ≤ C * ((n : ℝ) ^ m * U n / n)) :
-    ∀ᶠ n : ℕ in atTop, ‖a n‖ ≤ C * D * 2 * (U n / n) := by
-  rw [← map_add_atTop_eq_nat m, eventually_map]
-  have hlim := tendsto_natCast_atTop_atTop (R := ℝ).comp (tendsto_add_atTop_nat m)
-  filter_upwards [h, hlim.eventually hUD, hlim.eventually hU.eventually_pos,
-    tendsto_natCast_atTop_atTop.eventually hU.eventually_pos, eventually_ge_atTop (m + 1)]
-    with n hn hnD hU1 hU0 hnm
-  simp only [Function.comp_apply] at hnD hU1
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have hnm' : (m : ℝ) ≤ n := by exact_mod_cast (by omega : m ≤ n)
-  have hN : ((n + m : ℕ) : ℝ) = n + m := by push_cast; rfl
-  have hUn : U n ≤ D * U (n + m : ℕ) := by
-    have h := hnD (n / (n + m)) ⟨(div_le_div_iff₀ two_pos (by positivity)).2 (by linarith),
-      (div_le_one (by positivity)).2 (by linarith [Nat.cast_nonneg (α := ℝ) m])⟩
-    rwa [hN, mul_div_cancel₀ _ (by positivity : (n : ℝ) + m ≠ 0), ← hN] at h
-  have hD : 0 ≤ D := nonneg_of_mul_nonneg_left (hU0.le.trans hUn) hU1
-  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hn) (by positivity)
-  have hfac : (n : ℝ) ^ m ≤ ‖((n + m).descFactorial m : ℂ)‖ := by
-    rw [Complex.norm_natCast]
-    have h := Nat.pow_sub_le_descFactorial (n + m) m
-    exact_mod_cast (Nat.pow_le_pow_left (by omega) m).trans h
-  have hp : (0 : ℝ) < (n : ℝ) ^ m := by positivity
-  rw [norm_smul] at hn
-  refine le_of_mul_le_mul_left ?_ hp
-  calc (n : ℝ) ^ m * ‖a (n + m)‖ ≤ C * ((n : ℝ) ^ m * U n / n) := by
-        refine le_trans ?_ hn
-        gcongr
-    _ = (n : ℝ) ^ m * (C * (U n * (1 / n))) := by ring
-    _ ≤ (n : ℝ) ^ m * (C * (D * U (n + m : ℕ) * (2 / (n + m : ℕ)))) := by
-        have h2 : 1 / (n : ℝ) ≤ 2 / (n + m : ℕ) := by
-          rw [hN, div_le_div_iff₀ hn0 (by positivity)]
-          linarith
-        gcongr
-    _ = (n : ℝ) ^ m * (C * D * 2 * (U (n + m : ℕ) / (n + m : ℕ))) := by ring
 
 /-- The transfer theorem for a nonempty set of points on the unit circle and values in a complete
 space. -/
@@ -219,7 +176,8 @@ private theorem exists_pos_eventually_norm_coeff_le_unitCircle_of_nonempty [Comp
       simpa only [zero_add] using hasSum_iteratedDeriv_of_hasSum_pow_smul (x := 0)
         (f := f) (by simpa only [zero_add] using ha) m hz)
     (fun η hη ↦ ?_) (fun ζ hζ ↦ ?_)
-  · refine (eventually_norm_le_of_descFactorial (C := C * ((K + 1) * B)) hU hUD
+  · simp only [norm_smul, Complex.norm_natCast] at hb
+    refine (eventually_norm_le_of_descFactorial (C := C * ((K + 1) * B)) hU.eventually_pos hUD
       hb).mono fun n hn ↦ hn.trans_eq (by ring)
   · -- Away from `Z` the derivative is bounded by compactness.
     have hcl : IsClosed {z : ℂ | ∀ ζ ∈ Z, η ≤ ‖1 - z / ζ‖} := by
@@ -538,9 +496,7 @@ theorem coeff_isEquivalent_of_isEquivalent {ρ α : ℂ} {C : E} (hφ : φ < π 
     a ~[atTop] fun n ↦ (ρ⁻¹ ^ n * (n : ℂ) ^ (α - 1) * (Gamma α)⁻¹) • C := by
   have hmaps : MapsTo (ρ * ·) (deltaDomain φ R) (deltaDomainAt ρ φ R) :=
     fun w hw ↦ (mul_mem_deltaDomainAt_iff hρ).2 hw
-  have hlim : Tendsto (ρ * ·) (𝓝[deltaDomain φ R] 1) (𝓝[deltaDomainAt ρ φ R] ρ) := by
-    have h := ((continuous_const_mul ρ).continuousWithinAt (x := 1)).tendsto_nhdsWithin hmaps
-    rwa [mul_one] at h
+  have hlim := tendsto_mul_nhdsWithin_deltaDomainAt φ R ρ
   have hg := coeff_isEquivalent_of_isEquivalent_one (f := fun w ↦ f (ρ * w))
     (a := fun n ↦ ρ ^ n • a n) hφ hR hα (hf.comp (by fun_prop) hmaps)
     (fun w hw ↦ by
