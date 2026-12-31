@@ -74,7 +74,7 @@ theorem nonempty_oreSet {M : Submonoid R} (hMD : (M : Set R) ⊆ D)
     [OreSet (M.comap D.subtype)] (hx : ∀ i, ∀ m ∈ M, ∃ m' ∈ M, x i * m = m' * x i) :
     Nonempty (OreSet M) := by
   have := sup_closure_range_induction (P := fun S ↦ Nonempty (OreSet (M.comap S.subtype))) D x
-    ⟨‹_›⟩ (fun _ hne hc ↦ nonempty_oreSet_comap_sSup hne hc.directedOn) fun i ⟨_⟩ ↦ by
+    ⟨‹_›⟩ (fun _ _ hc ↦ nonempty_oreSet_comap_sSup hc.directedOn) fun i ⟨_⟩ ↦ by
       rw [← sup_closure_image_Iio_sup_closure_singleton]
       exact (h.isTwistedPolynomialExtension i).nonempty_oreSet_comap
         (hMD.trans (le_sup_left : D ≤ _)) (hx i)
@@ -87,7 +87,7 @@ theorem nonempty_oreSet_nonZeroDivisors [NoZeroDivisors R] [OreSet (D)⁰] :
     Nonempty (OreSet R⁰) := by
   have := sup_closure_range_induction (P := fun S ↦ Nonempty (OreSet (R⁰.comap S.subtype))) D x
     (comap_nonZeroDivisors_eq_of_injective D.subtype_injective ▸ ⟨‹_›⟩)
-    (fun _ hne hc ↦ nonempty_oreSet_comap_sSup hne hc.directedOn) fun i hi ↦ by
+    (fun _ _ hc ↦ nonempty_oreSet_comap_sSup hc.directedOn) fun i hi ↦ by
       rw [comap_nonZeroDivisors_eq_of_injective (subtype_injective _)] at hi ⊢
       obtain ⟨_⟩ := hi
       rw [← sup_closure_image_Iio_sup_closure_singleton]

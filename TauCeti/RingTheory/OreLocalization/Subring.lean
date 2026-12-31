@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.GroupTheory.OreLocalization.OreSet
-import Mathlib.RingTheory.OreLocalization.OreSet
 
 /-!
 # Left Ore sets in subrings
 
 For a submonoid `M` of a ring `R` and a subring `S`, the elements of `M` lying in `S` form the
 submonoid `M.comap S.subtype` of `S`. This file shows that the left Ore condition for these
-submonoids passes to unions of nonempty directed families of subrings
+submonoids passes to suprema of directed families of subrings
 (`Subring.nonempty_oreSet_comap_sSup`), and that it holds in `⊤` exactly when `M` is a left Ore
-set of `R` (`Subring.nonempty_oreSet_comap_top_iff`). Together they let the left Ore condition be
+set of `R` (`Subring.nonempty_oreSet_comap_top_iff`). Both follow from the statements for submonoids
+in `TauCeti.GroupTheory.OreLocalization.OreSet`. Together they let the left Ore condition be
 proved by transfinite induction along an increasing union of subrings, as for Jategaonkar's
 iterated twisted polynomial extensions.
 
@@ -35,48 +35,27 @@ namespace Subring
 variable {R : Type*} [Ring R] {c : Set (Subring R)}
 
 /-- **Left Ore sets in a directed union of subrings.** If a submonoid `M` of `R` meets every
-member `S` of a nonempty directed family `c` of subrings in a left Ore set of `S`, then it meets
-the union of the family in a left Ore set. -/
-theorem nonempty_oreSet_comap_sSup (hne : c.Nonempty) (hc : DirectedOn (· ≤ ·) c)
+member `S` of a directed family `c` of subrings in a left Ore set of `S`, then it meets the
+supremum of the family, which is its union when `c` is nonempty, in a left Ore set. -/
+theorem nonempty_oreSet_comap_sSup (hc : DirectedOn (· ≤ ·) c)
     {M : Submonoid R} (hM : ∀ S ∈ c, Nonempty (OreSet (M.comap S.subtype))) :
     Nonempty (OreSet (M.comap (sSup c).subtype)) := by
-  -- Both Ore conditions involve finitely many elements, which lie in a common member `S` of the
-  -- family; the condition in `S` is read in `sSup c`, the products being computed in `R`.
-  have key {a b d : R} (ha : a ∈ sSup c) (hb : b ∈ sSup c) (hd : d ∈ sSup c) :
-      ∃ S ∈ c, a ∈ S ∧ b ∈ S ∧ d ∈ S := by
-    rw [mem_sSup_of_directedOn hne hc] at ha hb hd
-    obtain ⟨S₁, h₁, ha⟩ := ha
-    obtain ⟨S₂, h₂, hb⟩ := hb
-    obtain ⟨S₃, h₃, hd⟩ := hd
-    obtain ⟨T, hT, h₁T, h₂T⟩ := hc S₁ h₁ S₂ h₂
-    obtain ⟨S, hS, hTS, h₃S⟩ := hc T hT S₃ h₃
-    exact ⟨S, hS, hTS (h₁T ha), hTS (h₂T hb), h₃S hd⟩
-  refine nonempty_oreSet_iff.2 ⟨fun r₁ r₂ s h ↦ ?_, fun r s ↦ ?_⟩
-  · obtain ⟨S, hS, h₁, h₂, h₃⟩ := key r₁.property r₂.property (s : ↥(sSup c)).property
-    obtain ⟨_⟩ := hM S hS
-    let t : M.comap S.subtype := ⟨⟨s, h₃⟩, s.property⟩
-    obtain ⟨u, hu⟩ := ore_right_cancel (⟨r₁, h₁⟩ : S) ⟨r₂, h₂⟩ t
-      (Subtype.ext (congrArg Subtype.val h :))
-    exact ⟨⟨⟨u, le_sSup hS (u : S).property⟩, u.property⟩, Subtype.ext (congrArg Subtype.val hu :)⟩
-  · obtain ⟨S, hS, h₁, h₂, -⟩ := key r.property (s : ↥(sSup c)).property r.property
-    obtain ⟨_⟩ := hM S hS
-    let a : S := ⟨r, h₁⟩
-    let t : M.comap S.subtype := ⟨⟨s, h₂⟩, s.property⟩
-    let n : S := oreNum a t
-    let d : M.comap S.subtype := oreDenom a t
-    exact ⟨⟨n, le_sSup hS n.property⟩, ⟨⟨d, le_sSup hS (d : S).property⟩, d.property⟩,
-      Subtype.ext (congrArg Subtype.val (ore_eq a t) :)⟩
+  rcases c.eq_empty_or_nonempty with rfl | hne
+  · -- The supremum of the empty family is the image of `ℤ`, which is commutative.
+    have hcomm (a b : ↥(sSup ∅ : Subring R)) : a * b = b * a := by
+      obtain ⟨n, hn⟩ : ∃ n : ℤ, (n : R) = a := by
+        rw [← mem_bot, ← sSup_empty]
+        exact a.property
+      exact Subtype.ext (hn ▸ (Int.cast_commute n (b : R)).eq :)
+    let : CommMonoid ↥(sSup ∅ : Subring R) := { mul_comm := hcomm }
+    exact ⟨oreSetComm _⟩
+  · exact SubmonoidClass.nonempty_oreSet_comap_subtype_of_directedOn hc
+      (fun _ ↦ mem_sSup_of_directedOn hne hc) hM
 
 /-- A submonoid `M` of `R` meets `⊤ : Subring R` in a left Ore set exactly when it is a left Ore
 set of `R`. -/
 theorem nonempty_oreSet_comap_top_iff {M : Submonoid R} :
-    Nonempty (OreSet (M.comap (⊤ : Subring R).subtype)) ↔ Nonempty (OreSet M) := by
-  refine ⟨fun ⟨_⟩ ↦ ?_, fun ⟨_⟩ ↦ ?_⟩
-  · convert topEquiv.toMulEquiv.nonempty_oreSet_map (M.comap (⊤ : Subring R).subtype)
-    ext r
-    exact ⟨fun hr ↦ ⟨⟨r, mem_top r⟩, hr, rfl⟩, fun ⟨_, hr, h⟩ ↦ h ▸ hr⟩
-  · convert topEquiv.symm.toMulEquiv.nonempty_oreSet_map M
-    ext r
-    exact ⟨fun hr ↦ ⟨r, hr, rfl⟩, fun ⟨_, hr, h⟩ ↦ h ▸ hr⟩
+    Nonempty (OreSet (M.comap (⊤ : Subring R).subtype)) ↔ Nonempty (OreSet M) :=
+  SubmonoidClass.nonempty_oreSet_comap_subtype_iff_of_forall_mem mem_top
 
 end Subring
