@@ -19,7 +19,9 @@ trivial product, and reduce to the trivial character. For ranks less than `p`, a
 just the `p`-th roots of unity to the coefficient field suffices simultaneously at all
 such places. This is a finite extension by `IsCyclotomicExtension.finite_of_singleton`.
 
-We use the integral closure of the original henselian coefficient ring in this field.
+If the coefficient ring already contains a primitive `p`-th root, we can work in it
+directly. Otherwise we use the integral closure of the henselian coefficient ring in
+a cyclotomic extension of its fraction field.
 For a complete discrete valuation ring this is again a complete discrete valuation ring.
 The resulting tuples can be used directly with
 `TauCeti.ProjUpperTriangularCongruenceSubgroup.diagChar` for the residue fields of the
@@ -31,32 +33,18 @@ public section
 
 open IsLocalRing
 
-namespace TauCeti
-
-/-- Choose the Iwahori character tuples over a single cyclotomic coefficient extension.
-The places in `S` have distinct characters, while those outside `S` have trivial characters.
-Every tuple has trivial product and takes values in the principal units. -/
-theorem exists_iwahori_characters_cyclotomicField
-    (O : Type*) [CommRing O] [IsDomain O] [IsLocalRing O] [HenselianRing O (maximalIdeal O)]
-    {p n : ℕ} [Fact p.Prime] [CharP (ResidueField O) p] [NeZero (p : FractionRing O)]
+/-- A primitive `p`-th root in the coefficient ring gives principal-unit Iwahori characters
+of trivial product, distinct at the places in `S` and trivial elsewhere. -/
+theorem IsPrimitiveRoot.exists_iwahori_characters
+    {B : Type*} [CommRing B] [IsLocalRing B] {p n : ℕ} [CharP (ResidueField B) p]
+    {ζ : B} (hζ : IsPrimitiveRoot ζ p)
     (hn : n < p) {ι : Type*} (k : ι → Type*) [∀ v, Field (k v)]
     (S : Set ι) (hS : ∀ v ∈ S, Nat.card (k v) ≡ 1 [MOD p]) :
-    let B := integralClosure O (CyclotomicField p (FractionRing O))
     ∃ χ : ∀ v, Fin n → (k v)ˣ →* (maximalIdeal B).principalUnitGroup,
       (∀ v, ∏ i, χ v i = 1) ∧ (∀ v ∈ S, Function.Injective (χ v)) ∧
         ∀ v ∉ S, χ v = 1 := by
-  let L := CyclotomicField p (FractionRing O)
-  let B := integralClosure O L
-  have hp : p.Prime := Fact.out
-  have : FaithfulSMul O L := .trans O (FractionRing O) L
-  have : FaithfulSMul O B := .tower_bot O B L
-  have : CharP (ResidueField B) p :=
-    charP_of_injective_algebraMap (algebraMap (ResidueField O) _).injective p
-  obtain ⟨ζ, hζ⟩ :=
-    (CyclotomicField.isCyclotomicExtension p (FractionRing O)).exists_isPrimitiveRoot
-      (Set.mem_singleton p) hp.ne_zero
-  have hroot : IsPrimitiveRoot (⟨ζ, hζ.isIntegral hp.pos⟩ : B) p :=
-    IsPrimitiveRoot.of_map_of_injective (f := B.subtype) hζ Subtype.val_injective
+  have hp := CharP.char_prime_of_ne_zero (ResidueField B) (Nat.zero_lt_of_lt hn).ne'
+  have : Fact p.Prime := ⟨hp⟩
   have hex (v : ι) : ∃ χ : Fin n → (k v)ˣ →* (maximalIdeal B).principalUnitGroup,
       (∏ i, χ i = 1) ∧ (v ∈ S → Function.Injective χ) ∧ (v ∉ S → χ = 1) := by
     by_cases hv : v ∈ S
@@ -67,10 +55,37 @@ theorem exists_iwahori_characters_cyclotomicField
       have hd : p ∣ Nat.card (k v)ˣ := by
         rw [Nat.card_units]
         exact (hS v hv).symm.dvd'
-      obtain ⟨χ, hi, hprod⟩ := hroot.exists_injective_principalUnitGroup_characters hd hn
+      obtain ⟨χ, hi, hprod⟩ := hζ.exists_injective_principalUnitGroup_characters hd hn
       exact ⟨χ, hprod, fun _ ↦ hi, fun h ↦ (h hv).elim⟩
     · exact ⟨1, by simp, fun h ↦ (hv h).elim, fun _ ↦ rfl⟩
   choose χ hprod hinj hone using hex
   exact ⟨χ, hprod, hinj, hone⟩
+
+namespace TauCeti
+
+/-- Choose the Iwahori character tuples over the integral closure of `O` in any `p`-th
+cyclotomic extension of its fraction field. The characters are distinct on `S` and trivial
+elsewhere. Every tuple has trivial product and takes values in the principal units. -/
+theorem exists_iwahori_characters_of_isCyclotomicExtension
+    (O K L : Type*) [CommRing O] [IsLocalRing O] [HenselianRing O (maximalIdeal O)]
+    [Field K] [Algebra O K] [IsFractionRing O K] [Field L] [Algebra K L] [Algebra O L]
+    [IsScalarTower O K L] {p n : ℕ} [CharP (ResidueField O) p] [IsCyclotomicExtension {p} K L]
+    (hn : n < p) {ι : Type*} (k : ι → Type*) [∀ v, Field (k v)]
+    (S : Set ι) (hS : ∀ v ∈ S, Nat.card (k v) ≡ 1 [MOD p]) :
+    let B := integralClosure O L
+    ∃ χ : ∀ v, Fin n → (k v)ˣ →* (maximalIdeal B).principalUnitGroup,
+      (∀ v, ∏ i, χ v i = 1) ∧ (∀ v ∈ S, Function.Injective (χ v)) ∧
+        ∀ v ∉ S, χ v = 1 := by
+  let B := integralClosure O L
+  have : FaithfulSMul O L := .trans O K L
+  have : FaithfulSMul O B := .tower_bot O B L
+  have : CharP (ResidueField B) p :=
+    charP_of_injective_algebraMap (algebraMap (ResidueField O) _).injective p
+  have hp := Nat.zero_lt_of_lt hn
+  obtain ⟨ζ, hζ⟩ :=
+    IsCyclotomicExtension.exists_isPrimitiveRoot K L (Set.mem_singleton p) hp.ne'
+  have hroot : IsPrimitiveRoot (⟨ζ, hζ.isIntegral hp⟩ : B) p :=
+    IsPrimitiveRoot.of_map_of_injective (f := B.subtype) hζ Subtype.val_injective
+  exact hroot.exists_iwahori_characters hn k S hS
 
 end TauCeti
