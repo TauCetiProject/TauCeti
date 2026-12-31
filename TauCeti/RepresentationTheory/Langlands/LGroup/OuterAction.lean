@@ -113,19 +113,23 @@ theorem outerCongr_inr (γ : Γ) : outerCongr hσ hσ' e h K (inr γ) = inr γ :
 
 /-- **The isomorphism depends only on the class of `e` up to inner automorphisms.** -/
 @[simp]
-theorem outerCongr_innerConjugationIso_trans (g : WithConv (H →ₐ[k] k)) :
-    outerCongr hσ hσ' (H.innerConjugationIso g ≪≫ e)
-        (fun γ ↦ by rw [outerAutCongr_innerConjugationIso_trans, h]) K =
-      outerCongr hσ hσ' e h K :=
+theorem outerCongr_innerConjugationIso_trans (g : WithConv (H →ₐ[k] k))
+    (hg : ∀ γ, outerAutCongr (H.innerConjugationIso g ≪≫ e) (QuotientGroup.mk (σ γ)) =
+      QuotientGroup.mk (σ' γ)) :
+    outerCongr hσ hσ' (H.innerConjugationIso g ≪≫ e) hg K =
+      outerCongr hσ hσ' e
+        (fun γ ↦ by rw [← outerAutCongr_innerConjugationIso_trans g e, hg]) K :=
   MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp) (by simp)
 
 /-- The isomorphism depends only on the class of `e` up to inner automorphisms of the target of the
 coordinate map. -/
 @[simp]
-theorem outerCongr_trans_innerConjugationIso (g : WithConv (H' →ₐ[k] k)) :
-    outerCongr hσ hσ' (e ≪≫ H'.innerConjugationIso g)
-        (fun γ ↦ by rw [outerAutCongr_trans_innerConjugationIso, h]) K =
-      outerCongr hσ hσ' e h K :=
+theorem outerCongr_trans_innerConjugationIso (g : WithConv (H' →ₐ[k] k))
+    (hg : ∀ γ, outerAutCongr (e ≪≫ H'.innerConjugationIso g) (QuotientGroup.mk (σ γ)) =
+      QuotientGroup.mk (σ' γ)) :
+    outerCongr hσ hσ' (e ≪≫ H'.innerConjugationIso g) hg K =
+      outerCongr hσ hσ' e
+        (fun γ ↦ by rw [← outerAutCongr_trans_innerConjugationIso e g, hg]) K :=
   MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp) (by simp)
 
 /-- For one pinning, the identity gives the identity of the L-group. -/
