@@ -272,9 +272,15 @@ class or misses it. -/
 theorem exists_minimallyUnbounded_infiniteCoinfiniteSentence :
     ∃ ρ : RelationalConfiguration unaryPredicateLanguage ℕ → Ordinal.{0},
       (∀ c, ρ c < ω₁) ∧ MinimallyUnbounded ρ infiniteCoinfiniteSentence := by
-  simpa only [minimallyUnbounded_def] using exists_minimallyUnboundedOn_of_subsingleton
-    not_countable_modelsOf_infiniteCoinfiniteSentence
-    subsingleton_image_modelsOf_infiniteCoinfiniteSentence
+  have hunc := not_countable_modelsOf_infiniteCoinfiniteSentence
+  obtain ⟨c, hc⟩ : (modelsOf (V := ℕ) infiniteCoinfiniteSentence).Nonempty :=
+    ne_empty_iff_nonempty.1 fun h => hunc (h ▸ countable_empty)
+  have hsub : modelsOf (V := ℕ) infiniteCoinfiniteSentence ⊆
+      modelsOf infiniteCoinfiniteSentence ∩ {d | isoSetoid unaryPredicateLanguage ℕ c d} :=
+    fun d hd => ⟨hd, Quotient.exact (subsingleton_image_modelsOf_infiniteCoinfiniteSentence
+      (mem_image_of_mem _ hc) (mem_image_of_mem _ hd))⟩
+  simpa only [minimallyUnbounded_def] using
+    exists_minimallyUnboundedOn_of_not_countable_inter c fun h => hunc (h.mono hsub)
 
 /-- `infiniteCoinfiniteSentence` is not minimally uncountable: its models on `ℕ` meet a single
 isomorphism class. -/
