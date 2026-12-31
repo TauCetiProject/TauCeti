@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # Lower semicontinuity of the sum of a series
 
-The sum of a pointwise summable series of nonnegative lower semicontinuous real functions is lower
-semicontinuous (`TauCeti.lowerSemicontinuous_tsum_of_nonneg`): it is the supremum of the partial
-sums. Mathlib proves this for functions with values in `ℝ≥0∞` (`lowerSemicontinuous_tsum`).
+The sum of a pointwise summable series of nonnegative lower semicontinuous functions with values
+in a linearly ordered topological additive monoid, such as `ℝ`, is lower semicontinuous
+(`TauCeti.lowerSemicontinuous_tsum_of_nonneg`): it is the supremum of the partial sums. Mathlib
+proves this for functions with values in `ℝ≥0∞` (`lowerSemicontinuous_tsum`).
 -/
 
 public section
@@ -22,9 +23,11 @@ open Filter Topology
 
 namespace TauCeti
 
-/-- The sum of a pointwise summable series of nonnegative lower semicontinuous real functions is
-lower semicontinuous. -/
-theorem lowerSemicontinuous_tsum_of_nonneg {X ι : Type*} [TopologicalSpace X] {f : ι → X → ℝ}
+/-- The sum of a pointwise summable series of nonnegative lower semicontinuous functions with values
+in a linearly ordered topological additive monoid is lower semicontinuous. -/
+theorem lowerSemicontinuous_tsum_of_nonneg {X ι γ : Type*} [TopologicalSpace X]
+    [AddCommMonoid γ] [LinearOrder γ] [IsOrderedAddMonoid γ] [TopologicalSpace γ]
+    [OrderTopology γ] [ContinuousAdd γ] {f : ι → X → γ}
     (hf : ∀ i, LowerSemicontinuous (f i)) (h0 : ∀ i x, 0 ≤ f i x)
     (hs : ∀ x, Summable fun i => f i x) : LowerSemicontinuous fun x => ∑' i, f i x := by
   intro x t ht
