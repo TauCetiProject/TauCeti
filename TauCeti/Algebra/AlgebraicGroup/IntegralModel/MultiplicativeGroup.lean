@@ -41,6 +41,9 @@ is the ring of Laurent polynomials, the one used for the Weil restriction of `�
   `𝔾ₘ(O) = Oˣ`.
 * `TauCeti.IntegralModel.SmoothModel.mem_integralPoints_multiplicativeGroup_iff`: its integral
   points are the units of `K` coming from `O`.
+* `TauCeti.IntegralModel.SmoothModel.isReductive_multiplicativeGroup`: over a local ring `O` and for
+  a field `K` the model `𝔾_{m,O}` is reductive, with special fiber
+  `TauCeti.IntegralModel.SmoothModel.specialFiberMultiplicativeGroupIso`.
 * `TauCeti.IntegralModel.SmoothModel.mem_integralPoints_weilRestriction_multiplicativeGroup_iff`:
   the integral points of `Res_{O'/O} 𝔾ₘ` are the units of `K'` coming from `O'`.
 * `TauCeti.IntegralModel.SmoothModel.isReductive_weilRestriction_multiplicativeGroup`: for an
@@ -88,6 +91,27 @@ theorem toBialgHom_multiplicativeGroup_genericFiberIso_hom :
         (FiniteTypeCommHopfAlgCat.toBialgHom (eqToHom
           (congrArg (FiniteTypeCommHopfAlgCat.baseChange (K := K))
             (multiplicativeGroup_coord O K)))) :=
+  -- `multiplicativeGroup_coord` holds by `rfl`, so the transport `eqToHom` is the identity
+  (BialgHom.comp_id _).symm
+
+/-- **The special fiber of the model `𝔾_{m,O}` is `𝔾ₘ` over the residue field**: for a local ring
+`O` with residue field `κ`, `κ ⊗[O] O[T;T⁻¹] ≅ κ[T;T⁻¹]`. -/
+noncomputable def specialFiberMultiplicativeGroupIso [IsLocalRing O] :
+    (multiplicativeGroup O K).specialFiber ≅
+      .of (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[T;T⁻¹] :=
+  ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk
+    (AddMonoidAlgebra.scalarTensorBialgEquiv O (IsLocalRing.ResidueField O) (G := ℤ)))
+
+/-- The Hopf map underlying `SmoothModel.specialFiberMultiplicativeGroupIso` is the base change
+isomorphism of Laurent polynomial algebras, transported along `multiplicativeGroup_coord`. -/
+@[simp]
+theorem toBialgHom_specialFiberMultiplicativeGroupIso_hom [IsLocalRing O] :
+    FiniteTypeCommHopfAlgCat.toBialgHom (specialFiberMultiplicativeGroupIso O K).hom =
+      (AddMonoidAlgebra.scalarTensorBialgEquiv O (IsLocalRing.ResidueField O)
+        (G := ℤ)).toBialgHom.comp
+          (FiniteTypeCommHopfAlgCat.toBialgHom (eqToHom
+            (congrArg (FiniteTypeCommHopfAlgCat.baseChange (K := IsLocalRing.ResidueField O))
+              (multiplicativeGroup_coord O K)))) :=
   -- `multiplicativeGroup_coord` holds by `rfl`, so the transport `eqToHom` is the identity
   (BialgHom.comp_id _).symm
 
@@ -144,6 +168,28 @@ theorem mem_integralPoints_multiplicativeGroup_iff (g : WithConv (K[T;T⁻¹] �
     (MulEquiv.injective _) (MulEquiv.surjective _), Subgroup.mem_comap, MulEquiv.coe_toMonoidHom]
 
 end Model
+
+section Reductive
+
+variable (O K : Type u) [CommRing O] [IsLocalRing O] [Field K] [Algebra O K]
+
+/-- The model `𝔾_{m,O}` is a reductive model of `𝔾_{m,K}`. -/
+theorem isReductive_multiplicativeGroup : (multiplicativeGroup O K).IsReductive :=
+  (isReductive_iff _).mpr ⟨(splitTorusCommHopfAlgProperty_laurentPolynomial K).reductive,
+    (reductiveCommHopfAlgProperty _).prop_of_iso (specialFiberMultiplicativeGroupIso O K).symm
+      (splitTorusCommHopfAlgProperty_laurentPolynomial _).reductive⟩
+
+/-- The generic and the special fiber of the model `𝔾_{m,O}` are geometrically connected. -/
+theorem hasConnectedFibers_multiplicativeGroup : (multiplicativeGroup O K).HasConnectedFibers :=
+  (isReductive_multiplicativeGroup O K).hasConnectedFibers
+
+/-- The integral points of the model `𝔾_{m,O}`, which are the units of `K` coming from `O` by
+`SmoothModel.mem_integralPoints_multiplicativeGroup_iff`, satisfy `IsHyperspecialSubgroup O`. -/
+theorem isHyperspecialSubgroup_multiplicativeGroup :
+    IsHyperspecialSubgroup O (multiplicativeGroup O K).integralPoints :=
+  (isReductive_multiplicativeGroup O K).isHyperspecialSubgroup
+
+end Reductive
 
 section WeilRestriction
 

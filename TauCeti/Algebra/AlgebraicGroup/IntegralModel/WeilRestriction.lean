@@ -182,6 +182,7 @@ theorem basePointsMulEquiv_integralPointsHom
 
 /-- **The integral points of `Res_{O'/O} 𝒢` are those of `𝒢`**, under the identification
 `(Res_{K'/K} G)(K) = G(K')`. -/
+@[simp]
 theorem integralPoints_weilRestriction :
     (𝒢.weilRestriction O K).integralPoints =
       𝒢.integralPoints.comap (WeilRestriction.basePointsMulEquiv K K' H).toMonoidHom := by
