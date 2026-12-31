@@ -444,8 +444,8 @@ theorem mem_groupVonNeumannAlgebra_of_inner_countHilbertBasis_apply {f : Γ → 
   refine (L2.countHilbertBasis ℂ Γ).ext_inner_apply (L2.countHilbertBasis ℂ Γ) fun g h ↦ ?_
   rw [mul_apply_eq_comp, mul_apply_eq_comp,
     (Measure.isUnitary_rightRegular Measure.count).inner_map_right,
-    Measure.rightRegular_countHilbertBasis, Measure.rightRegular_countHilbertBasis, hx, hx,
-    inv_inv, mul_inv_rev, inv_inv, mul_assoc]
+    Measure.rightRegular_countHilbertBasis, Measure.rightRegular_countHilbertBasis, hx, hx]
+  simp [mul_assoc]
 
 /-- **Matrix characterization of `L(Γ)`.** A bounded operator on `L²(Γ)` lies in
 `groupVonNeumannAlgebra Γ` exactly when each matrix entry `⟪δ_g, x δ_h⟫` is the Fourier

@@ -211,19 +211,23 @@ composes the converted maps. -/
         (CompletelyPositiveMap.ofClass φ) :=
   ext fun _ ↦ rfl
 
-/-- **Corestriction of complete positivity.** A linear map `ψ` whose composite with an injective
-non-unital star algebra homomorphism `f` is a completely positive map `φ` is itself completely
-positive. For the inclusion of a C⋆-subalgebra this corestricts `φ` to the subalgebra. -/
-def codRestrictOfInjective (φ : A₁ →CP A₃) (f : A₂ →⋆ₙₐ[ℂ] A₃) (hf : Function.Injective f)
-    (ψ : A₁ →ₗ[ℂ] A₂) (h : ∀ a, f (ψ a) = φ a) : A₁ →CP A₂ :=
-  ofIsNPositive ψ fun n ↦ .of_comp hf <| by
-    have hcomp : (f : A₂ →ₗ[ℂ] A₃) ∘ₗ ψ = φ.toLinearMap := LinearMap.ext h
-    exact hcomp ▸ φ.isNPositive n
+/-- **Corestriction of complete positivity.** A completely positive map `φ` taking values in the
+range of an injective non-unital star algebra homomorphism `f` corestricts to a completely positive
+map into the domain of `f`. For the inclusion of a C⋆-subalgebra this corestricts `φ` to the
+subalgebra. -/
+noncomputable def codRestrictOfInjective (φ : A₁ →CP A₃) (f : A₂ →⋆ₙₐ[ℂ] A₃)
+    (hf : Function.Injective f) (hφ : ∀ a, φ a ∈ Set.range f) : A₁ →CP A₂ :=
+  ofIsNPositive (φ.toLinearMap.codRestrictOfInjective (f : A₂ →ₗ[ℂ] A₃) hf hφ) fun n ↦
+    .of_comp hf <|
+      (LinearMap.codRestrictOfInjective_comp φ.toLinearMap (f : A₂ →ₗ[ℂ] A₃) hf hφ).symm ▸
+        φ.isNPositive n
 
-@[simp] theorem codRestrictOfInjective_apply (φ : A₁ →CP A₃) (f : A₂ →⋆ₙₐ[ℂ] A₃)
-    (hf : Function.Injective f) (ψ : A₁ →ₗ[ℂ] A₂) (h : ∀ a, f (ψ a) = φ a) (a : A₁) :
-    φ.codRestrictOfInjective f hf ψ h a = ψ a := by
-  simp [codRestrictOfInjective]
+/-- Composing the corestriction with `f` recovers the original map. -/
+@[simp] theorem codRestrictOfInjective_comp_apply (φ : A₁ →CP A₃) (f : A₂ →⋆ₙₐ[ℂ] A₃)
+    (hf : Function.Injective f) (hφ : ∀ a, φ a ∈ Set.range f) (a : A₁) :
+    f (φ.codRestrictOfInjective f hf hφ a) = φ a := by
+  rw [codRestrictOfInjective, coe_ofIsNPositive]
+  exact LinearMap.codRestrictOfInjective_comp_apply φ.toLinearMap (f : A₂ →ₗ[ℂ] A₃) hf hφ a
 
 /-- Composition is compatible with `ℝ≥0`-scaling on the left factor. -/
 @[simp] theorem smul_comp (c : ℝ≥0) (ψ : A₂ →CP A₃) (φ : A₁ →CP A₂) :

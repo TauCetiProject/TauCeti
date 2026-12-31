@@ -104,18 +104,17 @@ def groupVonNeumannFourierMultiplier :
       (CompletelyPositiveMap.ofClass
         (groupVonNeumannAlgebra Γ).toStarSubalgebra.subtype)).codRestrictOfInjective
     (groupVonNeumannAlgebra Γ).toStarSubalgebra.subtype.toNonUnitalStarAlgHom
-    (fun _ _ ↦ Subtype.ext)
-    { toFun x := ⟨fourierSchurMultiplier hφ x, fourierSchurMultiplier_mem hφ x⟩
-      map_add' x y := Subtype.ext (map_add (fourierSchurMultiplier hφ) x.val y.val)
-      map_smul' c x := Subtype.ext (map_smul (fourierSchurMultiplier hφ) c x.val) }
-    fun x ↦ by simp
+    (fun _ _ ↦ Subtype.ext) fun x ↦ ⟨⟨_, fourierSchurMultiplier_mem hφ x⟩, by simp⟩
 
 private theorem coe_groupVonNeumannFourierMultiplier_apply
     (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
     (groupVonNeumannFourierMultiplier hφ x :
         Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ)) =
-      fourierSchurMultiplier hφ x :=
-  congrArg Subtype.val (CompletelyPositiveMap.codRestrictOfInjective_apply _ _ _ _ _ x)
+      fourierSchurMultiplier hφ x := by
+  rw [groupVonNeumannFourierMultiplier]
+  refine (CompletelyPositiveMap.codRestrictOfInjective_comp_apply _
+    (groupVonNeumannAlgebra Γ).toStarSubalgebra.subtype.toNonUnitalStarAlgHom _ _ x).trans ?_
+  simp
 
 /-- The Fourier multiplier of `φ` multiplies the Fourier coefficients by `φ`. -/
 @[simp]
