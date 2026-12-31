@@ -16,7 +16,7 @@ indiscrete topology shows that the separation hypothesis cannot be dropped. It i
 vector space whose topology is given by the zero seminorm, so it is polynormable
 (`TauCeti.IndiscreteReal.polynormableSpace`); it is not `T₀`, let alone Hausdorff
 (`TauCeti.IndiscreteReal.not_t0Space`); its only continuous linear functional is `0`
-(`TauCeti.IndiscreteReal.strongDual_eq_zero`), so its dual does not separate points
+(`StrongDual.eq_zero_indiscreteReal`), so its dual does not separate points
 (`TauCeti.IndiscreteReal.not_separatingDual`).
 -/
 
@@ -26,19 +26,24 @@ open Filter Topology
 
 namespace TauCeti
 
-/-- The real line with the indiscrete topology. The body is exposed so that the algebraic
-instances below, transferred from `ℝ`, compile in this module system. -/
-@[expose] def IndiscreteReal : Type := ℝ
+/-- The real line with the indiscrete topology. As a real vector space it is identified with `ℝ` by
+`TauCeti.IndiscreteReal.linearEquiv`. -/
+def IndiscreteReal : Type := ℝ
 
 namespace IndiscreteReal
 
-instance : AddCommGroup IndiscreteReal := inferInstanceAs (AddCommGroup ℝ)
+@[no_expose] noncomputable instance : AddCommGroup IndiscreteReal :=
+  inferInstanceAs (AddCommGroup ℝ)
 
-instance : Module ℝ IndiscreteReal := inferInstanceAs (Module ℝ ℝ)
+@[no_expose] noncomputable instance : Module ℝ IndiscreteReal := inferInstanceAs (Module ℝ ℝ)
+
+/-- The identification of the indiscrete real line with `ℝ` as a real vector space. It forgets the
+topology. -/
+noncomputable def linearEquiv : IndiscreteReal ≃ₗ[ℝ] ℝ := LinearEquiv.refl ℝ ℝ
 
 instance : Nontrivial IndiscreteReal := inferInstanceAs (Nontrivial ℝ)
 
-instance : TopologicalSpace IndiscreteReal := ⊤
+noncomputable instance : TopologicalSpace IndiscreteReal := ⊤
 
 instance : IndiscreteTopology IndiscreteReal := ⟨rfl⟩
 
@@ -52,10 +57,16 @@ instance polynormableSpace : PolynormableSpace ℝ IndiscreteReal := by
 theorem not_t0Space : ¬T0Space IndiscreteReal := fun _ ↦
   not_subsingleton IndiscreteReal (subsingleton_iff_indiscreteTopology.mpr inferInstance)
 
+end IndiscreteReal
+
+end TauCeti
+
 /-- The only continuous linear functional on the indiscrete real line is `0`. -/
-theorem strongDual_eq_zero (φ : StrongDual ℝ IndiscreteReal) : φ = 0 := by
+theorem StrongDual.eq_zero_indiscreteReal (φ : StrongDual ℝ TauCeti.IndiscreteReal) : φ = 0 := by
   ext x
   simpa using ((Inseparable.all x 0).map φ.continuous).eq
+
+namespace TauCeti.IndiscreteReal
 
 /-- The continuous linear functionals on the indiscrete real line do not separate points, although
 it is a polynormable topological vector space. -/
@@ -63,8 +74,6 @@ theorem not_separatingDual : ¬SeparatingDual ℝ IndiscreteReal := by
   intro _
   obtain ⟨x, hx⟩ := exists_ne (0 : IndiscreteReal)
   obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := ℝ) hx
-  exact hφ (by simp [strongDual_eq_zero φ])
+  exact hφ (by simp [φ.eq_zero_indiscreteReal])
 
-end IndiscreteReal
-
-end TauCeti
+end TauCeti.IndiscreteReal

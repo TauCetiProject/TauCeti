@@ -57,15 +57,6 @@ namespace TauCeti
 variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommMonoid E] [Module 𝕜 E] [Module ℝ E]
   [IsScalarTower ℝ 𝕜 E]
 
-/-- Over `ℝ` or `ℂ`, ordered by `ComplexOrder`, the segment between two points is the real
-segment. -/
-theorem segment_RCLike_eq_segment_real (x y : E) : segment 𝕜 x y = segment ℝ x y := by
-  refine Set.Subset.antisymm ?_ (segment.lift ℝ x y)
-  rintro _ ⟨a, b, ha, hb, hab, rfl⟩
-  obtain ⟨r, hr, rfl⟩ := RCLike.nonneg_iff_exists_ofReal.mp ha
-  obtain ⟨t, ht, rfl⟩ := RCLike.nonneg_iff_exists_ofReal.mp hb
-  exact ⟨r, t, hr, ht, mod_cast hab, by simp only [RCLike.ofReal_alg, smul_one_smul]⟩
-
 /-- Over `ℝ` or `ℂ`, ordered by `ComplexOrder`, the open segment between two points is the real
 open segment. -/
 theorem openSegment_RCLike_eq_openSegment_real (x y : E) :
@@ -75,6 +66,12 @@ theorem openSegment_RCLike_eq_openSegment_real (x y : E) :
   obtain ⟨r, hr, rfl⟩ := RCLike.pos_iff_exists_ofReal.mp ha
   obtain ⟨t, ht, rfl⟩ := RCLike.pos_iff_exists_ofReal.mp hb
   exact ⟨r, t, hr, ht, mod_cast hab, by simp only [RCLike.ofReal_alg, smul_one_smul]⟩
+
+/-- Over `ℝ` or `ℂ`, ordered by `ComplexOrder`, the segment between two points is the real
+segment. -/
+theorem segment_RCLike_eq_segment_real (x y : E) : segment 𝕜 x y = segment ℝ x y := by
+  rw [← insert_endpoints_openSegment, openSegment_RCLike_eq_openSegment_real,
+    insert_endpoints_openSegment]
 
 /-- Over `ℝ` or `ℂ`, ordered by `ComplexOrder`, a set is star-convex at a point exactly when it is
 star-convex at that point over `ℝ`. -/
