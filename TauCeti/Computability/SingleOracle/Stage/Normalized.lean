@@ -13,8 +13,6 @@ import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Data.Finset.Lattice.Fold
 import Mathlib.Data.Finset.Lattice.Prod
-import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Normalized stage approximations and recorded uses
