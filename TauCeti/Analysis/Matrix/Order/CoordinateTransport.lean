@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Order.SupNorm
-public import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.L2OpNorm
 
