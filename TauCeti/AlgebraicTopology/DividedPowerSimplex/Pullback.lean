@@ -44,6 +44,8 @@ simplicial differential graded algebra `n ↦ Ω({0, …, n}, R)`
 
 ## Main results
 
+* `TauCeti.DividedPowerSimplex.pullback_apply`: the pullback is the map `DividedPowerForms.map`
+  induced by precomposition with `φ`, so the general API of that map applies to it.
 * `TauCeti.DividedPowerSimplex.pullback_coord`, `TauCeti.DividedPowerSimplex.pullback_dcoord`,
   `TauCeti.DividedPowerSimplex.pullback_dpCoord`: the values on the generators.
 * `TauCeti.DividedPowerSimplex.pullback_dpCoordSum`,
@@ -71,42 +73,27 @@ namespace TauCeti.DividedPowerSimplex
 
 variable (R : Type*) [CommRing R] {σ τ υ : Type*}
 
-/-- Precomposition with `φ` fixes the constant vector `(1, …, 1)`. -/
-private theorem funLeft_one (φ : τ → σ) : LinearMap.funLeft R R φ (1 : σ → R) = 1 := by
-  ext
-  simp
-
-/-- Precomposition with `φ` preserves the constants. -/
-private theorem span_one_le_comap_funLeft (φ : τ → σ) :
-    R ∙ (1 : σ → R) ≤ (R ∙ (1 : τ → R)).comap (LinearMap.funLeft R R φ) := by
-  rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_comap, funLeft_one]
-  exact Submodule.mem_span_singleton_self _
-
-/-- The map `R^σ ⧸ R ∙ (1, …, 1) → R^τ ⧸ R ∙ (1, …, 1)` induced by precomposition with `φ`. -/
-private def quotientMap (φ : τ → σ) : QuotientByConstants R σ →ₗ[R] QuotientByConstants R τ :=
-  Submodule.mapQ _ _ (LinearMap.funLeft R R φ) (span_one_le_comap_funLeft R φ)
-
-private theorem quotientMap_comp_mkQ (φ : τ → σ) :
-    quotientMap R φ ∘ₗ (R ∙ (1 : σ → R)).mkQ =
-      (R ∙ (1 : τ → R)).mkQ ∘ₗ LinearMap.funLeft R R φ :=
-  Submodule.mapQ_mkQ _ _ _
-
 /-- **The pullback of relative divided-power forms** along a map of vertex sets `φ : τ → σ`: the
 morphism of differential graded algebras `φ^* : Ω(σ, R) → Ω(τ, R)` induced by precomposition with
 `φ`, `R^σ → R^τ`. It sends `γᵣ(xᵢ)` to `γᵣ(∑_{φ j = i} xⱼ)` and `dxᵢ` to `∑_{φ j = i} dxⱼ`. -/
 def pullback (φ : τ → σ) : DGAlgHom (isDGAlgebra R σ) (isDGAlgebra R τ) where
-  toAlgHom := DividedPowerForms.map (LinearMap.funLeft R R φ) (quotientMap R φ)
+  toAlgHom := DividedPowerForms.map (LinearMap.funLeft R R φ) (QuotientByConstants.funLeft R φ)
   map_mem := DividedPowerForms.map_mem_restrictScalarsIntegerGrading _ _
   map_d' x := by
     rw [differential_eq_liftExterior, differential_eq_liftExterior]
-    exact DividedPowerForms.liftExterior_derivation_map _ (quotientMap_comp_mkQ R φ) x
+    exact DividedPowerForms.liftExterior_derivation_map _
+      (QuotientByConstants.funLeft_comp_mkQ R φ) x
 
-private theorem pullback_apply (φ : τ → σ) (x : Forms R σ) :
-    pullback R φ x = DividedPowerForms.map (LinearMap.funLeft R R φ) (quotientMap R φ) x :=
+/-- The pullback is the map `DividedPowerForms.map` of divided-power forms induced by
+precomposition with `φ` on `R^σ` and on its quotient by the constants. -/
+theorem pullback_apply (φ : τ → σ) (x : Forms R σ) :
+    pullback R φ x =
+      DividedPowerForms.map (LinearMap.funLeft R R φ) (QuotientByConstants.funLeft R φ) x :=
   (rfl)
 
 /-- In degree zero the pullback is the map of divided power algebras induced by precomposition with
 `φ`. -/
+@[simp]
 theorem pullback_algebraMap (φ : τ → σ) (a : DividedPowerAlgebra R (σ → R)) :
     pullback R φ (algebraMap _ (Forms R σ) a) =
       algebraMap _ (Forms R τ) (DividedPowerAlgebra.map R (LinearMap.funLeft R R φ) a) :=
@@ -117,16 +104,20 @@ theorem pullback_ι_one_tmul_mk (φ : τ → σ) (v : σ → R) :
     pullback R φ (ExteriorAlgebra.ι _
       (1 ⊗ₜ[R] Submodule.Quotient.mk (p := R ∙ (1 : σ → R)) v)) =
       ExteriorAlgebra.ι _ (1 ⊗ₜ[R] Submodule.Quotient.mk (p := R ∙ (1 : τ → R)) (v ∘ φ)) := by
-  have h : LinearMap.funLeft R R φ v = v ∘ φ := funext (LinearMap.funLeft_apply R R φ v)
-  rw [← h]
-  exact (DividedPowerForms.map_ι_tmul _ _ _ _).trans (by rw [map_one, quotientMap,
-    Submodule.mapQ_apply])
+  rw [pullback_apply, DividedPowerForms.map_ι_tmul, map_one, QuotientByConstants.funLeft_mk]
+
+/-- The pullback commutes with the grade involution. -/
+@[simp]
+theorem pullback_involute (φ : τ → σ) (x : Forms R σ) :
+    pullback R φ (CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) (pullback R φ x) :=
+  DividedPowerForms.map_involute _ _ x
 
 /-- The pullback preserves the divided powers `γᵣ(t)` of the coordinate sum. -/
 @[simp]
 theorem pullback_dpCoordSum (φ : τ → σ) (r : ℕ) :
     pullback R φ (dpCoordSum R σ r) = dpCoordSum R τ r := by
-  rw [dpCoordSum_def, pullback_algebraMap, map_apply_dp, funLeft_one, dpCoordSum_def]
+  rw [dpCoordSum_def, pullback_algebraMap, map_apply_dp, LinearMap.funLeft_one, dpCoordSum_def]
 
 /-- The pullback preserves the coordinate sum `t`. -/
 @[simp]
@@ -138,38 +129,32 @@ theorem pullback_coordSum (φ : τ → σ) : pullback R φ (coordSum R σ) = coo
 /-- The identity of the vertex set pulls back to the identity. -/
 @[simp]
 theorem pullback_id : pullback R (id : σ → σ) = DGAlgHom.id (isDGAlgebra R σ) := by
-  have h : quotientMap R (id : σ → σ) = LinearMap.id := Submodule.mapQ_id _ _
   have h' : LinearMap.funLeft R R (id : σ → σ) = LinearMap.id :=
     LinearMap.ext (LinearMap.funLeft_id R R)
   ext x
-  rw [DGAlgHom.id_apply, pullback_apply, h, h', DividedPowerForms.map_id, AlgHom.id_apply]
+  rw [DGAlgHom.id_apply, pullback_apply, QuotientByConstants.funLeft_id, h',
+    DividedPowerForms.map_id, AlgHom.id_apply]
 
 /-- **The pullback is contravariant**: `(φ ∘ ψ)^* = ψ^* ∘ φ^*`. -/
 theorem pullback_comp (φ : τ → σ) (ψ : υ → τ) :
     pullback R (φ ∘ ψ) = (pullback R ψ).comp (pullback R φ) := by
-  have h : quotientMap R (φ ∘ ψ) = quotientMap R ψ ∘ₗ quotientMap R φ :=
-    Submodule.linearMap_qext _ (LinearMap.ext fun v ↦ by simp [quotientMap, LinearMap.funLeft_comp])
   ext x
-  rw [DGAlgHom.comp_apply, pullback_apply, pullback_apply, pullback_apply, h,
+  rw [DGAlgHom.comp_apply, pullback_apply, pullback_apply, pullback_apply,
+    QuotientByConstants.funLeft_comp,
     LinearMap.funLeft_comp, DividedPowerForms.map_comp, AlgHom.comp_apply]
 
 /-! ### The pullback of the coordinates -/
 
 variable [DecidableEq σ]
 
-/-- Precomposition with `φ` sends the vertex `i` to the sum over its fibre. -/
-private theorem funLeft_single [Fintype τ] [DecidableEq τ] (φ : τ → σ) (i : σ) :
-    LinearMap.funLeft R R φ (Pi.single i 1) =
-      ∑ j ∈ Finset.univ.filter (fun j ↦ φ j = i), (Pi.single j 1 : τ → R) := by
-  ext k
-  simp [Finset.sum_apply, Pi.single_apply, eq_comm]
-
 /-- **The pullback of a coordinate is the sum over its fibre**: `φ^* xᵢ = ∑_{φ j = i} xⱼ`. -/
+@[simp]
 theorem pullback_coord [Fintype τ] [DecidableEq τ] (φ : τ → σ) (i : σ) :
     pullback R φ (coord R σ i) = ∑ j ∈ Finset.univ.filter (fun j ↦ φ j = i), coord R τ j := by
-  simp only [coord_def, pullback_algebraMap, map_embed_apply, funLeft_single, map_sum]
+  simp only [coord_def, pullback_algebraMap, map_embed_apply, LinearMap.funLeft_single, map_sum]
 
 /-- **The pullback of a differential is the sum over its fibre**: `φ^* dxᵢ = ∑_{φ j = i} dxⱼ`. -/
+@[simp]
 theorem pullback_dcoord [Fintype τ] [DecidableEq τ] (φ : τ → σ) (i : σ) :
     pullback R φ (dcoord R σ i) = ∑ j ∈ Finset.univ.filter (fun j ↦ φ j = i), dcoord R τ j := by
   rw [← differential_coord, ← DGAlgHom.map_d, pullback_coord, map_sum]
@@ -183,43 +168,37 @@ theorem pullback_dpCoord [Fintype τ] [DecidableEq τ] (φ : τ → σ) (r : ℕ
     pullback R φ (dpCoord R σ r i) =
       algebraMap _ (Forms R τ)
         (dp R r (∑ j ∈ Finset.univ.filter (fun j ↦ φ j = i), (Pi.single j 1 : τ → R))) := by
-  rw [dpCoord_def, pullback_algebraMap, map_apply_dp, funLeft_single]
-
-/-- Precomposition with an injective `φ` sends the vertex `φ j` to the vertex `j`. -/
-private theorem funLeft_single_apply_of_injective [DecidableEq τ] {φ : τ → σ}
-    (hφ : Function.Injective φ) (j : τ) :
-    LinearMap.funLeft R R φ (Pi.single (φ j) 1) = (Pi.single j 1 : τ → R) := by
-  ext k
-  simp [Pi.single_apply, hφ.eq_iff]
-
-/-- Precomposition with `φ` kills the vertices outside the image of `φ`. -/
-private theorem funLeft_single_of_notMem_range {φ : τ → σ} {i : σ} (hi : i ∉ Set.range φ) :
-    LinearMap.funLeft R R φ (Pi.single i 1) = 0 := by
-  ext k
-  rw [LinearMap.funLeft_apply, Pi.single_apply, Pi.zero_apply]
-  exact ite_eq_right_iff.mpr fun h ↦ (hi ⟨k, h⟩).elim
+  rw [dpCoord_def, pullback_algebraMap, map_apply_dp, LinearMap.funLeft_single]
 
 /-- If `φ` is injective, it pulls the divided powers of the coordinate at `φ j` back to those at
 `j`: `φ^* γᵣ(x_{φ j}) = γᵣ(xⱼ)`. -/
 theorem pullback_dpCoord_apply_of_injective [DecidableEq τ] {φ : τ → σ}
     (hφ : Function.Injective φ) (r : ℕ) (j : τ) :
     pullback R φ (dpCoord R σ r (φ j)) = dpCoord R τ r j := by
-  rw [dpCoord_def, pullback_algebraMap, map_apply_dp, funLeft_single_apply_of_injective R hφ,
-    dpCoord_def]
+  rw [dpCoord_def, pullback_algebraMap, map_apply_dp,
+    LinearMap.funLeft_single_of_injective R hφ, dpCoord_def]
+
+/-- If `φ` is injective, it pulls the coordinate at `φ j` back to that at `j`:
+`φ^* x_{φ j} = xⱼ`. -/
+theorem pullback_coord_apply_of_injective [DecidableEq τ] {φ : τ → σ}
+    (hφ : Function.Injective φ) (j : τ) :
+    pullback R φ (coord R σ (φ j)) = coord R τ j := by
+  rw [← dpCoord_one, pullback_dpCoord_apply_of_injective R hφ, dpCoord_one]
 
 /-- If `φ` is injective, it pulls the differential of the coordinate at `φ j` back to that at `j`:
 `φ^* dx_{φ j} = dxⱼ`. -/
 theorem pullback_dcoord_apply_of_injective [DecidableEq τ] {φ : τ → σ}
     (hφ : Function.Injective φ) (j : τ) :
     pullback R φ (dcoord R σ (φ j)) = dcoord R τ j := by
-  rw [← differential_coord, ← dpCoord_one, ← DGAlgHom.map_d,
-    pullback_dpCoord_apply_of_injective R hφ, dpCoord_one, differential_coord]
+  rw [← differential_coord, ← DGAlgHom.map_d, pullback_coord_apply_of_injective R hφ,
+    differential_coord]
 
 /-- A vertex outside the image of `φ`, as for a face map, has the positive divided powers of its
 coordinate pulled back to zero. -/
 theorem pullback_dpCoord_succ_of_notMem_range {φ : τ → σ} {i : σ} (hi : i ∉ Set.range φ)
     (r : ℕ) : pullback R φ (dpCoord R σ (r + 1) i) = 0 := by
-  rw [dpCoord_def, pullback_algebraMap, map_apply_dp, funLeft_single_of_notMem_range R hi,
+  rw [dpCoord_def, pullback_algebraMap, map_apply_dp,
+    LinearMap.funLeft_single_of_notMem_range R hi,
     dp_null_of_ne_zero r.succ_ne_zero, map_zero]
 
 /-- A vertex outside the image of `φ`, as for a face map, has its coordinate pulled back to zero. -/
