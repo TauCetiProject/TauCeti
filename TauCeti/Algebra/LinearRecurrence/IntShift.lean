@@ -29,6 +29,8 @@ eigenspace.
 
 * `TauCeti.funLeft_add_one_pow_apply`: `(T ^ i g) n = g (n + i)` for the shift `T`.
 * `Polynomial.aeval_funLeft_add_one_apply`: `(p(T) g) n = ∑ pᵢ • g (n + i)` for the shift `T`.
+* `Polynomial.aeval_funLeft_add_one_X_pow_sub_one_pow`: `(T ^ N - 1) ^ m` is the `m`-th forward
+  difference with step `N`.
 * `TauCeti.funLeft_add_one_sub_smul_pow_apply`: the formula
   `((T - c) ^ m g) k = c ^ (k + m) * (Δ ^ m (j ↦ c ^ (-j) * g j)) k`.
 * `Polynomial.eval_intCast_mul_zpow_mem_genEigenspace`: `(T - c) ^ n` annihilates
@@ -71,6 +73,18 @@ theorem Polynomial.aeval_funLeft_add_one_apply {R M : Type*} [CommSemiring R] [A
     aeval (LinearMap.funLeft R M fun j : ℤ ↦ j + 1) p g n =
       ∑ i ∈ Finset.range (p.natDegree + 1), p.coeff i • g (n + i) := by
   simp [aeval_funLeft_apply]
+
+/-- The polynomial `(X ^ N - 1) ^ m` in the shift of functions on `ℤ` is the `m`-th forward
+difference with step `N`. -/
+theorem Polynomial.aeval_funLeft_add_one_X_pow_sub_one_pow {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (N m : ℕ) (g : ℤ → M) :
+    aeval (LinearMap.funLeft R M fun j : ℤ ↦ j + 1) ((X ^ N - 1 : R[X]) ^ m) g =
+      Δ_[(N : ℤ)]^[m] g := by
+  have h : ⇑(aeval (LinearMap.funLeft R M fun j : ℤ ↦ j + 1) (X ^ N - 1 : R[X])) =
+      fwdDiff (N : ℤ) := by
+    ext g n
+    simp [fwdDiff]
+  rw [map_pow, pow_apply_eq_iterate, h]
 
 namespace TauCeti
 
