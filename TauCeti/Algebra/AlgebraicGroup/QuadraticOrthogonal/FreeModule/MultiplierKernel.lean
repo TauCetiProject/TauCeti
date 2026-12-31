@@ -30,6 +30,10 @@ is assumed of `q` or of `2`.
   of the multiplier, and its points `multiplierKernelPointsMulEquiv`.
 * `TauCeti.QuadraticSimilitude.FreeModule.multiplierKernelIso` and
   `TauCeti.QuadraticSimilitude.FreeModule.multiplierKernelGroupSchemeIso`: `O(q)` is the kernel.
+* `TauCeti.QuadraticSimilitude.FreeModule.orthogonalCoordinateMap` and
+  `TauCeti.QuadraticSimilitude.FreeModule.orthogonalInclusion`: the inclusion `O(q) → GO(q)`,
+  which is `g ↦ (g, 1)` on points and is compatible with the inclusions into `GL(V)` and
+  `GL(V) × 𝔾_m`.
 
 ## References
 
@@ -159,6 +163,21 @@ theorem pointsMulEquiv_comp_multiplierKernelIso_hom (A : Type w) [CommRing A] [A
     (QuadraticOrthogonal.FreeModule.pointsMulEquiv q A)
     (fun _ φ ↦ pointsMulEquiv_mapValue_congr q φ) p
 
+/-- **The point of the kernel of the multiplier induced by a point of `O(q)`** has the same action
+on `A ⊗[R] V`. -/
+@[simp]
+theorem multiplierKernelPointsMulEquiv_comp_multiplierKernelIso_inv (A : Type w) [CommRing A]
+    [Algebra R A]
+    (x : HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.FreeModule.coordinateHopfAlgebra q)
+      (CommAlgCat.of R A)) :
+    multiplierKernelPointsMulEquiv q A (toConv (x.ofConv.comp
+        ((multiplierKernelIso q).inv.hom :
+          CommHopfAlgCat.quotient (coordinateHopfAlgebra q) (multiplierKernelHopfIdeal q) →ₐ[R]
+            QuadraticOrthogonal.FreeModule.coordinateHopfAlgebra q))) =
+      QuadraticOrthogonal.FreeModule.pointsMulEquiv q A x :=
+  (pointsMulEquiv_comp_multiplierKernelIso_hom q A _).symm.trans
+    (congrArg _ (CommHopfAlgCat.toConv_comp_inv_comp_hom (multiplierKernelIso q) x))
+
 /-- **The kernel of the multiplier, as a closed subgroup scheme of `GO(q)`, is `O(q)`.** -/
 noncomputable def multiplierKernelGroupSchemeIso :
     CommHopfAlgCat.quotientSpec (coordinateHopfAlgebra q) (multiplierKernelHopfIdeal q) ≅
@@ -170,5 +189,87 @@ theorem multiplierKernelGroupSchemeIso_def :
     multiplierKernelGroupSchemeIso q =
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (multiplierKernelIso q).op :=
   (rfl)
+
+/-! ### The inclusion of `O(q)` into `GO(q)` -/
+
+/-- **The inclusion `O(q) → GO(q)`**, `g ↦ (g, 1)`, on coordinate Hopf algebras: the quotient
+morphism onto the coordinate Hopf algebra of the kernel of the multiplier, followed by the
+identification of that kernel with `O(q)`. -/
+noncomputable def orthogonalCoordinateMap :
+    coordinateHopfAlgebra q ⟶ QuadraticOrthogonal.FreeModule.coordinateHopfAlgebra q :=
+  CommHopfAlgCat.mkQuotient _ (multiplierKernelHopfIdeal q) ≫ (multiplierKernelIso q).inv
+
+/-- The inclusion `O(q) → GO(q)` factors through the kernel of the multiplier, on coordinate Hopf
+algebras. -/
+theorem orthogonalCoordinateMap_def :
+    orthogonalCoordinateMap q =
+      CommHopfAlgCat.mkQuotient _ (multiplierKernelHopfIdeal q) ≫ (multiplierKernelIso q).inv :=
+  (rfl)
+
+/-- **The inclusion `O(q) → GO(q)` is `g ↦ (g, 1)` on points.** -/
+theorem coe_pointsMulEquiv_comp_orthogonalCoordinateMap (A : Type w) [CommRing A] [Algebra R A]
+    (x : HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.FreeModule.coordinateHopfAlgebra q)
+      (CommAlgCat.of R A)) :
+    (pointsMulEquiv q A (toConv (x.ofConv.comp ((orthogonalCoordinateMap q).hom :
+        coordinateHopfAlgebra q →ₐ[R] QuadraticOrthogonal.FreeModule.coordinateHopfAlgebra q))) :
+        ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) × Aˣ) =
+      ((QuadraticOrthogonal.FreeModule.pointsMulEquiv q A x : (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)),
+        1) := by
+  rw [orthogonalCoordinateMap_def, CommHopfAlgCat.toConv_comp_comp_hom,
+    ← CommHopfAlgCat.quotientPointsHom_apply,
+    coe_pointsMulEquiv_quotientPointsHom_multiplierKernelHopfIdeal,
+    multiplierKernelPointsMulEquiv_comp_multiplierKernelIso_inv]
+
+/-- **The inclusion `O(q) → GO(q)` is compatible with the inclusions into `GL(V)` and
+`GL(V) × 𝔾_m`**, on coordinate Hopf algebras: the coordinate morphism of `O(q) → GL(V)` is that of
+the composite `O(q) → GO(q) → GL(V) × 𝔾_m → GL(V)`. -/
+@[reassoc (attr := simp)]
+theorem inl_comp_mkQuotient_comp_orthogonalCoordinateMap :
+    GeneralLinear.FreeModule.ProdGm.inl R V ≫
+        CommHopfAlgCat.mkQuotient _ (definingHopfIdeal q) ≫ orthogonalCoordinateMap q =
+      CommHopfAlgCat.mkQuotient _ (QuadraticOrthogonal.FreeModule.definingHopfIdeal q) :=
+  CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ GeneralLinear.FreeModule.pointsMulEquiv R V A)
+    (fun A ↦ (GeneralLinear.FreeModule.pointsMulEquiv R V A).injective) fun A p ↦ by
+      have h := congrArg Prod.fst (coe_pointsMulEquiv_comp_orthogonalCoordinateMap q A p)
+      rw [coe_pointsMulEquiv, GeneralLinear.FreeModule.ProdGm.pointsMulEquiv_fst,
+        QuadraticOrthogonal.FreeModule.coe_pointsMulEquiv, CommHopfAlgCat.quotientPointsHom_apply,
+        CommHopfAlgCat.quotientPointsHom_apply] at h
+      rw [CommHopfAlgCat.toConv_comp_comp_hom, CommHopfAlgCat.toConv_comp_comp_hom]
+      exact h
+
+/-- **The inclusion `O(q) → GO(q)`** of group schemes. On points it is `g ↦ (g, 1)`
+(`coe_pointsMulEquiv_comp_orthogonalCoordinateMap`). -/
+noncomputable def orthogonalInclusion :
+    QuadraticOrthogonal.FreeModule.groupScheme q ⟶ groupScheme q :=
+  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (orthogonalCoordinateMap q).op
+
+/-- The inclusion `O(q) → GO(q)` is the spectrum of its coordinate morphism. -/
+theorem orthogonalInclusion_def :
+    orthogonalInclusion q =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (orthogonalCoordinateMap q).op :=
+  (rfl)
+
+/-- **The identification of the kernel of the multiplier with `O(q)` is compatible with the
+inclusions into `GO(q)`.** -/
+@[reassoc (attr := simp)]
+theorem multiplierKernelGroupSchemeIso_hom_comp_orthogonalInclusion :
+    (multiplierKernelGroupSchemeIso q).hom ≫ orthogonalInclusion q =
+      CommHopfAlgCat.quotientSpecι (coordinateHopfAlgebra q) (multiplierKernelHopfIdeal q) := by
+  rw [multiplierKernelGroupSchemeIso_def, orthogonalInclusion_def, CommHopfAlgCat.quotientSpecι_def,
+    Functor.mapIso_hom, Iso.op_hom, ← Functor.map_comp, ← op_comp, orthogonalCoordinateMap_def,
+    Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- **The inclusion `O(q) → GO(q)` is compatible with the inclusions into `GL(V)` and
+`GL(V) × 𝔾_m`**: followed by the inclusion of `GO(q)` and the projection to `GL(V)`, it is the
+inclusion of `O(q)`. -/
+@[reassoc]
+theorem orthogonalInclusion_comp_inclusion_comp_map_inl :
+    orthogonalInclusion q ≫ inclusion q ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map
+        (GeneralLinear.FreeModule.ProdGm.inl R V).op =
+      QuadraticOrthogonal.FreeModule.inclusion q := by
+  rw [orthogonalInclusion_def, inclusion_def, QuadraticOrthogonal.FreeModule.inclusion_def,
+    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecι_def, ← Functor.map_comp,
+    ← Functor.map_comp, ← op_comp, ← op_comp, Category.assoc,
+    inl_comp_mkQuotient_comp_orthogonalCoordinateMap]
 
 end TauCeti.QuadraticSimilitude.FreeModule

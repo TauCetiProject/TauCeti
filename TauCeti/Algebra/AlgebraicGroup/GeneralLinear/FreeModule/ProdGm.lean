@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FreeModule.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.Group.Prod
@@ -31,12 +32,15 @@ is `GL(K ⊗[R] V) × 𝔾_m`. All of them preserve the unit.
 * `TauCeti.GeneralLinear.FreeModule.ProdGm.coordinateHopfAlgebra` and
   `TauCeti.GeneralLinear.FreeModule.ProdGm.groupScheme`: the group scheme `GL(V) × 𝔾_m`, with the
   coordinate morphisms `inl` and `inr` of the two projections.
+* `TauCeti.GeneralLinear.FreeModule.ProdGm.tensorProductIsoCoordinateHopfAlgebra`: the presentation
+  of the coordinate Hopf algebra as a tensor product, under which `inl` and `inr` are the inclusions
+  of the two factors.
 * `TauCeti.GeneralLinear.FreeModule.ProdGm.pointsMulEquiv`: its points.
 * `TauCeti.GeneralLinear.FreeModule.ProdGm.isoOfBasis`,
   `TauCeti.GeneralLinear.FreeModule.ProdGm.congr` and
   `TauCeti.GeneralLinear.FreeModule.ProdGm.baseChangeIso`: the three comparisons, each with its
-  value on points, and their versions `groupSchemeIsoOfBasis`, `groupSchemeCongr` and
-  `groupSchemeBaseChangeIso` for group schemes.
+  value on points and its compatibility with `inl` and `inr`, and their versions
+  `groupSchemeIsoOfBasis`, `groupSchemeCongr` and `groupSchemeBaseChangeIso` for group schemes.
 -/
 
 public section
@@ -136,6 +140,31 @@ variable (R V) in
 noncomputable def inr : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ coordinateHopfAlgebra R V :=
   _root_.CommHopfAlgCat.ofHom (Bialgebra.TensorProduct.includeRight (R := R)
     (H₁ := FreeModule.coordinateHopfAlgebra R V) (H₂ := R[T;T⁻¹]))
+
+variable (R V) in
+/-- The coordinate Hopf algebra of `GL(V) × 𝔾_m`, presented as a tensor product. -/
+noncomputable def tensorProductIsoCoordinateHopfAlgebra :
+    _root_.CommHopfAlgCat.of R (FreeModule.coordinateHopfAlgebra R V ⊗[R] R[T;T⁻¹]) ≅
+      coordinateHopfAlgebra R V :=
+  Iso.refl _
+
+variable (R V) in
+/-- On the left tensor factor `tensorProductIsoCoordinateHopfAlgebra` is `inl`. -/
+@[reassoc (attr := simp)]
+theorem includeLeft_comp_tensorProductIsoCoordinateHopfAlgebra_hom :
+    CommHopfAlgCat.includeLeft (FreeModule.coordinateHopfAlgebra R V) (.of R R[T;T⁻¹]) ≫
+      (tensorProductIsoCoordinateHopfAlgebra R V).hom = inl R V :=
+  -- The isomorphism is an identity, and `inl` is `includeLeft` by definition.
+  Category.comp_id _
+
+variable (R V) in
+/-- On the right tensor factor `tensorProductIsoCoordinateHopfAlgebra` is `inr`. -/
+@[reassoc (attr := simp)]
+theorem includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom :
+    CommHopfAlgCat.includeRight (FreeModule.coordinateHopfAlgebra R V) (.of R R[T;T⁻¹]) ≫
+      (tensorProductIsoCoordinateHopfAlgebra R V).hom = inr R V :=
+  -- The isomorphism is an identity, and `inr` is `includeRight` by definition.
+  Category.comp_id _
 
 variable (R V) in
 /-- **The points of `GL(V) × 𝔾_m`** over a commutative `R`-algebra `A` are the pairs of an
@@ -251,6 +280,33 @@ theorem pointsMulEquiv_comp_isoOfBasis_inv (A : Type w) [CommRing A] [Algebra R 
   (pointsMulEquivOfBasis_comp_isoOfBasis_hom b A _).symm.trans
     (congrArg _ (CommHopfAlgCat.toConv_comp_inv_comp_hom (isoOfBasis b) x))
 
+/-- The comparison with `GLₙ × 𝔾_m` is compatible with the projections to `GL(V)` and `GLₙ`. -/
+@[reassoc (attr := simp)]
+theorem inl_comp_isoOfBasis_hom :
+    ConstantFormSimilitude.inl R n ≫ (isoOfBasis b).hom =
+      (FreeModule.isoOfBasis b).hom ≫ inl R V :=
+  CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ GeneralLinear.pointsMulEquivOfBasis b A)
+    (fun A ↦ (GeneralLinear.pointsMulEquivOfBasis b A).injective) fun A p ↦ by
+      have h := congrArg Prod.fst (pointsMulEquivOfBasis_comp_isoOfBasis_hom b A p)
+      rw [pointsMulEquivOfBasis_fst, ConstantFormSimilitude.ambientPointsMulEquiv_apply,
+        BialgHom.mapDomain_apply, pointsMulEquiv_fst] at h
+      rw [CommHopfAlgCat.toConv_comp_comp_hom, CommHopfAlgCat.toConv_comp_comp_hom,
+        FreeModule.pointsMulEquivOfBasis_comp_isoOfBasis_hom,
+        GeneralLinear.pointsMulEquivOfBasis_apply]
+      exact h
+
+/-- The comparison with `GLₙ × 𝔾_m` is compatible with the projections to `𝔾_m`. -/
+@[reassoc (attr := simp)]
+theorem inr_comp_isoOfBasis_hom :
+    ConstantFormSimilitude.inr R n ≫ (isoOfBasis b).hom = inr R V :=
+  CommHopfAlgCat.hom_ext_of_apply_points (fun _ ↦ MultiplicativeGroup.pointsMulEquiv)
+    (fun _ ↦ MultiplicativeGroup.pointsMulEquiv.injective) fun A p ↦ by
+      have h := congrArg Prod.snd (pointsMulEquivOfBasis_comp_isoOfBasis_hom b A p)
+      rw [pointsMulEquivOfBasis_snd, ConstantFormSimilitude.ambientPointsMulEquiv_apply,
+        BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, pointsMulEquiv_snd] at h
+      rw [CommHopfAlgCat.toConv_comp_comp_hom]
+      exact h
+
 /-- **`GL(V) × 𝔾_m` is the matrix group scheme `GLₙ × 𝔾_m` through every basis** `b` of `V`. -/
 noncomputable def groupSchemeIsoOfBasis :
     groupScheme R V ≅ (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
@@ -357,6 +413,31 @@ theorem congr_symm : (congr e).symm = congr e.symm :=
   Iso.ext ((Iso.hom_comp_eq_id (congr e)).1 (by
     rw [← Iso.trans_hom, ← congr_trans, LinearEquiv.self_trans_symm, congr_refl,
       Iso.refl_hom])).symm
+
+/-- Transport along a linear equivalence is compatible with the projections to `GL(V)` and
+`GL(V')`. -/
+@[reassoc (attr := simp)]
+theorem inl_comp_congr_hom :
+    inl R V ≫ (congr e).hom = (FreeModule.congr e).hom ≫ inl R V' :=
+  CommHopfAlgCat.hom_ext_of_apply_points
+    (fun A x ↦ LinearEquiv.autCongr (e.baseChange R A V V') (FreeModule.pointsMulEquiv R V A x))
+    (fun A ↦ (MulEquiv.injective _).comp (FreeModule.pointsMulEquiv R V A).injective)
+    fun A p ↦ by
+      have h := congrArg Prod.fst (prodMap_autCongr_pointsMulEquiv_comp_congr_hom e A p)
+      rw [Prod.map_fst, pointsMulEquiv_fst, pointsMulEquiv_fst] at h
+      rw [CommHopfAlgCat.toConv_comp_comp_hom, CommHopfAlgCat.toConv_comp_comp_hom,
+        FreeModule.autCongr_pointsMulEquiv_comp_congr_hom]
+      exact h
+
+/-- Transport along a linear equivalence is compatible with the projections to `𝔾_m`. -/
+@[reassoc (attr := simp)]
+theorem inr_comp_congr_hom : inr R V ≫ (congr e).hom = inr R V' :=
+  CommHopfAlgCat.hom_ext_of_apply_points (fun _ ↦ MultiplicativeGroup.pointsMulEquiv)
+    (fun _ ↦ MultiplicativeGroup.pointsMulEquiv.injective) fun A p ↦ by
+      have h := congrArg Prod.snd (prodMap_autCongr_pointsMulEquiv_comp_congr_hom e A p)
+      rw [Prod.map_snd, id_eq, pointsMulEquiv_snd, pointsMulEquiv_snd] at h
+      rw [CommHopfAlgCat.toConv_comp_comp_hom]
+      exact h
 
 /-- **Transport of the group scheme `GL(V) × 𝔾_m` along a linear equivalence** `V ≃ V'`. -/
 noncomputable def groupSchemeCongr : groupScheme R V ≅ groupScheme R V' :=
@@ -514,6 +595,65 @@ theorem pointsMulEquiv_comp_baseChangeIso_inv (A : Type w) [CommRing A] [Algebra
       baseChangePointsMulEquiv R V K A x :=
   (baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A _).symm.trans
     (congrArg _ (CommHopfAlgCat.toConv_comp_inv_comp_hom (baseChangeIso R V K) x))
+
+/-- Base change of `GL(V) × 𝔾_m` is compatible with the projections to `GL(V)` and
+`GL(K ⊗[R] V)`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_inl_comp_baseChangeIso_hom :
+    CommHopfAlgCat.baseChangeMap (K := K) (inl R V) ≫ (baseChangeIso.{u, v, t} R V K).hom =
+      (FreeModule.baseChangeIso.{u, v, t} R V K).hom ≫ inl K (K ⊗[R] V) :=
+  CommHopfAlgCat.hom_ext_of_apply_points
+    (fun A ↦
+      letI : Algebra R A := Algebra.compHom A (algebraMap R K)
+      haveI : IsScalarTower R K A := .of_algebraMap_eq' rfl
+      FreeModule.baseChangePointsMulEquiv R V K A)
+    (fun A ↦
+      letI : Algebra R A := Algebra.compHom A (algebraMap R K)
+      haveI : IsScalarTower R K A := .of_algebraMap_eq' rfl
+      (FreeModule.baseChangePointsMulEquiv R V K A).injective) fun A p ↦ by
+      let : Algebra R A := Algebra.compHom A (algebraMap R K)
+      have : IsScalarTower R K A := .of_algebraMap_eq' rfl
+      have h := congrArg Prod.fst (baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A p)
+      rw [baseChangePointsMulEquiv_fst, pointsMulEquiv_fst, pointsMulEquiv_fst] at h
+      have h' := CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp
+        (inl R V) (baseChangeIso.{u, v, t} R V K).hom p
+      rw [BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, BialgHom.mapDomain_apply] at h'
+      refine Eq.trans ?_ (h.trans ?_)
+      · rw [FreeModule.baseChangePointsMulEquiv_apply, h']
+      · rw [CommHopfAlgCat.toConv_comp_comp_hom,
+          FreeModule.baseChangePointsMulEquiv_comp_baseChangeIso_hom]
+
+/-- Base change of `GL(V) × 𝔾_m` is compatible with the projections to `𝔾_m`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_inr_comp_baseChangeIso_hom :
+    CommHopfAlgCat.baseChangeMap (K := K) (inr R V) ≫ (baseChangeIso.{u, v, t} R V K).hom =
+      (MultiplicativeGroup.coordinateHopfAlgebraBaseChangeIso.{u, t} R K).hom ≫
+        inr K (K ⊗[R] V) :=
+  CommHopfAlgCat.hom_ext_of_apply_points
+    (fun A ↦
+      letI : Algebra R A := Algebra.compHom A (algebraMap R K)
+      haveI : IsScalarTower R K A := .of_algebraMap_eq' rfl
+      MultiplicativeGroup.baseChangePointsMulEquiv (k := R) (K := K) (A := A))
+    (fun A ↦
+      letI : Algebra R A := Algebra.compHom A (algebraMap R K)
+      haveI : IsScalarTower R K A := .of_algebraMap_eq' rfl
+      MultiplicativeGroup.baseChangePointsMulEquiv.injective) fun A p ↦ by
+      let : Algebra R A := Algebra.compHom A (algebraMap R K)
+      have : IsScalarTower R K A := .of_algebraMap_eq' rfl
+      have h := congrArg Prod.snd (baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A p)
+      rw [baseChangePointsMulEquiv_snd, pointsMulEquiv_snd, pointsMulEquiv_snd] at h
+      have h' := CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp
+        (inr R V) (baseChangeIso.{u, v, t} R V K).hom p
+      rw [BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, BialgHom.mapDomain_apply] at h'
+      refine Eq.trans ?_ (h.trans ?_)
+      · rw [← h']
+        ext
+        rw [MultiplicativeGroup.baseChangePointsMulEquiv_apply, ← MultiplicativeGroup.ofConv_T_one,
+          AlgHom.baseChangePointsMulEquiv_symm_apply]
+      · rw [CommHopfAlgCat.toConv_comp_comp_hom]
+        exact Eq.symm <|
+          MultiplicativeGroup.baseChangePointsMulEquiv_comp_coordinateHopfAlgebraBaseChangeIso_hom
+            R K A _
 
 end BaseChange
 

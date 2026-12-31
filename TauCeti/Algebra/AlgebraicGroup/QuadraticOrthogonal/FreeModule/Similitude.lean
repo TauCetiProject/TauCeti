@@ -44,7 +44,9 @@ of `q` in a basis, and it is independent of the basis because its points determi
   immersion into `GL(V) × 𝔾_m`.
 * `TauCeti.QuadraticSimilitude.FreeModule.pointsMulEquiv`: the points of `GO(q)` over `A` are the
   similitudes of `q_A`, naturally in `A` (`pointsMulEquiv_mapValue`).
-* `TauCeti.QuadraticSimilitude.FreeModule.multiplier`: the multiplier character `GO(q) → 𝔾_m`.
+* `TauCeti.QuadraticSimilitude.FreeModule.multiplier`: the multiplier character `GO(q) → 𝔾_m`. The
+  three comparisons below preserve it (`groupSchemeIsoOfBasis_hom_comp_multiplier`,
+  `groupSchemeCongr_hom_comp_multiplier`, `map_multiplier_comp_groupSchemeBaseChangeIso_hom`).
 * `TauCeti.QuadraticSimilitude.FreeModule.isoOfBasis`,
   `TauCeti.QuadraticSimilitude.FreeModule.congr` and
   `TauCeti.QuadraticSimilitude.FreeModule.baseChangeIso`: the comparison with the matrix group
@@ -281,6 +283,16 @@ theorem mkQuotient_comp_isoOfBasis_hom :
       (ProdGm.isoOfBasis b).hom ≫ CommHopfAlgCat.mkQuotient _ (definingHopfIdeal q) :=
   CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom _ _ _
 
+/-- The comparison with the matrix group of a basis is compatible with the multiplier coordinate
+morphisms. -/
+@[reassoc (attr := simp)]
+theorem multiplierCoordinateMap_comp_isoOfBasis_hom :
+    QuadraticSimilitude.multiplierCoordinateMap R n (q.basisRepr b) ≫ (isoOfBasis q b).hom =
+      multiplierCoordinateMap q := by
+  rw [QuadraticSimilitude.multiplierCoordinateMap_def, coordinateMap_def, Category.assoc,
+    mkQuotient_comp_isoOfBasis_hom,
+    GeneralLinear.FreeModule.ProdGm.inr_comp_isoOfBasis_hom_assoc, multiplierCoordinateMap_def]
+
 /-- **The comparison with the matrix group preserves the action and the multiplier**: a point of
 `GO(q)` acts by the matrix of the point that it induces, in the basis `b.baseChange A`, and has the
 same multiplier. -/
@@ -342,6 +354,15 @@ theorem groupSchemeIsoOfBasis_hom_comp_inclusion :
   simp only [Functor.mapIso_hom, Iso.op_hom, ← Functor.map_comp, ← op_comp,
     mkQuotient_comp_isoOfBasis_hom]
 
+/-- **The comparison with the matrix group scheme preserves the multiplier character.** -/
+@[reassoc (attr := simp)]
+theorem groupSchemeIsoOfBasis_hom_comp_multiplier :
+    (groupSchemeIsoOfBasis q b).hom ≫ QuadraticSimilitude.multiplier R n (q.basisRepr b) =
+      multiplier q := by
+  rw [groupSchemeIsoOfBasis_def, QuadraticSimilitude.multiplier_def, multiplier_def,
+    Functor.mapIso_hom, Iso.op_hom, ← Functor.map_comp, ← op_comp,
+    multiplierCoordinateMap_comp_isoOfBasis_hom]
+
 end Basis
 
 /-! ### Transport along isometries -/
@@ -380,6 +401,13 @@ theorem mkQuotient_comp_congr_hom (e : q.IsometryEquiv q') :
     CommHopfAlgCat.mkQuotient _ (definingHopfIdeal q) ≫ (congr e).hom =
       (ProdGm.congr e.toLinearEquiv).hom ≫ CommHopfAlgCat.mkQuotient _ (definingHopfIdeal q') :=
   CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom _ _ _
+
+/-- Transport along an isometry is compatible with the multiplier coordinate morphisms. -/
+@[reassoc (attr := simp)]
+theorem multiplierCoordinateMap_comp_congr_hom (e : q.IsometryEquiv q') :
+    multiplierCoordinateMap q ≫ (congr e).hom = multiplierCoordinateMap q' := by
+  rw [multiplierCoordinateMap_def, Category.assoc, mkQuotient_comp_congr_hom,
+    GeneralLinear.FreeModule.ProdGm.inr_comp_congr_hom_assoc, multiplierCoordinateMap_def]
 
 /-- **Transport along an isometry is conjugation on points**: a point of `GO(q')` is the transport
 along the isometry of the point of `GO(q)` that it induces. -/
@@ -481,6 +509,14 @@ theorem groupSchemeCongr_hom_comp_inclusion (e : q.IsometryEquiv q') :
   simp only [Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv, ← Functor.map_comp, ← op_comp,
     mkQuotient_comp_congr_hom]
 
+/-- **Transport along an isometry preserves the multiplier character.** -/
+@[reassoc (attr := simp)]
+theorem groupSchemeCongr_hom_comp_multiplier (e : q.IsometryEquiv q') :
+    (groupSchemeCongr e).hom ≫ multiplier q' = multiplier q := by
+  rw [← Iso.eq_inv_comp, groupSchemeCongr_def, multiplier_def, multiplier_def, Functor.mapIso_inv,
+    Iso.op_inv, Iso.symm_inv, ← Functor.map_comp, ← op_comp,
+    multiplierCoordinateMap_comp_congr_hom]
+
 end Congr
 
 /-! ### Base change -/
@@ -524,6 +560,19 @@ theorem baseChangeMap_mkQuotient_comp_baseChangeIso_hom :
       (ProdGm.baseChangeIso.{u, v, t} R V K).hom ≫
         CommHopfAlgCat.mkQuotient _ (definingHopfIdeal (q.scalarExtension K)) :=
   CommHopfAlgCat.baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom _ _ _ _
+
+/-- Base change of `GO(q)` is compatible with the multiplier coordinate morphisms, through the
+identification of `K ⊗[R] R[T;T⁻¹]` with `K[T;T⁻¹]`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_multiplierCoordinateMap_comp_baseChangeIso_hom :
+    CommHopfAlgCat.baseChangeMap (K := K) (multiplierCoordinateMap q) ≫
+        (baseChangeIso.{u, v, t} q K).hom =
+      (MultiplicativeGroup.coordinateHopfAlgebraBaseChangeIso.{u, t} R K).hom ≫
+        multiplierCoordinateMap (q.scalarExtension K) := by
+  rw [multiplierCoordinateMap_def, CommHopfAlgCat.baseChangeMap_comp, Category.assoc,
+    baseChangeMap_mkQuotient_comp_baseChangeIso_hom,
+    GeneralLinear.FreeModule.ProdGm.baseChangeMap_inr_comp_baseChangeIso_hom_assoc,
+    multiplierCoordinateMap_def]
 
 /-- **The base-change isomorphism on points**: a point of `GO(q_K)` over a `K`-algebra `A` and the
 point of `GO(q)` over `A` that it induces are the same similitude, through the canonical isometry
@@ -610,6 +659,20 @@ theorem map_inclusion_comp_groupSchemeBaseChangeIso_hom :
     GeneralLinear.FreeModule.ProdGm.groupSchemeBaseChangeIso_def, groupSchemeBaseChangeIso_def]
   exact AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality _ _ _ _
     (baseChangeMap_mkQuotient_comp_baseChangeIso_hom.{u, v, u} q K)
+
+/-- **Base change of `GO(q)` preserves the multiplier character**: the base change of the multiplier
+of `GO(q)` is the multiplier of `GO(q_K)`, through the identification of the base change of `𝔾_m`
+with `𝔾_m` over `K`. -/
+@[reassoc]
+theorem map_multiplier_comp_groupSchemeBaseChangeIso_hom :
+    (Over.pullback (AlgebraicGeometry.Spec.map
+        (CommRingCat.ofHom (algebraMap R K)))).mapGrp.map (multiplier q) ≫
+        (MultiplicativeGroup.groupSchemeBaseChangeIso R K).hom =
+      (groupSchemeBaseChangeIso q K).hom ≫ multiplier (q.scalarExtension K) := by
+  rw [multiplier_def, multiplier_def, MultiplicativeGroup.groupSchemeBaseChangeIso_def,
+    groupSchemeBaseChangeIso_def]
+  exact AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality _ _ _ _
+    (baseChangeMap_multiplierCoordinateMap_comp_baseChangeIso_hom.{u, v, u} q K)
 
 end GroupSchemeBaseChange
 
