@@ -347,6 +347,23 @@ theorem exists_isChartNumerators_standardMonomialsStratum [Finite σ]
   rw [Finset.coe_image, Set.image_subset_iff]
   exact fun e he ↦ I.mul_mem_left _ (hfI e he)
 
+/-- On a set with constant fibre standard monomials, local reduced bases on basic charts
+in the reduced closure have the same leading exponents and give a parametric basis. -/
+theorem isParametric_of_isReducedGroebnerBasis {S : Set (PrimeSpectrum A)}
+    (hs : S ⊆ m.standardMonomialsStratum I E)
+    (h : ∀ p ∈ S, ∃ c : BasicCondition A, c.equations = PrimeSpectrum.vanishingIdeal S ∧
+      p ∈ c.carrier ∧ c.carrier ⊆ S ∧
+        ∃ H, m.IsReducedGroebnerBasis H (I.map (map c.coefficientMap))) :
+    m.IsParametric I S {e | Minimal (· ∉ E) e} := by
+  refine isParametric_iff.2 fun p hp ↦ ?_
+  obtain ⟨c, hc, hpc, hsub, H, hH⟩ := h p hp
+  refine ⟨c, hc, hpc, hsub, H, hH, ?_⟩
+  have hE := mem_standardMonomialsStratum.1 (hs hp)
+  rw [BasicCondition.fiberIdeal_eq_map_toResidueField hpc,
+    hH.isGroebnerBasis.standardMonomials_map _ (fun g hg _ ↦ (hH.monic g hg).isUnit_leadingCoeff)]
+    at hE
+  rw [hH.image_degree_eq_minimal, hE]
+
 /-- Chart numerators on a relatively open cover of a set with constant fibre standard
 monomials give a parametric basis indexed by the minimal nonstandard monomials. -/
 theorem isParametric_of_isChartNumerators {S : Set (PrimeSpectrum A)}
@@ -354,12 +371,10 @@ theorem isParametric_of_isChartNumerators {S : Set (PrimeSpectrum A)}
     (h : ∀ p ∈ S, ∃ c : BasicCondition A, c.equations = PrimeSpectrum.vanishingIdeal S ∧
       p ∈ c.carrier ∧ c.carrier ⊆ S ∧ ∃ G : Set (MvPolynomial σ A), c.IsChartNumerators m I G) :
     m.IsParametric I S {e | Minimal (· ∉ E) e} := by
-  refine isParametric_iff.2 fun p hp ↦ ?_
+  refine isParametric_of_isReducedGroebnerBasis hs fun p hp ↦ ?_
   obtain ⟨c, hc, hpc, hsub, G, hG⟩ := h p hp
   obtain ⟨H, hH, -⟩ := BasicCondition.isChartNumerators_iff.1 hG
-  refine ⟨c, hc, hpc, hsub, H, hH, ?_⟩
-  rw [hH.image_degree_eq_minimal, ← hG.standardMonomials_fiberIdeal hpc,
-    mem_standardMonomialsStratum.1 (hs hp)]
+  exact ⟨c, hc, hpc, hsub, H, hH⟩
 
 /-- Each standard monomial stratum of a homogeneous ideal is parametric, with leading
 exponents the minimal elements of the complement of the standard monomials. -/

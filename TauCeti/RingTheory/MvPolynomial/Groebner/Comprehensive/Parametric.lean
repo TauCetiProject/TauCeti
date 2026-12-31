@@ -18,8 +18,8 @@ closure, with a common set of leading exponents. This is the basic-chart descrip
 family with regular coefficients in Michael Wibmer, *Gröbner bases for families of affine or
 projective schemes* (arXiv:math/0608019v1), Definition 1 and Theorems 2–3.
 
-The key point is that one can evaluate this local family over an entire reduced affine test
-scheme mapping into the set, even when its image meets several charts. Pull back the charts
+One can evaluate this local family over a nonempty reduced affine test scheme mapping into
+the set, even when its image meets several charts. Pull back the charts
 to a principal-open cover and use `MonomialOrder.exists_isReducedGroebnerBasis_of_span_eq_top`
 to glue. Uniqueness forces agreement on overlaps. More generally the test ring may have
 nilpotents if the coefficient map kills the vanishing ideal of the set.
@@ -52,14 +52,21 @@ theorem isParametric_iff :
         m.IsReducedGroebnerBasis G (I.map (map c.coefficientMap)) ∧ m.degree '' G = D :=
   (Iff.rfl)
 
+private theorem carrier_eq_closure_inter_basicOpen {c : BasicCondition A}
+    (hc : c.equations = vanishingIdeal S) :
+    c.carrier = closure S ∩ (basicOpen c.inequation : Set (PrimeSpectrum A)) := by
+  rw [← zeroLocus_vanishingIdeal_eq_closure, ← hc]
+  ext p
+  simp only [BasicCondition.mem_carrier, Set.mem_inter_iff, mem_zeroLocus,
+    SetLike.coe_subset_coe, SetLike.mem_coe, mem_basicOpen]
+
 /-- A parametric set is open in its closure. -/
 theorem IsParametric.isLocallyClosed (h : m.IsParametric I S D) : IsLocallyClosed S := by
   refine isLocallyClosed_iff_isLocallyClosedAt.2 fun p hp ↦ ?_
   obtain ⟨c, hc, hpc, hsub, -⟩ := h p hp
-  refine isLocallyClosedAt_iff_exists_inter_closure_subset.2
-    ⟨_, (basicOpen c.inequation).isOpen.mem_nhds (BasicCondition.mem_carrier.1 hpc).2,
-      fun q ⟨hq, hqS⟩ ↦ hsub (BasicCondition.mem_carrier.2 ⟨?_, hq⟩)⟩
-  rwa [← zeroLocus_vanishingIdeal_eq_closure, ← hc] at hqS
+  rw [carrier_eq_closure_inter_basicOpen hc] at hpc hsub
+  exact isLocallyClosedAt_iff_exists_inter_closure_subset.2
+    ⟨_, (basicOpen c.inequation).isOpen.mem_nhds hpc.2, fun _ hq ↦ hsub ⟨hq.2, hq.1⟩⟩
 
 variable {B : Type*} [CommRing B]
 
@@ -112,7 +119,7 @@ theorem IsParametric.existsUnique_isReducedGroebnerBasis_map_of_le_ker
   have := hnt q
   exact (hH.image_degree_eq_of_map _ (hG q)).symm.trans (hD q)
 
-/-- Over a reduced affine test ring, containment of the image on spectra suffices. -/
+/-- Over a nonzero reduced affine test ring, containment of the image on spectra suffices. -/
 theorem IsParametric.existsUnique_isReducedGroebnerBasis_map
     (h : m.IsParametric I S D) (φ : A →+* B) [Nontrivial B] [IsReduced B]
     (hs : Set.range (comap φ) ⊆ S) :
@@ -141,10 +148,7 @@ theorem isParametric_iff_forall_basicCondition :
       (isLocallyClosed_iff_isLocallyClosedAt.1 hS p hp)
     obtain ⟨_, ⟨s, rfl⟩, hps, hs⟩ := isTopologicalBasis_basic_opens.mem_nhds_iff.1 hU
     let c : BasicCondition A := ⟨vanishingIdeal S, s⟩
-    have he : c.carrier = closure S ∩ (basicOpen s : Set (PrimeSpectrum A)) := by
-      ext q
-      rw [BasicCondition.mem_carrier, ← zeroLocus_vanishingIdeal_eq_closure,
-        Set.mem_inter_iff, mem_zeroLocus, SetLike.coe_subset_coe, SetLike.mem_coe, mem_basicOpen]
+    have he := carrier_eq_closure_inter_basicOpen (c := c) (S := S) rfl
     have hpc : p ∈ c.carrier := he.symm ▸ ⟨subset_closure hp, hps⟩
     have hc : c.carrier ⊆ S := by
       rw [he, Set.inter_comm]
@@ -178,27 +182,31 @@ theorem IsParametric.eq_minimal (h : m.IsParametric I S D) {p : PrimeSpectrum A}
   have hmap := hG.map (c.toResidueField p hpc)
   rw [← hmap.image_degree_eq_minimal, hG.image_degree_eq_of_map _ hmap, hD]
 
-/-- On a quasi-compact parametric set finitely many basic charts suffice. -/
-theorem isParametric_iff_exists_finset_basicCondition (hs : IsCompact S) :
-    m.IsParametric I S D ↔
+/-- A set is quasi-compact and parametric exactly when it has a finite cover by basic charts
+in its reduced closure carrying reduced bases with the prescribed leading exponents. -/
+theorem isCompact_and_isParametric_iff_exists_finset_basicCondition :
+    IsCompact S ∧ m.IsParametric I S D ↔
     ∃ t : Finset (BasicCondition A), S = ⋃ c ∈ t, c.carrier ∧
       ∀ c ∈ t, c.equations = vanishingIdeal S ∧
         ∃ G, m.IsReducedGroebnerBasis G (I.map (map c.coefficientMap)) ∧ m.degree '' G = D := by
   classical
   constructor
-  · intro h
+  · rintro ⟨hs, h⟩
     choose c hc hp hsub hG using fun p : S ↦ isParametric_iff.1 h p p.property
+    have hopen (p : S) : (p : PrimeSpectrum A) ∈ basicOpen (c p).inequation := by
+      have hpc := hp p
+      rw [carrier_eq_closure_inter_basicOpen (hc p)] at hpc
+      exact hpc.2
     obtain ⟨t, ht⟩ := hs.elim_finite_subcover
       (fun p ↦ (basicOpen (c p).inequation : Set (PrimeSpectrum A)))
       (fun p ↦ (basicOpen _).isOpen) (fun p hps ↦
-        Set.mem_iUnion.2 ⟨⟨p, hps⟩, (BasicCondition.mem_carrier.1 (hp ⟨p, hps⟩)).2⟩)
+        Set.mem_iUnion.2 ⟨⟨p, hps⟩, hopen ⟨p, hps⟩⟩)
     refine ⟨t.image c, Set.Subset.antisymm ?_ ?_, ?_⟩
     · intro p hps
       obtain ⟨q, hq, hpq⟩ := Set.mem_iUnion₂.1 (ht hps)
-      refine Set.mem_iUnion₂.2 ⟨c q, Finset.mem_image_of_mem c hq,
-        BasicCondition.mem_carrier.2 ⟨?_, hpq⟩⟩
-      rw [hc]
-      exact fun a ha ↦ (mem_vanishingIdeal S a).1 ha p hps
+      refine Set.mem_iUnion₂.2 ⟨c q, Finset.mem_image_of_mem c hq, ?_⟩
+      rw [carrier_eq_closure_inter_basicOpen (hc q)]
+      exact ⟨subset_closure hps, hpq⟩
     · refine Set.iUnion₂_subset fun d hd ↦ ?_
       obtain ⟨q, -, rfl⟩ := Finset.mem_image.1 hd
       exact hsub q
@@ -206,7 +214,11 @@ theorem isParametric_iff_exists_finset_basicCondition (hs : IsCompact S) :
       obtain ⟨q, -, rfl⟩ := Finset.mem_image.1 hd
       exact ⟨hc q, hG q⟩
   · rintro ⟨t, ht, h⟩
-    refine isParametric_iff.2 fun p hp ↦ ?_
+    refine ⟨?_, isParametric_iff.2 fun p hp ↦ ?_⟩
+    · rw [ht]
+      refine t.isCompact_biUnion fun c _ ↦ ?_
+      rw [← c.range_comap_coefficientMap]
+      exact isCompact_range (continuous_comap _)
     obtain ⟨c, hc, hpc⟩ := Set.mem_iUnion₂.1 (ht ▸ hp : p ∈ ⋃ c ∈ t, c.carrier)
     refine ⟨c, (h c hc).1, hpc, ?_, (h c hc).2⟩
     rw [ht]
