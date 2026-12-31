@@ -35,7 +35,8 @@ always be installed locally using `IsManifold.restrictScalars`.
 
 ## Main results
 
-* `TangentSpace.complexToRealEquiv`: the fibrewise real-linear comparison for `ℝ ⊆ ℂ`.
+* `TangentSpace.complexToRealEquiv`: the fibrewise real-linear comparison for `ℝ ⊆ ℂ`, which is
+  continuous on total spaces (`TangentSpace.continuous_complexToRealEquiv`).
 * `TangentBundle.restrictScalarsHomeomorph` and `TangentBundle.restrictScalarsDiffeomorph`:
   the topological and smooth total-space comparisons.
 * `TangentBundle.restrictScalarsHomeomorph_tangentMap`: compatibility with tangent maps.
@@ -277,3 +278,26 @@ theorem restrictScalarsHomeomorph_tangentMap {f : M → N}
       (⟨f x, w⟩ : TangentBundle 𝓘(𝕜, E') N)) h
 
 end TangentBundle
+
+namespace TangentSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {M : Type*} [TopologicalSpace M]
+  [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) 1 M] [IsManifold 𝓘(ℝ, E) 1 M]
+
+/-- The fibrewise comparison `TangentSpace.complexToRealEquiv` is continuous on total spaces:
+there it is the scalar-restriction homeomorphism `TangentBundle.restrictScalarsHomeomorph`. This
+is the continuity hypothesis of the fibrewise comparisons of characteristic classes of the complex
+and real tangent bundles. -/
+theorem continuous_complexToRealEquiv :
+    Continuous fun v : TangentBundle 𝓘(ℂ, E) M ↦
+      (TotalSpace.mk' E v.proj (complexToRealEquiv v.proj v.snd) : TangentBundle 𝓘(ℝ, E) M) := by
+  have h : (fun v : TangentBundle 𝓘(ℂ, E) M ↦
+      (TotalSpace.mk' E v.proj (complexToRealEquiv v.proj v.snd) : TangentBundle 𝓘(ℝ, E) M)) =
+        TangentBundle.restrictScalarsHomeomorph ℝ M :=
+    funext fun v ↦ by
+      rw [complexToRealEquiv_apply]
+      exact (TangentBundle.restrictScalarsHomeomorph_apply ℝ M v.proj v.snd).symm
+  rw [h]
+  exact (TangentBundle.restrictScalarsHomeomorph ℝ M).continuous
+
+end TangentSpace

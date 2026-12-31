@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.BaseChange.Bockstein
 public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass.UniversalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.LineBundle.ChernNumber
+public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Canonical
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Canonical.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
@@ -110,21 +111,18 @@ theorem firstChernClass_tangentSpace_prod
   rw [htangent, firstChernClass_prod_eq_add, firstChernClass_pullback,
     firstChernClass_pullback]
 
-/-- The lower integral homology of the Riemann sphere is projective. -/
-private theorem projective_singularHomology_onePoint_lt_two :
-    ∀ j < 2, Projective (((AlgebraicTopology.singularHomologyFunctor
+/-- The integral homology of the Riemann sphere is projective in every degree, being free as the
+homology of a sphere. -/
+private theorem projective_singularHomology_onePoint (j : ℕ) :
+    Projective (((AlgebraicTopology.singularHomologyFunctor
       (ModuleCat.{0} ℤ) j).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).obj
         (TopCat.of (OnePoint ℂ))) := by
-  intro j hj
-  interval_cases j
-  · exact Projective.of_iso
-      (asIso ((TopCat.of (OnePoint ℂ)).singularHomology₀ε
-        (ModuleCat.of ℤ (ULift.{0} ℤ)))).symm inferInstance
-  · exact ((isZero_singularHomologyFunctor_topCatSphere_of_ne
-      (C := ModuleCat.{0} ℤ) (R := ModuleCat.of ℤ (ULift.{0} ℤ))
-      (n := 2) (q := 0) (by norm_num)).of_iso
-        ((onePointHomeomorphTopCatSphere.toHomotopyEquiv.singularHomologyIso
-          (ModuleCat.of ℤ (ULift.{0} ℤ)) 1))).projective
+  -- The comparison lands in `TopCat.of` of the sphere, so the sphere freeness instance is supplied
+  -- explicitly.
+  have := ModuleCat.free_singularHomology_sphere (ModuleCat.of ℤ (ULift.{0} ℤ)) 2 j
+  exact Projective.of_iso (onePointHomeomorphTopCatSphere.toHomotopyEquiv.singularHomologyIso
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) j).symm
+    (ModuleCat.projective_of_free (Module.Free.chooseBasis ℤ _))
 
 /-- The first Chern class of the Riemann sphere tangent bundle is twice the class of `𝒪(1)`. -/
 theorem firstChernClass_tangentSpace_onePoint_eq_two_twistOne :
@@ -134,7 +132,7 @@ theorem firstChernClass_tangentSpace_onePoint_eq_two_twistOne :
   apply ((complexHomologicalOrientation
       (OnePoint ℂ)).evalFundamentalClass_id_bijective_of_projective
     Complex.finrank_real_complex (ModuleCat.of ℤ (ULift.{0} ℤ))
-    projective_singularHomology_onePoint_lt_two).1
+    fun j _ ↦ projective_singularHomology_onePoint j).1
   apply ULift.down_injective
   rw [map_add, ULift.add_down]
   rw [firstChernClass_eq_lineFirstChernClass (finrank_self ℂ),
@@ -168,12 +166,8 @@ theorem lineFirstChernClass_eq_neg_firstChernClass_tangentSpace :
       (fun x : M ↦ StrongDual ℂ (TangentSpace 𝓘(ℂ, E) x)) := inferInstance
   let : VectorBundle ℂ (StrongDual ℂ E)
       (fun x : M ↦ StrongDual ℂ (TangentSpace 𝓘(ℂ, E) x)) := inferInstance
-  let : IsManifold 𝓘(ℝ, E) ∞ M :=
-    IsManifold.restrictScalars ℝ (inferInstance : IsManifold 𝓘(ℂ, E) ∞ M)
   let : VectorBundle ℝ E (TangentSpace 𝓘(ℂ, E) : M → Type) :=
     VectorBundle.restrictScalars ℝ ℂ E _
-  let : ContMDiffVectorBundle ∞ E (TangentSpace 𝓘(ℂ, E) : M → Type) 𝓘(ℝ, E) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ (𝕜' := ℂ) inferInstance
   let : ∀ x : M, ContinuousSMul ℝ (TangentSpace 𝓘(ℂ, E) x) :=
     VectorBundle.continuousSMul ℝ E (TangentSpace 𝓘(ℂ, E))
   obtain ⟨g, hI, hnorm, -⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm
@@ -221,10 +215,6 @@ theorem lineFirstChernClass_eq_neg_firstChernClass_tangentSpace :
 
 variable [CompactSpace M]
 
-/-- The underlying real smooth manifold structure of the complex manifold `M`. -/
-local instance canonicalIsManifoldReal : IsManifold 𝓘(ℝ, E) ∞ M :=
-  IsManifold.restrictScalars ℝ (inferInstance : IsManifold 𝓘(ℂ, E) ∞ M)
-
 /-- **The second Stiefel--Whitney class of a complex manifold is the canonical class mod two.**
 For every continuous Riemannian metric on the real tangent bundle,
 `w₂(TM) = ρ₂(c₁(K_M))`. Thus the equality is independent of the metric used to define `w₂`. -/
@@ -238,8 +228,6 @@ theorem tangentStiefelWhitneyClass_two_eq_canonicalClass_modTwo
             (finBasis ℂ E).finrank_continuousAlternatingMap_eq_one)) := by
   let : VectorBundle ℝ E (TangentSpace 𝓘(ℂ, E) : M → Type) :=
     VectorBundle.restrictScalars ℝ ℂ E _
-  let : ContMDiffVectorBundle ∞ E (TangentSpace 𝓘(ℂ, E) : M → Type) 𝓘(ℝ, E) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ (𝕜' := ℂ) inferInstance
   let : ∀ x : M, ContinuousSMul ℝ (TangentSpace 𝓘(ℂ, E) x) :=
     VectorBundle.continuousSMul ℝ E (TangentSpace 𝓘(ℂ, E))
   obtain ⟨gC, hI, hnorm, -⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm
@@ -250,24 +238,13 @@ theorem tangentStiefelWhitneyClass_two_eq_canonicalClass_modTwo
   let : ∀ x : M, InnerProductSpace ℂ (TangentSpace 𝓘(ℂ, E) x) :=
     gC.complexInnerProductSpace hI
   have : ContinuousFiberNorm E (TangentSpace 𝓘(ℂ, E) : M → Type) := hnorm
-  let φ : ∀ x : M, TangentSpace 𝓘(ℂ, E) x ≃L[ℝ] TangentSpace 𝓘(ℝ, E) x :=
-    TangentSpace.complexToRealEquiv
-  have hφ : Continuous fun v : TangentBundle 𝓘(ℂ, E) M ↦
-      (TotalSpace.mk' E v.proj (φ v.proj v.snd) : TangentBundle 𝓘(ℝ, E) M) := by
-    have h : (fun v : TangentBundle 𝓘(ℂ, E) M ↦
-        (TotalSpace.mk' E v.proj (φ v.proj v.snd) : TangentBundle 𝓘(ℝ, E) M)) =
-          TangentBundle.restrictScalarsHomeomorph ℝ M :=
-      funext fun v ↦ by
-        rw [TangentSpace.complexToRealEquiv_apply]
-        exact (TangentBundle.restrictScalarsHomeomorph_apply ℝ M v.proj v.snd).symm
-    rw [h]
-    exact (TangentBundle.restrictScalarsHomeomorph ℝ M).continuous
   let : Fact
       (finrank ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E))) = finrank ℝ E) := ⟨by simp⟩
   have hcompare := stiefelWhitneyClass_withFiberMetric_eq_of_continuousLinearEquiv
     (B := M) (F' := E) (E' := TangentSpace 𝓘(ℂ, E))
     (F := E) (E := TangentSpace 𝓘(ℝ, E))
-    (V := EuclideanSpace ℝ (Fin (finrank ℝ E))) gC.toContinuousRiemannianMetric gR hφ 2
+    (V := EuclideanSpace ℝ (Fin (finrank ℝ E))) gC.toContinuousRiemannianMetric gR
+    TangentSpace.continuous_complexToRealEquiv 2
   rw [tangentStiefelWhitneyClass_def, ← hcompare,
     stiefelWhitneyClass_withFiberMetric,
     stiefelWhitneyClass_two_eq_singularCohomologyRingCoefficientMap_firstChernClass]
@@ -316,49 +293,17 @@ theorem tangentStiefelWhitneyClass_two_ne_zero_of_canonicalClass_addOrderOf_eq_t
   intro hw
   obtain ⟨b, hb⟩ :=
     (tangentStiefelWhitneyClass_two_eq_zero_iff_canonicalClass_eq_two_smul gR).1 hw
-  let κ := (TopCat.of M).uliftIntegralCohomologyEquiv 2
-    (lineFirstChernClass
-      (E [⋀^Fin (finrank ℂ E)]→L[ℂ] ℂ) (CanonicalBundle 𝓘(ℂ, E) M)
-      (finBasis ℂ E).finrank_continuousAlternatingMap_eq_one)
-  have hκ_order : addOrderOf κ = 2 := by simpa only [κ] using hK
-  have hκ_ne : κ ≠ 0 := by
-    intro hκ
-    rw [show addOrderOf κ = 1 from AddMonoid.addOrderOf_eq_one_iff.mpr hκ] at hκ_order
-    omega
-  have hb_two_ne : 2 • b ≠ 0 := by
-    rw [two_nsmul]
-    exact fun h ↦ hκ_ne (hb.trans h)
-  have hκ_two : 2 • κ = 0 := by
-    simpa only [hκ_order] using addOrderOf_nsmul_eq_zero κ
-  have hb_two : 2 • b = κ := (two_nsmul b).trans hb.symm
-  have hb_four : 2 ^ (1 + 1) • b = 0 := by
-    calc
-      2 ^ (1 + 1) • b = 2 • (2 • b) := by rw [← mul_nsmul]; norm_num
-      _ = 2 • κ := by rw [hb_two]
-      _ = 0 := hκ_two
-  have hord : addOrderOf b = 4 := by
-    simpa using
-      (addOrderOf_eq_prime_pow (p := 2) (n := 1) (by simpa using hb_two_ne) hb_four)
+  rw [hb, ← two_nsmul] at hK
+  obtain ⟨hz, hne⟩ := addOrderOf_eq_prime_iff.mp hK
+  have hord : addOrderOf b = 2 ^ (1 + 1) :=
+    addOrderOf_eq_prime_pow (by rwa [pow_one]) (by rwa [pow_succ, pow_one, mul_nsmul])
   exact h4 b hord
 
 /-! ### The native `ℙ¹ × ℙ¹` consumer -/
 
-/-- `ℙ¹ × ℙ¹` as a charted space on the model `ℂ × ℂ` itself rather than on `ModelProd ℂ ℂ`. -/
-local instance onePointProdChartedSpaceSelf :
-    ChartedSpace (ℂ × ℂ) (OnePoint ℂ × OnePoint ℂ) :=
-  inferInstanceAs (ChartedSpace (ModelProd ℂ ℂ) (OnePoint ℂ × OnePoint ℂ))
-
-/-- `ℙ¹ × ℙ¹` is a smooth complex manifold on the model `ℂ × ℂ`. -/
-local instance onePointProdIsManifoldSelf :
-    IsManifold 𝓘(ℂ, ℂ × ℂ) ∞ (OnePoint ℂ × OnePoint ℂ) := by
-  rw [modelWithCornersSelf_prod]
-  exact IsManifold.prod (n := ∞) (OnePoint ℂ) (OnePoint ℂ)
-
-/-- The underlying real smooth manifold structure of `ℙ¹ × ℙ¹` on the model `ℂ × ℂ`. -/
-local instance onePointProdIsManifoldRealSelf :
-    IsManifold 𝓘(ℝ, ℂ × ℂ) ∞ (OnePoint ℂ × OnePoint ℂ) :=
-  IsManifold.restrictScalars ℝ
-    (inferInstance : IsManifold 𝓘(ℂ, ℂ × ℂ) ∞ (OnePoint ℂ × OnePoint ℂ))
+-- `ℙ¹ × ℙ¹` on the model `ℂ × ℂ` itself, through Tau Ceti's product charts; its real structure is
+-- the scoped instance `TauCeti.ComplexManifold.isManifold_real`.
+attribute [local instance] chartedSpaceProd isManifold_chartedSpaceProd
 
 /-- A degree-two class evaluates to zero against the fundamental class along a constant map. -/
 private theorem evalFundamentalClass_const (q : OnePoint ℂ)
