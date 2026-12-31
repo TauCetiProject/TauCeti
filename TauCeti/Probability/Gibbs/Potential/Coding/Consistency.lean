@@ -36,8 +36,8 @@ set of all sites for the pseudolikelihood. The assumptions are as follows.
 * The number of sites in `S ∩ D_n` tends to infinity, and a set `C ⊆ S` of sites has a positive
   share in it. The sites `i ∈ C` have pairwise disjoint finite blocks of sites; in the applications
   the block of `i` is its neighbourhood.
-* The single-site densities at the sites of `S` take values in an interval `[c, M]` with `c > 0`,
-  and are uniformly continuous in the parameter, for `μ`-almost every boundary.
+* At the observed spins in `S`, the single-site densities lie in `[c, M]` with `c > 0`,
+  and are uniformly continuous in the parameter, for `μ`-almost every configuration.
 * The Gibbs distributions of `Φ θ₀` in the blocks dominate `b > 0` times the product measure `ρ^β`
   on block configurations. For the pseudolikelihood this follows from the single-site bounds.
 * Identifiability: the relative entropies of the single-site laws at the sites of `C` for `θ₀` and
@@ -92,8 +92,8 @@ private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] 
     (hcol : ∀ n, ∀ i ∈ (D n).filter (· ∈ S), ∀ j ∈ (D n).filter (· ∈ S),
       G.Adj i j → col n i ≠ col n j) {c M : ℝ} (hc : 0 < c)
     {μ : Measure (⊤ : Subshift Γ I E)}
-    (hΦb : ∀ᵐ ω ∂μ, ∀ i ∈ S, ∀ y, Φ.singleSiteDensity ρ i ω.val y ∈ Icc c M)
-    (hΨb : ∀ᵐ ω ∂μ, ∀ i ∈ S, ∀ y, Ψ.singleSiteDensity ρ i ω.val y ∈ Icc c M)
+    (hΦb : ∀ᵐ ω ∂μ, ∀ i ∈ S, Φ.singleSiteDensity ρ i ω.val (ω.val i) ∈ Icc c M)
+    (hΨb : ∀ᵐ ω ∂μ, ∀ i ∈ S, Ψ.singleSiteDensity ρ i ω.val (ω.val i) ∈ Icc c M)
     (hD : Tendsto (fun n ↦ #{i ∈ D n | i ∈ S}) l atTop)
     [IsFiniteMeasure μ] (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ) :
     TendstoInMeasure μ (fun n ω ↦ (#{i ∈ D n | i ∈ S} : ℝ)⁻¹ * ∑ i ∈ D n with i ∈ S,
@@ -114,7 +114,7 @@ private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] 
       simp only [h i (mem_insert i _), singleSiteDensity_eq_of_eqOn_neighborSet ρ hΦG i hη,
         singleSiteDensity_eq_of_eqOn_neighborSet ρ hΨG i hη])
     (fun n i hi ↦ (hΦb.and hΨb).mono fun ω hω ↦
-      Real.abs_log_sub_log_le_log_of_mem_Icc hc (hω.1 i (hS hi) _) (hω.2 i (hS hi) _)) hμ
+      Real.abs_log_sub_log_le_log_of_mem_Icc hc (hω.1 i (hS hi)) (hω.2 i (hS hi))) hμ
   simpa only [singleSiteDensity_update_self, update_self, ← hΦ.toReal_klDiv_singleSiteLaw hΨ]
     using h
 
@@ -134,8 +134,8 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
     (hcol : ∀ n, ∀ i ∈ (D n).filter (· ∈ S), ∀ j ∈ (D n).filter (· ∈ S),
       G.Adj i j → col n i ≠ col n j) {c M : ℝ} (hc : 0 < c)
     {μ : Measure (⊤ : Subshift Γ I E)}
-    (hΦb : ∀ᵐ ω ∂μ, ∀ i ∈ S, ∀ y, Φ.singleSiteDensity ρ i ω.val y ∈ Icc c M)
-    (hΨb : ∀ᵐ ω ∂μ, ∀ i ∈ S, ∀ y, Ψ.singleSiteDensity ρ i ω.val y ∈ Icc c M)
+    (hΦb : ∀ᵐ ω ∂μ, ∀ i ∈ S, Φ.singleSiteDensity ρ i ω.val (ω.val i) ∈ Icc c M)
+    (hΨb : ∀ᵐ ω ∂μ, ∀ i ∈ S, Ψ.singleSiteDensity ρ i ω.val (ω.val i) ∈ Icc c M)
     {β : Type*} [Fintype β] (nb : I → β → I) (hCS : C ⊆ S)
     (hnb : C.PairwiseDisjoint fun i ↦ range (nb i))
     (hD : Tendsto (fun n ↦ #{i ∈ D n | i ∈ S}) l atTop) {r : ℝ} (hr : 0 < r)
@@ -170,10 +170,13 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
       t ≤ (klDiv (Φ.singleSiteLaw ρ i ω.val) (Ψ.singleSiteLaw ρ i ω.val)).toReal := by
     refine (ae_all_iff.2 fun i ↦ ?_)
     by_cases hi : i ∈ C
-    · filter_upwards [hm i hi, hΦb, hΨb] with ω hω hΦω hΨω _ hωA
+    · have hbounds := ae_ae_update_of_isGibbs Γ hμ i
+        (p := fun x ↦ Φ.singleSiteDensity ρ i x (x i) ≤ M ∧ c ≤ Ψ.singleSiteDensity ρ i x (x i))
+        ((hΦb.and hΨb).mono fun _ h ↦ ⟨(h.1 i (hCS hi)).2, (h.2 i (hCS hi)).1⟩)
+      simp only [singleSiteDensity_update_self, update_self] at hbounds
+      filter_upwards [hm i hi, hbounds] with ω hω hωb _ hωA
       exact (ENNReal.toReal_mono (klDiv_singleSiteLaw_ne_top hc
-        (ae_of_all _ fun y ↦ (hΦω i (hCS hi) y).2)
-        (ae_of_all _ fun y ↦ (hΨω i (hCS hi) y).1))
+        (hωb.mono fun _ h ↦ h.1) (hωb.mono fun _ h ↦ h.2))
         ((htm _ hωA).trans hω)).trans' (by simp)
     · exact ae_of_all _ fun ω h ↦ absurd h hi
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
@@ -205,8 +208,8 @@ common finite palette, with `#(S ∩ D_n) → ∞`, and let the sites `i` of a s
 `S`, which has at least the share `r > 0` in `S ∩ D_n`, have pairwise disjoint finite blocks
 `nb i`. Assume that
 
-* the single-site densities at the sites of `S` lie in `[c, M]`, with `c > 0`, and are uniformly
-  continuous in the parameter, for `μ`-almost every boundary;
+* the single-site densities at the observed spins in `S` lie in `[c, M]`, with `c > 0`, and are
+  uniformly continuous in the parameter, for `μ`-almost every configuration;
 * the Gibbs distributions of `Φ θ₀` in the blocks give every measurable set `A` of block
   configurations at least `b ρ^β(A)`, with `b > 0`, for `μ`-almost every boundary condition;
 * the relative entropy of the single-site laws at `i ∈ C` for `θ₀` and `α` is almost everywhere at
@@ -229,10 +232,12 @@ theorem tendstoInMeasure_of_codingLogLik_le (hΘ : IsCompact Θ) (hθ₀ : θ₀
     (hdens : ∀ᶠ n in l, r * #{i ∈ D n | i ∈ S} ≤ #{i ∈ D n | i ∈ C})
     {c M : ℝ} (hc : 0 < c)
     {μ : Measure (⊤ : Subshift Γ I E)}
-    (hbdd : ∀ᵐ ω ∂μ, ∀ α ∈ Θ, ∀ i ∈ S, ∀ y, (Φ α).singleSiteDensity ρ i ω.val y ∈ Icc c M)
+    (hbdd : ∀ᵐ ω ∂μ, ∀ α ∈ Θ, ∀ i ∈ S,
+      (Φ α).singleSiteDensity ρ i ω.val (ω.val i) ∈ Icc c M)
     (hcont : ∀ ε > 0, ∃ δ > 0, ∀ᵐ ω ∂μ, ∀ α ∈ Θ, ∀ α' ∈ Θ,
-      dist α α' < δ → ∀ i ∈ S, ∀ y,
-        |(Φ α).singleSiteDensity ρ i ω.val y - (Φ α').singleSiteDensity ρ i ω.val y| ≤ ε)
+      dist α α' < δ → ∀ i ∈ S,
+        |(Φ α).singleSiteDensity ρ i ω.val (ω.val i) -
+          (Φ α').singleSiteDensity ρ i ω.val (ω.val i)| ≤ ε)
     [IsFiniteMeasure μ]
     (hμ : (gibbsSpecificationWith Γ (hadm θ₀ hθ₀)).IsGibbs μ) {b : ℝ} (hb : 0 < b)
     (hblock : ∀ A : Set (β → E), MeasurableSet A → ∀ i ∈ C, ∀ᵐ ω ∂μ,
@@ -264,8 +269,8 @@ theorem tendstoInMeasure_of_codingLogLik_le (hΘ : IsCompact Θ) (hθ₀ : θ₀
     rintro ⟨α, hα, α', hα', hdist, hle⟩
     rw [neg_sub_neg, abs_sub_comm] at hle
     exact absurd (hle.trans (abs_inv_mul_codingLogLik_sub_le (c := c) (half_pos hδ).le
-      (fun i _ hi ↦ (hbω α hα i hi _).1) (fun i _ hi ↦ (hbω α' hα' i hi _).1)
-      fun i _ hi ↦ hω α hα α' hα' hdist i hi _)) (half_lt_self hδ).not_ge
+      (fun i _ hi ↦ (hbω α hα i hi).1) (fun i _ hi ↦ (hbω α' hα' i hi).1)
+      fun i _ hi ↦ hω α hα α' hα' hdist i hi)) (half_lt_self hδ).not_ge
 
 /-- **Consistency of the coding estimator.** Let `Φ θ`, `θ ∈ Θ`, be admissible nearest-neighbour
 potentials with `Θ` compact, let `S` be a coding set (an independent set of the graph) with
@@ -284,10 +289,12 @@ theorem tendstoInMeasure_codingEstimator (hΘ : IsCompact Θ) (hθ₀ : θ₀ �
     (hdens : ∀ᶠ n in l, r * #{i ∈ D n | i ∈ S} ≤ #{i ∈ D n | i ∈ C})
     {c M : ℝ} (hc : 0 < c)
     {μ : Measure (⊤ : Subshift Γ I E)}
-    (hbdd : ∀ᵐ ω ∂μ, ∀ α ∈ Θ, ∀ i ∈ S, ∀ y, (Φ α).singleSiteDensity ρ i ω.val y ∈ Icc c M)
+    (hbdd : ∀ᵐ ω ∂μ, ∀ α ∈ Θ, ∀ i ∈ S,
+      (Φ α).singleSiteDensity ρ i ω.val (ω.val i) ∈ Icc c M)
     (hcont : ∀ ε > 0, ∃ δ > 0, ∀ᵐ ω ∂μ, ∀ α ∈ Θ, ∀ α' ∈ Θ,
-      dist α α' < δ → ∀ i ∈ S, ∀ y,
-        |(Φ α).singleSiteDensity ρ i ω.val y - (Φ α').singleSiteDensity ρ i ω.val y| ≤ ε)
+      dist α α' < δ → ∀ i ∈ S,
+        |(Φ α).singleSiteDensity ρ i ω.val (ω.val i) -
+          (Φ α').singleSiteDensity ρ i ω.val (ω.val i)| ≤ ε)
     [IsFiniteMeasure μ]
     (hμ : (gibbsSpecificationWith Γ (hadm θ₀ hθ₀)).IsGibbs μ) {b : ℝ} (hb : 0 < b)
     (hblock : ∀ A : Set (β → E), MeasurableSet A → ∀ i ∈ C, ∀ᵐ ω ∂μ,
@@ -310,11 +317,11 @@ theorem tendstoInMeasure_codingEstimator (hΘ : IsCompact Θ) (hθ₀ : θ₀ �
 nearest-neighbour potentials with `Θ` compact, for a graph that has a proper colouring with finitely
 many colours, and let `#D_n → ∞`. Let the sites `i` of a set `C` with at least the share `r > 0` in
 `D_n` have pairwise disjoint finite blocks, enumerated without repetition by `nb i`. Assume that the
-single-site densities at all sites lie in `[c, M]`, with `c > 0`, and are uniformly continuous in
-the parameter for `μ`-almost every boundary. Assume also that the relative entropy of the
-single-site laws at `i ∈ C` for `θ₀` and `α` is almost everywhere at least the function `m α`
-of the block configuration, whose lower integral
-vanishes only if `α = θ₀`. Then random parameters in `Θ` whose pseudolikelihood over `D_n` is
+single-site densities at the observed spins at all sites lie in `[c, M]`, with `c > 0`, and are
+uniformly continuous in the parameter for `μ`-almost every configuration. Assume also that the
+relative entropy of the single-site laws at `i ∈ C` for `θ₀` and `α` is almost everywhere at least
+the function `m α` of the block configuration, whose lower integral vanishes only if
+`α = θ₀`. Then random parameters in `Θ` whose pseudolikelihood over `D_n` is
 at least that of `θ₀`, in particular its maximizers over `Θ`, tend to `θ₀` in measure under every
 finite Gibbs measure of `Φ θ₀`. -/
 theorem tendstoInMeasure_pseudoLikelihoodEstimator (hΘ : IsCompact Θ) (hθ₀ : θ₀ ∈ Θ)
@@ -325,10 +332,11 @@ theorem tendstoInMeasure_pseudoLikelihoodEstimator (hΘ : IsCompact Θ) (hθ₀ 
     {r : ℝ} (hr : 0 < r) (hdens : ∀ᶠ n in l, r * #(D n) ≤ #{i ∈ D n | i ∈ C})
     {c M : ℝ} (hc : 0 < c)
     {μ : Measure (⊤ : Subshift Γ I E)}
-    (hbdd : ∀ᵐ ω ∂μ, ∀ α ∈ Θ, ∀ i y, (Φ α).singleSiteDensity ρ i ω.val y ∈ Icc c M)
+    (hbdd : ∀ᵐ ω ∂μ, ∀ α ∈ Θ, ∀ i, (Φ α).singleSiteDensity ρ i ω.val (ω.val i) ∈ Icc c M)
     (hcont : ∀ ε > 0, ∃ δ > 0, ∀ᵐ ω ∂μ, ∀ α ∈ Θ, ∀ α' ∈ Θ,
-      dist α α' < δ → ∀ i y,
-        |(Φ α).singleSiteDensity ρ i ω.val y - (Φ α').singleSiteDensity ρ i ω.val y| ≤ ε)
+      dist α α' < δ → ∀ i,
+        |(Φ α).singleSiteDensity ρ i ω.val (ω.val i) -
+          (Φ α').singleSiteDensity ρ i ω.val (ω.val i)| ≤ ε)
     [IsFiniteMeasure μ]
     (hμ : (gibbsSpecificationWith Γ (hadm θ₀ hθ₀)).IsGibbs μ)
     (m : P → (β → E) → ℝ≥0∞) (hm : ∀ α ∈ Θ, ∀ i ∈ C, ∀ᵐ ω ∂μ, m α (fun k ↦ ω.val (nb i k)) ≤
@@ -340,9 +348,13 @@ theorem tendstoInMeasure_pseudoLikelihoodEstimator (hΘ : IsCompact Θ) (hθ₀ 
     TendstoInMeasure μ θhat l fun _ ↦ θ₀ := by
   -- the lower bound for the single-site densities at every site gives one for the blocks
   have hlaw : ∀ᵐ ω ∂μ, ∀ i, ENNReal.ofReal c • ρ ≤ (Φ θ₀).singleSiteLaw ρ i ω.val := by
-    filter_upwards [hbdd] with ω hω i
+    refine ae_all_iff.2 fun i ↦ ?_
+    filter_upwards [ae_ae_update_of_isGibbs Γ hμ i
+      (p := fun x ↦ c ≤ (Φ θ₀).singleSiteDensity ρ i x (x i))
+      (hbdd.mono fun _ h ↦ (h θ₀ hθ₀ i).1)] with ω hω
+    simp only [singleSiteDensity_update_self, update_self] at hω
     rw [singleSiteLaw_def, ← withDensity_const]
-    exact withDensity_mono (ae_of_all _ fun y ↦ ENNReal.ofReal_le_ofReal (hω θ₀ hθ₀ i y).1)
+    exact withDensity_mono (hω.mono fun _ h ↦ ENNReal.ofReal_le_ofReal h)
   refine tendstoInMeasure_of_codingLogLik_le (S := univ) Γ hΘ hθ₀ hadm hnn (fun _ ↦ col)
     (fun _ _ _ _ _ hij ↦ col.valid hij) nb (subset_univ C) hnb (by simpa using hD) hr
     (by simpa using hdens) hc (by simpa using hbdd) (by simpa using hcont)

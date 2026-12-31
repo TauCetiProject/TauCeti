@@ -36,15 +36,9 @@ admissible potential, whatever the sites and the boundary conditions. -/
 theorem IsAdmissible.absolutelyContinuous_singleSiteLaw (hΨ : Ψ.IsAdmissible ρ)
     (Φ : Potential I E) (i j : I) (ω η : I → E) :
     Φ.singleSiteLaw ρ i ω ≪ Ψ.singleSiteLaw ρ j η := by
-  have := hΨ.sigmaFinite j
-  rcases eq_zero_or_neZero ρ with rfl | _
-  · rw [singleSiteLaw_def, withDensity_zero_left]
-    exact Measure.AbsolutelyContinuous.zero _
-  rw [singleSiteLaw_def, singleSiteLaw_def]
-  refine (withDensity_absolutelyContinuous _ _).trans (withDensity_absolutelyContinuous'
-    (measurable_singleSiteDensity Ψ ρ (hΨ.measurable_hamiltonian {j}) η).ennreal_ofReal.aemeasurable
-    (ae_of_all _ fun y ↦ (ENNReal.ofReal_pos.2 (Ψ.singleSiteDensity_pos ρ y
-      (hΨ.partitionFunctionWith_ne_zero _ _) (hΨ.partitionFunctionWith_ne_top _ _))).ne'))
+  rw [singleSiteLaw_def Φ]
+  exact (withDensity_absolutelyContinuous _ _).trans
+    (hΨ.absolutelyContinuous_singleSiteLaw_of_base j η)
 
 /-- Almost everywhere under the first single-site law, the log-likelihood ratio of two
 admissible potentials equals the difference of the logarithms of their densities. -/

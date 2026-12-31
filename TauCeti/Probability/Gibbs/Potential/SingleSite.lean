@@ -283,6 +283,31 @@ variable {ρ}
 
 variable [Countable I]
 
+/-- The a priori measure is absolutely continuous with respect to every single-site law
+of an admissible potential. -/
+theorem IsAdmissible.absolutelyContinuous_singleSiteLaw_of_base (hΦ : Φ.IsAdmissible ρ)
+    (i : I) (ω : I → E) : ρ ≪ Φ.singleSiteLaw ρ i ω := by
+  have := hΦ.sigmaFinite i
+  rcases eq_zero_or_neZero ρ with rfl | _
+  · exact Measure.AbsolutelyContinuous.zero _
+  rw [singleSiteLaw_def]
+  exact withDensity_absolutelyContinuous'
+    (measurable_singleSiteDensity Φ ρ (hΦ.measurable_hamiltonian {i}) ω).ennreal_ofReal.aemeasurable
+    (ae_of_all _ fun y ↦ (ENNReal.ofReal_pos.2 (Φ.singleSiteDensity_pos ρ y
+      (hΦ.partitionFunctionWith_ne_zero _ _) (hΦ.partitionFunctionWith_ne_top _ _))).ne')
+
+/-- A property holding almost surely under a Gibbs measure persists after replacing the spin
+at a fixed site by almost any spin under the a priori measure. -/
+theorem ae_ae_update_of_isGibbs [SigmaFinite ρ] [NeZero ρ]
+    (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E] {hΦ : Φ.IsAdmissible ρ}
+    {μ : Measure (⊤ : Subshift Γ I E)} (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
+    (i : I) {p : (I → E) → Prop} (hp : ∀ᵐ ω ∂μ, p ω.val) :
+    ∀ᵐ ω ∂μ, ∀ᵐ y ∂ρ, p (update ω.val i y) := by
+  filter_upwards [ae_ae_gibbsDistributionWith_of_isGibbs Γ hμ {i} hp] with ω hω
+  rw [gibbsDistributionWith_singleton] at hω
+  exact (hΦ.absolutelyContinuous_singleSiteLaw_of_base i ω.val).ae_le
+    (ae_of_ae_map (measurable_update ω.val).aemeasurable hω)
+
 /-- The single-site density of an admissible potential is jointly measurable in the boundary
 condition and the spin. -/
 theorem IsAdmissible.measurable_uncurry_singleSiteDensity (hΦ : Φ.IsAdmissible ρ) (i : I) :
