@@ -62,7 +62,7 @@ neighbourhood of `u(M)`
   `ξ ↦ (x ↦ exp_{u x} (ξ x))` is a bijection from the sections of pointwise norm less than `r` onto
   the Sobolev maps with graph in an open neighbourhood of the graph of `u`.
 * `TauCeti.SobolevSection.exists_contMDiff_homotopic_mem_expChart_target`: the exponential charts at
-  smooth maps cover all the `W^{1,p}` maps, for `p` above the dimension of `M`.
+  smooth maps cover all the `W^{1,p}` maps, for instance for `p` above the dimension of `M`.
 
 ## References
 
@@ -303,20 +303,21 @@ theorem tendsto_nhds_of_eventually_coe_eq_expChart [T2Space M] (huU : ∀ x, u x
   exact tendsto_nhds_of_eventually_coe_eq_mapChart h _ _ (zero_mem_expChart_source hu h hU hr huU)
     hξ (expChart_zero hu h hU hr).symm hv
 
-/-- **The exponential charts cover.** Let `p` be above the dimension of the closed manifold `M`.
-Every `W^{1,p}` map `f : M → N` is homotopic to a smooth map `u` such that `f` lies in the image of
-an exponential chart at `u`. -/
+/-- **The exponential charts cover.** Every continuous `W^{1,p}` map `f : M → N` from a closed
+manifold is homotopic to a smooth map `u` such that `f` lies in the image of an exponential chart at
+`u`, whenever the elements of `W^{1,p}(u^* TN)` have continuous representatives. For `p` above the
+dimension of `M` they always do
+(`TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_lt`). -/
 theorem exists_contMDiff_homotopic_mem_expChart_target [IsManifold 𝓘(ℝ, E) ∞ M]
-    [T2Space M] [CompactSpace M]
-    (hp : (finrank ℝ E : ℝ≥0∞) < p) {f : C(M, N)} (hf : IsSobolevMap 𝓘(ℝ, E) J p f) :
+    [T2Space M] [CompactSpace M] {f : C(M, N)} (hf : IsSobolevMap 𝓘(ℝ, E) J p f) :
     ∃ (u : C(M, N)) (hu : ContMDiff 𝓘(ℝ, E) J ∞ u) (U : Set N) (hU : IsOpen U) (r : ℝ)
       (hr : ∀ q ∈ U, Manifold.IsNormalDomain J N q (Metric.ball 0 r)),
       f.Homotopic u ∧ (∀ x, u x ∈ U) ∧
-        ∀ A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)),
-          ⇑f ∈ (expChart (A := A) hu (.of_finrank_lt hp) hU hr).target := by
+        ∀ (A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)))
+          (h : HasContinuousRepresentatives A volume p 1), ⇑f ∈ (expChart hu h hU hr).target := by
   obtain ⟨u, hu, U, hU, r, hr, hfu, huU, h⟩ :=
     f.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target 𝓘(ℝ, E) J
-  refine ⟨u, hu, U, hU, r, hr, hfu, huU, fun A ↦ ?_⟩
+  refine ⟨u, hu, U, hU, r, hr, hfu, huU, fun A _ ↦ ?_⟩
   have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
     Bundle.Pullback.contMDiffVectorBundle hu
   rw [expChart_eq_mapChart, mapChart_target]

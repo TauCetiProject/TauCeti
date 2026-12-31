@@ -22,6 +22,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.FiberwiseDeriv
 import TauCeti.Topology.CompactOpen
 import TauCeti.Topology.Homotopy.Homotopic.With
 import TauCeti.Topology.PathComponent
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Maps with a fibrewise chart modelled on a vector bundle
@@ -59,6 +60,13 @@ bundle.
   set.
 * `TauCeti.isClopen_fiberwiseChartMaps`, `ContinuousMap.Homotopic.mem_fiberwiseChartMaps_iff`: the
   set is open and closed, and invariant under homotopy.
+
+## References
+
+* R. S. Palais, *Foundations of Global Non-linear Analysis*, Benjamin (1968), for vector bundle
+  neighbourhoods and the differentiable structure they define on spaces of sections of a fibre
+  bundle. The fibrewise charts of this file play the role of his vector bundle neighbourhoods,
+  for the trivial bundle `M × N → M`, whose sections are the maps from `M` to `N`.
 -/
 
 public section
@@ -172,16 +180,8 @@ theorem exists_equiv_pullback_tangentSpace
   have hbij (x : M) : Function.Bijective (L x) :=
     Manifold.bijective_fiberwiseDeriv (by simp) hproj (hsΦ x)
   -- The fibres are finite-dimensional, so the bijections `L x` are isomorphisms.
-  have he (x : M) : ∃ e : V x ≃L[ℝ] ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) x,
-      ⇑e = L x := by
-    have := VectorBundle.isTopologicalAddGroup ℝ F V x
-    have := VectorBundle.continuousSMul ℝ F V x
-    have := FiberBundle.t2Space F V x
-    have : T2Space (((u : M → N) *ᵖ (TangentSpace J : N → Type _)) x) :=
-      inferInstanceAs (T2Space E')
-    have := VectorBundle.finiteDimensional ℝ F V x
-    exact ⟨(LinearEquiv.ofBijective (L x).toLinearMap (hbij x)).toContinuousLinearEquiv, rfl⟩
-  choose e he using he
+  choose e he using fun x ↦
+    exists_continuousLinearEquiv_of_bijective_fiber (F := F) (F' := E') (hbij x)
   exact ⟨e, ((contMDiff_hom_bundle_iff L).1 hL).congr fun z ↦ by rw [he]⟩
 
 variable {f : C(M, N)}

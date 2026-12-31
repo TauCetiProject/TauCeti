@@ -12,8 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapSpace.Basic
 /-!
 # The Banach manifold of Sobolev maps and the exponential charts
 
-Let `M` be a closed manifold, `N` a manifold without boundary and `p` above the dimension of `M`.
-For a smooth map `u : M → N`, the manifold `TauCeti.SobolevMapSpace` of the bundle `V = u^* TN` is
+Let `M` be a closed manifold, `N` a manifold without boundary and `p` above the dimension of `M`, or
+more generally such that the elements of `W^{1,p}(u^* TN)` have continuous representatives. For a
+smooth map `u : M → N`, the manifold `TauCeti.SobolevMapSpace` of the bundle `V = u^* TN` is
 modelled on the space `W^{1,p}(u^* TN)` of Sobolev vector fields along `u`. For a Riemannian metric
 on `N`, the exponential chart `ξ ↦ (x ↦ exp_{u x} (ξ x))` belongs to its atlas.
 
@@ -41,8 +42,11 @@ homotopy classes.
 
 ## References
 
+* R. S. Palais, *Foundations of Global Non-linear Analysis*, Benjamin (1968), for the construction
+  of the manifolds from vector bundle neighbourhoods; see
+  `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapSpace.Basic`.
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
-  Section 3.1.
+  Section 3.1, for the exponential charts at smooth maps.
 -/
 
 public section
@@ -108,23 +112,23 @@ end Exponential
 
 /-! ### All Sobolev maps -/
 
-/-- **The manifolds for the bundles `u^* TN` cover.** Let `p` be above the dimension of the closed
-manifold `M`. Every `W^{1,p}` map `f : M → N` is homotopic to a smooth map `u` such that `f` is an
-element of the manifold of Sobolev maps defined by the bundle `u^* TN`. -/
+/-- **The manifolds for the bundles `u^* TN` cover.** Every continuous `W^{1,p}` map `f : M → N`
+from a closed manifold is homotopic to a smooth map `u` such that `f` is an element of the manifold
+of Sobolev maps defined by the bundle `u^* TN`, whenever the elements of `W^{1,p}(u^* TN)` have
+continuous representatives. For `p` above the dimension of `M` they always do
+(`TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_lt`). -/
 theorem SobolevMapSpace.exists_contMDiff_homotopic_forall_exists_coe_eq [T2Space M] [CompactSpace M]
-    [SigmaCompactSpace N] (hp : (finrank ℝ E : ℝ≥0∞) < p) {f : C(M, N)}
-    (hf : IsSobolevMap 𝓘(ℝ, E) J p f) :
+    [SigmaCompactSpace N] {f : C(M, N)} (hf : IsSobolevMap 𝓘(ℝ, E) J p f) :
     ∃ (u : C(M, N)) (hu : ContMDiff 𝓘(ℝ, E) J ∞ u), f.Homotopic u ∧
       haveI : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _))
         𝓘(ℝ, E) := Bundle.Pullback.contMDiffVectorBundle hu
-      ∀ A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)),
-        ∃ g : SobolevMapSpace J N (HasContinuousRepresentatives.of_finrank_lt (A := A) hp),
-          ⇑g = f := by
+      ∀ (A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)))
+        (h : HasContinuousRepresentatives A volume p 1), ∃ g : SobolevMapSpace J N h, ⇑g = f := by
   obtain ⟨u, hu, hfu, h⟩ :=
     f.exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback 𝓘(ℝ, E) J
   have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
     Bundle.Pullback.contMDiffVectorBundle hu
-  exact ⟨u, hu, hfu, fun A ↦ exists_coe_eq_iff.2 ⟨hf, h⟩⟩
+  exact ⟨u, hu, hfu, fun A _ ↦ exists_coe_eq_iff.2 ⟨hf, h⟩⟩
 
 /-- A smooth map `u : M → N` is an element of the manifold of Sobolev maps defined by the bundle
 `u^* TN`. -/
