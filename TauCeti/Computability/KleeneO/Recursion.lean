@@ -450,7 +450,7 @@ theorem two_le_add_of_ne_one {a b : ℕ} (ha : 1 ≤ a) (hb : b ≠ 1) : 2 ≤ a
   · rw [h7]
     omega
 
-private theorem add_eq_two_pow_cases {a b c : ℕ} (hc : 1 ≤ c) (h : add a b = 2 ^ c) :
+private theorem add_eq_two_pow_cases {a b c : ℕ} (h : add a b = 2 ^ c) :
     (b = 1 ∧ a = 2 ^ c) ∨ ∃ u, 1 ≤ u ∧ b = 2 ^ u ∧ add a u = c := by
   rcases add_shape_cases a b with rfl | ⟨u, hu, rfl⟩ | ⟨e, rfl⟩ | ⟨-, h7⟩
   · exact Or.inl ⟨rfl, by simpa only [add_one] using h⟩
@@ -458,8 +458,10 @@ private theorem add_eq_two_pow_cases {a b c : ℕ} (hc : 1 ≤ c) (h : add a b =
     exact Or.inr ⟨u, hu, rfl, Nat.pow_right_injective le_rfl h⟩
   · rw [add_three_mul_five_pow] at h
     exact absurd h.symm (two_pow_ne_three_mul_five_pow _ _)
-  · have : 2 ∣ 7 := (h.symm.trans h7) ▸ dvd_pow_self 2 (by omega)
-    omega
+  · rcases Nat.eq_zero_or_pos c with rfl | hc
+    · simp [h7] at h
+    · have : 2 ∣ 7 := (h.symm.trans h7) ▸ dvd_pow_self 2 (by omega)
+      omega
 
 private theorem add_eq_three_mul_five_pow_cases {a b e' : ℕ} (h : add a b = 3 * 5 ^ e') :
     (b = 1 ∧ a = 3 * 5 ^ e') ∨ ∃ e, b = 3 * 5 ^ e ∧ addLimIndex a e = e' := by
@@ -490,18 +492,10 @@ private theorem add_zero_left_eq_zero_iff {b : ℕ} : add 0 b = 0 ↔ b = 1 := b
 private theorem add_zero_left_eq_one_iff {b : ℕ} : add 0 b = 1 ↔ b = 2 := by
   constructor
   · intro h
-    rcases add_shape_cases 0 b with rfl | ⟨c, hc, rfl⟩ | ⟨e, rfl⟩ | ⟨-, h7⟩
-    · simp at h
-    · rw [add_two_pow hc] at h
-      have h0 : add 0 c = 0 := by
-        by_contra hne
-        have := Nat.one_lt_two_pow hne
-        omega
-      rw [add_zero_left_eq_zero_iff.mp h0]
+    rcases add_eq_two_pow_cases (c := 0) h with ⟨-, h0⟩ | ⟨u, -, rfl, hu⟩
+    · simp at h0
+    · rw [add_zero_left_eq_zero_iff.mp hu]
       rfl
-    · rw [add_three_mul_five_pow] at h
-      exact absurd h (three_mul_five_pow_ne_one _)
-    · omega
   · rintro rfl
     rw [show (2 : ℕ) = 2 ^ 1 from rfl, add_two_pow le_rfl, add_one]
     rfl
@@ -669,7 +663,7 @@ theorem kleeneO_add_iff {a b : ℕ} (ha : 1 ≤ a) :
     · have := two_le_add_of_ne_one ha h1
       omega
   | @succ c γ hc ih =>
-    rcases add_eq_two_pow_cases hc.one_le hceq with ⟨rfl, rfl⟩ | ⟨u, hu, rfl, h⟩
+    rcases add_eq_two_pow_cases hceq with ⟨rfl, rfl⟩ | ⟨u, hu, rfl, h⟩
     · exact ⟨(Denotes.succ hc).kleeneO, one⟩
     · exact ⟨(ih h).1, (two_pow_iff hu).mpr (ih h).2⟩
   | @lim e' g γ hg' hd hstep ih =>
@@ -696,7 +690,7 @@ private theorem add_zero_left_spec {c : ℕ} {γ : Ordinal.{0}} (hg : Denotes Y 
   | @succ c' γ' hc' ih =>
     have hpow {z : ℕ} (hz : add 0 z = 2 ^ c') :
         ∃ u, 1 ≤ u ∧ z = 2 ^ u ∧ add 0 u = c' :=
-      (add_eq_two_pow_cases hc'.one_le hz).resolve_left fun ⟨_, _⟩ => by
+      (add_eq_two_pow_cases hz).resolve_left fun ⟨_, _⟩ => by
         have := Nat.one_le_two_pow (n := c')
         omega
     refine ⟨fun b hb => ?_, fun x y hx hy => ?_, fun x y hy hlt => ?_⟩
