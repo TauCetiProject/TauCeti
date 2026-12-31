@@ -7,15 +7,23 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
+import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 
@@ -45,6 +53,9 @@ modulo its unipotent radical is commutative
 applies to `T`. So a rational point normalizing `T` and `B` lies in `Z(T)`: the Weyl group acts
 freely on the Borel subgroups containing `T`.
 
+The same fact, applied over an algebraic closure, gives the last statement of this file: over any
+field, a rational point of a smooth connected solvable group centralizes each torus it normalizes.
+
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`:
@@ -63,6 +74,8 @@ freely on the Borel subgroups containing `T`.
 * `TauCeti.SplitMaximalTorus.mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self`: for a
   reductive group in characteristic zero, a rational point normalizing a maximal torus and a Borel
   subgroup containing it lies in the torus.
+* `TauCeti.HopfIdeal.conjugate_eq_self_iff_mem_centralizerPoints_of_torus`: in a smooth connected
+  solvable group over a field, a rational point normalizes a torus exactly when it centralizes it.
 
 ## References
 
@@ -74,6 +87,7 @@ freely on the Borel subgroups containing `T`.
 public section
 
 open CategoryTheory TauCeti.Cocharacter
+open scoped TensorProduct
 
 universe u
 
@@ -253,5 +267,48 @@ theorem normalizer_quotientPointsSubgroup_of_le_of_smooth_of_connectedSpace
     (fun _ ↦ hB.conjugate_eq_self_iff_of_smooth_of_connectedSpace.mp) hB hPB
 
 end HopfIdeal.IsBorelOverAlgClosed
+
+namespace HopfIdeal
+
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
+
+/-- The case of an algebraically closed field, where the torus is split. -/
+private theorem mem_centralizerPoints_of_conjugate_eq_self_of_isAlgClosed [IsAlgClosed k]
+    (hH : IsBorelCandidate k H ⊥)
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    {g : WithConv (H →ₐ[k] k)} (hg : I.conjugate g = I) :
+    g ∈ I.centralizerPoints := by
+  obtain ⟨s, ⟨q⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).mp
+    (torusCommHopfAlgProperty.split k _ hI)
+  let e : CommHopfAlgCat.quotient H.obj I ≅ _ := ((ObjectProperty.ι _).mapIso q).symm
+  have hker := CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom e
+  rw [mem_centralizerPoints_iff_mem_quotientPointsSubgroup,
+    BialgHom.centralizerHopfIdeal_mkBialgHom_of_kerOfSurjective_eq hker]
+  rw [← hker] at hg
+  exact BialgHom.mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup
+    (CommHopfAlgCat.mkQuotient_comp_hom_surjective e) hH bot_le hg
+    (by rw [CommHopfAlgCat.quotientPointsSubgroup_bot]; exact Subgroup.mem_top g)
+
+/-- **In a connected solvable group, a rational point normalizing a torus centralizes it.** Here `G`
+is a smooth connected solvable affine group over an arbitrary field, that is, `G` is a Borel
+candidate in itself, and `I` cuts out a torus of `G`. -/
+theorem conjugate_eq_self_iff_mem_centralizerPoints_of_torus (hH : IsBorelCandidate k H ⊥)
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
+    {g : WithConv (H →ₐ[k] k)} : I.conjugate g = I ↔ g ∈ I.centralizerPoints := by
+  refine ⟨fun hg ↦ ?_, conjugate_eq_self_of_mem_centralizerPoints⟩
+  let K := AlgebraicClosure k
+  have hHK := hH.baseChange (K := K)
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_bot] at hHK
+  -- Centralizing the torus can be tested over the algebraic closure.
+  have h := mem_centralizerPoints_of_conjugate_eq_self_of_isAlgClosed hHK
+    (torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal K hI)
+    (g := AlgHom.pointsBaseChange K g) (by rw [← CommHopfAlgCat.baseChangeHopfIdeal_conjugate, hg])
+  rw [mem_centralizerPoints_iff] at h ⊢
+  intro x
+  have hx := h (1 ⊗ₜ x)
+  rw [HopfAlgebra.pointConjugationAlgHom_pointsBaseChange_tmul, ← TensorProduct.tmul_sub] at hx
+  exact (CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal_iff I _).mp hx
+
+end HopfIdeal
 
 end TauCeti

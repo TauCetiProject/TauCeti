@@ -26,6 +26,8 @@ corresponding point of `G_S` to centralize `L_S`, because `A ⊗[S] (S ⊗[R] C)
 
 * `BialgHom.baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff`: the comparison of points.
 * `BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal`: the equality of Hopf ideals.
+* `BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom`: the same for a closed subgroup
+  given by its defining ideal.
 
 ## References
 
@@ -37,6 +39,8 @@ public section
 open TensorProduct WithConv TauCeti
 
 namespace BialgHom
+
+universe u v w
 
 variable {R S H C : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H] [HopfAlgebra R H]
   [CommRing C] [Bialgebra R C] [Module.Projective R C]
@@ -91,5 +95,26 @@ theorem baseChangeHopfIdeal_centralizerHopfIdeal (π : H →ₐc[R] C) :
   exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem
     (H := .of R H) (K := S) (centralizerHopfIdeal π) g).symm.trans
       (baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff π g).symm
+
+/-- **The centralizer of a closed subgroup commutes with base change.** Let `L` be the closed
+subgroup of `G` cut out by `I`. The base change to `S` of the centralizer of `L` is the centralizer
+of the closed subgroup `L_S` of `G_S`, which is cut out by the base change of `I`. -/
+theorem baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom {R : Type u} {S : Type w} [CommRing R]
+    [CommRing S] [Algebra R S] {H : CommHopfAlgCat.{v} R} (I : HopfIdeal R H)
+    [Module.Projective R (H ⧸ I.toIdeal)]
+    [Module.Projective S (S ⊗[R] H ⧸ (CommHopfAlgCat.baseChangeHopfIdeal (K := S) I).toIdeal)] :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := S) (H := H)
+        (centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom I.toIdeal)) =
+      centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := S) I).toIdeal) := by
+  let π : H →ₐc[R] H ⧸ I.toIdeal := Bialgebra.Quotient.mkBialgHom I.toIdeal
+  have hπ : Function.Surjective (Bialgebra.TensorProduct.map (.id S S) π) :=
+    CommHopfAlgCat.baseChangeMap_surjective (K := S) (CommHopfAlgCat.mkQuotient H I)
+      (CommHopfAlgCat.mkQuotient_surjective H I)
+  have hker : HopfIdeal.kerOfSurjective _ hπ = CommHopfAlgCat.baseChangeHopfIdeal (K := S) I :=
+    HopfIdeal.ext fun x ↦ (HopfIdeal.mem_kerOfSurjective _ hπ).trans
+      (CommHopfAlgCat.mem_baseChangeHopfIdeal_iff I x).symm
+  exact (baseChangeHopfIdeal_centralizerHopfIdeal π).trans
+    (centralizerHopfIdeal_mkBialgHom_of_kerOfSurjective_eq hker).symm
 
 end BialgHom

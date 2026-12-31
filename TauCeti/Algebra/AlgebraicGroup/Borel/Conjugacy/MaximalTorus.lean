@@ -66,6 +66,9 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_conjugate_eq`: any two maximal tori are conjugate.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq`: two maximal
   tori of `G` inside a closed subgroup are conjugate by one of its rational points.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.
+    exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq`: pairs of a Borel subgroup and
+  a maximal torus in it are conjugate, by a point of any closed subgroup containing both.
 * `TauCeti.HopfIdeal.IsMaximalTorus.isMaximalTorus_iff_exists_eq_conjugate`: the maximal tori are
   exactly the conjugates of any one of them.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq`: the normalizer of a
@@ -132,6 +135,27 @@ theorem IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq
       I.conjugate b = J := by
   exact exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hBI hBJ
     ((hI.map_of_le hBI).exists_conjugate_eq (hJ.map_of_le hBJ))
+
+omit [IsAlgClosed k] in
+/-- **Conjugacy of Borel pairs.** Let `T ⊆ B` and `T' ⊆ B'` be maximal tori in Borel subgroups of
+an affine group of finite type over an algebraically closed field. If `B` and `B'` lie in a closed
+subgroup `S`, then a rational point of `S` conjugates `B` to `B'` and `T` to `T'`. For `S` the whole
+group, cut out by `⊥`, this says that all pairs `(B, T)` are conjugate. -/
+theorem IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq_and_conjugate_eq
+    {S : HopfIdeal k H} (hB : IsBorelOverAlgClosed k H B) (hC : IsBorelOverAlgClosed k H C)
+    (hSB : S ≤ B) (hSC : S ≤ C) (hI : IsMaximalTorus k H.obj I) (hJ : IsMaximalTorus k H.obj J)
+    (hBI : B ≤ I) (hCJ : C ≤ J) :
+    ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj S (CommAlgCat.of k k),
+      B.conjugate g = C ∧ I.conjugate g = J := by
+  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k H B).mp hB).1
+  obtain ⟨g, hg, rfl⟩ := exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hSB hSC
+    ((hB.map_of_le hSB).exists_conjugate_eq (hC.map_of_le hSC))
+  -- `g T g⁻¹` and `T'` are maximal tori of `B'`, conjugate by one of its points `b`.
+  obtain ⟨b, hb, hbJ⟩ := (hI.conjugate g).exists_mem_quotientPointsSubgroup_conjugate_eq hJ
+    (conjugate_mono g hBI) hCJ
+  exact ⟨b * g, mul_mem (CommHopfAlgCat.quotientPointsSubgroup_antitone _ _ hSC hb) hg,
+    by rw [conjugate_mul, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb],
+    by rw [conjugate_mul, hbJ]⟩
 
 /-- **The maximal tori are exactly the conjugates of any one of them.** Over an algebraically
 closed field, once `I` cuts out a maximal torus of an affine group of finite
