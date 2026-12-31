@@ -248,6 +248,18 @@ theorem derivedAction_one_tmul_apply (X : GroupLieAlgebra I G)
       mvfderiv I (slice I G t f) x (mulInvariantVectorField X x) := by
   rw [← slice_apply, slice_derivedAction, Lie.complexLeftInvariantDerivation_one_tmul_apply]
 
+/-- The derived action of an element of the real Lie algebra, expanded in a real basis. -/
+theorem derivedAction_one_tmul_eq_sum {κ : Type*} [Fintype κ]
+    (b : Module.Basis κ ℝ (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) :
+    derivedAction I G D (1 ⊗ₜ[ℝ] X) f = ∑ i, ((b.repr X i : ℝ) : ℂ) •
+      representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)
+        (UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] b i)) f := by
+  conv_lhs => rw [← (b.baseChange ℂ).sum_repr (1 ⊗ₜ[ℝ] X), map_sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [representation_ι_apply, lie_eq_derivedAction, Module.Basis.baseChange_repr_tmul,
+    Module.Basis.baseChange_apply, map_smul, LinearMap.smul_apply, Complex.real_smul, mul_one]
+
 local instance instLieGroupOne : LieGroup I 1 G :=
   LieGroup.of_le (m := 1) (n := ∞) (by norm_num)
 

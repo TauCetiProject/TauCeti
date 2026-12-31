@@ -147,18 +147,6 @@ theorem hasModerateGrowth_representation (hH : ∀ x, 1 ≤ H x) {f : adelicSmoo
   (HasModerateGrowth.iff_isBigO fun x ↦ zero_le_one.trans (hH x)).2 ⟨max N 0,
     le_max_right _ _, mem_uniformGrowth.1 (uniformGrowth_monotone hH (le_max_left N 0) hf) u⟩
 
-/-- The derived action of an element of the real Lie algebra, expanded in a real basis. -/
-private theorem derivedAction_one_tmul_eq_sum {κ : Type*} [Fintype κ]
-    (b : Module.Basis κ ℝ (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G)
-    (f : adelicSmoothFunctions I G D) :
-    derivedAction I G D (1 ⊗ₜ[ℝ] X) f = ∑ i, ((b.repr X i : ℝ) : ℂ) •
-      representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)
-        (UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] b i)) f := by
-  conv_lhs => rw [← (b.baseChange ℂ).sum_repr (1 ⊗ₜ[ℝ] X), map_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [representation_ι_apply, lie_eq_derivedAction, Module.Basis.baseChange_repr_tmul,
-    Module.Basis.baseChange_apply, map_smul, LinearMap.smul_apply, Complex.real_smul, mul_one]
-
 /-- **Iterated derivatives, uniformly in the direction.** If `f` lies in `uniformGrowth I H N` for a
 nonnegative height, then the `n`-th iterated derivative of `f` along an element `X` of the Lie
 algebra is bounded by `C * ‖X‖ ^ n * H ^ N`, with a constant `C` that does not depend on `X`. The

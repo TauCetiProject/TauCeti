@@ -206,13 +206,6 @@ private theorem exists_adelicGLToUnitsProd_conj_transvectionUnit_eq [CompleteSpa
 
 /-! ### The three bounds -/
 
-/-- The components at the infinite places of a natural multiple of an adele. -/
-private theorem natCast_mul_fst_apply (j : ℕ) (t : 𝔸[K]) (w : InfinitePlace K) :
-    ((j : 𝔸[K]) * t).1 w = (j : ℝ) • t.1 w := by
-  have hj : ((j : 𝔸[K]).1 w : w.Completion) = j :=
-    map_natCast ((Pi.evalRingHom _ w).comp (RingHom.fst (InfiniteAdeleRing K) 𝔸ᶠ[K])) j
-  rw [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, AdeleRing.fst_mul, InfiniteAdeleRing.mul_apply, hj]
-
 /-- **Iterated differences along root subgroups at the infinite places.** For a smooth function `f`
 of uniform growth of exponent `n`, with respect to a height that pulls back to a function of
 moderate growth on `GLₙ(𝔸)`. -/
@@ -248,7 +241,9 @@ private theorem exists_norm_sum_adelicGLToUnitsProd_le [FiniteDimensional ℝ R]
   have hval (j : ℕ) : adelicGLToUnitsProd e (g * (k * transvectionUnit hab t * k⁻¹) ^ j) =
       (x.1 * expUnit ((j : ℝ) • Y), x.2) := by
     rw [conj_pow, transvectionUnit_pow, hmul j]
-    · exact natCast_mul_fst_apply j t
+    · intro w
+      rw [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, AdeleRing.fst_mul, InfiniteAdeleRing.mul_apply,
+        AdeleRing.fst_natCast, InfiniteAdeleRing.natCast_apply]
     · rw [Prod.snd_mul, ht2, mul_zero]
   simp only [hval]
   -- bound the iterated derivatives along `Y` at the points between `g` and `g k e_{ab}(N t) k⁻¹`

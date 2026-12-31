@@ -53,6 +53,8 @@ points.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_adelicTupleHeight_le`: its sublevel sets are compact.
 * `TauCeti.GlobalNumberFields.finite_setOf_adelicTupleHeight_le`: only finitely many tuples of
   elements of `K` have height at most `t`.
+* `TauCeti.GlobalNumberFields.supLocalHeight_eq_of_sub_mem_integralAdeles`: the local heights at the
+  finite places do not change if the coordinates change by integral finite adeles.
 * `TauCeti.GlobalNumberFields.supLocalHeight_algebraMap`,
   `TauCeti.GlobalNumberFields.finprod_supLocalHeight_algebraMap`: the local heights of a tuple of
   elements of `K` at the finite places, and their product, in terms of `NumberField.FinitePlace`.
@@ -194,6 +196,17 @@ theorem coe_ideleNorm_le_adelicTupleHeight {x : ι → 𝔸[K]} {i : ι} {u : Id
 
 /-! ### Continuity -/
 
+/-- The local height at a finite place does not change if the coordinates change by integral finite
+adeles. -/
+theorem supLocalHeight_eq_of_sub_mem_integralAdeles {x y : ι → 𝔸ᶠ[K]}
+    (h : ∀ i, y i - x i ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K) (v : HeightOneSpectrum (𝓞 K)) :
+    supLocalHeight (fun i ↦ y i v) = supLocalHeight fun i ↦ x i v := by
+  rw [← supLocalHeight_add_of_norm_le_one (x := fun i ↦ x i v) (u := fun i ↦ (y i - x i) v) fun i ↦
+    Valued.toNormedField.norm_le_one_iff.2 (FiniteAdeleRing.mem_integralAdeles.1 (h i) v)]
+  congr 1
+  ext i
+  simp
+
 /-- The finite part of the height is unchanged by adding a tuple of integral finite adeles, so it is
 locally constant. -/
 private theorem isLocallyConstant_finprod_supLocalHeight :
@@ -206,15 +219,7 @@ private theorem isLocallyConstant_finprod_supLocalHeight :
     exact isOpen_iInter_of_finite fun i ↦
       (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage (by fun_prop)
   filter_upwards [hopen.mem_nhds fun i ↦ by simp] with y hy
-  refine finprod_congr fun v ↦ ?_
-  have h := supLocalHeight_add_of_norm_le_one (x := fun i ↦ x i v) (u := fun i ↦ y i v - x i v)
-    fun i ↦ by
-      rw [← FiniteAdeleRing.sub_apply]
-      exact Valued.toNormedField.norm_le_one_iff.2 (FiniteAdeleRing.mem_integralAdeles.1 (hy i) v)
-  rw [← h]
-  congr 1
-  ext i
-  simp
+  exact finprod_congr (supLocalHeight_eq_of_sub_mem_integralAdeles hy)
 
 /-- **The height of a tuple of adeles is continuous.** -/
 @[fun_prop]
@@ -225,6 +230,50 @@ theorem continuous_adelicTupleHeight : Continuous (adelicTupleHeight : (ι → �
   · exact isLocallyConstant_finprod_supLocalHeight.continuous.comp <| continuous_pi fun i ↦
       continuous_snd.comp (continuous_apply i)
 
+/-! ### Common denominators -/
+
+/-- The local height at a finite place `v` of a tuple of elements of `K`, in terms of Mathlib's
+absolute value `FinitePlace.mk v`. -/
+theorem supLocalHeight_algebraMap (v : HeightOneSpectrum (𝓞 K)) (x : ι → K) :
+    supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) =
+      max (⨆ i, FinitePlace.mk v (x i)) 1 := by
+  have h (i : ι) : ‖algebraMap K 𝔸ᶠ[K] (x i) v‖ = FinitePlace.mk v (x i) := by
+    rw [FiniteAdeleRing.algebraMap_apply, ← FinitePlace.embedding_apply, ← FinitePlace.mk_apply]
+  refine le_antisymm ((supLocalHeight_le_iff (le_max_right _ _)).2 fun i ↦ ?_)
+    (max_le (Real.iSup_le (fun i ↦ ?_) (supLocalHeight_pos _).le) (one_le_supLocalHeight _))
+  · rw [h]
+    exact (le_ciSup (f := fun i ↦ FinitePlace.mk v (x i)) (Set.finite_range _).bddAbove i).trans
+      (le_max_left _ _)
+  · rw [← h]
+    exact norm_apply_le_supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) i
+
+/-- The finite part of the height of a tuple of elements of `K`, as a product over Mathlib's finite
+places. -/
+theorem finprod_supLocalHeight_algebraMap (x : ι → K) :
+    ∏ᶠ v : HeightOneSpectrum (𝓞 K), supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) =
+      ∏ᶠ v : FinitePlace K, max (⨆ i, v (x i)) 1 := by
+  rw [← FinitePlace.finprod_comp_mk]
+  exact finprod_congr fun v ↦ supLocalHeight_algebraMap v x
+
+/-- **A common denominator bounded by the height.** For a finite tuple `x` of adeles there is a
+nonzero natural number `m`, at most the height of `x`, such that all the `m x_i` are integral at the
+finite places. -/
+theorem exists_nat_le_adelicTupleHeight (x : ι → 𝔸[K]) :
+    ∃ m : ℕ, m ≠ 0 ∧ (m : ℝ) ≤ adelicTupleHeight x ∧
+      ∀ i, (m : 𝔸ᶠ[K]) * (x i).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K := by
+  choose y hy using fun i ↦ FiniteAdeleRing.exists_sub_algebraMap_mem_integralAdeles (x i).2
+  refine ⟨_, NumberField.absNorm_colon_range_ne_zero y, ?_, fun i ↦ ?_⟩
+  · rw [absNorm_colon_range_eq_finprod, ← finprod_supLocalHeight_algebraMap, adelicTupleHeight_def,
+      finprod_congr (supLocalHeight_eq_of_sub_mem_integralAdeles hy)]
+    exact le_mul_of_one_le_left (finprod_nonneg fun _ ↦ (supLocalHeight_pos _).le)
+      (Finset.one_le_prod₀ fun _ _ ↦ one_le_pow₀ (one_le_euclideanLocalHeight _))
+  · have h := (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff (R := 𝓞 K) _).2
+      ((IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).1
+        (NumberField.isIntegral_absNorm_colon_range_mul y i))
+    rw [map_mul, map_natCast] at h
+    rw [← sub_add_cancel (x i).2 (algebraMap K 𝔸ᶠ[K] (y i)), mul_add]
+    exact add_mem (mul_mem (natCast_mem _ _) (hy i)) h
+
 /-! ### Properness -/
 
 /-- The tuples of adeles of height at most `t` have a common denominator: some nonzero `d ∈ 𝓞 K`
@@ -232,25 +281,16 @@ makes all their coordinates integral at every finite place. -/
 private theorem exists_ne_zero_forall_mul_mem_integralAdeles (t : ℝ) :
     ∃ d : 𝓞 K, d ≠ 0 ∧ ∀ x : ι → 𝔸[K], adelicTupleHeight x ≤ t → ∀ i,
       algebraMap K 𝔸ᶠ[K] d * (x i).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K := by
-  classical
-  -- only the finitely many places `v` with `N v ≤ t` can occur in a denominator
-  have hfin : {v : HeightOneSpectrum (𝓞 K) | v.asIdeal.absNorm ≤ ⌊t⌋₊}.Finite :=
-    Ring.HasFiniteQuotients.finite_absNorm_heightOneSpectrum_le _
-  obtain ⟨d, hd0, hd⟩ := FinitePlace.exists_ne_zero_forall_mul_apply_le
-    (hfin.toFinset.image FinitePlace.mk) (R := fun _ ↦ max t 0) fun _ _ ↦ le_max_right _ _
-  refine ⟨d, hd0, fun x hx i ↦ FiniteAdeleRing.mem_integralAdeles.2 fun v ↦ ?_⟩
-  have hxt : ‖(x i).2 v‖ ≤ t := (norm_apply_le_supLocalHeight (fun i ↦ (x i).2 v) i).trans
-    ((supLocalHeight_le_adelicTupleHeight x v).trans hx)
-  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
-    FiniteAdeleRing.mul_apply, norm_mul, FiniteAdeleRing.algebraMap_apply,
-    ← FinitePlace.embedding_apply, ← FinitePlace.mk_apply]
-  rcases le_or_gt ‖(x i).2 v‖ 1 with h1 | h1
-  · exact (mul_le_mul (FinitePlace.apply_le_one _ d) h1 (norm_nonneg _) zero_le_one).trans_eq
-      (one_mul 1)
-  · have hv : v.asIdeal.absNorm ≤ ⌊t⌋₊ :=
-      Nat.le_floor ((FinitePlace.absNorm_le_norm_of_one_lt_norm v h1).trans hxt)
-    exact (mul_le_mul_of_nonneg_left (hxt.trans (le_max_left _ _)) (apply_nonneg _ _)).trans
-      (hd _ (Finset.mem_image_of_mem _ (hfin.mem_toFinset.2 hv)))
+  refine ⟨(⌊t⌋₊.factorial : ℕ), Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _), fun x hx i ↦ ?_⟩
+  obtain ⟨m, hm0, hm, h⟩ := exists_nat_le_adelicTupleHeight x
+  obtain ⟨n, hn⟩ := Nat.dvd_factorial (Nat.pos_of_ne_zero hm0) (Nat.le_floor (hm.trans hx))
+  have hmul : algebraMap K 𝔸ᶠ[K] ((⌊t⌋₊.factorial : ℕ) : 𝓞 K) * (x i).2 =
+      n * (m * (x i).2) := by
+    rw [hn]
+    push_cast
+    ring
+  rw [hmul]
+  exact mul_mem (natCast_mem _ _) (h i)
 
 /-- **The height of a tuple of adeles is proper**: the tuples of height at most `t` form a compact
 set. -/
@@ -287,58 +327,6 @@ theorem isCompact_setOf_adelicTupleHeight_le (t : ℝ) :
 theorem finite_setOf_adelicTupleHeight_le (t : ℝ) :
     {x : ι → K | adelicTupleHeight (algebraMap K 𝔸[K] ∘ x) ≤ t}.Finite :=
   finite_setOf_comp_mem_of_isCompact (isCompact_setOf_adelicTupleHeight_le t)
-
-/-! ### Common denominators -/
-
-/-- The local height at a finite place `v` of a tuple of elements of `K`, in terms of Mathlib's
-absolute value `FinitePlace.mk v`. -/
-theorem supLocalHeight_algebraMap (v : HeightOneSpectrum (𝓞 K)) (x : ι → K) :
-    supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) =
-      max (⨆ i, FinitePlace.mk v (x i)) 1 := by
-  have h (i : ι) : ‖algebraMap K 𝔸ᶠ[K] (x i) v‖ = FinitePlace.mk v (x i) := by
-    rw [FiniteAdeleRing.algebraMap_apply, ← FinitePlace.embedding_apply, ← FinitePlace.mk_apply]
-  refine le_antisymm ((supLocalHeight_le_iff (le_max_right _ _)).2 fun i ↦ ?_)
-    (max_le (Real.iSup_le (fun i ↦ ?_) (supLocalHeight_pos _).le) (one_le_supLocalHeight _))
-  · rw [h]
-    exact (le_ciSup (f := fun i ↦ FinitePlace.mk v (x i)) (Set.finite_range _).bddAbove i).trans
-      (le_max_left _ _)
-  · rw [← h]
-    exact norm_apply_le_supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) i
-
-/-- The finite part of the height of a tuple of elements of `K`, as a product over Mathlib's finite
-places. -/
-theorem finprod_supLocalHeight_algebraMap (x : ι → K) :
-    ∏ᶠ v : HeightOneSpectrum (𝓞 K), supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) =
-      ∏ᶠ v : FinitePlace K, max (⨆ i, v (x i)) 1 := by
-  rw [← FinitePlace.finprod_comp_mk]
-  exact finprod_congr fun v ↦ supLocalHeight_algebraMap v x
-
-/-- **A common denominator bounded by the height.** For a finite tuple `x` of adeles there is a
-nonzero natural number `m`, at most the height of `x`, such that all the `m x_i` are integral at the
-finite places. -/
-theorem exists_nat_le_adelicTupleHeight (x : ι → 𝔸[K]) :
-    ∃ m : ℕ, m ≠ 0 ∧ (m : ℝ) ≤ adelicTupleHeight x ∧
-      ∀ i, (m : 𝔸ᶠ[K]) * (x i).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K := by
-  choose y hy using fun i ↦ FiniteAdeleRing.exists_sub_algebraMap_mem_integralAdeles (x i).2
-  refine ⟨_, NumberField.absNorm_colon_range_ne_zero y, ?_, fun i ↦ ?_⟩
-  · have h (v : HeightOneSpectrum (𝓞 K)) : supLocalHeight (fun i ↦ (x i).2 v) =
-        supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (y i) v) := by
-      rw [← supLocalHeight_add_of_norm_le_one (x := fun i ↦ algebraMap K 𝔸ᶠ[K] (y i) v)
-        (u := fun i ↦ ((x i).2 - algebraMap K 𝔸ᶠ[K] (y i)) v) fun i ↦
-          Valued.toNormedField.norm_le_one_iff.2 (FiniteAdeleRing.mem_integralAdeles.1 (hy i) v)]
-      congr 1
-      ext i
-      simp
-    rw [absNorm_colon_range_eq_finprod, ← finprod_supLocalHeight_algebraMap, adelicTupleHeight_def]
-    simp only [h]
-    exact le_mul_of_one_le_left (finprod_nonneg fun _ ↦ (supLocalHeight_pos _).le)
-      (Finset.one_le_prod₀ fun _ _ ↦ one_le_pow₀ (one_le_euclideanLocalHeight _))
-  · have h := (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff (R := 𝓞 K) _).2
-      ((IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).1
-        (NumberField.isIntegral_absNorm_colon_range_mul y i))
-    rw [map_mul, map_natCast] at h
-    rw [← sub_add_cancel (x i).2 (algebraMap K 𝔸ᶠ[K] (y i)), mul_add]
-    exact add_mem (mul_mem (natCast_mem _ _) (hy i)) h
 
 /-! ### Polynomial maps -/
 
