@@ -23,9 +23,9 @@ discrete cocompact subgroup. It is not assumed that `π` is admissible.
 
 In the namespace `ContRepresentation.IsTopologicallyIrreducible`:
 
-* `exists_externalTensorCompletion_of_isCompactOperator_tmul`: the
+* `exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_tmul`: the
   factorization from one pure tensor `a ⊗ f` acting by a nonzero compact operator.
-* `exists_externalTensorCompletion_of_forall_isCompactOperator`: the
+* `exists_unitarilyEquivalent_externalTensorCompletion_of_forall_isCompactOperator`: the
   factorization when all adelic test functions act by compact operators.
 
 ## References
@@ -53,7 +53,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 which some pure tensor `a ⊗ f` acts by a nonzero compact operator is unitarily equivalent to an
 external tensor product of irreducible unitary representations of `G` and `Gf`, realized on closed
 subspaces of the space of `π`. -/
-theorem exists_externalTensorCompletion_of_isCompactOperator_tmul
+theorem exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_tmul
     {Gf : Type*} [TopologicalSpace Gf] [Group Gf] [MeasurableSpace Gf] [OpensMeasurableSpace Gf]
     [SecondCountableTopologyEither G Gf] {π : ContRepresentation ℂ (G × Gf) V}
     (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun p ↦ π p v)
@@ -75,7 +75,7 @@ theorem exists_externalTensorCompletion_of_isCompactOperator_tmul
             M.contRepresentation_apply_mem_toSubmodule)).UnitarilyEquivalent π := by
   rw [adelicIntegratedOperator_tmul, lieIntegratedOperator_eq_integratedOperatorCc,
     locallyConstantIntegratedOperator_eq_integratedOperatorCc] at hc h0
-  refine hirr.exists_externalTensorCompletion_of_isCompactOperator_mul hu
+  refine hirr.exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_mul hu
     (integratedOperatorCc_mem_adjoin_range _ _ μ _) (fun g ↦ ?_) hc h0
   -- The operator of `f` lies in the von Neumann algebra of `Gf`, which commutes with `G`.
   refine (VonNeumannAlgebra.mem_commutant_iff.1
@@ -89,7 +89,7 @@ group and `Gf` a locally profinite group. An irreducible unitary representation 
 which every adelic test function acts by a compact operator is unitarily equivalent to an external
 tensor product `π_∞ ⊠̂ π_f` of irreducible unitary representations of `G` and `Gf`, realized on
 closed subspaces of the space of `π`. -/
-theorem exists_externalTensorCompletion_of_forall_isCompactOperator
+theorem exists_unitarilyEquivalent_externalTensorCompletion_of_forall_isCompactOperator
     [FiniteDimensional ℝ E] [LieGroup I ∞ G]
     {Gf : Type*} [TopologicalSpace Gf] [Group Gf] [NonarchimedeanGroup Gf]
     [WeaklyLocallyCompactSpace Gf] [MeasurableSpace Gf] [BorelSpace Gf]
@@ -119,6 +119,7 @@ theorem exists_externalTensorCompletion_of_forall_isCompactOperator
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
     exact hv (by simpa [hzero] using
       mem_closure_range_adelicIntegratedOperator (I := I) μ π hπ m v)
-  exact hirr.exists_externalTensorCompletion_of_isCompactOperator_tmul hu hπ μ m (hc _) h0
+  exact hirr.exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_tmul hu hπ μ m
+    (hc _) h0
 
 end ContRepresentation.IsTopologicallyIrreducible

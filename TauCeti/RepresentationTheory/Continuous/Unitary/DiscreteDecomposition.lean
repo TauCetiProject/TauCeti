@@ -15,6 +15,7 @@ import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.Algebra.Module.FunLike
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.InnerProductSpace.Spectrum
+import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.VonNeumannAlgebra.Integral
 import TauCeti.LinearAlgebra.Eigenspace.Commute
@@ -62,11 +63,11 @@ be so on all of `L²(Γ \ G)`.
   is invariant under unitary equivalence.
 * `ContRepresentation.IsUnitary.isDiscretelyDecomposable`: a unitary representation whose von
   Neumann algebra has enough compact operators is discretely decomposable.
+* `ContRepresentation.IsUnitary.finiteDimensional_contIntertwiningMap`: under the same hypothesis,
+  every irreducible unitary representation has finite multiplicity.
 * `ContRepresentation.IsUnitary.exists_isTopologicallyIrreducible_of_isCompactOperator_mul`: a
   nonzero compact operator `S * R`, with `S` in the von Neumann algebra of `π` and `R` commuting
   with `π`, gives a closed irreducible subrepresentation.
-* `ContRepresentation.IsUnitary.finiteDimensional_contIntertwiningMap`: under the same hypothesis,
-  every irreducible unitary representation has finite multiplicity.
 * `ContRepresentation.IsUnitary.isDiscretelyDecomposable_subrepresentation`: a closed
   subrepresentation of a discretely decomposable unitary representation is discretely decomposable.
 * `ContRepresentation.finite_setOf_unitarilyEquivalent`: finite multiplicity in this sense bounds
@@ -376,12 +377,9 @@ theorem exists_isTopologicallyIrreducible_of_isCompactOperator_mul (hπ : π.IsU
   have hB : B ∈ (VonNeumannAlgebra.adjoin (Set.range π)).commutant := mul_mem (star_mem hR') hR'
   have hAB : Commute A B := VonNeumannAlgebra.mem_commutant_iff.1 hB A hA
   have hAB' : A * B = star (S * R) * (S * R) := by
-    have h1 : S * star R = star R * S :=
-      VonNeumannAlgebra.mem_commutant_iff.1 (star_mem hR') S hS
-    have h2 : star S * star R = star R * star S :=
-      VonNeumannAlgebra.mem_commutant_iff.1 (star_mem hR') _ (star_mem hS)
-    simp only [A, B, star_mul, mul_assoc]
-    rw [← mul_assoc S, h1, ← mul_assoc (star R), ← h2, mul_assoc, mul_assoc]
+    have h : A * star R = star R * A := VonNeumannAlgebra.mem_commutant_iff.1 (star_mem hR') A hA
+    calc A * (star R * R) = star R * A * R := by rw [← mul_assoc, h]
+      _ = star (S * R) * (S * R) := by simp only [A, star_mul, mul_assoc]
   -- The compact positive operator `A * B` has an eigenvalue `μ ≠ 0`.
   have hABc : IsCompactOperator (A * B) := hAB' ▸ hc.clm_comp (star (S * R))
   have hABs : ((A * B : H →L[ℂ] H) : H →ₗ[ℂ] H).IsSymmetric :=
@@ -401,9 +399,7 @@ theorem exists_isTopologicallyIrreducible_of_isCompactOperator_mul (hπ : π.IsU
     ⟨End.eigenspace (B : End ℂ H) β, fun g x hx ↦ End.mapsTo_genEigenspace_of_comm
       ((show Commute B (π g) from (hπ.mem_commutant_adjoin_range_iff.1 hB g).symm).map
         ContinuousLinearMap.toLinearMapRingHom) β 1 hx⟩
-  have hNc : IsClosed (N : Set H) := by
-    have hN : (N : Set H) = {x | B x = β • x} := Set.ext fun x ↦ End.mem_eigenspace_iff
-    exact hN ▸ isClosed_eq B.continuous (continuous_const_smul β)
+  have hNc : IsClosed (N : Set H) := ContinuousLinearMap.isClosed_eigenspace B β
   rw [inf_comm] at hne
   have : FiniteDimensional ℂ ↥(N.toSubmodule ⊓ End.eigenspace (A : End ℂ H) α) :=
     Submodule.finiteDimensional_of_le (inf_comm N.toSubmodule _ |>.trans_le

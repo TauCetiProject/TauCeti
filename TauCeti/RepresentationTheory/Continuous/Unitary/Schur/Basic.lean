@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Module.FunLike
 import Mathlib.Algebra.Star.StarProjection
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
@@ -15,6 +16,8 @@ import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.InnerProductSpace.Projection.Scalar
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
+import TauCeti.RepresentationTheory.Continuous.Invariants
+import TauCeti.RepresentationTheory.Continuous.LinHom
 
 /-!
 # Schur's lemma for irreducible unitary representations on Hilbert spaces
@@ -46,6 +49,8 @@ invariant subspace lies in the commutant.
 * `ContRepresentation.IsTopologicallyIrreducible.inner_apply_apply_mul_inner`: for bounded
   intertwining maps `A`, `B` from an irreducible unitary representation to a unitary one,
   `⟪A v, B w⟫` is a constant multiple of `⟪v, w⟫`.
+* `ContRepresentation.IsTopologicallyIrreducible.isClosed_range_evalLinearMap`: the values `A u` of
+  such maps `A` at a fixed vector `u` form a closed subspace.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_apply_adjoint_eq_smul`: a nonzero bounded
   intertwining map `T` from a unitary representation on a Hilbert space to an irreducible unitary
   representation satisfies `T T† = c` for a constant `c > 0`.
@@ -140,6 +145,41 @@ theorem inner_apply_apply_mul_inner (hirr : π.IsTopologicallyIrreducible) (hπ 
     exact (A.toContinuousLinearMap.adjoint_inner_right v (B w)).symm
   rw [h, h]
   ring
+
+/-- For `π` an irreducible unitary representation and `u` a vector of `π`, the values `A u` of the
+bounded intertwining maps `A` from `π` to a unitary representation `σ` form a closed subspace. -/
+theorem isClosed_range_evalLinearMap (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    (hσ : σ.IsUnitary) (u : H) :
+    IsClosed ((FunLike.evalLinearMap ℂ (ContIntertwiningMap π σ) u).range : Set W) := by
+  obtain rfl | hu := eq_or_ne u 0
+  · convert isClosed_singleton (x := (0 : W))
+    ext v
+    simp [eq_comm]
+  -- The operators intertwining `π` and `σ` form the closed subspace `S` of invariants of `H →L W`,
+  -- on which evaluation at `u` multiplies the norm by `‖u‖`.
+  let S := (π.linHom σ).invariants
+  let toMap (A : S) : ContIntertwiningMap π σ :=
+    ⟨A.val, (mem_linHom_invariants_iff_isIntertwining π σ _).1 A.property⟩
+  have htoMap (A : S) (w : H) : toMap A w = A.val w :=
+    (ContIntertwiningMap.toContinuousLinearMap_apply _ w).symm
+  let ev : S →L[ℂ] W := ContinuousLinearMap.apply ℂ W u ∘L S.subtypeL
+  have hev (A : S) : ev A = A.val u := by simp [ev]
+  have hbound (A : S) : ‖A‖ ≤ ‖u‖₊⁻¹ * ‖ev A‖ := by
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
+    have h := congrArg (‖·‖) (hirr.inner_apply_apply_mul_inner hπ hσ (toMap A) (toMap A) w w u u)
+    simp only [htoMap, norm_mul, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm,
+      ← mul_pow] at h
+    have h' : ‖A.val w‖ * ‖u‖ = ‖A.val u‖ * ‖w‖ :=
+      (pow_left_inj₀ (by positivity) (by positivity) two_ne_zero).1 h
+    rw [hev, NNReal.coe_inv, coe_nnNorm, mul_assoc, le_inv_mul_iff₀' (norm_pos_iff.2 hu), ← h']
+    exact le_rfl
+  convert (ev.antilipschitz_of_bound hbound).isClosed_range ev.uniformContinuous
+  ext v
+  constructor
+  · rintro ⟨A, rfl⟩
+    exact ⟨⟨_, toContinuousLinearMap_mem_invariants_linHom π σ A⟩, by simp [hev]⟩
+  · rintro ⟨A, rfl⟩
+    exact ⟨toMap A, by simp [hev, htoMap]⟩
 
 /-- A nonzero bounded intertwining map from a unitary representation to a topologically irreducible
 unitary representation is surjective. -/

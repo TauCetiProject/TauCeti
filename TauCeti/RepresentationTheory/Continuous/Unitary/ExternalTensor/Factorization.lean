@@ -8,8 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Continuous.Unitary.ExternalTensor.Basic
 import Mathlib.Algebra.Module.FunLike
 import TauCeti.RepresentationTheory.Continuous.Intertwining
-import TauCeti.RepresentationTheory.Continuous.Invariants
-import TauCeti.RepresentationTheory.Continuous.LinHom
 import TauCeti.RepresentationTheory.Continuous.Restriction
 import TauCeti.RepresentationTheory.Continuous.Unitary.DiscreteDecomposition
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
@@ -34,13 +32,13 @@ operators of `H` act on the intertwining maps by composition, hence on `M`.
 
 All in the namespace `ContRepresentation.IsTopologicallyIrreducible`:
 
-* `isClosed_range_evalLinearMap`: the space `M` of values `A u` is closed.
 * `exists_linearIsometry_externalTensorCompletion`:
-  the part of any unitary representation of `G × H` that is isotypic for `σ` is an external tensor
-  product `σ ⊠̂ M`.
+  for any unitary representation `π` of `G × H`, an external tensor product `σ ⊠̂ M` embeds
+  isometrically in `π`, and its image contains the image of every bounded intertwining map
+  `σ → π|_G`.
 * `exists_unitarilyEquivalent_externalTensorCompletion`:
   an irreducible `π` whose restriction to `G` contains `σ` has the form `σ ⊠̂ ρ`.
-* `exists_externalTensorCompletion_of_isCompactOperator_mul`:
+* `exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_mul`:
   the factorization of `π` from a nonzero compact operator `S * R`.
 
 ## References
@@ -56,60 +54,19 @@ open UniformSpace TensorProduct
 
 open scoped InnerProductSpace ContRepresentation
 
-namespace ContRepresentation
-
-section Evaluation
-
-variable {G V W : Type*} [Group G]
-  [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
-  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
-  {σ : ContRepresentation ℂ G W} {τ : ContRepresentation ℂ G V}
-
-/-- For `σ` an irreducible unitary representation and `u` a vector of `σ`, the values `A u` of the
-bounded intertwining maps `A` from `σ` to a unitary representation `τ` form a closed subspace. -/
-theorem IsTopologicallyIrreducible.isClosed_range_evalLinearMap
-    (hirr : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary) (hτ : τ.IsUnitary) (u : W) :
-    IsClosed ((FunLike.evalLinearMap ℂ (σ →ⁱL τ) u).range : Set V) := by
-  obtain rfl | hu := eq_or_ne u 0
-  · convert isClosed_singleton (x := (0 : V))
-    ext v
-    simp [eq_comm]
-  -- The operators intertwining `σ` and `τ` form the closed subspace `S` of invariants of `W →L V`,
-  -- on which evaluation at `u` multiplies the norm by `‖u‖`.
-  let S := (σ.linHom τ).invariants
-  have hS (A : S) : ∀ g, A.val ∘L σ g = τ g ∘L A.val :=
-    (mem_linHom_invariants_iff_isIntertwining σ τ _).1 A.property
-  let ev : S →L[ℂ] V := ContinuousLinearMap.apply ℂ V u ∘L S.subtypeL
-  have hbound (A : S) : ‖A‖ ≤ ‖u‖₊⁻¹ * ‖ev A‖ := by
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-    let A' : σ →ⁱL τ := ⟨A.val, hS A⟩
-    have h := congrArg (‖·‖) (hirr.inner_apply_apply_mul_inner hσ hτ A' A' w w u u)
-    simp only [norm_mul, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm,
-      ← mul_pow] at h
-    have h' : ‖A.val w‖ * ‖u‖ = ‖A.val u‖ * ‖w‖ :=
-      (pow_left_inj₀ (by positivity) (by positivity) two_ne_zero).1 h
-    have hu' : ‖u‖ ≠ 0 := norm_ne_zero_iff.2 hu
-    exact ((eq_div_iff hu').2 h').le.trans_eq (by rw [NNReal.coe_inv, coe_nnNorm,
-      mul_comm ‖u‖⁻¹, div_eq_mul_inv, mul_right_comm]; rfl)
-  have hclosed := (ev.antilipschitz_of_bound hbound).isClosed_range ev.uniformContinuous
-  convert hclosed
-  ext v
-  exact ⟨fun ⟨A, hA⟩ ↦ ⟨⟨_, toContinuousLinearMap_mem_invariants_linHom σ τ A⟩, hA⟩,
-    fun ⟨A, hA⟩ ↦ ⟨⟨A.val, hS A⟩, hA⟩⟩
-
-end Evaluation
+namespace ContRepresentation.IsTopologicallyIrreducible
 
 variable {G H V W : Type*} [Group G] [Group H]
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
   {σ : ContRepresentation ℂ G W} {π : ContRepresentation ℂ (G × H) V}
 
-/-- **The isotypic part of a representation of `G × H` is an external tensor product.** Let `σ` be
-an irreducible unitary representation of `G`, and `π` a unitary representation of `G × H`. There are
-a closed subspace `M` of the space of `π`, invariant under `H`, and an isometric intertwining map
-from `σ ⊠̂ M` to `π` whose range contains the range of every bounded intertwining map from `σ` to
-the restriction of `π` to `G`. -/
-theorem IsTopologicallyIrreducible.exists_linearIsometry_externalTensorCompletion
+/-- **An external tensor product that contains every copy of `σ`.** Let `σ` be an irreducible
+unitary representation of `G`, and `π` a unitary representation of `G × H`. There are a closed
+subspace `M` of the space of `π`, invariant under `H`, and an isometric intertwining map from
+`σ ⊠̂ M` to `π` whose range contains the range of every bounded intertwining map from `σ` to the
+restriction of `π` to `G`. -/
+theorem exists_linearIsometry_externalTensorCompletion
     (hirr : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary) (hπ : π.IsUnitary) :
     ∃ M : Subrepresentation (π.restrict (.inr G H)).toRepresentation, IsClosed (M : Set V) ∧
       ∃ J : Completion (W ⊗[ℂ] M.toSubmodule) →ₗᵢ[ℂ] V,
@@ -156,13 +113,13 @@ theorem IsTopologicallyIrreducible.exists_linearIsometry_externalTensorCompletio
         E.symm_apply_eq.2 <| Subtype.ext <|
           (coe_subrepresentation_apply (π := π.restrict (.inr G H)) p.2 m).trans
             ((congrArg (π (1, p.2)) (hE m)).symm.trans (π.inrIntertwiner_apply p.2 _).symm)
-      simp [B, hm, apply_contIntertwiningMap_restrict_inl _ p]
+      simp [B, hm, ContIntertwiningMap.apply_restrict_inl _ p]
 
 /-- **An irreducible unitary representation of `G × H` whose restriction to `G` contains an
 irreducible representation `σ` is an external tensor product `σ ⊠̂ ρ`**, with `ρ` an irreducible
 unitary representation of `H`. The representation `ρ` is realized on a closed subspace of the
 space of `π`. -/
-theorem IsTopologicallyIrreducible.exists_unitarilyEquivalent_externalTensorCompletion
+theorem exists_unitarilyEquivalent_externalTensorCompletion
     (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
     (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
     {A : σ →ⁱL π.restrict (.inl G H)} (hA : A ≠ 0) :
@@ -196,7 +153,7 @@ subspaces of the space of `π`.
 
 By `unitarilyEquivalent_externalTensorCompletion_iff` the two factors are unique up to unitary
 equivalence. -/
-theorem IsTopologicallyIrreducible.exists_externalTensorCompletion_of_isCompactOperator_mul
+theorem exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_mul
     (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary) {S R : V →L[ℂ] V}
     (hS : S ∈ adjoin (Set.range (π.restrict (.inl G H)))) (hR : ∀ g : G, Commute (π (g, 1)) R)
     (hc : IsCompactOperator (S * R)) (h0 : S * R ≠ 0) :
@@ -221,4 +178,4 @@ theorem IsTopologicallyIrreducible.exists_externalTensorCompletion_of_isCompactO
     fun h ↦ hx (Subtype.ext (by simpa using DFunLike.congr_fun h x))
   exact ⟨N, M, hNc, hMc, hN, hM, he⟩
 
-end ContRepresentation
+end ContRepresentation.IsTopologicallyIrreducible

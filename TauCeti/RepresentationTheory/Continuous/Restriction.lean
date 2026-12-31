@@ -74,19 +74,24 @@ theorem toContinuousLinearMap_inrIntertwiner (h : H) :
     (π.inrIntertwiner h).toContinuousLinearMap = π (1, h) :=
   (rfl)
 
-variable {π} in
-/-- An intertwining map `A` into the restriction of `π` to `G` satisfies
-`π (g, h) (A w) = π (1, h) (A (σ g w))`. -/
-theorem apply_contIntertwiningMap_restrict_inl {W : Type*} [AddCommGroup W] [Module R W]
-    [TopologicalSpace W] [IsTopologicalAddGroup W] {σ : ContRepresentation R G W}
-    (A : σ →ⁱL π.restrict (.inl G H)) (p : G × H) (w : W) :
-    π p (A w) = π (1, p.2) (A (σ p.1 w)) := by
-  rw [A.isIntertwining, restrict_apply_apply, MonoidHom.inl_apply, ← mul_apply_eq_comp, ← map_mul,
-    Prod.mk_mul_mk, one_mul, mul_one]
-
 end Prod
 
 end ContRepresentation
+
+namespace ContIntertwiningMap
+
+/-- An intertwining map `A` from `σ` into the restriction to `G` of a representation `π` of `G × H`
+satisfies `π (g, h) (A w) = π (1, h) (A (σ g w))`. -/
+theorem apply_restrict_inl {R G H V W : Type*} [Monoid G] [Monoid H] [Ring R]
+    [AddCommGroup V] [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
+    {σ : ContRepresentation R G W} {π : ContRepresentation R (G × H) V}
+    (A : σ →ⁱL π.restrict (.inl G H)) (p : G × H) (w : W) :
+    π p (A w) = π (1, p.2) (A (σ p.1 w)) := by
+  rw [A.isIntertwining, ContRepresentation.restrict_apply_apply, MonoidHom.inl_apply,
+    ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one]
+
+end ContIntertwiningMap
 
 namespace TopRep
 

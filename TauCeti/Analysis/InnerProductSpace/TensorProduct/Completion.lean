@@ -927,11 +927,17 @@ def liftIsometryCompletion (B : E →ₗ[𝕜] F →ₗ[𝕜] K)
         | tmul x' y' => simp [hB]
     simpa using ((lift B).isometryOfInner h).norm_map u
 
+/-- On the algebraic tensor product, `liftIsometryCompletion B hB` is the linear map `lift B`. -/
 @[simp]
+theorem liftIsometryCompletion_coe {B : E →ₗ[𝕜] F →ₗ[𝕜] K}
+    (hB : ∀ x y x' y', ⟪B x y, B x' y'⟫_𝕜 = ⟪x, x'⟫_𝕜 * ⟪y, y'⟫_𝕜) (u : E ⊗[𝕜] F) :
+    liftIsometryCompletion B hB u = lift B u :=
+  LinearMap.extendOfIsometry_eq _ _ _ _
+
 theorem liftIsometryCompletion_coe_tmul {B : E →ₗ[𝕜] F →ₗ[𝕜] K}
     (hB : ∀ x y x' y', ⟪B x y, B x' y'⟫_𝕜 = ⟪x, x'⟫_𝕜 * ⟪y, y'⟫_𝕜) (x : E) (y : F) :
-    liftIsometryCompletion B hB (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) = B x y :=
-  (LinearMap.extendOfIsometry_eq _ _ _ _).trans (lift.tmul x y)
+    liftIsometryCompletion B hB (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) = B x y := by
+  rw [liftIsometryCompletion_coe, lift.tmul]
 
 end LiftIsometry
 
