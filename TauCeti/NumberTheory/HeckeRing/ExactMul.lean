@@ -42,9 +42,9 @@ This applies to the elements contracting for `K` and an auxiliary subgroup `N`
 * [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
   §3.1, for the multiplicities.
 * A. Caraiani and J. Newton, *On the modularity of elliptic curves over imaginary quadratic
-  fields*, Lemma 2.1.15 (3). Multiplicity one is the abstract form of the argument formalized for
-  this lemma, on the positive parahoric monoid of `GLₙ`, in the original version (commit
-  74fcf9d0e5b) of `TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric`.
+  fields*, Lemma 2.1.15 (3), for the product formula on the positive parahoric monoid of `GLₙ`. This
+  file generalizes the multiplicity one argument of its formalization in
+  `TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric`.
 -/
 
 public section
@@ -93,8 +93,10 @@ theorem commute_single_of_isExactMul (hts : IsExactMul K (t : G) s)
   -- The double coset `K s t K` occurs in the product of `K s K` and `K t K`, with full degree.
   have hdeg : (HeckeCoset.mk K K (s * t)).degree =
       (HeckeCoset.mk K K s).degree * (HeckeCoset.mk K K t).degree := by
-    simpa [h, mul_comm] using
-      (congrArg (LeftCosetModule.deg Δ K ℕ) (single_mul_single_of_isExactMul ℕ hts)).symm
+    have := congrArg (LeftCosetModule.deg Δ K ℕ) (single_mul_single_of_isExactMul ℕ hts)
+    rw [map_mul, LeftCosetModule.deg_single, LeftCosetModule.deg_single, LeftCosetModule.deg_single,
+      ← h] at this
+    simpa only [smul_eq_mul, _root_.mul_one, _root_.mul_comm] using this.symm
   rw [Commute, SemiconjBy, single_mul_single_of_isExactMul R hts, ← h, mul_def]
   refine mul_single_single_of_exists_mulMap_eq_of_degree_eq_mul R _ _ _ ?_ hdeg
   suffices HeckeCoset.mk K K (s * t) ∈ Finset.univ.image (HeckeCoset.mulMap K K K

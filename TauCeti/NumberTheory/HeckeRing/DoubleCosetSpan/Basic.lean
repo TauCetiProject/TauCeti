@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.NumberTheory.HeckeRing.Basic
 
-import Mathlib.LinearAlgebra.Finsupp.Supported
 import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
@@ -73,17 +72,7 @@ supported on the double cosets `K x K` with `x ∈ X`. -/
 theorem mem_doubleCosetSpan_iff {X : Set G} {F : 𝕋 (⊤ : Submonoid G) K A} :
     F ∈ doubleCosetSpan K A X ↔ (F.support : Set (HeckeCoset (⊤ : Submonoid G) K K)) ⊆
       (fun x ↦ HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) '' X := by
-  classical
-  -- `HeckeCosetModule` is a type synonym of `Finsupp`, so Mathlib's description of the span of a
-  -- set of basis elements applies to it.
-  have hs : (fun D : HeckeCoset (⊤ : Submonoid G) K K ↦ single A D 1) =
-      fun D ↦ Finsupp.single D 1 :=
-    funext fun D ↦ Finsupp.ext fun E ↦
-      (single_apply A).trans (by simp only [Finsupp.single_apply, eq_comm])
-  rw [doubleCosetSpan_def, ← Set.image_image (single A · 1), hs]
-  exact (SetLike.ext_iff.mp (Finsupp.supported_eq_span_single A
-    ((fun x ↦ HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) '' X)) F).symm.trans
-      (Finsupp.mem_supported A F)
+  rw [doubleCosetSpan_def, ← Set.image_image (single A · 1), mem_span_image_single_one_iff]
 
 /-- The span of the double cosets of `X` lies in that of the double cosets of `Y` if every element
 of `X` lies in the double coset of an element of `Y`. -/
