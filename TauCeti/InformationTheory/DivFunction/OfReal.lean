@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Topology.ExtendFrom
 public import TauCeti.InformationTheory.DivFunction.RealFun
 import Mathlib.Analysis.Convex.Continuous
-import Mathlib.Topology.ExtendFrom
 import TauCeti.Analysis.Convex.PositivePart
 
 /-!
@@ -32,6 +32,8 @@ if and only if `∫⁻ ofReal φ ∘ g dν` is finite.
 
 ## Main results
 
+* `TauCeti.DivFunction.coe_ofReal`: `ofReal φ` is the extension by continuity (`extendFrom`) of the
+  positive part of `φ` from `(0, ∞)` to `[0, ∞]`.
 * `TauCeti.DivFunction.tendsto_ennrealOfReal_nhdsGT_zero`,
   `TauCeti.DivFunction.tendsto_ennrealOfReal_atTop`: the values at `0` and `∞` are limits.
 * `TauCeti.DivFunction.xmin_ofReal`, `TauCeti.DivFunction.xmax_ofReal`: the effective domain of
@@ -42,7 +44,8 @@ if and only if `∫⁻ ofReal φ ∘ g dν` is finite.
 * `TauCeti.DivFunction.ofReal_realFun_eq_self`: a divergence function which is finite on `(0, ∞)`
   comes from its real function.
 * `TauCeti.DivFunction.ofReal_comp_ae_eq`: along a function `g` finite a.e., `ofReal φ` is a.e. the
-  positive part of `φ`.
+  positive part of `φ`, provided that `φ` is continuous at `0` on the right or that `g` is positive
+  a.e.
 * `TauCeti.DivFunction.lintegral_ofReal_ne_top_iff_integrable`,
   `TauCeti.DivFunction.lintegral_ofReal_eq_ennrealOfReal_integral`: comparison with the Bochner
   integral.
@@ -77,6 +80,11 @@ noncomputable def ofReal (φ : ℝ → ℝ) (hφ : ConvexOn ℝ (Ioi 0) φ) (h1 
   continuous' := hφ.continuous_extendFrom_ofReal_comp_toReal
 
 variable {hφ : ConvexOn ℝ (Ioi 0) φ} {h1 : φ 1 = 0}
+
+/-- The divergence function of `φ` is the extension by continuity of the positive part of `φ` from
+`(0, ∞)` to `[0, ∞]`. -/
+theorem coe_ofReal :
+    ⇑(ofReal φ hφ h1) = extendFrom (Ioo 0 ∞) fun x ↦ ENNReal.ofReal (φ x.toReal) := (rfl)
 
 theorem ofReal_apply {x : ℝ≥0∞} (hx0 : x ≠ 0) (hx : x ≠ ∞) :
     ofReal φ hφ h1 x = ENNReal.ofReal (φ x.toReal) :=

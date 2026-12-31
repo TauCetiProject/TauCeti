@@ -40,7 +40,7 @@ theorem convexOn_abs_one_sub : ConvexOn ℝ (Ioi 0) fun x : ℝ ↦ |1 - x| := b
   simpa [Real.dist_eq, abs_sub_comm] using convexOn_dist (1 : ℝ) (convex_Ioi 0)
 
 /-- The divergence function of total variation, `x ↦ |1 - x|`. -/
-noncomputable def absFun : DivFunction :=
+private noncomputable def absFun : DivFunction :=
   DivFunction.ofReal (fun x ↦ |1 - x|) convexOn_abs_one_sub (by simp)
 
 example : absFun 0 = 1 := by
@@ -60,7 +60,7 @@ example : absFun ∞ = ∞ := by
 /-! ### The Kullback–Leibler divergence -/
 
 /-- The divergence function of the Kullback–Leibler divergence, `x ↦ x * log x + 1 - x`. -/
-noncomputable def klExampleFun : DivFunction :=
+private noncomputable def klExampleFun : DivFunction :=
   DivFunction.ofReal klFun convexOn_Ioi_klFun klFun_one
 
 example : klExampleFun 0 = 1 := by
@@ -71,7 +71,7 @@ example : klExampleFun ∞ = ∞ :=
   DivFunction.ofReal_apply_top_of_tendsto_atTop tendsto_klFun_atTop
 
 /-- The only zero of the Kullback–Leibler function is `1`. -/
-theorem klExampleFun_eq_zero_iff {x : ℝ≥0∞} : klExampleFun x = 0 ↔ x = 1 := by
+private theorem klExampleFun_eq_zero_iff {x : ℝ≥0∞} : klExampleFun x = 0 ↔ x = 1 := by
   refine DivFunction.apply_eq_zero_iff (Ioo_mem_nhds one_pos one_lt_two) ?_
   refine (strictConvexOn_klFun.subset (Ioo_subset_Ico_self.trans Ico_subset_Ici_self)
     (convex_Ioo 0 2)).congr fun x hx ↦ ?_
