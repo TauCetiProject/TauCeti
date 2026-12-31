@@ -26,6 +26,8 @@ similarities `TauCeti.patternScores X ξ`, and the weights `p j` are its soft we
 `TauCeti.softWeight`, so for `β ≠ 0` the update is the gradient of the log-sum-exp term. This file
 proves:
 
+* `TauCeti.continuous_modernUpdate` and `TauCeti.continuous_modernEnergy`: both maps are
+  continuous in the state for every inverse temperature;
 * `TauCeti.sq_norm_sub_patternRadius_div_two_le_modernEnergy`: the energy is at least
   `(‖ξ‖ - M)² / 2`, in particular nonnegative (`TauCeti.modernEnergy_nonneg`);
 * `TauCeti.modernUpdate_mem_convexHull`: with at least one pattern the update lies in the convex
@@ -121,6 +123,21 @@ lemma modernEnergy_def (ξ : E) :
 
 lemma modernUpdate_def (ξ : E) :
     modernUpdate X β ξ = ∑ j, softWeight β (patternScores X ξ) j • X j := (rfl)
+
+/-- The modern Hopfield update is continuous in the state at every inverse temperature. -/
+@[fun_prop]
+theorem continuous_modernUpdate : Continuous (modernUpdate X β) := by
+  have hs : Continuous (softmax : (ι → ℝ) → ι → ℝ) := differentiable_softmax.continuous
+  rw [funext (modernUpdate_def X β)]
+  simp_rw [softWeight_eq_softmax]
+  fun_prop
+
+/-- The modern Hopfield energy is continuous in the state at every inverse temperature. -/
+@[fun_prop]
+theorem continuous_modernEnergy : Continuous (modernEnergy X β) := by
+  have hs := (contDiff_softMaximum (ι := ι) (n := 0) β).continuous
+  rw [funext (modernEnergy_def X β)]
+  fun_prop
 
 /-- With no patterns the update is `0`. -/
 @[simp] lemma modernUpdate_of_isEmpty [IsEmpty ι] (ξ : E) : modernUpdate X β ξ = 0 := by
