@@ -8,22 +8,20 @@ module
 public import Mathlib.Algebra.Star.TensorProduct
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import TauCeti.Algebra.Star.TensorProductLift
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.MaxTensor.Comparison
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
-# C*-norms on the algebraic tensor product of unital C*-algebras are cross norms
+# C*-norms on the algebraic tensor product of C*-algebras are cross norms
 
-Let `A` and `B` be unital C*-algebras. A C*-norm on the algebraic tensor product `A ⊗[ℂ] B` is
-presented as `x ↦ ‖Ψ x‖` for an injective star homomorphism `Ψ : A ⊗[ℂ] B → D` into a
-C*-algebra `D`. Such a `Ψ` restricts to commuting star homomorphisms `a ↦ Ψ (a ⊗ 1)` and
-`b ↦ Ψ (1 ⊗ b)` (its compositions with `Algebra.TensorProduct.includeLeftNonUnitalStarAlgHom`
-and `Algebra.TensorProduct.includeRightNonUnitalStarAlgHom`), so `‖Ψ (a ⊗ 1)‖ ≤ ‖a‖`
-(`NonUnitalStarAlgHom.norm_apply_tmul_one_le`), and `‖Ψ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖` for every star
-homomorphism `Ψ` (`NonUnitalStarAlgHom.norm_apply_tmul_le`, in
+Let `A` and `B` be C*-algebras, unital or not. A C*-norm on the algebraic tensor product
+`A ⊗[ℂ] B` is presented as `x ↦ ‖Ψ x‖` for an injective star homomorphism `Ψ : A ⊗[ℂ] B → D` into a
+normed star algebra `D` with the C*-identity, which need not be complete. Every star
+homomorphism `Ψ` satisfies `‖Ψ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖`
+(`NonUnitalStarAlgHom.norm_apply_tmul_le`, in
 `TauCeti.Analysis.CStarAlgebra.MaxTensor.Comparison`). This file proves the reverse inequality for
 injective `Ψ`: every C*-norm on `A ⊗[ℂ] B` is a cross norm, `‖Ψ (a ⊗ b)‖ = ‖a‖ ‖b‖`
 (`TauCeti.norm_apply_tmul_of_injective`).
@@ -31,13 +29,13 @@ injective `Ψ`: every C*-norm on `A ⊗[ℂ] B` is a cross norm, `‖Ψ (a ⊗ b
 The proof reduces to positive `a`, `b` of norm one through the C*-identity. If
 `c = ‖Ψ (a ⊗ b)‖ < 1`, choose `c < t ^ 2`, `t < s < 1`, a continuous `g` with `g = 0` on
 `(-∞, t]`, `g = 1` on `[s, ∞)` and `g(x) ≤ x / t`, and a continuous `f` vanishing on `(-∞, s]`
-with `f 1 = 1`, so that `f g = f`. Then `w₂ = Ψ (g(a) ⊗ g(b))` has norm at most `c / t ^ 2 < 1`,
-while `w₁ = Ψ (f(a) ⊗ f(b))` satisfies `w₁ = w₁ w₂`, so `w₁ = 0`. Since `1` lies in the spectra
+with `f 1 = 1`, so that `f g = f`. Both vanish at `0`, so the nonunital functional calculus applies
+to them. Then `w₂ = Ψ (g(a) ⊗ g(b))` has norm at most `c / t ^ 2 < 1`,
+while `w₁ = Ψ (f(a) ⊗ f(b))` satisfies `w₁ = w₁ w₂`, so `w₁ = 0`. Since `1` lies in the quasispectra
 of `a` and `b`, `f(a)` and `f(b)` are nonzero, so `f(a) ⊗ f(b) ≠ 0`, contradicting injectivity.
 
 ## Main declarations
 
-* `NonUnitalStarAlgHom.norm_apply_tmul_one_le`: `‖Ψ (a ⊗ 1)‖ ≤ ‖a‖`.
 * `TauCeti.norm_apply_tmul_of_injective`: **every C*-norm is a cross norm**.
 
 ## References
@@ -56,17 +54,10 @@ universe u v w
 
 namespace TauCeti
 
-variable {A : Type u} {B : Type v} {D : Type w} [CStarAlgebra A] [CStarAlgebra B]
-  [NonUnitalCStarAlgebra D]
+variable {A : Type u} {B : Type v} {D : Type w} [NonUnitalCStarAlgebra A]
+  [NonUnitalCStarAlgebra B] [NonUnitalNormedRing D] [StarRing D] [CStarRing D] [NormedSpace ℂ D]
 
-/-- Every star homomorphism out of `A ⊗[ℂ] B` into a C*-algebra is bounded by `‖a‖` on
-`a ⊗ 1`. -/
-theorem _root_.NonUnitalStarAlgHom.norm_apply_tmul_one_le (Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (a : A) :
-    ‖Ψ (a ⊗ₜ 1)‖ ≤ ‖a‖ := by
-  simpa using NonUnitalStarAlgHom.norm_apply_le
-    (Ψ.comp Algebra.TensorProduct.includeLeftNonUnitalStarAlgHom) a
-
-/-- The real functions of the proof of `TauCeti.one_le_norm_apply_tmul_of_injective`: with
+/-- The real functions of the proof of `one_le_norm_apply_tmul_of_injective`: with
 `0 < t < s < 1`, `g` is `0` on `(-∞, t]` and `1` on `[s, ∞)`. -/
 private def cutoff (t s x : ℝ) : ℝ :=
   max 0 (min 1 ((x - t) / (s - t)))
@@ -134,29 +125,46 @@ private theorem bump_mul_cutoff {t s : ℝ} (hts : t < s) (hs1 : s < 1) (x : ℝ
     rw [this, zero_mul]
   · rw [cutoff_eq_one hts hx.le, mul_one]
 
-private theorem cfc_bump_mul_cfc_cutoff {C : Type*} [CStarAlgebra C] {t s : ℝ} (hts : t < s)
-    (hs1 : s < 1) (x : C) : cfc (bump s) x * cfc (cutoff t s) x = cfc (bump s) x := by
+private theorem bump_zero {s : ℝ} (hs₀ : 0 ≤ s) (hs1 : s ≤ 1) : bump s 0 = 0 :=
+  max_eq_left (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
+
+private theorem cutoffDiv_zero {t s : ℝ} (hts : t ≤ s) : cutoffDiv t s 0 = 0 := by
+  rcases le_or_gt t 0 with ht | ht
+  · rw [cutoffDiv, max_eq_left ht, div_zero]
+  have h : (0 - t) / (s - t) ≤ 0 :=
+    div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
+  rw [cutoffDiv, cutoff, max_eq_left (min_le_of_right_le h), zero_div]
+
+private theorem cfcₙ_bump_mul_cfcₙ_cutoff {C : Type*} [NonUnitalCStarAlgebra C] {t s : ℝ}
+    (ht0 : 0 < t) (hts : t < s) (hs1 : s < 1) (x : C) :
+    cfcₙ (bump s) x * cfcₙ (cutoff t s) x = cfcₙ (bump s) x := by
+  rw [← cfcₙ_mul (bump s) (cutoff t s) x (continuous_bump s).continuousOn
+    (bump_zero (ht0.trans hts).le hs1.le) (continuous_cutoff t s).continuousOn
+    (cutoff_eq_zero hts ht0.le)]
+  exact cfcₙ_congr fun y _ ↦ bump_mul_cutoff hts hs1 y
+
+private theorem cfcₙ_cutoff_eq {C : Type*} [NonUnitalCStarAlgebra C] {t s : ℝ} (ht0 : 0 < t)
+    (hts : t < s) (x : C) : cfcₙ (cutoff t s) x = cfcₙ (cutoffDiv t s) x * x := by
   by_cases hx : IsSelfAdjoint x
-  · rw [← cfc_mul (bump s) (cutoff t s) x (continuous_bump s).continuousOn
-      (continuous_cutoff t s).continuousOn]
-    exact cfc_congr fun y _ ↦ bump_mul_cutoff hts hs1 y
-  · simp [cfc_apply_of_not_predicate x hx]
-
-private theorem cfc_cutoff_eq {C : Type*} [CStarAlgebra C] {t s : ℝ} (ht0 : 0 < t) (hts : t < s)
-    (x : C) (hx : IsSelfAdjoint x) : cfc (cutoff t s) x = cfc (cutoffDiv t s) x * x := by
-  have h := cfc_mul (cutoffDiv t s) (fun y : ℝ ↦ y) x (continuous_cutoffDiv ht0).continuousOn
-  rw [cfc_id' ℝ x] at h
+  swap
+  · rw [cfcₙ_apply_of_not_predicate (R := ℝ) x hx, cfcₙ_apply_of_not_predicate (R := ℝ) x hx,
+      zero_mul]
+  have h := cfcₙ_mul (cutoffDiv t s) (fun y : ℝ ↦ y) x (continuous_cutoffDiv ht0).continuousOn
+    (cutoffDiv_zero hts.le)
+  rw [cfcₙ_id' ℝ x] at h
   rw [← h]
-  exact cfc_congr fun y _ ↦ (cutoffDiv_mul ht0 hts y).symm
+  exact cfcₙ_congr fun y _ ↦ (cutoffDiv_mul ht0 hts y).symm
 
-private theorem norm_cfc_cutoffDiv_le {C : Type*} [CStarAlgebra C] {t s : ℝ} (ht0 : 0 < t)
-    (x : C) : ‖cfc (cutoffDiv t s) x‖ ≤ t⁻¹ :=
-  norm_cfc_le (inv_nonneg.2 ht0.le) fun y _ ↦ norm_cutoffDiv_le ht0 y
+private theorem norm_cfcₙ_cutoffDiv_le {C : Type*} [NonUnitalCStarAlgebra C] {t s : ℝ}
+    (ht0 : 0 < t) (x : C) : ‖cfcₙ (cutoffDiv t s) x‖ ≤ t⁻¹ :=
+  norm_cfcₙ_le fun y _ ↦ norm_cutoffDiv_le ht0 y
 
-private theorem cfc_bump_ne_zero {C : Type*} [CStarAlgebra C] {s : ℝ} (hs1 : s < 1) (x : C)
-    (hx : IsSelfAdjoint x) (h1 : (1 : ℝ) ∈ spectrum ℝ x) : cfc (bump s) x ≠ 0 := by
+private theorem cfcₙ_bump_ne_zero {C : Type*} [NonUnitalCStarAlgebra C] {s : ℝ} (hs₀ : 0 ≤ s)
+    (hs1 : s < 1) (x : C) (hx : IsSelfAdjoint x) (h1 : (1 : ℝ) ∈ quasispectrum ℝ x) :
+    cfcₙ (bump s) x ≠ 0 := by
   intro h0
-  have := norm_apply_le_norm_cfc (bump s) x h1 (continuous_bump s).continuousOn hx
+  have := norm_apply_le_norm_cfcₙ (bump s) x h1 (continuous_bump s).continuousOn
+    (bump_zero hs₀ hs1.le) hx
   rw [h0, norm_zero, bump_one hs1, norm_one] at this
   exact absurd this (by norm_num)
 
@@ -174,37 +182,37 @@ private theorem exists_cutoff_params {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c < 1) :
 
 /-- The core of `TauCeti.norm_apply_tmul_of_injective`: for an injective `Ψ` and positive `a`, `b`
 of norm one, `‖Ψ (a ⊗ b)‖ ≥ 1`. -/
-theorem one_le_norm_apply_tmul_of_injective [PartialOrder A] [StarOrderedRing A]
+private theorem one_le_norm_apply_tmul_of_injective [PartialOrder A] [StarOrderedRing A]
     [PartialOrder B] [StarOrderedRing B] {Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D}
     (hΨ : Function.Injective Ψ) {a : A} {b : B} (ha : 0 ≤ a) (hb : 0 ≤ b) (ha1 : ‖a‖ = 1)
     (hb1 : ‖b‖ = 1) : 1 ≤ ‖Ψ (a ⊗ₜ b)‖ := by
   by_contra hlt
   push Not at hlt
   obtain ⟨t, s, ht0, hts, hs1, hc⟩ := exists_cutoff_params (norm_nonneg _) hlt
-  have haA : Nontrivial A := ⟨⟨a, 0, fun h ↦ by simp [h] at ha1⟩⟩
-  have hbB : Nontrivial B := ⟨⟨b, 0, fun h ↦ by simp [h] at hb1⟩⟩
-  have ha_mem : (1 : ℝ) ∈ spectrum ℝ a := ha1 ▸ CStarAlgebra.norm_mem_spectrum_of_nonneg a
-  have hb_mem : (1 : ℝ) ∈ spectrum ℝ b := hb1 ▸ CStarAlgebra.norm_mem_spectrum_of_nonneg b
+  have ha_mem : (1 : ℝ) ∈ quasispectrum ℝ a :=
+    ha1 ▸ CStarAlgebra.norm_mem_quasispectrum_of_nonneg ha
+  have hb_mem : (1 : ℝ) ∈ quasispectrum ℝ b :=
+    hb1 ▸ CStarAlgebra.norm_mem_quasispectrum_of_nonneg hb
   have hsa := IsSelfAdjoint.of_nonneg ha
   have hsb := IsSelfAdjoint.of_nonneg hb
   -- `w₂ = Ψ (g(a) ⊗ g(b))` has norm `< 1`.
-  have hw₂ : ‖Ψ (cfc (cutoff t s) a ⊗ₜ cfc (cutoff t s) b)‖ < 1 := by
-    rw [cfc_cutoff_eq ht0 hts a hsa, cfc_cutoff_eq ht0 hts b hsb,
+  have hw₂ : ‖Ψ (cfcₙ (cutoff t s) a ⊗ₜ cfcₙ (cutoff t s) b)‖ < 1 := by
+    rw [cfcₙ_cutoff_eq ht0 hts a, cfcₙ_cutoff_eq ht0 hts b,
       ← Algebra.TensorProduct.tmul_mul_tmul, map_mul]
     refine lt_of_le_of_lt ((norm_mul_le _ _).trans ?_) hc
     refine mul_le_mul_of_nonneg_right ((Ψ.norm_apply_tmul_le _ _).trans ?_) (norm_nonneg _)
-    exact mul_le_mul (norm_cfc_cutoffDiv_le ht0 a) (norm_cfc_cutoffDiv_le ht0 b)
+    exact mul_le_mul (norm_cfcₙ_cutoffDiv_le ht0 a) (norm_cfcₙ_cutoffDiv_le ht0 b)
       (norm_nonneg _) (inv_nonneg.2 ht0.le)
   -- `w₁ = Ψ (f(a) ⊗ f(b))` satisfies `w₁ = w₁ w₂`, so `w₁ = 0`.
-  have hw₁ := (left_eq_mul_iff_of_norm_lt_one (w₁ := Ψ (cfc (bump s) a ⊗ₜ cfc (bump s) b))
+  have hw₁ := (left_eq_mul_iff_of_norm_lt_one (w₁ := Ψ (cfcₙ (bump s) a ⊗ₜ cfcₙ (bump s) b))
     hw₂).1 (by rw [← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
-      cfc_bump_mul_cfc_cutoff hts hs1 a, cfc_bump_mul_cfc_cutoff hts hs1 b])
-  exact tmul_ne_zero (cfc_bump_ne_zero hs1 a hsa ha_mem)
-    (cfc_bump_ne_zero hs1 b hsb hb_mem) (hΨ (hw₁.trans (map_zero Ψ).symm))
+      cfcₙ_bump_mul_cfcₙ_cutoff ht0 hts hs1 a, cfcₙ_bump_mul_cfcₙ_cutoff ht0 hts hs1 b])
+  exact tmul_ne_zero (cfcₙ_bump_ne_zero (ht0.trans hts).le hs1 a hsa ha_mem)
+    (cfcₙ_bump_ne_zero (ht0.trans hts).le hs1 b hsb hb_mem) (hΨ (hw₁.trans (map_zero Ψ).symm))
 
-/-- **Every C*-norm on the algebraic tensor product of unital C*-algebras is a cross norm**:
-an injective star homomorphism `Ψ : A ⊗[ℂ] B → D` into a C*-algebra has
-`‖Ψ (a ⊗ b)‖ = ‖a‖ ‖b‖`. -/
+/-- **Every C*-norm on the algebraic tensor product of two C*-algebras is a cross norm**: an
+injective star homomorphism `Ψ : A ⊗[ℂ] B → D` into a normed star algebra with the
+C*-identity has `‖Ψ (a ⊗ b)‖ = ‖a‖ ‖b‖`. -/
 theorem norm_apply_tmul_of_injective {Ψ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D} (hΨ : Function.Injective Ψ)
     (a : A) (b : B) : ‖Ψ (a ⊗ₜ b)‖ = ‖a‖ * ‖b‖ := by
   refine le_antisymm (Ψ.norm_apply_tmul_le a b) ?_

@@ -162,6 +162,10 @@ theorem isCompact_fixedSubgroup : IsCompact (D.fixedSubgroup : Set G) := by
   rw [fixedSubgroup_eq_compactSubgroup]
   exact D.model.isCompact_compactSubgroup
 
+/-- The fixed subgroup of a Cartan involution is a compact space. -/
+instance compactSpace_fixedSubgroup : CompactSpace D.fixedSubgroup :=
+  isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
+
 /-- The fixed subgroup of a Cartan involution is closed. -/
 theorem isClosed_fixedSubgroup : IsClosed (D.fixedSubgroup : Set G) :=
   have := I.t2Space_of_lieGroup (G := G) ∞

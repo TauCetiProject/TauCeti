@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Basic.ENNReal.Action
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Pi
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Data.EReal.BigOperators
 import TauCeti.Analysis.Convex.Deriv
@@ -24,6 +26,7 @@ Mathlib's module-valued Jensen inequality does not apply to `EReal`.
 
 `Convex.setOf_exists_le` shows that real vectors majorizing a family of convex extended-real
 functions at a common point of a convex set form a convex set.
+`TauCeti.convex_setOf_exists_le_ofReal` is the counterpart for functions with values in `[0, ∞]`.
 
 `ConcaveOn.exists_le_coe_add_coe_mul` gives an affine majorant of a lower semicontinuous function
 `[0, ∞] → [-∞, ∞]` which is real and concave on `(0, ∞)`. The majorant is valid at `0` and `∞` too,
@@ -33,7 +36,7 @@ where the function may be infinite.
 public section
 
 open Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 /-- The real vectors lying above the values of a family of convex functions at a common point
 of a convex set form a convex set. -/
@@ -80,6 +83,29 @@ theorem ConcaveOn.exists_le_coe_add_coe_mul {U : ℝ≥0∞ → EReal} {g : ℝ 
     exact ⟨zero_le, le_top⟩
 
 namespace TauCeti
+
+/-- The nonnegative real vectors lying above the values of a family of convex functions with values
+in `[0, ∞]`, at a common point of a set `s`, form a convex set. The condition `0 ≤ v` cannot be
+dropped in general, since `ENNReal.ofReal` sends negative numbers to `0`. -/
+theorem convex_setOf_exists_le_ofReal {E ι : Type*} [AddCommMonoid E] [SMul ℝ≥0 E] {s : Set E}
+    {g : ι → E → ℝ≥0∞} (hg : ∀ i, ConvexOn ℝ≥0 s (g i)) :
+    Convex ℝ {v : ι → ℝ | 0 ≤ v ∧ ∃ x ∈ s, ∀ i, g i x ≤ ENNReal.ofReal (v i)} := by
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
+  · exact Set.subsingleton_of_subsingleton.convex
+  rintro v ⟨hv, x, hx, hxv⟩ v' ⟨hv', y, hy, hyv'⟩ a b ha hb hab
+  lift a to ℝ≥0 using ha
+  lift b to ℝ≥0 using hb
+  have hab' : a + b = 1 := by exact_mod_cast hab
+  refine ⟨add_nonneg (smul_nonneg a.coe_nonneg hv) (smul_nonneg b.coe_nonneg hv'), a • x + b • y,
+    (hg i₀).1 hx hy zero_le zero_le hab', fun i ↦ ?_⟩
+  calc g i (a • x + b • y) ≤ a • g i x + b • g i y := (hg i).2 hx hy zero_le zero_le hab'
+    _ ≤ a • ENNReal.ofReal (v i) + b • ENNReal.ofReal (v' i) := by
+        gcongr
+        exacts [hxv i, hyv' i]
+    _ = ENNReal.ofReal (a * v i + b * v' i) := by
+        rw [ENNReal.ofReal_add (mul_nonneg a.coe_nonneg (hv i)) (mul_nonneg b.coe_nonneg (hv' i)),
+          ENNReal.ofReal_mul a.coe_nonneg, ENNReal.ofReal_mul b.coe_nonneg]
+        simp [ENNReal.smul_def]
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 

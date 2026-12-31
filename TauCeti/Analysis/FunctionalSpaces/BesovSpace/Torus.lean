@@ -11,6 +11,8 @@ import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Bernstein
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
+import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Operator.OfTendsto
@@ -355,6 +357,17 @@ theorem littlewoodPaleyBlockLp_succ_eq_zero {p : ℝ≥0∞} [Fact (1 ≤ p)] {j
   · simp [φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le hn]
   · simp [hc n hn]
 
+/-- The block `Δⱼ c` vanishes as soon as `c` vanishes on the frequencies `n` with
+`‖n‖ < 2^j φ.rOut`. -/
+theorem littlewoodPaleyBlockLp_eq_zero_of_forall_norm_lt {p : ℝ≥0∞} [Fact (1 ≤ p)] {j : ℕ}
+    {c : (d → ℤ) → ℂ} (hc : ∀ n, ‖latticePoint n‖ < 2 ^ j * φ.rOut → c n = 0) :
+    littlewoodPaleyBlockLp φ p j c = 0 := by
+  rw [← map_zero (littlewoodPaleyBlockLp φ p j)]
+  refine littlewoodPaleyBlockLp_congr fun n ↦ ?_
+  rcases lt_or_ge ‖latticePoint n‖ (2 ^ j * φ.rOut) with hn | hn
+  · simp [hc n hn]
+  · simp [φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm hn]
+
 /-- The block `Δⱼ c` has frequencies in the ball of radius `2^j φ.rOut`. -/
 theorem mFourierCoeff_littlewoodPaleyBlockLp_eq_zero_of_lt_norm {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {j : ℕ} {c : (d → ℤ) → ℂ} {n : d → ℤ} (hn : 2 ^ j * φ.rOut < ‖latticePoint n‖) :
@@ -459,25 +472,9 @@ theorem norm_littlewoodPaleyBlockLp_le_of_mul_eq {p : ℝ≥0∞} [Fact (1 ≤ p
       σ (latticePoint n) * mFourierCoeff f n) :
     ‖littlewoodPaleyBlockLp φ p j c‖ ≤
       (∫ x, ‖𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) x‖) * ‖f‖ := by
-  -- `ψⱼ` vanishes outside a finite set of frequencies `S`, on which the block is a finite sum.
-  set S := (finite_setOf_norm_latticePoint_le (ι := d) (2 ^ j * φ.rOut)).toFinset
-  have hS (n : d → ℤ) (hn : n ∉ S) : φ.inhomogeneousLittlewoodPaley j (latticePoint n) = 0 :=
-    inhomogeneousLittlewoodPaley_eq_zero_of_notMem j hn
-  have heq : (fun x ↦ ∑ n ∈ S,
-      (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n * mFourier n x) =
-      fun x ↦ ∑' n : d → ℤ, σ (latticePoint n) * mFourierCoeff f n * mFourier n x := by
-    funext x
-    rw [tsum_eq_sum fun n hn ↦ by rw [← h n, hS n hn, Complex.ofReal_zero, zero_mul, zero_mul]]
-    exact Finset.sum_congr rfl fun n _ ↦ by rw [h n]
-  have hb := eLpNorm_tsum_mul_mFourierCoeff_mul_mFourier_le σ Fact.out (Lp.memLp f)
-  rw [← heq, ← eLpNorm_congr_ae (coeFn_littlewoodPaleyBlockLp (p := p) hS c)] at hb
-  rw [Lp.norm_def, Lp.norm_def]
-  calc (eLpNorm (littlewoodPaleyBlockLp φ p j c) p volume).toReal
-      ≤ (ENNReal.ofReal (∫ x, ‖𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) x‖) *
-          eLpNorm f p volume).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top f)) hb
-    _ = _ := by
-        rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ norm_nonneg _)]
+  obtain ⟨g, hg, hgn⟩ := σ.exists_mFourierCoeff_eq_mul_and_norm_le f
+  rwa [eq_of_mFourierCoeff_eq (f := littlewoodPaleyBlockLp φ p j c) (g := g) <| funext fun n ↦ by
+    rw [mFourierCoeff_littlewoodPaleyBlockLp, h, hg]]
 
 variable (φ) in
 /-- **The periodic blocks are bounded on `Lᵖ(𝕋ᵈ)`.** There is `C ≥ 0`, depending only on `φ`,
