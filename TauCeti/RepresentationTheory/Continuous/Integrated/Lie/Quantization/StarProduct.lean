@@ -39,8 +39,8 @@ commutative group, `x ∗ y = x + y` for `x` and `y` near `0`, so if the support
 `𝓕 b` lie in such a neighbourhood and `χ = 1` on them, the double integral factors as
 `𝓕⁻ (𝓕 a) · 𝓕⁻ (𝓕 b) = a b` (`TauCeti.exists_mem_nhds_starProduct_eq_mul`). Since the logarithm
 inverts the exponential only near the identity, the definition has this meaning only for cutoffs
-`χ` supported near `0`. For such cutoffs the star product is a jointly continuous bilinear map on
-Schwartz symbols (`TauCeti.exists_mem_nhds_continuous_starProduct`).
+`χ` supported near `0`. For smooth cutoffs supported near `0` the star product is a jointly
+continuous bilinear map on Schwartz symbols (`TauCeti.exists_mem_nhds_continuous_starProduct`).
 
 The main result is the composition law of Nelson–Venkatesh, Lemma 2.1: there is a neighbourhood
 `𝒢` of `0`, depending only on `G`, such that for every strongly continuous representation `π`,
@@ -90,13 +90,13 @@ Schwartz functions are continuous linear maps.
 * `TauCeti.quantize_quantize_eq_integral`: `Op(a, χ) Op(b, χ) v` as a double integral.
 * `TauCeti.starProduct_eq_fourierInv`, `TauCeti.fourier_starProduct_eq`: `a ⋆ b = 𝓕⁻ ρ` and
   `𝓕 (a ⋆ b) = ρ` for the density `ρ` of the image of `χ 𝓕 a ⊗ χ 𝓕 b` under the local group law.
-* `TauCeti.exists_mem_nhds_fourier_starProduct`: for cutoffs supported near `0` and Schwartz
-  symbols, `𝓕 (a ⋆ b)` is smooth and compactly supported.
+* `TauCeti.exists_mem_nhds_fourier_starProduct`: for smooth cutoffs supported near `0` and
+  Schwartz symbols, `𝓕 (a ⋆ b)` is smooth and compactly supported.
 * `TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_starProduct`: the composition law
   `Op(a, χ) Op(b, χ) = Op(a ⋆ b, χ')`.
 * `TauCeti.starProduct_smul_left`, `TauCeti.starProduct_smul_right`: homogeneity in each factor.
-* `TauCeti.exists_mem_nhds_continuous_starProduct`: for cutoffs supported near `0`, the star
-  product is a jointly continuous bilinear map on Schwartz symbols.
+* `TauCeti.exists_mem_nhds_continuous_starProduct`: for smooth cutoffs supported near `0`, the
+  star product is a jointly continuous bilinear map on Schwartz symbols.
 * `TauCeti.rescaledStarProduct_comp_smul`: the defining identity `(a ⋆_h b)_h = a_h ⋆ b_h`.
 * `TauCeti.rescaledStarProduct_eq_integral`: `a ⋆_h b` as a double integral.
 * `TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_rescaledStarProduct`: the rescaled
@@ -415,12 +415,7 @@ theorem starProduct_smul_right (χ : E → ℝ) (c : ℂ) (a b : E → ℂ) :
 depending only on `G`, such that for every smooth cutoff `χ` supported in `𝒢`, the star product
 `(a, b) ↦ a ⋆ b` is a jointly continuous bilinear map on Schwartz symbols: it is a complex bilinear
 map `B` on `𝓢(E, ℂ)` with `B a b = a ⋆ b`, continuous on `𝓢(E, ℂ) × 𝓢(E, ℂ)`. In particular the
-star product of two Schwartz symbols is a Schwartz symbol.
-
-The map factors as `(a, b) ↦ 𝓕⁻ (m_♯ ((χ ⊗ χ) (𝓕 a ⊗ 𝓕 b)))`, where `m_♯` integrates over the
-fibres of the local group law `m (x, y) = x ∗ y` (`TestFunction.complexFiberIntegralCLM`): the
-tensor product is jointly continuous (`SchwartzMap.continuous_prodSMul`), and every other step is
-a continuous linear map. -/
+star product of two Schwartz symbols is a Schwartz symbol. -/
 theorem exists_mem_nhds_continuous_starProduct :
     ∃ 𝒢 ∈ 𝓝 (0 : E), ∀ {χ : E → ℝ}, ContDiff ℝ ∞ χ → tsupport χ ⊆ 𝒢 →
       ∃ B : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ),
@@ -444,8 +439,8 @@ theorem exists_mem_nhds_continuous_starProduct :
   -- `S F = 𝓕⁻ (m_♯ ((χ ⊗ χ) F))`, a continuous real-linear map.
   let S : 𝓢(E × E, ℂ) →L[ℝ] 𝓢(E, ℂ) :=
     FourierTransform.fourierInvCLM ℝ 𝓢(E, ℂ) ∘L TestFunction.toSchwartzMapCLM ℝ ∘L
-      TestFunction.complexFiberIntegralCLM (Ω' := ⊤) volume volume
-        (mulInvariantLocalMul 𝓘(ℝ, E) G) hsmooth (fun _ _ ↦ trivial) hsurj ∘L
+      (TestFunction.complexFiberIntegralCLM (Ω' := ⊤) volume volume
+        (mulInvariantLocalMul 𝓘(ℝ, E) G) hsmooth (fun _ _ ↦ trivial) hsurj).restrictScalars ℝ ∘L
       TestFunction.smulSchwartzMapCLM ψ
   have hS (a b : 𝓢(E, ℂ)) :
       ⇑(S (SchwartzMap.prodSMul (𝓕 a) (𝓕 b))) = starProduct G χ a b := by
@@ -453,8 +448,9 @@ theorem exists_mem_nhds_continuous_starProduct :
       (mulInvariantLocalMul 𝓘(ℝ, E) G) hsmooth (fun _ _ ↦ trivial) hsurj
       (TestFunction.smulSchwartzMapCLM ψ (SchwartzMap.prodSMul (𝓕 a) (𝓕 b)))
     have hρ : ⇑(S (SchwartzMap.prodSMul (𝓕 a) (𝓕 b))) = 𝓕⁻ ⇑ρ := by
-      simp only [S, ContinuousLinearMap.comp_apply, FourierTransform.fourierInvCLM_apply,
-        SchwartzMap.fourierInv_coe, TestFunction.coe_toSchwartzMapCLM, ρ]
+      simp only [S, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+        FourierTransform.fourierInvCLM_apply, SchwartzMap.fourierInv_coe,
+        TestFunction.coe_toSchwartzMapCLM, ρ]
     rw [hρ, starProduct_eq_fourierInv G fun h hh ↦ ?_]
     refine (TestFunction.integral_complexFiberIntegralCLM_mul _ _ _ _ _ _ hh.continuousOn).trans
       (integral_congr_ae (.of_forall fun p ↦ ?_))

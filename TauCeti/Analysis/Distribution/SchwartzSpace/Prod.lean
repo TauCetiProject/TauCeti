@@ -218,8 +218,7 @@ theorem prodSMulRightCLM_apply (u : 𝓢(E, F)) (ψ : 𝓢(D, 𝕜)) :
   (rfl)
 
 /-- **Joint continuity of the tensor product** of Schwartz functions: `(ψ, u) ↦ ψ ⊗ u` is
-continuous on `𝓢(D, 𝕜) × 𝓢(E, F)`, since each seminorm of `ψ ⊗ u` is bounded by a product of
-finitely many seminorms of `ψ` and of `u`. -/
+continuous on `𝓢(D, 𝕜) × 𝓢(E, F)`. -/
 theorem continuous_prodSMul : Continuous fun p : 𝓢(D, 𝕜) × 𝓢(E, F) ↦ prodSMul p.1 p.2 := by
   refine (schwartz_withSeminorms 𝕜 D 𝕜).continuous_bilinear_of_seminorm_le
     (schwartz_withSeminorms 𝕜 E F) (schwartz_withSeminorms 𝕜 (D × E) F)
