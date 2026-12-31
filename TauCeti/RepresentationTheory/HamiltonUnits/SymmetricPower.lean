@@ -65,12 +65,21 @@ noncomputable def hamiltonSymPower (n : ℕ) (s : ℂ) :
 
 variable (n : ℕ) (s : ℂ)
 
+/-- `TauCeti.hamiltonSymPower n s` is the twist of the restriction of `Symⁿ` to `ℍˣ` by the
+character `q ↦ ‖q‖ ^ (2s)`. -/
+theorem hamiltonSymPower_def :
+    hamiltonSymPower n s =
+      Representation.charTwist (normCpowCharacter ℍ[ℝ] (2 * s)).toMonoidHom
+        ((symPowerRep ℂ 2 n).comp unitsToGL) :=
+  (rfl)
+
 @[simp]
 theorem hamiltonSymPower_apply_apply (q : ℍ[ℝ]ˣ) (v : Sym[ℂ]^n(Fin 2 → ℂ)) :
     hamiltonSymPower n s q v =
       (‖(q : ℍ[ℝ])‖ : ℂ) ^ (2 * s) • symPowerRep ℂ 2 n (unitsToGL q) v := by
-  rw [hamiltonSymPower, Representation.charTwist_apply_apply, ContinuousMonoidHom.coe_toMonoidHom,
-    MonoidHom.coe_ofClass, coe_normCpowCharacter_apply, MonoidHom.comp_apply]
+  rw [hamiltonSymPower_def, Representation.charTwist_apply_apply,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, coe_normCpowCharacter_apply,
+    MonoidHom.comp_apply]
 
 /-- **Twisting `Symⁿ ⊗ Nrdˢ` by `Nrdᵗ`** gives `Symⁿ ⊗ Nrd^(s + t)`. -/
 theorem charTwist_hamiltonSymPower (t : ℂ) :
@@ -82,7 +91,7 @@ theorem charTwist_hamiltonSymPower (t : ℂ) :
     rw [mul_add, add_comm, normCpowCharacter_add]
     refine MonoidHom.ext fun q ↦ ?_
     simp only [mul_apply, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
-  rw [hamiltonSymPower, hamiltonSymPower, Representation.charTwist_charTwist, h]
+  rw [hamiltonSymPower_def, hamiltonSymPower_def, Representation.charTwist_charTwist, h]
 
 open scoped Matrix.Norms.Operator in
 /-- **The matrix coefficients of `Symⁿ ⊗ Nrdˢ` are continuous** on `ℍˣ`. -/
