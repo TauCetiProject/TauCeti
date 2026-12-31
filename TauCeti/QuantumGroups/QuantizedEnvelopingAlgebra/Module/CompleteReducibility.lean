@@ -10,6 +10,7 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.Group.Action.List
 import TauCeti.LinearAlgebra.Submodule.ScalarOn
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Casimir.HighestWeight
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 
 /-!
 # Complete reducibility of `O_int`
@@ -58,6 +59,10 @@ killed by every `Eᵢ`.
   roots, a module in `O_int` is a direct sum of modules `V(λ)` with `λ` dominant. For any number of
   simple roots, `InOint.exists_linearEquiv_directSum_of_isSemisimpleModule` is the statement for
   semisimple modules in `O_int`.
+
+* `TauCeti.QuantizedEnvelopingAlgebra.isSemisimpleModule_directSum_irreducibleIntegrable`: for
+  generic `q`, every direct sum of modules `V(λ)` is semisimple, for any number of simple roots and
+  of summands.
 
 ## References
 
@@ -229,5 +234,16 @@ theorem InOint.exists_linearEquiv_directSum [Finite ι] (hM : InOint D q M)
       Nonempty (M ≃ₗ[QuantizedEnvelopingAlgebra D q] ⨁ k, IrreducibleIntegrable D q (wt k)) :=
   have := hM.isSemisimpleModule hq
   hM.exists_linearEquiv_directSum_of_isSemisimpleModule hq
+
+/-- **Direct sums of modules `V(λ)` are semisimple**, for generic `q`. The sets of simple roots and
+of summands can be infinite, and the weights need not be dominant. -/
+theorem isSemisimpleModule_directSum_irreducibleIntegrable (hq : IsGenericQuantumParameter q)
+    {κ : Type*} (wt : κ → X) : IsSemisimpleModule (QuantizedEnvelopingAlgebra D q)
+      (⨁ k, IrreducibleIntegrable D q (wt k)) :=
+  have (k : κ) :
+      IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) (IrreducibleIntegrable D q (wt k)) :=
+    (isIntegrable_irreducibleIntegrable hq).isSemisimpleModule_of_isPositiveLocallyFinite hq
+      isPositiveLocallyFinite_irreducibleIntegrable
+  inferInstanceAs (IsSemisimpleModule _ (Π₀ k, IrreducibleIntegrable D q (wt k)))
 
 end TauCeti.QuantizedEnvelopingAlgebra
