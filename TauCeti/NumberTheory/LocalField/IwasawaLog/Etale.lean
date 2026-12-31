@@ -52,12 +52,13 @@ rank is not covered. The free case reduces, through the base change of `B` to ea
 * `TauCeti.etaleIwasawaLog_eq_localIwasawaLog` and
   `TauCeti.etaleIwasawaLog_eq_finiteExtensionIwasawaLog`: on a field it is the Iwasawa logarithm
   already defined there.
-* `TauCeti.map_etaleIwasawaLog` and `TauCeti.etaleIwasawaLog_pi_apply`: it commutes with ring
-  homomorphisms, in particular with the projections of a finite product.
-* `TauCeti.etaleIwasawaLog_mul`, `TauCeti.etaleIwasawaLog_pow`, `TauCeti.etaleIwasawaLog_inv`,
-  `TauCeti.etaleIwasawaLog_natCast_p` and `TauCeti.etaleIwasawaLog_eq_zero_of_pow_eq_one`: it is
-  additive on units, turns powers into multiples and inverses of units into negatives, and vanishes
-  at `p` and on roots of unity.
+* `TauCeti.map_etaleIwasawaLog`, `TauCeti.etaleIwasawaLog_pi_apply` and
+  `TauCeti.etaleIwasawaLog_prodMk`: it commutes with ring homomorphisms, in particular with the
+  projections of a finite product.
+* `TauCeti.etaleIwasawaLog_mul`, `TauCeti.etaleIwasawaLog_neg`, `TauCeti.etaleIwasawaLog_pow`,
+  `TauCeti.etaleIwasawaLog_inv`, `TauCeti.etaleIwasawaLog_natCast_p` and
+  `TauCeti.etaleIwasawaLog_eq_zero_of_pow_eq_one`: it is additive on units, even, turns powers into
+  multiples and inverses of units into negatives, and vanishes at `p` and on roots of unity.
 * `TauCeti.etaleIwasawaLog_norm_eq_trace`: the logarithm takes norms to traces.
 
 ## References
@@ -131,15 +132,6 @@ theorem eq_etaleIwasawaLog_iff {x y : Q} :
   refine ι.toRingHom.injective ?_
   exact (h f).trans (hL.map_algHom_etaleIwasawaLog f x).symm
 
-/-- The component of the logarithm in a residue field is the Iwasawa logarithm of that field
-with its spectral norm. -/
-private theorem mk_etaleIwasawaLog (x : Q) (m : MaximalSpectrum Q) :
-    let _ := spectralNorm.normedField ℚ_[p] (Q ⧸ m.asIdeal)
-    Ideal.Quotient.mk m.asIdeal (etaleIwasawaLog p Q x) =
-      localIwasawaLog p (Q ⧸ m.asIdeal) (Ideal.Quotient.mk m.asIdeal x) := by
-  have : IsArtinianRing Q := .of_finite ℚ_[p] Q
-  rw [etaleIwasawaLog, mk_equivPi_symm]
-
 /-- On a finite normed extension of `ℚ_[p]`, the étale logarithm is `localIwasawaLog`. -/
 theorem etaleIwasawaLog_eq_localIwasawaLog {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
     [FiniteDimensional ℚ_[p] K] (x : K) : etaleIwasawaLog p K x = localIwasawaLog p K x :=
@@ -161,18 +153,12 @@ homomorphisms are automatically `ℚ_[p]`-linear. -/
 theorem map_etaleIwasawaLog {Q' : Type*} [CommRing Q'] [Algebra ℚ_[p] Q']
     [Module.Finite ℚ_[p] Q'] [IsReduced Q'] (g : Q →+* Q') (x : Q) :
     g (etaleIwasawaLog p Q x) = etaleIwasawaLog p Q' (g x) := by
-  have : IsArtinianRing Q' := .of_finite ℚ_[p] Q'
   have := subsingleton_ringHom_padic_of_isReduced p Q'
   let g' : Q →ₐ[ℚ_[p]] Q' :=
     { g with commutes' := RingHom.congr_fun (Subsingleton.elim (g.comp (algebraMap ℚ_[p] Q))
         (algebraMap ℚ_[p] Q')) }
-  refine (equivPi Q').injective (funext fun m ↦ ?_)
-  simp only [equivPi_apply]
-  let _ := spectralNorm.normedField ℚ_[p] (Q' ⧸ m.asIdeal)
-  let _ := spectralNorm.normedAlgebra ℚ_[p] (Q' ⧸ m.asIdeal)
-  rw [mk_etaleIwasawaLog]
-  exact (isIwasawaLog_localIwasawaLog_of_finiteDimensional p _).map_algHom_etaleIwasawaLog
-    ((Ideal.Quotient.mkₐ ℚ_[p] m.asIdeal).comp g') x
+  have hL := isIwasawaLog_localIwasawaLog (hasIwasawaDecomposition_padicComplex p)
+  exact (eq_etaleIwasawaLog_iff p).2 fun f ↦ hL.map_algHom_etaleIwasawaLog (f.comp g') x
 
 /-- The logarithm of a finite product of finite reduced `ℚ_[p]`-algebras is computed
 componentwise. -/
@@ -182,6 +168,15 @@ theorem etaleIwasawaLog_pi_apply {ι : Type*} [Finite ι] {Q : ι → Type*} [�
     (x : ∀ i, Q i) (i : ι) :
     etaleIwasawaLog p (∀ i, Q i) x i = etaleIwasawaLog p (Q i) (x i) :=
   map_etaleIwasawaLog p (Pi.evalRingHom Q i) x
+
+/-- The logarithm of a product of two finite reduced `ℚ_[p]`-algebras is computed
+componentwise. -/
+@[simp]
+theorem etaleIwasawaLog_prodMk {Q' : Type*} [CommRing Q'] [Algebra ℚ_[p] Q']
+    [Module.Finite ℚ_[p] Q'] [IsReduced Q'] (x : Q) (y : Q') :
+    etaleIwasawaLog p (Q × Q') (x, y) = (etaleIwasawaLog p Q x, etaleIwasawaLog p Q' y) :=
+  Prod.ext (map_etaleIwasawaLog p (RingHom.fst Q Q') (x, y))
+    (map_etaleIwasawaLog p (RingHom.snd Q Q') (x, y))
 
 /-- The logarithm is additive on units. -/
 theorem etaleIwasawaLog_mul {x y : Q} (hx : IsUnit x) (hy : IsUnit y) :
@@ -211,6 +206,13 @@ variable (Q) in
 theorem etaleIwasawaLog_natCast_p : etaleIwasawaLog p Q p = 0 := by
   have hL := isIwasawaLog_localIwasawaLog (hasIwasawaDecomposition_padicComplex p)
   exact ((eq_etaleIwasawaLog_iff p).2 fun f ↦ by rw [map_zero, map_natCast, hL.map_p]).symm
+
+/-- The logarithm is even. The element need not be a unit. -/
+@[simp]
+theorem etaleIwasawaLog_neg (x : Q) : etaleIwasawaLog p Q (-x) = etaleIwasawaLog p Q x := by
+  have hL := isIwasawaLog_localIwasawaLog (hasIwasawaDecomposition_padicComplex p)
+  refine ((eq_etaleIwasawaLog_iff p).2 fun f ↦ ?_).symm
+  rw [map_neg, hL.map_neg_eq_map, hL.map_algHom_etaleIwasawaLog]
 
 /-- The logarithm turns powers into multiples. The element need not be a unit. -/
 @[simp]
@@ -281,7 +283,9 @@ private theorem etaleIwasawaLog_norm_eq_trace_of_field (K : Type*) [Field K] [Al
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   let _ := spectralNorm.normedField ℚ_[p] (Q ⧸ m.asIdeal)
   let _ := spectralNorm.normedAlgebra ℚ_[p] (Q ⧸ m.asIdeal)
-  rw [localIwasawaLog_norm_eq_trace, mk_etaleIwasawaLog]
+  rw [localIwasawaLog_norm_eq_trace]
+  exact congrArg _ ((isIwasawaLog_localIwasawaLog_of_finiteDimensional p _
+    ).map_algHom_etaleIwasawaLog (Ideal.Quotient.mkₐ ℚ_[p] m.asIdeal) (u : Q)).symm
 
 open TensorProduct in
 /-- **The logarithm takes norms to traces.** For finite reduced `ℚ_[p]`-algebras `A` and `B`, with
