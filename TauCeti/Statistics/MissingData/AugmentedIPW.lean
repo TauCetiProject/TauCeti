@@ -36,7 +36,7 @@ conjugates `p, q` the bias is at most `δ⁻¹ ‖π - π₀‖_p ‖m - m₀‖
 
 * `Measurable.aipwScore`, `MeasureTheory.Integrable.aipwScore_observe`: measurability and
   integrability of the estimating function.
-* `AEMeasurable.exists_eLpNorm_aipwScore_sub_lt`: continuity in the nuisances in Lᵖ for `1 ≤ p`.
+* `AEMeasurable.exists_eLpNorm_aipwScore_sub_lt`: Lᵖ continuity for all exponents.
 * `TauCeti.integral_aipwScore_sub`: the mixed-bias identity.
 * `TauCeti.integral_aipwScore_eq`: double robustness.
 * `TauCeti.abs_integral_aipwScore_sub_le`: the product bound on the bias.
@@ -338,12 +338,12 @@ private theorem aestronglyMeasurable_aipwScore_sub {m π : X → ℝ}
   ring
 
 /-- **Continuity of the estimating function in the nuisances.** Let the residual `Y - m₀(X)` be
-in `Lᵖ(Q)` for `1 ≤ p`, `π₀(X)` a.e. measurable and `δ > 0`. Then `φ_{m,π}` is close to `φ_{m₀,π₀}`
+in `Lᵖ(Q)`, `π₀(X)` a.e. measurable and `δ > 0`. Then `φ_{m,π}` is close to `φ_{m₀,π₀}`
 in `Lᵖ(Q)` when `m(X)` and `π(X)` are close to `m₀(X)` and `π₀(X)` in `Lᵖ(Q)` and
 `π(X) ≥ δ` almost surely. -/
 theorem _root_.AEMeasurable.exists_eLpNorm_aipwScore_sub_lt
     (hπ₀ : AEMeasurable (fun w : Bool × X × ℝ ↦ π₀ w.2.1) Q)
-    {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {p : ℝ≥0∞}
     (hres : MemLp (fun w : Bool × X × ℝ ↦ w.2.2 - m₀ w.2.1) p Q) (hδ : 0 < δ)
     {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ η : ℝ≥0∞, 0 < η ∧ ∀ m π : X → ℝ, (∀ᵐ w ∂Q, δ ≤ π w.2.1) →
@@ -355,32 +355,34 @@ theorem _root_.AEMeasurable.exists_eLpNorm_aipwScore_sub_lt
   swap
   · exact ⟨_, pos_iff_ne_zero.2 h0, fun _ _ hπδ _ hv ↦
       absurd (hπ₀.eLpNorm_max_sub_le hπδ) hv.not_ge⟩
-  have hπ₀δ := ae_le_of_eLpNorm_max_sub_eq_zero (zero_lt_one.trans_le hp).ne' h0
-  obtain ⟨r, hr, hrε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hε
-  have hr3 : (r : ℝ≥0∞) / 3 ≠ 0 := (ENNReal.div_pos hr.ne' (by simp)).ne'
+  obtain ⟨r, hr, hrε⟩ := exists_Lp_half ℝ Q p hε.ne'
+  obtain ⟨s, hs, hsr⟩ := exists_Lp_half ℝ Q p hr.ne'
   -- truncate the residual at a level `M` with a small tail
   obtain ⟨M, hM, htail⟩ := hres.eLpNorm_indicator_norm_ge_pos_le
-    (ENNReal.div_pos hr3 (ENNReal.ofReal_ne_top (r := δ⁻¹)))
-  refine ⟨min (r / 3 / ENNReal.ofReal (1 + δ⁻¹)) (r / 3 / ENNReal.ofReal (M * (δ⁻¹ * δ⁻¹))),
-    lt_min (ENNReal.div_pos hr3 ENNReal.ofReal_ne_top) (ENNReal.div_pos hr3 ENNReal.ofReal_ne_top),
-    fun m π hπδ hu hv ↦ lt_of_le_of_lt ?_ hrε⟩
+    (ENNReal.div_pos hr.ne' (ENNReal.ofReal_ne_top (r := δ⁻¹)))
+  refine ⟨min (s / ENNReal.ofReal (1 + δ⁻¹)) (s / ENNReal.ofReal (M * (δ⁻¹ * δ⁻¹))),
+    lt_min (ENNReal.div_pos hs.ne' ENNReal.ofReal_ne_top)
+      (ENNReal.div_pos hs.ne' ENNReal.ofReal_ne_top), fun m π hπδ hu hv ↦ ?_⟩
   have hum := (aestronglyMeasurable_of_eLpNorm_lt_top (hu.trans_le le_top)).aemeasurable
   have hvm := (aestronglyMeasurable_of_eLpNorm_lt_top (hv.trans_le le_top)).aemeasurable
-  have hδi : 0 < δ⁻¹ := inv_pos.2 hδ
+  have hscore := aestronglyMeasurable_aipwScore_sub hres.aestronglyMeasurable.aemeasurable
+    hπ₀ hum hvm
+  by_cases hp : p = 0
+  · rwa [hp, eLpNorm_exponent_zero hscore]
+  have hπ₀δ := ae_le_of_eLpNorm_max_sub_eq_zero hp h0
   set T := {w : Bool × X × ℝ | M ≤ ‖w.2.2 - m₀ w.2.1‖₊}.indicator fun w ↦ w.2.2 - m₀ w.2.1
   have hr := hres.aestronglyMeasurable
   have hT : AEStronglyMeasurable T Q := hr.indicator₀
     (nullMeasurableSet_le aemeasurable_const hr.aemeasurable.nnNorm.coe_nnreal_real)
-  have hmul {c x : ℝ≥0∞} (h : x ≤ r / 3 / c) : c * x ≤ r / 3 :=
+  have hmul {c x t : ℝ≥0∞} (h : x ≤ t / c) : c * x ≤ t :=
     (mul_le_mul_right h _).trans ENNReal.mul_div_le
-  refine (eLpNorm_mono_ae_real
-    (aestronglyMeasurable_aipwScore_sub hr.aemeasurable hπ₀ hum hvm) ?_).trans
-    ((eLpNorm_add_le hp).trans ((add_le_add
-      ((eLpNorm_mul_norm_add_mul_norm_le hp (R := 1 + δ⁻¹) (c := M * (δ⁻¹ * δ⁻¹))
-        (by positivity) (by positivity) hum.aestronglyMeasurable hvm.aestronglyMeasurable).trans
-          (add_le_add (hmul (hu.le.trans (min_le_left _ _)))
-            (hmul (hv.le.trans (min_le_right _ _)))))
-      ((eLpNorm_const_mul_norm hδi.le hT).trans_le (hmul htail))).trans_eq (ENNReal.add_thirds _)))
+  refine lt_of_le_of_lt (eLpNorm_mono_ae_real hscore ?_) (hrε _ _
+    (hsr _ _
+      ((eLpNorm_const_mul_norm (c := 1 + δ⁻¹) (by positivity) hum.aestronglyMeasurable).trans_le
+        (hmul (hu.le.trans (min_le_left _ _))))
+      ((eLpNorm_const_mul_norm (c := M * (δ⁻¹ * δ⁻¹)) (by positivity)
+        hvm.aestronglyMeasurable).trans_le (hmul (hv.le.trans (min_le_right _ _))))).le
+    ((eLpNorm_const_mul_norm (inv_pos.2 hδ).le hT).trans_le (hmul htail)))
   filter_upwards [hπδ, hπ₀δ] with w h h₀
   exact abs_aipwScore_observe_sub_le hδ hM.le h h₀
 

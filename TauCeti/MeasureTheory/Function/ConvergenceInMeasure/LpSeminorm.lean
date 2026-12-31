@@ -11,8 +11,8 @@ public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 /-!
 # Convergence in measure of Lᵖ errors
 
-If random functions eventually share a lower bound and their Lᵖ errors converge to zero in measure,
-the deterministic limit inherits the bound.
+A deterministic limit inherits a lower bound that holds with probability tending to one
+when the Lᵖ errors converge to zero in measure.
 -/
 
 public section
@@ -22,24 +22,26 @@ namespace MeasureTheory
 open Filter Topology
 open scoped ENNReal
 
-/-- An eventual almost sure lower bound passes to a deterministic limit when the Lᵖ errors
-converge to zero in measure over the sample space. -/
+/-- An almost sure lower bound passes to a deterministic limit if the Lᵖ errors converge
+to zero in measure and the measure of samples violating the bound tends to zero. -/
 theorem ae_le_of_tendsto_measure_eLpNorm_sub
     {α Ω ι : Type*} [MeasurableSpace α] [MeasurableSpace Ω] {Q : Measure α} {μ : Measure Ω}
     [NeZero μ] {l : Filter ι} [l.NeBot]
     {E : Type*} [NormedAddCommGroup E] [Preorder E] [ClosedIciTopology E]
     {f : α → E} {g : ι → Ω → α → E} {δ : E} {p : ℝ≥0∞}
-    (hp : p ≠ 0) (hg : ∀ᶠ i in l, ∀ᵐ ω ∂μ, ∀ᵐ x ∂Q, δ ≤ g i ω x)
+    (hp : p ≠ 0) (hg : Tendsto (fun i ↦ μ {ω | ¬ ∀ᵐ x ∂Q, δ ≤ g i ω x}) l (𝓝 0))
     (h : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun i ↦ μ {ω | ε ≤
       eLpNorm (fun x ↦ g i ω x - f x) p Q}) l (𝓝 0)) :
     ∀ᵐ x ∂Q, δ ≤ f x := by
   obtain ⟨u, -, hu, hu0⟩ := exists_seq_strictAnti_tendsto' ENNReal.zero_lt_top
   have hex (n : ℕ) : ∃ v : α → E, (∀ᵐ x ∂Q, δ ≤ v x) ∧ eLpNorm (v - f) p Q ≤ u n := by
-    obtain ⟨i, hgi, hi⟩ := (hg.and ((h _ (hu n).1).eventually_lt_const
-      (Measure.measure_univ_pos.2 (NeZero.ne μ)))).exists
+    have hsum := hg.add (h _ (hu n).1)
+    rw [add_zero] at hsum
+    obtain ⟨i, hi⟩ := (hsum.eventually_lt_const (Measure.measure_univ_pos.2 (NeZero.ne μ))).exists
     by_contra! hbad
     apply hi.not_ge
-    exact measure_mono_ae (hgi.mono fun ω hω _ ↦ (hbad (g i ω) hω).le)
+    refine le_trans (measure_mono ?_) (measure_union_le _ _)
+    exact fun ω _ ↦ or_iff_not_imp_left.2 fun hω ↦ (hbad (g i ω) (not_not.mp hω)).le
   choose v hv hvu using hex
   have hlim : TendstoInMeasure Q v atTop f :=
     tendstoInMeasure_of_tendsto_eLpNorm hp (tendsto_of_tendsto_of_tendsto_of_le_of_le

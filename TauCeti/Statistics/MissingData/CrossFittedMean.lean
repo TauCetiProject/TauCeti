@@ -21,9 +21,10 @@ to the observed data outside that fold. The splits are deterministic with a fixe
 of folds independent of `n`.
 
 Assume i.i.d. full observations, integrable `Y`, square-integrable residual `Y - m₀(X)` and
-joint measurability of each fit in the training data and covariate. If the fitted propensities
-are eventually bounded below almost surely by a constant `δ > 0`, both fitted nuisances are
-consistent in `L²`, and the product of their errors in conjugate norms
+joint measurability of each fit in the training data and covariate. Suppose that with probability
+tending to one the fitted propensities are bounded below by a constant `δ > 0` for almost every
+covariate. If both fitted nuisances are consistent in `L²` and the product of their errors
+in conjugate norms
 is `o_P(n^{-1/2})`, then the estimator is
 asymptotically linear: up to `o_P(1)`, `√n (μ̂ - E Y)` is `n^{-1/2} ∑ᵢ (φ_{m₀,π₀}(Oᵢ) - E Y)`, as if
 the nuisances were known.
@@ -68,8 +69,9 @@ variable [MeasurableSpace X] {Q : Measure (Bool × X × ℝ)} {m₀ π₀ : X �
 regression of integrable `Y` on `X`, and let `Y - m₀(X)` be square integrable.
 Use deterministic splits with a fixed number `K` of folds independent of `n`.
 The nuisance estimates `(m̂, π̂) = fit n k` are jointly measurable in the observed training data
-outside fold `k` and the covariate, with `π̂ ≥ δ` almost surely for all sufficiently large `n`
-for a constant `δ > 0`. If on every fold the `L²` errors of `m̂` and `π̂` tend to `0` in probability
+outside fold `k` and the covariate, with `π̂ ≥ δ` for almost every covariate
+with probability tending to one on each fold, for a constant `δ > 0`.
+If on every fold the `L²` errors of `m̂` and `π̂` tend to `0` in probability
 and `‖m̂ - m₀‖_q ‖π̂ - π₀‖_p = o_P(n^{-1/2})` for Hölder conjugates `p, q`, then the average of
 the estimating function `φ_{m̂,π̂}`
 satisfies `√n (average - E Y) = n^{-1/2} ∑ᵢ (φ_{m₀,π₀}(Oᵢ) - E Y) + o_P(1)`, where `Oᵢ` is the
@@ -86,8 +88,8 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
       Measurable fun p : ((s n).training k → Bool × X × ℝ) × X ↦ (fit n k p.1).1 p.2)
     (hfitπ : ∀ n (k : Fin K),
       Measurable fun p : ((s n).training k → Bool × X × ℝ) × X ↦ (fit n k p.1).2 p.2)
-    (hδ : 0 < δ) (hπδ : ∀ k, ∀ᶠ n in atTop, ∀ᵐ ω ∂μ, ∀ᵐ w ∂Q,
-      δ ≤ (fit n k fun j ↦ observe (W j.val ω)).2 w.2.1)
+    (hδ : 0 < δ) (hπδ : ∀ k, Tendsto (fun n ↦ μ {ω | ¬ ∀ᵐ w ∂Q,
+      δ ≤ (fit n k fun j ↦ observe (W j.val ω)).2 w.2.1}) atTop (𝓝 0))
     (hmconv : ∀ k : Fin K, ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun n ↦ μ {ω | ε ≤
       eLpNorm (fun w : Bool × X × ℝ ↦
         (fit n k fun j ↦ observe (W j.val ω)).1 w.2.1 - m₀ w.2.1) 2 Q}) atTop (𝓝 0))
@@ -118,6 +120,10 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
   have hobs (n : ℕ) (k : Fin K) : Measurable fun p : ((s n).training k → Bool × X × ℝ) ×
       (Bool × X × ℝ) ↦ ((fun j ↦ observe (p.1 j), (observe p.2).2.1) :
         ((s n).training k → Bool × X × ℝ) × X) := by fun_prop
+  have hunion {A B : ℕ → Set Ω} (ha : Tendsto (fun n ↦ μ (A n)) atTop (𝓝 0))
+      (hb : Tendsto (fun n ↦ μ (B n)) atTop (𝓝 0)) :
+      Tendsto (fun n ↦ μ (A n ∪ B n)) atTop (𝓝 0) :=
+    tendsto_measure_of_ae_subset_union ha hb (.of_forall fun _ ↦ ae_of_all _ fun _ ↦ id)
   have h := crossFittedAverage_asymptotically_linear hiid
     (fun h w ↦ aipwScore h.1 h.2 (observe w)) (m₀, π₀)
     (hY.aipwScore_observe hm₀i hπ₀X hδ hπ₀δ) s
@@ -126,16 +132,18 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
   · intro n k
     exact ((hfitm n k).comp (hobs n k)).aipwScore ((hfitπ n k).comp (hobs n k)) (by fun_prop)
   · intro k ε hε
-    obtain ⟨η, hη, hlt⟩ := hπ₀X.exists_eLpNorm_aipwScore_sub_lt one_le_two hres hδ hε
-    refine tendsto_measure_of_ae_subset_union (hmconv k η hη) (hπconv k η hη)
-      ((hπδ k).mono fun n hn ↦ hn.mono fun ω hpos hω ↦ ?_)
+    obtain ⟨η, hη, hlt⟩ := hπ₀X.exists_eLpNorm_aipwScore_sub_lt hres hδ hε
+    refine tendsto_measure_of_ae_subset_union (hπδ k)
+      (hunion (hmconv k η hη) (hπconv k η hη))
+      (.of_forall fun n ↦ ae_of_all _ fun ω hω ↦ or_iff_not_imp_left.2 fun hpos ↦ ?_)
     simp only [Set.mem_union, Set.mem_ofPred_eq] at hω ⊢
     by_contra! hlt'
-    exact hω.not_gt (hlt _ _ hpos hlt'.1 hlt'.2)
+    exact hω.not_gt (hlt _ _ (not_not.mp hpos) hlt'.1 hlt'.2)
   · refine fun k ↦ tendstoInMeasure_iff_norm.2 fun ε hε ↦ ?_
-    refine tendsto_measure_of_ae_subset_union
+    refine tendsto_measure_of_ae_subset_union (hπδ k) (hunion
       (hrate k (ENNReal.ofReal (δ * ε)) (ENNReal.ofReal_pos.2 (mul_pos hδ hε)))
-      (hmconv k ∞ ENNReal.zero_lt_top) ((hπδ k).mono fun n hn ↦ hn.mono fun ω hpos hω ↦ ?_)
+      (hmconv k ∞ ENNReal.zero_lt_top))
+      (.of_forall fun n ↦ ae_of_all _ fun ω hω ↦ or_iff_not_imp_left.2 fun hpos ↦ ?_)
     simp only [Set.mem_union, Set.mem_ofPred_eq, sub_zero, top_le_iff] at hω ⊢
     refine or_iff_not_imp_right.2 fun hu ↦ ?_
     rw [hmean, norm_mul, Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_eq_abs] at hω
@@ -143,6 +151,6 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
       hY hm₀i hreg
       (((hfitπ n k).comp measurable_prodMk_left).comp
         (measurable_fst.comp measurable_snd)).aemeasurable
-      hδ hpos (hm₀i.of_eLpNorm_sub_lt_top one_le_two (lt_top_iff_ne_top.2 hu)) hω
+      hδ (not_not.mp hpos) (hm₀i.of_eLpNorm_sub_lt_top one_le_two (lt_top_iff_ne_top.2 hu)) hω
 
 end TauCeti
