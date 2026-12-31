@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Complex
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.VectorValued
 public import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType
 public import TauCeti.Topology.Algebra.Module.Alternating.Complex
+import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType.Vanishing
 
 /-!
 # The Hermitian Gram product and Hodge star of complex-valued forms, and their types
@@ -90,6 +91,9 @@ symbol of the Dolbeault Laplacian.
   `TauCeti.isOfType_iff_complexAlternatingFormEquiv_symm_mem_typeSubmodule`: for skew-adjoint `J`,
   the identification sends the complexified `k`-vectors of type `(q,p)` to the forms of type
   `(p,q)`.
+* `exteriorPower.typeSubmodule_eq_bot_of_finrank_lt_two_mul_left`,
+  `exteriorPower.typeSubmodule_eq_bot_of_finrank_lt_two_mul_right`: in dimension `2 n`, there are
+  no nonzero complexified `k`-vectors of type `(p,q)` with `n < p` or `n < q`.
 * `ContinuousAlternatingMap.IsOfType.complexAlternatingFormInner_eq_zero`: forms of distinct
   types are orthogonal.
 * `TauCeti.complexAlternatingFormInner_eq_sum_typeProjection`,
@@ -208,6 +212,44 @@ theorem isOfType_iff_complexAlternatingFormEquiv_symm_mem_typeSubmodule {J : V �
     α.IsOfType J p q ↔
       (complexAlternatingFormEquiv V k).symm α ∈ typeSubmodule k (J : V →ₗ[ℝ] V) q p := by
   rw [← isOfType_complexAlternatingFormEquiv_iff hJ hpq, LinearEquiv.apply_symm_apply]
+
+end TauCeti
+
+namespace exteriorPower
+
+open TauCeti
+
+variable {J : V →L[ℝ] V} {p q : ℕ}
+
+/-- **Complexified `k`-vectors of type `(p,q)` vanish beyond the complex dimension.** For a
+skew-adjoint `J` with `J² = -1` on a real inner product space of dimension less than `2 p`, there
+are no nonzero complexified `k`-vectors of type `(p,q)`: their forms have type `(q,p)`. -/
+theorem typeSubmodule_eq_bot_of_finrank_lt_two_mul_left (hJ : ∀ u v, ⟪J u, v⟫ = -⟪u, J v⟫)
+    (hJJ : ∀ v, J (J v) = -v) (hp : finrank ℝ V < 2 * p) :
+    typeSubmodule k (J : V →ₗ[ℝ] V) p q = ⊥ := by
+  by_cases hpq : p + q = k
+  · refine eq_bot_iff.2 fun x hx ↦ ?_
+    have hα := (isOfType_complexAlternatingFormEquiv_iff hJ (by omega)).2 hx
+    rw [Submodule.mem_bot, ← map_eq_zero_iff _ (complexAlternatingFormEquiv V k).injective]
+    exact hα.eq_zero_of_finrank_lt_two_mul_right hJJ hp
+  · exact typeSubmodule_eq_bot hpq
+
+/-- **Complexified `k`-vectors of type `(p,q)` vanish beyond the complex dimension.** For a
+skew-adjoint `J` with `J² = -1` on a real inner product space of dimension less than `2 q`, there
+are no nonzero complexified `k`-vectors of type `(p,q)`: their forms have type `(q,p)`. -/
+theorem typeSubmodule_eq_bot_of_finrank_lt_two_mul_right (hJ : ∀ u v, ⟪J u, v⟫ = -⟪u, J v⟫)
+    (hJJ : ∀ v, J (J v) = -v) (hq : finrank ℝ V < 2 * q) :
+    typeSubmodule k (J : V →ₗ[ℝ] V) p q = ⊥ := by
+  by_cases hpq : p + q = k
+  · refine eq_bot_iff.2 fun x hx ↦ ?_
+    have hα := (isOfType_complexAlternatingFormEquiv_iff hJ (by omega)).2 hx
+    rw [Submodule.mem_bot, ← map_eq_zero_iff _ (complexAlternatingFormEquiv V k).injective]
+    exact hα.eq_zero_of_finrank_lt_two_mul_left hJJ hq
+  · exact typeSubmodule_eq_bot hpq
+
+end exteriorPower
+
+namespace TauCeti
 
 /-! ### The Hermitian Gram product -/
 
