@@ -9,10 +9,8 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.Algebra.MonoidAlgebra.Conjugation
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
-import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.GroupAlgebra.Block.Domain
 import TauCeti.RepresentationTheory.GroupAlgebra.RelativeTrace
 import TauCeti.RepresentationTheory.Induction.Clifford.Basic
 import TauCeti.RepresentationTheory.Irreducible
@@ -31,7 +29,8 @@ For a finite group `G`:
 
 * `B` covers `b` exactly when `B b ≠ 0`;
 * the blocks of `R[N]` covered by `B` form exactly one orbit under conjugation by `G`, and every
-  block of `R[N]` is covered by some block of `R[G]`, when `R` is a domain;
+  block of `R[N]` is covered by some block of `R[G]`, when `R` embeds in an Artinian commutative
+  ring, for instance when `R` is a domain;
 * for an irreducible representation `V` in `B` over a field, `B` covers `b` exactly when some
   irreducible constituent of the restriction of `V` to `N` lies in `b`, and exactly when every
   irreducible constituent lies in a `G`-conjugate of `b`. This applies both to the irreducible
@@ -81,13 +80,8 @@ variable {R : Type*} [CommSemiring R]
 /-- **Conjugation permutes the blocks of a normal subgroup.** -/
 theorem IsBlockIdempotent.conjCenter {b : Subalgebra.center R R[N]} (hb : IsBlockIdempotent b)
     (g : G) : IsBlockIdempotent (conjCenter R R N g b) := by
-  have h := hb.domCongr (MulAut.conjNormal g : N ≃* N)
-  have he : Subalgebra.centerCongr (MonoidAlgebra.domCongr R R (MulAut.conjNormal g)) b =
-      MonoidAlgebra.conjCenter R R N g b :=
-    -- `rw` cannot use `centerCongr_apply_coe`: its argument is typed in `Subsemigroup.center`.
-    Subtype.ext <| (Subalgebra.centerCongr_apply_coe _ _).trans <| by
-      rw [coe_conjCenter, conjNormalAlgAut_apply]
-  rwa [he] at h
+  rw [conjCenter_apply]
+  exact hb.domCongr _
 
 /-- The orbit of `conjCenter R R N g b` is the orbit of `b`. -/
 private theorem range_conjCenter_conjCenter (g : G) (b : Subalgebra.center R R[N]) :
@@ -282,16 +276,16 @@ theorem BlockCovers.exists_conjCenter_eq (hB : IsBlockIdempotent B) (hb : IsBloc
 
 end Finite
 
-section Domain
+section Existence
 
-variable {R : Type*} [CommRing R] [IsDomain R] [Finite G]
+variable {R : Type*} [CommRing R] [Finite G]
 
-/-- **Every block of `R[G]` covers a block of `R[N]`.** -/
-theorem IsBlockIdempotent.exists_blockCovers_right (N : Subgroup G) [N.Normal]
-    {B : Subalgebra.center R R[G]} (hB : IsBlockIdempotent B) :
-    ∃ b : Subalgebra.center R R[N], IsBlockIdempotent b ∧ BlockCovers B b := by
-  obtain ⟨n, b, hb, hbp⟩ :=
-    exists_completeOrthogonalIdempotents_isBlockIdempotent_of_isDomain R N
+/-- In a complete orthogonal family of block idempotents of `R[N]`, some member is covered by a
+given block of `R[G]`. -/
+theorem IsBlockIdempotent.exists_blockCovers_right_of_completeOrthogonalIdempotents
+    {B : Subalgebra.center R R[G]} (hB : IsBlockIdempotent B) {ι : Type*} [Fintype ι]
+    {b : ι → Subalgebra.center R R[N]} (hb : CompleteOrthogonalIdempotents b)
+    (hbp : ∀ i, IsBlockIdempotent (b i)) : ∃ i, BlockCovers B (b i) := by
   by_contra! h
   refine hB.ne_zero (Subtype.ext ?_)
   -- `B` is the sum of the products `B * b i`, which are all `0`.
@@ -300,14 +294,14 @@ theorem IsBlockIdempotent.exists_blockCovers_right (N : Subgroup G) [N.Normal]
   rw [← mul_one (B : R[G]), ← hsum, Finset.mul_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [mapDomainRingHom_apply]
-  exact not_not.1 fun h0 ↦ h (b i) (hbp i) ((hB.blockCovers_iff_mul_ne_zero (hbp i)).2 h0)
+  exact not_not.1 fun h0 ↦ h i ((hB.blockCovers_iff_mul_ne_zero (hbp i)).2 h0)
 
-/-- **Every block of `R[N]` is covered by a block of `R[G]`.** -/
-theorem IsBlockIdempotent.exists_blockCovers_left {b : Subalgebra.center R R[N]}
-    (hb : IsBlockIdempotent b) :
-    ∃ B : Subalgebra.center R R[G], IsBlockIdempotent B ∧ BlockCovers B b := by
-  obtain ⟨n, B, hB, hBp⟩ :=
-    exists_completeOrthogonalIdempotents_isBlockIdempotent_of_isDomain R G
+/-- In a complete orthogonal family of block idempotents of `R[G]`, some member covers a given block
+of `R[N]`. -/
+theorem IsBlockIdempotent.exists_blockCovers_left_of_completeOrthogonalIdempotents
+    {b : Subalgebra.center R R[N]} (hb : IsBlockIdempotent b) {ι : Type*} [Fintype ι]
+    {B : ι → Subalgebra.center R R[G]} (hB : CompleteOrthogonalIdempotents B)
+    (hBp : ∀ i, IsBlockIdempotent (B i)) : ∃ i, BlockCovers (B i) b := by
   by_contra! h
   -- `b` is the sum of the products `B i * b`, which are all `0`.
   have h0 : mapDomain N.subtype (b : R[N]) = 0 := by
@@ -315,11 +309,33 @@ theorem IsBlockIdempotent.exists_blockCovers_left {b : Subalgebra.center R R[N]}
       ← OneMemClass.coe_one (Subalgebra.center R R[G]), ← hB.complete,
       AddSubmonoidClass.coe_finsetSum, Finset.sum_mul]
     exact Finset.sum_eq_zero fun i _ ↦
-      not_not.1 fun h0 ↦ h (B i) (hBp i) (((hBp i).blockCovers_iff_mul_ne_zero hb).2 h0)
+      not_not.1 fun h0 ↦ h i (((hBp i).blockCovers_iff_mul_ne_zero hb).2 h0)
   exact hb.ne_zero <| Subtype.ext <|
     mapDomain_injective N.subtype_injective (h0.trans (mapDomain_zero _).symm)
 
-end Domain
+variable {K : Type*} [CommRing K] [IsArtinianRing K] {f : R →+* K}
+
+/-- **Every block of `R[G]` covers a block of `R[N]`**, if `R` embeds in an Artinian commutative
+ring `K`: for instance if `R` is a domain, with `K` its fraction field, or if `R` is Artinian, with
+`K = R`. -/
+theorem IsBlockIdempotent.exists_blockCovers_right (hf : Function.Injective f) (N : Subgroup G)
+    [N.Normal] {B : Subalgebra.center R R[G]} (hB : IsBlockIdempotent B) :
+    ∃ b : Subalgebra.center R R[N], IsBlockIdempotent b ∧ BlockCovers B b :=
+  let ⟨_, b, hb, hbp⟩ := exists_completeOrthogonalIdempotents_isBlockIdempotent_of_injective N hf
+  let ⟨i, hi⟩ := hB.exists_blockCovers_right_of_completeOrthogonalIdempotents hb hbp
+  ⟨b i, hbp i, hi⟩
+
+/-- **Every block of `R[N]` is covered by a block of `R[G]`**, if `R` embeds in an Artinian
+commutative ring `K`: for instance if `R` is a domain, with `K` its fraction field, or if `R` is
+Artinian, with `K = R`. -/
+theorem IsBlockIdempotent.exists_blockCovers_left (hf : Function.Injective f)
+    {b : Subalgebra.center R R[N]} (hb : IsBlockIdempotent b) :
+    ∃ B : Subalgebra.center R R[G], IsBlockIdempotent B ∧ BlockCovers B b :=
+  let ⟨_, B, hB, hBp⟩ := exists_completeOrthogonalIdempotents_isBlockIdempotent_of_injective G hf
+  let ⟨i, hi⟩ := hb.exists_blockCovers_left_of_completeOrthogonalIdempotents hB hBp
+  ⟨B i, hBp i, hi⟩
+
+end Existence
 
 section Representation
 
@@ -439,14 +455,7 @@ variable {k : Type*} [Field k]
 @[simp]
 theorem conjCenter_principalBlockIdempotent [Finite N] (g : G) :
     conjCenter k k N g (principalBlockIdempotent k N) = principalBlockIdempotent k N := by
-  have hb := isBlockIdempotent_principalBlockIdempotent k N
-  refine (hb.conjCenter g).eq_principalBlockIdempotent_iff.2 ?_
-  have haug := augmentation_mapDomainRingEquiv (R := k)
-    (MulAut.conjNormal g : N ≃* N) (principalBlockIdempotent k N : k[N])
-  rw [augmentation_principalBlockIdempotent] at haug
-  rw [centerAugmentation_apply, coe_conjCenter, conjNormalAlgAut_apply]
-  -- `mapDomainRingEquiv` in `haug` and `domCongr` in the goal have the same underlying function.
-  exact ne_of_eq_of_ne haug one_ne_zero
+  rw [conjCenter_apply, centerCongr_domCongr_principalBlockIdempotent]
 
 /-- **The blocks covering the principal block of `N`** are those below its idempotent. -/
 theorem blockCovers_principalBlockIdempotent_iff [Finite N] {B : Subalgebra.center k k[G]} :

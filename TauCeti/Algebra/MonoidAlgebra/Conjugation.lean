@@ -88,6 +88,12 @@ noncomputable def conjCenter (g : G) :
 theorem coe_conjCenter (g : G) (b : Subalgebra.center R A[N]) :
     (conjCenter R A N g b : A[N]) = conjNormalAlgAut R A N g b := (rfl)
 
+/-- Conjugation by `g` on the centre is induced by `MonoidAlgebra.domCongr` along the automorphism
+`MulAut.conjNormal g` of `N`. -/
+theorem conjCenter_apply (g : G) :
+    conjCenter R A N g = Subalgebra.centerCongr (domCongr R A (MulAut.conjNormal g)) :=
+  (rfl)
+
 /-- Conjugation by an element of `N` fixes the centre of `A[N]`. -/
 @[simp]
 theorem conjCenter_of_mem {g : G} (hg : g ∈ N) (b : Subalgebra.center R A[N]) :

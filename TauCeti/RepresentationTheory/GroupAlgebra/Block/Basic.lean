@@ -22,11 +22,13 @@ primitive.
 
 When the centre is an Artinian ring, which holds when `R` is Artinian and `G` is finite since the
 centre is then a finite `R`-module, `1` is a sum of finitely many orthogonal block idempotents
-(`TauCeti.exists_completeOrthogonalIdempotents_isBlockIdempotent`). Because the centre is
-commutative, such a family is unique up to reindexing (`TauCeti.complete_blockIdempotents_unique`),
-over any commutative ring: a block idempotent `f` satisfies `f = ∑ᵢ f e_i`, and each nonzero
-`f e_i` forces `f = e_i`. A group isomorphism carries blocks to blocks
-(`TauCeti.IsBlockIdempotent.domCongr`).
+(`TauCeti.exists_completeOrthogonalIdempotents_isBlockIdempotent`). The same holds when `R` only
+embeds in an Artinian commutative ring
+(`TauCeti.exists_completeOrthogonalIdempotents_isBlockIdempotent_of_injective`). Because the centre
+is commutative, such a family is unique up to reindexing
+(`TauCeti.complete_blockIdempotents_unique`), over any commutative ring: a block idempotent `f`
+satisfies `f = ∑ᵢ f e_i`, and each nonzero `f e_i` forces `f = e_i`. A group isomorphism carries
+blocks to blocks (`TauCeti.IsBlockIdempotent.domCongr`).
 
 A complete family of block idempotents splits every `R[G]`-module `M` as `⨁_B e_B M`
 (`TauCeti.isInternal_smul_top`), and an indecomposable module lies in exactly one block: exactly
@@ -41,7 +43,9 @@ idempotents read in `R[G]`).
 ## Main results
 
 * `TauCeti.exists_completeOrthogonalIdempotents_isBlockIdempotent`: over an Artinian commutative
-  ring `R` and for `G` finite, `1` is a finite sum of orthogonal block idempotents.
+  ring `R` and for `G` finite, `1` is a finite sum of orthogonal block idempotents;
+  `TauCeti.exists_completeOrthogonalIdempotents_isBlockIdempotent_of_injective`: the same for a
+  ring `R` that embeds in an Artinian commutative ring.
 * `TauCeti.complete_blockIdempotents_unique`: two complete orthogonal families of block
   idempotents indexed by finite types agree up to a bijection of the index types.
 * `TauCeti.IsBlockIdempotent.domCongr`: transport of blocks along an isomorphism of groups.
@@ -79,6 +83,17 @@ theorem IsBlockIdempotent.domCongr [CommSemiring R] [Monoid G] {G' : Type*} [Mon
     IsBlockIdempotent (Subalgebra.centerCongr (MonoidAlgebra.domCongr R R σ) b) :=
   IsPrimitiveIdempotent.map (Subalgebra.centerCongr (MonoidAlgebra.domCongr R R σ)).toRingEquiv hb
 
+/-- **Existence of the block decomposition**, over a commutative ring `R` that embeds in an Artinian
+commutative ring `K`, for instance a domain in its fraction field. For a finite group (or monoid)
+`G`, `1` is a finite sum of orthogonal block idempotents of `R[G]`. -/
+theorem exists_completeOrthogonalIdempotents_isBlockIdempotent_of_injective (G : Type*)
+    {R K : Type*} [CommRing R] [CommRing K] [IsArtinianRing K] [Monoid G] [Finite G] {f : R →+* K}
+    (hf : Function.Injective f) :
+    ∃ (n : ℕ) (b : Fin n → Subalgebra.center R (MonoidAlgebra R G)),
+      CompleteOrthogonalIdempotents b ∧ ∀ i, IsBlockIdempotent (b i) :=
+  exists_completeOrthogonalIdempotents_isPrimitiveIdempotent_of_injective
+    (MonoidAlgebra.centerMapRingHom_injective G hf)
+
 /-- **Existence of the block decomposition.** Over an Artinian commutative ring `R`, for a finite
 group (or monoid) `G`, the centre of `R[G]` is a finite `R`-module, hence an Artinian ring, and so
 `1` is a finite sum of orthogonal block idempotents. -/
@@ -86,7 +101,8 @@ theorem exists_completeOrthogonalIdempotents_isBlockIdempotent (R G : Type*) [Co
     [IsArtinianRing R] [Monoid G] [Finite G] :
     ∃ (n : ℕ) (b : Fin n → Subalgebra.center R (MonoidAlgebra R G)),
       CompleteOrthogonalIdempotents b ∧ ∀ i, IsBlockIdempotent (b i) :=
-  exists_completeOrthogonalIdempotents_isPrimitiveIdempotent _
+  exists_completeOrthogonalIdempotents_isBlockIdempotent_of_injective G (f := RingHom.id R)
+    Function.injective_id
 
 /-- **Uniqueness of the block decomposition.** Two complete orthogonal families of block
 idempotents of `R[G]`, indexed by finite types, agree up to a bijection of the index types. This

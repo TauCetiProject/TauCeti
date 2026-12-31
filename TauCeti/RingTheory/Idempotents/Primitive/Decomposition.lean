@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.HopkinsLevitzki
 public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.RingTheory.KrullSchmidt.Uniqueness
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
+import TauCeti.RingTheory.Idempotents.Combination
 
 /-!
 # Decomposing `1` into primitive orthogonal idempotents
@@ -141,26 +142,17 @@ theorem op (he : OrthogonalIdempotents e) : OrthogonalIdempotents (MulOpposite.o
   idem i := (he.idem i).op
   ortho _ _ hij := congrArg MulOpposite.op (he.ortho hij.symm)
 
-/-- Two finite families of orthogonal idempotents whose sums are orthogonal form together a family
-of orthogonal idempotents. -/
-theorem finAppend {m n : ℕ} {u : Fin m → A} {v : Fin n → A} (hu : OrthogonalIdempotents u)
-    (hv : OrthogonalIdempotents v) (huv : (∑ i, u i) * ∑ j, v j = 0)
-    (hvu : (∑ j, v j) * ∑ i, u i = 0) : OrthogonalIdempotents (Fin.append u v) := by
-  have key {m n : ℕ} {u : Fin m → A} {v : Fin n → A} (hu : OrthogonalIdempotents u)
-      (hv : OrthogonalIdempotents v) (h : (∑ i, u i) * ∑ j, v j = 0) (i : Fin m) (j : Fin n) :
-      u i * v j = 0 := by
-    have hvj : (∑ k, v k) * v j = v j := by simp [Finset.sum_mul, hv.mul_eq]
-    rw [← hu.mul_sum_of_mem (Finset.mem_univ i), ← hvj, mul_assoc, ← mul_assoc (∑ k, u k), h,
-      zero_mul, mul_zero]
-  refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-  · induction i using Fin.addCases with
-    | left i => simpa using hu.idem i
-    | right i => simpa using hv.idem i
-  · induction i using Fin.addCases <;> induction j using Fin.addCases
-    · simpa using hu.ortho (by simpa using hij)
-    · simpa using key hu hv huv _ _
-    · simpa using key hv hu hvu _ _
-    · simpa using hv.ortho (by simpa using hij)
+/-- Two families of orthogonal idempotents that annihilate each other on both sides form together a
+family of orthogonal idempotents. -/
+theorem sumElim {κ : Type*} {f : κ → A} (he : OrthogonalIdempotents e)
+    (hf : OrthogonalIdempotents f) (hef : ∀ i j, e i * f j = 0) (hfe : ∀ j i, f j * e i = 0) :
+    OrthogonalIdempotents (Sum.elim e f) where
+  idem := Sum.rec he.idem hf.idem
+  ortho
+    | .inl _, .inl _, h => he.ortho fun h' ↦ h (congrArg _ h')
+    | .inl i, .inr j, _ => hef i j
+    | .inr j, .inl i, _ => hfe j i
+    | .inr _, .inr _, h => hf.ortho fun h' ↦ h (congrArg _ h')
 
 end OrthogonalIdempotents
 
@@ -266,13 +258,15 @@ theorem _root_.IsIdempotentElem.exists_sum_isPrimitiveIdempotent_of_injective {A
   rw [add_comm] at hltg
   obtain ⟨m, u, hu, hup, hus⟩ := ih _ (hlt hf hg hfg hg0) hf rfl
   obtain ⟨n, v, hv, hvp, hvs⟩ := ih _ hltg hg rfl
-  refine ⟨m + n, Fin.append u v, hu.finAppend hv ?_ ?_, fun i ↦ ?_, ?_⟩
-  · rw [hus, hvs, hfg]
-  · rw [hus, hvs, hgf]
-  · induction i using Fin.addCases with
-    | left i => simpa using hup i
-    | right i => simpa using hvp i
-  · simp [Fin.sum_univ_add, hus, hvs]
+  have huv := (hu.sum_mul_sum_eq_zero_iff hv).1 (by rw [hus, hvs, hfg])
+  have hvu := (hv.sum_mul_sum_eq_zero_iff hu).1 (by rw [hus, hvs, hgf])
+  refine ⟨m + n, Sum.elim u v ∘ finSumFinEquiv.symm, (OrthogonalIdempotents.equiv _).2 <|
+    hu.sumElim hv (fun i j ↦ huv i (Finset.mem_univ i) j (Finset.mem_univ j))
+      fun j i ↦ hvu j (Finset.mem_univ j) i (Finset.mem_univ i),
+    fun i ↦ Sum.rec (motive := fun x ↦ IsPrimitiveIdempotent (Sum.elim u v x)) hup hvp _, ?_⟩
+  simp_rw [Function.comp_apply]
+  rw [Equiv.sum_comp finSumFinEquiv.symm (Sum.elim u v), Fintype.sum_sum_type]
+  simp [hus, hvs]
 
 /-- **Existence of a decomposition of `1` into primitive orthogonal idempotents**, in a ring `A`
 that embeds in a left Artinian ring. The ring `A` need not be Artinian: it may be a finite

@@ -48,6 +48,8 @@ central idempotent below it is `0` or `e`. Over `𝔽₂` and for `G = C₃` thi
   `k`-algebra homomorphism `Z(k[G]) → k` takes the value `1` at exactly one block idempotent.
 * `TauCeti.IsBlockIdempotent.eq_principalBlockIdempotent_iff`: a block idempotent is the principal
   one exactly when its augmentation is nonzero.
+* `TauCeti.centerCongr_domCongr_principalBlockIdempotent`: a group isomorphism carries the
+  principal block idempotent to the principal block idempotent.
 * `TauCeti.asAlgebraHom_trivial_principalBlockIdempotent`: the principal block idempotent acts as
   the identity on the trivial module, and
   `TauCeti.IsBlockIdempotent.asAlgebraHom_trivial_eq_zero`: every other block idempotent acts as
@@ -154,6 +156,22 @@ theorem IsBlockIdempotent.eq_principalBlockIdempotent_iff
   exact hb.eq_of_apply_eq_one _ (isBlockIdempotent_principalBlockIdempotent k G)
     ((centerAugmentation_eq_zero_or_one hb.isIdempotentElem).resolve_left h)
     (centerAugmentation_principalBlockIdempotent k G)
+
+/-- **Transport of the principal block along a group isomorphism.** The isomorphism of centres
+induced by `σ : G ≃* G'` carries the principal block idempotent of `k[G]` to that of `k[G']`. -/
+@[simp]
+theorem centerCongr_domCongr_principalBlockIdempotent {G' : Type*} [Monoid G'] [Finite G']
+    (σ : G ≃* G') :
+    Subalgebra.centerCongr (MonoidAlgebra.domCongr k k σ) (principalBlockIdempotent k G) =
+      principalBlockIdempotent k G' := by
+  refine ((isBlockIdempotent_principalBlockIdempotent k G).domCongr
+    σ).eq_principalBlockIdempotent_iff.2 ?_
+  have haug := augmentation_mapDomainRingEquiv (R := k) σ
+    (principalBlockIdempotent k G : MonoidAlgebra k G)
+  rw [augmentation_principalBlockIdempotent] at haug
+  rw [centerAugmentation_apply]
+  -- `mapDomainRingEquiv` in `haug` and `domCongr` in the goal have the same underlying function.
+  exact ne_of_eq_of_ne haug one_ne_zero
 
 /-- Every block idempotent other than the principal one has augmentation `0`. -/
 theorem IsBlockIdempotent.centerAugmentation_eq_zero
