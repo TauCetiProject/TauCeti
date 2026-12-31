@@ -294,7 +294,7 @@ private theorem isFredholm_and_range_sup_eq_top (hLe : IsSectionElliptic ⟨L, h
 
 /-- **Generic perturbations of elliptic equations with a quadratic term.** Let `L` be an elliptic
 operator of positive order, `Q : V × V → W` a smooth fibrewise bilinear map and `f` a smooth
-section of `W`, on a compact manifold of dimension `n < 2 r < 2 s`. Let `T` and `P` be spaces of
+section of `W`, on a compact manifold of dimension `n < 2 s`. Let `T` and `P` be spaces of
 smooth sections of `W`, with `T` finite-dimensional. Suppose that the range of the linearization
 `v ↦ L v - Q (u, v) - Q (v, u)`, `T` and `P` span the space of smooth sections of `W` for each
 smooth solution `u` of `L u = Q (u, u) + f`. Then there are finitely many `p i ∈ P` and a nowhere
@@ -302,7 +302,7 @@ dense set `Z` of parameters such that, for all small `c ∉ Z` and all smooth so
 `L u = Q (u, u) + f + ∑ i, c i • p i` with `‖u‖_{H^s} ≤ C`, the range of the linearization and `T`
 span. -/
 theorem exists_isNowhereDense_forall_range_quadraticLinearization_sup_eq_top
-    (hLe : IsSectionElliptic ⟨L, hL⟩) (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (hrs : r < s)
+    (hLe : IsSectionElliptic ⟨L, hL⟩) (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (C : ℝ) {f : Cₛ^∞⟮I₀; G, W⟯} {T P : Submodule ℝ Cₛ^∞⟮I₀; G, W⟯} [FiniteDimensional ℝ T]
     (h : ∀ u, (∀ x, L u x = Q x (u x) (u x) + f x) →
       LinearMap.range (TauCeti.quadraticLinearization L Q u) ⊔ T ⊔ P = ⊤) :
@@ -311,6 +311,10 @@ theorem exists_isNowhereDense_forall_range_quadraticLinearization_sup_eq_top
         ∀ u, (∀ x, L u x = Q x (u x) (u x) + (f + ∑ i, c i • p i) x) →
           ‖A.ofContMDiffSection s u‖ ≤ C →
             LinearMap.range (TauCeti.quadraticLinearization L Q u) ⊔ T = ⊤ := by
+  -- Work in `H^r` for some `n < 2 r < 2 s`.
+  obtain ⟨r, hr, hrs⟩ :=
+    exists_between (show (finrank ℝ (CoordinateSpace n) : ℝ) / 2 < s by linarith)
+  replace hr : finrank ℝ (CoordinateSpace n) < 2 * r := by linarith
   obtain ⟨_, ⟨B⟩⟩ := exists_squareChartPartition (I := I₀) (F := G →L[ℝ] ℝ)
     (V := fun x ↦ W x →L[ℝ] DensityBundle I₀ M x)
   -- Parametrize `T` by a finite-dimensional normed space.
