@@ -104,6 +104,8 @@ complex of towers of modules is built from such a functor.
   commutes with the shifts when `τ` does.
 * `NatTrans.mappingConeFunctorMap`: the map of mapping cone functors induced by a commutative
   square of natural transformations.
+* `NatTrans.mappingConeFunctorMapIso`: the isomorphism of mapping cone functors induced by a
+  commutative square of natural transformations whose vertical maps are isomorphisms.
 
 ## Mapping cones of maps of mapping cones
 
@@ -746,16 +748,6 @@ protected lemma map_zsmul (m : ℤ) :
   ext n
   apply ext_from φ₁ (n + 1) n rfl <;> simp
 
-/-- The map of mapping cones induced by a commutative square commutes with the identifications,
-induced by identity maps, of the mapping cones of equal horizontal maps. -/
-@[reassoc]
-lemma map_comp_map_id_id (ψ₁ : K₁ ⟶ L₁) (ψ₂ : K₂ ⟶ L₂) (comm' : ψ₁ ≫ b = a ≫ ψ₂)
-    (e₁ : φ₁ ≫ 𝟙 L₁ = 𝟙 K₁ ≫ ψ₁) (e₂ : φ₂ ≫ 𝟙 L₂ = 𝟙 K₂ ≫ ψ₂) :
-    map φ₁ φ₂ a b comm ≫ map φ₂ ψ₂ (𝟙 K₂) (𝟙 L₂) e₂ =
-      map φ₁ ψ₁ (𝟙 K₁) (𝟙 L₁) e₁ ≫ map ψ₁ ψ₂ a b comm' := by
-  rw [← map_comp, ← map_comp]
-  congr 1 <;> simp
-
 /-- Two composites of maps of mapping cones agree when the composites of the vertical maps of the
 underlying commutative squares do. -/
 lemma map_comp_map_eq_map_comp_map {K₂' L₂' K₃ L₃ : CochainComplex C ℤ} {φ₁ : K₁ ⟶ L₁}
@@ -767,6 +759,15 @@ lemma map_comp_map_eq_map_comp_map {K₂' L₂' K₃ L₃ : CochainComplex C ℤ
     map φ₁ φ₂ a b hab ≫ map φ₂ φ₃ a' b' hab' = map φ₁ φ₂' c d hcd ≫ map φ₂' φ₃ c' d' hcd' := by
   rw [← map_comp, ← map_comp]
   congr 1
+
+/-- The map of mapping cones induced by a commutative square commutes with the identifications,
+induced by identity maps, of the mapping cones of equal horizontal maps. -/
+@[reassoc]
+lemma map_comp_map_id_id (ψ₁ : K₁ ⟶ L₁) (ψ₂ : K₂ ⟶ L₂) (comm' : ψ₁ ≫ b = a ≫ ψ₂)
+    (e₁ : φ₁ ≫ 𝟙 L₁ = 𝟙 K₁ ≫ ψ₁) (e₂ : φ₂ ≫ 𝟙 L₂ = 𝟙 K₂ ≫ ψ₂) :
+    map φ₁ φ₂ a b comm ≫ map φ₂ ψ₂ (𝟙 K₂) (𝟙 L₂) e₂ =
+      map φ₁ ψ₁ (𝟙 K₁) (𝟙 L₁) e₁ ≫ map ψ₁ ψ₂ a b comm' :=
+  map_comp_map_eq_map_comp_map comm e₂ e₁ comm' (by simp) (by simp)
 
 /-- The map of mapping cones induced by a commutative square is compatible with the inclusions of
 the targets. -/
@@ -917,6 +918,17 @@ lemma mappingConeFunctorMap_comp (a : F ⟶ F') (b : G ⟶ G') (comm : τ ≫ b 
   ext X : 2
   exact (map_comp _ _ _ _ _ (congr_app comm X) _ _ (congr_app comm' X)).symm
 
+/-- The isomorphism of mapping cone functors induced by a commutative square
+`τ ≫ e₂.hom = e₁.hom ≫ τ'` of natural transformations whose vertical maps are isomorphisms. -/
+@[expose, simps]
+noncomputable def mappingConeFunctorMapIso (e₁ : F ≅ F') (e₂ : G ≅ G')
+    (comm : τ ≫ e₂.hom = e₁.hom ≫ τ') : mappingConeFunctor τ ≅ mappingConeFunctor τ' where
+  hom := mappingConeFunctorMap e₁.hom e₂.hom comm
+  inv := mappingConeFunctorMap e₁.inv e₂.inv
+    (by rw [Iso.comp_inv_eq, Category.assoc, comm, Iso.inv_hom_id_assoc])
+  hom_inv_id := by simp
+  inv_hom_id := by simp
+
 end Map
 
 /-- Taking the mapping cone of a natural transformation commutes with applying an
@@ -1050,17 +1062,13 @@ gives the mapping cone functor of any `τ' : F' ⟶ G'` identified by `e₁ : H 
 noncomputable def mapHomologicalComplexCompMappingConeFunctorIso :
     H.mapHomologicalComplex (.up ℤ) ⋙ mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ≅
       mappingConeFunctor (τ'.mapHomologicalComplex (.up ℤ)) :=
-  NatIso.ofComponents
-    (fun K ↦ mapIso ((Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).app K)
-      ((Functor.mapHomologicalComplexCompIso e₂ (.up ℤ)).app K)
-      (mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K))
-    fun {K L} f ↦ map_comp_map_eq_map_comp_map
-      ((τ.mapHomologicalComplex (.up ℤ)).naturality _).symm
-      (mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ L)
-      (mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K)
-      ((τ'.mapHomologicalComplex (.up ℤ)).naturality f).symm
-      ((Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).hom.naturality f)
-      ((Functor.mapHomologicalComplexCompIso e₂ (.up ℤ)).hom.naturality f)
+  mappingConeFunctorMapIso (τ := Functor.whiskerLeft (H.mapHomologicalComplex (.up ℤ))
+      (τ.mapHomologicalComplex (.up ℤ)))
+    (Functor.mapHomologicalComplexCompIso e₁ (.up ℤ))
+    (Functor.mapHomologicalComplexCompIso e₂ (.up ℤ))
+    (by
+      ext K : 2
+      exact mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K)
 
 /-- At a complex, `mapHomologicalComplexCompMappingConeFunctorIso` is the map of mapping cones
 induced by the identifications of `H ⋙ F` and `H ⋙ G`. -/
@@ -1070,8 +1078,11 @@ lemma mapHomologicalComplexCompMappingConeFunctorIso_hom_app (K : CochainComplex
       map _ _ ((Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).hom.app K)
         ((Functor.mapHomologicalComplexCompIso e₂ (.up ℤ)).hom.app K)
         (mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K) := by
-  rw [mapHomologicalComplexCompMappingConeFunctorIso]
-  exact NatIso.ofComponents_hom_app _ _ _
+  simp only [mapHomologicalComplexCompMappingConeFunctorIso, mappingConeFunctorMapIso_hom,
+    mappingConeFunctorMap_app, Functor.whiskerLeft_app]
+  -- `simp` does not rewrite the components of the whiskered transformation inside the instance
+  -- arguments of `CochainComplex.mappingCone.map`; they agree by unfolding `Functor.whiskerLeft`.
+  rfl
 
 /-- At a complex, the inverse of `mapHomologicalComplexCompMappingConeFunctorIso` is the map of
 mapping cones induced by the inverse identifications of `H ⋙ F` and `H ⋙ G`. -/
@@ -1086,8 +1097,11 @@ lemma mapHomologicalComplexCompMappingConeFunctorIso_inv_app (K : CochainComplex
             ← mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app_assoc
               e₁ e₂ comm, Iso.hom_inv_id_app]
           exact Category.comp_id _) := by
-  rw [mapHomologicalComplexCompMappingConeFunctorIso]
-  exact NatIso.ofComponents_inv_app _ _ _
+  simp only [mapHomologicalComplexCompMappingConeFunctorIso, mappingConeFunctorMapIso_inv,
+    mappingConeFunctorMap_app, Functor.whiskerLeft_app]
+  -- `simp` does not rewrite the components of the whiskered transformation inside the instance
+  -- arguments of `CochainComplex.mappingCone.map`; they agree by unfolding `Functor.whiskerLeft`.
+  rfl
 
 end Precomp
 

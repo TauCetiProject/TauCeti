@@ -39,6 +39,11 @@ Precomposing the derived mapping cone of `τ` with the derived functor of an exa
 gives the derived mapping cone of the whiskering of `τ` by `H`, or of any transformation isomorphic
 to it (`CategoryTheory.NatTrans.derivedMappingConeCompIso`), compatibly with the inclusions and
 the connecting morphisms.
+
+The construction follows Joël Riou's `CategoryTheory.Functor.mapDerivedCategory`,
+`CategoryTheory.NatTrans.mapDerivedCategory` and `CategoryTheory.Functor.mapDerivedCategoryCompIso`
+in Mathlib's `Mathlib/Algebra/Homology/DerivedCategory/ExactFunctor.lean`, with the mapping cone
+functor in place of the functor `F.mapHomologicalComplex` induced on complexes.
 -/
 
 public section

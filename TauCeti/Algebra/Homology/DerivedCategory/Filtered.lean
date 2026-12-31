@@ -223,44 +223,8 @@ end Quotient
 
 section Shift
 
-/-- Reindexing a diagram along `i ↦ i + n` and then evaluating at `i` is evaluating at
-`i' = i + n`. -/
-noncomputable def translationCompEvaluationIso (n : ℤ) {i i' : ℤ} (hi : i + n = i') :
-    (Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (Shift.translation n).op ⋙
-      (evaluation ℤᵒᵖ C).obj (op i) ≅ (evaluation ℤᵒᵖ C).obj (op i') :=
-  whiskeringLeftCompEvaluation (Shift.translation n).op (op i) ≪≫
-    (evaluation ℤᵒᵖ C).mapIso (eqToIso (congrArg op hi))
-
-omit [Abelian C] in
-/-- The isomorphism `translationCompEvaluationIso` at a diagram `F` is the identification
-`F^(i+n) = F^i'`. -/
-@[simp]
-lemma translationCompEvaluationIso_hom_app (n : ℤ) {i i' : ℤ} (hi : i + n = i') (F : ℤᵒᵖ ⥤ C) :
-    (translationCompEvaluationIso C n hi).hom.app F =
-      F.map (eqToHom (congrArg op hi) : op (i + n) ⟶ op i') := by
-  simp only [translationCompEvaluationIso, Iso.trans_hom, NatTrans.comp_app,
-    whiskeringLeftCompEvaluation_hom_app, Functor.mapIso_hom, eqToIso.hom, evaluation_map_app]
-  -- The first factor is the identity of `F` at `(Shift.translation n).op.obj (op i)`, which is
-  -- `op (i + n)` only by definition, so `Category.id_comp` applies but does not rewrite.
-  exact Category.id_comp _
-
 variable {i j i' j' : ℤ} (h : i ≤ j) (n : ℤ) (hi : i + n = i') (hj : j + n = j')
-
-omit [Abelian C] in
-/-- The transition maps of a reindexed diagram are those of the diagram. -/
-lemma whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom :
-    Functor.whiskerLeft ((Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (Shift.translation n).op)
-        ((evaluation ℤᵒᵖ C).map (homOfLE h).op) ≫ (translationCompEvaluationIso C n hi).hom =
-      (translationCompEvaluationIso C n hj).hom ≫
-        (evaluation ℤᵒᵖ C).map (homOfLE (by lia : i' ≤ j')).op := by
-  ext F
-  simp only [NatTrans.comp_app, translationCompEvaluationIso_hom_app]
-  -- Morphisms of the preorder category `ℤᵒᵖ` are equal as soon as they have the same source and
-  -- target.
-  exact (F.map_comp _ _).symm.trans
-    ((congrArg F.map (Subsingleton.elim _ _)).trans (F.map_comp _ _))
-
-variable [HasDerivedCategory.{w} (ℤᵒᵖ ⥤ C)] [HasDerivedCategory.{w'} C]
+  [HasDerivedCategory.{w} (ℤᵒᵖ ⥤ C)] [HasDerivedCategory.{w'} C]
 
 /-- The filtration shift `F ↦ F{n}`, with `(F{n})^i = F^(i+n)`, induced by the exact functor of
 reindexing diagrams along `i ↦ i + n`. -/
@@ -272,7 +236,7 @@ variable so that no transport is needed when it is given in another form. -/
 noncomputable def filteredShiftCompFiltrationAtIso :
     filteredShift C n ⋙ filtrationAt C i ≅ filtrationAt C i' :=
   Functor.mapDerivedCategoryCompIso _ _ ≪≫
-    NatIso.mapDerivedCategory (translationCompEvaluationIso C n hi)
+    NatIso.mapDerivedCategory (Shift.translationCompEvaluationIso C n hi)
 
 /-- On the class of a complex of diagrams `K`, the isomorphism `(F{n})^i ≅ F^(i+n)` is the
 termwise identification of `K^(i+n)` with itself. -/
@@ -282,7 +246,7 @@ lemma filteredShiftCompFiltrationAtIso_hom_app_Q_obj (K : CochainComplex (ℤᵒ
       (filtrationAt C i).map (Functor.mapDerivedCategoryFactors _ |>.hom.app K) ≫
         ((evaluation ℤᵒᵖ C).obj (op i)).mapDerivedCategoryFactors.hom.app _ ≫
           Q.map ((NatTrans.mapHomologicalComplex
-            (translationCompEvaluationIso C n hi).hom (.up ℤ)).app K) ≫
+            (Shift.translationCompEvaluationIso C n hi).hom (.up ℤ)).app K) ≫
             ((evaluation ℤᵒᵖ C).obj (op i')).mapDerivedCategoryFactors.inv.app K := by
   rw [filteredShiftCompFiltrationAtIso, Iso.trans_hom, NatTrans.comp_app,
     NatIso.mapDerivedCategory_hom,
@@ -295,25 +259,18 @@ lemma transition_app_comp_filteredShiftCompFiltrationAtIso_hom_app
     (transition C h).app ((filteredShift C n).obj F) ≫
         (filteredShiftCompFiltrationAtIso C n hi).hom.app F =
       (filteredShiftCompFiltrationAtIso C n hj).hom.app F ≫
-        (transition C (by lia : i' ≤ j')).app F := by
-  have h₁ := congr_app (Functor.mapDerivedCategoryCompIso_hom_naturality_right
-    ((Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (Shift.translation n).op)
-    ((evaluation ℤᵒᵖ C).map (homOfLE h).op)) F
-  have h₂ := congr_app (congrArg NatTrans.mapDerivedCategory
-    (whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom C h n hi hj)) F
-  simp only [NatTrans.mapDerivedCategory_comp, NatTrans.comp_app, Functor.whiskerLeft_app]
-    at h₁ h₂
-  simp only [filteredShiftCompFiltrationAtIso, Iso.trans_hom, NatTrans.comp_app,
-    NatIso.mapDerivedCategory_hom, Category.assoc, ← reassoc_of% h₁, h₂]
+        (transition C (by lia : i' ≤ j')).app F :=
+  NatTrans.mapDerivedCategory_app_comp_mapDerivedCategoryCompIso_trans_hom_app _ _ _
+    (Shift.whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom h n hi hj) F
 
 /-- The quotients of the shifted filtration: `(F{n})^i / (F{n})^j ≅ F^(i+n) / F^(j+n)`. On the
 class of a complex of diagrams it is described by
 `CategoryTheory.NatTrans.derivedMappingConeCompIso_hom_app_Q_obj`. -/
 noncomputable abbrev filteredShiftCompQuotientIso :
     filteredShift C n ⋙ quotient C h ≅ quotient C (by lia : i' ≤ j') :=
-  NatTrans.derivedMappingConeCompIso _ _ (translationCompEvaluationIso C n hj)
-    (translationCompEvaluationIso C n hi)
-    (whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom C h n hi hj)
+  NatTrans.derivedMappingConeCompIso _ _ (Shift.translationCompEvaluationIso C n hj)
+    (Shift.translationCompEvaluationIso C n hi)
+    (Shift.whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom h n hi hj)
 
 /-- The projections to the quotients of the shifted filtration are those of the filtration. -/
 @[reassoc]

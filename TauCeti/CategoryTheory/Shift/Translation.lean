@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import Mathlib.CategoryTheory.Category.Preorder
+public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 import TauCeti.CategoryTheory.EqToHom
 
@@ -19,6 +20,9 @@ the system `d ↦ F (d + v)`. The translations form an additive action of `Γ` o
 shift in the sense of `CategoryTheory.HasShift`; for `Γ = ℤ` this is the reindexing of a
 filtration. The shift is not a global instance, because functor categories may carry other shifts.
 
+For decreasing systems `F : Γᵒᵖ ⥤ C`, reindexing along the opposite of the translation by `v` and
+evaluating at `d` is evaluating at `d + v`, compatibly with the transition maps.
+
 ## Main declarations
 
 * `TauCeti.Shift.translation`: translation by `v`, as a functor `Γ ⥤ Γ`.
@@ -26,13 +30,17 @@ filtration. The shift is not a global instance, because functor categories may c
 * `TauCeti.Shift.translationShift_shiftFunctor_obj_obj`,
   `TauCeti.Shift.translationShift_shiftFunctor_obj_map` and
   `TauCeti.Shift.translationShift_shiftFunctor_map_app`: the values of the shift functors.
+* `TauCeti.Shift.translationCompEvaluationIso`: reindexing a system `Γᵒᵖ ⥤ C` along the translation
+  by `v` and evaluating at `d` is evaluating at `d + v`.
+* `TauCeti.Shift.whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom`: the transition
+  maps of a reindexed system are those of the system.
 -/
 
 public section
 
 namespace TauCeti.Shift
 
-open CategoryTheory Functor
+open CategoryTheory Functor Opposite
 
 universe w v u
 
@@ -124,5 +132,47 @@ theorem translationShift_shiftFunctorAdd_hom_app_app (F : Γ ⥤ C) {v w d : Γ}
   rw [eqToHom_refl, Category.comp_id, F.map_id, Category.comp_id] at h
   -- The component is the `eqToHom` in the field `add` of `translationShift`, by definition.
   exact h.symm
+
+section Evaluation
+
+variable (C)
+
+/-- Reindexing a system `Γᵒᵖ ⥤ C` along the translation by `v` and then evaluating at `d` is
+evaluating at `d' = d + v`. -/
+def translationCompEvaluationIso (v : Γ) {d d' : Γ} (hd : d + v = d') :
+    (whiskeringLeft Γᵒᵖ Γᵒᵖ C).obj (translation v).op ⋙ (evaluation Γᵒᵖ C).obj (op d) ≅
+      (evaluation Γᵒᵖ C).obj (op d') :=
+  whiskeringLeftCompEvaluation (translation v).op (op d) ≪≫
+    (evaluation Γᵒᵖ C).mapIso (eqToIso (congrArg op hd))
+
+variable {C}
+
+/-- The isomorphism `translationCompEvaluationIso` at a system `F` is the identification
+`F(d + v) = F(d')`. -/
+@[simp]
+lemma translationCompEvaluationIso_hom_app (v : Γ) {d d' : Γ} (hd : d + v = d') (F : Γᵒᵖ ⥤ C) :
+    (translationCompEvaluationIso C v hd).hom.app F =
+      F.map (eqToHom (congrArg op hd) : op (d + v) ⟶ op d') := by
+  simp only [translationCompEvaluationIso, Iso.trans_hom, NatTrans.comp_app,
+    whiskeringLeftCompEvaluation_hom_app, Functor.mapIso_hom, eqToIso.hom, evaluation_map_app]
+  -- The first factor is the identity of `F` at `(translation v).op.obj (op d)`, which is
+  -- `op (d + v)` only by definition, so `Category.id_comp` applies but does not rewrite.
+  exact Category.id_comp _
+
+/-- The transition maps of a system reindexed along a translation are those of the system. -/
+lemma whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom {d e d' e' : Γ}
+    (h : d ≤ e) (v : Γ) (hd : d + v = d') (he : e + v = e') :
+    Functor.whiskerLeft ((whiskeringLeft Γᵒᵖ Γᵒᵖ C).obj (translation v).op)
+        ((evaluation Γᵒᵖ C).map (homOfLE h).op) ≫ (translationCompEvaluationIso C v hd).hom =
+      (translationCompEvaluationIso C v he).hom ≫
+        (evaluation Γᵒᵖ C).map (homOfLE (hd ▸ he ▸ add_le_add_left h v : d' ≤ e')).op := by
+  ext F
+  simp only [NatTrans.comp_app, translationCompEvaluationIso_hom_app]
+  -- Morphisms of the preorder category `Γᵒᵖ` are equal as soon as they have the same source and
+  -- target.
+  exact (F.map_comp _ _).symm.trans
+    ((congrArg F.map (Subsingleton.elim _ _)).trans (F.map_comp _ _))
+
+end Evaluation
 
 end TauCeti.Shift

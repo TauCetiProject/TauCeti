@@ -26,7 +26,10 @@ Mathlib compares the derived functor of a composite with the composite of derive
 induced by `τ : F ⋙ G ⟶ H` gives a natural transformation `F' ⋙ G' ⟶ H'` between the derived
 functors; on a complex `K` it is described by
 `CategoryTheory.Functor.mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj`.
-The composition comparison is natural in both functors and intertwines the associators.
+The composition comparison is natural in both functors and intertwines the associators; in
+particular, identifications `H ⋙ F ≅ F'` and `H ⋙ G ≅ G'` compatible with natural transformations
+`F ⟶ G` and `F' ⟶ G'` induce a commutative square of derived functors
+(`CategoryTheory.NatTrans.mapDerivedCategory_app_comp_mapDerivedCategoryCompIso_trans_hom_app`).
 These comparisons satisfy the associativity and unit laws of a pseudofunctor
 (`CategoryTheory.Functor.mapDerivedCategoryCompIso_associativity`,
 `CategoryTheory.Functor.mapDerivedCategoryCompIso_left_unitality`,
@@ -613,3 +616,34 @@ theorem mapDerivedCategoryCompIso_right_unitality {F : C₁ ⥤ C₂} {G : C₂ 
 end Unitality
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+variable {A B C : Type*} [Category* A] [Category* B] [Category* C]
+  [Abelian A] [Abelian B] [Abelian C]
+  [HasDerivedCategory.{w₁} A] [HasDerivedCategory.{w₂} B] [HasDerivedCategory.{w₃} C]
+  (H : A ⥤ B) [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H]
+  {F G : B ⥤ C} [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+  {F' G' : A ⥤ C} [F'.Additive] [PreservesFiniteLimits F'] [PreservesFiniteColimits F']
+  [G'.Additive] [PreservesFiniteLimits G'] [PreservesFiniteColimits G']
+  {τ : F ⟶ G} {τ' : F' ⟶ G'}
+
+/-- If `e₁ : H ⋙ F ≅ F'` and `e₂ : H ⋙ G ≅ G'` identify the whiskering of `τ : F ⟶ G` by an exact
+functor `H` with `τ' : F' ⟶ G'`, then the induced identifications of derived functors identify the
+transformation induced by `τ` at the image of `H'` with the one induced by `τ'`. -/
+@[reassoc]
+lemma mapDerivedCategory_app_comp_mapDerivedCategoryCompIso_trans_hom_app (e₁ : H ⋙ F ≅ F')
+    (e₂ : H ⋙ G ≅ G') (comm : Functor.whiskerLeft H τ ≫ e₂.hom = e₁.hom ≫ τ')
+    (X : DerivedCategory A) :
+    τ.mapDerivedCategory.app (H.mapDerivedCategory.obj X) ≫
+        (Functor.mapDerivedCategoryCompIso H G ≪≫ NatIso.mapDerivedCategory e₂).hom.app X =
+      (Functor.mapDerivedCategoryCompIso H F ≪≫ NatIso.mapDerivedCategory e₁).hom.app X ≫
+        τ'.mapDerivedCategory.app X := by
+  have h₁ := congr_app (Functor.mapDerivedCategoryCompIso_hom_naturality_right H τ) X
+  have h₂ := congr_app (congrArg NatTrans.mapDerivedCategory comm) X
+  simp only [mapDerivedCategory_comp, comp_app, Functor.whiskerLeft_app] at h₁ h₂
+  simp only [Iso.trans_hom, comp_app, NatIso.mapDerivedCategory_hom, ← reassoc_of% h₁, h₂,
+    Category.assoc]
+
+end CategoryTheory.NatTrans
