@@ -65,6 +65,7 @@ finite-dimensional form of `⟨M, e_N⟩ = J N′ J`.
 * `Subalgebra.apply_mem_of_mem_adjoinJonesProjection`: if `E_A` maps `C` into itself, so does every
   element of `⟨C, e_A⟩`.
 * `Subalgebra.exists_sum_mul_traceExpectation_mul_eq`: existence of a finite quasi-basis.
+* `Subalgebra.isSemisimpleRing_comap_val`: a semisimple `A ≤ C`, viewed inside `C`, is semisimple.
 * `Subalgebra.exists_sum_mul_traceExpectation_mul_eq_of_le`: for `A ≤ C`, a quasi-basis of `E_A` on
   `C` inside `C`.
 * `Subalgebra.mem_basicConstruction_iff`: for semisimple `A`, `⟨B, e_A⟩` is the algebra of right
@@ -505,6 +506,12 @@ theorem mem_basicConstruction_iff {z : Module.End K B} :
 
 end Semisimple
 
+/-- A semisimple subalgebra `A`, viewed as a subalgebra of `C ⊇ A`, is a semisimple ring: it is
+isomorphic to `A` by `Subalgebra.comapValEquivOfLe`. -/
+theorem isSemisimpleRing_comap_val [IsSemisimpleRing A] (hAC : A ≤ C) :
+    IsSemisimpleRing (A.comap C.val) :=
+  (comapValEquivOfLe A hAC).symm.toRingEquiv.isSemisimpleRing
+
 /-- A relative quasi-basis: for a semisimple subalgebra `A` contained in a finite-dimensional
 subalgebra `C`, with the trace pairing of `τ` nondegenerate on `A` and on `C`, there are finitely
 many `uᵢ, vᵢ ∈ C` with `c = ∑ᵢ uᵢ E_A (vᵢ c)` for every `c ∈ C`. -/
@@ -514,8 +521,7 @@ theorem exists_sum_mul_traceExpectation_mul_eq_of_le [IsSemisimpleRing A]
     ∃ (n : ℕ) (u v : Fin n → B), (∀ i, u i ∈ C) ∧ (∀ i, v i ∈ C) ∧
       ∀ c ∈ C, ∑ i, u i * A.traceExpectation τ (v i * c) = c := by
   -- Take a quasi-basis of `A` inside `C`, for the restriction of `τ` to `C`.
-  have : IsSemisimpleRing (A.comap C.val) :=
-    (comapValEquivOfLe A hAC).symm.toRingEquiv.isSemisimpleRing
+  have := isSemisimpleRing_comap_val hAC
   obtain ⟨n, u, v, huv⟩ := exists_sum_mul_traceExpectation_mul_eq
     ((nondegenerate_comap_val_iff hAC).mpr hA) (nondegenerate_comp_val_iff.mpr hC)
   refine ⟨n, fun i ↦ u i, fun i ↦ v i, fun i ↦ (u i).property, fun i ↦ (v i).property,

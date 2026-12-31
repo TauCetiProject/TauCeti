@@ -8,6 +8,8 @@ module
 public import Mathlib.Tactic.TFAE
 public import TauCeti.RingTheory.TraceFunctional.Expectation
 
+import TauCeti.RingTheory.Finiteness.Subalgebra
+
 /-!
 # Commuting squares
 
@@ -176,8 +178,7 @@ the sides `A₁` and `B₀` exchanged. -/
 theorem isCommutingSquare_iff_forall_traceExpectation_mem_of_comm
     (hτ : ∀ a b, τ (a * b) = τ (b * a)) (hA : A₀ ≤ A₁) (hAB : A₀ ≤ B₀) :
     IsCommutingSquare A₀ A₁ B₀ τ ↔ ∀ a ∈ A₁, B₀.traceExpectation τ a ∈ A₀ := by
-  have : FiniteDimensional K A₀ :=
-    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
+  have : FiniteDimensional K A₀ := finiteDimensional_of_le hAB
   exact (isCommutingSquare_comm h₀ h₁ hB hτ hA hAB).trans
     (isCommutingSquare_iff_forall_traceExpectation_mem h₀ hB h₁ hAB hA)
 
@@ -188,8 +189,7 @@ the expectation onto `A₀`. -/
 theorem IsCommutingSquare.traceExpectation_eq_of_mem (hτ : ∀ a b, τ (a * b) = τ (b * a))
     (hAB : A₀ ≤ B₀) (h : IsCommutingSquare A₀ A₁ B₀ τ) {x : A} (hx : x ∈ A₁) :
     B₀.traceExpectation τ x = A₀.traceExpectation τ x := by
-  have : FiniteDimensional K A₀ :=
-    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
+  have : FiniteDimensional K A₀ := finiteDimensional_of_le hAB
   exact (isCommutingSquare_iff_forall_mem h₀ h₁ (h.le h₀)).mp (h.symm h₀ h₁ hB hτ hAB) x hx
 
 omit [FiniteDimensional K A₀] in
@@ -199,8 +199,7 @@ include h₀ h₁ hB in
 theorem IsCommutingSquare.traceExpectation_mem_of_mem (hτ : ∀ a b, τ (a * b) = τ (b * a))
     (hAB : A₀ ≤ B₀) (h : IsCommutingSquare A₀ A₁ B₀ τ) {x : A} (hx : x ∈ A₁) :
     B₀.traceExpectation τ x ∈ A₁ := by
-  have : FiniteDimensional K A₀ :=
-    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
+  have : FiniteDimensional K A₀ := finiteDimensional_of_le hAB
   rw [h.traceExpectation_eq_of_mem h₀ h₁ hB hτ hAB hx]
   exact h.le h₀ (traceExpectation_mem x)
 
