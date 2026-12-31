@@ -262,7 +262,7 @@ theorem wedgeMultiplicity_sum_add_two_eq_of_forall_sum_le
     (fun i j => if j ≤ r + i then (#{a | w a = v}).choose (r + i - j) else 0)).trans ?_
   rw [card_filter_lt_filter_sub_eq v one_pos, card_filter_gt_filter_sub_eq v one_pos,
     card_filter_lt_filter_sub_eq v two_pos, card_filter_gt_filter_sub_eq v two_pos]
-  simp only [Nat.zero_le, ite_true, Nat.sub_zero, add_zero, le_add_iff_nonneg_left,
+  simp only [smul_eq_mul, Nat.zero_le, ite_true, Nat.sub_zero, add_zero, le_add_iff_nonneg_left,
     Nat.add_sub_cancel, ite_eq_left hr1]
   ring
 
