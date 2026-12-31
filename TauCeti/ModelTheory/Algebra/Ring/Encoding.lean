@@ -9,7 +9,6 @@ public import TauCeti.ModelTheory.Algebra.Ring.Basic
 public import TauCeti.ModelTheory.Encoding.Term
 import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Primrec.Int
-import TauCeti.Computability.Primrec.List
 
 /-!
 # Primitive encodings of ring terms
