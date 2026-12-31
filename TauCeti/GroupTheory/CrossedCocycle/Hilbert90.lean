@@ -24,9 +24,11 @@ for the induced action up to gauge if they agree on the kernel.
 
 ## References
 
-* Noether's form of Hilbert 90, as in Mathlib's
-  `groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units` and
-  `groupCohomology.IsMulCocycle₁.isMulCoboundary₁_of_faithfulSMul`.
+* Mathlib proves Hilbert 90 for the automorphism group of a finite Galois extension in
+  `groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units`.
+* Tau Ceti generalizes this to finite faithful actions in
+  `TauCeti.FieldTheory.GaloisCohomology.FaithfulHilbert90`.
+  The proof below uses `groupCohomology.IsMulCocycle₁.isMulCoboundary₁_of_faithfulSMul`.
 -/
 
 public section
