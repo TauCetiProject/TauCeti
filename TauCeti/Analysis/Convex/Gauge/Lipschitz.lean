@@ -31,7 +31,8 @@ namespace TauCeti
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {s t : Set E}
 
 /-- A ball of star centres gives the same Lipschitz bound for the gauge as an inscribed
-ball in the convex case. -/
+ball in the convex case. Adapted from Mathlib's `Convex.lipschitzWith_gauge` in
+`Mathlib.Analysis.Convex.Gauge` by Yaël Dillies and Bhavik Mehta. -/
 theorem lipschitzWith_gauge_of_forall_starConvex {r : ℝ≥0} (hr : 0 < r)
     (h : ∀ z ∈ ball (0 : E) r, StarConvex ℝ z s) :
     LipschitzWith r⁻¹ (gauge s) := by
