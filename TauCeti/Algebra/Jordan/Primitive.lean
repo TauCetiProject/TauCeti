@@ -125,8 +125,8 @@ noncomputable def primitiveCoord (hp : IsPrimitiveIdempotent p) : J →ₗ[K] K 
 /-- The coordinate along `p` is characterized by `primitiveCoord K hp x • p = peirceOne K p x`. -/
 theorem primitiveCoord_smul_eq_peirceOne (hp : IsPrimitiveIdempotent p) (x : J) :
     primitiveCoord K hp x • p = peirceOne K p x := by
-  rw [primitiveCoord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coord_apply_smul,
-    LinearMap.codRestrict_apply]
+  rw [primitiveCoord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coord_apply_smul, LinearMap.codRestrict_apply]
 
 /-- The coordinate of `p` along itself is `1`. -/
 @[simp]
