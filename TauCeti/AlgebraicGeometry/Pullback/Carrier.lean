@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.RingHom.Integral
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
@@ -67,6 +68,8 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.surjective_liftEquiv_residueFieldMap`: consequently, for
   rings `K ⟶ K'` such that `κ(t)` is a `K'`-algebra containing the image of `κ(y)`, the induced
   map `K' ⊗[K] κ(x) ⟶ κ(t)` is surjective.
+* `AlgebraicGeometry.Surjective.of_isLimit_fan`: finite products of surjective `S`-schemes are
+  surjective over `S`.
 -/
 
 public section
@@ -261,6 +264,17 @@ theorem isEmpty_pullback_SpecMap_localizationAway_iff {R : Type u} [CommRing R] 
   exact forall_congr' fun x => (not_congr (PrimeSpectrum.mem_basicOpen r (t x))).trans not_not
 
 end AlgebraicGeometry.Scheme
+
+/-- Finite products of surjective schemes over `S` are surjective over `S`. In particular, a finite
+product of nonempty schemes over a field is nonempty. -/
+theorem AlgebraicGeometry.Surjective.of_isLimit_fan {S : Scheme.{u}} {ι : Type*} [Finite ι]
+    {X : ι → Over S} {c : Limits.Fan X} (hc : Limits.IsLimit c) [∀ i, Surjective (X i).hom] :
+    Surjective c.pt.hom :=
+  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := S)
+  have : MorphismProperty.ContainsIdentities @Surjective.{u} :=
+    MorphismProperty.IsMultiplicative.toContainsIdentities
+  MorphismProperty.pt_hom_mem_of_isLimit_fan @Surjective.{u} (fun _ _ _ _ ↦ inferInstance) hc
+    fun _ ↦ inferInstance
 
 namespace CategoryTheory.IsPullback
 

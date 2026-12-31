@@ -218,6 +218,16 @@ theorem range_clopenSubschemeι_hom_left (U : Y.obj.left.Opens)
     Set.range (clopenSubschemeι U hU).hom.left = U :=
   Scheme.Opens.range_ι U
 
+/-- An endomorphism `a` of the scheme underlying a finite étale scheme which maps an open and closed
+subset `U` to itself maps the open and closed subscheme `U` to itself. -/
+theorem range_clopenSubschemeι_hom_left_comp_subset (U : Y.obj.left.Opens)
+    (hU : IsClosed (U : Set Y.obj.left)) {a : Y.obj.left ⟶ Y.obj.left} (h : U ≤ a ⁻¹ᵁ U) :
+    Set.range ((clopenSubschemeι U hU).hom.left ≫ a) ⊆
+      Set.range (clopenSubschemeι U hU).hom.left := by
+  rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, range_clopenSubschemeι_hom_left,
+    Set.image_subset_iff]
+  exact h
+
 /-- A morphism of finite étale `S`-schemes whose image lies in an open and closed subset `U` of the
 target factors through the open and closed subscheme `U`. -/
 noncomputable def clopenSubschemeLift (U : Y.obj.left.Opens) (hU : IsClosed (U : Set Y.obj.left))

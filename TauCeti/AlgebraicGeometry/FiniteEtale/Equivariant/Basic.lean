@@ -179,24 +179,26 @@ theorem finrank_hom_apply (T : Equivariant φ) (x : S) :
     T.cover.obj.hom.finrank (φ x) = T.cover.obj.hom.finrank x :=
   (Scheme.Hom.finrank_of_isPullback _ _ _ _ T.isPullback x).symm
 
+/-- The set of points of `S` over which a morphism of equivariant finite étale schemes is not an
+isomorphism is stable under `φ`. -/
+theorem preimage_image_finrank_hom_left_ne_one {T T' : Equivariant φ} (α : T ⟶ T') :
+    φ ⁻¹' (T'.cover.obj.hom '' {t | α.hom.hom.left.finrank t ≠ 1}) =
+      T'.cover.obj.hom '' {t | α.hom.hom.left.finrank t ≠ 1} :=
+  (Scheme.image_preimage_eq_of_isPullback T'.isPullback _).symm.trans <| congrArg _ <| by
+    ext t
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
+      ← Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_hom_left α)]
+
 /-- **Isomorphisms of equivariant finite étale schemes are detected on a test scheme** `x : W ⟶ S`
 meeting every nonempty open and closed subset of the base stable under `φ`: a morphism is an
 isomorphism if its base change to `W` is. -/
 theorem isIso_of_isIso_pullback_map_of_forall_exists {T T' : Equivariant φ} (α : T ⟶ T')
     {W : Scheme.{u}} (x : W ⟶ S) [IsIso ((pullback x).map α.hom)]
     (hx : ∀ C : Set S, IsClopen C → φ ⁻¹' C = C → C.Nonempty → ∃ w, x w ∈ C) : IsIso α := by
-  -- The set `C` of points of `S` over which `α` is not an isomorphism is open, closed and stable.
-  let C : Set S := T'.cover.obj.hom '' {t | α.hom.hom.left.finrank t ≠ 1}
-  have hCφ : φ ⁻¹' C = C :=
-    (Scheme.image_preimage_eq_of_isPullback T'.isPullback _).symm.trans <| congrArg _ <| by
-      ext t
-      rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-        ← Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_hom_left α)]
-  -- Over a point `x w` the morphism `α` is an isomorphism, so `C` is empty.
-  have : IsIso α.hom := (isIso_iff_finrank_hom_left_eq_one α.hom).mpr fun t ↦ by_contra fun ht ↦ by
-    obtain ⟨w, t', ht', hw⟩ :=
-      hx C (isClopen_image_finrank_hom_left_ne_one α.hom) hCφ ⟨_, t, ht, rfl⟩
-    exact ht' (finrank_hom_left_eq_one_of_isIso_pullback_map α.hom x ⟨w, hw.symm⟩)
+  -- The set of points of `S` over which `α` is not an isomorphism is open, closed and stable.
+  have : IsIso α.hom := isIso_of_forall_isIso_pullback_map_of_nonempty_imp α.hom (fun _ : Unit ↦ x)
+    (fun h ↦ ⟨(), hx _ (isClopen_image_finrank_hom_left_ne_one α.hom)
+      (preimage_image_finrank_hom_left_ne_one α) h⟩) fun _ ↦ inferInstance
   have : IsIso ((forget φ).map α) := by rwa [forget_map]
   exact isIso_of_reflects_iso α (forget φ)
 
