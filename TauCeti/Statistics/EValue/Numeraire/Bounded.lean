@@ -283,8 +283,8 @@ private theorem lintegral_deriv_mixture_mul_tsub_le (hU : U ∞ ≠ ⊤) (h𝓔 
   have h' := (add_le_add_left (hmin _ (h𝓔 hX hY zero_le zero_le hab)) _).trans h
   exact (ENNReal.mul_le_mul_iff_right hb hb_top).1 ((ENNReal.add_le_add_iff_left hXl).1 h')
 
-/-- At a mixture of `x` and `y` where `x` has weight at least `1 / 2`, the truncated first-order term
-is bounded by twice the loss at `y`. -/
+/-- At a mixture of `x` and `y` where `x` has weight at least `1 / 2`, the truncated first-order
+term is bounded by twice the loss at `y`. -/
 private theorem deriv_mixture_mul_tsub_le (hU : U ∞ ≠ ⊤) {a b : ℝ≥0∞} (ha : 2⁻¹ ≤ a) (hb : b ≠ 0)
     (hab : a + b = 1) (x y : ℝ≥0∞) :
     (U.deriv (a * x + b * y)).toENNReal * (x - y) ≤ 2 * U.loss y := by
@@ -518,10 +518,10 @@ private theorem convex_setOf_lintegral_loss_le (hU : U ∞ ≠ ⊤) (h𝓔 : Con
 
 /-! ### Existence -/
 
-/-- **Existence of a maximizer.** Let `𝓔` be a nonempty convex set of `P`-almost everywhere measurable
-functions which is closed under the lower limit of sequences. For a utility which is finite at `∞`
-and a finite measure `P`, the set `𝓔` has an element of greatest expected utility. If every element
-of `𝓔` has expected utility `-∞`, then every element is a maximizer. -/
+/-- **Existence of a maximizer.** Let `𝓔` be a nonempty convex set of `P`-almost everywhere
+measurable functions which is closed under the lower limit of sequences. For a utility which is
+finite at `∞` and a finite measure `P`, the set `𝓔` has an element of greatest expected utility. If
+every element of `𝓔` has expected utility `-∞`, then every element is a maximizer. -/
 theorem exists_isMaxOn_erealIntegral [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤) (h𝓔 : Convex ℝ≥0∞ 𝓔)
     (h_ne : 𝓔.Nonempty) (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P)
     (h_liminf : ∀ Y : ℕ → 𝓧 → ℝ≥0∞, (∀ n, Y n ∈ 𝓔) → (fun ω ↦ liminf (Y · ω) atTop) ∈ 𝓔) :
