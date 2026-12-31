@@ -50,8 +50,9 @@ The constants in the equivalences of norms depend on `n`.
   and for every sufficiently small annulus, restriction to the annulus is a closed embedding of the
   fixed vectors into a finite power of a Banach ring. So the topology does not depend on the
   presentation and on the annulus.
-* `TauCeti.RamifiedWittVector.exists_forall_norm_fixedVectors_le`: the norms on the fixed vectors
-  for different annuli and different presentations are equivalent.
+* `TauCeti.RamifiedWittVector.exists_forall_norm_fixedVectors_le`: the coordinates of all fixed
+  vectors in two presentations are defined on a common punctured disc, and the norms for all annuli
+  in this disc and both presentations are equivalent.
 * `TauCeti.RamifiedWittVector.continuous_of_fixedVectorsι_apply_eq`: maps of fixed vectors induced
   by `ℛ`-linear maps are continuous.
 * `TauCeti.RamifiedWittVector.exists_addGroupNorm_fixedVectors`: the topology is defined by a
@@ -246,34 +247,27 @@ private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordin
 
 variable {e he}
 
-private theorem Coordinates.y_eq (C : Coordinates e he M i) {x : (fixedVectors e he).obj M}
-    {r : ℝ} (hr : 0 < r) (h : r ≤ q * C.r) {y : κ → D r}
-    (hy : of hpow hπ hc hr ∘ y = i (M.fixedVectorsι e he x)) :
-    y = puncturedDiscRestrict hpow hπ hc h ∘ C.y x :=
-  of_comp_injective hr <| by simp only [of_comp_restrict, C.of_y, hy]
-
 /-- The coordinates of the fixed vectors for any other linear map `j : M → ℛ^κ'` are given by a
 matrix, over a small punctured disc. -/
-private theorem Coordinates.exists_eq_mulVec (C : Coordinates e he M i) (hp : p ∘ₗ i = .id)
+private theorem Coordinates.exists_mulVec_eq (C : Coordinates e he M i) (hp : p ∘ₗ i = .id)
     [Finite κ'] (j : M.carrier →ₗ[ExtendedRobbaRing hpow hπ hc] (κ' → ExtendedRobbaRing hpow hπ hc))
     {R : ℝ} (hR : 0 < R) : ∃ (r : ℝ) (hr : 0 < r) (_ : r ≤ R) (h : r ≤ q * C.r)
-      (T : Matrix κ' κ (D r)), ∀ (x) (y : κ' → D r), of hpow hπ hc hr ∘ y =
-        j (M.fixedVectorsι e he x) → y = T *ᵥ (puncturedDiscRestrict hpow hπ hc h ∘ C.y x) := by
+      (T : Matrix κ' κ (D r)), ∀ x, of hpow hπ hc hr ∘
+        (T *ᵥ (puncturedDiscRestrict hpow hπ hc h ∘ C.y x)) = j (M.fixedVectorsι e he x) := by
   classical
   obtain ⟨r, hr, w, hw⟩ := ExtendedRobbaRing.exists_lift
     fun a : κ' × κ ↦ LinearMap.toMatrix' (j ∘ₗ p) a.1 a.2
   have hr' : 0 < min r (min R (q * C.r)) := lt_min hr (lt_min hR (q_mul_pos C.hr))
   refine ⟨_, hr', (min_le_right _ _).trans (min_le_left _ _),
     (min_le_right _ _).trans (min_le_right _ _), .of fun k l ↦
-      puncturedDiscRestrict hpow hπ hc (min_le_left _ _) (w (k, l)), fun x y hy ↦ ?_⟩
-  refine of_comp_injective hr' ?_
+      puncturedDiscRestrict hpow hπ hc (min_le_left _ _) (w (k, l)), fun x ↦ ?_⟩
   have hT : (Matrix.of fun k l ↦ puncturedDiscRestrict hpow hπ hc
       (min_le_left r (min R (q * C.r))) (w (k, l))).map (of hpow hπ hc hr') =
         LinearMap.toMatrix' (j ∘ₗ p) :=
     Matrix.ext fun k l ↦ (ExtendedRobbaRing.of_puncturedDiscRestrict ..).trans (hw (k, l))
-  simp only [of_comp_mulVec, of_comp_restrict, C.of_y, hT, hy]
+  simp only [of_comp_mulVec, of_comp_restrict, C.of_y, hT]
   rw [LinearMap.toMatrix'_mulVec, LinearMap.comp_apply]
-  exact congrArg j (LinearMap.congr_fun hp _).symm
+  exact congrArg j (LinearMap.congr_fun hp _)
 
 private theorem Coordinates.isClosedEmbedding [t : TopologicalSpace ((fixedVectors e he).obj M)]
     (C : Coordinates e he M i) (hp : p ∘ₗ i = .id) (ht : t = .induced C.y inferInstance)
@@ -301,10 +295,12 @@ private theorem Coordinates.continuous [t : TopologicalSpace ((fixedVectors e he
     (l : M.carrier →ₗ[ExtendedRobbaRing hpow hπ hc] M'.carrier)
     {g : (fixedVectors e he).obj M → (fixedVectors e' he').obj M'}
     (hg : ∀ x, M'.fixedVectorsι e' he' (g x) = l (M.fixedVectorsι e he x)) : Continuous g := by
-  obtain ⟨r, hr, hr', h, T, hT⟩ := C.exists_eq_mulVec hp (i' ∘ₗ l)
+  obtain ⟨r, hr, hr', h, T, hT⟩ := C.exists_mulVec_eq hp (i' ∘ₗ l)
     (R := q * C'.r) (q_mul_pos C'.hr)
-  have hy (x) := hT x (puncturedDiscRestrict hpow hπ hc hr' ∘ C'.y (g x)) (by
-    rw [of_comp_restrict, C'.of_y, hg, LinearMap.comp_apply])
+  have hy (x) : puncturedDiscRestrict hpow hπ hc hr' ∘ C'.y (g x) =
+      T *ᵥ (puncturedDiscRestrict hpow hπ hc h ∘ C.y x) :=
+    of_comp_injective hr <| by
+      simp only [hT, of_comp_restrict, C'.of_y, hg, LinearMap.comp_apply]
   have hC : Continuous C.y := continuous_iff_le_induced.2 ht.le
   refine (C'.isClosedEmbedding hp' ht' hr le_rfl hr').isInducing.continuous_iff.2 ?_
   have : (fun x ↦ puncturedDiscToInterval hr le_rfl hr' ∘ C'.y x) ∘ g = fun x ↦
@@ -416,30 +412,38 @@ theorem exists_isClosedEmbedding_fixedVectors [Finite κ] {i : M.carrier →ₗ[
 variable (e he) in
 omit [Module.Finite ℛ M.carrier] [Module.Projective ℛ M.carrier] in
 /-- **Equivalence of the norms on fixed vectors.** Let `i : M → ℛ^κ` be the inclusion of a direct
-summand and `j : M → ℛ^κ'` any `ℛ`-linear map. On sufficiently small annuli, the norm of `j x` on
-the second annulus is at most a constant multiple of the norm of `i x` on the first one, for all
-fixed vectors `x` of `M`. For `j = i` this compares the norms for two annuli, and if `j` is also the
-inclusion of a direct summand it compares the norms for two presentations of `M`. -/
+summand and `j : M → ℛ^κ'` any `ℛ`-linear map. The coordinates `y x` of `i x` and `y' x` of `j x`,
+for all fixed vectors `x` of `M`, are defined on a common punctured disc with exponents in `(0, r]`.
+For any two annuli in this disc, the norm of `y' x` on the second annulus is at most a constant
+multiple of the norm of `y x` on the first one, for all `x`. For `j = i` this compares the norms for
+two annuli, and if `j` is also the inclusion of a direct summand it compares the norms for two
+presentations of `M`. -/
 theorem exists_forall_norm_fixedVectors_le [Fintype κ'] {i : M.carrier →ₗ[ℛ] (κ → ℛ)}
     {p : (κ → ℛ) →ₗ[ℛ] M.carrier} (hp : p ∘ₗ i = .id) (j : M.carrier →ₗ[ℛ] (κ' → ℛ)) :
-    ∃ (r : ℝ) (hr : 0 < r), ∀ {s t s' t' : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r)
-      (hs' : 0 < s') (hst' : s' ≤ t') (htr' : t' ≤ r), ∃ B : ℝ,
-        ∀ (x : (fixedVectors e he).obj M) (y : κ → D r) (y' : κ' → D r),
-          of hpow hπ hc hr ∘ y = i (M.fixedVectorsι e he x) →
-          of hpow hπ hc hr ∘ y' = j (M.fixedVectorsι e he x) →
-            ‖puncturedDiscToInterval hs' hst' htr' ∘ y'‖ ≤
-              B * ‖puncturedDiscToInterval hs hst htr ∘ y‖ := by
+    ∃ (r : ℝ) (hr : 0 < r) (y : (fixedVectors e he).obj M →+ (κ → D r))
+      (y' : (fixedVectors e he).obj M →+ (κ' → D r)),
+      (∀ x, of hpow hπ hc hr ∘ y x = i (M.fixedVectorsι e he x)) ∧
+      (∀ x, of hpow hπ hc hr ∘ y' x = j (M.fixedVectorsι e he x)) ∧
+        ∀ {s t s' t' : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r)
+          (hs' : 0 < s') (hst' : s' ≤ t') (htr' : t' ≤ r), ∃ B : ℝ, ∀ x,
+            ‖puncturedDiscToInterval hs' hst' htr' ∘ y' x‖ ≤
+              B * ‖puncturedDiscToInterval hs hst htr ∘ y x‖ := by
   obtain ⟨C⟩ := nonempty_coordinates e he hp
-  obtain ⟨r, hr, -, h, T, hT⟩ := C.exists_eq_mulVec hp j one_pos
-  refine ⟨r, hr, fun hs hst htr hs' hst' htr' ↦ ?_⟩
+  obtain ⟨r, hr, -, h, T, hT⟩ := C.exists_mulVec_eq hp j one_pos
+  let y : (fixedVectors e he).obj M →+ (κ → D r) :=
+    ((puncturedDiscRestrict hpow hπ hc h).toLinearMap.toAddMonoidHom.compLeft κ).comp C.y
+  have hy (x) : y x = puncturedDiscRestrict hpow hπ hc h ∘ C.y x := rfl
+  refine ⟨r, hr, y, T.mulVecLin.toAddMonoidHom.comp y, fun x ↦ ?_, hT,
+    fun hs hst htr hs' hst' htr' ↦ ?_⟩
+  · rw [hy, of_comp_restrict, C.of_y]
   obtain ⟨B, hB⟩ := exists_forall_norm_puncturedDiscToInterval_le (le_q_mul C.hr) C.U C.V hs hst
     (htr.trans h) hs' hst' (htr'.trans h)
-  refine ⟨‖T.map (puncturedDiscToInterval hs' hst' htr')‖ * B, fun x y y' hy hy' ↦ ?_⟩
+  refine ⟨‖T.map (puncturedDiscToInterval hs' hst' htr')‖ * B, fun x ↦ ?_⟩
   have hres {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
-      puncturedDiscToInterval hs hst htr ∘ puncturedDiscRestrict hpow hπ hc h ∘ C.y x =
-        puncturedDiscToInterval hs hst (htr.trans h) ∘ C.y x := funext fun k ↦ by simp
-  rw [hT x y' hy', C.y_eq hr h hy, hres, mul_assoc]
-  refine (norm_puncturedDiscToInterval_comp_mulVec_le ..).trans
+      puncturedDiscToInterval hs hst htr ∘ y x =
+        puncturedDiscToInterval hs hst (htr.trans h) ∘ C.y x := funext fun k ↦ by simp [hy]
+  rw [hres, mul_assoc]
+  refine (norm_puncturedDiscToInterval_comp_mulVec_le _ _ _ T (y x)).trans
     (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
   rw [hres]
   exact hB _ (C.hU x) (C.hV x)
