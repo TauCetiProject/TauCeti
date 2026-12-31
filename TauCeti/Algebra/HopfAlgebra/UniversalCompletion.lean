@@ -132,7 +132,7 @@ private theorem antipodeHom_of (a : A) :
 
 private theorem antipodeHom_involutive :
     Function.Involutive (unop ∘ antipodeHom hA hS) :=
-  antipode_involutive_of_denseRange (denseRange_of hA) (antipodeHom_of hA hS) hS
+  (denseRange_of hA).antipode_involutive (antipodeHom_of hA hS) hS
 
 /-- The bounded antipode of the universal completion in the Kac case. As a star algebra
 equivalence onto the opposite C*-algebra it is isometric by `StarAlgEquiv.norm_map`. -/
@@ -168,7 +168,7 @@ theorem universalAntipode_symm_apply (x : Uᵐᵒᵖ) :
 @[simp]
 theorem universalCounit_unop_universalAntipode (x : U) :
     universalCounit hA (universalAntipode hA hS x).unop = universalCounit hA x :=
-  counit_unop_antipode_of_denseRange (denseRange_of hA) (antipodeHom_of hA hS)
+  (denseRange_of hA).counit_unop_antipode (antipodeHom_of hA hS)
     (universalCounit_of hA) x
 
 end Antipode

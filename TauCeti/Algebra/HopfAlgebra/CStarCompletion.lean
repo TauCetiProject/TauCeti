@@ -127,7 +127,7 @@ end Hopf
 
 end TauCeti.MinTensorProduct
 
-namespace TauCeti
+namespace DenseRange
 
 open MulOpposite
 open scoped _root_.CStarAlgebra
@@ -136,7 +136,7 @@ variable {A B : Type*} [Semiring A] [Star A] [HopfAlgebra ℂ A] [CStarAlgebra B
   {f : A →⋆ₐ[ℂ] B} {S : B →⋆ₐ[ℂ] Bᵐᵒᵖ}
 
 /-- An extension of an involutive antipode from a dense core is involutive. -/
-theorem antipode_involutive_of_denseRange (hf : DenseRange f)
+theorem antipode_involutive (hf : DenseRange f)
     (hS : ∀ a, S (f a) = op (f (HopfAlgebra.antipode ℂ a)))
     (hi : Function.Involutive (HopfAlgebra.antipode ℂ : A → A)) :
     Function.Involutive (unop ∘ S) := by
@@ -146,7 +146,7 @@ theorem antipode_involutive_of_denseRange (hf : DenseRange f)
   simp only [Function.comp_apply, hS, unop_op, hi a]
 
 /-- Extensions of the antipode and counit from a dense core satisfy counit invariance. -/
-theorem counit_unop_antipode_of_denseRange (hf : DenseRange f)
+theorem counit_unop_antipode (hf : DenseRange f)
     (hS : ∀ a, S (f a) = op (f (HopfAlgebra.antipode ℂ a))) {ε : B →⋆ₐ[ℂ] ℂ}
     (hε : ∀ a, ε (f a) = Coalgebra.counit a) (x : B) :
     ε (S x).unop = ε x := by
@@ -155,4 +155,4 @@ theorem counit_unop_antipode_of_denseRange (hf : DenseRange f)
   refine hf.induction_on x (isClosed_eq (hc.comp hs) hc) fun a => ?_
   rw [hS, unop_op, hε, hε, HopfAlgebra.counit_antipode]
 
-end TauCeti
+end DenseRange
