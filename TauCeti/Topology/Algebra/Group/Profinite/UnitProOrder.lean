@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 public import TauCeti.Algebra.Algebra.NatCast
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.Profinite.Order
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
@@ -68,7 +69,7 @@ non-discrete totally disconnected topological group admitting a compact open pro
   (in particular to every closed subgroup), a case of
   `TauCeti.HasUnitProOrder.subgroup_of_forall_mem_nhds_one`.
 * `TauCeti.HasUnitProOrder.of_isEmbedding`: inheritance along an embedding of topological groups
-  into a profinite group.
+  into a compact nonarchimedean group, for instance a profinite one.
 * `TauCeti.HasUnitProOrder.comap`, `TauCeti.HasUnitProOrder.comap_subtype`: the preimage of a
   compact open subgroup under an embedding of topological groups, and its trace on a subgroup.
 * `TauCeti.IsProP.hasUnitProOrder`, `TauCeti.IsProP.hasUnitProOrder_iff`: invertible pro-order for
@@ -485,34 +486,36 @@ theorem HasUnitProOrder.subgroup [IsTopologicalGroup U] [CompactSpace U]
       (mem_interior_iff_mem_nhds.2 hs)
     ⟨N.toOpenSubgroup, hN.trans interior_subset⟩) H
 
-/-- If a topological group `V` embeds into a profinite group of invertible pro-order, then `V` has
-invertible pro-order. -/
+/-- If a topological group `V` embeds into a compact nonarchimedean group of invertible pro-order,
+for instance a profinite one, then `V` has invertible pro-order. -/
 theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [TopologicalSpace U]
-    [IsTopologicalGroup U] [CompactSpace U] [TotallyDisconnectedSpace U] [Group V]
-    [TopologicalSpace V] (hU : HasUnitProOrder A U) {f : V →* U} (hf : Topology.IsEmbedding f) :
+    [NonarchimedeanGroup U] [CompactSpace U] [Group V] [TopologicalSpace V]
+    (hU : HasUnitProOrder A U) {f : V →* U} (hf : Topology.IsEmbedding f) :
     HasUnitProOrder A V :=
-  (hU.subgroup f.range).of_equiv
+  (hU.subgroup_of_forall_mem_nhds_one NonarchimedeanGroup.is_nonarchimedean f.range).of_equiv
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
 /-- The preimage of a compact open subgroup of invertible pro-order under an embedding of
-topological groups has invertible pro-order. -/
+topological groups has invertible pro-order, if the compact open subgroup is nonarchimedean. -/
 theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [TotallyDisconnectedSpace G] [Group Γ] [TopologicalSpace Γ]
-    {U₀ : OpenSubgroup G} (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
+    [Group Γ] [TopologicalSpace Γ] {U₀ : OpenSubgroup G} [NonarchimedeanGroup U₀]
+    (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
     {f : Γ →* G} (hf : Topology.IsEmbedding f) :
     HasUnitProOrder A (U₀.comap f hf.continuous) := by
   have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
-  have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
   exact h.of_isEmbedding (f := f.subgroupComap U₀.toSubgroup)
     ((hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property)
 
-/-- The trace of a compact open subgroup of invertible pro-order on any subgroup has invertible
-pro-order. -/
+/-- In a totally disconnected topological group, the trace of a compact open subgroup of invertible
+pro-order on any subgroup has invertible pro-order. If the compact open subgroup is known to be
+nonarchimedean, then `TauCeti.HasUnitProOrder.comap` applies in any group with a topology. -/
 theorem HasUnitProOrder.comap_subtype {A G : Type*} [Semiring A] [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {U₀ : OpenSubgroup G}
     (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G)) (H : Subgroup G) :
-    HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) :=
-  h.comap hU₀ (f := H.subtype) .subtypeVal
+    HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) := by
+  have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
+  have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
+  exact h.comap hU₀ (f := H.subtype) .subtypeVal
 
 end Subgroups
 

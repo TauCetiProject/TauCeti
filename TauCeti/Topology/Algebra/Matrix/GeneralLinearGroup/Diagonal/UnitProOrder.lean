@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import Mathlib.Topology.LocalAtTarget
+import Mathlib.Topology.Separation.Connected
 
 /-!
 # Invertible pro-order of diagonal tuples in a profinite subgroup of `GL`

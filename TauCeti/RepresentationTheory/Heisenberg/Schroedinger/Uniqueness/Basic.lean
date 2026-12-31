@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
 public import TauCeti.Topology.Algebra.GroupExtension.FactorSet
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Induced
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -211,19 +212,11 @@ private theorem exists_mem_coinvariantsKer_comp {τ : Representation k (Multipli
     ∃ L₂ : AddSubgroup X, L₂.IsCharacterReflexive ψ B ∧
       w ∈ Coinvariants.ker
         (τ.comp (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)).subtype) := by
-  classical
-  obtain ⟨T, hT, hwT⟩ := Submodule.mem_span_finite_of_mem_span hw
-  have hTg (t : E) (ht : t ∈ T) : ∃ g : Multiplicative Y, ∃ ξ : E, τ g ξ - ξ = t := by
-    obtain ⟨⟨g, ξ⟩, h⟩ := hT ht
-    exact ⟨g, ξ, h⟩
-  choose! g ξ hgξ using hTg
-  obtain ⟨L₂, hL₂, hTL₂⟩ := hrefl.exists_subset_characterAnnihilator_of_isCompact
-    (T.finite_toSet.image fun t ↦ (g t).toAdd).isCompact
-  refine ⟨L₂, hL₂, Submodule.span_le.2 (fun t ht ↦ ?_) hwT⟩
-  rw [SetLike.mem_coe, ← hgξ t ht]
-  exact Coinvariants.sub_mem_ker
-    (⟨g t, (Multiplicative.mem_toSubgroup _ _).2 (hTL₂ ⟨t, ht, rfl⟩)⟩ :
-      AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)) (ξ t)
+  obtain ⟨s, hs, h⟩ := Coinvariants.exists_finite_forall_mem_ker_comp hw
+  obtain ⟨L₂, hL₂, hsL₂⟩ := hrefl.exists_subset_characterAnnihilator_of_isCompact
+    (hs.image Multiplicative.toAdd).isCompact
+  exact ⟨L₂, hL₂, h _ fun y hy ↦
+    ⟨⟨y, (Multiplicative.mem_toSubgroup _ _).2 (hsL₂ ⟨y, hy, rfl⟩)⟩, rfl⟩⟩
 
 variable [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y]
 
