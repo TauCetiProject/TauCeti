@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsionless
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Divisibility
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Rank
 import TauCeti.NumberTheory.Padics.PadicInt.LiftBaseChange
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Homomorphism groups of abelian varieties are free of finite rank
@@ -46,6 +47,8 @@ Tate modules. The classical value `2 dim A` of the rank of `T_ℓ A` turns this 
 * `AbelianVariety.End.instModuleFinite`: so is `End A`.
 * `AbelianVariety.finrank_hom_le_finrank_tateModule_mul`: the rank of `Hom(A, B)` is at most
   `rank T_ℓ A * rank T_ℓ B`.
+* `AbelianVariety.finrank_hom_piObj`: the rank of `Hom(A, ∏ S_j)` is the sum of the ranks of the
+  `Hom(A, S_j)`.
 * `AbelianVariety.injective_liftBaseChange_tateMap` and
   `AbelianVariety.isTorsionFree_quotient_range_liftBaseChange_tateMap`: `ℤ_ℓ ⊗ Hom(A, B)` embeds
   into `Hom_{ℤ_ℓ}(T_ℓ A, T_ℓ B)`, with torsion-free cokernel.
@@ -63,7 +66,7 @@ Mathlib's `Module.free_of_finite_type_torsion_free'`, so there is no separate de
 
 public section
 
-open CategoryTheory AlgebraicGeometry TensorProduct
+open CategoryTheory AlgebraicGeometry Limits TensorProduct
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -121,6 +124,19 @@ instance instModuleFinite : Module.Finite ℤ (End A) :=
   .of_surjective (compEnd A A (.ofMul (𝟙 A))) fun x ↦ ⟨.ofMul x.toHom, by ext; simp⟩
 
 end End
+
+/-- The rank of the group of homomorphisms into a finite product is the sum of the ranks. -/
+theorem finrank_hom_piObj (A : AbelianVariety K) {J : Type*} [Fintype J]
+    (S : J → AbelianVariety K) :
+    Module.finrank ℤ (Additive (A ⟶ ∏ᶜ S)) =
+      ∑ j, Module.finrank ℤ (Additive (A ⟶ S j)) := by
+  let e : Additive (A ⟶ ∏ᶜ S) ≃+ ∀ j, Additive (A ⟶ S j) :=
+    { toFun f j := .ofMul (f.toMul ≫ Pi.π S j)
+      invFun g := .ofMul (Pi.lift fun j ↦ (g j).toMul)
+      left_inv f := Additive.toMul.injective (Pi.hom_ext _ _ fun j ↦ by simp)
+      right_inv g := funext fun j ↦ Additive.toMul.injective (by simp)
+      map_add' f g := funext fun j ↦ Additive.toMul.injective (by simp) }
+  rw [e.toIntLinearEquiv.finrank_eq, Module.finrank_pi_fintype]
 
 /-- For a prime `ℓ` nonzero in the ground field, the map
 `ℤ_ℓ ⊗ Hom(A, B) → Hom_{ℤ_ℓ}(T_ℓ A, T_ℓ B)` given by the action on Tate modules is injective. -/

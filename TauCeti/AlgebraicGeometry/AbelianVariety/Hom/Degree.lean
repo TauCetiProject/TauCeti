@@ -182,12 +182,13 @@ private theorem isPullback_toOverHom_lift_fst_comp_snd {A A' : AbelianVariety K}
         eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]) (by simp) (by simp)
 
 /-- The product of an isogeny `f` with an abelian variety has the degree of `f`. -/
-private theorem deg_lift_fst_comp_snd {A A' : AbelianVariety K} {f : A ⟶ A'} (hf : IsIsogeny f)
-    (B : AbelianVariety K) : deg (prod.lift (prod.fst A B ≫ f) (prod.snd A B)) = deg f := by
-  have hf' : IsIsogeny (prod.lift (prod.fst A B ≫ f) (prod.snd A B)) := by
-    have h := hf.tensorHom (isIsogeny_id B)
-    rw [cartesianMonoidalCategory_tensorHom, Category.comp_id] at h
-    exact h
+private theorem deg_whiskerRight {A A' : AbelianVariety K} {f : A ⟶ A'} (hf : IsIsogeny f)
+    (B : AbelianVariety K) : deg (f ▷ B) = deg f := by
+  have hf' : IsIsogeny (f ▷ B) := by
+    rw [← MonoidalCategory.tensorHom_id]
+    exact hf.tensorHom (isIsogeny_id B)
+  rw [← MonoidalCategory.tensorHom_id, cartesianMonoidalCategory_tensorHom,
+    Category.comp_id] at hf' ⊢
   have := hf.isFinite
   have := hf.flat
   have h : IsPullback (Hom.toSchemeHom (prod.fst A B)) (Hom.toSchemeHom (prod.lift
@@ -202,22 +203,13 @@ hypothesis on `f` and `g`, both sides are zero unless both are isogenies. -/
 theorem deg_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
     deg (f ⊗ₘ g) = deg f * deg g := by
   by_cases h : IsIsogeny f ∧ IsIsogeny g
-  · let σ (X Y : AbelianVariety K) : prod X Y ⟶ prod Y X := prod.lift (prod.snd X Y) (prod.fst X Y)
-    have hσ (X Y : AbelianVariety K) : σ X Y ≫ σ Y X = 𝟙 _ := by
-      apply prod.hom_ext <;> simp [σ]
-    have (X Y : AbelianVariety K) : IsIso (σ X Y) := ⟨σ Y X, hσ X Y, hσ Y X⟩
-    have hfac : prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g) =
-        prod.lift (prod.fst A B ≫ f) (prod.snd A B) ≫ σ A' B ≫
-          prod.lift (prod.fst B A' ≫ g) (prod.snd B A') ≫ σ B' A' := by
-      apply prod.hom_ext <;> simp [σ]
+  · have hfac : f ⊗ₘ g = f ▷ B ≫ (β_ A' B).hom ≫ g ▷ A' ≫ (β_ B' A').hom := by
+      simp [MonoidalCategory.tensorHom_def]
     have hdim : B.dim = B'.dim := h.2.dim_eq
     have hdim' : A.dim = A'.dim := h.1.dim_eq
-    have hdeg : deg (prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g)) = deg f * deg g := by
-      rw [hfac, deg_comp _ _ (by simp [hdim']), deg_comp _ _ (by simp [add_comm]),
-        deg_comp _ _ (by simp [hdim]), deg_lift_fst_comp_snd h.1, deg_lift_fst_comp_snd h.2,
-        deg_eq_one_of_isIso (σ A' B), deg_eq_one_of_isIso (σ B' A'), one_mul, mul_one]
-    rw [cartesianMonoidalCategory_tensorHom]
-    exact hdeg
+    rw [hfac, deg_comp _ _ (by simp [hdim']), deg_comp _ _ (by simp [add_comm]),
+      deg_comp _ _ (by simp [hdim]), deg_whiskerRight h.1, deg_whiskerRight h.2,
+      deg_eq_one_of_isIso (β_ A' B).hom, deg_eq_one_of_isIso (β_ B' A').hom, one_mul, mul_one]
   · rw [(deg_eq_zero_iff (f ⊗ₘ g)).mpr fun h' ↦ h (isIsogeny_tensorHom_iff.mp h')]
     rcases not_and_or.mp h with hf | hg
     · rw [(deg_eq_zero_iff f).mpr hf, zero_mul]

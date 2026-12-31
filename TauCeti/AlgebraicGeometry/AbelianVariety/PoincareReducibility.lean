@@ -297,7 +297,7 @@ theorem exists_isClosedImmersion_isIsogeny_prod (i : B ⟶ A)
 /-- The case of an algebraically closed field of `exists_comp_eq_mulBy_of_surjective`. -/
 private theorem exists_comp_eq_mulBy_of_surjective_of_isAlgClosed [IsAlgClosed K] (f : A ⟶ B)
     [Surjective (Hom.toSchemeHom f)] : ∃ (s : B ⟶ A) (n : ℤ), n ≠ 0 ∧ s ≫ f = mulBy B n := by
-  induction hd : Module.finrank K A.TangentSpace using Nat.strong_induction_on generalizing A with
+  induction hd : A.dim using WellFoundedLT.induction generalizing A with
   | _ d ih =>
   by_cases hfin : IsFinite (Hom.toSchemeHom f)
   · -- A finite `f` is an isogeny.
@@ -307,11 +307,6 @@ private theorem exists_comp_eq_mulBy_of_surjective_of_isAlgClosed [IsAlgClosed K
   · -- Otherwise `f` vanishes on some `C ≠ 0`, and is still surjective on a complement `D` of `C`.
     obtain ⟨C, j, hj, hC, hjf⟩ := exists_isClosedImmersion_comp_eq_one_of_not_isFinite f hfin
     obtain ⟨D, k, -, hφ⟩ := exists_isClosedImmersion_isIsogeny_prod j inferInstance
-    have hdim := hφ.dim_eq
-    rw [dim_prod, ← finrank_tangentSpace_eq_dim C, ← finrank_tangentSpace_eq_dim D,
-      ← finrank_tangentSpace_eq_dim A] at hdim
-    rw [← finrank_tangentSpace_eq_dim C] at hC
-    norm_cast at hdim hC
     have h : ((prod.fst C D ≫ j) * (prod.snd C D ≫ k)) ≫ f = prod.snd C D ≫ k ≫ f := by
       rw [Hom.mul_comp, Category.assoc, Category.assoc, hjf, Hom.comp_one, _root_.one_mul]
     have : Surjective (Hom.toSchemeHom (k ≫ f)) := by
@@ -321,7 +316,8 @@ private theorem exists_comp_eq_mulBy_of_surjective_of_isAlgClosed [IsAlgClosed K
         infer_instance
       rw [h, Hom.toSchemeHom_comp] at hs
       exact .of_comp (Hom.toSchemeHom (prod.snd C D)) _
-    obtain ⟨s, n, hn, hs⟩ := ih _ (by lia) (k ≫ f) rfl
+    obtain ⟨s, n, hn, hs⟩ := ih _ ((dim_lt_dim_prod_right hC D).trans_eq (hφ.dim_eq.trans hd))
+      (k ≫ f) rfl
     exact ⟨s ≫ k, n, hn, by rw [Category.assoc, hs]⟩
 
 /-- A surjective homomorphism `f : A ⟶ B` of abelian varieties over a field has a section up to

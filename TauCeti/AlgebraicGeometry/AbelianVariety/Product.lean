@@ -132,6 +132,20 @@ lemma dim_prod (A B : AbelianVariety K) : (prod A B).dim = A.dim + B.dim := by
     (n := Module.finrank K A.TangentSpace + Module.finrank K B.TangentSpace)]
   norm_cast
 
+/-- If `B` has nonzero dimension, then `A` has smaller dimension than `A × B`. -/
+lemma dim_lt_dim_prod_left (A : AbelianVariety K) {B : AbelianVariety K} (hB : B.dim ≠ 0) :
+    A.dim < (prod A B).dim := by
+  rw [dim_prod, ← finrank_tangentSpace_eq_dim A, ← finrank_tangentSpace_eq_dim B]
+  rw [← finrank_tangentSpace_eq_dim B] at hB
+  norm_cast at hB ⊢
+  lia
+
+/-- If `A` has nonzero dimension, then `B` has smaller dimension than `A × B`. -/
+lemma dim_lt_dim_prod_right {A : AbelianVariety K} (hA : A.dim ≠ 0) (B : AbelianVariety K) :
+    B.dim < (prod A B).dim := by
+  rw [dim_prod, add_comm, ← dim_prod]
+  exact dim_lt_dim_prod_left B hA
+
 /-- The tangent space of a product has the sum of the dimensions of the factors. -/
 @[simp]
 lemma finrank_tangentSpace_prod (A B : AbelianVariety K) :

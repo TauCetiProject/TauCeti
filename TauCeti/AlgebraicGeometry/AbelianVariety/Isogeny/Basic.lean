@@ -185,6 +185,7 @@ private theorem isIsogeny_of_tensorHom {A B A' B' : AbelianVariety K} {f : A ⟶
 
 /-- A tensor product (that is, a product) of two homomorphisms is an isogeny exactly when both of
 them are. -/
+@[simp high]
 theorem isIsogeny_tensorHom_iff {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B ⟶ B'} :
     IsIsogeny (f ⊗ₘ g) ↔ IsIsogeny f ∧ IsIsogeny g := by
   refine ⟨fun h ↦ ⟨isIsogeny_of_tensorHom h, ?_⟩, fun h ↦ h.1.tensorHom h.2⟩

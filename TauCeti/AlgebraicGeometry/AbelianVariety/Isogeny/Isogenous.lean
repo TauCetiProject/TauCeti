@@ -95,6 +95,28 @@ theorem isIsogenous_comm : IsIsogenous A B ↔ IsIsogenous B A :=
 theorem equivalence_isIsogenous : Equivalence (IsIsogenous (K := K)) :=
   ⟨.refl, .symm, .trans⟩
 
+/-- A finite product of isogenies is an isogeny. -/
+theorem IsIsogeny.piMap {J : Type*} [Finite J] {F G : J → AbelianVariety K}
+    {φ : ∀ j, F j ⟶ G j} (hφ : ∀ j, IsIsogeny (φ j)) : IsIsogeny (Limits.Pi.map φ) := by
+  have := Fintype.ofFinite J
+  -- The `φ j` have quasi-inverses `ψ j` with the same multiplier `n`, the product of the degrees.
+  let n : ℕ := ∏ j, deg (φ j)
+  have hn : n ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ ↦ (deg_pos (hφ j)).ne'
+  have hψ (j : J) : ∃ ψ : G j ⟶ F j, φ j ≫ ψ = mulBy (F j) n := by
+    obtain ⟨g, hg, -⟩ := (hφ j).exists_comp_eq_mulBy_deg
+    obtain ⟨c, hc⟩ : deg (φ j) ∣ n := Finset.dvd_prod_of_mem _ (Finset.mem_univ j)
+    refine ⟨g ^ (c : ℤ), ?_⟩
+    rw [Hom.comp_zpow, hg, mulBy_eq_zpow, mulBy_eq_zpow, ← zpow_mul, hc, Nat.cast_mul]
+  choose ψ hψ using hψ
+  have hcomp : Limits.Pi.map φ ≫ Limits.Pi.map ψ = mulBy (∏ᶜ F) n := by
+    refine Pi.hom_ext _ _ fun j ↦ ?_
+    rw [Category.assoc, Limits.Pi.map_π, Limits.Pi.map_π_assoc, hψ, mulBy_comp]
+  have hdim : (∏ᶜ F).dim = (∏ᶜ G).dim := by
+    rw [dim_piObj, dim_piObj]
+    exact Finset.sum_congr rfl fun j _ ↦ (hφ j).dim_eq
+  exact ((isIsogeny_comp_iff _ _ hdim.ge).mp
+    (hcomp ▸ isIsogeny_mulBy _ (Int.natCast_ne_zero.mpr hn))).1
+
 namespace IsIsogenous
 
 /-- Isogenous abelian varieties have the same dimension. -/
@@ -124,25 +146,8 @@ theorem prod (h : IsIsogenous A B) (h' : IsIsogenous C D) :
 /-- Finite products of isogenous abelian varieties are isogenous. -/
 theorem piObj {J : Type*} [Finite J] {F G : J → AbelianVariety K}
     (h : ∀ j, IsIsogenous (F j) (G j)) : IsIsogenous (∏ᶜ F) (∏ᶜ G) := by
-  have := Fintype.ofFinite J
   choose φ hφ using h
-  -- The `φ j` have quasi-inverses `ψ j` with the same multiplier `n`, the product of the degrees.
-  let n : ℕ := ∏ j, deg (φ j)
-  have hn : n ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ ↦ (deg_pos (hφ j)).ne'
-  have hψ (j : J) : ∃ ψ : G j ⟶ F j, φ j ≫ ψ = mulBy (F j) n := by
-    obtain ⟨g, hg, -⟩ := (hφ j).exists_comp_eq_mulBy_deg
-    obtain ⟨c, hc⟩ : deg (φ j) ∣ n := Finset.dvd_prod_of_mem _ (Finset.mem_univ j)
-    refine ⟨g ^ (c : ℤ), ?_⟩
-    rw [Hom.comp_zpow, hg, mulBy_eq_zpow, mulBy_eq_zpow, ← zpow_mul, hc, Nat.cast_mul]
-  choose ψ hψ using hψ
-  have hcomp : Limits.Pi.map φ ≫ Limits.Pi.map ψ = mulBy (∏ᶜ F) n := by
-    refine Pi.hom_ext _ _ fun j ↦ ?_
-    rw [Category.assoc, Limits.Pi.map_π, Limits.Pi.map_π_assoc, hψ, mulBy_comp]
-  have hdim : (∏ᶜ F).dim = (∏ᶜ G).dim := by
-    rw [dim_piObj, dim_piObj]
-    exact Finset.sum_congr rfl fun j _ ↦ (hφ j).dim_eq
-  exact ((isIsogeny_comp_iff _ _ hdim.ge).mp
-    (hcomp ▸ isIsogeny_mulBy _ (Int.natCast_ne_zero.mpr hn))).1.isIsogenous
+  exact (IsIsogeny.piMap hφ).isIsogenous
 
 /-- An abelian variety `A` isogenous to `B` is an isogeny factor of `B`. -/
 theorem isIsogenyFactor (h : IsIsogenous A B) : IsIsogenyFactor A B :=

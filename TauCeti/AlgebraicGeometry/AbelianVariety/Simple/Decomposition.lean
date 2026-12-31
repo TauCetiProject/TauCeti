@@ -13,10 +13,10 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Complement
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Hom
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.AbelianVariety.PoincareReducibility
 import Mathlib.CategoryTheory.Limits.Shapes.CombinedProducts
-import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # The decomposition of an abelian variety into simple factors
@@ -98,58 +98,7 @@ private theorem eq_one_of_forall_eq_one (h : ∀ f : A ⟶ B, f = 1) (g : B ⟶ 
 theorem forall_eq_one_comm : (∀ f : A ⟶ B, f = 1) ↔ ∀ g : B ⟶ A, g = 1 :=
   ⟨eq_one_of_forall_eq_one, eq_one_of_forall_eq_one⟩
 
-/-! ### Ranks of homomorphism groups -/
-
-/-- Composition with an isogeny `B ⟶ B'` does not decrease the rank of `Hom(A, B)`. -/
-private theorem finrank_hom_le_of_isIsogeny (A : AbelianVariety K) {B B' : AbelianVariety K}
-    {f : B ⟶ B'} (hf : IsIsogeny f) :
-    Module.finrank ℤ (Additive (A ⟶ B)) ≤ Module.finrank ℤ (Additive (A ⟶ B')) := by
-  obtain ⟨g, hg, -⟩ := hf.exists_comp_eq_mulBy_deg
-  refine LinearMap.finrank_le_finrank_of_injective
-    (f := (MonoidHom.toAdditive (Hom.rightComp A f)).toIntLinearMap) fun x y hxy ↦ ?_
-  have h : x.toMul ≫ f = y.toMul ≫ f := by simpa using hxy
-  have h' := congrArg (· ≫ g) h
-  simp only [Category.assoc, hg, mulBy_eq_zpow, Hom.comp_zpow, Category.comp_id] at h'
-  exact Additive.toMul.injective
-    (_root_.zpow_left_injective (Int.natCast_ne_zero.mpr (deg_pos hf).ne') h')
-
-/-- Composition with an isogeny `A' ⟶ A` does not decrease the rank of `Hom(A, B)`. -/
-private theorem finrank_hom_le_of_isIsogeny' (B : AbelianVariety K) {A A' : AbelianVariety K}
-    {f : A' ⟶ A} (hf : IsIsogeny f) :
-    Module.finrank ℤ (Additive (A ⟶ B)) ≤ Module.finrank ℤ (Additive (A' ⟶ B)) := by
-  obtain ⟨g, -, hg⟩ := hf.exists_comp_eq_mulBy_deg
-  refine LinearMap.finrank_le_finrank_of_injective
-    (f := (MonoidHom.toAdditive (Hom.leftComp B f)).toIntLinearMap) fun x y hxy ↦ ?_
-  have h : f ≫ x.toMul = f ≫ y.toMul := by simpa using hxy
-  have h' := congrArg (g ≫ ·) h
-  rw [reassoc_of% hg, reassoc_of% hg, mulBy_comp, mulBy_comp] at h'
-  simp only [mulBy_eq_zpow, Hom.comp_zpow, Category.comp_id] at h'
-  exact Additive.toMul.injective
-    (_root_.zpow_left_injective (Int.natCast_ne_zero.mpr (deg_pos hf).ne') h')
-
-/-- The rank of `Hom(A, B)` depends only on the isogeny classes of `A` and `B`. -/
-theorem IsIsogenous.finrank_hom_eq {A' B' : AbelianVariety K} (hA : IsIsogenous A A')
-    (hB : IsIsogenous B B') :
-    Module.finrank ℤ (Additive (A ⟶ B)) = Module.finrank ℤ (Additive (A' ⟶ B')) := by
-  obtain ⟨_, hf⟩ := isIsogenous_def.mp hA
-  obtain ⟨_, hf'⟩ := isIsogenous_def.mp hA.symm
-  obtain ⟨_, hg⟩ := isIsogenous_def.mp hB
-  obtain ⟨_, hg'⟩ := isIsogenous_def.mp hB.symm
-  exact ((finrank_hom_le_of_isIsogeny A hg).trans (finrank_hom_le_of_isIsogeny' B' hf')).antisymm
-    ((finrank_hom_le_of_isIsogeny A' hg').trans (finrank_hom_le_of_isIsogeny' B hf))
-
-/-- The rank of the group of homomorphisms into a finite product is the sum of the ranks. -/
-theorem finrank_hom_piObj (A : AbelianVariety K) {J : Type*} [Fintype J]
-    (S : J → AbelianVariety K) :
-    Module.finrank ℤ (Additive (A ⟶ ∏ᶜ S)) =
-      ∑ j, Module.finrank ℤ (Additive (A ⟶ S j)) := by
-  let e : Additive (A ⟶ ∏ᶜ S) ≃+ ∀ j, Additive (A ⟶ S j) :=
-    { toFun f j := .ofMul (f.toMul ≫ Pi.π S j)
-      invFun g := .ofMul (Pi.lift fun j ↦ (g j).toMul)
-      left_inv f := Additive.toMul.injective (Pi.hom_ext _ _ fun j ↦ by simp)
-      right_inv g := funext fun j ↦ Additive.toMul.injective (by simp)
-      map_add' f g := funext fun j ↦ Additive.toMul.injective (by simp) }
-  rw [e.toIntLinearEquiv.finrank_eq, Module.finrank_pi_fintype]
+/-! ### Multiplicities as ranks -/
 
 /-- The endomorphism ring of a simple abelian variety has positive rank. -/
 private theorem IsSimple.finrank_hom_self_pos (hB : IsSimple B) :
@@ -208,7 +157,7 @@ private noncomputable def piObjSumIso {I J : Type} [Finite I] [Finite J]
 private theorem exists_finite_isIsogenous_piObj (A : AbelianVariety K) :
     ∃ (J : Type) (_ : Finite J) (S : J → AbelianVariety K),
       (∀ j, IsSimple (S j)) ∧ IsIsogenous A (∏ᶜ S) := by
-  induction hd : Module.finrank K A.TangentSpace using Nat.strong_induction_on generalizing A with
+  induction hd : A.dim using WellFoundedLT.induction generalizing A with
   | _ d ih =>
   by_cases hA : A.dim = 0
   · -- Both `A` and the empty product are zero-dimensional.
@@ -219,13 +168,9 @@ private theorem exists_finite_isIsogenous_piObj (A : AbelianVariety K) :
   · exact ⟨Unit, inferInstance, fun _ ↦ A, fun _ ↦ hs,
       isIsogenous_of_iso (productUniqueIso fun _ : Unit ↦ A).symm⟩
   obtain ⟨B, C, hB, hC, h⟩ := exists_isIsogenous_prod_of_not_isSimple hA hs
-  have hdim := h.dim_eq
-  rw [dim_prod, ← finrank_tangentSpace_eq_dim B, ← finrank_tangentSpace_eq_dim C,
-    ← finrank_tangentSpace_eq_dim A] at hdim
-  rw [← finrank_tangentSpace_eq_dim] at hB hC
-  norm_cast at hdim hB hC
-  obtain ⟨I, _, S, hS, hBS⟩ := ih _ (by lia) B rfl
-  obtain ⟨J, _, T, hT, hCT⟩ := ih _ (by lia) C rfl
+  have hdim : (B.prod C).dim = d := h.dim_eq.trans hd
+  obtain ⟨I, _, S, hS, hBS⟩ := ih _ ((dim_lt_dim_prod_left B hC).trans_eq hdim) B rfl
+  obtain ⟨J, _, T, hT, hCT⟩ := ih _ ((dim_lt_dim_prod_right hB C).trans_eq hdim) C rfl
   exact ⟨I ⊕ J, inferInstance, Sum.elim S T, Sum.rec hS hT,
     (h.symm.trans (hBS.prod hCT)).trans (isIsogenous_of_iso (piObjSumIso S T))⟩
 
@@ -394,9 +339,9 @@ theorem surjective_toSchemeHom_of_forall_eq_one {S T : AbelianVariety K} (hST : 
         hTS (t ≫ _), Hom.comp_one, mul_one]
     · rw [prod.lift_snd, Category.assoc, Hom.mul_comp, Category.assoc, Category.assoc, ht,
         hST (s ≫ _), Hom.comp_one, one_mul]
-  have hiso : IsIsogeny (((prod.fst S T ≫ s) * (prod.snd S T ≫ t)) ≫ i) :=
-    hcomp ▸ cartesianMonoidalCategory_tensorHom (mulBy S m) (mulBy T n) ▸
-      (isIsogeny_mulBy S hm).tensorHom (isIsogeny_mulBy T hn)
+  have hiso : IsIsogeny (((prod.fst S T ≫ s) * (prod.snd S T ≫ t)) ≫ i) := by
+    rw [hcomp, ← cartesianMonoidalCategory_tensorHom]
+    exact (isIsogeny_mulBy S hm).tensorHom (isIsogeny_mulBy T hn)
   have := hiso.surjective
   rw [Hom.toSchemeHom_comp] at this
   exact Surjective.of_comp (Hom.toSchemeHom ((prod.fst S T ≫ s) * (prod.snd S T ≫ t))) _
