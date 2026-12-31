@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.Hom
 
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.ModuleValued
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
@@ -161,7 +159,7 @@ theorem homExtDeriv_involute (c : ModuleConnection d M) (c' : ModuleConnection d
         c.homExtDeriv c' hD φ) := by
   ext m
   simp only [homExtDeriv_apply, LinearMap.comp_apply, LinearMap.neg_apply, extDeriv_involute,
-    map_sub, LinearMap.lTensor_extendMulRight, ExteriorAlgebra.involute_lTensor_ι_lTensor, map_neg]
+    map_sub, AlgHom.lTensor_extendMulRight, ExteriorAlgebra.involute_lTensor_ι_lTensor, map_neg]
   abel
 
 /-- **The Leibniz rule for the wedge product of forms with values in homomorphisms**: for `ψ` with
@@ -178,7 +176,7 @@ theorem homExtDeriv_extendMulRight_comp (c : ModuleConnection d M) (c' : ModuleC
       extendMulRight ψ ∘ₗ φ =
         extendMulRight ((involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor P ∘ₗ ψ) ∘ₗ
           (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor N ∘ₗ φ :=
-    LinearMap.ext fun m ↦ LinearMap.lTensor_extendMulRight _ ψ (φ m)
+    LinearMap.ext fun m ↦ AlgHom.lTensor_extendMulRight _ ψ (φ m)
   ext m
   simp only [homExtDeriv_apply, h, LinearMap.extendMulRight_extendMulRight_comp,
     LinearMap.comp_apply, extDeriv_extendMulRight c' c'', LinearMap.add_apply, map_sub]
@@ -196,7 +194,7 @@ theorem homExtDeriv_apply_mem_range (c : ModuleConnection d M) (c' : ModuleConne
     LinearMap.ext fun m ↦ ExteriorAlgebra.involute_lTensor_of_mem_range (hφ m)
   rw [homExtDeriv_apply, h, map_smul, LinearMap.smul_apply]
   exact sub_mem (c'.extDeriv_mem_range_lTensor_exteriorPower hD (hφ m)) (Submodule.smul_mem _ _
-    (ExteriorAlgebra.extendMulRight_mem_range hφ (ExteriorAlgebra.lTensor_ι_mem_range (c m))))
+    (ExteriorAlgebra.extendMulRight_mem_range hφ (lTensor_ι_mem_range (c m))))
 
 /-- In degree zero, the exterior covariant derivative of `f : M → N` is the one-form
 `m ↦ ∇' (f m) - (f ⊗ 1) (∇m)` with values in `Hom(M, N)`. -/
@@ -215,6 +213,7 @@ theorem homExtDeriv_flip_mk_one_comp_apply (c : ModuleConnection d M) (c' : Modu
     TensorProduct.mk_apply, extDeriv_tmul_one]
 
 /-- A linear map is closed for the exterior covariant derivative exactly when it is horizontal. -/
+@[simp]
 theorem homExtDeriv_flip_mk_one_comp_eq_zero_iff (c : ModuleConnection d M)
     (c' : ModuleConnection d N) (hD : d.IsExtDeriv D) (f : M →ₗ[A] N) :
     c.homExtDeriv c' hD ((TensorProduct.mk A N (ExteriorAlgebra A Ω)).flip 1 ∘ₗ f) = 0 ↔
@@ -315,11 +314,9 @@ theorem rTensorHomToHomRTensor_extDeriv_hom [Module.Projective A M] [Module.Fini
     ext m
     have hm := LinearMap.congr_fun h (c m)
     simp only [LinearMap.comp_apply] at hm
-    rw [homExtDeriv_apply, hm, extDeriv_tmul, map_add, LinearMap.add_apply,
-      rTensorHomToHomRTensor_apply_eq_rTensor, ← LinearMap.lTensor_rTensor_comm,
-      ← LinearMap.lTensor_rTensor_comm, ← rTensorHomToHomRTensor_apply_eq_rTensor,
+    simp only [homExtDeriv_apply, hm, extDeriv_tmul, map_add, LinearMap.add_apply, map_sub,
+      rTensorHomToHomRTensor_apply, rTensorHomToHomRTensor_lTensor_apply,
       rTensorHomToHomRTensor_hom]
-    simp only [rTensorHomToHomRTensor_apply, extDeriv_tmul, map_sub]
     abel
   | add x y hx hy => simp only [map_add, hx, hy]
 

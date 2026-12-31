@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Connection.CovariantExtDeriv
 public import TauCeti.RingTheory.Connection.Integrable.Basic
 
-import Mathlib.Algebra.Lie.OfAssociative
 import TauCeti.LinearAlgebra.ExteriorAlgebra.ModuleValued
 
 /-!
@@ -92,6 +91,7 @@ theorem extDeriv_extendMulRight_curvature (c : ModuleConnection d M) (hD : d.IsE
 /-- **The Bianchi identity for a finitely generated projective module**: the curvature, as an
 element of `End M ⊗ ⋀Ω`, is closed for the exterior derivative of the connection `c.hom c` on
 `End M`. -/
+@[simp]
 theorem extDeriv_hom_curvature [Module.Projective A M] [Module.Finite A M]
     (c : ModuleConnection d M) (hD : d.IsExtDeriv D) :
     (c.hom c).extDeriv hD

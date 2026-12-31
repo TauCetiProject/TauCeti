@@ -20,7 +20,8 @@ multiplication by `a` from `A` to `A ⊗[R] B`.
 
 For modules `M` and `N` and an algebra `A`, not necessarily commutative, a linear map
 `φ : M → N ⊗[R] A` extends uniquely to a map `M ⊗[R] A → N ⊗[R] A` that commutes with right
-multiplication by `A`, namely `m ⊗ₜ a ↦ φ m * a` (`LinearMap.extendMulRight`). For `A` an exterior
+multiplication by `A`, namely `m ⊗ₜ a ↦ φ m * a` (`LinearMap.extendMulRight`,
+`LinearMap.eq_extendMulRight_iff`). For `A` an exterior
 algebra this is the wedge product of forms with values in `Hom(M, N)` with forms with values in `M`.
 
 An `S`-algebra isomorphism `e : S ⊗[R] A ≃ₐ[S] B` turns the base change to `S` of left
@@ -74,8 +75,11 @@ def extendMulRight : (M →ₗ[R] N ⊗[R] A) →ₗ[R] M ⊗[R] A →ₗ[R] N �
 
 @[simp]
 theorem extendMulRight_tmul (φ : M →ₗ[R] N ⊗[R] A) (m : M) (a : A) :
-    extendMulRight φ (m ⊗ₜ a) = (mulRight R a).lTensor N (φ m) :=
-  (rfl)
+    extendMulRight φ (m ⊗ₜ a) = (mulRight R a).lTensor N (φ m) := by
+  have h : (LinearMap.mul R A).flip a = mulRight R a := by
+    ext b
+    simp
+  simp [extendMulRight, h]
 
 /-- The map `extendMulRight φ` extends `φ` along `m ↦ m ⊗ₜ 1`. -/
 theorem extendMulRight_tmul_one (φ : M →ₗ[R] N ⊗[R] A) (m : M) :
@@ -90,6 +94,16 @@ theorem extendMulRight_lTensor_mulRight (φ : M →ₗ[R] N ⊗[R] A) (a : A) (x
   induction x using TensorProduct.inductionOn with
   | tmul m b => simp [mulRight_mul, lTensor_comp]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The map `extendMulRight φ` is the only linear map that extends `φ` along `m ↦ m ⊗ₜ 1` and
+commutes with right multiplication by elements of `A`. -/
+theorem eq_extendMulRight_iff {φ : M →ₗ[R] N ⊗[R] A} {F : M ⊗[R] A →ₗ[R] N ⊗[R] A} :
+    F = extendMulRight φ ↔ (∀ m, F (m ⊗ₜ 1) = φ m) ∧
+      ∀ a x, F ((mulRight R a).lTensor M x) = (mulRight R a).lTensor N (F x) := by
+  refine ⟨?_, fun ⟨h₁, h⟩ ↦ TensorProduct.ext' fun m a ↦ ?_⟩
+  · rintro rfl
+    simp
+  · simpa [h₁] using h a (m ⊗ₜ 1)
 
 /-- Extending by right multiplication respects composition. -/
 theorem extendMulRight_extendMulRight_comp (ψ : N →ₗ[R] P ⊗[R] A) (φ : M →ₗ[R] N ⊗[R] A) :
@@ -113,22 +127,30 @@ theorem extendMulRight_flip_mk_one_comp (f : M →ₗ[R] N) :
   ext m a : 3
   simp
 
-/-- An algebra homomorphism `g : A → B` carries the extension of `φ` to the extension of
-`(id ⊗ g) ∘ φ`. -/
-theorem lTensor_extendMulRight (g : A →ₐ[R] B) (φ : M →ₗ[R] N ⊗[R] A) (x : M ⊗[R] A) :
-    g.toLinearMap.lTensor N (extendMulRight φ x) =
-      extendMulRight (g.toLinearMap.lTensor N ∘ₗ φ) (g.toLinearMap.lTensor M x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul m a =>
-    have h : g.toLinearMap ∘ₗ mulRight R a = mulRight R (g a) ∘ₗ g.toLinearMap := by
-      ext b
-      simp
-    simp [← lTensor_comp_apply, h]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
 end ExtendMulRight
 
 end LinearMap
+
+namespace AlgHom
+
+variable {R A B M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- An algebra homomorphism `g : A → B` carries the extension of `φ` to the extension of
+`(id ⊗ g) ∘ φ`. -/
+theorem lTensor_extendMulRight (g : A →ₐ[R] B) (φ : M →ₗ[R] N ⊗[R] A) (x : M ⊗[R] A) :
+    g.toLinearMap.lTensor N (LinearMap.extendMulRight φ x) =
+      LinearMap.extendMulRight (g.toLinearMap.lTensor N ∘ₗ φ) (g.toLinearMap.lTensor M x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m a =>
+    have h : g.toLinearMap ∘ₗ LinearMap.mulRight R a =
+        LinearMap.mulRight R (g a) ∘ₗ g.toLinearMap := by
+      ext b
+      simp
+    simp [← LinearMap.lTensor_comp_apply, h]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end AlgHom
 
 namespace AlgEquiv
 

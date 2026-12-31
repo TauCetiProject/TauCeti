@@ -260,7 +260,7 @@ theorem extDeriv_involute (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
       simpa using ExteriorAlgebra.map_involute_of_map_mem_exteriorPower D 1
         hD.map_mem_exteriorPower ξ
     -- The grade involution is multiplicative and is `-1` on the one-form `∇m`.
-    have hm := LinearMap.lTensor_extendMulRight (involute (Q := (0 : QuadraticForm A Ω)))
+    have hm := AlgHom.lTensor_extendMulRight (involute (Q := (0 : QuadraticForm A Ω)))
       ((ExteriorAlgebra.ι A).lTensor M) (c m ⊗ₜ ξ)
     simp only [LinearMap.extendMulRight_tmul, LinearMap.comp_apply, LinearMap.lTensor_tmul,
       ExteriorAlgebra.involute_lTensor_ι_lTensor, map_neg, AlgHom.toLinearMap_apply] at hm
@@ -374,7 +374,7 @@ theorem curvature_mem_range_lTensor_exteriorPower (c : ModuleConnection d M) (hD
     (m : M) : c.curvature hD m ∈ LinearMap.range ((⋀[A]^2 Ω).subtype.lTensor M) := by
   rw [curvature_apply]
   exact extDeriv_mem_range_lTensor_exteriorPower c hD (n := 1)
-    (ExteriorAlgebra.lTensor_ι_mem_range (c m))
+    (lTensor_ι_mem_range (c m))
 
 /-- **The filtered de Rham complex**: if `F` is a descending filtration satisfying Griffiths
 transversality, the exterior derivative maps the forms `F (-n) ⊗ ⋀ⁿΩ` of degree `n` into the forms
