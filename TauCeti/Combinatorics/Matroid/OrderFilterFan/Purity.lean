@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Matroid.OrderFilterFan.Fan
 import TauCeti.Combinatorics.Matroid.Flat.Lattice
+import TauCeti.Data.Set.Card
 import Mathlib.Order.Interval.Set.Nat
 
 /-!
@@ -35,11 +36,6 @@ namespace IsReducedOrderFilterCompatible
 variable (h : M.IsReducedOrderFilterCompatible P I C)
 include h
 
-private theorem encard_lt_iff_ncard_lt_toNat {r : ℕ∞} (hr : r ≠ ⊤) :
-    I.encard < r ↔ I.ncard < r.toNat := by
-  have hI := encard_lt_top_iff.mp (h.encard_lt_eRank.trans_le le_top)
-  rw [← Nat.cast_lt (α := ℕ∞), ENat.natCast_toNat hr, hI.cast_ncard_eq]
-
 section Ranks
 
 variable [M.RankFinite]
@@ -47,9 +43,10 @@ variable [M.RankFinite]
 /-- The ranks in a reduced flag lie strictly between the element count and the full rank. -/
 theorem image_toNat_eRk_subset_Ioo :
     (fun F ↦ (M.eRk F).toNat) '' C ⊆ Ioo I.ncard M.eRank.toNat := by
+  have hI := encard_lt_top_iff.mp (h.encard_lt_eRank.trans_le le_top)
   rintro _ ⟨F, hF, rfl⟩
   constructor
-  · exact (h.encard_lt_iff_ncard_lt_toNat (M.isRkFinite_set F).eRk_lt_top.ne).mp
+  · exact (hI.encard_lt_iff_ncard_lt_toNat (M.isRkFinite_set F).eRk_lt_top.ne).mp
       (h.encard_lt_eRk F hF)
   · have hlt : (⟨F, h.isFlat F hF⟩ : M.Flat) < ⊤ := by
       rw [← SetLike.coe_ssubset_coe, Flat.coe_mk, Flat.coe_top]
@@ -63,7 +60,8 @@ theorem ncard_add_ncard_le :
     I.ncard + C.ncard ≤ M.eRank.toNat - 1 := by
   have hcard := ncard_le_ncard h.image_toNat_eRk_subset_Ioo (finite_Ioo ..)
   rw [(h.isChain.injOn_toNat_eRk h.isFlat).ncard_image, Set.ncard_Ioo_nat] at hcard
-  have hi := (h.encard_lt_iff_ncard_lt_toNat (M.eRank_ne_top_iff.mpr inferInstance)).mp
+  have hI := encard_lt_top_iff.mp (h.encard_lt_eRank.trans_le le_top)
+  have hi := (hI.encard_lt_iff_ncard_lt_toNat (M.eRank_ne_top_iff.mpr inferInstance)).mp
     h.encard_lt_eRank
   omega
 
@@ -148,16 +146,16 @@ theorem maximal_iff_image_toNat_eRk_eq_Ioo [M.RankFinite] (hP : M.IsOrderFilter 
   refine ⟨fun hmax ↦ h.image_toNat_eRk_subset_Ioo.antisymm ?_,
     fun heq ↦ h.maximal_of_ncard_add_ncard_eq (h.ncard_add_ncard_eq_iff.mpr heq)⟩
   intro k hk
+  have hI := encard_lt_top_iff.mp (h.encard_lt_eRank.trans_le le_top)
   have hlo : (M.eRk (Flat.closure M I)).toNat ≤ k := by
     rw [Flat.coe_closure, eRk_closure_eq]
-    exact (ENat.toNat_le_toNat (M.eRk_le_encard I)
-      (h.encard_lt_eRank.trans_le le_top).ne).trans hk.1.le
+    exact (ENat.toNat_le_toNat (M.eRk_le_encard I) hI.encard_lt_top.ne).trans hk.1.le
   obtain ⟨F, hF, hFE, hcl, hr, hc⟩ := h.isChain.exists_isFlat_toNat_eRk_eq h.isFlat
     (Flat.closure M I) (fun G hG ↦ Flat.closure_le_of_subset (F := ⟨G, h.isFlat G hG⟩)
       (h.subset_of_mem G hG)) ⟨hlo, hk.2⟩
   rw [Flat.coe_closure] at hcl
   have hIF := (M.subset_closure I h.subset_ground).trans hcl
-  have hlt := (h.encard_lt_iff_ncard_lt_toNat (M.isRkFinite_set F).eRk_lt_top.ne).mpr
+  have hlt := (hI.encard_lt_iff_ncard_lt_toNat (M.isRkFinite_set F).eRk_lt_top.ne).mpr
     (hk.1.trans_eq hr.symm)
   by_cases hFP : F ∈ P
   · have h' := h.insert_flat hP hFP hIF hlt hc
