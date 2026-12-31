@@ -223,7 +223,8 @@ theorem exists_mapValue_ofId_mul_eq [IsDomain R] [IsDiscreteValuationRing R] [He
   have : FaithfulSMul R L := .trans R H L
   have hRL : Function.Injective (algebraMap R L) := FaithfulSMul.algebraMap_injective R L
   let : Algebra K L := (IsFractionRing.lift hRL).toAlgebra
-  have : IsScalarTower R K L := .of_algebraMap_eq fun r ↦ (IsFractionRing.lift_algebraMap hRL r).symm
+  have : IsScalarTower R K L :=
+    .of_algebraMap_eq fun r ↦ (IsFractionRing.lift_algebraMap hRL r).symm
   obtain ⟨V, _, _, _, x, hx, hxu⟩ := IsLocalRing.exists_valuationSubring_algHom_isUnit_iff (R := R)
     (((RingHom.injective_iff_ker_eq_bot _).mp (FaithfulSMul.algebraMap_injective H L)).trans_le
       bot_le)

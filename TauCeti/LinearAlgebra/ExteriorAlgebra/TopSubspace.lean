@@ -107,7 +107,8 @@ theorem nonempty_basis_topExteriorLine_baseChange (A : Type*) [CommRing A] [Alge
     Nonempty (Module.Basis Unit A
       ↥(((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank R W)) := by
   obtain ⟨ι, _, b, s, hW, hs⟩ := W.exists_basis_span_image_eq_of_free
-  rw [← hs, ← hW, b.baseChange_span_image, (b.baseChange A).map_ι_span_pow_eq_span_exteriorAlgebra s]
+  rw [← hs, ← hW, b.baseChange_span_image,
+    (b.baseChange A).map_ι_span_pow_eq_span_exteriorAlgebra s]
   let c := Module.Basis.span ((b.baseChange A).ExteriorAlgebra.linearIndependent.comp
     (fun _ : Unit ↦ s) (by intro x y _; exact Subsingleton.elim x y))
   have hr : Set.range (fun _ : Unit ↦ (b.baseChange A).ExteriorAlgebra s) =
@@ -125,7 +126,8 @@ theorem map_topExteriorLine_baseChange_eq_iff (A : Type*) [CommRing A] [Algebra 
       ((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank R W ↔
         (W.baseChange A).map f.toLinearMap = W.baseChange A := by
   obtain ⟨ι, _, b, s, hW, hs⟩ := W.exists_basis_span_image_eq_of_free
-  rw [← hs, ← hW, b.baseChange_span_image, (b.baseChange A).map_ι_span_pow_eq_span_exteriorAlgebra s]
+  rw [← hs, ← hW, b.baseChange_span_image,
+    (b.baseChange A).map_ι_span_pow_eq_span_exteriorAlgebra s]
   exact (b.baseChange A).map_span_exteriorAlgebra_eq_iff s f
 
 end Submodule

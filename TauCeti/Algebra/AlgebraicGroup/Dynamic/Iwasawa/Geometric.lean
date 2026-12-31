@@ -20,8 +20,8 @@ Let `R` be a noetherian domain with fraction field `K`, let `λ` be a cocharacte
 group `G` over `R` with a separating parabolic semi-invariant function `f`, and let `g ∈ G(K)`.
 Suppose that the coordinate ring of `G` is a domain; this is so if `G` has a generic point as below.
 Let `ϖ ∈ R` be an element that is not invertible on `G`, for example a uniformizer when the special
-fibre is nonempty. Then the function `x ↦ f(x g)` is `c F` for a constant `c ∈ Kˣ` and a function `F`
-on `G` that is not divisible by `ϖ`.
+fibre is nonempty. Then the function `x ↦ f(x g)` is `c F` for a constant `c ∈ Kˣ` and a function
+`F` on `G` that is not divisible by `ϖ`.
 
 Let `V` be a valuation ring over `R` with algebraically closed fraction field `L`, and let
 `x ∈ G(V)` be a generic point of `G` such that `F(x)` is a unit for all such `F`; in other words,
