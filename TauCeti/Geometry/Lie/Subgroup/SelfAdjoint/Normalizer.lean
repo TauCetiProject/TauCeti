@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ComponentCondition
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Bruhat
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
@@ -75,23 +76,6 @@ namespace Subgroup
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
   {G : Subgroup (GL m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)} {H₀ : Matrix m m ℝ}
-
-/-- `N_K(𝔞)` is the orthogonal part of `N_G(𝔞) = G ⊓ 𝔞.conjStabilizer`. -/
-theorem orthogonalNormalizer_eq_inf_conjStabilizer (G : Subgroup (GL m ℝ))
-    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
-    G.orthogonalNormalizer 𝔞 = G ⊓ unitarySubgroup (GL m ℝ) ⊓ 𝔞.conjStabilizer := by
-  ext k
-  simp only [mem_orthogonalNormalizer, mem_inf,
-    Submodule.mem_conjStabilizer_iff_forall_mul_mul_inv_mem, and_assoc]
-  refine and_congr_right fun _ ↦ and_congr_right fun hk ↦ ?_
-  simp only [TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hk]
-
-/-- `N_K(𝔞)` lies in `N_G(𝔞) = G ⊓ 𝔞.conjStabilizer`. -/
-theorem orthogonalNormalizer_le_inf_conjStabilizer (G : Subgroup (GL m ℝ))
-    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
-    G.orthogonalNormalizer 𝔞 ≤ G ⊓ 𝔞.conjStabilizer := by
-  rw [orthogonalNormalizer_eq_inf_conjStabilizer]
-  exact inf_le_inf_right _ inf_le_left
 
 namespace IsMaximalAbelianSymmetric
 
@@ -223,6 +207,22 @@ private theorem orthogonalCentralizer_subgroupOf_le_comap (H₀ : Matrix m m ℝ
   rw [mem_comap, mem_subgroupOf, coe_inclusion]
   exact orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ hk
 
+/-- Every `n ∈ N_G(𝔞)` is `k * exp H` with `k ∈ N_K(𝔞)` and `H ∈ 𝔞`, and then `n` and `k` have the
+same class modulo `P ∩ N_G(𝔞)`. -/
+private theorem exists_mk_inclusion_eq_mk (hstar : ∀ g ∈ G, star g ∈ G)
+    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
+      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) (H₀ : Matrix m m ℝ) (n : ↥(G ⊓ 𝔞.conjStabilizer)) :
+    ∃ k, ∃ hk : k ∈ G.orthogonalNormalizer 𝔞, ∃ H ∈ 𝔞, k * TauCeti.expUnit H = n ∧
+      (QuotientGroup.mk (inclusion (orthogonalNormalizer_le_inf_conjStabilizer G 𝔞) ⟨k, hk⟩) :
+        ↥(G ⊓ 𝔞.conjStabilizer) ⧸ (G.minimalParabolic 𝔞 H₀).subgroupOf (G ⊓ 𝔞.conjStabilizer)) =
+        QuotientGroup.mk n := by
+  obtain ⟨k, hk, H, hH, hkn⟩ := (h𝔞.exists_mul_expUnit_eq_iff_mem_conjStabilizer hstar hexp
+    (mem_inf.1 n.property).1).2 (mem_inf.1 n.property).2
+  refine ⟨k, hk, H, hH, hkn, ?_⟩
+  rw [QuotientGroup.eq, mem_subgroupOf, coe_mul, coe_inv, coe_inclusion, ← hkn,
+    inv_mul_cancel_left]
+  exact expUnit_mem_minimalParabolic hH
+
 omit h𝔞 in
 /-- The map `N_K(𝔞) / M → N_G(𝔞) / (P ∩ N_G(𝔞))` induced by the inclusion. -/
 private abbrev quotientMap
@@ -250,12 +250,8 @@ private theorem bijective_quotientMap (hstar : ∀ g ∈ G, star g ∈ G)
   · -- `n = k * exp H` with `k ∈ N_K(𝔞)`, and `exp H ∈ P`.
     induction w using QuotientGroup.induction_on with
     | H n =>
-      obtain ⟨k, hk, H, hH, hkn⟩ := (h𝔞.exists_mul_expUnit_eq_iff_mem_conjStabilizer hstar hexp
-        (mem_inf.1 n.property).1).2 (mem_inf.1 n.property).2
-      refine ⟨QuotientGroup.mk ⟨k, hk⟩, ?_⟩
-      rw [QuotientGroup.map_mk, QuotientGroup.eq, mem_subgroupOf, coe_mul, coe_inv, coe_inclusion,
-        ← hkn, inv_mul_cancel_left]
-      exact expUnit_mem_minimalParabolic hH
+      obtain ⟨k, hk, -, -, -, hmk⟩ := h𝔞.exists_mk_inclusion_eq_mk hstar hexp H₀ n
+      exact ⟨QuotientGroup.mk ⟨k, hk⟩, by rw [QuotientGroup.map_mk, hmk]⟩
 
 /-- **`N_G(𝔞) / (P ∩ N_G(𝔞)) ≃* N_K(𝔞) / M`**: under the hypotheses of
 `Subgroup.IsMaximalAbelianSymmetric.mem_minimalParabolic_inf_conjStabilizer_iff`, the inclusion of
@@ -321,24 +317,15 @@ theorem coe_conjStabilizerQuotientMulEquivRestrictedWeylGroup_apply
       ((n : GL m ℝ) : Matrix m m ℝ) * H * (((n : GL m ℝ)⁻¹ : GL m ℝ) : Matrix m m ℝ) := by
   have := h𝔞.normal_minimalParabolic_subgroupOf hstar hexp hH₀
   -- Replace `n = k * exp H₁` by its factor `k ∈ N_K(𝔞)`, which acts on `𝔞` in the same way.
-  obtain ⟨k, hk, H₁, hH₁, hkn⟩ := (h𝔞.exists_mul_expUnit_eq_iff_mem_conjStabilizer hstar hexp
-    (mem_inf.1 n.property).1).2 (mem_inf.1 n.property).2
-  have hmk : (QuotientGroup.mk n : ↥(G ⊓ 𝔞.conjStabilizer) ⧸
-      (G.minimalParabolic 𝔞 H₀).subgroupOf (G ⊓ 𝔞.conjStabilizer)) =
-      QuotientGroup.mk (inclusion (orthogonalNormalizer_le_inf_conjStabilizer G 𝔞) ⟨k, hk⟩) := by
-    rw [QuotientGroup.eq, mem_subgroupOf, coe_mul, coe_inv, coe_inclusion, ← hkn,
-      _root_.mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one, ← TauCeti.expUnit_neg]
-    exact expUnit_mem_minimalParabolic (neg_mem hH₁)
+  obtain ⟨k, hk, H₁, hH₁, hkn, hmk⟩ := h𝔞.exists_mk_inclusion_eq_mk hstar hexp H₀ n
   have hc : Commute ((TauCeti.expUnit H₁ : GL m ℝ) : Matrix m m ℝ) H := by
     rw [TauCeti.expUnit_coe]
     exact (h𝔞.commute H₁ hH₁ H H.property).exp_left
-  set φ := G.orthogonalNormalizerToLinearEquiv 𝔞
-  have hφ (x : G.orthogonalNormalizer 𝔞) :
-      (QuotientGroup.quotientKerEquivRange φ (QuotientGroup.mk x) : 𝔞 ≃ₗ[ℝ] 𝔞) = φ x := rfl
-  rw [hmk, ← conjStabilizerQuotientMulEquiv_symm_mk h𝔞 hstar hexp hH₀ ⟨k, hk⟩]
+  rw [← hmk, ← conjStabilizerQuotientMulEquiv_symm_mk h𝔞 hstar hexp hH₀ ⟨k, hk⟩]
   simp only [conjStabilizerQuotientMulEquivRestrictedWeylGroup, MulEquiv.trans_apply,
     MulEquiv.apply_symm_apply, QuotientGroup.quotientMulEquivOfEq_mk, MulEquiv.subgroupCongr_apply,
-    hφ, φ, orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply]
+    TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk, orthogonalNormalizerToLinearEquiv_apply,
+    coe_orthogonalNormalizerRepresentation_apply]
   rw [← hkn, ← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup
     (mem_orthogonalNormalizer.1 hk).2.1]
   calc (k : Matrix m m ℝ) * H * ↑k⁻¹
