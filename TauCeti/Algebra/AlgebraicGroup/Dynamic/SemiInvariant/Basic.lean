@@ -179,11 +179,11 @@ theorem isUnit_apply (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} 
     [Algebra R A] {p : WithConv (H →ₐ[R] A)} (hp : p ∈ parabolic A l) : IsUnit (p.ofConv f) :=
   .of_mul_eq_one _ (hf.apply_mul_apply_inv hp)
 
-/-- A semi-invariant function takes the value `1` on the opposite unipotent subgroup `U(-λ)`: along
-the conjugates `λ(t) u λ(t)⁻¹`, which tend to `1` as `t → ∞`, it is constant. -/
+/-- A semi-invariant function takes the value `1` on the opposite unipotent subgroup `U(-λ)`. -/
 theorem apply_eq_one_of_mem_unipotent (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u}
     [CommRing A] [Algebra R A] {u : WithConv (H →ₐ[R] A)}
     (hu : u ∈ unipotent A l.oppositeCocharacter) : u.ofConv f = 1 := by
+  -- The function is constant along the conjugates `λ(t) u λ(t)⁻¹`, which tend to `1` as `t → ∞`.
   have h1 : (conjugate A l.oppositeCocharacter u).ofConv f =
       LaurentPolynomial.C (u.ofConv f) := by
     let s := LaurentPolynomial.genericUnit A

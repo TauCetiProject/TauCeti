@@ -17,9 +17,10 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Integrality
 # The Iwasawa decomposition after a large extension of the base
 
 Let `R` be a noetherian domain with fraction field `K`, let `λ` be a cocharacter of a smooth affine
-group `G` over `R` with a separating parabolic semi-invariant function `f`, and let `g ∈ G(K)`. For
-a nonzero `ϖ ∈ R`, think of a uniformizer, the function `x ↦ f(x g)` is `c F` for a constant
-`c ∈ Kˣ` and a function `F` on `G` that is not divisible by `ϖ`.
+group `G` over `R` with a separating parabolic semi-invariant function `f`, and let `g ∈ G(K)`. Let
+`ϖ ∈ R` be an element that is not invertible on `G`, for example a uniformizer when the special
+fibre is nonempty. Then the function `x ↦ f(x g)` is `c F` for a constant `c ∈ Kˣ` and a function `F`
+on `G` that is not divisible by `ϖ`.
 
 Let `V` be a valuation ring over `R` with algebraically closed fraction field `L`, and let
 `x ∈ G(V)` be a generic point of `G` such that `F(x)` is a unit for all such `F`; in other words,
@@ -49,12 +50,12 @@ variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] {K : Type u} [Field
   [Algebra R K] [IsFractionRing R K]
   [HopfAlgebra R H] {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
-/-- For `g ∈ G(K)`, the function `x ↦ f(x g)` is a nonzero constant times a function `F` on `G` that
-is not divisible by `ϖ`. -/
+/-- Let `ϖ` be an element of `R` whose image in the coordinate ring of `G` is not a unit. For
+`g ∈ G(K)`, the function `x ↦ f(x g)` is a nonzero constant times a function `F` on `G` that is not
+divisible by `ϖ`. -/
 private theorem exists_primitive_translate [IsDomain H] [IsNoetherianRing H]
-    (hf : IsSeparatingParabolicSemiInvariant l f) {ϖ : R} (hϖ0 : ϖ ≠ 0)
-    (hϖ : ¬ IsUnit (algebraMap R H ϖ))
-    (g : WithConv (H →ₐ[R] K)) :
+    (hf : IsSeparatingParabolicSemiInvariant l f) {ϖ : R}
+    (hϖ : ¬ IsUnit (algebraMap R H ϖ)) (g : WithConv (H →ₐ[R] K)) :
     ∃ F : H, ¬ algebraMap R H ϖ ∣ F ∧ ∃ c : K, c ≠ 0 ∧
       ∀ {A : Type u} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
         (x : WithConv (H →ₐ[R] A)),
@@ -81,8 +82,9 @@ private theorem exists_primitive_translate [IsDomain H] [IsNoetherianRing H]
     (FiniteMultiplicity.of_not_isUnit hϖ h0).exists_eq_pow_mul_and_not_dvd
   set n := multiplicity (algebraMap R H ϖ) h
   refine ⟨F, hF', (algebraMap R K r)⁻¹ * algebraMap R K ϖ ^ n, ?_, fun x ↦ ?_⟩
-  · refine mul_ne_zero (inv_ne_zero hr') (pow_ne_zero _ ?_)
-    exact (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hϖ0
+  · refine mul_ne_zero (inv_ne_zero hr') fun h1 ↦ h0 ?_
+    rw [← map_pow, map_eq_zero_iff _ (IsFractionRing.injective R K)] at h1
+    rw [hF, ← map_pow, h1, map_zero, zero_mul]
   · rw [key, hF, map_mul, map_mul, map_pow, map_pow, AlgHom.commutes,
       ← IsScalarTower.algebraMap_apply, mul_assoc]
 
@@ -91,14 +93,15 @@ variable {V L : Type u} [CommRing V] [IsDomain V] [ValuationRing V] [Field L] [I
   [Algebra K L] [IsScalarTower R K L]
 
 /-- **Iwasawa decomposition after a large extension.** Let `V` be a valuation ring with
-algebraically closed fraction field `L`, and let `x ∈ G(V)` be injective on functions and take unit
-values on the functions that are not divisible by `ϖ`. Every `g ∈ G(K)` is a product `h p` with
+algebraically closed fraction field `L`, and let `ϖ` be an element of `R` whose image in the
+coordinate ring of `G` is not a unit. Let `x ∈ G(V)` be injective on functions and take unit values
+on the functions that are not divisible by `ϖ`. Every `g ∈ G(K)` is a product `h p` with
 `h ∈ G(V)` and `p ∈ P(λ)(L)`. Moreover there are a function `F` on `G` over `R` and a unit `e` of
 `V` with `F(y) = e f(y h)` for all `y ∈ G(V)`. The proof of
 `TauCeti.Cocharacter.exists_mapValue_ofId_mul_eq` uses this property to find a rational point in the
 reduction of the coset `h P(λ)`. -/
 theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H]
-    (hf : IsSeparatingParabolicSemiInvariant l f) {ϖ : R} (hϖ0 : ϖ ≠ 0)
+    (hf : IsSeparatingParabolicSemiInvariant l f) {ϖ : R}
     (hϖ : ¬ IsUnit (algebraMap R H ϖ))
     {x : WithConv (H →ₐ[R] V)} (hx : Function.Injective x.ofConv)
     (hxu : ∀ F, ¬ algebraMap R H ϖ ∣ F → IsUnit (x.ofConv F)) (g : WithConv (H →ₐ[R] K)) :
@@ -109,7 +112,7 @@ theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H
         ∀ y : WithConv (H →ₐ[R] V), y.ofConv F = e * (y * h).ofConv f := by
   have : IsDomain H := hx.isDomain x.ofConv
   have := Algebra.FiniteType.isNoetherianRing R H
-  obtain ⟨F, hF, c, hc, key⟩ := hf.exists_primitive_translate hϖ0 hϖ g
+  obtain ⟨F, hF, c, hc, key⟩ := hf.exists_primitive_translate hϖ g
   let ι : V →ₐ[R] L := IsScalarTower.toAlgHom R V L
   have hι : Function.Injective ι := FaithfulSMul.algebraMap_injective V L
   have hinj : Function.Injective

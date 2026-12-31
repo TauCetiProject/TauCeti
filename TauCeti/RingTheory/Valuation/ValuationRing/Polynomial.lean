@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.Degree.Support
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.RingTheory.LocalRing.ResidueField.Polynomial
 
 /-!
 # Normalizing a polynomial over a valuation ring
@@ -71,7 +72,6 @@ has coefficients in `V` as soon as `p(s) ∈ V`. -/
 theorem exists_unit_mem_lifts_of_eval_mem_range [Infinite (ResidueField V)] (p : L[X]) :
     ∃ s : Vˣ, p.eval (algebraMap V L s) ∈ Set.range (algebraMap V L) →
       p ∈ lifts (algebraMap V L) := by
-  classical
   rcases eq_or_ne p 0 with rfl | hp
   · exact ⟨1, fun _ ↦ zero_mem _⟩
   -- Write `p = c q` with `q` integral and primitive.
@@ -86,11 +86,8 @@ theorem exists_unit_mem_lifts_of_eval_mem_range [Infinite (ResidueField V)] (p :
   -- Take a unit that is not a root of the reduction of `q`.
   have hq0 : X * q.map (residue V) ≠ 0 := mul_ne_zero X_ne_zero fun h ↦ by
     simpa [hi] using congrArg (fun r ↦ r.coeff i) h
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset (X * q.map (residue V)).roots.toFinset
-  obtain ⟨s, rfl⟩ := residue_surjective a
-  obtain ⟨⟨s, rfl⟩, w, hw⟩ : IsUnit s ∧ IsUnit (q.eval s) := by
-    simpa only [Multiset.mem_toFinset, mem_roots hq0, IsRoot.def, eval_mul, eval_X, eval_map_apply,
-      mul_eq_zero, not_or, ← ne_eq, residue_ne_zero_iff_isUnit] using ha
+  obtain ⟨s, hs⟩ := exists_forall_isUnit_eval {X * q} id (by simpa using hq0)
+  obtain ⟨⟨s, rfl⟩, w, hw⟩ : IsUnit s ∧ IsUnit (q.eval s) := by simpa using hs
   refine ⟨s, fun ⟨y, hy⟩ ↦ ?_⟩
   rw [hpq, eval_mul, eval_C, eval_map_apply, ← hw] at hy
   rw [hpq, (eq_mul_inv_iff_mul_eq₀ (by simp)).mpr hy.symm, ← map_units_inv, ← map_mul]

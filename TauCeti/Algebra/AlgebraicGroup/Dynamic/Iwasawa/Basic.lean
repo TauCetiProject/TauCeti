@@ -267,7 +267,7 @@ theorem exists_mapValue_ofId_mul_eq [IsDomain R] [IsDiscreteValuationRing R] [He
   have hϖH : ¬ IsUnit (algebraMap R H ϖ) := fun h ↦
     hϖ.not_isUnit (isUnit_of_map_unit (algebraMap R V) ϖ (by simpa using h.map x.ofConv))
   obtain ⟨h, p, hp, hhp, F, e, he, hF⟩ :=
-    hf.exists_mapValue_mul_eq_mapValue (L := L) hϖ.ne_zero hϖH hx hxu g
+    hf.exists_mapValue_mul_eq_mapValue (L := L) hϖH hx hxu g
   -- Reduce to the residue field of `V`, where Lang's theorem applies.
   have : IsAbsolutelyIntegrallyClosed V := .of_isIntegrallyClosed_of_isAlgClosed (K := L)
   let ρ : V →ₐ[R] ResidueField V := IsScalarTower.toAlgHom R V (ResidueField V)

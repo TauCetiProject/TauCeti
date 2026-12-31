@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Subspace
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Point actions on exterior powers and scalar extension

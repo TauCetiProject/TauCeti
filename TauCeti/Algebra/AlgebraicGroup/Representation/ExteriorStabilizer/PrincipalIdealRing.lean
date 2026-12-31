@@ -11,9 +11,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.BaseChange
 public import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Basic
-import TauCeti.Algebra.Coalgebra.Subcomodule.Noetherian
-import TauCeti.LinearAlgebra.ExtensionBasis
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Subspace
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -61,12 +58,7 @@ theorem exists_comodule_mem_quotientPointsSubgroup_iff [IsDomain R] [IsPrincipal
       ∀ (A : CommAlgCat.{w} R) (g : HopfAlgebra.points (R := R) (H := H) A),
         g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A ↔
           ((R ∙ v).baseChange A).map (Comodule.endOfPoint V g.ofConv) = (R ∙ v).baseChange A := by
-  obtain ⟨s, hs, hspan⟩ := Submodule.fg_def.mp hI
-  obtain ⟨W, hW, hsW⟩ := Subcomodule.exists_finite_subcomodule_of_fg_of_flat (R := R) (C := H)
-    (Submodule.span R s) (Submodule.fg_span hs)
-  have hgen : I.toIdeal ≤ Ideal.span ((W : Set H) ∩ (I : Set H)) := by
-    refine hspan.ge.trans (Ideal.span_mono fun x hx ↦ ⟨hsW (Submodule.subset_span hx), ?_⟩)
-    exact hspan.le (Submodule.subset_span hx)
+  obtain ⟨W, hW, hgen⟩ := I.exists_finite_subcomodule_generating_of_flat hI
   -- The type `W` is by definition the type of its underlying submodule.
   let : AddCommGroup W := inferInstanceAs (AddCommGroup W.toSubmodule)
   have : Module.Finite R W := inferInstanceAs (Module.Finite R W.toSubmodule)
