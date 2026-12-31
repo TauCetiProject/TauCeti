@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.AddTorsor
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.ConditionalProbability
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineEquiv
 import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Probability.ConditionalProbability
@@ -38,20 +34,9 @@ open scoped ENNReal
 
 namespace AffineEquiv
 
-variable {𝕜 F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [FiniteDimensional 𝕜 F] [MeasurableSpace F] [BorelSpace F] [NormedAddCommGroup G]
-  [NormedSpace 𝕜 G] [MeasurableSpace G] [BorelSpace G]
-
-/-- An affine bijection of finite-dimensional normed affine spaces over a complete field is a
-measurable embedding. -/
-theorem measurableEmbedding_of_finiteDimensional {V W P Q : Type*} [NormedAddCommGroup V]
-    [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V] [MetricSpace P] [NormedAddTorsor V P]
-    [MeasurableSpace P] [BorelSpace P] [NormedAddCommGroup W] [NormedSpace 𝕜 W] [MetricSpace Q]
-    [NormedAddTorsor W Q] [MeasurableSpace Q] [BorelSpace Q] [CompleteSpace 𝕜] (f : P ≃ᵃ[𝕜] Q) :
-    MeasurableEmbedding f :=
-  f.toContinuousAffineEquiv.toHomeomorph.measurableEmbedding
-
-variable [LocallyCompactSpace 𝕜]
+variable {𝕜 F G : Type*} [NontriviallyNormedField 𝕜] [LocallyCompactSpace 𝕜]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F] [MeasurableSpace F]
+  [BorelSpace F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [MeasurableSpace G] [BorelSpace G]
 
 /-- An affine bijection sends an additive Haar measure to a positive finite multiple of any additive
 Haar measure on the target. -/

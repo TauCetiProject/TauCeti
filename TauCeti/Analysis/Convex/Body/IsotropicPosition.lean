@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Body
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Probability.Moments.SecondOrder
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.MeasureTheory.Measure.Haar.AffineEquiv
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.Lebesgue.AffineImage
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Probability.Moments.IsotropicPosition
 
@@ -128,10 +127,11 @@ is in isotropic position exactly when it has volume `1` and `T`, as a random vec
 uniform probability measure, is centred with covariance operator a multiple `L ^ 2 • id` of the
 identity. The uniform probability measure is that of any additive Haar measure `μ`. -/
 theorem AffineEquiv.isInIsotropicPosition_image_iff {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] (T : V ≃ᵃ[ℝ] F)
-    (μ : Measure V) [μ.IsAddHaarMeasure] {K : Set V} :
+    [NormedSpace ℝ V] [MeasurableSpace V] [BorelSpace V] (T : V ≃ᵃ[ℝ] F) (μ : Measure V)
+    [μ.IsAddHaarMeasure] {K : Set V} :
     (T '' K).IsInIsotropicPosition ↔ volume (T '' K) = 1 ∧
       ∃ L : ℝ, IsCenteredWithCovariance T (L ^ 2 • LinearMap.id) μ[|K] := by
+  have : FiniteDimensional ℝ V := T.symm.linear.finiteDimensional
   have key (h1 : volume (T '' K) = 1) (L : ℝ) :
       IsCenteredWithCovariance id (L ^ 2 • LinearMap.id) (volume.restrict (T '' K)) ↔
         IsCenteredWithCovariance T (L ^ 2 • LinearMap.id) μ[|K] := by
