@@ -25,6 +25,10 @@ one. Mathlib's `MeasureTheory.integral_mul_left_eq_self`,
 `MeasureTheory.integral_mul_right_eq_self` and `MeasureTheory.integral_inv_eq_self` give the
 translation and inversion identities used for averaging representations.
 
+So a finite left-invariant measure is its total mass times `haarProb`
+(`TauCeti.eq_measure_univ_smul_haarProb`), and dividing it by its total mass, if this is not zero,
+gives `haarProb` (`TauCeti.inv_measure_univ_smul_eq_haarProb`).
+
 Normalized Haar measure is also compatible with passing to a closed subgroup of finite index.
 A measurable subgroup of finite index `n` has mass `n⁻¹` for every left-invariant probability
 measure (`Subgroup.measure_eq_inv_index`), since its `n` left cosets have equal mass and
@@ -84,6 +88,23 @@ sends the Dirac probability measure at `0` to the Dirac measure at `1`. -/
 theorem eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure (μ : Measure G)
     [μ.IsMulLeftInvariant] [IsProbabilityMeasure μ] : μ = haarProb G :=
   Measure.isMulLeftInvariant_eq_of_measure_univ_eq μ (haarProb G) (by simp)
+
+variable {G}
+
+/-- A nonzero finite left-invariant measure on a compact group, divided by its total mass, is
+normalized Haar measure. -/
+theorem inv_measure_univ_smul_eq_haarProb (μ : Measure G) [μ.IsMulLeftInvariant]
+    [IsFiniteMeasure μ] [NeZero μ] : (μ univ)⁻¹ • μ = haarProb G :=
+  eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure G _
+
+/-- A finite left-invariant measure on a compact group is its total mass times normalized Haar
+measure. -/
+theorem eq_measure_univ_smul_haarProb (μ : Measure G) [μ.IsMulLeftInvariant] [IsFiniteMeasure μ] :
+    μ = μ univ • haarProb G := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp
+  · rw [← inv_measure_univ_smul_eq_haarProb μ, smul_smul,
+      ENNReal.mul_inv_cancel (NeZero.ne _) (measure_ne_top μ univ), one_smul]
 
 end CompactGroup
 

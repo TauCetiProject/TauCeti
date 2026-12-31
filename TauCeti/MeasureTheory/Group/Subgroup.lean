@@ -38,6 +38,10 @@ that measure.
 A measure on `G` that is invariant under inversion and under left multiplication by `H` is invariant
 under right multiplication by `H` (`Subgroup.smulInvariantMeasure_op_of_isInvInvariant`).
 
+The bijection between `H` and its opposite subgroup is an isomorphism of measurable spaces
+(`Subgroup.measurableEquivOp`). It turns the action of `H.op` on `G` into right multiplication by
+`H` (`Subgroup.measurableEquivOp_smul`).
+
 `Subgroup.measurable_quotientMk_out_mul` gives the measurability of `H b ↦ H (b * g)`, from the
 right cosets of `H` in `K` to those in `G`.
 -/
@@ -94,6 +98,30 @@ theorem measurable_subgroupOfEquivOfLe_symm {H K : Subgroup G} (h : H ≤ K) :
     funext fun a ↦ Subtype.ext (Subtype.ext (subgroupOfEquivOfLe_symm_apply_coe_coe h a))
   rw [h_eq]
   exact (measurable_subtypeVal.subtype_mk (h := fun a : H ↦ h a.property)).subtype_mk
+
+/-- The bijection `Subgroup.equivOp` between a subgroup `H` and its opposite, as an isomorphism of
+measurable spaces. -/
+@[to_additive /-- The bijection `AddSubgroup.equivOp` between an additive subgroup `H` and its
+opposite, as an isomorphism of measurable spaces. -/]
+def measurableEquivOp (H : Subgroup G) : H ≃ᵐ H.op where
+  toEquiv := H.equivOp
+  measurable_toFun := (measurable_mul_op.comp measurable_subtypeVal).subtype_mk
+  measurable_invFun := (measurable_mul_unop.comp measurable_subtypeVal).subtype_mk
+
+@[to_additive (attr := simp)]
+theorem measurableEquivOp_apply (H : Subgroup G) (h : H) :
+    H.measurableEquivOp h = H.equivOp h := (rfl)
+
+@[to_additive (attr := simp)]
+theorem measurableEquivOp_symm_apply (H : Subgroup G) (h : H.op) :
+    H.measurableEquivOp.symm h = H.equivOp.symm h := (rfl)
+
+/-- The element of `H.op` that corresponds to `h : H` acts on `G` as right multiplication by `h`. -/
+@[to_additive /-- The element of `H.op` that corresponds to `h : H` acts on `G` as right addition of
+`h`. -/]
+theorem measurableEquivOp_smul (H : Subgroup G) (h : H) (g : G) :
+    H.measurableEquivOp h • g = g * h := by
+  rw [measurableEquivOp_apply, Subgroup.smul_def, equivOp_apply_coe, op_smul_eq_mul]
 
 /-- For `g : G`, the map from the right cosets of `H.subgroupOf K` in `K` to the right cosets of `H`
 in `G` that sends the coset of `b` to the coset of `b * g` (`Subgroup.quotientMk_out_mul`) is

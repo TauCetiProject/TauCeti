@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.Circle
 public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Group.TypeTags
 public import TauCeti.RepresentationTheory.Compact.Character.Basic
@@ -12,6 +13,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.RepresentationTheory.Compact.Semisimple
 import TauCeti.RepresentationTheory.Continuous.Transport
 import TauCeti.RepresentationTheory.FDRep.Continuous
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # The circle group: Fourier monomials are its finite-dimensional irreducible representations
@@ -60,6 +62,8 @@ theory's normalization, not new API, and naming them would duplicate
   `AddCircle.haarAddCircle`.
 * `TauCeti.measurePreserving_ofAdd_haarAddCircle`: `Multiplicative.ofAdd` carries
   `AddCircle.haarAddCircle` to that normalized Haar measure.
+* `TauCeti.measurePreserving_toCircle_haarAddCircle`: `AddCircle.toCircle` carries
+  `AddCircle.haarAddCircle` to the normalized Haar measure of the unit circle `Circle`.
 * `TauCeti.isUnitary_fourierRep`, `TauCeti.isIrreducible_fourierRep`: each `fourierRep T n` is a
   unitary irreducible representation.
 * `TauCeti.character_fourierRep`: the character of `fourierRep T n` is `fourier n`.
@@ -269,6 +273,29 @@ theorem measurePreserving_ofAdd_haarAddCircle :
       haarAddCircle (haarProb (Multiplicative (AddCircle T))) := by
   rw [haarProb_eq_haarAddCircle]
   exact MeasurePreserving.id _
+
+/-- The identification `AddCircle.toCircle` of `AddCircle T` with the unit circle carries Mathlib's
+Haar probability measure on `AddCircle T` to the normalized Haar measure of the unit circle. -/
+theorem measurePreserving_toCircle_haarAddCircle :
+    MeasurePreserving (AddCircle.toCircle : AddCircle T → Circle) haarAddCircle
+      (haarProb Circle) := by
+  let e : Multiplicative (AddCircle T) →* Circle := AddCircle.toCircle_addChar.toMonoidHom
+  have hcoe : ⇑e = AddCircle.toCircle ∘ Multiplicative.toAdd := by
+    funext x
+    simp only [e, AddChar.toMonoidHom_apply, AddCircle.toCircle_addChar, AddChar.coe_mk,
+      Function.comp_apply]
+  have hcont : Continuous e := by
+    rw [hcoe]
+    exact AddCircle.continuous_toCircle.comp continuous_toAdd
+  have hsurj : Function.Surjective e := by
+    rw [hcoe]
+    exact (AddCircle.surjective_toCircle hT.out.ne').comp Multiplicative.toAdd.surjective
+  have hcomp : ⇑e ∘ Multiplicative.ofAdd = (AddCircle.toCircle : AddCircle T → Circle) := by
+    funext x
+    rw [hcoe, Function.comp_apply, Function.comp_apply, toAdd_ofAdd]
+  rw [← hcomp]
+  exact (MonoidHom.measurePreserving hcont hsurj (by simp)).comp
+    (measurePreserving_ofAdd_haarAddCircle T)
 
 /-- **The `L²` inner product of two Fourier characters is Mathlib's Fourier orthonormality.** Both
 sides are the Haar integral of `fourier n · conj (fourier m)`; the left is that integral written

@@ -105,17 +105,6 @@ theorem weyl_integration_formula_circle {f : SU2 → ℂ} (hf : Continuous f)
     ∫ g, f g ∂haarProb SU2 = (1 / 2 : ℂ) *
       ∫ z : Circle, f (torusHom z) * (Complex.normSq ((z : ℂ) - ↑z⁻¹) : ℂ)
         ∂haarProb Circle := by
-  let e : Multiplicative (AddCircle (2 * Real.pi)) →* Circle :=
-    AddCircle.toCircle_addChar.toMonoidHom
-  have he : MeasurePreserving e (haarProb (Multiplicative (AddCircle (2 * Real.pi))))
-      (haarProb Circle) := MonoidHom.measurePreserving
-    AddCircle.continuous_toCircle
-    (by
-      intro z
-      obtain ⟨θ, hθ⟩ := AddCircle.surjective_toCircle (T := 2 * Real.pi) (by positivity) z
-      exact ⟨Multiplicative.ofAdd θ, hθ⟩)
-    (by simp)
-  have hmap := he.comp (measurePreserving_ofAdd_haarAddCircle (T := 2 * Real.pi))
   have hmeas : MeasurableEmbedding (fun θ : AddCircle (2 * Real.pi) ↦
       AddCircle.toCircle θ) := by
     convert (AddCircle.homeomorphCircle (T := 2 * Real.pi) (by positivity)).measurableEmbedding
@@ -124,9 +113,8 @@ theorem weyl_integration_formula_circle {f : SU2 → ℂ} (hf : Continuous f)
     exact (AddCircle.homeomorphCircle_apply _ θ).symm
   rw [weyl_integration_formula_addCircle hf hconj]
   congr 1
-  simpa only [e, Function.comp_apply, AddChar.toMonoidHom_apply, AddCircle.toCircle_addChar,
-    AddChar.coe_mk, toAdd_ofAdd] using hmap.integral_comp hmeas
-      (fun z : Circle ↦ f (torusHom z) * (Complex.normSq ((z : ℂ) - ↑z⁻¹) : ℂ))
+  exact (measurePreserving_toCircle_haarAddCircle (2 * Real.pi)).integral_comp hmeas
+    (fun z : Circle ↦ f (torusHom z) * (Complex.normSq ((z : ℂ) - ↑z⁻¹) : ℂ))
 
 /-- **Weyl integration on the maximal torus itself.** The difference of the diagonal
 entries is the Weyl denominator, and its squared modulus has Haar average two. -/
