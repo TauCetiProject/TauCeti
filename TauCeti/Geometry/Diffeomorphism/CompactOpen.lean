@@ -22,8 +22,8 @@ compositions of `Diffeomorph.continuous_toContMDiffMap` with
 `ContMDiffMap.forgetManifoldWeakWhitney`, and of the corresponding injectivity statements.
 This file determines when the forgetful map is a topological embedding.
 
-In dimension zero, both the weak Whitney topology and the topology induced from compact-open
-maps are discrete, although for different reasons. In positive dimension, compactly supported
+For compact discrete source manifolds and discrete targets, both the weak Whitney topology and
+the topology induced from compact-open maps are discrete, although for different reasons. In positive dimension, compactly supported
 oscillations in a chart converge to the identity in the compact-open topology while their first
 derivatives at the chart centre stay away from the derivative of the identity. Hence the
 forgetful map is not an embedding, already at differentiability order one.
@@ -60,8 +60,8 @@ private theorem forgetCO_injective :
   fun _ _ h ↦ Diffeomorph.toContMDiffMap_injective
     (ContMDiffMap.ext fun x ↦ DFunLike.congr_fun h x)
 
-/-- On diffeomorphisms between compact discrete manifolds, the weak Whitney topology is
-discrete. -/
+/-- On diffeomorphisms with compact discrete source and discrete target, the weak Whitney
+topology is discrete. -/
 theorem discreteTopology_weakWhitney :
     DiscreteTopology (M ≃ₘ^n⟮I, J⟯ N) := by
   let _ : Finite M := finite_of_compact_of_discrete
@@ -71,8 +71,8 @@ theorem discreteTopology_weakWhitney :
   infer_instance
 
 omit [IsManifold I n M] [IsManifold J n N] [DiscreteTopology M] in
-/-- The topology induced by compact-open maps is discrete on diffeomorphisms between compact
-discrete manifolds. -/
+/-- The topology induced by compact-open maps is discrete on diffeomorphisms with compact
+discrete source and discrete target. -/
 theorem discreteTopology_compactOpen_induced :
     @DiscreteTopology (M ≃ₘ^n⟮I, J⟯ N)
       (.induced (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toContMDiffMap.toContinuousMap)
@@ -82,7 +82,8 @@ theorem discreteTopology_compactOpen_induced :
       ContinuousMap.compactOpen
   exact (forgetCO_injective.isEmbedding_induced).discreteTopology
 
-/-- The forgetful map is an embedding on diffeomorphisms between compact discrete manifolds. -/
+/-- The forgetful map is an embedding on diffeomorphisms with compact discrete source and
+discrete target. -/
 theorem isEmbedding_toContinuousMap_of_discrete :
     Topology.IsEmbedding (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toContMDiffMap.toContinuousMap) := by
   have h₁ := discreteTopology_weakWhitney (I := I) (J := J) (M := M) (N := N) (n := n)
@@ -569,6 +570,7 @@ theorem not_isEmbedding_toContinuousMap_of_nontrivial {E H M : Type*} [NormedAdd
     tendsto_chartExtend_oscillationMap D.hc oscillationRate_pos tendsto_oscillationRate
       (fun z : E ↦ ⟨D.ρ.nonneg, D.ρ.le_one⟩) D.ℓ D.v (extChartAt I x x) hK hKt D.F
       D.apply_eq D.eq_self_of_notMem_tsupport
+  -- `G` is the chart-extension family used by the derivative computation.
   exact not_isEmbedding_of_modelOscillation hn hx D hK hKt ht G (fun _ ↦ rfl) hC0
 
 /-- For a nonempty compact manifold with a locally compact model, the forgetful map to
