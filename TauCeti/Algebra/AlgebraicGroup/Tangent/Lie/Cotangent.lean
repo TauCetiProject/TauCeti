@@ -28,6 +28,7 @@ packages the comparison as a Lie equivalence.
   algebra of counit-valued derivations.
 * `Derivation.derivationCompLieHom_eq_iff`: a homomorphism of Lie algebras is the differential of a
   bialgebra homomorphism in one model if and only if it is in the other.
+* `BialgHom.dualCotangentMap_lie`: the differential of a homomorphism preserves the bracket.
 * `LinearMap.toConvLieHom_cotangentLinearEquiv`: in the convolution algebra, the tangent vector
   of a linear map `f` on the cotangent space is `a ↦ f (da)`.
 * `Derivation.tangentScalarExtensionLieEquiv`: scalar extension of the cotangent-dual
@@ -120,6 +121,16 @@ theorem derivationCompLieHom_eq_iff {H' : Type*} [CommRing H'] [Bialgebra R H'] 
   rw [← (cotangentLinearEquiv (R := R) (A := H) (B := R)).injective.eq_iff,
     cotangentLinearEquiv_dualCotangentMap]
   simp
+
+/-- The differential of a homomorphism of affine monoid schemes preserves the Lie bracket of the
+cotangent-dual model. -/
+@[simp]
+theorem _root_.BialgHom.dualCotangentMap_lie {L : Type*} [CommRing L] [Bialgebra R L]
+    (φ : H →ₐc[R] L) (x y : Module.Dual R (Bialgebra.CotangentSpace R L)) :
+    dualCotangentMap φ ⁅x, y⁆ = ⁅dualCotangentMap φ x, dualCotangentMap φ y⁆ := by
+  apply (cotangentLinearEquiv (R := R) (A := H) (B := R)).injective
+  simp only [cotangentLinearEquiv_dualCotangentMap, cotangentLinearEquiv_bracket,
+    derivationComp_bracket]
 
 end Base
 
