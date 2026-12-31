@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.Scheme
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BigCell.InducedSocle
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.OffDiagonal
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter

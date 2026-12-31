@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.AlgebraicGeometry.Quotient.Conjugation
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # The characteristic polynomial on the conjugation quotient of `GLₙ`
@@ -77,8 +78,8 @@ is that coefficient of the characteristic polynomial of the matrix of `x`. -/
 theorem ofConv_charpoly_coeff_genericMatrix {R : Type u} [CommRing R] {n : ℕ} {A : Type*}
     [CommRing A] [Algebra R A] (x : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) (k : ℕ) :
     x.ofConv ((genericMatrix R n).charpoly.coeff k) =
-      ((genericMatrix R n).map x.ofConv).charpoly.coeff k := by
-  rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map, AlgHom.coe_toRingHom]
+      ((genericMatrix R n).map x.ofConv).charpoly.coeff k :=
+  Matrix.map_charpoly_coeff x.ofConv _ k
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 

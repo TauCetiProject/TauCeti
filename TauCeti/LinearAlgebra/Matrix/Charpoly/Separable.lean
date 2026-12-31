@@ -12,7 +12,11 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Factorization
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
 # Matrices with separable characteristic polynomial
@@ -26,7 +30,11 @@ particular a matrix whose characteristic polynomial splits with distinct roots i
 (`Matrix.exists_mul_eq_mul_diagonal_of_separable`). When the matrix is invertible, the diagonal
 entries of any such diagonalization are units (`Matrix.isUnit_of_mul_eq_mul_diagonal`). Conversely,
 the diagonal entries of any diagonalization of a matrix with separable characteristic polynomial
-are distinct (`Matrix.injective_of_separable_of_mul_eq_mul_diagonal`).
+are distinct (`Matrix.injective_of_separable_of_mul_eq_mul_diagonal`). For a block-diagonal matrix
+the diagonalizing matrix can be chosen block diagonal
+(`Matrix.exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable`): the projections onto
+the blocks commute with the matrix, so each eigenvector lies in one block
+(`Matrix.eq_of_mul_eq_mul_diagonal_of_apply_ne_zero`).
 
 ## Main results
 
@@ -43,6 +51,9 @@ are distinct (`Matrix.injective_of_separable_of_mul_eq_mul_diagonal`).
   unit diagonal entries.
 * `Matrix.injective_of_separable_of_mul_eq_mul_diagonal`: a diagonalization of a matrix with
   separable characteristic polynomial has distinct diagonal entries.
+* `Matrix.exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable`: a block-diagonal matrix
+  with split separable characteristic polynomial is conjugate to a diagonal matrix by a
+  block-diagonal matrix.
 * `Matrix.ne_scalar_of_separable_charpoly`: over a nontrivial commutative ring, a matrix of size
   at least two with separable characteristic polynomial is not scalar.
 -/
@@ -139,6 +150,26 @@ theorem injective_of_separable_of_mul_eq_mul_diagonal {R : Type*} [CommRing R] [
     (hP : M * P = P * diagonal d) : Function.Injective d := by
   rw [charpoly_eq_prod_of_mul_eq_mul_diagonal hP] at hsep
   exact fun i j hij ↦ hsep.inj_of_prod_X_sub_C (Finset.mem_univ i) (Finset.mem_univ j) hij
+
+/-- **A block-diagonal matrix with split separable characteristic polynomial is conjugate to a
+diagonal matrix by a block-diagonal matrix.** Here the blocks are the fibres of a labelling `b` of
+the indices. -/
+theorem exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable {F κ : Type*} [Field F]
+    (M : Matrix ι ι F) (hs : M.charpoly.Splits) (hM : M.charpoly.Separable) (b : ι → κ)
+    (hb : ∀ i j, b i ≠ b j → M i j = 0) :
+    ∃ (P : GL ι F) (d : ι → F), (∀ i j, b i ≠ b j → P i j = 0) ∧ M * P = P * diagonal d := by
+  obtain ⟨P, d, hP⟩ := M.exists_mul_eq_mul_diagonal_of_separable hs hM
+  have hd := injective_of_separable_of_mul_eq_mul_diagonal hM hP
+  -- Reorder the eigenvectors along a permutation diagonal of nonzero entries of `P`.
+  obtain ⟨ρ, hρ⟩ := exists_perm_forall_ne_zero_of_det_ne_zero P.det_ne_zero
+  refine ⟨P * TauCeti.permutationGL ρ.symm, d ∘ ρ.symm, fun i j hij ↦ ?_, ?_⟩
+  · rw [TauCeti.coe_mul_permutationGL_apply]
+    by_contra h
+    refine hij (eq_of_mul_eq_mul_diagonal_of_apply_ne_zero hb hd hP h ?_)
+    simpa using hρ (ρ.symm j)
+  · rw [Units.val_mul, ← mul_assoc, hP, mul_assoc, mul_assoc, TauCeti.permutationGL_coe,
+      diagonal_mul_permMatrix]
+    simp [Equiv.Perm.inv_def, Function.comp_def]
 
 /-- A square matrix of size at least two over a nontrivial commutative ring with separable
 characteristic polynomial is not a scalar matrix. -/

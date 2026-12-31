@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.CentralScalars
-public import TauCeti.RingTheory.MvPolynomial.PermInvariant.FiberSubgroup
+public import TauCeti.RingTheory.MvPolynomial.PermInvariant.FiberSubgroup.Basic
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.LinearAlgebra.Basis.Pi
 import TauCeti.LinearAlgebra.Basis.Semilinear
