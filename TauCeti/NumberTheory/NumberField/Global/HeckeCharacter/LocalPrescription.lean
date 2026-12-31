@@ -9,10 +9,8 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Components
 
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.FieldTheory.IsAlgClosed.Units
-import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Chevalley
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.CharacterExtension
 
 /-!

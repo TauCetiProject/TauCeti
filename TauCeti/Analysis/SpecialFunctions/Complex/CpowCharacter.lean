@@ -85,6 +85,7 @@ theorem _root_.MonoidHom.cpowCharacter_neg (f : G →* ℝ≥0ˣ) (hf : Continuo
   rw [← MonoidHom.cpowCharacter_add, neg_add_cancel, MonoidHom.cpowCharacter_zero]
 
 /-- A natural multiple of the exponent gives a power of the character. -/
+@[simp]
 theorem _root_.MonoidHom.cpowCharacter_natCast_mul (f : G →* ℝ≥0ˣ) (hf : Continuous f) (n : ℕ)
     (s : ℂ) : f.cpowCharacter hf (n * s) = f.cpowCharacter hf s ^ n := by
   induction n with
