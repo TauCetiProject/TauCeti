@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public section
+
 import TauCeti.ModelTheory.Graph.StrongAmalgamation
 import TauCeti.ModelTheory.Fraisse.LinearOrderStrongAmalgamation
 
@@ -24,8 +26,8 @@ private def graphRoot :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
     letI := (⊤ : SimpleGraph (Fin 2)).structure
     Fin 1 ↪[Language.graph] Fin 2 := by
-  letI := (⊥ : SimpleGraph (Fin 1)).structure
-  letI := (⊤ : SimpleGraph (Fin 2)).structure
+  let := (⊥ : SimpleGraph (Fin 1)).structure
+  let := (⊤ : SimpleGraph (Fin 2)).structure
   exact
     { toFun := fun _ => 0
       inj' := fun _ _ _ => Subsingleton.elim _ _
@@ -39,8 +41,8 @@ private theorem graphRoot_apply (x : Fin 1) :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
     letI := (⊤ : SimpleGraph (Fin 2)).structure
     graphRoot x = 0 := by
-  letI := (⊥ : SimpleGraph (Fin 1)).structure
-  letI := (⊤ : SimpleGraph (Fin 2)).structure
+  let := (⊥ : SimpleGraph (Fin 1)).structure
+  let := (⊤ : SimpleGraph (Fin 2)).structure
   rw [graphRoot]
   rfl
 
@@ -48,8 +50,8 @@ private theorem graphRoot_range :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
     letI := (⊤ : SimpleGraph (Fin 2)).structure
     range graphRoot = {0} := by
-  letI := (⊥ : SimpleGraph (Fin 1)).structure
-  letI := (⊤ : SimpleGraph (Fin 2)).structure
+  let := (⊥ : SimpleGraph (Fin 1)).structure
+  let := (⊤ : SimpleGraph (Fin 2)).structure
   ext x
   constructor
   · rintro ⟨y, rfl⟩
@@ -60,7 +62,8 @@ private theorem graphRoot_range :
 
 -- Two edges sharing a root amalgamate freely in three vertices. Their images meet exactly in
 -- the root, and the two new vertices are not adjacent.
-example :
+/-- Two edges sharing a root amalgamate freely in three vertices. -/
+theorem graph_check :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
     letI := (⊤ : SimpleGraph (Fin 2)).structure
     letI := (Language.graph.freeAmalgamGraph graphRoot graphRoot).structure
@@ -71,9 +74,9 @@ example :
       ¬ (Language.graph.freeAmalgamGraph graphRoot graphRoot).Adj
         (Language.graph.freeAmalgamInlEmbedding graphRoot graphRoot 1)
         (Language.graph.freeAmalgamInrEmbedding graphRoot graphRoot 1) := by
-  letI := (⊥ : SimpleGraph (Fin 1)).structure
-  letI := (⊤ : SimpleGraph (Fin 2)).structure
-  letI := (Language.graph.freeAmalgamGraph graphRoot graphRoot).structure
+  let := (⊥ : SimpleGraph (Fin 1)).structure
+  let := (⊤ : SimpleGraph (Fin 2)).structure
+  let := (Language.graph.freeAmalgamGraph graphRoot graphRoot).structure
   have h1 : (1 : Fin 2) ∉ range graphRoot := by
     rw [graphRoot_range, mem_singleton_iff]
     decide
@@ -93,7 +96,10 @@ example :
           right_inv := fun _ => rfl }
       rw [Nat.card_congr e, Nat.card_unique]
     rw [Nat.card_sum, Nat.card_sigma]
-    simp [hc]
+    have hu : (∑ _ : Unit, Nat.card ↥(range graphRoot)ᶜ) = 1 := by
+      simpa using hc
+    rw [hu]
+    simp
   · rw [Language.graph.range_freeAmalgam_inter]
     ext x
     constructor
@@ -115,12 +121,14 @@ private def orderRoot : Fin 1 ↪[Language.order] Fin 2 :=
       simp [Subsingleton.elim x y]⟩ : Fin 1 ↪o Fin 2)
 
 private theorem orderRoot_apply (x : Fin 1) : orderRoot x = 0 := by
-  rw [orderRoot, StrongHomClass.toEmbedding_apply]
+  unfold orderRoot StrongHomClass.toEmbedding
+  -- The order embedding sends every root point to zero.
   rfl
 
 -- The extensions `a < b` and `a < c` of the root `a` amalgamate as `a < b < c`, with
 -- distinct `b` and `c`.
-example :
+/-- Two chains extending a single root amalgamate into a three-element chain. -/
+theorem linearOrder_check :
     let b : linearOrderAmalgamCarrier (B := Fin 2) orderRoot := .inl 1
     let c : linearOrderAmalgamCarrier (B := Fin 2) orderRoot :=
       linearOrderAmalgamInr orderRoot orderRoot 1
@@ -138,15 +146,16 @@ example :
     rw [linearOrderAmalgamPred_inl, linearOrderAmalgamPred_inr]
     ext x
     simp only [mem_ofPred_eq, orderRoot_apply]
-    decide
   refine ⟨?_, ?_, ?_, ?_⟩
   · exact (linearOrderAmalgamLE_inl_inl orderRoot orderRoot 0 1).2 (by decide)
   · rw [hc]
     exact (linearOrderAmalgamLE_inl_inr_of_pred_eq orderRoot orderRoot hpred).1
   · intro h
-    exact (by decide : (0 : Fin 2) ≠ 1) (Sum.inl_injective h)
-  · rw [hc]
-    intro h
-    cases h
+    have hh : (Sum.inl 0 : linearOrderAmalgamCarrier (B := Fin 2) orderRoot) = .inl 1 := h
+    exact (by decide : (0 : Fin 2) ≠ 1) (Sum.inl_injective hh)
+  · intro h
+    have hh : (Sum.inl 1 : linearOrderAmalgamCarrier (B := Fin 2) orderRoot) = .inr ⟨1, h1⟩ :=
+      h.trans hc
+    cases hh
 
 end TauCeti.StrongAmalgamationExamples
