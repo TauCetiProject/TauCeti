@@ -291,9 +291,10 @@ theorem floerDifferential_planeUnitChain_apply_val
   rw [floerDifferential_apply_val, Nat.card_sigma_eq_finsum, ← Nat.coe_castAddMonoidHom,
     map_finsum _ ?_]
   · refine finsum_congr fun p₁ ↦ ?_
-    rw [Nat.coe_castAddMonoidHom, Nat.card_prod, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
+    simp only [Nat.coe_castAddMonoidHom, Nat.card_prod, Nat.card_coe_set_eq,
       planeUnitChain_apply_val, floerDifferentialKernel_def, floerTrajectoryCount_def,
-      floerPlaneCount_def, Nat.cast_mul, mul_comm]
+      floerPlaneCount_def, Nat.cast_mul]
+    exact mul_comm _ _
   · refine (finite_setOf_nonempty_brokenPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
       p₀).subset fun p₁ hp₁ ↦ ?_
     obtain ⟨w, u⟩ := (Nat.card_ne_zero.1 (Function.mem_support.1 hp₁)).1.some

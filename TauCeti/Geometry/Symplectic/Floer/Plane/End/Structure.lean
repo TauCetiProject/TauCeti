@@ -115,6 +115,6 @@ theorem contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq (hω : ω.IsN
       fun _ hq ↦ ⟨mem_univ _, hq.2⟩
   · cases p
     · simpa using hp
-    · simpa [Periodic, add_comm] using fun t ↦ (hp (-t - 1)).symm
+    · simpa using (hp.const_mul (-1)).neg
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
