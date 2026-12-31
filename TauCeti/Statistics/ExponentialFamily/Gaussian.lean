@@ -56,6 +56,8 @@ maximizer is then unique.
   `TauCeti.integral_exponentialFamilyMeasure_volume_prodMk_sq`,
   `MeasureTheory.Measure.isMinimalExponentialFamily_prodMk_sq`: single-observation two-parameter
   Gaussian family with statistic `x ↦ WithLp.toLp 2 (x, x ^ 2)`.
+* `TauCeti.nonempty_interior_range_toLp_div_neg_inv`: a family of means and variances with nonempty
+  interior has natural parameters `(m / v, -(2 * v)⁻¹)` with nonempty interior.
 * `MeasureTheory.Measure.isMinimalExponentialFamily_sum_prodMk_sum_sq_iff`,
   `TauCeti.naturalParameterSpace_volume_sum_prodMk_sum_sq`,
   `TauCeti.naturalParameterSpace_volume_sum_prodMk_sum_sq_of_isEmpty`,
@@ -262,6 +264,56 @@ theorem gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq (m : ℝ) {v :
     simp only [WithLp.toLp_snd]
     have hval : (-(2 * -(2 * (v : ℝ))⁻¹))⁻¹ = v := by field_simp
     rw [Real.coe_toNNReal _ (hval.symm ▸ v.coe_nonneg), hval]
+
+/-- The passage from mean and variance to the natural parameters of
+`gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq` preserves nonempty interior: if the
+pairs `(m θ, v θ)` fill a set with nonempty interior in `ℝ × ℝ≥0`, then so do the natural
+parameters `(m θ / v θ, -(2 * v θ)⁻¹)` of the indices `θ` with `0 < v θ`. -/
+theorem nonempty_interior_range_toLp_div_neg_inv {Θ : Type*} {m : Θ → ℝ} {v : Θ → ℝ≥0}
+    (h : (interior (range fun θ ↦ (m θ, v θ))).Nonempty) :
+    (interior (range fun θ : {θ // 0 < v θ} ↦
+      WithLp.toLp 2 (m θ / (v θ : ℝ), -(2 * (v θ : ℝ))⁻¹))).Nonempty := by
+  -- The inverse reparametrization, from natural parameters to mean and variance.
+  let ψ : WithLp 2 (ℝ × ℝ) → ℝ × ℝ≥0 :=
+    fun p ↦ (-p.fst / (2 * p.snd), (-(2 * p.snd))⁻¹.toNNReal)
+  have hψ : ContinuousOn ψ {p | p.snd < 0} := by
+    have hne (p : WithLp 2 (ℝ × ℝ)) (hp : p ∈ {p : WithLp 2 (ℝ × ℝ) | p.snd < 0}) :
+        2 * p.snd ≠ 0 := mul_ne_zero two_ne_zero (ne_of_lt hp)
+    exact ((by fun_prop : Continuous fun p : WithLp 2 (ℝ × ℝ) ↦ -p.fst).continuousOn.div
+      (by fun_prop) hne).prodMk (continuous_real_toNNReal.comp_continuousOn
+        (ContinuousOn.inv₀ (by fun_prop) fun p hp ↦ neg_ne_zero.mpr (hne p hp)))
+  obtain ⟨⟨a, w⟩, haw, hw⟩ : (interior (range fun θ ↦ (m θ, v θ)) ∩ {q | 0 < q.2}).Nonempty := by
+    have hd : Dense {q : ℝ × ℝ≥0 | 0 < q.2} := by
+      have h0 : {q : ℝ × ℝ≥0 | 0 < q.2} = univ ×ˢ Ioi 0 := by ext; simp
+      rw [h0]
+      exact dense_univ.prod (dense_iff_closure_eq.mpr (by simp))
+    exact hd.inter_open_nonempty _ isOpen_interior h
+  have hw' : (0 : ℝ) < w := by exact_mod_cast hw
+  refine ⟨WithLp.toLp 2 (a / (w : ℝ), -(2 * (w : ℝ))⁻¹), mem_interior.mpr ⟨_, ?_,
+    hψ.isOpen_inter_preimage (t := interior (range fun θ ↦ (m θ, v θ)))
+      (isOpen_lt (by fun_prop) continuous_const) isOpen_interior, ?_, ?_⟩⟩
+  · rintro p ⟨hp, hpR⟩
+    obtain ⟨θ, hθ⟩ := interior_subset hpR
+    have hp' : p.snd < 0 := hp
+    have hpos : 0 < (-(2 * p.snd))⁻¹ := inv_pos.mpr (by linarith)
+    have hm : m θ = -p.fst / (2 * p.snd) := congrArg Prod.fst hθ
+    have hv : v θ = (-(2 * p.snd))⁻¹.toNNReal := congrArg Prod.snd hθ
+    have hv' : (v θ : ℝ) = (-(2 * p.snd))⁻¹ := by rw [hv, Real.coe_toNNReal _ hpos.le]
+    have _ : p.snd ≠ 0 := hp'.ne
+    refine ⟨⟨θ, hv ▸ Real.toNNReal_pos.mpr hpos⟩, WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)⟩
+    · simp only [hm, hv', WithLp.ofLp_fst]
+      field_simp
+    · simp only [hv', WithLp.ofLp_snd]
+      field_simp
+  · simp only [mem_ofPred_eq, WithLp.toLp_snd]
+    exact neg_lt_zero.mpr (by positivity)
+  · have hψa : ψ (WithLp.toLp 2 (a / (w : ℝ), -(2 * (w : ℝ))⁻¹)) = (a, w) := by
+      refine Prod.ext ?_ (NNReal.coe_injective ?_)
+      · simp only [ψ, WithLp.toLp_fst, WithLp.toLp_snd]
+        field_simp
+      · have hval : (-(2 * -(2 * (w : ℝ))⁻¹))⁻¹ = w := by field_simp
+        simp only [ψ, WithLp.toLp_snd, hval, Real.toNNReal_coe]
+    rwa [mem_preimage, hψa]
 
 /-- The mean map of the single-observation two-parameter Gaussian exponential family at
 `p = (η₁, η₂)` with `η₂ < 0`. -/
