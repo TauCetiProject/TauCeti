@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Refinements
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Subobject.Limits
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Exact.Abelian
 import TauCeti.CategoryTheory.Subobject.Image
 
 /-!
@@ -30,6 +33,8 @@ provided the kernel of the target map lies in the image of the source map
   preimage of a subobject of its image is an epimorphism onto that subobject.
 * `CategoryTheory.imageSubobject_factors_of_comm`: lifting factorizations through image
   subobjects along a commutative square.
+* `CategoryTheory.exists_isPushout_kernel_ι_of_mono`: pushing out the source of a morphism along a
+  monomorphism from its kernel replaces the kernel and keeps the image.
 -/
 
 public section
@@ -93,5 +98,32 @@ lemma imageSubobject_factors_of_comm {E F E' F' W : C} (p : E ⟶ F)
   have := Subobject.factors_add _ _ (Subobject.factors_of_le _ h hk)
     (imageSubobject_factors_comp_self α z)
   rwa [sub_add_cancel] at this
+
+/-- Let `h : X ⟶ Y` be a morphism with a monomorphism `i : kernel h ⟶ S`. Pushing out `X` along `i`
+gives a morphism with kernel `S` and the same image. -/
+lemma exists_isPushout_kernel_ι_of_mono {S : C} (h : X ⟶ Y) (i : kernel h ⟶ S) [Mono i] :
+    ∃ (M : C) (h' : M ⟶ Y) (ι : X ⟶ M) (_ : Mono ι) (e : S ≅ kernel h'), ι ≫ h' = h ∧
+      imageSubobject h' = imageSubobject h ∧
+        IsPushout (kernel.ι h) (i ≫ e.hom) ι (kernel.ι h') := by
+  let E : ShortComplex C := .mk (kernel.ι h) (factorThruImage h)
+    (comp_factorThruImage_eq_zero (kernel.condition h))
+  have hE : E.ShortExact := (ShortComplex.exact_kernel h).shortExact_factorThruImage
+  have sq : IsPushout E.f i _ _ := IsPushout.of_hasPushout (kernel.ι h) i
+  have hS' := TauCeti.shortExact_cobaseChange hE sq
+  obtain ⟨π, hπ, hπ₁, hπ₂, hk⟩ : ∃ (π : pushout (kernel.ι h) i ⟶ image h) (_ : Epi π),
+      pushout.inl _ _ ≫ π = factorThruImage h ∧ ∃ w : pushout.inr (kernel.ι h) i ≫ π = 0,
+        Nonempty (IsLimit (KernelFork.ofι _ w)) :=
+    ⟨_, hS'.epi_g, TauCeti.inl_cobaseChangeπ E sq, TauCeti.inr_cobaseChangeπ E sq, ⟨hS'.fIsKernel⟩⟩
+  obtain ⟨hk⟩ := hk
+  let e := (isKernelCompMono hk (image.ι h) rfl).conePointUniqueUpToIso
+    (kernelIsKernel (π ≫ image.ι h))
+  have he : e.hom ≫ kernel.ι (π ≫ image.ι h) = pushout.inr _ _ :=
+    IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingParallelPair.zero
+  refine ⟨_, π ≫ image.ι h, pushout.inl _ _, inferInstance, e, ?_, ?_, ?_⟩
+  · rw [reassoc_of% hπ₁, image.fac]
+  · rw [imageSubobject_comp_eq_of_epi, ← imageSubobject_comp_eq_of_epi (factorThruImage h)]
+    simp only [image.fac]
+  · exact sq.of_iso (Iso.refl _) (Iso.refl _) e (Iso.refl _) (by simp [E]) (by simp) (by simp)
+      (by simp [he])
 
 end CategoryTheory

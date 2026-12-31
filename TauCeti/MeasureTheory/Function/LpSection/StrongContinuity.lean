@@ -121,12 +121,12 @@ variable {𝕜 M N F F' EM HM : Type*} [RCLike 𝕜]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {G : Type*} [TopologicalSpace G] {ψ : G → N → M} (hψ : ∀ g, MeasurePreserving (ψ g) ν μ)
   {A : ∀ g y, E (ψ g y) →ₗᵢ[𝕜] E' y}
-  (hA : ∀ g, IsContinuousBundleMap 𝕜 F F' (ψ g) fun y ↦ (A g y).toContinuousLinearMap)
+  (hA : ∀ g, AEStronglyMeasurableBundleMap 𝕜 F F' (ψ g) ν fun y ↦ (A g y).toContinuousLinearMap)
 
 variable (I) in
 include hψ in
 /-- **Joint continuity of transport along a continuous family of bundle maps.** Let
-`A g y : E (ψ g y) →ₗᵢ[𝕜] E' y` be isometric bundle maps continuous in charts, covering
+`A g y : E (ψ g y) →ₗᵢ[𝕜] E' y` be a.e.-strongly measurable isometric bundle maps, covering
 measure-preserving maps `ψ g` from `(N, ν)` to `(M, μ)`, for `g` in a topological space `G`, with
 `N` compact and `ν` finite. If transporting any smooth section `u` of `E` gives a continuous
 family of vectors `(g, y) ↦ A g y (u (ψ g y))`, then for `p < ∞` the transport

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Components
-import TauCeti.AlgebraicGeometry.Cohomology.Clopen
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
+import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.BranchTwist
 import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Vanishing
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ClosedPoint
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
@@ -29,10 +29,18 @@ The number `d(v) = 2 g(v) - 2 + val(v)` is the degree on `v` of the dualizing sh
 `AlgebraicGeometry.Scheme.dualGraph` of `X` with any family `p` of marked points, finite or not, and
 do not depend on `p`.
 
+More generally, if `deg_v L > 0` and `deg_v L ≥ d(v)` for every `v`, then `m deg_v L > d(v)` for
+`m ≥ 2` and `m deg_v L ≥ d(v) + 2` for `m ≥ 3`. So `H¹(X, L^{⊗m}) = 0` for `m ≥ 2` and, if `K` is
+algebraically closed, `L^{⊗m}` is globally generated for `m ≥ 3`.
+
 On a smooth curve these are the classical bounds `deg L > 2g - 2` and `deg L ≥ 2g`. Neither bound
 can be lowered in general: the dualizing sheaf of a connected `X` has `H¹` not zero, and on an
 irreducible cubic with one node, where `2 g(v) + val(v) = 2`, the sections of a line bundle of
 degree one all vanish at one point.
+
+Both hypotheses of the statement on powers are needed. On a smooth curve of genus three,
+`L = 𝒪(x)` has positive degree and `H¹(X, L^{⊗2}) ≠ 0`. On the projective line, `L = 𝒪(-1)` has
+degree at least `2 g - 2 = -2` and `H¹(X, L^{⊗2}) ≠ 0`.
 
 ## The proofs
 
@@ -46,8 +54,12 @@ and `0` on the others if `K` is algebraically closed, so `H¹(X, L(-x)) = 0` by 
 
 * `AlgebraicGeometry.Scheme.subsingleton_cohomology_one_of_two_mul_genus_sub_two_add_valence_lt`:
   vanishing of `H¹` above the degrees `2 g(v) - 2 + val(v)`, over a separably closed field.
+* `Scheme.subsingleton_cohomology_one_objTensorPow_of_two_mul_genus_sub_two_add_valence_le`:
+  vanishing of `H¹` of the powers `L^{⊗m}`, `m ≥ 2`, over a separably closed field.
 * `AlgebraicGeometry.Scheme.isGloballyGenerated_of_two_mul_genus_add_valence_le`: global
   generation from the degrees `2 g(v) + val(v)` on, over an algebraically closed field.
+* `Scheme.isGloballyGenerated_objTensorPow_of_two_mul_genus_sub_two_add_valence_le`: global
+  generation of the powers `L^{⊗m}`, `m ≥ 3`, over an algebraically closed field.
 
 ## References
 
@@ -85,24 +97,15 @@ theorem subsingleton_cohomology_one_blowup_of_two_mul_genus_sub_two_lt
       LineBundleClass.intersectionNumber K (X.blowupComponent (X.dualGraphVertexEquiv p w)).ι
         (LineBundleClass.mk N)) :
     Subsingleton (Cohomology N.obj 1) := by
-  let := X.singularLocusBlowupOver K
-  let e := X.dualGraphVertexEquiv p
-  have := Fintype.ofEquiv _ e
-  -- `X^ν` is the disjoint union of its components, each a smooth proper curve.
-  rw [(cohomologyClopenCoverLinearEquiv _ K (X.iSup_blowupComponent_eq_top K)
-    (X.pairwise_disjoint_blowupComponent K) N.obj 1).toEquiv.subsingleton_congr]
-  have (v : irreducibleComponents (X.singularLocus K).blowup) : Subsingleton (Cohomology
-      ((Modules.restrictFunctor (X.blowupComponent v).ι).obj N.obj) 1) := by
-    rw [Modules.subsingleton_cohomology_congr
-      ((Modules.restrictFunctorIsoPullback (X.blowupComponent v).ι).app N.obj) 1,
-      ← InvertibleSheaf.pullback_obj_obj]
-    refine
-      InvertibleSheaf.subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
-        (k := K) ((InvertibleSheaf.pullback (X.blowupComponent v).ι).obj N) ?_
-    have hv := h (e.symm v)
-    rwa [X.dualGraph_genus, e.apply_symm_apply, LineBundleClass.intersectionNumber_mk,
-      Scheme.genus_def] at hv
-  infer_instance
+  -- Each component of `X^ν` is a smooth proper curve.
+  refine X.subsingleton_cohomology_blowup_of_blowupComponent _ 1 fun v ↦ ?_
+  rw [← InvertibleSheaf.pullback_obj_obj]
+  refine
+    InvertibleSheaf.subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
+      (k := K) ((InvertibleSheaf.pullback (X.blowupComponent v).ι).obj N) ?_
+  have hv := h ((X.dualGraphVertexEquiv p).symm v)
+  rwa [X.dualGraph_genus, Equiv.apply_symm_apply, LineBundleClass.intersectionNumber_mk,
+    Scheme.genus_def] at hv
 
 /-- Let `X` be a prestable curve over a separably closed field, `ν : X^ν ⟶ X` its
 normalization, `J` the ideal of the points of `X^ν` over the nodes and `L` a line bundle on `X`.
@@ -117,15 +120,9 @@ theorem subsingleton_cohomology_one_pullback_tensor_comap_singularLocus (L : Inv
     Subsingleton (Cohomology
       (((InvertibleSheaf.pullback (X.singularLocus K).blowupToBase).obj L).obj ⊗
         ((X.singularLocus K).comap (X.singularLocus K).blowupToBase).sheaf) 1) := by
-  have hJ := (X.singularLocus K).isEffectiveCartier_comap_blowupToBase
-  rw [← hJ.subsingleton_cohomology_tensor_sheaf_iff]
-  refine X.subsingleton_cohomology_one_blowup_of_two_mul_genus_sub_two_lt p _ fun w ↦ ?_
-  -- The degree of `ν^* L ⊗ J` on `w` is `deg_w L - val(w)`.
-  rw [LineBundleClass.mk_tensorProduct, ← LineBundleClass.pullback_mk,
-    LineBundleClass.intersectionNumber_mul_of_isIntegral,
-    LineBundleClass.intersectionNumber_pullback,
-    X.intersectionNumber_blowupComponent_comap_singularLocus p, Equiv.symm_apply_apply]
-  linarith [h w]
+  refine X.subsingleton_cohomology_pullback_tensor_of_branchTwist L 1 fun v ↦ ?_
+  obtain ⟨w, rfl⟩ := (X.dualGraphVertexEquiv p).surjective v
+  exact X.subsingleton_cohomology_one_branchTwist_of_lt p L w (h w)
 
 /-- **Vanishing of `H¹` in large degree.** Let `X` be a prestable curve over a separably closed
 field `K`, with any family `p` of marked points in its smooth locus, and let `L` be a line bundle
@@ -146,6 +143,27 @@ theorem subsingleton_cohomology_one_of_two_mul_genus_sub_two_add_valence_lt (L :
       rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj]
       exact X.subsingleton_cohomology_one_pullback_tensor_comap_singularLocus p L h)
   rwa [ObjectProperty.ιOfLE_obj_obj] at hL
+
+/-- **`H¹` of powers.** Let `X` be a prestable curve over a separably closed field `K`, with any
+family `p` of marked points in its smooth locus, and let `M` be a line bundle on `X`. Suppose that
+on every component `w` of the normalization of `X` the degree of `M` is positive and at least
+`2 g(w) - 2 + val(w)`, with `val(w)` the valence of `w` in the dual graph of `X`. Then
+`H¹(X, M^{⊗m}) = 0` for every `m ≥ 2`. -/
+theorem subsingleton_cohomology_one_objTensorPow_of_two_mul_genus_sub_two_add_valence_le
+    (M : InvertibleSheaf X)
+    (hpos : ∀ w : (X.dualGraph p).Vertex, 0 < LineBundleClass.intersectionNumber K
+      ((X.blowupComponent (X.dualGraphVertexEquiv p w)).ι ≫ (X.singularLocus K).blowupToBase)
+      (LineBundleClass.mk M))
+    (hle : ∀ w : (X.dualGraph p).Vertex,
+      2 * ((X.dualGraph p).genus w : ℤ) - 2 + (X.dualGraph p).valence w ≤
+        LineBundleClass.intersectionNumber K
+          ((X.blowupComponent (X.dualGraphVertexEquiv p w)).ι ≫ (X.singularLocus K).blowupToBase)
+          (LineBundleClass.mk M))
+    {m : ℕ} (hm : 2 ≤ m) : Subsingleton (Cohomology (M.objTensorPow m).obj 1) := by
+  refine X.subsingleton_cohomology_one_of_two_mul_genus_sub_two_add_valence_lt p _ fun w ↦ ?_
+  rw [LineBundleClass.mk_objTensorPow, LineBundleClass.intersectionNumber_pow_of_isIntegral]
+  have hm' : (2 : ℤ) ≤ m := mod_cast hm
+  nlinarith [hpos w, hle w, mul_nonneg (sub_nonneg.mpr hm') (hpos w).le]
 
 end Vanishing
 
@@ -174,5 +192,26 @@ theorem isGloballyGenerated_of_two_mul_genus_add_valence_le [IsAlgClosed K]
   rw [LineBundleClass.mk_tensorProduct, LineBundleClass.intersectionNumber_mul_of_isIntegral]
   linarith [h w, X.neg_one_le_intersectionNumber_blowupComponent_ker_fromSpecResidueField
     (X.dualGraphVertexEquiv p w) hI]
+
+/-- **Global generation of powers.** Let `X` be a prestable curve over an algebraically closed
+field `K`, with any family `p` of marked points in its smooth locus, and let `M` be a line bundle
+on `X`. Suppose that on every component `w` of the normalization of `X` the degree of `M` is
+positive and at least `2 g(w) - 2 + val(w)`, with `val(w)` the valence of `w` in the dual graph of
+`X`. Then `M^{⊗m}` is generated by its global sections for every `m ≥ 3`. -/
+theorem isGloballyGenerated_objTensorPow_of_two_mul_genus_sub_two_add_valence_le [IsAlgClosed K]
+    (M : InvertibleSheaf X)
+    (hpos : ∀ w : (X.dualGraph p).Vertex, 0 < LineBundleClass.intersectionNumber K
+      ((X.blowupComponent (X.dualGraphVertexEquiv p w)).ι ≫ (X.singularLocus K).blowupToBase)
+      (LineBundleClass.mk M))
+    (hle : ∀ w : (X.dualGraph p).Vertex,
+      2 * ((X.dualGraph p).genus w : ℤ) - 2 + (X.dualGraph p).valence w ≤
+        LineBundleClass.intersectionNumber K
+          ((X.blowupComponent (X.dualGraphVertexEquiv p w)).ι ≫ (X.singularLocus K).blowupToBase)
+          (LineBundleClass.mk M))
+    {m : ℕ} (hm : 3 ≤ m) : (M.objTensorPow m).IsGloballyGenerated := by
+  refine X.isGloballyGenerated_of_two_mul_genus_add_valence_le p _ fun w ↦ ?_
+  rw [LineBundleClass.mk_objTensorPow, LineBundleClass.intersectionNumber_pow_of_isIntegral]
+  have hm' : (3 : ℤ) ≤ m := mod_cast hm
+  nlinarith [hpos w, hle w, mul_nonneg (sub_nonneg.mpr hm') (hpos w).le]
 
 end AlgebraicGeometry.Scheme

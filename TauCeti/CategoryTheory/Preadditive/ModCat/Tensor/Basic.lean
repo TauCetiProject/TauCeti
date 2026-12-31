@@ -140,10 +140,12 @@ lemma tensorObj_hom_ext {A : AddCommGrpCat.{w}} {p q : tensorObj G F ⟶ A}
       p (tmul X x y) = q (tmul X x y)) : p = q :=
   coend.hom_ext fun X ↦ AddCommGrpCat.tensor_hom_ext (h X.unop)
 
-/-- Every element of the tensor product is generated additively by the classes of pure tensors. -/
+/-- Induction on the coend tensor product using zero, addition and pure tensors. The negative
+of a pure tensor is pure by `tmul_neg`. The zero case is needed when `C` is empty, since then
+there are no pure tensors. -/
 @[elab_as_elim]
 theorem tensorObj_induction_on {p : tensorObj G F → Prop} (z : tensorObj G F)
-    (zero : p 0) (add : ∀ a b, p a → p b → p (a + b)) (neg : ∀ a, p a → p (-a))
+    (zero : p 0) (add : ∀ a b, p a → p b → p (a + b))
     (pure : ∀ X x y, p (tmul X x y)) : p z := by
   let S : AddSubgroup (tensorObj G F) := AddSubgroup.closure {a | ∃ X x y, tmul X x y = a}
   let q : tensorObj G F ⟶ AddCommGrpCat.of ((tensorObj G F) ⧸ S) :=
@@ -154,13 +156,15 @@ theorem tensorObj_induction_on {p : tensorObj G F → Prop} (z : tensorObj G F)
     exact (QuotientAddGroup.eq_zero_iff (tmul X x y)).2
       (AddSubgroup.subset_closure ⟨X, x, y, rfl⟩ : tmul X x y ∈ S)
   have hz : z ∈ S := (QuotientAddGroup.eq_zero_iff z).1 (ConcreteCategory.congr_hom hq z)
-  induction hz using AddSubgroup.closure_induction with
+  induction hz using AddSubgroup.closure_induction'' with
   | mem _ hx =>
     obtain ⟨X, x, y, rfl⟩ := hx
     exact pure X x y
+  | neg_mem _ hx =>
+    obtain ⟨X, x, y, rfl⟩ := hx
+    simpa only [tmul_neg] using pure X x (-y)
   | zero => exact zero
   | add a b _ _ ha hb => exact add a b ha hb
-  | neg a _ ha => exact neg a ha
 
 /-- Every element of the coend tensor product is a finite sum of pure tensors. -/
 theorem exists_sum_tmul_eq (t : tensorObj G F) :
@@ -180,9 +184,6 @@ theorem exists_sum_tmul_eq (t : tensorObj G F) :
       refine ⟨n + m, r ∘ e, ?_⟩
       exact ((e.sum_comp fun i ↦ tmul (r i).1 (r i).2.1 (r i).2.2).trans
         (Fintype.sum_sum_type _)).symm
-    | neg a ha =>
-      obtain ⟨n, p, rfl⟩ := ha
-      exact ⟨n, fun j ↦ ⟨(p j).1, (p j).2.1, -(p j).2.2⟩, by simp [Finset.sum_neg_distrib]⟩
     | pure X x y => exact ⟨1, fun _ ↦ ⟨X, x, y⟩, by simp⟩
   obtain ⟨n, p, hp⟩ := h
   exact ⟨n, fun j ↦ (p j).1, fun j ↦ (p j).2.1, fun j ↦ (p j).2.2, hp⟩

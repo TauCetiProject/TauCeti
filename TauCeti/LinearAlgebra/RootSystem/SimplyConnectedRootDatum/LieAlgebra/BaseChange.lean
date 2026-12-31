@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Matrix.BaseChange
+public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Basic
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
@@ -45,6 +46,10 @@ characteristic enters only afterwards, when the resulting integral data is base 
 * `TauCeti.DynkinType.lieAlgebraBaseChange`: Geck's Lie algebra over `K` for that base.
 * `TauCeti.DynkinType.lieAlgebraBaseChangeEquiv`: the Lie equivalence from the scalar extension of
   the pinned rational Lie algebra.
+
+## Main results
+
+* `TauCeti.DynkinType.isIndivisible_rootSystemBaseChange`: no root over `K` is twice another.
 
 ## References
 
@@ -125,6 +130,12 @@ instance instIsRootSystemRootSystemBaseChange : (t.rootSystemBaseChange ht K).Is
 
 instance instIsReducedRootSystemBaseChange : (t.rootSystemBaseChange ht K).IsReduced :=
   isReduced_rootPairingBaseChange K _ _
+
+/-- Every root of the scalar-extended root system is indivisible: it is not twice another root. -/
+theorem isIndivisible_rootSystemBaseChange (i : Fin t.numRoots) :
+    (t.rootSystemBaseChange ht K).IsIndivisible i :=
+  have : HasUniqueDiv (Fin t.rank → K) := .of_isTorsionFree K _
+  RootPairing.isIndivisible_of_isReduced _ i
 
 /-- The scalar-extended pinned base realizes the same Dynkin type and Bourbaki numbering. -/
 theorem hasCartanType_baseChange :

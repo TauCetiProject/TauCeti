@@ -128,13 +128,9 @@ theorem exists_pow_dvd_rootPB_zero_sub_and_associated [T0Space R] [IsHuberRing R
     rwa [← pow_succ', Nat.sub_add_cancel hp.one_le]
   -- the zeroth term `ϖ₁ u` is a pseudouniformiser whose `p`-th power divides `p` in `R°`
   have hpu : IsPseudoUniformizer (Perfection.coeffMonoidHom (powerBoundedSubring R) p 0 ψ : R) := by
-    rw [← hu, Subring.coe_mul]
-    refine isPseudoUniformizer_iff.mpr
-      ⟨hϖ₁.isUnit.mul (u.isUnit.map (powerBoundedSubring R).subtype), ?_⟩
-    rw [mul_comm]
-    exact (mem_powerBoundedSubring.mp
-        (u : powerBoundedSubring R).property).isTopologicallyNilpotent_mul
-      hϖ₁.isTopologicallyNilpotent
+    rw [← hu, Subring.coe_mul, mul_comm]
+    exact hϖ₁.mul_left_of_isUnit_of_isPowerBounded (u.isUnit.map (powerBoundedSubring R).subtype)
+      (mem_powerBoundedSubring.mp (u : powerBoundedSubring R).property)
   refine ⟨ofPowerBounded ψ hpu ((Associated.pow_pow ⟨u, hu⟩).dvd_iff_dvd_left.mp hdvd), ?_, ?_⟩
   · rwa [rootPB_ofPowerBounded]
   · rw [rootPB_ofPowerBounded]

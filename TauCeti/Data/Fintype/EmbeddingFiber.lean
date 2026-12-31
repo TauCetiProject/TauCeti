@@ -19,8 +19,9 @@ as needed when bounding the number of copies affected by a hyperedge edit.
 
 When the source is `Fin r` itself, `Set.powersetCard.card_filter_ofFinEmb_eq` counts the `r!`
 injective `r`-tuples in a finite type with a prescribed unordered image `t`,
-`Set.powersetCard.card_filter_ofFinEmb_eq_factorial_mul` counts `r!` injective `r`-tuples for
-each `r`-subset satisfying an unordered predicate, and
+`Set.powersetCard.sum_comp_ofFinEmb` sums a function of the unordered image over all injective
+`r`-tuples, `Set.powersetCard.card_filter_ofFinEmb_eq_factorial_mul` counts `r!` injective
+`r`-tuples for each `r`-subset satisfying an unordered predicate, and
 `Finset.card_filter_ofFinEmb_eq_sum_factorial` decomposes any unordered predicate count on a finite
 set of injective `r`-tuples by fiber multiplicity in `{1, …, r!}`.
 -/
@@ -71,17 +72,26 @@ theorem card_filter_ofFinEmb_eq {β : Type*} [Fintype β] [DecidableEq β] {r : 
   exact Nat.card_congr ((Equiv.subtypeInjectiveEquivEmbedding (Fin r) β).subtypeEquiv fun _ ↦
     Iff.rfl)
 
+/-- The sum over all injective `r`-tuples in a finite type of a function of their unordered image
+is `r!` times the sum of that function over the `r`-element subsets. -/
+theorem sum_comp_ofFinEmb {β M : Type*} [Fintype β] [DecidableEq β] [AddCommMonoid M] {r : ℕ}
+    (g : Set.powersetCard β r → M) :
+    ∑ x : {x : Fin r → β // Function.Injective x}, g (ofFinEmb r β ⟨x.val, x.property⟩) =
+      r.factorial • ∑ s, g s := by
+  rw [← Finset.sum_fiberwise _ fun x : {x : Fin r → β // Function.Injective x} ↦
+    ofFinEmb r β ⟨x.val, x.property⟩, ← Finset.sum_nsmul]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [Finset.sum_congr rfl fun x hx ↦ congrArg g (Finset.mem_filter.1 hx).2, Finset.sum_const,
+    card_filter_ofFinEmb_eq]
+
 /-- Among injective `r`-tuples in a finite type, those whose unordered image satisfies a predicate
 `P` number `r!` times the `r`-element subsets satisfying `P`. -/
 theorem card_filter_ofFinEmb_eq_factorial_mul {β : Type*} [Fintype β] [DecidableEq β] {r : ℕ}
     (P : Set.powersetCard β r → Prop) [DecidablePred P] :
     Finset.card (Finset.univ.filter fun x : {x : Fin r → β // Function.Injective x} ↦
       P (ofFinEmb r β ⟨x.val, x.property⟩)) = r.factorial * (Finset.univ.filter P).card := by
-  have h := Finset.sum_card_fiberwise_eq_card_filter Finset.univ (Finset.univ.filter P)
-    fun x : {x : Fin r → β // Function.Injective x} ↦ ofFinEmb r β ⟨x.val, x.property⟩
-  simp only [card_filter_ofFinEmb_eq, Finset.sum_const, nsmul_eq_mul, Nat.cast_id,
-    Finset.mem_filter, Finset.mem_univ, true_and] at h
-  rw [← h, mul_comm]
+  simp only [Finset.card_filter]
+  rw [sum_comp_ofFinEmb fun s ↦ if P s then 1 else 0, nsmul_eq_mul, Nat.cast_id]
 
 end Set.powersetCard
 

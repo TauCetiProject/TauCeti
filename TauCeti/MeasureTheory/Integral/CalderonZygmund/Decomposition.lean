@@ -468,19 +468,10 @@ positive height `t` is at most `2ⁿ t ‖f‖₁`: the good part is bounded by 
 most `‖f‖₁`. -/
 theorem sq_eLpNorm_calderonZygmundGood_le [Nonempty ι] (hf : Integrable f) (ht : t ≠ 0) :
     eLpNorm (calderonZygmundGood f t) 2 volume ^ 2 ≤
-      2 ^ Fintype.card ι * t * ∫⁻ x, ‖f x‖ₑ := by
-  have hg := aestronglyMeasurable_calderonZygmundGood hf.1 t
-  rw [eLpNorm_two_sq_eq_lintegral hg]
-  calc ∫⁻ x, ‖calderonZygmundGood f t x‖ₑ ^ 2
-      ≤ ∫⁻ x, 2 ^ Fintype.card ι * t * ‖calderonZygmundGood f t x‖ₑ := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [ae_enorm_calderonZygmundGood_le hf ht] with x hx
-        rw [sq]
-        gcongr
-    _ = 2 ^ Fintype.card ι * t * ∫⁻ x, ‖calderonZygmundGood f t x‖ₑ :=
-        lintegral_const_mul'' _ hg.eNorm
-    _ ≤ 2 ^ Fintype.card ι * t * ∫⁻ x, ‖f x‖ₑ :=
-        mul_le_mul_right (lintegral_enorm_calderonZygmundGood_le f t) _
+      2 ^ Fintype.card ι * t * ∫⁻ x, ‖f x‖ₑ :=
+  (AEStronglyMeasurable.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le
+    (aestronglyMeasurable_calderonZygmundGood hf.1 t) (ae_enorm_calderonZygmundGood_le hf ht)).trans
+      (mul_le_mul_right (lintegral_enorm_calderonZygmundGood_le f t) _)
 
 /-- The good part of an integrable `f` at a finite positive height is in `L²`. -/
 theorem memLp_two_calderonZygmundGood (hf : Integrable f) (ht : t ≠ 0)
@@ -492,10 +483,10 @@ theorem memLp_two_calderonZygmundGood (hf : Integrable f) (ht : t ≠ 0)
       funext fun x => congrArg _ (Subsingleton.elim _ _)
     rw [hconst]
     exact memLp_const _
-  have h := (sq_eLpNorm_calderonZygmundGood_le hf ht).trans_lt <|
-    ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) ht'.lt_top) hf.2
-  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-    ((WithTop.pow_lt_top_iff.1 h).resolve_right two_ne_zero)
+  exact AEStronglyMeasurable.memLp_two_of_ae_enorm_le_of_lintegral_ne_top
+    (aestronglyMeasurable_calderonZygmundGood hf.1 t) (ae_enorm_calderonZygmundGood_le hf ht)
+    (ENNReal.mul_ne_top (by simp) ht')
+    ((lintegral_enorm_calderonZygmundGood_le f t).trans_lt hf.2).ne
 
 /-- At each point at most one bad part is nonzero. -/
 theorem subsingleton_support_calderonZygmundBad (f : (ι → ℝ) → E) (t : ℝ≥0∞) (x : ι → ℝ) :

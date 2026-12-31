@@ -24,6 +24,8 @@ The uniform law is invariant but does not satisfy detailed balance: under it the
 detailed balance for the three-cycle, whereas the two-cycle, which is an involution, satisfies it
 for the uniform law. Invariance and detailed balance are different conditions.
 
+Every function has regenerative variance `0` for the three-cycle, constant or not.
+
 ## References
 
 * J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §§1.5 and 1.9.
@@ -86,5 +88,13 @@ example (π : Measure (Fin 3)) : (cycleKernel 3).IsReversible π ↔ π = 0 :=
 -- The two-cycle is reversible for the uniform law.
 example : (cycleKernel 2).IsReversible (uniformOn (Set.univ : Set (Fin 2))) := by
   simp
+
+/-! ### The regenerative variance -/
+
+-- The indicator of `0` is not constant, but its regenerative variance vanishes.
+example (x : Fin 3) :
+    (cycleKernel 3).regenerativeVariance (uniformOn Set.univ)
+      (({0} : Set (Fin 3)).indicator 1) x = 0 :=
+  regenerativeVariance_cycleKernel 3 _ x
 
 end TauCeti.Examples.CycleChain

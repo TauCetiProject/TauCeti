@@ -566,7 +566,7 @@ annihilator of `x` for the adjoint action of `L` on itself, form the kernel of `
 theorem toSubmodule_lieAnnihilator_eq_ker_ad (x : L) :
     (lieAnnihilator R L x).toSubmodule = LinearMap.ker (LieAlgebra.ad R L x) := by
   ext y
-  rw [LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator, LinearMap.mem_ker, LieAlgebra.ad_apply,
-    ← lie_skew, neg_eq_zero]
+  rw [LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator_iff_lie_eq_zero, LinearMap.mem_ker,
+    LieAlgebra.ad_apply]
 
 end TauCeti
