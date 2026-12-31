@@ -136,20 +136,21 @@ theorem Fintype.prod_pow_pi_single [Fintype ι] [DecidableEq ι] {M : Type*} [Co
 
 /-- If `∑_j ∏_{i ≠ j} R i = ∏_i R i`, then `∏_i R i ^ a i`, for positive exponents, is the sum over
 `j` of the same product with `a j` lowered by one. -/
-theorem Fintype.prod_pow_eq_sum_sub_single [Fintype ι] [DecidableEq ι] {K : Type*}
-    [CommSemiring K] {R : ι → K}
-    (hR : ∑ j, ∏ i ∈ univ.erase j, R i = ∏ i, R i) {a : ι → ℕ} (ha : ∀ i, a i ≠ 0) :
-    ∏ i, R i ^ a i = ∑ j, ∏ i, R i ^ (a - Pi.single j 1 : ι → ℕ) i := by
-  have h (j : ι) : ∏ i, R i ^ (a - Pi.single j 1 : ι → ℕ) i =
-      (∏ i, R i ^ (a i - 1)) * ∏ i ∈ univ.erase j, R i := by
-    rw [← mul_prod_erase _ _ (mem_univ j), ← mul_prod_erase _ (fun i ↦ R i ^ (a i - 1))
-      (mem_univ j), Pi.sub_apply, Pi.single_eq_same, mul_assoc, ← prod_mul_distrib]
+theorem Finset.prod_pow_eq_sum_sub_single [DecidableEq ι] {K : Type*}
+    [CommSemiring K] {s : Finset ι} {R : ι → K}
+    (hR : ∑ j ∈ s, ∏ i ∈ s.erase j, R i = ∏ i ∈ s, R i) {a : ι → ℕ} (ha : ∀ i ∈ s, a i ≠ 0) :
+    ∏ i ∈ s, R i ^ a i = ∑ j ∈ s, ∏ i ∈ s, R i ^ (a - Pi.single j 1 : ι → ℕ) i := by
+  have h (j : ι) (hj : j ∈ s) : ∏ i ∈ s, R i ^ (a - Pi.single j 1 : ι → ℕ) i =
+      (∏ i ∈ s, R i ^ (a i - 1)) * ∏ i ∈ s.erase j, R i := by
+    rw [← mul_prod_erase _ _ hj, ← mul_prod_erase _ (fun i ↦ R i ^ (a i - 1))
+      hj, Pi.sub_apply, Pi.single_eq_same, mul_assoc, ← prod_mul_distrib]
     congr 1
     refine prod_congr rfl fun i hi ↦ ?_
-    rw [Pi.sub_apply, Pi.single_eq_of_ne (ne_of_mem_erase hi), tsub_zero, pow_sub_one_mul (ha i)]
-  simp only [h]
+    rw [Pi.sub_apply, Pi.single_eq_of_ne (ne_of_mem_erase hi), tsub_zero,
+      pow_sub_one_mul (ha i (mem_of_mem_erase hi))]
+  rw [sum_congr rfl h]
   rw [← mul_sum, hR, ← prod_mul_distrib]
-  exact prod_congr rfl fun i _ ↦ (pow_sub_one_mul (ha i) _).symm
+  exact prod_congr rfl fun i hi ↦ (pow_sub_one_mul (ha i hi) _).symm
 
 /-- Lowering the integer weight `χ i` by `c` lowers the weighted sum `∑ j, χ j g j` by `c g i`. -/
 theorem Fintype.sum_intCast_sub_pi_single_mul [Fintype ι] [DecidableEq ι] {R : Type*} [Ring R]

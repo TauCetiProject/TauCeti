@@ -96,7 +96,7 @@ private theorem dyson_insertNth {n : ℕ} {a : Fin (n + 1) → ℕ} {k : Fin (n 
 
 /-- The mean over a circle of `∏ j, (1 - exp ((y j - x) I)) ^ m j`, a polynomial in `exp (-x I)`, is
 its value `1` at `0`. -/
-theorem integral_prod_one_sub_exp {ι : Type*} [Fintype ι] (y : ι → ℝ) (m : ι → ℕ) :
+theorem integral_Icc_prod_one_sub_exp_pow {ι : Type*} [Fintype ι] (y : ι → ℂ) (m : ι → ℕ) :
     ∫ x in Set.Icc (-π) π, ∏ j, (1 - Complex.exp ((y j - x) * I)) ^ m j = 2 * π := by
   set f : ℂ → ℂ := fun w ↦ ∏ j, (1 - Complex.exp (y j * I) * w) ^ m j with hf
   have hfd : Differentiable ℂ f := by fun_prop
@@ -131,7 +131,8 @@ private theorem integral_dyson_succAbove {n : ℕ} {a : Fin (n + 1) → ℕ} {k 
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp only [Function.comp_apply, MeasurableEquiv.piFinSuccAbove_symm_apply,
     Fin.insertNthEquiv_apply, dyson_insertNth hk]
-  rw [integral_const_mul, integral_prod_one_sub_exp]
+  rw [integral_const_mul]
+  rw [integral_Icc_prod_one_sub_exp_pow (fun j ↦ (y j : ℂ))]
 
 private theorem integral_dyson_pi (n : ℕ) (a : Fin n → ℕ) :
     ∫ θ : Fin n → ℝ, ∏ j, (∏ l ∈ univ.erase j,
@@ -147,8 +148,9 @@ private theorem integral_dyson_pi (n : ℕ) (a : Fin n → ℕ) :
         rw [integral_dyson_succAbove hk, ih, Nat.multinomial_univ_eq_comp_succAbove hk]
         ring
       · have ha (i) : a i ≠ 0 := fun hi ↦ h ⟨i, hi⟩
-        simp only [fun θ : Fin (n + 1) → ℝ ↦ Fintype.prod_pow_eq_sum_sub_single
-          (Lagrange.sum_prod_erase_prod_one_sub_div fun i ↦ exp_ne_zero (θ i * I)) ha]
+        simp only [fun θ : Fin (n + 1) → ℝ ↦ Finset.prod_pow_eq_sum_sub_single
+          (Lagrange.sum_prod_erase_prod_one_sub_div univ_nonempty fun i _ ↦
+            exp_ne_zero (θ i * I)) (fun i _ ↦ ha i)]
         have hpos : 0 < ∑ i, a i := sum_pos (fun i _ ↦ Nat.pos_of_ne_zero (ha i)) univ_nonempty
         rw [integral_finsetSum _ fun j _ ↦ integrable_dyson _,
           Nat.multinomial_eq_sum_multinomial_sub_single hpos.ne',
@@ -160,12 +162,19 @@ private theorem integral_dyson_pi (n : ℕ) (a : Fin n → ℕ) :
 /-- **Dyson's constant term identity** (Gunson, Wilson, Good): for natural exponents `a j`, the
 integral of `∏_{j ≠ k} (1 - x j / x k) ^ a j`, `x j = exp (θ j I)`, over the torus `[-π, π]ⁿ` is
 `(2π)ⁿ` times the multinomial coefficient `(∑ a j)! / ∏ (a j)!`. -/
-theorem integral_prod_one_sub_exp_pow_eq_multinomial {n : ℕ} (a : Fin n → ℕ) :
-    ∫ θ in Set.pi Set.univ fun _ : Fin n ↦ Set.Icc (-π) π,
+theorem integral_prod_one_sub_exp_pow_eq_multinomial {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (a : ι → ℕ) :
+    ∫ θ in Set.pi Set.univ fun _ : ι ↦ Set.Icc (-π) π,
         ∏ j, ∏ k ∈ univ.erase j, (1 - exp ((θ j - θ k) * I)) ^ a j =
-      (2 * π) ^ n * Nat.multinomial univ a := by
-  rw [← integral_dyson_pi, volume_pi, Measure.restrict_pi_pi]
-  simp only [prod_pow, sub_mul, exp_sub]
+      (2 * π) ^ Fintype.card ι * Nat.multinomial univ a := by
+  let e := (Fintype.equivFin ι).symm
+  have hm : Nat.multinomial univ a = Nat.multinomial univ (a ∘ e) := by
+    simp only [Nat.multinomial, ← e.sum_comp, ← e.prod_comp, Function.comp_apply]
+  rw [hm, ← integral_dyson_pi, volume_pi, Measure.restrict_pi_pi,
+    ← (measurePreserving_piCongrLeft (fun _ : ι ↦ μ) e).integral_comp']
+  simp only [← filter_ne' univ, prod_filter, ← e.prod_comp,
+    MeasurableEquiv.piCongrLeft_apply_apply, ne_eq, EmbeddingLike.apply_eq_iff_eq,
+    Function.comp_apply, prod_pow, sub_mul, exp_sub]
 
 end TauCeti
 
@@ -180,6 +189,7 @@ theorem integral_prod_norm_exp_sub_exp_pow (n b : ℕ) :
         ∏ j, ∏ k, (if j < k then ‖exp (θ j * I) - exp (θ k * I)‖ ^ (2 * b) else 1) =
       (2 * π) ^ n * ((n * b).factorial / (b.factorial : ℝ) ^ n) := by
   have h := TauCeti.integral_prod_one_sub_exp_pow_eq_multinomial fun _ : Fin n ↦ b
+  rw [Fintype.card_fin] at h
   have hM : ((Nat.multinomial univ fun _ : Fin n ↦ b : ℕ) : ℝ) =
       (n * b).factorial / (b.factorial : ℝ) ^ n := by
     simpa only [Fintype.card_fin] using Nat.cast_multinomial_const (K := ℝ) (κ := Fin n) b
@@ -192,7 +202,7 @@ theorem integral_prod_norm_exp_sub_exp_pow (n b : ℕ) :
   rw [← prod_prod_Ioi_mul_eq_prod_prod_off_diag
     (fun k j : Fin n ↦ (1 - exp ((θ j - θ k) * I)) ^ b)]
   refine prod_congr rfl fun j _ ↦ prod_congr rfl fun k _ ↦ ?_
-  rw [← mul_pow, ← Real.norm_exp_ofReal_mul_I_sub_sq, ← pow_mul, ofReal_pow]
+  rw [← mul_pow, ← Real.norm_exp_mul_I_sub_exp_mul_I_sq, ← pow_mul, ofReal_pow]
 
 /-- **Dyson's integral** (DLMF 5.14.7) for a natural exponent `b`:
 `(2π)⁻ⁿ ∫_{[-π, π]ⁿ} ∏_{j < k} |e^{i θ j} - e^{i θ k}| ^ (2 b) dθ = Γ(1 + b n) / Γ(1 + b)ⁿ`. -/

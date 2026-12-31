@@ -14,7 +14,7 @@ The chord length specializes logarithmic-series tail bounds to angles.
 The exponential sum identity then lets us take real and imaginary parts to obtain cosine and
 sine partial sums.
 
-* `Real.norm_exp_ofReal_mul_I_sub_sq`: the squared chord length as a product of two factors.
+* `Real.norm_exp_mul_I_sub_exp_mul_I_sq`: the squared chord length as a product of two factors.
 * `TauCeti.norm_exp_ofReal_mul_I_sub_one_of_mem_Icc` removes the absolute value from
   `Complex.norm_exp_I_mul_ofReal_sub_one` for angles in `[0, 2π]`.
 * `Real.sum_range_exp_mul_I_pow_div` rewrites the harmonic-weighted powers as exponentials
@@ -27,7 +27,7 @@ public section
 
 open Complex in
 /-- `|e^{ix} - e^{iy}|² = (1 - e^{i(x - y)}) (1 - e^{i(y - x)})`. -/
-theorem Real.norm_exp_ofReal_mul_I_sub_sq (x y : ℝ) :
+theorem Real.norm_exp_mul_I_sub_exp_mul_I_sq (x y : ℝ) :
     (‖Complex.exp (x * I) - Complex.exp (y * I)‖ ^ 2 : ℂ) =
       (1 - Complex.exp ((x - y) * I)) * (1 - Complex.exp ((y - x) * I)) := by
   rw [← mul_conj', map_sub]
