@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Algebra.Module.ZLattice.PeriodicFunction
 import TauCeti.Analysis.Convolution.RightArgument
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Translation
 
@@ -63,7 +62,9 @@ theorem setIntegral_convolution_eq [CompleteSpace W] (hρ : Continuous ρ)
   have : FiniteDimensional ℝ V := b.finiteDimensional_of_finite
   have : Countable (span ℤ (range b)).toAddSubgroup :=
     inferInstanceAs (Countable (span ℤ (range b)))
-  obtain ⟨C, hC⟩ := exists_norm_le_of_periodic b hp hper
+  obtain ⟨C, hC⟩ := (IsZLattice.isCompact_range_of_periodic (span ℤ (range b)) _ hp
+    fun z w hw ↦ hper w hw z).isBounded.exists_norm_le
+  replace hC := fun x ↦ hC _ (mem_range_self x)
   have : IsFiniteMeasure (μ.restrict (fundamentalDomain b)) :=
     ⟨by simpa using (fundamentalDomain_isBounded b).measure_lt_top⟩
   have hint : Integrable (uncurry fun x t ↦ ρ t • p (x - t))
@@ -210,7 +211,9 @@ theorem eq_of_convolution_eq_self (hp : Continuous p)
       (hρs.convolutionExists_left (.lsmul ℝ ℝ) hρ hf.locallyIntegrable z).integrable_swap
     rw [integral_sub (hi hp) (hi continuous_const), hz, integral_smul_const,
       integral_sub_left_eq_self ρ μ z, hρ₁, one_smul]
-  obtain ⟨C, hC⟩ := exists_norm_le_of_periodic b hq hqper
+  obtain ⟨C, hC⟩ := (IsZLattice.isCompact_range_of_periodic (span ℤ (range b)) _ hq
+    fun z w hw ↦ hqper w hw z).isBounded.exists_norm_le
+  replace hC := fun x ↦ hC _ (mem_range_self x)
   have hlim : Filter.Tendsto (fun n : ℕ ↦ (1 - ε * μ.real (fundamentalDomain b)) ^ n * C)
       Filter.atTop (nhds 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one
@@ -232,7 +235,9 @@ theorem exists_sub_convolution_eq {q : V → W} (hq : Continuous q)
     ∃ p : V → W, Continuous p ∧ (∀ a ∈ span ℤ (range b), Periodic p a) ∧
       p - ρ ⋆[.lsmul ℝ ℝ, μ] p = q := by
   have : FiniteDimensional ℝ V := b.finiteDimensional_of_finite
-  obtain ⟨C, hC⟩ := exists_norm_le_of_periodic b hq hqper
+  obtain ⟨C, hC⟩ := (IsZLattice.isCompact_range_of_periodic (span ℤ (range b)) _ hq
+    fun z w hw ↦ hqper w hw z).isBounded.exists_norm_le
+  replace hC := fun x ↦ hC _ (mem_range_self x)
   have hf := iterate_convolution b hρ hρs hρ₀ hρ₁ hρε hq hqper hq₀ hC
   set r := 1 - ε * μ.real (fundamentalDomain b)
   have hsum : Summable fun n : ℕ ↦ r ^ n * C := (summable_geometric_of_lt_one
