@@ -30,7 +30,7 @@ field and a tuple `a` of integers.
 
 * `Matrix.exists_eq_pow_smul_and_isUnit_apply`: over a discrete valuation ring with an irreducible
   `ϖ`, every nonzero matrix `A` is `ϖ ^ k • B` for some `k` and a matrix `B` with a unit entry.
-* `Matrix.valuation_diagonal_zpow_mul_apply`: if `v π = exp (-1)`, multiplying a matrix on the left
+* `Valuation.map_diagonal_zpow_mul_apply`: if `v π = exp (-1)`, multiplying a matrix on the left
   by the diagonal matrix of the powers `π ^ a i` multiplies the valuations in row `i` by
   `exp (-a i)`. The form for invertible matrices over the fraction field of a discrete valuation
   ring is `Matrix.GeneralLinearGroup.valuation_diagGL_zpow_mul_apply`.
@@ -74,9 +74,9 @@ theorem exists_eq_pow_smul_and_isUnit_apply [IsDomain R] [IsDiscreteValuationRin
 /-- **Valuations of a matrix scaled by rows.** If `v π = exp (-1)`, multiplying a matrix on the left
 by the diagonal matrix with entries `π ^ a i` multiplies the valuation of the entry at `(i, j)` by
 `exp (-a i)`. -/
-theorem valuation_diagonal_zpow_mul_apply {K : Type*} [DivisionRing K] [Fintype m] [DecidableEq m]
-    (v : Valuation K ℤᵐ⁰) {π : K} (hπ : v π = WithZero.exp (-1)) (a : m → ℤ) (M : Matrix m n K)
-    (i : m) (j : n) :
+theorem _root_.Valuation.map_diagonal_zpow_mul_apply {K : Type*} [DivisionRing K] [Fintype m]
+    [DecidableEq m] (v : Valuation K ℤᵐ⁰) {π : K} (hπ : v π = WithZero.exp (-1)) (a : m → ℤ)
+    (M : Matrix m n K) (i : m) (j : n) :
     v ((diagonal (fun i ↦ π ^ a i) * M) i j) = WithZero.exp (-a i) * v (M i j) := by
   rw [diagonal_mul, map_mul, v.map_zpow_of_eq_exp_neg_one hπ]
 
@@ -94,7 +94,7 @@ theorem valuation_diagGL_zpow_mul_apply (hϖ : Irreducible ϖ) (hπ : algebraMap
         ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * g) i j) =
       WithZero.exp (-a i) * (IsDiscreteValuationRing.maximalIdeal R).valuation K (g i j) := by
   simpa only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, Units.val_zpow_eq_zpow_val]
-    using Matrix.valuation_diagonal_zpow_mul_apply _
+    using Valuation.map_diagonal_zpow_mul_apply _
       (hπ ▸ TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible K hϖ) a g.val i j
 
 /-- Let `ϖ` be an irreducible element of a discrete valuation ring. If the diagonal entry of `g` at

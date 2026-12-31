@@ -29,9 +29,9 @@ suitable minors.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.majorizes_cartanExponents_of_isUpperTriangular`: the orders of the
-  diagonal entries of an upper triangular matrix are majorized by its Cartan exponents.
-* `Matrix.GeneralLinearGroup.valuation_apply_le_of_isUpperTriangular`: if the first `i` diagonal
+* `Matrix.IsUpperTriangular.majorizes_cartanExponents`: the orders of the diagonal entries of an
+  upper triangular matrix are majorized by its Cartan exponents.
+* `Matrix.IsUpperTriangular.valuation_apply_le_exp_neg_cartanExponents`: if the first `i` diagonal
   entries have the `i` smallest Cartan exponents as orders, in increasing order, then every entry of
   row `i` (counted from `0`) has order at least the next Cartan exponent.
 * `Matrix.GeneralLinearGroup.majorizes_cartanExponents_diagGL_zpow_mul`: for `u` upper
@@ -59,7 +59,7 @@ variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 /-- **Diagonal minors bound the Cartan exponents.** If `g` is upper triangular and its diagonal
 entries at the indices `i` of a set `s` have orders `a i`, then the sum of the `#s` smallest Cartan
 exponents of `g` is at most `∑ i ∈ s, a i`. -/
-theorem prefixSum_cartanExponents_le_sum_of_isUpperTriangular {g : GL (Fin n) K}
+theorem _root_.Matrix.IsUpperTriangular.prefixSum_cartanExponents_le_sum {g : GL (Fin n) K}
     (hg : (g : Matrix (Fin n) (Fin n) K).IsUpperTriangular) {a : Fin n → ℤ}
     {s : Finset (Fin n)} (ha : ∀ i ∈ s,
       (IsDiscreteValuationRing.maximalIdeal R).valuation K (g i i) = WithZero.exp (-a i)) :
@@ -72,7 +72,7 @@ theorem prefixSum_cartanExponents_le_sum_of_isUpperTriangular {g : GL (Fin n) K}
 /-- The orders of the diagonal entries of an upper triangular matrix are majorized by its Cartan
 exponents. This is the inequality between the Iwasawa and the Cartan decomposition of the general
 linear group. -/
-theorem majorizes_cartanExponents_of_isUpperTriangular {g : GL (Fin n) K}
+theorem _root_.Matrix.IsUpperTriangular.majorizes_cartanExponents {g : GL (Fin n) K}
     (hg : (g : Matrix (Fin n) (Fin n) K).IsUpperTriangular) {a : Fin n → ℤ}
     (ha : ∀ i, (IsDiscreteValuationRing.maximalIdeal R).valuation K (g i i) =
       WithZero.exp (-a i)) :
@@ -82,12 +82,13 @@ theorem majorizes_cartanExponents_of_isUpperTriangular {g : GL (Fin n) K}
   · simpa [Matrix.det_of_isUpperTriangular hg, ha, ← WithZero.exp_sum] using
       valuation_det_eq_exp_neg_sum_cartanExponents (R := R) g
   · simpa only [prefixSum_def] using
-      prefixSum_cartanExponents_le_sum_of_isUpperTriangular hg fun i _ ↦ ha i
+      hg.prefixSum_cartanExponents_le_sum fun i _ ↦ ha i
 
 /-- Let `g` be upper triangular. If the diagonal entries of `g` in the rows before the `i`-th have
 orders equal to the Cartan exponents of `g` at the same indices, then every entry of the `i`-th row
 of `g` has order at least the `i`-th Cartan exponent. -/
-theorem valuation_apply_le_of_isUpperTriangular {g : GL (Fin n) K}
+theorem _root_.Matrix.IsUpperTriangular.valuation_apply_le_exp_neg_cartanExponents
+    {g : GL (Fin n) K}
     (hg : (g : Matrix (Fin n) (Fin n) K).IsUpperTriangular) {i : Fin n}
     (ha : ∀ k < i, (IsDiscreteValuationRing.maximalIdeal R).valuation K (g k k) =
       WithZero.exp (-g.cartanExponents R k)) (j : Fin n) :
@@ -126,7 +127,7 @@ exponents of `ϖ ^ a * u`: if `ϖ ^ a N(K)` meets `GL_n(R) ϖ ^ b GL_n(R)`, then
 theorem majorizes_cartanExponents_diagGL_zpow_mul (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) (hu : u ∈ upperUnitriangularGroup (Fin n) K) :
     Majorizes a ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u).cartanExponents R) :=
-  majorizes_cartanExponents_of_isUpperTriangular
+  IsUpperTriangular.majorizes_cartanExponents
     (UpperTriangularGroup.mem_iff.1 (mul_mem (diagGL_mem_upperTriangularGroup _)
       (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu))) fun i ↦
       valuation_diagGL_zpow_mul_apply_self hϖ hπ a (UpperUnitriangularGroup.apply_diag ⟨u, hu⟩ i)
@@ -142,7 +143,7 @@ theorem cartanExponents_diagGL_zpow_mul_eq_iff (hϖ : Irreducible ϖ)
   refine ⟨fun h ↦ ?_, ?_⟩
   · have hint (i j : Fin n) :
         (IsDiscreteValuationRing.maximalIdeal R).valuation K (u i j) ≤ 1 := by
-      have := valuation_apply_le_of_isUpperTriangular
+      have := IsUpperTriangular.valuation_apply_le_exp_neg_cartanExponents
         (UpperTriangularGroup.mem_iff.1 (mul_mem (diagGL_mem_upperTriangularGroup _)
           (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)))
         (fun k _ ↦ by rw [h, valuation_diagGL_zpow_mul_apply_self hϖ hπ a

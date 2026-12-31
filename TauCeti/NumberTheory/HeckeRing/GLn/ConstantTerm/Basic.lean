@@ -26,8 +26,8 @@ any commutative semiring `A`.
 
 If `R` embeds in `K` and `π` is the image of a non-unit of `R`, then `f` is nonzero on
 `π ^ a N(K)` for only finitely many `a`
-(`HeckeRing.GLn.finite_setOf_exists_apply_diagGL_mul_ne_zero`). In particular only finitely many
-constant terms of `f` are nonzero.
+(`HeckeRing.GLn.finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero`). In particular only finitely
+many constant terms of `f` are nonzero.
 
 ## Main definitions
 
@@ -84,7 +84,7 @@ terms of a spherical function are nonzero. -/
 theorem finite_support_constantTerm [FaithfulSMul R K] {ϖ : R} {π : Kˣ} (hϖ : ¬IsUnit ϖ)
     (hπ : algebraMap R K ϖ = π) (f : (integralGL R K m).HeckeFunctionAlgebra A) :
     (Function.support (constantTerm π f)).Finite :=
-  (finite_setOf_exists_apply_diagGL_mul_ne_zero hϖ hπ
+  (finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero hϖ hπ
     (fun g _ hk ↦ f.isHeckeFunction.mul_right g hk) f.isHeckeFunction.finite_support).subset
     fun a ha ↦ by
       rw [Function.mem_support, constantTerm_apply] at ha
