@@ -101,7 +101,7 @@ torus.
 
 The abstract diagonalizable-group character–cocharacter pairing is Tau Ceti's
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter`, and the free-abelian-group character
-identification `TauCeti.freeAbelianCharEquiv` is `TauCeti.Algebra.Group.FreeAbelianCharacter`.
+identification `TauCeti.freeAbelianCharEquiv` is `TauCeti.Algebra.Group.FreeAbelianCharacter.Basic`.
 The dot-product form reuses Mathlib's `Finsupp.linearCombination` and the additive/multiplicative
 type-tag adjunction `AddMonoidHom.toMultiplicative`; the bilinear packaging `dotPairing` and its
 perfectness use Mathlib's free-forgetful adjunction `Finsupp.llift` and `LinearMap.IsPerfPair`.
