@@ -34,6 +34,8 @@ chart of the Fredholm determinant line. Conversely, if the block map of some `T`
 * `LinearMap.surjective_add_smulRight`: `D + ℓ ⊗ c` is onto when `D v = 0`, `range D = ker φ`,
   `ℓ v = 1` and `φ c = 1`.
 * `LinearMap.bijective_add_smulRight`: both together.
+* `LinearMap.injective_coprod_smulRight_prod`: the block map `(h, r) ↦ (D h + r • c, ℓ h)` is
+  injective when `ker D` lies in the line through `v`, `φ ∘ D = 0`, `ℓ v = 1` and `φ c = 1`.
 * `LinearMap.bijective_coprod_smulRight_prod`: the block map `(h, r) ↦ (D h + r • c, ℓ h)` is
   bijective under the same hypotheses.
 * `LinearMap.eq_neg_mul_of_injective_coprod_smulRight_prod`: if the block map of `T` is injective
@@ -85,6 +87,20 @@ theorem bijective_add_smulRight (hker : ker D = R ∙ v) (hrange : range D = ker
     surjective_add_smulRight (mem_ker.1 (hker ▸ Submodule.mem_span_singleton_self v)) hrange hℓ
       hc⟩
 
+/-- If the kernel of `D` lies in the line through `v`, `φ` vanishes on the range of `D`, `ℓ v = 1`
+and `φ c = 1`, then the block map `(h, r) ↦ (D h + r • c, ℓ h)` is injective. -/
+theorem injective_coprod_smulRight_prod (hker : ker D ≤ R ∙ v) (hφ : ∀ y, φ (D y) = 0)
+    (hℓ : ℓ v = 1) (hc : φ c = 1) :
+    Injective ((D.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)) := by
+  refine (injective_iff_map_eq_zero _).2 fun ⟨h, r⟩ hz ↦ ?_
+  simp only [coe_prod, Function.prod_apply, coprod_apply, smulRight_apply, id_apply, comp_apply,
+    fst_apply, Prod.mk_eq_zero] at hz
+  -- `φ` kills the range of `D`, so `r = 0`; then `h` is a multiple of `v` with `ℓ h = 0`.
+  obtain rfl : r = 0 := by simpa [hφ, hc] using congrArg φ hz.1
+  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 (hker (by simpa using hz.1))
+  obtain rfl : a = 0 := by simpa [hℓ] using hz.2
+  simp
+
 /-- **The block bordering of a map with one-dimensional kernel and cokernel.** If the kernel of
 `D` is the line through `v`, the range of `D` is the kernel of `φ`, `ℓ v = 1` and `φ c = 1`, then
 `(h, r) ↦ (D h + r • c, ℓ h)` is bijective. -/
@@ -92,17 +108,8 @@ theorem bijective_coprod_smulRight_prod (hker : ker D = R ∙ v) (hrange : range
     (hℓ : ℓ v = 1) (hc : φ c = 1) :
     Bijective ((D.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)) := by
   have hDv : D v = 0 := mem_ker.1 (hker ▸ Submodule.mem_span_singleton_self v)
-  refine ⟨(injective_iff_map_eq_zero _).2 fun ⟨h, r⟩ hz ↦ ?_, fun ⟨z, b⟩ ↦ ?_⟩
-  · simp only [coe_prod, Function.prod_apply, coprod_apply, smulRight_apply, id_apply, comp_apply,
-      fst_apply, Prod.mk_eq_zero] at hz
-    -- `φ` kills the range of `D`, so `r = 0`; then `h` is a multiple of `v` with `ℓ h = 0`.
-    have hφD : φ (D h) = 0 := mem_ker.1 (hrange ▸ mem_range_self D h)
-    obtain rfl : r = 0 := by simpa [hφD, hc] using congrArg φ hz.1
-    have hh : h ∈ ker D := by simpa using hz.1
-    rw [hker, Submodule.mem_span_singleton] at hh
-    obtain ⟨a, rfl⟩ := hh
-    obtain rfl : a = 0 := by simpa [hℓ] using hz.2
-    simp
+  refine ⟨injective_coprod_smulRight_prod hker.le
+    (fun y ↦ mem_ker.1 (hrange ▸ mem_range_self D y)) hℓ hc, fun ⟨z, b⟩ ↦ ?_⟩
   · -- `z - φ z • c` lies in the kernel of `φ`, the range of `D`.
     obtain ⟨h₀, hh₀⟩ : z - φ z • c ∈ range D := by
       rw [hrange, mem_ker]

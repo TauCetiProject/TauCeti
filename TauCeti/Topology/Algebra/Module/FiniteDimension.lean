@@ -92,9 +92,10 @@ The inverse of the continuous coordinate equivalence `Module.Basis.equivFunL` of
 basis `v` sends a coordinate vector `x` to the linear combination `∑ i, x i • v i`:
 `Module.Basis.equivFunL_symm_apply`, the continuous counterpart of
 `Module.Basis.equivFun_symm_apply`. Its `i`-th coordinate functional is the continuous linear map
-`Module.Basis.coordL`, which agrees with `Module.Basis.coord` (`Module.Basis.coordL_toLinearMap`
-and `Module.Basis.coordL_apply`). Over a field with a continuous star, the conjugation of the
-coordinates `Module.Basis.coordConj` is continuous: `Module.Basis.coordConjL`.
+`Module.Basis.coordL`, which is `Module.Basis.coord` made continuous (`Module.Basis.coordL_def`,
+`Module.Basis.coordL_toLinearMap` and `Module.Basis.coordL_apply`). Over a field with a continuous
+star, the conjugation of the coordinates `Module.Basis.coordConj` is continuous:
+`Module.Basis.coordConjL`.
 The matrix of a continuous endomorphism in a finite basis `b` is a continuous linear map
 `ContinuousLinearMap.toMatrixCLM b : (E →L[𝕜] E) →L[𝕜] Matrix ι ι 𝕜`, whose determinant is the
 determinant of the endomorphism (`ContinuousLinearMap.det_toMatrixCLM`). On a finite free module
@@ -598,6 +599,12 @@ equivalence. -/
 noncomputable def coordL [Finite ι] (v : Basis ι 𝕜 E) (i : ι) : E →L[𝕜] 𝕜 :=
   haveI : FiniteDimensional 𝕜 E := v.finiteDimensional_of_finite
   LinearMap.toContinuousLinearMap (v.coord i)
+
+/-- The defining equation of `Module.Basis.coordL`: on a finite-dimensional space it is
+`Module.Basis.coord` made continuous by `LinearMap.toContinuousLinearMap`. -/
+theorem coordL_def [Finite ι] [FiniteDimensional 𝕜 E] (v : Basis ι 𝕜 E) (i : ι) :
+    v.coordL i = LinearMap.toContinuousLinearMap (v.coord i) :=
+  (rfl)
 
 /-- Forgetting continuity in the continuous coordinate functional recovers `Module.Basis.coord`. -/
 @[simp] theorem coordL_toLinearMap [Finite ι] (v : Basis ι 𝕜 E) (i : ι) :

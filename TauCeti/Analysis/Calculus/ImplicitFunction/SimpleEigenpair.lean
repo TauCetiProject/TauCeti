@@ -17,7 +17,11 @@ import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.ImplicitContDiff
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.LinearMap.Bordered
+import TauCeti.Topology.Constructions.Pi
+import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # Analytic dependence of a simple eigenpair on the operator
@@ -95,14 +99,13 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜
 `(w, a) ↦ (A w - μ • w - a • v, ℓ w)`. -/
 private def bordered (A : E →L[𝕜] E) (v : E) (μ : 𝕜) (ℓ : E →L[𝕜] 𝕜) :
     E × 𝕜 →L[𝕜] E × 𝕜 :=
-  ((A - μ • ContinuousLinearMap.id 𝕜 E).comp (ContinuousLinearMap.fst 𝕜 E 𝕜) -
-    (ContinuousLinearMap.snd 𝕜 E 𝕜).smulRight v).prod
+  ((A - μ • ContinuousLinearMap.id 𝕜 E).coprod ((ContinuousLinearMap.id 𝕜 𝕜).smulRight (-v))).prod
     (ℓ.comp (ContinuousLinearMap.fst 𝕜 E 𝕜))
 
 @[simp]
 private theorem bordered_apply (A : E →L[𝕜] E) (v : E) (μ : 𝕜) (ℓ : E →L[𝕜] 𝕜) (q : E × 𝕜) :
-    bordered A v μ ℓ q = (A q.1 - μ • q.1 - q.2 • v, ℓ q.1) :=
-  rfl
+    bordered A v μ ℓ q = (A q.1 - μ • q.1 - q.2 • v, ℓ q.1) := by
+  simp [bordered, sub_eq_add_neg]
 
 /-- A left `μ`-eigenvector `ℓ` of `A` turns `A` into multiplication by `μ`. -/
 private theorem apply_apply_of_comp_eq_smul {A : E →L[𝕜] E} {μ : 𝕜} {ℓ : E →L[𝕜] 𝕜}
@@ -116,46 +119,21 @@ private theorem apply_bordered_fst {A : E →L[𝕜] E} {v : E} {μ : 𝕜} {ℓ
     ℓ (bordered A v μ ℓ q).1 = -q.2 := by
   simp [bordered_apply, apply_apply_of_comp_eq_smul hℓ, hℓv]
 
-/-- In finite dimension, a left `μ`-eigenvector `ℓ` with `ℓ v = 1` and a `μ`-eigenspace contained
-in `𝕜 ∙ v` make `v` a right `μ`-eigenvector: the range of `A - μ` lies in the kernel of `ℓ`, so
-`A - μ` is not surjective, hence not injective, and its kernel is spanned by `v`. -/
-private theorem apply_eq_smul_of_comp_eq_smul [FiniteDimensional 𝕜 E] {A : E →L[𝕜] E} {v : E}
-    {μ : 𝕜} {ℓ : E →L[𝕜] 𝕜} (hℓ : ℓ ∘L A = μ • ℓ) (hℓv : ℓ v = 1)
-    (hker : ∀ w, A w = μ • w → w ∈ 𝕜 ∙ v) : A v = μ • v := by
-  set T : E →ₗ[𝕜] E := A.toLinearMap - μ • LinearMap.id
-  have hns : ¬Function.Surjective T := fun hs ↦ by
-    obtain ⟨w, hw⟩ := hs v
-    have h := congrArg ℓ hw
-    simp [T, apply_apply_of_comp_eq_smul hℓ, hℓv] at h
-  obtain ⟨w, hw, hw0⟩ : ∃ w, T w = 0 ∧ w ≠ 0 := by
-    by_contra! h
-    exact hns (LinearMap.injective_iff_surjective.1 ((injective_iff_map_eq_zero T).2 h))
-  have hAw : A w = μ • w := by simpa [T, sub_eq_zero] using hw
-  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hker w hAw)
-  have hc : c ≠ 0 := by
-    rintro rfl
-    simp at hw0
-  rw [map_smul, smul_comm] at hAw
-  exact smul_right_injective E hc hAw
-
 /-- The bordered map is invertible whenever `ℓ` is a left `μ`-eigenvector with `ℓ v = 1` and the
-`μ`-eigenspace of `A` is contained in `𝕜 ∙ v`. -/
+`μ`-eigenspace of `A` is contained in `𝕜 ∙ v`: it is the block bordering of `A - μ` by `-v`
+and `ℓ`, which is injective. -/
 private theorem isInvertible_bordered [FiniteDimensional 𝕜 E] {A : E →L[𝕜] E} {v : E} {μ : 𝕜}
     {ℓ : E →L[𝕜] 𝕜} (hℓ : ℓ ∘L A = μ • ℓ) (hℓv : ℓ v = 1)
     (hker : ∀ w, A w = μ • w → w ∈ 𝕜 ∙ v) :
     (bordered A v μ ℓ).IsInvertible := by
+  have h := LinearMap.injective_coprod_smulRight_prod
+    (D := ((A - μ • ContinuousLinearMap.id 𝕜 E : E →L[𝕜] E) : E →ₗ[𝕜] E))
+    (φ := -(ℓ : E →ₗ[𝕜] 𝕜)) (ℓ := (ℓ : E →ₗ[𝕜] 𝕜)) (c := -v)
+    (fun w hw ↦ hker w (by simpa [sub_eq_zero] using hw))
+    (fun y ↦ by simp [apply_apply_of_comp_eq_smul hℓ]) hℓv (by simp [hℓv])
   refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2 ?_
-  rw [injective_iff_map_eq_zero]
-  intro q hq
-  have hq2 : q.2 = 0 := by
-    simpa [hq] using (apply_bordered_fst hℓ hℓv q).symm
-  rw [bordered_apply, Prod.mk_eq_zero] at hq
-  have hAw : A q.1 = μ • q.1 := by
-    simpa [hq2, sub_eq_zero] using hq.1
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hker q.1 hAw)
-  have hc0 : c = 0 := by
-    simpa [← hc, map_smul, smul_eq_mul, hℓv] using hq.2
-  exact Prod.ext (by simp [← hc, hc0]) hq2
+  convert h using 1
+  ext q <;> simp [bordered]
 
 /-- The normalized eigenvalue equation `(B, (w, λ)) ↦ (B w - λ • w, ℓ w)`. -/
 private def eigenEquation (ℓ : E →L[𝕜] 𝕜) : (E →L[𝕜] E) × (E × 𝕜) → E × 𝕜 :=
@@ -202,7 +180,9 @@ theorem exists_analyticEigenpair [FiniteDimensional 𝕜 E] (A : E →L[𝕜] E)
       ∀ᶠ z in 𝓝 (A, (v, μ)),
         (z.1 z.2.1 = z.2.2 • z.2.1 ∧ ℓ z.2.1 = 1) ↔ ψ z.1 = z.2 := by
   have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
-  have hv : A v = μ • v := apply_eq_smul_of_comp_eq_smul hℓ hℓv hker
+  have hv : A v = μ • v := Module.End.apply_eq_smul_of_dualMap_eq_smul (f := A.toLinearMap)
+    (φ := ℓ.toLinearMap) (LinearMap.ext fun w ↦ by simp [apply_apply_of_comp_eq_smul hℓ])
+    (by simp [hℓv]) fun w hw ↦ hker w (Module.End.mem_eigenspace_iff.1 hw)
   have hbase : eigenEquation ℓ (A, (v, μ)) = (0, 1) := by
     simp [eigenEquation, hv, hℓv]
   have hcd := (contDiff_eigenEquation ℓ).contDiffAt (x := (A, (v, μ)))
@@ -298,14 +278,9 @@ theorem exists_analyticEigenbasis (b : Basis ι 𝕜 E) {A : E →L[𝕜] E}
     b.exists_analyticEigenpair hA (k := k) fun j hj ↦ heig.ne hj
   have hcont (k : ι) : ContinuousAt (fun B ↦ (ψ k B).2) A :=
     (hnear k).self_of_nhds.1.continuousAt.snd
-  have hinj : ∀ᶠ B in 𝓝 A, Function.Injective (fun k ↦ (ψ k B).2) := by
-    have h : ∀ᶠ B in 𝓝 A, ∀ i j : ι, i ≠ j → (ψ i B).2 ≠ (ψ j B).2 :=
-      eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ by
-        by_cases hij : i = j
-        · exact .of_forall fun _ h ↦ absurd hij h
-        · exact (((hcont i).ne_iff_eventually_ne (hcont j)).1
-            (by simpa [hbase] using heig.ne hij)).mono fun _ h _ ↦ h
-    exact h.mono fun _ h i j hij ↦ by_contra fun hne ↦ h i j hne hij
+  have hinj : ∀ᶠ B in 𝓝 A, Function.Injective (fun k ↦ (ψ k B).2) :=
+    (continuousAt_pi.2 hcont).preimage_mem_nhds
+      (TauCeti.isOpen_setOf_injective.mem_nhds (by simpa [hbase] using heig))
   refine ⟨ψ, hbase, hderiv, ?_, huniq⟩
   filter_upwards [eventually_all.2 hnear, hinj] with B hB hBinj
   have heigen (k : ι) : Module.End.HasEigenvector B.toLinearMap (ψ k B).2 (ψ k B).1 :=
@@ -343,14 +318,9 @@ theorem exists_analyticEigenbasis_of_strictMono [LinearOrder ι] (b : Basis ι �
   obtain ⟨ψ, hbase, hderiv, hnear, huniq⟩ := b.exists_analyticEigenbasis hA heig.injective
   have hcont (k : ι) : ContinuousAt (fun B ↦ (ψ k B).2) A :=
     (hnear.self_of_nhds.2.1 k).1.continuousAt.snd
-  have hord : ∀ᶠ B in 𝓝 A, StrictMono (fun k ↦ (ψ k B).2) := by
-    have h : ∀ᶠ B in 𝓝 A, ∀ i j : ι, i < j → (ψ i B).2 < (ψ j B).2 :=
-      eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ by
-        by_cases hij : i < j
-        · exact ((hcont i).eventually_lt (hcont j) (by simpa [hbase] using heig hij)).mono
-            fun _ h _ ↦ h
-        · exact .of_forall fun _ h ↦ absurd h hij
-    exact h.mono fun _ h i j ↦ h i j
+  have hU : IsOpen {x : ι → ℝ | StrictMono x} := TauCeti.isOpen_setOf_strictAnti (Y := ℝᵒᵈ)
+  have hord : ∀ᶠ B in 𝓝 A, StrictMono (fun k ↦ (ψ k B).2) :=
+    (continuousAt_pi.2 hcont).preimage_mem_nhds (hU.mem_nhds (by simpa [hbase] using heig))
   refine ⟨ψ, hbase, hderiv, ?_, huniq⟩
   filter_upwards [hnear, hord] with B hB hBord
   exact ⟨hBord, hB.2⟩
