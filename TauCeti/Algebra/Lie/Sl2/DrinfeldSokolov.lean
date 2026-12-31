@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.Algebra.Lie.Sl2.Principal
-public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.SliceProjection
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.AffineProjection
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
@@ -694,15 +694,15 @@ theorem normalFormCoordinates_map (t : IsSl2Triple h e f) (p : Module.Basis ν K
 
 /-- The Drinfeld–Sokolov coordinates of the projection of an arbitrary connection onto the part
 where `a - f` has nonnegative weight are natural in the differential algebra. -/
-theorem normalFormCoordinates_sliceProjection_rTensor (t : IsSl2Triple h e f)
+theorem normalFormCoordinates_affineProjection_rTensor (t : IsSl2Triple h e f)
     (p : Module.Basis ν K (ad K 𝔤 e).ker) (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b))
     (a : B ⊗[K] 𝔤) :
-    t.normalFormCoordinates δ' p (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f
+    t.normalFormCoordinates δ' p (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f
         (g.toLinearMap.rTensor 𝔤 a)) =
       fun j ↦ g (t.normalFormCoordinates δ p
-        (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f a) j) := by
-  rw [← t.normalFormCoordinates_map p g hg (Submodule.sliceProjection_sub_mem _ f a),
-    ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_sliceProjection]
+        (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f a) j) := by
+  rw [← t.normalFormCoordinates_map p g hg (Submodule.affineProjection_sub_mem _ f a),
+    ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_affineProjection]
 
 end Coordinates
 

@@ -900,6 +900,13 @@ theorem coeff_mapAlgHom (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
     coeff (mapAlgHom f hσ hδ p) n = f (coeff p n) :=
   coeff_mapRingHom (f : R →+* R') hσ hδ p n
 
+/-- The map of Ore extensions induced by `f` is semilinear over `f`. -/
+@[simp]
+theorem mapAlgHom_smul (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) (a : R) (p : OreExtension σ δ) :
+    mapAlgHom f hσ hδ (a • p) = f a • mapAlgHom f hσ hδ p :=
+  mapRingHom_smul (f : R →+* R') hσ hδ a p
+
 /-- An algebra equivalence of coefficients intertwining the twists and the skew derivations
 induces a `k`-algebra equivalence of Ore extensions, which is `e` on the coefficients and fixes
 the variable. -/

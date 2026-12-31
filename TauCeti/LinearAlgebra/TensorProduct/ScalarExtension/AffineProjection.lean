@@ -19,13 +19,13 @@ algebras `B` come from one complement of `W` in `V`, so they are natural in `B`.
 
 ## Main definitions
 
-* `Submodule.sliceProjection`: the projection of `B ⊗[K] V` onto `1 ⊗ v + W(B)`.
+* `Submodule.affineProjection`: the projection of `B ⊗[K] V` onto `1 ⊗ v + W(B)`.
 
 ## Main results
 
-* `Submodule.sliceProjection_sub_mem`, `Submodule.sliceProjection_eq_self`: the projection takes
-  values in `1 ⊗ v + W(B)` and fixes its points.
-* `Submodule.rTensor_sliceProjection`: the projection is natural in `B`.
+* `Submodule.affineProjection_sub_mem`, `Submodule.affineProjection_eq_self_iff`: the projection
+  takes values in `1 ⊗ v + W(B)`, and its fixed points are the points of this subspace.
+* `Submodule.rTensor_affineProjection`: the projection is natural in `B`.
 -/
 
 public section
@@ -41,38 +41,45 @@ variable {K B B' V : Type*} [Field K] [Ring B] [Algebra K B] [Ring B'] [Algebra 
 
 /-- **The projection of the scalar extension `B ⊗[K] V` onto `1 ⊗ v + W(B)`**, for a subspace `W` of
 `V`, along a chosen complement of `W` in `V`. -/
-def sliceProjection (a : B ⊗[K] V) : B ⊗[K] V :=
+def affineProjection (a : B ⊗[K] V) : B ⊗[K] V :=
   1 ⊗ₜ v + (W.projection _ W.exists_isCompl.choose_spec).baseChange B (a - 1 ⊗ₜ v)
 
 /-- The defining formula of the projection onto `1 ⊗ v + W(B)`. -/
-theorem sliceProjection_def (a : B ⊗[K] V) : W.sliceProjection v a =
+theorem affineProjection_def (a : B ⊗[K] V) : W.affineProjection v a =
     1 ⊗ₜ v + (W.projection _ W.exists_isCompl.choose_spec).baseChange B (a - 1 ⊗ₜ v) :=
   (rfl)
 
 /-- The values of the projection lie in `1 ⊗ v + W(B)`. -/
 @[simp]
-theorem sliceProjection_sub_mem (a : B ⊗[K] V) :
-    W.sliceProjection v a - 1 ⊗ₜ v ∈ W.baseChange B := by
-  rw [sliceProjection, add_sub_cancel_left]
+theorem affineProjection_sub_mem (a : B ⊗[K] V) :
+    W.affineProjection v a - 1 ⊗ₜ v ∈ W.baseChange B := by
+  rw [affineProjection, add_sub_cancel_left]
   exact baseChange_apply_mem_baseChange (P := ⊤) (fun x _ ↦ W.projection_apply_mem _ x) (by simp)
 
 variable {W v} in
 /-- The projection fixes the points of `1 ⊗ v + W(B)`. -/
-theorem sliceProjection_eq_self {a : B ⊗[K] V} (ha : a - 1 ⊗ₜ v ∈ W.baseChange B) :
-    W.sliceProjection v a = a := by
-  rw [sliceProjection, baseChange_apply_eq_smul (1 : K) (fun x hx ↦ by simpa using hx) ha, map_one,
+theorem affineProjection_eq_self {a : B ⊗[K] V} (ha : a - 1 ⊗ₜ v ∈ W.baseChange B) :
+    W.affineProjection v a = a := by
+  rw [affineProjection, baseChange_apply_eq_smul (1 : K) (fun x hx ↦ by simpa using hx) ha, map_one,
     one_smul, add_sub_cancel]
+
+/-- The fixed points of the projection are the points of `1 ⊗ v + W(B)`. -/
+@[simp]
+theorem affineProjection_eq_self_iff {a : B ⊗[K] V} :
+    W.affineProjection v a = a ↔ a - 1 ⊗ₜ v ∈ W.baseChange B :=
+  ⟨fun h ↦ h ▸ W.affineProjection_sub_mem v a, affineProjection_eq_self⟩
 
 /-- The projection is idempotent. -/
 @[simp]
-theorem sliceProjection_sliceProjection (a : B ⊗[K] V) :
-    W.sliceProjection v (W.sliceProjection v a) = W.sliceProjection v a :=
-  sliceProjection_eq_self (W.sliceProjection_sub_mem v a)
+theorem affineProjection_affineProjection (a : B ⊗[K] V) :
+    W.affineProjection v (W.affineProjection v a) = W.affineProjection v a :=
+  affineProjection_eq_self (W.affineProjection_sub_mem v a)
 
 /-- The projection is natural in the algebra of coefficients. -/
-theorem rTensor_sliceProjection (F : B →ₐ[K] B') (a : B ⊗[K] V) :
-    F.toLinearMap.rTensor V (W.sliceProjection v a) =
-      W.sliceProjection v (F.toLinearMap.rTensor V a) := by
-  simp [sliceProjection, LinearMap.rTensor_baseChange]
+@[simp]
+theorem rTensor_affineProjection (F : B →ₐ[K] B') (a : B ⊗[K] V) :
+    F.toLinearMap.rTensor V (W.affineProjection v a) =
+      W.affineProjection v (F.toLinearMap.rTensor V a) := by
+  simp [affineProjection, LinearMap.rTensor_baseChange]
 
 end Submodule

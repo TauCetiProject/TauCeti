@@ -49,9 +49,9 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
 * `TauCeti.DifferentialPolynomial.mode_deriv`: the translation rule `(∂P)[m] = -m P[m - 1]`.
 * `TauCeti.DifferentialPolynomial.hasSum_mode_mul`: the modes of a product are convergent sums
   `(PQ)[m] = ∑ⱼ P[j] Q[m - 1 - j]`.
-* `TauCeti.DifferentialPolynomial.map_mode`: homomorphisms of differential rings and of
-  coordinate algebras which correspond on the constants and the indeterminates correspond on all
-  modes.
+* `TauCeti.DifferentialPolynomial.map_mode`: a homomorphism of differential rings and a
+  continuous homomorphism of coordinate algebras which correspond on the modes of the constants and
+  of the indeterminates correspond on all modes.
 * `TauCeti.DifferentialPolynomial.mode_neg_one_injective`,
   `TauCeti.DifferentialPolynomial.universalValue_injective`: a differential polynomial is determined
   by its mode of degree `-1`, and so by its value at the universal tuple, if `k` is torsion-free as
@@ -325,6 +325,14 @@ theorem coeff_universalOperator (P : (deriv k ι).OperatorRing) (r : ℕ) :
     OreExtension.coeff (universalOperator k ι P) r =
       universalValue k ι (OreExtension.coeff P r) :=
   OreExtension.coeff_mapAlgHom ..
+
+/-- The value at the universal tuple of a multiple of a differential operator by a differential
+polynomial: both factors are evaluated. -/
+@[simp]
+theorem universalOperator_polynomial_smul (a : DifferentialPolynomial k ι)
+    (P : (deriv k ι).OperatorRing) :
+    universalOperator k ι (a • P) = universalValue k ι a • universalOperator k ι P :=
+  OreExtension.mapAlgHom_smul ..
 
 /-- **The value of the operator `P (d/dt)ʳ` at a monomial `c tᵐ`**: the coefficient of `tʲ` in
 `P(q) (d/dt)ʳ (c tᵐ)` is `m (m - 1) ⋯ (m - r + 1) c` times the coefficient of `t^(j-m+r)` in

@@ -182,10 +182,10 @@ has nonnegative weight for `ad h`, is the value of `u` at the Drinfeld–Sokolov
 by composing with a linear projection of `𝔤` onto the part of nonnegative weight. -/
 def extendSlice : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgebra ι K :=
   pullback (fun N ↦ t.normalFormCoordinates (relativeLaurentSeriesDerivation K _) p
-      (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f (genericConnection c hκb N)))
+      (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f (genericConnection c hκb N)))
     (fun _ ↦ exists_isPoleBound _) fun N j ↦ by
       rw [← HahnSeries.mapAlgHom_apply, ← congrFun
-          (t.normalFormCoordinates_sliceProjection_rTensor p _
+          (t.normalFormCoordinates_affineProjection_rTensor p _
             (relativeLaurentSeriesDerivation_mapAlgHom _) _) j,
         rTensor_genericConnection hκb _ (A := genericConnection c hκb N)]
       simp [connectionCoordinates_genericConnection]
@@ -198,16 +198,16 @@ theorem continuous_extendSlice : Continuous (extendSlice c hκb t p) :=
 /-- **The values of the invariant extension at an arbitrary connection** `d + a dt` over a
 commutative `K`-algebra `S`: it is the value of `u` at the Drinfeld–Sokolov coordinates of the
 projection of the connection onto those `d + (f + b) dt` with `b` of nonnegative weight. -/
-theorem evalConnection_extendSlice_eq_eval_sliceProjection (a : S⸨X⸩ ⊗[K] 𝔤)
+theorem evalConnection_extendSlice_eq_eval_affineProjection (a : S⸨X⸩ ⊗[K] 𝔤)
     (u : LaurentCoordinateAlgebra ν K) :
     evalConnection c κ a (extendSlice c hκb t p u) =
       eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p
-          (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f a))
+          (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f a))
         (exists_isPoleBound _) u := by
   obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates c κ a
   rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ _ hN]
   simp only [← HahnSeries.mapAlgHom_apply, ← congrFun
-      (t.normalFormCoordinates_sliceProjection_rTensor p _
+      (t.normalFormCoordinates_affineProjection_rTensor p _
         (relativeLaurentSeriesDerivation_mapAlgHom _) _) _,
     rTensor_genericConnection hκb _ (map_stageEval_genericTuple hN)]
 
@@ -220,8 +220,8 @@ theorem evalConnection_extendSlice {a : S⸨X⸩ ⊗[K] 𝔤}
     evalConnection c κ a (extendSlice c hκb t p u) =
       eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p a)
         (exists_isPoleBound _) u := by
-  simp only [evalConnection_extendSlice_eq_eval_sliceProjection,
-    Submodule.sliceProjection_eq_self ha]
+  simp only [evalConnection_extendSlice_eq_eval_affineProjection,
+    Submodule.affineProjection_eq_self ha]
 
 /-- The restriction to the slice of the invariant extension of a function is the function. -/
 @[simp]
