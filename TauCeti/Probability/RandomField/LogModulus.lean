@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # Metric entropy under a logarithmic or Hölder modulus of continuity
@@ -253,36 +254,6 @@ theorem IsSecondOrderField.entropyIntegral_canonicalDiam_div_two_lt_top_of_logMo
 
 section HolderModulus
 
-/-- A power is dominated by a negative power of the logarithm near `0`: for `|x| < 1`, `p > 0` and
-`θ ≥ 0`, `x^p ≤ (p θ)^{−1/θ} |log x|^{−1/θ}`, from `|log x| |x|^{pθ} < 1/(pθ)`. -/
-private theorem rpow_le_mul_abs_log_rpow {x p θ : ℝ} (hx : |x| < 1) (hp : 0 < p) (hθ : 0 ≤ θ) :
-    x ^ p ≤ (p * θ) ^ (-θ⁻¹) * |Real.log x| ^ (-θ⁻¹) := by
-  refine (le_abs_self _).trans <| (Real.abs_rpow_le_abs_rpow x p).trans ?_
-  rcases hθ.eq_or_lt with rfl | hθ
-  · simpa using Real.rpow_le_one (abs_nonneg x) hx.le hp.le
-  rcases (abs_nonneg x).eq_or_lt with h0 | hx0
-  · rw [← h0, Real.zero_rpow hp.ne']
-    positivity
-  have ht : 0 < p * θ := by positivity
-  have hlog : 0 < |Real.log x| := by
-    rw [← Real.log_abs]
-    exact abs_pos.2 (Real.log_neg hx0 hx).ne
-  have h := Real.abs_log_mul_self_rpow_lt |x| (p * θ) hx0 hx.le ht
-  rw [Real.log_abs, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hx0 _)] at h
-  -- Raise `|log x| |x|^{pθ} ≤ (pθ)⁻¹` to the power `1/θ`.
-  have h' : |Real.log x| ^ θ⁻¹ * |x| ^ p ≤ (p * θ) ^ (-θ⁻¹) := by
-    calc |Real.log x| ^ θ⁻¹ * |x| ^ p = (|Real.log x| * |x| ^ (p * θ)) ^ θ⁻¹ := by
-          rw [Real.mul_rpow hlog.le (by positivity), ← Real.rpow_mul hx0.le,
-            mul_inv_cancel_right₀ hθ.ne']
-      _ ≤ (p * θ)⁻¹ ^ θ⁻¹ := by
-          gcongr
-          simpa using h.le
-      _ = (p * θ) ^ (-θ⁻¹) := by rw [Real.inv_rpow ht.le, Real.rpow_neg ht.le]
-  calc |x| ^ p = |Real.log x| ^ (-θ⁻¹) * (|Real.log x| ^ θ⁻¹ * |x| ^ p) := by
-        rw [← mul_assoc, ← Real.rpow_add hlog, neg_add_cancel, Real.rpow_zero, one_mul]
-    _ ≤ |Real.log x| ^ (-θ⁻¹) * (p * θ) ^ (-θ⁻¹) := by gcongr
-    _ = _ := mul_comm _ _
-
 /-- **The entropy estimate under a Hölder modulus.** If the canonical pseudometric of a field `f`
 satisfies `d(s, t) ≤ C ‖s − t‖^α` for `s, t` in a bounded set `T`, where `α > 0`, then for every
 `θ > 0` the square root of the metric entropy of `T` for `d` satisfies
@@ -305,7 +276,7 @@ theorem exists_sqrtEntropy_le_of_holderModulus (hT : Bornology.IsBounded T) (hα
           ring_nf
       _ ≤ _ := by
           gcongr
-          exact rpow_le_mul_abs_log_rpow (by rwa [abs_of_nonneg dist_nonneg]) (by positivity)
+          exact Real.rpow_le_mul_abs_log_rpow (by rwa [abs_of_nonneg dist_nonneg]) (by positivity)
             hθ.le
   obtain ⟨a, K, h⟩ := exists_sqrtEntropy_le_of_logModulus hT
     (by linarith [inv_pos.2 hθ] : -1 < θ⁻¹ - 1) one_pos hmod
