@@ -21,6 +21,9 @@ The third criterion uses direct sums. Let `M` be a module over a `k`-algebra, wi
 finite-dimensional over `k`. If `M` is isomorphic to `U × (M ⧸ U)` for every submodule `U`, then
 `M` is semisimple.
 
+The fourth criterion lets one check cyclic submodules only: `M` is semisimple if every maximal
+submodule of every cyclic submodule `U` of `M` has a complement in `U`.
+
 ## Main results
 
 * `IsSemisimpleModule.of_le_annihilator`: if `R ⧸ I` is semisimple for a left ideal `I`, then every
@@ -30,6 +33,8 @@ finite-dimensional over `k`. If `M` is isomorphic to `U × (M ⧸ U)` for every 
   instance, `M` can be finite-dimensional over a field that acts by endomorphisms.
 * `IsSemisimpleModule.of_forall_nonempty_linearEquiv_prod_quotient`: if a finite-dimensional module
   `M` is isomorphic to `U × (M ⧸ U)` for every submodule `U`, then `M` is semisimple.
+* `IsSemisimpleModule.of_forall_isCoatom_exists_isCompl`: if every maximal submodule of every cyclic
+  submodule of `M` is a direct summand of it, then `M` is semisimple.
 -/
 
 public section
@@ -69,3 +74,26 @@ theorem IsSemisimpleModule.of_forall_nonempty_linearEquiv_prod_quotient (k : Typ
     [IsScalarTower k A M] [FiniteDimensional k M]
     (h : ∀ U : Submodule A M, Nonempty (M ≃ₗ[A] U × (M ⧸ U))) : IsSemisimpleModule A M where
   exists_isCompl U := U.exists_isCompl_of_linearEquiv_prod_quotient k (h U).some
+
+/-- **A module is semisimple if every maximal submodule of every cyclic submodule is a direct
+summand of it**, that is, if every surjection from a cyclic submodule to a simple module splits. -/
+theorem IsSemisimpleModule.of_forall_isCoatom_exists_isCompl {R M : Type*} [Ring R]
+    [AddCommGroup M] [Module R M]
+    (h : ∀ (x : M) (N : Submodule R (Submodule.span R {x})), IsCoatom N → ∃ C, IsCompl N C) :
+    IsSemisimpleModule R M := by
+  rw [← sSup_simples_eq_top_iff_isSemisimpleModule, Submodule.eq_top_iff']
+  set S := sSup {m : Submodule R M | IsSimpleModule R m}
+  by_contra! ⟨x, hx⟩
+  -- If `x` is not in the sum `S` of the simple submodules, then `S` meets the cyclic submodule of
+  -- `x` in a proper submodule, and a complement of a maximal submodule containing it is simple.
+  let U := Submodule.span R {x}
+  obtain ⟨N, hN, hSN⟩ := (eq_top_or_exists_le_coatom (S.comap U.subtype)).resolve_left fun h ↦
+    hx (Submodule.eq_top_iff'.1 h ⟨x, Submodule.mem_span_singleton_self x⟩)
+  obtain ⟨C, hC⟩ := h x N hN
+  have := isSimpleModule_iff_isCoatom.2 hN
+  have : IsSimpleModule R C := .congr (Submodule.quotientEquivOfIsCompl N C hC).symm
+  have : IsSimpleModule R (C.map U.subtype) :=
+    .congr (C.equivMapOfInjective _ U.subtype_injective).symm
+  have hCS : C.map U.subtype ≤ S := le_sSup this
+  have hCN : C ≤ N := (Submodule.map_le_iff_le_comap.1 hCS).trans hSN
+  exact hN.1 (codisjoint_self.1 (hC.codisjoint.mono_right hCN))
