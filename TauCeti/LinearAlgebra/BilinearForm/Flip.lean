@@ -11,7 +11,8 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 # Flips of bilinear forms
 
 Over any commutative ring, subtracting the flipped alternating form doubles its values. The
-flip of a bilinear form transported along a linear equivalence is the transported flip, and its
+flip of a symmetric or alternating form is a multiple of the form, by `1` or `-1`. The flip of a
+bilinear form transported along a linear equivalence is the transported flip, and its
 right map `w ↦ B(-, w)` stays surjective.
 -/
 
@@ -30,6 +31,15 @@ theorem sub_flip_apply_eq_two_mul {S M : Type*} [CommRing S] [AddCommGroup M] [M
 end LinearMap.BilinForm.IsAlt
 
 namespace LinearMap.BilinForm
+
+/-- A symmetric or alternating form satisfies `B y x = ε * B x y` for a scalar `ε`, namely `1` or
+`-1`. -/
+theorem exists_forall_apply_swap_eq_mul {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {B : LinearMap.BilinForm R M} (hB : B.IsSymm ∨ B.IsAlt) :
+    ∃ ε : R, (ε = 1 ∨ ε = -1) ∧ ∀ x y, B y x = ε * B x y := by
+  rcases hB with hB | hB
+  · exact ⟨1, .inl rfl, fun x y ↦ by rw [one_mul, hB.eq]⟩
+  · exact ⟨-1, .inr rfl, fun x y ↦ by rw [neg_one_mul, hB.neg_eq]⟩
 
 variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
   [Module R M']

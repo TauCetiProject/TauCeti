@@ -318,9 +318,7 @@ theorem _root_.SimpleGraph.IsTree.posDef_graphCartanMatrix [Finite V] [Decidable
   have hdiag (i : V) : A i i = 2 := by simp [A]
   have hzero (i j : V) : A i j = 0 ↔ A j i = 0 := by
     simp only [A, graphCartanMatrix_apply, eq_comm (a := i), G.adj_comm i j]
-  have hsl : A.IsSimplyLaced := fun i j hij ↦ by
-    simp only [A, graphCartanMatrix_apply, hij, ↓reduceIte]
-    split_ifs <;> simp
+  have hsl : A.IsSimplyLaced := G.isSimplyLaced_graphCartanMatrix
   have hdeg := degree_le_three_of_not_isContained (hD 0)
   by_cases hc : ∃ c, (diagramGraph A).degree c = 3
   · -- A unique vertex of degree three makes the tree a star with three arms.

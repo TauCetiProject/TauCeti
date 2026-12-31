@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.Process.Predictable.Time
 public import TauCeti.MeasureTheory.MeasurableSpace.Collapse
-public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -34,22 +34,37 @@ those, like the jumps of a Poisson process, which do not.
   measure, every stopping time `τ` splits along an event `A ∈ 𝓕_τ` into an accessible part `τ_A` and
   a totally inaccessible part `τ_{Aᶜ}`. The event `A` is almost surely unique on `{τ < ∞}`
   (`MeasureTheory.measure_symmDiff_inter_eq_zero_of_isAccessibleTime`).
-* `MeasureTheory.exists_isAccessibleTime_or_isTotallyInaccessibleTime_iUnion_stochGraph_eq`:
-  countably many stopping times can be replaced by stopping times with pairwise disjoint graphs and
-  the same union of graphs, each of them accessible or totally inaccessible.
+* `Measure.exists_isAccessibleTime_or_isTotallyInaccessibleTime_iUnion_stochGraph_eq`:
+  for an s-finite measure, countably many stopping times can be replaced by stopping times with
+  pairwise disjoint graphs and the same union of graphs, each of them accessible or totally
+  inaccessible.
+* `Measure.exists_isPredictableTime_isTotallyInaccessibleTime_iUnion_stochGraph_subset`:
+  for an s-finite measure, the graphs of countably many stopping times are also covered by the
+  pairwise disjoint graphs of countably many predictable times and countably many totally
+  inaccessible times, the latter contained in the union of the given graphs.
 
-A stopping time with countably many values is accessible, so on a countable time set, such as `ℕ`,
-all stopping times are (`MeasureTheory.IsStoppingTime.isAccessibleTime_of_countable`). In contrast,
-a random time with an atomless law is totally inaccessible for the filtration in which all that is
-known at each time before it occurs is that it has not occurred yet
-(`MeasureTheory.exists_isTotallyInaccessibleTime_coe`).
+Throughout, the time set is a preorder with a least element. The disjoint covers, the existence of
+the decomposition and the two results on countable families assume moreover that it is linearly
+ordered, with a second-countable order topology.
+
+If the time set is linearly ordered with a first-countable order topology, a stopping time with
+countably many values is accessible, so on a countable linearly ordered time set, such as `ℕ`, all
+stopping times are (`MeasureTheory.IsStoppingTime.isAccessibleTime_of_countable`), and such a time
+is totally inaccessible only if it is almost surely infinite
+(`MeasureTheory.isTotallyInaccessibleTime_iff_of_countable_range`). In contrast, if the time set is
+linearly ordered, a stopping time whose law does not charge the points of the time set is totally
+inaccessible if, before it occurs, all that is known, up to null sets, is that it has not occurred
+yet (`MeasureTheory.IsStoppingTime.isTotallyInaccessibleTime_of_forall_ae_subset_or_aedisjoint`).
+Every random time with such a law has this property for some filtration
+(`MeasureTheory.exists_filtration_isTotallyInaccessibleTime`).
 
 No completeness or right continuity of the filtration is assumed.
 
 ## References
 
 * S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Chapter IV, §3.
-* M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, Section 7.3.
+* M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982,
+  Sections 7.3 and 7.6.
 
 ## Provenance
 
@@ -114,13 +129,17 @@ theorem IsStoppingTime.isAccessibleTime_of_stochGraph_subset_iUnion [Countable �
   rw [hπσ]
   exact iUnion_subset fun n ↦ subset_iUnion (fun q : κ × ℕ ↦ stochGraph (σ q.1 q.2)) (k, n)
 
+/-- A stopping time whose graph is contained in the graph of an accessible time is accessible. -/
+theorem IsAccessibleTime.of_stochGraph_subset (hτ : IsAccessibleTime 𝓕 τ)
+    (hσ : IsStoppingTime 𝓕 σ) (h : stochGraph σ ⊆ stochGraph τ) : IsAccessibleTime 𝓕 σ :=
+  ⟨hσ, hτ.exists_stochGraph_subset_iUnion.imp fun _ hρ ↦ ⟨hρ.1, h.trans hρ.2⟩⟩
+
 /-- The restriction of an accessible time `τ` to an event known at `τ`, equal to `⊤` elsewhere, is
 accessible. -/
 theorem IsAccessibleTime.piecewise_top [DecidablePred (· ∈ A)] (hτ : IsAccessibleTime 𝓕 τ)
     (hA : MeasurableSet[hτ.isStoppingTime.measurableSpace] A) :
     IsAccessibleTime 𝓕 (A.piecewise τ fun _ ↦ ⊤) :=
-  (hτ.isStoppingTime.piecewise_top hA).isAccessibleTime_of_stochGraph_subset_iUnion
-    (κ := Unit) (fun _ ↦ hτ) (by simp [stochGraph_piecewise_top, iUnion_const])
+  hτ.of_stochGraph_subset (hτ.isStoppingTime.piecewise_top hA) (by simp [stochGraph_piecewise_top])
 
 /-! ### Totally inaccessible times -/
 
@@ -152,6 +171,12 @@ theorem IsTotallyInaccessibleTime.measure_ne_top_eq_zero_of_isAccessibleTime
 theorem IsStoppingTime.isTotallyInaccessibleTime_of_measure_ne_top_eq_zero
     (hτ : IsStoppingTime 𝓕 τ) (h : P {ω | τ ω ≠ ⊤} = 0) : IsTotallyInaccessibleTime 𝓕 τ P :=
   ⟨hτ, fun _ _ ↦ measure_mono_null (fun _ hω ↦ hω.2) h⟩
+
+/-- An accessible time is totally inaccessible if and only if it is almost surely infinite. -/
+theorem IsAccessibleTime.isTotallyInaccessibleTime_iff (hτ : IsAccessibleTime 𝓕 τ) :
+    IsTotallyInaccessibleTime 𝓕 τ P ↔ P {ω | τ ω ≠ ⊤} = 0 :=
+  ⟨fun h ↦ h.measure_ne_top_eq_zero_of_isAccessibleTime hτ,
+    hτ.isStoppingTime.isTotallyInaccessibleTime_of_measure_ne_top_eq_zero⟩
 
 /-- A stopping time whose graph is contained in the graph of a totally inaccessible time is totally
 inaccessible. -/
@@ -205,7 +230,7 @@ end Preorder
 
 section CountableRange
 
-variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι m} {τ : Ω → WithTop ι}
+variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι m} {τ : Ω → WithTop ι} {P : Measure Ω}
 
 /-- A stopping time with countably many values is accessible, since constant times are
 predictable. -/
@@ -223,6 +248,16 @@ theorem IsStoppingTime.isAccessibleTime_of_countable [Countable ι] (hτ : IsSto
   let _ := Preorder.topology ι
   have : OrderTopology ι := ⟨rfl⟩
   exact hτ.isAccessibleTime_of_countable_range (to_countable _)
+
+/-- A random time with countably many values is totally inaccessible if and only if it is an almost
+surely infinite stopping time. In particular, there are no other totally inaccessible times on
+`ℕ`. -/
+theorem isTotallyInaccessibleTime_iff_of_countable_range [TopologicalSpace ι] [OrderTopology ι]
+    [FirstCountableTopology ι] (h : (range τ).Countable) :
+    IsTotallyInaccessibleTime 𝓕 τ P ↔ IsStoppingTime 𝓕 τ ∧ P {ω | τ ω ≠ ⊤} = 0 :=
+  ⟨fun hτ ↦ ⟨hτ.isStoppingTime, hτ.measure_ne_top_eq_zero_of_isAccessibleTime
+    (hτ.isStoppingTime.isAccessibleTime_of_countable_range h)⟩,
+    fun hτ ↦ hτ.1.isTotallyInaccessibleTime_of_measure_ne_top_eq_zero hτ.2⟩
 
 end CountableRange
 
@@ -292,8 +327,9 @@ theorem IsStoppingTime.exists_isAccessibleTime_isTotallyInaccessibleTime (P : Me
 /-- Countably many stopping times can be replaced by a sequence of stopping times with pairwise
 disjoint graphs and the same union of graphs, each of which is accessible or totally
 inaccessible. -/
-theorem exists_isAccessibleTime_or_isTotallyInaccessibleTime_iUnion_stochGraph_eq [Countable κ]
-    (P : Measure Ω) [SFinite P] {T : κ → Ω → WithTop ι} (hT : ∀ k, IsStoppingTime 𝓕 (T k)) :
+theorem Measure.exists_isAccessibleTime_or_isTotallyInaccessibleTime_iUnion_stochGraph_eq
+    [Countable κ] (P : Measure Ω) [SFinite P] {T : κ → Ω → WithTop ι}
+    (hT : ∀ k, IsStoppingTime 𝓕 (T k)) :
     ∃ S : ℕ → Ω → WithTop ι,
       (∀ n, IsAccessibleTime 𝓕 (S n) ∨ IsTotallyInaccessibleTime 𝓕 (S n) P) ∧
       Pairwise (Disjoint on fun n ↦ stochGraph (S n)) ∧
@@ -327,69 +363,113 @@ theorem exists_isAccessibleTime_or_isTotallyInaccessibleTime_iUnion_stochGraph_e
   simp only [U, Sum.elim_inl, Sum.elim_inr, stochGraph_piecewise_top]
   rw [← inter_union_distrib_left, ← prod_union, union_compl_self, univ_prod_univ, inter_univ]
 
+/-- For an s-finite measure, the graphs of countably many stopping times are covered by the graphs
+of a sequence of predictable times and of a sequence of totally inaccessible times, all of them
+pairwise disjoint. The graphs of the totally inaccessible times are contained in the union of the
+given graphs. -/
+theorem Measure.exists_isPredictableTime_isTotallyInaccessibleTime_iUnion_stochGraph_subset
+    [Countable κ] (P : Measure Ω) [SFinite P] {T : κ → Ω → WithTop ι}
+    (hT : ∀ k, IsStoppingTime 𝓕 (T k)) :
+    ∃ S R : ℕ → Ω → WithTop ι, (∀ n, IsPredictableTime 𝓕 (S n)) ∧
+      (∀ n, IsTotallyInaccessibleTime 𝓕 (R n) P) ∧
+      Pairwise (Disjoint on fun n ↦ stochGraph (S n)) ∧
+      Pairwise (Disjoint on fun n ↦ stochGraph (R n)) ∧
+      (∀ i j, Disjoint (stochGraph (S i)) (stochGraph (R j))) ∧
+      ⋃ k, stochGraph (T k) ⊆ (⋃ n, stochGraph (S n)) ∪ ⋃ n, stochGraph (R n) ∧
+      ⋃ n, stochGraph (R n) ⊆ ⋃ k, stochGraph (T k) := by
+  classical
+  obtain ⟨U, hU, hUd, hUT⟩ :=
+    P.exists_isAccessibleTime_or_isTotallyInaccessibleTime_iUnion_stochGraph_eq hT
+  have hU' (n : ℕ) : IsStoppingTime 𝓕 (U n) :=
+    (hU n).elim IsAccessibleTime.isStoppingTime IsTotallyInaccessibleTime.isStoppingTime
+  -- Cover the accessible times among the `U n` by disjoint graphs of predictable times `S i`.
+  choose σ hσ hUσ using
+    fun n : {n // IsAccessibleTime 𝓕 (U n)} ↦ n.property.exists_stochGraph_subset_iUnion
+  obtain ⟨S, hS, hSd, hSσ⟩ := exists_isPredictableTime_pairwise_disjoint_stochGraph
+    (σ := fun q : {n // IsAccessibleTime 𝓕 (U n)} × ℕ ↦ σ q.1 q.2) fun q ↦ hσ q.1 q.2
+  -- Remove these graphs from the graphs of all the `U n`; nothing remains of the accessible ones.
+  let R (n : ℕ) : Ω → WithTop ι := {ω | ∀ i, S i ω ≠ U n ω}.piecewise (U n) fun _ ↦ ⊤
+  have hR (n : ℕ) : stochGraph (R n) = stochGraph (U n) \ ⋃ i, stochGraph (S i) := by
+    rw [stochGraph_piecewise_top]
+    ext p
+    simp +contextual [eq_comm]
+  have hRU (n : ℕ) : stochGraph (R n) ⊆ stochGraph (U n) := (hR n).trans_subset sdiff_subset
+  have hRstop (n : ℕ) : IsStoppingTime 𝓕 (R n) := by
+    refine (hU' n).piecewise_top ((hU' n).leftMeasurableSpace_le _ ?_)
+    simp only [ofPred_forall]
+    exact .iInter fun i ↦ ((hS i).measurableSet_leftMeasurableSpace_eq (U n)).compl
+  refine ⟨S, R, hS, fun n ↦ ?_, hSd, ?_, fun i j ↦ ?_, ?_, ?_⟩
+  · rcases hU n with hn | hn
+    · refine (hRstop n).isTotallyInaccessibleTime_of_measure_ne_top_eq_zero ?_
+      have hempty : stochGraph (R n) = ∅ := by
+        rw [hR, sdiff_eq_empty, hSσ, iUnion_prod']
+        exact (hUσ ⟨n, hn⟩).trans
+          (subset_iUnion (fun k ↦ ⋃ j, stochGraph (σ k j)) ⟨n, hn⟩)
+      simp [← snd_image_stochGraph, hempty]
+    · exact hn.of_stochGraph_subset (hRstop n) (hRU n)
+  · exact pairwise_disjoint_mono hUd hRU
+  · rw [hR]
+    exact disjoint_sdiff_right.mono_left (subset_iUnion (fun i ↦ stochGraph (S i)) i)
+  · simp only [hR, ← hUT, ← iUnion_sdiff, union_sdiff_self]
+    exact subset_union_right
+  · exact (iUnion_mono hRU).trans hUT.subset
+
 end SecondCountable
 
-/-! ### A totally inaccessible time -/
+/-! ### Times with an atomless law which come without warning -/
 
 section Atomless
 
-variable [LinearOrder ι] [OrderBot ι]
+variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι m} {τ : Ω → WithTop ι} {P : Measure Ω}
 
-/-- If the events known at time `t` do not split `{t < X}`, then up to the time `X` included, a
-predictable set does not depend on the outcome. -/
-private theorem prodMk_mem_iff_of_measurableSet_predictable {𝓕 : Filtration ι m} {X : Ω → ι}
-    (h𝓕 : ∀ t, 𝓕 t ≤ m.collapse (X ⁻¹' Ioi t)) {B : Set (ι × Ω)}
-    (hB : MeasurableSet[𝓕.predictable] B) {t : ι} {a b : Ω} (ha : ⊥ < X a) (hb : ⊥ < X b)
-    (hta : t ≤ X a) (htb : t ≤ X b) : (t, a) ∈ B ↔ (t, b) ∈ B := by
-  have key {s : ι} {A : Set Ω} (hA : MeasurableSet[𝓕 s] A) (hsa : s < X a) (hsb : s < X b) :
-      a ∈ A ↔ b ∈ A := by
-    obtain h | h := (MeasurableSpace.measurableSet_collapse_iff.1 (h𝓕 s A hA)).2
-    · exact iff_of_true (h hsa) (h hsb)
-    · exact iff_of_false (disjoint_right.1 h hsa) (disjoint_right.1 h hsb)
-  induction B, hB using MeasurableSpace.generateFrom_induction with
-  | hC _ hs _ =>
-    obtain ⟨A, hA, rfl⟩ | ⟨i, A, hA, rfl⟩ := hs
-    · simp [key hA ha hb]
-    · simp only [mem_prod, mem_Ioi]
-      exact and_congr_right fun hit ↦ key hA (hit.trans_le hta) (hit.trans_le htb)
-  | empty => simp
-  | compl _ _ ih => simp [ih]
-  | iUnion _ _ ih => simp [ih]
+/-- Suppose that before the stopping time `τ` occurs, the filtration carries almost surely no
+information: every event known at time `s` almost surely contains `{s < τ}` or is almost surely
+disjoint from it. If moreover `P {τ = t} = 0` for every time `t`, then `τ` is totally
+inaccessible. -/
+theorem IsStoppingTime.isTotallyInaccessibleTime_of_forall_ae_subset_or_aedisjoint
+    (hτ : IsStoppingTime 𝓕 τ)
+    (h𝓕 : ∀ (s : ι) (A : Set Ω), MeasurableSet[𝓕 s] A →
+      {ω | s < τ ω} ≤ᵐ[P] A ∨ AEDisjoint P A {ω | s < τ ω})
+    (hP : ∀ t : ι, P {ω | τ ω = t} = 0) : IsTotallyInaccessibleTime 𝓕 τ P := by
+  refine ⟨hτ, fun σ hσ ↦ measure_eq_zero_iff_ae_notMem.2 ?_⟩
+  have hne (t : ι) : ∀ᵐ ω ∂P, τ ω ≠ t := measure_eq_zero_iff_ae_notMem.1 (hP t)
+  -- Up to the time `τ`, the set `{σ ≤ t}` is a deterministic set of times `T`.
+  obtain ⟨T, hT⟩ := Filtration.exists_ae_prodMk_mem_iff_of_measurableSet_predictable h𝓕
+    hσ.measurableSet_predictable_le
+  -- Where `σ` equals `τ`, their common value is therefore the least element of `T`.
+  have hleast : ∀ᵐ ω ∂P, σ ω = τ ω ∧ τ ω ≠ ⊤ → ∃ t : ι, τ ω = t ∧ IsLeast T t := by
+    filter_upwards [hT, hne ⊥] with ω hω hbot ⟨hστ, htop⟩
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 htop
+    have hiff := hω (lt_of_le_of_ne (by simp) hbot.symm)
+    refine ⟨t, ht.symm, (hiff t ht.le).1 (hστ.trans ht.symm).le, fun s hs ↦ ?_⟩
+    by_contra! hst
+    have hsτ : (s : WithTop ι) < τ ω := ht ▸ WithTop.coe_lt_coe.2 hst
+    exact (((hiff s hsτ.le).2 hs).trans_lt hsτ).ne hστ
+  by_cases h : ∃ t, IsLeast T t
+  · obtain ⟨t, ht⟩ := h
+    filter_upwards [hleast, hne t] with ω hω hωt hστ
+    obtain ⟨s, hs, hsT⟩ := hω hστ
+    exact hωt (hsT.unique ht ▸ hs)
+  · filter_upwards [hleast] with ω hω hστ
+    exact h ((hω hστ).imp fun _ ↦ And.right)
 
-/-- **A totally inaccessible time.** A random time `X` with an atomless law is totally inaccessible
-for the filtration whose events at time `t` are the measurable sets which contain `{t < X}` or are
-disjoint from it: as long as `X` has not occurred, nothing else is known. Since `X` is finite, it is
-not accessible for this filtration unless `P = 0`. -/
-theorem exists_isTotallyInaccessibleTime_coe [TopologicalSpace ι] [OrderClosedTopology ι]
-    [MeasurableSpace ι] [OpensMeasurableSpace ι] {X : Ω → ι} (hX : Measurable X) (P : Measure Ω)
-    [NullSingletonClass (P.map X)] :
-    ∃ 𝓕 : Filtration ι m, (∀ t, 𝓕 t = m.collapse (X ⁻¹' Ioi t)) ∧
-      IsTotallyInaccessibleTime 𝓕 (fun ω ↦ (X ω : WithTop ι)) P := by
+/-- **A totally inaccessible time.** A random time `τ`, possibly infinite, whose law does not charge
+the points of the time set is totally inaccessible for the filtration whose events at time `t` are
+the measurable sets which contain `{t < τ}` or are disjoint from it: as long as `τ` has not
+occurred, nothing else is known. -/
+theorem exists_filtration_isTotallyInaccessibleTime
+    (hτ : ∀ t : ι, MeasurableSet {ω | τ ω ≤ t}) (hP : ∀ t : ι, P {ω | τ ω = t} = 0) :
+    ∃ 𝓕 : Filtration ι m, (∀ t, 𝓕 t = m.collapse {ω | t < τ ω}) ∧
+      IsTotallyInaccessibleTime 𝓕 τ P := by
   let 𝓕 : Filtration ι m :=
-    { seq t := m.collapse (X ⁻¹' Ioi t)
-      mono' _ _ hst := m.collapse_anti (preimage_mono (Ioi_subset_Ioi hst))
+    { seq t := m.collapse {ω | t < τ ω}
+      mono' _ _ hst := m.collapse_anti fun _ hω ↦ (WithTop.coe_le_coe.2 hst).trans_lt hω
       le' _ := m.collapse_le _ }
-  refine ⟨𝓕, fun _ ↦ rfl, fun t ↦ ?_, fun σ hσ ↦ ?_⟩
-  · simp only [WithTop.coe_le_coe]
-    refine MeasurableSpace.measurableSet_collapse_of_disjoint (hX measurableSet_Iic) ?_
-    exact disjoint_left.2 fun ω hω hω' ↦ not_lt_of_ge hω hω'
-  -- Where a predictable time equals `X`, the time `X` has at most one value other than `⊥`.
-  have hsub : (X '' {ω | σ ω = X ω} \ {⊥}).Subsingleton := by
-    have key {a b : Ω} (ha : σ a = X a) (ha' : X a ≠ ⊥) (hb : σ b = X b) (hb' : X b ≠ ⊥) :
-        X b ≤ X a := by
-      by_contra! hab
-      have h := prodMk_mem_iff_of_measurableSet_predictable (𝓕 := 𝓕) (fun _ ↦ le_rfl)
-        hσ.measurableSet_predictable_le ha'.bot_lt hb'.bot_lt le_rfl hab.le
-      simp only [mem_ofPred_eq, ha, hb, le_refl, WithTop.coe_le_coe, true_iff] at h
-      exact h.not_gt hab
-    rintro _ ⟨⟨a, ha, rfl⟩, ha'⟩ _ ⟨⟨b, hb, rfl⟩, hb'⟩
-    exact (key hb hb' ha ha').antisymm (key ha ha' hb hb')
-  have hnull : P.map X ({⊥} ∪ X '' {ω | σ ω = X ω} \ {⊥}) = 0 :=
-    measure_union_null (measure_singleton ⊥) (hsub.measure_zero _)
-  refine measure_mono_null (fun ω hω ↦ ?_)
-    (Measure.preimage_null_of_map_null hX.aemeasurable hnull)
-  rw [union_sdiff_self]
-  exact .inr (mem_image_of_mem X hω.1)
+  refine ⟨𝓕, fun _ ↦ rfl, IsStoppingTime.isTotallyInaccessibleTime_of_forall_ae_subset_or_aedisjoint
+    (fun t ↦ ?_) (fun s A hA ↦ (MeasurableSpace.measurableSet_collapse_iff.1 hA).2.imp
+      (Eventually.of_forall ·) (·.aedisjoint)) hP⟩
+  exact MeasurableSpace.measurableSet_collapse_of_disjoint (hτ t)
+    (disjoint_left.2 fun ω (h : τ ω ≤ t) (h' : t < τ ω) ↦ h.not_gt h')
 
 end Atomless
 

@@ -40,6 +40,9 @@ integrally closed, then swallows everything integral over `k[x]`.
   with the maximal ideal of `𝒪_P`, `TauCeti.Place.center_injective` showing that a place finite on a
   model is determined by its centre, and `TauCeti.Place.comap_center_asIdeal` showing that the
   centre on a larger model contracts to the centre on a smaller one.
+* `TauCeti.Place.forall_algebraMap_mem_integers_iff_of_isLocalization_atPrime`: the places finite
+  on the localization of a one-dimensional model `A` at a maximal ideal `𝔪` are those finite on `A`
+  with centre `𝔪`.
 * `TauCeti.Place.ordFrac_integers`: Mathlib's order of vanishing `Ring.ordFrac` along `𝒪_P` is the
   inverse of the valuation of the place.
 * `TauCeti.Place.existsUnique_valuation_eq`: the uniqueness statement,
@@ -178,6 +181,41 @@ theorem center_injective {Q : Place k F} (hQ : ∀ r : R, algebraMap R F r ∈ Q
 end Dedekind
 
 end Center
+
+/-- **The places finite on the local ring of a closed point.** Let `A` be a domain of dimension at
+most one with fraction field `F`, `𝔪` a maximal ideal and `D` the localization of `A` at `𝔪`. A
+place `P` of `F / k` is finite on `D` exactly when it is finite on `A` and every element of `𝔪`
+vanishes at `P`, that is, when `P` is centred at `𝔪`. -/
+theorem forall_algebraMap_mem_integers_iff_of_isLocalization_atPrime {A : Type*} [CommRing A]
+    [Algebra A F] [IsFractionRing A F] [Ring.KrullDimLE 1 A] (𝔪 : Ideal A) [𝔪.IsMaximal]
+    (D : Type*) [CommRing D] [Algebra A D] [IsLocalization.AtPrime D 𝔪] [Algebra D F]
+    [IsScalarTower A D F] :
+    (∀ d : D, algebraMap D F d ∈ P.integers) ↔
+      ∀ a : A, P.valuation (algebraMap A F a) ≤ 1 ∧
+        (a ∈ 𝔪 → P.valuation (algebraMap A F a) < 1) := by
+  have : IsDomain A := .of_faithfulSMul A F
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hA (a : A) : algebraMap A F a ∈ P.integers :=
+      IsScalarTower.algebraMap_apply A D F a ▸ h _
+    have : IsFractionRing D F := .isFractionRing_of_isDomain_of_isLocalization 𝔪.primeCompl D F
+    have : IsLocalRing D := IsLocalization.AtPrime.isLocalRing D 𝔪
+    -- the centre on `A` is a nonzero prime contained in `𝔪`, hence equal to it
+    have hle : (P.center hA).asIdeal ≤ 𝔪 := by
+      rw [← P.comap_center_asIdeal hA h, ← IsLocalization.AtPrime.under_maximalIdeal D 𝔪]
+      exact Ideal.comap_mono (IsLocalRing.le_maximalIdeal (P.center h).isPrime.ne_top)
+    have heq := ((P.center hA).isPrime.isMaximal_of_ne_bot (P.center hA).ne_bot).eq_of_le
+      Ideal.IsPrime.ne_top' hle
+    exact fun a ↦ ⟨P.mem_integers_iff.mp (hA a), fun ha ↦
+      (P.mem_center_asIdeal hA).mp (heq.symm ▸ ha)⟩
+  · have hA (a : A) : algebraMap A F a ∈ P.integers := P.mem_integers_iff.mpr (h a).1
+    have heq : 𝔪 = (P.center hA).asIdeal := (inferInstance : 𝔪.IsMaximal).eq_of_le
+      (P.center hA).isPrime.ne_top fun a ha ↦ (P.mem_center_asIdeal hA).mpr ((h a).2 ha)
+    have hc : P.integers.IsCenteredAt 𝔪 :=
+      ⟨hA, fun a ↦ by
+        rw [heq, P.mem_center_asIdeal hA,
+          ← P.mem_maximalIdeal_iff_valuation_lt_one (f := ⟨_, hA a⟩),
+          ← ValuationSubring.coe_mem_nonunits_iff]⟩
+    exact (hc.map_of_isLocalization (S := D) 𝔪.primeCompl disjoint_compl_left).algebraMap_mem
 
 /-- The centre of `P` on its own valuation ring `𝒪_P` is the maximal ideal of `𝒪_P`. -/
 @[simp]

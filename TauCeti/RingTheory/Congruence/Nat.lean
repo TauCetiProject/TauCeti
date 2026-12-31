@@ -27,7 +27,7 @@ that localization does not change.
 * Localizing `1 ~ 2` at the powers of `2` does not change the quotient: the map from the Boolean
   semifield `ℕ ⧸ (1 ~ 2)` to the quotient of `ℕ[1/2]` by the localized congruence is bijective
   (`Nat.algebraMap_quotient_localization_ringConGen_one_two_bijective`), because `2` is already
-  the unit `1` in the Boolean semifield.
+  the unit `1` in the Boolean semifield (`Nat.two_eq_one_quotient_ringConGen_one_two`).
 
 ## References
 
@@ -87,6 +87,13 @@ theorem toRingCon_zeroIdeal_ringConGen_one_two_ne :
   rw [← h, RingCon.coe_bot] at h12
   exact absurd h12 (by decide)
 
+/-- The number `2` is `1` in the Boolean semifield `ℕ ⧸ (1 ~ 2)`. -/
+theorem two_eq_one_quotient_ringConGen_one_two :
+    (2 : (ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2).Quotient) = 1 := by
+  set c := ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2
+  rw [← Nat.cast_ofNat, ← c.coe_natCast, Nat.cast_id, ← c.coe_one, RingCon.eq]
+  exact c.symm (RingCon.le_ringConGen _ _ ⟨rfl, rfl⟩)
+
 /-- The quotient of `ℕ[1/2]` by the localization of the congruence `1 ~ 2` is the quotient of `ℕ`
 by `1 ~ 2`, the Boolean semifield: the map between them is bijective, because `2` already becomes
 the unit `1` in the Boolean semifield. -/
@@ -95,12 +102,9 @@ theorem algebraMap_quotient_localization_ringConGen_one_two_bijective :
       ((ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2).localization (.powers 2)
         (Localization.Away 2)).Quotient) := by
   set c := ringConGen fun m n : ℕ ↦ m = 1 ∧ n = 2
-  have h2 : (2 : c.Quotient) = 1 := by
-    rw [← Nat.cast_ofNat, ← c.coe_natCast, Nat.cast_id, ← c.coe_one, RingCon.eq]
-    exact c.symm (RingCon.le_ringConGen _ _ ⟨rfl, rfl⟩)
   refine (IsLocalization.atUnits c.Quotient (Algebra.algebraMapSubmonoid c.Quotient (.powers 2))
     (S := (c.localization (.powers 2) (Localization.Away 2)).Quotient) ?_).bijective
   rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
-  simp [h2]
+  simp [c, two_eq_one_quotient_ringConGen_one_two]
 
 end Nat

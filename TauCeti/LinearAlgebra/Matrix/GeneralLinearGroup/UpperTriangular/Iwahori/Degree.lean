@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence.Degree
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 
@@ -15,7 +16,15 @@ import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
-# The number of cosets in a dominant pro-`p` Iwahori double coset
+# Degrees of diagonal double cosets for the ordinary and pro-`p` Iwahori subgroups
+
+For any ring homomorphism from a commutative local ring to a commutative ring, the ordinary
+and pro-`p` Iwahori images have the same double-coset degree for every invertible diagonal
+matrix (`RingHom.relIndex_toConjAct_diagGL_smul_map_iwahori`). This transfers the count below
+to the ordinary Iwahori subgroup. In particular, a diagonal with a uniformizer on an initial
+segment of size `r` and ones elsewhere has degree `q ^ (r * (n - r))` in rank `n` over a
+valuation subring with residue field of size `q`
+(`ValuationSubring.relIndex_toConjAct_diagGL_ite_smul_map_iwahori`).
 
 Let `K` be a field with a valuation subring `𝒪` and valuation `v`, and let `I₁ ⊆ GL_m(K)` be the
 image of the pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m 𝒪`. For a diagonal matrix `t` that
@@ -62,6 +71,30 @@ count are infinite, and both indices are `0`.
 -/
 
 public section
+
+namespace RingHom
+
+open Matrix TauCeti
+open scoped Pointwise
+
+variable {m : Type*} [Fintype m] [LinearOrder m] {R S : Type*} [CommRing R] [CommRing S]
+  (f : R →+* S) (t : m → Sˣ)
+
+/-- **Diagonal degrees for the ordinary and pro-`p` Iwahori subgroups agree.** For any ring
+homomorphism from a commutative local ring to a commutative ring, the images of the two
+subgroups have the same relative index against their respective conjugates by a diagonal
+matrix. -/
+theorem relIndex_toConjAct_diagGL_smul_map_iwahori [IsLocalRing R] :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
+          (iwahori m R).map (GeneralLinearGroup.map f)).relIndex
+        ((iwahori m R).map (GeneralLinearGroup.map f)) =
+      (ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
+          (iwahoriOne m R).map (GeneralLinearGroup.map f)).relIndex
+        ((iwahoriOne m R).map (GeneralLinearGroup.map f)) :=
+  f.relIndex_toConjAct_diagGL_smul_map_upperTriangularCongruenceSubgroup t
+    (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge
+
+end RingHom
 
 namespace TauCeti
 
@@ -333,6 +366,19 @@ theorem relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne (P : m → Prop) [Deci
   congr 1
   rw [← Fintype.card_subtype]
   exact card_subtype_lt_and_not hP
+
+/-- For a uniformizer `ϖ : Kˣ` of `A` and a downward-closed predicate `P : m → Prop`, the
+ordinary Iwahori double-coset index of the diagonal with entries `ϖ` on `P` and `1` elsewhere
+is `q ^ (card {i // P i} * card {i // ¬P i})`, where `q = Nat.card (IsLocalRing.ResidueField A)`. -/
+theorem relIndex_toConjAct_diagGL_ite_smul_map_iwahori (P : m → Prop) [DecidablePred P]
+    (hP : ∀ ⦃a b : m⦄, a ≤ b → P b → P a) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i : m ↦ if P i then ϖ else 1) •
+          (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
+        ((iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))) =
+      Nat.card (IsLocalRing.ResidueField A) ^
+        (Fintype.card {i : m // P i} * Fintype.card {i : m // ¬P i}) := by
+  rw [RingHom.relIndex_toConjAct_diagGL_smul_map_iwahori,
+    A.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne hϖ_lt hϖ_max P hP]
 
 /-- For a uniformizer `ϖ : Kˣ` of `A` and `[OrderBot m]`, the pro-`p` Iwahori double-coset index
 of `GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)` is `q ^ (Fintype.card m - 1)`. -/
