@@ -42,20 +42,31 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-! ### The product of the local components -/
 
-/-- **A Hecke character is the product of its local components.** If the coordinate
-`x_v` of an idele `x` lies in `U(K_v, a_v(χ))` for every `v` outside a finite set `S` of finite
-places, then `χ(x) = ∏_{v ∈ S} χ_v(x_v) ∏_{w ∣ ∞} χ_w(x_w)`. -/
+/-- **A Hecke character is the product of its local components.** If `χ_v(x_v) = 1` for the
+coordinates `x_v` of an idele `x` at all `v` outside a finite set `S` of finite places, then
+`χ(x) = ∏_{v ∈ S} χ_v(x_v) ∏_{w ∣ ∞} χ_w(x_w)`. -/
 theorem apply_mk_eq_prod_components (χ : HeckeCharacter K)
     (S : Finset (HeightOneSpectrum (𝓞 K))) (x : IdeleGroup (𝓞 K) K)
-    (hx : ∀ v ∉ S, v.ideleFiniteCoord x ∈
-      unitFiltration (v.adicCompletion K) (χ.conductorExponent v)) :
+    (hx : ∀ v ∉ S, χ.finiteComponent v (v.ideleFiniteCoord x) = 1) :
     χ (QuotientGroup.mk x) = (∏ v ∈ S, χ.finiteComponent v (v.ideleFiniteCoord x)) *
       ∏ w, χ.infiniteComponent w (w.ideleInfiniteCoord x) := by
   classical
+  -- Enlarge `S` to a finite set `T` outside which `χ` is unramified and `x` is a unit.
+  obtain ⟨T, hST, hT⟩ : ∃ T, S ⊆ T ∧ ∀ v ∉ T, v.ideleFiniteCoord x ∈
+      unitFiltration (v.adicCompletion K) (χ.conductorExponent v) := by
+    have h := Filter.eventually_cofinite.1 <|
+      χ.eventually_conductorExponent_eq_zero.and (eventually_norm_ideleFiniteCoord_eq_one x)
+    refine ⟨S ∪ h.toFinset, Finset.subset_union_left, fun v hv ↦ ?_⟩
+    have hv' : χ.conductorExponent v = 0 ∧ ‖(v.ideleFiniteCoord x : v.adicCompletion K)‖ = 1 := by
+      simp only [Finset.mem_union, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hv
+      tauto
+    rw [hv'.1, HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff]
+    exact Valued.toNormedField.norm_eq_one_iff.1 hv'.2
+  rw [Finset.prod_subset hST fun v _ hv ↦ hx v hv]
   let y : IdeleGroup (𝓞 K) K :=
-    (∏ v ∈ S, IdeleGroup.ofAdicCompletion (𝓞 K) K v (v.ideleFiniteCoord x))⁻¹ * x
+    (∏ v ∈ T, IdeleGroup.ofAdicCompletion (𝓞 K) K v (v.ideleFiniteCoord x))⁻¹ * x
   have hy (v : HeightOneSpectrum (𝓞 K)) :
-      v.ideleFiniteCoord y = if v ∈ S then 1 else v.ideleFiniteCoord x := by
+      v.ideleFiniteCoord y = if v ∈ T then 1 else v.ideleFiniteCoord x := by
     rw [map_mul, map_inv, v.ideleFiniteCoord_prod_ofAdicCompletion]
     split_ifs <;> simp
   have hy' (w : InfinitePlace K) : w.ideleInfiniteCoord y = w.ideleInfiniteCoord x := by
@@ -63,8 +74,8 @@ theorem apply_mk_eq_prod_components (χ : HeckeCharacter K)
   have h1 := χ.finitePart_eq_one_of_forall_mem_unitFiltration y fun v ↦ by
     rw [hy]
     split_ifs with hv
-    exacts [one_mem _, hx v hv]
-  have hxy : x = (∏ v ∈ S, IdeleGroup.ofAdicCompletion (𝓞 K) K v (v.ideleFiniteCoord x)) *
+    exacts [one_mem _, hT v hv]
+  have hxy : x = (∏ v ∈ T, IdeleGroup.ofAdicCompletion (𝓞 K) K v (v.ideleFiniteCoord x)) *
       ((∏ w, IdeleGroup.ofCompletion (𝓞 K) K w (w.ideleInfiniteCoord x)) *
         IdeleGroup.ofFiniteIdele (𝓞 K) K (IdeleGroup.toFiniteIdele (𝓞 K) K y)) := by
     simp_rw [← hy']
@@ -90,7 +101,7 @@ theorem isFiniteOrder_iff_infiniteComponent (χ : HeckeCharacter K) :
     intro c hc
     obtain ⟨x, hx, rfl⟩ := mem_raySubgroup_iff.1 hc
     refine MonoidHom.mem_ker.2 <| (apply_mk_eq_prod_components _ ∅ x fun v _ ↦
-      unitFiltration_antitone (h𝔪 v)
+      (conductorExponent_le_iff _ v _).1 (h𝔪 v) _
         (ideleCongruenceSubgroup.ideleFiniteCoord_mem_unitFiltration hx v)).trans ?_
     simp [hinf, -infiniteComponent_apply])
   rw [← hη]
@@ -104,10 +115,9 @@ the norm-power character `|·|_v ^ s` of `K_vˣ`. -/
 theorem finiteComponent_normPow (s : ℂ) (v : HeightOneSpectrum (𝓞 K)) :
     (normPow K s).finiteComponent v = normalizedAbsCpowCharacter (v.adicCompletion K) s := by
   ext u
-  have h : (normalizedAbsoluteValue (v.adicCompletion K) (u : v.adicCompletion K) : ℝ) =
-      ‖(u : v.adicCompletion K)‖ :=
-    congrArg ((↑) : NNReal → ℝ) (v.normalizedAbsoluteValue_adicCompletion_eq_nnnorm _)
-  rw [coe_normalizedAbsCpowCharacter_apply, h]
-  simp [IdeleClassGroup.ofAdicCompletion_apply]
+  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, normPow_apply,
+    ideleClassNorm_mk, coe_ideleNorm_ofAdicCompletion, coe_normalizedAbsCpowCharacter_apply,
+    ← coe_nnNorm, ← v.normalizedAbsoluteValue_adicCompletion_eq_nnnorm]
+  norm_cast
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

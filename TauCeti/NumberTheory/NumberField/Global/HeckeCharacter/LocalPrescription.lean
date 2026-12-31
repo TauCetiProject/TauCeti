@@ -200,7 +200,7 @@ theorem exists_components_eq_and_conductorExponent_le_iff (𝔪 : Modulus K) :
     rw [prodLocal_apply, Finset.prod_congr rfl fun v hv ↦ by rw [← hS v hv]]
     simp only [← hinf]
     rw [← apply_mk_eq_prod_components Ψ S _ fun v hv ↦
-        unitFiltration_antitone (hcond v hv) (hmem v hv),
+        (conductorExponent_le_iff _ v _).1 (hcond v hv) _ (hmem v hv),
       IdeleClassGroup.mk_principal ⟨_, x, rfl⟩, map_one]
   · obtain ⟨Θ, hΘ, hres, hN⟩ := (MonoidHom.exists_continuous_domRestrict_eq_iff_of_isOpen
       (N := IdeleGroup.principalSubgroup (𝓞 K) K)
@@ -264,8 +264,8 @@ private theorem isOfFinOrder_prod_components (Ψ : HeckeCharacter K) {x : Kˣ}
   have h := apply_mk_eq_prod_components Ψ (S ∪ T \ S)
     (IdeleGroup.unitEmbedding (𝓞 K) K x) fun v hv ↦ by
       have hvST : v ∉ S ∧ Ψ.conductorExponent v = 0 := by simpa [T] using hv
-      rw [hvST.2, HeightOneSpectrum.ideleFiniteCoord_unitEmbedding]
-      exact hu v hvST.1
+      rw [HeightOneSpectrum.ideleFiniteCoord_unitEmbedding]
+      exact (conductorExponent_eq_zero_iff _ v).1 hvST.2 _ (hu v hvST.1)
   rw [IdeleClassGroup.mk_principal ⟨_, x, rfl⟩, map_one,
     Finset.prod_union Finset.disjoint_sdiff, mul_right_comm] at h
   simp only [HeightOneSpectrum.ideleFiniteCoord_unitEmbedding,
