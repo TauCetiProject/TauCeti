@@ -422,7 +422,7 @@ private theorem integral_sq_mul_eval_sq [CompleteSpace H] (hW : IsIsonormal W P)
     filter_upwards [hΦ.coeFn_toLp, hF2.coeFn_toLp, hWh.coeFn_toLp] with ω h1 h2 h3
     simp [Φ, F2, Wh, h1, h2, h3]
   have hDae : DΦ =ᵐ[P] fun ω ↦ F2 ω • Kh ω + Wh ω • DF2 ω := by
-    filter_upwards [hDΦ.coeFn_toLp, hconst.coeFn_toLp, hWh.coeFn_toLp] with ω h1 h2 h3
+    filter_upwards [hDΦ.coeFn_toLp, hconst.coeFn_toLp, hWh.coeFn_toLp] with ω h1 _ h3
     simp [DΦ, F2, Kh, Wh, DF2, h1, h3]
   have hgraph : (Φ, DΦ) ∈ malliavinGraph W P :=
     smoothGraph_subset_malliavinGraph (mk_mem_smoothGraph_mul hF2S hWhS hΦae hDae)
