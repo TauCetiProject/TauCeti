@@ -279,17 +279,20 @@ theorem map_ramifiedSectionRingAwayToSections (i : V ⟶ U) (hU : U ≤ ramified
       ramifiedSectionRingAwayToSections hf (i.le.trans hU) z :=
   map_eigensectionRingAwayToSections _ hf i _ _ z
 
-/-- **Overlaps.** On an open `U ⊆ D(f g)` the chart homomorphisms for `f` and `f g` are compatible
-with the overlap map `P_(f) → P_(f g)`. -/
-theorem ramifiedSectionRingAwayToSections_awayMap {e : ℕ} {g : ramifiedSectionRing P hI hπ hR h}
+/-- **Overlaps.** Let `x = f g`. On an open `U` contained in `D(x)` and in `D(f)` the chart
+homomorphisms for `f` and `x` are compatible with the overlap map `P_(f) → P_(x)`. By
+`TauCeti.FarguesFontaine.ramifiedNonvanishingLocus_mul`, `D(x) = D(f) ∩ D(g)` for `m = d + e`. As
+`x` is only required to be equal to the product, the statement applies to both factors. -/
+theorem ramifiedSectionRingAwayToSections_awayMap {e m : ℕ}
+    {g x : ramifiedSectionRing P hI hπ hR h}
     (hg : g ∈ ramifiedSectionRingGrade P hI hπ hR h e)
-    (hU : U ≤ ramifiedNonvanishingLocus (d + e) (f * g))
+    (hxm : x ∈ ramifiedSectionRingGrade P hI hπ hR h m) (hx : x = f * g)
+    (hU : U ≤ ramifiedNonvanishingLocus d f) (hUx : U ≤ ramifiedNonvanishingLocus m x)
     (z : Away (ramifiedSectionRingGrade P hI hπ hR h) f) :
-    ramifiedSectionRingAwayToSections (SetLike.mul_mem_graded hf hg) hU
-        (awayMap (ramifiedSectionRingGrade P hI hπ hR h) hg rfl z) =
-      ramifiedSectionRingAwayToSections hf
-        (hU.trans ((ramifiedNonvanishingLocus_mul hf g e).le.trans inf_le_left)) z :=
-  eigensectionRingAwayToSections_awayMap _ hf hg _ rfl _ _ z
+    ramifiedSectionRingAwayToSections hxm hUx
+        (awayMap (ramifiedSectionRingGrade P hI hπ hR h) hg hx z) =
+      ramifiedSectionRingAwayToSections hf hU z :=
+  eigensectionRingAwayToSections_awayMap _ hf hg hxm hx _ _ z
 
 /-- **Powers.** The chart homomorphisms for `f` and `fᵃ⁺¹`, which have the same nonvanishing locus,
 agree under the map `P_(f) → P_(fᵃ⁺¹)`, an isomorphism by
@@ -301,7 +304,8 @@ theorem ramifiedSectionRingAwayToSections_awayMap_pow (hU : U ≤ ramifiedNonvan
         (awayMap (ramifiedSectionRingGrade P hI hπ hR h) (SetLike.pow_mem_graded a hf)
           (pow_succ' f a) z) =
       ramifiedSectionRingAwayToSections hf hU z :=
-  eigensectionRingAwayToSections_awayMap _ hf (SetLike.pow_mem_graded a hf) _ (pow_succ' f a) _ _ z
+  ramifiedSectionRingAwayToSections_awayMap hf (SetLike.pow_mem_graded a hf) _
+    (pow_succ' f a) hU _ z
 
 /-- **Fractions of degree `m` are sections of `𝒪(m)`.** Let `f` be a section of `𝒪(d)`, let `x` be a
 section of `𝒪(k)`, and let `m = k - n d`, which can be negative. Over an open `U ⊆ D(f)` there is

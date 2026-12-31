@@ -147,6 +147,7 @@ theorem restrict_id (s : SectionAlgebra ι hT U) : restrict ι hT (𝟙 U) s = s
   simp only [restrict_of, CategoryTheory.Functor.map_id, CommRingCat.id_apply]
 
 /-- Restriction from `U` to `V` followed by restriction to `W` is restriction from `U` to `W`. -/
+@[simp]
 theorem restrict_restrict {U V W : Cᵒᵖ} (i : U ⟶ V) (j : V ⟶ W) (s : SectionAlgebra ι hT U) :
     restrict ι hT j (restrict ι hT i s) = restrict ι hT (i ≫ j) s := by
   obtain ⟨s, rfl⟩ := (of ι hT U).surjective s
