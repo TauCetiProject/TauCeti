@@ -163,6 +163,8 @@ theorem diagonal_mem_semiInfiniteWittLatticeSubfunctor (a : Fin n → ℤ)
 
 The `simp` lemmas of this section have high priority, so that `simp` removes a translation before it
 unfolds membership in the strata.
+The lemmas on translation by `diag(p^b)` are not `simp` lemmas, since `simp` rewrites the image of
+`p` in their statements.
 -/
 
 /-- The stratum `S_a` is stable under upper unitriangular matrices over `W(A)[1/p]`. -/
@@ -190,7 +192,6 @@ theorem smul_mem_semiInfiniteLEWittLatticeSubfunctor_iff
     hasSemiInfinitePositionLE_smul_iff (Subtype.property _)]
 
 /-- Translation by `diag(p^b)` carries the stratum `S_a` to `S_{b+a}`. -/
-@[simp high]
 theorem diagGL_smul_mem_semiInfiniteWittLatticeSubfunctor_iff (b : Fin n → ℤ)
     (hξ : IsUnit (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) p)) :
     (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i :
@@ -204,7 +205,6 @@ theorem diagGL_smul_mem_semiInfiniteWittLatticeSubfunctor_iff (b : Fin n → ℤ
       (IsLocalization.Away.algebraMap_isUnit _)] using hasSemiInfinitePosition_diagGL_smul_iff b
 
 /-- Translation by `diag(p^b)` carries `S_{≤a}` to `S_{≤b+a}`. -/
-@[simp high]
 theorem diagGL_smul_mem_semiInfiniteLEWittLatticeSubfunctor_iff (b : Fin n → ℤ)
     (hξ : IsUnit (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) p)) :
     (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i :

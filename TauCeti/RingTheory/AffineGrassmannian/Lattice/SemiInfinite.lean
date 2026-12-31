@@ -218,7 +218,7 @@ theorem hasSemiInfinitePosition_iff_forall_minorSpan_eq :
       ← Finset.prod_zpow_eq_zpow_sum]
     simp
   rw [← diagGL_smul_standard, smul_smul]
-  refine (eq_GL_smul_standard_of_le ?_ ?_).symm
+  refine (eq_GL_smul_standard_of_le_of_detSpan_le ?_ ?_).symm
   · rw [← toSubmodule_le_toSubmodule,
       GeneralLinearGroup.toSubmodule_smul_standard_eq_coefficientLattice,
       ← GeneralLinearGroup.span_range_col_eq_coefficientLattice, hMa, Submodule.span_le]
