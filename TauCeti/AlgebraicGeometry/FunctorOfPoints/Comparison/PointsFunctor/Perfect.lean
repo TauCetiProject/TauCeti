@@ -150,6 +150,8 @@ theorem isIso_perfectPointsFunctor_map_fromPerfection :
   refine isIso_perfectPointsFunctor_map_of_bijective p _ fun A ↦ ?_
   have : Scheme.IsPerfect (Spec (.of A.obj)) p :=
     (Scheme.isPerfect_Spec_iff _).2 (isPerfectFpAlgebra_iff.1 A.property).symm
+  -- By definition the source of `Over.homMk (X.left.fromPerfection p hX)` is the perfection, and
+  -- its underlying morphism of schemes is `X.left.fromPerfection p hX`.
   exact Scheme.bijective_comp_fromPerfection (T := Spec (.of A.obj)) (hX := hX)
 
 /-- A scheme over `R` in which `p = 0` and its perfection have the same points over perfect
@@ -180,6 +182,7 @@ theorem exists_isPerfect_isIso_perfectPointsFunctor_map :
   obtain ⟨X₀, i, _, hY, hfac⟩ := X.left.exists_isClosedImmersion_natCast_eq_zero p
   let Y : Over (Spec (.of R)) := Over.mk (i ≫ X.hom)
   let j : Y ⟶ X := Over.homMk i rfl
+  -- By definition the underlying morphism of schemes of `j` is `i`.
   have hj : IsIso ((perfectPointsFunctor p R).map j) :=
     isIso_perfectPointsFunctor_map_of_bijective p j fun A ↦ ⟨fun _ _ ↦ (cancel_mono i).1,
       fun g ↦ hfac g <| ((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero

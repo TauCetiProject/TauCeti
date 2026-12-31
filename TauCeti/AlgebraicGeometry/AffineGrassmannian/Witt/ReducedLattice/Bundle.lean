@@ -254,6 +254,7 @@ theorem exists_reducedLatticeBundle_iso {E : X.left.Modules}
   let f : (reducedLatticeBundle x).obj ⟶ E := SheafOfModules.homOfIsBasis
     X.left.isBasis_range_affineOpens (fun U ↦ (φ U).toLinearMap) hmap'
   have hf (U : X.left.affineOpens) (s) : f.app U.val s = φ U s :=
+    -- By definition `f.app U` is the component `f.val.app (op U)` of the morphism of presheaves.
     SheafOfModules.homOfIsBasis_app (M := (reducedLatticeBundle x).obj) (N := E)
       X.left.isBasis_range_affineOpens (fun U ↦ (φ U).toLinearMap) hmap' U s
   have : IsIso f := Scheme.Modules.Hom.isIso_of_isBasis f X.left.isBasis_range_affineOpens

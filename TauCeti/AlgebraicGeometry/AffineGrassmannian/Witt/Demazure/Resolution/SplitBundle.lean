@@ -215,7 +215,8 @@ private theorem exists_sections_splitting (hn : d + 1 = n) (U : X.left.affineOpe
   · rintro ⟨_, hv⟩ w t rfl ht
     have hv' : (fun j ↦
         algebraMap _ (Localization.Away (p : WittVector p Γ(X.left, U.val))) (w j)) ∈
-        x.lattice.toSubmodule := (i ⟨_, hv⟩).property
+        x.lattice.toSubmodule :=
+      (congrArg toSubmodule (lattice_affineOpenDemazureSublattice y U)).ge hv
     obtain rfl : (fun j ↦ (w j).teichmullerCoeff 1) = t := funext fun j ↦
       teichmullerCoeff_eq_iff.2 (by rw [pow_one, ht])
     have hi : i ⟨_, hv⟩ = ⟨_, hv'⟩ := Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
