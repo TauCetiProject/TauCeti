@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
 public import Mathlib.Topology.Homeomorph.Defs
+public import Mathlib.Topology.Sets.Opens
+public import TauCeti.Dynamics.WanderingSet
 
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.Perm.Basic
@@ -39,13 +41,15 @@ injective on wandering opens, and the preimage of the image of a set is the unio
   `TopCat.apply_eq_apply_iff_perm_zpow_of_isColimit_cyclicQuotient` is the version for a continuous
   bijection `φ`.
 * `TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient`: `q` is an open quotient map.
+* `TopCat.exists_isWanderingOpen_of_isColimit_cyclicQuotient`: if there are no non-wandering points,
+  the images of the wandering opens are a basis of the topology of the quotient.
 * `TopCat.isColimitCyclicQuotientCoforkOfIsQuotientMap`: conversely, a quotient map
   whose fibres are the orbits of `φ` is a coequalizer of `𝟙 X` and `φ`.
 -/
 
 public section
 
-open CategoryTheory CategoryTheory.Limits Topology
+open CategoryTheory CategoryTheory.Limits Topology TauCeti
 
 namespace TopCat
 
@@ -92,6 +96,23 @@ theorem isOpenQuotientMap_of_isColimit_cyclicQuotient {e : X ≃ₜ X} (he : ⇑
   refine hquot.isOpenQuotientMap_of_fibers_eq_orbits (G := Subgroup.zpowers e) fun x y ↦ ?_
   simp only [apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he, MulAction.mem_orbit_zpowers_iff,
     Homeomorph.smul_def]
+
+/-- **The images of the wandering opens are a basis of the quotient** by a homeomorphism without
+non-wandering points: every neighbourhood `U` of a point `z` contains the image `W ∋ z` of a
+wandering open `V`. The preimage of `W` is the union of the translates of `V`. -/
+theorem exists_isWanderingOpen_of_isColimit_cyclicQuotient {e : X ≃ₜ X} (he : ⇑φ = e)
+    (hφ : nonwanderingSet φ = ∅) {U : TopologicalSpace.Opens Z} {z : Z} (hz : z ∈ U) :
+    ∃ (V : TopologicalSpace.Opens X) (W : TopologicalSpace.Opens Z), IsWanderingOpen e V ∧
+      z ∈ W ∧ W ≤ U ∧ q '' V = W ∧ q ⁻¹' W = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V := by
+  have hopen := isOpenQuotientMap_of_isColimit_cyclicQuotient hq he
+  obtain ⟨x, rfl⟩ := hopen.surjective z
+  obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
+  have hVU : IsOpen (V ∩ q ⁻¹' U) := hV.isOpen.inter (U.isOpen.preimage hopen.continuous)
+  exact ⟨⟨_, hVU⟩, ⟨_, hopen.isOpenMap _ hVU⟩, he ▸ hV.mono hVU Set.inter_subset_left,
+    ⟨x, ⟨hx, hz⟩, rfl⟩, Set.image_subset_iff.mpr Set.inter_subset_right, rfl,
+    e.preimage_eq_iUnion_preimage_zpow
+      (fun _ _ ↦ apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he)
+      (Set.subset_preimage_image _ _) subset_rfl⟩
 
 end OfIsColimit
 

@@ -37,6 +37,8 @@ vector bundles on the Fargues–Fontaine curve respects.
 
 * `TauCeti.FiniteIsocrystal.dualFrobenius_apply`: `Φ^∨ ℓ x = σ (ℓ (Φ⁻¹ x))`.
 * `TauCeti.FiniteIsocrystal.dualFrobenius_apply_frobenius`: `Φ^∨ ℓ (Φ x) = σ (ℓ x)`.
+* `TauCeti.FiniteIsocrystal.Hom.dualMap_dualFrobenius`: the transpose of a morphism intertwines the
+  dual Frobenii.
 * `TauCeti.FiniteIsocrystal.dualFrobenius_bijective`: the dual Frobenius is bijective.
 * `TauCeti.FiniteIsocrystal.map_frobenius_dualFrobenius_coevaluation_one`: the Frobenius
   `Φ ⊗ Φ^∨` of `D ⊗ D^∨` fixes the canonical element `∑ eᵢ ⊗ eᵢ^∨`.
@@ -101,6 +103,12 @@ theorem eq_dualFrobenius_iff (ℓ ℓ' : Module.Dual L D) :
   refine ⟨fun h x => by simp [h], fun h => LinearMap.ext fun y => ?_⟩
   obtain ⟨x, rfl⟩ := D.frobenius_surjective y
   rw [h, dualFrobenius_apply_frobenius]
+
+/-- The transpose of a morphism of finite isocrystals intertwines the dual Frobenii. -/
+theorem Hom.dualMap_dualFrobenius {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D')
+    (ℓ : Module.Dual L D') :
+    f.hom.dualMap (D'.dualFrobenius ℓ) = D.dualFrobenius (f.hom.dualMap ℓ) := by
+  simp [eq_dualFrobenius_iff]
 
 /-- The dual Frobenius is bijective. -/
 theorem dualFrobenius_bijective : Function.Bijective D.dualFrobenius :=

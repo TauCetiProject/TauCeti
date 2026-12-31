@@ -32,12 +32,13 @@ integer powers of `φ`, and `q` is an open quotient map.
 * If `𝒪_X` is a sheaf and `V` is a wandering open, disjoint from its images under the positive
   iterates of `φ`, then `V ⟶ X ⟶ Z` is an open immersion. Indeed `q⁻¹ (q V)` is the disjoint union
   of the translates of `V`, so a section over `V` extends uniquely to an invariant one.
-* Two results concern only `X` and `φ`, and need neither a quotient nor equalizers in `C`. Let `W`
+* Three results concern only `X` and `φ`, and need neither a quotient nor equalizers in `C`. Let `W`
   be the union of the translates of a wandering open `V`; it is `q⁻¹ (q V)` if there is a quotient.
   Every section over `V` extends uniquely to a `φ`-invariant one over `W`. For sheaves of rings,
-  where `φ` need only be a homeomorphism on points, every `φ`-invariant invertible function `a` on
-  `W`, for instance the pullback of one on `q V`, is an eigenvalue: there is an invertible function
-  `u` on `W` with `φ u = a * u`.
+  a family of functions on `V` indexed by a type with a permutation `F` extends uniquely to a family
+  `s` on `W` with `φ (s m) = s (F m)`. For sheaves of rings, where `φ` need only be a homeomorphism
+  on points, every `φ`-invariant invertible function `a` on `W`, for instance the pullback of one on
+  `q V`, is an eigenvalue: there is an invertible function `u` on `W` with `φ u = a * u`.
 
 The homeomorphism underlying `φ` is an argument `e : X ≃ₜ X` with `⇑φ.base = e`, so that the integer
 powers can be taken in the form in which they are known in an application.
@@ -55,6 +56,9 @@ powers can be taken in the form in which they are known in an application.
   open `V`, the sections of `𝒪_Z` are the sections of `𝒪_X` over `V`.
 * `AlgebraicGeometry.PresheafedSpace.isOpenImmersion_ofRestrict_comp_of_isWanderingOpen`: wandering
   opens are charts of the quotient.
+* `AlgebraicGeometry.PresheafedSpace.existsUnique_appLE_eq_apply_and_map_eq_of_isWanderingOpen`:
+  families of functions over a wandering open extend uniquely to families over the union of its
+  translates on which `φ` acts through a given permutation of the index type.
 * `AlgebraicGeometry.PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen`: eigenunits over
   the union of the translates of a wandering open.
 
@@ -336,9 +340,9 @@ theorem isOpenImmersion_ofRestrict_comp_of_isWanderingOpen [IsIso φ]
 
 end Wandering
 
-/-! ### Eigenunits over the translates of a wandering open -/
+/-! ### Equivariant families and eigenunits over the translates of a wandering open -/
 
-section Eigenunits
+section RingedSpace
 
 variable {X : PresheafedSpace.{v, v + 1, v} CommRingCat.{v}} {φ : X ⟶ X} {e : X ≃ₜ X}
   {V W : Opens X}
@@ -372,6 +376,66 @@ private theorem map_translate_appLE_congr (he : ⇑φ.base = e)
       X.presheaf.map (homOfLE (translate_le hW l)).op (φ.appLE W W hφW t) := by
   simp only [← ConcreteCategory.comp_apply, appLE_comp_map_translate he hW hφW l]
   rw [ConcreteCategory.comp_apply, hst, ConcreteCategory.comp_apply]
+
+/-- **Equivariant families extend uniquely from a wandering open.** Let `V` be a wandering open for
+an automorphism `φ` of a ringed space, and `W` the union of its translates by the integer powers of
+`φ`. Let `F` be a permutation of a type `M`. Then every family `g : M → 𝒪_X(V)` is the restriction
+of a unique family `s : M → 𝒪_X(W)` with `φ (s m) = s (F m)`: on `φ⁻ᵏ V` the function `s m` is the
+pullback of `g (F⁻ᵏ m)` along `φᵏ`.
+
+For `M` a point this is `existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen`. -/
+theorem existsUnique_appLE_eq_apply_and_map_eq_of_isWanderingOpen [IsIso φ]
+    (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e) (hV : IsWanderingOpen e V)
+    (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V) (hVW : V ≤ W)
+    (hφW : W ≤ (Opens.map φ.base).obj W) {M : Type*} (F : M ≃ M)
+    (g : M → X.presheaf.obj (op V)) :
+    ∃! s : M → X.presheaf.obj (op W), (∀ m, φ.appLE W W hφW (s m) = s (F m)) ∧
+      ∀ m, X.presheaf.map (homOfLE hVW).op (s m) = g m := by
+  have hglue := existsUnique_map_translate_eq hX hV hW
+  -- the restriction to the translate `φ⁰ V` determines the restriction to `V`, and conversely
+  have h0 : translate e V 0 = V := Opens.ext (by ext; simp)
+  have hres (x y : X.presheaf.obj (op W)) :
+      X.presheaf.map (homOfLE (translate_le hW 0)).op x =
+          X.presheaf.map (homOfLE (translate_le hW 0)).op y ↔
+        X.presheaf.map (homOfLE hVW).op x = X.presheaf.map (homOfLE hVW).op y := by
+    generalize_proofs h₁
+    revert h₁
+    rw [h0]
+    exact fun _ ↦ Iff.rfl
+  -- `t x` is the `φ`-invariant extension of `x`, which on `φ⁻ᵏ V` is the pullback of `x` by `φᵏ`
+  choose t ht hφt using fun x : X.presheaf.obj (op V) ↦
+    (existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen (CategoryTheory.forget CommRingCat.{v})
+      hX he hV hW hVW hφW x).exists
+  choose s hs using fun m ↦ (hglue fun k ↦ t (g ((F ^ (-k)) m))).exists
+  have hφs (m : M) : φ.appLE W W hφW (s m) = s (F m) := by
+    refine (hglue fun _ ↦ s (F m)).unique (fun k ↦ ?_) fun _ ↦ rfl
+    refine (map_translate_appLE_congr he hW hφW k (hs m (k - 1))).trans ?_
+    refine (congrArg _ (ht _)).trans ((hs (F m) k).trans ?_).symm
+    rw [← Equiv.Perm.mul_apply, ← zpow_add_one, neg_sub, sub_eq_neg_add]
+  refine ⟨s, ⟨hφs, fun m ↦ ((hres _ _).mp (hs m 0)).trans (hφt _)⟩, fun s' ⟨hφ', hg'⟩ ↦ ?_⟩
+  -- two such families agree on `φ⁻ᵏ V` for all arguments as soon as they do on `φ⁻⁽ᵏ⁻¹⁾ V`, and
+  -- conversely
+  have hstep (k : ℤ) : (∀ m, X.presheaf.map (homOfLE (translate_le hW k)).op (s' m) =
+        X.presheaf.map (homOfLE (translate_le hW k)).op (s m)) ↔
+      ∀ m, X.presheaf.map (homOfLE (translate_le hW (k - 1))).op (s' m) =
+        X.presheaf.map (homOfLE (translate_le hW (k - 1))).op (s m) := by
+    refine ⟨fun h m ↦ ?_, fun h m ↦ ?_⟩
+    · have := isIso_appLE_translate (V := V) he k
+      refine ((ConcreteCategory.isIso_iff_bijective _).mp this).injective ?_
+      rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+        ← appLE_comp_map_translate he hW hφW k, ConcreteCategory.comp_apply,
+        ConcreteCategory.comp_apply, hφ', hφs, h]
+    · obtain ⟨m, rfl⟩ := F.surjective m
+      rw [← hφ', ← hφs]
+      exact map_translate_appLE_congr he hW hφW k (h m)
+  have hall (k : ℤ) : ∀ m, X.presheaf.map (homOfLE (translate_le hW k)).op (s' m) =
+      X.presheaf.map (homOfLE (translate_le hW k)).op (s m) := by
+    induction k using Int.induction_on with
+    | zero =>
+      exact fun m ↦ (hres _ _).mpr ((hg' m).trans (((hres _ _).mp (hs m 0)).trans (hφt _)).symm)
+    | succ k ih => exact (hstep _).mpr (by rwa [add_sub_cancel_right])
+    | pred k ih => exact (hstep _).mp ih
+  exact funext fun m ↦ (hglue fun _ ↦ s m).unique (fun k ↦ hall k m) fun _ ↦ rfl
 
 /-- **Eigenunits over the translates of a wandering open.** Let `φ` be an endomorphism of a ringed
 space `X` that is a homeomorphism `e` on points, for instance an automorphism. Let `V` be a
@@ -422,6 +486,6 @@ theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hX : X.presheaf.IsSheaf)
         (homOfLE h0).op (homOfLE hVW).op s).symm
     rw [h, hu, neg_zero, zpow_zero, Units.val_one, map_one, map_one]
 
-end Eigenunits
+end RingedSpace
 
 end AlgebraicGeometry.PresheafedSpace

@@ -147,22 +147,16 @@ theorem hasLocalEigenunits_sheafMap [IsIso φ.hom.base]
   -- the homeomorphism underlying `φ`, whose underlying function is `φ.hom.base` by definition
   let e : X ≃ₜ X := TopCat.homeoOfIso (asIso φ.hom.base)
   have he : ⇑φ.hom.base = e := rfl
-  have hopen : IsOpenQuotientMap q.hom.base :=
-    TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hq he
   -- the images of the wandering opens cover `Z`
-  choose V hV hx using fun x : X ↦ notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
-  let U (x : X) : Opens Z := ⟨q.hom.base '' V x, hopen.isOpenMap _ (hV x).isOpen⟩
-  have hU : (Opens.grothendieckTopology Z).CoversTop U := by
-    refine (Opens.coversTop_iff _ U).mpr (top_unique fun z _ ↦ ?_)
-    obtain ⟨x, rfl⟩ := hopen.surjective z
-    exact Opens.mem_iSup.mpr ⟨x, x, hx x, rfl⟩
-  refine .of_coversTop hU fun x ↦ ?_
-  have hVU : V x ⊆ q.hom.base ⁻¹' U x := fun y hy ↦ ⟨y, hy, rfl⟩
-  obtain ⟨u, hu, hφ, -⟩ := exists_isUnit_isEigensection_of_isWanderingOpen w he
-    (V := ⟨V x, (hV x).isOpen⟩) (hV x) (U := U x) hVU
-    (e.preimage_eq_iUnion_preimage_zpow
-      (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient hq he) hVU subset_rfl)
-    (NatTrans.naturality_apply (sheafMap q).hom (isTerminalTop.from (U x)).op c ▸
+  choose V U hV hz _ hVU hU using fun z : Z ↦
+    TopCat.exists_isWanderingOpen_of_isColimit_cyclicQuotient hq he hφ
+      (TopologicalSpace.Opens.mem_top z)
+  have hcover : (Opens.grothendieckTopology Z).CoversTop U :=
+    (Opens.coversTop_iff _ U).mpr (top_unique fun z _ ↦ Opens.mem_iSup.mpr ⟨z, hz z⟩)
+  refine .of_coversTop hcover fun z ↦ ?_
+  obtain ⟨u, hu, hφ, -⟩ := exists_isUnit_isEigensection_of_isWanderingOpen w he (hV z)
+    (Set.image_subset_iff.mp (hVU z).le) (hU z)
+    (NatTrans.naturality_apply (sheafMap q).hom (isTerminalTop.from (U z)).op c ▸
       hc.map ((pushforwardSheaf q).obj.map _).hom)
   exact ⟨u, hu, hφ⟩
 
