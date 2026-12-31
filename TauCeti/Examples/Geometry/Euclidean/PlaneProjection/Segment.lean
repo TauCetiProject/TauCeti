@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
+import TauCeti.Analysis.Normed.Lp.PiLp.Dist
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Geometry.Euclidean.PlaneProjection.AveragingConstant
 import TauCeti.Geometry.Euclidean.PlaneProjection.Capacity
 import TauCeti.Geometry.Euclidean.PlaneProjection.Dimension
-import TauCeti.Geometry.Euclidean.PlaneProjection.Length
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
 
 /-!
@@ -44,26 +44,22 @@ namespace TauCeti
 noncomputable def planeUnitSegment : Set (EuclideanSpace ℝ (Fin 2)) :=
   EuclideanSpace.single 0 '' Icc 0 1
 
-private theorem isometry_single_zero :
-    Isometry (EuclideanSpace.single (0 : Fin 2) : ℝ → EuclideanSpace ℝ (Fin 2)) :=
-  Isometry.of_dist_eq (PiLp.dist_single_same 2 (fun _ => ℝ) 0)
-
 /-- The unit segment is compact. -/
 theorem isCompact_planeUnitSegment : IsCompact planeUnitSegment :=
-  isCompact_Icc.image isometry_single_zero.continuous
+  isCompact_Icc.image (PiLp.isometry_single 2 (fun _ => ℝ) 0).continuous
 
 /-- The unit segment has Hausdorff dimension `1`. -/
 theorem dimH_planeUnitSegment : dimH planeUnitSegment = 1 := by
-  rw [planeUnitSegment, isometry_single_zero.dimH_image,
+  rw [planeUnitSegment, (PiLp.isometry_single 2 (fun _ => ℝ) 0).dimH_image,
     Real.dimH_of_nonempty_interior (by simp)]
   simp
 
 /-- The unit segment has nonzero `s`-capacity exactly when `s < 1`. -/
 theorem capacity_planeUnitSegment_ne_zero_iff {s : ℝ} :
     capacity s planeUnitSegment ≠ 0 ↔ s < 1 := by
-  rw [planeUnitSegment,
-    isometry_single_zero.capacity_image isometry_single_zero.isClosedEmbedding.measurableEmbedding]
-  exact capacity_Icc_ne_zero_iff zero_lt_one
+  rw [planeUnitSegment, (PiLp.isometry_single 2 (fun _ => ℝ) 0).capacity_image
+    (PiLp.isometry_single 2 (fun _ => ℝ) 0).isClosedEmbedding.measurableEmbedding]
+  exact Real.capacity_ne_zero_iff_of_nonempty_interior (by simp)
 
 /-- The projection of the unit segment in the direction `θ` is the interval between `0` and
 `cos θ`. -/
