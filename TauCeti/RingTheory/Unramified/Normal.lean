@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Etale.Normal
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Ideal.MinimalPrime.TorsionFree
@@ -102,7 +103,7 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_injective (p : Ideal R) [p.IsPrime] (q : 
     FormallyUnramified.exists_standardEtale_localization_surjective R T
   let D := Localization.AtPrime Q
   algebraize [θ.toRingHom]
-  have hθ : ⇑(algebraMap D T) = θ := rfl
+  have hθ : ⇑(algebraMap D T) = θ := funext θ.algebraMap_toAlgebra_apply
   have : IsScalarTower R D T := .of_algebraMap_eq' θ.comp_algebraMap.symm
   -- The surjective map `θ : A_Q → S_q` is local, so `Q` lies over `p`, and `A_Q` is a domain.
   have : IsLocalHom (algebraMap D T) := .of_surjective _ hsurj
@@ -187,8 +188,7 @@ theorem IsUnramifiedAt.of_forall_height_eq_one [IsDomain R] [Algebra.IsIntegral 
   -- The unramified locus is stable under generization, as the complement of a support.
   have hloc (P : PrimeSpectrum S) :
       IsUnramifiedAt R P.asIdeal ↔ P ∉ Module.support S Ω[S⁄R] := by
-    rw [← Set.mem_compl_iff, ← unramifiedLocus_eq_compl_support]
-    rfl
+    rw [← Set.mem_compl_iff, ← unramifiedLocus_eq_compl_support, unramifiedLocus, Set.mem_ofPred_eq]
   exact (hloc ⟨q, ‹_›⟩).mpr fun hsupp ↦
     (hloc ⟨Q, hQ⟩).mp (h Q hQ1) (Module.mem_support_mono hqQ hsupp)
 

@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Etale.Locus
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Smooth.Fiber
 import Mathlib.RingTheory.Unramified.Finite
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Unramified.LocalStructure
 
 /-!
@@ -72,7 +73,7 @@ theorem Algebra.FormallyEtale.of_flat_of_formallyUnramified {R S : Type*} [CommR
     FormallyUnramified.exists_standardEtale_localization_surjective R T
   let D := Localization.AtPrime Q
   algebraize [θ.toRingHom]
-  have hθ : ⇑(algebraMap D T) = θ := rfl
+  have hθ : ⇑(algebraMap D T) = θ := funext θ.algebraMap_toAlgebra_apply
   have : IsScalarTower R D T := .of_algebraMap_eq' θ.comp_algebraMap.symm
   have : Module.Flat D T := FormallyUnramified.flat_of_restrictScalars R D T
   have : IsLocalHom (algebraMap D T) := .of_surjective _ hsurj
