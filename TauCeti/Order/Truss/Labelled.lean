@@ -476,7 +476,8 @@ lemma LabelledBordism.id_comp_mapRel [Nonempty T] [Finite T] [Finite S]
     (F : t.LabelledBordism s L L' R) {a : T} {b : S}
     (h : Relation.Comp (· ≤ ·) R a b) (hR : R a b) :
     ((LabelledBordism.id t L).comp F).mapRel h = F.mapRel hR := by
-  obtain ⟨a', ha, ha'⟩ : Relation.Comp (· ≤ ·) R a b := h
+  have h' := h
+  obtain ⟨a', ha, ha'⟩ : Relation.Comp (· ≤ ·) R a b := h'
   refine (LabelledBordism.mapRel_comp (LabelledBordism.id t L) F h ha ha').trans ?_
   exact F.map_left ha ha'
 
@@ -485,7 +486,8 @@ lemma LabelledBordism.comp_id_mapRel [Nonempty S] [Finite T] [Finite S]
     (F : t.LabelledBordism s L L' R) {a : T} {b : S}
     (h : Relation.Comp R (· ≤ ·) a b) (hR : R a b) :
     (F.comp (LabelledBordism.id s L')).mapRel h = F.mapRel hR := by
-  obtain ⟨b', hb, hb'⟩ : Relation.Comp R (· ≤ ·) a b := h
+  have h' := h
+  obtain ⟨b', hb, hb'⟩ : Relation.Comp R (· ≤ ·) a b := h'
   refine (LabelledBordism.mapRel_comp F (LabelledBordism.id s L') h hb hb').trans ?_
   exact F.map_right hb hb'
 
@@ -497,8 +499,10 @@ lemma LabelledBordism.comp_assoc_mapRel [Finite T] [Finite S] [Finite U] {V : Ty
     (hL : Relation.Comp (Relation.Comp R R') R'' a d)
     (hR : Relation.Comp R (Relation.Comp R' R'') a d) :
     ((F.comp F').comp F'').mapRel hL = (F.comp (F'.comp F'')).mapRel hR := by
-  obtain ⟨c, hc, hc'⟩ : Relation.Comp (Relation.Comp R R') R'' a d := hL
-  obtain ⟨b, hb, hb'⟩ : Relation.Comp R R' a c := hc
+  have hL' := hL
+  obtain ⟨c, hc, hc'⟩ : Relation.Comp (Relation.Comp R R') R'' a d := hL'
+  have hcopy := hc
+  obtain ⟨b, hb, hb'⟩ : Relation.Comp R R' a c := hcopy
   have hmid : Relation.Comp R' R'' b d := ⟨c, hb', hc'⟩
   calc ((F.comp F').comp F'').mapRel hL
       = (F.comp F').mapRel hc ≫ F''.mapRel hc' :=
