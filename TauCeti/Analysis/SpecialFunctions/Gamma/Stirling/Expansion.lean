@@ -11,6 +11,8 @@ import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Four-term Stirling expansion of the Gamma function
@@ -58,36 +60,28 @@ private theorem isBigO_cexp_sub_stirling_poly {l : Filter ℂ} {u r : ℂ → �
     (hr : (fun z => r z - (u z / 12 - u z ^ 3 / 360)) =O[l] fun z => u z ^ 5) :
     (fun z => Complex.exp (r z) - (1 + u z / 12 + u z ^ 2 / 288 - 139 * u z ^ 3 / 51840))
       =O[l] fun z => u z ^ 4 := by
-  have h5 {m : ℕ} (hm : m < 5) : (fun z => u z ^ 5) =O[l] fun z => u z ^ m :=
-    (isLittleO_pow_pow hm).isBigO.comp_tendsto hu
-  have h51 : (fun z => u z ^ 5) =O[l] u := by simpa only [pow_one] using h5 (m := 1) (by decide)
-  have hp1 : (fun z => u z / 12 - u z ^ 3 / 360) =O[l] u :=
-    (hu.isBigO_mul_add_mul_sq_add_mul_cube (1 / 12) 0 (-1 / 360)).congr_left fun z => by ring
-  have hr1 : r =O[l] u := ((hr.trans h51).add hp1).congr_left fun z => sub_add_cancel _ _
-  have hr0 : Tendsto r l (𝓝 0) := hr1.trans_tendsto hu
-  -- the exponential series to fourth order
-  have h1 : (fun z => Complex.exp (r z) - (1 + r z + r z ^ 2 / 2 + r z ^ 3 / 6))
-      =O[l] fun z => u z ^ 4 := by
-    refine (((Complex.exp_sub_sum_range_isBigO_pow 4).comp_tendsto hr0).congr_left
-      fun z => ?_).trans (hr1.pow 4)
-    norm_num [Finset.sum_range_succ, Nat.factorial]
-  -- the cubic at `r` against the cubic at its two leading terms
-  have hd : HasStrictDerivAt (fun x : ℂ => 1 + x + x ^ 2 / 2 + x ^ 3 / 6) _ 0 :=
-    ContDiff.hasStrictDerivAt (n := 1) (by fun_prop) one_ne_zero
-  have h2 := (hd.hasStrictFDerivAt.isBigO_sub.comp_tendsto
-    (hr0.prodMk_nhds (hp1.trans_tendsto hu))).trans (hr.trans (h5 (m := 4) (by decide)))
-  -- the cubic at the two leading terms
-  have h3 := Polynomial.isBigO_eval_pow_of_coeff_eq_zero (N := 4)
-    (1 + (.C (1 / 12) * .X - .C (1 / 360) * .X ^ 3) +
-      .C (1 / 2) * (.C (1 / 12) * .X - .C (1 / 360) * .X ^ 3) ^ 2 +
-      .C (1 / 6) * (.C (1 / 12) * .X - .C (1 / 360) * .X ^ 3) ^ 3 -
-      (1 + .C (1 / 12) * .X + .C (1 / 288) * .X ^ 2 - .C (139 / 51840) * .X ^ 3)) hu
-    fun k hk => by
-      interval_cases k <;> norm_num [pow_succ, Polynomial.coeff_mul, Finset.Nat.antidiagonal_succ,
-        Polynomial.coeff_one, Polynomial.coeff_X]
-  refine ((h1.add h2).add h3).congr_left fun z => ?_
-  simp only [Function.comp_apply, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul,
-    Polynomial.eval_pow, Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_one]
+  set g : PowerSeries ℂ := .C (1 / 12) * .X - .C (1 / 360) * .X ^ 3
+  have hg : PowerSeries.constantCoeff g = 0 := by simp [g]
+  have hcoeff (k : ℕ) : PowerSeries.coeff k g =
+      (if k = 1 then 1 / 12 else 0) - if k = 3 then 1 / 360 else 0 := by
+    simp [g, PowerSeries.coeff_X, PowerSeries.coeff_X_pow]
+  obtain ⟨C, -, hC⟩ := PowerSeries.exists_norm_cexp_sub_eval_trunc_subst_exp_le 4 1 1
+  have hr4 := hr.trans_isLittleO
+    ((isLittleO_pow_pow (𝕜 := ℂ) (by decide : 4 < 5)).comp_tendsto hu)
+  refine .of_bound C ?_
+  filter_upwards [hr4.bound one_pos, hu.norm.eventually_le_const (by simp : ‖(0 : ℂ)‖ < 1)]
+    with z hz hz1
+  have h := hC g hg (fun p hp => by rw [hcoeff]; interval_cases p <;> norm_num) (u z) (r z) hz1 (by
+    rw [PowerSeries.eval_trunc]
+    refine le_of_eq_of_le (congrArg norm ?_) (hz.trans_eq (by simp))
+    norm_num [Finset.sum_range_succ, hcoeff]
+    ring)
+  rw [norm_pow]
+  refine le_of_eq_of_le (congrArg norm ?_) h
+  rw [PowerSeries.eval_trunc]
+  norm_num [Finset.sum_range_succ, PowerSeries.coeff_subst_eq_sum_range _ hg,
+    PowerSeries.coeff_exp, pow_succ, PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ, hcoeff,
+    PowerSeries.coeff_one, Nat.factorial]
   ring
 
 /-- **Stirling's expansion in a sector** (DLMF 5.11.3–5.11.4): as `z → ∞` in `|arg z| ≤ π - δ`,

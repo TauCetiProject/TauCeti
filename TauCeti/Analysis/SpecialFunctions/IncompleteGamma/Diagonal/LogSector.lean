@@ -14,6 +14,7 @@ import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
+import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
@@ -627,18 +628,13 @@ private theorem diagRoot_ray (hβ : |β| < π / 2) {r : ℝ} (hr : 0 < r) :
     ofReal_mul_diagRay_cpow β (by positivity), hsqrt]
   field_simp
 
-private theorem norm_diagPoly_le (v : ℂ) : ‖diagPoly.eval v‖ ≤ 6 * (1 + ‖v‖) ^ 5 := by
-  rw [eval_diagPoly]
-  refine (norm_sum_le_of_le _ (n := fun _ => (1 + ‖v‖) ^ 5) fun k hk => ?_).trans_eq (by
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_ofNat])
-  have hk6 := Finset.mem_range.1 hk
-  have hc : ‖diagCoeff k‖ ≤ 1 := by
-    interval_cases k <;> norm_num [diagCoeff, TauCeti.diagQCoeff]
-  rw [norm_mul, norm_pow]
-  calc ‖diagCoeff k‖ * ‖v‖ ^ k ≤ 1 * (1 + ‖v‖) ^ k := by gcongr; linarith
-    _ ≤ (1 + ‖v‖) ^ 5 := by
-      rw [one_mul]
-      exact pow_le_pow_right₀ (by linarith [norm_nonneg v]) (by omega)
+private theorem norm_diagPoly_le (v : ℂ) :
+    ‖diagPoly.eval v‖ ≤ diagPoly.l1Norm * (1 + ‖v‖) ^ 5 := by
+  have hv := norm_nonneg v
+  refine (diagPoly.norm_eval_le_l1Norm_mul v).trans
+    (mul_le_mul_of_nonneg_left ?_ diagPoly.l1Norm_nonneg)
+  exact (pow_le_pow_left₀ (by positivity) (max_le (by linarith) (by linarith)) _).trans
+    (pow_le_pow_right₀ (by linarith) (Nat.lt_succ_iff.1 (PowerSeries.natDegree_trunc_lt _ 5)))
 
 /-- `v / s` minus its Taylor polynomial, bounded on the whole ray, uniformly for `β` in compact
 subsets of `(-π/2, π/2)`. -/
@@ -648,7 +644,8 @@ private theorem exists_norm_diagRoot_sub_diagPoly_le {c : ℝ} (hc : 0 < c) :
         diagRoot (r * cexp ((-2 * β : ℝ) * I)))‖ ≤ C * (r ^ 6 * (1 + r) ^ 5) := by
   obtain ⟨C, hC⟩ := isBigO_diagRoot_sub_diagPoly.bound
   obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hC)
-  set M : ℝ := 2 / c + 6 * (1 + 2 / c) ^ 5
+  have hl := diagPoly.l1Norm_nonneg
+  set M : ℝ := 2 / c + diagPoly.l1Norm * (1 + 2 / c) ^ 5
   refine ⟨max C 0 + M / ρ ^ 6, by positivity, fun β hβ hcβ r hr => ?_⟩
   set s : ℂ := r * cexp ((-2 * β : ℝ) * I)
   have hsn : ‖s‖ = r := norm_ofReal_mul_exp_mul_I hr.le _
@@ -682,10 +679,10 @@ private theorem exists_norm_diagRoot_sub_diagPoly_le {c : ℝ} (hc : 0 < c) :
     have h2 : 1 ≤ r ^ 6 / ρ ^ 6 := by
       rw [← div_pow]; exact one_le_pow₀ ((one_le_div hρ).2 hrρ)
     calc _ ≤ ‖diagRoot s‖ + ‖diagPoly.eval (s * diagRoot s)‖ := norm_sub_le _ _
-      _ ≤ 2 / c + 6 * (1 + 2 / c * r) ^ 5 := by
+      _ ≤ 2 / c + diagPoly.l1Norm * (1 + 2 / c * r) ^ 5 := by
         refine add_le_add hroot ((norm_diagPoly_le _).trans ?_)
         gcongr
-      _ ≤ 2 / c * (1 + r) ^ 5 + 6 * ((1 + 2 / c) * (1 + r)) ^ 5 := by
+      _ ≤ 2 / c * (1 + r) ^ 5 + diagPoly.l1Norm * ((1 + 2 / c) * (1 + r)) ^ 5 := by
         gcongr
         · exact le_mul_of_one_le_right (by positivity) h1
         · nlinarith [div_pos two_pos hc]
