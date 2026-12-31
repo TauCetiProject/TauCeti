@@ -44,9 +44,9 @@ unimodular it is the modular character of `H`, and then
   `G` is unimodular.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relativeModulus`: it is a smooth character.
 * `TauCeti.HaarMeasureWithValues.relativeModulus_eq_modulusChar`: for a parabolic subgroup it is the
-  modulus character `δ_P`.
-* `TauCeti.HaarMeasureWithValues.sq_modulusChar_eq_relativeModulus`: the character
-  `δ_P^{1/2}` attached to a square root of `q` is a square root of it.
+  modulus character `δ_P`, if `G` and the Levi quotient are unimodular.
+* `TauCeti.HaarMeasureWithValues.sq_modulusChar_eq_relativeModulus`: under the same
+  assumptions, the character `δ_P^{1/2}` attached to a square root of `q` is a square root of it.
 
 ## References
 

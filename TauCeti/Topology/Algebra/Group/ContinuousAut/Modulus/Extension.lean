@@ -14,8 +14,9 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 /-!
 # The modulus of an automorphism of an extension
 
-Let `1 → K → N → Q → 1` be a short exact sequence of locally profinite groups, and let `φ` be a
-continuous automorphism of `N` that induces automorphisms `φ_K` of `K` and `φ_Q` of `Q`. Then
+Let `K → N → Q` be an exact sequence of locally profinite groups, where `K` has the topology induced
+from `N` and `N → Q` is continuous and open, but not necessarily surjective. Let `φ`, `φ_K` and
+`φ_Q` be continuous automorphisms of `N`, `K` and `Q` that are compatible with the maps. Then
 
 `mod(φ) = mod(φ_Q) · mod(φ_K)`.
 
@@ -26,8 +27,8 @@ characters of `P` and of `R`. This is what makes normalized parabolic induction 
 
 ## Main results
 
-* `TauCeti.ContinuousAut.modulus_eq_mul`: the modulus is multiplicative in short exact sequences;
-  the last map need not be surjective.
+* `TauCeti.ContinuousAut.modulus_eq_mul`: the modulus is multiplicative in exact sequences
+  `K → N → Q` with a continuous open last map.
 * `Subgroup.conjModulus_eq_mul`, `Subgroup.modulusChar_eq_mul`: the conjugation modulus and the
   modulus character of a preimage.
 
@@ -116,7 +117,7 @@ theorem conjModulus_eq_mul {φ : P →* M} (hφ : Continuous φ) (hφo : IsOpenM
     N'.conjModulus ⟨p, hp'⟩ = N.conjModulus ⟨p, hp⟩ * S.conjModulus ⟨φ p, hpS⟩ := by
   have hNN' : N ≤ N' := fun n hn ↦
     (hN' ⟨n, hNP hn⟩).2 (by rw [(hN ⟨n, hNP hn⟩).1 hn]; exact one_mem S)
-  -- The restriction of `φ` to `N'`, as a map onto `S`.
+  -- The restriction of `φ` to `N'`, as a map into `S`.
   let f : N' →* S := (φ.comp (inclusion hN'P)).codRestrict S fun n ↦ (hN' _).1 n.property
   have hf (n : N') : (f n : M) = φ (inclusion hN'P n) := rfl
   -- `N'` is the preimage of `S` in `P`, and restricting an open map to a preimage gives an open

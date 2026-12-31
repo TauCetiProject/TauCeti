@@ -40,7 +40,7 @@ theorem _root_.MonoidHom.elementarySubgroup_le_ker_of_isMulTorsionFree {R : Type
     {N : Type*} [Monoid N] [IsMulTorsionFree N] (f : GL ι R →* N) :
     elementarySubgroup ι R ≤ f.ker := by
   refine elementarySubgroup_le_iff.2 fun i j hij c ↦ MonoidHom.mem_ker.2 ?_
-  -- A transvection `x` is conjugate to `x⁻¹` by an element `d` of order two, so `f x ^ 2 = 1`.
+  -- A transvection `x` is conjugate to `x⁻¹` by an element `d` with `d ^ 2 = 1`, so `f x ^ 2 = 1`.
   let t : ι → Rˣ := Function.update 1 i (-1)
   have ht : t * t = 1 := by
     ext k
