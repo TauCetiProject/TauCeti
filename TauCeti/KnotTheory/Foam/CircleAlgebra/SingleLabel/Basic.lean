@@ -20,7 +20,8 @@ The one-labelled circle at rank `N > 0` is the quotient by the monic polynomial
 `x^N - e₁ x^(N-1) + ⋯ + (-1)^N e_N`. Its powers through `x^(N-1)` form a basis
 over the full equivariant coefficient ring, and coincide with the prescribed rectangular
 Schur classes. Extracting the last coordinate and multiplying by a unit `σ` gives the
-normalized perfect sphere trace over arbitrary commutative rings. These bases and
+normalized perfect sphere trace over arbitrary commutative rings. The Frobenius coalgebra
+structure with this trace as counit is `singleLabelCoalgebra`. These bases and
 pairings supply the algebraic circle decomposition, without a separability assumption.
 
 The Chern presentation follows H. Wu, *Equivariant colored sl(N)-homology for links*,
@@ -386,5 +387,49 @@ instance singleLabelSphereTrace_isPerfPair (hN : 0 < N)
   ext x y
   -- Scalar multiplication on the dual is pointwise multiplication of the trace value.
   rfl
+
+/-- The Frobenius coalgebra structure on the one-labelled circle algebra whose counit is the
+sphere trace normalized by `σ`. -/
+@[instance_reducible]
+def singleLabelCoalgebra (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
+    Coalgebra (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+  letI : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  letI : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  LinearMap.frobeniusCoalgebra (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
+    (singleLabelSphereTrace R N hN σ)
+
+/-- The coalgebra structure of the one-labelled circle is the Frobenius coalgebra of its normalized
+sphere trace. -/
+theorem singleLabelCoalgebra_def (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
+    singleLabelCoalgebra R N hN σ =
+      letI : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+        .of_basis (singleLabelBasis R N hN)
+      letI : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+        .of_basis (singleLabelBasis R N hN)
+      LinearMap.frobeniusCoalgebra (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
+        (singleLabelSphereTrace R N hN σ) := (rfl)
+
+/-- The counit of the one-labelled circle is its normalized sphere trace. -/
+@[simp] theorem singleLabelCoalgebra_counit (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
+    (singleLabelCoalgebra R N hN σ).counit = singleLabelSphereTrace R N hN σ :=
+  letI : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  letI : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  LinearMap.frobeniusCoalgebra_counit (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
+    (singleLabelSphereTrace R N hN σ)
+
+/-- The coalgebra structure of the one-labelled circle satisfies the Frobenius law. -/
+theorem singleLabelCoalgebra_isFrobenius (hN : 0 < N) (σ : (MvPolynomial (Fin N) R)ˣ) :
+    letI := singleLabelCoalgebra R N hN σ
+    Coalgebra.IsFrobenius (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+  letI : Module.Free (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  letI : Module.Finite (MvPolynomial (Fin N) R) (CircleAlgebra R N 1) :=
+    .of_basis (singleLabelBasis R N hN)
+  LinearMap.frobeniusCoalgebra_isFrobenius (R := MvPolynomial (Fin N) R) (A := CircleAlgebra R N 1)
+    (singleLabelSphereTrace R N hN σ)
 
 end TauCeti.CircleAlgebra
