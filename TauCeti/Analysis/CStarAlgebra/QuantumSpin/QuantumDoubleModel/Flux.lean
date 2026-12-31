@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.QuantumDoubleModel.Gauge
 public import TauCeti.Combinatorics.Graph.Serre.Path.Walk
 public import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.Combinatorics.Quiver.Path.Weight
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
@@ -318,17 +319,22 @@ private theorem listProd_stepProj_eq_diagonal [DecidableEq E] [Fintype G]
     (w : List (E × Bool)) (gs : Fin w.length → G) :
     (List.ofFn fun i : Fin w.length => stepProj (w.get i) (gs i)).prod =
       diagonal fun z => if ∀ i : Fin w.length, stepVal z (w.get i) = gs i then 1 else 0 := by
-  have hmap :
-      (List.ofFn fun i : Fin w.length => stepProj (w.get i) (gs i)).prod =
-      Matrix.diagonalRingHom (E → G) ℂ
-        ((List.ofFn fun i : Fin w.length =>
-          fun z : E → G => if stepVal z (w.get i) = gs i then (1 : ℂ) else 0).prod) := by
-    rw [map_list_prod]
-    simp only [stepProj_eq_diagonal, List.map_ofFn, Function.comp_def, Matrix.diagonalRingHom_apply]
-  rw [hmap, Matrix.diagonalRingHom_apply]
-  congr 1; ext z
-  rw [List.prod_ofFn, Finset.prod_apply, Fintype.prod_boole]
-  simp
+  have h : (List.ofFn fun i : Fin w.length => stepProj (w.get i) (gs i)).prod =
+      (Finset.univ : Finset (Fin w.length)).noncommProd
+        (fun i : Fin w.length => stepProj (w.get i) (gs i))
+        (fun _ _ _ _ _ => commute_stepProj _ _ _ _) := by
+    rw [List.ofFn_eq_map, ← Multiset.noncommProd_coe]
+    · simp only [Finset.noncommProd, Fin.univ_def w.length, Multiset.map_coe]
+    · intro x hx y hy _
+      simp only [Multiset.mem_coe, List.mem_map, List.mem_finRange, true_and] at hx hy
+      obtain ⟨i, rfl⟩ := hx
+      obtain ⟨j, rfl⟩ := hy
+      exact commute_stepProj _ _ _ _
+  rw [h]
+  simp_rw [stepProj_eq_diagonal]
+  simpa using Matrix.noncommProd_diagonal_ite_one_zero (R := ℂ) Finset.univ
+    (fun (i : Fin w.length) (z : E → G) => stepVal z (w.get i) = gs i)
+    (fun _ _ _ _ _ => commute_diagonal _ _)
 
 /-- Kitaev's formula (11): `B_h(v, p)` equals the sum over ordered tuples multiplying to `h` of
 the ordered product of single-step label projections `T^±` along the boundary word. -/
@@ -349,50 +355,51 @@ theorem faceOp_eq_sum_listProd_stepProj [DecidableEq E] [Fintype G]
     simp_rw [← funext_iff, Finset.sum_ite_eq, Finset.mem_filter, Finset.mem_univ, true_and, hprod]
   · simp [faceOp_apply, hxy, Matrix.sum_apply]
 
+variable (G) in
 /-- Kitaev's flux projector `B(p) = B_1(v, p)`. -/
 noncomputable def faceProj (w : List (E × Bool)) : Matrix (E → G) (E → G) ℂ :=
   faceOp w (1 : G)
 
-theorem faceProj_def (w : List (E × Bool)) : faceProj (G := G) w = faceOp w (1 : G) :=
+theorem faceProj_def (w : List (E × Bool)) : faceProj G w = faceOp w (1 : G) :=
   (rfl)
 
 @[simp]
 theorem faceProj_apply (w : List (E × Bool)) (x y : E → G) :
-    faceProj (G := G) w x y = if x = y ∧ pathHolonomy x w = 1 then 1 else 0 :=
+    faceProj G w x y = if x = y ∧ pathHolonomy x w = 1 then 1 else 0 :=
   faceOp_apply w (1 : G) x y
 
 theorem faceProj_mulVec_single [DecidableEq E] [Fintype G] (w : List (E × Bool))
     (z : E → G) :
-    faceProj (G := G) w *ᵥ Pi.single z 1 = if pathHolonomy z w = 1 then Pi.single z 1 else 0 :=
+    faceProj G w *ᵥ Pi.single z 1 = if pathHolonomy z w = 1 then Pi.single z 1 else 0 :=
   faceOp_mulVec_single w (1 : G) z
 
 @[simp]
-theorem star_faceProj (w : List (E × Bool)) : star (faceProj (G := G) w) = faceProj w :=
+theorem star_faceProj (w : List (E × Bool)) : star (faceProj G w) = faceProj G w :=
   star_faceOp w (1 : G)
 
 /-- Every flux projector `B(p)` is an orthogonal projection. -/
 theorem isStarProjection_faceProj [DecidableEq E] [Fintype G] (w : List (E × Bool)) :
-    IsStarProjection (faceProj (G := G) w) :=
+    IsStarProjection (faceProj G w) :=
   isStarProjection_faceOp w (1 : G)
 
 theorem commute_faceProj [DecidableEq E] [Fintype G] (w w' : List (E × Bool)) :
-    Commute (faceProj (G := G) w) (faceProj (G := G) w') :=
+    Commute (faceProj G w) (faceProj G w') :=
   commute_faceOp w w' (1 : G) (1 : G)
 
-/-- For the empty boundary word, `faceProj []` is `1`. -/
+/-- For the empty boundary word, `faceProj G []` is `1`. -/
 @[simp]
-theorem faceProj_nil : faceProj (E := E) (G := G) ([] : List (E × Bool)) = 1 := by
+theorem faceProj_nil : faceProj G (E := E) ([] : List (E × Bool)) = 1 := by
   simp [faceProj_def]
 
 /-- `B(p)` is independent of reversing the orientation of the boundary word. -/
 @[simp]
 theorem faceProj_invRev (w : List (E × Bool)) :
-    faceProj (G := G) (FreeGroup.invRev w) = faceProj w := by
+    faceProj G (FreeGroup.invRev w) = faceProj G w := by
   simp [faceProj, faceOp_invRev]
 
 /-- `B(p)` is independent of moving the basepoint along the boundary word. -/
 theorem faceProj_append_comm (w₁ w₂ : List (E × Bool)) :
-    faceProj (G := G) (w₁ ++ w₂) = faceProj (w₂ ++ w₁) := by
+    faceProj G (w₁ ++ w₂) = faceProj G (w₂ ++ w₁) := by
   simp only [faceProj, faceOp]
   congr 1; ext z
   exact if_congr (pathHolonomy_append_eq_one_comm z w₁ w₂) rfl rfl
@@ -400,7 +407,7 @@ theorem faceProj_append_comm (w₁ w₂ : List (E × Bool)) :
 /-- `B(p)` is independent of cyclically rotating the boundary word. -/
 @[simp]
 theorem faceProj_rotate (w : List (E × Bool)) (k : ℕ) :
-    faceProj (G := G) (w.rotate k) = faceProj w := by
+    faceProj G (w.rotate k) = faceProj G w := by
   simp only [faceProj, faceOp]
   congr 1; ext z
   exact if_congr (pathHolonomy_rotate_eq_one_iff z w k) rfl rfl
@@ -426,7 +433,7 @@ theorem gaugeOp_mul_faceOp [DecidableEq E] [Fintype G] (src tgt : E → V) (a : 
 /-- Gauge invariance of `B(p)` for a closed boundary walk under every gauge transformation. -/
 theorem commute_gaugeOp_faceProj [DecidableEq E] [Fintype G] (src tgt : E → V) (a : V → G)
     {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
-    Commute (gaugeOp src tgt a) (faceProj (G := G) w) := by
+    Commute (gaugeOp src tgt a) (faceProj G w) := by
   obtain ⟨v, hv⟩ := MultiDigraph.isClosedWalk_iff.mp hw
   rw [Commute, SemiconjBy, faceProj, gaugeOp_mul_faceOp src tgt a hv 1]
   simp
@@ -454,14 +461,14 @@ theorem commute_vertexOp_faceOp (src tgt : E → V) {u v v' : V} (huv : u ≠ v)
 /-- For a closed boundary walk `w`, every vertex operator `A_g(v)` commutes with `B(p)`. -/
 theorem commute_vertexOp_faceProj (src tgt : E → V) (v : V) (g : G)
     {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
-    Commute (vertexOp src tgt v g) (faceProj (G := G) w) := by
+    Commute (vertexOp src tgt v g) (faceProj G w) := by
   rw [vertexOp_def]
   exact commute_gaugeOp_faceProj src tgt (Pi.mulSingle v g) hw
 
 /-- For a closed boundary walk `w`, every vertex projector `A(v)` commutes with `B(p)`. -/
 theorem commute_vertexProj_faceProj (src tgt : E → V) (v : V)
     {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
-    Commute (vertexProj G src tgt v) (faceProj (G := G) w) := by
+    Commute (vertexProj G src tgt v) (faceProj G w) := by
   rw [vertexProj_def]
   exact (Commute.sum_left _ _ _ fun g _ => commute_vertexOp_faceProj src tgt v g hw).smul_left _
 
@@ -479,9 +486,9 @@ theorem faceOp_mem_range_inclusionUniv (w : List (E × Bool)) (h : G) :
   dsimp only
   rw [pathHolonomy_congr hz]
 
-/-- `faceProj w` is supported on `w.edgeSupport`. -/
+/-- `faceProj G w` is supported on `w.edgeSupport`. -/
 theorem faceProj_mem_range_inclusionUniv (w : List (E × Bool)) :
-    faceProj (G := G) w ∈ Set.range (w.edgeSupport.inclusionUniv (R := ℂ) (S := G)) :=
+    faceProj G w ∈ Set.range (w.edgeSupport.inclusionUniv (R := ℂ) (S := G)) :=
   faceOp_mem_range_inclusionUniv w (1 : G)
 
 end LocalSupport

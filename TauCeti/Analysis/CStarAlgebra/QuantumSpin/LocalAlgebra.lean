@@ -544,6 +544,12 @@ theorem inclusionUniv_apply (Λ : Finset L) (x : Matrix (Λ → S) (Λ → S) R)
     Equiv.restrict₂_piFinsetUniv_symm, Equiv.piFinsetUniv_symm_apply]
   exact if_congr ⟨fun h i hi => h ⟨i, Finset.mem_univ i⟩ hi, fun h i hi => h i hi⟩ rfl rfl
 
+/-- `Finset.inclusionUniv` preserves conjugate transpose. -/
+@[simp]
+theorem conjTranspose_inclusionUniv (Λ : Finset L) (x : Matrix (Λ → S) (Λ → S) R) :
+    (Λ.inclusionUniv x)ᴴ = Λ.inclusionUniv xᴴ := by
+  simp only [← star_eq_conjTranspose, map_star]
+
 /-- Splitting a configuration of `L` into its restrictions to `Λ` and to the complement of `Λ`,
 the inclusion `Λ.inclusionUniv x` is the Kronecker product `x ⊗ₖ 1`. -/
 theorem reindex_inclusionUniv (Λ : Finset L) (x : Matrix (Λ → S) (Λ → S) R) :

@@ -156,7 +156,7 @@ theorem isCorrectable_inclusionUniv_of_isCorrectable_pauliOp
   refine isCorrectable_iff_isDetectable.2 fun k l ↦ ?_
   have hcard : (A k ∪ A l).card ≤ 2 * t :=
     (Finset.card_union_le _ _).trans (by have := hA k; have := hA l; omega)
-  rw [← star_eq_conjTranspose, ← map_star,
+  rw [Finset.conjTranspose_inclusionUniv,
     ← Finset.inclusionUniv_inclusion (Finset.subset_union_left : A k ⊆ A k ∪ A l),
     ← Finset.inclusionUniv_inclusion (Finset.subset_union_right : A l ⊆ A k ∪ A l),
     ← map_mul]

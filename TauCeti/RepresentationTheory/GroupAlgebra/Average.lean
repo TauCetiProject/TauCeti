@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import Mathlib.RingTheory.IntegralDomain
-import TauCeti.Algebra.BigOperators.Finset.Average
 
 /-!
 # The averaging idempotent of a group algebra
@@ -22,8 +21,7 @@ on either side by its augmentation, so `e` is central. It also evaluates `e` und
 trivial character (the augmentation) sends `e` to `1`, and a nontrivial character with values in a
 domain sends it to `0`, by row orthogonality. For a homomorphism `ρ : G →* A` into a `k`-algebra,
 the image `MonoidAlgebra.lift k A G ρ e` is left unchanged by multiplication by every `ρ g` on
-either side, is a star
-projection when `star (ρ g) = ρ g⁻¹`, and projects a module onto its `G`-fixed vectors.
+either side, and is a star projection when `star (ρ g) = ρ g⁻¹`.
 
 For a subring `R` of `k`, the coefficient computation shows that `e` lies outside `R[G]` when
 `#G` is not a unit of `R`, while idempotence makes `e` integral over `R`. Together these show that
@@ -120,19 +118,5 @@ theorem isStarProjection_lift_average {A : Type*} [Semiring A] [StarAddMonoid A]
     exact Equiv.sum_comp (Equiv.inv G) ρ
   rw [IsSelfAdjoint]
   simpa only [invOf_smul_smul] using congrArg (⅟(Fintype.card G : k) • ·) hstar
-
-/-- Under a representation `φ : A →ₐ[k] Module.End k M`, the fixed points of the image of
-`average k G` under `ρ` are precisely the vectors fixed by every `ρ g`. -/
-theorem algHom_lift_average_apply_eq_self_iff {A M : Type*} [Semiring A] [Algebra k A]
-    [AddCommMonoid M] [Module k M] (φ : A →ₐ[k] Module.End k M) (ρ : G →* A) (ψ : M) :
-    φ (lift k A G ρ (average k G)) ψ = ψ ↔ ∀ g : G, φ (ρ g) ψ = ψ := by
-  constructor
-  · intro h g
-    have hmul := congrArg (fun x => φ x ψ) (mul_lift_average (k := k) ρ g)
-    simpa [map_mul, mul_apply_eq_comp, h] using hmul
-  · intro h
-    rw [average, map_smul, map_sum, map_smul, map_sum, LinearMap.smul_apply, LinearMap.sum_apply]
-    simp_rw [of_apply, lift_single, one_smul, h]
-    exact Fintype.invOf_card_smul_sum_const (R := k) ψ
 
 end GroupAlgebra

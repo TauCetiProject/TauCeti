@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
@@ -108,6 +109,12 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   bases exactly when it scales the corresponding basis vectors by the diagonal entries.
 * `Matrix.prod_pow_mul_apply_mul`: scaling rows and columns of `M` by `s` multiplies an entry
   monomial `∏ q, M q.1 q.2 ^ n q` by `∏ i, s i ^ ∑ j, (n (i, j) + n (j, i))`.
+* `Matrix.diagonal_ite_one_zero_apply`, `Matrix.diagonal_ite_one_zero_mulVec_single`,
+  `Matrix.star_diagonal_ite_one_zero`, `Matrix.diagonal_ite_eq_mul_diagonal_ite_eq`,
+  `Matrix.diagonal_ite_one_zero_eq_indicator`, `Matrix.sum_diagonal_ite_eq`, and
+  `Matrix.noncommProd_diagonal_ite_one_zero`: basic entry, action, star, orthogonality, indicator
+  conversion, resolution-of-identity, and product identities for `0`/`1` diagonal predicate and
+  level-set projectors.
 -/
 
 public section
@@ -206,7 +213,7 @@ theorem diagonalMapAlgHom_apply (d : n → R) :
     diagonalMapAlgHom R A n d = diagonal fun i ↦ algebraMap R A (d i) := by
   simp [diagonalMapAlgHom, Algebra.ofId_apply]
 
-/-- Matrices with entries `algebraMap R A (d i)` on the diagonal determine `d` if the scalars act
+/-- A diagonal matrix with entries `algebraMap R A (d i)` determines `d` if the scalars act
 faithfully on `A`. -/
 theorem diagonalMapAlgHom_injective [FaithfulSMul R A] :
     Function.Injective (diagonalMapAlgHom R A n) := fun d d' h ↦ by
@@ -519,5 +526,78 @@ theorem range_mulVecLin_mul_diagonal_mul {R m n : Type*} [CommSemiring R] [Finty
   congr 2
   funext j i
   simp only [col_apply, mul_diagonal, Pi.smul_apply, smul_eq_mul, mul_comm]
+
+/-- Entry formula for the diagonal `0`/`1` projector defined by a decidable predicate `p`. -/
+theorem diagonal_ite_one_zero_apply {m R : Type*} [Zero R] [One R] [DecidableEq m]
+    (p : m → Prop) [DecidablePred p] (x y : m) :
+    (diagonal fun z => if p z then (1 : R) else 0) x y = if x = y ∧ p x then 1 else 0 := by
+  by_cases hxy : x = y <;> simp [hxy]
+
+/-- Action of a diagonal `0`/`1` projector on a standard basis vector `Pi.single z 1`. -/
+theorem diagonal_ite_one_zero_mulVec_single {m R : Type*} [Fintype m] [NonAssocSemiring R]
+    [DecidableEq m] (p : m → Prop) [DecidablePred p] (z : m) :
+    (diagonal fun x => if p x then (1 : R) else 0) *ᵥ Pi.single z 1 =
+      if p z then Pi.single z 1 else 0 := by
+  rw [diagonal_mulVec_single, mul_one]
+  split_ifs <;> simp
+
+/-- Every diagonal `0`/`1` projector is self-adjoint. -/
+theorem star_diagonal_ite_one_zero {m R : Type*} [NonAssocSemiring R] [StarRing R]
+    [DecidableEq m] (p : m → Prop) [DecidablePred p] :
+    star (diagonal fun z => if p z then (1 : R) else 0) =
+      diagonal fun z => if p z then 1 else 0 := by
+  rw [star_eq_conjTranspose, diagonal_conjTranspose]
+  congr 1; ext z
+  by_cases hz : p z <;> simp [hz]
+
+/-- Orthogonality and idempotence of diagonal level-set projectors of a function `f : m → α`. -/
+theorem diagonal_ite_eq_mul_diagonal_ite_eq {m α R : Type*} [Fintype m] [NonAssocSemiring R]
+    [DecidableEq m] [DecidableEq α] (f : m → α) (h k : α) :
+    (diagonal fun z => if f z = h then (1 : R) else 0) *
+      (diagonal fun z => if f z = k then (1 : R) else 0) =
+      if h = k then diagonal fun z => if f z = h then 1 else 0 else 0 := by
+  split_ifs with hk
+  · subst hk
+    rw [diagonal_mul_diagonal]
+    congr 1; ext x
+    by_cases h1 : f x = h <;> simp [h1]
+  · ext x y
+    simp only [diagonal_mul_diagonal, diagonal_apply]
+    split_ifs <;> simp_all
+
+/-- A diagonal `0`/`1` projector defined by a decidable predicate `p` equals the indicator
+diagonal of `{z | p z}`. -/
+theorem diagonal_ite_one_zero_eq_indicator {m R : Type*} [Zero R] [One R] [DecidableEq m]
+    (p : m → Prop) [DecidablePred p] :
+    (diagonal fun z => if p z then (1 : R) else 0) =
+      diagonal ({z | p z}.indicator (1 : m → R)) := by
+  congr 1; ext z
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
+
+/-- The diagonal level-set projectors of a function `f : m → α` into a finite type resolve the
+identity. -/
+@[simp]
+theorem sum_diagonal_ite_eq {m α R : Type*} [AddCommMonoid R] [One R] [DecidableEq m] [Fintype α]
+    [DecidableEq α] (f : m → α) :
+    ∑ h : α, (diagonal fun z => if f z = h then (1 : R) else 0) = 1 := by
+  ext x y
+  by_cases hxy : x = y
+  · subst hxy
+    simp [Matrix.sum_apply]
+  · simp [Matrix.sum_apply, one_apply_ne hxy, hxy]
+
+/-- The unordered product over a finset `s` of diagonal `0`/`1` projectors for predicates `p i`
+equals the diagonal `0`/`1` projector for `∀ i ∈ s, p i`. -/
+theorem noncommProd_diagonal_ite_one_zero {ι m R : Type*} [Fintype m] [DecidableEq m]
+    [Semiring R] (s : Finset ι) (p : ι → m → Prop) [∀ i, DecidablePred (p i)] (comm) :
+    s.noncommProd (fun i => diagonal fun z => if p i z then (1 : R) else 0) comm =
+      diagonal fun z => if ∀ i ∈ s, p i z then 1 else 0 := by
+  induction s using Finset.cons_induction with
+  | empty =>
+    simp [← diagonal_one]
+  | cons a s ha ih =>
+    rw [Finset.noncommProd_cons, ih, diagonal_mul_diagonal]
+    congr 1; ext z
+    by_cases ha' : p a z <;> by_cases hs' : ∀ i ∈ s, p i z <;> simp [ha', hs']
 
 end Matrix

@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Data.Finset.NoncommProd
 
 /-!
-# Adjoints of list products
+# Adjoints of list and noncommutative finset products
 
 In a monoid with a product-reversing involution (`StarMul`), taking `star` of a list product gives
-the product of the adjoints in reversed order. Mathlib's `Mathlib.Algebra.Star.BigOperators` covers
-commutative `Finset` products; this file supplies the ordered `List.prod` counterpart.
+the product of the adjoints in reversed order, and `star` distributes over an unordered product of
+commuting elements (`Finset.noncommProd`). Mathlib's `Mathlib.Algebra.Star.BigOperators` covers
+commutative `Finset` products; this file supplies the ordered `List.prod` and noncommutative
+commuting `Finset.noncommProd` counterparts.
 
 ## Main results
 

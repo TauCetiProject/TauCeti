@@ -83,7 +83,7 @@ theorem spectrum_real_hamiltonian_empty_eq_singleton_zero
     cases h : bdry p with
     | nil => rfl
     | cons d _ => exact isEmptyElim d.1
-  have hB (p : F) : faceProj (G := G) (bdry p) = 1 := by
+  have hB (p : F) : faceProj G (bdry p) = 1 := by
     rw [hbdry p, faceProj_nil]
   have hH : hamiltonian G src tgt bdry = 0 := by
     rw [hamiltonian_def]
