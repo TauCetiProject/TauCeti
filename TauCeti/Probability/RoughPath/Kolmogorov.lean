@@ -146,8 +146,9 @@ satisfy Chen's relation on `[0, T]`, almost surely for each triple of times, and
 and `XX'` of `XX` on `[0, T]` such that every sample path of `(X', XX')` is an `α`-Hölder rough
 path on `[0, T]`, simultaneously for all `α ∈ (0, β - 1 / q)`.
 
-The measure need not be finite, and the measurability of `XX s t` for `s ≠ 0` follows from Chen's
-relation. -/
+The measure need not be finite. Only almost everywhere measurability of `X t` and `XX 0 t` is
+assumed, for `t ∈ [0, T]`; almost everywhere measurability of `XX s t` for each pair `s, t ∈ [0, T]`
+then follows from Chen's relation. -/
 theorem exists_modification_isHolderRoughPath (hq : 0 < q) (hβ : 1 / q < β)
     {X : ℝ → Ω → Vec d} {XX : ℝ → ℝ → Ω → Ten2 d}
     (hXm : ∀ t ∈ Icc 0 T, AEMeasurable (X t) P)
