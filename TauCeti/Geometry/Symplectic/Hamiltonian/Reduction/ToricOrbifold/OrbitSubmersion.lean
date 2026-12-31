@@ -39,8 +39,8 @@ In both cases `F` induces a map of toric orbifolds
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.of_mpullback`,
   `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_mpullback_eq`: presentations descend
   along surjective orbit submersions.
-* `TauCeti.SmoothTwoForm.isToricOrbifoldMap_quotientMap`,
-  `TauCeti.SmoothTwoForm.isToricOrbifoldIso_quotientHomeomorph`: the induced maps of toric
+* `TauCeti.SmoothTwoForm.isToricOrbifoldMap_orbitRelQuotientMap`,
+  `TauCeti.SmoothTwoForm.isToricOrbifoldIso_orbitRelQuotientHomeomorph`: the induced maps of toric
   orbifolds.
 
 ## References
@@ -258,15 +258,15 @@ omit [FiniteDimensional ℝ ET] [FiniteDimensional ℝ E] [LieGroup I ∞ G] [Li
 submersion `F : M → P` along `χ` induces a map `[q] ↦ [F q]` of toric orbifolds from
 `(F^* σ, π ∘ χ, μ ∘ F)` to `(σ, π, μ)`. The composite `π ∘ χ` is allowed to be given in another form
 `π'`. -/
-theorem isToricOrbifoldMap_quotientMap (hF : IsOrbitSubmersion I' I IM IP χ F)
+theorem isToricOrbifoldMap_orbitRelQuotientMap (hF : IsOrbitSubmersion I' I IM IP χ F)
     {π' : G' →* T} (hπ' : π.comp χ = π')
     (hμ : ∀ (g : G) x, μ (g • x) = μ x) :
     IsToricOrbifoldMap (SmoothForm.mpullback F hF.isSubmersion.contMDiff σ) π' (μ ∘ F)
-      σ π μ (hF.quotientMap ((π.comap_ker χ).trans (congrArg _ hπ'))) :=
+      σ π μ (hF.orbitRelQuotientMap ((π.comap_ker χ).trans (congrArg _ hπ'))) :=
   .of_isSymplecticMap hμ hF.isSubmersion.contMDiff
     (isSymplecticMap_mpullback σ hF.isSubmersion.contMDiff) χ
     (DFunLike.congr_fun hπ') hF.map_smul
-    (fun _ ↦ rfl) (hF.quotientMap_mk ((π.comap_ker χ).trans (congrArg _ hπ')))
+    (fun _ ↦ rfl) (hF.orbitRelQuotientMap_mk ((π.comap_ker χ).trans (congrArg _ hπ')))
 
 omit [FiniteDimensional ℝ ET] [FiniteDimensional ℝ E] [LieGroup I ∞ G] [LieGroup IT ∞ T]
   [FiniteDimensional ℝ EP] [ContMDiffSMul I IP ∞ G P] [FiniteDimensional ℝ E'] [I'.Boundaryless]
@@ -274,14 +274,15 @@ omit [FiniteDimensional ℝ ET] [FiniteDimensional ℝ E] [LieGroup I ∞ G] [Li
 /-- **Surjective orbit submersions induce isomorphisms of toric orbifolds.** Let `μ` be invariant
 under `G`. A surjective orbit submersion `F : M → P` along `χ` induces an isomorphism `[q] ↦ [F q]`
 of toric orbifolds from `(F^* σ, π ∘ χ, μ ∘ F)` to `(σ, π, μ)`. -/
-theorem isToricOrbifoldIso_quotientHomeomorph [ContinuousConstSMul G P]
+theorem isToricOrbifoldIso_orbitRelQuotientHomeomorph [ContinuousConstSMul G P]
     (hF : IsOrbitSubmersion I' I IM IP χ F) {π' : G' →* T} (hπ' : π.comp χ = π')
     (hμ : ∀ (g : G) x, μ (g • x) = μ x) (hsurj : Surjective F) :
     IsToricOrbifoldIso (SmoothForm.mpullback F hF.isSubmersion.contMDiff σ) π' (μ ∘ F)
-      σ π μ (hF.quotientHomeomorph ((π.comap_ker χ).trans (congrArg _ hπ')) hsurj).toEquiv :=
+      σ π μ
+      (hF.orbitRelQuotientHomeomorph ((π.comap_ker χ).trans (congrArg _ hπ')) hsurj).toEquiv :=
   ⟨by
-    rw [Homeomorph.coe_toEquiv, hF.coe_quotientHomeomorph]
-    exact isToricOrbifoldMap_quotientMap hF hπ' hμ⟩
+    rw [Homeomorph.coe_toEquiv, hF.coe_orbitRelQuotientHomeomorph]
+    exact isToricOrbifoldMap_orbitRelQuotientMap hF hπ' hμ⟩
 
 end Transfer
 

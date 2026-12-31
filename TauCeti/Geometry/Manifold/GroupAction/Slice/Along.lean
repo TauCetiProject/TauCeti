@@ -139,9 +139,9 @@ theorem isOrbitSubmersion [LieGroup I ∞ G] [CompactSpace A] [T2Space S]
   exists_smul_eq {q q'} h := by
     obtain ⟨a, ha, hay⟩ := hs.exists_of_smul_eq (g := q'.fst⁻¹ * q.fst) (y := q.snd) (y' := q'.snd)
       (by rw [mul_smul, h, inv_smul_smul])
-    exact ⟨(1, a), rfl, AssociatedProd.ext (by simp [ha]) hay⟩
+    exact ⟨(1, a), MonoidHom.mem_ker.2 (by simp), AssociatedProd.ext (by simp [ha]) hay⟩
   eq_one_of_smul_eq {p} hp q h := by
-    have h₁ : p.1 = 1 := hp
+    have h₁ : p.1 = 1 := by simpa using MonoidHom.mem_ker.1 hp
     have h₂ := congrArg AssociatedProd.fst h
     rw [AssociatedProd.fst_smul, h₁, one_mul, mul_eq_left, inv_eq_one] at h₂
     exact Prod.ext h₁ ((injective_iff_map_eq_one θ).1 hs.injective_hom _ h₂)

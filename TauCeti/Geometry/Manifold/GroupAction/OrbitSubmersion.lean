@@ -15,6 +15,7 @@ import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Lie.Submersion
 import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Maps.LocalSections
 
 /-!
 # Orbit submersions along a homomorphism of Lie groups
@@ -34,16 +35,16 @@ different groups are compared.
 ## Main definitions
 
 * `TauCeti.IsOrbitSubmersion`: orbit submersions along a homomorphism.
-* `TauCeti.IsOrbitSubmersion.quotientMap`: the induced map `M / χ⁻¹(N) → P / N`.
-* `TauCeti.IsOrbitSubmersion.quotientHomeomorph`: the induced homeomorphism `M / χ⁻¹(N) ≃ₜ P / N`
-  when `F` is surjective.
+* `TauCeti.IsOrbitSubmersion.orbitRelQuotientMap`: the induced map `M / χ⁻¹(N) → P / N`.
+* `TauCeti.IsOrbitSubmersion.orbitRelQuotientHomeomorph`: the induced homeomorphism
+  `M / χ⁻¹(N) ≃ₜ P / N` when `F` is surjective.
 * `TauCeti.IsOrbitSubmersion.stabilizerEquiv`: `χ` identifies the stabilizers of `q` in `χ⁻¹(N)` and
   of `F q` in `N`.
 
 ## Main results
 
-* `TauCeti.IsOrbitSubmersion.isOpenEmbedding_quotientMap`: the induced maps of orbit spaces are open
-  embeddings.
+* `TauCeti.IsOrbitSubmersion.isOpenEmbedding_orbitRelQuotientMap`: the induced maps of orbit spaces
+  are open embeddings.
 * `TauCeti.IsOrbitSubmersion.mfderiv_fundamental`: `dF` sends `ξ_M` to `(dχ ξ)_P`.
 * `TauCeti.IsOrbitSubmersion.ker_mfderiv`: the vertical directions of `F` are the directions `ξ_M`
   with `dχ ξ = 0`.
@@ -183,56 +184,59 @@ theorem stabilizer_eq_bot_iff (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.co
 /-- **The map of orbit spaces induced by an orbit submersion.** For a subgroup `N` of `G` with
 preimage `N' = χ⁻¹(N)`, an orbit submersion `F : M → P` along `χ : G' → G` induces the map
 `M / N' → P / N`, `[q] ↦ [F q]`. -/
-def quotientMap (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N') :
+def orbitRelQuotientMap (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N') :
     orbitRel.Quotient N' M → orbitRel.Quotient N P :=
   MulActionHom.orbitRelQuotientMap
     (σ := fun g : N' ↦ (⟨χ g, Subgroup.mem_comap.1 (hN ▸ g.property)⟩ : N))
     { toFun := F, map_smul' := fun g q ↦ h.map_smul g q }
 
 @[simp]
-theorem quotientMap_mk (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N') (q : M) :
-    h.quotientMap hN (Quotient.mk _ q) = Quotient.mk _ (F q) :=
+theorem orbitRelQuotientMap_mk (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N')
+    (q : M) :
+    h.orbitRelQuotientMap hN (Quotient.mk _ q) = Quotient.mk _ (F q) :=
   MulActionHom.orbitRelQuotientMap_mk _ q
 
 /-- The maps of orbit spaces induced by an orbit submersion are injective. -/
-theorem quotientMap_injective (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N') :
-    Injective (h.quotientMap hN) := by
+theorem orbitRelQuotientMap_injective (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N') :
+    Injective (h.orbitRelQuotientMap hN) := by
   refine Quotient.mk_surjective.forall₂.2 fun q q' hq ↦ ?_
-  rw [quotientMap_mk, quotientMap_mk] at hq
+  rw [orbitRelQuotientMap_mk, orbitRelQuotientMap_mk] at hq
   obtain ⟨⟨n, hn⟩, hnq⟩ := orbitRel_apply.1 (Quotient.exact hq)
   obtain ⟨g, hg, hgq⟩ := (h.exists_mem_smul_eq_iff N).1 ⟨n, hn, hnq⟩
   exact Quotient.sound (orbitRel_apply.2 ⟨⟨g, hN ▸ hg⟩, hgq⟩)
 
 /-- An orbit submersion onto `P` induces surjective maps of orbit spaces. -/
-theorem quotientMap_surjective (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N')
-    (hF : Surjective F) : Surjective (h.quotientMap hN) :=
+theorem orbitRelQuotientMap_surjective (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N')
+    (hF : Surjective F) : Surjective (h.orbitRelQuotientMap hN) :=
   MulActionHom.orbitRelQuotientMap_surjective _ hF
 
 /-- **An orbit submersion induces open embeddings of orbit spaces.** -/
-theorem isOpenEmbedding_quotientMap [ContinuousConstSMul G P] [IM.Boundaryless]
+theorem isOpenEmbedding_orbitRelQuotientMap [ContinuousConstSMul G P] [IM.Boundaryless]
     (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N') :
-    IsOpenEmbedding (h.quotientMap hN) := by
+    IsOpenEmbedding (h.orbitRelQuotientMap hN) := by
   have : ContinuousConstSMul N P := ⟨fun n ↦ continuous_const_smul (n : G)⟩
-  have hcomp : h.quotientMap hN ∘ Quotient.mk (orbitRel N' M) = Quotient.mk (orbitRel N P) ∘ F :=
+  have hcomp :
+      h.orbitRelQuotientMap hN ∘ Quotient.mk (orbitRel N' M) = Quotient.mk (orbitRel N P) ∘ F :=
     MulActionHom.orbitRelQuotientMap_comp_mk _
   refine .of_continuous_injective_isOpenMap
     (MulActionHom.continuous_orbitRelQuotientMap _ h.isSubmersion.contMDiff.continuous)
-    (h.quotientMap_injective hN)
+    (h.orbitRelQuotientMap_injective hN)
     (.of_comp (f := Quotient.mk (orbitRel N' M)) continuous_quotient_mk' Quotient.mk_surjective ?_)
   exact hcomp ▸ (isOpenMap_quotient_mk'_mul (Γ := N) (T := P)).comp h.isSubmersion.isOpenMap
 
 /-- **A surjective orbit submersion identifies the orbit spaces** of `χ⁻¹(N)` and `N`. -/
-noncomputable def quotientHomeomorph [ContinuousConstSMul G P] [IM.Boundaryless]
+noncomputable def orbitRelQuotientHomeomorph [ContinuousConstSMul G P] [IM.Boundaryless]
     (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N')
     (hF : Surjective F) :
     orbitRel.Quotient N' M ≃ₜ orbitRel.Quotient N P :=
-  (h.isOpenEmbedding_quotientMap hN).toHomeomorphOfSurjective (h.quotientMap_surjective hN hF)
+  (h.isOpenEmbedding_orbitRelQuotientMap hN).toHomeomorphOfSurjective
+    (h.orbitRelQuotientMap_surjective hN hF)
 
 @[simp]
-theorem coe_quotientHomeomorph [ContinuousConstSMul G P] [IM.Boundaryless]
+theorem coe_orbitRelQuotientHomeomorph [ContinuousConstSMul G P] [IM.Boundaryless]
     (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N')
     (hF : Surjective F) :
-    ⇑(h.quotientHomeomorph hN hF) = h.quotientMap hN :=
+    ⇑(h.orbitRelQuotientHomeomorph hN hF) = h.orbitRelQuotientMap hN :=
   (rfl)
 
 end Subgroup
@@ -350,21 +354,6 @@ theorem isSubmersion_hom (h : IsOrbitSubmersion I' I IM IP χ F) : IsSubmersion 
     (ContMDiffMonoidMorphism.surjective_lieMap_of_surjective_groupLieAlgebraMap
       ⟨χ, h.contMDiff_hom⟩ h.surjective_groupLieAlgebraMap)
 
-/-- A surjective map with continuous local sections has an everywhere-defined section which is
-continuous at a given point. -/
-private theorem exists_rightInverse_continuousAt {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {f : X → Y} (hf : Surjective f) {y : Y}
-    (h : ∃ U : Set Y, IsOpen U ∧ y ∈ U ∧ ∃ s : Y → X, ContinuousOn s U ∧ ∀ z ∈ U, f (s z) = z) :
-    ∃ s : Y → X, (∀ z, f (s z) = z) ∧ ContinuousAt s y := by
-  classical
-  obtain ⟨U, hU, hyU, s, hs, hfs⟩ := h
-  refine ⟨U.piecewise s (surjInv hf), fun z ↦ ?_, ?_⟩
-  · by_cases hz : z ∈ U
-    · rw [Set.piecewise_eq_of_mem _ _ _ hz, hfs z hz]
-    · rw [Set.piecewise_eq_of_notMem _ _ _ hz, surjInv_eq hf]
-  · refine (hs.continuousAt (hU.mem_nhds hyU)).congr ?_
-    filter_upwards [hU.mem_nhds hyU] with z hz using (Set.piecewise_eq_of_mem _ _ _ hz).symm
-
 variable {N : Subgroup G} {N' : Subgroup G'}
 
 omit [ContMDiffSMul I IP ∞ G P] [FiniteDimensional ℝ EM] [IM.Boundaryless]
@@ -392,7 +381,7 @@ theorem properSMul_comap [ProperSMul N P] (h : IsOrbitSubmersion I' I IM IP χ F
   rw [Ultrafilter.coe_map, Filter.tendsto_map'_iff] at hk
   have hχ : Filter.Tendsto (fun p : N' × M ↦ χ p.1) 𝒰 (𝓝 (k : G)) :=
     (continuous_subtypeVal.tendsto _).comp hk
-  obtain ⟨s, hχs, hs⟩ := exists_rightInverse_continuousAt h.surjective_hom (y := (k : G)) <| by
+  obtain ⟨s, hχs, hs⟩ := h.surjective_hom.exists_rightInverse_continuousAt (y := (k : G)) <| by
     obtain ⟨U, hU, hkU, s, hs, hχs⟩ :=
       h.isSubmersion_hom.exists_contMDiffOn_section_of_surjective h.surjective_hom k
     exact ⟨U, hU, hkU, s, hs.continuousOn, hχs⟩
@@ -428,7 +417,7 @@ theorem properSMul_of_surjective [ProperSMul N' M] (h : IsOrbitSubmersion I' I I
   have : ContinuousSMul G P := ContMDiffSMul.continuousSMul (I := I) (I' := IP) ∞
   refine properSMul_iff_continuousSMul_ultrafilter_tendsto.2 ⟨inferInstance, fun 𝒰 x₁ x₂ hx ↦ ?_⟩
   have hsec (x : P) : ∃ σ : P → M, (∀ y, F (σ y) = y) ∧ ContinuousAt σ x :=
-    exists_rightInverse_continuousAt hF <| by
+    hF.exists_rightInverse_continuousAt <| by
       obtain ⟨U, hU, hxU, σ, hσ, hFσ⟩ :=
         h.isSubmersion.exists_contMDiffOn_section_of_surjective hF x
       exact ⟨U, hU, hxU, σ, hσ.continuousOn, hFσ⟩

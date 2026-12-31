@@ -209,7 +209,7 @@ of `π × id : G × A → T × A` for a continuous homomorphism `π : G → T` t
 theorem properSMul_of_le_ker_snd [IsTopologicalGroup G] [T2Space S]
     [TopologicalSpace A] [MulAction A S] {N : Subgroup (G × A)} (hN : IsClosed (N : Set (G × A)))
     (hle : N ≤ (MonoidHom.snd G A).ker) : ProperSMul N (AssociatedProd θ S) := by
-  have h₁ (n : N) : (n : G × A).2 = 1 := hle n.property
+  have h₁ (n : N) : (n : G × A).2 = 1 := by simpa using MonoidHom.mem_ker.1 (hle n.property)
   have hsmul (n : N) (q : AssociatedProd θ S) : n • q = mk θ ((n : G × A).1 * q.fst) q.snd := by
     ext <;> simp [Subgroup.smul_def, h₁]
   have hcont : ContinuousSMul N (AssociatedProd θ S) := ⟨by
@@ -320,7 +320,7 @@ theorem isOrbitSubmersion_map [LieGroup IA ∞ A] [T2Space S] {θ : A →* G} {�
     have h₁ : π q.fst = π q'.fst := congrArg fst h
     simp [MonoidHom.mem_ker, h₁]
   eq_one_of_smul_eq {p} hp q h := by
-    have h₁ : p.2 = 1 := congrArg Prod.snd (MonoidHom.mem_ker.1 hp)
+    have h₁ : p.2 = 1 := by simpa using congrArg Prod.snd (MonoidHom.mem_ker.1 hp)
     have h₂ := congrArg fst h
     rw [fst_smul, h₁, map_one, inv_one, mul_one, mul_eq_right] at h₂
     exact Prod.ext h₂ h₁
@@ -330,7 +330,7 @@ theorem isOrbitSubmersion_map [LieGroup IA ∞ A] [T2Space S] {θ : A →* G} {�
     have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
     exact properSMul_of_le_ker_snd
       (isClosed_singleton.preimage (hπ.continuous.prodMap continuous_id))
-      fun p hp ↦ congrArg Prod.snd (MonoidHom.mem_ker.1 hp)
+      fun p hp ↦ MonoidHom.mem_ker.2 <| by simpa using congrArg Prod.snd (MonoidHom.mem_ker.1 hp)
 
 end Map
 

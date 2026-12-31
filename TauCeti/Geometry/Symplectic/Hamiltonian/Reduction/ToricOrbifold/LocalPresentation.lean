@@ -35,8 +35,8 @@ second to one on `T × S`.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_of_isSliceAlong`: the presentation on
-  `T × S` for a slice `s : S → P`.
+* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_associatedProd_of_isSliceAlong`: the
+  presentation on `T × S` for a slice `s : S → P`.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_prod_stabilizer`: the presentation by
   `T × G_x` near the class of `x`.
 
@@ -124,8 +124,8 @@ connected toric orbifold `P / ker π` for a compact torus `T`, and let `s : S �
 orbifold presentation on `T × S` by the group `T × A` and its projection to `T`, for the action
 `(t, a) • (u, y) = (t u π(θ a)⁻¹, a • y)` and the moment map `(u, y) ↦ μ (s y)`. The identification
 with this open part is `[π g, y] ↦ [g • s y]`. -/
-theorem exists_of_isSliceAlong (h : σ.IsToricOrbifoldPresentation I π μ) {θ : A →* G} {s : S → P}
-    (hs : IsSliceAlong I IA J IP θ s) :
+theorem exists_associatedProd_of_isSliceAlong (h : σ.IsToricOrbifoldPresentation I π μ)
+    {θ : A →* G} {s : S → P} (hs : IsSliceAlong I IA J IP θ s) :
     haveI := AssociatedProd.contMDiffSMul (J := J) (S := S) (IA := IA) (I := IT) (n := ∞)
       (θ := π.comp θ) (h.contMDiff_hom.comp hs.contMDiff_hom)
     ∃ (Ω : SmoothTwoForm (IT.prod J) (AssociatedProd (π.comp θ) S))
@@ -151,24 +151,25 @@ theorem exists_of_isSliceAlong (h : σ.IsToricOrbifoldPresentation I π μ) {θ 
   obtain ⟨Ω, hΩ, hN⟩ := exists_mpullback_eq (π := MonoidHom.fst T A) hρ hM hρs
   have : ContinuousConstSMul G P :=
     ⟨fun g ↦ (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := IP) (n := ∞) g).continuous⟩
-  have hφ := isToricOrbifoldMap_quotientMap (σ := σ) (π := π) hF rfl h.apply_smul_eq
+  have hφ := isToricOrbifoldMap_orbitRelQuotientMap (σ := σ) (π := π) hF rfl h.apply_smul_eq
   rw [h.comp_smul_eq_comp_map] at hφ
   -- The projection from `G × S` to `T × S` induces an isomorphism of toric orbifolds.
   have hπ : (MonoidHom.fst T A).comp (π.prodMap (MonoidHom.id A)) = π.comp (MonoidHom.fst G A) :=
     MonoidHom.ext fun _ ↦ rfl
   have hker := (MonoidHom.comap_ker (MonoidHom.fst T A) (π.prodMap (MonoidHom.id A))).trans
     (congrArg _ hπ)
-  have he := isToricOrbifoldIso_quotientHomeomorph (σ := Ω) (π := MonoidHom.fst T A)
+  have he := isToricOrbifoldIso_orbitRelQuotientHomeomorph (σ := Ω) (π := MonoidHom.fst T A)
     (μ := fun q ↦ μ (s q.snd)) hρ hπ hN.apply_smul_eq hρs
   rw [hΩ] at he
-  refine ⟨Ω, hF.quotientMap (π.comap_ker _) ∘ (hρ.quotientHomeomorph hker hρs).symm, hN,
+  refine ⟨Ω,
+    hF.orbitRelQuotientMap (π.comap_ker _) ∘ (hρ.orbitRelQuotientHomeomorph hker hρs).symm, hN,
     hφ.comp (he.symm hM hN).toIsToricOrbifoldMap hM.surjective_hom,
-    (hF.isOpenEmbedding_quotientMap _).comp (Homeomorph.isOpenEmbedding _), fun g y ↦ ?_⟩
-  have hgy := (hρ.quotientHomeomorph hker hρs).symm_apply_apply
+    (hF.isOpenEmbedding_orbitRelQuotientMap _).comp (Homeomorph.isOpenEmbedding _), fun g y ↦ ?_⟩
+  have hgy := (hρ.orbitRelQuotientHomeomorph hker hρs).symm_apply_apply
     (Quotient.mk _ (.mk θ g y))
-  rw [hρ.coe_quotientHomeomorph, hρ.quotientMap_mk, AssociatedProd.map_mk] at hgy
+  rw [hρ.coe_orbitRelQuotientHomeomorph, hρ.orbitRelQuotientMap_mk, AssociatedProd.map_mk] at hgy
   rw [comp_apply, hgy]
-  exact hF.quotientMap_mk _ _
+  exact hF.orbitRelQuotientMap_mk _ _
 
 end Slice
 
@@ -228,7 +229,7 @@ theorem exists_prod_stabilizer (h : σ.IsToricOrbifoldPresentation I π μ) (x :
       fun k w ↦ ⟨⟨k • (w : V), hW.smul_mem k w w.property⟩, rfl⟩
   have : Nonempty W' := ⟨⟨0, hW.zero_mem⟩⟩
   have hs := IsLinearSlice.isSliceAlong (W := W') hW d hWK
-  obtain ⟨Ω, φ, hΩ⟩ := h.exists_of_isSliceAlong hs
+  obtain ⟨Ω, φ, hΩ⟩ := h.exists_associatedProd_of_isSliceAlong hs
   exact ⟨V, _, inferInstance, W', _, inferInstance, _, _, hW.zero_mem, Ω, φ, hWK, hs, hι0, hΩ⟩
 
 end TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation
