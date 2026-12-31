@@ -433,7 +433,7 @@ of their norms are integrable for `μ`. -/
   /-- For s-finite `ν`, an a.e. strongly measurable function for the convolution is integrable
   if and only if its translates by `μ`-almost every `g` are integrable for `ν` and the integrals
   of their norms are integrable for `μ`. -/]
-theorem integrable_smulConv_iff [SeminormedAddCommGroup F]
+theorem integrable_smulConv_iff [SeminormedAddGroup F]
     (hf : AEStronglyMeasurable f (μ.smulConv ν)) :
     Integrable f (μ.smulConv ν) ↔
       (∀ᵐ g ∂μ, Integrable (fun x ↦ f (g • x)) ν) ∧
@@ -442,9 +442,11 @@ theorem integrable_smulConv_iff [SeminormedAddCommGroup F]
     hf.comp_measurable measurable_smul
   have hnorm : Integrable (fun x ↦ ‖f x‖) (μ.smulConv ν) ↔
       Integrable (fun p : G × X ↦ ‖f (p.1 • p.2)‖) (μ.prod ν) :=
-    integrable_map_measure hf.norm measurable_smul.aemeasurable
-  rw [← hf.integrable_norm_iff, hnorm, integrable_prod_iff hf'.norm]
-  simp only [norm_norm]
+    integrable_map_measure (continuous_norm.comp_aestronglyMeasurable hf)
+      measurable_smul.aemeasurable
+  rw [← hf.integrable_norm_iff, hnorm,
+    integrable_prod_iff (continuous_norm.comp_aestronglyMeasurable hf')]
+  simp only [Real.norm_of_nonneg (norm_nonneg _)]
   refine and_congr_left fun _ ↦ Filter.eventually_congr ?_
   filter_upwards [hf'.prodMk_left] with g hg using hg.integrable_norm_iff
 
@@ -491,5 +493,33 @@ theorem IndepFun.map_smul_eq_map_smulConv_map₀ {Ω G X : Type*} [MeasurableSpa
   have : IsFiniteMeasure P := h.symm.isFiniteMeasure_of_sigmaFinite_map hx
   rw [Measure.smulConv_def, ← (indepFun_iff_map_prod_eq_prod_map_map hg hx).1 h,
     AEMeasurable.map_map_of_aemeasurable (by fun_prop) (hg.prodMk hx), Function.comp_def]
+
+/-- For a σ-finite initial law and steps each independent of the state they act on, the law
+of successive actions is the ordered convolution of the laws. The last list entry acts first. -/
+@[to_additive /-- For a σ-finite initial law and steps each independent of the state they act on,
+  the law of successive additive actions is the ordered convolution of the laws. The last list
+  entry acts first. -/]
+theorem map_foldr_smul_eq_foldr_smulConv {Ω G X : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace G] [MeasurableSpace X] [SMul G X] [MeasurableSMul₂ G X]
+    {P : Measure Ω} {x : Ω → X} [SigmaFinite (P.map x)] (l : List (Ω → G))
+    (hx : AEMeasurable x P) (hg : ∀ g ∈ l, AEMeasurable g P)
+    (hind : ∀ a g b, l = a ++ g :: b → g ⟂ᵢ[P] (fun ω ↦ b.foldr (fun k y ↦ k ω • y) (x ω))) :
+    P.map (fun ω ↦ l.foldr (fun g y ↦ g ω • y) (x ω)) =
+      l.foldr (fun g ν ↦ (P.map g).smulConv ν) (P.map x) := by
+  suffices AEMeasurable (fun ω ↦ l.foldr (fun g y ↦ g ω • y) (x ω)) P ∧
+      SigmaFinite (P.map (fun ω ↦ l.foldr (fun g y ↦ g ω • y) (x ω))) ∧
+      P.map (fun ω ↦ l.foldr (fun g y ↦ g ω • y) (x ω)) =
+        l.foldr (fun g ν ↦ (P.map g).smulConv ν) (P.map x) from this.2.2
+  induction l with
+  | nil => exact ⟨hx, inferInstanceAs (SigmaFinite (P.map x)), rfl⟩
+  | cons g l ih =>
+    obtain ⟨hm, hs, he⟩ := ih (fun k hk ↦ hg k (List.mem_cons_of_mem _ hk))
+      (fun a k b e ↦ hind (g :: a) k b (by rw [e]; rfl))
+    have hi := hind [] g l rfl
+    have : IsFiniteMeasure P := hi.symm.isFiniteMeasure_of_sigmaFinite_map hm
+    have hmg := hg g List.mem_cons_self
+    simp only [List.foldr_cons]
+    exact ⟨hmg.smul hm, inferInstance, (hi.map_smul_eq_map_smulConv_map₀ hmg hm).trans
+      (congrArg (P.map g).smulConv he)⟩
 
 end ProbabilityTheory

@@ -173,6 +173,30 @@ theorem isSMulStationary_iff_forall_integral [IsFiniteMeasure ν] :
     rw [hν]
     exact isSMulStationary_zero μ
 
+/-- A finite measure is stationary exactly when averaging a bounded measurable real function
+over the acting measure before integrating over the state preserves its integral. -/
+@[to_additive /-- A finite measure is stationary exactly when averaging a bounded measurable real
+  function over the additive acting measure before integrating over the state preserves its
+  integral. -/]
+theorem isSMulStationary_iff_forall_integral_symm [IsFiniteMeasure ν] :
+    μ.IsSMulStationary ν ↔ ∀ f : X → ℝ, Measurable f → (∃ C, ∀ x, ‖f x‖ ≤ C) →
+      ∫ x, ∫ g, f (g • x) ∂μ ∂ν = ∫ x, f x ∂ν := by
+  rw [isSMulStationary_iff_forall_integral]
+  by_cases hμ : IsFiniteMeasure μ
+  · refine forall_congr' fun f ↦ forall_congr' fun hf ↦ forall_congr' fun ⟨C, hC⟩ ↦ ?_
+    have hi : Integrable f (μ.smulConv ν) :=
+      .of_bound hf.aestronglyMeasurable C (ae_of_all _ hC)
+    rw [← integral_smulConv hi, ← integral_smulConv_symm hi]
+  have hμ' : μ.real Set.univ = 0 := by
+    rw [measureReal_def, not_isFiniteMeasure_iff.1 hμ, ENNReal.toReal_top]
+  constructor <;> intro h
+  all_goals
+    have h1 := h (fun _ ↦ 1) measurable_const ⟨1, fun _ ↦ norm_one.le⟩
+    simp only [integral_const, hμ', smul_eq_mul, mul_one, zero_mul, mul_zero] at h1
+    have hν : ν = 0 :=
+      measure_univ_eq_zero.1 ((measureReal_eq_zero_iff (measure_ne_top ν _)).1 h1.symm)
+    simp [hν]
+
 /-- For s-finite `μ` and `ν`, stationarity of `ν` for `μ` is equivalent to invariance under
 the kernel `x ↦ μ.map (· • x)`. -/
 @[to_additive /-- For s-finite `μ` and `ν`, stationarity of `ν` for `μ` is equivalent to invariance
