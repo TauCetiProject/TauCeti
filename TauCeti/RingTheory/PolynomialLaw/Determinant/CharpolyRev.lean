@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Comap
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Mul
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import TauCeti.Algebra.Polynomial.Reverse.NormalizedReflect
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -35,6 +36,8 @@ characteristic polynomial can be compared with a product of polynomials with con
   invariant under exchanging two factors and under conjugation.
 * `TauCeti.Determinant.reflect_charpoly`: it is `Xᵈ χ(x, X⁻¹)`, the characteristic polynomial
   `χ(x, X) = D(X - x)` with its coefficients in degrees `0` to `d` reversed.
+* `TauCeti.Determinant.charpolyRev_inv`: at the inverse `u⁻¹` of a unit it is the normalized
+  reflection of its value at `u`, so its roots are inverted.
 * `TauCeti.Determinant.charpolyRev_eq_iff_charpoly_eq`: it determines, and is determined by, the
   characteristic polynomial.
 * `TauCeti.Determinant.charpolyRev_comap`, `TauCeti.Determinant.charpolyRev_mul`: its values for
@@ -155,6 +158,20 @@ theorem reflect_charpoly (x : R) : (D.charpoly x).reflect d = D.charpolyRev x :=
   rcases le_or_gt i d with hi | hi
   · rw [revAt_le hi, ite_eq_left (Nat.sub_le d i), Nat.sub_sub_self hi]
   · rw [revAt_eq_self_of_lt hi, ite_eq_right hi.not_ge, D.charCoeff_eq_zero hi, mul_zero]
+
+/-- **The reverse characteristic polynomial at an inverse** is the normalized reflection
+`D(u)⁻¹ (-1)ᵈ Xᵈ D(1 - X⁻¹ u)` of that at the unit `u`: its roots are the inverses of those of
+`D(1 - X u)`. -/
+theorem charpolyRev_inv (u : Rˣ) :
+    D.charpolyRev ↑u⁻¹ = (D.charpolyRev u).normalizedReflect d := by
+  have hc : (-1) ^ d * D u * ((-1) ^ d * D ↑u⁻¹) = 1 := by
+    rw [mul_mul_mul_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul, ← D.map_mul,
+      Units.mul_inv, D.map_one]
+  have hinv : Ring.inverse ((-1) ^ d * D u) = (-1) ^ d * D ↑u⁻¹ := by
+    rw [← Ring.inverse_mul_cancel_left _ ((-1) ^ d * D ↑u⁻¹) (IsUnit.of_mul_eq_one _ hc), hc,
+      mul_one]
+  rw [normalizedReflect_def, coeff_charpolyRev, charCoeff_dim, hinv, ← reflect_charpoly,
+    ← reflect_charpoly, reflect_reflect, charpoly_inv, reflect_C_mul, reflect_reflect]
 
 /-- The reverse characteristic polynomials of two determinants of the same degree agree exactly
 when their characteristic polynomials do. -/
