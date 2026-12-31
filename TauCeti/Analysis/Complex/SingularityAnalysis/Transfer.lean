@@ -237,7 +237,7 @@ private theorem exists_pos_eventually_norm_coeff_le_unitCircle_of_nonempty [Comp
           exact this.not_gt hη
     exact ⟨K', fun z hz hzη ↦ hK' z ⟨ball_subset_closedBall hz, hzη⟩⟩
   · obtain ⟨w, hw, hfw⟩ := hbound ζ hζ
-    have hnhds := nhdsWithin_iInter_deltaDomainAt hφ.le hR one_pos hZ hζ
+    have hnhds := nhdsWithin_iInter_deltaDomainAt hφ.le hR hZ hζ
     rw [hO, hnhds] at hfw
     refine (eventually_norm_iteratedDeriv_le hφ₁.le hV hUm (by linarith) (hZ ζ hζ) hB hKd ?_ hw
       hfw).filter_mono (nhdsWithin_mono _ ?_)

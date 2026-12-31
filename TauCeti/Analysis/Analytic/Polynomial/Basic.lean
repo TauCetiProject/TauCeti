@@ -30,27 +30,6 @@ public section
 
 open Polynomial Set Topology
 
-/-- Multiplication by a polynomial preserves the existence of a power series expansion. -/
-theorem Polynomial.exists_hasSum_pow_smul_eval_smul {K E : Type*} [CommSemiring K]
-    [AddCommGroup E] [Module K E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-    [ContinuousConstSMul K E] {a : ℕ → E} {f : K → E}
-    (p : K[X]) {s : Set K}
-    (ha : ∀ z ∈ s, HasSum (fun n ↦ z ^ n • a n) (f z)) :
-    ∃ b : ℕ → E, ∀ z ∈ s, HasSum (fun n ↦ z ^ n • b n) (p.eval z • f z) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    obtain ⟨b, hb⟩ := hp
-    obtain ⟨c, hc⟩ := hq
-    exact ⟨b + c, fun z hz ↦ by
-      simpa only [eval_add, add_smul, Pi.add_apply, smul_add] using (hb z hz).add (hc z hz)⟩
-  | monomial k c =>
-    refine ⟨fun n ↦ if k ≤ n then c • a (n - k) else 0, fun z hz ↦ ?_⟩
-    rw [← hasSum_nat_add_iff' k, Finset.sum_eq_zero fun i hi ↦ by
-      simp only [not_le.2 (Finset.mem_range.1 hi), ite_false, smul_zero], sub_zero, eval_monomial]
-    convert (ha z hz).const_smul (c * z ^ k) using 2 with n
-    simp only [Nat.le_add_left k n, ite_true, Nat.add_sub_cancel, smul_smul, pow_add]
-    ring_nf
-
 variable {𝕜 σ : Type*} [NontriviallyNormedField 𝕜] [Fintype σ] {f : (σ → 𝕜) → 𝕜}
   {s : Set (σ → 𝕜)}
 

@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Algebra.Polynomial.RingDivision
-import TauCeti.Analysis.Analytic.Polynomial.Basic
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.Polynomial.L1Norm
@@ -21,6 +20,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 import TauCeti.Analysis.SpecialFunctions.Integrals.AddAbsRpow
+import TauCeti.Topology.Algebra.Polynomial.HasSum
 import TauCeti.Topology.Circle.Metric
 
 /-!
@@ -381,9 +381,10 @@ private theorem exists_eventually_norm_eval_smul_le {α B : ℝ} {U : ℝ → �
     ∃ K, ∀ᶠ z in 𝓝[ball 0 1] ζ, ‖q.eval z • f z‖ ≤ K := by
   obtain ⟨r, rfl⟩ := hq
   obtain ⟨M, hM, hr⟩ := exists_pos_forall_norm_eval_le r 1
+  have hζ0 : ζ ≠ 0 := norm_ne_zero_iff.1 (hζ.trans_ne one_ne_zero)
   have hsub : ball (0 : ℂ) 1 ⊆ {ζ}ᶜ := subset_compl_singleton_iff.2 (by simp [hζ])
   refine ⟨M * B, ?_⟩
-  filter_upwards [hbound, self_mem_nhdsWithin, ((tendsto_inv_norm_one_sub_div_atTop hζ).mono_left
+  filter_upwards [hbound, self_mem_nhdsWithin, ((tendsto_inv_norm_one_sub_div_atTop hζ0).mono_left
     (nhdsWithin_mono _ hsub)).eventually
       ((hU.eventually_rpow_le_and_le_rpow hUm (sub_pos.2 hN)).and hU.eventually_pos)]
     with z hz hzb ⟨hzU, hzU0⟩
@@ -458,8 +459,9 @@ private theorem coeff_eq_zero_of_nonpos {α B : ℝ} {U : ℝ → ℝ} {ζ : ℂ
     (hbound : ∀ᶠ z in 𝓝[ball 0 1] ζ, ‖f z‖ ≤ B * U ‖1 - z / ζ‖⁻¹) : a = 0 ∧ B = 0 := by
   have hcl : ζ ∈ closure (ball (0 : ℂ) 1) := by simp [closure_ball, hζ]
   have := mem_closure_iff_nhdsWithin_neBot.1 hcl
+  have hζ0 : ζ ≠ 0 := norm_ne_zero_iff.1 (hζ.trans_ne one_ne_zero)
   have hsub : ball (0 : ℂ) 1 ⊆ {ζ}ᶜ := subset_compl_singleton_iff.2 (by simp [hζ])
-  obtain ⟨z, hz, hzU⟩ := (hbound.and (((tendsto_inv_norm_one_sub_div_atTop hζ).mono_left
+  obtain ⟨z, hz, hzU⟩ := (hbound.and (((tendsto_inv_norm_one_sub_div_atTop hζ0).mono_left
     (nhdsWithin_mono _ hsub)).eventually hU.eventually_pos)).exists
   have hB0 : B = 0 := hB.antisymm (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hz) hzU)
   exact ⟨coeff_eq_zero_of_eventuallyEq_zero hcl ha (hbound.mono fun z hz ↦ by simpa [hB0] using hz),
@@ -514,7 +516,8 @@ private theorem exists_pos_eventually_norm_coeff_le_finset_normed {α : ℝ}
   obtain ⟨C₀, hC₀, h₀⟩ :=
     exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_on_ball (E := E) hα hU hUm
   obtain ⟨N, hN⟩ := exists_nat_gt α
-  obtain ⟨p, hp1, hpdvd⟩ := exists_sum_eq_one_forall_pow_dvd hZ0 N
+  obtain ⟨p, hp1, hpdvd⟩ := exists_sum_eq_one_forall_pow_dvd hZ0
+    (fun _ _ hij ↦ (sub_ne_zero.2 (Subtype.coe_injective.ne hij)).isUnit) N
   choose M hM0 hM using fun ζ ↦ exists_pos_forall_norm_eval_le (p ζ) 1
   refine ⟨C₀ * ∑ ζ ∈ Z, M ζ, mul_pos hC₀ (Finset.sum_pos (fun ζ _ ↦ hM0 ζ) hZ0),
     fun f a B ha hbdd hbound ↦ ?_⟩

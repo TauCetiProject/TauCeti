@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Complex.SingularityAnalysis.DeltaDomain
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
@@ -23,7 +22,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 /-!
 # Singular differentiation on Δ-domains
 
-If `g` is holomorphic on a Δ-domain `Δ(φ, R)` with `1 < R` and `g(z) = O(|1 - z| ^ A)` as `z → 1`
+If `g` is holomorphic near `1` in `Δ(φ, R)` with `1 < R` and `g(z) = O(|1 - z| ^ A)` as `z → 1`
 in `Δ(φ, R)`, for a real exponent `A`, then `g′(z) = O(|1 - z| ^ (A - 1))` as `z → 1` in every
 narrower Δ-domain `Δ(φ', R)`, `φ < φ'`, and the same holds with `o` in place of `O`
 (Flajolet–Sedgewick, Theorem VI.8). Iterating, the `r`-th derivative is
@@ -213,43 +212,43 @@ theorem exists_pos_eventually_norm_deriv_le_deltaDomain (hφφ' : φ < φ') (hR 
     norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm (mem_deltaDomain.1 hzΔ).2.1))
   rwa [inv_mul_eq_div, ← Real.rpow_sub_one hz1.ne'] at hz
 
-/-- **Singular differentiation** (Flajolet–Sedgewick, Theorem VI.8): if `g` is holomorphic on
-`Δ(φ, R)` with `1 < R` and `g(z) = O(|1 - z| ^ A)` as `z → 1` in `Δ(φ, R)`, then
+/-- **Singular differentiation** (Flajolet–Sedgewick, Theorem VI.8): if `g` is holomorphic
+near `1` in `Δ(φ, R)` with `1 < R` and `g(z) = O(|1 - z| ^ A)` as `z → 1` in `Δ(φ, R)`, then
 `g′(z) = O(|1 - z| ^ (A - 1))` as `z → 1` in every narrower Δ-domain `Δ(φ', R)`, `φ < φ'`. -/
 theorem deriv_isBigO_of_isBigO (hφφ' : φ < φ') (hR : 1 < R) {g : ℂ → E}
-    (hg : DifferentiableOn ℂ g (deltaDomain φ R))
+    (hg : ∀ᶠ z in 𝓝[deltaDomain φ R] 1, DifferentiableAt ℂ g z)
     (hO : g =O[𝓝[deltaDomain φ R] 1] fun z ↦ ‖1 - z‖ ^ A) :
     deriv g =O[𝓝[deltaDomain φ' R] 1] fun z ↦ ‖1 - z‖ ^ (A - 1) := by
   obtain ⟨K, -, hK⟩ := exists_pos_eventually_norm_deriv_le_deltaDomain (E := E) hφφ' hR A
   obtain ⟨C, hC⟩ := hO.bound
   refine IsBigO.of_bound (K * C) ?_
-  filter_upwards [hK g C (eventually_mem_nhdsWithin.mono fun _ hz ↦
-      hg.differentiableAt ((isOpen_deltaDomain φ R).mem_nhds hz)) (by
+  filter_upwards [hK g C hg (by
     filter_upwards [hC] with z hz
     rwa [Real.norm_of_nonneg (by positivity)] at hz)] with z hz
   rwa [Real.norm_of_nonneg (by positivity)]
 
-/-- **Singular differentiation** with `o`: if `g` is holomorphic on `Δ(φ, R)` with `1 < R` and
+/-- **Singular differentiation** with `o`: if `g` is holomorphic near `1` in `Δ(φ, R)`
+with `1 < R` and
 `g(z) = o(|1 - z| ^ A)` as `z → 1` in `Δ(φ, R)`, then `g′(z) = o(|1 - z| ^ (A - 1))` as `z → 1`
 in every narrower Δ-domain `Δ(φ', R)`, `φ < φ'`. -/
 theorem deriv_isLittleO_of_isLittleO (hφφ' : φ < φ') (hR : 1 < R) {g : ℂ → E}
-    (hg : DifferentiableOn ℂ g (deltaDomain φ R))
+    (hg : ∀ᶠ z in 𝓝[deltaDomain φ R] 1, DifferentiableAt ℂ g z)
     (ho : g =o[𝓝[deltaDomain φ R] 1] fun z ↦ ‖1 - z‖ ^ A) :
     deriv g =o[𝓝[deltaDomain φ' R] 1] fun z ↦ ‖1 - z‖ ^ (A - 1) := by
   obtain ⟨K, hK, hb⟩ := exists_pos_eventually_norm_deriv_le_deltaDomain (E := E) hφφ' hR A
   refine IsLittleO.of_bound fun ε hε ↦ ?_
-  filter_upwards [hb g (ε / K) (eventually_mem_nhdsWithin.mono fun _ hz ↦
-      hg.differentiableAt ((isOpen_deltaDomain φ R).mem_nhds hz)) (by
+  filter_upwards [hb g (ε / K) hg (by
     filter_upwards [ho.bound (div_pos hε hK)] with z hz
     rwa [Real.norm_of_nonneg (by positivity)] at hz)] with z hz
   rw [Real.norm_of_nonneg (by positivity)]
   rwa [mul_div_cancel₀ _ hK.ne'] at hz
 
-/-- **Repeated singular differentiation**: if `g` is holomorphic on `Δ(φ, R)` with `1 < R` and
+/-- **Repeated singular differentiation**: if `g` is holomorphic near `1` in `Δ(φ, R)`
+with `1 < R` and
 `g(z) = O(|1 - z| ^ A)` as `z → 1` in `Δ(φ, R)`, then its `r`-th derivative is
 `O(|1 - z| ^ (A - r))` as `z → 1` in every narrower Δ-domain `Δ(φ', R)`, `φ < φ'`. -/
 theorem iteratedDeriv_isBigO_of_isBigO [CompleteSpace E] (hφφ' : φ < φ') (hR : 1 < R)
-    {g : ℂ → E} (hg : DifferentiableOn ℂ g (deltaDomain φ R))
+    {g : ℂ → E} (hg : ∀ᶠ z in 𝓝[deltaDomain φ R] 1, DifferentiableAt ℂ g z)
     (hO : g =O[𝓝[deltaDomain φ R] 1] fun z ↦ ‖1 - z‖ ^ A) (r : ℕ) :
     iteratedDeriv r g =O[𝓝[deltaDomain φ' R] 1] fun z ↦ ‖1 - z‖ ^ (A - r) := by
   obtain ⟨K, -, h⟩ := exists_pos_eventually_norm_iteratedDeriv_le_deltaDomain_of_isRegularlyVarying
@@ -257,8 +256,7 @@ theorem iteratedDeriv_isBigO_of_isBigO [CompleteSpace E] (hφφ' : φ < φ') (hR
   simp only [← Real.rpow_neg_eq_inv_rpow, neg_neg] at h
   obtain ⟨C, hC⟩ := hO.bound
   refine IsBigO.of_bound (K * C) ?_
-  filter_upwards [h g C (eventually_mem_nhdsWithin.mono fun _ hz ↦
-      hg.differentiableAt ((isOpen_deltaDomain φ R).mem_nhds hz)) (by
+  filter_upwards [h g C hg (by
     filter_upwards [hC] with z hz
     rwa [Real.norm_of_nonneg (by positivity)] at hz), self_mem_nhdsWithin] with z hz hzΔ
   have hz1 : 0 < ‖1 - z‖ :=
@@ -304,7 +302,9 @@ theorem iteratedDeriv_sub_sum_isBigO_of_sub_sum_isBigO [CompleteSpace E]
     (fun k _ _ hz ↦ hd k hz)
   have hangle := max_lt hφφ' hφ'
   rw [hzero] at hO
-  have hb := iteratedDeriv_isBigO_of_isBigO hangle hR ((hf.mono hsub).sub hsum)
+  have hb := iteratedDeriv_isBigO_of_isBigO hangle hR
+    (eventually_mem_nhdsWithin.mono fun _ hz ↦
+      ((hf.mono hsub).sub hsum).differentiableAt (hopen.mem_nhds hz))
     (hO.mono (nhdsWithin_mono _ hsub)) r
   refine hb.congr' ?_ EventuallyEq.rfl
   filter_upwards [self_mem_nhdsWithin] with z hz

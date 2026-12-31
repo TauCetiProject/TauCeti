@@ -299,16 +299,17 @@ open Filter
 open scoped Topology
 
 /-- Division by a unit-norm scalar moves the distance to that scalar to the distance to one. -/
-theorem norm_one_sub_div_eq {K : Type*} [NormedField K] {ζ : K} (hζ : ‖ζ‖ = 1)
+theorem norm_one_sub_div_eq {K : Type*} [NormedDivisionRing K] {ζ : K} (hζ : ‖ζ‖ = 1)
     (z : K) : ‖1 - z / ζ‖ = ‖z - ζ‖ := by
   have h0 : ζ ≠ 0 := norm_ne_zero_iff.1 (by rw [hζ]; exact one_ne_zero)
   rw [one_sub_div h0, norm_div, hζ, div_one, norm_sub_rev]
 
 /-- As `z → ζ` with `z ≠ ζ`, `1 / |1 - z/ζ|` tends to `∞`. -/
-theorem tendsto_inv_norm_one_sub_div_atTop {K : Type*} [NormedField K] {ζ : K}
-    (hζ : ‖ζ‖ = 1) :
+theorem tendsto_inv_norm_one_sub_div_atTop {K : Type*} [NormedDivisionRing K] {ζ : K}
+    (hζ : ζ ≠ 0) :
     Tendsto (fun z : K ↦ ‖1 - z / ζ‖⁻¹) (𝓝[≠] ζ) atTop := by
-  simp only [norm_one_sub_div_eq hζ]
-  exact tendsto_inv_nhdsGT_zero.comp (tendsto_norm_sub_self_nhdsNE ζ)
+  simp only [one_sub_div hζ, norm_div, inv_div, norm_sub_rev ζ, div_eq_mul_inv ‖ζ‖]
+  exact (tendsto_inv_nhdsGT_zero.comp (tendsto_norm_sub_self_nhdsNE ζ)).const_mul_atTop
+    (norm_pos_iff.mpr hζ)
 
 end TauCeti
