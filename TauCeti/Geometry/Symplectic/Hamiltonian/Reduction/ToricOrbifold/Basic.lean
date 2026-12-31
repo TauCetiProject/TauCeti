@@ -18,6 +18,7 @@ import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.GroupAction.NormalSubgroup
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Preconnected
 import TauCeti.Topology.Algebra.ProperAction.Orbit
@@ -64,6 +65,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `eq_zero_of_forall_apply_eq`: the component `⟨μ, τ⟩` is constant only for `τ = 0`.
 * `finite_commutator_stabilizer`: the commutator subgroup of the stabilizer `G_x` is finite.
 * `properSMul`: if `T` is compact, `G` acts properly.
+* `mem_ker_of_eventually`: the torus acts effectively on every nonempty open subset of a connected
+  toric orbifold.
 * `ker_bilinFormAt_eq_orbitTangent`, `isotropy_ker_eq_bot`: `K` acts locally freely, and its orbit
   directions are the null directions of `σ`.
 * `injOn_groupLieAlgebraMap_isotropy`: `dπ` is injective on the isotropy algebras of `G`.
@@ -90,7 +93,7 @@ public section
 
 noncomputable section
 
-open Function Module MulAction Set TopologicalSpace
+open Function Module MulAction Set Topology TopologicalSpace
 open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothTwoForm
@@ -321,6 +324,24 @@ theorem properSMul [I.Boundaryless] [CompactSpace T] (h : σ.IsToricOrbifoldPres
       h.surjective_groupLieAlgebraMap)).toHomeomorph.symm.compactSpace
   exact .of_compactSpace_quotient π.ker
 
+/-- **The torus acts effectively on every nonempty open subset of the orbifold.** If `P / K` is
+connected and `T` is compact, an element of `G` that preserves the orbits of `K` near one point of
+`P` lies in `K`. -/
+theorem mem_ker_of_eventually [I.Boundaryless] [IP.Boundaryless] [CompactSpace T]
+    [PreconnectedSpace (orbitRel.Quotient π.ker P)] (h : σ.IsToricOrbifoldPresentation I π μ)
+    {g : G} {x : P} (hg : ∀ᶠ y in 𝓝 x, ∃ k ∈ π.ker, k • y = g • y) : g ∈ π.ker := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := h.properSMul
+  have := h.properSMul_ker
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) h.isClosed_ker
+  have := d.finiteDimensional
+  refine h.mem_ker_of_forall_exists_smul_eq g fun y ↦ ?_
+  obtain ⟨k, hk⟩ := smul_mem_orbit_of_normal_of_eventually (I' := IP) d
+    (fun y ↦ ProperSMul.isCompact_stabilizer y)
+    (fun y ↦ have := h.finite_stabilizer_ker y; toFinite _)
+    (hg.mono fun y ⟨k, hk, hky⟩ ↦ ⟨⟨k, hk⟩, hky⟩) y
+  exact ⟨k, k.property, hk⟩
+
 section Kernel
 
 variable [I.Boundaryless]
@@ -338,19 +359,10 @@ theorem ker_bilinFormAt_eq_orbitTangent (h : σ.IsToricOrbifoldPresentation I π
     haveI := d.contMDiffSMul (I'' := IP) (M := P)
     LinearMap.ker (σ.bilinFormAt x) =
       (InfinitesimalAction.fundamental 𝓘(ℝ, F) π.ker IP P).orbitTangent x := by
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have := d.contMDiffSMul (I'' := IP) (M := P)
-  have hsmul := π.ker.subtype.fundamentalVectorField_groupLieAlgebraMap (I := I) (I' := IP)
-    (M := P) (J := 𝓘(ℝ, F)) (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) fun _ _ ↦ rfl
   let φ : ContMDiffMonoidMorphism I IT ∞ G T := ⟨π, h.contMDiff_hom⟩
-  rw [h.ker_bilinFormAt x, Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype
+  rw [h.ker_bilinFormAt x, Subgroup.orbitTangent_fundamental_eq_map_ker_groupLieAlgebraMap
     (N := π.ker) φ rfl h.surjective_hom
       (φ.surjective_lieMap_of_surjective_groupLieAlgebraMap h.surjective_groupLieAlgebraMap) d]
-  ext v
-  simp only [Submodule.mem_map, LinearMap.mem_range, exists_exists_eq_and,
-    InfinitesimalAction.mem_orbitTangent_iff, InfinitesimalAction.eval_apply,
-    InfinitesimalAction.fundamental_apply, ContinuousLinearMap.coe_coe, hsmul]
 
 omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] [I.Boundaryless] in
 /-- **The kernel acts locally freely**: its isotropy algebras in a toric orbifold presentation are
