@@ -65,10 +65,15 @@ theorem forall_mem_latticePointsFamily {P : AddSubmonoid N → Prop} :
     (∀ τ ∈ latticePointsFamily i C, P τ) ↔ ∀ σ ∈ C, P (σ.latticePoints i) :=
   Set.forall_mem_image
 
-/-- An element of the monoids of lattice points is the monoid of lattice points of a cone. -/
+/-- Some monoid of lattice points satisfies `P` exactly when the lattice points of some cone do. -/
 theorem exists_mem_latticePointsFamily {P : AddSubmonoid N → Prop} :
     (∃ τ ∈ latticePointsFamily i C, P τ) ↔ ∃ σ ∈ C, P (σ.latticePoints i) :=
   Set.exists_mem_image
+
+/-- The family of monoids of lattice points is nonempty exactly when the family of cones is. -/
+@[simp]
+theorem latticePointsFamily_nonempty : (latticePointsFamily i C).Nonempty ↔ C.Nonempty :=
+  Set.image_nonempty
 
 /-- If two cones `σ` and `τ` meet in a face of `τ`, then so do their lattice points. -/
 theorem addSaturated_comap_subtype_latticePoints {σ τ : PointedCone 𝕜 V} (i : N →+ V)

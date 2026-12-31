@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Basic
+public import TauCeti.Geometry.Convex.Cone.ConvexUnion
 public import TauCeti.Geometry.Toric.Algebraic.FanRing.Cone
 
 import Mathlib.Order.Preorder.Finite
@@ -143,20 +143,6 @@ end IsStrictlyConvexOnFan
 
 end OrderedSemiring
 
-/-- The support of a family of cones that is convex is closed under addition. -/
-theorem exists_add_mem_of_convex {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [Module 𝕜 V] {C : Set (PointedCone 𝕜 V)}
-    (hconv : Convex 𝕜 (⋃ σ ∈ C, (σ : Set V))) {x y : V} (hx : ∃ σ ∈ C, x ∈ σ)
-    (hy : ∃ σ ∈ C, y ∈ σ) : ∃ σ ∈ C, x + y ∈ σ := by
-  obtain ⟨σx, hσx, hx⟩ := hx
-  obtain ⟨σy, hσy, hy⟩ := hy
-  have hmid := hconv (Set.mem_iUnion₂.2 ⟨σx, hσx, hx⟩) (Set.mem_iUnion₂.2 ⟨σy, hσy, hy⟩)
-    (one_div_nonneg.2 zero_le_two) (one_div_nonneg.2 zero_le_two) (add_halves 1)
-  obtain ⟨σ, hσ, hmid⟩ := Set.mem_iUnion₂.1 hmid
-  refine ⟨σ, hσ, ?_⟩
-  have h2 := σ.smul_mem (zero_le_two : (0 : 𝕜) ≤ 2) hmid
-  rwa [smul_add, smul_smul, smul_smul, mul_one_div_cancel two_ne_zero, one_smul, one_smul] at h2
-
 /-- **The additive form of strict convexity.** On a finite family of cones with convex support, a
 strictly convex integral piecewise linear function `φ` satisfies `φ (p + q) ≤ φ p + φ q` at the
 lattice points `p` and `q` of the support, with equality exactly when `p` and `q` lie in a common
@@ -178,7 +164,7 @@ theorem IsStrictlyConvexOnFan.isStrictlyConvexAdditive {𝕜 : Type*} [Semifield
   have hadd {p q : N} (hp : ∃ σ ∈ C, i p ∈ σ) (hq : ∃ σ ∈ C, i q ∈ σ) :
       ∃ σ ∈ C, i (p + q) ∈ σ := by
     rw [map_add]
-    exact exists_add_mem_of_convex hconv hp hq
+    exact PointedCone.exists_add_mem_of_convex_biUnion hconv hp hq
   refine ⟨fun p q hp hq ↦ hsupp.2 (hadd (hsupp.1 hp) (hsupp.1 hq)), fun p q hp hq ↦ ?_,
     fun p q hp hq ↦ ?_⟩ <;> rw [hsupp] at hp hq
   · obtain ⟨σ, hσ, l, hl, hpq⟩ := key (hadd hp hq)

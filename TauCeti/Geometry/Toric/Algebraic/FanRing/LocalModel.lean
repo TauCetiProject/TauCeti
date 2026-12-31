@@ -36,6 +36,9 @@ graph is `q` times a monomial of `P_φ`.
 * `TauCeti.Toric.centralFibreHom_surjective` and `TauCeti.Toric.ker_centralFibreHom`: it is
   surjective with kernel `(q)`.
 * `TauCeti.Toric.centralFibreEquiv`: the resulting isomorphism `R[P_φ] ⧸ (q) ≃ R[C]`.
+* `TauCeti.Toric.IsStrictlyConvexOnFan.centralFibreEquiv`: the same isomorphism for a strictly
+  convex integral piecewise linear function on a finite nonempty family of cones with convex
+  support.
 
 ## References
 
@@ -225,9 +228,8 @@ private theorem centralFibreInv_centralFibreHom (hφ : IsStrictlyConvexAdditive 
     by_cases hh : h = φ m
     · subst hh
       simp only [ite_true, map_smul, centralFibreInv, FanRing.lift_monomial, dite_eq_left hx.1]
-      simpa [AddMonoidAlgebra.smul_single] using ((Ideal.Quotient.mkₐ R
-        (Ideal.span {localModelParameter R hφ hC})).toLinearMap.map_smul r
-          (AddMonoidAlgebra.single ⟨(m, φ m), hmem⟩ 1)).symm
+      rw [← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul, AddMonoidAlgebra.smul_single, smul_eq_mul,
+        mul_one]
     · rw [ite_eq_right hh, map_zero, eq_comm, Ideal.Quotient.eq_zero_iff_mem]
       exact single_mem_span_of_lt hφ hC _ (lt_of_le_of_ne hx.2 fun e ↦ hh e.symm) r
 
@@ -264,8 +266,9 @@ def centralFibreEquiv (hφ : IsStrictlyConvexAdditive C φ) (hC : C.Nonempty) :
 @[simp]
 theorem centralFibreEquiv_mk (hφ : IsStrictlyConvexAdditive C φ) (hC : C.Nonempty)
     (x : AddMonoidAlgebra R (localModelMonoid C φ)) :
-    centralFibreEquiv R hφ hC (Ideal.Quotient.mk _ x) = centralFibreHom R hφ x :=
-  (rfl)
+    centralFibreEquiv R hφ hC (Ideal.Quotient.mk _ x) = centralFibreHom R hφ x := by
+  rw [centralFibreEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_symm,
+    Ideal.quotientEquivAlgOfEq_mk, Ideal.quotientKerAlgEquivOfSurjective_mk]
 
 /-- The inverse of the central fibre isomorphism sends the monomial `z^m` of a point `m` of the
 support to the class of the monomial `z^(m, φ m)` on the graph. -/
@@ -276,5 +279,36 @@ theorem centralFibreEquiv_symm_monomial (hφ : IsStrictlyConvexAdditive C φ) (h
         (AddMonoidAlgebra.single ⟨(m, φ m), mk_mem_localModelMonoid hm le_rfl⟩ 1) := by
   rw [AlgEquiv.symm_apply_eq, centralFibreEquiv_mk, centralFibreHom_single]
   simp
+
+/-! ### Strictly convex functions on a family of cones -/
+
+variable (R) in
+/-- **The central fibre of the local model is the fan ring**, for a strictly convex integral
+piecewise linear function `φ` on a finite nonempty family `C` of cones with convex support: the
+isomorphism `R[P_φ] ⧸ (q) ≃ R[C]` of `TauCeti.Toric.centralFibreEquiv`, where `P_φ` is the monoid
+of lattice points on or above the graph of `φ` over the lattice points of the support, and `R[C]`
+is the monoid ring of the monoids of lattice points of the cones. -/
+def IsStrictlyConvexOnFan.centralFibreEquiv {𝕜 V : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommMonoid V] [Module 𝕜 V] {i : N →+ V}
+    {C : Set (PointedCone 𝕜 V)} (hφ : IsStrictlyConvexOnFan i C φ) (hfin : C.Finite)
+    (hconv : Convex 𝕜 (⋃ σ ∈ C, (σ : Set V))) (hC : C.Nonempty) :
+    (AddMonoidAlgebra R (localModelMonoid (latticePointsFamily i C) φ) ⧸ Ideal.span
+      {localModelParameter R (hφ.isStrictlyConvexAdditive hfin hconv)
+        (latticePointsFamily_nonempty.2 hC)}) ≃ₐ[R]
+      FanRing R (latticePointsFamily i C) :=
+  Toric.centralFibreEquiv R (hφ.isStrictlyConvexAdditive hfin hconv)
+    (latticePointsFamily_nonempty.2 hC)
+
+/-- The central fibre isomorphism on a family of cones sends the class of `x` to its image under
+the restriction to the central fibre. -/
+@[simp]
+theorem IsStrictlyConvexOnFan.centralFibreEquiv_mk {𝕜 V : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommMonoid V] [Module 𝕜 V] {i : N →+ V}
+    {C : Set (PointedCone 𝕜 V)} (hφ : IsStrictlyConvexOnFan i C φ) (hfin : C.Finite)
+    (hconv : Convex 𝕜 (⋃ σ ∈ C, (σ : Set V))) (hC : C.Nonempty)
+    (x : AddMonoidAlgebra R (localModelMonoid (latticePointsFamily i C) φ)) :
+    hφ.centralFibreEquiv R hfin hconv hC (Ideal.Quotient.mk _ x) =
+      centralFibreHom R (hφ.isStrictlyConvexAdditive hfin hconv) x := by
+  rw [IsStrictlyConvexOnFan.centralFibreEquiv, Toric.centralFibreEquiv_mk]
 
 end TauCeti.Toric
