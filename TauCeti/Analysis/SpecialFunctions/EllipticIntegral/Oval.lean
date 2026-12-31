@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Algebraic
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Elementary
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Relation
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -66,14 +67,14 @@ theorem integral_lower_eq_integral_algebraic (m : ℝ) (w : ℝ → ℝ) :
     sqrt_sq ht₀.le]
   field_simp
 
-private lemma upper_sqrt (hm : 0 < m) (hm' : m < 1) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+private lemma upper_sqrt {t : ℝ} (h : 0 ≤ (1 - m) * t) :
     let x := 1 / (1 - (1 - m) * t ^ 2)
     √(x * (x - 1) * (1 - m * x)) =
       (1 - m) * t / (1 - (1 - m) * t ^ 2) ^ 2 * √((1 - t ^ 2) * (1 - (1 - m) * t ^ 2)) := by
-  have hd := one_sub_mul_sq_pos (sub_lt_self 1 hm) (pow_le_one₀ ht.1.le ht.2.le)
-  have hpos : 0 < (1 - m) * t / (1 - (1 - m) * t ^ 2) ^ 2 :=
-    div_pos (mul_pos (sub_pos.mpr hm') ht.1) (sq_pos_of_pos hd)
-  rw [← sqrt_sq hpos.le, ← sqrt_mul (sq_nonneg _)]
+  by_cases hd : 1 - (1 - m) * t ^ 2 = 0
+  · simp [hd]
+  have hpos := div_nonneg h (sq_nonneg (1 - (1 - m) * t ^ 2))
+  rw [← sqrt_sq hpos, ← sqrt_mul (sq_nonneg _)]
   congr 1
   field_simp
   ring
@@ -114,7 +115,7 @@ theorem integral_upper_eq_integral_algebraic (hm : 0 < m) (hm' : m < 1) (w : ℝ
   have ht₀ := ht.1
   have := sub_pos.mpr hm'
   dsimp only [Function.comp_apply, f, f']
-  rw [upper_sqrt hm hm' ht]
+  rw [upper_sqrt (mul_nonneg (sub_nonneg.mpr hm'.le) ht.1.le)]
   field_simp
 
 /-! ## The four half-integrals -/
@@ -217,8 +218,23 @@ theorem integral_upper_pos (hm : 0 < m) (hm' : m < 1) {w : ℝ → ℝ}
   exact div_pos (hpos x hx) (by positivity)
 
 /-- On the first interval, inserting the coordinate strictly decreases the half-integral. -/
-theorem integral_lower_mul_coord_lt_legendreK (hm : 0 ≤ m) (hm' : m < 1) :
+theorem integral_lower_mul_coord_lt_legendreK (hm' : m < 1) :
     (∫ x in (0 : ℝ)..1, x / (2 * √(x * (1 - x) * (1 - m * x)))) < legendreK √m := by
+  wlog hm : 0 ≤ m generalizing m
+  · -- For negative parameters the integrand decreases while the modulus stays zero.
+    have hm₀ := le_of_not_ge hm
+    rw [(sqrt_eq_zero_of_nonpos hm₀).trans sqrt_zero.symm]
+    refine lt_of_le_of_lt (integral_mono_on_of_le_Ioo zero_le_one
+      (intervalIntegrable_lower hm' (continuousOn_id' _))
+      (intervalIntegrable_lower zero_lt_one (continuousOn_id' _)) ?_) (this zero_lt_one le_rfl)
+    intro x hx
+    have hx₀ := hx.1
+    have hx₁ := sub_pos.mpr hx.2
+    simp only [zero_mul, sub_zero, mul_one]
+    have hmx := mul_nonpos_of_nonpos_of_nonneg hm₀ hx₀.le
+    apply div_le_div_of_nonneg_left hx₀.le (by positivity)
+    exact mul_le_mul_of_nonneg_left
+      (sqrt_le_sqrt (le_mul_of_one_le_right (by positivity) (by linarith only [hmx]))) zero_le_two
   have h₀ := intervalIntegrable_lower hm' (continuousOn_const (c := (1 : ℝ)))
   have h₁ := intervalIntegrable_lower hm' (continuousOn_id' _)
   simp only [one_div] at h₀
@@ -253,6 +269,26 @@ theorem realBranch_def (m x : ℝ) :
 
 theorem imaginaryBranch_def (m x : ℝ) :
     imaginaryBranch m x = -I * (√(x * (x - 1) * (1 - m * x)) : ℂ) := (rfl)
+
+/-- The real ordinate is continuous even at the branch points. -/
+@[fun_prop]
+theorem continuous_realBranch (m : ℝ) : Continuous (realBranch m) := by
+  unfold realBranch
+  fun_prop
+
+/-- The imaginary ordinate is continuous even at the branch points. -/
+@[fun_prop]
+theorem continuous_imaginaryBranch (m : ℝ) : Continuous (imaginaryBranch m) := by
+  unfold imaginaryBranch
+  fun_prop
+
+@[simp]
+theorem realBranch_im (m x : ℝ) : (realBranch m x).im = 0 := by
+  simp [realBranch_def]
+
+@[simp]
+theorem imaginaryBranch_re (m x : ℝ) : (imaginaryBranch m x).re = 0 := by
+  simp [imaginaryBranch_def]
 
 @[simp]
 theorem realBranch_zero (m : ℝ) : realBranch m 0 = 0 := by
@@ -308,6 +344,27 @@ theorem imaginaryBranch_sq {x : ℝ} (hx : x ∈ Icc (1 : ℝ) m⁻¹) :
     (mul_nonneg (mul_nonneg (zero_le_one.trans hx.1) (sub_nonneg.mpr hx.1))
       (sub_nonneg.mpr hmx))]
   push_cast
+  ring
+
+/-- The complex integrand on the real branch is integrable for every continuous weight. -/
+theorem intervalIntegrable_realBranch (hm' : m < 1) {w : ℝ → ℝ}
+    (hw : ContinuousOn w (Icc 0 1)) :
+    IntervalIntegrable (fun x ↦ (w x : ℂ) / (2 * realBranch m x)) volume 0 1 := by
+  rw [intervalIntegrable_iff]
+  simpa only [realBranch_def, RCLike.ofReal_eq_complex_ofReal, Complex.ofReal_div,
+    Complex.ofReal_mul, Complex.ofReal_ofNat] using
+    (intervalIntegrable_lower hm' hw).def'.ofReal (𝕜 := ℂ)
+
+/-- The complex integrand on the imaginary branch is integrable for every continuous weight. -/
+theorem intervalIntegrable_imaginaryBranch (hm : 0 < m) (hm' : m < 1) {w : ℝ → ℝ}
+    (hw : ContinuousOn w (Icc 1 m⁻¹)) :
+    IntervalIntegrable (fun x ↦ (w x : ℂ) / (2 * imaginaryBranch m x)) volume 1 m⁻¹ := by
+  have h := intervalIntegrable_iff.mpr ((intervalIntegrable_upper hm hm' hw).def'.ofReal (𝕜 := ℂ))
+  apply (h.const_mul I).congr
+  intro x _
+  simp only [imaginaryBranch_def, RCLike.ofReal_eq_complex_ofReal, Complex.ofReal_div,
+    Complex.ofReal_mul, Complex.ofReal_ofNat]
+  simp only [div_eq_mul_inv, mul_inv, inv_neg, Complex.inv_I]
   ring
 
 /-- Integrate `w(x) dx/(2y)` from `a` to `b` with ordinate `y` and back with ordinate `-y`. -/

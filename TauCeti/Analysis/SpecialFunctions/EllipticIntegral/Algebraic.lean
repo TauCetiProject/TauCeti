@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Legendre
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -182,36 +183,39 @@ theorem integrableOn_legendrePi_algebraic_integrand {k α2 : ℝ} (hk : k ^ 2 < 
 
 /-! ### The quadratic moment of the first kind -/
 
-/-- The factor `1 - a t²` in the algebraic integrands stays positive on `[-1, 1]`
-for every parameter `a < 1`. -/
-theorem one_sub_mul_sq_pos {a t : ℝ} (ha : a < 1) (ht : t ^ 2 ≤ 1) :
-    0 < 1 - a * t ^ 2 := by
-  rcases le_total 0 a with ha₀ | ha₀
-  · exact sub_pos.mpr ((mul_le_of_le_one_right ha₀ ht).trans_lt ha)
-  · exact sub_pos.mpr ((mul_nonpos_of_nonpos_of_nonneg ha₀ (sq_nonneg t)).trans_lt zero_lt_one)
+/-- The quadratic moment up to `sin φ` gives the difference of the incomplete
+integrals after scaling by `k²`, including at zero modulus. -/
+theorem sq_mul_integral_sq_div_sqrt_eq_legendreF_sub_legendreE {φ k : ℝ}
+    (hφ : |φ| ≤ π / 2) (hk : k ^ 2 * sin φ ^ 2 < 1) :
+    k ^ 2 * (∫ t in (0 : ℝ)..sin φ, t ^ 2 / √((1 - t ^ 2) * (1 - k ^ 2 * t ^ 2))) =
+      legendreF φ k - legendreE φ k := by
+  have h : legendreE φ k = legendreF φ k -
+      k ^ 2 * ∫ θ in (0 : ℝ)..φ, (1 - k ^ 2 * sin θ ^ 2) ^ (-1 / 2 : ℝ) * sin θ ^ 2 := by
+    rcases le_total 0 φ with h₀ | h₀
+    · exact legendreE_eq_legendreF_sub h₀ ((le_abs_self _).trans hφ) hk
+    have he := legendreE_eq_legendreF_sub (neg_nonneg.mpr h₀)
+      ((neg_le_abs _).trans hφ) (k := k) (by rwa [sin_neg, neg_sq])
+    rw [legendreE_neg, legendreF_neg,
+      integral_comp_sin_sq_neg (fun s ↦ (1 - k ^ 2 * s) ^ (-1 / 2 : ℝ) * s)] at he
+    linarith
+  rw [h, sub_sub_cancel, integral_comp_sin_eq_integral_rpow (E := ℝ) (a := 0)
+    (abs_zero.trans_le pi_div_two_pos.le) hφ
+    (fun t ↦ (1 - k ^ 2 * t ^ 2) ^ (-1 / 2 : ℝ) * t ^ 2), sin_zero]
+  congr 1
+  refine intervalIntegral.integral_congr fun t ht ↦ ?_
+  have ht' := uIcc_subset_Icc (by norm_num) ⟨neg_one_le_sin φ, sin_le_one φ⟩ ht
+  rw [div_eq_mul_inv, inv_sqrt_eq_rpow, firstKind_algebraic_integrand ht',
+    smul_eq_mul, mul_comm (t ^ 2), mul_assoc]
 
 /-- The quadratic moment of the algebraic first-kind integrand. -/
 theorem integral_sq_div_sqrt_eq_legendreK_sub_legendreEc_div {k : ℝ}
     (hk₀ : 0 < k ^ 2) (hk : k ^ 2 < 1) :
     (∫ t in (0 : ℝ)..1, t ^ 2 / √((1 - t ^ 2) * (1 - k ^ 2 * t ^ 2))) =
       (legendreK k - legendreEc k) / k ^ 2 := by
-  have sub : Icc (0 : ℝ) 1 ⊆ Icc (-1) 1 := Icc_subset_Icc (by norm_num) le_rfl
-  rw [legendreK_eq_integral_algebraic, legendreEc_eq_integral_algebraic,
-    ← intervalIntegral.integral_sub
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).mpr
-        ((integrableOn_legendreF_algebraic_integrand hk).mono_set sub))
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).mpr
-        ((integrableOn_legendreE_algebraic_integrand k).mono_set sub)),
-    ← intervalIntegral.integral_div]
-  apply intervalIntegral.integral_congr_Ioo_of_le zero_le_one
-  generalize k ^ 2 = m at hk₀ hk ⊢
-  intro t ht
-  have ht' : 0 < 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
-  have hd := one_sub_mul_sq_pos hk (pow_le_one₀ ht.1.le ht.2.le)
-  simp only [← inv_sqrt_eq_rpow, ← sqrt_eq_rpow, sqrt_mul ht'.le]
-  field_simp
-  rw [sq_sqrt (by nlinarith)]
-  ring
+  rw [eq_div_iff hk₀.ne', mul_comm, legendreK_def, legendreEc_def]
+  simpa only [sin_pi_div_two] using
+    sq_mul_integral_sq_div_sqrt_eq_legendreF_sub_legendreE (k := k)
+      (abs_of_pos pi_div_two_pos).le (by simpa using hk)
 
 /-! ### The complete integral of the first kind as a Lebesgue integral -/
 

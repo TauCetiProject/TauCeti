@@ -141,6 +141,14 @@ theorem ite_and_mul_lt_zero {α β : Type*} [Ring α] [LinearOrder α] [IsStrict
   rcases hx.lt_or_gt with hx | hx <;> rcases hy.lt_or_gt with hy | hy <;> by_cases hp : p <;>
     simp [hp, hx, hy, hx.not_gt, hy.not_gt, mul_neg_iff]
 
+/-- For `a < 1`, the factor `1 - a t²` stays positive whenever `t² ≤ 1`. -/
+theorem one_sub_mul_sq_pos {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    {a t : R} (ha : a < 1) (ht : t ^ 2 ≤ 1) : 0 < 1 - a * t ^ 2 := by
+  let : Nontrivial R := ⟨a, 1, ha.ne⟩
+  rcases le_total 0 a with ha₀ | ha₀
+  · exact sub_pos.mpr ((mul_le_of_le_one_right ha₀ ht).trans_lt ha)
+  · exact sub_pos.mpr ((mul_nonpos_of_nonpos_of_nonneg ha₀ (sq_nonneg t)).trans_lt zero_lt_one)
+
 /-- For `c ≥ 0` and `p ≥ 1`, the condition `a p > -c` implies `a > -c`, since multiplying a
 negative `a` by `p` only decreases it. With `c` the dimension of the space: when `‖x‖ ^ a` is
 locally `Lᵖ`, it is also locally integrable. -/
