@@ -38,7 +38,7 @@ theorem card_connectedComponents_adelicQuotient :
 theorem card_connectedComponents_orthogonalAdelicQuotient :
     Nat.card (ConnectedComponents (OrthogonalAdelicQuotient K3)) = 1 := by
   have h : Nat.card (ConnectedComponents (OrthogonalAdelicQuotient K3)) * 2 = 2 :=
-    card_connectedComponents_orthogonalAdelicQuotient_principalLevel (by norm_num)
+    card_connectedComponents_orthogonalAdelicQuotient_principalLevel_mul_two (by norm_num)
   lia
 
 /-- At level `K(3)` the involution of the level space has no fixed point. -/

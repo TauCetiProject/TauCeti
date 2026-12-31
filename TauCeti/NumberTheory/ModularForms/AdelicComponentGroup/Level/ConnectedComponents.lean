@@ -44,9 +44,9 @@ on `π₀` the projection is the map `GL₂(ℚ)^+\GL₂(𝔸_f)/U → GL₂(ℚ
   involution of the level space changes the sign of the index in `(ℤ/N)^×` of a component. For
   `N ≥ 3` it has no fixed point (`TauCeti.AdelicExamples.GL2.levelConj_principalLevel_ne_self`).
 * `TauCeti.AdelicExamples.GL2.card_connectedComponents_adelicQuotient_principalLevel` and
-  `TauCeti.AdelicExamples.GL2.card_connectedComponents_orthogonalAdelicQuotient_principalLevel`: at
-  principal level `N` the quotient by `ℝ^×SO(2)` has `φ(N)` connected components, and for `N ≥ 3`
-  the quotient by `ℝ^×O(2)` has `φ(N)/2`.
+  `AdelicExamples.GL2.card_connectedComponents_orthogonalAdelicQuotient_principalLevel_mul_two`:
+  at principal level `N` the quotient by `ℝ^×SO(2)` has `φ(N)` connected components, and for
+  `N ≥ 3` the quotient by `ℝ^×O(2)` has `φ(N)/2`.
 
 ## References
 
@@ -282,7 +282,8 @@ theorem card_connectedComponents_adelicQuotient_principalLevel (N : ℕ) [NeZero
 
 /-- For `N ≥ 3` the quotient by `ℝ^×O(2)` at principal level `N` has `φ(N)/2` connected components,
 half as many as the quotient by `ℝ^×SO(2)`. -/
-theorem card_connectedComponents_orthogonalAdelicQuotient_principalLevel {N : ℕ} (hN : 2 < N) :
+theorem card_connectedComponents_orthogonalAdelicQuotient_principalLevel_mul_two {N : ℕ}
+    (hN : 2 < N) :
     Nat.card (ConnectedComponents
       (OrthogonalAdelicQuotient (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})))) * 2 =
       N.totient := by
