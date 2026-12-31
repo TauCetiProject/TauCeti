@@ -206,6 +206,14 @@ theorem synthesis_analysisL1 (g h f : FeichtingerAlgebra E) :
   rw [toL2_smul, toL2_synthesis_eq_adjoint_analysis h
     ((coeFn_analysisL1 g f).trans (coeFn_analysis g.toL2 f.toL2).symm), adjoint_analysis_analysis]
 
+/-- **Reconstruction from the Gaussian coefficients.** Synthesizing the norm-defining
+coefficients `V_γ f` with the window `h` multiplies `f` by the window pairing `⟪γ, h⟫`. -/
+@[simp]
+theorem synthesis_toL1 (h f : FeichtingerAlgebra E) :
+    synthesis h (toL1 f) =
+      ⟪SchwartzMap.toLp (TimeFrequencyAnalysis.unitGaussian E) 2, h.toL2⟫_ℂ • f := by
+  rw [← analysisL1_unitGaussian_apply, synthesis_analysisL1, toL2_unitGaussian]
+
 /-- **Reconstruction in Feichtinger's algebra.** For a nonzero window `g ∈ S₀(E)` every
 `f ∈ S₀(E)` is `‖g‖₂⁻² ∫ V_g f(z) π(z) g dz`, the integral converging in `S₀(E)`. -/
 theorem inv_sq_norm_toL2_smul_synthesis_analysisL1 {g : FeichtingerAlgebra E} (hg : g ≠ 0)
