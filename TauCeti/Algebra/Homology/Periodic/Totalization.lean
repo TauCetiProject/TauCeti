@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Generation
 public import TauCeti.Algebra.Homology.Periodic.Acyclic
 public import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
 public import TauCeti.Algebra.Homology.TotalComplex.Additive
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # Totalization of periodic double complexes
@@ -99,10 +100,12 @@ lemma ιTotal_zmod_d (p : ℤ) (q r r' : ZMod n)
         subst h h'
         simp only [ComplexShape.π_up_int_up_zmod]
         abel)) := by
-  simp [total_d, d₁_eq L (ComplexShape.up (ZMod n)) (rfl : (ComplexShape.up ℤ).Rel p (p + 1)) q r'
-    (by subst h h'; simp only [ComplexShape.π_up_int_up_zmod, Int.cast_add, Int.cast_one]; abel),
-    d₂_eq L (ComplexShape.up (ZMod n)) p (rfl : (ComplexShape.up (ZMod n)).Rel q (q + 1)) r'
-    (by subst h h'; simp only [ComplexShape.π_up_int_up_zmod]; abel)]
+  rw [L.ιTotal_total_d_of_rel _ (ComplexShape.up_mk p (p + 1) rfl)
+    (ComplexShape.up_mk q (q + 1) rfl) h (by
+      subst h h'
+      simp only [ComplexShape.π_up_int_up_zmod, Int.cast_add, Int.cast_one]
+      abel)]
+  simp
 
 /-- The total complex of a double complex of `n`-periodic complexes concentrated in the column `c`
 is that column shifted by `-c`: in degree `r` the isomorphism is the inclusion of the term
@@ -129,12 +132,8 @@ def shiftIsoTotalZModOfIsZero :
           (r + 1 + ((-c : ℤ) : ZMod n)) := by
         simp only [ComplexShape.up_Rel]
         abel
-      have h₂' : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up (ZMod n))
-          (ComplexShape.up (ZMod n)) (c, r + 1 + ((-c : ℤ) : ZMod n)) = r + 1 := by
-        simp only [ComplexShape.π_up_int_up_zmod, Int.cast_neg]
-        abel
-      simp [total_d, d₁_eq L _ h₁ _ _ h₁', hc.eq_of_tgt ((L.d c (c + 1)).f _) 0,
-        d₂_eq L _ c h₂ _ h₂', Int.negOnePow_neg])
+      simp [L.ιTotal_total_d_of_rel _ h₁ h₂ _ h₁', hc.eq_of_tgt ((L.d c (c + 1)).f _) 0,
+        Int.negOnePow_neg])
 
 /-- In degree `r`, the isomorphism `shiftIsoTotalZModOfIsZero` is the inclusion of the term
 `(c, r - c)` into the total complex. -/

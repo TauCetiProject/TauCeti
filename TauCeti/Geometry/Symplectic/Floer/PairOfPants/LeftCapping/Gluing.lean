@@ -167,11 +167,10 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_cappedEndGluing
           (ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight).subtypeL).coprod
             (cappedBandChart.endGluedStabilizer ι₁ ι₂ R)).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   simpa only [cappedBandChart_chart, cappedBandChart_bandCoord, endBandCoord_apply] using
     cappedBandChart.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
       coe_cappedFarEndTransfer (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl)
-      (hτ 1 le_rfl) (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le hζ) hM hN
+      (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le hζ) hM hN
       (by simpa only [cappedBandChart_chart] using hMG) hNG hι₂ hQ₁ hQ₂ B
 
 /-- **Gluing a cylinder operator into the input end of an operator on the capped surface.** Let `D`
@@ -223,11 +222,10 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_cappedEndGluing
         ((jetOperator 2 (volume.restrict cappedDomain) M').comp
           (ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight).subtypeL).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   simpa only [cappedBandChart_chart, cappedBandChart_bandCoord, endBandCoord_apply] using
     cappedBandChart.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
       coe_cappedFarEndTransfer (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl)
-      (hτ 1 le_rfl) (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le hζ) hM hN
+      (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le hζ) hM hN
       (by simpa only [cappedBandChart_chart] using hMG) hNG hQ₁ hQ₂ B
 
 /-- **The gluing isomorphism of the kernels at the input end of the capped surface.** Let `D` and
@@ -284,12 +282,11 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_cappe
               cappedCylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
               (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) cappedFarEndTransfer R
                 (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   simpa only [cappedBandChart_chart, cappedBandChart_bandCoord, endBandCoord_apply] using
     cappedBandChart.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective (a := 2)
       measurable_cappedCylindricalWeight (cappedBandChart_chart ▸ contDiff_positiveEndChart one 2)
       (fun _ ↦ exists_forall_le_fst_cappedBandChart_chart_notMem) coe_cappedFarEndTransfer
-      (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl) (hτ 1 le_rfl)
+      (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl)
       (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le (by linarith))
       (fun ζ _ ↦ one_le_cappedBandChart_scale_mul_sqrt ζ) hM hN
       (by simpa only [cappedBandChart_chart] using hMG) hNG hQ₁ hQ₂ B C
@@ -336,12 +333,11 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_cappedEndGluing_eq [Co
         ((jetOperator 2 (volume.restrict cappedDomain) M).comp
           (ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight).subtypeL).index +
         ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).index := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   simpa only [cappedBandChart_chart, cappedBandChart_bandCoord, endBandCoord_apply] using
     cappedBandChart.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq (a := 2)
       measurable_cappedCylindricalWeight (cappedBandChart_chart ▸ contDiff_positiveEndChart one 2)
       (fun _ ↦ exists_forall_le_fst_cappedBandChart_chart_notMem) coe_cappedFarEndTransfer
-      (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl) (hτ 1 le_rfl)
+      (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl)
       (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le (by linarith))
       (fun ζ _ ↦ one_le_cappedBandChart_scale_mul_sqrt ζ) hM hN
       (by simpa only [cappedBandChart_chart] using hMG) hNG hD hDN B

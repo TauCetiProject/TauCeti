@@ -40,6 +40,8 @@ root system to which the Cartan-Killing classification applies.
 * `RootPairing.Base.componentDynkinType`: the Dynkin type of an irreducible component.
 * `RootPairing.Base.componentIndexEquiv`: a bijection from the roots of the component to the roots
   of the pinned simply connected root datum of that type.
+* `RootPairing.Base.sigmaComponentIndexEquiv`: these bijections for all components together, as a
+  bijection from the roots of the root datum.
 * `RootPairing.Base.componentSupportEquiv`: a bijection from the simple roots of the component to
   the nodes of the Dynkin diagram of that type.
 
@@ -150,6 +152,41 @@ of the component are those whose index in the pinned root datum is less than the
 theorem componentIndexEquiv_lt_rank_iff (b : P.Base) (C : P.Component) (i : C.supp) :
     (b.componentIndexEquiv C i : ℕ) < (b.componentDynkinType C).rank ↔ (i : ι) ∈ b.support := by
   rw [← b.componentIndexEquiv_mem_support_iff C i, DynkinType.mem_support_simplyConnectedBase]
+
+/-- The roots of a based root datum are the roots of the pinned simply connected root data of its
+irreducible components, by `RootPairing.Base.componentIndexEquiv`. -/
+noncomputable def sigmaComponentIndexEquiv (b : P.Base) :
+    ι ≃ Σ C : P.Component, Fin (b.componentDynkinType C).numRoots :=
+  P.nonorthogonalGraph.verticesEquivSigmaConnectedComponent.trans <|
+    Equiv.sigmaCongrRight fun C ↦ b.componentIndexEquiv C
+
+/-- The bijection sends a root of a component `C` to its index in the root datum of `C`. -/
+@[simp]
+theorem sigmaComponentIndexEquiv_coe (b : P.Base) (C : P.Component) (i : C.supp) :
+    b.sigmaComponentIndexEquiv i = ⟨C, b.componentIndexEquiv C i⟩ := by
+  obtain ⟨i, rfl⟩ := i
+  -- By definition, a vertex is sent to its component and to itself as a vertex of that component.
+  rfl
+
+/-- The inverse of the bijection is on each factor the inverse of
+`RootPairing.Base.componentIndexEquiv`. -/
+@[simp]
+theorem sigmaComponentIndexEquiv_symm_apply (b : P.Base) (C : P.Component)
+    (k : Fin (b.componentDynkinType C).numRoots) :
+    b.sigmaComponentIndexEquiv.symm ⟨C, k⟩ = ((b.componentIndexEquiv C).symm k : ι) := by
+  simp [Equiv.symm_apply_eq]
+
+theorem sigmaComponentIndexEquiv_apply (b : P.Base) (i : ι) :
+    b.sigmaComponentIndexEquiv i =
+      ⟨P.componentOf i, b.componentIndexEquiv (P.componentOf i)
+        ⟨i, SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩⟩ :=
+  b.sigmaComponentIndexEquiv_coe _ ⟨i, _⟩
+
+/-- The bijection sends a root to a root of the factor of its component. -/
+@[simp]
+theorem sigmaComponentIndexEquiv_fst (b : P.Base) (i : ι) :
+    (b.sigmaComponentIndexEquiv i).1 = P.componentOf i :=
+  (rfl)
 
 /-- The simple roots in an irreducible component are the nodes of the diagram of its Dynkin type:
 this is the restriction of `RootPairing.Base.componentIndexEquiv` to the simple roots. The bijection

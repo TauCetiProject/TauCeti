@@ -141,7 +141,7 @@ theorem nonempty_delineation_image_finSuccEquiv_map_of_signInvariant_collinsProj
     simp only [MvPolynomial.finSuccEquiv_map, Polynomial.map_map]
     congr 1
     ext <;> simp
-  refine D.nonempty_of_forall_exists_eq (fun q ↦ ?_) fun p ↦ ?_
+  refine D.nonempty_of_forall_eq_zero_or_exists_eq (fun q ↦ .inr ?_) fun p ↦ ?_
   · obtain ⟨f, hf, hq⟩ := Finset.mem_image.1 q.property
     exact ⟨⟨_, Finset.mem_image_of_mem _ hf⟩, fun x ↦ hq ▸ hspec f x⟩
   · obtain ⟨f, hf, hp⟩ := Finset.mem_image.1 p.property
