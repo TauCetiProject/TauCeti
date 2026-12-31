@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Finite-rank vector bundles: products of fibres and maps between fibres
@@ -28,8 +30,10 @@ finite-dimensional, such as `ℝ` for a complex vector bundle
 A bijective linear map between the fibres `E x → E' x` of two vector bundles forces their model
 fibres to have the same rank (`TauCeti.finrank_eq_of_bijective_fiber`), and if the zero map
 `E x → E' x` is bijective, both model fibres are zero
-(`TauCeti.subsingleton_of_bijective_zero_fiber`). An injective continuous linear map from a normed
-space `W` into a fibre is an isomorphism as soon as some fibre is isomorphic to `W`
+(`TauCeti.subsingleton_of_bijective_zero_fiber`). Over a complete field, a bijective continuous
+linear map between fibres of finite rank is a continuous linear equivalence
+(`TauCeti.exists_continuousLinearEquiv_of_bijective_fiber`). An injective continuous linear map from
+a normed space `W` into a fibre is an isomorphism as soon as some fibre is isomorphic to `W`
 (`TauCeti.isInvertible_of_injective_of_equiv_fiber`). Complementary subspaces of a fibre have ranks
 adding up to that of the model fibre (`TauCeti.finrank_add_finrank_eq_of_isCompl`).
 -/
@@ -136,6 +140,20 @@ theorem subsingleton_of_bijective_zero_fiber (x : B)
     simp⟩
   exact ⟨(VectorBundle.continuousLinearEquivAt R F E x).symm.toEquiv.subsingleton,
     (VectorBundle.continuousLinearEquivAt R F' E' x).symm.toEquiv.subsingleton⟩
+
+/-- **Bijective maps between fibres are isomorphisms.** For vector bundles over a complete field,
+the first of finite rank, a bijective continuous linear map between the fibres `E x → E' x` is the
+underlying map of a continuous linear equivalence. -/
+theorem exists_continuousLinearEquiv_of_bijective_fiber [CompleteSpace R] [FiniteDimensional R F]
+    {x : B} {f : E x →L[R] E' x} (hf : Function.Bijective f) : ∃ e : E x ≃L[R] E' x, ⇑e = f := by
+  have := VectorBundle.isTopologicalAddGroup R F E x
+  have := VectorBundle.continuousSMul R F E x
+  have := VectorBundle.isTopologicalAddGroup R F' E' x
+  have := VectorBundle.continuousSMul R F' E' x
+  have := FiberBundle.t2Space F E x
+  have := FiberBundle.t2Space F' E' x
+  have := VectorBundle.finiteDimensional R F E x
+  exact ⟨(LinearEquiv.ofBijective f.toLinearMap hf).toContinuousLinearEquiv, rfl⟩
 
 end TauCeti
 
