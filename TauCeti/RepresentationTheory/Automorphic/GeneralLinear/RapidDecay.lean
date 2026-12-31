@@ -19,9 +19,10 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Height
 # Cusp forms on `GLₙ` over the adeles of `ℚ` are rapidly decreasing
 
 Write `𝔸_f` for the finite adeles of `ℚ` and `ℤ̂` for the integral ones, and let `Σₙ(u, t)` be a
-Siegel domain in `GLₙ(ℝ)`. This file shows that on the points of `Σₙ(u, t) × GLₙ(ℤ̂)` with real
-component of determinant `±1` a cusp form and all its derivatives decrease faster than every power
-of the height. This holds for every height, every `u` and every `t > 0`. By reduction theory, for
+Siegel domain in `GLₙ(ℝ)`. Let `H` be a height on `GLₙ(ℝ) × GLₙ(𝔸_f)` and let `f` be a cusp form,
+with moderate growth measured by `H`. This file shows that on the points of `Σₙ(u, t) × GLₙ(ℤ̂)`
+with real component of determinant `±1`, for every `u` and every `t > 0`, the function `f` and all
+its derivatives decrease faster than every power of `H`. By reduction theory, for
 `u ≥ 1 / 2` and `t ≤ 1 / √2` every point of `GLₙ(ℝ) × GLₙ(𝔸_f)` is a translate, by a matrix in
 `GLₙ(ℚ)`, of a point of `Σₙ(u, t) × GLₙ(ℤ̂)`; multiplying the real component by a positive scalar
 then makes its determinant `±1`.
@@ -171,12 +172,13 @@ theorem exists_forall_isContractedAt_unipotentRadical [Nontrivial (Fin n)]
         (by simp [mul_assoc])⟩
 
 /-- **Cusp forms on `GLₙ` are rapidly decreasing on Siegel domains**, together with all their
-derivatives. Let `f` be a cusp form for `GLₙ(ℚ)` on `GLₙ(ℝ) × GLₙ(𝔸_f)`: an
-automorphic form, for the maximal compact subgroup of a Cartan datum `C` of `GLₙ(ℝ)`, whose constant
-terms along the standard maximal parabolic subgroups vanish. Then on the points of
-`Σₙ(u, t) × GLₙ(ℤ̂)` with real component of determinant `±1`, every derivative of `f` is `O(H ^ b)`
-for every real number `b` and every height `H`. For `n ≤ 1` there are no proper parabolic
-subgroups, and the statement holds because the set in question is compact.
+derivatives. Let `H` be a height on `GLₙ(ℝ) × GLₙ(𝔸_f)` and let `f` be a cusp form for `GLₙ(ℚ)`: an
+automorphic form, for the maximal compact subgroup of a Cartan datum `C` of `GLₙ(ℝ)` and with
+moderate growth measured by `H`, whose constant terms along the standard maximal parabolic subgroups
+vanish. Then on the points of `Σₙ(u, t) × GLₙ(ℤ̂)` with real component of determinant `±1`, every
+derivative of `f` is `O(H ^ b)`, for the same height `H` and every real number `b`. For `n ≤ 1`
+there are no proper parabolic subgroups, and the statement holds because the set in question is
+compact.
 
 For `u ≥ 1 / 2` and `t ≤ 1 / √2`, the translates of `Σₙ(u, t) × GLₙ(ℤ̂)` by `GLₙ(ℚ)` cover
 `GLₙ(ℝ) × GLₙ(𝔸_f)`; see `TauCeti.RealSiegel.range_map_mul_adelicDomain_standardDomain`. -/

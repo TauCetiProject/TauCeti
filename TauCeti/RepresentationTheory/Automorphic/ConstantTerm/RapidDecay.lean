@@ -299,7 +299,10 @@ theorem isBigO_representation_pow_mul_rpow_of_isContractedAt (hJ : f.val.val ∈
   have key := h (N i) ⟨_, representation_mem_leftInvariant f.property u⟩
     (representation_mem_level hJ u) ?_ (r x) x (by simpa using hx) hi
     (M * (C₁ * max c 0) * H x ^ a) (by positivity) (fun v hv y hy ↦ ?_) 1 rfl
-  · simpa [abs_of_nonneg hHx, Prod.mk_one_one, mul_assoc, mul_comm, mul_left_comm] using key
+  · rw [Prod.mk_one_one, mul_one] at key
+    refine key.trans_eq ?_
+    rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_of_nonneg hHx]
+    ring
   · rw [← representation_constantTerm, (mem_cuspidalFunctions_iff.mp hf) i, map_zero]
   · refine (hA v _).trans ?_
     have hy' : H (y, 1) ^ k ≤ max c 0 :=
