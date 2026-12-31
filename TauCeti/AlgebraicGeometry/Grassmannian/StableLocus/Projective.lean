@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Basic
+public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.VaryingRank
 public import TauCeti.AlgebraicGeometry.Grassmannian.Projective
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Coproduct
 
 /-!
@@ -46,5 +45,17 @@ theorem isProjectiveOver_sigma_schemeStableLocus {ι : Type v} [Finite ι]
     (r : ι → ℕ) (t : Module.End R M) [∀ i, Module.Finite R (⋀[R]^(r i) M)] :
     (∐ fun i ↦ (schemeStableLocus (r i) t).subscheme).IsProjectiveOver R := by
   infer_instance
+
+/-- A projective coproduct of stable Grassmannians is projective through the structure map
+assembled from its summands. -/
+theorem isProjectiveOver_overMk_schemeStableLocusCoproduct (d : ℕ) (t : Module.End R M)
+    [(schemeStableLocusCoproduct d t).IsProjectiveOver R] :
+    (Over.mk (schemeStableLocusCoproductToSpec d t)).left.IsProjectiveOver R := by
+  let i : (Over.mk (schemeStableLocusCoproductToSpec d t)).left ⟶
+      schemeStableLocusCoproduct d t := 𝟙 _
+  have : i.IsOver (Spec (.of R)) :=
+    ⟨(Category.id_comp _).trans (over_schemeStableLocusCoproduct d t)⟩
+  have : IsClosedImmersion i := inferInstanceAs (IsClosedImmersion (𝟙 _))
+  exact .of_isClosedImmersion R i
 
 end Module.Grassmannian
