@@ -74,7 +74,8 @@ element of `F`.
 * `TauCeti.CHTGroup.inl_mul_j_sq`: `((S, m) j)² = (m S (S⁻¹)ᵀ, m²)`.
 * `TauCeti.CHTGroup.inl_mul_j_sq_eq_one_and_multiplier_eq_neg_one_iff`: `(S, m) j` squares to
   `1` and has multiplier `-1` exactly when `m = 1` and `S = Sᵀ`.
-* `TauCeti.CHTGroup.inl_one_mul_inl_mul_j_mul_inv`: conjugation by `(1, a)`.
+* `TauCeti.CHTGroup.inl_mul_inl_mul_j_mul_inv`: conjugation by `(g, a)` sends `(B, b) j` to
+  `(a⁻¹ g B gᵀ, b) j`; `TauCeti.CHTGroup.inl_one_mul_inl_mul_j_mul_inv` is the case `g = 1`.
 * `TauCeti.CHTGroup.map_id`, `TauCeti.CHTGroup.map_comp`, `TauCeti.CHTGroup.multiplier_map`
   and `TauCeti.CHTGroup.adjoint_map`: functoriality in the coefficient ring.
 * `TauCeti.CHTGroup.mem_ker_map_iff`: the kernel of `𝒢_n(R) → 𝒢_n(S)` consists of the elements
@@ -240,19 +241,28 @@ theorem commute_inl_one_inl (a : Rˣ) (x : GL n R × Rˣ) :
   · simp
   · exact mul_comm _ _
 
+/-- Conjugation of an element `(B, b) j` off the identity component by `(g, a)` gives
+`(a⁻¹ g B gᵀ, b) j`; here `gᵀ` is written `inverseTranspose g⁻¹`
+(`Matrix.GeneralLinearGroup.coe_inverseTranspose`). So `GL_n(R)` acts on the `GL_n`-components of
+such elements by congruence of matrices, and the `GL_1` factor by scaling. -/
+theorem inl_mul_inl_mul_j_mul_inv (g : GL n R) (a : Rˣ) (B : GL n R) (b : Rˣ) :
+    inl (g, a) * (inl (B, b) * j n R) * (inl (g, a))⁻¹ =
+      inl (a⁻¹ • (g * B * inverseTranspose g⁻¹), b) * j n R := by
+  rw [← map_inv, mul_assoc, mul_assoc, j_mul_inl, ← mul_assoc,
+    ← mul_assoc, ← map_mul, ← map_mul]
+  congr 2
+  ext : 1
+  · apply Units.ext
+    simp [Units.val_smul, Matrix.mul_assoc]
+  · simp
+
 /-- Conjugation by the element `(1, a)` of the `GL_1` factor sends `(B, b) j` to `(a⁻¹ B, b) j`.
 Over a ring in which `a` is not a square, for instance `a = 1 + ε` over `𝔽₂[ε]/(ε²)`, this
 conjugation is not induced by a scalar matrix `(c · 1, 1)`, which sends `(B, b) j` to
 `(c² B, b) j`. -/
 theorem inl_one_mul_inl_mul_j_mul_inv (a : Rˣ) (B : GL n R) (b : Rˣ) :
     inl (1, a) * (inl (B, b) * j n R) * (inl (1, a))⁻¹ = inl (a⁻¹ • B, b) * j n R := by
-  rw [← map_inv, mul_assoc, mul_assoc, j_mul_inl, ← mul_assoc,
-    ← mul_assoc, ← map_mul, ← map_mul]
-  congr 2
-  ext : 1
-  · apply Units.ext
-    simp [Units.val_smul]
-  · simp
+  simp [inl_mul_inl_mul_j_mul_inv]
 
 /-- The square of an element off the identity component: `((S, m) j)² = (m S (S⁻¹)ᵀ, m²)`. -/
 theorem inl_mul_j_sq (S : GL n R) (m : Rˣ) :

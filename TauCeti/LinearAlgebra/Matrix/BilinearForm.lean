@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.Determinant
@@ -93,8 +94,11 @@ coordinates `A ⊗[R] (n → R) ≃ (n → A)`.
   `∑ₖ Wᵢₖ eₖ`.
 * `Matrix.isAlt_toBilin'_iff`: alternation is skew-symmetry and a zero diagonal over any
   commutative ring.
+* `Matrix.isAlt_toBilin'_units_smul_iff`: scaling by a unit preserves alternation.
 * `Matrix.isAlt_toBilin'_one_iff`: for `R` nontrivial, the standard form on `n → R` is alternating
   exactly when `n` is empty.
+* `Matrix.equivalent_toBilin'_iff_exists_mul_mul_transpose_eq`: the forms of two matrices are
+  isometric exactly when the matrices are congruent by an invertible matrix.
 * `Matrix.toBilin_apply_basis`, `Matrix.toBilin_one_apply`, `Matrix.nondegenerate_toBilin_one`,
   `Matrix.toBilin_one_apply_self_nonneg`: evaluation on basis vectors, coordinate dot-product
   formula, nondegeneracy, and diagonal nonnegativity for the identity-matrix form in a finite basis.
@@ -300,6 +304,14 @@ theorem isAlt_toBilin'_transpose_mul_mul {J : Type*} [DecidableEq J] [Fintype J]
   intro x
   rw [LinearMap.BilinForm.comp_apply, hΛ.self_eq_zero]
 
+/-- Scaling a matrix by a unit does not change whether its bilinear form is alternating. -/
+theorem isAlt_toBilin'_units_smul_iff (u : Rˣ) (Λ : Matrix I I R) :
+    (u • Λ).toBilin'.IsAlt ↔ Λ.toBilin'.IsAlt := by
+  have key (v : Rˣ) (N : Matrix I I R) (h : N.toBilin'.IsAlt) : (v • N).toBilin'.IsAlt := fun x ↦ by
+    rw [Units.smul_def, map_smul, LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul,
+      h.self_eq_zero, mul_zero]
+  exact ⟨fun h ↦ by simpa using key u⁻¹ _ h, key u Λ⟩
+
 /-- Every diagonal entry of an alternating matrix form is zero, over any commutative semiring. -/
 theorem apply_self_eq_zero_of_isAlt_toBilin' {Λ : Matrix I I R}
     (hΛ : Λ.toBilin'.IsAlt) (i : I) : Λ i i = 0 := by
@@ -351,6 +363,53 @@ theorem isAlt_toBilin'_iff (Λ : Matrix I I R) :
     simp [hd]
 
 end BilinearAlternationRing
+
+section Congruence
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
+/-- **Isometric matrix forms are congruent matrices.** The forms `xᵀ A y` and `xᵀ A' y` on `n → R`
+are isometric exactly when `g A gᵀ = A'` for an invertible matrix `g`. An isometry with matrix `P`
+gives `A = Pᵀ A' P`, so `g = (P⁻¹)ᵀ`; conversely `g` gives the isometry with matrix `(g⁻¹)ᵀ`. -/
+theorem equivalent_toBilin'_iff_exists_mul_mul_transpose_eq {A A' : Matrix n n R} :
+    (toBilin' A).Equivalent (toBilin' A') ↔
+      ∃ g : GL n R, (g : Matrix n n R) * A * (g : Matrix n n R)ᵀ = A' := by
+  constructor
+  · rintro ⟨e⟩
+    set P := LinearMap.toMatrix' (e.toLinearEquiv : (n → R) →ₗ[R] n → R)
+    set Q := LinearMap.toMatrix' (e.toLinearEquiv.symm : (n → R) →ₗ[R] n → R)
+    have hPQ : P * Q = 1 := by
+      rw [← LinearMap.toMatrix'_comp]
+      simp
+    have hQP : Q * P = 1 := by
+      rw [← LinearMap.toMatrix'_comp]
+      simp
+    have hA : A = Pᵀ * A' * P := by
+      apply toBilin'.injective
+      rw [← toBilin'_comp, LinearMap.mulVecLin_toMatrix']
+      ext x y
+      simp
+    refine ⟨⟨Qᵀ, Pᵀ, by rw [← transpose_mul, hPQ, transpose_one],
+      by rw [← transpose_mul, hQP, transpose_one]⟩, ?_⟩
+    rw [Units.val_mk, transpose_transpose, hA, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+      ← transpose_mul, hPQ, transpose_one, Matrix.one_mul, Matrix.mul_assoc, hPQ, Matrix.mul_one]
+  · rintro ⟨g, hg⟩
+    have hE : ((g : Matrix n n R)ᵀ * ((g⁻¹ : GL n R) : Matrix n n R)ᵀ) = 1 := by
+      rw [← transpose_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, transpose_one]
+    have hE' : (((g⁻¹ : GL n R) : Matrix n n R)ᵀ * (g : Matrix n n R)ᵀ) = 1 := by
+      rw [← transpose_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, transpose_one]
+    have hcomp : (toBilin' A').comp ((g⁻¹ : GL n R) : Matrix n n R)ᵀ.mulVecLin
+        ((g⁻¹ : GL n R) : Matrix n n R)ᵀ.mulVecLin = toBilin' A := by
+      rw [toBilin'_comp, transpose_transpose, ← hg, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+        ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul, Matrix.mul_assoc,
+        ← transpose_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, transpose_one,
+        Matrix.mul_one]
+    refine ⟨⟨LinearEquiv.ofLinearMap ((g⁻¹ : GL n R) : Matrix n n R)ᵀ.mulVecLin
+      (g : Matrix n n R)ᵀ.mulVecLin (by rw [← mulVecLin_mul, hE', mulVecLin_one])
+      (by rw [← mulVecLin_mul, hE, mulVecLin_one]), fun x y ↦ ?_⟩⟩
+    simpa using LinearMap.congr_fun₂ hcomp x y
+
+end Congruence
 
 end Matrix
 
