@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass.Standard
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.EulerPoincare
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Degree
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.LocalField
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ClosedOrbit
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
@@ -48,6 +48,9 @@ The conjugacy class of `γ` is closed, so its orbital measure is finite on compa
 * `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos`,
   `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top`: the volume of the
   stabilizer of an oriented edge modulo the powers of a scalar uniformizer is positive and finite.
+* `TauCeti.integral_orbitalMeasure_count_eulerPoincareFunction_of_irreducible`: the orbital integral
+  of the Euler–Poincaré function at an elliptic element, over the quotient by the powers of a scalar
+  uniformizer.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_of_irreducible`: the orbital integral of
   the Euler–Poincaré function at an elliptic element.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_pos_of_irreducible`: it is positive.
@@ -196,9 +199,12 @@ theorem finite_image_glToGraphIso_centralizer (hγ : Irreducible γ.val.charpoly
 variable [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)] (μ : Measure (GL (Fin 2) F))
   [μ.IsHaarMeasure] {v w : LatticeClass 𝒪[F] F (Fin 2 → F)}
 
-/-- The orbital integral of the Euler–Poincaré function at an elliptic element, over the quotient by
-the powers of a scalar matrix instead of the full centralizer. -/
-private theorem integral_orbitalMeasure_count_eulerPoincareFunction_of_irreducible
+/-- **The elliptic orbital integral modulo the powers of a scalar uniformizer.** Let `γ` be an
+element of `GL₂(F)` with irreducible characteristic polynomial, let `v` and `w` be adjacent lattice
+classes, and let `Γ` be the group of powers of a scalar uniformizer. The orbital integral of the
+Euler–Poincaré function at `γ` over `Γ \ GL₂(F)`, instead of the quotient by the centralizer of `γ`,
+is the volume of `Γ \ S`, where `S` is the stabilizer of the oriented edge `(v, w)`. -/
+theorem integral_orbitalMeasure_count_eulerPoincareFunction_of_irreducible
     (hγ : Irreducible γ.val.charpoly) {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
     (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) :
     ∫ g, eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g

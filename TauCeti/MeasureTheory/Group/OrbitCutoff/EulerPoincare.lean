@@ -31,14 +31,15 @@ invariant under `H`, and the measure `ν` on `H` is invariant under inversion an
 on `G`, so that integrals over `H \ G` are defined.
 
 Suppose that `G` is transitive on the oriented edges of `X`. The orbital integral of `ζ` at `γ`
-counts, with the volumes of their orbits, the vertices and the edges which `γ` stabilizes, vertices
-positively and edges negatively, so up to a volume factor it is an Euler characteristic of the fixed
-points of `γ`. The count is organized by a relation `P`, with `P a b` read as "`b` is the
-parent of `a`", for which every edge joins a vertex to its parent. Suppose that `P` is invariant
-under `γ` and `H`, and that the stabilizer of `v` has finite orbital measure. If every vertex has
-exactly one parent, the edges and vertices stabilized by `γ` match, and the orbital integral
-vanishes. If the vertices in a set `O` have no parent and all others exactly one, the fixed vertices
-in `O` remain.
+counts, with the volumes of their orbits, the vertices and the edges which `γ` stabilizes. Fixed
+vertices count positively, edges with both ends fixed negatively, and inverted edges positively,
+since the midpoint of an inverted edge is an isolated fixed point. So up to a volume factor the
+orbital integral is an Euler characteristic of the fixed points of `γ`. The count is organized by a
+relation `P`, with `P a b` read as "`b` is the parent of `a`", for which every edge joins a vertex
+to its parent. Suppose that `P` is invariant under `γ` and `H`, and that the stabilizer of `v` has
+finite orbital measure. If every vertex has exactly one parent, the edges and vertices stabilized by
+`γ` match, and the orbital integral vanishes. If the vertices in a set `O` have no parent and all
+others exactly one, the fixed vertices in `O` remain.
 
 When `X` is a tree and `γ` preserves a nonempty finite set of vertices, it fixes a vertex, which
 serves as the root, or it inverts exactly one edge. In both cases the orbital integral, for a

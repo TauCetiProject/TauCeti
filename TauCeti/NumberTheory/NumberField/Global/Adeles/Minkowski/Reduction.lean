@@ -210,6 +210,7 @@ theorem isCompact_setOf_mem_and_le_ideleNorm_det {M : Set (Matrix ι ι 𝔸[K])
   have hdet := isCompact_setOf_mem_and_le_ideleNorm (hM.image (f := Matrix.det) (by fun_prop)) hc
   convert isCompact_setOf_val_mem_and_det_mem hM hdet using 1
   ext A
+  simp only [mem_ofPred_eq, val_det_apply]
   exact and_congr_right fun hA ↦ (and_iff_right (mem_image_of_mem _ hA)).symm
 
 /-- The dyadic diagonal matrix `D(x) = diag(2_∞ ^ x i)` has determinant of idele norm

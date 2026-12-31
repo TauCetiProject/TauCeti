@@ -63,7 +63,8 @@ theorem normalizedValuation_det_eq_one_of_mem_integralGL {k : GL n F}
     (hk : k ∈ integralGL 𝒪[F] F n) :
     normalizedValuation F (GeneralLinearGroup.det k) = 1 := by
   obtain ⟨k, rfl⟩ := hk
-  rw [normalizedValuation_eq_one_iff, GeneralLinearGroup.map_det]
+  rw [normalizedValuation_eq_one_iff, GeneralLinearGroup.map_det, Units.coe_map,
+    MonoidHom.coe_ofClass]
   exact (Valuation.integer.integers (valuation F)).valuation_unit _
 
 variable {F n} in
