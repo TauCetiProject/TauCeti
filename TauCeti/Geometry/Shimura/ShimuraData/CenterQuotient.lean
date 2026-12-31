@@ -201,6 +201,7 @@ theorem toAdjoint_comp_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap
 
 /-- The coordinate morphism of the induced morphism of adjoint data, as a morphism of center
 quotients, commutes with the inclusions of center-coinvariant functions. -/
+@[reassoc]
 theorem adjointMap_comap_comp_centerQuotientι (f : D ⟶ E)
     (hf : Function.Injective f.comap.hom) :
     ((adjointMap f hf).comap : E.G.obj.centerQuotient.obj ⟶ D.G.obj.centerQuotient.obj) ≫

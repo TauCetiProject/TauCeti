@@ -46,7 +46,7 @@ derived group attached to one of its members is
 * `TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_isIso_adjointMap`: preabelian type passes along
   a morphism of data inducing an isomorphism of adjoint data, for instance one which is surjective
   on groups with central kernel
-  (`TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_hom_of_isCentral`). Hence it is
+  (`TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_injective_comap_of_isCentral`). Hence it is
   invariant under isomorphisms
   (`TauCeti.Shimura.PureDatum.isOfPreabelianType_iff_of_isIso`) and passes to the adjoint datum
   (`TauCeti.Shimura.PureDatum.IsOfPreabelianType.adjoint`).
@@ -218,14 +218,14 @@ theorem IsOfPreabelianType.of_isIso_adjointMap (hD : D.IsOfPreabelianType) (f : 
 /-- **Preabelian type passes to central quotients.** A morphism of pure Shimura data whose group
 homomorphism is surjective with central kernel, for instance a central isogeny, carries data of
 preabelian type to data of preabelian type. -/
-theorem IsOfPreabelianType.of_hom_of_isCentral (hD : D.IsOfPreabelianType) (f : D ⟶ E)
-    (hf : Function.Injective f.comap.hom)
+theorem IsOfPreabelianType.of_injective_comap_of_isCentral (hD : D.IsOfPreabelianType)
+    (f : D ⟶ E) (hf : Function.Injective f.comap.hom)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f.comap).IsCentral) : E.IsOfPreabelianType :=
   hD.of_isIso_adjointMap f hf (isIso_adjointMap f hf hker)
 
 /-- **The adjoint datum of a datum of preabelian type is of preabelian type.** -/
 theorem IsOfPreabelianType.adjoint (hD : D.IsOfPreabelianType) : D.adjoint.IsOfPreabelianType :=
-  hD.of_hom_of_isCentral D.toAdjoint
+  hD.of_injective_comap_of_isCentral D.toAdjoint
     (by rw [toAdjoint_comap]; exact D.G.obj.faithfullyFlat_centerQuotientι.injective)
     (by rw [toAdjoint_comap]; exact D.G.obj.isCentral_kernelHopfIdeal_centerQuotientι)
 
@@ -236,7 +236,7 @@ theorem isOfPreabelianType_iff_of_isIso (f : D ⟶ E) [IsIso f] :
       E.IsOfPreabelianType := by
     have := (isIso_iff_isIso_comap f).mp inferInstance
     have hc := CommHopfAlgCat.isCentralIsogeny_of_isIso f.comap
-    exact hD.of_hom_of_isCentral f hc.injective hc.isCentral_kernelHopfIdeal
+    exact hD.of_injective_comap_of_isCentral f hc.injective hc.isCentral_kernelHopfIdeal
   exact ⟨key f, key (inv f)⟩
 
 end PureDatum
