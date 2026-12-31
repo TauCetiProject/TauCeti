@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DualizingComplex
 
-import TauCeti.Algebra.Module.Injective.DivisionRing
+import TauCeti.Algebra.Module.Injective.Semisimple
 
 /-!
 # Tests for dualizing complexes
