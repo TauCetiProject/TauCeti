@@ -227,10 +227,10 @@ theorem parabolicDescent_parabolicDescent_apply {ψ : M' →* M} {N' : Subgroup 
     (ψ m)
   simp only [parabolicDescent_apply, one_apply, one_mul, map_mul] at hfin
   simp only [parabolicDescent_apply, map_mul, hδN _ (SetLike.coe_mem _), mul_one, hδδ]
-  rw [← mul_finsum' _ _ hfin, mul_left_comm, mul_assoc]
-  simp only [mul_assoc]
-  simp only [MonoidHom.coe_comp, Function.comp_apply, coe_subtype] at key ⊢
-  exact congrArg _ (congrArg _ key)
+  simp only [MonoidHom.coe_comp, Function.comp_apply, coe_subtype, ← mul_assoc] at key ⊢
+  -- Both sides are the sum in `key` multiplied by the values of the two weights.
+  rw [← mul_finsum' _ _ hfin, key]
+  ring
 
 end
 

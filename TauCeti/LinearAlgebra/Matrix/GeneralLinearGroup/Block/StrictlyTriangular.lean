@@ -138,10 +138,8 @@ trivial, so the determinant of the adjoint action is trivial. -/
 theorem blockRadicalAdDet_const (c : α) : blockRadicalAdDet R (fun _ : m ↦ c) = 1 := by
   ext1 p
   rw [blockRadicalAdDet_eq_prod, one_apply]
-  refine Finset.prod_eq_one fun x hx ↦ ?_
-  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_image] at hx
-  obtain ⟨⟨⟨_, _, h₁⟩, _, _, h₂⟩, hlt⟩ := hx
-  exact absurd (h₁.symm.trans h₂) hlt.ne
+  -- No pair of labels `x` in the image of a constant map satisfies `x.1 < x.2`.
+  exact Finset.prod_eq_one fun x hx ↦ by grind
 
 /-- The determinant of the adjoint action is trivial on the unipotent radical. -/
 theorem blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup (p : blockTriangularGroup R b)

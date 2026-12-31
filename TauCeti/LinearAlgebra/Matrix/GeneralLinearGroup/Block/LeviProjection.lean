@@ -184,9 +184,12 @@ theorem coe_blockTriangularGroup_eq_mul :
     mul_mem (leviSubgroup_le_blockTriangularGroup hg)
       (unitriangularSubgroup_le_blockTriangularGroup b hu))
   let l := leviProjection b R ⟨p, hp⟩
-  let i := Subgroup.inclusion (leviSubgroup_le_blockTriangularGroup (R := R) (τ := b))
-  exact Set.mem_mul.2 ⟨l, l.property, l⁻¹ * p,
-    (leviProjection_eq_one_iff ((i l)⁻¹ * ⟨p, hp⟩)).1 (by simp [i, l]), mul_inv_cancel_left _ _⟩
+  let q := (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup l)⁻¹ * ⟨p, hp⟩
+  have hq : (q : GL m R) = (l : GL m R)⁻¹ * p := by
+    rw [Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_inclusion]
+  have hl : (l : GL m R)⁻¹ * p ∈ unitriangularSubgroup b R :=
+    hq ▸ (leviProjection_eq_one_iff q).1 (by simp [q, l])
+  exact Set.mem_mul.2 ⟨l, l.property, _, hl, mul_inv_cancel_left _ _⟩
 
 /-- For a ranking `b'` finer than `b`, the unipotent radical `N'` of the parabolic subgroup of `b'`
 is `(N' ∩ M) N`, for the Levi subgroup `M` and the unipotent radical `N` of the parabolic subgroup
