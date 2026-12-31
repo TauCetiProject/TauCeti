@@ -114,6 +114,8 @@ real exponent on a set, stated with `dist` and a real constant, is continuous on
   small enough bound has an arbitrarily small `α`-Hölder constant.
 * `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`: a function locally Lipschitz on `s` is
   Hölder of any exponent at most one on each compact subset of `s`.
+* `TotallyBounded.exists_holderOnWith_of_dist_lt`: a function satisfying a `β`-Hölder bound
+  between nearby points of a totally bounded set is `γ`-Hölder on the set for every `γ ≤ β`.
 * `HolderOnWith.of_dist_lt_of_dist_le`: a function satisfying a Hölder bound with constant `K`
   between points at distance less than `δ`, with values within distance `D` of each other, is
   Hölder with constant `K + D δ^(-r)`.
@@ -543,6 +545,29 @@ theorem LocallyLipschitzOn.exists_holderOnWith_of_isCompact {X Y : Type*}
     (fun x hx y hy _ ↦ by simpa using hL.dist_le_mul x hx y hy)
     (fun x hx y hy ↦ (hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)).trans
       (Real.le_coe_toNNReal D)) hα one_pos⟩
+
+/-- A function satisfying a `β`-Hölder bound between points of a totally bounded set `s` at
+distance less than `δ > 0` is `γ`-Hölder on all of `s` for every `γ ≤ β`: finitely many balls of
+radius `δ` cover `s`, so the values of the function on `s` are bounded. -/
+theorem TotallyBounded.exists_holderOnWith_of_dist_lt {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K δ β γ : ℝ≥0} {f : X → Y} {s : Set X} (hs : TotallyBounded s)
+    (hf : ∀ x ∈ s, ∀ y ∈ s, dist x y < δ → dist (f x) (f y) ≤ K * dist x y ^ (β : ℝ))
+    (hγβ : γ ≤ β) (hδ : 0 < δ) :
+    ∃ C, HolderOnWith C γ f s := by
+  obtain ⟨t, hts, ht, hst⟩ := totallyBounded_iff_subset.1 hs _ (Metric.dist_mem_uniformity hδ)
+  -- Each value of `f` on `s` is within `K δ^β` of a value at one of the finitely many centres.
+  have hb : Bornology.IsBounded (f '' s) := by
+    refine ((Bornology.isBounded_biUnion ht).2 fun y _ ↦
+      Metric.isBounded_closedBall (x := f y) (r := K * (δ : ℝ) ^ (β : ℝ))).subset ?_
+    rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hst hx)
+    refine mem_iUnion₂.2 ⟨y, hy, Metric.mem_closedBall.2 ((hf x hx y (hts hy) hxy).trans ?_)⟩
+    gcongr
+    exact le_of_lt hxy
+  obtain ⟨D, hD⟩ := Metric.isBounded_iff.1 hb
+  exact ⟨_, HolderOnWith.of_le_of_dist_le (D := D.toNNReal) hf
+    (fun x hx y hy ↦ (hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)).trans
+      (Real.le_coe_toNNReal D)) hγβ hδ⟩
 
 /-- If `g` is `r`-Hölder with constant `C` on `t` and rescaling by `a` maps `s` into `t`, then
 `z ↦ g (a • z)` is `r`-Hölder on `s` with constant `C ‖a‖ ^ r`. -/
