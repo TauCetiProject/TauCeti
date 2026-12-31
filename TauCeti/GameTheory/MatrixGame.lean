@@ -23,10 +23,29 @@ columns, and the expected payoff `Matrix.payoff M x y = x ⬝ᵥ (M *ᵥ y)` is 
 player to the row player. Mixed strategies are the points of the probability simplex
 `TauCeti.simplex`.
 
-The payoff is bilinear (`Matrix.payoff_eq_toLinearMap₂'`) and the simplices are nonempty, convex
-and compact, so Sion's theorem `Sion.exists_isSaddlePointOn` gives von Neumann's minimax theorem.
+The payoff is bilinear (`Matrix.payoff_eq_toLinearMap₂'`), so Sion's theorem
+`Sion.exists_isSaddlePointOn` gives a saddle point on the product of any two nonempty compact convex
+sets of strategies. For the simplices this is von Neumann's minimax theorem. Other sets of
+strategies occur too: in sequential games they are the sequence-form polytopes.
 
 ## Main results
+
+For general sets `X` and `Y` of strategies:
+
+* `Matrix.exists_isSaddlePointOn_payoff`, `Matrix.exists_payoff_le_and_le_payoff`: a saddle point
+  of `Matrix.payoff M` on nonempty compact convex sets, for the row player minimizing and
+  maximizing the payoff respectively.
+* `Matrix.iSup_iInf_payoff_eq_iInf_iSup_of_isCompact`: the minimax equality on compact convex sets.
+* `Matrix.bddBelow_range_payoff_of_isBounded`, `Matrix.bddAbove_range_payoff_of_isBounded`: the
+  payoffs against a fixed strategy are bounded when the other player chooses from a bounded set.
+* `Matrix.iSup_iInf_payoff_eq_payoff_of_isBounded`,
+  `Matrix.iInf_iSup_payoff_eq_payoff_of_isBounded`: the maximin value for bounded `Y`, and the
+  minimax value for bounded `X`, is the payoff of every pair of strategies that are best responses
+  to each other.
+* `Matrix.abs_payoff_sub_iSup_iInf_le_of_isBounded`: for bounded `Y`, the payoff of a pair with
+  duality gap at most `ε` is within `ε` of the maximin value.
+
+For mixed strategies:
 
 * `Matrix.exists_saddle_point`: a saddle point of `Matrix.payoff M` on the product of the two
   simplices, in the orientation of `IsSaddlePointOn`, where the row strategy minimizes.
@@ -183,23 +202,123 @@ theorem continuous_payoff (M : Matrix ι κ ℝ) :
   simp only [payoff_def]
   fun_prop
 
-/-! ### Saddle points and the value -/
+/-! ### Saddle points and the value on sets of strategies -/
+
+section StrategySets
+
+variable {X : Set (ι → ℝ)} {Y : Set (κ → ℝ)}
+
+/-- The payoff has a saddle point on the product of two nonempty compact convex sets of
+strategies, in the orientation of `IsSaddlePointOn`: there are `a ∈ X` and `b ∈ Y` with
+`payoff M a y ≤ payoff M x b` for all `x ∈ X` and `y ∈ Y`. -/
+theorem exists_isSaddlePointOn_payoff (M : Matrix ι κ ℝ) (hXne : X.Nonempty) (hXcv : Convex ℝ X)
+    (hXc : IsCompact X) (hYne : Y.Nonempty) (hYcv : Convex ℝ Y) (hYc : IsCompact Y) :
+    ∃ a ∈ X, ∃ b ∈ Y, IsSaddlePointOn X Y M.payoff a b := by
+  have hx (y : κ → ℝ) : Continuous fun x ↦ M.payoff x y := by fun_prop
+  have hy (x : ι → ℝ) : Continuous fun y ↦ M.payoff x y := by fun_prop
+  refine Sion.exists_isSaddlePointOn hXne hXcv hXc
+    (fun y _ ↦ (hx y).lowerSemicontinuous.lowerSemicontinuousOn _) (fun y _ ↦ ?_)
+    hYcv hYne hYc
+    (fun x _ ↦ (hy x).upperSemicontinuous.upperSemicontinuousOn _) (fun x _ ↦ ?_)
+  · refine ConvexOn.quasiconvexOn ⟨hXcv, fun x _ x' _ s t _ _ _ ↦ ?_⟩
+    simp only [payoff_add_left, payoff_smul_left, smul_eq_mul, le_refl]
+  · refine ConcaveOn.quasiconcaveOn ⟨hYcv, fun y _ y' _ s t _ _ _ ↦ ?_⟩
+    simp only [payoff_add_right, payoff_smul_right, smul_eq_mul, le_refl]
+
+/-- If the row player chooses from `X` and maximizes the payoff, and the column player chooses from
+`Y` and minimizes it, for nonempty compact convex sets `X` and `Y`, there are `a ∈ X` and `b ∈ Y`
+that are best responses to each other. -/
+theorem exists_payoff_le_and_le_payoff (M : Matrix ι κ ℝ) (hXne : X.Nonempty) (hXcv : Convex ℝ X)
+    (hXc : IsCompact X) (hYne : Y.Nonempty) (hYcv : Convex ℝ Y) (hYc : IsCompact Y) :
+    ∃ a ∈ X, ∃ b ∈ Y, (∀ x ∈ X, M.payoff x b ≤ M.payoff a b) ∧
+      ∀ y ∈ Y, M.payoff a b ≤ M.payoff a y := by
+  obtain ⟨a, ha, b, hb, h⟩ := (-M).exists_isSaddlePointOn_payoff hXne hXcv hXc hYne hYcv hYc
+  have h' (x) (hx : x ∈ X) (y) (hy : y ∈ Y) : M.payoff x b ≤ M.payoff a y := by
+    simpa using h x hx y hy
+  exact ⟨a, ha, b, hb, fun x hx ↦ h' x hx b hb, fun y hy ↦ h' a ha y hy⟩
+
+/-- If the column player chooses from a bounded set `Y`, the payoffs against a fixed row strategy
+`x` are bounded below. -/
+theorem bddBelow_range_payoff_of_isBounded (M : Matrix ι κ ℝ)
+    (hY : Bornology.IsBounded Y) (x : ι → ℝ) : BddBelow (range fun y : Y ↦ M.payoff x y) := by
+  have h := (hY.isCompact_closure.image (by fun_prop : Continuous (M.payoff x))).bddBelow
+  have := h.mono (image_mono subset_closure)
+  rwa [image_eq_range] at this
+
+/-- If the row player chooses from a bounded set `X`, the payoffs against a fixed column strategy
+`y` are bounded above. -/
+theorem bddAbove_range_payoff_of_isBounded (M : Matrix ι κ ℝ)
+    (hX : Bornology.IsBounded X) (y : κ → ℝ) : BddAbove (range fun x : X ↦ M.payoff x y) := by
+  have h := (hX.isCompact_closure.image (by fun_prop : Continuous (M.payoff · y))).bddAbove
+  have := h.mono (image_mono subset_closure)
+  rwa [image_eq_range] at this
+
+/-- For a bounded set `Y`, the maximin value `⨆ x : X, ⨅ y : Y, payoff M x y` is the payoff of
+every pair of strategies `a ∈ X` and `b ∈ Y` that are best responses to each other. -/
+theorem iSup_iInf_payoff_eq_payoff_of_isBounded (M : Matrix ι κ ℝ) (hY : Bornology.IsBounded Y)
+    {a : ι → ℝ} {b : κ → ℝ} (ha : a ∈ X) (hb : b ∈ Y)
+    (hab : ∀ x ∈ X, M.payoff x b ≤ M.payoff a b) (hba : ∀ y ∈ Y, M.payoff a b ≤ M.payoff a y) :
+    ⨆ x : X, ⨅ y : Y, M.payoff x y = M.payoff a b :=
+  TauCeti.ciSup_ciInf_eq_of_forall_le_of_forall_le (i₀ := ⟨a, ha⟩) (j₀ := ⟨b, hb⟩)
+    (fun x ↦ M.bddBelow_range_payoff_of_isBounded hY x) (fun x ↦ hab x x.property)
+    (fun y ↦ hba y y.property)
+
+/-- For a bounded set `X`, the minimax value `⨅ y : Y, ⨆ x : X, payoff M x y` is the payoff of
+every pair of strategies `a ∈ X` and `b ∈ Y` that are best responses to each other. -/
+theorem iInf_iSup_payoff_eq_payoff_of_isBounded (M : Matrix ι κ ℝ) (hX : Bornology.IsBounded X)
+    {a : ι → ℝ} {b : κ → ℝ} (ha : a ∈ X) (hb : b ∈ Y)
+    (hab : ∀ x ∈ X, M.payoff x b ≤ M.payoff a b) (hba : ∀ y ∈ Y, M.payoff a b ≤ M.payoff a y) :
+    ⨅ y : Y, ⨆ x : X, M.payoff x y = M.payoff a b :=
+  TauCeti.ciInf_ciSup_eq_of_forall_le_of_forall_le (i₀ := ⟨a, ha⟩) (j₀ := ⟨b, hb⟩)
+    (fun y ↦ M.bddAbove_range_payoff_of_isBounded hX y) (fun x ↦ hab x x.property)
+    (fun y ↦ hba y y.property)
+
+/-- **The minimax equality** on compact convex sets of strategies: the maximin and minimax values
+of the payoff agree. -/
+theorem iSup_iInf_payoff_eq_iInf_iSup_of_isCompact (M : Matrix ι κ ℝ) (hXcv : Convex ℝ X)
+    (hXc : IsCompact X) (hYcv : Convex ℝ Y) (hYc : IsCompact Y) :
+    ⨆ x : X, ⨅ y : Y, M.payoff x y = ⨅ y : Y, ⨆ x : X, M.payoff x y := by
+  -- If one of the sets is empty, both sides are `0`.
+  rcases X.eq_empty_or_nonempty with rfl | hXne
+  · simp only [Real.iSup_of_isEmpty, Real.iInf_const_zero]
+  rcases Y.eq_empty_or_nonempty with rfl | hYne
+  · simp only [Real.iInf_of_isEmpty, Real.iSup_const_zero]
+  obtain ⟨a, ha, b, hb, hab, hba⟩ :=
+    M.exists_payoff_le_and_le_payoff hXne hXcv hXc hYne hYcv hYc
+  rw [M.iSup_iInf_payoff_eq_payoff_of_isBounded hYc.isBounded ha hb hab hba,
+    M.iInf_iSup_payoff_eq_payoff_of_isBounded hXc.isBounded ha hb hab hba]
+
+/-- If `a ∈ X` and `b ∈ Y` have duality gap at most `ε`, that is,
+`payoff M x b - payoff M a y ≤ ε` for all `x ∈ X` and `y ∈ Y`, and `Y` is bounded, then
+`payoff M a b` is within `ε` of the maximin value. -/
+theorem abs_payoff_sub_iSup_iInf_le_of_isBounded (M : Matrix ι κ ℝ) (hY : Bornology.IsBounded Y)
+    {a : ι → ℝ} {b : κ → ℝ} {ε : ℝ} (ha : a ∈ X) (hb : b ∈ Y)
+    (h : ∀ x ∈ X, ∀ y ∈ Y, M.payoff x b - M.payoff a y ≤ ε) :
+    |M.payoff a b - ⨆ x : X, ⨅ y : Y, M.payoff x y| ≤ ε := by
+  have : Nonempty X := ⟨⟨a, ha⟩⟩
+  have : Nonempty Y := ⟨⟨b, hb⟩⟩
+  have hle (x : X) : ⨅ y : Y, M.payoff x y ≤ M.payoff a b + ε :=
+    (ciInf_le (M.bddBelow_range_payoff_of_isBounded hY x) ⟨b, hb⟩).trans
+      (by linarith [h x x.property b hb])
+  have hge : M.payoff a b - ε ≤ ⨅ y : Y, M.payoff a y :=
+    le_ciInf fun y ↦ by linarith [h a ha y y.property]
+  rw [abs_sub_le_iff]
+  constructor
+  · linarith [le_ciSup (f := fun x : X ↦ ⨅ y : Y, M.payoff x y)
+      ⟨_, forall_mem_range.2 hle⟩ ⟨a, ha⟩]
+  · linarith [ciSup_le hle]
+
+end StrategySets
+
+/-! ### Saddle points and the value over mixed strategies -/
 
 /-- **von Neumann's minimax theorem**, in the orientation of `IsSaddlePointOn`: there are mixed
 strategies `a` and `b` with `payoff M a y ≤ payoff M x b` for all mixed strategies `x` and `y`,
 so that `a` minimizes `payoff M · b` and `b` maximizes `payoff M a ·`. -/
 theorem exists_saddle_point [Nonempty ι] [Nonempty κ] (M : Matrix ι κ ℝ) :
-    ∃ a ∈ simplex ι, ∃ b ∈ simplex κ, IsSaddlePointOn (simplex ι) (simplex κ) M.payoff a b := by
-  have hx (y : κ → ℝ) : Continuous fun x ↦ M.payoff x y := by fun_prop
-  have hy (x : ι → ℝ) : Continuous fun y ↦ M.payoff x y := by fun_prop
-  refine Sion.exists_isSaddlePointOn (simplex_nonempty ι) (convex_simplex ι) (isCompact_simplex ι)
-    (fun y _ ↦ (hx y).lowerSemicontinuous.lowerSemicontinuousOn _) (fun y _ ↦ ?_)
-    (convex_simplex κ) (simplex_nonempty κ) (isCompact_simplex κ)
-    (fun x _ ↦ (hy x).upperSemicontinuous.upperSemicontinuousOn _) (fun x _ ↦ ?_)
-  · refine ConvexOn.quasiconvexOn ⟨convex_simplex ι, fun x _ x' _ s t _ _ _ ↦ ?_⟩
-    simp only [payoff_add_left, payoff_smul_left, smul_eq_mul, le_refl]
-  · refine ConcaveOn.quasiconcaveOn ⟨convex_simplex κ, fun y _ y' _ s t _ _ _ ↦ ?_⟩
-    simp only [payoff_add_right, payoff_smul_right, smul_eq_mul, le_refl]
+    ∃ a ∈ simplex ι, ∃ b ∈ simplex κ, IsSaddlePointOn (simplex ι) (simplex κ) M.payoff a b :=
+  M.exists_isSaddlePointOn_payoff (simplex_nonempty ι) (convex_simplex ι) (isCompact_simplex ι)
+    (simplex_nonempty κ) (convex_simplex κ) (isCompact_simplex κ)
 
 /-- **von Neumann's minimax theorem** for the row player maximizing the payoff: there are mixed
 strategies `a` and `b` such that `a` is a best response to `b` and `b` is a best response to
@@ -207,21 +326,9 @@ strategies `a` and `b` such that `a` is a best response to `b` and `b` is a best
 theorem exists_mixedNash [Nonempty ι] [Nonempty κ] (M : Matrix ι κ ℝ) :
     ∃ a ∈ simplex ι, ∃ b ∈ simplex κ,
       (∀ x ∈ simplex ι, M.payoff x b ≤ M.payoff a b) ∧
-        ∀ y ∈ simplex κ, M.payoff a b ≤ M.payoff a y := by
-  obtain ⟨a, ha, b, hb, h⟩ := (-M).exists_saddle_point
-  have h' (x) (hx : x ∈ simplex ι) (y) (hy : y ∈ simplex κ) : M.payoff x b ≤ M.payoff a y := by
-    simpa using h x hx y hy
-  exact ⟨a, ha, b, hb, fun x hx ↦ h' x hx b hb, fun y hy ↦ h' a ha y hy⟩
-
-private theorem bddBelow_range_payoff (M : Matrix ι κ ℝ) (x : ι → ℝ) :
-    BddBelow (range fun y : simplex κ ↦ M.payoff x y) := by
-  have := ((isCompact_simplex κ).image (by fun_prop : Continuous fun y ↦ M.payoff x y)).bddBelow
-  rwa [image_eq_range] at this
-
-private theorem bddAbove_range_payoff (M : Matrix ι κ ℝ) (y : κ → ℝ) :
-    BddAbove (range fun x : simplex ι ↦ M.payoff x y) := by
-  have := ((isCompact_simplex ι).image (by fun_prop : Continuous fun x ↦ M.payoff x y)).bddAbove
-  rwa [image_eq_range] at this
+        ∀ y ∈ simplex κ, M.payoff a b ≤ M.payoff a y :=
+  M.exists_payoff_le_and_le_payoff (simplex_nonempty ι) (convex_simplex ι) (isCompact_simplex ι)
+    (simplex_nonempty κ) (convex_simplex κ) (isCompact_simplex κ)
 
 /-- The maximin value `⨆ x, ⨅ y, payoff M x y` over the simplices is the payoff of every mixed
 Nash equilibrium `(a, b)`. -/
@@ -229,8 +336,7 @@ theorem iSup_iInf_payoff_eq_payoff (M : Matrix ι κ ℝ) {a : ι → ℝ} {b : 
     (ha : a ∈ simplex ι) (hb : b ∈ simplex κ) (hab : ∀ x ∈ simplex ι, M.payoff x b ≤ M.payoff a b)
     (hba : ∀ y ∈ simplex κ, M.payoff a b ≤ M.payoff a y) :
     ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y = M.payoff a b :=
-  TauCeti.ciSup_ciInf_eq_of_forall_le_of_forall_le (i₀ := ⟨a, ha⟩) (j₀ := ⟨b, hb⟩)
-    (fun x ↦ bddBelow_range_payoff M x) (fun x ↦ hab x x.property) (fun y ↦ hba y y.property)
+  M.iSup_iInf_payoff_eq_payoff_of_isBounded (isCompact_simplex κ).isBounded ha hb hab hba
 
 /-- The minimax value `⨅ y, ⨆ x, payoff M x y` over the simplices is the payoff of every mixed
 Nash equilibrium `(a, b)`. -/
@@ -238,21 +344,15 @@ theorem iInf_iSup_payoff_eq_payoff (M : Matrix ι κ ℝ) {a : ι → ℝ} {b : 
     (ha : a ∈ simplex ι) (hb : b ∈ simplex κ) (hab : ∀ x ∈ simplex ι, M.payoff x b ≤ M.payoff a b)
     (hba : ∀ y ∈ simplex κ, M.payoff a b ≤ M.payoff a y) :
     ⨅ y : simplex κ, ⨆ x : simplex ι, M.payoff x y = M.payoff a b :=
-  TauCeti.ciInf_ciSup_eq_of_forall_le_of_forall_le (i₀ := ⟨a, ha⟩) (j₀ := ⟨b, hb⟩)
-    (fun y ↦ bddAbove_range_payoff M y) (fun x ↦ hab x x.property) (fun y ↦ hba y y.property)
+  M.iInf_iSup_payoff_eq_payoff_of_isBounded (isCompact_simplex ι).isBounded ha hb hab hba
 
 /-- **The minimax equality** for matrix games: the maximin and minimax values over the simplices
 agree. Their common value is the value of the game. -/
 theorem iSup_iInf_payoff_eq (M : Matrix ι κ ℝ) :
     ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y =
-      ⨅ y : simplex κ, ⨆ x : simplex ι, M.payoff x y := by
-  -- Without actions, the simplex is empty and both sides are `0`.
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simp only [Real.iSup_of_isEmpty, Real.iInf_const_zero]
-  rcases isEmpty_or_nonempty κ with hκ | hκ
-  · simp only [Real.iInf_of_isEmpty, Real.iSup_const_zero]
-  obtain ⟨a, ha, b, hb, hab, hba⟩ := M.exists_mixedNash
-  rw [M.iSup_iInf_payoff_eq_payoff ha hb hab hba, M.iInf_iSup_payoff_eq_payoff ha hb hab hba]
+      ⨅ y : simplex κ, ⨆ x : simplex ι, M.payoff x y :=
+  M.iSup_iInf_payoff_eq_iInf_iSup_of_isCompact (convex_simplex ι) (isCompact_simplex ι)
+    (convex_simplex κ) (isCompact_simplex κ)
 
 /-! ### Pairs with small duality gap -/
 
@@ -262,14 +362,8 @@ within `ε` of the value of the game. -/
 theorem abs_payoff_sub_iSup_iInf_le (M : Matrix ι κ ℝ) {a : ι → ℝ} {b : κ → ℝ} {ε : ℝ}
     (ha : a ∈ simplex ι) (hb : b ∈ simplex κ)
     (h : ∀ x ∈ simplex ι, ∀ y ∈ simplex κ, M.payoff x b - M.payoff a y ≤ ε) :
-    |M.payoff a b - ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y| ≤ ε := by
-  have := nonempty_of_mem_simplex ha
-  have := nonempty_of_mem_simplex hb
-  obtain ⟨p, hp, q, hq, hpq, hqp⟩ := M.exists_mixedNash
-  rw [M.iSup_iInf_payoff_eq_payoff hp hq hpq hqp, abs_sub_le_iff]
-  constructor
-  · linarith [h a ha q hq, hpq a ha]
-  · linarith [h p hp b hb, hqp b hb]
+    |M.payoff a b - ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y| ≤ ε :=
+  M.abs_payoff_sub_iSup_iInf_le_of_isBounded (isCompact_simplex κ).isBounded ha hb h
 
 /-- If the mixed strategies `a` and `b` have duality gap at most `ε`, that is,
 `payoff M x b - payoff M a y ≤ ε` for all mixed strategies `x` and `y`, then `(a, b)` is an

@@ -31,6 +31,8 @@ matrix; it does when `B` is local
   terms of matrices.
 * `TauCeti.ProjectiveGeneralLinear.adConnection_tangentOfMatrix`: the adjoint connection in terms of
   matrices.
+* `TauCeti.ProjectiveGeneralLinear.pointGauge_pointOfMatrix_smul_map`: gauge transformations under a
+  change of variables.
 -/
 
 public section
@@ -59,6 +61,24 @@ theorem pointGauge_pointOfMatrix_tangentOfMatrix (D : Derivation R B B) (g : GL 
   rw [GeneralLinear.tangentLinearEquivMatrix_apply, pointOfMatrix_pointsMulEquiv,
     ← GeneralLinear.tangentMatrix_pointGauge, tangentOfMatrix_tangentMatrix,
     tangentOfMatrix_tangentMatrix, Derivation.derivationComp_pointGauge]
+
+/-- **Change of variables in the gauge action of `PGLₙ`.** Let `σ : B →+* C` satisfy the chain rule
+`D' (σ b) = v * σ (D b)` for a fixed `v`, so that `D + A` pulls back to `D' + v σ(A)`. If `g`
+carries the connection given by `A` to the one given by `M`, then `σ(g)` carries the pullback of the
+first to that of the second. -/
+theorem pointGauge_pointOfMatrix_smul_map {R' C : Type*} [CommRing R'] [CommRing C] [Algebra R' C]
+    (D : Derivation R B B) (D' : Derivation R' C C) {σ : B →+* C} {v : C}
+    (hσ : ∀ b, D' (σ b) = v * σ (D b)) {g : GL (Fin n) B} {A M : Matrix (Fin n) (Fin n) B}
+    (h : D.pointGauge (pointOfMatrix n g) (tangentOfMatrix n A) = tangentOfMatrix n M) :
+    D'.pointGauge (pointOfMatrix n (g.map σ)) (tangentOfMatrix n (v • A.map σ)) =
+      tangentOfMatrix n (v • M.map σ) := by
+  rw [pointGauge_pointOfMatrix_tangentOfMatrix, tangentOfMatrix_eq_iff] at h
+  obtain ⟨c, hc⟩ := h
+  rw [pointGauge_pointOfMatrix_tangentOfMatrix, D.matrixGauge_smul_map D' hσ,
+    tangentOfMatrix_eq_iff, hc]
+  refine ⟨v * σ c, ?_⟩
+  ext i j
+  by_cases hij : i = j <;> simp [hij, mul_add]
 
 -- `simp` indexes the carrier of `coordinateHopfAlgebra n R`, which occurs in the types on the left,
 -- differently in a lemma and in a goal, hence the `no_index`.

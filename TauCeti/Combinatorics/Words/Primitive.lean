@@ -32,7 +32,8 @@ common word.
 Rotating a word rotates its primitive root (`List.primitiveRoot_rotate`), and a cyclic conjugate
 of a primitive word is primitive (`List.IsRotated.isPrimitive_iff`). So the primitive roots of
 cyclically conjugate words have the same length, and this is the *period* `Cycle.period` of a cyclic
-word.
+word. A nonempty cyclic word is represented by as many words as its period
+(`Cycle.ncard_setOf_coe_eq`).
 
 The length of the primitive root is the period of the rotations of a nonempty word: rotating by `i`
 and by `j` gives the same word exactly when `i` and `j` agree modulo this length
@@ -236,6 +237,21 @@ theorem flatten_replicate_primitiveRoot (w : List α) :
     simp
   rw [hlen, Nat.mul_div_cancel _ hpos, ← hk]
 
+/-- The exponent of a word as a power of its primitive root is `0` only for the empty word. -/
+theorem length_div_length_primitiveRoot_eq_zero_iff {w : List α} :
+    w.length / w.primitiveRoot.length = 0 ↔ w = [] := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  simpa [h] using w.flatten_replicate_primitiveRoot.symm
+
+/-- The word `uᵏ` is a power of its primitive root with exponent `k` times that of `u`. -/
+theorem length_div_length_primitiveRoot_flatten_replicate (k : ℕ) (u : List α) :
+    (replicate k u).flatten.length / (replicate k u).flatten.primitiveRoot.length =
+      k * (u.length / u.primitiveRoot.length) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  rw [primitiveRoot_flatten_replicate hk, ← Nat.mul_div_assoc _ u.length_primitiveRoot_dvd]
+  simp
+
 /-- Rotating a word rotates its primitive root by the same amount. -/
 @[simp]
 theorem primitiveRoot_rotate (w : List α) (k : ℕ) :
@@ -361,13 +377,11 @@ theorem card_filter_rotate (w : List α) (P : List α → Prop) [DecidablePred P
 root. The empty word has one, itself. -/
 theorem ncard_setOf_isRotated {w : List α} (hw : w ≠ []) :
     {v | w ~r v}.ncard = w.primitiveRoot.length := by
-  have hdvd := length_primitiveRoot_dvd w
-  have hpos := length_pos_iff.2 hw
   have h : w.length = {v | w ~r v}.ncard * (w.length / w.primitiveRoot.length) := by
     simpa using card_filter_rotate w fun _ ↦ True
   refine Nat.eq_of_mul_eq_mul_right
-    (Nat.div_pos (Nat.le_of_dvd hpos hdvd) (Nat.pos_of_dvd_of_pos hdvd hpos)) ?_
-  rw [← h, Nat.mul_div_cancel' hdvd]
+    (Nat.pos_of_ne_zero (length_div_length_primitiveRoot_eq_zero_iff.not.2 hw)) ?_
+  rw [← h, Nat.mul_div_cancel' (length_primitiveRoot_dvd w)]
 
 /-- The rotations of a word of length `n` by `0, …, n - 1` are pairwise distinct exactly when the
 word is empty or primitive. -/
@@ -478,6 +492,14 @@ theorem period_eq_zero_iff {ω : Cycle α} : ω.period = 0 ↔ ω = nil := by
 theorem period_dvd_length (ω : Cycle α) : ω.period ∣ ω.length := by
   induction ω using Quotient.inductionOn with
   | h w => exact w.length_primitiveRoot_dvd
+
+/-- A cyclic word other than the empty one is represented by as many words as its period. The empty
+cyclic word has period `0`, but it is represented by one word, the empty one. -/
+theorem ncard_setOf_coe_eq {ω : Cycle α} (hω : ω ≠ nil) :
+    {w : List α | (w : Cycle α) = ω}.ncard = ω.period := by
+  obtain ⟨w, rfl⟩ : ∃ w : List α, (w : Cycle α) = ω := Quotient.exists_rep ω
+  rw [period_coe, ← List.ncard_setOf_isRotated (by simpa using hω)]
+  simp only [coe_eq_coe, List.isRotated_comm]
 
 /-- The period does not change under injective maps of alphabets. -/
 @[simp]

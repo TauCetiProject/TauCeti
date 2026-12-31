@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Coulomb.PowerSeries
 import TauCeti.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Coulomb.Ladder
 import TauCeti.Analysis.SpecialFunctions.Coulomb.Origin
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Limit
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.ParameterRatio
 import TauCeti.Analysis.SpecificLimits.AffineRecursion
 
 /-!
@@ -69,11 +69,13 @@ namespace TauCeti
 `ℓ → ∞`, for every real `η` and complex `z`. -/
 private theorem tendsto_coulombFReduced_nhds_one (η : ℝ) (z : ℂ) :
     Tendsto (fun ℓ : ℕ ↦ coulombFReduced ℓ η z) atTop (𝓝 1) := by
-  have h := (tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two (1 + η * I) 2
-    (-2 * z * I)).const_mul (cexp (z * I))
+  -- The Kummer limit along the even indices `n = 2ℓ`.
+  have h := ((tendsto_Gamma_mul_regularizedHGFun_singleton_exp_div_two (1 + η * I) 2
+    (-2 * z * I)).comp (tendsto_id.const_mul_atTop' two_pos)).const_mul (cexp (z * I))
   rw [← exp_add, show z * I + -2 * z * I / 2 = 0 by ring, exp_zero] at h
   refine h.congr fun ℓ ↦ ?_
-  rw [coulombFReduced_def, add_assoc (ℓ : ℂ), ← Gamma_nat_eq_factorial]
+  rw [coulombFReduced_def, ← Gamma_nat_eq_factorial]
+  simp only [Function.comp_apply, id_eq, show (2 * ℓ + 1) / 2 = ℓ by omega]
   push_cast
   ring_nf
 

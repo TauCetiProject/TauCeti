@@ -16,8 +16,9 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 A nonempty cut of a closed convex set by continuous strict affine inequalities
 has closure equal to the corresponding weak cut. The inequalities may form an
 infinite family. This computes closures of locally closed polyhedra. The coordinate half-space
-`Σ_i s_i < c` of `β^ι` is convex (`convex_setOf_sum_lt`), and so is the solution set of a system
-`A *ᵥ x ≤ b`, `E *ᵥ x = d` (`Matrix.convex_setOf_mulVec_le_and_mulVec_eq`).
+`Σ_i s_i < c` of `β^ι` is convex (`convex_setOf_sum_lt`), and so are the set of weights under which
+one weighted sum exceeds another by at most `c` (`convex_setOf_sum_mul_le_sum_mul_add`) and the
+solution set of a system `A *ᵥ x ≤ b`, `E *ᵥ x = d` (`Matrix.convex_setOf_mulVec_le_and_mulVec_eq`).
 
 A weak affine half-space cut that contains a strictly feasible point of a convex set retains the
 affine span of the set (`AffineMap.affineSpan_inter_le_eq`), without any topological or continuity
@@ -65,6 +66,17 @@ theorem convex_setOf_sum_lt {𝕜 β ι : Type*} [Semiring 𝕜] [PartialOrder �
     [Fintype ι] (c : β) : Convex 𝕜 {s : ι → β | ∑ i, s i < c} :=
   convex_halfSpace_lt ⟨fun a b ↦ by simp [Finset.sum_add_distrib],
     fun a s ↦ by simp [Finset.smul_sum]⟩ c
+
+/-- The weights `x` for which the weighted sum of `v` exceeds that of `w` by at most `c` form a
+convex set. -/
+theorem convex_setOf_sum_mul_le_sum_mul_add {𝕜 ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [IsOrderedRing 𝕜] [Fintype ι] (v w : ι → 𝕜) (c : 𝕜) :
+    Convex 𝕜 {x : ι → 𝕜 | ∑ i, x i * v i ≤ ∑ i, x i * w i + c} := by
+  intro x hx y hy a b ha hb hab
+  have h := add_le_add (mul_le_mul_of_nonneg_left hx ha) (mul_le_mul_of_nonneg_left hy hb)
+  rw [mul_add, mul_add, add_add_add_comm, ← add_mul, hab, one_mul] at h
+  simpa only [Set.mem_ofPred_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, mul_assoc,
+    Finset.sum_add_distrib, Finset.mul_sum] using h
 
 open Matrix in
 /-- The solution set of a system `A *ᵥ x ≤ b`, `E *ᵥ x = d` of linear inequalities and equations is

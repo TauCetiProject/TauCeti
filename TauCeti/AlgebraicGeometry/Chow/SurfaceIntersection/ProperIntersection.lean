@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
@@ -19,7 +19,7 @@ import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 /-!
 # Local lengths of proper intersections on surfaces
 
-Let `X` be a projective scheme over a field `k`, and let `C = V(I)` and `D = V(J)` be effective
+Let `X` be a proper scheme over a field `k`, and let `C = V(I)` and `D = V(J)` be effective
 Cartier divisors on `X` meeting properly: the restriction of `I` to `D` is again an effective
 Cartier divisor, that is, a local equation of `C` is a nonzerodivisor on `D`. Suppose `D` has
 dimension at most one, as it does when `X` is a surface
@@ -80,8 +80,8 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
 
-variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
-  {I J : X.IdealSheafData}
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [IsProper (X ↘ Spec (.of k))] {I J : X.IdealSheafData}
 
 /-- For properly meeting effective Cartier divisors, the surface pairing agrees with the
 intersection number of `𝒪_X(C)` with the curve `D`. -/
@@ -102,7 +102,7 @@ private theorem classIntersectionNumber_eq_intersectionNumber
     LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf k _ hI hIJ default, neg_neg]
 
 /-- **Proper intersections as the rank of the intersection scheme.** Let `C = V(I)` and
-`D = V(J)` be effective Cartier divisors on a projective scheme over a field, with `D` of
+`D = V(J)` be effective Cartier divisors on a proper scheme over a field, with `D` of
 dimension at most one (as on a surface), meeting properly in the sense that `I` restricts to an
 effective Cartier divisor on `D`. Then the intersection number `C · D` of `𝒪_X(C)` and
 `𝒪_X(D)`, the inverses of the classes of the ideals, is the rank over `k` of the intersection
@@ -120,7 +120,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finrank_comap_subsch
   exact LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf k _ hI hIJ s
 
 /-- **The local-length formula for proper intersections.** For properly meeting effective
-Cartier divisors `C = V(I)` and `D = V(J)` on a projective scheme over a field `k`, with `D` of
+Cartier divisors `C = V(I)` and `D = V(J)` on a proper scheme over a field `k`, with `D` of
 dimension at most one (as on a surface),
 `C · D = Σ_P [κ(P) : k] · length 𝒪_{X,P} ⧸ (I_P + J_P)`. Only the finitely many points of
 `C ∩ D` contribute. -/
@@ -144,7 +144,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_residueDegree
       k J.subschemeι (X ↘ Spec (.of k)) hf hI hIJ, J.ker_subschemeι]
 
 /-- **Transversal intersections.** If properly meeting effective Cartier divisors `C = V(I)` and
-`D = V(J)` on a projective scheme over `k`, with `D` of dimension at most one, meet
+`D = V(J)` on a proper scheme over `k`, with `D` of dimension at most one, meet
 transversally, so that `I_P + J_P` is the
 maximal ideal of `𝒪_{X,P}` at every common point `P`, then `C · D = Σ_{P ∈ C ∩ D} [κ(P) : k]`. -/
 theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal
@@ -203,7 +203,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_ncard_of_stalkIdeal_
   exact (X ↘ Spec (.of k)).finsum_mem_natCast_residueDegree_eq_ncard fun _ hx ↦
     isClosed_singleton_of_mem_support_sup hJdim hIJ hx
 
-/-- Properly meeting effective Cartier divisors on a projective scheme over a field, one of
+/-- Properly meeting effective Cartier divisors on a proper scheme over a field, one of
 dimension at most one, have positive intersection number exactly when they meet. -/
 theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_iff_support_inter_nonempty
     (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier)
@@ -223,7 +223,7 @@ section PrimeDivisor
 variable [IsLocallyNoetherian X] [∀ x : X, IsDomain (X.presheaf.stalk x)]
   [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
-/-- On a locally factorial projective surface over a field, the intersection number of two
+/-- On a locally factorial proper surface over a field, the intersection number of two
 distinct prime divisors `C` and `D` is
 `Σ_P [κ(P) : k] · length 𝒪_{X,P} ⧸ (I_{C,P} + I_{D,P})`, with `I_C` and `I_D` their reduced
 ideals. -/
@@ -242,7 +242,7 @@ theorem classIntersectionNumber_primeDivisorClass_eq_finsum_residueDegree_mul_le
     (hq.topologicalKrullDim_subscheme_le (d := 1) (by simpa using hX))
     (IsEffectiveCartier.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hp hpq.symm)
 
-/-- Two distinct prime divisors on a locally factorial projective surface over a field have
+/-- Two distinct prime divisors on a locally factorial proper surface over a field have
 positive intersection number exactly when their closures meet. -/
 theorem classIntersectionNumber_primeDivisorClass_pos_iff
     (hX : topologicalKrullDim X ≤ 2) {p q : CodimensionOnePoint X} (hpq : p ≠ q) :
@@ -257,7 +257,7 @@ theorem classIntersectionNumber_primeDivisorClass_pos_iff
       (hq.topologicalKrullDim_subscheme_le (d := 1) (by simpa using hX))
       (IsEffectiveCartier.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hp hpq.symm)
 
-/-- Two distinct prime divisors on a locally factorial projective surface over a field have
+/-- Two distinct prime divisors on a locally factorial proper surface over a field have
 intersection number zero exactly when their closures are disjoint. -/
 theorem classIntersectionNumber_primeDivisorClass_eq_zero_iff
     (hX : topologicalKrullDim X ≤ 2) {p q : CodimensionOnePoint X} (hpq : p ≠ q) :
@@ -272,7 +272,7 @@ theorem classIntersectionNumber_primeDivisorClass_eq_zero_iff
 
 end PrimeDivisor
 
-/-- On an integral locally factorial projective scheme of dimension at most two over a field,
+/-- On an integral locally factorial proper scheme of dimension at most two over a field,
 the intersection of two signed Weil divisors with no common component is the sum of the
 residue-weighted local intersection lengths of their prime components, multiplied by their
 integer coefficients. Each length is taken in the ambient local ring modulo the sum of the
@@ -303,7 +303,7 @@ theorem classIntersectionNumber_weilToLineBundleClassHom_eq_sum_residueDegree_mu
     mul_assoc]
 
 /-- **Prime divisors meeting an effective divisor trivially.** On an integral locally factorial
-projective scheme of dimension at most two over a field, let `Y` be an effective Weil divisor and
+proper scheme of dimension at most two over a field, let `Y` be an effective Weil divisor and
 `C` a prime divisor that is not a component of `Y`. Then `Y · C = 0` exactly when `C` is disjoint
 from every component of `Y`. Otherwise `Y · C > 0`. -/
 theorem classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_eq_zero_iff

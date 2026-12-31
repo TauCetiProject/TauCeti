@@ -59,6 +59,11 @@ theorem geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra :
     (conjugationMap n k).hom.toAlgHom (conjugationMap_injective n k)
     (GeneralLinear.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k n)
 
+/-- The coordinate algebra of `PGLₙ` has connected spectrum over every field. -/
+instance instConnectedSpacePrimeSpectrumCoordinateHopfAlgebra :
+    ConnectedSpace (PrimeSpectrum (coordinateHopfAlgebra n k)) :=
+  (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra n k).connectedSpace
+
 /-- The structural morphism of the projective general linear group scheme is smooth
 over every field. -/
 instance smooth_groupScheme : Smooth (groupScheme n k).X.hom := by

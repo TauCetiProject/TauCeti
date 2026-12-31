@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Analysis.Complex.VerticalStrip.AtImInfty
+import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
@@ -49,6 +51,10 @@ line bounds `f ∘ σ` exponentially on such a half-strip
 (`TauCeti.UpperHalfPlane.norm_smul_le_exp_of_norm_le_exp_div_im`), because `|c z + d|` is comparable
 to `Im z` there (`TauCeti.UpperHalfPlane.norm_denom_mem_Icc`).
 
+Conversely, continuity and an exponential bound at `i∞` give a bound with the same rate on
+every positive-height half-strip (`TauCeti.UpperHalfPlane.exists_bound_of_isBigO_exp`), by
+bounding the normalized function on the remaining compact rectangle.
+
 -/
 
 public section
@@ -57,6 +63,33 @@ open Asymptotics Filter Set UpperHalfPlane
 open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
+
+/-- A continuous function with exponential growth at `i∞` has an exponential bound on every
+vertical half-strip of positive height, with the same growth rate. -/
+theorem exists_bound_of_isBigO_exp {E : Type*} [SeminormedAddCommGroup E] {f : ℍ → E}
+    (hf : Continuous f) {B : ℝ}
+    (hB : f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im))
+    (a b c : ℝ) (hc : 0 < c) :
+    ∃ A : ℝ, ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → c ≤ τ.im →
+      ‖f τ‖ ≤ A * Real.exp (B * τ.im) := by
+  obtain ⟨A, hA⟩ := Asymptotics.isBigO_iff.mp hB
+  obtain ⟨d, hd⟩ := (atImInfty_mem _).mp hA
+  have hg : Continuous fun τ : ℍ ↦ ‖f τ‖ / Real.exp (B * τ.im) := by
+    exact hf.norm.div (by fun_prop) (fun τ ↦ Real.exp_ne_zero _)
+  have hs : IsCompact {τ : ℍ | τ.re ∈ Icc a b ∧ τ.im ∈ Icc c d} :=
+    isCompact_setOf_re_mem_Icc_im_mem_Icc hc
+  obtain ⟨K, hK⟩ := hs.exists_bound_of_continuousOn hg.continuousOn
+  refine ⟨max A K, fun τ ha hb hτ ↦ ?_⟩
+  by_cases hdτ : d ≤ τ.im
+  · calc ‖f τ‖ ≤ A * Real.exp (B * τ.im) := by
+          simpa only [Set.mem_ofPred_eq, Real.norm_eq_abs, Real.abs_exp] using hd τ hdτ
+        _ ≤ max A K * Real.exp (B * τ.im) :=
+          mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
+  · have h : ‖f τ‖ / Real.exp (B * τ.im) ≤ K :=
+      (le_abs_self _).trans (by
+        simpa only [Real.norm_eq_abs] using
+          hK τ ⟨⟨ha, hb⟩, hτ, (not_le.mp hdτ).le⟩)
+    exact (div_le_iff₀ (Real.exp_pos _)).mp (h.trans (le_max_right _ _))
 
 /-- An exponential growth bound `O(exp (C · Im z))` on `ℍ` remains valid after increasing the
 real rate `C`. -/

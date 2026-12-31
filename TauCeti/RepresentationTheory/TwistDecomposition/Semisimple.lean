@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.RepresentationTheory.TwistDecomposition.Basic
 
@@ -59,11 +58,10 @@ theorem iSup_twistComponent_eq_top [ρ.IsSemisimpleRepresentation]
     (h : ∀ τ : Subrepresentation ρ, τ.toRepresentation.IsIrreducible →
       ∃ c : TwistClass K q, τ.toRepresentation.HasTwistClass Φ d c) :
     ⨆ c : TwistClass K q, (ρ.twistComponent Φ d c).toSubmodule = ⊤ := by
-  rw [eq_top_iff, ← (isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := ρ)).1 ‹_›]
-  refine iSup_le fun ⟨τ, hτ⟩ ↦ ?_
-  obtain ⟨c, hc⟩ := h τ (isIrreducible_toRepresentation_of_isAtom hτ)
-  exact le_iSup_of_le c
-    (Subrepresentation.toSubmodule_le_toSubmodule.2 (le_twistComponent_iff.2 hc))
+  have := Subrepresentation.iSup_core_eq_top (N := fun c ↦ (ρ.twistComponent Φ d c).toSubmodule)
+    fun τ hτ ↦ (h τ hτ).imp fun _ hc ↦
+      Subrepresentation.toSubmodule_le_toSubmodule.2 (le_twistComponent_iff.2 hc)
+  simpa only [Subrepresentation.core_eq_self] using this
 
 /-- **The twist class at one place determines the twist class.** Suppose that each irreducible
 constituent of `ρ`, that is, each irreducible subrepresentation of the semisimplification of `ρ`,

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -22,7 +23,8 @@ functional if its coefficient `f (Pi.single i 1)` is right-regular. Forgetting t
 coordinate of `Fin (n + 1) → R` has kernel the first coordinate axis. A tuple lies in the kernel of
 the restriction `v ↦ v ∘ f` exactly when it vanishes on the image of `f`, and over a division ring
 the tuples vanishing on the image of an injective map `f : κ → ι` of finite types form a subspace of
-codimension `card κ`.
+codimension `card κ`. For finite-dimensional `V`, the vectors at which the coordinates in a finite
+set `I` of a linear map `V →ₗ[K] J → K` vanish contain a subspace of codimension at most `#I`.
 
 ## Main results
 
@@ -41,6 +43,8 @@ codimension `card κ`.
   on the image of `f`.
 * `LinearMap.finrank_ker_funLeft_of_injective`: over a division ring, the kernel of the restriction
   `v ↦ v ∘ f` along an injective map `f : κ → ι` of finite types has dimension `card ι - card κ`.
+* `LinearMap.exists_submodule_finrank_le_card_add_finrank`: the coordinates in `I` of a linear map
+  vanish on a subspace `W` with `finrank K V ≤ #I + finrank K W`.
 
 These coordinate arguments are adapted from [KLS](https://github.com/human-ai-mathematics/kls-lean),
 commit `65810c73f9dd7945fc646ab484cb19d673f5291d`,
@@ -123,5 +127,20 @@ theorem finrank_ker_funLeft_of_injective {K κ : Type*} [DivisionRing K] [Fintyp
     Module.finrank K (ker (funLeft K K f)) = Fintype.card ι - Fintype.card κ := by
   simpa only [Module.finrank_fintype_fun_eq_card] using
     finrank_ker_eq_sub_of_surjective (funLeft K K f) (funLeft_surjective_of_injective K K f hf)
+
+omit [DecidableEq ι] in
+/-- The coordinates in `I` of `L` vanish on a subspace `W` with `finrank K V ≤ #I + finrank K W`.
+For finite-dimensional `V` this bounds the codimension by `#I`. -/
+theorem exists_submodule_finrank_le_card_add_finrank {K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] (L : V →ₗ[K] ι → K) (I : Finset ι) :
+    ∃ W : Submodule K V, Module.finrank K V ≤ I.card + Module.finrank K W ∧
+      ∀ v ∈ W, ∀ i ∈ I, L v i = 0 := by
+  let f (i : I) : V →ₗ[K] K := proj i.val ∘ₗ L
+  refine ⟨⨅ i, ker (f i), ?_, fun v hv i hi ↦ (Submodule.mem_iInf _).1 hv ⟨i, hi⟩⟩
+  -- Each coordinate has rank at most `1`.
+  have hrank : ∑ i, Module.finrank K (range (f i)) ≤ I.card := by
+    simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ (range (f i)).finrank_le
+  have hker := finrank_le_finrank_iInf_ker_add_sum_finrank_range f
+  omega
 
 end LinearMap

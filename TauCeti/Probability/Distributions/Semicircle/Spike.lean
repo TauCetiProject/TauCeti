@@ -394,20 +394,19 @@ theorem tendsto_norm_star_dotProduct_sq_of_one_lt (hu : ∀ k, ∑ i, ‖u k i�
   have hθv : √((1 : ℝ≥0) : ℝ) < |θ| := by simpa [abs_of_pos hθ0] using hθ
   have hρ : (0 : ℝ) + θ + ((1 : ℝ≥0) : ℝ) / θ = θ + θ⁻¹ := by simp
   have h2ρ := two_lt_add_inv_of_one_lt hθ
-  have hedge : Ioi (0 + 2 * √((1 : ℝ≥0) : ℝ)) ∈ 𝓝 (θ + θ⁻¹) :=
-    Ioi_mem_nhds (by rwa [zero_add_two_mul_sqrt_one])
-  have hd : deriv (resolventTransform (semicircleReal 0 1) : ℝ → ℝ) (θ + θ⁻¹) =
-      (θ ^ 2 - 1)⁻¹ := by
-    simpa [hρ] using deriv_resolventTransform_semicircleReal_add_add_div (a := 0) hθv
+  have hd : deriv (resolventTransform (semicircleReal 0 1) : ℝ → ℝ) (θ + θ⁻¹) ≠ 0 := by
+    have h := deriv_resolventTransform_semicircleReal_add_add_div (a := 0) hθv
+    rw [hρ, NNReal.coe_one] at h
+    exact h ▸ inv_ne_zero (by nlinarith)
   have hlim : (θ ^ 2 * deriv (resolventTransform (semicircleReal 0 1) : ℝ → ℝ) (θ + θ⁻¹))⁻¹ =
       1 - 1 / θ ^ 2 := by
     simpa [hρ] using inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div (a := 0) hθv
   rw [← hlim]
   refine tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
     (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup h2)
-    (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso) hθ0.ne' h2ρ
-    (continuousOn_deriv_resolventTransform_semicircleReal.continuousAt hedge)
-    (hd ▸ inv_ne_zero (by nlinarith)) ?_ (.of_forall he) (.of_forall he₁)
+    ((eventually_gt_nhds h2ρ).mono
+      (tendsto_star_dotProduct_inv_sub_ofReal_smul_one_mulVec hH hu h2 hiso)) h2ρ
+    (differentiableAt_of_deriv_ne_zero hd).hasDerivAt hd ?_ (.of_forall he) (.of_forall he₁)
   simpa [hθ] using tendsto_iSup_eigenvalues_add_smul_vecMulVec hH hu h2 hiso hθ0.le hB
 
 include hH in
