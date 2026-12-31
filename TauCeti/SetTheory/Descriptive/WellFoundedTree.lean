@@ -105,6 +105,15 @@ theorem initialSegment_eq_initialSegment_iff {x y : ℕ → A} {n : ℕ} :
     initialSegment x n = initialSegment y n ↔ ∀ i < n, x i = y i := by
   simp only [initialSegment, List.ofFn_inj, funext_iff, Fin.forall_iff]
 
+/-- Taking a window of length `k` starting at `m` from an initial segment of length at least
+`m + k` returns the shifted entries of the sequence. -/
+theorem take_drop_initialSegment (x : ℕ → A) {m k n : ℕ} (h : m + k ≤ n) :
+    ((initialSegment x n).drop m).take k = List.ofFn fun i : Fin k ↦ x (m + i) := by
+  apply List.ext_getElem
+  · simp; omega
+  · intro t ht1 ht2
+    simp [initialSegment_def]
+
 /-- An infinite sequence is a branch when every finite initial segment belongs to the tree. -/
 def IsBranch (T : tree A) (x : ℕ → A) : Prop :=
   ∀ n, initialSegment x n ∈ T

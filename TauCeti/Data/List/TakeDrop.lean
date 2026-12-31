@@ -18,7 +18,9 @@ For `m ≤ n`, the suffix `l.drop m` splits at the position `n` of `l` into the 
 the consecutive windows of the entries `i, …, j - 1` and `j, …, k - 1`, written as prefixes of
 suffixes, concatenate to the window of the entries `i, …, k - 1`
 (`List.take_drop_append_take_drop`). If `i + m ≤ l.length`, reading the entries `i, …, i + m - 1`
-with any default gives the window `(l.drop i).take m` (`List.map_getD_range'`).
+with any default gives the window `(l.drop i).take m` (`List.map_getD_range'`). If `u` is a
+prefix of `v` with `m + n ≤ u.length`, the window `(u.drop m).take n` agrees with
+`(v.drop m).take n` (`List.take_drop_eq_of_prefix`).
 
 Mapping over the prefix `l.take d` while preserving `l.drop d` keeps the length `l.length`
 (`List.length_map_take_append_drop`).
@@ -68,6 +70,13 @@ theorem take_drop_append_take_drop (l : List α) {i j k : ℕ} (hij : i ≤ j) (
     (l.drop i).take (j - i) ++ (l.drop j).take (k - j) = (l.drop i).take (k - i) := by
   rw [show k - i = (j - i) + (k - j) by omega, take_add, drop_drop,
     show i + (j - i) = j by omega]
+
+/-- If `u` is a prefix of `v` with `m + n ≤ u.length`, then the window `(u.drop m).take n`
+equals `(v.drop m).take n`. -/
+theorem take_drop_eq_of_prefix {u v : List α} (huv : u <+: v) {m n : ℕ}
+    (h : m + n ≤ u.length) : (u.drop m).take n = (v.drop m).take n := by
+  obtain ⟨t, rfl⟩ := huv
+  rw [drop_append_of_le_length (by omega), take_append_of_le_length (by rw [length_drop]; omega)]
 
 /-- The entries `i, …, i + m - 1` of a list with at least `i + m` entries, read with any default,
 form the window `(l.drop i).take m`. -/

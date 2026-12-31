@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.Problem.Ramsey.Basic
 import Mathlib.Data.List.GetD
+import Mathlib.Order.Ideal
 import TauCeti.Computability.Problem.Ramsey.AvoidTree
 import TauCeti.Data.List.Infix
 
@@ -205,6 +206,12 @@ private theorem ForcingCond.Extends.trans {j : ℕ} {𝒮 : Set (Set ℕ)} {X₀
     exact h12.2.2 d hd y hlt hy2 hgd
   · obtain ⟨hyX₂, hDy⟩ := h23.2.2 d hd y hy1 (Nat.le_of_not_lt hlt) hy3
     exact ⟨h12.1 hyX₂, hDy⟩
+
+private instance {j : ℕ} {𝒮 : Set (Set ℕ)} {X₀ : Set ℕ} {S : Finset (Fin j)} {D : ℕ → Fin j} :
+    Preorder (ForcingCond 𝒮 X₀ S D) where
+  le := ForcingCond.Extends
+  le_refl := ForcingCond.Extends.refl
+  le_trans _ _ _ := ForcingCond.Extends.trans
 
 private noncomputable def forcingCond_shrink {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsTuringIdeal 𝒮)
     {X₀ : Set ℕ} {S : Finset (Fin j)} {D : ℕ → Fin j}
@@ -516,10 +523,10 @@ private theorem bitLimit_mem_solutions_rt1 {j : ℕ} {𝒮 : Set (Set ℕ)}
     (TauCeti.bitLimit fun s => (conds s).τ d) ∈
       (Problem.rt 1 j).solutions (encodeColoring 1 g) := by
   have hDinst : IsColoringSet 1 j (encodeColoring 1 g) :=
-    isColoringSet_encodeColoring le_rfl fun s hs => by
+    isColoringSet_encodeColoring_iff.2 ⟨le_rfl, fun s hs => by
       obtain ⟨y, rfl⟩ := isIncreasingTuple_one_iff.1 hs
       rw [← hDf y]
-      exact (Df y).isLt
+      exact (Df y).isLt⟩
   refine Problem.mem_solutions_rt.2
     ⟨hDinst, isHomogeneousFor_one_encodeColoring_iff.2 ⟨?_, d.val, ?_⟩⟩
   · refine Set.infinite_of_forall_exists_gt fun m => ?_
@@ -581,21 +588,26 @@ private theorem forcingChain_defeats {j k : ℕ} (hjk : j < k)
   obtain ⟨enumPsi, henumPsi⟩ := exists_surjective_nat (Fin j → Code)
   let c0 : ForcingCond 𝒮 X₀ S Df :=
     ⟨X₀, Set.Subset.rfl, hX₀𝒮, hX₀inf, fun _ => [], by simp, by simp⟩
-  let step : ℕ → ForcingCond 𝒮 X₀ S Df → ForcingCond 𝒮 X₀ S Df := fun s cond =>
-    (exists_forcing_stage hjk h𝒮 enum henum hX₀S hmiracle cond s (enumPsi s)).choose
-  let conds : ℕ → ForcingCond 𝒮 X₀ S Df := fun s => Nat.rec c0 step s
-  have hspec (s : ℕ) :=
-    (exists_forcing_stage hjk h𝒮 enum henum hX₀S hmiracle (conds s) s (enumPsi s)).choose_spec
-  have hpref_step : ∀ s, (conds s).Extends (conds (s + 1)) := fun s => (hspec s).1
-  have hpref_le : ∀ {s t}, s ≤ t → (conds s).Extends (conds t) := fun hst => by
-    induction hst with | refl => exact .refl _ | step _ ih => exact ih.trans (hpref_step _)
+  let 𝒟 : ℕ → Order.Cofinal (ForcingCond 𝒮 X₀ S Df) := fun s =>
+    { carrier := {cond' |
+        (∀ d ∈ S, ∃ y ≥ s, y < (cond'.τ d).length ∧ (cond'.τ d).getD y false = true) ∧
+        ∃ d ∈ S, DiagOutcome hjk enum cond' (enumPsi s) d}
+      isCofinal := fun cond => by
+        obtain ⟨cond', hext, hgrow, hdiag⟩ :=
+          exists_forcing_stage hjk h𝒮 enum henum hX₀S hmiracle cond s (enumPsi s)
+        exact ⟨cond', ⟨hgrow, hdiag⟩, hext⟩ }
+  let conds : ℕ → ForcingCond 𝒮 X₀ S Df := Order.sequenceOfCofinals c0 𝒟
+  have hpref_le : ∀ {s t}, s ≤ t → (conds s).Extends (conds t) := fun hst =>
+    Order.sequenceOfCofinals.monotone c0 𝒟 hst
+  have hmem (s : ℕ) : conds (s + 1) ∈ 𝒟 s := by
+    simpa [conds] using Order.sequenceOfCofinals.encode_mem c0 𝒟 s
   have hH'_sol : ∀ d ∈ S, (TauCeti.bitLimit fun t => (conds t).τ d) ∈
       (Problem.rt 1 j).solutions (encodeColoring 1 g) := fun d hd =>
-    bitLimit_mem_solutions_rt1 (fun _ => rfl) (fun m => (hspec m).2.1) hd
+    bitLimit_mem_solutions_rt1 (fun _ => rfl) (fun m => (hmem m).1) hd
   by_contra hall
   push Not at hall
   exact not_forall_turingReducible_of_forcingChain hjk enum enumPsi henumPsi
-    (fun s => (hspec s).2.2) hpref_le hH'_sol hall
+    (fun s => (hmem s).2) hpref_le hH'_sol hall
 
 /-- Strong separation of `RT¹_k` and `RT¹_j` (`j < k`): there exists a single `k`-coloring
 `C` of `ℕ` such that for *every* `j`-coloring `D` of `ℕ`, some infinite `D`-homogeneous set
@@ -612,7 +624,7 @@ theorem exists_coloring_forall_exists_hom_not_turingReducible {j k : ℕ} (hjk :
   obtain ⟨enum, henum⟩ := exists_surjective_nat (Query j k 𝒮)
   refine ⟨encodeColoring 1 fun t => diagColor hjk enum (t.headD 0),
     Problem.mem_instances_rt.2
-      (isColoringSet_encodeColoring le_rfl fun s _ => diagColor_lt hjk enum _),
+      (isColoringSet_encodeColoring_iff.2 ⟨le_rfl, fun s _ => diagColor_lt hjk enum _⟩),
     fun D hDinst => ?_⟩
   rw [Problem.mem_instances_rt] at hDinst
   obtain ⟨g, hg, rfl⟩ := hDinst.exists_eq_encodeColoring

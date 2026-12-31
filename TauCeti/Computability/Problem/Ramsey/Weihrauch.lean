@@ -150,15 +150,13 @@ private theorem weihrauchInv_extend {Φ Ψ : Code} {j k M N : ℕ} {S : Finset (
   obtain ⟨xstar, hxstar⟩ := (Problem.mem_solutions_rt.1 hHsol).2.infinite.nonempty
   obtain ⟨fuel₁, d₁, heval₁, hout₁⟩ := hΨ.mem_iff_exists_evaln_setAnswers.1 hxstar
   let I : Finset ℕ := (Finset.range d₁.use).filter (· ∈ E)
-  have hE_eval : ∀ y ∈ I, ∃ fy u,
-      Code.evaln (Code.setAnswers (singletonColoring c')) fy Φ
-        (Nat.pair (Encodable.encode [y]) dstar.val) = some ⟨1, u⟩ := fun y hy => by
-    obtain ⟨fy, dy, hev, hou⟩ := hΦ.mem_iff_exists_evaln_setAnswers.1
-      (hEsub y (Finset.mem_filter.1 hy).2)
-    exact ⟨fy, dy.use, by cases dy; simp only at hou; subst hou; exact hev⟩
-  obtain ⟨u, s, hs⟩ := Code.exists_forall_evalStage_eq_some_of_forall_exists_evaln
-    (I := I) (c := fun _ => Φ) (x := fun y => Nat.pair (Encodable.encode [y]) dstar.val)
-    (y := fun _ => 1) hE_eval
+  obtain ⟨u, s, hs⟩ := Code.exists_forall_evalStage_eq_some_of_forall_mem_eval
+    (I := I) (σ := Code.setAnswers (singletonColoring c'))
+    (O := (singletonColoring c').oracle)
+    (c := fun _ => Φ) (x := fun y => Nat.pair (Encodable.encode [y]) dstar.val)
+    (y := fun _ => 1)
+    (by simp [eq_comm])
+    (fun y hy => hΦ.mem_iff_one_mem_eval.1 (hEsub y (Finset.mem_filter.1 hy).2))
   have hstage := hs _ (Set.eqOn_refl _ _) s le_rfl
   let N' := max N (max d₁.use s)
   let M' := max (max M (xstar + 1)) N'
@@ -194,7 +192,7 @@ private theorem weihrauchInv_step {Φ Ψ : Code} {j k : ℕ} (hjk : j < k)
     fun _ hp => mem_encodeColoring_one_iff_of_lt (fun n hn => by simp [c', hn]) (hp.trans_le hNM)
   have hC'inst : singletonColoring c' ∈ (Problem.rt 1 k).instances :=
     Problem.mem_instances_rt.2
-      (isColoringSet_encodeColoring le_rfl fun s _ => hc'k (s.headD 0))
+      (isColoringSet_encodeColoring_iff.2 ⟨le_rfl, fun s _ => hc'k (s.headD 0)⟩)
   obtain ⟨D', hD'inst, hΦ, hback⟩ := hred (singletonColoring c') hC'inst
   rw [Problem.mem_instances_rt] at hD'inst
   obtain ⟨dval, hdlt, hEinf⟩ := hD'inst.exists_infinite_fiber

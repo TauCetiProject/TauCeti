@@ -66,6 +66,7 @@ and are computably equivalent to `Problem.id` (for `k ≥ 1`).
   and inclusion of `SRT²_k` in `RT²_k`.
 * `TauCeti.ReverseMathematics.rt1_computableEquivalent_id`,
   `TauCeti.ReverseMathematics.iphp_computableEquivalent_id`,
+  `TauCeti.ReverseMathematics.rt1_unbounded_computableEquivalent_id`,
   `TauCeti.ReverseMathematics.rt1_computableReducible`,
   `TauCeti.ReverseMathematics.rt1_computableEquivalent_iphp`: computable equivalences among
   `RT¹_k`, `IPHP`, and `Id`.
@@ -244,20 +245,20 @@ theorem mem_encodeColoring_one_iff_of_lt {f g : List ℕ → ℕ} {M : ℕ}
       exact (hbound n (Nat.le_of_not_lt hge) (g [n])).not_gt hp
     exact ⟨[n], ⟨n, rfl⟩, by rw [heq n hn]⟩
 
-/-- Any function assigning colors `< k` to increasing `n`-tuples (with `n ≥ 1`) encodes a
-`k`-coloring of `[ℕ]^n`; positivity `k ≥ 1` follows from the color bound on `List.range n`. -/
-theorem isColoringSet_encodeColoring {n k : ℕ} {f : List ℕ → ℕ} (hn : 1 ≤ n)
-    (hf : ∀ s : List ℕ, IsIncreasingTuple n s → f s < k) :
-    IsColoringSet n k (encodeColoring n f) := by
+/-- A canonically encoded coloring `encodeColoring n f` codes a valid `k`-coloring of `[ℕ]^n`
+iff `n ≥ 1` and `f` assigns colors `< k` to every strictly increasing `n`-tuple. -/
+@[simp]
+theorem isColoringSet_encodeColoring_iff {n k : ℕ} {f : List ℕ → ℕ} :
+    IsColoringSet n k (encodeColoring n f) ↔
+      1 ≤ n ∧ ∀ s : List ℕ, IsIncreasingTuple n s → f s < k := by
+  refine ⟨fun hC => ⟨hC.1, fun s hs =>
+    hC.lt_of_pair_mem (pair_encode_mem_encodeColoring_iff.2 ⟨hs, rfl⟩)⟩, fun ⟨hn, hf⟩ => ?_⟩
   have hk : 1 ≤ k := by
-    have hrange : IsIncreasingTuple n (List.range n) := ⟨List.length_range, List.pairwise_lt_range⟩
-    have := hf (List.range n) hrange
+    have := hf (List.range n) ⟨List.length_range, List.pairwise_lt_range⟩
     omega
   refine ⟨hn, hk, fun s hs =>
     ⟨f s, ⟨hf s hs, by simp [hs]⟩, fun c ⟨_, hc⟩ => by simpa [hs] using hc⟩,
-    fun x hx => ?_⟩
-  obtain ⟨s, hs, rfl⟩ := hx
-  exact ⟨f s, s, hs, hf s hs, rfl⟩
+    fun x ⟨s, hs, hx⟩ => ⟨f s, s, hs, hf s hs, hx⟩⟩
 
 /-- Every coded `k`-coloring of `[ℕ]^n` is the canonical encoding of a function taking values `< k`
 on increasing `n`-tuples. -/
@@ -326,13 +327,21 @@ theorem isHomogeneousFor_one_iff {H C : Set ℕ} :
     obtain ⟨x, rfl⟩ := isIncreasingTuple_one_iff.1 hs
     exact hc x (hmem x (by simp))
 
+/-- Characterization of homogeneity for a canonically encoded `n`-tuple coloring. -/
+@[simp]
+theorem isHomogeneousFor_encodeColoring_iff {n : ℕ} {H : Set ℕ} {f : List ℕ → ℕ} :
+    IsHomogeneousFor n H (encodeColoring n f) ↔
+      H.Infinite ∧ ∃ c : ℕ, ∀ s : List ℕ,
+        IsIncreasingTuple n s → (∀ x ∈ s, x ∈ H) → f s = c := by
+  simp only [isHomogeneousFor_iff, pair_encode_mem_encodeColoring_iff]
+  exact and_congr_right fun _ => exists_congr fun c =>
+    forall_congr' fun s => forall_congr' fun hs => forall_congr' fun _ => by simp [hs, eq_comm]
+
 /-- Characterization of homogeneity for a canonically encoded singleton coloring. -/
 theorem isHomogeneousFor_one_encodeColoring_iff {H : Set ℕ} {g : List ℕ → ℕ} :
     IsHomogeneousFor 1 H (encodeColoring 1 g) ↔
       H.Infinite ∧ ∃ c : ℕ, ∀ x ∈ H, g [x] = c := by
-  rw [isHomogeneousFor_one_iff]
-  simp only [pair_encode_mem_encodeColoring_iff, isIncreasingTuple_singleton, true_and,
-    eq_comm (b := g _)]
+  simp
 
 /-- `C : Set ℕ` codes a **stable `k`-coloring of `[ℕ]^2`**: it is a `k`-coloring of pairs and
 for every `x` the color `c(x, y)` stabilizes for sufficiently large `y`. -/
@@ -351,6 +360,27 @@ theorem isStableColoringSet_iff {k : ℕ} {C : Set ℕ} :
 theorem IsStableColoringSet.isColoringSet {k : ℕ} {C : Set ℕ} (h : IsStableColoringSet k C) :
     IsColoringSet 2 k C :=
   h.1
+
+/-- Characterization of stability for a canonically encoded pair coloring. -/
+@[simp]
+theorem isStableColoringSet_encodeColoring_iff {k : ℕ} {f : List ℕ → ℕ} :
+    IsStableColoringSet k (encodeColoring 2 f) ↔
+      (∀ x y : ℕ, x < y → f [x, y] < k) ∧
+        ∀ x : ℕ, ∃ s c : ℕ, ∀ y : ℕ, s < y → x < y → f [x, y] = c := by
+  simp only [isStableColoringSet_iff, isColoringSet_encodeColoring_iff, Nat.one_le_ofNat,
+    true_and, pair_encode_mem_encodeColoring_iff, isIncreasingTuple_pair]
+  refine and_congr ?_ (forall_congr' fun x => exists_congr fun s => exists_congr fun c =>
+    forall_congr' fun y => forall_congr' fun _ => forall_congr' fun hxy => by
+      simp [hxy, eq_comm])
+  constructor
+  · intro hf x y hxy
+    exact hf [x, y] (isIncreasingTuple_pair.2 hxy)
+  · intro hf s hs
+    rcases s with _ | ⟨x, _ | ⟨y, _ | ⟨_, _⟩⟩⟩
+    · simp [IsIncreasingTuple] at hs
+    · simp [IsIncreasingTuple] at hs
+    · exact hf x y (isIncreasingTuple_pair.1 hs)
+    · simp [IsIncreasingTuple] at hs
 
 /-! ### Benchmark problems -/
 
@@ -528,7 +558,8 @@ theorem rt1_computableEquivalent_id {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k �
     (Problem.rt1_admitsComputableSolutions k),
     id_computableReducible_of_exists_computable
       ⟨encodeColoring 1 (fun _ => 0),
-        Problem.mem_instances_rt.2 (isColoringSet_encodeColoring le_rfl (fun _ _ => by omega)),
+        Problem.mem_instances_rt.2
+          (isColoringSet_encodeColoring_iff.2 ⟨le_rfl, fun _ _ => by omega⟩),
         ?_⟩⟩
   let S : Set (List ℕ × ℕ) := {p | p.1.length = 1 ∧ p.2 = 0}
   have heq : encodeColoring 1 (fun _ => 0) = Encodable.encode '' S := by
@@ -548,15 +579,25 @@ theorem rt1_computableEquivalent_id {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k �
       (ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2 hpred.computablePred))
 
 /-- `IPHP` is computably equivalent to `Problem.id`. -/
-theorem iphp_computableEquivalent_id : Problem.iphp ≡_c Problem.id := by
-  refine ⟨admitsComputableSolutions_iff_computableReducible_id.1
-    Problem.iphp_admitsComputableSolutions,
+theorem iphp_computableEquivalent_id : Problem.iphp ≡_c Problem.id :=
+  ⟨admitsComputableSolutions_iff_computableReducible_id.1 Problem.iphp_admitsComputableSolutions,
     id_computableReducible_of_exists_computable
-      ⟨encodeNatPath (fun _ => 0),
-        Problem.encodeNatPath_mem_instances_iphp.2 ⟨1, fun _ => Nat.zero_lt_one⟩, ?_⟩⟩
-  have hpred : PrimrecPred fun x : ℕ => x.unpair.2 = 0 :=
-    Primrec.eq.comp (Primrec.snd.comp Primrec.unpair) (Primrec.const 0)
-  exact hpred.computablePred.of_eq fun x => by simp [mem_encodeNatPath_iff, eq_comm]
+      ⟨encodeNatPath fun _ => 0,
+        Problem.encodeNatPath_mem_instances_iphp.2 ⟨1, fun _ => Nat.zero_lt_one⟩,
+        (Set.turingReducible_empty_iff _).1
+          ((turingReducible_encodeNatPath_iff_computableIn (fun _ => 0) ∅).2
+            (ComputableIn.const 0))⟩⟩
+
+/-- Unbounded-color singleton Ramsey's theorem `RT¹` is computably equivalent to `Problem.id`. -/
+theorem rt1_unbounded_computableEquivalent_id : Problem.rt1 ≡_c Problem.id :=
+  ⟨admitsComputableSolutions_iff_computableReducible_id.1
+    Problem.rt1_unbounded_admitsComputableSolutions,
+    id_computableReducible_of_exists_computable
+      ⟨encodeNatPath fun _ => 0,
+        Problem.encodeNatPath_mem_instances_rt1.2 ⟨1, fun _ => Nat.zero_lt_one⟩,
+        (Set.turingReducible_empty_iff _).1
+          ((turingReducible_encodeNatPath_iff_computableIn (fun _ => 0) ∅).2
+            (ComputableIn.const 0))⟩⟩
 
 /-- `RT¹_k` is computably reducible to `RT¹_j` for all `j ≥ 1` and all `k`
 (Dzhafarov–Mummert, Proposition 4.2.10). -/
