@@ -210,7 +210,8 @@ structure LabelledBordism (t : OneTruss T) (s : OneTruss S) (L : T ⥤ C) (L' : 
     mapRel hR ≫ L'.map (homOfLE hb) = mapRel (isBordism.mono le_rfl hR hb)
 
 /-- A labelled bordism is determined by its bordism proof and its label morphisms. -/
-theorem LabelledBordism_def (F : LabelledBordism t s L L' R) :
+theorem LabelledBordism_def {C : Type u} [Category.{v} C] {L : T ⥤ C} {L' : S ⥤ C}
+    (F : LabelledBordism t s L L' R) :
     F = ⟨F.isBordism, F.mapRel, F.map_left, F.map_right⟩ :=
   (rfl)
 
@@ -537,7 +538,7 @@ functor from its face order to the category `C` of labels. Its morphisms are lab
   label : toTBord.Carrier ⥤ C
 
 /-- A labelled coordinate 1-truss is the object built from its underlying 1-truss and its labelling. -/
-theorem LBord_def (X : LBord C) : X = ⟨X.toTBord, X.label⟩ :=
+theorem LBord_def {C : Type u} [Category.{v} C] (X : LBord C) : X = ⟨X.toTBord, X.label⟩ :=
   (rfl)
 
 namespace LBord
