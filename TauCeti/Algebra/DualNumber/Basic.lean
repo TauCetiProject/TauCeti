@@ -55,6 +55,12 @@ with values in Laurent series over `R[ε]`. -/
 instance DualNumber.instCommSemiring {R : Type*} [CommSemiring R] : CommSemiring (DualNumber R) :=
   TrivSqZeroExt.commSemiring
 
+/-- A dual number is killed by `ε` exactly when it is a multiple of `ε`. -/
+theorem DualNumber.eps_mul_eq_zero_iff {R : Type*} [Semiring R] {x : DualNumber R} :
+    DualNumber.eps * x = 0 ↔ DualNumber.eps ∣ x := by
+  rw [← DualNumber.fst_eq_zero_iff_eps_dvd]
+  simp [TrivSqZeroExt.ext_iff]
+
 namespace TauCeti
 
 /-- The unit `1 + inr c` in the dual numbers, with inverse `1 - inr c`. -/
@@ -147,11 +153,10 @@ theorem dualNumber_mul_eps_exact {R : Type*} [Semiring R] :
       (LinearMap.toSpanSingleton (DualNumber R) (DualNumber R) DualNumber.eps)
       (LinearMap.toSpanSingleton (DualNumber R) (DualNumber R) DualNumber.eps) := by
   intro x
-  -- `x * ε = inr x.fst`, so both sides say that `ε` divides `x`.
-  have h : x * DualNumber.eps = 0 ↔ x.fst = 0 := by simp [TrivSqZeroExt.ext_iff]
-  simp only [LinearMap.toSpanSingleton_apply, smul_eq_mul, Set.mem_range, h,
-    DualNumber.fst_eq_zero_iff_eps_dvd, dvd_def]
-  exact exists_congr fun y ↦ by rw [(DualNumber.commute_eps_left y).eq, eq_comm]
+  -- `ε` is central, so both sides say that `ε` divides `x`.
+  simp only [LinearMap.toSpanSingleton_apply, smul_eq_mul, Set.mem_range,
+    ← (DualNumber.commute_eps_left _).eq, DualNumber.eps_mul_eq_zero_iff, dvd_def]
+  exact exists_congr fun _ ↦ eq_comm
 
 end TauCeti
 
@@ -217,11 +222,6 @@ variable {R : Type*} [Semiring R]
 /-- Multiplying by `ε` moves the scalar part of a dual number to its `ε`-part. -/
 theorem snd_eps_mul (x : R[ε]) : (ε * x).snd = x.fst := by
   rw [snd_mul, fst_eps, snd_eps, zero_mul, zero_add, one_mul]
-
-/-- A dual number is killed by `ε` exactly when it is a multiple of `ε`. -/
-theorem eps_mul_eq_zero_iff {x : R[ε]} : ε * x = 0 ↔ ε ∣ x := by
-  rw [← fst_eq_zero_iff_eps_dvd]
-  simp [TrivSqZeroExt.ext_iff]
 
 end DualNumber
 

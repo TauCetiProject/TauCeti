@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Twist
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.ConstantFamily.Basic
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Inner
+public import TauCeti.Algebra.Central.TensorProduct
 
 /-!
 # The first-order transport between character fibers and the self-extensions `E_D(N)`
@@ -46,10 +48,10 @@ three structures on its two sides.
 ## Main results
 
 * `CommAlgCat.functorInnerIso_trans_extensionIsoFirstOrderTransport` and
-  `CommAlgCat.extensionIsoFirstOrderTransport_hom_app_hom_central`: inner derivations and central
-  elements.
+  `CommAlgCat.extensionIsoFirstOrderTransport_hom_app_hom_centralInnerHom`: inner derivations
+  and central elements.
 * `CommAlgCat.extensionIsoOfFirstOrderTransportIso_hom_app` and
-  `CommAlgCat.extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply`: the components of the
+  `CommAlgCat.extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply_of_smul`: the components of the
   isomorphism of self-extensions, and their values when the isomorphism of transports is
   multiplication by `1 + e ⊗ z`.
 * `CommAlgCat.extensionIsoOfFirstOrderTransportIso_refl`,
@@ -175,17 +177,19 @@ theorem functorInnerIso_trans_extensionIsoFirstOrderTransport
   exact h₁
 
 /-- **Central comparisons.** For `z` in the center of `Λ`, the derivation `D + ad z` is `D`, and the
-inner comparison for `z` is an automorphism of `E_D(N)` which need not be the identity. If `N` has
-central character `χ`, it is `(u, v) ↦ (u + χ z • v, v)`, and on the transport of the constant
-family it is multiplication by the scalar `1 + e ψ z` of `R`. -/
-theorem extensionIsoFirstOrderTransport_hom_app_hom_central (he : ∀ r : R, e * r = 0 → e ∣ r)
+inner comparison `TauCeti.DerivationExtension.centralInnerHom` for `z` is an automorphism of
+`E_D(N)` which need not be the identity. If `N` has central character `χ`, it is
+`(u, v) ↦ (u + χ z • v, v)`, and on the transport of the constant family it is multiplication by the
+scalar `1 + e ψ z` of `R`. -/
+theorem extensionIsoFirstOrderTransport_hom_app_hom_centralInnerHom
+    (he : ∀ r : R, e * r = 0 → e ∣ r)
     (N : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory)
     (z : Subalgebra.center k Λ)
     (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N.obj) :
     ((extensionIsoFirstOrderTransport h hs D hD hψ hψ' he).hom.app N).hom
-        (DerivationExtension.innerEquiv N.obj
-          (derivationLieAlgebra.baseChange_eq_add_innerDerivation S (D := D) (E := D) (z := z)
-            (by rw [innerDerivation_eq_zero_of_mem_center k z.property, add_zero])) x) =
+        (DerivationExtension.centralInnerHom N.obj (derivationLieAlgebra.baseChange S D)
+          (.ofAdd ⟨(1 : S) ⊗ₜ[k] (z : Λ),
+            Algebra.TensorProduct.tmul_mem_center (one_mem _) z.property⟩) x) =
       toConstantFamilyRestriction h.mul_self D s
         ((1 + e * ψ z) • extensionToConstantFamily h.mul_self D s N.obj x) := by
   have hN := (relativeCentralCharacterModules_iff χ N.obj).1
@@ -215,6 +219,8 @@ noncomputable def extensionIsoOfFirstOrderTransportIso (he : ∀ r : R, e * r = 
     (extensionIsoFirstOrderTransport h hs D' hD' hψ hψD' he).symm
 
 /-- The inverse isomorphism of self-extensions is given by the inverse isomorphism of transports. -/
+-- Not a simp lemma, unlike the laws for identities and composites below, as for Mathlib's
+-- `Functor.isoWhiskerLeft_symm`, `Functor.isoWhiskerLeft_refl` and `Functor.isoWhiskerLeft_trans`.
 theorem extensionIsoOfFirstOrderTransportIso_symm (he : ∀ r : R, e * r = 0 → e ∣ r)
     (hψD' : (derivationLieAlgebra.restrictCenter k Λ D').firstOrderCharacter e h.mul_self ψ = ψ')
     (i : (derivationLieAlgebra.firstOrderTransport.{u} e h.mul_self hD hψ').functor ≅
@@ -233,6 +239,7 @@ theorem extensionIsoOfFirstOrderTransportIso_refl (he : ∀ r : R, e * r = 0 →
 
 /-- A composite of isomorphisms of transports gives the composite of the isomorphisms of
 self-extensions. -/
+@[simp]
 theorem extensionIsoOfFirstOrderTransportIso_trans {D'' : derivationLieAlgebra k Λ}
     (hD'' : Continuous (D'' : Module.End k Λ)) (he : ∀ r : R, e * r = 0 → e ∣ r)
     (hψD' : (derivationLieAlgebra.restrictCenter k Λ D').firstOrderCharacter e h.mul_self ψ = ψ')
@@ -279,10 +286,11 @@ theorem extensionIsoOfFirstOrderTransportIso_inv_app (he : ∀ r : R, e * r = 0 
   rw [← Iso.symm_hom, extensionIsoOfFirstOrderTransportIso_symm,
     extensionIsoOfFirstOrderTransportIso_hom_app, Iso.symm_hom]
 
-/-- If the isomorphism of transports is multiplication by `1 + e ⊗ z`, for example if `D` and `D'`
-differ by `ad z`, the isomorphism of self-extensions is `(u, v) ↦ (u + z • v, v)`. In particular it
-is an isomorphism of extensions of `N` by `N`. -/
-theorem extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply (he : ∀ r : R, e * r = 0 → e ∣ r)
+/-- If the isomorphism `i` of transports is multiplication by `1 + e ⊗ z`, as is
+`TauCeti.derivationLieAlgebra.firstOrderTransportInnerIso` for `D' = D + ad z`, the isomorphism of
+self-extensions is `(u, v) ↦ (u + z • v, v)`. -/
+theorem extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply_of_smul
+    (he : ∀ r : R, e * r = 0 → e ∣ r)
     (hψD' : (derivationLieAlgebra.restrictCenter k Λ D').firstOrderCharacter e h.mul_self ψ = ψ')
     (i : (derivationLieAlgebra.firstOrderTransport.{u} e h.mul_self hD hψ').functor ≅
       (derivationLieAlgebra.firstOrderTransport.{u} e h.mul_self hD' hψD').functor) (z : Λ)

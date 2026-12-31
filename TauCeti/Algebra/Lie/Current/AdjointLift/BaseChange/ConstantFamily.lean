@@ -37,6 +37,8 @@ file shows that the natural map is equivariant.
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.leftLinearExtensionOperSpecialLinear_eq`: the equivariant structure on the
+  self-extensions is the general one, for the elements `b (g, ξ)`.
 * `TauCeti.CurrentAlgebra.isLeftLinear_extensionToConstantFamilyRestriction_specialLinear`: the
   natural map is equivariant for these structures.
 
@@ -86,6 +88,17 @@ noncomputable def leftLinearExtensionOperSpecialLinear (ξ : CompletedDifferenti
   DerivationExtension.leftLinearExtension
     (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
       h ξ)
+
+/-- The equivariant structure on the self-extensions along `D_ξ` is the general one, for the
+elements `b (g, ξ)`. -/
+theorem leftLinearExtensionOperSpecialLinear_eq (ξ : CompletedDifferential Unit K) :
+    letI := (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs
+      a).restrictScalarsMonoidalLeftAction.{u}
+    leftLinearExtensionOperSpecialLinear.{w, u} (S := S) (hΦ := hΦ) (hΦs := hΦs) h ξ =
+      DerivationExtension.leftLinearExtension
+        (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
+          h ξ) :=
+  (rfl)
 
 /-- **The constant families restricted along `1 + e (R ⊗ D_ξ)` are equivariant for loops of `SLₙ`.**
 Let `e : R` have square zero. The functor sending a module `N` over `S ⊗[K] Û` to the constant

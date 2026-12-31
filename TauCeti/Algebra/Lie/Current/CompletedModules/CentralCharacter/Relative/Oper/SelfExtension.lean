@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.ConstantFamily.Transport
-public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Sugawara
+public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.ConstantFamily
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.FirstOrder
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.SpecialLinear
 
@@ -126,9 +126,7 @@ theorem isLeftLinear_extensionIsoFirstOrderTransport_operSpecialLinear_hom {g : 
       baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
     letI := ρ.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ hcR hR hzR
     letI := ρ.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ' hcR hR hzR
-    letI := DerivationExtension.leftLinearExtension.{u}
-      (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
-        (S := S) (hΦ := hΦ) (hΦs := hΦs) h ξ)
+    letI := leftLinearExtensionOperSpecialLinear.{w, u} (S := S) (hΦ := hΦ) (hΦs := hΦs) h ξ
     letI := relativeDiscreteCentralCharacterBaseChangeLeftLinear hcS hS hzS hR hsρ hψ
     letI := leftLinearFirstOrderTransport.{u} hcR hR hzR hg.mul_self
       (continuousDerivationLieAlgebra.continuous (D₀ ξ))
@@ -139,6 +137,7 @@ theorem isLeftLinear_extensionIsoFirstOrderTransport_operSpecialLinear_hom {g : 
     NatTrans.IsLeftLinear (extensionIsoFirstOrderTransport hg hs _
       (continuousDerivationLieAlgebra.continuous (D₀ ξ)) hψ hψ' he).hom
         (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) := by
+  rw [leftLinearExtensionOperSpecialLinear_eq]
   apply isLeftLinear_extensionIsoFirstOrderTransport_hom
 
 end SpecialLinear
@@ -231,7 +230,7 @@ theorem exists_extension_iso (hD : IsInfinitesimalArrowLift hΦ hΦs h f D)
           (⟨x.fst + ((1 : K) ⊗ₜ[K] b) • x.snd, x.snd⟩ :
             DerivationExtension (baseChange K (E : derivationLieAlgebra K Û)) M.obj) := by
   obtain ⟨b, i, hi⟩ := hD.exists_transport_iso h hs hE
-  exact ⟨b, _, fun M ↦ extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply
+  exact ⟨b, _, fun M ↦ extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply_of_smul
     (isFirstOrderThickening_fstHom K K) (s := ι₀) sqZeroExtInl_fst
     (mem_continuousDerivationLieAlgebra.1 D.property) (operCentralCharacter_map h hs _ p₀).symm
     (hD.firstOrderCharacter_eq h hs) (mem_continuousDerivationLieAlgebra.1 E.property)
