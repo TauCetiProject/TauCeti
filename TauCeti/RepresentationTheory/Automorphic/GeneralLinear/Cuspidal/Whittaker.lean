@@ -29,8 +29,9 @@ as its Whittaker coefficient `W_φ` (`TauCeti.GlobalNumberFields.whittakerCoeffi
 
 This is the uniqueness contained in the Fourier expansion
 `φ(g) = ∑_γ W_φ([[γ, 0], [0, 1]] g)`, with `γ` in `Nₙ₋₁(K) \ GLₙ₋₁(K)`, of Piatetski-Shapiro and
-Shalika. The expansion itself, with its convergence, is not proved here; the uniqueness needs only
-that `φ` is continuous, not that it is smooth or of moderate growth.
+Shalika. The expansion itself is
+`TauCeti.GlobalNumberFields.hasSum_whittakerCoefficient`, for a series that converges absolutely;
+the uniqueness needs only that `φ` is continuous, with no hypothesis of convergence.
 
 The proof is by induction on `n`. The function `x ↦ φ([[1, x], [0, 1]] g)` on `𝔸ⁿ⁻¹ / Kⁿ⁻¹` has a
 Fourier coefficient for each `ξ ∈ Kⁿ⁻¹`. The coefficient for `ξ = 0` is a constant term, hence zero.
