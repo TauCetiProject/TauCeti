@@ -17,8 +17,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 Let `X` be a finite étale scheme over `Spec K`, for a commutative ring `K`. For a separably closed
 field `M` over `K`, the set `X(M)` of `M`-valued points is finite, its cardinality is the degree of
 `X` at the image of `Spec M`, and by `CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed`
-it does not change when `M` is replaced by an `M`-algebra with connected spectrum. If `Spec K` is connected, for example if `K` is a field, then morphisms of
-finite étale schemes out of `X` are determined by their values on `X(M)`.
+it does not change when `M` is replaced by an `M`-algebra with connected spectrum. If `Spec K` is
+connected, for example if `K` is a field, then morphisms of finite étale schemes out of `X` are
+determined by their values on `X(M)`.
 
 If `K` itself is a separably closed field, then by full faithfulness of the sections functor, closed
 immersions correspond to injections on rational points

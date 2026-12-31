@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 
@@ -30,10 +31,9 @@ and `g` agree is stable. Under a cancellation hypothesis, this subset is also st
 commuting with `φ` and an endomorphism of `Y`
 (`TauCeti.AlgebraicGeometry.preimage_eq_self_of_forall_comp_eq_iff_range_subset`).
 
-If `s` is not separated, the equalizer is still open
-(`TauCeti.AlgebraicGeometry.exists_isOpen_forall_comp_eq_iff_range_subset`). Therefore the points of
-an unramified scheme, separated or not, with values in a separably closed field `Ω` do not change
-when `Ω` is replaced by an `Ω`-algebra with connected spectrum
+The equalizer is open also if `s` is not separated. Therefore the points of an unramified scheme,
+separated or not, with values in a separably closed field `Ω` do not change when `Ω` is replaced by
+an `Ω`-algebra with connected spectrum
 (`CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed`).
 
 ## References
@@ -51,39 +51,22 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {W X Y Z : Scheme.{u}}
 
-/-- **Two morphisms into an unramified scheme agree on an open subset.** If `f, g : X ⟶ Y` lie over
-the same morphism to `Z`, there is an open subset `E` of `X` such that a morphism `q : W ⟶ X`
-satisfies `q ≫ f = q ≫ g` if and only if its image lies in `E`. -/
-theorem exists_isOpen_forall_comp_eq_iff_range_subset {f g : X ⟶ Y} (s : Y ⟶ Z)
-    [FormallyUnramified s] [LocallyOfFiniteType s] (h : f ≫ s = g ≫ s) :
-    ∃ E : Set X, IsOpen E ∧ ∀ {W : Scheme.{u}} (q : W ⟶ X), q ≫ f = q ≫ g ↔ Set.range q ⊆ E := by
-  -- the equalizer is an open subscheme of `X`
-  have : IsOpenImmersion (equalizer.ι f g) :=
-    MorphismProperty.of_isPullback (isPullback_equalizer_diagonal s h).flip inferInstance
-  refine ⟨Set.range (equalizer.ι f g), (equalizer.ι f g).isOpenEmbedding.isOpen_range,
-    fun {W} q ↦ ⟨fun hq ↦ ?_, fun hq ↦ ?_⟩⟩
-  · rintro _ ⟨w, rfl⟩
-    exact ⟨equalizer.lift q hq w, by rw [← Scheme.Hom.comp_apply, equalizer.lift_ι]⟩
-  · rw [← IsOpenImmersion.lift_fac (equalizer.ι f g) q hq, Category.assoc, Category.assoc,
-      equalizer.condition]
-
 /-- **Two morphisms into a separated unramified scheme agree on an open and closed subset.** If
 `f, g : X ⟶ Y` lie over the same morphism to `Z`, there is an open and closed subset `E` of `X` such
 that a morphism `q : W ⟶ X` satisfies `q ≫ f = q ≫ g` if and only if its image lies in `E`. -/
 theorem exists_isClopen_forall_comp_eq_iff_range_subset {f g : X ⟶ Y} (s : Y ⟶ Z) [IsSeparated s]
     [FormallyUnramified s] [LocallyOfFiniteType s] (h : f ≫ s = g ≫ s) :
     ∃ E : Set X, IsClopen E ∧ ∀ {W : Scheme.{u}} (q : W ⟶ X), q ≫ f = q ≫ g ↔ Set.range q ⊆ E := by
-  obtain ⟨E, hE, hEq⟩ := exists_isOpen_forall_comp_eq_iff_range_subset s h
-  -- `E` is the image of the equalizer, which is a closed subscheme of `X`
+  -- the equalizer is an open and closed subscheme of `X`
   have := isClosedImmersion_equalizer_ι s h
-  have hrange : E = Set.range (equalizer.ι f g) := by
-    let U : X.Opens := ⟨E, hE⟩
-    refine ((Scheme.Opens.range_ι U).symm.subset.trans ?_).antisymm
-      ((hEq _).1 (equalizer.condition f g))
-    rintro _ ⟨y, rfl⟩
-    exact ⟨equalizer.lift U.ι ((hEq U.ι).2 (Scheme.Opens.range_ι U).subset) y, by
-      rw [← Scheme.Hom.comp_apply, equalizer.lift_ι]⟩
-  exact ⟨E, ⟨hrange ▸ (equalizer.ι f g).isClosedEmbedding.isClosed_range, hE⟩, hEq⟩
+  have : IsOpenImmersion (equalizer.ι f g) :=
+    MorphismProperty.of_isPullback (isPullback_equalizer_diagonal s h).flip inferInstance
+  refine ⟨Set.range (equalizer.ι f g), ⟨(equalizer.ι f g).isClosedEmbedding.isClosed_range,
+    (equalizer.ι f g).isOpenEmbedding.isOpen_range⟩, fun {W} q ↦ ⟨fun hq ↦ ?_, fun hq ↦ ?_⟩⟩
+  · rintro _ ⟨w, rfl⟩
+    exact ⟨equalizer.lift q hq w, by rw [← Scheme.Hom.comp_apply, equalizer.lift_ι]⟩
+  · rw [← IsOpenImmersion.lift_fac (equalizer.ι f g) q hq, Category.assoc, Category.assoc,
+      equalizer.condition]
 
 /-- **The subset where two equivariant morphisms agree is stable.** Let `f, g : X ⟶ Y` commute with
 endomorphisms `φ` of `X` and `ψ` of `Y`, and let `E` be the subset of `X` where they agree, as in
@@ -131,10 +114,10 @@ theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [No
   ext_of_comp_eq_self_of_formallyUnramified (φ := 𝟙 X) (fun _ hE _ ↦ isClopen_iff.mp hE) s h
     (Category.id_comp f) (Category.id_comp g) q hq
 
-/-- **The points of an unramified `K`-scheme do not change beyond a separably closed field.** Let `X`
-be unramified and locally of finite type over `Spec K`, for example étale, and let `τ : Ω → M` be a
-homomorphism of `K`-algebras from a separably closed field `Ω` to a ring `M` with connected spectrum,
-for example a domain. Then the map `X(Ω) → X(M)` is bijective. For a field `M` this is
+/-- **The points of an unramified `K`-scheme do not change beyond a separably closed field.** Let
+`X` be unramified and locally of finite type over `Spec K`, for example étale, and let `τ : Ω → M`
+be a homomorphism of `K`-algebras from a separably closed field `Ω` to a ring `M` with connected
+spectrum, for example a domain. Then the map `X(Ω) → X(M)` is bijective. For a field `M` this is
 `AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`. -/
 theorem _root_.CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed {K Ω M : Type u}
     [CommRing K] [Field Ω] [Algebra K Ω] [IsSepClosed Ω] [CommRing M] [Algebra K M]
@@ -152,16 +135,23 @@ theorem _root_.CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed {K 
   -- `P p` is the point in `Ω` that agrees with `Q` at `p`.
   choose P hP using fun p ↦ (h p).surjective (specOverMap (j p) ≫ Q)
   -- A point `R` in `Ω` agrees with `Q` on an open subset `E R`, on which `P` has the value `R`.
-  choose E hE hEq using fun R : X.AlgPoints Ω ↦ exists_isOpen_forall_comp_eq_iff_range_subset
-    X.hom ((Over.w (specOverMap τ ≫ R)).trans (Over.w Q).symm)
+  let E (R : X.AlgPoints Ω) : Set (PrimeSpectrum M) :=
+    Set.range (equalizer.ι (specOverMap τ ≫ R) Q).left
+  have hE (R : X.AlgPoints Ω) : IsOpen (E R) :=
+    (equalizer.ι (specOverMap τ ≫ R) Q).left.isOpenEmbedding.isOpen_range
   have hPE (R : X.AlgPoints Ω) : P ⁻¹' {R} = E R := by
     ext p
-    have hp : Set.range (specOverMap (j p)).left ⊆ E R ↔ p ∈ E R := by
-      rw [specOverMap_left]
-      exact (congrArg (· ⊆ E R) (PrimeSpectrum.residueField_comap p)).to_iff.trans
-        Set.singleton_subset_iff
+    have hp : Set.range (specOverMap (j p)).left = {p} := by
+      rw [specOverMap_left, AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom,
+        funext (Spec.map_apply _)]
+      exact PrimeSpectrum.residueField_comap p
+    have hEp : (specOverMap (j p)).left ≫ (specOverMap τ ≫ R).left =
+        (specOverMap (j p)).left ≫ Q.left ↔ p ∈ E R :=
+      (comp_left_eq_iff_range_subset_equalizer _ Q _).trans <|
+        ⟨fun H ↦ H (hp ▸ Set.mem_singleton p),
+          fun H ↦ hp.subset.trans (Set.singleton_subset_iff.2 H)⟩
     refine Iff.trans ⟨?_, fun hR ↦ (h p).injective ((hP p).trans (Over.OverMorphism.ext hR.symm))⟩
-      ((hEq R _).trans hp)
+      hEp
     rintro rfl
     exact congr(($(hP p)).left)
   have : PreconnectedSpace (PrimeSpectrum M) :=
@@ -171,7 +161,8 @@ theorem _root_.CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed {K 
     rw [← hPE]
     exact Set.eq_univ_of_forall fun p ↦ hconst.apply_eq_of_preconnectedSpace p p₀
   refine ⟨P p₀, Over.OverMorphism.ext ?_⟩
-  simpa using (hEq (P p₀) (𝟙 _)).2 (huniv ▸ Set.subset_univ _)
+  simpa using (comp_left_eq_iff_range_subset_equalizer (specOverMap τ ≫ P p₀) Q (𝟙 _)).2
+    ((Set.subset_univ _).trans huniv.symm.subset)
 
 end TauCeti.AlgebraicGeometry
 
