@@ -36,11 +36,11 @@ noncomputable def extendPerm : Perm (I → α) →* Perm (W → α) :=
   (piEquivPiSubtypeProd (· ∈ I) (fun _ ↦ α)).symm.permCongrHom.toMonoidHom.comp
     (Perm.prodCongrReflHom (I → α) ({u // u ∉ I} → α))
 
-open Classical in
 /-- In the product of strings on `I` and on its complement, extension acts on the first factor. -/
-theorem permCongr_extendPerm (g : Perm (I → α)) :
+theorem permCongr_extendPerm [dec : DecidablePred (· ∈ I)] (g : Perm (I → α)) :
     (piEquivPiSubtypeProd (· ∈ I) (fun _ ↦ α)).permCongr (extendPerm I g) =
       g.prodCongr (Equiv.refl ({u // u ∉ I} → α)) := by
+  rw [Subsingleton.elim dec (fun u ↦ Classical.propDecidable (u ∈ I))]
   simp [extendPerm, ← permCongr_symm]
 
 /-- Restricting an extended permutation's output to `I` gives the local permutation applied
