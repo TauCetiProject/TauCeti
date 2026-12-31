@@ -37,6 +37,8 @@ bounds on its extended logarithm.
 * `ENNReal.toReal_log`: the real part of the extended logarithm is the real logarithm of
   the real part.
 * `ENNReal.log_div_le_iff`: for real `t > 0`, `log d / t ≤ a` exactly when `d ≤ exp (a * t)`.
+* `ENNReal.toENNReal_neg_log_le_add_div`: the negative part of `log b` is at most that of `log a`
+  plus the quotient `a / b`, if this quotient is finite.
 * `TauCeti.ENNReal.coe_mul_log_monotone`: the scaled logarithm is monotone.
 * `TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul`: the scaled logarithm turns a factor
   `exp (r / e)` into the summand `r`.
@@ -98,6 +100,29 @@ theorem _root_.ENNReal.log_div_le_iff {d : ℝ≥0∞} {a t : ℝ} (ht : 0 < t) 
     ENNReal.log d / (t : EReal) ≤ a ↔ d ≤ ENNReal.ofReal (Real.exp (a * t)) := by
   rw [EReal.div_le_iff_le_mul (EReal.coe_pos.2 ht) (EReal.coe_ne_top t), ← EReal.coe_mul,
     ← EReal.exp_le_exp_iff, ENNReal.exp_log, EReal.exp_coe, mul_comm t a]
+
+/-- The negative part of `log b` is at most the sum of that of `log a` and of the quotient `a / b`,
+if this quotient is finite. -/
+theorem _root_.ENNReal.toENNReal_neg_log_le_add_div {a b : ℝ≥0∞} (h : a / b ≠ ∞) :
+    (-ENNReal.log b).toENNReal ≤ (-ENNReal.log a).toENNReal + a / b := by
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simp
+  rcases eq_or_ne b 0 with rfl | hb0
+  · simp [ENNReal.div_zero ha0] at h
+  rcases eq_or_ne b ∞ with rfl | hb
+  · simp
+  have ha : a ≠ ∞ := by
+    rintro rfl
+    exact h (ENNReal.top_div_of_ne_top hb)
+  have ha' := ENNReal.toReal_pos ha0 ha
+  have hb' := ENNReal.toReal_pos hb0 hb
+  rw [ENNReal.log_pos_real ha0 ha, ENNReal.log_pos_real hb0 hb, ← EReal.coe_neg, ← EReal.coe_neg,
+    EReal.real_coe_toENNReal, EReal.real_coe_toENNReal, ← ENNReal.ofReal_toReal h,
+    ENNReal.toReal_div]
+  refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
+  have := Real.log_le_self (div_pos ha' hb').le
+  rw [Real.log_div ha'.ne' hb'.ne'] at this
+  linarith
 
 /-- At a nonnegative multiplier `e`, the scaled logarithm `x ↦ e * log x` is monotone. -/
 theorem coe_mul_log_monotone (e : ℝ≥0) :

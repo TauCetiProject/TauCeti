@@ -61,6 +61,7 @@ decreasing sequence of continuous majorants that converges pointwise to the func
   has integrable real part, and its integral is the Bochner integral of that real part.
 * `MeasureTheory.erealIntegral_const_eq_measure_univ_mul`: the integral of a constant, over an
   arbitrary measure. `MeasureTheory.erealIntegral_const` is the case of a finite measure.
+* `MeasureTheory.erealIntegral_smul_measure`: the integral against a finite multiple of a measure.
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
 * `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless both parts of
   `f` have infinite lower integral.
@@ -114,6 +115,16 @@ theorem erealIntegral_def (μ : Measure α) (f : α → EReal) :
 @[simp]
 theorem erealIntegral_zero_measure (f : α → EReal) : erealIntegral 0 f = 0 := by
   simp [erealIntegral_def]
+
+/-- The integral of an extended-real function against a finite multiple of a measure. For `c = ∞`
+the equality can fail: if the positive and negative parts of `f` have lower integrals `2` and `1`,
+the left side is `⊥` and the right side is `⊤`. -/
+@[simp]
+theorem erealIntegral_smul_measure {c : ℝ≥0∞} (hc : c ≠ ∞) (μ : Measure α) (f : α → EReal) :
+    erealIntegral (c • μ) f = c * erealIntegral μ f := by
+  simp only [erealIntegral_def, lintegral_smul_measure, smul_eq_mul, EReal.coe_ennreal_mul]
+  exact (EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_ennreal_nonneg c)
+    (EReal.coe_ennreal_eq_top_iff.not.2 hc)).symm
 
 /-- The integral of an extended-real function is `⊥` exactly when its negative part has infinite
 lower integral. -/
