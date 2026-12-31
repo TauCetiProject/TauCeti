@@ -254,3 +254,84 @@ end Descent
 end
 
 end TauCeti.HopfAlgebra
+
+namespace CommHopfAlgCat.Hom
+
+open TauCeti.HopfAlgebra
+
+noncomputable section
+
+variable {k : Type u} [CommRing k] {H K L : CommHopfAlgCat.{v} k}
+
+/-- A group homomorphism acts on both positions of a convolution pair. The map is
+contravariant in the coordinate Hopf algebra. -/
+def convolutionGrassmannianMap (φ : H ⟶ K) :
+    convolutionGrassmannian k K ⟶ convolutionGrassmannian k H :=
+  (convolutionGrassmannianIso k K).hom ≫ (loopGrassmannianMap φ ⊗ₘ loopGrassmannianMap φ) ≫
+    (convolutionGrassmannianIso k H).inv
+
+/-- The two-position description is natural in the group. -/
+@[reassoc (attr := simp)]
+theorem convolutionGrassmannianMap_iso_hom (φ : H ⟶ K) :
+    convolutionGrassmannianMap φ ≫ (convolutionGrassmannianIso k H).hom =
+      (convolutionGrassmannianIso k K).hom ≫ (loopGrassmannianMap φ ⊗ₘ loopGrassmannianMap φ) := by
+  simp [convolutionGrassmannianMap]
+
+/-- On balanced representatives the homomorphism acts on the loop and the relative position. -/
+@[simp]
+theorem convolutionGrassmannianMap_app_mk (φ : H ⟶ K) (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
+    (g : (loopGroup k K).obj A.unop.unop) (x : (loopGrassmannian k K).obj.obj A) :
+    (convolutionGrassmannianMap φ).hom.app A (convolutionGrassmannianMk k K A g x) =
+      convolutionGrassmannianMk k H A
+        (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app A.unop.unop g)
+        ((loopGrassmannianMap φ).hom.app A x) := by
+  apply ((sheafToPresheaf _ _ ⋙ (evaluation _ _).obj A).mapIso
+    (convolutionGrassmannianIso k H)).toEquiv.injective
+  have h := congrArg (fun f ↦ f.hom.app A (convolutionGrassmannianMk k K A g x))
+    (convolutionGrassmannianMap_iso_hom φ)
+  refine h.trans ?_
+  refine Eq.trans (tensor_apply ((loopGrassmannianMap φ).hom.app A)
+    ((loopGrassmannianMap φ).hom.app A)
+    ((convolutionGrassmannianIso k K).hom.hom.app A (convolutionGrassmannianMk k K A g x))) ?_
+  refine Eq.trans ?_ (convolutionGrassmannianIso_hom_app_mk k H A _ _).symm
+  rw [convolutionGrassmannianIso_hom_app_mk]
+  exact Prod.ext (loopGrassmannianMap_app_projection_app φ A g)
+    (loopGrassmannianMap_app_smul φ A g x)
+
+/-- First projection commutes with change of group. -/
+@[reassoc (attr := simp)]
+theorem convolutionGrassmannianMap_fst (φ : H ⟶ K) :
+    convolutionGrassmannianMap φ ≫ convolutionGrassmannianFst k H =
+      convolutionGrassmannianFst k K ≫ loopGrassmannianMap φ := by
+  simp only [convolutionGrassmannianFst, convolutionGrassmannianMap_iso_hom_assoc,
+    Category.assoc]
+  exact congrArg ((convolutionGrassmannianIso k K).hom ≫ ·)
+    (tensorHom_fst (loopGrassmannianMap φ) (loopGrassmannianMap φ))
+
+/-- Convolution commutes with change of group. -/
+@[reassoc (attr := simp)]
+theorem convolutionGrassmannianMap_mul (φ : H ⟶ K) :
+    convolutionGrassmannianMap φ ≫ convolutionGrassmannianMul k H =
+      convolutionGrassmannianMul k K ≫ loopGrassmannianMap φ := by
+  simp only [convolutionGrassmannianMul, convolutionGrassmannianMap_iso_hom_assoc,
+    Category.assoc]
+  exact congrArg ((convolutionGrassmannianIso k K).hom ≫ ·)
+    (tensorHom_snd (loopGrassmannianMap φ) (loopGrassmannianMap φ))
+
+/-- The identity acts trivially on convolution pairs. -/
+@[simp]
+theorem convolutionGrassmannianMap_id :
+    convolutionGrassmannianMap (𝟙 H) = 𝟙 (convolutionGrassmannian k H) := by
+  simp [convolutionGrassmannianMap]
+
+/-- Change of group for convolution pairs respects composition. -/
+@[simp]
+theorem convolutionGrassmannianMap_comp (φ : H ⟶ K) (ψ : K ⟶ L) :
+    convolutionGrassmannianMap (φ ≫ ψ) =
+      convolutionGrassmannianMap ψ ≫ convolutionGrassmannianMap φ := by
+  simp only [convolutionGrassmannianMap, loopGrassmannianMap_comp, Category.assoc,
+    Iso.inv_hom_id_assoc, tensorHom_comp_tensorHom_assoc]
+
+end
+
+end CommHopfAlgCat.Hom
