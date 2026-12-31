@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Conjugat
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DifferentialOperator
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Complexification
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.WaveFrontSet.BundleDistribution
 
 /-!
