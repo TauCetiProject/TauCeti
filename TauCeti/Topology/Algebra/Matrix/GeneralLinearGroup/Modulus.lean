@@ -21,7 +21,7 @@ finite product of such fields (`Matrix.GeneralLinearGroup.instNonarchimedeanGrou
 `GL m R` and its block diagonal subgroups are unimodular: conjugations have modulus `1`.
 
 The modulus is a homomorphism to `ℚ≥0` that is trivial on the centre, and such a homomorphism is
-trivial (`Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar`): it is trivial on the
+trivial (`TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar`): it is trivial on the
 transvections, which are conjugate to their inverses by elements of finite order, and some power of
 every element of `GL m R` is the product of a scalar matrix and a matrix of determinant one.
 
@@ -50,7 +50,7 @@ variable {m : Type*} [Fintype m] [DecidableEq m] {R : Type*} [CommRing R]
 theorem _root_.Matrix.GeneralLinearGroup.modulus_conj_eq_one [NonarchimedeanGroup (GL m R)]
     [WeaklyLocallyCompactSpace (GL m R)] (g : GL m R) :
     ContinuousAut.modulus (GL m R) (ContinuousAut.conj g) = 1 :=
-  DFunLike.congr_fun (GeneralLinearGroup.monoidHom_eq_one_of_scalar
+  DFunLike.congr_fun (monoidHom_generalLinearGroup_eq_one_of_scalar
     (elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum m)
     (f := (ContinuousAut.modulus (GL m R)).comp ContinuousAut.conj) fun c ↦ by
       have h : GeneralLinearGroup.scalar m c ∈ (ContinuousAut.conj : GL m R →* _).ker :=

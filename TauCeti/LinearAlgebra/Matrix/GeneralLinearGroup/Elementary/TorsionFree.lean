@@ -21,7 +21,7 @@ every matrix is the product of a scalar matrix and a matrix of determinant one.
 
 * `MonoidHom.elementarySubgroup_le_ker_of_isMulTorsionFree`: over every ring, a homomorphism from
   `GLₙ` to a torsion-free monoid is trivial on the elementary subgroup.
-* `Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar`: over a commutative ring where the
+* `TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar`: over a commutative ring where the
   transvections generate the matrices of determinant one, such as a field, a homomorphism from
   `GLₙ` to a torsion-free monoid is trivial if it is trivial on the scalar matrices.
 -/
@@ -62,7 +62,7 @@ theorem _root_.MonoidHom.elementarySubgroup_le_ker_of_isMulTorsionFree {R : Type
 one, such as a field or a semilocal ring
 (`TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`). A homomorphism from `GLₙ(R)` to
 a torsion-free monoid, such as `ℚ≥0`, is trivial as soon as it is trivial on the scalar matrices. -/
-theorem _root_.Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar {R : Type*} [CommRing R]
+theorem monoidHom_generalLinearGroup_eq_one_of_scalar {R : Type*} [CommRing R]
     (h : elementarySubgroup ι R = GeneralLinearGroup.det.ker) {N : Type*} [Monoid N]
     [IsMulTorsionFree N] {f : GL ι R →* N}
     (hf : ∀ c : Rˣ, f (GeneralLinearGroup.scalar ι c) = 1) : f = 1 := by

@@ -101,8 +101,8 @@ theorem smoothDualNormalizedParabolicIndGLIso_hom_hom_hom_apply_val_val_val
 
 /-- **The pairing of `i_P^G(W^∨)` with `i_P^G(W)`.** Let `K` be a compact open subgroup of
 `G = GL m F` of invertible pro-order that fixes `ψ` and `f`, let `c q` represent the double coset
-`q ∈ P \ G / K`, and let `W q = P ∩ c q K (c q)⁻¹`. The linear form attached to `ψ` takes at `f` the
-value `∑_q μ_G(K) μ_P(W q)⁻¹ ψ(c q)(f(c q))`, for the Haar measures of `G` and `P` normalised on
+`q ∈ P \ G / K`, and let `P_q = P ∩ c q K (c q)⁻¹`. The linear form attached to `ψ` takes at `f` the
+value `∑_q μ_G(K) μ_P(P_q)⁻¹ ψ(c q)(f(c q))`, for the Haar measures of `G` and `P` normalised on
 `U₀` and `U₀ ∩ P`. -/
 theorem smoothDualNormalizedParabolicIndGLIso_inv_hom_hom_apply_val
     (W : SmoothRep.{max u v v' w} A (leviSubgroup b F)) {K : OpenSubgroup (GL m F)}

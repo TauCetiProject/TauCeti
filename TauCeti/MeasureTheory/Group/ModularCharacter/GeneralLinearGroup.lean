@@ -26,9 +26,9 @@ there is a nonzero measure on `N \ GLₙ(K)` that is finite on compact sets and 
 translation by `GLₙ(K)`. It is unique up to scaling by `Subgroup.exists_eq_smul_quotientMeasure`.
 
 The modular character of `GLₙ(K)` is trivial on the centre, hence trivial
-(`Matrix.GeneralLinearGroup.monoidHom_eq_one_of_scalar`). That of `N` is invariant under conjugation
-by diagonal matrices, which rescales the transvections generating `N`. The proof uses this for
-infinite `K`: for a finite field `N` is finite.
+(`TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar`). That of `N` is invariant under
+conjugation by diagonal matrices, which rescales the transvections generating `N`. The proof uses
+this for infinite `K`: for a finite field `N` is finite.
 
 ## Main results
 
@@ -55,7 +55,7 @@ with finitely many maximal ideals, such as a locally compact field. -/
 theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommRing R] [Finite (MaximalSpectrum R)] [TopologicalSpace R] [IsTopologicalRing R]
     [LocallyCompactSpace R] [T2Space R] : (modularCharacter : GL ι R →* ℝ≥0) = 1 :=
-  monoidHom_eq_one_of_scalar
+  TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar
     (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum ι) fun _ ↦
       TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _)
 
