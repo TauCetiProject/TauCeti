@@ -11,12 +11,15 @@ public import TauCeti.Probability.ProbabilityMassFunction.Marginal
 # Finite sums for probability mass functions
 
 This file records summation identities for probability mass functions: the total mass on a finite
-type, bounds on weighted sums, and the finite-sum specializations of the
-marginal formulas of `TauCeti.Probability.ProbabilityMassFunction.Marginal`.
+type, the point masses on a type with at most one element, bounds on weighted sums, and the
+finite-sum specializations of the marginal formulas of
+`TauCeti.Probability.ProbabilityMassFunction.Marginal`.
 
 ## Main results
 
 * `PMF.sum_toReal_eq_one`: the real values of a PMF on a finite type sum to one.
+* `PMF.toReal_eq_one_of_subsingleton`: a PMF on a type with at most one element has the real value
+  one at every point.
 * `PMF.sum_toReal_mul_le`: a weighted sum over a finset of a function bounded above by `M ≥ 0`
   on that finset is at most `M`.
 * `PMF.sum_toReal_mul_le_of_forall_le`, `PMF.abs_sum_toReal_mul_le`: on a finite type, a weighted
@@ -44,6 +47,15 @@ variable {ι : Type u} {κ : Type v}
 theorem sum_toReal_eq_one [Fintype ι] (μ : PMF ι) : ∑ i, (μ i).toReal = 1 := by
   have h : ∑ i, μ i = 1 := (tsum_fintype fun i ↦ μ i).symm.trans μ.tsum_coe
   rw [← ENNReal.toReal_sum fun i _ ↦ μ.apply_ne_top i, h, ENNReal.toReal_one]
+
+/-- A probability mass function on a type with at most one element has the real value one at every
+point. -/
+@[simp]
+theorem toReal_eq_one_of_subsingleton [Subsingleton ι] (p : PMF ι) (i : ι) :
+    (p i).toReal = 1 := by
+  have h : p i = 1 :=
+    (tsum_eq_single i fun j hj ↦ (hj (Subsingleton.elim j i)).elim).symm.trans p.tsum_coe
+  rw [h, ENNReal.toReal_one]
 
 /-- A `p`-weighted sum over a finset `s` of a function bounded above by `M ≥ 0` on `s` is at
 most `M`. -/
