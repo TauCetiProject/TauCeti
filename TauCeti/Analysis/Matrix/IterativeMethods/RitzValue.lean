@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.Matrix.EnergyNorm
-public import TauCeti.LinearAlgebra.Matrix.Arnoldi
+public import TauCeti.Analysis.Matrix.SpectralMeasure.Lanczos
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
-import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 import TauCeti.Analysis.MeanInequalities.WeightedMean
+import TauCeti.Analysis.OrthogonalPolynomials.LargestZero
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
-# The smallest Ritz value
+# The extreme Ritz values
 
 Up to the grade, the Arnoldi basis has orthonormal columns, so Cauchy interlacing
 passes a spectral lower bound to every Ritz value. Beyond the grade, extra zero
@@ -27,17 +26,25 @@ The homogeneous Rayleigh inequality holds for every Krylov trial vector, even af
 breakdown. A nonzero vector gives a numerical upper bound on the smallest Ritz value;
 the zero vector gives only `0 ≤ 0`. For polynomial trial vectors the inequality is a
 comparison of spectral sums. A shifted Chebyshev polynomial preserves the positive
-mass at the target eigenvalue and gives the Kaniel–Paige–Saad bound.
+mass at the target eigenvalue and gives the Kaniel–Paige–Saad bound for the smallest
+Ritz value (`Matrix.IsHermitian.exists_eigenvalue_lanczosMatrix_le`).
+
+Up to the grade, the Ritz values are the zeros of the orthogonal polynomials of the scalar
+spectral measure of `A` at the starting vector. The Kaniel–Paige–Saad bound for the largest
+one (`Matrix.IsHermitian.zeros_last_vectorSpectralMeasure_mem_Icc`) is a statement about the
+largest zero of the orthogonal polynomials of a measure
+(`TauCeti.OrthogonalPolynomials.sub_mul_le_zeros_last`).
 
 ## References
 
 * Y. Saad, *Numerical Methods for Large Eigenvalue Problems*, 2nd ed., SIAM, 2011,
-  Theorem 6.4, applied at the lower end of the spectrum.
+  Theorems 6.3 and 6.4, pp. 148–149, for the largest eigenvalue and, applied at the lower
+  end of the spectrum, for the smallest.
 -/
 
 public section
 
-open Polynomial RCLike TauCeti
+open MeasureTheory Polynomial RCLike TauCeti TauCeti.OrthogonalPolynomials
 
 namespace Matrix.IsHermitian
 
@@ -130,27 +137,68 @@ theorem exists_eigenvalue_lanczosMatrix_le (hA : A.IsHermitian) (b : ι → 𝕜
     ∃ (θ : ℝ) (s : Fin (k + 1) → 𝕜), s ≠ 0 ∧ lanczosMatrix A b (k + 1) *ᵥ s = (θ : 𝕜) • s ∧
       θ ≤ lam + (a - lam) * ((energyNorm 1 b ^ 2 - w) / w) /
         ((Chebyshev.T ℝ k).eval (1 + 2 * (c - lam) / (a - c))) ^ 2 := by
-  let w := fun i ↦ ‖hA.eigenvectorBasis.repr (WithLp.toLp 2 b) i‖ ^ 2
+  set μ := hA.vectorSpectralMeasure b
   let z := (Chebyshev.T ℝ k).eval (1 + 2 * (c - lam) / (a - c))
   obtain ⟨p, hd, hp, hb⟩ := exists_polynomial_abs_eval_le_inv_chebyshev (a := a) hc k
   obtain ⟨θ, s, hs, he, hθ⟩ := hA.exists_eigenvalue_lanczosMatrix_le_of_polynomial b hd
   refine ⟨θ, s, hs, he, ?_⟩
-  have hmin (i) : lam ≤ hA.eigenvalues i :=
-    (hspec i).elim (fun h ↦ h.ge) (fun h ↦ hc.trans h.1)
-  have hB (i) (hi : hA.eigenvalues i ≠ lam) :
-      (hA.eigenvalues i - lam) * (p.eval (hA.eigenvalues i)) ^ 2 ≤ (a - lam) * z⁻¹ ^ 2 := by
-    have ht := (hspec i).resolve_left hi
+  have hint (f : ℝ → ℝ) : Integrable f μ := hA.integrable_vectorSpectralMeasure b f
+  have hmem : ∀ᵐ t ∂μ, t = lam ∨ t ∈ Set.Icc c a :=
+    Filter.mem_of_superset Measure.support_mem_ae (hA.support_vectorSpectralMeasure_subset hspec b)
+  have hmass : ∑ i ∈ Finset.univ.filter (fun i ↦ hA.eigenvalues i = lam),
+      ‖hA.eigenvectorBasis.repr (WithLp.toLp 2 b) i‖ ^ 2 = μ.real {lam} := by
+    simp [μ, hA.vectorSpectralMeasure_real_apply, Finset.sum_filter, Set.indicator_apply]
+  have hcompl : energyNorm 1 b ^ 2 - μ.real {lam} = μ.real {lam}ᶜ := by
+    rw [measureReal_compl (measurableSet_singleton lam), vectorSpectralMeasure_real_univ,
+      energyNorm_one]
+  have hB : ∀ᵐ t ∂μ, t ∉ ({lam} : Set ℝ) →
+      (t - lam) * p.eval t ^ 2 ≤ (a - lam) * z⁻¹ ^ 2 := by
+    filter_upwards [hmem] with t ht htl
+    have ht := ht.resolve_left htl
     have hh := pow_le_pow_left₀ (abs_nonneg _) (hb _ ht) 2
     rw [sq_abs] at hh
-    exact mul_le_mul (sub_le_sub ht.2 le_rfl) hh (sq_nonneg _)
-      (sub_nonneg.mpr ((hmin i).trans ht.2))
-  have h := le_add_mul_mass_ratio_of_le_weighted_mean (w := w) (f := fun t ↦ p.eval t)
-    (fun i ↦ sq_nonneg _) hmin hp hB hw hθ
-  have hsum : ∑ i, w i = energyNorm 1 b ^ 2 := by
-    simp only [w, energyNorm_one, hA.eigenvectorBasis.repr_apply_apply,
-      hA.eigenvectorBasis.sum_sq_norm_inner_right]
-  dsimp only at h
-  rw [hsum, inv_pow, mul_right_comm (a - lam), ← div_eq_mul_inv] at h
-  exact h
+    exact mul_le_mul (sub_le_sub_right ht.2 lam) hh (sq_nonneg _)
+      (sub_nonneg.2 (hc.trans (ht.1.trans ht.2)))
+  have hnonneg : ∀ᵐ t ∂μ, 0 ≤ (t - lam) * p.eval t ^ 2 := by
+    filter_upwards [hmem] with t ht
+    exact mul_nonneg (sub_nonneg.2 (ht.elim Eq.ge fun h ↦ hc.trans h.1)) (sq_nonneg _)
+  have hmean : (θ - lam) * ∫ t, p.eval t ^ 2 ∂μ ≤ ∫ t, (t - lam) * p.eval t ^ 2 ∂μ := by
+    simp only [sub_mul]
+    rw [integral_sub (hint _) (hint _), integral_const_mul]
+    refine sub_le_sub_right ?_ _
+    simpa only [μ, hA.integral_vectorSpectralMeasure, smul_eq_mul] using hθ
+  have h := (measurableSet_singleton lam).le_mul_measureReal_compl_div_of_mul_integral_le
+    (hmass ▸ hw) (hint _) (.of_forall fun t ↦ sq_nonneg _) (.of_forall (by simp [hp])) hnonneg
+    (.of_forall (by simp)) hB hmean
+  dsimp only
+  rwa [hmass, hcompl, ← sub_le_iff_le_add', div_eq_mul_inv, ← inv_pow, mul_right_comm]
+
+/-- **Kaniel–Paige–Saad bound for the largest Ritz value.** Let `A` be a Hermitian matrix and let
+`μ` be its scalar spectral measure at `b`, so that `μ{lam}` is the squared norm of the projection
+of `b` on the eigenspace of `lam`. Suppose that every eigenvalue of `A` is `lam`, possibly repeated,
+or lies in `[a, c]` with `c ≤ lam`, and that `μ{lam} > 0`. For `k + 1` at most the grade
+`|supp μ|` of `b`, let `θ = zeros μ (k + 1) (Fin.last k)` be the largest eigenvalue of the Lanczos
+matrix `lanczosMatrix A b (k + 1)` (`Matrix.IsHermitian.roots_charpoly_lanczosMatrix`). Then
+`lam - (lam - a) tan² φ / T_k(1 + 2 (lam - c) / (c - a))² ≤ θ ≤ lam`, where
+`tan² φ = μ(ℝ ∖ {lam}) / μ{lam}` and `T_k` is the Chebyshev polynomial. -/
+theorem zeros_last_vectorSpectralMeasure_mem_Icc (hA : A.IsHermitian) (b : ι → 𝕜) {lam a c : ℝ}
+    (hspec : ∀ i, hA.eigenvalues i = lam ∨ hA.eigenvalues i ∈ Set.Icc a c) (hc : c ≤ lam)
+    (hlam : 0 < (hA.vectorSpectralMeasure b).real {lam})
+    (hk : k + 1 ≤ (hA.vectorSpectralMeasure b).support.ncard) :
+    zeros (hA.vectorSpectralMeasure b) (k + 1) (Fin.last k) ∈
+      Set.Icc (lam - (lam - a) * ((hA.vectorSpectralMeasure b).real {lam}ᶜ /
+        (hA.vectorSpectralMeasure b).real {lam}) /
+          (Chebyshev.T ℝ k).eval (1 + 2 * (lam - c) / (c - a)) ^ 2) lam := by
+  have hint (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) (hA.vectorSpectralMeasure b) :=
+    hA.integrable_vectorSpectralMeasure b _
+  have hfin := hA.finite_support_vectorSpectralMeasure b
+  have hk' : ((k + 1 : ℕ) : ℕ∞) ≤ (hA.vectorSpectralMeasure b).support.encard := by
+    rw [← hfin.cast_ncard_eq]
+    exact_mod_cast hk
+  have hmem : ∀ᵐ t ∂hA.vectorSpectralMeasure b, t = lam ∨ t ∈ Set.Icc a c :=
+    Filter.mem_of_superset Measure.support_mem_ae (hA.support_vectorSpectralMeasure_subset hspec b)
+  exact ⟨sub_mul_le_zeros_last hint hk' hc hmem hlam,
+    zeros_mem_of_le_encard hint Set.ordConnected_Iic
+      (hmem.mono fun _ ht ↦ ht.elim Eq.le fun h ↦ h.2.trans hc) hk' _⟩
 
 end Matrix.IsHermitian

@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cointegral
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Injective
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.TensorProduct
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 /-!
 # Products of linearly reductive groups

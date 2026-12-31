@@ -148,6 +148,10 @@ The index type `α` may be infinite, and then the rank is `n`.
 
 * `TauCeti.det_vandermonde_eq_prod_finStrictUpper`: the Vandermonde determinant as one product
   over the pairs `i < j`.
+* `TauCeti.isUnit_det_vandermonde_iff`: the Vandermonde determinant is a unit exactly when the
+  differences of distinct nodes are units.
+* `RingHom.isUnit_map_sub_of_isUnit_map_det_vandermonde`: a ring homomorphism that sends the
+  Vandermonde determinant to a unit sends the differences of distinct nodes to units.
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
 * `TauCeti.det_vandermonde_comp_perm`: permuting the nodes multiplies the Vandermonde determinant by
@@ -238,10 +242,17 @@ by the strictly increasing pairs. This is `Matrix.det_vandermonde` with a single
 theorem det_vandermonde_eq_prod_finStrictUpper {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → R) :
     (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
   rw [det_vandermonde]
-  simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
-  rw [← Fintype.prod_sigma']
-  exact (Fintype.prod_equiv (Equiv.subtypeProdEquivSigmaSubtype fun i j : Fin n ↦ i < j) _ _
-    fun _ ↦ rfl).symm
+  exact (prod_increasingPairs_eq_prod_prod_Ioi (fun i j ↦ d j - d i)).symm
+
+/-- The Vandermonde determinant of `v` is a unit exactly when the differences `v i - v j` of
+distinct nodes are units. -/
+theorem isUnit_det_vandermonde_iff {R : Type*} [CommRing R] {n : ℕ} {v : Fin n → R} :
+    IsUnit (vandermonde v).det ↔ Pairwise fun i j ↦ IsUnit (v i - v j) := by
+  simp only [det_vandermonde, IsUnit.prod_iff, Finset.mem_Ioi, Finset.mem_univ, true_imp_iff]
+  refine ⟨fun h i j hij ↦ ?_, fun h i j hij ↦ h hij.ne'⟩
+  rcases hij.lt_or_gt with hij | hij
+  · simpa using (h i j hij).neg
+  · exact h j i hij
 
 /-- The absolute Vandermonde determinant to any natural power is the corresponding product
 of powered absolute gaps. -/
@@ -274,6 +285,14 @@ theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing 
     (f : R →+* S) (v : Fin n → R) :
     f (vandermonde v).det = (vandermonde fun i ↦ f (v i)).det := by
   simp only [det_vandermonde, map_prod, map_sub]
+
+/-- A ring homomorphism that sends the Vandermonde determinant of `v` to a unit, for instance the
+map to a localization away from it, sends the differences of distinct nodes to units. -/
+theorem _root_.RingHom.isUnit_map_sub_of_isUnit_map_det_vandermonde {R S : Type*} [CommRing R]
+    [CommRing S] (f : R →+* S) {n : ℕ} {v : Fin n → R} (h : IsUnit (f (vandermonde v).det))
+    {i j : Fin n} (hij : i ≠ j) : IsUnit (f (v i - v j)) := by
+  rw [RingHom.map_det_vandermonde, isUnit_det_vandermonde_iff] at h
+  simpa using h hij
 
 /-- Permuting the nodes does not change the absolute value of the Vandermonde determinant, which
 it multiplies by the sign of the permutation (`TauCeti.det_vandermonde_comp_perm`). Only a lattice

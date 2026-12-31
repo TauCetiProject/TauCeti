@@ -40,7 +40,7 @@ file transports `q` along two operations.
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
-  Theorem 2.13, for the operator represented by a closed form.
+  Theorem 2.14, for the operator represented by a closed form.
 -/
 
 public section

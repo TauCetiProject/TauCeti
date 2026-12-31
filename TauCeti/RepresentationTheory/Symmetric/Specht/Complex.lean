@@ -102,7 +102,7 @@ complex ones too. -/
 @[simp]
 theorem character_spechtModuleℂ_intCast (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
     (spechtModuleℂ μ).character σ = (spechtChar μ σ : ℂ) := by
-  rw [character_spechtModuleℂ, ← spechtChar_cast, eq_ratCast, Rat.cast_intCast]
+  simp [character_spechtModuleℂ]
 
 /-- **Extending the scalars does not change the dimension.** -/
 theorem finrank_spechtModuleℂ (μ : n.Partition) :

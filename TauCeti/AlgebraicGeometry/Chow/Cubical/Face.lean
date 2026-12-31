@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.FlatPullback
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Restriction
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
@@ -136,27 +135,6 @@ theorem cubicalFace_eq_zero (i : Fin (n + 1)) (ε : Bool) {α : cubicalCycles X 
     cubicalFace k j i ε α = 0 :=
   Subtype.ext ((coe_cubicalFace k i ε α).trans (principalRestriction_eq_zero _ _ h))
 
-omit [IsLocallyNoetherian X] in
-/-- The equations of two faces in different directions intersect a cubical cycle properly. -/
-private lemma height_add_one_ne_of_mem_support {α : cubicalCycles X j (n + 2)} (i : Fin (n + 2))
-    (l : Fin (n + 1)) (ε δ : Bool) {v x : 𝔸(ULift.{u} (Fin (n + 2)); X)}
-    (hv : v ∈ (α : AlgebraicCycle _ ℤ).support) (hvx : v ⤳ x)
-    (hi : x ∈ Set.range (cubeFace X i (if ε then 1 else 0)))
-    (hl : x ∈ Set.range (cubeFace X (i.succAbove l) (if δ then 1 else 0))) :
-    height x + 1 ≠ height v := by
-  obtain ⟨y, rfl⟩ := hi
-  obtain ⟨z, rfl⟩ : y ∈ Set.range (cubeFace X l (if δ then 1 else 0)) := by
-    rw [mem_range_cubeFace_iff] at hl ⊢
-    rwa [← cubeFace_appTop_cubeFaceEquation_succAbove i l (if ε then 1 else 0),
-      ← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
-  obtain ⟨hdim, hadm⟩ := mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp α.property hv)
-  -- The double face of the closure of `v` has dimension at most `j + n`.
-  have hadm' := (isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε
-  obtain ⟨b, hb, hbj⟩ := ((isAdmissibleCubeSupport_succ_iff.mp hadm').2 l δ).exists_height_le
-    (y := z) (specializes_iff_mem_closure.mp hvx)
-  rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height]
-  exact (height_add_one_lt_height_of_mem_pointsOfDimension hdim hb (by push_cast; omega)).ne
-
 /-- **The cubical identity for face maps on cycles**, with the indexing of
 `TauCeti.CubicalModule`. -/
 theorem cubicalFace_comp_cubicalFace (i : Fin (n + 2)) (l : Fin (n + 1)) (ε δ : Bool) :
@@ -171,8 +149,14 @@ theorem cubicalFace_comp_cubicalFace (i : Fin (n + 2)) (l : Fin (n + 1)) (ε δ 
   rw [Fin.succAbove_succAbove_predAbove] at hi
   rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, coe_cubicalFace, coe_cubicalFace,
     coe_cubicalFace, coe_cubicalFace, ← hl, ← hi]
-  exact principalRestriction_principalRestriction_comm k (ker_cubeFace i _) (ker_cubeFace _ _)
-    (cubeFace_cubeFace i l _ _) fun v hv x ↦ height_add_one_ne_of_mem_support i l ε δ hv
+  refine principalRestriction_principalRestriction_comm_of_isPullback k (d := j + n)
+    (ker_cubeFace i _) (ker_cubeFace _ _) (isPullback_cubeFace_cubeFace i l _ _)
+    (by push_cast; omega) (cubicalCycles_le_cyclesOfDimension α.property) fun v hv z hvz ↦ ?_
+  -- The double face of the closure of `v` has dimension at most `j + n`.
+  have hadm := (mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp α.property hv)).2
+  have hadm' := (isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε
+  exact ((isAdmissibleCubeSupport_succ_iff.mp hadm').2 l δ).exists_height_le (y := z)
+    (specializes_iff_mem_closure.mp hvz)
 
 section Functoriality
 

@@ -85,26 +85,10 @@ variable [IsManifold I 2 M]
 @[simp]
 theorem mpullback_openInclusion_liouvilleForm (U : Opens M) :
     SmoothForm.mpullback (openInclusion U) (contMDiff_openInclusion U) (liouvilleForm I M) =
-      liouvilleForm I U := by
-  apply Subtype.ext
-  funext z
-  ext v
-  rw [SmoothForm.mpullback_apply, liouvilleForm_apply, liouvilleForm_apply]
-  -- The commuting square of projections gives dπ_M ∘ dι = d(inclusion) ∘ dπ_U.
-  have hproj : π (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ∘
-      openInclusion U = (Subtype.val : U → M) ∘
-        π (E →L[ℝ] ℝ) (fun x : U ↦ TangentSpace I x →L[ℝ] ℝ) :=
-    funext (proj_openInclusion U)
-  have hM := mfderiv_comp_apply z
-    ((contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) _).mdifferentiableAt one_ne_zero)
-    ((contMDiff_openInclusion U).mdifferentiableAt (by simp)) (v 0)
-  have hU := mfderiv_comp_apply z
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
-    ((contMDiff_proj (fun x : U ↦ TangentSpace I x →L[ℝ] ℝ) _).mdifferentiableAt one_ne_zero)
-    (v 0)
-  rw [hproj, hU] at hM
-  rw [← hM]
-  exact openInclusion_snd_apply_mfderiv U z _
+      liouvilleForm I U :=
+  (SmoothForm.mpullback_congr _ isLocalDiffeomorph_subtype_val.contMDiff_cotangentMap
+    (openInclusion_eq_cotangentMap U) _).trans
+      (mpullback_cotangentMap_liouvilleForm (fun _ ↦ Manifold.isInvertible_mfderiv_subtype_val _) _)
 
 /-- The open-restriction diffeomorphism identifies the intrinsic Liouville form with the
 restriction of the ambient Liouville form to `π⁻¹(U)`. -/

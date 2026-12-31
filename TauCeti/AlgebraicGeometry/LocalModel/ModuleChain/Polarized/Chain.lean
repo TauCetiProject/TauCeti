@@ -29,7 +29,8 @@ system of lattices, and their extension of scalars is the polarization of the st
 * `TauCeti.PELDatum.latticePairing`, `TauCeti.PELDatum.latticePolarization`: the pairings
   `Λ × Λ* → O` and the polarization that they form.
 * `TauCeti.PELDatum.PolarizedModuleChain D R`: polarized chains of modules over `R`.
-* `TauCeti.PELDatum.PolarizedModuleChain.Iso`: isomorphisms of polarized chains.
+* `TauCeti.PELDatum.PolarizedModuleChain.Iso`: isomorphisms of polarized chains. The automorphisms
+  of a polarized chain form a group.
 * `TauCeti.PELDatum.PolarizedModuleChain.congrLine`: replacing the line by an isomorphic one.
 * `TauCeti.PELDatum.PolarizedModuleChain.baseChange`: extension of scalars.
 * `TauCeti.PELDatum.PolarizedModuleChain.standard`: the standard polarized chain.
@@ -40,6 +41,8 @@ system of lattices, and their extension of scalars is the polarization of the st
   `Λ × Λ* → O` identifies a reflexive lattice `Λ` with the dual of `Λ*`.
 * `TauCeti.PELDatum.PolarizedModuleChain.congrLineIso`: changing the line, for instance changing the
   trivialization of a trivial line, does not change the isomorphism class.
+* `TauCeti.PELDatum.PolarizedModuleChain.baseChangeSelfIso`: extension of scalars along the
+  identity.
 * `TauCeti.PELDatum.PolarizedModuleChain.baseChangeTowerIso`: extension of scalars in two steps.
 * `TauCeti.PELDatum.PolarizedModuleChain.standardBaseChangeIso`: the standard polarized chain is
   stable under extension of scalars.
@@ -197,6 +200,49 @@ def trans (e : M.Iso N) (e' : N.Iso T) : M.Iso T where
   lineEquiv := e.lineEquiv.trans e'.lineEquiv
   pairing_equiv Λ m n := by simp
 
+/-- The automorphisms of a polarized chain form a group, with `(e * e') m = e (e' m)`. -/
+instance : Group (M.Iso M) where
+  mul e e' := e'.trans e
+  one := refl M
+  inv := symm
+  mul_assoc _ _ _ := rfl
+  one_mul _ := rfl
+  mul_one _ := rfl
+  inv_mul_cancel e := Iso.ext (congrArg _ (inv_mul_cancel e.toIso)) (inv_mul_cancel e.lineEquiv)
+
+@[simp]
+theorem toIso_one : (1 : M.Iso M).toIso = 1 :=
+  (rfl)
+
+@[simp]
+theorem toIso_mul (e e' : M.Iso M) : (e * e').toIso = e.toIso * e'.toIso :=
+  (rfl)
+
+@[simp]
+theorem toIso_inv (e : M.Iso M) : e⁻¹.toIso = e.toIso⁻¹ :=
+  (rfl)
+
+@[simp]
+theorem lineEquiv_one : (1 : M.Iso M).lineEquiv = 1 :=
+  (rfl)
+
+@[simp]
+theorem lineEquiv_mul (e e' : M.Iso M) : (e * e').lineEquiv = e.lineEquiv * e'.lineEquiv :=
+  (rfl)
+
+@[simp]
+theorem lineEquiv_inv (e : M.Iso M) : e⁻¹.lineEquiv = e.lineEquiv⁻¹ :=
+  (rfl)
+
+theorem mul_def (e e' : M.Iso M) : e * e' = e'.trans e :=
+  (rfl)
+
+theorem one_def : (1 : M.Iso M) = refl M :=
+  (rfl)
+
+theorem inv_def (e : M.Iso M) : e⁻¹ = e.symm :=
+  (rfl)
+
 end Iso
 
 /-- Replacing the line `L` of a polarized chain by an isomorphic line `L'`. -/
@@ -257,6 +303,25 @@ noncomputable def Iso.baseChange {M : PolarizedModuleChain.{u, w, x} D R}
       (g := ((M.polarization.pairing Λ).baseChange₂ S).compr₂
         (e.lineEquiv.baseChange R S _ _).toLinearMap) <| by
     ext m n
+    simp
+
+/-- Extension of scalars of a polarized chain along the identity of `R` does not change it. -/
+@[expose, simps toIso lineEquiv]
+noncomputable def baseChangeSelfIso (M : PolarizedModuleChain.{u, w, x} D R) :
+    (M.baseChange R).Iso M where
+  toIso := M.toPeriodicSystem.baseChangeSelfIso
+  lineEquiv := TensorProduct.lid R M.line
+  -- As in `Iso.baseChange`, the equation is one of bilinear maps, checked on `1 ⊗ₜ m`.
+  pairing_equiv Λ := LinearMap.congr_fun₂
+      (f := (M.polarization.pairing Λ).compl₁₂ (Qₗ := R ⊗[R] M.obj Λ)
+        (Qₗ' := R ⊗[R] M.obj (D.dual Λ)) (M.toPeriodicSystem.baseChangeSelfIso.equiv Λ).toLinearMap
+        (M.toPeriodicSystem.baseChangeSelfIso.equiv (D.dual Λ)).toLinearMap)
+      (g := ((M.polarization.pairing Λ).baseChange₂ R).compr₂
+        (TensorProduct.lid R M.line).toLinearMap) <| by
+    ext m n
+    refine (congrArg₂ (fun x y ↦ M.polarization.pairing Λ x y)
+      (M.toPeriodicSystem.baseChangeSelfIso_equiv_tmul Λ 1 m)
+      (M.toPeriodicSystem.baseChangeSelfIso_equiv_tmul (D.dual Λ) 1 n)).trans ?_
     simp
 
 /-- Extension of scalars of a polarized chain in two steps `R → S → T` is extension of scalars along

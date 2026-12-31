@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.HilbertSum
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Recurrence
 public import TauCeti.Analysis.Normed.Lp.Finsupp
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 
 /-!
 # The minimal and maximal Jacobi operators on `ℓ²`
@@ -42,6 +43,9 @@ extensions are all read off from these facts.
 * `TauCeti.JacobiMatrix.inner_jacobiMin_single`: `⟪T_min eₙ, v⟫ = (τ v)ₙ` for every `v ∈ ℓ²`.
 * `TauCeti.JacobiMatrix.adjoint_jacobiMin`: the adjoint of the minimal operator is the maximal
   operator; in particular the maximal operator is closed (`jacobiMax_isClosed`).
+* `TauCeti.JacobiMatrix.isClosable_jacobiMin`, `TauCeti.JacobiMatrix.closure_jacobiMin` and
+  `TauCeti.JacobiMatrix.adjoint_closure_jacobiMin`: `T_min` is closable, its closure is `T_max†`,
+  and the adjoint of its closure is `T_max`.
 * `TauCeti.JacobiMatrix.tendsto_wronskian`: Green's formula, `W(ū, v)ₙ → ⟪T_max u, v⟫ -
   ⟪u, T_max v⟫` for `u, v` in the maximal domain.
 
@@ -234,6 +238,22 @@ theorem adjoint_jacobiMin : (jacobiMin a b).adjoint = jacobiMax a b := by
 /-- The maximal Jacobi operator is closed, being an adjoint. -/
 theorem jacobiMax_isClosed : (jacobiMax a b).IsClosed :=
   adjoint_jacobiMin a b ▸ LinearPMap.adjoint_isClosed (dense_jacobiMin_domain a b)
+
+/-- The minimal operator is closable. -/
+theorem isClosable_jacobiMin : (jacobiMin a b).IsClosable :=
+  LinearPMap.isClosable_of_dense_adjoint_domain (dense_jacobiMin_domain a b) <| by
+    rw [adjoint_jacobiMin]
+    exact (dense_jacobiMin_domain a b).mono (jacobiMin_le_jacobiMax a b).1
+
+/-- The closure of the minimal operator is the adjoint of the maximal operator. -/
+theorem closure_jacobiMin : (jacobiMin a b).closure = (jacobiMax a b).adjoint := by
+  rw [← LinearPMap.adjoint_adjoint_eq_closure (isClosable_jacobiMin a b)
+    (dense_jacobiMin_domain a b), adjoint_jacobiMin]
+
+/-- The adjoint of the closure of the minimal operator is the maximal operator. -/
+@[simp]
+theorem adjoint_closure_jacobiMin : (jacobiMin a b).closure.adjoint = jacobiMax a b := by
+  rw [LinearPMap.adjoint_closure (dense_jacobiMin_domain a b), adjoint_jacobiMin]
 
 /-! ### Green's formula -/
 

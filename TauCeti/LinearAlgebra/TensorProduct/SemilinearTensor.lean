@@ -45,8 +45,17 @@ linear equivalence `TauCeti.SemilinearTensor.equiv`.
 * `TauCeti.SemilinearTensor.comm`, `TauCeti.SemilinearTensor.lid`,
   `TauCeti.SemilinearTensor.rid`, `TauCeti.SemilinearTensor.assoc`: the symmetry, unitors and
   associator of `L`-modules on semilinear tensor products.
+* `TauCeti.SemilinearTensor.equiv_comm` identifies this symmetry with the ordinary tensor swap.
 
 ## Main results
+
+* `TauCeti.SemilinearTensor.ext_threefold`: semilinear maps on a left-associated triple
+  tensor product agree if they agree on pure tensors.
+* `TauCeti.SemilinearTensor.map_def`: the tensor of two semilinear maps with the same
+  scalar endomorphism is the transport of `TensorProduct.map` along `equiv`.
+* `TauCeti.SemilinearTensor.lid_def`, `TauCeti.SemilinearTensor.rid_def` and
+  `TauCeti.SemilinearTensor.assoc_def` identify the linear maps of the unitors and associator
+  with the transports of their ordinary counterparts.
 
 * `TauCeti.SemilinearTensor.smul_tmul`: `g • (x ⊗ y) = (g • x) ⊗ (g • y)`, and the instance
   `TauCeti.SemilinearTensor.smulDistribClass_left`: the diagonal action is semilinear, over `L`
@@ -186,6 +195,17 @@ theorem ext {M : Type*} [AddCommMonoid M] {L₂ : Type*} [Semiring L₂] [Module
     | tmul x y => exact h x y
     | add z z' hz hz' => simp [hz, hz']
 
+variable {D''} in
+/-- Two semilinear maps from a left-associated triple tensor product agree if they agree
+on pure tensors. -/
+theorem ext_threefold {M : Type*} [AddCommMonoid M] {L₂ : Type*} [Semiring L₂] [Module L₂ M]
+    {τ : L →+* L₂} {f f' : SemilinearTensor L (SemilinearTensor L D D') D'' →ₛₗ[τ] M}
+    (h : ∀ x y z, f (tmul L (tmul L x y) z) = f' (tmul L (tmul L x y) z)) : f = f' := by
+  refine SemilinearTensor.ext L fun xy z ↦ ?_
+  induction xy using induction_on with
+  | tmul x y => exact h x y z
+  | add a b ha hb => simp only [add_tmul, map_add, ha, hb]
+
 section BaseChange
 
 variable {B M : Type*} [Semiring B] [Algebra L B] [AddCommMonoid M] [Module L M]
@@ -257,6 +277,14 @@ def map (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E') :
     SemilinearTensor L D D' →ₛₗ[τ] SemilinearTensor L E E' :=
   (equiv L E E' L).symm.toLinearMap.comp
     ((TensorProduct.map f f').comp (equiv L D D' L).toLinearMap)
+
+/-- The tensor of two maps with the same scalar endomorphism is the ordinary tensor map
+transported along the canonical identifications. -/
+-- Use this expansion explicitly to keep `map_tmul` and `map_comp` applicable.
+theorem map_def (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E') :
+    map L f f' = (equiv L E E' L).symm.toLinearMap.comp
+      ((TensorProduct.map f f').comp (equiv L D D' L).toLinearMap) :=
+  (rfl)
 
 @[simp]
 theorem map_tmul (f : D →ₛₗ[τ] E) (f' : D' →ₛₗ[τ] E') (x : D) (y : D') :
@@ -401,7 +429,35 @@ def assoc :
         (TensorProduct.congr (LinearEquiv.refl L D) (equiv L D' D'' L).symm).trans
           (equiv L D _ L).symm
 
+-- These transport formulas expand the structural maps. Keep the pure tensor simp rules
+-- in normal form until a comparison with ordinary tensor products is needed.
+/-- The left unitor on underlying modules factors through the ordinary left unitor. -/
+theorem lid_def :
+    (lid L D).toLinearMap = (TensorProduct.lid L D).toLinearMap.comp
+      (equiv L L D L).toLinearMap := (rfl)
+
+/-- The right unitor on underlying modules factors through the ordinary right unitor. -/
+theorem rid_def :
+    (rid L D).toLinearMap = (TensorProduct.rid L D).toLinearMap.comp
+      (equiv L D L L).toLinearMap := (rfl)
+
+/-- The associator on underlying modules transports the ordinary associator along both
+outer and inner tensor identifications. -/
+theorem assoc_def :
+    (assoc L D D' D'').toLinearMap =
+      (equiv L D (SemilinearTensor L D' D'') L).symm.toLinearMap.comp
+        ((TensorProduct.map (LinearMap.id : D →ₗ[L] D) (equiv L D' D'' L).symm.toLinearMap).comp
+          ((TensorProduct.assoc L D D' D'').toLinearMap.comp
+            ((TensorProduct.map (equiv L D D' L).toLinearMap (LinearMap.id : D'' →ₗ[L] D'')).comp
+              (equiv L (SemilinearTensor L D D') D'' L).toLinearMap))) := (rfl)
+
 variable {L D D' D''}
+
+/-- The canonical identification with the ordinary tensor product intertwines the two swaps. -/
+@[simp]
+theorem equiv_comm (z : SemilinearTensor L D D') :
+    equiv L D' D L (comm L D D' z) = TensorProduct.comm L D D' (equiv L D D' L z) :=
+  (rfl)
 
 @[simp]
 theorem comm_tmul (x : D) (y : D') : comm L D D' (tmul L x y) = tmul L y x :=

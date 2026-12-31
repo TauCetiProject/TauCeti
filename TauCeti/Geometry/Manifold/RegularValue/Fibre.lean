@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue
-import Mathlib.Topology.DiscreteSubset
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 
 /-!
@@ -59,15 +58,9 @@ variable {𝕜 E H M E' H' N : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNo
 whose source and target model spaces have the same `Module.finrank`, is a discrete subset. -/
 theorem IsRegularValue.isDiscrete_preimage (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E')
     (hy : IsRegularValue I J f y) : IsDiscrete (f ⁻¹' {y}) := by
-  refine IsDiscrete.of_nhdsWithin fun x hx ↦ ?_
+  refine isDiscrete_preimage_singleton_of_injective_mfderiv (I := I) (J := J) fun x hx ↦ ?_
   have : FiniteDimensional 𝕜 E' := (hy.isRegularPoint hx).finiteDimensional
-  -- Near `x`, the map `f` takes the value `y = f x` only at `x`.
-  have h := eventually_ne_of_mfderiv_injective
-    ((isRegularPoint_iff_injective_mfderiv hdim).1 (hy.isRegularPoint hx))
-  obtain ⟨t, ht, hxt⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 h
-  refine le_pure_iff.2 (mem_nhdsWithin_iff_exists_mem_nhds_inter.2 ⟨t, ht, fun z hz ↦ ?_⟩)
-  by_contra hzx
-  exact hxt ⟨hz.1, hzx⟩ (hz.2.trans hx.symm)
+  exact (isRegularPoint_iff_injective_mfderiv hdim).1 (hy.isRegularPoint hx)
 
 /-- The fibre over a regular value of a continuous map from a compact manifold modelled on a
 finite-dimensional space, whose source and target model spaces have the same `Module.finrank`, is
