@@ -60,14 +60,18 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
   (`TauCeti.isClassD_iff_norm`, `TauCeti.isClassDL_iff_norm`).
 * `MeasureTheory.Filtration.isStable_isClassD`, `MeasureTheory.Filtration.isStable_isClassDL`: the
   two classes are stable under stopping. Stopping a process of class DL at a bounded stopping time
-  gives a process of class D (`TauCeti.IsClassDL.isClassD_stoppedProcess`), so that locally the two
-  classes agree
+  gives a process of class D (`TauCeti.IsClassDL.isClassD_stoppedProcess`), so that, if `atTop` is
+  countably generated on the time index, the two classes agree locally
   (`TauCeti.locally_isClassD_iff_locally_isClassDL`), also jointly with a property preserved by
   stopping at deterministic times, without killing at `⊥`
   (`TauCeti.locally_and_isClassD_iff_locally_and_isClassDL`).
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
   progressive process with integrable supremum is of class DL, and a locally progressive process
   with locally integrable supremum is locally of class DL.
+* `MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top`: if the time index
+  is a second-countable linear order with its order topology and Borel σ-algebra, a strongly
+  progressive process is of class D if the supremum over all times of its extended norm has finite
+  lower integral. This supremum need not be measurable.
 * `TauCeti.IsClassDL.tendsto_eLpNorm_stoppedValue`: the values of a process of class DL with
   almost surely right-continuous paths, at stopping times bounded by `T` which tend to `τ` and are
   eventually above it, converge in `L¹` to its value at `τ`.
@@ -117,7 +121,7 @@ reduce to stopping times with countable range.
 public section
 
 open Filter MeasureTheory ProbabilityTheory
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -427,13 +431,25 @@ theorem isClassDL_of_integrable_biSup_eNorm (hX : IsStronglyProgressive ℱ X)
     simpa only [stoppedValue] using le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖X s ω‖ₑ) (τ.val ω).untopA
       (WithTop.untopA_le (τ.property.2 ω))
 
-/-- A progressive process whose supremum over all times is integrable is of class D. -/
+/-- If the time index is a second-countable linear order with its order topology and Borel
+σ-algebra, a strongly progressive process is of class D if the supremum over all times of its
+extended norm has finite lower integral. This supremum need not be measurable. -/
+theorem _root_.MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top
+    (hX : IsStronglyProgressive ℱ X) (h : ∫⁻ ω, ⨆ t, ‖X t ω‖ₑ ∂μ < ∞) : IsClassD X ℱ μ := by
+  have hm (τ : FiniteHorizonStoppingTime ℱ) : StronglyMeasurable (stoppedValue X τ.val) :=
+    (stronglyMeasurable_stoppedValue_of_le hX τ.property.1 τ.property.2.choose_spec).mono (ℱ.le _)
+  exact isClassD_iff.2 <| uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top le_rfl
+    ENNReal.one_ne_top (fun τ ↦ (hm τ).aestronglyMeasurable) h fun τ ↦ ae_of_all _ fun ω ↦ by
+      simpa only [ENNReal.toReal_one, ENNReal.rpow_one, stoppedValue] using
+        le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
+
+/-- If the time index is a second-countable linear order with its order topology and Borel
+σ-algebra, a strongly progressive process is of class D if the supremum over all times of its
+extended norm is integrable. -/
 theorem isClassD_of_integrable_iSup_eNorm (hX : IsStronglyProgressive ℱ X)
     (h : Integrable (fun ω ↦ ⨆ t, ‖X t ω‖ₑ) μ) : IsClassD X ℱ μ :=
-  uniformIntegrable_of_eNorm_le_of_integrable h
-    (fun τ ↦ ((stronglyMeasurable_stoppedValue_of_le hX τ.property.1
-      τ.property.2.choose_spec).mono (ℱ.le _)).aestronglyMeasurable) fun τ ↦ .of_forall fun ω ↦ by
-    simpa only [stoppedValue] using le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
+  hX.isClassD_of_lintegral_iSup_eNorm_lt_top <| by
+    simpa only [hasFiniteIntegral_def, eNorm_eq_self] using h.hasFiniteIntegral
 
 /-- A progressive process with integrable supremum is of class DL. -/
 theorem HasIntegrableSup.isClassDL (hX : HasIntegrableSup X μ)
@@ -461,33 +477,11 @@ theorem locally_and_isClassD_iff_locally_and_isClassDL [(atTop : Filter ι).IsCo
     Locally (fun Y ↦ p Y ∧ IsClassD Y ℱ μ) ℱ X μ ↔
       Locally (fun Y ↦ p Y ∧ IsClassDL Y ℱ μ) ℱ X μ := by
   refine ⟨Locally.mono fun _ h ↦ ⟨h.1, h.2.isClassDL⟩, fun hX ↦ ?_⟩
-  obtain _ | _ := topOrderOrNoTopOrder ι
-  · exact hX.mono fun _ h ↦ ⟨h.1, h.2.isClassD⟩
-  have := NoTopOrder.to_noMaxOrder ι
-  -- Stopping moreover at deterministic times increasing to infinity turns class DL into class D.
-  -- These times are chosen strictly positive, so that this stopping kills nothing.
-  obtain ⟨b, hb⟩ := exists_gt (⊥ : ι)
-  obtain ⟨u, hu, hu_top⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-  obtain ⟨v, hv, hv_top, hv_pos⟩ : ∃ v : ℕ → ι, Monotone v ∧ Tendsto v atTop atTop ∧ ∀ n, ⊥ < v n :=
-    ⟨fun n ↦ max (u n) b, fun _ _ h ↦ max_le_max_right b (hu h),
-      tendsto_atTop_mono (fun _ ↦ le_max_left _ _) hu_top, fun _ ↦ lt_max_of_lt_right hb⟩
-  have hτ := (isLocalizingSequence_coe ℱ μ hv hv_top).min hX.isLocalizingSequence_localSeq
-  refine locally_iff_stopIndicator.2 ⟨_, hτ, fun n ↦ ?_⟩
-  -- Stop the `n`-th localized process, which is of class DL, at the time `v n`.
-  have hv_stop := isStoppingTime_const ℱ (v n)
-  have hstop (Y : ι → Ω → E) : stopIndicator (fun _ ↦ (v n : WithTop ι)) Y =
-      stoppedProcess Y fun _ ↦ v n :=
-    stopIndicator_eq_stoppedProcess fun _ ↦ WithTop.coe_lt_coe.2 (hv_pos n)
-  have hmin (Y : ι → Ω → E) : (stoppedProcess Y fun _ ↦ (v n : WithTop ι)) =
-      fun t ↦ Y (min (v n) t) := by
-    ext t ω
-    simp only [stoppedProcess, min_comm (v n), ← WithTop.coe_min, WithTop.untopA,
-      WithTop.untopD_coe]
-  have h := (hX.stopIndicator_localSeq n).2.isClassD_stoppedProcess hv_stop fun _ ↦ le_rfl
-  have hpn := hp _ (hX.stopIndicator_localSeq n).1 (v n)
-  rw [← hmin] at hpn
-  rw [← hstop, stopIndicator_stopIndicator] at h hpn
-  exact ⟨hpn, h⟩
+  -- Freezing a process of class DL at a deterministic time gives a process of class D.
+  refine hX.mono_of_comp_min fun Y hY w ↦ ⟨hp Y hY.1 w, ?_⟩
+  convert hY.2.isClassD_stoppedProcess (isStoppingTime_const ℱ w) fun _ ↦ le_rfl using 1
+  ext t ω
+  rw [stoppedProcess, ← WithTop.coe_min, WithTop.untopA, WithTop.untopD_coe, min_comm]
 
 /-- When `atTop` is countably generated, being locally of class D and being locally of class DL are
 the same property. -/

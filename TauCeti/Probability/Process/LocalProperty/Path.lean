@@ -46,6 +46,10 @@ process which has locally càdlàg paths is càdlàg (`ProbabilityTheory.Locally
 a process with càdlàg paths, adding the càdlàg property of all paths to a local property does not
 change it (`ProbabilityTheory.locally_and_isCadlag_iff`).
 
+Monotonicity of the paths needs no topology: the processes with almost surely nondecreasing paths
+form a stable class (`MeasureTheory.Filtration.isStable_ae_monotone`), and the paths are almost
+surely nondecreasing locally iff they are (`ProbabilityTheory.locally_ae_monotone_iff`).
+
 Finally, a process has locally a property together with an almost surely vanishing initial value
 iff it has the property locally and its initial value vanishes almost surely
 (`ProbabilityTheory.locally_ae_bot_eq_zero_and_iff`).
@@ -150,6 +154,16 @@ theorem locally_ae_bot_eq_zero_and_iff {p : (ι → Ω → E) → Prop} :
       isStable_ae_path (p := fun f ↦ f ⊥ = 0) rfl fun f u _ hf ↦ by simpa using hf
     exact (hstable.locally_and_iff_of_prop h0).2 hp
 
+/-- A process has locally almost surely nondecreasing paths iff almost all its paths are
+nondecreasing. -/
+theorem locally_ae_monotone_iff [Preorder E] :
+    Locally (fun Y ↦ ∀ᵐ ω ∂P, Monotone (Y · ω)) 𝓕 X P ↔ ∀ᵐ ω ∂P, Monotone (X · ω) := by
+  have h (f : ι → E) : Monotone f ↔ ∀ i, ∀ s ≤ i, f s ≤ f i := ⟨fun hf _ _ hs ↦ hf hs,
+    fun hf _ _ hst ↦ hf _ _ hst⟩
+  simp_rw [h]
+  exact locally_ae_iff_ae (p := fun f i ↦ ∀ s ≤ i, f s ≤ f i) fun i ↦ ⟨i, fun f g hfg hf s hs ↦
+    (hfg hs).symm.trans_le ((hf s hs).trans_eq (hfg self_mem_Iic))⟩
+
 variable [TopologicalSpace E]
 
 /-- On a complete filtration, a process has locally right-continuous paths iff almost all its
@@ -224,6 +238,12 @@ theorem isStable_continuous (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, Continuous (X · ω) :=
   isStable_forall_path continuous_const fun _ _ _ hf ↦
     hf.comp (continuous_id.min continuous_const)
+
+/-- The processes whose almost every path is nondecreasing form a stable class. -/
+theorem isStable_ae_monotone {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
+    [Preorder E] [Zero E] (𝓕 : Filtration ι mΩ) (P : Measure Ω) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, Monotone (X · ω) :=
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ↦ hX.mono fun _ hω ↦ hω.stopIndicator
 
 /-- The strongly predictable processes whose every path is càdlàg form a stable class. -/
 theorem isStable_isStronglyPredictable_isCadlag (𝓕 : Filtration ι mΩ) :
