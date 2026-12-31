@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Affine.AsymptoticCone
 import Mathlib.Dynamics.Ergodic.Conservative
 import TauCeti.Analysis.Convex.Recession.Basic
 import TauCeti.Probability.RandomClosedSet.Operations
+import TauCeti.Topology.Algebra.Closeds
 
 /-!
 # Stationary and isotropic random closed sets
@@ -48,11 +49,10 @@ Every finite-dimensional space is both.
 * `TauCeti.RandomClosedSet.isStationary_iff_capacity`,
   `TauCeti.RandomClosedSet.isIsotropic_iff_capacity`: stationarity and isotropy in terms of the
   capacity functional.
-* `TopologicalSpace.Closeds.preimage_sub_right_eq_preimage_addRight_symm`: the translate `F + x`
-  of a closed set as a preimage under the inverse of the homeomorphism `y ↦ y + x`.
-* `TauCeti.RandomClosedSet.IsStationary.ae_notMem`: a stationary random closed set that is almost
-  surely null for a nonzero s-finite measure, under an s-finite base measure, misses every fixed
-  point almost surely.
+* `TauCeti.RandomClosedSet.IsStationary.ae_notMem`: in a locally compact, second-countable
+  topological group with measurable open sets, a stationary random closed set that is almost surely
+  null for a nonzero s-finite measure, under an s-finite base measure, misses every fixed point
+  almost surely.
 * `TauCeti.RandomClosedSet.IsStationary.ae_eq_empty_or_asymptoticCone_eq_univ`: a stationary random
   closed set is almost surely empty or has every vector as an asymptotic direction.
 * `TauCeti.RandomClosedSet.IsStationary.ae_eq_empty_or_eq_univ_of_convex`: a stationary random
@@ -118,14 +118,6 @@ section Group
 variable {E : Type*} [TopologicalSpace E] [AddGroup E] [IsTopologicalAddGroup E]
   {Z : Ω → Closeds E}
 
-/-- The translate `F + x` of a closed set, the preimage of `F` under `y ↦ y - x`, is its preimage
-under the inverse of the homeomorphism `y ↦ y + x`. -/
-theorem _root_.TopologicalSpace.Closeds.preimage_sub_right_eq_preimage_addRight_symm
-    (F : Closeds E) (x : E) :
-    F.preimage (continuous_sub_right x) = F.preimage (Homeomorph.addRight x).symm.continuous := by
-  ext y
-  simp [sub_eq_add_neg, Homeomorph.addRight_symm]
-
 /-- A random closed set `Z` is **stationary** under `P` when its law is invariant under every
 translation: `Z + x` has the law of `Z` for every `x`. Here
 `(Z ω).preimage (continuous_sub_right x)` is the closed set `Z ω + x`. -/
@@ -161,8 +153,10 @@ theorem isStationary_iff_capacity [IsFiniteMeasure P] (hZ : AEMeasurable Z P) :
   rw [map_preimage_symm_eq_map_iff_capacity hZ, Homeomorph.coe_addRight]
 
 /-- **An almost surely null stationary random closed set misses every fixed point almost surely.**
-Let `P` be s-finite and `μ` a nonzero s-finite measure on the space, for instance a Haar measure.
-If `Z` is almost surely `μ`-null, then each point `x` lies outside `Z` almost surely. -/
+Let `Z` be a stationary random closed set in a locally compact, second-countable topological group
+with measurable open sets, under an s-finite measure `P`, and let `μ` be a nonzero s-finite measure
+on the group, for instance a Haar measure. If `Z` is almost surely `μ`-null, then each point `x`
+lies outside `Z` almost surely. -/
 theorem IsStationary.ae_notMem [LocallyCompactSpace E] [SecondCountableTopology E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [SFinite P] (hs : IsStationary P Z)
     (hZ : AEMeasurable Z P) (μ : Measure E) [SFinite μ] [NeZero μ]

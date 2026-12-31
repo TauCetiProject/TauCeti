@@ -12,16 +12,17 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.Algebra.Order.Rearrangement
 import TauCeti.Probability.RandomTessellation.Boundary
+import TauCeti.Topology.Algebra.Module.SecondCountable
 
 /-!
 # The zero cell of a stationary random tessellation
 
 The *zero cell* of a tessellation is the cell whose interior contains the origin. Rather than
 choosing such a cell, its law is recorded as the mean over the cells whose interior contains the
-origin, `A ↦ 𝔼 #{K ∈ X : 0 ∈ int K, K ∈ A}` (`TauCeti.zeroCellLaw`): the intensity measure of the
-cell counting measure restricted to these cells. For a stationary random tessellation under an
-s-finite measure the boundary misses the origin almost surely, and off the boundary the origin lies
-in the interior of exactly one cell
+origin, `A ↦ 𝔼 #{K ∈ X : 0 ∈ int K, K ∈ A}` (`MeasureTheory.Measure.zeroCellLaw`): the intensity
+measure of the cell counting measure restricted to these cells. For a stationary random tessellation
+under an s-finite measure the boundary misses the origin almost surely, and off the boundary the
+origin lies in the interior of exactly one cell
 (`TauCeti.IsStationaryTessellation.ae_existsUnique_mem_interior`). So under a probability measure
 the law of the zero cell is a probability measure
 (`TauCeti.IsStationaryTessellation.isProbabilityMeasure_zeroCellLaw`).
@@ -45,7 +46,7 @@ compares their distribution functions and moments.
 
 ## Main definitions
 
-* `TauCeti.zeroCellLaw P X`: the law of the zero cell of a random tessellation.
+* `MeasureTheory.Measure.zeroCellLaw P X`: the law of the zero cell of a random tessellation.
 
 ## Main results
 
@@ -54,8 +55,8 @@ compares their distribution functions and moments.
   of a measurable set `A` is the mean number of cells in `A` whose interior contains the origin.
 * `AEMeasurable.lintegral_zeroCellLaw`: the mean of a function over the zero cell is the mean of its
   sum over the top-dimensional faces whose interior contains the origin.
-* `TauCeti.ae_zeroCellLaw_zero_mem_interior`: the zero cell almost surely has the origin in its
-  interior.
+* `MeasureTheory.Measure.ae_zeroCellLaw_zero_mem_interior`: the zero cell almost surely has the
+  origin in its interior.
 * `TauCeti.IsStationaryTessellation.isProbabilityMeasure_zeroCellLaw`: for a stationary random
   tessellation under a probability measure the law of the zero cell is a probability measure.
 * `TauCeti.IsStationaryTessellation.lintegral_zeroCellLaw_eq_inv_mul`: the volume bias of
@@ -105,16 +106,19 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 interior contains the origin. It is the intensity measure of the top-dimensional face counting
 measure, which counts the cells of a tessellation of a finite-dimensional space, restricted to the
 sets whose interior contains the origin; no cell is chosen. -/
-def zeroCellLaw (P : Measure Ω) (X : Ω → Set (NonemptyCompacts E)) :
+def _root_.MeasureTheory.Measure.zeroCellLaw (P : Measure Ω) (X : Ω → Set (NonemptyCompacts E)) :
     Measure (NonemptyCompacts E) :=
   (Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω)).restrict
     {K | (0 : E) ∈ interior (K : Set E)}
 
-/-- The defining formula of `TauCeti.zeroCellLaw`. -/
-theorem zeroCellLaw_def (P : Measure Ω) (X : Ω → Set (NonemptyCompacts E)) :
-    zeroCellLaw P X = (Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω)).restrict
+/-- The defining formula of `MeasureTheory.Measure.zeroCellLaw`. -/
+theorem _root_.MeasureTheory.Measure.zeroCellLaw_def (P : Measure Ω)
+    (X : Ω → Set (NonemptyCompacts E)) :
+    P.zeroCellLaw X = (Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω)).restrict
       {K | (0 : E) ∈ interior (K : Set E)} :=
   (rfl)
+
+open MeasureTheory.Measure (zeroCellLaw zeroCellLaw_def)
 
 /-- On a measurable set `A`, the law of the zero cell is the mean number of top-dimensional faces
 in `A` whose interior contains the origin. -/
@@ -142,8 +146,8 @@ theorem _root_.AEMeasurable.lintegral_zeroCellLaw [T1Space E] [FirstCountableTop
     ((aemeasurable_indicator_iff h0).2 hf)]
 
 /-- The origin lies in the interior of almost every set under the law of the zero cell. -/
-theorem ae_zeroCellLaw_zero_mem_interior [T1Space E] [FirstCountableTopology E]
-    (P : Measure Ω) (X : Ω → Set (NonemptyCompacts E)) :
+theorem _root_.MeasureTheory.Measure.ae_zeroCellLaw_zero_mem_interior [T1Space E]
+    [FirstCountableTopology E] (P : Measure Ω) (X : Ω → Set (NonemptyCompacts E)) :
     ∀ᵐ (K : NonemptyCompacts E) ∂zeroCellLaw P X, (0 : E) ∈ interior (K : Set E) := by
   rw [zeroCellLaw_def]
   exact ae_restrict_mem (measurableSet_setOfPred_const_mem_interior 0)
@@ -151,11 +155,16 @@ theorem ae_zeroCellLaw_zero_mem_interior [T1Space E] [FirstCountableTopology E]
 /-- For a random tessellation, the law of the zero cell of a measurable set `A` is the mean number
 of cells in `A` whose interior contains the origin. -/
 theorem IsRandomTessellation.zeroCellLaw_apply_eq_lintegral_encard
-    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] [FirstCountableTopology E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
     {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
     (hX : IsRandomTessellation P X) {A : Set (NonemptyCompacts E)} (hA : MeasurableSet A) :
     zeroCellLaw P X A =
       ∫⁻ ω, ({K ∈ X ω | (0 : E) ∈ interior (K : Set E) ∧ K ∈ A}.encard : ℝ≥0∞) ∂P := by
+  by_cases hP : P = 0
+  · simp [hP, zeroCellLaw_def, Measure.intensity_def]
+  obtain ⟨T, hT⟩ := hX.exists_isTessellation hP
+  have := hT.locallyCompactSpace
+  have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
   rw [(hX.measurable_faceMeasure _).aemeasurable.zeroCellLaw_apply hA]
   refine lintegral_congr_ae (hX.ae_isTessellation.mono fun ω hT ↦ ?_)
   dsimp only
@@ -167,6 +176,8 @@ theorem IsRandomTessellation.zeroCellLaw_apply_eq_lintegral_encard
   tauto
 
 end Definition
+
+open MeasureTheory.Measure (zeroCellLaw)
 
 section Probability
 
@@ -295,7 +306,7 @@ theorem IsStationaryTessellation.lintegral_div_volume_zeroCellLaw
   congr 1
   rw [typicalFace_def]
   refine lintegral_congr_ae (Measure.ae_smul_measure ?_ _)
-  have hpos := hX.ae_centredFaceMeasure_addHaar_ne_zero hc.measurable (unitCube d) volume
+  have hpos := hX.ae_centredFaceMeasure_measure_ne_zero hc.measurable (unitCube d) volume
   rw [finrank_euclideanSpace_fin] at hpos
   filter_upwards [hpos] with K hK
   exact ENNReal.div_mul_cancel hK K.isCompact.measure_lt_top.ne
@@ -359,11 +370,12 @@ theorem IsStationaryTessellation.stochasticLE_map_volume_typicalFace_zeroCellLaw
     rcases le_total (V K) m with h | h
     · exact mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd (hmono h) h
     · simpa only [add_comm] using mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd (hmono h) h
-  have hint := lintegral_mono (μ := ν) hpt
-  rw [lintegral_add_right _ (by fun_prop), lintegral_add_right _ (by fun_prop), lintegral_const,
-    lintegral_mul_const _ (measurable_one.indicator hA), lintegral_indicator_one hA,
-    lintegral_const_mul _ hV, hs.lintegral_volume_typicalFace hX hc hfin, measure_univ,
-    mul_one] at hint
+  have hAm : ∫⁻ K, A.indicator 1 K * m ∂ν = ν A * m := by
+    rw [lintegral_mul_const _ (measurable_one.indicator hA), lintegral_indicator_one hA]
+  have hqV : ∫⁻ K, q * V K ∂ν = q * m := by
+    rw [lintegral_const_mul _ hV, hs.lintegral_volume_typicalFace hX hc hfin]
+  have hint : ν A * m + q * m ≤ ∫⁻ K, A.indicator 1 K * V K ∂ν + q * m := by
+    simpa [lintegral_add_right, hV.const_mul, hAm, hqV] using lintegral_mono (μ := ν) hpt
   have hq : q ≠ ∞ := by by_cases h : m ∈ s <;> simp [q, h]
   have hle := ENNReal.le_of_add_le_add_right (ENNReal.mul_ne_top hq (ENNReal.inv_ne_top.2 hγ0)) hint
   -- The volume bias with `f = 1_A` gives `P(V(Z₀) ∈ s) = γ 𝔼 [1_A(Z) V(Z)]`.

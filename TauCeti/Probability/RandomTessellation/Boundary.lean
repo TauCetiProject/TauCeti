@@ -12,6 +12,7 @@ public import TauCeti.Probability.RandomClosedSet.Invariance
 
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.Probability.RandomClosedSet.Operations
+import TauCeti.Topology.Algebra.Closeds
 import TauCeti.Topology.Algebra.Module.SecondCountable
 import TauCeti.Topology.Closure
 
