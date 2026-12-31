@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.L1Space.VectorMeasure
 public import TauCeti.MeasureTheory.Function.MetricDerivative.StieltjesMeasure
+public import TauCeti.Topology.MetricSpace.Lipschitz.Extension
 public import TauCeti.Topology.MetricSpace.Lipschitz.ZeroAt
 
 /-!
@@ -243,10 +244,10 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜
 /-- The increment operator of the constant extension has the norm of the curve. -/
 private theorem nnnorm_incrementCLM_IccExtend {x₀ : Icc a b} (f : LipschitzZeroAt x₀ X)
     (hab : a ≤ b) :
-    ‖(f.lipschitzWith_IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab‖₊ = ‖f‖₊ := by
+    ‖(f.lipschitzWith.IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab‖₊ = ‖f‖₊ := by
   refine le_antisymm (LipschitzOnWith.nnnorm_incrementCLM_le _ hab) (nnnorm_le_iff.2 fun s t ↦ ?_)
   simpa [Subtype.edist_eq] using
-    (f.lipschitzWith_IccExtend hab).lipschitzOnWith.lipschitzOnWith_nnnorm_incrementCLM (𝕜 := 𝕜) hab
+    (f.lipschitzWith.IccExtend hab).lipschitzOnWith.lipschitzOnWith_nnnorm_incrementCLM (𝕜 := 𝕜) hab
       s.property t.property
 
 variable (𝕜) in
@@ -258,7 +259,7 @@ operators from `L¹(a, b)` to `X`. The operator of `f` sends `𝟙_(s, t]` to `f
 def incrementEquiv (hab : a ≤ b) :
     LipschitzZeroAt (⟨a, left_mem_Icc.2 hab⟩ : Icc a b) X ≃ₗᵢ[𝕜]
       (Lp 𝕜 1 (volume.restrict (Ioc a b)) →L[𝕜] X) where
-  toFun f := (f.lipschitzWith_IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab
+  toFun f := (f.lipschitzWith.IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab
   map_add' f g := by
     refine ((LipschitzOnWith.eq_incrementCLM_iff _ hab).2 fun s hs t ht ↦ ?_).symm
     simp only [_root_.add_apply, LipschitzOnWith.incrementCLM_indicatorConstLp_Ioc _ hab hs ht,
@@ -287,7 +288,7 @@ def incrementEquiv (hab : a ≤ b) :
 extension of the curve to the line by its values at the endpoints. -/
 theorem incrementEquiv_eq_incrementCLM (hab : a ≤ b)
     (f : LipschitzZeroAt (⟨a, left_mem_Icc.2 hab⟩ : Icc a b) X) :
-    incrementEquiv 𝕜 hab f = (f.lipschitzWith_IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab :=
+    incrementEquiv 𝕜 hab f = (f.lipschitzWith.IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab :=
   (rfl)
 
 /-- The operator of a Lipschitz curve `f` on `[a, b]` with `f a = 0` sends the indicator of

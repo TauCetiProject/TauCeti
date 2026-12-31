@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.HolderNorm
+import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Lipschitz.Limit
 
 /-!
@@ -63,7 +64,7 @@ namespace LipschitzZeroAt
 section Algebra
 
 variable {α X 𝕜 : Type*} [PseudoEMetricSpace α] {x₀ : α} [SeminormedAddCommGroup X]
-  [SeminormedRing 𝕜] [Module 𝕜 X] [IsBoundedSMul 𝕜 X]
+  [PseudoMetricSpace 𝕜]
 
 instance : FunLike (LipschitzZeroAt x₀ X) α X where
   coe := toFun
@@ -107,10 +108,12 @@ instance : Sub (LipschitzZeroAt x₀ X) :=
     obtain ⟨L, hL⟩ := g.exists_lipschitzWith
     exact ⟨K + L, hK.sub hL⟩, by simp⟩⟩
 
-instance : SMul 𝕜 (LipschitzZeroAt x₀ X) :=
+instance [Zero 𝕜] [SMulZeroClass 𝕜 X] [IsBoundedSMul 𝕜 X] : SMul 𝕜 (LipschitzZeroAt x₀ X) :=
   ⟨fun c f ↦ ⟨c • f, by
     obtain ⟨K, hK⟩ := f.exists_lipschitzWith
-    exact ⟨‖c‖₊ * K, (lipschitzWith_smul c).comp hK⟩, by simp⟩⟩
+    have hc : LipschitzWith (nnDist c 0) fun x : X ↦ c • x :=
+      .of_dist_le_mul fun _ _ ↦ dist_smul_pair c _ _
+    exact ⟨nnDist c 0 * K, hc.comp hK⟩, by simp⟩⟩
 
 instance : SMul ℕ (LipschitzZeroAt x₀ X) :=
   ⟨fun n f ↦ ⟨n • f, by
@@ -132,7 +135,8 @@ instance : IsNegApply (LipschitzZeroAt x₀ X) where
 
 instance : IsSubApply (LipschitzZeroAt x₀ X) where
 
-instance : IsSMulApply 𝕜 (LipschitzZeroAt x₀ X) where
+instance [Zero 𝕜] [SMulZeroClass 𝕜 X] [IsBoundedSMul 𝕜 X] :
+    IsSMulApply 𝕜 (LipschitzZeroAt x₀ X) where
 
 instance : IsSMulApply ℕ (LipschitzZeroAt x₀ X) where
 
@@ -140,7 +144,8 @@ instance : IsSMulApply ℤ (LipschitzZeroAt x₀ X) where
 
 instance : AddCommGroup (LipschitzZeroAt x₀ X) := fast_instance% FunLike.addCommGroup
 
-instance : Module 𝕜 (LipschitzZeroAt x₀ X) := fast_instance% FunLike.module
+instance [Semiring 𝕜] [Module 𝕜 X] [IsBoundedSMul 𝕜 X] : Module 𝕜 (LipschitzZeroAt x₀ X) :=
+  fast_instance% FunLike.module
 
 end Algebra
 
@@ -166,10 +171,7 @@ instance instNormedAddCommGroup : NormedAddCommGroup (LipschitzZeroAt x₀ X) :=
         simpa only [norm_def, FunLike.coe_add] using
           mod_cast f.memHolder.nnHolderNorm_add_le g.memHolder
       neg' := fun f ↦ by
-        have h (g : LipschitzZeroAt x₀ X) : nnHolderNorm 1 (-g) ≤ nnHolderNorm 1 g :=
-          (holderWith_one.2 (holderWith_one.1 g.memHolder.holderWith).neg).nnholderNorm_le
-        simpa only [norm_def, FunLike.coe_neg, neg_neg, NNReal.coe_inj] using
-          le_antisymm (h f) (by simpa using h (-f))
+        exact congrArg ENNReal.toReal (isometry_neg.eHolderNorm_comp 1 f)
       eq_zero_of_map_eq_zero' := fun f hf ↦ by
         ext x
         simpa using f.memHolder.nnHolderNorm_eq_zero.1 (by simpa [norm_def] using hf) x x₀ }
@@ -187,12 +189,6 @@ theorem lipschitzWith (f : LipschitzZeroAt x₀ X) : LipschitzWith ‖f‖₊ f 
 theorem isLeast_nnnorm (f : LipschitzZeroAt x₀ X) :
     IsLeast {K : ℝ≥0 | LipschitzWith K f} ‖f‖₊ :=
   ⟨f.lipschitzWith, fun _ ↦ nnnorm_le_iff.2⟩
-
-/-- A Lipschitz map on `[a, b]` vanishing at a base point, extended to the line by its values at the
-endpoints, is Lipschitz with constant its norm. -/
-theorem lipschitzWith_IccExtend {a b : ℝ} {t₀ : Set.Icc a b} (f : LipschitzZeroAt t₀ X)
-    (hab : a ≤ b) : LipschitzWith ‖f‖₊ (Set.IccExtend hab f) := by
-  simpa [Set.IccExtend] using f.lipschitzWith.comp (.projIcc hab)
 
 /-- The norm `‖f x‖` of the value at `x` of a Lipschitz map `f` vanishing at `x₀` is at most
 `‖f‖ * dist x x₀`. -/
