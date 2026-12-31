@@ -77,6 +77,13 @@ lemma invariantDifferentialsBundle_obj [Smooth G.hom] :
     (congrArg (Modules.pullback η[G].left).obj G.hom.relativeDifferentialsBundle_obj)).trans
       (invariantDifferentials_def G).symm
 
+/-- The rank of `ω_{G/S}` at a point `s` is the rank of `Ω_{G/S}` at the image of `s` under the unit
+section. -/
+theorem rank_invariantDifferentialsBundle_eq [Smooth G.hom] (s : S) :
+    (invariantDifferentialsBundle G).rank s =
+      G.hom.relativeDifferentialsBundle.rank (η[G].left s) :=
+  FiniteLocallyFreeSheaf.rank_pullback_apply _ _ s
+
 /-- **The rank of the invariant differentials** of a group scheme which is smooth of relative
 dimension `n` is `n` at every point of the base. -/
 theorem rank_invariantDifferentialsBundle_apply (n : ℕ) [SmoothOfRelativeDimension n G.hom]
@@ -84,7 +91,7 @@ theorem rank_invariantDifferentialsBundle_apply (n : ℕ) [SmoothOfRelativeDimen
     haveI := SmoothOfRelativeDimension.smooth n G.hom
     (invariantDifferentialsBundle G).rank s = n := by
   have := SmoothOfRelativeDimension.smooth n G.hom
-  exact (FiniteLocallyFreeSheaf.rank_pullback_apply _ _ s).trans
+  exact (rank_invariantDifferentialsBundle_eq G s).trans
     (G.hom.rank_relativeDifferentialsBundle_apply n _)
 
 end TauCeti.GroupScheme
