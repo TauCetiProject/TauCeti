@@ -497,15 +497,15 @@ theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [T
   (hU.subgroup f.range).of_equiv
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
-/-- The preimage of a compact open subgroup of invertible pro-order under an embedding into a
-nonarchimedean group has invertible pro-order. -/
+/-- The preimage of a compact open subgroup of invertible pro-order under an embedding has
+invertible pro-order, if the subgroup is nonarchimedean. This holds in particular if the ambient
+group is nonarchimedean. -/
 theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [TopologicalSpace G]
-    [NonarchimedeanGroup G] [Group Γ] [TopologicalSpace Γ]
-    {U₀ : OpenSubgroup G} (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
+    [Group Γ] [TopologicalSpace Γ] {U₀ : OpenSubgroup G} [NonarchimedeanGroup U₀]
+    (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
     {f : Γ →* G} (hf : Topology.IsEmbedding f) :
     HasUnitProOrder A (U₀.comap f hf.continuous) := by
   have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
-  have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
   have hfU : Topology.IsEmbedding (f.subgroupComap U₀.toSubgroup) :=
     (hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property
   exact (h.subgroup_of_forall_mem_nhds_one
@@ -520,8 +520,11 @@ theorem HasUnitProOrder.comap_subtype {A G : Type*} [Semiring A] [Group G] [Topo
     HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) := by
   have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
   have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
-  exact h.of_isEmbedding (f := H.subtype.subgroupComap U₀.toSubgroup)
-    ((Topology.IsEmbedding.subtypeVal.comp .subtypeVal).codRestrict _ fun x ↦ x.property)
+  have : NonarchimedeanGroup U₀ := ⟨fun s hs ↦
+    let ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one isOpen_interior
+      (mem_interior_iff_mem_nhds.2 hs)
+    ⟨N.toOpenSubgroup, hN.trans interior_subset⟩⟩
+  exact h.comap hU₀ (f := H.subtype) .subtypeVal
 
 end Subgroups
 

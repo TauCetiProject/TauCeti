@@ -201,7 +201,7 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
   · intro hv
     have hv' : (v : V) ∈ Coinvariants.ker (ρ.comp N.subtype) := hker ▸ hv
     have hev : ∀ n ∈ N, ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K := fun n hn ↦
-      (Subgroup.eventually_pow_mul_mul_inv_mem haN (hexp n hn)).mono
+      (Set.eventually_pow_mul_mul_inv_mem haN (hexp n hn)).mono
         fun _ h ↦ (Subgroup.mem_inf.1 h).1
     obtain ⟨k, hk⟩ :=
       (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hK hev hv').exists

@@ -14,6 +14,7 @@ import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Dual.Exp
 import TauCeti.LinearAlgebra.Span.Eventual
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Canonical lifting and Casselman's map on smooth linear forms
@@ -159,8 +160,8 @@ private theorem invariantsUOperator_smoothDual_pow_apply_eq_zero [IsSmooth ρ]
     (Subgroup.exists_eq_mul_forall_inv_pow_conj_mem (N := N')
       (L := (K.toSubgroup ⊓ N : Subgroup G)) (fun _ ↦ hl.exists_eq_mul_symm)
       (fun _ h ↦ (Subgroup.mem_inf.1 h).1)
-      (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ (inv_mem ha)) m).1)
-      hl.map_inv_conj_mem hl.inv_map_inv_conj_mem) k]
+      (Subgroup.inv_mul_mul_mem_of_mem_center (inv_mem ha)) hl.map_inv_conj_mem
+      hl.inv_map_inv_conj_mem) k]
   refine Subtype.ext ?_
   rw [coe_invariantsUOperator_apply, ZeroMemClass.coe_zero]
   have hmem := ρ.smoothDual.uOperator_apply_mem_invariants K.toSubgroup hK (φ a⁻¹ ^ k) l
@@ -205,8 +206,7 @@ theorem eq_of_forall_eventually_apply_eq [IsNoetherianRing A] [IsAdmissible ρ]
     simp only [F, LinearMap.dualMap_apply, LinearMap.comp_apply, Submodule.subtype_apply,
       toLinearMap_apply]
     rw [pr.map_invariantsUOperator_pow_apply_of_isContractingLevel hN hK hKl
-      (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ ha) m).1) k x,
-      map_mul, mul_apply_eq_comp]
+      (Subgroup.inv_mul_mul_mem_of_mem_center ha) k x, map_mul, mul_apply_eq_comp]
   obtain ⟨n, hn⟩ : ∃ n : ℕ, F (a ^ n) = 0 :=
     (Module.Finite.eventually_linearMap_eq (l := atTop) (F := fun n : ℕ ↦ F (a ^ n))
       (F' := fun _ ↦ 0) fun x ↦ by
@@ -390,17 +390,14 @@ theorem exists_forall_casselmanMap_apply_eq (K : OpenSubgroup G) (hKc : IsCompac
   have hUx : ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V) =
       ρ.uOperator K.toSubgroup hK (φ (a ^ c * b)) v := by
     rw [ρ.invariantsUOperator_pow_of_isContractingLevel hK hKl
-      (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ ha) m).1),
-      coe_invariantsUOperator_apply, map_mul, map_pow]
+      (Subgroup.inv_mul_mul_mem_of_mem_center ha), coe_invariantsUOperator_apply, map_mul, map_pow]
     refine ρ.uOperator_uOperator_apply K.toSubgroup hK (fun u hu ↦ ?_) hvK
     obtain ⟨n, hn, m, hm, n', hn', h⟩ := hKl.exists_eq_mul u hu
     exact ⟨n * φ m, n', h, hKl.pow_conj_mul_mem
-      (fun m ↦ (Subgroup.mem_normalizer_iff.1 (Subgroup.center_le_normalizer _ ha) m).1) c hn hm,
-      hbN' n' hn'⟩
+      (Subgroup.mul_mul_inv_mem_of_mem_center ha) c hn hm, hbN' n' hn'⟩
   have h := hμc x
   rw [pr.map_invariantsUOperator_pow_apply_of_isContractingLevel hker.ge hK hKl
-    (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ ha) m).1),
-    hx, hUx, uOperator_apply] at h
+    (Subgroup.inv_mul_mul_mem_of_mem_center ha), hx, hUx, uOperator_apply] at h
   rw [map_mul, mul_apply_eq_comp, h]
   exact map_smoothAverage_of_forall_apply_eq (ρ.comp K.toSubgroup.subtype) hK (l : Dual A V)
     (v := ρ (φ (a ^ c * b)) v) fun u ↦ hlK u u.property _
@@ -434,7 +431,7 @@ theorem ker_casselmanMap : LinearMap.ker (pr.casselmanMap hsurj hker hφ ha hl).
     refine (pr'.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
       (L := (K.toSubgroup ⊓ N : Subgroup G)) (a := a⁻¹) hker' hK
       (fun _ ↦ hKL.exists_eq_mul_symm) (fun _ h ↦ (Subgroup.mem_inf.1 h).1)
-      (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ (inv_mem ha)) m).1)
+      (Subgroup.inv_mul_mul_mem_of_mem_center (inv_mem ha))
       hKL.map_inv_conj_mem hKL.inv_map_inv_conj_mem hKL.exists_map_inv_pow_conj_mem ⟨l, hlK⟩).2
       ⟨k, invariantsUOperator_smoothDual_pow_apply_eq_zero ha hK hKL hlK
         fun x hx ↦ by simpa only [LinearMap.comp_apply, Submodule.subtype_apply,

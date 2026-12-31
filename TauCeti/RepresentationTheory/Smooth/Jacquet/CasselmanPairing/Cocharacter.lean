@@ -194,6 +194,9 @@ theorem exists_nondegenerate_jacquet_pairing {k V : Type*} [Field k] [AddCommGro
   let φ : levi E l →* parabolic E l := Subgroup.inclusion levi_le_parabolic
   let φ' : levi E l →* parabolic E l.oppositeCocharacter :=
     Subgroup.inclusion ((levi_oppositeCocharacter l).ge.trans levi_le_parabolic)
+  -- The composites of `φ` and `φ'` with the inclusions of the two parabolic subgroups are the
+  -- inclusion of `Z(λ)(E)` by definition. So the two projections, which intertwine the restrictions
+  -- of `ρ` and `ρ^∨` along these composites, are maps out of the restrictions to `Z(λ)(E)`.
   obtain ⟨B, hB, hm, ht⟩ := IntertwiningMap.exists_nondegenerate_pairing_of_cocharacter
     (ρ := ρ) (l := l) (ρ.jacquetMk _ φ) (ρ.jacquetMk_surjective _ φ)
     (ρ.ker_jacquetMk_subgroupOf φ unipotent_le_parabolic)
@@ -212,6 +215,8 @@ theorem exists_nondegenerate_jacquet_pairing {k V : Type*} [Field k] [AddCommGro
       Subgroup.coe_inclusion, φ, φ'] using hm ⟨m, hm'⟩ (Coinvariants.mk _ v) (Coinvariants.mk _ f)
   · obtain ⟨c, hc⟩ := ht v f
     refine ⟨c, fun x hx t hxt ↦ ?_⟩
+    -- `J m` in `hc` is the action of `φ m` on the coinvariants by definition only, so `hpr` and
+    -- `hpr'` are applied to that action first instead of being rewritten in `hc`.
     have h := congrArg₂ (fun w w' ↦ B (toCoinvariants (ρ.comp (parabolic E l).subtype) _
       (φ ⟨pointsHom E l t, pointsHom_mem_levi t⟩) w) w') (hpr v) (hpr' f)
     simp only [toCoinvariants_mk, MonoidHom.comp_apply, Subgroup.coe_subtype,

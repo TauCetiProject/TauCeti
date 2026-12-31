@@ -156,7 +156,7 @@ theorem exists_forall_mem_center_casselmanPairing_apply_eq (K : OpenSubgroup G)
           (l : Dual A V) (ρ (φ (a ^ c * b)) v) :=
   (pr.exists_forall_casselmanPairing_apply_eq hsurj hker hφ ha hl pr' hker' hsurj' K hKc hK
     hKl).imp fun _ hc b hb ↦
-      hc b fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ hb) m).1
+      hc b (Subgroup.inv_mul_mul_mem_of_mem_center hb)
 
 /-- Casselman's pairing is the only pairing that computes matrix coefficients asymptotically. -/
 theorem eq_casselmanPairing_of_forall_eventually {B : W →ₗ[A] W' →ₗ[A] A}

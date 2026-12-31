@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Contracting levels for a pair of subgroups
@@ -75,16 +76,27 @@ structure _root_.Subgroup.IsContractingLevel (K N N' : Subgroup G) (φ : M →* 
     ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U
 
 omit [TopologicalSpace G] in
-/-- If a subgroup is stable under conjugation by `t` and contains the conjugate of `n` by some power
+/-- If a set is stable under conjugation by `t` and contains the conjugate of `n` by some power
 of `t`, it contains the conjugates of `n` by all large powers of `t`. -/
-theorem _root_.Subgroup.eventually_pow_mul_mul_inv_mem {S : Subgroup G} {t n : G}
-    (h : ∀ x ∈ S, t * x * t⁻¹ ∈ S) (hn : ∃ j : ℕ, t ^ j * n * (t ^ j)⁻¹ ∈ S) :
-    ∀ᶠ k : ℕ in atTop, t ^ k * n * (t ^ k)⁻¹ ∈ S := by
+theorem _root_.Set.eventually_pow_mul_mul_inv_mem {s : Set G} {t n : G}
+    (h : ∀ x ∈ s, t * x * t⁻¹ ∈ s) (hn : ∃ j : ℕ, t ^ j * n * (t ^ j)⁻¹ ∈ s) :
+    ∀ᶠ k : ℕ in atTop, t ^ k * n * (t ^ k)⁻¹ ∈ s := by
   obtain ⟨j, hj⟩ := hn
   filter_upwards [eventually_ge_atTop j] with k hk
   obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  simpa only [pow_add, mul_inv_rev, mul_assoc, SetLike.mem_coe] using
-    Set.pow_mul_mul_inv_mem_of_forall (s := (S : Set G)) h i _ hj
+  simpa only [pow_add, mul_inv_rev, mul_assoc] using Set.pow_mul_mul_inv_mem_of_forall h i _ hj
+
+omit [TopologicalSpace G] in
+/-- Conjugation by a central element maps every subgroup into itself. -/
+theorem _root_.Subgroup.mul_mul_inv_mem_of_mem_center {S : Subgroup G} {t : G}
+    (ht : t ∈ Subgroup.center G) : ∀ x ∈ S, t * x * t⁻¹ ∈ S :=
+  fun x ↦ (Subgroup.mem_normalizer_iff.1 (Subgroup.center_le_normalizer _ ht) x).1
+
+omit [TopologicalSpace G] in
+/-- Conjugation by the inverse of a central element maps every subgroup into itself. -/
+theorem _root_.Subgroup.inv_mul_mul_mem_of_mem_center {S : Subgroup G} {t : G}
+    (ht : t ∈ Subgroup.center G) : ∀ x ∈ S, t⁻¹ * x * t ∈ S :=
+  fun x ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ ht) x).1
 
 omit [TopologicalSpace G] in
 /-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) L` with `L ⊆ K`, let conjugation by `a⁻¹` preserve `φ⁻¹(K)`
@@ -198,16 +210,18 @@ theorem HasCofinalContractingLevels.tendsto_pow_conj
     (h : HasCofinalContractingLevels A N N' φ a) {n : G} (hn : n ∈ N) :
     Tendsto (fun k : ℕ ↦ φ a ^ k * n * (φ a ^ k)⁻¹) atTop (𝓝 1) := fun U hU ↦ by
   obtain ⟨K, -, -, hKU, hK⟩ := h U hU
-  exact (Subgroup.eventually_pow_mul_mul_inv_mem hK.conj_mem (hK.exists_pow_conj_mem n hn)).mono
-    fun k hk ↦ hKU (Subgroup.mem_inf.1 hk).1
+  have h' : ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K.toSubgroup ⊓ N :=
+    Set.eventually_pow_mul_mul_inv_mem hK.conj_mem (hK.exists_pow_conj_mem n hn)
+  exact h'.mono fun k hk ↦ hKU (Subgroup.mem_inf.1 hk).1
 
 /-- Conjugation by the powers of `(φ a)⁻¹` contracts every element of `N'` to `1`. -/
 theorem HasCofinalContractingLevels.tendsto_inv_pow_conj
     (h : HasCofinalContractingLevels A N N' φ a) {n' : G} (hn' : n' ∈ N') :
     Tendsto (fun k : ℕ ↦ (φ a ^ k)⁻¹ * n' * φ a ^ k) atTop (𝓝 1) := fun U hU ↦ by
   obtain ⟨K, -, -, hKU, hK⟩ := h U hU
-  have h' := Subgroup.eventually_pow_mul_mul_inv_mem (S := K.toSubgroup ⊓ N') (t := (φ a)⁻¹)
-    (n := n') (by simpa using hK.inv_conj_mem) (by simpa using hK.exists_inv_pow_conj_mem n' hn')
+  have h' : ∀ᶠ k : ℕ in atTop, (φ a)⁻¹ ^ k * n' * ((φ a)⁻¹ ^ k)⁻¹ ∈ K.toSubgroup ⊓ N' :=
+    Set.eventually_pow_mul_mul_inv_mem (by simpa using hK.inv_conj_mem)
+      (by simpa using hK.exists_inv_pow_conj_mem n' hn')
   simp only [inv_pow, inv_inv] at h'
   exact h'.mono fun k hk ↦ hKU (Subgroup.mem_inf.1 hk).1
 
@@ -222,13 +236,8 @@ theorem HasCofinalContractingLevels.eventually_forall_inv_pow_conj_mem [Separate
   obtain ⟨L, -, -, hLU, hL⟩ := h U hU
   -- `L ∩ K ∩ N'` has finite index in `K ∩ N'`. Powers of `φ(a)⁻¹` preserve `L ∩ N'` and carry the
   -- finitely many coset representatives into `L`.
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
-  have hfin : Finite (K ⧸ L.toSubgroup.subgroupOf K) :=
-    Subgroup.quotient_finite_of_isOpen _ (L.isOpen.preimage continuous_subtypeVal)
-  have hindex : L.toSubgroup.relIndex (K ⊓ N') ≠ 0 :=
-    mt (Subgroup.relIndex_eq_zero_of_le_right inf_le_left) Subgroup.index_ne_zero_of_finite
-  have : (L.toSubgroup.subgroupOf (K ⊓ N')).FiniteIndex := ⟨hindex⟩
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact L.isOpen hK
+  have := Subgroup.isFiniteRelIndex_of_le_right L.toSubgroup (inf_le_left : K ⊓ N' ≤ K)
   have hrep (q : ↥(K ⊓ N') ⧸ L.toSubgroup.subgroupOf (K ⊓ N')) :=
     (h.tendsto_inv_pow_conj (Subgroup.mem_inf.1 q.out.property).2).eventually L.mem_nhds_one
   filter_upwards [eventually_all.2 hrep] with k hk n' hn'
