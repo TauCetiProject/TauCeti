@@ -44,7 +44,7 @@ anticommutes with `i`, which is why `j` is an explicit witness for complex conju
 
 ## Main statements
 
-* `Quaternion.finite_ofComplex`: the quaternions are finite over the complex subfield.
+* `TauCeti.Quaternion.finite_ofComplex`: the quaternions are finite over the complex subfield.
 
 * `TauCeti.Quaternion.conj_jUnit_ofComplex_I`: conjugation by `j` negates `i`.
 * `TauCeti.Quaternion.exists_unit_conj_of_mul_self_eq_neg_one`: any two square roots of `-1` in
@@ -85,14 +85,6 @@ open scoped Quaternion
 
 open _root_.Quaternion (ofComplex)
 
-/-- The Hamilton quaternions are finite as a left module over the complex subfield. -/
-theorem Quaternion.finite_ofComplex :
-    letI := ofComplex.toRingHom.toModule
-    Module.Finite ℂ ℍ := by
-  let := ofComplex.toRingHom.toModule
-  let := ofComplex.isScalarTower_compHom (M := ℍ)
-  exact Module.Finite.of_restrictScalars_finite ℝ ℂ ℍ
-
 namespace TauCeti
 
 namespace Quaternion
@@ -108,6 +100,14 @@ def jUnit : ℍ[ℝ]ˣ where
 theorem coe_jUnit : (jUnit : ℍ[ℝ]) = ⟨0, 0, 1, 0⟩ := (rfl)
 
 theorem coe_inv_jUnit : ((jUnit⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) = ⟨0, 0, -1, 0⟩ := (rfl)
+
+/-- The Hamilton quaternions are finite as a left module over the complex subfield. -/
+theorem finite_ofComplex :
+    letI := ofComplex.toRingHom.toModule
+    Module.Finite ℂ ℍ := by
+  let := ofComplex.toRingHom.toModule
+  let := ofComplex.isScalarTower_compHom (M := ℍ)
+  exact Module.Finite.of_restrictScalars_finite ℝ ℂ ℍ
 
 /-- The coordinates of `i`: the image of `Complex.I` under the standard embedding. -/
 theorem ofComplex_I : ofComplex Complex.I = (⟨0, 1, 0, 0⟩ : ℍ[ℝ]) := by

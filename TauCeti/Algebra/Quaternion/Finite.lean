@@ -33,7 +33,8 @@ preserves and reflects finite generation. -/
 @[simp] theorem ModuleCat.finite_restrictHamilton_iff (M : ModuleCat ℍ) :
     Module.Finite ℂ M.restrictHamiltonObj.space ↔ Module.Finite ℍ M := by
   rw [M.restrictHamiltonObj_space]
-  exact ofComplex.toRingHom.finite_restrictScalars_iff_of_finite finite_ofComplex M
+  exact ofComplex.toRingHom.finite_restrictScalars_iff_of_finite
+    TauCeti.Quaternion.finite_ofComplex M
 
 namespace TauCeti.QuaternionicSpace
 
