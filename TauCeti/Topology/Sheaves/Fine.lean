@@ -15,7 +15,6 @@ import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
-import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Cohomology.Restriction
 import TauCeti.Topology.Sheaves.Exact
 import TauCeti.Topology.Sheaves.Flasque.Basic
@@ -62,14 +61,15 @@ Since `G⁰(F)` has no higher cohomology (`TauCeti.Topology.subsingleton_H_succ_
 dimension shifting along `0 ⟶ F ⟶ G⁰(F) ⟶ Z¹(F) ⟶ 0` proves `H¹(X, F) = 0` and inductively
 `Hⁿ⁺²(X, F) ≅ Hⁿ⁺¹(X, Z¹(F)) = 0`.
 
-A partition of unity `η` on a sheaf `F` of abelian groups, subordinate to `U`, also splits the
-restriction maps of `F` to the members of `U`
+A partition of unity `η` on a sheaf `F`, subordinate to `U`, also splits the restriction maps of `F`
+to the members of `U`
 (`TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict`). For sections `x i` of `F` over `U i ∩ W`, the
 section `η i (x i)` vanishes near the points of `W` outside the support of `η i`, so it extends by
 zero to `W`, and the extensions form a locally finite family with a sum over `W`. If the `x i` are
 the restrictions of a section over `W`, the sum is that section. This follows
 `TauCeti.smoothSheafModule.retractPiRestrict`, the case of the sheaf of smooth functions and a
-smooth partition of unity, where the sum is formed pointwise; here it is formed by gluing sections.
+smooth partition of unity, where the sum is formed pointwise; here it is formed by gluing
+morphisms into the sections, so that `F` may take values in any preadditive category.
 
 ## Main definitions
 
@@ -77,16 +77,16 @@ smooth partition of unity, where the sum is formed pointwise; here it is formed 
   cover `U`.
 * `TopCat.Sheaf.IsFine`: class asserting that `F` admits a sheaf partition of unity subordinate to
   every open cover of `X`.
-* `TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict`: a sheaf of abelian groups with a partition
-  of unity subordinate to `U` is a retract of the product of its restrictions to the members of `U`.
+* `TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict`: a sheaf with a partition of unity subordinate
+  to `U` is a retract of the product of its restrictions to the members of `U`.
 
 ## Main results
 
 * `TopCat.Sheaf.IsPartitionOfUnity.exists_nhds_le_sum_eq_id`: small neighbourhoods on which a
   partition of unity is a finite sum of endomorphisms supported in members of the cover.
 * `TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict_i_comp_π`,
-  `TopCat.Sheaf.IsPartitionOfUnity.map_retractPiRestrict_r_app`: the inclusion of this retract is
-  restriction, and its retraction is the locally finite sum `∑ᵢ η i (xᵢ)`.
+  `TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict_r_app_comp_map`: the inclusion of this retract
+  is restriction, and its retraction is the locally finite sum `∑ᵢ η i (xᵢ)`.
 * `TopCat.Sheaf.sum_sub_id_app_eq_zero_iff`: sectionwise evaluation of `∑ i ∈ s, η i - 𝟙 F`.
 * `TopCat.Sheaf.IsFine.of_retract`, `TopCat.Sheaf.IsFine.of_iso`, and
   `TopCat.Sheaf.IsFine.of_isZero`: fineness is preserved by retracts and isomorphisms and holds for
@@ -306,8 +306,8 @@ end Preadditive
 
 section Retract
 
-variable {X : TopCat.{u}} {F : X.Sheaf AddCommGrpCat.{v}} {ι : Type*} {U : ι → Opens X}
-  {η : ι → (F ⟶ F)}
+variable {C : Type u} [Category.{v} C] [Preadditive C] {X : TopCat.{w}} {F : X.Sheaf C}
+  {ι : Type*} {U : ι → Opens X} {η : ι → (F ⟶ F)}
 
 /-- The open `N ≤ W` lies in `U i` for the finitely many `i ∈ s`, and `η i` vanishes on it for the
 others. Over such an `N`, the sum of a family `η i (x i)` with `x i` defined over `U i ∩ W` is the
@@ -318,139 +318,118 @@ private structure IsAdmissible (U : ι → Opens X) (η : ι → (F ⟶ F)) (W N
   le_of_mem : ∀ i ∈ s, N ≤ U i
   eq_zero : ∀ i ∉ s, ∀ ⦃N' : Opens X⦄, N' ≤ N → (η i).hom.app (op N') = 0
 
+/-- The admissible opens cover `W`. -/
+private lemma IsPartitionOfUnity.ofArrows_isAdmissible_mem (hη : F.IsPartitionOfUnity U η)
+    (W : Opens X) :
+    Sieve.ofArrows (fun p : {p : Opens X × Finset ι // IsAdmissible U η W p.1 p.2} ↦ p.val.1)
+      (fun p ↦ homOfLE p.property.le) ∈ Opens.grothendieckTopology X W := fun _ hy ↦
+  let ⟨N, hN, hyN, s, hs, hs', _⟩ := hη.exists_nhds_le_sum_eq_id hy
+  ⟨N, homOfLE hN, Sieve.ofArrows_mk _ _
+    (⟨(N, s), hN, hs, hs'⟩ : {p : Opens X × Finset ι // IsAdmissible U η W p.1 p.2}), hyN⟩
+
 variable [HasProduct fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj]
 
-/-- The section `η i (x i)` over an open `N`, for a family `x` of sections over the opens
-`U i ∩ W`. It is only meaningful if `N` lies in `U i ∩ W`, and is zero by convention otherwise. -/
-private def glueTerm (η : ι → (F ⟶ F)) {W : Opens X}
-    (x : (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W)) (N : Opens X) (i : ι) :
-    F.obj.obj (op N) :=
+/-- The map `x ↦ η i (x i)` to the sections over an open `N`, for families `x` of sections over the
+opens `U i ∩ W`. It is only meaningful if `N` lies in `U i ∩ W`, and is zero by convention
+otherwise. -/
+private def glueTerm (η : ι → (F ⟶ F)) (W N : Opens X) (i : ι) :
+    (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W) ⟶ F.obj.obj (op N) :=
   open scoped Classical in
   if h : N ≤ (U i ⨯ W : Opens X) then
-    (η i).hom.app (op N) (F.obj.map (homOfLE h).op
-      ((Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W) x))
+    (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W) ≫
+      F.obj.map (homOfLE h).op ≫ (η i).hom.app (op N)
   else 0
 
 section GlueTerm
 
 variable {W N N' : Opens X} {i : ι} {s : Finset ι}
-  (x : (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W))
 
-private lemma glueTerm_of_le (h : N ≤ (U i ⨯ W : Opens X)) :
-    glueTerm η x N i = (η i).hom.app (op N) (F.obj.map (homOfLE h).op
-      ((Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W) x)) :=
-  dite_eq_left h
+private lemma glueTerm_eq (g : N ⟶ (U i ⨯ W : Opens X)) :
+    glueTerm η W N i = (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W) ≫
+      F.obj.map g.op ≫ (η i).hom.app (op N) :=
+  dite_eq_left g.le
 
-private lemma glueTerm_eq_zero (h : (η i).hom.app (op N) = 0) : glueTerm η x N i = 0 := by
+private lemma glueTerm_eq_zero (h : (η i).hom.app (op N) = 0) :
+    glueTerm (U := U) η W N i = 0 := by
   by_cases hN : N ≤ (U i ⨯ W : Opens X)
-  · rw [glueTerm_of_le x hN, h]
-    simp
+  · rw [glueTerm_eq (homOfLE hN), h, comp_zero, comp_zero]
   · exact dite_eq_right hN
 
-private lemma glueTerm_add (y : (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W)) :
-    glueTerm η (x + y) N i = glueTerm η x N i + glueTerm η y N i := by
-  by_cases h : N ≤ (U i ⨯ W : Opens X)
-  · simp only [glueTerm_of_le _ h, map_add]
-  · simp only [glueTerm, dite_eq_right h, add_zero]
+private lemma glueTerm_comp_map (g : N' ⟶ N) (hN : N ⟶ (U i ⨯ W : Opens X)) :
+    glueTerm (U := U) η W N i ≫ F.obj.map g.op = glueTerm η W N' i := by
+  rw [glueTerm_eq hN, glueTerm_eq (g ≫ hN), Category.assoc, Category.assoc,
+    ← NatTrans.naturality, op_comp, F.obj.map_comp_assoc]
 
-private lemma map_glueTerm (h : N' ≤ N) (hN : N ≤ (U i ⨯ W : Opens X)) :
-    F.obj.map (homOfLE h).op (glueTerm η x N i) = glueTerm η x N' i := by
-  rw [glueTerm_of_le x hN, glueTerm_of_le x (h.trans hN), ← NatTrans.naturality_apply]
-  exact congrArg _ (F.obj.map_map_apply _ _ _ _)
-
-private lemma glueTerm_map (g : N' ⟶ W) (hN : N ≤ U i) (hN' : N ≤ N') :
-    glueTerm η ((∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).map g.op x) N i =
-      glueTerm η x N i := by
-  rw [glueTerm_of_le _ (prod.lift (homOfLE hN) (homOfLE hN')).le,
-    glueTerm_of_le _ (prod.lift (homOfLE hN) (homOfLE (hN'.trans g.le))).le,
-    ← ConcreteCategory.comp_apply ((∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).map g.op),
-    NatTrans.naturality, ConcreteCategory.comp_apply, Functor.comp_map]
-  exact congrArg _ (F.obj.map_map_apply _ _ _ _)
+private lemma map_comp_glueTerm (g : N' ⟶ W) (hN : N ⟶ U i) (hN' : N ⟶ N') :
+    (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).map g.op ≫ glueTerm η N' N i =
+      glueTerm η W N i := by
+  rw [glueTerm_eq (prod.lift hN hN'), glueTerm_eq (prod.lift hN (hN' ≫ g)),
+    NatTrans.naturality_assoc, Functor.comp_map, ← F.obj.map_comp_assoc]
+  -- the two morphisms `N ⟶ U i ⨯ W` agree, since `Opens X` is thin
+  rfl
 
 /-- Restriction of the finite sum over an admissible open to a smaller one. -/
-private lemma map_sum_glueTerm (h : IsAdmissible U η W N s) (hN : N' ≤ N) :
-    F.obj.map (homOfLE hN).op (∑ i ∈ s, glueTerm η x N i) = ∑ i ∈ s, glueTerm η x N' i := by
-  rw [map_sum]
+private lemma sum_glueTerm_comp_map (h : IsAdmissible U η W N s) (g : N' ⟶ N) :
+    (∑ i ∈ s, glueTerm (U := U) η W N i) ≫ F.obj.map g.op = ∑ i ∈ s, glueTerm η W N' i := by
+  rw [Preadditive.sum_comp]
   exact Finset.sum_congr rfl fun i hi ↦
-    map_glueTerm x hN (prod.lift (homOfLE (h.le_of_mem i hi)) (homOfLE h.le)).le
+    glueTerm_comp_map g (prod.lift (homOfLE (h.le_of_mem i hi)) (homOfLE h.le))
 
 end GlueTerm
 
-/-- The section `b` over `W` is the locally finite sum of the sections `η i (x i)`, each extended by
-zero outside `U i`. -/
-private def IsGlued (η : ι → (F ⟶ F)) {W : Opens X}
-    (x : (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W)) (b : F.obj.obj (op W)) :
-    Prop :=
-  ∀ ⦃N : Opens X⦄ ⦃s : Finset ι⦄ (h : IsAdmissible U η W N s),
-    F.obj.map (homOfLE h.le).op b = ∑ i ∈ s, glueTerm η x N i
+/-- The locally finite sum of the sections `η i (x i)` over `W`, each extended by zero outside
+`U i`, as a function of the family `x`. -/
+private def IsPartitionOfUnity.glueApp (hη : F.IsPartitionOfUnity U η) (W : Opens X) :
+    (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W) ⟶ F.obj.obj (op W) :=
+  F.property.amalgamateOfArrows _ (hη.ofArrows_isAdmissible_mem W)
+    (fun p ↦ ∑ i ∈ p.val.2, glueTerm η W p.val.1 i) fun _ p q a b _ ↦
+      (sum_glueTerm_comp_map p.property a).trans <|
+        (Finset.sum_congr_of_eq_on_inter
+          (fun i _ hi ↦ glueTerm_eq_zero (q.property.eq_zero i hi b.le))
+          (fun i _ hi ↦ glueTerm_eq_zero (p.property.eq_zero i hi a.le))
+          fun _ _ _ ↦ rfl).trans (sum_glueTerm_comp_map q.property b).symm
 
-variable [UnivLE.{u, v}]
-
-/-- The locally finite sum of the sections `η i (x i)` exists and is unique. -/
-private lemma IsPartitionOfUnity.existsUnique_isGlued (hη : F.IsPartitionOfUnity U η) (W : Opens X)
-    (x : (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W)) : ∃! b, IsGlued η x b := by
-  obtain ⟨b, hb, hb'⟩ := F.existsUnique_gluing'
-    (fun p : {p : Opens X × Finset ι // IsAdmissible U η W p.1 p.2} ↦ p.val.1) W
-    (fun p ↦ homOfLE p.property.le)
-    (fun y hy ↦
-      let ⟨N, hN, hyN, s, hs, hs', _⟩ := hη.exists_nhds_le_sum_eq_id hy
-      Opens.mem_iSup.2 ⟨⟨(N, s), hN, hs, hs'⟩, hyN⟩)
-    (fun p ↦ ∑ i ∈ p.val.2, glueTerm η x p.val.1 i)
-    fun p q ↦ (map_sum_glueTerm x p.property inf_le_left).trans <|
-      (Finset.sum_congr_of_eq_on_inter
-        (fun i _ hi ↦ glueTerm_eq_zero x (q.property.eq_zero i hi inf_le_right))
-        (fun i _ hi ↦ glueTerm_eq_zero x (p.property.eq_zero i hi inf_le_left))
-        fun _ _ _ ↦ rfl).trans (map_sum_glueTerm x q.property inf_le_right).symm
-  exact ⟨b, fun N s h ↦ hb ⟨(N, s), h⟩, fun b' h ↦ hb' b' fun p ↦ h p.property⟩
+/-- Over an admissible open, `glueApp` is the finite sum. -/
+private lemma IsPartitionOfUnity.glueApp_comp_map (hη : F.IsPartitionOfUnity U η)
+    {W N : Opens X} {s : Finset ι} (h : IsAdmissible U η W N s) :
+    hη.glueApp W ≫ F.obj.map (homOfLE h.le).op = ∑ i ∈ s, glueTerm η W N i :=
+  F.property.amalgamateOfArrows_map _ (hη.ofArrows_isAdmissible_mem W) _ _
+    (⟨(N, s), h⟩ : {p : Opens X × Finset ι // IsAdmissible U η W p.1 p.2})
 
 /-- The locally finite sums of the sections `η i (x i)`, as a morphism of presheaves. -/
 private def IsPartitionOfUnity.glueHom (hη : F.IsPartitionOfUnity U η) :
     (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) ⟶ F.obj where
-  app W := AddCommGrpCat.ofHom <| AddMonoidHom.mk'
-    (fun x ↦ (hη.existsUnique_isGlued W.unop x).choose) fun x y ↦
-    ((hη.existsUnique_isGlued W.unop (x + y)).choose_spec.2 _ fun N s h ↦ by
-      rw [map_add, (hη.existsUnique_isGlued W.unop x).choose_spec.1 h,
-        (hη.existsUnique_isGlued W.unop y).choose_spec.1 h, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ ↦ (glueTerm_add x y).symm).symm
+  app W := hη.glueApp W.unop
   naturality W W' g := by
-    ext x
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
-    -- by definition, the values of both components are the chosen sections
-    refine ((hη.existsUnique_isGlued W'.unop _).choose_spec.2 _ fun N s h ↦ ?_).symm
+    refine F.property.hom_ext_ofArrows _ (hη.ofArrows_isAdmissible_mem W'.unop) fun ⟨(N, s), h⟩ ↦ ?_
     have h' : IsAdmissible U η W.unop N s := ⟨h.le.trans g.unop.le, h.le_of_mem, h.eq_zero⟩
-    refine (F.obj.map_map_apply g (homOfLE h.le).op (homOfLE h'.le).op _).trans ?_
-    refine ((hη.existsUnique_isGlued W.unop x).choose_spec.1 h').trans ?_
-    exact Finset.sum_congr rfl fun i hi ↦ (glueTerm_map x g.unop (h.le_of_mem i hi) h.le).symm
-
-/-- The values of `glueHom` are the locally finite sums. -/
-private lemma IsPartitionOfUnity.isGlued_glueHom (hη : F.IsPartitionOfUnity U η) (W : Opens X)
-    (x : (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W)) :
-    IsGlued η x (hη.glueHom.app (op W) x) :=
-  (hη.existsUnique_isGlued W x).choose_spec.1
+    rw [Category.assoc, Category.assoc, hη.glueApp_comp_map h, ← F.obj.map_comp,
+      Preadditive.comp_sum]
+    refine (Finset.sum_congr rfl fun i hi ↦ ?_).trans (hη.glueApp_comp_map h').symm
+    exact map_comp_glueTerm g.unop (homOfLE (h.le_of_mem i hi)) (homOfLE h.le)
 
 /-- **A sheaf with a partition of unity is a retract of the product of its restrictions** to the
 members of the cover: the restrictions are split by the locally finite sum
 `(xᵢ)ᵢ ↦ ∑ᵢ η i (xᵢ)`, with each term extended by zero. The two maps are described by
-`retractPiRestrict_i_comp_π` and `map_retractPiRestrict_r_app`. -/
+`retractPiRestrict_i_comp_π` and `retractPiRestrict_r_app_comp_map`. -/
 def IsPartitionOfUnity.retractPiRestrict (hη : F.IsPartitionOfUnity U η) :
     Retract F.obj (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) where
   i := Pi.lift fun i ↦ TauCeti.CategoryTheory.Limits.prod.restrictionHom (U i) F.obj
   r := hη.glueHom
   retract := by
-    ext W t
+    ext W
     induction W using Opposite.rec with | op W
     choose! N hN hyN s hs hs' hsum using fun y (hy : y ∈ W) ↦ hη.exists_nhds_le_sum_eq_id hy
-    refine F.eq_of_locally_eq' (fun y : W ↦ N y) W (fun y ↦ homOfLE (hN y y.property))
-      (fun y hy ↦ Opens.mem_iSup.2 ⟨⟨y, hy⟩, hyN y hy⟩) _ _ fun ⟨y, hy⟩ ↦ ?_
-    have hsum' := congrArg (AddCommGrpCat.homAddEquiv · (F.obj.map (homOfLE (hN y hy)).op t))
-      (hsum y hy)
-    simp only [map_sum, sum_apply, AddCommGrpCat.homAddEquiv_apply] at hsum'
-    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.id_app, ConcreteCategory.id_apply]
-    refine (hη.isGlued_glueHom W _ ⟨hN y hy, hs y hy, hs' y hy⟩).trans <|
-      (Finset.sum_congr rfl fun i hi ↦ ?_).trans hsum'
-    rw [glueTerm_of_le _ (prod.lift (homOfLE (hs y hy i hi)) (homOfLE (hN y hy))).le,
-      TauCeti.CategoryTheory.Limits.prod.piLift_restrictionHom_app_π_apply]
-    exact congrArg _ (F.obj.map_map_apply _ _ (homOfLE (hN y hy)).op t)
+    refine F.property.hom_ext_ofArrows (fun y : W ↦ homOfLE (hN y y.property))
+      (fun y hy ↦ ⟨N y, homOfLE (hN y hy), Sieve.ofArrows_mk _ _ (⟨y, hy⟩ : W), hyN y hy⟩)
+      fun ⟨y, hy⟩ ↦ ?_
+    rw [NatTrans.comp_app, Category.assoc, NatTrans.id_app, Category.id_comp]
+    refine (congrArg (_ ≫ ·) (hη.glueApp_comp_map ⟨hN y hy, hs y hy, hs' y hy⟩)).trans ?_
+    rw [← Category.comp_id (F.obj.map _), ← hsum y hy, Preadditive.comp_sum, Preadditive.comp_sum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [glueTerm_eq (prod.lift (homOfLE (hs y hy i hi)) (homOfLE (hN y hy))),
+      TauCeti.CategoryTheory.Limits.prod.piLift_restrictionHom_app_comp_π_assoc,
+      ← F.obj.map_comp_assoc, ← op_comp, prod.lift_snd]
 
 /-- The inclusion of `retractPiRestrict` is restriction to the members of the cover. -/
 @[reassoc (attr := simp)]
@@ -459,10 +438,12 @@ theorem IsPartitionOfUnity.retractPiRestrict_i_comp_π (hη : F.IsPartitionOfUni
       TauCeti.CategoryTheory.Limits.prod.restrictionHom (U i) F.obj :=
   Pi.lift_comp_π _ i
 
-/-- The component at `i` of the inclusion of `retractPiRestrict` sends a section over `W` to its
-restriction to `U i ∩ W`. -/
-theorem IsPartitionOfUnity.retractPiRestrict_i_app_π (hη : F.IsPartitionOfUnity U η) (W : Opens X)
-    (t : F.obj.obj (op W)) (i : ι) :
+/-- For a sheaf of sets with structure, the component at `i` of the inclusion of `retractPiRestrict`
+sends a section over `W` to its restriction to `U i ∩ W`. -/
+@[simp]
+theorem IsPartitionOfUnity.retractPiRestrict_i_app_π {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC]
+    (hη : F.IsPartitionOfUnity U η) (W : Opens X) (t : ToType (F.obj.obj (op W))) (i : ι) :
     (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W)
       (hη.retractPiRestrict.i.app (op W) t) = F.obj.map (prod.snd : U i ⨯ W ⟶ W).op t :=
   TauCeti.CategoryTheory.Limits.prod.piLift_restrictionHom_app_π_apply _ U (op W) i t
@@ -471,18 +452,18 @@ theorem IsPartitionOfUnity.retractPiRestrict_i_app_π (hη : F.IsPartitionOfUnit
 `N ≤ W` which lies in `U i` for the `i` of a finite set `s`, and on which `η i` vanishes for the
 others, it is the finite sum over `s`. The opens `N` of this kind cover `W`
 (`IsPartitionOfUnity.exists_nhds_le_sum_eq_id`), so this determines the retraction. -/
-theorem IsPartitionOfUnity.map_retractPiRestrict_r_app (hη : F.IsPartitionOfUnity U η)
-    {W N : Opens X} (x : (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W)) (hN : N ≤ W)
-    {s : Finset ι} (hs : ∀ i ∈ s, N ≤ U i)
+@[reassoc]
+theorem IsPartitionOfUnity.retractPiRestrict_r_app_comp_map (hη : F.IsPartitionOfUnity U η)
+    {W N : Opens X} (hN : N ≤ W) {s : Finset ι} (hs : ∀ i ∈ s, N ≤ U i)
     (hs' : ∀ i ∉ s, ∀ ⦃N' : Opens X⦄, N' ≤ N → (η i).hom.app (op N') = 0) :
-    F.obj.map (homOfLE hN).op (hη.retractPiRestrict.r.app (op W) x) =
-      ∑ i : s, (η i).hom.app (op N)
-        (F.obj.map (prod.lift (homOfLE (hs i i.property)) (homOfLE hN)).op
-          ((Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W) x)) := by
-  refine (hη.isGlued_glueHom W x ⟨hN, hs, hs'⟩).trans ?_
+    hη.retractPiRestrict.r.app (op W) ≫ F.obj.map (homOfLE hN).op =
+      ∑ i : s, (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W) ≫
+        F.obj.map (prod.lift (homOfLE (hs i i.property)) (homOfLE hN)).op ≫
+          (η i).hom.app (op N) := by
+  refine (hη.glueApp_comp_map ⟨hN, hs, hs'⟩).trans ?_
   rw [← Finset.sum_coe_sort]
   exact Finset.sum_congr rfl fun i _ ↦
-    glueTerm_of_le x (prod.lift (homOfLE (hs i i.property)) (homOfLE hN)).le
+    glueTerm_eq (prod.lift (homOfLE (hs i i.property)) (homOfLE hN))
 
 end Retract
 

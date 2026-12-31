@@ -13,12 +13,12 @@ import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 /-!
 # Fine sheaves have no higher Čech cohomology
 
-Let `F` be a fine sheaf of abelian groups on a topological space `X` and let `U` be any open cover
-of `X`. The augmented Čech complex `0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact
-(`TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine`). No separation or compactness assumption on
-`X` and no finiteness assumption on `U` is made. This is the
-counterpart for a single cover of the vanishing of sheaf cohomology
-(`TopCat.Sheaf.IsFine.subsingleton_H_of_pos`).
+Let `F` be a fine sheaf on a topological space `X`, valued in an abelian category with exact
+products such as abelian groups, and let `U` be any open cover of `X`. The augmented Čech complex
+`0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact
+(`TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine`). No separation or compactness assumption on `X`
+and no finiteness assumption on `U` is made. This is the counterpart for a single cover of the
+vanishing of sheaf cohomology (`TopCat.Sheaf.IsFine.subsingleton_H_of_pos`).
 
 A sheaf partition of unity `η i : F ⟶ F` subordinate to `U` makes `F` a retract of the product of
 its restrictions to the members of `U` (`TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict`), and
@@ -29,7 +29,7 @@ contraction `(h c)_{i₀ ⋯ iₙ} = ∑ₖ η k (c_{k i₀ ⋯ iₙ})`. The arg
 retract `TauCeti.smoothSheafModule.retractPiRestrict` sums functions pointwise; for a general fine
 sheaf the sum is formed by gluing sections.
 
-The groups of sections may live in a larger universe than the space.
+Abelian groups or modules of sections may live in a larger universe than the space.
 
 With `TauCeti.CategoryTheory.homologyIsoHomologyCechComplex`, a resolution by fine sheaves which is
 exact over the finite intersections of the members of `U` computes the Čech cohomology of the
@@ -38,10 +38,10 @@ resolved sheaf for `U`.
 ## Main results
 
 * `TopCat.Sheaf.IsPartitionOfUnity.quasiIso_cechAugmentation`,
-  `TopCat.Sheaf.IsPartitionOfUnity.quasiIso_cechAugmentation_moduleCat`: a sheaf of abelian groups,
-  or of modules, with a partition of unity subordinate to a family of opens is acyclic for it.
-* `TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine`: a fine sheaf of abelian groups is acyclic for
-  every open cover.
+  `TopCat.Sheaf.IsPartitionOfUnity.quasiIso_cechAugmentation_moduleCat`: a sheaf with a partition
+  of unity subordinate to a family of opens is acyclic for it; for a sheaf of modules, a partition
+  of unity of the underlying sheaf of abelian groups suffices.
+* `TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine`: a fine sheaf is acyclic for every open cover.
 * `TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine_moduleCat`: the same for a sheaf of modules
   whose underlying sheaf of abelian groups is fine.
 
@@ -58,38 +58,38 @@ noncomputable section
 
 open CategoryTheory Limits Opposite TopologicalSpace TauCeti.CategoryTheory
 
-universe v u
+universe w v u
 
 namespace TopCat.Sheaf
 
-variable {X : TopCat.{u}} [UnivLE.{u, v}]
+section Abelian
 
-section AddCommGrpCat
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasProducts.{w} C] {X : TopCat.{w}}
+  {ι : Type w} [HasExactLimitsOfShape (Discrete ι) C]
 
-variable {ι : Type u}
-
-/-- **A partition of unity subordinate to `U` makes a sheaf acyclic for `U`.** For a sheaf `F` of
-abelian groups on any topological space with a partition of unity subordinate to a family `U` of
-opens, the augmented Čech complex `0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact. -/
-theorem IsPartitionOfUnity.quasiIso_cechAugmentation {F : X.Sheaf AddCommGrpCat.{v}}
+/-- **A partition of unity subordinate to `U` makes a sheaf acyclic for `U`.** Let `F` be a sheaf on
+any topological space, valued in an abelian category with exact products, with a partition of unity
+subordinate to a family `U` of opens. Then the augmented Čech complex
+`0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact. -/
+theorem IsPartitionOfUnity.quasiIso_cechAugmentation {F : X.Sheaf C}
     {U : ι → Opens X} {η : ι → (F ⟶ F)} (hη : F.IsPartitionOfUnity U η) :
     QuasiIso (cechAugmentation U isTerminalTop F.presheaf) :=
   quasiIso_cechAugmentation_of_retract_pi U isTerminalTop _ hη.retractPiRestrict
 
-/-- **Fine sheaves are acyclic for every open cover.** For a fine sheaf `F` of abelian groups on any
-topological space and any open cover `U`, the augmented Čech complex
-`0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact. -/
-theorem quasiIso_cechAugmentation_of_isFine (F : X.Sheaf AddCommGrpCat.{v}) [F.IsFine]
+/-- **Fine sheaves are acyclic for every open cover.** For a fine sheaf `F` on any topological
+space, valued in an abelian category with exact products, and any open cover `U`, the augmented Čech
+complex `0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact. -/
+theorem quasiIso_cechAugmentation_of_isFine (F : X.Sheaf C) [F.IsFine]
     (U : ι → Opens X) (hU : ⨆ i, U i = ⊤) :
     QuasiIso (cechAugmentation U isTerminalTop F.presheaf) :=
   let ⟨_, hη⟩ := IsFine.exists_isPartitionOfUnity (F := F) U hU
   hη.quasiIso_cechAugmentation
 
-end AddCommGrpCat
+end Abelian
 
 section ModuleCat
 
-variable {R : Type*} [Ring R] {ι : Type u}
+variable {X : TopCat.{w}} [UnivLE.{w, v}] {R : Type*} [Ring R] {ι : Type w}
 
 -- Mathlib states this as a lemma: products of modules over a type in `Type u` exist in `Type v`
 attribute [local instance] ModuleCat.hasLimitsOfSize
