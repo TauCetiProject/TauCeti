@@ -54,6 +54,10 @@ functional (`TauCeti.PositiveTracialFunctional`) defines a trace
   `TauCeti.IsTrace.mul_mem_sqIntegrable_left`, `TauCeti.IsTrace.mul_mem_sqIntegrable_right`:
   `𝔫_τ` is a self-adjoint complex subspace and a two-sided ideal; these are collected in
   `TauCeti.IsTrace.sqIntegrable_ideal`.
+* `TauCeti.IsTrace.map_star_mul_mul_le_of_norm_le_one`: `τ(d⋆xd) ≤ τ(x)` for `x ∈ B₊` and a
+  contraction `d`.
+* `TauCeti.IsTrace.map_star_mul_mul_le_add`: the compression `v ↦ τ(d⋆vd)` is Lipschitz on `B₊`
+  with constant `τ(d⋆d)`.
 * `TauCeti.IsTrace.iSup`: the pointwise supremum of an upward directed family of traces is a
   trace.
 * `TauCeti.IsTrace.comp`, `TauCeti.IsFaithful.comp`: pullback along star homomorphisms.
@@ -222,6 +226,38 @@ theorem map_star_mul_mul_le_right (hτ : IsTrace τ) (x b : B) :
     _ ≤ ‖star (star b) * star b‖₊ * τ (star (star x) * star x) := by
         simpa only [star_mul] using hτ.map_star_mul_mul_le (star b) (star x)
     _ = ‖b * star b‖₊ * τ (star x * x) := by rw [star_star, hτ.map_star_star_mul_star]
+
+/-- **Compression by a contraction** does not increase the trace: `τ(d⋆xd) ≤ τ(x)` for `x ∈ B₊`
+and `‖d‖ ≤ 1`. Writing `x = s⋆s`, this is `TauCeti.IsTrace.map_star_mul_mul_le_right` with
+`‖dd⋆‖ ≤ 1`. -/
+theorem map_star_mul_mul_le_of_norm_le_one (hτ : IsTrace τ) {x d : B} (hx : 0 ≤ x)
+    (hd : ‖d‖ ≤ 1) : τ (star d * x * d) ≤ τ x := by
+  obtain ⟨s, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hx
+  have hdd : ‖d * star d‖₊ ≤ 1 := by
+    rw [← NNReal.coe_le_one, coe_nnNorm, CStarRing.norm_self_mul_star]
+    nlinarith [norm_nonneg d]
+  calc τ (star d * (star s * s) * d) = τ (star (s * d) * (s * d)) := by
+        simp only [star_mul, mul_assoc]
+    _ ≤ ‖d * star d‖₊ * τ (star s * s) := hτ.map_star_mul_mul_le_right s d
+    _ ≤ τ (star s * s) := mul_le_of_le_one_left' (ENNReal.coe_le_one_iff.2 hdd)
+
+/-- **Lipschitz bound for compressions.** For `v, w ∈ B₊`,
+`τ(d⋆vd) ≤ τ(d⋆wd) + ‖v - w‖ τ(d⋆d)`, since `d⋆(v - w)d ≤ ‖v - w‖ d⋆d`. -/
+theorem map_star_mul_mul_le_add (hτ : IsTrace τ) (d : B) {v w : B} (hv : 0 ≤ v) (hw : 0 ≤ w) :
+    τ (star d * v * d) ≤ τ (star d * w * d) + ‖v - w‖₊ * τ (star d * d) := by
+  have hle : star d * v * d ≤ star d * w * d + ((‖v - w‖₊ : ℝ≥0) : ℝ) • (star d * d) := by
+    have h := CStarAlgebra.star_left_conjugate_le_norm_smul d (v - w)
+      (hv.isSelfAdjoint.sub hw.isSelfAdjoint)
+    rw [mul_sub, sub_mul] at h
+    rw [coe_nnNorm, ← sub_le_iff_le_add']
+    exact h
+  calc τ (star d * v * d)
+      ≤ τ (star d * w * d + ((‖v - w‖₊ : ℝ≥0) : ℝ) • (star d * d)) :=
+        hτ.mono (star_left_conjugate_nonneg hv d) hle
+    _ = τ (star d * w * d) + ‖v - w‖₊ * τ (star d * d) := by
+        rw [hτ.map_add_of_nonneg (star_left_conjugate_nonneg hw d)
+          (smul_nonneg (NNReal.coe_nonneg _) (star_mul_self_nonneg d)),
+          hτ.map_nnreal_smul_of_nonneg _ (star_mul_self_nonneg d)]
 
 /-- `xx⋆ ∈ 𝔪_τ⁺` if and only if `x ∈ 𝔫_τ`, by the trace identity. -/
 theorem mul_star_self_mem_finitePart_iff (hτ : IsTrace τ) {x : B} :

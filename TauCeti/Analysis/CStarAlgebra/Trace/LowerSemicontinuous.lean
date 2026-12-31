@@ -40,6 +40,8 @@ The case `p = 2` gives lower semicontinuity of `b ↦ τ(b⋆b)`.
 
 * `TauCeti.IsTrace.iSup_eq_of_monotone`, `TauCeti.IsTrace.tendsto_comp_of_monotone`: continuity
   along increasing nets of positive elements of a lower semicontinuous trace.
+* `TauCeti.IsTrace.continuousOn_map_star_mul_mul`: for `d ∈ 𝔫_τ`, the compression `v ↦ τ(d⋆vd)` is
+  continuous on `B₊`, for every trace `τ`.
 * `LowerSemicontinuousOn.comp_abs_nnrpow` gives lower semicontinuity of `b ↦ τ(|b|^p)`.
 * `TauCeti.lowerSemicontinuous_star_mul_self`: `x ↦ τ(x⋆x)` is lower semicontinuous.
 * `LowerSemicontinuousOn.comp_nonUnitalStarAlgHom`: lower semicontinuity on the positive cone
@@ -155,6 +157,15 @@ theorem tendsto_comp_of_monotone (hτ : IsTrace τ) (hlsc : LowerSemicontinuousO
     Tendsto (fun i ↦ τ (f i)) atTop (𝓝 (τ x)) := by
   rw [← hτ.iSup_eq_of_monotone hlsc hf hf₀ hx]
   exact tendsto_atTop_iSup fun i j hij ↦ hτ.mono (hf₀ i) (hf hij)
+
+/-- **Continuity of compressions.** For `d ∈ 𝔫_τ`, the map `v ↦ τ(d⋆vd)` is continuous on
+`B₊`, being Lipschitz there (`TauCeti.IsTrace.map_star_mul_mul_le_add`). -/
+theorem continuousOn_map_star_mul_mul (hτ : IsTrace τ) {d : B} (hd : d ∈ sqIntegrable τ) :
+    ContinuousOn (fun v ↦ τ (star d * v * d)) {v | 0 ≤ v} :=
+  continuousOn_iff_continuous_domRestrict.2 <|
+    continuous_of_le_add_edist (τ (star d * d)) (mem_sqIntegrable.1 hd).ne fun v w ↦ by
+      simpa [mul_comm, Subtype.edist_eq, eDist_eq_eNorm_sub, eNorm_eq_nnNorm] using
+        hτ.map_star_mul_mul_le_add d v.property w.property
 
 end IsTrace
 
