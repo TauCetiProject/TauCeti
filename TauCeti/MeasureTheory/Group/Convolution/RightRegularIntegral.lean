@@ -67,6 +67,8 @@ convolution almost everywhere.
   σ-finiteness of `μ`.
 * `TauCeti.continuous_integral_smul_apply_mul`: for an integrable `e : G → 𝕜` and an essentially
   bounded `F : G → E` (`MemLp F ∞ μ`), the convolution `g ↦ ∫ t, e t • F (g * t) ∂μ` is continuous.
+* `TauCeti.equicontinuous_integral_smul_apply_mul`: for an integrable `e` with compact support, the
+  convolutions of functions `F i` that are uniformly bounded on compact sets are equicontinuous.
 
 ## Provenance
 
@@ -310,6 +312,57 @@ theorem continuous_integral_smul_apply_mul [IsLocallyFiniteMeasure μ]
   rw [hF_eq]
   exact hF.lipschitzWith_integral_L1_smul.continuous.comp
     (Lp.continuous_leftTranslation_apply (𝕜 := 𝕜) ENNReal.one_ne_top (he.toL1 e))
+
+omit [FirstCountableTopology G] in
+open Pointwise Topology in
+/-- **Convolutions with one integrable kernel of compact support are equicontinuous.** Let `e` be
+integrable with compact support, and let the functions `F i` be almost everywhere strongly
+measurable and uniformly bounded on every compact set. Then the functions
+`g ↦ ∫ t, e t • F i (g * t) ∂μ` are equicontinuous. -/
+theorem equicontinuous_integral_smul_apply_mul [LocallyCompactSpace G] [IsLocallyFiniteMeasure μ]
+    [μ.InnerRegularCompactLTTop] {ι 𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {e : G → 𝕜} {F : ι → G → E}
+    (he : Integrable e μ) (hes : HasCompactSupport e) (hFm : ∀ i, AEStronglyMeasurable (F i) μ)
+    (hF : ∀ S : Set G, IsCompact S → ∃ M : ℝ, ∀ i, ∀ x ∈ S, ‖F i x‖ ≤ M) :
+    Equicontinuous fun i g => ∫ t, e t • F i (g * t) ∂μ := by
+  intro a
+  -- For `g` in a compact neighbourhood `U` of `a`, only the values of `F i` on one compact set `C`
+  -- enter.
+  obtain ⟨U, hU, haU⟩ := exists_compact_mem_nhds a
+  let C := closure (U * tsupport e)
+  obtain ⟨M, hM⟩ := hF C (hU.mul hes).closure
+  let F' (i : ι) : G → E := C.indicator (F i)
+  have hF' (i : ι) (x : G) : ‖F' i x‖ ≤ max M 0 := by
+    by_cases hx : x ∈ C
+    · simpa [F', hx] using Or.inl (hM i x hx)
+    · simp [F', hx]
+  have hF'm (i : ι) : AEStronglyMeasurable (F' i) μ :=
+    (hFm i).indicator isClosed_closure.measurableSet
+  have hint (g : G) : Integrable (fun u => e (g⁻¹ * u)) μ :=
+    he.comp_mul_left g⁻¹
+  have hint' (i : ι) (g : G) : Integrable (fun u => e (g⁻¹ * u) • F' i u) μ :=
+    (hint g).smul_bdd _ (hF'm i) (.of_forall (hF' i))
+  have heq (i : ι) {g : G} (hg : g ∈ U) :
+      ∫ t, e t • F i (g * t) ∂μ = ∫ u, e (g⁻¹ * u) • F' i u ∂μ := by
+    rw [← integral_mul_left_eq_self (fun u => e (g⁻¹ * u) • F' i u) g]
+    refine integral_congr_ae (.of_forall fun t => ?_)
+    by_cases ht : t ∈ tsupport e
+    · simp [F', C, subset_closure (Set.mul_mem_mul hg ht)]
+    · simp [image_eq_zero_of_notMem_tsupport ht]
+  -- The left translates of `e` depend continuously on `g` in `L¹`.
+  have hL : Tendsto (fun g => (∫ u, ‖e (g⁻¹ * u) - e (a⁻¹ * u)‖ ∂μ) * max M 0) (𝓝 a) (𝓝 0) := by
+    have h := (hint a).tendsto_integral_norm_comp_inv_mul_sub.comp
+      (show Tendsto (fun g => g * a⁻¹) (𝓝 a) (𝓝 1) by
+        simpa using (continuous_mul_const a⁻¹).tendsto a)
+    simpa [Function.comp_def, mul_assoc] using h.mul_const (max M 0)
+  refine Metric.equicontinuousAt_iff_right.2 fun ε hε => ?_
+  filter_upwards [hL.eventually_lt_const hε, haU] with g hg hgU i
+  rw [dist_comm, dist_eq_norm, heq i hgU, heq i (mem_of_mem_nhds haU),
+    ← integral_sub (hint' i g) (hint' i a)]
+  refine (norm_integral_le_of_norm_le (((hint g).sub (hint a)).norm.mul_const (max M 0))
+    (.of_forall fun u => ?_)).trans_lt (by simpa only [Pi.sub_apply, integral_mul_const] using hg)
+  rw [← sub_smul]
+  exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left (hF' i u) (norm_nonneg _))
 
 variable [MeasurableMul₂ G] [SFinite μ]
 

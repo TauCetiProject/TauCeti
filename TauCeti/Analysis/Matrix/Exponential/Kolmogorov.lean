@@ -33,6 +33,8 @@ derivative `0 = P t * Q` at every time, but it is not constant.
 
 * `Matrix.eq_exp_smul_mul_of_hasDerivWithinAt`: uniqueness for the backward equation `P' = Q P`.
 * `Matrix.eq_mul_exp_smul_of_hasDerivWithinAt`: uniqueness for the forward equation `P' = P Q`.
+* `Matrix.eq_exp_smul_mulVec_of_hasDerivWithinAt`: uniqueness for the system `v' = Q v` of a vector
+  function `v`.
 
 ## Implementation notes
 
@@ -107,5 +109,17 @@ theorem eq_mul_exp_smul_of_hasDerivWithinAt {Q : Matrix S S 𝔸} {P : ℝ → M
   calc P t = P t * exp (-(t • Q)) * exp (t • Q) := by
         rw [Matrix.mul_assoc, exp_neg_mul_exp, Matrix.mul_one]
     _ = P 0 * exp (t • Q) := by rw [← smul_neg, h1]
+
+/-- **Uniqueness for a linear system with constant coefficients.** A vector function whose entries
+have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of `Q *ᵥ v t` is
+`exp (t • Q) *ᵥ v 0` at every time `t ≥ 0`. -/
+theorem eq_exp_smul_mulVec_of_hasDerivWithinAt {Q : Matrix S S 𝔸} {v : ℝ → S → 𝔸}
+    (hv : ∀ t, 0 ≤ t → ∀ i, HasDerivWithinAt (fun s => v s i) ((Q *ᵥ v t) i) (Ici 0) t)
+    {t : ℝ} (ht : 0 ≤ t) : v t = exp (t • Q) *ᵥ v 0 := by
+  -- Every column of the matrix function `P` is `v`.
+  have h := eq_exp_smul_mul_of_hasDerivWithinAt (Q := Q) (P := fun s => .of fun i _ => v s i)
+    (fun t ht i _ => by simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using hv t ht i) ht
+  ext i
+  simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congr($h i i)
 
 end Matrix
