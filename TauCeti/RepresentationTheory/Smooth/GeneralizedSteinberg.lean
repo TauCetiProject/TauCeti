@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Generalized Steinberg representations
@@ -34,6 +35,7 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
 * `TauCeti.TitsSystem.steinbergRelations T R M J`: the relation submodule
   `∑_{s ∉ J} LC(X_{J ∪ {s}}, M)` of `LC(X_J, M)`.
 * `TauCeti.TitsSystem.generalizedSteinberg T R M J`: the quotient representation `Sp_J(M)`.
+* `TauCeti.TitsSystem.generalizedSteinbergMk T R M J`: the projection `LC(X_J, M) → Sp_J(M)`.
 * `TauCeti.TitsSystem.generalizedSteinbergMap T J φ`: the intertwining map `Sp_J(M) → Sp_J(N)`
   induced by a linear map `φ : M → N` of coefficients.
 * `TauCeti.TitsSystem.generalizedSteinbergUnivEquiv T R M`: `Sp_J(M)` for `J` the set of all
@@ -49,8 +51,8 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
   reflections, constant functions are relations.
 * `TauCeti.TitsSystem.steinbergRelations_compl_singleton`: when a single simple reflection is
   missing from `J`, the relations are exactly the constant functions, so `Sp_J(M) = LC(X_J, M) / M`.
-* `TauCeti.TitsSystem.generalizedSteinberg_mk_eq_zero_iff_of_eq_compl_singleton`: for such a `J`, a
-  function is zero in `Sp_J(M)` if and only if it is constant.
+* `TauCeti.TitsSystem.exact_locallyConstantRepConst_generalizedSteinbergMk`: for the same `J`, the
+  sequence `0 → M → LC(X_J, M) → Sp_J(M) → 0` is exact in the middle.
 * `TauCeti.TitsSystem.isSmooth_generalizedSteinberg`: when `G ⧸ B` is compact, `Sp_J(M)` is a
   smooth representation.
 
@@ -181,15 +183,34 @@ theorem generalizedSteinberg_apply_mk (J : Set T.simple) (g : G)
       Submodule.Quotient.mk (locallyConstantRep R G _ M g f) :=
   (rfl)
 
-/-- When a single simple reflection `s` is missing from `J`, a function is zero in `Sp_J(M)` if and
-only if it is constant. -/
-theorem generalizedSteinberg_mk_eq_zero_iff_of_eq_compl_singleton {J : Set T.simple} {s : T.simple}
-    (hJ : J = {s}ᶜ) {f : LocallyConstant (G ⧸ T.standardParabolic J) M} :
-    (Submodule.Quotient.mk f : _ ⧸ T.steinbergRelations R M J) = 0 ↔
-      ∃ c, f = LocallyConstant.const _ c := by
-  subst hJ
-  rw [Submodule.Quotient.mk_eq_zero, steinbergRelations_compl_singleton]
-  exact exists_congr fun _ ↦ eq_comm
+section Mk
+
+variable (T R M) in
+/-- The projection `LC(G ⧸ P_J, M) → Sp_J(M)` onto the generalized Steinberg representation. -/
+def generalizedSteinbergMk (J : Set T.simple) :
+    (locallyConstantRep R G (G ⧸ T.standardParabolic J) M).IntertwiningMap
+      (T.generalizedSteinberg R M J) :=
+  Subrepresentation.mkQ
+    ⟨T.steinbergRelations R M J, fun g _ h ↦ T.steinbergRelations_le_comap R M J g h⟩
+
+@[simp]
+theorem generalizedSteinbergMk_apply (J : Set T.simple)
+    (f : LocallyConstant (G ⧸ T.standardParabolic J) M) :
+    T.generalizedSteinbergMk R M J f = Submodule.Quotient.mk f :=
+  congrFun (Subrepresentation.coe_mkQ _) f
+
+theorem generalizedSteinbergMk_surjective (J : Set T.simple) :
+    Surjective (T.generalizedSteinbergMk R M J) :=
+  Subrepresentation.mkQ_surjective _
+
+/-- When a single simple reflection `s` is missing from `J`, the kernel of the projection
+`LC(G ⧸ P_J, M) → Sp_J(M)` consists of the constant functions. -/
+theorem exact_locallyConstantRepConst_generalizedSteinbergMk (s : T.simple) :
+    Exact (locallyConstantRepConst R G (G ⧸ T.standardParabolic {s}ᶜ) M)
+      (T.generalizedSteinbergMk R M {s}ᶜ) := fun f ↦ by
+  simp [Submodule.Quotient.mk_eq_zero, steinbergRelations_compl_singleton, LocallyConstant.ext_iff]
+
+end Mk
 
 section Map
 

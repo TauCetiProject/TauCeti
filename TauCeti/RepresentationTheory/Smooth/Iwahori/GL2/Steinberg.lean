@@ -377,7 +377,7 @@ private theorem eq_top_of_orbitFun_mem [Nontrivial k] [CompactSpace (GL (Fin 2) 
   classical
   refine eq_top_iff.2 fun f _ ↦ ?_
   obtain ⟨n, hn⟩ := exists_forall_apply_mul_transvectionUnit hϖ f
-    (isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer F (Fin 2)))
+    (isCompact_integralGL_integer F (Fin 2))
   obtain ⟨t, h, hth, hh, hstab⟩ := exists_rep_orbitFun_apply_mk (k := k) hϖ hB n
   -- `D` is the stabilizer of `h` in `K`; it consists of the `y ∈ K` with `h (y o) = 1`.
   let σ : Representation k 𝓚 (LocallyConstant (GL (Fin 2) F ⧸ B) k) :=
@@ -519,21 +519,19 @@ end ProjectiveLine
 
 section Steinberg
 
-/-- The projective line `GL₂(F) ⧸ B` is compact, so that the Steinberg representation is smooth. -/
-private instance : CompactSpace (GL (Fin (1 + 1)) F ⧸ (glTitsSystem F 1).subgroupB) := by
-  rw [glTitsSystem_subgroupB, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono
-    strictMono_id]
-  infer_instance
-
 omit [ValuativeRel F] [IsNonarchimedeanLocalField F] in
 /-- A function on the projective line vanishes in the Steinberg representation if and only if it is
 constant. -/
 private theorem mk_eq_zero_iff [IsTopologicalRing F] [CommRing k]
     {f : LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) k} :
     (Submodule.Quotient.mk f : _ ⧸ (glTitsSystem F 1).steinbergRelations k k ∅) = 0 ↔
-      ∃ c, f = LocallyConstant.const _ c :=
-  TitsSystem.generalizedSteinberg_mk_eq_zero_iff_of_eq_compl_singleton
-    (compl_singleton_glTitsSystemSimple_one F).symm
+      ∃ c, f = LocallyConstant.const _ c := by
+  have h : (glTitsSystem F 1).steinbergRelations k k ∅ =
+      LinearMap.range (LocallyConstant.constₗ k) :=
+    compl_singleton_glTitsSystemSimple_one_zero_eq_empty F ▸
+      TitsSystem.steinbergRelations_compl_singleton (R := k) (M := k) (glTitsSystemSimple F 1 0)
+  rw [Submodule.Quotient.mk_eq_zero, h]
+  exact exists_congr fun _ ↦ eq_comm
 
 variable (k) in
 /-- **The Iwahori-fixed vectors of the Steinberg representation of `GL₂`**: they contain a nonzero
@@ -560,16 +558,12 @@ theorem invariants_integralGL_generalizedSteinberg_empty [CommRing k]
     invariants ((𝓢t).comp (𝓚).subtype) = ⊥ := by
   have := Subgroup.compactSpace_quotient_of_le
     ((glTitsSystem F 1).subgroupB_le_standardParabolic ∅)
-  let q : (locallyConstantRep k _ _ k).IntertwiningMap 𝓢t :=
-    { toLinearMap := ((glTitsSystem F 1).steinbergRelations k k ∅).mkQ
-      isIntertwining' := fun g ↦ LinearMap.ext fun f ↦
-        (TitsSystem.generalizedSteinberg_apply_mk ∅ g f).symm }
   refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
   obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   rw [← smoothAverage_apply_of_mem_invariants _ hK hx]
-  have hq (f) : q f = Submodule.Quotient.mk f := rfl
-  have hav := (q.res (𝓚).subtype).map_smoothAverage _ hK f
-  simp only [IntertwiningMap.coe_res, hq] at hav
+  have hav := (((glTitsSystem F 1).generalizedSteinbergMk k k ∅).res
+    (𝓚).subtype).map_smoothAverage _ hK f
+  simp only [IntertwiningMap.coe_res, TitsSystem.generalizedSteinbergMk_apply] at hav
   rw [← hav, mk_eq_zero_iff]
   -- The average of `f` over `K` is constant, as `K` is transitive on the projective line.
   set f' := smoothAverage ((locallyConstantRep k _ _ k).comp (𝓚).subtype) hK f
