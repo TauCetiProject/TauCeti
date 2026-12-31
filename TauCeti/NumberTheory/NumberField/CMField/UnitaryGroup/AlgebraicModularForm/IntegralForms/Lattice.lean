@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
 import TauCeti.Algebra.Module.Lattice.ValuationRing
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.Normed.Ring.IntegralScalars
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeakApproximation.IntegralOn
@@ -32,6 +33,8 @@ values at integral representatives of these classes lie in `𝒪`.
 
 * `TauCeti.CMType.isFullLattice_integralFormsOfLevel`: the integral forms of an open level are a
   full lattice in the space of forms.
+* `TauCeti.CMType.isFullLattice_integralFormsOfLevel_of_finiteDimensional`: the integral forms of
+  any finite-dimensional level are a full lattice in the space of forms.
 * `TauCeti.CMType.exists_smul_mem_integralFormsOfLevel_maximal`: every nonzero algebraic modular
   form of a level `(K, χ)` scales to a maximal gauge-integral form.
 
@@ -110,6 +113,35 @@ theorem isFullLattice_integralFormsOfLevel
     Prod.forall]
   simp only [f, LinearMap.coe_mk, AddHom.coe_mk, Pi.basisFun_repr,
     RingHom.mem_integralScalarSubring, Submodule.coe_inclusion]
+
+/-- **The integral forms of a finite-dimensional level are a full lattice** in the complex space of
+forms of the level. -/
+theorem isFullLattice_integralFormsOfLevel_of_finiteDimensional (χ : K →* ℂ)
+    [FiniteDimensional ℂ ((X).algebraicModularFormsOfLevel ρ K χ)] :
+    Submodule.IsFullLattice (V := (X).algebraicModularFormsOfLevel ρ K χ) ℂ
+      (Φ.integralFormsOfLevel μ e p j K χ) := by
+  have hdir : Directed (· ≤ ·) fun L : OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n)) ↦
+      (X).algebraicModularFormsOfLevel ρ L.toSubgroup 1 := fun L₁ L₂ ↦
+    ⟨L₁ ⊓ L₂,
+      by simpa only [MonoidHom.one_comp] using
+        (X).algebraicModularFormsOfLevel_mono ρ (inf_le_left : L₁ ⊓ L₂ ≤ L₁) 1,
+      by simpa only [MonoidHom.one_comp] using
+        (X).algebraicModularFormsOfLevel_mono ρ (inf_le_right : L₁ ⊓ L₂ ≤ L₂) 1⟩
+  obtain ⟨L₀, hle⟩ := Submodule.FG.exists_le_of_le_iSup hdir
+    ((Submodule.fg_iff_finiteDimensional ((X).algebraicModularFormsOfLevel ρ K χ)).2 inferInstance)
+    fun φ hφ ↦ by
+      obtain ⟨L, hL, hφL⟩ := ((X).mem_algebraicModularForms_iff_exists_isUnitaryLevel ρ).1
+        (((X).mem_algebraicModularFormsOfLevel_iff ρ).1 hφ).1
+      exact Submodule.mem_iSup_of_mem ⟨L, hL.isOpen⟩ hφL
+  have := Φ.isFullLattice_integralFormsOfLevel μ e p j L₀.isOpen 1
+  convert Submodule.isFullLattice_comap_of_valuationRing
+    (V := (X).algebraicModularFormsOfLevel ρ L₀.toSubgroup 1)
+    (W := (X).algebraicModularFormsOfLevel ρ K χ)
+    (Φ.integralFormsOfLevel μ e p j L₀.toSubgroup 1) (Submodule.inclusion hle)
+    (Submodule.inclusion_injective hle) using 1
+  ext φ
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply,
+    Φ.inclusion_mem_integralFormsOfLevel_iff μ e p j hle]
 
 /-- Every nonzero algebraic modular form of a level `(K, χ)` can be scaled to a maximal
 gauge-integral form: there is `c ≠ 0` such that `c • φ` is integral at `j`, and `α • c • φ` is
