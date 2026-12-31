@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Basic
+import Mathlib.RingTheory.WittVector.Complete
+import TauCeti.RingTheory.WittVector.Defs
 
 /-!
 # Witt vectors of a ring isomorphism
@@ -30,6 +33,8 @@ vector is a specialisation of the universal Witt vector over `ℤ[X₀, X₁, �
 ## Main results
 
 * `WittVector.map_comp`: `W(g ∘ f) = W(g) ∘ W(f)`.
+* `WittVector.map_mem_span_p_pow_iff`: over a perfect ring with `p = 0`, `W(f) x` is divisible by
+  `p ^ n` exactly when `f` kills the first `n` coordinates of `x`.
 * `WittVector.map_map_algebraMap`: an `R`-algebra map `S → T` carries the Witt vectors coming
   from `R` over `S` to the same Witt vectors over `T`.
 * `WittVector.map_map_subtype_eq`: an endomorphism of `R` fixing a subring `T` pointwise fixes the
@@ -50,6 +55,16 @@ variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
     map (p := p) (g.comp f) = (map g).comp (map f) :=
   RingHom.ext fun _ ↦ ext fun _ ↦ by simp only [map_coeff, RingHom.comp_apply]
+
+/-- For a ring map `f : R → S` to a perfect ring with `p = 0`, the image `W(f) x` of a Witt vector
+is divisible by `p ^ n` exactly when `f` kills the first `n` coordinates of `x`. -/
+theorem map_mem_span_p_pow_iff [PerfectRing S p] (hS : (p : S) = 0) (f : R →+* S)
+    (x : WittVector p R) (n : ℕ) :
+    map f x ∈ Ideal.span {(p ^ n : WittVector p S)} ↔ ∀ i < n, x.coeff i ∈ RingHom.ker f := by
+  rcases subsingleton_or_nontrivial S with hs | hs
+  · simp [RingHom.mem_ker, Subsingleton.elim (map f x) 0, Subsingleton.elim _ (0 : S)]
+  · have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hS
+    simp [mem_span_p_pow_iff_le_coeff_eq_zero, map_coeff, RingHom.mem_ker]
 
 /-- An `R`-algebra map `S → T` sends the Witt vectors coming from `R` over `S` to the same Witt
 vectors over `T`; in particular an `R`-algebra automorphism of `S` fixes them. -/

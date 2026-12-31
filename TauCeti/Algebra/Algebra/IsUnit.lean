@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.Group.Submonoid.Membership
+public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Algebra.GroupWithZero.Divisibility
 import TauCeti.Algebra.Group.Units.Basic
 
@@ -30,6 +31,8 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
   integers `m ≤ n`, the power `a ^ n` in `A` is `a ^ m` times the image of `a ^ (n - m)`.
+* `IsUnit.span_unit_zpow_le_iff`: if the non-unit `a` of `R` maps to a unit of an algebra containing
+  `R`, then `a ^ k R ⊆ a ^ m R` for integers `m` and `k` exactly when `m ≤ k`.
 * `TauCeti.dvd_algebraMap_iff_eq_zero`: over a field, a non-unit of a commutative algebra divides no
   nonzero scalar.
 -/
@@ -103,3 +106,34 @@ theorem Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
     ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
   simpa only [Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val] using
     hinj.val_inv_zpow_mul_algebraMap_mem_range_iff hπ a r
+
+namespace IsUnit
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {a : R}
+
+/-- For a scalar `a` mapping to a unit of an `R`-algebra, the submodules `a ^ m R` for integers `m`
+decrease. -/
+theorem span_unit_zpow_antitone (h : IsUnit (algebraMap R A a)) :
+    Antitone fun m : ℤ ↦ Submodule.span R {((h.unit ^ m : Aˣ) : A)} := fun m k hmk ↦ by
+  refine (Submodule.span_singleton_le_iff_mem _ _).mpr <|
+    Submodule.mem_span_singleton.mpr ⟨a ^ (k - m).toNat, ?_⟩
+  rw [h.val_unit_zpow_eq_mul_algebraMap_pow_of_le hmk, Algebra.smul_def, mul_comm]
+
+/-- Let `A` be an algebra containing `R` and `a ∈ R` a non-unit that becomes a unit in `A`. Then
+`a ^ k R ⊆ a ^ m R` exactly when `m ≤ k`. -/
+theorem span_unit_zpow_le_iff [FaithfulSMul R A] (h : IsUnit (algebraMap R A a))
+    (ha : ¬ IsUnit a) {m k : ℤ} :
+    Submodule.span R {((h.unit ^ k : Aˣ) : A)} ≤ Submodule.span R {((h.unit ^ m : Aˣ) : A)} ↔
+      m ≤ k := by
+  refine ⟨fun hle ↦ ?_, fun hmk ↦ h.span_unit_zpow_antitone hmk⟩
+  obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
+    ((Submodule.span_singleton_le_iff_mem _ _).mp hle)
+  -- Dividing by the power with exponent `k` shows that `a ^ (m - k)` divides `1`.
+  have h1 := ((FaithfulSMul.algebraMap_injective R A).val_inv_zpow_mul_algebraMap_mem_range_iff
+    h.unit_spec.symm (m - k) 1).mp ⟨r, by
+      rw [map_one, mul_one, ← zpow_neg, neg_sub, zpow_sub, Units.val_mul, ← hr, Algebra.smul_def,
+        mul_assoc, Units.mul_inv, mul_one]⟩
+  by_contra! hlt
+  exact ha ((isUnit_pow_iff (by omega : (m - k).toNat ≠ 0)).mp (isUnit_of_dvd_one h1))
+
+end IsUnit

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
-import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Lattices with bounded minors in the lattice functor of `GL_n`
@@ -136,25 +135,11 @@ theorem map_smul_mem_minorBoundedLatticeSubfunctor_iff (g : GL (Fin n) A⟦X⟧)
       (hΛ : Λ ∈ (minorBoundedLatticeSubfunctor R n μ).obj A) :
       GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g • Λ ∈
         (minorBoundedLatticeSubfunctor R n μ).obj A := by
-    refine ⟨fun r m hm f v hv ↦ ?_, mem_detSpan_GL_smul.mpr ?_⟩
-    · -- The columns of the minor are `A⟦X⟧`-combinations of columns of vectors of `Λ`.
-      let w a := ((GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g)⁻¹ : GL (Fin n) A⸨X⸩).val *ᵥ v a
-      have hw a : v a = (GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g).val *ᵥ w a := by
-        rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
-      rw [← det_transpose, LaurentSeries.mem_lattice_iff_mem_span_singleton]
-      refine det_mem_of_mem_span (S := A⟦X⟧) (s := Set.range fun j a ↦ w a j)
-        (fun a ↦ LinearMap.proj a) (v := fun b a ↦ v a (f b)) (fun b ↦ ?_) fun u hu ↦ ?_
-      · have : (fun a ↦ v a (f b)) = ∑ j, g.val (f b) j • fun a ↦ w a j := by
-          ext1 a
-          simp [hw a, mulVec, dotProduct, Algebra.smul_def]
-        rw [this]
-        exact sum_mem fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-      · choose f' hf' using hu
-        obtain rfl : u = _ := (funext hf').symm
-        rw [← LaurentSeries.mem_lattice_iff_mem_span_singleton, ← det_transpose]
-        exact hΛ.1 r m hm f' w fun a ↦ mem_GL_smul.mp (hv a)
-    · rw [← map_inv, GeneralLinearGroup.map_det]
-      exact Submodule.smul_mem _ _ hΛ.2
+    refine ⟨fun r m hm f v hv ↦ ?_, by rw [detSpan_map_smul]; exact hΛ.2⟩
+    rw [LaurentSeries.mem_lattice_iff_mem_span_singleton]
+    refine minorSpan_map_smul_le (fun f ↦ minorSpan_le.mpr fun w hw ↦ ?_) g f
+      (det_mem_minorSpan hv f)
+    exact LaurentSeries.mem_lattice_iff_mem_span_singleton.mp (hΛ.1 r m hm f w hw)
   refine ⟨fun h ↦ ?_, key g⟩
   simpa using key g⁻¹ h
 
