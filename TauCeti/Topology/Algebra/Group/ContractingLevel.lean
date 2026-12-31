@@ -87,18 +87,6 @@ theorem _root_.Set.eventually_pow_mul_mul_inv_mem {s : Set G} {t n : G}
   simpa only [pow_add, mul_inv_rev, mul_assoc] using Set.pow_mul_mul_inv_mem_of_forall h i _ hj
 
 omit [TopologicalSpace G] in
-/-- Conjugation by a central element maps every subgroup into itself. -/
-theorem _root_.Subgroup.mul_mul_inv_mem_of_mem_center {S : Subgroup G} {t : G}
-    (ht : t ∈ Subgroup.center G) : ∀ x ∈ S, t * x * t⁻¹ ∈ S :=
-  fun x ↦ (Subgroup.mem_normalizer_iff.1 (Subgroup.center_le_normalizer _ ht) x).1
-
-omit [TopologicalSpace G] in
-/-- Conjugation by the inverse of a central element maps every subgroup into itself. -/
-theorem _root_.Subgroup.inv_mul_mul_mem_of_mem_center {S : Subgroup G} {t : G}
-    (ht : t ∈ Subgroup.center G) : ∀ x ∈ S, t⁻¹ * x * t ∈ S :=
-  fun x ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ ht) x).1
-
-omit [TopologicalSpace G] in
 /-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) L` with `L ⊆ K`, let conjugation by `a⁻¹` preserve `φ⁻¹(K)`
 and conjugation by `φ(a)⁻¹` preserve `L`, and let conjugation by `φ(a)` preserve `K ∩ N`. Then every
 element of `K` is a product `x * y` such that `φ(a)` conjugates `x` into `K` and all powers of

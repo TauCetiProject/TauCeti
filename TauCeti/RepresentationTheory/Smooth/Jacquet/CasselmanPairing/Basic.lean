@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Map
 import Mathlib.RingTheory.HopkinsLevitzki
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 

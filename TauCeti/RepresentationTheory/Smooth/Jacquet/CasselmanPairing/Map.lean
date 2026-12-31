@@ -11,10 +11,10 @@ public import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 public import TauCeti.Topology.Algebra.Group.ContractingLevel
 import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.LinearAlgebra.Dual.Exp
 import TauCeti.LinearAlgebra.Span.Eventual
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
-import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Canonical lifting and Casselman's map on smooth linear forms

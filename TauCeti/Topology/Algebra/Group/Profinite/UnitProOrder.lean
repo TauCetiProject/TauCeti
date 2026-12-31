@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 public import TauCeti.Algebra.Algebra.NatCast
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.Profinite.Order
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
@@ -16,7 +18,6 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
-import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Profinite groups of invertible pro-order
@@ -488,13 +489,13 @@ theorem HasUnitProOrder.subgroup [IsTopologicalGroup U] [CompactSpace U]
       (mem_interior_iff_mem_nhds.2 hs)
     ⟨N.toOpenSubgroup, hN.trans interior_subset⟩) H
 
-/-- If a topological group `V` embeds into a profinite group of invertible pro-order, then `V` has
-invertible pro-order. -/
+/-- If a topological group `V` embeds into a compact nonarchimedean group of invertible pro-order,
+for instance a profinite one, then `V` has invertible pro-order. -/
 theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [TopologicalSpace U]
-    [IsTopologicalGroup U] [CompactSpace U] [TotallyDisconnectedSpace U] [Group V]
-    [TopologicalSpace V] (hU : HasUnitProOrder A U) {f : V →* U} (hf : Topology.IsEmbedding f) :
+    [NonarchimedeanGroup U] [CompactSpace U] [Group V] [TopologicalSpace V]
+    (hU : HasUnitProOrder A U) {f : V →* U} (hf : Topology.IsEmbedding f) :
     HasUnitProOrder A V :=
-  (hU.subgroup f.range).of_equiv
+  (hU.subgroup_of_forall_mem_nhds_one NonarchimedeanGroup.is_nonarchimedean f.range).of_equiv
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
 /-- The preimage of a compact open subgroup of invertible pro-order under an embedding has
@@ -506,11 +507,8 @@ theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [Topologic
     {f : Γ →* G} (hf : Topology.IsEmbedding f) :
     HasUnitProOrder A (U₀.comap f hf.continuous) := by
   have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
-  have hfU : Topology.IsEmbedding (f.subgroupComap U₀.toSubgroup) :=
-    (hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property
-  exact (h.subgroup_of_forall_mem_nhds_one
-    (fun _ hs ↦ NonarchimedeanGroup.is_nonarchimedean (G := U₀) _ hs) _).of_equiv
-    (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨_, hfU.continuous⟩ hfU).symm
+  exact h.of_isEmbedding (f := f.subgroupComap U₀.toSubgroup)
+    ((hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property)
 
 /-- The trace of a compact open subgroup of invertible pro-order on any subgroup has invertible
 pro-order. -/
@@ -520,10 +518,6 @@ theorem HasUnitProOrder.comap_subtype {A G : Type*} [Semiring A] [Group G] [Topo
     HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) := by
   have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
   have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
-  have : NonarchimedeanGroup U₀ := ⟨fun s hs ↦
-    let ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one isOpen_interior
-      (mem_interior_iff_mem_nhds.2 hs)
-    ⟨N.toOpenSubgroup, hN.trans interior_subset⟩⟩
   exact h.comap hU₀ (f := H.subtype) .subtypeVal
 
 end Subgroups
