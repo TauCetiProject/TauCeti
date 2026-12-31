@@ -82,9 +82,9 @@ theorem isWhittakerFunction_whittakerMap {V : Type*} [AddCommGroup V] [Module �
   isWhittakerFunction_iff_mem_coindV.2 (Representation.whittakerMap ℓ v).property
 
 /-- **Every Whittaker function `W` is the Whittaker function of a vector**: the vector is `W`
-itself, in the representation by right translation on the space of all Whittaker functions, and the
-Whittaker functional is the evaluation at `1`. The character `ψ` of `W` is lifted to a character `φ`
-with values in `ℂˣ`. So results on the functions `g ↦ ℓ (ρ g v)` apply to `W`. -/
+itself, in the representation by right translation on the space of all Whittaker functions, for some
+Whittaker functional `ℓ` of this representation. The character `ψ` of `W` is lifted to a character
+`φ` with values in `ℂˣ`. So results on the functions `g ↦ ℓ (ρ g v)` apply to `W`. -/
 theorem IsWhittakerFunction.exists_whittakerMap_eq (hW : IsWhittakerFunction ψ W) :
     ∃ (φ : AddChar R ℂˣ)
       (ℓ : ((Representation.ofLinearCharacter (UpperUnitriangularGroup.adjacentChar φ 1)).coind

@@ -49,7 +49,8 @@ function is determined by `z` and its value at `1`.
   weights there is such a `W` with `W(π^λ) = c(λ)`.
 * `TauCeti.IsWhittakerFunction.eq_of_apply_diagonal_zpow_eq`: `W` is determined by its values at
   `π^λ` for the dominant weights `λ`.
-* `TauCeti.isUnramifiedWhittakerFunction_comp_perm_iff`: the order of the parameters does not matter.
+* `TauCeti.isUnramifiedWhittakerFunction_comp_perm_iff`: the order of the parameters does not
+  matter.
 * `TauCeti.exists_isUnramifiedWhittakerFunction`: for all parameters `z` there is a function `W` as
   above with `W(1) = 1`.
 * `TauCeti.IsUnramifiedWhittakerFunction.eq_of_apply_one_eq`: `W` is determined by `z` and `W(1)`.
@@ -222,8 +223,9 @@ theorem isUnramifiedWhittakerFunction_comp_perm_iff {z : Fin (n + 1) → ℂˣ}
     IsUnramifiedWhittakerFunction π ψ (z ∘ σ) W ↔ IsUnramifiedWhittakerFunction π ψ z W := by
   have hprod : ∏ i, (z ∘ σ) i = ∏ i, z i := Equiv.prod_comp σ z
   have heval (μ : YoungDiagram) : eval (fun i ↦ ((z ∘ σ) i : ℂ)) (diagramSchurPoly (n + 1) ℂ μ) =
-      eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ μ) :=
-    (isSymmetric_diagramSchurPoly (n + 1) ℂ μ).eval₂_comp_perm (.id ℂ) σ fun i ↦ (z i : ℂ)
+      eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ μ) := by
+    rw [← eval₂_id, ← eval₂_id]
+    exact (isSymmetric_diagramSchurPoly (n + 1) ℂ μ).eval₂_comp_perm _ σ fun i ↦ (z i : ℂ)
   refine ⟨fun h ↦ ⟨h.isWhittakerFunction, h.apply_mul_of_mem, fun l ↦ ?_⟩,
     fun h ↦ ⟨h.isWhittakerFunction, h.apply_mul_of_mem, fun l ↦ ?_⟩⟩
   · rw [h.apply_diagonal_zpow, hprod, heval]
@@ -326,7 +328,7 @@ theorem isUnramifiedWhittakerFunction_whittakerMap (hπ : IsUniformizer F π) {�
       (fun x ↦ hψ _ (by simp [Algebra.algebraMap_ofSubring]))
       ⟨⟨x, hx⟩, by simpa [Algebra.algebraMap_ofSubring] using hψx⟩ ℓ
       (mem_weightSpace_comp_subgroup_subtype_one_iff.2 hv) (s := s)
-      (by rw [hs, Complex.sq_ofReal_sqrt hq.le, Complex.ofReal_natCast]) z hT l
+      (by rw [hs, Complex.sq_ofReal_sqrt hq.le, Complex.ofReal_natCast]) z (by simpa only [hs] using hT) l
     rw [h, Units.val_mul, Units.val_zpow_eq_zpow_val s, hs, mul_assoc (_ ^ _),
       whittakerMap_apply_apply, map_one, one_apply_eq_self]
 

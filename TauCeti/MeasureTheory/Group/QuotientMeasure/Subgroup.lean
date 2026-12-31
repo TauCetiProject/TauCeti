@@ -324,7 +324,8 @@ theorem map_normalizerOrbitRelQuotientEquiv_eq_smul
   have hc : c ≠ 0 := by simpa [c] using (mulEquivHaarChar_pos σ).ne'
   -- Conjugation by `t` carries `ν` to `c⁻¹ • ν`.
   have hσ : MeasurePreserving σ ν (c⁻¹ • ν) := ⟨σ.continuous.measurable, by
-    have h : c • ν.map σ = ν := mulEquivHaarChar_smul_map_inv haar σ
+    have h : c • ν.map σ = ν :=
+      (Measure.coe_nnreal_smul _ _).trans (mulEquivHaarChar_smul_map_inv haar σ)
     conv_rhs => rw [← h]
     rw [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_smul]⟩
   have : HasOrbitCutoff (c⁻¹ • ν) G :=
@@ -332,10 +333,12 @@ theorem map_normalizerOrbitRelQuotientEquiv_eq_smul
       ⟨ENNReal.inv_ne_zero.2 ENNReal.coe_ne_top, ENNReal.inv_ne_top.2 hc⟩).unit).hasOrbitCutoff
   -- Left translation by `t` is equivariant along this conjugation, and scales the unfolding of `ρ`.
   let φ : G →ₑ[σ] G := ⟨fun g ↦ t * g, fun h g ↦ by simp [σ, Subgroup.smul_def, mul_assoc]⟩
+  -- The coercion of an equivariant map given by its fields is its underlying function.
+  have hφt : ⇑φ = fun g ↦ (t : G) * g := rfl
   have hφ : MeasurePreserving φ (ν.orbitUnfold ρ)
-      ((modularCharacter (t : G))⁻¹ • ν.orbitUnfold ρ) :=
-    ⟨measurable_const_mul _, by
-      rw [← map_inv]; exact map_left_mul_eq_modularCharacter_inv_smul (t : G)⟩
+      ((modularCharacter (t : G))⁻¹ • ν.orbitUnfold ρ) := by
+    rw [hφt, ← map_inv]
+    exact ⟨measurable_const_mul _, map_left_mul_eq_modularCharacter_inv_smul (t : G)⟩
   have hq : φ.orbitRelQuotientMap = TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t :=
     funext fun q ↦ q.inductionOn fun g ↦
       (φ.orbitRelQuotientMap_mk g).trans

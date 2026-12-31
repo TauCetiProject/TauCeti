@@ -142,8 +142,13 @@ theorem conjModulus_upperUnitriangularGroup_diagonal (t : m → Fˣ) :
       H.conjModulus ⟨_, ht⟩ =
         normalizedAbsoluteValue F (borelModulusChar (MonoidHom.id Fˣ) t : Fˣ) := by
     subst hH
-    refine (conjModulus_unitriangularSubgroup_id
-      ⟨_, diagGL_mem_upperTriangularGroup (R := F) t⟩).trans ?_
+    have ht' :
+        (⟨_, ht⟩ : Subgroup.normalizer (unitriangularSubgroup (id : m → m) F : Set (GL m F))) =
+        Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
+          (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id)
+            ⟨_, diagGL_mem_upperTriangularGroup (R := F) t⟩) :=
+      Subtype.ext (by simp only [Subgroup.coe_inclusion])
+    rw [ht', conjModulus_unitriangularSubgroup_id]
     congr 3
     ext i
     simp
