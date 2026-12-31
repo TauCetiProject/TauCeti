@@ -8,9 +8,13 @@ module
 public import TauCeti.Condensed.Light.Measures
 public import TauCeti.Condensed.Light.Solid.Projective
 
+import Mathlib.CategoryTheory.Generator.Preadditive
 import Mathlib.CategoryTheory.Presentable.Retracts
+import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.Condensed.Light.Monoidal
 import TauCeti.Condensed.Light.Solid.Discrete
+import TauCeti.Condensed.Light.Solid.Separator
 
 /-!
 # Measures on a light profinite set are compact projective light solid modules
@@ -30,6 +34,16 @@ Rodríguez Camargo, *Notes on Solid Geometry*,
 light solid module `ℤ■[S]` and proves it compact projective. That identification, the universal
 property of `TauCeti.lightMeasuresUnit`, is `TauCeti.lightSolidificationFreeIso` in
 `TauCeti.Condensed.Light.Solid.Free`.
+
+The set `J` is infinite exactly when `S` is. So for a quotient `R` of `ℤ` and an infinite `S`,
+`lim_n R[S_n]` is isomorphic to `∏_ℕ R`, which is a separator of light solid modules
+(`TauCeti.isSeparator_lightSolidMeasures`). For finite `S` and nontrivial `R` it is not
+(`TauCeti.not_isSeparator_lightSolidMeasures`): it is then a finite product of copies of the
+discrete module `R`, and the cokernel of the comparison map from the discrete module on `∏_ℕ R`
+to `∏_ℕ R` is a nonzero light solid module which receives no nonzero map from the discrete module
+`R`. Together, `lim_n R[S_n]` is a separator exactly when `S` is infinite
+(`TauCeti.isSeparator_lightSolidMeasures_iff`); this is the generator statement of
+Rodríguez Camargo's Theorem 3.2.4 for the free light solid modules `ℤ■[S]`.
 -/
 
 public section
@@ -78,5 +92,57 @@ theorem isFinitelyPresentable_lightSolidMeasures
     IsFinitelyPresentable.{u} (lightSolidMeasures R S) :=
   have := isFinitelyPresentable_lightSolidPi hR
   (nonempty_retract_lightSolidPi R S).some.isCardinalPresentable _
+
+section Separator
+
+local notation "D" => LightCondMod.LocallyConstant.functor R
+
+/-- When `R` is a quotient of `ℤ` and `S` is infinite, the measures on `S` form a separator of
+light solid modules. -/
+theorem isSeparator_lightSolidMeasures (hR : Function.Surjective (Int.cast : ℤ → R))
+    [Infinite S] : IsSeparator (lightSolidMeasures R S) := by
+  -- The measures are a product `∏_J R` with `J` countably infinite, hence isomorphic to `∏_ℕ R`.
+  obtain ⟨J, _, hJ, ⟨e⟩⟩ := exists_lightMeasures_iso_pi R S
+  have := hJ.mp ‹_›
+  obtain ⟨_⟩ := nonempty_denumerable J
+  exact IsSeparator.of_iso (isSeparator_lightSolidPi hR)
+    (ObjectProperty.isoMk _ (e ≪≫ Pi.reindex (Denumerable.eqv J) fun _ ↦ (D).obj (.of R R))).symm
+
+/-- When `R` is nontrivial and `S` is finite, the measures on `S` do not form a separator of light
+solid modules. -/
+theorem not_isSeparator_lightSolidMeasures [Nontrivial R] [Finite S] :
+    ¬ IsSeparator (lightSolidMeasures R S) := by
+  intro hG
+  -- The cokernel `M` of the comparison map from the discrete module on `∏_ℕ R` to `∏_ℕ R` is
+  -- light solid and nonzero, but receives no nonzero map from the discrete module `R`.
+  let M : (IsLightSolid (R := R)).FullSubcategory :=
+    ⟨cokernel (piComparison D fun _ : ℕ ↦ ModuleCat.of R R),
+      (IsLightSolid (R := R)).prop_of_isColimit_cokernelCofork (colimit.isColimit _)
+        (ModuleCat.isLightSolid_locallyConstant _) (isLightSolid_pi_locallyConstant R _)⟩
+  obtain ⟨J, -, hJ, ⟨e⟩⟩ := exists_lightMeasures_iso_pi R S
+  have : Finite J := not_infinite_iff_finite.mp (hJ.not.mp (not_infinite_iff_finite.mpr ‹_›))
+  have := HasBiproduct.of_hasProduct fun _ : J ↦ (D).obj (.of R R)
+  -- The measures are a finite biproduct of discrete modules `R`, so they map trivially to `M`.
+  have h0 (h : lightSolidMeasures R S ⟶ M) : h = 0 := by
+    refine (IsLightSolid (R := R)).ι.map_injective ?_
+    rw [Functor.map_zero, ← cancel_epi e.inv, ← cancel_epi (biproduct.isoProduct _).hom,
+      comp_zero, comp_zero]
+    exact biproduct.hom_ext' _ _ fun _ ↦
+      (hom_cokernel_piComparison_locallyConstant_eq_zero R _).trans comp_zero.symm
+  have h1 : 𝟙 M = 0 := (Preadditive.isSeparator_iff _).mp hG (𝟙 M) fun h ↦ by rw [h0 h, zero_comp]
+  refine not_epi_piComparison_locallyConstant R (Abelian.epi_of_cokernel_π_eq_zero _ ?_)
+  simpa using cokernel.π _ ≫= (IsLightSolid (R := R)).ι.congr_map h1
+
+/-- For a nontrivial quotient `R` of `ℤ`, the measures on a light profinite set `S` form a
+separator of light solid modules exactly when `S` is infinite. -/
+theorem isSeparator_lightSolidMeasures_iff [Nontrivial R]
+    (hR : Function.Surjective (Int.cast : ℤ → R)) :
+    IsSeparator (lightSolidMeasures R S) ↔ Infinite S := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ isSeparator_lightSolidMeasures R S hR⟩
+  by_contra hS
+  have := not_infinite_iff_finite.mp hS
+  exact not_isSeparator_lightSolidMeasures R S h
+
+end Separator
 
 end TauCeti

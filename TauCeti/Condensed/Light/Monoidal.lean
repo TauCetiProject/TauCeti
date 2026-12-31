@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+public import Mathlib.Condensed.Discrete.Module
 public import Mathlib.Condensed.Light.Monoidal
 public import TauCeti.CategoryTheory.Sites.Monoidal.Exact
 
@@ -19,7 +20,7 @@ instances `CategoryTheory.Sheaf.monoidalPreadditive` and `CategoryTheory.Sheaf.m
 sheaves on any site.
 
 The tensor unit, the free module on a point, is projective: every surjection of light profinite
-sets onto a point has a section.
+sets onto a point has a section. So is the discrete module `R`, which is the tensor unit.
 -/
 
 public section
@@ -45,5 +46,12 @@ instance projective_tensorUnit : Projective (𝟙_ (LightCondMod R)) := by
   rw [Category.assoc, ← h, ← Functor.map_comp_assoc,
     CartesianMonoidalCategory.toUnit_unique (s ≫ π) (𝟙 _)]
   simp
+
+/-- The discrete module `R` is a projective light condensed module, as it is the tensor unit. -/
+instance projective_locallyConstant_self :
+    Projective ((LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R)) :=
+  Projective.of_iso ((Sheaf.tensorUnitIsoConstantSheaf _ _).trans
+    ((LightCondMod.LocallyConstant.functorIsoDiscrete R).app (ModuleCat.of R R)).symm)
+    inferInstance
 
 end LightCondensed
