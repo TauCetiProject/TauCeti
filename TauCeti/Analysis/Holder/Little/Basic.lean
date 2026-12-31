@@ -451,7 +451,7 @@ end Mollification
 
 section TruncatedCusp
 
-variable {α : ℝ≥0} {E Y : Type*} [NormedAddCommGroup E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+variable {α : ℝ≥0} {E Y : Type*} [NormedAddGroup E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
 /-- The **truncated cusp** along a vector `v`: the bounded `α`-Hölder function
 `x ↦ min (‖x‖ ^ α) 1 • v`, for `0 < α ≤ 1`. -/

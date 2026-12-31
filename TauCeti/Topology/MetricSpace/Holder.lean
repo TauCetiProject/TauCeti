@@ -581,17 +581,17 @@ theorem LocallyLipschitzOn.exists_holderOnWith_of_isCompact {X Y : Type*}
   · rw [eDist_nnDist, ENNReal.coe_le_coe]
     exact hD (mem_image_of_mem f hx) (mem_image_of_mem f hy)
 
-/-- A scalar `a` acts on a seminormed group with a bounded action as a `‖a‖`-Lipschitz map.
+/-- A scalar `a` acts on a pseudometric space with a bounded action as a `‖a‖`-Lipschitz map.
 Mathlib's `lipschitzWith_smul` also assumes that the action fixes `0`. -/
 private theorem lipschitzWith_smul_of_isBoundedSMul {𝕜 E : Type*} [SeminormedAddGroup 𝕜]
-    [SeminormedAddGroup E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] (a : 𝕜) :
+    [PseudoMetricSpace E] [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] (a : 𝕜) :
     LipschitzWith ‖a‖₊ (a • · : E → E) :=
   .of_dist_le_mul fun x y ↦ by simpa using dist_smul_pair a x y
 
 /-- If `g` is `r`-Hölder with constant `C` on `t` and rescaling by `a` maps `s` into `t`, then
 `z ↦ g (a • z)` is `r`-Hölder on `s` with constant `C ‖a‖ ^ r`. -/
-theorem HolderOnWith.comp_const_smul {𝕜 E X : Type*} [SeminormedAddGroup 𝕜] [SeminormedAddGroup E]
-    [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] [PseudoEMetricSpace X] {g : E → X} {C r : ℝ≥0}
+theorem HolderOnWith.comp_const_smul {𝕜 E X : Type*} [SeminormedAddGroup 𝕜] [PseudoMetricSpace E]
+    [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] [PseudoEMetricSpace X] {g : E → X} {C r : ℝ≥0}
     {s t : Set E} (hg : HolderOnWith C r g t) (a : 𝕜) (hst : MapsTo (a • ·) s t) :
     HolderOnWith (C * ‖a‖₊ ^ (r : ℝ)) r (fun z ↦ g (a • z)) s :=
   hg.comp_lipschitzOnWith (lipschitzWith_smul_of_isBoundedSMul a).lipschitzOnWith hst
@@ -679,7 +679,7 @@ end TauCeti
 
 /-- A scalar multiple `a • f` of a function that is Hölder on `s` is Hölder on `s`, with the
 constant multiplied by `‖a‖₊`. Compare Mathlib's `HolderWith.smul`. -/
-theorem HolderOnWith.smul {X Y 𝕜 : Type*} [PseudoEMetricSpace X] [SeminormedAddGroup Y]
+theorem HolderOnWith.smul {X Y 𝕜 : Type*} [PseudoEMetricSpace X] [PseudoMetricSpace Y] [Zero Y]
     [SeminormedAddGroup 𝕜] [SMul 𝕜 Y] [IsBoundedSMul 𝕜 Y] {C r : ℝ≥0} {f : X → Y}
     {s : Set X} (a : 𝕜) (hf : HolderOnWith C r f s) : HolderOnWith (C * ‖a‖₊) r (a • f) s := by
   rw [mul_comm]
