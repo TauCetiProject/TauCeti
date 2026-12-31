@@ -14,10 +14,14 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FieldCardTwo
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.UnipotentCharts
 -- `IsLocalRing` occurs in the statements on commutator width below.
 public import Mathlib.RingTheory.LocalRing.Basic
+-- `MaximalSpectrum` occurs in a statement below.
+public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 -- Non-public: `TauCeti.commutator_perm_fin_three_eq_alternatingGroup`, in one proof only.
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 -- Non-public: the elementary subgroup lies in the commutator subgroup, used only in a proof below.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+-- Non-public: `TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`, in one proof only.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 -- Non-public: `TauCeti.commutatorSet_pow_subset_commutator`, in one proof only.
 import TauCeti.GroupTheory.Commutator.Basic
 
@@ -59,8 +63,9 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
-* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over any field, a homomorphism from `GLₙ` to
-  a torsion-free commutative monoid that is trivial on the scalar matrices is trivial.
+* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over a semilocal commutative ring, for
+  instance a field, a homomorphism from `GLₙ` to a torsion-free commutative monoid that is trivial
+  on scalar matrices is trivial.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and
@@ -116,6 +121,38 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
     rw [hgen] at hle
     exact hle (Subgroup.mem_top s)
 
+/-- A homomorphism from `GLₙ(R)`, for a commutative ring `R` with finitely many maximal ideals, for
+instance a field or a local ring, to a torsion-free commutative monoid that is trivial on scalar
+matrices is trivial. -/
+theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {R M : Type*} [CommRing R]
+    [Finite (MaximalSpectrum R)] [CommMonoid M] [IsMulTorsionFree M] {f : GL ι R →* M}
+    (hf : ∀ u, f (GeneralLinearGroup.scalar ι u) = 1) : f = 1 := by
+  -- The values of `f` are units, so `f` is a homomorphism `φ` to a commutative group.
+  let φ : GL ι R →* Mˣ := f.toHomUnits
+  have hφ (u : Rˣ) : φ (GeneralLinearGroup.scalar ι u) = 1 := Units.ext (hf u)
+  suffices h : φ = 1 from MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
+  -- The inverse square of a transvection is a commutator with a diagonal matrix of entries `±1`.
+  have htrans : elementarySubgroup ι R ≤ φ.ker := elementarySubgroup_le_iff.2 fun i j hij c ↦ by
+    have h : φ (transvectionUnit hij ((((-1 : Rˣ) : R) - 1) * c)) = 1 := by
+      rw [← commutatorElement_diagGL_mulSingle_transvectionUnit, map_commutatorElement,
+        commutatorElement_eq_one_iff_commute]
+      exact Commute.all _ _
+    rw [show (((-1 : Rˣ) : R) - 1) * c = -(((2 : ℕ) : R) * c) by push_cast; ring,
+      ← transvectionUnit_inv, ← transvectionUnit_pow, map_inv, inv_eq_one, map_pow] at h
+    exact MonoidHom.mem_ker.2 ((pow_eq_one_iff_left two_ne_zero).1 h)
+  ext g : 1
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [Subsingleton.elim g 1, map_one, map_one]
+  -- `gⁿ` is the product of the scalar matrix `det g` and a matrix of determinant one, and the
+  -- latter is a product of transvections.
+  have hmem : g ^ Fintype.card ι * (GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g))⁻¹ ∈
+      elementarySubgroup ι R := by
+    rw [elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum, MonoidHom.mem_ker]
+    simp
+  have h := MonoidHom.mem_ker.1 (htrans hmem)
+  rw [map_mul, map_inv, hφ, inv_one, mul_one, map_pow] at h
+  exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 h
+
 /-- Over a field with more than two elements, the determinant realizes the abelianization
 of the general linear group of positive degree. -/
 theorem _root_.Matrix.GeneralLinearGroup.isAbelianization_det [Nonempty ι] {a : K}
@@ -130,31 +167,6 @@ theorem _root_.Matrix.SpecialLinearGroup.map_toGL_eq_one (τ : GL ι K →* Kˣ)
     (s : SpecialLinearGroup ι K) :
     τ (SpecialLinearGroup.toGL s) = 1 :=
   DFunLike.congr_fun (Subsingleton.elim (τ.comp SpecialLinearGroup.toGL) 1) s
-
-/-- Let `K` be any field. A homomorphism from `GLₙ(K)` to a torsion-free commutative monoid that is
-trivial on the scalar matrices is trivial. -/
-theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {M : Type*} [CommMonoid M]
-    [IsMulTorsionFree M] {f : GL ι K →* M} (hf : ∀ a, f (GeneralLinearGroup.scalar ι a) = 1) :
-    f = 1 := by
-  ext g : 1
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [Subsingleton.elim g 1, map_one, map_one]
-  rcases finite_or_infinite K with hK | hK
-  · exact (pow_eq_one_iff_left (orderOf_pos g).ne').1
-      (by rw [← map_pow, pow_orderOf_eq_one, map_one])
-  · -- `gⁿ` is the product of a scalar matrix and a matrix of determinant one, and the latter is a
-    -- product of commutators.
-    classical
-    obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
-    obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
-    have hpow : f g ^ Fintype.card ι = 1 := by
-      let z : GL ι K := GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g)
-      have hmem : g ^ Fintype.card ι * z⁻¹ ∈ commutator (GL ι K) := by
-        rw [GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁, MonoidHom.mem_ker]
-        simp [z]
-      have h := Group.Abelianization.commutator_le_ker f.toHomUnits hmem
-      simpa [z, hf] using congrArg Units.val (MonoidHom.mem_ker.1 h)
-    exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 hpow
 
 /-! ## Commutator width of `GL₂` over a local ring -/
 
