@@ -56,6 +56,8 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
   condition on the bounds of the summands enters the law of the iterated logarithm;
 * `TauCeti.tendsto_div_sqrt_of_tendsto_div_sqrt_div_log_log`: if `b n → ∞` and
   `m n = o(√(b n / log (log (b n))))`, then `m n = o(√(b n))`;
+* `TauCeti.tendsto_div_sqrt_div_log_log_of_isBoundedUnder`: if `b n → ∞` and `m n` is bounded,
+  then `m n = o(√(b n / log (log (b n))))`;
 * `TauCeti.eventually_inv_sqrt_mul_log_log_le`: eventually, `(√((k + 1) * log (log (k + 1))))⁻¹`
   is at most four times the increment of the level `√(k / log (log k))` from `k` to `k + 1`.
   These are the truncation levels of the Hartman–Wintner law.
@@ -342,6 +344,17 @@ theorem tendsto_div_sqrt_of_tendsto_div_sqrt_div_log_log {α : Type*} {l : Filte
     Real.norm_of_nonneg (sqrt_nonneg _)]
   exact div_le_div_of_nonneg_left (norm_nonneg _) (sqrt_pos.2 (div_pos hb1 (by linarith)))
     (sqrt_le_sqrt (div_le_self hb1.le hL))
+
+/-- **Bounded summand bounds satisfy Kolmogorov's condition.** If `b → ∞` and `|m|` is bounded,
+then `m / √(b / log (log b)) → 0`, since `b / log (log b) → ∞`. -/
+theorem tendsto_div_sqrt_div_log_log_of_isBoundedUnder {α : Type*} {l : Filter α}
+    {m b : α → ℝ} (hb : Tendsto b l atTop) (hm : IsBoundedUnder (· ≤ ·) l fun x ↦ |m x|) :
+    Tendsto (fun x ↦ m x / √(b x / log (log (b x)))) l (𝓝 0) := by
+  have hm' : IsBoundedUnder (· ≤ ·) l (norm ∘ m) := by
+    simpa only [Function.comp_def, Real.norm_eq_abs] using hm
+  have h := isBoundedUnder_le_mul_tendsto_zero hm'
+    (tendsto_inv_atTop_zero.comp ((tendsto_sqrt_atTop.comp tendsto_div_log_log_atTop).comp hb))
+  exact h.congr fun x ↦ (div_eq_mul_inv _ _).symm
 
 /-- The reciprocal of `√((x + 1) * L')` is at most four times the increment of
 `√(x / L)` to `√((x + 1) / L')`, provided `0 < L ≤ L'` and `2 * x * (L' - L) ≤ L`. -/

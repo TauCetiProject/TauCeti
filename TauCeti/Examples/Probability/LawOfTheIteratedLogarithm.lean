@@ -15,6 +15,7 @@ import TauCeti.Probability.LawOfTheIteratedLogarithm.ClusterSet
 import TauCeti.Probability.LawOfTheIteratedLogarithm.InfiniteMoment
 import TauCeti.Probability.LawOfTheIteratedLogarithm.Khinchin
 import TauCeti.Probability.LawOfTheIteratedLogarithm.LowerHalf
+import TauCeti.Probability.LawOfTheIteratedLogarithm.WeightedSigns
 
 /-!
 # Examples for the law of the iterated logarithm
@@ -32,13 +33,25 @@ variables, and let `a n = √(2 n log log n)`.
 * The Student t law with `3 / 2` degrees of freedom has mean `0` but `∫ |x| ^ (3 / 2) = ∞`, and for
   it `S n / a n` is almost surely unbounded: a finite first moment is not enough for the law of the
   iterated logarithm.
+
+For weighted signs `w k * X k`, with `B n = ∑ k < n, w k ^ 2`, Kolmogorov's law of the iterated
+logarithm asks that `B n → ∞` and that `|w k| = o(√(B (k + 1) / log (log (B (k + 1)))))`.
+
+* Linear weights `w k = k + 1` satisfy both conditions, and the law holds on the scale
+  `√(2 * B n * log (log (B n)))`, `B n = ∑ k < n, (k + 1) ^ 2`.
+* Doubling weights `w k = 2 ^ k` have `B n = (4 ^ n - 1) / 3 → ∞` but violate the second condition,
+  and the normalised sums tend to `0` almost surely, so the upper limit is `0`, not `1`: the
+  condition on the weights cannot be dropped.
+* Halving weights `w k = (2 ^ k)⁻¹` satisfy the second condition, through the vanishing of the
+  normalisation, but `B n < 4 / 3`, and every normalised sum is `0`: the condition `B n → ∞`
+  cannot be dropped.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Filter Finset Real
 open TauCeti.Probability
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace TauCeti.Examples.LawOfTheIteratedLogarithm
 
@@ -101,5 +114,141 @@ example (hlaw : ∀ k, HasLaw (X k) (studentTMeasure (3 / 2)) P) (hindep : iInde
       (fun k ↦ (hlaw k).identDistrib (hlaw 0)) hindep (by norm_num) (by norm_num) fun h ↦
         lt_irrefl (3 / 2 : ℝ) (((hlaw 0).integrable_abs_rpow_studentTMeasure_iff
           (by norm_num) (by norm_num)).1 h)⟩
+
+/-! ### Weighted signs -/
+
+/-- For signs with linear weights `k + 1`, Kolmogorov's law of the iterated logarithm holds with
+`B n = ∑ k < n, (k + 1) ^ 2`. -/
+example (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P) (hindep : iIndepFun X P) {B : ℕ → ℝ}
+    (hB : ∀ n, B n = ∑ k ∈ range n, ((k : ℝ) + 1) ^ 2) :
+    ∀ᵐ ω ∂P,
+      limsup (fun n ↦ (((∑ k ∈ range n, ((k : ℝ) + 1) * X k ω) /
+          √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop = 1 ∧
+        liminf (fun n ↦ (((∑ k ∈ range n, ((k : ℝ) + 1) * X k ω) /
+          √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop = -1 := by
+  simpa using kolmogorov_lil_rpow_mul_rademacher (α := 1) (by norm_num) hlaw hindep
+    fun n ↦ by norm_num [hB]
+
+/-- Doubling weights `2 ^ k` have accumulated variances `∑ k < n, (2 ^ k) ^ 2 = (4 ^ n - 1) / 3`. -/
+example (n : ℕ) : ∑ k ∈ range n, ((2 : ℝ) ^ k) ^ 2 = (4 ^ n - 1) / 3 := by
+  have h4 := geom_sum_eq (by norm_num : (4 : ℝ) ≠ 1) n
+  norm_num at h4
+  rw [← h4]
+  exact sum_congr rfl fun k _ ↦ by rw [← pow_mul, pow_mul']; norm_num
+
+/-- For doubling weights `2 ^ k`, the accumulated variances `B n = (4 ^ n - 1) / 3` tend to
+infinity, but Kolmogorov's condition fails: `2 ^ k / √(B (k + 1) / log (log (B (k + 1))))` tends
+to infinity. -/
+example {B : ℕ → ℝ} (hB : ∀ n, B n = ((4 : ℝ) ^ n - 1) / 3) :
+    Tendsto B atTop atTop ∧
+      Tendsto (fun k ↦ |(2 : ℝ) ^ k| / √(B (k + 1) / log (log (B (k + 1))))) atTop atTop := by
+  have hBtop : Tendsto B atTop atTop := by
+    rw [show B = fun n ↦ ((4 : ℝ) ^ n - 1) / 3 from funext hB]
+    exact (tendsto_atTop_add_const_right _ (-1)
+      (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 4))).atTop_div_const
+      (by norm_num)
+  refine ⟨hBtop, ?_⟩
+  -- `B (k + 1) ≤ 4 / 3 * (2 ^ k) ^ 2`, so the ratio is at least `√(3 / 4 * log (log (B (k + 1))))`.
+  have hL : Tendsto (fun k ↦ log (log (B (k + 1)))) atTop atTop :=
+    (tendsto_log_atTop.comp tendsto_log_atTop).comp (hBtop.comp (tendsto_add_atTop_nat 1))
+  refine tendsto_atTop_mono' atTop ?_ (tendsto_sqrt_atTop.comp (hL.const_mul_atTop
+    (by norm_num : (0 : ℝ) < 3 / 4)))
+  filter_upwards [hL.eventually_gt_atTop 0] with k hk
+  have h2 : (0 : ℝ) < 2 ^ k := by positivity
+  have h4 : (4 : ℝ) ^ (k + 1) = 4 * (2 ^ k) ^ 2 := by
+    rw [pow_succ, ← pow_mul, pow_mul']; norm_num [mul_comm]
+  have hBpos : 0 < B (k + 1) := by
+    rw [hB, h4]; nlinarith [one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := k)]
+  have hBk : 3 / 4 * B (k + 1) ≤ (2 ^ k) ^ 2 := by
+    rw [hB, h4]
+    linarith
+  rw [Function.comp_apply, abs_of_pos h2, le_div_iff₀ (sqrt_pos.2 (div_pos hBpos hk)),
+    ← sqrt_sq h2.le, ← sqrt_mul (by positivity)]
+  refine sqrt_le_sqrt ?_
+  rw [mul_div_assoc', div_le_iff₀ hk]
+  nlinarith [mul_le_mul_of_nonneg_right hBk hk.le]
+
+/-- For signs with doubling weights `2 ^ k` and `B n = (4 ^ n - 1) / 3`, the normalised sums tend
+to `0` almost surely, so their upper and lower limits are `0`: the conclusion of Kolmogorov's law
+fails once its condition on the weights does. Indeed `|∑ k < n, 2 ^ k * X k| ≤ 2 ^ n - 1`, which is
+at most `√(3 * B n)`. -/
+example (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P) {B : ℕ → ℝ}
+    (hB : ∀ n, B n = ((4 : ℝ) ^ n - 1) / 3) :
+    ∀ᵐ ω ∂P,
+      limsup (fun n ↦ (((∑ k ∈ range n, (2 : ℝ) ^ k * X k ω) / √(2 * B n * log (log (B n))) :
+          ℝ) : EReal)) atTop = 0 ∧
+        liminf (fun n ↦ (((∑ k ∈ range n, (2 : ℝ) ^ k * X k ω) /
+          √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop = 0 := by
+  have hB' (n : ℕ) : B n = ((2 : ℝ) ^ n) ^ 2 / 3 - 1 / 3 := by
+    rw [hB, ← pow_mul, mul_comm, pow_mul]
+    ring
+  have hL : Tendsto (fun n ↦ log (log (B n))) atTop atTop := by
+    refine (tendsto_log_atTop.comp tendsto_log_atTop).comp ?_
+    rw [show B = fun n ↦ ((2 : ℝ) ^ n) ^ 2 / 3 - 1 / 3 from funext hB']
+    exact tendsto_atTop_add_const_right _ _ (((tendsto_pow_atTop two_ne_zero).comp
+      (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)).atTop_div_const (by norm_num))
+  have hbound : Tendsto (fun n ↦ √(3 / (2 * log (log (B n))))) atTop (𝓝 0) := by
+    have := (continuous_sqrt.tendsto 0).comp
+      ((tendsto_const_nhds (x := (3 : ℝ))).div_atTop (hL.const_mul_atTop two_pos))
+    rwa [sqrt_zero] at this
+  filter_upwards [ae_all_iff.2 fun k ↦ (hlaw k).ae_norm_eq_one_of_rademacherMeasure] with ω hω
+  have hq : Tendsto (fun n ↦ (∑ k ∈ range n, (2 : ℝ) ^ k * X k ω) /
+      √(2 * B n * log (log (B n)))) atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ hbound
+    filter_upwards [hL.eventually_gt_atTop 0, eventually_ge_atTop 1] with n hn hn1
+    have h2 : (2 : ℝ) ≤ 2 ^ n := le_self_pow₀ one_le_two (by omega)
+    have hBpos : 0 < B n := by rw [hB']; nlinarith
+    have hS : |∑ k ∈ range n, (2 : ℝ) ^ k * X k ω| ≤ √(3 * B n) := by
+      have h1 : |∑ k ∈ range n, (2 : ℝ) ^ k * X k ω| ≤ ∑ k ∈ range n, (2 : ℝ) ^ k :=
+        (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun k _ ↦ by
+          rw [abs_mul, ← Real.norm_eq_abs (X k ω), hω k, mul_one, abs_of_pos (by positivity)])
+      have hgeom := geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1) n
+      norm_num at hgeom
+      rw [hgeom] at h1
+      refine Real.le_sqrt_of_sq_le ((pow_le_pow_left₀ (abs_nonneg _) h1 2).trans ?_)
+      rw [hB']
+      nlinarith
+    rw [norm_div, Real.norm_eq_abs, Real.norm_of_nonneg (sqrt_nonneg _)]
+    calc _ ≤ √(3 * B n) / √(2 * B n * log (log (B n))) :=
+          div_le_div_of_nonneg_right hS (sqrt_nonneg _)
+      _ = √(3 / (2 * log (log (B n)))) := by
+          rw [← sqrt_div' _ (by positivity)]
+          congr 1
+          field_simp
+  have hq' := (continuous_coe_real_ereal.tendsto 0).comp hq
+  rw [EReal.coe_zero] at hq'
+  exact ⟨hq'.limsup_eq, hq'.liminf_eq⟩
+
+/-- Halving weights `(2 ^ k)⁻¹` have accumulated variances `B n < 4 / 3`, so `B n → ∞` fails. Since
+`B 0 = 0` and `1 ≤ B n < exp 1` for `n ≥ 1`, `log (log (B n)) ≤ 0`: Kolmogorov's condition on the
+weights holds through the vanishing of `√(B (k + 1) / log (log (B (k + 1))))`, and every normalised
+sum is `0`, whatever the signs. -/
+example {B : ℕ → ℝ} (hB : ∀ n, B n = ∑ k ∈ range n, ((2 : ℝ) ^ k)⁻¹ ^ 2) :
+    (∀ n, B n < 4 / 3) ∧
+      Tendsto (fun k ↦ |((2 : ℝ) ^ k)⁻¹| / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0) ∧
+      ∀ ω n, (∑ k ∈ range n, ((2 : ℝ) ^ k)⁻¹ * X k ω) / √(2 * B n * log (log (B n))) = 0 := by
+  have hB' (n : ℕ) : B n = 4 / 3 * (1 - (4 ^ n)⁻¹) := by
+    have h4 := geom_sum_eq (by norm_num : (4 : ℝ)⁻¹ ≠ 1) n
+    rw [hB, show ∑ k ∈ range n, ((2 : ℝ) ^ k)⁻¹ ^ 2 = ∑ k ∈ range n, (4 : ℝ)⁻¹ ^ k from
+      sum_congr rfl fun i _ ↦ by rw [← inv_pow, ← pow_mul, pow_mul']; norm_num, h4, inv_pow]
+    field_simp
+    ring
+  have hlt (n : ℕ) : B n < 4 / 3 := by
+    rw [hB']
+    have : (0 : ℝ) < (4 ^ n)⁻¹ := by positivity
+    linarith
+  have hL (n : ℕ) : 0 ≤ B n ∧ log (log (B n)) ≤ 0 := by
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp [hB]
+    have h1 : 1 ≤ B n := by
+      rw [hB']
+      have : (4 ^ n)⁻¹ ≤ (4 : ℝ)⁻¹ := inv_anti₀ (by norm_num) (le_self_pow₀ (by norm_num) hn.ne')
+      linarith
+    refine ⟨by linarith, log_nonpos (log_nonneg h1) ?_⟩
+    linarith [log_le_sub_one_of_pos (by linarith : 0 < B n), hlt n]
+  refine ⟨hlt, tendsto_const_nhds.congr fun k ↦ ?_, fun ω n ↦ ?_⟩
+  · rw [sqrt_eq_zero'.2 (div_nonpos_of_nonneg_of_nonpos (hL _).1 (hL _).2), div_zero]
+  · rw [sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos (by linarith [(hL n).1]) (hL n).2),
+      div_zero]
 
 end TauCeti.Examples.LawOfTheIteratedLogarithm
