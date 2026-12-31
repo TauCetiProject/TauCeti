@@ -102,10 +102,7 @@ theorem exists_analyticOnNhd_nonmonic_root_sub_eq_zpow_mul_unit_conj
           w (σ i) (σ j) (σ.injective.ne hij) b =
             conj (w i j hij (τ b.1, conj b.2)) := by
     obtain ⟨x₀⟩ : Nonempty U := inferInstance
-    have hacc : AccPt (0 : ℂ) (𝓟 (ball 0 R')) :=
-      accPt_iff_frequently_nhdsNE.mpr
-        (Filter.Eventually.frequently (nhdsWithin_le_nhds (ball_mem_nhds 0 hR')))
-    have h := hacc.eq_and_eqOn_star_of_zpow_mul_eq
+    have h := (isOpen_ball.preperfect 0 (mem_ball_self hR')).eq_and_eqOn_star_of_zpow_mul_eq
       (fun x hx ↦
         (hwa _ _ _ (x, 0) ⟨hx, mem_ball_self hR'⟩).curry_right.continuousAt.continuousWithinAt)
       (fun x hx ↦

@@ -93,12 +93,9 @@ theorem exists_analyticOnNhd_nonmonic_laurent_conj
   obtain ⟨hκ, hκT, hκS⟩ := TauCeti.continuousOn_mapsTo_prodMap_conj hτ hτU
   obtain ⟨x₀⟩ : Nonempty U := inferInstance
   -- Compare units at `x` and `τ x`; a fixed point of `τ` is unnecessary.
-  have hacc : AccPt (0 : ℂ) (𝓟 (ball 0 R')) :=
-    accPt_iff_frequently_nhdsNE.mpr
-      (Filter.Eventually.frequently (nhdsWithin_le_nhds (ball_mem_nhds 0 hR')))
   have hcompat (i : Fin d) : e (σ i) = e i ∧
       Set.EqOn (W (σ i)) (fun b ↦ conj (W i (τ b.1, conj b.2))) (U ×ˢ ball 0 R') := by
-    have h := hacc.eq_and_eqOn_star_of_zpow_mul_eq
+    have h := (isOpen_ball.preperfect 0 (mem_ball_self hR')).eq_and_eqOn_star_of_zpow_mul_eq
       (fun x hx ↦
         (hWa (σ i) (x, 0) ⟨hx, mem_ball_self hR'⟩).curry_right.continuousAt.continuousWithinAt)
       (fun x hx ↦
