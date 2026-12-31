@@ -25,9 +25,10 @@ Lindelöf manifold `M`. A smooth family of fibrewise linear maps `ϕ x : V x →
 tests pointwise, `s ↦ (x ↦ ϕ x (s x))`, as a continuous linear map for the test topologies
 (`TauCeti.BundleTest.mapCLM`). It is the local operator `ContMDiffSection.mapLinearMap`
 (`TauCeti.BundleTest.mapCLM_eq_localOperatorCLM`), since bundle maps are local operators
-(`ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq`). If `ϕ` has a smooth fibrewise
-right inverse `ψ`, then transposing a functional `T` on the tests of `W` by `ϕ` and then by `ψ`
-gives `T` back
+(`ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq`). For a functional `T` on the tests
+of `W`, the functional `T ∘ ϕ` on the tests of `V` is supported in the support of `T`
+(`TauCeti.BundleTest.dsupport_precompCompactConvergenceCLM_mapCLM_subset`). If `ϕ` has a smooth
+fibrewise right inverse `ψ`, then transposing `T` by `ϕ` and then by `ψ` gives `T` back
 (`TauCeti.BundleTest.localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap`).
 
 A smooth section `A` of the hom bundle `Hom(V, W)` acts on the distributional sections of `V`
@@ -173,6 +174,17 @@ theorem mapCLM_eq_localOperatorCLM :
   ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ by
     rw [mapCLM_apply, localOperatorCLM_apply, ContMDiffSection.mapLinearMap_apply]
 
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] [FiniteDimensional ℝ F] in
+/-- **Smooth bundle maps do not enlarge supports.** For a functional `T` on the tests of `W` and a
+smooth bundle map `ϕ` from `V` to `W`, the functional `T ∘ ϕ` on the tests of `V` is supported in
+the support of `T`. -/
+theorem dsupport_precompCompactConvergenceCLM_mapCLM_subset {U : Type*} [AddCommGroup U]
+    [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousConstSMul ℝ U]
+    (T : BundleTest I G W →L_c[ℝ] U) :
+    dsupport ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) ⊆ dsupport ⇑T :=
+  dsupport_comp_subset_dsupport ⇑T fun s ↦ closure_mono fun x hx h ↦ hx <| by
+    rw [ContinuousLinearMap.coe_coe, mapCLM_apply, h, map_zero]
+
 end Map
 
 section RightInverse
@@ -270,11 +282,8 @@ theorem smulSectionDualCLM_eq_localOperatorDualCLM (s : Cₛ^∞⟮I; F, V⟯) :
 omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
 /-- The contraction of `T` with a smooth section is supported in the support of `T`. -/
 theorem dsupport_smulSectionDualCLM_subset (s : Cₛ^∞⟮I; F, V⟯) (T : BundleTest I F V →L_c[ℝ] U) :
-    dsupport ⇑(smulSectionDualCLM s T) ⊆ dsupport ⇑T := by
-  have h : ⇑(smulSectionDualCLM s T) = ⇑T ∘ ⇑(smulSectionCLM s) :=
-    funext fun φ ↦ smulSectionDualCLM_apply s T φ
-  rw [h]
-  exact dsupport_comp_subset_dsupport _ (closure_smulSectionCLM_ne_zero_subset s)
+    dsupport ⇑(smulSectionDualCLM s T) ⊆ dsupport ⇑T :=
+  dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T
 
 end SmulSection
 

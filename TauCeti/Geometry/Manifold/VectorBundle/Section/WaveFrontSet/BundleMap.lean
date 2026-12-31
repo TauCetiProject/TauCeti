@@ -20,8 +20,9 @@ acting on bundle tests (`TauCeti.BundleTest.mapCLM`) as the local operator
 `V₂`, its transpose `T ∘ ϕ` (`TauCeti.BundleTest.localOperatorDualCLM`) on the tests of `V₁`
 satisfies every invariant notion of microlocal regularity wherever `T` does
 (`TauCeti.BundleTest.IsMicrolocallyAt.localOperatorDualCLM_mapLinearMap`), so its wave front set
-lies in that of `T` (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap_subset`). In
-particular the contraction `φ ↦ T (φ s)` of `T` with a smooth section `s` of `V₂`
+lies in that of `T` (`TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_mapLinearMap_subset`,
+`TauCeti.BundleTest.waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset`). In particular the
+contraction `φ ↦ T (φ s)` of `T` with a smooth section `s` of `V₂`
 (`TauCeti.BundleTest.smulSectionDualCLM`) has wave front set in that of `T`
 (`TauCeti.BundleTest.waveFrontSet_smulSectionDualCLM_subset`). This extends
 `TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_subset`, for differential operators on
@@ -136,6 +137,19 @@ theorem waveFrontSet_localOperatorDualCLM_mapLinearMap_subset (T : BundleTest I 
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) ⊆ waveFrontSet I T :=
   fun _ hp ↦ mem_waveFrontSet_iff.2 ⟨(mem_waveFrontSet_iff.1 hp).1, fun h ↦
     (mem_waveFrontSet_iff.1 hp).2 (h.localOperatorDualCLM_mapLinearMap hϕ)⟩
+
+/-- **Smooth bundle maps do not enlarge wave front sets**, with the bundle map acting on tests by
+`TauCeti.BundleTest.mapCLM`: the wave front set of `T ∘ ϕ` lies in that of `T`. -/
+theorem waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
+    waveFrontSet I ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) ⊆ waveFrontSet I T := by
+  have h : (mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T =
+      localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
+        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T := by
+    ext s
+    rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, localOperatorDualCLM_apply,
+      mapCLM_eq_localOperatorCLM]
+  rw [h]
+  exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset hϕ T
 
 /-- **Contractions do not enlarge wave front sets.** The wave front set of the contraction
 `φ ↦ T (φ s)` of a functional `T` on the bundle tests of `V₂` with a smooth section `s` lies in that

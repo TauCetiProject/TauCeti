@@ -34,7 +34,12 @@ iterated pullback `f*(g*W)` are those of the pullback `(g ∘ f)*W` along the co
 (`Bundle.Pullback.compEquiv`). Both identifications are smooth sections of the corresponding Hom
 bundles (`Bundle.Pullback.contMDiff_idEquiv`, `Bundle.Pullback.contMDiff_compEquiv`), so they act
 on distributional sections: this is how the pullback of distributional sections is compared along
-the identity and along composites.
+the identity and along composites. Smooth bundle maps `g*W → V` and `f*V → U` compose to a smooth
+bundle map `(g ∘ f)*W → U` (`Bundle.Pullback.contMDiff_hom_comp_comp`).
+
+A smooth bundle morphism `A : B₁ → f*V` from a bundle `B₁` over the source of `f` has a transpose,
+the smooth bundle map `τ ↦ τ ∘ A x` from the pullback `f*(V*)` of the dual bundle to `B₁*`
+(`Bundle.Pullback.transpose`, `Bundle.Pullback.contMDiff_transpose`).
 
 Let `θ : N → N'` and `ψ : M → N` be `C^n` maps, and let `W` and `V` be vector bundles over `N` and
 `N'`. A bundle map `Φ : W → θ*V` over `N` acts on sections over `M`: it carries a section `σ` of
@@ -381,6 +386,103 @@ theorem contMDiff_compEquiv [FiniteDimensional ℝ E] [T2Space X]
   have h₂ := ((contMDiff_iff (ContinuousMap.ofClass g) g.contMDiff).1 h₁).2
   exact (contMDiff_iff (ContinuousMap.ofClass (g.comp f)) (g.comp f).contMDiff).2
     ⟨contMDiff_id, h₂⟩
+
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V J] in
+/-- **Composing bundle maps along two maps.** Let `ψ y : W (g y) → V y` and `ϕ x : V (f x) → U x` be
+smooth families of linear maps, sections of the Hom bundles from `g*W` to `V` and from `f*V` to `U`.
+Then the composites `θ x = ϕ x ∘ ψ (f x)` form a smooth section of the Hom bundle from the pullback
+`(g ∘ f)*W` along the composite to `U`. -/
+theorem contMDiff_hom_comp_comp [FiniteDimensional ℝ E] [T2Space X]
+    [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+    {W : Z → Type*} [TopologicalSpace (TotalSpace F' W)]
+    [∀ z, AddCommGroup (W z)] [∀ z, Module ℝ (W z)] [∀ z, TopologicalSpace (W z)]
+    [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W K]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {U : X → Type*} [TopologicalSpace (TotalSpace G U)]
+    [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
+    [∀ x, IsTopologicalAddGroup (U x)] [∀ x, ContinuousSMul ℝ (U x)]
+    [FiberBundle G U] [VectorBundle ℝ G U] [ContMDiffVectorBundle ∞ G U I]
+    {g : C^∞⟮J, Y; K, Z⟯} {f : C^∞⟮I, X; J, Y⟯}
+    {ψ : ∀ y, ((ContinuousMap.ofClass g) *ᵖ W) y →L[ℝ] V y}
+    (hψ : ContMDiff J (J.prod 𝓘(ℝ, F' →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F' →L[ℝ] F)
+        (E := fun y ↦ ((ContinuousMap.ofClass g) *ᵖ W) y →L[ℝ] V y) y (ψ y)))
+    {ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] U x}
+    (hϕ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G)
+        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] U x) x (ϕ x)))
+    {θ : ∀ x, ((ContinuousMap.ofClass (g.comp f)) *ᵖ W) x →L[ℝ] U x}
+    (hθ : ∀ x (w : W (g (f x))), θ x w = ϕ x (ψ (f x) w)) :
+    ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] G)
+        (E := fun x ↦ ((ContinuousMap.ofClass (g.comp f)) *ᵖ W) x →L[ℝ] U x) x (θ x)) := by
+  refine (TauCeti.Manifold.contMDiff_hom_iff
+    (V := (ContinuousMap.ofClass (g.comp f)) *ᵖ W) (W := U) _).2 fun σ hσ ↦ ?_
+  -- Read in `g*W` along `f`, the section `σ` of `(g ∘ f)*W` is the smooth map `x ↦ (f x, σ x)`.
+  have h₁ := ((contMDiff_iff (ContinuousMap.ofClass (g.comp f)) (g.comp f).contMDiff).1 hσ).2
+  have h₂ := (contMDiff_iff (F := F') (E := W) (ContinuousMap.ofClass g) g.contMDiff
+    (q := fun x ↦ TotalSpace.mk' F' (E := (ContinuousMap.ofClass g) *ᵖ W) (f x) (σ x))).2
+      ⟨f.contMDiff, h₁⟩
+  have h₃ := (contMDiff_iff (F := F) (E := V) (ContinuousMap.ofClass f) f.contMDiff
+    (q := fun x ↦ TotalSpace.mk' F (E := (ContinuousMap.ofClass f) *ᵖ V) x (ψ (f x) (σ x)))).2
+      ⟨contMDiff_id, (hψ.comp f.contMDiff).clm_bundle_apply h₂⟩
+  exact (hϕ.clm_bundle_apply h₃).congr fun x ↦ congrArg (TotalSpace.mk' G x) (hθ x (σ x))
+
+/-! ### The transpose of a bundle morphism into a pullback bundle -/
+
+section Transpose
+
+variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+  {B₁ : X → Type*} [∀ x, AddCommGroup (B₁ x)] [∀ x, Module ℝ (B₁ x)]
+  [∀ x, TopologicalSpace (B₁ x)]
+
+omit [IsManifold I ∞ X] in
+/-- The **transpose of a bundle morphism** `A : B₁ → f*V`, a family of continuous linear maps
+`A x : B₁ x → V (f x)`: the maps `τ ↦ τ ∘ A x` from the fibres `(V (f x))*` of the pullback of the
+dual bundle `V*` to the fibres `(B₁ x)*` of the dual bundle `B₁*`. -/
+def transpose (f : C^∞⟮I, X; J, Y⟯) (A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ V) x)
+    (x : X) : ((ContinuousMap.ofClass f) *ᵖ (fun y ↦ V y →L[ℝ] Trivial Y ℝ y)) x →L[ℝ]
+      (B₁ x →L[ℝ] Trivial X ℝ x) :=
+  -- The fibre of the pullback of `V*` at `x` is `(V (f x))*`.
+  ContinuousLinearMap.precomp ℝ (A x)
+
+-- Not `@[simp]`: `ContinuousMap.coe_ofClass` rewrites the pullback bundle in the type of the
+-- left-hand side, so tagging this theorem is a `simpNF` violation.
+omit [IsManifold I ∞ X] in
+/-- The transpose of `A x` sends a covector `τ` of `V` at `f x` to `v ↦ τ (A x v)`. -/
+theorem transpose_apply (f : C^∞⟮I, X; J, Y⟯)
+    (A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ V) x) (x : X)
+    (τ : V (f x) →L[ℝ] Trivial Y ℝ (f x)) (v : B₁ x) : transpose f A x τ v = τ (A x v) :=
+  (rfl)
+
+variable [TopologicalSpace (TotalSpace F₁ B₁)] [FiberBundle F₁ B₁] [VectorBundle ℝ F₁ B₁]
+  [ContMDiffVectorBundle ∞ F₁ B₁ I]
+
+/-- **The transpose of a smooth bundle morphism is smooth**: if `A : B₁ → f*V` is a smooth section
+of the Hom bundle, then so is its transpose, from the pullback of `V*` to `B₁*`. -/
+theorem contMDiff_transpose [FiniteDimensional ℝ E] [T2Space X] [FiniteDimensional ℝ F₁]
+    [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
+    (f : C^∞⟮I, X; J, Y⟯) {A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ V) x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F₁ →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F₁ →L[ℝ] F)
+        (E := fun x ↦ B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ V) x) x (A x))) :
+    ContMDiff I (I.prod 𝓘(ℝ, (F →L[ℝ] ℝ) →L[ℝ] (F₁ →L[ℝ] ℝ))) ∞
+      (fun x ↦ TotalSpace.mk' ((F →L[ℝ] ℝ) →L[ℝ] (F₁ →L[ℝ] ℝ))
+        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ (fun y ↦ V y →L[ℝ] Trivial Y ℝ y)) x →L[ℝ]
+          (B₁ x →L[ℝ] Trivial X ℝ x)) x (transpose f A x)) := by
+  refine (TauCeti.Manifold.contMDiff_hom_iff
+    (V := (ContinuousMap.ofClass f) *ᵖ (fun y ↦ V y →L[ℝ] Trivial Y ℝ y))
+    (W := fun x ↦ B₁ x →L[ℝ] Trivial X ℝ x) _).2 fun τ hτ ↦ ?_
+  refine (TauCeti.Manifold.contMDiff_hom_iff (V := B₁) (W := Trivial X ℝ) _).2 fun σ hσ ↦
+    Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
+  -- Read along `f`, the sections `τ` of `f*V*` and `x ↦ A x (σ x)` of `f*V` are smooth.
+  have h₁ := ((contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1 hτ).2
+  have h₂ := ((contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1
+    (hA.clm_bundle_apply hσ)).2
+  exact (Bundle.Trivial.contMDiff_mk_iff.1 (h₁.clm_bundle_apply h₂)).2
+
+end Transpose
 
 end Dual
 
