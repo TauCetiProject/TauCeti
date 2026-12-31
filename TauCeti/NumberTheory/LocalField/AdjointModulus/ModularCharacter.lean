@@ -10,12 +10,10 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.NumberTheory.LocalField.AdjointModulus.Basic
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.Topology.Algebra.PointTopology.Separation
-import TauCeti.AlgebraicGeometry.GroupScheme.Equidimensional
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
-import TauCeti.Geometry.Lie.Haar.LocalField
 import TauCeti.MeasureTheory.Group.ModularCharacter
-import TauCeti.NumberTheory.LocalField.NormedField
-import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Adjoint
+import TauCeti.MeasureTheory.Measure.Haar.IndexRatio
+import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
+import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Modulus
 
 /-!
 # The modular character of a smooth affine group over a local field
@@ -31,13 +29,9 @@ its modular character is the adjoint modulus
 Haar measure `μ` under right translation by `g` is `|det Ad(g)|_E • μ`. This is the convention of
 `MeasureTheory.Measure.modularCharacter`; some authors call the inverse of `Δ` the modulus.
 
-The proof applies the formula for the modular character of a Lie group over a local field
-(`TauCeti.Lie.modularCharacter_eq_normalizedAbsoluteValue_det_adjoint`) to the Lie group of points
-of a smooth group scheme, whose adjoint action is the algebraic one
-(`TauCeti.SchemePointTopology.det_adjointContinuousLinearMap_affineContinuousMulEquiv`). There the
-points are morphisms of schemes, for a smooth group of a given relative dimension over a normed
-local field; here the points are algebra homomorphisms, no dimension is given, the topology is that
-of a valuative local field, and `G` may be defined over a subring.
+The proof applies the theorem `BialgEquiv.modulus_mapDomainContinuousMulEquiv`, on the modulus of an
+algebraic automorphism of a smooth affine group over `E`, to conjugation by `g`. That theorem is
+about groups over `E`; here `G` may be defined over a subring.
 
 Smoothness cannot be dropped in characteristic `p`: for `G = αₚ ⋊ 𝔾ₘ`, with `𝔾ₘ` acting on `αₚ` by
 scaling, `G(E) = Eˣ` is commutative, but `|det Ad(t)|_E = |t|_E`.
@@ -64,44 +58,27 @@ scaling, `G(E) = Eˣ` is commutative, but `|det Ad(t)|_E = |t|_E`.
 
 public section
 
-open AlgebraicGeometry CategoryTheory MeasureTheory WithConv
-open scoped Manifold NNReal TauCeti.PointTopology TauCeti.SchemePointTopology TensorProduct
+open MeasureTheory WithConv
+open scoped NNReal TauCeti.PointTopology TensorProduct
 
 universe u
 
 namespace TauCeti.LocalIntegration
 
-/-- `modularCharacter_eq_adjointModulus` for a group over a normed local field. -/
-private theorem modularCharacter_eq_adjointModulus_of_normed {K H : Type u} [CommRing H]
-    [NontriviallyNormedField K] [ValuativeRel K] [IsNonarchimedeanLocalField K]
-    [HopfAlgebra K H] [Algebra.Smooth K H] (g : WithConv (H →ₐ[K] K)) :
-    Measure.modularCharacter g = adjointModulus K H K g := by
-  -- The structure morphism of `Spec H` is `Spec.algebraMap K H` by definition.
-  have hs : Smooth ((Spec (.of H)).asOver (Spec (.of K))).hom :=
-    smooth_Spec_algebraMap_iff.2 ‹Algebra.Smooth K H›
-  obtain ⟨n, hn, -⟩ := GroupScheme.exists_smoothOfRelativeDimension
-    ((Spec (.of H)).asOver (Spec (.of K)))
-  let e := SchemePointTopology.affineContinuousMulEquiv (k := K) (R := K) H
-  have : LocallyCompactSpace
-      (SchemePointTopology.Points (R := K) ((Spec (.of H)).asOver (Spec (.of K))).hom) :=
-    e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
-  rw [adjointModulus_apply, ← e.modularCharacter_apply,
-    Lie.modularCharacter_eq_normalizedAbsoluteValue_det_adjoint 𝓘(K, Fin n → K),
-    SchemePointTopology.det_adjointContinuousLinearMap_affineContinuousMulEquiv]
-
 /-- `modularCharacter_eq_adjointModulus` for a group over the local field itself. -/
 private theorem modularCharacter_eq_adjointModulus_self {E H : Type u} [Field E] [ValuativeRel E]
-    [t : TopologicalSpace E] [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H]
+    [TopologicalSpace E] [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H]
     [Algebra.Smooth E H] (g : WithConv (H →ₐ[E] E)) :
     Measure.modularCharacter g = adjointModulus E H E g := by
-  -- The topology `t` is that of the normalized absolute value, for which the formula is known.
-  have key (t' : TopologicalSpace E) (_ : IsNonarchimedeanLocalField E)
-      (ht : t' = @normalizedNormedFieldTopology E _ _ t _) :
-      Measure.modularCharacter g = adjointModulus E H E g := by
-    subst ht
-    let _ := @normalizedNontriviallyNormedField E _ _ t _
-    exact modularCharacter_eq_adjointModulus_of_normed g
-  exact key t inferInstance (normalizedNormedField_topology_eq E).symm
+  borelize (WithConv (H →ₐ[E] E))
+  have hconj : (HopfAlgebra.pointConjugationBialgEquiv g).mapDomainContinuousMulEquiv (R := E) =
+      ContinuousAut.conj g := ContinuousMulEquiv.ext fun x ↦ by
+    rw [BialgEquiv.mapDomainContinuousMulEquiv_apply,
+      HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self, ContinuousAut.conj_apply]
+  -- The modular character at `g` is the factor by which conjugation by `g` scales Haar measure.
+  rw [adjointModulus_apply, ← Derivation.det_dualCotangentMap_pointConjugationBialgEquiv,
+    ← BialgEquiv.modulus_mapDomainContinuousMulEquiv, hconj, ← mulEquivHaarChar_conj,
+    mulEquivHaarChar_eq_modulus]
 
 variable {k : Type*} {H E : Type u} [CommRing k] [CommRing H] [HopfAlgebra k H]
   [Field E] [Algebra k E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]

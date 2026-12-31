@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.RingTheory.Coalgebra.Hom
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.TensorProduct.Pi
+import TauCeti.LinearAlgebra.Pi.Range
 
 /-!
 # Comultiplication and counit of a finite product of coalgebras
@@ -43,6 +44,7 @@ nontrivial.
   linear maps `F` and `G`.
 * `Pi.singleCoalgHom`, `Pi.coalgHomDesc`, `Pi.coalgHom_ext`: a finite product of coalgebras is
   their coproduct, with the coalgebra maps `Pi.single i` as inclusions.
+* `Pi.range_coalgHomDesc`: the range of a map out of a finite product is the sum of the ranges.
 * `Pi.comul_eq_sum_single`: `Δ f = ∑ i, eᵢ ⊗ f i eᵢ` on `n → R`.
 * `Pi.mul'_comp_comul`: multiplication after comultiplication is the identity on `n → R`.
 * `Pi.comul_one_ne_one`: `Δ(1) ≠ 1 ⊗ 1` on `n → R` when `n` has two distinct elements and `R` is
@@ -174,6 +176,11 @@ theorem coalgHomDesc_comp_singleCoalgHom (f : ∀ i, A i →ₗc[R] D) (i : n) :
     (coalgHomDesc f).comp (singleCoalgHom R A i) = f i :=
   CoalgHom.ext fun a ↦ by
     rw [CoalgHom.comp_apply, singleCoalgHom_apply, coalgHomDesc_single]
+
+/-- The range of `Pi.coalgHomDesc f` is the sum of the ranges of the maps `f i`. -/
+theorem range_coalgHomDesc (f : ∀ i, A i →ₗc[R] D) :
+    LinearMap.range (coalgHomDesc f).toLinearMap = ⨆ i, LinearMap.range (f i).toLinearMap :=
+  LinearMap.range_lsum R fun i ↦ (f i).toLinearMap
 
 /-- Two coalgebra maps out of a finite product are equal if they agree on every factor. -/
 @[ext]

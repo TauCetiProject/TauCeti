@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.Foam.CircleAlgebra.SingleLabel.Specialization
+public import TauCeti.KnotTheory.Foam.CircleAlgebra.SingleLabel.TFamily
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.SplitSeparable
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Localization.Away.Basic
@@ -36,6 +36,10 @@ invert Mathlib's Vandermonde determinant. The target carries no grading. For `N 
 `ℤ[1/2]`
 (`TauCeti.CircleAlgebra.map_singleLabelPolynomial_splitSpecialization_one_neg_one`).
 
+This rank-two split specialization is the value at `T = 1`, with `2` inverted, of the *`T`-family*
+`TauCeti.CircleAlgebra.tFamilySpecialization`, whose circle polynomial is `x² - T`
+(`TauCeti.CircleAlgebra.aeval_one_comp_tFamilySpecialization`).
+
 ## Main definitions
 
 * `TauCeti.CircleAlgebra.splitSpecialization r`: the coefficient system
@@ -54,6 +58,8 @@ invert Mathlib's Vandermonde determinant. The target carries no grading. For `N 
   specializes to `∏ᵢ (x − rᵢ)`.
 * `TauCeti.CircleAlgebra.isSplitSeparable_splitSpecialization`: the specialized circle
   polynomial is split separable with roots `rᵢ`.
+* `TauCeti.CircleAlgebra.aeval_one_comp_tFamilySpecialization`: the `T`-family at `T = 1` is the
+  split specialization at the roots `(1, −1)`.
 
 ## References
 
@@ -166,6 +172,22 @@ theorem map_singleLabelPolynomial_splitSpecialization_one_neg_one :
       Polynomial.X ^ 2 - 1 := by
   rw [map_singleLabelPolynomial_splitSpecialization, Fin.prod_univ_two]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, map_one, map_neg, sub_neg_eq_add]
+  ring
+
+/-! ### Comparison with the `T`-family -/
+
+variable (R)
+
+/-- At `T = 1`, after inverting the Vandermonde determinant `-2` of `(1, -1)`, the `T`-family is
+the split specialization at the roots `(1, -1)`. -/
+theorem aeval_one_comp_tFamilySpecialization :
+    (Polynomial.aeval 1).comp (tFamilySpecialization R) = splitSpecialization ![(1 : R), -1] := by
+  rw [aeval_comp_tFamilySpecialization, splitSpecialization_eq_comp,
+    ← coefficientSpecialization_map]
+  congr 1
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, map_one, map_neg,
+    Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_neg, Polynomial.map_one,
+    Polynomial.map_X]
   ring
 
 end TauCeti.CircleAlgebra

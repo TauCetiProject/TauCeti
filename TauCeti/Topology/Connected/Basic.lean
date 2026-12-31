@@ -52,6 +52,8 @@ An open set is not preconnected exactly when it is the union of two disjoint non
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
 Likewise a closed set is preconnected exactly when it is not the union of two disjoint nonempty
 closed sets (`IsClosed.isPreconnected_iff_forall_disjoint`).
+If two disjoint closed sets cover the complement of a set `k`, a preconnected set meeting `k` can
+reach either of them only through `closure k` (`IsPreconnected.disjoint_of_disjoint_closure_inter`).
 In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
 while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`). The same holds for
 compact sets in an R₁ space, for instance in a Hausdorff space
@@ -106,6 +108,9 @@ The closure lemma is adapted from `Mei/Topology/Connected/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
 Original copyright (c) 2026 Mei contributors; original author: Codex.
+
+`IsPreconnected.disjoint_of_disjoint_closure_inter` is adapted from an earlier Lean development by
+Paulo Duarte.
 -/
 
 public section
@@ -315,6 +320,25 @@ theorem IsClosed.isPreconnected_iff_forall_disjoint {s : Set α} (hs : IsClosed 
     refine H (s ∩ u) (s ∩ v) (hs.inter hu) (hs.inter hv) ?_ ?_ hsu hsv
     · rwa [disjoint_iff_inter_eq_empty, ← inter_inter_distrib_left, ← not_nonempty_iff_eq_empty]
     · rw [← inter_union_distrib_left, inter_eq_left.2 huv]
+
+/-- Let two disjoint closed sets `d` and `e` cover the complement of a set `k`. A preconnected set
+which meets `k` can reach `d` only through `closure k`: if it misses `closure k ∩ d`, it misses
+`d`. -/
+theorem IsPreconnected.disjoint_of_disjoint_closure_inter {r k d e : Set α}
+    (hr : IsPreconnected r) (hd : IsClosed d) (he : IsClosed e) (hde : Disjoint d e)
+    (hk : kᶜ ⊆ d ∪ e) (hrk : (r ∩ k).Nonempty) (h : Disjoint r (closure k ∩ d)) :
+    Disjoint r d := by
+  have hdisj : Disjoint r ((closure k ∪ e) ∩ d) := by
+    rwa [union_inter_distrib_right, hde.symm.inter_eq, union_empty]
+  have hcov : r ⊆ (closure k ∪ e) ∪ d := fun y _ ↦ by
+    by_cases hy : y ∈ k
+    · exact .inl (.inl (subset_closure hy))
+    · exact (hk hy).elim .inr fun hye ↦ .inl (.inr hye)
+  obtain hr' | hr' := isPreconnected_iff_subset_of_disjoint_closed.1 hr _ _
+    (isClosed_closure.union he) hd hcov hdisj.inter_eq
+  · exact disjoint_left.2 fun y hy hyd ↦ disjoint_left.1 hdisj hy ⟨hr' hy, hyd⟩
+  · obtain ⟨y, hy, hyk⟩ := hrk
+    exact (disjoint_left.1 h hy ⟨subset_closure hyk, hr' hy⟩).elim
 
 /-- In a normal space a closed set that is not preconnected admits a cover by two disjoint
 open sets, each meeting it. -/

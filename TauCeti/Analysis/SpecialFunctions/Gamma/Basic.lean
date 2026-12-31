@@ -73,6 +73,7 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.Gamma_add_nat_div_Gamma_eq` — `Γ(x + n) / Γ x` is the rising factorial `x (x + 1) ⋯`.
 * `Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(x + k) = (x)ₖ Γ(x)` off the poles.
 * `Real.prod_range_add_mul_Gamma` — `s (s + 1) ⋯ (s + n - 1) Γ s = Γ(s + n)` for positive `s`.
+* `Real.Gamma_two_sub` — `Γ(2 - s) = s (s - 1) Γ(-s)` for `s ≠ 0, 1`.
 * `Real.Gamma_le_one_of_mem_Icc` — `Γ s ≤ 1` for `s ∈ [1, 2]`.
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
@@ -260,6 +261,13 @@ theorem prod_range_add_mul_Gamma {s : ℝ} (hs : 0 < s) (n : ℕ) :
   | succ n ih =>
     rw [Finset.prod_range_succ, mul_right_comm, ih, Nat.cast_succ, ← add_assoc,
       Gamma_add_one (by positivity), mul_comm]
+
+/-- The functional equation applied twice: `Γ(2 - s) = s (s - 1) Γ(-s)` for `s ≠ 0, 1`. -/
+theorem Gamma_two_sub {s : ℝ} (h0 : s ≠ 0) (h1 : s ≠ 1) :
+    Gamma (2 - s) = s * (s - 1) * Gamma (-s) := by
+  rw [show 2 - s = (-s + 1) + 1 by ring, Gamma_add_one (by grind),
+    Gamma_add_one (neg_ne_zero.2 h0)]
+  ring
 
 /-- The real Gamma function is at most `1` on `[1, 2]`: it is convex there, with
 `Γ 1 = Γ 2 = 1`. -/
