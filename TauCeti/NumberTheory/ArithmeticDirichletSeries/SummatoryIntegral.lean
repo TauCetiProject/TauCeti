@@ -21,21 +21,27 @@ For a Northcott function `N : ι → ℕ`, a weight `w : ι → E` with summator
 
 `∫_a^∞ k t • A(t) dt = ∑ᵢ (∫_{max a (N i)}^∞ k t dt) • w i`
 
-as soon as the right side converges absolutely. No growth bound on `A` is assumed.
+for `k` with values in `ℝ` or `ℂ` and `w` with values in a Banach space, if `k` is integrable on
+each ray `(max a (N i), ∞)` and the integrals of `‖k‖` over these rays, weighted by `‖w i‖`, are
+summable. Absolute convergence of the series on the right is not enough, because `k` may cancel
+within a ray. No growth bound on `A` is assumed.
 
-For the kernel `t ^ (-1 - α)` and `a = 1` this writes a Dirichlet series `∑ᵢ (N i) ^ (-α) • w i` as
-the Mellin integral of its summatory function. The complex powers used for `LSeries` are treated in
+For the kernel `t ^ (-1 - α)` with `α > 0` and `a = 1`, this writes an absolutely convergent
+Dirichlet series `∑ᵢ (N i) ^ (-α) • w i`, where `w` vanishes wherever `N` does, as the Mellin
+integral of its summatory function. The complex powers used for `LSeries` are treated in
 `TauCeti.NumberTheory.LSeries.Summatory.Mellin`, and the series over primes with logarithmic weights
 in `TauCeti.NumberTheory.Chebyshev.WeightedPrimeMellin`.
 
 ## Main results
 
-* `TauCeti.integrableOn_smul_summatory`: integrability of `k t • A(t)` on `(a, ∞)`.
+* `TauCeti.integrableOn_smul_summatory`: under the two conditions on `k` and `w` above,
+  `k t • A(t)` is integrable on `(a, ∞)`. Here `k` may take values in any normed ring.
 * `TauCeti.hasSum_integral_Ioi_smul`: the integral formula above.
-* `TauCeti.integral_norm_smul_summatory_le`: the absolute integral of `k t • A(t)` is at most the
-  sum of the absolute contributions of the indices.
-* `TauCeti.lintegral_mul_summatory`: the formula for `ℝ≥0∞`-valued kernels and weights, where no
-  convergence is needed.
+* `TauCeti.integral_norm_smul_summatory_le`: under the same two conditions, the integral of
+  `‖k t • A(t)‖` over `(a, ∞)` is at most the sum over `i` of the integral of `‖k‖` over
+  `(max a (N i), ∞)`, times `‖w i‖`.
+* `TauCeti.lintegral_mul_summatory`: the formula for `ℝ≥0∞`-valued kernels and weights, where `k`
+  only has to be almost everywhere measurable on each ray.
 * `TauCeti.integrableOn_rpow_smul_summatory` and `TauCeti.hasSum_rpow_neg_smul`: if
   `∑ᵢ (N i) ^ (-α) • w i` converges absolutely, `α > 0`, and `w` vanishes where `N` does, then its
   sum is the absolutely convergent integral `α ∫_1^∞ t ^ (-1 - α) • A(t) dt`.

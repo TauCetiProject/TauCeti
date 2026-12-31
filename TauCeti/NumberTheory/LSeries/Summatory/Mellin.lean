@@ -31,8 +31,10 @@ and `TauCeti.logSummatory_apply_zero` gives the initial value `c 1`.
 
 Unlike Mathlib's `LSeries_eq_mul_integral`, which uses a partial-sum growth bound, the proof here
 integrates the contribution of each index on its own ray and sums the resulting integrals. This
-argument is `TauCeti.hasSum_integral_Ioi_smul`, for an arbitrary Northcott index and an arbitrary
-kernel; here it is applied to the identity on `ℕ` and the kernel `x ↦ x ^ (-(s + 1))`.
+argument is `TauCeti.hasSum_integral_Ioi_smul`, which holds for any Northcott function and any real
+or complex kernel that is integrable on the rays of the indices, if the integrals of its norm over
+these rays, weighted by the norms of the coefficients, are summable. Here it is applied to the
+identity on `ℕ` and the kernel `x ↦ x ^ (-(s + 1))`.
 -/
 
 public section

@@ -234,7 +234,8 @@ private theorem rpow_neg_smul_indicator_prime (a : ℕ → E) (η : ℝ) (n : �
   · rw [indicator_of_notMem (show n ∉ {p : ℕ | p.Prime} from hn),
       indicator_of_notMem (show n ∉ {p : ℕ | p.Prime} from hn), smul_zero]
 
-/-- The weighted prime series, extended by zero to all of `ℕ`, is absolutely summable. -/
+/-- For weights bounded by `1` on primes and `η > 0`, the weighted prime series, extended by zero to
+all of `ℕ`, is absolutely summable. -/
 private theorem summable_norm_indicator_weightedPrimeSeries {a : ℕ → E}
     (ha : ∀ p, p.Prime → ‖a p‖ ≤ 1) {η : ℝ} (hη : 0 < η) :
     Summable fun n ↦
