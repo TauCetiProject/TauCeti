@@ -647,14 +647,9 @@ private theorem mul_sum_collision_le_collisionSum (p : ℕ)
   intro E nextPow
   rcases E.eq_empty_or_nonempty with hE | ⟨e₀, he₀⟩
   · simp only [hE, sum_empty, mul_zero]
-    rw [D.collisionSum_def]
-    exact sum_nonneg fun _ _ ↦ tsum_nonneg fun _ ↦ by split_ifs <;> positivity
-  have hclog : 0 < Nat.clog p D.x₁ :=
-    (mem_Ioo.mp (mem_filter.mp he₀).1).1.trans (mem_Ioo.mp (mem_filter.mp he₀).1).2
-  have hp : 1 < p := by
-    by_contra h
-    rw [Nat.clog_of_left_le_one (by omega)] at hclog
-    exact lt_irrefl 0 hclog
+    exact D.collisionSum_nonneg
+  have hp : 1 < p :=
+    one_lt_of_mem_partnerExponents (mem_partnerExponents_iff.mpr (mem_filter.mp he₀).2)
   have hsum_nonneg : 0 ≤ ∑ e ∈ E, ∑ τ,
       if τ ∈ D.aPlaces \ S ∧ nextPow e τ ∈ D.aPlaces \ S then
         ((x * D.b : ℕ) : ℝ) / ((p ^ e : ℕ) : ℝ) else 0 :=
@@ -744,10 +739,8 @@ private theorem mul_delta_error_le (p : ℕ) :
     positivity
   have he₀' := mem_Ioo.mp (mem_filter.mp he₀).1
   have hclog : 1 < Nat.clog p D.x₁ := by omega
-  have hp : 1 < p := by
-    by_contra h
-    rw [Nat.clog_of_left_le_one (by omega)] at hclog
-    exact Nat.not_lt_zero 1 hclog
+  have hp : 1 < p :=
+    one_lt_of_mem_partnerExponents (mem_partnerExponents_iff.mpr (mem_filter.mp he₀).2)
   have hpX : p < D.x₁ := by
     simpa only [pow_one] using (Nat.lt_clog_iff_pow_lt hp).mp hclog
   have hE_card : E.card ≤ D.x₁ := calc
@@ -757,7 +750,7 @@ private theorem mul_delta_error_le (p : ℕ) :
   have hprod : 2 * x ^ 60 * D.x₁ * 2 ^ D.e * p ≤ x * D.b := calc
     2 * x ^ 60 * D.x₁ * 2 ^ D.e * p
         ≤ x * x ^ 60 * D.x₁ * x * D.x₁ := by
-          have hx2 : 2 ≤ x := (by decide : 2 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
+          have hx2 : 2 ≤ x := D.two_le_cutoff
           have hm : 2 ^ D.e ≤ x := D.chainLength_le_cutoff
           gcongr
     _ = x ^ 62 * D.x₁ ^ 2 := by ring
