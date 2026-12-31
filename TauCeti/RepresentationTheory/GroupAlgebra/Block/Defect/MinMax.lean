@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Sylow
-import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.Sylow.Basic
 
 /-!
 # The defect of a block as a minimum and as a maximum
@@ -29,6 +29,9 @@ nonzero, and `D ≤ C_G(x)`.
 
 ## Main results
 
+* `TauCeti.IsBlockIdempotent.exists_le_conj_of_coeff_ne_zero`: the second inclusion of the Min–Max
+  theorem. If the coefficient of `e_B` at `x` is nonzero, every `p`-subgroup of `C_G(x)` lies in a
+  conjugate of a defect group.
 * `TauCeti.IsBlockIdempotent.blockDefect_le_of_apply_ne_zero`,
   `TauCeti.IsBlockIdempotent.le_blockDefect_of_coeff_ne_zero`: the two inequalities.
 * `TauCeti.IsDefectClass.blockDefect_eq`: the defect is `ν(|C_G(x)|)` for `x` in a defect class.
@@ -48,17 +51,23 @@ open scoped Pointwise
 
 variable {G : Type*} [Group G] {p : ℕ} [Fact p.Prime]
 
-/-- A Sylow `p`-subgroup of a subgroup `H`, read in `G`, has order `p ^ ν(|H|)`. -/
-private theorem card_map_subtype_sylow [Finite G] {H : Subgroup G} (S : Sylow p H) :
-    Nat.card ((S : Subgroup H).map H.subtype) = p ^ (Nat.card H).factorization p :=
-  (Subgroup.card_map_of_injective H.subtype_injective).trans S.card_eq_multiplicity
-
 namespace IsBlockIdempotent
 
 section Artinian
 
 variable {R : Type*} [CommRing R] [IsArtinianRing R] [CharP R p] [Finite G]
   {b : Subalgebra.center R (MonoidAlgebra R G)}
+
+/-- **The Min–Max theorem, second inclusion** (Martínez, Theorem 3.3, p. 18, over an algebraically
+closed field). Let `e_B` be a block idempotent of `R[G]`, `R` an Artinian ring of characteristic
+`p`, and `D` a defect group of `e_B`. If the coefficient of `e_B` at `x` is nonzero, then every
+`p`-subgroup of `C_G(x)`, in particular every Sylow `p`-subgroup, lies in a conjugate of `D`. -/
+theorem exists_le_conj_of_coeff_ne_zero (hb : IsBlockIdempotent b) {D Q : Subgroup G}
+    (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D) (hQ : IsPGroup p Q) {x : G}
+    (hQx : Q ≤ Subgroup.centralizer {x}) (hx : (b : MonoidAlgebra R G).coeff x ≠ 0) :
+    ∃ g : G, Q ≤ MulAut.conj g • D :=
+  (hb.brauerProjection_ne_zero_iff_exists_le_conj hD hQ).1
+    (brauerProjection_ne_zero_of_le_centralizer_singleton hQx hx)
 
 /-- **Lower bound for the defect.** Let `e_B` be a block idempotent of `R[G]`, `R` an Artinian ring
 of characteristic `p`. If the coefficient of `e_B` at `x` is nonzero, the exponent of `p` in
@@ -72,7 +81,7 @@ theorem le_blockDefect_of_coeff_ne_zero (hb : IsBlockIdempotent b) {x : G}
   obtain ⟨g, hg⟩ := hb.exists_le_conj_of_coeff_ne_zero hD (S.isPGroup.map _)
     (Subgroup.map_subtype_le _) hx
   have hcard := Subgroup.card_le_of_le hg
-  rw [card_conj_smul_eq, hb.card_eq_pow_blockDefect hD, card_map_subtype_sylow] at hcard
+  rw [card_conj_smul_eq, hb.card_eq_pow_blockDefect hD, S.card_map_subtype] at hcard
   exact (Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt).1 hcard
 
 /-- **The defect as a maximum** (Martínez, Theorem 3.3, p. 18, over an algebraically closed field).
@@ -113,7 +122,7 @@ theorem blockDefect_le_of_apply_ne_zero (hb : IsBlockIdempotent b) (hφ : φ b =
   obtain ⟨S⟩ := Sylow.nonempty (p := p) (G := Subgroup.centralizer {x})
   obtain ⟨g, hg⟩ := hb.exists_le_conj_map_sylow_of_apply_ne_zero hφ hD hx S
   have hcard := Subgroup.card_le_of_le hg
-  rw [card_conj_smul_eq, hb.card_eq_pow_blockDefect hD, card_map_subtype_sylow] at hcard
+  rw [card_conj_smul_eq, hb.card_eq_pow_blockDefect hD, S.card_map_subtype] at hcard
   exact (Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt).1 hcard
 
 /-- **The defect at a defect class.** If the class of `x` is a defect class of `e_B` for its central

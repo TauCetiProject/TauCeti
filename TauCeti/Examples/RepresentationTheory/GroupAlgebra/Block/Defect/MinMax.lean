@@ -35,33 +35,6 @@ open _root_.MonoidAlgebra TauCeti.GroupAlgebraBlockExamples TauCeti.PrincipalBlo
   TauCeti.Examples.BlockDefectSymmetric
 open scoped Pointwise
 
-/-- The centralizer of the transposition `s` in `S₃` is `⟨s⟩`. -/
-theorem centralizer_s : Subgroup.centralizer {s} = Subgroup.zpowers s := by
-  refine le_antisymm (fun g hg ↦ ?_)
-    (Subgroup.zpowers_le.2 (Subgroup.mem_centralizer_singleton_iff.2 (Commute.refl s)))
-  have h : ∀ g : S₃, g * s = s * g → g = 1 ∨ g = s := by decide +kernel
-  obtain rfl | rfl := h g (Subgroup.mem_centralizer_singleton_iff.1 hg).eq
-  · exact one_mem _
-  · exact Subgroup.mem_zpowers s
-
-/-- The centralizer of the `3`-cycle `ρ` in `S₃` is `⟨ρ⟩`. -/
-theorem centralizer_ρ : Subgroup.centralizer {ρ} = Subgroup.zpowers ρ := by
-  refine le_antisymm (fun g hg ↦ ?_)
-    (Subgroup.zpowers_le.2 (Subgroup.mem_centralizer_singleton_iff.2 (Commute.refl ρ)))
-  have h : ∀ g : S₃, g * ρ = ρ * g → g = 1 ∨ g = ρ ∨ g = ρ ^ 2 := by decide +kernel
-  obtain rfl | rfl | rfl := h g (Subgroup.mem_centralizer_singleton_iff.1 hg).eq
-  · exact one_mem _
-  · exact Subgroup.mem_zpowers ρ
-  · exact Subgroup.npow_mem_zpowers ρ 2
-
-/-- `|C_{S₃}(s)| = 2`. -/
-theorem card_centralizer_s : Nat.card (Subgroup.centralizer {s}) = 2 := by
-  rw [centralizer_s, Nat.card_zpowers, orderOf_eq_prime (p := 2) (by decide) (by decide)]
-
-/-- `|C_{S₃}(ρ)| = 3`. -/
-theorem card_centralizer_ρ : Nat.card (Subgroup.centralizer {ρ}) = 3 := by
-  rw [centralizer_ρ, Nat.card_zpowers, orderOf_eq_prime (p := 3) (by decide) (by decide)]
-
 /-! ### `p = 2` -/
 
 /-- The augmentation is the central character of the block `1 + ρ + ρ²` of `𝔽₂[S₃]`. -/
@@ -80,7 +53,7 @@ theorem exists_le_conj_zpowers_s {D : Subgroup S₃}
     decide
   obtain ⟨g, hg⟩ := isBlockIdempotent_blockOneS₃.exists_le_conj_map_sylow_of_apply_ne_zero
     centerAugmentation_blockOneS₃ hD hs S
-  rw [← centralizer_s]
+  rw [← centralizer_swap_perm_fin_three]
   exact ⟨g, hg.trans (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 (Subgroup.map_subtype_le _))⟩
 
 /-- **The second inclusion at `1`.** The coefficient of the block `1 + ρ + ρ²` of `𝔽₂[S₃]` at `1` is
@@ -106,7 +79,8 @@ theorem coeff_blockOneS₃_ρ : (blockOneS₃ : MonoidAlgebra (ZMod 2) S₃).coe
 theorem factorization_card_centralizer_ρ_lt_blockDefect :
     (Nat.card (Subgroup.centralizer {ρ})).factorization 2 <
       blockDefect 2 (blockOneS₃ : MonoidAlgebra (ZMod 2) S₃) := by
-  rw [blockDefect_blockOneS₃, card_centralizer_ρ, Nat.factorization_eq_zero_of_not_dvd (by decide)]
+  rw [blockDefect_blockOneS₃, card_centralizer_finRotate_perm_fin_three,
+    Nat.factorization_eq_zero_of_not_dvd (by decide)]
   exact one_pos
 
 /-! ### `p = 3` -/
@@ -119,7 +93,7 @@ theorem apply_classSumCenter_s_eq_zero
     φ (classSumCenter (ConjClasses.mk s)) = 0 := by
   by_contra h
   have hle := isBlockIdempotent_one_zmod_three.blockDefect_le_of_apply_ne_zero (map_one φ) h
-  rw [OneMemClass.coe_one, blockDefect_one_zmod_three, card_centralizer_s,
+  rw [OneMemClass.coe_one, blockDefect_one_zmod_three, card_centralizer_swap_perm_fin_three,
     Nat.factorization_eq_zero_of_not_dvd (by decide)] at hle
   exact absurd hle (by decide)
 
@@ -136,6 +110,7 @@ theorem centerAugmentation_classSumCenter_ρ :
 theorem blockDefect_one_zmod_three_eq_factorization_card_centralizer_ρ :
     blockDefect 3 (1 : MonoidAlgebra (ZMod 3) S₃) =
       (Nat.card (Subgroup.centralizer {ρ})).factorization 3 := by
-  rw [blockDefect_one_zmod_three, card_centralizer_ρ, Nat.prime_three.factorization_self]
+  rw [blockDefect_one_zmod_three, card_centralizer_finRotate_perm_fin_three,
+    Nat.prime_three.factorization_self]
 
 end TauCeti.Examples.BlockMinMax

@@ -43,11 +43,9 @@ a defect class (`TauCeti.IsBlockIdempotent.exists_isDefectClass`).
 * `TauCeti.IsBlockIdempotent.mem_relTraceIdeal_of_apply_classSumCenter_ne_zero`: if
   `λ_B(K_C) ≠ 0` for the class `C` of `x`, then `e_B ∈ Tr_S^G(k[G]^S)` for every Sylow
   `p`-subgroup `S` of `C_G(x)`.
-* `TauCeti.IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_ne_zero`,
-  `TauCeti.IsBlockIdempotent.exists_le_conj_of_coeff_ne_zero`: the Min–Max theorem. If
-  `λ_B(K_C) ≠ 0` for the class `C` of `x`, a defect group lies in a conjugate of every Sylow
-  `p`-subgroup of `C_G(x)`; if the coefficient of `e_B` at `x` is nonzero, every `p`-subgroup of
-  `C_G(x)` lies in a conjugate of a defect group.
+* `TauCeti.IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_ne_zero`: the first inclusion of the
+  Min–Max theorem. If `λ_B(K_C) ≠ 0` for the class `C` of `x`, a defect group lies in a conjugate of
+  every Sylow `p`-subgroup of `C_G(x)`.
 * `TauCeti.IsBlockIdempotent.apply_eq_zero_of_brauerProjection_eq_zero`: `φ` vanishes at every
   central element with no coefficient on the centralizer of a defect group.
 * `TauCeti.IsDefectClass.isDefectGroup_map_sylow`: for `x` in a defect class, every Sylow
@@ -150,20 +148,6 @@ theorem IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_ne_zero [DecidableEq
   exists_le_conj_of_mem_relTraceIdeal
     (hb.mem_relTraceIdeal_of_apply_classSumCenter_ne_zero hφ hx S) hD.isPGroup
     hD.brauerProjection_ne_zero
-
-omit [Fintype G] [Field k] [CharP k p] in
-/-- **The Min–Max theorem, second inclusion** (Martínez, Theorem 3.3, p. 18, over an algebraically
-closed field). Let `e_B` be a block idempotent of `R[G]`, `R` an Artinian ring of characteristic
-`p`, and `D` a defect group of `e_B`. If the coefficient of `e_B` at `x` is nonzero, then every
-`p`-subgroup of `C_G(x)`, in particular every Sylow `p`-subgroup, lies in a conjugate of `D`. -/
-theorem IsBlockIdempotent.exists_le_conj_of_coeff_ne_zero {R : Type*} [CommRing R]
-    [IsArtinianRing R] [CharP R p] [Finite G] {b : Subalgebra.center R (MonoidAlgebra R G)}
-    (hb : IsBlockIdempotent b) {D Q : Subgroup G}
-    (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D) (hQ : IsPGroup p Q) {x : G}
-    (hQx : Q ≤ Subgroup.centralizer {x}) (hx : (b : MonoidAlgebra R G).coeff x ≠ 0) :
-    ∃ g : G, Q ≤ MulAut.conj g • D :=
-  (hb.brauerProjection_ne_zero_iff_exists_le_conj hD hQ).1
-    (brauerProjection_ne_zero_of_le_centralizer_singleton hQx hx)
 
 omit [Fintype G] in
 /-- **Central characters only see the centralizer of a defect group.** Let `e_B` be a block
