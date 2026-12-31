@@ -23,8 +23,8 @@ open ball `ball w r` lies in `{y | c < ⟪y, ν⟫}` already when `c + r * ‖ν
 (`TauCeti.ball_subset_setOf_lt_inner`). For `ν ≠ 0` and `x` in the closed half-space
 `{z | c ≤ ⟪z, ν⟫}`, the open ball of radius `ρ` about `x + (ρ / ‖ν‖) ν` lies in the open
 half-space `{z | c < ⟪z, ν⟫}` (`TauCeti.ball_add_smul_subset_setOf_lt_inner`). Inside a closed
-ball of radius `R`, a point at height `⟪·, ν⟫ ≥ a - d` lies within distance `2 * R * d` of a point
-of the ball at height at least `a`, provided the ball reaches height `a + 1`
+ball of radius `R`, for `d ≥ 0` a point at height `⟪·, ν⟫ ≥ a - d` lies within distance
+`2 * R * d` of a point of the ball at height at least `a`, provided the ball reaches height `a + 1`
 (`TauCeti.exists_mem_closedBall_le_inner`). For `ν ≠ 0`, the
 foot `x - ((⟪x, ν⟫ - c) / ‖ν‖²) ν` of the perpendicular from `x` lies on the hyperplane
 `{y | ⟪y, ν⟫ = c}`, at distance `|⟪x, ν⟫ - c| / ‖ν‖` from `x`
@@ -90,9 +90,9 @@ theorem one_sub_norm_sub_le_inner {E : Type*} [SeminormedAddCommGroup E] [InnerP
   rw [inner_sub_right, real_inner_self_eq_norm_sq, hx, norm_sub_rev] at h
   linarith
 
-/-- Inside a closed ball of radius `R`, a point `p` at height `⟪p, ν⟫ ≥ a - d` moves to height at
-least `a` by a displacement of length at most `2 * R * d`: take the convex combination with a point
-`q` of the ball at height at least `a + 1`. -/
+/-- Inside a closed ball of radius `R`, for `d ≥ 0` a point `p` at height `⟪p, ν⟫ ≥ a - d` moves to
+height at least `a` by a displacement of length at most `2 * R * d`: take the convex combination
+with a point `q` of the ball at height at least `a + 1`. -/
 theorem exists_mem_closedBall_le_inner {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] {ν w p q : E} {R a d : ℝ} (hd : 0 ≤ d)
     (hp : p ∈ Metric.closedBall w R) (hq : q ∈ Metric.closedBall w R) (hpa : a - d ≤ ⟪p, ν⟫_ℝ)

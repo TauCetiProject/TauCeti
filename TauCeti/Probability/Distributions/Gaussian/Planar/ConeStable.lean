@@ -294,7 +294,7 @@ theorem exists_eventually_hausdorffEDist_inter_closedBall_le [FiniteDimensional 
     refine ⟨min (1 / 2) (η / (4 * R)), by positivity, by linarith, ?_⟩
     have h' : 4 * R * (η / (4 * R)) = η := mul_div_cancel₀ _ (by positivity)
     nlinarith
-  obtain ⟨M, hM0, hgap⟩ := exists_two_sub_two_mul_cdf_lt_cdf_sub isCompact_Icc (half_pos hδ0)
+  obtain ⟨M, hM0, hgap⟩ := isCompact_Icc.exists_two_sub_two_mul_cdf_lt_cdf_sub (half_pos hδ0)
   -- The slope bound `κ` that makes the cone errors smaller than `δ / 2` on the vertical strip
   -- of half-width `M` and smaller than `δ` on the ball of radius `R`.
   set κ := δ / (2 * M + R + 1)
