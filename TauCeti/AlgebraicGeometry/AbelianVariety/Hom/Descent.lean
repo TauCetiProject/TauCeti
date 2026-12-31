@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.FieldMap
 import TauCeti.AlgebraicGeometry.AbelianScheme.Descent
-import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.SchemeBaseChange
+import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Fiber
 
 /-!
 # Fields of definition of homomorphisms of abelian varieties
@@ -25,10 +25,10 @@ If `L / K` is normal, it suffices that the automorphisms of `L` over `K` fix `f`
 * If `Spec L` is geometrically connected over `K`, then every homomorphism over `L` is defined over
   `K`. This is Chow's theorem, usually stated for primary extensions. Hence for arbitrary `L` every
   homomorphism over `L` is defined over the separable closure of `K` in `L`.
-* The locus of `Spec (L ⊗[K] L)` on which the two pullbacks of `f` agree is cut out by an
-  idempotent, which involves only finitely many elements of `L`. Applied over the separable closure
-  of `K` in `L`, where `f` is already defined, this shows that the transports of `f` depend only on
-  the restriction of the maps `L → M` to a finite extension of `K` in `L`.
+* The transports of `f` depend only on the restriction of the maps `L → M` to a finite extension of
+  `K` in `L`. Since `f` is defined over the separable closure of `K` in `L`, one may assume that
+  `L / K` is algebraic. Then `A_L` is the limit of the schemes `A_E` over the finite extensions `E`
+  of `K` in `L`, and the morphism `A_L ⟶ B_L ⟶ B` factors through some `A_E`.
 
 ## Main results
 
@@ -49,8 +49,7 @@ If `L / K` is normal, it suffices that the automorphisms of `L` over `K` fix `f`
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry TensorProduct
-open scoped CategoryTheory.MonObj CategoryTheory.Obj
+open CategoryTheory Limits AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -97,33 +96,6 @@ theorem exists_hom_baseChange_eq_iff_forall_homMapField_eq (f : A.baseChange L �
   obtain ⟨g, rfl⟩ := AbelianScheme.ofAbelianVarietyFunctor.map_surjective (X := A) (Y := B) g
   exact ⟨g, (homBaseChangeEquiv A B L).injective ((homBaseChangeEquiv_baseChange g).trans hg)⟩
 
-/-- The condition that `σ` and `τ` carry `f` to the same homomorphism is one equation
-`∑ σ(aᵢ) τ(bᵢ) = 1`, for an element `e = ∑ aᵢ ⊗ bᵢ` of `L ⊗[K] L` depending only on `f`. -/
-private theorem exists_forall_homMapField_eq_iff (f : A.baseChange L ⟶ B.baseChange L) :
-    ∃ e : L ⊗[K] L, ∀ (M : Type u) [Field M] [Algebra K M] (σ τ : L →ₐ[K] M),
-      homMapField σ f = homMapField τ f ↔ Algebra.TensorProduct.productMap σ τ e = 1 := by
-  -- The two pullbacks of `f` to `Spec (L ⊗[K] L)`.
-  let F (i : L →ₐ[K] L ⊗[K] L) := AbelianScheme.baseChangeHomOfComp (homBaseChangeEquiv A B _ f)
-    (Spec.map (CommRingCat.ofHom (i : L →+* L ⊗[K] L))) (Spec.map_algHom_comp_map_algebraMap i)
-    (Spec.map_algHom_comp_map_algebraMap i)
-  obtain ⟨e, -, he⟩ := AbelianScheme.exists_isIdempotentElem_forall_baseChange_eq_iff
-    (F Algebra.TensorProduct.includeLeft) (F Algebra.TensorProduct.includeRight)
-  refine ⟨e, fun M _ _ σ τ ↦ ?_⟩
-  let φ := Algebra.TensorProduct.productMap σ τ
-  have hφ (i : L →ₐ[K] L ⊗[K] L) (ρ : L →ₐ[K] M) (hi : φ.comp i = ρ) :
-      AbelianScheme.baseChangeHomOfComp (F i) (Spec.map (CommRingCat.ofHom (φ : L ⊗[K] L →+* M)))
-        (Spec.map_algHom_comp_map_algebraMap φ) (Spec.map_algHom_comp_map_algebraMap φ) =
-      homBaseChangeEquiv A B _ (homMapField ρ f) := by
-    subst hi
-    rw [homBaseChangeEquiv_homMapField]
-    refine (AbelianScheme.baseChangeHomOfComp_baseChangeHomOfComp ..).trans ?_
-    congr 1
-    exact (Spec.map_comp _ _).symm
-  rw [← (homBaseChangeEquiv A B M).apply_eq_iff_eq,
-    ← hφ _ σ (Algebra.TensorProduct.productMap_left σ τ),
-    ← hφ _ τ (Algebra.TensorProduct.productMap_right σ τ), AbelianScheme.baseChangeHomOfComp_eq_iff]
-  exact he M (CommRingCat.ofHom (φ : L ⊗[K] L →+* M))
-
 /-- **Chow's theorem.** If `Spec L` is geometrically connected over `K`, then every homomorphism
 `A_L ⟶ B_L` is defined over `K`, uniquely. -/
 theorem Hom.baseChange_bijective_of_geometricallyConnected
@@ -164,24 +136,6 @@ theorem homMapField_val_separableClosure_bijective :
       (separableClosure.separableClosure_eq_bot K L)
   exact homMapField_bijective_of_geometricallyConnected (separableClosure K L).val
 
-/-- The transports of `f` depend only on the restriction of the maps `L → M` to a finitely generated
-extension of `K` in `L`. This is improved in
-`AbelianVariety.exists_finiteDimensional_forall_homMapField_eq`. -/
-private theorem exists_fg_forall_homMapField_eq (f : A.baseChange L ⟶ B.baseChange L) :
-    ∃ E : IntermediateField K L, E.FG ∧ ∀ (M : Type u) [Field M] [Algebra K M]
-      (σ τ : L →ₐ[K] M), (∀ x ∈ E, σ x = τ x) → homMapField σ f = homMapField τ f := by
-  obtain ⟨e, he⟩ := exists_forall_homMapField_eq_iff f
-  obtain ⟨s, rfl⟩ := TensorProduct.exists_finset e
-  classical
-  refine ⟨IntermediateField.adjoin K (s.image Prod.snd : Finset L),
-    IntermediateField.fg_adjoin_finset _, fun M _ _ σ τ h ↦ (he M σ τ).mpr ?_⟩
-  have h₁ := (he L (.id K L) (.id K L)).mp rfl
-  rw [map_sum] at h₁ ⊢
-  rw [← map_one σ, ← h₁, map_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  have := h i.2 (IntermediateField.subset_adjoin K _ (by simpa using ⟨i.1, hi⟩))
-  simp [this]
-
 /-- **The transports of a homomorphism depend only on a finite extension of `K`.** For
 `f : A_L ⟶ B_L` there is a finite extension `E` of `K` in `L` such that two maps from `L` to a field
 `M` over `K` that agree on `E` carry `f` to the same homomorphism. The extension `L / K` is
@@ -189,13 +143,33 @@ arbitrary. -/
 theorem exists_finiteDimensional_forall_homMapField_eq (f : A.baseChange L ⟶ B.baseChange L) :
     ∃ E : IntermediateField K L, FiniteDimensional K E ∧ ∀ (M : Type u) [Field M] [Algebra K M]
       (σ τ : L →ₐ[K] M), (∀ x ∈ E, σ x = τ x) → homMapField σ f = homMapField τ f := by
+  let F := separableClosure K L
   obtain ⟨g, rfl⟩ := (homMapField_val_separableClosure_bijective A B L).2 f
-  obtain ⟨E, ⟨t, rfl⟩, h⟩ := exists_fg_forall_homMapField_eq g
-  have : FiniteDimensional K (IntermediateField.adjoin K (t : Set (separableClosure K L))) :=
-    IntermediateField.finiteDimensional_adjoin fun x _ ↦ Algebra.IsIntegral.isIntegral x
-  refine ⟨(IntermediateField.adjoin K t).map (separableClosure K L).val,
-    Module.Finite.equiv (IntermediateField.equivMap _ _).toLinearEquiv, fun M _ _ σ τ hστ ↦ ?_⟩
+  -- The morphism `A_F ⟶ B_F ⟶ B` factors through `A_E` for some finite extension `E` of `K` in `F`.
+  let e : (A.baseChange F).toScheme ≅ pullback (Spec.algebraMap K F ≫ 𝟙 _) A.toOver.hom :=
+    IsPullback.isoPullback (by simpa using (A.isPullback_baseChangeπ F).flip)
+  obtain ⟨E, hE, v, hv, -⟩ := exists_fiberTowerMap_comp_eq A.toOver.hom (𝟙 _) B.toOver.hom
+    (e.inv ≫ Hom.toSchemeHom g ≫ B.baseChangeπ F) (by
+      rw [Category.assoc, Category.assoc, (B.isPullback_baseChangeπ F).w,
+        Hom.toSchemeHom_comp_hom_assoc]
+      simp [e, ← pullback.condition])
+  rw [Iso.eq_inv_comp] at hv
+  refine ⟨E.map F.val, Module.Finite.equiv (IntermediateField.equivMap _ _).toLinearEquiv,
+    fun M _ _ σ τ h ↦ ?_⟩
   rw [homMapField_homMapField, homMapField_homMapField]
-  exact h M _ _ fun x hx ↦ hστ _ ⟨x, hx, rfl⟩
+  apply Hom.ext_of_comp_baseChangeπ
+  -- The projections `A_M ⟶ A_F ⟶ A_E` attached to `σ` and `τ` are equal.
+  have hA : A.baseChangeMap (σ.comp F.val) ≫ e.hom ≫ fiberTowerMap A.toOver.hom (𝟙 _) E F =
+      A.baseChangeMap (τ.comp F.val) ≫ e.hom ≫ fiberTowerMap A.toOver.hom (𝟙 _) E F := by
+    have hστ : ((σ.comp F.val : F →ₐ[K] M) : F →+* M).comp (algebraMap E F) =
+        ((τ.comp F.val : F →ₐ[K] M) : F →+* M).comp (algebraMap E F) :=
+      RingHom.ext fun x ↦ h _ ⟨x, x.property, rfl⟩
+    ext1
+    · simp only [e, Category.assoc, fiberTowerMap_fst, IsPullback.isoPullback_hom_fst_assoc,
+        baseChangeMap_hom_assoc, AlgHom.toRingHom_eq_coe, ← Spec.map_comp,
+        ← CommRingCat.ofHom_comp, hστ]
+    · simp [e]
+  rw [toSchemeHom_homMapField_baseChangeπ, toSchemeHom_homMapField_baseChangeπ, ← hv,
+    reassoc_of% hA]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

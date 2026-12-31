@@ -14,11 +14,10 @@ import TauCeti.CategoryTheory.Comma.Over
 /-!
 # Fibrewise rigidity of homomorphisms of abelian schemes
 
-The points where two homomorphisms agree on the residue fibre form a clopen set, so over an affine
-base the locus of agreement is cut out by an idempotent. Over a reduced base, the homomorphisms
-agree if they agree on one fibre in each connected component. In particular, over a connected
-reduced base restriction to any field-valued fibre is injective. The same conclusions hold over a
-base that need not be reduced when `𝒪_S ≅ π_*𝒪_A`.
+The points where two homomorphisms agree on the residue fibre form a clopen set. Over a reduced
+base, the homomorphisms agree if they agree on one fibre in each connected component. In
+particular, over a connected reduced base restriction to any field-valued fibre is injective.
+The same conclusions hold over a base that need not be reduced when `𝒪_S ≅ π_*𝒪_A`.
 -/
 
 public section
@@ -150,27 +149,5 @@ theorem injective_baseChange_map_of_field_of_isIso_app [PreconnectedSpace S]
   fun f g h ↦ eq_of_baseChange_eq_on_connectedComponents_of_isIso_app hA f g fun _ ↦
     ⟨_, by simp [PreconnectedSpace.connectedComponent_eq_univ],
       (baseChangeFunctor_map_eq_iff_fromSpecResidueField x f g).mp h⟩
-
-/-- Over an affine base `Spec R`, the locus on which two homomorphisms `f` and `g` of abelian
-schemes agree is cut out by an idempotent `e` of `R`: for a homomorphism `φ` from `R` to a field,
-the base changes of `f` and `g` along `φ` agree if and only if `φ e = 1`. -/
-theorem exists_isIdempotentElem_forall_baseChange_eq_iff {R : CommRingCat.{u}}
-    {A B : AbelianScheme (Spec R)} (f g : A ⟶ B) :
-    ∃ e : R, IsIdempotentElem e ∧ ∀ (K : Type u) [Field K] (φ : R ⟶ .of K),
-      (baseChangeFunctor (Spec.map φ)).map f = (baseChangeFunctor (Spec.map φ)).map g ↔
-        φ e = 1 := by
-  obtain ⟨e, he, h⟩ := PrimeSpectrum.exists_idempotent_basicOpen_eq_of_isClopen
-    (isClopen_setOf_baseChange_eq f g)
-  refine ⟨e, he, fun K _ φ ↦ ?_⟩
-  rw [baseChangeFunctor_map_eq_iff_fromSpecResidueField]
-  have hφ : φ e = 1 ↔ φ e ≠ 0 :=
-    ⟨fun h ↦ h ▸ one_ne_zero, (IsIdempotentElem.iff_eq_zero_or_one.mp (he.map φ.hom)).resolve_left⟩
-  -- The image of `Spec K` is the kernel of `φ`.
-  have hK : PrimeSpectrum.comap φ.hom (IsLocalRing.closedPoint K) ∈ PrimeSpectrum.basicOpen e ↔
-      φ e ≠ 0 := by
-    rw [PrimeSpectrum.mem_basicOpen, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap,
-      Ideal.eq_bot_of_prime (IsLocalRing.closedPoint K).asIdeal, Ideal.mem_bot]
-  rw [Spec.map_apply φ (IsLocalRing.closedPoint K), hφ, ← hK]
-  exact Set.ext_iff.mp h _
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

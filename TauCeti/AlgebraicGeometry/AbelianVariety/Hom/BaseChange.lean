@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.Fibers
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
@@ -38,7 +38,8 @@ A homomorphism `D ⟶ B.baseChange L` over `L` is determined by its composite wi
 
 A homomorphism `τ : L →ₐ[K] M` of extensions of `K` gives a projection `A_M ⟶ A_L`
 (`AbelianVariety.baseChangeMap`), functorially in `τ`, over the projections to `A`. It is the base
-change of `Spec M ⟶ Spec L` (`AbelianVariety.isPullback_baseChangeMap`).
+change of `Spec M ⟶ Spec L` (`AbelianVariety.isPullback_baseChangeMap`), and its properties are
+those of the comparison map `TauCeti.genericFiberMap` between scalar extensions of a scheme.
 
 This lets base-change comparisons of abelian varieties be stated as isomorphisms of abelian
 varieties, not merely as isomorphisms of their underlying schemes.
@@ -161,53 +162,56 @@ variable {L M N : Type u} [Field L] [Algebra K L] [Field M] [Algebra K M]
   [Field N] [Algebra K N]
 
 /-- The projection `A_M ⟶ A_L` attached to a homomorphism `τ : L →ₐ[K] M` of extensions of `K`, that
-is, `A ×_K Spec τ`. -/
+is, `A ×_K Spec τ`: the comparison map `TauCeti.genericFiberMap` of the scalar extensions of `A`,
+through the identifications `baseChange_toOver`. -/
 noncomputable def baseChangeMap (A : AbelianVariety K) (τ : L →ₐ[K] M) :
     (A.baseChange M).toScheme ⟶ (A.baseChange L).toScheme :=
-  (A.isPullback_baseChangeπ L).lift (A.baseChangeπ M)
-    ((A.baseChange M).toOver.hom ≫ Spec.map (CommRingCat.ofHom τ.toRingHom)) (by
-      rw [Category.assoc, (A.isPullback_baseChangeπ M).w]
-      exact congr(_ ≫ $(Spec.map_algHom_comp_map_algebraMap τ)).symm)
+  -- `Y` is given so that the first two morphisms compose without unfolding `genericFiber`.
+  eqToHom (Y := (genericFiber K M A.toOver.hom).left)
+      (congrArg Over.left (baseChange_toOver A M)) ≫
+    genericFiberMap K τ A.toOver.hom ≫ eqToHom (congrArg Over.left (baseChange_toOver A L)).symm
 
 /-- `AbelianVariety.baseChangeMap` is a morphism over `A`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeMap_baseChangeπ (A : AbelianVariety K) (τ : L →ₐ[K] M) :
-    A.baseChangeMap τ ≫ A.baseChangeπ L = A.baseChangeπ M :=
-  IsPullback.lift_fst _ _ _ _
+    A.baseChangeMap τ ≫ A.baseChangeπ L = A.baseChangeπ M := by
+  simp only [baseChangeMap, baseChangeπ, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp, genericFiberMap_genericFiberι]
+
+/-- The scheme `A_M` is the fibre product of `A_L` and `Spec M` over `Spec L`, for the projection
+`AbelianVariety.baseChangeMap` attached to `τ : L →ₐ[K] M`. -/
+theorem isPullback_baseChangeMap (A : AbelianVariety K) (τ : L →ₐ[K] M) :
+    IsPullback (A.baseChangeMap τ) (A.baseChange M).toOver.hom (A.baseChange L).toOver.hom
+      (Spec.map (CommRingCat.ofHom τ.toRingHom)) := by
+  refine (isPullback_genericFiberMap K τ A.toOver.hom).of_iso'
+    (eqToIso (congrArg Over.left (baseChange_toOver A M)))
+    (eqToIso (congrArg Over.left (baseChange_toOver A L))) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_
+    (by simp)
+  · simp only [baseChangeMap, eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_refl,
+      Category.comp_id]
+  · simpa only [Over.eqToHom_left, eqToIso.hom, Iso.refl_hom, Category.comp_id,
+      Over.pullback_obj_hom, Over.mk_hom] using Over.w (eqToHom (baseChange_toOver A M))
+  · simpa only [Over.eqToHom_left, eqToIso.hom, Iso.refl_hom, Category.comp_id,
+      Over.pullback_obj_hom, Over.mk_hom] using Over.w (eqToHom (baseChange_toOver A L))
 
 /-- `AbelianVariety.baseChangeMap` lies over `Spec τ`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeMap_hom (A : AbelianVariety K) (τ : L →ₐ[K] M) :
     A.baseChangeMap τ ≫ (A.baseChange L).toOver.hom =
       (A.baseChange M).toOver.hom ≫ Spec.map (CommRingCat.ofHom τ.toRingHom) :=
-  IsPullback.lift_snd _ _ _ _
-
-/-- The scheme `A_M` is the fibre product of `A_L` and `Spec M` over `Spec L`, for the projection
-`AbelianVariety.baseChangeMap` attached to `τ : L →ₐ[K] M`. -/
-theorem isPullback_baseChangeMap (A : AbelianVariety K) (τ : L →ₐ[K] M) :
-    IsPullback (A.baseChangeMap τ) (A.baseChange M).toOver.hom (A.baseChange L).toOver.hom
-      (Spec.map (CommRingCat.ofHom τ.toRingHom)) :=
-  .of_right (by
-    rw [baseChangeMap_baseChangeπ, AlgHom.toRingHom_eq_coe, Spec.map_algHom_comp_map_algebraMap]
-    exact A.isPullback_baseChangeπ M)
-    (A.baseChangeMap_hom τ) (A.isPullback_baseChangeπ L)
+  (A.isPullback_baseChangeMap τ).w
 
 /-- The identity of `L` gives the identity of `A_L`. -/
 @[simp]
 theorem baseChangeMap_id (A : AbelianVariety K) : A.baseChangeMap (AlgHom.id K L) = 𝟙 _ := by
-  apply (A.isPullback_baseChangeπ L).hom_ext
-  · simp
-  · rw [baseChangeMap_hom, Category.id_comp]
-    exact (congr(_ ≫ $(Spec.map_id _))).trans (Category.comp_id _)
+  simp only [baseChangeMap, genericFiberMap_id, Category.id_comp, eqToHom_trans, eqToHom_refl]
 
 /-- The projections are compatible with composition of maps of fields. -/
 @[reassoc (attr := simp)]
 theorem baseChangeMap_comp (A : AbelianVariety K) (τ : L →ₐ[K] M) (σ : M →ₐ[K] N) :
     A.baseChangeMap σ ≫ A.baseChangeMap τ = A.baseChangeMap (σ.comp τ) := by
-  apply (A.isPullback_baseChangeπ L).hom_ext
-  · simp
-  · simp only [Category.assoc, baseChangeMap_hom, baseChangeMap_hom_assoc, ← Spec.map_comp,
-      ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+  simp only [baseChangeMap, genericFiberMap_comp, Category.assoc, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp]
 
 end FieldMap
 
