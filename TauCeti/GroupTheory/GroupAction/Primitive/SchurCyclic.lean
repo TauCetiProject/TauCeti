@@ -93,59 +93,6 @@ theorem natCast_card_filter_nsmul_eq_smul (hc : ∀ x : ZMod n, c • x = x + 1)
   simpa only [hpow, coeff_sum, coeff_single, Finsupp.sum_single_one_apply] using
     coeff_pow_smul hc hinv p h hh z
 
-/-- The combinatorial core of Schur's theorem. Let `K` be the kernel of multiplication by a prime
-`p` on `ℤ/n`, let `X` be a set such that `X \ K` is a nonempty union of cosets of `K`, and let `m ∈
-K`. If the number of `u ∈ X` with `u - g ∉ X` is the same for all `g ∈ X` and for `g = m`, then `u -
-g ∈ X` for all `u ≠ g` in `X`. -/
-private theorem sub_mem_of_mem_of_ne {p : ℕ} [hp : Fact p.Prime] {X : Finset (ZMod n)}
-    (hcoset : ∀ z ∈ X, p • z ≠ 0 → ∀ q, p • q = 0 → z + q ∈ X) {m : ZMod n}
-    (hD : ∀ g ∈ X, #{u ∈ X | u - g ∉ X} = #{u ∈ X | u - m ∉ X}) (hm : p • m = 0) {z : ZMod n}
-    (hz : z ∈ X) (hpz : p • z ≠ 0) {u g : ZMod n} (hu : u ∈ X) (hg : g ∈ X) (hug : u ≠ g) :
-    u - g ∈ X := by
-  by_contra hug'
-  have hpos : #{u ∈ X | u - m ∉ X} ≠ 0 := hD g hg ▸ card_ne_zero_of_mem (mem_filter.2 ⟨hu, hug'⟩)
-  have hzero : #{u ∈ X | u - 0 ∉ X} = 0 := by simp
-  have h₀ : 0 ∉ X := fun h ↦ hpos (hD 0 h ▸ hzero)
-  rcases eq_zero_or_neZero n with rfl | _
-  · exact hpos ((smul_eq_zero_iff_right hp.out.ne_zero).mp hm ▸ hzero)
-  -- if `u ∈ X` and `u - g ∉ X` for some `g ∈ K`, then `u ∈ K`
-  have hker {u g : ZMod n} (hu : u ∈ X) (hgp : p • g = 0) (hug : u - g ∉ X) : p • u = 0 := by
-    by_contra hpu
-    exact hug (sub_eq_add_neg u g ▸ hcoset u hu hpu _ (by rw [smul_neg, hgp, neg_zero]))
-  let W : Finset (ZMod n) := {w | p • w = 0 ∧ w ∉ X}
-  have hWmem {w : ZMod n} : w ∈ W ↔ p • w = 0 ∧ w ∉ X := by simp [W]
-  -- translation by `z` embeds `K \ X` into the points `u ∈ X` with `u - z ∉ X`
-  have hWz : #W ≤ #{u ∈ X | u - z ∉ X} :=
-    card_le_card_of_injOn (z + ·) (fun w hw ↦ by
-      have hw := hWmem.1 hw
-      simpa [hw.2] using hcoset z hz hpz w hw.1) (add_right_injective z).injOn
-  rw [hD z hz] at hWz
-  -- hence `w + g ∈ X` for `w ∈ K \ X` and these `g ∈ K`, since `u ↦ u - g` is onto `K \ X`
-  have hadd {g w : ZMod n} (hg : #W ≤ #{u ∈ X | u - g ∉ X}) (hgp : p • g = 0) (hw : w ∈ W) :
-      w + g ∈ X := by
-    have hmaps : Set.MapsTo (· - g) ({u ∈ X | u - g ∉ X} : Finset _) (W : Set (ZMod n)) :=
-      fun u hu ↦ by
-        have hu := mem_filter.1 hu
-        exact hWmem.2 ⟨by rw [smul_sub, hker hu.1 hgp hu.2, hgp, sub_zero], hu.2⟩
-    obtain ⟨u, hu, rfl⟩ := surjOn_of_injOn_of_card_le (· - g) hmaps sub_left_injective.injOn hg hw
-    simpa using (mem_filter.1 hu).1
-  have hmX : m ∈ X := by simpa using hadd hWz hm (hWmem.2 ⟨smul_zero p, h₀⟩)
-  -- so `K \ X` is closed under subtraction, and it is `{0}`
-  have hW₀ {w : ZMod n} (hw : w ∈ W) : w = 0 := by
-    refine IsAddCyclic.eq_zero_of_sub_mem_of_prime_nsmul_eq_zero (W := W) (m := m)
-      (fun x hx ↦ (hWmem.1 hx).1) (fun a ha b hb ↦ ?_)
-      hm (fun h ↦ (hWmem.1 h).2 hmX) hw
-    have hab : p • (a - b) = 0 := by rw [smul_sub, (hWmem.1 ha).1, (hWmem.1 hb).1, sub_zero]
-    exact hWmem.2 ⟨hab, fun h ↦ (hWmem.1 ha).2 (by simpa using hadd (hD _ h ▸ hWz) hab hb)⟩
-  -- therefore `m` is the only `u ∈ X` with `u - m ∉ X`, so `g` is the only `u ∈ X` with `u - g ∉ X`
-  have hone : #{u ∈ X | u - g ∉ X} ≤ 1 := by
-    rw [hD g hg, ← card_singleton m]
-    refine card_le_card fun u hu ↦ mem_singleton.2 (sub_eq_zero.1 (hW₀ (hWmem.2 ?_)))
-    have hu := mem_filter.1 hu
-    exact ⟨by rw [smul_sub, hker hu.1 hm hu.2, hm, sub_zero], hu.2⟩
-  exact hug (card_le_one.1 hone u (mem_filter.2 ⟨hu, hug'⟩) g
-    (mem_filter.2 ⟨hg, by rwa [sub_self]⟩))
-
 /-- **Schur's theorem** for an action on `ℤ/n`, `n ≠ 0`: if a group acts primitively, some element
 acts as the translation `x ↦ x + 1`, and `n` is not prime, then the action is doubly transitive.
 For `n = 1` the conclusion is vacuous. -/
@@ -191,7 +138,8 @@ theorem isMultiplyPretransitive_two_of_not_prime [NeZero n] [IsPreprimitive G (Z
     exact card_filter_sub_smul_notMem hc hX h.property m
   have hnt : (X : Set (ZMod n)).Nontrivial := ⟨m, hmX, z, hz, fun h ↦ hpz (h ▸ hpm)⟩
   have hcl := AddSubgroup.coe_closure_eq_insert_zero hnt
-    (fun a ha b hb hab ↦ sub_mem_of_mem_of_ne hcoset hD hpm hz hpz ha hb hab)
+    (fun a ha b hb hab ↦
+      IsAddCyclic.sub_mem_of_ne_of_card_filter_sub_notMem_eq hcoset hD hpm hz hpz ha hb hab)
   rw [closure_eq_top hc (T := X) hX hmX hm₀, AddSubgroup.coe_top] at hcl
   refine isMultiplyPretransitive_two_of_forall hc (m := m) fun x hx ↦ ?_
   have hxX : x ∈ X := (Set.mem_insert_iff.mp (hcl ▸ Set.mem_univ x)).resolve_left hx
