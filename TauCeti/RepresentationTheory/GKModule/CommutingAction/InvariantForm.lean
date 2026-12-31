@@ -143,7 +143,7 @@ theorem apply_representation (h : A.IsInvariantSesqForm P)
 theorem exists_apply_centralAction (h : A.IsInvariantSesqForm P) (z : Z) :
     ∃ z' : Z, ∀ v w, P (centralAction ℂ 𝔤 V z' v) w = P v (centralAction ℂ 𝔤 V z w) := by
   refine ⟨⟨_, mapSemilinear_mem_center _ (isLieConjugation_tmulConj 𝔤₀).map_lie
-    (tmulConj_involutive 𝔤₀).surjective
+    (by rw [(tmulConj_involutive 𝔤₀).surjective.range_eq, Submodule.span_univ])
     (_root_.UniversalEnvelopingAlgebra.antipode_mem_center ℂ z.property)⟩, fun v w ↦ ?_⟩
   rw [centralAction_apply, centralAction_apply, h.apply_representation,
     _root_.UniversalEnvelopingAlgebra.antipode_antipode]
@@ -198,7 +198,7 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
   · obtain ⟨hv, hv'⟩ := GKSubmodule.mem_inf.1 hv
     exact Submodule.disjoint_def.1
       (IsPosDef.disjoint_orthogonalBilin P U.toLieSubmodule.toSubmodule) v hv hv'
-  obtain ⟨J, hJ, I, hI, hvI⟩ := A.exists_isCompact_mem_killedInvariants (hZ v)
+  obtain ⟨J, hJ, I, hI, hvI⟩ := A.exists_isCompact_mem_killedInvariants (fun a ↦ hZ (M.ρ a v))
   -- `F` consists of the values at `v` of the `K`-maps from the span `C` of the orbit of `v`.
   let C := cyclicSubrepresentation M.ρ v
   let v₀ : C.toSubmodule := ⟨v, mem_cyclicSubrepresentation_self v⟩

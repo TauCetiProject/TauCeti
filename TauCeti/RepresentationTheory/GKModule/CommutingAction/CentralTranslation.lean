@@ -101,36 +101,38 @@ theorem mem_killedInvariants {J : Subgroup G} {I : Ideal Z} {v : V} :
   exact ⟨fun h ↦ ⟨by simpa using (h 1).1, fun z hz a ↦ (h a).2 z hz⟩,
     fun h a ↦ ⟨(A.invariants J).apply_mem a h.1, fun z hz ↦ h.2 z hz a⟩⟩
 
-end Level
-
-variable [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V}
-  {G H : Type*} [Group G] [Monoid H] {A : CommutingAction M G} {C : CommutingAction M H}
-
-/-- Let `v` be fixed by the subgroup `J` of `G` and killed by an ideal of finite codimension in
-`Z(U(𝔤))`. Such an ideal can be chosen to kill the `K`-orbit of `v` as well. -/
+/-- Let `v` be fixed by the subgroup `J` of `G`, and let each vector of its `K`-orbit be killed by
+an ideal of finite codimension in `Z(U(𝔤))`. Then one such ideal kills the whole orbit. When `K` is
+a group, it is enough that `v` is killed by such an ideal, by
+`TauCeti.GKModule.isCenterFinite_apply`. -/
 theorem exists_mem_killedInvariants {J : Subgroup G} {v : V} (hJ : v ∈ A.invariants J)
-    (hv : IsCenterFinite k 𝔤 v) :
+    (hv : ∀ a, IsCenterFinite k 𝔤 (M.ρ a v)) :
     ∃ I : Ideal Z, Module.Finite k (Z ⧸ I) ∧ v ∈ A.killedInvariants J I := by
   obtain ⟨s, hs⟩ := Module.Finite.iff_fg.1 ((M.ρ.isGFinite_iff v).1 (M.isGFinite v))
   have hle : Submodule.span k (Set.range fun a ↦ M.ρ a v) ≤
       (centerFiniteSubmodule k 𝔤 V).toSubmodule :=
-    Submodule.span_le.2 <| Set.range_subset_iff.2 fun a ↦
-      mem_centerFiniteSubmodule.2 (M.isCenterFinite_apply hv a)
+    Submodule.span_le.2 <| Set.range_subset_iff.2 fun a ↦ mem_centerFiniteSubmodule.2 (hv a)
   obtain ⟨I, hI, hIv⟩ := exists_ideal_forall_mem_span_centralAction_eq_zero s.finite_toSet
     fun w hw ↦ mem_centerFiniteSubmodule.1 (hle (hs ▸ Submodule.subset_span hw))
   rw [hs] at hIv
   exact ⟨I, hI, mem_killedInvariants.2
     ⟨hJ, fun z hz a ↦ hIv z hz _ (Submodule.subset_span ⟨a, rfl⟩)⟩⟩
 
-/-- For a smooth action of a locally profinite group `G`, every vector finite under `Z(U(𝔤))` is
-fixed by a compact open subgroup and killed, together with its `K`-orbit, by an ideal of finite
-codimension. -/
+/-- For a smooth action of a locally profinite group `G`, every vector whose `K`-orbit consists of
+vectors finite under `Z(U(𝔤))` is fixed by a compact open subgroup and killed, together with its
+`K`-orbit, by an ideal of finite codimension. -/
 theorem exists_isCompact_mem_killedInvariants [TopologicalSpace G] [NonarchimedeanGroup G]
-    [WeaklyLocallyCompactSpace G] [A.ρ.IsSmooth] {v : V} (hv : IsCenterFinite k 𝔤 v) :
+    [WeaklyLocallyCompactSpace G] [A.ρ.IsSmooth] {v : V}
+    (hv : ∀ a, IsCenterFinite k 𝔤 (M.ρ a v)) :
     ∃ J : OpenSubgroup G, IsCompact (J : Set G) ∧ ∃ I : Ideal Z, Module.Finite k (Z ⧸ I) ∧
       v ∈ A.killedInvariants J.toSubgroup I :=
   have ⟨J, hJ, hJv⟩ := isSmooth_iff_exists_isCompact_openSubgroup.1 ‹A.ρ.IsSmooth› v
   ⟨J, hJ, exists_mem_killedInvariants (A.mem_invariants.2 fun g ↦ hJv g.property) hv⟩
+
+end Level
+
+variable [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V}
+  {G H : Type*} [Group G] [Monoid H] {A : CommutingAction M G} {C : CommutingAction M H}
 
 /-- **A finite-dimensional hull.** Let `u` be a vector that is finite under `Z(U(𝔤))` and whose
 translates under the subgroup `J` of `G` span a finite-dimensional space. Then `u` lies in a
@@ -176,7 +178,7 @@ theorem exists_finiteDimensional_hull {J : Subgroup G} {u : V}
     fun z ↦ hXle (X' := X.comap (centralAction k 𝔤 V z)) fun z' b y hy ↦ ?_,
     fun U hU huU ↦ hXle (X' := U.toLieSubmodule.toSubmodule) fun z b y hy ↦ ?_⟩
   · simpa using hXmem (z := 1) (a := 1) (mem_cyclicSubrepresentation_self (ρ := _) u)
-  · obtain ⟨e, he⟩ := M.exists_algEquiv_map_centralAction a
+  · obtain ⟨e, -, he⟩ := M.exists_algEquiv_map_centralAction a
     rw [Submodule.mem_comap, he, ← mul_apply_eq_comp (M.ρ a), ← map_mul]
     exact hXmem hy
   · rw [Submodule.mem_comap, A.map_centralAction, A.map_ρ]
@@ -200,7 +202,7 @@ theorem isGFinite_of_isCenterFinite {J : Subgroup G} (hc : ∀ h g, Commute (C.�
       (∀ w ∈ P, w ∈ A.invariants J ∧ ∀ z ∈ I, centralAction k 𝔤 V z w = 0) →
         HasFiniteMultiplicities P.toRepresentation)
     {v : V} (hJ : v ∈ A.invariants J) (hv : IsCenterFinite k 𝔤 v) : C.ρ.IsGFinite v := by
-  obtain ⟨I, hI, hvI⟩ := exists_mem_killedInvariants hJ hv
+  obtain ⟨I, hI, hvI⟩ := exists_mem_killedInvariants hJ (M.isCenterFinite_apply hv)
   refine (hfin I hI (A.killedInvariants J I) fun w hw ↦ ?_).isGFinite_of_commute
     (fun a h ↦ LinearMap.ext fun w ↦ (C.map_ρ h a w).symm) (M.isGFinite v) fun h ↦
       mem_killedInvariants.2 ⟨A.mem_invariants.2 fun g ↦ ?_, fun z hz a ↦ ?_⟩

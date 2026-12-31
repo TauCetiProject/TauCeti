@@ -57,8 +57,8 @@ invariant Hermitian form.
   `mapSemilinear`.
 * `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_toLinearMap`: on homomorphisms of Lie algebras
   it is `map`.
-* `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_mem_center`: if the map of Lie algebras is
-  surjective, the centre is mapped into the centre.
+* `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_mem_center`: if the range of the map of Lie
+  algebras spans the target, the centre is mapped into the centre.
 -/
 
 public section
@@ -404,21 +404,23 @@ theorem mapSemilinear_comp {T : Type*} [CommRing T] {σ : S →+* T} {ω : R →
       RingHomCompTriple.comp_apply (σ₁₂ := τ) (σ₂₃ := σ)]
   · rw [RingHom.comp_apply, mapSemilinear_ι, mapSemilinear_ι, LinearMap.comp_apply]
 
-/-- A surjective semilinear map of Lie algebras maps the centre of the enveloping algebra into the
-centre. -/
-theorem mapSemilinear_mem_center (hs : Function.Surjective f)
+/-- A semilinear map of Lie algebras whose range spans the target maps the centre of the enveloping
+algebra into the centre. -/
+theorem mapSemilinear_mem_center (hs : Submodule.span S (Set.range f) = ⊤)
     {z : _root_.UniversalEnvelopingAlgebra R L}
     (hz : z ∈ Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L)) :
     mapSemilinear f hf z ∈ Subalgebra.center S (_root_.UniversalEnvelopingAlgebra S M') := by
-  rw [Subalgebra.mem_center_iff] at hz ⊢
-  intro b
-  induction b using induction_ι S M' with
-  | algebraMap s => exact Algebra.commutes s _
-  | ι y =>
-    obtain ⟨x, rfl⟩ := hs y
-    rw [← mapSemilinear_ι f hf, ← map_mul, hz, map_mul]
-  | add a b ha hb => rw [add_mul, ha, hb, mul_add]
-  | mul a b ha hb => rw [mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
+  rw [mem_center_iff_forall_lie_ι]
+  intro y
+  induction hs.symm ▸ Submodule.mem_top (x := y) using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨x, rfl⟩ := h
+    rw [← mapSemilinear_ι f hf, ← commute_iff_lie_eq]
+    have h : Commute z (ι R x) := (Subalgebra.mem_center_iff.1 hz (ι R x)).symm
+    exact h.map (mapSemilinear f hf)
+  | zero => rw [map_zero, lie_zero]
+  | add _ _ _ _ h h' => rw [map_add, lie_add, h, h', add_zero]
+  | smul s _ _ h => rw [map_smul, lie_smul, h, smul_zero]
 
 end Semilinear
 

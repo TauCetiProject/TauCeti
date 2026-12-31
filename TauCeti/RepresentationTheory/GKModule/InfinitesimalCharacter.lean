@@ -95,15 +95,16 @@ theorem exists_algEquiv_map_centralAction {K : Type*} [Group K] {Ad : Representa
     [IsLieAction Ad] (M : GKModule Ad V) (a : K) :
     ∃ e : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) ≃ₐ[k]
         Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤),
-      ∀ z v, M.ρ a (centralAction k 𝔤 V z v) = centralAction k 𝔤 V (e z) (M.ρ a v) := by
+      (∀ z, (e z : UniversalEnvelopingAlgebra k 𝔤) = map k (Ad.toLieHom a) z) ∧
+        ∀ z v, M.ρ a (centralAction k 𝔤 V z v) = centralAction k 𝔤 V (e z) (M.ρ a v) := by
   let e : 𝔤 ≃ₗ⁅k⁆ 𝔤 := LieEquiv.ofBijective (Ad.toLieHom a) <| by
     simpa only [funext (Ad.toLieHom_apply a)] using Ad.apply_bijective a
-  refine ⟨Subalgebra.centerCongr (mapEquiv k e), fun z v ↦ ?_⟩
   have he : e.toLieHom = Ad.toLieHom a := rfl
-  have hz : (Subalgebra.centerCongr (mapEquiv k e) z : UniversalEnvelopingAlgebra k 𝔤) =
+  have hz (z) : (Subalgebra.centerCongr (mapEquiv k e) z : UniversalEnvelopingAlgebra k 𝔤) =
       map k (Ad.toLieHom a) z := by
     rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
     exact Subalgebra.centerCongr_apply_coe _ z
+  refine ⟨Subalgebra.centerCongr (mapEquiv k e), hz, fun z v ↦ ?_⟩
   rw [centralAction_apply, centralAction_apply, map_representation, hz]
 
 /-- **The action of a group `K` preserves finiteness under the centre.** The ideal of `Z(U(𝔤))`
@@ -112,7 +113,7 @@ the centre. -/
 theorem isCenterFinite_apply {K : Type*} [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad]
     (M : GKModule Ad V) {v : V} (hv : IsCenterFinite k 𝔤 v) (a : K) :
     IsCenterFinite k 𝔤 (M.ρ a v) :=
-  have ⟨e, he⟩ := M.exists_algEquiv_map_centralAction a
+  have ⟨e, _, he⟩ := M.exists_algEquiv_map_centralAction a
   hv.map_of_intertwining (M.ρ a) e.surjective fun z ↦ he z v
 
 /-- When the centre of `U(𝔤)` commutes with `K` on `M`, composing an intertwining map `j` into `M`

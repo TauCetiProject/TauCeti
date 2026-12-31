@@ -48,12 +48,15 @@ level. No assumption that the field is algebraically closed is used.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.finiteDimensional_quotient_ker_centralAction`: the
   annihilator in `Z` of an irreducible admissible action has finite codimension, when `K` commutes
   with `Z` and `G` is nonarchimedean and locally compact.
+* `TauCeti.GKModule.CommutingAction.HasFiniteFixedTypes.multiplicity_lt_top_of_mem_killedInvariants`:
+  an irreducible action has finite multiplicity in an action with finite fixed types, if it has a
+  nonzero vector of compact open level whose `K`-orbit is killed by an ideal of finite codimension.
 * `TauCeti.GKModule.CommutingAction.HasFiniteFixedTypes.multiplicity_lt_top`: an irreducible
   admissible action has finite multiplicity in an action with finite fixed types, under the same
   assumptions on `K` and `G`.
 * `TauCeti.GKModule.CommutingAction.HasFiniteFixedTypes.multiplicity_lt_top_of_forall_isCenterFinite`:
   the same for a smooth ambient action all of whose vectors are finite under `Z`, with `G` as before
-  but without admissibility of the irreducible action or a condition on `K` and `Z`.
+  but without admissibility of the irreducible action or commutation of `K` with `Z`.
 * `TauCeti.GKModule.CommutingAction.IsAdmissible.multiplicity_lt_top`: an irreducible action has
   finite multiplicity in an admissible one, when `G` is nonarchimedean and locally compact.
 
@@ -392,6 +395,25 @@ theorem IsIrreducible.finiteDimensional_quotient_ker_centralAction [Nonarchimede
   exact finiteDimensional_quotient_ker_centralAction_of_finiteDimensional_range hZ U.subtype
     fun z hz ↦ hB.centralAction_eq_zero (hZ · z) (Subtype.coe_ne_coe.2 hu) (by simpa using hz u)
 
+/-- **Finite multiplicity from one vector.** Let `A` have finite fixed types. An irreducible action
+`B` has finite multiplicity in `A` as soon as it has a nonzero vector that is fixed by a compact
+open subgroup and whose `K`-orbit is killed by an ideal of finite codimension in the centre of the
+enveloping algebra. -/
+theorem HasFiniteFixedTypes.multiplicity_lt_top_of_mem_killedInvariants
+    (hA : A.HasFiniteFixedTypes) (hB : B.IsIrreducible) (J : OpenSubgroup G)
+    (hJ : IsCompact (J : Set G)) (I : Ideal Z) [FiniteDimensional k (Z ⧸ I)] {w : W} (hw : w ≠ 0)
+    (hwI : w ∈ B.killedInvariants J.toSubgroup I) : A.multiplicity B < ⊤ := by
+  let C := cyclicSubrepresentation N.ρ w
+  have : FiniteDimensional k C.toSubmodule := by
+    rw [toSubmodule_cyclicSubrepresentation]
+    exact (N.ρ.isGFinite_iff w).1 (N.isGFinite w)
+  have := hA.finiteDimensional_of_finiteDimensional C.toRepresentation J hJ I
+  refine multiplicity_lt_top_iff.2 <| hB.finiteDimensional_jointHom
+    (subtype_cyclicSubrepresentation_mem_fixedTypeHom hwI)
+    ((Subrepresentation.subtype_eq_zero_iff C).not.2 fun h ↦ hw ?_)
+  have hwC : w ∈ C := mem_cyclicSubrepresentation_self w
+  exact Subrepresentation.mem_bot.1 (h ▸ hwC)
+
 /-- **Finite multiplicity from fixed-type finiteness.** Let `G` be nonarchimedean and locally
 compact, and let `A` have finite fixed types. An irreducible smooth action on which the centre of
 the enveloping algebra acts through a finite-dimensional quotient has finite multiplicity in `A`. -/
@@ -401,12 +423,11 @@ theorem HasFiniteFixedTypes.multiplicity_lt_top_of_finiteDimensional_quotient_ke
     [FiniteDimensional k (Z ⧸ RingHom.ker (centralAction k 𝔤 W : Z →+* Module.End k W))] :
     A.multiplicity B < ⊤ := by
   have := hB.nontrivial
-  obtain ⟨J, hJ, U, hU, hU0, hj⟩ := B.exists_isIrreducible_subtype_mem_fixedTypeHom
-  have := hA.finiteDimensional U.toRepresentation J hJ
-    (RingHom.ker (centralAction k 𝔤 W : Z →+* Module.End k W))
-  refine multiplicity_lt_top_iff.2 <| hB.finiteDimensional_jointHom (J := J.toSubgroup)
-    (I := RingHom.ker (centralAction k 𝔤 W : Z →+* Module.End k W)) (mem_fixedTypeHom.2 fun u ↦
-      ⟨(mem_fixedTypeHom.1 hj u).1, fun z hz ↦ ?_⟩) hU0
+  obtain ⟨w, hw⟩ := exists_ne (0 : W)
+  obtain ⟨J, hJ, hJw⟩ := isSmooth_iff_exists_isCompact_openSubgroup.1 ‹B.ρ.IsSmooth› w
+  refine hA.multiplicity_lt_top_of_mem_killedInvariants hB J hJ
+    (RingHom.ker (centralAction k 𝔤 W : Z →+* Module.End k W)) hw
+    (mem_killedInvariants.2 ⟨B.mem_invariants.2 fun g ↦ hJw g.property, fun z hz a ↦ ?_⟩)
   have hz0 : centralAction k 𝔤 W z = 0 := by
     simpa only [RingHom.mem_ker, AlgHom.coe_toRingHom] using hz
   rw [hz0, LinearMap.zero_apply]
@@ -438,36 +459,24 @@ theorem IsAdmissible.multiplicity_lt_top [NonarchimedeanGroup G] [WeaklyLocallyC
   exact multiplicity_lt_top_iff.2 <|
     hB.finiteDimensional_jointHom hj hU0
 
-end Group
-
 /-- **An irreducible action has finite multiplicity in an action with finite fixed types all of
 whose vectors are finite under the centre** of the enveloping algebra, when that action is smooth
-and `G` is nonarchimedean and locally compact. Neither admissibility of the irreducible action nor a
-condition on `K` and the centre is needed. -/
-theorem HasFiniteFixedTypes.multiplicity_lt_top_of_forall_isCenterFinite {K G : Type*} [Group K]
-    {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V} {N : GKModule Ad W} [Group G]
-    [TopologicalSpace G] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
-    {A : CommutingAction M G} {B : CommutingAction N G} [A.ρ.IsSmooth]
-    (hA : A.HasFiniteFixedTypes) (hZ : ∀ v : V, IsCenterFinite k 𝔤 v) (hB : B.IsIrreducible) :
-    A.multiplicity B < ⊤ := by
+and `G` is nonarchimedean and locally compact. Neither admissibility of the irreducible action nor
+commutation of `K` with the centre is needed. -/
+theorem HasFiniteFixedTypes.multiplicity_lt_top_of_forall_isCenterFinite [NonarchimedeanGroup G]
+    [WeaklyLocallyCompactSpace G] [A.ρ.IsSmooth] (hA : A.HasFiniteFixedTypes)
+    (hZ : ∀ v : V, IsCenterFinite k 𝔤 v) (hB : B.IsIrreducible) : A.multiplicity B < ⊤ := by
   by_cases h0 : A.multiplicity B = 0
   · simp [h0]
   obtain ⟨q, hq, hi⟩ := hB.multiplicity_ne_zero_iff.1 h0
   have : B.ρ.IsSmooth := (isSubquotientOf_of_injective q hq hi).isSmooth
   have := hB.nontrivial
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
-  have hwZ : IsCenterFinite k 𝔤 w :=
+  have hwZ (a : K) : IsCenterFinite k 𝔤 (N.ρ a w) :=
     .of_injective (f := q.toLieModuleHom) (hZ _) (by rwa [Hom.coe_toLieModuleHom])
   obtain ⟨J, hJ, I, hI, hwI⟩ := B.exists_isCompact_mem_killedInvariants hwZ
-  let C := cyclicSubrepresentation N.ρ w
-  have : FiniteDimensional k C.toSubmodule := by
-    rw [toSubmodule_cyclicSubrepresentation]
-    exact (N.ρ.isGFinite_iff w).1 (N.isGFinite w)
-  have := hA.finiteDimensional_of_finiteDimensional C.toRepresentation J hJ I
-  refine multiplicity_lt_top_iff.2 <| hB.finiteDimensional_jointHom
-    (subtype_cyclicSubrepresentation_mem_fixedTypeHom hwI)
-    ((Subrepresentation.subtype_eq_zero_iff C).not.2 fun h ↦ hw ?_)
-  have hwC : w ∈ C := mem_cyclicSubrepresentation_self w
-  exact Subrepresentation.mem_bot.1 (h ▸ hwC)
+  exact hA.multiplicity_lt_top_of_mem_killedInvariants hB J hJ I hw hwI
+
+end Group
 
 end TauCeti.GKModule.CommutingAction
