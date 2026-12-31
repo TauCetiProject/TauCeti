@@ -27,7 +27,7 @@ subset swept out by the homotopy
 The homology form of this statement, for a Serre fibration and a deformation of `S` relative to
 `A`, is `TauCeti.TopCat.isZero_singularHomology_preimage_of_homotopyRel`. The form on elements
 proved here is the one used to compare filtered complexes with
-`TauCeti.exists_differential_sub_mem_and_add_sub_mem_of_le`.
+`TauCeti.IsRelativeQuasiIso.of_le_of_forall_exists`.
 
 ## Main results
 

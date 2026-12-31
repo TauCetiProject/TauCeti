@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.GradedObject
 public import TauCeti.CategoryTheory.GradedObject.Bilinear
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DegreeThree
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Graded objects with a cocycle-twisted associator
@@ -148,6 +149,35 @@ lemma ω_add_neg_add_mul {R : Type*} [CommMonoid R] (c : TwistingCocycle I R) (i
   apply Additive.ofMul.injective
   simp only [ofMul_mul, ofMul_inv]
   abel
+
+/-- **A cyclic identity for normalized `3`-cocycles on a group.** For `k = -(i + j)`, the product of
+`ω(-x, x, y) ω(-x, -z, z)` over the three cyclic permutations `(x, y, z)` of `(i, j, k)` is `1`. -/
+lemma ω_cyclic_mul_eq_one {R : Type*} [CommMonoid R] (c : TwistingCocycle I R) (i j : I) :
+    c.ω (-i) i j * c.ω (-i) (i + j) (-(i + j)) *
+      (c.ω (-j) j (-(i + j)) * c.ω (-j) (-i) i) *
+        (c.ω (i + j) (-(i + j)) i * c.ω (i + j) (-j) j) = 1 := by
+  have h₁ := c.cocycle (-i) i j (-j + -i)
+  have h₂ := c.cocycle (-j) j (-j + -i) i
+  have h₃ := c.cocycle (i + j) (-j + -i) i j
+  have h₄ := c.cocycle i j (-j + -i) (i + j)
+  have h₅ := c.cocycle j (-j + -i) i j
+  have h₆ := c.cocycle i (-i) i j
+  have h₇ := c.ω_mul_ω_neg_eq_one i
+  have h₈ := c.ω_mul_ω_neg_eq_one j
+  simp only [add_assoc, neg_add_rev, add_neg_cancel, neg_add_cancel, add_neg_cancel_left,
+    neg_add_cancel_left, add_zero, c.ω_zero_left, c.ω_zero_right, c.ω_zero, one_mul, mul_one]
+    at h₁ h₂ h₃ h₄ h₅ h₆ ⊢
+  replace h₁ := congrArg Additive.ofMul h₁
+  replace h₂ := congrArg Additive.ofMul h₂
+  replace h₃ := congrArg Additive.ofMul h₃
+  replace h₄ := congrArg Additive.ofMul h₄
+  replace h₅ := congrArg Additive.ofMul h₅
+  replace h₆ := congrArg Additive.ofMul h₆
+  replace h₇ := congrArg Additive.ofMul h₇
+  replace h₈ := congrArg Additive.ofMul h₈
+  apply Additive.ofMul.injective
+  simp only [ofMul_mul, ofMul_one] at h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ ⊢
+  linear_combination (norm := abel) -h₁ - h₂ - h₃ + h₄ + h₅ + h₆ + h₇ + h₈
 
 end TwistingCocycle
 

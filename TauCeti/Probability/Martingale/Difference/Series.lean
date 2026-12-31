@@ -40,6 +40,8 @@ theorem shows that the series `∑ Y s` converges almost everywhere.
   everywhere the synthesis of the conditional differences of `v_{k + 1} = φ_{k + 1} ∘ g_N`.
 * `TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero`: the second moment of a
   partial sum of square-integrable martingale differences is the sum of their second moments.
+* `TauCeti.MeasureTheory.integral_sq_sum_range_add_le_of_condExp_eq_zero`: the second moment of a
+  sum of `n` consecutive martingale differences bounded by `C` is at most `n C ^ 2`.
 * `TauCeti.MeasureTheory.exists_ae_tendsto_sum_range_of_summable_integral_sq`: if the second
   moments are summable, the series converges almost everywhere.
 -/
@@ -131,6 +133,23 @@ theorem integral_sq_sum_range_of_condExp_eq_zero [IsFiniteMeasure μ]
   rcases hij.lt_or_gt with h | h
   · exact horth h
   · simpa only [mul_comm] using horth h
+
+/-- The second moment of a sum of `n` consecutive martingale differences bounded by `C` is at most
+`n C ^ 2`. -/
+theorem integral_sq_sum_range_add_le_of_condExp_eq_zero [IsProbabilityMeasure μ] {C : ℝ}
+    (hY : ∀ s, StronglyMeasurable[ℱ (s + 1)] (Y s)) (hC : ∀ s, ∀ᵐ ω ∂μ, |Y s ω| ≤ C)
+    (hc : ∀ s, μ[Y s | ℱ s] =ᵐ[μ] 0) (m n : ℕ) :
+    ∫ ω, (∑ l ∈ range n, Y (m + l) ω) ^ 2 ∂μ ≤ n * C ^ 2 := by
+  have hL2 (s : ℕ) : MemLp (Y s) 2 μ :=
+    .of_bound ((hY s).mono (ℱ.le _)).aestronglyMeasurable C (hC s)
+  -- Orthogonality for the filtration started at the time `m`.
+  rw [integral_sq_sum_range_of_condExp_eq_zero (Y := fun l ↦ Y (m + l))
+    (ℱ := ⟨fun l ↦ ℱ (m + l), fun _ _ h ↦ ℱ.mono (by gcongr), fun _ ↦ ℱ.le _⟩)
+    (fun l ↦ hY _) (fun l ↦ hL2 _) (fun l ↦ hc _)]
+  refine (sum_le_sum fun l _ ↦ integral_mono_ae (hL2 _).integrable_sq
+    (integrable_const (C ^ 2)) ?_).trans_eq (by simp)
+  filter_upwards [hC (m + l)] with ω hω
+  exact sq_le_sq' (abs_le.1 hω).1 (abs_le.1 hω).2
 
 /-- **Convergence of square-summable martingale difference series.** If square-integrable
 martingale differences have summable second moments, their series converges almost

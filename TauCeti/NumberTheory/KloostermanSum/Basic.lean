@@ -65,6 +65,10 @@ and Mathlib's `gaussSum_mulShift_eq` removes the shift. Fourier inversion of thi
   is real, and `conj K(χ; a, b) = χ(-1) K(χ; a, b)` for a quadratic `χ`.
 * `TauCeti.kloostermanSum_one_eq_hyperKloosterman`: for units `a, b`, `K(1, ψ; a, b)` is the
   rank-two hyper-Kloosterman sum at `a b`.
+* `TauCeti.kloostermanSum_eq_mul_of_ringEquiv`, `TauCeti.kloostermanSum_eq_prod_of_ringEquiv`:
+  over a product of finite commutative rings, for characters that split along the factors, the
+  Kloosterman sum is the product of the Kloosterman sums of the factors. Units of a product are
+  tuples of units, and inverses are taken componentwise.
 * `TauCeti.kloostermanSum_zero_zero`, `TauCeti.kloostermanSum_addChar_one`: the degenerate
   parameters. `K(χ, ψ; 0, 0)` and `K(χ, 1; a, b)` are `∑_{x ∈ Rˣ} χ(x)`, with values in any
   commutative semiring.
@@ -217,6 +221,48 @@ theorem kloostermanSum_addChar_one_eq_zero [IsDomain R'] {χ : MulChar R R'} (h�
   have := Fintype.ofFinite R
   rw [kloostermanSum_addChar_one, ← kloostermanSum_zero_zero χ 1,
     kloostermanSum_zero_zero_eq_zero hχ]
+
+/-- **Kloosterman sums over a product of rings.** If a ring isomorphism `e : R ≃+* B × C` splits the
+multiplicative and additive characters, `χ x = χ₁ (e x).1 * χ₂ (e x).2` and
+`ψ x = ψ₁ (e x).1 * ψ₂ (e x).2`, then `K(χ, ψ; a, b)` is the product of the Kloosterman sums of
+the factors at the components of `a` and `b`. -/
+theorem kloostermanSum_eq_mul_of_ringEquiv {B C : Type*} [CommRing B] [Finite B] [CommRing C]
+    [Finite C] (e : R ≃+* B × C) {χ : MulChar R R'} {ψ : AddChar R R'} {χ₁ : MulChar B R'}
+    {χ₂ : MulChar C R'} {ψ₁ : AddChar B R'} {ψ₂ : AddChar C R'}
+    (hχ : ∀ x, χ x = χ₁ (e x).1 * χ₂ (e x).2) (hψ : ∀ x, ψ x = ψ₁ (e x).1 * ψ₂ (e x).2)
+    (a b : R) :
+    kloostermanSum χ ψ a b =
+      kloostermanSum χ₁ ψ₁ (e a).1 (e b).1 * kloostermanSum χ₂ ψ₂ (e a).2 (e b).2 := by
+  classical
+  have := Fintype.ofFinite R
+  have := Fintype.ofFinite B
+  have := Fintype.ofFinite C
+  rw [kloostermanSum_def, kloostermanSum_def, kloostermanSum_def, Fintype.sum_mul_sum,
+    ← Fintype.sum_prod_type']
+  -- A unit of `R` is a pair of units of `B` and `C`, and its inverse the pair of inverses.
+  refine Fintype.sum_equiv ((Units.mapEquiv e.toMulEquiv).trans MulEquiv.prodUnits).toEquiv _ _
+    fun x ↦ ?_
+  rw [hχ, hψ]
+  simp [MulEquiv.prodUnits, ← map_inv, mul_mul_mul_comm]
+
+/-- **Kloosterman sums over a finite product of rings.** If a ring isomorphism
+`e : R ≃+* Π i, B i` splits the multiplicative and additive characters,
+`χ x = ∏ i, χ' i (e x i)` and `ψ x = ∏ i, ψ' i (e x i)`, then `K(χ, ψ; a, b)` is the product of
+the Kloosterman sums of the factors at the components of `a` and `b`. -/
+theorem kloostermanSum_eq_prod_of_ringEquiv {ι : Type*} [Fintype ι] {B : ι → Type*}
+    [∀ i, CommRing (B i)] [∀ i, Finite (B i)] (e : R ≃+* Π i, B i) {χ : MulChar R R'}
+    {ψ : AddChar R R'} {χ' : ∀ i, MulChar (B i) R'} {ψ' : ∀ i, AddChar (B i) R'}
+    (hχ : ∀ x, χ x = ∏ i, χ' i (e x i)) (hψ : ∀ x, ψ x = ∏ i, ψ' i (e x i)) (a b : R) :
+    kloostermanSum χ ψ a b = ∏ i, kloostermanSum (χ' i) (ψ' i) (e a i) (e b i) := by
+  classical
+  have := Fintype.ofFinite R
+  have := fun i ↦ Fintype.ofFinite (B i)
+  simp only [kloostermanSum_def]
+  rw [Fintype.prod_sum]
+  refine Fintype.sum_equiv ((Units.mapEquiv e.toMulEquiv).trans MulEquiv.piUnits).toEquiv _ _
+    fun x ↦ ?_
+  rw [hχ, hψ, ← prod_mul_distrib]
+  simp [MulEquiv.val_piUnits_apply, MulEquiv.val_inv_piUnits_apply, ← map_inv]
 
 end Semiring
 

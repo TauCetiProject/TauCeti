@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Condensed.Discrete.Module
+public import TauCeti.Condensed.Discrete.Module
 public import TauCeti.Condensed.Light.Free
 
 /-!
@@ -31,7 +32,7 @@ variable {R : Type u} [Ring R] (M : ModuleCat.{u} R)
 /-- Sections of the locally constant realization, presented as locally constant functions. -/
 def lightLocallyConstantSectionsEquiv (S : LightProfinite.{u}) :
     ((LightCondMod.LocallyConstant.functor R).obj M).obj.obj (op S) ≃ₗ[R] LocallyConstant S M :=
-  LinearEquiv.refl R _
+  compHausLikeLocallyConstantSectionsEquiv.{u, u} _ M S
 
 /-- Restricting a locally constant section evaluates by precomposition. -/
 @[simp]
@@ -39,9 +40,8 @@ lemma lightLocallyConstantSectionsEquiv_map_apply {S T : LightProfinite.{u}} (f 
     (s : ((LightCondMod.LocallyConstant.functor R).obj M).obj.obj (op T)) (x : S) :
     lightLocallyConstantSectionsEquiv M S
       (((LightCondMod.LocallyConstant.functor R).obj M).obj.map f.op s) x =
-      lightLocallyConstantSectionsEquiv M T s (f x) := by
-  exact CompHausLike.LocallyConstantModule.functor_obj_obj_map_hom_apply_apply R
-    (fun _ _ f ↦ (LightProfinite.effectiveEpi_iff_surjective f).mp) M f.op s x
+      lightLocallyConstantSectionsEquiv M T s (f x) :=
+  compHausLikeLocallyConstantSectionsEquiv_map_apply.{u, u} _ M f s x
 
 /-- A coefficient-module map acts pointwise under the section comparison. -/
 @[simp]
@@ -50,9 +50,8 @@ lemma lightLocallyConstantSectionsEquiv_map_app_apply {N : ModuleCat.{u} R} (f :
     (s : ((LightCondMod.LocallyConstant.functor R).obj M).obj.obj (op S)) (x : S) :
     lightLocallyConstantSectionsEquiv N S
       (((LightCondMod.LocallyConstant.functor R).map f).hom.app (op S) s) x =
-      f (lightLocallyConstantSectionsEquiv M S s x) := by
-  exact CompHausLike.LocallyConstantModule.functor_map_hom_app_hom_apply_apply R
-    (fun _ _ f ↦ (LightProfinite.effectiveEpi_iff_surjective f).mp) f (op S) s x
+      f (lightLocallyConstantSectionsEquiv M S s x) :=
+  compHausLikeLocallyConstantSectionsEquiv_map_app_apply.{u, u} _ f S s x
 
 end ModuleCat
 

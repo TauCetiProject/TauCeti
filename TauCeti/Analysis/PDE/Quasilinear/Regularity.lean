@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Analysis.Sobolev.W1p.Convex
+import TauCeti.Data.ENNReal.ExponentAboveDimension
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
@@ -30,15 +31,14 @@ Let `Ω ⊆ ℝⁿ⁺¹` be open and consider the quasilinear divergence-form eq
 
 whose coefficient matrix depends on the solution itself. Suppose that `A(·, s)` is uniformly
 elliptic with constants `λ, Λ` for every `s`, that `A` is `α`-Hölder in `x` uniformly in `s` and
-Lipschitz in `s` uniformly in `x`, with `0 < α`, that `G` is `α`-Hölder, and that
-`f ∈ L^q(Ω)` with `q ≥ 2`. This file proves that the gradient of every weak
-solution `u ∈ H¹(Ω)` is Hölder continuous in the interior of `Ω`, with every exponent
-`0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`; such exponents exist when `q > n + 1`
-(`exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH1_quasilinear_eq`, in
-the `TauCeti.PDE` namespace).
-These are the exponents of the linear theory with `α`-Hölder coefficients, so the dependence of the
-coefficients on `u` costs nothing. Weak solutions exist on every bounded open set
-(`TauCeti.PDE.exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq`).
+Lipschitz in `s` uniformly in `x`, with `0 < α`, that `G` is `α`-Hölder, and that `f ∈ L^q(Ω)`. This
+file proves that the gradient of every weak solution `u ∈ H¹(Ω)` is Hölder continuous in the
+interior of `Ω`, with every exponent `0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`; such
+exponents exist when `q > n + 1`
+(`exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH1_quasilinear_eq`, in the
+`TauCeti.PDE` namespace). These are the exponents of the linear theory with `α`-Hölder coefficients,
+so the dependence of the coefficients on `u` costs nothing. Weak solutions exist on every bounded
+open set (`TauCeti.PDE.exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq`).
 
 One more derivative of the coefficient buys one more derivative of the solution. If `G = 0`, if
 `0 < α < 1`, if `f ∈ L²(Ω)` is `α`-Hölder near every point of `Ω`, and if every entry of `A` is
@@ -125,7 +125,7 @@ variable {u : W1p volume Omega 2}
 /-- **The De Giorgi step.** A weak solution of the quasilinear equation solves the linear equation
 with the measurable, uniformly elliptic coefficient `A(·, u)`, so De Giorgi's theorem makes its
 precise representative Hölder continuous inside `Ω`. -/
-private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (hq2 : 2 ≤ q)
+private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α)
     (hqn : (n : ℝ≥0∞) + 1 < q)
     (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
       (fun x => A x s) lam Lam)
@@ -149,19 +149,18 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
   have hr : 1 < r := by exact_mod_cast (show (1 : ℝ) < r by linarith)
   have hrn : (Fintype.card (Fin (n + 1)) : ℝ) < 2 * r := by rw [hcard]; linarith
   have hq : 2 < ((n + 3 : ℝ≥0) : ℝ) := by push_cast; linarith
-  have hqn : (Fintype.card (Fin (n + 1)) : ℝ) < (n + 3 : ℝ≥0) := by rw [hcard]; push_cast; linarith
+  have hn3 : (Fintype.card (Fin (n + 1)) : ℝ) < (n + 3 : ℝ≥0) := by rw [hcard]; push_cast; linarith
   obtain ⟨α₀, hα₀, -, hDG⟩ :=
     exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence (ι := Fin (n + 1))
       (mu := volume) (lam := lam) (Lam := Lam)
   obtain ⟨γ, hγ, hγα₀, hγr, hγq⟩ :=
-    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
-  obtain ⟨C, -, hDG⟩ := hDG hr.le hrn hq hqn hγ hγα₀ hγr.le hγq.le
+    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hn3
+  obtain ⟨C, -, hDG⟩ := hDG hr.le hrn hq hn3 hγ hγα₀ hγr.le hγq.le
   -- Restrict the equation to the bounded open set `B = S_R`.
   obtain ⟨B, hBdef⟩ : ∃ B : Opens (EuclideanSpace ℝ (Fin (n + 1))),
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) = thickening R S :=
     ⟨⟨thickening R S, isOpen_thickening⟩, rfl⟩
-  have hBb : Bornology.IsBounded (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
-    hBdef ▸ hS.thickening
+  have hBb : Bornology.IsBounded (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) := hBdef ▸ hS.thickening
   have hB : B ≤ Omega := fun x hx => hRS (hBdef ▸ hx)
   have : IsFiniteMeasure (volume.restrict (B : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 hBb.measure_lt_top.ne
@@ -181,8 +180,10 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
   have hGtop : MemLp G ⊤ (volume.restrict B) :=
     (hG.mono hB).memLp_top hα hBb B.isOpen.measurableSet subset_rfl
   have hfB : MemLp f q (volume.restrict B) := hf.mono_measure hrestr
-  have hw := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hB hint hu
-    (c := 0) (by simpa only [sub_zero] using hGtop.mono_exponent le_top) (hfB.mono_exponent hq2)
+  have hw := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner_of_memLp hB
+    hBb.measure_lt_top.ne hint hu (c := 0)
+    (by simpa only [sub_zero] using hGtop.mono_exponent le_top) (le_add_self.trans hqn.le)
+    (ENNReal.two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hfB
   simp only [sub_zero] at hw
   have hK : cthickening (R / 4) (thickening (R / 2) S) ⊆
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
@@ -221,7 +222,7 @@ the `ρ`-thickening of a bounded set `S`, the coefficient `A(x, ū(x))` is `γ`-
 Schauder estimate for divergence-form equations makes the precise representative of `∇u`
 `β`-Hölder on `S` for every `0 < β < 1` with `β ≤ γ` and `β ≤ 1 - (n + 1) / q`. -/
 private theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_value
-    (hq2 : 2 ≤ q)
+    (hq : q ≠ 0)
     (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
       (fun x => A x s) lam Lam)
     (hAx : ∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) Omega)
@@ -259,7 +260,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWi
       rw [hx]) .rfl .rfl _ _
   obtain ⟨C, -, h⟩ :=
     exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm_of_memLp
-      (n := n) hβ hβ1 hβγ hq2 hβq (lam := lam) (Lam := Lam)
+      (n := n) hβ hβ1 hβγ hq hβq (lam := lam) (Lam := Lam)
       (M := ↑(Kx * D ^ ((α : ℝ) - γ) + L * (Cv * D ^ ((γ₀ : ℝ) - γ))) * ρ ^ (γ : ℝ))
   exact ⟨_, h hell haK hGK le_rfl (hf.mono_measure (Measure.restrict_mono hρS le_rfl)) hu' hρ hρS⟩
 
@@ -267,7 +268,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWi
 be open and let `A(x, s)` be a field of matrices, uniformly elliptic with constants `λ, Λ` in `x`
 for every `s`, `α`-Hölder in `x` with a constant independent of `s`, and Lipschitz in `s` with a
 constant independent of `x`, where `0 < α`. Let `G` be `α`-Hölder on `Ω` and `f ∈ L^q(Ω)`
-with `q ≥ 2`. If `u ∈ H¹(Ω)` is a weak solution of the quasilinear equation
+with `0 < q ≤ ∞`. If `u ∈ H¹(Ω)` is a weak solution of the quasilinear equation
 
 `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`,
 
@@ -281,7 +282,7 @@ in `TauCeti.PDE`).
 The precise representative agrees with `∇u` almost everywhere on `Ω`
 (`TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative`). -/
 theorem exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH1_quasilinear_eq
-    (hq2 : 2 ≤ q)
+    (hq : q ≠ 0)
     (hA : ∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
       (fun x => A x s) lam Lam)
     (hAx : ∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) Omega)
@@ -297,11 +298,10 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH
     (hR : 0 < R) (hRS : thickening R S ⊆ Omega) :
     ∃ C : ℝ≥0, HolderOnWith C β (preciseRepresentative volume (W1p.gradient u)) S := by
   have hα : 0 < α := hβ.trans_le hβα
-  have hqn := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ)
-    (zero_lt_two.trans_le hq2).ne' hβq
+  have hqn := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq
   -- De Giorgi: `ū` is `γ₀`-Hölder on `S_{R/2}`.
   obtain ⟨γ₀, C₀, hγ₀, h₀⟩ :=
-    exists_holderOnWith_preciseRepresentative_value hα hq2 hqn hA hAx hAs hG hf hu hS hR hRS
+    exists_holderOnWith_preciseRepresentative_value hα hqn hA hAx hAs hG hf hu hS hR hRS
   have hU : Bornology.IsBounded (thickening (R / 4) S) := hS.thickening
   have hUΩ : thickening (R / 4) S ⊆ Omega :=
     (thickening_mono (by linarith) S).trans hRS
@@ -310,7 +310,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH
   -- First Schauder pass, on `S_{R/4}`, with the small positive exponent `β₁ = min γ₀ β`.
   have hβ₁0 : 0 < min γ₀ β := lt_min hγ₀ hβ
   obtain ⟨C₁, h₁⟩ := exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_value
-    hq2 hA hAx hAs hG hf hu (min_le_left γ₀ β) ((min_le_right γ₀ β).trans hβα) hβ₁0
+    hq hA hAx hAs hG hf hu (min_le_left γ₀ β) ((min_le_right γ₀ β).trans hβα) hβ₁0
     ((min_le_right γ₀ β).trans_lt hβ1) le_rfl
     ((NNReal.coe_le_coe.2 (min_le_right γ₀ β)).trans hβq) hU (by positivity)
     (hUU.trans ((thickening_mono (by linarith) S).trans hRS)) (h₀.mono hUU)
@@ -329,7 +329,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH
   -- Second Schauder pass, on `S`, with the exponent `β`.
   have hR8 : R / 4 / 2 = R / 8 := by ring
   rw [hR8] at h₂
-  exact exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_value hq2 hA hAx
+  exact exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_value hq hA hAx
     hAs hG hf hu le_rfl hβα hβ hβ1 le_rfl hβq hS (by positivity)
     ((thickening_mono (by linarith) S).trans hRS) h₂
 
@@ -374,7 +374,8 @@ private theorem exists_mem_nhds_holderOnWith_preciseRepresentative_gradient (hα
       congrArg (f y * ·) hy)
   obtain ⟨C, hC⟩ :=
     exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH1_quasilinear_eq
-      (Omega := B) (q := ⊤) (G := 0) (KG := 0) le_top (fun s => (hA s).mono_set hBΩ)
+      (Omega := B) (q := ⊤) (G := 0) (KG := 0) ENNReal.top_ne_zero
+      (fun s => (hA s).mono_set hBΩ)
       (fun s => (hAx s).mono hBΩ) (fun y hy => hAs y (hBΩ hy)) (HolderWith.zero.holderOnWith _)
       hftop huB (β := α) hα hα1 le_rfl (by simpa using hα1.le) isBounded_ball (half_pos hR)
       (S := ball x (R / 2)) ((thickening_ball x _ _).trans_eq (by rw [add_halves, Opens.coe_mk]))

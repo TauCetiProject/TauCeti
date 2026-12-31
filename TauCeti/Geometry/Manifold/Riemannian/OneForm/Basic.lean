@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 
 /-!
 # Metric duals of real one-forms
@@ -17,6 +18,9 @@ The metric dual `α.metricDual` represents a real one-form by the Riemannian inn
 It vanishes exactly at the zeros of the form and agrees with the gradient of every local
 primitive. A `Cⁿ` form has a `Cⁿ` dual for a `Cⁿ` metric. In particular, the negative dual of
 a smooth closed one-form is a smooth vector field even when no global potential exists.
+Conversely, a smooth vector field `X` is the metric dual of the smooth one-form `X♭ = ⟪X, ·⟫`
+(`TauCeti.SmoothForm.metricFlat`, `TauCeti.SmoothForm.metricDual_metricFlat`), and `(σ♯)♭ = σ`
+(`TauCeti.SmoothForm.metricFlat_metricDual`).
 
 The construction uses the fibrewise Riesz equivalence and the degree-one alternating-map
 identification. The potential comparison fixes the sign for descending trajectories:
@@ -208,6 +212,54 @@ point. -/
 theorem mdifferentiableAt_metricDual (σ : SmoothForm I M ℝ 1) (x : M) :
     MDiffAt (T% (RoughForm.metricDual σ.val)) x :=
   (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
+
+omit [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- The metric dual of a smooth one-form is the Riesz representative of its section of the
+cotangent bundle. -/
+theorem metricDual_eq_rieszDual_degreeOneEquiv (σ : SmoothForm I M ℝ 1) (x : M) :
+    RoughForm.metricDual σ.val x = rieszDual x (degreeOneEquiv σ x) :=
+  ext_inner_right ℝ fun v ↦ by
+    rw [RoughForm.inner_metricDual, inner_rieszDual, degreeOneEquiv_apply_apply_vec]
+
+omit [FiniteDimensional ℝ E] in
+/-- The smooth one-form `X♭ = ⟪X, ·⟫` of a smooth vector field `X`, as a linear map in `X`. -/
+def metricFlat : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯ →ₗ[ℝ] SmoothForm I M ℝ 1 :=
+  degreeOneEquiv.symm.toLinearMap ∘ₗ
+    { toFun X := ⟨fun x ↦ innerSL ℝ (X x),
+        IsContMDiffRiemannianBundle.contMDiff_innerSL.clm_bundle_apply X.contMDiff⟩
+      map_add' X Y := by ext x v; simp
+      map_smul' c X := by ext x v; simp }
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+@[simp]
+theorem metricFlat_apply (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (x : M)
+    (v : Fin 1 → TangentSpace I x) : (metricFlat X).val x v = inner ℝ (X x) (v 0) :=
+  degreeOneEquiv_symm_apply_apply _ x v
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+/-- `X ↦ X♭` commutes with multiplication by smooth functions: `(f X)♭ = f X♭`. -/
+@[simp]
+theorem metricFlat_smul_function (f : C^∞⟮I, M; ℝ⟯)
+    (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) :
+    metricFlat (f • X) = funSMulₗ f (metricFlat X) := by
+  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+  simp only [metricFlat_apply, coe_funSMulₗ, _root_.smul_apply, ContMDiffSection.smul_apply,
+    real_inner_smul_left, smul_eq_mul]
+
+omit [IsManifold I ∞ M] in
+/-- The metric dual of `X♭` is `X`. -/
+@[simp]
+theorem metricDual_metricFlat (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) :
+    RoughForm.metricDual (metricFlat X).val = X :=
+  funext fun x ↦ (RoughForm.eq_metricDual_iff.2 fun v ↦ by simp).symm
+
+/-- The one-form `(σ♯)♭` of the metric dual of a smooth one-form `σ` is `σ`. -/
+@[simp]
+theorem metricFlat_metricDual (σ : SmoothForm I M ℝ 1) :
+    metricFlat ⟨RoughForm.metricDual σ.val, σ.contMDiff_metricDual⟩ = σ := by
+  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
+  rw [metricFlat_apply]
+  exact (RoughForm.inner_metricDual (v 0)).trans (congrArg _ (FinVec.etaExpand_eq v))
 
 end SmoothForm
 

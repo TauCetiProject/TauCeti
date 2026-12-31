@@ -41,6 +41,11 @@ gives the whole denominator bound, through `Λ = n • ê` for an `ê` attaining
 
 * `TauCeti.ThetaLift.subspaceIntegralSubmodule_le_projectedIntegralSubmodule`: for `Z ≤ A`,
   `L ∩ Z ≤ pr_Z (L ∩ A)`.
+* `TauCeti.ThetaLift.fg_projectedIntegralSubmodule`: the projected integral module is finitely
+  generated for a finite basis.
+* `TauCeti.ThetaLift.normalizedLength_projectedIntegralSubmodule_mono`: for `A ≤ A'`, if
+  `pr_Z (L ∩ A)` is a full lattice of `Z`, then its normalized length modulo `L ∩ Z` is at most that
+  of `pr_Z (L ∩ A')`.
 * `TauCeti.ThetaLift.exists_exp_neg_le_norm_det_iff_normalizedLength_mul_log_le`: when
   `pr_Z (L ∩ A)` is a full lattice of `Z` (for instance `Z ≤ A`), for `1 < ℓ`, some `Λ` with
   `exp(-(dim Z * r) * β) ≤ ‖place (det Λ)‖` makes every `Λ (pr_Z y)`, `y ∈ L ∩ A`, integral if
@@ -148,13 +153,16 @@ instance free_subspaceIntegralSubmodule :
 
 variable [Z.HasOrthogonalProjection]
 
+/-- For a finite basis, `pr_Z (L ∩ A)` is finitely generated over the integral scalars. -/
+theorem fg_projectedIntegralSubmodule : (projectedIntegralSubmodule place b Z A).FG :=
+  (Submodule.fg_inf_restrictScalars_of_valuationRing
+    (Submodule.IsLattice.fg ℂ (coordinateIntegralSubmodule place b)) A).map _
+
 /-- For a finite basis, `pr_Z (L ∩ A)` is a free module over the integral scalars. -/
 instance free_projectedIntegralSubmodule :
     Module.Free place.integralScalarSubring (projectedIntegralSubmodule place b Z A) :=
   have := Module.IsTorsionFree.trans_faithfulSMul place.integralScalarSubring ℂ Z
-  Submodule.free_of_fg_of_valuationRing <|
-    (Submodule.fg_inf_restrictScalars_of_valuationRing
-      (Submodule.IsLattice.fg ℂ (coordinateIntegralSubmodule place b)) A).map _
+  Submodule.free_of_fg_of_valuationRing fg_projectedIntegralSubmodule
 
 /-- For a finite basis and `Z ≤ A`, `pr_Z (L ∩ A)` is a full lattice of `Z`. -/
 theorem isFullLattice_projectedIntegralSubmodule (hZA : Z ≤ A) :
@@ -165,6 +173,22 @@ theorem isFullLattice_projectedIntegralSubmodule (hZA : Z ≤ A) :
 instance isFullLattice_projectedIntegralSubmodule_top :
     (projectedIntegralSubmodule place b Z ⊤).IsFullLattice ℂ :=
   isFullLattice_projectedIntegralSubmodule le_top
+
+variable {A' : Submodule ℂ E} [(projectedIntegralSubmodule place b Z A).IsFullLattice ℂ]
+
+/-- For `A ≤ A'`, if `pr_Z (L ∩ A)` is a full lattice of `Z`, then its normalized length modulo
+`L ∩ Z` is at most that of `pr_Z (L ∩ A')`. -/
+theorem normalizedLength_projectedIntegralSubmodule_mono (hAA' : A ≤ A') (ℓ : ℕ) :
+    letI := Submodule.IsFullLattice.of_le_of_fg ℂ
+      (projectedIntegralSubmodule_mono (place := place) (b := b) (Z := Z) hAA')
+      fg_projectedIntegralSubmodule
+    Submodule.normalizedLength place (projectedIntegralSubmodule place b Z A)
+      (subspaceIntegralSubmodule place b Z) ℓ ≤
+    Submodule.normalizedLength place (projectedIntegralSubmodule place b Z A')
+      (subspaceIntegralSubmodule place b Z) ℓ := by
+  have h := projectedIntegralSubmodule_mono (place := place) (b := b) (Z := Z) hAA'
+  have := Submodule.IsFullLattice.of_le_of_fg ℂ h fg_projectedIntegralSubmodule
+  exact Submodule.normalizedLength_mono_left ℓ h
 
 end Lattices
 

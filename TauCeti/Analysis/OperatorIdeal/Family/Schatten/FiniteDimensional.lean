@@ -15,7 +15,8 @@ import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 Between finite-dimensional inner product spaces the approximation numbers of an operator are its
 singular values, so the extended Schatten gauge `TauCeti.schattenGauge` of the scale of operator
 ideals is the Schatten seminorm `TauCeti.UnitarilyInvariantSeminorm.schatten` of the singular
-values (`TauCeti.schattenGauge_eq_ofReal_schatten`), for every exponent `1 ≤ p ≤ ∞`.
+values (`TauCeti.schattenGauge_eq_ofReal_schatten`), for every exponent `1 ≤ p ≤ ∞`. The same holds
+for the norm of the Schatten class (`TauCeti.SchattenClass.norm_eq_schatten`).
 
 ## References
 
@@ -51,5 +52,12 @@ theorem schattenGauge_eq_ofReal_schatten [FiniteDimensional 𝕜 E] [FiniteDimen
   rw [schattenGauge_eq_ofReal_tsum p hp (summable_of_ne_finset_zero hzero),
     UnitarilyInvariantSeminorm.schatten_apply_of_ne_top p hp, tsum_eq_sum hzero, Finsupp.sum]
   simp only [X.singularValue_eq_linearMap_singularValues]
+
+/-- The norm of a Schatten class in finite dimension is the Schatten seminorm. -/
+theorem SchattenClass.norm_eq_schatten [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (X : SchattenClass 𝕜 p E F) :
+    ‖X‖ = UnitarilyInvariantSeminorm.schatten 𝕜 E F p (X.toContinuousLinearMap : E →ₗ[𝕜] F) := by
+  rw [← toReal_eNorm, enorm_eq_schattenGauge, schattenGauge_eq_ofReal_schatten,
+    ENNReal.toReal_ofReal (apply_nonneg _ _)]
 
 end TauCeti

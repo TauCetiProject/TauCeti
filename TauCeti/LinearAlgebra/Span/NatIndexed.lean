@@ -13,7 +13,9 @@ public import Mathlib.Order.Directed
 # Spans of sequences
 
 An element of the span of a sequence `g : ℕ → M` already lies in the span of finitely many of its
-first terms (`Submodule.exists_mem_span_image_Iio_of_mem_span_range`).
+first terms (`Submodule.exists_mem_span_image_Iio_of_mem_span_range`). Finitely many elements of the
+span are linear combinations of common first terms
+(`Submodule.exists_forall_eq_sum_fin_smul_of_forall_mem_span_range`).
 
 The span of the first `n + 1` terms is the span of the first `n` terms with `g n` adjoined
 (`Submodule.span_image_Iio_succ`), and the span of the first `n` terms has rank at most `n`
@@ -37,6 +39,20 @@ theorem exists_mem_span_image_Iio_of_mem_span_range {g : ℕ → M} {f : M}
   rw [hrange, span_iUnion, mem_iSup_of_directed] at hf
   · exact hf
   · exact Monotone.directed_le fun N N' h => span_mono (Set.image_mono (Set.Iio_subset_Iio h))
+
+/-- Finitely many elements of the span of the sequence `g` are linear combinations of
+`g 0, …, g (N - 1)` for a common `N`. -/
+theorem exists_forall_eq_sum_fin_smul_of_forall_mem_span_range {ι : Type*} [Finite ι] {g : ℕ → M}
+    {f : ι → M} (hf : ∀ i, f i ∈ span R (Set.range g)) :
+    ∃ (N : ℕ) (c : ι → Fin N → R), ∀ i, f i = ∑ j, c i j • g j := by
+  choose n hn using fun i ↦ exists_mem_span_image_Iio_of_mem_span_range (hf i)
+  obtain ⟨N, hN⟩ := (Set.finite_range n).bddAbove
+  have hrange : Set.range (fun j : Fin N ↦ g j) = g '' Set.Iio N := by
+    rw [Set.range_comp' g, Fin.range_val]
+  have hfN (i : ι) : f i ∈ span R (Set.range fun j : Fin N ↦ g j) :=
+    hrange ▸ span_mono (Set.image_mono (Set.Iio_subset_Iio (hN ⟨i, rfl⟩))) (hn i)
+  choose c hc using fun i ↦ (mem_span_range_iff_exists_fun R).1 (hfN i)
+  exact ⟨N, c, fun i ↦ (hc i).symm⟩
 
 /-- The span of `g 0, …, g n` is the span of `g 0, …, g (n - 1)` with `g n` adjoined. -/
 theorem span_image_Iio_succ (g : ℕ → M) (n : ℕ) :

@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Finiteness.Subalgebra
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Module.Lattice.Subspace
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
@@ -120,6 +121,8 @@ of `L`.
   lies in a submodule spanning the ambient space over the fraction field, such as a full lattice.
 * `Submodule.exists_ne_zero_smul_mem_baseChange`: the same holds for every element of a scalar
   extension and the base change of such a submodule.
+* `Submodule.linearMap_ext_of_span_eq_top`: an `R`-linear map from the ambient space to a
+  torsion-free module is determined by its restriction to such a submodule.
 * `Submodule.IsLattice.exists_ne_zero_forall_smul_mem`: a single nonzero scalar multiplies a
   finitely generated submodule into a submodule spanning the ambient space over `K`.
 * `Submodule.IsFullLattice.exists_common_free_lattice`: a free full lattice and a spanning
@@ -134,6 +137,10 @@ of `L`.
   of the maximal ideal multiplies a finitely generated submodule into a full lattice.
 * `Submodule.IsFullLattice.exists_span_pair_eq`: over a principal ideal domain, a full lattice in a
   space of dimension at most two is spanned by two vectors.
+* `Submodule.le_smul_or_smul_le_maximalIdeal_smul`: over a valuation ring, a translate of
+  `N` by a homothety contains `N` or lies in `𝔪 N`.
+* `Submodule.smul_le_maximalIdeal_smul_of_smul_lt`: over a valuation ring, a homothety moving
+  a submodule `N` strictly inside itself moves it into `𝔪 N`.
 * `Submodule.maximalIdeal_smul_eq_units_smul`: over a discrete valuation ring, the maximal ideal
   multiplies submodules as a uniformizer does.
 * `Submodule.maximalIdeal_pow_smul_eq_units_pow_smul`: the same for the powers of the maximal
@@ -146,8 +153,6 @@ of `L`.
   powers of any two uniformizers translate submodules in the same way.
 * `Submodule.smul_eq_self_of_maximalIdeal_smul_lt`: a homothety placing a submodule `M` between
   `𝔪 N` and `N` strictly between them fixes `M`.
-* `Submodule.smul_le_maximalIdeal_smul_of_smul_lt`: a homothety moving a submodule `N` strictly
-  inside itself moves it into `𝔪 N`.
 * `Submodule.IsFullLattice.of_maximalIdeal_smul_le`: over a discrete valuation ring, a submodule
   between `𝔪 L` and a full lattice `L` is a full lattice.
 * `Submodule.stabilizerMulEquiv`: the stabilizer of a free full lattice `L` in `V ≃ₗ[K] V` is
@@ -792,17 +797,7 @@ Noetherian commutative ring gives a full lattice. -/
 theorem isFullLattice_comap_of_isLocalization (M : Submonoid R) [IsLocalization M A]
     [IsNoetherianRing R] (S : Submodule R V) [S.IsFullLattice A] (f : W →ₗ[A] V)
     (hf : Function.Injective f) : (S.comap (f.restrictScalars R)).IsFullLattice A where
-  fg := Submodule.fg_of_fg_map_injective (f.restrictScalars R)
-    (fun _ _ h ↦ hf (by simpa using h))
-    (Submodule.FG.of_le (IsLattice.fg A S) (Submodule.map_comap_le _ _))
-  linearIndepOn s hs hli := by
-    -- Transport `s` into `S`, where `R`-independence implies `A`-independence, and back.
-    have hR : LinearIndepOn R id (f '' s) :=
-      LinearIndepOn.id_image (v := f.restrictScalars R)
-        (hli.map' (f.restrictScalars R) (LinearMap.ker_eq_bot_of_injective hf))
-    have hA : LinearIndepOn A id (f '' s) :=
-      IsLattice.linearIndepOn (f '' s) (Set.image_subset_iff.mpr hs) hR
-    exact LinearIndepOn.of_comp f ((linearIndepOn_iff_image hf.injOn).mpr hA)
+  toIsLattice := IsLattice.comap S f hf
   span_eq_top :=
     Submodule.span_comap_eq_top_of_isLocalization M f _root_.Submodule.IsFullLattice.span_eq_top
 
@@ -1176,6 +1171,20 @@ theorem exists_ne_zero_smul_mem (S : Submodule R V') (hS : Submodule.span K (S :
   exact ⟨r, nonZeroDivisors.coe_ne_zero r, hr⟩
 
 variable (K) in
+omit [IsDomain R] in
+/-- Two `R`-linear maps from the ambient space to a torsion-free `R`-module are equal if they agree
+on a submodule spanning the ambient space over the fraction field `K`, in particular on a full
+lattice. -/
+theorem _root_.Submodule.linearMap_ext_of_span_eq_top {W : Type*} [AddCommMonoid W] [Module R W]
+    [Module.IsTorsionFree R W] (S : Submodule R V') (hS : Submodule.span K (S : Set V') = ⊤)
+    {f g : V' →ₗ[R] W} (h : ∀ v ∈ S, f v = g v) : f = g := by
+  have := IsDomain.of_faithfulSMul R K
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨r, hr, hrv⟩ := exists_ne_zero_smul_mem K S hS v
+  refine smul_right_injective W hr ?_
+  simpa only [map_smul] using h _ hrv
+
+variable (K) in
 /-- Every element of a scalar extension `T ⊗[R] V'` has a nonzero multiple in the base change of a
 submodule spanning `V'` over the fraction field `K`. -/
 theorem _root_.Submodule.exists_ne_zero_smul_mem_baseChange {T : Type*} [CommSemiring T]
@@ -1291,6 +1300,30 @@ section Pointwise
 
 open scoped Pointwise
 
+/-- Over a valuation ring, a homothety either sends a submodule `N` to a submodule containing
+`N` or sends it into the maximal-ideal multiple of `N`. -/
+theorem _root_.Submodule.le_smul_or_smul_le_maximalIdeal_smul [ValuationRing R]
+    (N : Submodule R V') (a : Kˣ) : N ≤ a • N ∨ a • N ≤ IsLocalRing.maximalIdeal R • N := by
+  rcases ValuationRing.isInteger_or_isInteger R (a : K) with ⟨r, hr⟩ | ⟨r, hr⟩
+  · rw [Submodule.units_smul_eq_smul_of_val_eq (a := a) hr.symm]
+    by_cases hu : IsUnit r
+    · exact Or.inl (Submodule.smul_eq_self_of_isUnit hu).symm.le
+    · right
+      rw [← Submodule.ideal_span_singleton_smul]
+      apply Submodule.smul_mono_left
+      rw [Ideal.span_singleton_le_iff_mem, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+      exact hu
+  · refine Or.inl ((Submodule.le_pointwise_smul_iff (g := a)).mpr ?_)
+    exact (Submodule.units_smul_eq_smul_of_val_eq
+      ((Units.val_inv_eq_inv_val a).trans hr.symm) N).trans_le
+        (Submodule.smul_le_self_of_tower r N)
+
+/-- Over a valuation ring, a homothety moving a submodule `N` strictly inside itself moves
+it into the maximal-ideal multiple of `N`. -/
+theorem _root_.Submodule.smul_le_maximalIdeal_smul_of_smul_lt [ValuationRing R]
+    {a : Kˣ} {N : Submodule R V'} (h : a • N < N) : a • N ≤ IsLocalRing.maximalIdeal R • N :=
+  (N.le_smul_or_smul_le_maximalIdeal_smul a).resolve_left h.not_ge
+
 variable [IsDiscreteValuationRing R]
 
 omit [IsFractionRing R K] in
@@ -1377,21 +1410,6 @@ theorem _root_.Submodule.smul_eq_self_of_maximalIdeal_smul_lt {a : Kˣ} {N M : S
       _ ≤ π • N := by
         rw [zpow_one]
         exact Submodule.pointwise_smul_le_pointwise_smul_iff.2 hMN
-
-/-- Over a discrete valuation ring with maximal ideal `𝔪`, a homothety moving a submodule `N`
-strictly inside itself moves it into `𝔪 N`: it acts as a positive power of a uniformizer. -/
-theorem _root_.Submodule.smul_le_maximalIdeal_smul_of_smul_lt {a : Kˣ} {N : Submodule R V'}
-    (h : a • N < N) : a • N ≤ IsLocalRing.maximalIdeal R • N := by
-  obtain ⟨ϖ, π, hϖ, hπ, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq R K V'
-  obtain ⟨n, ha⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V') hϖ hπ a
-  rw [ha] at h ⊢
-  rw [h𝔪]
-  refine (Submodule.zpow_smul_le_zpow_smul hπ (m := 1) ?_ N).trans_eq (by rw [zpow_one])
-  -- For `n ≤ 0`, `ϖⁿ N` contains `N`.
-  by_contra! hn
-  refine h.not_ge ?_
-  calc N = π ^ (0 : ℤ) • N := by rw [zpow_zero, one_smul]
-    _ ≤ π ^ n • N := Submodule.zpow_smul_le_zpow_smul hπ (by omega) N
 
 variable (K) in
 /-- Over a discrete valuation ring with maximal ideal `𝔪`, every submodule between `𝔪 L` and a full

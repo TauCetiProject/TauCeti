@@ -13,8 +13,10 @@ public import TauCeti.Combinatorics.DecisionTree.Nisan
 Let `f : (Fin n → Bool) → Bool` be a Boolean function and `b : Bool`. This file proves that the
 decision-tree complexity is at most the `b`-certificate complexity times the block sensitivity,
 `D(f) ≤ C^(b)(f) · bs(f)`, and derives `D(f) ≤ s(f) · bs(f)² ≤ bs(f)³` and
-`D(f) ≤ C^(0)(f) · C^(1)(f)`. So decision-tree complexity, certificate complexity, sensitivity and
-block sensitivity are polynomially related, up to the question of bounding `bs(f)` by `s(f)`.
+`D(f) ≤ C^(0)(f) · C^(1)(f)`. With `bs(f) ≤ 2 s(f)⁴`
+(`TauCeti.blockSensitivity_le_two_mul_sensitivity_pow_four`, in
+`TauCeti.Combinatorics.DecisionTree.BlockSensitivity`), decision-tree complexity, certificate
+complexity, sensitivity and block sensitivity are polynomially related.
 
 The tree behind the bound queries the variables of a certificate `S` at an input `x` with
 `f x = b`. If the answers agree with `x`, the value is `b`. If they do not, the function left by

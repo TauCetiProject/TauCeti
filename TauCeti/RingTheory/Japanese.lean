@@ -59,6 +59,8 @@ need to be tested.
   for an arbitrary model `K` of its fraction field, a finitely generated (possibly transcendental)
   field extension `L` of `K`, and any integral closure `C` of `R` in `L`.
 * `TauCeti.Ring.IsN1.of_isIntegrallyClosed`: an integrally closed ring is N-1.
+* `TauCeti.Ring.IsN1.fg_span_of_forall_isIntegral`: over a Noetherian N-1 domain, a module spanned
+  by integral fractions inside a larger domain is finitely generated.
 * `TauCeti.Ring.IsJapanese.of_field`: a field is Japanese.
 * `TauCeti.Ring.IsJapanese.of_isIntegrallyClosed`: a Noetherian integrally closed domain with
   perfect fraction field (for instance of characteristic zero, such as `ℤ` or the ring of integers
@@ -170,6 +172,39 @@ instance of_isIntegrallyClosed [IsIntegrallyClosed R] : IsN1 R := by
   refine ⟨?_⟩
   rw [IsIntegrallyClosed.integralClosure_eq_bot R (FractionRing R)]
   infer_instance
+
+/-- Let `R` be a Noetherian N-1 domain contained in a domain `A`. The `R`-submodule of `A` spanned
+by a set `s` is finitely generated if each element of `s` is integral over `R` and is a fraction of
+elements of `R`, that is, is carried into `R` by a nonzero element of `R`. -/
+theorem fg_span_of_forall_isIntegral [IsDomain R] [IsNoetherianRing R] [IsN1 R] {A : Type*}
+    [CommRing A] [IsDomain A] [Algebra R A] [FaithfulSMul R A] {s : Set A}
+    (hint : ∀ x ∈ s, IsIntegral R x)
+    (hfrac : ∀ x ∈ s, ∃ r : R, r ≠ 0 ∧ r • x ∈ (algebraMap R A).range) :
+    (Submodule.span R s).FG := by
+  -- Compare inside the fraction field `F` of `A`, which contains the fraction field `K` of `R`.
+  let K := FractionRing R
+  let F := FractionRing A
+  let _ : Algebra K F := FractionRing.liftAlgebra R F
+  have : IsScalarTower R K F := FractionRing.isScalarTower_liftAlgebra R F
+  refine Submodule.fg_of_fg_map_injective (IsScalarTower.toAlgHom R A F).toLinearMap
+    (IsFractionRing.injective A F) ?_
+  have hfin : (Subalgebra.toSubmodule (integralClosure R K)).FG :=
+    Module.Finite.iff_fg.mp (inferInstanceAs (Module.Finite R (integralClosure R K)))
+  refine Submodule.FG.of_le (hfin.map (IsScalarTower.toAlgHom R K F).toLinearMap) ?_
+  rw [Submodule.map_span, Submodule.span_le]
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨r, hr, a, ha⟩ := hfrac x hx
+  have hrF : algebraMap R F r ≠ 0 := by
+    rw [IsScalarTower.algebraMap_apply R A F]
+    simpa using hr
+  have hy : algebraMap K F (algebraMap R K a / algebraMap R K r) = algebraMap A F x := by
+    rw [map_div₀, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
+      div_eq_iff hrF, IsScalarTower.algebraMap_apply R A F, ha, Algebra.smul_def, map_mul,
+      ← IsScalarTower.algebraMap_apply, mul_comm]
+  refine ⟨_, ?_, hy⟩
+  rw [SetLike.mem_coe, Subalgebra.mem_toSubmodule, mem_integralClosure_iff,
+    ← isIntegral_algebraMap_iff (B := F), hy]
+  exact (hint x hx).algebraMap
 
 end IsN1
 
@@ -668,18 +703,9 @@ theorem IsN1.of_isIntegrallyClosed_localization_away_of_isN1_localization_atPrim
   let K := FractionRing R
   -- Every element of `K` integral over `R` lies in `R_f`, so a power of `f` carries it into `R`.
   have hfK (x : K) (hx : IsIntegral R x) : ∃ n, x ∈ integralPow f n := by
-    have hf' := mem_nonZeroDivisors_of_ne_zero hf
-    let := Localization.Away.algebraOfIsFractionRing K hf'
-    have := Localization.Away.isScalarTower_of_isFractionRing K hf'
-    have := Localization.Away.isFractionRing K hf'
-    obtain ⟨y, rfl⟩ :=
-      (IsIntegrallyClosed.isIntegral_iff (R := Localization.Away f) (K := K)).mp hx.tower_top
-    obtain ⟨⟨r, s⟩, hy⟩ := IsLocalization.surj (Submonoid.powers f) y
-    obtain ⟨n, hn⟩ := (Submonoid.mem_powers_iff _ _).mp s.property
-    refine ⟨n, mem_integralPow.mpr ⟨hx, r, ?_⟩⟩
-    rw [Algebra.smul_def, IsScalarTower.algebraMap_apply R (Localization.Away f) K r,
-      IsScalarTower.algebraMap_apply R (Localization.Away f) K (f ^ n), ← map_mul, mul_comm, hn,
-      hy]
+    obtain ⟨n, r, hr⟩ := IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral
+      (Localization.Away f) (x := f) hx
+    exact ⟨n, mem_integralPow.mpr ⟨hx, r, by rwa [Algebra.smul_def]⟩⟩
   -- The colon ideals form an ascending chain, which stabilizes at some `N`.
   have hmono := integralPowColon_mono (K := K) f
   obtain ⟨N, hN⟩ := monotone_stabilizes_iff_noetherian.mpr (inferInstance : IsNoetherian R R)
