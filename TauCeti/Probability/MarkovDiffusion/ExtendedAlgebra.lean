@@ -10,8 +10,10 @@ import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Order.Filter.Ring
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Pi.FinTail
+import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
 # Extended algebras for diffusion triples
@@ -364,6 +366,21 @@ theorem comp_mem_of_contDiff {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ�
   𝓐.comp_mem (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0))
     (fun _ ↦ f) (fun _ ↦ hf)
 
+/-- The unary generator chain rule on the extended algebra,
+`L (ψ ∘ f) = ψ'(f) Lf + ψ''(f) Γ(f, f)`. -/
+theorem L_comp_of_contDiff {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hf : f ∈ 𝓐.A) :
+    𝓐.L (ψ ∘ f) =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * 𝓐.L f x +
+      deriv (deriv ψ) (f x) * 𝓐.Γ f f x := by
+  have hL := 𝓐.L_comp (fun z : Fin 1 → ℝ ↦ ∏ i, ψ (z i))
+    (by simpa only [Fin.prod_univ_one, Function.comp_def] using
+      hψ.comp (contDiff_apply ℝ (fun _ : Fin 1 ↦ ℝ) 0))
+    (fun _ ↦ f) (fun _ ↦ hf)
+  simp only [Fin.sum_univ_one,
+    fderiv_prod_comp_eval_apply_single (fun _ ↦ hψ.differentiable (by simp) _),
+    fderiv_fderiv_prod_comp_eval_apply_single_single_self
+      (fun _ ↦ hψ.contDiffAt.of_le (by simp))] at hL
+  simpa only [Fin.prod_univ_one, Function.update_self, Function.comp_def] using hL
+
 /-- The unary chain rule on the extended algebra, with no restriction on `ψ 0`. -/
 theorem Γ_comp_left {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hf : f ∈ 𝓐.A)
     (g : E → ℝ) : 𝓐.Γ (ψ ∘ f) g =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * 𝓐.Γ f g x := by
@@ -472,6 +489,29 @@ theorem Γ_mul_right (h : E → ℝ) (hf : f ∈ 𝓐.A) (hg : g ∈ 𝓐.A) :
   (𝓐.Γ_comm h (f * g)).trans <|
     (Γ_mul_left hf hg h).trans
       ((EventuallyEq.rfl.mul (𝓐.Γ_comm g h)).add (EventuallyEq.rfl.mul (𝓐.Γ_comm f h)))
+
+/-- The Cauchy–Schwarz inequality for the extended carré du champ. -/
+theorem Γ_sq_le (𝓐 : T.ExtendedAlgebra) (f g : E → ℝ) :
+    𝓐.Γ f g ^ 2 ≤ᵐ[T.μ] 𝓐.Γ f f * 𝓐.Γ g g := by
+  rcases em' (f ∈ 𝓐.A) with hf | hf
+  · exact Eventually.of_forall fun x ↦ by simp [hf]
+  rcases em' (g ∈ 𝓐.A) with hg | hg
+  · exact Eventually.of_forall fun x ↦ by simp [hg]
+  -- Use rational coefficients so all the nonnegative quadratic inequalities hold simultaneously.
+  have hq : ∀ᵐ x ∂T.μ, ∀ q : ℚ,
+      0 ≤ 𝓐.Γ f f x + 2 * q * 𝓐.Γ f g x + (q : ℝ) ^ 2 * 𝓐.Γ g g x := by
+    rw [ae_all_iff]
+    intro q
+    have hqg := 𝓐.A.smul_mem hg (q : ℝ)
+    filter_upwards [𝓐.Γ_self_nonneg (f + (q : ℝ) • g),
+      Γ_add_left hf hqg (f + (q : ℝ) • g), 𝓐.Γ_smul_left (q : ℝ) g (f + (q : ℝ) • g),
+      Γ_add_right f hf hqg, Γ_add_right g hf hqg, 𝓐.Γ_smul_right (q : ℝ) f g,
+      𝓐.Γ_smul_right (q : ℝ) g g, 𝓐.Γ_comm g f] with x hn h₁ h₂ h₃ h₄ h₅ h₆ h₇
+    simp only [Pi.zero_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hn h₁ h₂ h₃ h₄ h₅ h₆
+    rw [h₁, h₂, h₃, h₄, h₅, h₆, h₇] at hn
+    convert hn using 1
+    ring
+  filter_upwards [hq] with x hx using sq_le_mul_of_forall_rat_nonneg hx
 
 /-- The energy density vanishes exactly for functions that are constant almost everywhere. -/
 theorem Γ_self_ae_eq_zero_iff (hf : f ∈ 𝓐.A) :
