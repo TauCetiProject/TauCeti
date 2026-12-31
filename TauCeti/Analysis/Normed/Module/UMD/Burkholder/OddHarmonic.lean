@@ -11,7 +11,7 @@ import TauCeti.Analysis.Normed.Module.UMD.MeanReflection
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 import TauCeti.Analysis.RCLike.Pi
 import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.NumberTheory.Harmonic.Bounds
 
 /-!
 # Odd harmonic sums as lower bounds for the UMD constant
@@ -163,60 +163,6 @@ theorem odd_harmonic_sum_le_beta_pi (hp : 0 < p) {k : ℕ} (hk : 0 < k)
   unfold a
   ring
 
--- At dimension 4k + 2, the tests with k and k + 1 pairs agree. Between
--- successive such dimensions the gain is the trapezoidal upper sum for 1/x.
-private theorem odd_sum_threshold {k : ℕ} (hk : 0 < k) :
-    7 / 3 + log ((2 * (k : ℝ) + 1) / 3) ≤
-      1 - 2 * k / (2 * (k : ℝ) + 1) + ∑ j ∈ range k, 2 / (2 * (j : ℝ) + 1) := by
-  induction k, hk using Nat.le_induction with
-  | base => norm_num
-  | succ k _ ih =>
-    let r := 2 * (k : ℝ) + 1
-    have hr : 0 < r := by unfold r; positivity
-    have hl : log ((r + 2) / 3) - log (r / 3) ≤ 1 / r + 1 / (r + 2) := by
-      rw [← log_div (by positivity) (by positivity),
-        show (r + 2) / 3 / (r / 3) = 1 + (r / 2)⁻¹ by field_simp]
-      refine (log_one_add_inv_le (by positivity)).trans_eq ?_
-      field_simp
-      ring
-    rw [sum_range_succ, Nat.cast_succ, show 2 * ((k : ℝ) + 1) + 1 = r + 2 by unfold r; ring]
-    have hdiff : 2 * ((k : ℝ) + 1) / (r + 2) - 2 * k / r = 1 / r - 1 / (r + 2) := by
-      field_simp
-      unfold r
-      ring
-    unfold r at *
-    linear_combination ih + hl + hdiff
-
--- Interpolate in the reciprocal dimension, where the test is affine and the
--- desired logarithmic lower bound is convex.
-private theorem odd_sum_between {k : ℕ} (hk : 0 < k) {N : ℝ}
-    (hlo : 4 * (k : ℝ) + 2 ≤ N) (hhi : N ≤ 4 * (k : ℝ) + 6) :
-    7 / 3 + log (N / 6) ≤ 1 - 4 * ((k : ℝ) + 1) / N +
-      ∑ j ∈ range (k + 1), 2 / (2 * (j : ℝ) + 1) := by
-  have hn : 0 < N := by linarith [(k.cast_nonneg (α := ℝ))]
-  have hc : ConvexOn ℝ (Set.Ioi 0) (fun t : ℝ ↦ 2 * (k + 1) / 3 * t - log t) :=
-    ((convexOn_id (convex_Ioi (0 : ℝ))).smul (by positivity : 0 ≤ 2 * ((k : ℝ) + 1) / 3)).sub
-      strictConcaveOn_log_Ioi.concaveOn
-  have ht : (N / 6)⁻¹ ∈ Set.Icc ((2 * ((k : ℝ) + 1) + 1) / 3)⁻¹
-      ((2 * (k : ℝ) + 1) / 3)⁻¹ :=
-    ⟨by gcongr ?_⁻¹; linarith,
-      by gcongr ?_⁻¹; linarith⟩
-  have hm := hc.le_max_of_mem_Icc (Set.mem_Ioi.mpr (by positivity))
-    (Set.mem_Ioi.mpr (by positivity)) ht
-  simp only [log_inv, sub_neg_eq_add] at hm
-  rw [show 4 * ((k : ℝ) + 1) / N = 2 * (k + 1) / 3 * (N / 6)⁻¹ by ring]
-  have h₁ := odd_sum_threshold (Nat.succ_pos k)
-  have h₂ := odd_sum_threshold hk
-  rw [Nat.cast_succ, sum_range_succ] at h₁
-  rw [sum_range_succ]
-  rcases le_max_iff.mp hm with hm | hm
-  · rw [show 2 * ((k : ℝ) + 1) / 3 * ((2 * ((k : ℝ) + 1) + 1) / 3)⁻¹ =
-        2 * (k + 1) / (2 * (k + 1) + 1) by rw [inv_div]; ring] at hm
-    linarith
-  · rw [show 2 * ((k : ℝ) + 1) / 3 * ((2 * (k : ℝ) + 1) / 3)⁻¹ =
-        2 * k / (2 * k + 1) + 2 / (2 * k + 1) by rw [inv_div]; ring] at hm
-    linarith
-
 /-- The UMD constant of a real or complex supremum space of positive dimension `N` is at
 least `7 / 3 + log (N / 6)` at every positive finite exponent. -/
 theorem seven_div_three_add_log_div_six_le_beta_pi [Nonempty ι] (hp : 0 < p) :
@@ -249,6 +195,7 @@ theorem seven_div_three_add_log_div_six_le_beta_pi [Nonempty ι] (hp : 0 < p) :
   refine le_trans (ENNReal.ofReal_le_ofReal ?_)
     (odd_harmonic_sum_le_beta_pi hp (k := k + 1) (by omega) (by omega))
   rw [Nat.cast_succ]
-  exact odd_sum_between (by omega) (by exact_mod_cast hlo) (by exact_mod_cast hhi)
+  exact seven_div_three_add_log_div_six_le_sub_add_odd_harmonic_sum (by omega)
+    (by exact_mod_cast hlo) (by exact_mod_cast hhi)
 
 end TauCeti.UMD
