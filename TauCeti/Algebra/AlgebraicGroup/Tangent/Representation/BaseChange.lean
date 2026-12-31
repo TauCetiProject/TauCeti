@@ -147,9 +147,9 @@ theorem adDerivation_pointsBaseChange (g : WithConv (H →ₐ[R] R))
 
 section Adjoint
 
-universe u v
+universe u v w
 
-variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
+variable {R : Type u} {S : Type w} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
   [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
@@ -181,7 +181,7 @@ private theorem tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul
 `H` is the point action of `f` on the adjoint comodule of `H`, transported through the
 base-change comparison. -/
 private theorem endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm
-    {A : Type (max u v)} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
+    {A : Type*} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
     (f : H →ₐ[R] A) (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
     (letI := adjointComodule (R := S) (H := S ⊗[R] H)
      Comodule.endOfPoint (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)))
@@ -215,10 +215,7 @@ private theorem endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm
 
 /-- **The adjoint representation commutes with base change.** The identification
 `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` intertwines the base change of the adjoint coaction of `H` with the adjoint
-coaction of `S ⊗[R] H`.
-
-The base ring and its extension share a universe, so that the value algebras of the two point
-actions can be compared in one category. -/
+coaction of `S ⊗[R] H`. -/
 theorem map_coact_cotangentDualBaseChangeEquiv :
     letI := adjointComodule (R := R) (H := H)
     TensorProduct.map (cotangentDualBaseChangeEquiv R S H).toLinearMap LinearMap.id ∘ₗ
@@ -244,7 +241,19 @@ theorem map_coact_cotangentDualBaseChangeEquiv :
     LinearEquiv.coe_toLinearMap, (LinearEquiv.eq_symm_apply _).mpr h,
     endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm]
 
-variable (R S H)
+end Adjoint
+
+section AdjointIso
+
+universe u v w
+
+-- The two comodules have to lie in one universe, to be objects of the same category.
+variable (R : Type u) (S : Type (max u w)) (H : Type v) [CommRing R] [CommRing S] [Algebra R S]
+  [CommRing H] [HopfAlgebra R H]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
+  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
 
 /-- The identification `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` as an isomorphism of comodules, from the base change of
 the adjoint comodule of `H` to the adjoint comodule of `S ⊗[R] H`. -/
@@ -285,7 +294,7 @@ theorem cotangentDualBaseChangeIso_inv_toLinearMap :
       (cotangentDualBaseChangeEquiv R S H).symm.toLinearMap :=
   ComoduleCat.isoOfLinearEquiv_inv_toLinearMap ..
 
-end Adjoint
+end AdjointIso
 
 end Derivation
 

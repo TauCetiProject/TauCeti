@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.RingTheory.Bialgebra.SymmetricAlgebra
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
 # Base change of symmetric bialgebras
@@ -38,7 +37,6 @@ group, in `TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange`.
   generators.
 * `SymmetricAlgebra.scalarTensorBialgEquiv_tmul_one`: the equivalence on scalar copies.
 * `SymmetricAlgebra.baseChangeHom`: the map `Sym M → Sym (S ⊗ M)`, with
-  `SymmetricAlgebra.coe_baseChangeHom_eq_mapₛₗ` (comparison with `SymmetricAlgebra.mapₛₗ`) and
   `SymmetricAlgebra.baseChangeHom_map` (naturality).
 * `SymmetricAlgebra.scalarTensorBialgEquiv_tmul`: the equivalence on pure tensors.
 * `SymmetricAlgebra.lift_baseChangeHom`: the values of the extended polynomial function.
@@ -285,13 +283,6 @@ section BaseChangeHom
 
 variable {R M : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
   [AddCommMonoid M] [Module R M]
-
-/-- The extension of scalars is the ring homomorphism induced by the semilinear map
-`m ↦ 1 ⊗ m`. -/
-theorem coe_baseChangeHom_eq_mapₛₗ {f : M →ₛₗ[algebraMap R S] S ⊗[R] M}
-    (hf : ∀ m, f m = 1 ⊗ₜ m) :
-    (baseChangeHom R M S : SymmetricAlgebra R M →+* SymmetricAlgebra S (S ⊗[R] M)) = mapₛₗ f := by
-  ext x <;> simp [hf, IsScalarTower.algebraMap_apply R S (SymmetricAlgebra S (S ⊗[R] M))]
 
 /-- The extension of scalars is natural in the module. -/
 theorem baseChangeHom_map {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N)

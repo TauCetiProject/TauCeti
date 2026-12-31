@@ -27,22 +27,11 @@ statement. The first uses the kernel of the orbit map, whose zero locus is the o
 `TauCeti.ComoduleAlgebra.orbitClosure_eq_zeroLocus_ker_orbitAlgHom`. The second is for an
 algebraically closed field `K`, and uses the orbit of `ψ` under the group `G(K)`.
 
-The cone is a closed subscheme of `𝔤*`, so it also has points with values in nonreduced algebras.
-For a reduced algebra `A`, a covector with values in `A` lies on the cone if and only if all its
-geometric points do. This is false if `A` is not reduced.
-For example, if `G` is commutative, then the cone is the origin. So a covector whose values are
-nilpotent and not all zero is not on the cone, although all its geometric points are `0`.
-
 ## Main results
 
 * `TauCeti.mem_coadjointNilpotentConePoints_iff_ker_orbitAlgHom_le` and
   `TauCeti.mem_coadjointNilpotentConePoints_iff_forall_algHom`: a covector lies on the cone if and
   only if the closure of its orbit contains `0`.
-* `TauCeti.liftBaseChange_mem_coadjointNilpotentConePoints_iff_forall_isAlgClosed`: over a reduced
-  algebra, it suffices to test the geometric points.
-* `TauCeti.liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent` and
-  `TauCeti.coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm`: over a nonreduced algebra,
-  it does not suffice.
 
 ## References
 
@@ -57,7 +46,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v w
+universe u v
 
 attribute [local instance] Derivation.adjointComodule ComoduleAlgebra.symmetricAlgebra
 
@@ -112,43 +101,5 @@ theorem mem_coadjointNilpotentConePoints_iff_forall_algHom
     hH.symmetricAlgebraHilbertIdeal_le_ker_lift_iff_forall_algHom]
 
 end GeometricPoints
-
-section Reduced
-
-variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
-  [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] {A : Type w} [CommRing A] [Algebra R A]
-
-local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
-
-/-- **Testing on geometric points.** A covector `ψ` with values in a reduced algebra `A` lies on the
-coadjoint nilpotent cone if and only if its image under every homomorphism from `A` to an
-algebraically closed field does. -/
-theorem liftBaseChange_mem_coadjointNilpotentConePoints_iff_forall_isAlgClosed [IsReduced A]
-    {ψ : 𝔤 →ₗ[R] A} :
-    LinearMap.liftBaseChange A ψ ∈ coadjointNilpotentConePoints R H A ↔
-      ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra R K] (f : A →ₐ[R] K),
-        LinearMap.liftBaseChange K (f.toLinearMap ∘ₗ ψ) ∈ coadjointNilpotentConePoints R H K := by
-  have h (K : Type w) [Field K] [Algebra R K] (f : A →ₐ[R] K) :
-      SymmetricAlgebra.lift (f.toLinearMap ∘ₗ ψ) = f.comp (SymmetricAlgebra.lift ψ) := by
-    ext
-    simp
-  simp only [liftBaseChange_mem_coadjointNilpotentConePoints_iff, coadjointNilpotentConeIdeal_def,
-    h]
-  exact Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff_forall_isAlgClosed
-
-/-- **Nilpotent covectors have trivial geometric points.** If every value of the covector `ψ` is
-nilpotent, then the image of `ψ` in every reduced algebra lies on the coadjoint nilpotent cone,
-because it is `0`. But `ψ` itself need not lie on the cone: if `G` is commutative, then `0` is the
-only point of the cone by `TauCeti.coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm`. -/
-theorem liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent {ψ : 𝔤 →ₗ[R] A}
-    (hψ : ∀ x, IsNilpotent (ψ x)) {B : Type*} [CommRing B] [IsReduced B] [Algebra R B]
-    (f : A →ₐ[R] B) :
-    LinearMap.liftBaseChange B (f.toLinearMap ∘ₗ ψ) ∈ coadjointNilpotentConePoints R H B := by
-  have h : f.toLinearMap ∘ₗ ψ = 0 := LinearMap.ext fun x ↦ ((hψ x).map f).eq_zero
-  have h₀ : LinearMap.liftBaseChange B (0 : 𝔤 →ₗ[R] B) = 0 := map_zero _
-  exact h ▸ h₀ ▸ zero_mem_coadjointNilpotentConePoints R H B
-
-end Reduced
 
 end TauCeti

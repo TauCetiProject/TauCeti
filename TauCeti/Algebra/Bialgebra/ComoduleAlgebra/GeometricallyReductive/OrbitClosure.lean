@@ -41,8 +41,6 @@ orbit under `G(K)` vanishes at `0`.
 
 * `TauCeti.Bialgebra.IsGeometricallyReductive.ker_orbitAlgHom_le_iff`: a fixed point lies in the
   orbit closure of `p` if and only if the invariant functions do not separate it from `p`.
-* `TauCeti.ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_ker_le`: if `0`
-  lies in the orbit closure, then the point lies on the zero fibre, for every affine monoid.
 * `TauCeti.Bialgebra.IsGeometricallyReductive.symmetricAlgebraHilbertIdeal_le_ker_lift_iff`: the
   description of the rational points of the zero fibre.
 
@@ -106,19 +104,6 @@ theorem Bialgebra.IsGeometricallyReductive.ker_orbitAlgHom_le_iff
 end FixedPoint
 
 attribute [local instance] symmetricAlgebra
-
-/-- **Orbit closures that contain the origin.** If the closure of the orbit of a linear form `ψ`
-contains `0`, then `ψ` lies on the zero fibre. This direction does not need reductivity. -/
-theorem ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_ker_le
-    {R H M : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [AddCommGroup M] [Module R M]
-    [Comodule R H M] {ψ : Module.Dual R M}
-    (h : RingHom.ker (orbitAlgHom H (SymmetricAlgebra.lift ψ) : SymmetricAlgebra R M →+* H) ≤
-      RingHom.ker ((SymmetricAlgebra.algebraMapInv : SymmetricAlgebra R M →ₐ[R] R) :
-        SymmetricAlgebra R M →+* R)) :
-    (coinvariants R H (SymmetricAlgebra R M)).symmetricAlgebraHilbertIdeal ≤
-      RingHom.ker (SymmetricAlgebra.lift ψ : SymmetricAlgebra R M →+* R) :=
-  Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff.2 fun _ hp ↦
-    apply_eq_of_ker_orbitAlgHom_le (q := SymmetricAlgebra.algebraMapInv) h hp
 
 section ZeroFibre
 

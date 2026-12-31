@@ -40,7 +40,7 @@ namespace Subalgebra
 open SymmetricAlgebra
 
 variable {R M : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S]
-  [AddCommGroup M] [Module R M]
+  [AddCommMonoid M] [Module R M]
 
 /-- **The zero fibre commutes with extension of scalars.** Let `A` be a subalgebra of `Sym M`. The
 elements vanishing at the origin of the subalgebra of `Sym (S ⊗ M)` that `A` generates over `S`
@@ -64,20 +64,15 @@ theorem symmetricAlgebraHilbertIdeal_map_baseChange (A : Subalgebra R (Symmetric
         rw [add_sub_add_comm]
         exact add_mem hx hy
       | tmul s a =>
-        have ha : (a : SymmetricAlgebra R M) -
-            algebraMap R _ (algebraMapInv (a : SymmetricAlgebra R M)) ∈
-              A.symmetricAlgebraHilbertIdeal :=
-          mem_symmetricAlgebraHilbertIdeal_of_mem (sub_mem a.property (A.algebraMap_mem _))
-            (by simp)
         simpa [scalarTensorBialgEquiv_tmul, mul_sub, Algebra.smul_def,
           IsScalarTower.algebraMap_apply R S (SymmetricAlgebra S (S ⊗[R] M))] using
           Ideal.mul_mem_left _ (algebraMap S _ s)
-            (Ideal.mem_map_of_mem (baseChangeHom R M S).toRingHom ha)
+            (Ideal.mem_map_of_mem (baseChangeHom R M S).toRingHom
+              (sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal a.property))
     rintro _ ⟨z, hz, rfl⟩ hz₀
     have h := key z hz
-    -- The algebra map of the equivalence is the equivalence by definition.
-    rwa [show algebraMapInv (scalarTensorBialgEquiv (k := R) (K := S) (M := M) z) = 0 from hz₀,
-      map_zero, sub_zero] at h
+    rw [RingHom.coe_coe, AlgEquiv.coe_toAlgHom, BialgEquiv.coe_toAlgEquiv] at hz₀ ⊢
+    rwa [hz₀, map_zero, sub_zero] at h
   · simp [scalarTensorBialgEquiv_tmul]
   · simp [hp₀]
 

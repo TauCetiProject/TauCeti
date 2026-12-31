@@ -202,9 +202,8 @@ being its image under the augmentation `SymmetricAlgebra.algebraMapInv`. -/
 theorem sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal
     {p : SymmetricAlgebra R M} (hp : p ∈ ρ.symmetricAlgebraInvariants) :
     p - algebraMap R _ (SymmetricAlgebra.algebraMapInv p) ∈ ρ.symmetricAlgebraHilbertIdeal :=
-  ρ.mem_symmetricAlgebraHilbertIdeal_of_mem (sub_mem hp (Subalgebra.algebraMap_mem _ _)) <| by
-    rw [← HomogeneousIdeal.mem_iff, toIdeal_irrelevant_eq_ker_algebraMapInv, RingHom.mem_ker]
-    simp
+  ρ.symmetricAlgebraHilbertIdeal_def ▸
+    Subalgebra.sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal hp
 
 /-- The representation of `G` on the **coinvariant algebra** `Sym M ⧸ A₊ · Sym M` induced by `ρ`:
 the Hilbert ideal is stable under the induced action, so each `g` descends to the quotient, where

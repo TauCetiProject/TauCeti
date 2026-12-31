@@ -47,13 +47,14 @@ open Derivation (cotangentDualBaseChangeEquiv cotangentDualBaseChangeIso
 
 namespace TauCeti
 
-universe u v
+universe u v w
 
 attribute [local instance] Derivation.adjointComodule ComoduleAlgebra.symmetricAlgebra
 
 variable (R : Type u) (H : Type v) [CommRing R] [CommRing H] [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] (S : Type u) [CommRing S] [Algebra R S]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] (S : Type (max u w))
+  [CommRing S] [Algebra R S]
 
 local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
 

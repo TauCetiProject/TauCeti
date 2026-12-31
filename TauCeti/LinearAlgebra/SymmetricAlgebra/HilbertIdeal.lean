@@ -42,6 +42,8 @@ is a homogeneous ideal: the zero fibre is a cone.
 
 * `Subalgebra.symmetricAlgebraHilbertIdeal_le_iff`: an ideal contains `A₊ · Sym M` exactly when it
   contains every element of `A` vanishing at the origin.
+* `Subalgebra.sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal`: an element of `A` is
+  congruent to its value at the origin modulo `A₊ · Sym M`.
 * `Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff`: a point lies on the zero fibre exactly when
   every element of `A` takes the same value at it as at the origin.
 * `Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff_forall_isAlgClosed`: a point with values in a
@@ -241,18 +243,24 @@ theorem isHomogeneous_symmetricAlgebraHilbertIdeal
   rw [symmetricAlgebraHilbertIdeal_eq_span hA]
   exact Ideal.homogeneous_span _ _ fun _ ⟨_, n, _, hpn⟩ ↦ ⟨n, hpn⟩
 
+/-- An element of `A` is congruent to its value at the origin modulo `A₊ · Sym M`. -/
+theorem sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal {R M : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] {A : Subalgebra R (SymmetricAlgebra R M)}
+    {p : SymmetricAlgebra R M} (hp : p ∈ A) :
+    p - algebraMap R _ (SymmetricAlgebra.algebraMapInv p) ∈ A.symmetricAlgebraHilbertIdeal :=
+  mem_symmetricAlgebraHilbertIdeal_of_mem (sub_mem hp (A.algebraMap_mem _)) (by simp)
+
 /-- **The points of the zero fibre.** Over a commutative ring, an algebra map `f` out of `Sym M`
 kills `A₊ · Sym M` exactly when it agrees on `A` with evaluation at the origin. So the zero fibre
 consists of the points with the same image in `Spec A` as the origin. -/
-theorem symmetricAlgebraHilbertIdeal_le_ker_iff {R M B : Type*} [CommRing R] [AddCommGroup M]
+theorem symmetricAlgebraHilbertIdeal_le_ker_iff {R M B : Type*} [CommRing R] [AddCommMonoid M]
     [Module R M] [Semiring B] [Algebra R B] {A : Subalgebra R (SymmetricAlgebra R M)}
     {f : SymmetricAlgebra R M →ₐ[R] B} :
     A.symmetricAlgebraHilbertIdeal ≤ RingHom.ker (f : SymmetricAlgebra R M →+* B) ↔
       ∀ p ∈ A, f p = algebraMap R B (SymmetricAlgebra.algebraMapInv p) := by
-  rw [symmetricAlgebraHilbertIdeal_le_iff]
-  refine ⟨fun h p hp ↦ ?_, fun h p hp hp₀ ↦ by simp [RingHom.mem_ker, h p hp, hp₀]⟩
-  have h₀ := h (p - algebraMap R _ (SymmetricAlgebra.algebraMapInv p))
-    (sub_mem hp (A.algebraMap_mem _)) (by simp)
+  refine ⟨fun h p hp ↦ ?_, fun h ↦ symmetricAlgebraHilbertIdeal_le_iff.2 fun p hp hp₀ ↦ by
+    simp [RingHom.mem_ker, h p hp, hp₀]⟩
+  have h₀ := h (sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal hp)
   rw [RingHom.mem_ker, RingHom.coe_coe] at h₀
   rw [← f.commutes, ← sub_add_cancel p (algebraMap R _ (SymmetricAlgebra.algebraMapInv p)), map_add,
     h₀, zero_add, sub_add_cancel]
@@ -261,7 +269,7 @@ theorem symmetricAlgebraHilbertIdeal_le_ker_iff {R M B : Type*} [CommRing R] [Ad
 with values in `B` lies on the zero fibre exactly when its image under every homomorphism from `B`
 to an algebraically closed field does. -/
 theorem symmetricAlgebraHilbertIdeal_le_ker_iff_forall_isAlgClosed {R M : Type*} {B : Type w}
-    [CommRing R] [AddCommGroup M] [Module R M] [CommRing B] [IsReduced B] [Algebra R B]
+    [CommRing R] [AddCommMonoid M] [Module R M] [CommRing B] [IsReduced B] [Algebra R B]
     {A : Subalgebra R (SymmetricAlgebra R M)} {f : SymmetricAlgebra R M →ₐ[R] B} :
     A.symmetricAlgebraHilbertIdeal ≤ RingHom.ker (f : SymmetricAlgebra R M →+* B) ↔
       ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra R K] (g : B →ₐ[R] K),

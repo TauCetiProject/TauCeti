@@ -78,9 +78,8 @@ theorem coact_scalarTensorBialgEquiv_symm (z : SymmetricAlgebra S (S ⊗[R] M)) 
     induction x with
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
     | tmul s m =>
-      rw [LinearMap.baseChange_tmul]
-      -- `BialgEquiv.symm` is by definition the inverse of the underlying algebra equivalence.
-      exact SymmetricAlgebra.scalarTensorBialgEquiv_symm_ι_tmul s m
+      rw [LinearMap.baseChange_tmul, AlgEquiv.symm_apply_eq, BialgEquiv.coe_toAlgEquiv,
+        SymmetricAlgebra.scalarTensorBialgEquiv_tmul_ι]
   have h : (scalarTensorBialgEquiv (k := R) (K := S) (M := M)).toAlgEquiv.symm.toAlgHom =
       SymmetricAlgebra.lift f.toLinearMap :=
     SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simpa using hι x)

@@ -33,7 +33,7 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_apply_of_mem_coinvariants`: the orbit map is constant on
   coinvariants.
 * `TauCeti.ComoduleAlgebra.apply_eq_of_ker_orbitAlgHom_le`: a coinvariant takes the same value at a
-  point and at every point of its orbit closure.
+  point `p` and at every point at which the kernel of the orbit map of `p` vanishes.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_pointAct_antipodeAlgHom`: translation by the inverse of the
   universal point takes the orbit map back to the given point.
 * `AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff`: a point of `G` fixes the point `q` if and
@@ -103,9 +103,9 @@ theorem orbitAlgHom_apply_of_mem_coinvariants (q : A →ₐ[R] R) {a : A}
   rw [orbitAlgHom_apply, Comodule.matrixCoefficient_def, mem_coinvariants.1 ha]
   simp [Algebra.algebraMap_eq_smul_one]
 
-/-- **Coinvariants are constant on orbit closures.** The kernel of the orbit map of `p` is the ideal
-of the functions that vanish on the orbit of `p`. If they all vanish at `q`, then every coinvariant
-takes the same value at `p` and at `q`. -/
+/-- If every function in the kernel of the orbit map of `p` vanishes at `q`, then every coinvariant
+takes the same value at `p` and at `q`. Over a field the hypothesis says that `q` lies in the
+closure of the orbit of `p`. If `R` is not reduced, it is stronger. -/
 theorem apply_eq_of_ker_orbitAlgHom_le {R A H : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
     [Ring A] [Algebra R A] [ComoduleAlgebra R H A] {p q : A →ₐ[R] R}
     (h : RingHom.ker (orbitAlgHom H p : A →+* H) ≤ RingHom.ker (q : A →+* R)) {a : A}

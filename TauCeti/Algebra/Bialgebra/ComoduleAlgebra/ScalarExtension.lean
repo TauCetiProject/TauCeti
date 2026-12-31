@@ -212,6 +212,16 @@ theorem range_map_val_coinvariants_eq
     ker_coactSubTmulOne, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
     Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
 
+/-- **Coinvariants commute with flat scalar extension**, as an equality of subalgebras of
+`S ⊗ A`. -/
+theorem baseChange_coinvariants [Module.Flat R S] :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (coinvariants R H A).baseChange S = coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  apply Subalgebra.toSubmodule_injective
+  rw [Subalgebra.toSubmodule_baseChange, toSubmodule_coinvariants, toSubmodule_coinvariants,
+    baseChange_fixedSubcomodule, scalarExtension_toComodule]
+
 /-- For a flat bialgebra `H` and a flat comodule algebra `A` over a Dedekind domain, the quotient of
 `A` by the coinvariants is flat. So `coinvariantsScalarExtension_injective` applies to every
 coefficient algebra. The algebra of coinvariants itself is flat by the instances of Mathlib, because
@@ -336,20 +346,6 @@ theorem coinvariantsScalarExtensionEquiv_apply [Module.Flat R S]
   let := scalarExtension (R := R) (H := H) (A := A) S
   exact Subtype.ext (by
     rw [coe_coinvariantsScalarExtensionEquiv, coe_coinvariantsScalarExtension])
-
-/-- **Coinvariants commute with flat scalar extension**, as an equality of subalgebras of
-`S ⊗ A`. -/
-theorem baseChange_coinvariants [Module.Flat R S] :
-    letI := scalarExtension (R := R) (H := H) (A := A) S
-    (coinvariants R H A).baseChange S = coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
-  let := scalarExtension (R := R) (H := H) (A := A) S
-  ext z
-  rw [Subalgebra.baseChange, AlgHom.mem_range]
-  refine ⟨?_, fun hz ↦ ?_⟩
-  · rintro ⟨x, rfl⟩
-    exact coe_coinvariantsScalarExtension S x ▸ (coinvariantsScalarExtension R H A S x).property
-  · obtain ⟨x, hx⟩ := (coinvariantsScalarExtensionEquiv R H A S).surjective ⟨z, hz⟩
-    exact ⟨x, by rw [← coe_coinvariantsScalarExtensionEquiv, hx]⟩
 
 end Ring
 

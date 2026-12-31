@@ -35,6 +35,9 @@ elements.
 * `TauCeti.ComoduleAlgebra.orbitAlgHom_algebraMapInv`: the origin is a fixed point.
 * `TauCeti.ComoduleAlgebra.liftEquiv_comp_orbitAlgHom_lift`: the value of the orbit map of `ψ` at a
   point `g` of `G` with values in `K` is evaluation at `ψ ∘ g`.
+* `TauCeti.ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_ker_le`: if the
+  kernel of the orbit map of `ψ` vanishes at `0`, then `ψ` lies on the zero fibre of the invariant
+  quotient.
 * `TauCeti.ComoduleAlgebra.isNilpotent_orbitAlgHom_lift_iff`: over an algebraically closed field, a
   polynomial vanishes at every point of the orbit of `ψ` if and only if its image under the orbit
   map is nilpotent.
@@ -106,6 +109,25 @@ theorem liftEquiv_comp_orbitAlgHom_lift {K : Type*} [CommSemiring K] [Algebra R 
   exact SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simpa using key x)
 
 end Linear
+
+section Ring
+
+variable {R H M : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [AddCommGroup M] [Module R M]
+  [Comodule R H M]
+
+/-- If every function in the kernel of the orbit map of a linear form `ψ` vanishes at `0`, then `ψ`
+lies on the zero fibre. Over a field the hypothesis says that `0` lies in the closure of the orbit
+of `ψ`. If `R` is not reduced, it is stronger. -/
+theorem symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_ker_le {ψ : Module.Dual R M}
+    (h : RingHom.ker (orbitAlgHom H (SymmetricAlgebra.lift ψ) : SymmetricAlgebra R M →+* H) ≤
+      RingHom.ker ((SymmetricAlgebra.algebraMapInv : SymmetricAlgebra R M →ₐ[R] R) :
+        SymmetricAlgebra R M →+* R)) :
+    (coinvariants R H (SymmetricAlgebra R M)).symmetricAlgebraHilbertIdeal ≤
+      RingHom.ker (SymmetricAlgebra.lift ψ : SymmetricAlgebra R M →+* R) :=
+  Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff.2 fun _ hp ↦
+    apply_eq_of_ker_orbitAlgHom_le (q := SymmetricAlgebra.algebraMapInv) h hp
+
+end Ring
 
 section AlgClosed
 
