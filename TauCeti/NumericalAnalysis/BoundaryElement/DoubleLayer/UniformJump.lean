@@ -40,7 +40,7 @@ open scoped ENNReal Topology
 namespace Set.IsC2Domain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [Nontrivial E] [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
+  [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
   {φ : WithLp 2 (ℝ × E) → ℝ}
 
 /-- The double-layer potential of a density continuous on the boundary extends continuously
