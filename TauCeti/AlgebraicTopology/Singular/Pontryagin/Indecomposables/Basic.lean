@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Basic
 public import TauCeti.AlgebraicTopology.Singular.Pontryagin.HSpace
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.AlgebraicTopology.Singular.Contractible
 
 /-!
 # Integral indecomposables of the homology of an H-space
@@ -27,7 +28,8 @@ homomorphism `TopCat.singularHomologyBocksteinPow` of `0 → k → k → k/ϖ^s 
 `k`-module `Q_*(X) = I / D` (`TauCeti.HSpace.IntegralIndecomposables`). The usual indecomposables
 `I / I²` are too large to be additive in `X` when the homology has torsion: a class of
 `H_*(X × Y; k)` coming from the torsion product of `H_*(X; k)` and `H_*(Y; k)` is not a product, but
-it is a Bockstein of one.
+it is a Bockstein of one. The additivity of `Q_*` is proved in
+`TauCeti.AlgebraicTopology.Singular.Pontryagin.Indecomposables.Prod`.
 
 For `k = ℤ_p` and `ϖ = p` the hypothesis `IsSMulRegular k ϖ` is `IsSMulRegular.of_ne_zero`, and the
 map `PadicInt.toZModPow s` identifies `k/ϖ^s` with `ℤ/p^s` (`PadicInt.ker_toZModPow`).
@@ -50,6 +52,8 @@ The sum defining `D` runs over all `s ≥ 0`; the term `s = 0` is zero, because 
 ## Main results
 
 * `TauCeti.HSpace.map_integralDecomposables_le`: H-maps send decomposables to decomposables.
+* `TauCeti.HSpace.mapIntegralIndecomposables_eq_zero_of_nullhomotopic`: nullhomotopic H-maps induce
+  zero on integral indecomposables.
 * `TauCeti.HSpace.homologyOneEquivIntegralIndecomposables`: `H₁(X; k) → Q₁(X)` is an isomorphism.
 * `TauCeti.HSpace.liftIntegralIndecomposablesOfLE`: a linear map from `Hₙ(X; k)`, `n ≠ 0`, that
   vanishes on `D` factors through `Qₙ(X)`. If the target has no `ϖ`-torsion, it is enough that the
@@ -393,6 +397,18 @@ theorem mapIntegralIndecomposables_eq_of_homotopic {f g : C(X, Y)} (hf : f.IsHMa
     mapIntegralIndecomposables hϖ hf n = mapIntegralIndecomposables hϖ hg n := by
   simp only [mapIntegralIndecomposables,
     ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n h]
+
+/-- A nullhomotopic H-map induces zero on integral indecomposables. -/
+theorem mapIntegralIndecomposables_eq_zero_of_nullhomotopic {f : C(X, Y)} (hf : f.IsHMap)
+    (h : f.Nullhomotopic) (n : ℕ) : mapIntegralIndecomposables hϖ hf n = 0 := by
+  obtain rfl | hn := eq_or_ne n 0
+  · exact Subsingleton.elim _ _
+  obtain ⟨y, hy⟩ := h
+  ext x
+  have h₀ := (ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n
+    hy).trans (singularHomologyFunctor_map_const_eq_zero (ModuleCat.of k k) y hn)
+  rw [LinearMap.comp_apply, mapIntegralIndecomposables_toIntegralIndecomposables, h₀]
+  exact map_zero _
 
 end Map
 

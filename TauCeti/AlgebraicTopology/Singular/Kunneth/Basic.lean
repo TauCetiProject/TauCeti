@@ -82,6 +82,8 @@ rank.
 * `TopCat.singularHomologyKunnethUnitIso`: its form `⨁ Hₚ(X; k) ⊗ H_q(Y; k) ≅ Hₙ(X × Y; k)`
   with coefficients in the ring itself, natural in both spaces
   (`TopCat.singularHomologyKunnethUnitIso_hom_naturality`).
+* `TopCat.range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem`: a submodule of
+  `Hₙ(X × Y; k)` containing every cross product contains the image of the Künneth map.
 * `TopCat.eq_top_of_forall_singularHomologyCross_mem`: when the Künneth map is onto, a submodule
   of `Hₙ(X × Y; k)` containing every cross product is everything.
 * `TopCat.isZero_singularHomology_tensor`: over a commutative semisimple ring, a product of spaces
@@ -482,6 +484,37 @@ open TensorProduct
 
 variable {k : Type w} [CommRing k]
 
+/-- **The image of the Künneth map is spanned by cross products**: a submodule of `Hₙ(X × Y; k)`
+containing every cross product `a × b`, read through the unitor `k ⊗ k ≅ k`, contains the image of
+the Künneth map `⨁_{p + q = n} Hₚ(X; k) ⊗ H_q(Y; k) ⟶ Hₙ(X × Y; k ⊗ k) ≅ Hₙ(X × Y; k)`. -/
+theorem range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem {X Y : TopCat.{w}}
+    {n : ℕ} {S : Submodule k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
+      (𝟙_ (ModuleCat.{w} k))).obj (X ⊗ Y))}
+    (hS : ∀ p q (h : p + q = n)
+      (a : ((singularHomologyFunctor (ModuleCat.{w} k) p).obj (𝟙_ (ModuleCat.{w} k))).obj X)
+      (b : ((singularHomologyFunctor (ModuleCat.{w} k) q).obj (𝟙_ (ModuleCat.{w} k))).obj Y),
+      ((singularHomologyFunctor (ModuleCat.{w} k) n).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app
+        (X ⊗ Y) (singularHomologyCross (C := ModuleCat.{w} k) X Y (𝟙_ _) (𝟙_ _) p q n h
+          (a ⊗ₜ b)) ∈ S) :
+    LinearMap.range (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n ≫
+      ((singularHomologyFunctor (ModuleCat.{w} k) n).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app
+        (X ⊗ Y)).hom ≤ S := by
+  -- the quotient by `S` kills every cross product, hence the image of the Künneth map
+  let Q : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj
+      (X ⊗ Y) ⟶ ModuleCat.of k (_ ⧸ S) := ModuleCat.ofHom S.mkQ
+  have hQ : (singularHomologyKunneth X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) n ≫
+      ((singularHomologyFunctor (ModuleCat.{w} k) n).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app
+        (X ⊗ Y)) ≫ Q = 0 := by
+    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
+    simp only [Category.assoc]
+    rw [ι_singularHomologyKunneth_assoc, comp_zero]
+    refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply,
+      Q]
+    exact (Submodule.Quotient.mk_eq_zero _).2 (hS p q h a b)
+  rintro _ ⟨x, rfl⟩
+  exact (Submodule.Quotient.mk_eq_zero _).1 (ConcreteCategory.congr_hom hQ x)
+
 /-- **Cross products span the homology of a product when the Künneth map is onto**: with
 coefficients in a commutative ring `k`, if the Künneth map
 `⨁_{p + q = n} Hₚ(X; k) ⊗ H_q(Y; k) ⟶ Hₙ(X × Y; k ⊗ k)` is an epimorphism, a submodule of
@@ -504,21 +537,8 @@ theorem eq_top_of_forall_singularHomologyCross_mem (X Y : TopCat.{w}) (n : ℕ)
     ((singularHomologyFunctor (ModuleCat.{w} k) n).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app
       (X ⊗ Y)
   have : Epi K := inferInstance
-  -- the quotient by `S` kills every cross product, hence the image of `K`, which is everything
-  let Q : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj
-      (X ⊗ Y) ⟶ ModuleCat.of k (_ ⧸ S) := ModuleCat.ofHom S.mkQ
-  have hQ : K ≫ Q = 0 := by
-    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
-    simp only [K, Category.assoc]
-    rw [ι_singularHomologyKunneth_assoc, comp_zero]
-    refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply,
-      Q]
-    exact (Submodule.Quotient.mk_eq_zero _).2 (hS p q h a b)
-  have hQ0 : Q = 0 := (cancel_epi K).1 (hQ.trans comp_zero.symm)
-  refine eq_top_iff.2 fun y _ ↦ ?_
-  rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply]
-  exact congrArg (fun φ ↦ φ.hom y) hQ0
+  exact top_le_iff.1 <| ((ModuleCat.epi_iff_range_eq_top K).1 this).ge.trans
+    (range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem hS)
 
 end Span
 

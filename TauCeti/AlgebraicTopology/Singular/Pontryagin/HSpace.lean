@@ -37,6 +37,9 @@ quotient ring `k/r` live in the same category, and the Bockstein homomorphism
   two-sided unit for the product.
 * `TauCeti.HSpace.pontryaginMul_map_map`: the product of classes pushed forward along `f : Y → X`
   and `g : Z → X` is the image of their cross product under `(y, z) ↦ f y ⋀ g z`.
+* `TauCeti.HSpace.pontryaginMul_map_prodMk_e_map_e_prodMk`: in the product `X × Y` of two H-spaces
+  the cross product `a × b` is the Pontryagin product of the images of `a` and `b` under the
+  inclusions of the factors.
 * `TauCeti.HSpace.singularHomologyFunctor_map_pontryaginMul`: an H-map `f` satisfies
   `f_* (a · b) = f_* a · f_* b`.
 * `TauCeti.HSpace.singularHomologyFunctor_map_app_pontryaginMul`: so does the map
@@ -199,6 +202,37 @@ theorem singularHomologyFunctor_map_pontryaginMul {f : C(X, Y)} (hf : f.IsHMap) 
     ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ n (homotopic_hmulHom hf)
   rw [pontryaginMul_map_map, ← hf', pontryaginMul_apply, TopCat.singularHomologyCrossPairing_def]
   simp only [Functor.map_comp, CategoryTheory.comp_apply]
+
+/-- A continuous map which sends the unit to the unit sends the class of the unit to the class of
+the unit. -/
+theorem singularHomologyFunctor_map_singularHomology₀Section_e {f : C(X, Y)}
+    (hf : f HSpace.e = HSpace.e) (r : A) :
+    ((singularHomologyFunctor (ModuleCat.{w} k) 0).obj (ModuleCat.of k A)).map (TopCat.ofHom f)
+        (singularHomology₀Section (ModuleCat.of k A) (X := TopCat.of X) HSpace.e r) =
+      singularHomology₀Section (ModuleCat.of k A) (X := TopCat.of Y) HSpace.e r :=
+  (ConcreteCategory.congr_hom (singularHomology₀Section_naturality (ModuleCat.of k A)
+    (TopCat.ofHom f) HSpace.e) r).trans <| congrArg
+      (fun y ↦ singularHomology₀Section (ModuleCat.of k A) (X := TopCat.of Y) y r) hf
+
+/-- **Cross products are Pontryagin products**: in the homology of the product `X × Y` of two
+H-spaces, the product of the images of `a` and `b` under the inclusions `x ↦ (x, e)` and
+`y ↦ (e, y)` of the factors is the cross product `a × b`. -/
+theorem pontryaginMul_map_prodMk_e_map_e_prodMk (p q n : ℕ) (h : p + q = n)
+    (a : singularHomologyModule k A X p) (b : singularHomologyModule k A Y q) :
+    pontryaginMul k A (X × Y) p q n h
+        (((singularHomologyFunctor (ModuleCat.{w} k) p).obj (ModuleCat.of k A)).map
+          (TopCat.ofHom ((ContinuousMap.id X).prodMk (.const X (HSpace.e : Y)))) a)
+        (((singularHomologyFunctor (ModuleCat.{w} k) q).obj (ModuleCat.of k A)).map
+          (TopCat.ofHom ((ContinuousMap.const Y (HSpace.e : X)).prodMk (.id Y))) b) =
+      TopCat.singularHomologyCrossPairing (𝟙 (TopCat.of X ⊗ TopCat.of Y))
+        (ModuleCat.ofHom (LinearMap.mul' k A)) p q n h (a ⊗ₜ[k] b) := by
+  have hmap := (ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k A) n
+    (homotopic_tensorHom_hmulHom_prod X Y)).trans
+      (CategoryTheory.Functor.map_id _ (TopCat.of X ⊗ TopCat.of Y))
+  rw [pontryaginMul_map_map, TopCat.singularHomologyCrossPairing_def, CategoryTheory.Functor.map_id,
+    Category.comp_id, CategoryTheory.comp_apply]
+  -- `TopCat.of (X × Y)` is by definition the product `TopCat.of X ⊗ TopCat.of Y`
+  exact ConcreteCategory.congr_hom hmap _
 
 end Naturality
 
