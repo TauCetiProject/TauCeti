@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Homeomorph.FinitePunctures
+public import TauCeti.Topology.Homeomorph.FinitePunctures.Basic
 import Mathlib.Topology.DenseEmbedding
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.Homeomorph.IsEmbedding

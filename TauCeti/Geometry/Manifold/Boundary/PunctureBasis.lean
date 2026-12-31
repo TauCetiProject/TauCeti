@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
-public import TauCeti.Topology.Homeomorph.FinitePunctures
+public import TauCeti.Topology.Homeomorph.FinitePunctures.Basic
 import TauCeti.Geometry.Manifold.Boundary.Interior
 import TauCeti.Geometry.Manifold.Connected
 

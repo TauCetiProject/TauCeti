@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Relative
-public import TauCeti.Topology.Homeomorph.FinitePunctures
+public import TauCeti.Topology.Homeomorph.FinitePunctures.Basic
 public import Mathlib.GroupTheory.Index
 import TauCeti.Topology.Homotopy.Isotopy.Restrict
 import TauCeti.GroupTheory.Index.Ker
