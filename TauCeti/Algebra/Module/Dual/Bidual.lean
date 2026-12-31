@@ -18,7 +18,9 @@ injectivity nor finiteness is required.
 
 Biduality also detects bijectivity: a map `g` is bijective if its transpose `ℓ ↦ ℓ ∘ g` between
 `E`-duals is (`TauCeti.bijective_of_bijective_comp_comp_of_bijective_applyₗ`). This is stated for a
-semilinear `g`, whose transpose is made linear by composing with a semilinear endomorphism of `E`.
+`σ`-semilinear `g` and the twisted transpose `ℓ ↦ e ∘ ℓ ∘ g`, where `e` is a `τ`-semilinear
+endomorphism of `E` and `τ ∘ σ = 1`: each `e ∘ ℓ ∘ g` is then an `R`-linear form, and the twisted
+transpose is a `τ`-semilinear map between the duals.
 
 ## Main results
 
