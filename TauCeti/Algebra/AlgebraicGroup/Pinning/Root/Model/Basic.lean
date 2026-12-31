@@ -240,8 +240,8 @@ theorem torusHom_id : M.torusHom M .id = 𝟙 _ := by
       M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative = .id _ := by
     ext
     simp
-  rw [torusHom, h]
-  exact congrArg (·.hom) ((DiagonalizableGroup.coordinateRingFunctor R).map_id _)
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [hom_torusHom, h, MonoidAlgebra.mapDomainBialgHom_id, CommHopfAlgCat.hom_id_eq_bialgHom_id]
 
 /-- The homomorphisms of tori compose. -/
 @[reassoc (attr := simp)]
@@ -255,8 +255,9 @@ theorem torusHom_comp_torusHom (p : X →ₗ[ℤ] X') (p' : X' →ₗ[ℤ] X'') 
               M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative := by
     ext
     simp
-  rw [torusHom, torusHom, torusHom, h]
-  exact (congrArg (·.hom) ((DiagonalizableGroup.coordinateRingFunctor R).map_comp _ _)).symm
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [_root_.CommHopfAlgCat.hom_comp, hom_torusHom, hom_torusHom, hom_torusHom, h,
+    MonoidAlgebra.mapDomainBialgHom_comp]
 
 /-- An isomorphism of weight lattices gives the isomorphism of tori with the corresponding map of
 characters. -/

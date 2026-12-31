@@ -225,7 +225,8 @@ theorem existsUnique_lieHom_of_finiteDimensional [FiniteDimensional K L]
     ∃! θ : L →ₗ⁅K⁆ L', (∀ x, θ (φ x) = φ' (ψ x)) ∧ (∀ i, θ (E i) = E' (σ i)) ∧
       ∀ i, θ (F i) = F' (σ i) := by
   classical
-  have := h.finite_index
+  have : FiniteDimensional K H := .of_injective φ h.injective
+  have := R.coroot_linearIndependent.finite
   let := Fintype.ofFinite I
   exact h.existsUnique_lieHom (h.isFiniteCartan hdiag) h' hcoroot hroot
 
@@ -238,7 +239,8 @@ theorem existsUnique_lieEquiv_of_finiteDimensional [FiniteDimensional K L]
     ∃! θ : L ≃ₗ⁅K⁆ L',
       (∀ x, θ (φ x) = φ' (e.toLinearEquiv x)) ∧ ∀ i, θ (E i) = E' (e.indexEquiv i) := by
   classical
-  have := h.finite_index
+  have : FiniteDimensional K H := .of_injective φ h.injective
+  have := R.coroot_linearIndependent.finite
   let := Fintype.ofFinite I
   exact h.existsUnique_lieEquiv h' (h.isFiniteCartan hdiag) e
 
