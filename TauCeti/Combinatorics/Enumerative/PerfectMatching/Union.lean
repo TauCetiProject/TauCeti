@@ -293,6 +293,7 @@ theorem two_nsmul_unionCycleType [Fintype α] [DecidableEq α] (D E : PerfectMat
 /-- **The cycle type of a union is additive over a disjoint sum**: for matchings `D, E` of `α` and
 `D', E'` of `β`, every alternating cycle of `D ⊕ D'` and `E ⊕ E'` lies in one summand, so the cycle
 type of the union is the sum of the cycle types of the unions of `D, E` and of `D', E'`. -/
+@[simp]
 theorem unionCycleType_sumCongr [Finite α] [Finite β] (D E : PerfectMatching α)
     (D' E' : PerfectMatching β) :
     unionCycleType (D.sumCongr D') (E.sumCongr E') = unionCycleType D E + unionCycleType D' E' := by

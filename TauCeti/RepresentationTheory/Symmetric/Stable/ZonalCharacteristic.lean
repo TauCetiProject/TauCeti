@@ -59,6 +59,8 @@ degree.
 
 * `TauCeti.PerfectMatching.cosetTypeCharacteristic_indicator_doubleCoset`:
   `ch'(1_(K g K)) = |K g K| p_(type g)`.
+* `TauCeti.PerfectMatching.cosetTypeCharacteristic_mul_mul`: `ch'` is unchanged by translating its
+  argument on both sides by elements of `K`.
 * `TauCeti.PerfectMatching.jackHallInner_zonalCharacteristic`,
   `TauCeti.PerfectMatching.jackHallInner_zonalCharacteristic_map_conj`: the isometry, for the
   bilinear pairing and for the pairing twisted by a star ring structure, such as the Hermitian
@@ -109,6 +111,17 @@ theorem cosetTypeCharacteristic_apply (f : Perm α → R) :
 theorem cosetTypeCharacteristic_single (g : Perm α) (r : R) :
     D.cosetTypeCharacteristic hα R (Pi.single g r) = r • stablePsumPart R (D.cosetType hα g) :=
   Fintype.linearCombination_apply_single ..
+
+/-- Translating a function on both sides by elements of the centralizer `K` of `D` does not change
+its characteristic `ch'`, since the coset type is `K`-bi-invariant. -/
+theorem cosetTypeCharacteristic_mul_mul (F : Perm α → R) {l l' : Perm α}
+    (hl : l ∈ centralizer {D.val}) (hl' : l' ∈ centralizer {D.val}) :
+    D.cosetTypeCharacteristic hα R (fun x ↦ F (l * x * l')) =
+      D.cosetTypeCharacteristic hα R F := by
+  rw [cosetTypeCharacteristic_apply, cosetTypeCharacteristic_apply]
+  exact Fintype.sum_equiv ((Equiv.mulRight l').trans (Equiv.mulLeft l)) _ _ fun x ↦ by
+    simp [mul_assoc,
+      ← Subgroup.biInvariant_iff.1 (D.biInvariant_cosetType hα) ⟨l, hl⟩ ⟨l', hl'⟩ x]
 
 /-- The characteristic `ch'` of a function of the coset type, collected by coset types. -/
 theorem cosetTypeCharacteristic_comp_cosetType (F : n.Partition → R) :

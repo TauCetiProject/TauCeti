@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Perm.SumCongr.ExternalProduct
 public import TauCeti.RepresentationTheory.Symmetric.Stable.ZonalCharacteristic
 import Mathlib.Data.Nat.Choose.Basic
-import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # The induction product of bi-invariant functions of perfect matchings
@@ -21,9 +21,11 @@ obtained by averaging the external product `f × g` over `L` on both sides,
 
 `(f ∘ g)(x) = |L|⁻² ∑_{l, l' ∈ L} (f × g)(l x l')`,
 
-where `(f × g)(σ ⊕ τ) = f(σ) g(τ)` on the block permutations and `f × g` vanishes elsewhere. In
-the notation of the group algebra this is `e_L (f × g) e_L` for the idempotent
-`e_L = |L|⁻¹ ∑_{l ∈ L} l`.
+where the external product `Equiv.Perm.externalProduct f g` takes the value
+`(f × g)(σ ⊕ τ) = f(σ) g(τ)` on the block permutations and vanishes elsewhere. When the
+characteristic of the field does not divide `|L|`, this is the average of the translates of
+`f × g`, in the notation of the group algebra `e_L (f × g) e_L` for the idempotent
+`e_L = |L|⁻¹ ∑_{l ∈ L} l`; when it divides `|L|`, the factor `|L|⁻²` is zero and so is `f ∘ g`.
 
 The induction product combines bi-invariant functions for `2 m` and for `2 n` points into one for
 `2 (m + n)` points. It is not the convolution of bi-invariant functions for a fixed number of
@@ -31,9 +33,10 @@ points, which preserves the number of points.
 
 The coset type of a block permutation `σ ⊕ τ` relative to `D ⊕ E` is the union of the coset types of
 `σ` and of `τ` (`TauCeti.PerfectMatching.parts_cosetType_sumCongr`), and the coset type is
-bi-invariant. Hence the unnormalized characteristic `ch'(f) = ∑_g f(g) p_(type g)` is multiplicative
-for the induction product: `ch'(f ∘ g) = ch'(f) ch'(g)`. Since `|L| = 2 ^ (m + n) (m + n)!`, the
-normalized zonal characteristic `|K|⁻¹ ch'` is multiplicative up to the factor
+bi-invariant. Hence, over a field of characteristic zero, the unnormalized characteristic
+`ch'(f) = ∑_g f(g) p_(type g)` is multiplicative for the induction product:
+`ch'(f ∘ g) = ch'(f) ch'(g)`. Since `|L| = 2 ^ (m + n) (m + n)!`, the normalized zonal
+characteristic `|K|⁻¹ ch'` is multiplicative up to the factor
 `|K| |K'| / |L| = 1 / binom(m + n, m)`.
 
 ## Main definitions
@@ -44,9 +47,11 @@ normalized zonal characteristic `|K|⁻¹ ch'` is multiplicative up to the facto
 ## Main results
 
 * `TauCeti.PerfectMatching.inductionProduct_apply`: the defining formula of `f ∘ g`.
+* `TauCeti.PerfectMatching.cosetTypeCharacteristic_externalProduct`: the characteristic of the
+  external product, `ch'(f × g) = ch'(f) ch'(g)`.
 * `TauCeti.PerfectMatching.cosetTypeCharacteristic_inductionProduct`,
   `TauCeti.PerfectMatching.of_cosetTypeCharacteristic_inductionProduct`:
-  **the characteristic is multiplicative**, `ch'(f ∘ g) = ch'(f) ch'(g)`.
+  **the characteristic is multiplicative** in characteristic zero, `ch'(f ∘ g) = ch'(f) ch'(g)`.
 * `TauCeti.PerfectMatching.zonalCharacteristic_inductionProduct`: the zonal characteristic of
   `f ∘ g` is `binom(m + n, m)⁻¹` times the product of the zonal characteristics of `f` and `g`.
 
@@ -76,37 +81,20 @@ section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
 
-/-- The external product `f × g` of functions on the permutations of `α` and of `β`: the function on
-the permutations of `α ⊕ β` with value `f(σ) g(τ)` at the block permutation `σ ⊕ τ`, vanishing off
-the block permutations. -/
-private noncomputable def externalProduct (f : Perm α → R) (g : Perm β → R) :
-    Perm (α ⊕ β) → R :=
-  ∑ a, ∑ b, (Pi.single (Perm.sumCongr a b) (f a * g b) : Perm (α ⊕ β) → R)
-
 /-- The characteristic `ch'` relative to `D ⊕ E` of the external product `f × g` is the product of
 the characteristics of `f` and `g`. -/
-private theorem cosetTypeCharacteristic_externalProduct (hα : Fintype.card α = 2 * m)
+theorem cosetTypeCharacteristic_externalProduct (hα : Fintype.card α = 2 * m)
     (hβ : Fintype.card β = 2 * n) (f : Perm α → R) (g : Perm β → R) :
     (D.sumCongr E).cosetTypeCharacteristic (n := m + n) (by rw [Fintype.card_sum, hα, hβ, mul_add])
-        R (externalProduct f g) =
+        R (Perm.externalProduct f g) =
       stableSymmetricMul R m n (D.cosetTypeCharacteristic hα R f)
         (E.cosetTypeCharacteristic hβ R g) := by
-  simp only [externalProduct, map_sum, cosetTypeCharacteristic_single]
+  simp only [Perm.externalProduct_def, map_sum, cosetTypeCharacteristic_single]
   simp only [cosetTypeCharacteristic_apply, map_sum, LinearMap.sum_apply, map_smul,
     LinearMap.smul_apply, Finset.smul_sum, smul_smul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
   rw [stableSymmetricMul_stablePsumPart R (D.parts_cosetType_sumCongr hα E hβ a b), mul_comm]
-
-/-- Translating a function on both sides by elements of the centralizer `L` of `D` does not change
-its characteristic `ch'`, since the coset type is `L`-bi-invariant. -/
-private theorem sum_smul_stablePsumPart_cosetType_mul_mul {n : ℕ} (hα : Fintype.card α = 2 * n)
-    (F : Perm α → R) (l l' : centralizer {D.val}) :
-    ∑ x, F (l * x * l') • stablePsumPart R (D.cosetType hα x) =
-      ∑ x, F x • stablePsumPart R (D.cosetType hα x) :=
-  Fintype.sum_equiv ((Equiv.mulRight (l' : Perm α)).trans (Equiv.mulLeft (l : Perm α))) _ _
-    fun x ↦ by
-      simp [mul_assoc, ← Subgroup.biInvariant_iff.1 (D.biInvariant_cosetType hα) l l' x]
 
 end CommSemiring
 
@@ -116,13 +104,13 @@ section Field
 
 variable (k : Type*) [Field k] [Fintype (centralizer {(D.sumCongr E).val})]
 
-/-- The function underlying the induction product: the average over `L × L` of the translates
-`x ↦ (f × g)(l x l')` of the external product. -/
+/-- The function underlying the induction product: `|L|⁻²` times the sum over `L × L` of the
+translates `x ↦ (f × g)(l x l')` of the external product, their average in characteristic zero. -/
 private noncomputable def inductionProductFun (f : Perm α → k) (g : Perm β → k) :
     Perm (α ⊕ β) → k := fun x ↦
   ((Fintype.card (centralizer {(D.sumCongr E).val}) : k) ^ 2)⁻¹ *
     ∑ l : centralizer {(D.sumCongr E).val}, ∑ l' : centralizer {(D.sumCongr E).val},
-      externalProduct f g (l * x * l')
+      Perm.externalProduct f g (l * x * l')
 
 /-- The average over `L × L` of the translates of a function is `L`-bi-invariant. -/
 private theorem biInvariant_inductionProductFun (f : Perm α → k) (g : Perm β → k) :
@@ -139,22 +127,18 @@ averaging over them does not change it. -/
 private theorem cosetTypeCharacteristic_inductionProductFun [CharZero k] {N : ℕ}
     (hαβ : Fintype.card (α ⊕ β) = 2 * N) (f : Perm α → k) (g : Perm β → k) :
     (D.sumCongr E).cosetTypeCharacteristic hαβ k (inductionProductFun D E k f g) =
-      (D.sumCongr E).cosetTypeCharacteristic hαβ k (externalProduct f g) := by
+      (D.sumCongr E).cosetTypeCharacteristic hαβ k (Perm.externalProduct f g) := by
   have hL : (Fintype.card (centralizer {(D.sumCongr E).val}) : k) ≠ 0 :=
     Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  calc (D.sumCongr E).cosetTypeCharacteristic hαβ k (inductionProductFun D E k f g)
-      = ((Fintype.card (centralizer {(D.sumCongr E).val}) : k) ^ 2)⁻¹ •
-          ∑ l : centralizer {(D.sumCongr E).val}, ∑ l' : centralizer {(D.sumCongr E).val},
-            ∑ x, externalProduct f g (l * x * l') •
-              stablePsumPart k ((D.sumCongr E).cosetType hαβ x) := by
-        simp only [cosetTypeCharacteristic_apply, inductionProductFun, mul_smul, Finset.sum_smul,
-          ← Finset.smul_sum]
-        rw [Finset.sum_comm]
-        exact congrArg _ (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm)
-    _ = (D.sumCongr E).cosetTypeCharacteristic hαβ k (externalProduct f g) := by
-        simp only [sum_smul_stablePsumPart_cosetType_mul_mul, ← cosetTypeCharacteristic_apply,
-          Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul, ← sq,
-          inv_mul_cancel₀ (pow_ne_zero 2 hL), one_smul]
+  have h : inductionProductFun D E k f g =
+      ((Fintype.card (centralizer {(D.sumCongr E).val}) : k) ^ 2)⁻¹ •
+        ∑ l : centralizer {(D.sumCongr E).val}, ∑ l' : centralizer {(D.sumCongr E).val},
+          fun x ↦ Perm.externalProduct f g (l * x * l') := by
+    ext x
+    simp [inductionProductFun, Finset.sum_apply]
+  simp only [h, map_smul, map_sum, cosetTypeCharacteristic_mul_mul _ _ _ (SetLike.coe_mem _)
+    (SetLike.coe_mem _), Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul,
+    ← sq, inv_mul_cancel₀ (pow_ne_zero 2 hL), one_smul]
 
 /-- **The induction product** of bi-invariant functions of perfect matchings: for a function `f`
 on the permutations of `α` that is bi-invariant under the centralizer `K` of `D`, and a function `g`
@@ -163,46 +147,49 @@ on the permutations of `β` that is bi-invariant under the centralizer `K'` of `
 `(f ∘ g)(x) = |L|⁻² ∑_{l, l' ∈ L} (f × g)(l x l')`
 
 on the permutations of `α ⊕ β`, where `L` is the centralizer of `D ⊕ E` and the external product
-`f × g` takes the value `f(σ) g(τ)` at the block permutation `σ ⊕ τ` and vanishes off the block
-permutations (`TauCeti.PerfectMatching.inductionProduct_apply`). It is bi-invariant under `L`, and
-the characteristic `ch'` takes it to the product of symmetric functions
-(`TauCeti.PerfectMatching.cosetTypeCharacteristic_inductionProduct`). -/
+`f × g` (`Equiv.Perm.externalProduct`) takes the value `f(σ) g(τ)` at the block permutation `σ ⊕ τ`
+and vanishes off the block permutations (`TauCeti.PerfectMatching.inductionProduct_apply`). It is
+bi-invariant under `L`. Over a field of characteristic zero it is the average of the translates of
+`f × g` over `L × L`, and the characteristic `ch'` takes it to the product of symmetric functions
+(`TauCeti.PerfectMatching.cosetTypeCharacteristic_inductionProduct`); when the characteristic of
+`k` divides `|L|`, the factor `|L|⁻²` is zero and so is `f ∘ g`. -/
 noncomputable def inductionProduct :
     (centralizer {D.val}).HeckeFunctionAlgebra k →ₗ[k] (centralizer {E.val}).HeckeFunctionAlgebra k
       →ₗ[k] (centralizer {(D.sumCongr E).val}).HeckeFunctionAlgebra k :=
   LinearMap.mk₂ k
     (fun f g ↦ ⟨_, (biInvariant_inductionProductFun D E k f g).isHeckeFunction⟩)
     (fun f₁ f₂ g ↦ HeckeFunctionAlgebra.ext fun x ↦ by
-      simp [inductionProductFun, externalProduct, add_mul, Pi.single_add, Finset.sum_add_distrib,
-        mul_add])
+      simp [inductionProductFun, Perm.externalProduct_def, add_mul, Pi.single_add,
+        Finset.sum_add_distrib, mul_add])
     (fun c f g ↦ HeckeFunctionAlgebra.ext fun x ↦ by
-      simp [inductionProductFun, externalProduct, Finset.mul_sum, Finset.sum_apply, mul_assoc,
-        mul_left_comm c, Pi.single_apply])
+      simp [inductionProductFun, Perm.externalProduct_def, Finset.mul_sum, Finset.sum_apply,
+        mul_assoc, mul_left_comm c, Pi.single_apply])
     (fun f g₁ g₂ ↦ HeckeFunctionAlgebra.ext fun x ↦ by
-      simp [inductionProductFun, externalProduct, mul_add, Pi.single_add, Finset.sum_add_distrib])
+      simp [inductionProductFun, Perm.externalProduct_def, mul_add, Pi.single_add,
+        Finset.sum_add_distrib])
     (fun c f g ↦ HeckeFunctionAlgebra.ext fun x ↦ by
-      simp [inductionProductFun, externalProduct, Finset.mul_sum, Finset.sum_apply, mul_assoc,
-        mul_left_comm c, Pi.single_apply])
+      simp [inductionProductFun, Perm.externalProduct_def, Finset.mul_sum, Finset.sum_apply,
+        mul_assoc, mul_left_comm c, Pi.single_apply])
 
 variable {k}
 
 /-- **The defining formula of the induction product**:
-`(f ∘ g)(x) = |L|⁻² ∑_{l, l' ∈ L} ∑_{σ, τ} [σ ⊕ τ = l x l'] f(σ) g(τ)`, where `L` is the centralizer
-of `D ⊕ E`. -/
+`(f ∘ g)(x) = |L|⁻² ∑_{l, l' ∈ L} (f × g)(l x l')`, where `L` is the centralizer of `D ⊕ E` and
+`f × g` is the external product `Equiv.Perm.externalProduct`. -/
 theorem inductionProduct_apply (f : (centralizer {D.val}).HeckeFunctionAlgebra k)
     (g : (centralizer {E.val}).HeckeFunctionAlgebra k) (x : Perm (α ⊕ β)) :
     D.inductionProduct E k f g x =
       ((Fintype.card (centralizer {(D.sumCongr E).val}) : k) ^ 2)⁻¹ *
         ∑ l : centralizer {(D.sumCongr E).val}, ∑ l' : centralizer {(D.sumCongr E).val},
-          ∑ a, ∑ b, (Pi.single (Perm.sumCongr a b) (f a * g b) : Perm (α ⊕ β) → k)
-            (l * x * l') := by
-  simp [inductionProduct, inductionProductFun, externalProduct, Finset.sum_apply]
+          Perm.externalProduct f g (l * x * l') := by
+  simp [inductionProduct, inductionProductFun]
 
 variable [CharZero k] (hα : Fintype.card α = 2 * m) (hβ : Fintype.card β = 2 * n)
 
-/-- **The characteristic `ch'` is multiplicative for the induction product**:
+/-- **The characteristic `ch'` is multiplicative for the induction product** in characteristic zero:
 `ch'(f ∘ g) = ch'(f) ch'(g)`, where `ch'` is taken relative to `D ⊕ E` on the left and relative to
 `D` and to `E` on the right. -/
+@[simp]
 theorem cosetTypeCharacteristic_inductionProduct
     (f : (centralizer {D.val}).HeckeFunctionAlgebra k)
     (g : (centralizer {E.val}).HeckeFunctionAlgebra k) :
@@ -213,8 +200,8 @@ theorem cosetTypeCharacteristic_inductionProduct
   rw [← cosetTypeCharacteristic_externalProduct D E hα hβ]
   exact cosetTypeCharacteristic_inductionProductFun D E k _ f g
 
-/-- **The characteristic `ch'` is multiplicative for the induction product**, in the ring of
-symmetric functions. -/
+/-- **The characteristic `ch'` is multiplicative for the induction product** in characteristic zero,
+in the ring of symmetric functions. -/
 theorem of_cosetTypeCharacteristic_inductionProduct
     (f : (centralizer {D.val}).HeckeFunctionAlgebra k)
     (g : (centralizer {E.val}).HeckeFunctionAlgebra k) :
@@ -229,6 +216,7 @@ theorem of_cosetTypeCharacteristic_inductionProduct
 /-- **The zonal characteristic of an induction product**: the zonal characteristic `|L|⁻¹ ch'` of
 `f ∘ g` is `binom(m + n, m)⁻¹` times the product of the zonal characteristics of `f` and of `g`,
 since `|L| = 2 ^ (m + n) (m + n)!` and `|K| |K'| = 2 ^ (m + n) m! n!`. -/
+@[simp]
 theorem zonalCharacteristic_inductionProduct
     (f : (centralizer {D.val}).HeckeFunctionAlgebra k)
     (g : (centralizer {E.val}).HeckeFunctionAlgebra k) :
