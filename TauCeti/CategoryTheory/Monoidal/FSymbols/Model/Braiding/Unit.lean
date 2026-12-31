@@ -20,6 +20,8 @@ isomorphism is a braiding, so `R^{au}_a = R^{ua}_a = 1`: the hexagons imply this
 * `TauCeti.PreRSymbols.braiding_tensorUnit_right_iff` and
   `TauCeti.PreRSymbols.braiding_tensorUnit_left_iff`.
 * `TauCeti.RSymbols.R_unit_right` and `TauCeti.RSymbols.R_unit_left`.
+* `TauCeti.RSymbols.R_unit_right_eq` and `TauCeti.RSymbols.R_unit_left_eq`: the R-matrices with a
+  unit label are the same for all R-symbols with the same fusion rules.
 -/
 
 public section
@@ -154,6 +156,24 @@ theorem R_unit_left (a : ι) : Q.R N.unit a a (N.unitLeft a) (N.unitRight a) = 1
   let := Q.braidedCategory
   (Q.toPreRSymbols.braiding_tensorUnit_left_iff (Model.simple _ a)).mp
     (by rw [← Q.braidedCategory_braiding, braiding_tensorUnit_left]) a ⟨default⟩
+
+/-- The matrices `R^{au}`, for the unit label `u`, are the same for all R-symbols with the same
+fusion rules, also for different F-symbols. -/
+theorem R_unit_right_eq {P' : FSymbols R N} (X : RSymbols P) (Y : RSymbols P') (a : ι) :
+    X.R a N.unit = Y.R a N.unit := by
+  ext d i j
+  obtain rfl := N.eq_of_unit_right i
+  rw [Subsingleton.elim i (N.unitRight a), Subsingleton.elim j (N.unitLeft a), X.R_unit_right,
+    Y.R_unit_right]
+
+/-- The matrices `R^{ua}`, for the unit label `u`, are the same for all R-symbols with the same
+fusion rules, also for different F-symbols. -/
+theorem R_unit_left_eq {P' : FSymbols R N} (X : RSymbols P) (Y : RSymbols P') (a : ι) :
+    X.R N.unit a = Y.R N.unit a := by
+  ext d i j
+  obtain rfl := N.eq_of_unit_left i
+  rw [Subsingleton.elim i (N.unitLeft a), Subsingleton.elim j (N.unitRight a), X.R_unit_left,
+    Y.R_unit_left]
 
 end RSymbols
 
