@@ -120,12 +120,6 @@ theorem coe_comp (g : SimplicialMap L P) (f : SimplicialMap K L) :
     ⇑(g.comp f) = g ∘ f :=
   (rfl)
 
-/-- Relabelling along a vertex map into `L` followed by a simplicial map `L → P` is simplicial. -/
-theorem map_comp_le (g : SimplicialMap L P) {f : α → β} (h : K.map f ≤ L) : K.map (g ∘ f) ≤ P :=
-  (map_le_iff _).mpr fun _ hσ => by
-    rw [← Finset.image_image]
-    exact g.map_face ((map_le_iff f).mp h hσ)
-
 @[simp]
 theorem comp_apply (g : SimplicialMap L P) (f : SimplicialMap K L) (x : α) :
     g.comp f x = g (f x) :=

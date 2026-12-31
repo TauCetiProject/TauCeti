@@ -380,8 +380,8 @@ private theorem exists_comp_realizationMap_ofMapLE_eq_of_disjoint {G : Realizati
   set gB : β ↪ V := g'.trans ⟨fJ, hfJi⟩
   have hgBc : ⇑gB = fJ ∘ g' := by rw [Embedding.coe_trans, Embedding.coeFn_mk]
   have hgB : B.toPreAbstractSimplicialComplex.map gB ≤ K''.toPreAbstractSimplicialComplex := by
-    rw [hgBc]
-    exact fJ.map_comp_le hg'
+    rw [hgBc, ← SimplicialMap.coe_ofMapLE _ hg', ← SimplicialMap.coe_comp]
+    exact (fJ.comp (SimplicialMap.ofMapLE _ hg')).map_le
   have hsq : H ∘ (SimplicialMap.ofMapLE gB hgB).realizationMap =
       G ∘ (SimplicialMap.ofMapLE fB hB).realizationMap := by
     rw [SimplicialMap.realizationMap_ofMapLE_of_eq_comp fJ hg' hgBc, ← comp_assoc, hHJ, comp_assoc,

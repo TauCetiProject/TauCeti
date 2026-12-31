@@ -624,8 +624,8 @@ theorem exists_comp_realizationMap_ofMapLE_eq_of_imageComplex {γ : Type*}
     rw [SimplicialMap.coe_ofMapLE, Embedding.coe_trans]
   have hg : L₀.toPreAbstractSimplicialComplex.map (q.trans g₀) ≤
       J.vertexScheme.toPreAbstractSimplicialComplex := by
-    rw [hφ]
-    exact (SimplicialMap.ofMapLE g₀ hg₀).map_comp_le hq
+    rw [hφ, ← SimplicialMap.coe_ofMapLE _ hq, ← SimplicialMap.coe_comp]
+    exact ((SimplicialMap.ofMapLE g₀ hg₀).comp (SimplicialMap.ofMapLE _ hq)).map_le
   have hcomp := SimplicialMap.realizationMap_ofMapLE_of_eq_comp _ hq hφ hg
   have hrange : range (q.trans g₀) = range g₀ := by
     rw [Embedding.coe_trans, imageComplexVertexEmbedding_surjective.range_comp]
