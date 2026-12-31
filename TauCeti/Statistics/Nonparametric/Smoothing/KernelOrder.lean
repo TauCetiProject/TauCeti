@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Integral.IntegrableOn
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 public import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
@@ -52,9 +49,10 @@ of order `ℓ` reproduces the polynomials of degree at most `ℓ` at `0` in the 
   `1`.
 * `TauCeti.IsKernelOfOrder.integrable_pow_mul`: the moments `∫ u^j K(u) du`, `j ≤ ℓ`, of a kernel
   of order `ℓ` are integrals of integrable functions.
-* `TauCeti.IsKernelOfOrder.integral_pow_mul`, `TauCeti.IsKernelOfOrder.integral_eval_mul`: the
-  moments of a kernel of order `ℓ`, and `∫ q(u) K(u) du = q(0)` for every real polynomial `q` of
-  degree at most `ℓ`.
+* `TauCeti.IsKernelOfOrder.integral_pow_mul`, `TauCeti.IsKernelOfOrder.integrable_eval_mul`,
+  `TauCeti.IsKernelOfOrder.integral_eval_mul`: the moments of a kernel of order `ℓ`, and
+  `∫ q(u) K(u) du = q(0)`, with an integrable integrand, for every real polynomial `q` of degree
+  at most `ℓ`.
 * `TauCeti.volume_neg_ne_zero_of_isKernelOfOrder`: a kernel of order `ℓ ≥ 2` is negative on a set
   of positive Lebesgue measure.
 * `TauCeti.legendreKernel_eq_indicator_cdKernel`: `K_ℓ` is the Christoffel–Darboux kernel of the
@@ -135,6 +133,13 @@ theorem IsKernelOfOrder.integral_pow_mul {K : ℝ → ℝ} {ℓ : ℕ} (hK : IsK
   · simpa using hK.integral_eq_one
   · simp only [hj0, ↓reduceIte]
     exact hK.integral_pow_mul_eq_zero j (Finset.mem_Icc.2 ⟨Nat.one_le_iff_ne_zero.2 hj0, hj⟩)
+
+/-- The product of a kernel of order `ℓ` and a polynomial of degree at most `ℓ` is integrable. -/
+theorem IsKernelOfOrder.integrable_eval_mul {K : ℝ → ℝ} {ℓ : ℕ} (hK : IsKernelOfOrder K ℓ)
+    (q : ℝ[X]) (hq : q.natDegree ≤ ℓ) : Integrable fun u ↦ q.eval u * K u := by
+  simp only [eval_eq_sum_range' (Nat.lt_succ_of_le hq), Finset.sum_mul, mul_assoc]
+  exact integrable_finsetSum _ fun i hi ↦
+    (hK.integrable_pow_mul (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).const_mul _
 
 /-- A kernel of order `ℓ` reproduces the polynomials of degree at most `ℓ` at `0`:
 `∫ q(u) K(u) du = q(0)`. -/
