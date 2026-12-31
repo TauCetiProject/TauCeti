@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -58,7 +59,8 @@ reductivity, or base-change theorem is asserted here.
   by the determinant-kernel Hopf ideal is the kernel of the determinant.
 * `TauCeti.SpecialLinear.pointsMulEquiv`: the natural multiplicative equivalence between quotient
   Hopf points and `Matrix.SpecialLinearGroup`.
-* `TauCeti.SpecialLinear.pointsToGL`: the points of `SLₙ` as invertible matrices.
+* `TauCeti.SpecialLinear.pointsToGL`: the points of `SLₙ` as invertible matrices, and
+  `TauCeti.SpecialLinear.mem_range_pointsToGL_iff`: they are the matrices of determinant one.
 * `TauCeti.SpecialLinear.ofConv_pointsMulEquiv_symm_genericMatrix` and
   `TauCeti.SpecialLinear.coe_pointsMulEquiv_apply`: a point takes the value of its matrix entry
   on the corresponding generic entry.
@@ -304,6 +306,18 @@ theorem pointsToGL_apply (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) 
 theorem coe_pointsToGL (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     (pointsToGL R n A g : Matrix (Fin n) (Fin n) A) = pointsMulEquiv (R := R) (A := A) n g := by
   rw [pointsToGL_apply, Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
+
+/-- The points of `SLₙ` as invertible matrices form the kernel of the determinant. -/
+theorem range_pointsToGL :
+    (pointsToGL R n A).range = (Matrix.GeneralLinearGroup.det : GL (Fin n) A →* Aˣ).ker := by
+  rw [pointsToGL,
+    MonoidHom.range_comp_of_surjective _ _ (pointsMulEquiv (R := R) (A := A) n).surjective,
+    Matrix.SpecialLinearGroup.range_toGL_eq_ker_det]
+
+/-- An invertible matrix is the matrix of a point of `SLₙ` exactly when its determinant is one. -/
+theorem mem_range_pointsToGL_iff {g : GL (Fin n) A} :
+    g ∈ (pointsToGL R n A).range ↔ Matrix.GeneralLinearGroup.det g = 1 := by
+  rw [range_pointsToGL, MonoidHom.mem_ker]
 
 /-- The ambient point attached to a special-linear matrix is the general-linear point attached to
 its canonical inclusion. -/
