@@ -365,36 +365,21 @@ theorem isNormalDomain_iff_leviCivitaConnection_and_isInvertible {p : M}
     {U : Set (TangentSpace I p)} :
     IsNormalDomain I M p U ↔ (leviCivitaConnection I M).IsNormalDomain p U ∧
       ∀ v ∈ U, ((leviCivitaConnection I M).mfderivExp p v).IsInvertible := by
-  let L := tangentSpaceCastModel I p
-  have hL (v : TangentSpace I p) :
-      IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, E) ∞ L v := by
-    simpa only [ContinuousLinearEquiv.coe_toDiffeomorph] using L.toDiffeomorph.isLocalDiffeomorph v
-  have hLsymm (e : E) :
-      IsLocalDiffeomorphAt 𝓘(ℝ, E) 𝓘(ℝ, TangentSpace I p) ∞ L.symm e := by
-    simpa only [ContinuousLinearEquiv.coe_toDiffeomorph] using
-      L.symm.toDiffeomorph.isLocalDiffeomorph e
   constructor
   · intro h
     have hinv (v : TangentSpace I p) (hv : v ∈ U) :
-        ((leviCivitaConnection I M).mfderivExp p v).IsInvertible := by
-      refine (leviCivitaConnection I M).isInvertible_mfderivExp_of_isLocalDiffeomorphAt
-        (n := ∞) (by simp) ?_
-      rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm]
-      exact IsLocalDiffeomorphAt.comp (hf := hLsymm (L v))
-        (hg := by simpa only [L, ContinuousLinearEquiv.symm_apply_apply] using
-          h.isLocalDiffeomorphOn ⟨v, hv⟩)
+        ((leviCivitaConnection I M).mfderivExp p v).IsInvertible :=
+      (isLocalDiffeomorphAt_riemannianExp_iff_isInvertible_mfderivExp (h.subset_expDomain hv)).1
+        (h.isLocalDiffeomorphOn ⟨v, hv⟩)
     exact ⟨CovariantDerivative.isNormalDomain_of_isInvertible_mfderivExp h.isOpen h.zero_mem
       h.starConvex (h.subset_expDomain.trans_eq (expDomain_eq_expDomain_leviCivitaConnection p))
       (riemannianExp_eq_exp_leviCivitaConnection (I := I) (M := M) p ▸ h.injOn) hinv, hinv⟩
   · rintro ⟨h, hinv⟩
-    refine ⟨h.isOpen, h.zero_mem, h.starConvex, h.subset_expDomain.trans_eq
-      (expDomain_eq_expDomain_leviCivitaConnection p).symm,
-      riemannianExp_eq_exp_leviCivitaConnection (I := I) (M := M) p ▸ h.injOn, fun v ↦ ?_⟩
-    have hloc := (leviCivitaConnection I M).isLocalDiffeomorphAt_exp (n := ⊤) le_top
-      (h.subset_expDomain v.property) (hinv v v.property)
-    rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm] at hloc
-    have hcomp := IsLocalDiffeomorphAt.comp (hf := hL v) (hg := hloc)
-    rwa [comp_assoc, L.symm_comp_self, comp_id] at hcomp
+    have hdom := h.subset_expDomain.trans_eq (expDomain_eq_expDomain_leviCivitaConnection p).symm
+    exact ⟨h.isOpen, h.zero_mem, h.starConvex, hdom,
+      riemannianExp_eq_exp_leviCivitaConnection (I := I) (M := M) p ▸ h.injOn, fun v ↦
+        (isLocalDiffeomorphAt_riemannianExp_iff_isInvertible_mfderivExp (hdom v.property)).2
+          (hinv v v.property)⟩
 
 /-! ### Existence of normal balls -/
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere
-import TauCeti.Geometry.Manifold.Instances.OnePoint.Sphere
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume.Form
 
 /-!
 # The symplectic area of the two-sphere
@@ -16,7 +16,7 @@ Let `E` be an oriented real inner product space of dimension three. The volume f
 `vol(u, ·, ·)` of its unit sphere `S²` (`Orientation.sphereVolumeForm`) is a symplectic form. On a
 surface the Liouville measure of a symplectic form is its measure `|σ|`
 (`TauCeti.SmoothTwoForm.liouvilleMeasure_one`), so the area `4π` of the sphere
-(`Orientation.measure_sphereVolumeForm_univ`, computed on the Riemann sphere) is its total
+(`Orientation.measure_sphereVolumeForm_univ` with `TauCeti.roundSphereVolume_two`) is its total
 Liouville measure (`Orientation.liouvilleMeasure_sphereVolumeForm_univ`). Rescaling the form by
 `r` gives Liouville measure `4π |r|` (`Orientation.liouvilleMeasure_smul_sphereVolumeForm_univ`).
 
@@ -58,8 +58,7 @@ theorem _root_.Orientation.liouvilleMeasure_sphereVolumeForm_univ
     (o : Orientation ℝ E (Fin (2 + 1))) :
     SmoothTwoForm.liouvilleMeasure 1 o.sphereVolumeForm (univ : Set (sphere (0 : E) 1)) =
       ENNReal.ofReal (4 * Real.pi) := by
-  rw [SmoothTwoForm.liouvilleMeasure_one]
-  exact o.measure_sphereVolumeForm_univ
+  rw [SmoothTwoForm.liouvilleMeasure_one, o.measure_sphereVolumeForm_univ, roundSphereVolume_two]
 
 /-- **The rescaled Liouville measure of the two-sphere.** The volume form of the unit sphere of an
 oriented three-dimensional inner product space, scaled by `r`, has total Liouville measure

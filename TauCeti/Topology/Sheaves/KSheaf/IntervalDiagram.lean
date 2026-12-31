@@ -153,6 +153,13 @@ theorem intervalDiagramRestrictionMap_comp
   -- `D ⋙ (whiskeringRight _ _ _).obj restrictionFunctor`, … they are by definition.
   rfl
 
+@[simp]
+theorem intervalDiagramRestrictionMap_zero :
+    intervalDiagramRestrictionMap N (0 : D ⟶ D') = 0 := by
+  refine NatTrans.ext (funext fun K ↦ NatTrans.ext (funext fun x ↦ ?_))
+  simp only [intervalDiagramRestrictionMap_app_app, NatTrans.app_zero]
+  exact ((embeddingUpIntLE N).restrictionFunctor C).map_zero _ _
+
 variable (D) [HasZeroObject C] [HasFiniteCoproducts C] [HasCoproducts.{w'} C]
 
 -- The body is exposed so that the values and restrictions are definitionally the extended totals
@@ -220,6 +227,14 @@ theorem intervalDiagramTotalMap_comp
   -- composites `intervalDiagramRestriction D N ⋙ totalFunctor ⋙ extendFunctor` they are by
   -- definition.
   rfl
+
+@[simp]
+theorem intervalDiagramTotalMap_zero :
+    intervalDiagramTotalMap N (0 : D ⟶ D') = 0 := by
+  refine NatTrans.ext (funext fun K ↦ ?_)
+  rw [intervalDiagramTotalMap_app, intervalDiagramRestrictionMap_zero, NatTrans.app_zero,
+    IntervalDiagram.totalMap_zero, NatTrans.app_zero]
+  exact ((embeddingUpIntLE N).extendFunctor C).map_zero _ _
 
 /-- The map of flag totals is an isomorphism on a compact set `K` when every component of `f` at
 `K` is. -/
