@@ -119,9 +119,10 @@ theorem exists_isLeviQuotient (I : HopfIdeal F G) :
       (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN),
     CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hN⟩
 
-/-- **Levi factors give Levi quotients.** Let `p` and `q` be the coordinate maps of homomorphisms
-`P → M` and `M → P` whose composite `M → P → M` is the identity, and suppose that the kernel of
-`P → M` is the unipotent radical of `P`. Then `P → M` is a Levi quotient. -/
+/-- **Split homomorphisms with kernel `R_u(P)` are Levi quotients.** Let `p` and `q` be the
+coordinate maps of homomorphisms `P → M` and `M → P` whose composite `M → P → M` is the identity.
+Then `P → M` is a quotient homomorphism. If its kernel is the unipotent radical of `P`, it is a Levi
+quotient. This applies to the projection of `P = L ⋉ R_u(P)` onto the Levi factor `L`. -/
 theorem isLeviQuotient_of_comp_eq_id {I : HopfIdeal F G}
     {p : M.obj ⟶ CommHopfAlgCat.quotient G.obj I} {q : CommHopfAlgCat.quotient G.obj I ⟶ M.obj}
     (hpq : p ≫ q = 𝟙 _) (hker : CommHopfAlgCat.kernelHopfIdeal p =

@@ -15,18 +15,20 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 /-!
 # Subgroups of pro-p groups
 
-The pro-`p` property passes from a profinite group to each of its subgroups. Given an open normal
-subgroup `V` of a subgroup `H`, profiniteness supplies an open normal subgroup `N` of the ambient
-group whose pullback to `H` lies in `V`. The quotient `H / V` is then a quotient of a subgroup of
-the finite `p`-group `G / N`.
+The pro-`p` property of an arbitrary subgroup `H` of a profinite group `G` is characterized by the
+images of `H` in the finite quotients of `G`: given an open normal subgroup `V` of `H`,
+profiniteness supplies an open normal subgroup `N` of `G` whose pullback to `H` lies in `V`, so `H /
+V` is a quotient of the image of `H` in `G / N`. It follows that taking the topological closure
+neither creates nor destroys the pro-`p` property. This closure form is useful when a subgroup is
+first generated algebraically and then promoted to a profinite subgroup.
 
-Closedness of `H` is not needed for this result. It is needed only when the subgroup itself must
+In a compact pro-`p` group the powers `g ^ (p ^ n)` converge to the identity, and a topological
+group with this property is pro-`p`. The convergence can be tested after a homomorphism that induces
+the topology of its source. So the pro-`p` property passes to each subgroup of a pro-`p` group and
+to the preimages of pro-`p` subgroups under such homomorphisms.
+
+Closedness of `H` is not needed for these results. It is needed only when the subgroup itself must
 inherit the profinite typeclass stack.
-
-The same factorization characterizes the pro-`p` property of an arbitrary subgroup by its images
-in the ambient finite quotients. It also shows that taking the topological closure neither creates
-nor destroys the pro-`p` property. This closure form is useful when a subgroup is first generated
-algebraically and then promoted to a profinite subgroup.
 
 ## Main results
 
