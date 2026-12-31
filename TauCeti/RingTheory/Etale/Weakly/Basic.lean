@@ -174,7 +174,7 @@ theorem exists_lmul'_eq_one_and_mul_mem_span (k : Type*) {A B : Type*} [CommRing
     ∃ s : B ⊗[k] B, lmul' k s = 1 ∧ s * x ∈
       Ideal.span (Set.range fun a : A ↦
         algebraMap A B a ⊗ₜ[k] (1 : B) - 1 ⊗ₜ algebraMap A B a) := by
-  let π : B ⊗[k] B →ₐ[B] B ⊗[A] B := mapOfCompatibleSMul A k B B B
+  let π : B ⊗[k] B →ₐ[A] B ⊗[A] B := mapOfCompatibleSMul A k A B B
   let μ : B ⊗[A] B →ₐ[A] B := lmul' A
   have hμ (y) : μ (π y) = lmul' k y := by
     induction y using _root_.TensorProduct.inductionOn with
@@ -182,10 +182,10 @@ theorem exists_lmul'_eq_one_and_mul_mem_span (k : Type*) {A B : Type*} [CommRing
     | add y z hy hz => simp only [map_add, hy, hz]
   obtain ⟨y, hy, hxy⟩ := (μ.flat_iff_forall_exists_eq_mul_of_surjective
     (lmul'_surjective A B)).1 h (π x) ((hμ x).trans hx)
-  obtain ⟨y, rfl⟩ : ∃ z, π z = y := mapOfCompatibleSMul_surjective A k B B B y
+  obtain ⟨y, rfl⟩ : ∃ z, π z = y := mapOfCompatibleSMul_surjective A k A B B y
   refine ⟨1 - y, by rw [map_sub, map_one, ← hμ, hy, sub_zero], ?_⟩
-  rw [← TauCeti.Algebra.TensorProduct.ker_mapOfCompatibleSMul, RingHom.mem_ker, RingHom.coe_coe,
-    map_mul, map_sub, map_one]
+  rw [← TauCeti.Algebra.TensorProduct.ker_mapOfCompatibleSMul k A A, RingHom.mem_ker,
+    RingHom.coe_coe, map_mul, map_sub, map_one]
   linear_combination hxy
 
 end Algebra.TensorProduct

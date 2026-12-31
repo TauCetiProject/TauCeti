@@ -215,9 +215,8 @@ theorem isNewtonRepresentative_mk_pointsHom {π : 𝒪[E]} (hπ : Irreducible π
   refine isNewtonRepresentative_def.2 ⟨_, rfl, ?_⟩
   have h := (isDecentPoint_pointsHom (frobenius E) ϖ l)
     |>.character_one_comp_eq_maxUnramifiedCompletion_newtonHom hπ hϖ
-  rw [Nat.cast_one, SlopeProtorus.scale_one] at h
+  rw [Nat.cast_one, SlopeProtorus.scale_one, BialgHom.id_comp] at h
   rw [SlopeProtorus.monoidAlgebraBaseChange_character_comp, h]
-  exact BialgHom.id_comp _
 
 end Definition
 
