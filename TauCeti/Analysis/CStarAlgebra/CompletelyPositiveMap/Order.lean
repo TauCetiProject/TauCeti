@@ -229,6 +229,13 @@ noncomputable def codRestrictOfInjective (φ : A₁ →CP A₃) (f : A₂ →⋆
   rw [codRestrictOfInjective, coe_ofIsNPositive]
   exact LinearMap.codRestrictOfInjective_comp_apply φ.toLinearMap (f : A₂ →ₗ[ℂ] A₃) hf hφ a
 
+/-- The corestriction is the only completely positive map whose composite with `f` is the original
+map. -/
+theorem eq_codRestrictOfInjective {φ : A₁ →CP A₃} {f : A₂ →⋆ₙₐ[ℂ] A₃}
+    (hf : Function.Injective f) (hφ : ∀ a, φ a ∈ Set.range f) {ψ : A₁ →CP A₂}
+    (hψ : ∀ a, f (ψ a) = φ a) : ψ = φ.codRestrictOfInjective f hf hφ :=
+  ext fun a ↦ hf <| (hψ a).trans (codRestrictOfInjective_comp_apply φ f hf hφ a).symm
+
 /-- Composition is compatible with `ℝ≥0`-scaling on the left factor. -/
 @[simp] theorem smul_comp (c : ℝ≥0) (ψ : A₂ →CP A₃) (φ : A₁ →CP A₂) :
     (c • ψ).comp φ = c • ψ.comp φ :=
