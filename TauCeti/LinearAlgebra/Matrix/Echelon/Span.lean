@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Echelon.KernelBasis
+public import TauCeti.LinearAlgebra.Matrix.Echelon.RowReduce
 
 /-!
 # Deciding membership in a finite span by row reduction
