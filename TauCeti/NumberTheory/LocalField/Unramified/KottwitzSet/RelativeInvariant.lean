@@ -8,11 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.ConjInvariant
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj.RelativeInvariant
 public import TauCeti.Algebra.AlgebraicGroup.Torus.StronglyRegular
-public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.GaloisCohomology
 public import TauCeti.NumberTheory.LocalField.Unramified.Points
-import TauCeti.Algebra.Group.Conj
-import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 
 /-!
 # Relative invariants of stably conjugate elements in Kottwitz's set
@@ -51,7 +48,7 @@ unramified extension `E^{ur}`, its relative invariant comes from a class in the 
   invariant.
 * `TauCeti.MaxUnramifiedCompletion.nonabelianH1ToKottwitzSet_conjInvariant`: for `b = 1` and
   elements that are conjugate over `E^{ur}`, the relative invariant is the image of the invariant
-  `TauCeti.GaloisPoints.conjInvariant` in Galois cohomology.
+  `WithConv.conjInvariant` in Galois cohomology.
 
 ## References
 
@@ -80,22 +77,24 @@ theorem nonabelianH1ToKottwitzSet_conjInvariant
     (h : IsConj (mapValue (Algebra.ofId E (Unramified E)) g)
       (mapValue (Algebra.ofId E (Unramified E)) g')) :
     nonabelianH1ToKottwitzSet E (CommHopfAlgCat.quotient (.of E H) (pointCentralizer {g}))
-      (GaloisPoints.conjInvariant g g' h) =
+      (g.conjInvariant g' h) =
         relativeInvariant (rationalPointsEquivTwistedCentralizer E H g') (by
           simpa only [mapValue_mapValue_ofId, coe_rationalPointsEquivTwistedCentralizer_apply] using
             (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))).map_isConj h) := by
   obtain ⟨y, hy⟩ := isConj_iff.1 h
   obtain ⟨c, hc⟩ := GaloisPoints.exists_cocycle_map_mkPointCentralizer_eq hy
-  rw [GaloisPoints.conjInvariant_eq_mk h hy hc, nonabelianH1ToKottwitzSet_mk]
+  rw [conjInvariant_eq_mk h hy hc, nonabelianH1ToKottwitzSet_mk]
   refine (relativeInvariant_eq_mk _
     (y := mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) y) ?_ ?_).symm
   · simpa only [map_mul, map_inv, mapValue_mapValue_ofId,
       coe_rationalPointsEquivTwistedCentralizer_apply] using
       congrArg (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))) hy
-  · have hc' := hc (unramifiedFrobenius E)
-    rw [← MulEquiv.apply_symm_apply (GaloisPoints.equiv E _ (Unramified E)) (c _),
-      GaloisPoints.map_equiv, GaloisPoints.smul_equiv, ← map_inv, ← map_mul,
-      EmbeddingLike.apply_eq_iff_eq] at hc'
+  · have hc' : BialgHom.mapDomain (mkPointCentralizer {g})
+        ((GaloisPoints.equiv E _ (Unramified E)).symm (c (unramifiedFrobenius E))) =
+          y⁻¹ * mapValue (unramifiedFrobenius E : Unramified E →ₐ[E] Unramified E) y :=
+      (GaloisPoints.equiv E H (Unramified E)).injective <| by
+        simp only [← GaloisPoints.map_equiv, MulEquiv.apply_symm_apply, hc,
+          GaloisPoints.smul_equiv, map_mul, map_inv]
     rw [BialgHom.mapDomain_mapValue_apply, hc', map_mul, map_inv,
       mul_one (M := WithConv (H →ₐ[E] Breve E)), mapValue_frobenius_mapValue_unramified]
 

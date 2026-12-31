@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
-public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.RingTheory.Etale.Descent
@@ -281,7 +280,7 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
   have : ContinuousSMul Gal(L/R) (GaloisPoints R H L) := ⟨continuous_of_discreteTopology⟩
   have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue
     fun c _ ↦ hH c
-  exact (GaloisPoints.conjInvariant_eq_one_iff h).1 (Subsingleton.elim _ _)
+  exact (WithConv.conjInvariant_eq_one_iff h).1 (Subsingleton.elim _ _)
 
 /-- **Simultaneous conjugacy of families.** Let `H` be of finite type over an algebraically closed
 field `K`, and let `g i` and `g' i` be two families of elements of `G(K)`. Suppose that for each

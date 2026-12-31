@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.TwistedConjClasses
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
-import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.NumberTheory.LocalField.Unramified.Points
 import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField

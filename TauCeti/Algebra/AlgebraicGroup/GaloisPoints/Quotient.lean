@@ -167,9 +167,15 @@ theorem isGroupExtension_quotientGaloisPointsHom_of_comap_surjective
   exact {
     map_smul_left := quotientGaloisPointsHom_smul H I L
     map_smul_right σ g := GaloisPoints.map_smul _ σ g
-    isEmbedding :=
-      (GaloisPoints.isEmbedding_map_of_surjective L (CommHopfAlgCat.mkQuotient_surjective H I)).comp
-        (ContinuousMulEquiv.multiplicativeAdditive _).toHomeomorph.isEmbedding
+    isEmbedding := by
+      have h : ⇑(quotientGaloisPointsHom H I L) = map L (CommHopfAlgCat.mkQuotient H I).hom ∘
+          ContinuousMulEquiv.multiplicativeAdditive _ := funext fun z ↦ by
+        rw [quotientGaloisPointsHom_apply, Function.comp_apply,
+          ContinuousMulEquiv.multiplicativeAdditive_apply]
+      rw [h]
+      exact (GaloisPoints.isEmbedding_map_of_surjective L
+        (CommHopfAlgCat.mkQuotient_surjective H I)).comp
+          (ContinuousMulEquiv.multiplicativeAdditive _).isHomeomorph.isEmbedding
     surjective := map_surjective_of_comap_surjective L f hfinite hs
     mulExact := hker
   }

@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.ConjInvariant
-public import TauCeti.Algebra.Group.Conj
-public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NormCoinvariants
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.RelativeInvariant
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.GaloisCohomology
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Transporter
-import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 
 /-!
 # The neutral relative invariant and the Galois cohomology of tori
@@ -22,7 +18,7 @@ stably conjugate to `g` if it is conjugate to `g` over a separable closure of `E
 invariants that compare the rational conjugacy classes of `g` and `g'`:
 
 * the invariant `inv(g, g') ∈ H¹(E, T)`, the class of `γ ↦ y⁻¹ * γ(y)` for an element `y` with
-  `y * g * y⁻¹ = g'` (`TauCeti.GaloisPoints.conjInvariant`);
+  `y * g * y⁻¹ = g'` (`WithConv.conjInvariant`);
 * the relative invariant for `b = 1` in Kottwitz's group `B(T)`, the class of `y⁻¹ * σ(y)` for such
   an element `y` of `G(Breve E)` (`AlgHom.relativeInvariant`). Here `g'` is an element of
   `J_1(E) = G(E)`.
@@ -105,12 +101,12 @@ The elements are conjugate over `Breve E` by `isConj_rationalPointsEquivTwistedC
 theorem galoisH1ToKottwitzSet_conjInvariant
     (h : IsConj (mapValue (Algebra.ofId E (SeparableClosure E)) g)
       (mapValue (Algebra.ofId E (SeparableClosure E)) g')) :
-    galoisH1ToKottwitzSet hg.centralizerTorus (GaloisPoints.conjInvariant g g' h) =
+    galoisH1ToKottwitzSet hg.centralizerTorus (g.conjInvariant g' h) =
       relativeInvariant (rationalPointsEquivTwistedCentralizer E H g')
         (hg.isConj_rationalPointsEquivTwistedCentralizer_iff.2 h) := by
   have hur := hg.isConj_mapValue_of_isConj_mapValue (Unramified E) 𝒪[Unramified E] _ h
   have τ : Unramified E →ₐ[E] SeparableClosure E := IsSepClosed.lift
-  rw [← GaloisPoints.infl_conjInvariant τ hur, ← nonabelianH1ToKottwitzSet_conjInvariant hur]
+  rw [← infl_conjInvariant τ hur, ← nonabelianH1ToKottwitzSet_conjInvariant hur]
   -- The coordinate ring of `hg.centralizerTorus` is by definition the one of the centralizer.
   exact galoisH1ToKottwitzSet_infl hg.centralizerTorus τ _
 
@@ -124,7 +120,7 @@ theorem finite_conjClasses_map_eq :
   have : Finite (GaloisH1 E (CommHopfAlgCat.quotient (.of E H) (pointCentralizer {g}))) :=
     -- The coordinate ring of `hg.centralizerTorus` is by definition the one of the centralizer.
     inferInstanceAs (Finite (GaloisH1 E hg.centralizerTorus.obj))
-  .of_equiv _ (GaloisPoints.conjClassesEquivKerMap (SeparableClosure E) g).symm
+  .of_equiv _ (g.conjClassesEquivKerMap (SeparableClosure E)).symm
 
 variable {M L : Type u} [Field M] [Algebra E M] [Normal E M] [FiniteDimensional E M]
   [Field L] [Algebra E L] [Algebra (Breve E) L] [IsScalarTower E (Breve E) L]
@@ -135,16 +131,16 @@ variable {M L : Type u} [Field M] [Algebra E M] [Normal E M] [FiniteDimensional 
 /-- **The rational classes in the stable class of `g`** correspond to the image of the kernel of
 `H¹(E, T) → H¹(E, G)` in the coinvariants of `Gal(M/E)` on the cocharacters of `T` over `M`. Here
 `M` is a finite normal extension of `E` that splits `T`. The Kottwitz map
-`TauCeti.torusNormKottwitzMulEquiv` is computed in a finite Galois extension `L` of `Breve E` that
-contains `M` and to which Frobenius extends. The class of `g'` corresponds to the value of the
-Kottwitz map at the relative invariant of `g'` for `b = 1`. -/
+`TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv` is computed in a finite Galois extension
+`L` of `Breve E` that contains `M` and to which Frobenius extends. The class of `g'` corresponds to
+the value of the Kottwitz map at the relative invariant of `g'` for `b = 1`. -/
 noncomputable def conjClassesEquivImageCoinvariants :
     {q : ConjClasses (WithConv (H →ₐ[E] E)) //
       ConjClasses.map (mapValue (Algebra.ofId E (SeparableClosure E))) q =
         .mk (mapValue (Algebra.ofId E (SeparableClosure E)) g)} ≃
     (fun z ↦ torusNormKottwitzMulEquiv hsplit hφ (galoisH1ToKottwitzSet hg.centralizerTorus z)) ''
       {z | GaloisH1.map (mkPointCentralizer {g}) z = 1} :=
-  (GaloisPoints.conjClassesEquivKerMap (SeparableClosure E) g).trans <|
+  (g.conjClassesEquivKerMap (SeparableClosure E)).trans <|
     (Equiv.subtypeEquivRight fun z ↦
       iff_of_eq (congrArg (· = 1) (congrFun (GaloisH1.map_def _) z).symm)).trans <|
     Equiv.Set.image
@@ -164,7 +160,7 @@ theorem coe_conjClassesEquivImageCoinvariants_mk
           (hg.isConj_rationalPointsEquivTwistedCentralizer_iff.2
             (ConjClasses.map_mk_eq_mk_iff_isConj.1 hq))) := by
   rw [← hg.galoisH1ToKottwitzSet_conjInvariant (ConjClasses.map_mk_eq_mk_iff_isConj.1 hq),
-    ← GaloisPoints.coe_conjClassesEquivKerMap_mk hq]
+    ← coe_conjClassesEquivKerMap_mk hq]
   -- The bijection is a composite of three. The last two are `Equiv.subtypeEquivRight`, which does
   -- not change the cohomology class, and `Equiv.Set.image`, which applies the map to it. Their
   -- evaluation lemmas do not rewrite here, since the types mention both the centralizer and

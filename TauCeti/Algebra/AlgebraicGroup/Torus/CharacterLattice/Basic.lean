@@ -30,6 +30,8 @@ equivariant classification of non-split tori is not formalized here.
   finite-rank free.
 * `TauCeti.torusCommHopfAlgProperty.isPerfPair_dualEval`: the character lattice of a torus and its
   dual are in perfect duality.
+* `TauCeti.TorusCommHopfAlgCat.isMulTorsionFree_characterGroup`: the characters of a torus over any
+  extension of the base field form a torsion-free group.
 * `TauCeti.TorusCommHopfAlgCat.additiveCharacterGroup_module_free`: the character lattice of a torus
   is a free `ℤ`-module.
 
@@ -45,6 +47,8 @@ See J. S. Milne, *Algebraic Groups* (2017), Definitions 12.14 and 12.17, and W. 
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -78,5 +82,12 @@ instance TorusCommHopfAlgCat.additiveCharacterGroup_module_free {k : Type u} [Fi
     Module.Free ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :=
   CommHopfAlgCat.free_additiveCharacterGroup T.obj.obj
     (T.property.geometricallyReduced k T.obj) (T.property.geometricallyConnected k T.obj)
+
+/-- The characters of a torus over any extension of the base field form a torsion-free group. -/
+instance TorusCommHopfAlgCat.isMulTorsionFree_characterGroup {k : Type u} [Field k]
+    (T : TorusCommHopfAlgCat.{u} k) (M : Type u) [Field M] [Algebra k M] :
+    IsMulTorsionFree (GroupLike M (M ⊗[k] T.obj)) :=
+  T.obj.obj.isMulTorsionFree_characterGroup
+    (T.property.geometricallyReduced k T.obj) (T.property.geometricallyConnected k T.obj) M
 
 end TauCeti

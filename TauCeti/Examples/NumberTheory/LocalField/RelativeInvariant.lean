@@ -7,14 +7,13 @@ module
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.StronglyRegular
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hilbert90
-import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.RelativeInvariant
 import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.RelativeInvariant
 
 /-!
 # Examples of relative invariants
 
 These examples check `WithConv.IsStronglyRegular`,
-`WithConv.IsStronglyRegular.relativeInvariantEquiv`, `TauCeti.GaloisPoints.conjInvariant` and
+`WithConv.IsStronglyRegular.relativeInvariantEquiv`, `WithConv.conjInvariant` and
 `TauCeti.MaxUnramifiedCompletion.galoisH1ToKottwitzSet`:
 
 * the bijection applies with stable conjugacy over an algebraic closure of `Breve E`, and it is
@@ -69,9 +68,9 @@ example {n : ℕ} {g : WithConv (SpecialLinear.coordinateHopfAlgebra E n →ₐ[
     (hg : IsStronglyRegular g) {c : KottwitzSet E hg.centralizerTorus.obj}
     (hc : c ∈ CommGroup.torsion (KottwitzSet E hg.centralizerTorus.obj)) :
     ∃ g' h, galoisH1ToKottwitzSet hg.centralizerTorus
-      (GaloisPoints.conjInvariant (L := SeparableClosure E) g g' h) = c := by
+      (g.conjInvariant (L := SeparableClosure E) g' h) = c := by
   rw [← range_galoisH1ToKottwitzSet_eq_torsion] at hc
   obtain ⟨z, rfl⟩ := hc
-  obtain ⟨g', h, hz⟩ := GaloisPoints.exists_conjInvariant_eq (g := g) (z := z)
+  obtain ⟨g', h, hz⟩ := exists_conjInvariant_eq (g := g) (z := z)
     (Subsingleton.elim _ _)
   exact ⟨g', h, congrArg _ hz⟩

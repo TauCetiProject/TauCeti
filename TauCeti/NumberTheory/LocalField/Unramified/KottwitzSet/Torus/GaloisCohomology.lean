@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
-public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
+public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NewtonKernel
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NormCoinvariants
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.GaloisCohomology

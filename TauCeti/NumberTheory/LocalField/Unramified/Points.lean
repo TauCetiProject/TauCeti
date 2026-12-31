@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
-public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.GroupTheory.FixedSubgroup.Coset
@@ -182,8 +181,9 @@ variable {E H}
 @[simp]
 theorem coe_rationalPointsEquivTwistedCentralizer_apply (x : WithConv (H →ₐ[E] E)) :
     (rationalPointsEquivTwistedCentralizer E H x : WithConv (H →ₐ[E] Breve E)) =
-      mapValue (Algebra.ofId E (Breve E)) x :=
-  coe_rationalPointsContinuousMulEquiv E H x
+      mapValue (Algebra.ofId E (Breve E)) x := by
+  rw [rationalPointsEquivTwistedCentralizer, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply]
+  exact coe_rationalPointsContinuousMulEquiv E H x
 
 /-- The rational point of an element of `J_1(E)` extends to that element. This is a `simp↓` lemma so
 that it fires before `simp` unfolds `mapValue` with `mapValue_apply`. -/
