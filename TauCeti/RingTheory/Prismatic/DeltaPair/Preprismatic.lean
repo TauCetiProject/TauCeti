@@ -21,6 +21,7 @@ import TauCeti.RingTheory.Localization.Away.Gluing
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.PicardGroup.Submodule
 import TauCeti.RingTheory.Prismatic.Crystalline
+import TauCeti.RingTheory.Prismatic.Frobenius.Pullback
 
 /-!
 # Pre-prismatic ideals
@@ -101,15 +102,6 @@ structure IsPreprismaticIdeal (f : A →+* R) (I : Ideal A) : Prop where
         (AdicCompletion (span {(p : Localization.Away (f g))}) (Localization.Away (f g)))
         (algebraMap R (Localization.Away (f g)) (f (delta p d))))
 
-/-- The image of `r` is a unit in the `p`-completion of `R_h` exactly when `(p, r)` extends to the
-unit ideal of `R_h`. -/
-private theorem isUnit_completion_iff {h r : R} :
-    IsUnit (algebraMap (Localization.Away h)
-        (AdicCompletion (span {(p : Localization.Away h)}) (Localization.Away h))
-        (algebraMap R (Localization.Away h) r)) ↔
-      (span {(p : R), r}).map (algebraMap R (Localization.Away h)) = ⊤ := by
-  rw [AdicCompletion.isUnit_algebraMap_span_singleton_iff, map_span, Set.image_pair, map_natCast]
-
 variable {f : A →+* R} {I : Ideal A}
 
 /-- If `f` kills `x` and `d`, and `g * x` is a multiple of `d`, then `f(g)^p f(δ(x))` lies in
@@ -155,11 +147,10 @@ private theorem isUnit_of_map_eq_span (hI : I ≤ RingHom.ker f)
     IsUnit (algebraMap (Localization.Away (f g))
       (AdicCompletion (span {(p : Localization.Away (f g))}) (Localization.Away (f g)))
       (algebraMap R (Localization.Away (f g)) (f (delta p d)))) := by
-  rw [isUnit_completion_iff, eq_top_iff,
+  rw [AdicCompletion.isUnit_algebraMap_span_singleton_iff, eq_top_iff,
     ← Ideal.map_top (algebraMap R (Localization.Away (f g))), ← h, map_le_iff_le_comap, span_le]
   rintro _ (rfl | ⟨x, hx, rfl⟩)
-  · exact mem_map_of_mem _ (subset_span (by simp))
-  rw [SetLike.mem_coe, mem_comap, map_span, Set.image_pair, map_natCast]
+  · exact subset_span (by simp)
   exact map_delta_mem_of_map_eq_span (f := (algebraMap R (Localization.Away (f g))).comp f)
     (hI.trans fun y hy ↦ by
       rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.mem_ker.mp hy, map_zero])
@@ -177,7 +168,9 @@ theorem isPreprismaticIdeal_iff : IsPreprismaticIdeal p f I ↔
       (by rw [← map_span, hs, Ideal.map_top]) ?_
     rintro _ ⟨g, hg, rfl⟩
     obtain ⟨d, hd, -, hu⟩ := hs' g hg
-    exact top_le_iff.mp ((isUnit_completion_iff.mp hu).ge.trans (map_mono (span_mono
+    rw [AdicCompletion.isUnit_algebraMap_span_singleton_iff, ← map_natCast (algebraMap R _),
+      ← Set.image_pair, ← map_span] at hu
+    exact top_le_iff.mp (hu.ge.trans (map_mono (span_mono
       (Set.insert_subset_insert (Set.singleton_subset_iff.mpr ⟨d, hd, rfl⟩)))))
   · obtain ⟨s, hs, hs'⟩ := I.exists_span_eq_top_forall_mul_mem_span_singleton
     refine ⟨s, hs, fun g hg ↦ ?_⟩
@@ -271,8 +264,7 @@ that kills `I`. -/
 theorem Prism.isPreprismaticIdeal (P : Prism p A) (hP : P.ideal ≤ RingHom.ker f) :
     IsPreprismaticIdeal p f P.ideal := by
   refine isPreprismaticIdeal_iff.mpr ⟨P.invertible, hP, ?_⟩
-  have := congr(Ideal.map f
-    $((span_delta_image_eq_top_iff P.natCast_mem_jacobson).mpr P.natCast_mem_sup))
+  have := congr(Ideal.map f $(P.span_delta_image_ideal))
   rw [map_span, Set.image_image, Ideal.map_top] at this
   exact top_le_iff.mp (this ▸ span_mono (Set.subset_insert _ _))
 

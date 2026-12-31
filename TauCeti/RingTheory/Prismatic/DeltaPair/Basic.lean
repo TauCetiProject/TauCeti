@@ -15,6 +15,8 @@ public import TauCeti.RingTheory.DeltaRing.PadicInt
 public import TauCeti.RingTheory.DeltaRing.Pi
 import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import Mathlib.CategoryTheory.Limits.Comma
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 
 /-!
 # `δ`-pairs
@@ -112,8 +114,8 @@ theorem ofHom_id : ofHom (φ := φ) (RingHom.id A) (isDeltaMap_id p A) (RingHom.
     𝟙 (of p φ) :=
   rfl
 
-/-- `ofHom` takes composites of commutative squares to composites of maps of `δ`-pairs. -/
-@[simp]
+/-- `ofHom` takes composites of commutative squares to composites of maps of `δ`-pairs. This is not
+a `simp` lemma, because the left-hand side does not determine `ψ`. -/
 theorem ofHom_comp {C T : Type u} [CommRing C] [DeltaRing p C] [CommRing T] {χ : C →+* T}
     {f : A →+* B} (hf : IsDeltaMap p f) {g : R →+* S} (h : g.comp φ = ψ.comp f)
     {f' : B →+* C} (hf' : IsDeltaMap p f') {g' : S →+* T} (h' : g'.comp ψ = χ.comp f') :
@@ -134,8 +136,9 @@ theorem hom_ext {f g : X ⟶ Y} (hl : DeltaRingCat.Hom.hom f.left = DeltaRingCat
 
 /-- The square of ring maps underlying a map of `δ`-pairs commutes. -/
 theorem structureMap_comp (f : X ⟶ Y) :
-    f.right.hom.comp X.structureMap = Y.structureMap.comp (DeltaRingCat.Hom.hom f.left) :=
-  congr(CommRingCat.Hom.hom $(f.w)).symm
+    f.right.hom.comp X.structureMap = Y.structureMap.comp (DeltaRingCat.Hom.hom f.left) := by
+  simpa only [CommRingCat.hom_comp, DeltaRingCat.forget₂_commRingCat_map, Functor.id_map,
+    CommRingCat.hom_ofHom] using congr(CommRingCat.Hom.hom $(f.w)).symm
 
 section Pi
 
@@ -155,20 +158,19 @@ abbrev piFan : Fan X :=
 
 /-- `piFan X` is a product of the family `X` in the category of `δ`-pairs. -/
 def isLimitPiFan : IsLimit (piFan X) :=
-  Fan.IsLimit.mk _
-    (fun s ↦
-      { left := DeltaRingCat.ofHom (RingHom.pi fun i ↦ DeltaRingCat.Hom.hom (s.proj i).left)
-          (.pi fun i ↦ DeltaRingCat.Hom.isDeltaMap _)
-        right := CommRingCat.ofHom (RingHom.pi fun i ↦ (s.proj i).right.hom)
-        w := by
-          ext x
-          exact funext fun i ↦ (DFunLike.congr_fun (structureMap_comp (s.proj i)) x).symm })
-    -- both entries are the evaluation of a tuple of ring maps at `i`, equal by definition
-    (fun s i ↦ rfl)
-    fun s m hm ↦ hom_ext
-      (RingHom.ext fun x ↦ funext fun i ↦
-        congr(DeltaRingCat.Hom.hom (CommaMorphism.left $(hm i)) x))
-      (RingHom.ext fun x ↦ funext fun i ↦ congr((CommaMorphism.right $(hm i)).hom x))
+  -- both entries are limits: a tuple of ring maps is determined by its components
+  Comma.fstSndJointlyReflectLimit
+    ((isLimitMapConeFanMkEquiv _ _ _).symm <| Fan.IsLimit.mk _
+      (fun s ↦ DeltaRingCat.ofHom (RingHom.pi fun i ↦ DeltaRingCat.Hom.hom (s.proj i))
+        (.pi fun _ ↦ DeltaRingCat.Hom.isDeltaMap _))
+      (fun _ _ ↦ DeltaRingCat.hom_ext (RingHom.ext fun _ ↦ rfl))
+      fun _ _ hm ↦ DeltaRingCat.hom_ext <| RingHom.ext fun x ↦ funext fun i ↦
+        congr(DeltaRingCat.Hom.hom $(hm i) x))
+    ((isLimitMapConeFanMkEquiv _ _ _).symm <| Fan.IsLimit.mk _
+      (fun s ↦ CommRingCat.ofHom (RingHom.pi fun i ↦ (s.proj i).hom))
+      (fun _ _ ↦ CommRingCat.hom_ext (RingHom.ext fun _ ↦ rfl))
+      fun _ _ hm ↦ CommRingCat.hom_ext <| RingHom.ext fun x ↦ funext fun i ↦
+        congr($(hm i).hom x))
 
 instance : HasProducts.{w} (DeltaPairCat.{max w u} p) :=
   hasProducts_of_limit_fans piFan isLimitPiFan
@@ -194,28 +196,20 @@ theorem isPushout_baseChange (h : IsDeltaMap p (algebraMap A A')) :
         Algebra.TensorProduct.includeRight.toRingHom (by ext; simp))
       (ofHom (φ := RingHom.id A') (ψ := algebraMap A' (A' ⊗[A] R)) (RingHom.id A')
         (isDeltaMap_id p A') Algebra.TensorProduct.includeLeftRingHom rfl) := by
-  have H := CommRingCat.isPushout_tensorProduct A A' R
+  -- the square of `δ`-rings, and its image in commutative rings, have identities as two sides
+  have H₁ := IsPushout.of_id_fst (f := DeltaRingCat.ofHom (algebraMap A A') h)
+  have := (H₁.preservesColimit_span_iff (F := forget₂ (DeltaRingCat p) CommRingCat)).mpr
+    (by simpa only [CategoryTheory.Functor.map_id] using IsPushout.of_id_fst)
   refine .of_isColimit' ⟨by apply hom_ext <;> ext <;> simp⟩ ?_
-  refine PushoutCocone.IsColimit.mk _
-    (fun s ↦
-      { left := s.inr.left
-        right := H.desc s.inr.right s.inl.right congr(CommaMorphism.right $(s.condition)).symm
-        w := by
-          -- `ofHom (RingHom.id A')` is `𝟙 _`, and `algebraMap A' (A' ⊗[A] R)` is
-          -- `includeLeftRingHom`, both by definition
-          refine (CommaMorphism.w s.inr).trans ((Category.id_comp _).trans ?_)
-          exact (H.inl_desc _ _ _).symm })
-    (fun s ↦ ?_) (fun s ↦ ?_) fun s m hl hr ↦ ?_
-  -- In the first entry, `(A, A) → (A, R)` and `(A', A') → (A', A' ⊗[A] R)` are
-  -- `DeltaRingCat.ofHom (RingHom.id _) _`, which is `𝟙 _` by definition (`DeltaRingCat.ofHom_id`),
-  -- so composing with them changes nothing. The second entry is the pushout `H` of rings.
-  · refine Comma.hom_ext _ _ ?_ (H.inr_desc _ _ _)
-    exact congr(CommaMorphism.left $(s.condition)).symm.trans (Category.id_comp _)
-  · exact Comma.hom_ext _ _ (Category.id_comp _) (H.inl_desc _ _ _)
-  · refine Comma.hom_ext _ _ ?_ (H.hom_ext ?_ ?_)
-    · exact (Category.id_comp _).symm.trans (congrArg CommaMorphism.left hr)
-    · exact (congrArg CommaMorphism.right hr).trans (H.inl_desc _ _ _).symm
-    · exact (congrArg CommaMorphism.right hl).trans (H.inr_desc _ _ _).symm
+  apply +allowSynthFailures Comma.fstSndJointlyReflectColimit
+  -- the first entry of `ofHom f _ g _` is `DeltaRingCat.ofHom f _` by definition, and
+  -- `DeltaRingCat.ofHom (RingHom.id _) _` is `𝟙 _` by definition (`DeltaRingCat.ofHom_id`)
+  · refine preservesColimit_of_iso_diagram
+      (K₁ := span (𝟙 _) (DeltaRingCat.ofHom (algebraMap A A') h)) _ (Iso.symm ?_)
+    exact diagramIsoSpan _
+  · exact (isColimitMapCoconePushoutCoconeEquiv _ _).symm H₁.isColimit
+  · exact (isColimitMapCoconePushoutCoconeEquiv _ _).symm
+      (CommRingCat.isPushout_tensorProduct A A' R).flip.isColimit
 
 end BaseChange
 
@@ -242,9 +236,10 @@ instance : (isBounded.{u} p).IsClosedUnderIsomorphisms where
 
 /-- A finite product of `δ`-pairs is bounded exactly when every factor is. -/
 theorem isBounded_piFan_pt_iff {ι : Type w} [Finite ι] {X : ι → DeltaPairCat.{max w u} p} :
-    isBounded p (piFan X).pt ↔ ∀ i, isBounded p (X i) :=
-  (and_congr Module.hasBoundedPowTorsion_pi_iff Module.hasBoundedPowTorsion_pi_iff).trans
-    forall_and.symm
+    isBounded p (piFan X).pt ↔ ∀ i, isBounded p (X i) := by
+  simp only [isBounded, forall_and]
+  -- the entries of `(piFan X).pt` are product rings, on which `ℕ` acts componentwise by definition
+  exact and_congr Module.hasBoundedPowTorsion_pi_iff Module.hasBoundedPowTorsion_pi_iff
 
 instance : (isBounded.{u} p).IsClosedUnderFiniteProducts :=
   .of_isClosedUnderLimitsOfShape.{u} fun _ _ ↦
@@ -284,6 +279,7 @@ theorem isBounded_of_toZModPow (n : ℕ) : isBounded p (of p (PadicInt.toZModPow
 `δ`-pairs `(ℤ_p, ℤ/pⁿ)` over all `n` is not bounded. -/
 theorem not_isBounded_piFan_toZModPow :
     ¬ isBounded p (piFan fun n : ℕ ↦ of p (PadicInt.toZModPow (p := p) n)).pt :=
+  -- the second entry of the product is `∏ n, ℤ/pⁿ`, on which `ℕ` acts componentwise by definition
   fun h ↦ Module.not_hasBoundedPowTorsion_pi_zmod hp.out.one_lt h.2
 
 end Bounded
@@ -308,15 +304,14 @@ noncomputable def freeHomEquiv (S T : Type u) (X : DeltaPairCat.{u} p) :
         (FreeDeltaRing.lift p S X.left q.1).property
       right := CommRingCat.ofHom (MvPolynomial.eval₂Hom
         (X.structureMap.comp (FreeDeltaRing.lift p S X.left q.1).val) q.2)
-      w := by ext x; exact (MvPolynomial.eval₂Hom_C _ _ x).symm }
+      w := by ext x; simp }
   left_inv f := by
     have hl : (FreeDeltaRing.lift p S X.left
         fun s ↦ DeltaRingCat.Hom.hom f.left (.X s 0)).val = DeltaRingCat.Hom.hom f.left :=
       FreeDeltaRing.isDeltaMap_ext (Subtype.property _) (DeltaRingCat.Hom.isDeltaMap f.left)
         fun s ↦ FreeDeltaRing.lift_apply_X _ s 0
     refine hom_ext hl (MvPolynomial.ringHom_ext (fun x ↦ ?_) fun t ↦ ?_)
-    · refine (MvPolynomial.eval₂Hom_C _ _ x).trans ?_
-      rw [hl]
+    · rw [CommRingCat.hom_ofHom, MvPolynomial.eval₂Hom_C, hl]
       exact (DFunLike.congr_fun (structureMap_comp f) x).symm
     · exact MvPolynomial.eval₂Hom_X' _ _ t
   right_inv q :=
