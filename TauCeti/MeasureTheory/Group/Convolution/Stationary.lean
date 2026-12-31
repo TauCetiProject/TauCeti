@@ -34,11 +34,12 @@ Every result has an additive form, for an additive action.
 * `MeasureTheory.Measure.isSMulStationary_iff_forall_apply`,
   `MeasureTheory.Measure.isSMulStationary_iff_forall_lintegral`,
   `MeasureTheory.Measure.isSMulStationary_iff_forall_integral`: stationarity in terms of the masses
-  of measurable sets, of lower integrals, and of integrals of bounded measurable functions.
-* `MeasureTheory.Measure.isSMulStationary_iff_invariant`: stationarity is invariance under the
-  kernel `μ.smulKernel`.
-* `MeasureTheory.Measure.isSMulStationary_of_ae_map_eq`: a measure invariant under `μ`-almost every
-  element of `G` is stationary for the probability measure `μ`.
+  of measurable sets and lower integrals for s-finite `ν`, and of integrals of bounded measurable
+  functions for finite `ν`.
+* `MeasureTheory.Measure.isSMulStationary_iff_invariant`: for s-finite `μ` and `ν`, stationarity
+  is invariance under the kernel `μ.smulKernel`.
+* `MeasureTheory.Measure.isSMulStationary_of_ae_map_eq`: an s-finite measure invariant under
+  `μ`-almost every element of `G` is stationary for the probability measure `μ`.
 * `MeasureTheory.Measure.isSMulStationary_dirac_one`,
   `MeasureTheory.Measure.isSMulStationary_zero`: every s-finite measure is stationary for the point
   mass at `1`, and the zero measure is stationary for every `μ`.
@@ -48,8 +49,8 @@ Every result has an additive form, for an additive action.
 * `MeasureTheory.Measure.isSMulStationary_map_left_iff`: stationarity when the acting variable is
   read in another set, for example in a monoid containing the given one.
 * `MeasureTheory.Measure.IsSMulStationary.mconv`,
-  `MeasureTheory.Measure.IsSMulStationary.mconvolutionPower`: stationarity for convolutions and
-  convolution powers.
+  `MeasureTheory.Measure.IsSMulStationary.mconvolutionPower`: stationarity for convolutions
+  with s-finite right factor and for powers of s-finite measures.
 * `MeasureTheory.Measure.smulKernel_mconvolutionPower`,
   `MeasureTheory.Measure.vaddKernel_convolutionPower`: the kernel of the `n`-th convolution
   power of `μ` is the `n`-th power of the kernel of `μ`.
@@ -172,10 +173,10 @@ theorem isSMulStationary_iff_forall_integral [IsFiniteMeasure ν] :
     rw [hν]
     exact isSMulStationary_zero μ
 
-/-- An s-finite measure `ν` is `μ`-stationary if and only if it is invariant for the kernel
-`x ↦ μ.map (· • x)`. -/
-@[to_additive /-- An s-finite measure `ν` is `μ`-stationary if and only if it is invariant for the
-  kernel `x ↦ μ.map (· +ᵥ x)`. -/]
+/-- For s-finite `μ` and `ν`, stationarity of `ν` for `μ` is equivalent to invariance under
+the kernel `x ↦ μ.map (· • x)`. -/
+@[to_additive /-- For s-finite `μ` and `ν`, stationarity of `ν` for `μ` is equivalent to invariance
+  under the kernel `x ↦ μ.map (· +ᵥ x)`. -/]
 theorem isSMulStationary_iff_invariant [SFinite μ] [SFinite ν] :
     μ.IsSMulStationary ν ↔ μ.smulKernel.Invariant ν := by
   rw [isSMulStationary_def, Kernel.Invariant, bind_smulKernel]
@@ -235,15 +236,18 @@ section
 
 variable [SemigroupAction G X] [MeasurableSMul₂ G X]
 
-/-- A measure stationary for `μ₁` and `μ₂` is stationary for their convolution. -/
-@[to_additive /-- A measure stationary for `μ₁` and `μ₂` is stationary for their convolution. -/]
+/-- For s-finite `μ₂`, stationarity for both `μ₁` and `μ₂` implies stationarity for `μ₁ ∗ₘ μ₂`. -/
+@[to_additive
+  /-- For s-finite `μ₂`, stationarity for both `μ₁` and `μ₂` implies stationarity for `μ₁ ∗ μ₂`. -/]
 theorem IsSMulStationary.mconv {μ₁ μ₂ : Measure G} [SFinite μ₂] (h₁ : μ₁.IsSMulStationary ν)
     (h₂ : μ₂.IsSMulStationary ν) : (μ₁ ∗ₘ μ₂).IsSMulStationary ν := by
   rw [isSMulStationary_def, smulConv_assoc, h₂.smulConv_eq, h₁.smulConv_eq]
 
-/-- A `μ`-stationary measure is stationary for every convolution power of `μ`. -/
-@[to_additive convolutionPower /-- A `μ`-stationary measure is stationary for every convolution
-  power of `μ`. -/]
+/-- For s-finite `μ`, every `μ`-stationary measure is stationary for every
+convolution power of `μ`. -/
+@[to_additive convolutionPower
+  /-- For s-finite `μ`, every `μ`-stationary measure is stationary for every
+  convolution power of `μ`. -/]
 theorem IsSMulStationary.mconvolutionPower {μ : Measure G} [SFinite μ] (h : μ.IsSMulStationary ν)
     (n : ℕ) : (μ.mconvolutionPower n).IsSMulStationary ν := by
   induction n with
@@ -256,9 +260,9 @@ end
 
 variable [MulAction G X] [MeasurableSMul₂ G X]
 
-/-- The kernel of the `n`-th convolution power of `μ` is the `n`-th power of the kernel of `μ`: the
-random walk with steps of law `μ`, started at `x`, has the law `(μ.mconvolutionPower n).map (· • x)`
-at time `n`. -/
+/-- For s-finite `μ`, the kernel of its `n`-th convolution power is the `n`-th power of its kernel.
+When `μ` is a probability measure, the random walk with step law `μ` started at `x` has law
+`(μ.mconvolutionPower n).map (· • x)` at time `n`. -/
 theorem smulKernel_mconvolutionPower (μ : Measure G) [SFinite μ] (n : ℕ) :
     ((μ.mconvolutionPower n).smulKernel : Kernel X X) = μ.smulKernel ^ n := by
   induction n with
@@ -272,8 +276,8 @@ section AddMonoid
 variable [AddMonoid G] [AddAction G X] [MeasurableVAdd₂ G X] [MeasurableAdd₂ G]
 
 -- Not generated by `to_additive`, which would also translate the power of the kernel on the right.
-/-- The kernel of the `n`-th additive convolution power of `μ` is the `n`-th power of the kernel of
-`μ`: the random walk with steps of law `μ`, started at `x`, has the law
+/-- For s-finite `μ`, the kernel of its `n`-th convolution power is the `n`-th power of its kernel.
+When `μ` is a probability measure, the random walk with step law `μ` started at `x` has law
 `(μ.convolutionPower n).map (· +ᵥ x)` at time `n`. -/
 theorem vaddKernel_convolutionPower (μ : Measure G) [SFinite μ] (n : ℕ) :
     ((μ.convolutionPower n).vaddKernel : Kernel X X) = μ.vaddKernel ^ n := by
