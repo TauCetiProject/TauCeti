@@ -150,6 +150,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
   intertwines the base-changed representation exactly when the map intertwines on `V`.
 * `Representation.baseChangeQuotSMulTopEquiv`: if `r` maps to `0` in `A`, the base change of `ρ`
   is the base change of its reduction `ρ.quotSMulTop r` modulo `r`.
+* `Representation.baseChangeReduceModIdealEquiv`: extending scalars to `R ⧸ I` gives the
+  quotient representation on `V / IV`.
 * `TauCeti.baseChangeOfMulActionEquiv`: the base change of `R[X]` is `A[X]`.
 * `TauCeti.baseChangeOfMulActionEquiv_one_tmul`: on `1 ⊗ x` the identification
   `A ⊗_R R[G] ≅ A[G]` extends the coefficients of `x` to `A`.
@@ -901,6 +903,25 @@ theorem baseChangeQuotSMulTopEquiv_symm_tmul
     (ρ : Representation R G V) {r : R} (hr : algebraMap R A r = 0) (a : A) (v : V) :
     (ρ.baseChangeQuotSMulTopEquiv hr).symm (a ⊗ₜ[R] Submodule.Quotient.mk v) = a ⊗ₜ[R] v := by
   rw [← baseChangeQuotSMulTopEquiv_tmul ρ hr, Equiv.symm_apply_apply]
+
+variable (ρ : Representation R G V) (I : Ideal R)
+
+/-- Extending coefficients to `R / I` gives the representation on `V / IV`. -/
+noncomputable def baseChangeReduceModIdealEquiv :
+    (ρ.baseChange (R ⧸ I)).Equiv (ρ.reduceModIdeal I) :=
+  .mk (I.isBaseChange_mkQ_smul_top V).equiv fun g ↦ by
+    ext v
+    simp
+
+@[simp]
+theorem baseChangeReduceModIdealEquiv_tmul (a : R ⧸ I) (v : V) :
+    ρ.baseChangeReduceModIdealEquiv I (a ⊗ₜ[R] v) = a • Submodule.Quotient.mk v :=
+  (I.isBaseChange_mkQ_smul_top V).equiv_tmul a v
+
+@[simp]
+theorem baseChangeReduceModIdealEquiv_symm_mk (v : V) :
+    (ρ.baseChangeReduceModIdealEquiv I).symm (Submodule.Quotient.mk v) = 1 ⊗ₜ[R] v :=
+  (I.isBaseChange_mkQ_smul_top V).equiv_symm_apply v
 
 end Representation
 
