@@ -210,8 +210,10 @@ theorem conductor_cpow_conj_div_two (s : ℂ) :
   have hN := TauCeti.ofReal_cpow_conj (d.conductor : ℕ).cast_nonneg (s / 2)
   rwa [Complex.ofReal_natCast, map_div₀, map_ofNat] at hN
 
-/-- **Agreement with a Dirichlet series.** The first coefficient is `1`, the degree is positive,
-and the completed function is `N^(s/2) γ(s) L(a, s)` on the half-plane `Re s > 1`. -/
+/-- **Agreement with a Dirichlet series.** The first coefficient is `1`, the degree is positive, and
+the completed function is `N^(s/2) γ(s) L(a, s)` on the half-plane `Re s > 1`. Convergence of the
+series is not part of the condition: `LSeries` takes the value `0` at a point where the series does
+not converge absolutely, and the completed function is then `0` there. -/
 structure HasDirichletAgreement : Prop where
   coeff_one : d.coeff 1 = 1
   degree_pos : 0 < d.degree

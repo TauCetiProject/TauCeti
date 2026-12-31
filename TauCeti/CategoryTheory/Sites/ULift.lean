@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ULift
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.Sites.ShortExact
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 
 /-!
 # Lifting the universe of abelian group or module coefficients preserves sheafification
@@ -26,8 +27,7 @@ that are dense subsites of essentially small ones, such as the small étale site
 The same holds for modules over a ring `R : Type u`, with the universe lift
 `ModuleCat.uliftFunctor R`
 (`CategoryTheory.GrothendieckTopology.preservesSheafification_moduleCat_uliftFunctor`), which
-preserves filtered colimits (`ModuleCat.uliftFunctor_preservesFilteredColimitsOfSize`) and small
-limits.
+preserves small colimits (`ModuleCat.uliftFunctor_preservesColimitsOfSize`) and small limits.
 
 On any site, lifting the universe of abelian group coefficients does not change whether a morphism
 is locally surjective
@@ -38,6 +38,14 @@ of the second and whose second map is locally surjective, to a short exact seque
 sheafification is needed for this, so it applies on large sites such as the big fppf site of a
 scheme, where abelian sheaves in the universe of the morphisms are not known to form an abelian
 category but their universe lifts do.
+
+When both sheafifications exist and the universe lift commutes with them, the universe lift of
+abelian sheaves preserves small colimits
+(`TauCeti.CategoryTheory.preservesColimitsOfSize_sheafCompose_addCommGrpCat_uliftFunctor`), in
+particular finite colimits
+(`TauCeti.CategoryTheory.preservesFiniteColimits_sheafCompose_addCommGrpCat_uliftFunctor`), and
+carries the constant sheaf `ℤ` to the constant sheaf `ℤ`
+(`TauCeti.CategoryTheory.sheafComposeAddCommGrpCatUliftFunctorConstantSheafIso`).
 -/
 
 public section
@@ -138,3 +146,34 @@ theorem shortExact_map_sheafCompose_addCommGrpCat_uliftFunctor
     (KernelFork.mapIsLimit _ hS (sheafCompose J AddCommGrpCat.uliftFunctor.{w}))
 
 end CategoryTheory.ShortComplex
+
+namespace TauCeti.CategoryTheory
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+  [HasSheafify J AddCommGrpCat.{v}] [HasSheafify J AddCommGrpCat.{max v w}]
+  [J.HasSheafCompose AddCommGrpCat.uliftFunctor.{w, v}]
+  [J.PreservesSheafification AddCommGrpCat.uliftFunctor.{w, v}]
+
+/-- The universe lift of abelian sheaves preserves small colimits, since it commutes with
+sheafification. -/
+instance preservesColimitsOfSize_sheafCompose_addCommGrpCat_uliftFunctor :
+    PreservesColimitsOfSize.{v, v} (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}) :=
+  ⟨fun {K} _ ↦ Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification _ K⟩
+
+/-- The universe lift of abelian sheaves is right exact. This does not follow from
+`TauCeti.CategoryTheory.preservesColimitsOfSize_sheafCompose_addCommGrpCat_uliftFunctor` by
+instance search, because the morphisms of sheaves live in a larger universe than `v`. -/
+instance preservesFiniteColimits_sheafCompose_addCommGrpCat_uliftFunctor :
+    PreservesFiniteColimits (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}) :=
+  PreservesColimitsOfSize.preservesFiniteColimits.{v, v} _
+
+/-- The universe lift of the constant sheaf `ℤ` is the constant sheaf `ℤ`. -/
+noncomputable def sheafComposeAddCommGrpCatUliftFunctorConstantSheafIso :
+    (sheafCompose J AddCommGrpCat.uliftFunctor.{w, v}).obj
+        ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift.{v} ℤ))) ≅
+      (constantSheaf J AddCommGrpCat.{max v w}).obj (AddCommGrpCat.of (ULift.{max v w} ℤ)) :=
+  (constantCommuteCompose J AddCommGrpCat.uliftFunctor.{w, v}).app _ ≪≫
+    (constantSheaf J _).mapIso
+      (AddEquiv.ulift.trans (AddEquiv.ulift.trans AddEquiv.ulift.symm)).toAddCommGrpIso
+
+end TauCeti.CategoryTheory

@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.JetSymbol.Basic
 public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra
-import Mathlib.LinearAlgebra.QuadraticForm.Basic
+public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
-import Mathlib.Topology.UniformSpace.CompleteSeparated
+import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
+import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
-import TauCeti.RingTheory.MvPolynomial.Triangular
-import TauCeti.RingTheory.PowerSeries.Hensel
 
 /-!
 # Independence of the Segal--Sugawara modes
@@ -33,8 +32,8 @@ as `n → ∞`, there is a continuous homomorphism
 `lim_N K[q_j : j ≥ -N] → Z(Û)`, `q_j ↦ S_{-j-2}`,
 
 from the coordinate algebra of the space of Laurent series `q = ∑ⱼ q_j tʲ` to the center of `Û`
-(`TauCeti.CurrentAlgebra.sugawaraCenterHom`). The image of `x` vanishes in `U / I_N` exactly when
-the projection of `x` to the polynomial ring `K[q_j : j ≥ -2 N]` is zero
+(`TauCeti.CurrentAlgebra.sugawaraCenterHom`). Let `L` be nontrivial. Then the image of `x` vanishes
+in `U / I_N` exactly when the projection of `x` to the polynomial ring `K[q_j : j ≥ -2 N]` is zero
 (`TauCeti.CurrentAlgebra.sugawaraCenterHom_mem_centerOrderIdeal_iff`), so the homomorphism is
 injective and a homeomorphism onto a closed subalgebra
 (`TauCeti.CurrentAlgebra.isClosedEmbedding_sugawaraCenterHom`). In other words the Segal--Sugawara
@@ -43,33 +42,41 @@ particular they are algebraically independent
 (`TauCeti.CurrentAlgebra.algebraicIndependent_sugawaraMode`). For `L = 𝔰𝔩₂` in characteristic zero
 the theorem of Feigin and Frenkel says that this subalgebra is the whole center; up to
 the normalisation of `Sₙ` by a nonzero scalar, the coordinate algebra is then the algebra of
-functions on the projective connections `∂_t² - q(t)` on the punctured disc. Surjectivity is not
-proved here; for simple `L` of higher rank it fails, since the center has further generators.
+functions on the projective connections `∂_t² - q(t)` on the punctured disc. This is proved in
+`TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel`; for simple `L` of higher rank surjectivity
+fails, since the center has further generators.
 
 **Method.** The module `U / I_N` is induced from a character of the subalgebra of the currents of
 order at least `N` and the central line, so its associated graded is the symmetric algebra of the
-quotient `L((t)) / tᴺ L[[t]]`. The symbol of `Sₙ` there is the quadratic element
-`∑ᵢ ∑ₘ (xᵢ tᵐ) (yᵢ tⁿ⁻ᵐ)` for dual bases `xᵢ`, `yᵢ`. Choose `v` in `L` with `κ_L(v, v) ≠ 0` and a
-power series `f`. The specialisation `x tᵐ ↦ κ_L(v, x) f_{N-1-m}` sends the symbol of `Sₙ` to
-`κ_L(v, v)` times the coefficient of `f ²` in degree `2 N - 2 - n`. Every power series with
-nonzero constant coefficient over an algebraically closed field of characteristic not two is a
-square, so these coefficients can be made algebraically independent.
+quotient `L((t)) / tᴺ L[[t]]`, which is the arc algebra of `S(L)`. The symbol of `Sₙ` there is the
+jet coordinate of order `2 N - 2 - n` of the quadratic Casimir element of `S(L)`
+(`TauCeti.CurrentAlgebra.exists_symbol_sugawaraMode_eq_jetCoord`), and these jet coordinates are
+algebraically independent (`TauCeti.algebraicIndependent_jetCoord_symmetricCasimir`). At the
+critical level this says that the series `∑ⱼ S_{-j-2} tʲ` has the quadratic Casimir as jet symbol
+(`TauCeti.CurrentAlgebra.hasJetSymbols_sugawaraMode`), and the statements about the center are the
+case of one series in `TauCeti.Algebra.Lie.Current.JetSymbol.Basic`.
 
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.sugawaraCenterHom`: the homomorphism `q_j ↦ S_{-j-2}` from the coordinate
   algebra of Laurent series to the center at the critical level.
+* `TauCeti.CurrentAlgebra.sugawaraCenterEquiv`: the same map as an isomorphism of topological
+  algebras, if the modes topologically generate the center.
 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.sugawaraMode_mem_completedOrderLeftIdeal_iff`: `Sₙ` vanishes in `U / I_N`
   exactly when `n ≥ 2 N - 1`.
 * `TauCeti.CurrentAlgebra.sugawaraMode_ne_zero`: every `Sₙ` is nonzero.
+* `TauCeti.CurrentAlgebra.hasJetSymbols_sugawaraMode`: at the critical level the series of modes has
+  the quadratic Casimir as jet symbol in degree two.
 * `TauCeti.CurrentAlgebra.sugawaraCenterHom_mem_centerOrderIdeal_iff`,
   `TauCeti.CurrentAlgebra.isClosedEmbedding_sugawaraCenterHom`: the homomorphism from the coordinate
   algebra is a closed embedding, and matches the two filtrations.
 * `TauCeti.CurrentAlgebra.algebraicIndependent_sugawaraMode`: at the critical level the modes `Sₙ`
   are algebraically independent.
+* `TauCeti.CurrentAlgebra.dense_adjoin_range_sugawaraMode`: if the homomorphism is surjective, the
+  polynomials in the modes `Sₙ` are dense in the center.
 
 ## References
 
@@ -82,186 +89,10 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct
 open LieAlgebra TauCeti.UniversalEnvelopingAlgebra MvPolynomial
 open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply)
 
 namespace TauCeti.CurrentAlgebra
-
-/-! ### The symbols of the modes -/
-
-section Symbol
-
-variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-  (Φ : LinearMap.BilinForm K L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
-
-local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
-local notation "E" => LieAlgebra.ofTwoCocycle c
-local notation "B" => orderExtensionLieSubalgebra Φ hΦ hΦs
-
-/-- The mode `x ⊗ tᵐ` in the central extension, with central coordinate zero. -/
-private def mode (x : L) (m : ℤ) : E := ofProd c (HahnSeries.single m (1 : K) ⊗ₜ[K] x, 0)
-
-/-- The linear forms used to specialise symbols modulo the currents of order at least `N`. -/
-private theorem exists_linearMap_mode {F : Type*} [CommRing F] [Algebra K F] (l : L →ₗ[K] K)
-    (g : ℤ → F) (N : ℕ) : ∃ ψ : (E ⧸ (B N).toSubmodule) →ₗ[K] F, ∀ (x : L) (m : ℤ),
-      ψ ((B N).toSubmodule.mkQ (mode Φ hΦ hΦs x m)) =
-        if m < N then g m * algebraMap K F (l x) else 0 := by
-  let ψ₀ : currentAlgebra K L →ₗ[K] F := LinearMap.mul' K F ∘ₗ
-    TensorProduct.map ((AddMonoidAlgebra.basis ℤ K).constr K g) (Algebra.linearMap K F ∘ₗ l) ∘ₗ
-      trunc K L N
-  refine ⟨(B N).toSubmodule.liftQ (ψ₀ ∘ₗ (LieAlgebra.ofTwoCocycle.proj c).toLinearMap) ?_, ?_⟩
-  · intro x hx
-    have hx' : trunc K L N (LieAlgebra.ofTwoCocycle.proj c x) = 0 :=
-      trunc_eq_zero_of_mem_orderSubmodule K L (by simpa using hx)
-    simp [ψ₀, hx', -LieAlgebra.ofTwoCocycle.proj_apply]
-  · intro x m
-    split_ifs with hm
-    · have htrunc : LaurentSeries.trunc N (HahnSeries.single m (1 : K)) =
-          AddMonoidAlgebra.basis ℤ K m := by
-        ext n
-        simp only [LaurentSeries.coeff_trunc, HahnSeries.coeff_single, AddMonoidAlgebra.basis_apply,
-          AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-        split_ifs <;> first | rfl | omega
-      simp [ψ₀, mode, trunc_tmul, htrunc, Module.Basis.constr_basis, -AddMonoidAlgebra.basis_apply]
-    · have hzero := trunc_eq_zero_of_mem_orderSubmodule K L
-        (single_tmul_mem_orderSubmodule K L (not_lt.1 hm) 1 x)
-      simp [ψ₀, mode, hzero]
-
-/-- The normally ordered product of two modes in `U(ĝ)`, in PBW filtration degree two. -/
-private def modeProd (x y : L) (n m : ℤ) : pbwFiltration K E 2 :=
-  if m < 0 then
-    ⟨UniversalEnvelopingAlgebra.ι K (mode Φ hΦ hΦs x m) *
-      UniversalEnvelopingAlgebra.ι K (mode Φ hΦ hΦs y (n - m)),
-      mul_mem_pbwFiltration K E (ι_mem_pbwFiltration_one K E _) (ι_mem_pbwFiltration_one K E _)⟩
-  else
-    ⟨UniversalEnvelopingAlgebra.ι K (mode Φ hΦ hΦs y (n - m)) *
-      UniversalEnvelopingAlgebra.ι K (mode Φ hΦ hΦs x m),
-      mul_mem_pbwFiltration K E (ι_mem_pbwFiltration_one K E _) (ι_mem_pbwFiltration_one K E _)⟩
-
-/-- The normally ordered product of two modes represents the normally ordered summand. -/
-private theorem mk_modeProd (a : K) (x y : L) (n m : ℤ) :
-    CentralQuotient.mk (centralElement c) a (modeProd Φ hΦ hΦs x y n m) =
-      normalOrderedSummand Φ hΦ hΦs a 0 n m x y := by
-  rw [normalOrderedSummand_apply, modeProd]
-  split_ifs <;> simp [mode, envelopingι_apply, CentralQuotient.ι_apply]
-
-/-- The symbol does not see the order of the two modes. -/
-private theorem pbwSymbol_modeProd (x y : L) (n m : ℤ) :
-    pbwSymbol K E 2 (modeProd Φ hΦ hΦs x y n m) =
-      SymmetricAlgebra.ι K E (mode Φ hΦ hΦs x m) *
-        SymmetricAlgebra.ι K E (mode Φ hΦ hΦs y (n - m)) := by
-  have h (u v : E) : pbwSymbol K E 2 ⟨UniversalEnvelopingAlgebra.ι K u *
-      UniversalEnvelopingAlgebra.ι K v, mul_mem_pbwFiltration K E (ι_mem_pbwFiltration_one K E u)
-        (ι_mem_pbwFiltration_one K E v)⟩ = SymmetricAlgebra.ι K E u * SymmetricAlgebra.ι K E v := by
-    rw [← pbwSymbol_ι, ← pbwSymbol_ι, ← pbwSymbol_mul]
-  rw [modeProd]
-  split_ifs
-  · exact h _ _
-  · rw [h, mul_comm]
-
-/-- A representative of `Sₙ` modulo `I_N` in `U(ĝ)`, of filtration degree two: the finite sum
-`∑ᵢ ∑ₘ :(xᵢ)ₘ (yᵢ)_{n-m}:` over the window `min (n + 1 - N) 0 ≤ m < N`. -/
-private def sugawaraRepr [FiniteDimensional K L] [LieAlgebra.IsKilling K L] (n : ℤ) (N : ℕ) :
-    pbwFiltration K E 2 :=
-  ∑ i, ∑ m ∈ Finset.Ico (min (n + 1 - N) 0) (N : ℤ),
-    modeProd Φ hΦ hΦs (Module.finBasis K L i) (killingDualBasis (Module.finBasis K L) i) n m
-
-variable [FiniteDimensional K L] [LieAlgebra.IsKilling K L]
-
-/-- The representative `sugawaraRepr` has the class of `Sₙ` in `U / I_N`. -/
-private theorem sugawaraMode_sub_mk_sugawaraRepr_mem (a : K) (n : ℤ) (N : ℕ) :
-    sugawaraMode Φ hΦ hΦs a n - toCompletedEnveloping Φ hΦ hΦs a
-      (CentralQuotient.mk (centralElement c) a (sugawaraRepr Φ hΦ hΦs n N)) ∈
-        completedOrderLeftIdeal Φ hΦ hΦs a N := by
-  rw [mem_completedOrderLeftIdeal, map_sub, limπ_toCompletedEnveloping,
-    limπ_sugawaraMode (Module.finBasis K L), ← map_sub, ModuleTower.quotientsπ_eq_zero_iff]
-  simp [sugawaraRepr, mk_modeProd]
-
-/-- Specialising the symbol of `Sₙ` gives a coefficient of the square of a power series. -/
-private theorem exists_algHom_symbol_sugawaraRepr {F : Type*} [CommRing F] [Algebra K F]
-    (v : L) (f : PowerSeries F) (N : ℕ) :
-    ∃ ψ : SymmetricAlgebra K (E ⧸ (B N).toSubmodule) →ₐ[K] F, ∀ n : ℤ, n ≤ 2 * N - 2 →
-      ψ (SymmetricAlgebra.map K (B N).toSubmodule.mkQ
-          (pbwSymbol K E 2 (sugawaraRepr Φ hΦ hΦs n N))) =
-        algebraMap K F (killingForm K L v v) *
-          PowerSeries.coeff (2 * N - 2 - n).toNat (f ^ 2) := by
-  obtain ⟨ψ, hψ⟩ := exists_linearMap_mode Φ hΦ hΦs (killingForm K L v)
-    (fun m ↦ PowerSeries.coeff ((N : ℤ) - 1 - m).toNat f) N
-  refine ⟨SymmetricAlgebra.lift ψ, fun n hn ↦ ?_⟩
-  -- the sum over dual bases gives the value `κ(v, v)`
-  have hdual : ∑ i, algebraMap K F (killingForm K L v (Module.finBasis K L i)) *
-      algebraMap K F (killingForm K L v (killingDualBasis (Module.finBasis K L) i)) =
-        algebraMap K F (killingForm K L v v) := by
-    have h := LinearMap.sum_apply_smul_apply_dualBasis (killingForm K L)
-      (LieAlgebra.IsKilling.killingForm_nondegenerate K L) (Module.finBasis K L) v v
-    simp only [smul_eq_mul] at h
-    simpa only [← map_mul, ← map_sum] using congrArg (algebraMap K F) h
-  have hterm (m : ℤ) (hm : m ∈ Finset.Ico (min (n + 1 - N) 0) (N : ℤ)) :
-      ∑ i, SymmetricAlgebra.lift ψ (SymmetricAlgebra.map K (B N).toSubmodule.mkQ
-        (pbwSymbol K E 2 (modeProd Φ hΦ hΦs (Module.finBasis K L i)
-          (killingDualBasis (Module.finBasis K L) i) n m))) =
-        if n + 1 - N ≤ m then algebraMap K F (killingForm K L v v) *
-          (PowerSeries.coeff ((N : ℤ) - 1 - m).toNat f *
-            PowerSeries.coeff ((N : ℤ) - 1 - (n - m)).toNat f) else 0 := by
-    have hm' : n - m < N ↔ n + 1 - N ≤ m := by omega
-    simp only [pbwSymbol_modeProd, map_mul, SymmetricAlgebra.map_apply_ι,
-      SymmetricAlgebra.lift_ι_apply, hψ, (Finset.mem_Ico.1 hm).2, ↓reduceIte, hm']
-    split_ifs
-    · rw [← hdual, Finset.sum_mul]
-      exact Finset.sum_congr rfl fun i _ ↦ by ring
-    · simp
-  simp only [sugawaraRepr, map_sum]
-  rw [Finset.sum_comm, Finset.sum_congr rfl hterm, ← Finset.sum_filter, ← Finset.mul_sum,
-    pow_two, PowerSeries.coeff_mul]
-  congr 1
-  refine Finset.sum_nbij' (fun m ↦ (((N : ℤ) - 1 - m).toNat, ((N : ℤ) - 1 - (n - m)).toNat))
-    (fun p ↦ (N : ℤ) - 1 - p.1) ?_ ?_ ?_ ?_ ?_
-  · intro m hm
-    rw [Finset.mem_filter, Finset.mem_Ico] at hm
-    exact Finset.HasAntidiagonal.mem_antidiagonal.2 (by omega)
-  · intro p hp
-    have := Finset.HasAntidiagonal.mem_antidiagonal.1 hp
-    rw [Finset.mem_filter, Finset.mem_Ico]
-    omega
-  · intro m hm
-    rw [Finset.mem_filter, Finset.mem_Ico] at hm
-    dsimp only
-    omega
-  · rintro ⟨p, q⟩ hp
-    have := Finset.HasAntidiagonal.mem_antidiagonal.1 hp
-    exact Prod.ext (by dsimp only at this ⊢; omega) (by dsimp only at this ⊢; omega)
-  · exact fun _ _ ↦ rfl
-
-/-- **The symbols of the Segal--Sugawara modes are independent.** Modulo the currents of order at
-least `N`, the symbols of the modes `Sₙ` with `n ≤ 2 N - 2` are algebraically independent. -/
-private theorem algebraicIndependent_symbol_sugawaraRepr [NeZero (2 : K)] [Nontrivial L] (N : ℕ) :
-    AlgebraicIndependent K fun n : {n : ℤ // n ≤ 2 * N - 2} ↦
-      SymmetricAlgebra.map K (B N).toSubmodule.mkQ
-        (pbwSymbol K E 2 (sugawaraRepr Φ hΦ hΦs n N)) := by
-  -- choose `v` with `κ(v, v) ≠ 0`
-  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  obtain ⟨v, hv⟩ := LinearMap.BilinForm.exists_bilinForm_self_ne_zero
-    (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero (LieModule.traceForm_isSymm K L L)
-  obtain ⟨F, _, _, f, hf⟩ := PowerSeries.exists_algebraicIndependent_coeff_pow K (n := 2)
-    (by simpa using two_ne_zero (α := K))
-  -- the factor `κ(v, v)` does not affect independence
-  have htri : MvPolynomial.IsTriangular (fun _ _ ↦ False)
-      fun p : ℕ ↦ C (killingForm K L v v) * X p :=
-    MvPolynomial.isTriangular_def.2 fun p ↦ ⟨Units.mk0 _ hv, 0, by simp, by simp⟩
-  replace hf := (htri.algebraicIndependent ⟨fun _ ↦ ⟨_, fun _ h ↦ h.elim⟩⟩).map' hf
-  obtain ⟨ψ, hψ⟩ := exists_algHom_symbol_sugawaraRepr Φ hΦ hΦs v f N
-  refine .of_comp ψ ?_
-  have hinj : Function.Injective fun n : {n : ℤ // n ≤ 2 * N - 2} ↦
-      (2 * (N : ℤ) - 2 - n).toNat := fun m n h ↦ Subtype.ext <| by
-    have := m.property
-    have := n.property
-    simp only at h
-    omega
-  convert hf.comp _ hinj using 1
-  exact funext fun n ↦ by simp [hψ n n.property]
-
-end Symbol
 
 /-! ### The vanishing threshold -/
 
@@ -278,21 +109,6 @@ theorem sugawaraMode_mem_completedOrderLeftIdeal {n : ℤ} {N : ℕ} (h : 2 * (N
   rw [sugawaraMode_eq_sum (Module.finBasis K L)]
   exact Submodule.sum_mem _ fun _ _ ↦ normalOrderedMode_mem_completedOrderLeftIdeal h _ _
 
-local notation "E" => LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear K L Φ hΦ hΦs)
-local notation "UE" => UniversalEnvelopingAlgebra K E
-
-omit [FiniteDimensional K L] [LieAlgebra.IsKilling K L] in
-/-- An element of `U(ĝ)` whose image in `Û` vanishes in `U / I_N` lies in the left ideal induced
-from the character of the currents of order at least `N`. -/
-private theorem mem_span_of_toCompletedEnveloping_mk_mem {N : ℕ}
-    {u : UE} (hu : toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.mk (centralElement _) a u) ∈
-      completedOrderLeftIdeal Φ hΦ hΦs a N) :
-    u ∈ Submodule.span UE (Set.range fun x : orderExtensionLieSubalgebra Φ hΦ hΦs N ↦
-      UniversalEnvelopingAlgebra.ι K (x : E) -
-        algebraMap K UE (orderCharacter Φ hΦ hΦs a N x)) :=
-  (mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a).1
-    (toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.1 hu)
-
 variable [NeZero (2 : K)] [Nontrivial L]
 
 /-- **The Segal--Sugawara modes which vanish in `U / I_N`.** Away from characteristic two, for
@@ -301,12 +117,15 @@ every level and central value. -/
 theorem sugawaraMode_mem_completedOrderLeftIdeal_iff {n : ℤ} {N : ℕ} :
     sugawaraMode Φ hΦ hΦs a n ∈ completedOrderLeftIdeal Φ hΦ hΦs a N ↔ 2 * (N : ℤ) - 1 ≤ n := by
   refine ⟨fun hS ↦ not_lt.1 fun hn ↦ ?_, sugawaraMode_mem_completedOrderLeftIdeal⟩
-  -- otherwise the symbol of a representative of `Sₙ` would vanish
-  have hu := sub_mem hS (sugawaraMode_sub_mk_sugawaraRepr_mem Φ hΦ hΦs a n N)
+  -- otherwise the symbol of a representative of `Sₙ`, a jet coordinate of the Casimir, would vanish
+  obtain ⟨w, hw, hsymb⟩ := exists_symbol_sugawaraMode_eq_jetCoord Φ hΦ hΦs a (n := n) (N := N)
+    (by omega)
+  have hu := sub_mem hS hw
   rw [sub_sub_cancel] at hu
-  replace hu := mem_span_of_toCompletedEnveloping_mk_mem hu
-  exact (algebraicIndependent_symbol_sugawaraRepr Φ hΦ hΦs N).ne_zero ⟨n, by omega⟩
-    ((LieCharacter.map_mkQ_pbwSymbol_eq_zero_iff _ _).2 (Submodule.mem_sup_left hu))
+  replace hu := toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff.1 hu
+  rw [(LieCharacter.map_mkQ_pbwSymbol_eq_zero_iff _ _).2 (Submodule.mem_sup_left hu),
+    map_zero] at hsymb
+  exact (algebraicIndependent_jetCoord_symmetricCasimir K L).ne_zero _ hsymb.symm
 
 /-- **Every Segal--Sugawara mode is nonzero** in `Û` away from characteristic two, for nontrivial
 `L`, at every level and central value. -/
@@ -329,14 +148,19 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "Z" => Subalgebra.center K Û
 
-/-- At the critical level the modes `S_{-j-2}` tend to zero in the center as `j → -∞`. -/
-private theorem exists_sugawaraMode_mem_of_mem_nhds (h : (2 * a) • Φ = killingForm K L)
-    (V : Set Z) (hV : V ∈ nhds 0) : ∃ N : ℕ, ∀ _ : Unit, ∀ j < -(N : ℤ),
-      (⟨sugawaraMode Φ hΦ hΦs a (-j - 2), sugawaraMode_mem_center h _⟩ : Z) ∈ V := by
-  obtain ⟨N, -, hN⟩ := (hasBasis_nhds_zero_center Φ hΦ hΦs a).mem_iff.1 hV
-  refine ⟨2 * N, fun _ j hj ↦ hN (mem_centerOrderIdeal_iff_coe_mem.2 ?_)⟩
-  push_cast at hj
-  exact sugawaraMode_mem_completedOrderLeftIdeal (by omega)
+/-- **The series of critical Segal--Sugawara modes has the quadratic Casimir as jet symbol.** At the
+critical level the series `∑ⱼ S_{-j-2} tʲ` of central elements has the jet symbol `Ω` in degree two,
+for the quadratic Casimir element `Ω` of `S(L)`. -/
+theorem hasJetSymbols_sugawaraMode (h : (2 * a) • Φ = killingForm K L) :
+    HasJetSymbols (fun _ : Unit ↦ symmetricCasimir K L) (fun _ ↦ 2)
+      fun _ j ↦ (⟨sugawaraMode Φ hΦ hΦs a (-j - 2), sugawaraMode_mem_center h _⟩ : Z) where
+  mem_centerOrderIdeal _ N j hj := mem_centerOrderIdeal_iff_coe_mem.2 <|
+    sugawaraMode_mem_completedOrderLeftIdeal (by push_cast at hj; omega)
+  exists_symbol _ N k := by
+    obtain ⟨w, hw, hsymb⟩ := exists_symbol_sugawaraMode_eq_jetCoord Φ hΦ hΦs a
+      (n := -((k : ℤ) - (2 * N : ℕ)) - 2) (N := N) (by omega)
+    have hk : (2 * (N : ℤ) - 2 - (-((k : ℤ) - (2 * N : ℕ)) - 2)).toNat = k := by omega
+    exact ⟨w, hw, by rw [hsymb, hk]⟩
 
 /-- **The homomorphism to the critical center defined by the Segal--Sugawara modes.** At the
 critical level `2 a Φ = κ_L`, the continuous homomorphism from the coordinate algebra
@@ -345,41 +169,48 @@ coordinate `q_j` to the mode `S_{-j-2}`. In other words, the series `∑ₙ Sₙ
 Laurent series. -/
 def sugawaraCenterHom (h : (2 * a) • Φ = killingForm K L) :
     LaurentCoordinateAlgebra Unit K →ₐ[K] Z :=
-  LaurentCoordinateAlgebra.lift
-    (fun _ j ↦ ⟨sugawaraMode Φ hΦ hΦs a (-j - 2), sugawaraMode_mem_center h _⟩)
-    (exists_sugawaraMode_mem_of_mem_nhds h)
+  (hasJetSymbols_sugawaraMode h).centerHom
 
 variable (h : (2 * a) • Φ = killingForm K L)
 
+/-- The homomorphism to the critical center is the one attached to the jet symbol of the series of
+Segal--Sugawara modes. -/
+theorem sugawaraCenterHom_def : sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h =
+    (hasJetSymbols_sugawaraMode h).centerHom :=
+  (rfl)
+
 /-- The coordinate `q_j` goes to the Segal--Sugawara mode `S_{-j-2}`. -/
-@[simp]
 theorem coe_sugawaraCenterHom_coord (j : ℤ) :
     (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h (LaurentCoordinateAlgebra.coord () j) : Û) =
       sugawaraMode Φ hΦ hΦs a (-j - 2) :=
-  congrArg Subtype.val (LaurentCoordinateAlgebra.lift_coord _ () j)
+  congrArg Subtype.val ((hasJetSymbols_sugawaraMode h).centerHom_coord () j)
 
 /-- The homomorphism to the critical center is continuous. -/
 theorem continuous_sugawaraCenterHom :
     Continuous (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) :=
-  LaurentCoordinateAlgebra.continuous_lift _
+  (hasJetSymbols_sugawaraMode h).continuous_centerHom
+
+variable {h} in
+/-- If the homomorphism `TauCeti.CurrentAlgebra.sugawaraCenterHom` is surjective, then the
+polynomials in the Segal--Sugawara modes are dense in the critical center. -/
+theorem dense_adjoin_range_sugawaraMode
+    (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h)) :
+    Dense (Algebra.adjoin K (Set.range fun n : ℤ ↦
+      (⟨sugawaraMode Φ hΦ hΦs a n, sugawaraMode_mem_center h n⟩ : Z)) : Set Z) := by
+  refine ((hasJetSymbols_sugawaraMode h).dense_adjoin_range hs.denseRange).mono
+    (Algebra.adjoin_mono ?_)
+  rintro _ ⟨⟨_, j⟩, rfl⟩
+  exact ⟨-j - 2, rfl⟩
 
 variable [Nontrivial L]
 
-/-- No nonzero polynomial in distinct modes `Sₙ` with `n ≤ 2 N - 2` vanishes in `U / I_N`. -/
-private theorem aeval_sugawaraMode_mem_iff {σ : Type*} {n : σ → ℤ} (hn : Function.Injective n)
-    {N : ℕ} (hnN : ∀ i, n i ≤ 2 * N - 2) {p : MvPolynomial σ K} :
-    aeval (fun i ↦ (⟨sugawaraMode Φ hΦ hΦs a (n i), sugawaraMode_mem_center h _⟩ : Z)) p ∈
-        centerOrderIdeal Φ hΦ hΦs a N ↔ p = 0 := by
+include h in
+/-- The jet coordinates of the quadratic Casimir element are independent, as a family indexed by
+`Unit × ℕ`. -/
+private theorem algebraicIndependent_jetCoord_unit : AlgebraicIndependent K
+    fun p : Unit × ℕ ↦ jetCoord K ⊤ (symmetricCasimir K L) p.2 :=
   have := neZero_two_of_smul_eq_killingForm h
-  rw [mem_centerOrderIdeal_iff_coe_mem]
-  have hind := (algebraicIndependent_symbol_sugawaraRepr Φ hΦ hΦs N).comp
-    (fun i ↦ ⟨n i, hnN i⟩) fun i j hij ↦ hn (Subtype.mk.inj hij)
-  exact LieCharacter.aeval_mem_iff_eq_zero_of_algebraicIndependent (orderCharacter Φ hΦ hΦs a N)
-    (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement _) a))
-    (I := completedOrderLeftIdeal Φ hΦ hΦs a N)
-    (fun u hu ↦ mem_span_of_toCompletedEnveloping_mk_mem hu) _ (fun _ ↦ 2)
-    (fun i ↦ sugawaraRepr Φ hΦ hΦs (n i) N)
-    (fun i ↦ sugawaraMode_sub_mk_sugawaraRepr_mem Φ hΦ hΦs a (n i) N) hind
+  (algebraicIndependent_jetCoord_symmetricCasimir K L).comp Prod.snd Prod.snd_injective
 
 /-- **The filtration of the critical center on the Segal--Sugawara generators.** The image of `x`
 in the center vanishes in `U / I_N` exactly when the projection of `x` to the polynomial ring
@@ -387,61 +218,62 @@ in the center vanishes in `U / I_N` exactly when the projection of `x` to the po
 theorem sugawaraCenterHom_mem_centerOrderIdeal_iff {N : ℕ} {x : LaurentCoordinateAlgebra Unit K} :
     sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h x ∈ centerOrderIdeal Φ hΦ hΦs a N ↔
       LaurentCoordinateAlgebra.proj (2 * N) x = 0 := by
-  have hclosed : IsClosed (centerOrderIdeal Φ hΦ hΦs a N : Set Z) := by
-    convert (isClosed_completedOrderLeftIdeal Φ hΦ hΦs a N).preimage continuous_subtypeVal using 1
-    exact Set.ext fun z ↦ mem_centerOrderIdeal_iff_coe_mem
-  -- modulo the closed ideal, the homomorphism is a substitution in the stage `2 N`
-  have hsub := LaurentCoordinateAlgebra.lift_sub_aeval_proj_mem
-    (exists_sugawaraMode_mem_of_mem_nhds (hΦ := hΦ) (hΦs := hΦs) h) hclosed (N := 2 * N)
-    (fun _ j hj ↦ mem_centerOrderIdeal_iff_coe_mem.2
-      (sugawaraMode_mem_completedOrderLeftIdeal (by push_cast at hj; omega))) x
-  have hlift : sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h x ∈ centerOrderIdeal Φ hΦ hΦs a N ↔ _ :=
-    ⟨fun hx ↦ (Submodule.sub_mem_iff_right _ hx).1 hsub,
-      fun hx ↦ (Submodule.sub_mem_iff_left _ hx).1 hsub⟩
-  refine hlift.trans (aeval_sugawaraMode_mem_iff h
-    (n := fun i : LaurentCoordinateAlgebra.StageIndex Unit (2 * N) ↦ -i.val.2 - 2)
-    (fun i j hij ↦ Subtype.ext (Prod.ext rfl ?_)) fun i ↦ ?_)
-  · dsimp only at hij
-    omega
-  · have := i.property
-    push_cast at this
-    omega
+  rw [← LaurentCoordinateAlgebra.multiProj_const, sugawaraCenterHom_def]
+  exact (hasJetSymbols_sugawaraMode h).centerHom_mem_centerOrderIdeal_iff
+    (algebraicIndependent_jetCoord_unit h)
 
 /-- The homomorphism from the coordinate algebra to the critical center is injective. -/
 theorem sugawaraCenterHom_injective :
-    Function.Injective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ LaurentCoordinateAlgebra.ext fun N ↦ ?_
-  rw [map_zero]
-  exact LaurentCoordinateAlgebra.proj_eq_zero_of_le (Nat.le_mul_of_pos_left N two_pos)
-    ((sugawaraCenterHom_mem_centerOrderIdeal_iff h).1 (hx ▸ zero_mem _))
+    Function.Injective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) :=
+  (hasJetSymbols_sugawaraMode h).centerHom_injective (algebraicIndependent_jetCoord_unit h)
 
 /-- **The Segal--Sugawara modes are topologically free generators of a closed subalgebra of the
 critical center.** The homomorphism from the coordinate algebra of Laurent series is a
 homeomorphism onto its image, which is closed. -/
 theorem isClosedEmbedding_sugawaraCenterHom :
-    Topology.IsClosedEmbedding (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) := by
-  have hind : Topology.IsInducing (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) := by
-    refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.2 (le_antisymm ?_ ?_)
-    · simpa using ((continuous_sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h).tendsto 0).le_comap
-    · refine (((hasBasis_nhds_zero_center Φ hΦ hΦs a).comap _).le_basis_iff
-        LaurentCoordinateAlgebra.hasBasis_nhds_zero).2 fun N _ ↦ ⟨N, trivial, fun x hx ↦ ?_⟩
-      exact LaurentCoordinateAlgebra.proj_eq_zero_of_le (Nat.le_mul_of_pos_left N two_pos)
-        ((sugawaraCenterHom_mem_centerOrderIdeal_iff h).1 hx)
-  -- the additive group of `Z` is here that of the subalgebra; the instance in
-  -- `TauCeti.Topology.Algebra.Algebra.Center` is for the commutative ring structure of the center,
-  -- which is not reducibly equal to it
-  have : IsUniformAddGroup Z := (Z).toSubring.toAddSubgroup.isUniformAddGroup
-  exact ⟨⟨hind, sugawaraCenterHom_injective h⟩,
-    (AddMonoidHom.isUniformInducing_of_isInducing hind).isComplete_range.isClosed⟩
+    Topology.IsClosedEmbedding (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) :=
+  (hasJetSymbols_sugawaraMode h).isClosedEmbedding_centerHom (algebraicIndependent_jetCoord_unit h)
+
+section Equiv
+
+variable (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h))
+
+/-- If the Segal--Sugawara modes topologically generate the critical center, then the homomorphism
+`TauCeti.CurrentAlgebra.sugawaraCenterHom`, `q_j ↦ S_{-j-2}`, is an isomorphism of topological
+algebras from the coordinate algebra of Laurent series onto the center. -/
+def sugawaraCenterEquiv : LaurentCoordinateAlgebra Unit K ≃A[K] Z :=
+  (hasJetSymbols_sugawaraMode h).centerEquiv (algebraicIndependent_jetCoord_unit h) hs
+
+@[simp]
+theorem sugawaraCenterEquiv_apply (x : LaurentCoordinateAlgebra Unit K) :
+    sugawaraCenterEquiv h hs x = sugawaraCenterHom h x :=
+  (hasJetSymbols_sugawaraMode h).centerEquiv_apply (algebraicIndependent_jetCoord_unit h) hs x
+
+/-- The inverse isomorphism undoes `TauCeti.CurrentAlgebra.sugawaraCenterHom`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_sugawaraCenterHom (x : LaurentCoordinateAlgebra Unit K) :
+    (sugawaraCenterEquiv h hs).symm (sugawaraCenterHom h x) = x := by
+  rw [← sugawaraCenterEquiv_apply h hs, ContinuousAlgEquiv.symm_apply_apply]
+
+/-- The inverse isomorphism sends the Segal--Sugawara mode `Sₙ` to the coordinate `q_{-n-2}`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_sugawaraMode (n : ℤ) :
+    (sugawaraCenterEquiv h hs).symm ⟨sugawaraMode Φ hΦ hΦs a n, sugawaraMode_mem_center h n⟩ =
+      LaurentCoordinateAlgebra.coord () (-n - 2) := by
+  rw [ContinuousAlgEquiv.symm_apply_eq, sugawaraCenterEquiv_apply]
+  exact Subtype.ext (by rw [coe_sugawaraCenterHom_coord, show -(-n - 2) - 2 = n by ring])
+
+end Equiv
 
 /-- **The Segal--Sugawara modes are algebraically independent at the critical level.** -/
 theorem algebraicIndependent_sugawaraMode :
     AlgebraicIndependent K fun n : ℤ ↦
       (⟨sugawaraMode Φ hΦ hΦs a n, sugawaraMode_mem_center h n⟩ : Z) := by
-  convert ((LaurentCoordinateAlgebra.algebraicIndependent_coord Unit K).map'
-    (sugawaraCenterHom_injective (hΦ := hΦ) (hΦs := hΦs) h)).comp (fun n : ℤ ↦ ((), -n - 2))
+  convert ((hasJetSymbols_sugawaraMode (hΦ := hΦ) (hΦs := hΦs) h).algebraicIndependent
+    (algebraicIndependent_jetCoord_unit h)).comp (fun n : ℤ ↦ ((), -n - 2))
     (fun m n hmn ↦ by have := congrArg Prod.snd hmn; dsimp only at this; omega) using 1
-  exact funext fun n ↦ Subtype.ext (by simp)
+  -- the two sides are the modes with indices `n` and `-(-n - 2) - 2`
+  exact funext fun n ↦ Subtype.ext (congrArg (sugawaraMode Φ hΦ hΦs a) (by dsimp only; omega))
 
 end Critical
 

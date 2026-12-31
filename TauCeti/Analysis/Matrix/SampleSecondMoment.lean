@@ -39,6 +39,8 @@ entry by entry.
   `Matrix.posSemidef_sampleCovariance` give Hermitian and positive semidefinite.
 * `Matrix.re_trace_sampleCovariance`: its real trace is the column-normalized sum of squared
   entry norms.
+* `Matrix.trace_sampleCovariance_mul`: the trace of `S M`, for the sample covariance `S` and any
+  matrix `M`, is the average over the columns `xₖ` of the quadratic forms `xₖᴴ M xₖ`.
 * `Matrix.exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul`: a unit eigenvector `e`
   of the sample covariance for an eigenvalue `μ > 0` gives a unit eigenvector `f` of the companion
   `Xᴴ X / n` with `X f = √(n μ) e`.
@@ -47,6 +49,10 @@ entry by entry.
 * `Matrix.trace_pow_sampleCovariance_eq_sum_prod`: the trace-word expansion of its moments, a sum
   over closed walks alternating between row and column indices.
 * `Matrix.sampleCovariance_smul`: scaling the data scales the covariance quadratically.
+* `Matrix.sampleCovariance_mul`: the sample covariance of `A X` is `A S Aᴴ`, where `S` is that
+  of `X`.
+* `Matrix.sampleCovariance_map_mul_of`: applying a real star-algebra homomorphism entrywise commutes
+  with the sample covariance of `A X`.
 * `Matrix.sampleCovariance_sub_colMean`: empirical centering subtracts the outer product of the
   empirical mean, including for an empty sample.
 
@@ -135,6 +141,16 @@ theorem sampleCovariance_map {𝕜' : Type*} [RCLike 𝕜'] (X : Matrix p n 𝕜
   simpa only [RCLike.algebraMap_eq_ofReal, StarAlgHom.coe_toAlgHom] using
     (f.toAlgHom.commutes (1 / (Fintype.card n : ℝ))).symm
 
+/-- A real star-algebra homomorphism commutes with the sample covariance of `A * X`, where `X` is
+given by its entries. -/
+theorem sampleCovariance_map_mul_of {𝕜' : Type*} [RCLike 𝕜'] {m : Type*} [Fintype m]
+    (A : Matrix p m 𝕜) (x : m → n → 𝕜) (f : 𝕜 →⋆ₐ[ℝ] 𝕜') :
+    sampleCovariance (A.map f * of fun i j ↦ f (x i j)) = (sampleCovariance (A * of x)).map f := by
+  have h : (of fun i j ↦ f (x i j)) = (of x).map f := by
+    ext i j
+    rw [map_apply, of_apply, of_apply]
+  rw [h, ← Matrix.map_mul, sampleCovariance_map]
+
 /-- The real trace of a sample covariance matrix is the column-normalized sum of squared entry
 norms. This holds for empty index types, with the usual zero conventions. -/
 theorem re_trace_sampleCovariance [Fintype p] (X : Matrix p n 𝕜) :
@@ -164,6 +180,17 @@ theorem sampleCovariance_eq_sampleSecondMoment (X : Matrix p n 𝕜) :
     sampleCovariance X = TauCeti.sampleSecondMoment (fun k i ↦ X i k) := by
   ext i j
   simp [TauCeti.finiteMean_eq_inv_smul_sum, RCLike.real_smul_eq_coe_mul]
+
+/-- The trace of `S M`, where `S` is the sample covariance of `X`, is the average over the columns
+`xₖ` of `X` of the quadratic forms `xₖᴴ M xₖ`. -/
+theorem trace_sampleCovariance_mul [Fintype p] (X : Matrix p n 𝕜) (M : Matrix p p 𝕜) :
+    (sampleCovariance X * M).trace =
+      ∑ k, (Fintype.card n : 𝕜)⁻¹ * (star (X.col k) ⬝ᵥ (M *ᵥ X.col k)) := by
+  rw [sampleCovariance_eq_sampleSecondMoment, TauCeti.sampleSecondMoment_def,
+    TauCeti.finiteMean_eq_inv_smul_sum, smul_mul_assoc, trace_smul, Finset.sum_mul, trace_sum,
+    smul_eq_mul, Finset.mul_sum]
+  simp only [col_apply', vecMulVec_mul, trace_vecMulVec, dotProduct_comm (fun i ↦ X i _),
+    ← dotProduct_mulVec]
 
 /-- The sample covariance matrix is Hermitian. -/
 theorem isHermitian_sampleCovariance (X : Matrix p n 𝕜) : (sampleCovariance X).IsHermitian := by
@@ -236,6 +263,14 @@ theorem sampleCovariance_smul (X : Matrix p n 𝕜) (c : 𝕜) :
   simp only [sampleCovariance_def, conjTranspose_smul, smul_mul, Matrix.mul_smul]
   rw [smul_smul (star c) c, mul_comm (star c) c,
     smul_comm (1 / (Fintype.card n : ℝ)) (c * star c)]
+
+/-- Multiplying the data on the left by `A` sandwiches the sample covariance between `A` and
+`Aᴴ`. -/
+theorem sampleCovariance_mul {m : Type*} [Fintype m] (A : Matrix p m 𝕜) (X : Matrix m n 𝕜) :
+    sampleCovariance (A * X) = A * sampleCovariance X * Aᴴ := by
+  rw [sampleCovariance_def, sampleCovariance_def, conjTranspose_mul, Matrix.mul_smul,
+    Matrix.smul_mul]
+  simp only [Matrix.mul_assoc]
 
 /-- Multiplying all data by a real scalar multiplies the sample covariance by its square.
 This includes zero scalars and empty samples. -/

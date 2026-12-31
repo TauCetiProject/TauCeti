@@ -34,6 +34,7 @@ rectangular factors `C`. Its endpoints are the nuclear seminorm (`p = 1`), the F
 * `TauCeti.UnitarilyInvariantSeminorm.schatten`: the Schatten `p`-seminorm.
 * `TauCeti.UnitarilyInvariantSeminorm.schatten_apply_of_ne_top`: `‖A‖_p = (∑ᵢ σᵢ(A)ᵖ)^(1/p)` for
   finite `p`.
+* `TauCeti.UnitarilyInvariantSeminorm.schatten_apply_rpow`: `‖A‖_p ^ p = ∑ᵢ σᵢ(A)ᵖ` for finite `p`.
 * `TauCeti.UnitarilyInvariantSeminorm.schatten_apply_eq_zero_iff`: `‖A‖_p = 0 ↔ A = 0`.
 * `TauCeti.UnitarilyInvariantSeminorm.opNorm_apply_le_schatten_apply`: `‖A‖ ≤ ‖A‖_p`.
 * `TauCeti.UnitarilyInvariantSeminorm.schatten_apply_adjoint`: `‖A†‖_p = ‖A‖_p`.
@@ -96,6 +97,16 @@ theorem schatten_apply_of_ne_top (hp : p ≠ ∞) (A : E →ₗ[𝕜] F) :
   congr 1
   simp only [Real.norm_of_nonneg (A.singularValues_nonneg _)]
   exact A.sum_fin_singularValues (· ^ p.toReal) (by simp [hp0.ne'])
+
+variable {p} in
+/-- For finite `p`, `‖A‖_p ^ p` is the sum of the `p`-th powers of the singular values. -/
+theorem schatten_apply_rpow
+    (hp : p ≠ ∞) (A : E →ₗ[𝕜] F) {n : ℕ} (hn : finrank 𝕜 E = n) :
+    schatten 𝕜 E F p A ^ p.toReal = ∑ i : Fin n, A.singularValues i ^ p.toReal := by
+  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp
+  subst hn
+  rw [schatten_apply, PiLp.norm_rpow_eq_sum hp0]
+  simp only [Real.norm_of_nonneg (A.singularValues_nonneg _)]
 
 /-- The Schatten seminorms dominate the operator norm: `‖A‖ ≤ ‖A‖_p`. -/
 theorem opNorm_apply_le_schatten_apply (A : E →ₗ[𝕜] F) :

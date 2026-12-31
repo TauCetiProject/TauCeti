@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # The GNS translation representation of a positive-definite function

@@ -25,6 +25,16 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 /-!
 # Integrability criteria
 
+If `μ` is at most `ν` on a sub-σ-algebra `m`, then an `m`-strongly measurable function which is
+integrable for `ν` is integrable for `μ` (`MeasureTheory.Integrable.of_trim_le_trim`). The
+increments of a process are integrable if those from a fixed time on are
+(`MeasureTheory.Integrable.sub_of_integrable_sub_right`). If `X - Y` is integrable at two times,
+then the increment of `Y` between them is integrable as soon as the one of `X` is
+(`MeasureTheory.Integrable.sub_of_integrable_sub`).
+
+Adding integrable offsets to two nonnegative summands preserves the criterion for
+integrability of their sum (`MeasureTheory.integrable_add_add_iff_of_nonneg`).
+
 Taking the absolute value of an almost everywhere measurable real coefficient does not change
 integrability of its scalar product with a real normed-space-valued function, even when that
 function is not measurable by itself. The equivalence permits signed Jacobians in oriented
@@ -57,6 +67,8 @@ everywhere nonnegative functions into Bochner `p`-th moment inequalities
 of its norm is integrable (`TauCeti.memLp_ofReal_iff_integrable_norm_rpow`); on the real line this
 makes positive-order `Lᵖ` membership of the identity equivalent to integrability of the
 corresponding absolute power (`TauCeti.memLp_id_ofReal_iff_integrable_abs_rpow`).
+For a finite measure and an almost everywhere strongly measurable real function `f`,
+integrability of `f ^ n` implies integrability of `√f ^ n` (`MeasureTheory.Integrable.sqrt_pow`).
 Under a finite measure on `ℕ`, every nonpositive real power of the cast count is integrable
 (`MeasureTheory.integrable_natCast_rpow_of_nonpos`).
 By Hölder's inequality, a finite product of functions, the `i`th in `L^(p i)`, is integrable when
@@ -80,8 +92,10 @@ many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integ
 atom of infinite mass is not integrable
 (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
 a set containing the support of an integrable function keeps it integrable
-(`MeasureTheory.Integrable.smul_of_support_subset`), as does a factor `h ∘ u` with `u` continuous
-into a compact set on which `h` is continuous
+(`MeasureTheory.Integrable.smul_of_support_subset`); in particular all moments `‖v‖ ^ i ‖f v‖` of
+an integrable function with compact support are integrable
+(`MeasureTheory.Integrable.integrable_pow_mul_norm_of_hasCompactSupport`). So does a factor `h ∘ u`
+with `u` continuous into a compact set on which `h` is continuous
 (`MeasureTheory.Integrable.smul_comp_of_range_subset_isCompact`), and so does an operator-valued
 function bounded on a set outside which the integrable function vanishes
 (`MeasureTheory.Integrable.apply_of_norm_le`). Along an integrable function, the distance to a set
@@ -151,6 +165,45 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- If `μ` is at most `ν` on a sub-σ-algebra `m`, then an `m`-strongly measurable function which is
+integrable for `ν` is integrable for `μ`. -/
+theorem Integrable.of_trim_le_trim {α E : Type*} {m m0 : MeasurableSpace α} [NormedAddCommGroup E]
+    {μ ν : Measure α} {f : α → E} (hf_int : Integrable f ν) (hf : StronglyMeasurable[m] f)
+    (hm : m ≤ m0) (h : μ.trim hm ≤ ν.trim hm) : Integrable f μ :=
+  integrable_of_integrable_trim hm ((hf_int.trim hm hf).mono_measure h)
+
+/-- If `f - h` and `g - h` are integrable, then so is `f - g`. For a process whose increments from a
+fixed time `r` on are integrable, this gives the integrability of all its increments. -/
+theorem Integrable.sub_of_integrable_sub_right {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {f g h : α → E}
+    (hf : Integrable (fun a ↦ f a - h a) μ) (hg : Integrable (fun a ↦ g a - h a) μ) :
+    Integrable (fun a ↦ f a - g a) μ :=
+  (hf.sub hg).congr (ae_of_all _ fun a ↦ by simp)
+
+/-- If `f' - f`, `f - g` and `f' - g'` are integrable, then so is `g' - g`. For two processes `X`
+and `Y` such that `X - Y` is integrable at the times `s` and `t`, the increment of `Y` from `s` to
+`t` is integrable as soon as the one of `X` is. -/
+theorem Integrable.sub_of_integrable_sub {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {f f' g g' : α → E}
+    (hf : Integrable (fun a ↦ f' a - f a) μ) (hfg : Integrable (fun a ↦ f a - g a) μ)
+    (hfg' : Integrable (fun a ↦ f' a - g' a) μ) :
+    Integrable (fun a ↦ g' a - g a) μ :=
+  (hf.sub (hfg'.sub hfg)).congr (ae_of_all _ fun a ↦ by simp only [Pi.sub_apply]; abel)
+
+/-- The sum of two almost everywhere nonnegative terms with integrable offsets is integrable
+if and only if each offset term is integrable. Only one nonnegative term needs a separate
+measurability hypothesis. -/
+theorem integrable_add_add_iff_of_nonneg {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f g r s : α → ℝ} (hm : AEStronglyMeasurable f μ ∨ AEStronglyMeasurable g μ)
+    (hf₀ : 0 ≤ᵐ[μ] f) (hg₀ : 0 ≤ᵐ[μ] g) (hr : Integrable r μ) (hs : Integrable s μ) :
+    Integrable ((f + r) + (g + s)) μ ↔ Integrable (f + r) μ ∧ Integrable (g + s) μ := by
+  rw [add_add_add_comm, integrable_add_iff_integrable_left (hr.add hs),
+    integrable_add_iff_integrable_left hr, integrable_add_iff_integrable_left hs]
+  rcases hm with hf | hg
+  · exact integrable_add_iff_of_nonneg hf hf₀ hg₀
+  · rw [add_comm f g, and_comm]
+    exact integrable_add_iff_of_nonneg hg hg₀ hf₀
 
 /-- A multiplier bounded below by a positive constant can be removed from an integrable
 real-valued product. The measure can in particular be a restricted measure. -/
@@ -341,6 +394,21 @@ theorem integrable_natCast_rpow_of_nonpos {μ : Measure ℕ} [IsFiniteMeasure μ
   rw [max_le_iff]
   exact ⟨le_rfl, Real.rpow_le_one_of_one_le_of_nonpos (le_max_left 1 (n : ℝ)) hp⟩
 
+/-- For a finite measure and an almost everywhere strongly measurable real function `f`,
+integrability of `f ^ n` implies integrability of `√f ^ n`. -/
+theorem Integrable.sqrt_pow {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+    [IsFiniteMeasure μ] {f : α → ℝ} {n : ℕ} (hf : AEStronglyMeasurable f μ)
+    (hn : Integrable (fun x ↦ f x ^ n) μ) : Integrable (fun x ↦ √(f x) ^ n) μ := by
+  refine ((integrable_const (1 : ℝ)).add hn.norm).mono'
+    ((Real.continuous_sqrt.comp_aestronglyMeasurable hf).pow n) (.of_forall fun x ↦ ?_)
+  have h0 : 0 ≤ √(f x) := Real.sqrt_nonneg _
+  simp only [norm_pow, Real.norm_eq_abs, abs_of_nonneg h0, Pi.add_apply]
+  rcases le_total √(f x) 1 with h1 | h1
+  · exact (pow_le_one₀ h0 h1).trans (le_add_of_nonneg_right (by positivity))
+  · have hx : √(f x) ≤ |f x| := by
+      nlinarith [Real.sq_sqrt (Real.sqrt_pos.1 (one_pos.trans_le h1)).le, le_abs_self (f x)]
+    exact (pow_le_pow_left₀ h0 hx n).trans (le_add_of_nonneg_left zero_le_one)
+
 /-- For a positive real order `p`, if `g` lies in `Lᵖ` then `g ^ p` is integrable. -/
 theorem MemLp.integrable_rpow {X : Type*} [MeasurableSpace X] {μ : Measure X} {g : X → ℝ}
     {p : ℝ} (hp : 0 < p) (hg : MemLp g (ENNReal.ofReal p) μ) :
@@ -433,6 +501,18 @@ theorem Integrable.smul_of_support_subset {α 𝕜 E : Type*} [NormedRing 𝕜]
     Integrable (fun x ↦ g x • f x) μ :=
   (hf.norm.const_mul K).mono' (hg.smul hf.1)
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
+
+/-- All moments `‖v‖ ^ i ‖f v‖` of an integrable function with compact support are integrable. -/
+theorem Integrable.integrable_pow_mul_norm_of_hasCompactSupport {V E : Type*}
+    [NormedAddCommGroup V] [MeasurableSpace V] [OpensMeasurableSpace V] [NormedAddCommGroup E]
+    {μ : Measure V} {f : V → E} (hf : Integrable f μ) (hfc : HasCompactSupport f) (i : ℕ) :
+    Integrable (fun v ↦ ‖v‖ ^ i * ‖f v‖) μ := by
+  obtain ⟨R, hR⟩ := hfc.isCompact.isBounded.subset_closedBall 0
+  refine hf.norm.smul_of_support_subset (g := fun v ↦ ‖v‖ ^ i) (s := tsupport f) (K := R ^ i)
+    (fun v hv ↦ subset_tsupport f (by simpa using hv)) (continuous_norm.pow i).aestronglyMeasurable
+    fun v hv ↦ ?_
+  rw [norm_pow, norm_norm]
+  exact pow_le_pow_left₀ (norm_nonneg v) (by simpa using hR hv) i
 
 /-- An integrable function times `h ∘ u`, where `u` is continuous with values in a compact set `s`
 and `h` is continuous on `s`, is integrable. -/

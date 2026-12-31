@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Development.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
 import TauCeti.Analysis.PDE.CompressibleEuler.CausalPast
+import TauCeti.Analysis.PDE.CompressibleEuler.Development.Maximal
 import TauCeti.Analysis.PDE.CompressibleEuler.Development.Uniqueness
-import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Monotone
 import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Openness
 
 /-!
@@ -47,17 +47,7 @@ variable {n : ℕ} {e : EquationOfState} {t₀ : ℝ} {Λ : AddSubgroup (Euclide
   {S : Set (EuclideanSpace ℝ (Fin n))}
   {Ubar : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
   {D O : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-  {U U₁ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-
-/-- A development contained in the domain `O` of a solution with the same data lies in the domain of
-dependence of the data in `O`. -/
-private theorem IsDevelopment.subset_futureDomainOfDependence
-    (h : e.IsDevelopment t₀ Λ S Ubar D U₁) (hU : e.IsSolution O U)
-    (hdata : ∀ x ∈ S, U (t₀, x) = Ubar x) (hDO : D ⊆ O) :
-    D ⊆ futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S) := by
-  have h' := h.congr (h.eqOn_of_subset hU hDO hdata).symm
-  exact h'.futureDomainOfDependence_eq.symm.subset.trans
-    (futureDomainOfDependence_mono h.isHalfSpaceDomain hDO Subset.rfl)
+  {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
 
 /-- The domain of dependence of the data in the domain of a solution, without periods. -/
 private theorem isDevelopment_bot (hO : IsHalfSpaceDomain t₀ O) (hU : e.IsSolution O U)
@@ -102,9 +92,10 @@ private theorem add_period_mem_futureDomainOfDependence (hO : IsHalfSpaceDomain 
   have hpre := futureDomainOfDependence_comp_smul_add (κ := e.acousticalCone U) (D := O)
     (S := {t₀} ×ˢ S) one_pos ((0 : ℝ), l)
   simp only [one_smul, hOl, hSl] at hpre
-  have hq' := hbot.subset_futureDomainOfDependence hUl hdatal futureDomainOfDependence_subset hq
+  have heq := hbot.eqOn_of_subset hUl futureDomainOfDependence_subset hdatal
+  have hq' := hbot.subset_futureDomainOfDependence heq.symm futureDomainOfDependence_subset hq
   rw [acousticalCone_comp, hpre, mem_preimage, hadd] at hq'
-  have hUq := hbot.eqOn_of_subset hUl futureDomainOfDependence_subset hdatal hq
+  have hUq := heq hq
   simp only [hadd] at hUq
   exact ⟨hq', hUq.symm⟩
 
@@ -124,8 +115,9 @@ theorem isGreatest_development_of_subset (hO : IsHalfSpaceDomain t₀ O)
         (U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ),
         e.IsDevelopment t₀ Λ S Ubar D U' → D ⊆ O →
         D ⊆ futureDomainOfDependence (e.acousticalCone U) O ({t₀} ×ˢ S) ∧ EqOn U U' D := by
-  refine ⟨?_, fun D U' h hDO ↦ ⟨h.subset_futureDomainOfDependence hU hdata hDO,
-    (h.eqOn_of_subset hU hDO hdata).symm⟩⟩
+  refine ⟨?_, fun D U' h hDO ↦
+    have hUU' := (h.eqOn_of_subset hU hDO hdata).symm
+    ⟨h.subset_futureDomainOfDependence hUU' hDO, hUU'⟩⟩
   have key (l) (hl : l ∈ Λ) (q) (hq) :=
     add_period_mem_futureDomainOfDependence hO hOΛ hU hS hSΛ hSO hUbar hdata hl (q := q) hq
   exact { isDevelopment_bot hO hU hS hSO hdata with

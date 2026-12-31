@@ -203,7 +203,7 @@ theorem existsUnique_continuous_ringHom_isRestricted_subring_of_isLinearTopology
   have := IsLinearTopology.isTopologicalRing (R := S)
   have := IsLinearTopology.nonarchimedeanRing S
   exact existsUnique_continuous_ringHom_isRestricted_subring hφ fun _ ↦
-    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
+    isPowerBounded_of_isLinearTopology _
 
 end LinearTopology
 
@@ -357,7 +357,7 @@ noncomputable def restrictedLiftAlgHomOfIsLinearTopology (hR : Continuous (algeb
   haveI := IsLinearTopology.isTopologicalRing (R := T)
   haveI := IsLinearTopology.nonarchimedeanRing T
   let φ := restrictedLift hR (b := b) fun _ ↦
-    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
+    isPowerBounded_of_isLinearTopology _
   { __ := φ, toFun := φ, commutes' := restrictedLift_algebraMap hR _ }
 
 /-- Underlying ring homomorphism of `restrictedLiftAlgHomOfIsLinearTopology`. -/
@@ -369,7 +369,7 @@ theorem coe_restrictedLiftAlgHomOfIsLinearTopology (hR : Continuous (algebraMap 
       letI := IsLinearTopology.isTopologicalRing (R := T)
       letI := IsLinearTopology.nonarchimedeanRing T
       restrictedLift hR (b := b) fun _ ↦
-        isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _) :=
+        isPowerBounded_of_isLinearTopology _ :=
   RingHom.ext fun _ ↦ rfl
 
 /-- `restrictedLiftAlgHomOfIsLinearTopology` sends each variable `Xᵢ` to `bᵢ`. -/
@@ -379,7 +379,7 @@ theorem restrictedLiftAlgHomOfIsLinearTopology_X (hR : Continuous (algebraMap R 
     restrictedLiftAlgHomOfIsLinearTopology hR b ⟨X i, isRestricted_X _ i⟩ = b i :=
   letI := IsLinearTopology.isTopologicalRing (R := T)
   letI := IsLinearTopology.nonarchimedeanRing T
-  restrictedLift_X hR (b := b) (fun _ ↦ isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)) i
+  restrictedLift_X hR (b := b) (fun _ ↦ isPowerBounded_of_isLinearTopology _) i
 
 /-- `restrictedLiftAlgHomOfIsLinearTopology` is continuous for the Gauss norm topology. -/
 theorem continuous_restrictedLiftAlgHomOfIsLinearTopology (hR : Continuous (algebraMap R T))
@@ -388,7 +388,7 @@ theorem continuous_restrictedLiftAlgHomOfIsLinearTopology (hR : Continuous (alge
   letI := IsLinearTopology.isTopologicalRing (R := T)
   letI := IsLinearTopology.nonarchimedeanRing T
   continuous_restrictedLift hR (b := b) fun _ ↦
-    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
+    isPowerBounded_of_isLinearTopology _
 
 /-- **Universal property of Gauss-normed restricted series for complete Hausdorff linearly
 topologised `R`-algebras.** When `T` is complete and Hausdorff with continuous `algebraMap R T`,

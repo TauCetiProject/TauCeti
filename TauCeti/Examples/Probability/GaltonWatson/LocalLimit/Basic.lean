@@ -9,6 +9,7 @@ public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 public import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.GaltonWatson.GeometricOffspring
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -36,7 +37,7 @@ Worked cases of `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount`, which gives 
 public section
 
 open MeasureTheory Measure ProbabilityTheory Filter TauCeti TauCeti.Probability
-open unitInterval (half half_ne_zero)
+open unitInterval (half half_ne_one half_ne_zero)
 open scoped ENNReal Topology
 
 namespace TauCeti.Examples.GaltonWatsonLocalLimit
@@ -44,13 +45,10 @@ namespace TauCeti.Examples.GaltonWatsonLocalLimit
 /-! ### Geometric offspring -/
 
 theorem offspringMean_geometricMeasure_half : (geometricMeasure half).offspringMean = 1 := by
-  rw [offspringMean_def, lintegral_cast_geometricMeasure]
   norm_num
 
 theorem offspringSpan_geometricMeasure_half : (geometricMeasure half).offspringSpan = 1 :=
-  Nat.dvd_one.1 <| offspringSpan_dvd <| by
-    rw [geometricMeasure_singleton half_ne_zero]
-    norm_num
+  offspringSpan_geometricMeasure half_ne_zero half_ne_one
 
 theorem variance_geometricMeasure_half : Var[fun k : ℕ ↦ (k : ℝ); geometricMeasure half] = 2 := by
   rw [variance_natCast_geometricMeasure]

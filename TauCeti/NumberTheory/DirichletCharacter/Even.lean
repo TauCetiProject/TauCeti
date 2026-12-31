@@ -27,6 +27,8 @@ the `n`-th cyclotomic field it is the subgroup attached to the maximal real subf
 * `DirichletCharacter.mem_evenSubgroup_iff`: membership in `evenSubgroup` is evenness.
 * `DirichletCharacter.even_inv_iff`, `DirichletCharacter.odd_inv_iff`: inverting a character
   preserves its parity.
+* `DirichletCharacter.odd_of_forall_map_apply_eq_val`: a character lifting reduction modulo an
+  odd prime `ℓ` to a ring of characteristic `ℓ` is odd.
 * `DirichletCharacter.exists_odd`: above level two there is an odd character, when the values
   have enough roots of unity.
 * `DirichletCharacter.even_of_le_two`: at the levels `1` and `2` every character is even.
@@ -95,6 +97,17 @@ theorem odd_inv_iff (χ : DirichletCharacter R n) : χ⁻¹.Odd ↔ χ.Odd := by
   intro ψ hψ
   rw [DirichletCharacter.Odd, MulChar.inv_apply_eq_inv, hψ, ← Units.val_one, ← Units.val_neg,
     Ring.inverse_unit, inv_neg, inv_one]
+
+/-- **A character lifting reduction modulo an odd prime is odd.** If `ω` is a character modulo the
+odd prime `ℓ` with values in a ring without zero divisors and `red (ω a) = a` for a ring
+homomorphism `red` to a ring of characteristic `ℓ`, then `ω (-1) = -1`. -/
+theorem odd_of_forall_map_apply_eq_val [NoZeroDivisors R] {F : Type*} [CommRing F] {ℓ : ℕ}
+    [Fact ℓ.Prime] [CharP F ℓ] (hℓ : ℓ ≠ 2) {ω : DirichletCharacter R ℓ} (red : R →+* F)
+    (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) : ω.Odd := by
+  have : Fact (2 < ℓ) := ⟨(Fact.out : ℓ.Prime).two_le.lt_of_ne' hℓ⟩
+  refine ω.even_or_odd.resolve_left fun h ↦ CharP.neg_one_ne_one F ℓ ?_
+  rw [DirichletCharacter.Even] at h
+  simpa [h, ZMod.cast_neg_one] using (hω (-1)).symm
 
 /-- Above level two there is an odd Dirichlet character: since `-1 ≠ 1` modulo `n`, some
 character separates them, and its value at `-1` is then `-1`. -/

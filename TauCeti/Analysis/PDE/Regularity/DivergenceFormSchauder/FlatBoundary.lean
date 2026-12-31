@@ -8,9 +8,13 @@ module
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Boundary.VariableCoefficientDecay
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.Analysis.Sobolev.W1p.GradientMeanOscillation
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line.Primitive
+import TauCeti.Data.ENNReal.ExponentAboveDimension
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -65,6 +69,11 @@ The estimate combines the decay at boundary centres of
   `∇u - p` is small on `B(x, d)` in square mean, by the boundary decay at `z`. Without the
   subtraction the interior estimate would start from `∫_{B(x, d)} ‖∇u‖² ≈ d^{n+1}`, which is too
   large by a factor `d^{-2β}`.
+
+Both cases need `f ∈ L²`, which `q > n + 1` gives except in dimension one with `1 < q < 2`. There
+`f` is minus the derivative of a field that is `(1 - 1/q)`-Hölder up to `∂H`, and the argument is
+applied to the equation with this field added to `G` and no scalar datum
+(`TauCeti.PDE.exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq`).
 
 Together they bound the square mean oscillation of `∇u` on `B(x, t) ∩ H` by a multiple of
 `t^{n+1+2β}` at every point `x` of `S` and every radius `t` below a fixed fraction of `R`. The
@@ -802,6 +811,123 @@ private theorem rpow_mul_add_mul_setIntegral_ball_inter_sq_le
   have h := rpow_mul_add_mul_setIntegral_sq_le hq hf' hβα hβq hKG hGQ (hnorm ▸ hfQ) hr hrR hsub
   rwa [hint] at h
 
+/-- **Decay of the gradient at a point of the closed half-space, for a datum in `L^q`, `q ≥ 2`.**
+The case `q ≥ 2` of
+`TauCeti.PDE.exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le_of_memLp`, where the
+datum is square integrable on half-balls. -/
+private theorem
+    exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le_of_memLp_of_two_le
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {lam Lam M : ℝ} :
+    ∃ θ C : ℝ, 0 < θ ∧ θ ≤ 1 ∧ 0 ≤ C ∧ ∀ {U H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+      {u : W1p volume U 2}
+      {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+      {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {ν x : EuclideanSpace ℝ (Fin (n + 1))}
+      {c₀ R Q : ℝ} {Ka KG : ℝ≥0},
+      UniformlyEllipticOn (ball x R) a lam Lam → ν ≠ 0 →
+      (∀ y, y ∈ H ↔ c₀ < ⟪y, ν⟫_ℝ) → c₀ ≤ ⟪x, ν⟫_ℝ →
+      HolderOnWith Ka α (fun y => matrixBilinearForm (a y)) (ball x R) →
+      HolderOnWith KG α G (ball x R) →
+      (∀ᵐ y ∂volume.restrict U, y ∉ H → W1p.value u y = 0) →
+      (∀ φ : 𝓓(U ⊓ H, ℝ), energyFormH1 a 0 0 (W1p.restrictL inf_le_left u)
+          (W1p.ofTestFunctionₗ volume (U ⊓ H) 2 φ) =
+        (∫ y in U ⊓ H, ⟪G y, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) y⟫_ℝ) +
+          ∫ y in U ⊓ H, f y * φ y) →
+      MemLp f q (volume.restrict (ball x R ∩ H)) → ball x R ⊆ U → 0 < R →
+      (Ka : ℝ) * R ^ (α : ℝ) ≤ M → R ^ ((α : ℝ) - β) * KG ≤ Q →
+      R ^ (1 - ((n : ℝ) + 1) / q.toReal - β) *
+        (eLpNorm f q (volume.restrict (ball x R ∩ H))).toReal ≤ Q →
+      ∫ y in ball x R ∩ H, ‖W1p.gradient u y‖ ^ 2 ≤ (R ^ (((n : ℝ) + 1) / 2 + β) * Q) ^ 2 →
+      ∀ t, 0 < t → t ≤ θ * R →
+        ∫ y in ball x t ∩ H, ‖W1p.gradient u y - ⨍ w in ball x t ∩ H, W1p.gradient u w‖ ^ 2 ≤
+          C * (R ^ (((n : ℝ) + 1) / 2 + β) * Q) ^ 2 * (t / R) ^ ((n : ℝ) + 1 + 2 * β) := by
+  obtain ⟨θ, C₀, hθ, hθ1, hC₀, hdec⟩ :=
+    exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le (n := n) (α := α)
+      (NNReal.coe_pos.2 hβ) (by exact_mod_cast hβα) (by exact_mod_cast hβ1) (lam := lam)
+      (Lam := Lam) (M := M)
+  set c₁ := 1 + 4 * volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) ^ (1 - 2 / q.toReal)
+  have hc₁ : 1 ≤ c₁ := le_add_of_nonneg_right (by positivity)
+  refine ⟨θ, C₀ * c₁, hθ, hθ1, by positivity, ?_⟩
+  intro U H u a G f ν x c₀ R Q Ka KG hell hν hH hx haK hGK hu0 hu hf hBU hR hM hGQ hfQ hΦ t ht htθ
+  have hfin := isFiniteMeasure_restrict_ball_inter volume x R H
+  exact (hdec hell hν hH hx haK hGK hu0 hu (hf.mono_exponent hq) hBU hR hM
+    (fun y hy r hr hrR => rpow_mul_add_mul_setIntegral_ball_inter_sq_le H.isOpen.measurableSet hq hf
+      (by exact_mod_cast hβα) hβq KG.coe_nonneg hGQ hfQ hr (hrR.trans (half_le_self hR.le))
+      (ball_subset_ball' (by linarith [(mem_ball.1 hy).le])))
+    (hΦ.trans (le_mul_of_one_le_left (sq_nonneg _) hc₁)) t ht htθ).trans_eq (by ring)
+
+/-- **Decay of the gradient at a point of the closed half-space, for a datum in `L^q`.** Let
+`0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, so that `q > n + 1`. There are
+`θ ∈ (0, 1]` and `C ≥ 0`, depending only on `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, such that the
+following holds. Let `H = {y | c₀ < ⟪y, ν⟫}` with `ν ≠ 0`, let `u ∈ H¹(U)` vanish on `U ∖ H` and
+solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly on `U ∩ H`, and let `x` lie in the closure of `H`, with
+`B(x, R) ⊆ U`. Let `a` be uniformly elliptic on `B(x, R)`, let `a` and `G` be `α`-Hölder there with
+constants `K_a` and `K_G`, where `K_a R^α ≤ M`, and let `f ∈ L^q(B(x, R) ∩ H)`. If `Q` bounds
+`R^{α-β} K_G`, `R^{1-(n+1)/q-β} ‖f‖_{L^q(B(x, R) ∩ H)}` and
+`R^{-(n+1)/2-β} ‖∇u‖_{L²(B(x, R) ∩ H)}`, then for `0 < t ≤ θ R` the square mean oscillation of `∇u`
+on `B(x, t) ∩ H` is at most `C (R^{(n+1)/2+β} Q)² (t / R)^{n+1+2β}`.
+
+For `q < 2`, which forces `n + 1 = 1`, the datum is moved into the field
+(`TauCeti.PDE.exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq`). -/
+private theorem exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le_of_memLp
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {lam Lam M : ℝ} :
+    ∃ θ C : ℝ, 0 < θ ∧ θ ≤ 1 ∧ 0 ≤ C ∧ ∀ {U H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+      {u : W1p volume U 2}
+      {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+      {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {ν x : EuclideanSpace ℝ (Fin (n + 1))}
+      {c₀ R Q : ℝ} {Ka KG : ℝ≥0},
+      UniformlyEllipticOn (ball x R) a lam Lam → ν ≠ 0 →
+      (∀ y, y ∈ H ↔ c₀ < ⟪y, ν⟫_ℝ) → c₀ ≤ ⟪x, ν⟫_ℝ →
+      HolderOnWith Ka α (fun y => matrixBilinearForm (a y)) (ball x R) →
+      HolderOnWith KG α G (ball x R) →
+      (∀ᵐ y ∂volume.restrict U, y ∉ H → W1p.value u y = 0) →
+      (∀ φ : 𝓓(U ⊓ H, ℝ), energyFormH1 a 0 0 (W1p.restrictL inf_le_left u)
+          (W1p.ofTestFunctionₗ volume (U ⊓ H) 2 φ) =
+        (∫ y in U ⊓ H, ⟪G y, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) y⟫_ℝ) +
+          ∫ y in U ⊓ H, f y * φ y) →
+      MemLp f q (volume.restrict (ball x R ∩ H)) → ball x R ⊆ U → 0 < R →
+      (Ka : ℝ) * R ^ (α : ℝ) ≤ M → R ^ ((α : ℝ) - β) * KG ≤ Q →
+      R ^ (1 - ((n : ℝ) + 1) / q.toReal - β) *
+        (eLpNorm f q (volume.restrict (ball x R ∩ H))).toReal ≤ Q →
+      ∫ y in ball x R ∩ H, ‖W1p.gradient u y‖ ^ 2 ≤ (R ^ (((n : ℝ) + 1) / 2 + β) * Q) ^ 2 →
+      ∀ t, 0 < t → t ≤ θ * R →
+        ∫ y in ball x t ∩ H, ‖W1p.gradient u y - ⨍ w in ball x t ∩ H, W1p.gradient u w‖ ^ 2 ≤
+          C * (R ^ (((n : ℝ) + 1) / 2 + β) * Q) ^ 2 * (t / R) ^ ((n : ℝ) + 1 + 2 * β) := by
+  rcases le_or_gt 2 q with hq2 | hq2
+  · exact exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le_of_memLp_of_two_le hβ hβ1
+      hβα hq2 hβq
+  -- Now `n = 0` and `1 < q < 2`: move the datum into the field.
+  have hd := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq
+  obtain rfl : n = 0 := ENNReal.eq_zero_of_natCast_add_one_lt_of_lt_two hd hq2
+  simp only [Nat.cast_zero, zero_add] at hβq hd ⊢
+  obtain ⟨θ, C, hθ, hθ1, hC, hdec⟩ :=
+    exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le_of_memLp_of_two_le (n := 0) hβ
+      hβ1 le_rfl (q := ⊤) le_top (by simpa using hβ1.le) (lam := lam) (Lam := Lam)
+      (M := 2 ^ ((α : ℝ) - β) * M)
+  simp only [Nat.cast_zero, zero_add] at hdec
+  refine ⟨θ, C * (2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β)) ^ 2, hθ, hθ1, by positivity, ?_⟩
+  intro U H u a G f ν x c₀ R Q Ka KG hell hν hH hx haK hGK hu0 hu hf hBU hR hM hGQ hfQ hΦ t ht htθ
+  have hQ : 0 ≤ Q := le_trans (by positivity) hGQ
+  -- Restrict `u` to the ball `B = B(x, R)`.
+  let B : Opens (EuclideanSpace ℝ (Fin (0 + 1))) := ⟨ball x R, isOpen_ball⟩
+  have hB : B ≤ U := hBU
+  obtain ⟨G', Ka', KG', haK', hM', hGK', hKG', hΦ', hu'⟩ :=
+    exists_holderOnWith_ball_and_setIntegral_norm_gradient_restrictL_sq_le hβ hβα hd.le hβq
+      (W := B ⊓ H) hR inf_le_left (inf_le_inf_right H hB) hB inf_le_left haK hGK hf hM hGQ hfQ hΦ hu
+  have hdec' := hdec hell hν hH hx haK' hGK'
+    (W1p.value_restrictL_ae_eq_zero_of_notMem hB hu0) hu' MemLp.zero subset_rfl hR hM'
+    (by rwa [sub_self, Real.rpow_zero, one_mul])
+    (by
+      rw [eLpNorm_zero, ENNReal.toReal_zero, mul_zero]
+      exact mul_nonneg (by positivity) hQ)
+    hΦ' t ht htθ
+  rw [W1p.setIntegral_norm_gradient_restrictL_sub_setAverage_sq hB (inter_subset_left.trans
+    (ball_subset_ball (htθ.trans (mul_le_of_le_one_left hR.le hθ1))))] at hdec'
+  exact hdec'.trans_eq (by ring)
+
 /-- **Mean oscillation on a half-ball.** Let `H` have density at least `1 / 2` in
 `closedBall x t`, let `g ∈ L²(B(x, t) ∩ H)`, and let
 `∫_{B(x, t) ∩ H} ‖g - g_t‖² ≤ K R^{n+1} (R^β Q)² (t / R)^{n+1+2β}`, where `g_t` is the average of
@@ -871,7 +997,7 @@ private theorem norm_setAverage_closedBall_restrict_le
   linear_combination 2 * h
 
 /-- **Schauder estimate up to a flat boundary for divergence-form equations with a scalar datum.**
-Let `0 < β < 1` with `β ≤ α`, let `2 ≤ q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`.
+Let `0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`.
 There is a constant `C`, depending only on `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, such that the
 following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, and let `u ∈ H¹(U)` vanish on `U ∖ H`
 and solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly on `U ∩ H`, that is
@@ -892,7 +1018,7 @@ the boundary. The precise representative is the limit of the averages of `∇u` 
 `a` and no condition on `a` or `G` at the hyperplane is needed. -/
 theorem
     exists_holderOnWith_preciseRepresentative_restrict_gradient_of_holderOnWith_of_memLp
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {lam Lam M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {U H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {u : W1p volume U 2}
@@ -920,13 +1046,11 @@ theorem
           S := by
   have hβ' : (0 : ℝ) < β := hβ
   obtain ⟨θ, C₀, hθ, hθ1, hC₀, hdec⟩ :=
-    exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le (n := n) (α := α) hβ'
-      (by exact_mod_cast hβα) (by exact_mod_cast hβ1) (lam := lam) (Lam := Lam) (M := M)
+    exists_setIntegral_ball_inter_norm_gradient_sub_setAverage_sq_le_of_memLp (n := n) hβ hβ1 hβα hq
+      hβq (lam := lam) (Lam := Lam) (M := M)
   set ω := volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
   have hω : 0 < ω := measureReal_ball_pos volume _ one_pos
-  set c₁ : ℝ := 1 + 4 * ω ^ (1 - 2 / q.toReal)
-  have hc₁ : 1 ≤ c₁ := le_add_of_nonneg_right (by positivity)
-  set Mo : ℝ := √(2 * (C₀ * c₁) / ω)
+  set Mo : ℝ := √(2 * C₀ / ω)
   set Bo : ℝ := √(2 / (ω * θ ^ (n + 1)))
   set cc : ℝ := 2 ^ finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) /
     (((2 : ℝ≥0)⁻¹ : ℝ≥0) * (1 - 2 ^ (-(β : ℝ))))
@@ -934,7 +1058,6 @@ theorem
     (sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hβ'))).le)
   refine ⟨2 * 2 ^ (β : ℝ) * (cc * Mo + Bo * θ ^ (-(β : ℝ))), by positivity, ?_⟩
   intro U H u a G f ν c₀ Ka KG S R hν hH hS hell haK hGK hM hf hu0 hu hR hRS
-  have hHm : MeasurableSet (H : Set (EuclideanSpace ℝ (Fin (n + 1)))) := H.isOpen.measurableSet
   set Kf := (eLpNorm f q (volume.restrict (thickening R S ∩ H))).toReal
   set Q := (KG : ℝ) * R ^ ((α : ℝ) - β) + R ^ (1 - ((n : ℝ) + 1) / q.toReal - β) * Kf +
     R ^ (-(((n : ℝ) + 1) / 2 + β)) * ‖W1p.gradient u‖ with hQ
@@ -951,7 +1074,6 @@ theorem
       Real.rpow_zero, one_mul]
     exact le_add_of_nonneg_left (by positivity)
   have hX2 : ‖W1p.gradient u‖ ^ 2 ≤ X ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hXu 2
-  set V := c₁ * X ^ 2 with hV
   have hxR : ∀ x ∈ S, ball x R ⊆ thickening R S := fun x hx => ball_subset_thickening hx R
   have hgS : ∀ x ∈ S, ∀ t ≤ R, MemLp (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) → _) 2
       (volume.restrict (ball x t ∩ H)) := fun x hx t htR =>
@@ -960,18 +1082,16 @@ theorem
   -- The square mean oscillation of `∇u` on the half-balls decays like `t^{n+1+2β}`.
   have hdecx : ∀ x ∈ S, ∀ t, 0 < t → t ≤ θ * R →
       ∫ y in ball x t ∩ H, ‖W1p.gradient u y - ⨍ w in ball x t ∩ H, W1p.gradient u w‖ ^ 2 ≤
-        C₀ * V * (t / R) ^ ((n : ℝ) + 1 + 2 * β) := fun x hx t ht htθ => by
-    have hfin := isFiniteMeasure_restrict_ball_inter volume x R H
+        C₀ * X ^ 2 * (t / R) ^ ((n : ℝ) + 1 + 2 * β) := fun x hx t ht htθ => by
+    have hle := Measure.restrict_mono (μ := volume)
+      (inter_subset_inter_left (H : Set (EuclideanSpace ℝ (Fin (n + 1)))) (hxR x hx)) le_rfl
     refine hdec (hell.mono_set (hxR x hx)) hν hH (hS x hx)
-      (haK.mono (hxR x hx)) (hGK.mono (hxR x hx)) hu0 hu
-      ((hf.mono_measure (Measure.restrict_mono (inter_subset_inter_left _ (hxR x hx))
-        le_rfl)).mono_exponent hq) ((hxR x hx).trans hRS) hR hM
-      (fun y hy r hr hrR => ?_) ?_ t ht htθ
-    · exact rpow_mul_add_mul_setIntegral_ball_inter_sq_le hHm hq hf (by exact_mod_cast hβα) hβq
-        KG.coe_nonneg hGQ hfQ hr (hrR.trans (half_le_self hR.le))
-        ((ball_subset_ball' (by linarith [(mem_ball.1 hy).le])).trans (hxR x hx))
-    · exact (Lp.setIntegral_norm_sq_le_norm_sq _ (inter_subset_left.trans
-        ((hxR x hx).trans hRS))).trans (hX2.trans (le_mul_of_one_le_left (sq_nonneg _) hc₁))
+      (haK.mono (hxR x hx)) (hGK.mono (hxR x hx)) hu0 hu (hf.mono_measure hle)
+      ((hxR x hx).trans hRS) hR hM hGQ
+      ((mul_le_mul_of_nonneg_left (ENNReal.toReal_mono hf.eLpNorm_ne_top
+        (eLpNorm_mono_measure f hle)) (by positivity)).trans hfQ) ?_ t ht htθ
+    exact (Lp.setIntegral_norm_sq_le_norm_sq _ (inter_subset_left.trans
+      ((hxR x hx).trans hRS))).trans hX2
   have hdens : ∀ x ∈ S, ∀ r : ℝ, (((2 : ℝ≥0)⁻¹ : ℝ≥0) : ℝ≥0∞) * volume (closedBall x r) ≤
       volume (closedBall x r ∩ H) := fun x hx r => by
     rw [show (H : Set (EuclideanSpace ℝ (Fin (n + 1)))) = {y | c₀ < ⟪y, ν⟫_ℝ} from Set.ext hH]
@@ -985,9 +1105,8 @@ theorem
   have hosc : ∀ x ∈ S, ∀ t, 0 < t → t ≤ θ * R →
       ⨍ y in closedBall x t, ‖W1p.gradient u y - ⨍ w in closedBall x t, W1p.gradient u w
           ∂volume.restrict H‖ ∂volume.restrict H ≤ Mo * Q * t ^ (β : ℝ) := fun x hx t ht htθ =>
-    setAverage_closedBall_restrict_norm_sub_le_mul_rpow (mul_nonneg hC₀ (zero_le_one.trans hc₁))
-      hQ hR ht (hdens x hx t) (hgS x hx t (htθ.trans hθR))
-      ((hdecx x hx t ht htθ).trans_eq (by rw [hV, hVR]; ring))
+    setAverage_closedBall_restrict_norm_sub_le_mul_rpow hC₀ hQ hR ht (hdens x hx t)
+      (hgS x hx t (htθ.trans hθR)) ((hdecx x hx t ht htθ).trans_eq (by rw [hVR]))
   -- The average of `∇u` over the half-ball `B(x, θ R) ∩ H` is at most `Bo R^β Q`.
   have havg : ∀ x ∈ S, ‖⨍ y in closedBall x (θ * R), W1p.gradient u y ∂volume.restrict H‖ ≤
       Bo * (R ^ (β : ℝ) * Q) := fun x hx =>
@@ -1045,7 +1164,8 @@ theorem
   -- The datum is `f = 0`, which lies in `L^∞`.
   obtain ⟨C, hC, h⟩ :=
     exists_holderOnWith_preciseRepresentative_restrict_gradient_of_holderOnWith_of_memLp
-      (n := n) hα hα1 le_rfl le_top (by simpa using hα1.le) (lam := lam) (Lam := Lam) (M := M)
+      (n := n) hα hα1 le_rfl ENNReal.top_ne_zero (by simpa using hα1.le)
+      (lam := lam) (Lam := Lam) (M := M)
   refine ⟨C, hC, fun hν hH hS hell haK hGK hM hu0 hu hR hRS => ?_⟩
   have h' := h hν hH hS hell haK hGK hM (f := 0) MemLp.zero hu0
     (fun φ => by rw [hu φ, Pi.zero_def]; simp only [zero_mul, integral_zero, add_zero]) hR hRS

@@ -35,6 +35,8 @@ of `a` in the first, and outside `g (supp b)⁻¹` in the second.
 * `TauCeti.LieTestFunction.rightDeriv_convolution`: `R(X) (a * b) = a * R(X) b`.
 * `TauCeti.LieTestFunction.leftDeriv_convolution`: `L_X (a * b) = L_X a * b` for a left-invariant
   measure.
+* `TauCeti.LieTestFunction.leftDerivWord_convolution` extends the left derivative formula to
+  arbitrary words.
 
 ## References
 
@@ -124,6 +126,14 @@ theorem leftDeriv_convolution [MeasurableMul G] [μ.IsMulLeftInvariant] (X : Gro
     simp [f, e, mul_assoc]
   rw [funext hconv, convolution_apply]
   exact hderiv
+
+/-- Iterated left differentiation of a convolution acts on its first factor. -/
+theorem leftDerivWord_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]
+    (w : List (GroupLieAlgebra I G)) (a b : LieTestFunction I G) :
+    leftDerivWord w (convolution μ a b) = convolution μ (leftDerivWord w a) b := by
+  induction w with
+  | nil => simp
+  | cons X w ih => simp only [leftDerivWord_cons, LinearMap.comp_apply, ih, leftDeriv_convolution]
 
 end LieTestFunction
 

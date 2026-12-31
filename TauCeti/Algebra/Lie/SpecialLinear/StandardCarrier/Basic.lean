@@ -391,6 +391,13 @@ theorem coe_latticeBasis (i : Fin (r + 1)) :
   rw [← Pi.basisFun_apply, latticeBasis]
   exact TauCeti.coe_coordinateLatticeBasis (Fin (r + 1)) i
 
+/-- The coordinates of a lattice vector in the lattice basis are its entries. -/
+@[simp]
+theorem intCast_latticeBasis_repr (v : (lattice r).toAddSubgroup) (i : Fin (r + 1)) :
+    ((latticeBasis r).repr v i : ℚ) = (v : Fin (r + 1) → ℚ) i := by
+  rw [latticeBasis]
+  exact TauCeti.intCast_coordinateLatticeBasis_repr (Fin (r + 1)) v i
+
 /-! ## Stability of the lattice under the Kostant form -/
 
 /-- A numbered root generator carries the standard lattice into itself. -/

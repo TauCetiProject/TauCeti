@@ -29,9 +29,10 @@ data in `L² ∩ Lᵖ`, to which Hilbert space methods apply, on a measure space
 For the same reason an integrable simple function lies in every `Lᵖ`
 (`MeasureTheory.SimpleFunc.memLp_of_integrable`), and a simple function cut off to a
 null-measurable set of finite measure lies in every `Lᵖ`
-(`MeasureTheory.SimpleFunc.memLp_indicator`) and is integrable
-(`MeasureTheory.SimpleFunc.integrable_indicator`). A function in `Lᵖ`, `p < ∞`, that is strongly
-measurable for a sub-σ-algebra is approximated in `Lᵖ` by simple functions of that sub-σ-algebra
+(`MeasureTheory.SimpleFunc.memLp_indicator`, and `MeasureTheory.SimpleFunc.memLp_restrict` for
+`SimpleFunc.restrict`) and is integrable (`MeasureTheory.SimpleFunc.integrable_indicator`). A
+function in `Lᵖ`, `p < ∞`, that is strongly measurable for a sub-σ-algebra is approximated in `Lᵖ`
+by simple functions of that sub-σ-algebra
 (`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt_of_stronglyMeasurable`). A multiplier
 `v` that is strongly measurable for a sub-σ-algebra and bounded by `c ≥ 0` almost everywhere is
 approximated by simple functions of that sub-σ-algebra, bounded by `c` everywhere, in the sense
@@ -86,6 +87,17 @@ theorem memLp_indicator {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGr
   rw [memLp_indicator_iff_restrict hs]
   exact MemLp.of_eNorm_bound g.aestronglyMeasurable ENNReal.ofReal_ne_top
     (.of_forall fun x ↦ ofReal_norm (g x) ▸ ENNReal.ofReal_le_ofReal (hgC x))
+
+/-- The restriction `g.restrict s` of a simple function to a set of finite measure lies in every
+`Lᵖ` space. If `s` is not measurable, then `g.restrict s = 0`. -/
+theorem memLp_restrict {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
+    {μ : Measure α} {p : ℝ≥0∞} {s : Set α} (g : SimpleFunc α E) (hμs : μ s ≠ ∞) :
+    MemLp (g.restrict s) p μ := by
+  by_cases hs : MeasurableSet s
+  · rw [coe_restrict _ hs]
+    exact g.memLp_indicator hs.nullMeasurableSet hμs
+  · rw [restrict_of_not_measurable hs]
+    exact MemLp.zero
 
 /-- A simple function cut off to a null-measurable set of finite measure is integrable. -/
 theorem integrable_indicator {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]

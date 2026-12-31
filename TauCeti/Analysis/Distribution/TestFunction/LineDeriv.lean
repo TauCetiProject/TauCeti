@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Distribution.TestFunction
+public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
@@ -76,13 +79,19 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   derivatives of test functions commute.
 * `TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv`: the classical directional derivative of
   `∂_{v} φ` in the direction `w` is `D²φ(x) v w`.
+* `TestFunction.lineDerivOp_left_add_lineDerivOp_left_add`: expands `∂_{v + w} (∂_{v + w} φ)`.
+* `TestFunction.integral_lineDerivOp_left_add_lineDerivOp_left_add_smul`: the same expansion for
+  the second distributional derivative of a locally integrable function.
+* `TestFunction.norm_lineDerivOp_lineDerivOp_le_of_eq_comp`: a bound for the second derivatives of a
+  test function that is the composite of a function with a continuous affine map.
 * `TestFunction.lineDerivOp_laplacianCLM`: the Laplacian of test functions commutes with
   directional derivatives.
 * `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a `C^n` test function on
   `Ω`, `1 ≤ n`, with a function differentiable on `Ω`, valued in a normed ring that is a real
   normed space and acts continuously, obeys the product rule.
 * `TestFunction.lineDerivOp_smulLeftCLM_apply`: the product rule for the multiplication
-  `TestFunction.smulLeftCLM` of a test function by a smooth function.
+  `TestFunction.smulLeftCLM` of a test function by a smooth function, and
+  `TestFunction.lineDerivOp_smulLeftCLM`: the same rule as an equality of test functions.
 * `TestFunction.sum_lineDerivCLM_lineDerivCLM_apply`: summing the second directional derivatives
   of a `C^n` test function along an orthonormal basis, taken through `C^k` and `C^l` test
   functions with `k + 1 ≤ n` and `l + 1 ≤ k`, evaluates pointwise to its classical Laplacian.
@@ -328,6 +337,45 @@ theorem lineDeriv_lineDerivOp_eq_fderiv_fderiv (φ : 𝓓(Ω, F)) (v w x : E) :
   rw [lineDeriv_lineDerivOp_comm, ← lineDerivOp_apply, lineDerivOp_eq_lineDerivCLM ℝ,
     lineDerivOp_eq_lineDerivCLM ℝ, lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
 
+/-- Expanding the second derivative of a test function in the direction `v + w`. -/
+theorem lineDerivOp_left_add_lineDerivOp_left_add (φ : 𝓓(Ω, F)) (v w : E) :
+    ∂_{v + w} (∂_{v + w} φ) = ∂_{v} (∂_{v} φ) + (2 : ℝ) • ∂_{v} (∂_{w} φ) + ∂_{w} (∂_{w} φ) := by
+  simp only [lineDerivOp_add, lineDerivOp_left_add, φ.lineDerivOp_comm w v, two_smul]
+  abel
+
+open MeasureTheory in
+/-- Expanding the second distributional derivative of a locally integrable function in the direction
+`v + w`. -/
+theorem integral_lineDerivOp_left_add_lineDerivOp_left_add_smul [MeasurableSpace E]
+    [OpensMeasurableSpace E] {μ : Measure E} (φ : 𝓓(Ω, ℝ)) {u : E → F}
+    (hu : LocallyIntegrableOn u Ω μ) (v w : E) :
+    ∫ x, ∂_{v + w} (∂_{v + w} φ) x • u x ∂μ = ∫ x, ∂_{v} (∂_{v} φ) x • u x ∂μ +
+      (2 : ℝ) • ∫ x, ∂_{v} (∂_{w} φ) x • u x ∂μ + ∫ x, ∂_{w} (∂_{w} φ) x • u x ∂μ := by
+  have hint (χ : 𝓓(Ω, ℝ)) : Integrable (fun x => χ x • u x) μ := χ.integrable_smul hu
+  simp only [lineDerivOp_left_add_lineDerivOp_left_add, _root_.add_apply, _root_.smul_apply,
+    add_smul, smul_assoc]
+  have h2 := (hint (∂_{v} (∂_{w} φ))).fun_smul (2 : ℝ)
+  rw [integral_add ((hint _).fun_add h2) (hint _), integral_add (hint _) h2, integral_smul]
+
+/-- If a test function is the composite of `χ` with a continuous affine map `g`, `χ` is `C^2` at
+`g x`, and the second derivative of `χ` at `g x` is bounded by `D`, then
+`‖∂_v ∂_w φ x‖ ≤ D * ‖g.contLinear v‖ * ‖g.contLinear w‖`. -/
+theorem norm_lineDerivOp_lineDerivOp_le_of_eq_comp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (φ : 𝓓(Ω, F)) {χ : G → F} {g : E →ᴬ[ℝ] G} (hφ : ⇑φ = χ ∘ g) {x : E}
+    (hχ : ContDiffAt ℝ 2 χ (g x)) {D : ℝ} (hD : ‖iteratedFDeriv ℝ 2 χ (g x)‖ ≤ D) (v w : E) :
+    ‖∂_{v} (∂_{w} φ) x‖ ≤ D * ‖g.contLinear v‖ * ‖g.contLinear w‖ := by
+  have h2 : fderiv ℝ (fderiv ℝ φ) x v w = iteratedFDeriv ℝ 2 φ x ![v, w] := by
+    simp [iteratedFDeriv_two_apply]
+  have h : ∂_{v} (∂_{w} φ) x = iteratedFDeriv ℝ 2 χ (g x) fun i => g.contLinear (![v, w] i) := by
+    rw [lineDerivOp_comm, lineDerivOp_apply, lineDeriv_lineDerivOp_eq_fderiv_fderiv,
+      h2, hφ, g.iteratedFDeriv_comp_right hχ le_rfl,
+      ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  rw [h]
+  refine ((iteratedFDeriv ℝ 2 χ (g x)).le_opNorm _).trans ?_
+  rw [Fin.prod_univ_two, ← mul_assoc]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  gcongr
+
 /-! ### Multiplication by a function differentiable on `Ω` -/
 
 /-- **The product rule for a `C^n` test function, `1 ≤ n`, times a function differentiable on
@@ -363,6 +411,19 @@ theorem lineDerivOp_smulLeftCLM_apply {𝕜 : Type*} [NontriviallyNormedField �
     ∂_{v} (smulLeftCLM Ω F ⊤ g φ) x = g x • ∂_{v} φ x + fderiv ℝ g x v • φ x := by
   rw [lineDerivOp_apply, smulLeftCLM_apply hg, lineDerivOp_apply,
     lineDeriv_fun_smul_of_differentiableOn (hg.differentiable (by simp)).differentiableOn φ le_top]
+
+/-- **The product rule for `TestFunction.smulLeftCLM`**, as an equality of test functions: for a
+smooth `g`, `∂_v (g φ) = g ∂_v φ + (∂_v g) φ`. -/
+theorem lineDerivOp_smulLeftCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {g : E → 𝕜} (hg : ContDiff ℝ ∞ g)
+    (φ : 𝓓(Ω, F)) (v : E) :
+    ∂_{v} (smulLeftCLM Ω F ⊤ g φ) =
+      smulLeftCLM Ω F ⊤ g (∂_{v} φ) + smulLeftCLM Ω F ⊤ (fun x ↦ fderiv ℝ g x v) φ := by
+  have hdg : ContDiff ℝ ∞ fun x ↦ fderiv ℝ g x v :=
+    (hg.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const
+  ext x
+  rw [lineDerivOp_smulLeftCLM_apply hg, add_apply, smulLeftCLM_apply_apply (n := ⊤) hg,
+    smulLeftCLM_apply_apply (n := ⊤) hdg]
 
 end TestFunction
 

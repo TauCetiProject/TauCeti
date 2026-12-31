@@ -6,7 +6,9 @@ Authors: Jon Crall, Claude Fable 5
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.InnerInverse
 import TauCeti.LinearAlgebra.Matrix.KernelExtension
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Exact-rank factorizations and rank-bounded fixing products
@@ -26,8 +28,14 @@ rank at most `r` is fixed by left multiplication by a product `U * W` of matrice
   differ by a unit on the intermediate space.
 * `Matrix.exists_unit_eq_mul_of_rank_eq_card`: so do two factorizations of a square matrix of
   full rank through any finite intermediate type.
+* `Matrix.existsUnique_mul_mul_of_rank_factorization`: a matrix obtained from `H = O * R`
+  by both left and right multiplication has a unique representation `O * A * R`.
 * `Matrix.exists_mul_mul_eq_self_of_rank_le`: a matrix `M` of rank at most `r` satisfies
   `U * W * M = M` for some `U` with `r` columns and `W` with `r` rows.
+* `Matrix.mul_mul_eq_self_of_rank_submatrix_eq`: an inner inverse for a selection of rows
+  of full rank relative to the original matrix also recovers all its rows.
+* `Matrix.exists_mul_mul_mul_eq_self_of_rank_le`: an inner inverse through `Fin r`
+  whenever the rank is at most `r`.
 
 ## Provenance
 
@@ -143,6 +151,40 @@ theorem exists_unit_eq_mul_of_rank_eq_card {n : Type*} [Fintype n] {ι : Type*}
   · simp [Units.val_mul, ← Matrix.mul_assoc, hL, ← hL']
   · simp [hR, Units.val_mul, ← Matrix.mul_assoc, ← hR']
 
+omit [Finite n] in
+/-- Suppose `H = O * R` is an exact-rank factorization. If `H'` can be obtained from `H`
+by left multiplication by `F` and also by right multiplication by `D`, there is a unique
+middle factor `A` with `O * A * R = H'`. It satisfies `F * O = O * A`. -/
+theorem existsUnique_mul_mul_of_rank_factorization [Fintype m] [Fintype n]
+    {r : Type*} [Fintype r]
+    (O : Matrix m r 𝕜) (R : Matrix r n 𝕜) {H H' : Matrix m n 𝕜}
+    {F : Matrix m m 𝕜} {D : Matrix n n 𝕜} (hF : F * H = H') (hD : H * D = H')
+    (hr : H.rank = Fintype.card r) (hOR : O * R = H) :
+    (∃! A : Matrix r r 𝕜, O * A * R = H') ∧
+      ∀ A : Matrix r r 𝕜, O * A * R = H' → F * O = O * A := by
+  classical
+  have hOrank := rank_left_factor_eq hr hOR.symm
+  have hO := (rank_eq_card_iff_mulVec_injective O).mp hOrank
+  have hR : R.rank = Fintype.card r := by
+    rw [← rank_mul_eq_right_of_rank_eq_card O R hOrank, hOR, hr]
+  obtain ⟨L, hL⟩ := exists_mul_eq_one_of_linearIndependent_col (mulVec_injective_iff.mp hO)
+  obtain ⟨S, hRS⟩ := mulVec_surjective_iff_exists_right_inverse.mp
+    (mulVec_surjective_iff_rank_eq_card.mpr hR)
+  have hshift (A : Matrix r r 𝕜) (hA : O * A * R = H') : F * O = O * A := by
+    apply mul_left_injective_of_inv R S hRS
+    calc
+      F * O * R = F * (O * R) := Matrix.mul_assoc _ _ _
+      _ = H' := by rw [hOR, hF]
+      _ = O * A * R := hA.symm
+  refine ⟨⟨L * (F * O), ?_, ?_⟩, hshift⟩
+  · calc
+      O * (L * (F * O)) * R = O * (L * H') := by simp only [Matrix.mul_assoc, hOR, hF]
+      _ = O * (L * (O * (R * D))) := by rw [← hD, ← hOR, Matrix.mul_assoc O]
+      _ = O * (R * D) := by rw [← Matrix.mul_assoc L, hL, Matrix.one_mul]
+      _ = H' := by rw [← Matrix.mul_assoc, hOR, hD]
+  · intro A hA
+    rw [hshift A hA, ← Matrix.mul_assoc, hL, Matrix.one_mul]
+
 end Uniqueness
 
 section Projection
@@ -164,6 +206,31 @@ theorem exists_mul_mul_eq_self_of_rank_le [Fintype m] (M : Matrix m n 𝕜) {r :
   have hx : M.col j ∈ V := Submodule.subset_span ⟨j, rfl⟩
   simp [col_mul_eq_mulVec_col, ← mulVec_mulVec, Submodule.projectionOnto_apply_left hq ⟨_, hx⟩,
     ← LinearMap.comp_apply G, hG]
+
+/-- If selecting rows of `Y` gives a matrix `H` of the same rank, every inner inverse `Z`
+of `H` satisfies `Y * Z * H = Y`. The full row index type need not be finite. -/
+theorem mul_mul_eq_self_of_rank_submatrix_eq {p q : Type*} [Fintype m] [Fintype q]
+    (Y : Matrix p m 𝕜) {f : q → p} {H : Matrix q m 𝕜} {Z : Matrix m q 𝕜}
+    (h : Y.submatrix f id = H) (hr : H.rank = Y.rank) (hz : H * Z * H = H) :
+    Y * Z * H = Y := by
+  classical
+  have hk : LinearMap.ker H.mulVecLin = LinearMap.ker Y.mulVecLin := by
+    subst H
+    exact ker_mulVecLin_submatrix_eq_of_rank_eq hr
+  have hzero : Y * (1 - Z * H) = 0 :=
+    mul_eq_zero_iff_range_mulVecLin_le_ker.mpr
+      ((range_mulVecLin_one_sub_mul_of_mul_mul_eq_self hz).trans hk).le
+  rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, sub_eq_zero] at hzero
+  exact hzero.symm
+
+/-- A matrix of rank at most `r` has an inner inverse that factors through `Fin r`. -/
+theorem exists_mul_mul_mul_eq_self_of_rank_le {p : Type*} [Fintype m] [Fintype p]
+    (H : Matrix p m 𝕜) {r : ℕ} (hr : H.rank ≤ r) :
+    ∃ (S : Matrix m (Fin r) 𝕜) (L : Matrix (Fin r) p 𝕜), H * (S * L) * H = H := by
+  obtain ⟨G, hG⟩ := H.exists_mul_mul_eq_self
+  obtain ⟨U, L, hL⟩ := H.exists_mul_mul_eq_self_of_rank_le hr
+  exact ⟨G * U, L, by rw [Matrix.mul_assoc H, Matrix.mul_assoc (G * U),
+    Matrix.mul_assoc G, ← Matrix.mul_assoc U, hL, ← Matrix.mul_assoc, hG]⟩
 
 end Projection
 

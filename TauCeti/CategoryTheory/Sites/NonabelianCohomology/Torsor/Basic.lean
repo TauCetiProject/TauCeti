@@ -19,6 +19,7 @@ public import TauCeti.CategoryTheory.Limits.Types.Sections
 public import TauCeti.CategoryTheory.Sites.CoversTop
 import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Torsors under a sheaf of groups and their classes
@@ -48,7 +49,7 @@ relative to a fixed family of objects; here no covering is chosen.
   of sheaves.
 * `CategoryTheory.Sheaf.Torsor.toMulActionSheaf`: the functor from torsors to sheaves of sets with
   an action of `G`, which is fully faithful
-  (`CategoryTheory.Sheaf.Torsor.fullyFaithfulToMulActionSheaf`).
+  (`CategoryTheory.Sheaf.Torsor.fullyFaithfulToMulActionSheaf`). The action is free.
 * `CategoryTheory.Sheaf.Torsor.trivialHomEquiv`: morphisms from the trivial torsor to `P` are
   the global sections of `P`, and `CategoryTheory.Sheaf.Torsor.trivialHomEquivOfIsTerminal`: they
   are the sections of `P` over a terminal object, if there is one.
@@ -60,6 +61,8 @@ relative to a fixed family of objects; here no covering is chosen.
   section over a terminal object is trivial.
 * `CategoryTheory.Sheaf.Torsor.isoOfSection`: a section of `P` along a functor `u` identifies
   the restrictions of `G` and of `P` along `u`.
+* `CategoryTheory.Sheaf.Torsor.eq_of_forall_map_eq`: two sections of a sheaf of sets are equal if
+  their restrictions to every object over which a torsor has a section are.
 * `CategoryTheory.Sheaf.Torsor.exists_sections_eq_of_smul_invariant`: a `G`-invariant morphism
   from a torsor to a sheaf of sets is given by a global section.
 * `CategoryTheory.Sheaf.Torsor.descOfSMulInvariant`: a morphism `P × X ⟶ Y` of sheaves of sets
@@ -239,6 +242,20 @@ lemma _root_.CategoryTheory.Iso.torsor_hom_inv_id_apply (e : P ≅ Q) {U : Cᵒ�
     (p : P.sheaf.obj.obj U) : e.inv.hom.hom.app U (e.hom.hom.hom.app U p) = p :=
   congrArg (fun f ↦ f.hom.hom.app U p) e.hom_inv_id
 
+variable (G) in
+/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. It is implicitly
+reducible so that `rw` and `simp` can identify the action of `G` on its values with that on the
+torsor. -/
+@[expose, implicit_reducible, simps]
+def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
+  obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
+  map φ := ⟨φ.hom, φ.map_smul⟩
+
+/-- The action on the sheaf of sets underlying a torsor is free. -/
+instance (P : Torsor G) (U : Cᵒᵖ) :
+    IsCancelSMul (G.obj.obj U) (((toMulActionSheaf G).obj P).sheaf.obj.obj U) where
+  right_cancel' _ _ p h := P.smul_left_injective p h
+
 /-- A morphism of sheaves of sets from a `G`-torsor to an `H`-torsor which is equivariant along
 `φ : G ⟶ H` is injective on the sections over `U` as soon as `φ` is. -/
 lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G ⟶ H)
@@ -246,12 +263,9 @@ lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G 
     (hf : ∀ (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
       f.hom.app U (g • p) = φ.hom.app U g • f.hom.app U p) :
     Function.Injective (f.hom.app U) := by
-  intro p p' h
-  obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) p p'
-  rw [hf] at h
-  have hg : φ.hom.app U g = 1 := Q.smul_left_injective _ (h.symm.trans (one_smul _ _).symm)
-  obtain rfl : g = 1 := hφ (hg.trans (map_one _).symm)
-  exact (one_smul _ _).symm
+  have : IsCancelSMul (H.obj.obj U) (Q.sheaf.obj.obj U) :=
+    inferInstanceAs (IsCancelSMul (H.obj.obj U) (((toMulActionSheaf H).obj Q).sheaf.obj.obj U))
+  exact MulAction.injective_of_map_smul (φ.hom.app U) (f.hom.app U) hφ hf
 
 /-- A morphism of torsors is injective on sections. -/
 lemma injective_app (f : P ⟶ Q) (U : Cᵒᵖ) : Function.Injective (f.hom.hom.app U) :=
@@ -295,13 +309,6 @@ def toSheaf : Torsor G ⥤ Sheaf J (Type w) where
 determined by their underlying morphisms of sheaves. -/
 instance : (toSheaf G).Faithful where
   map_injective h := hom_ext h
-
-variable (G) in
-/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. -/
-@[expose, simps]
-def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
-  obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
-  map φ := ⟨φ.hom, φ.map_smul⟩
 
 variable (G) in
 /-- The functor `toMulActionSheaf` is fully faithful: a morphism of torsors is an equivariant
@@ -368,8 +375,8 @@ variable (G) in
 /-- The trivial `G`-torsor: `G` acting on itself by left multiplication.
 
 The body is exposed because the sections of the trivial torsor are, by definition, the sections
-of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`
-and `trivial_smul` rather than unfolding it. -/
+of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`,
+`trivial_smul` and `trivial_sheaf_obj_map_apply` rather than unfolding it. -/
 @[expose] def trivial : Torsor G where
   sheaf := (sheafCompose J (forget GrpCat.{w})).obj G
   mulAction U := Monoid.toMulAction (G.obj.obj U)
@@ -387,6 +394,12 @@ lemma trivial_sheaf : (trivial G).sheaf = (sheafCompose J (forget GrpCat.{w})).o
 lemma trivial_smul {U : Cᵒᵖ} (g : G.obj.obj U) (p : (trivial G).sheaf.obj.obj U) :
     g • p = @HMul.hMul (G.obj.obj U) (G.obj.obj U) _ _ g p :=
   rfl
+
+/-- Restriction of sections of the trivial torsor is restriction of sections of `G`. -/
+@[simp]
+lemma trivial_sheaf_obj_map_apply {U V : Cᵒᵖ} (f : U ⟶ V) (g : G.obj.obj U) :
+    (trivial G).sheaf.obj.map f g = G.obj.map f g :=
+  (rfl)
 
 /-- Morphisms from the trivial torsor to `P` correspond to global sections of `P`: a morphism
 is determined by the image of the unit section, and a global section `s` gives `g ↦ g • s`. -/
@@ -531,6 +544,14 @@ lemma nonempty_sections_of_isTerminal_of_id_mem (P : Torsor G) {T : C} (hT : IsT
   obtain ⟨⟨i, ⟨p⟩⟩, ⟨f⟩⟩ := hJ _ (P.coversTop T)
   exact P.sheaf.obj.nonempty_sections_of_isInitial (initialOpOfTerminal hT) (P.sheaf.obj.map f.op p)
 
+/-- **Sections of a sheaf can be compared where a torsor has a section.** Two sections `y` and `z`
+of a sheaf of sets over `U` are equal as soon as their restrictions along every `f : U ⟶ V` such
+that the torsor `P` has a section over `V` are equal, because these `V` cover `U`. -/
+lemma eq_of_forall_map_eq (P : Torsor G) {F : Sheaf J (Type*)} {U : Cᵒᵖ} {y z : F.obj.obj U}
+    (h : ∀ (V : Cᵒᵖ) (f : U ⟶ V), P.sheaf.obj.obj V → F.obj.map f y = F.obj.map f z) : y = z :=
+  P.coversTop.ext_of_sheaf (U := U.unop) F fun V f i b ↦
+    h (op V) f.op (P.sheaf.obj.map b.op i.property.some)
+
 section DescOfSMulInvariant
 
 variable (P : Torsor G) {X Y : Sheaf J (Type w)} (u : P.sheaf ⊗ X ⟶ Y)
@@ -569,11 +590,10 @@ noncomputable def descOfSMulInvariant : X ⟶ Y :=
     { app U := ↾fun x ↦ (P.exists_forall_map_eq u hu x).choose
       naturality U V f := by
         ext x
-        refine P.coversTop.ext_of_sheaf Y fun W a i b ↦ ?_
-        have p := P.sheaf.obj.map b.op i.property.some
-        have h := (P.exists_forall_map_eq u hu x).choose_spec _ (f ≫ a.op) p
+        refine P.eq_of_forall_map_eq fun W a p ↦ ?_
+        have h := (P.exists_forall_map_eq u hu x).choose_spec _ (f ≫ a) p
         rw [Functor.map_comp_apply, Functor.map_comp_apply] at h
-        exact ((P.exists_forall_map_eq u hu (X.obj.map f x)).choose_spec _ a.op p).trans h.symm }
+        exact ((P.exists_forall_map_eq u hu (X.obj.map f x)).choose_spec _ a p).trans h.symm }
 
 /-- The morphism induced by a `G`-invariant `u : P × X ⟶ Y` takes the value `u (p, x)` at `x`, for
 every section `p` of `P`. -/
@@ -588,8 +608,7 @@ lemma eq_descOfSMulInvariant (f : X ⟶ Y)
     (hf : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) (x : X.obj.obj U),
       f.hom.app U x = u.hom.app U (p, x)) : f = P.descOfSMulInvariant u hu := by
   ext U x
-  refine P.coversTop.ext_of_sheaf Y fun V a i b ↦ ?_
-  have p := P.sheaf.obj.map b.op i.property.some
+  refine P.eq_of_forall_map_eq fun V a p ↦ ?_
   rw [TypeCat.Fun.toFun_apply, TypeCat.Fun.toFun_apply, ← NatTrans.naturality_apply,
     ← NatTrans.naturality_apply, hf _ p, descOfSMulInvariant_hom_app _ _ _ p]
 
