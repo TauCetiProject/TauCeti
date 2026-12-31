@@ -357,12 +357,12 @@ private theorem exists_linearIsometry_comp_hilbertTransform_ae_eq [CompleteSpace
     { InnerProductSpace.rclikeToReal 𝕜 F with
       toNormedSpace := inferInstance
       smul_left x y r := by
-        change RCLike.re (inner 𝕜 (r • x) y) = _ * RCLike.re (inner 𝕜 x y)
-        rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), inner_smul_real_left, RCLike.smul_re,
+        rw [real_inner_eq_re_inner 𝕜, real_inner_eq_re_inner 𝕜,
+          RCLike.real_smul_eq_coe_smul (K := 𝕜), inner_smul_real_left, RCLike.smul_re,
           conj_trivial] }
   let T := WithLp.complexificationOfRealₗᵢ F
   refine ⟨WithLp 2 (Complexification F), inferInstance, inferInstance, inferInstance, T,
-    WithLp.inner_complexificationOfRealₗᵢ,
+    fun x y ↦ by rw [← real_inner_eq_re_inner 𝕜, WithLp.inner_complexificationOfRealₗᵢ],
     fun f hf ↦ ⟨T.toContinuousLinearMap.comp_memLp' hf, ?_⟩⟩
   filter_upwards [ae_hasHilbertTransformAt_of_memLp 𝕜 ENNReal.one_lt_two hf] with x hx
   exact (hx.continuousLinearMap_comp (eventually_nhdsWithin_of_forall fun ε hε ↦
