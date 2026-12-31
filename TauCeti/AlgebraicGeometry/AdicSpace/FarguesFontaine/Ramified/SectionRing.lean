@@ -29,9 +29,12 @@ degree zero is a function, which defines the chart homomorphism
 
 `P_(f) → 𝒪_X(U)`
 
-from the ring of the standard affine open of `Proj P` given by `f`. These homomorphisms are
-compatible with restriction in `U`, with the overlaps `D(f g) = D(f) ∩ D(g)`, and with powers of
-`f`. A homogeneous fraction of any degree `m` is a section of `𝒪(m)` over `U`.
+from the degree-zero localization of `P` at `f`. When `d > 0`, this is the ring of the standard
+affine open of `Proj P` given by `f`. The homomorphism is defined for `d = 0` as well, but then the
+nonvanishing locus of `f` in `Proj P` need not be affine: for `f = 1` it is `Proj P`, while
+`P_(1) = P₀`. These homomorphisms are compatible with restriction in `U`, with the overlaps
+`D(f g) = D(f) ∩ D(g)`, and with powers of `f`. A homogeneous fraction of any degree `m` is a
+section of `𝒪(m)` over `U`.
 
 The results on sections are those for eigensheaves in
 `TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.SectionRing`. As for the twists, the sheaf condition
@@ -205,7 +208,9 @@ variable {d : ℕ} {f : ramifiedSectionRing P hI hπ hR h}
 
 /-- **The chart homomorphism `P_(f) → 𝒪_X(U)`** for a section `f` of `𝒪(d)` and an open `U ⊆ D(f)`,
 for instance `U = D(f)`. It sends the homogeneous fraction `b / fⁿ`, with `b` a section of `𝒪(n d)`,
-to the Frobenius-invariant function `b / fⁿ` on the preimage of `U` in `𝒴`. -/
+to the Frobenius-invariant function `b / fⁿ` on the preimage of `U` in `𝒴`. For `d > 0` the ring
+`P_(f)` is that of the standard affine open of `Proj P` given by `f`; for `d = 0` the nonvanishing
+locus of `f` in `Proj P` need not be affine. -/
 def ramifiedSectionRingAwayToSections (hU : U ≤ ramifiedNonvanishingLocus d f) :
     Away (ramifiedSectionRingGrade P hI hπ hR h) f →+*
       (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.obj (op U) :=

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
 public import TauCeti.RingTheory.GradedAlgebra.EigenspaceRing.Away
 
 /-!
-# The graded ring of global sections of the powers of an eigensheaf
+# The graded ring of global eigensections for the powers of an eigenvalue
 
 Let `ι : A ⟶ B` be a morphism of sheaves of commutative rings on a site with terminal object `T`,
 let `φ` be an endomorphism of `B` with `ι ≫ φ = ι`, and let `a` be a global section of `A`. The
@@ -21,19 +21,26 @@ sections of these sheaves form a graded ring
 `P = ⨁ₙ B(T)^{φ = aⁿ}`.
 
 It is the ring `AlgHom.eigenspaceRing` for the endomorphism of `B(T)` given by `φ`. If `A` is the
-subsheaf of `φ`-invariant sections of `B`, then its degree-zero part is `A(T)`, and there are chart
-homomorphisms: for `f ∈ B(T)^{φ = aᵈ}` and an object `U` over which `f` is invertible,
+subsheaf of `φ`-invariant sections of `B`, then its degree-zero part is `A(T)`, and there are
+homomorphisms from its homogeneous localizations: for `f ∈ B(T)^{φ = aᵈ}` and an object `U` over
+which `f` is invertible,
 
 `P_(f) → A(U)`, `b / fⁿ ↦ b / fⁿ`,
 
 compatible with restriction in `U` and with the overlap maps `P_(f) → P_(fg)`. More generally a
 homogeneous fraction `b / fⁿ` of any degree is a section over `U` of the eigensheaf for the
-corresponding eigenvalue.
+corresponding eigenvalue. When `d > 0`, the ring `P_(f)` is that of the standard affine open of
+`Proj P` given by `f`, so the homomorphisms are called chart homomorphisms. They are defined for
+`d = 0` as well, but then the nonvanishing locus of `f` in `Proj P` need not be affine.
 
-For the quotient of a space by an automorphism `φ`, where `A` is the structure sheaf of the quotient
-and `B` the direct image of that of the space, `P` is the homogeneous coordinate ring attached to
-the line bundle of eigensections for `a`. On the Fargues–Fontaine curve this is the graded ring of
-global sections of the twists `𝒪(n)`.
+In general the eigensheaf for `aⁿ` is not the `n`-th tensor power of the eigensheaf for `a`: over a
+point, with `A = B = ℚ`, `φ = 𝟙` and `a = -1`, the eigensheaf for `a` is zero and the one for `a²`
+is `ℚ`. If `A` is the subsheaf of `φ`-invariant sections and `a` has local eigenunits
+(`TauCeti.SheafOfModules.HasLocalEigenunits`), then the eigensheaf for `a` is invertible, by
+`TauCeti.SheafOfModules.isInvertible_eigensheaf`, and multiplication identifies its tensor powers
+with the eigensheaves for the powers of `a`, by `TauCeti.SheafOfModules.isIso_eigensheafMul`. Under
+these hypotheses `P` is the graded ring of global sections of the powers of a line bundle. This is
+the case on the Fargues–Fontaine curve, where the eigensheaves are the twists `𝒪(n)`.
 
 ## Main definitions
 
@@ -294,8 +301,10 @@ theorem coe_eigenSectionRingGradeEquiv_symm (hb : b = a ^ n) (f : eigenSectionRi
   rw [← coeff_eigenSectionRingGradeEquiv hb, LinearEquiv.apply_symm_apply]
 
 /-- **The multiplication of the graded ring** is the multiplication of eigensections
-`TauCeti.SheafOfModules.eigensheaf.mulₗ`, which induces the isomorphisms of the tensor products of
-eigensheaves. -/
+`TauCeti.SheafOfModules.eigensheaf.mulₗ`. This is the multiplication that induces the morphism
+`TauCeti.SheafOfModules.eigensheafMul` from the tensor product of the eigensheaves for `b` and `c`
+to the eigensheaf for `b * c`, an isomorphism if `A` is the fixed subsheaf of `φ` and `b` has local
+eigenunits. -/
 theorem coe_eigenSectionRingGradeEquiv_mulₗ (hb : b = a ^ m) (hc : c = a ^ n)
     (s : (eigensheaf ι φ hφ hT b).val.obj (op T)) (t : (eigensheaf ι φ hφ hT c).val.obj (op T)) :
     (eigenSectionRingGradeEquiv hφ hT (a := a) (n := m + n) (by rw [hb, hc, pow_add])
@@ -344,7 +353,8 @@ variable {hT a} {d : ℕ} {f : eigenSectionRing hfix.comp_eq hT a}
 
 /-- **The chart homomorphisms.** Let `A` be the fixed subsheaf of `φ`, and let
 `f ∈ B(T)^{φ = aᵈ}` be invertible over `U`. This is the homomorphism `P_(f) → A(U)` that sends the
-homogeneous fraction `b / fⁿ`, with `b ∈ B(T)^{φ = aⁿᵈ}`, to the invariant section `b / fⁿ`. -/
+homogeneous fraction `b / fⁿ`, with `b ∈ B(T)^{φ = aⁿᵈ}`, to the invariant section `b / fⁿ`. For
+`d > 0` the ring `P_(f)` is that of the standard affine open of `Proj P` given by `f`. -/
 def eigenSectionRingAwayToSections
     (hu : IsUnit (B.obj.map (hT.from U).op (eigenSectionRing.coeff d f))) :
     Away (eigenSectionRingGrade hfix.comp_eq hT a) f →+* A.obj.obj (op U) :=
@@ -438,8 +448,8 @@ end Chart
 
 /-- **Homogeneous fractions are sections of eigensheaves.** Let `f ∈ B(T)^{φ = aᵈ}` be invertible
 over `U` and let `x ∈ B(T)^{φ = aᵏ}`. If `aⁿᵈ * b = aᵏ`, then there is exactly one section `s` over
-`U` of the eigensheaf for `b` with `s * fⁿ = x`. For a unit `a` and `b = aᵏ⁻ⁿᵈ` this is the
-section `x / fⁿ` of a twist of possibly negative degree. -/
+`U` of the eigensheaf for `b` with `s * fⁿ = x`. For a unit `a` one can take `b = aᵏ⁻ⁿᵈ`, where the
+exponent can be negative. -/
 theorem existsUnique_coe_mul_pow_eq [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
     {hφ : ι ≫ φ = ι} {hT : IsTerminal T} {a b : A.obj.obj (op T)} {d n k : ℕ} {U : C}
     (f x : eigenSectionRing hφ hT a)
