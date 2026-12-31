@@ -99,11 +99,8 @@ theorem rationalSubset_windowNumerators_eq_image {r : ℚ≥0} (hr : r ≠ 0) (s
     rationalSubset (⊤ : Subring (W R)) (RamifiedWittVector.windowNumerators π ϖ r s)
         (RamifiedWittVector.windowDenominator π ϖ r s) =
       Subtype.val '' (ramifiedSpaYWindow π ϖ r s : Set (ramifiedSpaY π ϖ)) := by
-  classical
-  have hT : RamifiedWittVector.windowNumerators π ϖ r s =
-      {teichmuller ϖ ^ (r.den + s.den), algebraMap O (W R) π ^ (r.num + s.num)} := by
-    ext; simp
-  rw [hT, RamifiedWittVector.windowDenominator_def, rationalSubset_pow_add_pow_add _ _ _ hr]
+  rw [RamifiedWittVector.windowDenominator_def, rationalSubset_pow_add_pow_add _ _ _ hr _
+    fun _ ↦ RamifiedWittVector.mem_windowNumerators_iff]
   ext v
   simp only [Set.mem_ofPred_eq, Set.mem_image, SetLike.mem_coe, mem_ramifiedSpaYWindow_iff,
     Subtype.exists, exists_and_left, exists_prop, exists_eq_right_right, mem_ramifiedSpaY_iff]
@@ -149,7 +146,7 @@ private theorem isSheafy_ramifiedSpaYPreAdicSpace_restrict_window {r s : ℚ≥0
   have hj := isOpenEmbedding_ramifiedSpaYInclusion π ϖ
   refine ObjectProperty.prop_of_iso PreAdicSpace.isSheafy
     (PreAdicSpace.restrictRestrictIso (ramifiedSpaPreAdicSpace P hI) hj U).symm ?_
-  refine isSheafy_restrict_of_isSheafyRing_ratLoc P _ le_top _
+  refine isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_ratLoc P _ le_top _
     (RamifiedWittVector.isOpen_span_windowNumerators hI)
     (isSheafyRing_ratLoc_windowNumerators P hI hπ hR hr hrs) _ fun x ↦ ?_
   rw [rationalSubset_windowNumerators_eq_image hr]

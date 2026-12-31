@@ -113,11 +113,8 @@ theorem rationalSubset_windowNumerators (hq : q ≠ 0) :
     rationalSubset (⊤ : Subring (WittVector p R)) (windowNumerators p ϖ q q')
         (windowDenominator p ϖ q q') =
       {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} := by
-  classical
-  have hT : windowNumerators p ϖ q q' =
-      {teichmuller p ϖ ^ (q.den + q'.den), (p : WittVector p R) ^ (q.num + q'.num)} := by
-    ext; simp
-  rw [hT, windowDenominator_def, rationalSubset_pow_add_pow_add _ _ _ hq]
+  rw [windowDenominator_def, rationalSubset_pow_add_pow_add _ _ _ hq _
+    fun _ ↦ mem_windowNumerators_iff]
   ext v
   simp only [Set.mem_ofPred_eq, mem_spaY_iff, isRadiusLowerBound_iff_mem_fracPowLE,
     isRadiusUpperBound_iff_mem_fracPowGE, and_assoc]

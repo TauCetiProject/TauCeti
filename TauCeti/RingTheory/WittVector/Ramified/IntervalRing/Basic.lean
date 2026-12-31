@@ -613,19 +613,18 @@ theorem exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
   · simp only [map_mul, map_pow, ← hw, mapBounded_teichmuller, AlgHom.commutes]
     ring
 
-variable {A' : Subalgebra O A} (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1)
-
-/-- The maps `W(A⁺) → B_[r,s]` for different subalgebras `A⁺` are compatible. -/
-@[simp]
-theorem toIntervalRing_map_inclusion {A₁ : Subalgebra O A} (hle : A₁ ≤ A')
-    (x : RamifiedWittVector π A₁) :
-    toIntervalRing hpow hπ hc hr hs hA' (map (Subalgebra.inclusion hle) x) =
-      toIntervalRing hpow hπ hc hr hs
-        (fun a ↦ by simpa using hA' (Subalgebra.inclusion hle a)) x := by
+/-- **The maps `W_π(R) → B_[r,s]` for different `R` are compatible**: if `g : R → R'` is a
+homomorphism of `O`-algebras over `A`, the map from `W_π(R')` restricts along `g` to the map from
+`W_π(R)`. -/
+theorem toIntervalRing_map {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R' A]
+    [IsScalarTower O R' A] (hR' : ∀ a, f (algebraMap R' A a) ≤ 1) (g : R →ₐ[O] R')
+    (h : ∀ a, algebraMap R' A (g a) = algebraMap R A a) (x : W R) :
+    toIntervalRing hpow hπ hc hr hs hR' (map g x) =
+      toIntervalRing hpow hπ hc hr hs (fun a ↦ h a ▸ hR' (g a)) x := by
   rw [toIntervalRing_apply, toIntervalRing_apply]
   congr 1
   ext n
-  simp
+  simp [h]
 
 end Integral
 

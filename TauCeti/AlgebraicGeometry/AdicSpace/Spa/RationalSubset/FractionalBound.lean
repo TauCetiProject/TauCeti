@@ -101,9 +101,10 @@ theorem fracPowGE_inter_spa [DecidableEq A] (Aplus : Subring A) (f : A) {g : A} 
 vanishes: for `q = a / b ≠ 0` and `q' = a' / b'` in lowest terms, the numerators `f ^ (b + b')`,
 `g ^ (a + a')` and the denominator `g ^ a f ^ b'` give the fractions `f ^ b / g ^ a` and
 `g ^ a' / f ^ b'`, which are at most `1` exactly where `|g| ^ q' ≤ |f| ≤ |g| ^ q`. -/
-theorem rationalSubset_pow_add_pow_add [DecidableEq A] (Aplus : Subring A) (f g : A) {q : ℚ≥0}
-    (hq : q ≠ 0) (q' : ℚ≥0) :
-    rationalSubset Aplus {f ^ (q.den + q'.den), g ^ (q.num + q'.num)} (g ^ q.num * f ^ q'.den) =
+theorem rationalSubset_pow_add_pow_add (Aplus : Subring A) (f g : A) {q : ℚ≥0} (hq : q ≠ 0)
+    (q' : ℚ≥0) {T : Finset A}
+    (hT : ∀ t, t ∈ T ↔ t = f ^ (q.den + q'.den) ∨ t = g ^ (q.num + q'.num)) :
+    rationalSubset Aplus T (g ^ q.num * f ^ q'.den) =
       {v | v ∈ spa Aplus ∧ (g ∉ v.supp ∧ f ∉ v.supp) ∧
         v ∈ fracPowLE f g q ∧ v ∈ fracPowGE f g q'} := by
   ext v
@@ -116,8 +117,8 @@ theorem rationalSubset_pow_add_pow_add [DecidableEq A] (Aplus : Subring A) (f g 
     rw [← mem_supp_iff, Ideal.IsPrime.mul_mem_iff_mem_or_mem inferInstance, not_or,
       Ideal.IsPrime.pow_mem_iff_mem inferInstance _ (Nat.pos_of_ne_zero ha),
       Ideal.IsPrime.pow_mem_iff_mem inferInstance _ q'.den_pos]
-  simp only [mem_rationalSubset_iff, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp,
-    forall_eq, Set.mem_ofPred_eq, mem_fracPowLE, mem_fracPowGE]
+  simp only [mem_rationalSubset_iff, hT, forall_eq_or_imp, forall_eq, Set.mem_ofPred_eq,
+    mem_fracPowLE, mem_fracPowGE]
   rw [hs, and_comm (a := _ ∧ _) (b := g ∉ v.supp ∧ f ∉ v.supp)]
   refine and_congr_right fun _ ↦ and_congr_right fun ⟨hg, hf⟩ ↦ and_congr ?_ ?_
   · rw [pow_add, ValuativeRel.mul_vle_mul_iff_left ((hpos q'.den_ne_zero).mpr hf)]

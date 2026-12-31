@@ -83,8 +83,9 @@ subspaces (`isPreAdic.isSheafy_iff`), the mechanism of Wedhorn's Remark 8.27.
   `TauCeti.ValuationSpectrum.isAdic_presentationLimitPreAdicSpace_of_isSheafyRing`: `Spa(A, A⁺)`
   with a sheaf structure presheaf — in particular, the adic spectrum of a sheafy Huber pair — is
   an adic space.
-* `TauCeti.ValuationSpectrum.isSheafy_restrict_of_isSheafyRing_ratLoc`: `Spa(A, A⁺)` is sheafy over
-  every open contained in a rational subset `R(T/s)` for which `A⟨T/s⟩` is a sheafy ring.
+* `TauCeti.ValuationSpectrum.isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_ratLoc`:
+  `Spa(A, A⁺)` is sheafy over every open contained in a rational subset `R(T/s)` for which `A⟨T/s⟩`
+  is a sheafy ring.
 * `TauCeti.ValuationSpectrum.isSheaf_presentationLimitPresheaf_completionLocalization`: if the
   structure presheaf of `Spa(A, A⁺)` is a sheaf, so is that of every rational localisation
   `Spa(A⟨T/s⟩, A_U⁺)`.
@@ -792,7 +793,8 @@ include hT in
 spans an open ideal and `A⟨T/s⟩` is a sheafy Huber ring, then the restriction of `Spa(A, A⁺)` along
 any open embedding with image in `R(T/s)` is sheafy. The sheaf condition on `Spa(A, A⁺)` itself is
 not assumed. -/
-theorem isSheafy_restrict_of_isSheafyRing_ratLoc (hA : IsSheafyRing (ratLoc P T s hden))
+theorem isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_ratLoc
+    (hA : IsSheafyRing (ratLoc P T s hden))
     {U : TopCat.{u}} {f : U ⟶ TopCat.of (spa Aplus)} (hf : IsOpenEmbedding f)
     (hfT : ∀ x, (f x).val ∈ rationalSubset Aplus T s) :
     PreAdicSpace.isSheafy

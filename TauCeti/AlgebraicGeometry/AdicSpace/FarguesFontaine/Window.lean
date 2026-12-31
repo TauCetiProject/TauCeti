@@ -275,7 +275,9 @@ private theorem val_preimage_setOf_mem_spaRationalFamily
   refine mem_spaRationalFamily_iff.mpr ⟨_, _, hI.isOpen_of_pow_mem_of_pow_mem
     (m := q.num + q'.num) (n := q.den + q'.den) (Ideal.subset_span ?_) (Ideal.subset_span ?_),
     congrArg _ (Eq.trans ?_
-      (rationalSubset_pow_add_pow_add ⊤ (teichmuller p ϖ) (p : WittVector p R) hq q').symm)⟩
+      (rationalSubset_pow_add_pow_add ⊤ (teichmuller p ϖ) (p : WittVector p R) hq q'
+        (T := {teichmuller p ϖ ^ (q.den + q'.den), (p : WittVector p R) ^ (q.num + q'.num)})
+        (by simp)).symm)⟩
   · exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
   · exact Finset.mem_insert_self _ _
   · ext v

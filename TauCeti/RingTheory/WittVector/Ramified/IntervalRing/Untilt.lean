@@ -566,7 +566,8 @@ theorem IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective
     (hA' := fun a ↦ by simpa using IsNonarchimedean.mem_unitClosedBall.1 a.property)
     (fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.2 ha.le) h₁ h₁₂ h₂
     (hpow.pow_surjective_unitClosedBall hq) hρ
-    (by rw [toIntervalRing_map_inclusion]) (by rw [toIntervalRing_map_inclusion]) _
+    (by rw [toIntervalRing_map _ _ _ _ _ _ (Subalgebra.inclusion hle) fun _ ↦ rfl])
+    (by rw [toIntervalRing_map _ _ _ _ _ _ (Subalgebra.inclusion hle) fun _ ↦ rfl]) _
 
 end Restrict
 
