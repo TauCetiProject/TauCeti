@@ -102,7 +102,8 @@ theorem includeBaseFactor_eq_includeFactor (h : U.leftTransversalRep s ((1 : W) 
   simp [includeBaseFactor, h1]
 
 /-- The action of `w` sends the base factor to the factor of the coset `t` of `w`. Here `r⁻¹ * w` is
-in `U`, where `r` is the representative of `t`. -/
+in `U`, where `r` is the representative of `t`. For `w = 1` this is the formula that defines
+`CommHopfAlgCat.includeBaseFactor`. -/
 @[reassoc]
 theorem includeBaseFactor_inducedAction {w : W} {t : W ⧸ U} (ht : (w : W ⧸ U) = t) :
     includeBaseFactor ρ s ≫ (inducedAction ρ s w).asIso.hom =
