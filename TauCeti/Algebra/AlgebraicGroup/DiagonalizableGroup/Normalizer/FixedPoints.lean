@@ -42,6 +42,8 @@ the identity, but `weylGroupOfFixedPoints σ π` is trivial.
   is a subgroup of the Weyl group, and for `σ = 1` it is the Weyl group.
 * `BialgHom.finite_weylGroupOfFixedPoints`: it is finite if the Weyl group is finite, for example if
   `G` is of finite type over a field.
+* `BialgHom.exists_coe_eq_apply_and_coeff_eq_of_mem_weylInvariantsOfFixedPoints`: the support of an
+  invariant is stable under this group, and the coefficients are constant on orbits.
 * `BialgHom.mem_weylInvariantsOfFixedPoints_iff_domCongr`: the invariants in terms of the action on
   `X ^ f`.
 * `BialgHom.weylInvariantsOfFixedPoints_eq_monoidAlgebraInvariants`: they are the invariants, in the
@@ -109,6 +111,26 @@ theorem mem_weylInvariantsOfFixedPoints_iff {q : MonoidAlgebra R (fixedSubgroup 
       MonoidAlgebra.domCongr R R w (MonoidAlgebra.mapDomain Subtype.val q) =
         MonoidAlgebra.mapDomain Subtype.val q := by
   simp [weylInvariantsOfFixedPoints, FixedPoints.mem_subalgebra, Subgroup.smul_def]
+
+/-- **The support of an invariant is stable.** If `x` is in the support of an element of
+`weylInvariantsOfFixedPoints σ π f` and `w` is in the Weyl group of the fixed points of `σ`, then
+`w x` is again fixed by `f`, and the coefficients at `x` and at `w x` are equal. -/
+theorem exists_coe_eq_apply_and_coeff_eq_of_mem_weylInvariantsOfFixedPoints
+    {q : MonoidAlgebra R (fixedSubgroup f)} (hq : q ∈ weylInvariantsOfFixedPoints σ π f)
+    {w : MulAut X} (hw : w ∈ weylGroupOfFixedPoints σ π) {x : fixedSubgroup f}
+    (hx : q.coeff x ≠ 0) : ∃ y : fixedSubgroup f, (y : X) = w x ∧ q.coeff y = q.coeff x := by
+  have hc (z : fixedSubgroup f) : (MonoidAlgebra.mapDomain Subtype.val q).coeff (z : X) =
+      q.coeff z := by
+    rw [MonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
+  have h : (MonoidAlgebra.mapDomain Subtype.val q).coeff (w x) = q.coeff x := by
+    rw [← mem_weylInvariantsOfFixedPoints_iff.mp hq w hw, ← hc x]
+    simp
+  -- The extension of `q` by zero vanishes outside `X ^ f`.
+  obtain ⟨y, hy⟩ : w x ∈ Set.range (Subtype.val : fixedSubgroup f → X) := by
+    by_contra hwx
+    rw [MonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_of_notMem_range _ _ hwx] at h
+    exact hx h.symm
+  exact ⟨y, hy, by rw [← hc y, hy, h]⟩
 
 /-- If `D(X)` is a closed subgroup and `σ` acts on it through `f`, then an element of `R[X ^ f]` is
 in `weylInvariantsOfFixedPoints σ π f` exactly when it is fixed by the action of the Weyl group of
