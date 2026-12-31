@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.RingTheory.Norm.Defs
+public import TauCeti.Algebra.Quaternion.NormForm
+import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.Central.Quaternion
 
 /-!
@@ -73,6 +75,8 @@ The computations follow Mathlib's treatment of `ℂ` over `ℝ`, `Algebra.leftMu
   the matrix `v` of right multiplication by `a` satisfies `v * vᵀ = vᵀ * v = normSq a • 1`.
 * `Quaternion.det_mulLeft`, `Quaternion.det_mulRight`, `Algebra.norm_quaternion_apply`: both
   determinants, and the algebra norm `ℍ[R] → R`, are `normSq a ^ 2`.
+* `Algebra.norm_quaternionAlgebra_apply`: the algebra norm of any quaternion algebra
+  `ℍ[R,c₁,c₂,c₃]` is the square of the reduced norm `QuaternionAlgebra.normForm`.
 * `QuaternionAlgebra.exists_eq_mulLeft_iff`, `QuaternionAlgebra.exists_eq_mulRight_iff`: a linear
   endomorphism of any quaternion algebra `ℍ[R,c₁,c₂,c₃]` is a left (right) multiplication exactly
   when it is left (right) multiplication by its value at `1` on `i`, `j` and `k`.
@@ -103,6 +107,18 @@ theorem Algebra.leftMulMatrix_quaternion (a : ℍ[R]) :
   ext i j
   rw [Algebra.leftMulMatrix_eq_repr_mul, QuaternionAlgebra.coe_basisOneIJK_repr]
   fin_cases i <;> fin_cases j <;> simp [QuaternionAlgebra.basisOneIJK]
+
+-- Not `@[simp]`: it would rewrite the left-hand side of `Algebra.norm_quaternion_apply`, whose
+-- right-hand side is in terms of `Quaternion.normSq`.
+/-- The algebra norm of a quaternion algebra, the determinant of left multiplication, is the square
+of the reduced norm. -/
+theorem Algebra.norm_quaternionAlgebra_apply {c₁ c₂ c₃ : R} (x : ℍ[R,c₁,c₂,c₃]) :
+    Algebra.norm R x = QuaternionAlgebra.normForm c₁ c₂ c₃ x ^ 2 := by
+  rw [Algebra.norm_eq_matrix_det (QuaternionAlgebra.basisOneIJK c₁ c₂ c₃)]
+  simp [Matrix.det_succ_row_zero, Fin.sum_univ_succ, Fin.succAbove,
+    Algebra.leftMulMatrix_eq_repr_mul, QuaternionAlgebra.normForm_apply_coordinates,
+    QuaternionAlgebra.basisOneIJK]
+  ring
 
 namespace Quaternion
 
@@ -179,10 +195,8 @@ theorem transpose_mul_toMatrix_mulRight (a : ℍ[R]) :
 is `‖a‖ ^ 4`. -/
 @[simp]
 theorem det_mulLeft (a : ℍ[R]) : LinearMap.det (LinearMap.mulLeft R a) = normSq a ^ 2 := by
-  rw [← LinearMap.det_toMatrix (QuaternionAlgebra.basisOneIJK (-1 : R) 0 (-1)),
-    Algebra.toMatrix_lmul_eq, Algebra.leftMulMatrix_quaternion]
-  simp [Matrix.det_succ_row_zero, Fin.sum_univ_succ, Fin.succAbove, normSq_def']
-  ring
+  rw [← TauCeti.Algebra.lmul_eq_mulLeft, ← Algebra.norm_apply, normSq_eq_normForm,
+    Algebra.norm_quaternionAlgebra_apply]
 
 /-- The determinant of right multiplication by a quaternion `a` is `normSq a ^ 2`; over `ℝ` this
 is `‖a‖ ^ 4`. -/
@@ -199,8 +213,8 @@ end Quaternion
 quaternion norm `normSq`. -/
 @[simp]
 theorem Algebra.norm_quaternion_apply (a : ℍ[R]) : Algebra.norm R a = normSq a ^ 2 := by
-  rw [Algebra.norm_eq_matrix_det (QuaternionAlgebra.basisOneIJK (-1 : R) 0 (-1)),
-    ← Algebra.toMatrix_lmul_eq, LinearMap.det_toMatrix, Quaternion.det_mulLeft]
+  rw [Quaternion.normSq_eq_normForm]
+  exact Algebra.norm_quaternionAlgebra_apply a
 
 namespace QuaternionAlgebra
 

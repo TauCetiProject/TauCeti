@@ -88,19 +88,12 @@ theorem continuous_abelianizationProPMk (V : Subgroup G) :
   (maximalProPQuotient.continuous_mk
     (p := p) (G := TopologicalAbelianization V)).comp QuotientGroup.continuous_mk
 
-/-- The pro-`p` kernel of `V^ab` is stable under conjugation by `G ⧸ V`. -/
+/-- The pro-`p` kernel of `V^ab` is stable under conjugation by `G ⧸ V`, so
+`QuotientGroup.mulDistribMulAction` gives the action on `V^ab(p)`. -/
 noncomputable instance abelianizationProPQuotientAction (V : Subgroup G) [V.Normal] :
     MulAction.QuotientAction (G ⧸ V) (proPKernel p (TopologicalAbelianization V)) :=
   MulAction.quotientAction_of_smul_mem fun q _ h ↦ proPKernel_le_comap
     (MulDistribMulAction.toMonoidHom (TopologicalAbelianization V) q) (continuous_const_smul q) h
-
-/-- Conjugation by `G ⧸ V` on `V^ab` descends to `V^ab(p)`. -/
-noncomputable instance abelianizationProPAction (V : Subgroup G) [V.Normal] :
-    MulDistribMulAction (G ⧸ V) (abelianizationProP p G V) :=
-  Function.Surjective.mulDistribMulAction
-    (maximalProPQuotient.mk p (TopologicalAbelianization V))
-    (maximalProPQuotient.mk_surjective p (TopologicalAbelianization V))
-    fun q x => (MulAction.Quotient.smul_mk _ q x).symm
 
 /-- The quotient map `V → V^ab(p)` intertwines conjugation by `g : G` with the action of the
 class of `g` in `G ⧸ V`. -/

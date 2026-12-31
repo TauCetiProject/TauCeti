@@ -20,7 +20,9 @@ on a scheme, shows that multiplication by a global unit is an isomorphism, and r
 action is carried along a morphism of schemes `f : X ⟶ Y`: pushing forward multiplication by
 `f^♯ r` is multiplication by `r`, and pulling back multiplication by `r` is multiplication by
 `f^♯ r` (`Scheme.Modules.pushforward_map_globalSectionsSmul` and
-`Scheme.Modules.pullback_map_globalSectionsSmul`). It also records the restriction of this
+`Scheme.Modules.pullback_map_globalSectionsSmul`). The elements of a ring acting through global
+functions which annihilate the sheaf form an ideal, the kernel of the action
+(`Scheme.Modules.mem_ker_globalSectionsAction_comp_iff`). It also records the restriction of this
 action to the base ring for a scheme over a commutative ring
 (`Scheme.Modules.baseRingToGlobalSections`, and as a `CommRingCat` morphism
 `Scheme.Modules.ofHom_baseRingToGlobalSections`), and the morphism
@@ -152,6 +154,14 @@ lemma globalSectionsAction_apply
     globalSectionsAction M r = End.of (globalSectionsSmul M r) :=
   (rfl)
 
+/-- For a ring homomorphism `ψ : R →+* Γ(X, ⊤)`, an element `r` lies in the kernel of the action of
+`R` on `M` through `ψ` exactly when multiplication by `ψ r` is zero on `M`. -/
+theorem mem_ker_globalSectionsAction_comp_iff {R : Type*} [Semiring R]
+    (M : X.Modules) (ψ : R →+* Γ(X, ⊤)) (r : R) :
+    r ∈ RingHom.ker (M.globalSectionsAction.comp ψ) ↔ M.globalSectionsSmul (ψ r) = 0 := by
+  rw [RingHom.mem_ker, RingHom.comp_apply, globalSectionsAction_apply]
+  exact ⟨fun h ↦ congrArg End.asHom h, fun h ↦ End.ext h⟩
+
 /-- If multiplication by a global function is injective, so is multiplication by each of its
 powers. -/
 instance mono_globalSectionsSmul_pow (M : X.Modules) (r : Γ(X, ⊤))
@@ -279,6 +289,16 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.baseRingToGlobalSections_eq_appTop
   change (f ≫ Y.toSpecΓ).appTop ((Scheme.ΓSpecIso _).inv r) = _
   simp only [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, ConcreteCategory.comp_apply,
     Iso.inv_hom_id_apply]
+
+/-- If the global functions of a scheme `X` act on `X` through the canonical map to their spectrum,
+then the global function by which `z` acts is `z` itself. -/
+@[simp high]
+lemma _root_.AlgebraicGeometry.Scheme.baseRingToGlobalSections_toSpecΓ
+    (X : Scheme.{u}) (z : Γ(X, ⊤)) :
+    letI : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+    baseRingToGlobalSections Γ(X, ⊤) X z = z := by
+  simpa only [Category.id_comp, Scheme.Hom.id_appTop, CommRingCat.id_apply] using!
+    Scheme.Hom.baseRingToGlobalSections_eq_appTop (𝟙 X) z
 
 section Naturality
 

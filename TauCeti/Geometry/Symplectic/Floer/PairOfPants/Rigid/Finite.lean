@@ -185,7 +185,6 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective
     finite_compl_thricePuncturedSphereReal hp hpt
     (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hJ.continuousOn hGc
     hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u
-    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKs.of_le hle) hz)
     (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKt.of_le hle) hz)
     (hvs.of_le (hle (n := 2)))
     (B := C * ‖((0, 1) : ℝ × ℝ)‖) (fun z hz ↦

@@ -50,7 +50,11 @@ If `P : Γ(E) → Γ(E)` and `Q : Γ(F) → Γ(F)` are classical of order `m ≥
   with nontrivial kernel, giving `U A^{-s} = B^{-s} U`
   (`TauCeti.comp_negPow_sectionChartSobolevRealization_of_apply_toLp_eq`). On smooth sections,
   `A^{-s} u = v` gives `B^{-s} (G u) = G v`
-  (`TauCeti.toLp_apply_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow`).
+  (`TauCeti.toLp_apply_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow`). One statement
+  collects the hypotheses of the theorems on spectral powers for `B`, obtained from those for `A`,
+  with the converse, that `B^{-s} (G u) = G v` gives `A^{-s} u = v`
+  (`exists_isSelfAdjoint_sectionChartSobolevRealization_and_toLp_eq_negPow_of_apply_toLp_eq` in
+  `TauCeti`).
 * On the Sobolev scale, the extension of `A^{-s}` to `H^r(M; E) → H^{r + s m}(M; E)` is the
   extension of `B^{-s}` conjugated by the extensions of `G` and `G⁻¹`
   (`comp_comp_sectionChartSobolevExtension_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow`
@@ -363,6 +367,49 @@ theorem toLp_apply_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow (s
   have := congr($(comp_negPow_sectionChartSobolevRealization_of_apply_toLp_eq U G hG hG' hU hP hQ
     hPQ (hA := hA) (h := h) (hB := hB) (h' := h') s) (ContMDiffSection.toLp 2 μ₁ u))
   simpa [← huv, hU] using this
+
+/-- **Transport of the spectral hypotheses along a unitary.** In the setting of
+`TauCeti.comp_negPow_sectionChartSobolevRealization_of_apply_toLp_eq`, suppose that the realization
+`A` of `P` in `L²(E, μ₁)` is self-adjoint with compact resolvent, has nonnegative quadratic form and
+is injective. Then so is the realization `B` of `Q = G P G⁻¹` in `L²(F, μ₂)`, and for smooth
+sections `u` and `v` of `E`, `B^{-s} (G u) = G v` gives `A^{-s} u = v`, the converse of
+`TauCeti.toLp_apply_eq_negPow_sectionChartSobolevRealization_of_toLp_eq_negPow`. -/
+theorem exists_isSelfAdjoint_sectionChartSobolevRealization_and_toLp_eq_negPow_of_apply_toLp_eq
+    (hA : IsSelfAdjoint
+      (sectionChartSobolevRealization hμ₁ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm))
+    (h : (sectionChartSobolevRealization hμ₁ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).HasCompactResolvent)
+    (hpos : ∀ u : (sectionChartSobolevRealization hμ₁ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).domain, 0 ≤ RCLike.re ⟪(sectionChartSobolevRealization hμ₁ he ψ t ρ hρ b hψ hρψ he ψ t ρ
+        hρ b hψ hρψ P hm) u, (u : LpSection ℂ V E 2 μ₁)⟫_ℂ)
+    (hker : (sectionChartSobolevRealization hμ₁ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).ker = ⊥) (s : ℝ≥0) :
+    let B := sectionChartSobolevRealization hμ₂ he' φ t' χ hχ b' hφ hχφ he' φ t' χ hχ b' hφ hχφ Q hm
+    ∃ (hB : IsSelfAdjoint B) (h' : B.HasCompactResolvent),
+      (∀ u : B.domain, 0 ≤ RCLike.re ⟪B u, (u : LpSection ℂ W F 2 μ₂)⟫_ℂ) ∧ B.ker = ⊥ ∧
+      ∀ u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+        ContMDiffSection.toLp 2 μ₂ (G v) =
+            B.negPow hB h' s (ContMDiffSection.toLp 2 μ₂ (G u)) →
+          ContMDiffSection.toLp 2 μ₁ v =
+            (sectionChartSobolevRealization hμ₁ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+              hm).negPow hA h s (ContMDiffSection.toLp 2 μ₁ u) := by
+  intro B
+  have hU' := toContinuousLinearEquiv_apply_toLp U G hU
+  have hB : IsSelfAdjoint B :=
+    isSelfAdjoint_sectionChartSobolevRealization_of_apply_toLp_eq U G hG hG' hU hP hQ hPQ hA
+  have h' : B.HasCompactResolvent :=
+    hasCompactResolvent_sectionChartSobolevRealization_of_apply_toLp_eq U.toContinuousLinearEquiv G
+      hG hG' hU' hP hQ hPQ h
+  refine ⟨hB, h',
+    re_inner_sectionChartSobolevRealization_nonneg_of_apply_toLp_eq U G hG hG' hU hP hQ hPQ hpos,
+    ker_sectionChartSobolevRealization_eq_bot_of_apply_toLp_eq U.toContinuousLinearEquiv G hG hG'
+      hU' hP hQ hPQ hker, fun u v huv ↦ U.injective ?_⟩
+  -- `U A^{-s} = B^{-s} U`, applied to `u`.
+  have hcomm := congr($(comp_negPow_sectionChartSobolevRealization_of_apply_toLp_eq U G hG hG' hU
+    hP hQ hPQ (hA := hA) (h := h) (hB := hB) (h' := h') s) (ContMDiffSection.toLp 2 μ₁ u))
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hcomm
+  rw [hcomm, hU, hU, huv]
 
 /-- **The powers on the Sobolev scale under a unitary.** In the setting of
 `TauCeti.comp_negPow_sectionChartSobolevRealization_of_apply_toLp_eq`, let
