@@ -20,18 +20,13 @@ the discrete group `G(Lˢ)`. For `G` of finite type this action is continuous. T
 fixed by inertia are those of `G(L)`, on which an element of `W_E` acts as the power of `σ` given by
 its degree.
 
-## Main definitions
-
-* `TauCeti.MaxUnramifiedCompletion.breveInclusion`: the inclusion of `G(L)` into `G(Lˢ)`.
-
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.smul_breveInclusion`: an element of `W_E` acts on `G(L)` as a
-  power of Frobenius.
-* `TauCeti.MaxUnramifiedCompletion.mem_range_breveInclusion_iff`: the points of `G(Lˢ)` fixed by
-  inertia are those of `G(L)`.
+* `TauCeti.MaxUnramifiedCompletion.smul_mapValue`: an element of `W_E` acts on `G(L)` as a power of
+  Frobenius.
+* `TauCeti.MaxUnramifiedCompletion.mem_range_mapValue_iff`: the points of `G(Lˢ)` fixed by inertia
+  are those of `G(L)`.
 * `BialgHom.map_weilGroup_smul`: the action is natural in `G`.
-* `BialgHom.map_breveInclusion`: naturality of the inclusion in `G`.
 
 ## References
 
@@ -92,55 +87,31 @@ instance [Algebra.FiniteType E H] :
 
 /-! ### The points over the completion -/
 
-variable (E H) in
-/-- The inclusion of `G(Breve E)` into `G(Lˢ)`. -/
-noncomputable def breveInclusion :
-    WithConv (H →ₐ[E] Breve E) →* GaloisPoints E H (SeparableClosure (Breve E)) :=
-  (GaloisPoints.equiv E H _).toMonoidHom.comp
-    (mapValue (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E))))
-
-/-- The point of `G(Lˢ)` underlying `breveInclusion E H b` is `b` followed by `Breve E → Lˢ`. -/
-@[simp]
-theorem _root_.WithConv.galoisPointsEquiv_symm_breveInclusion (b : WithConv (H →ₐ[E] Breve E)) :
-    (GaloisPoints.equiv E H _).symm (breveInclusion E H b) =
-      mapValue (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E))) b :=
-  (GaloisPoints.equiv E H _).symm_apply_apply _
-
-variable (E H) in
-/-- The inclusion of `G(Breve E)` into `G(Lˢ)` is injective. -/
-theorem breveInclusion_injective : Function.Injective (breveInclusion E H) :=
-  (GaloisPoints.equiv E H _).injective.comp
-    (mapValue_injective (algebraMap (Breve E) (SeparableClosure (Breve E))).injective)
-
 /-- An element of the Weil group acts on `G(Breve E)` as the power of Frobenius given by its
 degree. -/
 @[simp]
-theorem smul_breveInclusion (w : WeilGroup E) (b : WithConv (H →ₐ[E] Breve E)) :
-    w • breveInclusion E H b =
-      breveInclusion E H (mapValue (frobenius E ^ (weilDegree E w).toAdd).toAlgHom b) := by
-  refine GaloisPoints.ext fun a ↦ ?_
-  simp [mapValue_apply]
+theorem smul_mapValue (w : WeilGroup E) (x : GaloisPoints E H (Breve E)) :
+    w • GaloisPoints.mapValue H
+        (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E))) x =
+      GaloisPoints.mapValue H (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))
+        ((frobenius E ^ (weilDegree E w).toAdd) • x) := by
+  rw [weilGroup_smul_galoisPoints_def]
+  exact (GaloisPoints.mapValue_smul (fun y ↦ (weilAction_algebraMap w y).symm) x).symm
 
 /-- **The points of `G(Lˢ)` fixed by inertia** are the points of `G(Breve E)`. -/
-theorem mem_range_breveInclusion_iff {x : GaloisPoints E H (SeparableClosure (Breve E))} :
-    x ∈ Set.range (breveInclusion E H) ↔ ∀ w, weilDegree E w = 1 → w • x = x := by
+theorem mem_range_mapValue_iff {x : GaloisPoints E H (SeparableClosure (Breve E))} :
+    x ∈ Set.range (GaloisPoints.mapValue H
+        (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))) ↔
+      ∀ w, weilDegree E w = 1 → w • x = x := by
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨b, rfl⟩ w hw
-    simp [hw, AlgEquiv.aut_one]
+    exact GaloisPoints.ext fun a ↦ by simp [hw, AlgEquiv.aut_one]
   · obtain ⟨b, hb⟩ : (GaloisPoints.equiv E H _).symm x ∈ MonoidHom.mrange (mapValue (H := H)
         (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))) :=
       (mem_mrange_mapValue_iff (algebraMap (Breve E) (SeparableClosure (Breve E))).injective).2
         fun a ↦ forall_weilDegree_eq_one_weilAction_eq_self_iff.1 fun w hw ↦ by
           rw [← galoisPointsEquiv_symm_weilGroup_smul_apply, h w hw]
-    exact ⟨b, (congrArg (GaloisPoints.equiv E H _) hb).trans (MulEquiv.apply_symm_apply _ x)⟩
-
-/-- The inclusion of `G(Breve E)` into `G(Lˢ)` is natural in `G`. -/
-@[simp]
-theorem _root_.BialgHom.map_breveInclusion {H' : Type*} [Semiring H'] [HopfAlgebra E H']
-    (φ : H →ₐc[E] H') (b : WithConv (H' →ₐ[E] Breve E)) :
-    GaloisPoints.map _ φ (breveInclusion E H' b) =
-      breveInclusion E H (BialgHom.mapDomain φ b) :=
-  (GaloisPoints.map_equiv φ _).trans
-    (congrArg (GaloisPoints.equiv E H _) (BialgHom.mapDomain_mapValue_apply φ _ b))
+    exact ⟨GaloisPoints.equiv E H _ b, by
+      rw [GaloisPoints.mapValue_equiv, hb, MulEquiv.apply_symm_apply]⟩
 
 end TauCeti.MaxUnramifiedCompletion

@@ -85,19 +85,48 @@ variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
 /-! ### The map from `B(G)` -/
 
 variable (E H) in
+/-- The inclusion of `G(Breve E)` into `G(Lˢ)`. -/
+private noncomputable def pointsInclusion :
+    WithConv (H →ₐ[E] Breve E) →* GaloisPoints E H (SeparableClosure (Breve E)) :=
+  (GaloisPoints.mapValue H
+    (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))).toMonoidHom.comp
+      (GaloisPoints.equiv E H (Breve E)).toMonoidHom
+
+private theorem pointsInclusion_apply (b : WithConv (H →ₐ[E] Breve E)) :
+    pointsInclusion E H b = GaloisPoints.mapValue H
+      (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))
+        (GaloisPoints.equiv E H _ b) :=
+  rfl
+
+variable (E H) in
+private theorem pointsInclusion_injective : Function.Injective (pointsInclusion E H) :=
+  (GaloisPoints.mapValue_injective
+    (algebraMap (Breve E) (SeparableClosure (Breve E))).injective).comp
+      (GaloisPoints.equiv E H _).injective
+
+/-- The points of `G(Lˢ)` fixed by inertia come from `G(Breve E)`. -/
+private theorem mem_range_pointsInclusion {x : GaloisPoints E H (SeparableClosure (Breve E))}
+    (hx : ∀ w, continuousWeilDegree E w = 1 → w • x = x) :
+    x ∈ Set.range (pointsInclusion E H) := by
+  obtain ⟨y, rfl⟩ := mem_range_mapValue_iff.2 (by simpa using hx)
+  exact ⟨(GaloisPoints.equiv E H _).symm y, by
+    rw [pointsInclusion_apply, MulEquiv.apply_symm_apply]⟩
+
+variable (E H) in
 /-- Frobenius on `G(Breve E)` is the action of each element of degree `1`. -/
-private theorem breveInclusion_frobenius {w : WeilGroup E}
+private theorem pointsInclusion_frobenius {w : WeilGroup E}
     (hw : continuousWeilDegree E w = .ofAdd 1) (b : WithConv (H →ₐ[E] Breve E)) :
-    breveInclusion E H (mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) =
-      w • breveInclusion E H b := by
-  rw [smul_breveInclusion, ← continuousWeilDegree_apply, hw, toAdd_ofAdd, zpow_one]
+    pointsInclusion E H (mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) =
+      w • pointsInclusion E H b := by
+  rw [pointsInclusion_apply, pointsInclusion_apply, smul_mapValue, ← continuousWeilDegree_apply,
+    hw, toAdd_ofAdd, zpow_one, GaloisPoints.smul_equiv]
 
 variable (E H) in
 /-- Inertia acts trivially on `G(Breve E)`. -/
-private theorem smul_breveInclusion_of_eq_one (w : WeilGroup E)
+private theorem smul_pointsInclusion_of_eq_one (w : WeilGroup E)
     (hw : continuousWeilDegree E w = 1) (b : WithConv (H →ₐ[E] Breve E)) :
-    w • breveInclusion E H b = breveInclusion E H b :=
-  mem_range_breveInclusion_iff.1 ⟨b, rfl⟩ w (by simpa using hw)
+    w • pointsInclusion E H b = pointsInclusion E H b :=
+  mem_range_mapValue_iff.1 ⟨_, rfl⟩ w (by simpa using hw)
 
 variable (E) in
 /-- The Weil group has elements of degree `1`, the arithmetic Frobenius lifts. -/
@@ -111,19 +140,22 @@ each element of degree `1`, see `kottwitzSetToWeilH1_mk`. -/
 noncomputable def kottwitzSetToWeilH1 : KottwitzSet E H →
     NonabelianH1 (WeilGroup E) (GaloisPoints E H (SeparableClosure (Breve E))) :=
   NonabelianH1.ofTwistedConjClasses (exists_continuousWeilDegree_eq E).choose_spec
-    (breveInclusion_frobenius E H (exists_continuousWeilDegree_eq E).choose_spec)
-    (smul_breveInclusion_of_eq_one E H)
+    (pointsInclusion_frobenius E H (exists_continuousWeilDegree_eq E).choose_spec)
+    (smul_pointsInclusion_of_eq_one E H)
 
 /-- If a cocycle `c` is trivial on inertia and has the value `b` at some element of degree `1`, then
 the class of `b` goes to the class of `c`. -/
 theorem kottwitzSetToWeilH1_mk {b : WithConv (H →ₐ[E] Breve E)} {w : WeilGroup E}
     (hw : weilDegree E w = .ofAdd 1)
     {c : NonabelianH1.Cocycle (WeilGroup E) (GaloisPoints E H (SeparableClosure (Breve E)))}
-    (hc : ∀ v, weilDegree E v = 1 → c v = 1) (hcw : c w = breveInclusion E H b) :
+    (hc : ∀ v, weilDegree E v = 1 → c v = 1)
+    (hcw : c w = GaloisPoints.mapValue H
+      (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))
+        (GaloisPoints.equiv E H _ b)) :
     kottwitzSetToWeilH1 E H (.mk _ b) = .mk c := by
   have h₀ := (exists_continuousWeilDegree_eq E).choose_spec
   simp only [← continuousWeilDegree_apply] at hw hc
-  have hb (v) (hv : continuousWeilDegree E v = 1) := smul_breveInclusion_of_eq_one E H v hv b
+  have hb (v) (hv : continuousWeilDegree E v = 1) := smul_pointsInclusion_of_eq_one E H v hv b
   rw [kottwitzSetToWeilH1]
   refine (NonabelianH1.ofTwistedConjClasses_mk _ _ _ b).trans (congrArg NonabelianH1.mk ?_)
   -- A cocycle that is trivial on inertia has the same value at all elements of degree `1`.
@@ -147,14 +179,16 @@ theorem _root_.BialgHom.map_kottwitzSetToWeilH1 {H' : Type*} [Semiring H'] [Hopf
         (AlgHom.TwistedConjClasses.mapDomain (frobenius E : Breve E →ₐ[E] Breve E) φ x) := by
   rw [AlgHom.TwistedConjClasses.mapDomain_eq_map, kottwitzSetToWeilH1, kottwitzSetToWeilH1]
   exact NonabelianH1.map_ofTwistedConjClasses _ _ _ _ _ _ (.id _) (fun _ ↦ rfl)
-    (GaloisPoints.map _ φ) _ _ _ (fun b ↦ (φ.map_breveInclusion b).symm) x
+    (GaloisPoints.map _ φ) _ _ _ (fun b ↦ by
+      rw [pointsInclusion_apply, pointsInclusion_apply, GaloisPoints.map_mapValue,
+        GaloisPoints.map_equiv]) x
 
 variable (E H) in
 /-- **`B(G) → H¹(W_E, G(Lˢ))` is injective.** -/
 theorem kottwitzSetToWeilH1_injective : Function.Injective (kottwitzSetToWeilH1 E H) := by
   rw [kottwitzSetToWeilH1]
-  exact NonabelianH1.ofTwistedConjClasses_injective _ _ _ (breveInclusion_injective E H)
-    fun _ h ↦ mem_range_breveInclusion_iff.2 (by simpa using h)
+  exact NonabelianH1.ofTwistedConjClasses_injective _ _ _ (pointsInclusion_injective E H)
+    fun _ ↦ mem_range_pointsInclusion
 
 /-- **The image of `B(G)` in `H¹(W_E, G(Lˢ))`** consists of the classes with trivial restriction to
 inertia, the kernel of the degree. -/
@@ -162,7 +196,7 @@ theorem mem_range_kottwitzSetToWeilH1_iff
     {x : NonabelianH1 (WeilGroup E) (GaloisPoints E H (SeparableClosure (Breve E)))} :
     x ∈ Set.range (kottwitzSetToWeilH1 E H) ↔ NonabelianH1.res (weilDegree E).ker x = 1 := by
   rw [kottwitzSetToWeilH1, NonabelianH1.mem_range_ofTwistedConjClasses_iff _ _ _
-    fun _ h ↦ (mem_range_breveInclusion_iff (E := E) (H := H)).2 (by simpa using h),
+    fun _ ↦ mem_range_pointsInclusion (E := E) (H := H),
     coe_continuousWeilDegree]
 
 /-- If `H¹(Breve E, G)` is trivial, then so is `H¹` of inertia with values in `G(Lˢ)`. -/
@@ -172,14 +206,15 @@ theorem subsingleton_nonabelianH1_ker_weilDegree
       (GaloisPoints E H (SeparableClosure (Breve E)))) := by
   have hφ := GaloisPoints.baseChange_id_bijective E (Breve E) H (SeparableClosure (Breve E))
   refine (NonabelianH1.map_injective_of_surjective
-    (ψ := (absoluteGaloisGroupBreveEquivKer E).toContinuousMonoidHom)
+    (ψ := (absoluteGaloisGroupBreveEquivKerWeilDegree E).toContinuousMonoidHom)
     (φ := GaloisPoints.baseChange (Breve E) H (.id E (SeparableClosure (Breve E))))
-    (fun g x ↦ ?_) (absoluteGaloisGroupBreveEquivKer E).surjective hφ.injective
+    (fun g x ↦ ?_) (absoluteGaloisGroupBreveEquivKerWeilDegree E).surjective hφ.injective
     fun x _ ↦ hφ.surjective x).subsingleton
   rw [Subgroup.smul_def, ContinuousMulEquiv.coe_toContinuousMonoidHom,
-    coe_absoluteGaloisGroupBreveEquivKer, weilGroup_smul_galoisPoints_def]
+    coe_absoluteGaloisGroupBreveEquivKerWeilDegree, weilGroup_smul_galoisPoints_def]
   refine GaloisPoints.baseChange_smul (Breve E)
-    (σ := weilAction E (inertiaToWeil E (absoluteGaloisGroupBreveEquiv E g))) (fun y ↦ ?_) x
+    (σ := weilAction E (inertiaToWeil E (absoluteGaloisGroupBreveEquivInertiaSubgroup E g)))
+    (fun y ↦ ?_) x
   simp
 
 variable (E H) in
@@ -191,8 +226,8 @@ theorem kottwitzSetToWeilH1_bijective [Subsingleton (GaloisH1 (Breve E) (Breve E
     rw [coe_continuousWeilDegree]
     exact subsingleton_nonabelianH1_ker_weilDegree
   rw [kottwitzSetToWeilH1]
-  exact NonabelianH1.ofTwistedConjClasses_bijective _ _ _ (breveInclusion_injective E H)
-    fun _ h ↦ mem_range_breveInclusion_iff.2 (by simpa using h)
+  exact NonabelianH1.ofTwistedConjClasses_bijective _ _ _ (pointsInclusion_injective E H)
+    fun _ ↦ mem_range_pointsInclusion
 
 /-! ### Commutative groups -/
 
@@ -229,8 +264,8 @@ group homomorphism. -/
 noncomputable def kottwitzSetToWeilH1Hom : KottwitzSet E H →*
     NonabelianH1 (WeilGroup E) (GaloisPoints E H (SeparableClosure (Breve E))) :=
   pointsHom (exists_continuousWeilDegree_eq E).choose_spec
-    (breveInclusion_frobenius E H (exists_continuousWeilDegree_eq E).choose_spec)
-    (smul_breveInclusion_of_eq_one E H)
+    (pointsInclusion_frobenius E H (exists_continuousWeilDegree_eq E).choose_spec)
+    (smul_pointsInclusion_of_eq_one E H)
 
 /-- The homomorphism has the same values as `kottwitzSetToWeilH1`. -/
 @[simp]

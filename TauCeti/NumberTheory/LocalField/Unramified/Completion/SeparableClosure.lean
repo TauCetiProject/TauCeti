@@ -33,13 +33,13 @@ with the inertia group of `E`. Two facts are used.
 
 * `TauCeti.MaxUnramifiedCompletion.separableClosureMap`: an embedding `Eˢ → Lˢ` over
   `E^{ur}`.
-* `TauCeti.MaxUnramifiedCompletion.absoluteGaloisGroupBreveEquiv`: the isomorphism from the
-  absolute Galois group of `L` to the inertia group of `E`.
+* `TauCeti.MaxUnramifiedCompletion.absoluteGaloisGroupBreveEquivInertiaSubgroup`: the
+  isomorphism from the absolute Galois group of `L` to the inertia group of `E`.
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.adjoin_range_separableClosureMap`: `L` and `Eˢ` generate
-  `Lˢ`.
+* `TauCeti.MaxUnramifiedCompletion.adjoin_range_separableClosureMap_eq_top`: `L` and `Eˢ`
+  generate `Lˢ`.
 * `TauCeti.MaxUnramifiedCompletion.separableClosureMap_mem_range_algebraMap_iff`: an element
   of `Eˢ` lies in `L` exactly when it lies in `E^{ur}`.
 
@@ -109,7 +109,7 @@ theorem separableClosureMap_mem_range_algebraMap_iff {x : SeparableClosure E} :
 
 variable (E) in
 /-- **`Breve E` and `Eˢ` generate the separable closure of `Breve E`.** -/
-theorem adjoin_range_separableClosureMap :
+theorem adjoin_range_separableClosureMap_eq_top :
     adjoin (Breve E) (Set.range (separableClosureMap E)) = ⊤ := by
   let : Algebra (Unramified E) (SeparableClosure (Breve E)) :=
     ((algebraMap (Breve E) (SeparableClosure (Breve E))).comp
@@ -144,21 +144,22 @@ theorem absoluteGaloisGroupRestrictEquiv_mem_range_iff {σ : Field.absoluteGaloi
 variable (E) in
 /-- **The absolute Galois group of `Breve E` is the inertia group of `E`**, through restriction
 along the embedding `separableClosureMap E`. -/
-def absoluteGaloisGroupBreveEquiv : AbsoluteGaloisGroup (Breve E) ≃ₜ* inertiaSubgroup E :=
+def absoluteGaloisGroupBreveEquivInertiaSubgroup :
+    AbsoluteGaloisGroup (Breve E) ≃ₜ* inertiaSubgroup E :=
   let f := absoluteGaloisGroupMap (separableClosureMap E)
   (f.equivRangeOfIsEmbedding (f.continuous.isClosedEmbedding <|
     (separableClosureMap E).absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
-      (adjoin_range_separableClosureMap E)).isEmbedding).trans <|
+      (adjoin_range_separableClosureMap_eq_top E)).isEmbedding).trans <|
     (absoluteGaloisGroupRestrictEquiv E).symm.ofSubgroups _ _ <| by
       ext σ
       exact Subgroup.mem_map_equiv.trans absoluteGaloisGroupRestrictEquiv_mem_range_iff
 
 /-- The inertia element that corresponds to `g` acts on `Eˢ` as the restriction of `g`. -/
 @[simp]
-theorem absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupBreveEquiv
+theorem absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupBreveEquivInertiaSubgroup
     (g : AbsoluteGaloisGroup (Breve E)) :
-    absoluteGaloisGroupRestrictEquiv E (absoluteGaloisGroupBreveEquiv E g) =
+    absoluteGaloisGroupRestrictEquiv E (absoluteGaloisGroupBreveEquivInertiaSubgroup E g) =
       absoluteGaloisGroupMap (separableClosureMap E) g := by
-  simp [absoluteGaloisGroupBreveEquiv]
+  simp [absoluteGaloisGroupBreveEquivInertiaSubgroup]
 
 end TauCeti.MaxUnramifiedCompletion

@@ -34,8 +34,8 @@ inertia are those of `L`, and that each element of `Lˢ` has an open stabilizer 
 ## Main definitions
 
 * `TauCeti.MaxUnramifiedCompletion.weilAction`: the action of `W_E` on `Lˢ`.
-* `TauCeti.MaxUnramifiedCompletion.absoluteGaloisGroupBreveEquivKer`: the isomorphism from the
-  absolute Galois group of `L` to the kernel of the degree in `W_E`.
+* `TauCeti.MaxUnramifiedCompletion.absoluteGaloisGroupBreveEquivKerWeilDegree`: the
+  isomorphism from the absolute Galois group of `L` to the kernel of the degree in `W_E`.
 
 ## Main results
 
@@ -92,7 +92,7 @@ action on `Breve E` by powers of Frobenius (`weilAction_algebraMap`) and the Gal
 (`weilAction_separableClosureMap`), and `eq_weilAction` shows that these two properties
 determine it. -/
 def weilAction : WeilGroup E →* (SeparableClosure (Breve E) ≃ₐ[E] SeparableClosure (Breve E)) :=
-  (separableClosureMap E).separableClosureAction (adjoin_range_separableClosureMap E)
+  (separableClosureMap E).separableClosureAction (adjoin_range_separableClosureMap_eq_top E)
     (GaloisRep.weilUnramifiedHom E (frobenius E))
     ((absoluteGaloisGroupRestrictEquiv E).toMulEquiv.toMonoidHom.comp (weilToAbsolute E))
     fun w x y hxy ↦ by simp [separableClosureMap_weilToAbsolute_eq w x y hxy]
@@ -127,11 +127,11 @@ theorem eq_weilAction {w : WeilGroup E}
 variable (E) in
 /-- **The absolute Galois group of `Breve E` is the kernel of the degree** in the Weil group of `E`,
 through its identification with the inertia group of `E`. -/
-def absoluteGaloisGroupBreveEquivKer :
+def absoluteGaloisGroupBreveEquivKerWeilDegree :
     AbsoluteGaloisGroup (Breve E) ≃ₜ* (weilDegree E).ker :=
   let f : inertiaSubgroup E →ₜ* WeilGroup E :=
     ⟨inertiaToWeil E, (isOpenEmbedding_inertiaToWeil E).continuous⟩
-  (absoluteGaloisGroupBreveEquiv E).trans <|
+  (absoluteGaloisGroupBreveEquivInertiaSubgroup E).trans <|
     (f.equivRangeOfIsEmbedding (isOpenEmbedding_inertiaToWeil E).isEmbedding).trans <|
       (ContinuousMulEquiv.refl _).ofSubgroups _ _ <| by
         rw [ker_weilDegree, ← range_inertiaToWeil]
@@ -140,19 +140,20 @@ def absoluteGaloisGroupBreveEquivKer :
 
 /-- The element of the Weil group that corresponds to `g` is the image of an inertia element. -/
 @[simp]
-theorem coe_absoluteGaloisGroupBreveEquivKer (g : AbsoluteGaloisGroup (Breve E)) :
-    (absoluteGaloisGroupBreveEquivKer E g : WeilGroup E) =
-      inertiaToWeil E (absoluteGaloisGroupBreveEquiv E g) := by
-  simp [absoluteGaloisGroupBreveEquivKer, ContinuousMulEquiv.coe_ofSubgroups_apply]
+theorem coe_absoluteGaloisGroupBreveEquivKerWeilDegree (g : AbsoluteGaloisGroup (Breve E)) :
+    (absoluteGaloisGroupBreveEquivKerWeilDegree E g : WeilGroup E) =
+      inertiaToWeil E (absoluteGaloisGroupBreveEquivInertiaSubgroup E g) := by
+  simp [absoluteGaloisGroupBreveEquivKerWeilDegree, ContinuousMulEquiv.coe_ofSubgroups_apply]
 
 /-- **Inertia acts as the absolute Galois group of `Breve E`.** -/
 @[simp]
 theorem weilAction_inertiaToWeil (g : AbsoluteGaloisGroup (Breve E)) :
-    weilAction E (inertiaToWeil E (absoluteGaloisGroupBreveEquiv E g)) = g.restrictScalars E := by
+    weilAction E (inertiaToWeil E (absoluteGaloisGroupBreveEquivInertiaSubgroup E g)) =
+      g.restrictScalars E := by
   refine (eq_weilAction (fun y ↦ ?_) fun x ↦ ?_).symm
   · simp
   · rw [weilToAbsolute_inertiaToWeil,
-      absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupBreveEquiv,
+      absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupBreveEquivInertiaSubgroup,
       absoluteGaloisGroupMap_commutes, AlgEquiv.restrictScalars_apply]
 
 /-- The Weil group acts faithfully, already on `Eˢ`. -/
@@ -169,17 +170,18 @@ theorem forall_weilDegree_eq_one_weilAction_eq_self_iff {x : SeparableClosure (B
       x ∈ Set.range (algebraMap (Breve E) (SeparableClosure (Breve E))) := by
   refine ⟨fun h ↦ ?_, fun ⟨y, hy⟩ w hw ↦ by simp [← hy, hw]⟩
   refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := Breve E) _).2 fun g ↦ ?_
-  simpa using h _ (absoluteGaloisGroupBreveEquivKer E g).property
+  simpa using h _ (absoluteGaloisGroupBreveEquivKerWeilDegree E g).property
 
 /-- **The action is smooth**: each element has an open stabilizer in the Weil group. -/
 theorem _root_.SeparableClosure.isOpen_setOf_weilAction_eq_self (x : SeparableClosure (Breve E)) :
     IsOpen {w | weilAction E w x = x} := by
   let S : Subgroup (WeilGroup E) := (MulAction.stabilizer _ x).comap (weilAction E)
   let T : Subgroup (AbsoluteGaloisGroup (Breve E)) := MulAction.stabilizer _ x
-  let f := (weilDegree E).ker.subtype.comp (absoluteGaloisGroupBreveEquivKer E).toMonoidHom
+  let f := (weilDegree E).ker.subtype.comp
+    (absoluteGaloisGroupBreveEquivKerWeilDegree E).toMonoidHom
   -- The stabilizer in the open subgroup `Gal(Lˢ/L)` is open, and it is contained in `S`.
   have hf : IsOpenMap f := (ker_weilDegree E ▸ isOpen_inertia_weil E).isOpenMap_subtypeVal.comp
-    (absoluteGaloisGroupBreveEquivKer E).toHomeomorph.isOpenMap
+    (absoluteGaloisGroupBreveEquivKerWeilDegree E).toHomeomorph.isOpenMap
   have hT : IsOpen (T.map f : Set (WeilGroup E)) := by
     rw [Subgroup.coe_map]
     exact hf _ (stabilizer_isOpen_of_isIntegral x)
