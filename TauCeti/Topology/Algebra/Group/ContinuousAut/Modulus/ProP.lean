@@ -42,25 +42,27 @@ theorem TauCeti.ContinuousAut.exists_modulus_apply_eq_zpow_of_isProP {N : Type*}
     [TopologicalSpace N] [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N] (φ : ContinuousAut N)
     {U : Subgroup N} (ho : IsOpen (U : Set N)) (hc : IsCompact (U : Set N)) (hU : IsProP p U) :
     ∃ k : ℤ, modulus N φ = (p : ℚ≥0) ^ k := by
-  obtain ⟨m, hm⟩ := (hU.of_equiv (φ.subgroupMap U)).exists_relIndex_eq_pow
-    (hc.image φ.continuous) ho
-  obtain ⟨n, hn⟩ := hU.exists_relIndex_eq_pow (H := U.map φ.toMonoidHom) hc
-    (φ.toHomeomorph.isOpenMap _ ho)
+  -- For compact open subgroups `H` and `K`, with `K` pro-`p`, the index `[K : H ∩ K]` is a power of
+  -- `p`. By definition it is the index of `H.subgroupOf K`.
+  have key {H K : Subgroup N} (hK : IsProP p K) (hKc : IsCompact (K : Set N))
+      (hH : IsOpen (H : Set N)) : ∃ n : ℕ, H.relIndex K = p ^ n :=
+    have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
+    let V : OpenSubgroup K := ⟨H.subgroupOf K, hH.preimage continuous_subtypeVal⟩
+    have := V.finiteIndex_toSubgroup
+    hK.exists_index_eq_pow V
+  obtain ⟨m, hm⟩ := key (hU.of_equiv (φ.subgroupMap U)) (hc.image φ.continuous) ho
+  obtain ⟨n, hn⟩ := key (H := U.map φ.toMonoidHom) hU hc (φ.toHomeomorph.isOpenMap _ ho)
   refine ⟨m - n, (modulus_apply_eq_indexRatio φ ho hc).trans ?_⟩
   rw [Subgroup.indexRatio_def, zpow_sub₀ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero),
     zpow_natCast, zpow_natCast, ← Nat.cast_pow, ← Nat.cast_pow]
   exact congrArg₂ (fun a b : ℕ ↦ (a : ℚ≥0) / b) hm hn
 
-/-- If a locally profinite subgroup `N` of `G` has a compact open pro-`p` subgroup `U`, then the
+/-- If a locally profinite subgroup `N` of `G` has a compact open pro-`p` subgroup, then the
 conjugation modulus `mod_N` takes values in the integral powers of `p`. -/
 theorem Subgroup.exists_conjModulus_apply_eq_zpow_of_isProP {G : Type*} [Group G]
     [TopologicalSpace G] [SeparatelyContinuousMul G] {N : Subgroup G} [NonarchimedeanGroup N]
-    [WeaklyLocallyCompactSpace N] (m : normalizer (N : Set G)) {U : Subgroup G} (hUN : U ≤ N)
-    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G)) (hU : IsProP p U) :
+    [WeaklyLocallyCompactSpace N] (m : normalizer (N : Set G)) {U : Subgroup N}
+    (ho : IsOpen (U : Set N)) (hc : IsCompact (U : Set N)) (hU : IsProP p U) :
     ∃ k : ℤ, N.conjModulus m = (p : ℚ≥0) ^ k := by
-  have hc' : IsCompact (U.subgroupOf N : Set N) := by
-    rwa [IsInducing.subtypeVal.isCompact_iff, ← coe_subtype, ← coe_map,
-      map_subgroupOf_eq_of_le hUN]
   rw [conjModulus_apply]
-  exact ContinuousAut.exists_modulus_apply_eq_zpow_of_isProP _ ho hc'
-    ((isProP_subgroupOf_iff hUN).mpr hU)
+  exact ContinuousAut.exists_modulus_apply_eq_zpow_of_isProP _ ho hc hU

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
-public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
@@ -50,8 +49,6 @@ parabolic subgroups of `M` are parabolic subgroups of `G`, by
 public section
 
 open CategoryTheory
-open TauCeti.PointTopology (quotientPointsMap)
-open scoped TauCeti.PointTopology
 
 namespace TauCeti.HopfIdeal
 
@@ -98,23 +95,20 @@ theorem smooth_kernel (hp : I.IsLeviQuotient p) :
 
 /-- The kernel of the map `P(F) → M(F)` given by a Levi quotient consists of the rational points of
 the unipotent radical of `P`. -/
-theorem ker_quotientPointsMap [TopologicalSpace F] (hp : I.IsLeviQuotient p) :
-    (quotientPointsMap F p : CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of F F) →*
-      WithConv (M →ₐ[F] F)).ker = I.unipotentRadicalPoints.subgroupOf _ := by
-  rw [PointTopology.ker_quotientPointsMap, hp.kernelHopfIdeal_eq, ← unipotentRadical_def]
+theorem ker_quotientPointsMap (hp : I.IsLeviQuotient p) :
+    (CommHopfAlgCat.quotientPointsMap F p).ker = I.unipotentRadicalPoints.subgroupOf _ := by
+  rw [CommHopfAlgCat.ker_quotientPointsMap, hp.kernelHopfIdeal_eq, ← unipotentRadical_def]
 
 /-- **Levi quotients are surjective on rational points** in characteristic zero: if `P → M` is a
 Levi quotient, then `P(F) → M(F)` is surjective. -/
-theorem quotientPointsMap_surjective [CharZero F] [TopologicalSpace F] (hp : I.IsLeviQuotient p) :
-    Function.Surjective (quotientPointsMap F p) := by
+theorem quotientPointsMap_surjective [CharZero F] (hp : I.IsLeviQuotient p) :
+    Function.Surjective (CommHopfAlgCat.quotientPointsMap F p) := by
   have : Algebra.FiniteType F (CommHopfAlgCat.quotient G.obj I) :=
     (FiniteTypeCommHopfAlgCat.quotient G I).property
-  intro y
-  obtain ⟨x, rfl⟩ := p.mapDomain_surjective_of_unipotent_kernel hp.injective
-    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
-      hp.smoothUnipotent_kernel).2 y
-  exact ⟨PointTopology.quotientPointsSubgroupContinuousMulEquiv F G.obj I x,
-    PointTopology.quotientPointsMap_quotientPointsSubgroupContinuousMulEquiv p x⟩
+  exact (CommHopfAlgCat.quotientPointsMap_surjective_iff p).mpr
+    (p.mapDomain_surjective_of_unipotent_kernel hp.injective
+      ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
+        hp.smoothUnipotent_kernel).2)
 
 end IsLeviQuotient
 

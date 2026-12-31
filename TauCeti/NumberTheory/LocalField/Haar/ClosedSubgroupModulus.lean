@@ -15,14 +15,13 @@ public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.ProP
-import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 
 /-!
 # The modulus of conjugation on the rational points of a closed subgroup
 
-Let `G` be an affine group of finite type over a nonarchimedean local field `F` of residue
-characteristic `p`, and let `N` be a closed subgroup, for instance the unipotent radical of a
-parabolic subgroup `P`. The group `N(F)` has a compact open pro-`p` subgroup. Hence the modulus of
+Let `G` be an affine group over a nonarchimedean local field `F` of residue characteristic `p`, and
+let `N` be a closed subgroup of finite type, for instance the unipotent radical of a parabolic
+subgroup `P`. The group `N(F)` has a compact open pro-`p` subgroup. Hence the modulus of
 conjugation on `N(F)` by an element of `G(F)` that normalizes `N(F)` is an integral power of `p`.
 In particular the modulus character of `P(F)` takes values in the powers of `p`. No hypothesis on
 the characteristic of `F` or on the smoothness of `N` is needed.
@@ -53,24 +52,23 @@ variable {F : Type u} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] (p : ℕ) [CharP 𝓀[F] p]
 
 /-- **The modulus of conjugation is a power of the residue characteristic.** Let `N` be a closed
-subgroup of an affine group `G` of finite type over a nonarchimedean local field `F` of residue
+subgroup of finite type of an affine group `G` over a nonarchimedean local field `F` of residue
 characteristic `p`. For every element of `G(F)` that normalizes `N(F)`, the modulus of conjugation
 on `N(F)` is an integral power of `p`. -/
 theorem exists_conjModulus_quotientPointsSubgroup_apply_eq_zpow
-    {H : _root_.CommHopfAlgCat.{v} F} [Algebra.FiniteType F H] (I : HopfIdeal F H)
+    {H : _root_.CommHopfAlgCat.{v} F} (I : HopfIdeal F H)
+    [Algebra.FiniteType F (CommHopfAlgCat.quotient H I)]
     (m : Subgroup.normalizer (CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of F F) :
       Set (WithConv (H →ₐ[F] F)))) :
     ∃ k : ℤ, (CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of F F)).conjModulus m =
       (p : ℚ≥0) ^ k := by
-  obtain ⟨J, hJc, hJ⟩ := HopfAlgebra.exists_openSubgroup_isCompact_isProP_of_field (E := F) H p
+  obtain ⟨J, hJc, hJ⟩ := HopfAlgebra.exists_openSubgroup_isCompact_isProP_of_field (E := F)
+    (CommHopfAlgCat.quotient H I) p
   have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[F] p⟩
-  have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.mp hJc
-  refine Subgroup.exists_conjModulus_apply_eq_zpow_of_isProP m
-    (U := J.toSubgroup ⊓ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of F F))
-    inf_le_right ?_ (hJc.inter_right (PointTopology.isClosed_quotientPointsSubgroup F H I)) ?_
-  · rw [Subgroup.inf_subgroupOf_right]
-    exact J.isOpen.preimage continuous_subtypeVal
-  · exact (Subgroup.isProP_subgroupOf_iff inf_le_left).mp (IsProP.subgroup (G := J.toSubgroup) hJ _)
+  let e := PointTopology.quotientPointsSubgroupContinuousMulEquiv F H I
+  exact Subgroup.exists_conjModulus_apply_eq_zpow_of_isProP m
+    (e.toHomeomorph.isOpenMap _ J.isOpen) (hJc.image e.continuous)
+    (hJ.of_equiv (e.subgroupMap J.toSubgroup))
 
 /-- **The modulus character of a closed subgroup takes values in the powers of the residue
 characteristic.** Let `P` be a closed subgroup of an affine group of finite type over a

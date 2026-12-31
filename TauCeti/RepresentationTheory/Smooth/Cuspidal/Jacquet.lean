@@ -14,7 +14,6 @@ public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical.Topology
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.CompactExhaustion
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
@@ -48,13 +47,14 @@ in every proper Jacquet module of `σ`, and for an irreducible `σ` one such non
 (`Representation.IsCuspidal.of_forall_mem_coinvariantsKer`). So `σ` is cuspidal in every
 characteristic.
 
-Levi quotients always exist (`TauCeti.HopfIdeal.exists_isLeviQuotient`). Suppose that `X` is
-irreducible, that `G(F) ⧸ P(F)` is compact and that `P(F) → M(F)` is surjective. Then `P(F) → M(F)`
-is a quotient map (`TauCeti.PointTopology.isQuotientMap_quotientPointsMap`), and `X` embeds into the
+Levi quotients always exist (`TauCeti.HopfIdeal.exists_isLeviQuotient`), and `G(F) ⧸ P(F)` is
+compact (`TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient_of_isNonarchimedeanLocalField`).
+Suppose that `X` is irreducible and that `P(F) → M(F)` is surjective. Then `P(F) → M(F)` is a
+quotient map (`TauCeti.PointTopology.isQuotientMap_quotientPointsMap`), and `X` embeds into the
 parabolic induction of some irreducible `σ`
 (`TauCeti.SmoothRep.exists_injective_hom_twistedParabolicInd`). The surjectivity holds in
 characteristic zero (`TauCeti.HopfIdeal.IsLeviQuotient.quotientPointsMap_surjective`), and for the
-projection onto a Levi factor (`TauCeti.PointTopology.quotientPointsMap_surjective_of_comp_eq_id`).
+projection onto a Levi factor (`TauCeti.CommHopfAlgCat.quotientPointsMap_surjective_of_comp_eq_id`).
 
 The coefficients are an arbitrary commutative ring. Induction may be twisted by any smooth character
 of `P(F)` that is trivial on the unipotent radicals of the parabolic subgroups of `G` strictly
@@ -87,7 +87,6 @@ modulus character is trivial on compact subgroups, so this covers normalized par
 public section
 
 open CategoryTheory Function Representation TauCeti
-open TauCeti.PointTopology (quotientPointsMap)
 open scoped ValuativeRel TauCeti.PointTopology
 
 namespace Representation
@@ -126,7 +125,7 @@ and let `P → M` be a quotient homomorphism with smooth kernel, for instance a 
 `π : V → W` be a linear map that is compatible with the actions of the rational points of the
 unipotent radicals of the parabolic subgroups of `G` strictly contained in `P`. Then the image of
 `π` maps to zero in the Jacquet module of `W` for every proper parabolic subgroup of `M`. -/
-theorem apply_mem_coinvariantsKer_of_maximal [TopologicalSpace F]
+theorem apply_mem_coinvariantsKer_of_maximal
     (hI : Maximal (fun K : HopfIdeal F G ↦ K.IsParabolic F G.obj ∧
       Nontrivial (Coinvariants (ρ.comp K.unipotentRadicalPoints.subtype))) I)
     {p : M.obj ⟶ CommHopfAlgCat.quotient G.obj I} (hp : Injective p.hom)
@@ -135,7 +134,8 @@ theorem apply_mem_coinvariantsKer_of_maximal [TopologicalSpace F]
     (π : V →ₗ[A] W)
     (h : ∀ K : HopfIdeal F G, K.IsParabolic F G.obj → I < K →
       ∀ g : CommHopfAlgCat.quotientPointsSubgroup G.obj I (.of F F),
-        g.val ∈ K.unipotentRadicalPoints → ∀ x, π (ρ g.val x) = σ (quotientPointsMap F p g) (π x))
+        g.val ∈ K.unipotentRadicalPoints → ∀ x,
+          π (ρ g.val x) = σ (CommHopfAlgCat.quotientPointsMap F p g) (π x))
     {J : HopfIdeal F M} (hJ : J.IsParabolic F M.obj) (hJ' : J ≠ ⊥) (x : V) :
     π x ∈ Coinvariants.ker (σ.comp J.unipotentRadicalPoints.subtype) := by
   -- The inverse image `V(K)` of `V(J)` in `P` is a strictly smaller parabolic subgroup, so
@@ -175,7 +175,8 @@ theorem IsQuasiCuspidal.of_maximal [TopologicalSpace F] [IsSmooth σ]
     (π : V →ₗ[A] W) (hπ : Surjective π)
     (h : ∀ K : HopfIdeal F G, K.IsParabolic F G.obj → I < K →
       ∀ g : CommHopfAlgCat.quotientPointsSubgroup G.obj I (.of F F),
-        g.val ∈ K.unipotentRadicalPoints → ∀ x, π (ρ g.val x) = σ (quotientPointsMap F p g) (π x)) :
+        g.val ∈ K.unipotentRadicalPoints → ∀ x,
+          π (ρ g.val x) = σ (CommHopfAlgCat.quotientPointsMap F p g) (π x)) :
     IsQuasiCuspidal σ :=
   isQuasiCuspidal_iff_coinvariantsKer_eq_top.mpr ⟨inferInstance, fun _ hJ hJ' ↦
     Submodule.eq_top_iff'.mpr <| hπ.forall.mpr <|
@@ -213,11 +214,11 @@ theorem isCuspidal_of_hom_twistedParabolicInd_ne_zero
       ∀ g : CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of F F),
         g.val ∈ K.unipotentRadicalPoints → δ g = 1)
     {σ : SmoothRep.{max u w} A (WithConv (M →ₐ[F] F))} [IsSimpleOrder (Subrepresentation σ.obj.ρ)]
-    {f : X ⟶ (twistedParabolicInd.{a, u, u, w} A _ (quotientPointsMap F p) hδ).obj σ}
+    {f : X ⟶ (twistedParabolicInd.{a, u, u, w} A _ (PointTopology.quotientPointsMap F p) hδ).obj σ}
     (hf : f ≠ 0) : IsCuspidal σ.obj.ρ := by
   -- Frobenius reciprocity: `π x = f x 1` is linear, compatible with the smaller unipotent radicals
   -- and nonzero.
-  let Y := (twist δ hδ).obj ((resFunctor A (quotientPointsMap F p)).obj σ)
+  let Y := (twist δ hδ).obj ((resFunctor A (PointTopology.quotientPointsMap F p)).obj σ)
   let π := ((resIndHomEquiv X Y).symm f).hom
   obtain ⟨x, hx⟩ : ∃ x, π x ≠ 0 := by
     by_contra! h
@@ -228,8 +229,8 @@ theorem isCuspidal_of_hom_twistedParabolicInd_ne_zero
   refine .of_forall_mem_coinvariantsKer hx fun J hJ hJ' ↦
     apply_mem_coinvariantsKer_of_maximal hI hp hN π.toLinearMap (fun K hK hIK g hg x ↦ ?_) hJ hJ' x
   refine (π.isIntertwining _ _ g x).trans ((twist_obj_obj_ρ_apply δ hδ _ g _).trans ?_)
-  rw [hδ' K hK hIK g hg, one_smul]
-  exact congr($(resFunctor_obj_obj_ρ_apply (quotientPointsMap F p) σ g) (π x))
+  rw [hδ' K hK hIK g hg, one_smul, ← PointTopology.coe_quotientPointsMap]
+  exact congr($(resFunctor_obj_obj_ρ_apply (PointTopology.quotientPointsMap F p) σ g) (π x))
 
 /-- **Maps into normalized parabolically induced representations have cuspidal inducing data.** Let
 `F` be a nonarchimedean local field of residue characteristic `ℓ`, let `X` be a smooth
@@ -242,7 +243,7 @@ irreducible, the map is an embedding. -/
 theorem isCuspidal_of_hom_normalizedParabolicInd_ne_zero [ValuativeRel F]
     [IsNonarchimedeanLocalField F] (ℓ : ℕ) [CharP 𝓀[F] ℓ] (r : Aˣ)
     {σ : SmoothRep.{max u w} A (WithConv (M →ₐ[F] F))} [IsSimpleOrder (Subrepresentation σ.obj.ρ)]
-    {f : X ⟶ (normalizedParabolicInd.{a, u, u, w} A (quotientPointsMap F p)
+    {f : X ⟶ (normalizedParabolicInd.{a, u, u, w} A (PointTopology.quotientPointsMap F p)
       I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
       (CharP.char_is_prime 𝓀[F] ℓ).one_lt
       (I.exists_conjModulus_unipotentRadicalPoints_apply_eq_zpow ℓ) r).obj σ}

@@ -47,8 +47,8 @@ inherit the profinite typeclass stack.
   topological closure of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
 * `IsProP.tendsto_pow_pow_of_mem`: if `g` belongs to a compact, totally disconnected
   pro-`p` subgroup, the powers `g ^ (p ^ n)` converge to the identity.
-* `IsProP.exists_relIndex_eq_pow`: the index of an open subgroup in a compact pro-`p` subgroup is a
-  power of `p`.
+* `IsProP.exists_index_eq_pow`: in a pro-`p` group the index of an open subgroup of finite index is
+  a power of `p`.
 
 ## References
 
@@ -144,21 +144,17 @@ theorem topologicalAbelianization (hG : IsProP p G) (N : Subgroup G) :
 
 end IsProP
 
-/-- If `H` is an open subgroup and `K` a compact pro-`p` subgroup of a group with separately
-continuous multiplication, for instance a topological group, then the index `[K : H ∩ K]` is a power
-of `p`. -/
-theorem IsProP.exists_relIndex_eq_pow {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [Fact p.Prime] {H K : Subgroup G} (hK : IsProP p K)
-    (hKc : IsCompact (K : Set G)) (hH : IsOpen (H : Set G)) : ∃ n : ℕ, H.relIndex K = p ^ n := by
-  have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
-  let U : OpenSubgroup K := ⟨H.subgroupOf K, hH.preimage continuous_subtypeVal⟩
-  have := U.finiteIndex_toSubgroup
+/-- In a pro-`p` group with separately continuous multiplication, for instance a topological group,
+the index of an open subgroup of finite index is a power of `p`. If the group is compact, every open
+subgroup has finite index (`OpenSubgroup.finiteIndex_toSubgroup`). -/
+theorem IsProP.exists_index_eq_pow {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [Fact p.Prime] (hG : IsProP p G) (U : OpenSubgroup G)
+    [U.toSubgroup.FiniteIndex] : ∃ n : ℕ, U.toSubgroup.index = p ^ n := by
   obtain ⟨V, hVU, _⟩ := U.exists_openNormalSubgroup_le
-  -- The index of `U` is that of its image in the finite `p`-group `K ⧸ V`.
-  obtain ⟨n, hn⟩ := (isProP_iff.mp hK V).index (U.toSubgroup.map (QuotientGroup.mk' V.toSubgroup))
+  -- The index of `U` is that of its image in the finite `p`-group `G ⧸ V`.
+  obtain ⟨n, hn⟩ := (isProP_iff.mp hG V).index (U.toSubgroup.map (QuotientGroup.mk' V.toSubgroup))
   rw [Subgroup.index_map_eq _ (QuotientGroup.mk'_surjective _)
     (by rwa [QuotientGroup.ker_mk'])] at hn
-  -- `H.relIndex K` is by definition the index of `H.subgroupOf K`.
   exact ⟨n, hn⟩
 
 end TauCeti

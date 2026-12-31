@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Map
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -30,9 +30,9 @@ zero sets of the continuous evaluations at the elements of `I`.
 * `TauCeti.PointTopology.quotientPointsSubgroupContinuousMulEquiv` is a multiplicative
   homeomorphism from the points of the quotient onto the subgroup vanishing on the ideal.
 * `TauCeti.PointTopology.quotientPointsMap` is the continuous homomorphism on points induced by a
-  homomorphism from the closed subgroup to another affine group;
-  `TauCeti.PointTopology.quotientPointsMap_mem_quotientPointsSubgroup_iff` computes inverse images
-  of closed subgroups, `TauCeti.PointTopology.ker_quotientPointsMap` computes its kernel, and
+  homomorphism from the closed subgroup to another affine group. Its kernel, inverse images and
+  surjectivity do not depend on the topology, see
+  `TauCeti/Algebra/AlgebraicGroup/HopfIdeal/Points/Map.lean`.
   `TauCeti.PointTopology.isQuotientMap_quotientPointsMap` says that it is a quotient map if it is
   surjective, for a `σ`-compact locally compact Hausdorff topological ring `A` and groups whose base
   changes to `A` are of finite type.
@@ -136,83 +136,23 @@ variable {H K : _root_.CommHopfAlgCat.{u} R} {I : HopfIdeal R H}
 
 /-- Let `I` cut out a closed subgroup `P` of an affine group `G`, and let `p` be the coordinate map
 of a homomorphism `P → M`. This is the continuous homomorphism `P(A) → M(A)` that it induces, with
-`P(A)` realised as a subgroup of `G(A)`. For a parabolic subgroup `P`, the main case is the
-projection onto its Levi quotient. -/
+`P(A)` realised as a subgroup of `G(A)`. The underlying homomorphism of groups is
+`TauCeti.CommHopfAlgCat.quotientPointsMap`. -/
 noncomputable def quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
-    quotientPointsSubgroup H I (CommAlgCat.of R A) →ₜ* WithConv (K →ₐ[R] A) :=
-  ContinuousMonoidHom.comp ⟨BialgHom.mapDomain p.hom, BialgHom.continuous_mapDomain p.hom⟩
-    (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toContinuousMonoidHom
+    quotientPointsSubgroup H I (CommAlgCat.of R A) →ₜ* WithConv (K →ₐ[R] A) where
+  toMonoidHom := CommHopfAlgCat.quotientPointsMap A p
+  continuous_toFun := ((BialgHom.continuous_mapDomain p.hom).comp
+    (map_continuous (quotientPointsSubgroupContinuousMulEquiv A H I).symm)).congr fun g ↦ by
+      rw [Function.comp_apply, quotientPointsSubgroupContinuousMulEquiv_symm_apply]
+      exact (quotientPointsMap_apply p g).symm
 
 variable {A}
 
-/-- The map on points is composition with `p`, after a point of `P(A)` in `G(A)` is regarded as a
-point of the coordinate algebra of `P`. -/
-theorem quotientPointsMap_apply (p : K ⟶ CommHopfAlgCat.quotient H I)
-    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) :
-    quotientPointsMap A p g =
-      BialgHom.mapDomain p.hom ((quotientPointsSubgroupContinuousMulEquiv A H I).symm g) := by
-  rfl
-
--- Index by the map itself, as for the evaluation rules of the equivalence above.
-/-- To evaluate the image of a point `g` at a function `a` on `M`, evaluate `g`, as a point of the
-coordinate algebra of `P`, at the pullback of `a`. -/
+/-- Forgetting the topology recovers the homomorphism of groups. -/
 @[simp]
-theorem quotientPointsMap_apply_apply (p : K ⟶ CommHopfAlgCat.quotient H I)
-    (g : quotientPointsSubgroup H I (CommAlgCat.of R A)) (a : K) :
-    (DFunLike.coe (F := no_index _) (α := no_index _) (quotientPointsMap A p) g).ofConv a =
-      ((quotientPointsSubgroupContinuousMulEquiv A H I).symm g).ofConv (p.hom a) := by
-  rw [quotientPointsMap_apply, BialgHom.mapDomain_apply]
-  -- Both sides evaluate the composite of `p` and the point at `a`.
-  exact AlgHom.comp_apply _ _ a
-
-/-- The map `P(A) → M(A)` takes the point of `P` with coordinates `x` to the composite of `p` and
-`x`. -/
-@[simp]
-theorem quotientPointsMap_quotientPointsSubgroupContinuousMulEquiv
-    (p : K ⟶ CommHopfAlgCat.quotient H I) (x : WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A)) :
-    quotientPointsMap A p (quotientPointsSubgroupContinuousMulEquiv A H I x) =
-      BialgHom.mapDomain p.hom x := by
-  rw [quotientPointsMap_apply, ContinuousMulEquiv.symm_apply_apply]
-
-/-- **Inverse images of closed subgroups.** Let `J` cut out a closed subgroup `Q` of `M`. The map
-`P(A) → M(A)` takes a point `g` into `Q(A)` exactly when `g` is a point of the inverse image of `Q`
-in `P`, viewed as a closed subgroup of `G`. -/
-theorem quotientPointsMap_mem_quotientPointsSubgroup_iff (p : K ⟶ CommHopfAlgCat.quotient H I)
-    {J : HopfIdeal R K} {g : quotientPointsSubgroup H I (CommAlgCat.of R A)} :
-    quotientPointsMap A p g ∈ quotientPointsSubgroup K J (CommAlgCat.of R A) ↔
-      g.val ∈ quotientPointsSubgroup H
-        ((J.map p.hom).comapOfSurjective (CommHopfAlgCat.mkQuotient H I).hom
-          (CommHopfAlgCat.mkQuotient_surjective H I)) (CommAlgCat.of R A) := by
-  obtain ⟨x, rfl⟩ := (quotientPointsSubgroupContinuousMulEquiv A H I).surjective g
-  rw [quotientPointsMap_quotientPointsSubgroupContinuousMulEquiv,
-    coe_quotientPointsSubgroupContinuousMulEquiv_apply, coe_quotientPointsHom]
-  have h := Subgroup.ext_iff.mp (quotientPointsSubgroup_map_eq_comap p J (CommAlgCat.of R A)) x
-  exact h.symm.trans
-    (BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff
-      (CommHopfAlgCat.mkQuotient H I).hom (CommHopfAlgCat.mkQuotient_surjective H I)
-      (J.map p.hom) (CommAlgCat.of R A) x).symm
-
-/-- The kernel of `P(A) → M(A)` consists of the points of the kernel of `P → M`. -/
-theorem ker_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
-    (quotientPointsMap A p :
-      quotientPointsSubgroup H I (CommAlgCat.of R A) →* WithConv (K →ₐ[R] A)).ker =
-      (quotientPointsSubgroup H
-        ((kernelHopfIdeal p).comapOfSurjective (CommHopfAlgCat.mkQuotient H I).hom
-          (CommHopfAlgCat.mkQuotient_surjective H I)) (CommAlgCat.of R A)).subgroupOf _ := by
-  ext g
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, kernelHopfIdeal_def]
-  exact (mem_quotientPointsSubgroup_augmentation_iff K (CommAlgCat.of R A) _).symm.trans
-    (quotientPointsMap_mem_quotientPointsSubgroup_iff p)
-
-/-- If `P → M` has a section `M → P`, with coordinate map `q`, then `P(A) → M(A)` is surjective.
-This applies to the projection of a parabolic subgroup onto a Levi factor. -/
-theorem quotientPointsMap_surjective_of_comp_eq_id (p : K ⟶ CommHopfAlgCat.quotient H I)
-    {q : CommHopfAlgCat.quotient H I ⟶ K} (hpq : p ≫ q = 𝟙 K) :
-    Function.Surjective (quotientPointsMap A p) := fun y ↦
-  ⟨quotientPointsSubgroupContinuousMulEquiv A H I (BialgHom.mapDomain q.hom y), by
-    rw [quotientPointsMap_quotientPointsSubgroupContinuousMulEquiv, ← MonoidHom.comp_apply,
-      ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, hpq]
-    exact congr($(BialgHom.mapDomain_id) y)⟩
+theorem coe_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
+    ⇑(quotientPointsMap A p) = CommHopfAlgCat.quotientPointsMap A p :=
+  (rfl)
 
 end Map
 
@@ -275,7 +215,9 @@ theorem isQuotientMap_quotientPointsMap [IsTopologicalRing A] [T2Space A] [Local
     (p : K ⟶ CommHopfAlgCat.quotient H I) (hp : Function.Surjective (quotientPointsMap A p)) :
     Topology.IsQuotientMap (quotientPointsMap A p) := by
   have h : ⇑(quotientPointsMap A p) = BialgHom.mapDomain (A := A) p.hom ∘
-      (quotientPointsSubgroupContinuousMulEquiv A H I).symm := funext (quotientPointsMap_apply p)
+      (quotientPointsSubgroupContinuousMulEquiv A H I).symm := funext fun g ↦ by
+    rw [coe_quotientPointsMap, quotientPointsMap_apply, Function.comp_apply,
+      quotientPointsSubgroupContinuousMulEquiv_symm_apply]
   have hc := map_continuous (quotientPointsMap A p)
   rw [h] at hp hc ⊢
   exact ((MonoidHom.isOpenMap_of_sigmaCompact _ hp.of_comp
