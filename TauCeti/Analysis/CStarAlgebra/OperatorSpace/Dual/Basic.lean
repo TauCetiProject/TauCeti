@@ -63,13 +63,6 @@ namespace OperatorSpace
 variable {m n k l : Type*} [Fintype m] [Fintype n] [Fintype k] [Fintype l]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- A bounded functional on an operator space is completely bounded, with completely bounded norm
-at most its norm. -/
-theorem norm_ofMatrix_map_strongDual_le [OperatorSpace E] (φ : StrongDual ℂ E)
-    (x : Matrix m n E) : ‖ofMatrix (x.map φ)‖ ≤ ‖φ‖ * matrixNorm x := by
-  have h := matrixNorm_minimal_map_le φ x
-  rwa [Subsingleton.elim (minimal ℂ) instCStarAlgebra, matrixNorm_eq_norm_ofMatrix] at h
-
 /-- The matrices over `E` of norm at most `1`, of all finite sizes. They index the evaluations
 `φ ↦ [φ (x p q)]` that define the dual operator space. -/
 private abbrev UnitBallIndex (s : OperatorSpace E) : Type _ :=
@@ -117,8 +110,12 @@ theorem matrixNorm_dual_le_iff_forall_le_one {s : OperatorSpace E}
   -- Flattening the matrix of matrices `[x.map (f i j)]` gives `[f i j (x p q)]`.
   have key (i : UnitBallIndex s) :
       matrixNorm (f.map fun φ ↦ i.2.2.val.map φ) =
-        ‖ofMatrix (kroneckerMap (fun φ a ↦ φ a) f i.2.2.val)‖ :=
-    (matrixNorm_matrix _).trans (matrixNorm_eq_norm_ofMatrix _)
+        ‖ofMatrix (kroneckerMap (fun φ a ↦ φ a) f i.2.2.val)‖ := by
+    have hcomp : Matrix.comp _ _ _ _ _ (f.map fun φ ↦ i.2.2.val.map φ) =
+        kroneckerMap (fun φ a ↦ φ a) f i.2.2.val := by
+      ext
+      simp
+    rw [matrixNorm_matrix, matrixNorm_eq_norm_ofMatrix, hcomp]
   simp only [h, key, UnitBallIndex, Sigma.forall, Subtype.forall]
 
 end Dual

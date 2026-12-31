@@ -131,8 +131,7 @@ omit [Fintype m] in
 /-- A complex functional commutes with real scalars, so its real part is real linear. -/
 private theorem re_apply_real_smul (φ : WeakDual ℂ (CStarMatrix m m ℂ)) (r : ℝ)
     (M : CStarMatrix m m ℂ) : (φ (r • M)).re = r * (φ M).re := by
-  rw [show φ (r • M) = r • φ M from
-    (WeakDual.toStrongDual φ).toLinearMap.map_smul_of_tower r M, Complex.smul_re, smul_eq_mul]
+  rw [map_real_smul φ (map_continuous φ), Complex.smul_re, smul_eq_mul]
 
 /-- At each point of `dominationSet F`, for a functional `F` of norm at most `1`, some states bound
 the third coordinate: states that attain the norms of `α α⋆` and `β⋆ β`. -/

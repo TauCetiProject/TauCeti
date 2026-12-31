@@ -91,7 +91,8 @@ theorem dual_minimal : (minimal E).dual = maximal (StrongDual ℂ E) := by
   have hψx : kroneckerMap (fun (χ : StrongDual ℂ (StrongDual ℂ E)) φ ↦ χ φ) ψ f =
       kroneckerMap (fun a (φ : StrongDual ℂ E) ↦ φ a) x f := by
     ext i j
-    exact (hxG i.1 j.1 _ (Submodule.subset_span ⟨(i.2, j.2), rfl⟩)).symm
+    rw [kroneckerMap_apply, kroneckerMap_apply,
+      hxG i.1 j.1 _ (Submodule.subset_span ⟨(i.2, j.2), rfl⟩)]
   rw [hψx, norm_ofMatrix_kroneckerMap_swap (fun (φ : StrongDual ℂ E) a ↦ φ a)]
   refine (norm_ofMatrix_kroneckerMap_apply_le (s := minimal E) f x).trans ?_
   calc _ ≤ (minimal E).dual.matrixNorm f *
