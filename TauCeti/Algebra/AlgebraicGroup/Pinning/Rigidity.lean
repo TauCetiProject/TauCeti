@@ -61,9 +61,8 @@ universe u v w
 namespace TauCeti.Pinning
 
 variable {R : Type u} [CommRing R] {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
-variable {H L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H]
-  [Algebra.FiniteType R L] [Algebra.Smooth R L] [ConnectedSpace (PrimeSpectrum R)]
-  [IsNoetherianRing R]
+variable {H L : CommHopfAlgCat.{u} R} [Algebra.Smooth R H] [Algebra.Smooth R L]
+  [ConnectedSpace (PrimeSpectrum R)] [IsNoetherianRing R]
 
 /-- **Uniqueness of isomorphisms of pinned groups, in every characteristic.** Let `P` be a pinning
 of `Spec L` over a Noetherian ring with connected spectrum, such that the torus of `P` has a system

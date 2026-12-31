@@ -60,20 +60,18 @@ theorem mem_adjointWeightSpace_of_convPrecomp (π : H →ₐc[R] MonoidAlgebra R
     Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← Derivation.zero_pointGauge,
     Derivation.pointGauge_eq_iff]
   rw [Derivation.coe_zero_linearMap, LinearMap.zero_comp, toConv_zero, eq_comm, sub_eq_zero]
-  refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
-  let r := Coalgebra.Repr.arbitrary R a
-  rw [LinearMap.convMul_apply, LinearMap.convMul_apply, ← r.eq]
-  simp only [map_sum, TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.comp_apply,
-    Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply,
-    BialgHom.coe_toAlgHom, algEquivSelf_derivation_smul_apply]
-  simp only [hE, mul_comm (π _) (algebraMap R _ _), mul_comm (MonoidAlgebra.single _ _)
-    (algebraMap R _ _), ← Algebra.smul_def, smul_mul_assoc]
   -- Compare the coefficients of every character `m`.
+  refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
   ext m
-  have h := LinearMap.congr_fun (congrArg WithConv.ofConv (h (Comodule.monoidCoeff R X m))) a
-  simp only [LinearMap.convMul_apply, ← r.eq, map_sum, TensorProduct.map_tmul,
-    LinearMap.mul'_apply, CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply,
-    LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, LinearMap.mulLeft_apply] at h
-  simpa only [← Comodule.monoidCoeff_apply, map_sum, map_smul, smul_eq_mul, mul_comm] using h
+  simp only [← Comodule.monoidCoeff_apply]
+  refine LinearMap.congr_fun (toConv_injective <|
+    (LinearMap.toConv_comp_convMul_of_forall _ fun x y ↦ ?_).trans <|
+      (h (Comodule.monoidCoeff R X m)).trans
+        (LinearMap.toConv_comp_convMul_of_forall _ fun x y ↦ ?_).symm) a
+  · rw [ofConv_toConv, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe, hE]
+    simp
+  · rw [ofConv_toConv, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
+      algEquivSelf_derivation_smul_apply, hE]
+    simp
 
 end BialgHom

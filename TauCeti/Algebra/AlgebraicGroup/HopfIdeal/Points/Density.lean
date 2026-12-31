@@ -55,9 +55,9 @@ topological space.
 * `TauCeti.HopfIdeal.vanishingIdeal_sup_iSup_map_eq_bot`: the density theorem over a field.
 * `TauCeti.HopfIdeal.vanishingIdeal_map_baseChangePointsMulEquiv_sup_iSup_map_eq_bot`: the density
   theorem for groups over a commutative ring.
-* `TauCeti.HopfIdeal.vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot`: a
-  split torus and homomorphisms from `𝔾ₐ` whose differentials span `Lie G` generate a Zariski dense
-  subgroup of `G_E`.
+* `TauCeti.HopfIdeal.vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot`: if
+  the field `E` is infinite and `G_E` is connected, then a split torus and homomorphisms from `𝔾ₐ`
+  whose differentials span `Lie G` generate a Zariski dense subgroup of `G_E`.
 
 ## References
 

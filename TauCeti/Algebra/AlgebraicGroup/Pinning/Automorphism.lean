@@ -162,7 +162,8 @@ theorem dualCotangentMap_rootVector (σ : P.pinnedAut)
 
 /-- If an automorphism is determined by the pinning to which it transports `P`, then a pinned
 automorphism is determined by its action on the characters of the split maximal torus. -/
-theorem characterAction_injective_of_comapOfIso_injective
+theorem characterAction_injective_of_comapOfIso_injective {H : CommHopfAlgCat.{u} R}
+    [Algebra.Smooth R H] (P : Pinning R H r)
     (hP : Function.Injective fun e : H ≅ H ↦ P.comapOfIso e) :
     Function.Injective P.characterAction := by
   intro σ τ h

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
 # The divided-power operators of a homomorphism from the additive group shift weights
@@ -226,23 +227,18 @@ theorem HasConjugationWeight.comp_pointConjugationBialgEquiv {R H X : Type*} [Co
     {n : WithConv (H →ₐ[R] R)} {w : X →* X} (hn : π.ConjugatesBy n⁻¹ w) :
     (x.comp (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom).HasConjugationWeight π
       (w α) := by
-  refine hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
-  -- `t n x(a) n⁻¹ = n w(t) x(a) n⁻¹ = n x((w α)(t) a) w(t) n⁻¹ = n x((w α)(t) a) n⁻¹ t`.
-  have h := hn.mapValue_mul_mapDomain (Algebra.ofId R A) t
-  rw [map_inv] at h
-  have h' := hx.mapDomain_mul_mapDomain (DiagonalizableGroup.pointsMap w t) a
-  have hα : (DiagonalizableGroup.pointsMap w t).ofConv (MonoidAlgebra.single α 1) =
-      t.ofConv (MonoidAlgebra.single (w α) 1) := by
-    simp [DiagonalizableGroup.pointsMap_apply]
-  have ht : π.mapDomain t = AlgHom.mapValue (Algebra.ofId R A) n *
-      π.mapDomain (DiagonalizableGroup.pointsMap w t) *
-        (AlgHom.mapValue (Algebra.ofId R A) n)⁻¹ := by
-    rw [mul_assoc, ← h, mul_inv_cancel_left]
-  rw [mapDomain_comp, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    HopfAlgebra.mapDomain_pointConjugationBialgEquiv,
-    HopfAlgebra.mapDomain_pointConjugationBialgEquiv, ht, ← hα]
-  simp only [mul_assoc, inv_mul_cancel_left]
-  rw [← mul_assoc (π.mapDomain _), h', mul_assoc]
+  -- Conjugation by `n` carries the pullback of `π` along `w` back to `π`.
+  have hπ : ((MonoidAlgebra.mapDomainBialgHom R w).comp π).comp
+      (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom = π := by
+    have h := congrArg (·.comp (HopfAlgebra.pointConjugationAlgHom n))
+      (conjugatesBy_iff_comp_pointConjugationAlgHom.mp hn)
+    simp only [AlgHom.comp_assoc,
+      HopfAlgebra.pointConjugationAlgHom_inv_comp_pointConjugationAlgHom, AlgHom.comp_id] at h
+    refine BialgHom.ext fun a ↦ ?_
+    simpa [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
+      MonoidAlgebra.coe_mapDomainBialgHom] using (AlgHom.congr_fun h a).symm
+  simpa only [hπ] using
+    (hx.mapDomainBialgHom_comp w).comp (HopfAlgebra.pointConjugationBialgEquiv n).toBialgHom
 
 section Distribution
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 
 /-!
 # Root vectors of a system of root groups
@@ -62,6 +63,15 @@ theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : 
     (h : ∀ x ∈ B, (D.rootHom i).hom x = 0) : D.rootVector i ∈ B.lieSubalgebra :=
   HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero h _
 
+/-- The linear coefficient of a function at `x_i` is the value of the root vector `X_i` at it. -/
+@[simp]
+theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (i : ι) (a : H) :
+    Derivation.cotangentLinearEquiv.symm (D.rootVector i) (Bialgebra.cotangentMap R H a) =
+      coeff R 1 ((D.rootHom i).hom a) := by
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+    rootVector_def, algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
+    smul_eq_mul, mul_one, BialgHom.coe_toAlgHom]
+
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- The trivialization `rootSpaceEquiv` of the root space of `α_i` sends `c` to `c X_i`. The
@@ -74,15 +84,6 @@ theorem coe_rootSpaceEquiv_apply (i : ι) (c : R) :
     rw [← map_smul, smul_eq_mul, mul_one]
   rw [← h, Submodule.coe_smul, coe_rootSpaceEquiv_apply_eq_dualCotangentMap, rootVector_def,
     Derivation.dualCotangentMap_cotangentLinearEquiv_symm]
-
-/-- The linear coefficient of a function at `x_i` is the value of the root vector `X_i` at it. -/
-@[simp]
-theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (D : T.RootGroups P) (i : ι)
-    (a : H) :
-    Derivation.cotangentLinearEquiv.symm (D.rootVector i) (Bialgebra.cotangentMap R H a) =
-      coeff R 1 ((D.rootHom i).hom a) := by
-  have h := D.rootSpaceEquiv_apply_cotangentMap i 1 a
-  rwa [coe_rootSpaceEquiv_apply, one_smul, smul_eq_mul, mul_one] at h
 
 /-- **The root space of `α_i` lies in `Lie B` exactly when `X_i` does.** -/
 theorem forall_mem_lieSubalgebra_iff (B : HopfIdeal R H) (i : ι) :

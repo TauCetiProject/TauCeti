@@ -12,7 +12,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.SchematicDensity
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
@@ -35,7 +34,8 @@ The proof has three steps.
 
 * The relation of `SL₂` between `x_i` and `x_{-i}` determines `x_{-i}` from `x_i` and the coroot of
   `α_i` (`BialgHom.HasOppositeRootRelation.right_unique`). So two homomorphisms which agree on `T`
-  and `x_i` agree on `x_{-i}`.
+  and `x_i` agree on `x_{-i}`
+  (`TauCeti.SplitMaximalTorus.RootGroups.map_rootHom_reflectionPerm_comp_eq`).
 * Every root is conjugate to a simple root under the Weyl group, which the reflections in the simple
   roots generate. The Weyl element `n_i(1) = x_i(1) x_{-i}(-1) x_i(1)` induces the reflection of
   `α_i`. Conjugates of the simple root groups by products of these elements thus have the same Lie
@@ -58,6 +58,10 @@ not weights on its Lie algebra, then agreement on `T` and at the root vectors `X
 suffice
 (`TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_rootVector`).
 
+As in `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`, a subgroup of `G(E)` is Zariski dense in `G_E`
+if its vanishing ideal is zero. If `G_E` is not reduced, this is stronger than density in the
+underlying topological space.
+
 Homomorphisms are written contravariantly on coordinate Hopf algebras.
 
 ## Main definitions
@@ -73,8 +77,6 @@ Homomorphisms are written contravariantly on coordinate Hopf algebras.
   simple root by a rational point in `simpleRootTorusSubgroup`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot`: the
   group `simpleRootTorusSubgroup` is Zariski dense over every infinite field.
-* `TauCeti.SplitMaximalTorus.RootGroups.map_rootHom_reflectionPerm_comp_eq`: homomorphisms which
-  agree on `T` and `x_i` agree on `x_{-i}`.
 * `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_baseChange_of_base` and
   `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_base`: **homomorphisms are determined on the
   torus and the simple root groups**, with and without base change.
@@ -132,7 +134,9 @@ theorem simpleRootTorusSubgroup_le_iff {K : Subgroup (WithConv (H →ₐ[R] A))}
   simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_range, forall_exists_index,
     forall_apply_eq_imp_iff]
 
-/-- The points of the torus belong to `simpleRootTorusSubgroup`. -/
+/-- The points of the torus belong to `simpleRootTorusSubgroup`. The attribute is `simp↓` so that
+`simp` applies the lemma before it rewrites the point. -/
+@[simp↓]
 theorem mapDomain_mem_simpleRootTorusSubgroup
     (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) :
     T.coordinateMap.hom.mapDomain t ∈ D.simpleRootTorusSubgroup b A := by
@@ -141,6 +145,7 @@ theorem mapDomain_mem_simpleRootTorusSubgroup
 
 /-- The points of the root groups of the members of `b` and of their negatives belong to
 `simpleRootTorusSubgroup`. -/
+@[simp]
 theorem rootPoints_mem_simpleRootTorusSubgroup {i : ι}
     (hi : i ∈ b.support ∨ P.reflectionPerm i i ∈ b.support) (a : Multiplicative A) :
     D.rootPoints i a ∈ D.simpleRootTorusSubgroup b A := by
@@ -148,6 +153,7 @@ theorem rootPoints_mem_simpleRootTorusSubgroup {i : ι}
   exact Subgroup.mem_sup_right (Subgroup.mem_iSup_of_mem ⟨i, hi⟩ ⟨a, rfl⟩)
 
 /-- The Weyl elements of the members of `b` belong to `simpleRootTorusSubgroup`. -/
+@[simp]
 theorem weylElement_mem_simpleRootTorusSubgroup {i : ι} (hi : i ∈ b.support) (u : Aˣ) :
     D.weylElement i u ∈ D.simpleRootTorusSubgroup b A := by
   have hi' : P.reflectionPerm (P.reflectionPerm i i) (P.reflectionPerm i i) ∈ b.support := by
@@ -244,28 +250,6 @@ end Generation
 section Hom
 
 variable {S B : Type*} [CommRing S] [Algebra R S] [Semiring B] [Bialgebra S B]
-
-/-- **A homomorphism is determined on `x_{-i}` by its values on `T` and `x_i`.** If two
-homomorphisms from `G_S` to an affine monoid over `S` agree on `T_S` and on the root group `x_i`,
-then they agree on `x_{-i}`. -/
-theorem map_rootHom_reflectionPerm_comp_eq {f g : B →ₐc[S] S ⊗[R] H}
-    (hT : (Bialgebra.TensorProduct.map (.id S S) T.coordinateMap.hom).comp f =
-      (Bialgebra.TensorProduct.map (.id S S) T.coordinateMap.hom).comp g) {i : ι}
-    (hi : (Bialgebra.TensorProduct.map (.id S S) (D.rootHom i).hom).comp f =
-      (Bialgebra.TensorProduct.map (.id S S) (D.rootHom i).hom).comp g) :
-    (Bialgebra.TensorProduct.map (.id S S) (D.rootHom (P.reflectionPerm i i)).hom).comp f =
-      (Bialgebra.TensorProduct.map (.id S S) (D.rootHom (P.reflectionPerm i i)).hom).comp g := by
-  have h := (D.hasOppositeRootRelation i (LaurentPolynomial S)).baseChange (S := S)
-  have hl : ((T.cocharacter P (P.coroot i)).baseChangeCocharacter S).comp f =
-      ((T.cocharacter P (P.coroot i)).baseChangeCocharacter S).comp g := by
-    rw [cocharacter_def, ← BialgHom.cocharacter_id_comp, BialgHom.baseChangeCocharacter_comp,
-      BialgHom.comp_assoc, hT, BialgHom.comp_assoc]
-  have hf := h.comp f
-  have hg := h.comp g
-  rw [hl, BialgHom.comp_assoc, hi, ← BialgHom.comp_assoc] at hf
-  have he := hf.right_unique hg
-  ext a
-  exact (gaScalarTensorBialgEquiv (k := R) (K := S)).injective (DFunLike.congr_fun he a)
 
 variable [IsNoetherianRing R] [Module.Flat R H]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] (b : P.Base)

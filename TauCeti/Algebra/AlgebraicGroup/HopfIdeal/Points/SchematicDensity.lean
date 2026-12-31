@@ -25,6 +25,11 @@ proves that a homomorphism from `G_S` to an affine monoid over `S` is determined
 to `D_S` and `(Kᵢ)_S`, for every commutative `R`-algebra `S`. The algebra `S` need not be flat over
 `R`, reduced or Noetherian.
 
+As in `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`, a subgroup of `G(E)` is Zariski dense in `G_E`
+if its vanishing ideal is zero, that is, if a function on `G_E` which vanishes at all its points is
+zero. If `G_E` is not reduced, this is stronger than density in the underlying topological space,
+which does not suffice here.
+
 If `G` is smooth and `S` is reduced, then homomorphisms from `G_S` are determined on geometric
 fibres. In general they are not: over the dual numbers of a field there are automorphisms of
 `G_S` different from the identity that reduce to it. The proof uses flatness instead. The
@@ -41,7 +46,8 @@ Homomorphisms are written contravariantly on coordinate rings.
 ## Main results
 
 * `TauCeti.HopfIdeal.bialgHom_ext_baseChange_of_vanishingIdeal_eq_bot`: homomorphisms from `G_S` are
-  determined on flat groups which generate a dense subgroup of every geometric fibre.
+  determined on flat groups which generate a subgroup with vanishing ideal zero in every geometric
+  fibre.
 
 ## References
 
@@ -179,8 +185,9 @@ end Points
 `G` be a flat affine group over a Noetherian ring `R`, and let `π : D → G` and `xᵢ : Kᵢ → G` be
 homomorphisms from flat affine groups over `R`. Suppose that for every algebraically closed field
 `E` over `R` the subgroup of `G(E)` that the images of `D(E)` and of all `Kᵢ(E)` generate is Zariski
-dense in `G_E`. Let `S` be a commutative `R`-algebra. Two homomorphisms from `G_S` to an affine
-monoid over `S` are equal if they agree on `D_S` and on all `(Kᵢ)_S`. -/
+dense in `G_E`, in the sense that its vanishing ideal is zero. Let `S` be a commutative `R`-algebra.
+Two homomorphisms from `G_S` to an affine monoid over `S` are equal if they agree on `D_S` and on
+all `(Kᵢ)_S`. -/
 theorem bialgHom_ext_baseChange_of_vanishingIdeal_eq_bot [IsNoetherianRing R] [Module.Flat R H]
     {S B : Type*} [CommRing S] [Algebra R S] [Semiring B] [Bialgebra S B]
     {L : Type u} [CommRing L] [HopfAlgebra R L] [Module.Flat R L] {π : H →ₐc[R] L}

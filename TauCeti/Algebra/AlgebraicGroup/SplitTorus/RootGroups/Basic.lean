@@ -49,6 +49,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
   groups, for algebras in any universe.
 * `TauCeti.SplitMaximalTorus.RootGroups.opposite_mul_rootPoints`: the same relation in the other
   order.
+* `TauCeti.SplitMaximalTorus.RootGroups.map_rootHom_reflectionPerm_comp_eq`: homomorphisms from `G`
+  which agree on `T` and `x_i` agree on `x_{-i}`.
 
 ## References
 
@@ -61,6 +63,7 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 public section
 
 open CategoryTheory TauCeti.AdditiveGroup WithConv
+open scoped TensorProduct
 
 universe u v w
 
@@ -212,6 +215,35 @@ theorem opposite_mul_rootPoints (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 +
         D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) := by
   have h := congrArg (·⁻¹) <| D.rootPoints_mul_opposite i (-a) (-b) c (by rw [hc]; ring)
   simpa only [mul_inv_rev, ← map_inv, ← ofAdd_neg, neg_neg, mul_neg, mul_assoc] using h
+
+section Hom
+
+variable {S B : Type*} [CommRing S] [Algebra R S] [Semiring B] [Bialgebra S B]
+
+/-- **A homomorphism is determined on `x_{-i}` by its values on `T` and `x_i`.** If two
+homomorphisms from `G_S` to an affine monoid over `S` agree on `T_S` and on the root group `x_i`,
+then they agree on `x_{-i}`. -/
+theorem map_rootHom_reflectionPerm_comp_eq {f g : B →ₐc[S] S ⊗[R] H}
+    (hT : (Bialgebra.TensorProduct.map (.id S S) T.coordinateMap.hom).comp f =
+      (Bialgebra.TensorProduct.map (.id S S) T.coordinateMap.hom).comp g) {i : ι}
+    (hi : (Bialgebra.TensorProduct.map (.id S S) (D.rootHom i).hom).comp f =
+      (Bialgebra.TensorProduct.map (.id S S) (D.rootHom i).hom).comp g) :
+    (Bialgebra.TensorProduct.map (.id S S) (D.rootHom (P.reflectionPerm i i)).hom).comp f =
+      (Bialgebra.TensorProduct.map (.id S S) (D.rootHom (P.reflectionPerm i i)).hom).comp g := by
+  have h := (D.hasOppositeRootRelation i (LaurentPolynomial S)).baseChange (S := S)
+  rw [← map_one (algebraMap S _), ← Units.val_one (α := S)] at h
+  have hl : ((T.cocharacter P (P.coroot i)).baseChangeCocharacter S).comp f =
+      ((T.cocharacter P (P.coroot i)).baseChangeCocharacter S).comp g := by
+    rw [cocharacter_def, ← BialgHom.cocharacter_id_comp, BialgHom.baseChangeCocharacter_comp,
+      BialgHom.comp_assoc, hT, BialgHom.comp_assoc]
+  have hf := h.comp f
+  have hg := h.comp g
+  rw [hl, BialgHom.comp_assoc, hi, ← BialgHom.comp_assoc] at hf
+  have he := hf.right_unique hg
+  ext a
+  exact (gaScalarTensorBialgEquiv (k := R) (K := S)).injective (DFunLike.congr_fun he a)
+
+end Hom
 
 end RootGroups
 

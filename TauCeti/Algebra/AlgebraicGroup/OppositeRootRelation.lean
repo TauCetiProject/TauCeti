@@ -26,11 +26,12 @@ For two maps `x`, `y` from `𝔾ₐ` and a cocharacter `l` of an affine monoid,
 `BialgHom.OppositeRootRelationAt` allows an extra factor on the last parameter for a single
 triple `(u, v, p)`. The equations make sense over commutative semirings of values.
 
-In an affine monoid over a commutative ring, `x` and `l` determine `y`
-(`BialgHom.HasOppositeRootRelation.right_unique`). Suppose that `y'` satisfies the same relation,
-and put `z(b) = y'(b) y(b)⁻¹`. For a unit `s = 1 + u` the relations for `v = 1` give
-`z(s⁻¹) = x(s - 1) z(1) x(s - 1)⁻¹`. The right side is a polynomial in `s`, so `z` extends to a
-morphism from the projective line to an affine scheme. Hence `z` is constant, and `z(0) = 1`.
+In an affine monoid over a commutative ring `R`, if `a` is a unit of `R`, then `x`, `l` and `a`
+determine `y` (`BialgHom.HasOppositeRootRelation.right_unique`). This fails for `a = 0`. Suppose
+that `y'` satisfies the same relation, and put `z(b) = y'(b) y(b)⁻¹` and `u(s) = a⁻¹ (s - 1)`. For a
+unit `s = 1 + a u(s)` the relations for `v = 1` give `z(s⁻¹) = x(u(s)) z(1) x(u(s))⁻¹`. The right
+side is a polynomial in `s`, so `z` extends to a morphism from the projective line to an affine
+scheme. Hence `z` is constant, and `z(0) = 1`.
 
 ## Main results
 
@@ -41,7 +42,8 @@ morphism from the projective line to an affine scheme. Hence `z` is constant, an
   `B[U, V][(1 + a U V)⁻¹]` gives the relation over all `B`-algebras, in every universe.
 * `BialgHom.HasOppositeRootRelation.baseChange`: the relation is preserved by base change.
 * `BialgHom.HasOppositeRootRelation.right_unique`: for a homomorphism `x : 𝔾ₐ → G` and a
-  cocharacter `l` there is at most one `y : 𝔾ₐ → G` that satisfies the relation of `SL₂`.
+  cocharacter `l` there is at most one `y : 𝔾ₐ → G` that satisfies the relation with a given unit
+  constant.
 
 ## References
 
@@ -203,17 +205,15 @@ theorem _root_.BialgHom.HasOppositeRootRelation.symm {a : A}
     (h : x.HasOppositeRootRelation y l a) :
     y.HasOppositeRootRelation x l.oppositeCocharacter a := by
   refine BialgHom.hasOppositeRootRelation_iff.mpr fun u v p hp ↦ ?_
-  let f (z : H →ₐc[R] SymmetricAlgebra R R) : Multiplicative A →* WithConv (H →ₐ[R] A) :=
-    z.mapDomain.comp (gaPointsMulEquiv (R := R)).symm.toMonoidHom
   have key := map_ofAdd_mul_map_ofAdd_eq_of_map_ofAdd_neg_mul_map_ofAdd_neg_eq
-    (x := (f x).toHomUnits) (y := (f y).toHomUnits) (t := (pointsHom A l).toHomUnits)
+    (x := x.gaPointsUnits A) (y := y.gaPointsUnits A) (t := (pointsHom A l).toHomUnits)
     (r := v) (s := u) (v := ↑p⁻¹) (m := p) (by
       apply Units.ext
-      simpa only [Units.val_mul, MonoidHom.coe_toHomUnits, f, MonoidHom.comp_apply,
-        MulEquiv.coe_toMonoidHom, mul_comm _ (↑p⁻¹ : A)] using
+      simpa only [Units.val_mul, MonoidHom.coe_toHomUnits, BialgHom.val_gaPointsUnits,
+        mul_comm _ (↑p⁻¹ : A)] using
           BialgHom.hasOppositeRootRelation_iff.mp h (-v) (-u) p (by rw [hp]; ring))
-  simpa only [Units.val_mul, MonoidHom.coe_toHomUnits, f, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, mul_comm _ (↑p⁻¹ : A), pointsHom_oppositeCocharacter] using
+  simpa only [Units.val_mul, MonoidHom.coe_toHomUnits, BialgHom.val_gaPointsUnits,
+    mul_comm _ (↑p⁻¹ : A), pointsHom_oppositeCocharacter] using
       congrArg Units.val key
 
 end Symm
@@ -243,63 +243,48 @@ open Polynomial
 open LaurentPolynomial (T invert)
 open scoped LaurentPolynomial
 
-section Units
-
-variable {R H A B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommRing A] [Algebra R A]
-  [CommRing B] [Algebra R B]
-
-/-- The homomorphism `a ↦ x(a)` from the group `A` to the units of the monoid `G(A)`. -/
-private noncomputable def unitsPoints (x : H →ₐc[R] SymmetricAlgebra R R) (A : Type*) [CommRing A]
-    [Algebra R A] : Multiplicative A →* (WithConv (H →ₐ[R] A))ˣ :=
-  (x.mapDomain.comp (gaPointsMulEquiv (R := R)).symm.toMonoidHom).toHomUnits
-
-private theorem val_unitsPoints (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
-    (unitsPoints x A (.ofAdd a)).val = x⟪a⟫ := by
-  simp [unitsPoints]
-
-private theorem map_mapValue_unitsPoints (φ : A →ₐ[R] B) (x : H →ₐc[R] SymmetricAlgebra R R)
-    (a : A) : Units.map (AlgHom.mapValue φ) (unitsPoints x A (.ofAdd a)) =
-      unitsPoints x B (.ofAdd (φ a)) :=
-  Units.ext <| by rw [Units.coe_map, val_unitsPoints, val_unitsPoints,
-    BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm]
-
-end Units
-
 /-- **The opposite root group is determined by the root group.** In an affine monoid over a
-commutative ring, let `x : 𝔾ₐ → G` be a homomorphism and `l : 𝔾ₘ → G` a cocharacter. There is at
-most one homomorphism `y : 𝔾ₐ → G` with `x(u) y(v) = y(v / p) l(p) x(u / p)` whenever `p = 1 + u v`
-is a unit. It suffices to know the relation for points with values in `R[T, T⁻¹]`. -/
+commutative ring `R`, let `x : 𝔾ₐ → G` be a homomorphism and `l : 𝔾ₘ → G` a cocharacter, and let `a`
+be a unit of `R`. There is at most one homomorphism `y : 𝔾ₐ → G` with
+`x(u) y(v) = y(v / p) l(p) x(u / p)` whenever `p = 1 + a u v` is a unit. It suffices to know the
+relation for points with values in `R[T, T⁻¹]`. For `a = 0` it does not determine `y`. -/
 theorem _root_.BialgHom.HasOppositeRootRelation.right_unique {R H : Type*} [CommRing R] [Semiring H]
     [Bialgebra R H] {x y y' : H →ₐc[R] SymmetricAlgebra R R} {l : H →ₐc[R] LaurentPolynomial R}
-    (h : x.HasOppositeRootRelation y l (1 : R[T;T⁻¹]))
-    (h' : x.HasOppositeRootRelation y' l (1 : R[T;T⁻¹])) : y = y' := by
-  -- `w(s) = x(s - 1) y'(1) y(1)⁻¹ x(s - 1)⁻¹` and `z(b) = y'(b) y(b)⁻¹` satisfy `w(s) = z(s⁻¹)`.
-  let w := unitsPoints x R[X] (.ofAdd (X - 1)) *
-    (unitsPoints y' R[X] (.ofAdd 1) * (unitsPoints y R[X] (.ofAdd 1))⁻¹) *
-      (unitsPoints x R[X] (.ofAdd (X - 1)))⁻¹
-  let z := unitsPoints y' R[X] (.ofAdd X) * (unitsPoints y R[X] (.ofAdd X))⁻¹
+    {a : Rˣ} (h : x.HasOppositeRootRelation y l (algebraMap R R[T;T⁻¹] a))
+    (h' : x.HasOppositeRootRelation y' l (algebraMap R R[T;T⁻¹] a)) : y = y' := by
+  -- For `u(s) = a⁻¹ (s - 1)`, the points `w(s) = x(u(s)) y'(1) y(1)⁻¹ x(u(s))⁻¹` and
+  -- `z(b) = y'(b) y(b)⁻¹` satisfy `w(s) = z(s⁻¹)`.
+  let c : R := ↑a⁻¹
+  let w := BialgHom.gaPointsUnits x R[X] (.ofAdd (C c * (X - 1))) *
+    (BialgHom.gaPointsUnits y' R[X] (.ofAdd 1) * (BialgHom.gaPointsUnits y R[X] (.ofAdd 1))⁻¹) *
+      (BialgHom.gaPointsUnits x R[X] (.ofAdd (C c * (X - 1))))⁻¹
+  let z := BialgHom.gaPointsUnits y' R[X] (.ofAdd X) * (BialgHom.gaPointsUnits y R[X] (.ofAdd X))⁻¹
   let u := LaurentPolynomial.genericUnit R
-  have hu : (u : R[T;T⁻¹]) = 1 + (T 1 - 1) * 1 := by simp [u, LaurentPolynomial.genericUnit_val]
-  -- The relation determines `y(s⁻¹)` from `x(s - 1) y(1)`.
+  let d : R[T;T⁻¹] := LaurentPolynomial.C c * (T 1 - 1)
+  have hd : toLaurentAlg (C c * (X - 1)) = d := by simp [d]
+  have hu : (u : R[T;T⁻¹]) = 1 + algebraMap R R[T;T⁻¹] a * (d * 1) := by
+    rw [mul_one, ← mul_assoc, LaurentPolynomial.algebraMap_apply, Algebra.algebraMap_self_apply,
+      ← map_mul, Units.mul_inv, map_one, one_mul, add_sub_cancel, LaurentPolynomial.genericUnit_val]
+  -- The relation determines `y(s⁻¹)` from `x(u(s)) y(1)`.
   have hrel {y : H →ₐc[R] SymmetricAlgebra R R}
-      (h : x.HasOppositeRootRelation y l (1 : R[T;T⁻¹])) :
-      unitsPoints y _ (.ofAdd (T (-1))) =
-        unitsPoints x _ (.ofAdd (T 1 - 1)) * unitsPoints y _ (.ofAdd 1) *
-          ((pointsHom _ l).toHomUnits u * unitsPoints x _ (.ofAdd (T (-1) * (T 1 - 1))))⁻¹ := by
+      (h : x.HasOppositeRootRelation y l (algebraMap R R[T;T⁻¹] a)) :
+      BialgHom.gaPointsUnits y _ (.ofAdd (T (-1))) =
+        BialgHom.gaPointsUnits x _ (.ofAdd d) * BialgHom.gaPointsUnits y _ (.ofAdd 1) *
+          ((pointsHom _ l).toHomUnits u * BialgHom.gaPointsUnits x _ (.ofAdd (T (-1) * d)))⁻¹ := by
     rw [eq_mul_inv_iff_mul_eq, ← mul_assoc]
     apply Units.ext
-    simpa only [Units.val_mul, val_unitsPoints, MonoidHom.coe_toHomUnits, u,
+    simpa only [Units.val_mul, BialgHom.val_gaPointsUnits, MonoidHom.coe_toHomUnits, u,
       LaurentPolynomial.genericUnit_inv, mul_one] using
-        (BialgHom.hasOppositeRootRelation_one_iff.mp h (T 1 - 1) 1 u hu).symm
+        (BialgHom.hasOppositeRootRelation_iff.mp h d 1 u hu).symm
   have key : Units.map (AlgHom.mapValue toLaurentAlg) w =
       Units.map (AlgHom.mapValue ((invert (R := R)).toAlgHom.comp toLaurentAlg)) z := by
-    simp only [w, z, map_mul, map_inv, map_mapValue_unitsPoints]
-    simp only [map_sub, map_one, AlgHom.comp_apply, toLaurentAlg_apply, toLaurent_X,
+    simp only [w, z, map_mul (Units.map _), map_inv, BialgHom.map_mapValue_gaPointsUnits]
+    simp only [hd, AlgHom.comp_apply, toLaurentAlg_apply, toLaurent_X, map_one,
       AlgEquiv.toAlgHom_apply, LaurentPolynomial.invert_T, hrel h, hrel h']
     group
   have hz₀ : Units.map (AlgHom.mapValue (aeval (0 : R))) z = 1 := by
-    simp only [z, map_mul, map_inv, map_mapValue_unitsPoints, aeval_X, ofAdd_zero, map_one,
-      inv_one, mul_one]
+    simp only [z, map_mul, map_inv, BialgHom.map_mapValue_gaPointsUnits, aeval_X, ofAdd_zero,
+      map_one, inv_one, mul_one]
   -- Hence `z` is constant with value `z(0) = 1`.
   have hz : z = 1 := by
     rw [← map_one (Units.map (AlgHom.mapValue (Algebra.ofId R R[X]))), ← hz₀]
@@ -310,7 +295,7 @@ theorem _root_.BialgHom.HasOppositeRootRelation.right_unique {R H : Type*} [Comm
     obtain ⟨c, -, hc⟩ := LaurentPolynomial.exists_eq_C_of_toLaurent_eq_invert _ _ ha
     simp [hc]
   refine BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_X_eq ?_
-  rw [← val_unitsPoints, ← val_unitsPoints, mul_inv_eq_one.mp hz]
+  rw [← BialgHom.val_gaPointsUnits, ← BialgHom.val_gaPointsUnits, mul_inv_eq_one.mp hz]
 
 end Unique
 
