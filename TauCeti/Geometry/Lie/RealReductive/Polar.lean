@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Analysis.Calculus.ContDiff.Star
-import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -25,9 +24,6 @@ the **global Cartan decomposition**: `(k, X) ↦ k * exp X` is
 * a diffeomorphism (`TauCeti.Lie.CartanInvolution.cartanDiffeomorph`), for any smooth structure on
   `K` for which the inclusion `K → G` is a smooth embedding, such as the one of the
   closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`).
-
-As `exp X` lies in the identity component, `K` meets every connected component of `G`
-(`TauCeti.Lie.CartanInvolution.connectedComponentOfOne_sup_fixedSubgroup_eq_top`).
 
 The homeomorphism is the Cartan decomposition `K × 𝔭_H ≃ₜ G` of the matrix-cover model, read through
 the identification of `𝔭` with `𝔭_H` by the differential of the covering homomorphism
@@ -87,18 +83,6 @@ theorem sigmaCompactSpace : SigmaCompactSpace G := by
   have := isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
   rw [← isSigmaCompact_univ_iff, ← D.cartanHomeomorph.surjective.range_eq]
   exact isSigmaCompact_range D.cartanHomeomorph.continuous
-
-omit [T2Space G] in
-/-- **The maximal compact subgroup meets every connected component**, since `exp X` lies in the
-identity component. -/
-theorem connectedComponentOfOne_sup_fixedSubgroup_eq_top [IsTopologicalGroup G] :
-    Subgroup.connectedComponentOfOne G ⊔ D.fixedSubgroup = ⊤ := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
-  refine eq_top_iff.2 fun g _ ↦ ?_
-  obtain ⟨⟨k, X⟩, rfl⟩ := D.cartanHomeomorph.surjective g
-  rw [cartanHomeomorph_apply]
-  exact mul_mem (Subgroup.mem_sup_right k.property)
-    (Subgroup.mem_sup_left (lieExp_mem_connectedComponent_one _))
 
 /-- The Cartan involution sends `k * exp X` to `k * (exp X)⁻¹`, for `k ∈ K` and `X ∈ 𝔭`. -/
 theorem θ_cartanHomeomorph (p : D.fixedSubgroup × D.differential.cartanP) :

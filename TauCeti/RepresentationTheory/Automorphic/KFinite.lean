@@ -52,7 +52,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-variable [CompleteSpace E] [FiniteDimensional ℝ E]
+variable [FiniteDimensional ℝ E]
 
 variable (I D) in
 /-- The smooth functions of finite level whose right translates by `K` span a finite-dimensional
