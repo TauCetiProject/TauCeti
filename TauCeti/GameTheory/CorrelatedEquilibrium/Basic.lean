@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GameTheory.MixedNash
-import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Analysis.Convex.Halfspace
 import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.GameTheory.PureNash.TwoPlayerExamples
 
@@ -65,27 +66,19 @@ variable {N : Type*} {A : N → Type*} [Fintype N] [DecidableEq N] [∀ i, Finty
 
 section Geometry
 
-/-- The weights `μ` under which the average of `v` exceeds that of `w` by at most `c` form a
-half-space. -/
-private theorem convex_setOf_sum_mul_le {ι : Type*} [Fintype ι] (v w : ι → ℝ) (c : ℝ) :
-    Convex ℝ {μ : ι → ℝ | ∑ a, μ a * v a ≤ ∑ a, μ a * w a + c} := by
-  simpa only [LinearMap.flip_apply, dotProductBilin_apply_apply, dotProduct, Pi.sub_apply, mul_sub,
-    sum_sub_distrib, sub_le_iff_le_add'] using
-    convex_halfSpace_le ((dotProductBilin ℝ ℝ).flip (v - w)).isLinear c
-
 /-- The correlated equilibria with given tolerances form a convex set. -/
 theorem convex_setOf_isCorrelatedEq (u : N → (∀ i, A i) → ℝ) (ε : N → ℝ) :
     Convex ℝ {μ | IsCorrelatedEq u μ ε} := by
   simp only [isCorrelatedEq_iff, Set.ofPred_and, Set.ofPred_forall]
   exact (convex_simplex _).inter
-    (convex_iInter₂ fun i _ ↦ convex_setOf_sum_mul_le _ (u i) (ε i))
+    (convex_iInter₂ fun i _ ↦ convex_setOf_sum_mul_le_sum_mul_add _ (u i) (ε i))
 
 /-- The coarse correlated equilibria with given tolerances form a convex set. -/
 theorem convex_setOf_isCoarseCorrelatedEq (u : N → (∀ i, A i) → ℝ) (ε : N → ℝ) :
     Convex ℝ {μ | IsCoarseCorrelatedEq u μ ε} := by
   simp only [isCoarseCorrelatedEq_iff, Set.ofPred_and, Set.ofPred_forall]
   exact (convex_simplex _).inter
-    (convex_iInter₂ fun i _ ↦ convex_setOf_sum_mul_le _ (u i) (ε i))
+    (convex_iInter₂ fun i _ ↦ convex_setOf_sum_mul_le_sum_mul_add _ (u i) (ε i))
 
 /-- The correlated equilibria with given tolerances form a compact set. -/
 theorem isCompact_setOf_isCorrelatedEq (u : N → (∀ i, A i) → ℝ) (ε : N → ℝ) :
@@ -138,6 +131,7 @@ end Pure
 
 /-- The product distribution of a mixed profile `σ` is a correlated equilibrium, with tolerances
 `0`, exactly when `σ` is a mixed Nash equilibrium. -/
+@[simp]
 theorem isCorrelatedEq_prod_zero_iff_isNash (hσ : ∀ i, σ i ∈ simplex (A i)) :
     IsCorrelatedEq u (fun a ↦ ∏ j, σ j (a j)) 0 ↔ IsNash u σ := by
   classical
@@ -146,6 +140,7 @@ theorem isCorrelatedEq_prod_zero_iff_isNash (hσ : ∀ i, σ i ∈ simplex (A i)
 
 /-- The product distribution of a mixed profile `σ` is a coarse correlated equilibrium, with
 tolerances `0`, exactly when `σ` is a mixed Nash equilibrium. -/
+@[simp]
 theorem isCoarseCorrelatedEq_prod_zero_iff_isNash (hσ : ∀ i, σ i ∈ simplex (A i)) :
     IsCoarseCorrelatedEq u (fun a ↦ ∏ j, σ j (a j)) 0 ↔ IsNash u σ := by
   classical
