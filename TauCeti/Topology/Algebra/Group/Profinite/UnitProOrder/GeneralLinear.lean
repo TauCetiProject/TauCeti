@@ -8,15 +8,11 @@ module
 public import TauCeti.NumberTheory.LocalField.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
-import Mathlib.Topology.Algebra.Ring.Compact
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Algebra.Ring.Card
 import TauCeti.Data.Nat.Cast.IsUnit
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Topology.Algebra.Group.Profinite.ProP.Iwahori
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
-import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 import TauCeti.Topology.Instances.Matrix
 
@@ -27,9 +23,9 @@ Let `F` be a nonarchimedean local field with residue field of order `q`. As soon
 a semiring `A`, the group `GL m F` has arbitrarily small compact open subgroups of pro-order
 invertible in `A`. So there are Haar measures on `GL m F` with values in `A`.
 
-The compact open subgroups of `GL m F` that are pro-`p`, for the prime `p` dividing `q`, form a
-neighbourhood basis of `1`, because the matrices over `𝒪[F]` that are upper unitriangular modulo the
-maximal ideal form a pro-`p` group.
+The reason is that `GL m F` has a compact open subgroup that is pro-`p`, for the prime `p` dividing
+`q` (`TauCeti.GeneralLinear.exists_openSubgroup_isCompact_isProP`). The finite quotients of this
+subgroup and of its open subgroups have orders that are powers of `p`.
 
 ## Main results
 
@@ -56,27 +52,12 @@ field of `F` is a unit in `A`, then the compact open subgroups of `GL m F` of in
 in `A` form a neighbourhood basis of `1`. -/
 theorem hasCofinalUnitProOrder_generalLinearGroup (hq : IsUnit (Nat.card 𝓀[F] : A)) :
     HasCofinalUnitProOrder A (GL m F) := by
-  have : Fact (ringChar 𝓀[F]).Prime := ⟨CharP.prime_ringChar 𝓀[F]⟩
-  let n := Fintype.card m
-  -- Number the indices, to use the pro-`p` Iwahori subgroup.
-  refine HasCofinalUnitProOrder.of_equiv (G := GL (Fin n) F) ?_
-    (GeneralLinearGroup.reindexContinuousMulEquiv F (Fintype.equivFin m)).symm
-  let I := iwahoriOne (Fin n) 𝒪[F]
-  have hm := IsLocalRing.isOpen_maximalIdeal 𝒪[F]
-  have hI : IsOpen (I : Set (GL (Fin n) 𝒪[F])) := isOpen_iwahoriOne hm
-  have : CompactSpace I := isCompact_iff_compactSpace.1 (isCompact_iwahoriOne hm)
-  have hA : HasUnitProOrder A I := (isProP_iwahoriOne (isAdic_maximalIdeal F) _).hasUnitProOrder <|
-    hq.natCast_of_dvd (ringChar_dvd_natCard _)
-  -- The group `I` is an open subgroup of `GL_n(F)`.
-  let f : I →* GL (Fin n) F := (GeneralLinearGroup.map (algebraMap 𝒪[F] F)).comp I.subtype
-  have hf : IsOpenEmbedding f :=
-    (IsOpenEmbedding.generalLinearGroup_map (f := algebraMap 𝒪[F] F)
-      Valuation.isOpen_integer.isOpenEmbedding_subtypeVal).comp hI.isOpenEmbedding_subtypeVal
-  have : TotallyDisconnectedSpace I := hf.isEmbedding.isTotallyDisconnected_range.1
-    (isTotallyDisconnected_of_totallyDisconnectedSpace _)
-  let U : OpenSubgroup (GL (Fin n) F) :=
-    ⟨f.range, (congrArg IsOpen (MonoidHom.coe_range f)).mpr hf.isOpen_range⟩
-  exact U.hasCofinalUnitProOrder_iff.1 <| hA.hasCofinalUnitProOrder.of_equiv <|
-    ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf.isEmbedding
+  -- A compact open subgroup that is pro-`p`, for the prime `p` dividing `q`.
+  obtain ⟨U, hUc, hU⟩ := GeneralLinear.exists_openSubgroup_isCompact_isProP F m (ringChar 𝓀[F])
+  have : CompactSpace U := isCompact_iff_compactSpace.1 hUc
+  have : IsTopologicalGroup U := inferInstanceAs (IsTopologicalGroup U.toSubgroup)
+  have : TotallyDisconnectedSpace U := inferInstanceAs (TotallyDisconnectedSpace U.toSubgroup)
+  exact U.hasCofinalUnitProOrder_iff.1 <|
+    (hU.hasUnitProOrder (hq.natCast_of_dvd (ringChar_dvd_natCard _))).hasCofinalUnitProOrder
 
 end TauCeti
