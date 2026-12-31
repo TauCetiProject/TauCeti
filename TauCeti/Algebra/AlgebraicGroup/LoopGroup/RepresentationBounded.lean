@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation.Determ
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.RingTheory.LaurentSeries.Lattice
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 
 /-!
 # Loops with bounded poles in a representation
@@ -56,6 +57,8 @@ The sets here differ from the sets `poleBoundedLoops` of
   finite projective `V`.
 * `TauCeti.HopfAlgebra.mem_representationBoundedLoops_determinantComodule_iff`: a loop of `GLₙ` has
   the bound `a` on the determinant representation exactly when its determinant lies in `tᵃ R⟦t⟧`.
+* `TauCeti.HopfAlgebra.mul_loopPoint_apply_matrixCoefficient_of_mem_weightSpace`: the matrix
+  coefficients of `g t^ψ` at weight vectors.
 * `TauCeti.HopfAlgebra.loopPoint_mem_representationBoundedLoops_iff`: the bound of `t^ψ`, for
   projective `V` and injective `k → R`.
 
@@ -291,6 +294,26 @@ section Weight
 
 variable {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
 
+/-- **Multiplication by `t^ψ` on the right, on matrix coefficients.** The value of `g t^ψ` at a
+matrix coefficient of a vector `v` of weight `x` is `t^⟨x, ψ⟩` times the value of `g`. -/
+theorem mul_loopPoint_apply_matrixCoefficient_of_mem_weightSpace {x : X} {v : V}
+    (hv : v ∈ DiagonalizableGroup.weightSpace V π.toCoalgHom x) (ψ : X →* Multiplicative ℤ)
+    (φ : Module.Dual k V) (g : WithConv (H →ₐ[k] R⸨X⸩)) :
+    (g * loopPoint R (π.cocharacter ψ)).ofConv (matrixCoefficient φ v) =
+      HahnSeries.single (DiagonalizableGroup.pairing x ψ) 1 * g.ofConv (matrixCoefficient φ v) := by
+  -- The loop `t^ψ` multiplies `v` by `t^⟨x, ψ⟩`.
+  have hψ : endOfPoint V (loopPoint R (π.cocharacter ψ)).ofConv (1 ⊗ₜ[k] v) =
+      HahnSeries.single (DiagonalizableGroup.pairing x ψ) 1 ⊗ₜ[k] v := by
+    rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, BialgHom.mapDomain_apply, ofConv_toConv]
+    simpa [DiagonalizableGroup.loopPoint_apply_single] using
+      DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace V π
+        (loopPoint R ((BialgHom.id k (MonoidAlgebra k X)).cocharacter ψ)).ofConv 1 hv
+  -- Compare the evaluations of `φ` at `(g t^ψ) v = g (t^ψ v)`.
+  have h := baseChangeEvaluation_endOfPoint_tmul (g * loopPoint R (π.cocharacter ψ)).ofConv
+    (1 : R⸨X⸩) 1 φ v
+  rw [endOfPoint_convMul, LinearMap.comp_apply, hψ, baseChangeEvaluation_endOfPoint_tmul] at h
+  simpa using h.symm
+
 /-- The value of the loop `t^ψ` at a matrix coefficient of a vector `v` of weight `x` is
 `φ(v) t^⟨x, ψ⟩`. -/
 theorem loopPoint_apply_matrixCoefficient_of_mem_weightSpace {x : X} {v : V}
@@ -298,16 +321,9 @@ theorem loopPoint_apply_matrixCoefficient_of_mem_weightSpace {x : X} {v : V}
     (φ : Module.Dual k V) :
     (loopPoint R (π.cocharacter ψ)).ofConv (matrixCoefficient φ v) =
       HahnSeries.single (DiagonalizableGroup.pairing x ψ) (algebraMap k R (φ v)) := by
-  -- The matrix coefficient restricts to the multiple `φ(v) x` of the character `x`.
-  have hπ : π (matrixCoefficient φ v) = φ v • MonoidAlgebra.single x 1 :=
-    DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace π.toCoalgHom hv φ
-  have hx := congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_loopPoint (k := k) R ψ x)
-  rw [LaurentSeries.val_unitX_zpow, DiagonalizableGroup.pointsMulEquiv_apply,
-    DiagonalizableGroup.charOfPoint_apply_coe] at hx
-  rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, BialgHom.mapDomain_apply]
-  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, hπ, map_smul, hx]
-  ext n
-  simp [HahnSeries.coeff_single, Algebra.algebraMap_eq_smul_one]
+  have h := mul_loopPoint_apply_matrixCoefficient_of_mem_weightSpace (R := R) hv ψ φ 1
+  rw [one_mul] at h
+  simp [h, AlgHom.convOne_apply, HahnSeries.algebraMap_apply, HahnSeries.C_apply]
 
 /-- If `a ≤ ⟨x, ψ⟩` for all weights `x` of `V`, then the loop `t^ψ` has the bound `a` on `V`. -/
 theorem loopPoint_mem_representationBoundedLoops {ψ : X →* Multiplicative ℤ} {a : ℤ}
