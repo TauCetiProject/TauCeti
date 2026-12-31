@@ -13,10 +13,10 @@ import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.CStarAlgebra.Action.Inner
-import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Exponential
+import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.MeasureTheory.Integral.Bochner.Matrix
 import TauCeti.MeasureTheory.Integral.Bochner.Star
 
@@ -713,33 +713,16 @@ theorem generator_twoLevel_zero :
   rw [hdiag]
   simpa using generator_diagonal_twoLevel (γ := 1 / 2) (g := 1) (by norm_num) (by norm_num)
 
-/-- At `s = 0`, the low-band projector of `twoLevelH 0` for the window `[-(1 / 4), 1 / 4]` is
-`!![1, 0; 0, 0]`. -/
-theorem bandProjector_twoLevelH_zero :
-    (twoLevelH 0).bandProjector (-(1 / 4)) (1 / 4) = !![1, 0; 0, 0] := by
-  have hdiag : twoLevelH 0 = diagonal fun i : Fin 2 ↦ ((![0, (1 : ℝ)] i : ℝ) : ℂ) := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [twoLevelH]
-  have hcfc := Matrix.cfc_diagonal_ofReal (𝕜 := ℂ)
-    ((Set.Icc (-(1 / 4) : ℝ) (1 / 4)).indicator (1 : ℝ → ℝ)) ![0, (1 : ℝ)]
-  rw [Matrix.bandProjector_def, hdiag]
-  refine hcfc.trans ?_
-  ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [Set.indicator_apply]
-
 /-- Spectral characteristic equation `lam * (lam - 1) = s ^ 2` for `twoLevelH s`. -/
 private theorem mul_sub_one_eq_sq_of_mem_spectrum_twoLevelH {s lam : ℝ}
     (hlam : lam ∈ spectrum ℝ (twoLevelH s)) : lam * (lam - 1) = s ^ 2 := by
-  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det,
-    isUnit_iff_ne_zero, not_not, Matrix.det_fin_two] at hlam
-  have hval :
-      ((lam • (1 : Matrix (Fin 2) (Fin 2) ℂ) - twoLevelH s) 0 0 *
-          (lam • (1 : Matrix (Fin 2) (Fin 2) ℂ) - twoLevelH s) 1 1 -
-        (lam • (1 : Matrix (Fin 2) (Fin 2) ℂ) - twoLevelH s) 0 1 *
-          (lam • (1 : Matrix (Fin 2) (Fin 2) ℂ) - twoLevelH s) 1 0) =
-      (lam : ℂ) * ((lam : ℂ) - 1) - (s : ℂ) ^ 2 := by
-    simp [twoLevelH, Complex.real_smul, sq]
-  have hdet := hval.symm.trans hlam
-  have hre := congrArg Complex.re hdet
+  rw [← spectrum.algebraMap_mem_iff ℂ, Matrix.mem_spectrum_iff_fin_two] at hlam
+  have htr : (twoLevelH s).trace = 1 := by simp [Matrix.trace_fin_two, twoLevelH]
+  have hdet : (twoLevelH s).det = -((s : ℂ) ^ 2) := by
+    simp [Matrix.det_fin_two, twoLevelH, sq]
+  have hC : (lam : ℂ) ^ 2 - (lam : ℂ) - (s : ℂ) ^ 2 = 0 := by
+    simpa [htr, hdet, sub_eq_add_neg] using hlam
+  have hre := congrArg Complex.re hC
   norm_cast at hre
   linarith
 
@@ -800,6 +783,14 @@ private theorem bandProjector_twoLevelH_eq {s : ℝ} (hs : s ∈ Set.Icc (-(1 / 
     cfc_const ((1 + r) / 2) (twoLevelH s) hSA,
     cfc_id' ℝ (twoLevelH s) hSA,
     Algebra.algebraMap_eq_smul_one]
+
+/-- At `s = 0`, the low-band projector of `twoLevelH 0` for the window `[-(1 / 4), 1 / 4]` is
+`!![1, 0; 0, 0]`. -/
+theorem bandProjector_twoLevelH_zero :
+    (twoLevelH 0).bandProjector (-(1 / 4)) (1 / 4) = !![1, 0; 0, 0] := by
+  rw [bandProjector_twoLevelH_eq (by constructor <;> norm_num)]
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num [twoLevelH]
 
 /-- At `s = 0`, the commutator `[A, P₀]` for `P₀ = (twoLevelH 0).bandProjector (-(1 / 4)) (1 / 4)`
 equals `!![0, -1; -1, 0]`. -/

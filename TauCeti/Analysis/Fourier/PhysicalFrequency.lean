@@ -49,6 +49,7 @@ theorem physFourier_def (f : ℝ → E) (ω : ℝ) :
   (rfl)
 
 /-- At zero frequency, the physical-frequency Fourier transform is the Bochner integral. -/
+@[simp]
 theorem physFourier_zero (f : ℝ → E) : physFourier f 0 = ∫ t : ℝ, f t := by
   simp [physFourier_def]
 

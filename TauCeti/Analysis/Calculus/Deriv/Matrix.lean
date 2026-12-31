@@ -233,11 +233,12 @@ theorem hasDerivWithinAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedFie
     HasDerivWithinAt M M' s t ↔
       ∀ i j, HasDerivWithinAt (fun τ ↦ M τ i j) (M' i j) s t := by
   simp only [hasDerivWithinAt_iff_hasFDerivWithinAt, hasFDerivWithinAt_iff_isLittleOTVS]
-  refine (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)
-    (f := fun x' : 𝕜 ↦ (M x' - M t - (ContinuousLinearMap.toSpanSingleton 𝕜 M') (x' - t)))).trans ?_
-  refine forall_congr' fun i ↦ ?_
-  exact Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜)
-    (f := fun x' : 𝕜 ↦ (M x' i - M t i - (ContinuousLinearMap.toSpanSingleton 𝕜 (M' i)) (x' - t)))
+  refine (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜) (f := fun x' : 𝕜 ↦
+    M x' - M t - ContinuousLinearMap.toSpanSingleton 𝕜 M' (x' - t))).trans ?_
+  refine forall_congr' fun i ↦ (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜) (f := fun x' : 𝕜 ↦
+    (M x' - M t - ContinuousLinearMap.toSpanSingleton 𝕜 M' (x' - t)) i)).trans ?_
+  refine forall_congr' fun j ↦ ?_
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, Matrix.sub_apply, Matrix.smul_apply]
 
 /-- A curve of matrices has derivative `M'` at `t` if and only if every entry has derivative
 `M' i j` at `t`. -/
@@ -251,7 +252,8 @@ theorem hasDerivAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedField �
 Hermitian, provided `s` has unique derivative at `t` and the parameter field `𝕜` has trivial
 star (as for real parameters). -/
 theorem isHermitian_of_hasDerivWithinAt {𝕜 R n : Type*} [NontriviallyNormedField 𝕜]
-    [StarRing 𝕜] [TrivialStar 𝕜] [NormedAddCommGroup R] [NormedSpace 𝕜 R]
+    [StarRing 𝕜] [TrivialStar 𝕜] [AddCommGroup R] [Module 𝕜 R] [TopologicalSpace R]
+    [ContinuousAdd R] [ContinuousSMul 𝕜 R] [T2Space R]
     [StarAddMonoid R] [StarModule 𝕜 R] [ContinuousStar R]
     {H : 𝕜 → Matrix n n R} {H' : Matrix n n R} {s : Set 𝕜} {t : 𝕜}
     (hs : UniqueDiffWithinAt 𝕜 s t) (hH : ∀ τ ∈ s, (H τ).IsHermitian)

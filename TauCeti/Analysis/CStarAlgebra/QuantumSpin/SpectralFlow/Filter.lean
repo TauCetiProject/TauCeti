@@ -304,8 +304,8 @@ def filter (γ t : ℝ) : ℂ :=
 theorem filter_def (γ t : ℝ) : filter γ t = unitFilter (γ * t) := (rfl)
 
 @[simp]
-theorem filter_one (t : ℝ) : filter 1 t = unitFilter t := by
-  simp [filter_def]
+theorem filter_one : filter 1 = unitFilter :=
+  funext fun t ↦ by simp [filter_def]
 
 /-- Expression of `unitFilter` in terms of `Real.sign` and the primitive of `unitFilterDensity`. -/
 theorem unitFilter_eq_I_mul_sign_sub_integral (t : ℝ) :
@@ -488,8 +488,7 @@ private theorem integral_Ioi_cexp_mul_unitFilter {ω : ℝ} (hω : ω ≠ 0) :
     congr 1; simp only [s, Complex.ofReal_mul]; ring
   have hunit_on : IntegrableOn (fun t : ℝ ↦
       Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * unitFilter t) (Set.Ioi 0) :=
-    ((integrable_cexp_smul_iff ω).2
-      ((integrable_filter 1).congr (.of_forall filter_one))).integrableOn
+    ((integrable_cexp_smul_iff ω).2 (filter_one ▸ integrable_filter 1)).integrableOn
   have hf_int : Integrable (fun t : ℝ ↦ Complex.exp (-s * (t : ℂ)) • f t)
       (volume.restrict (Set.Ioi 0)) :=
     (hunit_on.integrable.const_mul (-Complex.I)).congr <|
@@ -530,17 +529,23 @@ private theorem integral_Ioi_cexp_mul_unitFilter {ω : ℝ} (hω : ω ≠ 0) :
       -s * ∫ t in Set.Ioi (0 : ℝ), Complex.exp (-s * (t : ℂ)) • f t by linear_combination -hlhs]
   simp only [s, neg_neg]; ring
 
-/-- The physical-frequency Fourier transform of `unitFilter` vanishes at zero frequency. -/
+/-- The Bochner integral of the odd filter `unitFilter` vanishes. -/
 @[simp]
+theorem integral_unitFilter : ∫ t : ℝ, unitFilter t = 0 :=
+  MeasureTheory.integral_eq_zero_of_odd (.of_forall unitFilter_neg)
+
+/-- The Bochner integral of the odd filter `filter γ` vanishes. -/
+@[simp]
+theorem integral_filter (γ : ℝ) : ∫ t : ℝ, filter γ t = 0 :=
+  MeasureTheory.integral_eq_zero_of_odd (.of_forall (filter_neg γ))
+
+/-- The physical-frequency Fourier transform of `unitFilter` vanishes at zero frequency. -/
 theorem physFourier_unitFilter_zero : physFourier unitFilter 0 = 0 := by
-  rw [physFourier_zero]
-  exact MeasureTheory.integral_eq_zero_of_odd (.of_forall unitFilter_neg)
+  simp
 
 /-- The physical-frequency Fourier transform of `filter γ` vanishes at zero frequency. -/
-@[simp]
 theorem physFourier_filter_zero (γ : ℝ) : physFourier (filter γ) 0 = 0 := by
-  rw [physFourier_zero]
-  exact MeasureTheory.integral_eq_zero_of_odd (.of_forall (filter_neg γ))
+  simp
 
 /-- Exact formula for the physical-frequency Fourier transform of `unitFilter`, valid for all
 `ω : ℝ` (including `ω = 0`, where both sides vanish). -/

@@ -36,7 +36,7 @@ derivative within `s` at `t₀` equal to the corresponding entry of `U (L ⊙ (U
 `Matrix.hasDerivAt_cfc_of_entries` requiring Hermiticity only in a neighborhood of `t₀`).
 For a curve passing through a real diagonal matrix `diagonal (RCLike.ofReal ∘ x)` with arbitrary
 (not necessarily sorted) points `x`, `Matrix.hasDerivWithinAt_cfc_diagonal_of_entries` gives the
-entrywise derivative `L ⊙ M'`. Specializing to the lines `M t = A + t • H` and
+entrywise derivative `loewnerMatrix f x ⊙ M'`. Specializing to the lines `M t = A + t • H` and
 `M t = diag(x) + t • H` gives `Matrix.IsHermitian.hasDerivAt_cfc_add_smul` and
 `Matrix.IsHermitian.hasDerivAt_cfc_diagonal_add_smul`. This is the
 first-order input to Loewner's characterization of matrix monotone functions by positivity of their
@@ -191,7 +191,8 @@ theorem _root_.Matrix.IsHermitian.hasDerivWithinAt_aeval_of_entries {M : ℝ →
 
 omit [Fintype n] [DecidableEq n] in
 /-- Given points `x : n → ℝ` covering a set `S : Set ℝ`, there is a real polynomial `p` whose
-Loewner matrix at `x` agrees with that of `f` and which agrees with `f` to first order on `S`. -/
+Loewner matrix at `x` agrees with that of `f` and which matches the values of `f` and `deriv f`
+on `S` (giving first-order agreement wherever `f` is differentiable). -/
 private theorem exists_polynomial_loewnerMatrix_eq_and_firstOrder [Finite n]
     {S : Set ℝ} {x : n → ℝ} (hS : S ⊆ Set.range x) (f : ℝ → ℝ) :
     ∃ p : ℝ[X],
@@ -246,25 +247,33 @@ theorem _root_.Matrix.hasDerivAt_cfc_of_entries {M : ℝ → Matrix n n 𝕜} {M
     (fun _ ht ↦ ht) (fun i j ↦ (hM' i j).hasDerivWithinAt) hf a b).hasDerivAt hM
 
 /-- **The entrywise Daleckii–Krein formula at a diagonal matrix along a curve.** Let
-`M : ℝ → Matrix n n 𝕜` be Hermitian on `s` with `t₀ ∈ s`, `M t₀ = diagonal (RCLike.ofReal ∘ x)`,
-and entrywise derivative `M'` within `s` at `t₀`. If `f : ℝ → ℝ` is differentiable at every `x i`,
+`M : ℝ → Matrix n n 𝕜` be Hermitian on `s`, with `M t₀ = diagonal (RCLike.ofReal ∘ x)` and
+entrywise derivative `M'` within `s` at `t₀`. If `f : ℝ → ℝ` is differentiable at every `x i`,
 then each entry of `t ↦ cfc f (M t)` has derivative within `s` at `t₀` equal to `(L ⊙ M') a b`,
 where `L` is the Loewner matrix of `f` at the arbitrary (not necessarily sorted) points `x`. -/
 theorem _root_.Matrix.hasDerivWithinAt_cfc_diagonal_of_entries {M : ℝ → Matrix n n 𝕜}
     {M' : Matrix n n 𝕜} {s : Set ℝ} {t₀ : ℝ} {x : n → ℝ} {f : ℝ → ℝ}
-    (ht₀ : t₀ ∈ s) (hM : ∀ t ∈ s, (M t).IsHermitian)
+    (hM : ∀ t ∈ s, (M t).IsHermitian)
     (hM₀ : M t₀ = diagonal (RCLike.ofReal ∘ x))
     (hM' : ∀ a b, HasDerivWithinAt (fun t ↦ M t a b) (M' a b) s t₀)
     (hf : ∀ i, DifferentiableAt ℝ f (x i)) (a b : n) :
     HasDerivWithinAt (fun t ↦ cfc f (M t) a b) ((loewnerMatrix f x ⊙ M') a b) s t₀ := by
+  have hM_ins : ∀ t ∈ insert t₀ s, (M t).IsHermitian := by
+    rintro t (rfl | ht)
+    · rw [hM₀]
+      exact isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ by simp)
+    · exact hM t ht
+  have hM'_ins : ∀ i j, HasDerivWithinAt (fun t ↦ M t i j) (M' i j) (insert t₀ s) t₀ :=
+    fun i j ↦ hasFDerivWithinAt_insert_self.2 (hM' i j)
   have hspec : spectrum ℝ (M t₀) = Set.range x := by
     rw [hM₀, spectrum_real_diagonal_ofReal]
   obtain ⟨p, hloew, hp⟩ := exists_polynomial_loewnerMatrix_eq_and_firstOrder (𝕜 := 𝕜) hspec.subset f
-  have hpoly := Matrix.hasDerivWithinAt_aeval_diagonal_of_entries x hM₀ hM' p
+  have hpoly := Matrix.hasDerivWithinAt_aeval_diagonal_of_entries x hM₀ hM'_ins p
   rw [hloew] at hpoly
-  exact Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries ht₀ hM
-    (fun i j ↦ (hM' i j).differentiableWithinAt)
-    (by rw [hspec]; rintro _ ⟨i, rfl⟩; exact hf i) hp (hpoly a b)
+  exact hasFDerivWithinAt_insert_self.1 <|
+    Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries (Set.mem_insert t₀ s) hM_ins
+      (fun i j ↦ (hM'_ins i j).differentiableWithinAt)
+      (by rw [hspec]; rintro _ ⟨i, rfl⟩; exact hf i) hp (hpoly a b)
 
 /-- **The Daleckii–Krein formula.** Let `A` and `H` be Hermitian and let `f` be differentiable at
 every eigenvalue of `A`. Then `t ↦ cfc f (A + t • H)` is differentiable at `0`, with derivative
@@ -311,7 +320,7 @@ theorem _root_.Matrix.IsHermitian.hasDerivAt_cfc_diagonal_add_smul {x : n → �
     have h := ((hasDerivAt_id (0 : ℝ)).smul_const (H a b)).const_add (D a b)
     simpa [Matrix.add_apply, Matrix.smul_apply] using h.hasDerivWithinAt (s := Set.univ)
   exact Matrix.hasDerivAt_iff_entries.2 fun a b ↦ hasDerivWithinAt_univ.1 <|
-    Matrix.hasDerivWithinAt_cfc_diagonal_of_entries (Set.mem_univ 0) (fun t _ ↦ hM t)
+    Matrix.hasDerivWithinAt_cfc_diagonal_of_entries (fun t _ ↦ hM t)
       (by simp [D]) hM' hf a b
 
 end TauCeti
