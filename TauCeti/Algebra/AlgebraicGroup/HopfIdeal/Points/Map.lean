@@ -125,7 +125,7 @@ This applies to the projection of a parabolic subgroup onto a Levi factor. -/
 theorem quotientPointsMap_surjective_of_comp_eq_id (p : K ⟶ quotient H I)
     {q : quotient H I ⟶ K} (hpq : p ≫ q = 𝟙 K) : Function.Surjective (quotientPointsMap A p) :=
   (quotientPointsMap_surjective_iff p).mpr fun y ↦ ⟨BialgHom.mapDomain q.hom y, by
-    rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, hpq]
-    exact congr($(BialgHom.mapDomain_id) y)⟩
+    rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, hpq,
+      hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]⟩
 
 end TauCeti.CommHopfAlgCat
