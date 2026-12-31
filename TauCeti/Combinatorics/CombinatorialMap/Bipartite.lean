@@ -218,6 +218,15 @@ def IsQuadrangulation : Prop :=
 /-- A map is a quadrangulation iff every face has degree `4`. -/
 theorem isQuadrangulation_iff : M.IsQuadrangulation ↔ ∀ d, M.faceDegree d = 4 := Iff.rfl
 
+/-- If two steps of the face permutation lead from the dart `x` to another dart `y`, and two more
+steps lead back to `x`, then the face of `x` has degree `4`. -/
+theorem faceDegree_eq_four {x y : D} (hxy : M.facePerm^[2] x = y) (hyx : M.facePerm^[2] y = x)
+    (hne : y ≠ x) : M.faceDegree x = 4 := by
+  have h4 : M.facePerm^[2 + 2] x = x := by rw [iterate_add_apply, hxy, hyx]
+  rw [faceDegree_def]
+  refine minimalPeriod_eq_prime_pow (p := 2) (k := 1) ?_ h4
+  rwa [pow_one, IsPeriodicPt, IsFixedPt, hxy]
+
 /-- The faces of a quadrangulation have degree `4`. -/
 theorem IsQuadrangulation.faceDegree_eq (hM : M.IsQuadrangulation) (d : D) :
     M.faceDegree d = 4 := hM d

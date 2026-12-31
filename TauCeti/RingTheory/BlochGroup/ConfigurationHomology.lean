@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex.Basic
 public import TauCeti.RingTheory.BlochGroup.CrossRatio
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
