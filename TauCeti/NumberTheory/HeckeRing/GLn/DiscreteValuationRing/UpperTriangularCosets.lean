@@ -22,7 +22,7 @@ of `K₀` in `K₀ η_j K₀`.
 An *inversion* of a set `I` of indices is a pair `a < b` with `a ∈ I` and `b ∉ I`, that is, an
 inversion (`Finset.inversions`) of the word `i ↦ decide (i ∈ I)`. For a function `x` on the
 inversions of `I` let `u_I(x)` be the unipotent matrix with entries `x` at the inversions of `I` and
-`0` at the other places off the diagonal (`TauCeti.inversionUnipotent`), and let `ϖ^I` be the
+`0` at the other places off the diagonal (`Finset.inversionUnipotent`), and let `ϖ^I` be the
 diagonal matrix with entries `ϖ` at `I` and `1` elsewhere. The representatives are the matrices
 `u_I(x) ϖ^I`, for the `j`-element sets `I`, with `x` running over a set of representatives modulo
 `ϖ`. So the set `I` contributes `q ^ inv(I)` cosets, for a residue field of `q` elements, where

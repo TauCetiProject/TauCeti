@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Finset.Inversions
+public import TauCeti.Data.Finset.Inversions.Subset
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 public import TauCeti.RingTheory.Idempotents.Radical
@@ -27,35 +27,24 @@ minuscule diagonal matrices over a discrete valuation ring.
 
 ## Main definitions
 
-* `TauCeti.inversionUnipotent I x`: the matrix `u_I(x)`, as an element of `GL ι A`.
+* `Finset.inversionUnipotent I x`: the matrix `u_I(x)`, as an element of `GL ι A`.
 
 ## Main results
 
-* `Finset.mem_univ_inversions_decide_mem`: the inversions of `i ↦ decide (i ∈ I)` are the pairs
-  `a < b` with `a ∈ I` and `b ∉ I`.
-* `TauCeti.inversionUnipotent_apply_self`, `TauCeti.inversionUnipotent_apply_of_mem`,
-  `TauCeti.inversionUnipotent_apply_of_notMem`: the entries of `u_I(x)`.
-* `TauCeti.inversionUnipotent_eq_radicalHom`: `u_I(x)` as an element of the unipotent radical
+* `Finset.inversionUnipotent_apply_self`, `Finset.inversionUnipotent_apply_of_mem`,
+  `Finset.inversionUnipotent_apply_of_notMem`: the entries of `u_I(x)`.
+* `Finset.inversionUnipotent_eq_radicalHom`: `u_I(x)` as an element of the unipotent radical
   attached to the projection to the coordinates in `I` (`IsIdempotentElem.radicalHom`).
-* `TauCeti.inversionUnipotent_add`, `TauCeti.inversionUnipotent_injective`: the map `u_I` is an
+* `Finset.inversionUnipotent_add`, `Finset.inversionUnipotent_injective`: the map `u_I` is an
   injective homomorphism from the additive group of functions on the inversions of `I`.
-* `TauCeti.map_inversionUnipotent`: base change along a ring homomorphism.
+* `Finset.map_inversionUnipotent`: base change along a ring homomorphism.
 -/
 
 public section
 
-open Finset Matrix
+open Matrix TauCeti TauCeti.UpperUnitriangularGroup
 
-/-- The inversions of the word `i ↦ decide (i ∈ I)` are the pairs `a < b` with `a ∈ I` and
-`b ∉ I`. -/
-theorem Finset.mem_univ_inversions_decide_mem {ι : Type*} [Fintype ι] [LinearOrder ι]
-    {I : Finset ι} {p : ι × ι} :
-    p ∈ univ.inversions (fun i ↦ decide (i ∈ I)) ↔ p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I := by
-  simp [Bool.lt_iff, and_comm]
-
-namespace TauCeti
-
-open UpperUnitriangularGroup
+namespace Finset
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 
@@ -111,14 +100,12 @@ theorem inversionUnipotent_apply_of_notMem {I : Finset ι}
   rw [coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply_of_notMem _ _ hab h]
 
 /-- The rows of `u_I(x)` outside `I` are those of the identity matrix. -/
-@[simp]
 theorem inversionUnipotent_apply_of_notMem_left {I : Finset ι}
     (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι} (hab : a ≠ b) (ha : a ∉ I) :
     inversionUnipotent I x a b = 0 :=
   inversionUnipotent_apply_of_notMem x hab fun h ↦ ha (mem_univ_inversions_decide_mem.1 h).2.1
 
 /-- The columns of `u_I(x)` in `I` are those of the identity matrix. -/
-@[simp]
 theorem inversionUnipotent_apply_of_mem_right {I : Finset ι}
     (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι} (hab : a ≠ b) (hb : b ∈ I) :
     inversionUnipotent I x a b = 0 :=
@@ -188,4 +175,4 @@ theorem map_inversionUnipotent {B : Type*} [CommRing B] (f : A →+* B) (I : Fin
 
 end CommRing
 
-end TauCeti
+end Finset

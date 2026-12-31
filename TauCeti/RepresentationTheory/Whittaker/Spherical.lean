@@ -12,7 +12,6 @@ import TauCeti.Algebra.Group.AddChar.Reduction
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
-import TauCeti.RingTheory.Polynomial.GaussianBinomial.Subsets
 
 /-!
 # Spherical Whittaker functions of `GLₙ`: Shintani's formula
