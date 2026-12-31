@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.FixedSubgroup.Orbit.Basic
 public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.GroupTheory.TwistedConjClasses
-import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.GroupTheory.FixedSubgroup.Orbit.Fiber
 
@@ -42,7 +42,8 @@ are those of the stabilizer as a subgroup of `G`.
 
 Finally, conjugation by `g⁻¹` identifies the stabilizer of the fixed point `g • x₀` in `G^σ` with
 the subgroup of `S` fixed by the inner twist `s ↦ b * σ s * b⁻¹` by `b = g⁻¹ * σ g`
-(`MulActionHom.stabilizerFixedSubgroupMulEquiv`).
+(`MulActionHom.stabilizerFixedSubgroupMulEquiv`). This is `MonoidHom.fixedSubgroupEquivStabilizer`
+for the representative `1`, transported in the same way.
 
 The intended application is the classification of rational maximal tori. Let `G` be the group of
 points of a connected reductive group over an algebraic closure of a finite field, `σ` its
@@ -216,8 +217,7 @@ theorem fixedPointsClass_surjective (hx₀ : φ x₀ = x₀)
       TwistedConjClasses.mk σ 1 := by
     obtain ⟨s, rfl⟩ := TwistedConjClasses.mk_surjective _ c
     obtain ⟨g, hgs⟩ := hσ s.property
-    rw [TwistedConjClasses.map_mk, Subgroup.coe_subtype, ← hgs,
-      ← TwistedConjClasses.mk_inv_mul_mul g 1, mul_one]
+    exact (TwistedConjClasses.map_eq_mk_iff _).mpr ⟨g, s, by simpa using hgs.symm, rfl⟩
   refine ⟨(orbitsEquivInnerTwistOne φ x₀).symm
     ((fixedPointsFiberEquiv hx₀ _ Subtype.val_injective (stabilizer G x₀).range_subtype 1).symm
       ⟨c, hc⟩), ?_⟩
@@ -354,49 +354,30 @@ end Quotient
 /-- **The stabilizer of a fixed translate.** Let `g • x₀` be a translate of `x₀` whose Lang value
 `b = g⁻¹ * σ g` lies in the stabilizer `S` of `x₀`. Conjugation by `g⁻¹` identifies the
 stabilizer of `g • x₀` in `G^σ` with the subgroup of `S` fixed by the inner twist
-`s ↦ b * σ s * b⁻¹`. -/
-def stabilizerFixedSubgroupMulEquiv (hx₀ : φ x₀ = x₀) {g : G}
+`s ↦ b * σ s * b⁻¹`. It is the inverse of `MonoidHom.fixedSubgroupEquivStabilizer` for the
+representative `1`. -/
+noncomputable def stabilizerFixedSubgroupMulEquiv (hx₀ : φ x₀ = x₀) {g : G}
     (hg : g⁻¹ * σ g ∈ stabilizer G x₀) :
     stabilizer (fixedSubgroup σ) (g • x₀) ≃*
       fixedSubgroup ((MulAut.conj (⟨g⁻¹ * σ g, hg⟩ : stabilizer G x₀) :
-        stabilizer G x₀ →* stabilizer G x₀).comp (φ.stabilizerMap hx₀)) where
-  toFun k := ⟨⟨g⁻¹ * k * g, by
-      have hk := mem_stabilizer_iff.mp k.property
-      rw [Subgroup.smul_def] at hk
-      rw [mem_stabilizer_iff, mul_smul, mul_smul, hk, inv_smul_smul]⟩, by
-      refine mem_fixedSubgroup.mpr (Subtype.ext ?_)
-      simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, Subgroup.coe_mul,
-        Subgroup.coe_inv, coe_stabilizerMap_apply, map_mul, map_inv,
-        mem_fixedSubgroup.mp (k : fixedSubgroup σ).property]
-      group⟩
-  invFun s := ⟨⟨g * s * g⁻¹, by
-      have hs := congrArg Subtype.val (mem_fixedSubgroup.mp s.property)
-      simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply,
-        Subgroup.coe_mul, Subgroup.coe_inv, coe_stabilizerMap_apply] at hs
-      rw [mem_fixedSubgroup, map_mul, map_mul, map_inv]
-      calc σ g * σ s * (σ g)⁻¹ = g * (g⁻¹ * σ g * σ s * (g⁻¹ * σ g)⁻¹) * g⁻¹ := by group
-        _ = g * s * g⁻¹ := by rw [hs]⟩, by
-      rw [mem_stabilizer_iff, Subgroup.mk_smul, mul_smul, mul_smul, inv_smul_smul,
-        mem_stabilizer_iff.mp (s : stabilizer G x₀).property]⟩
-  left_inv k := by
-    ext
-    simp only
-    group
-  right_inv s := by
-    ext
-    simp only
-    group
-  map_mul' k k' := by
-    ext
-    simp only [Subgroup.coe_mul]
-    group
+        stabilizer G x₀ →* stabilizer G x₀).comp (φ.stabilizerMap hx₀)) :=
+  (TauCeti.Subgroup.congrOfMapEq (MulEquiv.subgroupCongr (fixedSubgroup_conj_one_comp σ).symm) <|
+    Subgroup.map_equiv_eq_of_forall_mem_iff _ fun k ↦ by
+      rw [mem_stabilizer_iff, mem_stabilizer_iff, Subgroup.smul_def, Subgroup.smul_def,
+        MulEquiv.subgroupCongr_apply]).trans
+  ((stabilizer G x₀).subtype.fixedSubgroupEquivStabilizer (b := 1)
+    (φ.subtype_comp_stabilizerMap hx₀) (stabilizer G x₀).subtype_injective
+    (stabilizer G x₀).range_subtype (t := ⟨g⁻¹ * σ g, hg⟩)
+    ((Subgroup.subtype_apply _).trans (by rw [mul_one]))).symm
 
 /-- The identification `stabilizerFixedSubgroupMulEquiv` is conjugation by `g⁻¹`. -/
 @[simp]
 theorem coe_stabilizerFixedSubgroupMulEquiv_apply (hx₀ : φ x₀ = x₀) {g : G}
     (hg : g⁻¹ * σ g ∈ stabilizer G x₀) (k : stabilizer (fixedSubgroup σ) (g • x₀)) :
-    ((stabilizerFixedSubgroupMulEquiv hx₀ hg k : stabilizer G x₀) : G) = g⁻¹ * k * g :=
-  (rfl)
+    ((stabilizerFixedSubgroupMulEquiv hx₀ hg k : stabilizer G x₀) : G) = g⁻¹ * k * g := by
+  rw [stabilizerFixedSubgroupMulEquiv, MulEquiv.trans_apply, ← Subgroup.subtype_apply,
+    map_fixedSubgroupEquivStabilizer_symm_apply, TauCeti.Subgroup.coe_congrOfMapEq_apply,
+    MulEquiv.subgroupCongr_apply]
 
 /-- The inverse of `stabilizerFixedSubgroupMulEquiv` is conjugation by `g`. -/
 @[simp]
@@ -405,7 +386,9 @@ theorem coe_stabilizerFixedSubgroupMulEquiv_symm_apply (hx₀ : φ x₀ = x₀) 
     (s : fixedSubgroup ((MulAut.conj (⟨g⁻¹ * σ g, hg⟩ : stabilizer G x₀) :
       stabilizer G x₀ →* stabilizer G x₀).comp (φ.stabilizerMap hx₀))) :
     (((stabilizerFixedSubgroupMulEquiv hx₀ hg).symm s : fixedSubgroup σ) : G) =
-      g * (s : stabilizer G x₀) * g⁻¹ :=
-  (rfl)
+      g * (s : stabilizer G x₀) * g⁻¹ := by
+  rw [stabilizerFixedSubgroupMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
+    TauCeti.Subgroup.coe_congrOfMapEq_symm_apply, MulEquiv.subgroupCongr_symm_apply,
+    coe_fixedSubgroupEquivStabilizer_apply, Subgroup.subtype_apply]
 
 end MulActionHom
