@@ -17,10 +17,10 @@ import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.Data.Nat.Choose.AddPow
 
 /-!
 # Taylor's formula with integral remainder for integrable densities
@@ -38,16 +38,21 @@ weak derivatives, as in the Jackson estimates of spline approximation.
 
 This file develops the representation:
 
-* it is continuous on every interval on which `u` is integrable;
-* the base point can be moved: if `u` is integrable between `a` and `α`, then
-  `taylorRep m a d u = taylorRep m α e u`, where `e i = taylorRep (m - i) a (d (i + ·)) u α`;
-* for locally integrable `u` and `r < m`, its `r`-th derivative is
-  `taylorRep (m - r) a (d (r + ·)) u`, and its derivative of order `m - 1` has derivative `u`
-  almost everywhere;
+* it depends only on the coefficients `d j`, `j < m`, and on the class of `u` almost everywhere,
+  and it is linear in the data `(d, u)`;
+* it is continuous on every interval with endpoint `a` on which `u` is integrable;
+* the base point can be moved: for `m ≥ 1`, if `u` is integrable between `a` and `α` and between
+  `α` and `x`, then `taylorRep m a d u x = taylorRep m α e u x`, where
+  `e i = taylorRep (m - i) a (d (i + ·)) u α`;
+* for `r < m` its `r`-th derivative is `taylorRep (m - r) a (d (r + ·)) u` on every open
+  interval `(b, c)` containing `a` in its closure on whose closure `u` is integrable, and its
+  derivative of order `m - 1` has derivative `u` almost everywhere there (with global versions
+  for locally integrable `u`);
 * local polynomial approximation: on an interval `I = [α, β]`, the Taylor polynomial at `α`
   approximates `taylorRep m α d u` with `‖f - P‖_{Lᵖ(I)} ≤ |I|^m ‖u‖_{Lᵖ(I)} / (m - 1)!` for
-  `1 ≤ p ≤ ∞`, and, after a change of base point, every `taylorRep m a d u` is approximated on
-  `I` by a polynomial of degree less than `m` with the same bound.
+  `m ≥ 1`, `1 ≤ p ≤ ∞` and `u` integrable on `I`; after a change of base point, if moreover `u`
+  is integrable between `a` and `α`, then `taylorRep m a d u` is approximated on `I` by a
+  polynomial of degree less than `m` with the same bound.
 
 The estimate is the elementary one-dimensional form of the Bramble–Hilbert lemma.
 
@@ -57,11 +62,16 @@ The estimate is the elementary one-dimensional form of the Bramble–Hilbert lem
 
 ## Main results
 
-* `TauCeti.continuousOn_taylorRep`: continuity on an interval of integrability.
+* `TauCeti.taylorRep_congr_ae`, `TauCeti.taylorRep_congr_coeff`: dependence only on the relevant
+  data.
+* `TauCeti.taylorRep_add`, `TauCeti.taylorRep_sub`, `TauCeti.taylorRep_smul`: linearity in the
+  data.
+* `TauCeti.continuousOn_taylorRep`: continuity on an interval of integrability with endpoint `a`.
 * `TauCeti.taylorRep_eq_taylorRep`: change of base point.
-* `TauCeti.hasDerivAt_taylorRep`, `TauCeti.iteratedDeriv_taylorRep`: derivatives of the
-  representation.
-* `TauCeti.ae_hasDerivAt_iteratedDeriv_taylorRep`: the `m`-th derivative is `u` almost everywhere.
+* `TauCeti.hasDerivAt_taylorRep`, `TauCeti.eqOn_iteratedDeriv_taylorRep`,
+  `TauCeti.iteratedDeriv_taylorRep`: derivatives of the representation.
+* `TauCeti.ae_mem_Ioo_hasDerivAt_iteratedDeriv_taylorRep`,
+  `TauCeti.ae_hasDerivAt_iteratedDeriv_taylorRep`: the `m`-th derivative is `u` almost everywhere.
 * `TauCeti.abs_taylorRep_sub_sum_le`, `TauCeti.abs_taylorRep_sub_sum_le_of_mem_Icc`: pointwise
   and uniform bounds on the integral remainder.
 * `TauCeti.eLpNorm_taylorRep_sub_sum_le`: the `Lᵖ` bound on the integral remainder.
@@ -123,17 +133,51 @@ theorem taylorRep_self {m : ℕ} (hm : m ≠ 0) (a : ℝ) (d : ℕ → ℝ) (u :
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
   simp [taylorRep_def, Finset.sum_range_succ']
 
-/-- Taylor's formula for powers divided by factorials:
-`(x + y)^n / n! = ∑_{i ≤ n} x^i / i! * y^(n-i) / (n-i)!`. -/
-private theorem add_pow_div_factorial (x y : ℝ) (n : ℕ) :
-    (x + y) ^ n / n ! = ∑ i ∈ range (n + 1), x ^ i / i ! * (y ^ (n - i) / (n - i)!) := by
-  rw [add_pow, Finset.sum_div]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Nat.cast_choose ℝ (Nat.le_of_lt_succ (Finset.mem_range.1 hi))]
-  have h1 : (i ! : ℝ) ≠ 0 := by positivity
-  have h2 : ((n - i)! : ℝ) ≠ 0 := by positivity
-  have h3 : (n ! : ℝ) ≠ 0 := by positivity
-  field_simp
+/-- `taylorRep m a d u` depends on `u` only through its class almost everywhere. -/
+theorem taylorRep_congr_ae (m : ℕ) (a : ℝ) (d : ℕ → ℝ) {u v : ℝ → ℝ} (h : u =ᵐ[volume] v) :
+    taylorRep m a d u = taylorRep m a d v := by
+  ext x
+  simp only [taylorRep_def]
+  congr 1
+  exact intervalIntegral.integral_congr_ae (h.mono fun s hs _ ↦ by rw [hs])
+
+/-- `taylorRep m a d u` depends on `d` only through the coefficients `d j`, `j < m`. -/
+theorem taylorRep_congr_coeff (m : ℕ) (a : ℝ) {d e : ℕ → ℝ} (h : ∀ j < m, d j = e j)
+    (u : ℝ → ℝ) : taylorRep m a d u = taylorRep m a e u := by
+  ext x
+  simp only [taylorRep_def]
+  congr 1
+  exact Finset.sum_congr rfl fun j hj ↦ by rw [h j (Finset.mem_range.1 hj)]
+
+/-- `taylorRep m a d u x` is additive in the data `(d, u)` when `u` and `v` are integrable
+between `a` and `x`. -/
+theorem taylorRep_add (m : ℕ) {a x : ℝ} (d e : ℕ → ℝ) {u v : ℝ → ℝ}
+    (hu : IntervalIntegrable u volume a x) (hv : IntervalIntegrable v volume a x) :
+    taylorRep m a (d + e) (u + v) x = taylorRep m a d u x + taylorRep m a e v x := by
+  simp only [taylorRep_def, Pi.add_apply, mul_add, add_mul, add_div, Finset.sum_add_distrib]
+  rw [intervalIntegral.integral_add (hu.continuousOn_mul (by fun_prop))
+    (hv.continuousOn_mul (by fun_prop))]
+  ring
+
+/-- `taylorRep m a d u x` is subtractive in the data `(d, u)` when `u` and `v` are integrable
+between `a` and `x`. -/
+theorem taylorRep_sub (m : ℕ) {a x : ℝ} (d e : ℕ → ℝ) {u v : ℝ → ℝ}
+    (hu : IntervalIntegrable u volume a x) (hv : IntervalIntegrable v volume a x) :
+    taylorRep m a (d - e) (u - v) x = taylorRep m a d u x - taylorRep m a e v x := by
+  simp only [taylorRep_def, Pi.sub_apply, mul_sub, sub_mul, sub_div, Finset.sum_sub_distrib]
+  rw [intervalIntegral.integral_sub (hu.continuousOn_mul (by fun_prop))
+    (hv.continuousOn_mul (by fun_prop))]
+  ring
+
+/-- `taylorRep m a d u` is homogeneous in the data `(d, u)`. -/
+theorem taylorRep_smul (m : ℕ) (a c : ℝ) (d : ℕ → ℝ) (u : ℝ → ℝ) :
+    taylorRep m a (c • d) (c • u) = c • taylorRep m a d u := by
+  ext x
+  simp only [taylorRep_def, Pi.smul_apply, smul_eq_mul, mul_add, Finset.mul_sum]
+  rw [← intervalIntegral.integral_const_mul]
+  congr 1
+  · exact Finset.sum_congr rfl fun j _ ↦ by ring
+  · exact intervalIntegral.integral_congr fun s _ ↦ by ring
 
 /-- The integral remainder against the kernel `(x - s)^n / n!`, expanded around a point `α`:
 the integral over `[b, c]` is a polynomial in `x - α` whose coefficients are integrals against
@@ -145,7 +189,7 @@ private theorem integral_pow_div_factorial_mul_eq_sum {u : ℝ → ℝ} {b c : �
         ∫ s in b..c, (α - s) ^ (n - i) / (n - i)! * u s := by
   have hexp (s : ℝ) : (x - s) ^ n / n ! * u s =
       ∑ i ∈ range (n + 1), (x - α) ^ i / i ! * ((α - s) ^ (n - i) / (n - i)! * u s) := by
-    rw [show x - s = (x - α) + (α - s) by ring, add_pow_div_factorial, Finset.sum_mul]
+    rw [show x - s = (x - α) + (α - s) by ring, Nat.add_pow_div_factorial, Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   simp_rw [hexp]
   rw [intervalIntegral.integral_finsetSum fun i _ ↦
@@ -187,7 +231,7 @@ theorem taylorRep_eq_taylorRep {m : ℕ} (hm : m ≠ 0) {a α x : ℝ} (d : ℕ 
         ∑ l ∈ range (n + 1 - i), d (i + l) * (α - a) ^ l / l ! := by
     have hexp (j : ℕ) : d j * (x - a) ^ j / j ! = ∑ i ∈ range (j + 1),
         (fun i l ↦ (x - α) ^ i / i ! * (d (i + l) * (α - a) ^ l / l !)) i (j - i) := by
-      rw [mul_div_assoc, show x - a = (x - α) + (α - a) by ring, add_pow_div_factorial,
+      rw [mul_div_assoc, show x - a = (x - α) + (α - a) by ring, Nat.add_pow_div_factorial,
         Finset.mul_sum]
       refine Finset.sum_congr rfl fun i hi ↦ ?_
       dsimp only
@@ -220,11 +264,9 @@ theorem abs_taylorRep_sub_sum_le (m : ℕ) {a x : ℝ} (d : ℕ → ℝ) {u : �
   refine setIntegral_mono_on ?_ (hui.norm.const_mul _) measurableSet_uIoc fun s hs ↦ ?_
   · exact ((intervalIntegrable_iff.1 (hu.continuousOn_mul
       (g := fun s ↦ (x - s) ^ (m - 1) / (m - 1)!) (by fun_prop)))).norm
-  · rw [norm_mul, norm_div, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs,
-      Nat.abs_cast]
+  · simp only [norm_mul, norm_div, norm_pow, Real.norm_eq_abs, Nat.abs_cast]
     have hxs : |x - s| ≤ |x - a| := abs_sub_right_of_mem_uIcc (uIoc_subset_uIcc hs)
-    exact mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right
-      (pow_le_pow_left₀ (abs_nonneg _) hxs _) (by positivity)) (abs_nonneg _)
+    gcongr
 
 /-- **Uniform bound on the integral remainder.** On `[a, b]`, the representation of order `m` at
 `a` differs from its Taylor polynomial by at most `(b - a)^(m-1) / (m-1)!` times `∫_a^b |u|`. -/
@@ -236,13 +278,13 @@ theorem abs_taylorRep_sub_sum_le_of_mem_Icc (m : ℕ) {a b x : ℝ} (d : ℕ →
     (hu.mono_set (uIcc_subset_uIcc_left (Icc_subset_uIcc hx)))).trans ?_
   rw [abs_of_nonneg (sub_nonneg.2 hx.1),
     abs_of_nonneg (intervalIntegral.integral_nonneg hx.1 fun s _ ↦ abs_nonneg (u s))]
-  exact mul_le_mul
-    (div_le_div_of_nonneg_right (pow_le_pow_left₀ (sub_nonneg.2 hx.1) (by linarith [hx.2]) _)
-      (by positivity))
-    (intervalIntegral.integral_mono_interval le_rfl hx.1 hx.2
-      (Filter.Eventually.of_forall fun s ↦ abs_nonneg (u s)) hu.abs)
-    (intervalIntegral.integral_nonneg hx.1 fun s _ ↦ abs_nonneg (u s))
-    (by have := hx.1.trans hx.2; positivity)
+  have hab : a ≤ b := hx.1.trans hx.2
+  gcongr
+  · exact intervalIntegral.integral_nonneg hx.1 fun s _ ↦ abs_nonneg (u s)
+  · exact sub_nonneg.2 hx.1
+  · exact hx.2
+  · exact intervalIntegral.integral_mono_interval le_rfl hx.1 hx.2
+      (Filter.Eventually.of_forall fun s ↦ abs_nonneg (u s)) hu.abs
 
 /-! ### Derivatives -/
 
@@ -306,40 +348,80 @@ theorem hasDerivAt_taylorRep (n : ℕ) {a x : ℝ} (d : ℕ → ℝ) {u : ℝ �
   rw [add_zero, he1] at h
   exact h.congr_of_eventuallyEq heq
 
-/-- For locally integrable `u`, the derivative of `taylorRep (n + 2) a d u` is the representation
-of order `n + 1` with the shifted coefficients `d (1 + ·)`. -/
-theorem deriv_taylorRep (n : ℕ) (a : ℝ) (d : ℕ → ℝ) {u : ℝ → ℝ}
-    (hu : LocallyIntegrable u volume) :
-    deriv (taylorRep (n + 2) a d u) = taylorRep (n + 1) a (fun j ↦ d (1 + j)) u :=
-  funext fun x ↦ (hasDerivAt_taylorRep n d
-    (hu.integrableOn_isCompact isCompact_uIcc).intervalIntegrable (hu x)).deriv
+/-- If `u` is integrable between `a` and `x` and near `x`, the derivative of
+`taylorRep (n + 2) a d u` at `x` is the representation of order `n + 1` with the shifted
+coefficients `d (1 + ·)`. -/
+theorem deriv_taylorRep (n : ℕ) {a x : ℝ} (d : ℕ → ℝ) {u : ℝ → ℝ}
+    (hua : IntervalIntegrable u volume a x) (hu : IntegrableAtFilter u (𝓝 x)) :
+    deriv (taylorRep (n + 2) a d u) x = taylorRep (n + 1) a (fun j ↦ d (1 + j)) u x :=
+  (hasDerivAt_taylorRep n d hua hu).deriv
+
+/-- **Iterated derivatives on an interval.** If `u` is integrable on `[b, c]` and `a ∈ [b, c]`,
+then for `r < m` the `r`-th derivative of `taylorRep m a d u` agrees on `(b, c)` with the
+representation of order `m - r` with the shifted coefficients `d (r + ·)`. -/
+theorem eqOn_iteratedDeriv_taylorRep {r m : ℕ} (hrm : r < m) {a b c : ℝ} (d : ℕ → ℝ)
+    {u : ℝ → ℝ} (hu : IntegrableOn u (Icc b c)) (ha : a ∈ Icc b c) :
+    EqOn (iteratedDeriv r (taylorRep m a d u)) (taylorRep (m - r) a (fun j ↦ d (r + j)) u)
+      (Ioo b c) := by
+  induction r with
+  | zero => intro x _; simp
+  | succ r ih =>
+    intro x hx
+    obtain ⟨n, hn⟩ : ∃ n, m - r = n + 2 := ⟨m - r - 2, by omega⟩
+    have hev : iteratedDeriv r (taylorRep m a d u) =ᶠ[𝓝 x]
+        taylorRep (n + 2) a (fun j ↦ d (r + j)) u := by
+      filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
+      rw [ih (by omega) hy, hn]
+    rw [iteratedDeriv_succ, hev.deriv_eq, deriv_taylorRep n _
+      (hu.mono_set (uIcc_subset_Icc ha (Ioo_subset_Icc_self hx))).intervalIntegrable
+      ⟨Icc b c, Icc_mem_nhds hx.1 hx.2, hu⟩, show m - (r + 1) = n + 1 by omega]
+    simp only [add_assoc, add_comm 1]
 
 /-- For locally integrable `u` and `r < m`, the `r`-th derivative of `taylorRep m a d u` is the
 representation of order `m - r` with the shifted coefficients `d (r + ·)`. -/
 theorem iteratedDeriv_taylorRep {r m : ℕ} (hrm : r < m) (a : ℝ) (d : ℕ → ℝ) {u : ℝ → ℝ}
     (hu : LocallyIntegrable u volume) :
     iteratedDeriv r (taylorRep m a d u) = taylorRep (m - r) a (fun j ↦ d (r + j)) u := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    obtain ⟨n, hn⟩ : ∃ n, m - r = n + 2 := ⟨m - r - 2, by omega⟩
-    rw [iteratedDeriv_succ, ih (by omega), hn, deriv_taylorRep n a _ hu,
-      show m - (r + 1) = n + 1 by omega]
-    simp only [add_assoc, add_comm 1]
+  ext x
+  refine eqOn_iteratedDeriv_taylorRep hrm d (b := min a x - 1) (c := max a x + 1)
+    (hu.integrableOn_isCompact isCompact_Icc) ?_ ?_
+  · constructor <;> linarith [min_le_left a x, le_max_left a x]
+  · constructor <;> linarith [min_le_right a x, le_max_right a x]
 
-/-- **The `m`-th derivative of the representation is `u`.** For `m ≥ 1` and locally integrable
-`u`, the derivative of order `m - 1` of `taylorRep m a d u` has derivative `u x` at almost every
-`x`. -/
-theorem ae_hasDerivAt_iteratedDeriv_taylorRep {m : ℕ} (hm : m ≠ 0) (a : ℝ) (d : ℕ → ℝ)
-    {u : ℝ → ℝ} (hu : LocallyIntegrable u volume) :
+/-- **The `m`-th derivative of the representation is `u` on an interval.** If `u` is integrable
+on `[b, c]` and `a ∈ [b, c]`, then at almost every `x ∈ (b, c)` the derivative of order `m - 1`
+of `taylorRep m a d u` has derivative `u x`. -/
+theorem ae_hasDerivAt_iteratedDeriv_taylorRep_of_integrableOn {m : ℕ} {a b c : ℝ} (d : ℕ → ℝ)
+    {u : ℝ → ℝ} (hu : IntegrableOn u (Icc b c)) (ha : a ∈ Icc b c) :
+    ∀ᵐ x, x ∈ Ioo b c → HasDerivAt (iteratedDeriv (m - 1) (taylorRep m a d u)) (u x) x := by
+  have hbc : b ≤ c := ha.1.trans ha.2
+  have hu' : IntervalIntegrable u volume b c :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hbc).2 hu
+  -- On `(b, c)`, the derivative of order `m - 1` is a constant plus the primitive of `u`.
+  obtain ⟨e, hev⟩ : ∃ e : ℝ, EqOn (iteratedDeriv (m - 1) (taylorRep m a d u))
+      (fun y ↦ e + ∫ s in a..y, u s) (Ioo b c) := by
+    rcases eq_or_ne m 0 with rfl | hm
+    · exact ⟨0, fun y _ ↦ by simp⟩
+    · refine ⟨d (m - 1 + 0), fun y hy ↦ ?_⟩
+      rw [eqOn_iteratedDeriv_taylorRep (by omega) d hu ha hy, show m - (m - 1) = 1 by omega,
+        taylorRep_one]
+  filter_upwards [hu'.ae_hasDerivAt_integral] with x hx hxbc
+  rw [uIcc_of_le hbc] at hx
+  exact ((hx (Ioo_subset_Icc_self hxbc) a ha).const_add e).congr_of_eventuallyEq
+    (hev.eventuallyEq_of_mem (Ioo_mem_nhds hxbc.1 hxbc.2))
+
+/-- **The `m`-th derivative of the representation is `u`.** For locally integrable `u`, the
+derivative of order `m - 1` of `taylorRep m a d u` has derivative `u x` at almost every `x`. -/
+theorem ae_hasDerivAt_iteratedDeriv_taylorRep {m : ℕ} (a : ℝ) (d : ℕ → ℝ) {u : ℝ → ℝ}
+    (hu : LocallyIntegrable u volume) :
     ∀ᵐ x, HasDerivAt (iteratedDeriv (m - 1) (taylorRep m a d u)) (u x) x := by
-  rw [iteratedDeriv_taylorRep (by omega) a d hu, show m - (m - 1) = 1 by omega]
-  filter_upwards [_root_.LocallyIntegrable.ae_hasDerivAt_integral hu] with x hx
-  have h : taylorRep 1 a (fun j ↦ d (m - 1 + j)) u =
-      fun y ↦ d (m - 1 + 0) + ∫ s in a..y, u s :=
-    funext fun y ↦ taylorRep_one a _ u y
-  rw [h]
-  exact (hx a).const_add _
+  have h := ae_all_iff.2 fun n : ℕ ↦ ae_hasDerivAt_iteratedDeriv_taylorRep_of_integrableOn
+    (m := m) (a := a) (b := a - n) (c := a + n) d (hu.integrableOn_isCompact isCompact_Icc)
+    ⟨by linarith [n.cast_nonneg (α := ℝ)], by linarith [n.cast_nonneg (α := ℝ)]⟩
+  filter_upwards [h] with x hx
+  obtain ⟨n, hn⟩ := exists_nat_gt |x - a|
+  have hn' := abs_lt.1 hn
+  exact hx n ⟨by linarith [hn'.1], by linarith [hn'.2]⟩
 
 /-- **Local `Lᵖ` bound on the integral remainder.** For `m ≥ 1` and `1 ≤ p ≤ ∞`, on the interval
 `[a, b]` the representation of order `m` at `a` differs from its Taylor polynomial by at most
