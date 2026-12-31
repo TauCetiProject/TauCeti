@@ -110,7 +110,8 @@ theorem finite_image_mk_preimage_mk [SeparatelyContinuousMul G] (hH : IsOpen (H 
   let f : G ⧸ K → Quotient (H : Set G) K := _root_.Quotient.lift (mk H K) fun a b h ↦
     eq.2 ⟨1, H.one_mem, a⁻¹ * b, QuotientGroup.leftRel_apply.1 h, by simp⟩
   have hf (g : G) : f g = mk H K g := Quotient.lift_mk ..
-  have hlc : IsLocallyConstant f := fun s ↦ (QuotientGroup.isQuotientMap_mk K).isOpen_preimage.1 <| by
+  have hlc : IsLocallyConstant f := fun s ↦ by
+    rw [← (QuotientGroup.isQuotientMap_mk K).isOpen_preimage]
     simpa only [← preimage_comp, comp_def, hf] using
       OpenSubgroup.isLocallyConstant_of_forall_mul_eq (f := mk H K) ⟨H, hH⟩ (fun u hu g ↦
         eq.2 ⟨u⁻¹, H.inv_mem hu, 1, K.one_mem, by simp⟩) s
