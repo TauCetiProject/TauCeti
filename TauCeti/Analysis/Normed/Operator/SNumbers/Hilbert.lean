@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
-public import TauCeti.Analysis.Normed.Operator.SNumbers.Basic
+public import TauCeti.Analysis.Normed.Operator.SNumbers.IndexLaws
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
 /-!
@@ -30,6 +30,9 @@ rank-one compression of `T`. The Euclidean normalization factors the identity of
 `A ∘ (B ∘ id ∘ A) ∘ B`, with `B : ℓ₂^{n+1} → ℓ₂` an isometric embedding and `A` its adjoint.
 The remaining axioms are inherited from the approximation numbers through the supremum.
 
+The same pair of contractions compresses both summands of `S + T`, so the mixed-index
+addition law for approximation numbers passes to Hilbert numbers as well.
+
 ## Main declarations
 
 * `ContinuousLinearMap.hilbertNumber`: the Hilbert numbers `hₙ(T)`.
@@ -39,6 +42,8 @@ The remaining axioms are inherited from the approximation numbers through the su
 * `ContinuousLinearMap.hilbertNumber_eq_iSup_div`: the ratio form of `hₙ(T)`.
 * `ContinuousLinearMap.hilbertNumber_le_singularValue`: `hₙ(T) ≤ aₙ(T)`.
 * `ContinuousLinearMap.hilbertNumber_zero`: `h₀(T) = ‖T‖`.
+* `ContinuousLinearMap.hilbertNumber_add_index_le`: `h_{m+n}(S + T) ≤ hₘ(S) + hₙ(T)`.
+* `TauCeti.SNumbers.isAdditive_hilbert`: the Hilbert family is additive.
 * `TauCeti.SNumbers.isSNumberSequence_hilbert`: the Hilbert numbers form an s-number sequence.
 
 ## References
@@ -49,6 +54,7 @@ The remaining axioms are inherited from the approximation numbers through the su
 * M. Ullrich, *Inequalities between s-numbers*, Adv. Oper. Theory 9 (2024), art. 82.
 * M. Ullrich, Lean-SNumbers (Apache-2.0), <https://github.com/mario-ullrich/Lean-SNumbers>,
   `SNumbers/Hilbert.lean`: an earlier Lean formalization of the Hilbert numbers.
+  See also Proposition 3.12 of the blueprint for additivity.
 -/
 
 public section
@@ -236,15 +242,19 @@ theorem hilbertNumber_eq_zero_of_rank_le {T : E →L[𝕜] F} {n : ℕ} (hT : T.
   le_antisymm ((T.hilbertNumber_le_singularValue n).trans_eq
     (singularValue_eq_zero_of_rank_le hT)) bot_le
 
-/-- **Perturbative triangle bound.** `hₙ(S + T) ≤ hₙ(S) + ‖T‖`. -/
-theorem hilbertNumber_add_le (S T : E →L[𝕜] F) (n : ℕ) :
-    (S + T).hilbertNumber n ≤ S.hilbertNumber n + ‖T‖₊ :=
+/-- **Mixed-index additivity.** `h_{m+n}(S + T) ≤ hₘ(S) + hₙ(T)`. -/
+theorem hilbertNumber_add_index_le (S T : E →L[𝕜] F) (m n : ℕ) :
+    (S + T).hilbertNumber (m + n) ≤ S.hilbertNumber m + T.hilbertNumber n :=
   hilbertNumber_le_iff.mpr fun A B hA hB ↦ by
     rw [add_comp, comp_add]
-    exact ((B ∘L S ∘L A).singularValue_add_le _ n).trans <| add_le_add
-      (S.singularValue_comp_comp_le_hilbertNumber_of_norm_le_one hA hB n)
-      (((B ∘L T ∘L A).singularValue_zero).symm.trans_le
-        ((singularValue_comp_comp_le_of_norm_le_one hB hA T 0).trans (T.singularValue_le_nnnorm 0)))
+    exact ((B ∘L S ∘L A).singularValue_add_index_le _ m n).trans <| add_le_add
+      (S.singularValue_comp_comp_le_hilbertNumber_of_norm_le_one hA hB m)
+      (T.singularValue_comp_comp_le_hilbertNumber_of_norm_le_one hA hB n)
+
+/-- **Perturbative triangle bound.** `hₙ(S + T) ≤ hₙ(S) + ‖T‖`. -/
+theorem hilbertNumber_add_le (S T : E →L[𝕜] F) (n : ℕ) :
+    (S + T).hilbertNumber n ≤ S.hilbertNumber n + ‖T‖₊ := by
+  simpa using S.hilbertNumber_add_index_le T n 0
 
 /-- **Two-sided ideal inequality.** `hₙ(B T A) ≤ ‖B‖ hₙ(T) ‖A‖`. -/
 theorem hilbertNumber_comp_comp_le (B : G →L[𝕜] H) (T : F →L[𝕜] G) (A : E →L[𝕜] F) (n : ℕ) :
@@ -320,6 +330,11 @@ noncomputable def hilbert : SNumberFamily 𝕜 :=
 theorem hilbert_apply {X Y : Type u}
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
     (T : X →L[𝕜] Y) (n : ℕ) : hilbert T n = T.hilbertNumber n := (rfl)
+
+/-- Hilbert numbers are additive in the indices over every `RCLike` field. -/
+theorem isAdditive_hilbert : IsAdditive (hilbert (𝕜 := 𝕜)) where
+  add_index_le S T m n := by
+    simpa only [hilbert_apply] using S.hilbertNumber_add_index_le T m n
 
 /-- Hilbert numbers form an s-number sequence over every `RCLike` field. -/
 theorem isSNumberSequence_hilbert : IsSNumberSequence (hilbert (𝕜 := 𝕜)) where

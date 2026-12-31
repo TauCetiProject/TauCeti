@@ -29,11 +29,16 @@ Conversely, `TauCeti.standardBrownianBridgePathOn r s` cuts a path on `[0, 1]` o
 ## Main definitions
 
 * `TauCeti.bridgePath`: the path from `(a, x)` to `(b, y)` built from a path on `[0, 1]`.
+* `TauCeti.intervalBrownianBridgeMeasure`: the law of the Brownian bridge of rate `θ` from `(a, x)`
+  to `(b, y)`, on the space of continuous paths on `[a, b]`.
 * `TauCeti.standardBrownianBridgePathOn`: the path on `[0, 1]` cut out of a path on `[0, ∞)`.
 
 ## Main results
 
 * `TauCeti.bridgePath_left`, `TauCeti.bridgePath_right`: the end values.
+* `TauCeti.ae_eval_left_intervalBrownianBridgeMeasure`,
+  `TauCeti.ae_eval_right_intervalBrownianBridgeMeasure`: the bridge has these end values almost
+  surely.
 * `TauCeti.integral_bridgePath`, `TauCeti.variance_bridgePath`: mean and variance at each time.
 * `TauCeti.bridgePath_standardBrownianBridgePathOn`: a path is on `[r, r + s]` made of its end
   values and the path cut out of it.
@@ -115,6 +120,52 @@ theorem variance_bridgePath {a b θ : ℝ} (hθ : 0 ≤ θ) (x y : ℝ) {t : ℝ
   · simp [← h]
   · field_simp
     ring
+
+/-! ### The law of the bridge -/
+
+/-- The value of `bridgePath` at a fixed time is measurable in the path on `[0, 1]`. -/
+@[fun_prop]
+theorem measurable_bridgePath_apply (a b θ x y t : ℝ) :
+    Measurable fun X : C(I, ℝ) ↦ bridgePath a b θ x y X t := by
+  simp only [bridgePath_apply]
+  exact ((ContinuousMap.measurable_eval _).const_mul _).const_add _
+
+/-- **The law of the Brownian bridge** of rate `θ` from `(a, x)` to `(b, y)`, as a measure on the
+continuous paths on `[a, b]`. It is meant for `a < b` and `0 ≤ θ`. -/
+noncomputable def intervalBrownianBridgeMeasure (a b θ x y : ℝ) : Measure C(Icc a b, ℝ) :=
+  standardBrownianBridgeMeasure.map fun X ↦ (bridgePath a b θ x y X).restrict (Icc a b)
+
+theorem intervalBrownianBridgeMeasure_def (a b θ x y : ℝ) :
+    intervalBrownianBridgeMeasure a b θ x y =
+      standardBrownianBridgeMeasure.map fun X ↦ (bridgePath a b θ x y X).restrict (Icc a b) :=
+  (rfl)
+
+/-- The restriction of `bridgePath` to `[a, b]` is measurable in the path on `[0, 1]`. -/
+@[fun_prop]
+theorem measurable_restrict_bridgePath (a b θ x y : ℝ) :
+    Measurable fun X : C(I, ℝ) ↦ (bridgePath a b θ x y X).restrict (Icc a b) :=
+  ContinuousMap.measurable_iff_eval.2 fun t ↦ measurable_bridgePath_apply a b θ x y t
+
+instance isProbabilityMeasure_intervalBrownianBridgeMeasure (a b θ x y : ℝ) :
+    IsProbabilityMeasure (intervalBrownianBridgeMeasure a b θ x y) :=
+  (Measure.isProbabilityMeasure_map_iff (measurable_restrict_bridgePath a b θ x y).aemeasurable).2
+    inferInstance
+
+/-- Almost every path of the bridge from `(a, x)` to `(b, y)` starts at `x`. -/
+theorem ae_eval_left_intervalBrownianBridgeMeasure {a b : ℝ} (hab : a ≤ b) (θ x y : ℝ) :
+    ∀ᵐ π ∂intervalBrownianBridgeMeasure a b θ x y, π ⟨a, left_mem_Icc.2 hab⟩ = x := by
+  rw [intervalBrownianBridgeMeasure, ae_map_iff (measurable_restrict_bridgePath ..).aemeasurable
+    (measurableSet_eq_fun (ContinuousMap.measurable_eval _) measurable_const)]
+  filter_upwards [ae_eval_zero_standardBrownianBridgeMeasure] with X hX
+  exact bridgePath_left a b θ x y hX
+
+/-- Almost every path of the bridge from `(a, x)` to `(b, y)` ends at `y`. -/
+theorem ae_eval_right_intervalBrownianBridgeMeasure {a b : ℝ} (hab : a < b) (θ x y : ℝ) :
+    ∀ᵐ π ∂intervalBrownianBridgeMeasure a b θ x y, π ⟨b, right_mem_Icc.2 hab.le⟩ = y := by
+  rw [intervalBrownianBridgeMeasure, ae_map_iff (measurable_restrict_bridgePath ..).aemeasurable
+    (measurableSet_eq_fun (ContinuousMap.measurable_eval _) measurable_const)]
+  filter_upwards [ae_eval_one_standardBrownianBridgeMeasure] with X hX
+  exact bridgePath_right hab.ne θ x y hX
 
 section CutOut
 

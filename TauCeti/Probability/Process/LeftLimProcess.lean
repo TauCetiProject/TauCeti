@@ -353,7 +353,7 @@ theorem _root_.IsCadlag.finite_setOf_lt_norm_jump {ι Ω E : Type*}
     [SeminormedAddCommGroup E] {X : ι → Ω → E} {ω : Ω} (hX : IsCadlag (X · ω)) {c : ℝ} (hc : 0 < c)
     (t : ι) : ({s | c < ‖X s ω - leftLimProcess X s ω‖} ∩ Iic t).Finite := by
   simpa only [dist_eq_norm_sub'] using hX.finite_setOf_dist_gt_of_tendsto_coe_Iio
-    (fun s ↦ tendsto_coe_Iio_leftLimProcess (hX.tendsto_nhdsLT s)) hc t
+    (fun s _ ↦ tendsto_coe_Iio_leftLimProcess (hX.tendsto_nhdsLT s)) hc
 
 /-- The jumps `X t - X₋ t` of a strongly adapted càdlàg process form a strongly progressive
 process. -/

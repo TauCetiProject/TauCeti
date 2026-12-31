@@ -29,8 +29,13 @@ the units of `E.matrix`, and they form a countable closed cover of `Γ`. By Bair
 Adjoining to `E₀` the finitely many entries of `ρ` at coset representatives gives a finite
 extension of `K` containing all entries.
 
+A continuous homomorphism descends continuously along an injective ring homomorphism whose
+inverse on its range is continuous. This includes inducing maps and maps into discrete rings.
+
 ## Main results
 
+* `TauCeti.CoefficientDescent.continuous_descend`: a continuous homomorphism descends continuously
+  if the injective coefficient map has continuous inverse on its range.
 * `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_countable`: the case of a compact
   Baire group `Γ` with separately continuous multiplication and `ρ` continuous.
 * `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_isCompact`: the case of `ρ` with
@@ -47,6 +52,24 @@ public section
 open Matrix
 
 namespace TauCeti.CoefficientDescent
+
+/-- **The descent is continuous.** Let `f : R → K` be an injective ring homomorphism with continuous
+inverse on its range. If `ρ : Γ →* GL_n(K)` is continuous with entries in the image of `f`, then its
+descent `Γ →* GL_n(R)` is continuous. -/
+theorem continuous_descend {Γ n R K : Type*} [Group Γ] [TopologicalSpace Γ] [Fintype n]
+    [DecidableEq n] [CommRing R] [TopologicalSpace R] [CommRing K] [TopologicalSpace K]
+    {f : R →+* K} (hf : Function.Injective f) (hinv : Continuous (Equiv.ofInjective f hf).symm)
+    {ρ : Γ →* GL n K} (hρ : Continuous ρ) (h : entries ρ ⊆ Set.range f) :
+    Continuous (descend hf h) := by
+  have lift (u : Γ → R) (hu : Continuous fun g ↦ f (u g)) : Continuous u :=
+    (hinv.comp (hu.subtype_mk fun g ↦ ⟨u g, rfl⟩)).congr fun g ↦
+      Equiv.ofInjective_symm_apply hf (u g)
+  refine Units.continuous_iff.2 ⟨continuous_matrix fun i j ↦ lift _ ?_,
+    continuous_matrix fun i j ↦ lift _ ?_⟩
+  · exact ((Units.continuous_val.comp hρ).matrix_elem i j).congr fun g ↦
+      (map_descend_apply hf h g i j).symm
+  · refine ((Units.continuous_coe_inv.comp hρ).matrix_elem i j).congr fun g ↦ ?_
+    simp only [Function.comp_apply, ← map_inv, map_descend_apply]
 
 variable {ι L K : Type*} [Fintype ι] [DecidableEq ι] [Field L] [TopologicalSpace L]
   [Field K] [Algebra K L] [Algebra.IsAlgebraic K L] {Γ : Type*} [Group Γ]

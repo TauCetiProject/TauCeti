@@ -31,6 +31,8 @@ homotopies of paths in a single path component is
 * `ContinuousMap.Homotopy.apply_mem`: a homotopy starting in `S` stays in `S`.
 * `ContinuousMap.Homotopic.apply_mem`: a map homotopic to a map with values in `S` takes its values
   in `S` as well.
+* `ContinuousMap.Homotopic.joined_apply_iff`: homotopic maps send a point into the same path
+  component.
 * `ContinuousMap.Homotopic.codRestrict`: homotopic maps into `Y` with values in `S` are homotopic
   as maps into `S`.
 -/
@@ -78,6 +80,14 @@ theorem Homotopic.apply_mem {f₀ f₁ : C(X, Y)} (h : f₀.Homotopic f₁)
     (hS : ∀ y ∈ S, pathComponent y ⊆ S) {x : X} (hx : f₀ x ∈ S) : f₁ x ∈ S := by
   obtain ⟨F⟩ := h
   simpa using F.apply_mem hS hx 1
+
+/-- **Homotopic maps send a point into the same path component.** If `f₀` is homotopic to `f₁`, then
+`f₀ x` can be joined to a point `y` exactly when `f₁ x` can. -/
+theorem Homotopic.joined_apply_iff {f₀ f₁ : C(X, Y)} (h : f₀.Homotopic f₁) {x : X} {y : Y} :
+    Joined (f₀ x) y ↔ Joined (f₁ x) y := by
+  obtain ⟨F⟩ := h
+  have hx : Joined (f₀ x) (f₁ x) := ⟨F.evalAt x⟩
+  exact ⟨hx.symm.trans, hx.trans⟩
 
 /-- **Homotopic maps into a union of path components are homotopic in it.** For `S` containing the
 path component of each of its points, two maps `X → S` whose composites with the inclusion of `S`

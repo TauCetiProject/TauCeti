@@ -96,7 +96,7 @@ private lemma transpose_app_pairingSections_of_le (w : CommSq g' f' f g) (q : �
         ((f'.preimage_top.ge.trans (f'.preimage_mono hV)).trans
           (preimage_preimage_eq_of_comp_eq w.w V).le) s)).app (g ⁻¹ᵁ V)
         (((higherDirectImageBaseChangeTranspose w.w q).app N).app V x) := by
-  obtain ⟨k, rfl⟩ := g.exists_comp_ι_eq_of_preimage_eq_top (U := V) (top_unique hV)
+  obtain ⟨k, rfl, -⟩ := g.existsUnique_comp_ι_eq_of_preimage_eq_top (U := V) (top_unique hV)
   have w₀ := (isPullback_morphismRestrict f V).flip
   obtain ⟨k', hk', rfl⟩ : ∃ k', k' ≫ f ∣_ V = f' ≫ k ∧ k' ≫ (f ⁻¹ᵁ V).ι = g' :=
     ⟨w₀.lift g' (f' ≫ k) (by simpa only [Category.assoc] using w.w),

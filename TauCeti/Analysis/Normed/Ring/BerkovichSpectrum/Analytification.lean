@@ -23,8 +23,9 @@ field with the trivial absolute value, and let `A` be a commutative `k`-algebra.
 analytification `(Spec A / k)^an` of `Spec A` over `k` (`TauCeti.AffineAnalytification k A`) is
 the set of multiplicative seminorms `x` on `A` whose restriction to `k` is dominated by the norm,
 `x (algebraMap k A c) ≤ ‖c‖`, with the topology of pointwise convergence. No bound is imposed on
-the elements of `A` themselves, so for `A = k[T]` the coordinate `T` takes arbitrarily large
-values: this is the union over all radii of the Berkovich spectra of the closed polydiscs, not a
+the elements of `A` themselves. For `A = k[T]` the coordinate `T` takes arbitrarily large values as
+soon as `M(k)` has a nonarchimedean point (`TauCeti.AffineAnalytification.gaussPoint_X`): this is
+the union over all radii of the Berkovich spectra of the closed discs, not a
 single affinoid spectrum. Over `ℤ` with its usual absolute value the restriction condition is
 automatic, and over a trivially valued field it says that `x` is trivial on the nonzero
 constants.
