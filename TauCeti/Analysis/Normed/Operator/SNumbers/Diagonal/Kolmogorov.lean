@@ -64,8 +64,7 @@ theorem kolmogorovNumber_matrixCLM_diagonal (hpq : p ≤ q) (σ : ι → 𝕜) (
   let _ : Fact (1 ≤ q.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ q⟩
   have hdual : q.conjExponent ≤ p.conjExponent := ENNReal.conjExponent_le_conjExponent hpq
   have : ((p⁻¹ - q⁻¹)⁻¹).HolderTriple q p := inferInstance
-  have := ENNReal.holderTriple_conjExponent (p := p) (q := q) (r := (p⁻¹ - q⁻¹)⁻¹)
-    Fact.out Fact.out
+  have := ENNReal.holderTriple_conjExponent (p := p) (q := q) (r := (p⁻¹ - q⁻¹)⁻¹) Fact.out
   rw [kolmogorovNumber_matrixCLM_eq_gelfandNumber_transpose (p := q) (q := p)
       (p' := q.conjExponent) (q' := p.conjExponent),
     Matrix.diagonal_transpose, gelfandNumber_matrixCLM_diagonal hdual]

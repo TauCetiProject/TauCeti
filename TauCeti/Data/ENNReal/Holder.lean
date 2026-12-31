@@ -82,7 +82,7 @@ and `2 / θ`.
   `ENNReal.conjExponent_le_conjExponent`: the conjugate exponent `p'` of a finite `p` exceeds `1`;
   for `p > 1` it is finite, for `p ≥ 1` it satisfies `1/p' = 1 - 1/p`, and it decreases as `p`
   increases.
-* `ENNReal.holderTriple_conjExponent`: a Hölder triple `1/p = 1/r + 1/q` with `p, q ≥ 1` dualizes
+* `ENNReal.holderTriple_conjExponent`: a Hölder triple `1/p = 1/r + 1/q` with `p ≥ 1` dualizes
   to the triple `1/q' = 1/r + 1/p'` of conjugate exponents.
 * `ENNReal.two_le_conjExponent`: the conjugate exponent of `p ≤ 2` is at least `2`.
 * `ENNReal.exists_le_and_inv_add_inv_lt_one`: for `q > 1` in `ℝ≥0` there is `p ≥ q` in `ℝ≥0`
@@ -389,11 +389,14 @@ theorem conjExponent_le_conjExponent (hpq : p ≤ q) : q.conjExponent ≤ p.conj
   rw [ENNReal.conjExponent, ENNReal.conjExponent]
   gcongr
 
-/-- If `p, q ≥ 1` and the exponent `r` satisfies `1/p = 1/r + 1/q`, then the Hölder conjugate
+/-- If `p ≥ 1`, and the exponents `q` and `r` satisfy `1/p = 1/r + 1/q` (hence `q ≥ 1`), then the Hölder conjugate
 exponents `p'` and `q'` satisfy `1/q' = 1/r + 1/p'` with the same `r`. Thus transpose duality
 preserves the exponent of a diagonal map. The endpoint exponents `1` and `∞` are included. -/
-theorem holderTriple_conjExponent {r : ℝ≥0∞} (hp : 1 ≤ p) (hq : 1 ≤ q) [r.HolderTriple q p] :
+theorem holderTriple_conjExponent {r : ℝ≥0∞} (hp : 1 ≤ p) [r.HolderTriple q p] :
     r.HolderTriple p.conjExponent q.conjExponent := by
+  have hq : 1 ≤ q := one_le_right_of_inv_add_inv_le_one (p := r) (by
+    rw [← HolderTriple.inv_eq r q p]
+    exact ENNReal.inv_le_one.2 hp)
   have : Fact (1 ≤ p) := ⟨hp⟩
   have : Fact (1 ≤ q) := ⟨hq⟩
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
