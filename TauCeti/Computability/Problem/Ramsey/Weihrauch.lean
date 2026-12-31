@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.Problem.Ramsey.Basic
 import TauCeti.Computability.SingleOracle.Stage
+import TauCeti.Data.Fintype.Card.LT
 
 /-!
 # Weihrauch color-count separation for singleton Ramsey's theorem
@@ -181,13 +182,11 @@ private theorem weihrauchInv_step {Φ Ψ : Code} {j k : ℕ} (hjk : j < k)
     {S : Finset (Fin j)} (hinv : WeihrauchInv Φ Ψ j k S) :
     ∃ d : Fin j, d ∉ S ∧ WeihrauchInv Φ Ψ j k (insert d S) := by
   obtain ⟨c, M, N, x, A, B, hck, hNM, hS⟩ := hinv.exists_state
-  obtain ⟨cstar, hcstar_mem, hcstar_not⟩ := Finset.exists_mem_notMem_of_card_lt_card
-    (s := S.image fun d => c (x d)) (t := Finset.range k)
-    (by simpa using
-      (Finset.card_image_le.trans (Finset.card_le_univ S)).trans_lt (by simpa using hjk))
-  have hcstar_lt : cstar < k := Finset.mem_range.1 hcstar_mem
-  let c' : ℕ → ℕ := fun n => if n < M then c n else cstar
-  have hc'k : ∀ n, c' n < k := fun n => by dsimp [c']; split_ifs <;> [exact hck n; exact hcstar_lt]
+  obtain ⟨cstar, hcstar_ne⟩ := Fintype.exists_forall_ne_of_card_lt
+    (fun d : Fin j => (⟨c (x d), hck _⟩ : Fin k)) (by simpa using hjk)
+  let c' : ℕ → ℕ := fun n => if n < M then c n else cstar.val
+  have hc'k : ∀ n, c' n < k := fun n => by
+    dsimp [c']; split_ifs <;> [exact hck n; exact cstar.isLt]
   have hC'eq : ∀ p < N, p ∈ singletonColoring c' ↔ p ∈ singletonColoring c :=
     fun _ hp => mem_encodeColoring_one_iff_of_lt (fun n hn => by simp [c', hn]) (hp.trans_le hNM)
   have hC'inst : singletonColoring c' ∈ (Problem.rt 1 k).instances :=
@@ -199,10 +198,10 @@ private theorem weihrauchInv_step {Φ Ψ : Code} {j k : ℕ} (hjk : j < k)
   let dstar : Fin j := ⟨dval, hdlt⟩
   by_cases hmem : dstar ∈ S
   · obtain ⟨hxM, hA_ok, fuel, hd, heval, hout, huse⟩ := hS dstar hmem
-    have hcontra := color_eq_of_committed (cstar := cstar) hD'inst hΦ hback hC'eq
+    have hcontra := color_eq_of_committed (cstar := cstar.val) hD'inst hΦ hback hC'eq
       (fun n hn => by simp [c', hn]) (fun n hn => by simp [c', Nat.not_lt.2 hn])
       hEinf (fun _ h => h) hxM hA_ok heval hout huse
-    exact False.elim (hcstar_not (Finset.mem_image.2 ⟨dstar, hmem, hcontra.symm⟩))
+    exact False.elim (hcstar_ne dstar (Fin.ext hcontra.symm))
   · exact ⟨dstar, hmem, weihrauchInv_extend hc'k hC'eq hS hD'inst hΦ hback hEinf
       (fun _ h => h) hmem⟩
 

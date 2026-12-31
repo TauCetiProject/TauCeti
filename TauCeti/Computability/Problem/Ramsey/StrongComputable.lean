@@ -10,6 +10,7 @@ import Mathlib.Data.List.GetD
 import Mathlib.Order.Ideal
 import Mathlib.Tactic.ProxyType
 import TauCeti.Computability.Problem.Ramsey.AvoidTree
+import TauCeti.Data.Fintype.Card.LT
 import TauCeti.Data.List.Infix
 
 /-!
@@ -84,9 +85,7 @@ private noncomputable def diagStage {j k : ℕ} (hjk : j < k)
     let prev := diagStage hjk enum n
     let q := enum n
     let cstar : Fin k :=
-      (Finset.exists_mem_notMem_of_card_lt_card
-        (s := Finset.univ.image q.col) (t := Finset.univ)
-        (Finset.card_image_le.trans_lt (by simpa using hjk))).choose
+      (Fintype.exists_forall_ne_of_card_lt q.col (by simpa using hjk)).choose
     let extLen :=
       open scoped Classical in
       if h : (avoidBlockTree j q.X.val q.S q.τ q.Ψ prev.length).Finite then
@@ -159,16 +158,12 @@ private theorem diagColor_ne_of_finite_avoid {j k : ℕ} (hjk : j < k)
     omega
   rw [diagColor_eq_getElem hjk enum hlen]
   have hval : (diagStage hjk enum (n + 1))[x]'hlen =
-      (Finset.exists_mem_notMem_of_card_lt_card
-        (s := Finset.univ.image (enum n).col) (t := Finset.univ)
-        (Finset.card_image_le.trans_lt (by simpa using hjk))).choose.val := by
+      (Fintype.exists_forall_ne_of_card_lt (enum n).col (by simpa using hjk)).choose.val := by
     simp only [diagStage, List.getElem_append_right hMx, List.getElem_replicate]
   rw [hval]
   intro heq
-  exact (Finset.exists_mem_notMem_of_card_lt_card
-    (s := Finset.univ.image (enum n).col) (t := Finset.univ)
-    (Finset.card_image_le.trans_lt (by simpa using hjk))).choose_spec.2
-    (Finset.mem_image.2 ⟨d, Finset.mem_univ d, Fin.ext heq.symm⟩)
+  exact (Fintype.exists_forall_ne_of_card_lt (enum n).col
+    (by simpa using hjk)).choose_spec d (Fin.ext heq.symm)
 
 /-! ### External forcing with reservoirs in the countable Scott set -/
 
