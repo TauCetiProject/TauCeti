@@ -11,8 +11,8 @@ public import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 import TauCeti.MeasureTheory.Integral.FiberCardinality
+import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Measure.Subtype
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -195,32 +195,58 @@ variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F]
   {γ : ℝ → V} {a b : ℝ}
 
-/-- Integrating a density along a unit-speed curve counts every traversal, with an infinite
-fibre counted by infinity. Only the pullback needs to be a.e. measurable. -/
-theorem setLIntegral_eq_lintegral_encard_mul {f : V → ℝ≥0∞}
-    (hγ : HasUnitSpeedOn γ (Icc a b)) (hf : AEMeasurable (f ∘ γ) (volume.restrict (Icc a b))) :
-    (∫⁻ t in Icc a b, f (γ t)) =
-      ∫⁻ y, ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) * f y ∂μHE[1] := by
+/-- A unit-speed curve pushes Lebesgue measure forward to one-dimensional Hausdorff
+measure weighted by the number of visits to each point. -/
+theorem map_restrict_Icc_eq_withDensity_encard (hγ : HasUnitSpeedOn γ (Icc a b)) :
+    (volume.restrict (Icc a b)).map γ =
+      μHE[1].withDensity fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) := by
   rcases le_or_gt a b with hab | hba
   case inr => simp [Icc_eq_empty_of_lt hba]
   have hu : HasUnitSpeedOn γ (uIcc a b) := by rwa [uIcc_of_le hab]
   have hae := HasConstantSpeedOnWith.ae_norm_deriv_eq hu
   rw [uIcc_of_le hab] at hae
-  have hN := hγ.lipschitzOnWith.locallyLipschitzOn.hasLusinN_euclideanHausdorffMeasure 1
-  have hvol : (μHE[1] : Measure ℝ) = volume := by
-    rw [Measure.euclideanHausdorffMeasure_one, hausdorffMeasure_real]
-  rw [hvol] at hN
+  obtain ⟨g, hg, he⟩ := hγ.lipschitzOnWith.extend_finite_dimension
+  rw [Measure.map_congr (ae_restrict_of_forall_mem measurableSet_Icc he)]
+  refine Measure.ext fun S hS ↦ ?_
+  let w := S.indicator (1 : V → ℝ≥0∞)
+  have hw : Measurable w := measurable_one.indicator hS
+  rw [← lintegral_indicator_one hS, lintegral_map hw hg.continuous.measurable,
+    withDensity_apply _ hS, ← lintegral_indicator hS]
   refine Eq.trans ?_ ((hγ.lipschitzOnWith.lintegral_enorm_deriv_mul_eq_lintegral_tsum
-    hf.measurable_mk).trans ?_)
+    (hw.comp hg.continuous.measurable)).trans ?_)
   · apply lintegral_congr_ae
-    filter_upwards [hae, hf.ae_eq_mk] with t ht heq
-    rw [← heq, Function.comp_apply, ← ofReal_norm, ht.2]
-    simp
-  · rw [← lintegral_congr_ae (hN.tsum_fiber_congr_ae_fun hf.ae_eq_mk)]
-    apply lintegral_congr
+    filter_upwards [hae] with t ht
+    rw [← ofReal_norm, ht.2]
+    simp [w]
+  · apply lintegral_congr
     intro y
-    rw [← ENNReal.tsum_set_const]
-    exact tsum_congr fun t ↦ congrArg f t.property.2
+    have hty (t : ↥(Icc a b ∩ γ ⁻¹' {y})) : g t = y :=
+      (he t.property.1).symm.trans t.property.2
+    simp only [Function.comp_apply, hty, ENNReal.tsum_set_const]
+    by_cases hy : y ∈ S <;> simp [w, hy]
+
+/-- Integrating an arbitrary nonnegative density along a unit-speed curve counts every
+traversal, with an infinite fibre counted by infinity. -/
+theorem setLIntegral_eq_lintegral_encard_mul (hγ : HasUnitSpeedOn γ (Icc a b)) (f : V → ℝ≥0∞) :
+    (∫⁻ t in Icc a b, f (γ t)) =
+      ∫⁻ y, ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) * f y ∂μHE[1] := by
+  let n := fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞)
+  have hc := hγ.lipschitzOnWith.continuousOn
+  have hn : Measurable n := by
+    have hm := (continuousOn_iff_continuous_domRestrict.mp hc).measurable_toENNReal_encard_fiber
+    simpa only [n, domRestrict_eq, preimage_comp, ← Subtype.image_preimage_val,
+      Subtype.val_injective.injOn.encard_image] using hm
+  have hfin : ∫⁻ y, n y ∂μHE[1] ≠ ∞ := by
+    rw [← isFiniteMeasure_withDensity_iff, ← hγ.map_restrict_Icc_eq_withDensity_encard]
+    infer_instance
+  have hm := hc.aemeasurable (μ := volume) measurableSet_Icc
+  have hp : MeasurePreserving (hm.mk γ) (volume.restrict (Icc a b))
+      ((volume.restrict (Icc a b)).map γ) :=
+    ⟨hm.measurable_mk, Measure.map_congr hm.ae_eq_mk.symm⟩
+  refine (lintegral_congr_ae (hm.ae_eq_mk.fun_comp f)).trans
+    ((hp.lintegral_comp_of_standardBorel f).trans ?_)
+  rw [hγ.map_restrict_Icc_eq_withDensity_encard]
+  exact lintegral_withDensity_eq_lintegral_mul_non_measurable _ hn (ae_lt_top hn hfin) f
 
 /-- For a unit-speed curve on `[a, b]` injective on `(a, b)`, the pushforward of Lebesgue measure
 on `[a, b]` along `γ` is `μHE[1]` restricted to `γ '' Icc a b`. -/

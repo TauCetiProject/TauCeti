@@ -27,8 +27,7 @@ factor on `[0, L]` by `L` yields an `L`-Lipschitz map on the unit interval
 For curves injective on the interior of their parameter interval, cumulative variation induces
 an increasing homeomorphism between the original parameter interval and the length interval.
 This includes injective arcs and simple closed curves.
-For a real parameter interval, on its length interval the factor is Mathlib's
-`naturalParameterization`. For any curve of
+On the length interval the factor is Mathlib's `naturalParameterization`. For any curve of
 locally bounded variation on a set `s`, the natural parameterization is `1`-Lipschitz on the image
 of `s` under cumulative variation, where it has unit speed
 (`LocallyBoundedVariationOn.lipschitzOnWith_naturalParameterization`), since a curve of constant
@@ -226,10 +225,15 @@ end
 
 variable {X : Type*} [EMetricSpace X]
 
+section
+
+variable {α : Type*} [ConditionallyCompleteLinearOrder α] [DenselyOrdered α]
+  [TopologicalSpace α] [OrderTopology α] {Y : Type*} [PseudoEMetricSpace Y]
+
 /-- The arclength factor of a continuous rectifiable curve is unique on its length interval:
 a curve `g` with `g ∘ variationOnFromTo γ (Icc a b) a = γ` on `[a, b]` agrees there with the
 natural parameterization. -/
-theorem eqOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
+theorem eqOn_naturalParameterization {γ : α → X} {a b : α}
     (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) {g : ℝ → X}
     (hg : EqOn (g ∘ variationOnFromTo γ (Icc a b) a) γ (Icc a b)) :
@@ -241,21 +245,29 @@ theorem eqOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
 
 /-- Curves agreeing on the parameter interval have the same natural parametrization
 on the length interval. -/
-theorem eqOn_naturalParameterization_of_eqOn {γ γ' : ℝ → X} {a b : ℝ}
+theorem eqOn_naturalParameterization_of_eqOn {γ γ' : α → Y} {a b : α}
     (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b))
     (hab : a ≤ b) (h : EqOn γ γ' (Icc a b)) :
     EqOn (naturalParameterization γ (Icc a b) a) (naturalParameterization γ' (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
-  have hbv' : BoundedVariationOn γ' (Icc a b) := by
-    rwa [BoundedVariationOn, ← eVariationOn.eq_of_eqOn h]
-  refine (hbv.eqOn_naturalParameterization hc hab ?_).symm
-  rw [variationOnFromTo.eq_of_eqOn h]
-  exact fun _ ht ↦ (hbv'.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo
-    (left_mem_Icc.2 hab) ht).trans (h ht).symm
+  intro u hu
+  rw [← hbv.image_variationOnFromTo_Icc hc hab] at hu
+  unfold naturalParameterization
+  rw [← variationOnFromTo.eq_of_eqOn h]
+  exact h (Function.invFunOn_mem hu)
+
+/-- Even without separation, the natural parametrization takes values in the original trace
+throughout the length interval. -/
+theorem mapsTo_naturalParameterization_Icc {γ : α → Y} {a b : α}
+    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
+    MapsTo (naturalParameterization γ (Icc a b) a)
+      (Icc 0 (eVariationOn γ (Icc a b)).toReal) (γ '' Icc a b) := by
+  rw [← hbv.image_variationOnFromTo_Icc hc hab]
+  exact fun _ hu ↦ mem_image_of_mem γ (Function.invFunOn_mem hu)
 
 /-- The natural parametrization of a subarc starts at the cumulative length already
 traversed when the subarc begins. -/
-theorem eqOn_naturalParameterization_Icc {γ : ℝ → X} {a b c d : ℝ}
+theorem eqOn_naturalParameterization_Icc {γ : α → X} {a b c d : α}
     (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc c d))
     (hcd : c ≤ d) (hsub : Icc c d ⊆ Icc a b) :
     EqOn (fun u ↦ naturalParameterization γ (Icc a b) a (variationOnFromTo γ (Icc a b) a c + u))
@@ -270,7 +282,7 @@ theorem eqOn_naturalParameterization_Icc {γ : ℝ → X} {a b c d : ℝ}
   exact hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha (hsub ht)
 
 /-- Injectivity on the open interval passes to the interior of the length interval. -/
-theorem injOn_naturalParameterization_Ioo {γ : ℝ → X} {a b : ℝ}
+theorem injOn_naturalParameterization_Ioo {γ : α → X} {a b : α}
     (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b))
     (hinj : InjOn γ (Ioo a b)) :
     InjOn (naturalParameterization γ (Icc a b) a) (Ioo 0 (eVariationOn γ (Icc a b)).toReal) := by
@@ -285,12 +297,10 @@ theorem injOn_naturalParameterization_Ioo {γ : ℝ → X} {a b : ℝ}
     (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
       (Ioo_subset_Icc_self ht)).symm
 
-variable {Y : Type*} [PseudoEMetricSpace Y]
-
 /-- The natural parameterization of a curve continuous on `[a, b]` is `1`-Lipschitz on its length
 interval. When the curve has unbounded variation on `[a, b]` or `b < a`, the length interval is the
 point `0`. -/
-theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
+theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization {γ : α → Y} {a b : α}
     (hcont : ContinuousOn γ (Icc a b)) :
     LipschitzOnWith 1 (naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
@@ -309,7 +319,7 @@ theorem _root_.ContinuousOn.lipschitzOnWith_naturalParameterization {γ : ℝ �
 
 /-- The natural parameterization of a curve continuous on `[a, b]` is continuous on its length
 interval, being `1`-Lipschitz there (`ContinuousOn.lipschitzOnWith_naturalParameterization`). -/
-theorem _root_.ContinuousOn.continuousOn_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
+theorem _root_.ContinuousOn.continuousOn_naturalParameterization {γ : α → Y} {a b : α}
     (hcont : ContinuousOn γ (Icc a b)) :
     ContinuousOn (naturalParameterization γ (Icc a b) a)
       (Icc 0 (eVariationOn γ (Icc a b)).toReal) :=
@@ -317,7 +327,7 @@ theorem _root_.ContinuousOn.continuousOn_naturalParameterization {γ : ℝ → Y
 
 /-- The natural parameterization of a continuous rectifiable curve traces, on its length
 interval, the same set as the curve on its parameter interval. -/
-theorem image_naturalParameterization_Icc {γ : ℝ → X} {a b : ℝ}
+theorem image_naturalParameterization_Icc {γ : α → X} {a b : α}
     (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     naturalParameterization γ (Icc a b) a '' Icc 0 (eVariationOn γ (Icc a b)).toReal =
@@ -327,7 +337,7 @@ theorem image_naturalParameterization_Icc {γ : ℝ → X} {a b : ℝ}
 
 /-- The natural parameterization of a continuous rectifiable curve traces, on its length
 interval written as `[[0, L]]`, the same set as the curve on `[[a, b]]`. -/
-theorem image_naturalParameterization_uIcc {γ : ℝ → X} {a b : ℝ}
+theorem image_naturalParameterization_uIcc {γ : α → X} {a b : α}
     (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     naturalParameterization γ (Icc a b) a '' uIcc 0 (eVariationOn γ (Icc a b)).toReal =
@@ -337,7 +347,7 @@ theorem image_naturalParameterization_uIcc {γ : ℝ → X} {a b : ℝ}
 
 /-- The natural parameterization of a continuous rectifiable curve has unit speed on its length
 interval. -/
-theorem hasUnitSpeedOn_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
+theorem hasUnitSpeedOn_naturalParameterization {γ : α → Y} {a b : α}
     (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     HasUnitSpeedOn (naturalParameterization γ (Icc a b) a)
@@ -347,7 +357,7 @@ theorem hasUnitSpeedOn_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
 
 /-- The natural parameterization of a continuous rectifiable curve has, on its length interval,
 the same length as the curve. -/
-theorem eVariationOn_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
+theorem eVariationOn_naturalParameterization {γ : α → Y} {a b : α}
     (hγ : BoundedVariationOn γ (Icc a b))
     (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
     eVariationOn (naturalParameterization γ (Icc a b) a)
@@ -355,6 +365,8 @@ theorem eVariationOn_naturalParameterization {γ : ℝ → Y} {a b : ℝ}
   have h := hγ.hasUnitSpeedOn_naturalParameterization hcont hab
     (left_mem_Icc.2 ENNReal.toReal_nonneg) (right_mem_Icc.2 ENNReal.toReal_nonneg)
   rwa [inter_self, NNReal.coe_one, one_mul, sub_zero, ENNReal.ofReal_toReal hγ] at h
+
+end
 
 /-- For a continuous rectifiable curve injective on the interior of its parameter interval,
 cumulative variation is an increasing homeomorphism onto the length interval. The endpoint
