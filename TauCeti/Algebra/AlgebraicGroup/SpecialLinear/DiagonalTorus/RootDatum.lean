@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # The root datum of the special linear group relative to its diagonal torus
@@ -116,37 +117,27 @@ noncomputable def diagonalRootDatum (r : ℕ) :
 /-- The identification of the pinned simply connected type-`A` datum with the root datum
 on the diagonal torus lattices of `SL_{r+1}`. -/
 noncomputable def diagonalRootDatumEquiv (r : ℕ) :
-    (typeASimplyConnectedRootDatum r).Equiv (diagonalRootDatum.{u} r) where
-  weightMap := (characterEquiv r).toLinearMap
-  coweightMap := (cocharacterEquiv r).symm.toLinearMap
-  indexEquiv := (typeAIndexEquiv r).symm
-  weight_coweight_transpose := by
-    ext y x
-    simp [diagonalRootDatum, RootPairing.map]
-  root_weightMap := by
-    ext i
-    simp [diagonalRootDatum, RootPairing.map]
-  coroot_coweightMap := by
-    ext i
-    simp [diagonalRootDatum, RootPairing.map]
-  bijective_weightMap := (characterEquiv r).bijective
-  bijective_coweightMap := (cocharacterEquiv r).symm.bijective
+    (typeASimplyConnectedRootDatum r).Equiv (diagonalRootDatum.{u} r) :=
+  (typeASimplyConnectedRootDatum r).equivMap (typeAIndexEquiv r).symm (characterEquiv r)
+    (cocharacterEquiv r)
 
 /-- The root indices are transported by the ordered-pair enumeration. -/
 @[simp] theorem diagonalRootDatumEquiv_indexEquiv (r : ℕ) :
-    (diagonalRootDatumEquiv.{u} r).indexEquiv = (typeAIndexEquiv r).symm := (rfl)
+    (diagonalRootDatumEquiv.{u} r).indexEquiv = (typeAIndexEquiv r).symm := by
+  rw [diagonalRootDatumEquiv, RootPairing.equivMap_indexEquiv]
 
 /-- The weight map writes a weight in the universe-lifted fundamental-weight coordinates. -/
 @[simp] theorem diagonalRootDatumEquiv_weightMap_apply (x : Fin r → ℤ)
     (i : ULift.{u} (Fin r)) :
     (diagonalRootDatumEquiv.{u} r).weightMap x i = x i.down := by
-  simp only [diagonalRootDatumEquiv, LinearEquiv.coe_toLinearMap, characterEquiv_apply]
+  rw [diagonalRootDatumEquiv, RootPairing.equivMap_weightMap, LinearEquiv.coe_toLinearMap,
+    characterEquiv_apply]
 
 /-- The contravariant coweight map removes the universe lift on simple-coroot coordinates. -/
 @[simp] theorem diagonalRootDatumEquiv_coweightMap_apply (y : ULift.{u} (Fin r) → ℤ)
     (i : Fin r) :
     (diagonalRootDatumEquiv.{u} r).coweightMap y i = y (ULift.up i) := by
-  simp only [diagonalRootDatumEquiv, LinearEquiv.coe_toLinearMap]
+  rw [diagonalRootDatumEquiv, RootPairing.equivMap_coweightMap, LinearEquiv.coe_toLinearMap]
   simpa only [cocharacterEquiv_apply] using
     congrFun ((cocharacterEquiv r).apply_symm_apply y) (ULift.up i)
 
