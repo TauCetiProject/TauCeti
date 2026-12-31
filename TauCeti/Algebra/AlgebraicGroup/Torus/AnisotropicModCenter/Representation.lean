@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.CentralPoint
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Order.SupIndep
 
 /-!
@@ -72,11 +73,10 @@ theorem BialgHom.isAnisotropicModCenter_of_forall_isCompl {H' : Type u} {H : Typ
         Submodule.comap_mono (le_iSup₂_of_le b hb le_rfl)).resolve_right <| by
           rw [l.cocharacterWeightSpace_corestrict]
           exact hne a
-    have htop := l.iSup_cocharacterWeightSpace_eq_top V
-    simp only [hbot, iSup_bot] at htop
-    exact hne 0 (Submodule.eq_top_iff'.2 fun v ↦ by
-      rw [(Submodule.mem_bot R).1 (htop.ge (Submodule.mem_top (x := v)))]
-      exact zero_mem _)
+    have htop := (l.isInternal_cocharacterWeightSpace V).submodule_eq_top_of_forall_ne (i := 0)
+      fun b _ ↦ hbot b
+    rw [l.cocharacterWeightSpace_corestrict] at htop
+    exact hne 0 htop
   exact HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul hV fun v ↦
     ((l.comp φ).mem_cocharacterWeightSpace_iff_endOfPoint).1 (ha ▸ Submodule.mem_top)
 
