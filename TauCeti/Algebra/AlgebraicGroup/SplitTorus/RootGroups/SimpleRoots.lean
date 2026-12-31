@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
@@ -80,7 +81,9 @@ Homomorphisms are written contravariantly on coordinate Hopf algebras.
 * `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_baseChange_of_base` and
   `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_base`: **homomorphisms are determined on the
   torus and the simple root groups**, with and without base change.
-* `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_rootVector`: the version with root vectors.
+* `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_rootVector` and
+  `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_baseChange_of_rootVector`: the versions with
+  root vectors, without and with base change.
 
 ## References
 
@@ -329,6 +332,40 @@ theorem bialgHom_ext_of_rootVector
     Derivation.dualCotangentMap_apply_cotangentMap,
     cotangentLinearEquiv_symm_rootVector_apply_cotangentMap,
     cotangentLinearEquiv_symm_rootVector_apply_cotangentMap] at h
+
+/-- **Homomorphisms with equal differentials on the simple root spaces**, after any base change.
+This is `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_rootVector` for homomorphisms from
+`G_S`, where `G`, `T` and the root groups are defined over the Noetherian ring `R`, and `S` is an
+arbitrary commutative `R`-algebra. -/
+theorem bialgHom_ext_baseChange_of_rootVector
+    (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
+      ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
+    {S : Type u} [CommRing S] [Algebra R S] {B : Type*} [CommRing B] [HopfAlgebra S B]
+    [Module.Finite S (Bialgebra.CotangentSpace S B)]
+    [Module.Projective S (Bialgebra.CotangentSpace S B)] {φ ψ : B →ₐc[S] S ⊗[R] H}
+    (hT : (T.baseChange S).coordinateMap.hom.comp φ = (T.baseChange S).coordinateMap.hom.comp ψ)
+    (hD : ∀ i ∈ b.support, Derivation.dualCotangentMap φ
+        (Derivation.cotangentLinearEquiv.symm ((D.baseChange S).rootVector i)) =
+      Derivation.dualCotangentMap ψ
+        (Derivation.cotangentLinearEquiv.symm ((D.baseChange S).rootVector i)))
+    (hweight : ∀ i ∈ b.support, ∀ n ≥ 2, Derivation.adjointWeightSpace
+      ((T.baseChange S).coordinateMap.hom.comp φ) (.ofAdd (P.root i) ^ n) = ⊥) : φ = ψ := by
+  refine D.bialgHom_ext_baseChange_of_base b hconn ?_ fun i hi ↦ ?_
+  · rw [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def, BialgHom.comp_assoc,
+      BialgHom.comp_assoc] at hT
+    ext a
+    exact (MonoidAlgebra.scalarTensorBialgEquiv R S).injective (DFunLike.congr_fun hT a)
+  · have h := (((D.baseChange S).hasConjugationWeight i).comp φ).eq_of_coeff_one
+      (hT ▸ ((D.baseChange S).hasConjugationWeight i).comp ψ) (hweight i hi) fun a ↦ by
+        have h := LinearMap.congr_fun (hD i hi) (Bialgebra.cotangentMap S B a)
+        rw [Derivation.dualCotangentMap_apply_cotangentMap,
+          Derivation.dualCotangentMap_apply_cotangentMap] at h
+        have key := (D.baseChange S).cotangentLinearEquiv_symm_rootVector_apply_cotangentMap i
+        exact (key (φ a)).symm.trans (h.trans (key (ψ a)))
+    rw [baseChange_rootHom, hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom,
+      BialgHom.comp_assoc, BialgHom.comp_assoc] at h
+    ext a
+    exact (gaScalarTensorBialgEquiv (k := R) (K := S)).injective (DFunLike.congr_fun h a)
 
 end Hom
 

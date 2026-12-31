@@ -57,7 +57,9 @@ field. The identification of the weight lattice with the characters of the torus
 identity. -/
 def rootModel : (standardPinning k r).torus.RootModel (standardPinning k r).borel
     (diagonalRootBase.{u} r) :=
-  ((rootGroups r k).rootModel UpperTriangular.rootGroups_rootVector_mem_lieSubalgebra_iff).copy
+  ((rootGroups r k).rootModel
+    (fun E _ _ _ ↦ (standardPinning k r).reductive.connectedSpace_baseChange E)
+    UpperTriangular.rootGroups_rootVector_mem_lieSubalgebra_iff).copy
     (standardPinning_torus k r) (standardPinning_borel k r)
 
 /-- The weights of the diagonal root datum are the characters of the diagonal torus. -/

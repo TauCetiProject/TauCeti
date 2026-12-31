@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 import TauCeti.RingTheory.Localization.Away.Polynomial
 
@@ -38,8 +42,10 @@ for every `a`, not only when `1 - a u⁻¹` is a unit: it is checked after the i
 
 Consequently, over a base with connected spectrum, every reflection of `P` is induced by a rational
 point of the normalizer of `T`, that is, it belongs to the Weyl group `BialgHom.weylGroup` of `T`.
-Over a field and for `G` smooth and connected, if moreover `P` is reduced, then the Weyl group of
-`T` is the Weyl group of `P`. It is not proved here that `P` is reduced.
+If moreover `G` is smooth with connected geometric fibres and `P` is reduced, then the Weyl group of
+`T` is the Weyl group of `P`: this is known over a field, and an element of the Weyl group of `T`
+stays in the Weyl group over a geometric point of the base. It is not proved here that `P` is
+reduced.
 
 ## Main definitions
 
@@ -63,7 +69,8 @@ Over a field and for `G` smooth and connected, if moreover `P` is reduced, then 
 * `TauCeti.SplitMaximalTorus.RootGroups.reflection_mem_weylGroup`: the reflections of `P` lie in
   the Weyl group of `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylGroup_eq_map_weylGroup`: the Weyl group of `T` is the
-  Weyl group of `P`, over a field, for `G` smooth and connected and `P` reduced.
+  Weyl group of `P`, over a base with connected spectrum, for `G` smooth with connected geometric
+  fibres and `P` reduced.
 
 ## References
 
@@ -75,6 +82,7 @@ Over a field and for `G` smooth and connected, if moreover `P` is reduced, then 
 public section
 
 open CategoryTheory RootPairing TauCeti TauCeti.DiagonalizableGroup WithConv
+open scoped TensorProduct
 
 universe u v w
 
@@ -412,23 +420,37 @@ theorem reflection_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (i : ι) :
   (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mpr
     ⟨_, D.normalizerCharacterHom_weylElement i 1⟩
 
-/-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a smooth
-connected affine group over a field with a system of root groups for `T` and `P`. If `P` is
-reduced, then the automorphisms of the characters of `T` induced by rational points normalizing `T`
-are exactly the elements of the Weyl group of `P`. -/
-theorem weylGroup_eq_map_weylGroup {k : Type u} [Field k] {G : CommHopfAlgCat.{u} k}
-    [Algebra.FiniteType k G] [Algebra.Smooth k G] [ConnectedSpace (PrimeSpectrum G)]
-    {T : SplitMaximalTorus k G r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
-    [P.IsReduced] (D : T.RootGroups P) :
+/-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a smooth affine
+group with connected geometric fibres over a ring `R` with connected spectrum, and let `T` and `P`
+have a system of root groups. If `P` is reduced, then the automorphisms of the characters of `T`
+induced by rational points normalizing `T` are exactly the elements of the Weyl group of `P`. -/
+theorem weylGroup_eq_map_weylGroup [ConnectedSpace (PrimeSpectrum R)] {H : CommHopfAlgCat.{u} R}
+    [Algebra.Smooth R H] {T : SplitMaximalTorus R H r}
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P)
+    (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
+      ConnectedSpace (PrimeSpectrum (E ⊗[R] H))) :
     BialgHom.weylGroup T.coordinateMap.hom T.surjective =
       P.weylGroup.map
         (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
-  have hroots := D.nontrivialAdjointWeights_eq_range_root
-  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
+    D.nontrivialAdjointWeights_eq_range_root.ge
   have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
   obtain ⟨b⟩ := P.nonempty_base_int
-  exact BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b hroots
-    D.reflection_mem_weylGroup
+  refine le_antisymm (fun w hw ↦ ?_)
+    (BialgHom.map_weylGroup_le_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) D.reflection_mem_weylGroup)
+  -- An element of the Weyl group stays in the Weyl group over a geometric point of the base.
+  obtain ⟨x⟩ : Nonempty (PrimeSpectrum R) := inferInstance
+  let E := AlgebraicClosure x.asIdeal.ResidueField
+  have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := E) H)) := hconn E
+  have hE := BialgHom.conj_mem_weylGroup_of_baseChange T.surjective (T.baseChange E).surjective
+    (.refl _) (fun h ↦ by
+      rw [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_tmul, one_smul]
+      exact (DFunLike.congr_fun (MonoidAlgebra.domCongr_refl ..) _).symm) hw
+  rw [BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b
+    (D.baseChange E).nontrivialAdjointWeights_eq_range_root
+    (D.baseChange E).reflection_mem_weylGroup] at hE
+  exact hE
 
 end RootGroups
 

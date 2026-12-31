@@ -14,9 +14,10 @@ import TauCeti.LinearAlgebra.RootSystem.WeightAction
 /-!
 # The based root datum realized by a system of root groups
 
-Let `T` be a split maximal torus of a smooth connected affine group over a field, let `P` be a
-reduced root datum on the character lattice of `T`, and let `x_i : 𝔾ₐ → G` be a system of root
-groups for `T` and `P` (`TauCeti.SplitMaximalTorus.RootGroups`). Let `b` be a base of `P`, and let
+Let `T` be a split maximal torus of a smooth affine group with connected geometric fibres over a
+ring with connected spectrum. Let `P` be a reduced root datum on the character lattice of `T`, and
+let `x_i : 𝔾ₐ → G` be a system of root groups for `T` and `P`
+(`TauCeti.SplitMaximalTorus.RootGroups`). Let `b` be a base of `P`, and let
 `B` be a closed subgroup whose Lie algebra contains the root vector `X_i` exactly when `α_i` is
 positive for `b`. Then `T` and `B` realize the based root datum `(P, b)` in the sense of
 `TauCeti.SplitMaximalTorus.RootModel`: the roots of `P` are the nontrivial adjoint weights, the
@@ -34,14 +35,18 @@ members of `b` are the simple roots relative to `B`, and the Weyl group of `T` i
 
 public section
 
+open scoped TensorProduct
+
 universe u v w
 
 namespace TauCeti.SplitMaximalTorus.RootGroups
 
-variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] {r : ℕ}
-  {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus k H r}
+variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : CommHopfAlgCat.{u} R}
+  [Algebra.Smooth R H] {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
+  {T : SplitMaximalTorus R H r}
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P)
+  (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
+    ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
 
 /-- The Weyl group of the root datum `P` is the Weyl group of the torus `T`: an element goes to its
 action on the character lattice, written multiplicatively. -/
@@ -49,9 +54,9 @@ private noncomputable def weylGroupMulEquiv :
     P.weylGroup ≃* BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
   (P.weylGroup.equivMapOfInjective _ (MulDistribMulAction.toMulAut_multiplicative_injective
     (A := ULift.{u} (Fin r) →₀ ℤ))).trans
-    (MulEquiv.subgroupCongr D.weylGroup_eq_map_weylGroup).symm
+    (MulEquiv.subgroupCongr (D.weylGroup_eq_map_weylGroup hconn)).symm
 
-variable {B : HopfIdeal k H} {b : P.Base}
+variable {B : HopfIdeal R H} {b : P.Base}
   (hB : ∀ i, D.rootVector i ∈ B.lieSubalgebra ↔ b.IsPos i)
 
 /-- **A system of root groups realizes its based root datum.** If the roots `α_i` with
@@ -59,11 +64,13 @@ variable {B : HopfIdeal k H} {b : P.Base}
 identity as the identification of the character lattices. -/
 noncomputable def rootModel : T.RootModel B b where
   characterEquiv := .refl ℤ _
-  range_root_eq := D.nontrivialAdjointWeights_eq_range_root.symm
+  range_root_eq :=
+    have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+    D.nontrivialAdjointWeights_eq_range_root.symm
   isSimpleRoot_root_iff := D.isSimpleRoot_root_iff hB
-  weylGroupEquiv := D.weylGroupMulEquiv.symm
+  weylGroupEquiv := (D.weylGroupMulEquiv hconn).symm
   weylGroupEquiv_apply w x := by
-    obtain ⟨w, rfl⟩ := D.weylGroupMulEquiv.surjective w
+    obtain ⟨w, rfl⟩ := (D.weylGroupMulEquiv hconn).surjective w
     rw [MulEquiv.symm_apply_apply]
     -- The equivalence sends `w` to its action on `Multiplicative` of the character lattice, which
     -- is by definition the action of `w` on the lattice.
@@ -71,7 +78,7 @@ noncomputable def rootModel : T.RootModel B b where
 
 /-- The realization of `(P, b)` identifies the character lattices by the identity. -/
 @[simp]
-theorem rootModel_characterEquiv : (D.rootModel hB).characterEquiv = .refl ℤ _ :=
+theorem rootModel_characterEquiv : (D.rootModel hconn hB).characterEquiv = .refl ℤ _ :=
   (rfl)
 
 end TauCeti.SplitMaximalTorus.RootGroups

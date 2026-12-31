@@ -39,6 +39,8 @@ simple roots of `P` is a hypothesis too.
 
 * `TauCeti.Pinning.comapOfIso_injective_of_rootGroups`: **uniqueness of isomorphisms of pinned
   groups** in every characteristic.
+* `TauCeti.Pinning.baseChange_comapOfIso_injective_of_rootGroups`: the same after base change to an
+  arbitrary ring with connected spectrum.
 * `TauCeti.Pinning.comapOfIso_eq_self_iff_of_rootGroups`: an automorphism which preserves a pinning
   is the identity.
 * `TauCeti.Pinning.characterAction_injective_of_rootGroups`: a pinned automorphism is determined by
@@ -62,7 +64,30 @@ namespace TauCeti.Pinning
 
 variable {R : Type u} [CommRing R] {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y]
 variable {H L : CommHopfAlgCat.{u} R} [Algebra.Smooth R H] [Algebra.Smooth R L]
-  [ConnectedSpace (PrimeSpectrum R)] [IsNoetherianRing R]
+  [ConnectedSpace (PrimeSpectrum R)]
+
+/-- Two isomorphisms which transport a pinning to the same pinning have the same differential at the
+root vectors of a system of root groups for the simple roots. -/
+private theorem dualCotangentMap_rootVector_eq_of_comapOfIso_eq {P : Pinning R L r}
+    {T : SplitMaximalTorus R L r} (hT : P.torus = T) {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+    (D : T.RootGroups Q) {i : ι} (hi : P.torus.IsSimpleRoot P.borel (Q.root i)) {e f : H ≅ L}
+    (h : P.comapOfIso e = P.comapOfIso f) :
+    Derivation.dualCotangentMap e.hom.hom (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) =
+      Derivation.dualCotangentMap f.hom.hom
+        (Derivation.cotangentLinearEquiv.symm (D.rootVector i)) := by
+  subst hT
+  -- The root vector `X_i` of `D` is a multiple of the root vector of the pinning.
+  obtain ⟨c, hc⟩ := (P.rootSpaceEquiv ⟨Q.root i, hi⟩).surjective
+    ⟨_, D.cotangentLinearEquiv_symm_rootVector_mem i⟩
+  have hc' : c • P.rootVector ⟨Q.root i, hi⟩ =
+      Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
+    rw [← coe_rootSpaceEquiv_apply, hc]
+  have hv := rootVector_congr h (Q.root i) ((P.isSimpleRoot_comapOfIso_iff e _).mpr hi)
+    ((P.isSimpleRoot_comapOfIso_iff f _).mpr hi)
+  rw [comapOfIso_rootVector, comapOfIso_rootVector] at hv
+  rw [← hc', map_smul, map_smul, hv]
+
+variable [IsNoetherianRing R]
 
 /-- **Uniqueness of isomorphisms of pinned groups, in every characteristic.** Let `P` be a pinning
 of `Spec L` over a Noetherian ring with connected spectrum, such that the torus of `P` has a system
@@ -88,18 +113,41 @@ theorem comapOfIso_injective_of_rootGroups (P : Pinning R L r)
   · simpa only [comapOfIso_torus, SplitMaximalTorus.hom_comapOfIso_coordinateMap,
       CommHopfAlgCat.coe_ofIso] using
         congrArg (fun Q : Pinning R H r ↦ Q.torus.coordinateMap.hom) h
-  · -- The root vector `X_i` of `D` is a multiple of the root vector of the pinning.
-    obtain ⟨c, hc⟩ := (P.rootSpaceEquiv ⟨Q.root i, hb i hi⟩).surjective
-      ⟨_, D.cotangentLinearEquiv_symm_rootVector_mem i⟩
-    have hc' : c • P.rootVector ⟨Q.root i, hb i hi⟩ =
-        Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
-      rw [← coe_rootSpaceEquiv_apply, hc]
-    have hv := rootVector_congr h (Q.root i) ((P.isSimpleRoot_comapOfIso_iff e _).mpr (hb i hi))
-      ((P.isSimpleRoot_comapOfIso_iff f _).mpr (hb i hi))
-    rw [comapOfIso_rootVector, comapOfIso_rootVector] at hv
-    rw [← hc', map_smul, map_smul, hv]
+  · exact dualCotangentMap_rootVector_eq_of_comapOfIso_eq rfl D (hb i hi) h
   · rw [← CommHopfAlgCat.coe_ofIso, ← Derivation.map_dualCotangentMap_adjointWeightSpace,
       D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn, Submodule.map_bot]
+
+omit [Algebra.Smooth R H] in
+/-- **Uniqueness of isomorphisms of pinned groups after base change.** Let `P` be a pinning of
+`Spec L` over the Noetherian ring `R` as in `TauCeti.Pinning.comapOfIso_injective_of_rootGroups`,
+and let `S` be an `R`-algebra with connected spectrum. An isomorphism of a group over `S` with the
+base change of `Spec L` is determined by the pinning which it gives by transport. The ring `S` need
+not be Noetherian. -/
+theorem baseChange_comapOfIso_injective_of_rootGroups (P : Pinning R L r)
+    {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
+    (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i))
+    (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
+    {H : CommHopfAlgCat.{u} S} [Algebra.Smooth S H] :
+    Function.Injective fun e : H ≅ CommHopfAlgCat.baseChange (K := S) L ↦
+      (P.baseChange S).comapOfIso e := fun e f h ↦ by
+  dsimp only at h
+  have := Algebra.Smooth.flat R L
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
+    D.nontrivialAdjointWeights_eq_range_root.ge
+  have := b.isReduced
+  ext1
+  refine CommHopfAlgCat.hom_ext (D.bialgHom_ext_baseChange_of_rootVector b
+    (fun E _ _ _ ↦ P.reductive.connectedSpace_baseChange E) ?_ (fun i hi ↦ ?_) fun i _ n hn ↦ ?_)
+  · simpa only [comapOfIso_torus, baseChange_torus, SplitMaximalTorus.comapOfIso_coordinateMap,
+      CommHopfAlgCat.hom_comp] using
+        congrArg (fun Q : Pinning S H r ↦ Q.torus.coordinateMap.hom) h
+  · exact dualCotangentMap_rootVector_eq_of_comapOfIso_eq (P.baseChange_torus S) (D.baseChange S)
+      ((P.isSimpleRoot_baseChange_iff S _).mpr (hb i hi)) h
+  · refine (congrArg (Derivation.adjointWeightSpace · _) (congrArg _
+      (CommHopfAlgCat.coe_ofIso e).symm)).trans ?_
+    rw [← Derivation.map_dualCotangentMap_adjointWeightSpace,
+      (D.baseChange S).adjointWeightSpace_ofAdd_root_pow_eq_bot i hn, Submodule.map_bot]
 
 /-- **An automorphism of a reductive group which preserves a pinning is the identity**, in every
 characteristic. The hypotheses are those of
