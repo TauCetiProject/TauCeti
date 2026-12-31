@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
+import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Finset.Sort
 
 /-!
@@ -29,6 +30,8 @@ listing. For a preorder this can fail, because the indices of the vertices may b
   points of an ordered simplex.
 * `Geometry.SimplicialComplex.injOn_image_orderedSimplices`: if the points `w i` are distinct, an
   ordered simplex is determined by its set of points.
+* `Geometry.SimplicialComplex.exists_orderedSimplices_subset`: a finite list that repeats no vertex
+  can be continued to a list of all vertices, and ordered simplices remain ordered simplices.
 -/
 
 public section
@@ -104,5 +107,38 @@ theorem exists_mem_orderedSimplices_image_eq [LinearOrder ι] {s : Finset E} (hs
   exact ⟨_, ⟨fun i j h ↦ (u.orderEmbOfFin hc).injective
     (hu (u.orderEmbOfFin_mem hc i) (u.orderEmbOfFin_mem hc j) h), himage.symm ▸ hs, _,
     (u.orderEmbOfFin hc).strictMono, rfl⟩, himage⟩
+
+/-- A finite list `w` that repeats no vertex of `K` can be continued to a list `w'` that contains
+all vertices of `K` and repeats none, if `K` has finitely many vertices. The simplices that are
+ordered simplices for `w` are also ordered simplices for `w'`. -/
+theorem exists_orderedSimplices_subset {n : ℕ} {w : Fin n → E} (hK : K.vertices.Finite)
+    (hw : Set.InjOn w (w ⁻¹' K.vertices)) :
+    ∃ (n' : ℕ) (w' : Fin n' → E), Set.InjOn w' (w' ⁻¹' K.vertices) ∧
+      K.vertices ⊆ Set.range w' ∧ ∀ k, K.orderedSimplices w k ⊆ K.orderedSimplices w' k := by
+  let r := hK.toFinset \ univ.image w
+  let u (i : Fin #r) : E := r.equivFin.symm i
+  have hu (i) : u i ∉ Set.range w := by
+    simpa using (mem_sdiff.1 (r.equivFin.symm i).property).2
+  refine ⟨n + #r, Fin.append w u, fun i hi j hj h ↦ ?_, fun x hx ↦ ?_, ?_⟩
+  · induction i using Fin.addCases with
+    | left i => induction j using Fin.addCases with
+      | left j =>
+        simp only [Set.mem_preimage, Fin.append_left] at hi hj h
+        rw [hw hi hj h]
+      | right j => exact absurd ⟨i, by simpa using h⟩ (hu j)
+    | right i => induction j using Fin.addCases with
+      | left j => exact absurd ⟨j, by simpa using h.symm⟩ (hu i)
+      | right j =>
+        simp only [Fin.append_right] at h
+        rw [r.equivFin.symm.injective (Subtype.ext h)]
+  · by_cases hxw : x ∈ Set.range w
+    · obtain ⟨i, rfl⟩ := hxw
+      exact ⟨Fin.castAdd _ i, Fin.append_left _ _ i⟩
+    · have hxr : x ∈ r := mem_sdiff.2 ⟨hK.mem_toFinset.2 hx, by simpa using hxw⟩
+      exact ⟨Fin.natAdd _ (r.equivFin ⟨x, hxr⟩), by simp [u]⟩
+  · rintro k v hv
+    obtain ⟨hinj, hvK, e, he, rfl⟩ := mem_orderedSimplices.1 hv
+    exact mem_orderedSimplices.2 ⟨hinj, hvK, Fin.castAdd _ ∘ e,
+      (Fin.strictMono_castAdd _).comp he, funext fun i ↦ Fin.append_left _ _ (e i)⟩
 
 end Geometry.SimplicialComplex

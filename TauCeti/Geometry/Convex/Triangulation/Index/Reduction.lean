@@ -12,12 +12,13 @@ public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
-import TauCeti.Analysis.Convex.SimplicialComplex.HeightRefinement
 import TauCeti.Analysis.Convex.SimplicialComplex.Weights
+import TauCeti.Geometry.Convex.BoxSupport
 import TauCeti.Geometry.Convex.Triangulation.BoxLayer
 import TauCeti.Geometry.Convex.Triangulation.Canonical
 import TauCeti.Geometry.Convex.Triangulation.Cayley
 import TauCeti.Geometry.Convex.Triangulation.Layers
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Index reduction in the stars of box points
@@ -32,11 +33,18 @@ time if no face of `K` contains two of them. This is the step that is iterated t
 lattice polytope with a unimodular triangulation.
 
 The refinement consists of the lower faces, in the dilate of each simplex of `K`, of a finite set of
-lattice points lifted to certain heights. They are generic heights close to those given by
-`TauCeti.exists_heights_forall_isLowerFace_boxGrid` in the dilated star of each `F`, and to
-`TauCeti.TopologicalCombinatorics.kuhnHeight` elsewhere, both in barycentric weights with respect to
-one list `w` of the vertices of `K`. The heights are part of the statement: they show that the
-refinement is regular in the dilate of each simplex of `K`, for the same heights.
+lattice points lifted to certain heights. To construct them, take one list `w` of the vertices of
+`K` and use barycentric weights with respect to it. In the dilate of a simplex that contains no `F`,
+start with the Kuhn heights `TauCeti.TopologicalCombinatorics.kuhnHeight`. In the dilate of a
+simplex that contains `F`, add to them the heights given for `F` by
+`TauCeti.exists_heights_forall_isLowerFace_boxGrid`, translated by a constant and rescaled by a
+positive factor that depends on `F`, so that they vanish where the simplex meets simplices that do
+not contain `F`. Then replace the resulting heights by generic ones whose lower faces lie in lower
+faces for the given ones.
+
+The theorem does not describe the heights in this way. It states that there are heights, the same
+for all simplices of `K`, for which the faces of the refinement in the dilate of each simplex of `K`
+are lower faces of the vertices of the refinement there.
 
 Sets `F` as required are given by `Submodule.exists_subset_faces_of_latticeIndex_ne_one` and
 `Submodule.exists_subset_faces_latticeIndex_eq_iff_of_prime`. The properties of the refinement are
@@ -83,67 +91,33 @@ private theorem IsBoxWeight.nonneg (hm : IsBoxWeight L w F m) : 0 ≤ m := fun i
   by_cases hi : w i ∈ F
   exacts [(hm.pos i hi).le, (hm.eq_zero i hi).ge]
 
-omit [AddCommGroup E] [Module ℝ E] in
-/-- A finite set listed by `w` is the image of its indices. -/
-private theorem image_filter_mem_eq [DecidableEq E] {s : Finset E}
-    (hs : (s : Set E) ⊆ Set.range w) : ({i | w i ∈ s} : Finset (Fin n)).image w = s := by
-  ext x
-  refine ⟨fun hx ↦ by obtain ⟨i, hi, rfl⟩ := mem_image.1 hx; simpa using hi, fun hx ↦ ?_⟩
-  obtain ⟨i, rfl⟩ := hs hx
-  exact mem_image_of_mem w (by simpa using hx)
-
-omit [AddCommGroup E] [Module ℝ E] in
-/-- A finite set listed once by `w` has as many points as indices. -/
-private theorem card_filter_mem_eq [DecidableEq E] {s : Finset E} (hw : Set.InjOn w (w ⁻¹' s))
-    (hs : (s : Set E) ⊆ Set.range w) : #({i | w i ∈ s} : Finset (Fin n)) = #s := by
-  conv_rhs => rw [← image_filter_mem_eq hs]
-  exact (card_image_of_injOn (hw.mono fun i hi ↦ by simpa using hi)).symm
-
-omit [AddCommGroup E] [Module ℝ E] in
-/-- A sum over a finite set listed once by `w`, as a sum over the indices. -/
-private theorem sum_ite_mem_eq_sum [DecidableEq E] {M : Type*} [AddCommMonoid M]
-    (hw : Set.InjOn w (w ⁻¹' F)) (hwF : (F : Set E) ⊆ Set.range w) (g : E → M) :
-    ∑ i, (if w i ∈ F then g (w i) else 0) = ∑ x ∈ F, g x := by
-  conv_rhs => rw [← image_filter_mem_eq hwF]
-  rw [← sum_filter, sum_image (hw.mono fun i hi ↦ by simpa using hi)]
-
 /-- The sum of the weights of a box point is a natural number, so there are at least two of them. -/
 private theorem IsBoxWeight.one_lt_card (hm : IsBoxWeight L w F m) (hw : Set.InjOn w (w ⁻¹' F))
     {p : Fin n} (hp : w p ∈ F) : 1 < #F := by
-  refine one_lt_card_iff_nontrivial.2 (by_contra fun hF ↦ ?_)
-  have hFp (i) (hi : w i ∈ F) : w i = w p := by_contra fun h ↦ hF ⟨w i, hi, w p, hp, h⟩
+  classical
   obtain ⟨h, hh⟩ := hm.exists_sum_eq
-  rw [sum_eq_single p (fun i _ hi ↦ hm.eq_zero i fun hiF ↦ hi (hw hiF hp (hFp i hiF)))
-    (by simp)] at hh
-  have h₀ := hh ▸ hm.pos p hp
-  have h₁ := hh ▸ hm.lt_one p hp
-  norm_cast at h₀ h₁
-  omega
+  have hnt : ({i | w i ∈ F} : Finset (Fin n)).Nontrivial :=
+    nontrivial_of_sum_eq_natCast ⟨p, by simpa using hp⟩
+      (fun i hi ↦ ⟨hm.pos i (by simpa using hi), hm.lt_one i (by simpa using hi)⟩)
+      (fun i hi ↦ hm.eq_zero i (by simpa using hi)) hh
+  exact (one_lt_card_iff_nontrivial.2 hnt).trans_le
+    (card_le_card_of_injOn w (fun i hi ↦ by simpa using hi) (hw.mono fun i hi ↦ by simpa using hi))
 
-/-- The fractional parts of the weights of a non-degenerate box point satisfy `IsBoxWeight`. -/
+/-- The reduced weights of a non-degenerate box point satisfy `IsBoxWeight`. -/
 private theorem exists_isBoxWeight (hw : Set.InjOn w (w ⁻¹' F))
     (hwF : (F : Set E) ⊆ Set.range w) (hFL : (F : Set E) ⊆ L)
     (hbox : ∃ a : E → ℝ, ∑ x ∈ F, a x = 1 ∧ ∑ x ∈ F, a x • x ∈ L ∧ ∀ x ∈ F, ∀ j : ℤ, a x ≠ j) :
     ∃ m, IsBoxWeight L w F m := by
-  classical
   obtain ⟨a, ha, haL, hne⟩ := hbox
-  refine ⟨fun i ↦ if w i ∈ F then Int.fract (a (w i)) else 0, fun i hi ↦ ?_, fun i hi ↦ ?_,
-    fun i hi ↦ ite_eq_right hi, ?_, ?_⟩
-  · rw [ite_eq_left hi]
-    exact Int.fract_pos.2 (hne _ hi _)
-  · rw [ite_eq_left hi]
-    exact Int.fract_lt_one _
-  · rw [sum_ite_mem_eq_sum hw hwF fun x ↦ Int.fract (a x)]
-    have h₀ : (0 : ℝ) ≤ ∑ x ∈ F, Int.fract (a x) := sum_nonneg fun _ _ ↦ Int.fract_nonneg _
-    have h : ∑ x ∈ F, Int.fract (a x) = ((1 - ∑ x ∈ F, ⌊a x⌋ : ℤ) : ℝ) := by
-      simp [← Int.self_sub_floor, ha]
-    rw [h] at h₀ ⊢
-    obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (Int.cast_nonneg_iff.1 h₀)
-    exact ⟨k, by rw [hk, Int.cast_natCast]⟩
-  · simp only [ite_smul, zero_smul]
-    rw [sum_ite_mem_eq_sum hw hwF fun x ↦ Int.fract (a x) • x]
-    simp only [← Int.self_sub_floor, sub_smul, sum_sub_distrib, Int.cast_smul_eq_zsmul]
-    exact L.sub_mem haL (sum_mem fun x hx ↦ L.smul_mem _ (hFL hx))
+  obtain ⟨b, hb, hb₀, ⟨h, hh⟩, hbL, -⟩ :=
+    exists_forall_mem_Ioo_sum_eq_natCast (m := 1) hFL (by simpa using ha) haL hne
+  -- Sums over the indices are sums over `F`, because `b` vanishes off `F`.
+  refine ⟨b ∘ w, fun i hi ↦ (hb _ hi).1, fun i hi ↦ (hb _ hi).2, fun i hi ↦ hb₀ _ hi, ⟨h, ?_⟩, ?_⟩
+  · rw [← hh, ← sum_preimage w F hw b fun x hx h ↦ (h (hwF hx)).elim]
+    exact (sum_subset (subset_univ _) fun i _ hi ↦ hb₀ _ (by simpa using hi)).symm
+  · rw [← sum_preimage w F hw (fun x ↦ b x • x) fun x hx h ↦ (h (hwF hx)).elim] at hbL
+    convert hbL using 1
+    exact (sum_subset (subset_univ _) fun i _ hi ↦ by simp [hb₀ _ (by simpa using hi)]).symm
 
 /-- **Index of a simplex between two layers.** Let `S` be weights of points of `L`, supported on the
 simplex `s`, that lie on two consecutive layers at a point `w p` of `F`, and on each of them form a
@@ -168,8 +142,13 @@ private theorem latticeIndex_image_lt_of_layers [DecidableEq E] [L.IsLattice ℝ
     L.latticeIndex (S.image fun x ↦ ∑ i, x i • w i) < L.latticeIndex s := by
   obtain ⟨j, hj⟩ : ∃ j, #s = j + 2 := Nat.exists_eq_add_of_le' ((hm.one_lt_card
     (hwinj.mono (Set.preimage_mono hFs)) hp).trans_le (card_le_card hFs))
+  -- The indices of the vertices of `s`.
+  have himage : ({i | w i ∈ s} : Finset (Fin n)).image w = s := by
+    rw [show ({i | w i ∈ s} : Finset (Fin n)) = s.preimage w hwinj by ext; simp, image_preimage,
+      filter_true_of_mem fun x hx ↦ hws hx]
   let e := ({i | w i ∈ s} : Finset (Fin n)).orderEmbOfFin
-    ((card_filter_mem_eq hwinj hws).trans hj)
+    ((card_image_of_injOn (hwinj.mono fun i hi ↦ by simpa using hi)).symm.trans
+      ((congrArg card himage).trans hj))
   have he : Set.range e = {i | w i ∈ s} := by simp [e]
   obtain ⟨q, hq⟩ : ∃ q, e q = p := by
     rw [← Set.mem_range, he]
@@ -196,7 +175,7 @@ private theorem latticeIndex_image_lt_of_layers [DecidableEq E] [L.IsLattice ℝ
     (fun z hz ↦ hL _ (mem_union_left _ (mem_image_of_mem _ hz)))
     (fun z hz ↦ hL _ (mem_union_right _ (mem_image_of_mem _ hz))) hind (hcard.trans hj).ge
   have hunivs : univ.image (w ∘ e) = s := by
-    rw [← image_image, image_orderEmbOfFin_univ, image_filter_mem_eq hws]
+    rw [← image_image, image_orderEmbOfFin_univ, himage]
   rw [hunivs, Function.comp_apply, Function.comp_apply, hq,
     boxLayer_succ_apply_sub (by simpa using hp)] at key
   have hs₀ : (0 : ℝ) < L.latticeIndex s :=
@@ -242,7 +221,8 @@ private theorem exists_heights [DecidableEq E] (hw : Set.InjOn w (w ⁻¹' K.ver
   have hcard {F : Finset E} (hF : F ∈ T) : #({i | w i ∈ F} : Finset (Fin n)) = #F := by
     have hFK : (F : Set E) ⊆ K.vertices := fun _ ↦
       SimplicialComplex.mem_vertices_of_mem_faces (hTK hF)
-    exact card_filter_mem_eq (hw.mono (Set.preimage_mono hFK)) (hFK.trans hwK)
+    rw [show ({i | w i ∈ F} : Finset (Fin n)) = F.preimage w (hw.mono (Set.preimage_mono hFK)) by
+      ext; simp, card_preimage, filter_true_of_mem fun x hx ↦ hwK (hFK hx)]
   choose h hh using fun F : T ↦ (hM F F.property).exists_sum_eq
   choose a Φ hΦ ε₀ hε₀ hface using fun F : T ↦
     exists_heights_forall_isLowerFace_boxGrid (F := {i | w i ∈ F.val}) (m := M F) (c := c)
@@ -262,8 +242,7 @@ private theorem exists_heights [DecidableEq E] (hw : Set.InjOn w (w ⁻¹' K.ver
         sub_self, mul_zero]) kuhnHeight
   refine ⟨ω, fun s hs ↦ ⟨fun hsT x hx hxs ↦ (hω s hs x hx hxs).2 fun F ↦ ?_,
     fun F hF hFs S hS hSl ↦ ?_⟩⟩
-  · by_contra h
-    push Not at h
+  · by_contra! h
     exact hsT F F.property ((hsub F.property).1 h)
   · have hε : 0 < ε₀ ⟨F, hF⟩ / 2 := half_pos (hε₀ _)
     have hset : {x ∈ boxGrid (M F) c | ∀ i, x i ≠ 0 → w i ∈ s} =
@@ -355,7 +334,8 @@ private theorem smul_vertices_subset_image_boxWeights (hwK : K.vertices ⊆ Set.
   have hsingle : (Nat.cast ∘ Pi.single i c : Fin n → ℝ) = Pi.single i (c : ℝ) :=
     funext fun j ↦ by by_cases h : j = i <;> simp [h]
   refine ⟨Pi.single i (c : ℝ), ⟨SimplicialComplex.mem_barycentricWeights.2
-    ⟨Pi.single_nonneg.2 (Nat.cast_nonneg c), by simp, {w i}, hv, fun j hj ↦ ?_⟩,
+    ⟨Pi.single_nonneg.2 (Nat.cast_nonneg c), by simp, {w i}, SimplicialComplex.mem_vertices.1 hv,
+      fun j hj ↦ ?_⟩,
     .inl ⟨Pi.single i c, hsingle.symm⟩⟩, by simp⟩
   obtain rfl : j = i := by_contra fun h ↦ hj (by simp [h])
   simp
@@ -366,26 +346,21 @@ private theorem extend_mem_boxWeights (hs : s ∈ K.faces) {k : ℕ} {e : Fin (k
     (Function.extend e (Int.cast ∘ y) 0 : Fin n → ℝ) ∈
       {x ∈ boxWeights K w T M c | ∀ i, x i ≠ 0 → w i ∈ s} := by
   obtain ⟨hy₀, hyc⟩ := mem_simplexGrid.1 hy
-  have happ (j) : (Function.extend e (Int.cast ∘ y) 0 : Fin n → ℝ) (e j) = y j :=
-    e.injective.extend_apply _ _ j
-  have hzero (i) (hi : i ∉ Set.range e) :
-      (Function.extend e (Int.cast ∘ y) 0 : Fin n → ℝ) i = 0 := Function.extend_apply' _ _ _ hi
   have hsupp (i) (hi : (Function.extend e (Int.cast ∘ y) 0 : Fin n → ℝ) i ≠ 0) : w i ∈ s := by
     by_contra his
-    exact hi (hzero i fun ⟨j, hj⟩ ↦ his (hj ▸ hes j))
-  have hnat (i) : ∃ z : ℕ, (Function.extend e (Int.cast ∘ y) 0 : Fin n → ℝ) i = z := by
-    by_cases hi : i ∈ Set.range e
-    · obtain ⟨j, rfl⟩ := hi
-      obtain ⟨z, hz⟩ := Int.eq_ofNat_of_zero_le (hy₀ j)
-      exact ⟨z, by rw [happ, hz, Int.cast_natCast]⟩
-    · exact ⟨0, by rw [hzero i hi, Nat.cast_zero]⟩
+    exact hi (Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ his (hj ▸ hes j))
+  have hnat := Function.extend_mem e (u := (Int.cast ∘ y : Fin (k + 1) → ℝ)) (v := 0)
+    (S := fun _ ↦ Set.range ((↑) : ℕ → ℝ))
+    (fun j ↦ ⟨(y j).toNat, by
+      rw [Function.comp_apply, ← Int.cast_natCast, Int.toNat_of_nonneg (hy₀ j)]⟩)
+    fun _ ↦ ⟨0, by simp⟩
   choose z hz using hnat
   refine ⟨⟨SimplicialComplex.mem_barycentricWeights.2 ⟨fun i ↦ ?_, ?_, s, hs, hsupp⟩,
-    .inl ⟨z, funext hz⟩⟩, hsupp⟩
-  · rw [hz i]
+    .inl ⟨z, (funext hz).symm⟩⟩, hsupp⟩
+  · rw [← hz i]
     exact Nat.cast_nonneg _
-  · refine (Fintype.sum_of_injective e e.injective (fun j ↦ (y j : ℝ)) _ hzero
-      fun j ↦ (happ j).symm).symm.trans ?_
+  · rw [sum_extend_zero_of_injective _ e.injective fun _ ↦ mem_univ _]
+    simp only [Function.comp_apply]
     rw [← Int.cast_sum, hyc, Int.cast_natCast]
 
 /-- In the dilate of a face that contains no member of `T`, the staircase cells are lower faces for
@@ -400,7 +375,7 @@ private theorem isLowerFace_boxWeights [DecidableEq E] (hw : Set.InjOn w (w ⁻�
   have hes (j) : w (e j) ∈ s := he ▸ mem_image_of_mem (w ∘ e) (mem_univ j)
   have hac : ∑ i, (a.1 i : ℝ) = c := by
     rw [← Int.cast_sum, (mem_kuhnCells.1 ha).2, Int.cast_natCast]
-  refine (isLowerFace_kuhnHeight_image_extend_kuhnCellVertices e a).mono (fun x hx ↦ ?_)
+  refine (e.isLowerFace_kuhnHeight_image_extend_kuhnCellVertices a).mono (fun x hx ↦ ?_)
     fun x hx ↦ ?_
   · obtain ⟨z, hz⟩ | ⟨F, hF, hFs, -⟩ := exists_eq_or_mem_boxGrid hwT hM hx.1 hx.2
     · refine ⟨⟨fun i ↦ z i, hz.trans (funext fun i ↦ (Int.cast_natCast (z i)).symm)⟩,
@@ -452,43 +427,12 @@ private theorem isLowerFace_canonicalCell [DecidableEq E] (hw : Set.InjOn w (w �
     (hind.mem_faces_canonicalTriangulation.2 ⟨hne, a, ha, hcell.superset⟩),
     (K.isLowerFace_image_inter_smul_convexHull_iff hwv hv hB).2 ⟨_, (Set.EqOn.isLowerFace_iff
       fun x hx ↦ ?_).1
-        (isLowerFace_boxWeights hw hwT hM hv hvT (e := .ofStrictMono e he) rfl ha),
-      image_image_extend_kuhnCellVertices (.ofStrictMono e he) a⟩⟩
-  exact (hω₀ _ hv hvT x hx.1.1 hx.2).symm
-
-/-- Any heights on a finite set `A` of lattice points that contains the dilated vertices of a
-lattice triangulation have a generic refinement, whose lower faces triangulate the dilate. -/
-private theorem exists_refinement_of_heights {P : Set E}
-    (hK : L.IsLatticeTriangulation K P) (hc : 0 < c) {A : Set E} (hA : A.Finite)
-    (hAL : A ⊆ L) (hKA : (c : ℝ) • K.vertices ⊆ A) (ω₀ : E → ℝ) :
-    ∃ (K' : SimplicialComplex ℝ E) (ω : E → ℝ), L.IsLatticeTriangulation K' ((c : ℝ) • P) ∧
-      (∀ t ∈ K'.faces, ∃ s ∈ K.faces, (t : Set E) ⊆ (c : ℝ) • convexHull ℝ (s : Set E)) ∧
-      K'.vertices ⊆ A ∧ ∀ s ∈ K.faces,
-        (∀ t ∈ K'.faces, (t : Set E) ⊆ (c : ℝ) • convexHull ℝ (s : Set E) →
-          (A ∩ (c : ℝ) • convexHull ℝ (s : Set E)).IsLowerFace ω t ∧
-            ∃ r, t ⊆ r ∧ (A ∩ (c : ℝ) • convexHull ℝ (s : Set E)).IsLowerFace ω₀ r) ∧
-        ∀ t : Finset E, t.Nonempty → AffineIndependent ℝ ((↑) : t → E) →
-          (A ∩ (c : ℝ) • convexHull ℝ (s : Set E)).IsLowerFace ω₀ t → t ∈ K'.faces := by
-  classical
-  have hc' : (c : ℝ) ≠ 0 := by exact_mod_cast hc.ne'
-  -- The dilate of `K`.
-  let D := K.map (fun x ↦ (c : ℝ) • x) (smul_right_injective E hc').injOn
-    fun _ _ ↦ ⟨((c : ℝ) • LinearMap.id).toAffineMap, fun _ _ ↦ rfl⟩
-  have hD : L.IsLatticeTriangulation D ((c : ℝ) • P) := hK.map fun x hx ↦
-    (Nat.cast_smul_eq_nsmul ℝ c x).symm ▸ L.nsmul_mem hx c
-  have hhull (s : Finset E) : convexHull ℝ ((s.image fun x ↦ (c : ℝ) • x : Finset E) : Set E) =
-      (c : ℝ) • convexHull ℝ (s : Set E) := by
-    rw [coe_image, Set.image_smul, convexHull_smul]
-  obtain ⟨K', ω, -, hsub, hfin, hvert, h⟩ :=
-    D.exists_isSubdivision_forall_isLowerFace hA (by rwa [SimplicialComplex.vertices_map]) ω₀
-  refine ⟨K', ω, hD.of_isSubdivision hsub hfin (hvert.trans hAL), fun t ht ↦ ?_, hvert,
-    fun s hs ↦ ?_⟩
-  · obtain ⟨_, hr, htr⟩ := hsub.exists_convexHull_subset ht
-    rw [SimplicialComplex.faces_map] at hr
-    obtain ⟨s, hs, rfl⟩ := hr
-    refine ⟨s, hs, (subset_convexHull ℝ _).trans ?_⟩
-    simpa only [hhull] using htr
-  · simpa only [hhull] using h _ (SimplicialComplex.image_mem_map_faces hs)
+        (isLowerFace_boxWeights hw hwT hM hv hvT (e := .ofStrictMono e he) rfl ha), ?_⟩⟩
+  · exact (hω₀ _ hv hvT x hx.1.1 hx.2).symm
+  · -- A combination with weights extended by zero is one of the points `w (e i)`.
+    rw [image_image]
+    refine image_congr fun y _ ↦ (he.injective.sum_extend_zero_smul _ w).trans ?_
+    simp [Int.cast_smul_eq_zsmul]
 
 /-- In the dilate of a face `s` that contains `F ∈ T`, an affinely independent subset of a lower
 face for the heights of `exists_heights` has smaller index than `s`, if it has as many points. -/
@@ -509,10 +453,11 @@ private theorem latticeIndex_lt_of_subset_isLowerFace [DecidableEq E] [L.IsLatti
           boxLayer {i | w i ∈ F} (M F) k + Nat.cast ∘ z' ∈ S →
           (∀ i, prefixSum i z' = prefixSum i z ∨ prefixSum i z' = prefixSum i z + 1) ∨
             ∀ i, prefixSum i z = prefixSum i z' ∨ prefixSum i z = prefixSum i z' + 1)
-    {t r : Finset E} (ht : t.Nonempty) (hind : AffineIndependent ℝ ((↑) : t → E)) (hcard : #t = #s)
+    {t r : Finset E} (hind : AffineIndependent ℝ ((↑) : t → E)) (hcard : #t = #s)
     (htr : t ⊆ r) (hr : ((fun x : Fin n → ℝ ↦ ∑ i, x i • w i) '' boxWeights K w T M c ∩
       (c : ℝ) • convexHull ℝ (s : Set E)).IsLowerFace ω₀ r) :
     L.latticeIndex t < L.latticeIndex s := by
+  have ht : t.Nonempty := card_pos.1 (hcard.symm ▸ card_pos.2 (K.nonempty_of_mem_faces hs))
   have hB : boxWeights K w T M c ⊆ K.barycentricWeights w (c : ℝ) := fun _ hx ↦ hx.1
   obtain ⟨S, hS, rfl⟩ := (K.isLowerFace_image_inter_smul_convexHull_iff hwinj hs hB).1 hr
   rw [sep_boxWeights_of_subset hwT hM hs hT hF hFs] at hS
@@ -529,84 +474,37 @@ private theorem latticeIndex_lt_of_subset_isLowerFace [DecidableEq E] [L.IsLatti
 
 /-! ### Reductions -/
 
-/-- A list `w` of some of the vertices of `K` can be continued to a list of all vertices. The
-simplices that are ordered simplices for `w` remain ordered simplices. -/
-private theorem exists_orderedSimplices_subset [DecidableEq E] (hK : K.vertices.Finite)
-    (hw : Set.InjOn w (w ⁻¹' K.vertices)) :
-    ∃ (n' : ℕ) (w' : Fin n' → E), Set.InjOn w' (w' ⁻¹' K.vertices) ∧
-      K.vertices ⊆ Set.range w' ∧ ∀ k, K.orderedSimplices w k ⊆ K.orderedSimplices w' k := by
-  let r := hK.toFinset \ univ.image w
-  let u (i : Fin #r) : E := r.equivFin.symm i
-  have hu (i) : u i ∉ Set.range w := by
-    simpa using (mem_sdiff.1 (r.equivFin.symm i).property).2
-  refine ⟨n + #r, Fin.append w u, fun i hi j hj h ↦ ?_, fun x hx ↦ ?_, ?_⟩
-  · induction i using Fin.addCases with
-    | left i => induction j using Fin.addCases with
-      | left j =>
-        simp only [Set.mem_preimage, Fin.append_left] at hi hj h
-        rw [hw hi hj h]
-      | right j => exact absurd ⟨i, by simpa using h⟩ (hu j)
-    | right i => induction j using Fin.addCases with
-      | left j => exact absurd ⟨j, by simpa using h.symm⟩ (hu i)
-      | right j =>
-        simp only [Fin.append_right] at h
-        rw [r.equivFin.symm.injective (Subtype.ext h)]
-  · by_cases hxw : x ∈ Set.range w
-    · obtain ⟨i, rfl⟩ := hxw
-      exact ⟨Fin.castAdd _ i, Fin.append_left _ _ i⟩
-    · have hxr : x ∈ r := mem_sdiff.2 ⟨hK.mem_toFinset.2 hx, by simpa using hxw⟩
-      exact ⟨Fin.natAdd _ (r.equivFin ⟨x, hxr⟩), by simp [u]⟩
-  · rintro k v hv
-    obtain ⟨hinj, hvK, e, he, rfl⟩ := SimplicialComplex.mem_orderedSimplices.1 hv
-    exact SimplicialComplex.mem_orderedSimplices.2 ⟨hinj, hvK, Fin.castAdd _ ∘ e,
-      (Fin.strictMono_castAdd _).comp he, funext fun i ↦ Fin.append_left _ _ (e i)⟩
-
-/-- The dilate by `0` of a nonempty complex is a point, which is its own triangulation. -/
+/-- For the dilate by `0`, all simplices of the refinement are points. -/
 private theorem exists_refinement_zero [DecidableEq E] {P : Set E}
     (hK : L.IsLatticeTriangulation K P) :
-    ∃ K' : SimplicialComplex ℝ E, L.IsLatticeTriangulation K' (((0 : ℕ) : ℝ) • P) ∧
+    ∃ (K' : SimplicialComplex ℝ E) (ω : E → ℝ), L.IsLatticeTriangulation K' (((0 : ℕ) : ℝ) • P) ∧
       (∀ t ∈ K'.faces, ∃ s ∈ K.faces, (t : Set E) ⊆ ((0 : ℕ) : ℝ) • convexHull ℝ (s : Set E)) ∧
-      (∀ A : Set E, ∀ t ∈ K'.faces, (t : Set E) ⊆ A → (K'.vertices ∩ A).IsLowerFace (0 : E → ℝ) t) ∧
+      (∀ s ∈ K.faces, ∀ t ∈ K'.faces, (t : Set E) ⊆ ((0 : ℕ) : ℝ) • convexHull ℝ (s : Set E) →
+        (K'.vertices ∩ ((0 : ℕ) : ℝ) • convexHull ℝ (s : Set E)).IsLowerFace ω t) ∧
       (∀ k, ∀ v ∈ K.orderedSimplices w k, ∀ a ∈ kuhnCells k 0,
         ((kuhnCellVertices a).image fun x ↦ ∑ i, x i • v i) ∈ K'.faces) ∧
       ∀ t ∈ K'.faces, #t = 1 := by
-  obtain hK₀ | ⟨s, hs⟩ := K.faces.eq_empty_or_nonempty
-  · have hP : P = ∅ := by simp [← hK.space_eq, SimplicialComplex.space, hK₀]
-    refine ⟨K, by simpa [hP] using hK, by simp [hK₀], by simp [hK₀], fun k v hv ↦ ?_,
-      by simp [hK₀]⟩
-    exact absurd (SimplicialComplex.image_mem_faces_of_mem_orderedSimplices hv) (by simp [hK₀])
-  have hzero {Q : Set E} (hQ : Q.Nonempty) : ((0 : ℕ) : ℝ) • Q = {0} := by
-    rw [Nat.cast_zero, Set.zero_smul_set hQ, Set.singleton_zero]
-  have hne := K.nonempty_of_mem_faces hs
-  have hPne : P.Nonempty := hK.space_eq ▸
-    ⟨_, K.convexHull_subset_space hs (subset_convexHull ℝ _ hne.choose_spec)⟩
-  have hv : AffineIndependent ℝ (fun _ : Fin 1 ↦ (0 : E)) := affineIndependent_of_subsingleton ℝ _
-  have hK' := hv.isLatticeTriangulation_canonicalTriangulation (L := L) one_pos fun _ ↦ L.zero_mem
-  have hP : ((1 : ℕ) : ℝ) • convexHull ℝ (Set.range fun _ : Fin 1 ↦ (0 : E)) = {0} := by simp
-  rw [hP] at hK'
-  have hfaces {t} : t ∈ (hv.canonicalTriangulation 1).faces ↔ t = {0} := by
-    have hsub {t} (ht : t ∈ (hv.canonicalTriangulation 1).faces) : t = {0} :=
-      ((SimplicialComplex.nonempty_of_mem_faces ht).subset_singleton_iff).1 fun x hx ↦ by
-        simpa using hK'.space_eq.subset (SimplicialComplex.convexHull_subset_space ht
-          (subset_convexHull ℝ _ hx))
-    refine ⟨hsub, ?_⟩
-    rintro rfl
-    have h₀ : (0 : E) ∈ (hv.canonicalTriangulation 1).space := hK'.space_eq.superset rfl
-    obtain ⟨t, ht, -⟩ := SimplicialComplex.mem_space_iff.1 h₀
-    exact hsub ht ▸ ht
-  refine ⟨_, by rwa [hzero hPne], fun t ht ↦ ⟨s, hs, ?_⟩, fun A t ht htA ↦ ?_,
-    fun k v _ a ha ↦ hfaces.2 (eq_singleton_iff_nonempty_unique_mem.2 ⟨?_, fun y hy ↦ ?_⟩),
-    fun t ht ↦ by simp [hfaces.1 ht]⟩
-  · rw [hfaces.1 ht, hzero (hne.to_set.convexHull)]
-    simp
-  · obtain rfl := hfaces.1 ht
-    exact Set.isLowerFace_iff.2 ⟨Set.subset_inter (by simpa using hfaces.2 rfl) htA, 0, by simp,
-      fun x hx hx₀ ↦ absurd (by simpa using hfaces.1 hx.1) (by simpa using hx₀)⟩
-  · exact (card_pos.1 ((card_kuhnCellVertices a).symm ▸ k.succ_pos)).image _
-  · obtain ⟨x, hx, rfl⟩ := mem_image.1 hy
+  obtain ⟨K', ω, hK', hsub, hvert, h⟩ := hK.exists_smul_forall_isLowerFace (c := 0) (A := {0})
+    (Set.finite_singleton 0) (by simp) (by rintro _ ⟨v, -, rfl⟩; simp) 0
+  refine ⟨K', ω, hK', hsub, fun s hs t ht hts ↦ ((h s hs).1 t ht hts).1.mono
+    (Set.inter_subset_inter_left _ hvert) (Set.subset_inter
+      (fun x hx ↦ SimplicialComplex.mem_vertices_of_mem_faces ht hx) hts), fun k v hv a ha ↦ ?_,
+    fun t ht ↦ card_eq_one.2 ⟨0, (K'.nonempty_of_mem_faces ht).subset_singleton_iff.1 fun x hx ↦ by
+      simpa using hvert (SimplicialComplex.mem_vertices_of_mem_faces ht hx)⟩⟩
+  have hcell : ((kuhnCellVertices a).image fun x ↦ ∑ i, x i • v i) = {0} := by
+    refine eq_singleton_iff_nonempty_unique_mem.2
+      ⟨(card_pos.1 ((card_kuhnCellVertices a).symm ▸ k.succ_pos)).image _, fun y hy ↦ ?_⟩
+    obtain ⟨x, hx, rfl⟩ := mem_image.1 hy
     obtain ⟨hx₀, hxs⟩ := mem_simplexGrid.1 (mem_kuhnCells_iff_kuhnCellVertices_subset.1 ha hx)
     have := (sum_eq_zero_iff_of_nonneg fun i _ ↦ hx₀ i).1 (by simpa using hxs)
     exact sum_eq_zero fun i hi ↦ by rw [this i hi, zero_smul]
+  have hv := SimplicialComplex.image_mem_faces_of_mem_orderedSimplices hv
+  obtain ⟨p, hp⟩ := K.nonempty_of_mem_faces hv
+  rw [hcell]
+  refine (h _ hv).2 _ (singleton_nonempty 0) (affineIndependent_of_subsingleton ℝ _)
+    (Set.isLowerFace_iff.2 ⟨?_, 0, by simp, fun x hx hx₀ ↦ absurd hx.1 (by simpa using hx₀)⟩)
+  rw [coe_singleton, Set.singleton_subset_iff]
+  exact ⟨rfl, p, subset_convexHull ℝ _ hp, by simp⟩
 
 /-- **Index reduction in the stars of box points.** Let `K` be a lattice triangulation of `P`, and
 let the finite list `w` repeat no vertex of `K`; usually `w` lists all vertices. Let `T` be a set of
@@ -642,7 +540,7 @@ theorem IsLatticeTriangulation.exists_latticeIndex_lt [DecidableEq E] [L.IsLatti
           L.latticeIndex t < L.latticeIndex s := by
   -- We may assume that `w` lists all vertices of `K`.
   have hKfin := SimplicialComplex.finite_vertices hK.finite_faces
-  obtain ⟨n', w', hw, hwK, hww'⟩ := exists_orderedSimplices_subset hKfin hw
+  obtain ⟨n', w', hw, hwK, hww'⟩ := SimplicialComplex.exists_orderedSimplices_subset hKfin hw
   -- Members of `T` that are not faces of `K` play no role.
   wlog hTK : T ⊆ K.faces generalizing T
   · obtain ⟨K', ω, h₁, h₂, h₃, h₄, h₅⟩ := this (T := T ∩ K.faces) (fun F hF ↦ hbox F hF.1)
@@ -662,8 +560,8 @@ theorem IsLatticeTriangulation.exists_latticeIndex_lt [DecidableEq E] [L.IsLatti
   choose! M hM using fun F (hF : F ∈ T) ↦ exists_isBoxWeight (hinj (hTK hF))
     (hwT F hF) ((hsv (hTK hF)).trans hK.vertices_subset) (hbox F hF)
   obtain rfl | hc := c.eq_zero_or_pos
-  · obtain ⟨K', h₁, h₂, h₃, h₄, h₅⟩ := exists_refinement_zero (w := w) hK
-    refine ⟨K', 0, h₁, h₂, fun s _ ↦ h₃ _, fun k v hv _ ↦ h₄ k v hv, ?_⟩
+  · obtain ⟨K', ω, h₁, h₂, h₃, h₄, h₅⟩ := exists_refinement_zero (w := w) hK
+    refine ⟨K', ω, h₁, h₂, h₃, fun k v hv _ ↦ h₄ k v hv, ?_⟩
     rintro s - ⟨F, hF, hFs⟩ t ht hcard -
     obtain ⟨x, hx⟩ := K.nonempty_of_mem_faces (hTK hF)
     obtain ⟨p, rfl⟩ := hwT F hF hx
@@ -672,7 +570,7 @@ theorem IsLatticeTriangulation.exists_latticeIndex_lt [DecidableEq E] [L.IsLatti
     have := h₅ t ht
     omega
   obtain ⟨ω₀, hω₀⟩ := exists_heights hw hwK hTK hT' hM hc hcT
-  obtain ⟨K', ω, hK', hsub, hvert, h⟩ := exists_refinement_of_heights hK hc
+  obtain ⟨K', ω, hK', hsub, hvert, h⟩ := hK.exists_smul_forall_isLowerFace
     (A := (fun x : Fin n' → ℝ ↦ ∑ i, x i • w' i) '' boxWeights K w' T M c)
     ((finite_boxWeights (hK.finite_faces.subset hTK)).image _)
     (Set.image_subset_iff.2 fun _ ↦ sum_smul_mem_of_mem_boxWeights hK.vertices_subset hM)
@@ -688,6 +586,6 @@ theorem IsLatticeTriangulation.exists_latticeIndex_lt [DecidableEq E] [L.IsLatti
     obtain ⟨-, r, htr, hr⟩ := (h s hs).1 t ht hts
     exact latticeIndex_lt_of_subset_isLowerFace (hinj hs) hK.vertices_subset hwT hM hs
       ((hsv hs).trans hwK) (hT' s hs) hF hFs ((hω₀ s hs).2 F hF hFs)
-      (K'.nonempty_of_mem_faces ht) (K'.indep ht) hcard htr hr
+      (K'.indep ht) hcard htr hr
 
 end Submodule

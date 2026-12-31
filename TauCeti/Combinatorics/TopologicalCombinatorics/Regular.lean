@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.SimplicialComplex.Regular
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Triangulation
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
+import TauCeti.Combinatorics.TopologicalCombinatorics.KuhnHeight
 
 /-!
 # The Kuhn triangulation is regular
@@ -44,20 +45,6 @@ open Finset Geometry
 namespace TauCeti.TopologicalCombinatorics
 
 variable {𝕜 : Type*} [Field 𝕜] {n N : ℕ}
-
-variable (𝕜) in
-/-- The partial sums `zⱼ` and their differences `zᵢ - zⱼ`, as affine functions. -/
-private def partialSumFunction :
-    Fin n ⊕ Fin n × Fin n → (Fin (n + 1) → 𝕜) →ᵃ[𝕜] 𝕜 :=
-  let z (j : Fin n) : (Fin (n + 1) → 𝕜) →ₗ[𝕜] 𝕜 :=
-    IsLinearMap.mk' (prefixSum (j.val + 1)) ⟨prefixSum_add _, prefixSum_smul _⟩
-  Sum.elim (fun j ↦ (z j).toAffineMap) fun p ↦ (z p.1 - z p.2).toAffineMap
-
-private lemma partialSumFunction_inl (j : Fin n) (x : Fin (n + 1) → 𝕜) :
-    partialSumFunction 𝕜 (.inl j) x = prefixSum (j.val + 1) x := rfl
-
-private lemma partialSumFunction_inr (i j : Fin n) (x : Fin (n + 1) → 𝕜) :
-    partialSumFunction 𝕜 (.inr (i, j)) x = prefixSum (i.val + 1) x - prefixSum (j.val + 1) x := rfl
 
 /-- The lower ends of the slabs that cut out the simplex with base `v` and step order `σ`. -/
 private def slabStart (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) :

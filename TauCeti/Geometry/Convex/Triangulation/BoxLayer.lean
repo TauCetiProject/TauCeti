@@ -42,6 +42,8 @@ and there the subdivision is the canonical one.
 
 ## Main statements
 
+* `TauCeti.nontrivial_of_sum_eq_natCast`: a face with a non-degenerate box point has at least two
+  vertices.
 * `TauCeti.exists_heights_forall_isLowerFace_boxGrid`: the heights and their lower faces.
 
 ## References
@@ -171,9 +173,12 @@ theorem nonneg_of_mem_boxGrid (hm : 0 ≤ m) {x : ι → 𝕜} (hx : x ∈ boxGr
   · exact fun i ↦ Nat.cast_nonneg _
   · exact fun i ↦ add_nonneg (hm i) (Nat.cast_nonneg _)
 
-/-- A face `F` with a non-degenerate box point has at least two vertices. -/
-private theorem nontrivial_of_sum_eq_natCast (hF : F.Nonempty) (hm : ∀ i ∈ F, 0 < m i ∧ m i < 1)
-    (hm₀ : ∀ i ∉ F, m i = 0) {h : ℕ} (hh : ∑ i, m i = h) : F.Nontrivial := by
+/-- A face `F` with a non-degenerate box point has at least two vertices: weights strictly between
+`0` and `1` on `F` whose sum is a natural number cannot sit at a single vertex. -/
+theorem nontrivial_of_sum_eq_natCast {R ι : Type*} [Semiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] [Fintype ι] {F : Finset ι} {m : ι → R} (hF : F.Nonempty)
+    (hm : ∀ i ∈ F, 0 < m i ∧ m i < 1) (hm₀ : ∀ i ∉ F, m i = 0) {h : ℕ} (hh : ∑ i, m i = h) :
+    F.Nontrivial := by
   obtain ⟨p, rfl⟩ | hF := hF.exists_eq_singleton_or_nontrivial
   · obtain ⟨h₀, h₁⟩ := hm p (mem_singleton_self p)
     rw [Fintype.sum_eq_single p fun i hi ↦ hm₀ i (by simpa using hi)] at hh
