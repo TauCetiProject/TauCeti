@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.UpperUnitriangular.WeightUnipotent
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
 
 /-!
 # Existence of highest weight vectors of representations of `GLₙ`
@@ -18,12 +19,12 @@ Let `T` be the diagonal torus of `GLₙ` and `U⁺` the group of upper unitriang
 algebra, is a nonzero vector of some weight for `T` that is fixed by `U⁺`: its coaction
 `∑ v₀ ⊗ v₁` restricts to `v ⊗ 1` on `U⁺`.
 
-The main result is that **every nonzero representation of `GLₙ` over a field has a highest weight
-vector** (`TauCeti.GeneralLinear.exists_mem_weightSpace_diagonalTorus_lTensor_coact_eq_tmul_one`).
-The representation may be infinite-dimensional, and the field may be replaced by a commutative
-ring over which the coordinate Hopf algebra is a projective module. For a simple representation
-this is the existence of its highest weight, the first step of the classification of the simple
-representations of `GLₙ` by their highest weights.
+The main result is that **every nonzero representation of `GLₙ` over a commutative ring has a
+highest weight vector**
+(`TauCeti.GeneralLinear.exists_mem_weightSpace_diagonalTorus_lTensor_coact_eq_tmul_one`). The
+representation need not be finitely generated over the ring. For a simple representation over a
+field this is the existence of its highest weight, the first step of the classification of the
+simple representations of `GLₙ` by their highest weights.
 
 The argument is the one for a general group with a cocharacter, in
 `TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight`. Let `ψ` be a cocharacter
@@ -87,12 +88,11 @@ theorem lTensor_upperUnitriangular_coact_eq_tmul_one_of_forall_pairing_le
   rwa [LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom, map_one] at h
 
 /-- **Every nonzero representation of `GLₙ` has a highest weight vector.** Let `V` be a nonzero
-representation of `GLₙ` over a field, or over a commutative ring over which the coordinate Hopf
-algebra is a projective module. Then `V` has a nonzero vector `v` of some weight `x` for the
-diagonal torus that is fixed by the upper unitriangular group: its coaction `∑ v₀ ⊗ v₁` restricts
-to `v ⊗ 1` on that group. The representation may be infinite-dimensional. -/
-theorem exists_mem_weightSpace_diagonalTorus_lTensor_coact_eq_tmul_one
-    [Module.Projective R (coordinateHopfAlgebra R n)] [Nontrivial V] :
+representation of `GLₙ` over a commutative ring. Then `V` has a nonzero vector `v` of some weight
+`x` for the diagonal torus that is fixed by the upper unitriangular group: its coaction
+`∑ v₀ ⊗ v₁` restricts to `v ⊗ 1` on that group. The representation need not be finitely generated
+over the ring. -/
+theorem exists_mem_weightSpace_diagonalTorus_lTensor_coact_eq_tmul_one [Nontrivial V] :
     ∃ x, ∃ v ∈ weightSpace V (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom x,
       v ≠ 0 ∧ ((UpperUnitriangular.coordinateMap R n).hom.toCoalgHom :
           coordinateHopfAlgebra R n →ₗ[R]
