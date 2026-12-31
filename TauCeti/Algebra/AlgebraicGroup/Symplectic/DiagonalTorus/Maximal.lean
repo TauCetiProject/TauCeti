@@ -39,7 +39,7 @@ diagonal torus in `TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Close
 * The Hopf-ideal organization follows the formal template in
   `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Maximal`.
 * Maximality descends from an algebraic closure by
-  `TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange_of_iso`.
+  `TauCeti.HopfIdeal.isMaximalTorus_of_baseChange`.
 * The matrix centralizer input is
   `TauCeti.GLSymplecticFin.centralizer_diagonalTorus`.
 -/
@@ -184,8 +184,10 @@ theorem isMaximalTorus_diagonalTorusDefiningIdeal :
       (diagonalTorusDefiningIdeal k m) :=
   -- Maximality is checked after base change to an algebraic closure, where the stronger
   -- pointwise maximality theorem applies, and descended along the faithfully flat extension.
-  HopfIdeal.IsMaximalTorus.of_baseChange_of_iso
+  HopfIdeal.isMaximalTorus_of_baseChange (diagonalTorusDefiningIdeal k m)
+    (diagonalTorusDefiningIdeal (AlgebraicClosure k) m)
     (coordinateHopfAlgebraBaseChangeIso k (AlgebraicClosure k) m)
+    (torusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal k m)
     (map_baseChangeHopfIdeal_diagonalTorusDefiningIdeal k m (AlgebraicClosure k))
     (isMaximalTorus_diagonalTorusDefiningIdeal_of_isAlgClosed (AlgebraicClosure k) m)
 

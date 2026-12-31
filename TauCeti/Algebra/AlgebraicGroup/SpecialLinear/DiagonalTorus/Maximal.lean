@@ -206,8 +206,10 @@ theorem isMaximalTorus_diagonalTorusDefiningIdeal :
       (diagonalTorusDefiningIdeal r k) :=
   -- Maximality is checked after base change to an algebraic closure, where the stronger
   -- pointwise maximality theorem applies, and descended along the faithfully flat extension.
-  HopfIdeal.IsMaximalTorus.of_baseChange_of_iso
+  HopfIdeal.isMaximalTorus_of_baseChange (diagonalTorusDefiningIdeal r k)
+    (diagonalTorusDefiningIdeal r (AlgebraicClosure k))
     (coordinateHopfAlgebraBaseChangeIso k (AlgebraicClosure k) (r + 1))
+    (torusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal r k)
     (map_baseChangeHopfIdeal_diagonalTorusDefiningIdeal r k (AlgebraicClosure k))
     (isMaximalTorus_diagonalTorusDefiningIdeal_of_isAlgClosed r (AlgebraicClosure k))
 

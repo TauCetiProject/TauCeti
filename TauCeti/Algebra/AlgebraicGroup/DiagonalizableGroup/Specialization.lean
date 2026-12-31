@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.MonoidAlgebra.SubalgebraCoefficients
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -48,8 +47,6 @@ extension of algebraically closed fields.
   `k`-subalgebra of `K`, as a closed immersion if it is one over `K`.
 * `TauCeti.DiagonalizableGroup.exists_surjective_kerOfSurjective_le_of_baseChange`: the
   specialization of a split diagonalizable closed subgroup from `K` to `k`.
-* `TauCeti.DiagonalizableGroup.nonempty_iso_of_baseChange`: an affine group over `k` which
-  becomes isomorphic to `D(G)` over `K` is isomorphic to `D(G)` over `k`.
 
 ## References
 
@@ -316,24 +313,6 @@ theorem exists_surjective_kerOfSurjective_le_of_baseChange [IsAlgClosed k] [Nont
       (CommHopfAlgCat.baseChangeTowerIso (E := A) k k H).hom := by
     simp only [e, Iso.trans_hom, Category.assoc, Iso.hom_inv_id, Category.comp_id]
   rwa [← he, CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hy'
-
-/-- **Split diagonalizable groups descend to an algebraically closed field.** Let `k` be
-algebraically closed, `H` the coordinate Hopf algebra of an affine group over `k` and `K` a nonzero
-commutative `k`-algebra. If `K ⊗[k] H` is isomorphic to `K[G]`, then `H` is isomorphic to `k[G]`. -/
-theorem nonempty_iso_of_baseChange [IsAlgClosed k] [Nontrivial K]
-    (i : CommHopfAlgCat.baseChange (K := K) H ≅ (coordinateRing K G).obj) :
-    Nonempty (H ≅ (coordinateRing k G).obj) := by
-  -- `K[G]` is of finite type over `K`, and this descends to `H` along the faithfully flat `k → K`.
-  have : Algebra.FiniteType K (K ⊗[k] H) :=
-    .equiv ((finiteTypeCommHopfAlgProperty_iff _).mp (coordinateRing K G).property)
-      (_root_.CommHopfAlgCat.ofIso i.symm).toAlgEquiv
-  have : Algebra.FiniteType k H := .of_finiteType_tensorProduct_of_faithfullyFlat K
-  have hi := ConcreteCategory.bijective_of_isIso i.hom
-  obtain ⟨ψ, hψ, hker⟩ := exists_surjective_kerOfSurjective_le_of_baseChange ⊥ i.hom hi.2
-    (((HopfIdeal.kerOfSurjective_eq_bot_iff _ hi.2).mpr hi.1).trans_le bot_le)
-  have : IsIso ψ := (ConcreteCategory.isIso_iff_bijective ψ).mpr
-    ⟨(HopfIdeal.kerOfSurjective_eq_bot_iff _ hψ).mp (le_bot_iff.mp hker), hψ⟩
-  exact ⟨asIso ψ⟩
 
 end Spreading
 

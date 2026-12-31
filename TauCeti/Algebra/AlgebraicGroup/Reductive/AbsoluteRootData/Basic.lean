@@ -124,10 +124,10 @@ structure AbsoluteRootData {k : Type u} [Field k] (H : FiniteTypeCommHopfAlgCat.
     X ≃ₗ[ℤ] CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj torus)
   /-- The roots are the nonzero weights of the torus on the Lie algebra. -/
   image_range_root : characterEquiv '' Set.range rootDatum.root =
-    torus.absoluteRoots isMaximalTorus_baseChange.of_baseChange.torus
+    torus.absoluteRoots isMaximalTorus_baseChange.of_baseChange_of_isAlgebraic.torus
   /-- The reflections are induced by points normalizing the torus. -/
   exists_reflection (i : ι) : ∃ w ∈ torus.absoluteWeylGroup
-      isMaximalTorus_baseChange.of_baseChange.torus,
+      isMaximalTorus_baseChange.of_baseChange_of_isAlgebraic.torus,
     ∀ x, (characterEquiv (rootDatum.reflection i x)).toMul = w (characterEquiv x).toMul
   /-- A finite Galois extension splitting the torus. -/
   splittingField : FiniteGaloisIntermediateField k (AlgebraicClosure k)
@@ -148,11 +148,11 @@ variable {k : Type u} [Field k] {H H' : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- The torus of an absolute root datum is a torus over the base field. -/
 theorem isTorus : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H D.torus) :=
-  D.isMaximalTorus_baseChange.of_baseChange.torus
+  D.isMaximalTorus_baseChange.of_baseChange_of_isAlgebraic.torus
 
 /-- The torus of an absolute root datum is a maximal torus over the base field. -/
 theorem isMaximalTorus : HopfIdeal.IsMaximalTorus k H.obj D.torus :=
-  D.isMaximalTorus_baseChange.of_baseChange
+  D.isMaximalTorus_baseChange.of_baseChange_of_isAlgebraic
 
 /-- A character is an absolute root exactly when it is the character of a root. -/
 theorem mem_absoluteRoots_iff

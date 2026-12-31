@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
-import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 
 /-!
 # Maximal tori in Hopf coordinates
@@ -26,7 +25,7 @@ then `I = J`.
 * `TauCeti.HopfIdeal.isMaximalTorus_bot`: a torus is its own maximal torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_maximal_points`: maximal commutativity of geometric
   points implies maximality of a torus.
-* `TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange_of_iso`: being a maximal torus descends along any
+* `TauCeti.HopfIdeal.isMaximalTorus_of_baseChange`: maximality descends along any
   field extension, allowing an isomorphism of the base-changed ambient coordinate Hopf algebra.
 * `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff`: maximality after
   base change along a tower may be tested in one step or in two steps.
@@ -194,38 +193,41 @@ theorem map_of_le {I J : HopfIdeal k H.obj} (hJ : IsMaximalTorus k H.obj J) (hIJ
 
 end IsMaximalTorus
 
-/-- **Being a maximal torus descends along any field extension.** If the base change of `I` to `K`,
-transported along an isomorphism `e` of the ambient coordinate Hopf algebra, cuts out a maximal
-torus over `K`, then `I` cuts out a maximal torus over `k`. -/
-theorem IsMaximalTorus.of_baseChange_of_iso {k : Type u} [Field k]
+/-- **Maximality of a torus descends along any field extension.** If `I` cuts out a torus over
+`k` and its base change to `K`, transported along an isomorphism `e` of the ambient coordinate
+Hopf algebra, is a maximal torus over `K`, then `I` is a maximal torus over `k`. -/
+theorem isMaximalTorus_of_baseChange {k : Type u} [Field k]
     {K : Type u} [Field K] [Algebra k K]
     {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
     {H' : _root_.CommHopfAlgCat.{u} K}
     [Algebra.FiniteType K H']
-    {I : HopfIdeal k H} {I' : HopfIdeal K H'}
+    (I : HopfIdeal k H) (I' : HopfIdeal K H')
     (e : CommHopfAlgCat.baseChange (K := K) H ≅ H')
+    (hI : torusCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient
+        ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩ I))
     (hmap : (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I).map e.hom.hom = I')
     (hmax : IsMaximalTorus K H' I') :
     IsMaximalTorus k H I := by
+  -- A competing torus is base-changed, compared over the extension, and the resulting
+  -- containment is descended along the faithfully flat extension `k → K`.
+  rw [isMaximalTorus_iff]
+  refine ⟨hI, ?_⟩
+  intro J hJ hJI
   let Hft : FiniteTypeCommHopfAlgCat k :=
     ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
   let H'ft : FiniteTypeCommHopfAlgCat K :=
     ⟨H', (finiteTypeCommHopfAlgProperty_iff H').2 inferInstance⟩
-  let qIso (J : HopfIdeal k H) (JK : HopfIdeal K H')
-      (hJK : (CommHopfAlgCat.baseChangeHopfIdeal (K := K) J).map e.hom.hom = JK) :
-      FiniteTypeCommHopfAlgCat.baseChange (K := K) (FiniteTypeCommHopfAlgCat.quotient Hft J) ≅
-        FiniteTypeCommHopfAlgCat.quotient H'ft JK :=
-    ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIsoOfMapEq J JK e hJK)
-  -- A competing torus is base-changed, compared over the extension, and the resulting
-  -- containment is descended along the faithfully flat extension `k → K`.
-  rw [isMaximalTorus_iff]
-  refine ⟨.of_torus_baseChange k K _
-    ((torusCommHopfAlgProperty K).prop_of_iso (qIso I I' hmap).symm hmax.torus), ?_⟩
-  intro J hJ hJI
   let JK := (CommHopfAlgCat.baseChangeHopfIdeal (K := K) J).map e.hom.hom
+  have hmapJ : (CommHopfAlgCat.baseChangeHopfIdeal (K := K) J).map e.hom.hom = JK := rfl
+  let qIso : FiniteTypeCommHopfAlgCat.baseChange (K := K)
+        (FiniteTypeCommHopfAlgCat.quotient Hft J) ≅
+      FiniteTypeCommHopfAlgCat.quotient H'ft JK :=
+    ObjectProperty.isoMk _
+      (CommHopfAlgCat.quotientBaseChangeIsoOfMapEq J JK e hmapJ)
   have hJK : torusCommHopfAlgProperty K
       (FiniteTypeCommHopfAlgCat.quotient H'ft JK) :=
-    (torusCommHopfAlgProperty K).prop_of_iso (qIso J JK rfl) (hJ.baseChange K)
+    (torusCommHopfAlgProperty K).prop_of_iso qIso (hJ.baseChange K)
   have hJKI : JK ≤ I' := by
     rw [← hmap]
     exact HopfIdeal.map_mono e.hom.hom (CommHopfAlgCat.baseChangeHopfIdeal_mono hJI)

@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 
@@ -20,10 +19,8 @@ field. In practice a torus is produced together with a splitting field that is m
 finite Galois extension over which the coordinate Hopf algebra becomes a group algebra. This file
 converts such data into the definition.
 
-Concretely, if `L / k` is a field extension and `L ⊗[k] H` is a split torus, then `H` is a torus
-over `k`. The extension need not be algebraic: over an algebraic closure of `L` the group is a split
-torus, and an isomorphism with a split torus specializes to the algebraic closure of `k`
-(`TauCeti.DiagonalizableGroup.nonempty_iso_of_baseChange`).
+Concretely, if `L / k` is algebraic and `L ⊗[k] H` is a split torus, then `H` is a torus
+over `k`.
 
 Conversely, a torus over `k` splits over a finite Galois extension of `k` inside the algebraic
 closure. The absolute Galois automorphisms fixing a splitting field act trivially on the geometric
@@ -33,12 +30,12 @@ lattice factors through a finite quotient.
 ## Main declarations
 
 * `TauCeti.torusCommHopfAlgProperty.of_baseChange`: a finite-type commutative Hopf algebra that
-  becomes a split torus over a field extension is a torus.
+  becomes a split torus over an algebraic extension is a torus.
 * `TauCeti.torusCommHopfAlgProperty.of_baseChange_iso_coordinateRing`: the corresponding
   coordinate-ring criterion.
 * `TauCeti.torusCommHopfAlgProperty.of_torus_baseChange` and
   `TauCeti.torusCommHopfAlgProperty.of_quotient_baseChangeHopfIdeal`: being a torus, for a group or
-  for a closed subgroup, may be checked after a field extension.
+  for a closed subgroup, may be checked after an algebraic extension.
 * `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`: a torus splits over a finite Galois
   extension.
 
@@ -57,40 +54,32 @@ universe u
 
 namespace torusCommHopfAlgProperty
 
-/-- **A finite-type commutative Hopf algebra that becomes a split torus over a field extension is a
-torus.** -/
+/-- **A finite-type commutative Hopf algebra that becomes a split torus over an algebraic
+extension is a torus.** -/
 theorem of_baseChange
-    (k L : Type u) [Field k] [Field L] [Algebra k L]
+    (k L : Type u) [Field k] [Field L] [Algebra k L] [Algebra.IsAlgebraic k L]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k)
     (hH : splitTorusCommHopfAlgProperty L
       (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)) :
     torusCommHopfAlgProperty k H := by
-  let Hbar := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H
-  let f : AlgebraicClosure k →ₐ[k] AlgebraicClosure L := IsAlgClosed.lift
-  let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure L) := f.toAlgebra
-  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure L) :=
-    .of_algebraMap_eq fun x ↦ (f.commutes x).symm
-  -- Over the algebraic closure of `L`, the geometric group `Hbar` is a split torus.
-  have hsplit : splitTorusCommHopfAlgProperty (AlgebraicClosure L)
-      (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure L) Hbar) :=
-    (splitTorusCommHopfAlgProperty (AlgebraicClosure L)).prop_of_iso
-      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := L) k (AlgebraicClosure L) H ≪≫
-        (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := AlgebraicClosure k) k
-          (AlgebraicClosure L) H).symm)
-      (hH.baseChange (AlgebraicClosure L))
-  obtain ⟨n, ⟨i⟩⟩ := (splitTorusCommHopfAlgProperty_iff _ _).mp hsplit
-  -- Specialize the splitting to the algebraic closure of `k`.
-  obtain ⟨j⟩ := DiagonalizableGroup.nonempty_iso_of_baseChange (H := Hbar.obj)
-    ((ObjectProperty.ι _).mapIso i).symm
-  exact (torusCommHopfAlgProperty_iff k H).mpr ⟨n, ⟨ObjectProperty.isoMk _ j.symm⟩⟩
+  let _ : Algebra L (AlgebraicClosure k) :=
+    (IsAlgClosed.lift (R := k) (S := L) (M := AlgebraicClosure k)).toAlgebra
+  have : IsScalarTower k L (AlgebraicClosure k) :=
+    IsScalarTower.of_algebraMap_eq fun x ↦
+      (IsAlgClosed.lift (R := k) (S := L) (M := AlgebraicClosure k)).commutes x |>.symm
+  -- Push the given splitting along an embedding of `L` into the algebraic closure of `k`.
+  rw [torusCommHopfAlgProperty_iff, ← splitTorusCommHopfAlgProperty_iff]
+  exact (splitTorusCommHopfAlgProperty (AlgebraicClosure k)).prop_of_iso
+    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := L) k (AlgebraicClosure k) H)
+    (hH.baseChange (AlgebraicClosure k))
 
 /-- **A finite-type commutative Hopf algebra that becomes a torsion-free diagonalizable
-coordinate ring over a field extension is a torus.**
+coordinate ring over an algebraic extension is a torus.**
 
 Torsion freeness of the character group `G` distinguishes tori among the groups of multiplicative
 type; finite generation then supplies the split-torus property. -/
 theorem of_baseChange_iso_coordinateRing
-    (k L : Type u) [Field k] [Field L] [Algebra k L]
+    (k L : Type u) [Field k] [Field L] [Algebra k L] [Algebra.IsAlgebraic k L]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) (G : FGCommGrpCat.{u}) [IsMulTorsionFree G]
     (i : FiniteTypeCommHopfAlgCat.baseChange (K := L) H ≅
       DiagonalizableGroup.coordinateRing L G) :
@@ -99,21 +88,22 @@ theorem of_baseChange_iso_coordinateRing
     (splitTorusCommHopfAlgProperty L).prop_of_iso i.symm
       (splitTorusCommHopfAlgProperty_coordinateRing L G)
 
-/-- **Being a torus descends along a field extension**: a finite-type commutative Hopf algebra
-that becomes a torus, not necessarily split, over a field extension is a torus. -/
+/-- **Being a torus descends along an algebraic extension**: a finite-type commutative Hopf algebra
+that becomes a torus, not necessarily split, over an algebraic extension is a torus. -/
 theorem of_torus_baseChange
-    (k L : Type u) [Field k] [Field L] [Algebra k L]
+    (k L : Type u) [Field k] [Field L] [Algebra k L] [Algebra.IsAlgebraic k L]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k)
     (hH : torusCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)) :
     torusCommHopfAlgProperty k H := by
   rw [torusCommHopfAlgProperty_iff, ← splitTorusCommHopfAlgProperty_iff] at hH
+  have : Algebra.IsAlgebraic k (AlgebraicClosure L) := .trans k L _
   exact of_baseChange k (AlgebraicClosure L) H <|
     (splitTorusCommHopfAlgProperty (AlgebraicClosure L)).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := L) k (AlgebraicClosure L) H) hH
 
-/-- A closed subgroup that becomes a torus over a field extension is a torus. -/
+/-- A closed subgroup that becomes a torus over an algebraic extension is a torus. -/
 theorem of_quotient_baseChangeHopfIdeal
-    {k L : Type u} [Field k] [Field L] [Algebra k L]
+    {k L : Type u} [Field k] [Field L] [Algebra k L] [Algebra.IsAlgebraic k L]
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H.obj}
     (hI : torusCommHopfAlgProperty L
       (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)

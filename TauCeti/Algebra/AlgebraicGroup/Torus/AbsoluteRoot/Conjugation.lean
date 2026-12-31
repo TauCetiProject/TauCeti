@@ -196,10 +196,10 @@ theorem exists_isCharacterConjugation
     (h' : IsMaximalTorus (AlgebraicClosure k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H').obj
       (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T')) :
-    ∃ u, IsCharacterConjugation e h.of_baseChange.torus
-      h'.of_baseChange.torus u := by
-  have hT := h.of_baseChange.torus
-  have hT' := h'.of_baseChange.torus
+    ∃ u, IsCharacterConjugation e h.of_baseChange_of_isAlgebraic.torus
+      h'.of_baseChange_of_isAlgebraic.torus u := by
+  have hT := h.of_baseChange_of_isAlgebraic.torus
+  have hT' := h'.of_baseChange_of_isAlgebraic.torus
   have hsurj {G : FiniteTypeCommHopfAlgCat.{u, u} k} {S : HopfIdeal k G.obj}
       (hS : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G S)) :
       Function.Surjective ((CommHopfAlgCat.mkQuotient G.obj S).hom.characterRestriction

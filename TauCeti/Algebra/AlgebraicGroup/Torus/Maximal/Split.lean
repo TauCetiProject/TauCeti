@@ -95,7 +95,9 @@ omit [IsAlgClosed k] in
 /-- A chosen split maximal torus over a field is a maximal torus. -/
 theorem SplitMaximalTorus.isMaximalTorus_definingIdeal {r : ℕ} (T : SplitMaximalTorus k H r) :
     HopfIdeal.IsMaximalTorus k H T.definingIdeal :=
-  .of_baseChange (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
+  HopfIdeal.isMaximalTorus_of_baseChange (K := AlgebraicClosure k) T.definingIdeal _ (Iso.refl _)
+    (T.splitTorus_quotient.torus k _) (HopfIdeal.map_id _)
+    (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
 
 omit [IsAlgClosed k] in
 /-- A torus over a field is split exactly when it has a chosen split maximal torus of some rank. -/
@@ -157,8 +159,8 @@ theorem SplitMaximalTorus.exists_finiteDimensional_descent {Ω : Type u} [Field 
     -- `φ` and the two facts about it are also statements over this intermediate field.
     exact ⟨A.toIntermediateField' (Subalgebra.isField_of_algebraic A),
       Algebra.IsIntegral.finite (R := F) (A := A), φ, hφ T.surjective, hbase⟩
-  -- The descended torus is maximal over an algebraic closure of `Ω`, hence over every extension
-  -- field of `L`.
+  -- The descended torus is maximal over an algebraic closure of `Ω`. This is algebraic over `L`, so
+  -- it embeds over `L` in every algebraically closed extension of `L`.
   let e := CommHopfAlgCat.baseChangeTowerIso (E := L) F Ω G
   have hideal : (T.comapOfIso e).definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := Ω)
       (HopfIdeal.kerOfSurjective φ.hom hφ) := by
@@ -167,8 +169,13 @@ theorem SplitMaximalTorus.exists_finiteDimensional_descent {Ω : Type u} [Field 
       HopfIdeal.comapOfSurjective_map_of_bijective _ _ (ConcreteCategory.bijective_of_isIso _)]
   have hmax := (T.comapOfIso e).isMaximalTorus_geometricFiber (AlgebraicClosure Ω)
   rw [hideal, HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff] at hmax
-  refine ⟨L, hL, ⟨φ, hφ, fun K _ _ _ ↦
-    hmax.baseChangeHopfIdeal_of_isAlgClosed K⟩, ?_⟩
+  have : Algebra.IsAlgebraic L (AlgebraicClosure Ω) := .trans L Ω _
+  refine ⟨L, hL, ⟨φ, hφ, fun K _ _ _ ↦ ?_⟩, ?_⟩
+  · let f : AlgebraicClosure Ω →ₐ[L] K := IsAlgClosed.lift
+    let _ : Algebra (AlgebraicClosure Ω) K := f.toAlgebra
+    have : IsScalarTower L (AlgebraicClosure Ω) K := .of_algebraMap_eq' f.comp_algebraMap.symm
+    exact (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff
+      (E := AlgebraicClosure Ω) K).mp (hmax.baseChange K)
   ext1
   rw [comapOfIso_coordinateMap, baseChange_coordinateMap, Iso.symm_hom, hbase]
 
