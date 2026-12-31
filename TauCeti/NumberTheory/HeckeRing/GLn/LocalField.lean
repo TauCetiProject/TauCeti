@@ -30,8 +30,6 @@ maximal ideal, is open and compact as well.
 
 * `HeckeRing.GLn.isOpen_integralGL_integer`: `GL_n(𝒪[F])` is open in `GL_n(F)`.
 * `HeckeRing.GLn.compactSpace_integralGL_integer`: `GL_n(𝒪[F])` is compact.
-* `HeckeRing.GLn.map_iwahori_le_integralGL`: the Iwahori subgroup is contained in `GL_n(R)`, for
-  every local ring `R`.
 * `HeckeRing.GLn.isOpen_map_iwahori_integer`, `HeckeRing.GLn.isCompact_map_iwahori_integer`: the
   Iwahori subgroup of `GL_n(F)` is open and compact.
 -/
@@ -56,13 +54,6 @@ instance compactSpace_integralGL_integer : CompactSpace (integralGL 𝒪[F] F n)
   compactSpace_integralGL n continuous_subtypeVal
 
 section Iwahori
-
-/-- The Iwahori subgroup of a local ring `R` is contained in `GL_m(R)`, as subgroups of `GL_m(K)`
-for an `R`-algebra `K`. -/
-theorem map_iwahori_le_integralGL {R K m : Type*} [CommRing R] [IsLocalRing R] [CommRing K]
-    [Algebra R K] [Fintype m] [LinearOrder m] :
-    (iwahori m R).map (GeneralLinearGroup.map (algebraMap R K)) ≤ integralGL R K m :=
-  Subgroup.map_le_range _ _
 
 variable (m : Type*) [Fintype m] [LinearOrder m]
 

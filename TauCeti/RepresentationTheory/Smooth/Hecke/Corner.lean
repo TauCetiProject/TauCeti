@@ -435,7 +435,7 @@ theorem nonempty_equiv_iff_nonempty_invariants_equiv [ρ.IsIrreducible]
     simp [h0]
   -- So `V` and `W` are irreducible quotients of `X` seen by the same `U`-invariants.
   obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  exact IsIrreducible.nonempty_equiv_of_forall_mem_invariants (hC := hU) ψ χ hψinj hχinj <|
+  exact IsIrreducible.nonempty_equiv_of_forall_mem_invariants hU ψ χ hψinj hχinj <|
     (Submodule.ne_bot_iff _).2 ⟨_, (tensorRepUnit k U M m).property, fun h0 ↦
       hm <| Subtype.ext <| by rw [← hψ m, h0, map_zero, ZeroMemClass.coe_zero]⟩
 

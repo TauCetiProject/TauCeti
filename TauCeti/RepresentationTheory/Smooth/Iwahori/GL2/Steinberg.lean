@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSyste
 public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.GL2.AtkinLehner
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
@@ -99,7 +100,7 @@ variable {B : Subgroup (GL (Fin 2) F)}
 private theorem valuation_lt_of_mem_iwahori {c g : GL (Fin 2) F} (hc : c ∈ 𝓘)
     (hg : valuation F (g 1 0) < valuation F (g 0 0)) :
     valuation F ((c * g) 1 0) < valuation F ((c * g) 0 0) := by
-  obtain ⟨h00, h01, h10, h11⟩ := mem_map_iwahori_fin_two_iff.1 hc
+  obtain ⟨h00, h01, h10, h11⟩ := (valuation F).mem_map_iwahori_integer_fin_two_iff.1 hc
   have h0 : 0 < valuation F (g 0 0) := zero_le.trans_lt hg
   have h1 : valuation F (c 0 0 * g 0 0) = valuation F (g 0 0) := by rw [map_mul, h00, one_mul]
   have h2 : valuation F (c 0 1 * g 1 0) < valuation F (c 0 0 * g 0 0) := by
@@ -241,7 +242,7 @@ private theorem eq_const_add_smul_orbitFun (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
     split_ifs with h
     · have h0 : g 0 0 ≠ 0 := fun h0 ↦ by simp [h0] at h
       have h1 : transvectionUnit Fin.zero_ne_one.symm (g 1 0 / g 0 0) ∈ 𝓘 := by
-        rw [mem_map_iwahori_fin_two_iff]
+        rw [(valuation F).mem_map_iwahori_integer_fin_two_iff]
         simpa [transvection, div_lt_one₀ (pos_of_gt h)] using h
       rw [mk_eq_mk_transvectionUnit hB h0, ← mul_one (transvectionUnit _ _), hf' _ h1]
       simp
@@ -250,7 +251,7 @@ private theorem eq_const_add_smul_orbitFun (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
         exact (GL2Borel.isUnit_apply_one_zero_of_apply_zero_zero_eq_zero h).ne_zero h0
       have h1 : transvectionUnit Fin.zero_ne_one (g 0 0 / g 1 0) ∈ 𝓘 := by
         have h2 : 0 < valuation F (g 1 0) := pos_iff_ne_zero.2 (by simpa using h0)
-        rw [mem_map_iwahori_fin_two_iff]
+        rw [(valuation F).mem_map_iwahori_integer_fin_two_iff]
         simpa [transvection, div_le_one₀ h2] using h
       have h2 : (g : GL (Fin 2) F ⧸ B) =
           (transvectionUnit Fin.zero_ne_one (g 0 0 / g 1 0) * s : GL (Fin 2) F) := by
@@ -323,10 +324,10 @@ private theorem exists_rep_orbitFun_apply_mk (hϖ : IsUniformizer F ϖ)
       (Valuation.integer.integers (valuation F)).mem_range_map_algebraMap_iff.1 hyK
     have h10 : valuation F (y 1 0) < 1 :=
       hy.trans_le ((mul_le_of_le_one_left' hpow).trans (hle 0 0))
-    obtain ⟨h00, h01, -, h11⟩ := mem_map_iwahori_fin_two_iff.1 <|
+    obtain ⟨h00, h01, -, h11⟩ := (valuation F).mem_map_iwahori_integer_fin_two_iff.1 <|
       (valuation F).mem_map_iwahori_integer_iff.2 ⟨hle, by simp [Fin.forall_fin_two, h10], hdet⟩
     have hI : t * y * t⁻¹ ∈ 𝓘 := by
-      rw [diagonal_vec2_one_mul_mul_inv_mem_map_iwahori_iff]
+      rw [(valuation F).diagonal_vec2_one_mul_mul_inv_mem_map_iwahori_integer_iff]
       refine ⟨h00, ?_, ?_, h11⟩
       · rw [Units.val_pow_eq_pow_val, map_mul, map_pow]
         exact (mul_le_of_le_one_left' hpow).trans h01
@@ -434,7 +435,7 @@ private theorem exists_uOperator_apply_one_eq (hϖ : IsUniformizer F ϖ)
     ((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ B)
   have hev (d : GL (Fin 2) F) (hd : d ∈ 𝓘) :
       ev (σ d (σ (t * g⁻¹) f)) = f (g : GL (Fin 2) F ⧸ B) := by
-    obtain ⟨h00, -, h10, -⟩ := mem_map_iwahori_fin_two_iff.1 (inv_mem hd)
+    obtain ⟨h00, -, h10, -⟩ := (valuation F).mem_map_iwahori_integer_fin_two_iff.1 (inv_mem hd)
     have h1 : (t⁻¹ * d⁻¹) 1 0 = d⁻¹ 1 0 := by
       simp [ht, Matrix.mul_apply, -map_inv, -coe_units_inv]
     have h2 : (t⁻¹ * d⁻¹) 0 0 = ((ϖ : F) ^ n)⁻¹ * d⁻¹ 0 0 := by
@@ -462,6 +463,7 @@ private theorem eq_of_forall_uOperator_eq_const [CharZero k] (hϖ : IsUniformize
       LocallyConstant.const _ (c g)) (g : GL (Fin 2) F) : c g = c 1 := by
   let σ := locallyConstantRep k (GL (Fin 2) F) (GL (Fin 2) F ⧸ B) k
   have hK : HasUnitProOrder k 𝓚 := hasUnitProOrder_of_algebra ℚ
+  obtain ⟨π, hπ, hπϖ⟩ := (isUniformizer_iff_exists_irreducible F ϖ).1 hϖ
   let H : Subgroup (GL (Fin 2) F) :=
     { carrier := {h | ∀ g, c (h * g) = c g}
       mul_mem' := fun {a b} ha hb g ↦ by rw [mul_assoc, ha, hb]
@@ -475,7 +477,7 @@ private theorem eq_of_forall_uOperator_eq_const [CharZero k] (hϖ : IsUniformize
     have h1 := map_smoothAverage_of_forall_apply_eq (σ.comp (𝓘).subtype) hI
       (smoothAverage (σ.comp (𝓚).subtype) hK) (v := σ g f) fun d ↦
         smoothAverage_apply_apply (σ.comp (𝓚).subtype) hK
-          ⟨d, map_iwahori_le_integralGL d.property⟩ _
+          ⟨d, Subgroup.map_le_range _ _ d.property⟩ _
     rw [← uOperator_apply, hc, ← uOperator_apply] at h1
     rw [← h1]
     exact (smoothAverage_apply_of_mem_invariants _ hK fun x ↦
@@ -485,9 +487,9 @@ private theorem eq_of_forall_uOperator_eq_const [CharZero k] (hϖ : IsUniformize
     exact LinearMap.congr_fun (σ.uOperator_mul_left_of_mem 𝓚 hK hx g) f
   have hwH : atkinLehnerUnitGL ϖ ∈ H := fun g ↦ hinj <| by
     rw [← hc, σ.uOperator_mul_left_apply_of_mem_normalizer 𝓘 hI
-      (atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ), hc]
+      (atkinLehnerUnitGL_mem_normalizer_map_iwahori hπ.maximalIdeal_eq hπϖ.symm), hc]
     exact locallyConstantRep_apply_const _ _
-  have := eq_top_of_integralGL_le_of_atkinLehnerUnitGL_mem hϖ hKH hwH
+  have := eq_top_of_range_map_algebraMap_le_of_atkinLehnerUnitGL_mem hπ hπϖ.symm hKH hwH
   simpa using (this ▸ Subgroup.mem_top g : g ∈ H) 1
 
 /-- **A nonconstant function generates the characteristic function of the Iwahori orbit of the base

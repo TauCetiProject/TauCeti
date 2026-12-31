@@ -58,15 +58,14 @@ theorem IsIrreducible.isSmooth_of_invariants_ne_bot [ρ.IsIrreducible] {U : Subg
   exact smoothVectors_eq_top_iff.1 <| (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun h0 ↦
     hv0 (Subrepresentation.mem_bot.1 (h0 ▸ hvs))
 
-variable {C : Subgroup G} [CompactSpace C] {hC : TauCeti.HasUnitProOrder A C}
+variable {C : Subgroup G} [CompactSpace C]
 
-include hC in
 /-- An intertwining map `f` from a smooth to an irreducible representation with nonzero
 `C`-invariants kills the kernel of every intertwining map `h` that is injective on `C`-invariants:
 the image under `f` of the kernel of `h` is a subrepresentation without nonzero `C`-invariants. -/
 theorem IsIrreducible.apply_eq_zero_of_forall_mem_invariants [ρ.IsIrreducible]
-    (hρ : invariants (ρ.comp C.subtype) ≠ ⊥) {X : Type*} [AddCommGroup X] [Module A X]
-    {τ : Representation A G X} [IsSmooth τ]
+    (hC : TauCeti.HasUnitProOrder A C) (hρ : invariants (ρ.comp C.subtype) ≠ ⊥)
+    {X : Type*} [AddCommGroup X] [Module A X] {τ : Representation A G X} [IsSmooth τ]
     (f : τ.IntertwiningMap ρ) (h : τ.IntertwiningMap σ)
     (hh : ∀ x ∈ invariants (τ.comp C.subtype), h x = 0 → x = 0) {x : X} (hx : h x = 0) :
     f x = 0 := by
@@ -94,12 +93,12 @@ theorem IsIrreducible.apply_eq_zero_of_forall_mem_invariants [ρ.IsIrreducible]
     ⟨x, LinearMap.mem_ker.2 hx, IntertwiningMap.toLinearMap_apply _ _ f x⟩)
   rwa [(IsSimpleOrder.eq_bot_or_eq_top S).resolve_right hS, Subrepresentation.mem_bot] at hx'
 
-include hC in
 /-- **Two irreducible quotients seen by the same `C`-invariants are equivalent.** If a smooth
 representation `τ` with nonzero `C`-invariants has intertwining maps to two irreducible
 representations, both injective on `τ^C`, then these two representations are equivalent. -/
 theorem IsIrreducible.nonempty_equiv_of_forall_mem_invariants [ρ.IsIrreducible] [σ.IsIrreducible]
-    {X : Type*} [AddCommGroup X] [Module A X] {τ : Representation A G X} [IsSmooth τ]
+    (hC : TauCeti.HasUnitProOrder A C) {X : Type*} [AddCommGroup X] [Module A X]
+    {τ : Representation A G X} [IsSmooth τ]
     (f : τ.IntertwiningMap ρ) (h : τ.IntertwiningMap σ)
     (hf : ∀ x ∈ invariants (τ.comp C.subtype), f x = 0 → x = 0)
     (hh : ∀ x ∈ invariants (τ.comp C.subtype), h x = 0 → x = 0)
@@ -116,7 +115,7 @@ theorem IsIrreducible.nonempty_equiv_of_forall_mem_invariants [ρ.IsIrreducible]
     ((IsIrreducible.surjective_or_eq_zero h).resolve_right fun h0 ↦ hx0 (hh x hx (by simp [h0])))
     (SetLike.ext fun x ↦ ?_)⟩
   rw [IntertwiningMap.mem_ker, IntertwiningMap.mem_ker]
-  exact ⟨IsIrreducible.apply_eq_zero_of_forall_mem_invariants (hC := hC) hσ h f hf,
-    IsIrreducible.apply_eq_zero_of_forall_mem_invariants (hC := hC) hρ f h hh⟩
+  exact ⟨IsIrreducible.apply_eq_zero_of_forall_mem_invariants hC hσ h f hf,
+    IsIrreducible.apply_eq_zero_of_forall_mem_invariants hC hρ f h hh⟩
 
 end Representation

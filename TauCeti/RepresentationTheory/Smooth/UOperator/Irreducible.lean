@@ -272,7 +272,7 @@ theorem IsIrreducible.nonempty_equiv_of_forall_uOperator_mem_span [IsSmooth σ] 
     exact ⟨hx, hy⟩
   set S := (ρ.prod σ).cyclicSubrepresentation (x, y)
   have hS := invariants_toRepresentation_cyclicSubrepresentation_eq_span hxy h
-  refine nonempty_equiv_of_forall_mem_invariants (hC := hC)
+  refine nonempty_equiv_of_forall_mem_invariants hC
     ((IntertwiningMap.fst A ρ σ).comp S.subtype)
     ((IntertwiningMap.snd A ρ σ).comp S.subtype) (fun z hz h0 ↦ ?_) (fun z hz h0 ↦ ?_) ?_
   · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 (hS.le hz)
