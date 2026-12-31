@@ -54,6 +54,8 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 * `directLimitHomologyDesc`, `directLimitHomologyDescApp`: the maps out of it induced by compatible
   maps out of the DG Morse homologies of the regions, naturally in the DG local system and at one DG
   local system.
+* `directLimitHomologyCocone`, `isColimitDirectLimitHomologyCocone`: the direct limit at one DG
+  local system, as a colimit cocone.
 * `directLimitHomologyMap`: the map induced by maps over `Y` between the regions of two sequences.
 * `directLimitHomologyIso`: the isomorphism between the direct limits for two choices of data.
 * `directSystemLimitIso`: over a ring whose only unit is `1`, the isomorphism with the direct limit
@@ -235,6 +237,32 @@ theorem directLimitHomology_obj_hom_ext {g g' : (directLimitHomology Γ h j q).o
     (H : ∀ n, (toDirectLimitHomology Γ h j q n).app 𝓕 ≫ g =
       (toDirectLimitHomology Γ h j q n).app 𝓕 ≫ g') : g = g' :=
   colimit_obj_ext H
+
+variable (Γ h j q 𝓕) in
+/-- The cocone of the maps from the regions to the direct limit at a DG local system `𝓕`. It is
+exposed so that its apex is the direct limit in the types of the maps out of it. -/
+@[expose] def directLimitHomologyCocone :
+    Cocone (directHomologySequence Γ h j q ⋙ (evaluation _ _).obj 𝓕) where
+  pt := (directLimitHomology Γ h j q).obj 𝓕
+  ι := NatTrans.ofSequence (fun n ↦ (toDirectLimitHomology Γ h j q n).app 𝓕) fun n ↦
+    (NatTrans.congr_app (directHomologySequence_map_comp_toDirectLimitHomology Γ h j q n.le_succ)
+      𝓕).trans (Category.comp_id _).symm
+
+@[simp]
+theorem directLimitHomologyCocone_ι_app (n : ℕ) :
+    (directLimitHomologyCocone Γ h j q 𝓕).ι.app n = (toDirectLimitHomology Γ h j q n).app 𝓕 :=
+  (rfl)
+
+variable (Γ h j q 𝓕) in
+/-- **The direct limit at a DG local system** `𝓕` is the colimit of the DG Morse homologies of the
+regions with coefficients in `𝓕`. -/
+def isColimitDirectLimitHomologyCocone : IsColimit (directLimitHomologyCocone Γ h j q 𝓕) where
+  desc s := directLimitHomologyDescApp (fun n ↦ s.ι.app n) fun n ↦ by
+    rw [← directHomologySequence_map_succ]
+    exact s.w (homOfLE n.le_succ)
+  fac s n := toDirectLimitHomology_app_descApp _ _ n
+  uniq s g hg := directLimitHomology_obj_hom_ext fun n ↦
+    (hg n).trans (toDirectLimitHomology_app_descApp _ _ n).symm
 
 /-- **Every class of the direct limit comes from a region of the sequence.** -/
 theorem exists_toDirectLimitHomology_app_eq (x : (directLimitHomology Γ h j q).obj 𝓕) :
