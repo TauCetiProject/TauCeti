@@ -233,8 +233,8 @@ variable {𝕜 F V : Type*} [NontriviallyNormedField 𝕜]
   [AddCommMonoid V] [TopologicalSpace V] [ContinuousAdd V]
   [Module 𝕜 V] [ContinuousSMul 𝕜 V]
 
-/-- A linear map out of a finite-dimensional continuous dual is continuous. The scalar field need not
-be complete: every linear functional on the continuous dual is evaluation at a vector. -/
+/-- A linear map out of a finite-dimensional continuous dual is continuous. The scalar field need
+not be complete: every linear functional on the continuous dual is evaluation at a vector. -/
 theorem continuous_of_strongDual (T : StrongDual 𝕜 F →ₗ[𝕜] V) : Continuous T := by
   let b := Module.finBasis 𝕜 (StrongDual 𝕜 F)
   let B : StrongDual 𝕜 F →ₗ[𝕜] F →ₗ[𝕜] 𝕜 := ContinuousLinearMap.coeLM 𝕜
@@ -249,9 +249,9 @@ theorem continuous_of_strongDual (T : StrongDual 𝕜 F →ₗ[𝕜] V) : Contin
   exact continuous_finsetSum _ fun i _ ↦
     (continuous_eval_const (v i)).smul continuous_const
 
-/-- A linear map `T : F* → V` on the algebraic dual of a space `F` with finite-dimensional continuous
-dual, read as a continuous linear map on the continuous dual `StrongDual 𝕜 F`: the composite of `T`
-with the inclusion of the continuous dual into the algebraic one. -/
+/-- A linear map `T : F* → V` on the algebraic dual of a space `F` with finite-dimensional
+continuous dual, read as a continuous linear map on the continuous dual `StrongDual 𝕜 F`: the
+composite of `T` with the inclusion of the continuous dual into the algebraic one. -/
 noncomputable def compCoeStrongDual (T : Module.Dual 𝕜 F →ₗ[𝕜] V) : StrongDual 𝕜 F →L[𝕜] V :=
   ⟨T ∘ₗ ContinuousLinearMap.coeLM 𝕜, continuous_of_strongDual _⟩
 
@@ -907,8 +907,8 @@ variable {𝕜 X F G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜
   [ContinuousSMul 𝕜 G]
 
 /-- **A linear map vanishing on the kernel of a continuous finite-rank map is continuous.** If
-`J` is continuous into a topological vector space, its range is finite-dimensional and Hausdorff, and
-`Λ` vanishes on the kernel of `J`, then `Λ` is continuous. -/
+`J` is continuous into a topological vector space, its range is finite-dimensional and Hausdorff,
+and `Λ` vanishes on the kernel of `J`, then `Λ` is continuous. -/
 theorem continuous_of_ker_le_ker {J : X →ₗ[𝕜] F} [FiniteDimensional 𝕜 (range J)]
     [T2Space (range J)] {Λ : X →ₗ[𝕜] G} (hJ : Continuous J) (h : ker J ≤ ker Λ) :
     Continuous Λ := by
