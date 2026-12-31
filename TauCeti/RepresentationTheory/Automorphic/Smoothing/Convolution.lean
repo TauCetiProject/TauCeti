@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.TestFunction
-public import TauCeti.Geometry.Lie.TestFunction.Adelic.Convolution
+public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Convolution
 public import TauCeti.RepresentationTheory.Automorphic.Smoothing.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Integrable
 import TauCeti.RepresentationTheory.Automorphic.SchwartzFunction
-import TauCeti.RepresentationTheory.Automorphic.Smoothing.Integrable
 
 /-!
 # Smoothing by a convolution
@@ -19,12 +18,15 @@ import TauCeti.RepresentationTheory.Automorphic.Smoothing.Integrable
 Let `R(Φ)` be the operator `(R(Φ) φ) x = ∫ p, Φ p * φ (x * p) ∂(μ.prod m)` of an adelic Schwartz
 function `Φ` on the measurable functions of moderate growth on `G × Gf`. By Fubini's theorem
 `R(Φ) (R(Φ') φ) = R(Φ * Φ') φ`, where `(Φ * Φ') p = ∫ q, Φ q * Φ' (q⁻¹ * p) ∂(μ.prod m)`. In
-particular the convolution algebra of adelic test functions acts on functions of moderate growth.
+particular the convolution algebras of adelic Schwartz functions and of adelic test functions act on
+functions of moderate growth.
 
 ## Main results
 
 * `TauCeti.AdelicSchwartzFunction.smoothing_smoothing`: `R(Φ) (R(Φ') φ) = R(Ψ) φ` if `Ψ` is the
   convolution of `Φ` and `Φ'`.
+* `TauCeti.AdelicSchwartzFunction.smoothing_convolution`: `R(Φ * Φ') φ = R(Φ) (R(Φ') φ)` for the
+  convolution `TauCeti.AdelicSchwartzFunction.convolution`.
 * `TauCeti.AdelicSchwartzFunction.smoothing_ofTestFunction_convolution`: the case of adelic test
   functions.
 
@@ -66,8 +68,8 @@ private theorem integrable_mul_inv_mul_mul (Φ Φ' : AdelicSchwartzFunction I K.
   obtain ⟨hφm, hφg⟩ := GroupHeight.mem_moderateGrowthSubmodule.1 hφ
   obtain ⟨N, -, A, hA, hN⟩ := hasModerateGrowth_iff.1 hφg
   obtain ⟨C, k, hC, hmul⟩ := K.exists_mul_rpow_le N
-  have hw := (((integrable_pow_mul_norm hK Φ k (ν := m)).mul_prod
-    (integrable_pow_mul_norm hK Φ' k (ν := m))).const_mul (A * C * C * K x ^ N))
+  have hw := (((integrable_pow_mul_norm hK Φ k (m := m)).mul_prod
+    (integrable_pow_mul_norm hK Φ' k (m := m))).const_mul (A * C * C * K x ^ N))
   refine ((measurePreserving_prod_inv_mul (μ.prod m) (μ.prod m)).integrable_comp_of_integrable
     hw).mono' ?_ (.of_forall fun ⟨p, q⟩ ↦ ?_)
   · refine (Φ.continuous.comp continuous_fst).aestronglyMeasurable.mul
@@ -108,6 +110,13 @@ theorem smoothing_smoothing {Ψ : AdelicSchwartzFunction I K.restrictFst Gf}
   rw [integral_integral_swap (integrable_mul_inv_mul_mul hK Φ Φ' φ.property x)]
   simp only [mul_assoc]
 
+/-- **The convolution algebra of adelic Schwartz functions acts** on functions of moderate growth:
+`R(Φ * Φ') φ = R(Φ) (R(Φ') φ)`. -/
+theorem smoothing_convolution [T2Space Gf] :
+    smoothing hK (convolution hK (.ofMeasureRCLike ℂ m) Φ Φ') φ =
+      smoothing hK Φ ⟨_, smoothing_mem_moderateGrowthSubmodule hK Φ' φ⟩ :=
+  .symm <| smoothing_smoothing hK Φ Φ' φ <| convolution_ofMeasureRCLike_apply hK Φ Φ'
+
 /-- **The convolution algebra of adelic test functions acts** on functions of moderate growth:
 `R(F * F') φ = R(F) (R(F') φ)`. -/
 theorem smoothing_ofTestFunction_convolution [T2Space Gf] [IsFiniteMeasureOnCompacts μ]
@@ -115,9 +124,7 @@ theorem smoothing_ofTestFunction_convolution [T2Space Gf] [IsFiniteMeasureOnComp
     smoothing hK (ofTestFunction I K.restrictFst Gf
       (AdelicTestFunction.convolution μ (.ofMeasureRCLike ℂ m) F F')) φ =
       smoothing hK (ofTestFunction I K.restrictFst Gf F)
-        ⟨_, smoothing_mem_moderateGrowthSubmodule hK (ofTestFunction I K.restrictFst Gf F') φ⟩ :=
-  have := hK.sigmaFinite
-  .symm <| smoothing_smoothing hK _ _ φ fun p ↦ by
-    simp only [ofTestFunction_apply, AdelicTestFunction.toFunction_convolution_ofMeasureRCLike]
+        ⟨_, smoothing_mem_moderateGrowthSubmodule hK (ofTestFunction I K.restrictFst Gf F') φ⟩ := by
+  rw [ofTestFunction_convolution hK, smoothing_convolution]
 
 end TauCeti.AdelicSchwartzFunction

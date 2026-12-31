@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.OrbitDegree
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ModuliSpace
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
 /-!
@@ -42,8 +43,12 @@ trajectories in `K` between orbits in `K` lie in a compact set `K₀` of which `
   For smooth regular data there are finitely many such trajectories modulo translation
   (`TauCeti.SymplecticForm.exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq`,
   and `TauCeti.SymplecticForm.finite_connectingModuliSpace_of_floerDegree_eq_add_one` in terms of
-  the degree), so the entry is a true count. The entries depend only on the data and on the loops
-  of the orbits (`TauCeti.SymplecticForm.floerMatrix_congr`).
+  the degree), so the entry is a true count. The entries depend only on the Hamiltonian
+  vector fields, the almost complex structures on `K` and the loops of the orbits
+  (`TauCeti.SymplecticForm.floerMatrix_congr`). So the matrix of `H + c(t)`, for a function `c` of
+  time, is that of `H` (`TauCeti.SymplecticForm.floerMatrix_submatrix_addConst`), and it squares to
+  zero exactly when that of `H` does
+  (`TauCeti.SymplecticForm.floerMatrix_add_const_mul_self_eq_zero_iff`).
 * **Degree and action.** A nonzero entry raises the degree by one
   (`TauCeti.SymplecticForm.floerDegree_eq_add_one_of_floerMatrix_ne_zero`) and strictly raises the
   symplectic action (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero`). So the
@@ -144,21 +149,44 @@ theorem exists_isConnectingTrajectory_of_floerMatrix_ne_zero (h : ω.floerMatrix
   obtain ⟨⟨u⟩⟩ := (Nat.card_ne_zero.1 fun h0 ↦ h (by rw [h0, Nat.cast_zero])).1
   exact ⟨u.val, isConnectingTrajectory_val u⟩
 
-/-- The entries of the Floer matrix depend only on the Hamiltonian, the almost complex structures at
-the points of `K`, and the loops of the two orbits. -/
+/-- The entries of the Floer matrix depend only on the Hamiltonian vector fields, the almost complex
+structures at the points of `K`, and the loops of the two orbits. In particular they are the same
+for `H` and `H + c(t)`. -/
 theorem floerMatrix_congr {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostComplexStructure V}
-    (hH' : ContDiff ℝ 2 (uncurry H')) (h : H = H') (hJ : ∀ t, EqOn (J t) (J' t) K)
+    (hH' : ContDiff ℝ 2 (uncurry H'))
+    (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t))
+    (hJ : ∀ t, EqOn (J t) (J' t) K)
     {x' y' : ω.periodicOrbitsIn H' K} (hx : x.val = x'.val) (hy : y.val = y'.val) :
     ω.floerMatrix J K hH x y = ω.floerMatrix J' K hH' x' y' := by
-  subst h
-  obtain rfl := Subtype.ext hx
-  obtain rfl := Subtype.ext hy
-  have hS : ω.connectingTrajectorySpace H J K x y = ω.connectingTrajectorySpace H J' K x y := by
+  have hS : ω.connectingTrajectorySpace H J K x y =
+      ω.connectingTrajectorySpace H' J' K x' y' := by
     ext u
-    simp only [mem_connectingTrajectorySpace]
+    rw [mem_connectingTrajectorySpace, mem_connectingTrajectorySpace,
+      isConnectingTrajectory_iff_of_hamiltonianVectorField_eq h, hx, hy]
     exact ⟨fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z },
       fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z }⟩
-  rw [floerMatrix_apply, floerMatrix_apply, ConnectingModuliSpace, ConnectingModuliSpace, hS]
+  rw [floerMatrix_apply, floerMatrix_apply, ConnectingModuliSpace, ConnectingModuliSpace, hS,
+    floerDegree_congr hH hH' h hx,
+    floerDegree_congr hH hH' h hy]
+
+/-- The Floer matrix of `H + c(t)` is that of `H`, on the same orbits. -/
+theorem floerMatrix_submatrix_addConst {c : ℝ → ℝ} (hH : ContDiff ℝ 2 (uncurry H))
+    (hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)) :
+    (ω.floerMatrix J K hHc).submatrix (periodicOrbitsIn.addConst c)
+      (periodicOrbitsIn.addConst c) = ω.floerMatrix J K hH :=
+  Matrix.ext fun x y ↦ floerMatrix_congr hH
+    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) (fun _ ↦ eqOn_refl _ _)
+    (periodicOrbitsIn.coe_addConst c x) (periodicOrbitsIn.coe_addConst c y)
+
+/-- The Floer matrix of `H + c(t)` squares to zero if and only if that of `H` does. -/
+theorem floerMatrix_add_const_mul_self_eq_zero_iff {c : ℝ → ℝ} {hH : ContDiff ℝ 2 (uncurry H)}
+    {hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)} [Fintype (ω.periodicOrbitsIn H K)]
+    [Fintype (ω.periodicOrbitsIn (fun t x ↦ H t x + c t) K)] :
+    ω.floerMatrix J K hHc * ω.floerMatrix J K hHc = 0 ↔
+      ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0 := by
+  rw [← floerMatrix_submatrix_addConst hH hHc, submatrix_mul_equiv]
+  exact ((submatrix_injective (periodicOrbitsIn.addConst c).surjective
+    (periodicOrbitsIn.addConst c).surjective).eq_iff' (by simp)).symm
 
 /-- Once-broken trajectories in a closed set `K` between orbits in `K`, sorted by their intermediate
 orbit, which is a one-periodic orbit in `K`. -/

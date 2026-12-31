@@ -97,6 +97,8 @@ form an internal direct sum (`Module.Basis.isInternal_span_image_fiber`), and th
 one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
 
 For an internal direct sum `hV : DirectSum.IsInternal V` of submodules,
+`DirectSum.IsInternal.ofBijective_coeLinearMap_symm_apply` identifies the inverse equivalence with
+the decomposition map when a `Decomposition` is available.
 `DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof` evaluates the inverse equivalence on a
 summand `V i`, `DirectSum.IsInternal.induction` provides induction from summands, zero, and
 addition, and `DirectSum.isInternal_ne_bot_iff'` restricts an internal direct sum to its nonzero
@@ -743,10 +745,10 @@ theorem iSup_inf_eq_of_component_mem
 
 /-- The components defined by the inverse of the canonical linear map are those of the
 decomposition. -/
-private theorem ofBijective_coeLinearMap_symm_apply
+theorem ofBijective_coeLinearMap_symm_apply
     {S V κ : Type*} [Semiring S] [AddCommMonoid V] [Module S V] [DecidableEq κ]
-    (A : κ → Submodule S V) [Decomposition A] (x : V) :
-    (LinearEquiv.ofBijective (coeLinearMap A) (Decomposition.isInternal A)).symm x =
+    (A : κ → Submodule S V) [Decomposition A] (h : IsInternal A) (x : V) :
+    (LinearEquiv.ofBijective (coeLinearMap A) h).symm x =
       decompose A x :=
   -- As functions, `coeLinearMap A` and `(decompose A).symm` are both the canonical map, so that
   -- `left_inv` says that `coeLinearMap A` sends `decompose A x` to `x`.
