@@ -89,7 +89,7 @@ theorem injective_dual_eval_hom (A B : AbelianVariety K) :
   have hself : pairing (G := B.toOver) c (Hom.toOverHom f) (Hom.toOverHom f) =
       pullback (Hom.toSchemeHom f) (c * pullback ι[B.toOver].left c) := by
     have h1 : pullback (1 : A.toOver ⟶ B.toOver).left c = 1 :=
-      pullback_one_point (Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _)
+      pullback_one_point (pullback_one_left_eq_one c)
     rw [pairing_self_of_cubeClass_eq_one hcube, h1, div_one, div_one, pullback_inv_point,
       pullback_mul]
   have h := not_numericallyTrivial_pullback_toSchemeHom (f := f) hf
