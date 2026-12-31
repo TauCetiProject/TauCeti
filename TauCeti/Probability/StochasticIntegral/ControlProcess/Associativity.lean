@@ -12,7 +12,7 @@ public import TauCeti.Probability.StochasticIntegral.SqNormIntegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Process.SimpleProcess.IntegralLimit
+import TauCeti.Probability.Process.SimpleProcess.Integral.Limit
 import TauCeti.Probability.StochasticIntegral.ControlProcess.Seminorm
 import TauCeti.Topology.Instances.ENNReal
 

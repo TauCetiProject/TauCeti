@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SimpleProcess.IntegralLimit
+public import TauCeti.Probability.Process.SimpleProcess.Integral.Limit
 import TauCeti.MeasureTheory.Function.LpSeminorm.WithDensity
 import TauCeti.Probability.Process.SimpleProcess.Density
 

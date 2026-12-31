@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integral
 public import TauCeti.Probability.Process.FiniteVariation
-public import TauCeti.Probability.Process.SimpleProcess.IntegralTail
+public import TauCeti.Probability.Process.SimpleProcess.Integral.Tail
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Measure.Continuity
-import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Probability.StochasticIntegral.ControlProcess.FiniteVariation
 
 /-!
@@ -82,7 +83,8 @@ structure IsControlledIntegrator (B : E →L[ℝ] F →L[ℝ] G) (X : ι → Ω 
 
 /-- A process constant in time, with an almost everywhere strongly measurable value, is a controlled
 integrator. -/
-theorem isControlledIntegrator_const {c : Ω → F} (hc : AEStronglyMeasurable c P) :
+theorem isControlledIntegrator_const (B : E →L[ℝ] F →L[ℝ] G) {c : Ω → F}
+    (hc : AEStronglyMeasurable c P) :
     B.IsControlledIntegrator (fun _ ↦ c) 𝓕 P where
   aestronglyMeasurable _ := hc
   ae_isRightContinuous := ae_of_all _ fun _ ↦ IsRightContinuous.const
@@ -143,14 +145,28 @@ theorem comp_of_intertwining {B' : E →L[ℝ] F' →L[ℝ] G'} (hX : B.IsContro
     let ⟨_, hA⟩ := hX.exists_isControlProcess
     ⟨_, hA.comp_of_intertwining L M le_rfl h⟩
 
-/-- A controlled integrator which is strongly adapted and all of whose paths are right-continuous
-remains a controlled integrator when it is stopped at a stopping time. -/
-theorem stoppedProcess (hX : B.IsControlledIntegrator X 𝓕 P) (hX_adapted : StronglyAdapted 𝓕 X)
-    (hX_rc : ∀ ω, IsRightContinuous (X · ω)) {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
+/-- A controlled integrator remains a controlled integrator when it is stopped at a stopping time.
+It need not be adapted. -/
+theorem stoppedProcess (hX : B.IsControlledIntegrator X 𝓕 P) {τ : Ω → WithTop ι}
+    (hτ : IsStoppingTime 𝓕 τ) :
     B.IsControlledIntegrator (MeasureTheory.stoppedProcess X τ) 𝓕 P where
-  aestronglyMeasurable t := ((hX_adapted.isStronglyProgressive_of_isRightContinuous
-    hX_rc).stronglyMeasurable_stoppedProcess hτ t).aestronglyMeasurable
-  ae_isRightContinuous := ae_of_all _ fun ω ↦ (hX_rc ω).stoppedProcess
+  aestronglyMeasurable t := by
+    have hb (ω : Ω) : min (t : WithTop ι) (τ ω) ≤ t := min_le_left _ _
+    -- `min t τ` is the limit from above of stopping times with finitely many values
+    obtain ⟨σ, hσ, hfin, -, hle, -, hlim⟩ :=
+      ((isStoppingTime_const 𝓕 t).min hτ).exists_seq_antitone_finite_range_tendsto_of_le_const hb
+    have h_meas (n : ℕ) : AEStronglyMeasurable (stoppedValue X (σ n)) P := by
+      have hσn : IsStoppingTime (Filtration.const ι mΩ le_rfl) (σ n) := fun s ↦ 𝓕.le s _ (hσ n s)
+      refine ⟨_, (StronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range
+        (fun s ↦ (hX.aestronglyMeasurable s).stronglyMeasurable_mk) hσn (hfin n).countable).mono
+        hσn.measurableSpace_le, stoppedValue_ae_eq_of_countable_range
+          (fun s ↦ (hX.aestronglyMeasurable s).ae_eq_mk) (hfin n).countable⟩
+    rw [stoppedProcess_eq_stoppedValue]
+    exact aestronglyMeasurable_of_tendsto_ae atTop h_meas <|
+      ae_tendsto_stoppedValue_of_tendsto_of_le
+        (ae_of_all _ fun ω ↦ ((hb ω).trans_lt (WithTop.coe_lt_top t)).ne) (ae_of_all _ hlim)
+        (ae_of_all _ fun ω ↦ .of_forall fun n ↦ hle n ω) hX.ae_isRightContinuous
+  ae_isRightContinuous := hX.ae_isRightContinuous.mono fun _ hω ↦ hω.stoppedProcess
   exists_isControlProcess :=
     let ⟨A, hA⟩ := hX.exists_isControlProcess
     ⟨A, hA.stoppedProcess τ⟩
@@ -192,24 +208,30 @@ theorem stochIntegral_simpleProcess [CompleteSpace G] (hX : B.IsControlledIntegr
   let ⟨_, hA⟩ := hX.exists_isControlProcess
   hA.stochIntegral_simpleProcess hX.aestronglyMeasurable hX.ae_isRightContinuous W
 
-variable [CompleteSpace G] [IsFiniteMeasure P]
+variable [CompleteSpace G]
 
-/-- **From simple to predictable integrands.** For a predictable process `V` bounded by `c`,
+/-- **From simple to general integrands.** For a process `V` bounded by `c`,
 `P (ε < sup_{t ≤ T} ‖∫_{(⊥, t]} B(V, dX)‖)` is at most the uniform tail of the elementary
-integrals of the simple processes bounded by `c`. -/
+integrals of the simple processes bounded by `c`. The measure need not be finite. If `V` is not
+predictable, then the integral is `0`. -/
 theorem measure_lt_iSup_eNorm_stochIntegral_le (hX : B.IsControlledIntegrator X 𝓕 P)
-    (hV : IsStronglyPredictable 𝓕 V) (hVc : ∀ t ω, ‖V t ω‖ ≤ c) (T : ι) (ε : ℝ≥0∞) :
-    P {ω | ε < ⨆ t ≤ T, ‖B.stochIntegral V X 𝓕 P t ω‖ₑ} ≤
-      SimpleProcess.integralTail B X 𝓕 P c T ε := by
-  obtain ⟨A, W₀, hW₀⟩ := (hX.isStochIntegrable_of_norm_le hV hVc).exists_isApproxSeq
+    (hVc : ∀ t ω, ‖V t ω‖ ≤ c) (T : ι) (ε : ℝ≥0∞) :
+    P {ω | ε < ⨆ t ≤ T, ‖B.stochIntegral V X 𝓕 P t ω‖ₑ} ≤ integralTail B X 𝓕 P c T ε := by
+  rcases stochIntegral_eq_zero_or B V X 𝓕 P with ⟨-, h_eq⟩ | ⟨A, W₀, hW₀, h_eq⟩
+  · simp [h_eq]
+  -- the sequence which defines the integral is compared with a bounded one for the same control
+  -- process, so no finiteness of the measure is needed
   obtain ⟨W, hW, hWc⟩ := hW₀.exists_norm_le hVc
+  have h_lim := hW.ae_tendsto hX.aestronglyMeasurable hX.ae_isRightContinuous
+  have h_indist := hW₀.indist_of_le hX.aestronglyMeasurable hX.ae_isRightContinuous hW
+    (ae_of_all _ fun _ _ ↦ le_rfl) (ae_of_all _ fun _ ↦ le_rfl)
+    (hW₀.ae_tendsto hX.aestronglyMeasurable hX.ae_isRightContinuous) h_lim
   refine measure_le_of_eventually_mem_of_frequently_measure_le (l := atTop)
     (G := fun n ↦ {ω | ε < ⨆ t ≤ T, ‖(W n ●[B] X) t ω‖ₑ}) ?_
     (Frequently.of_forall fun n ↦
-      SimpleProcess.measure_lt_iSup_eNorm_integral_le_integralTail (W n) (hWc n))
-  filter_upwards [hW.ae_tendsto_stochIntegral hX.aestronglyMeasurable hX.ae_isRightContinuous]
-    with ω hω hε
-  simp only [lt_iSup_iff] at hε ⊢
+      (W n).measure_lt_iSup_eNorm_integral_le_integralTail (hWc n))
+  filter_upwards [h_lim, h_indist] with ω hω h_eq' hε
+  simp only [h_eq, h_eq', lt_iSup_iff] at hε ⊢
   obtain ⟨t, ht, hε⟩ := hε
   exact ((hω t).eNorm.eventually_const_lt hε).mono fun n hn ↦ ⟨t, ht, hn⟩
 
@@ -220,10 +242,10 @@ theorem iSup_measure_lt_iSup_eNorm_stochIntegral (hX : B.IsControlledIntegrator 
     (T : ι) (ε : ℝ≥0∞) :
     ⨆ (V : ι → Ω → E) (_ : IsStronglyPredictable 𝓕 V) (_ : ∀ t ω, ‖V t ω‖ ≤ c),
         P {ω | ε < ⨆ t ≤ T, ‖B.stochIntegral V X 𝓕 P t ω‖ₑ} =
-      SimpleProcess.integralTail B X 𝓕 P c T ε := by
-  refine le_antisymm (iSup₂_le fun V hV ↦ iSup_le fun hVc ↦
-    hX.measure_lt_iSup_eNorm_stochIntegral_le hV hVc T ε)
-    (SimpleProcess.integralTail_le_iff.2 fun W hW ↦ ?_)
+      integralTail B X 𝓕 P c T ε := by
+  refine le_antisymm (iSup₂_le fun V _ ↦ iSup_le fun hVc ↦
+    hX.measure_lt_iSup_eNorm_stochIntegral_le hVc T ε)
+    (integralTail_le_iff.2 fun W hW ↦ ?_)
   refine le_iSup₂_of_le ⇑W W.isStronglyPredictable (le_iSup_of_le hW (measure_mono_ae ?_))
   filter_upwards [hX.stochIntegral_simpleProcess W] with ω hω h
   simpa only [hω] using h
@@ -237,7 +259,7 @@ theorem tendsto_iSup_measure_le_iSup_eNorm_stochIntegral_iff {α : Type*} {l : F
         ⨆ (V : ι → Ω → E) (_ : IsStronglyPredictable 𝓕 V) (_ : ∀ t ω, ‖V t ω‖ ≤ c),
           P {ω | ε ≤ ⨆ t ≤ T, ‖B.stochIntegral V (X a) 𝓕 P t ω‖ₑ}) l (𝓝 0)) ↔
       ∀ ε : ℝ≥0∞, 0 < ε →
-        Tendsto (fun a ↦ SimpleProcess.integralTail B (X a) 𝓕 P c T ε) l (𝓝 0) := by
+        Tendsto (fun a ↦ integralTail B (X a) 𝓕 P c T ε) l (𝓝 0) := by
   refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
   · refine tendsto_const_nhds.squeeze (h ε hε) (fun _ ↦ zero_le) fun a ↦ ?_
     simp only [← (hX a).iSup_measure_lt_iSup_eNorm_stochIntegral]

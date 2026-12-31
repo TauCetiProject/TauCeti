@@ -24,33 +24,39 @@ stochastic integral continuous in the integrator.
 The integrals are those of `ContinuousLinearMap.stochIntegral` for the scalar multiplication
 `ContinuousLinearMap.lsmul ℝ ℝ`, which are meaningful against processes with a control process. The
 definitions make sense for all processes, but an integral which is not defined has the value `0`. So
-the theorems assume that the processes are controlled integrators
-(`ContinuousLinearMap.IsControlledIntegrator`).
+the theorems assume that the integrated processes, which are the differences `Y n - Z` or
+`Y n - Y m`, are controlled integrators (`ContinuousLinearMap.IsControlledIntegrator`). By
+`ContinuousLinearMap.IsControlledIntegrator.sub`, this is the case if the processes themselves are.
 
-For controlled integrators, the predictable processes `K` can be replaced by the simple processes
-bounded by `1`, for which the integral is a finite sum (`TauCeti.tendstoEmery_iff_integralTail`).
-The properties of the topology then follow from algebraic identities for finite sums: linearity in
-the integrator, compatibility with stopping, and compatibility with continuous linear maps.
+Then the predictable processes `K` can be replaced by the simple processes bounded by `1`, for which
+the integral is a finite sum (`MeasureTheory.Filtration.tendstoEmery_iff_integralTail`). The
+properties of the topology follow from algebraic identities for finite sums: linearity in the
+integrator, compatibility with stopping, and compatibility with continuous linear maps.
 
 ## Main definitions
 
-* `TauCeti.TendstoEmery 𝓕 P Y Z`: the sequence `Y` converges to `Z` in the Émery topology.
-* `TauCeti.CauchyEmery 𝓕 P Y`: the sequence `Y` is Cauchy in the Émery topology.
+* `MeasureTheory.Filtration.TendstoEmery 𝓕 P Y Z`: the sequence `Y` converges to `Z` in the Émery
+  topology.
+* `MeasureTheory.Filtration.CauchyEmery 𝓕 P Y`: the sequence `Y` is Cauchy in the Émery topology.
 
 ## Main statements
 
-* `TauCeti.tendstoEmery_iff_integralTail`, `TauCeti.cauchyEmery_iff_integralTail`: the two notions
-  can be tested on simple processes.
-* `TauCeti.TendstoEmery.tendstoUcp`: convergence in the Émery topology implies convergence uniformly
-  on compacts in probability. Hence limits are unique (`TauCeti.TendstoEmery.indist`).
-* `TauCeti.TendstoEmery.cauchyEmery`: a convergent sequence is Cauchy.
-* `TauCeti.TendstoEmery.add`, `neg`, `sub`, `const_smul`, `continuousLinearMap_comp`,
-  `stoppedProcess`: operations which preserve the convergence.
-* `TauCeti.TendstoEmery.of_stoppedProcess`: the convergence is local.
-* `TauCeti.CauchyEmery.tendsto_measure_iSup_sub`: the increments `Y n - Y n ⊥` of a Cauchy sequence
-  are Cauchy uniformly on compacts in probability.
-* `TauCeti.tendstoEmery_of_tendstoInMeasure_variationProcess`: processes of finite variation
-  converge if their initial values and the variations of the differences converge in probability.
+* `MeasureTheory.Filtration.tendstoEmery_iff_integralTail`, `cauchyEmery_iff_integralTail`: the two
+  notions can be tested on simple processes.
+* `MeasureTheory.Filtration.TendstoEmery.tendstoUcp`: convergence in the Émery topology implies
+  convergence uniformly on compacts in probability. Hence limits are unique
+  (`MeasureTheory.Filtration.TendstoEmery.indist`).
+* `MeasureTheory.Filtration.TendstoEmery.cauchyEmery`: a convergent sequence is Cauchy.
+* `MeasureTheory.Filtration.TendstoEmery.add`, `neg`, `sub`, `const_smul`,
+  `continuousLinearMap_comp`, `stoppedProcess`: operations which preserve the convergence.
+* `ProbabilityTheory.IsPreLocalizingSequence.tendstoEmery_of_stoppedProcess`: for a finite measure,
+  the convergence is local.
+* `MeasureTheory.Filtration.CauchyEmery.tendsto_measure_iSup_sub`: the increments `Y n - Y n ⊥` of a
+  Cauchy sequence are Cauchy uniformly on compacts in probability.
+* `MeasureTheory.Filtration.tendstoEmery_of_tendstoInMeasure_variationProcess`: if the differences
+  `Y n - Z` are strongly adapted and of finite variation, `Y n ⊥` converges to `Z ⊥` in probability,
+  and for every `T` the variation of `Y n - Z` on `[⊥, T]` converges to `0` in probability, then
+  `Y n` converges to `Z`.
 
 ## References
 
@@ -70,10 +76,10 @@ The reduction to simple processes and the proofs here were written for this file
 
 public section
 
-open ContinuousLinearMap Filter MeasureTheory ProbabilityTheory Set
+open ContinuousLinearMap Filter MeasureTheory ProbabilityTheory Set TauCeti
 open scoped ENNReal Topology TauCeti.SimpleProcess
 
-namespace TauCeti
+namespace MeasureTheory.Filtration
 
 variable {ι Ω G G' : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
@@ -91,8 +97,8 @@ def TendstoEmery (𝓕 : Filtration ι mΩ) (P : Measure Ω) (Y : ℕ → ι →
       P {ω | ε ≤ ⨆ t ≤ T, ‖(lsmul ℝ ℝ).stochIntegral K (Y n - Z) 𝓕 P t ω‖ₑ}) atTop (𝓝 0)
 
 /-- The processes `Y n` form a **Cauchy sequence in the Émery topology**: the differences
-`Y n - Y m` satisfy the conditions of `TauCeti.TendstoEmery` with limit `0` as `(n, m) → ∞`. Only
-the differences are integrated. -/
+`Y n - Y m` satisfy the conditions of `MeasureTheory.Filtration.TendstoEmery` with limit `0` as
+`(n, m) → ∞`. Only the differences are integrated. -/
 def CauchyEmery (𝓕 : Filtration ι mΩ) (P : Measure Ω) (Y : ℕ → ι → Ω → G) : Prop :=
   (∀ ε : ℝ≥0∞, 0 < ε →
     Tendsto (fun p : ℕ × ℕ ↦ P {ω | ε ≤ edist (Y p.1 ⊥ ω) (Y p.2 ⊥ ω)}) atTop (𝓝 0)) ∧
@@ -121,6 +127,13 @@ theorem cauchyEmery_iff : CauchyEmery 𝓕 P Y ↔
           P {ω | ε ≤ ⨆ t ≤ T, ‖(lsmul ℝ ℝ).stochIntegral K (Y p.1 - Y p.2) 𝓕 P t ω‖ₑ})
         atTop (𝓝 0) :=
   Iff.rfl
+
+/-- A constant sequence of processes converges in the Émery topology. -/
+theorem tendstoEmery_const (Z : ι → Ω → G) : TendstoEmery 𝓕 P (fun _ ↦ Z) Z := by
+  refine ⟨tendstoInMeasure_const _, fun T ε hε ↦ ?_⟩
+  have h_zero (K : ι → Ω → ℝ) : (lsmul ℝ ℝ).stochIntegral K (0 : ι → Ω → G) 𝓕 P = 0 :=
+    stochIntegral_const_right _ K 0 𝓕 P
+  simp [h_zero, hε.ne']
 
 namespace TendstoEmery
 
@@ -157,98 +170,85 @@ protected theorem CauchyEmery.comp (h : CauchyEmery 𝓕 P Y) {φ : ℕ → ℕ}
 
 section Simple
 
-variable [CompleteSpace G] [CompleteSpace G'] [IsFiniteMeasure P]
+variable [CompleteSpace G] [CompleteSpace G']
 
-/-- **The Émery topology is determined by the simple processes.** For controlled integrators,
-`Y n → Z` in the Émery topology if and only if `Y n ⊥ → Z ⊥` in probability and, for every `T` and
-`ε > 0`, `P (ε < sup_{t ≤ T} ‖(K ● (Y n - Z)) t‖) → 0` uniformly over the simple processes `K` with
-`|K| ≤ 1`. -/
-theorem tendstoEmery_iff_integralTail (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) :
+/-- **The Émery topology is determined by the simple processes.** If the differences `Y n - Z` are
+controlled integrators, then `Y n → Z` in the Émery topology if and only if `Y n ⊥ → Z ⊥` in
+probability and, for every `T` and `ε > 0`, `P (ε < sup_{t ≤ T} ‖(K ● (Y n - Z)) t‖) → 0` uniformly
+over the simple processes `K` with `|K| ≤ 1`. -/
+theorem tendstoEmery_iff_integralTail
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) :
     TendstoEmery 𝓕 P Y Z ↔ TendstoInMeasure P (fun n ↦ Y n ⊥) atTop (Z ⊥) ∧
       ∀ (T : ι) (ε : ℝ≥0∞), 0 < ε →
-        Tendsto (fun n ↦ SimpleProcess.integralTail (lsmul ℝ ℝ) (Y n - Z) 𝓕 P 1 T ε)
-          atTop (𝓝 0) :=
-  and_congr_right fun _ ↦ forall_congr' fun T ↦
-    IsControlledIntegrator.tendsto_iSup_measure_le_iSup_eNorm_stochIntegral_iff
-      (fun n ↦ (hY n).sub hZ) 1 T
+        Tendsto (fun n ↦ (lsmul ℝ ℝ).integralTail (Y n - Z) 𝓕 P 1 T ε) atTop (𝓝 0) :=
+  and_congr_right fun _ ↦ forall_congr' fun T ↦ by
+    simpa only [Real.norm_eq_abs] using
+      IsControlledIntegrator.tendsto_iSup_measure_le_iSup_eNorm_stochIntegral_iff hYZ 1 T
 
-/-- For controlled integrators, the Cauchy sequences in the Émery topology can be tested on the
-simple processes `K` with `|K| ≤ 1`. -/
-theorem cauchyEmery_iff_integralTail (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P) :
+/-- If the differences `Y n - Y m` are controlled integrators, then the Cauchy property in the Émery
+topology can be tested on the simple processes `K` with `|K| ≤ 1`. -/
+theorem cauchyEmery_iff_integralTail
+    (hY : ∀ n m, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Y m) 𝓕 P) :
     CauchyEmery 𝓕 P Y ↔
       (∀ ε : ℝ≥0∞, 0 < ε →
         Tendsto (fun p : ℕ × ℕ ↦ P {ω | ε ≤ edist (Y p.1 ⊥ ω) (Y p.2 ⊥ ω)}) atTop (𝓝 0)) ∧
       ∀ (T : ι) (ε : ℝ≥0∞), 0 < ε →
-        Tendsto (fun p : ℕ × ℕ ↦
-          SimpleProcess.integralTail (lsmul ℝ ℝ) (Y p.1 - Y p.2) 𝓕 P 1 T ε) atTop (𝓝 0) :=
-  and_congr_right fun _ ↦ forall_congr' fun T ↦
-    IsControlledIntegrator.tendsto_iSup_measure_le_iSup_eNorm_stochIntegral_iff
-      (fun p : ℕ × ℕ ↦ (hY p.1).sub (hY p.2)) 1 T
-
-/-- A constant sequence of controlled integrators converges in the Émery topology. -/
-theorem tendstoEmery_const (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) :
-    TendstoEmery 𝓕 P (fun _ ↦ Z) Z :=
-  (tendstoEmery_iff_integralTail (fun _ ↦ hZ) hZ).2
-    ⟨tendstoInMeasure_const _, fun T ε _ ↦ by simp⟩
+        Tendsto (fun p : ℕ × ℕ ↦ (lsmul ℝ ℝ).integralTail (Y p.1 - Y p.2) 𝓕 P 1 T ε)
+          atTop (𝓝 0) :=
+  and_congr_right fun _ ↦ forall_congr' fun T ↦ by
+    simpa only [Real.norm_eq_abs] using
+      IsControlledIntegrator.tendsto_iSup_measure_le_iSup_eNorm_stochIntegral_iff
+        (fun p : ℕ × ℕ ↦ hY p.1 p.2) 1 T
 
 namespace TendstoEmery
 
 /-- Convergence in the Émery topology is unaffected by replacing the processes by indistinguishable
 ones. -/
 theorem congr_ae (h : TendstoEmery 𝓕 P Y Z)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) (hYY' : ∀ n, Y n ≡ᵐ[P] Y' n)
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) (hYY' : ∀ n, Y n ≡ᵐ[P] Y' n)
     (hZZ' : Z ≡ᵐ[P] Z') : TendstoEmery 𝓕 P Y' Z' := by
-  rw [tendstoEmery_iff_integralTail hY hZ] at h
-  rw [tendstoEmery_iff_integralTail (fun n ↦ (hY n).congr (hYY' n)) (hZ.congr hZZ')]
-  refine ⟨h.1.congr (fun n ↦ (hYY' n).mono fun _ hω ↦ hω ⊥) (hZZ'.mono fun _ hω ↦ hω ⊥),
-    fun T ε hε ↦ (h.2 T ε hε).congr fun n ↦ SimpleProcess.integralTail_congr ?_⟩
-  filter_upwards [hYY' n, hZZ'] with ω h₁ h₂ t
-  simp only [Pi.sub_apply, h₁ t, h₂ t]
+  have h_eq (n : ℕ) : Y n - Z ≡ᵐ[P] Y' n - Z' := by
+    filter_upwards [hYY' n, hZZ'] with ω h₁ h₂ t
+    simp only [Pi.sub_apply, h₁ t, h₂ t]
+  rw [tendstoEmery_iff_integralTail hYZ] at h
+  rw [tendstoEmery_iff_integralTail fun n ↦ (hYZ n).congr (h_eq n)]
+  exact ⟨h.1.congr (fun n ↦ (hYY' n).mono fun _ hω ↦ hω ⊥) (hZZ'.mono fun _ hω ↦ hω ⊥),
+    fun T ε hε ↦ (h.2 T ε hε).congr fun n ↦ integralTail_congr (h_eq n)⟩
 
 /-- **Comparison with ucp.** Convergence in the Émery topology implies convergence uniformly on
 compacts in probability. -/
 theorem tendstoUcp (h : TendstoEmery 𝓕 P Y Z)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) : TendstoUcp P Y Z := by
-  rw [tendstoEmery_iff_integralTail hY hZ] at h
-  refine tendstoUcp_of_ne_top fun T ε hε hε_top ↦ ?_
-  have hε₂ : 0 < ε / 2 := ENNReal.half_pos hε.ne'
-  have h_lim := (h.1 (ε / 2) hε₂).add (h.2 T (ε / 2) hε₂)
-  rw [add_zero] at h_lim
-  refine tendsto_const_nhds.squeeze h_lim (fun _ ↦ zero_le) fun n ↦ ?_
-  -- the path on `Iic T` is the sum of its initial value and of its increments from `⊥`
-  suffices h_sub : {ω | ε ≤ ⨆ t ≤ T, ‖Y n t ω - Z t ω‖ₑ} ⊆ {ω | ε / 2 ≤ edist (Y n ⊥ ω) (Z ⊥ ω)} ∪
-      {ω | ε / 2 < ⨆ t ≤ T, ‖(Y n - Z) t ω - (Y n - Z) ⊥ ω‖ₑ} from
-    (measure_mono h_sub).trans <| (measure_union_le _ _).trans <| add_le_add le_rfl
-      (SimpleProcess.measure_lt_iSup_eNorm_sub_bot_le_integralTail _)
-  intro ω (hω : ε ≤ _)
-  by_contra h_not
-  simp only [mem_union, mem_ofPred_eq, not_or, not_lt, not_le, eDist_eq_eNorm_sub] at h_not
-  refine hω.not_gt (lt_of_le_of_lt (iSup₂_le fun t ht ↦ ?_)
-    ((ENNReal.add_lt_add_of_lt_of_le
-      (ne_top_of_le_ne_top (by finiteness) h_not.2) h_not.1 h_not.2).trans_eq
-      (ENNReal.add_halves ε)))
-  calc ‖Y n t ω - Z t ω‖ₑ
-      = ‖(Y n ⊥ ω - Z ⊥ ω) + ((Y n - Z) t ω - (Y n - Z) ⊥ ω)‖ₑ := by
-        simp only [Pi.sub_apply, add_sub_cancel]
-    _ ≤ ‖Y n ⊥ ω - Z ⊥ ω‖ₑ + ‖(Y n - Z) t ω - (Y n - Z) ⊥ ω‖ₑ := eNorm_add_le _ _
-    _ ≤ _ := by gcongr; exact le_iSup₂_of_le t ht le_rfl
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) : TendstoUcp P Y Z := by
+  rw [tendstoEmery_iff_integralTail hYZ] at h
+  -- the path is the sum of its initial value and of its increments from `⊥`
+  have h_bot : TendstoUcp P (fun n (_ : ι) ↦ Y n ⊥) (fun _ ↦ Z ⊥) := by
+    refine tendstoUcp_iff.2 fun T ε hε ↦ ?_
+    have h_sup (n : ℕ) (ω : Ω) :
+        (⨆ t ≤ T, ‖Y n ⊥ ω - Z ⊥ ω‖ₑ) = edist (Y n ⊥ ω) (Z ⊥ ω) := by
+      rw [eDist_eq_eNorm_sub]
+      exact biSup_const (s := Iic T) nonempty_Iic
+    simpa only [h_sup] using h.1 ε hε
+  have h_inc : TendstoUcp P (fun n t ω ↦ Y n t ω - Y n ⊥ ω) (fun t ω ↦ Z t ω - Z ⊥ ω) :=
+    tendstoUcp_iff.2 fun T ε hε ↦ by
+      simpa only [Pi.sub_apply, sub_sub_sub_comm] using
+        tendsto_measure_le_iSup_eNorm_sub_bot (X := fun n ↦ Y n - Z) (h.2 T) hε
+  have h_eq (X : ι → Ω → G) : ((fun t ω ↦ X t ω - X ⊥ ω) + fun _ ↦ X ⊥) = X := by
+    ext t ω
+    simp only [Pi.add_apply, sub_add_cancel]
+  simpa only [h_eq] using h_inc.add h_bot
 
 /-- Limits in the Émery topology are unique up to indistinguishability. -/
 protected theorem indist (h : TendstoEmery 𝓕 P Y Z) (h' : TendstoEmery 𝓕 P Y Z')
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P)
-    (hZ' : (lsmul ℝ ℝ).IsControlledIntegrator Z' 𝓕 P) : Z ≡ᵐ[P] Z' :=
-  (h.tendstoUcp hY hZ).indist (h'.tendstoUcp hY hZ')
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P)
+    (hYZ' : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z') 𝓕 P) : Z ≡ᵐ[P] Z' :=
+  (h.tendstoUcp hYZ).indist (h'.tendstoUcp hYZ')
 
 /-- A convergent sequence in the Émery topology is Cauchy. -/
 theorem cauchyEmery (h : TendstoEmery 𝓕 P Y Z)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) : CauchyEmery 𝓕 P Y := by
-  rw [tendstoEmery_iff_integralTail hY hZ] at h
-  rw [cauchyEmery_iff_integralTail hY]
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) : CauchyEmery 𝓕 P Y := by
+  rw [tendstoEmery_iff_integralTail hYZ] at h
+  rw [cauchyEmery_iff_integralTail fun n m ↦ by
+    simpa only [sub_sub_sub_cancel_right] using (hYZ n).sub (hYZ m)]
   refine ⟨fun ε hε ↦ ?_, fun T ε hε ↦ ?_⟩
   · simpa only [prod_atTop_atTop_eq] using h.1.tendsto_measure_edist_ge_prod hε
   have h_tail := h.2 T (ε / 2) (ENNReal.half_pos hε.ne')
@@ -256,113 +256,98 @@ theorem cauchyEmery (h : TendstoEmery 𝓕 P Y Z)
   rw [add_zero, prod_atTop_atTop_eq] at h_lim
   refine tendsto_const_nhds.squeeze h_lim (fun _ ↦ zero_le) fun p ↦ ?_
   simpa only [Function.comp_apply, sub_sub_sub_cancel_right, ENNReal.add_halves] using
-    SimpleProcess.integralTail_sub_le (Y p.1 - Z) (Y p.2 - Z) (ε / 2) (ε / 2)
+    integralTail_sub_le (Y p.1 - Z) (Y p.2 - Z) (ε / 2) (ε / 2)
 
 /-! ### Operations -/
 
 /-- Sums of sequences converging in the Émery topology converge to the sum of the limits. -/
 protected theorem add (h : TendstoEmery 𝓕 P Y Z) (h' : TendstoEmery 𝓕 P Y' Z')
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P)
-    (hY' : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y' n) 𝓕 P)
-    (hZ' : (lsmul ℝ ℝ).IsControlledIntegrator Z' 𝓕 P) :
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P)
+    (hYZ' : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y' n - Z') 𝓕 P) :
     TendstoEmery 𝓕 P (fun n ↦ Y n + Y' n) (Z + Z') := by
-  rw [tendstoEmery_iff_integralTail hY hZ] at h
-  rw [tendstoEmery_iff_integralTail hY' hZ'] at h'
-  rw [tendstoEmery_iff_integralTail (fun n ↦ (hY n).add (hY' n)) (hZ.add hZ')]
+  rw [tendstoEmery_iff_integralTail hYZ] at h
+  rw [tendstoEmery_iff_integralTail hYZ'] at h'
+  rw [tendstoEmery_iff_integralTail fun n ↦ by
+    simpa only [add_sub_add_comm] using (hYZ n).add (hYZ' n)]
   refine ⟨TendstoInMeasure.add h.1 h'.1, fun T ε hε ↦ ?_⟩
   have hε₂ : 0 < ε / 2 := ENNReal.half_pos hε.ne'
   have h_lim := (h.2 T _ hε₂).add (h'.2 T _ hε₂)
   rw [add_zero] at h_lim
   refine tendsto_const_nhds.squeeze h_lim (fun _ ↦ zero_le) fun n ↦ ?_
   simpa only [add_sub_add_comm, ENNReal.add_halves] using
-    SimpleProcess.integralTail_add_le (Y n - Z) (Y' n - Z') (ε / 2) (ε / 2)
+    integralTail_add_le (Y n - Z) (Y' n - Z') (ε / 2) (ε / 2)
 
 /-- Continuous linear maps preserve the convergence in the Émery topology. -/
 theorem continuousLinearMap_comp (h : TendstoEmery 𝓕 P Y Z)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) (L : G →L[ℝ] G') :
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) (L : G →L[ℝ] G') :
     TendstoEmery 𝓕 P (fun n t ω ↦ L (Y n t ω)) (fun t ω ↦ L (Z t ω)) := by
   have hL (a : ℝ) (x : G) : lsmul ℝ ℝ a (L x) = L (lsmul ℝ ℝ a x) := by simp
-  rw [tendstoEmery_iff_integralTail hY hZ] at h
-  rw [tendstoEmery_iff_integralTail (fun n ↦ (hY n).comp_of_intertwining L L hL)
-    (hZ.comp_of_intertwining L L hL)]
-  refine ⟨TendstoInMeasure.uniformContinuous_comp L.uniformContinuous h.1, fun T ε hε ↦ ?_⟩
-  refine tendsto_const_nhds.squeeze (h.2 T (ε / ‖L‖ₑ) (ENNReal.div_pos hε.ne' eNorm_ne_top))
-    (fun _ ↦ zero_le) fun n ↦ ?_
-  have h_eq : (fun t ω ↦ L (Y n t ω)) - (fun t ω ↦ L (Z t ω)) = fun t ω ↦ L ((Y n - Z) t ω) := by
-    ext t ω; simp
-  simpa only [h_eq] using SimpleProcess.integralTail_le_of_intertwining L L hL
+  rw [tendstoEmery_iff_integralTail hYZ] at h
+  rw [tendstoEmery_iff_integralTail fun n ↦ by
+    simpa only [Pi.sub_def, map_sub] using (hYZ n).comp_of_intertwining L L hL]
+  exact ⟨TendstoInMeasure.uniformContinuous_comp L.uniformContinuous h.1, fun T ε hε ↦
+    tendsto_integralTail_sub_of_intertwining (Y := fun _ ↦ Z) L L hL (h.2 T) hε⟩
 
 /-- Multiples by a fixed real number of processes converging in the Émery topology converge to the
 multiple of the limit. -/
 protected theorem const_smul (h : TendstoEmery 𝓕 P Y Z)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) (a : ℝ) :
-    TendstoEmery 𝓕 P (fun n ↦ a • Y n) (a • Z) :=
-  h.continuousLinearMap_comp hY hZ (a • ContinuousLinearMap.id ℝ G)
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) (a : ℝ) :
+    TendstoEmery 𝓕 P (fun n ↦ a • Y n) (a • Z) := by
+  simpa only [smul_apply, id_apply, Pi.smul_def] using
+    h.continuousLinearMap_comp hYZ (a • ContinuousLinearMap.id ℝ G)
 
 /-- Opposites of processes converging in the Émery topology converge to the opposite of the
 limit. -/
 protected theorem neg (h : TendstoEmery 𝓕 P Y Z)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P) :
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) :
     TendstoEmery 𝓕 P (fun n ↦ -Y n) (-Z) := by
-  simpa only [neg_smul, one_smul] using h.const_smul hY hZ (-1)
+  simpa only [neg_smul, one_smul] using h.const_smul hYZ (-1)
 
 /-- Differences of sequences converging in the Émery topology converge to the difference of the
 limits. -/
 protected theorem sub (h : TendstoEmery 𝓕 P Y Z) (h' : TendstoEmery 𝓕 P Y' Z')
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P)
-    (hY' : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y' n) 𝓕 P)
-    (hZ' : (lsmul ℝ ℝ).IsControlledIntegrator Z' 𝓕 P) :
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P)
+    (hYZ' : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y' n - Z') 𝓕 P) :
     TendstoEmery 𝓕 P (fun n ↦ Y n - Y' n) (Z - Z') := by
-  simpa only [sub_eq_add_neg] using
-    h.add (h'.neg hY' hZ') hY hZ (fun n ↦ (hY' n).neg) hZ'.neg
+  have hYZ'_neg (n : ℕ) : (lsmul ℝ ℝ).IsControlledIntegrator (-Y' n - -Z') 𝓕 P := by
+    simpa only [neg_sub_neg, neg_sub] using (hYZ' n).neg
+  simpa only [sub_eq_add_neg] using h.add (h'.neg hYZ') hYZ hYZ'_neg
 
 /-! ### Stopping and locality -/
 
-/-- Stopping at a stopping time preserves the convergence in the Émery topology of strongly adapted
-processes with right-continuous paths. -/
+/-- Stopping at a stopping time preserves the convergence in the Émery topology. -/
 protected theorem stoppedProcess (h : TendstoEmery 𝓕 P Y Z)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P)
-    (hY_adapted : ∀ n, StronglyAdapted 𝓕 (Y n)) (hZ_adapted : StronglyAdapted 𝓕 Z)
-    (hY_rc : ∀ n ω, IsRightContinuous (Y n · ω)) (hZ_rc : ∀ ω, IsRightContinuous (Z · ω))
-    {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) :
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) {τ : Ω → WithTop ι}
+    (hτ : IsStoppingTime 𝓕 τ) :
     TendstoEmery 𝓕 P (fun n ↦ stoppedProcess (Y n) τ) (stoppedProcess Z τ) := by
-  rw [tendstoEmery_iff_integralTail hY hZ] at h
-  rw [tendstoEmery_iff_integralTail
-    (fun n ↦ (hY n).stoppedProcess (hY_adapted n) (hY_rc n) hτ)
-    (hZ.stoppedProcess hZ_adapted hZ_rc hτ)]
+  rw [tendstoEmery_iff_integralTail hYZ] at h
+  rw [tendstoEmery_iff_integralTail fun n ↦ by
+    simpa only [stoppedProcess_sub] using (hYZ n).stoppedProcess hτ]
   refine ⟨by simpa only [stoppedProcess_bot] using h.1, fun T ε hε ↦ ?_⟩
   refine tendsto_const_nhds.squeeze (h.2 T ε hε) (fun _ ↦ zero_le) fun n ↦ ?_
   simpa only [stoppedProcess_sub] using
-    SimpleProcess.integralTail_stoppedProcess_le (B := lsmul ℝ ℝ) (X := Y n - Z) τ
+    integralTail_stoppedProcess_le (B := lsmul ℝ ℝ) (X := Y n - Z) τ
 
-/-- **The convergence in the Émery topology is local.** Let `σ` be a pre-localizing sequence. If the
-processes `Y n` stopped at `σ k` converge to `Z` stopped at `σ k` for every `k`, then the processes
-`Y n` converge to `Z`. -/
-theorem of_stoppedProcess {σ : ℕ → Ω → WithTop ι} (hσ : IsPreLocalizingSequence 𝓕 σ P)
+/-- **The convergence in the Émery topology is local.** Let `σ` be a pre-localizing sequence, for a
+finite measure. If the processes `Y n` stopped at `σ k` converge to `Z` stopped at `σ k` for every
+`k`, then the processes `Y n` converge to `Z`. -/
+theorem _root_.ProbabilityTheory.IsPreLocalizingSequence.tendstoEmery_of_stoppedProcess
+    [IsFiniteMeasure P] {σ : ℕ → Ω → WithTop ι} (hσ : IsPreLocalizingSequence 𝓕 σ P)
     (h : ∀ k, TendstoEmery 𝓕 P (fun n ↦ stoppedProcess (Y n) (σ k)) (stoppedProcess Z (σ k)))
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
-    (hZ : (lsmul ℝ ℝ).IsControlledIntegrator Z 𝓕 P)
-    (hY_adapted : ∀ n, StronglyAdapted 𝓕 (Y n)) (hZ_adapted : StronglyAdapted 𝓕 Z)
-    (hY_rc : ∀ n ω, IsRightContinuous (Y n · ω)) (hZ_rc : ∀ ω, IsRightContinuous (Z · ω)) :
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) :
     TendstoEmery 𝓕 P Y Z := by
-  rw [tendstoEmery_iff_integralTail hY hZ]
+  rw [tendstoEmery_iff_integralTail hYZ]
   refine ⟨by simpa only [stoppedProcess_bot] using (h 0).1, fun T ε hε ↦ ?_⟩
   refine ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
   have hδ₂ : 0 < δ / 2 := ENNReal.half_pos hδ.ne'
   obtain ⟨k, hk⟩ := (ENNReal.tendsto_nhds_zero.1 (hσ.tendsto_measure_le T) _ hδ₂).exists
-  have h_tail := ((tendstoEmery_iff_integralTail
-    (fun n ↦ (hY n).stoppedProcess (hY_adapted n) (hY_rc n) (hσ.isStoppingTime k))
-    (hZ.stoppedProcess hZ_adapted hZ_rc (hσ.isStoppingTime k))).1 (h k)).2 T ε hε
+  have h_tail := ((tendstoEmery_iff_integralTail fun n ↦ by
+    simpa only [stoppedProcess_sub] using
+      (hYZ n).stoppedProcess (hσ.isStoppingTime k)).1 (h k)).2 T ε hε
   filter_upwards [ENNReal.tendsto_nhds_zero.1 h_tail _ hδ₂] with n hn
-  calc SimpleProcess.integralTail (lsmul ℝ ℝ) (Y n - Z) 𝓕 P 1 T ε
-      ≤ SimpleProcess.integralTail (lsmul ℝ ℝ) (stoppedProcess (Y n - Z) (σ k)) 𝓕 P 1 T ε +
-          P {ω | σ k ω ≤ T} := SimpleProcess.integralTail_le_add_measure_le _
+  calc (lsmul ℝ ℝ).integralTail (Y n - Z) 𝓕 P 1 T ε
+      ≤ (lsmul ℝ ℝ).integralTail (stoppedProcess (Y n - Z) (σ k)) 𝓕 P 1 T ε +
+          P {ω | σ k ω ≤ T} := integralTail_le_add_measure_le _
     _ ≤ δ / 2 + δ / 2 := by
         rw [stoppedProcess_sub]
         exact add_le_add hn hk
@@ -374,70 +359,67 @@ namespace CauchyEmery
 
 /-- Being Cauchy in the Émery topology is unaffected by replacing the processes by indistinguishable
 ones. -/
-theorem congr_ae (h : CauchyEmery 𝓕 P Y) (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P)
+theorem congr_ae (h : CauchyEmery 𝓕 P Y)
+    (hY : ∀ n m, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Y m) 𝓕 P)
     (hYY' : ∀ n, Y n ≡ᵐ[P] Y' n) : CauchyEmery 𝓕 P Y' := by
-  rw [cauchyEmery_iff_integralTail hY] at h
-  rw [cauchyEmery_iff_integralTail fun n ↦ (hY n).congr (hYY' n)]
-  refine ⟨fun ε hε ↦ (h.1 ε hε).congr fun p ↦ measure_congr ?_,
-    fun T ε hε ↦ (h.2 T ε hε).congr fun p ↦ SimpleProcess.integralTail_congr ?_⟩
-  · filter_upwards [hYY' p.1, hYY' p.2] with ω h₁ h₂
-    simp only [h₁ ⊥, h₂ ⊥]
-  · filter_upwards [hYY' p.1, hYY' p.2] with ω h₁ h₂ t
+  have h_eq (n m : ℕ) : Y n - Y m ≡ᵐ[P] Y' n - Y' m := by
+    filter_upwards [hYY' n, hYY' m] with ω h₁ h₂ t
     simp only [Pi.sub_apply, h₁ t, h₂ t]
+  rw [cauchyEmery_iff_integralTail hY] at h
+  rw [cauchyEmery_iff_integralTail fun n m ↦ (hY n m).congr (h_eq n m)]
+  refine ⟨fun ε hε ↦ (h.1 ε hε).congr fun p ↦ measure_congr ?_,
+    fun T ε hε ↦ (h.2 T ε hε).congr fun p ↦ integralTail_congr (h_eq p.1 p.2)⟩
+  filter_upwards [hYY' p.1, hYY' p.2] with ω h₁ h₂
+  simp only [h₁ ⊥, h₂ ⊥]
 
 /-- The increments from the time `⊥` of a Cauchy sequence in the Émery topology form a Cauchy
 sequence uniformly on compacts in probability. -/
 theorem tendsto_measure_iSup_sub (h : CauchyEmery 𝓕 P Y)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P) (T : ι) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    (hY : ∀ n m, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Y m) 𝓕 P) (T : ι) {ε : ℝ≥0∞}
+    (hε : 0 < ε) :
     Tendsto (fun p : ℕ × ℕ ↦
       P {ω | ε ≤ ⨆ t ≤ T, ‖(Y p.1 t ω - Y p.1 ⊥ ω) - (Y p.2 t ω - Y p.2 ⊥ ω)‖ₑ})
       atTop (𝓝 0) := by
   rw [cauchyEmery_iff_integralTail hY] at h
-  obtain ⟨δ, hδ, hδε⟩ := exists_between hε
-  refine tendsto_const_nhds.squeeze (h.2 T δ hδ) (fun _ ↦ zero_le) fun p ↦ ?_
-  refine le_trans (measure_mono fun ω (hω : ε ≤ _) ↦ ?_)
-    (SimpleProcess.measure_lt_iSup_eNorm_sub_bot_le_integralTail (Y p.1 - Y p.2))
-  simpa only [mem_ofPred_eq, Pi.sub_apply, sub_sub_sub_comm (Y p.1 _ ω)] using hδε.trans_le hω
+  simpa only [Pi.sub_apply, sub_sub_sub_comm] using
+    tendsto_measure_le_iSup_eNorm_sub_bot (X := fun p : ℕ × ℕ ↦ Y p.1 - Y p.2) (h.2 T) hε
 
 /-- Continuous linear maps preserve the Cauchy sequences in the Émery topology. -/
 theorem continuousLinearMap_comp (h : CauchyEmery 𝓕 P Y)
-    (hY : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n) 𝓕 P) (L : G →L[ℝ] G') :
+    (hY : ∀ n m, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Y m) 𝓕 P) (L : G →L[ℝ] G') :
     CauchyEmery 𝓕 P (fun n t ω ↦ L (Y n t ω)) := by
   have hL (a : ℝ) (x : G) : lsmul ℝ ℝ a (L x) = L (lsmul ℝ ℝ a x) := by simp
   rw [cauchyEmery_iff_integralTail hY] at h
-  rw [cauchyEmery_iff_integralTail fun n ↦ (hY n).comp_of_intertwining L L hL]
-  have hε' {ε : ℝ≥0∞} (hε : 0 < ε) : 0 < ε / ‖L‖ₑ := ENNReal.div_pos hε.ne' eNorm_ne_top
-  refine ⟨fun ε hε ↦ ?_, fun T ε hε ↦ ?_⟩
-  · refine tendsto_const_nhds.squeeze (h.1 _ (hε' hε)) (fun _ ↦ zero_le) fun p ↦
+  rw [cauchyEmery_iff_integralTail fun n m ↦ by
+    simpa only [Pi.sub_def, map_sub] using (hY n m).comp_of_intertwining L L hL]
+  refine ⟨fun ε hε ↦ ?_, fun T ε hε ↦ tendsto_integralTail_sub_of_intertwining
+    (X := fun p : ℕ × ℕ ↦ Y p.1) (Y := fun p ↦ Y p.2) L L hL (h.2 T) hε⟩
+  refine tendsto_const_nhds.squeeze (h.1 _ (ENNReal.div_pos hε.ne' (eNorm_ne_top (x := L))))
+    (fun _ ↦ zero_le) fun p ↦
       measure_mono fun ω (hω : ε ≤ _) ↦ ENNReal.div_le_of_le_mul' (hω.trans ?_)
-    exact L.lipschitzWith.edist_le_mul _ _
-  · refine tendsto_const_nhds.squeeze (h.2 T _ (hε' hε)) (fun _ ↦ zero_le) fun p ↦ ?_
-    have h_eq : (fun t ω ↦ L (Y p.1 t ω)) - (fun t ω ↦ L (Y p.2 t ω)) =
-        fun t ω ↦ L ((Y p.1 - Y p.2) t ω) := by
-      ext t ω; simp
-    simpa only [h_eq] using SimpleProcess.integralTail_le_of_intertwining L L hL
+  exact L.lipschitzWith.edist_le_mul _ _
 
 end CauchyEmery
 
 /-! ### Processes of finite variation -/
 
-/-- **Convergence in variation implies convergence in the Émery topology.** Let `Y n` and `Z` be
-strongly adapted processes of finite variation. If `Y n ⊥ → Z ⊥` in probability and, for every `T`,
-the variation of `Y n - Z` on `[⊥, T]` tends to `0` in probability, then `Y n → Z` in the Émery
-topology. -/
+/-- **Convergence in variation implies convergence in the Émery topology.** Let the differences
+`Y n - Z` be strongly adapted processes of finite variation. If `Y n ⊥ → Z ⊥` in probability and,
+for every `T`, the variation of `Y n - Z` on `[⊥, T]` tends to `0` in probability, then `Y n → Z` in
+the Émery topology. -/
 theorem tendstoEmery_of_tendstoInMeasure_variationProcess
-    (hY : ∀ n, HasFiniteVariation (Y n)) (hZ : HasFiniteVariation Z)
-    (hY_adapted : ∀ n, StronglyAdapted 𝓕 (Y n)) (hZ_adapted : StronglyAdapted 𝓕 Z)
+    (hYZ : ∀ n, HasFiniteVariation (Y n - Z)) (hYZ_adapted : ∀ n, StronglyAdapted 𝓕 (Y n - Z))
     (h_bot : TendstoInMeasure P (fun n ↦ Y n ⊥) atTop (Z ⊥))
     (h : ∀ T, TendstoInMeasure P (fun n ↦ variationProcess (Y n - Z) ⊥ T) atTop 0) :
     TendstoEmery 𝓕 P Y Z := by
-  refine (tendstoEmery_iff_integralTail (fun n ↦ (hY n).isControlledIntegrator (hY_adapted n) _ P)
-    (hZ.isControlledIntegrator hZ_adapted _ P)).2 ⟨h_bot, fun T ε hε ↦ ?_⟩
+  refine (tendstoEmery_iff_integralTail fun n ↦
+    (hYZ n).isControlledIntegrator (hYZ_adapted n) _ P).2 ⟨h_bot, fun T ε hε ↦ ?_⟩
   refine tendsto_const_nhds.squeeze (h T ε hε) (fun _ ↦ zero_le) fun n ↦ ?_
-  refine SimpleProcess.integralTail_le_iff.2 fun W hW ↦ measure_mono fun ω (hω : ε < _) ↦ ?_
-  have hD : HasFiniteVariation (Y n - Z) := (hY n).sub hZ
-  have h_le := W.iSup_eNorm_integral_le_variationProcess (lsmul ℝ ℝ)
-    (hD.locallyBoundedVariationOn ω) (hD.isRightContinuous ω) (hW · ω) T
+  refine integralTail_le_iff.2 fun W hW ↦ measure_mono fun ω (hω : ε < _) ↦ ?_
+  have hX : BoundedVariationOn ((Y n - Z) · ω) (Iic T) := by
+    simpa only [univ_inter, Icc_bot] using
+      (hYZ n).locallyBoundedVariationOn ω ⊥ T (mem_univ _) (mem_univ _)
+  have h_le := W.iSup_eNorm_integral_le_variationProcess (lsmul ℝ ℝ) hX fun t _ ↦ hW t ω
   have h_norm : ‖(lsmul ℝ ℝ : ℝ →L[ℝ] G →L[ℝ] G)‖ₑ ≤ 1 := by
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_one.2 opNorm_lsmul_le
@@ -451,4 +433,4 @@ theorem tendstoEmery_of_tendstoInMeasure_variationProcess
 
 end Simple
 
-end TauCeti
+end MeasureTheory.Filtration

@@ -60,8 +60,10 @@ variation `|X|`, which is the path of the variation process `TauCeti.variationPr
   bounded variation.
 * `TauCeti.SimpleProcess.iSup_eNorm_integral_sq_le`: the same bound for the supremum over the times
   strictly before a time `τ`, in which only the values of `|X|` strictly before `τ` enter.
-* `TauCeti.SimpleProcess.iSup_eNorm_integral_le_variationProcess`: if `‖V‖ ≤ c`, then
-  `sup_{t ≤ T} ‖(V ●[B] X) t‖ ≤ ‖B‖ c |X|_T`.
+* `TauCeti.SimpleProcess.iSup_eNorm_integral_le_eVariationOn`: if `‖V‖ ≤ c` on `(⊥, T]`, then
+  `sup_{t ≤ T} ‖(V ●[B] X) t‖ ≤ ‖B‖ c Var(X; [⊥, T])`, for an arbitrary path of `X`;
+  `TauCeti.SimpleProcess.iSup_eNorm_integral_le_variationProcess` is the version for the variation
+  process, when the path of `X` has bounded variation on `[⊥, T]`.
 
 ## References
 
@@ -269,6 +271,58 @@ theorem locallyBoundedVariationOn_integral (V : SimpleProcess E 𝓕) (B : E →
     exact ((B (V.value p ω)).lipschitzWith.comp_locallyBoundedVariationOn
       ((hmin p.2).sub (hmin p.1))).add ih
 
+/-- If `s ≤ t` and `‖V‖ ≤ c` on `(s, t]` along the path of `ω`, the increment of the elementary
+integral satisfies `‖(V ●[B] X) t - (V ●[B] X) s‖ ≤ ‖B‖ c Var(X; [s, t])`. The variation may be
+infinite, and the path of `X` need not be right-continuous. -/
+theorem eNorm_integral_apply_sub_le_eVariationOn (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
+    {c : ℝ} (hst : s ≤ t) (hV : ∀ u ∈ Ioc s t, ‖V u ω‖ ≤ c) :
+    ‖(V ●[B] X) t ω - (V ●[B] X) s ω‖ₑ ≤
+      ‖B‖ₑ * ENNReal.ofReal c * eVariationOn (X · ω) (Icc s t) := by
+  refine Icc_induction_of_disjoint_Ioo (p := V.endpoints) (s := univ) (Q := fun a b ↦
+    (∀ u ∈ Ioc a b, ‖V u ω‖ ≤ c) → ‖(V ●[B] X) b ω - (V ●[B] X) a ω‖ₑ ≤
+      ‖B‖ₑ * ENNReal.ofReal c * eVariationOn (X · ω) (Icc a b)) ?_ ?_ hst (subset_univ _) hV
+  · intro a b hab _ hVp hVc
+    rcases hab.eq_or_lt with rfl | hab
+    · simp
+    rw [V.integral_apply_sub_integral_apply X hab.le fun e he ↦ disjoint_left.1 hVp he]
+    refine (B.le_opENorm₂ _ _).trans ?_
+    gcongr
+    · rw [← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal (hVc b (right_mem_Ioc.2 hab))
+    · rw [← eDist_eq_eNorm_sub]
+      exact eVariationOn.edist_le (X · ω) (right_mem_Icc.2 hab.le) (left_mem_Icc.2 hab.le)
+  · intro a r b har hrb _ h₁ h₂ hVc
+    have h₁ := h₁ fun u hu ↦ hVc u ⟨hu.1, hu.2.trans hrb⟩
+    have h₂ := h₂ fun u hu ↦ hVc u ⟨har.trans_lt hu.1, hu.2⟩
+    have h_add := eVariationOn.Icc_add_Icc (X · ω) har hrb (mem_univ r)
+    simp only [univ_inter] at h_add
+    rw [← h_add, mul_add, ← sub_add_sub_cancel']
+    exact (eNorm_add_le _ _).trans (add_le_add h₁ h₂)
+
+/-- If `‖V‖ ≤ c` on `(⊥, T]` along the path of `ω`, then
+`sup_{t ≤ T} ‖(V ●[B] X) t‖ ≤ ‖B‖ c Var(X; [⊥, T])`. The variation may be infinite, and the path of
+`X` need not be right-continuous. -/
+theorem iSup_eNorm_integral_le_eVariationOn (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
+    {c : ℝ} {T : ι} (hV : ∀ t ∈ Ioc ⊥ T, ‖V t ω‖ ≤ c) :
+    ⨆ t ≤ T, ‖(V ●[B] X) t ω‖ₑ ≤
+      ‖B‖ₑ * ENNReal.ofReal c * eVariationOn (X · ω) (Iic T) := by
+  refine iSup₂_le fun t ht ↦ ?_
+  have h := V.eNorm_integral_apply_sub_le_eVariationOn (X := X) B (bot_le (a := t))
+    fun u hu ↦ hV u ⟨hu.1, hu.2.trans ht⟩
+  rw [integral_bot, Pi.zero_apply, sub_zero, Icc_bot] at h
+  refine h.trans ?_
+  gcongr
+  exact eVariationOn.mono _ (Iic_subset_Iic.2 ht)
+
+/-- If the path of `X` has bounded variation on `[⊥, T]`, with cumulative variation `|X|`, and
+`‖V‖ ≤ c` on `(⊥, T]` along this path, then `sup_{t ≤ T} ‖(V ●[B] X) t‖ ≤ ‖B‖ c |X|_T`. -/
+theorem iSup_eNorm_integral_le_variationProcess (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
+    {c : ℝ} {T : ι} (hX : BoundedVariationOn (X · ω) (Iic T)) (hV : ∀ t ∈ Ioc ⊥ T, ‖V t ω‖ ≤ c) :
+    ⨆ t ≤ T, ‖(V ●[B] X) t ω‖ₑ ≤
+      ‖B‖ₑ * ENNReal.ofReal c * ENNReal.ofReal (variationProcess X ⊥ T ω) := by
+  rw [variationProcess_bot_apply, ENNReal.ofReal_toReal hX]
+  exact V.iSup_eNorm_integral_le_eVariationOn B hV
+
 section Variation
 
 variable [MeasurableSpace ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
@@ -327,31 +381,6 @@ theorem iSup_eNorm_integral_sq_le (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F 
   · exact le_iSup₂ (f := fun (t : ι) (_ : (t : WithTop ι) < τ) ↦
       ENNReal.ofReal (variationProcess X ⊥ t ω)) t ht
   · exact fun u hu ↦ ⟨hu.1, (WithTop.coe_le_coe.2 hu.2).trans_lt ht⟩
-
-/-- For a right-continuous path of locally bounded variation with cumulative variation `|X|`, and a
-simple process with `‖V‖ ≤ c` along this path, `sup_{t ≤ T} ‖(V ●[B] X) t‖ ≤ ‖B‖ c |X|_T`. -/
-theorem iSup_eNorm_integral_le_variationProcess (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
-    (hX : LocallyBoundedVariationOn (X · ω) univ) (hX_rc : IsRightContinuous (X · ω)) {c : ℝ}
-    (hV : ∀ t, ‖V t ω‖ ≤ c) (T : ι) :
-    ⨆ t ≤ T, ‖(V ●[B] X) t ω‖ₑ ≤
-      ‖B‖ₑ * ENNReal.ofReal c * ENNReal.ofReal (variationProcess X ⊥ T ω) := by
-  set m := stieltjesMeasureOfMono (variationProcess X ⊥ · ω) with hm
-  have hmT : m (Ioc ⊥ T) = ENNReal.ofReal (variationProcess X ⊥ T ω) := by
-    rw [hm, (hX.monotone_variationProcess ⊥).stieltjesMeasureOfMono_Ioc
-      (hX.isRightContinuous_variationProcess hX_rc ⊥), variationProcess_self, Pi.zero_apply,
-      sub_zero]
-  refine iSup₂_le fun t ht ↦ ?_
-  have h := V.eNorm_integral_apply_sub_le_lintegral B (bot_le (a := t)) fun _ _ _ huv _ ↦
-    eNorm_sub_le_stieltjesMeasureOfMono hX hX_rc huv
-  rw [integral_bot, Pi.zero_apply, sub_zero] at h
-  calc ‖(V ●[B] X) t ω‖ₑ
-      ≤ ‖B‖ₑ * ∫⁻ u in Ioc ⊥ t, ‖V u ω‖ₑ ∂m := h
-    _ ≤ ‖B‖ₑ * ∫⁻ _ in Ioc ⊥ T, ENNReal.ofReal c ∂m := by
-        gcongr with u
-        rw [← ofReal_norm]
-        exact ENNReal.ofReal_le_ofReal (hV u)
-    _ = ‖B‖ₑ * ENNReal.ofReal c * ENNReal.ofReal (variationProcess X ⊥ T ω) := by
-        rw [setLIntegral_const, hmT, mul_assoc]
 
 end Variation
 

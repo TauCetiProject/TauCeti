@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Order.Interval.Finite
 import TauCeti.Topology.Order.LeftRightLim
 
@@ -546,16 +547,20 @@ theorem exists_coe_eq_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ
     (hΦ_bdd : ∃ C, ∀ t ω, ‖Φ (V t ω)‖ ≤ C) :
     ∃ W : SimpleProcess E' 𝓕, ⇑W = fun t ω ↦ Φ (V t ω) := by
   obtain ⟨C, hC⟩ := hΦ_bdd
-  let v : ι × ι →₀ (Ω → E') := V.normalForm.value.mapRange (fun f ω ↦ Φ (f ω)) (by ext; simpa)
-  have hv (p : ι × ι) (ω : Ω) : v p ω = Φ (V.normalForm.value p ω) := rfl
+  have h_zero : (fun ω ↦ Φ ((0 : Ω → E) ω)) = 0 := by
+    ext ω
+    simpa only [Pi.zero_apply] using hΦ_zero
+  let v : ι × ι →₀ (Ω → E') := V.normalForm.value.mapRange (fun f ω ↦ Φ (f ω)) h_zero
+  have hv (p : ι × ι) : v p = fun ω ↦ Φ (V.normalForm.value p ω) := Finsupp.mapRange_apply
   have hv_supp : v.support ⊆ V.normalForm.value.support := Finsupp.support_mapRange
   let W : SimpleProcess E' 𝓕 :=
     { valueBot := fun ω ↦ Φ (V.valueBot ω)
       value := v
       le_of_mem_support_value := fun p hp ↦ V.normalForm.le_of_mem_support_value p (hv_supp hp)
       stronglyMeasurable_valueBot := hΦ.comp_stronglyMeasurable V.stronglyMeasurable_valueBot
-      stronglyMeasurable_value' := fun p _ ↦
-        hΦ.comp_stronglyMeasurable (V.normalForm.stronglyMeasurable_value p)
+      stronglyMeasurable_value' := fun p _ ↦ by
+        rw [hv]
+        exact hΦ.comp_stronglyMeasurable (V.normalForm.stronglyMeasurable_value p)
       bounded_valueBot := ⟨C, fun ω ↦ by simpa using hC ⊥ ω⟩
       bounded_value := ⟨C, fun p hp ω ↦ by
         rw [hv, value_normalForm_of_mem_support (hv_supp hp)]
@@ -567,19 +572,12 @@ theorem exists_coe_eq_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ
   have hW : W t ω = ∑ p ∈ V.normalForm.value.support,
       (Set.Ioc p.1 p.2).indicator (fun _ ↦ Φ (V.normalForm.value p ω)) t := by
     rw [apply_of_ne_bot _ ht]
-    refine Finset.sum_subset hv_supp fun p _ hp ↦ ?_
-    simp [W, Finsupp.notMem_support_iff.1 hp]
-  rw [hW, ← V.coe_normalForm, apply_of_ne_bot _ ht]
-  -- at most one interval of the normal form contains `t`
-  by_cases h : ∃ p ∈ V.normalForm.value.support, t ∈ Set.Ioc p.1 p.2
-  · obtain ⟨p, hp, htp⟩ := h
-    have hne : ∀ q ∈ V.normalForm.value.support, q ≠ p → t ∉ Set.Ioc q.1 q.2 := fun q hq hqp htq ↦
-      Set.disjoint_left.1 (V.pairwiseDisjoint_normalForm hq hp hqp) htq htp
-    rw [Finset.sum_eq_single_of_mem p hp fun q hq hqp ↦ Set.indicator_of_notMem (hne q hq hqp) _,
-      Finset.sum_eq_single_of_mem p hp fun q hq hqp ↦ Set.indicator_of_notMem (hne q hq hqp) _,
-      Set.indicator_of_mem htp, Set.indicator_of_mem htp]
-  · push Not at h
-    rw [Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem (h p hp) _,
-      Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem (h p hp) _, hΦ_zero]
+    exact Finsupp.sum_mapRange_index (hf := h_zero) (h := fun (p : ι × ι) (f : Ω → E') ↦
+      (Set.Ioc p.1 p.2).indicator (fun _ ↦ f ω) t) fun p ↦ by simp
+  rw [hW, ← V.coe_normalForm, apply_of_ne_bot _ ht, ← Finset.sum_coe_sort,
+    ← Finset.sum_coe_sort V.normalForm.value.support]
+  -- the intervals of the normal form are disjoint
+  exact (Finset.comp_sum_indicator V.pairwiseDisjoint_normalForm.subtype
+    (fun p ↦ V.normalForm.value p ω) hΦ_zero t).symm
 
 end TauCeti.SimpleProcess
