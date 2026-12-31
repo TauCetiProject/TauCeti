@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Rational
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
@@ -25,20 +26,28 @@ second countable, as every local field is, and `GLₙ(K)` carries its Borel meas
 there is a nonzero measure on `N \ GLₙ(K)` that is finite on compact sets and invariant under right
 translation by `GLₙ(K)`. It is unique up to scaling by `Subgroup.exists_eq_smul_quotientMeasure`.
 
-The modular character of `GLₙ(K)` is trivial on commutators, hence on matrices of determinant one if
-`K` has more than two elements, and on the centre; and `gⁿ` is the product of a scalar matrix and a
-matrix of determinant one (`Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`). The same argument
-applies to the quotients of `GLₙ(K)`, in which the images of the scalar matrices are central. The
-modular character of `N` is invariant under conjugation by diagonal matrices, which rescales the
-transvections generating `N`. The proofs use this for infinite `K`: for a finite field all these
-groups are finite.
+The modular character of `GLₙ(K)` is trivial on matrices of determinant one, because its values are
+in a torsion-free commutative monoid, and on the centre; and `gⁿ` is the product of a scalar matrix
+and a matrix of determinant one (`Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`). The same
+argument applies to the quotients of `GLₙ(K)`, in which the images of the scalar matrices are
+central. The modular character of `N` is invariant under conjugation by diagonal matrices, which
+rescales the transvections generating `N`; the proof uses this for infinite `K`, as `N` is finite
+for a finite field. The argument for `GLₙ` and its quotients applies to every semilocal commutative
+topological ring for which `GLₙ` is locally compact, and to the group `Z(A) GLₙ(R)` of products of a
+scalar matrix over a topological algebra `A` and an invertible matrix over a semilocal ring `R`.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular.
+* `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(R)` is unimodular if it is locally
+  compact, for a semilocal commutative topological ring `R`, for instance `K`.
 * `Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one`: so is its quotient by any normal
   subgroup.
-* `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
+* `Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one`: for a topological algebra
+  `A` over a semilocal ring `R`, the group `Z(A) GLₙ(R)` is unimodular if it is locally compact.
+* `Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_mem_centerMulRange`: the modular character
+  of `GLₙ(A)` is trivial on this group.
+* `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: the subgroup `N` of `GLₙ(K)` is
+  unimodular.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
   `N \ GLₙ(K)`.
 
@@ -53,26 +62,69 @@ open Matrix MeasureTheory Measure
 
 open scoped NNReal
 
-variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
-  [T2Space K]
-
-/-- **The general linear group over a locally compact field is unimodular.** -/
-theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
-    (modularCharacter : GL ι K →* ℝ≥0) = 1 :=
+/-- **The general linear group over a semilocal commutative topological ring is unimodular** if it
+is locally compact. In particular `GLₙ` of a locally compact Hausdorff field is unimodular. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {R ι : Type*} [CommRing R]
+    [Finite (MaximalSpectrum R)] [TopologicalSpace R] [IsTopologicalRing R] [Fintype ι]
+    [DecidableEq ι] [LocallyCompactSpace (GL ι R)] :
+    (modularCharacter : GL ι R →* ℝ≥0) = 1 :=
   eq_one_of_forall_scalar fun a ↦
     TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center a)
 
-/-- **The quotient of the general linear group over a locally compact field by any normal subgroup
-is unimodular.** -/
-theorem Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (N : Subgroup (GL ι K)) [N.Normal] :
-    (modularCharacter : GL ι K ⧸ N →* ℝ≥0) = 1 :=
+/-- **The quotient of the general linear group over a semilocal commutative topological ring by any
+normal subgroup is unimodular** if the general linear group is locally compact, for instance over a
+locally compact Hausdorff field. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one {R ι : Type*} [CommRing R]
+    [Finite (MaximalSpectrum R)] [TopologicalSpace R] [IsTopologicalRing R] [Fintype ι]
+    [DecidableEq ι] [LocallyCompactSpace (GL ι R)] (N : Subgroup (GL ι R)) [N.Normal] :
+    (modularCharacter : GL ι R ⧸ N →* ℝ≥0) = 1 :=
   QuotientGroup.monoidHom_ext _ <| eq_one_of_forall_scalar fun a ↦
     TauCeti.modularCharacter_eq_one_of_mem_center <|
       Subgroup.map_center_le_center (QuotientGroup.mk'_surjective N)
         (Subgroup.mem_map_of_mem _ (TauCeti.scalar_mem_center a))
 
+section Rational
+
+variable {R A ι : Type*} [CommRing R] [Finite (MaximalSpectrum R)] [CommRing A]
+  [TopologicalSpace A] [IsTopologicalRing A] [Algebra R A] [Fintype ι] [DecidableEq ι]
+
+/-- Let `A` be a topological algebra over a semilocal ring `R`. The modular character of `GLₙ(A)` is
+trivial on the products of a scalar matrix over `A` and an invertible matrix over `R`. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_mem_centerMulRange
+    [LocallyCompactSpace (GL ι A)] {g : GL ι A} (hg : g ∈ GeneralLinearGroup.centerMulRange ι R A) :
+    modularCharacter g = 1 := by
+  have h : ((modularCharacter : GL ι A →* ℝ≥0).comp
+      (GeneralLinearGroup.centerMulRange ι R A).subtype).toHomUnits = 1 :=
+    centerMulRange_hom_eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
+      TauCeti.modularCharacter_eq_one_of_mem_center hz
+  exact congrArg Units.val (DFunLike.congr_fun h ⟨g, hg⟩)
+
+variable [LocallyCompactSpace (GeneralLinearGroup.centerMulRange ι R A)]
+
+/-- Let `A` be a topological algebra over a semilocal ring `R`. If the group of products of a scalar
+matrix over `A` and an invertible matrix over `R` is locally compact, then it is unimodular. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one :
+    (modularCharacter : GeneralLinearGroup.centerMulRange ι R A →* ℝ≥0) = 1 := by
+  have h : (modularCharacter : GeneralLinearGroup.centerMulRange ι R A →* ℝ≥0).toHomUnits = 1 :=
+    centerMulRange_hom_eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
+      TauCeti.modularCharacter_eq_one_of_mem_center <|
+        Subgroup.comap_center_le_center (Subgroup.subtype_injective _) (Subgroup.mem_comap.2 hz)
+  exact MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
+
+/-- The modular character of the group of products of a scalar matrix over `A` and an invertible
+matrix over `R` is the restriction of that of `GLₙ(A)`. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_coe_centerMulRange
+    [LocallyCompactSpace (GL ι A)] (h : GeneralLinearGroup.centerMulRange ι R A) :
+    modularCharacter (h : GL ι A) = modularCharacter h := by
+  rw [modularCharacter_eq_one_of_mem_centerMulRange h.property,
+    modularCharacter_centerMulRange_eq_one, one_apply]
+
+end Rational
+
 namespace TauCeti.UpperUnitriangularGroup
+
+variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
+  [T2Space K]
 
 /-- If `K` has an element other than `0` and `1`, then the modular character of the group of
 upper-unitriangular matrices is `1` at every transvection. -/
@@ -135,16 +187,8 @@ theorem exists_smulInvariantMeasure [SecondCountableTopology K] (ι : Type*)
     [Fintype ι] [LinearOrder ι]
     [MeasurableSpace (GL ι K)] [BorelSpace (GL ι K)] :
     ∃ ρ : Measure (UpperUnitriangularQuotient ι K), ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
-      SMulInvariantMeasure (GL ι K)ᵐᵒᵖ (UpperUnitriangularQuotient ι K) ρ := by
-  let μ : Measure (GL ι K) := (haar : Measure (GL ι K)).inv
-  let ν : Measure (upperUnitriangularGroup ι K) := haar.inv
-  obtain ⟨ρ, ⟨hfin, hinv, hρ⟩, -⟩ := Subgroup.exists_unique_quotientMeasure _ μ ν fun u ↦ by
-    rw [modularCharacter_eq_one, GeneralLinearGroup.modularCharacter_eq_one, one_apply,
-      one_apply]
-  refine ⟨ρ, ?_, hfin, hinv⟩
-  rintro rfl
-  obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : GL ι K)
-  refine (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) hfc hfn hf1).ne' ?_
-  rw [hρ f f.continuous hfc, integral_zero_measure]
+      SMulInvariantMeasure (GL ι K)ᵐᵒᵖ (UpperUnitriangularQuotient ι K) ρ :=
+  Subgroup.exists_smulInvariantMeasure _ fun u ↦ by
+    rw [modularCharacter_eq_one, GeneralLinearGroup.modularCharacter_eq_one, one_apply, one_apply]
 
 end TauCeti.UpperUnitriangularGroup

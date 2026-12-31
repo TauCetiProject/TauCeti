@@ -176,9 +176,7 @@ theorem fieldPointImage_map_toPrimeResidueField {A : CommAlgCat.{u} R}
   refine (congrArg PrimeSpectrum.asIdeal
     (Spec.map_apply (S := CommRingCat.of p.asIdeal.ResidueField) _
       (IsLocalRing.closedPoint p.asIdeal.ResidueField))).trans ?_
-  simp only [PrimeSpectrum.comap_asIdeal, IsLocalRing.closedPoint, IsLocalRing.maximalIdeal_eq_bot,
-    CommRingCat.hom_ofHom]
-  exact (RingHom.ker_eq_comap_bot _).symm.trans (Ideal.ker_algebraMap_residueField p.asIdeal)
+  exact (PrimeSpectrum.comap_asIdeal_eq_ker _ _).trans (Ideal.ker_algebraMap_residueField p.asIdeal)
 
 /-! ### The open subfunctor of an open -/
 

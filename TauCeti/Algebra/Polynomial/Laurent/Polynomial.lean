@@ -60,7 +60,7 @@ of `T⁻¹`.
 * `Polynomial.toLaurent_expand_X_pow_mul`: under `X ↦ T ^ k`, multiplication by `X ^ n`
   becomes multiplication by `T (k n)`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
-  of coefficient rings.
+  of coefficient rings; `LaurentPolynomial.mapRingHom_toLaurent` is the elementwise form.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
 * `LaurentPolynomial.C_mul_T_eq_toLaurent_iff`: `a Tⁿ` with `n < 0` is a polynomial only when
   `a = 0`.
@@ -297,6 +297,13 @@ theorem toLaurent_comp_mapRingHom {A B : Type*} [Semiring A] [Semiring B] (f : A
   refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_ <;>
     simp only [RingHom.comp_apply, coe_mapRingHom, map_C, map_X, toLaurent_C, toLaurent_X,
       mapRingHom_C, mapRingHom_T]
+
+/-- Applying a homomorphism of coefficient rings to the Laurent polynomial of a polynomial `p` is
+applying it to `p`. -/
+@[simp]
+theorem mapRingHom_toLaurent {A B : Type*} [Semiring A] [Semiring B] (f : A →+* B) (p : A[X]) :
+    AddMonoidAlgebra.mapRingHom ℤ f (toLaurent p) = toLaurent (p.map f) :=
+  (RingHom.congr_fun (toLaurent_comp_mapRingHom f) p).symm
 
 variable {R : Type*} [Semiring R]
 
