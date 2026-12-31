@@ -156,9 +156,8 @@ theorem torusPointsMulEquiv_apply_characterCoordinateRingIso {R : Type*} [CommSe
     (M'.torusPointsMulEquiv t).ofConv
         ((SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom.hom f) =
       (M.torusPointsMulEquiv (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative)).ofConv f := by
-  have hw : g.toHom.weightMap = g.weightEquiv.toLinearMap := LinearMap.ext fun x ↦ by simp
   rw [hom_characterCoordinateRingIso_characterCongr, ← BialgHom.mapDomain_apply_apply,
-    mapDomain_torusPointsMulEquiv, hw]
+    mapDomain_torusPointsMulEquiv, RootPairing.Equiv.weightEquiv_toLinearMap]
 
 end CharacterCongr
 
@@ -223,8 +222,8 @@ theorem IsPinnedIso.hom_comp_coordinateMap (h : M.IsPinnedIso M' g e) :
         (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom :=
   Pinning.hom_comp_coordinateMap_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h)
 
-/-- On coordinate rings, a pinned isomorphism over `g` restricts to the homomorphism of tori given by
-the morphism of root data underlying `g`. -/
+/-- A pinned isomorphism over `g` restricts to the homomorphism of tori given by the morphism of
+root data underlying `g`. -/
 theorem IsPinnedIso.coordinateMap_comp_hom (h : M.IsPinnedIso M' g e) :
     p'.torus.coordinateMap.hom.comp e.hom.hom =
       (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' g.toHom).toMultiplicative).comp
@@ -238,8 +237,8 @@ theorem IsPinnedIso.mapDomain_torusPoints (h : M.IsPinnedIso M' g e) {R : Type*}
     [Algebra k R] (t : Multiplicative X' →* Rˣ) :
     BialgHom.mapDomain e.hom.hom (M'.torusPoints t) =
       M.torusPoints (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative) := by
-  have hw : g.toHom.weightMap = g.weightEquiv.toLinearMap := LinearMap.ext fun x ↦ by simp
-  rw [M.mapDomain_torusPoints M' h.coordinateMap_comp_hom, hw]
+  rw [M.mapDomain_torusPoints M' h.coordinateMap_comp_hom,
+    RootPairing.Equiv.weightEquiv_toLinearMap]
 
 /-- A pinned isomorphism preserves the Borel subgroups. -/
 theorem IsPinnedIso.hom_mem_borel_iff (h : M.IsPinnedIso M' g e) (f : H) :

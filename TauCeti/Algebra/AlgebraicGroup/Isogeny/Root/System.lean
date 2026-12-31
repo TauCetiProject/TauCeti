@@ -74,6 +74,22 @@ variable {k : Type u} [Field k] [CharZero k] {H H' : _root_.CommHopfAlgCat.{u} k
   {T' : SplitMaximalTorus k H' r'} {φ : H ⟶ H'}
   {p : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r') →₀ ℤ)}
 
+omit [Algebra.FiniteType k H] in
+/-- If the differential kills a nonzero root vector `x` of `T'`, then it also kills the coroot
+vector `c` of an `sl₂`-triple that contains `x`. -/
+private theorem exists_mem_one_of_dualCotangentMap_eq_zero
+    (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
+    {α : Multiplicative (ULift.{u} (Fin r') →₀ ℤ)} (hα : α ≠ 1)
+    {x : Dual k (Bialgebra.CotangentSpace k H')}
+    (hx : x ∈ adjointWeightSpace T'.coordinateMap.hom α) (hx₀ : dualCotangentMap φ.hom x = 0)
+    (hne : x ≠ 0) :
+    ∃ c ∈ adjointWeightSpace T'.coordinateMap.hom 1,
+      c ≠ 0 ∧ dualCotangentMap φ.hom c = 0 ∧ ⁅c, x⁆ = 2 • x := by
+  obtain ⟨c, hc, y, -, t⟩ := T'.exists_isSl2Triple_of_mem_adjointWeightSpace hH'
+    (α := α.toAdd) (fun h0 ↦ hα (toAdd_eq_zero.mp h0)) hx hne
+  exact ⟨c, hc, t.h_ne_zero, by rw [← t.lie_e_f, dualCotangentMap_lie, hx₀, zero_lie],
+    t.lie_h_e_nsmul⟩
+
 variable (h : T'.coordinateMap.hom.comp φ.hom =
     (MonoidAlgebra.mapDomainBialgHom k p).comp T.coordinateMap.hom)
 include h
@@ -112,13 +128,10 @@ private theorem eq_zero_of_mem_adjointWeightSpace_of_dualCotangentMap_eq_zero
     (hx : x ∈ adjointWeightSpace T'.coordinateMap.hom (p α)) (hx₀ : dualCotangentMap φ.hom x = 0) :
     x = 0 := by
   by_contra hne
-  -- The coroot vector `c` of an `sl₂`-triple goes to zero, so it acts on `x` by zero.
-  obtain ⟨c, hc, y, -, t⟩ := T'.exists_isSl2Triple_of_mem_adjointWeightSpace hH'
-    (α := (p α).toAdd) (fun h0 ↦ hα ((map_eq_one_iff p hp).mp (toAdd_eq_zero.mp h0))) hx hne
+  -- The coroot vector of an `sl₂`-triple goes to zero, so it acts on `x` by zero.
+  obtain ⟨c, hc, -, he, h2⟩ := exists_mem_one_of_dualCotangentMap_eq_zero hH'
+    (fun h0 ↦ hα ((map_eq_one_iff p hp).mp h0)) hx hx₀ hne
   obtain ⟨e, rfl⟩ := T'.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH' hc
-  have he : dualCotangentMap φ.hom
-      (cotangentDualLieEquiv.symm (derivationComp (B := k) T'.coordinateMap.hom e)) = 0 := by
-    rw [← t.lie_e_f, dualCotangentMap_lie, hx₀, zero_lie]
   rw [dualCotangentMap_symm_derivationComp h, cotangentDualLieEquiv_symm_apply,
     LinearEquiv.map_eq_zero_iff,
     map_eq_zero_iff _ (derivationComp_injective_of_surjective _ T.surjective)] at he
@@ -126,8 +139,8 @@ private theorem eq_zero_of_mem_adjointWeightSpace_of_dualCotangentMap_eq_zero
     have := congrArg (Bialgebra.CounitAlgebra.algEquivSelf k _ k)
       (DFunLike.congr_fun he (MonoidAlgebra.single α 1))
     rw [derivationCompLieHom_apply, algEquivSelf_derivationComp_apply, zero_apply, map_zero] at this
-    simpa [-Bialgebra.CounitAlgebra.algEquivSelf_apply] using this
-  have h2 := t.lie_h_e_nsmul
+    -- The coordinate map of `D(p)` sends the character `α` to `p α`.
+    rwa [BialgHom.coe_toAlgHom, MonoidAlgebra.mapDomainBialgHom_single] at this
   rw [lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx, heα,
     zero_smul] at h2
   exact hne ((smul_eq_zero_iff_right two_ne_zero).mp h2.symm)
@@ -205,10 +218,8 @@ private theorem dualCotangentMap_injective
     by_cases hα : α = 1
     · exact eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hp hH' (hα ▸ hx) hx₀
     by_contra hne
-    obtain ⟨c, hc, y, -, t⟩ := T'.exists_isSl2Triple_of_mem_adjointWeightSpace hH'
-      (α := α.toAdd) (fun h0 ↦ hα (toAdd_eq_zero.mp h0)) hx hne
-    refine t.h_ne_zero (eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hp hH' hc ?_)
-    rw [← t.lie_e_f, dualCotangentMap_lie, hx₀, zero_lie]
+    obtain ⟨c, hc, hc₀, hc', -⟩ := exists_mem_one_of_dualCotangentMap_eq_zero hH' hα hx hx₀ hne
+    exact hc₀ (eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hp hH' hc hc')
   let : DecidableEq (SplitTorus.characterGroup (ULift.{u} (Fin r'))) := Classical.decEq _
   -- The differential respects the decompositions into weight spaces.
   let _ := (isInternal_adjointWeightSpace T'.coordinateMap.hom).chooseDecomposition

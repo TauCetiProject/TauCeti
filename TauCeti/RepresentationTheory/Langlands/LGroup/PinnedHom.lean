@@ -82,9 +82,10 @@ variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R]
   (ha : ∀ γ, (a' γ : P'.Aut).toHom.comp f = f.comp (a γ : P.Aut).toHom)
   (ha' : ∀ γ, (a'' γ : P''.Aut).toHom.comp f' = f'.comp (a' γ : P'.Aut).toHom)
 
-/-- **The homomorphism of L-groups given by a pinned homomorphism.** A pinned homomorphism
-`Spec H' → Spec H` over a morphism of root data that intertwines two based actions of `Γ` gives a
-homomorphism of the L-groups for the lifts of these actions. It is the identity on `Γ`. -/
+/-- **The homomorphism of L-groups given by a pinned homomorphism.** Over a domain of characteristic
+zero, a pinned homomorphism `Spec H' → Spec H` over a morphism of root data that intertwines two
+based actions of `Γ` gives a homomorphism of the L-groups for the lifts of these actions. It is the
+identity on `Γ`. -/
 def pinnedHom : LGroup L'.coordinate K →* LGroup L.coordinate K :=
   map φ (.id Γ) (fun γ ↦ h.coordinate_hom_comp L L' (ha γ)) K
 
@@ -149,7 +150,7 @@ theorem pinnedHom_of_isPinnedIso {p' : Pinning R H' r} {M' : p'.torus.RootModel 
     {g : P.Equiv P'} {e : H ≅ H'} (he : M.IsPinnedIso M' g e) (L' : M'.PinnedAction a')
     (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut)) (x : LGroup L'.coordinate K) :
     pinnedHom K he.isPinnedHom L L' (fun γ ↦ by
-        rw [ha, RootPairing.Equiv.autCongr_apply]; ext <;> simp) x =
+        rw [ha, RootPairing.Equiv.autCongr_toHom_comp]) x =
       (changeOfPinning K he L L' ha).symm x := by
   rw [changeOfPinning_symm]
   exact SemidirectProduct.ext (by rw [pinnedHom_left, changeOfPinning_left, Iso.symm_inv])
@@ -174,7 +175,7 @@ isogenies over a field the hypothesis holds by
 `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.definingIdeal_le_kernelHopfIdeal`. -/
 def pinnedHomKerEquiv :
     (Multiplicative (X' ⧸ f.weightMap.range) →* Kˣ) ≃* (pinnedHom K h L L' ha).ker :=
-  (kernelPointsMulEquiv h.comp_coordinateMap hker K).trans <|
+  (kernelPointsMulEquiv h.coordinateMap_comp_hom hker K).trans <|
     (kerMapEquiv _ _ Function.injective_id).trans <|
       MulEquiv.subgroupCongr (by rw [pinnedHom_def, map_def])
 
@@ -184,7 +185,7 @@ on the classes of weights. -/
 theorem coe_pinnedHomKerEquiv_apply (χ : Multiplicative (X' ⧸ f.weightMap.range) →* Kˣ) :
     (pinnedHomKerEquiv K h L L' ha hker χ : LGroup L'.coordinate K) =
       inl (M'.torusPoints (χ.comp f.weightMap.range.mkQ.toAddMonoidHom.toMultiplicative)) := by
-  rw [← coe_kernelPointsMulEquiv_apply h.comp_coordinateMap hker, pinnedHomKerEquiv,
+  rw [← coe_kernelPointsMulEquiv_apply h.coordinateMap_comp_hom hker, pinnedHomKerEquiv,
     MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     coe_kerMapEquiv_apply]
 
@@ -206,9 +207,9 @@ theorem mapValue_pinnedHomKerEquiv {K' : Type*} [CommRing K'] [Algebra R K'] (q 
 
 end Domain
 
-/-- **Surjectivity on L-groups.** A pinned homomorphism over a morphism of root data that is
-injective on weights is surjective on L-groups with coefficients in an algebraically closed
-field. -/
+/-- **Surjectivity on L-groups.** Over a base field of characteristic zero, a pinned homomorphism
+over a morphism of root data that is injective on weights is surjective on L-groups with
+coefficients in an algebraically closed field. -/
 theorem pinnedHom_surjective {k : Type u} [Field k] [CharZero k]
     {H H' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.FiniteType k H']
     [Algebra.Smooth k H] [Algebra.Smooth k H'] {p : Pinning k H r} {p' : Pinning k H' r'}

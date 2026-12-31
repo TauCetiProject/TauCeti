@@ -82,7 +82,7 @@ structure IsPinnedHom (f : P.Hom P') (φ : H ⟶ H') : Prop where
   /-- The morphism of root data matches the bases. -/
   indexEquiv_mem_support_iff : ∀ i, f.indexEquiv i ∈ b'.support ↔ i ∈ b.support
   /-- The homomorphism restricts to the homomorphism of tori given by `f`. -/
-  comp_coordinateMap : p'.torus.coordinateMap.hom.comp φ.hom =
+  coordinateMap_comp_hom : p'.torus.coordinateMap.hom.comp φ.hom =
     (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' f).toMultiplicative).comp
       p.torus.coordinateMap.hom
   /-- The homomorphism maps the Borel subgroup into the Borel subgroup. -/
@@ -99,7 +99,7 @@ theorem IsPinnedHom.mapDomain_torusPoints (h : M.IsPinnedHom M' f φ) {R : Type*
     [Algebra k R] (t : Multiplicative X' →* Rˣ) :
     BialgHom.mapDomain φ.hom (M'.torusPoints t) =
       M.torusPoints (t.comp f.weightMap.toAddMonoidHom.toMultiplicative) :=
-  M.mapDomain_torusPoints M' h.comp_coordinateMap t
+  M.mapDomain_torusPoints M' h.coordinateMap_comp_hom t
 
 /-- Pinned isomorphisms are pinned homomorphisms. -/
 theorem IsPinnedIso.isPinnedHom {p' : Pinning k H' r} {M' : p'.torus.RootModel p'.borel b'}
@@ -108,7 +108,7 @@ theorem IsPinnedIso.isPinnedHom {p' : Pinning k H' r} {M' : p'.torus.RootModel p
     classical
     rw [← h.map_base_eq]
     simp
-  comp_coordinateMap := h.coordinateMap_comp_hom
+  coordinateMap_comp_hom := h.coordinateMap_comp_hom
   hom_mem_borel x := (h.hom_mem_borel_iff x).mpr
   dualCotangentMap_simpleRootVector := h.dualCotangentMap_simpleRootVector
 
@@ -124,9 +124,9 @@ theorem IsPinnedHom.comp (h' : M'.IsPinnedHom M'' f' φ') (h : M.IsPinnedHom M' 
     M.IsPinnedHom M'' (f'.comp f) (φ ≫ φ') where
   indexEquiv_mem_support_iff i :=
     (h'.indexEquiv_mem_support_iff _).trans (h.indexEquiv_mem_support_iff i)
-  comp_coordinateMap := by
-    rw [_root_.CommHopfAlgCat.hom_comp, ← BialgHom.comp_assoc, h'.comp_coordinateMap,
-      BialgHom.comp_assoc, h.comp_coordinateMap, ← BialgHom.comp_assoc,
+  coordinateMap_comp_hom := by
+    rw [_root_.CommHopfAlgCat.hom_comp, ← BialgHom.comp_assoc, h'.coordinateMap_comp_hom,
+      BialgHom.comp_assoc, h.coordinateMap_comp_hom, ← BialgHom.comp_assoc,
       ← MonoidAlgebra.mapDomainBialgHom_comp, M.characterMap_comp M' M'']
     refine congrArg (fun q ↦ (MonoidAlgebra.mapDomainBialgHom k q).comp _) ?_
     ext
@@ -147,7 +147,7 @@ one pinned homomorphism over each morphism of root data. -/
 theorem IsPinnedHom.eq {ψ : H ⟶ H'} (hφ : M.IsPinnedHom M' f φ) (hψ : M.IsPinnedHom M' f ψ) :
     φ = ψ := by
   refine p'.hom_ext (_root_.CommHopfAlgCat.hom_ext
-    (hφ.comp_coordinateMap.trans hψ.comp_coordinateMap.symm)) fun ⟨α, hα⟩ ↦ ?_
+    (hφ.coordinateMap_comp_hom.trans hψ.coordinateMap_comp_hom.symm)) fun ⟨α, hα⟩ ↦ ?_
   obtain ⟨j, hj, rfl⟩ := (M'.isSimpleRoot_iff α).mp hα
   obtain ⟨i, rfl⟩ := f.indexEquiv.surjective j
   have hi := (hφ.indexEquiv_mem_support_iff i).mp hj
@@ -155,9 +155,10 @@ theorem IsPinnedHom.eq {ψ : H ⟶ H'} (hφ : M.IsPinnedHom M' f φ) (hψ : M.Is
     hφ.dualCotangentMap_simpleRootVector ⟨i, hi⟩ _ rfl,
     hψ.dualCotangentMap_simpleRootVector ⟨i, hi⟩ _ rfl]
 
-/-- **Pinned homomorphisms are equivariant.** Let `φ` be pinned over a morphism `f` of root data
-that intertwines the actions of `q` on the two based root data. Then `φ` intertwines the
-automorphisms of `q` in lifts of these actions to the pinned groups. -/
+/-- **Pinned homomorphisms are equivariant.** Over a domain of characteristic zero, let `φ` be
+pinned over a morphism `f` of root data that intertwines the actions of `q` on the two based root
+data. Then `φ` intertwines the automorphisms of `q` in lifts of these actions to the pinned
+groups. -/
 @[reassoc]
 theorem IsPinnedHom.coordinate_hom_comp (h : M.IsPinnedHom M' f φ) {Q : Type*} [Monoid Q]
     {a : Q →* b.basedAut} {a' : Q →* b'.basedAut} (L : M.PinnedAction a) (L' : M'.PinnedAction a')

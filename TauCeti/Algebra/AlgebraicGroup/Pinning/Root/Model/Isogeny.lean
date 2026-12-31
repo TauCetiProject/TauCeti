@@ -47,11 +47,11 @@ over `f` (`TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`).
 * `TauCeti.SplitMaximalTorus.RootModel.injective_of_weightMap_injective` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.injective`: a morphism of root data that is
   injective on weights gives a dominant homomorphism.
-* `TauCeti.SplitMaximalTorus.RootModel.isCentralIsogeny_of_injective` and
+* `RootModel.isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.isCentralIsogeny`: a morphism of root data that
   is injective on both lattices gives a central isogeny.
-* `TauCeti.SplitMaximalTorus.RootModel.definingIdeal_le_kernelHopfIdeal`: then the torus contains the
-  kernel, as `TauCeti.SplitMaximalTorus.RootModel.kernelHopfIdeal_eq_kerOfSurjective` requires.
+* `TauCeti.SplitMaximalTorus.RootModel.definingIdeal_le_kernelHopfIdeal`: then the torus contains
+  the kernel, as `TauCeti.SplitMaximalTorus.RootModel.kernelHopfIdeal_eq_kerOfSurjective` requires.
 
 ## References
 
@@ -167,8 +167,9 @@ theorem injective_of_weightMap_injective {T : SplitMaximalTorus k H r}
 field of characteristic zero, let `Spec H' → Spec H` be a homomorphism of reductive groups that
 restricts to the homomorphism of split maximal tori given by `f : P → P'`. If `f` is injective on
 weights and on coweights, then the homomorphism is a central isogeny. -/
-theorem isCentralIsogeny_of_injective {T : SplitMaximalTorus k H r} {T' : SplitMaximalTorus k H' r'}
-    {B : HopfIdeal k H} {B' : HopfIdeal k H'} {M : T.RootModel B b} {M' : T'.RootModel B' b'}
+theorem isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective
+    {T : SplitMaximalTorus k H r} {T' : SplitMaximalTorus k H' r'} {B : HopfIdeal k H}
+    {B' : HopfIdeal k H'} {M : T.RootModel B b} {M' : T'.RootModel B' b'}
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
     (hφ : T'.coordinateMap.hom.comp φ.hom =
@@ -192,8 +193,9 @@ theorem isCentralIsogeny_of_injective {T : SplitMaximalTorus k H r} {T' : SplitM
       M.characterMap_mem_nontrivialAdjointWeights M' f).isCentralIsogeny_of_charZero
         hH'.geometricallyConnected
 
-/-- **The torus contains the kernel.** Under the hypotheses of `isCentralIsogeny_of_injective`, the
-split maximal torus of `Spec H'` contains the kernel of `Spec H' → Spec H`. -/
+/-- **The torus contains the kernel.** Under the hypotheses of
+`isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective`, the split maximal torus of
+`Spec H'` contains the kernel of `Spec H' → Spec H`. -/
 theorem definingIdeal_le_kernelHopfIdeal {T : SplitMaximalTorus k H r}
     {T' : SplitMaximalTorus k H' r'} {B : HopfIdeal k H} {B' : HopfIdeal k H'}
     {M : T.RootModel B b} {M' : T'.RootModel B' b'}
@@ -205,7 +207,8 @@ theorem definingIdeal_le_kernelHopfIdeal {T : SplitMaximalTorus k H r}
     (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap) :
     T'.definingIdeal ≤ CommHopfAlgCat.kernelHopfIdeal φ :=
   T'.definingIdeal_le_of_isCentral hH'
-    (isCentralIsogeny_of_injective hH hH' hφ hf hf').isCentral_kernelHopfIdeal
+    (isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective hH hH' hφ hf
+      hf').isCentral_kernelHopfIdeal
 
 variable [Algebra.Smooth k H] [Algebra.Smooth k H'] {p : Pinning k H r} {p' : Pinning k H' r'}
   {M : p.torus.RootModel p.borel b} {M' : p'.torus.RootModel p'.borel b'}
@@ -219,7 +222,7 @@ theorem IsPinnedHom.injective : Function.Injective φ.hom :=
   injective_of_weightMap_injective
     (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p.reductive)
     (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive)
-    h.comp_coordinateMap hf
+    h.coordinateMap_comp_hom hf
 
 variable (hf' : Function.Injective f.coweightMap)
 include hf'
@@ -227,18 +230,20 @@ include hf'
 /-- **Pinned isogenies.** Over a field of characteristic zero, a pinned homomorphism over a morphism
 of root data that is injective on weights and on coweights is a central isogeny. -/
 theorem IsPinnedHom.isCentralIsogeny : CommHopfAlgCat.IsCentralIsogeny φ :=
-  isCentralIsogeny_of_injective
+  isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective
     (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p.reductive)
     (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive)
-    h.comp_coordinateMap hf hf'
+    h.coordinateMap_comp_hom hf hf'
 
-/-- The torus of the pinning contains the kernel of a pinned isogeny. -/
+/-- Over a field of characteristic zero, the torus of the pinning of `Spec H'` contains the kernel
+of a pinned homomorphism over a morphism of root data that is injective on weights and on
+coweights. -/
 theorem IsPinnedHom.definingIdeal_le_kernelHopfIdeal :
     p'.torus.definingIdeal ≤ CommHopfAlgCat.kernelHopfIdeal φ :=
   RootModel.definingIdeal_le_kernelHopfIdeal
     (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p.reductive)
     (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive)
-    h.comp_coordinateMap hf hf'
+    h.coordinateMap_comp_hom hf hf'
 
 end Field
 

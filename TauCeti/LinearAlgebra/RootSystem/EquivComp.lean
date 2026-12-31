@@ -39,6 +39,8 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
+* `RootPairing.Equiv.weightEquiv_toLinearMap`: the weight-space equivalence, as a linear map, is the
+  weight map of the underlying morphism.
 * `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
@@ -55,6 +57,8 @@ permutations of products and powers of automorphisms is recorded.
   the index permutation of a conjugated automorphism are the conjugates of the originals.
 * `RootPairing.Equiv.smul_index_eq_indexEquiv`: an automorphism acts on root indices through its
   index permutation.
+* `RootPairing.Equiv.autCongr_toHom_comp`: an equivalence intertwines an automorphism with its
+  conjugate.
 * `RootPairing.Equiv.autCongr_smul` and `RootPairing.Equiv.autCongr_smul_index`: conjugation
   transports the actions on weight vectors and on root indices.
 * `RootPairing.Equiv.autCongr_eq_mul_mul_inv`: conjugation by an automorphism, as an equivalence, is
@@ -90,6 +94,11 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
+
+/-- As a linear map, the weight-space equivalence is the weight map of the underlying morphism. -/
+theorem weightEquiv_toLinearMap (e : P.Equiv Q) :
+    e.weightEquiv.toLinearMap = e.toHom.weightMap :=
+  LinearMap.ext e.weightEquiv_apply
 
 /-- The inverse of the weight-space equivalence sends the root with the image index to the original
 root. -/
@@ -185,6 +194,11 @@ theorem one_eq_id : (1 : Aut P) = RootPairing.Equiv.id P :=
 /-- The inverse in the automorphism group is the inverse equivalence. -/
 theorem inv_eq_symm (g : Aut P) : g⁻¹ = RootPairing.Equiv.symm P P g :=
   (rfl)
+
+/-- An equivalence intertwines an automorphism with its conjugate. -/
+theorem autCongr_toHom_comp (e : P.Equiv Q) (g : Aut P) :
+    (e.autCongr g).toHom.comp e.toHom = e.toHom.comp g.toHom := by
+  rw [autCongr_apply, ← toHom_comp, ← toHom_comp, comp_assoc, comp_assoc, symm_comp_self, id_comp]
 
 /-- For an automorphism `f` of `Q`, conjugation by `f` as an equivalence is conjugation in the
 automorphism group. -/
@@ -290,7 +304,7 @@ theorem weightEquiv_comp_weightMap_of_indexEquiv [P.IsRootSystem] (e : P.Equiv Q
     {σ : Aut P} {τ : Aut Q}
     (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j)) :
     e.weightEquiv.toLinearMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ e.weightEquiv.toLinearMap :=
-  (LinearMap.ext e.weightEquiv_apply : e.weightEquiv.toLinearMap = e.toHom.weightMap) ▸
+  e.weightEquiv_toLinearMap ▸
     e.toHom.weightMap_comp_of_indexEquiv h
 
 /-- An equivalence intertwining the weight-space endomorphisms of `σ` and `τ` along `e.weightEquiv`
@@ -299,7 +313,7 @@ theorem indexEquiv_apply_of_weightEquiv_comp_weightMap (e : P.Equiv Q) {σ : Aut
     (hw : e.weightEquiv.toLinearMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ e.weightEquiv.toLinearMap)
     (j : ι) : e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j) :=
   e.toHom.indexEquiv_apply_of_weightMap_comp
-    ((LinearMap.ext e.weightEquiv_apply : e.weightEquiv.toLinearMap = e.toHom.weightMap) ▸ hw) j
+    (e.weightEquiv_toLinearMap ▸ hw) j
 
 /-- An automorphism commuting with `σ` commutes with it on root indices. -/
 theorem indexEquiv_comm_of_commute {g σ : Aut P} (h : Commute g σ) (j : ι) :
