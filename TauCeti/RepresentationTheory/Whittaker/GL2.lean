@@ -96,7 +96,7 @@ theorem exists_isWhittakerGeneric_of_mem_elementarySubgroup_of_apply_ne_one {R k
     ((continuous_transvectionUnit zero_ne_one).comp continuous_toAdd).congr fun x ↦
       (upperRightHom_eq_transvectionUnit x.toAdd).symm
   have hN : IsTrivial (ρ.comp u) := by
-    refine isTrivial_of_forall_subsingleton_coinvariants _ hR hk hμ fun χ hχ h1 ↦ ?_
+    refine isTrivial_of_forall_subsingleton_coinvariants_charTwist_inv _ hR hk hμ fun χ hχ h1 ↦ ?_
     obtain ⟨ψ, rfl⟩ : ∃ ψ : AddChar R kˣ, ψ.toMonoidHom = χ :=
       ⟨AddChar.toMonoidHomEquiv.symm χ, by ext; simp⟩
     have := h ψ hχ fun h ↦ h1 (by ext x; simp [h])

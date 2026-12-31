@@ -26,9 +26,9 @@ representations.
 
 ## Main definitions
 
-* `Representation.WhittakerCoinvariants.dualEquivCoind`: for a smooth representation of `G` and a
-  character `ψ` of a group `H` mapping to `G`, the linear forms on `V_{H,ψ}` are the intertwining
-  maps from `V` to the smooth induction of `ψ`.
+* `Representation.WhittakerCoinvariants.dualEquivSmoothVectorsCoind`: for a smooth
+  representation of `G` and a character `ψ` of a group `H` mapping to `G`, the linear forms on
+  `V_{H,ψ}` are the intertwining maps from `V` to the smooth induction of `ψ`.
 
 ## Main results
 
@@ -78,7 +78,7 @@ theorem WhittakerCoinvariants.map_injective_of_isSmooth [IsSmooth σ] {ψ : G �
 `H`. The linear forms on the Whittaker coinvariants `V_{H,ψ}` are the intertwining maps from `ρ` to
 the smooth induction of `ψ` along `φ`, the space of smooth functions `f` on `G` with
 `f (φ h * g) = ψ h * f g`. The form `ℓ` corresponds to `v ↦ (g ↦ ℓ [ρ g v])`. -/
-def WhittakerCoinvariants.dualEquivCoind (ρ : Representation k G V) [IsSmooth ρ]
+def WhittakerCoinvariants.dualEquivSmoothVectorsCoind (ρ : Representation k G V) [IsSmooth ρ]
     {H : Type*} [Monoid H] (φ : H →* G) (ψ : H →* kˣ) :
     Dual k (WhittakerCoinvariants (ρ.comp φ) ψ) ≃ₗ[k]
       IntertwiningMap ρ ((ofLinearCharacter ψ).coind φ).smoothVectors.toRepresentation :=
@@ -88,20 +88,20 @@ def WhittakerCoinvariants.dualEquivCoind (ρ : Representation k G V) [IsSmooth �
 /-- The function on `G` attached to a linear form `ℓ` on `V_{H,ψ}` and a vector `v` is
 `g ↦ ℓ [ρ g v]`. -/
 @[simp]
-theorem WhittakerCoinvariants.dualEquivCoind_apply_apply_val_val (ρ : Representation k G V)
-    [IsSmooth ρ] {H : Type*} [Monoid H] (φ : H →* G) (ψ : H →* kˣ)
+theorem WhittakerCoinvariants.dualEquivSmoothVectorsCoind_apply_apply_val_val
+    (ρ : Representation k G V) [IsSmooth ρ] {H : Type*} [Monoid H] (φ : H →* G) (ψ : H →* kˣ)
     (ℓ : Dual k (WhittakerCoinvariants (ρ.comp φ) ψ)) (v : V) (g : G) :
-    (dualEquivCoind ρ φ ψ ℓ v).val.val g = ℓ (mk _ ψ (ρ g v)) := by
-  simp [dualEquivCoind]
+    (dualEquivSmoothVectorsCoind ρ φ ψ ℓ v).val.val g = ℓ (mk _ ψ (ρ g v)) := by
+  simp [dualEquivSmoothVectorsCoind]
 
 /-- The linear form on `V_{H,ψ}` attached to an intertwining map `Φ` from `ρ` to the smooth
 induction of `ψ` sends the class of `v` to the value of `Φ v` at `1`. -/
 @[simp]
-theorem WhittakerCoinvariants.dualEquivCoind_symm_apply_mk (ρ : Representation k G V)
+theorem WhittakerCoinvariants.dualEquivSmoothVectorsCoind_symm_apply_mk (ρ : Representation k G V)
     [IsSmooth ρ] {H : Type*} [Monoid H] (φ : H →* G) (ψ : H →* kˣ)
     (Φ : IntertwiningMap ρ ((ofLinearCharacter ψ).coind φ).smoothVectors.toRepresentation) (v : V) :
-    (dualEquivCoind ρ φ ψ).symm Φ (mk _ ψ v) = (Φ v).val.val 1 := by
-  obtain ⟨ℓ, rfl⟩ := (dualEquivCoind ρ φ ψ).surjective Φ
+    (dualEquivSmoothVectorsCoind ρ φ ψ).symm Φ (mk _ ψ v) = (Φ v).val.val 1 := by
+  obtain ⟨ℓ, rfl⟩ := (dualEquivSmoothVectorsCoind ρ φ ψ).surjective Φ
   simp
 
 end Representation
