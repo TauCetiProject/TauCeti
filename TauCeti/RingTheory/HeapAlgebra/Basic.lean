@@ -36,7 +36,7 @@ points of a bialgebra and in the convolution group of the points of a Hopf algeb
 * `TauCeti.HeapAlgebra.hopfCoheap`: the ternary co-operation of a commutative Hopf algebra.
 * `TauCeti.HeapAlgebra.ofHopfAlgebra`: the heap algebra of a commutative Hopf algebra.
 * `TauCeti.HeapAlgHom`: algebra maps that respect the co-operations.
-* `TauCeti.HeapAlgHom.ofPoints`: recognize such maps by their action on points.
+* `AlgHom.toHeapAlgHomOfPoints`: recognize such maps by their action on points.
 
 ## Main results
 
@@ -201,7 +201,7 @@ theorem compHeapHom_apply (f : B →ₐ[R] B') (x : WithConv (A →ₐ[R] B)) :
 
 /-- Postcomposition distributes over the heap law on the underlying algebra maps. -/
 @[simp]
-theorem comp_heap_ofConv (f : B →ₐ[R] B') (x y z : WithConv (A →ₐ[R] B)) :
+theorem _root_.AlgHom.comp_heap_ofConv (f : B →ₐ[R] B') (x y z : WithConv (A →ₐ[R] B)) :
     f.comp (Heap.heap x y z).ofConv =
       (Heap.heap (toConv (f.comp x.ofConv)) (toConv (f.comp y.ofConv))
         (toConv (f.comp z.ofConv))).ofConv := by
@@ -446,7 +446,7 @@ theorem compHeapHom_comp_pointsHeapHom {B' : Type*} [CommSemiring B'] [Algebra R
 
 /-- An algebra map is a map of heap algebras if precomposition preserves the heap
 operation on points. It suffices to test value algebras in the universe of the target. -/
-def ofPoints (f : A →ₐ[R] A')
+def _root_.AlgHom.toHeapAlgHomOfPoints (f : A →ₐ[R] A')
     (h : ∀ {C : Type w} [CommSemiring C] [Algebra R C] (x y z : WithConv (A' →ₐ[R] C)),
       (Heap.heap x y z).ofConv.comp f =
         (Heap.heap (toConv (x.ofConv.comp f)) (toConv (y.ofConv.comp f))
@@ -461,11 +461,13 @@ def ofPoints (f : A →ₐ[R] A')
     ext <;> simp
 
 @[simp]
-theorem ofPoints_toAlgHom (f : A →ₐ[R] A') (h) : (ofPoints f h).toAlgHom = f :=
+theorem _root_.AlgHom.toHeapAlgHomOfPoints_toAlgHom (f : A →ₐ[R] A') (h) :
+    (AlgHom.toHeapAlgHomOfPoints f h).toAlgHom = f :=
   (rfl)
 
 @[simp]
-theorem ofPoints_apply (f : A →ₐ[R] A') (h) (a : A) : ofPoints f h a = f a :=
+theorem _root_.AlgHom.toHeapAlgHomOfPoints_apply (f : A →ₐ[R] A') (h) (a : A) :
+    AlgHom.toHeapAlgHomOfPoints f h a = f a :=
   (rfl)
 
 end HeapAlgHom

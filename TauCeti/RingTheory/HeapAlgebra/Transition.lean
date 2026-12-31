@@ -15,12 +15,12 @@ import TauCeti.RingTheory.TensorProduct.LiftEquiv
 An `S`-point `e` of an affine heap with coordinate algebra `A` is an origin after scalar
 extension to `S`. For example take `S = A` and the identity algebra map. The group on the
 extended algebra then has the expected points over every `S`-algebra, by
-`TauCeti.HeapAlgebra.pointedPointsEquiv`.
+`AlgHom.pointedPointsEquiv`.
 
 The change of origin agrees with the pointed heap isomorphism and commutes with
 arbitrary maps of the base algebras. Thus the transition defined by the two inclusions
 into `A ⊗ A` pulls back to the corresponding transition for each pair of inclusions into
-the triple tensor product, where `TauCeti.HeapAlgebra.changeOrigin_trans` applies.
+the triple tensor product, where `AlgHom.changeOrigin_trans` applies.
 
 ## References
 
@@ -30,7 +30,9 @@ the triple tensor product, where `TauCeti.HeapAlgebra.changeOrigin_trans` applie
 
 public section
 
-namespace TauCeti.HeapAlgebra
+namespace AlgHom
+
+open TauCeti TauCeti.HeapAlgebra
 
 open Algebra.TensorProduct WithConv Heap Heap.PointedGroup
 open scoped TensorProduct
@@ -121,4 +123,4 @@ theorem changeOrigin_liftEquiv_rTensor {T : Type*} [CommSemiring T] [Algebra R T
   simp only [← AlgEquiv.toAlgHom_apply, changeOrigin_liftEquiv_toAlgHom]
   simpa [rTensor, ← AlgHom.comp_assoc] using hn
 
-end TauCeti.HeapAlgebra
+end AlgHom

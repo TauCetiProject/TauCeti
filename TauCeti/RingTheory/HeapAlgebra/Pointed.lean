@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.HeapAlgebra.Basic
+import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The group of a pointed affine heap
 
 An origin `e` on an affine heap gives a group with product `[x,e,y]` and inverse `[e,x,e]`.
-On the coordinate algebra we construct `TauCeti.HeapAlgebra.pointedHopfAlgebra` with
+On the coordinate algebra we construct `AlgHom.pointedHopfAlgebra` with
 counit `e`. Its group law recovers the original ternary operation on all points.
 
 When changing the origin from `e` to `f`, the group isomorphism `x ↦ [x,e,f]` acts
@@ -28,7 +29,9 @@ to glue the pointed groups over a cover on which the heap acquires a point.
 
 public section
 
-namespace TauCeti.HeapAlgebra
+namespace AlgHom
+
+open TauCeti TauCeti.HeapAlgebra
 
 open Algebra.TensorProduct WithConv Heap
 open scoped TensorProduct
@@ -56,25 +59,8 @@ private theorem pointedComul_coassoc :
     (Algebra.TensorProduct.assoc R R R A A A).toAlgHom.comp
       ((map (pointedComul e) (.id R A)).comp (pointedComul e)) =
       (map (.id R A) (pointedComul e)).comp (pointedComul e) := by
-  let T := A ⊗[R] (A ⊗[R] A)
-  let x : A →ₐ[R] T := includeLeft
-  let y : A →ₐ[R] T := includeRight.comp includeLeft
-  let z : A →ₐ[R] T := includeRight.comp includeRight
-  have hl : (Algebra.TensorProduct.assoc R R R A A A).toAlgHom.comp
-      (map (pointedComul e) (.id R A)) =
-        productMap ((productMap x y).comp (pointedComul e)) z := by
-    have h : (Algebra.TensorProduct.assoc R R R A A A).toAlgHom =
-        productMap (productMap x y) z := by
-      ext <;> simp [x, y, z, T, one_def, tmul_mul_tmul]
-    rw [h, AlgHom.productMap_comp_map, AlgHom.comp_id]
-  have hr : map (.id R A) (pointedComul e) =
-      productMap x ((productMap y z).comp (pointedComul e)) := by
-    have h : productMap y z = (includeRight : A ⊗[R] A →ₐ[R] T) :=
-      AlgHom.productMap_comp_includeLeft_includeRight _
-    rw [h]
-    ext <;> simp [x, T]
-  rw [← AlgHom.comp_assoc, hl, hr]
-  simp [T]
+  simp [pointedComul_def, ← AlgHom.comp_assoc, assoc_comp_includeLeft_comp_includeLeft,
+    assoc_comp_includeLeft_comp_includeRight, assoc_comp_includeRight]
 
 private theorem pointedComul_counit_left :
     (map e (.id R A)).comp (pointedComul e) = (Algebra.TensorProduct.lid R A).symm.toAlgHom := by
@@ -103,16 +89,11 @@ noncomputable abbrev pointedHopfAlgebra : HopfAlgebra R A :=
     (by exact pointedComul_counit_left e) (by exact pointedComul_counit_right e)
   let e' := toConv ((Algebra.ofId R A).comp e)
   let inv := (heap e' (toConv (.id R A)) e').ofConv
+  have hΔ : Bialgebra.comulAlgHom R A = pointedComul e := rfl
+  have hε : Bialgebra.counitAlgHom R A = e := rfl
   HopfAlgebra.ofAlgHom inv
-    (by
-      -- The convolution uses the tensor lift underlying the commutative product map.
-      suffices (productMap inv (.id R A)).comp (pointedComul e) =
-          (Algebra.ofId R A).comp e from this
-      simp [inv, e'])
-    (by
-      suffices (productMap (.id R A) inv).comp (pointedComul e) =
-          (Algebra.ofId R A).comp e from this
-      simp [inv, e'])
+    (by rw [← productMap_eq_lift, hΔ, hε]; simp [inv, e'])
+    (by rw [← productMap_eq_lift, hΔ, hε]; simp [inv, e'])
 
 /-- The selected point is the counit. -/
 theorem pointedHopfAlgebra_counitAlgHom :
@@ -177,35 +158,33 @@ theorem pointedHopfAlgebra_hopfCoheap :
 
 /-- Pullback of functions by the change of origin `x ↦ [x,e,f]`. -/
 noncomputable def changeOrigin : A ≃ₐ[R] A :=
-  let t (a b : A →ₐ[R] R) := (heap (toConv (.id R A))
-    (toConv ((Algebra.ofId R A).comp a)) (toConv ((Algebra.ofId R A).comp b))).ofConv
-  AlgEquiv.ofAlgHom (t e f) (t f e)
-    (by simp [t, ← AlgHom.comp_assoc]) (by simp [t, ← AlgHom.comp_assoc])
+  letI := pointedHopfAlgebra e
+  TauCeti.HopfAlgebra.rightTranslationAlgAut (toConv f)
+
+/-- Evaluation of the pullback on arbitrary points. -/
+theorem comp_changeOrigin (x : A →ₐ[R] B) :
+    x.comp (changeOrigin e f).toAlgHom = (heap (toConv x)
+      (toConv ((Algebra.ofId R B).comp e)) (toConv ((Algebra.ofId R B).comp f))).ofConv := by
+  let := pointedHopfAlgebra e
+  unfold changeOrigin
+  rw [TauCeti.HopfAlgebra.rightTranslationAlgAut_toAlgHom]
+  simpa only [pointedHopfAlgebra_mul e, AlgHom.mapValue_apply, ofConv_toConv] using
+    congrArg ofConv (TauCeti.HopfAlgebra.comp_rightTranslationAlgHom (toConv x) (toConv f))
 
 theorem changeOrigin_toAlgHom :
     (changeOrigin e f).toAlgHom = (heap (toConv (.id R A))
-      (toConv ((Algebra.ofId R A).comp e)) (toConv ((Algebra.ofId R A).comp f))).ofConv :=
-  (rfl)
+      (toConv ((Algebra.ofId R A).comp e)) (toConv ((Algebra.ofId R A).comp f))).ofConv := by
+  simpa using comp_changeOrigin e f (.id R A)
 
 theorem changeOrigin_apply (a : A) :
     changeOrigin e f a = heap (toConv (.id R A)) (toConv ((Algebra.ofId R A).comp e))
       (toConv ((Algebra.ofId R A).comp f)) a :=
   DFunLike.congr_fun (changeOrigin_toAlgHom e f) a
 
-/-- Evaluation of the pullback on arbitrary points. -/
-theorem comp_changeOrigin (x : A →ₐ[R] B) :
-    x.comp (changeOrigin e f).toAlgHom = (heap (toConv x)
-      (toConv ((Algebra.ofId R B).comp e)) (toConv ((Algebra.ofId R B).comp f))).ofConv := by
-  simp [changeOrigin_toAlgHom, ← AlgHom.comp_assoc]
-
 @[simp]
 theorem changeOrigin_self : changeOrigin e e = AlgEquiv.refl := by
   apply AlgEquiv.coe_toAlgHom_injective
   simp [changeOrigin_toAlgHom]
-
-@[simp]
-theorem changeOrigin_symm : (changeOrigin e f).symm = changeOrigin f e :=
-  (rfl)
 
 /-- Successive pullbacks on a function compose in the reverse order of the origins. -/
 @[simp]
@@ -215,6 +194,12 @@ theorem changeOrigin_changeOrigin (a : A) :
       (changeOrigin e g).toAlgHom := by
     simp [changeOrigin_toAlgHom, ← AlgHom.comp_assoc]
   simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] using DFunLike.congr_fun h a
+
+@[simp]
+theorem changeOrigin_symm : (changeOrigin e f).symm = changeOrigin f e := by
+  ext a
+  apply (changeOrigin e f).injective
+  simp
 
 /-- The cocycle law for the transition maps, in the pullback direction. -/
 @[simp]
@@ -229,6 +214,7 @@ theorem counit_comp_changeOrigin : e.comp (changeOrigin e f).toAlgHom = f := by
   simp [comp_changeOrigin]
 
 /-- The transition intertwines the group laws for the two origins. -/
+@[simp]
 theorem map_comp_pointedComul_changeOrigin :
     (map (changeOrigin e f).toAlgHom (changeOrigin e f).toAlgHom).comp (pointedComul f) =
       (pointedComul e).comp (changeOrigin e f).toAlgHom := by
@@ -236,8 +222,9 @@ theorem map_comp_pointedComul_changeOrigin :
 
 /-- The action `(x,y) ↦ [x,e,y]` is unchanged if the group element is transported
 to the new origin while the heap point is kept fixed. -/
+@[simp]
 theorem map_changeOrigin_id_comp_pointedComul :
     (map (changeOrigin e f).toAlgHom (.id R A)).comp (pointedComul f) = pointedComul e := by
   simp [pointedComul_def, changeOrigin_toAlgHom, ← AlgHom.comp_assoc]
 
-end TauCeti.HeapAlgebra
+end AlgHom

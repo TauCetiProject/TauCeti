@@ -109,7 +109,7 @@ theorem coheap_baseChange_tmul (s : S) (a : A) :
 
 /-- Restricting points along `a ↦ 1 ⊗ a` preserves the ternary operation. -/
 @[simp]
-theorem liftEquiv_symm_heap (x y z : WithConv (S ⊗[R] A →ₐ[S] B)) :
+theorem _root_.WithConv.liftEquiv_symm_heap (x y z : WithConv (S ⊗[R] A →ₐ[S] B)) :
     (AlgHom.liftEquiv R S A B).symm (heap x y z).ofConv =
       (heap (toConv ((AlgHom.liftEquiv R S A B).symm x.ofConv))
         (toConv ((AlgHom.liftEquiv R S A B).symm y.ofConv))
@@ -129,7 +129,7 @@ theorem liftEquiv_heap (x y z : WithConv (A →ₐ[R] B)) :
   simp
 
 /-- Extension of heap points is natural in the value algebra. -/
-theorem compHeapHom_liftEquiv (f : B →ₐ[S] C) (x : WithConv (A →ₐ[R] B)) :
+theorem _root_.AlgHom.compHeapHom_liftEquiv (f : B →ₐ[S] C) (x : WithConv (A →ₐ[R] B)) :
     compHeapHom (S ⊗[R] A) f (toConv (AlgHom.liftEquiv R S A B x.ofConv)) =
       toConv (AlgHom.liftEquiv R S A C (compHeapHom A (f.restrictScalars R) x).ofConv) := by
   ext a
@@ -150,7 +150,7 @@ variable {R : Type*} (S : Type*) {A A' A'' : Type*} [CommSemiring R] [CommSemiri
 /-- Extension of a map of heap algebras by the identity on the new scalars. -/
 noncomputable def baseChange (f : HeapAlgHom R A A') :
     HeapAlgHom S (S ⊗[R] A) (S ⊗[R] A') :=
-  ofPoints (map (.id S S) f.toAlgHom) fun {B} _ _ x y z ↦ by
+  AlgHom.toHeapAlgHomOfPoints (map (.id S S) f.toAlgHom) fun {B} _ _ x y z ↦ by
     let := ((algebraMap S B).comp (algebraMap R S)).toAlgebra
     let : IsScalarTower R S B := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
     have hr (g : S ⊗[R] A' →ₐ[S] B) :
@@ -167,7 +167,7 @@ noncomputable def baseChange (f : HeapAlgHom R A A') :
 @[simp]
 theorem baseChange_toAlgHom (f : HeapAlgHom R A A') :
     (f.baseChange S).toAlgHom = map (.id S S) f.toAlgHom :=
-  ofPoints_toAlgHom _ _
+  AlgHom.toHeapAlgHomOfPoints_toAlgHom _ _
 
 @[simp]
 theorem baseChange_tmul (f : HeapAlgHom R A A') (s : S) (a : A) :
