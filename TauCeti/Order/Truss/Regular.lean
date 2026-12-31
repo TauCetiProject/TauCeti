@@ -252,10 +252,10 @@ private lemma exists_sing_regRel (hg : t.IsRegFun s g) {a : T} (ha : a ∈ t.sin
 
 variable [Nonempty T]
 
-/-- For `S` finite and nonempty and `T` nonempty, every regular function occurs: if
-`g : reg S → reg T` is monotone for the frame orders and sends regular endpoints of `S` to the
-endpoints of `T` on the same side, then the relation `regRel` determined by `g` is a bordism from
-`T` to `S`. -/
+/-- For `S` finite and nonempty and `T` nonempty, the relation `regRel` determined by `g` is a
+bordism from `T` to `S` whenever `g : reg S → reg T` is monotone for the frame orders and sends
+regular endpoints of `S` to the endpoints of `T` on the same side. That the regular function of
+this bordism is `g` is `regFun_isBordism`. -/
 theorem isBordism (hg : t.IsRegFun s g) : t.IsBordism s (t.regRel s g) where
   nonempty := by
     rcases isEmpty_or_nonempty s.reg with h | ⟨⟨c⟩⟩
