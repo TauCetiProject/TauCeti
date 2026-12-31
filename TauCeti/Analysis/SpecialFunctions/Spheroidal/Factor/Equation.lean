@@ -18,6 +18,26 @@ For the factor equation of DLMF §30.2 after removing the endpoint weight, initi
 point determine a holomorphic solution on a connected open set, even at the singular points
 `±1`. The equation propagates from any point of a preconnected set of analyticity. On open
 convex sets, solutions extend across ordinary boundary points.
+
+At the singular points `±1` the value alone determines an analytic solution, because a solution
+analytic at `1` is `g(1)` times the solution `TauCeti.factorRegular` normalized at `1`. Hence a
+solution analytic on a preconnected set containing `1` (or `-1`) that vanishes there vanishes
+identically, and two solutions regular at `1` are proportional.
+
+## Main results
+
+* `IsOpen.eqOn_of_spheroidal_factor_equation`: two holomorphic solutions on a connected open set
+  with the same initial data at a point agree.
+* `AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_one_eq_zero`,
+  `AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_neg_one_eq_zero`: a solution
+  analytic on a preconnected set containing `1` (resp. `-1`) and vanishing there is zero.
+* `AnalyticOnNhd.exists_eqOn_const_mul_of_spheroidal_factor_equation`: of two solutions analytic
+  on a preconnected set containing `1`, the second is a multiple of the first unless the first
+  vanishes identically.
+* `AnalyticOnNhd.spheroidal_factor_equation_of_eventually`: the equation propagates from a point
+  through a preconnected set of analyticity.
+* `DifferentiableOn.exists_analyticAt_of_spheroidal_factor_equation`: solutions on an open convex
+  set extend across its ordinary boundary points.
 -/
 
 public section
@@ -84,6 +104,50 @@ theorem _root_.IsOpen.eqOn_of_spheroidal_factor_equation {g₁ g₂ : ℂ → �
     (analyticAt_zerothCoeff (m := m) (lam := lam) (c2 := c2) hn) hg₁ hg₂ ?_ h h'
   filter_upwards [h₁, h₂, eventually_one_sub_sq_ne_zero hn] with z hz₁ hz₂ hz
   rw [monic_factor_equation hz hz₁, monic_factor_equation hz hz₂]
+
+/-! ### Solutions regular at an endpoint -/
+
+/-- **Values at the endpoint `1`.** A solution of the factor equation that is analytic on a
+preconnected set `U` containing `1` and vanishes at `1` vanishes on `U`. -/
+theorem _root_.AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_one_eq_zero
+    {g : ℂ → ℂ} {U : Set ℂ} (hg : AnalyticOnNhd ℂ g U) (hU : IsPreconnected U) (h1 : 1 ∈ U)
+    (hode : ∀ᶠ z in 𝓝[≠] 1, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (hg1 : g 1 = 0) : EqOn g 0 U :=
+  hg.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU h1
+    (((hg 1 h1).eventuallyEq_mul_factorRegular hode).trans (.of_forall fun z ↦ by simp [hg1]))
+
+/-- **Values at the endpoint `-1`.** A solution of the factor equation that is analytic on a
+preconnected set `U` containing `-1` and vanishes at `-1` vanishes on `U`. -/
+theorem _root_.AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_neg_one_eq_zero
+    {g : ℂ → ℂ} {U : Set ℂ} (hg : AnalyticOnNhd ℂ g U) (hU : IsPreconnected U) (h1 : -1 ∈ U)
+    (hode : ∀ᶠ z in 𝓝[≠] (-1), (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (hg1 : g (-1) = 0) : EqOn g 0 U :=
+  hg.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU h1
+    (((hg _ h1).eventuallyEq_mul_factorRegular_neg hode).trans (.of_forall fun z ↦ by simp [hg1]))
+
+/-- **The solutions regular at `1` form a line.** If `g₁` and `g₂` are analytic on a preconnected
+set `U` containing `1`, solve the factor equation near `1`, and `g₁` does not vanish identically
+on `U`, then `g₂` is a constant multiple of `g₁` on `U`. -/
+theorem _root_.AnalyticOnNhd.exists_eqOn_const_mul_of_spheroidal_factor_equation
+    {g₁ g₂ : ℂ → ℂ} {U : Set ℂ} (hg₁ : AnalyticOnNhd ℂ g₁ U) (hg₂ : AnalyticOnNhd ℂ g₂ U)
+    (hU : IsPreconnected U) (h1 : 1 ∈ U)
+    (hode₁ : ∀ᶠ z in 𝓝[≠] 1, (1 - z ^ 2) * deriv (deriv g₁) z - 2 * (m + 1) * z * deriv g₁ z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g₁ z = 0)
+    (hode₂ : ∀ᶠ z in 𝓝[≠] 1, (1 - z ^ 2) * deriv (deriv g₂) z - 2 * (m + 1) * z * deriv g₂ z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g₂ z = 0)
+    (hne : ∃ z ∈ U, g₁ z ≠ 0) : ∃ a, EqOn g₂ (fun z ↦ a * g₁ z) U := by
+  have h0 : g₁ 1 ≠ 0 := by
+    obtain ⟨z, hz, hgz⟩ := hne
+    exact fun h ↦ hgz
+      (hg₁.eqOn_zero_of_spheroidal_factor_equation_of_apply_one_eq_zero hU h1 hode₁ h hz)
+  refine ⟨g₂ 1 / g₁ 1,
+    hg₂.eqOn_of_preconnected_of_eventuallyEq (analyticOnNhd_const.mul hg₁) hU h1 ?_⟩
+  filter_upwards [(hg₁ 1 h1).eventuallyEq_mul_factorRegular hode₁,
+    (hg₂ 1 h1).eventuallyEq_mul_factorRegular hode₂] with z hz₁ hz₂
+  rw [hz₂, hz₁]
+  field_simp
+
+/-! ### Propagation and continuation -/
 
 /-- A function analytic on a preconnected set containing `z₀` that solves the factor equation
 near `z₀` solves it throughout the set. -/
