@@ -149,20 +149,13 @@ theorem weierstrassFactor_one_left_mul_neg (z : ℂ) :
     weierstrassFactor 1 z * weierstrassFactor 1 (-z) = 1 - z ^ 2 := by
   simpa using weierstrassFactor_mul_weierstrassFactor_neg 1 z
 
-/-- Pairing opposite purely imaginary roots `±ρ` in the genus-one Weierstrass product cancels the
-exponential factors and yields `(1 + z ^ 2 / (Im ρ) ^ 2) ^ d`. -/
-theorem weierstrassFactor_one_left_inv_mul_pow_mul_neg_inv_mul_pow {ρ : ℂ} (hre : ρ.re = 0)
-    (d : ℕ) (z : ℂ) :
+/-- Pairing opposite roots `±ρ` in the genus-one Weierstrass product cancels the exponential
+factors and yields `(1 - z ^ 2 / ρ ^ 2) ^ d`. For `ρ = 0` both sides are `1`, by total division. -/
+theorem weierstrassFactor_one_left_inv_mul_pow_mul_neg_inv_mul_pow (ρ : ℂ) (d : ℕ) (z : ℂ) :
     weierstrassFactor 1 (ρ⁻¹ * z) ^ d * weierstrassFactor 1 ((-ρ)⁻¹ * z) ^ d =
-      (1 + z ^ 2 / (ρ.im : ℂ) ^ 2) ^ d := by
-  have hneg : (-ρ)⁻¹ * z = -(ρ⁻¹ * z) := by rw [inv_neg, neg_mul]
-  have hρ_sq : ρ ^ 2 = -(ρ.im : ℂ) ^ 2 := by
-    have hρ : ρ = (ρ.im : ℂ) * I := by simpa [hre] using (re_add_im ρ).symm
-    conv_lhs => rw [hρ]
-    rw [mul_pow, I_sq, mul_neg_one]
-  rw [hneg, ← mul_pow, weierstrassFactor_one_left_mul_neg]
-  congr 1
-  rw [mul_pow, inv_pow, ← div_eq_inv_mul, hρ_sq, div_neg, sub_neg_eq_add]
+      (1 - z ^ 2 / ρ ^ 2) ^ d := by
+  rw [inv_neg, neg_mul, ← mul_pow, weierstrassFactor_one_left_mul_neg, mul_pow, inv_pow,
+    ← div_eq_inv_mul]
 
 /-- With total division `z / 0 = 0`, `weierstrassFactor p (z / a)` vanishes if and only if `a ≠ 0`
 and `a = z`. -/
