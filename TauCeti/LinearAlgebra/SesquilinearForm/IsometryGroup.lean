@@ -568,8 +568,9 @@ theorem exists_normOneSubgroupToIsometryGroup_eq_of_finrank_eq_one {R M N : Type
   · -- Over the zero ring `M` is zero, so the isometry group is trivial.
     have : Subsingleton M := Module.subsingleton R M
     exact ⟨1, Subtype.ext <| LinearEquiv.ext fun _ ↦ Subsingleton.elim _ _⟩
-  obtain ⟨a, ha, -⟩ := existsUnique_eq_smul_id_of_finrank_eq_one hM (g : M ≃ₗ[R] M).toLinearMap
-  have hg (w : M) : (g : M ≃ₗ[R] M) w = a • w := by simpa using LinearMap.congr_fun ha w
+  obtain ⟨u, hu⟩ := LinearEquiv.exists_eq_smulOfUnit_of_finrank_eq_one hM (g : M ≃ₗ[R] M)
+  set a : R := (u : R)
+  have hg (w : M) : (g : M ≃ₗ[R] M) w = a • w := by rw [hu]; rfl
   obtain ⟨e⟩ := Module.nonempty_linearEquiv_of_finrank_eq_one hM
   have he (w : M) : e.symm w • e 1 = w := by
     rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
@@ -582,8 +583,7 @@ theorem exists_normOneSubgroupToIsometryGroup_eq_of_finrank_eq_one {R M N : Type
         smul_zero]
     rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.map_eq_zero_iff] at h0
     exact sub_eq_zero.1 h0
-  exact ⟨⟨⟨a, σ a, by rw [mul_comm, hnorm], hnorm⟩, TauCeti.mem_normOneSubgroup.2 hnorm⟩,
-    Subtype.ext <| LinearEquiv.ext fun w ↦ by rw [coe_normOneSubgroupToIsometryGroup_apply, hg]⟩
+  exact ⟨⟨u, TauCeti.mem_normOneSubgroup.2 hnorm⟩, Subtype.ext hu.symm⟩
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
 

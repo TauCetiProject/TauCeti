@@ -239,21 +239,26 @@ theorem unop_antiInvolution_mul (g g' : H.form.isometryGroup) :
     (c.antiInvolution (g * g')).unop = (c.antiInvolution g').unop * (c.antiInvolution g).unop := by
   rw [map_mul, MulOpposite.unop_mul]
 
+/-- **Conjugating a scalar isometry inverts it.** For a unit `z` with `σ z * z = 1`,
+`c (z • c x) = σ z • x = z⁻¹ • x`. -/
+@[simp]
+theorem conjIsometry_normOneSubgroupToIsometryGroup (z : normOneSubgroup σ) :
+    c.conjIsometry (H.form.normOneSubgroupToIsometryGroup z) =
+      H.form.normOneSubgroupToIsometryGroup z⁻¹ := by
+  have hz : σ ((z : Kˣ) : K) = (((z : Kˣ)⁻¹ : Kˣ) : K) :=
+    Units.eq_inv_of_mul_eq_one_left ((mul_comm _ _).trans (mem_normOneSubgroup.1 z.property))
+  ext x
+  rw [conjIsometry_apply_apply, LinearMap.coe_normOneSubgroupToIsometryGroup_apply,
+    LinearMap.coe_normOneSubgroupToIsometryGroup_apply, c.map_smulₛₗ, c.apply_apply, hz,
+    InvMemClass.coe_inv]
+
 /-- **The anti-involution fixes the scalar isometries.** Multiplication by a unit `z` with
 `σ z * z = 1` is fixed by `ι`: `c (z⁻¹ • c x) = σ (z⁻¹) • x = z • x`. Inversion alone would send it
 to multiplication by `z⁻¹`. -/
 theorem unop_antiInvolution_normOneSubgroupToIsometryGroup (z : normOneSubgroup σ) :
     (c.antiInvolution (H.form.normOneSubgroupToIsometryGroup z)).unop =
       H.form.normOneSubgroupToIsometryGroup z := by
-  have hz : σ ((z : Kˣ) : K) = (((z : Kˣ)⁻¹ : Kˣ) : K) :=
-    Units.eq_inv_of_mul_eq_one_left ((mul_comm _ _).trans (mem_normOneSubgroup.1 z.property))
-  have hsymm (y : V) : ((H.form.normOneSubgroupToIsometryGroup z : H.form.isometryGroup) :
-      V ≃ₗ[K] V).symm y = (((z : Kˣ)⁻¹ : Kˣ) : K) • y := by
-    rw [LinearEquiv.symm_apply_eq, LinearMap.coe_normOneSubgroupToIsometryGroup_apply, smul_smul,
-      Units.mul_inv, one_smul]
-  ext x
-  rw [unop_antiInvolution_apply_apply, LinearMap.coe_normOneSubgroupToIsometryGroup_apply, hsymm,
-    c.map_smulₛₗ, c.apply_apply, ← hz, c.map_map_smul]
+  simp [← map_inv]
 
 /-- **The anti-involution of a unitary line is the identity.** On a signed hermitian space that is
 free of rank one over a commutative ring, for instance a line over a field or a free
