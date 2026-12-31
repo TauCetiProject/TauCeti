@@ -172,34 +172,36 @@ theorem one_le_cuspConst (E ι : Type*) [Field E] [NumberField E] [Fintype ι] (
     positivity
   linarith
 
-omit [DecidableEq ι] in
 /-- Auxiliary bounds comparing the two summands of `cuspConst` with `f · n · rd_E` and the covering
-constant `6 n³ [E : ℚ] N M`. -/
-private theorem cuspConst_bounds {N M : ℕ} [Nonempty ι] :
+constant `6 n³ [E : ℚ] N M`. They hold for every number field `E`, as `[E : ℚ] ≤ 2 f`. -/
+private theorem cuspConst_bounds {E ι : Type*} [Field E] [NumberField E] [Fintype ι] {N M : ℕ} :
     (Fintype.card (InfinitePlace E) * Fintype.card ι : ℝ) * rootDiscr E ≤ cuspConst E ι N ∧
       6 * (Fintype.card ι : ℝ) ^ 3 * (finrank ℚ E : ℝ) * N * M ≤ M * cuspConst E ι N := by
   have hrd : 0 ≤ rootDiscr E := by rw [rootDiscr_def]; positivity
-  have hfin : (finrank ℚ E : ℝ) = 2 * Fintype.card (InfinitePlace E) := by
-    exact_mod_cast IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace E
-  have hn1 : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.2 Fintype.card_pos
-  have hn36 : (Fintype.card ι : ℝ) ^ 3 ≤ (Fintype.card ι : ℝ) ^ 6 :=
-    pow_le_pow_right₀ hn1 (by decide)
+  have hfin : (finrank ℚ E : ℝ) ≤ 2 * Fintype.card (InfinitePlace E) := by
+    have h₁ := InfinitePlace.card_add_two_mul_card_eq_rank E
+    have h₂ := InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces E
+    exact_mod_cast (by omega : finrank ℚ E ≤ 2 * Fintype.card (InfinitePlace E))
+  have hn36 : (Fintype.card ι : ℝ) ^ 3 ≤ (Fintype.card ι : ℝ) ^ 6 := by
+    rw [show (Fintype.card ι : ℝ) ^ 6 = ((Fintype.card ι : ℝ) ^ 3) ^ 2 by rw [← pow_mul]]
+    exact_mod_cast Nat.le_self_pow two_ne_zero _
   have h1 : 0 ≤ (Fintype.card (InfinitePlace E) * Fintype.card ι : ℝ) * rootDiscr E := by
     positivity
   have h2 : 0 ≤ 48 * (Fintype.card ι : ℝ) ^ 6 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2 * N := by
     positivity
   refine ⟨by rw [cuspConst]; linarith, ?_⟩
-  have hEq : 6 * (Fintype.card ι : ℝ) ^ 3 * (finrank ℚ E : ℝ) * N * M =
-      M * (12 * Fintype.card ι ^ 3 * Fintype.card (InfinitePlace E) * N) := by
-    rw [hfin]; ring
-  rw [hEq]
-  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg M)
   have hf : (Fintype.card (InfinitePlace E) : ℝ) ≤ Fintype.card (InfinitePlace E) ^ 2 := by
     exact_mod_cast Nat.le_self_pow two_ne_zero _
-  have h12 : 12 * (Fintype.card ι : ℝ) ^ 3 * (Fintype.card (InfinitePlace E) : ℝ) * N ≤
-      48 * (Fintype.card ι : ℝ) ^ 6 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2 * N := by
-    gcongr; norm_num
-  rw [cuspConst]; linarith
+  calc 6 * (Fintype.card ι : ℝ) ^ 3 * (finrank ℚ E : ℝ) * N * M
+      ≤ 6 * (Fintype.card ι : ℝ) ^ 6 * (2 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2) * N * M := by
+        gcongr
+        exact hfin.trans (by gcongr)
+    _ = M * (12 * (Fintype.card ι : ℝ) ^ 6 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2 * N) := by
+        ring
+    _ ≤ M * cuspConst E ι N := by
+        rw [cuspConst]
+        gcongr
+        linarith
 
 /-- **Explicit covered cusps below the cusp threshold.** Let `N ≠ 0` lie in the different of `E`,
 let `M : ℕ`, and let `0 ≤ δ ≤ 1`. If `λ(V) < (δ / (M · κ(N)²)) ^ n` with `κ(N) = cuspConst E ι N`
