@@ -663,9 +663,8 @@ theorem sum_smul_finsum_eq_zero_of_telescoping {ι R M : Type*} [AddCommGroup M]
     (hf : ∀ j ∈ s, (f j).HasFiniteSupport) (hg : g.HasFiniteSupport) :
     ∑ j ∈ s, c j • ∑ᶠ k, f j k = 0 := by
   calc ∑ j ∈ s, c j • ∑ᶠ k, f j k
-      = ∑ᶠ k, ∑ j ∈ s, c j • f j k := by
-        rw [finsum_sum_comm s _ fun j hj ↦ (hf j hj).fun_comp (smul_zero (c j))]
-        exact Finset.sum_congr rfl fun j hj ↦ smul_finsum' (c j) (hf j hj)
+      = ∑ᶠ k, ∑ j ∈ s, c j • f j k :=
+        sum_map_finsum_comm s (fun j ↦ DistribSMul.toAddMonoidHom M (c j)) hf
     _ = ∑ᶠ k, (g (k + 1) - g k) := finsum_congr h
     _ = 0 := by
         rw [finsum_sub_distrib (hg.fun_comp_of_injective (add_left_injective 1)) hg, sub_eq_zero]
