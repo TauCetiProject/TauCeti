@@ -68,8 +68,6 @@ localization instance only propositionally.
 * `TauCeti.HopfAlgebra.isPullback_loopGrassmannianProjection`: `LG × L⁺G ≅ LG ×_{Gr_G} LG`.
 * `CommHopfAlgCat.Hom.mono_loopGrassmannianMap_iff`: a homomorphism of affine groups induces a
   monomorphism of loop Grassmannians exactly when it detects positive loops.
-* `CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_surjective`: in particular, a closed immersion of
-  affine groups induces a monomorphism.
 * `TauCeti.HopfAlgebra.loopGrassmannianClass_eq_iff`: two loops over `R` have the same class exactly
   when they differ on the right by a positive loop.
 * `TauCeti.HopfAlgebra.isTerminalLoopGrassmannianSelf`: for the trivial group the quotient is
@@ -512,17 +510,6 @@ theorem mono_loopGrassmannianMap_iff (φ : H ⟶ K) :
     (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H)
     (isSeparated_cosetPresheaf_positiveLoopToLoopPresheaf k K) _ _).trans
       ⟨fun h R ↦ h (op (op R)), fun h X ↦ h X.unop.unop⟩
-
-/-- **Closed subgroups.** If `φ` is surjective, so that it presents a closed immersion of affine
-groups `G ⟶ G'`, then `Gr_G ⟶ Gr_{G'}` is a monomorphism. -/
-theorem mono_loopGrassmannianMap_of_surjective {φ : H ⟶ K}
-    (hφ : Function.Surjective φ.hom) :
-    Mono (loopGrassmannianMap φ) :=
-  (mono_loopGrassmannianMap_iff φ).2 fun R g hg ↦ mem_range_positiveLoopToLoop_app_iff.2 <|
-    hφ.forall.2 fun h i hi ↦ by
-      exact (congrArg (HahnSeries.coeff · i)
-        (ofConv_loopGroupFunctor_map_app_apply φ R g h)).symm.trans
-          (mem_range_positiveLoopToLoop_app_iff.1 hg h i hi)
 
 /-- The identity homomorphism induces the identity. -/
 @[simp]

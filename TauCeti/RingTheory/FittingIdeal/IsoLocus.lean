@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.IsTensorProduct
+public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.FittingIdeal.Basic
+public import TauCeti.RingTheory.Spectrum.Prime.IsomorphismLocus
 
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.Dual.Transpose
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 
@@ -27,8 +31,8 @@ projective cokernel exactly when its dual is surjective, and duals of finite pro
 commute with base change. So the ideal is the product of the zeroth Fitting ideals of the cokernels
 of `f` and of its dual.
 
-The set of primes at which a linear map is an isomorphism, without finiteness hypotheses, is
-`LinearMap.isoLocus`.
+The set of primes at which `f` is an isomorphism, which is defined without finiteness hypotheses, is
+`LinearMap.isoLocus`. Here it is the complement of the zero locus of the ideal.
 
 ## Main definitions
 
@@ -37,12 +41,13 @@ The set of primes at which a linear map is an isomorphism, without finiteness hy
 
 ## Main results
 
-* `LinearMap.bijective_iff_surjective_and_dualMap_surjective`: a map out of a projective module is
-  bijective exactly when it and its dual are surjective.
+* `LinearMap.isoIdeal_baseChange`: the ideal commutes with every base change.
 * `LinearMap.isoIdeal_eq_top_iff`, `LinearMap.map_isoIdeal_eq_top_iff`: the ideal, respectively its
   extension to `S`, is the unit ideal exactly when `f`, respectively `f_S`, is bijective.
 * `IsBaseChange.bijective_iff_map_isoIdeal_eq_top`: the same criterion for a map `f'` that is the
   base change of `f` for given base changes of `M` and `N`.
+* `LinearMap.isoLocus_eq_compl_zeroLocus_isoIdeal`: the set `LinearMap.isoLocus` of primes is the
+  complement of the zero locus of the ideal.
 
 ## References
 
@@ -57,17 +62,6 @@ open Module TensorProduct
 namespace LinearMap
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-
-/-- A linear map out of a projective module is bijective exactly when it and its dual are
-surjective. -/
-theorem bijective_iff_surjective_and_dualMap_surjective [Projective R M]
-    (f : M →ₗ[R] N) :
-    Function.Bijective f ↔ Function.Surjective f ∧ Function.Surjective f.dualMap := by
-  refine ⟨fun h ↦ ⟨h.2, (LinearEquiv.ofBijective f h).dualMap.surjective⟩,
-    fun ⟨h, h'⟩ ↦ ⟨(injective_iff_map_eq_zero f).2 fun m hm ↦ ?_, h⟩⟩
-  refine (forall_dual_apply_eq_zero_iff R m).1 fun φ ↦ ?_
-  obtain ⟨ψ, rfl⟩ := h' φ
-  rw [dualMap_apply, hm, map_zero]
 
 section Finite
 
@@ -87,31 +81,20 @@ theorem isoIdeal_def (f : M →ₗ[R] N) :
       TauCeti.fittingIdeal R (Dual R M ⧸ range f.dualMap) 0 :=
   (rfl)
 
-/-- The scalar extension of a linear map with finite target is surjective exactly when the zeroth
-Fitting ideal of its cokernel extends to the unit ideal. -/
-theorem baseChange_surjective_iff_fittingIdeal_map_eq_top {M N : Type*} [AddCommGroup M]
-    [Module R M] [AddCommGroup N] [Module R N] [Module.Finite R N] (f : M →ₗ[R] N)
-    (S : Type*) [CommRing S] [Algebra R S] :
-    Function.Surjective (f.baseChange S) ↔
-      (TauCeti.fittingIdeal R (N ⧸ range f) 0).map (algebraMap R S) = ⊤ := by
-  rw [TauCeti.fittingIdeal_zero_map_eq_top_iff,
-    (f.cokernelBaseChangeEquiv (S := S)).toEquiv.subsingleton_congr,
-    Submodule.Quotient.subsingleton_iff, range_eq_top]
-
-/-- **The isomorphism locus is open.** The scalar extension of a map of finite projective modules to
-`S` is bijective exactly when the ideal of its isomorphism locus extends to the unit ideal of
-`S`. -/
-theorem map_isoIdeal_eq_top_iff (f : M →ₗ[R] N) (S : Type*) [CommRing S] [Algebra R S] :
-    f.isoIdeal.map (algebraMap R S) = ⊤ ↔ Function.Bijective (f.baseChange S) := by
-  have hdual : Function.Surjective (f.baseChange S).dualMap ↔
-      Function.Surjective (f.dualMap.baseChange S) := by
-    rw [← range_eq_top, ← range_eq_top, ← f.map_range_baseChange_dualMap_eq,
-      ← TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap]
-    exact Submodule.map_eq_top_iff
-  rw [bijective_iff_surjective_and_dualMap_surjective, hdual,
-    baseChange_surjective_iff_fittingIdeal_map_eq_top,
-    baseChange_surjective_iff_fittingIdeal_map_eq_top, isoIdeal_def, Ideal.map_mul,
-    ← Ideal.isUnit_iff, IsUnit.mul_iff, Ideal.isUnit_iff, Ideal.isUnit_iff]
+/-- The ideal of the isomorphism locus commutes with every base change. -/
+@[simp]
+theorem isoIdeal_baseChange (f : M →ₗ[R] N) (S : Type*) [CommRing S] [Algebra R S] :
+    (f.baseChange S).isoIdeal = f.isoIdeal.map (algebraMap R S) := by
+  -- The dual of `f_S` is the scalar extension of the dual of `f`, so their cokernels agree.
+  have e : (S ⊗[R] Dual R M ⧸ range (f.dualMap.baseChange S)) ≃ₗ[S]
+      Dual S (S ⊗[R] M) ⧸ range (f.baseChange S).dualMap :=
+    Submodule.Quotient.equiv _ _ TauCeti.Module.Dual.baseChangeEvaluationEquiv <| by
+      rw [TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap,
+        map_range_baseChange_dualMap_eq]
+  rw [isoIdeal_def, isoIdeal_def, Ideal.map_mul, ← TauCeti.fittingIdeal_baseChange,
+    ← TauCeti.fittingIdeal_baseChange,
+    TauCeti.fittingIdeal_congr (f.cokernelBaseChangeEquiv (S := S)),
+    TauCeti.fittingIdeal_congr ((f.dualMap.cokernelBaseChangeEquiv (S := S)).trans e)]
 
 omit [Projective R N] in
 /-- The ideal of the isomorphism locus is the unit ideal exactly when the map is bijective. -/
@@ -121,6 +104,13 @@ theorem isoIdeal_eq_top_iff (f : M →ₗ[R] N) : f.isoIdeal = ⊤ ↔ Function.
     IsUnit.mul_iff, Ideal.isUnit_iff, Ideal.isUnit_iff, TauCeti.fittingIdeal_zero_eq_top_iff,
     TauCeti.fittingIdeal_zero_eq_top_iff, Submodule.Quotient.subsingleton_iff,
     Submodule.Quotient.subsingleton_iff, range_eq_top, range_eq_top]
+
+/-- **The isomorphism locus is open.** The scalar extension of a map of finite projective modules to
+`S` is bijective exactly when the ideal of its isomorphism locus extends to the unit ideal of
+`S`. -/
+theorem map_isoIdeal_eq_top_iff (f : M →ₗ[R] N) (S : Type*) [CommRing S] [Algebra R S] :
+    f.isoIdeal.map (algebraMap R S) = ⊤ ↔ Function.Bijective (f.baseChange S) := by
+  rw [← isoIdeal_baseChange, isoIdeal_eq_top_iff]
 
 end Finite
 
@@ -143,3 +133,17 @@ theorem IsBaseChange.bijective_iff_map_isoIdeal_eq_top {R S M N M' N' : Type*} [
   rw [f.map_isoIdeal_eq_top_iff, ← Function.Bijective.of_comp_iff f' hi.equiv.bijective,
     ← Function.Bijective.of_comp_iff' hj.equiv.bijective]
   exact iff_of_eq (congrArg Function.Bijective (congrArg DFunLike.coe hcomp))
+
+/-- The set of primes at which a map of finite projective modules is an isomorphism is the
+complement of the zero locus of the ideal of its isomorphism locus. -/
+theorem LinearMap.isoLocus_eq_compl_zeroLocus_isoIdeal {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Projective R M]
+    [AddCommGroup N] [Module R N] [Module.Finite R N] [Projective R N] (f : M →ₗ[R] N) :
+    f.isoLocus = (PrimeSpectrum.zeroLocus (f.isoIdeal : Set R))ᶜ := by
+  ext p
+  have hM := LocalizedModule.isBaseChange p.asIdeal.primeCompl M
+  have hN := LocalizedModule.isBaseChange p.asIdeal.primeCompl N
+  rw [mem_isoLocus, hM.bijective_iff_map_isoIdeal_eq_top hN (f := f) fun m ↦ by simp,
+    Set.mem_compl_iff, PrimeSpectrum.mem_zeroLocus, ← not_iff_not, not_not, ← ne_eq,
+    IsLocalization.map_algebraMap_ne_top_iff_disjoint p.asIdeal.primeCompl]
+  exact Set.disjoint_compl_left_iff_subset

@@ -11,7 +11,7 @@ import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.FittingIdeal.IsoLocus
-import TauCeti.RingTheory.TensorProduct.QuotientBaseChange
+import TauCeti.RingTheory.TensorProduct.BaseChange.Quotient
 
 /-!
 # The big cell of the loop Grassmannian of `GL_ι`
@@ -216,27 +216,21 @@ theorem standard_mem_bigCell [Finite ι] : standard A⟦X⟧ A⸨X⸩ ι ∈ big
 
 section Open
 
+/-- The inclusion of the exponents in `[-N, 0)` into those in `[-N, N)`. -/
+private abbrev negativeInclusion (N : ℕ) : Finset.Ico (-N : ℤ) 0 → Finset.Ico (-N : ℤ) N :=
+  Subtype.map id fun _ hm ↦ Finset.Ico_subset_Ico_right (by omega) hm
+
+private theorem negativeInclusion_injective (N : ℕ) : Function.Injective (negativeInclusion N) :=
+  Subtype.map_injective _ Function.injective_id
+
 variable (A ι) in
 /-- Extension by zero of the coefficients at the exponents in `[-N, 0)` to those in `[-N, N)`. -/
-private def extendNegative (N : ℕ) :
-    (ι → Finset.Ico (-N : ℤ) 0 → A) →ₗ[A] (ι → Finset.Ico (-N : ℤ) N → A) where
-  toFun v i m := if h : (m : ℤ) < 0 then
-    v i ⟨m, Finset.mem_Ico.2 ⟨(Finset.mem_Ico.1 m.property).1, h⟩⟩ else 0
-  map_add' v w := by ext i m; dsimp; split_ifs <;> simp
-  map_smul' a v := by ext i m; dsimp; split_ifs <;> simp
+private noncomputable abbrev extendNegative (N : ℕ) :
+    (ι → Finset.Ico (-N : ℤ) 0 → A) →ₗ[A] (ι → Finset.Ico (-N : ℤ) N → A) :=
+  (Function.ExtendByZero.linearMap A A (negativeInclusion N)).compLeft ι
 
-private theorem extendNegative_apply (N : ℕ) (v : ι → Finset.Ico (-N : ℤ) 0 → A) (i : ι)
-    (m : Finset.Ico (-N : ℤ) N) :
-    extendNegative A ι N v i m = if h : (m : ℤ) < 0 then
-      v i ⟨m, Finset.mem_Ico.2 ⟨(Finset.mem_Ico.1 m.property).1, h⟩⟩ else 0 :=
-  rfl
-
-private theorem extendNegative_injective (N : ℕ) : Function.Injective (extendNegative A ι N) := by
-  intro v w h
-  ext i m
-  have hm := Finset.mem_Ico.1 m.property
-  simpa [extendNegative_apply, hm.2] using
-    congrFun (congrFun h i) ⟨m, Finset.mem_Ico.2 ⟨hm.1, by omega⟩⟩
+private theorem extendNegative_injective (N : ℕ) : Function.Injective (extendNegative A ι N) :=
+  (Function.extend_injective (negativeInclusion_injective N) 0).comp_left
 
 /-- The jets of the vectors of `X ^ (-N) A⟦X⟧^ι` that lie in `X⁻¹ A[X⁻¹]^ι` are the extensions by
 zero of their negative coefficients. -/
@@ -245,11 +239,15 @@ private theorem piLatticeQuotientEquiv_mk_eq_extendNegative {N : ℕ} (v : piLat
     piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk v) =
       extendNegative A ι N fun i m ↦ (v.val i).coeff m := by
   ext i m
-  rw [piLatticeQuotientEquiv_mk, extendNegative_apply]
-  split_ifs with h
-  · rfl
-  · exact coeff_eq_zero_of_mem_principalPartSubmodule
-      (mem_piPrincipalPartSubmodule_iff.1 hv i) (not_lt.1 h)
+  rw [piLatticeQuotientEquiv_mk, LinearMap.compLeft_apply, Function.comp_apply,
+    Function.ExtendByZero.linearMap_apply]
+  by_cases h : ∃ a, negativeInclusion N a = m
+  · obtain ⟨a, rfl⟩ := h
+    rw [(negativeInclusion_injective N).extend_apply, Subtype.map_coe, id]
+  · rw [Function.extend_apply' _ _ _ h, Pi.zero_apply]
+    refine coeff_eq_zero_of_mem_principalPartSubmodule
+      (mem_piPrincipalPartSubmodule_iff.1 hv i) (not_lt.1 fun hm ↦ h ⟨⟨m, ?_⟩, rfl⟩)
+    exact Finset.mem_Ico.2 ⟨(Finset.mem_Ico.1 m.property).1, hm⟩
 
 /-- Every family of negative coefficients is that of a vector of `X⁻¹ A[X⁻¹]^ι`. -/
 private theorem exists_piLatticeQuotientEquiv_mk_eq_extendNegative (N : ℕ)
@@ -269,9 +267,10 @@ private theorem exists_piLatticeQuotientEquiv_mk_eq_extendNegative (N : ℕ)
   congr 1
   ext i m
   have hm := Finset.mem_Ico.1 m.property
-  have := congrFun (congrFun hq i) ⟨m, Finset.mem_Ico.2 ⟨hm.1, by omega⟩⟩
-  rw [piLatticeQuotientEquiv_mk, extendNegative_apply, dite_eq_left hm.2] at this
-  rw [coeff_truncLT_of_lt hm.2, this]
+  have := congrFun (congrFun hq i) (negativeInclusion N m)
+  rw [piLatticeQuotientEquiv_mk, LinearMap.compLeft_apply, Function.comp_apply,
+    Function.ExtendByZero.linearMap_apply, (negativeInclusion_injective N).extend_apply] at this
+  rw [coeff_truncLT_of_lt hm.2, ← this, Subtype.map_coe, id]
 
 variable [Finite ι] {N : ℕ} {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩)}
 
@@ -407,7 +406,8 @@ theorem exists_ideal_forall_baseChange_mem_bigCell_iff
     ((hbc (Finset.Ico (-N : ℤ) N)).quotient hspan (g := g) fun _ ↦ rfl) fun w ↦ ?_
   refine congrArg (Submodule.Quotient.mk (p := coeffSubmodule (hΛ.baseChange (A := B)))) ?_
   ext i m
-  simp [extendNegative_apply, apply_dite (algebraMap A B)]
+  simp [Function.apply_extend (algebraMap A B), Function.comp_def, Pi.zero_def,
+    funext (LinearMap.compLeft_apply _ _ _)]
 
 end Open
 

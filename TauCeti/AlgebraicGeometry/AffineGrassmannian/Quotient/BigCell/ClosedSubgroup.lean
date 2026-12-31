@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.BiInvariant
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.Basic
-import TauCeti.CategoryTheory.Sites.EpiMono
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Isogeny
 
 /-!
 # The big cell of a closed subgroup
@@ -146,13 +146,15 @@ theorem loopGrassmannianBigCell_eq_preimage (hφ : Function.Surjective φ.hom)
         (loopGroup_map_mem_negativeLoopSubgroup (j b) hn)
         ((loopGrassmannianProjection_app_eq_iff k H _ _ _).1 hclass) hf
     have hcoeff := CommAlgCat.Hom.coeff_loopGroup_map_apply (j b) n⁻¹ f i
-    rw [map_inv, hB] at hcoeff
-    exact hcoeff.symm.trans (map_zero (j b).hom).symm
+    rw [map_inv, hB, HahnSeries.coeff_zero] at hcoeff
+    rw [HahnSeries.coeff_zero, map_zero, Pi.zero_apply, RingHom.pi_apply, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe]
+    exact hcoeff.symm
   -- Hence `n` is the image of a strictly negative loop `m` of `G`, whose class is `z`.
   obtain ⟨m, hm, rfl⟩ := exists_mem_negativeLoopSubgroup_mapDomain_eq (φ := φ.hom) hφ hn hvan
   refine mem_loopGrassmannianBigCell_iff.2 ⟨m, hm, ?_⟩
-  have := mono_loopGrassmannianMap_of_surjective hφ
-  refine Sheaf.injective_app_of_mono (loopGrassmannianMap φ) _ ?_
+  refine φ.loopGrassmannianMap_app_injective_of_formallyUnramified (.of_surjective _ hφ)
+    (.of_surjective hφ) _ ?_
   exact (loopGrassmannianMap_app_projection_app φ _ m).trans h
 
 end CommHopfAlgCat.Hom

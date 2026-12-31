@@ -22,6 +22,11 @@ field case, import `Mathlib.RingTheory.Algebraic.Integral` for the pushout insta
 faithful algebraic extension of domains. The module need not be free, since the quotient uses
 the image of the canonical map to the tensor product.
 
+For an arbitrary submodule `K` of `M` and a base change `j : M → M'`, given by the predicate
+`IsBaseChange`, the quotient of `M'` by the span of the image of `K` is a base change of `M ⧸ K`.
+This applies to explicit models of the base change, such as `(ι → R) → (ι → S)`.
+
+* `IsBaseChange.quotient`: the quotient by the span of the image of `K` is a base change of `M ⧸ K`.
 * `TauCeti.baseChangeQuotient.isBaseChange_map` gives coefficient extension of the quotient
   by right exactness (`IsBaseChange.of_right_exact` and `IsBaseChange.tensorProduct`).
 * `TauCeti.baseChangeQuotient.tensorEquiv` identifies `N ⊗[R] (A/R)` with `(B ⊗[S] N) / N`
@@ -35,6 +40,27 @@ public section
 noncomputable section
 
 open TensorProduct LinearMap
+
+/-- **Quotients commute with base change.** Let `j : M → M'` be a base change along `R → S`, let `K`
+be a submodule of `M` and `K'` the `S`-span of its image. Then the map `M ⧸ K → M' ⧸ K'` induced
+by `j` is a base change. No flatness is needed. -/
+theorem IsBaseChange.quotient {R S M M' : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] [Module S M']
+    [IsScalarTower R S M']
+    {j : M →ₗ[R] M'} (hj : IsBaseChange S j) {K : Submodule R M} {K' : Submodule S M'}
+    (hK : K' = Submodule.span S (j '' K)) {g : M ⧸ K →ₗ[R] M' ⧸ K'}
+    (hg : ∀ m, g (Submodule.Quotient.mk m) = Submodule.Quotient.mk (j m)) : IsBaseChange S g := by
+  -- The scalar extension of `K` maps onto `K'`, so both quotients are right exact sequences.
+  refine .of_right_exact S (TensorProduct.mk R S K 1) j g (f := K.subtype) (g := K.mkQ)
+    (f' := hj.equiv.toLinearMap ∘ₗ K.subtype.baseChange S) (g' := K'.mkQ) ?_ ?_
+    (TensorProduct.isBaseChange R K S) hj (exact_subtype_mkQ K) K.mkQ_surjective ?_
+    K'.mkQ_surjective
+  · ext
+    simp
+  · ext
+    simp [hg]
+  · rw [exact_iff, Submodule.ker_mkQ, hK, hj.span_image_eq_map_baseChange, range_comp,
+      Submodule.baseChange]
 
 namespace TauCeti
 
