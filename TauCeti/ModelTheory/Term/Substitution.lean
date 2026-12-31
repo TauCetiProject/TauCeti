@@ -44,9 +44,15 @@ Substitution fixes constants and acts argument by argument on unary and binary a
   relabelling after and before a substitution.
 * `FirstOrder.Language.Term.relabel_sumMap_subst`: relabelling the right summand of the
   variables commutes with substituting for the left summand.
+* `FirstOrder.Language.Term.subst_sumElim_subst_sumElim_var_inl`,
+  `FirstOrder.Language.Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl`:
+  composing and commuting substitutions on a sum of variables.
 * `FirstOrder.Language.Term.liftSubst`, `FirstOrder.Language.Term.liftSubst_castSucc`,
-  `FirstOrder.Language.Term.liftSubst_last`, `FirstOrder.Language.Term.liftSubst_var`:
-  lifting a bound-variable substitution past a binder.
+  `FirstOrder.Language.Term.liftSubst_last`, `FirstOrder.Language.Term.liftSubst_var`,
+  `FirstOrder.Language.Term.subst_liftSubst_liftSubst`,
+  `FirstOrder.Language.Term.subst_liftSubst_sumElim_relabel_inl`:
+  lifting a bound-variable substitution past a binder, composing lifted substitutions, and
+  commuting lifting with free-variable substitution.
 * `FirstOrder.Language.Term.liftAt_self`, `FirstOrder.Language.Term.liftAt_one_self`,
   `FirstOrder.Language.Term.liftAt_add_one`,
   `FirstOrder.Language.Term.exists_liftAt_self_var_inr_iff`,
@@ -200,6 +206,34 @@ theorem subst_sumElim_var_eq_relabel (f : α → β) (t : L.Term (α ⊕ γ)) :
   -- On each summand both maps send `x` to the same variable, by unfolding `Sum.elim`, `Sum.map`
   -- and `relabel` on a variable.
   rcases x with a | i <;> rfl
+
+/-- Substituting `Sum.elim f τ` after a substitution `σ` for the right summand (keeping the left
+summand unchanged) is a single substitution with `f` on the left and the substituted terms of
+`σ` on the right. -/
+theorem subst_sumElim_subst_sumElim_var_inl {δ ε : Type*} (σ : γ → L.Term (α ⊕ δ))
+    (f : α → L.Term ε) (τ : δ → L.Term ε) (t : L.Term (α ⊕ γ)) :
+    (t.subst (Sum.elim (var ∘ Sum.inl) σ)).subst (Sum.elim f τ) =
+      t.subst (Sum.elim f fun i => (σ i).subst (Sum.elim f τ)) := by
+  rw [subst_subst]
+  congr 1
+  funext x
+  cases x <;> rfl
+
+/-- Substituting `f` for the left summand and `τ` for the right summand after substituting `σ`
+for the right summand factors through first substituting `f` for the left summand while keeping
+the right summand unchanged. -/
+theorem subst_sumElim_relabel_inl_subst_sumElim_var_inl {δ ε : Type*}
+    (f : α → L.Term β) (σ : γ → L.Term (α ⊕ δ)) (τ : δ → L.Term (β ⊕ ε))
+    (t : L.Term (α ⊕ γ)) :
+    (t.subst (Sum.elim (var ∘ Sum.inl) σ)).subst (Sum.elim (relabel Sum.inl ∘ f) τ) =
+      (t.subst (Sum.elim (relabel Sum.inl ∘ f) (var ∘ Sum.inr))).subst
+        (Sum.elim (var ∘ Sum.inl) fun i => (σ i).subst (Sum.elim (relabel Sum.inl ∘ f) τ)) := by
+  rw [subst_subst, subst_subst]
+  congr 1
+  funext x
+  rcases x with a | i
+  · simp [relabel_eq_subst, Function.comp_def]
+  · simp
 
 /-- Reading bound-variable slots as numbers after `Term.liftAt n' m` raises the numbers `≥ m` by
 `n'`. -/
@@ -523,6 +557,33 @@ theorem subst_liftAt_one_self_liftSubst {m k : ℕ} (σ : Fin m → L.Term (α �
   congr 1
   funext x
   rcases x with a | i <;> simp
+
+/-- Substituting a lifted bound substitution `liftSubst τ` into a lifted bound substitution
+`liftSubst σ` is the lift of the composite bound substitution. -/
+theorem subst_liftSubst_liftSubst {m k n : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k))
+    (τ : Fin k → L.Term (α ⊕ Fin n)) :
+    (fun i => (liftSubst σ i).subst (Sum.elim (var ∘ Sum.inl) (liftSubst τ))) =
+      liftSubst fun i => (σ i).subst (Sum.elim (var ∘ Sum.inl) τ) := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => simp
+  | cast i =>
+    simpa only [liftSubst_castSucc, ← liftAt_one_self] using
+      subst_liftAt_one_self_liftSubst τ (σ i)
+
+/-- Substituting terms over `β` for the free variables and keeping the bound positions commutes
+with `liftSubst`. -/
+theorem subst_liftSubst_sumElim_relabel_inl {m k : ℕ} (f : α → L.Term β)
+    (σ : Fin m → L.Term (α ⊕ Fin k)) :
+    (fun i => (liftSubst σ i).subst (Sum.elim (relabel Sum.inl ∘ f) (var ∘ Sum.inr))) =
+      liftSubst fun i =>
+        (σ i).subst (Sum.elim (relabel Sum.inl ∘ f) (var ∘ Sum.inr)) := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => simp
+  | cast i =>
+    simpa only [liftSubst_castSucc] using
+      (relabel_sumMap_subst f Fin.castSucc (σ i)).symm
 
 end Term
 

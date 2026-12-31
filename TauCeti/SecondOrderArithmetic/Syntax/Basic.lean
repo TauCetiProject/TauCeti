@@ -585,26 +585,13 @@ theorem substBoundN_substBoundN {m k n s : ℕ} (σ : Fin m → L.Term (α ⊕ F
     (τ : Fin k → L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β m s) :
     (φ.substBoundN σ).substBoundN τ =
       φ.substBoundN fun i => (σ i).subst (Sum.elim (Term.var ∘ Sum.inl) τ) := by
-  have hcomp {m k n : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (τ : Fin k → L.Term (α ⊕ Fin n)) :
-      (fun x => (Sum.elim (Term.var ∘ Sum.inl) σ x).subst (Sum.elim (Term.var ∘ Sum.inl) τ)) =
-        Sum.elim (Term.var ∘ Sum.inl) fun i => (σ i).subst (Sum.elim (Term.var ∘ Sum.inl) τ) := by
-    funext x; cases x <;> rfl
-  have hlift {m k n : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (τ : Fin k → L.Term (α ⊕ Fin n)) :
-      (fun i => (Term.liftSubst σ i).subst (Sum.elim (Term.var ∘ Sum.inl) (Term.liftSubst τ))) =
-        Term.liftSubst fun i => (σ i).subst (Sum.elim (Term.var ∘ Sum.inl) τ) := by
-    funext i
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i =>
-      simpa only [Term.liftSubst_castSucc, ← Term.liftAt_one_self] using
-        Term.subst_liftAt_one_self_liftSubst τ (σ i)
   induction φ generalizing k n with
   | falsum => rfl
-  | equal => simp [hcomp]
-  | rel => simp [hcomp]
-  | mem => simp [hcomp]
+  | equal => simp only [substBoundN_equal, Term.subst_sumElim_subst_sumElim_var_inl]
+  | rel => simp only [substBoundN_rel, Term.subst_sumElim_subst_sumElim_var_inl]
+  | mem => simp only [substBoundN_mem, Term.subst_sumElim_subst_sumElim_var_inl]
   | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-  | allN _ ih => simp only [substBoundN_allN, ih, hlift]
+  | allN _ ih => simp only [substBoundN_allN, ih, Term.subst_liftSubst_liftSubst]
   | allS _ ih => simp [ih]
 
 /-- Free number-variable substitution commutes with bound number-variable substitution,
@@ -614,34 +601,20 @@ theorem subst_substBoundN {m n s : ℕ} (σ : α → L.Term α')
     (φ.substBoundN τ).subst σ =
       (φ.subst σ).substBoundN fun i =>
         (τ i).subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)) := by
-  have hterm {m n : ℕ} (τ : Fin m → L.Term (α ⊕ Fin n)) :
-      (fun x => (Sum.elim (Term.var ∘ Sum.inl) τ x).subst
-          (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) =
-        fun x => (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr) x).subst
-          (Sum.elim (Term.var ∘ Sum.inl) fun i =>
-            (τ i).subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) := by
-    funext x
-    rcases x with a | i
-    · simp [Term.relabel_eq_subst, Function.comp_def]
-    · simp
-  have hlift {m n : ℕ} (τ : Fin m → L.Term (α ⊕ Fin n)) :
-      (fun i => (Term.liftSubst τ i).subst
-          (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) =
-        Term.liftSubst fun i =>
-          (τ i).subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)) := by
-    funext i
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i =>
-      simpa only [Term.liftSubst_castSucc] using
-        (Term.relabel_sumMap_subst σ Fin.castSucc (τ i)).symm
   induction φ generalizing n with
   | falsum => rfl
-  | equal => simp [hterm]
-  | rel => simp [hterm]
-  | mem => simp [hterm]
+  | equal =>
+    simp only [substBoundN_equal, subst_equal,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | rel =>
+    simp only [substBoundN_rel, subst_rel,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | mem =>
+    simp only [substBoundN_mem, subst_mem,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
   | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-  | allN _ ih => simp only [substBoundN_allN, subst_allN, ih, hlift]
+  | allN _ ih =>
+    simp only [substBoundN_allN, subst_allN, ih, Term.subst_liftSubst_sumElim_relabel_inl]
   | allS _ ih => simp [ih]
 
 /-- Free-variable relabelling commutes with bound number-variable substitution, relabelling
