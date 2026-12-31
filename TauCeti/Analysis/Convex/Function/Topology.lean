@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.FunctionTopology
-public import Mathlib.LinearAlgebra.AffineSpace.Slope
-public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
@@ -242,71 +240,3 @@ theorem ConvexOn.closure_of_continuousOn {𝕜 E F : Type*} [Field 𝕜] [Partia
   exact le_on_closure (s := s ×ˢ s) (x := (x, y))
     (fun _ (hp : _ ∈ s ×ˢ s) => hf.2 hp.1 hp.2 ha hb hab) hl hr
     (by rw [closure_prod_eq]; exact ⟨hx, hy⟩)
-
-namespace TauCeti
-
-/-- A convex function on a positive interval satisfies a two-sided secant bound: if
-`0 < a < y < b` and `a ≤ z ≤ b`, then `|f z - f y| ≤ max |slope f a y| |slope f y b| * |z - y|`. -/
-theorem convexOn_abs_sub_le_mul_max {f : ℝ → ℝ} {a y b z : ℝ} (hf : ConvexOn ℝ (Set.Ioi (0 : ℝ)) f)
-    (ha : 0 < a) (hy : 0 < y) (hb : 0 < b) (hay : a < y) (hyb : y < b) (hz0 : 0 < z)
-    (haz : a ≤ z) (hzb : z ≤ b) :
-    |f z - f y| ≤ max |slope f a y| |slope f y b| * |z - y| := by
-  by_cases hzy : z = y
-  · simp [hzy]
-  have ha_mem : a ∈ Set.Ioi (0 : ℝ) \ {y} := ⟨ha, by simpa using hay.ne⟩
-  have hb_mem : b ∈ Set.Ioi (0 : ℝ) \ {y} := ⟨hb, by simpa using hyb.ne'⟩
-  have hz_mem : z ∈ Set.Ioi (0 : ℝ) \ {y} := ⟨hz0, by simpa using hzy⟩
-  have hmono := hf.slope_mono (x := y) (show y ∈ Set.Ioi (0 : ℝ) from hy)
-  have h1 : slope f y a ≤ slope f y z := hmono ha_mem hz_mem haz
-  have h2 : slope f y z ≤ slope f y b := hmono hz_mem hb_mem hzb
-  have h1' : slope f a y ≤ slope f y z := by rwa [slope_comm f y a] at h1
-  have hkey : |slope f y z| ≤ max |slope f a y| |slope f y b| :=
-    abs_le_max_abs_abs h1' h2
-  have hsub : (z - y) * slope f y z = f z - f y := sub_smul_slope f y z
-  calc |f z - f y| = |z - y| * |slope f y z| := by
-        rw [← hsub, abs_mul]
-    _ ≤ |z - y| * max |slope f a y| |slope f y b| :=
-        mul_le_mul_of_nonneg_left hkey (abs_nonneg _)
-    _ = max |slope f a y| |slope f y b| * |z - y| := mul_comm _ _
-
-/-- If convex functions `f n` converge at three points `a < y < b` and their arguments `z n`
-converge to `y`, then `f n (z n)` converges to the limit at `y`. -/
-theorem tendsto_of_convexOn_pointwise {f : ℕ → ℝ → ℝ} {z : ℕ → ℝ} {a y b A Y B : ℝ}
-    (ha : 0 < a) (hy : 0 < y) (hb : 0 < b) (hay : a < y) (hyb : y < b)
-    (hfa : Tendsto (fun n => f n a) atTop (𝓝 A))
-    (hfy : Tendsto (fun n => f n y) atTop (𝓝 Y))
-    (hfb : Tendsto (fun n => f n b) atTop (𝓝 B))
-    (hz : Tendsto z atTop (𝓝 y))
-    (hconv : ∀ᶠ n in atTop, ConvexOn ℝ (Set.Ioi (0 : ℝ)) (f n)) :
-    Tendsto (fun n => f n (z n)) atTop (𝓝 Y) := by
-  have hsa : Tendsto (fun n => slope (f n) a y) atTop (𝓝 ((Y - A) / (y - a))) := by
-    have h := (hfy.sub hfa).div_const (y - a)
-    refine h.congr fun n => ?_
-    rw [slope_def_field]
-  have hsb : Tendsto (fun n => slope (f n) y b) atTop (𝓝 ((B - Y) / (b - y))) := by
-    have h := (hfb.sub hfy).div_const (b - y)
-    refine h.congr fun n => ?_
-    rw [slope_def_field]
-  let M : ℕ → ℝ := fun n => max |slope (f n) a y| |slope (f n) y b|
-  have hM : Tendsto M atTop (𝓝 (max |(Y - A) / (y - a)| |(B - Y) / (b - y)|)) :=
-    hsa.abs.max hsb.abs
-  have hzsub : Tendsto (fun n => z n - y) atTop (𝓝 0) := by
-    simpa using hz.sub (tendsto_const_nhds (x := y))
-  have hprod : Tendsto (fun n => M n * |z n - y|) atTop (𝓝 0) := by
-    simpa using hM.mul hzsub.abs
-  have hdiff : Tendsto (fun n => |f n (z n) - f n y|) atTop (𝓝 0) := by
-    refine squeeze_zero' (Eventually.of_forall fun _ => abs_nonneg _) ?_ hprod
-    filter_upwards [hconv, hz.eventually (Ioo_mem_nhds hay hyb)] with n hcn hzn
-    have hz0 : 0 < z n := ha.trans hzn.1
-    exact convexOn_abs_sub_le_mul_max hcn ha hy hb hay hyb hz0 hzn.1.le hzn.2.le
-  have hfy0 : Tendsto (fun n => |f n y - Y|) atTop (𝓝 0) := by
-    simpa using ((hfy.sub (tendsto_const_nhds (x := Y))).abs)
-  have htarget : Tendsto (fun n => |f n (z n) - Y|) atTop (𝓝 0) := by
-    refine squeeze_zero' (Eventually.of_forall fun _ => abs_nonneg _) ?_
-      (by simpa using hdiff.add hfy0)
-    filter_upwards with n
-    calc |f n (z n) - Y| = |(f n (z n) - f n y) + (f n y - Y)| := by ring_nf
-      _ ≤ |f n (z n) - f n y| + |f n y - Y| := abs_add_le _ _
-  rw [tendsto_iff_norm_sub_tendsto_zero]; simpa only [Real.norm_eq_abs] using htarget
-
-end TauCeti

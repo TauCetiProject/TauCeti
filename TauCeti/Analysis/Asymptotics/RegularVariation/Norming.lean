@@ -39,6 +39,9 @@ proves that normings exist, tend to `∞`, and are regularly varying with index 
 * `TauCeti.IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le`: for a norming with
   `a n > 0` for every `n ≥ 1`, if `β + 1 > -1/ρ`, the sum of `n ^ β / a n` over `1 ≤ n ≤ 1 / U y` is
   at most of order `(1 / U y) ^ (β + 1) / y`, for `y > 0`.
+* `TauCeti.exists_tendsto_norming_mul_one`: a sequence `B → ∞` with consecutive ratio
+  `B (n + 1) / B n → 1` can be inverted along any positive `u j → 0`; `B` need not be a norming of
+  some regularly varying `U`.
 
 ## References
 
@@ -309,14 +312,14 @@ theorem IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le
 /-- For a positive norming sequence `B` tending to infinity and multiplicative ratios determined
 by `B`, every positive `u j → 0` admits indices `nidx j → ∞` along which
 `1 ≤ B (nidx j) * u j` and `B (nidx j) * u j → 1`. -/
-theorem exists_tendsto_norming_mul_one {B : ℕ → ℝ} (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+theorem exists_tendsto_norming_mul_one {B : ℕ → ℝ}
     (hBtop : Tendsto B atTop atTop)
-    (hBratio : ∀ {m n : ℕ → ℕ}, Tendsto n atTop atTop →
-      Tendsto (fun j : ℕ => (m j : ℝ) / (n j)) atTop (𝓝 1) →
-      Tendsto (fun j : ℕ => B (m j) / B (n j)) atTop (𝓝 1)) {u : ℕ → ℝ} (hu_pos : ∀ j : ℕ, 0 < u j)
-    (hu_tendsto0 : Tendsto u atTop (𝓝 0)) : ∃ nidx : ℕ → ℕ, Tendsto nidx atTop atTop ∧
+    (hBratio : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1)) {u : ℕ → ℝ}
+    (hu_pos : ∀ j : ℕ, 0 < u j) (hu_tendsto0 : Tendsto u atTop (𝓝 0)) :
+    ∃ nidx : ℕ → ℕ, Tendsto nidx atTop atTop ∧
     (∀ j : ℕ, 1 ≤ B (nidx j) * u j) ∧ Tendsto (fun j : ℕ => B (nidx j) * u j) atTop (𝓝 1) := by
   classical
+  have hB : ∀ᶠ n : ℕ in atTop, 0 < B n := hBtop.eventually_gt_atTop 0
   have hexists : ∀ j : ℕ, ∃ n : ℕ, 1 ≤ B n * u j := by
     intro j
     obtain ⟨n, hn⟩ := (hBtop.eventually (eventually_ge_atTop (1 / u j))).exists
@@ -349,24 +352,12 @@ theorem exists_tendsto_norming_mul_one {B : ℕ → ℝ} (hB : ∀ᶠ n : ℕ in
     exact not_le_of_gt (hj (nidx j) (Finset.mem_range.mpr hlt)) (hspec j)
   have hnidx_pred_tendsto : Tendsto (fun j : ℕ => nidx j - 1) atTop atTop :=
     (tendsto_sub_atTop_nat 1).comp hnidx_tendsto
-  have hratio_idx : Tendsto (fun j : ℕ => (nidx j : ℝ) / ((nidx j - 1 : ℕ) : ℝ)) atTop (𝓝 1) := by
-    have hconst : Tendsto (fun n : ℕ => ((1 : ℕ) : ℝ) / n) atTop (𝓝 0) := by
-      simpa using (tendsto_const_nhds (x := (1 : ℝ))).div_atTop tendsto_natCast_atTop_atTop
-    have hpred_div : Tendsto (fun j : ℕ => ((nidx j - 1 : ℕ) : ℝ) / (nidx j : ℝ)) atTop (𝓝 1) := by
-      have h := (Filter.Tendsto.natCast_sub_div (k := fun _ : ℕ => 1) (a := 0) hconst
-        (by norm_num : (0 : ℝ) ≤ 1)).comp hnidx_tendsto
-      simpa only [Function.comp_def, sub_zero] using h
-    have hinv : Tendsto (fun j : ℕ => (((nidx j - 1 : ℕ) : ℝ) / (nidx j : ℝ))⁻¹) atTop (𝓝 1) := by
-      simpa using hpred_div.inv₀ one_ne_zero
-    refine hinv.congr' ?_
-    filter_upwards [hnidx_tendsto.eventually_ge_atTop 2] with j hj
-    have hcast : ((nidx j - 1 : ℕ) : ℝ) ≠ 0 := by
-      have : 0 < nidx j - 1 := by omega
-      exact_mod_cast this.ne'
-    have hcast' : (nidx j : ℝ) ≠ 0 := by exact_mod_cast (by omega : nidx j ≠ 0)
-    field_simp [hcast, hcast']
-  have hBratio_pred : Tendsto (fun j : ℕ => B (nidx j) / B (nidx j - 1)) atTop (𝓝 1) :=
-    hBratio hnidx_pred_tendsto hratio_idx
+  have hBratio_pred : Tendsto (fun j : ℕ => B (nidx j) / B (nidx j - 1)) atTop (𝓝 1) := by
+    have h := hBratio.comp hnidx_pred_tendsto
+    refine h.congr' ?_
+    filter_upwards [hnidx_tendsto.eventually_ge_atTop 1] with j hj
+    have hsucc : nidx j - 1 + 1 = nidx j := by omega
+    simp only [Function.comp_apply, hsucc]
   have hy_le : ∀ᶠ j : ℕ in atTop, B (nidx j) * u j ≤ B (nidx j) / B (nidx j - 1) := by
     have hBcur_ev : ∀ᶠ j : ℕ in atTop, 0 < B (nidx j) := hnidx_tendsto.eventually hB
     have hBprev_ev : ∀ᶠ j : ℕ in atTop, 0 < B (nidx j - 1) :=
