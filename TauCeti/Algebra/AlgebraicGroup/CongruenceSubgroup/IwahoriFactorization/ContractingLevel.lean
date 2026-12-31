@@ -78,7 +78,7 @@ theorem isContractingLevel_map_congruenceSubgroup [IsValuativeTopology E]
       ((isOpen_map_mapValue_of_congruenceSubgroup_le le_rfl).mem_nhds (one_mem _))).exists.imp
       fun k hk ↦ ⟨hk, conj_mem_unipotent
         (levi_le_parabolic (pow_mem (pointsHom_mem_levi t) k)) hn⟩
-  exists_inv_pow_conj_mem n hn := by
+  exists_inv_pow_mul_mul_mem_inf n hn := by
     have hK := (isOpen_map_mapValue_of_congruenceSubgroup_le
       (le_refl (congruenceSubgroup 𝒪[E] H (𝓂[E] ^ m)))).mem_nhds (one_mem _)
     obtain ⟨k, hk⟩ := ((tendsto_pow_conj_nhds_one hϖ ht hn).eventually hK).exists

@@ -39,8 +39,9 @@ projective, and so always over a field. So the asymptotic behaviour of the matri
 * `Representation.IntertwiningMap.exists_forall_casselmanPairing_apply_eq`: a uniform range on which
   the pairing computes matrix coefficients of vectors and forms fixed by a compact open contracting
   level of invertible pro-order.
-* `Representation.IntertwiningMap.casselmanPairing_eq_casselmanPairing`: two central
-  elements that each have cofinally many contracting levels define the same pairing.
+* `Representation.IntertwiningMap.casselmanEquiv_eq_casselmanEquiv`,
+  `Representation.IntertwiningMap.casselmanPairing_eq_casselmanPairing`: two central elements that
+  each have cofinally many contracting levels define the same equivalence and the same pairing.
 * `Representation.IntertwiningMap.nondegenerate_casselmanPairing`: nondegeneracy.
 
 ## References
@@ -99,6 +100,13 @@ theorem casselmanEquiv_symm_apply (l : ρ.dual.smoothVectors.toSubmodule) :
     (pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj').symm
       (pr.casselmanMap hsurj hker hφ ha hl l) = pr' l :=
   equivOfSurjectiveOfKerEq_symm_apply _ _ _ _ _ l
+
+/-- The equivalence `casselmanEquiv` does not depend on the contracting element. -/
+theorem casselmanEquiv_eq_casselmanEquiv {a' : M} (ha' : a' ∈ Subgroup.center M)
+    (hl' : HasCofinalContractingLevels A N N' φ a') :
+    pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj' =
+      pr.casselmanEquiv hsurj hker hφ ha' hl' pr' hker' hsurj' := by
+  simp only [casselmanEquiv, pr.casselmanMap_eq_casselmanMap hsurj hker hφ ha hl ha' hl']
 
 /-- **Casselman's pairing** between the Jacquet modules `W = V_N` and `W' = (V^∨)_{N'}`: the unique
 pairing whose value at `a ^ k (pr v)` and `pr' l` is `l (φ(a) ^ k v)` for all large `k`. -/
@@ -179,27 +187,8 @@ theorem casselmanPairing_eq_casselmanPairing {a' : M} (ha' : a' ∈ Subgroup.cen
     (hl' : HasCofinalContractingLevels A N N' φ a') :
     pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' =
       pr.casselmanPairing hsurj hker hφ ha' hl' pr' hker' hsurj' := by
-  refine pr.eq_casselmanPairing_of_forall_eventually hsurj hker hφ ha' hl' pr' hker' hsurj'
-    fun v l ↦ ?_
-  obtain ⟨K, hKc, hK, hKU, hKa⟩ := hasCofinalContractingLevels_iff.1 hl _
-    (inter_mem ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))
-      ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (one_mem _)))
-  obtain ⟨c, hc⟩ := pr.exists_forall_mem_center_casselmanPairing_apply_eq hsurj hker hφ ha hl pr'
-    hker' hsurj' K hKc hK hKa
-  -- For large `k` the element `b = a' ^ k * (a ^ c)⁻¹` is in the range of the formula for `a`.
-  have hU : {g : G | φ a ^ c * g * (φ a ^ c)⁻¹ ∈ K} ∈ 𝓝 1 :=
-    (K.isOpen.preimage (by fun_prop)).mem_nhds (by simp)
-  filter_upwards [hl'.eventually_forall_inv_pow_conj_mem hKc hU] with k hk
-  have hb : a' ^ k * (a ^ c)⁻¹ ∈ Subgroup.center M :=
-    mul_mem (pow_mem ha' k) (inv_mem (pow_mem ha c))
-  have hab : a ^ c * (a' ^ k * (a ^ c)⁻¹) = a' ^ k := by
-    rw [Subgroup.mem_center_iff.1 hb (a ^ c), inv_mul_cancel_right]
-  have h := hc (a' ^ k * (a ^ c)⁻¹) hb
-    (fun n' hn' ↦ by
-      simpa only [Set.mem_ofPred_eq, map_mul, map_inv, map_pow, mul_inv_rev, inv_inv, mul_assoc]
-        using hk n' hn')
-    v (fun u hu ↦ (hKU hu).1) l fun u hu ↦ (hKU hu).2
-  rwa [hab] at h
+  rw [casselmanPairing, casselmanPairing,
+    pr.casselmanEquiv_eq_casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj' ha' hl']
 
 /-- **Casselman's pairing is invariant** under the Levi subgroup `M`. -/
 @[simp↓]

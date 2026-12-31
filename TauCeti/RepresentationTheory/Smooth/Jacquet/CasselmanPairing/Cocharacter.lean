@@ -48,6 +48,7 @@ Jacquet module of `V^∨` with the smooth dual of that of `V` is
   coefficients at `λ(t)` for all small `t`, without this assumption.
 * `Representation.exists_nondegenerate_jacquet_pairing`: existence for the spaces of coinvariants,
   under the same assumptions; over a field it suffices that `p ≠ 0`.
+* `Representation.jacquet_pairing_ext`: uniqueness for the spaces of coinvariants.
 
 ## References
 
@@ -242,5 +243,28 @@ theorem exists_nondegenerate_jacquet_pairing [IsArtinianRing k]
     simp only [toCoinvariants_mk, MonoidHom.comp_apply, Subgroup.coe_subtype,
       Subgroup.coe_inclusion, φ] at h
     exact h.symm.trans (hc x hx t hxt)
+
+/-- **Uniqueness of Casselman's pairing** on the spaces of coinvariants. Let `V` be admissible over
+a noetherian ring in which the residue characteristic is a unit. Two pairings of the Jacquet module of
+`V` along `U(λ)(E)` with a module `W'`, for instance the Jacquet module of `V^∨` along `U(-λ)(E)`,
+are equal if they agree at the class of `λ(t) v` and `w'` for every `t` in a power of the maximal
+ideal depending on `v` and `w'`. -/
+theorem jacquet_pairing_ext [IsNoetherianRing k] {W' : Type*} [AddCommGroup W'] [Module k W']
+    (ρ : Representation k (WithConv (H →ₐ[𝒪[E]] E)) V) [IsAdmissible ρ]
+    (l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]) (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : k))
+    {B B' : Coinvariants ((ρ.comp (parabolic E l).subtype).comp
+      ((unipotent E l).subgroupOf (parabolic E l)).subtype) →ₗ[k] W' →ₗ[k] k}
+    (h : ∀ v w', ∃ c : ℕ, ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, algebraMap 𝒪[E] E x = t →
+      B (Coinvariants.mk _ (ρ (pointsHom E l t) v)) w' =
+        B' (Coinvariants.mk _ (ρ (pointsHom E l t) v)) w') : B = B' := by
+  let φ : levi E l →* parabolic E l := Subgroup.inclusion levi_le_parabolic
+  -- As in `exists_nondegenerate_jacquet_pairing`, the composite of `φ` with the inclusion of
+  -- `P(λ)(E)` is the inclusion of `Z(λ)(E)` by definition.
+  refine IntertwiningMap.pairing_ext_of_cocharacter (ρ := ρ) (l := l) (ρ.jacquetMk _ φ)
+    (ρ.jacquetMk_surjective _ φ) (ρ.ker_jacquetMk_subgroupOf φ unipotent_le_parabolic).ge p hp
+    fun v w' ↦ (h v w').imp fun c hc x hx t hxt ↦ ?_
+  have hpr := ((ρ.jacquetMk ((unipotent E l).subgroupOf (parabolic E l)) φ).apply_map_apply
+    ⟨pointsHom E l t, pointsHom_mem_levi t⟩ v).symm.trans (ρ.jacquetMk_apply _ φ _)
+  exact (congrArg (B · w') hpr).trans ((hc x hx t hxt).trans (congrArg (B' · w') hpr).symm)
 
 end Representation

@@ -61,6 +61,8 @@ identifies the Jacquet module of `V^∨` along `N'` with the smooth dual of `V_N
   contracting level `K` of invertible pro-order, and vectors and smooth linear forms fixed by `K`,
   the formula for `μ` holds at `a ^ c * b`, with `c` depending only on `K`, for every `b` such that
   `b⁻¹` conjugates `φ⁻¹(K)` into itself and `φ(b)⁻¹` conjugates `K ∩ N'` into `K`.
+* `Representation.IntertwiningMap.casselmanMap_eq_casselmanMap`: two central elements that each have
+  cofinally many contracting levels define the same map.
 * `Representation.IntertwiningMap.casselmanMap_surjective`,
   `Representation.IntertwiningMap.ker_casselmanMap`: surjectivity, and the kernel.
 
@@ -318,9 +320,8 @@ noncomputable def casselmanMap : IntertwiningMap (ρ.smoothDual.comp φ) J.smoot
     filter_upwards [h (ρ (φ m⁻¹) v)] with k h₁
     have hm : Commute m⁻¹ (a ^ k) :=
       (commute_iff_eq _ _).2 (Subgroup.mem_center_iff.1 (pow_mem ha k) m⁻¹)
-    have hpr : pr (ρ (φ m⁻¹) v) = J m⁻¹ (pr v) := pr.isIntertwining _ _ m⁻¹ v
     have hJ : J m⁻¹ (J (a ^ k) (pr v)) = J (a ^ k) (pr (ρ (φ m⁻¹) v)) := by
-      rw [hpr, Commute.apply_apply (hm.map J)]
+      rw [pr.apply_map_apply, Commute.apply_apply (hm.map J)]
     have hρ : ρ (φ m⁻¹) (ρ (φ (a ^ k)) v) = ρ (φ (a ^ k)) (ρ (φ m⁻¹) v) :=
       Commute.apply_apply ((hm.map φ).map ρ) v
     simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, MonoidHom.comp_apply,
@@ -407,6 +408,33 @@ theorem exists_forall_casselmanMap_apply_eq (K : OpenSubgroup G) (hKc : IsCompac
   exact map_smoothAverage_of_forall_apply_eq (ρ.comp K.toSubgroup.subtype) hK (l : Dual A V)
     (v := ρ (φ (a ^ c * b)) v) fun u ↦ hlK u u.property _
 
+/-- **Casselman's map does not depend on the contracting element.** If `N` and `N'` have cofinally
+many contracting levels for `a` and cofinally many for `a'`, the two elements define the same
+map. -/
+theorem casselmanMap_eq_casselmanMap {a' : M} (ha' : a' ∈ Subgroup.center M)
+    (hl' : HasCofinalContractingLevels A N N' φ a') :
+    pr.casselmanMap hsurj hker hφ ha hl = pr.casselmanMap hsurj hker hφ ha' hl' := by
+  refine IntertwiningMap.ext (LinearMap.ext fun l ↦
+    (pr.casselmanMap_apply_eq_of_forall_eventually hsurj hker hφ ha' hl' fun v ↦ ?_).symm)
+  obtain ⟨K, hKc, hK, hKU, hKa⟩ := hasCofinalContractingLevels_iff.1 hl _
+    (inter_mem ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))
+      ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (one_mem _)))
+  obtain ⟨c, hc⟩ := pr.exists_forall_casselmanMap_apply_eq hsurj hker hφ ha hl K hKc hK hKa
+  -- For large `k` the element `b = a' ^ k * (a ^ c)⁻¹` is in the range of the formula for `a`.
+  have hU : {g : G | φ a ^ c * g * (φ a ^ c)⁻¹ ∈ K} ∈ 𝓝 1 :=
+    (K.isOpen.preimage (by fun_prop)).mem_nhds (by simp)
+  filter_upwards [hl'.eventually_forall_inv_pow_mul_mul_mem hKc hU] with k hk
+  have hb : a' ^ k * (a ^ c)⁻¹ ∈ Subgroup.center M :=
+    mul_mem (pow_mem ha' k) (inv_mem (pow_mem ha c))
+  have hab : a ^ c * (a' ^ k * (a ^ c)⁻¹) = a' ^ k := by
+    rw [Subgroup.mem_center_iff.1 hb (a ^ c), inv_mul_cancel_right]
+  have h := hc (a' ^ k * (a ^ c)⁻¹) (Subgroup.inv_mul_mul_mem_of_mem_center hb)
+    (fun n' hn' ↦ by
+      simpa only [Set.mem_ofPred_eq, map_mul, map_inv, map_pow, mul_inv_rev, inv_inv, mul_assoc]
+        using hk n' hn')
+    l (fun u hu ↦ (hKU hu).2) v fun u hu ↦ (hKU hu).1
+  rwa [hab] at h
+
 variable {J' : Representation A M W'} (pr' : IntertwiningMap (ρ.smoothDual.comp φ) J')
   (hker' : LinearMap.ker pr'.toLinearMap =
     Coinvariants.ker (V := ρ.dual.smoothVectors.toSubmodule) (ρ.smoothDual.comp N'.subtype))
@@ -442,7 +470,7 @@ theorem ker_casselmanMap : LinearMap.ker (pr.casselmanMap hsurj hker hφ ha hl).
       (Subgroup.exists_eq_mul_symm hKL.exists_eq_mul) (fun _ h ↦ (Subgroup.mem_inf.1 h).1)
       (Subgroup.inv_mul_mul_mem_of_mem_center (inv_mem ha))
       (by simpa using haN.2) (by simpa using haN.1)
-      (by simpa using hKL.exists_inv_pow_conj_mem) ⟨l, hlK⟩).2
+      (by simpa using hKL.exists_inv_pow_mul_mul_mem_inf) ⟨l, hlK⟩).2
       ⟨k, hU⟩
   · rw [hker', Coinvariants.ker, Submodule.span_le]
     rintro _ ⟨⟨n', l⟩, rfl⟩
@@ -451,7 +479,8 @@ theorem ker_casselmanMap : LinearMap.ker (pr.casselmanMap hsurj hker hφ ha hl).
     filter_upwards [pr.eventually_casselmanMap_apply_eq hsurj hker hφ ha hl l v,
       eventually_forall_apply_apply_eq (IsSmooth.isOpen_stabilizer (ρ := ρ) v) (t := (φ a ^ ·))
         (L := {(n' : G)⁻¹}) fun U hU ↦ by
-          simpa using (hl.tendsto_inv_pow_conj (inv_mem n'.property)).eventually hU] with k hk hn'
+          simpa using (hl.tendsto_inv_pow_conj_nhds_one (inv_mem n'.property)).eventually hU]
+      with k hk hn'
     have hfix : ρ (n' : G)⁻¹ (ρ (φ (a ^ k)) v) = ρ (φ (a ^ k)) v := by
       rw [map_pow φ]
       exact hn' _ rfl

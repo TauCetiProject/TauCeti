@@ -140,16 +140,14 @@ theorem map_uOperator_apply_of_forall_apply_eq
     (hv : pr v ∈ invariants (J.comp (K.comap φ).subtype))
     (hL : ∀ l ∈ L, ρ ((φ a)⁻¹ * l * φ a) v = v) :
     pr (ρ.uOperator K hK (φ a) v) = J a (pr v) := by
-  have hpr (m : M) (x : V) : pr (ρ (φ m) x) = J m (pr x) :=
-    IntertwiningMap.isIntertwining _ _ pr m x
-  rw [uOperator_apply, ← hpr]
+  rw [uOperator_apply, ← pr.apply_map_apply]
   refine ρ.map_smoothAverage_apply_of_exists_eq_mul hK hdec pr.toLinearMap hN (fun m hm ↦ ?_)
     fun l hl ↦ ?_
   · -- `a⁻¹ m a` belongs to `φ⁻¹(K)`, which fixes `pr v`.
     have h : J (a⁻¹ * m * a) (pr v) = pr v := hv ⟨_, ha m hm⟩
     calc pr (ρ (φ m) (ρ (φ a) v)) = J a (J (a⁻¹ * m * a) (pr v)) := by
-          simp only [hpr, map_mul, mul_apply_eq_comp, self_inv_apply]
-      _ = pr (ρ (φ a) v) := by rw [h, hpr]
+          simp only [pr.apply_map_apply, map_mul, mul_apply_eq_comp, self_inv_apply]
+      _ = pr (ρ (φ a) v) := by rw [h, pr.apply_map_apply]
   · calc ρ l (ρ (φ a) v) = ρ (φ a) (ρ ((φ a)⁻¹ * l * φ a) v) := by
           simp only [map_mul, mul_apply_eq_comp, self_inv_apply]
       _ = ρ (φ a) v := by rw [hL l hl]
@@ -199,11 +197,12 @@ theorem eventually_apply_uOperator_apply_eq {X ι : Type*} [AddCommGroup X] [Mod
     ∀ᶠ i in l, f (pr (ρ.uOperator K hK (φ (t i)) v)) = f (J (t i) (pr v)) := by
   filter_upwards [eventually_forall_apply_apply_eq (IsSmooth.isOpen_stabilizer (ρ := ρ) v) hcon]
     with i hi
-  have hpr (m : M) (x : V) : pr (ρ (φ m) x) = J m (pr x) := pr.isIntertwining _ _ m x
   have h := ρ.map_smoothAverage_apply_of_exists_eq_mul hK hdec (f ∘ₗ pr.toLinearMap)
     (hN.trans (LinearMap.ker_le_ker_comp _ _))
-    (fun m hm ↦ by simp only [LinearMap.comp_apply, toLinearMap_apply, hpr, hf m hm]) hi
-  simpa only [LinearMap.comp_apply, toLinearMap_apply, uOperator_apply, hpr] using h
+    (fun m hm ↦ by simp only [LinearMap.comp_apply, toLinearMap_apply, pr.apply_map_apply,
+      hf m hm]) hi
+  simpa only [LinearMap.comp_apply, toLinearMap_apply, uOperator_apply,
+    pr.apply_map_apply] using h
 
 end IntertwiningMap
 

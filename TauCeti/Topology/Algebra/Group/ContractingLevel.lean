@@ -37,11 +37,11 @@ open contracting level whose pro-order is invertible in the ring of coefficients
 
 ## Main results
 
-* `TauCeti.HasCofinalContractingLevels.tendsto_pow_conj`,
-  `TauCeti.HasCofinalContractingLevels.tendsto_inv_pow_conj`: the powers of `φ(a)` contract `N`
-  to the identity, and those of `φ(a)⁻¹` contract `N'`.
-* `TauCeti.HasCofinalContractingLevels.eventually_forall_pow_conj_mem`,
-  `TauCeti.HasCofinalContractingLevels.eventually_forall_inv_pow_conj_mem`: for every compact set
+* `TauCeti.HasCofinalContractingLevels.tendsto_pow_conj_nhds_one`,
+  `TauCeti.HasCofinalContractingLevels.tendsto_inv_pow_conj_nhds_one`: the powers of `φ(a)`
+  contract `N` to the identity, and those of `φ(a)⁻¹` contract `N'`.
+* `TauCeti.HasCofinalContractingLevels.eventually_forall_pow_mul_mul_inv_mem`,
+  `TauCeti.HasCofinalContractingLevels.eventually_forall_inv_pow_mul_mul_mem`: for every compact set
   `K`, the powers of `φ(a)` contract `K ∩ N` uniformly to the identity, and those of `φ(a)⁻¹`
   contract `K ∩ N'`.
 * `TauCeti.HasCofinalContractingLevels.symm`: the opposite pair `N'`, `N` has cofinally many
@@ -67,7 +67,7 @@ structure _root_.Subgroup.IsContractingLevel (K N N' : Subgroup G) (φ : M →* 
   exists_eq_mul : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n'
   /-- Conjugation by some power of `φ(a)⁻¹` carries a given element of `N'` into
   `K ∩ N'`. -/
-  exists_inv_pow_conj_mem : ∀ n' ∈ N', ∃ k : ℕ, (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ K ⊓ N'
+  exists_inv_pow_mul_mul_mem_inf : ∀ n' ∈ N', ∃ k : ℕ, (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ K ⊓ N'
 
 /-- The factorization of a contracting level, forgetting that the factor in `N` belongs to `K`. -/
 theorem _root_.Subgroup.IsContractingLevel.exists_mem_eq_mul {K N N' : Subgroup G} {φ : M →* G}
@@ -101,7 +101,7 @@ theorem HasCofinalContractingLevels.hasCofinalUnitProOrder
     ⟨K, hKc, hK, hKU⟩
 
 /-- Conjugation by the powers of `φ a` contracts every element of `N` to `1`. -/
-theorem HasCofinalContractingLevels.tendsto_pow_conj
+theorem HasCofinalContractingLevels.tendsto_pow_conj_nhds_one
     (h : HasCofinalContractingLevels A N N' φ a) {n : G} (hn : n ∈ N) :
     Tendsto (fun k : ℕ ↦ φ a ^ k * n * (φ a ^ k)⁻¹) atTop (𝓝 1) := fun U hU ↦ by
   obtain ⟨K, -, -, hKU, hK⟩ := h U hU
@@ -111,11 +111,11 @@ theorem HasCofinalContractingLevels.tendsto_pow_conj
       (Subgroup.mem_positiveSubmonoid_iff.1 hK.mem_positiveSubmonoid).1 hk hj)).1
 
 /-- Conjugation by the powers of `(φ a)⁻¹` contracts every element of `N'` to `1`. -/
-theorem HasCofinalContractingLevels.tendsto_inv_pow_conj
+theorem HasCofinalContractingLevels.tendsto_inv_pow_conj_nhds_one
     (h : HasCofinalContractingLevels A N N' φ a) {n' : G} (hn' : n' ∈ N') :
     Tendsto (fun k : ℕ ↦ (φ a ^ k)⁻¹ * n' * φ a ^ k) atTop (𝓝 1) := fun U hU ↦ by
   obtain ⟨K, -, -, hKU, hK⟩ := h U hU
-  obtain ⟨j, hj⟩ := hK.exists_inv_pow_conj_mem n' hn'
+  obtain ⟨j, hj⟩ := hK.exists_inv_pow_mul_mul_mem_inf n' hn'
   exact (eventually_ge_atTop j).mono fun k hk ↦
     hKU (Subgroup.mem_inf.1 (Set.inv_pow_mul_mul_mem_of_le
       (Subgroup.mem_positiveSubmonoid_iff.1 hK.mem_positiveSubmonoid).2 hk hj)).1
@@ -123,16 +123,16 @@ theorem HasCofinalContractingLevels.tendsto_inv_pow_conj
 /-- **Uniform contraction on compact sets.** If `N` and `N'` have cofinally many contracting levels
 for `a`, then for every compact set `K` and every neighbourhood of the identity, the conjugates by
 `φ(a)ᵏ` of all elements of `K ∩ N` lie in that neighbourhood for all large `k`. -/
-theorem HasCofinalContractingLevels.eventually_forall_pow_conj_mem [SeparatelyContinuousMul G]
-    (h : HasCofinalContractingLevels A N N' φ a) {K : Set G} (hK : IsCompact K)
-    {U : Set G} (hU : U ∈ 𝓝 1) :
+theorem HasCofinalContractingLevels.eventually_forall_pow_mul_mul_inv_mem
+    [SeparatelyContinuousMul G] (h : HasCofinalContractingLevels A N N' φ a) {K : Set G}
+    (hK : IsCompact K) {U : Set G} (hU : U ∈ 𝓝 1) :
     ∀ᶠ k : ℕ in atTop, ∀ n ∈ K ∩ N, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ U := by
   obtain ⟨L, -, -, hLU, hL⟩ := h U hU
   have hc := hK.eventually_forall_apply_mem (H := N) (W := L) (L := L.toSubgroup.toSubmonoid)
     (f := fun k : ℕ ↦ (MulAut.conj (φ a ^ k)).toMonoidHom) (l := atTop)
     (.of_forall fun k n hn ↦ (Subgroup.mem_inf.1
       (Subgroup.pow_mul_mul_inv_mem_of_mem_positiveSubmonoid hL.mem_positiveSubmonoid k hn)).1)
-    fun n hn ↦ (h.tendsto_pow_conj hn.2).eventually L.mem_nhds_one
+    fun n hn ↦ (h.tendsto_pow_conj_nhds_one hn.2).eventually L.mem_nhds_one
   exact hc.mono fun k hk n hn ↦ hLU (hk n hn)
 
 /-- **The opposite pair.** If `N` and `N'` have cofinally many contracting levels for `a`, then `N'`
@@ -143,19 +143,19 @@ theorem HasCofinalContractingLevels.symm [SeparatelyContinuousMul G]
     let ⟨K, hKc, hK, hKU, hKl⟩ := h U hU
     ⟨K, hKc, hK, hKU,
       { mem_positiveSubmonoid := Subgroup.inv_mem_positiveSubmonoid_iff.2 hKl.mem_positiveSubmonoid
-        exists_pow_mul_mul_inv_mem := by simpa using hKl.exists_inv_pow_conj_mem
+        exists_pow_mul_mul_inv_mem := by simpa using hKl.exists_inv_pow_mul_mul_mem_inf
         exists_inv_pow_mul_mul_mem V hV := by
-          simpa using (h.eventually_forall_pow_conj_mem hKc hV).exists
+          simpa using (h.eventually_forall_pow_mul_mul_inv_mem hKc hV).exists
         exists_eq_mul := Subgroup.exists_eq_mul_symm hKl.exists_eq_mul
-        exists_inv_pow_conj_mem := by simpa using hKl.exists_pow_mul_mul_inv_mem }⟩
+        exists_inv_pow_mul_mul_mem_inf := by simpa using hKl.exists_pow_mul_mul_inv_mem }⟩
 
 /-- **Uniform contraction on compact sets**, for the opposite subgroup `N'`: the conjugates by
 `φ(a)⁻ᵏ` of all elements of `K ∩ N'` lie in a given neighbourhood of the identity for all large
 `k`, if `K` is compact. -/
-theorem HasCofinalContractingLevels.eventually_forall_inv_pow_conj_mem [SeparatelyContinuousMul G]
-    (h : HasCofinalContractingLevels A N N' φ a) {K : Set G} (hK : IsCompact K)
-    {U : Set G} (hU : U ∈ 𝓝 1) :
+theorem HasCofinalContractingLevels.eventually_forall_inv_pow_mul_mul_mem
+    [SeparatelyContinuousMul G] (h : HasCofinalContractingLevels A N N' φ a) {K : Set G}
+    (hK : IsCompact K) {U : Set G} (hU : U ∈ 𝓝 1) :
     ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ∩ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U := by
-  simpa using h.symm.eventually_forall_pow_conj_mem hK hU
+  simpa using h.symm.eventually_forall_pow_mul_mul_inv_mem hK hU
 
 end TauCeti
