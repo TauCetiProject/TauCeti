@@ -170,7 +170,7 @@ theorem specializedChevalleyInvolution_positiveToForm (y : PositiveBaseChange D 
       (positiveToForm D R S) =
         (negativeToForm D R S).comp (positiveEquivNegative D R).toAlgHom :=
     positive_algHom_ext fun i n => by simp
-  exact DFunLike.congr_fun h y
+  simpa using DFunLike.congr_fun h y
 
 /-- On the image of `R ⊗ U_A⁻` the Chevalley involution of `S ⊗ U_A` is given by the inverse of the
 isomorphism `R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`, for an `R`-algebra `S`. -/

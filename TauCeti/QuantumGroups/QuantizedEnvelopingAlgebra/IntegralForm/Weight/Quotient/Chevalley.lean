@@ -64,9 +64,12 @@ theorem specializedChevalleyInvolution_mem_integralFormWeightIdeal_neg {μ : X}
     {u : IntegralFormBaseChange D R} :
     specializedChevalleyInvolution D R u ∈ integralFormWeightIdeal D R (-μ) ↔
       u ∈ integralFormWeightIdeal D R μ := by
-  refine ⟨fun hu => ?_, fun hu => Ideal.mem_comap.1 (integralFormWeightIdeal_le_comap D R μ hu)⟩
-  have h := Ideal.mem_comap.1 (integralFormWeightIdeal_le_comap D R (-μ) hu)
-  rwa [neg_neg, RingHom.coe_coe, specializedChevalleyInvolution_specializedChevalleyInvolution] at h
+  refine ⟨fun hu => ?_, fun hu => ?_⟩
+  · have h := integralFormWeightIdeal_le_comap D R (-μ) hu
+    rwa [Ideal.mem_comap, RingHom.coe_coe, neg_neg,
+      specializedChevalleyInvolution_specializedChevalleyInvolution] at h
+  · have h := integralFormWeightIdeal_le_comap D R μ hu
+    rwa [Ideal.mem_comap, RingHom.coe_coe] at h
 
 /-- The Chevalley involution maps the left ideal of `μ` onto the left ideal of `-μ`. -/
 theorem map_specializedChevalleyInvolution_integralFormWeightIdeal (μ : X) :
@@ -96,7 +99,11 @@ variable {D R}
 @[simp]
 theorem weightQuotientChevalleyEquiv_mk (μ : X) (u : IntegralFormBaseChange D R) :
     weightQuotientChevalleyEquiv D R μ (Submodule.Quotient.mk u) =
-      Submodule.Quotient.mk (specializedChevalleyInvolution D R u) := (rfl)
+      Submodule.Quotient.mk (specializedChevalleyInvolution D R u) := by
+  rw [weightQuotientChevalleyEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.Quotient.equiv_apply,
+    Submodule.mapQ_apply, Submodule.Quotient.restrictScalarsEquiv_mk, LinearEquiv.coe_toLinearMap,
+    AlgEquiv.toLinearEquiv_apply]
 
 @[simp]
 theorem weightQuotientChevalleyEquiv_symm_mk (μ : X) (u : IntegralFormBaseChange D R) :

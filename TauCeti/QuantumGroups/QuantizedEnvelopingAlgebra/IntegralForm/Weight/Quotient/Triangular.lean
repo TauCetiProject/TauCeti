@@ -186,7 +186,8 @@ private theorem triangularCoordinates_mul_torusToForm [DecidableEq X] (μ : X)
     rw [LinearMap.comp_apply, LinearMap.mulRight_apply, LinearMap.smul_apply,
       triangularCoordinates_apply, mul_assoc, mul_assoc, h, ← mul_assoc (torusToForm D R R s),
       ← map_mul, triangularCoordinates_apply, map_mul, h', mul_comm, mul_smul]
-  exact LinearMap.congr_fun h u
+  simpa only [LinearMap.comp_apply, LinearMap.mulRight_apply, LinearMap.smul_apply] using
+    LinearMap.congr_fun h u
 
 private theorem integralFormWeightIdeal_le_ker_triangularCoordinates [DecidableEq X] (μ : X) :
     (integralFormWeightIdeal D R μ).restrictScalars R ≤
@@ -228,8 +229,8 @@ private theorem weightQuotientCoordinates_comp_weightQuotientTriangularMap [Deci
     (Algebra.span_range_list_prod_eq_top (adjoin_range_positiveDividedE D R)) fun w => ?_)
   have h := triangularCoordinates_apply D R μ x 1 w
   simp only [map_one, one_mul, one_smul] at h
-  -- The goal, on pure tensors.
-  change weightQuotientCoordinates D R μ (weightQuotientTriangularMap D R μ (x ⊗ₜ _)) = x ⊗ₜ _
+  simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+    LinearMap.id_apply]
   rw [weightQuotientTriangularMap_tmul, weightQuotientCoordinates_mk, h]
 
 /-- `x ⊗ y ↦ x y 1_μ` is injective when `U_A⁺` is flat over `A = ℤ[v, v⁻¹]`. -/
