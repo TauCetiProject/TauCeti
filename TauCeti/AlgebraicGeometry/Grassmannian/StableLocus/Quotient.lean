@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.VaryingRank
 public import TauCeti.AlgebraicGeometry.Grassmannian.Quotient.Relative
-public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.LineBundle.Ample.Coproduct
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule.ShortExact
@@ -106,13 +106,37 @@ theorem stableCoproductKernel_fromSpec_eq_span {U V : Y.affineOpens} (h : V.val 
 
 /-- The kernels classified by `f` over the affine opens of `Y`, as a quasi-coherent submodule of
 `π^* M~`. -/
-abbrev stableClassifiedKernelData :
+def stableClassifiedKernelData :
     ((Scheme.Modules.pullback π).obj (tilde (ModuleCat.of R M))).AffineSubmoduleData :=
   π.pullbackTildeSubmoduleData (.of R M)
     (fun U ↦ letI := π.sectionsAlgebra U
       stableCoproductKernel d t (U.property.fromSpec ≫ f)
         (by rw [Category.assoc, hf, π.fromSpec_toSpec U.property]))
     fun _ _ h ↦ stableCoproductKernel_fromSpec_eq_span d t f hf h
+
+/-- The classified kernels are the submodule of `π^* M~` which the stable submodules of
+`Γ(Y, U) ⊗[R] M` classified by `f` define
+(`AlgebraicGeometry.Scheme.Hom.pullbackTildeSubmoduleData`). -/
+theorem stableClassifiedKernelData_eq :
+    stableClassifiedKernelData d t f hf = π.pullbackTildeSubmoduleData (.of R M)
+      (fun U ↦ letI := π.sectionsAlgebra U
+        stableCoproductKernel d t (U.property.fromSpec ≫ f)
+          (by rw [Category.assoc, hf, π.fromSpec_toSpec U.property]))
+      fun _ _ h ↦ stableCoproductKernel_fromSpec_eq_span d t f hf h :=
+  (rfl)
+
+/-- The section of `π^* M~` over an affine open `U` corresponding to `x : Γ(Y, U) ⊗[R] M` lies in
+the classified kernel exactly when `x` lies in the stable kernel classified by the restriction of
+`f` to `U`. -/
+@[simp]
+theorem pullbackTildeSectionsEquiv_mem_stableClassifiedKernelData_iff (U : Y.affineOpens)
+    (x : letI := π.sectionsAlgebra U; Γ(Y, U) ⊗[R] M) :
+    letI := π.sectionsAlgebra U
+    π.pullbackTildeSectionsEquiv (.of R M) U.property x ∈
+        (stableClassifiedKernelData d t f hf).submodule U ↔
+      x ∈ stableCoproductKernel d t (U.property.fromSpec ≫ f)
+        (by rw [Category.assoc, hf, π.fromSpec_toSpec U.property]) :=
+  π.pullbackTildeSectionsEquiv_mem_pullbackTildeSubmoduleData_iff (.of R M) _ _ U x
 
 /-- The **quotient of `π^* M~` classified by a morphism** `f` from `Y` to the coproduct of the
 stable quotient Grassmannians of ranks `0` to `d`: a finite locally free sheaf of locally constant
@@ -133,6 +157,14 @@ def stableClassifiedQuotientπ :
     (Scheme.Modules.pullback π).obj (tilde (ModuleCat.of R M)) ⟶
       (stableClassifiedQuotient d t f hf).obj :=
   (stableClassifiedKernelData d t f hf).π
+
+/-- The projection onto the classified quotient is the projection onto the quotient by
+`Module.Grassmannian.stableClassifiedKernelData d t f hf`. -/
+theorem stableClassifiedKernelData_π_comp_eqToHom :
+    (stableClassifiedKernelData d t f hf).π ≫
+        eqToHom (stableClassifiedQuotient_obj d t f hf).symm =
+      stableClassifiedQuotientπ d t f hf :=
+  Category.comp_id _
 
 instance : Epi (stableClassifiedQuotientπ d t f hf) :=
   inferInstanceAs (Epi (stableClassifiedKernelData d t f hf).π)
@@ -215,8 +247,22 @@ def pullbackStableClassifiedQuotientIso {Y' : Scheme.{u}} {π' : Y' ⟶ Spec (.o
     (hf' : f' ≫ schemeStableLocusCoproductToSpec d t = π') (h : g ≫ f = f') :
     (FiniteLocallyFreeSheaf.pullback g).obj (stableClassifiedQuotient d t f hf) ≅
       stableClassifiedQuotient d t f' hf' :=
-  ObjectProperty.isoMk _ (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj _ _) ≪≫
-    (isPullbackAlong_stableClassifiedKernelData d t f hf g hπ hf' h).quotientIso)
+  ObjectProperty.isoMk _
+    (eqToIso (by rw [FiniteLocallyFreeSheaf.pullback_obj_obj, stableClassifiedQuotient_obj]) ≪≫
+      (isPullbackAlong_stableClassifiedKernelData d t f hf g hπ hf' h).quotientIso ≪≫
+        eqToIso (stableClassifiedQuotient_obj d t f' hf').symm)
+
+/-- On underlying modules, the base change isomorphism is the one of quotients of `π^* M~`, up to
+the identifications of the underlying modules. -/
+private theorem pullbackStableClassifiedQuotientIso_hom_hom {Y' : Scheme.{u}}
+    {π' : Y' ⟶ Spec (.of R)} (g : Y' ⟶ Y) (hπ : g ≫ π = π')
+    {f' : Y' ⟶ schemeStableLocusCoproduct d t}
+    (hf' : f' ≫ schemeStableLocusCoproductToSpec d t = π') (h : g ≫ f = f') :
+    (pullbackStableClassifiedQuotientIso d t f hf g hπ hf' h).hom.hom =
+      eqToHom (by rw [FiniteLocallyFreeSheaf.pullback_obj_obj, stableClassifiedQuotient_obj]) ≫
+        (isPullbackAlong_stableClassifiedKernelData d t f hf g hπ hf' h).quotientIso.hom ≫
+          eqToHom (stableClassifiedQuotient_obj d t f' hf').symm :=
+  rfl
 
 /-- The base change isomorphism is compatible with the projections from
 `g^* π^* M~ ≅ π'^* M~`. -/
@@ -229,11 +275,11 @@ theorem map_stableClassifiedQuotientπ_pullbackStableClassifiedQuotientIso_hom {
         eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj _ _).symm ≫
           (pullbackStableClassifiedQuotientIso d t f hf g hπ hf' h).hom.hom =
       (Scheme.Modules.pullbackCompIsoOfEq hπ).hom.app _ ≫ stableClassifiedQuotientπ d t f' hf' := by
-  refine Eq.trans ?_
-    (isPullbackAlong_stableClassifiedKernelData d t f hf g hπ hf' h).map_π_quotientIso_hom
-  -- By definition the isomorphism is `quotientIso` after the identification `pullback_obj_obj`.
-  exact congrArg (_ ≫ ·) ((eqToHom_trans_assoc _
-    (FiniteLocallyFreeSheaf.pullback_obj_obj _ _) _).trans (Category.id_comp _))
+  rw [pullbackStableClassifiedQuotientIso_hom_hom, ← stableClassifiedKernelData_π_comp_eqToHom,
+    ← stableClassifiedKernelData_π_comp_eqToHom, Functor.map_comp, eqToHom_map]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  exact (isPullbackAlong_stableClassifiedKernelData d t f hf g hπ hf' h).map_π_quotientIso_hom_assoc
+    _
 
 /-- The base change isomorphism on sections: over affine opens `V ≤ g⁻¹ U`, it sends the pullback of
 the class of a tensor `x` over `U` to the class of the image of `x` over `V`. -/
@@ -276,35 +322,24 @@ theorem map_pullbackStableClassifiedQuotientIso_hom_comp {Y' Y'' : Scheme.{u}}
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hl).hom.app _ ≫
         (pullbackStableClassifiedQuotientIso d t f hf l (by rw [← hl, Category.assoc, hπ, hπ'])
           hf'' (by rw [← hl, Category.assoc, h, h'])).hom := by
-  subst hl hπ hπ'
-  have : (Scheme.Modules.pullback k).IsLeftAdjoint :=
-    (Scheme.Modules.pullbackPushforwardAdjunction k).isLeftAdjoint
-  have : (Scheme.Modules.pullback g).IsLeftAdjoint :=
-    (Scheme.Modules.pullbackPushforwardAdjunction g).isLeftAdjoint
-  have h₁ := map_stableClassifiedQuotientπ_pullbackStableClassifiedQuotientIso_hom d t f hf g rfl
-    hf' h
-  have h₂ := map_stableClassifiedQuotientπ_pullbackStableClassifiedQuotientIso_hom d t f' hf' k rfl
-    hf'' h'
-  have h₃ := map_stableClassifiedQuotientπ_pullbackStableClassifiedQuotientIso_hom d t f hf
-    (k ≫ g) (Category.assoc _ _ _) hf'' (by rw [Category.assoc, h, h'])
+  subst hl
+  -- The isomorphisms of quotients compose because the identifications of the pullbacks of `M~` do.
+  have hχ := Scheme.Modules.pullback_map_pullbackCompIsoOfEq_hom_app_comp (rfl : k ≫ g = k ≫ g) hπ
+    hπ' (by rw [Category.assoc, hπ, hπ']) (tilde (ModuleCat.of R M))
+  rw [Scheme.Modules.pullbackCompIsoOfEq_rfl] at hχ
+  have key := Scheme.Modules.AffineSubmoduleData.IsPullbackAlong.quotientIso_comp hχ.symm
+    (isPullbackAlong_stableClassifiedKernelData d t f hf g hπ hf' h)
+    (isPullbackAlong_stableClassifiedKernelData d t f' hf' k hπ' hf'' h')
+  -- It remains to cancel the identifications of the underlying modules.
+  have hn := (Scheme.Modules.pullbackComp k g).hom.naturality
+    (eqToHom (stableClassifiedQuotient_obj d t f hf))
+  simp only [Functor.comp_map, eqToHom_map] at hn
   apply ObjectProperty.hom_ext
-  rw [← cancel_epi ((Scheme.Modules.pullback k).map ((Scheme.Modules.pullback g).map
-    (stableClassifiedQuotientπ d t f hf) ≫ eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj _
-      _).symm) ≫ eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj _ _).symm)]
-  have e₁ := congrArg (fun φ ↦ (Scheme.Modules.pullback k).map φ ≫
-    eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj _ _).symm ≫
-      (pullbackStableClassifiedQuotientIso d t f' hf' k rfl hf'' h').hom.hom) h₁
-  have e₂ := (Scheme.Modules.pullbackComp k g).hom.naturality_assoc
-    (stableClassifiedQuotientπ d t f hf) (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj _
-      _).symm ≫ (pullbackStableClassifiedQuotientIso d t f hf (k ≫ g) (Category.assoc _ _ _)
-        hf'' (by rw [Category.assoc, h, h'])).hom.hom)
-  simp only [Functor.map_comp, Category.assoc, h₂, h₃, Functor.comp_map, eqToHom_map] at e₁ e₂
   simp only [ObjectProperty.FullSubcategory.comp_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
-    FiniteLocallyFreeSheaf.pullbackCompIsoOfEq_hom_app_hom, Functor.map_comp, Category.assoc,
-    eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  refine e₁.trans (Eq.trans ?_ (e₂.symm.trans (by rw [Scheme.Modules.pullbackCompIsoOfEq_rfl])))
-  simp [Scheme.Modules.pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app_assoc,
-    Scheme.Modules.pullbackCongr]
+    FiniteLocallyFreeSheaf.pullbackCompIsoOfEq_hom_app_hom, Category.assoc,
+    pullbackStableClassifiedQuotientIso_hom_hom, Functor.map_comp, eqToHom_map,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Scheme.Modules.pullbackCompIsoOfEq_rfl]
+  rw [← reassoc_of% key, ← reassoc_of% hn, eqToHom_trans_assoc]
 
 /-- **The rank of the classified quotient.** At a point `y` it is the rank of the summand of the
 coproduct containing `f y`. -/

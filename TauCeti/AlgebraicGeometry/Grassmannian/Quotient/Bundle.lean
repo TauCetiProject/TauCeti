@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
-public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import Mathlib.AlgebraicGeometry.Cover.Directed
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
@@ -107,6 +107,14 @@ def classifiedKernelData : ((Scheme.Modules.pullback π).obj (tilde M)).AffineSu
   π.pullbackTildeSubmoduleData M
     (fun U ↦ letI := π.sectionsAlgebra U; (sectionsPoint f hf U.property).toSubmodule)
     fun U V h ↦ toSubmodule_sectionsPoint_eq_span f hf U.property V.property h
+
+/-- The classified kernels are the submodule of `π^* M~` which the points `N_U` of
+`G(k, Γ(Y, U) ⊗[R] M)` define (`AlgebraicGeometry.Scheme.Hom.pullbackTildeSubmoduleData`). -/
+theorem classifiedKernelData_eq :
+    classifiedKernelData f hf = π.pullbackTildeSubmoduleData M
+      (fun U ↦ letI := π.sectionsAlgebra U; (sectionsPoint f hf U.property).toSubmodule)
+      fun U V h ↦ toSubmodule_sectionsPoint_eq_span f hf U.property V.property h :=
+  (rfl)
 
 /-- The point `N_U` of `G(k, Γ(Y, U) ⊗[R] M)` classified by the restriction of `f` to an affine
 open `U` of `Y` (`Module.Grassmannian.sectionsPoint`), carried into `Γ(π^* M~, U)` by the

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule.ShortExact
 
 /-!

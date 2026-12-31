@@ -48,12 +48,7 @@ variable (R : Type u) [CommRing R] (n N : ℕ)
 /-- The fixed rank-`n` quotient imposing containment in the middle plus top degrees. -/
 noncomputable def windowTransitionUpperPoint :
     G(n, latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1); R) :=
-  ofSurjective ((latticeQuotientInclusionCokerSingleEquiv R (Fin n → R)
-      (by omega : -((N : ℤ) + 1) + 1 = -N) (by omega : -(N : ℤ) ≤ N + 1)).toLinearMap ∘ₗ
-    (LinearMap.range (windowTransitionInclusion R n N)).mkQ)
-    ((latticeQuotientInclusionCokerSingleEquiv R (Fin n → R)
-      (by omega : -((N : ℤ) + 1) + 1 = -N) (by omega : -(N : ℤ) ≤ N + 1)).surjective.comp
-        (Submodule.mkQ_surjective _))
+  ofSurjective (windowTransitionLowestCoeff R n N) (windowTransitionLowestCoeff_surjective R n N)
     (Module.rankAtStalk_fin_fun n)
 
 /-- The fixed quotient kernel is precisely the middle plus top degrees. -/
@@ -61,7 +56,7 @@ noncomputable def windowTransitionUpperPoint :
 theorem windowTransitionUpperPoint_toSubmodule :
     (windowTransitionUpperPoint R n N).toSubmodule =
       LinearMap.range (windowTransitionInclusion R n N) := by
-  simp [windowTransitionUpperPoint, LinearEquiv.ker_comp]
+  simp [windowTransitionUpperPoint]
 
 end TauCeti.AffineGrassmannian
 

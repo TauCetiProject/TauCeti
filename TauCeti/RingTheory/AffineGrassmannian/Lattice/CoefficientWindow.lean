@@ -16,6 +16,8 @@ coefficient-linear section, and that inclusion, which connect the bounded-lattic
 the loop Grassmannian. The kernel of the projection and the cokernel of the inclusion are
 each identified with `Fin n → R` by the general one-degree comparisons
 `latticeQuotientProjectionKerSingleEquiv` and `latticeQuotientInclusionCokerSingleEquiv`.
+The map `windowTransitionLowestCoeff` from `[-N-1,N+1)` onto `Fin n → R` reads the coefficient in
+degree `-N-1`; its kernel is the image of the inclusion.
 -/
 
 public section
@@ -58,6 +60,35 @@ noncomputable abbrev windowTransitionInclusion :
     latticeQuotient R (Fin n → R) (-(N : ℤ)) ((N : ℤ) + 1) →ₗ[R]
       latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1) :=
   latticeQuotientInclusion R (Fin n → R) (by omega) _
+
+/-- The map from the next symmetric window onto `R^n` that reads the coefficient in the lowest
+degree `-N-1`. -/
+noncomputable def windowTransitionLowestCoeff :
+    latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1) →ₗ[R] (Fin n → R) :=
+  (latticeQuotientInclusionCokerSingleEquiv R (Fin n → R)
+      (by omega : -((N : ℤ) + 1) + 1 = -N) (by omega : -(N : ℤ) ≤ N + 1)).toLinearMap ∘ₗ
+    (LinearMap.range (windowTransitionInclusion R n N)).mkQ
+
+/-- `windowTransitionLowestCoeff` reads the coefficient in degree `-N-1`. -/
+@[simp]
+theorem windowTransitionLowestCoeff_apply
+    (q : latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1)) :
+    windowTransitionLowestCoeff R n N q = latticeQuotientEquiv R (Fin n → R) _ _ q
+      ⟨-((N : ℤ) + 1), Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩ :=
+  latticeQuotientInclusionCokerSingleEquiv_mk R (Fin n → R) _ _ q
+
+/-- Every vector of `R^n` is the lowest coefficient of a class in the window. -/
+theorem windowTransitionLowestCoeff_surjective :
+    Function.Surjective (windowTransitionLowestCoeff R n N) :=
+  (LinearEquiv.surjective _).comp (Submodule.mkQ_surjective _)
+
+/-- The classes whose coefficient in degree `-N-1` vanishes are those of the middle plus top
+degrees. -/
+@[simp]
+theorem ker_windowTransitionLowestCoeff :
+    LinearMap.ker (windowTransitionLowestCoeff R n N) =
+      LinearMap.range (windowTransitionInclusion R n N) := by
+  rw [windowTransitionLowestCoeff, LinearEquiv.ker_comp, Submodule.ker_mkQ]
 
 end CoefficientMaps
 

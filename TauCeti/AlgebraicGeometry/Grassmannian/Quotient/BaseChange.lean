@@ -7,9 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Quotient.Bundle
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
--- Proof-only: the classified kernels and quotients are by definition those of the general
--- construction for `π^* M~`, and their bodies are not exposed.
-import all TauCeti.AlgebraicGeometry.Grassmannian.Quotient.Bundle
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -92,11 +89,12 @@ theorem sectionsPoint_comp (h : g ≫ f = f') {U : Y.Opens} (hU : IsAffineOpen U
 theorem isPullbackAlong_classifiedKernelData (h : g ≫ f = f') :
     Scheme.Modules.AffineSubmoduleData.IsPullbackAlong
       ((Scheme.Modules.pullbackCompIsoOfEq hπ).hom.app (tilde M))
-      (classifiedKernelData f hf) (classifiedKernelData f' hf') :=
-  π.isPullbackAlong_pullbackTildeSubmoduleData M _ _ g hπ _ _ fun U V hVU ↦ by
-    let := π.sectionsAlgebra U
-    let := π'.sectionsAlgebra V
-    rw [sectionsPoint_comp g hπ f hf hf' h U.property V.property hVU, map_toSubmodule_eq_span]
+      (classifiedKernelData f hf) (classifiedKernelData f' hf') := by
+  rw [classifiedKernelData_eq, classifiedKernelData_eq]
+  refine π.isPullbackAlong_pullbackTildeSubmoduleData M _ _ g hπ _ _ fun U V hVU ↦ ?_
+  let := π.sectionsAlgebra U
+  let := π'.sectionsAlgebra V
+  rw [sectionsPoint_comp g hπ f hf hf' h U.property V.property hVU, map_toSubmodule_eq_span]
 
 /-- The pullback along `g` of the projection onto the quotient classified by `f`, as a quotient
 of `π'^* M~` for `π' = g ≫ π`. -/
@@ -140,7 +138,9 @@ quotient classified by `f`, compatibly with the projections
 (`Module.Grassmannian.classifiedQuotientπ_classifiedQuotientPullbackIso_hom`). -/
 def classifiedQuotientPullbackIso (h : g ≫ f = f') :
     classifiedQuotient f' hf' ≅ (Scheme.Modules.pullback g).obj (classifiedQuotient f hf) :=
-  (isPullbackAlong_classifiedKernelData g hπ f hf hf' h).quotientIso.symm
+  eqToIso (classifiedQuotient_eq_quotient f' hf') ≪≫
+    (isPullbackAlong_classifiedKernelData g hπ f hf hf' h).quotientIso.symm ≪≫
+      eqToIso (congrArg _ (classifiedQuotient_eq_quotient f hf).symm)
 
 /-- Under the base change isomorphism, the classified projection of `g ≫ f` is the pullback of the
 classified projection of `f`. -/
@@ -149,9 +149,14 @@ theorem classifiedQuotientπ_classifiedQuotientPullbackIso_hom (h : g ≫ f = f'
     classifiedQuotientπ f' hf' ≫ (classifiedQuotientPullbackIso g hπ f hf hf' h).hom =
       pullbackClassifiedQuotientπ g hπ f hf := by
   let H := isPullbackAlong_classifiedKernelData g hπ f hf hf' h
-  exact (Iso.eq_inv_comp ((Scheme.Modules.pullbackCompIsoOfEq hπ).app (tilde M))).2 <|
-    (Category.assoc _ _ _).symm.trans
-      ((Iso.comp_inv_eq H.quotientIso).2 H.map_π_quotientIso_hom.symm)
+  have hH : (classifiedKernelData f' hf').π ≫ H.quotientIso.inv =
+      (Scheme.Modules.pullbackCompIsoOfEq hπ).inv.app (tilde M) ≫
+        (Scheme.Modules.pullback g).map (classifiedKernelData f hf).π := by
+    rw [Iso.comp_inv_eq, Category.assoc, H.map_π_quotientIso_hom, Iso.inv_hom_id_app_assoc]
+  rw [pullbackClassifiedQuotientπ_def, ← classifiedKernelData_π_comp_eqToHom f hf,
+    ← classifiedKernelData_π_comp_eqToHom f' hf', Functor.map_comp, eqToHom_map,
+    ← reassoc_of% hH]
+  simp [classifiedQuotientPullbackIso]
 
 /-- Over an affine open, the pulled-back projection kills a section of `π'^* M~` exactly when it
 lies in the classified kernel of `g ≫ f`. -/

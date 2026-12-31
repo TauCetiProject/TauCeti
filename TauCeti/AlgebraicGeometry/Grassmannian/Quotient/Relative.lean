@@ -72,17 +72,6 @@ theorem classifiedSectionsKernel_grassmannianClassifyingHom {Q : FiniteLocallyFr
   have : IsScalarTower R Γ(Spec R, W) Γ(Y, V) := .of_algebraMap_eq' (π.algebraMap_sections V)
   have hB := isBaseChange_tildeToTop M
   have hP := π.isBaseChange_pullbackSectionsLE_appLE (tilde M) W.property hV hVW
-  -- The two identifications of the sections of `π^* M~` over `V` with `Γ(Y, V) ⊗[R] M` agree.
-  have he (x : Γ(Y, V) ⊗[R] M) :
-      hP.equiv ((hB.cancelBaseChange Γ(Y, V) Γ(Y, V)).symm x) =
-        π.pullbackTildeSectionsEquiv M hV x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a m =>
-      rw [IsBaseChange.cancelBaseChange_symm_tmul, IsBaseChange.equiv_tmul,
-        LinearMap.coe_toLinearMapOfCompHom]
-      exact ((π.pullbackTildeSectionsEquiv_tmul M hV a m).trans
-        (congrArg (a • ·) (π.pullbackTildeSections_apply M V m))).symm
   have hpt : sectionsPoint (q.grassmannianClassifyingHom hk ≫ (grassmannianTildeIso M k).hom)
       (grassmannianClassifyingHom_grassmannianTildeIso_hom_toSpec q hk) hV =
         hB.grassmannianEquiv Γ(Y, V) (hP.equiv.symm.grassmannianCongr
@@ -100,7 +89,8 @@ theorem classifiedSectionsKernel_grassmannianClassifyingHom {Q : FiniteLocallyFr
     Hom.toSubmodule_grassmannianQuotientPoint, ← Submodule.map_comp]
   refine congrArg (Submodule.map · _) (LinearMap.ext fun s ↦ ?_)
   rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.eq_symm_apply, ← he, LinearEquiv.symm_apply_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.eq_symm_apply,
+    ← π.pullbackSectionsLE_equiv_cancelBaseChange_symm M hV, LinearEquiv.symm_apply_apply,
     LinearEquiv.apply_symm_apply]
 
 section Classified
