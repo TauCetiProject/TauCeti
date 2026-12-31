@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Gerbe.Over
-public import TauCeti.AlgebraicGeometry.Stack.Quotient
+public import TauCeti.AlgebraicGeometry.Stack.Quotient.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Classifying
 
 /-!

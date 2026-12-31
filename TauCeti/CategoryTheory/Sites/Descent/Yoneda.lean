@@ -39,8 +39,9 @@ morphisms `h_T → 𝒳` with objects of `𝒳(T)` (Stacks, Lemma 004B), retaini
 * `CategoryTheory.Pseudofunctor.yonedaEvaluation`: evaluation at the identity of `X`.
 * `CategoryTheory.Pseudofunctor.yonedaEquiv`: the 2-Yoneda equivalence
   `(ofPresheaf (yoneda.obj X) ⟶ F) ≌ F(X)`.
-* `CategoryTheory.Pseudofunctor.yonedaEvaluationObjCompIso`: under this equivalence, precomposition
-  with a morphism `Y ⟶ X` is the pullback `F(X) ⥤ F(Y)`.
+* `CategoryTheory.Pseudofunctor.yonedaEvaluationObjCompIso`: for each strong transformation `η` from
+  `ofPresheaf (yoneda.obj X)` to `F` and each morphism `f : Y ⟶ X`, the value at `𝟙 Y` of `η`
+  precomposed with `f` is isomorphic to the pullback along `f` of the value of `η` at `𝟙 X`.
 * `CategoryTheory.Pseudofunctor.StrongTrans.exists_comp_iso_iff_essImage`: factorization
   up to isomorphism from a representable is detected on the fibre.
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
-public import TauCeti.AlgebraicGeometry.Stack.Quotient
+public import TauCeti.AlgebraicGeometry.Stack.Quotient.Algebraic
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.SigmaOver
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 public import TauCeti.CategoryTheory.Sites.Over.Sigma.Representable
@@ -114,9 +114,8 @@ instance isPrestack_sigmaOver_actionGroupoid :
 
 /-- The quotient stack of an action of a sheaf of groups `𝒢` on a sheaf of sets `𝒳`, both on the big
 fppf site of a scheme `S`, as a stack in groupoids on the big fppf site of all schemes: the quotient
-stack of the action groupoid, extended to all schemes. The statement of `sheafActionQuotient.π_def`
-needs the exposed body to typecheck. -/
-@[expose]
+stack of the action groupoid, extended to all schemes. -/
+@[expose] -- The statement of `sheafActionQuotient.π_def` needs the exposed body to typecheck.
 noncomputable def sheafActionQuotient : StackInGroupoids.{u} :=
   quotient 𝒳.actionGroupoid.sigmaOver
 
@@ -132,9 +131,8 @@ variable (G : Grp (Over S)) (X : Over S) [ModObj G.X X]
 
 /-- **The quotient stack** `[X/G]` of an action of a group scheme `G` over `S` on a scheme `X` over
 `S`, as a stack in groupoids on the big fppf site of all schemes: the quotient stack of the action
-groupoid `G ×_S X ⇉ X` (Stacks, Definition 78.20.1 (044Q)). The statement of `actionQuotient.π_def`
-needs the exposed body to typecheck. -/
-@[expose]
+groupoid `G ×_S X ⇉ X` (Stacks, Definition 78.20.1 (044Q)). -/
+@[expose] -- The statement of `actionQuotient.π_def` needs the exposed body to typecheck.
 noncomputable def actionQuotient : StackInGroupoids.{u} :=
   sheafActionQuotient ((Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X)
 
