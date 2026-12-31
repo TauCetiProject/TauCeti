@@ -56,6 +56,9 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {R : Type w'
   (ι : F ⟶ K.X 0) [Mono ι] (hι : ι ≫ K.d 0 1 = 0)
   (hι' : (ShortComplex.mk ι (K.d 0 1) hι).Exact) (hK : ∀ j, K.ExactAt (j + 1)) (V : C)
 
+-- The terms and differentials of the complex of abelian sheaves underlying `K` have the sections of
+-- those of `K`, by definition. `sheafCompose_forget₂_map_app` states this for the maps on sections,
+-- and turns the kernel conditions for `K` into those for the underlying complex.
 /-- The class of a multiple of a section is the multiple of its class. -/
 private lemma resolutionClass_smul {n : ℕ} (r : R) (s t : (K.X n).obj.obj (op V))
     (hs : (K.d n (n + 1)).hom.app (op V) s = 0) (ht : (K.d n (n + 1)).hom.app (op V) t = 0)
@@ -63,12 +66,13 @@ private lemma resolutionClass_smul {n : ℕ} (r : R) (s t : (K.X n).obj.obj (op 
     resolutionClass (K := ((sheafCompose J
         (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapHomologicalComplex (.up ℕ)).obj K)
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map ι)
-      (map_augmentation_comp_d _ hι) (map_augmentation_exact _ hι') (map_exactAt_succ _ hK) V t ht =
+      (map_augmentation_comp_d _ hι) (map_augmentation_exact _ hι') (map_exactAt_succ _ hK) V t
+        ((sheafCompose_forget₂_map_app (K.d n (n + 1)) (op V) t).trans ht) =
     r • resolutionClass (K := ((sheafCompose J
         (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapHomologicalComplex (.up ℕ)).obj K)
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map ι)
       (map_augmentation_comp_d _ hι) (map_augmentation_exact _ hι') (map_exactAt_succ _ hK) V s
-      hs := by
+        ((sheafCompose_forget₂_map_app (K.d n (n + 1)) (op V) s).trans hs) := by
   let G := sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})
   -- multiplication by `r` is an endomorphism of the resolution
   have hψ : G.map ι ≫ ((G.mapHomologicalComplex (.up ℕ)).map (r • 𝟙 K)).f 0 =
@@ -78,7 +82,7 @@ private lemma resolutionClass_smul {n : ℕ} (r : R) (s t : (K.X n).obj.obj (op 
   have key := cohomologyPresheafFunctor_map_app_resolutionClass (G.map ι)
     (map_augmentation_comp_d G hι) (map_augmentation_exact G hι') (map_exactAt_succ G hK) V
     (G.map ι) (map_augmentation_comp_d G hι) (map_augmentation_exact G hι')
-    (map_exactAt_succ G hK) hψ s hs
+    (map_exactAt_succ G hK) hψ s ((sheafCompose_forget₂_map_app _ (op V) s).trans hs)
   have h : (((G.mapHomologicalComplex (.up ℕ)).map (r • 𝟙 K)).f n).hom.app (op V) s = t := by
     rw [Functor.mapHomologicalComplex_map_f, HomologicalComplex.smul_f_apply,
       HomologicalComplex.id_f]
@@ -98,10 +102,12 @@ def resolutionClassLinear (n : ℕ) :
       (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapHomologicalComplex (.up ℕ)).obj K)
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map ι)
     (map_augmentation_comp_d _ hι) (map_augmentation_exact _ hι') (map_exactAt_succ _ hK) V
-    s.val s.property
+    s.val ((sheafCompose_forget₂_map_app (K.d n (n + 1)) (op V) s.val).trans s.property)
   map_add' s t := resolutionClass_add (K := ((sheafCompose J
       (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapHomologicalComplex (.up ℕ)).obj K)
-    _ _ _ _ V s.val t.val s.property t.property
+    _ _ _ _ V s.val t.val
+    ((sheafCompose_forget₂_map_app (K.d n (n + 1)) (op V) s.val).trans s.property)
+    ((sheafCompose_forget₂_map_app (K.d n (n + 1)) (op V) t.val).trans t.property)
   map_smul' r s := resolutionClass_smul ι hι hι' hK V r s.val (r • s).val s.property
     (r • s).property rfl
 
@@ -113,7 +119,7 @@ theorem resolutionClassLinear_apply {n : ℕ}
         (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapHomologicalComplex (.up ℕ)).obj K)
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map ι)
       (map_augmentation_comp_d _ hι) (map_augmentation_exact _ hι') (map_exactAt_succ _ hK) V
-      s.val s.property :=
+      s.val ((sheafCompose_forget₂_map_app (K.d n (n + 1)) (op V) s.val).trans s.property) :=
   (rfl)
 
 variable (hKV : ∀ j k, Subsingleton
@@ -126,7 +132,9 @@ theorem resolutionClassLinear_surjective (n : ℕ) :
     Function.Surjective (resolutionClassLinear ι hι hι' hK V n) := fun x ↦ by
   obtain ⟨s, hs, hx⟩ := resolutionClass_surjective _ _ (map_augmentation_exact _ hι')
     (map_exactAt_succ (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})) hK) V hKV x
-  exact ⟨⟨s, hs⟩, hx⟩
+  let t : LinearMap.ker ((K.d n (n + 1)).hom.app (op V)).hom :=
+    ⟨s, (sheafCompose_forget₂_map_app (K.d n (n + 1)) (op V) s).symm.trans hs⟩
+  exact ⟨t, (resolutionClassLinear_apply ι hι hι' hK V t).trans hx⟩
 
 include hKV in
 /-- For a resolution whose terms have no cohomology over `V` in positive degrees, a section of `Kⁿ`
@@ -142,6 +150,7 @@ theorem resolutionClassLinear_eq_zero_iff (n : ℕ)
   | zero =>
     refine (resolutionClass_zero_eq_zero_iff (K := (G.mapHomologicalComplex (.up ℕ)).obj K) _ _
       (map_augmentation_exact _ hι') (map_exactAt_succ G hK) V _ _).trans ?_
+    -- the zero section of the underlying abelian sheaf is that of the sheaf of modules
     rw [CochainComplex.prev_nat_zero, K.shape 0 0 (by simp)]
     have h₀ : ((0 : K.X 0 ⟶ K.X 0).hom.app (op V)).hom = 0 := by
       rw [ObjectProperty.zero_hom, NatTrans.app_zero, ModuleCat.hom_zero]
@@ -150,7 +159,8 @@ theorem resolutionClassLinear_eq_zero_iff (n : ℕ)
     refine (resolutionClass_succ_eq_zero_iff (K := (G.mapHomologicalComplex (.up ℕ)).obj K) _ _
       (map_augmentation_exact _ hι') (map_exactAt_succ G hK) V hKV _ _).trans ?_
     rw [CochainComplex.prev_nat_succ]
-    -- both sides say that the section is a value of the differential `Kⁿ(V) → Kⁿ⁺¹(V)`
+    -- both sides say that the section is a value of the differential `Kⁿ(V) → Kⁿ⁺¹(V)`, which by
+    -- `sheafCompose_forget₂_map_app` is the same map for the underlying abelian sheaves
     exact Iff.rfl
 
 /-- **Sheaf cohomology from an acyclic resolution by sheaves of modules.** Let
@@ -163,6 +173,8 @@ def linearEquivHomologyOfResolution (n : ℕ) :
     ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H' n V ≃ₗ[R]
       ((((sheafSections J (ModuleCat.{v} R)).obj (op V)).mapHomologicalComplex (.up ℕ)).obj
         K).homology n :=
+  -- the terms and differentials of the complex of sections are, by definition, the sections of the
+  -- terms and differentials of `K`
   (HomologicalComplex.homologyLinearEquivOfSurjective _ (CochainComplex.next ℕ n) rfl
     (resolutionClassLinear ι hι hι' hK V n)
     (resolutionClassLinear_surjective ι hι hι' hK V hKV n)
@@ -179,6 +191,7 @@ theorem linearEquivHomologyOfResolution_resolutionClassLinear (n : ℕ)
         ((((sheafSections J (ModuleCat.{v} R)).obj (op V)).mapHomologicalComplex (.up ℕ)).obj K)
         (CochainComplex.next ℕ n) s := by
   rw [linearEquivHomologyOfResolution, LinearEquiv.symm_apply_eq]
+  -- as in the definition, `s` is a cycle of the complex of sections by definition
   exact (HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass
     ((((sheafSections J (ModuleCat.{v} R)).obj (op V)).mapHomologicalComplex (.up ℕ)).obj K)
     (CochainComplex.next ℕ n) rfl _ _ _ s).symm
@@ -193,8 +206,10 @@ theorem cohomologyPresheaf_map_resolutionClassLinear {U : C} (i : U ⟶ V) {n : 
       resolutionClassLinear ι hι hι' hK U n t := by
   obtain ⟨t, ht⟩ := t
   subst h
+  -- the two sides are `resolutionClass` by definition (`resolutionClassLinear_apply`), and the
+  -- underlying abelian sheaves have the same restriction maps
   exact cohomologyPresheaf_map_resolutionClass (K := ((sheafCompose J
     (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapHomologicalComplex (.up ℕ)).obj K)
-    _ _ _ _ V i s.val s.property
+    _ _ _ _ V i s.val ((sheafCompose_forget₂_map_app (K.d n (n + 1)) (op V) s.val).trans s.property)
 
 end CategoryTheory.Sheaf.H'
