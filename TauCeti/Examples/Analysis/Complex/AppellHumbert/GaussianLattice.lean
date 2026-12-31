@@ -137,7 +137,7 @@ theorem factor_datum (s t : ℝ) (l : gaussianLattice) (z : ℂ) :
   have h : (datum s t).form = (datum 0 0).form := by
     ext u
     simp
-  rw [AppellHumbertData.factor_eq_semichar_div_mul_factor_of_form_eq _ _ h, semichar_datum,
+  rw [AppellHumbertData.factor_eq_semichar_div_mul_factor_of_form_eq h, semichar_datum,
     semichar_datum, semichar_def, semichar_def, ← Circle.exp_sub]
   simp
 

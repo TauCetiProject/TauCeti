@@ -37,12 +37,6 @@ namespace TauCeti.AppellHumbertData
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
   (D : AppellHumbertData L)
 
-/-- The absolute value of the factor of automorphy is `exp (Re B (l, z) + Re B (l, l) / 2)`. -/
-@[simp]
-theorem norm_factor (l : L) (z : V) :
-    ‖D.factor l z‖ = Real.exp ((D.form l z).re + (D.form l l).re / 2) := by
-  rw [factor_def, norm_mul, Circle.norm_coe, one_mul, norm_exp, add_re, div_ofNat_re]
-
 /-- The absolute value of the factor of automorphy is a coboundary: it is
 `exp ((Re B (z + l, z + l) - Re B (z, z)) / 2)`. -/
 theorem norm_factor_eq_exp_sub (l : L) (z : V) :

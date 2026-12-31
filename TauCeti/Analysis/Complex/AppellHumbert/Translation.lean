@@ -248,6 +248,7 @@ theorem form_eq_iff_exists_eq_add_ofAddChar :
   · rintro ⟨ψ, rfl⟩
     exact form_add_ofAddChar D' ψ
 
+variable {D D'} in
 /-- Changing the semicharacter with the form fixed multiplies the factor of automorphy by the
 quotient of the semicharacters, which is a unitary character of `L`
 (`TauCeti.AppellHumbertData.form_eq_iff_exists_eq_add_ofAddChar`). -/
