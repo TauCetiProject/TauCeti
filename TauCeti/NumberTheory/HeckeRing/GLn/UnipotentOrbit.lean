@@ -29,7 +29,10 @@ the parameters `c` agree modulo `O`, since `1 + c E_p` keeps `x₀` in its orbit
 exactly when `c ∈ O`.
 
 This criterion and the uniqueness above hold for every homomorphism `R → K` of commutative rings in
-place of the inclusion of `O`, with the image of `R` in place of `O`.
+place of the inclusion of `O`. Then `GL_m(O)` is replaced by the image of `GL_m(R)` in `GL_m(K)`,
+both in the quotient and in the condition on the diagonal matrices, and the condition `c ∈ O` says
+that `c` is in the image of `R`. If `R → K` is not injective, the image of `GL_m(R)` can be smaller
+than the group of invertible matrices over the image of `R`.
 
 ## Main results
 

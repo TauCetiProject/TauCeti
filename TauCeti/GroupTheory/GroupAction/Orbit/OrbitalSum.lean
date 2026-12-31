@@ -41,9 +41,9 @@ a topology on `G`.
   `g ∈ T` the point `g • x` is in `s` if and only if `g ∈ T₀`.
 * `MulAction.tsum_kernel_smul_eq_mul_tsum_kernel_self_smul_of_mem_normalizer`: passing from a
   normal subgroup `V` of `H` to `H`, when `H = s(Q) V` for a homomorphism `s` from an additive group
-  `Q`. The comparison for `V` at the conjugates of `m` by `s(Q)`, and the factor by which sums over
-  `Q ⧸ Q₀` scale, are hypotheses. Here `Q₀` consists of the `q` for which `s(q)` keeps `x₀` in its
-  `V`-orbit.
+  `Q`, and `s(q)⁻¹ m s(q)` is `m s(φ(q))` up to `V` for a map `φ : Q → Q`. The comparison for `V` at
+  the conjugates of `m` by `s(Q)`, and the factor by which `φ` scales sums over `Q ⧸ Q₀`, are
+  hypotheses. Here `Q₀` consists of the `q` for which `s(q)` keeps `x₀` in its `V`-orbit.
 
 ## References
 
