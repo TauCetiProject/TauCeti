@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.Data.Fin.Parity
 
 /-!
 # The CMV matrix
@@ -123,36 +124,31 @@ def cmvL (α : ℕ → ℂ) (i j : ℕ) : ℂ :=
 theorem cmvL_of_div_eq {α : ℕ → ℂ} {i j : ℕ} (h : i / 2 = j / 2) :
     cmvL α i j = cmvTheta (α (2 * (i / 2))) (Fin.ofNat 2 i) (Fin.ofNat 2 j) := ite_eq_left h
 
+@[simp]
 theorem cmvL_of_div_ne {α : ℕ → ℂ} {i j : ℕ} (h : i / 2 ≠ j / 2) : cmvL α i j = 0 := ite_eq_right h
-
-private theorem fin_ofNat_two_mul (m : ℕ) : Fin.ofNat 2 (2 * m) = 0 := by
-  ext; simp
-
-private theorem fin_ofNat_two_mul_add_one (m : ℕ) : Fin.ofNat 2 (2 * m + 1) = 1 := by
-  ext; simp [Nat.add_mod]
 
 @[simp]
 theorem cmvL_two_mul_two_mul (α : ℕ → ℂ) (m : ℕ) : cmvL α (2 * m) (2 * m) = conj (α (2 * m)) := by
-  rw [cmvL_of_div_eq rfl, fin_ofNat_two_mul]
+  rw [cmvL_of_div_eq rfl, Fin.ofNat_two_mul]
   simp
 
 @[simp]
 theorem cmvL_two_mul_two_mul_add_one (α : ℕ → ℂ) (m : ℕ) :
     cmvL α (2 * m) (2 * m + 1) = (Real.sqrt (1 - ‖α (2 * m)‖ ^ 2) : ℂ) := by
-  rw [cmvL_of_div_eq (by omega), fin_ofNat_two_mul, fin_ofNat_two_mul_add_one]
+  rw [cmvL_of_div_eq (by omega), Fin.ofNat_two_mul, Fin.ofNat_two_mul_add_one]
   simp
 
 @[simp]
 theorem cmvL_two_mul_add_one_two_mul (α : ℕ → ℂ) (m : ℕ) :
     cmvL α (2 * m + 1) (2 * m) = (Real.sqrt (1 - ‖α (2 * m)‖ ^ 2) : ℂ) := by
-  rw [cmvL_of_div_eq (by omega), fin_ofNat_two_mul, fin_ofNat_two_mul_add_one,
+  rw [cmvL_of_div_eq (by omega), Fin.ofNat_two_mul, Fin.ofNat_two_mul_add_one,
     show (2 * m + 1) / 2 = m by omega]
   simp
 
 @[simp]
 theorem cmvL_two_mul_add_one_two_mul_add_one (α : ℕ → ℂ) (m : ℕ) :
     cmvL α (2 * m + 1) (2 * m + 1) = -α (2 * m) := by
-  rw [cmvL_of_div_eq rfl, fin_ofNat_two_mul_add_one, show (2 * m + 1) / 2 = m by omega]
+  rw [cmvL_of_div_eq rfl, Fin.ofNat_two_mul_add_one, show (2 * m + 1) / 2 = m by omega]
   simp
 
 @[simp]
@@ -209,8 +205,8 @@ theorem sum_range_conj_cmvL_mul_cmvL {α : ℕ → ℂ} (hα : ∀ m, ‖α (2 *
       cmvL_of_div_eq (show (2 * m) / 2 = q / 2 by omega),
       cmvL_of_div_eq (show (2 * m + 1) / 2 = p / 2 by omega),
       cmvL_of_div_eq (show (2 * m + 1) / 2 = q / 2 by omega),
-      show (2 * m + 1) / 2 = m by omega, show (2 * m) / 2 = m by omega, fin_ofNat_two_mul,
-      fin_ofNat_two_mul_add_one, sum_conj_cmvTheta_mul_cmvTheta (hα m)]
+      show (2 * m + 1) / 2 = m by omega, show (2 * m) / 2 = m by omega, Fin.ofNat_two_mul,
+      Fin.ofNat_two_mul_add_one, sum_conj_cmvTheta_mul_cmvTheta (hα m)]
     · congr 1
       apply propext
       simp only [Fin.ext_iff, Fin.val_ofNat]
@@ -288,6 +284,7 @@ theorem cmvM_eq_ite (α : ℕ → ℂ) (i j : ℕ) :
       congr 2 <;> ext <;> simp only [Fin.val_ofNat] <;> omega
 
 /-- The entries of `M` outside its diagonal blocks vanish. -/
+@[simp]
 theorem cmvM_of_div_ne {α : ℕ → ℂ} {i j : ℕ} (h : (i + 1) / 2 ≠ (j + 1) / 2) : cmvM α i j = 0 := by
   cases i <;> cases j
   · omega
@@ -504,6 +501,7 @@ theorem cmvMatrix_three_two (α : ℕ → ℂ) :
   simpa using cmvMatrix_two_mul_add_three_two_mul_add_two α 0
 
 /-- The CMV matrix is five-diagonal: `C i k = 0` when `|i - k| > 2`. -/
+@[simp]
 theorem cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt (α : ℕ → ℂ) {i k : ℕ}
     (h : i + 2 < k ∨ k + 2 < i) : cmvMatrix α i k = 0 := by
   refine sum_eq_zero fun l _ ↦ ?_
