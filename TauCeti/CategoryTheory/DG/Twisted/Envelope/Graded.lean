@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.DG.Twisted.Envelope.Basic
 
 /-!
-# Graded decompositions in the pretriangulated envelope
+# Graded decompositions of twisted complexes
 
 The identity on a twisted complex factors term by term through the original DG category.
 This is a statement about homogeneous maps. The twist changes the differential, so the
@@ -19,29 +19,31 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.DGPretriangulatedEnvelope
+namespace TauCeti.DGTwistedObject
 
 universe v u
 
 variable (R : Type v) [CommRing R] {C : Type u} [DGCategory R C]
 
-open DGShiftClosure DGAdditiveClosure DGTwistedObject
+open DGShiftClosure DGAdditiveClosure
+open DGPretriangulatedEnvelope renaming embedding → envelopeEmbedding
 
-private theorem exists_summand_factors (T : DGPretriangulatedEnvelope R C)
-    (i : T.obj.obj.ι) :
-    let X := T.obj.obj.X i
-    ∃ (p : DGHom R X.shift T ((embedding R C).obj X.obj))
-      (s : DGHom R (-X.shift) ((embedding R C).obj X.obj) T),
-      DGTwistedObject.dgHomEquiv R T.obj T.obj 0 (dgComp R p s (add_neg_cancel _)) =
-        dgComp R (proj R T.obj.obj i) (single R T.obj.obj i) (add_zero 0) := by
-  let M := T.obj.obj
+private theorem exists_summand_factors
+    (T : DGTwistedObject R (DGAdditiveClosure (DGShiftClosure C)))
+    (i : T.obj.ι) :
+    let X := T.obj.X i
+    ∃ (p : DGHom R X.shift T ((envelopeEmbedding R C).obj X.obj).obj)
+      (s : DGHom R (-X.shift) ((envelopeEmbedding R C).obj X.obj).obj T),
+      DGTwistedObject.dgHomEquiv R T T 0 (dgComp R p s (add_neg_cancel _)) =
+        dgComp R (proj R T.obj i) (single R T.obj i) (add_zero 0) := by
+  let M := T.obj
   let X := M.X i
   obtain ⟨a, b, hab⟩ := exists_shift_factors R X
   let A := DGAdditiveClosure.embedding R (C := DGShiftClosure C)
   have h : ∀ Y : DGTwistedObject R (DGAdditiveClosure (DGShiftClosure C)),
       Y = ofObj R (A.obj ((ι R).obj X.obj)) →
-      ∃ (p : DGHom R X.shift T.obj Y) (s : DGHom R (-X.shift) Y T.obj),
-        DGTwistedObject.dgHomEquiv R T.obj T.obj 0 (dgComp R p s (add_neg_cancel _)) =
+      ∃ (p : DGHom R X.shift T Y) (s : DGHom R (-X.shift) Y T),
+        DGTwistedObject.dgHomEquiv R T T 0 (dgComp R p s (add_neg_cancel _)) =
           dgComp R (proj R M i) (single R M i) (add_zero 0) := by
     rintro _ rfl
     refine ⟨(DGTwistedObject.dgHomEquiv R _ _ _).symm
@@ -57,20 +59,23 @@ private theorem exists_summand_factors (T : DGPretriangulatedEnvelope R C)
         (add_neg_cancel _) (by omega : 0 + X.shift + -X.shift = 0),
       ← A.dgMap_dgComp, hab, A.dgMap_dgId, dgComp_dgId]
     rfl
-  obtain ⟨p, s, e⟩ := h _ (embedding_obj_obj R C X.obj)
+  obtain ⟨p, s, e⟩ := h _ (DGPretriangulatedEnvelope.embedding_obj_obj R C X.obj)
   exact ⟨p, s, e⟩
 
-/-- The identity of a one-sided twisted complex is a sum of homogeneous composites through
-the embedded unshifted terms. The projection to a term shifted by `n` has degree `n`. -/
-theorem exists_sum_dgComp_eq_dgId (T : DGPretriangulatedEnvelope R C) :
-    ∃ (p : ∀ i, DGHom R (T.obj.obj.X i).shift T ((embedding R C).obj (T.obj.obj.X i).obj))
-      (s : ∀ i, DGHom R (-(T.obj.obj.X i).shift) ((embedding R C).obj (T.obj.obj.X i).obj) T),
+/-- The identity of a twisted complex is a sum of homogeneous composites through
+the embedded unshifted terms. For a summand `X[n]`, the factor from the twisted complex to
+the embedded unshifted `X` has degree `n`. -/
+theorem exists_sum_dgComp_eq_dgId
+    (T : DGTwistedObject R (DGAdditiveClosure (DGShiftClosure C))) :
+    ∃ (p : ∀ i, DGHom R (T.obj.X i).shift T
+        ((envelopeEmbedding R C).obj (T.obj.X i).obj).obj)
+      (s : ∀ i, DGHom R (-(T.obj.X i).shift)
+        ((envelopeEmbedding R C).obj (T.obj.X i).obj).obj T),
       ∑ i, dgComp R (p i) (s i) (add_neg_cancel _) = dgId R T := by
   choose p s h using exists_summand_factors R T
   refine ⟨p, s, ?_⟩
-  apply (DGTwistedObject.dgHomEquiv R T.obj T.obj 0).injective
-  rw [map_sum, DGFullSubcategory.dgId_eq, DGTwistedObject.dgHomEquiv_dgId]
-  simp only [DGFullSubcategory.dgComp_eq]
-  exact (Finset.sum_congr rfl fun i _ ↦ h i).trans (sum_dgComp_proj_single R T.obj.obj)
+  apply (DGTwistedObject.dgHomEquiv R T T 0).injective
+  rw [map_sum, DGTwistedObject.dgHomEquiv_dgId]
+  exact (Finset.sum_congr rfl fun i _ ↦ h i).trans (sum_dgComp_proj_single R T.obj)
 
-end TauCeti.DGPretriangulatedEnvelope
+end TauCeti.DGTwistedObject

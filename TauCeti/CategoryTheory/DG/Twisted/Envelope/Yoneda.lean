@@ -99,9 +99,12 @@ theorem yonedaObjEmbeddingIso_naturality {X Y : C} {n : ℤ} (f : DGHom R n X Y)
 /-- Envelope Yoneda induces an isomorphism on every Hom complex of twisted objects. -/
 instance isIso_yoneda_map (T U : DGPretriangulatedEnvelope R C) :
     IsIso ((yoneda R C).map T U) := by
-  obtain ⟨p, s, h⟩ := exists_sum_dgComp_eq_dgId R T
-  exact (yoneda R C).isIso_map_of_sum_dgComp_eq_dgId p s h fun i ↦
-    (embedding R C).isIso_dgRestrictedYoneda_map_obj _ U
+  obtain ⟨p, s, h⟩ := T.obj.exists_sum_dgComp_eq_dgId R
+  refine (yoneda R C).isIso_map_of_sum_dgComp_eq_dgId
+    (X := fun i ↦ (embedding R C).obj (T.obj.obj.X i).obj)
+    (d := fun i ↦ (T.obj.obj.X i).shift) p s ?_ fun i ↦
+      (embedding R C).isIso_dgRestrictedYoneda_map_obj _ U
+  simpa only [DGFullSubcategory.dgComp_eq, DGFullSubcategory.dgId_eq] using h
 
 /-- The DG Yoneda functor on the pretriangulated envelope is quasi-fully faithful. -/
 theorem isQuasiFullyFaithful_yoneda : (yoneda R C).IsQuasiFullyFaithful :=
