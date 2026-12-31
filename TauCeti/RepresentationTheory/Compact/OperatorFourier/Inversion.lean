@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Compact.OperatorFourier.Parseval
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Convolution
 public import TauCeti.RepresentationTheory.Continuous.TraceCoefficient
-import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Trace
 
 /-!
 # Fourier inversion for coefficients of the regular representation
@@ -71,18 +70,6 @@ private theorem hasSum_dim_mul_traceCoeff_apply (h : IsIrrepSkeleton models)
     ContinuousLinearMap.comp_assoc] using
     hasSum_dim_mul_trace_adjoint_fourierCoeff_comp h u (leftRegularLp 𝕜 G x v)
 
-omit [IsAlgClosed 𝕜] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] in
-/-- A trace coefficient of `A† ∘ B` is bounded by the product of Hilbert–Schmidt norms. -/
-private theorem norm_traceCoeff_adjoint_comp_apply_le (m : IrrepModel 𝕜 G)
-    (A B : EuclideanSpace 𝕜 (Fin m.dim) →L[𝕜] EuclideanSpace 𝕜 (Fin m.dim)) (x : G) :
-    ‖ContRepresentation.traceCoeff m.rep m.continuous_rep
-        (ContinuousLinearMap.adjoint A ∘L B) x‖ ≤ A.hilbertSchmidtNorm * B.hilbertSchmidtNorm := by
-  have hB : (B ∘L m.rep x⁻¹).hilbertSchmidtNorm = B.hilbertSchmidtNorm :=
-    B.hilbertSchmidtNorm_comp_coisometry _ fun v ↦ by
-      rw [m.isUnitary.adjoint_eq_inv, m.isUnitary.norm_map]
-  rw [← hB, ContRepresentation.traceCoeff_apply, ContinuousLinearMap.comp_assoc]
-  exact ContinuousLinearMap.norm_traceCLM_adjoint_comp_le _ _
-
 /-- **Absolute convergence of the Fourier series of a regular coefficient**, in the supremum norm
 of `C(G, 𝕜)`, for an algebraically closed `𝕜`. -/
 theorem summable_norm_dim_smul_traceCoeff_adjoint_fourierCoeff_comp (h : IsIrrepSkeleton models)
@@ -98,7 +85,8 @@ theorem summable_norm_dim_smul_traceCoeff_adjoint_fourierCoeff_comp (h : IsIrrep
   have hv := ((models i).fourierCoeff v).hilbertSchmidtNorm_nonneg
   rw [norm_smul, RCLike.norm_natCast, ← mul_add]
   refine mul_le_mul_of_nonneg_left (((ContinuousMap.norm_le _ (mul_nonneg hu hv)).2
-    (norm_traceCoeff_adjoint_comp_apply_le _ _ _)).trans ?_) (Nat.cast_nonneg _)
+    (ContRepresentation.norm_traceCoeff_adjoint_comp_apply_le _ _ (models i).isUnitary _ _)).trans
+      ?_) (Nat.cast_nonneg _)
   nlinarith [two_mul_le_add_sq ((models i).fourierCoeff u).hilbertSchmidtNorm
     ((models i).fourierCoeff v).hilbertSchmidtNorm]
 
