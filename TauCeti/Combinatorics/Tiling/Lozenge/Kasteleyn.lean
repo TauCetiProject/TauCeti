@@ -48,12 +48,14 @@ matrix with rows `m` and columns `n`.
 The inverse Kasteleyn matrix gives the local statistics of the Boltzmann measure. The tilings in
 which given white faces `f i` are matched to given black faces `g i` are those of the bijections
 `ρ` with `ρ (f i) = g i`, so their weight is a part of the Leibniz expansion of `K_R`. On a simply
-connected region all its nonzero terms again carry the sign `ε`, and Jacobi's identity for
-restricted Leibniz sums (`Matrix.restrictedLeibnizSum_eq_det_mul_det_submatrix_nonsing_inv`)
-evaluates the signed sum as `det K_R` times a minor of `K_R⁻¹`. If `Z_R(w) ≠ 0` and the pairs
-`(f i, g i)` are pairwise distinct, dividing by `Z_R(w) = ε det K_R` shows that the weight of these
-tilings divided by `Z_R(w)` is `∏ᵢ K_R(f i, g i)` times the determinant of
-`[K_R⁻¹(g i, f j)]ᵢⱼ`. For a positive weight on a tileable region that quotient is the probability
+connected region all its nonzero terms again carry the sign `ε`. Suppose that `Z_R(w) ≠ 0` and
+that the pairs `(f i, g i)` are pairwise distinct. Then the signed sum over these `ρ` is
+`∏ᵢ K_R(f i, g i)` times a restricted Leibniz sum, which Jacobi's identity
+(`Matrix.restrictedLeibnizSum_eq_det_mul_det_submatrix_nonsing_inv`) evaluates as `det K_R` times
+the determinant of `[K_R⁻¹(g i, f j)]ᵢⱼ`. Dividing by `Z_R(w) = ε det K_R` shows that the weight
+of these tilings divided by `Z_R(w)` is `∏ᵢ K_R(f i, g i)` times the determinant of
+`[K_R⁻¹(g i, f j)]ᵢⱼ`.
+For a positive weight on a tileable region that quotient is the probability
 that every `f i` is matched to `g i`.
 
 ## Main definitions
