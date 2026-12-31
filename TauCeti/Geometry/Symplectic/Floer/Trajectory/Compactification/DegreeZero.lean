@@ -79,7 +79,7 @@ public section
 open Function Set
 open scoped Manifold
 
-universe u
+universe u v
 
 namespace TauCeti.SmoothTwoForm
 
@@ -191,11 +191,11 @@ theorem augmentation_loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m
 
 end Truncation
 
-section FloerDifferential
+section Representing
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
   [T2Space M] [CompactSpace M] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   [Fintype (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)]
@@ -211,7 +211,7 @@ commutative ring `k` whose only unit is `1`, such as `ZMod 2`, a twisting chain 
 fundamental classes of the compactified moduli spaces relative to their boundaries gives every
 trajectory from `x` to `y` the coefficient `1`. -/
 theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpace
-    {ι : Type} {c : ι → ℝ} {hω : ω.IsNondegenerate} {hωe : IsWeaklyExact ω.val}
+    {ι : Type v} {c : ι → ℝ} {hω : ω.IsNondegenerate} {hωe : IsWeaklyExact ω.val}
     {hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)} {hHper : Periodic H 1}
     {hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target)}
@@ -219,7 +219,7 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpac
     {hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v}
     {hc : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ i, c i ≠ contractibleLoopAction ω.val H x}
-    (k : Type) [CommRing k] [Subsingleton kˣ]
+    (k : Type (max u v)) [CommRing k] [Subsingleton kˣ]
     {μ : ∀ x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ((TopPair.ofSubset (X := TopCat.of (floerBrokenTrajectorySpace ω H J c x y))
         (floerBrokenTrajectorySpaceBoundary ω H J c x y)).cubicalChainComplex k).homology
@@ -257,6 +257,20 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpac
   obtain rfl : n = 0 := by lia
   exact isUnit_iff_eq_one.1 (ha.isFundamentalClassRel_iff.1 hμ w hw)
 
+end Representing
+
+section FloerDifferential
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [T2Space M] [CompactSpace M] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
+  {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+  [Fintype (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)]
+  {ind : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 → ℤ}
+  (hind : ∀ ⦃x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1⦄,
+    x ≠ y → (floerTrajectorySpace ω H J x y).Nonempty → ind y < ind x)
+
 open Floer AlgebraicTopology HomotopyGroup
 
 include hind in
@@ -264,12 +278,13 @@ include hind in
 closed symplectic manifold such that the area and the first Chern number of every sphere vanish
 (so that the period group is trivial, by `TauCeti.Floer.SphericalPeriodGroup.subsingleton_iff`).
 Let `ind` be minus the Conley–Zehnder grading of the orbits, for any caps `κ`, and let it drop along
-every Floer trajectory between different orbits, as for regular data. Let the chains of `S`, with
-coefficients in `ZMod 2`, give every trajectory between orbits of consecutive index the coefficient
-`1`, as those of representing chain systems do
+every Floer trajectory between different orbits, as for regular data. Let `x` and `y` be orbits
+and, if `ind x = ind y + 1`, let the chain of `S` at `(x, y)`, with coefficients in `ZMod 2`, give
+every trajectory from `x` to `y` the coefficient `1`, as those of representing chain systems do
+when the moduli space from `x` to `y` is discrete
 (`TauCeti.SmoothTwoForm.zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpace`).
-Then for all orbits `x` and `y` the augmentation of the truncated entry at `(x, y)` is the
-coefficient of `x` in the mod-two Floer differential of `y`. -/
+Then the augmentation of the truncated entry at `(x, y)` is the coefficient of `x` in the mod-two
+Floer differential of `y`. -/
 theorem augmentation_loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m_eq_floerDifferentialKernel
     {ι : Type*} {c : ι → ℝ} (hσ : ω.IsSymplectic) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H))
@@ -300,16 +315,16 @@ theorem augmentation_loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m_eq_floe
     (hgr : ∀ x, ind x = -CappedOrbit.hamiltonianGrading hσ hc₁ hH ⟨x, κ x⟩)
     (S : TwistingChainSystem ind (floerBrokenTrajectorySpaceOrbitComp hσ.isNondegenerate hωe hH
       hHper hJ hJper hJt hJ₀ hc) (ZMod 2))
-    (hS : ∀ x y, ind x = ind y + 1 →
-      ∀ w, NormalizedCubicalChain.zeroEquiv _ (ZMod 2) (S.chain x y 0) w = 1)
-    (x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
+    (x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (hS : ind x = ind y + 1 →
+      ∀ w, NormalizedCubicalChain.zeroEquiv _ (ZMod 2) (S.chain x y 0) w = 1) :
     MonoidAlgebra.augmentation (ZMod 2) (FundamentalGroup Y y₀)
         (loopChainToGroupAlgebra Y y₀ (ZMod 2) ((floerBarraudCorneaCocycle hσ.isNondegenerate hωe
           hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S).m x y)) =
       floerDifferentialKernel hσ hc₁ hH J ⟨y, κ y⟩ ⟨x, κ x⟩ := by
   by_cases hxy : ind x = ind y + 1
   · rw [augmentation_loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m hσ.isNondegenerate hωe hH
-        hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S hind hxy (hS x y hxy),
+        hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S hind hxy (hS hxy),
       floerDifferentialKernel_def, floerTrajectoryCount_eq_natCard (by rw [hgr, hgr] at hxy; lia)]
   · -- Otherwise both sides vanish for degree reasons.
     rw [loopChainToGroupAlgebra_eq_zero_of_mem (by lia)
