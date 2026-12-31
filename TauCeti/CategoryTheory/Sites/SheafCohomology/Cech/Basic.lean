@@ -899,7 +899,7 @@ theorem augmentation₀_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
 /-- The degree-zero augmentations are compatible with the maps of Čech complexes induced by
 morphisms of families. -/
 @[reassoc (attr := simp)]
-theorem augmentation₀_comp_cechComplexMap {κ : Type w} {V : κ → C}
+theorem cechAugmentation₀_comp_cechComplexMap {κ : Type w} {V : κ → C}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
     cechAugmentation₀ V hT P ≫ (cechComplexMap P φ).f 0 = cechAugmentation₀ U hT P := by
   simpa [cechAugmentation₀, -cechAugmentation_comp_cechComplexMap] using

@@ -53,6 +53,8 @@ the total complex of this bicomplex for the shape `c₁₂.symm`. Its signs are 
 * `HomologicalComplex₂.hasTotal_of_hasCountableCoproducts`,
   `HomologicalComplex₂.hasTotalProduct_of_hasCountableProducts`: existence of both totalisations
   of a bicomplex indexed by countable types in a category with countable coproducts or products.
+* `HomologicalComplex₂.hasTotalProduct_of_hasFiniteProducts`: existence of the product total complex
+  in a category with finite products, when every antidiagonal is finite.
 * `HomologicalComplex₂.totalToTotalProduct`: for a shape `c` with tensor signs, the natural chain
   map from the total complex to the product total complex which is the identity on each term.
   It commutes with the flip isomorphisms
@@ -368,6 +370,15 @@ instance hasTotalProduct_of_hasCountableProducts [HasCountableProducts C]
   fun _ ↦ inferInstance
 
 end Countable
+
+/-- A bicomplex indexed by a monoid with finite antidiagonals has a product total complex in a
+category with finite products. -/
+instance hasTotalProduct_of_hasFiniteProducts [HasFiniteProducts C] {I : Type*} [AddMonoid I]
+    [Finset.HasAntidiagonal I] {c : ComplexShape I} [c.TensorSigns]
+    (K : HomologicalComplex₂ C c c) : K.HasTotalProduct c := fun n ↦ by
+  have : Finite (ComplexShape.π c.symm c.symm c.symm ⁻¹' {n}) :=
+    (Finset.finite_toSet (Finset.antidiagonal n)).subset fun _ hi ↦ Finset.mem_antidiagonal.2 hi
+  infer_instance
 
 section TensorSigns
 

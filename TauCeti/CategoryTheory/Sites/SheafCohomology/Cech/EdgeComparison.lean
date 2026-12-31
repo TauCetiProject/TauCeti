@@ -39,7 +39,7 @@ For a good cover `U` of a manifold, the sheaf `F` of locally constant real funct
 `K` of sheaves of differential forms, this is the Čech–de Rham isomorphism, for which the
 hypothesis on `K` comes from partitions of unity and the one on `ε` from the Poincaré lemma. For
 coefficients in modules, the comparison is given by the classical zigzags of cochains
-(`homologyIsoHomologyCechComplex_hom_apply_eq_iff_succ`).
+(`homologyIsoHomologyCechComplex_succ_hom_apply_eq_iff`).
 
 The total complex is the one indexed by `ℕ`, as `K` is. The total Čech complex
 `cechTotalComplexFunctor` of a complex of presheaves indexed by `ℤ`, used for hypercohomology,
@@ -57,8 +57,8 @@ extends the Čech direction by zero instead.
 * `TauCeti.CategoryTheory.homologyIsoHomologyCechComplex_hom_naturality`,
   `TauCeti.CategoryTheory.homologyIsoHomologyCechComplex_hom_comp_homologyMap_cechComplexMap`:
   it is natural in the resolution and compatible with refinement.
-* `TauCeti.CategoryTheory.homologyIsoHomologyCechComplex_hom_apply_eq_iff_zero`,
-  `TauCeti.CategoryTheory.homologyIsoHomologyCechComplex_hom_apply_eq_iff_succ`: its description on
+* `TauCeti.CategoryTheory.homologyIsoHomologyCechComplex_zero_hom_apply_eq_iff`,
+  `TauCeti.CategoryTheory.homologyIsoHomologyCechComplex_succ_hom_apply_eq_iff`: its description on
   cocycles by zigzags.
 
 ## References
@@ -93,6 +93,10 @@ variable {F : Cᵒᵖ ⥤ A} {K : Cᵒᵖ ⥤ CochainComplex A ℕ} (ε : F ⋙ 
 /-- The edge map from the Čech complex of a presheaf `F` to the row `0` of the Čech bicomplex of a
 presheaf of complexes `K`, induced by an augmentation `ε` of `K` by `F`. It applies `F ⟶ K⁰` to
 each factor of a Čech cochain (`cechRowCoaugmentation_f_π`). -/
+-- The row `0` of the Čech bicomplex, its differential and its maps are the functor `eval 0`, the
+-- natural transformation `d⁰` and the maps of `eval 0` applied termwise to the Čech complex, by
+-- unfolding `flip`. Here and in the proofs below the two sides are identified in this way, and the
+-- steps are composed as terms, since rewriting does not see through the unfolding.
 def cechRowCoaugmentation :
     (cechComplexFunctor U).obj F ⟶
       HomologicalComplex.X (HomologicalComplex₂.flip ((cechComplexFunctor U).obj K)) 0 :=
@@ -112,9 +116,10 @@ lemma cechRowCoaugmentation_f_π (p : ℕ) (a : Fin (p + 1) → ι) :
       (HomologicalComplex.eval A (ComplexShape.up ℕ) 0)).inv.app K).f p ≫
       ((cechComplexFunctorMap U (HomologicalComplex.eval A (ComplexShape.up ℕ) 0)).app K).f p =
         𝟙 _ := by
-    rw [← cechComplexFunctorMapIso_hom, ← HomologicalComplex.comp_f, Iso.inv_hom_id_app]
-    -- the degree `p` component of the identity is the identity
-    rfl
+    rw [← cechComplexFunctorMapIso_hom, ← HomologicalComplex.comp_f, Iso.inv_hom_id_app,
+      HomologicalComplex.id_f]
+  -- the factors of the Čech terms are only defeq to the products they are projected from, so the
+  -- steps are composed as terms rather than rewrites
   exact (_ ≫= h.symm).trans <| (Category.assoc _ _ _).symm.trans <|
     (((Category.assoc _ _ _).trans ((_ ≫= h').trans (Category.comp_id _))) =≫ _).trans <|
       cechComplexFunctor_map_f_π U F ε.augmentationι p a
@@ -141,6 +146,7 @@ lemma cechRowCoaugmentation_comp_d :
       ((cechComplexFunctor U).map (Functor.whiskerLeft K τ))
       ((cechComplexFunctorMapIso U (G 1)).app K).hom := ⟨this.symm⟩
     exact sq.horiz_inv.w
+  -- the differential of the row `0` is `d⁰` applied termwise, by unfolding `flip`
   refine (Category.assoc _ _ _).trans <| (_ ≫= h).trans <| (Category.assoc _ _ _).symm.trans ?_
   rw [← Functor.map_comp, hτ, Functor.map_zero, zero_comp]
 
@@ -161,6 +167,7 @@ lemma cechRowCoaugmentation_comp_cechComplexMap {V : κ → C}
       ((cechComplexFunctorMapIso U G).app K).hom :=
         ⟨(cechComplexFunctorMapIso_hom_app_comp_cechComplexMap U G K φ).symm⟩
     exact sq.horiz_inv.w
+  -- the map of rows `0` is `eval 0` applied termwise, by unfolding `flip`
   refine (Category.assoc _ _ _).trans <| (_ ≫= h).trans <| (Category.assoc _ _ _).symm.trans <|
     ((cechComplexMap_naturality _ _ φ) =≫ _).trans (Category.assoc _ _ _)
 
@@ -177,6 +184,7 @@ lemma cechRowCoaugmentation_naturality {F' : Cᵒᵖ ⥤ A} {K' : Cᵒᵖ ⥤ Co
     have := congrArg (fun β ↦ (β.app Y).f 0) h
     simp only [NatTrans.comp_app, HomologicalComplex.comp_f] at this
     simp [G, this]
+  -- the map of rows `0` is `eval 0` applied termwise, by unfolding `flip`
   refine (Category.assoc _ _ _).trans <|
     (_ ≫= ((cechComplexFunctorMapIso U G).inv.naturality α).symm).trans <|
       (Category.assoc _ _ _).symm.trans <| (?_ =≫ _).trans (Category.assoc _ _ _)
@@ -251,8 +259,7 @@ theorem quasiIso_totalRowCoaugmentation_cechRowCoaugmentation
     refine (cechRowCoaugmentation_f_π U ε p a).trans <|
       Eq.trans ?_ (congrArg (fun f ↦ f.f 0) h₃).symm
     simp only [S, NatTrans.augmentationι_app, HomologicalComplex.comp_f,
-      CochainComplex.single₀_map_f_zero]
-    -- `singleObjXSelf _ 0 _` is the identity
+      CochainComplex.single₀_map_f_zero, CochainComplex.single₀ObjXSelf, Iso.refl_inv]
     exact _ ≫= Category.id_comp _
   rw [h]
   infer_instance
@@ -265,13 +272,13 @@ variable {T : C} (hT : IsTerminal T)
   (hK : ∀ q, QuasiIso (cechAugmentation U hT (K ⋙ HomologicalComplex.eval A _ q)))
   (hε : ∀ (n : ℕ) (a : Fin (n + 1) → ι), QuasiIso (ε.app (op (∏ᶜ fun j ↦ U (a j)))))
 
-/-- **Čech cohomology from a resolution acyclic for the family.** Let the coefficient category `A` be
-abelian, with exact products indexed by `Fin (n + 1) → ι` for every `n`. Let `ε` be an augmentation of the
-presheaf of complexes `K` by the presheaf `F` which is a quasi-isomorphism at every finite product
-of members of `U`, and suppose each `Kᵠ` is acyclic for `U`. Then the cohomology of the complex
-`K(T)` over the terminal object is the Čech cohomology of `F` for `U`. Classes correspond when they
-have the same image in the cohomology of the total complex of the Čech bicomplex of `K`
-(`homologyIsoHomologyCechComplex_hom_comp_homologyMap`). -/
+/-- **Čech cohomology from a resolution acyclic for the family.** Let the coefficient category `A`
+be abelian, with exact products indexed by `Fin (n + 1) → ι` for every `n`. Let `ε` be an
+augmentation of the presheaf of complexes `K` by the presheaf `F` which is a quasi-isomorphism at
+every finite product of members of `U`, and suppose each `Kᵠ` is acyclic for `U`. Then the
+cohomology of the complex `K(T)` over the terminal object is the Čech cohomology of `F` for `U`.
+Classes correspond when they have the same image in the cohomology of the total complex of the Čech
+bicomplex of `K` (`homologyIsoHomologyCechComplex_hom_comp_homologyMap`). -/
 def homologyIsoHomologyCechComplex (n : ℕ) :
     (K.obj (op T)).homology n ≅ ((cechComplexFunctor U).obj F).homology n :=
   letI := quasiIso_totalCoaugmentation_cechAugmentation₀ U K hT hK
@@ -292,6 +299,17 @@ lemma homologyIsoHomologyCechComplex_hom_comp_homologyMap (n : ℕ) :
   have := quasiIso_totalCoaugmentation_cechAugmentation₀ U K hT hK
   have := quasiIso_totalRowCoaugmentation_cechRowCoaugmentation U ε hε
   exact edgeHomologyIso_hom_comp_homologyMap ..
+
+/-- The inverse of `homologyIsoHomologyCechComplex` is characterised by the two edge maps to the
+total complex of the Čech bicomplex. -/
+@[reassoc (attr := simp)]
+lemma homologyIsoHomologyCechComplex_inv_comp_homologyMap (n : ℕ) :
+    (homologyIsoHomologyCechComplex U ε hT hK hε n).inv ≫
+        HomologicalComplex.homologyMap (totalCoaugmentation ((cechComplexFunctor U).obj K)
+          (cechAugmentation₀ U hT K) (cechAugmentation₀_comp_d U hT K)) n =
+      HomologicalComplex.homologyMap (totalRowCoaugmentation ((cechComplexFunctor U).obj K)
+        (cechRowCoaugmentation U ε) (cechRowCoaugmentation_comp_d U ε)) n := by
+  rw [Iso.inv_comp_eq, homologyIsoHomologyCechComplex_hom_comp_homologyMap]
 
 /-- **The comparison is natural in the resolution**: it commutes with the maps induced by a morphism
 `f` of presheaves and a morphism `α` of presheaves of complexes compatible with the
@@ -334,7 +352,7 @@ theorem homologyIsoHomologyCechComplex_hom_comp_homologyMap_cechComplexMap {V : 
   have h := edgeHomologyIso_hom_naturality _ _ (cechAugmentation₀_comp_d V hT K) _
     (cechRowCoaugmentation_comp_d V ε) n _ (cechAugmentation₀_comp_d U hT K) _
     (cechRowCoaugmentation_comp_d U ε) (cechComplexMap K φ) (𝟙 _) _
-    ((augmentation₀_comp_cechComplexMap U hT K φ).trans (Category.id_comp _).symm)
+    ((cechAugmentation₀_comp_cechComplexMap U hT K φ).trans (Category.id_comp _).symm)
     (cechRowCoaugmentation_comp_cechComplexMap ε φ)
   rw [HomologicalComplex.homologyMap_id, Category.id_comp] at h
   exact h.symm
@@ -357,7 +375,7 @@ variable {R : Type*} [Ring R] [HasProducts.{w} (ModuleCat.{v'} R)] (U : ι → C
 /-- **The comparison in degree `0`**: the class of a cocycle `e` of `K(T)` corresponds to that of a
 Čech cocycle `b` of `F` exactly when the restrictions of `e` to the members of `U` are the images
 of `b`. -/
-theorem homologyIsoHomologyCechComplex_hom_apply_eq_iff_zero {e : (K.obj (op T)).X 0}
+theorem homologyIsoHomologyCechComplex_zero_hom_apply_eq_iff {e : (K.obj (op T)).X 0}
     {x : (K.obj (op T)).homology 0} (hx : (e, x) ∈ (K.obj (op T)).moduleCatClassGraph 0)
     {b : ((cechComplexFunctor U).obj F).X 0} {y : ((cechComplexFunctor U).obj F).homology 0}
     (hy : (b, y) ∈ ((cechComplexFunctor U).obj F).moduleCatClassGraph 0) :
@@ -365,14 +383,14 @@ theorem homologyIsoHomologyCechComplex_hom_apply_eq_iff_zero {e : (K.obj (op T))
       (cechAugmentation₀ U hT K).f 0 e = (cechRowCoaugmentation U ε).f 0 b := by
   have := quasiIso_totalCoaugmentation_cechAugmentation₀ U K hT hK
   have := quasiIso_totalRowCoaugmentation_cechRowCoaugmentation U ε hε
-  exact edgeHomologyIso_hom_apply_eq_iff_zero hx hy
+  exact edgeHomologyIso_zero_hom_apply_eq_iff hx hy
 
 /-- **The zigzag formula for the comparison.** The class of a cocycle `e` of `K(T)` of degree
 `n + 1` corresponds to that of a Čech cocycle `b` of `F` exactly when there are Čech cochains
 `z p q ∈ Čᵖ(U, Kᵠ)`, for `p + q = n`, such that the restriction of `e` to the members of `U` is
 `d (z 0 n)`, `δ (z p (q + 1)) = (-1)ᵖ d (z (p + 1) q)` for `p + q + 1 = n`, and the image of `b`
 in `K⁰` is `-δ (z n 0)`. -/
-theorem homologyIsoHomologyCechComplex_hom_apply_eq_iff_succ {n : ℕ}
+theorem homologyIsoHomologyCechComplex_succ_hom_apply_eq_iff {n : ℕ}
     {e : (K.obj (op T)).X (n + 1)} {x : (K.obj (op T)).homology (n + 1)}
     (hx : (e, x) ∈ (K.obj (op T)).moduleCatClassGraph (n + 1))
     {b : ((cechComplexFunctor U).obj F).X (n + 1)}
@@ -389,7 +407,7 @@ theorem homologyIsoHomologyCechComplex_hom_apply_eq_iff_succ {n : ℕ}
           -(((cechComplexFunctor U).obj K).d n (n + 1)).f 0 (z n 0) := by
   have := quasiIso_totalCoaugmentation_cechAugmentation₀ U K hT hK
   have := quasiIso_totalRowCoaugmentation_cechRowCoaugmentation U ε hε
-  exact edgeHomologyIso_hom_apply_eq_iff_succ hx hy
+  exact edgeHomologyIso_succ_hom_apply_eq_iff hx hy
 
 end ModuleCat
 

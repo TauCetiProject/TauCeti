@@ -86,6 +86,8 @@ smooth partition of unity, where the sum is formed pointwise; here it is formed 
 
 ## Main results
 
+* `TopCat.Sheaf.IsPartitionOfUnity.exists_nhds_le_sum_eq_id`: small neighbourhoods on which a
+  partition of unity is a finite sum of endomorphisms supported in members of the cover.
 * `TopCat.Sheaf.IsPartitionOfUnity.retractPiRestrict_i_comp_π`,
   `TopCat.Sheaf.IsPartitionOfUnity.map_retractPiRestrict_r_app`: the inclusion of this retract is
   restriction, and its retraction is the locally finite sum `∑ᵢ η i (xᵢ)`.
@@ -177,6 +179,37 @@ theorem mono {F : X.Sheaf C} {ι : Type*} {U U' : ι → Opens X} (hUU' : ∀ i,
   refine ⟨V, fun i ↦ eq_top_iff.2 ?_, hzero, hloc⟩
   calc (⊤ : Opens X) = U i ⊔ V i := (htop i).symm
     _ ≤ U' i ⊔ V i := sup_le_sup_right (hUU' i) _
+
+/-- Every point of an open `W` has a neighbourhood `N ≤ W` which lies in `U i` for the `i` of a
+finite set `s`, while `η i` vanishes on the opens in `N` for all other `i`, and on which the sum of
+the `η i` with `i ∈ s` is the identity. -/
+theorem exists_nhds_le_sum_eq_id {F : X.Sheaf C} {ι : Type*} {U : ι → Opens X}
+    {η : ι → (F ⟶ F)} (hη : F.IsPartitionOfUnity U η) {W : Opens X} {y : X} (hy : y ∈ W) :
+    ∃ N ≤ W, y ∈ N ∧ ∃ s : Finset ι, (∀ i ∈ s, N ≤ U i) ∧
+      (∀ i ∉ s, ∀ ⦃N' : Opens X⦄, N' ≤ N → (η i).hom.app (op N') = 0) ∧
+      ∑ i ∈ s, (η i).hom.app (op N) = 𝟙 (F.obj.obj (op N)) := by
+  classical
+  obtain ⟨V, hV, hzero, hloc⟩ := hη
+  obtain ⟨N₀, hyN₀, s₀, hs₀, hsum⟩ := hloc y
+  let s := s₀.filter fun i ↦ y ∈ U i
+  let N := N₀ ⊓ W ⊓ (s.inf U ⊓ (s₀ \ s).inf V)
+  have hsV (i : ι) (hi : i ∉ s) : N ≤ V i := by
+    by_cases hi₀ : i ∈ s₀
+    · exact inf_le_right.trans (inf_le_right.trans
+        (Finset.inf_le (Finset.mem_sdiff.2 ⟨hi₀, hi⟩)))
+    · exact inf_le_left.trans (inf_le_left.trans (hs₀ i hi₀))
+  refine ⟨N, inf_le_left.trans inf_le_right, ⟨⟨hyN₀, hy⟩, ?_, ?_⟩, s, fun i hi ↦
+    inf_le_right.trans (inf_le_left.trans (Finset.inf_le hi)), fun i hi _ hN' ↦
+      hzero i (hN'.trans (hsV i hi)), ?_⟩
+  · rw [Opens.coe_finset_inf, Finset.inf_set_eq_iInter, Set.mem_iInter₂]
+    exact fun i hi ↦ (Finset.mem_filter.1 hi).2
+  · rw [Opens.coe_finset_inf, Finset.inf_set_eq_iInter, Set.mem_iInter₂]
+    intro i hi
+    obtain ⟨hi₀, his⟩ := Finset.mem_sdiff.1 hi
+    have : y ∈ U i ⊔ V i := hV i ▸ Opens.mem_top y
+    exact this.resolve_left fun h ↦ his (Finset.mem_filter.2 ⟨hi₀, h⟩)
+  · rw [← hsum (inf_le_left.trans inf_le_left : N ≤ N₀)]
+    exact Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi ↦ hzero i (hsV i hi)
 
 /-- Reindexing a sheaf partition of unity along an equivalence of index types. -/
 theorem reindex {F : X.Sheaf C} {ι κ : Type*} (e : ι ≃ κ) {U : κ → Opens X}
@@ -294,35 +327,6 @@ private lemma IsAdmissible.mono {W N N' : Opens X} {s : Finset ι} (h : IsAdmiss
   ⟨hN.trans h.le, fun i hi ↦ hN.trans (h.le_of_mem i hi), fun i hi _ hN' ↦
     h.eq_zero i hi (hN'.trans hN)⟩
 
-/-- Every point of `W` has an admissible neighbourhood on which the sum of the finitely many
-remaining `η i` is the identity. -/
-private lemma IsPartitionOfUnity.exists_isAdmissible (hη : F.IsPartitionOfUnity U η)
-    {W : Opens X} {y : X} (hy : y ∈ W) :
-    ∃ (N : Opens X) (s : Finset ι), y ∈ N ∧ IsAdmissible U η W N s ∧
-      ∑ i ∈ s, (η i).hom.app (op N) = 𝟙 (F.obj.obj (op N)) := by
-  classical
-  obtain ⟨V, hV, hzero, hloc⟩ := hη
-  obtain ⟨N₀, hyN₀, s₀, hs₀, hsum⟩ := hloc y
-  let s := s₀.filter fun i ↦ y ∈ U i
-  let N := N₀ ⊓ W ⊓ (s.inf U ⊓ (s₀ \ s).inf V)
-  have hsV (i : ι) (hi : i ∉ s) : N ≤ V i := by
-    by_cases hi₀ : i ∈ s₀
-    · exact inf_le_right.trans (inf_le_right.trans
-        (Finset.inf_le (Finset.mem_sdiff.2 ⟨hi₀, hi⟩)))
-    · exact inf_le_left.trans (inf_le_left.trans (hs₀ i hi₀))
-  refine ⟨N, s, ⟨⟨hyN₀, hy⟩, ?_, ?_⟩, ⟨inf_le_left.trans inf_le_right, fun i hi ↦
-    inf_le_right.trans (inf_le_left.trans (Finset.inf_le hi)), fun i hi _ hN' ↦
-      hzero i (hN'.trans (hsV i hi))⟩, ?_⟩
-  · rw [Opens.coe_finset_inf, Finset.inf_set_eq_iInter, Set.mem_iInter₂]
-    exact fun i hi ↦ (Finset.mem_filter.1 hi).2
-  · rw [Opens.coe_finset_inf, Finset.inf_set_eq_iInter, Set.mem_iInter₂]
-    intro i hi
-    obtain ⟨hi₀, his⟩ := Finset.mem_sdiff.1 hi
-    have : y ∈ U i ⊔ V i := hV i ▸ Opens.mem_top y
-    exact this.resolve_left fun h ↦ his (Finset.mem_filter.2 ⟨hi₀, h⟩)
-  · rw [← hsum (inf_le_left.trans inf_le_left : N ≤ N₀)]
-    exact Finset.sum_subset (Finset.filter_subset _ _) fun i _ hi ↦ hzero i (hsV i hi)
-
 variable [HasProduct fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj]
 
 /-- The section `η i (x i)` over an open `N`, for a family `x` of sections over the opens
@@ -349,8 +353,7 @@ private lemma glueTerm_of_le (h : N ≤ (U i ⨯ W : Opens X)) :
 private lemma glueTerm_eq_zero (h : (η i).hom.app (op N) = 0) : glueTerm η x N i = 0 := by
   by_cases hN : N ≤ (U i ⨯ W : Opens X)
   · rw [glueTerm_of_le x hN, h]
-    -- the zero morphism of abelian groups is the zero homomorphism
-    exact zero_apply (F := _ →+ _) _
+    simp
   · exact dite_eq_right hN
 
 private lemma le_prod (h : N ≤ U i) (h' : N ≤ W) : N ≤ (U i ⨯ W : Opens X) :=
@@ -400,8 +403,8 @@ private lemma IsPartitionOfUnity.existsUnique_isGlued (hη : F.IsPartitionOfUnit
     (fun p : {p : Opens X × Finset ι // IsAdmissible U η W p.1 p.2} ↦ p.val.1) W
     (fun p ↦ homOfLE p.property.le)
     (fun y hy ↦
-      let ⟨N, s, hyN, h, _⟩ := hη.exists_isAdmissible hy
-      Opens.mem_iSup.2 ⟨⟨(N, s), h⟩, hyN⟩)
+      let ⟨N, hN, hyN, s, hs, hs', _⟩ := hη.exists_nhds_le_sum_eq_id hy
+      Opens.mem_iSup.2 ⟨⟨(N, s), hN, hs, hs'⟩, hyN⟩)
     (fun p ↦ ∑ i ∈ p.val.2, glueTerm η x p.val.1 i)
     fun p q ↦ (map_sum_glueTerm x p.property inf_le_left).trans <|
       (Finset.sum_congr_of_eq_on_inter
@@ -454,19 +457,19 @@ def IsPartitionOfUnity.retractPiRestrict (hη : F.IsPartitionOfUnity U η) :
   retract := by
     ext W t
     induction W using Opposite.rec with | op W
-    choose! N s hyN h hsum using fun y (hy : y ∈ W) ↦ hη.exists_isAdmissible hy
-    refine F.eq_of_locally_eq' (fun y : W ↦ N y) W (fun y ↦ homOfLE (h y y.property).le)
-      (fun y hy ↦ Opens.mem_iSup.2 ⟨⟨y, hy⟩, hyN y hy⟩) _ _ fun y ↦ ?_
-    refine (hη.isGlued_glueHom W _ (h y y.property)).trans ?_
-    have hsum' := congrArg
-      (AddCommGrpCat.homAddEquiv · (F.obj.map (homOfLE (h y y.property).le).op t))
-      (hsum y y.property)
-    rw [map_sum, sum_apply] at hsum'
-    refine Eq.trans (Finset.sum_congr rfl fun i hi ↦ ?_) hsum'
-    rw [glueTerm_of_le _ (le_prod ((h y y.property).le_of_mem i hi) (h y y.property).le)]
+    choose! N hN hyN s hs hs' hsum using fun y (hy : y ∈ W) ↦ hη.exists_nhds_le_sum_eq_id hy
+    refine F.eq_of_locally_eq' (fun y : W ↦ N y) W (fun y ↦ homOfLE (hN y y.property))
+      (fun y hy ↦ Opens.mem_iSup.2 ⟨⟨y, hy⟩, hyN y hy⟩) _ _ fun ⟨y, hy⟩ ↦ ?_
+    have hsum' := congrArg (AddCommGrpCat.homAddEquiv · (F.obj.map (homOfLE (hN y hy)).op t))
+      (hsum y hy)
+    simp only [map_sum, sum_apply, AddCommGrpCat.homAddEquiv_apply] at hsum'
+    rw [NatTrans.id_app, ConcreteCategory.id_apply]
+    refine (hη.isGlued_glueHom W _ ⟨hN y hy, hs y hy, hs' y hy⟩).trans <|
+      (Finset.sum_congr rfl fun i hi ↦ ?_).trans hsum'
+    rw [glueTerm_of_le _ (le_prod (hs y hy i hi) (hN y hy))]
     exact congrArg ((η i).hom.app (op (N y))) <|
       (congrArg _ (π_app_lift_restrictionHom_app W t i)).trans
-        (F.obj.map_map_apply _ _ (homOfLE (h y y.property).le).op t)
+        (F.obj.map_map_apply _ _ (homOfLE (hN y hy)).op t)
 
 /-- The inclusion of `retractPiRestrict` is restriction to the members of the cover. -/
 @[reassoc (attr := simp)]
@@ -477,8 +480,8 @@ theorem IsPartitionOfUnity.retractPiRestrict_i_comp_π (hη : F.IsPartitionOfUni
 
 /-- The retraction of `retractPiRestrict` is the locally finite sum `∑ᵢ η i (xᵢ)`: over an open
 `N ≤ W` which lies in `U i` for the `i` of a finite set `s`, and on which `η i` vanishes for the
-others, it is the finite sum over `s`. By the definition of a partition of unity, the opens `N` of
-this kind cover `W`, so this determines the retraction. -/
+others, it is the finite sum over `s`. The opens `N` of this kind cover `W`
+(`IsPartitionOfUnity.exists_nhds_le_sum_eq_id`), so this determines the retraction. -/
 theorem IsPartitionOfUnity.map_retractPiRestrict_r_app (hη : F.IsPartitionOfUnity U η)
     {W N : Opens X} (x : (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).obj (op W)) (hN : N ≤ W)
     {s : Finset ι} (hs : ∀ i ∈ s, N ≤ U i)

@@ -24,8 +24,8 @@ If both degrees are indexed by the same additive monoid, in which every element 
 decompositions as a sum of two others, then an element of the total complex has a component in each
 bidegree, given by the comparison map `HomologicalComplex₂.totalToTotalProduct` to the product total
 complex followed by a projection `HomologicalComplex₂.πTotalProduct`. The element is the sum of its
-components. Conversely a family of elements in all bidegrees gives an element of the total complex in
-every degree `n`, which depends only on the entries on the diagonal `p + q = n`
+components. Conversely a family of elements in all bidegrees gives an element of the total complex
+in every degree `n`, which depends only on the entries on the diagonal `p + q = n`
 (`HomologicalComplex₂.totalOfFamily`).
 
 ## Main definitions
@@ -183,22 +183,14 @@ lemma totalOfFamily_eq_sum_antidiagonal (n : I) (z : ∀ p q, (K.X p).X q) :
 /-- The component of bidegree `(p, q)`, for `p + q = n`, of the element of the total complex given
 by a family is the entry of the family at `(p, q)`. -/
 @[simp]
-lemma totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply [K.HasTotalProduct c] (n : I)
+lemma totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply (n : I)
     (z : ∀ p q, (K.X p).X q) (p q : I) (h : p + q = n) :
     (K.πTotalProduct c p q n h).hom ((K.totalToTotalProduct.f n).hom (K.totalOfFamily n z)) =
       z p q := by
   rw [totalOfFamily_apply, sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply]
 
-omit [DecidableEq I] [K.HasTotal c] in
-/-- The product total complex exists, as only finitely many bidegrees have a given total degree. -/
-private lemma hasTotalProduct_of_hasAntidiagonal : K.HasTotalProduct c := fun n ↦ by
-  have : Finite (ComplexShape.π c.symm c.symm c.symm ⁻¹' {n}) :=
-    (Finset.finite_toSet (Finset.antidiagonal n)).subset fun _ hi ↦ Finset.mem_antidiagonal.2 hi
-  infer_instance
-
 /-- Every element of the total complex is given by a family of elements. -/
 lemma totalOfFamily_surjective (n : I) : Function.Surjective (K.totalOfFamily n) := by
-  have := K.hasTotalProduct_of_hasAntidiagonal
   intro x
   refine ⟨fun p q ↦ if h : p + q = n then (K.πTotalProduct c p q n h).hom
     ((K.totalToTotalProduct.f n).hom x) else 0, total_ext_components fun p q hpq ↦ ?_⟩
@@ -209,7 +201,6 @@ variable {K} in
 the diagonal `p + q = n`. -/
 lemma totalOfFamily_eq_iff {n : I} {z w : ∀ p q, (K.X p).X q} :
     K.totalOfFamily n z = K.totalOfFamily n w ↔ ∀ p q, p + q = n → z p q = w p q := by
-  have := K.hasTotalProduct_of_hasAntidiagonal
   refine ⟨fun h p q hpq ↦ ?_, fun h ↦ total_ext_components fun p q hpq ↦ by simp [h p q hpq]⟩
   rw [← K.totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply n z p q hpq, h,
     totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply]

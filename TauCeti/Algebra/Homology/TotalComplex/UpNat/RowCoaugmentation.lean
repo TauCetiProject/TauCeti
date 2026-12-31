@@ -129,14 +129,15 @@ section Edge
 
 variable [Preadditive C] [CategoryWithHomology C]
   (K : HomologicalComplex₂ C (ComplexShape.up ℕ) (ComplexShape.up ℕ))
-  [K.HasTotal (ComplexShape.up ℕ)] {E B : CochainComplex C ℕ} (η : E ⟶ K.X 0) (hη : η ≫ K.d 0 1 = 0)
+  [K.HasTotal (ComplexShape.up ℕ)] {E B : CochainComplex C ℕ}
+  (η : E ⟶ K.X 0) (hη : η ≫ K.d 0 1 = 0)
   (ε : B ⟶ K.flip.X 0) (hε : ε ≫ K.flip.d 0 1 = 0) (n : ℕ)
   [QuasiIsoAt (K.totalCoaugmentation η hη) n] [QuasiIsoAt (K.totalRowCoaugmentation ε hε) n]
 
 /-- **The two edges of a first-quadrant bicomplex have the same cohomology.** Let `E` coaugment the
 column `0` and `B` the row `0` of `K`, such that both edge maps `E ⟶ Tot K` and `B ⟶ Tot K` are
-quasi-isomorphisms in degree `n`. The isomorphism `Hⁿ(E) ≅ Hⁿ(B)` sends a class to the one with the same image in
-`Hⁿ(Tot K)` (`edgeHomologyIso_hom_comp_homologyMap`). -/
+quasi-isomorphisms in degree `n`. The isomorphism `Hⁿ(E) ≅ Hⁿ(B)` sends a class to the one with the
+same image in `Hⁿ(Tot K)` (`edgeHomologyIso_hom_comp_homologyMap`). -/
 def edgeHomologyIso : E.homology n ≅ B.homology n :=
   isoOfQuasiIsoAt (K.totalCoaugmentation η hη) n ≪≫
     (isoOfQuasiIsoAt (K.totalRowCoaugmentation ε hε) n).symm

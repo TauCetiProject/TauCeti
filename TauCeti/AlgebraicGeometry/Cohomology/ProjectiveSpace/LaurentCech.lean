@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Finsupp.Supported
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Int.Interval
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.MayerVietoris
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TupleSign
@@ -254,15 +255,6 @@ private lemma sum_negSupportProj :
   rw [map_sum, sum_apply]
   exact Finsupp.sum_filterSupported_eq negSupport f
 
-/-- Restriction of Laurent polynomials to the intersection with the chart of `c`. -/
-private def restrictToChart (c : κ) :
-    presheaf (R := R) (κ := κ) m ⟶
-      (prod.functor.obj (coordCover κ c)).op ⋙ presheaf (R := R) (κ := κ) m where
-  app S := (presheaf m).map (prod.snd : coordCover κ c ⨯ S.unop ⟶ S.unop).op
-  naturality _ _ f := by
-    simp only [Functor.comp_map, Functor.op_map, ← Functor.map_comp]
-    exact congrArg (presheaf m).map (Quiver.Hom.op_inj.eq_iff.2 (Subsingleton.elim _ _))
-
 /-- A Laurent monomial with negative support `T` which is negative only in coordinates of
 `{c} ∪ S`, for a coordinate `c ∉ T`, is negative only in coordinates of `S`. -/
 private lemma mem_chartExponents_of_subset_union {c : κ} {T : Finset κ} (hc : c ∉ T)
@@ -293,15 +285,18 @@ private def extendFromChart {c : κ} {T : Finset κ} (hc : c ∉ T) :
           (CompleteLattice.prod_eq_inf (coordCover κ c) X.unop).ge)
         (chartExponents_mono (leOfHom f.unop))).symm))
 
-private lemma restrictToChart_comp_extendFromChart {c : κ} {T : Finset κ} (hc : c ∉ T) :
-    restrictToChart (R := R) (κ := κ) m c ≫ extendFromChart (R := R) m hc =
-      negSupportProj (R := R) m T :=
+private lemma restrictionHom_comp_extendFromChart {c : κ} {T : Finset κ} (hc : c ∉ T) :
+    TauCeti.CategoryTheory.Limits.prod.restrictionHom (coordCover κ c)
+        (presheaf (R := R) (κ := κ) m) ≫ extendFromChart (R := R) m hc =
+      negSupportProj (R := R) m T := by
+  refine NatTrans.ext (funext fun S ↦ ?_)
+  rw [NatTrans.comp_app, TauCeti.CategoryTheory.Limits.prod.restrictionHom_app]
   -- restriction is an inclusion and both sides filter the same Laurent polynomial
-  NatTrans.ext (funext fun S ↦ AddCommGrpCat.hom_ext (congrArg LinearMap.toAddMonoidHom
+  exact AddCommGrpCat.hom_ext (congrArg LinearMap.toAddMonoidHom
     (Finsupp.filterSupported_comp_inclusion (negSupport · = T)
       (chartExponents_mono (leOfHom (prod.snd : coordCover κ c ⨯ S.unop ⟶ S.unop)))
       (mem_chartExponents_of_subset_union m hc
-        (CompleteLattice.prod_eq_inf (coordCover κ c) S.unop).ge))))
+        (CompleteLattice.prod_eq_inf (coordCover κ c) S.unop).ge)))
 
 /-! #### Vanishing of the Čech cohomology -/
 
@@ -314,7 +309,7 @@ private lemma homologyMap_negSupportProj_of_notMem {c : κ} {T : Finset κ} (hc 
   have hex := ((quasiIso_cechAugmentation_iff _ isTerminalTop _).1
     (quasiIso_cechAugmentation_prod_of_hom (coordCover κ) isTerminalTop
       (presheaf (R := R) (κ := κ) m) (coordCover κ c) (𝟙 _))).2 q
-  rw [← restrictToChart_comp_extendFromChart m hc, Functor.map_comp,
+  rw [← restrictionHom_comp_extendFromChart m hc, Functor.map_comp,
     HomologicalComplex.homologyMap_comp, hex.isZero_homology.eq_of_tgt
       (HomologicalComplex.homologyMap _ _) 0, zero_comp]
 

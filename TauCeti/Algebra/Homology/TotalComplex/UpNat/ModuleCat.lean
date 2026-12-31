@@ -28,8 +28,8 @@ When an element of degree `n` of the total complex is given by a family of eleme
 
 * `HomologicalComplex₂.total_d_ιTotal_apply`: the differential on an element of one bidegree.
 * `HomologicalComplex₂.total_d_totalOfFamily`: the differential on families.
-* `HomologicalComplex₂.edgeHomologyIso_hom_apply_eq_iff_zero`,
-  `HomologicalComplex₂.edgeHomologyIso_hom_apply_eq_iff_succ`: the comparison of the two edges of a
+* `HomologicalComplex₂.edgeHomologyIso_zero_hom_apply_eq_iff`,
+  `HomologicalComplex₂.edgeHomologyIso_succ_hom_apply_eq_iff`: the comparison of the two edges of a
   bicomplex on cocycles, in degree `0` and in positive degrees.
 
 ## References
@@ -117,9 +117,7 @@ private lemma edgeHomologyIso_hom_apply_eq_iff_mem {n : ℕ}
       (K.totalCoaugmentation η hη).f n e - (K.totalRowCoaugmentation ε hε).f n b := by
     rw [map_sub, K.totalOfFamily_singleFamily n 0 n (zero_add n),
       K.totalOfFamily_singleFamily n n 0 (add_zero n), totalCoaugmentation_f,
-      totalRowCoaugmentation_f]
-    -- a composite of morphisms of modules acts on elements by successive application
-    rfl
+      totalRowCoaugmentation_f, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
   have hinj : Function.Injective
       (HomologicalComplex.homologyMap (K.totalRowCoaugmentation ε hε) n) :=
     (ConcreteCategory.bijective_of_isIso _).injective
@@ -129,7 +127,7 @@ private lemma edgeHomologyIso_hom_apply_eq_iff_mem {n : ℕ}
 
 /-- **The comparison of the two edges in degree `0`**: the classes of cocycles `e` of `E` and `b` of
 `B` correspond exactly when `e` and `b` have the same image in `(K.X 0).X 0`. -/
-theorem edgeHomologyIso_hom_apply_eq_iff_zero
+theorem edgeHomologyIso_zero_hom_apply_eq_iff
     [QuasiIsoAt (K.totalCoaugmentation η hη) 0]
     [QuasiIsoAt (K.totalRowCoaugmentation ε hε) 0] {e : E.X 0} {x : E.homology 0}
     (hx : (e, x) ∈ E.moduleCatClassGraph 0) {b : B.X 0} {y : B.homology 0}
@@ -151,7 +149,7 @@ and `b` of `B` of degree `n + 1` correspond exactly when they are joined by a zi
 `z 0 n`, the horizontal differential of each entry cancels the signed vertical differential of the
 next one, and `ε b` is minus the horizontal differential of `z n 0`. In other words, the images of
 `e` and `b` in the total complex differ by the total differential of `z`. -/
-theorem edgeHomologyIso_hom_apply_eq_iff_succ {n : ℕ}
+theorem edgeHomologyIso_succ_hom_apply_eq_iff {n : ℕ}
     [QuasiIsoAt (K.totalCoaugmentation η hη) (n + 1)]
     [QuasiIsoAt (K.totalRowCoaugmentation ε hε) (n + 1)]
     {e : E.X (n + 1)} {x : E.homology (n + 1)}

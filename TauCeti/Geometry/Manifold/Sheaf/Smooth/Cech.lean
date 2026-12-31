@@ -271,6 +271,7 @@ theorem retractPiRestrict_i_app_π (W : Opens (TopCat.of M))
   have h := NatTrans.congr_app (Pi.lift_comp_π (fun i ↦
     CategoryTheory.Limits.prod.restrictionHom (U i) (smoothSheafModule I M 𝕜 V).obj) i) (op W)
   rw [CategoryTheory.Limits.prod.restrictionHom_app] at h
+  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app]
   exact ConcreteCategory.congr_hom h s
 
 /-- The retraction of `retractPiRestrict` is gluing with the partition of unity: it sends a family

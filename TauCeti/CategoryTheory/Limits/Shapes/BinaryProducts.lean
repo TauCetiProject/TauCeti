@@ -169,6 +169,13 @@ lemma restrictionHom_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
   ext X
   simp
 
+/-- In a thin category, `restrictionHom Y P` is invertible over the objects `X` with a morphism to
+`Y`: these satisfy `Y ⨯ X ≅ X`. -/
+lemma isIso_restrictionHom_app [Quiver.IsThin C] {Y X : C} (f : X ⟶ Y) :
+    IsIso ((restrictionHom Y P).app (Opposite.op X)) := by
+  rw [restrictionHom_app]
+  exact (P.mapIso (iso_of_both_ways (prod.snd : Y ⨯ X ⟶ X) (prod.lift f (𝟙 X))).op).isIso_hom
+
 end TauCeti.CategoryTheory.Limits.prod
 
 namespace CategoryTheory

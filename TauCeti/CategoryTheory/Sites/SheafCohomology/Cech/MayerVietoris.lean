@@ -229,12 +229,6 @@ private lemma restrictionHom_comp_restrMap_app (X : C) :
 
 variable [Quiver.IsThin C]
 
-/-- Over an object `X` with a morphism to `Y`, restriction along `Y × X ⟶ X` is invertible. -/
-private lemma isIso_restrictionHom_app {Y X : C} (f : X ⟶ Y) :
-    IsIso ((Limits.prod.restrictionHom Y P).app (op X)) := by
-  rw [Limits.prod.restrictionHom_app]
-  exact (P.mapIso (iso_of_both_ways (prod.snd : Y ⨯ X ⟶ X) (prod.lift f (𝟙 X))).op).isIso_hom
-
 /-- Over an object `X` with `Y × X` mapping to `Y'`, restriction along `Y' × X ⟶ Y × X` is
 invertible. -/
 private lemma isIso_restrMap_app {Y Y' X : C} (h : Y' ⟶ Y) (f : Y ⨯ X ⟶ Y') :
@@ -279,7 +273,7 @@ private def toMember {n : ℕ} {a : Fin (n + 1) → κ} {i : Fin 2} (h : c (a 0)
 private def retr₀ {n : ℕ} (a : Fin (n + 1) → κ) :
     (restr P (V 0)).obj (op (∏ᶜ fun j ↦ W (a j))) ⟶ P.obj (op (∏ᶜ fun j ↦ W (a j))) :=
   if h : c (a 0) = 0 then
-    haveI := isIso_restrictionHom_app P (toMember V W c g h)
+    haveI := Limits.prod.isIso_restrictionHom_app P (toMember V W c g h)
     inv ((Limits.prod.restrictionHom (V 0) P).app (op (∏ᶜ fun j ↦ W (a j))))
   else 0
 
@@ -288,7 +282,7 @@ private def retr₁ {n : ℕ} (a : Fin (n + 1) → κ) :
     (restr P (V 1)).obj (op (∏ᶜ fun j ↦ W (a j))) ⟶ P.obj (op (∏ᶜ fun j ↦ W (a j))) :=
   if h : c (a 0) = 0 then 0
   else
-    haveI := isIso_restrictionHom_app P (toMember V W c g (Fin.eq_one_of_ne_zero _ h))
+    haveI := Limits.prod.isIso_restrictionHom_app P (toMember V W c g (Fin.eq_one_of_ne_zero _ h))
     inv ((Limits.prod.restrictionHom (V 1) P).app (op (∏ᶜ fun j ↦ W (a j))))
 
 /-- The factors of the section of the difference map in degree `n`, into the first summand. -/
@@ -351,7 +345,7 @@ private lemma mvRetr_id (n : ℕ) :
     by_cases h : c (a 0) = 0 <;> simp [retr₀, sect₀, h]
   · refine (cechXMap_ext W fun a ↦ ?_).trans (cechXMap_zero W _ _ n)
     by_cases h : c (a 0) = 0
-    · have := isIso_restrictionHom_app P (toMember V W c g h)
+    · have := Limits.prod.isIso_restrictionHom_app P (toMember V W c g h)
       have := isIso_restrMap_app P (prod.snd : V 0 ⨯ V 1 ⟶ V 1)
         (prod.lift (prod.snd ≫ toMember V W c g h) prod.fst)
       simp only [retr₀, sect₁, h, ↓reduceDIte, Preadditive.comp_neg]
@@ -362,7 +356,7 @@ private lemma mvRetr_id (n : ℕ) :
   · refine (cechXMap_ext W fun a ↦ ?_).trans (cechXMap_zero W _ _ n)
     by_cases h : c (a 0) = 0
     · simp [retr₁, sect₀, h]
-    · have := isIso_restrictionHom_app P (toMember V W c g (Fin.eq_one_of_ne_zero _ h))
+    · have := Limits.prod.isIso_restrictionHom_app P (toMember V W c g (Fin.eq_one_of_ne_zero _ h))
       have := isIso_restrMap_app P (prod.fst : V 0 ⨯ V 1 ⟶ V 0)
         (prod.lift prod.fst (prod.snd ≫ toMember V W c g (Fin.eq_one_of_ne_zero _ h)))
       simp only [retr₁, sect₀, h, ↓reduceDIte]
