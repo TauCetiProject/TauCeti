@@ -155,10 +155,15 @@ theorem conjModulus_gl2WeylConj (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
         (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
           (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup s)) =
       normalizedAbsoluteValue F ((s : GL (Fin 2) F).val 0 0) /
-        normalizedAbsoluteValue F ((s : GL (Fin 2) F).val 1 1) :=
-    conjModulus_unitriangularSubgroup_fin_two ⟨(s : GL (Fin 2) F),
+        normalizedAbsoluteValue F ((s : GL (Fin 2) F).val 1 1) := by
+    -- The diagonal matrix `s`, seen as an upper triangular matrix.
+    let s' : upperTriangularGroup (Fin 2) F := ⟨s,
       (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono (R := F)
         (strictMono_id (α := Fin 2))).le (leviSubgroup_le_blockTriangularGroup s.property)⟩
+    have hs : Subgroup.inclusion leviSubgroup_le_blockTriangularGroup s =
+        Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) s' :=
+      Subtype.ext <| by rw [Subgroup.coe_inclusion, Subgroup.coe_inclusion]
+    rw [hs, conjModulus_unitriangularSubgroup_fin_two]
   rw [h, h, inv_div, gl2WeylConj_apply_zero_zero, gl2WeylConj_apply_one_one]
 
 /-- The absolute value of `∏_{i < j} tᵢ / tⱼ` is `∏ᵢ |tᵢ| ^ (n - 1 - 2 i)`, with the indices `i`

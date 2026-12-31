@@ -155,7 +155,10 @@ theorem nonempty_normalizedJacquetFunctorGL_fin_two_linearEquiv_prod
     exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder (F := F) (id : Fin 2 → Fin 2)
       (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
   have hS := shortExact_gl2NormalizedBigCellHom_counit.{u, v, w} hUN ho hc hr W
-  let f := ((gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hr).app W).hom.hom.toLinearMap
+  -- The source of `f` is the module of `W^w`, a restriction of `W`. It is the module of `W` by
+  -- unfolding `resFunctor` (`resFunctor_obj_obj`), and this gives the first copy of `W`.
+  let f : W.obj →ₗ[A] _ :=
+    ((gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hr).app W).hom.hom.toLinearMap
   let g := ((normalizedJacquetAdjunctionGL.{u, v, 0, w} A id r).counit.app W).hom.hom.toLinearMap
   have hex : Function.Exact f g := (exact_iff_function_exact _).1 hS.exact
   have hf : Function.Injective f := (mono_iff_injective _).1 hS.mono_f
