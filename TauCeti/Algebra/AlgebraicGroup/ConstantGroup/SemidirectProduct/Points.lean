@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 
 /-!
@@ -17,9 +16,9 @@ import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 Let a finite group `Γ` act on a commutative Hopf algebra `H` over `R` by `ρ : Γ →* Aut H`, and let
 `J = Spec H ⋊ Γ_R` be the semidirect product. Each `R`-algebra `A` has a homomorphism from the
 abstract semidirect product `H(A) ⋊ Γ` to `J(A)`, where `H(A)` is the group of the points of `Spec
-H` in `A`. It is an isomorphism if the spectrum of `A` is connected. In general, a point of `J` in
-`A` can lie over different elements of `Γ` on the different components of `Spec A`. The points in an
-arbitrary algebra are described in
+H` in `A`. In general, a point of `J` in `A` can lie over different elements of `Γ` on the different
+components of `Spec A`. The points in an arbitrary algebra, and the isomorphism of `H(A) ⋊ Γ` with
+`J(A)` for connected `Spec A`, are in
 `TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.LocallyConstant`.
 
 A homomorphism from an affine group with connected fibers to `J` factors through the normal factor
@@ -29,7 +28,6 @@ at the identity section.
 ## Main definitions
 
 * `TauCeti.ConstantGroup.semidirectPoint`: the homomorphism from `H(A) ⋊ Γ` to `J(A)`.
-* `TauCeti.ConstantGroup.semidirectPointsMulEquiv`: the isomorphism for connected `Spec A`.
 
 ## Main results
 
@@ -95,9 +93,9 @@ def semidirectPoint :
 
 variable {A}
 
--- Not `@[simp]`: the lemmas below on `semidirectPoint`, `semidirectPointsMulEquiv` and
--- `coordinateInl` are not in `simp` normal form. In their left sides `simp` rewrites the carrier of
--- `(action ρ).coordinateHopfAlgebra` to the tensor product `H ⊗[R] coordinateRing R Γ`.
+-- Not `@[simp]`: the lemmas below on `semidirectPoint` and `coordinateInl` are not in `simp` normal
+-- form. In their left sides `simp` rewrites the carrier of `(action ρ).coordinateHopfAlgebra` to the
+-- tensor product `H ⊗[R] coordinateRing R Γ`.
 
 /-- The point with components `n` and `γ` sends a function from `Γ` to `H` to the value of `n` at
 its `γ`-component. -/
@@ -274,44 +272,6 @@ theorem semidirectPoint_injective [Nontrivial A] :
       congrArg (fun p ↦ p.ofConv ((semidirectProductAlgEquiv ρ).symm (Pi.single x.right 1))) hxy
   by_contra hne
   simp [Ne.symm hne] at h
-
-/-- If the spectrum of `A` is connected or empty, then each point of the semidirect product in `A`
-has a component in `H(A)` and a component in `Γ`. -/
-theorem semidirectPoint_surjective [PreconnectedSpace (PrimeSpectrum A)] :
-    Function.Surjective (semidirectPoint ρ A) := by
-  intro p
-  obtain hA | hA := subsingleton_or_nontrivial A
-  · exact ⟨1, ofConv_injective (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩
-  have : ConnectedSpace (PrimeSpectrum A) := { toNonempty := inferInstance }
-  let e := (action ρ).coordinateAlgEquiv
-  obtain ⟨γ, hγ⟩ := (ofId_comp_eval_bijective (R := R) (G := Γ) (S := A)).2
-    ((p.ofConv.comp e.symm.toAlgHom).comp Algebra.TensorProduct.includeRight)
-  beta_reduce at hγ
-  let n : WithConv (H →ₐ[R] A) :=
-    toConv ((p.ofConv.comp e.symm.toAlgHom).comp Algebra.TensorProduct.includeLeft)
-  refine ⟨⟨n, γ⟩, ofConv_injective (AlgHom.ext fun f ↦ ?_)⟩
-  have h : Algebra.TensorProduct.lift n.ofConv ((Algebra.ofId R A).comp (eval R Γ γ))
-      (fun _ _ ↦ .all _ _) = p.ofConv.comp e.symm.toAlgHom := by
-    rw [hγ]
-    ext <;> simp [n]
-  rw [ofConv_semidirectPoint_apply, ← lift_ofId_comp_eval_coordinateAlgEquiv]
-  simpa [e] using DFunLike.congr_fun h (e f)
-
-variable (A) in
-/-- **The points of the semidirect product.** If the spectrum of `A` is connected, for example if
-`A` is an integral domain, then the points of `Spec H ⋊ Γ_R` in `A` are `H(A) ⋊ Γ`. -/
-def semidirectPointsMulEquiv [ConnectedSpace (PrimeSpectrum A)] :
-    WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ ≃*
-      WithConv ((action ρ).coordinateHopfAlgebra →ₐ[R] A) :=
-  haveI := (PrimeSpectrum.nonempty_iff_nontrivial (R := A)).mp inferInstance
-  MulEquiv.ofBijective (semidirectPoint ρ A)
-    ⟨semidirectPoint_injective ρ, semidirectPoint_surjective ρ⟩
-
-/-- The isomorphism `semidirectPointsMulEquiv` is `semidirectPoint`. -/
-theorem semidirectPointsMulEquiv_apply [ConnectedSpace (PrimeSpectrum A)]
-    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) :
-    semidirectPointsMulEquiv ρ A x = semidirectPoint ρ A x :=
-  (rfl)
 
 /-- **Points of the normal factor.** A point of the semidirect product is in the normal factor if it
 is zero at the idempotents of the coordinate algebra that are zero on the normal factor. -/

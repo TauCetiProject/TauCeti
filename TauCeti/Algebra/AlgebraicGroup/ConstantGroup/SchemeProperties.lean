@@ -59,8 +59,7 @@ theorem not_connectedSpace_groupScheme (R : Type u) [CommRing R] [Nontrivial R] 
   have hX' : ConnectedSpace (PrimeSpectrum (coordinateRing R G)) := hX
   obtain ⟨g, hg⟩ := exists_ne (1 : G)
   -- The identity map of a connected group to the constant group is trivial on points.
-  have h1 := point_comp_eq_one_of_preconnectedSpace G hX'.toPreconnectedSpace
-    (BialgHom.id R _) (eval R G g)
+  have h1 := point_comp_eq_one_of_preconnectedSpace G (BialgHom.id R _) (eval R G g)
   refine hg (toPoints_injective R G ?_)
   rw [map_one, ← h1]
   apply WithConv.ofConv_injective

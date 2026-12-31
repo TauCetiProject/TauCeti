@@ -91,9 +91,9 @@ private theorem kernelHopfIdeal_le_identityComponentHopfIdeal_of_constant
       HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H) := by
   let I := HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)
   let q := CommHopfAlgCat.mkQuotient H.obj I
-  have hconn := (geometricallyConnected_identityComponent H).connectedSpace
+  have := (geometricallyConnected_identityComponent H).connectedSpace
   have htriv := ConstantGroup.bialgHom_eq_unit_comp_counit_of_preconnectedSpace G
-    hconn.toPreconnectedSpace (q.hom.comp f.hom)
+    (q.hom.comp f.hom)
   apply HopfIdeal.toIdeal_le_toIdeal.mp
   rw [← CommHopfAlgCat.mkQuotient_ker H.obj I]
   apply (CommHopfAlgCat.kernelHopfIdeal_toIdeal_le_ker_iff f q.hom.toAlgHom).mpr

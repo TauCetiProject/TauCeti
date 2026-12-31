@@ -24,10 +24,10 @@ product factors through the normal factor. For this kernel inclusion it suffices
 only idempotent of the source coordinate ring killed by the counit is zero. Right exactness
 allows us to change scalars even when the coefficient algebra is not flat.
 
-If the normal factor is connected, then the acting finite constant group is the component group of
-the semidirect product `Spec H ⋊ Γ_k`, in the sense that every homomorphism from `Spec H ⋊ Γ_k` to a
-finite constant group factors uniquely through the projection to `Γ_k`
-(`TauCeti.ConstantGroup.coordinateRightHom_comp_bijective`).
+If the normal factor of a semidirect product of affine groups is connected, then every homomorphism
+to a finite constant group factors uniquely through the projection to the acting factor
+(`TauCeti.ConstantGroup.coordinateRightHom_comp_bijective`). In this sense the acting finite
+constant group `Γ_k` is the component group of `Spec H ⋊ Γ_k`.
 -/
 
 public section
@@ -44,18 +44,20 @@ variable {k : Type u} [CommRing k] {Γ : Type u} [Group Γ] [Finite Γ]
 
 open TauCeti.CommHopfAlgCat
 
-/-- **The component group of the semidirect product.** Let `0` be the only idempotent of `H` with
-counit `0`, for example let `Spec H` be connected. Then every homomorphism from `Spec H ⋊ Γ_k` to a
-finite constant group factors uniquely through the projection to `Γ_k`. -/
-theorem coordinateRightHom_comp_bijective
+/-- **Homomorphisms from a semidirect product to a finite constant group.** Let `0` be the only
+idempotent of `H` with counit `0`, for example let `Spec H` be connected. Then every homomorphism
+from a semidirect product `Spec H ⋊ Spec K` to a finite constant group factors uniquely through the
+projection to `Spec K`. If `Spec K` is a finite constant group, then it is in this sense the
+component group of the semidirect product. -/
+theorem coordinateRightHom_comp_bijective {K : _root_.CommHopfAlgCat.{u} k}
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
     (hH : ∀ e : H, IsIdempotentElem e → Coalgebra.counit (R := k) e = 0 → e = 0)
     (Δ : Type*) [Monoid Δ] [Finite Δ] :
-    Function.Bijective fun ψ : coordinateRing k Δ →ₐc[k] coordinateRing k Γ ↦
-      (action a).coordinateRightHom.hom.comp ψ := by
-  refine ⟨fun ψ ψ' h ↦ BialgHom.ext fun x ↦ (action a).coordinateRightHom_injective
-    (DFunLike.congr_fun h x), fun φ ↦ ⟨(action a).coordinateInr.hom.comp φ, ?_⟩⟩
-  exact (action a).coordinateRightHom_comp_coordinateInr_comp
-    (bialgHom_eq_unit_comp_counit Δ hH _)
+    Function.Bijective fun ψ : coordinateRing k Δ →ₐc[k] K ↦
+      A.coordinateRightHom.hom.comp ψ :=
+  ⟨fun _ _ h ↦ BialgHom.ext fun x ↦ A.coordinateRightHom_injective (DFunLike.congr_fun h x),
+    fun φ ↦ ⟨A.coordinateInr.hom.comp φ,
+      A.coordinateRightHom_comp_coordinateInr_comp (bialgHom_eq_unit_comp_counit Δ hH _)⟩⟩
 
 section Ring
 

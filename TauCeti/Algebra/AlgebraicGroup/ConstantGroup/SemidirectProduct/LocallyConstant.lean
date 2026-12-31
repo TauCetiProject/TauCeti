@@ -34,6 +34,8 @@ The kernel of the projection `J → Γ_R` is `Spec H`, by
   `Spec A` to `Γ` on the points of `Spec H` in `A`.
 * `TauCeti.ConstantGroup.semidirectPointsEquivLocallyConstant`: the isomorphism of `J(A)` with the
   semidirect product for this action.
+* `TauCeti.ConstantGroup.semidirectPointsMulEquiv`: the isomorphism of `H(A) ⋊ Γ` with `J(A)` for
+  connected `Spec A`.
 
 ## Main results
 
@@ -263,6 +265,30 @@ theorem semidirectPoint_mk_left_of_right_eq_const
   apply (semidirectPointsEquivLocallyConstant ρ A).injective
   rw [semidirectPointsEquivLocallyConstant_semidirectPoint]
   exact SemidirectProduct.ext rfl h.symm
+
+/-- If the spectrum of `A` is connected or empty, then each point of the semidirect product in `A`
+has a component in `H(A)` and a component in `Γ`. -/
+theorem semidirectPoint_surjective [PreconnectedSpace (PrimeSpectrum A)] :
+    Function.Surjective (semidirectPoint ρ A) := by
+  intro p
+  obtain ⟨γ, h⟩ := (semidirectPointsEquivLocallyConstant ρ A p).right.exists_eq_const
+  exact ⟨_, semidirectPoint_mk_left_of_right_eq_const ρ h⟩
+
+variable (A) in
+/-- **The points of the semidirect product.** If the spectrum of `A` is connected, for example if
+`A` is an integral domain, then the points of `Spec H ⋊ Γ_R` in `A` are `H(A) ⋊ Γ`. -/
+def semidirectPointsMulEquiv [ConnectedSpace (PrimeSpectrum A)] :
+    WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ ≃*
+      WithConv ((action ρ).coordinateHopfAlgebra →ₐ[R] A) :=
+  haveI := (PrimeSpectrum.nonempty_iff_nontrivial (R := A)).mp inferInstance
+  MulEquiv.ofBijective (semidirectPoint ρ A)
+    ⟨semidirectPoint_injective ρ, semidirectPoint_surjective ρ⟩
+
+/-- The isomorphism `semidirectPointsMulEquiv` is `semidirectPoint`. -/
+theorem semidirectPointsMulEquiv_apply [ConnectedSpace (PrimeSpectrum A)]
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) :
+    semidirectPointsMulEquiv ρ A x = semidirectPoint ρ A x :=
+  (rfl)
 
 /-- A point of the semidirect product comes from `H(A) ⋊ Γ` exactly when its image in `Γ_R` is a
 constant map from `Spec A` to `Γ`. -/

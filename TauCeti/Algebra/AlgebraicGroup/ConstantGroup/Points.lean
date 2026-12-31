@@ -162,14 +162,14 @@ theorem pointHom_coordinateBialgHom_apply
 /-- A connected affine group's homomorphism to a finite constant group is trivial on base-valued
 points. The spectrum of `H` can also be empty. -/
 theorem pointHom_eq_one_of_preconnectedSpace {G : Type v} [Group G] [Finite G]
-    (hconnected : PreconnectedSpace (PrimeSpectrum H))
+    [PreconnectedSpace (PrimeSpectrum H)]
     (f : coordinateRing k G →ₐc[k] H) :
     pointHom f = 1 := by
   apply MonoidHom.ext
   intro p
   apply (pointsMulEquiv k G).injective
   rw [pointsMulEquiv_pointHom, one_apply, map_one, BialgHom.mapDomain_apply]
-  exact point_comp_eq_one_of_preconnectedSpace G hconnected f p.ofConv
+  exact point_comp_eq_one_of_preconnectedSpace G f p.ofConv
 
 end
 

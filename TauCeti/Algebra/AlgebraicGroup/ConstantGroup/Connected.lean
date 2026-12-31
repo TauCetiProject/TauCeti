@@ -96,7 +96,7 @@ In coordinate Hopf algebras, a morphism to the constant group attached to `G` is
 homomorphism from its function algebra to `H`. It is necessarily the counit followed by the
 unit. The spectrum of `H` can also be empty. -/
 theorem bialgHom_eq_unit_comp_counit_of_preconnectedSpace
-    (_ : PreconnectedSpace (PrimeSpectrum H))
+    [PreconnectedSpace (PrimeSpectrum H)]
     (f : coordinateRing k G →ₐc[k] H) :
     f = (Bialgebra.unitBialgHom k H).comp
       (Bialgebra.counitBialgHom k (coordinateRing k G)) :=
@@ -108,11 +108,11 @@ theorem bialgHom_eq_unit_comp_counit_of_preconnectedSpace
 /-- A connected affine group's map to a finite constant group sends every
 algebra-valued point to the identity. The spectrum of `H` can also be empty. -/
 theorem point_comp_eq_one_of_preconnectedSpace
-    (hconnected : PreconnectedSpace (PrimeSpectrum H))
+    [PreconnectedSpace (PrimeSpectrum H)]
     (f : coordinateRing k G →ₐc[k] H)
     {A : Type*} [CommSemiring A] [Algebra k A] (p : H →ₐ[k] A) :
     toConv (p.comp f.toAlgHom) = 1 := by
-  rw [bialgHom_eq_unit_comp_counit_of_preconnectedSpace G hconnected f, ← ofConv_toConv p,
+  rw [bialgHom_eq_unit_comp_counit_of_preconnectedSpace G f, ← ofConv_toConv p,
     ← BialgHom.mapDomain_apply, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
 
 end
