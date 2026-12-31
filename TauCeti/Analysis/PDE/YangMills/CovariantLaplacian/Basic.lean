@@ -60,11 +60,6 @@ namespace TauCeti.CompactMatrixStructureGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
 
-/-- The bracket as a continuous bilinear map is skew: `⟪[X, Y], Y⟫ = 0`. -/
-theorem inner_lieL_self (X Y : S.NormedLieAlgebra) :
-    ⟪lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra X Y, Y⟫_ℝ = 0 := by
-  rw [lieL_apply, inner_lie_self_right]
-
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E}
 
@@ -181,7 +176,7 @@ theorem exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le_norm_covariantDer
         ∀ᵐ x ∂μ, ‖VectorD1p.weakFDerivTopL μ ℝ 4 2 w x‖ ≤ ‖S.covariantDerivL A B x‖ := by
   rw [covariantDerivL_def]
   exact TauCeti.exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le_norm_covariantDerivL
-    S.inner_lieL_self _ B
+    S.inner_lieL_self_right _ B
 
 /-- **For `A = 0` the covariant Laplacian is the Laplacian**: `Δ_0 B` is the distribution
 `φ ↦ ∫ ⟪B, Δφ⟫` on test functions. -/
@@ -234,7 +229,7 @@ theorem exists_norm_le_mul_norm_covariantDerivL (hE : finrank ℝ E = 4) :
       ‖B‖ ≤ C * (1 + ‖A‖) * ‖S.covariantDerivL A B‖ := by
   obtain ⟨C, hC, h⟩ := S.exists_covariantSobolevConst_le μ
   refine ⟨C, hC, fun A B ↦ ?_⟩
-  have hB := norm_le_mul_norm_covariantDerivL S.inner_lieL_self ENNReal.ofNat_ne_top
+  have hB := norm_le_mul_norm_covariantDerivL S.inner_lieL_self_right ENNReal.ofNat_ne_top
     (inv_four_add_inv_finrank hE) (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) B
   rw [← covariantSobolevConst_def, ← covariantDerivL_def] at hB
   exact hB.trans (mul_le_mul_of_nonneg_right (h A) (norm_nonneg _))
@@ -245,7 +240,7 @@ def covariantLaplacianEquiv (hE : finrank ℝ E = 4)
     (A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2) :
     VectorD1p μ ⊤ S.NormedLieAlgebra 4 2 ≃L[ℝ]
       StrongDual ℝ (VectorD1p μ ⊤ S.NormedLieAlgebra 4 2) :=
-  TauCeti.covariantLaplacianEquiv S.inner_lieL_self ENNReal.ofNat_ne_top
+  TauCeti.covariantLaplacianEquiv S.inner_lieL_self_right ENNReal.ofNat_ne_top
     (inv_four_add_inv_finrank hE) (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A)
 
 /-- The isomorphism `covariantLaplacianEquiv` applies the covariant Laplacian. -/
@@ -284,7 +279,7 @@ theorem exists_norm_le_mul_norm_covariantLaplacian (hE : finrank ℝ E = 4) :
       ‖B‖ ≤ (C * (1 + ‖A‖)) ^ 2 * ‖S.covariantLaplacian A B‖ := by
   obtain ⟨C, hC, h⟩ := S.exists_covariantSobolevConst_le μ
   refine ⟨C, hC, fun A B ↦ ?_⟩
-  have hB := norm_le_mul_norm_covariantLaplacian S.inner_lieL_self ENNReal.ofNat_ne_top
+  have hB := norm_le_mul_norm_covariantLaplacian S.inner_lieL_self_right ENNReal.ofNat_ne_top
     (inv_four_add_inv_finrank hE) (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) B
   rw [← covariantLaplacian_def] at hB
   exact hB.trans (mul_le_mul_of_nonneg_right

@@ -26,7 +26,10 @@ maps real test functions to `V`.
 
 ## Main declarations
 
-* `TauCeti.HomogeneousSobolevSpace.conjPostcompL`: the action of a conjugate-linear map.
+* `TauCeti.HomogeneousSobolevSpace.conjPostcompL`: the action of a conjugate-linear map `L`, of norm
+  at most `‖L‖` (`TauCeti.HomogeneousSobolevSpace.norm_conjPostcompL_apply_le`). It is isometric if
+  `L` is (`TauCeti.HomogeneousSobolevSpace.norm_conjPostcompL_apply`), and involutive if `L` is
+  (`TauCeti.HomogeneousSobolevSpace.conjPostcompL_conjPostcompL_of_leftInverse`).
 * `TauCeti.HomogeneousSobolevSpace.realSubmodule V φ s p`: the real elements of
   `\dot W^{s,p}(E; V_ℂ)`, a real subspace.
 * `TauCeti.HomogeneousSobolevSpace.mem_realSubmodule_iff_toDistr`,
@@ -99,6 +102,27 @@ theorem toDistr_conjPostcompL (L : F →L⋆[ℂ] G) (u : HomogeneousSobolevSpac
 theorem rieszDeriv_conjPostcompL (L : F →L⋆[ℂ] G) (u : HomogeneousSobolevSpace F φ s p) :
     (conjPostcompL L u).rieszDeriv = L.compLp u.rieszDeriv := (rfl)
 
+/-- The action of `L` on `\dot W^{s,p}` has norm at most `‖L‖`. -/
+theorem norm_conjPostcompL_apply_le (L : F →L⋆[ℂ] G) (u : HomogeneousSobolevSpace F φ s p) :
+    ‖conjPostcompL L u‖ ≤ ‖L‖ * ‖u‖ := by
+  rw [← norm_rieszDeriv, ← norm_rieszDeriv, rieszDeriv_conjPostcompL]
+  exact L.norm_compLp_le u.rieszDeriv
+
+/-- **Conjugation is isometric on `\dot W^{s,p}`**: if `L` preserves norms, so does its action. -/
+theorem norm_conjPostcompL_apply (L : F →L⋆[ℂ] G) (hL : ∀ x, ‖L x‖ = ‖x‖)
+    (u : HomogeneousSobolevSpace F φ s p) : ‖conjPostcompL L u‖ = ‖u‖ := by
+  rw [← norm_rieszDeriv, ← norm_rieszDeriv, rieszDeriv_conjPostcompL,
+    L.norm_compLp_of_isometry (AddMonoidHomClass.isometry_of_norm L hL)]
+
+/-- If `L'` is a left inverse of `L`, then the action of `L'` on `\dot W^{s,p}` is a left inverse of
+that of `L`. For `L' = L` this says that a conjugation acts as an involution. -/
+theorem conjPostcompL_conjPostcompL_of_leftInverse {L' : G →L⋆[ℂ] F} {L : F →L⋆[ℂ] G}
+    (h : Function.LeftInverse L' L) (u : HomogeneousSobolevSpace F φ s p) :
+    conjPostcompL L' (conjPostcompL L u) = u := by
+  ext ψ
+  rw [toDistr_conjPostcompL, toDistr_conjPostcompL, conjPostcompCLM_apply_apply,
+    conjPostcompCLM_apply_apply, SchwartzMap.conjCLM_conjCLM, h]
+
 end Conj
 
 section Real
@@ -145,7 +169,7 @@ theorem complexificationOfRealₗᵢ_complexificationReCLM_toDistribution {Ω : 
   refine complexificationOfRealₗᵢ_complexificationReCLM_of_complexificationConj_eq ?_
   conv_rhs => rw [← mem_realSubmodule_iff_toDistr.1 hu]
   rw [toDistribution_apply, toDistribution_apply, conjPostcompCLM_apply_apply,
-    TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM]
+    TestFunction.toSchwartzMapCLM_postcompCLM, SchwartzMap.conjCLM_postcompCLM_ofRealCLM]
 
 variable (V φ) in
 /-- The real elements of `\dot W^{s,p}(E; V_ℂ)` form a closed subspace. -/

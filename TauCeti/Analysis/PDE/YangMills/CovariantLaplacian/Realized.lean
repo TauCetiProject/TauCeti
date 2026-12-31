@@ -60,7 +60,7 @@ def covariantLaplacianRealizedEquiv (hE : finrank ℝ E = 4)
     (A : VectorD1p (volume : Measure E) ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2) :
     VectorD1p (volume : Measure E) ⊤ S.NormedLieAlgebra 4 2 ≃L[ℝ]
       HomogeneousSobolevSpace.realSubmodule S.NormedLieAlgebra φ (-1) 2 :=
-  TauCeti.covariantLaplacianRealizedEquiv φ S.inner_lieL_self ENNReal.ofNat_ne_top
+  TauCeti.covariantLaplacianRealizedEquiv φ S.inner_lieL_self_right ENNReal.ofNat_ne_top
     (by rw [hE, Nat.cast_ofNat, ENNReal.inv_four_add_inv_four])
     (VectorD1p.valueTopL volume (E →L[ℝ] S.NormedLieAlgebra) 4 2 A)
 
@@ -75,6 +75,17 @@ theorem covariantLaplacianRealizedEquiv_eq_iff (hE : finrank ℝ E = 4)
         ENNReal.ofNat_ne_top (by rw [hE, Nat.cast_ofNat, ENNReal.inv_four_add_inv_four]) F := by
   rw [covariantLaplacianRealizedEquiv, TauCeti.covariantLaplacianRealizedEquiv_eq_iff,
     covariantLaplacian_def]
+
+/-- The functional of `S.covariantLaplacianRealizedEquiv φ hE A B` is `Δ_A B`, as an element of the
+dual of `\dot H^1(E; 𝔤)`. -/
+@[simp]
+theorem realSobolevDualEquiv_covariantLaplacianRealizedEquiv_apply (hE : finrank ℝ E = 4)
+    (A : VectorD1p (volume : Measure E) ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2)
+    (B : VectorD1p (volume : Measure E) ⊤ S.NormedLieAlgebra 4 2) :
+    VectorD1p.realSobolevDualEquiv S.NormedLieAlgebra φ (q := 4) ENNReal.ofNat_ne_top
+        (by rw [hE, Nat.cast_ofNat, ENNReal.inv_four_add_inv_four])
+        (S.covariantLaplacianRealizedEquiv φ hE A B) = S.covariantLaplacian A B :=
+  ((S.covariantLaplacianRealizedEquiv_eq_iff hE A B _).1 rfl).symm
 
 /-- The inverse of `covariantLaplacianRealizedEquiv` solves the covariant Laplace equation
 `Δ_A B = F`. -/
@@ -135,14 +146,14 @@ theorem exists_forall_exists_norm_le_and_covariantLaplacian_eq_iff (hE : finrank
                 ⟪X, complexificationReCLM S.NormedLieAlgebra (toDistribution ⊤
                   F.val.toDistr ψ)⟫_ℝ) ↔ B' = B := by
   obtain ⟨C, _, hC⟩ := S.exists_covariantSobolevConst_le (volume : Measure E)
-  obtain ⟨D, hD, h⟩ := exists_norm_covariantLaplacianRealizedEquiv_symm_le φ
+  obtain ⟨D, hD, h⟩ := exists_norm_covariantLaplacianRealizedEquiv_symm_apply_le φ
     S.NormedLieAlgebra S.NormedLieAlgebra 4 (q := 4) ENNReal.ofNat_ne_top
     (by rw [hE, Nat.cast_ofNat, ENNReal.inv_four_add_inv_four])
   refine ⟨D * C ^ 2, by positivity, fun A F ↦
     ⟨(S.covariantLaplacianRealizedEquiv φ hE A).symm F, ?_, fun B' ↦ ?_⟩⟩
   · calc _ ≤ D * covariantSobolevConst (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
           (VectorD1p.valueTopL volume (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) ^ 2 * ‖F‖ :=
-          h S.inner_lieL_self _ F
+          h S.inner_lieL_self_right _ F
       _ ≤ D * (C * (1 + ‖A‖)) ^ 2 * ‖F‖ := by
           gcongr
           exacts [(covariantSobolevConst_pos _ _).le, hC A]

@@ -170,7 +170,8 @@ theorem re_inner_rieszDeriv_toRealSubmodule_ofTestFunctionₗ (hq : q ≠ ∞)
     rw [h₁, h₂, h₃]
     simp [Complex.coe_smul]
   rw [← inner_conj_symm, HomogeneousSobolevSpace.inner_rieszDeriv_eq_inner_toDistr_apply hu,
-    TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM,
+    toSchwartz, TestFunction.toSchwartzMapCLM_postcompCLM,
+    SchwartzMap.conjCLM_postcompCLM_ofRealCLM,
     Complex.conj_re, toDistribution_apply, complexification_re_inner]
   simp
 

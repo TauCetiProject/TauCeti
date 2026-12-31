@@ -37,7 +37,7 @@ skew.
 * `TauCeti.covariantLaplacian_eq_realSobolevDualEquiv_iff_forall_testFunction`: the equation
   `Δ_A B = F` in the sense of distributions.
 * `TauCeti.covariantLaplacian_zero_eq_realSobolevDualEquiv_iff_laplacian`: the case `A = 0`.
-* `TauCeti.exists_norm_covariantLaplacianRealizedEquiv_symm_le`: the bound for the solution.
+* `TauCeti.exists_norm_covariantLaplacianRealizedEquiv_symm_apply_le`: the bound for the solution.
 
 ## References
 
@@ -154,6 +154,16 @@ theorem covariantLaplacianRealizedEquiv_eq_iff {ρ : U →L[ℝ] V →L[ℝ] V}
   rw [covariantLaplacianRealizedEquiv, ContinuousLinearEquiv.trans_apply,
     ContinuousLinearEquiv.symm_apply_eq, covariantLaplacianEquiv_apply]
 
+/-- The functional of `covariantLaplacianRealizedEquiv φ hρ hq hexp A B` is `Δ_A B`, as an element
+of the dual of `\dot H^1(E; V)`. -/
+@[simp]
+theorem realSobolevDualEquiv_covariantLaplacianRealizedEquiv_apply {ρ : U →L[ℝ] V →L[ℝ] V}
+    (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0) (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
+    (A : Lp (E →L[ℝ] U) r (volume : Measure E)) (B : VectorD1p (volume : Measure E) ⊤ V q 2) :
+    VectorD1p.realSobolevDualEquiv V φ hq hexp (covariantLaplacianRealizedEquiv φ hρ hq hexp A B) =
+      covariantLaplacian ρ A B :=
+  ((covariantLaplacianRealizedEquiv_eq_iff hρ hq hexp A B _).1 rfl).symm
+
 /-- The inverse of `TauCeti.covariantLaplacianRealizedEquiv` solves the covariant Laplace equation
 `Δ_A B = F`. -/
 @[simp]
@@ -170,7 +180,7 @@ variable (U V r φ) in
 /-- **The bound for the solution of `Δ_A B = F`** by the norm `‖|D|^{-1} F‖_{L²}`: there is a
 constant `C`, which depends neither on `ρ` nor on the potential, with `‖B‖ ≤ C K² ‖F‖`, where `K` is
 the constant `ContinuousLinearMap.covariantSobolevConst` of `ρ` and `A`, linear in `‖A‖_r`. -/
-theorem exists_norm_covariantLaplacianRealizedEquiv_symm_le (hq : q ≠ ∞)
+theorem exists_norm_covariantLaplacianRealizedEquiv_symm_apply_le (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {ρ : U →L[ℝ] V →L[ℝ] V} (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0)
       (A : Lp (E →L[ℝ] U) r (volume : Measure E))

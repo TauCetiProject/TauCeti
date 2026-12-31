@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Sobolev
-public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Conjugation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 public import TauCeti.Analysis.LocallyConvex.PointwiseConvergence
@@ -44,10 +43,6 @@ the Bessel-potential spaces `H^{s,p}` for every real `s`, including negative ord
   Schwartz functions and from `Lᵖ` functions.
 * `TemperedDistribution.conjPostcompCLM_toTemperedDistribution_eq_self_iff`: `L` fixes an `Lᵖ`
   function as a distribution exactly when it fixes its values almost everywhere.
-* `TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM`: conjugation fixes the complex
-  Schwartz function of a real test function.
-* `SchwartzMap.inner_toLp_postcompCLM_toSpanSingleton`: the `L²` inner product of `x ↦ ψ x • v` with
-  `g` is the inner product of `v` with the value of the distribution `g` at `conj ψ`.
 * `TemperedDistribution.mapCLM_re_toDistribution`: on real test functions, the real part of a
   scalar tempered distribution `u` is `(u + conj u) / 2`.
 * `TemperedDistribution.fourier_conjPostcompCLM`, `TemperedDistribution.fourierInv_conjPostcompCLM`:
@@ -60,7 +55,7 @@ public section
 
 noncomputable section
 
-open scoped Distributions FourierTransform InnerProductSpace SchwartzMap ComplexConjugate
+open scoped FourierTransform SchwartzMap ComplexConjugate
 open FourierTransform MeasureTheory
 
 namespace TemperedDistribution
@@ -92,15 +87,6 @@ theorem conjPostcompCLM_conjPostcompCLM {H : Type*} [NormedAddCommGroup H] [Norm
   ext φ
   simp
 
-/-- Complex conjugation fixes the complex Schwartz function of a real test function. -/
-theorem _root_.TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM
-    {Ω : TopologicalSpace.Opens E} (ψ : 𝓓(Ω, ℝ)) :
-    SchwartzMap.conjCLM (TestFunction.toSchwartzMapCLM ℝ
-      (TestFunction.postcompCLM Complex.ofRealCLM ψ)) =
-      TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM ψ) := by
-  ext x
-  simp [SchwartzMap.conjCLM_apply]
-
 /-- **The real part of a tempered distribution.** On the real test functions of an open set `Ω`,
 the real part of a scalar tempered distribution `u` is the restriction of `(u + conj u) / 2`, where
 `conj u` is `φ ↦ conj (u (conj φ))`. -/
@@ -109,10 +95,9 @@ theorem mapCLM_re_toDistribution (Ω : TopologicalSpace.Opens E) (u : 𝓢'(E, �
       toDistribution Ω ((2⁻¹ : ℂ) •
         (u + conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap u)) := by
   ext φ
-  -- A real test function is fixed by the conjugation of Schwartz functions.
-  have hφ := TestFunction.conjCLM_toSchwartzMapCLM_postcompCLM_ofRealCLM φ
-  rw [TestFunction.toSchwartzMapCLM_postcompCLM] at hφ
-  simp [hφ, Complex.re_eq_add_conj]
+  -- A real test function is fixed by the conjugation of Schwartz functions
+  -- (`SchwartzMap.conjCLM_postcompCLM_ofRealCLM`).
+  simp [Complex.re_eq_add_conj]
   ring
 
 variable [MeasurableSpace E] [BorelSpace E] [CompleteSpace F] [CompleteSpace G]
@@ -156,21 +141,6 @@ theorem conjPostcompCLM_toTemperedDistribution_eq_self_iff [FiniteDimensional �
   rw [conjPostcompCLM_toTemperedDistribution_eq,
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
   exact ⟨fun h ↦ (L.coeFn_compLp' f).symm.trans h, fun h ↦ (L.coeFn_compLp' f).trans h⟩
-
-/-- The `L²` inner product of the Schwartz function `x ↦ ψ x • v` with `g ∈ L²` is the inner product
-of `v` with the value of the distribution `g` at `conj ψ`. -/
-theorem _root_.SchwartzMap.inner_toLp_postcompCLM_toSpanSingleton {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [SecondCountableTopology E]
-    {μ : Measure E} [μ.HasTemperateGrowth] (ψ : 𝓢(E, ℂ)) (v : H) (g : Lp H 2 μ) :
-    ⟪(ψ.postcompCLM (.toSpanSingleton ℂ v)).toLp 2 μ, g⟫_ℂ =
-      ⟪v, (g : 𝓢'(E, H)) (SchwartzMap.conjCLM ψ)⟫_ℂ := by
-  have hint : Integrable (fun x ↦ SchwartzMap.conjCLM ψ x • g x) μ :=
-    memLp_one_iff_integrable.1 (((SchwartzMap.conjCLM ψ).memLp 2 two_ne_zero μ).smul (Lp.memLp g))
-  rw [Lp.toTemperedDistribution_apply, ← integral_inner hint, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [(ψ.postcompCLM (.toSpanSingleton ℂ v)).coeFn_toLp two_ne_zero μ] with x hx
-  rw [hx]
-  simp [inner_smul_left, inner_smul_right, SchwartzMap.conjCLM_apply]
 
 end NormedSpace
 
