@@ -10,6 +10,7 @@ public import TauCeti.Probability.Renewal.Lattice.Basic
 public import TauCeti.Probability.Renewal.Measure
 public import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 import TauCeti.MeasureTheory.Measure.Multiples
+import TauCeti.Probability.Renewal.Lattice.Gap
 
 /-!
 # Lattice renewal measures and their increments
@@ -25,7 +26,8 @@ single-location masses represented by the renewal countdown chain.
 
 A measure on `ℕ` and its image under `k ↦ k a` have the same renewal masses, at `n` and at `n a`.
 This transfers explicit renewal masses of laws on `ℕ` to lattice laws on `ℝ≥0`; `a = 1` is the
-image under the cast.
+image under the cast. Conversely, dividing a lattice law by its span gives a law on `ℕ` with the
+same renewal masses.
 
 The additive identity is stated in extended nonnegative reals, without a finiteness assumption.
 The real subtraction identity requires local finiteness of the renewal measure. It therefore
@@ -92,6 +94,14 @@ theorem renewalMeasure_map_natCast_mul_singleton (ν : Measure ℕ) (ha : 0 < a)
     map_multiplesHom_apply_singleton_nsmul ν.renewalMeasure (measurableSet_singleton _)
       fun m hm ↦ by simpa [ha.ne'] using hm
   simpa only [renewalMeasure_map_natCast_mul, nsmul_eq_mul] using h
+
+/-- Dividing a lattice law by its span transports each lattice renewal atom to the
+corresponding integer renewal atom. -/
+theorem IsLatticeSpan.renewalMeasure_apply_mul
+    (ha : μ.IsLatticeSpan a) (n : ℕ) :
+    μ.renewalMeasure {(n : ℝ≥0) * a} =
+      (μ.map (fun x ↦ ⌊x / a⌋₊)).renewalMeasure {n} := by
+  rw [← renewalMeasure_map_natCast_mul_singleton _ ha.pos, ha.map_mul_map_floor_div]
 
 /-- The image of a measure on `ℕ` under `k ↦ k a`, for `a > 0`, gives `[0, x]` the renewal mass of
 the integers up to `⌊x / a⌋₊`. -/

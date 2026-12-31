@@ -21,7 +21,8 @@ Worked values for gaps with generating function `1 - (1 - t) ^ α`, `0 < α < 1`
 regularly varying with index `-α`. Write `U` for the renewal measure and `T` for the tail.
 
 * At `α = 1/2`, the masses and the tail agree: `U({n}) = T(n) = (2n choose n) / 4 ^ n`, the
-  probability that a simple random walk is at `0` at time `2 n`. The renewal function is
+  probability that a simple random walk is at `0` at time `2 n`. The cumulative renewal
+  mass, which is one more than the renewal function, is
   `U([0, n]) = (2 n + 1) (2n choose n) / 4 ^ n`.
 * The integrated renewal theorem gives `U([0, x]) T(x) → 2/π = 0.6366…` at `α = 1/2`; the product
   is `3/4`, `45/64` and `0.65195…` at `x = 1, 2, 10`. The Abelian estimate gives
@@ -62,7 +63,7 @@ theorem tailFn_gapLaw_half (n : ℕ) : tailFn (gapLaw 2⁻¹) n = n.centralBinom
   rw [tailFn_map_cast_sibuyaMeasure (by norm_num) (by norm_num), Nat.floor_natCast,
     show (1 - 2⁻¹ : ℝ) = 2⁻¹ by norm_num, Ring.multichoose_inv_two]
 
-/-- At `α = 1/2` the renewal function is `U([0, n]) = (2 n + 1) (2n choose n) / 4 ^ n`. -/
+/-- At `α = 1/2` the cumulative renewal mass is `U([0, n]) = (2 n + 1) (2n choose n) / 4 ^ n`. -/
 theorem renewalMeasure_gapLaw_half_real_Iic (n : ℕ) :
     (gapLaw 2⁻¹).renewalMeasure.real (Iic (n : ℝ≥0)) =
       (2 * n + 1) * (n.centralBinom / 4 ^ n) := by

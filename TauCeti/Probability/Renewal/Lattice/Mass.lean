@@ -36,14 +36,6 @@ namespace MeasureTheory.Measure
 
 variable {μ : Measure ℝ≥0} {a : ℝ≥0}
 
-/-- Dividing a lattice law by its span transports each lattice renewal atom to the
-corresponding integer renewal atom. -/
-theorem IsLatticeSpan.renewalMeasure_apply_mul
-    (ha : μ.IsLatticeSpan a) (n : ℕ) :
-    μ.renewalMeasure {(n : ℝ≥0) * a} =
-      (μ.map (fun x ↦ ⌊x / a⌋₊)).renewalMeasure {n} := by
-  rw [← renewalMeasure_map_natCast_mul_singleton _ ha.pos, ha.map_mul_map_floor_div]
-
 /-- The lattice renewal mass is the countdown return probability divided by the chance
 of a positive gap. Zero-increment clusters are retained, also at time zero. The reset law
 is the conditional positive gap in lattice units, minus one. -/

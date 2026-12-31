@@ -24,11 +24,14 @@ import TauCeti.RingTheory.Binomial
 The Sibuya law of parameter `α` has generating function `1 - (1 - t) ^ α`, so its renewal measure
 `U` has generating function `(1 - t) ^ (-α)`: the renewal masses are the generalized binomial
 coefficients `U({n}) = Ring.multichoose α n = Γ(n + α) / (n! Γ(α))`, and their partial sums are
-`U([0, n]) = Ring.multichoose (1 + α) n`. These are the explicit test cases of renewal theory with
-infinite mean. For `0 < α < 1` the tail `T(x) = P(X > x)` of the law is regularly varying with
-index `-α` (`TauCeti.Probability.isRegularlyVarying_tailFn_map_cast_sibuyaMeasure`), and the
-strong renewal theorem holds by inspection: `n U({n}) T(n) → sin(πα)/π`. For general gap laws this
-limit requires more than regular variation when `α ≤ 1/2`.
+`U([0, n]) = Ring.multichoose (1 + α) n`. This cumulative renewal mass counts the initial unit mass
+of `U` at `0`, so it is one more than the renewal function `MeasureTheory.Measure.renewalFunction`.
+
+These are the explicit test cases of renewal theory with infinite mean. For `0 < α < 1` the tail
+`T(x) = P(X > x)` of the law is regularly varying with index `-α`
+(`TauCeti.Probability.isRegularlyVarying_tailFn_map_cast_sibuyaMeasure`), and the strong renewal
+theorem holds by inspection: `n U({n}) T(n) → sin(πα)/π`. For general gap laws this limit requires
+more than regular variation when `α ≤ 1/2`.
 
 The masses are computed from the renewal equation: they satisfy the same recursion as
 `Ring.multichoose α`, by the Chu–Vandermonde identity for the exponents `α` and `-α`.
@@ -36,9 +39,10 @@ The masses are computed from the renewal equation: they satisfy the same recursi
 ## Main results
 
 * `TauCeti.Probability.renewalMeasure_sibuyaMeasure_real_singleton` and
-  `TauCeti.Probability.renewalMeasure_sibuyaMeasure_real_Iic`: the renewal masses and the renewal
-  function, for the law on `ℕ`. The versions with `map_cast` are for its image in `ℝ≥0`, and those
-  ending in `eq_Gamma` express the values at natural numbers as quotients of Gamma values.
+  `TauCeti.Probability.renewalMeasure_sibuyaMeasure_real_Iic`: the renewal masses and the
+  cumulative renewal masses, for the law on `ℕ`. The versions with `map_cast` are for its image in
+  `ℝ≥0`, and those ending in `eq_Gamma` express the values at natural numbers as quotients of Gamma
+  values.
 * `TauCeti.Probability.isGreatest_setOf_isLatticeSpan_map_cast_sibuyaMeasure`: the greatest lattice
   span is `1`.
 * `TauCeti.Probability.tendsto_mul_renewalMeasure_map_cast_sibuyaMeasure_mul_tailFn`: the strong
@@ -109,7 +113,7 @@ theorem renewalMeasure_sibuyaMeasure_real_singleton (hα0 : 0 < α) (hα1 : α �
   rw [measureReal_def, renewalMeasure_sibuyaMeasure_singleton hα0 hα1,
     ENNReal.toReal_ofReal (Ring.multichoose_pos hα0 n).le]
 
-/-- The renewal function of the Sibuya law: `U([0, n]) = Ring.multichoose (1 + α) n`. -/
+/-- The cumulative renewal mass of the Sibuya law: `U([0, n]) = Ring.multichoose (1 + α) n`. -/
 theorem renewalMeasure_sibuyaMeasure_real_Iic (hα0 : 0 < α) (hα1 : α ≤ 1) (n : ℕ) :
     (sibuyaMeasure α).renewalMeasure.real (Iic n) = Ring.multichoose (1 + α) n := by
   rw [add_comm 1 α, ← Ring.sum_range_multichoose, measureReal_def, ← Finset.coe_Iic,
@@ -137,8 +141,9 @@ theorem renewalMeasure_map_cast_sibuyaMeasure_real_singleton_eq_Gamma (hα0 : 0 
   rw [renewalMeasure_map_cast_sibuyaMeasure_real_singleton hα0 hα1,
     Real.multichoose_eq_Gamma_add_natCast_div (Real.ne_neg_natCast_of_pos hα0)]
 
-/-- The renewal function of the Sibuya gap law on `ℝ≥0`:
-`U([0, x]) = Ring.multichoose (1 + α) ⌊x⌋₊`. -/
+/-- The cumulative renewal mass of the Sibuya gap law on `ℝ≥0`:
+`U([0, x]) = Ring.multichoose (1 + α) ⌊x⌋₊`. This is one more than the renewal function at `x`, by
+`MeasureTheory.Measure.renewalMeasure_Iic`. -/
 theorem renewalMeasure_map_cast_sibuyaMeasure_real_Iic (hα0 : 0 < α) (hα1 : α ≤ 1) (x : ℝ≥0) :
     ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)).renewalMeasure.real (Iic x) =
       Ring.multichoose (1 + α) ⌊x⌋₊ := by
@@ -146,8 +151,8 @@ theorem renewalMeasure_map_cast_sibuyaMeasure_real_Iic (hα0 : 0 < α) (hα1 : �
   simp only [mul_one, div_one] at h
   rw [measureReal_def, h, ← measureReal_def, renewalMeasure_sibuyaMeasure_real_Iic hα0 hα1]
 
-/-- The renewal function of the Sibuya gap law on `ℝ≥0` as a quotient of Gamma values:
-`U([0, n]) = Γ(1 + α + n) / (n! Γ(1 + α))`. -/
+/-- The cumulative renewal mass of the Sibuya gap law on `ℝ≥0` as a quotient of Gamma values:
+`U([0, n]) = Γ(1 + α + n) / (n! Γ(1 + α))`. This is one more than the renewal function at `n`. -/
 theorem renewalMeasure_map_cast_sibuyaMeasure_real_Iic_eq_Gamma (hα0 : 0 < α) (hα1 : α ≤ 1)
     (n : ℕ) :
     ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)).renewalMeasure.real (Iic (n : ℝ≥0)) =
