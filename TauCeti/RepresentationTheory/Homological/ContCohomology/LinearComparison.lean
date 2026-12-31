@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Scalar.Action
-public import TauCeti.Topology.Algebra.ConstMulAction.Discrete.Basic
+public import TauCeti.Topology.Algebra.ConstMulAction.Discrete
 
 /-!
 # The low-degree comparisons are linear

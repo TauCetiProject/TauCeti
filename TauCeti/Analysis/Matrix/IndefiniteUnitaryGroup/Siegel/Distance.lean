@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.SiegelDomain.Kernel
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.GeodesicRay
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Siegel
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Horoball
 
 /-!
 # The invariant distance in the coordinates of the Siegel domain
@@ -56,17 +56,17 @@ the coordinates of the Siegel domain, and has height `exp (√2 * s)` at the tim
 theorem siegelCayley_toBall_radialLine_siegelPole (s : ℝ) :
     siegelCayley (e (HyperbolicBall.radialLine (siegelPole e) s).toBall) =
       (0, (Real.exp (√2 * s) : ℂ) * I) := by
-  have h2 : √2 * s = s / √2 + s / √2 := by
-    field_simp
-    rw [Real.sq_sqrt zero_le_two]
+  have h1 : siegelCayley (e (HyperbolicBall.radialLine (siegelPole e) s).toBall) =
+      (0, (((1 + Real.tanh (s / √2)) / (1 - Real.tanh (s / √2)) : ℝ) : ℂ) * I) := by
+    rw [HyperbolicBall.coe_toBall_radialLine, map_smul, apply_siegelPole, siegelCayley_apply]
+    refine Prod.ext (by simp) ?_
+    simp
     ring
-  have h1 : (1 + Real.tanh (s / √2)) / (1 - Real.tanh (s / √2)) = Real.exp (√2 * s) := by
-    rw [Real.one_add_tanh, Real.one_sub_tanh, div_div_div_cancel_right₀ (Real.cosh_pos _).ne',
-      ← Real.exp_sub, sub_neg_eq_add, h2]
-  rw [HyperbolicBall.coe_toBall_radialLine, map_smul, apply_siegelPole, siegelCayley_apply, ← h1]
-  refine Prod.ext (by simp) ?_
-  simp
-  ring
+  -- Both sides are the horospherical height at the pole of the point at the time `s`.
+  have h2 : (1 + Real.tanh (s / √2)) / (1 - Real.tanh (s / √2)) = Real.exp (√2 * s) := by
+    rw [← horosphericalHeight_smul_self (𝕜 := ℂ) (norm_eq_of_mem_sphere (siegelPole e))
+      (Real.tanh_lt_one _), horosphericalHeight_tanh_smul_self (norm_eq_of_mem_sphere _)]
+  rw [h1, h2]
 
 /-- **The invariant distance in the coordinates of the Siegel domain**, in terms of the kernel
 `TauCeti.siegelKernel` and the heights. -/

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Algebra.ConstMulAction.Discrete.Topology
 
 /-!
 # Properly discontinuous actions on metric spaces
