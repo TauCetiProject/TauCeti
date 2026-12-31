@@ -88,6 +88,8 @@ A map of pairs `(X, A) ⟶ (Y, B)` induces maps from the relative cochains and c
   `TopCat.singularCohomologyComplRestrict_apply_singularCohomologyComplRestrict` and its
   compatibility `TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply` with the maps to
   absolute cohomology.
+* `TopCat.singularCohomologyDisjointSum`: the sum of support enlargements to the union
+  for an arbitrary finite family. A single summand acts by its own enlargement.
 * `TopCat.isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap`: that restriction is an
   isomorphism once a map `g : P ⟶ X` identifies both groups, compatibly, with those of pairs in
   `P` related by an isomorphism. This is a formal square argument; the maps induced by `g` are
@@ -883,5 +885,42 @@ lemma isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap {S T : Set X} {
     rw [singularCohomologyComplRestrict, ← hsq]
     infer_instance
   exact IsIso.of_isIso_comp_right _ (TopPair.singularCohomologyMap (TopPair.ofSubsetMap g hgA) n)
+
+end TopCat
+
+namespace TopCat
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  (X : TopCat.{w}) (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
+  {ι : Type*} [Fintype ι] (S : ι → Set X)
+
+/-- Enlarge the support of each summand to the union and add the resulting classes.
+
+The support-extension requirements are described in [the HodgeConjecture
+source](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicGeometry/Cycle/FundamentalClass.lean). -/
+noncomputable def singularCohomologyDisjointSum (n : ℕ) :
+    ((i : ι) → (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) →ₗ[k]
+      (TopPair.ofSubset (⋃ i, S i)ᶜ).singularCohomology R k M n := by
+  classical
+  exact LinearMap.lsum k _ ℤ fun i ↦
+    (singularCohomologyComplRestrict R k M (Set.subset_iUnion S i) n).hom
+
+/-- The sum map adds the individual support enlargements. -/
+lemma singularCohomologyDisjointSum_apply (n : ℕ)
+    (a : (i : ι) → (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) :
+    X.singularCohomologyDisjointSum R k M S n a =
+      ∑ i, singularCohomologyComplRestrict R k M (Set.subset_iUnion S i) n (a i) := by
+  classical
+  simp only [singularCohomologyDisjointSum, LinearMap.lsum_apply, LinearMap.sum_apply,
+    LinearMap.comp_apply, LinearMap.proj_apply]
+
+/-- Adding a class in a single summand enlarges its support. -/
+lemma singularCohomologyDisjointSum_single [DecidableEq ι] (n : ℕ) (i : ι)
+    (a : (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) :
+    X.singularCohomologyDisjointSum R k M S n (Pi.single i a) =
+      singularCohomologyComplRestrict R k M (Set.subset_iUnion S i) n a := by
+  classical
+  exact LinearMap.lsum_piSingle k _ ℤ
+    (fun j ↦ (singularCohomologyComplRestrict R k M (Set.subset_iUnion S j) n).hom) i a
 
 end TopCat

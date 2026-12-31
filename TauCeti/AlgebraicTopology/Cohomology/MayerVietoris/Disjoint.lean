@@ -53,6 +53,9 @@ zeros, one component of the zero set at a time.
   supported on finitely many pairwise disjoint closed sets is a sum of classes supported on each.
 * `TopCat.eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint`: the splitting of such a
   class, computed from its restrictions near each set.
+* `TopCat.singularCohomologyDisjointSumEquiv`: the sum of support enlargements is a linear
+  equivalence for a finite family of disjoint closed supports. Its inverse commutes with
+  enlarging the supports when they remain closed and disjoint.
 
 ## References
 
@@ -203,6 +206,23 @@ theorem exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint [Fint
     Finset.univ (by simp) subset_rfl c
   exact ⟨a, by rwa [singularCohomologyComplRestrict_self_apply] at ha⟩
 
+/-- Restricting a sum to a neighbourhood missing the other supports leaves the given
+coordinate, restricted by excision. -/
+private lemma singularCohomologyMap_interPairMapOfSubset_sum [Fintype ι] {U : Set X}
+    (i : ι) (hUS : U ∩ (S i)ᶜ ⊆ (⋃ j, S j)ᶜ)
+    (hUi : ∀ j, j ≠ i → U ⊆ (S j)ᶜ) {n : ℕ}
+    (a : ∀ j, (TopPair.ofSubset (S j)ᶜ).singularCohomology R k M n) :
+    TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+        (TopPair.interPairMapOfSubset hUS) n
+        (∑ j, singularCohomologyComplRestrict R k M (Set.subset_iUnion S j) n (a j)) =
+      TopPair.singularCohomologyMap (TopPair.excisionMap U (S i)ᶜ) n (a i) := by
+  classical
+  rw [map_sum, Finset.sum_eq_single i (fun j _ hji ↦
+      singularCohomologyMap_interPairMapOfSubset_singularCohomologyComplRestrict_eq_zero
+        _ _ (hUi j hji) _) (by simp),
+    singularCohomologyMap_interPairMapOfSubset_singularCohomologyComplRestrict,
+    TopPair.interPairMapOfSubset_eq_excisionMap]
+
 /-- **A relative class supported on finitely many disjoint closed sets is a sum.** Let `S i`,
 for `i` in a finite type `ι`, be pairwise disjoint closed subsets of `X`, and let `U i` be an open
 neighbourhood of `S i` meeting the union of the `S j` only in `S i`. If
@@ -232,41 +252,28 @@ theorem eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint [Fintype ι]
       hUS i ⟨hx, fun hxi ↦ Set.disjoint_left.1 (hd hji) hxj hxi⟩ (Set.mem_iUnion_of_mem j hxj)
     refine TopPair.injective_singularCohomologyMap_excisionMap_of_isClosed_subset (hU i) (hS i)
       (hSU i) n ?_
-    rw [← ha i, ha', map_sum, Finset.sum_eq_single i (fun j _ hji ↦
-        singularCohomologyMap_interPairMapOfSubset_singularCohomologyComplRestrict_eq_zero _ _
-          (hUi j hji) _) (by simp),
-      singularCohomologyMap_interPairMapOfSubset_singularCohomologyComplRestrict,
-      TopPair.interPairMapOfSubset_eq_excisionMap]
+    rw [← ha i, ha', singularCohomologyMap_interPairMapOfSubset_sum i (hUS i) hUi]
   rw [ha']
   exact Finset.sum_congr rfl fun i _ ↦ by rw [key i]
 
+end TopCat
+
+namespace TopCat
+
 section DisjointSum
 
-variable {k : Type w} [CommRing k] (R M : ModuleCat.{w} k)
-  {X : TopCat.{w}} {ι : Type*} [Fintype ι] (S : ι → Set X)
-
-/-- Enlarge the support of each summand to the union and add the resulting classes. -/
-@[expose] noncomputable def singularCohomologyDisjointSum (n : ℕ) :
-    ((i : ι) → (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) →ₗ[k]
-      (TopPair.ofSubset (⋃ i, S i)ᶜ).singularCohomology R k M n where
-  toFun a := ∑ i, (singularCohomologyComplRestrict R k M (Set.subset_iUnion S i) n).hom (a i)
-  map_add' a b := by simp only [Pi.add_apply, map_add, Finset.sum_add_distrib]
-  map_smul' r a := by simp only [Pi.smul_apply, map_smul, Finset.smul_sum, RingHom.id_apply]
-
-@[simp]
-lemma singularCohomologyDisjointSum_apply (n : ℕ)
-    (a : (i : ι) → (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) :
-    singularCohomologyDisjointSum R M S n a =
-      ∑ i, singularCohomologyComplRestrict R k M (Set.subset_iUnion S i) n (a i) := rfl
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  (X : TopCat.{w}) (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
+  {ι : Type*} [Fintype ι] (S : ι → Set X)
 
 /-- The sum map is bijective for a finite family of pairwise disjoint closed supports. -/
 theorem bijective_singularCohomologyDisjointSum (hS : ∀ i, IsClosed (S i))
     (hd : Pairwise (Disjoint on S)) (n : ℕ) :
-    Function.Bijective (singularCohomologyDisjointSum R M S n) := by
+    Function.Bijective (X.singularCohomologyDisjointSum R k M S n) := by
   classical
   constructor
   · have hz (a : (i : ι) → (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n)
-        (ha : singularCohomologyDisjointSum R M S n a = 0) : a = 0 := by
+        (ha : X.singularCohomologyDisjointSum R k M S n a = 0) : a = 0 := by
       funext i
       let U : Set X := (⋃ j : {j : ι // j ≠ i}, S j)ᶜ
       have hU : IsOpen U := (isClosed_iUnion_of_finite fun j : {j : ι // j ≠ i} ↦
@@ -286,97 +293,81 @@ theorem bijective_singularCohomologyDisjointSum (hS : ∀ i, IsClosed (S i))
       have hh := congrArg (fun c ↦
         TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
           (TopPair.interPairMapOfSubset hUS) n c) ha
-      rw [singularCohomologyDisjointSum_apply, map_sum, map_zero] at hh
-      rw [Finset.sum_eq_single i (fun j _ hji ↦
-        singularCohomologyMap_interPairMapOfSubset_singularCohomologyComplRestrict_eq_zero
-          _ _ (hUi j hji) _) (by simp),
-        singularCohomologyMap_interPairMapOfSubset_singularCohomologyComplRestrict,
-        TopPair.interPairMapOfSubset_eq_excisionMap] at hh
+      rw [singularCohomologyDisjointSum_apply, map_zero,
+        singularCohomologyMap_interPairMapOfSubset_sum i hUS hUi] at hh
       apply TopPair.injective_singularCohomologyMap_excisionMap_of_isClosed_subset
         hU (hS i) hSi n
       simpa using hh
     intro a b hab
     exact sub_eq_zero.mp (hz (a - b) (by rw [map_sub, hab, sub_self]))
   · intro c
-    obtain ⟨a, ha⟩ := exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint
-      hS hd c
-    exact ⟨a, ha.symm⟩
+    obtain ⟨a, ha⟩ := exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hS hd c
+    exact ⟨a, (X.singularCohomologyDisjointSum_apply R k M S n a).trans ha.symm⟩
 
 /-- The canonical decomposition of cohomology supported on a finite disjoint union of closed
-sets. The equivalence adds classes after enlarging their supports to the union, and its inverse
-recovers the class on each individual set. -/
-@[expose] noncomputable def singularCohomologyDisjointSumEquiv (hS : ∀ i, IsClosed (S i))
+sets. Its inverse recovers the class on each individual set. -/
+noncomputable def singularCohomologyDisjointSumEquiv (hS : ∀ i, IsClosed (S i))
     (hd : Pairwise (Disjoint on S)) (n : ℕ) :
     ((i : ι) → (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) ≃ₗ[k]
       (TopPair.ofSubset (⋃ i, S i)ᶜ).singularCohomology R k M n :=
-  LinearEquiv.ofBijective (singularCohomologyDisjointSum R M S n)
-    (bijective_singularCohomologyDisjointSum R M S hS hd n)
+  LinearEquiv.ofBijective (X.singularCohomologyDisjointSum R k M S n)
+    (X.bijective_singularCohomologyDisjointSum R k M S hS hd n)
 
-@[simp]
+lemma singularCohomologyDisjointSumEquiv_toLinearMap (hS : ∀ i, IsClosed (S i))
+    (hd : Pairwise (Disjoint on S)) (n : ℕ) :
+    (X.singularCohomologyDisjointSumEquiv R k M S hS hd n).toLinearMap =
+      X.singularCohomologyDisjointSum R k M S n := by rfl
+
 lemma singularCohomologyDisjointSumEquiv_apply (hS : ∀ i, IsClosed (S i))
     (hd : Pairwise (Disjoint on S)) (n : ℕ)
     (a : (i : ι) → (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) :
-    singularCohomologyDisjointSumEquiv R M S hS hd n a =
-      ∑ i, singularCohomologyComplRestrict R k M (Set.subset_iUnion S i) n (a i) := rfl
+    X.singularCohomologyDisjointSumEquiv R k M S hS hd n a =
+      ∑ i, singularCohomologyComplRestrict R k M (Set.subset_iUnion S i) n (a i) := by
+  exact X.singularCohomologyDisjointSum_apply R k M S n a
 
 section Single
 
 variable [DecidableEq ι]
 
 /-- Adding a class in a single summand is precisely enlargement of that support. -/
+@[simp]
 lemma singularCohomologyDisjointSumEquiv_single (hS : ∀ i, IsClosed (S i))
     (hd : Pairwise (Disjoint on S)) (n : ℕ) (i : ι)
     (a : (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) :
-    singularCohomologyDisjointSumEquiv R M S hS hd n (Pi.single i a) =
+    X.singularCohomologyDisjointSumEquiv R k M S hS hd n (Pi.single i a) =
       singularCohomologyComplRestrict R k M (Set.subset_iUnion S i) n a := by
-  classical
-  rw [singularCohomologyDisjointSumEquiv_apply, Finset.sum_eq_single i]
-  · rw [Pi.single_eq_same]
-  · intro j _ hji
-    rw [Pi.single_eq_of_ne hji, map_zero]
-  · simp
+  exact X.singularCohomologyDisjointSum_single R k M S n i a
 
 @[simp]
 lemma singularCohomologyDisjointSumEquiv_symm_restrict (hS : ∀ i, IsClosed (S i))
     (hd : Pairwise (Disjoint on S)) (n : ℕ) (i : ι)
     (a : (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) :
-    (singularCohomologyDisjointSumEquiv R M S hS hd n).symm
+    (X.singularCohomologyDisjointSumEquiv R k M S hS hd n).symm
       (singularCohomologyComplRestrict R k M (Set.subset_iUnion S i) n a) = Pi.single i a := by
-  apply (singularCohomologyDisjointSumEquiv R M S hS hd n).injective
+  apply (X.singularCohomologyDisjointSumEquiv R k M S hS hd n).injective
   rw [LinearEquiv.apply_symm_apply, singularCohomologyDisjointSumEquiv_single]
 
 end Single
 
-/-- Enlargement of the individual supports commutes with addition and enlargement to the union. -/
-lemma singularCohomologyDisjointSum_restrict {T : ι → Set X} (h : ∀ i, S i ⊆ T i)
-    (n : ℕ) (a : (i : ι) → (TopPair.ofSubset (S i)ᶜ).singularCohomology R k M n) :
-    singularCohomologyComplRestrict R k M (Set.iUnion_mono h) n
-        (singularCohomologyDisjointSum R M S n a) =
-      singularCohomologyDisjointSum R M T n
-        (fun i ↦ singularCohomologyComplRestrict R k M (h i) n (a i)) := by
-  simp only [singularCohomologyDisjointSum_apply, map_sum,
-    singularCohomologyComplRestrict_apply_singularCohomologyComplRestrict]
-
-/-- The decomposition commutes with enlargement of each support, provided the enlarged supports
-remain pairwise disjoint. -/
+/-- The decomposition commutes with enlargement when the enlarged supports remain closed
+and pairwise disjoint. -/
 lemma singularCohomologyDisjointSumEquiv_symm_enlarge {T : ι → Set X}
-    (h : ∀ i, S i ⊆ T i) (hS : ∀ i, IsClosed (S i)) (hdS : Pairwise (Disjoint on S))
+    (h : ∀ i, S i ⊆ T i) (hS : ∀ i, IsClosed (S i))
     (hT : ∀ i, IsClosed (T i)) (hdT : Pairwise (Disjoint on T)) (n : ℕ)
     (c : (TopPair.ofSubset (⋃ i, S i)ᶜ).singularCohomology R k M n) :
-    (singularCohomologyDisjointSumEquiv R M T hT hdT n).symm
+    (X.singularCohomologyDisjointSumEquiv R k M T hT hdT n).symm
         (singularCohomologyComplRestrict R k M (Set.iUnion_mono h) n c) =
       fun i ↦ singularCohomologyComplRestrict R k M (h i) n
-        ((singularCohomologyDisjointSumEquiv R M S hS hdS n).symm c i) := by
-  obtain ⟨a, rfl⟩ := (singularCohomologyDisjointSumEquiv R M S hS hdS n).surjective c
-  rw [LinearEquiv.symm_apply_apply]
-  change (singularCohomologyDisjointSumEquiv R M T hT hdT n).symm
-      (singularCohomologyComplRestrict R k M (Set.iUnion_mono h) n
-        (singularCohomologyDisjointSum R M S n a)) = _
-  rw [singularCohomologyDisjointSum_restrict]
-  change (singularCohomologyDisjointSumEquiv R M T hT hdT n).symm
-      ((singularCohomologyDisjointSumEquiv R M T hT hdT n)
-        (fun i ↦ singularCohomologyComplRestrict R k M (h i) n (a i))) = _
-  rw [LinearEquiv.symm_apply_apply]
+        ((X.singularCohomologyDisjointSumEquiv R k M S hS
+          (fun ⦃i j⦄ hij ↦ (hdT hij).mono (h i) (h j)) n).symm c i) := by
+  have hdS : Pairwise (Disjoint on S) := fun ⦃i j⦄ hij ↦ (hdT hij).mono (h i) (h j)
+  obtain ⟨a, rfl⟩ := (X.singularCohomologyDisjointSumEquiv R k M S hS hdS n).surjective c
+  rw [LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_eq]
+  rw [X.singularCohomologyDisjointSumEquiv_apply R k M S hS hdS n a,
+    singularCohomologyDisjointSumEquiv_apply, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [singularCohomologyComplRestrict_apply_singularCohomologyComplRestrict,
+      singularCohomologyComplRestrict_apply_singularCohomologyComplRestrict]
 
 end DisjointSum
 
