@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.FiveTerm
 public import TauCeti.RingTheory.BlochGroup.RationalPreBloch
+import TauCeti.RingTheory.BlochGroup.BaseChange
 
 /-!
 # The Bloch–Wigner regulator on the rational pre-Bloch group
