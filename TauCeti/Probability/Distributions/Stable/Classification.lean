@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
+public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 import TauCeti.Analysis.SpecialFunctions.Pow.NatScaling
 import TauCeti.Probability.Distributions.Stable.Mean
 import TauCeti.Probability.Distributions.Stable.Operations
@@ -121,6 +122,13 @@ theorem isStableLawWithIndex_stableMeasure (hα : α ∈ Ioc 0 2) (hβ : |β| �
   congr 2
   ext
   simp [abs_of_pos ha]
+
+/-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` has stable index `α`. -/
+theorem isStableLawWithIndex_stableMeasure_stableScale {α : ℝ} (hα : α ∈ Ioc 1 2) :
+    IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
+  have hα0 : α ∈ Ioc (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
+  exact isStableLawWithIndex_stableMeasure hα0 (by simp)
+    (stableScale_pos hα) (stableLocation α)
 
 end Probability
 

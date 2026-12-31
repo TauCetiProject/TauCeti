@@ -8,13 +8,14 @@ public import TauCeti.Probability.GaltonWatson.CriticalPGF
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 public import TauCeti.Probability.Moments.IntegrableExpMul
-import Mathlib.Analysis.Convex.Function
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import TauCeti.Probability.Independence.IdenticallyDistributed
 /-!
 # The generating-function defect
 
-For an offspring law, `D u = f (1 - u) - (1 - u)` is continuous, convex, monotone under
-`ν.offspringMean ≤ 1`, positive away from `δ₁`, and has the Laplace and iterate expansions below.
+For a probability offspring law `ν`, the defect is `D u = f (1 - u) - (1 - u)` with `f = pgf id ν`.
+This module gives its continuity and convexity for finite measures, nonnegativity and monotonicity
+under `ν.offspringMean ≤ 1`, positivity on `(0, 1]` when `ν ≠ δ₁`, the critical Laplace expansion,
+monotonicity of `D u / u`, and the iterate recurrence.
 -/
 public section
 noncomputable section
@@ -26,8 +27,7 @@ namespace MeasureTheory.Measure
 def pgfDefect (ν : Measure ℕ) (u : ℝ) : ℝ :=
   pgf id ν (1 - u) - (1 - u)
 /-- The defining equation of the generating-function defect. -/
-theorem pgfDefect_def (ν : Measure ℕ) (u : ℝ) :
-    pgfDefect ν u = pgf id ν (1 - u) - (1 - u) := (rfl)
+theorem pgfDefect_def (ν : Measure ℕ) (u : ℝ) : pgfDefect ν u = pgf id ν (1 - u) - (1 - u) := (rfl)
 /-- The defect of a probability offspring law vanishes at `u = 0`. -/
 @[simp]
 theorem pgfDefect_zero (ν : Measure ℕ) [IsProbabilityMeasure ν] : pgfDefect ν 0 = 0 := by
@@ -96,7 +96,7 @@ theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.o
     have hext : ν.extinctionProb = 1 :=
       Measure.extinctionProb_eq_one_iff.2 ⟨hmean, h1⟩
     rw [hext] at hfix; linarith
-/-- For critical `ν` and `0 < u < 1`, `D u = (1 - u) ∫ expNegRemainder (-log (1 - u)) (k - 1)`. -/
+/-- Critical `ν`, `0 < u < 1`: `D u = (1 - u) * ∫ k, expNegRemainder (-log (1 - u)) (k - 1) ∂ν`. -/
 theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
     pgfDefect ν u = (1 - u) * ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
@@ -155,7 +155,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
   congr 1
   simp only [expNegRemainder_def]
   rw [hleft, hright]
-/-- For mean at most one, the quotient `D u / u` is nondecreasing on `[0, 1]`. -/
+/-- For a probability offspring law of mean at most one, `D u / u` is nondecreasing on `[0, 1]`. -/
 theorem monotoneOn_pgfDefect_div (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hmean : ν.offspringMean ≤ 1) :
     MonotoneOn (fun u : ℝ => ν.pgfDefect u / u) (Icc (0 : ℝ) 1) := by
@@ -173,9 +173,34 @@ theorem monotoneOn_pgfDefect_div (ν : Measure ℕ) [IsProbabilityMeasure ν]
 end MeasureTheory.Measure
 namespace TauCeti.Probability
 /-- The recurrence satisfied by the iterates of an offspring generating function at `0`. -/
-theorem one_sub_iterate_pgf_zero_succ (ν : Measure ℕ) (j : ℕ) :
-    1 - (pgf id ν)^[j + 1] 0 =
+theorem one_sub_iterate_pgf_zero_succ (ν : Measure ℕ) (j : ℕ) : 1 - (pgf id ν)^[j + 1] 0 =
       (1 - (pgf id ν)^[j] 0) - ν.pgfDefect (1 - (pgf id ν)^[j] 0) := by
   rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_def]
   ring_nf
+/-- For critical probability `ν`, `B ≠ 0` and `0 < u < 1`, `D u` is the integral of the exponential
+remainder at scale `B` of the centered coordinate. -/
+theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hcrit : ν.offspringMean = 1) {B u : ℝ} (hB : B ≠ 0) (hu0 : 0 < u) (hu1 : u < 1) :
+    ν.pgfDefect u = (1 - u) * ∫ ω : ℕ → ℕ,
+      expNegRemainder (-B * Real.log (1 - u)) (((ω 0 : ℝ) - 1) / B)
+        ∂(Measure.infinitePi fun _ : ℕ => ν) := by
+  let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
+  let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
+  have hIIDeval : HasLaw (fun ω : ℕ → ℕ => ω 0) ν P :=
+    (Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ν).hasLaw 0
+  have hD := ν.pgfDefect_eq_mul_integral hcrit hu0 hu1
+  have hp : (∫ ω : ℕ → ℕ, expNegRemainder (-Real.log (1 - u)) (X 0 ω) ∂P) =
+      ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
+    have h := hIIDeval.integral_comp
+      (f := fun k : ℕ => expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1))
+      (Measurable.of_discrete.aestronglyMeasurable)
+    simpa [Function.comp_def, P, X] using h
+  have hscale : (∫ ω : ℕ → ℕ, expNegRemainder (-B * Real.log (1 - u)) (X 0 ω / B) ∂P) =
+      ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
+    rw [← hp]
+    apply integral_congr_ae
+    filter_upwards with ω
+    rw [show -B * Real.log (1 - u) = B * (-Real.log (1 - u)) by ring,
+      expNegRemainder_mul_div _ _ B hB]
+  rw [hD, hscale]
 end TauCeti.Probability

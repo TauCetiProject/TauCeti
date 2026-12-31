@@ -10,7 +10,8 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 # The second-order exponential remainder
 
 For real `y, r`, `expNegRemainder y r = exp (-y r) - 1 + y r`; we record its defining equation,
-nonnegativity, monotonicity in `y`, and linear and quadratic bounds.
+nonnegativity, monotonicity in `y` on `[0, ∞)`, scaling in both arguments, and linear and quadratic
+bounds.
 -/
 public section
 noncomputable section
@@ -47,6 +48,11 @@ theorem abs_expNegRemainder_le {y r : ℝ} (h : |y * r| ≤ 1) :
   have heq : Real.exp ((-y) * r) - 1 + y * r = Real.exp ((-y) * r) - 1 - (-y) * r := by ring
   rw [expNegRemainder_def, heq]
   exact h'.trans_eq (by ring)
+/-- Scaling both arguments by a nonzero factor leaves the remainder unchanged. -/
+theorem expNegRemainder_mul_div (y r B : ℝ) (hB : B ≠ 0) :
+    expNegRemainder (B * y) (r / B) = expNegRemainder y r := by
+  simp only [expNegRemainder_def]
+  congr 1 <;> field_simp [hB]
 /-- The exponential remainder is continuous in its second argument. -/
 @[fun_prop]
 theorem continuous_expNegRemainder (y : ℝ) : Continuous (fun r : ℝ => expNegRemainder y r) := by

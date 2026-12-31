@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
-public import TauCeti.Data.Real.Truncation
 /-!
 # Behaviour of the Laplace exponent at zero
 
-For `ν` carried by `[0, ∞)` with integrable `x` over `(1, ∞)`, `ψ_T(y) / y` tends to
-`-(b + ∫_{(1, ∞)} x ν(dx))`; the exponential-remainder integral is expressed through `ψ_T`.
+For a Lévy triplet `T = (b, σ², ν)` with `ν` carried by `[0, ∞)` and integrable `x` over
+`(1, ∞)`, `ψ_T(y) / y` tends to `-(b + ∫_{(1, ∞)} x ν(dx))`; the exponential-remainder integral is
+expressed through `ψ_T`.
 -/
 public section
 noncomputable section
@@ -22,8 +22,7 @@ namespace TauCeti
 
 /-- For `r ≥ 0`, `0 < y < 1`, `|levyLaplaceIntegrand y r / y| ≤ min 1 r² + r 1_{r > 1}`. -/
 private theorem abs_levyLaplaceIntegrand_div_le_of_nonneg {r y : ℝ} (hr : 0 ≤ r) (hy0 : 0 < y)
-    (hy1 : y < 1) :
-    |levyLaplaceIntegrand y r / y| ≤
+    (hy1 : y < 1) : |levyLaplaceIntegrand y r / y| ≤
       (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r +
         (Ioi (1 : ℝ)).indicator (fun r => r) r := by
   by_cases hr1 : r ≤ 1
@@ -90,9 +89,9 @@ private theorem tendsto_levyLaplaceIntegrand_div_of_nonneg {r : ℝ} (hr : 0 ≤
   have hy0 : 0 < y := hypos
   rw [levyLaplaceIntegrand_def]
   field_simp [hy0.ne']
+namespace LevyTriplet
 /-- For `ν` on `[0, ∞)` with `∫_{>1} x < ∞`, `ψ_T(y) / y → -(b + ∫_{>1} x dν)`. -/
-theorem tendsto_tripletLogLaplace_div (T : LevyTriplet)
-    (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+theorem tendsto_tripletLogLaplace_div (T : LevyTriplet) (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
     Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ))
       (𝓝 (-(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure))) := by
@@ -160,15 +159,10 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet)
     ring
   refine hrel0.congr' ?_
   exact htriplet.mono fun y hy => hy.symm
-
-namespace LevyTriplet
-
 /-- On `[0, ∞)`, `expNegRemainder y r = levyLaplaceIntegrand y r + y r 1_{r > 1}` a.e. -/
 theorem expNegRemainder_ae_eq_levyLaplaceIntegrand_add (T : LevyTriplet)
-    (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r) (y : ℝ) :
-    (fun r : ℝ => expNegRemainder y r) =ᵐ[T.levyMeasure]
-      fun r => levyLaplaceIntegrand y r +
-        y * ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) := by
+    (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r) (y : ℝ) : (fun r : ℝ => expNegRemainder y r) =ᵐ[T.levyMeasure]
+      fun r => levyLaplaceIntegrand y r + y * ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) := by
   filter_upwards [hν] with r hr
   have h := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hr
   have hy : y * r = y * Real.truncate 1 r +
@@ -178,12 +172,9 @@ theorem expNegRemainder_ae_eq_levyLaplaceIntegrand_add (T : LevyTriplet)
       _ = _ := by ring
   rw [expNegRemainder_def, levyLaplaceIntegrand_def, hy]
   ring
-
 /-- For `y ≥ 0`, the exponential remainder is integrable for `ν` on `[0, ∞)` with `∫_{>1} x < ∞`. -/
-theorem integrable_expNegRemainder (T : LevyTriplet)
-    (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
-    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure)
-    {y : ℝ} (hy : 0 ≤ y) :
+theorem integrable_expNegRemainder (T : LevyTriplet) (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) {y : ℝ} (hy : 0 ≤ y) :
     Integrable (fun r : ℝ => expNegRemainder y r) T.levyMeasure := by
   have hLK : Integrable (levyLaplaceIntegrand y) T.levyMeasure :=
     T.integrable_levyLaplaceIntegrand hν hy
@@ -191,12 +182,9 @@ theorem integrable_expNegRemainder (T : LevyTriplet)
     (integrable_indicator_iff measurableSet_Ioi).2 hint
   exact (hLK.add (hI.const_mul y)).congr
     (LevyTriplet.expNegRemainder_ae_eq_levyLaplaceIntegrand_add T hν y).symm
-
 /-- For `y ≥ 0`, `∫ expNegRemainder y dν = ψ_T(y) + (b + ∫_{>1} x dν) y - σ² y² / 2`. -/
-theorem integral_expNegRemainder_eq (T : LevyTriplet)
-    (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
-    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure)
-    {y : ℝ} (hy : 0 ≤ y) :
+theorem integral_expNegRemainder_eq (T : LevyTriplet) (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) {y : ℝ} (hy : 0 ≤ y) :
     (∫ r, expNegRemainder y r ∂T.levyMeasure) =
       tripletLogLaplace T y + (T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure) * y -
         (T.gaussVar : ℝ) * y ^ 2 / 2 := by
@@ -209,7 +197,6 @@ theorem integral_expNegRemainder_eq (T : LevyTriplet)
     integral_indicator measurableSet_Ioi]
   rw [tripletLogLaplace_def]
   ring
-
 end LevyTriplet
 
 end TauCeti

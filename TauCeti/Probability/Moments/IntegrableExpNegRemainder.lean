@@ -10,15 +10,16 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Integrability of the exponential remainder
 
-For a finite measure `P` and an integrable `X` almost surely bounded below, `y ≥ 0` gives
-integrability of `ω ↦ expNegRemainder y (X ω)`.
+For a finite measure `P`, an integrable `X` almost surely bounded below by a constant `b`, and
+`y ≥ 0`, the function `ω ↦ expNegRemainder y (X ω)` is integrable.
 -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology
 namespace MeasureTheory
-/-- For finite `P`, integrable `X ≥ b`, and `0 ≤ y`, `ω ↦ expNegRemainder y (X ω)` is integrable. -/
+/-- For finite `P`, integrable `X` almost surely bounded below by `b`, and `0 ≤ y`,
+`ω ↦ expNegRemainder y (X ω)` is integrable. -/
 theorem Integrable.expNegRemainder_comp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsFiniteMeasure P] {X : Ω → ℝ} (hXint : Integrable X P) {b : ℝ}
     (hlower : ∀ᵐ ω ∂P, b ≤ X ω) {y : ℝ} (hy : 0 ≤ y) :

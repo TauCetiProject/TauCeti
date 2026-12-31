@@ -144,8 +144,7 @@ theorem continuousAt_uncurry_of_antitoneOn (hI : I ∈ 𝓝 t)
 `g` be continuous at `t`. If `x j → t` along `l` and `nidx j` tends to `l'`, then
 `F (x j) (nidx j) → g t` along `l`. -/
 theorem tendsto_comp_nhds_of_monotoneOn {ι κ : Type*} {l : Filter ι} {l' : Filter κ}
-    {F : α → κ → β} {g : α → β} {x : ι → α} {nidx : ι → κ}
-    [NeBot (𝓝[<] t)] [NeBot (𝓝[>] t)]
+    {F : α → κ → β} {g : α → β} {x : ι → α} {nidx : ι → κ} [NeBot (𝓝[<] t)] [NeBot (𝓝[>] t)]
     (hI : I ∈ 𝓝 t) (hmono : ∀ᶠ y in l', MonotoneOn (F · y) I) (hg : ContinuousAt g t)
     (hpoint : ∀ᶠ s in 𝓝 t, Tendsto (F s) l' (𝓝 (g s)))
     (hx : Tendsto x l (𝓝 t)) (hn : Tendsto nidx l l') :
@@ -157,8 +156,7 @@ theorem tendsto_comp_nhds_of_monotoneOn {ι κ : Type*} {l : Filter ι} {l' : Fi
 
 /-- **Moving-point limit of eventually antitone functions.** Dual of the monotone version. -/
 theorem tendsto_comp_nhds_of_antitoneOn {ι κ : Type*} {l : Filter ι} {l' : Filter κ}
-    {F : α → κ → β} {g : α → β} {x : ι → α} {nidx : ι → κ}
-    [NeBot (𝓝[<] t)] [NeBot (𝓝[>] t)]
+    {F : α → κ → β} {g : α → β} {x : ι → α} {nidx : ι → κ} [NeBot (𝓝[<] t)] [NeBot (𝓝[>] t)]
     (hI : I ∈ 𝓝 t) (hanti : ∀ᶠ y in l', AntitoneOn (F · y) I) (hg : ContinuousAt g t)
     (hpoint : ∀ᶠ s in 𝓝 t, Tendsto (F s) l' (𝓝 (g s)))
     (hx : Tendsto x l (𝓝 t)) (hn : Tendsto nidx l l') :

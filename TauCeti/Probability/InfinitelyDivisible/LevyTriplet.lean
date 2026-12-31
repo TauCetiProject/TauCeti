@@ -231,8 +231,7 @@ theorem measure_Ioi_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
 /-- If the Lévy measure of `T` integrates `x` over `(1, ∞)`, then it integrates `x` over `(c, ∞)`
 for every `c > 0`. -/
 theorem integrableOn_id_Ioi (T : LevyTriplet)
-    (hint : IntegrableOn (fun r : ℝ => r) (Set.Ioi (1 : ℝ)) T.levyMeasure)
-    {c : ℝ} (hc : 0 < c) :
+    (hint : IntegrableOn (fun r : ℝ => r) (Set.Ioi (1 : ℝ)) T.levyMeasure) {c : ℝ} (hc : 0 < c) :
     IntegrableOn (fun r : ℝ => r) (Set.Ioi c) T.levyMeasure := by
   rcases le_or_gt 1 c with hc1 | hc1
   · exact hint.mono_set (Set.Ioi_subset_Ioi hc1)

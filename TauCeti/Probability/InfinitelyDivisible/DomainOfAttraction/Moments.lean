@@ -459,8 +459,7 @@ theorem integrable_of_tendstoInDistribution
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     (hν : IsStableLawWithIndex α ν) (hα : 1 < α) {B : ℕ → ℝ}
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) ν) :
-    Integrable (X 0) P := by
+      (fun _ : ℕ => P) ν) : Integrable (X 0) P := by
   have hconv0 : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) ν := by
     simpa only [sub_zero] using hconv
@@ -473,8 +472,7 @@ theorem integral_eq_zero_of_tendstoInDistribution
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     (hν : IsStableLawWithIndex α ν) (hα : 1 < α) {B : ℕ → ℝ}
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) ν) :
-    ∫ ω, X 0 ω ∂P = 0 := by
+      (fun _ : ℕ => P) ν) : ∫ ω, X 0 ω ∂P = 0 := by
   have hconv0 : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) ν := by
     simpa only [sub_zero] using hconv

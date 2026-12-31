@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.SpectrallyPositiveStableTriplet
-public import TauCeti.Probability.Moments.ExpNegRemainder
+public import TauCeti.Probability.Moments.IntegrableExpNegRemainder
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 public import TauCeti.Topology.UrysohnsLemma
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.TruncatedMoments
@@ -24,10 +24,9 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
-/-- The product of the exponential remainder and a compactly supported cutoff is bounded. -/
-private theorem expNegRemainder_mul_cutoff_bounded {y : ℝ} {χ : C(ℝ, ℝ)}
-    (hχcs : HasCompactSupport (χ : ℝ → ℝ)) :
-    ∃ C : ℝ, ∀ r : ℝ, |expNegRemainder y r * χ r| ≤ C := by
+/-- A continuous compactly supported cutoff makes the exponential remainder product bounded. -/
+theorem expNegRemainder_mul_cutoff_bounded {y : ℝ} {χ : C(ℝ, ℝ)}
+    (hχcs : HasCompactSupport (χ : ℝ → ℝ)) : ∃ C : ℝ, ∀ r : ℝ, |expNegRemainder y r * χ r| ≤ C := by
   let f : ℝ → ℝ := fun r => expNegRemainder y r * χ r
   have hcont : Continuous f := (continuous_expNegRemainder y).mul χ.continuous
   have hcs : HasCompactSupport f := by
@@ -42,20 +41,16 @@ end TauCeti.Probability
 namespace ProbabilityTheory.iIndepFun
 open TauCeti TauCeti.Probability
 /-- Cutoff-regularized Laplace integrals converge to the corresponding Lévy-measure integral. -/
-private theorem tendsto_natCast_mul_integral_expNegRemainder_mul_cutoff {Ω : Type*}
+theorem tendsto_natCast_mul_integral_expNegRemainder_mul_cutoff {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {α : ℝ}
-    (hα : α ∈ Ioo 1 2)
-    [IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α))]
-    {B : ℕ → ℝ}
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {α : ℝ} (hα : α ∈ Ioo 1 2)
+    [IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α))] {B : ℕ → ℝ}
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
       (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α))) {y δ : ℝ}
     (hδ : 0 < δ) (χ : C(ℝ, ℝ)) (hχcs : HasCompactSupport (χ : ℝ → ℝ))
     (hχ0 : ∀ r, |r| < δ / 2 → χ r = 0) :
-    Tendsto (fun n : ℕ => n * ∫ ω, expNegRemainder y (X 0 ω / B n) *
-      χ (X 0 ω / B n) ∂P) atTop
-      (𝓝 (∫ r, expNegRemainder y r * χ r
-        ∂(spectrallyPositiveStableTriplet α hα).levyMeasure)) := by
+    Tendsto (fun n : ℕ => n * ∫ ω, expNegRemainder y (X 0 ω / B n) * χ (X 0 ω / B n) ∂P) atTop
+      (𝓝 (∫ r, expNegRemainder y r * χ r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure)) := by
   let Q := stableMeasure α 1 (stableScale α) (stableLocation α)
   let T := spectrallyPositiveStableTriplet α hα
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
@@ -120,8 +115,7 @@ private theorem neg_le_div_of_lower_bound {x b m M : ℝ} (hlow : m ≤ x) (hb0 
 private theorem ae_div_mul_indicator_eq_sub_truncate_div {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : ℕ → Ω → ℝ} {B : ℕ → ℝ} {m M : ℝ}
     (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {n : ℕ} (hn : 1 ≤ B n) (hM1 : 1 < M) (hMlow : -M ≤ m) :
-    (fun ω : Ω => (X 0 ω / B n) *
-        ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n))) =ᵐ[P]
+    (fun ω : Ω => (X 0 ω / B n) * ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n))) =ᵐ[P]
       fun ω : Ω => X 0 ω / B n - Real.truncate (M * B n) (X 0 ω) / B n := by
   have hMpos : 0 < M := lt_trans zero_lt_one hM1
   have hBpos : 0 < B n := lt_of_lt_of_le zero_lt_one hn
@@ -159,8 +153,7 @@ private theorem expNegRemainder_far_tendsto {Ω : Type*} [MeasurableSpace Ω] {P
     {B : ℕ → ℝ} (hBtop : Tendsto B atTop atTop)
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
       (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α))) {M : ℝ}
-    (hM1 : 1 < M) (hMlow : -M ≤ m) :
-    Tendsto (fun n : ℕ => n * ∫ ω, (X 0 ω / B n) *
+    (hM1 : 1 < M) (hMlow : -M ≤ m) : Tendsto (fun n : ℕ => n * ∫ ω, (X 0 ω / B n) *
       ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n)) ∂P) atTop
       (𝓝 (∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure)) := by
   -- Stage 1: collect the truncation and moment limits from the general truncated-moment theorem.
@@ -207,10 +200,10 @@ private theorem expNegRemainder_far_tendsto {Ω : Type*} [MeasurableSpace Ω] {P
     rw [hRzero, zero_sub]
   rw [hval]
   ring
-private theorem abs_expNegRemainder_sub_mul_cutoff_le {y δ M r : ℝ} (hy : 0 < y)
+/-- Pointwise cutoff error bound for the exponential remainder. -/
+theorem abs_expNegRemainder_sub_mul_cutoff_le {y δ M r : ℝ} (hy : 0 < y)
     (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1) (hrlow : -M ≤ r)
-    (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
-    (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) :
+    (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1) (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) :
     |expNegRemainder y r - expNegRemainder y r * χ r| ≤
       y ^ 2 * ((Icc (-δ) δ).indicator (fun r : ℝ => r ^ 2) r) +
         y * ((Ioi M).indicator (fun r : ℝ => r) r) := by
@@ -288,8 +281,7 @@ private theorem abs_expNegRemainder_sub_mul_cutoff_le {y δ M r : ℝ} (hy : 0 <
       have hmul := mul_le_mul hphi_le hcabs (abs_nonneg _) (mul_nonneg hy.le hrpos.le)
       nlinarith [hmul]
 private theorem expNegRemainder_T_point_bound {α : ℝ} (hα : α ∈ Ioo 1 2) {y δ M : ℝ} (hy : 0 < y)
-    (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1)
-    (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
+    (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1) (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
     (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) :
     ∀ᵐ r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure,
       |expNegRemainder y r - expNegRemainder y r * χ r| ≤
@@ -303,8 +295,7 @@ private theorem expNegRemainder_P_point_bound {Ω : Type*} [MeasurableSpace Ω] 
   (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hMlow : -M ≤ m) (hyδ : y * δ ≤ 1) {n : ℕ}
   (hn : 1 ≤ B n) (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
   (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) : ∀ᵐ ω ∂P,
-      |expNegRemainder y (X 0 ω / B n) - expNegRemainder y (X 0 ω / B n) *
-        χ (X 0 ω / B n)| ≤
+      |expNegRemainder y (X 0 ω / B n) - expNegRemainder y (X 0 ω / B n) * χ (X 0 ω / B n)| ≤
       y ^ 2 * (Real.truncate (δ * B n) (X 0 ω) / B n) ^ 2 +
         y * ((X 0 ω / B n) * (Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n)) := by
   filter_upwards [hlower] with ω hlow
@@ -326,15 +317,15 @@ private theorem expNegRemainder_P_point_bound {Ω : Type*} [MeasurableSpace Ω] 
       (X 0 ω / B n) * ((Ioi M).indicator (fun _ : ℝ => (1 : ℝ)) (X 0 ω / B n)) := by
     by_cases hmem : X 0 ω / B n ∈ Ioi M <;> simp [hmem]
   simpa only [hnear_eq, hfar_eq] using hscalar
-private theorem abs_integral_expNegRemainder_sub_mul_cutoff_le {Ω : Type*} [MeasurableSpace Ω]
+/-- Integral cutoff error bound for the exponential remainder over an arbitrary measure. -/
+theorem abs_integral_expNegRemainder_sub_mul_cutoff_le {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {R N F : Ω → ℝ} {y : ℝ} (χ : C(ℝ, ℝ))
     (hφ_int : Integrable (fun x => expNegRemainder y (R x)) μ)
     (hcut_int : Integrable (fun x => expNegRemainder y (R x) * χ (R x)) μ)
     (hN_int : Integrable N μ) (hF_int : Integrable F μ)
     (hpoint : ∀ᵐ x ∂μ, |expNegRemainder y (R x) -
       expNegRemainder y (R x) * χ (R x)| ≤ y ^ 2 * N x + y * F x) :
-    |(∫ x, expNegRemainder y (R x) ∂μ) -
-        ∫ x, expNegRemainder y (R x) * χ (R x) ∂μ| ≤
+    |(∫ x, expNegRemainder y (R x) ∂μ) - ∫ x, expNegRemainder y (R x) * χ (R x) ∂μ| ≤
       y ^ 2 * (∫ x, N x ∂μ) + y * (∫ x, F x ∂μ) := by
   rw [← integral_sub hφ_int hcut_int]
   have hrhs : Integrable (fun x => y ^ 2 * N x + y * F x) μ :=
@@ -347,12 +338,10 @@ private theorem abs_integral_expNegRemainder_sub_mul_cutoff_le {Ω : Type*} [Mea
     integral_const_mul] at hle
   simpa only [Real.norm_eq_abs] using hle
 private theorem expNegRemainder_T_int_bound {α : ℝ} (hα : α ∈ Ioo 1 2) {y δ M : ℝ} (hy : 0 < y)
-    (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1)
-    (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
+    (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hyδ : y * δ ≤ 1) (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
     (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) :
     |(∫ r : ℝ, expNegRemainder y r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) -
-      ∫ r : ℝ, expNegRemainder y r * χ r
-        ∂(spectrallyPositiveStableTriplet α hα).levyMeasure| ≤
+      ∫ r : ℝ, expNegRemainder y r * χ r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure| ≤
       y ^ 2 * (∫ r in Icc (-δ) δ, r ^ 2 ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) +
         y * (∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) := by
   let T := spectrallyPositiveStableTriplet α hα
@@ -399,12 +388,10 @@ private theorem expNegRemainder_P_abs_bound {Ω : Type*} [MeasurableSpace Ω] {P
   {m : ℝ} (hlower : ∀ᵐ ω ∂P, m ≤ X 0 ω) {B : ℕ → ℝ} {y δ M : ℝ} (hy : 0 < y)
   (hδ1 : δ ≤ 1) (hM1 : 1 < M) (hMlow : -M ≤ m) (hyδ : y * δ ≤ 1) {n : ℕ}
   (hn : 1 ≤ B n) (χ : C(ℝ, ℝ)) (hχ01 : ∀ r, 0 ≤ χ r ∧ χ r ≤ 1)
-  (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) :
-  |(∫ ω : Ω, expNegRemainder y (X 0 ω / B n) ∂P) -
+  (hχplateau : ∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) : |(∫ ω : Ω, expNegRemainder y (X 0 ω / B n) ∂P) -
       ∫ ω : Ω, expNegRemainder y (X 0 ω / B n) * χ (X 0 ω / B n) ∂P| ≤
     y ^ 2 * (∫ ω : Ω, (Real.truncate (δ * B n) (X 0 ω) / B n) ^ 2 ∂P) +
-      y * (∫ ω : Ω, (X 0 ω / B n) * ((Ioi M).indicator (fun _ => (1 : ℝ))
-        (X 0 ω / B n)) ∂P) := by
+      y * (∫ ω : Ω, (X 0 ω / B n) * ((Ioi M).indicator (fun _ => (1 : ℝ)) (X 0 ω / B n)) ∂P) := by
   have hX : AEMeasurable (X 0) P := hX0int.aemeasurable
   have hBpos : 0 < B n := lt_of_lt_of_le zero_lt_one hn
   have hφR_int : Integrable (fun ω : Ω => expNegRemainder y (X 0 ω / B n)) P :=
@@ -435,8 +422,7 @@ private theorem expNegRemainder_P_abs_bound {Ω : Type*} [MeasurableSpace Ω] {P
     (y := y) χ hφR_int hcut_int hnearR_int hfarR_int hP_point_ae
   simpa only [Pi.sub_apply] using h
 private theorem expNegRemainder_exists_good_parameters {α : ℝ} (hα : α ∈ Ioo 1 2) {m : ℝ} {y : ℝ}
-    (hy : 0 < y) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ M : ℝ, 0 < δ ∧ y * δ ≤ 1 ∧ δ ≤ 1 ∧ 1 < M ∧ -M ≤ m ∧
+    (hy : 0 < y) {ε : ℝ} (hε : 0 < ε) : ∃ δ M : ℝ, 0 < δ ∧ y * δ ≤ 1 ∧ δ ≤ 1 ∧ 1 < M ∧ -M ≤ m ∧
       2 * y ^ 2 * (∫ r in Icc (-δ) δ, r ^ 2
         ∂(spectrallyPositiveStableTriplet α hα).levyMeasure) < ε / 8 ∧
       y * (|∫ r in Ioi M, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure| +
@@ -489,15 +475,11 @@ private theorem expNegRemainder_exists_good_parameters {α : ℝ} (hα : α ∈ 
   exact ⟨δ, M, hδpos, hyδ, hδ1, hM1, hMlow, hδerr, hMerr⟩
 
 /-- Scalar ε-estimate combining a cutoff error, near and far bounds, and two parameter bounds. -/
-private theorem abs_natCast_mul_sub_lt_of_bounds {n : ℕ} {E Fp E0 F0 N F L2 Lt y ε : ℝ}
-    (hy : 0 < y) (hε : 0 < ε)
-    (hcut : |(n : ℝ) * Fp - F0| < ε / 4)
-    (hnear : (n : ℝ) * N < L2 + ε / (8 * y ^ 2))
-    (hfar : (n : ℝ) * F < |Lt| + ε / (8 * y))
-    (hEFp : |E - Fp| ≤ y ^ 2 * N + y * F)
-    (hE0F0 : |E0 - F0| ≤ y ^ 2 * L2 + y * Lt)
-    (hδerr : 2 * y ^ 2 * L2 < ε / 8)
-    (hMerr : y * (|Lt| + Lt) < ε / 8) :
+theorem abs_natCast_mul_sub_lt_of_bounds {n : ℕ} {E Fp E0 F0 N F L2 Lt y ε : ℝ}
+    (hy : 0 < y) (hε : 0 < ε) (hcut : |(n : ℝ) * Fp - F0| < ε / 4)
+    (hnear : (n : ℝ) * N < L2 + ε / (8 * y ^ 2)) (hfar : (n : ℝ) * F < |Lt| + ε / (8 * y))
+    (hEFp : |E - Fp| ≤ y ^ 2 * N + y * F) (hE0F0 : |E0 - F0| ≤ y ^ 2 * L2 + y * Lt)
+    (hδerr : 2 * y ^ 2 * L2 < ε / 8) (hMerr : y * (|Lt| + Lt) < ε / 8) :
     |(n : ℝ) * E - E0| < ε := by
   have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have hy2pos : 0 < y ^ 2 := sq_pos_of_pos hy

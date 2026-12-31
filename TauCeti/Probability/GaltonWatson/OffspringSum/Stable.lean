@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.MeasureTheory.Function.TendstoInDistribution
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 public import TauCeti.Probability.GaltonWatson.Kernel
@@ -26,8 +25,7 @@ namespace TauCeti.Probability
 theorem isIndependentIdenticallyDistributed_centered_infinitePi {ν : Measure ℕ}
     [IsProbabilityMeasure ν] :
     IsIndependentIdenticallyDistributed (Measure.infinitePi fun _ : ℕ => ν)
-      (fun i (ω : ℕ → ℕ) => (ω i : ℝ) - 1)
-      (ν.map fun k : ℕ => (k : ℝ) - 1) := by
+      (fun i (ω : ℕ → ℕ) => (ω i : ℝ) - 1) (ν.map fun k : ℕ => (k : ℝ) - 1) := by
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
   have hhiid : IsIndependentIdenticallyDistributed P (fun i (ω : ℕ → ℕ) => ω i) ν :=
@@ -56,8 +54,7 @@ theorem iIndepFun_centered_infinitePi_and_tendstoInDistribution {ν : Measure �
     (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1))
       / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
     iIndepFun (fun i (ω : ℕ → ℕ) => (ω i : ℝ) - 1) (Measure.infinitePi fun _ : ℕ => ν) ∧
-      (∀ i, IdentDistrib (fun (ω : ℕ → ℕ) => (ω i : ℝ) - 1)
-        (fun (ω : ℕ → ℕ) => (ω 0 : ℝ) - 1)
+      (∀ i, IdentDistrib (fun (ω : ℕ → ℕ) => (ω i : ℝ) - 1) (fun (ω : ℕ → ℕ) => (ω 0 : ℝ) - 1)
         (Measure.infinitePi fun _ : ℕ => ν) (Measure.infinitePi fun _ : ℕ => ν)) ∧
       TendstoInDistribution (fun n (ω : ℕ → ℕ) =>
         (∑ i ∈ Finset.range n, ((ω i : ℝ) - 1)) / B n) atTop id
@@ -71,11 +68,9 @@ theorem iIndepFun_centered_infinitePi_and_tendstoInDistribution {ν : Measure �
   · intro i; simpa only [P, X] using hhiid.identDistrib i 0
   · simpa only [P, X] using hconvQ
 /-- Stable convergence (`α > 1`) gives `B → ∞`, integrable `ω 0 - 1`, and zero mean. -/
-theorem
-    tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendstoInDistribution
+theorem tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendstoInDistribution
     {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} [IsProbabilityMeasure Q]
-    {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα : 1 < α)
-    (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+    {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1))
       / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
     Tendsto B atTop atTop ∧

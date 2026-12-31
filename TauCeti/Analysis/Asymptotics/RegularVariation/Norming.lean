@@ -312,8 +312,7 @@ theorem IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le
 theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {B : ℕ → ℝ}
     (hBtop : Tendsto B atTop atTop)
     (hBratio : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1)) {u : ι → ℝ}
-    (hu : Tendsto u l (𝓝[>] (0 : ℝ))) :
-    ∃ nidx : ι → ℕ, Tendsto nidx l atTop ∧
+    (hu : Tendsto u l (𝓝[>] (0 : ℝ))) : ∃ nidx : ι → ℕ, Tendsto nidx l atTop ∧
       Tendsto (fun j => B (nidx j) * u j) l (𝓝 1) := by
   classical
   -- Stage 1: replace `u` by a sequence positive at every index, without changing its limit.

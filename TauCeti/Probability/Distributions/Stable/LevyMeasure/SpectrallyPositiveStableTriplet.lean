@@ -4,13 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
-public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.Distributions.Stable.Classification
-public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Zero
-public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
-public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Basic
 public import TauCeti.Probability.Distributions.Pareto.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
@@ -30,8 +25,7 @@ noncomputable def spectrallyPositiveStableTriplet (α : ℝ) (hα : α ∈ Ioo 1
     (ne_of_gt (NNReal.coe_pos.2 (stableScale_pos ⟨hα.1, hα.2.le⟩))) (stableLocation α)
 /-- The defining equation of the spectrally positive stable Lévy–Khintchine triplet. -/
 theorem spectrallyPositiveStableTriplet_def {α : ℝ} (hα : α ∈ Ioo 1 2) :
-    spectrallyPositiveStableTriplet α hα =
-      (stableLevyTriplet α 1).mapAffine
+    spectrallyPositiveStableTriplet α hα = (stableLevyTriplet α 1).mapAffine
         (ne_of_gt (NNReal.coe_pos.2 (stableScale_pos ⟨hα.1, hα.2.le⟩))) (stableLocation α) := (rfl)
 /-- `S₀(α, 1, s_α, m_α)` has Lévy–Khintchine triplet `spectrallyPositiveStableTriplet α hα`. -/
 theorem hasLevyTriplet_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2) :
@@ -40,12 +34,6 @@ theorem hasLevyTriplet_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ 
   rw [spectrallyPositiveStableTriplet_def hα]
   exact hasLevyTriplet_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp)
     (stableScale_pos ⟨hα.1, hα.2.le⟩).ne' (stableLocation α)
-/-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` has stable index `α`. -/
-theorem isStableLawWithIndex_stableMeasure_stableScale {α : ℝ} (hα : α ∈ Ioc 1 2) :
-    IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
-  have hα0 : α ∈ Ioc (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
-  exact isStableLawWithIndex_stableMeasure hα0 (by simp)
-    (stableScale_pos hα) (stableLocation α)
 /-- The Lévy measure is `s_α ^ α` times `stableLevyMeasure α 1`. -/
 @[simp]
 theorem spectrallyPositiveStableTriplet_levyMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) :
@@ -74,8 +62,7 @@ theorem spectrallyPositiveStableTriplet_gaussVar {α : ℝ} (hα : α ∈ Ioo 1 
     stableLevyTriplet_gaussVar, mul_zero]
 /-- The Laplace exponent of `spectrallyPositiveStableTriplet α hα` is `y ^ α` for `y ≥ 0`. -/
 theorem tripletLogLaplace_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2) {y : ℝ}
-    (hy : 0 ≤ y) :
-    tripletLogLaplace (spectrallyPositiveStableTriplet α hα) y = y ^ α := by
+    (hy : 0 ≤ y) : tripletLogLaplace (spectrallyPositiveStableTriplet α hα) y = y ^ α := by
   have hα1 : α ∈ Ioc 1 2 := ⟨hα.1, hα.2.le⟩
   have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
   rw [← hT.logLaplace_eq (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα) hy,
@@ -83,8 +70,7 @@ theorem tripletLogLaplace_spectrallyPositiveStableTriplet {α : ℝ} (hα : α �
   exact cgf_id_stableMeasure_stableScale hα1 hy
 /-- For `c > 0`, `id` is integrable against the stable Lévy measure over `(c, ∞)`. -/
 theorem integrableOn_id_spectrallyPositiveStableTriplet_Ioi {α c : ℝ} (hα : α ∈ Ioo 1 2)
-    (hc : 0 < c) :
-    IntegrableOn (fun r : ℝ => r) (Ioi c)
+    (hc : 0 < c) : IntegrableOn (fun r : ℝ => r) (Ioi c)
       (spectrallyPositiveStableTriplet α hα).levyMeasure := by
   have hα0 : α ∈ Ioo 0 2 := ⟨by linarith [hα.1], hα.2⟩
   have hT := hasLevyTriplet_spectrallyPositiveStableTriplet hα
@@ -105,7 +91,7 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
   let T := spectrallyPositiveStableTriplet α hα
   have hrel : Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ))
       (𝓝 (-(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure))) :=
-    TauCeti.tendsto_tripletLogLaplace_div T
+    TauCeti.LevyTriplet.tendsto_tripletLogLaplace_div T
       (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
       (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos)
   have hpow : Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
@@ -119,8 +105,7 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
   linarith
 /-- For `c > 0`, `c` times the `c⁻¹`-scaled drift is minus `∫ r in Ioi c` against `levyMeasure`. -/
 theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : α ∈ Ioo 1 2)
-    (hc : 0 < c) :
-    c * ((spectrallyPositiveStableTriplet α hα).mapAffine
+    (hc : 0 < c) : c * ((spectrallyPositiveStableTriplet α hα).mapAffine
       (ne_of_gt (inv_pos.mpr hc)) 0).drift =
       -∫ r in Ioi c, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure := by
   have h := LevyTriplet.mapAffine_drift_eq_tail (T := spectrallyPositiveStableTriplet α hα)
@@ -133,8 +118,7 @@ theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : 
   ring
 /-- The exponential remainder is integrable for `0 ≤ y`. -/
 theorem integrable_expNegRemainder_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2)
-    {y : ℝ} (hy : 0 ≤ y) :
-    Integrable (fun r : ℝ => expNegRemainder y r)
+    {y : ℝ} (hy : 0 ≤ y) : Integrable (fun r : ℝ => expNegRemainder y r)
       (spectrallyPositiveStableTriplet α hα).levyMeasure :=
   LevyTriplet.integrable_expNegRemainder _
     (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
