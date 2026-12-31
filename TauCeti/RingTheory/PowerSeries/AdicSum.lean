@@ -26,7 +26,9 @@ of a sequence `dₙ` of power series is the special case `PowerSeries.adicSeries
 * `PowerSeries.X_pow_dvd_adicSum_apply_sub`: the convergence of the partial sums.
 * `PowerSeries.X_pow_dvd_adicSum_apply_sub_of_monotone`: the same with a faster rate.
 * `PowerSeries.adicSeriesSum`: the `t`-adic sum of a sequence of power series, with
-  `PowerSeries.coeff_adicSeriesSum` and `PowerSeries.X_pow_dvd_adicSeriesSum_sub_of_monotone`.
+  `PowerSeries.coeff_adicSeriesSum`, `PowerSeries.X_pow_dvd_adicSeriesSum_sub` and
+  `PowerSeries.X_pow_dvd_adicSeriesSum_sub_of_monotone`. The value of `PowerSeries.adicSum` at `x`
+  is the sum of the values at `x` (`PowerSeries.adicSum_apply_eq_adicSeriesSum`).
 -/
 
 public section
@@ -79,6 +81,13 @@ theorem constantCoeff_adicSeriesSum (d : ℕ → R⟦X⟧) :
     constantCoeff (adicSeriesSum d) = constantCoeff (d 0) := by
   simp only [adicSeriesSum, constantCoeff_adicSum_apply, LinearMap.toSpanSingleton_apply, one_smul]
 
+/-- The value of the `t`-adic sum `∑ fₙ` of linear maps at `x` is the `t`-adic sum of the power series
+`fₙ x`. -/
+theorem adicSum_apply_eq_adicSeriesSum (f : ℕ → M →ₗ[k] R⟦X⟧) (x : M) :
+    adicSum f x = adicSeriesSum fun n ↦ f n x := by
+  ext m
+  rw [coeff_adicSum_apply, coeff_adicSeriesSum]
+
 end Semiring
 
 /-- **Convergence of the `t`-adic sum, with a rate.** If `fₙ` has values in `(t ^ e n)`, for a
@@ -113,5 +122,11 @@ theorem X_pow_dvd_adicSeriesSum_sub_of_monotone [Ring R] {d : ℕ → R⟦X⟧} 
       he hle (fun n x ↦ X_pow_dvd_iff.2 fun m hm ↦ by
         rw [LinearMap.toSpanSingleton_apply, coeff_smul, X_pow_dvd_iff.1 (hd n) m hm,
           smul_zero]) N 1
+
+/-- If `t ^ n` divides `dₙ`, then the `t`-adic sum `∑ dₙ` agrees with the partial sum `∑_{n < N} dₙ`
+modulo `t ^ N`. -/
+theorem X_pow_dvd_adicSeriesSum_sub [Ring R] {d : ℕ → R⟦X⟧} (hd : ∀ n, X ^ n ∣ d n) (N : ℕ) :
+    X ^ N ∣ adicSeriesSum d - ∑ n ∈ range N, d n :=
+  X_pow_dvd_adicSeriesSum_sub_of_monotone monotone_id (fun _ ↦ le_rfl) hd N
 
 end PowerSeries

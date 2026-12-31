@@ -170,10 +170,13 @@ theorem exists_eq_X_zero_add_X_one_add_mul (F : FormalGroup A) :
     have hne : single (0 : Fin 2) (1 + m 0) ≠ single 1 1 := fun h ↦ by
       simpa using DFunLike.congr_fun h 1
     -- The coefficient of `X ^ m` in `G` is that of `X ^ (m + 1)` in `F(X, Y) = Y + X G(X, Y)`.
-    have h := congrArg (coeff (single 0 1 + m)) hG
-    rw [map_add, X_def 0, coeff_add_monomial_mul, one_mul, hm', ← Finsupp.single_add,
-      FormalGroup.coeff_single_zero, coeff_X, ite_eq_right hne, _root_.zero_add] at h
-    rw [hm', map_sub, sub_eq_zero, ← h, coeff_one]
+    have h : coeff (single 0 1 + m) F.toPowerSeries = coeff m G := by
+      have hX : coeff (single 0 1 + m) (X 1 : MvPowerSeries (Fin 2) A) = 0 := by
+        rw [hm', ← Finsupp.single_add, coeff_X, ite_eq_right hne]
+      rw [hG, map_add, hX, X_def 0, coeff_add_monomial_mul]
+      simp
+    rw [map_sub, sub_eq_zero, ← h, hm', ← Finsupp.single_add, FormalGroup.coeff_single_zero,
+      coeff_one]
     -- Both coefficients are `1` for `m = 0`, and `0` otherwise.
     simp only [Finsupp.single_eq_zero, Nat.add_eq_left]
   exact ⟨H, by rw [hG, eq_add_of_sub_eq hH]; ring⟩

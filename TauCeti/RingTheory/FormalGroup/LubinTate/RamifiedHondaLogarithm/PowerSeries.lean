@@ -216,8 +216,9 @@ theorem _root_.Units.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries {K : Type*
     rw [ϖ.coeff_ramifiedHondaLogSeries_pow hq, ← pow_mul, mul_comm, coeff_hondaLog_pow_mul hp]
     refine (inv_pow ϖ n ▸ Units.inv_eq_of_mul_eq_one_right ?_).symm
     have hp' : (p : ℚ) ^ n ≠ 0 := by positivity
-    rw [Units.val_pow_eq_pow_val, hϖ, mul_smul_one, ← map_natCast (algebraMap ℚ K), ← map_pow,
-      Algebra.algebraMap_eq_smul_one, smul_smul, inv_mul_cancel₀ hp', one_smul]
+    have h₁ : (p : K) ^ n * algebraMap ℚ K ((p : ℚ) ^ n)⁻¹ = 1 := by
+      simpa using congrArg (algebraMap ℚ K) (mul_inv_cancel₀ hp')
+    rwa [Units.val_pow_eq_pow_val, hϖ, ← Algebra.algebraMap_eq_smul_one]
   · push Not at hk
     rw [ϖ.coeff_ramifiedHondaLogSeries_eq_zero hk, coeff_hondaLog_eq_zero hp h fun n ↦ ?_]
     rw [mul_comm, pow_mul]
@@ -231,12 +232,13 @@ theorem twistedLog_eq_ramifiedHondaLogSeries {K : Type*} [Field K] {p q : ℕ} (
   ext k
   by_cases hk : ∃ n, q ^ n = k
   · obtain ⟨n, rfl⟩ := hk
-    rw [ϖ.coeff_ramifiedHondaLogSeries_pow hq, PowerSeries.coeff,
-      Subsingleton.elim () (ς^[n] x), coeff_single_iterate_twistedLog hq]
+    rw [ϖ.coeff_ramifiedHondaLogSeries_pow hq,
+      PowerSeries.coeff_def (s := Finsupp.single (ς^[n] x) (q ^ n)) (by simp),
+      coeff_single_iterate_twistedLog hq]
     simp [hϖ]
   · push Not at hk
-    rw [ϖ.coeff_ramifiedHondaLogSeries_eq_zero hk, PowerSeries.coeff,
-      coeff_twistedLog_of_ne]
+    rw [ϖ.coeff_ramifiedHondaLogSeries_eq_zero hk,
+      PowerSeries.coeff_def (s := Finsupp.single () k) (by simp), coeff_twistedLog_of_ne]
     intro n h
     exact hk n (by simpa using (congrArg Finsupp.degree h).symm)
 

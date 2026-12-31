@@ -457,9 +457,8 @@ def reductionAlgHom : S →ₐ[O] Subring.unitClosedBall R ⧸ Ideal.span {ϖ.to
   __ := RingHom.mk' ((Ideal.Quotient.mk _).toMonoidHom.comp
       (τ.codRestrict (Subring.unitClosedBall R) fun a ↦ Subring.mem_unitClosedBall.2 (hτ a)))
     fun a b ↦ by
-      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-        RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← map_add,
-        ϖ.quotientMk_eq_quotientMk_iff]
+      simp only [MonoidHom.comp_apply, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+        ← map_add, ϖ.quotientMk_eq_quotientMk_iff]
       simpa only [Subring.coe_add, MonoidHom.codRestrict_apply] using hadd a b
   commutes' a := by
     -- `RingHom.mk'` has no coercion lemma, so its value is unfolded by definition.

@@ -107,7 +107,7 @@ theorem IsPowMul.exists_pow_eq_of_isTopologicallyNilpotent {A S Γ : Type*} [Sem
 /-- Let the topology near zero of a ring be that of a nonarchimedean ring seminorm `f`. Then the
 topology of every subring of `{f ≤ 1}` is linear: the sets `{f < ε}` are left ideals of the
 subring. Any nonnegative submultiplicative nonarchimedean function `f` with values in a linearly
-ordered monoid with zero is allowed, for example a valuation. -/
+ordered monoid with zero is allowed. -/
 theorem IsNonarchimedean.isLinearTopology_of_forall_mem_apply_le_one {A S F Γ : Type*} [Ring A]
     [TopologicalSpace A] [SetLike S A] [SubringClass S A] [MonoidWithZero Γ] [LinearOrder Γ]
     [MulPosMono Γ] [FunLike F A Γ] [NonnegHomClass F A Γ] [SubmultiplicativeHomClass F A Γ]

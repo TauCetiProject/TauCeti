@@ -38,8 +38,9 @@ on the annulus with exponents in `[r, s]`. The eigenspace considered here consis
 `b` on the larger annulus `[r, q s]` such that `φ(b) = π b` after restriction of `b` to `[r, s]`.
 Since `Θ` is a bijection from `{f < 1}` to this eigenspace
 (`TauCeti.RamifiedWittVector.bijOn_teichmullerSeries`), this gives `O`-linear equivalences of the
-eigenspace with the points of `ρ` over `A⁺`, and with the points over `A⁺` of the universal cover of `ρ`. The second is then deduced for every Lubin–Tate series, by the strict
-isomorphism of the formal group laws, if `O` is a discrete valuation ring.
+eigenspace with the points of `ρ` over `A⁺`, and with the points over `A⁺` of the universal cover
+of `ρ`. The second is then deduced for every Lubin–Tate series, by the strict isomorphism of the
+formal group laws, if `O` is a discrete valuation ring.
 
 For a perfectoid Banach algebra `A`, Fargues and Scholze identify in this way the universal cover of
 the Lubin–Tate formal group with the global sections of `O(1)` on the relative Fargues–Fontaine

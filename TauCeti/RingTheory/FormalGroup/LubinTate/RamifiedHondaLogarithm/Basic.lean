@@ -46,6 +46,7 @@ between the formal and the ordinary sum of two points are of second order. So th
 
 * `Units.summable_ramifiedHondaLog`: the logarithm series converges for `‖b‖ < 1` and `q > 1`.
 * `Units.ramifiedHondaLog_eq_add`: the recursion `ℓ(b) = b + ϖ⁻¹ ℓ(b ^ q)`.
+* `Units.map_ramifiedHondaLog`: continuous ring homomorphisms commute with the logarithm.
 * `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_toTopNilpotentPointHom`: if the series of a
   homomorphism `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, then `ℓ(f(x)) = ϖ ℓ(x)` at
   every point `x` with `‖ι(x)‖ < 1`.
@@ -105,6 +106,15 @@ theorem ramifiedHondaLog_eq_add_of_summable [T2Space B] [ContinuousAdd B]
   simp only [ramifiedHondaLog_def]
   rw [tsum_eq_zero_add' (by simpa only [inv_pow_succ_mul_pow_pow_succ] using hs.summable)]
   simp only [inv_pow_succ_mul_pow_pow_succ, hs.tsum_eq, pow_zero, Units.val_one, one_mul, pow_one]
+
+/-- Continuous ring homomorphisms commute with the logarithm where its series converges, for example
+for `q > 1` and `‖b‖ < 1` in a complete normed ring (`Units.summable_ramifiedHondaLog`). -/
+theorem map_ramifiedHondaLog {C : Type*} [Semiring C] [TopologicalSpace C] [T2Space C]
+    {φ : B →+* C} (hφ : Continuous φ)
+    (h : Summable fun n : ℕ ↦ ((ϖ⁻¹ ^ n : Bˣ) : B) * b ^ q ^ n) :
+    φ (ϖ.ramifiedHondaLog q b) = (Units.map (φ : B →* C) ϖ).ramifiedHondaLog q (φ b) := by
+  rw [ramifiedHondaLog_def, ramifiedHondaLog_def, h.map_tsum φ hφ]
+  simp [← map_inv]
 
 end Topological
 
