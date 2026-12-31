@@ -69,7 +69,8 @@ theorem exists_nonempty_iso_automorphyContMDiffCore (hn : n ≠ 0)
   have hT (i j : X) (y : V) : Z.coordChange j i (p y) = g i j y • .id ℂ _ := by
     obtain ⟨c, hc, -⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one
       ((Module.finrank_fin_fun ℂ).trans hA) (Z.coordChange j i (p y)).toLinearMap
-    have hc' : Z.coordChange j i (p y) = c • .id ℂ _ := ContinuousLinearMap.coe_injective hc
+    have hc' : Z.coordChange j i (p y) = c • .id ℂ _ := ContinuousLinearMap.coe_injective <| by
+      rw [hc, ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id]
     simp [g, hc']
   have hcomp (i j l : X) (y : V) (hy : y ∈ U i ∩ U j ∩ U l) : g i j y * g j l y = g i l y := by
     have h := Z.coordChange_comp l j i (p y) ⟨⟨hy.2, hy.1.2⟩, hy.1.1⟩ 1
@@ -93,8 +94,9 @@ theorem exists_nonempty_iso_automorphyContMDiffCore (hn : n ≠ 0)
   let φ (i : X) (y : V) : ((Fin A.toCore.rank → ℂ) →L[ℂ] Fin A.toCore.rank → ℂ)ˣ :=
     if h : f i y = 0 then 1 else Units.map (algebraMap ℂ _).toMonoidHom (.mk0 _ h)
   have hφ (i : X) (y : V) (hy : y ∈ U i) : (φ i y).val = f i y • .id ℂ _ := by
-    simp only [φ, hf₀ i y hy, ↓reduceDIte]
-    exact Algebra.algebraMap_eq_smul_one _
+    simp only [φ, hf₀ i y hy, ↓reduceDIte, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass, Units.val_mk0, Algebra.algebraMap_eq_smul_one,
+      ContinuousLinearMap.one_def]
   have hφA (i j : X) (y : V) (hi : y ∈ U i) (hj : y ∈ U j) :
       (φ j y).val = (Z.coordChange i j (p y)).comp (φ i y).val := by
     rw [hφ i y hi, hφ j y hj, hfg j i y ⟨hj, hi⟩, hT j i y, ContinuousLinearMap.smul_comp,
