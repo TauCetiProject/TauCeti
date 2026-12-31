@@ -314,7 +314,8 @@ theorem integral_norm_sq_le (h : IsInIsotropicPosition K L) (T : E ≃ᵃ[ℝ] E
   have hdetP : (A.adjoint ∘ₗ A).det = 1 := by
     rw [← LinearMap.normDet_sq, LinearMap.normDet_eq_abs_det, hdet]
     simp
-  have hn := hpos.finrank_le_trace_of_det_eq_one hdetP
+  have hn : (finrank ℝ E : ℝ) ≤ LinearMap.trace ℝ E (A.adjoint ∘ₗ A) := by
+    simpa [hdetP] using hpos.finrank_mul_re_det_rpow_le_re_trace
   rw [htr]
   nlinarith [sq_nonneg L, norm_nonneg (T 0)]
 
