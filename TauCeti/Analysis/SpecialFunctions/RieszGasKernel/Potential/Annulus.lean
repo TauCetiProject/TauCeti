@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Potential.Basic
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Annulus means of Riesz gas potentials
@@ -36,14 +38,6 @@ variable {E : Type*} [NormedAddCommGroup E]
 private def gasAnnulus (E : Type*) [Norm E] (R : ℝ) : Set E :=
   {x | R < ‖x‖ ∧ ‖x‖ < 2 * R}
 
-private theorem isOpen_gasAnnulus (R : ℝ) : IsOpen (gasAnnulus E R) :=
-  (isOpen_lt continuous_const continuous_norm).inter
-    (isOpen_lt continuous_norm continuous_const)
-
-private theorem gasAnnulus_one_subset_closedBall :
-    gasAnnulus E 1 ⊆ closedBall (0 : E) 2 :=
-  fun _ hx ↦ mem_closedBall_zero_iff.mpr (by simpa using hx.2.le)
-
 variable [NormedSpace ℝ E] {s : ℝ}
 
 private theorem smul_gasAnnulus_one {R : ℝ} (hR : 0 < R) :
@@ -61,12 +55,6 @@ private theorem toReal_gasKernel_smul_pos (hs : s ≠ 0) {R : ℝ} (hR : 0 < R) 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {ρ : Measure E} [ρ.IsAddHaarMeasure]
 
-omit [BorelSpace E] in
-private theorem isFiniteMeasure_restrict_gasAnnulus_one :
-    IsFiniteMeasure (ρ.restrict (gasAnnulus E 1)) :=
-  isFiniteMeasure_restrict.mpr ((measure_mono gasAnnulus_one_subset_closedBall).trans_lt
-    (isCompact_closedBall (0 : E) 2).measure_lt_top).ne
-
 private theorem exists_setIntegral_toReal_gasKernel_sub_bound (hs : 0 < s)
     (hsd : s < finrank ℝ E) :
     ∃ C : ℝ, ∀ a : E,
@@ -74,8 +62,10 @@ private theorem exists_setIntegral_toReal_gasKernel_sub_bound (hs : 0 < s)
       (∫ x in gasAnnulus E 1, ‖(gasKernel s (x - a)).toReal‖ ∂ρ) ≤ C := by
   let A := gasAnnulus E 1
   let χ : E → ℝ := A.indicator (fun _ ↦ 1)
-  have hA : MeasurableSet A := (isOpen_gasAnnulus (E := E) 1).measurableSet
-  have := isFiniteMeasure_restrict_gasAnnulus_one (ρ := ρ)
+  have hA : MeasurableSet A := isOpen_preimage_norm_Ioo.measurableSet
+  have hK : IsCompact (closure A) := isCompact_closure_preimage_norm_Ioo
+  have : IsFiniteMeasure (ρ.restrict A) :=
+    isFiniteMeasure_restrict.mpr (measure_ne_top_of_subset subset_closure hK.measure_ne_top)
   have hχ : Integrable χ ρ :=
     (integrable_indicator_iff hA).mpr (integrable_const 1)
   have hχle : ∀ᵐ x ∂ρ, ‖χ x‖ ≤ 1 := ae_of_all _ fun _ ↦
@@ -99,34 +89,25 @@ private theorem exists_setIntegral_toReal_gasKernel_sub_bound (hs : 0 < s)
 
 private theorem continuousAt_setIntegral_annulus_toReal_gasKernel_sub (hs : 0 < s) :
     ContinuousAt (fun a : E ↦ ∫ x in gasAnnulus E 1, (gasKernel s (x - a)).toReal ∂ρ) 0 := by
-  have hA := (isOpen_gasAnnulus (E := E) 1).measurableSet
-  have := isFiniteMeasure_restrict_gasAnnulus_one (ρ := ρ)
-  apply tendsto_integral_filter_of_dominated_convergence (fun _ ↦ (1 / 2 : ℝ) ^ (-s) / s)
-  · refine Eventually.of_forall fun a ↦ ?_
-    have hm := (measurable_gasKernel s).comp (measurable_id.sub_const a)
-    exact hm.ereal_toReal.aestronglyMeasurable
-  · filter_upwards [Metric.ball_mem_nhds (0 : E) (show (0 : ℝ) < 1 / 2 by norm_num)] with a ha
-    filter_upwards [ae_restrict_mem hA] with x hx
-    have hxa : 1 / 2 ≤ ‖x - a‖ := by
-      have ha' := mem_ball_zero_iff.mp ha
-      linarith [hx.1, norm_sub_norm_le x a]
-    rw [Real.norm_eq_abs, toReal_gasKernel_of_ne_zero hs.ne', abs_of_nonneg (by positivity)]
-    exact div_le_div_of_nonneg_right (Real.rpow_le_rpow_of_nonpos (by norm_num) hxa
-      (neg_nonpos.mpr hs.le)) hs.le
-  · exact integrable_const _
-  · filter_upwards [ae_restrict_mem hA] with x hx
-    simp only [toReal_gasKernel_of_ne_zero hs.ne']
-    have h : ‖x - (0 : E)‖ ≠ 0 := by
-      rw [sub_zero]
-      exact (zero_lt_one.trans hx.1).ne'
-    exact (((continuousAt_const.sub continuousAt_id).norm.rpow_const (Or.inl h)).div_const s)
+  simp only [toReal_gasKernel_of_ne_zero hs.ne']
+  have hK : IsCompact (closure (gasAnnulus E 1)) := isCompact_closure_preimage_norm_Ioo
+  refine (continuousOn_setIntegral_of_isCompact_of_subset (A := ball (0 : E) 1) hK
+    isClosed_closure.measurableSet subset_closure ?_).continuousAt (ball_mem_nhds _ zero_lt_one)
+  have hk : Continuous (fun p : E × E ↦ ‖p.2 - p.1‖) :=
+    (continuous_snd.sub continuous_fst).norm
+  refine (hk.continuousOn.rpow_const fun p hp ↦ Or.inl ?_).div_const s
+  have ha := mem_ball_zero_iff.mp hp.1
+  have hx : 1 ≤ ‖p.2‖ := (closure_preimage_norm_Ioo_subset hp.2).1
+  refine norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun h ↦ ?_)
+  rw [← h] at ha
+  exact (not_lt_of_ge hx) ha
 
 /-- The integral of the positive-exponent gas kernel over the annulus with radii `R` and
 `2 * R` is positive when `R > 0`. -/
 theorem setIntegral_annulus_toReal_gasKernel_pos [Nontrivial E] (hs : 0 < s)
     {R : ℝ} (hR : 0 < R) :
     0 < ∫ x in {x : E | R < ‖x‖ ∧ ‖x‖ < 2 * R}, (gasKernel s x).toReal ∂ρ := by
-  have hA := isOpen_gasAnnulus (E := E) R
+  have hA : IsOpen (gasAnnulus E R) := isOpen_preimage_norm_Ioo
   obtain ⟨x, hx⟩ := exists_norm_eq E (c := 3 * R / 2) (by positivity)
   have hn : (gasAnnulus E R).Nonempty := ⟨x, by
     simp only [gasAnnulus, mem_ofPred_eq, hx]
@@ -137,13 +118,10 @@ theorem setIntegral_annulus_toReal_gasKernel_pos [Nontrivial E] (hs : 0 < s)
   have hI : IntegrableOn (fun x ↦ (gasKernel s x).toReal) (gasAnnulus E R) ρ := by
     simpa only [IntegrableOn, hset, zero_sub, norm_neg, toReal_gasKernel_of_ne_zero hs.ne'] using
       (integrableOn_annulus_norm_sub_rpow (mu := ρ) (-s) (0 : E) hR (2 * R)).div_const s
-  refine (integral_pos_iff_support_of_nonneg
-    (fun x ↦ by rw [toReal_gasKernel_of_ne_zero hs.ne']; positivity) hI).mpr ?_
-  rw [Measure.restrict_apply' hA.measurableSet, inter_eq_right.mpr]
-  · exact hA.measure_pos ρ hn
-  · intro y hy
-    rw [Function.mem_support, toReal_gasKernel_of_ne_zero hs.ne']
-    exact (div_pos (Real.rpow_pos_of_pos (hR.trans hy.1) _) hs).ne'
+  refine setIntegral_pos_of_ae_pos (hA.measure_pos ρ hn).ne' hI ?_
+  filter_upwards [ae_restrict_mem hA.measurableSet] with y hy
+  rw [toReal_gasKernel_of_ne_zero hs.ne']
+  exact div_pos (Real.rpow_pos_of_pos (hR.trans hy.1) _) hs
 
 private theorem integral_integral_annulus_toReal_gasKernel_sub (hs : 0 < s)
     (hsd : s < finrank ℝ E) (μ : Measure E) [IsFiniteMeasure μ] {a : E → E}
