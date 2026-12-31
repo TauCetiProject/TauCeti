@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.RepresentationTheory.Irreducible.CentralRestriction
 import TauCeti.RepresentationTheory.Subrepresentation.ProportionalOperators
@@ -52,7 +53,9 @@ the scalar matrix of a primitive `|ι|`-th root of unity
 ## Main results
 
 * `Representation.isIrreducible_comp_toGL_iff`: a finite-dimensional representation of `GL` is
-  irreducible on `SL` exactly when it is irreducible.
+  irreducible on `SL` exactly when it is irreducible. The version
+  `Representation.isIrreducible_comp_toGL_iff_of_roots` allows matrices over any commutative ring
+  in which, in positive rank, every unit has a root of degree the matrix size.
 * `Representation.charTwist_det_zpow_comp_toGL`: a determinant twist has the same restriction to
   `SL`.
 * `Representation.dvd_sub_of_isIntertwiningMap_comp_toGL` and
@@ -80,18 +83,29 @@ public section
 
 namespace Representation
 
-variable {ι k K V : Type*} [Fintype ι] [DecidableEq ι] [Field k] [IsAlgClosed k]
-  [Field K] [IsAlgClosed K] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+variable {ι k V : Type*} [Fintype ι] [DecidableEq ι] [Field k] [IsAlgClosed k]
+  [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+
+/-- Let `K` be a commutative ring in which, in positive rank, every unit has a root of degree the
+matrix size. A finite-dimensional representation of `GL ι K` over an algebraically closed field `k`
+is irreducible on `SL ι K` exactly when it is irreducible on `GL ι K`. -/
+theorem isIrreducible_comp_toGL_iff_of_roots {K : Type*} [CommRing K]
+    (hK : Nonempty ι → ∀ u : Kˣ, ∃ z : Kˣ, z ^ Fintype.card ι = u)
+    (ρ : Representation k (Matrix.GeneralLinearGroup ι K) V) :
+    Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible := by
+  refine isIrreducible_comp_iff_of_range_sup_center_eq_top ρ (eq_top_iff.2 fun g _ => ?_)
+  obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq_of_roots hK
+  exact Subgroup.mul_mem_sup ⟨s, rfl⟩ (TauCeti.scalar_mem_center z)
 
 /-- A finite-dimensional representation of `GL ι K` over an algebraically closed field `k` is
 irreducible on `SL ι K` exactly when it is irreducible on `GL ι K`, including in rank zero. The
 matrix field `K` is algebraically closed, and need not be `k`. -/
 @[simp]
-theorem isIrreducible_comp_toGL_iff (ρ : Representation k (Matrix.GeneralLinearGroup ι K) V) :
-    Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible := by
-  refine isIrreducible_comp_iff_of_range_sup_center_eq_top ρ (eq_top_iff.2 fun g _ => ?_)
-  obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
-  exact Subgroup.mul_mem_sup ⟨s, rfl⟩ (TauCeti.scalar_mem_center z)
+theorem isIrreducible_comp_toGL_iff {K : Type*} [Field K] [IsAlgClosed K]
+    (ρ : Representation k (Matrix.GeneralLinearGroup ι K) V) :
+    Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible :=
+  isIrreducible_comp_toGL_iff_of_roots
+    (fun _ => IsRootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero) ρ
 
 section CommRing
 

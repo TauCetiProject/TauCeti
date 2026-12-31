@@ -90,16 +90,20 @@ theorem comap_center_scalarCover :
 end ScalarCover
 
 /-- If every unit has a root of degree equal to the matrix size, an invertible matrix
-is a determinant-one matrix times a scalar matrix. -/
+is a determinant-one matrix times a scalar matrix. In rank zero no roots are needed. -/
 theorem exists_toGL_mul_scalar_eq_of_roots [CommRing K] (g : GL ι K)
-    (hK : ∀ r : Kˣ, ∃ z : Kˣ, z ^ Fintype.card ι = r) :
+    (hK : Nonempty ι → ∀ r : Kˣ, ∃ z : Kˣ, z ^ Fintype.card ι = r) :
     ∃ (s : SpecialLinearGroup ι K) (z : Kˣ),
       SpecialLinearGroup.toGL s * scalar ι z = g := by
-  obtain ⟨s, hs⟩ := ProjectiveSpecialLinearGroup.toPGL_surj_of_roots hK (ProjGenLinGroup.mk g)
-  induction s using QuotientGroup.induction_on with
-  | H s =>
-    obtain ⟨z, hz⟩ := ProjGenLinGroup.mk_eq_mk_iff.mp hs
-    exact ⟨s, z, hz⟩
+  cases isEmpty_or_nonempty ι with
+  | inl _ => exact ⟨1, 1, Subsingleton.elim _ _⟩
+  | inr h =>
+    obtain ⟨s, hs⟩ :=
+      ProjectiveSpecialLinearGroup.toPGL_surj_of_roots (hK h) (ProjGenLinGroup.mk g)
+    induction s using QuotientGroup.induction_on with
+    | H s =>
+      obtain ⟨z, hz⟩ := ProjGenLinGroup.mk_eq_mk_iff.mp hs
+      exact ⟨s, z, hz⟩
 
 /-- A scalar matrix with the determinant of `g` corrects `g` to a determinant-one conjugator. -/
 private theorem toConjAct_smul_mem_orbit_specialLinearGroup_of_det_scalar [CommRing K]

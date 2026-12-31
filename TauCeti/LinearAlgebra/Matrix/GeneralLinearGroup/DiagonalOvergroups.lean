@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.Ratio
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
@@ -317,6 +318,16 @@ theorem scalarDiagonal_eq_top [Subsingleton ι] : scalarDiagonal ι R = ⊤ :=
       obtain ⟨u, hu⟩ := GeneralLinearGroup.scalar_surjective (p.1 * p.2⁻¹)
       exact ⟨u, by rw [hu, inv_mul_cancel_right]⟩
 
+/-- In rank at least two over a nontrivial semiring, the scalar-diagonal subgroup is proper: the
+permutation matrix of a transposition is not scalar. -/
+theorem scalarDiagonal_lt_top [Nontrivial ι] [Nontrivial R] : scalarDiagonal ι R < ⊤ := by
+  obtain ⟨i, j, hij⟩ := exists_pair_ne ι
+  refine lt_top_iff_ne_top.2 fun h ↦ ?_
+  obtain ⟨u, hu⟩ := mem_scalarDiagonal_iff.1
+    (h ▸ Subgroup.mem_top (permutationGL (k := R) (Equiv.swap i j), 1))
+  have hentry := congr_arg (fun g : GL ι R ↦ (g : Matrix ι ι R) i j) hu
+  simp [hij] at hentry
+
 end CommSemiring
 
 section CommRing
@@ -413,10 +424,6 @@ theorem diagonal_lt_determinantEqual [Nontrivial ι] [Nontrivial R] :
   (diagonal_le_determinantEqual ι R).lt_of_not_ge fun h ↦
     not_determinantEqual_le_scalarDiagonal ι R (h.trans (diagonal_le_scalarDiagonal ι R))
 
-/-- In rank at least two over a nontrivial ring, the scalar-diagonal subgroup is proper. -/
-theorem scalarDiagonal_lt_top [Nontrivial ι] [Nontrivial R] : scalarDiagonal ι R < ⊤ :=
-  lt_top_iff_ne_top.2 fun h ↦ not_determinantEqual_le_scalarDiagonal ι R (h ▸ le_top)
-
 /-- In rank at least two over a nontrivial ring, the diagonal is not normal in `GL ι R × GL ι R`,
 although it is normal in the scalar-diagonal subgroup: its normalizer is that proper subgroup. -/
 theorem not_normal_diagonal [Nontrivial ι] [Nontrivial R] : ¬ (diagonal ι R).Normal := fun h ↦
@@ -448,11 +455,7 @@ with equal determinant times a pair `(z, 1)` with `z` a scalar matrix. -/
 theorem exists_mem_determinantEqual_mul_eq_of_roots
     (hR : Nonempty ι → ∀ u : Rˣ, ∃ z : Rˣ, z ^ Fintype.card ι = u) (p : GL ι R × GL ι R) :
     ∃ q ∈ determinantEqual ι R, ∃ z : Rˣ, q * (GeneralLinearGroup.scalar ι z, 1) = p := by
-  obtain ⟨s, z, hs⟩ : ∃ (s : SpecialLinearGroup ι R) (z : Rˣ),
-      SpecialLinearGroup.toGL s * GeneralLinearGroup.scalar ι z = p.1 * p.2⁻¹ := by
-    cases isEmpty_or_nonempty ι with
-    | inl _ => exact ⟨1, 1, Subsingleton.elim _ _⟩
-    | inr h => exact GeneralLinearGroup.exists_toGL_mul_scalar_eq_of_roots _ (hR h)
+  obtain ⟨s, z, hs⟩ := (p.1 * p.2⁻¹).exists_toGL_mul_scalar_eq_of_roots hR
   refine ⟨(SpecialLinearGroup.toGL s * p.2, p.2), by simp, z, Prod.ext ?_ (mul_one _)⟩
   rw [Prod.mk_mul_mk, mul_assoc, ← GeneralLinearGroup.scalar_commute, ← mul_assoc, hs,
     inv_mul_cancel_right]

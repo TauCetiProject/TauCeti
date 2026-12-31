@@ -15,8 +15,8 @@ each is a scalar multiple of an operator of the other. Then `ρ` and `σ` have t
 subspaces, and `ρ` is irreducible exactly when `σ` is.
 
 The main case is restriction to a subgroup that generates the group with its center, when the center
-acts by scalars. For irreducible representations over an algebraically closed field this is
-`Representation.isIrreducible_comp_iff_of_range_sup_center_eq_top`, in
+acts by scalars. For finite-dimensional irreducible representations over an algebraically closed
+field this is `Representation.isIrreducible_comp_iff_of_range_sup_center_eq_top`, in
 `TauCeti.RepresentationTheory.Irreducible.CentralRestriction`.
 
 ## Main definitions

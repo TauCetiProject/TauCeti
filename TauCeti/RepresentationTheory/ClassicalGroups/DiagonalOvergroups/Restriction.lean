@@ -30,8 +30,9 @@ the pairs with equal determinant. The two behave in opposite ways.
   scalar matrices act on `ρ` through a character `χ`, it also has the same spaces of intertwining
   maps from a representation of `GL` once that representation is twisted by `χ`: the decomposition
   of `V ⊗ W` is that of the tensor product, with the character `χ` recorded on every summand.
-* When every unit has a root of degree the matrix size, for instance over an algebraically closed
-  field, the determinant-equal subgroup and the center generate `GL × GL`. So, for coefficients in
+* When every unit of the ring `R` of matrix entries has a root of degree the matrix size, for
+  instance when `R` is an algebraically closed field, or when the rank is zero, the
+  determinant-equal subgroup and the center generate `GL × GL`. So, for coefficients in
   an algebraically closed field, every finite-dimensional irreducible representation of `GL × GL`
   stays irreducible on the determinant-equal subgroup. So does `ρ.externalTensor σ` for irreducible
   `ρ` and `σ`, even when only `ρ` is finite-dimensional.
@@ -56,13 +57,13 @@ the pairs with equal determinant. The two behave in opposite ways.
   irreducible.
 * `Representation.isIrreducible_comp_determinantEqual_iff`: a finite-dimensional representation of
   `GL × GL` is irreducible on the determinant-equal subgroup exactly when it is irreducible. The
-  version `Representation.isIrreducible_comp_determinantEqual_iff_of_roots` only asks that every
-  unit of the matrix ring has a root of degree the matrix size.
+  version `Representation.isIrreducible_comp_determinantEqual_iff_of_roots` only asks that, in
+  positive rank, every unit of the ring `R` of matrix entries has a root of degree the matrix size.
 * `Representation.isIrreducible_externalTensor_comp_determinantEqual`: the external tensor product
   of irreducible representations, the first one finite-dimensional, is irreducible on the
   determinant-equal subgroup. The version
-  `Representation.isIrreducible_externalTensor_comp_determinantEqual_of_roots` has the weaker
-  hypothesis on the matrix ring.
+  `Representation.isIrreducible_externalTensor_comp_determinantEqual_of_roots` has the same weaker
+  hypothesis on `Rˣ`.
 -/
 
 public section
@@ -202,9 +203,9 @@ variable {R : Type*} [CommRing R] (hR : Nonempty ι → ∀ u : Rˣ, ∃ z : Rˣ
 
 include hR
 
-/-- **Irreducibility on the determinant-equal subgroup.** Let `R` be a commutative ring in which
-every unit has a root of degree the matrix size. A finite-dimensional representation of
-`GL ι R × GL ι R` over an algebraically closed field is irreducible on the pairs with equal
+/-- **Irreducibility on the determinant-equal subgroup.** Let `R` be a commutative ring in which, in
+positive rank, every unit has a root of degree the matrix size. A finite-dimensional representation
+of `GL ι R × GL ι R` over an algebraically closed field is irreducible on the pairs with equal
 determinant exactly when it is irreducible. -/
 theorem isIrreducible_comp_determinantEqual_iff_of_roots
     (τ : Representation k (GL ι R × GL ι R) V) :
@@ -213,8 +214,9 @@ theorem isIrreducible_comp_determinantEqual_iff_of_roots
     rw [Subgroup.range_subtype, determinantEqual_sup_center_of_roots ι R hR]
 
 /-- **The external tensor product of irreducible representations is irreducible on the pairs with
-equal determinant**, when every unit of the matrix ring has a root of degree the matrix size. The
-representations are over an algebraically closed field, and the first one is finite-dimensional. -/
+equal determinant**, when the rank is zero or every unit of the ring `R` of matrix entries has a
+root of degree the matrix size. The representations are over an algebraically closed field, and the
+first one is finite-dimensional. -/
 theorem isIrreducible_externalTensor_comp_determinantEqual_of_roots
     (ρ : Representation k (GL ι R) V) (σ : Representation k (GL ι R) W)
     [hρ : ρ.IsIrreducible] [hσ : σ.IsIrreducible] :
