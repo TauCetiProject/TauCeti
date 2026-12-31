@@ -45,7 +45,7 @@ determined by their values on the products `φ ⊗ t`
   comparison maps between tests over the real and over the complex coefficient bundle.
 * `TauCeti.BundleTest.dualDensityProdComplex`: the product `φ ⊗ t`, with the bilinear form
   `TauCeti.BundleTest.dualDensityProdComplexₗ`.
-* `TauCeti.BundleTest.dualDensityProdComplex_smul` and
+* `TauCeti.BundleTest.dualDensityProdComplex_smul_eq_precompCLM_fiberSMulCLM` and
   `TauCeti.BundleTest.precompCLM_fiberSMulCLM_dualDensityProdComplex`: complex bilinearity.
 * `TauCeti.BundleTest.ext_dualDensityProdComplex`: continuous linear maps on tests are determined by
   their values on products.
@@ -67,14 +67,6 @@ open scoped Manifold ContDiff TensorProduct CompactConvergenceCLM
 namespace TauCeti
 
 open DensityBundle ContinuousLinearMap
-
-/-- A real-linear map on a complex vector space at a complex multiple of a vector. -/
-private theorem map_complex_smul {X Y : Type*} [AddCommGroup X] [Module ℝ X] [Module ℂ X]
-    [IsScalarTower ℝ ℂ X] [AddCommGroup Y] [Module ℝ Y] (f : X →ₗ[ℝ] Y) (c : ℂ) (v : X) :
-    f (c • v) = c.re • f v + c.im • f (Complex.I • v) := by
-  have h (r : ℝ) (w : X) : (r : ℂ) • w = r • w := by
-    rw [← Complex.coe_algebraMap, algebraMap_smul]
-  conv_lhs => rw [← Complex.re_add_im c, add_smul, mul_smul, h, h, map_add, map_smul, map_smul]
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -181,6 +173,7 @@ theorem dualDensityProdComplex_eq_smul (φ : DualDensityTest I M F V) (t : Bundl
 
 /-- The product `φ ⊗ t` sends `v ⊗ ℓ` at `p` to `φ v ⊗ Re (ℓ t) + φ (i v) ⊗ Im (ℓ t)`, the real part
 of the product of the complex densities `φ v - i φ (i v)` and `ℓ t`. -/
+@[simp]
 theorem dualDensityProdComplex_apply_tmul (φ : DualDensityTest I M F V) (t : BundleTest J G W)
     (p : M × N) (v : V p.1) (ℓ : ComplexDual J W p.2) :
     φ.dualDensityProdComplex t p (v ⊗ₜ[ℂ] ℓ : KerC p) =
@@ -191,11 +184,7 @@ theorem dualDensityProdComplex_apply_tmul (φ : DualDensityTest I M F V) (t : Bu
       -imaginaryPart (DensityBundle J N p.2) (ℓ (t p.2)) := by
     rw [ComplexDual.realPartEquiv_smul_apply, ComplexDual.realPartEquiv_apply_apply, map_smul]
     simp
-  rw [dualDensityProdComplex, BundleTest.smul_apply, _root_.smul_apply,
-    toKernelCoeffComplexCLM_apply, comp_apply, kernelCoeffOfComplexCLM_tmul, map_smul, map_sub,
-    smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul, dualDensityProd_apply_tmul,
-    dualDensityProd_apply_tmul, h, ComplexDual.realPartEquiv_apply_apply]
-  simp only [externalTensorEquiv_tmul, prod_neg, sub_neg_eq_add]
+  simp [dualDensityProdComplex_eq_smul, kernelCoeffOfComplexCLM_tmul, dualDensityProd_apply_tmul, h]
 
 /-- Composing the product `φ ⊗ t` with the quotient map from the real to the complex coefficient
 bundle gives `φ ⊗ t - (φ ∘ i) ⊗ (i t)`, a combination of real products of tests. -/
@@ -207,24 +196,23 @@ theorem ofKernelCoeffComplexCLM_dualDensityProdComplex (φ : DualDensityTest I M
   BundleTest.ext fun p ↦ ContinuousLinearMap.coe_injective <|
     ExternalTensor.linearMap_ext fun v r ↦ by
       rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ofKernelCoeffComplexCLM_apply,
-        comp_apply, kernelCoeffToComplexCLM_tmul, dualDensityProdComplex_apply_tmul,
-        BundleTest.sub_apply, _root_.sub_apply, dualDensityProd_apply_tmul,
-        dualDensityProd_apply_tmul, ComplexDual.realPartEquiv_symm_apply_apply]
-      simp [prod_neg, sub_eq_add_neg]
+        BundleTest.sub_apply]
+      simp [dualDensityProd_apply_tmul, ComplexDual.realPartEquiv_symm_apply_apply,
+        sub_eq_add_neg]
 
 /-- **The product is complex-bilinear**, first form: multiplying the test `t` by a complex number
 `c` is precomposing the dual-density test `φ` with `v ↦ c v`. -/
-theorem dualDensityProdComplex_smul (c : ℂ) (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
+theorem dualDensityProdComplex_smul_eq_precompCLM_fiberSMulCLM (c : ℂ)
+    (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
     φ.dualDensityProdComplex (c • t) =
       (precompCLM (contMDiff_fiberSMulCLM F V c) φ).dualDensityProdComplex t := by
   refine ext_kernelCoeffComplex_tmul fun p v ℓ ↦ ?_
-  have h (z : V p.1) := map_complex_smul (φ p.1).toLinearMap c z
-  have h'' : Complex.I • Complex.I • v = -v := by rw [smul_smul, Complex.I_mul_I, neg_one_smul]
-  simp only [ContinuousLinearMap.coe_coe] at h
+  have h (z : V p.1) : φ p.1 (c • z) = c.re • φ p.1 z + c.im • φ p.1 (Complex.I • z) := by
+    rw [← Complex.re_smul_add_im_smul c z, map_add, map_smul, map_smul]
   simp only [dualDensityProdComplex_apply_tmul, externalTensorEquiv_tmul, precompCLM_apply,
     comp_apply, fiberSMulCLM_apply, smul_apply_of_normedAlgebra, map_smul, realPart_smul,
     imaginaryPart_smul]
-  rw [h v, h (Complex.I • v), h'', map_neg]
+  rw [h v, h (Complex.I • v), Complex.I_smul_I_smul, map_neg]
   simp only [add_prod, prod_add, smul_prod, prod_smul, sub_eq_add_neg, neg_prod, prod_neg]
   module
 
@@ -236,12 +224,9 @@ theorem precompCLM_fiberSMulCLM_dualDensityProdComplex (c : ℂ) (φ : DualDensi
     precompCLM (contMDiff_fiberSMulCLM PKC KerC c) (φ.dualDensityProdComplex t) =
       (precompCLM (contMDiff_fiberSMulCLM F V c) φ).dualDensityProdComplex t := by
   refine ext_kernelCoeffComplex_tmul fun p v ℓ ↦ ?_
-  rw [precompCLM_apply, comp_apply, fiberSMulCLM_apply]
-  refine (congrArg (φ.dualDensityProdComplex t p)
-    ((TensorProduct.mk ℂ (V p.1) (ComplexDual J W p.2)).map_smul₂ c v ℓ).symm).trans ?_
-  refine (dualDensityProdComplex_apply_tmul φ t p (c • v) ℓ).trans ?_
-  rw [dualDensityProdComplex_apply_tmul, precompCLM_apply, comp_apply, comp_apply,
-    fiberSMulCLM_apply, fiberSMulCLM_apply, smul_smul, smul_smul, mul_comm]
+  rw [precompCLM_apply, comp_apply, fiberSMulCLM_apply, ExternalTensor.smul_tmul',
+    dualDensityProdComplex_apply_tmul, dualDensityProdComplex_apply_tmul]
+  simp [smul_comm c Complex.I v]
 
 variable (I J F V G W) in
 /-- The product `φ ⊗ t` of tests of complex bundles, as a real-bilinear map. -/

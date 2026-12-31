@@ -42,7 +42,7 @@ the same value when `A` is complex-linear.
 ## Main declarations
 
 * `TauCeti.BundleDistribution.sectionKernelOperatorComplex`: the operator with a given kernel. It is
-  complex-linear (`TauCeti.BundleDistribution.sectionKernelOperatorComplex_smul`) and depends
+  complex-linear (`TauCeti.BundleDistribution.sectionKernelOperatorComplex_apply_smul`) and depends
   complex-linearly on the kernel
   (`TauCeti.BundleDistribution.sectionKernelOperatorComplex_constSMulCLM`).
 * `TauCeti.BundleDistribution.dsupport_sectionKernelOperatorComplex_subset`: the support of an
@@ -104,7 +104,7 @@ variable (I J F V G W) in
 bundle `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)` over `M × N` defines the continuous linear map from the tests of
 `W` to the distributional sections of `V` sending `t` to the distributional section `φ ↦ K (φ ⊗ t)`
 (`TauCeti.BundleTest.dualDensityProdComplex`). It is complex-linear
-(`TauCeti.BundleDistribution.sectionKernelOperatorComplex_smul`). -/
+(`TauCeti.BundleDistribution.sectionKernelOperatorComplex_apply_smul`). -/
 def sectionKernelOperatorComplex :
     BundleDistribution (I.prod J) (M × N) PKC KerC →ₗ[ℝ]
       BundleTest J G W →L[ℝ] BundleDistribution I M F V :=
@@ -117,8 +117,10 @@ def sectionKernelOperatorComplex :
 theorem sectionKernelOperatorComplex_apply (K : BundleDistribution (I.prod J) (M × N) PKC KerC)
     (t : BundleTest J G W) (φ : DualDensityTest I M F V) :
     sectionKernelOperatorComplex I J F V G W K t φ = K (φ.dualDensityProdComplex t) := by
-  rw [dualDensityProdComplex_eq_smul, map_smul]
-  exact sectionKernelOperatorCLM_apply _ t φ
+  rw [sectionKernelOperatorComplex, LinearMap.comp_apply, sectionKernelOperatorCLM_apply,
+    ContinuousLinearMap.coe_coe, _root_.smul_apply, _root_.smul_apply,
+    ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, dualDensityProdComplex_eq_smul,
+    map_smul]
 
 /-- The operator with kernel `K` is the continuous linear map `A` exactly when
 `K (φ ⊗ t) = ⟨A t, φ⟩` for all tests `t` of `W` and dual-density tests `φ` of `V`. -/
@@ -132,13 +134,13 @@ theorem sectionKernelOperatorComplex_eq_iff
   rw [sectionKernelOperatorComplex_apply, h]
 
 /-- **The operator with a complex Schwartz kernel is complex-linear.** -/
-theorem sectionKernelOperatorComplex_smul (K : BundleDistribution (I.prod J) (M × N) PKC KerC)
+theorem sectionKernelOperatorComplex_apply_smul (K : BundleDistribution (I.prod J) (M × N) PKC KerC)
     (c : ℂ) (t : BundleTest J G W) :
     sectionKernelOperatorComplex I J F V G W K (c • t) =
       constSMulCLM c (sectionKernelOperatorComplex I J F V G W K t) := by
   ext φ
   rw [sectionKernelOperatorComplex_apply, constSMulCLM_apply, sectionKernelOperatorComplex_apply,
-    dualDensityProdComplex_smul]
+    dualDensityProdComplex_smul_eq_precompCLM_fiberSMulCLM]
 
 /-- **The operator depends complex-linearly on its kernel**: the operator with kernel `c K` is `c`
 times the operator with kernel `K`. -/
@@ -197,10 +199,10 @@ private theorem two_inv_smul_apply_dualDensityProdComplex
     ((2⁻¹ : ℝ) • (ofKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ K₀)
       (φ.dualDensityProdComplex t) = A t φ := by
   have h : K₀ (ofKernelCoeffComplexCLM I J F V G W (φ.dualDensityProdComplex t)) = 2 * A t φ := by
-    rw [ofKernelCoeffComplexCLM_dualDensityProdComplex, map_sub, hK₀, hK₀, hA, constSMulCLM_apply,
-      precompCLM_I_precompCLM_I, map_neg, sub_neg_eq_add, two_mul]
-  rw [_root_.smul_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, h,
-    smul_eq_mul, inv_mul_cancel_left₀ two_ne_zero]
+    simp [ofKernelCoeffComplexCLM_dualDensityProdComplex, hK₀, hA, precompCLM_I_precompCLM_I,
+      two_mul]
+  rw [_root_.smul_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, h]
+  simp
 
 /-- Two distributional sections of `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)` agree once they agree on every product
 `φ ⊗ t`. -/
@@ -250,7 +252,7 @@ theorem ContinuousLinearMap.exists_sectionKernelOperatorComplex_eq_iff
     (A : BundleTest J G W →L[ℝ] BundleDistribution I M F V) :
     (∃ K, sectionKernelOperatorComplex I J F V G W K = A) ↔
       ∀ t, A (Complex.I • t) = constSMulCLM Complex.I (A t) :=
-  ⟨fun ⟨K, hK⟩ t ↦ hK ▸ sectionKernelOperatorComplex_smul K Complex.I t,
+  ⟨fun ⟨K, hK⟩ t ↦ hK ▸ sectionKernelOperatorComplex_apply_smul K Complex.I t,
     fun hA ↦ (A.existsUnique_sectionKernelOperatorComplex_eq hA).exists⟩
 
 /-! ### The kernel of a complex-linear operator between bundle tests -/

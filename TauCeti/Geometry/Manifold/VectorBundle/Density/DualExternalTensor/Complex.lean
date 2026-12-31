@@ -9,9 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Density.ComplexDual
 public import TauCeti.Geometry.Manifold.VectorBundle.Density.DualExternalTensor
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.RealToComplex
-import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Map
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The coefficient bundle of kernels between complex vector bundles
@@ -113,11 +111,16 @@ variable (J V W) in
 (`TauCeti.DensityBundle.kernelCoeffToComplexCLM_kernelCoeffOfComplexCLM`). -/
 def kernelCoeffOfComplexCLM (p : M × N) : KernelCoeffComplex J V W p →L[ℝ] KernelCoeff J V W p :=
   ExternalTensor.mapL (.id ℝ (V p.1)) (ComplexDual.realPartEquiv J W p.2) ∘L
-    ⟨externalTensorOfComplex V (ComplexDual J W) p, by
-      have : IsModuleTopology ℝ ℂ := isModuleTopologyOfFiniteDimensional
-      have : IsModuleTopology ℝ (KernelCoeffComplex J V W p) :=
-        IsModuleTopology.restrictScalars ℝ ℂ _
-      exact IsModuleTopology.continuous_of_linearMap _⟩
+    externalTensorOfComplexCLM V (ComplexDual J W) p
+
+/-- The right inverse of the quotient map is `TauCeti.externalTensorOfComplex` followed by taking
+real parts of the dual densities. -/
+theorem kernelCoeffOfComplexCLM_apply (p : M × N) (z : KernelCoeffComplex J V W p) :
+    kernelCoeffOfComplexCLM J V W p z =
+      (ExternalTensor.mapL (.id ℝ (V p.1)) (ComplexDual.realPartEquiv J W p.2) :
+        ExternalTensor ℝ V (ComplexDual J W) p →L[ℝ] KernelCoeff J V W p)
+        (externalTensorOfComplex V (ComplexDual J W) p z) := by
+  rw [kernelCoeffOfComplexCLM, ContinuousLinearMap.comp_apply, externalTensorOfComplexCLM_apply]
 
 /-- The right inverse of the quotient map sends `v ⊗ ℓ` to
 `(v ⊗ Re ℓ - (i v) ⊗ Re (i ℓ)) / 2`. -/
@@ -126,11 +129,9 @@ theorem kernelCoeffOfComplexCLM_tmul (p : M × N) (v : V p.1) (ℓ : ComplexDual
       (2⁻¹ : ℝ) • ((v ⊗ₜ[ℝ] ComplexDual.realPartEquiv J W p.2 ℓ : KernelCoeff J V W p) -
         ((Complex.I • v) ⊗ₜ[ℝ] ComplexDual.realPartEquiv J W p.2 (Complex.I • ℓ) :
           KernelCoeff J V W p)) := by
-  have h := congrArg (ExternalTensor.mapL (.id ℝ (V p.1)) (ComplexDual.realPartEquiv J W p.2) :
-    ExternalTensor ℝ V (ComplexDual J W) p →L[ℝ] KernelCoeff J V W p)
-      (externalTensorOfComplex_tmul (W := ComplexDual J W) p v ℓ)
-  rw [map_smul, map_sub, ExternalTensor.mapL_tmul, ExternalTensor.mapL_tmul] at h
-  exact h
+  rw [kernelCoeffOfComplexCLM_apply, externalTensorOfComplex_tmul, map_smul, map_sub,
+    ExternalTensor.mapL_tmul, ExternalTensor.mapL_tmul]
+  simp
 
 /-- The map `kernelCoeffOfComplexCLM` is a right inverse of the quotient map. -/
 @[simp]
@@ -144,61 +145,21 @@ theorem kernelCoeffToComplexCLM_kernelCoeffOfComplexCLM (p : M × N)
       .id ℝ (ExternalTensor ℝ V (ComplexDual J W) p) :=
     ContinuousLinearMap.coe_injective <| ExternalTensor.linearMap_ext fun v ℓ ↦ by
       simp [ExternalTensor.mapL_tmul]
-  -- Both maps are compositions, whose inner factors cancel by `h`.
-  exact (congrArg (externalTensorToComplexCLM V (ComplexDual J W) p)
-    (DFunLike.congr_fun h (externalTensorOfComplex V (ComplexDual J W) p z))).trans
-      (externalTensorToComplexCLM_externalTensorOfComplex p z)
+  rw [kernelCoeffOfComplexCLM_apply, kernelCoeffToComplexCLM, ContinuousLinearMap.comp_apply,
+    ← ContinuousLinearMap.comp_apply (ExternalTensor.mapL _ _) (ExternalTensor.mapL _ _), h,
+    ContinuousLinearMap.id_apply, externalTensorToComplexCLM_externalTensorOfComplex]
 
 section Smooth
 
 /-! ### Smoothness
 
 The two maps are the maps between `V ⊠ X` over `ℝ` and `V ⊠ Y` over `ℂ` induced by real-linear
-bundle maps between a real bundle `X` and a complex bundle `Y` over `N`, for `X = Hom_ℝ(W, |Λ|_N)`
-and `Y = Hom_ℂ(W, ℂ ⊗ |Λ|_N)`. -/
+bundle maps between a real bundle `X` and a complex bundle `Y` over `N`
+(`TauCeti.contMDiff_externalTensorToComplexCLM_mapL`,
+`TauCeti.contMDiff_mapL_externalTensorOfComplex`), for `X = Hom_ℝ(W, |Λ|_N)` and
+`Y = Hom_ℂ(W, ℂ ⊗ |Λ|_N)`. -/
 
 variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] {n : ℕ∞ω}
-
-section Generic
-
-variable {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [NormedAddCommGroup Q] [NormedSpace ℂ Q] [FiniteDimensional ℂ Q]
-  {X Y : N → Type*} [∀ y, AddCommGroup (X y)] [∀ y, Module ℝ (X y)] [∀ y, TopologicalSpace (X y)]
-  [TopologicalSpace (TotalSpace P X)] [FiberBundle P X] [VectorBundle ℝ P X]
-  [∀ y, AddCommGroup (Y y)] [∀ y, Module ℝ (Y y)] [∀ y, Module ℂ (Y y)]
-  [∀ y, IsScalarTower ℝ ℂ (Y y)] [∀ y, TopologicalSpace (Y y)]
-  [TopologicalSpace (TotalSpace Q Y)] [FiberBundle Q Y] [VectorBundle ℝ Q Y] [VectorBundle ℂ Q Y]
-
-private theorem contMDiff_externalTensorToComplexCLM_comp_mapL [∀ y, IsTopologicalAddGroup (Y y)]
-    [∀ y, ContinuousSMul ℝ (Y y)] {B : ∀ y, X y →L[ℝ] Y y}
-    (hB : ContMDiff (J.prod 𝓘(ℝ, P)) (J.prod 𝓘(ℝ, Q)) n
-      (fun p : TotalSpace P X ↦ TotalSpace.mk' Q (E := Y) p.proj (B p.proj p.snd))) :
-    ContMDiff ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F P))
-      ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℂ F Q)) n
-      (fun q : TotalSpace (ProjectiveTensor ℝ F P) (ExternalTensor ℝ V X) ↦
-        TotalSpace.mk' (ProjectiveTensor ℂ F Q) (E := ExternalTensor ℂ V Y) q.proj
-          (externalTensorToComplexCLM V Y q.proj
-            (ExternalTensor.mapL (.id ℝ (V q.proj.1)) (B q.proj.2) q.snd))) :=
-  (contMDiff_hom_bundle_iff _).1 <| contMDiff_externalTensorToComplexCLM.clm_bundle_comp
-    (ExternalTensor.contMDiff_mapL_of_contMDiff_fst_snd contMDiff_fst contMDiff_snd
-      (contMDiff_id_endomorphism (𝕜 := ℝ) (F₁ := F) (V := V) (I := I))
-      ((contMDiff_hom_bundle_iff B).2 hB))
-
-private theorem contMDiff_mapL_comp_externalTensorOfComplex [∀ y, IsTopologicalAddGroup (X y)]
-    [∀ y, ContinuousSMul ℝ (X y)] {B : ∀ y, Y y →L[ℝ] X y}
-    (hB : ContMDiff (J.prod 𝓘(ℝ, Q)) (J.prod 𝓘(ℝ, P)) n
-      (fun p : TotalSpace Q Y ↦ TotalSpace.mk' P (E := X) p.proj (B p.proj p.snd))) :
-    ContMDiff ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℂ F Q))
-      ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F P)) n
-      (fun q : TotalSpace (ProjectiveTensor ℂ F Q) (ExternalTensor ℂ V Y) ↦
-        TotalSpace.mk' (ProjectiveTensor ℝ F P) (E := ExternalTensor ℝ V X) q.proj
-          (ExternalTensor.mapL (.id ℝ (V q.proj.1)) (B q.proj.2)
-            (externalTensorOfComplex V Y q.proj q.snd))) :=
-  ((contMDiff_hom_bundle_iff _).1 (ExternalTensor.contMDiff_mapL_of_contMDiff_fst_snd contMDiff_fst
-    contMDiff_snd (contMDiff_id_endomorphism (𝕜 := ℝ) (F₁ := F) (V := V) (I := I))
-      ((contMDiff_hom_bundle_iff B).2 hB))).comp contMDiff_externalTensorOfComplex
-
-end Generic
 
 variable [FiniteDimensional ℝ E'] [IsManifold J ∞ N]
 
@@ -209,7 +170,7 @@ theorem contMDiff_kernelCoeffToComplexCLM :
       (fun q : TotalSpace PK (KernelCoeff J V W) ↦
         TotalSpace.mk' PKC (E := KernelCoeffComplex J V W) q.proj
           (kernelCoeffToComplexCLM J V W q.proj q.snd)) :=
-  contMDiff_externalTensorToComplexCLM_comp_mapL
+  contMDiff_externalTensorToComplexCLM_mapL
     (X := fun y ↦ W y →L[ℝ] DensityBundle J N y) (Y := ComplexDual J W)
     (B := fun y ↦ (ComplexDual.realPartEquiv J W y).symm) ComplexDual.contMDiff_realPartEquiv_symm
 
@@ -219,8 +180,9 @@ theorem contMDiff_kernelCoeffOfComplexCLM :
     ContMDiff ((I.prod J).prod 𝓘(ℝ, PKC)) ((I.prod J).prod 𝓘(ℝ, PK)) n
       (fun q : TotalSpace PKC (KernelCoeffComplex J V W) ↦
         TotalSpace.mk' PK (E := KernelCoeff J V W) q.proj
-          (kernelCoeffOfComplexCLM J V W q.proj q.snd)) :=
-  contMDiff_mapL_comp_externalTensorOfComplex
+          (kernelCoeffOfComplexCLM J V W q.proj q.snd)) := by
+  simp only [kernelCoeffOfComplexCLM_apply]
+  exact contMDiff_mapL_externalTensorOfComplex
     (X := fun y ↦ W y →L[ℝ] DensityBundle J N y) (Y := ComplexDual J W)
     (B := fun y ↦ ComplexDual.realPartEquiv J W y) ComplexDual.contMDiff_realPartEquiv
 

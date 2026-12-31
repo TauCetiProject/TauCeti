@@ -14,12 +14,12 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.RealPart
 Let `W → N` be a complex vector bundle over a real manifold. Its bundle of complex-linear dual
 densities is the complex vector bundle
 
-`W* ⊗ |Λ|_N = Hom_ℂ(W, ℂ ⊗ |Λ|_N)`,
+`W* ⊗ |Λ|_N = Hom_ℂ(W, ℂ ⊗ |Λ|_N)`
 
-with the complex dual `W*` (`TauCeti.DensityBundle.ComplexDual`). It is a smooth bundle over `N`
-(`TauCeti.DensityBundle.ComplexDual.instContMDiffVectorBundle`): its sections turn sections of `W`
-into complex densities, which can be integrated over `N`. Taking real parts identifies it, as a
-smooth real vector bundle, with the bundle `Hom_ℝ(W, |Λ|_N)` of real-linear dual densities of the
+(`TauCeti.DensityBundle.ComplexDual`), where `W*` is the complex dual of `W`. It is a smooth bundle
+over `N` (`TauCeti.DensityBundle.ComplexDual.instContMDiffVectorBundle`): its sections turn sections
+of `W` into complex densities, which can be integrated over `N`. Taking real parts identifies it, as
+a smooth real vector bundle, with the bundle `Hom_ℝ(W, |Λ|_N)` of real-linear dual densities of the
 underlying real bundle of `W` (`TauCeti.DensityBundle.ComplexDual.realPartEquiv`).
 
 ## Main declarations
