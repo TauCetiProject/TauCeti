@@ -14,7 +14,6 @@ import TauCeti.Analysis.Approximation.Muntz.FullL2
 import TauCeti.Analysis.Approximation.Muntz.Szasz
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The Müntz theorem in `Lᵖ[0, 1]`
