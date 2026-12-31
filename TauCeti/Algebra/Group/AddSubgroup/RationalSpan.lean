@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Order.GroupWithZero.Submonoid
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Algebra.Ring.Rat
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
+import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
@@ -22,7 +24,8 @@ from rational spans back to integer lattices.
 
 More generally, let `f : M → V` be the localization of an abelian group `M` at the positive
 integers. The image of `x` lies in the rational span of the image of `Q ≤ M` exactly when some
-positive integer multiple of `x` lies in `Q`. Here `M` can have torsion.
+positive integer multiple of `x` lies in `Q`. Here `M` can have torsion. The main example is the map
+`M → M ⊗ ℚ`, `x ↦ x ⊗ 1`.
 -/
 
 public section
@@ -42,6 +45,19 @@ theorem map_mem_rat_span_image_iff_exists_nsmul_mem {M V : Type*} [AddCommGroup 
     ⟨⟨n, Submonoid.mem_pos.2 (Int.natCast_pos.2 hn)⟩, by simpa using h⟩⟩
   lift m to ℕ using hm.le
   exact ⟨m, by simpa using Submonoid.mem_pos.1 hm, by simpa using h⟩
+
+open scoped TensorProduct in
+/-- For an abelian group `M`, the element `x ⊗ 1` of `M ⊗ ℚ` lies in the rational span of the image
+of an additive subgroup `Q` exactly when `n • x ∈ Q` for some positive integer `n`. -/
+theorem tmul_one_mem_rat_span_image_iff_exists_nsmul_mem {M : Type*} [AddCommGroup M]
+    [Module ℚ (M ⊗[ℤ] ℚ)] (Q : AddSubgroup M) {x : M} :
+    x ⊗ₜ[ℤ] (1 : ℚ) ∈ Submodule.span ℚ ((· ⊗ₜ[ℤ] (1 : ℚ)) '' (Q : Set M)) ↔
+      ∃ n : ℕ, 0 < n ∧ n • x ∈ Q := by
+  have h : (TensorProduct.comm ℤ ℚ M).toLinearMap ∘ₗ TensorProduct.mk ℤ ℚ M 1 =
+      (TensorProduct.mk ℤ M ℚ).flip 1 := LinearMap.ext fun x ↦ by simp
+  have : IsLocalizedModule (.pos ℤ) ((TensorProduct.mk ℤ M ℚ).flip 1) :=
+    h ▸ IsLocalizedModule.of_linearEquiv _ _ _
+  exact Q.map_mem_rat_span_image_iff_exists_nsmul_mem ((TensorProduct.mk ℤ M ℚ).flip 1)
 
 /-- An element `x` of a `ℚ`-module lies in the rational span of an additive subgroup `Q` exactly
 when `n • x ∈ Q` for some positive integer `n`. -/

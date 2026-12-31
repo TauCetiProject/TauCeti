@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Pseudocharacter
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.Condensed
+import Mathlib.RingTheory.DedekindDomain.PID
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CondensedFamily
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Comparison
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Cointegral
+import TauCeti.Algebra.Algebra.Rat
 import TauCeti.Algebra.Module.Rat
 import TauCeti.Data.Setoid.Basic
 import TauCeti.Topology.Algebra.PointwiseTopology.Basic
@@ -119,7 +121,6 @@ theorem condensedExcursionFamily_comap_bijective {B : Type*} [Semiring B] [Algeb
   obtain ⟨l, hl, hl1⟩ := exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat k d
   -- `k ⊗ ℚ` is the localization of `k` at the nonzero integers, which are regular on `B`.
   let M := Algebra.algebraMapSubmonoid k ℤ⁰
-  have : Module.Flat k (k ⊗[ℤ] ℚ) := IsLocalization.flat _ M
   have hB : Function.Injective
       (Algebra.TensorProduct.includeRight : B →ₐ[k] (k ⊗[ℤ] ℚ) ⊗[k] B) := by
     rw [show ⇑(Algebra.TensorProduct.includeRight : B →ₐ[k] (k ⊗[ℤ] ℚ) ⊗[k] B) =
@@ -139,16 +140,18 @@ profinite ring, let `D` be a finitely generated group that is a discretization o
 compact monoid `Γ`, let `q` be locally constant, and let `B` be a `ℚ`-algebra over `k`, not
 necessarily commutative. The condensed excursion families of `Γ` and `GL_d` with values in `B`
 correspond to the homomorphisms to `B` from the ring of invariant functions on the crossed cocycles
-of `D`. The group `Q` can act nontrivially on `GL_d`. -/
+of `D`. The group `Q` can act nontrivially on `GL_d`. This is
+`TauCeti.CrossedCocycle.IsDiscretization.excursionFamilyEquivCocycleInvariants` for the cointegral
+of `GL_d` over `k ⊗ ℚ`. -/
 def condensedEquivCocycleInvariants (h : CrossedCocycle.IsDiscretization φ q i)
     (hq : IsLocallyConstant q) :
     {Θ : ExcursionFamily 𝐏[k, d] φ hφ q B // Θ.IsCondensed} ≃
       (cocycleInvariants 𝐏[k, d] φ hφ (q.comp i) →ₐ[k] B) :=
-  let _ : Ring B := Algebra.semiringToRing k
-  have := HasUniqueDiv.of_module_rat B
-  (Equiv.ofBijective _ (condensedExcursionFamily_comap_bijective h hq)).trans <|
-    ExcursionFamily.homEquiv.symm.trans
-      (Equiv.ofBijective _ (comp_cocycleComparison_bijective φ hφ (q.comp i) B)).symm
+  -- The algebra `B` is an algebra over `k ⊗ ℚ`, and `GL_d` has a cointegral there.
+  letI := algebraTensorProductRat k B
+  have := isScalarTower_algebraTensorProductRat k B
+  have hl := exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat k d
+  h.excursionFamilyEquivCocycleInvariants hq hl.choose_spec.1 hl.choose_spec.2
 
 /-- The point of the coarse quotient of a condensed excursion family `Θ` is determined by the
 restriction of `Θ` to `D`, as a homomorphism from the invariant word algebra of `D`. -/
@@ -159,10 +162,10 @@ theorem condensedEquivCocycleInvariants_apply_cocycleComparison
     (x : InvariantWordAlgebra 𝐏[k, d] φ hφ (q.comp i)) :
     condensedEquivCocycleInvariants h hq Θ (cocycleComparison _ φ hφ (q.comp i) x) =
       ExcursionFamily.homEquiv.symm (Θ.val.comap i rfl) x := by
-  rw [condensedEquivCocycleInvariants, Equiv.trans_apply, Equiv.trans_apply,
-    Equiv.ofBijective_apply]
-  exact DFunLike.congr_fun (Equiv.ofBijective_apply_symm_apply _
-    (comp_cocycleComparison_bijective φ hφ (q.comp i) B) _) x
+  let := algebraTensorProductRat k B
+  have := isScalarTower_algebraTensorProductRat k B
+  rw [condensedEquivCocycleInvariants]
+  exact h.excursionFamilyEquivCocycleInvariants_apply_cocycleComparison hq _ _ Θ x
 
 /-- The condensed excursion family of a point `χ` of the coarse quotient restricts to the excursion
 family of `D` that `χ` defines through the comparison. -/
@@ -172,9 +175,10 @@ theorem comap_condensedEquivCocycleInvariants_symm
     (χ : cocycleInvariants 𝐏[k, d] φ hφ (q.comp i) →ₐ[k] B) :
     ((condensedEquivCocycleInvariants h hq).symm χ).val.comap i rfl =
       ExcursionFamily.homEquiv (χ.comp (cocycleComparison _ φ hφ (q.comp i))) := by
-  obtain ⟨Θ, rfl⟩ := (condensedEquivCocycleInvariants h hq).surjective χ
-  rw [Equiv.symm_apply_apply, ← Equiv.symm_apply_eq]
-  exact AlgHom.ext fun x ↦ (condensedEquivCocycleInvariants_apply_cocycleComparison h hq Θ x).symm
+  let := algebraTensorProductRat k B
+  have := isScalarTower_algebraTensorProductRat k B
+  rw [condensedEquivCocycleInvariants]
+  exact h.comap_excursionFamilyEquivCocycleInvariants_symm hq _ _ χ
 
 /-- If `Θ` is the excursion family of a crossed cocycle `c` of `Γ`, then the point of the coarse
 quotient is the evaluation of invariant functions at the restriction of `c` to `D`. -/
@@ -184,21 +188,10 @@ theorem condensedEquivCocycleInvariants_apply_of_eq_ofCocycle {B : Type u} [Comm
     {c : CrossedCocycle ((φ (.of k B)).comp q)} (hc : Θ.val = ExcursionFamily.ofCocycle c)
     (F : cocycleInvariants 𝐏[k, d] φ hφ (q.comp i)) :
     condensedEquivCocycleInvariants h hq Θ F = F.val (.of k B) (c.comapOfEq i rfl) := by
-  -- The evaluation at the restriction of `c` to `D`.
-  let ev : cocycleInvariants 𝐏[k, d] φ hφ (q.comp i) →ₐ[k] B :=
-    ((Pi.evalAlgHom k (fun _ : CrossedCocycle ((φ (.of k B)).comp (q.comp i)) ↦ B)
-      (c.comapOfEq i rfl)).comp (Pi.evalAlgHom k _ (CommAlgCat.of k B))).comp
-        (cocycleInvariants 𝐏[k, d] φ hφ (q.comp i)).val
-  -- By definition, `ev` is this evaluation.
-  have hev (F) : ev F = F.val (.of k B) (c.comapOfEq i rfl) := rfl
-  suffices condensedEquivCocycleInvariants h hq Θ = ev by rw [this, hev]
-  refine (comp_cocycleComparison_bijective φ hφ (q.comp i) B).injective (AlgHom.ext fun x ↦ ?_)
-  have hΘ : ExcursionFamily.homEquiv.symm (Θ.val.comap i rfl) =
-      evalCocycle (c.comapOfEq i rfl) := by
-    rw [hc, ExcursionFamily.comap_ofCocycle]
-    exact ExcursionFamily.homEquiv_symm_ofCocycle (R := .of k B) (c.comapOfEq i rfl)
-  exact (condensedEquivCocycleInvariants_apply_cocycleComparison h hq _ x).trans <|
-    (DFunLike.congr_fun hΘ x).trans <| (evalCocycle_apply _ x).trans (hev _).symm
+  let := algebraTensorProductRat k B
+  have := isScalarTower_algebraTensorProductRat k B
+  rw [condensedEquivCocycleInvariants]
+  exact h.excursionFamilyEquivCocycleInvariants_apply_of_eq_ofCocycle hq _ _ hc F
 
 end Discretization
 

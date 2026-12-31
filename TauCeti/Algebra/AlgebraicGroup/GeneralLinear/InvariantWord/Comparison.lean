@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Localization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Cointegral
-import TauCeti.Algebra.Subalgebra.Center.Basic
-import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # The invariant word algebra of the general linear group up to torsion
@@ -25,8 +23,6 @@ groups. For `O = ℤ_ℓ` each integer prime to `ℓ` is invertible, so they are
 
 * `TauCeti.GeneralLinear.baseChange_cocycleComparison_bijective`: the comparison over a
   `ℚ`-algebra.
-* `TauCeti.GeneralLinear.comp_cocycleComparison_bijective`: the invariant word algebra and the
-  algebra of invariant functions on crossed cocycles have the same homomorphisms to a `ℚ`-algebra.
 * `TauCeti.GeneralLinear.exists_zsmul_eq_zero_of_cocycleComparison_eq_zero` and
   `TauCeti.GeneralLinear.exists_zsmul_mem_range_cocycleComparison`: the kernel and the cokernel of
   the comparison over `O`.
@@ -70,21 +66,6 @@ theorem baseChange_cocycleComparison_bijective (K : Type x) [CommRing K] [Algebr
   let := f.toAlgebra
   have : IsScalarTower O (O ⊗[ℤ] ℚ) K := .of_algebraMap_eq fun a ↦ (f.commutes a).symm
   exact baseChange_cocycleComparison_bijective_of_isScalarTower φ hφ q hl hl1 K
-
-/-- Let `Q` act on `GL_n` over `O`, let `Γ` be a finitely generated group, and let `B` be a
-`ℚ`-algebra over `O`, not necessarily commutative. Composition with the comparison is a bijection
-from the homomorphisms to `B` from the algebra of invariant functions on crossed cocycles to the
-homomorphisms to `B` from the invariant word algebra. -/
-theorem comp_cocycleComparison_bijective (B : Type x) [Semiring B] [Algebra O B] [Algebra ℚ B] :
-    Function.Bijective fun χ : cocycleInvariants
-        (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)) φ hφ q →ₐ[O] B ↦
-      χ.comp (cocycleComparison _ φ hφ q) := by
-  let _ : Ring B := Algebra.semiringToRing O
-  -- The rational numbers are central in `B`, so the center of `B` over `O` is a `ℚ`-algebra.
-  let _ : Algebra ℚ (Subalgebra.center O B) := ((algebraMap ℚ B).codRestrict _ fun r ↦
-    Subalgebra.mem_center_iff.2 fun b ↦ (Algebra.commutes r b).symm).toAlgebra
-  exact AlgHom.comp_right_bijective_of_map_bijective
-    (baseChange_cocycleComparison_bijective φ hφ q (Subalgebra.center O B))
 
 /-- **The kernel of the comparison for `GL_n` is torsion.** If the invariant function of an element
 of the invariant word algebra is zero, then a nonzero integer kills the element. -/
