@@ -136,10 +136,10 @@ theorem W1p.hyperplaneTrace_apply_ae_of_continuous (hp : p ≠ ∞) (a : ℝ)
       W1p.hyperplaneTrace hp a u y = f (WithLp.toLp 2 (a, y)) := by
   have key (n : ℕ) : ∀ᵐ y ∂(volume : Measure E), ‖WithLp.toLp 2 (a, y)‖ < n →
       W1p.hyperplaneTrace hp a u y = f (WithLp.toLp 2 (a, y)) := by
-    obtain ⟨ψ, M, hψ, -, hone, hψc, -, hM, hψM, hgM⟩ :=
+    obtain ⟨ψ, M, hψ, -, hone, hψc, -, -, hψM, hgM⟩ :=
       (isCompact_closedBall (0 : WithLp 2 (ℝ × E)) n).exists_contDiff_cutoff_with_bounds
         isOpen_univ (subset_univ _)
-    have hv := W1p.value_contDiffSMul_ae hψ hM (fun x _ => hψM x) (fun x _ => hgM x) u
+    have hv := W1p.value_contDiffSMul_ae hψ (fun x _ => hψM x) (fun x _ => hgM x) u
     simp only [Opens.coe_top, Measure.restrict_univ] at hv
     have hcut := hyperplaneTrace_apply_ae_of_hasCompactSupport hp a (hψ.continuous.mul hf)
       hψc.mul_right

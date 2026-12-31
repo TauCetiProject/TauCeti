@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
+import TauCeti.Topology.Perfect
 
 /-!
 # Schrödinger operators with bounded potentials
@@ -35,6 +36,8 @@ For any real potential `V`, `TauCeti.mem_domain_schrodingerOperator_iff` and
 `TauCeti.schrodingerOperator_apply` describe the domain and the action of `H_V`,
 `TauCeti.coeFn_schrodingerOperator_toLp` and `TauCeti.coeFn_schrodingerOperator_ambientToLp`
 compute it on Schwartz functions and on test functions,
+`TauCeti.mem_graph_schrodingerOperator_iff_weakLaplacianLp` says that `H_V u = v` means
+`Δu = V u - v` in the sense of distributions,
 `TauCeti.closure_eq_schrodingerOperator` identifies `H_V` with the closure of `-Δ + V` on smooth
 functions of compact support when test functions form a core, and
 `TauCeti.mul_norm_sq_le_re_inner_schrodingerOperator` shows that a lower bound `γ ≤ V` gives
@@ -51,6 +54,7 @@ essentially bounded real potential `V`:
 * `TauCeti.realSpectrum_schrodingerOperator_subset_Ici`: `σ(H_V) ⊆ [ess inf V, ∞)`.
 * `TauCeti.spectrum_schrodingerOperator_const`: for a constant potential `c` the spectrum is
   `[c, ∞)`, so the lower bound is attained.
+* `TauCeti.essentialSpectrum_schrodingerOperator_const`: this spectrum is essential.
 
 ## References
 
@@ -100,6 +104,29 @@ theorem schrodingerOperator_apply (u : (schrodingerOperator F V).domain) :
           ⟨u, Lp.mem_domain_maximalMultiplication.2
             (mem_domain_schrodingerOperator_iff.1 u.property).2⟩ :=
   LinearPMap.add_apply _ _ u
+
+/-- **`H_V u = v` means `Δu = V u - v`** in the sense of distributions, for `u`, `v` and `V u - v`
+in `L²`. The class `w` of `V u - v` is a variable, so that it can be given by any representative. -/
+theorem mem_graph_schrodingerOperator_iff_weakLaplacianLp {u v w : Lp F 2 (volume : Measure E)}
+    (hw : w =ᵐ[volume] fun x ↦ (V x : ℂ) • u x - v x) :
+    (u, v) ∈ (schrodingerOperator F V).graph ↔ (u, w) ∈ (weakLaplacianLp E F 2).graph := by
+  have hH : (u, w) ∈ (weakLaplacianLp E F 2).graph ↔
+      (u, -w) ∈ (freeHamiltonian F (1 / 2)).graph := by
+    rw [mem_graph_freeHamiltonian_iff_weakLaplacianLp (by norm_num)]
+    simp
+  -- Multiplication by `V` sends `u` to `w + v`.
+  have hV : ⇑(w + v) =ᵐ[volume] fun x ↦ (V x : ℂ) • u x := by
+    filter_upwards [hw, Lp.coeFn_add w v] with x hx hx'
+    rw [hx', Pi.add_apply, hx, sub_add_cancel]
+  rw [hH, schrodingerOperator_def, LinearPMap.mem_graph_add_iff]
+  simp only [Lp.mem_graph_maximalMultiplication_iff]
+  constructor
+  · rintro ⟨a, b, ha, hb, hab⟩
+    obtain rfl : b = w + v := Lp.ext (hb.trans hV.symm)
+    obtain rfl : a = -w :=
+      eq_neg_of_add_eq_zero_left (add_eq_right.1 ((add_assoc a w v).trans hab))
+    exact ha
+  · exact fun h ↦ ⟨-w, w + v, h, hV, neg_add_cancel_left w v⟩
 
 /-- On the class of a Schwartz function `f` in its domain, the operator `-Δ + V` is `-Δf + V f`. -/
 theorem coeFn_schrodingerOperator_toLp (f : 𝓢(E, F))
@@ -304,6 +331,15 @@ theorem spectrum_schrodingerOperator_const [Nontrivial E] [Nontrivial F] (c : �
     ring
   · rintro ⟨t, ht, rfl⟩
     exact ⟨t - c, sub_nonneg.2 ht, by push_cast; ring⟩
+
+/-- **The essential spectrum of `-Δ + c` is `[c, ∞)`**, since the spectrum `[c, ∞)` has no isolated
+points. For `c ≠ 0` it differs from the essential spectrum of `-Δ`. -/
+theorem essentialSpectrum_schrodingerOperator_const [Nontrivial E] [Nontrivial F] (c : ℝ) :
+    (schrodingerOperator F fun _ : E ↦ c).essentialSpectrum = Complex.ofReal '' Ici c := by
+  rw [LinearPMap.essentialSpectrum_eq_spectrum_of_preperfect, spectrum_schrodingerOperator_const]
+  rw [spectrum_schrodingerOperator_const]
+  exact Complex.isometry_ofReal.isEmbedding.preperfect_image.2
+    (isPreconnected_Ici.preperfect_of_nontrivial (Ici_infinite c).nontrivial)
 
 /-- The bottom of the spectrum of `-Δ + c` is `c`. -/
 theorem spectralBottom_schrodingerOperator_const [Nontrivial E] [Nontrivial F] (c : ℝ) :

@@ -67,6 +67,18 @@ public section
 open MeasureTheory Set
 open scoped Real
 
+/-- On an interval with positive endpoints, interval integrability of `x ^ β • f x`
+implies interval integrability of `f`. -/
+theorem IntervalIntegrable.of_rpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} {a b β : ℝ} {f : ℝ → E}
+    (hf : IntervalIntegrable (fun x ↦ x ^ β • f x) μ a b) (ha : 0 < a) (hb : 0 < b) :
+    IntervalIntegrable f μ a b := by
+  refine (hf.continuousOn_smul
+    (TauCeti.continuousOn_rpow_const (p := -β) (.inl (notMem_uIcc_of_lt ha hb)))).congr
+    fun x hx ↦ ?_
+  have hx0 : 0 < x := (lt_min ha hb).trans_le (uIoc_subset_uIcc hx).1
+  rw [Real.rpow_neg hx0.le, inv_smul_smul₀ (Real.rpow_pos_of_pos hx0 β).ne']
+
 namespace TauCeti
 
 /-- On `(0, c)`, the power `t ↦ t ^ s` is in `Lᵖ` for a finite exponent `p` if and only if

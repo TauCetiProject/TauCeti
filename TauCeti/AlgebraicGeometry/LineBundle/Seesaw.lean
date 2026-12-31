@@ -80,7 +80,6 @@ Over a field `K`, the projection `S ×_K X ⟶ S` is such a family whenever `X` 
 geometrically integral with a rational point and `S` is reduced and locally Noetherian, so the
 seesaw holds for it
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_fst_of_geometrically_fiberwise_trivial`).
-This is the seesaw principle used to prove the theorem of the cube over a field.
 
 ## References
 

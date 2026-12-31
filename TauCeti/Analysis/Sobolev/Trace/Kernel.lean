@@ -92,14 +92,14 @@ private theorem value_normalTranslate_ae (s : ℝ)
 the layer `{x.fst < a + s}`. The boundary-layer cutoff of slope `2 / s` is one on
 `{a + s ≤ x.fst}`, so multiplying the translate by it leaves the translate unchanged. -/
 private theorem contDiffSMul_normalCutoff_normalTranslate {a s : ℝ} (hs : 0 < s) {M : ℝ}
-    (hM : 0 ≤ M) (hθM : ∀ x ∈ (⊤ : Opens (WithLp 2 (ℝ × E))), |normalCutoff a (2 / s) x| ≤ M)
+    (hθM : ∀ x ∈ (⊤ : Opens (WithLp 2 (ℝ × E))), |normalCutoff a (2 / s) x| ≤ M)
     (hθgradM : ∀ x ∈ (⊤ : Opens (WithLp 2 (ℝ × E))), ‖∇ (normalCutoff a (2 / s)) x‖ ≤ M)
     (w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p)
     (hw : ∀ᵐ x ∂volume, x ∉ normalHalfSpace (E := E) a → W1p.value w x = 0) :
-    W1p.contDiffSMul (normalCutoff a (2 / s)) (contDiff_normalCutoff a (2 / s)) hM hθM hθgradM
+    W1p.contDiffSMul (normalCutoff a (2 / s)) (contDiff_normalCutoff a (2 / s)) hθM hθgradM
       (normalTranslate s w) = normalTranslate s w := by
   refine W1p.ext_value (Lp.ext ?_)
-  have h1 := W1p.value_contDiffSMul_ae (contDiff_normalCutoff a (2 / s)) hM hθM hθgradM
+  have h1 := W1p.value_contDiffSMul_ae (contDiff_normalCutoff a (2 / s)) hθM hθgradM
     (normalTranslate s w)
   have h3 := (measurePreserving_add_right (volume : Measure (WithLp 2 (ℝ × E)))
     (WithLp.toLp 2 (-s, (0 : E)))).quasiMeasurePreserving.ae hw
@@ -121,11 +121,11 @@ private theorem restrictL_normalTranslate_mem_w1p0Submodule (hp : p ≠ (∞ : �
     (hw : ∀ᵐ x ∂volume, x ∉ normalHalfSpace (E := E) a → W1p.value w x = 0) :
     W1p.restrictL le_top (normalTranslate s w) ∈
       w1p0Submodule volume (normalHalfSpace (E := E) a) p := by
-  obtain ⟨M, hM, hθM, hθgradM⟩ := exists_normalCutoff_bound (E := E) a (2 / s)
-  have h := W1p.restrictL_contDiffSMul_mem_w1p0Submodule hp (contDiff_normalCutoff a (2 / s)) hM
+  obtain ⟨M, -, hθM, hθgradM⟩ := exists_normalCutoff_bound (E := E) a (2 / s)
+  have h := W1p.restrictL_contDiffSMul_mem_w1p0Submodule hp (contDiff_normalCutoff a (2 / s))
     (fun x _ => hθM x) (fun x _ => hθgradM x) (tsupport_normalCutoff_subset a (by positivity))
     (normalTranslate s w)
-  rwa [contDiffSMul_normalCutoff_normalTranslate hs hM _ _ w hw] at h
+  rwa [contDiffSMul_normalCutoff_normalTranslate hs _ _ w hw] at h
 
 /-- **A whole-space Sobolev function vanishing off a half-space has zero boundary values there.**
 If `w ∈ W^{1,p}(ℝ × E)`, `1 ≤ p < ∞`, vanishes almost everywhere outside `H = {x | a < x.fst}`,

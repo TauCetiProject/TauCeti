@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Algebraic.Basic
 -- Proof-only: the rank of the span of a linearly independent family.
 import Mathlib.LinearAlgebra.Dimension.Constructions
+-- Proof-only: eigenvectors with distinct eigenvalues are linearly independent.
+import Mathlib.LinearAlgebra.Eigenspace.Basic
 -- Proof-only: products of linearly independent families in a tower, and powers below the degree.
 import Mathlib.RingTheory.AlgebraTower
 import Mathlib.RingTheory.PowerBasis
@@ -45,6 +47,8 @@ root of a nonzero polynomial of degree at most `q ^ m - 1`.
   over `R`.
 * `IsAlgebraic.exists_card_le_of_linearIndependent_pow`: a linearly independent family of powers
   of an element algebraic over a domain has boundedly many members.
+* `IsAlgebraic.isNilpotent_of_forall_apply_pow_eq_smul` gives a nilpotence criterion when a
+  linear endomorphism scales the powers of an algebraic element by distinct scalars.
 * `TauCeti.exists_natDegree_le_aeval_eq_zero_of_sum_smul_pow_pow_eq_zero`: a nontrivial linear
   relation among the powers `f ^ q ^ j`, `j ≤ m`, makes `f ≠ 0` a root of a nonzero polynomial of
   degree at most `q ^ m - 1`.
@@ -112,6 +116,19 @@ theorem _root_.IsAlgebraic.exists_card_le_of_linearIndependent_pow [IsDomain R] 
   have hreg : IsRightRegular (c ^ N) := (isRegular_iff_ne_zero.mpr (pow_ne_zero _ hc)).right
   exact ((he.smul_of_isRightRegular (w := fun _ ↦ c ^ N) fun _ ↦ hreg).codRestrict M
     hmem).fintype_card_le_finrank
+
+/-- In a torsion-free algebra over a domain, an algebraic element is nilpotent if a linear
+endomorphism scales its powers by pairwise distinct scalars. -/
+theorem _root_.IsAlgebraic.isNilpotent_of_forall_apply_pow_eq_smul [IsDomain R]
+    [Module.IsTorsionFree R A] {x : A} (ha : IsAlgebraic R x) (f : Module.End R A)
+    {μ : ℕ → R} (hμ : Function.Injective μ) (h : ∀ n, f (x ^ n) = μ n • x ^ n) :
+    IsNilpotent x := by
+  by_contra hn
+  obtain ⟨d, hd⟩ := ha.exists_card_le_of_linearIndependent_pow
+  have hli := Module.End.eigenvectors_linearIndependent' f μ hμ (fun n ↦ x ^ n) fun n ↦
+    ⟨Module.End.mem_eigenspace_iff.mpr (h n), fun hz ↦ hn ⟨n, hz⟩⟩
+  have hbound := hd (fun i : Fin (d + 1) ↦ (i : ℕ)) (hli.comp _ Fin.val_injective)
+  simp at hbound
 
 end Ring
 
