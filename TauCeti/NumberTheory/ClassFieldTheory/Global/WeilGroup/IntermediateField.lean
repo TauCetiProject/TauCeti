@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.Coset.Transport
-import TauCeti.GroupTheory.GroupExtension.Equiv.Cocycles
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
 import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Restriction
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
@@ -264,35 +264,16 @@ theorem isKerConj_relativeGlobalWeilInclusion_of_comp_inl_eq
     {φ : RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L}
     (hinl : φ.comp (relativeGlobalWeilExtension E L).inl = (relativeGlobalWeilExtension K L).inl) :
     (relativeGlobalWeilExtension K L).IsKerConj φ (relativeGlobalWeilInclusion K E L) := by
-  obtain ⟨α, hα, -⟩ := existsUnique_relativeGlobalWeilInclusion_comp_eq K E L φ fun w ↦
-    ⟨_, (rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq hinl w).symm⟩
-  replace hα (w) : relativeGlobalWeilInclusion K E L (α w) = φ w := DFunLike.congr_fun hα w
-  have hαinl : α.comp (relativeGlobalWeilExtension E L).inl =
-      (relativeGlobalWeilExtension E L).inl := MonoidHom.ext fun c ↦
-    relativeGlobalWeilInclusion_injective K E L <| (hα _).trans <|
-      (DFunLike.congr_fun hinl c).trans (relativeGlobalWeilInclusion_inl K E L c).symm
-  have hαright : (relativeGlobalWeilExtension E L).rightHom.comp α =
-      (relativeGlobalWeilExtension E L).rightHom := MonoidHom.ext fun w ↦
-    AlgEquiv.restrictScalarsHom_injective K <|
-      (rightHom_relativeGlobalWeilInclusion K E L _).symm.trans <|
-        (congrArg _ (hα w)).trans (rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq hinl w)
-  let e : (relativeGlobalWeilExtension E L).Equiv (relativeGlobalWeilExtension E L) :=
-    Equiv.ofMonoidHom α hαinl hαright
   have : Subsingleton (groupCohomology.H1 (ideleClassRep E L)) :=
     subsingleton_groupCohomology_one_ideleClassRep E L
-  have hE := inducesAction_relativeGlobalWeilExtension E L
-  let u := InducesAction.equivCocycles (B := IdeleClassGroup (𝓞 L) L) hE
-    (GroupExtension.Equiv.refl _) e
-  have hu : _root_.groupCohomology.IsMulCoboundary₁ u.val :=
-    groupCohomology.isMulCoboundary₁_of_subsingleton_H1 u.property
-  obtain ⟨c, hc⟩ := (InducesAction.isMulCoboundary₁_equivCocycles_iff
-    (B := IdeleClassGroup (𝓞 L) L) hE (GroupExtension.Equiv.refl _) e).1 hu
-  refine GroupExtension.isKerConj_iff.2 ⟨c, fun w ↦ ?_⟩
-  -- By definition `e` is `α`, as a function.
-  have he : e w = α w := rfl
-  have h := hc w
-  rw [he, GroupExtension.Equiv.refl_apply, MulAut.conj_apply] at h
-  rw [← hα, h, map_mul, map_mul, map_inv, relativeGlobalWeilInclusion_inl]
+  exact GroupExtension.InducesAction.isKerConj_of_comp_inl_eq (N := IdeleClassGroup (𝓞 L) L)
+    (inducesAction_relativeGlobalWeilExtension K L) (AlgEquiv.restrictScalarsHom K)
+    (fun σ c ↦ (ideleClass_restrictScalars_smul K σ c).symm)
+    (fun _ hu ↦ groupCohomology.isMulCoboundary₁_of_subsingleton_H1 hu)
+    (relativeGlobalWeilInclusion K E L : _ →* _) φ
+    ((relativeGlobalWeilInclusion_comp_inl K E L).trans hinl.symm)
+    (rightHom_comp_relativeGlobalWeilInclusion K E L)
+    (rightHom_relativeGlobalWeilExtension_comp_of_comp_inl_eq hinl)
 
 variable (K L) in
 /-- The inclusion for the intermediate field `E = K` is the conjugation by an element of `C_L`. -/

@@ -46,7 +46,8 @@ In the namespace `TauCeti.ClassFieldTheory`:
 
 * `isKerConj_globalWeilToRelative_globalWeilInclusion`: it induces the inclusions
   `W_{L/E} → W_{L/K}`, up to conjugation by `C_L`.
-* `exists_eq_conj_globalWeilInclusion`: this property determines it up to conjugation.
+* `exists_eq_conj_globalWeilInclusion_of_forall_isKerConj`: this property determines it up to
+  conjugation.
 * `globalWeilToAbsolute_globalWeilInclusion`: it lies over the map of absolute Galois groups.
 * `isOpenEmbedding_globalWeilInclusion`, `range_globalWeilInclusion`,
   `index_range_globalWeilInclusion`: it is an open embedding onto the inverse image of
@@ -197,7 +198,7 @@ for an embedding `τ : Kˢ → Eˢ` over `K`. It is a continuous homomorphism th
 `W_{L/E} → W_{L/K}` up to conjugation
 (`isKerConj_globalWeilToRelative_globalWeilInclusion`). It is a choice, unique up to
 conjugation by an element of `W_K` with trivial image in the absolute Galois group
-(`exists_eq_conj_globalWeilInclusion`). -/
+(`exists_eq_conj_globalWeilInclusion_of_forall_isKerConj`). -/
 def globalWeilInclusion : GlobalWeilGroup E →ₜ* GlobalWeilGroup K :=
   (exists_globalWeilInclusion τ).choose
 
@@ -231,7 +232,8 @@ variable (τ) in
 inclusions `W_{N/E} → W_{N/K}` up to conjugation by the `C_N`, for the finite Galois extensions `N`
 of `E` in `Eˢ` that are Galois over `K`, is the conjugate of `globalWeilInclusion τ` by an element
 of `W_K` with trivial image in the absolute Galois group. -/
-theorem exists_eq_conj_globalWeilInclusion {φ : GlobalWeilGroup E → GlobalWeilGroup K}
+theorem exists_eq_conj_globalWeilInclusion_of_forall_isKerConj
+    {φ : GlobalWeilGroup E → GlobalWeilGroup K}
     (hφ : ∀ (N : FiniteGaloisIntermediateField E (SeparableClosure E)) [IsGalois K N]
       (ι : N →ₐ[K] SeparableClosure K), (∀ x, τ (ι x) = x) →
         (relativeGlobalWeilExtension K N).IsKerConj (fun w ↦ ι.globalWeilToRelative (φ w)) fun w ↦
@@ -270,12 +272,15 @@ theorem globalWeilToAbsolute_globalWeilInclusion (w : GlobalWeilGroup E) :
   refine inv_mul_eq_one.1 (TauCeti.eq_one_of_forall_restrictNormalHom_eq_one fun F ↦ ?_)
   obtain ⟨N, ν, k, _, hν, hk⟩ :=
     τ.exists_finiteGaloisIntermediateField_comp_eq_val F.toIntermediateField
-  replace hν (x : N) : τ (ν x) = N.toIntermediateField.val x := by
-    rw [hν, IntermediateField.coe_val]
+  -- Both sides have the same image in `Gal(N/K)`, and hence in `Gal(F/K)`.
+  have hN : ν.restrictNormalHom (globalWeilToAbsolute K (globalWeilInclusion τ w)) =
+      ν.restrictNormalHom (absoluteGaloisGroupMap τ (globalWeilToAbsolute E w)) := by
+    let κ := N.toIntermediateField.val
+    rw [ν.restrictNormalHom_absoluteGaloisGroupMap (κ := κ) hν,
+      ← rightHom_globalWeilToRelative_globalWeilInclusion (κ := κ) hν,
+      AlgHom.rightHom_globalWeilToRelative]
   rw [← IntermediateField.restrictNormalHom_val, ← hk, ← AlgHom.restrictNormalHom_restrictNormalHom,
-    map_mul, map_inv, ← AlgHom.rightHom_globalWeilToRelative,
-    rightHom_globalWeilToRelative_globalWeilInclusion hν,
-    AlgHom.restrictNormalHom_absoluteGaloisGroupMap _ hν, inv_mul_cancel, map_one]
+    map_mul, map_inv, hN, inv_mul_cancel, map_one]
 
 /-! ### The topology and the image -/
 
@@ -518,7 +523,8 @@ theorem exists_globalWeilInclusion_comp_eq_conj {F : Type} [Field F] [NumberFiel
     ∃ z : GlobalWeilGroup K, globalWeilToAbsolute K z = 1 ∧
       ∀ w, globalWeilInclusion τ (globalWeilInclusion τ' w) =
         z * globalWeilInclusion (compSeparableClosure τ τ') w * z⁻¹ := by
-  refine exists_eq_conj_globalWeilInclusion (compSeparableClosure τ τ') fun N _ ι hι ↦ ?_
+  refine exists_eq_conj_globalWeilInclusion_of_forall_isKerConj (compSeparableClosure τ τ')
+    fun N _ ι hι ↦ ?_
   have : IsScalarTower K E N := .of_algebraMap_eq fun x ↦
     Subtype.ext (IsScalarTower.algebraMap_apply K E (SeparableClosure F) x)
   have : IsGalois E N := .tower_top_of_isGalois K E N
@@ -542,7 +548,7 @@ theorem exists_globalWeilInclusion_eq_conj {τ' : SeparableClosure K →ₐ[K] S
     (z : GlobalWeilGroup K) (hz : ∀ x, τ' (globalWeilToAbsolute K z x) = τ x) :
     ∃ z' : GlobalWeilGroup K, globalWeilToAbsolute K z' = globalWeilToAbsolute K z ∧
       ∀ w, globalWeilInclusion τ' w = z' * globalWeilInclusion τ w * z'⁻¹ := by
-  obtain ⟨y, hy, h⟩ := exists_eq_conj_globalWeilInclusion τ'
+  obtain ⟨y, hy, h⟩ := exists_eq_conj_globalWeilInclusion_of_forall_isKerConj τ'
     (φ := fun w ↦ z * globalWeilInclusion τ w * z⁻¹) fun N _ ι hι ↦ by
       let κ := N.toIntermediateField.val
       let s := ι.restrictNormalHom (globalWeilToAbsolute K z)⁻¹
@@ -557,9 +563,9 @@ theorem exists_globalWeilInclusion_eq_conj {τ' : SeparableClosure K →ₐ[K] S
       simp only [inv_inv, ← map_mul, ← map_inv] at h
       exact h.symm.trans (isKerConj_globalWeilToRelative_globalWeilInclusion hs)
   refine ⟨y⁻¹ * z, by simp [hy], fun w ↦ ?_⟩
-  have hw := h w
-  rw [mul_inv_rev, inv_inv, ← mul_assoc, mul_assoc y⁻¹, mul_assoc y⁻¹, hw]
-  group
+  have hw : z * globalWeilInclusion τ w * z⁻¹ = y * globalWeilInclusion τ' w * y⁻¹ := h w
+  calc globalWeilInclusion τ' w = y⁻¹ * (y * globalWeilInclusion τ' w * y⁻¹) * y := by group
+    _ = y⁻¹ * z * globalWeilInclusion τ w * (y⁻¹ * z)⁻¹ := by rw [← hw]; group
 
 end Construction
 
