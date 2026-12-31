@@ -58,7 +58,8 @@ centre, which simplicity then makes all of `G`, and a larger one contradicts the
 * `TauCeti.isSolvable_of_card_eq_prime_pow_mul_prime_pow`: **Burnside's `pᵃqᵇ` theorem**, that a
   finite group of order `pᵃqᵇ` is solvable, with
   `TauCeti.isSolvable_of_card_dvd_prime_pow_mul_prime_pow` the divisibility form that the induction
-  runs in.
+  runs in, and `TauCeti.isSolvable_of_card_primeFactors_le_two` the form with at most two prime
+  factors.
 
 ## References
 
@@ -227,6 +228,34 @@ solvable. -/
 theorem isSolvable_of_card_eq_prime_pow_mul_prime_pow {G : Type u} [Group G] {p q : ℕ}
     (hp : p.Prime) (hq : q.Prime) {a b : ℕ} (h : Nat.card G = p ^ a * q ^ b) : Group.IsSolvable G :=
   isSolvable_of_card_dvd_prime_pow_mul_prime_pow hp hq (by rw [h])
+
+/-- **Burnside's `pᵃqᵇ` theorem**, stated through prime factors: a finite group whose order has at
+most two distinct prime factors is solvable. -/
+theorem isSolvable_of_card_primeFactors_le_two {G : Type u} [Group G] [Finite G]
+    (h : (Nat.card G).primeFactors.card ≤ 2) : Group.IsSolvable G := by
+  have hn : Nat.card G ≠ 0 := Nat.card_pos.ne'
+  obtain ⟨p, q, hp, hq, hpq⟩ :
+      ∃ p q, p.Prime ∧ q.Prime ∧ (Nat.card G).primeFactors ⊆ {p, q} := by
+    rcases (by omega : (Nat.card G).primeFactors.card = 0 ∨
+      (Nat.card G).primeFactors.card = 1 ∨ (Nat.card G).primeFactors.card = 2) with hc | hc | hc
+    · exact ⟨2, 2, Nat.prime_two, Nat.prime_two, by simp [Finset.card_eq_zero.mp hc]⟩
+    · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hc
+      have hp' := Nat.prime_of_mem_primeFactors (by simp [hp] : p ∈ (Nat.card G).primeFactors)
+      exact ⟨p, p, hp', hp', by simp [hp]⟩
+    · obtain ⟨p, q, -, hpq⟩ := Finset.card_eq_two.mp hc
+      have hmem : ∀ r ∈ ({p, q} : Finset ℕ), r.Prime := fun r hr ↦
+        Nat.prime_of_mem_primeFactors (hpq ▸ hr)
+      exact ⟨p, q, hmem p (by simp), hmem q (by simp), hpq.le⟩
+  -- The part of the order prime to `p` has no prime factor other than `q`.
+  refine isSolvable_of_card_eq_prime_pow_mul_prime_pow hp hq
+    (a := (Nat.card G).factorization p) (b := (ordCompl[p] (Nat.card G)).primeFactorsList.length) ?_
+  conv_lhs => rw [← Nat.ordProj_mul_ordCompl_eq_self (Nat.card G) p]
+  congr 1
+  refine Nat.eq_prime_pow_of_unique_prime_dvd (Nat.ordCompl_pos p hn).ne' fun {r} hr hrd ↦ ?_
+  rcases Finset.mem_insert.mp
+      (hpq (Nat.mem_primeFactors.mpr ⟨hr, hrd.trans (Nat.ordCompl_dvd _ _), hn⟩)) with rfl | hr'
+  · exact absurd hrd (Nat.not_dvd_ordCompl hr hn)
+  · exact Finset.mem_singleton.mp hr'
 
 end Burnside
 

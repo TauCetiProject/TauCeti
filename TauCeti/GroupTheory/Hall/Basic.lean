@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.PiCore
 import Mathlib.GroupTheory.SchurZassenhaus
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.GroupTheory.Index.Coprime
 import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
 
 /-!
@@ -27,7 +28,9 @@ With a `πᶜ`-kernel, Schur–Zassenhaus gives a complement to the kernel in th
 Both constructions lift a prescribed Hall subgroup of the quotient.
 
 Translates of Hall subgroups under an action by automorphisms, in particular their conjugates, are
-Hall subgroups (`TauCeti.IsHallFor.smul`).
+Hall subgroups (`TauCeti.IsHallFor.smul`). A Hall `π`-subgroup contains every `π`-subgroup it
+normalizes (`TauCeti.IsHallFor.le_of_le_normalizer`), and it meets every subgroup of coprime index
+in a Hall `π`-subgroup of that subgroup (`TauCeti.IsHallFor.subgroupOf`).
 
 For a normal subgroup `N` whose index has no prime divisor in `π`, the `π`-core of `N` is a Hall
 `π`-subgroup of `N` iff the `π`-core of `G` is one of `G` (`TauCeti.isHallFor_piCore_iff`). For
@@ -166,6 +169,24 @@ theorem smul {α : Type*} [Group α] [MulDistribMulAction α G] (h : IsHallFor �
   exact h.map fun x ↦ ⟨a⁻¹ • x, by
     rw [MulDistribMulAction.toMonoidEnd_apply, MulDistribMulAction.toMonoidHom_apply,
       smul_inv_smul]⟩
+
+/-- A Hall `π`-subgroup `K` meets every subgroup `H` of index coprime to `[G : K]` in a Hall
+`π`-subgroup of `H`. -/
+theorem subgroupOf (hK : IsHallFor π K) (h : Nat.Coprime H.index K.index) :
+    IsHallFor π (K.subgroupOf H) := by
+  refine ⟨?_, fun p hp hd ↦ ?_⟩
+  · have hπ : IsPiGroup π ((K.subgroupOf H).map H.subtype) := by
+      rw [subgroupOf_map_subtype]
+      exact hK.isPiGroup.to_le inf_le_left
+    exact hπ.of_equiv (equivMapOfInjective _ _ H.subtype_injective).symm
+  rw [← relIndex, relIndex_eq_index_of_coprime h] at hd
+  exact hK.notMem_of_dvd_index p hp hd
+
+/-- A Hall `π`-subgroup contains every `π`-subgroup it normalizes, in particular every normal
+`π`-subgroup. -/
+theorem le_of_le_normalizer (hK : IsHallFor π K) {N : Subgroup G} (hKN : K ≤ normalizer N)
+    (hN : IsPiGroup π N) : N ≤ K :=
+  le_of_coprime_index hKN (hK.coprime_card_index hN).symm
 
 /-- The preimage of a Hall subgroup under a surjection with `π`-kernel is Hall. -/
 theorem comap_of_ker_isPiGroup {f : G' →* G} (h : IsHallFor π H)
