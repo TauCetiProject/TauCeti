@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.FreeModule.Simi
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
 import TauCeti.LinearAlgebra.End.ScalarExtension.Equiv
 
@@ -35,6 +36,9 @@ is assumed of `q` or of `2`.
   `TauCeti.QuadraticSimilitude.FreeModule.orthogonalInclusion`: the inclusion `O(q) → GO(q)`,
   which is `g ↦ (g, 1)` on points and is compatible with the inclusions into `GL(V)` and
   `GL(V) × 𝔾_m`.
+* `TauCeti.QuadraticSimilitude.FreeModule.orthogonalCoordinateMap_surjective` and
+  `TauCeti.QuadraticSimilitude.FreeModule.isClosedImmersion_orthogonalInclusion`: the inclusion
+  `O(q) → GO(q)` is a closed immersion.
 * `TauCeti.QuadraticSimilitude.FreeModule.isPullback_orthogonalInclusion`: the kernel square of the
   multiplier, which is the universal property of `O(q)` as its kernel.
 
@@ -209,6 +213,11 @@ theorem orthogonalCoordinateMap_def :
       CommHopfAlgCat.mkQuotient _ (multiplierKernelHopfIdeal q) ≫ (multiplierKernelIso q).inv :=
   (rfl)
 
+/-- **The coordinate morphism of `O(q) → GO(q)` is surjective.** -/
+theorem orthogonalCoordinateMap_surjective :
+    Function.Surjective (orthogonalCoordinateMap q).hom :=
+  CommHopfAlgCat.mkQuotient_comp_hom_surjective (multiplierKernelIso q).symm
+
 /-- **The inclusion `O(q) → GO(q)` is `g ↦ (g, 1)` on points.** -/
 @[simp↓]
 theorem coe_pointsMulEquiv_comp_orthogonalCoordinateMap (A : Type w) [CommRing A] [Algebra R A]
@@ -252,6 +261,12 @@ theorem orthogonalInclusion_def :
     orthogonalInclusion q =
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (orthogonalCoordinateMap q).op :=
   (rfl)
+
+/-- **`O(q)` is a closed subgroup scheme of `GO(q)`.** -/
+instance isClosedImmersion_orthogonalInclusion :
+    AlgebraicGeometry.IsClosedImmersion (orthogonalInclusion q).hom.hom.left := by
+  rw [orthogonalInclusion_def, CommHopfAlgCat.isClosedImmersion_hopfSpec_map_iff]
+  exact orthogonalCoordinateMap_surjective q
 
 /-- **The identification of the kernel of the multiplier with `O(q)` is compatible with the
 inclusions into `GO(q)`.** -/
