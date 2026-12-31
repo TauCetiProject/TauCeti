@@ -150,7 +150,8 @@ private lemma exists_nnrat_affine_le_of_ne_top (hφ : ConvexOn ℝ≥0 s φ)
   obtain ⟨b, d, hle, hlt⟩ := exists_rat_affine_le hφ hlsc hs hyt
   -- Write `b` and `d` as differences of nonnegative rationals, with `r ≥ 1` to cover `x = ∞`.
   have hsub (e : ℚ) : (e : ℝ) = e.toNNRat - (-e).toNNRat := by
-    have h : (e.toNNRat : ℚ) - (-e).toNNRat = e := max_zero_sub_max_neg_zero_eq_self e
+    have h : (e.toNNRat : ℚ) - (-e).toNNRat = e := by
+      simp only [Rat.toNNRat, NNRat.coe_mk, max_zero_sub_max_neg_zero_eq_self]
     simpa using congrArg (Rat.cast (K := ℝ)) h.symm
   rw [hsub b, hsub d] at hlt
   simp only [hsub b, hsub d] at hle

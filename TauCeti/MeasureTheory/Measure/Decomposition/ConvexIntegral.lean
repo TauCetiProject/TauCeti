@@ -88,8 +88,7 @@ theorem lintegral_comp_rnDeriv_map_eq [SFinite μ] (hμν : μ ≪ ν) {g : X �
     ∫⁻ y, φ ((μ.map g).rnDeriv (ν.map g) y) ∂ν.map g =
       ∫⁻ x, φ (ν⁻[μ.rnDeriv ν | mY.comap g] x) ∂ν := by
   have : SigmaFinite (ν.trim hg.comap_le) :=
-    ((hg.measurePreserving ν).sigmaFinite_trim_comap_iff_sigmaFinite_trim le_rfl).2
-      (by rwa [trim_eq_self])
+    (hg.measurePreserving ν).sigmaFinite_trim_comap_iff.2 ‹_›
   have : SigmaFinite ν := .of_map _ hg.aemeasurable hσ
   have hmeas := Measure.measurable_rnDeriv (μ.map g) (ν.map g)
   -- This is Mathlib's `rnDeriv_map`, which assumes that `μ` is finite.
@@ -141,8 +140,7 @@ theorem lintegral_comp_rnDeriv_map_le [SFinite μ] (hφ : ConvexOn ℝ≥0 s φ)
     (hg : Measurable g) [SigmaFinite (ν.map g)] (hd : ∀ᵐ x ∂ν, μ.rnDeriv ν x ∈ s) :
     ∫⁻ y, φ ((μ.map g).rnDeriv (ν.map g) y) ∂ν.map g ≤ ∫⁻ x, φ (μ.rnDeriv ν x) ∂ν := by
   have : SigmaFinite (ν.trim hg.comap_le) :=
-    ((hg.measurePreserving ν).sigmaFinite_trim_comap_iff_sigmaFinite_trim le_rfl).2
-      (by rwa [trim_eq_self])
+    (hg.measurePreserving ν).sigmaFinite_trim_comap_iff.2 ‹_›
   rw [lintegral_comp_rnDeriv_map_eq hμν hg
     (hφ.aemeasurable_map_condLExp_rnDeriv hlsc hs hg.comap_le hd)]
   exact hφ.lintegral_comp_condLExp_le hlsc hs hg.comap_le
@@ -193,8 +191,7 @@ theorem tendsto_lintegral_comp_rnDeriv_map [IsFiniteMeasure μ] (hφ : ConvexOn 
       (𝓝 (∫⁻ x, φ (μ.rnDeriv ν x) ∂ν)) := by
   let ℱ : Filtration ℕ mX := ⟨fun n ↦ (mZ n).comap (g n), hmono, fun n ↦ (hg n).comap_le⟩
   have hσ (n : ℕ) : SigmaFinite (ν.trim (hg n).comap_le) :=
-    (((hg n).measurePreserving ν).sigmaFinite_trim_comap_iff_sigmaFinite_trim le_rfl).2
-      (by rw [trim_eq_self]; infer_instance)
+    ((hg n).measurePreserving ν).sigmaFinite_trim_comap_iff.2 inferInstance
   have : SigmaFiniteFiltration ν ℱ := ⟨hσ⟩
   have hle : ⨆ n, ℱ n ≤ mX := iSup_le ℱ.le
   have : SigmaFinite (ν.trim hle) := sigmaFiniteTrim_mono hle (le_iSup ℱ 0)

@@ -40,6 +40,18 @@ the sub-σ-algebra `m`, and at most `∫⁻ φ ∘ X`.
 * `ConvexOn.map_condLExp_le`: the conditional Jensen inequality.
 * `ConvexOn.lintegral_comp_condLExp_le`, `ConvexOn.lintegral_comp_condLExp_mono`: its integrated
   forms.
+
+## Provenance
+
+`ConvexOn.map_condLExp_le` is adapted from Statlib (https://github.com/stat-lib/statlib), commit
+`8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2024 Rémy Degenne: file
+`Statlib/Divergence/FDiv/Trim.lean` by Rémy Degenne, declaration `DivFunction.map_condLExp_le`,
+which is the inequality for the convex functions defining `f`-divergences, a finite measure and a
+measurable `X` with a finite integral. The argument, by which countably many affine inequalities
+pass to the conditional expectation, is the one used there. Here the inequalities come from
+`ConvexOn.exists_nnrat_affine_le_of_lt` instead of the supporting lines at rational points. The
+Statlib file is adapted from testing-lower-bounds
+(https://github.com/RemyDegenne/testing-lower-bounds), by Rémy Degenne and Lorenzo Luccioli.
 -/
 
 public section
