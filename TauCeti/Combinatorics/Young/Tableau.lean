@@ -515,6 +515,13 @@ theorem relabelPerm_relabel (σ : Equiv.Perm (Fin μ.card)) (t u : YoungTableau 
     relabelPerm t (relabel σ u) = σ * relabelPerm t u :=
   Equiv.ext fun k => by simp
 
+/-- The permutation carrying `t` to the tableau `e.trans t`, obtained by first permuting the cells
+by `e`, is `e` transported to the labels by `t`. -/
+@[simp]
+theorem relabelPerm_trans (e : Equiv.Perm μ.cells) (t : YoungTableau μ) :
+    relabelPerm t (e.trans t) = t.permCongr e :=
+  Equiv.ext fun k => by simp
+
 -- Not a `simp` lemma: `relabelPerm_apply` rewrites its left-hand side first.
 /-- The relabeling carrying `t` to `t'` sends each label to a label in the same row of `t'` as
 the original label occupies in `t`. -/

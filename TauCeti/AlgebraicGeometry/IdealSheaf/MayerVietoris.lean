@@ -8,8 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
+public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Recognition
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
@@ -35,8 +37,9 @@ short exact (`Scheme.IdealSheafData.shortExact_mayerVietoris`). A function vanis
 on `V(J)` vanishes on `V(I ⊓ J)`, since the sections of `I ⊓ J` are those of both `I` and `J`
 (`Scheme.IdealSheafData.sections_inf`); this makes the first map a monomorphism. Exactness in the
 middle and at the end comes from the sections of `I ⊔ J` over an affine open, which are sums of
-sections of `I` and of `J`. The proof works with morphisms up to refinements of their sources, as
-in an arbitrary abelian category.
+sections of `I` and of `J`. These are the hypotheses of the abelian-category criterion
+`CategoryTheory.CommSq.shortExact_shortComplex_of_quotients`, which works with morphisms up to
+refinements of their sources.
 
 This is the sequence through which Euler characteristics, and so degrees of line bundles, on a
 union of closed subschemes are computed from those on the pieces and on their intersection. No
@@ -145,16 +148,22 @@ private lemma toPushforwardSubscheme_inf_eq_zero {T : X.Modules} (x : T ⟶ Sche
   exact ⟨I.subschemeι_app_eq_zero_iff.mp hI', J.subschemeι_app_eq_zero_iff.mp hJ'⟩
 
 variable (I J) in
+/-- The square of restrictions of functions from `V(I ⊓ J)` to `V(I)` and `V(J)`, and from these to
+`V(I ⊔ J)`, commutes. -/
+theorem commSq_pushforwardSubschemeMap :
+    CommSq (pushforwardSubschemeMap (inf_le_left : I ⊓ J ≤ I))
+      (pushforwardSubschemeMap (inf_le_right : I ⊓ J ≤ J))
+      (pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J))
+      (pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J)) :=
+  ⟨by simp only [pushforwardSubschemeMap_comp]⟩
+
+variable (I J) in
 /-- **The Mayer–Vietoris sequence of two closed subschemes**
 `ι_* 𝒪_{V(I ⊓ J)} ⟶ ι_* 𝒪_{V(I)} ⊞ ι_* 𝒪_{V(J)} ⟶ ι_* 𝒪_{V(I ⊔ J)}`, whose maps are the
-restrictions of functions, with a sign on `ι_* 𝒪_{V(J)}` in the first map. -/
-@[expose] def mayerVietoris : ShortComplex X.Modules where
-  f := biprod.lift (pushforwardSubschemeMap inf_le_left) (-pushforwardSubschemeMap inf_le_right)
-  g := biprod.desc (pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J))
-    (pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J))
-  zero := by
-    rw [← cancel_epi (I ⊓ J).toPushforwardSubscheme]
-    simp
+restrictions of functions, with a sign on `ι_* 𝒪_{V(J)}` in the first map: the short complex of the
+square `commSq_pushforwardSubschemeMap`. -/
+@[expose] def mayerVietoris : ShortComplex X.Modules :=
+  (commSq_pushforwardSubschemeMap I J).shortComplex
 
 variable (I J) in
 /-- The first term of the Mayer–Vietoris sequence is `ι_* 𝒪_{V(I ⊓ J)}`. -/
@@ -208,79 +217,21 @@ private lemma exists_eq_add_of_comp_toPushforwardSubscheme_sup_eq_zero {A : X.Mo
 
 variable (I J)
 
-/-- The first map of the Mayer–Vietoris sequence is a monomorphism: a function vanishing on `V(I)`
-and on `V(J)` vanishes on `V(I ⊓ J)`. -/
-private lemma mono_mayerVietoris_f : Mono (mayerVietoris I J).f := by
-  dsimp only [mayerVietoris_X₁, mayerVietoris_X₂, mayerVietoris_f]
-  refine Preadditive.mono_of_cancel_zero _ fun {T} h hh ↦ ?_
-  -- Lift `h` to `𝒪_X` after a refinement of its source.
-  obtain ⟨T', π, _, x, hx⟩ :=
-    surjective_up_to_refinements_of_epi (I ⊓ J).toPushforwardSubscheme h
-  rw [← cancel_epi π, comp_zero, hx]
-  have h₁ := π ≫= hh =≫ biprod.fst
-  have h₂ := π ≫= hh =≫ biprod.snd
-  simp only [Category.assoc, biprod.lift_fst, biprod.lift_snd, Preadditive.comp_neg, zero_comp,
-    comp_zero, neg_eq_zero] at h₁ h₂
-  rw [← Category.assoc, hx, Category.assoc, toPushforwardSubscheme_pushforwardSubschemeMap]
-    at h₁ h₂
-  exact toPushforwardSubscheme_inf_eq_zero x h₁ h₂
-
-/-- The second map of the Mayer–Vietoris sequence is an epimorphism. -/
-private lemma epi_mayerVietoris_g : Epi (mayerVietoris I J).g := by
-  dsimp only [mayerVietoris_X₂, mayerVietoris_X₃, mayerVietoris_g]
-  have : Epi (biprod.inl ≫ biprod.desc (pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J))
-      (pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J))) := by
-    rw [biprod.inl_desc]
-    infer_instance
-  exact epi_of_epi biprod.inl _
-
-/-- The Mayer–Vietoris sequence is exact in the middle. -/
-private lemma exact_mayerVietoris : (mayerVietoris I J).Exact := by
-  rw [ShortComplex.exact_iff_exact_up_to_refinements]
-  dsimp only [mayerVietoris_X₁, mayerVietoris_X₂, mayerVietoris_X₃, mayerVietoris_f,
-    mayerVietoris_g]
-  intro A x₂ hx₂
-  -- Lift both components of `x₂` to `𝒪_X` after refining `A`.
-  obtain ⟨A₁, π₁, _, a, ha⟩ :=
-    surjective_up_to_refinements_of_epi I.toPushforwardSubscheme (x₂ ≫ biprod.fst)
-  obtain ⟨A₂, π₂, _, b, hb⟩ :=
-    surjective_up_to_refinements_of_epi J.toPushforwardSubscheme (π₁ ≫ x₂ ≫ biprod.snd)
-  -- The sum of the lifts vanishes on `V(I ⊔ J)`, so it is a section of `I ⊔ J` ...
-  have hx₂' : x₂ ≫ biprod.fst ≫ pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J) +
-      x₂ ≫ biprod.snd ≫ pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J) = 0 := by
-    rw [← Preadditive.comp_add, ← biprod.desc_eq]
-    exact hx₂
-  have e₁ : a ≫ (I ⊔ J).toPushforwardSubscheme =
-      π₁ ≫ x₂ ≫ biprod.fst ≫ pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J) := by
-    rw [reassoc_of% ha, toPushforwardSubscheme_pushforwardSubschemeMap]
-  have e₂ : b ≫ (I ⊔ J).toPushforwardSubscheme =
-      π₂ ≫ π₁ ≫ x₂ ≫ biprod.snd ≫ pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J) := by
-    rw [reassoc_of% hb, toPushforwardSubscheme_pushforwardSubschemeMap]
-  have hab : (π₂ ≫ a + b) ≫ (I ⊔ J).toPushforwardSubscheme = 0 := by
-    rw [Preadditive.add_comp, Category.assoc, e₁, e₂]
-    simpa only [Category.assoc, Preadditive.comp_add, comp_zero] using π₂ ≫= π₁ ≫= hx₂'
-  -- ... and, after a further refinement, a sum of a section of `I` and a section of `J`.
-  obtain ⟨A₃, π₃, _, c, e, hce⟩ := exists_eq_add_of_comp_toPushforwardSubscheme_sup_eq_zero _ hab
-  rw [Preadditive.comp_add] at hce
-  refine ⟨A₃, π₃ ≫ π₂ ≫ π₁, inferInstance,
-    (π₃ ≫ π₂ ≫ a - c ≫ I.sheafι') ≫ (I ⊓ J).toPushforwardSubscheme, ?_⟩
-  have hb' : π₃ ≫ π₂ ≫ a - c ≫ I.sheafι' = e ≫ J.sheafι' - π₃ ≫ b := by
-    rw [sub_eq_sub_iff_add_eq_add, hce, add_comm]
-  apply biprod.hom_ext
-  · simp only [Category.assoc, biprod.lift_fst, toPushforwardSubscheme_pushforwardSubschemeMap,
-      Preadditive.sub_comp]
-    rw [ha, sheafι_toPushforwardSubscheme_of_le le_rfl, comp_zero, sub_zero]
-  · rw [hb']
-    simp only [Category.assoc, biprod.lift_snd, Preadditive.comp_neg,
-      toPushforwardSubscheme_pushforwardSubschemeMap, Preadditive.sub_comp]
-    rw [hb, sheafι_toPushforwardSubscheme_of_le le_rfl, comp_zero, neg_zero, zero_sub, neg_neg]
-
 /-- **The Mayer–Vietoris sequence of two closed subschemes is short exact**:
 `0 ⟶ ι_* 𝒪_{V(I ⊓ J)} ⟶ ι_* 𝒪_{V(I)} ⊞ ι_* 𝒪_{V(J)} ⟶ ι_* 𝒪_{V(I ⊔ J)} ⟶ 0`. -/
-theorem shortExact_mayerVietoris : (mayerVietoris I J).ShortExact where
-  mono_f := mono_mayerVietoris_f I J
-  epi_g := epi_mayerVietoris_g I J
-  exact := exact_mayerVietoris I J
+theorem shortExact_mayerVietoris : (mayerVietoris I J).ShortExact :=
+  -- A function vanishing on `V(I)` and on `V(J)` vanishes on `V(I ⊓ J)`, and one vanishing on
+  -- `V(I ⊔ J)` is locally a sum of a section of `I` and a section of `J`.
+  (commSq_pushforwardSubschemeMap I J).shortExact_shortComplex_of_quotients
+    (I ⊓ J).toPushforwardSubscheme I.toPushforwardSubscheme J.toPushforwardSubscheme
+    (I ⊔ J).toPushforwardSubscheme (toPushforwardSubscheme_pushforwardSubschemeMap _)
+    (toPushforwardSubscheme_pushforwardSubschemeMap _)
+    (toPushforwardSubscheme_pushforwardSubschemeMap _)
+    (fun _ x hI hJ ↦ toPushforwardSubscheme_inf_eq_zero x hI hJ) fun _ x hx ↦
+      have ⟨A', π, _, c, e, hce⟩ := exists_eq_add_of_comp_toPushforwardSubscheme_sup_eq_zero x hx
+      ⟨A', π, inferInstance, c ≫ I.sheafι', e ≫ J.sheafι',
+        by rw [Category.assoc, sheafι_toPushforwardSubscheme_of_le le_rfl, comp_zero],
+        by rw [Category.assoc, sheafι_toPushforwardSubscheme_of_le le_rfl, comp_zero], hce⟩
 
 end
 

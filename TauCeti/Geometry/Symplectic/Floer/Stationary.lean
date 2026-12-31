@@ -77,6 +77,8 @@ completion, compactness or transversality is asserted.
   energy density of a solution of zero energy over a strip, half-strip or rectangle vanishes there.
 * `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff`: a solution has zero
   energy exactly when it is stationary.
+* `SmoothTwoForm.IsNondegenerate.apply_eq_of_setLIntegral_floerEnergyDensity_eq_zero`: a solution
+  of zero energy over `S × [0, 1]`, for an interval `S`, does not depend on `s` there.
 * `SmoothTwoForm.IsNondegenerate.apply_eq_apply_boundary_of_setLIntegral_eq_zero`: a solution of
   zero energy over a half-strip `(-∞, b] × [0, 1]` is stationary there.
 * `SmoothTwoForm.IsNondegenerate.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero`: a solution
@@ -246,11 +248,6 @@ theorem IsNondegenerate.floerEnergyDensity_cylindrical_eq_zero_iff (hω : ω.IsN
 
 variable {J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z))}
 
-/-- The closed strip `ℝ × [0, 1]` is the closure of the open strip `ℝ × (0, 1)`. -/
-private theorem closure_univ_prod_Ioo :
-    closure ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) = (univ : Set ℝ) ×ˢ Icc 0 1 := by
-  rw [closure_prod_eq, closure_univ, closure_Ioo zero_ne_one]
-
 variable [FiniteDimensional ℝ E]
 
 /-- **Zero energy forces zero energy density.** Let `u` be a `C¹` map solving the Floer equation for
@@ -282,6 +279,38 @@ theorem IsNondegenerate.eqOn_floerEnergyDensity_zero_of_setLIntegral_eq_zero
   -- By continuity it vanishes on `S`.
   exact h0.of_subset_closure hρ.continuousOn continuous_zero.continuousOn interior_subset hS
 
+/-- **A Floer cylinder does not move where its energy vanishes.** Let `ω` be a nondegenerate
+two-form, `H` a `C¹` time-dependent Hamiltonian and `S` a set of heights that is connected and
+contained in the closure of its interior, such as an interval with more than one point. Let `u` be a
+`C¹` map solving the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on `S × [0, 1]` for almost
+complex structures `J z` tamed by `ω`. If the energy of `u` over `S × [0, 1]` vanishes, then
+`u(s, t)` does not depend on `s ∈ S`, for `t ∈ [0, 1]`. -/
+theorem IsNondegenerate.apply_eq_of_setLIntegral_floerEnergyDensity_eq_zero
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {S : Set ℝ} (hSc : IsPreconnected S)
+    (hS : S ⊆ closure (interior S))
+    (hJ : ∀ z ∈ S ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ S ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hE : ∫⁻ z in S ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0)
+    {s s' t : ℝ} (hs : s ∈ S) (hs' : s' ∈ S) (ht : t ∈ Icc (0 : ℝ) 1) : u (s, t) = u (s', t) := by
+  have h0 := hω.eqOn_floerEnergyDensity_zero_of_setLIntegral_eq_zero hH hu
+    (by
+      rw [interior_prod_eq, interior_Icc, closure_prod_eq, closure_Ioo zero_ne_one]
+      exact prod_mono hS subset_rfl) hJ hfloer hE
+  -- Along `S × {t}` the derivative in `s` vanishes, so `u` is constant there.
+  refine hSc.apply_eq_of_hasMFDerivWithinAt_zero (I := I) (γ := fun q ↦ u (q, t))
+    isOpen_univ (hu.continuous.comp (by fun_prop)).continuousOn (fun r hr _ ↦ ?_) hs'
+    (mem_univ _) hs
+  have hz : ((r, t) : ℝ × ℝ) ∈ S ×ˢ Icc (0 : ℝ) 1 := ⟨hr, ht⟩
+  have hr' := Manifold.hasMFDerivAt_apply_fst ((hu (r, t)).mdifferentiableAt one_ne_zero)
+  rw [← stdComplexLineReal_eq,
+    (hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ _ hz) (hfloer _ hz)).1 (h0 hz),
+    ContinuousLinearMap.smulRight_zero] at hr'
+  exact hr'.hasMFDerivWithinAt
+
 /-- **Zero energy characterizes stationary Floer cylinders.** Let `H` be a jointly `C¹`
 time-dependent Hamiltonian and let `u` be a `C¹` map solving the Floer equation for the
 cylindrical perturbation `K = H_t dt` on the strip `ℝ × [0, 1]`, for almost complex structures
@@ -302,14 +331,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff (hω : ω.IsNon
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal = 0 :=
     hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ z hz) (hfloer z hz)
   constructor
-  · intro hE
-    have h0 := hω.eqOn_floerEnergyDensity_zero_of_setLIntegral_eq_zero hH hu
-      (by rw [interior_prod_eq, interior_univ, interior_Icc, closure_univ_prod_Ioo]) hJ hfloer hE
-    intro s t ht
-    refine Manifold.apply_eq_of_mfderiv_apply_one_zero_eq_zero
-      (fun r ↦ (hu (r, t)).mdifferentiableAt one_ne_zero) (fun r ↦ ?_) s 0
-    rw [← stdComplexLineReal_eq]
-    exact (hiff _ ⟨mem_univ r, ht⟩).1 (h0 ⟨mem_univ r, ht⟩)
+  · exact fun hE s t ht ↦ hω.apply_eq_of_setLIntegral_floerEnergyDensity_eq_zero hH hu
+      isPreconnected_univ (by simp) hJ hfloer hE (mem_univ s) (mem_univ 0) ht
   · intro hst
     have hs (z : ℝ × ℝ) (hz : z ∈ (univ : Set ℝ) ×ˢ Icc 0 1) :
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal = 0 := by
@@ -333,20 +356,9 @@ theorem IsNondegenerate.apply_eq_apply_boundary_of_setLIntegral_eq_zero
         ω.hamiltonianVectorField (H z.2) (u z)) = 0)
     (hE : ∫⁻ z in Iic b ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0)
-    {s t : ℝ} (hs : s ≤ b) (ht : t ∈ Icc (0 : ℝ) 1) : u (s, t) = u (b, t) := by
-  have h0 := hω.eqOn_floerEnergyDensity_zero_of_setLIntegral_eq_zero hH hu
-    (by rw [interior_prod_eq, interior_Iic, interior_Icc, closure_prod_eq, closure_Iio,
-      closure_Ioo zero_ne_one]) hJ hfloer hE
-  -- Along `(-∞, b] × {t}` the derivative in `s` vanishes, so `u` is constant there.
-  refine isPreconnected_Iic.apply_eq_of_hasMFDerivWithinAt_zero (I := I) (γ := fun q ↦ u (q, t))
-    isOpen_univ (hu.continuous.comp (by fun_prop)).continuousOn (fun r hr _ ↦ ?_) self_mem_Iic
-    (mem_univ _) hs
-  have hz : ((r, t) : ℝ × ℝ) ∈ Iic b ×ˢ Icc (0 : ℝ) 1 := ⟨hr, ht⟩
-  have hr' := Manifold.hasMFDerivAt_apply_fst ((hu (r, t)).mdifferentiableAt one_ne_zero)
-  rw [← stdComplexLineReal_eq,
-    (hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ _ hz) (hfloer _ hz)).1 (h0 hz),
-    ContinuousLinearMap.smulRight_zero] at hr'
-  exact hr'.hasMFDerivWithinAt
+    {s t : ℝ} (hs : s ≤ b) (ht : t ∈ Icc (0 : ℝ) 1) : u (s, t) = u (b, t) :=
+  hω.apply_eq_of_setLIntegral_floerEnergyDensity_eq_zero hH hu isPreconnected_Iic
+    (by rw [interior_Iic, closure_Iio]) hJ hfloer hE hs self_mem_Iic ht
 
 /-- **A Floer cylinder does not move where its energy vanishes.** Let `ω` be a nondegenerate
 two-form, `H` a jointly `C¹` Hamiltonian and `u` a `C¹` map solving the Floer equation
@@ -374,16 +386,10 @@ theorem IsNondegenerate.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero
       (hω.continuous_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH)
         hu).continuousOn
       (fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz)) hE
-  -- Hence `∂_s u` vanishes there, and each curve `r ↦ u (r, t)` is constant on `[a, b]`.
-  refine isPreconnected_Icc.apply_eq_of_hasMFDerivWithinAt_zero (I := I) (γ := fun r ↦ u (r, t))
-    isOpen_univ (hu.continuous.comp (by fun_prop)).continuousOn (fun r hr _ ↦ ?_) hs'
-    (mem_univ _) hs
-  have hz : ((r, t) : ℝ × ℝ) ∈ Icc a b ×ˢ Icc (0 : ℝ) 1 := ⟨hr, ht⟩
-  have hr' := Manifold.hasMFDerivAt_apply_fst ((hu (r, t)).mdifferentiableAt one_ne_zero)
-  rw [← stdComplexLineReal_eq,
-    (hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ _ hz) (hfloer _ hz)).1 (hρ0 hz),
-    ContinuousLinearMap.smulRight_zero] at hr'
-  exact hr'.hasMFDerivWithinAt
+  -- So the energy vanishes as a Lebesgue integral as well.
+  refine hω.apply_eq_of_setLIntegral_floerEnergyDensity_eq_zero hH hu isPreconnected_Icc
+    (by rw [interior_Icc, closure_Ioo hab.ne]) hJ hfloer ?_ hs hs' ht
+  exact setLIntegral_eq_zero (measurableSet_Icc.prod measurableSet_Icc) fun z hz ↦ by simp [hρ0 hz]
 
 /-- **Translations act freely on nonstationary finite-energy Floer cylinders.** Under the
 hypotheses of `TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff`, if
