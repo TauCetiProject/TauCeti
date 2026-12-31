@@ -132,12 +132,15 @@ morphism `f : X ⟶ Y` at `y₀` is a closed immersion, then so is the fibre at 
 theorem isClosedImmersion_fiberToSpecResidueField_of_specializes [IsFinite f] {y y₀ : Y}
     (h : y ⤳ y₀) (hy : IsClosedImmersion (f.fiberToSpecResidueField y₀)) :
     IsClosedImmersion (f.fiberToSpecResidueField y) := by
-  -- `Spec κ(z) ⟶ Y` is defined as the composite `Spec κ(z) ⟶ Spec 𝒪_{Y,z} ⟶ Y`
+  -- the fibre is defined as the base change along `Spec κ(z) ⟶ Y`, which in turn is defined as the
+  -- composite `Spec κ(z) ⟶ Spec 𝒪_{Y,z} ⟶ Y`
+  unfold Scheme.Hom.fiberToSpecResidueField at hy ⊢
   have hdef (z : Y) : Spec.map (Y.residue z) ≫ Y.fromSpecStalk z = Y.fromSpecResidueField z := rfl
   have H := (IsPullback.of_hasPullback f (Spec.map (Y.residue y₀) ≫ Y.fromSpecStalk y₀)).of_right'
     (.of_hasPullback f (Y.fromSpecStalk y₀))
   have : IsClosedImmersion (pullback.snd f (Y.fromSpecStalk y₀)) :=
-    isClosedImmersion_of_isPullback_residue H (by rw [hdef]; exact hy)
+    -- `Y.residue y₀` is by definition the residue map of the local ring `𝒪_{Y,y₀}`
+    isClosedImmersion_of_isPullback_residue H (by rwa [hdef])
   refine MorphismProperty.pullback_snd_of_comp_eq (P := @IsClosedImmersion) f (Y.fromSpecStalk y₀)
     (Spec.map (Y.presheaf.stalkSpecializes h ≫ Y.residue y)) ?_ this
   rw [Spec.map_comp, Category.assoc, Scheme.SpecMap_stalkSpecializes_fromSpecStalk, hdef]

@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.SpecialFiber.Morphism
 import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Components
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Normalizations of scheme-theoretic images
@@ -105,17 +107,15 @@ theorem isModification_toImage_of_genericFiber [IsProper f] [Flat q]
   have := isOpenImmersion_genericFiberι R K p
   let U := (genericFiberι R K p).opensRange
   -- over the generic fibre of `Y`, the morphism `f` is the closed immersion `f_K`
-  have : IsClosedImmersion (f ∣_ U) := by
-    rw [MorphismProperty.arrow_mk_iso_iff @IsClosedImmersion
-      (morphismRestrictOpensRange f (genericFiberι R K p)),
-      ← (isPullback_genericFiberMapOfHom R K f hf).flip.isoPullback_inv_snd]
-    infer_instance
+  have hX := isPullback_genericFiberMapOfHom R K f hf
+  have : IsClosedImmersion (f ∣_ U) :=
+    IsZariskiLocalAtTarget.morphismRestrict_of_isPullback hX.flip hK
   -- the generic fibre of the flat scheme `X` is dense in `X`
   have := isSchemeTheoreticallyDominant_genericFiberι R K (IsFractionRing.injective R K) q
-  refine f.isModification_toImage (U := U) ((genericFiberι R K q).denseRange.mono ?_)
-  rintro _ ⟨x, rfl⟩
-  refine ⟨genericFiberMapOfHom R K f hf x, ?_⟩
-  rw [← Scheme.Hom.comp_apply, genericFiberMapOfHom_genericFiberι, Scheme.Hom.comp_apply]
+  have := isOpenImmersion_genericFiberι R K q
+  refine f.isModification_toImage (U := U) ?_
+  rw [Scheme.preimage_opensRange_of_isPullback hX, Scheme.Hom.coe_opensRange]
+  exact (genericFiberι R K q).denseRange
 
 variable [IsNormalScheme X] [IsLocallyNoetherian Y] [Flat q]
 

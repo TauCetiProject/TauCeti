@@ -95,7 +95,8 @@ theorem fiberToSpecResidueField_mem_of_genericFiber_of_specialFiber
   obtain h | h := IsLocalRing.Ring.KrullDimLE.eq_bot_or_eq_top (p y)
   · rw [h, ← genericPoint_eq_bot_of_affine (.of R)]
     exact (pullback_snd_fiberι_genericPoint_mem_iff f hf P K).mpr hK
-  · rw [h]
+  · -- the largest element of `Spec R` is by definition the closed point
+    rw [h, show (⊤ : PrimeSpectrum R) = closedPoint R from rfl]
     exact (pullback_snd_fiberι_closedPoint_mem_iff f hf P).mpr hk
 
 end Fibers
