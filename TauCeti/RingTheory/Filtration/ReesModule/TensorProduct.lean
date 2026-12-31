@@ -28,14 +28,6 @@ namespace Ideal
 
 variable {R : Type*} [CommRing R] (I : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
 
-/-- The constant vectors generate the adic Rees module over the Rees algebra. -/
-theorem submodule_stableFiltration_top_eq_span :
-    (I.stableFiltration (⊤ : Submodule R M)).submodule =
-      Submodule.span (reesAlgebra I) (Set.range (single R 0 : M → PolynomialModule R M)) := by
-  have h := ((I.stableFiltration (⊤ : Submodule R M)).submodule_eq_span_le_iff_stable_ge 0).mpr
-    (fun n _ ↦ by rw [stableFiltration_N, stableFiltration_N, ← Submodule.mul_smul, pow_succ'])
-  simpa [stableFiltration_N] using h
-
 /-- Tensoring the inclusion of the Rees algebra with `M` has image `⨁ n, Iⁿ M` in
 polynomial coordinates, without a flatness assumption on `M`. -/
 theorem map_range_rTensor_reesAlgebra_val :
@@ -48,6 +40,7 @@ theorem map_range_rTensor_reesAlgebra_val :
     ext p m : 3
     simp [Subalgebra.smul_def, coe_lsingle]
   rw [← LinearMap.range_comp, h, LinearMap.range_restrictScalars, LinearMap.range_liftBaseChange,
-    submodule_stableFiltration_top_eq_span, LinearMap.coe_range, coe_lsingle]
+    submodule_stableFiltration_eq_span, Submodule.top_coe, Set.image_univ, LinearMap.coe_range,
+    coe_lsingle]
 
 end Ideal

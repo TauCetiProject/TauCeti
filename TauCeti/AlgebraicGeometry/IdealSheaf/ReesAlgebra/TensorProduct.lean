@@ -25,7 +25,7 @@ open CategoryTheory TauCeti.AlgebraicGeometry TensorProduct PolynomialModule Dir
 
 universe u
 
-namespace AlgebraicGeometry.Scheme.IdealSheafData
+namespace AlgebraicGeometry
 
 noncomputable section
 
@@ -33,6 +33,8 @@ variable {X : Scheme.{u}} (I : X.IdealSheafData) {U : X.Opens} (hU : IsAffineOpe
 
 local notation "total" => GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
 local notation "J₀" => (⊤ : X.IdealSheafData)
+
+namespace Scheme.IdealSheafData
 
 /-- The comparison on sections of the total Rees algebras tensored with the given module. -/
 def reesTensorComparison (U : X.Opens) (M : Type*) [AddCommMonoid M]
@@ -50,48 +52,57 @@ theorem reesTensorComparison_tmul (x : Γ(((total).obj I.reesAlgebra).obj.X, U))
   erw [reesTensorComparison, LinearMap.rTensor_tmul, Modules.Hom.appₗ_apply]
   rfl
 
+end Scheme.IdealSheafData
+
 variable (M : Type*) [AddCommGroup M] [Module Γ(X, U) M]
 
 /-- Polynomial coordinates for the affine tensor product for the unit ideal. -/
-def reesTopTensorEquiv :
+def IsAffineOpen.reesTopTensorEquiv :
     (Γ(((total).obj (J₀).reesAlgebra).obj.X, U)) ⊗[Γ(X, U)] M ≃ₗ[Γ(X, U)]
       PolynomialModule Γ(X, U) M :=
   let e := (J₀).reesAlgebraTotalSectionsEquiv hU
   let v := (_root_.reesAlgebra ((J₀).ideal ⟨U, hU⟩)).val
   let ev := LinearEquiv.ofBijective v.toLinearMap
     ⟨Subtype.val_injective, fun p ↦ ⟨⟨p, by
-      simp [ideal_top, mem_reesAlgebra_iff, Ideal.top_pow]⟩, rfl⟩⟩
+      simp [Scheme.IdealSheafData.ideal_top, mem_reesAlgebra_iff, Ideal.top_pow]⟩, rfl⟩⟩
   let w : Γ(((total).obj (J₀).reesAlgebra).obj.X, U) ≃ₗ[Γ(X, U)] Polynomial Γ(X, U) :=
-    (LinearEquiv.ofBijective e.toAlgHom.toLinearMap e.bijective).trans ev
+    (@AlgEquiv.toLinearEquiv _ _ _ _ _ _
+      (inferInstance : Module Γ(X, U) Γ(((total).obj (J₀).reesAlgebra).obj.X, U)) _ e).trans ev
   (w.rTensor M).trans
     ((polynomialTensorProductLEquivPolynomialModule Γ(X, U) M).restrictScalars Γ(X, U))
 
 @[simp]
-theorem reesTopTensorEquiv_tmul (x : Γ(((total).obj (J₀).reesAlgebra).obj.X, U)) (m : M) :
-    reesTopTensorEquiv hU M (x ⊗ₜ m) =
+theorem IsAffineOpen.reesTopTensorEquiv_tmul
+    (x : Γ(((total).obj (J₀).reesAlgebra).obj.X, U)) (m : M) :
+    hU.reesTopTensorEquiv M (x ⊗ₜ m) =
       ((J₀).reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)) •
         single Γ(X, U) 0 m := by
-  simp [reesTopTensorEquiv]
+  exact polynomialTensorProductLEquivPolynomialModule_tmul
+    ((J₀).reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)) m
+
+namespace Scheme.IdealSheafData
 
 /-- In polynomial coordinates the image of the tensor comparison is the Rees module of
 the adic filtration by the ideal of sections. -/
 theorem map_range_reesTensorComparison :
-    (LinearMap.range (I.reesTensorComparison U M)).map (reesTopTensorEquiv hU M).toLinearMap =
+    (LinearMap.range (I.reesTensorComparison U M)).map (hU.reesTopTensorEquiv M).toLinearMap =
       ((I.ideal ⟨U, hU⟩).stableFiltration (⊤ : Submodule Γ(X, U) M)).submodule.restrictScalars
         Γ(X, U) := by
   let e := I.reesAlgebraTotalSectionsEquiv hU
   let w : Γ(((total).obj I.reesAlgebra).obj.X, U) ≃ₗ[Γ(X, U)]
       _root_.reesAlgebra (I.ideal ⟨U, hU⟩) :=
-    LinearEquiv.ofBijective e.toAlgHom.toLinearMap e.bijective
+    @AlgEquiv.toLinearEquiv _ _ _ _ _ _
+      (inferInstance : Module Γ(X, U) Γ(((total).obj I.reesAlgebra).obj.X, U)) _ e
   let p := (polynomialTensorProductLEquivPolynomialModule Γ(X, U) M).restrictScalars Γ(X, U)
   let v := (_root_.reesAlgebra (I.ideal ⟨U, hU⟩)).val.toLinearMap.rTensor M
-  have h : (reesTopTensorEquiv hU M).toLinearMap ∘ₗ I.reesTensorComparison U M =
+  have h : (hU.reesTopTensorEquiv M).toLinearMap ∘ₗ I.reesTensorComparison U M =
       (p.toLinearMap ∘ₗ v) ∘ₗ (w.rTensor M).toLinearMap := by
     apply TensorProduct.ext'
     intro x m
     erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, reesTensorComparison_tmul,
-      reesTopTensorEquiv_tmul, coe_reesAlgebraTotalSectionsEquiv_homOfLE]
-    simp [w, e, p, v]
+      IsAffineOpen.reesTopTensorEquiv_tmul, coe_reesAlgebraTotalSectionsEquiv_homOfLE]
+    exact (polynomialTensorProductLEquivPolynomialModule_tmul
+      (I.reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)) m).symm
   rw [← LinearMap.range_comp, h, LinearMap.range_comp, LinearEquiv.range,
     Submodule.map_top, LinearMap.range_comp]
   exact (I.ideal ⟨U, hU⟩).map_range_rTensor_reesAlgebra_val M
@@ -102,7 +113,7 @@ def rangeReesTensorComparisonEquiv :
     LinearMap.range (I.reesTensorComparison U M) ≃ₗ[Γ(X, U)]
       ⨁ n : ℕ, ↥((I.ideal ⟨U, hU⟩) ^ n • (⊤ : Submodule Γ(X, U) M)) :=
   let F := (I.ideal ⟨U, hU⟩).stableFiltration (⊤ : Submodule Γ(X, U) M)
-  ((reesTopTensorEquiv hU M).ofSubmodules _ _ (I.map_range_reesTensorComparison hU M)).trans
+  ((hU.reesTopTensorEquiv M).ofSubmodules _ _ (I.map_range_reesTensorComparison hU M)).trans
     ((F.submodule.restrictScalarsEquiv Γ(X, U)).restrictScalars Γ(X, U) ≪≫ₗ
       F.directSumEquivSubmodule.symm)
 
@@ -111,7 +122,7 @@ def rangeReesTensorComparisonEquiv :
 theorem rangeReesTensorComparisonEquiv_apply
     (x : LinearMap.range (I.reesTensorComparison U M)) (n : ℕ) :
     (I.rangeReesTensorComparisonEquiv hU M x n : M) =
-      (reesTopTensorEquiv hU M x.val).coeff n := by
+      (hU.reesTopTensorEquiv M x.val).coeff n := by
   erw [rangeReesTensorComparisonEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     Ideal.Filtration.directSumEquivSubmodule_symm_apply, Ideal.Filtration.coe_submoduleCoeff,
     LinearEquiv.restrictScalars_apply]
@@ -128,7 +139,7 @@ theorem rangeReesTensorComparisonEquiv_rangeRestrict_tmul
       ((I.reesTensorComparison U M).rangeRestrict (x ⊗ₜ m)) n : M) =
         (I.reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)).coeff n • m := by
   erw [rangeReesTensorComparisonEquiv_apply, LinearMap.rangeRestrict, LinearMap.codRestrict_apply,
-    reesTensorComparison_tmul, reesTopTensorEquiv_tmul,
+    reesTensorComparison_tmul, IsAffineOpen.reesTopTensorEquiv_tmul,
     coe_reesAlgebraTotalSectionsEquiv_homOfLE, smul_single_apply]
   simp
 
@@ -137,7 +148,7 @@ coordinates. -/
 @[simp]
 theorem reesTopTensorEquiv_rangeReesTensorComparisonEquiv_symm_lof (n : ℕ)
     (m : ↥((I.ideal ⟨U, hU⟩) ^ n • (⊤ : Submodule Γ(X, U) M))) :
-    reesTopTensorEquiv hU M ((I.rangeReesTensorComparisonEquiv hU M).symm
+    hU.reesTopTensorEquiv M ((I.rangeReesTensorComparisonEquiv hU M).symm
       (lof Γ(X, U) ℕ (fun i ↦ ↥((I.ideal ⟨U, hU⟩) ^ i • (⊤ : Submodule Γ(X, U) M))) n m)).val =
         single Γ(X, U) n (m : M) := by
   ext k
@@ -147,6 +158,8 @@ theorem reesTopTensorEquiv_rangeReesTensorComparisonEquiv_symm_lof (n : ℕ)
     simp
   · simp [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ (Ne.symm h), h]
 
+end Scheme.IdealSheafData
+
 end
 
-end AlgebraicGeometry.Scheme.IdealSheafData
+end AlgebraicGeometry
