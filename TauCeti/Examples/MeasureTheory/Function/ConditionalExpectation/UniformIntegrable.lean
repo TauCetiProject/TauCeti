@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative.Partition
 
 /-!
 # Conditional expectations need not concentrate on a common set

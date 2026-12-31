@@ -195,6 +195,22 @@ namespace MeasureTheory.AEFinStronglyMeasurable
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
+/-- The support of an a.e. finitely strongly measurable function is contained in a measurable
+σ-finite set. Including the exceptional null set gives pointwise containment. -/
+theorem exists_sigmaFinite_superset_support {E : Type*} [TopologicalSpace E] [T2Space E]
+    [Zero E] {f : X → E} (hf : AEFinStronglyMeasurable f μ) :
+    ∃ s, MeasurableSet s ∧ SigmaFinite (μ.restrict s) ∧ Function.support f ⊆ s := by
+  obtain ⟨g, hg, heq⟩ := hf
+  obtain ⟨s, hs, h0, hσ⟩ := hg.exists_set_sigmaFinite
+  obtain ⟨t, ht, htm, ht0⟩ := exists_measurable_superset_of_null (ae_iff.mp heq)
+  refine ⟨s ∪ t, hs.union htm, ?_, Function.support_subset_iff'.2 fun x hx ↦ ?_⟩
+  · rw [Measure.restrict_congr_set (union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.mpr ht0))]
+    exact hσ
+  · have h : f x = g x := by
+      by_contra hne
+      exact hx (.inr (ht hne))
+    exact h.trans (h0 x fun h ↦ hx (.inl h))
+
 /-- An almost everywhere finitely strongly measurable function vanishes almost everywhere on a
 measurable set all of whose measurable subsets have measure zero or infinity. -/
 theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top
