@@ -192,6 +192,29 @@ variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F]
   {γ : ℝ → V} {a b : ℝ}
 
+/-- Integrating a density along a unit-speed curve counts every traversal, with an infinite
+fibre counted by infinity. -/
+theorem setLIntegral_eq_lintegral_encard_mul {f : V → ℝ≥0∞}
+    (hγ : HasUnitSpeedOn γ (Icc a b)) (hf : Measurable f) :
+    (∫⁻ t in Icc a b, f (γ t)) =
+      ∫⁻ y, ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) * f y ∂μHE[1] := by
+  rcases le_or_gt a b with hab | hba
+  case inr => simp [Icc_eq_empty_of_lt hba]
+  obtain ⟨g, hg, heq⟩ := hγ.lipschitzOnWith.extend_finite_dimension
+  have hu : HasUnitSpeedOn γ (uIcc a b) := by rwa [uIcc_of_le hab]
+  have hae := HasConstantSpeedOnWith.ae_norm_deriv_eq hu
+  rw [uIcc_of_le hab] at hae
+  refine Eq.trans ?_ ((hγ.lipschitzOnWith.lintegral_enorm_deriv_mul_eq_lintegral_tsum
+    (hf.comp hg.continuous.measurable)).trans ?_)
+  · apply lintegral_congr_ae
+    filter_upwards [hae, ae_restrict_mem measurableSet_Icc] with t ht hmem
+    simp [Function.comp_apply, ← heq hmem, ← ofReal_norm, ht.2]
+  · apply lintegral_congr
+    intro y
+    rw [← ENNReal.tsum_set_const]
+    refine tsum_congr fun t ↦ congrArg f ?_
+    exact (heq t.property.1).symm.trans t.property.2
+
 /-- For a unit-speed curve on `[a, b]` injective on `(a, b)`, the pushforward of Lebesgue measure
 on `[a, b]` along `γ` is `μHE[1]` restricted to `γ '' Icc a b`. -/
 theorem map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict

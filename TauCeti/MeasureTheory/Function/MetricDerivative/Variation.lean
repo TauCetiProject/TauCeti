@@ -147,6 +147,14 @@ theorem eVariationOn_eq_lintegral_metricDerivative (hγ : AbsolutelyContinuousOn
   filter_upwards [hBV.ae_metricDerivative_le_enorm_deriv_variationOnFromTo] with t ht hmem
   exact ht (uIoc_subset_uIcc hmem)
 
+/-- Lebesgue measure weighted by metric speed gives each initial interval its arclength. -/
+theorem withDensity_metricDerivative_Ioc (hγ : AbsolutelyContinuousOnInterval γ a b)
+    (t : ℝ) (ht : t ∈ Icc a b) :
+    volume.withDensity (TauCeti.metricDerivative γ) (Ioc a t) = eVariationOn γ (Icc a t) := by
+  have hs := uIcc_subset_uIcc left_mem_uIcc (Icc_subset_uIcc ht)
+  simpa only [withDensity_apply _ measurableSet_Ioc, uIcc_of_le ht.1, uIoc_of_le ht.1] using
+    (hγ.mono hs).eVariationOn_eq_lintegral_metricDerivative.symm
+
 section NormedSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]

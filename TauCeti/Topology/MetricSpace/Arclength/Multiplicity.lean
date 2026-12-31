@@ -9,11 +9,7 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.Topology.MetricSpace.Arclength.Basic
 
 /-!
-# Subarcs and multiplicity under arclength parametrization
-
-The natural parametrization of a subarc agrees with that of the full curve after translating
-by the length already traversed. This identifies the length intervals needed for additivity
-of integrals along curves.
+# Multiplicity under arclength parametrization
 
 Cumulative arclength maps each fibre of a continuous rectifiable curve onto the corresponding
 fibre of its natural parametrization. It can identify distinct parameters only at countably
@@ -28,22 +24,6 @@ open Set
 namespace BoundedVariationOn
 
 variable {X : Type*} [MetricSpace X] {γ : ℝ → X} {a b : ℝ}
-
-/-- The natural parametrization of a subarc starts at the cumulative length already
-traversed when the subarc begins. -/
-theorem eqOn_naturalParameterization_Icc {c d : ℝ}
-    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b))
-    (hcd : c ≤ d) (hsub : Icc c d ⊆ Icc a b) :
-    EqOn (fun u ↦ naturalParameterization γ (Icc a b) a (variationOnFromTo γ (Icc a b) a c + u))
-      (naturalParameterization γ (Icc c d) c) (Icc 0 (eVariationOn γ (Icc c d)).toReal) := by
-  have hca := hsub (left_mem_Icc.2 hcd)
-  have ha := left_mem_Icc.2 (hca.1.trans hca.2)
-  refine (hbv.mono hsub).eqOn_naturalParameterization (hc.mono hsub) hcd fun t ht ↦ ?_
-  have hst := hbv.locallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc
-    ha ((Icc_subset_Icc_right ht.2).trans hsub) ht.1
-  simp only [Function.comp_apply, variationOnFromTo.eq_of_le γ (Icc c d) ht.1,
-    inter_eq_right.2 (Icc_subset_Icc_right ht.2), ← hst]
-  exact hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha (hsub ht)
 
 /-- Passing to arclength changes the cardinality of at most countably many fibres. For a
 nonempty parameter interval, any such change occurs at a value taken during a pause. -/
@@ -85,21 +65,5 @@ theorem countable_setOf_encard_ne_naturalParameterization
     exact and_congr_right fun ht ↦ by rw [← hfac ht, Function.comp_apply]
   apply hy
   rw [← hinj.encard_image, heq, image_inter_preimage, ← hbv.image_variationOnFromTo_Icc hc hab]
-
-/-- Injectivity on the open interval passes to the interior of the length interval. -/
-theorem injOn_naturalParameterization_Ioo
-    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b))
-    (hinj : InjOn γ (Ioo a b)) :
-    InjOn (naturalParameterization γ (Icc a b) a) (Ioo 0 (eVariationOn γ (Icc a b)).toReal) := by
-  rcases le_or_gt a b with hab | hba
-  case inr => simp [Icc_eq_empty_of_lt hba]
-  have ha := left_mem_Icc.2 hab
-  have hs := hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc ha subset_rfl hc
-  have hi := intermediate_value_Ioo hab hs
-  rw [variationOnFromTo.self, variationOnFromTo.eq_toReal_eVariationOn_Icc] at hi
-  refine InjOn.mono hi (InjOn.image_of_comp ?_)
-  exact hinj.congr fun _ ht ↦
-    (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
-      (Ioo_subset_Icc_self ht)).symm
 
 end BoundedVariationOn

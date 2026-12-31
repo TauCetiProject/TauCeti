@@ -233,6 +233,52 @@ theorem eqOn_naturalParameterization {γ : ℝ → X} {a b : ℝ}
   exact (hg ht).trans <| .symm <|
     hγ.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo (left_mem_Icc.2 hab) ht
 
+/-- Curves agreeing on the parameter interval have the same natural parametrization
+on the length interval. -/
+theorem eqOn_naturalParameterization_of_eqOn {γ γ' : ℝ → X} {a b : ℝ}
+    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b))
+    (hab : a ≤ b) (h : EqOn γ γ' (Icc a b)) :
+    EqOn (naturalParameterization γ (Icc a b) a) (naturalParameterization γ' (Icc a b) a)
+      (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
+  have hbv' : BoundedVariationOn γ' (Icc a b) := by
+    rwa [BoundedVariationOn, ← eVariationOn.eq_of_eqOn h]
+  refine (hbv.eqOn_naturalParameterization hc hab ?_).symm
+  rw [variationOnFromTo.eq_of_eqOn h]
+  exact fun _ ht ↦ (hbv'.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo
+    (left_mem_Icc.2 hab) ht).trans (h ht).symm
+
+/-- The natural parametrization of a subarc starts at the cumulative length already
+traversed when the subarc begins. -/
+theorem eqOn_naturalParameterization_Icc {γ : ℝ → X} {a b c d : ℝ}
+    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc c d))
+    (hcd : c ≤ d) (hsub : Icc c d ⊆ Icc a b) :
+    EqOn (fun u ↦ naturalParameterization γ (Icc a b) a (variationOnFromTo γ (Icc a b) a c + u))
+      (naturalParameterization γ (Icc c d) c) (Icc 0 (eVariationOn γ (Icc c d)).toReal) := by
+  have hca := hsub (left_mem_Icc.2 hcd)
+  have ha := left_mem_Icc.2 (hca.1.trans hca.2)
+  refine (hbv.mono hsub).eqOn_naturalParameterization hc hcd fun t ht ↦ ?_
+  have hst := hbv.locallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc
+    ha ((Icc_subset_Icc_right ht.2).trans hsub) ht.1
+  simp only [Function.comp_apply, variationOnFromTo.eq_of_le γ (Icc c d) ht.1,
+    inter_eq_right.2 (Icc_subset_Icc_right ht.2), ← hst]
+  exact hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha (hsub ht)
+
+/-- Injectivity on the open interval passes to the interior of the length interval. -/
+theorem injOn_naturalParameterization_Ioo {γ : ℝ → X} {a b : ℝ}
+    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b))
+    (hinj : InjOn γ (Ioo a b)) :
+    InjOn (naturalParameterization γ (Icc a b) a) (Ioo 0 (eVariationOn γ (Icc a b)).toReal) := by
+  rcases le_or_gt a b with hab | hba
+  case inr => simp [Icc_eq_empty_of_lt hba]
+  have ha := left_mem_Icc.2 hab
+  have hs := hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc ha subset_rfl hc
+  have hi := intermediate_value_Ioo hab hs
+  rw [variationOnFromTo.self, variationOnFromTo.eq_toReal_eVariationOn_Icc] at hi
+  refine InjOn.mono hi (InjOn.image_of_comp ?_)
+  exact hinj.congr fun _ ht ↦
+    (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
+      (Ioo_subset_Icc_self ht)).symm
+
 /-- The natural parameterization of a curve continuous on `[a, b]` is `1`-Lipschitz on its length
 interval. When the curve has unbounded variation on `[a, b]` or `b < a`, the length interval is the
 point `0`. -/

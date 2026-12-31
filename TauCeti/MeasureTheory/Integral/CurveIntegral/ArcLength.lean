@@ -9,10 +9,11 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.EMetricSpace.ArcLength
+public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Topology.MetricSpace.Arclength.Basic
 import TauCeti.Topology.MetricSpace.Length
-import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 
 /-!
 # Line integrals against arc length along paths
@@ -341,6 +342,51 @@ theorem sq_lineIntegral_le_mul_lineIntegral_sq (γ : ℝ → E) (ρ : E → ℝ�
   rw [lineIntegral_of_arcLength_ne_top h, lineIntegral_of_arcLength_ne_top h]
   exact MeasureTheory.sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset (N := univ)
     (.of_forall fun _ _ => mem_univ _) (by rw [Measure.restrict_apply_univ, arcLengthMeasure_Icc h])
+
+/-- Cumulative arclength sends any measure giving each initial interval `(a,t]` its length
+to Lebesgue measure on the length interval. The last point of each level set accommodates
+pauses of the curve. -/
+theorem _root_.BoundedVariationOn.map_variationOnFromTo_restrict_Ioc
+    {X : Type*} [PseudoEMetricSpace X] {γ : ℝ → X} {a b : ℝ}
+    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b)) {μ : Measure ℝ}
+    (hμ : ∀ t ∈ Icc a b, μ (Ioc a t) = eVariationOn γ (Icc a t)) :
+    (μ.restrict (Ioc a b)).map (variationOnFromTo γ (Icc a b) a) =
+      volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
+  rcases le_or_gt a b with hab | hba
+  case inr => simp [Ioc_eq_empty_of_le hba.le, Icc_eq_empty_of_lt hba]
+  let s := variationOnFromTo γ (Icc a b) a
+  let L := (eVariationOn γ (Icc a b)).toReal
+  have ha := left_mem_Icc.2 hab
+  have hs : ContinuousOn s (Icc a b) :=
+    hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc ha subset_rfl hc
+  have hm : MonotoneOn s (Icc a b) :=
+    variationOnFromTo.monotoneOn hbv.locallyBoundedVariationOn ha
+  symm
+  refine Measure.ext_of_Iic _ _ fun y ↦ ?_
+  rw [Measure.map_apply_of_aemeasurable ((hs.mono Ioc_subset_Icc_self).aemeasurable
+    measurableSet_Ioc) measurableSet_Iic, Measure.restrict_apply' measurableSet_Ioc,
+    ← restrict_Ioc_eq_restrict_Icc, Measure.restrict_apply measurableSet_Iic]
+  rcases lt_or_ge y 0 with hy | hy
+  · have he : s ⁻¹' Iic y ∩ Ioc a b = ∅ := eq_empty_of_forall_notMem fun t ht ↦
+      hy.not_ge ((variationOnFromTo.mem_Icc hbv (Ioc_subset_Icc_self ht.2)).1.trans ht.1)
+    rw [he, Iic_inter_Ioc_of_le (hy.le.trans ENNReal.toReal_nonneg), Ioc_eq_empty_of_le hy.le,
+      measure_empty, measure_empty]
+  have hi : s '' Icc a b = Icc 0 L := hbv.image_variationOnFromTo_Icc hc hab
+  obtain ⟨u, hu, hu'⟩ : min y L ∈ s '' Icc a b := by
+    rw [hi]
+    exact ⟨le_min hy ENNReal.toReal_nonneg, min_le_right _ _⟩
+  obtain ⟨t, ⟨⟨ht, hty⟩, hmax⟩⟩ :=
+    (hs.lowerSemicontinuousOn.isCompact_inter_preimage_Iic isCompact_Icc y).exists_isGreatest
+      ⟨u, hu, hu'.trans_le (min_le_left _ _)⟩
+  have hst : s t = min y L := le_antisymm (le_min hty (variationOnFromTo.mem_Icc hbv ht).2)
+    (hu'.symm.trans_le (hm hu ht (hmax ⟨hu, hu'.trans_le (min_le_left _ _)⟩)))
+  have he : s ⁻¹' Iic y ∩ Ioc a b = Ioc a t := by
+    exact Set.ext fun x ↦ ⟨fun h ↦ ⟨h.2.1, hmax ⟨Ioc_subset_Icc_self h.2, h.1⟩⟩,
+      fun h ↦ ⟨(hm ⟨h.1.le, h.2.trans ht.2⟩ ht h.2).trans hty, h.1, h.2.trans ht.2⟩⟩
+  have he' : Iic y ∩ Ioc 0 L = Ioc 0 (min y L) := by ext; simp; tauto
+  rw [he, he', Real.volume_Ioc, sub_zero, ← hst, hμ t ht]
+  simp only [s, variationOnFromTo.eq_of_le γ _ ht.1, inter_eq_right.2 (Icc_subset_Icc_right ht.2),
+    ENNReal.ofReal_toReal (hbv.mono (Icc_subset_Icc_right ht.2))]
 
 end LineIntegral
 
