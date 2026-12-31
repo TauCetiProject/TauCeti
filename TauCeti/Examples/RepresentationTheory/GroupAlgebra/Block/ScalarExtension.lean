@@ -46,9 +46,7 @@ of `1`, of the `3`-cycles and of the transpositions. -/
 theorem centerAugmentation_classSumCenter (g : S₃) :
     centerAugmentation (ZMod 2) S₃ (classSumCenter (ConjClasses.mk g)) =
       if g ≠ 1 ∧ g * g * g = 1 then 0 else 1 := by
-  rw [centerAugmentation_apply, classSumCenter_coe, classSum_eq_sum, map_sum]
-  simp only [of_apply, augmentation_single, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    mul_one]
+  rw [TauCeti.centerAugmentation_classSumCenter, Nat.card_eq_fintype_card]
   revert g
   decide +kernel
 

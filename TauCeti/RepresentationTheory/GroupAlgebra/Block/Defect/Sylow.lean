@@ -55,8 +55,9 @@ a defect class (`TauCeti.IsBlockIdempotent.exists_isDefectClass`).
 
 ## References
 
-* A. Martínez, *Modular representation theory of finite groups*, Definition 3.2, p. 17,
-  Theorem 3.3, p. 18, and Theorem 4.3, p. 24.
+* J. M. Martínez, *Modular representation theory of finite groups*, course notes, Firenze 2024,
+  <https://www.uv.es/jomimar8/pdfs/course%20notes.pdf>, Definition 3.2, p. 17, Theorem 3.3,
+  p. 18, and Theorem 4.3, p. 24.
 -/
 
 public section

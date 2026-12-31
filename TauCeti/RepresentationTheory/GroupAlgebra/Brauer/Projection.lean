@@ -98,7 +98,8 @@ is nonzero; this is not formalized here.
 
 * P. Webb, *A Course in Finite Group Representation Theory*, §12.5, p. 243, and
   Corollary 12.5.4, p. 246.
-* A. Martínez, *Modular representation theory of finite groups*, Theorem 4.1, p. 23.
+* J. M. Martínez, *Modular representation theory of finite groups*, course notes, Firenze 2024,
+  <https://www.uv.es/jomimar8/pdfs/course%20notes.pdf>, Theorem 4.1, p. 23.
 -/
 
 public section

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -39,6 +40,8 @@ central idempotent below it is `0` or `e`. Over `𝔽₂` and for `G = C₃` thi
 
 ## Main results
 
+* `TauCeti.centerAugmentation_classSumCenter`: the augmentation of a class sum is the size of the
+  class.
 * `TauCeti.centerAugmentation_eq_zero_or_one`: over a domain, central idempotents have
   augmentation `0` or `1`.
 * `TauCeti.IsBlockIdempotent.eq_of_apply_eq_one`: an `R`-algebra homomorphism `Z(R[G]) → R`
@@ -83,6 +86,14 @@ variable {R G}
 theorem centerAugmentation_apply (b : Subalgebra.center R (MonoidAlgebra R G)) :
     centerAugmentation R G b = augmentation R G b := by
   simp [centerAugmentation, lift_one_apply]
+
+/-- The augmentation of the class sum of a conjugacy class `C` of a finite group is `|C|`. -/
+theorem centerAugmentation_classSumCenter {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+    (C : ConjClasses G) :
+    centerAugmentation R G (classSumCenter C) = (Nat.card C.carrier : R) := by
+  rw [centerAugmentation_apply, classSumCenter_coe, classSum_eq_sum, map_sum]
+  simp only [of_apply, augmentation_single, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    mul_one, Nat.card_eq_fintype_card]
 
 /-- Over a domain, the augmentation of a central idempotent is `0` or `1`. -/
 theorem centerAugmentation_eq_zero_or_one [IsDomain R]

@@ -43,7 +43,8 @@ block `r + r²` is `1`.
 ## References
 
 * P. Webb, *A Course in Finite Group Representation Theory*, Corollary 12.3.4, pp. 236–237.
-* A. Martínez, *Modular representation theory of finite groups*, Corollary 3.9, p. 21 (over an
+* J. M. Martínez, *Modular representation theory of finite groups*, course notes, Firenze 2024,
+  <https://www.uv.es/jomimar8/pdfs/course%20notes.pdf>, Corollary 3.9, p. 21 (over an
   algebraically closed field).
 -/
 

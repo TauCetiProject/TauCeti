@@ -102,9 +102,7 @@ theorem apply_classSumCenter_s_eq_zero
 /-- The augmentation of the class sum of `ρ` in `𝔽₃[S₃]` is `2`. -/
 theorem centerAugmentation_classSumCenter_ρ :
     centerAugmentation (ZMod 3) S₃ (classSumCenter (ConjClasses.mk ρ)) = 2 := by
-  rw [centerAugmentation_apply, classSumCenter_coe, classSum_eq_sum, map_sum]
-  simp only [of_apply, augmentation_single, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    mul_one]
+  rw [centerAugmentation_classSumCenter, Nat.card_eq_fintype_card]
   decide +kernel
 
 /-- **The defect at a `3`-cycle.** The defect of the block `1` of `𝔽₃[S₃]` is the exponent of `3` in

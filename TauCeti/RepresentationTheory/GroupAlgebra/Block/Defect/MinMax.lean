@@ -40,7 +40,8 @@ nonzero, and `D ≤ C_G(x)`.
 
 ## References
 
-* A. Martínez, *Modular representation theory of finite groups*, Theorem 3.3, p. 18.
+* J. M. Martínez, *Modular representation theory of finite groups*, course notes, Firenze 2024,
+  <https://www.uv.es/jomimar8/pdfs/course%20notes.pdf>, Theorem 3.3, p. 18.
 -/
 
 public section
