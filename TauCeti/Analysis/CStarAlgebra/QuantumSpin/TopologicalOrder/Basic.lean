@@ -44,9 +44,10 @@ TQO-1 directly to `Submodule.IsDetectable`, `Submodule.IsCorrectable` (including
 basis of matrix units), and `Submodule.DetectsUpTo` for qubit systems.
 
 For TQO-2, we prove equivalence with equality of reduced ranges for Hermitian operators over any
-field with star, invariance under nonzero scaling over commutative semirings without zero divisors,
-invariance under normalized partial traces and ambient inclusions (in characteristic zero with
-nonempty local basis), stability under shrinking `A` for positive semidefinite operators over
+field with star, invariance under scaling by non-zero-divisors over commutative semirings,
+invariance under ambient inclusions when the cast configuration count is a non-zero-divisor,
+invariance under normalized partial traces (over characteristic-zero semifields with nonempty
+local basis), stability under shrinking `A` for positive semidefinite operators over
 proper star-ordered commutative rings, the local-annihilation consequence
 `inclusion hA O * P = 0 → inclusion hA O * Q = 0` for Hermitian `P` and positive semidefinite `Q`
 (and its converse for positive semidefinite `P` and `Q`), and the combined TQO-1 + TQO-2
@@ -381,48 +382,50 @@ theorem ReducedKernelsAgree.trans {hA : A ⊆ Λ} {P Q M : Matrix (Λ → S) (Λ
 
 end TQO2Defs
 
-section TQO2NoZeroDivisors
+section TQO2Scaling
 
-variable {L S R : Type*} [DecidableEq L] [Fintype S] [CommSemiring R] [NoZeroDivisors R]
+variable {L S R : Type*} [DecidableEq L] [Fintype S] [CommSemiring R]
   {A B Λ Λ' : Finset L}
 
 @[simp]
 theorem reducedKernelsAgree_smul_left (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ → S) R)
-    {c : R} (hc : c ≠ 0) :
+    {c : R} (hc : c ∈ nonZeroDivisors R) :
     ReducedKernelsAgree hA (c • P) Q ↔ ReducedKernelsAgree hA P Q := by
   rw [reducedKernelsAgree_iff, reducedKernelsAgree_iff, partialTrace_smul,
     Matrix.ker_mulVecLin_smul _ hc]
 
 @[simp]
 theorem reducedKernelsAgree_smul_right (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ → S) R)
-    {c : R} (hc : c ≠ 0) :
+    {c : R} (hc : c ∈ nonZeroDivisors R) :
     ReducedKernelsAgree hA P (c • Q) ↔ ReducedKernelsAgree hA P Q := by
   constructor <;> intro h
   · exact ((reducedKernelsAgree_smul_left hA Q P hc).mp h.symm).symm
   · exact ((reducedKernelsAgree_smul_left hA Q P hc).mpr h.symm).symm
 
-/-- Collar/ambient choice independence: over a characteristic-zero commutative semiring without zero
-divisors and with nonempty local basis, comparing `P` on `Λ` with `inclusion hB Q` is the same as
-comparing `partialTrace hAB Q` directly with `partialTrace (hAB.trans hB) P`. -/
-theorem reducedKernelsAgree_inclusion_right_iff [CharZero R] [StarRing R] [Nonempty S]
-    [DecidableEq S] (hAB : A ⊆ B) (hB : B ⊆ Λ)
-    (P : Matrix (Λ → S) (Λ → S) R) (Q : Matrix (B → S) (B → S) R) :
+/-- Collar/ambient choice independence: over a commutative semiring, comparing `P` on `Λ` with
+`inclusion hB Q` is the same as comparing `partialTrace hAB Q` directly with
+`partialTrace (hAB.trans hB) P`, whenever `(Fintype.card S : R) ^ (Λ \ B).card` is a
+non-zero-divisor. -/
+theorem reducedKernelsAgree_inclusion_right_iff [StarRing R] [DecidableEq S]
+    (hAB : A ⊆ B) (hB : B ⊆ Λ) (P : Matrix (Λ → S) (Λ → S) R) (Q : Matrix (B → S) (B → S) R)
+    (hc : (Fintype.card S : R) ^ (Λ \ B).card ∈ nonZeroDivisors R) :
     ReducedKernelsAgree (hAB.trans hB) P (inclusion hB Q) ↔
       LinearMap.ker (partialTrace (hAB.trans hB) P).mulVecLin =
         LinearMap.ker (partialTrace hAB Q).mulVecLin := by
-  rw [reducedKernelsAgree_iff, ker_partialTrace_inclusion_eq hAB hB Q]
+  rw [reducedKernelsAgree_iff, ker_partialTrace_inclusion_eq hAB hB Q hc]
 
-/-- Ambient volume independence for TQO-2 over a characteristic-zero commutative semiring without
-zero divisors and with nonempty local basis. -/
+/-- Ambient volume independence for TQO-2 over a commutative semiring whenever
+`(Fintype.card S : R) ^ (Λ' \ Λ).card` is a non-zero-divisor. -/
 @[simp]
-theorem reducedKernelsAgree_inclusion_iff [CharZero R] [StarRing R] [Nonempty S]
-    [DecidableEq S] (hA : A ⊆ Λ) (hΛ : Λ ⊆ Λ') (P Q : Matrix (Λ → S) (Λ → S) R) :
+theorem reducedKernelsAgree_inclusion_iff [StarRing R] [DecidableEq S]
+    (hA : A ⊆ Λ) (hΛ : Λ ⊆ Λ') (P Q : Matrix (Λ → S) (Λ → S) R)
+    (hc : (Fintype.card S : R) ^ (Λ' \ Λ).card ∈ nonZeroDivisors R) :
     ReducedKernelsAgree (hA.trans hΛ) (inclusion hΛ P) (inclusion hΛ Q) ↔
       ReducedKernelsAgree hA P Q := by
   rw [reducedKernelsAgree_iff, reducedKernelsAgree_iff,
-    ker_partialTrace_inclusion_eq hA hΛ P, ker_partialTrace_inclusion_eq hA hΛ Q]
+    ker_partialTrace_inclusion_eq hA hΛ P hc, ker_partialTrace_inclusion_eq hA hΛ Q hc]
 
-end TQO2NoZeroDivisors
+end TQO2Scaling
 
 section TQO2Semifield
 
@@ -435,8 +438,8 @@ theorem reducedKernelsAgree_iff_ker_expectation_eq [CharZero R] [Nonempty S]
     (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ → S) R) :
     ReducedKernelsAgree hA P Q ↔
       LinearMap.ker (expectation hA P).mulVecLin = LinearMap.ker (expectation hA Q).mulVecLin := by
-  have hc : (Fintype.card ({i : Λ // (i : L) ∉ A} → S) : R)⁻¹ ≠ 0 :=
-    inv_ne_zero (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+  have hc : (Fintype.card ({i : Λ // (i : L) ∉ A} → S) : R)⁻¹ ∈ nonZeroDivisors R :=
+    mem_nonZeroDivisors_of_ne_zero (inv_ne_zero (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))
   simp only [reducedKernelsAgree_iff, expectation_apply, Matrix.ker_mulVecLin_smul _ hc]
 
 end TQO2Semifield

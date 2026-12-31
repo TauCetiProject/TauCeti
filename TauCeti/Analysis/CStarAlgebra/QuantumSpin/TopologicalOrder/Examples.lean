@@ -69,7 +69,7 @@ theorem exists_isLocallyIndistinguishable_and_not_reducedKernelsAgree :
   refine ⟨hA, P, 1, hP, IsStarProjection.one _, hP0, one_ne_zero, Matrix.mul_one P,
     isLocallyIndistinguishable_of_rank_le_one hA hrank, ?_⟩
   intro hker
-  rw [reducedKernelsAgree_iff, ker_partialTrace_one hA] at hker
+  rw [reducedKernelsAgree_iff, ker_partialTrace_one hA (by simp)] at hker
   let v : (A → ZMod 2) → ℂ := Pi.single (fun _ ↦ (1 : ZMod 2)) 1
   have hvP : v ∈ LinearMap.ker (partialTrace hA P).mulVecLin := by
     have hne : (fun _ : A ↦ (1 : ZMod 2)) ≠ Finset.restrict₂ (π := fun _ ↦ ZMod 2) hA σ₀ :=
@@ -119,7 +119,7 @@ theorem exists_reducedKernelsAgree_and_not_isLocallyIndistinguishable :
       dsimp only [P]
       rw [partialTrace_inclusion_of_disjoint hA hB (by decide) PB, hcard]
       simp [PB, Matrix.trace]
-    rw [reducedKernelsAgree_iff, hpt, ker_partialTrace_one hA]
+    rw [reducedKernelsAgree_iff, hpt, ker_partialTrace_one hA (by simp)]
     ext v; simp
   refine ⟨hA, P, 1, hP, IsStarProjection.one _, hP0, one_ne_zero, hPQ, Matrix.mul_one P, hker, ?_⟩
   intro htqo1
@@ -175,7 +175,8 @@ theorem exists_reducedKernelsAgree_and_normalized_partialTrace_ne :
       · simp [hρ, oA]
     · simp [hρτ]
   have hker : ReducedKernelsAgree hA P 1 := by
-    rw [reducedKernelsAgree_iff, hdiagP, ker_partialTrace_one hA, Matrix.ker_mulVecLin_diagonal]
+    rw [reducedKernelsAgree_iff, hdiagP, ker_partialTrace_one hA (by simp),
+      Matrix.ker_mulVecLin_diagonal]
     have hempty : ({ρ : A → ZMod 2 | (if ρ = oA then (1 : ℂ) else 2) = 0} : Set _) = ∅ := by
       ext ρ
       simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
@@ -267,65 +268,36 @@ private theorem w4Proj_range :
     · exact ⟨w4u1, by
         rw [mulVecLin_apply, w4Proj_mulVec, h01, h11, zero_smul, zero_add, smul_smul]; norm_num⟩
 
-private theorem partialTrace_w4Proj :
-    partialTrace (Finset.subset_univ ({0} : Finset (Fin 4))) w4Proj = 1 := by
-  let hA : ({0} : Finset (Fin 4)) ⊆ Finset.univ := Finset.subset_univ _
-  let r (i : Fin 4) : ({0} : Finset (Fin 4)) → ZMod 2 :=
-    Finset.restrict₂ (π := fun _ ↦ ZMod 2) hA (w4Cfg i)
-  have hnot (i j : Fin 4) (hij : i ≠ j) :
-      ¬ ∀ k : ↥(Finset.univ : Finset (Fin 4)), (k : Fin 4) ∉ ({0} : Finset (Fin 4)) →
-        w4Cfg i k = w4Cfg j k := by
-    obtain ⟨k, hkA, hne⟩ := w4Cfg_diff_outside_zero i j hij
-    exact fun H ↦ hne (H k hkA)
-  have hsum : partialTrace hA w4Proj =
-      (2⁻¹ : ℂ) • (Matrix.single (r 0) (r 0) 1 + Matrix.single (r 1) (r 1) 1 +
-        Matrix.single (r 2) (r 2) 1 + Matrix.single (r 3) (r 3) 1) := by
-    obtain ⟨h00, h11, -, -⟩ := w4u_gram
-    rw [w4Proj, TauCeti.rankOneHermitianProjector_def, TauCeti.rankOneHermitianProjector_def,
-      h00, h11, ← smul_add]
-    simp only [w4u0, w4u1, partialTrace_smul, partialTrace_add, star_add, vecMulVec_add,
-      add_vecMulVec, Pi.star_single, star_one, ← Matrix.single_eq_single_vecMulVec_single,
-      partialTrace_single]
-    rw [ite_eq_right (hnot 1 0 (by decide)), ite_eq_right (hnot 0 1 (by decide)),
-      ite_eq_right (hnot 3 2 (by decide)), ite_eq_right (hnot 2 3 (by decide))]
-    simp only [implies_true, ↓reduceIte, add_zero, zero_add, add_assoc, r]
-  have hr2 : r 2 = r 0 := funext fun k ↦ by
-    rw [Subsingleton.elim k ⟨0, Finset.mem_singleton_self 0⟩]; simp [r, Finset.restrict₂, w4Cfg]
-  have hr3 : r 3 = r 1 := funext fun k ↦ by
-    rw [Subsingleton.elim k ⟨0, Finset.mem_singleton_self 0⟩]; simp [r, Finset.restrict₂, w4Cfg]
-  have hr01 : r 0 ≠ r 1 := fun h ↦ by
-    have := congrFun h ⟨0, Finset.mem_singleton_self 0⟩
-    simp [r, Finset.restrict₂, w4Cfg] at this
-  have huniv : (Finset.univ : Finset (({0} : Finset (Fin 4)) → ZMod 2)) = {r 0, r 1} := by
-    refine (Finset.eq_univ_of_card {r 0, r 1} ?_).symm
-    rw [Finset.card_pair hr01, Fintype.card_fun, ZMod.card, Fintype.card_coe,
-      Finset.card_singleton]
-    norm_num
-  have hpair : Matrix.single (r 0) (r 0) (1 : ℂ) + Matrix.single (r 1) (r 1) 1 = 1 := by
-    rw [← Matrix.sum_single_one (α := ℂ) (m := ({0} : Finset (Fin 4)) → ZMod 2), huniv,
-      Finset.sum_pair hr01]
-  rw [hsum, hr2, hr3]
-  have hdouble :
-      Matrix.single (r 0) (r 0) (1 : ℂ) + Matrix.single (r 1) (r 1) 1 +
-          Matrix.single (r 0) (r 0) 1 + Matrix.single (r 1) (r 1) 1 =
-        (2 : ℂ) • (Matrix.single (r 0) (r 0) 1 + Matrix.single (r 1) (r 1) 1) := by
-    rw [two_smul]; abel
-  rw [hdouble, hpair, smul_smul]; norm_num
-
-private theorem w4Proj_rank : w4Proj.rank = 2 := by
-  refine w4Proj_isStarProjection.isIdempotentElem.rank_eq_of_trace_eq ?_
-  rw [← trace_partialTrace (Finset.subset_univ ({0} : Finset (Fin 4))) w4Proj,
-    partialTrace_w4Proj, Matrix.trace_one, Fintype.card_fun, ZMod.card, Fintype.card_coe,
-    Finset.card_singleton]
+private theorem w4Proj_trace : w4Proj.trace = 2 := by
+  obtain ⟨h00, h11, -, -⟩ := w4u_gram
+  rw [w4Proj, Matrix.trace_add,
+    TauCeti.trace_rankOneHermitianProjector (by rw [h00]; norm_num),
+    TauCeti.trace_rankOneHermitianProjector (by rw [h11]; norm_num)]
   norm_num
+
+private theorem w4Proj_rank : w4Proj.rank = 2 :=
+  w4Proj_isStarProjection.isIdempotentElem.rank_eq_of_trace_eq (by rw [w4Proj_trace]; norm_num)
+
+private theorem w4_single_trace
+    (O : Matrix (({0} : Finset (Fin 4)) → ZMod 2) (({0} : Finset (Fin 4)) → ZMod 2) ℂ) :
+    O.trace = O (fun _ ↦ 0) (fun _ ↦ 0) + O (fun _ ↦ 1) (fun _ ↦ 1) := by
+  let c0 : ({0} : Finset (Fin 4)) → ZMod 2 := fun _ ↦ 0
+  let c1 : ({0} : Finset (Fin 4)) → ZMod 2 := fun _ ↦ 1
+  have hne : c0 ≠ c1 := fun h ↦ by
+    simpa [c0, c1] using congrFun h ⟨0, Finset.mem_singleton_self 0⟩
+  have huniv : (Finset.univ : Finset (({0} : Finset (Fin 4)) → ZMod 2)) = {c0, c1} := by
+    refine (Finset.eq_univ_of_card {c0, c1} ?_).symm
+    rw [Finset.card_pair hne, Fintype.card_fun, ZMod.card, Fintype.card_coe, Finset.card_singleton]
+    norm_num
+  rw [Matrix.trace, huniv, Finset.sum_pair hne]
+  rfl
 
 private theorem w4Proj_mat_elem
     (O : Matrix (({0} : Finset (Fin 4)) → ZMod 2) (({0} : Finset (Fin 4)) → ZMod 2) ℂ)
     {a b : (↥(Finset.univ : Finset (Fin 4)) → ZMod 2) → ℂ}
     (ha : a ∈ ({w4u0, w4u1} : Set _)) (hb : b ∈ ({w4u0, w4u1} : Set _)) :
     star a ⬝ᵥ (inclusion (Finset.subset_univ ({0} : Finset (Fin 4))) O *ᵥ b) =
-      ((2⁻¹ : ℂ) * (O (fun _ ↦ 0) (fun _ ↦ 0) + O (fun _ ↦ 1) (fun _ ↦ 1))) *
-        (star a ⬝ᵥ b) := by
+      (O.trace / 2) * (star a ⬝ᵥ b) := by
   let A : Finset (Fin 4) := {0}
   have hA : A ⊆ Finset.univ := Finset.subset_univ A
   obtain ⟨h00, h11, h01, h10⟩ := w4u_gram
@@ -340,6 +312,7 @@ private theorem w4Proj_mat_elem
       star (Pi.single (w4Cfg i) (1 : ℂ)) ⬝ᵥ (inclusion hA O *ᵥ Pi.single (w4Cfg j) 1) =
         inclusion hA O (w4Cfg i) (w4Cfg j) := by
     simp
+  rw [w4_single_trace O]
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
   · rw [h00]
     simp (disch := decide) only [w4u0, star_add, add_dotProduct, mulVec_add, dotProduct_add, hpair,
@@ -360,22 +333,36 @@ private theorem w4Proj_mat_elem
     simp only [w4Cfg, show (0 : Fin 4) < 2 by decide, ↓reduceIte]
     ring
 
-private theorem isLocallyIndistinguishable_w4Proj :
-    IsLocallyIndistinguishable (Finset.subset_univ ({0} : Finset (Fin 4))) w4Proj := by
+private theorem w4Proj_mul_inclusion_mul_w4Proj
+    (O : Matrix (({0} : Finset (Fin 4)) → ZMod 2) (({0} : Finset (Fin 4)) → ZMod 2) ℂ) :
+    w4Proj * inclusion (Finset.subset_univ ({0} : Finset (Fin 4))) O * w4Proj =
+      (O.trace / 2) • w4Proj := by
   have hA : ({0} : Finset (Fin 4)) ⊆ Finset.univ := Finset.subset_univ _
-  rw [isLocallyIndistinguishable_iff_forall_mem_range hA w4Proj_isStarProjection]
-  intro O
-  let c : ℂ := (2⁻¹ : ℂ) * (O (fun _ ↦ 0) (fun _ ↦ 0) + O (fun _ ↦ 1) (fun _ ↦ 1))
-  refine ⟨c, fun ψ hψ φ hφ ↦ ?_⟩
+  rw [w4Proj_isStarProjection.mul_mul_eq_smul_iff]
+  intro ψ hψ φ hφ
   rw [w4Proj_range] at hψ hφ
-  have hsub : star ψ ⬝ᵥ (inclusion hA O *ᵥ φ) - c * (star ψ ⬝ᵥ φ) =
-      star ψ ⬝ᵥ ((inclusion hA O - c • 1) *ᵥ φ) := by
+  have hsub : star ψ ⬝ᵥ (inclusion hA O *ᵥ φ) - (O.trace / 2) * (star ψ ⬝ᵥ φ) =
+      star ψ ⬝ᵥ ((inclusion hA O - (O.trace / 2) • 1) *ᵥ φ) := by
     rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
   rw [← sub_eq_zero, hsub]
   refine Matrix.star_dotProduct_eq_zero_of_mem_span (fun a ha ↦ ?_) hψ
   refine Matrix.dotProduct_mulVec_eq_zero_of_mem_span (fun b hb ↦ ?_) hφ
   rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul,
     w4Proj_mat_elem O ha hb, sub_self]
+
+private theorem isLocallyIndistinguishable_w4Proj :
+    IsLocallyIndistinguishable (Finset.subset_univ ({0} : Finset (Fin 4))) w4Proj :=
+  (isLocallyIndistinguishable_iff _ _).mpr fun O ↦
+    ⟨O.trace / 2, w4Proj_mul_inclusion_mul_w4Proj O⟩
+
+private theorem partialTrace_w4Proj :
+    partialTrace (Finset.subset_univ ({0} : Finset (Fin 4))) w4Proj = 1 := by
+  refine Matrix.ext_iff_trace_mul_left.mpr fun O ↦ ?_
+  have htr := trace_mul_partialTrace_eq_mul_trace_of_mul_inclusion_mul_eq_smul
+    (Finset.subset_univ ({0} : Finset (Fin 4))) w4Proj_isStarProjection.isIdempotentElem
+    (w4Proj_mul_inclusion_mul_w4Proj O)
+  rw [htr, w4Proj_trace, Matrix.mul_one]
+  ring
 
 /-- Nontrivial simultaneous witness: on four qubits with `A = {0}`, there exist distinct star
 projections `P` and `Q` with `P.rank = 2` that satisfy both TQO-1 and TQO-2. -/
@@ -388,7 +375,8 @@ theorem exists_isLocallyIndistinguishable_and_reducedKernelsAgree_rank_two :
   intro Λ A
   have hA : A ⊆ Λ := Finset.subset_univ A
   have hker : ReducedKernelsAgree hA w4Proj 1 := by
-    rw [reducedKernelsAgree_iff, partialTrace_w4Proj, ker_partialTrace_one hA]; ext v; simp
+    rw [reducedKernelsAgree_iff, partialTrace_w4Proj, ker_partialTrace_one hA (by simp)]
+    ext v; simp
   have hPQ : w4Proj ≠ 1 := fun h ↦ by
     have : w4Proj.rank = 16 := by rw [h, Matrix.rank_one, Fintype.card_fun, ZMod.card]; decide
     have hrank := w4Proj_rank

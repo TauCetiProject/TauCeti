@@ -121,20 +121,15 @@ theorem ker_mulVecLin_le_iff_forall_mul_conjTranspose_eq_zero
     LinearMap.ker A.mulVecLin ≤ LinearMap.ker B.mulVecLin ↔
       ∀ X : Matrix n n R, X * Aᴴ = 0 → X * Bᴴ = 0 := by
   refine ⟨fun hker _ hX ↦ mul_conjTranspose_eq_zero_of_ker_mulVecLin_le hker hX, fun h v hv ↦ ?_⟩
-  rcases isEmpty_or_nonempty n with _ | ⟨⟨i₀⟩⟩
+  rcases isEmpty_or_nonempty n with _ | _
   · rw [LinearMap.mem_ker, mulVecLin_apply]
     funext j
     simp [mulVec, dotProduct]
   · rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢
-    have hA0 : replicateRow n (star v) * Aᴴ = 0 := by
-      rw [← replicateRow_vecMul, vecMul_conjTranspose, star_star, hv, star_zero, replicateRow_zero]
-    have hB0 : replicateRow n (star (B *ᵥ v)) = 0 := by
-      rw [← star_star v, ← vecMul_conjTranspose, replicateRow_vecMul]
-      exact h _ hA0
-    funext j
-    have hj := congrFun (congrFun hB0 i₀) j
-    simpa only [replicateRow_apply, Matrix.zero_apply, Pi.zero_apply, Pi.star_apply,
-      star_eq_zero] using hj
+    have h' := h (replicateRow n (star v))
+    simp only [← replicateRow_vecMul, vecMul_conjTranspose, star_star, replicateRow_eq_zero,
+      star_eq_zero] at h'
+    exact h' hv
 
 /-- For Hermitian matrices `A` and `B` over a commutative star semiring with `ker A ≤ ker B`,
 every matrix `X` that annihilates `A` on the left also annihilates `B`. -/
