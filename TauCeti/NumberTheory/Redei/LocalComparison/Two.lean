@@ -9,7 +9,9 @@ public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 public import TauCeti.NumberTheory.Redei.Symbol
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Squarefree
 import TauCeti.Data.Rat.PrimitiveDenominator
+import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.SquareClass
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
@@ -36,6 +38,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Squares
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # The local comparison of Rédei values with Hilbert symbols at every prime
@@ -150,11 +153,6 @@ private theorem valuation_two_lt_one : v.valuation L 2 < 1 := by
     (NumberField.liesOver_span_natCast_iff (p := 2) v.isPrime.ne_top).mp (by simpa)
   exact_mod_cast (v.valuation_lt_one_iff_mem (K := L) ((2 : ℕ) : 𝓞 L)).mpr h
 
-omit [v.asIdeal.LiesOver (Ideal.span {(2 : ℤ)})] in
-/-- Integers have valuation at most one. -/
-private theorem valuation_intCast_le_one (i : ℤ) : v.valuation L (i : L) ≤ 1 := by
-  simpa using v.valuation_le_one (K := L) (i : 𝓞 L)
-
 end Places
 
 /-! ### Unramified square classes above `2` -/
@@ -189,7 +187,7 @@ private theorem isSquare_adicCompletion_of_emod_eight (hb : b % 8 = 1) :
     ring
   rw [h, map_mul, map_mul]
   exact mul_lt_of_lt_one_right h4 (mul_lt_one_of_lt_of_le (valuation_two_lt_one v)
-    (valuation_intCast_le_one v k))
+    ((v.valuation L).map_intCast_le_one k))
 
 variable {F : Type*} [Field F] [NumberField F] [IsGalois ℚ F] [Algebra L F] [IsGalois L F]
   (w : HeightOneSpectrum (𝓞 F)) [w.asIdeal.LiesOver v.asIdeal]
@@ -264,29 +262,14 @@ private theorem isUnramifiedClassAt_or_of_forall_mem_inertia {u u' : Lˣ} {t : L
 
 end Unramified
 
-/-- If an automorphism sends `r` to `± r` and fixes `r r'` and `r + r'`, where `r² ≠ r'²`, then it
-fixes `r`. -/
-private theorem apply_eq_self_of_apply_add_eq {F : Type*} [Field F] [CharZero F] {G : Type*}
-    [FunLike G F F] [RingHomClass G F F] {σ : G} {r r' : F} (h : σ r = r ∨ σ r = -r)
-    (hmul : σ (r * r') = r * r') (hadd : σ (r + r') = r + r') (hne : r ^ 2 ≠ r' ^ 2) :
-    σ r = r := by
-  rcases eq_or_ne r 0 with rfl | hr
-  · exact map_zero σ
-  refine h.resolve_right fun hneg ↦ hne ?_
-  rw [map_mul, hneg] at hmul
-  rw [map_add, hneg] at hadd
-  have h1 : σ r' = -r' := mul_left_cancel₀ hr (by linear_combination -hmul)
-  have h2 : r + r' = 0 := self_eq_neg.mp (by linear_combination -hadd + h1)
-  linear_combination (r - r') * h2
-
 /-- Let `F` be a conic field of `(a, b)` at `(x, y, z)` that is unramified over `ℚ(√(ab))` at `2`,
 let `v` be a place of `L = ℚ(√a)` above `2`, and let `β = x + y √a` and `β' = x - y √a`. If
 `b ≡ 1 mod 4`, then `β` is an unramified class at `v`. If `a ≡ 1 mod 4`, then `β` or `β'` is.
 
 If `b ≡ 1 mod 4`, the inertia elements that fix `√a` fix `√β`. If `a ≡ 1 mod 4`, then exchanging `a`
-and `b` shows that the inertia elements that fix `√b` fix `√β + √β'`; as they also fix
-`√β √β' = z √b`, they fix `√β` and `√β'`. So there is at most one other inertia element, and it
-negates `√β √β'`. -/
+and `b` shows that the inertia elements that fix `√b` fix `√(2x + 2z √b)`, which generates `F` over
+`ℚ(√a, √b)`. Hence the identity is the only inertia element above `v` in `Gal(F/L)` that fixes `√b`,
+and `β` or `β'` is an unramified class by `isUnramifiedClassAt_or_of_forall_mem_inertia`. -/
 private theorem isUnramifiedClassAt_or (v : HeightOneSpectrum (𝓞 L))
     [v.asIdeal.LiesOver (Ideal.span {(2 : ℤ)})] {F : Type*} [Field F] [Algebra ℚ F]
     (hF : IsConicFieldOf (a : ℚ) b x y z F) (ha : Squarefree a) (ha1 : a ≠ 1) (hb : Squarefree b)
@@ -329,23 +312,17 @@ private theorem isUnramifiedClassAt_or (v : HeightOneSpectrum (𝓞 L))
       w.asIdeal).mp h2
     exact isUnramifiedClassAt_of_forall_mem_inertia v w hsb hrL hgen
       fun σ hσ ↦ h _ (hmem hσ) (σ.commutes α)
-  · have hsum : (r + r') ^ 2 = algebraMap ℚ F (2 * x) + algebraMap ℚ F (2 * z) * sb := by
-      simp only [map_mul, map_ofNat]
-      linear_combination hr + hr' + 2 * hrr'
+  · obtain ⟨s, hs, htopF'⟩ := (hF.swap hns hnsb).exists_sq_eq_and_adjoin_eq_top hnsb hsb hsa
     rw [mul_comm] at h2
     have h := ((hF.swap hns hnsb).isUnramifiedOverQuadAt_two_iff_forall_mem_inertia hb hb1 ha4
-      (.id ℚ F) hsb hsum w.asIdeal).mp h2
+      (.id ℚ F) hsb hs w.asIdeal).mp h2
     have hzL : r * r' = algebraMap L F (algebraMap ℚ L z) * sb := by
       rw [hrr', ← IsScalarTower.algebraMap_apply]
     refine isUnramifiedClassAt_or_of_forall_mem_inertia v w hsb hrL hrL' hzL hgen fun σ hσ hσb ↦
-      hgen σ hσb (apply_eq_self_of_apply_add_eq (σ.apply_eq_or_eq_neg_of_sq_eq hrL)
-        (by rw [hzL, map_mul, σ.commutes, hσb]) (h _ (hmem hσ) hσb) fun hrr ↦ ?_)
-    have h4 : algebraMap ℚ F y * algebraMap L F α = 0 := by
-      refine (mul_eq_zero_iff_left (two_ne_zero (α := F))).mp ?_
-      linear_combination hrr - hr + hr'
-    rcases mul_eq_zero.mp h4 with h5 | h5
-    · exact hF.y_ne_zero hnsb (by simpa using h5)
-    · exact ha.ne_zero (by simpa [h5, eq_comm] using hsa)
+      AlgEquiv.restrictScalars_injective ℚ
+        (TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htopF' ?_)
+    rintro _ (rfl | rfl | rfl)
+    exacts [hσb, σ.commutes α, h _ (hmem hσ) hσb]
 
 /-! ### Two-minimal conic fields -/
 
@@ -554,7 +531,7 @@ omit [v.asIdeal.LiesOver (Ideal.span {(2 : ℤ)})] in
 private theorem valuation_le_one_of_sq_eq (hα : α ^ 2 = a) : v.valuation L α ≤ 1 := by
   refine (pow_le_one_iff_of_nonneg zero_le two_ne_zero).mp ?_
   rw [← map_pow, hα]
-  exact valuation_intCast_le_one v a
+  exact (v.valuation L).map_intCast_le_one a
 
 /-- For odd `a`, the element `√a - 1` lies in the maximal ideal at a place above `2`, since its
 square lies in `2ℤ[√a]`. -/
@@ -565,7 +542,7 @@ private theorem valuation_sub_one_lt_one (ha : Odd a) (hα : α ^ 2 = a) :
   rw [← map_pow, show (α - 1) ^ 2 = 2 * ((j + 1 : ℤ) - α) by
     rw [hj] at hα; push_cast at hα ⊢; linear_combination hα, map_mul]
   exact mul_lt_one_of_lt_of_le (valuation_two_lt_one v) ((v.valuation L).map_sub_le
-    (valuation_intCast_le_one v _) (valuation_le_one_of_sq_eq v hα))
+    ((v.valuation L).map_intCast_le_one _) (valuation_le_one_of_sq_eq v hα))
 
 /-- For odd `a`, the elements `A = 1 + 2 (m + n √a)` with `m + n` even and `B` of `1 + 2ℤ[√a]` have
 trivial symbol above `2`, since `m + n √a` lies in the maximal ideal. -/
@@ -582,7 +559,7 @@ private theorem hilbertSymbol_eq_one_of_even_add (ha : Odd a) (hα : α ^ 2 = a)
     ((Valuation.ne_zero_iff _).mpr (by norm_num))
   rw [show ((A : L) - 1) * (B - 1) = 4 * ((m + n * α) * (k + l * α)) by rw [hA, hB]; ring,
     map_mul, map_mul]
-  have hint := valuation_intCast_le_one v
+  have hint := (v.valuation L).map_intCast_le_one
   refine mul_lt_of_lt_one_right h4 (mul_lt_one_of_lt_of_le ?_ ?_)
   · rw [hm]
     refine (v.valuation L).map_add_lt ?_ ?_ <;> rw [map_mul]
@@ -641,12 +618,11 @@ private theorem hilbertSymbol_eq_one_iff_ite_eq_zero {F : Type*} [Field F]
   rw [hu.hilbertSymbol_eq_one_iff, hC]
   split_ifs with h2
   · rw [hu.splitDefect_eq_zero_iff hf, or_iff_left (not_not.mpr h2)]
-    have hb4 : b % 4 ≠ 0 := fun h ↦ TauCeti.Int.not_four_dvd_of_squarefree hb (by omega)
-    have hc4 : c % 4 ≠ 0 := fun h ↦ TauCeti.Int.not_four_dvd_of_squarefree hc (by omega)
     by_cases hb1 : b % 4 = 1
-    · exact .inl (emod_eight_eq_one_of_conicSymbol_eq_one (m := c) (by omega) hb1
-        (by rwa [conicSymbol_comm]))
-    · exact .inr ⟨he.resolve_left hb1, by omega⟩
+    · exact .inl (emod_eight_eq_one_of_conicSymbol_eq_one
+        (TauCeti.Int.emod_four_eq_two_of_squarefree hc h2) hb1 (by rwa [conicSymbol_comm]))
+    · exact .inr ⟨he.resolve_left hb1,
+        TauCeti.Int.emod_four_eq_two_or_three_of_squarefree hb hb1⟩
   · simp [h2]
 
 /-- The valuation of a squarefree integer at an unramified place above `2`. -/
@@ -733,13 +709,8 @@ private theorem hilbertSymbol_mul_hilbertSymbol_eq_one_iff_of_unramified {F F' :
   have hSg := hilbertSymbol_eq_one_iff_ite_eq_zero (C := B) hg h.squarefree₃ h.squarefree₂
     (by rw [conicSymbol_comm, h.conicSymbol_eq_one₂₃]) hf (.inr he)
     (even_log_valuation_intCast_iff v h.squarefree₂ he (Units.val_mk0 _))
-  revert hSβ hSg
-  generalize hilbertSymbol (v.unitAtFinitePlace β) (v.unitAtFinitePlace C) = p,
-    hilbertSymbol (v.unitAtFinitePlace g) (v.unitAtFinitePlace B) = q,
-    (if (2 : ℤ) ∣ c then splitDefect F 2 else 0) = s,
-    (if (2 : ℤ) ∣ b then splitDefect F' 2 else 0) = t
-  revert p q s t
-  decide
+  rw [(eq_neg_one_uzpow_iff _ _).mpr hSβ, (eq_neg_one_uzpow_iff _ _).mpr hSg, ← uzpow_add,
+    neg_one_uzpow_eq_one_iff]
 
 /-- At a ramified place `v` above `2` that is stable under the conjugation `τ`, an element of norm
 `c z²` has even valuation exactly when `c` is odd. -/
@@ -822,8 +793,8 @@ private theorem hilbertSymbol_eq_one_iff_of_inert (h : IsRedeiAdmissible a b c) 
   have : Invertible (2 : v.adicCompletion L) := invertibleOfNonzero two_ne_zero
   have hodd {d : ℤ} (hd : Squarefree d) (had : conicSymbol ℚ (a : ℚ) d = 1) : d % 2 = 1 := by
     by_contra hd2
-    have hd4 := TauCeti.Int.not_four_dvd_of_squarefree hd
-    have := emod_eight_eq_one_of_conicSymbol_eq_one (m := d) (n := a) (by omega) (by omega)
+    have := emod_eight_eq_one_of_conicSymbol_eq_one (n := a)
+      (TauCeti.Int.emod_four_eq_two_of_squarefree hd (by omega)) (by omega)
       (by rwa [conicSymbol_comm])
     omega
   have hb2 := hodd h.squarefree₂ h.conicSymbol_eq_one₁₂
@@ -864,14 +835,11 @@ private theorem hilbertSymbol_eq_one_iff_of_ramified_of_emod_four (h : IsRedeiAd
       (hF.isUnramifiedOverQuadAt_two (.inr (.inr hb8))) hα htop hβ hβ').1 hb)
       h.squarefree₂ h.squarefree₃ h.conicSymbol_eq_one₂₃ hf (.inl hb) hevγ
   -- Otherwise `c ≡ 1 mod 4` and `a ≡ 3 mod 4`.
-  have ha4 := TauCeti.Int.not_four_dvd_of_squarefree h.squarefree₁
-  have hc4 := TauCeti.Int.not_four_dvd_of_squarefree h.squarefree₃
-  have ha3 : a % 4 = 3 := by
-    by_contra ha3
-    have := emod_eight_eq_one_of_conicSymbol_eq_one (by omega) hb h.conicSymbol_eq_one₁₂
-    omega
+  have ha3 : a % 4 = 3 := hF.isConicFieldOf.mod_four_eq_three
+    (TauCeti.Int.not_four_dvd_of_squarefree h.squarefree₁) ha hb8
   have hcodd : ¬(2 : ℤ) ∣ c := fun hc ↦ by
-    have := emod_eight_eq_one_of_conicSymbol_eq_one (m := c) (by omega) hb
+    have := emod_eight_eq_one_of_conicSymbol_eq_one
+      (TauCeti.Int.emod_four_eq_two_of_squarefree h.squarefree₃ hc) hb
       (by rw [conicSymbol_comm, h.conicSymbol_eq_one₂₃])
     omega
   have hc1 : c % 4 = 1 := (emod_four_eq_one_or_emod_four_eq_one_of_conicSymbol_eq_one

@@ -119,13 +119,6 @@ theorem mod_four_eq_one_of_odd_padicValRat_of_conicSymbol_self_eq_one {a : ℚ}
 `a ≡ 1 mod 4`. -/
 theorem emod_four_eq_one_of_conicSymbol_self_eq_one {a : ℤ} (ha : Odd a)
     (h : conicSymbol ℚ (a : ℚ) a = 1) : a % 4 = 1 := by
-  have ha0 : 0 < a := by exact_mod_cast (pos_or_pos_of_conicSymbol_eq_one h).elim id id
-  lift a to ℕ using ha0.le
-  obtain ⟨x, y, hxy⟩ := (conicSymbol_eq_one_iff _ _).mp h
-  obtain ⟨u, v, rfl⟩ := Nat.eq_sq_add_sq_iff_rat.mpr
-    ⟨a * x, a * y, by push_cast at hxy; linear_combination -(a : ℚ) * hxy⟩
-  have ha' : (u ^ 2 + v ^ 2) % 2 = 1 := by have := Int.odd_iff.mp ha; exact_mod_cast this
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' u <;> obtain ⟨l, rfl | rfl⟩ := Nat.even_or_odd' v <;>
-    ring_nf at ha' ⊢ <;> push_cast <;> omega
+  simpa using emod_four_eq_one_or_emod_four_eq_one_of_conicSymbol_eq_one ha ha h
 
 end TauCeti

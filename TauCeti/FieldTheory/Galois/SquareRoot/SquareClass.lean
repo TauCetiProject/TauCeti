@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
-import Mathlib.Algebra.CharP.Two
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
@@ -51,16 +50,11 @@ theorem isSquare_mul_or_isSquare_mul_mul_of_forall_apply_eq_iff {K F : Type*} [F
     rcases σ.apply_eq_or_eq_neg_of_sq_eq hr' with h2 | h2
     · rw [map_mul, h2, (h σ hσ).mpr h2]
     · rw [map_mul, h1, h2, neg_mul_neg]
-  -- In characteristic two, automorphisms fix square roots of elements of `K`.
-  have hbot₂ (h2 : (2 : K) = 0) : r * r' ∈ (⊥ : IntermediateField K F) := by
-    have : CharP F 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero
-      (by rw [← map_ofNat (algebraMap K F) 2, h2, map_zero])
-    refine (InfiniteGalois.mem_bot_iff_fixed _).mpr fun σ ↦ ?_
-    exact (σ.apply_eq_or_eq_neg_of_sq_eq hrr).elim id fun h ↦ h.trans (CharTwo.neg_eq _)
   by_cases hbot : r * r' ∈ (⊥ : IntermediateField K F)
   · exact .inl ((TauCeti.IntermediateField.adjoin_simple_eq_bot_iff_isSquare hrr).mp
       (adjoin_simple_eq_bot_iff.mpr hbot))
-  · have : NeZero (2 : K) := ⟨fun h2 ↦ hbot (hbot₂ h2)⟩
+  · have : NeZero (2 : K) := ⟨two_ne_zero_of_sq_eq (Algebra.IsSeparable.isSeparable K _) hrr
+      fun h ↦ hbot (mem_bot.mpr h)⟩
     -- Now `r r' = q s` with `q ∈ K`, so `b β β' = (q b)²`.
     obtain ⟨q, hq⟩ := TauCeti.IntermediateField.exists_algebraMap_mul_eq_of_mem_adjoin_simple
       hs hrr hmem hbot
