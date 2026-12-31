@@ -351,17 +351,19 @@ theorem IsTransitive.range_mem_of_definable {F : ZFSet.{u} → ZFSet.{u}}
   obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hA
   have : (M : Set ZFSet.{u}) ⊨ Theory.zf := StrongHomClass.theory_model M.coeClassEquiv
   refine (ZFClass.isTransitive_coe.2 hM).range_mem_of_formula φ (M.coeClassEquiv ∘ Subtype.val)
-    hx hFx fun z w _ ↦ ?_
-  have hval : Sum.elim (M.coeClassEquiv ∘ (Subtype.val : ↥(A : Set M) → M)) ![z, w] =
+    (F := fun z : x ↦ (⟨F z.val, hFx z.val z.prop⟩ : (M : Set ZFSet.{u}))) hx fun z w ↦ ?_
+  have hval : Sum.elim (M.coeClassEquiv ∘ (Subtype.val : ↥(A : Set M) → M))
+        ![⟨z.val, hM.mem_trans z.prop hx⟩, w] =
       M.coeClassEquiv ∘
         Sum.elim (Subtype.val : ↥(A : Set M) → M)
-          ![M.coeClassEquiv.symm z, M.coeClassEquiv.symm w] := by
+          ![M.coeClassEquiv.symm ⟨z.val, hM.mem_trans z.prop hx⟩, M.coeClassEquiv.symm w] := by
     rw [Sum.comp_elim, Matrix.comp_vec2, M.coeClassEquiv.apply_symm_apply,
       M.coeClassEquiv.apply_symm_apply]
   rw [hval, StrongHomClass.realize_formula M.coeClassEquiv φ]
   simpa only [Set.mem_ofPred_eq, Matrix.cons_val_zero, Matrix.cons_val_one,
-    coe_coeClassEquiv_symm_apply] using
-    (Set.ext_iff.1 hφ ![M.coeClassEquiv.symm z, M.coeClassEquiv.symm w]).symm
+    Subtype.ext_iff, coe_coeClassEquiv_symm_apply] using
+    (Set.ext_iff.1 hφ ![M.coeClassEquiv.symm ⟨z.val, hM.mem_trans z.prop hx⟩,
+      M.coeClassEquiv.symm w]).symm
 
 /-- **Union in a transitive model of ZF.** The union of an element of `M` is an element of `M`. -/
 theorem IsTransitive.sUnion_mem {x : ZFSet.{u}} (hx : x ∈ M) : ⋃₀ x ∈ M :=

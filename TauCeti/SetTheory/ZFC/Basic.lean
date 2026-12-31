@@ -37,6 +37,14 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
 * `ZFSet.IsFunction`: predicate for function graphs without fixed domain and codomain, with
   `ZFSet.isFunction_iff`, `ZFSet.IsFunction.exists_pair_eq`, `ZFSet.IsFunction.eq_of_pair_mem`,
   `ZFSet.IsFunc.isFunction`, and `ZFSet.isFunction_iff_exists_isFunc`.
+* `ZFSet.restrictGraph`, `ZFSet.mem_restrictGraph`, `ZFSet.pair_mem_restrictGraph`,
+  `ZFSet.restrictGraph_eq_range`, `ZFSet.restrictGraph_eq_of_notMem`,
+  `ZFSet.restrictGraph_restrictGraph_of_subset`, `ZFSet.restrictGraph_eq_of_agree`: restriction
+  of a graph of ordered pairs to a domain set.
+* `ZFSet.pair_mem_range_pair`, `ZFSet.exists_mem_pair_mem_range_pair_iff`: membership and
+  existential projection for graphs built with `ZFSet.range` and `ZFSet.pair`.
+* `ZFSet.relDom`, `ZFSet.mem_relDom`, `ZFSet.relField`, `ZFSet.mem_relField`: the domain and
+  field of a set of ordered pairs.
 -/
 
 public section
@@ -178,5 +186,123 @@ theorem insert_self_injective : Function.Injective fun x : ZFSet.{u} ↦ insert 
   rcases mem_insert_iff.1 hm with hm | hm
   · exact hm.symm
   exact (mem_asymm hn hm).elim
+
+/-- The restriction of a set of ordered pairs `g` to first entries belonging to `z`. -/
+noncomputable def restrictGraph (g z : ZFSet.{u}) : ZFSet.{u} :=
+  g.sep fun p ↦ ∃ a ∈ z, ∃ b, p = pair a b
+
+/-- Membership in `ZFSet.restrictGraph`. -/
+theorem mem_restrictGraph {g z p : ZFSet.{u}} :
+    p ∈ restrictGraph g z ↔ p ∈ g ∧ ∃ a ∈ z, ∃ b, p = pair a b :=
+  mem_sep
+
+/-- An ordered pair belongs to `restrictGraph g z` exactly when it belongs to `g` and its first
+entry belongs to `z`. -/
+theorem pair_mem_restrictGraph {g z a b : ZFSet.{u}} :
+    pair a b ∈ restrictGraph g z ↔ pair a b ∈ g ∧ a ∈ z := by
+  rw [mem_restrictGraph]
+  refine and_congr_right fun _ ↦ ⟨?_, fun ha ↦ ⟨a, ha, b, rfl⟩⟩
+  rintro ⟨a', ha', b', he⟩
+  obtain ⟨rfl, rfl⟩ := pair_inj.1 he
+  exact ha'
+
+/-- If `F` maps each `a ∈ z` to the unique `b` with `⟨a, b⟩ ∈ g`, then `restrictGraph g z` is the
+range of `a ↦ ⟨a, F a⟩` on `z`. -/
+theorem restrictGraph_eq_range {g z : ZFSet.{u}} {F : z → ZFSet.{u}}
+    (hF : ∀ a : z, pair a.val (F a) ∈ g)
+    (huniq : ∀ a : z, ∀ b, pair a.val b ∈ g → b = F a) :
+    restrictGraph g z = range fun a : z ↦ pair a.val (F a) := by
+  ext p
+  rw [mem_restrictGraph, mem_range]
+  constructor
+  · rintro ⟨hp, a, ha, b, rfl⟩
+    exact ⟨⟨a, ha⟩, by rw [huniq ⟨a, ha⟩ b hp]⟩
+  · rintro ⟨⟨a, ha⟩, rfl⟩
+    exact ⟨hF ⟨a, ha⟩, a, ha, F ⟨a, ha⟩, rfl⟩
+
+/-- Adding a pair whose first entry lies outside `z` does not change `restrictGraph · z`. -/
+theorem restrictGraph_eq_of_notMem {g g' z x y : ZFSet.{u}}
+    (hx : x ∉ z) (heq : ∀ p, p ∈ g' ↔ p = pair x y ∨ p ∈ g) :
+    restrictGraph g' z = restrictGraph g z := by
+  ext p
+  rw [mem_restrictGraph, mem_restrictGraph, heq]
+  refine ⟨?_, fun ⟨hp, h⟩ ↦ ⟨.inr hp, h⟩⟩
+  rintro ⟨rfl | hp, a, ha, b, h⟩
+  · obtain ⟨rfl, rfl⟩ := pair_inj.1 h
+    exact (hx ha).elim
+  · exact ⟨hp, a, ha, b, h⟩
+
+/-- Restricting a graph to `d` and then to a subset `z ⊆ d` agrees with restricting directly to
+`z`. -/
+theorem restrictGraph_restrictGraph_of_subset {g d z : ZFSet.{u}} (hzd : z ⊆ d) :
+    restrictGraph (restrictGraph g d) z = restrictGraph g z := by
+  ext p
+  simp only [mem_restrictGraph]
+  exact ⟨fun ⟨⟨hp, _⟩, h⟩ ↦ ⟨hp, h⟩,
+    fun ⟨hp, a, ha, b, he⟩ ↦ ⟨⟨hp, a, hzd ha, b, he⟩, a, ha, b, he⟩⟩
+
+/-- Two graphs that are total on `z` and assign the same values to pairs with first entry in `z`
+have the same restriction to `z`. -/
+theorem restrictGraph_eq_of_agree {g₁ g₂ z : ZFSet.{u}}
+    (h₁ : ∀ a ∈ z, ∃ b, pair a b ∈ g₁)
+    (h₂ : ∀ a ∈ z, ∃ b, pair a b ∈ g₂)
+    (hagree : ∀ a ∈ z, ∀ b₁ b₂, pair a b₁ ∈ g₁ → pair a b₂ ∈ g₂ → b₁ = b₂) :
+    restrictGraph g₁ z = restrictGraph g₂ z := by
+  ext p
+  simp only [mem_restrictGraph]
+  constructor
+  · rintro ⟨hp, a, ha, b, rfl⟩
+    obtain ⟨b', hb'⟩ := h₂ a ha
+    exact ⟨hagree a ha b b' hp hb' ▸ hb', a, ha, b, rfl⟩
+  · rintro ⟨hp, a, ha, b, rfl⟩
+    obtain ⟨b', hb'⟩ := h₁ a ha
+    exact ⟨hagree a ha b' b hb' hp ▸ hb', a, ha, b, rfl⟩
+
+/-- An ordered pair belongs to the range-encoded graph of `F : x → ZFSet` exactly when its first
+entry lies in `x` and its second entry is the value of `F` there. -/
+theorem pair_mem_range_pair {x : ZFSet.{u}} {F : x → ZFSet.{u}} {a b : ZFSet.{u}} :
+    pair a b ∈ range (fun z : x ↦ pair z.val (F z)) ↔ ∃ ha : a ∈ x, b = F ⟨a, ha⟩ := by
+  rw [mem_range]
+  constructor
+  · rintro ⟨⟨c, hc⟩, he⟩
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 he
+    exact ⟨hc, rfl⟩
+  · rintro ⟨ha, rfl⟩
+    exact ⟨⟨a, ha⟩, rfl⟩
+
+/-- Eliminating ordered-pair witnesses from a range-encoded graph `range (fun z : x ↦ pair z (F z))`
+reduces to existential quantification over `z : x`. -/
+theorem exists_mem_pair_mem_range_pair_iff {x : ZFSet.{u}} {F : x → ZFSet.{u}}
+    {P : ZFSet.{u} → Prop} :
+    (∃ a ∈ x, ∃ b, pair a b ∈ range (fun z : x ↦ pair z.val (F z)) ∧ P b) ↔ ∃ z : x, P (F z) := by
+  constructor
+  · rintro ⟨a, _, b, hmem, hb⟩
+    obtain ⟨ha', rfl⟩ := pair_mem_range_pair.1 hmem
+    exact ⟨⟨a, ha'⟩, hb⟩
+  · rintro ⟨⟨a, ha⟩, hP⟩
+    exact ⟨a, ha, F ⟨a, ha⟩, pair_mem_range_pair.2 ⟨ha, rfl⟩, hP⟩
+
+/-- The domain of a set `r` of ordered pairs: the set of all `a` such that `⟨a, b⟩ ∈ r` for some
+`b`. -/
+noncomputable def relDom (r : ZFSet.{u}) : ZFSet.{u} :=
+  (⋃₀ ⋃₀ r).sep fun a ↦ ∃ b, pair a b ∈ r
+
+/-- Membership in `ZFSet.relDom`. -/
+@[simp]
+theorem mem_relDom {r a : ZFSet.{u}} : a ∈ relDom r ↔ ∃ b, pair a b ∈ r :=
+  ⟨fun ha ↦ (mem_sep.1 ha).2,
+    fun ⟨b, hb⟩ ↦ mem_sep.2 ⟨mem_sUnion_sUnion_of_pair_mem_left hb, b, hb⟩⟩
+
+/-- The field of a set `r` of ordered pairs: the set of all `t` occurring as the first or second
+entry of some pair in `r`. -/
+noncomputable def relField (r : ZFSet.{u}) : ZFSet.{u} :=
+  (⋃₀ ⋃₀ r).sep fun t ↦ ∃ u, pair t u ∈ r ∨ pair u t ∈ r
+
+/-- Membership in `ZFSet.relField`. -/
+@[simp]
+theorem mem_relField {r t : ZFSet.{u}} : t ∈ relField r ↔ ∃ u, pair t u ∈ r ∨ pair u t ∈ r :=
+  ⟨fun ht ↦ (mem_sep.1 ht).2,
+    fun ⟨u, hu⟩ ↦ mem_sep.2
+      ⟨hu.elim mem_sUnion_sUnion_of_pair_mem_left mem_sUnion_sUnion_of_pair_mem_right, u, hu⟩⟩
 
 end ZFSet

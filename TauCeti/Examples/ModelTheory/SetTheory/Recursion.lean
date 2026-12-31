@@ -8,7 +8,6 @@ module
 public import Mathlib.SetTheory.Cardinal.Continuum
 public import TauCeti.ModelTheory.SetTheory.Class.Rank
 public import TauCeti.SetTheory.ZFC.VonNeumann
-import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Examples of `V_α ∩ M` in transitive models of ZF
