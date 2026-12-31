@@ -26,7 +26,9 @@ towers of finite quotients (`TauCeti.FiniteQuotientTower`).
 Both towers include `p = 2` and the trivial level `n = 0`.
 
 Every locally constant function on `ℤ_p` factors through one of the truncations
-(`IsLocallyConstant.exists_comp_toZModPow_eq`).
+(`IsLocallyConstant.exists_comp_toZModPow_eq`). In particular every clopen subset of `ℤ_p` is a
+union of residue classes modulo some `p ^ n`
+(`TopologicalSpace.Clopens.exists_forall_mem_of_toZModPow_eq`).
 
 ## References
 
@@ -146,3 +148,21 @@ theorem exists_comp_toZModPow_eq {f : ℤ_[p] → A} (hf : IsLocallyConstant f) 
     toAdd_ofAdd] using congrFun hg (Multiplicative.ofAdd x)
 
 end IsLocallyConstant
+
+/-- **Descent of clopen subsets of `ℤ_p`.** Every clopen subset of `ℤ_p` is a union of residue
+classes modulo `p ^ m`, for all large `m`: whether `a` lies in it depends only on `a` modulo
+`p ^ m`. -/
+theorem TopologicalSpace.Clopens.exists_forall_mem_of_toZModPow_eq {p : ℕ} [Fact p.Prime]
+    (U : TopologicalSpace.Clopens ℤ_[p]) :
+    ∃ n, ∀ m, n ≤ m → ∀ a b, PadicInt.toZModPow m a = PadicInt.toZModPow m b → a ∈ U → b ∈ U := by
+  have hU : IsLocallyConstant (· ∈ U) := (IsLocallyConstant.iff_isOpen_fiber_apply).2 fun x ↦ by
+    by_cases hx : x ∈ U
+    · simpa [Set.preimage, hx] using U.isOpen
+    · convert U.isClosed.isOpen_compl using 1
+      ext y
+      simp [hx]
+  obtain ⟨n, g, hg⟩ := hU.exists_comp_toZModPow_eq
+  refine ⟨n, fun m hnm a b hab ha ↦ (congrFun hg b).mp ?_⟩
+  rw [Function.comp_apply, ← PadicInt.cast_toZModPow n m hnm, ← hab,
+    PadicInt.cast_toZModPow n m hnm]
+  exact (congrFun hg a).mpr ha
