@@ -414,6 +414,32 @@ theorem toLieSubmodule_comap (S : GKSubmodule N) (φ : M.Hom N) :
     (S.comap φ).toLieSubmodule = S.toLieSubmodule.comap φ.toLieModuleHom :=
   (rfl)
 
+/-- The inverse image of everything is everything. -/
+@[simp]
+theorem comap_top (φ : M.Hom N) : (⊤ : GKSubmodule N).comap φ = ⊤ :=
+  GKSubmodule.ext fun v ↦ by simp
+
+/-- Taking inverse images of submodules along a surjective morphism is injective. -/
+theorem comap_injective_of_surjective {φ : M.Hom N} (hφ : Function.Surjective φ) :
+    Function.Injective fun S : GKSubmodule N ↦ S.comap φ := fun S T h ↦ GKSubmodule.ext fun w ↦ by
+  obtain ⟨v, rfl⟩ := hφ w
+  rw [← mem_comap, ← mem_comap]
+  exact SetLike.ext_iff.1 h v
+
+/-- A submodule of the target of a surjective morphism is everything exactly when its inverse image
+is. -/
+theorem comap_eq_top_iff {φ : M.Hom N} (hφ : Function.Surjective φ) {S : GKSubmodule N} :
+    S.comap φ = ⊤ ↔ S = ⊤ := by
+  rw [← (comap_injective_of_surjective hφ).eq_iff, comap_top]
+
+/-- A submodule of the target of a surjective morphism is zero if its inverse image is. -/
+theorem eq_bot_of_comap_eq_bot {φ : M.Hom N} (hφ : Function.Surjective φ) {S : GKSubmodule N}
+    (h : S.comap φ = ⊥) : S = ⊥ := by
+  refine eq_bot_iff.2 fun w hw ↦ ?_
+  obtain ⟨v, rfl⟩ := hφ w
+  rw [← mem_comap, h, mem_bot] at hw
+  rw [hw, map_zero, mem_bot]
+
 /-- The inclusion of a `(𝔤, K)`-submodule into the ambient module. -/
 def incl (S : GKSubmodule M) : (M.submodule S).Hom M where
   toLieModuleHom := S.toLieSubmodule.incl
