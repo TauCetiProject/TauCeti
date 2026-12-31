@@ -18,7 +18,7 @@ import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 

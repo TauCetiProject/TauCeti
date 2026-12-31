@@ -610,6 +610,16 @@ theorem mapFundamentalClass_const (hn₀ : n ≠ 0) (x : X) :
   rw [mapFundamentalClass_def, singularHomologyFunctor_map_const_eq_zero _ x hn₀]
   exact LinearMap.zero_apply _
 
+/-- The image of the fundamental class of an empty manifold is zero, because the singular homology
+of the empty space vanishes. -/
+@[simp]
+theorem mapFundamentalClass_of_isEmpty [IsEmpty M] (f : C(M, X)) :
+    o.mapFundamentalClass hn f = 0 := by
+  have h : o.fundamentalClass hn = 0 := (ModuleCat.isZero_iff_subsingleton.mp
+    (isZero_singularHomology_of_isEmpty (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of M) n)).elim _ _
+  rw [mapFundamentalClass_def, h]
+  exact map_zero _
+
 /-- Reversing the orientation negates the image of the fundamental class. -/
 @[simp]
 theorem mapFundamentalClass_neg (f : C(M, X)) :
