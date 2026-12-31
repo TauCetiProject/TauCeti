@@ -79,7 +79,7 @@ theorem ratio_ne_zero {x : ℝ} (hx : x ∈ Ioo 0 1) : ratio x ≠ 0 := by
   exact (ENNReal.ofReal_pos.2 (inv_pos.2 h)).ne'
 
 /-- The change of variables `x = exp (1 - u)` in an integral for the alternative. -/
-theorem lintegral_alternative {F : ℝ → ℝ≥0∞} (hF : Measurable F) :
+theorem lintegral_alternative (F : ℝ → ℝ≥0∞) :
     ∫⁻ x, F x ∂alternative =
       ∫⁻ u in Ioi 1, ENNReal.ofReal (u ^ 2)⁻¹ * F (Real.exp (1 - u)) := by
   have himage : (fun u ↦ Real.exp (1 - u)) '' Ioi 1 = Ioo 0 1 := by
@@ -91,7 +91,8 @@ theorem lintegral_alternative {F : ℝ → ℝ≥0∞} (hF : Measurable F) :
     · simp [Real.exp_log hx.1]
   have hderiv (u : ℝ) : HasDerivAt (fun u ↦ Real.exp (1 - u)) (-Real.exp (1 - u)) u := by
     simpa using ((hasDerivAt_id u).const_sub 1).exp
-  rw [alternative, lintegral_withDensity_eq_lintegral_mul _ measurable_ratio hF, nullLaw, ← himage,
+  rw [alternative, lintegral_withDensity_eq_lintegral_mul_non_measurable _ measurable_ratio
+      (ae_of_all _ fun x ↦ (ratio_ne_top x).lt_top), nullLaw, ← himage,
     lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi
       (fun u _ ↦ (hderiv u).hasDerivWithinAt) fun u _ v _ h ↦ by simpa using h]
   refine lintegral_congr fun u ↦ ?_
@@ -101,7 +102,7 @@ theorem lintegral_alternative {F : ℝ → ℝ≥0∞} (hF : Measurable F) :
 
 instance : IsProbabilityMeasure alternative := by
   constructor
-  rw [← setLIntegral_one, Measure.restrict_univ, lintegral_alternative measurable_const]
+  rw [← setLIntegral_one, Measure.restrict_univ, lintegral_alternative]
   simpa [setLIntegral_congr Ioi_ae_eq_Ici] using
     lintegral_Ici_ofReal_inv_pow_succ one_ne_zero one_pos
 
@@ -155,13 +156,10 @@ private theorem le_log_mul_ratio {c u : ℝ} (hc : 0 < c) (hu : 1 < u) :
 alternative. -/
 theorem erealIntegral_log_mul_ratio {c : ℝ} (hc : 0 < c) :
     erealIntegral alternative (fun x ↦ ENNReal.log (ENNReal.ofReal c * ratio x)) = ⊤ := by
-  have hmeas : Measurable fun x ↦ ENNReal.log (ENNReal.ofReal c * ratio x) := by fun_prop
   set K := 2 * Real.log 4 - 1 - Real.log c
-  rw [erealIntegral_eq_top_iff, lintegral_alternative hmeas.ereal_toENNReal,
-    lintegral_alternative (F := fun x ↦ (-ENNReal.log (ENNReal.ofReal c * ratio x)).toENNReal)
-      hmeas.neg.ereal_toENNReal]
+  rw [erealIntegral_eq_top_iff, lintegral_alternative, lintegral_alternative]
   have hmass : ∫⁻ u in Ioi (1 : ℝ), ENNReal.ofReal (u ^ 2)⁻¹ = 1 := by
-    simpa using (lintegral_alternative measurable_const (F := fun _ ↦ 1)).symm
+    simpa using (lintegral_alternative fun _ ↦ 1).symm
   have hconst : ∫⁻ u in Ioi (1 : ℝ), ENNReal.ofReal (u ^ 2)⁻¹ * ENNReal.ofReal K ≠ ∞ := by
     simp [lintegral_mul_const _ (show Measurable fun u : ℝ ↦ ENNReal.ofReal (u ^ 2)⁻¹ by fun_prop),
       hmass]
@@ -179,10 +177,12 @@ theorem erealIntegral_log_mul_ratio {c : ℝ} (hc : 0 < c) :
     gcongr
     refine ENNReal.ofReal_add_le.trans ?_
     gcongr
+    rw [← EReal.real_coe_toENNReal (u / 2 - K)]
     exact EReal.toENNReal_le_toENNReal (le_log_mul_ratio hc hu)
   · refine ne_top_of_le_ne_top hconst (setLIntegral_mono' measurableSet_Ioi fun u hu ↦ ?_)
     gcongr
-    refine EReal.toENNReal_le_toENNReal (y := (K : EReal)) ?_
+    rw [← EReal.real_coe_toENNReal K]
+    refine EReal.toENNReal_le_toENNReal ?_
     refine (EReal.neg_le_neg_iff.2 (le_log_mul_ratio hc hu)).trans ?_
     have : (0 : ℝ) < u := one_pos.trans hu
     rw [← EReal.coe_neg, EReal.coe_le_coe_iff]
