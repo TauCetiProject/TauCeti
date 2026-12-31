@@ -164,11 +164,8 @@ theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
     fun p' q' A B => if A = S ∧ B = T ∧ p' = p ∧ q' = q then 1 else 0, sum_filter]
   refine sum_congr rfl fun μ _ => ?_
   split_ifs with h
-  · rw [← card_perm_rsk_fst_eq_descentSet_pair, card_filter,
-      sum_perm_descentSet_inv_descentSet n fun ν A B =>
-        if ν = μ ∧ A = S ∧ B = T then 1 else 0,
-      sum_eq_single μ (by simp +contextual) (by simp)]
-    simp only [h, and_true, true_and]
+  · simp only [h, and_true, standardDescentCount_def, card_filter, sum_mul_sum,
+      ite_and, ite_mul, one_mul, zero_mul, Finset.sum_ite_irrel, sum_const_zero]
   · simp only [h, and_false, ↓reduceIte, Finset.sum_const_zero]
 
 end TauCeti
