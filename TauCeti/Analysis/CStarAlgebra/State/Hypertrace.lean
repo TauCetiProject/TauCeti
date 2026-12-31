@@ -216,12 +216,6 @@ theorem mem_hypertraces_iff_map_unitary_conj :
 
 variable [StarOrderedRing B]
 
-/-- Every state of `B` is the weak-* dual image of a positive functional. -/
-private theorem exists_toWeakDual_eq_of_mem_stateSpace (hφ : φ ∈ stateSpace B) :
-    ∃ ψ : B →P[ℂ] ℂ, StrongDual.toWeakDual (ψ : B →L[ℂ] ℂ) = φ :=
-  ⟨.mk₀ (toStrongDual φ) fun T hT => (map_nonneg_of_mem_stateSpace hφ hT).trans_eq
-    (toStrongDual_apply φ T).symm, by simp⟩
-
 /-- A positive functional lies in the set of hypertraces exactly when it is a hypertrace. -/
 @[simp]
 theorem toWeakDual_mem_hypertraces_iff {ψ : B →P[ℂ] ℂ} :
@@ -235,8 +229,8 @@ theorem mem_hypertraces_iff_exists_isHypertrace :
     φ ∈ π.hypertraces τ ↔
       ∃ ψ : B →P[ℂ] ℂ, ψ.IsHypertrace π τ ∧ StrongDual.toWeakDual (ψ : B →L[ℂ] ℂ) = φ := by
   refine ⟨fun hφ => ?_, fun ⟨ψ, hψ, h⟩ => h ▸ toWeakDual_mem_hypertraces_iff.mpr hψ⟩
-  obtain ⟨ψ, rfl⟩ := exists_toWeakDual_eq_of_mem_stateSpace hφ.1
-  exact ⟨ψ, toWeakDual_mem_hypertraces_iff.mp hφ, rfl⟩
+  obtain ⟨ω, -, rfl⟩ := mem_stateSpace_iff_exists_positiveLinearMap.mp hφ.1
+  exact ⟨.ofClass ω, toWeakDual_mem_hypertraces_iff.mp hφ, rfl⟩
 
 /-- **Convexity of the hypertraces.** Convex combinations of hypertraces are hypertraces. -/
 theorem convex_hypertraces : Convex ℝ (π.hypertraces τ) := by
@@ -269,7 +263,7 @@ theorem isCompact_hypertraces : IsCompact (π.hypertraces τ) :=
 theorem hypertraces_ofId {τ : ℂ →P[ℂ] ℂ} (hτ : τ 1 = 1) :
     (StarAlgHom.ofId ℂ B).hypertraces τ = stateSpace B := by
   refine Subset.antisymm hypertraces_subset_stateSpace fun φ hφ => ?_
-  obtain ⟨ψ, rfl⟩ := exists_toWeakDual_eq_of_mem_stateSpace hφ
+  obtain ⟨ω, -, rfl⟩ := mem_stateSpace_iff_exists_positiveLinearMap.mp hφ
   rw [toWeakDual_mem_hypertraces_iff, PositiveContinuousLinearMap.isHypertrace_ofId_iff]
   exact ⟨by simpa using map_one_of_mem_stateSpace hφ, hτ⟩
 
