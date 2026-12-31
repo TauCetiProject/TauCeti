@@ -52,6 +52,9 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.fst_diagonal_apply` and
   `AlgebraicGeometry.Scheme.Pullback.snd_diagonal_apply`: both projections send the image of a
   point under the diagonal back to that point.
+* `AlgebraicGeometry.Scheme.Pullback.mem_range_diagonal_of_mono_pullback_snd`: if the base change
+  of `f : V ⟶ T` along `z` is a monomorphism, the points of `V ×_T V` over the image of `z` lie on
+  the diagonal.
 * `AlgebraicGeometry.Scheme.natCard_preimage_fst_singleton_of_isPullback`: if the second
   projection of a pullback square is injective, the fibres of the first projection have the same
   cardinality as the corresponding fibres of the opposite map.
@@ -207,6 +210,16 @@ theorem surjective_liftEquiv_residueFieldMap (t : ↑(pullback f g))
     (Set.union_subset (Set.range_subset_iff.mpr h₁) (Set.range_subset_iff.mpr h₂))
   rw [closure_range_residueFieldMap_eq_top t h] at hle
   exact fun z ↦ (AlgHom.mem_range _).mp (hle (Subring.mem_top z))
+
+/-- Let `f : V ⟶ T` be a morphism whose base change along `z : Z ⟶ T` is a monomorphism. Then every
+point of `V ×_T V` lying over the image of `z` lies on the diagonal. -/
+theorem mem_range_diagonal_of_mono_pullback_snd {V T Z : Scheme.{u}} (f : V ⟶ T) (z : Z ⟶ T)
+    [Mono (pullback.snd f z)] {x : ↥(pullback f f)}
+    (hx : (pullback.fst f f ≫ f) x ∈ Set.range z) : x ∈ Set.range (pullback.diagonal f) := by
+  obtain ⟨y, hy⟩ := hx
+  obtain ⟨w, rfl, -⟩ := exists_preimage_pullback x y hy.symm
+  rw [pullback.fst_eq_comp_diagonal_of_mono_snd f z, Scheme.Hom.comp_apply]
+  exact ⟨_, rfl⟩
 
 /-- For two `T`-points `a` and `b` over the same map to `X'`, the pair lies at `t` in the
 range of the diagonal of `pullback.snd f g` iff its projection lies in the range of the
