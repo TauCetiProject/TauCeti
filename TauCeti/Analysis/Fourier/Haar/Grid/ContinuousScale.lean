@@ -127,7 +127,7 @@ theorem exists_tendsto_eLpNorm_ae_tendsto_integral_inv_smul_convolution_shiftCor
   have hi : Integrable k :=
     (integrableOn_iff_integrable_of_support_subset hs).mp
       (Measure.integrableOn_of_bounded (by simp) hm.aestronglyMeasurable (.of_forall hM))
-  have hz := integral_shiftCorrelation hi
+  have hz := hi.integral_shiftCorrelation
   refine ⟨g, hg, hb, ?_, ?_⟩
   · have h := Integrable.tendsto_eLpNorm_integral_inv_smul_convolution_iff_geometric_cutoffs
       (integrable_shiftCorrelation hi) hz hp ht hf hg (by norm_num : (1 : ℝ) < 2)

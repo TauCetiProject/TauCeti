@@ -160,7 +160,7 @@ theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
 
 /-- Every integrable generator has a Haar correlation of integral zero. -/
 @[simp]
-theorem integral_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
+theorem _root_.MeasureTheory.Integrable.integral_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
     ∫ t, shiftCorrelation k t = 0 := by
   by_cases h : CompleteSpace E
   · rw [shiftCorrelation_eq_convolution, integral_convolution _ integrable_haarStep.comp_neg hk,

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Annular.Real
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Fourier.Haar.Grid.ContinuousScale
-import TauCeti.Analysis.Fourier.Haar.HilbertBound
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
