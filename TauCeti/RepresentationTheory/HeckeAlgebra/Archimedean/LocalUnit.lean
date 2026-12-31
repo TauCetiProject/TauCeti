@@ -156,16 +156,17 @@ theorem exists_finiteTypeIdempotent_forall_mul_eq_self {ι : Type*} {models : ι
   classical
   choose L hL using exists_finiteTypeIdempotent_mul_eq_self (I := I) h
   choose R hR using exists_mul_finiteTypeIdempotent_eq_self (I := I) h
-  have hsub {S S' : Finset ι} (hS : S ⊆ S') :=
-    finiteTypeIdempotent_mul_finiteTypeIdempotent_of_subset h.pairwise_isEmpty_equiv hS
-  refine ⟨s.biUnion fun T ↦ L T ∪ R T, fun T hT ↦ ?_⟩
-  have hU := Finset.subset_biUnion_of_mem (fun T ↦ L T ∪ R T) hT
-  constructor
+  -- a common local unit in `R(K)` of the one-sided units of the elements of `s`
+  obtain ⟨S, hS⟩ := CompactHeckeAlgebra.exists_finiteTypeIdempotent_forall_mul_eq_self h
+    (s.image (fun T ↦ finiteTypeIdempotent models (L T)) ∪
+      s.image fun T ↦ finiteTypeIdempotent models (R T))
+  refine ⟨S, fun T hT ↦ ⟨?_, ?_⟩⟩
   · nth_rw 1 [← hL T]
-    rw [← mul_assoc, ← map_mul, (commute_finiteTypeIdempotent models _ _).eq,
-      hsub (Finset.subset_union_left.trans hU), hL]
+    rw [← mul_assoc, ← map_mul,
+      hS _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hT)), hL]
   · nth_rw 1 [← hR T]
-    rw [mul_assoc, ← map_mul, hsub (Finset.subset_union_right.trans hU), hR]
+    rw [mul_assoc, ← map_mul, ← (commute_finiteTypeIdempotent models S _).eq,
+      hS _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hT)), hR]
 
 omit [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K] in
 /-- **The archimedean Hecke algebra is idempotented.** -/

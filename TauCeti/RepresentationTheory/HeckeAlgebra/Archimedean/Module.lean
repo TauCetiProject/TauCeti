@@ -116,6 +116,7 @@ private theorem envelopingMultiplier_smul
 /-- A copy of a nondegenerate module `M` over the Hecke algebra `H(𝔤, K)`, which carries the actions
 of `𝔤_ℂ` and `K` determined by that of `H(𝔤, K)`. It is identified with `M` by
 `TauCeti.archimedeanHeckeAlgebra.toGKCarrier`. -/
+@[ext]
 structure GKCarrier (hM : IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) M) where
   private of (hM) ::
   /-- Read a vector of the copy as a vector of `M`. -/
@@ -154,19 +155,56 @@ theorem val_toGKCarrier (m : M) : (toGKCarrier hM m).val = m :=
 theorem toGKCarrier_symm_apply (v : GKCarrier hM) : (toGKCarrier hM).symm v = v.val :=
   (rfl)
 
+@[simp]
+theorem toGKCarrier_val (v : GKCarrier hM) : toGKCarrier hM v.val = v :=
+  (rfl)
+
+namespace GKCarrier
+
+variable {hM}
+
+@[simp]
+theorem val_zero : (0 : GKCarrier hM).val = 0 :=
+  (rfl)
+
+@[simp]
+theorem val_add (v w : GKCarrier hM) : (v + w).val = v.val + w.val :=
+  (rfl)
+
+@[simp]
+theorem val_neg (v : GKCarrier hM) : (-v).val = -v.val :=
+  (rfl)
+
+@[simp]
+theorem val_sub (v w : GKCarrier hM) : (v - w).val = v.val - w.val :=
+  (rfl)
+
+@[simp]
+theorem val_smul (x : Unitization ℂ (archimedeanHeckeAlgebra I K)) (v : GKCarrier hM) :
+    (x • v).val = x • v.val :=
+  (rfl)
+
+end GKCarrier
+
 /-- The carrier of the `(𝔤, K)`-module of `M` is a nondegenerate module, like `M`. -/
 theorem isNondegenerate_gkCarrier :
     IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) (GKCarrier hM) :=
   hM.of_surjective (toGKCarrier hM).toLinearMap (toGKCarrier hM).surjective
 
-variable [Module ℂ M] [IsScalarTower ℂ (Unitization ℂ (archimedeanHeckeAlgebra I K)) M]
+variable [Module ℂ M]
 
 @[no_expose]
 instance : Module ℂ (GKCarrier hM) := (addEquivGKCarrier hM).module _
 
+variable {hM} in
+@[simp]
+theorem GKCarrier.val_complex_smul (c : ℂ) (v : GKCarrier hM) : (c • v).val = c • v.val :=
+  (rfl)
+
+variable [IsScalarTower ℂ (Unitization ℂ (archimedeanHeckeAlgebra I K)) M]
+
 instance : IsScalarTower ℂ (Unitization ℂ (archimedeanHeckeAlgebra I K)) (GKCarrier hM) where
-  -- the scalar actions are by definition those of `M`
-  smul_assoc c x v := congrArg (GKCarrier.of hM) (smul_assoc c x v.val)
+  smul_assoc c x v := GKCarrier.ext <| by simp
 
 /-- The left multipliers of the Hecke algebra act on the carrier. -/
 private def multiplierAction : (archimedeanHeckeAlgebra I K).toSubmodule.leftOrder →ₐ[ℂ]
@@ -367,8 +405,7 @@ theorem isCompatible_gkModule {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpa
 /-! ### The action of the Hecke algebra of `K` -/
 
 /-- **The Hecke algebra of `K` acts through `H(𝔤, K)`**: integrating the action of `K` against a
-representative function `a` is the action of the distribution `a · dk`. In particular `e_S` acts as
-the projection onto the types in `S`. -/
+representative function `a` is the action of the distribution `a · dk`. -/
 @[simp]
 theorem heckeAction_gkModule [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
     (a : CompactHeckeAlgebra ℂ K) (v : GKCarrier hM) :
@@ -410,9 +447,13 @@ theorem gkModuleMap_toGKCarrier (f : M →ₗ[Unitization ℂ (archimedeanHeckeA
   (rfl)
 
 @[simp]
+theorem val_gkModuleMap_apply (f : M →ₗ[Unitization ℂ (archimedeanHeckeAlgebra I K)] N)
+    (v : GKCarrier hM) : (gkModuleMap hM hN f v).val = f v.val :=
+  (rfl)
+
+@[simp]
 theorem gkModuleMap_id : gkModuleMap hM hM LinearMap.id = GKModule.Hom.id (gkModule hM) := by
   ext v
-  obtain ⟨m, rfl⟩ := (toGKCarrier hM).surjective v
   simp
 
 theorem gkModuleMap_comp {P : Type*} [AddCommGroup P]
@@ -423,7 +464,6 @@ theorem gkModuleMap_comp {P : Type*} [AddCommGroup P]
     (f : M →ₗ[Unitization ℂ (archimedeanHeckeAlgebra I K)] N) :
     gkModuleMap hM hP (g ∘ₗ f) = (gkModuleMap hN hP g).comp (gkModuleMap hM hN f) := by
   ext v
-  obtain ⟨m, rfl⟩ := (toGKCarrier hM).surjective v
   simp
 
 end TauCeti.archimedeanHeckeAlgebra

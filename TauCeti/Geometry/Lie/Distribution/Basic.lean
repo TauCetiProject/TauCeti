@@ -104,8 +104,7 @@ theorem ext {S T : CompactlySupportedDistribution I G}
 /-- Evaluation of distributions at smooth functions: the linear functional `T ↦ T f` on the
 distributions, linearly in `f`. -/
 def eval : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] Module.Dual ℂ (CompactlySupportedDistribution I G) :=
-  .mk₂ ℂ (fun f T ↦ T f) (fun f g T ↦ map_add T.ofConv f g) (fun c f T ↦ map_smul T.ofConv c f)
-    (fun _ _ _ ↦ rfl) fun _ _ _ ↦ rfl
+  (topDualPairing ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ ∘ₗ (WithConv.linearEquiv ℂ _).toLinearMap).flip
 
 @[simp]
 theorem eval_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (T : CompactlySupportedDistribution I G) :
