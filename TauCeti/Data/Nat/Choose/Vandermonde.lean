@@ -298,8 +298,8 @@ theorem sum_range_neg_one_pow_mul_choose_mul_add_choose_add {R : Type*} [Ring R]
   = (-1)ˣ ∑_{j ≤ x} (-1)ʲ C(n, j) C(p + n - j, x - j) C(m + j, k + j)`, in any ring.
 
 With `p = j₁ + j₂ - j`, `n = j - j₂ + j₁` and `m = j + j₂ - j₁`, the left side is Racah's sum
-[Edmonds, (3.6.11)] for the Clebsch–Gordan coefficient `(j₁ m₁ j₂ m₂ | j m)` with `x = j₁ - m₁`
-and `k = j₂ - j₁ + m`, and the sum on the right side, without the sign `(-1)ˣ` in front of it, is
+[Edmonds, (3.6.11)] for the Clebsch–Gordan coefficient `(j₁ m₁ j₂ m₂ | j M)` with `x = j₁ - m₁`
+and `k = j₂ - j₁ + M`, and the sum on the right side, without the sign `(-1)ˣ` in front of it, is
 the Hahn polynomial `Q_n(x; k, m - n - k, p + n)` written with binomial coefficients [VK, §8.5.1],
 both up to factorial factors. -/
 theorem sum_range_neg_one_pow_mul_choose_mul_choose_mul_choose {R : Type*} [Ring R]
