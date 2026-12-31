@@ -16,6 +16,7 @@ public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.Probability.GeneratingFunction
 
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Integral.EReal.Measure
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Topology.UnitInterval.Half
 
@@ -473,18 +474,9 @@ the values `⊤` and `⊥`. -/
 theorem erealIntegral_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (x y : α) (p : I) (f : α → EReal) :
     erealIntegral Ber(x, y, p) f = ((p : ℝ) : EReal) * f x + ((1 - p : ℝ) : EReal) * f y := by
-  have hpart (r : NNReal) (u : EReal) :
-      ((r • u.toENNReal : ENNReal) : EReal) - ((r • (-u).toENNReal : ENNReal) : EReal) =
-        ((r : ℝ) : EReal) * u := by
-    -- Both sides are the integral of the constant `u` against a measure of mass `r`.
-    have h := erealIntegral_const (μ := r • Measure.dirac x) u
-    simp only [erealIntegral_def, lintegral_smul_measure, lintegral_dirac] at h
-    simp [h, measureReal_nnreal_smul_apply]
-  rw [erealIntegral_def, lintegral_bernoulliMeasure, lintegral_bernoulliMeasure,
-    EReal.coe_ennreal_add, EReal.coe_ennreal_add,
-    EReal.add_sub_add_comm (.inl (EReal.coe_ennreal_ne_bot _))
-      (.inr (EReal.coe_ennreal_ne_bot _)), hpart, hpart]
-  simp
+  rw [bernoulliMeasure_def, erealIntegral_add_measure, erealIntegral_smul_nnreal_measure,
+    erealIntegral_smul_nnreal_measure, erealIntegral_dirac, erealIntegral_dirac]
+  simp [EReal.coe_nnreal_eq_coe_real]
 
 /-- The mean of the two-point law `Ber(x, y, p)` on `ℝ≥0`, as an extended nonnegative integral, is
 `p x + (1 - p) y`. -/
