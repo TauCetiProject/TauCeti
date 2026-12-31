@@ -80,9 +80,15 @@ theorem fullSymbol_map_comp_map_eq_id_iff {f : X ⟶ Y} {g : Y ⟶ X} :
 
 /-- The **full symbols of order `m`**, `S^m(X, Y) = Ψ^m(X, Y) / Ψ^{-∞}(X, Y)`: the classes modulo
 order `-∞` of the classical operators of real order `m` from `X` to `Y`. -/
-@[expose] def fullSymbolsOfOrder (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
+def fullSymbolsOfOrder (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
     Submodule ℂ ((fullSymbol n M).obj X ⟶ (fullSymbol n M).obj Y) :=
   (homOfOrder m X Y).map ((fullSymbol n M).mapLinearMap ℂ)
+
+/-- The full symbols of order `m` are the image of the operators of order `m` under the full
+symbol. -/
+theorem fullSymbolsOfOrder_eq_map :
+    fullSymbolsOfOrder m X Y = (homOfOrder m X Y).map ((fullSymbol n M).mapLinearMap ℂ) :=
+  (rfl)
 
 theorem mem_fullSymbolsOfOrder_iff {a : (fullSymbol n M).obj X ⟶ (fullSymbol n M).obj Y} :
     a ∈ fullSymbolsOfOrder m X Y ↔ ∃ f ∈ homOfOrder m X Y, (fullSymbol n M).map f = a :=

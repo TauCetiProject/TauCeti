@@ -103,8 +103,9 @@ def fullSymbolPrincipalSymbol (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n
     fullSymbolsOfOrder m X Y →ₗ[ℂ]
       sectionHomogeneousCotangentSymbols n X.ModelFiber X.Fiber Y.ModelFiber Y.Fiber m :=
   (((fullSymbol n M).mapLinearMap ℂ).submoduleMap (homOfOrder m X Y)).liftOfSurjective
-    (LinearMap.submoduleMap_surjective _ _)
-    ⟨homPrincipalSymbol m X Y, ker_submoduleMap_fullSymbol_le⟩
+      (LinearMap.submoduleMap_surjective _ _)
+      ⟨homPrincipalSymbol m X Y, ker_submoduleMap_fullSymbol_le⟩ ∘ₗ
+    (LinearEquiv.ofEq _ _ fullSymbolsOfOrder_eq_map).toLinearMap
 
 /-- The principal symbol of the full symbol of an operator `f` is the principal symbol of `f`. -/
 @[simp]
