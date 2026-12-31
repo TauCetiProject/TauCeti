@@ -46,6 +46,7 @@ theorem surjective_comp_coordinateMap_of_surjective_baseChangeMap [IsNoetherianR
     (f ≫ T.coordinateMap).hom.toCoalgHom ?_
   have h := (baseChangeMap_surjective (K := K) T.coordinateMap T.surjective).comp hf
   rw [← BialgHom.coe_comp, ← _root_.CommHopfAlgCat.hom_comp, ← baseChangeMap_comp] at h
-  rwa [funext (hom_baseChangeMap_apply _), ← LinearMap.baseChange_eq_lTensor] at h
+  rw [funext (hom_baseChangeMap_apply _), ← LinearMap.baseChange_eq_lTensor] at h
+  rwa [CoalgHom.toLinearMap_eq_ofClass, BialgHom.toCoalgHom_toLinearMap]
 
 end TauCeti.SplitMaximalTorus

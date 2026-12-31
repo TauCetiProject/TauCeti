@@ -553,8 +553,8 @@ theorem _root_.BialgHom.dualCotangentMap_injective_iff_forall_injOn {H' : Type*}
     (BialgHom.mapDomain φ (toConv π.toAlgHom))
   have hρ (α : M) : ρ (mapValue (Algebra.ofId R _) (d α)) =
       MonoidAlgebra.single α (1 : R) • mapValue (Algebra.ofId R _) (d α) := by
-    rw [mapValue_derivationComp, ← derivationComp_adjointRepresentation,
-      adjointRepresentation_apply, (π.mem_adjointWeightSpace_iff_adDerivation α _).mp (y α).property,
+    rw [mapValue_derivationComp, ← derivationComp_adjointRepresentation, adjointRepresentation_apply,
+      (π.mem_adjointWeightSpace_iff_adDerivation α _).mp (y α).property,
       ← derivationCompLieHom_apply, _root_.map_smul, derivationCompLieHom_apply]
   -- Applying this action to the sum of the `d α` separates the weights.
   have hsum : ∑ α ∈ y.support, MonoidAlgebra.single α (1 : R) •

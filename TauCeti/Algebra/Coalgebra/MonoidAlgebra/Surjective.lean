@@ -89,10 +89,9 @@ theorem surjective_of_surjective_baseChange_monoidAlgebra [PreconnectedSpace (Pr
   | single m r =>
     obtain ⟨c, hc⟩ := LinearMap.range_eq_top.mp (htop m) r
     refine ⟨LinearMap.tensorComponent (monoidCoeff R M m ∘ₗ f.toLinearMap) (Coalgebra.comul c), ?_⟩
-    rw [← LinearMap.tensorComponent_map]
-    exact (congrArg _ (CoalgHomClass.map_comp_comul_apply f c)).trans <| by
-      rw [tensorComponent_monoidCoeff_comul, ← monoidCoeff_apply, MonoidAlgebra.smul_single',
-        mul_one]
-      exact congrArg _ hc
+    have hcomul : map f.toLinearMap f.toLinearMap (Coalgebra.comul (R := R) c) =
+        Coalgebra.comul (R := R) (f.toLinearMap c) := LinearMap.congr_fun f.map_comp_comul c
+    rw [← LinearMap.tensorComponent_map, hcomul, tensorComponent_monoidCoeff_comul,
+      ← monoidCoeff_apply, ← LinearMap.comp_apply, hc, MonoidAlgebra.smul_single', mul_one]
 
 end CoalgHom

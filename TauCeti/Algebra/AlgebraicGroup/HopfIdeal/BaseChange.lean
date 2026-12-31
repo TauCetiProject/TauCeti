@@ -38,6 +38,8 @@ along `h ↦ 1 ⊗ h`.
 * `TauCeti.CommHopfAlgCat.map_mem_baseChangeHopfIdeal`: any `k`-algebra map between scalar
   algebras carries `J_{K₁}` into `J_{K₂}`; in particular `J_K` is stable under every algebra
   endomorphism of the scalar factor.
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_le_of_algHom`: containment of base-changed Hopf ideals
+  passes along any `k`-algebra map of the scalar algebras.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_le_iff`: along an injective scalar map, base
   change reflects containment of Hopf ideals when the larger quotient is flat over the base.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_toIdeal_le_ker_baseChangeMap`: base-changing a
@@ -215,6 +217,19 @@ theorem baseChangeHopfIdeal_mono {J J' : HopfIdeal k H} (hJ : J ≤ J') :
     baseChangeHopfIdeal (K := K) J ≤ baseChangeHopfIdeal (K := K) J' := by
   rw [← HopfIdeal.toIdeal_le_toIdeal, baseChangeHopfIdeal_toIdeal, baseChangeHopfIdeal_toIdeal]
   exact Ideal.map_mono (HopfIdeal.toIdeal_le_toIdeal.mpr hJ)
+
+/-- Containment of base-changed Hopf ideals passes along every `k`-algebra homomorphism `K₁ → K₂` of
+the scalar algebras. -/
+theorem baseChangeHopfIdeal_le_of_algHom {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂]
+    [Algebra k K₁] [Algebra k K₂] {J J' : HopfIdeal k H} (f : K₁ →ₐ[k] K₂)
+    (h : baseChangeHopfIdeal (K := K₁) J ≤ baseChangeHopfIdeal (K := K₁) J') :
+    baseChangeHopfIdeal (K := K₂) J ≤ baseChangeHopfIdeal (K := K₂) J' := by
+  rw [← HopfIdeal.toIdeal_le_toIdeal, baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
+  intro x hx
+  have hx' := map_mem_baseChangeHopfIdeal J' f
+    (h (one_tmul_mem_baseChangeHopfIdeal (HopfIdeal.mem_toIdeal.mp hx)))
+  rw [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, map_one, LinearMap.id_apply] at hx'
+  exact HopfIdeal.mem_toIdeal.mpr hx'
 
 /-- Base change commutes with pulling a Hopf ideal back along a surjective morphism of
 commutative Hopf algebras. Contravariantly, a closed subgroup of a closed subgroup has the same
@@ -434,15 +449,8 @@ theorem _root_.TauCeti.HopfIdeal.baseChangeHopfIdeal_eq_augmentation_of_algHom
       HopfIdeal.augmentation K₁ (baseChange (K := K₁) H)) :
     baseChangeHopfIdeal (K := K₂) J = HopfIdeal.augmentation K₂ (baseChange (K := K₂) H) := by
   refine le_antisymm (HopfIdeal.le_augmentation _ _ _) ?_
-  rw [← baseChangeHopfIdeal_augmentation, ← HopfIdeal.toIdeal_le_toIdeal,
-    baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
-  intro x hx
-  have hx₁ : (1 : K₁) ⊗ₜ[k] x ∈ baseChangeHopfIdeal (K := K₁) J := by
-    rw [h, ← baseChangeHopfIdeal_augmentation]
-    exact one_tmul_mem_baseChangeHopfIdeal (HopfIdeal.mem_toIdeal.mp hx)
-  have hx₂ := map_mem_baseChangeHopfIdeal J f hx₁
-  rw [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, map_one, LinearMap.id_apply] at hx₂
-  exact HopfIdeal.mem_toIdeal.mpr hx₂
+  rw [← baseChangeHopfIdeal_augmentation] at h ⊢
+  exact baseChangeHopfIdeal_le_of_algHom f h.ge
 
 /-- The quotient of a base change by a base-changed Hopf ideal is the base change of the
 quotient: `(K ⊗[k] H) ⧸ J_K ≅ K ⊗[k] (H ⧸ J)`.
