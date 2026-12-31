@@ -71,6 +71,8 @@ The construction works over any nontrivially normed field. Its differential only
   form.
 * `MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap`: a homomorphism intertwines the
   adjoint actions of its differential at the identity, `dφ (Ad_k ξ) = Ad_{φ k} (dφ ξ)`.
+* `MonoidHom.adjointContinuousLinearMap_groupLieAlgebraMap_of_commute`: `Ad_g` fixes the image of
+  that differential when `g` commutes with the values of the homomorphism.
 * `MonoidHom.symm_adjointContinuousLinearMap_of_groupLieAlgebraMap_eq`: when that differential is
   a linear equivalence `e`, its inverse intertwines the adjoint actions the other way.
 * `MonoidHom.mvfderiv_adjointContinuousLinearMap`: for a homomorphism `φ` into a normed algebra,
@@ -248,6 +250,31 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap
   -- steps are chained as terms.
   exact (DFunLike.congr_fun (mfderiv_congr (I := J) (I' := I) hfun) ξ).trans <|
     hcomp'.trans (adjointContinuousLinearMap_apply (I := I) (φ k) _).symm
+
+/-- **The adjoint action of an element commuting with a homomorphism.** If `g` commutes with every
+value of a homomorphism `φ : K →* G`, then `Ad_g (dφ ξ) = dφ ξ`, where `dφ` is the differential of
+`φ` at the identity (zero if `φ` is not differentiable there). -/
+theorem _root_.MonoidHom.adjointContinuousLinearMap_groupLieAlgebraMap_of_commute
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    (φ : K →* G) {g : G} (hg : ∀ k, Commute g (φ k)) (ξ : GroupLieAlgebra J K) :
+    adjointContinuousLinearMap (I := I) g (φ.groupLieAlgebraMap J I ξ) =
+      φ.groupLieAlgebraMap J I ξ := by
+  by_cases hφ : MDifferentiableAt J I φ 1
+  swap
+  · simp only [MonoidHom.groupLieAlgebraMap_apply, mfderiv_zero_of_not_mdifferentiableAt hφ,
+      zero_apply]
+    exact map_zero _
+  -- Differentiate `conj_g ∘ φ = φ` at the identity.
+  have hfun : conjDiffeomorph (I := I) (n := 1) g ∘ φ = φ := by
+    funext k
+    simp [(hg k).eq]
+  have hcomp := mfderiv_comp_apply_of_eq (1 : K)
+    ((conjDiffeomorph (I := I) (n := 1) g).mdifferentiable one_ne_zero 1) hφ (map_one φ) ξ
+  rw [MonoidHom.groupLieAlgebraMap_apply]
+  -- As above, a rewrite would change the base point of a `TangentSpace` type.
+  exact (adjointContinuousLinearMap_apply (I := I) g _).trans <|
+    hcomp.symm.trans (DFunLike.congr_fun (mfderiv_congr (I := J) (I' := I) hfun) ξ)
 
 /-- **The inverse of an invertible differential intertwines the adjoint actions.** If the
 differential at the identity of a homomorphism `φ : K →* G` is a continuous linear equivalence `e`,
