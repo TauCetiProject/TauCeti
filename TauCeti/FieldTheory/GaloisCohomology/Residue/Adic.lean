@@ -203,7 +203,7 @@ private theorem exists_unitGroup_kummerMap_eq
       (AbsoluteGaloisGroup (ResidueField O)) (PadicTateTwist ℓ (SeparableClosure (ResidueField O)))
       (tateTwistProj ℓ (ResidueField O) r) (continuous_tateTwistProj r) y))
     obtain ⟨u, rfl⟩ := O.surjective_unitGroupToResidueFieldUnits b
-    exact ⟨u, congrArg Multiplicative.toAdd hb⟩
+    exact ⟨u, (congrArg Multiplicative.toAdd hb).trans (toAdd_ofAdd _)⟩
   -- a unit for level `r` can be changed by an `ℓʳ`-th power into one for level `r + 1`
   have step (r : ℕ) (u : {u // P r u}) :
       ∃ u' : {u // P (r + 1) u}, ∃ c : O.unitGroup, u'.val = u.val * c ^ ℓ ^ r := by

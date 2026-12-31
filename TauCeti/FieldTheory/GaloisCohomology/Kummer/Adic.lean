@@ -122,15 +122,6 @@ theorem continuous_tateTwistProj (r : ℕ) : Continuous (tateTwistProj ℓ K r) 
   (PadicTateTwist.isLocallyConstant_proj r).continuous.congr fun x ↦
     (tateTwistProj_apply r x).symm
 
-/-- For `ℓ = 0` the transition maps of the Tate module are zero, and hence so are its
-projections. -/
-private theorem padicTateTwist_zero_proj_eq_zero (r : ℕ)
-    (x : PadicTateTwist 0 (SeparableClosure K)) : PadicTateTwist.proj r x = 0 := by
-  refine Additive.toMul.injective (Subtype.ext ?_)
-  rw [PadicTateTwist.coe_proj, TateModule.coe_proj_eq_pow_sub_nsmul x r.le_succ,
-    Nat.succ_sub le_rfl, Nat.sub_self, pow_one, zero_nsmul]
-  rfl
-
 /-- The projections `ℤ_ℓ(1) → μ_{ℓʳ}` are compatible with the power maps `μ_{ℓˢ} → μ_{ℓʳ}`,
 `ζ ↦ ζ ^ (ℓˢ / ℓʳ)`, for `r ≤ s`. -/
 @[simp]
@@ -138,7 +129,7 @@ theorem kummerCoeffPow_padicTateTwist_proj {r s : ℕ} (h : r ≤ s)
     (x : PadicTateTwist ℓ (SeparableClosure K)) :
     kummerCoeffPow K (pow_dvd_pow ℓ h) (PadicTateTwist.proj s x) = PadicTateTwist.proj r x := by
   obtain rfl | hℓ := ℓ.eq_zero_or_pos
-  · rw [padicTateTwist_zero_proj_eq_zero, padicTateTwist_zero_proj_eq_zero, map_zero]
+  · rw [Subsingleton.elim x 0, map_zero, map_zero, map_zero]
   refine Additive.toMul.injective (Subtype.ext ?_)
   rw [coe_toMul_kummerCoeffPow, Nat.pow_div h hℓ, PadicTateTwist.coe_proj,
     PadicTateTwist.coe_proj, TateModule.coe_proj_eq_pow_sub_nsmul x h, toMul_nsmul]
@@ -167,10 +158,7 @@ theorem H1_padicTateTwist_ext {x y : H1 (AbsoluteGaloisGroup K)
     (h : ∀ r, explicitCoeff1 _ _ (tateTwistProj ℓ K r) (continuous_tateTwistProj r) x =
       explicitCoeff1 _ _ (tateTwistProj ℓ K r) (continuous_tateTwistProj r) y) : x = y := by
   obtain rfl | hℓ := eq_or_ne ℓ 0
-  · have : Subsingleton (PadicTateTwist 0 (SeparableClosure K)) := ⟨fun a b ↦
-      PadicTateTwist.ext fun r ↦ by
-        rw [padicTateTwist_zero_proj_eq_zero, padicTateTwist_zero_proj_eq_zero]⟩
-    exact Subsingleton.elim x y
+  · exact Subsingleton.elim x y
   have : NeZero ℓ := ⟨hℓ⟩
   refine sub_eq_zero.1 <| H1.eq_zero_of_forall_explicitCoeff1_eq_zero (tateTwistProj ℓ K)
     continuous_tateTwistProj tateTwistProj_surjective ?_
@@ -194,8 +182,7 @@ theorem exists_forall_explicitCoeff1_tateTwistProj_eq
     rw [map_zero, ← hx r, explicitCoeff1_eq_zero, zero_apply]
     exact fun ζ ↦ Additive.toMul.injective <| Subtype.ext <| by
       have h0 : 0 ^ (r + 1) / 0 ^ r = 0 := by rw [zero_pow r.succ_ne_zero, Nat.zero_div]
-      rw [coe_toMul_kummerCoeffPow, h0, pow_zero]
-      rfl
+      rw [coe_toMul_kummerCoeffPow, h0, pow_zero, toMul_zero, OneMemClass.coe_one]
   have : NeZero ℓ := ⟨hℓ⟩
   exact H1.exists_forall_explicitCoeff1_eq (tateTwistProj ℓ K) continuous_tateTwistProj
     tateTwistProj_surjective (fun r ↦ kummerCoeffPow K (pow_dvd_pow ℓ r.le_succ))
