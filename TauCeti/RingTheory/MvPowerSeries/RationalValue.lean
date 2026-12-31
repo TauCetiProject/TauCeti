@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.Rational
+import TauCeti.RingTheory.Localization.RegularFraction
 import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 
 /-!
@@ -24,6 +25,9 @@ noetherian ring, where a polynomial that is not a zero divisor among polynomials
 power series. Over an arbitrary commutative ring such a polynomial can become a zero divisor, and
 then a nonzero rational series has the value `0`.
 
+The construction is a case of `RingHom.regularFractionsMap`: the inclusion of the polynomials in the
+rational functions extends to the power series that are fractions of polynomials.
+
 ## Main definitions
 
 * `MvPowerSeries.IsRational.frac`: the value of a rational power series, a rational function.
@@ -39,10 +43,11 @@ then a nonzero rational series has the value `0`.
 * `MvPowerSeries.IsRational.frac_add`, `MvPowerSeries.IsRational.frac_mul`,
   `MvPowerSeries.IsRational.frac_coe`: the values of sums, products and polynomials.
 * `MvPowerSeries.IsRational.frac_inj`, `MvPowerSeries.IsRational.frac_inj_of_isNoetherianRing`: over
-  a domain or a noetherian ring, a rational series is determined by its value.
+  a domain or a noetherian ring, a rational series is determined by its value. Both are cases of
+  `MvPowerSeries.IsRational.frac_inj_of_regular`.
 * `MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div`: if `F * B = A` with `B ≠ 0`, then the other
   presentations `F * B' = A'` with `B' ≠ 0` are exactly those with `A' / B' = A / B` in any field
-  of fractions of the polynomial ring.
+  containing the polynomial ring, such as its field of fractions.
 
 ## References
 
@@ -51,9 +56,9 @@ then a nonzero rational series has the value `0`.
 * AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`,
   `EnumerativeCombinatorics/PPartition/Reciprocity.lean`: the independence of the presentation and
-  the additivity of the value are adapted from `IsPresentation.ratFunc_eq` and
+  the additivity of the value generalize `IsPresentation.ratFunc_eq` and
   `IsPresentation.ratFunc_eq_sum` there, which treat denominators with constant coefficient `1`
-  over `ℤ`.
+  over `ℤ`. The proofs here use `RingHom.regularFractionsMap` instead.
 -/
 
 public section
@@ -64,14 +69,15 @@ variable {σ R : Type*} [CommRing R] {F G : MvPowerSeries σ R}
 
 /-- **The value of a power series as a rational function does not depend on the presentation**: if
 `F * B = A` for polynomials `A` and `B ≠ 0`, then for polynomials `A'` and `B' ≠ 0`, `F * B' = A'`
-holds exactly when `A' / B' = A / B` in a field of fractions `K` of the polynomial ring. -/
+holds exactly when `A' / B' = A / B` in a field `K` that contains the polynomial ring, such as its
+field of fractions. -/
 theorem mul_coe_eq_coe_iff_div_eq_div (K : Type*) [Field K] [Algebra (MvPolynomial σ R) K]
-    [IsFractionRing (MvPolynomial σ R) K] {A B A' B' : MvPolynomial σ R}
+    [FaithfulSMul (MvPolynomial σ R) K] {A B A' B' : MvPolynomial σ R}
     (h : F * B = A) (hB : B ≠ 0) (hB' : B' ≠ 0) :
     F * B' = A' ↔
       algebraMap (MvPolynomial σ R) K A' / algebraMap _ K B' =
         algebraMap _ K A / algebraMap _ K B := by
-  have hinj := IsFractionRing.injective (MvPolynomial σ R) K
+  have hinj := FaithfulSMul.algebraMap_injective (MvPolynomial σ R) K
   -- The polynomial ring embeds in a field, and `R` in the polynomial ring, so `R` is a domain.
   have : IsDomain R := Function.Injective.isDomain
     ((algebraMap (MvPolynomial σ R) K).comp MvPolynomial.C)
@@ -83,29 +89,46 @@ theorem mul_coe_eq_coe_iff_div_eq_div (K : Type*) [Field K] [Algebra (MvPolynomi
 
 namespace IsRational
 
-/-- All presentations of a rational series `F` have the same fraction. -/
-private theorem exists_forall_algebraMap_mul_eq (hF : IsRational F) :
-    ∃ x : FractionRing (MvPolynomial σ R), ∀ P Q : MvPolynomial σ R,
-      (Q : MvPowerSeries σ R) * F = P → algebraMap _ _ Q * x = algebraMap _ _ P := by
-  obtain ⟨P₀, Q₀, hQ₀, h₀⟩ := isRational_def.1 hF
-  refine ⟨IsLocalization.mk' _ P₀ ⟨Q₀, hQ₀⟩, fun P Q h ↦ ?_⟩
-  have hP : Q * P₀ = P * Q₀ := by
-    rw [← MvPolynomial.coe_inj, MvPolynomial.coe_mul, MvPolynomial.coe_mul, ← h, ← h₀]
-    ring
-  rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_eq_iff_eq_mul, ← map_mul, hP]
+/-- A rational series is a fraction of polynomials whose denominator is a unit among the rational
+functions, so the inclusion of the polynomials in the rational functions extends to it. -/
+private theorem mem_regularFractions (hF : IsRational F) :
+    F ∈ (algebraMap (MvPolynomial σ R) (FractionRing (MvPolynomial σ R))).regularFractions
+      MvPolynomial.coeToMvPowerSeries.ringHom (nonZeroDivisors _) := by
+  obtain ⟨P, Q, hQ, h⟩ := isRational_def.1 hF
+  exact RingHom.mem_regularFractions.2
+    ⟨Q, hQ, P, h, (IsLocalization.map_units _ ⟨Q, hQ⟩).dvd⟩
+
+end IsRational
+
+variable (σ R) in
+/-- Taking the value of a rational power series, as a homomorphism of `R`-algebras from the
+subalgebra of rational series to the rational functions. -/
+noncomputable def fracAlgHom : rationalSubalgebra σ R →ₐ[R] FractionRing (MvPolynomial σ R) where
+  __ := (RingHom.regularFractionsMap (MvPolynomial.coe_injective σ R)
+      (IsLocalization.nonZeroDivisors_le_comap (nonZeroDivisors _) _)).comp
+    (Subring.inclusion (S := (rationalSubalgebra σ R).toSubring) fun _ hF ↦
+      (mem_rationalSubalgebra.1 hF).mem_regularFractions)
+  commutes' c :=
+    (RingHom.regularFractionsMap_eq_iff _ _ (a := MvPolynomial.C c) (one_mem _)
+      (by simp [MvPowerSeries.algebraMap_apply])).2
+      (by simp [IsScalarTower.algebraMap_apply R (MvPolynomial σ R)
+        (FractionRing (MvPolynomial σ R)), MvPolynomial.algebraMap_eq])
+
+namespace IsRational
 
 /-- The value of a rational power series `F`: the fraction `P / Q` for polynomials `P` and `Q` with
 `Q * F = P` and `Q` not a zero divisor. It does not depend on the choice of `P` and `Q`
 (`MvPowerSeries.IsRational.frac_eq_of_mul_eq`). -/
 noncomputable def frac (hF : IsRational F) : FractionRing (MvPolynomial σ R) :=
-  (exists_forall_algebraMap_mul_eq hF).choose
+  fracAlgHom σ R ⟨F, mem_rationalSubalgebra.2 hF⟩
 
 /-- If `Q * F = P` for polynomials `P` and `Q`, then `Q` times the value of `F` is `P`. Here `Q`
 may be a zero divisor. -/
 theorem algebraMap_mul_frac (hF : IsRational F) {P Q : MvPolynomial σ R}
     (h : (Q : MvPowerSeries σ R) * F = P) :
     algebraMap _ (FractionRing (MvPolynomial σ R)) Q * hF.frac = algebraMap _ _ P :=
-  (exists_forall_algebraMap_mul_eq hF).choose_spec P Q h
+  -- By definition, the value is that of `RingHom.regularFractionsMap` at `F`.
+  RingHom.map_mul_regularFractionsMap _ _ (c := ⟨F, hF.mem_regularFractions⟩) h
 
 /-- The value of a rational series `F` with `Q * F = P`, where `Q` is not a zero divisor, is the
 only rational function `x` with `Q * x = P`. -/
@@ -113,7 +136,8 @@ theorem frac_eq_of_mul_eq (hF : IsRational F) {P Q : MvPolynomial σ R}
     (hQ : Q ∈ nonZeroDivisors (MvPolynomial σ R)) (h : (Q : MvPowerSeries σ R) * F = P)
     {x : FractionRing (MvPolynomial σ R)} (hx : algebraMap _ _ Q * x = algebraMap _ _ P) :
     hF.frac = x :=
-  (IsLocalization.map_units _ ⟨Q, hQ⟩).mul_left_cancel ((hF.algebraMap_mul_frac h).trans hx.symm)
+  -- As above, the value is that of `RingHom.regularFractionsMap` at `F`.
+  (RingHom.regularFractionsMap_eq_iff _ _ (c := ⟨F, hF.mem_regularFractions⟩) hQ h).2 hx
 
 /-! ### Compatibility with the ring operations
 
@@ -148,45 +172,7 @@ theorem frac_zero (h : IsRational (0 : MvPowerSeries σ R)) : h.frac = 0 := by
 theorem frac_one (h : IsRational (1 : MvPowerSeries σ R)) : h.frac = 1 := by
   simp only [← MvPolynomial.coe_one, frac_coe, map_one]
 
-/-- The value of a sum of rational series is the sum of their values. -/
-@[simp]
-theorem frac_add (hF : IsRational F) (hG : IsRational G) :
-    (hF.add hG).frac = hF.frac + hG.frac := by
-  obtain ⟨P, Q, hQ, h⟩ := isRational_def.1 hF
-  obtain ⟨P', Q', hQ', h'⟩ := isRational_def.1 hG
-  refine frac_eq_of_mul_eq _ (P := P * Q' + Q * P') (mul_mem hQ hQ') ?_ ?_
-  · push_cast
-    linear_combination (Q' : MvPowerSeries σ R) * h + (Q : MvPowerSeries σ R) * h'
-  · simp only [map_add, map_mul]
-    linear_combination algebraMap _ _ Q' * hF.algebraMap_mul_frac h +
-      algebraMap _ _ Q * hG.algebraMap_mul_frac h'
-
-/-- The value of a product of rational series is the product of their values. -/
-@[simp]
-theorem frac_mul (hF : IsRational F) (hG : IsRational G) :
-    (hF.mul hG).frac = hF.frac * hG.frac := by
-  obtain ⟨P, Q, hQ, h⟩ := isRational_def.1 hF
-  obtain ⟨P', Q', hQ', h'⟩ := isRational_def.1 hG
-  refine frac_eq_of_mul_eq _ (P := P * P') (mul_mem hQ hQ') ?_ ?_
-  · rw [MvPolynomial.coe_mul, MvPolynomial.coe_mul, mul_mul_mul_comm, h, h']
-  · rw [map_mul, map_mul, mul_mul_mul_comm, hF.algebraMap_mul_frac h, hG.algebraMap_mul_frac h']
-
 end IsRational
-
-variable (σ R) in
-/-- Taking the value of a rational power series, as a homomorphism of `R`-algebras from the
-subalgebra of rational series to the rational functions. -/
-noncomputable def fracAlgHom : rationalSubalgebra σ R →ₐ[R] FractionRing (MvPolynomial σ R) where
-  toFun F := (mem_rationalSubalgebra.1 F.property).frac
-  map_one' := IsRational.frac_one _
-  map_mul' F G := IsRational.frac_mul
-    (mem_rationalSubalgebra.1 F.property) (mem_rationalSubalgebra.1 G.property)
-  map_zero' := IsRational.frac_zero _
-  map_add' F G := IsRational.frac_add
-    (mem_rationalSubalgebra.1 F.property) (mem_rationalSubalgebra.1 G.property)
-  commutes' c := by
-    simp [MvPowerSeries.algebraMap_apply, MvPolynomial.algebraMap_eq,
-      IsScalarTower.algebraMap_apply R (MvPolynomial σ R) (FractionRing (MvPolynomial σ R))]
 
 /-- `fracAlgHom` takes a rational series to its value. This is not a simp lemma, so that `simp` can
 apply the lemmas for homomorphisms to `fracAlgHom`. -/
@@ -195,6 +181,20 @@ theorem fracAlgHom_apply (F : rationalSubalgebra σ R) :
   (rfl)
 
 namespace IsRational
+
+/-- The value of a sum of rational series is the sum of their values. -/
+@[simp]
+theorem frac_add (hF : IsRational F) (hG : IsRational G) :
+    (hF.add hG).frac = hF.frac + hG.frac := by
+  simpa only [fracAlgHom_apply] using
+    map_add (fracAlgHom σ R) ⟨F, mem_rationalSubalgebra.2 hF⟩ ⟨G, mem_rationalSubalgebra.2 hG⟩
+
+/-- The value of a product of rational series is the product of their values. -/
+@[simp]
+theorem frac_mul (hF : IsRational F) (hG : IsRational G) :
+    (hF.mul hG).frac = hF.frac * hG.frac := by
+  simpa only [fracAlgHom_apply] using
+    map_mul (fracAlgHom σ R) ⟨F, mem_rationalSubalgebra.2 hF⟩ ⟨G, mem_rationalSubalgebra.2 hG⟩
 
 /-- The value of the negative of a rational series is the negative of its value. -/
 @[simp]
@@ -223,12 +223,13 @@ theorem frac_pow (hF : IsRational F) (n : ℕ) : (hF.pow n).frac = hF.frac ^ n :
 
 /-! ### Injectivity, and values over a domain -/
 
-/-- If polynomials that are not zero divisors remain so among power series, then only the series `0`
-has the value `0`. -/
-private theorem eq_zero_of_frac_eq_zero (hF : IsRational F)
+/-- If polynomials that are not zero divisors remain so among power series, then the value of a
+rational series vanishes only for the series `0`. -/
+theorem frac_eq_zero_iff_of_regular (hF : IsRational F)
     (hreg : ∀ Q ∈ nonZeroDivisors (MvPolynomial σ R),
-      (Q : MvPowerSeries σ R) ∈ nonZeroDivisors (MvPowerSeries σ R)) (h0 : hF.frac = 0) :
-    F = 0 := by
+      (Q : MvPowerSeries σ R) ∈ nonZeroDivisors (MvPowerSeries σ R)) :
+    hF.frac = 0 ↔ F = 0 := by
+  refine ⟨fun h0 ↦ ?_, by rintro rfl; simp⟩
   obtain ⟨P, Q, hQ, h⟩ := isRational_def.1 hF
   have hP : P = 0 := by
     rw [← IsFractionRing.to_map_eq_zero_iff (K := FractionRing (MvPolynomial σ R)),
@@ -236,15 +237,25 @@ private theorem eq_zero_of_frac_eq_zero (hF : IsRational F)
   rw [hP, MvPolynomial.coe_zero] at h
   exact (mul_left_mem_nonZeroDivisors_eq_zero_iff (hreg Q hQ)).1 h
 
+/-- If polynomials that are not zero divisors remain so among power series, then two rational series
+with the same value are equal. -/
+theorem frac_inj_of_regular (hF : IsRational F) (hG : IsRational G)
+    (hreg : ∀ Q ∈ nonZeroDivisors (MvPolynomial σ R),
+      (Q : MvPowerSeries σ R) ∈ nonZeroDivisors (MvPowerSeries σ R)) :
+    hF.frac = hG.frac ↔ F = G := by
+  rw [← sub_eq_zero, ← frac_sub, frac_eq_zero_iff_of_regular _ hreg, sub_eq_zero]
+
 /-- Over a noetherian ring, the value of a rational series vanishes only for the series `0`. -/
+@[simp]
 theorem frac_eq_zero_iff_of_isNoetherianRing [IsNoetherianRing R] (hF : IsRational F) :
     hF.frac = 0 ↔ F = 0 :=
-  ⟨hF.eq_zero_of_frac_eq_zero fun _ ↦ MvPolynomial.coe_mem_nonZeroDivisors, by rintro rfl; simp⟩
+  hF.frac_eq_zero_iff_of_regular fun _ ↦ MvPolynomial.coe_mem_nonZeroDivisors
 
 /-- Over a noetherian ring, two rational series with the same value are equal. -/
+@[simp]
 theorem frac_inj_of_isNoetherianRing [IsNoetherianRing R] (hF : IsRational F)
-    (hG : IsRational G) : hF.frac = hG.frac ↔ F = G := by
-  rw [← sub_eq_zero, ← frac_sub, frac_eq_zero_iff_of_isNoetherianRing, sub_eq_zero]
+    (hG : IsRational G) : hF.frac = hG.frac ↔ F = G :=
+  hF.frac_inj_of_regular hG fun _ ↦ MvPolynomial.coe_mem_nonZeroDivisors
 
 section Domain
 
@@ -253,13 +264,14 @@ variable [IsDomain R]
 /-- Over a domain, the value of a rational series vanishes only for the series `0`. -/
 @[simp]
 theorem frac_eq_zero_iff (hF : IsRational F) : hF.frac = 0 ↔ F = 0 :=
-  ⟨hF.eq_zero_of_frac_eq_zero fun Q hQ ↦ mem_nonZeroDivisors_of_ne_zero
-    (MvPolynomial.coe_eq_zero_iff.not.2 (nonZeroDivisors.ne_zero hQ)), by rintro rfl; simp⟩
+  hF.frac_eq_zero_iff_of_regular fun _ ↦
+    map_mem_nonZeroDivisors MvPolynomial.coeToMvPowerSeries.ringHom (MvPolynomial.coe_injective σ R)
 
 /-- Over a domain, two rational series with the same value are equal. -/
 @[simp]
-theorem frac_inj (hF : IsRational F) (hG : IsRational G) : hF.frac = hG.frac ↔ F = G := by
-  rw [← sub_eq_zero, ← frac_sub, frac_eq_zero_iff, sub_eq_zero]
+theorem frac_inj (hF : IsRational F) (hG : IsRational G) : hF.frac = hG.frac ↔ F = G :=
+  hF.frac_inj_of_regular hG fun _ ↦
+    map_mem_nonZeroDivisors MvPolynomial.coeToMvPowerSeries.ringHom (MvPolynomial.coe_injective σ R)
 
 /-- Over a domain, the value of a rational series `F` is the quotient `P / Q` of two polynomials,
 with `Q ≠ 0`, if and only if `Q * F = P`. -/
