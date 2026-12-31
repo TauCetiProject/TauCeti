@@ -7,13 +7,12 @@ module
 
 public import TauCeti.Order.Truss.TBord
 public import Mathlib.CategoryTheory.Skeletal
-import Mathlib.Data.Set.Card
 
 /-!
 # Invertible bordisms of 1-trusses
 
 An isomorphism `φ` of 1-trusses determines the relation `φ a ⊴ b`. For a nonempty source this
-relation is a bordism. Between finite 1-trusses these are exactly the invertible bordisms, and an
+relation is a bordism. For arbitrary 1-trusses these are exactly the invertible bordisms, and an
 invertible bordism determines a unique isomorphism. Consequently `TBord` is skeletal: isomorphic
 objects are equal, and the only automorphism of an object is the identity.
 
@@ -21,14 +20,14 @@ objects are equal, and the only automorphism of an object is the identity.
 * `OneTruss.Iso.isBordism_rel`: for a nonempty source this relation is a bordism.
 * `OneTruss.IsBordism.IsInvertible`: a bordism with a two-sided inverse for relational
   composition. For a nonempty source the bordism of an isomorphism is invertible, with inverse the
-  relation of `φ⁻¹` (`OneTruss.IsBordism.isInvertible_rel`).
-* `OneTruss.IsBordism.isInvertible_iff_exists_iso_rel`: a bordism of finite 1-trusses is
+  relation of `φ⁻¹` (`OneTruss.Iso.isInvertible_isBordism_rel`).
+* `OneTruss.IsBordism.isInvertible_iff_exists_iso_rel`: a bordism is
   invertible if and only if it is the relation of an isomorphism.
   `OneTruss.IsBordism.existsUnique_iso_rel_of_isInvertible`: that isomorphism is unique.
-  `OneTruss.IsBordism.eq_of_isInvertible`: between two finite 1-trusses there is at most one
+  `OneTruss.IsBordism.eq_of_isInvertible`: if the source is finite there is at most one
   invertible bordism.
 * `TBord.skeletal`: isomorphic objects of `TBord` are equal, and
-  `TBord.eq_id_of_isIso`: an isomorphism of `TBord` is an identity.
+  `TBord.eq_id_of_isIso`: an automorphism of `TBord` is the identity.
 
 ## References
 
@@ -56,9 +55,9 @@ namespace Iso
 variable {U : Type w} [PartialOrder U] {r : OneTruss U}
 
 /-- The relation of an isomorphism `φ : T → S` of 1-trusses: an element `a` of `T` is related
-to an element `b` of `S` when `φ a ⊴ b` in the face order of `S`, that is, `φ a` is a face of
-`b` or equal to it. For nonempty `T` this is the bordism induced by `φ`
-(`OneTruss.Iso.isBordism_rel`). -/
+to an element `b` of `S` when `φ a ⊴ b` in the face order of `S`, that is, `φ a` equals `b`,
+or `φ a` is a regular element (open interval) and `b` is a singular element (point) in its
+closure. For nonempty `T` this is the bordism induced by `φ` (`OneTruss.Iso.isBordism_rel`). -/
 def rel (f : t.Iso s) (a : T) (b : S) : Prop :=
   f a ≤ b
 
@@ -78,7 +77,7 @@ lemma rel_refl (t : OneTruss T) : (Iso.refl t).rel = (· ≤ ·) :=
 the relation of `f` and the relation of `g` is the relation of the composite isomorphism
 `f.trans g`. -/
 @[simp]
-lemma rel_trans (f : t.Iso s) (g : s.Iso r) : Comp f.rel g.rel = (f.trans g).rel :=
+lemma rel_comp_rel (f : t.Iso s) (g : s.Iso r) : Comp f.rel g.rel = (f.trans g).rel :=
   funext₂ fun a c => propext <| by
     rw [rel_iff, trans_apply]
     constructor
@@ -88,16 +87,6 @@ lemma rel_trans (f : t.Iso s) (g : s.Iso r) : Comp f.rel g.rel = (f.trans g).rel
     · intro hac
       exact ⟨f a, (rel_iff f).2 le_rfl, (rel_iff g).2 hac⟩
 
-/-- The relation of an isomorphism composed with the relation of its inverse is the face order of
-the source. -/
-lemma rel_comp_rel_symm (f : t.Iso s) : Comp f.rel f.symm.rel = (· ≤ ·) := by
-  rw [rel_trans, self_trans_symm, rel_refl]
-
-/-- The relation of the inverse of an isomorphism composed with the relation of the isomorphism
-is the face order of the target. -/
-lemma rel_symm_comp_rel (f : t.Iso s) : Comp f.symm.rel f.rel = (· ≤ ·) := by
-  rw [rel_trans, symm_trans_self, rel_refl]
-
 /-- **The bordism of an isomorphism.** If the source `T` is nonempty, the relation
 `φ a ⊴ b` of an isomorphism `φ : T → S` of 1-trusses is a bordism. -/
 theorem isBordism_rel [Nonempty T] (f : t.Iso s) : t.IsBordism s f.rel where
@@ -106,19 +95,15 @@ theorem isBordism_rel [Nonempty T] (f : t.Iso s) : t.IsBordism s f.rel where
     rw [rel_iff] at hab ⊢
     exact ((OrderIso.le_iff_le f.toOrderIso).2 ha).trans (hab.trans hb)
   existsUnique_sing a ha := by
-    refine ⟨f a, ⟨(f.apply_mem_sing_iff).2 ha, (rel_iff f).2 le_rfl⟩, ?_⟩
-    rintro b ⟨_, hab⟩
-    rw [rel_iff] at hab
-    exact (hab.eq_or_lt.resolve_right fun hlt =>
-      notMem_reg_iff.2 ((f.apply_mem_sing_iff).2 ha) (s.mem_reg_of_lt hlt)).symm
+    have : Nonempty S := ⟨f a⟩
+    simpa only [rel_iff] using
+      s.isBordism_le.existsUnique_sing (f a) ((f.apply_mem_sing_iff).2 ha)
   existsUnique_reg b hb := by
-    refine ⟨f.symm b, ⟨(f.symm.apply_mem_reg_iff).2 hb, ?_⟩, ?_⟩
-    · rw [rel_iff, f.apply_symm_apply]
-    · rintro a ⟨_, hab⟩
-      rw [rel_iff] at hab
-      refine f.toOrderIso.injective ?_
-      exact (hab.eq_or_lt.resolve_right fun hlt =>
-        notMem_sing_iff.2 hb (s.mem_sing_of_lt hlt)).trans (f.apply_symm_apply b).symm
+    have : Nonempty S := ⟨b⟩
+    refine (f.toOrderIso.toEquiv.existsUnique_congr ?_).2
+      (s.isBordism_le.existsUnique_reg b hb)
+    intro a
+    simp
   bimono a a' b b' ha hb := by
     -- Transport the bimonotonicity of the identity bordism of `S` along `f`.
     have : Nonempty S := ⟨b⟩
@@ -171,200 +156,178 @@ lemma isInvertible_iff (h : t.IsBordism s R) :
   -- Unfolds the definition of `IsInvertible`.
   Iff.rfl
 
-/-- If the source is nonempty, the bordism of an isomorphism is invertible, with inverse the
-bordism of the inverse isomorphism. -/
-lemma isInvertible_rel [Nonempty T] (f : t.Iso s) :
-    f.isBordism_rel.IsInvertible :=
-  have : Nonempty S := ⟨f (Classical.arbitrary T)⟩
-  (isInvertible_iff _).2 ⟨f.symm.rel, f.symm.isBordism_rel, f.rel_comp_rel_symm,
-    f.rel_symm_comp_rel⟩
+/-- The identity bordism of a nonempty 1-truss is invertible: it is its own inverse. -/
+lemma isInvertible_isBordism_le [Nonempty T] (t : OneTruss T) :
+    t.isBordism_le.IsInvertible :=
+  (isInvertible_iff _).2
+    ⟨(· ≤ ·), t.isBordism_le, t.isBordism_le.le_comp, t.isBordism_le.le_comp⟩
 
-
-/-- If a composite of bordisms is the identity, the singular functions compose to the identity. -/
-private lemma singFun_comp_eq_id [Finite S] {R' : S → T → Prop} (h : t.IsBordism s R)
-    (h' : s.IsBordism t R')
-    (hc : Comp R R' = (· ≤ ·)) [Nonempty T] :
-    h'.singFun ∘ h.singFun = id := by
-  refine funext fun a => Subtype.ext ?_
-  have hcomp := h.singFun_comp h'
-  have hval : ((h.comp h').singFun a : T) = a := by
-    have hle : (a : T) ≤ (h.comp h').singFun a := by
-      simp [hc]
-    exact (hle.eq_or_lt.resolve_right fun hlt =>
-      notMem_reg_iff.2 a.property (t.mem_reg_of_lt hlt)).symm
-  simpa [hcomp] using hval
-
-/-- If a composite of bordisms is the identity of the source, the regular functions compose to
-the identity. -/
-private lemma regFun_comp_eq_id {R' : S → T → Prop} (h : t.IsBordism s R)
-    (h' : s.IsBordism t R')
-    (hc : Comp R' R = (· ≤ ·)) [Finite T] :
-    h'.regFun ∘ h.regFun = id := by
-  refine funext fun b => Subtype.ext ?_
-  have hcomp := h'.regFun_comp h
-  have hle : ((h'.comp h).regFun b : S) ≤ b := by
-    simpa [hc] using (h'.comp h).rel_regFun b
-  have hval : ((h'.comp h).regFun b : S) = b :=
-    hle.eq_or_lt.resolve_right fun hlt =>
-      notMem_sing_iff.2 b.property (s.mem_sing_of_lt hlt)
-  simpa [hcomp] using hval
-
-/-- An invertible bordism of finite 1-trusses has bijective singular function
-`sing_R : sing T → sing S` and bijective regular function `reg^R : reg S → reg T`. -/
-theorem bijective_singFun_regFun_of_isInvertible [Finite T] [Finite S] (h : t.IsBordism s R)
-    (hinv : h.IsInvertible) :
-    Function.Bijective h.singFun ∧ Function.Bijective h.regFun := by
-  obtain ⟨a, b, -⟩ := h.nonempty
-  have : Nonempty T := ⟨a⟩
-  have : Nonempty S := ⟨b⟩
-  obtain ⟨R', h', hc, hc'⟩ := (isInvertible_iff h).1 hinv
-  refine ⟨Function.bijective_iff_has_inverse.2 ⟨h'.singFun,
-      fun a => congrFun (h.singFun_comp_eq_id h' hc) a,
-      fun b => congrFun (h'.singFun_comp_eq_id h hc') b⟩,
-    Function.bijective_iff_has_inverse.2 ⟨h'.regFun,
-      fun b => congrFun (h.regFun_comp_eq_id h' hc') b,
-      fun a => congrFun (h'.regFun_comp_eq_id h hc) a⟩⟩
+/-- The composite of two invertible bordisms is invertible, with inverse the composite of their
+inverses in the reverse order. -/
+lemma IsInvertible.comp {U : Type w} [PartialOrder U] {u : OneTruss U}
+    {R₂ : S → U → Prop} [Finite S] {h : t.IsBordism s R} {hR₂ : s.IsBordism u R₂}
+    (hi : h.IsInvertible) (hi₂ : hR₂.IsInvertible) : (h.comp hR₂).IsInvertible := by
+  obtain ⟨A, hA, h₁, h₂⟩ := (isInvertible_iff h).1 hi
+  obtain ⟨B, hB, h₃, h₄⟩ := (isInvertible_iff hR₂).1 hi₂
+  refine (isInvertible_iff _).2 ⟨Comp B A, hB.comp hA, ?_, ?_⟩
+  · calc
+      Comp (Comp R R₂) (Comp B A) = Comp R (Comp (Comp R₂ B) A) := by
+        simp only [Relation.comp_assoc]
+      _ = (· ≤ ·) := by rw [h₃, hA.le_comp, h₁]
+  · calc
+      Comp (Comp B A) (Comp R R₂) = Comp B (Comp (Comp A R) R₂) := by
+        simp only [Relation.comp_assoc]
+      _ = (· ≤ ·) := by rw [h₂, hR₂.le_comp, h₄]
 
 end IsBordism
 
+/-- If the source is nonempty, the bordism of an isomorphism is invertible, with inverse the
+bordism of the inverse isomorphism. -/
+lemma Iso.isInvertible_isBordism_rel [Nonempty T] (f : t.Iso s) :
+    f.isBordism_rel.IsInvertible :=
+  have : Nonempty S := ⟨f (Classical.arbitrary T)⟩
+  (IsBordism.isInvertible_iff _).2 ⟨f.symm.rel, f.symm.isBordism_rel,
+    by rw [Iso.rel_comp_rel, Iso.self_trans_symm, Iso.rel_refl],
+    by rw [Iso.rel_comp_rel, Iso.symm_trans_self, Iso.rel_refl]⟩
+
 /-! ### Classification of invertible bordisms -/
 
-section Finite
+namespace IsBordism
 
-variable [Finite T] [Finite S]
 variable {R : T → S → Prop}
 
-omit [Finite S] in
-/-- If `T` is finite, two bijections `sing T → sing S` that are monotone for the frame orders
-are equal. -/
-private lemma eq_of_monotone_bijective_sing {f g : t.sing → s.sing}
-    (hf : ∀ ⦃a b : t.sing⦄,
-      t.toFrame a ≤ t.toFrame b → s.toFrame (f a) ≤ s.toFrame (f b))
-    (hg : ∀ ⦃a b : t.sing⦄,
-      t.toFrame a ≤ t.toFrame b → s.toFrame (g a) ≤ s.toFrame (g b))
-    (fbij : Function.Bijective f) (gbij : Function.Bijective g) : f = g := by
-  classical
-  let := Fintype.ofFinite (α := t.Frame)
-  let α := {x : t.Frame // t.toFrame.symm x ∈ t.sing}
-  let β := {y : s.Frame // s.toFrame.symm y ∈ s.sing}
-  let ofα (x : α) : t.sing := ⟨t.toFrame.symm x, x.property⟩
-  let ofβ (y : β) : s.sing := ⟨s.toFrame.symm y, y.property⟩
-  let toα (a : t.sing) : α := ⟨t.toFrame a, by simp [t.toFrame.symm_apply_apply]⟩
-  let toβ (b : s.sing) : β := ⟨s.toFrame b, by simp [s.toFrame.symm_apply_apply]⟩
-  let f' : α → β := fun x => toβ (f (ofα x))
-  let g' : α → β := fun x => toβ (g (ofα x))
-  have ofα_toα (a : t.sing) : ofα (toα a) = a :=
-    Subtype.ext (t.toFrame.symm_apply_apply a)
-  have ofβ_toβ (b : s.sing) : ofβ (toβ b) = b :=
-    Subtype.ext (s.toFrame.symm_apply_apply b)
-  have hf_mono : Monotone f' := fun a b hab =>
-    hf (by simpa [ofα, t.toFrame.apply_symm_apply] using hab)
-  have hg_mono : Monotone g' := fun a b hab =>
-    hg (by simpa [ofα, t.toFrame.apply_symm_apply] using hab)
-  have hf_inj : Function.Injective f' := fun a b hab =>
-    Subtype.ext <| t.toFrame.symm.injective <| Subtype.ext_iff.1 <| fbij.1 <|
-      Subtype.ext <| s.toFrame.injective <| Subtype.ext_iff.1 hab
-  have hg_inj : Function.Injective g' := fun a b hab =>
-    Subtype.ext <| t.toFrame.symm.injective <| Subtype.ext_iff.1 <| gbij.1 <|
-      Subtype.ext <| s.toFrame.injective <| Subtype.ext_iff.1 hab
-  have hf_surj : Function.Surjective f' := fun y => by
-    obtain ⟨a, ha⟩ := fbij.2 (ofβ y)
-    refine ⟨toα a, ?_⟩
-    simp only [f', ofα_toα, ha]
-    exact Subtype.ext (s.toFrame.apply_symm_apply y)
-  have hg_surj : Function.Surjective g' := fun y => by
-    obtain ⟨a, ha⟩ := gbij.2 (ofβ y)
-    refine ⟨toα a, ?_⟩
-    simp only [g', ofα_toα, ha]
-    exact Subtype.ext (s.toFrame.apply_symm_apply y)
-  let ef : α ≃o β :=
-    (hf_mono.strictMono_of_injective hf_inj).orderIsoOfSurjective _ hf_surj
-  let eg : α ≃o β :=
-    (hg_mono.strictMono_of_injective hg_inj).orderIsoOfSurjective _ hg_surj
-  have heq : ef = eg := Subsingleton.elim _ _
-  refine funext fun a => Subtype.ext ?_
-  have hfa : f' (toα a) = g' (toα a) := congrArg (fun e : α ≃o β => e (toα a)) heq
-  have hf_eq : f a = ofβ (f' (toα a)) := by
-    simp only [f', ofα_toα, ofβ_toβ]
-  have hg_eq : g a = ofβ (g' (toα a)) := by
-    simp only [g', ofα_toα, ofβ_toβ]
-  exact congrArg Subtype.val (hf_eq.trans ((congrArg ofβ hfa).trans hg_eq.symm))
+/-- Two elements of the same dimension that are comparable in the face order are equal. -/
+private lemma eq_of_le_of_dim_eq {a b : T} (hab : a ≤ b) (hd : t.dim a = t.dim b) : a = b :=
+  hab.eq_or_lt.resolve_right fun hlt => by
+    obtain ⟨h₁, h₀⟩ := t.dim_of_lt hlt
+    rw [h₁, h₀] at hd
+    exact absurd hd (by decide)
 
-/-- Two finite 1-trusses connected by an invertible bordism have the same number of elements. -/
-private lemma card_eq_of_isInvertible (h : t.IsBordism s R) (hinv : h.IsInvertible) :
-    Nat.card T = Nat.card S := by
-  obtain ⟨hsing, hreg⟩ := h.bijective_singFun_regFun_of_isInvertible hinv
-  classical
-  have hsT : Nat.card t.sing = Nat.card s.sing :=
-    Nat.card_congr (Equiv.ofBijective _ hsing)
-  have hrT : Nat.card t.reg = Nat.card s.reg :=
-    (Nat.card_congr (Equiv.ofBijective _ hreg)).symm
-  have hsumT : Nat.card T = Nat.card t.sing + Nat.card t.reg := by
-    rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq, ← t.compl_sing,
-      Set.ncard_add_ncard_compl]
-  have hsumS : Nat.card S = Nat.card s.sing + Nat.card s.reg := by
-    rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq, ← s.compl_sing,
-      Set.ncard_add_ncard_compl]
-  rw [hsumT, hsumS, hsT, hrT]
+/-- Mutually inverse bordisms send each element to an element of the same dimension, which the
+inverse bordism sends back. -/
+private lemma exists_dim_eq_of_comp {R' : S → T → Prop} (h : t.IsBordism s R)
+    (h' : s.IsBordism t R') (hc : Comp R R' = (· ≤ ·)) (a : T) :
+    ∃ b : S, R a b ∧ R' b a ∧ s.dim b = t.dim a := by
+  by_cases ha : a ∈ t.sing
+  · let b := h.singFun ⟨a, ha⟩
+    let c := h'.singFun b
+    have hab : R a b := h.rel_singFun ⟨a, ha⟩
+    have hbc : R' b c := h'.rel_singFun _
+    have hac : a ≤ (c : T) := by
+      have : Comp R R' a c := ⟨b, hab, hbc⟩
+      rwa [hc] at this
+    have heq : a = c :=
+      eq_of_le_of_dim_eq (t := t) hac ((mem_sing_iff.1 ha).trans (mem_sing_iff.1 c.property).symm)
+    exact ⟨b, hab, heq ▸ hbc, (mem_sing_iff.1 b.property).trans (mem_sing_iff.1 ha).symm⟩
+  · rw [notMem_sing_iff] at ha
+    let b := h'.regFun ⟨a, ha⟩
+    let c := h.regFun b
+    have hba : R' b a := h'.rel_regFun _
+    have hcb : R c b := h.rel_regFun _
+    have hca : (c : T) ≤ a := by
+      have : Comp R R' c a := ⟨b, hcb, hba⟩
+      rwa [hc] at this
+    have heq : (c : T) = a :=
+      eq_of_le_of_dim_eq (t := t) hca ((mem_reg_iff.1 c.property).trans (mem_reg_iff.1 ha).symm)
+    exact ⟨b, heq ▸ hcb, hba, (mem_reg_iff.1 b.property).trans (mem_reg_iff.1 ha).symm⟩
 
-/-- An invertible bordism of finite 1-trusses is the relation of an isomorphism of
+end IsBordism
+
+namespace IsBordism
+
+variable {R : T → S → Prop}
+
+/-- An invertible bordism of arbitrary 1-trusses is the relation of an isomorphism of
 1-trusses. -/
-theorem IsBordism.exists_iso_rel_of_isInvertible (h : t.IsBordism s R) (hinv : h.IsInvertible) :
+theorem exists_iso_rel_of_isInvertible (h : t.IsBordism s R) (hinv : h.IsInvertible) :
     ∃ f : t.Iso s, R = f.rel := by
-  obtain ⟨a, b, -⟩ := h.nonempty
-  have : Nonempty T := ⟨a⟩
-  have : Nonempty S := ⟨b⟩
-  let := Fintype.ofFinite (α := T)
-  let := Fintype.ofFinite (α := S)
-  obtain ⟨hsing, _⟩ := h.bijective_singFun_regFun_of_isInvertible hinv
-  have hcards : Nat.card T = Nat.card S := card_eq_of_isInvertible h hinv
-  obtain ⟨R', h', _, _⟩ := (IsBordism.isInvertible_iff h).1 hinv
-  have hdim : t.dim t.endMin = s.dim s.endMin :=
-    le_antisymm (h'.dim_le h'.rel_endMin) (h.dim_le h.rel_endMin)
-  let φ : t.Iso s :=
-    t.isoCoord.trans <| by
-      have hcardF : Fintype.card T = Fintype.card S := by
-        rwa [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
-      have hs : s.Iso (coord (Fintype.card T) (t.dim t.endMin)) := by
-        rw [hcardF, hdim]
-        exact s.isoCoord
-      exact hs.symm
-  refine ⟨φ, ?_⟩
-  have hsingφ : h.singFun = φ.isBordism_rel.singFun := by
-    refine eq_of_monotone_bijective_sing (fun _ _ hab => h.isSingFun.mono hab) ?_ hsing ?_
-    · intro a b hab
-      simpa [Iso.singFun_isBordism_rel] using φ.toFrame_apply_le_toFrame_apply_iff.2 hab
-    · refine Function.bijective_iff_has_inverse.2
-        ⟨fun b => ⟨φ.symm b, (φ.symm.apply_mem_sing_iff).2 b.property⟩, ?_, ?_⟩
-      · intro a; ext; simp
-      · intro b; ext; simp
-  have hφ : t.IsBordism s φ.rel := φ.isBordism_rel
-  refine funext₂ fun a b => propext ?_
-  rw [h.rel_iff_singRel, hsingφ, ← hφ.rel_iff_singRel]
+  obtain ⟨R', h', hc, hc'⟩ := (isInvertible_iff h).1 hinv
+  choose F hF hF' hFd using exists_dim_eq_of_comp h h' hc
+  choose G hG hG' hGd using exists_dim_eq_of_comp h' h hc'
+  have hR (a : T) (b : S) : R a b ↔ F a ≤ b := by
+    refine ⟨fun hab => ?_, fun hab => h.mono le_rfl (hF a) hab⟩
+    have : Comp R' R (F a) b := ⟨a, hF' a, hab⟩
+    rwa [hc'] at this
+  have hR' (b : S) (a : T) : R' b a ↔ G b ≤ a := by
+    refine ⟨fun hba => ?_, fun hba => h'.mono le_rfl (hG b) hba⟩
+    have : Comp R R' (G b) a := ⟨b, hG' b, hba⟩
+    rwa [hc] at this
+  have hGF (a : T) : G (F a) = a :=
+    eq_of_le_of_dim_eq (t := t) ((hR' _ _).1 (hF' a)) ((hGd _).trans (hFd a))
+  have hFG (b : S) : F (G b) = b :=
+    eq_of_le_of_dim_eq (t := s) ((hR _ _).1 (hG' b)) ((hFd _).trans (hGd b))
+  let e : T ≃ S := ⟨F, G, hGF, hFG⟩
+  have hframe (a a' : T) (haa : t.toFrame a < t.toFrame a') :
+      s.toFrame (F a) < s.toFrame (F a') := by
+    rcases lt_trichotomy (s.toFrame (F a)) (s.toFrame (F a')) with hl | he | hr
+    · exact hl
+    · exact (haa.ne (congrArg t.toFrame (e.injective (s.toFrame.injective he)))).elim
+    · exact (h.bimono haa hr ⟨hF a, hF a'⟩).elim
+  let φ : t.Iso s := Iso.ofFrame e (fun a a' => by
+        change t.toFrame a ≤ t.toFrame a' ↔ s.toFrame (F a) ≤ s.toFrame (F a')
+        constructor
+        · intro haa
+          rcases haa.eq_or_lt with he | hl
+          · rw [t.toFrame.injective he]
+          · exact (hframe a a' hl).le
+        · intro haa
+          by_contra hn
+          exact (hframe a' a (lt_of_not_ge hn)).not_ge haa
+      ) hFd
+  exact ⟨φ, funext₂ fun a b => propext <| (hR a b).trans <| by
+    rw [Iso.rel_iff]
+    simp only [φ, Iso.ofFrame_apply]
+    rfl⟩
 
-/-- An invertible bordism of finite 1-trusses is the relation of a unique isomorphism. -/
-theorem IsBordism.existsUnique_iso_rel_of_isInvertible (h : t.IsBordism s R)
+/-- An invertible bordism is the relation of a unique isomorphism. -/
+theorem existsUnique_iso_rel_of_isInvertible (h : t.IsBordism s R)
     (hinv : h.IsInvertible) : ∃! f : t.Iso s, R = f.rel := by
-  obtain ⟨f, hf⟩ := h.exists_iso_rel_of_isInvertible hinv
-  exact ⟨f, hf, fun g _ => Subsingleton.elim _ _⟩
+  obtain ⟨f, rfl⟩ := h.exists_iso_rel_of_isInvertible hinv
+  refine ⟨f, rfl, fun g hg => Iso.ext fun a => le_antisymm ?_ ?_⟩
+  · rw [← Iso.rel_iff g, ← hg, Iso.rel_iff]
+  · rw [← Iso.rel_iff f, hg, Iso.rel_iff]
 
-/-- A bordism of finite 1-trusses is invertible if and only if it is the relation of an
-isomorphism of 1-trusses. -/
-theorem IsBordism.isInvertible_iff_exists_iso_rel (h : t.IsBordism s R) :
+/-- A bordism is invertible if and only if it is the relation of an isomorphism of
+1-trusses. -/
+theorem isInvertible_iff_exists_iso_rel (h : t.IsBordism s R) :
     h.IsInvertible ↔ ∃ f : t.Iso s, R = f.rel :=
   ⟨h.exists_iso_rel_of_isInvertible, fun ⟨f, hf⟩ => by
     subst hf
     have : Nonempty T := ⟨h.nonempty.choose⟩
-    exact IsBordism.isInvertible_rel f⟩
+    exact f.isInvertible_isBordism_rel⟩
 
-/-- Between two finite 1-trusses there is at most one invertible bordism. -/
-theorem IsBordism.eq_of_isInvertible {R' : T → S → Prop} (h : t.IsBordism s R)
+/-- An invertible bordism has a bijective singular function
+`sing_R : sing T → sing S`. -/
+theorem singFun_bijective_of_isInvertible (h : t.IsBordism s R)
+    (hinv : h.IsInvertible) : Function.Bijective h.singFun := by
+  obtain ⟨f, rfl⟩ := h.exists_iso_rel_of_isInvertible hinv
+  have : Nonempty T := ⟨h.nonempty.choose⟩
+  rw [Iso.singFun_isBordism_rel]
+  exact Function.bijective_iff_has_inverse.2
+    ⟨fun b => ⟨f.symm b, f.symm.apply_mem_sing_iff.2 b.property⟩,
+      fun a => Subtype.ext (f.symm_apply_apply a),
+      fun b => Subtype.ext (f.apply_symm_apply b)⟩
+
+/-- An invertible bordism has a bijective regular function
+`reg^R : reg S → reg T`. -/
+theorem regFun_bijective_of_isInvertible (h : t.IsBordism s R)
+    (hinv : h.IsInvertible) : Function.Bijective h.regFun := by
+  obtain ⟨f, rfl⟩ := h.exists_iso_rel_of_isInvertible hinv
+  have : Nonempty T := ⟨h.nonempty.choose⟩
+  rw [Iso.regFun_isBordism_rel]
+  exact Function.bijective_iff_has_inverse.2
+    ⟨fun a => ⟨f a, f.apply_mem_reg_iff.2 a.property⟩,
+      fun b => Subtype.ext (f.apply_symm_apply b),
+      fun a => Subtype.ext (f.symm_apply_apply a)⟩
+
+/-- If the source is finite, there is at most one invertible bordism between two 1-trusses. -/
+theorem eq_of_isInvertible [Finite T] {R' : T → S → Prop} (h : t.IsBordism s R)
     (h' : t.IsBordism s R') (hinv : h.IsInvertible) (hinv' : h'.IsInvertible) : R = R' := by
   obtain ⟨f, rfl⟩ := h.exists_iso_rel_of_isInvertible hinv
   obtain ⟨g, rfl⟩ := h'.exists_iso_rel_of_isInvertible hinv'
   rw [Subsingleton.elim f g]
 
-end Finite
+end IsBordism
 
 end OneTruss
 
@@ -373,19 +336,6 @@ end OneTruss
 namespace TBord
 
 variable {X Y : TBord}
-
-/-- The morphism of `TBord` given by an isomorphism `φ` of the coordinate 1-trusses underlying
-`X` and `Y`: it relates `a` to `b` when `φ a ⊴ b`. -/
-@[expose]
-noncomputable def Hom.ofIso (f : X.truss.Iso Y.truss) : X ⟶ Y :=
-  ⟨f.rel, f.isBordism_rel⟩
-
-/-- The underlying relation of the morphism of `TBord` induced by an isomorphism `φ` of
-1-trusses is the relation `φ a ⊴ b`. -/
-@[simp]
-lemma Hom.ofIso_rel (f : X.truss.Iso Y.truss) : (Hom.ofIso f).rel = f.rel :=
-  -- The morphism is defined to carry this relation.
-  (rfl)
 
 /-- A morphism of `TBord` is an isomorphism if and only if its underlying bordism is
 invertible, that is, has a two-sided inverse bordism for relational composition. -/
@@ -405,28 +355,20 @@ lemma exists_iso_rel_of_isIso (f : X ⟶ Y) [IsIso f] :
     ∃ φ : X.truss.Iso Y.truss, f.rel = φ.rel := by
   exact f.isBordism.exists_iso_rel_of_isInvertible ((isIso_iff_isInvertible f).1 ‹_›)
 
-/-- Isomorphic objects of `TBord` are equal: coordinate 1-trusses are unique representatives. -/
-lemma eq_of_isomorphic (h : IsIsomorphic X Y) : X = Y := by
-  obtain ⟨e⟩ := h
+/-- **`TBord` is skeletal.** Any two isomorphic objects of `TBord`, the category of nonempty
+coordinate 1-trusses and bordisms, are equal. -/
+theorem skeletal : Skeletal TBord := by
+  rintro X Y ⟨e⟩
   obtain ⟨φ, _⟩ := exists_iso_rel_of_isIso e.hom
   have := (OneTruss.nonempty_iso_coord_coord_iff (n := X.card) (d := X.dim)).1 ⟨φ⟩
   exact TBord.ext this.1 this.2
 
-/-- If a morphism `f : X ⟶ Y` of `TBord` is an isomorphism, then `X = Y` and `f` is the
-identity morphism of `X`. -/
-lemma eq_id_of_isIso (f : X ⟶ Y) [IsIso f] : X = Y ∧ HEq f (𝟙 X) := by
-  have hXY := eq_of_isomorphic ⟨asIso f⟩
-  subst hXY
-  refine ⟨rfl, ?_⟩
+/-- The only automorphism of an object of `TBord` is the identity. -/
+lemma eq_id_of_isIso (f : X ⟶ X) [IsIso f] : f = 𝟙 X := by
   obtain ⟨φ, hφ⟩ := exists_iso_rel_of_isIso f
   have hrefl : φ = OneTruss.Iso.refl X.truss := Subsingleton.elim _ _
   rw [hrefl] at hφ
-  exact heq_of_eq (hom_ext (hφ.trans (OneTruss.Iso.rel_refl X.truss)))
-
-/-- **`TBord` is skeletal.** Any two isomorphic objects of `TBord`, the category of nonempty
-coordinate 1-trusses and bordisms, are equal. -/
-theorem skeletal : Skeletal TBord :=
-  fun _ _ h => eq_of_isomorphic h
+  exact hom_ext ((hφ.trans (OneTruss.Iso.rel_refl X.truss)).trans (id_rel X).symm)
 
 end TBord
 
