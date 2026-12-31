@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Problem.Ramsey.Basic
-import Mathlib.Order.Preorder.Finite
 import TauCeti.Computability.SingleOracle.Stage
 
 /-!
@@ -20,8 +19,9 @@ Suppose programs `Φ` and `Ψ` witnessed a Weihrauch reduction `RT¹_k ≤_W RT�
 finite set `S ⊆ Fin j` of colors, a finite prefix `c` below a cutoff `M`, an oracle-use bound
 `N ≤ M` (which automatically satisfies `N ≤ Nat.pair (Encodable.encode [n]) col` for all `n ≥ M`
 and every color `col`), and for each committed color `d ∈ S` a witnessing point `x d < M` and
-partial `d`-homogeneous set `A d` whose membership below `B d` is verified by `Φ` with use `≤ N`
-and from which `Ψ` accepts `x d` with use `≤ 2 * min N (B d)`. At each step we pick a fresh color
+partial `d`-homogeneous set `A d` such that `Φ` verifies color `d` (with use `≤ N` on the encoded
+coloring `c`) for members of `A d` below `B d`, while `Ψ` accepts `x d` using the join of the
+encoded coloring `c` and `A d` with use `≤ 2 * min N (B d)`. At each step we pick a fresh color
 `c* < k` not appearing among `{c (x d) | d ∈ S}`, extend `c` constantly by `c*` from `M` onward,
 and pick an infinite monochromatic set `E` of some color `d* : Fin j` for the `j`-coloring
 computed by `Φ`. If `d* ∈ S`, stitching `A d*` below `B d*` with `E` above `B d*` forces `Ψ` to
@@ -48,31 +48,6 @@ open TauCeti.Oracle.Single
 
 private def singletonColoring (c : ℕ → ℕ) : Set ℕ :=
   encodeColoring 1 (fun s => c (s.headD 0))
-
-private theorem singletonColoring_eqOn {c c' : ℕ → ℕ} {M N : ℕ}
-    (hNM : N ≤ M) (heq : ∀ n < M, c' n = c n) :
-    ∀ p < N, p ∈ singletonColoring c' ↔ p ∈ singletonColoring c := by
-  have hbound : ∀ n ≥ M, ∀ col : ℕ, N ≤ Nat.pair (Encodable.encode [n]) col := by
-    intro n hn col
-    calc
-      N ≤ n := hNM.trans hn
-      _ = Encodable.encode n := (Encodable.encode_nat n).symm
-      _ ≤ Nat.pair (Encodable.encode n) (Encodable.encode ([] : List ℕ)) := Nat.left_le_pair _ _
-      _ ≤ Encodable.encode [n] := by rw [Encodable.encode_list_cons]; exact Nat.le_succ _
-      _ ≤ Nat.pair (Encodable.encode [n]) col := Nat.left_le_pair _ _
-  intro p hp
-  simp only [singletonColoring, mem_encodeColoring_iff, isIncreasingTuple_one_iff]
-  constructor
-  · rintro ⟨_, ⟨n, rfl⟩, rfl⟩
-    have hn : n < M := by
-      by_contra hge
-      exact (hbound n (Nat.le_of_not_lt hge) (c' n)).not_gt hp
-    exact ⟨[n], ⟨n, rfl⟩, by simp [heq n hn]⟩
-  · rintro ⟨_, ⟨n, rfl⟩, rfl⟩
-    have hn : n < M := by
-      by_contra hge
-      exact (hbound n (Nat.le_of_not_lt hge) (c n)).not_gt hp
-    exact ⟨[n], ⟨n, rfl⟩, by simp [heq n hn]⟩
 
 private def Committed (Φ Ψ : Code) (j : ℕ) (c : ℕ → ℕ) (M N : ℕ)
     (x : Fin j → ℕ) (A : Fin j → Set ℕ) (B : Fin j → ℕ) (d : Fin j) : Prop :=
@@ -134,6 +109,7 @@ private theorem color_eq_of_committed {Φ Ψ : Code} {j k M N : ℕ}
         (hz.trans_le huse)), hout⟩
   obtain ⟨hHinf, col, hcol⟩ :=
     isHomogeneousFor_one_encodeColoring_iff.1 (Problem.mem_solutions_rt.1 hHsol).2
+  dsimp only [List.headD_cons] at hcol
   obtain ⟨z, hzH, hzM⟩ := (hHinf.sdiff (Set.finite_lt_nat M)).nonempty
   have hceq : c' z = c' x := (hcol z hzH).trans (hcol x hxH).symm
   rw [hc'_ge z (Nat.le_of_not_lt hzM), hc'_lt x hxM] at hceq
@@ -214,7 +190,8 @@ private theorem weihrauchInv_step {Φ Ψ : Code} {j k : ℕ} (hjk : j < k)
   have hcstar_lt : cstar < k := Finset.mem_range.1 hcstar_mem
   let c' : ℕ → ℕ := fun n => if n < M then c n else cstar
   have hc'k : ∀ n, c' n < k := fun n => by dsimp [c']; split_ifs <;> [exact hck n; exact hcstar_lt]
-  have hC'eq := singletonColoring_eqOn (c := c) (c' := c') hNM (fun n hn => by simp [c', hn])
+  have hC'eq : ∀ p < N, p ∈ singletonColoring c' ↔ p ∈ singletonColoring c :=
+    fun _ hp => mem_encodeColoring_one_iff_of_lt (fun n hn => by simp [c', hn]) (hp.trans_le hNM)
   have hC'inst : singletonColoring c' ∈ (Problem.rt 1 k).instances :=
     Problem.mem_instances_rt.2
       (isColoringSet_encodeColoring le_rfl fun s _ => hc'k (s.headD 0))

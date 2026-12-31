@@ -171,8 +171,8 @@ theorem mem_avoidBlockTree_iff {j : ℕ} {X : Set ℕ} {S : Finset (Fin j)}
   Iff.rfl
 
 open scoped Classical in
-/-- `avoidBlockTree` is downward closed under prefixes whenever `1 ≤ j`. -/
-theorem isTree_avoidBlockTree {j : ℕ} (hj : 1 ≤ j) (X : Set ℕ) (S : Finset (Fin j))
+/-- `avoidBlockTree` is downward closed under prefixes. -/
+theorem isTree_avoidBlockTree {j : ℕ} (X : Set ℕ) (S : Finset (Fin j))
     (τ : Fin j → List Bool) (Ψ : Fin j → Code) (M : ℕ) :
     IsTree (avoidBlockTree j X S τ Ψ M) := by
   refine isTree_iff.2 fun w b hwb => ?_
@@ -191,7 +191,7 @@ theorem isTree_avoidBlockTree {j : ℕ} (hj : 1 ≤ j) (X : Set ℕ) (S : Finset
       obtain ⟨d, hd, hb⟩ := hblocks (w.length / j) hlt
       have hmul : (w.length / j) * j ≤ w.length := Nat.div_mul_le_self _ _
       have hlt_rem : w.length < w.length / j * j + j :=
-        Nat.lt_div_mul_add (Nat.lt_of_lt_of_le Nat.zero_lt_one hj)
+        Nat.lt_div_mul_add (by have := d.isLt; omega)
       have hlen_app : (w.drop ((w.length / j) * j) ++ [b]).length ≤ j := by
         rw [List.length_append, List.length_singleton, List.length_drop]
         have hadd : (w.length - w.length / j * j + 1) + w.length / j * j ≤ j + w.length / j * j :=
@@ -349,37 +349,41 @@ theorem turingReducible_encodeTree_avoidBlockTree {j : ℕ} (X : Set ℕ)
 /-! ### Finite-tree witnesses and infinite-tree refinement -/
 
 /-- A finite `avoidBlockTree` contains no word of length `L * j` for some `L : ℕ`. -/
-theorem exists_no_len_of_finite_avoidBlockTree {j : ℕ} (hj : 1 ≤ j)
+theorem exists_no_len_of_finite_avoidBlockTree {j : ℕ}
     {X : Set ℕ} {S : Finset (Fin j)} {τ : Fin j → List Bool} {Ψ : Fin j → Code} {M : ℕ}
     (hfin : (avoidBlockTree j X S τ Ψ M).Finite) :
     ∃ L : ℕ, ∀ w : List Bool, w.length = L * j → w ∉ avoidBlockTree j X S τ Ψ M := by
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · exact ⟨0, fun _ _ hmem => let ⟨d, _, _⟩ := hmem.2.1; Fin.elim0 d⟩
   obtain ⟨B, hB⟩ := (hfin.image List.length).bddAbove
   refine ⟨B + 1, fun w hw hmem => ?_⟩
   have hle : w.length ≤ B := hB ⟨w, hmem, rfl⟩
-  have : B + 1 ≤ (B + 1) * j := Nat.le_mul_of_pos_right _ (by omega)
+  have : B + 1 ≤ (B + 1) * j := Nat.le_mul_of_pos_right _ hj
   omega
 
 open scoped Classical in
-/-- If `X` is infinite (`X.Infinite`) and no word of length `L * j` lies in `avoidBlockTree`,
+/-- If `S` is nonempty and no word of length `L * j` lies in `avoidBlockTree`,
 then every coloring `D : ℕ → Fin j` mapping `X` into `S` admits a valid extension `τ'` forcing
 some `Ψ d` to accept some `x ∈ [M, L)` within fuel `L`. -/
-theorem witness_of_no_len_avoidBlockTree {j L : ℕ} (hj : 1 ≤ j)
-    {X : Set ℕ} (hX : X.Infinite) {S : Finset (Fin j)} {τ : Fin j → List Bool}
+theorem witness_of_no_len_avoidBlockTree {j L : ℕ}
+    {X : Set ℕ} {S : Finset (Fin j)} (hS : S.Nonempty) {τ : Fin j → List Bool}
     {Ψ : Fin j → Code} {M : ℕ} {D : ℕ → Fin j} (hDS : ∀ y ∈ X, D y ∈ S)
     (hno : ∀ w : List Bool, w.length = L * j → w ∉ avoidBlockTree j X S τ Ψ M) :
     ∃ d ∈ S, ∃ τ' : List Bool, τ d <+: τ' ∧
       (∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true → y ∈ X ∧ D y = d) ∧
       ∃ x < L, M ≤ x ∧ Code.AgreesAt (Code.bitAnswers τ') L (Ψ d) (fun _ => 1) x := by
-  let g : ℕ → ℕ := fun i => (D (Nat.nth (· ∈ X) i)).val
-  let w : List Bool := (List.range L).flatMap fun i => oneHot j (g i)
-  have hwlen : w.length = L * j := length_flatMap_oneHot j g L
-  have hdiv : w.length / j = L := by rw [hwlen, Nat.mul_div_cancel _ (by omega)]
+  obtain ⟨d₀, hd₀S⟩ := hS
+  have hj : 0 < j := by have := d₀.isLt; omega
+  let g : ℕ → Fin j := fun i =>
+    if Nat.nth (· ∈ X) i ∈ X then D (Nat.nth (· ∈ X) i) else d₀
+  let w : List Bool := (List.range L).flatMap fun i => oneHot j (g i).val
+  have hwlen : w.length = L * j := length_flatMap_oneHot j (fun i => (g i).val) L
+  have hdiv : w.length / j = L := by rw [hwlen, Nat.mul_div_cancel _ hj]
   have hblk : ∀ i < w.length / j, ∃ d ∈ S, blockAt j w i = oneHot j d.val := fun i hi =>
-    ⟨D (Nat.nth (· ∈ X) i), hDS _ (Nat.nth_mem_of_infinite hX i),
+    ⟨g i, by dsimp [g]; split_ifs with h <;> [exact hDS _ h; exact hd₀S],
       blockAt_flatMap_oneHot (hdiv ▸ hi)⟩
   have htrail : ∃ d ∈ S, w.drop ((w.length / j) * j) <+: oneHot j d.val :=
-    ⟨D (Nat.nth (· ∈ X) 0), hDS _ (Nat.nth_mem_of_infinite hX 0), by
-      rw [hdiv, ← hwlen, List.drop_length]; exact List.nil_prefix⟩
+    ⟨d₀, hd₀S, by rw [hdiv, ← hwlen, List.drop_length]; exact List.nil_prefix⟩
   have hfail : ¬ ∀ d ∈ S, ∀ τ' : List Bool, τ'.length ≤ L →
       (τ d <+: τ' ∧ ∀ y < τ'.length, (τ d).length ≤ y → τ'.getD y false = true →
         y ∈ X ∧ (blockAt j w (Nat.count (· ∈ X) y)).idxOf true = d.val) →
@@ -393,12 +397,12 @@ theorem witness_of_no_len_avoidBlockTree {j L : ℕ} (hj : 1 ≤ j)
   obtain ⟨hyX, hidx⟩ := hnew y hy1 hy2 hy3
   have hrL : Nat.count (· ∈ X) y < L := (Nat.count_le _).trans_lt (hy1.trans_le hlen)
   rw [blockAt_flatMap_oneHot hrL] at hidx
-  have hgy : g (Nat.count (· ∈ X) y) = (D y).val := by simp [g, Nat.nth_count hyX]
+  have hgy : (g (Nat.count (· ∈ X) y)).val = (D y).val := by simp [g, Nat.nth_count hyX, hyX]
   rw [hgy, idxOf_true_oneHot (D y).isLt] at hidx
   exact ⟨hyX, Fin.ext hidx⟩
 
 open scoped Classical in
-private theorem mem_scottSet_blockFiber {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsScottSet 𝒮)
+private theorem mem_turingIdeal_blockFiber {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsTuringIdeal 𝒮)
     {X : Set ℕ} (hX𝒮 : X ∈ 𝒮) {f : ℕ → Bool} (hf𝒮 : pathSet f ∈ 𝒮) (r : Fin j) :
     {y ∈ X | (List.ofFn fun t : Fin j => f (Nat.count (· ∈ X) y * j + t.val)).idxOf true = r.val}
       ∈ 𝒮 := by
@@ -428,7 +432,7 @@ open scoped Classical in
 /-- An infinite `avoidBlockTree` over an infinite set `X ∈ 𝒮` (`X.Infinite`, for a Scott set `𝒮`)
 yields a color `r ∈ S` and an infinite subset `X' ⊆ X` in `𝒮` on which no valid extension of `τ r`
 makes `Ψ r` accept any `x ≥ M`. -/
-theorem exists_infinite_subset_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ} (hj : 1 ≤ j)
+theorem exists_infinite_subset_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ}
     {𝒮 : Set (Set ℕ)} (h𝒮 : IsScottSet 𝒮) {X : Set ℕ} (hX𝒮 : X ∈ 𝒮) (hX : X.Infinite)
     {S : Finset (Fin j)} {τ : Fin j → List Bool} {Ψ : Fin j → Code} {M : ℕ}
     (hinf : IsInfiniteBinaryTree (avoidBlockTree j X S τ Ψ M)) :
@@ -438,12 +442,14 @@ theorem exists_infinite_subset_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ}
         ∀ fuel x : ℕ, M ≤ x → ¬ Code.AgreesAt (Code.bitAnswers τ') fuel (Ψ r) (fun _ => 1) x := by
   obtain ⟨f, hf, hf𝒮⟩ := h𝒮.has_path_of_turingReducible hX𝒮 hinf
     (turingReducible_encodeTree_avoidBlockTree X S τ Ψ M)
+  obtain ⟨d₀, -, -⟩ := (mem_avoidBlockTree_iff.1 (isPath_iff.1 hf 0)).2.1
+  have hj : 0 < j := by have := d₀.isLt; omega
   let δ : ℕ → ℕ := fun i => (List.ofFn fun t : Fin j => f (i * j + t.val)).idxOf true
   have hδ_mem : ∀ i : ℕ, ∃ d ∈ S, δ i = d.val := fun i => by
     have hw := mem_avoidBlockTree_iff.1 (isPath_iff.1 hf ((i + 1) * j))
     simp only [← blockAt.eq_def, ← oneHot.eq_def] at hw
     have hwdiv : (Descriptive.Tree.initialSegment f ((i + 1) * j)).length / j = i + 1 := by
-      simp [Descriptive.Tree.length_initialSegment, Nat.mul_div_cancel _ (by omega : 0 < j)]
+      simp [Descriptive.Tree.length_initialSegment, Nat.mul_div_cancel _ hj]
     obtain ⟨d, hdS, hblk⟩ := hw.1 i (by omega)
     exact ⟨d, hdS, by simp only [δ, ← blockAt_initialSegment (Nat.lt_succ_self i), hblk,
       idxOf_true_oneHot d.isLt]⟩
@@ -454,13 +460,13 @@ theorem exists_infinite_subset_mem_scottSet_of_infinite_avoidBlockTree {j : ℕ}
       exact ⟨d, hdS, hdeq.symm⟩)
     (S.finite_toSet.image Fin.val)
   let part := {y ∈ X | δ (Nat.count (· ∈ X) y) = r.val}
-  refine ⟨r, hrS, part, fun _ h => h.1, mem_scottSet_blockFiber h𝒮 hX𝒮 hf𝒮 r, hrinf,
-    fun τ' hpref hnew fuel x hMx hag => ?_⟩
+  refine ⟨r, hrS, part, fun _ h => h.1, mem_turingIdeal_blockFiber h𝒮.toIsTuringIdeal hX𝒮 hf𝒮 r,
+    hrinf, fun τ' hpref hnew fuel x hMx hag => ?_⟩
   let L := max (max τ'.length fuel) (x + 1)
   have hw := mem_avoidBlockTree_iff.1 (isPath_iff.1 hf (L * j))
   simp only [← blockAt.eq_def, ← oneHot.eq_def] at hw
   have hwdiv : (Descriptive.Tree.initialSegment f (L * j)).length / j = L := by
-    simp [Descriptive.Tree.length_initialSegment, Nat.mul_div_cancel _ (by omega : 0 < j)]
+    simp [Descriptive.Tree.length_initialSegment, Nat.mul_div_cancel _ hj]
   refine hw.2.2 r hrS τ' (by rw [hwdiv]; omega) ⟨hpref, fun y hy1 hy2 hy3 => ?_⟩
     x (by rw [hwdiv]; omega) hMx
     (Code.agreesAt_bitAnswers_of_prefix_of_le List.prefix_rfl (by rw [hwdiv]; omega) hag)

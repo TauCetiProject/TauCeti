@@ -13,7 +13,6 @@ public import TauCeti.Data.Nat.Pairing
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Order.Interval.Finset.Nat
-import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.PFun.Basic

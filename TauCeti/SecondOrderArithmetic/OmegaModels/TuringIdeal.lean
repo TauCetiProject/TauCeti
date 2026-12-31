@@ -11,7 +11,6 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.Basic
 import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.CompleteLattice.Finset
-import Mathlib.Order.Minimal
 import TauCeti.Computability.RE
 import TauCeti.Computability.SingleOracle.Code
 import TauCeti.Data.Set.Infinite
