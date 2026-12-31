@@ -48,8 +48,6 @@ can have a locus with two points on which the `σ`-centralizer acts trivially.
   `TauCeti.ADLV.affineDeligneLusztigPoints_one_one`: the locus for `w = 1`, and for `b = w = 1`.
 * `TauCeti.ADLV.mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq`: the locus for `w = 1` is
   the set of cosets fixed by `gI ↦ bσ(g)I`.
-* `TauCeti.ADLV.mk_mem_affineDeligneLusztigSubMulAction_one_iff`: the points of the locus for
-  `w = 1`, as a set with an action of the `σ`-centralizer of `b`, in terms of representatives.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints`: every point has a
   representative `g` with `g⁻¹ * b * σ g = w`, if `I w I` is a single `σ`-conjugacy class under
   `I`.
@@ -90,14 +88,6 @@ exactly when `g⁻¹ * b * σ g` lies in `I`. -/
 theorem mk_mem_affineDeligneLusztigPoints_one_iff (hσ : Set.MapsTo σ I I) {g : H} :
     (g : H ⧸ I) ∈ affineDeligneLusztigPoints σ I b 1 ↔ σ.twistedConjugate b g ∈ I := by
   rw [mk_mem_affineDeligneLusztigPoints_iff σ hσ, doubleCoset_one_self, SetLike.mem_coe]
-
-/-- For a `σ`-stable subgroup `I`, the coset `gI` lies in the locus without modification, as a set
-with an action of the `σ`-centralizer of `b`, exactly when `g⁻¹ * b * σ g ∈ I`. -/
-theorem mk_mem_affineDeligneLusztigSubMulAction_one_iff (hI : I ≤ I.comap σ) {g : H} :
-    (g : H ⧸ I) ∈ affineDeligneLusztigSubMulAction σ I b 1 ↔ g⁻¹ * b * σ g ∈ I := by
-  have hσ : Set.MapsTo σ I I := fun _ hx ↦ hI hx
-  rw [mem_affineDeligneLusztigSubMulAction_iff, mk_mem_affineDeligneLusztigPoints_one_iff hσ,
-    twistedConjugate_apply]
 
 /-- For a `σ`-stable subgroup `I`, the point locus for `b` and `w = 1` consists of the cosets fixed
 by the map `gI ↦ bσ(g)I`. -/

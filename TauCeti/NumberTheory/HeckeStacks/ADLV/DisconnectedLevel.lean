@@ -118,8 +118,9 @@ theorem map_mk_eq_of_coe_eq (ht : (t : H) = g⁻¹ * b * σ g) :
 /-! ### Orbits on the locus without modification -/
 
 /-- The isomorphism `MonoidHom.stabilizerTwistedConjActionEquiv`, with the inner automorphism
-written with `MulEquiv.toMonoidHom`, as in `MulActionHom.fixedPointsFiberEquiv`: the action on the
-fixed points is found only for this form of the group. -/
+written with `MulEquiv.toMonoidHom`. The type of `MulActionHom.innerTwist` contains this form, so
+the action on its fixed points is found only for it. The coercion to a homomorphism, which the
+other isomorphisms use, is the simp-normal form. -/
 private def stabilizerEquivFixedSubgroup (σ : H →* H) (b : H) :
     @stabilizer H H _ σ.twistedConjAction b ≃*
       fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ) :=
@@ -142,10 +143,9 @@ private theorem levelMap_one : levelMap hτ ((1 : H) : H ⧸ I) = ((1 : H) : H �
 private theorem mem_affineDeligneLusztigSubMulAction_one_iff_mem_fixedPoints (q : H ⧸ I) :
     q ∈ affineDeligneLusztigSubMulAction σ I b 1 ↔
       q ∈ ((levelMap hτ).innerTwist b).fixedPoints := by
-  rw [mem_affineDeligneLusztigSubMulAction_iff,
-    mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq (Subgroup.le_comap_of_subtype_comp_eq hτ),
-    MulActionHom.mem_fixedPoints, MulActionHom.innerTwist_apply, levelMap,
-    coe_quotientMapₑ_eq_cosetMap]
+  rw [mem_affineDeligneLusztigSubMulAction_iff, MulActionHom.mem_fixedPoints,
+    MulActionHom.innerTwist_apply, levelMap, coe_quotientMapₑ_eq_cosetMap,
+    mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq]
 
 /-- The locus without modification is the set of cosets fixed by `gI ↦ bσ(g)I`. -/
 private def equivFixedPoints (b : H) :
@@ -301,8 +301,11 @@ variable {hτ} (r : LevelRepresentatives hτ b)
 
 /-- The point `gI` of the locus without modification, for `g` the chosen element `frame β`. -/
 def point (β : LevelClass hτ b) : affineDeligneLusztigSubMulAction σ I b 1 :=
-  ⟨(r.frame β : H ⧸ I), (mk_mem_affineDeligneLusztigSubMulAction_one_iff
-    (Subgroup.le_comap_of_subtype_comp_eq hτ)).2 <| r.coe_twist β ▸ (r.twist β).property⟩
+  ⟨(r.frame β : H ⧸ I), (mem_affineDeligneLusztigSubMulAction_iff ..).2 <|
+    (mk_mem_affineDeligneLusztigPoints_one_iff (I := I)
+      fun _ hx ↦ Subgroup.le_comap_of_subtype_comp_eq hτ hx).2 <| by
+      rw [twistedConjugate_apply, ← r.coe_twist β]
+      exact (r.twist β).property⟩
 
 @[simp]
 theorem coe_point (β : LevelClass hτ b) : (r.point β : H ⧸ I) = r.frame β :=
