@@ -136,6 +136,31 @@ theorem _root_.AlgHom.pointAct_mul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ
 
 end PointAct
 
+section StableIdeal
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Semiring A]
+  [Algebra R A] [ComoduleAlgebra R H A]
+
+/-- Translation preserves the vanishing of a point on a stable ideal. -/
+theorem le_ker_pointAct {J : Ideal A}
+    (hJ : ∀ b : A, b ∈ J → Comodule.coact (R := R) (C := H) b ∈
+      J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H))
+    {S : Type*} [CommSemiring S] [Algebra R S] (p : A →ₐ[R] S)
+    (g : WithConv (H →ₐ[R] S)) (hp : J ≤ RingHom.ker (p : A →+* S)) :
+    J ≤ RingHom.ker (p.pointAct g : A →+* S) := by
+  let f := Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ Commute.all _ _
+  have hf : J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H) ≤
+      RingHom.ker (f : TensorProduct R A H →+* S) := by
+    refine Ideal.map_le_iff_le_comap.mpr fun b hb ↦ ?_
+    exact (AlgHom.congr_fun
+      (Algebra.TensorProduct.lift_comp_includeLeft p g.ofConv (fun _ _ ↦ .all _ _)) b).trans
+        (hp hb)
+  intro b hb
+  exact (AlgHom.pointAct_apply p g b).trans
+    (hf (hJ b hb))
+
+end StableIdeal
+
 section RationalPoint
 
 variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring A]

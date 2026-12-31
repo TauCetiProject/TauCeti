@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
+public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.QuotientMap
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
@@ -357,6 +359,33 @@ theorem overProjection_left : (overProjection R H A).left = projection R H A := 
   rfl
 
 end Projection
+
+/-- The image in the affine quotient of the section of `q` is the point of the restriction of
+`q` to the coinvariants. -/
+-- This is not a `simp` lemma: `simp` first rewrites its left side with `AlgHom.toSection_left`.
+theorem _root_.AlgHom.projection_toSection_left_apply
+    {R H A : Type u} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A]
+    [ComoduleAlgebra R H A] (q : A →ₐ[R] R)
+    (a : (𝟙_ (Over (Spec (CommRingCat.of R)))).left) :
+    projection R H A (q.toSection.left a) =
+      Spec.map (CommRingCat.ofHom (q.comp (coinvariants R H A).val : _ →+* R)) a := by
+  rw [AlgHom.comp_toRingHom, CommRingCat.ofHom_comp, Spec.map_comp, Scheme.Hom.comp_apply,
+    AlgHom.toSection_left, projection_def]
+  -- The algebra map from the coinvariants to `A` is the inclusion by definition.
+  rfl
+
+/-- Two rational points have the same image in the affine quotient exactly when they agree on the
+coinvariants. -/
+theorem _root_.AlgHom.projection_toSection_left_apply_eq_iff
+    {k H A : Type u} [Field k] [CommRing H] [Bialgebra k H] [CommRing A] [Algebra k A]
+    [ComoduleAlgebra k H A] (q r : A →ₐ[k] k)
+    (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left) :
+    projection k H A (q.toSection.left a) =
+        projection k H A (r.toSection.left a) ↔
+      q.comp (coinvariants k H A).val = r.comp (coinvariants k H A).val := by
+  rw [AlgHom.projection_toSection_left_apply,
+    AlgHom.projection_toSection_left_apply]
+  exact AlgHom.specMap_apply_inj a
 
 section Action
 

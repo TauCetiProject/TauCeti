@@ -566,6 +566,16 @@ instance _root_.AlgebraicGeometry.isAffine_algSpec_obj_left {X : (CommAlgCat.{u}
     IsAffine ((algSpec R).obj X).left :=
   isAffine_Spec _
 
+open MonoidalCategory CartesianMonoidalCategory in
+/-- The spectrum of `S` as an `S`-algebra is the unit of the schemes over `Spec S`. -/
+instance isIso_toUnit_algSpec_self {S : Type u} [CommRing S] :
+    IsIso (toUnit ((algSpec (CommRingCat.of S)).obj (op (CommAlgCat.of S S)))) := by
+  let : (algSpec (CommRingCat.of S)).Braided := braidedAlgSpec
+  let e := Functor.Monoidal.εIso (algSpec (CommRingCat.of S))
+  have he : toUnit ((algSpec (CommRingCat.of S)).obj (op (.of S S))) = e.inv := toUnit_unique _ _
+  rw [he]
+  infer_instance
+
 variable (A) in
 /-- The global sections of the `Spec R`-scheme `Spec A` of an `R`-algebra `A` are `A`. This is
 Mathlib's `AlgebraicGeometry.Scheme.ΓSpecIso`, stated for the underlying scheme of
