@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Rigidity.NormalExtension
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.Index.Map
+import TauCeti.RepresentationTheory.Smooth.Basic
 
 /-!
 # The Galois action on homomorphisms of abelian varieties
@@ -302,35 +303,26 @@ theorem finite_orbit_gal (f : A.baseChange L ⟶ B.baseChange L) :
   obtain ⟨F, hF, hf⟩ := exists_fixingSubgroup_le_stabilizer f
   exact (MulAction.finite_orbit_iff_finiteIndex_stabilizer f).mpr (Subgroup.finiteIndex_of_le hf)
 
-/-- The automorphisms fixing a suitable finite extension of `K` in `L` act trivially on
-`Hom(A_L, B_L)`, since they fix a finite set of generators. -/
-private theorem exists_fixingSubgroup_le_ker :
-    ∃ F : IntermediateField K L, FiniteDimensional K F ∧ F.fixingSubgroup ≤
-      (Representation.ofMulDistribMulAction Gal(L/K) (A.baseChange L ⟶ B.baseChange L)).ker := by
-  choose F hF h using fun f : A.baseChange L ⟶ B.baseChange L ↦
-    exists_fixingSubgroup_le_stabilizer f
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := ℤ) (M := Additive (A.baseChange L ⟶ B.baseChange L))
-  refine ⟨⨆ f : s, F f.val.toMul, inferInstance, fun σ hσ ↦ ?_⟩
-  rw [MonoidHom.mem_ker]
-  refine LinearMap.ext_on hs fun f hf ↦ ?_
-  have hf' : σ • f.toMul = f.toMul := h f.toMul <|
-    IntermediateField.fixingSubgroup_antitone (le_iSup (fun f : s ↦ F f.val.toMul) ⟨f, hf⟩) hσ
-  rw [Representation.ofMulDistribMulAction_apply_apply, hf', ofMul_toMul, one_apply_eq_self]
-
 /-- **The action of `Gal(L/K)` on the lattice `Hom(A_L, B_L)` is continuous**: its kernel is open
 for the Krull topology. The extension `L / K` is arbitrary. -/
 theorem isOpen_ker_ofMulDistribMulAction_gal :
     IsOpen ((Representation.ofMulDistribMulAction Gal(L/K)
       (A.baseChange L ⟶ B.baseChange L)).ker : Set Gal(L/K)) := by
-  obtain ⟨F, _, hF⟩ := exists_fixingSubgroup_le_ker (A := A) (B := B) (L := L)
-  exact Subgroup.isOpen_mono hF F.fixingSubgroup_isOpen
+  have : (Representation.ofMulDistribMulAction Gal(L/K)
+      (A.baseChange L ⟶ B.baseChange L)).IsSmooth := ⟨fun f ↦ by
+    obtain ⟨F, _, hF⟩ := exists_fixingSubgroup_le_stabilizer f.toMul
+    exact Subgroup.isOpen_mono (fun σ hσ ↦ Representation.mem_stabilizer.mpr
+      (congrArg Additive.ofMul (hF hσ))) F.fixingSubgroup_isOpen⟩
+  exact Representation.IsSmooth.isOpen_ker
 
 /-- **The action of `Gal(L/K)` on `Hom(A_L, B_L)` factors through a finite group**: its kernel has
 finite index. -/
 instance finiteIndex_ker_ofMulDistribMulAction_gal :
     (Representation.ofMulDistribMulAction Gal(L/K)
       (A.baseChange L ⟶ B.baseChange L)).ker.FiniteIndex := by
-  obtain ⟨F, _, hF⟩ := exists_fixingSubgroup_le_ker (A := A) (B := B) (L := L)
+  -- The open kernel contains the automorphisms over a finite subextension of `L / K`.
+  obtain ⟨F, _, hF⟩ := (krullTopology_mem_nhds_one_iff K L _).mp
+    (isOpen_ker_ofMulDistribMulAction_gal.mem_nhds (one_mem _))
   exact Subgroup.finiteIndex_of_le hF
 
 /-- Every automorphism of `L` over `K` acts on `Hom(A_L, B_L)` with finite order, even if it has

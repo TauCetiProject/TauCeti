@@ -159,13 +159,10 @@ theorem homMapField_val_separableClosure_bijective :
       (A.baseChange (separableClosure K L) ⟶ B.baseChange (separableClosure K L)) →
         (A.baseChange L ⟶ B.baseChange L)) := by
   have : GeometricallyIrreducible
-      (Spec.map (CommRingCat.ofHom (algebraMap (separableClosure K L) L))) :=
+      (Spec.map (CommRingCat.ofHom ((separableClosure K L).val : separableClosure K L →+* L))) :=
     geometricallyIrreducible_Spec_of_separableClosure_eq_bot
       (separableClosure.separableClosure_eq_bot K L)
-  have hval : IsScalarTower.toAlgHom K (separableClosure K L) L = (separableClosure K L).val :=
-    AlgHom.ext fun _ ↦ rfl
-  rw [← hval]
-  exact homMapField_toAlgHom_bijective_iff.mpr Hom.baseChange_bijective_of_geometricallyConnected
+  exact homMapField_bijective_of_geometricallyConnected (separableClosure K L).val
 
 /-- The transports of `f` depend only on the restriction of the maps `L → M` to a finitely generated
 extension of `K` in `L`. This is improved in
