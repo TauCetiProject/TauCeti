@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.SimpleGraph
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Union
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.GroupTheory.Perm.SwapFactors
 
 /-!
@@ -126,14 +127,10 @@ theorem reachable_circleGraph_iff :
     (circleGraph D E).Reachable x y ↔ unionSetoid D E x y := by
   constructor
   · intro h
-    rw [SimpleGraph.reachable_iff_reflTransGen] at h
-    induction h with
-    | refl => exact (unionSetoid D E).refl _
-    | tail _ hadj ih =>
-      refine (unionSetoid D E).trans ih ?_
-      rcases circleGraph_adj.1 hadj with rfl | rfl
-      · exact unionSetoid_apply_left D E _
-      · exact unionSetoid_apply_right D E _
+    refine Quotient.exact (s := unionSetoid D E) (h.apply_eq_apply fun a b hadj ↦ ?_)
+    rcases circleGraph_adj.1 hadj with rfl | rfl
+    · exact Quotient.sound (unionSetoid_apply_left D E a)
+    · exact Quotient.sound (unionSetoid_apply_right D E a)
   · intro h
     refine SimpleGraph.ConnectedComponent.exact (apply_eq_of_unionSetoid
       (m := (circleGraph D E).connectedComponentMk) (fun a ↦ ?_) (fun a ↦ ?_) h)
@@ -321,15 +318,12 @@ theorem supp_connectedComponentMk_circleGraph_eq_pair_iff :
       Set.mem_insert_iff, Set.mem_singleton_iff]
     refine ⟨fun hy ↦ ?_, ?_⟩
     · -- The pair `{x, D x}` contains the neighbours of each of its points.
-      replace hy := SimpleGraph.reachable_iff_reflTransGen _ _ |>.1 hy.symm
-      induction hy with
-      | refl => exact .inl rfl
-      | tail _ hadj ih =>
-        rcases ih with rfl | rfl <;> rcases circleGraph_adj.1 hadj with rfl | rfl
-        · exact .inr rfl
-        · exact .inr h.symm
-        · exact .inl (D.apply_apply _)
-        · exact .inl (by rw [h, E.apply_apply])
+      refine hy.symm.imp_of_adj (p := fun z ↦ z = x ∨ z = D.val x) (fun a b hadj ha ↦ ?_) (.inl rfl)
+      rcases ha with rfl | rfl <;> rcases circleGraph_adj.1 hadj with rfl | rfl
+      · exact .inr rfl
+      · exact .inr h.symm
+      · exact .inl (D.apply_apply _)
+      · exact .inl (by rw [h, E.apply_apply])
     · rintro (rfl | rfl)
       · rfl
       · exact (circleGraph_adj_left D E x).reachable.symm
@@ -372,13 +366,10 @@ private theorem isCycles_noncommonGraph : (noncommonGraph D E).IsCycles :=
 common arcs reach the same points. -/
 private theorem reachable_noncommonGraph_of_reachable (hne : D.val x ≠ E.val x)
     (h : (circleGraph D E).Reachable x y) :
-    (noncommonGraph D E).Reachable x y ∧ D.val y ≠ E.val y := by
-  rw [SimpleGraph.reachable_iff_reflTransGen] at h
-  induction h with
-  | refl => exact ⟨.rfl, hne⟩
-  | tail _ hadj ih =>
-    exact ⟨ih.1.trans (noncommonGraph_adj.2 ⟨ih.2, hadj⟩).reachable,
-      apply_ne_of_circleGraph_adj ih.2 hadj⟩
+    (noncommonGraph D E).Reachable x y ∧ D.val y ≠ E.val y :=
+  h.imp_of_adj (p := fun z ↦ (noncommonGraph D E).Reachable x z ∧ D.val z ≠ E.val z)
+    (fun _ _ hadj ha ↦ ⟨ha.1.trans (noncommonGraph_adj.2 ⟨ha.2, hadj⟩).reachable,
+      apply_ne_of_circleGraph_adj ha.2 hadj⟩) ⟨.rfl, hne⟩
 
 /-- **A circle which is not a common arc is a cycle.** If the two partners of `x` differ, then the
 circle through `x` is traced by a cycle of the circle graph based at `x`, visiting each of its
