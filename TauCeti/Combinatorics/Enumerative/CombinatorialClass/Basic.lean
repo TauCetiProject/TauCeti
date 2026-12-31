@@ -39,6 +39,10 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
   multiplies the ordinary generating function by `x ^ m`;
   `TauCeti.CombinatorialClass.powerSeriesMk_natCard_eq_X_pow_mul` is the same rule for two types
   with size functions that are not bundled as classes.
+* `TauCeti.CombinatorialClass.ogf_eq_sum_X_pow`: the ordinary generating function of a class with
+  finitely many objects is the sum of the powers `x ^ size` over the objects;
+  `TauCeti.CombinatorialClass.powerSeriesMk_natCard_and_eq_sum_X_pow` is the same rule for the
+  elements of a type with a given property, parametrized by a finite type.
 * `TauCeti.CombinatorialClass.ogf_sum_and_ogf_prod`: for classes with finite sizes, the sum and
   the product have finite sizes, and `(A + B)(x) = A(x) + B(x)`, `(A × B)(x) = A(x) B(x)`.
 * `TauCeti.CombinatorialClass.finite_and_coeff_pow_powerSeriesMk_natCard`: for a weight with
@@ -210,6 +214,27 @@ theorem powerSeriesMk_natCard_eq_X_pow_mul {α : Type u} {β : Type v} {f : α �
     PowerSeries.mk (fun n => (Nat.card {b // g b = n} : R)) =
       X ^ m * PowerSeries.mk fun n => (Nat.card {a // f a = n} : R) := by
   simpa only [ogf_def, count_def] using ogf_eq_X_pow_mul (A := ⟨α, f⟩) (B := ⟨β, g⟩) e m he R
+
+/-- The ordinary generating function of a class with finitely many objects is the sum of the powers
+`x ^ size` over the objects. -/
+theorem ogf_eq_sum_X_pow [Fintype A.Carrier] (R : Type*) [Semiring R] :
+    A.ogf R = ∑ a, X ^ A.size a := by
+  ext n
+  simp only [coeff_ogf, count_def, map_sum, coeff_X_pow, sum_boole, @eq_comm _ n]
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+/-- The rule `ogf_eq_sum_X_pow` for an unbundled size function `g` on the elements of `β` with the
+property `P`: if a finite type `α` parametrizes them through an equivalence `e`, then the power
+series that counts them by `g` is the sum of the powers `x ^ g (e a)` over the elements `a` of
+`α`. -/
+theorem powerSeriesMk_natCard_and_eq_sum_X_pow {α : Type u} {β : Type v} [Fintype α]
+    {P : β → Prop} (e : α ≃ {b // P b}) (g : β → ℕ) (R : Type*) [Semiring R] :
+    PowerSeries.mk (fun n => (Nat.card {b // P b ∧ g b = n} : R)) = ∑ a, X ^ g (e a) := by
+  rw [← ogf_eq_sum_X_pow (A := ⟨α, fun a => g (e a)⟩) R, ogf_def]
+  refine congrArg PowerSeries.mk (funext fun n => congrArg Nat.cast ?_)
+  rw [count_def]
+  exact Nat.card_congr <| (Equiv.subtypeSubtypeEquivSubtypeInter P (g · = n)).symm.trans
+    (e.subtypeEquiv fun _ => Iff.rfl).symm
 
 end Congr
 

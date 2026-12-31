@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.Frobenius.OfCoordinates
 public import TauCeti.Combinatorics.Young.PlanePartition.Basic
 public import TauCeti.Combinatorics.Young.ReverseTableau
 import TauCeti.Combinatorics.Young.OfRowLens
+import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.Data.Nat.Count
 
 /-!
@@ -401,12 +402,11 @@ noncomputable def mergeEquivOfTrace (r c k : ℕ) :
     (Σ μ : k.Partition, BoundedReverseSSYT c (YoungDiagram.ofPartition μ) ×
       BoundedReverseSSYT r (YoungDiagram.ofPartition μ)) ≃
       {π : PlanePartition // (π.numRows ≤ r ∧ π.numCols ≤ c) ∧ π.trace = k} :=
-  let β (ν : YoungDiagram) := BoundedReverseSSYT c ν × BoundedReverseSSYT r ν
-  (YoungDiagram.equivPartition.symm.sigmaCongrLeft (β := fun ν => β ν.val)).trans <|
-    (Equiv.subtypeSigmaEquiv β (YoungDiagram.card · = k)).symm.trans <|
-      ((mergeEquiv r c).subtypeEquiv fun x => by
-        rw [val_mergeEquiv_apply, ReverseSSYT.trace_merge]).trans <|
-        Equiv.subtypeSubtypeEquivSubtypeInter _ (PlanePartition.trace · = k)
+  (YoungDiagram.sigmaPartitionEquiv (fun ν => BoundedReverseSSYT c ν × BoundedReverseSSYT r ν)
+      k).trans <|
+    ((mergeEquiv r c).subtypeEquiv fun x => by
+      rw [val_mergeEquiv_apply, ReverseSSYT.trace_merge]).trans <|
+      Equiv.subtypeSubtypeEquivSubtypeInter _ (PlanePartition.trace · = k)
 
 /-- The underlying plane partition of the equivalence at trace `k` is the merge of the two bounded
 tableaux. -/
@@ -414,10 +414,8 @@ tableaux. -/
 theorem val_mergeEquivOfTrace_apply {r c k : ℕ}
     (x : Σ μ : k.Partition, BoundedReverseSSYT c (YoungDiagram.ofPartition μ) ×
       BoundedReverseSSYT r (YoungDiagram.ofPartition μ)) :
-    (mergeEquivOfTrace r c k x).val = x.2.1.val.merge x.2.2.val :=
-  -- The other equivalences only repackage the shape and the bounds, so the underlying plane
-  -- partition is by definition the one of `mergeEquiv`.
-  val_mergeEquiv_apply ⟨YoungDiagram.ofPartition x.1, x.2⟩
+    (mergeEquivOfTrace r c k x).val = x.2.1.val.merge x.2.2.val := by
+  simp [mergeEquivOfTrace]
 
 /-- The equivalence recovers the partition of `k` and the two bounded tableaux from their merge. -/
 @[simp]

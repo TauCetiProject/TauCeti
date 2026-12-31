@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.ReverseTableau
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 
 /-!
@@ -27,6 +28,9 @@ of their entries.
 * `TauCeti.aeval_pow_diagramSchurPoly_eq_sum_boundedReverseSSYT`: its principal specialization
   `s_μ(1, q, …, q^(N-1))` is `∑_T q ^ |T|`, where `|T|` is the sum of the entries of `T`
   (`TauCeti.ReverseSSYT.size`).
+* `TauCeti.aeval_mul_pow_diagramSchurPoly_eq_sum_boundedReverseSSYT`: `s_μ(a, a q, …, a q^(N-1))`
+  is `a ^ |μ| ∑_T q ^ |T|`; `TauCeti.aeval_mul_pow_schurPoly_eq_sum_boundedReverseSSYT` is the same
+  statement for the Schur polynomial of a partition.
 
 ## References
 
@@ -86,5 +90,28 @@ theorem aeval_pow_diagramSchurPoly_eq_sum_boundedReverseSSYT {A : Type*} [CommSe
     ReverseSSYT.size_eq_sum, ← Finset.prod_pow_eq_pow_sum]
   exact Finset.sum_congr rfl fun T _ =>
     Finset.prod_coe_sort μ.cells fun c => q ^ T.val c.1 c.2
+
+/-- **The Schur polynomial at a geometric progression** `a, a q, …, a q ^ (N-1)`: the value of `s_μ`
+is `a ^ |μ|` times the sum of `q ^ |T|` over the reverse semistandard tableaux `T` of shape `μ` in
+the alphabet `{0, …, N - 1}`. -/
+theorem aeval_mul_pow_diagramSchurPoly_eq_sum_boundedReverseSSYT {A : Type*} [CommSemiring A]
+    [Algebra R A] (a q : A) :
+    aeval (fun i : Fin N => a * q ^ (i : ℕ)) (diagramSchurPoly N R μ) =
+      a ^ μ.card * ∑ T : BoundedReverseSSYT N μ, q ^ T.val.size := by
+  rw [← aeval_pow_diagramSchurPoly_eq_sum_boundedReverseSSYT (R := R)]
+  simpa only [Pi.smul_def, smul_eq_mul] using isHomogeneous_diagramSchurPoly.aeval_smul_of_algebra
+    (fun i : Fin N => q ^ (i : ℕ)) a
+
+/-- The Schur polynomial of a partition `μ` of `k` at a geometric progression `a, a q, …,
+a q ^ (N-1)` is `a ^ k` times the sum of `q ^ |T|` over the reverse semistandard tableaux `T` in the
+alphabet `{0, …, N - 1}` whose shape is the diagram of `μ`. -/
+theorem aeval_mul_pow_schurPoly_eq_sum_boundedReverseSSYT {A : Type*} [CommSemiring A]
+    [Algebra R A] {k : ℕ} (μ : k.Partition) (a q : A) :
+    aeval (fun i : Fin N => a * q ^ (i : ℕ)) (schurPoly (Fin N) R μ) =
+      a ^ k * ∑ T : BoundedReverseSSYT N (YoungDiagram.ofPartition μ), q ^ T.val.size := by
+  have h := YoungDiagram.card_ofPartition μ
+  rw [← YoungDiagram.toPartition_ofPartition (p := μ), schurPoly_fin_toPartition N h,
+    aeval_mul_pow_diagramSchurPoly_eq_sum_boundedReverseSSYT, h,
+    YoungDiagram.toPartition_ofPartition]
 
 end TauCeti

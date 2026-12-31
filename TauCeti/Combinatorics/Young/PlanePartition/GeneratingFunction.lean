@@ -8,14 +8,14 @@ module
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Young.PlanePartition.Basic
+public import TauCeti.RingTheory.PowerSeries.Swap
+import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Basic
 import TauCeti.Combinatorics.Young.PlanePartition.Merge
 import TauCeti.Data.Finset.NatAntidiagonal
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.ReverseTableau
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
-import TauCeti.RingTheory.PowerSeries.Swap
 import TauCeti.RingTheory.PowerSeries.Trunc
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -128,6 +128,16 @@ theorem map_mapRingHom_traceSizeSeries {S : Type*} [Semiring S] (f : R →+* S) 
   ext n a
   simp
 
+/-- Reading the coefficients of the generating function by trace and size as power series in `q` and
+exchanging the variables gives the power series in `q` whose coefficient of `q^k` counts the plane
+partitions of trace `k` satisfying `p` by size. -/
+theorem map_coeToPowerSeries_traceSizeSeries :
+    PowerSeries.map Polynomial.coeToPowerSeries.ringHom (traceSizeSeries R p) =
+      PowerSeries.swap (PowerSeries.mk fun k => PowerSeries.mk fun n =>
+        (Nat.card {π : PlanePartition // p π ∧ π.trace = k ∧ π.size = n} : R)) := by
+  ext n k
+  simp
+
 end Semiring
 
 section CommSemiring
@@ -166,30 +176,15 @@ private theorem mk_natCard_trace_eq_sum_aeval_schurPoly (k : ℕ) :
         MvPolynomial.aeval (fun j : Fin c => (PowerSeries.X : R⟦X⟧) ^ ((j : ℕ) + 1))
           (schurPoly (Fin c) R μ) := by
   -- The two factors count reverse tableaux by size, the second one with a factor `x` for each cell.
-  have hr (N : ℕ) (μ : k.Partition) :
-      MvPolynomial.aeval (fun i : Fin N => (PowerSeries.X : R⟦X⟧) ^ (i : ℕ))
-          (schurPoly (Fin N) R μ) =
-        ∑ T : BoundedReverseSSYT N (YoungDiagram.ofPartition μ), PowerSeries.X ^ T.val.size := by
-    rw [← aeval_pow_diagramSchurPoly_eq_sum_boundedReverseSSYT (R := R),
-      ← schurPoly_fin_toPartition N (YoungDiagram.card_ofPartition μ),
-      YoungDiagram.toPartition_ofPartition]
-  have hc (μ : k.Partition) :
-      MvPolynomial.aeval (fun j : Fin c => (PowerSeries.X : R⟦X⟧) ^ ((j : ℕ) + 1))
-          (schurPoly (Fin c) R μ) =
-        PowerSeries.X ^ k * ∑ T : BoundedReverseSSYT c (YoungDiagram.ofPartition μ),
-          PowerSeries.X ^ T.val.size := by
-    simpa only [Pi.smul_def, smul_eq_mul, ← pow_succ', hr] using
-      MvPolynomial.IsHomogeneous.aeval_smul_of_algebra (isHomogeneous_schurPoly (R := R) μ)
-        (fun j : Fin c => (PowerSeries.X : R⟦X⟧) ^ (j : ℕ)) (PowerSeries.X : R⟦X⟧)
+  have hr (μ : k.Partition) := aeval_mul_pow_schurPoly_eq_sum_boundedReverseSSYT (N := r) (R := R)
+    μ 1 (PowerSeries.X : R⟦X⟧)
+  have hc (μ : k.Partition) := aeval_mul_pow_schurPoly_eq_sum_boundedReverseSSYT (N := c) (R := R)
+    μ PowerSeries.X (PowerSeries.X : R⟦X⟧)
+  simp only [one_mul, one_pow, ← pow_succ'] at hr hc
   calc
     _ = ∑ x, PowerSeries.X ^ (BoundedReverseSSYT.mergeEquivOfTrace r c k x).val.size := by
-      ext n
-      simp only [PowerSeries.coeff_mk, map_sum, PowerSeries.coeff_X_pow, sum_boole]
-      rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-      refine congrArg _ (Nat.card_congr ?_)
-      exact (Equiv.subtypeEquivRight fun _ => and_assoc.symm).trans <|
-        (Equiv.subtypeSubtypeEquivSubtypeInter _ fun π : PlanePartition => π.size = n).symm.trans
-          ((BoundedReverseSSYT.mergeEquivOfTrace r c k).subtypeEquiv fun _ => eq_comm).symm
+      simpa only [and_assoc] using CombinatorialClass.powerSeriesMk_natCard_and_eq_sum_X_pow
+        (BoundedReverseSSYT.mergeEquivOfTrace r c k) PlanePartition.size R
     _ = _ := by
       simp only [BoundedReverseSSYT.val_mergeEquivOfTrace_apply, ReverseSSYT.size_merge,
         YoungDiagram.card_ofPartition, Fintype.sum_sigma, Fintype.sum_prod_type, hr, hc, mul_sum,
@@ -212,18 +207,9 @@ theorem traceSizeSeries_mul_prod (r c : ℕ) :
   -- Read the polynomials in `q` as power series and exchange the two variables. The coefficients
   -- of the powers of `q` are then sums of products of Schur polynomials.
   apply PowerSeries.map_injective Polynomial.coeToPowerSeries.ringHom (Polynomial.coe_injective R)
-  have hT : PowerSeries.map Polynomial.coeToPowerSeries.ringHom
-        (traceSizeSeries R fun π => π.numRows ≤ r ∧ π.numCols ≤ c) =
-      PowerSeries.swap (PowerSeries.mk fun k => PowerSeries.mk fun n =>
-        (Nat.card {π : PlanePartition //
-          (π.numRows ≤ r ∧ π.numCols ≤ c) ∧ π.trace = k ∧ π.size = n} : R)) := by
-    ext n k
-    simp
-  have hfactor (m : ℕ) : PowerSeries.map Polynomial.coeToPowerSeries.ringHom
-        (1 - PowerSeries.C (Polynomial.X : R[X]) * PowerSeries.X ^ m) =
-      PowerSeries.swap (1 - PowerSeries.C (PowerSeries.X ^ m) * PowerSeries.X) := by
-    simp [mul_comm]
-  simp only [map_mul, map_prod, hfactor, hT, map_one]
+  have hfactor (m : ℕ) := PowerSeries.map_coeToPowerSeries_one_sub_C_X_pow_mul_X_pow (R := R) 1 m
+  simp only [pow_one] at hfactor
+  simp only [map_mul, map_prod, hfactor, map_coeToPowerSeries_traceSizeSeries, map_one]
   simp only [← map_mul, ← map_prod, mk_natCard_trace_eq_sum_aeval_schurPoly,
     mk_sum_aeval_schurPoly_mul_aeval_schurPoly, ← pow_add, ← add_assoc]
   simp only [prod_range, ← prod_mul_distrib, powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one,
@@ -257,10 +243,10 @@ theorem trunc_mk_natCard_numRows_le_mul_prod (r N : ℕ) :
         (∏ k ∈ range N, (1 - PowerSeries.X ^ (k + 1) : R⟦X⟧) ^ min (k + 1) r) =
       PowerSeries.trunc (N + 1)
         (∏ i ∈ range r, ∏ j ∈ range N, (1 - PowerSeries.X ^ (i + j + 1))) := by
-    rw [← prod_product', PowerSeries.trunc_prod_one_sub_X_pow fun _ _ => Nat.succ_ne_zero _]
+    rw [← prod_product', PowerSeries.trunc_prod_one_sub_X_pow (t := range N)
+      (g := fun p : ℕ × ℕ => p.1 + p.2) (e := (· + 1)) (by grind)]
     refine congrArg _ (prod_congr rfl fun k hk => ?_)
-    simp only [Nat.succ_inj, Nat.card_filter_range_product_add_eq,
-      Nat.sub_eq_zero_of_le (mem_range.1 hk), Nat.sub_zero]
+    rw [Nat.card_filter_range_product_add_eq, Nat.sub_eq_zero_of_le (mem_range.1 hk), Nat.sub_zero]
   rw [PowerSeries.trunc_mul_eq_of_trunc_eq hcols hprod,
     mk_natCard_numRows_le_numCols_le_mul_prod, PowerSeries.trunc_one]
 

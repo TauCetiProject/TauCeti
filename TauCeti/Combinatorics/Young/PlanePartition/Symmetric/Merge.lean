@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.PlanePartition.Merge
+import TauCeti.Combinatorics.Young.Partitions
 
 /-!
 # Symmetric plane partitions as reverse semistandard tableaux
@@ -129,20 +130,16 @@ merge of a tableau with itself. -/
 noncomputable def mergeSelfEquivOfTrace (r k : ℕ) :
     (Σ μ : k.Partition, BoundedReverseSSYT r (YoungDiagram.ofPartition μ)) ≃
       {π : PlanePartition // (π.IsSymmetric ∧ π.numRows ≤ r) ∧ π.trace = k} :=
-  (YoungDiagram.equivPartition.symm.sigmaCongrLeft
-      (β := fun ν => BoundedReverseSSYT r ν.val)).trans <|
-    (Equiv.subtypeSigmaEquiv (BoundedReverseSSYT r) (YoungDiagram.card · = k)).symm.trans <|
-      ((mergeSelfEquiv r).subtypeEquiv fun x => by
-        rw [val_mergeSelfEquiv_apply, ReverseSSYT.trace_merge]).trans <|
-        Equiv.subtypeSubtypeEquivSubtypeInter _ (PlanePartition.trace · = k)
+  (YoungDiagram.sigmaPartitionEquiv (BoundedReverseSSYT r) k).trans <|
+    ((mergeSelfEquiv r).subtypeEquiv fun x => by
+      rw [val_mergeSelfEquiv_apply, ReverseSSYT.trace_merge]).trans <|
+      Equiv.subtypeSubtypeEquivSubtypeInter _ (PlanePartition.trace · = k)
 
 @[simp]
 theorem val_mergeSelfEquivOfTrace_apply
     (x : Σ μ : k.Partition, BoundedReverseSSYT r (YoungDiagram.ofPartition μ)) :
-    (mergeSelfEquivOfTrace r k x).val = x.2.val.merge x.2.val :=
-  -- The other equivalences only repackage the shape and the bounds, so the underlying plane
-  -- partition is by definition the one of `mergeSelfEquiv`.
-  val_mergeSelfEquiv_apply ⟨YoungDiagram.ofPartition x.1, x.2⟩
+    (mergeSelfEquivOfTrace r k x).val = x.2.val.merge x.2.val := by
+  simp [mergeSelfEquivOfTrace]
 
 /-- The equivalence recovers the partition of `k` and the bounded tableau from the merge of the
 tableau with itself. -/

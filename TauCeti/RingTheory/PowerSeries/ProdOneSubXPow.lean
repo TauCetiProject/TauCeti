@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.PowerSeries.Expand
-import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -37,9 +36,9 @@ multiset of the weights `d i`.
   antidiagonal.
 * `PowerSeries.mk_natCard_weight_mul_prod_one_sub_X_pow`: the series counting the
   `e : ι →₀ ℕ` of each weight for positive weights `d` is the inverse of `∏ i, (1 - X ^ d i)`.
-* `PowerSeries.trunc_prod_one_sub_X_pow`: for positive `d i`, up to degree `N`, a product of
-  factors `1 - X ^ d i` is the product of the powers of `1 - X, …, 1 - X ^ N`, the exponent of
-  `1 - X ^ k` being the number of `i` with `d i = k`.
+* `PowerSeries.trunc_prod_one_sub_X_pow`: up to degree `N`, a product of factors
+  `1 - X ^ e (g i)` is the product of the powers of the `1 - X ^ e k` with `k ∈ t`, the exponent of
+  `1 - X ^ e k` being the number of `i` with `g i = k`, if `e (g i) > N` whenever `g i ∉ t`.
 * `Multiset.eq_of_prod_map_one_sub_X_pow_eq`: the product `∏ d ∈ s, (1 - X ^ d)` over a
   multiset `s` of positive integers determines `s`, in characteristic zero.
 * `Multiset.map_univ_eq_of_natCard_weight_eq`: the counting functions of the weights determine
@@ -102,22 +101,19 @@ theorem mk_natCard_weight_mul_prod_one_sub_X_pow {ι : Type*} [Fintype ι] {d : 
   rw [hmk, ← prod_mul_distrib]
   exact prod_eq_one fun i _ ↦ expand_mk_one_mul_one_sub_X_pow (m i) _
 
-/-- **Truncating a product of factors `1 - X ^ d i`.** For positive `d i`, up to degree `N` only the
-factors with `d i ≤ N` matter, and collecting equal factors gives the product of the powers of
-`1 - X ^ (k + 1)` for `k < N`, the exponent being the number of `i` with `d i = k + 1`. -/
-theorem trunc_prod_one_sub_X_pow {ι : Type*} {s : Finset ι} {d : ι → ℕ}
-    (hd : ∀ i ∈ s, d i ≠ 0) (N : ℕ) :
-    trunc (N + 1) (∏ i ∈ s, (1 - X ^ d i : R⟦X⟧)) =
-      trunc (N + 1) (∏ k ∈ range N, (1 - X ^ (k + 1)) ^ #{i ∈ s | d i = k + 1}) := by
+/-- **Truncating and collecting a product of factors `1 - X ^ e (g i)`.** Up to degree `N` the
+factors of degree greater than `N` do not matter. If they include all those with `g i ∉ t`, then
+collecting the other factors by the value of `g` gives the product over `k ∈ t` of the powers of
+`1 - X ^ e k`, the exponent being the number of `i` with `g i = k`. -/
+theorem trunc_prod_one_sub_X_pow {ι κ : Type*} [DecidableEq κ] {s : Finset ι} {t : Finset κ}
+    {g : ι → κ} {e : κ → ℕ} {N : ℕ} (h : ∀ i ∈ s, g i ∉ t → N < e (g i)) :
+    trunc (N + 1) (∏ i ∈ s, (1 - X ^ e (g i) : R⟦X⟧)) =
+      trunc (N + 1) (∏ k ∈ t, (1 - X ^ e k) ^ #{i ∈ s | g i = k}) := by
   classical
-  calc
-    _ = trunc (N + 1) (∏ i ∈ s with d i ∈ Icc 1 N, (1 - X ^ d i : R⟦X⟧)) := by
-      refine trunc_eq_trunc_iff.2 fun n hn ↦ ?_
-      have h : ∀ i ∈ s \ {i ∈ s | d i ∈ Icc 1 N}, n < d i := by grind
-      simpa using coeff_prod_one_sub_C_mul_X_pow_eq (1 : R) d (filter_subset _ s) h
-    _ = _ := by
-      rw [← prod_fiberwise_eq_prod_filter' s (Icc 1 N) d fun k ↦ (1 - X ^ k : R⟦X⟧)]
-      simp only [prod_const, prod_Icc_one_eq_prod_range]
+  simp only [← prod_const, prod_fiberwise_eq_prod_filter' s t g fun k ↦ (1 - X ^ e k : R⟦X⟧)]
+  refine trunc_eq_trunc_iff.2 fun n hn ↦ ?_
+  simpa using coeff_prod_one_sub_C_mul_X_pow_eq (1 : R) (fun i ↦ e (g i)) (filter_subset _ s)
+    (by grind : ∀ i ∈ s \ {i ∈ s | g i ∈ t}, n < e (g i))
 
 /-- If every exponent in the multiset `s` is at least `n > 0`, the coefficient of `X ^ n` in
 `∏ d ∈ s, (1 - X ^ d)` is minus the number of exponents equal to `n`. -/

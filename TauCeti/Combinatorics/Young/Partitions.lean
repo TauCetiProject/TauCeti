@@ -29,7 +29,9 @@ exactly when it holds for all parts (`YoungDiagram.forall_rowLen_ofPartition_iff
 rows hold the `k` largest parts, and any `k` rows numbered by parts hold at most as much as the
 first `k`), row- and column-length bounds for the special shapes `Nat.Partition.ones`,
 `Nat.Partition.indiscrete` and `Nat.Partition.singletonSecondRow`, the parts of
-`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition`, the resulting rewriting
+`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition`, the equivalence that
+indexes a family over the Young diagrams with `k` cells by the partitions of `k`
+(`YoungDiagram.sigmaPartitionEquiv`), the resulting rewriting
 of a sum over Young diagrams as a sum over the partitions of each size
 (`YoungDiagram.sum_antidiagonal_sum_filter_ofPartition_mem`) and count of the partitions whose
 diagram is the unique witness of a property
@@ -188,6 +190,28 @@ theorem _root_.Nat.Partition.mem_restricted_le_iff_rowLen_zero_ofPartition_le {n
 /-- The Young diagram construction is injective on partitions of a fixed size. -/
 theorem ofPartition_injective {n : ℕ} : Function.Injective (ofPartition (n := n)) :=
   fun _ _ h => equivPartition.symm.injective (Subtype.ext h)
+
+/-- **Families over the Young diagrams with `k` cells.** For a family of types `β` indexed by Young
+diagrams, the elements of `β` over the diagrams of the partitions of `k` are the elements over the
+Young diagrams with `k` cells. -/
+def sigmaPartitionEquiv (β : YoungDiagram → Type*) (k : ℕ) :
+    (Σ μ : k.Partition, β (ofPartition μ)) ≃ {x : Σ ν, β ν // x.1.card = k} :=
+  (equivPartition.symm.sigmaCongrLeft (β := fun ν => β ν.val)).trans
+    (Equiv.subtypeSigmaEquiv β (·.card = k)).symm
+
+/-- The equivalence replaces a partition by its Young diagram. -/
+@[simp]
+theorem val_sigmaPartitionEquiv_apply {β : YoungDiagram → Type*} {k : ℕ}
+    (x : Σ μ : k.Partition, β (ofPartition μ)) :
+    (sigmaPartitionEquiv β k x).val = ⟨ofPartition x.1, x.2⟩ := by
+  rfl
+
+/-- The inverse equivalence recovers a partition from its Young diagram. -/
+@[simp]
+theorem sigmaPartitionEquiv_symm_apply_ofPartition {β : YoungDiagram → Type*} {k : ℕ}
+    (μ : k.Partition) (b : β (ofPartition μ)) (h : (ofPartition μ).card = k) :
+    (sigmaPartitionEquiv β k).symm ⟨⟨ofPartition μ, b⟩, h⟩ = ⟨μ, b⟩ :=
+  (Equiv.symm_apply_eq _).2 (Subtype.ext (val_sigmaPartitionEquiv_apply ⟨μ, b⟩).symm)
 
 open Finset in
 /-- **Summing over Young diagrams by size.** A sum over a finite set `T` of Young diagrams with at
