@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.EndIndecomposable
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.DirectSum.Internal
@@ -16,21 +17,16 @@ import TauCeti.Order.SupIndep
 /-!
 # Representations on which every diagonalizable group has only one weight
 
-Let `V` be a representation of an affine group `T` over a commutative ring `R`. We say that `V` is
-*indecomposable under its endomorphisms* if it is not the direct sum of two nonzero submodules which
-are stable under all endomorphisms of the representation `V`. For example, let `K` be a finite
-extension of a field `k`. Then `K` is such a representation of `Res_{K/k} 𝔾ₘ`, because the
-multiplications by elements of `K` are endomorphisms. In contrast, an indecomposable representation
-in the usual sense is not the direct sum of two nonzero subrepresentations.
+Let `V` be a representation of an affine group `T` over a commutative ring `R` which is
+indecomposable under its endomorphisms (`TauCeti.Comodule.IsEndIndecomposable`): it is not the
+direct sum of two nonzero submodules which are stable under all endomorphisms of the representation.
+For example, let `K` be a finite extension of a field `k`. Then `K` is such a representation of
+`Res_{K/k} 𝔾ₘ`, because the multiplications by elements of `K` are endomorphisms.
 
 Let `D(X) → T` be a homomorphism from a diagonalizable group. The weight spaces of `D(X)` on `V` are
 stable under all endomorphisms of `V`, so there is only one weight. If moreover `V` is the
 restriction to `T` of a faithful representation of a group `G`, for a homomorphism `T → G`, then the
 composite `D(X) → T → G` is central.
-
-## Main definitions
-
-* `TauCeti.Comodule.IsEndIndecomposable`: indecomposability under all endomorphisms.
 
 ## Main results
 
@@ -49,26 +45,10 @@ open WithConv
 
 namespace TauCeti.Comodule
 
-/-- A comodule `V` is **indecomposable under its endomorphisms** if it is not the direct sum of two
-nonzero submodules, not necessarily subcomodules, which are stable under all comodule endomorphisms
-of `V`. The zero comodule has this property. -/
-def IsEndIndecomposable (R C V : Type*) [CommSemiring R] [AddCommMonoid C] [Module R C]
-    [Coalgebra R C] [AddCommMonoid V] [Module R V] [Comodule R C V] : Prop :=
-  ∀ W W' : Submodule R V, IsCompl W W' →
-    (∀ f : Comodule.Hom R C V V, W ≤ W.comap f.toLinearMap) →
-    (∀ f : Comodule.Hom R C V V, W' ≤ W'.comap f.toLinearMap) → W = ⊥ ∨ W = ⊤
-
 section Weight
 
 variable {R C V : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
   [AddCommMonoid V] [Module R V] [Comodule R C V]
-
-/-- The definition of `TauCeti.Comodule.IsEndIndecomposable`. -/
-theorem isEndIndecomposable_iff : IsEndIndecomposable R C V ↔
-    ∀ W W' : Submodule R V, IsCompl W W' →
-      (∀ f : Comodule.Hom R C V V, W ≤ W.comap f.toLinearMap) →
-      (∀ f : Comodule.Hom R C V V, W' ≤ W'.comap f.toLinearMap) → W = ⊥ ∨ W = ⊤ :=
-  .rfl
 
 /-- **A diagonalizable group has only one weight on a representation which is indecomposable under
 its endomorphisms**: for every homomorphism `D(X) → T`, one weight space of such a representation
@@ -84,7 +64,8 @@ theorem IsEndIndecomposable.exists_weightSpace_eq_top (h : IsEndIndecomposable R
   have hint := DiagonalizableGroup.isInternal_weightSpace V π
   -- A weight space and the sum of the others are complementary, so every weight space is zero.
   have hbot (x : X) : DiagonalizableGroup.weightSpace V π x = ⊥ :=
-    (h _ _ (hint.submodule_iSupIndep.isCompl_biSup_ne hint.submodule_iSup_eq_top x) (hstab x)
+    (isEndIndecomposable_iff.1 h _ _
+      (hint.submodule_iSupIndep.isCompl_biSup_ne hint.submodule_iSup_eq_top x) (hstab x)
       fun f ↦ iSup₂_le fun y hy ↦ (hstab y f).trans <|
         Submodule.comap_mono (le_iSup₂_of_le y hy le_rfl)).resolve_right (hne x)
   exact hne (Classical.arbitrary X) (hint.submodule_eq_top_of_forall_ne fun y _ ↦ hbot y)

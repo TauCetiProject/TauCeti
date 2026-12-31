@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Indecomposable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.StandardComodule
+public import TauCeti.Algebra.Coalgebra.Comodule.EndIndecomposable
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Indecomposable
 
 /-!
 # The unit group of a division algebra is anisotropic modulo its centre

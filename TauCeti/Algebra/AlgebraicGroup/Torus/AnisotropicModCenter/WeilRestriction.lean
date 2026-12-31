@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Indecomposable
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Regular
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.EndIndecomposable
 import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Representation
 import TauCeti.RingTheory.Idempotents.Primitive.Basic
 
@@ -47,12 +47,10 @@ universe u
 
 namespace TauCeti.Algebra.WeilRestriction
 
-variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B] [Module.Finite A B]
-  [Module.Projective A B]
-
 /-- **The regular representation of `Res_{B/A} 𝔾ₘ` is indecomposable under its endomorphisms** if
 `0` and `1` are the only idempotents of `B`. -/
-theorem isEndIndecomposable_multiplicativeGroupComodule
+theorem isEndIndecomposable_multiplicativeGroupComodule {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] [Module.Finite A B] [Module.Projective A B]
     (hB : ∀ e : B, IsIdempotentElem e → e = 0 ∨ e = 1) :
     letI := multiplicativeGroupComodule A B
     Comodule.IsEndIndecomposable A (WeilRestriction A B B[T;T⁻¹]) B := by
@@ -73,7 +71,8 @@ theorem isEndIndecomposable_multiplicativeGroupComodule
 whose only idempotents are `0` and `1`, for instance a finite extension of a field, which may be
 inseparable. Let `b` be a basis of `B` over `A` with `n` elements. The homomorphism
 `Res_{B/A} 𝔾ₘ → GL_n` is given by the regular representation and `b`. -/
-theorem isAnisotropicModCenter_multiplicativeGroupComodule
+theorem isAnisotropicModCenter_multiplicativeGroupComodule {A B : Type u} [CommRing A] [CommRing B]
+    [Algebra A B] [Module.Finite A B] [Module.Projective A B]
     (hB : ∀ e : B, IsIdempotentElem e → e = 0 ∨ e = 1) {n : ℕ} (b : Module.Basis (Fin n) A B) :
     letI := multiplicativeGroupComodule A B
     (Comodule.coordinateBialgHom (H := WeilRestriction A B B[T;T⁻¹]) b).IsAnisotropicModCenter :=

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Indecomposable
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.EndIndecomposable
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Indecomposable
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Coordinate
 
 /-!
