@@ -216,8 +216,9 @@ approximations. -/
 @[reassoc (attr := simp)]
 theorem toHomology_comp_homologyFunctorIsoCellSystem_hom (n : ℕ) (p : ℤ) :
     S.toHomology n p ≫ (S.homologyFunctorIsoCellSystem.{uM} p).hom =
-      S.toCellSystem.toHomology n p :=
-  toDirectSystemLimit_comp_directSystemLimitIso_hom ..
+      S.toCellSystem.toHomology n p := by
+  rw [toHomology_eq_toDirectSystemLimit]
+  exact toDirectSystemLimit_comp_directSystemLimitIso_hom ..
 
 open scoped Classical in
 /-- The inverse of the comparison of the two DG Morse homologies is compatible with the maps from
@@ -225,8 +226,9 @@ the finite approximations. -/
 @[reassoc (attr := simp)]
 theorem toHomology_comp_homologyFunctorIsoCellSystem_inv (n : ℕ) (p : ℤ) :
     S.toCellSystem.toHomology n p ≫ (S.homologyFunctorIsoCellSystem.{uM} p).inv =
-      S.toHomology n p :=
-  toDirectLimitHomology_comp_directSystemLimitIso_inv ..
+      S.toHomology n p := by
+  rw [toHomology_eq_toDirectSystemLimit]
+  exact toDirectLimitHomology_comp_directSystemLimitIso_inv ..
 
 /-- **The DG Morse homology of a DG Morse system depends only on its cut-off**, over a ring whose
 only unit is `1`: two DG Morse systems with the same cut-off, and with arbitrary DG Morse data and

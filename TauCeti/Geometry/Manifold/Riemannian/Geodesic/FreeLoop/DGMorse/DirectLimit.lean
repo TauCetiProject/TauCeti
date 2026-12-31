@@ -74,7 +74,9 @@ data either.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctor`: the DG Morse homology of the free loop
   space, as a functor of the DG local system.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology`: the map to it from the homology of the DG
-  Morse complex of a finite approximation.
+  Morse complex of a finite approximation. It is
+  `TauCeti.DGMorseRegionDatum.toDirectSystemLimit` for the direct map data
+  (`TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology_eq_toDirectSystemLimit`).
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.desc`: the map out of it induced by compatible maps out of
   the homologies of the finite approximations.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoWithDirectMapDatum`: the isomorphism
@@ -219,12 +221,19 @@ theorem homologyFunctor_def (p : ℤ) :
 open scoped Classical in
 /-- **The map from a finite approximation**: the natural map from the homology of the DG Morse
 complex of the region with `n + 1` vertices to the DG Morse homology of the free loop space. It is
-`TauCeti.DGMorseRegionDatum.toDirectSystemLimit` for the direct map data of `S`, and its body is
-exposed so that the lemmas on that map apply to it. -/
-@[expose] def toHomology (n : ℕ) (p : ℤ) :
+`TauCeti.DGMorseRegionDatum.toDirectSystemLimit` for the direct map data of `S`
+(`toHomology_eq_toDirectSystemLimit`). -/
+def toHomology (n : ℕ) (p : ℤ) :
     (S.datum n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) ⟶
       S.homologyFunctor p :=
   DGMorseRegionDatum.toDirectSystemLimit S.directMapDatum (-p) n
+
+open scoped Classical in
+/-- The map from a finite approximation is the map to the direct limit of the continuation system
+of the direct map data of `S`, so that the lemmas on that map apply to it. -/
+theorem toHomology_eq_toDirectSystemLimit (n : ℕ) (p : ℤ) :
+    S.toHomology.{uM} n p = DGMorseRegionDatum.toDirectSystemLimit S.directMapDatum (-p) n :=
+  (rfl)
 
 open scoped Classical in
 /-- The map from a finite approximation at a DG local system is the inclusion of the homology of
