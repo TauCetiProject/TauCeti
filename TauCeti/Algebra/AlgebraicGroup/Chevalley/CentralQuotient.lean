@@ -59,7 +59,7 @@ attribute [local instance high] Algebra.toModule
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
-variable {Y : Type} [CommGroup Y] (p : Y →* Multiplicative (Fin t.rank →₀ ℤ))
+variable {Y : Type*} [CommGroup Y] (p : Y →* Multiplicative (Fin t.rank →₀ ℤ))
 
 /-- The closed subgroup scheme `D(X ⧸ p(Y))` of `G_D`: the kernel of the homomorphism `T_D → D(Y)`
 given by `p : Y →* X`, for `X` the character group of the torus `T_D`. It is central when `p(Y)`
@@ -123,13 +123,15 @@ theorem surjective_coinvariantsι_comp_rootSubgroupCoordinateMap
 `Y`, then the torus `D(Y)` of `G_D ⧸ D(X ⧸ p(Y))` acts on the image of the root subgroup of `γ`
 through `β`. -/
 theorem hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap
+    {Y : Type} [CommGroup Y] {p : Y →* Multiplicative (Fin t.rank →₀ ℤ)}
     (hp : Function.Injective p) (h : (D.torusLatticeKernel p).IsNormal)
     {γ : Fin t.numRoots} {β : Y} (hβ : p β = SplitTorus.weightCharacter (D.coordinateRoot γ)) :
     letI := (CommHopfAlgCat.coinvariants h).hopfAlgebra
     (CommHopfAlgCat.coinvariantsι h ≫
       D.rootSubgroupCoordinateMap γ).hom.HasConjugationWeight
-      (BialgHom.quotientDiagonalizableMap _ _ p hp h).hom β :=
-  BialgHom.hasConjugationWeight_quotientDiagonalizableMap _ _ p hp h
+      (BialgHom.quotientDiagonalizableMap _ _ p hp h).hom β := by
+  rw [_root_.CommHopfAlgCat.hom_comp]
+  exact BialgHom.hasConjugationWeight_quotientDiagonalizableMap _ _ p hp h
     (hβ ▸ D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
 
 end TauCeti.DynkinType.ChevalleyDatum

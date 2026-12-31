@@ -68,7 +68,7 @@ open CategoryTheory TauCeti TauCeti.DiagonalizableGroup
 
 namespace BialgHom
 
-universe u
+universe u v w
 
 section Subgroup
 
@@ -166,8 +166,8 @@ end Subgroup
 
 /-! ### The quotient and its torus -/
 
-variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} [Module.Flat R H]
-  {X Y : Type u} [CommGroup X] [CommGroup Y]
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{max u v} R} [Module.Flat R H]
+  {X Y : Type v} [CommGroup X] [CommGroup Y]
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
 /-- **The sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ D(X ⧸ p(Y)) → 1` is exact** when `D(X ⧸ p(Y))` is
@@ -265,9 +265,10 @@ section RootGroups
 /-- **Root groups embed in the quotient.** Let `M` be an `R`-module, and let `x : V → G` be a closed
 immersion of the group scheme `V` with functions `SymmetricAlgebra R M`, for instance of `𝔾ₐ`. Then
 the composite `V → G → G ⧸ D(X ⧸ p(Y))` is a closed immersion too, when `D(X ⧸ p(Y))` is finite. -/
-theorem surjective_coinvariantsι_diagonalizableKernel_comp [Finite (X ⧸ p.range)]
-    {M : Type u} [AddCommMonoid M] [Module R M]
-    {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R M)}
+theorem surjective_coinvariantsι_diagonalizableKernel_comp {M : Type w} [AddCommMonoid M]
+    [Module R M] {H : _root_.CommHopfAlgCat.{max u w} R} [Module.Flat R H] {X Y : Type*}
+    [CommGroup X] [CommGroup Y] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
+    (p : Y →* X) [Finite (X ⧸ p.range)] {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R M)}
     (hI : (π.diagonalizableKernel hπ p).IsNormal) (hx : Function.Surjective x.hom) :
     Function.Surjective (CommHopfAlgCat.coinvariantsι hI ≫ x).hom :=
   CommHopfAlgCat.surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top hI hx <| by
@@ -277,11 +278,11 @@ theorem surjective_coinvariantsι_diagonalizableKernel_comp [Finite (X ⧸ p.ran
 /-- **The roots of the quotient.** If `D(X)` normalizes `x : 𝔾ₐ → G` through `p β`, then `D(Y)`
 normalizes the composite `𝔾ₐ → G → G ⧸ D(X ⧸ p(Y))` through `β`. -/
 theorem hasConjugationWeight_quotientDiagonalizableMap
-    {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R R)} {β : Y}
-    (hI : (π.diagonalizableKernel hπ p).IsNormal) (h : x.hom.HasConjugationWeight π (p β)) :
+    {x : H →ₐc[R] SymmetricAlgebra R R} {β : Y}
+    (hI : (π.diagonalizableKernel hπ p).IsNormal) (h : x.HasConjugationWeight π (p β)) :
     -- The Hopf structure on the coinvariants depends on `hI`, so it is not an instance.
     letI := (CommHopfAlgCat.coinvariants hI).hopfAlgebra
-    (CommHopfAlgCat.coinvariantsι hI ≫ x).hom.HasConjugationWeight
+    (x.comp (CommHopfAlgCat.coinvariantsι hI).hom).HasConjugationWeight
       (π.quotientDiagonalizableMap hπ p hp hI).hom β := by
   let := (CommHopfAlgCat.coinvariants hI).hopfAlgebra
   have hτ : (MonoidAlgebra.mapDomainBialgHom R p).comp
@@ -291,7 +292,6 @@ theorem hasConjugationWeight_quotientDiagonalizableMap
       congrArg (·.hom) (π.quotientDiagonalizableMap_comp_mapDomainBialgHom hπ p hp hI)
   refine (hasConjugationWeight_mapDomainBialgHom_comp_iff hp).mp ?_
   rw [hτ]
-  rw [_root_.CommHopfAlgCat.hom_comp]
   exact h.comp (CommHopfAlgCat.coinvariantsι hI).hom
 
 end RootGroups
