@@ -29,7 +29,7 @@ No sign condition on the weights is used: negative weights are allowed throughou
 
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.map`: the algebra homomorphism `A(V) → A(W)`
   induced by a grading-preserving morphism of vertex algebras.
-* `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mapAlgEquiv`: the algebra equivalence
+* `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.congr`: the algebra equivalence
   `A(V) ≃ₐ A(W)` induced by a grading-preserving isomorphism of vertex algebras.
 
 ## Main results
@@ -38,10 +38,10 @@ No sign condition on the weights is used: negative weights are allowed throughou
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.map_id` and
   `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.map_comp`: functoriality.
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.map_mk_conformalVector` and
-  `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mapAlgEquiv_mk_conformalVector`: the conformal
+  `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.congr_mk_conformalVector`: the conformal
   class is preserved.
-* `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mapAlgEquiv_symm` and
-  `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mapAlgEquiv_trans`: compatibility of the
+* `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.congr_symm` and
+  `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.congr_trans`: compatibility of the
   equivalence with inverses and composition.
 
 ## References
@@ -123,7 +123,7 @@ theorem map_surjective (f : A.Hom B.toFormalVertexAxioms)
 /-- The algebra equivalence `A(V) ≃ₐ A(W)`, `[u] ↦ [e u]`, induced by an isomorphism of the
 underlying vertex algebras, not required to preserve the conformal vectors, that sends each weight
 space `V_d` into `W_d`. -/
-def mapAlgEquiv (e : A.Equiv B.toFormalVertexAxioms)
+def congr (e : A.Equiv B.toFormalVertexAxioms)
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) : A.ZhuAlgebra ≃ₐ[K] B.ZhuAlgebra :=
   AlgEquiv.ofAlgHom (map e.toHom fun d u hu ↦ by simpa using he d u hu)
     (map e.symm.toHom fun d w hw ↦ by
@@ -133,38 +133,38 @@ def mapAlgEquiv (e : A.Equiv B.toFormalVertexAxioms)
 
 /-- The induced equivalence sends the class of `u` to the class of `e u`. -/
 @[simp]
-theorem mapAlgEquiv_mk (e : A.Equiv B.toFormalVertexAxioms)
+theorem congr_mk (e : A.Equiv B.toFormalVertexAxioms)
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) (u : V) :
-    mapAlgEquiv e he (mk A u) = mk B (e u) := by
-  simp [mapAlgEquiv]
+    congr e he (mk A u) = mk B (e u) := by
+  simp [congr]
 
 /-- The inverse of the induced equivalence sends the class of `w` to the class of `e⁻¹ w`. -/
-theorem mapAlgEquiv_symm_mk (e : A.Equiv B.toFormalVertexAxioms)
+theorem congr_symm_mk (e : A.Equiv B.toFormalVertexAxioms)
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) (w : W) :
-    (mapAlgEquiv e he).symm (mk B w) = mk A (e.symm w) := by
-  rw [AlgEquiv.symm_apply_eq, mapAlgEquiv_mk, FormalVertexAxioms.Equiv.apply_symm_apply]
+    (congr e he).symm (mk B w) = mk A (e.symm w) := by
+  rw [AlgEquiv.symm_apply_eq, congr_mk, FormalVertexAxioms.Equiv.apply_symm_apply]
 
 /-- The induced equivalence, as a homomorphism, is the homomorphism induced by `e`. -/
 @[simp]
-theorem toAlgHom_mapAlgEquiv (e : A.Equiv B.toFormalVertexAxioms)
+theorem coe_congr (e : A.Equiv B.toFormalVertexAxioms)
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) :
-    (mapAlgEquiv e he : A.ZhuAlgebra →ₐ[K] B.ZhuAlgebra) =
+    (congr e he : A.ZhuAlgebra →ₐ[K] B.ZhuAlgebra) =
       map e.toHom (fun d u hu ↦ by simpa using he d u hu) := by
   ext u
   simp
 
 /-- An isomorphism preserving the conformal vectors sends the conformal class of `A(V)` to that
 of `A(W)`. -/
-theorem mapAlgEquiv_mk_conformalVector (e : A.Equiv B.toFormalVertexAxioms)
+theorem congr_mk_conformalVector (e : A.Equiv B.toFormalVertexAxioms)
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d)
     (hω : e A.conformalVector = B.conformalVector) :
-    mapAlgEquiv e he (mk A A.conformalVector) = mk B B.conformalVector := by
-  rw [mapAlgEquiv_mk, hω]
+    congr e he (mk A A.conformalVector) = mk B B.conformalVector := by
+  rw [congr_mk, hω]
 
 /-- The identity isomorphism induces the identity of `A(V)`. -/
 @[simp]
-theorem mapAlgEquiv_refl :
-    mapAlgEquiv (FormalVertexAxioms.Equiv.refl A.toFormalVertexAxioms)
+theorem congr_refl :
+    congr (FormalVertexAxioms.Equiv.refl A.toFormalVertexAxioms)
         (fun _ _ hu ↦ by simpa using hu) =
       AlgEquiv.refl := by
   ext u
@@ -172,21 +172,21 @@ theorem mapAlgEquiv_refl :
 
 /-- The inverse of the induced equivalence is induced by the inverse isomorphism. -/
 @[simp]
-theorem mapAlgEquiv_symm (e : A.Equiv B.toFormalVertexAxioms)
+theorem congr_symm (e : A.Equiv B.toFormalVertexAxioms)
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) :
-    (mapAlgEquiv e he).symm =
-      mapAlgEquiv e.symm fun _ _ hw ↦ by
+    (congr e he).symm =
+      congr e.symm fun _ _ hw ↦ by
         simpa [← FormalVertexAxioms.Equiv.toLinearEquiv_symm] using
           symm_apply_mem_grading (e := e.toLinearEquiv) (by simpa using he) hw := by
   ext w
-  simp [mapAlgEquiv_symm_mk]
+  simp [congr_symm_mk]
 
 /-- The equivalence induced by a composite is the composite of the induced equivalences. -/
-theorem mapAlgEquiv_trans (e : A.Equiv B.toFormalVertexAxioms)
+theorem congr_trans (e : A.Equiv B.toFormalVertexAxioms)
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) (e' : B.Equiv C.toFormalVertexAxioms)
     (he' : ∀ d u, u ∈ B.grading d → e' u ∈ C.grading d) :
-    mapAlgEquiv (e.trans e') (fun d u hu ↦ by simpa using he' d _ (he d u hu)) =
-      (mapAlgEquiv e he).trans (mapAlgEquiv e' he') := by
+    congr (e.trans e') (fun d u hu ↦ by simpa using he' d _ (he d u hu)) =
+      (congr e he).trans (congr e' he') := by
   ext u
   simp
 
