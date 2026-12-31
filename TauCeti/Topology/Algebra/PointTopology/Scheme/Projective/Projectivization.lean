@@ -41,6 +41,7 @@ diffeomorphism, as proved in
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.toProjectivization_map`: this map is natural in `X`.
 * `TauCeti.SchemePointTopology.projectivizationEquivPoints_symm_chartPoint`: on the standard chart
   `D₊(X_k)` the line of a point is spanned by the values of the functions `X_j / X_k`.
 * `AlgebraicGeometry.Scheme.Hom.continuous_toProjectivization`,
@@ -218,6 +219,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.toProjectivization_eq_mk_iff {x : Po
     g.toProjectivization hg x = .mk K v hv ↔ map g hg x = projPoint.{u, v} v hv := by
   rw [← projectivizationEquivPoints_mk, ← g.projectivizationEquivPoints_toProjectivization hg,
     EmbeddingLike.apply_eq_iff_eq]
+
+/-- The map to the space of lines is natural in the scheme: the line of the image of a point `x`
+under a morphism `h : X' ⟶ X` is the line of `x` for the composite `h ≫ g`. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.toProjectivization_map {X' : Scheme.{max u v}}
+    {f' : X' ⟶ Spec (.of K)} (h : X' ⟶ X) (hh : h ≫ f = f') (x : Points (R := K) f') :
+    g.toProjectivization hg (map h hh x) =
+      (h ≫ g).toProjectivization (by rw [Category.assoc, hg, hh]) x := by
+  simp only [Scheme.Hom.toProjectivization_def, Function.comp_apply, map_map]
 
 section Topology
 

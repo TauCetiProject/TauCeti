@@ -33,6 +33,7 @@ projective scheme over `ℂ` that is smooth of a fixed relative dimension, which
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.mpullback_fubiniStudyForm`: the form is natural in `X`.
 * `AlgebraicGeometry.Scheme.Hom.isKahler_fubiniStudyForm`: the form is Kähler if the morphism is
   formally unramified.
 * `AlgebraicGeometry.Scheme.Hom.isKahlerMetric_fubiniStudyMetric`: the metric is Kähler.
@@ -88,6 +89,21 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.eval₂_fubiniStudyForm (x : Points 
         (mfderiv 𝓘(ℝ, Fin m → ℂ) 𝓘(ℝ, Fin n → ℂ) (g.toProjectivization hg) x v)
         (mfderiv 𝓘(ℝ, Fin m → ℂ) 𝓘(ℝ, Fin n → ℂ) (g.toProjectivization hg) x w) :=
   SmoothForm.eval₂_mpullback _ _ _ x v w
+
+/-- The Fubini–Study form is natural in the scheme: its pullback along the map of points of a
+morphism `h : X' ⟶ X` of schemes smooth of relative dimensions `m'` and `m` is the Fubini–Study form
+of the composite `h ≫ g`. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.mpullback_fubiniStudyForm {m' : ℕ} {X' : Scheme.{0}}
+    {f' : X' ⟶ Spec (.of ℂ)} [SmoothOfRelativeDimension m' f'] (h : X' ⟶ X) (hh : h ≫ f = f') :
+    SmoothForm.mpullback (map (R := ℂ) h hh)
+        ((h.contMDiff_pointsMap_restrictScalars (m := m') (n := m) hh ℝ).of_le le_top)
+        (g.fubiniStudyForm hg) =
+      (h ≫ g).fubiniStudyForm (by rw [Category.assoc, hg, hh]) := by
+  have hcomp : g.toProjectivization hg ∘ map (R := ℂ) h hh =
+      (h ≫ g).toProjectivization (by rw [Category.assoc, hg, hh]) :=
+    funext (g.toProjectivization_map hg h hh)
+  simp only [Scheme.Hom.fubiniStudyForm_def, SmoothForm.mpullback_mpullback, hcomp]
 
 variable [FormallyUnramified g]
 

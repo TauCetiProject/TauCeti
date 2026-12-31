@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Fiber
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 
 /-!
 # The analytic manifold of points of a smooth scheme
@@ -51,6 +52,8 @@ and the points of a fibre product over `Spec K` are the product manifold.
   `TauCeti.SchemePointTopology.contMDiffAt_iff_isAnalyticFamilyAt_extChartAt_symm`: analytic maps
   to `X(K)` are analytic families of points.
 * `TauCeti.SchemePointTopology.contMDiff_map`: morphisms of smooth schemes are analytic on points.
+* `AlgebraicGeometry.Scheme.Hom.contMDiff_pointsMap_restrictScalars`: they are also analytic for the
+  underlying manifolds over a subfield of `K`.
 * `TauCeti.SchemePointTopology.contMDiffAt_sectionValue`: regular functions are analytic.
 * `TauCeti.SchemePointTopology.contMDiff_homEquivAlgHom_apply`: elements of `A` are analytic
   functions on the points of `Spec A`.
@@ -238,6 +241,16 @@ theorem contMDiff_map {m : ℕ} {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of K)}
     [SmoothOfRelativeDimension m fY] (g : X ⟶ Y) (hg : g ≫ fY = f) :
     ContMDiff 𝓘(K, Fin n → K) 𝓘(K, Fin m → K) ω (map (R := K) g hg) :=
   fun _ ↦ contMDiffAt_id.schemePointsMap g hg
+
+/-- A morphism of smooth schemes over `K` is analytic on points also for the underlying manifolds
+over a subfield `𝕜` of `K`. For `K = ℂ` and `𝕜 = ℝ` it is real analytic. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.contMDiff_pointsMap_restrictScalars {m n : ℕ}
+    {X Y : Scheme.{u}} (g : X ⟶ Y) {fX : X ⟶ Spec (.of K)} {fY : Y ⟶ Spec (.of K)}
+    (hg : g ≫ fY = fX) [SmoothOfRelativeDimension m fX] [SmoothOfRelativeDimension n fY]
+    (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 K] :
+    ContMDiff 𝓘(𝕜, Fin m → K) 𝓘(𝕜, Fin n → K) ω (map (R := K) g hg) := by
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    (contMDiff_map (n := m) (m := n) g hg).restrictScalars 𝕜
 
 /-- **Regular functions are analytic on points.** The value of a regular function `s` on an open `U`
 is an analytic function at every point of `U`. -/
