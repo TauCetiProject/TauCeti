@@ -30,7 +30,7 @@ cocharacters of `T`.
 The dual group of the left side comes from the torus `Res_{L/K} T` itself, that is from the
 cocharacters of the Weil restriction as an algebraic group over `K`. For the multiplicative group
 see also `TauCeti.Langlands.LGroup.weilRestrictionMulEquiv`, which describes the L-group by the
-regular action on the embeddings.
+permutation action on the embeddings.
 
 ## Main definitions
 

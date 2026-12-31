@@ -13,6 +13,7 @@ import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.WeilRestriction.BaseChangeSplitting
 
 /-!
 # The factors of a Weil restriction over a splitting field
@@ -283,11 +284,8 @@ variable {T : Type*} [CommRing T] [Algebra K T] [Algebra Ω T] [IsScalarTower K 
 private theorem component_ext {f g : WeilRestriction K B H →ₐ[K] T}
     (h : ∀ φ : B →ₐ[K] Ω, component ((IsScalarTower.toAlgHom K Ω T).comp φ) f =
       component ((IsScalarTower.toAlgHom K Ω T).comp φ) g) : f = g :=
-  (homEquiv K B H T).injective <| (IsFiniteSplit.algHomTensorProductEquivPi K Ω B H T).injective <|
-    funext fun φ ↦ Subtype.ext <| RingHom.ext fun x ↦ by
-      rw [IsFiniteSplit.algHomTensorProductEquivPi_apply,
-        IsFiniteSplit.algHomTensorProductEquivPi_apply]
-      exact RingHom.congr_fun (h φ) x
+  (AlgHom.liftEquiv K Ω _ T).injective <| algHom_ext_of_map_universalPoint fun φ x ↦ by
+    rw [← component_eq_liftEquiv, ← component_eq_liftEquiv, h]
 
 variable [Algebra B Ω] [IsScalarTower K B Ω]
 

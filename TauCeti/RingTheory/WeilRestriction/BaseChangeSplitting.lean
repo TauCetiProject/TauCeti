@@ -27,8 +27,8 @@ The opaque factors can be used with the standard scalar-extension API through
 transports the entire factor along a scalar automorphism. Its compatibility with the
 splitting is `map_comp_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom`.
 
-A map from the base change is determined by its values at the images of the universal point under the
-maps `B →ₐ[K] Ω` (`algHom_ext_of_map_universalPoint`).
+A map from the base change is determined by its values at the images of the universal point under
+the maps `B →ₐ[K] Ω` (`algHom_ext_of_map_universalPoint`).
 -/
 
 public section
@@ -224,7 +224,7 @@ theorem algHom_ext_of_map_universalPoint {f g : Ω ⊗[K] WeilRestriction K B C 
         g (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B C c))) : f = g := by
   let _ : Algebra K T := Algebra.compHom T (algebraMap K Ω)
   have : IsScalarTower K Ω T := .of_algebraMap_eq' rfl
-  -- the component at `φ` of the point of `f` is the value of `f` at the image of the universal point
+  -- the component at `φ` of the point of `f` is the value of `f` at the image under `φ`
   have key (f : Ω ⊗[K] WeilRestriction K B C →ₐ[Ω] T) (φ : B →ₐ[K] Ω)
       (y : B ⊗[K] WeilRestriction K B C) :
       productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T)
