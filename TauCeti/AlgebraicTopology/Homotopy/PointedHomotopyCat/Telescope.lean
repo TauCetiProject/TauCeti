@@ -42,14 +42,6 @@ namespace TauCeti.PointedCWHomotopyCat
 
 open BasedTopologicalSpace
 
-/-- The class of a composite, for maps between the based spaces underlying objects of the pointed
-homotopy category. An object `X` is `quotient.obj X.as` by definition. -/
-private theorem quotient_map_comp_quotient_map {X Y Z : PointedHomotopyCat.{u}}
-    (f : X.as ⟶ Y.as) (g : Y.as ⟶ Z.as) :
-    (PointedHomotopyCat.quotient.map f : X ⟶ Y) ≫ (PointedHomotopyCat.quotient.map g : Y ⟶ Z) =
-      PointedHomotopyCat.quotient.map (f ≫ g) :=
-  (PointedHomotopyCat.quotient.map_comp f g).symm
-
 variable (D : ℕ ⥤ PointedCWHomotopyCat.{u})
 
 /-- A based map representing the transition `D n ⟶ D (n + 1)`. -/
@@ -108,7 +100,7 @@ theorem map_succ_comp_telescopeι (n : ℕ) :
   have h : (D.map (homOfLE n.le_succ)).hom ≫ (telescopeι D (n + 1)).hom ≫ telescopeCounit D =
       PointedHomotopyCat.quotient.map (reducedTelescope.ι _ (telescopeStep D) n) := by
     rw [telescopeι_hom_comp_telescopeCounit, ← quotient_map_telescopeStep]
-    refine (quotient_map_comp_quotient_map _ _).trans
+    refine (PointedHomotopyCat.quotient.map_comp _ _).symm.trans
       ((PointedHomotopyCat.quotient_map_eq_iff _ _).2 ?_)
     simpa using (reducedTelescope.homotopicRel_ι_comp_ι _ (telescopeStep D) n).symm
   exact (bijective_hom_comp_telescopeCounit D _).1 <|
@@ -137,7 +129,7 @@ theorem exists_telescopeCocone_desc (s : Cocone D) :
       {(D.obj n).obj.as.basepoint} := by
     have e : PointedHomotopyCat.quotient.map (h n) =
         PointedHomotopyCat.quotient.map (telescopeStep D n ≫ h (n + 1)) := by
-      refine (hh n).trans (Eq.trans ?_ (quotient_map_comp_quotient_map _ _))
+      refine (hh n).trans (Eq.trans ?_ (PointedHomotopyCat.quotient.map_comp _ _).symm)
       rw [hh, quotient_map_telescopeStep]
       exact (congrArg InducedCategory.Hom.hom (s.w (homOfLE n.le_succ))).symm
     simpa using (PointedHomotopyCat.quotient_map_eq_iff _ _).1 e
@@ -148,7 +140,7 @@ theorem exists_telescopeCocone_desc (s : Cocone D) :
   refine ⟨ObjectProperty.homMk (telescopeCounit D ≫ PointedHomotopyCat.quotient.map d), fun n ↦
     ObjectProperty.hom_ext _ ?_⟩
   refine (telescopeι_hom_comp_telescopeCounit_assoc D n _).trans (Eq.trans ?_ (hh n))
-  exact (quotient_map_comp_quotient_map _ _).trans (congrArg _ (hd n))
+  exact (PointedHomotopyCat.quotient.map_comp _ _).symm.trans (congrArg _ (hd n))
 
 /-- **Maps from a compact complex to the telescope factor through a stage.** -/
 theorem exists_comp_telescopeι_eq (K : PointedCWHomotopyCat.{u}) [CompactSpace K.obj.as.carrier]
@@ -164,7 +156,7 @@ theorem exists_comp_telescopeι_eq (K : PointedCWHomotopyCat.{u}) [CompactSpace 
   refine ⟨n, ObjectProperty.homMk (PointedHomotopyCat.quotient.map g'),
     (bijective_hom_comp_telescopeCounit D K).1 <| (Category.assoc _ _ _).trans ?_⟩
   exact (congrArg _ (telescopeι_hom_comp_telescopeCounit D n)).trans <|
-    (quotient_map_comp_quotient_map _ _).trans (h'.trans hg₀)
+    (PointedHomotopyCat.quotient.map_comp _ _).symm.trans (h'.trans hg₀)
 
 /-- The telescope of a sequence of path-connected complexes is path-connected. -/
 theorem pathConnectedSpace_telescope [∀ n, PathConnectedSpace (D.obj n).obj.as.carrier] :
