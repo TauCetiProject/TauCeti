@@ -296,7 +296,7 @@ noncomputable def orbitRecord (c : ι → ℝ) (hpq : p ≠ q) :
     (fun _ hb ↦ connectingOrbitHomeomorphLevelSlice_symm_apply hlt hf hpq hb) c
 
 /-- The record of a class of orbits consists of its representatives on the levels. -/
-private theorem coe_orbitRecord_apply (hpq : p ≠ q) (m : Quotient (φ.connectingOrbitSetoid p q))
+theorem coe_orbitRecord_apply (hpq : p ≠ q) (m : Quotient (φ.connectingOrbitSetoid p q))
     (i : c ⁻¹' Ioo (f q) (f p)) :
     (orbitRecord hlt hf c hpq m).val i =
       connectingOrbitHomeomorphLevelSlice hlt hf hpq i.property m :=
