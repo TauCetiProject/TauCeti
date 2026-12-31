@@ -209,7 +209,7 @@ theorem mem_isotypicComponentSubrep {v : V} :
 
 /-- The `σ`-isotypic component of `ρ`, as a representation, is its own `σ`-isotypic component. -/
 @[simp]
-theorem isotypicComponent_toRepresentation_isotypicComponentSubrep :
+theorem isotypicComponent_toRepresentation_isotypicComponentSubrep_eq_top :
     (ρ.isotypicComponentSubrep σ).toRepresentation.isotypicComponent σ = ⊤ := by
   let S := ρ.isotypicComponentSubrep σ
   have h : ρ.isotypicComponent σ ≤
