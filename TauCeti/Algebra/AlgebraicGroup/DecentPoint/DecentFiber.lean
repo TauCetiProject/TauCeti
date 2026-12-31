@@ -10,8 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilin
 public import TauCeti.Algebra.Module.Lattice.StandardLattice
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Tensor
 import TauCeti.Algebra.Algebra.SMulDistribClass
-import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 import TauCeti.LinearAlgebra.Basis.Span.Extend
+import TauCeti.LinearAlgebra.LinearMap.FixedPoints
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 
 /-!
@@ -35,8 +36,8 @@ extension `ℚ_{p^r}` inside the completion of `ℚ_p^{ur}`. This file identifie
   component `(b σ) ^ r` is multiplication by `π ^ n`.
 * Conversely, suppose that `σ` preserves a valuation `v` with `v π ≠ 1` and that every element of
   `L` fixed by `σ ^ r` comes from `K`. A decent basis of `L ⊗ V` can be chosen among the weight
-  vectors fixed by `σ ^ r` (`TauCeti.IsDecentPoint.exists_basis_iterate_eq`), and it is a
-  `K`-basis of the decent fibre (`LinearMap.decentFiber_eq_span_range`). In any basis of `L ⊗ V`
+  vectors fixed by `σ ^ r` (`TauCeti.IsDecentPoint.exists_basis_iterate_eq`), and its `K`-span is
+  the decent fibre (`LinearMap.decentFiber_eq_span_range`). In any basis of `L ⊗ V`
   made of vectors fixed by `σ ^ r`, such as a basis chosen among the vectors `1 ⊗ v` or, if `V`
   has a basis `e`, the basis `1 ⊗ e i`, the coordinates of a vector fixed by `σ ^ r` are fixed by
   `σ ^ r`, so they come from `K`.
@@ -141,10 +142,10 @@ private theorem decentFiber_le_span_range (h : IsDecentPoint σ π b r l)
   rw [hspan]
   refine Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦
     (B.mem_span_range_iff_forall_repr_mem _).2 fun j ↦ hK _ ?_)
-  have hfix := Filter.eventually_top.1 (B.eventually_forall_apply_repr_eq (G := Unit) (F := ⊤)
-    (σ := fun _ ↦ TauCeti.DistribMulAction.toSemilinearMap L (L ⊗[E] V) (σ ^ r))
-    (fun i ↦ .of_forall fun _ ↦ (TauCeti.DistribMulAction.toSemilinearMap_apply ..).trans (hB i))
-    (.of_forall fun _ ↦ (TauCeti.DistribMulAction.toSemilinearMap_apply ..).trans (hf i))) () j
+  have hfix := (B.isFixedPt_iff_forall_repr
+    (F := TauCeti.DistribMulAction.toSemilinearMap L (L ⊗[E] V) (σ ^ r))
+    fun i ↦ (TauCeti.DistribMulAction.toSemilinearMap_apply ..).trans (hB i)).1
+    ((TauCeti.DistribMulAction.toSemilinearMap_apply ..).trans (hf i)) j
   rwa [MulSemiringAction.toRingHom_apply, AlgEquiv.smul_def] at hfix
 
 /-- **Scalar extension of the decent fibre of a decent point.** Let `b` be decent of period `r`.
@@ -234,10 +235,8 @@ theorem decentFiber_eq_standardLattice (h : IsDecentPoint σ π b r l)
   rw [standardLattice_eq_span]
   refine le_antisymm ?_ (Submodule.span_le.2 (Set.range_subset_iff.2 h.one_tmul_mem_decentFiber))
   -- A basis of `L ⊗ V` can be chosen among the vectors `1 ⊗ v`, which are fixed by `σ ^ r`.
-  have hspan : Submodule.span L (Set.range fun x : V ↦ (1 : L) ⊗ₜ[E] x) = ⊤ := by
-    rw [← Set.image_univ]
-    refine (Submodule.baseChange_span L (Set.univ : Set V)).symm.trans ?_
-    rw [Submodule.span_univ, Submodule.baseChange_top]
+  have hspan := span_one_tmul_eq_top (R := E) (A := L) (X := fun x : V ↦ x)
+    (by rw [Set.range_id', Submodule.span_univ])
   obtain ⟨B, hB⟩ := (Module.Free.chooseBasis L (L ⊗[E] V)).exists_forall_mem_of_span_eq_top hspan
   choose w hw using hB
   refine (h.decentFiber_le_span_range hv hvπ hK B fun i ↦ ?_).trans
