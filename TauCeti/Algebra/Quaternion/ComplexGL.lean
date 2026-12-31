@@ -94,7 +94,6 @@ theorem specialUnitaryGroupToUnits_injective : Function.Injective specialUnitary
   Unitary.toUnits_injective.comp unitaryEquivSpecialUnitaryGroup.symm.injective
 
 /-- **The image of `SU(2)` in `ℍˣ` is the group of unit quaternions.** -/
-@[simp]
 theorem mem_range_specialUnitaryGroupToUnits_iff {q : ℍ[ℝ]ˣ} :
     q ∈ specialUnitaryGroupToUnits.range ↔ ‖(q : ℍ[ℝ])‖ = 1 := by
   refine ⟨?_, fun hq ↦ ?_⟩
