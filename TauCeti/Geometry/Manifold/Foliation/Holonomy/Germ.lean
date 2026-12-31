@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Germ
 public import TauCeti.Geometry.Manifold.Foliation.Homotopy
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Order.Filter.Germ
 
 /-!
 # Holonomy germs of leafwise paths
@@ -43,7 +44,12 @@ chart at `x` (`TauCeti.Foliation.holonomyGerm_const_eq_of_snd_eq`). Composing wi
 changes the transversal at the start or at the end of a path
 (`TauCeti.Foliation.holonomyGerm_eq_compTendsto'_holonomyGerm_const`,
 `TauCeti.Foliation.holonomyGerm_eq_holonomyGerm_const_compTendsto'`), so the holonomy germs of one
-path between different transversals are conjugate by plaque projections.
+path between different transversals are conjugate by plaque projections. In particular, whether two
+paths have the same holonomy germ does not depend on the starting transversal
+(`TauCeti.Foliation.holonomyGerm_eq_of_holonomyGerm_eq`), and between interior points of
+transversals it holds exactly when the loop running through the first path and then through the
+second in reverse has the identity holonomy germ
+(`TauCeti.Foliation.holonomyGerm_eq_iff_holonomyGerm_curveConcatIcc_reverse_eq_id`).
 
 For the lines of slope `θ` in `ℝ²`, the holonomy germ of the leaf segment from the vertical axis to
 the line `{1} × ℝ` is the germ of the translation `v ↦ v + θ`
@@ -332,6 +338,53 @@ theorem holonomyGerm_compTendsto'_holonomyGerm_reverse [FiniteDimensional ℝ E]
     rw [hg]
     exact hs.congr_path fun t _ ↦ by rw [sub_sub_cancel]
   exact hs'.germ_comp_eq_id hn hs'' hι₁ hι₀.isSmoothEmbedding.isEmbedding.isInducing
+
+/-- **Equal holonomy germs and loops.** On a manifold modelled on a finite-dimensional space
+without boundary, let `γ` and `γ'` be leafwise paths from an interior point `ι₀ z₀` of a transversal
+to an interior point `ι₁ z₁` of a transversal. Then `γ` and `γ'` have the same holonomy germ
+exactly when the loop `curveConcatIcc γ (fun t ↦ γ' (1 - t))`, running through `γ` and then through
+`γ'` in reverse, has the identity holonomy germ at `z₀`. -/
+theorem holonomyGerm_eq_iff_holonomyGerm_curveConcatIcc_reverse_eq_id [FiniteDimensional ℝ E]
+    [I.Boundaryless] [IsManifold J₀ 1 N₀] [IsManifold J₁ 1 N₁]
+    (hι₀ : F.IsTransversal J₀ 1 ι₀) (hz₀ : J₀.IsInteriorPoint z₀)
+    (hι₁ : F.IsTransversal J₁ 1 ι₁) (hz₁ : J₁.IsInteriorPoint z₁)
+    {γ' : ℝ → M} (hγ : F.IsLeafwisePath γ) (hγ' : F.IsLeafwisePath γ')
+    (hγ₀ : γ 0 = ι₀ z₀) (hγ'₀ : γ' 0 = ι₀ z₀) (hγ₁ : γ 1 = ι₁ z₁) (hγ'₁ : γ' 1 = ι₁ z₁) :
+    F.holonomyGerm ι₀ ι₁ γ z₀ z₁ = F.holonomyGerm ι₀ ι₁ γ' z₀ z₁ ↔
+      F.holonomyGerm ι₀ ι₀ (curveConcatIcc γ fun t ↦ γ' (1 - t)) z₀ z₀ = (id : N₀ → N₀) := by
+  rw [holonomyGerm_curveConcatIcc F.one_le hγ hγ'.reverse
+    (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₀ hι₁ hγ₁ hz₁ hι₀
+    (by rw [sub_zero, hγ'₁]) (by rw [sub_self, hγ'₀]) hz₀]
+  constructor
+  · intro heq
+    exact (Germ.compTendsto'_congr_right _ heq _ _).trans
+      (holonomyGerm_reverse_compTendsto'_holonomyGerm F.one_le hγ' hι₀ hγ'₀ hz₀ hι₁ hγ'₁ hz₁)
+  · intro hcomp
+    exact (Germ.eq_of_compTendsto'_eq_id
+      (tendsto_holonomyGerm hι₀.isSmoothEmbedding.isEmbedding.isInducing)
+      (tendsto_holonomyGerm hι₁.isSmoothEmbedding.isEmbedding.isInducing)
+      (holonomyGerm_compTendsto'_holonomyGerm_reverse F.one_le hγ' hι₀ hγ'₀ hz₀ hι₁ hγ'₁ hz₁)
+      hcomp).symm
+
+/-- **Equality of holonomy germs does not depend on the starting transversal.** On a manifold
+modelled on a finite-dimensional space without boundary, let `γ` and `γ'` be leafwise paths from
+`x = ι₀ z₀ = ι₂ z₂` to an interior point `ι₁ z₁` of a transversal, where `ι₀` is a transversal with
+`z₀` an interior point and `ι₂` is merely continuous near `z₂`. If `γ` and `γ'` have the same
+holonomy germ from `ι₀`, then they have the same holonomy germ from `ι₂`. -/
+theorem holonomyGerm_eq_of_holonomyGerm_eq [FiniteDimensional ℝ E] [I.Boundaryless]
+    [IsManifold J₀ 1 N₀] [IsManifold J₁ 1 N₁]
+    (hι₀ : F.IsTransversal J₀ 1 ι₀) (hz₀ : J₀.IsInteriorPoint z₀)
+    (hι₁ : F.IsTransversal J₁ 1 ι₁) (hz₁ : J₁.IsInteriorPoint z₁)
+    (h₂ : ∀ᶠ z in 𝓝 z₂, ContinuousAt ι₂ z) {γ' : ℝ → M}
+    (hγ : F.IsLeafwisePath γ) (hγ' : F.IsLeafwisePath γ')
+    (hγ₀ : γ 0 = ι₀ z₀) (hγ'₀ : γ' 0 = ι₀ z₀) (hγ₁ : γ 1 = ι₁ z₁) (hγ'₁ : γ' 1 = ι₁ z₁)
+    (hγ₂ : γ 0 = ι₂ z₂)
+    (heq : F.holonomyGerm ι₀ ι₁ γ z₀ z₁ = F.holonomyGerm ι₀ ι₁ γ' z₀ z₁) :
+    F.holonomyGerm ι₂ ι₁ γ z₂ z₁ = F.holonomyGerm ι₂ ι₁ γ' z₂ z₁ := by
+  have hc₀ : γ' 0 = γ 0 := hγ'₀.trans hγ₀.symm
+  rw [holonomyGerm_eq_compTendsto'_holonomyGerm_const F.one_le hγ hι₀ hγ₀ hz₀ hι₁ hγ₁ hz₁ h₂ hγ₂,
+    holonomyGerm_eq_compTendsto'_holonomyGerm_const F.one_le hγ' hι₀ hγ'₀ hz₀ hι₁ hγ'₁ hz₁ h₂
+      (hc₀.trans hγ₂), heq, hc₀]
 
 /-- **Holonomy of a constant path between two transversals is a plaque projection.** On a manifold
 modelled on a finite-dimensional space without boundary, let `x = ι₀ z₀ = ι₁ z₁` lie in a foliation

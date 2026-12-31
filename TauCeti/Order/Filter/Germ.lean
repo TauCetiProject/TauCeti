@@ -21,7 +21,7 @@ canonical map into germs is a local homomorphism, and constant germs of regular 
 regular.
 
 The file also gives the basic categorical laws for `Filter.Germ.compTendsto'`
-(`Filter.Germ.Tendsto.compTendsto'`, `Filter.Germ.id_compTendsto'`, `Filter.Germ.compTendsto'_id`,
+(`Filter.Germ.Tendsto.compTendsto'`, `Filter.Germ.compTendsto'_id`,
 `Filter.Germ.compTendsto'_assoc`, `Filter.Germ.eq_of_compTendsto'_eq_id`) and the equality
 criterion for Mathlib's reduced product `Filter.Product`
 (`Filter.productSetoid_apply`, `Filter.Product.coe_eq_coe`), and the analogous equivalence
@@ -90,16 +90,10 @@ theorem Tendsto.compTendsto' {g : Germ l₂ γ} {f : Germ l₁ β} (hg : g.Tends
   refine inductionOn g fun _ hg ↦ inductionOn f fun _ hf ↦ ?_
   exact coe_tendsto.2 ((coe_tendsto.1 hg).comp (coe_tendsto.1 hf))
 
-/-- Left identity law for `Filter.Germ.compTendsto'`. -/
-theorem id_compTendsto' {f : Germ l₁ β} (hf : f.Tendsto l₂) :
-    ((id : β → β) : Germ l₂ β).compTendsto' f hf = f := by
-  revert hf
-  exact inductionOn f fun _ _ ↦ rfl
-
 /-- Right identity law for `Filter.Germ.compTendsto'`. -/
 @[simp]
 theorem compTendsto'_id (g : Germ l₁ β) :
-    g.compTendsto' ((id : α → α) : Germ l₁ α) Filter.tendsto_id = g :=
+    g.compTendsto' ((id : α → α) : Germ l₁ α) Filter.tendsto_id.germ_tendsto = g :=
   inductionOn g fun _ ↦ rfl
 
 /-- Associativity of `Filter.Germ.compTendsto'`. -/
@@ -124,14 +118,14 @@ theorem eq_of_compTendsto'_eq_id {f : Germ l₁ β} {g₁ g₂ : Germ l₂ α}
     (hf : f.Tendsto l₂) (hg₂ : g₂.Tendsto l₁)
     (h₁ : g₁.compTendsto' f hf = ((id : α → α) : Germ l₁ α))
     (h₂ : f.compTendsto' g₂ hg₂ = ((id : β → β) : Germ l₂ β)) : g₁ = g₂ :=
-  calc g₁ = g₁.compTendsto' ((id : β → β) : Germ l₂ β) Filter.tendsto_id :=
+  calc g₁ = g₁.compTendsto' ((id : β → β) : Germ l₂ β) Filter.tendsto_id.germ_tendsto :=
           (compTendsto'_id g₁).symm
     _ = g₁.compTendsto' (f.compTendsto' g₂ hg₂) (hf.compTendsto' hg₂) :=
           compTendsto'_congr_right g₁ h₂.symm _ _
     _ = (g₁.compTendsto' f hf).compTendsto' g₂ hg₂ :=
           (compTendsto'_assoc g₁ hg₂ hf).symm
     _ = ((id : α → α) : Germ l₁ α).compTendsto' g₂ hg₂ := by rw [h₁]
-    _ = g₂ := id_compTendsto' hg₂
+    _ = g₂ := by simp only [coe_compTendsto', map_id, id_eq]
 
 end CompTendsto
 
