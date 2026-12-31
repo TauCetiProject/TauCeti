@@ -810,6 +810,7 @@ theorem sumEquivProd_apply_snd (x : EuclideanSpace 𝕜 (ι ⊕ κ)) (k : κ) :
   rfl
 
 end sumEquivProd
+
 section finAddEquivProd
 
 /-- Pairing `ζ ∈ 𝕜ⁿ⁺ᵐ` with a vector of the first block `𝕜ⁿ` only sees the first block of `ζ`. -/
@@ -828,6 +829,7 @@ theorem inner_finAddEquivProd_symm_zero_mk (ζ : EuclideanSpace 𝕜 (Fin (n + m
   simp [inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_add]
 
 end finAddEquivProd
+
 section sumCompl
 
 variable (𝕜) (p : ι → Prop) [DecidablePred p]
@@ -936,6 +938,7 @@ theorem inner_fst_sumComplEquivProd (x : EuclideanSpace 𝕜 ι) (u : EuclideanS
   simp [hpos, hneg]
 
 end sumCompl
+
 section finCastLE
 
 variable {m n : ℕ}
@@ -998,6 +1001,7 @@ theorem finrank_subtype_not_val_lt (hm : m ≤ n) :
     ← finrank_euclideanSpace (𝕜 := 𝕜), finrank_subtype_val_lt 𝕜 hm]
 
 end finCastLE
+
 section finsetCompl
 
 open scoped Finset
@@ -1084,6 +1088,7 @@ theorem basisFun_toBasis_constrL_apply {Y : Type*} [NormedAddCommGroup Y] [Norme
   simp [Module.Basis.constrL_apply, EuclideanSpace.basisFun_toBasis]
 
 end EuclideanSpace
+
 namespace TauCeti
 
 /-- The coordinates `(y₀, y₁)` of a point of the Euclidean plane, as a continuous linear equivalence
@@ -1206,6 +1211,7 @@ theorem euclideanLinearEquivHom_apply
   (rfl)
 
 end TauCeti
+
 namespace LinearEquiv
 
 variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
@@ -1226,6 +1232,7 @@ theorem toEuclideanIsometry_toLp (A : (ι → 𝕜) ≃ₗ[𝕜] (ι → 𝕜))
   (rfl)
 
 end LinearEquiv
+
 namespace PiLp
 
 open scoped InnerProductSpace
@@ -1283,6 +1290,7 @@ theorem adjoint_proj (i : ι) :
 end Adjoint
 
 end PiLp
+
 namespace LinearIsometry
 
 variable {ι κ 𝕜 H : Type*} [Fintype ι] [Fintype κ] [RCLike 𝕜] [NormedAddCommGroup H]
