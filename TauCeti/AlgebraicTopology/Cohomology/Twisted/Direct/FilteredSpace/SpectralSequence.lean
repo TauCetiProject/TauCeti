@@ -270,9 +270,9 @@ lemma decreasingFiltrationGradedMap_comp_cochainFiltrationGradedIso_hom (p a b :
         (filteredSpaceStepMap hX hX' g hg (by lia : a ≤ b))
         (pullbackSquareMap (filteredSpaceStepMap_fst_comp_ofSubset_map hX hX' g hg (by lia)) η))
         ComplexShape.embeddingUpNat := by
-  rw [cochainFiltrationGradedIso, cochainFiltrationGradedIso, Iso.trans_hom, Iso.trans_hom,
-    decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom_assoc g hg η hX hX' p a b ha hb,
-    cochainFiltrationCokernelMap_comp_cochainFiltrationCokernelIso_hom, Category.assoc]
+  simp only [cochainFiltrationGradedIso, Iso.trans_hom, Category.assoc]
+  rw [decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom_assoc g hg η hX hX' p a b ha hb,
+    cochainFiltrationCokernelMap_comp_cochainFiltrationCokernelIso_hom]
   refine _ ≫= _ ≫= congrArg (extendMap · ComplexShape.embeddingUpNat) ?_
   exact TopPair.directCochainComplexPullbackMap_congr
     (filteredSpaceStepMap_def hX hX' g hg _).symm _ _ η
@@ -303,9 +303,9 @@ theorem cochainFiltrationSpectralSequenceFirstPageXIso_hom_naturality (p q a b :
     (filteredSpaceStepMap hX hX' g hg (by lia : a ≤ b))
     (pullbackSquareMap (filteredSpaceStepMap_fst_comp_ofSubset_map hX hX' g hg (by lia)) η))
     ComplexShape.embeddingUpNat (j := n) (j' := p + q) hn.symm
-  rw [cochainFiltrationSpectralSequenceMap, cochainFiltrationSpectralSequenceFirstPageXIso_hom,
-    cochainFiltrationSpectralSequenceFirstPageXIso_hom, reassoc_of% e₁, reassoc_of% e₂, e₃,
-    Category.assoc, Category.assoc]
+  simp only [cochainFiltrationSpectralSequenceMap,
+    cochainFiltrationSpectralSequenceFirstPageXIso_hom, Category.assoc]
+  rw [reassoc_of% e₁, reassoc_of% e₂, e₃]
 
 /-- **The comparison theorem for maps of filtered spaces with local coefficients.** If a map over
 `g` and `η` is a quasi-isomorphism on the quotients of the stages at `p - 1` and `p`, for every `p`,

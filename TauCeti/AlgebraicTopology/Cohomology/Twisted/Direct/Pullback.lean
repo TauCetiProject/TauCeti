@@ -527,11 +527,10 @@ lemma cochainComplexPullback_comp_cochainComplexPullbackMap_pullbackSquareMap (w
   have h := cochainComplexPullback_comp_eqToHom w L
     ((pullback_obj_comp r.hom i'.hom L).symm.trans
       (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w))
-  rw [cochainComplexPullbackMap_def, cochainComplexPullbackMap_def,
-    pullbackSquareMap_eq_eqToHom_comp,
-    cochainComplexCoefficientMap_comp, reassoc_of% h, cochainComplexCoefficientMap_comp,
-    cochainComplexPullback_comp_assoc, Category.assoc,
-    cochainComplexPullback_coefficient_naturality]
+  simp only [cochainComplexPullbackMap_def, pullbackSquareMap_eq_eqToHom_comp,
+    cochainComplexCoefficientMap_comp, Category.assoc]
+  rw [reassoc_of% h, cochainComplexPullback_comp_assoc]
+  simp only [cochainComplexPullback_coefficient_naturality]
 
 end Square
 

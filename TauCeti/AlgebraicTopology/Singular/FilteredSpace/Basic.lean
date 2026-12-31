@@ -707,16 +707,16 @@ lemma filteredSpaceStepMap_fst_comp_ofSubset_map {a b : ℤ} (hab : a ≤ b) :
 
 /-- The identity of a filtered space induces the identity of each pair `(X b, X a)`. -/
 @[simp]
-lemma filteredSpaceStepMap_id (h : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) {a b : ℤ}
-    (hab : a ≤ b) : filteredSpaceStepMap hX hX (𝟙 Y) h hab = 𝟙 _ :=
+lemma filteredSpaceStepMap_id {a b : ℤ} (hab : a ≤ b) :
+    filteredSpaceStepMap hX hX (𝟙 Y) (fun q ↦ Set.mapsTo_id (X q)) hab = 𝟙 _ :=
   TopPair.ofInclusionRestrictMap_id (hX hab)
 
 /-- A composite of maps of filtered spaces induces the composite of the maps of pairs
 `(X b, X a) ⟶ (X' b, X' a) ⟶ (X'' b, X'' a)`. -/
 @[reassoc]
 lemma filteredSpaceStepMap_comp (g' : Y' ⟶ Y'') (hg' : ∀ q, Set.MapsTo g' (X' q) (X'' q))
-    (hgg' : ∀ q, Set.MapsTo (g ≫ g') (X q) (X'' q)) {a b : ℤ} (hab : a ≤ b) :
-    filteredSpaceStepMap hX hX'' (g ≫ g') hgg' hab =
+    {a b : ℤ} (hab : a ≤ b) :
+    filteredSpaceStepMap hX hX'' (g ≫ g') (fun q ↦ (hg' q).comp (hg q)) hab =
       filteredSpaceStepMap hX hX' g hg hab ≫ filteredSpaceStepMap hX' hX'' g' hg' hab :=
   TopPair.ofInclusionRestrictMap_comp (hX hab) (hX' hab) (hX'' hab) g (hg a) (hg b)
     g' (hg' a) (hg' b)
