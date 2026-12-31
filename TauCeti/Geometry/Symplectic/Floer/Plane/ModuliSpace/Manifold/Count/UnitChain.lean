@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -232,7 +233,7 @@ variable
   (hplane : ∀ q : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
     (rigidFloerPlaneSpace hσ hc hHs .negative K J q.2).Finite)
 
-include ha hK hKH hH hJ hJt hJe hnd hJₑ hJₑper hJₑt
+include ha hK hKH hH hJ hJt hJe hnd
 
 /-- For a given output `p₀`, only finitely many capped orbits `p₁` occur in the middle of a
 once-broken Floer plane. -/
@@ -241,6 +242,17 @@ private theorem finite_setOf_nonempty_brokenPlaneSpace
     {p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t) |
       (rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0).Nonempty ∧
         (rigidFloerPlaneSpace hσ hc hHs .negative K J p₁.2).Nonempty}.Finite := by
+  -- The properties of `J_e` follow from those of `J`, read through the reflection of the end.
+  obtain ⟨-, hs, ht, hp⟩ :=
+    hσ.isNondegenerate.apply_eq_and_contDiffOn_and_tames_and_periodic_endStructure hJ hJt hJe
+  simp only [endSign_negative, neg_one_mul] at hs ht hp
+  have hJₑ (α : M) : ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α Jₑ)
+      (univ ×ˢ (extChartAt I α).target) := by
+    simpa using contDiffOn_almostComplexInChartAt_comp (f := Neg.neg)
+      (S := univ ×ˢ (extChartAt I α).target) (hs α) contDiff_neg fun _ hq ↦ ⟨mem_univ _, hq.2⟩
+  have hJₑper : Periodic Jₑ 1 := fun t ↦ by simpa [add_comm] using (hp (-t - 1)).symm
+  have hJₑt (t : ℝ) (x : M) : (hσ.isNondegenerate.symplecticFormAt x).Tames (Jₑ t x) := by
+    simpa using ht (-t) x
   refine (finite_setOf_nonempty_rigidFloerPlaneSpace_negative_and_le_hamiltonianAction hσ ha hc hK
     hKH hH hHs hJ hJt hJe hnd (CappedOrbit.hamiltonianAction hσ ha hHs p₀)).subset
       fun p₁ ⟨hw, hu⟩ ↦ ⟨hu, ?_⟩
@@ -258,8 +270,7 @@ theorem finite_brokenPlaneSpace {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonian
     (htraj : ∀ p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
       (rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0).Finite) :
     Finite (BrokenPlaneSpace hσ hc hHs K J Jₑ p₀) := by
-  have hS := finite_setOf_nonempty_brokenPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hJₑ hJₑper
-    hJₑt p₀
+  have hS := finite_setOf_nonempty_brokenPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd p₀
   have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (htraj p₁).to_subtype
   have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (hplane p₁).to_subtype
   exact .of_equiv _ <| Equiv.sigmaSubtypeEquivOfSubset
@@ -291,8 +302,8 @@ theorem floerDifferential_planeUnitChain_apply_val
     rw [Nat.coe_castAddMonoidHom, Nat.card_prod, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
       planeUnitChain_apply_val, floerDifferentialKernel_def, floerTrajectoryCount_def,
       floerPlaneCount_def, Nat.cast_mul, mul_comm]
-  · refine (finite_setOf_nonempty_brokenPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hJₑ
-      hJₑper hJₑt p₀).subset fun p₁ hp₁ ↦ ?_
+  · refine (finite_setOf_nonempty_brokenPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
+      p₀).subset fun p₁ hp₁ ↦ ?_
     obtain ⟨w, u⟩ := (Nat.card_ne_zero.1 (Function.mem_support.1 hp₁)).1.some
     exact ⟨⟨_, w.property⟩, ⟨_, u.property⟩⟩
 
