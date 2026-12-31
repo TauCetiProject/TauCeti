@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Logic.Equiv.Defs
+public import Mathlib.Order.Atoms
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Combinatorics.PosetPolytope.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -188,6 +189,22 @@ end LT
 theorem transfer_apply_of_isMin [Preorder P] (f : P → ℝ) {x : P} (hx : IsMin x) :
     transfer f x = f x := by
   simp [transfer_apply, Set.Iio_def, hx.Iio_eq]
+
+/-- **Stanley's cover formula.** For a monotone function, transfer subtracts the supremum of
+zero and the values at the lower covers. This also works on infinite orders in which every
+strict predecessor lies below a lower cover. -/
+theorem _root_.Monotone.transfer_apply_eq_sub_sSup_covBy [Preorder P] [IsStronglyCoatomic P]
+    {f : P → ℝ} (hf : Monotone f) (x : P) :
+    transfer f x = f x - sSup (insert 0 (f '' {y | y ⋖ x})) := by
+  rw [transfer_apply]
+  congr 1
+  apply csSup_eq_csSup_of_forall_exists_le
+  · rintro _ (rfl | ⟨z, hz, rfl⟩)
+    · exact ⟨0, Set.mem_insert _ _, le_rfl⟩
+    obtain ⟨y, hzy, hyx⟩ := exists_le_covBy_of_lt hz
+    exact ⟨f y, Set.mem_insert_of_mem _ ⟨y, hyx, rfl⟩, hf hzy⟩
+  · exact fun r hr ↦
+      ⟨r, Set.insert_subset_insert (Set.image_mono fun _ h ↦ CovBy.lt h) hr, le_rfl⟩
 
 variable [PartialOrder P]
 

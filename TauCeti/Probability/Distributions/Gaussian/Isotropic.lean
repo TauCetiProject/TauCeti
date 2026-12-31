@@ -37,6 +37,10 @@ For `v > 0` the law `N(m, v I)` is Lebesgue measure tilted by `x ↦ -‖x - m�
 `x ↦ f x + ⟪g, x⟫` is tilting the law centred at `m + v g` by `f`
 (`TauCeti.Probability.multivariateGaussian_smul_one_tilted_add_inner`): the linear part of a tilt
 of an isotropic Gaussian law is absorbed by a translation, as in the Cameron–Martin formula.
+
+On any finite-dimensional real inner product space, tilting an additive Haar measure by
+`x ↦ -(κ / 2) ‖x‖²` with `κ > 0` gives the standard Gaussian law dilated by `(√κ)⁻¹`
+(`MeasureTheory.Measure.tilted_neg_div_two_mul_norm_sq`).
 -/
 
 public section
@@ -242,3 +246,27 @@ theorem multivariateGaussian_smul_one_tilted_add_inner {v : ℝ} (hv : 0 < v)
   ring
 
 end TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+/-- Tilting any additive Haar measure by `-(κ / 2) ‖x‖²`, `κ > 0`, gives the standard Gaussian law
+dilated by `(√κ)⁻¹`: the tilt does not depend on the normalisation of the measure. -/
+theorem tilted_neg_div_two_mul_norm_sq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure] {κ : ℝ} (hκ : 0 < κ) :
+    μ.tilted (fun x ↦ -(κ / 2 * ‖x‖ ^ 2)) = (stdGaussian E).map ((√κ)⁻¹ • ·) := by
+  have hc : (√κ)⁻¹ ≠ 0 := (inv_pos.2 (sqrt_pos.2 hκ)).ne'
+  have hexp (x : E) : -‖x‖ ^ 2 / (2 * (√κ)⁻¹ ^ 2) = -(κ / 2 * ‖x‖ ^ 2) := by
+    rw [inv_pow, sq_sqrt hκ.le]
+    field_simp
+  have h := TauCeti.Probability.map_smul_stdGaussian_eq_withDensity_norm E hc
+  simp_rw [hexp] at h
+  have hprob : IsProbabilityMeasure ((stdGaussian E).map ((√κ)⁻¹ • ·)) :=
+    (isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
+  rw [h] at hprob ⊢
+  rw [isAddLeftInvariant_eq_smul μ volume, ← coe_nnreal_smul,
+    tilted_smul_measure _ _ (ENNReal.coe_ne_zero.2
+      (addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne') ENNReal.coe_ne_top]
+  exact tilted_eq_withDensity_of_isProbabilityMeasure (by fun_prop)
+
+end MeasureTheory.Measure

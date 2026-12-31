@@ -30,6 +30,8 @@ cell diameter.
 
 * `TauCeti.SimplicialMesh.bubbleSpace`: the space of cell bubbles, a subspace of the Lagrange space
   of degree `d + 1`.
+* `TauCeti.SimplicialMesh.miniSubmoduleW1p0` enriches the continuous piecewise affine space
+  with cell bubbles in `W^{1,p}_0(Ω)`.
 * `TauCeti.SimplicialMesh.cellBubble`: the bubble function of one cell extended by zero. These
   functions are linearly independent and span the space
   (`TauCeti.SimplicialMesh.linearIndependent_cellBubble`,
@@ -99,6 +101,44 @@ theorem exists_W1p0_of_mem_bubbleSpace {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p
       W1p.value (u : W1p volume M.domainOpens p) =ᵐ[volume.restrict M.domainOpens] v ∧
         W1p.gradient (u : W1p volume M.domainOpens p) =ᵐ[volume.restrict M.domainOpens] ∇ v :=
   M.exists_W1p0_of_mem_lagrangeSpace hp hv.1 (M.eqOn_zero_frontier_of_mem_bubbleSpace hv)
+
+/-! ### The scalar MINI velocity space -/
+
+section Mini
+
+variable {Ω : Opens (EuclideanSpace ℝ (Fin d))} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+variable (Ω p) in
+/-- The scalar MINI velocity space consists of elements of `W^{1,p}_0(Ω)` that agree almost
+everywhere on `Ω` with the sum of a continuous piecewise affine function on the mesh and a
+linear combination of its cell bubbles. -/
+def miniSubmoduleW1p0 : Submodule ℝ (W1p0 volume Ω p) :=
+  (Ω.submoduleW1pOf p (M.lagrangeSpace 1 ⊔ M.bubbleSpace)).comap (W1p0 volume Ω p).subtype
+
+/-- Membership amounts to having a piecewise affine plus bubble representative. -/
+theorem mem_miniSubmoduleW1p0_iff {u : W1p0 volume Ω p} :
+    u ∈ M.miniSubmoduleW1p0 Ω p ↔ ∃ f ∈ M.lagrangeSpace 1 ⊔ M.bubbleSpace,
+      W1p.value (u : W1p volume Ω p) =ᵐ[volume.restrict (Ω : Set _)] f :=
+  Opens.mem_submoduleW1pOf_iff
+
+/-- The MINI velocity space contains the continuous piecewise affine functions in
+`W^{1,p}_0(Ω)`. -/
+theorem lagrangeSubmoduleW1p0_le_miniSubmoduleW1p0 :
+    M.lagrangeSubmoduleW1p0 1 Ω p ≤ M.miniSubmoduleW1p0 Ω p := by
+  rw [lagrangeSubmoduleW1p0_def]
+  exact Submodule.comap_mono (Opens.submoduleW1pOf_mono le_sup_left)
+
+/-- A MINI velocity component is a Dirichlet Lagrange function of degree at most `d + 1`. -/
+theorem miniSubmoduleW1p0_le_lagrangeSubmoduleW1p0 :
+    M.miniSubmoduleW1p0 Ω p ≤ M.lagrangeSubmoduleW1p0 (d + 1) Ω p := by
+  rw [lagrangeSubmoduleW1p0_def]
+  exact Submodule.comap_mono (Opens.submoduleW1pOf_mono
+    (sup_le (M.lagrangeSpace_mono (by omega)) M.bubbleSpace_le_lagrangeSpace))
+
+instance finiteDimensional_miniSubmoduleW1p0 : FiniteDimensional ℝ (M.miniSubmoduleW1p0 Ω p) :=
+  Submodule.finiteDimensional_of_le M.miniSubmoduleW1p0_le_lagrangeSubmoduleW1p0
+
+end Mini
 
 /-! ### The bubble of a cell -/
 
