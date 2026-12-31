@@ -24,6 +24,9 @@ and that `φ = 0` if every `T i φ` vanishes. The conclusion is that each irredu
 `A` is a subquotient of some `U i`. If moreover `U i` is a sum of stable submodules, such as those
 induced from the individual cuspidal representations, the subquotient occurs in one of these.
 
+Without an order on the family and without submodules `U i`, an irreducible subquotient of `A`
+occurs in the common kernel of the `T i` or in some `C i`.
+
 In general `A` does not embed in a sum of the `U i`, because `T i φ` need not lie in `U i` when a
 smaller `T j φ` is nonzero. This is why the statement is about subquotients.
 
@@ -101,8 +104,8 @@ theorem IsSubquotientOf.exists_of_forall_lt_apply_eq_zero [Preorder ι] (hB : B.
 
 /-- **The common kernel of finitely many joint intertwiners** `T i : A → C i`: an irreducible
 subquotient of `A` occurs in the common kernel or in some `C i`. For automorphic forms and their
-constant terms along the proper parabolic subgroups, the common kernel is the space of cusp
-forms. -/
+constant terms along the finitely many standard proper parabolic subgroups, the common kernel is the
+space of cusp forms. -/
 theorem IsSubquotientOf.iInf_ker_or_exists (hB : B.IsIrreducible) (h : B.IsSubquotientOf A)
     {T : ∀ i, M.Hom (P i)}
     (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap) :

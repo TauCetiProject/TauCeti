@@ -176,10 +176,11 @@ theorem maximal_isCompact_fixedSubgroup :
   rw [fixedSubgroup_eq_compactSubgroup]
   exact D.model.maximal_isCompact_compactSubgroup
 
-/-- **The maximal compact subgroup meets every connected component**: in the Cartan decomposition
-`G = K · exp~ 𝔭_H` of the model, the second factor lies in the identity component. -/
+/-- **The fixed subgroup `K` of a Cartan involution meets every connected component of `G`**: the
+identity component and `K` generate `G`. -/
 theorem connectedComponentOfOne_sup_fixedSubgroup_eq_top [IsTopologicalGroup G] :
     Subgroup.connectedComponentOfOne G ⊔ D.fixedSubgroup = ⊤ := by
+  -- In the Cartan decomposition of the model, the second factor lies in the identity component.
   refine eq_top_iff.2 fun g _ ↦ ?_
   obtain ⟨⟨k, X⟩, rfl⟩ := D.model.cartanHomeomorph.surjective g
   rw [FiniteCartanMatrixModel.cartanHomeomorph_apply, fixedSubgroup_eq_compactSubgroup]

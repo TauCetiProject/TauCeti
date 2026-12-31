@@ -49,7 +49,8 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   translates and by its composition with inversion. By `TauCeti.HasRapidDecay.comp`, translations
   and inversion therefore preserve the functions of rapid decay with respect to a height.
 * `TauCeti.GroupHeight.hasModerateGrowth_self_comp_mul_right`,
-  `TauCeti.GroupHeight.hasModerateGrowth_self_comp_inv`: conversely, the right translates and the
+  `TauCeti.GroupHeight.hasModerateGrowth_self_comp_mul_left`,
+  `TauCeti.GroupHeight.hasModerateGrowth_self_comp_inv`: conversely, the translates and the
   composition with inversion are polynomially dominated by the height.
 * `TauCeti.GroupHeight.exists_mul_rpow_le`: `H (x * y) ^ N ≤ C * (H x ^ N * H y ^ M)` for every real
   exponent `N`, with `M` depending on `N`.
@@ -292,6 +293,14 @@ theorem hasModerateGrowth_comp_mul_left (y : G) : HasModerateGrowth (fun x ↦ H
   refine (HasModerateGrowth.iff_nat fun x ↦ H.one_le (y * x)).2 ⟨C * H y⁻¹, 1, fun x ↦ ?_⟩
   rw [Real.norm_of_nonneg (H.nonneg x)]
   simpa [mul_assoc] using hC y⁻¹ (y * x)
+
+/-- The left translates of a height are polynomially dominated by the height. -/
+theorem hasModerateGrowth_self_comp_mul_left (y : G) :
+    HasModerateGrowth H fun x ↦ H (y * x) := by
+  obtain ⟨C, -, hC⟩ := H.exists_mul_le
+  refine (HasModerateGrowth.iff_nat H.one_le).2 ⟨C * H y, 1, fun x ↦ ?_⟩
+  rw [Real.norm_of_nonneg (H.nonneg _)]
+  exact (hC y x).trans_eq (by ring)
 
 /-- A height is polynomially dominated by its composition with inversion. -/
 theorem hasModerateGrowth_comp_inv : HasModerateGrowth (fun x ↦ H x⁻¹) H := by

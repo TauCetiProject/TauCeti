@@ -97,36 +97,28 @@ variable [ContinuousConstSMul (ConjAct D) D]
 
 /-- **The `(𝔤, K)`-module of automorphic forms**, inside the `K`-finite smooth functions of finite
 level. -/
-def automorphicFormsGKSubmodule : GKSubmodule (kFiniteModule I D K.subtype) where
-  toLieSubmodule :=
-    { toSubmodule := (automorphicForms I Γ K H.one_le).comap
-        (kFiniteFunctions I D K.subtype).toSubmodule.subtype
-      lie_mem {X f} hf := by
-        obtain ⟨C, rfl⟩ := hK
-        rw [AddSubsemigroup.mem_carrier, AddSubmonoid.mem_toSubsemigroup,
-          Submodule.mem_toAddSubmonoid, Submodule.mem_comap, Submodule.subtype_apply,
-          mem_automorphicForms] at hf ⊢
-        rw [LieSubmodule.coe_bracket]
-        exact hf.lie C X }
-  apply_mem k f hf := by
-    rw [LieSubmodule.mem_mk_iff', Submodule.mem_comap, Submodule.subtype_apply] at hf ⊢
-    rw [mem_automorphicForms] at hf ⊢
-    rw [coe_kFiniteModule_ρ_apply, Subgroup.subtype_apply]
-    exact hf.rightTranslate_mk H.nonneg k 1
-      (H.hasModerateGrowth_self_comp_mul_right _)
+def automorphicFormsGKSubmodule : GKSubmodule (kFiniteModule I D K.subtype) :=
+  kFiniteGKSubmodule (automorphicForms I Γ K H.one_le)
+    (fun X f hf ↦ by
+      obtain ⟨C, rfl⟩ := hK
+      exact mem_automorphicForms.2 ((mem_automorphicForms.1 hf).lie C X))
+    fun k f hf ↦ by
+      rw [mem_automorphicForms] at hf ⊢
+      rw [Subgroup.subtype_apply]
+      exact hf.rightTranslate_mk H.nonneg k 1 (H.hasModerateGrowth_self_comp_mul_right _)
 
 variable {hK H Γ}
 
 @[simp]
 theorem mem_automorphicFormsGKSubmodule {f : kFiniteFunctions I D K.subtype} :
-    f ∈ automorphicFormsGKSubmodule hK H Γ ↔ IsAutomorphicForm Γ K H f.val :=
-  mem_automorphicForms (h := H.one_le)
+    f ∈ automorphicFormsGKSubmodule hK H Γ ↔ IsAutomorphicForm Γ K H f.val := by
+  rw [automorphicFormsGKSubmodule, mem_kFiniteGKSubmodule, mem_automorphicForms]
 
 /-- The functions in the joint module are exactly the automorphic forms. -/
 theorem mem_range_realization_automorphicFormsGKSubmodule :
     f ∈ (realization (automorphicFormsGKSubmodule hK H Γ)).range ↔ IsAutomorphicForm Γ K H f := by
-  rw [mem_range_realization]
-  simp only [mem_automorphicFormsGKSubmodule, exists_prop, and_iff_right_iff_imp]
+  rw [automorphicFormsGKSubmodule, mem_range_realization_kFiniteGKSubmodule, mem_automorphicForms,
+    and_iff_right_iff_imp]
   exact fun hf ↦ mem_kFiniteFunctions.2 hf.compactFinite
 
 /-- Every vector of the joint module is an automorphic form. -/
@@ -138,11 +130,11 @@ theorem isAutomorphicForm_realization
 
 /-- Right translation by the finite adelic points preserves automorphic forms. -/
 theorem isStable_automorphicFormsGKSubmodule :
-    (kFiniteAction I D K.subtype).IsStable (automorphicFormsGKSubmodule hK H Γ) := by
-  refine (isStable_iff _).2 fun t f hf ↦ ?_
-  rw [mem_automorphicFormsGKSubmodule] at hf ⊢
-  rw [coe_kFiniteAction_ρ_apply, ← rightTranslate_one_mk]
-  exact hf.rightTranslate_mk H.nonneg 1 t (H.hasModerateGrowth_self_comp_mul_right _)
+    (kFiniteAction I D K.subtype).IsStable (automorphicFormsGKSubmodule hK H Γ) :=
+  isStable_kFiniteGKSubmodule fun t f hf ↦ by
+    rw [mem_automorphicForms] at hf ⊢
+    rw [← rightTranslate_one_mk]
+    exact hf.rightTranslate_mk H.nonneg 1 t (H.hasModerateGrowth_self_comp_mul_right _)
 
 variable (hK H Γ) in
 /-- **The joint module of automorphic forms**: the finite adelic points act by right translation on
@@ -213,35 +205,28 @@ variable [IsTopologicalGroup G] [IsTopologicalGroup D]
   [∀ i, DiscreteTopology (Γ.subgroupOf (N i))] [∀ i, CompactSpace (N i ⧸ Γ.subgroupOf (N i))]
 
 /-- **The `(𝔤, K)`-module of cusp forms** for the family `N`. -/
-def cuspFormsGKSubmodule : GKSubmodule (kFiniteModule I D K.subtype) where
-  toLieSubmodule :=
-    { toSubmodule := (cuspForms I Γ K N H.one_le).comap
-        (kFiniteFunctions I D K.subtype).toSubmodule.subtype
-      lie_mem {X f} hf := by
-        obtain ⟨C, rfl⟩ := hK
-        rw [AddSubsemigroup.mem_carrier, AddSubmonoid.mem_toSubsemigroup,
-          Submodule.mem_toAddSubmonoid, Submodule.mem_comap, Submodule.subtype_apply] at hf ⊢
-        rw [LieSubmodule.coe_bracket]
-        exact lie_mem_cuspForms C hf X }
-  apply_mem k f hf := by
-    rw [LieSubmodule.mem_mk_iff', Submodule.mem_comap, Submodule.subtype_apply] at hf ⊢
-    rw [coe_kFiniteModule_ρ_apply, Subgroup.subtype_apply]
-    exact rightTranslate_mk_mem_cuspForms hf k 1
+def cuspFormsGKSubmodule : GKSubmodule (kFiniteModule I D K.subtype) :=
+  kFiniteGKSubmodule (cuspForms I Γ K N H.one_le)
+    (fun X f hf ↦ by
+      obtain ⟨C, rfl⟩ := hK
+      exact lie_mem_cuspForms C hf X)
+    fun k f hf ↦ by
+      rw [Subgroup.subtype_apply]
+      exact rightTranslate_mk_mem_cuspForms hf k 1
 
 variable {hK H Γ N}
 
 @[simp]
 theorem mem_cuspFormsGKSubmodule {f : kFiniteFunctions I D K.subtype} :
     f ∈ cuspFormsGKSubmodule hK H Γ N ↔
-      IsAutomorphicForm Γ K H f.val ∧ ∀ i, Γ.constantTerm (N i) f.val.val = 0 :=
-  mem_cuspForms (h := H.one_le)
+      IsAutomorphicForm Γ K H f.val ∧ ∀ i, Γ.constantTerm (N i) f.val.val = 0 := by
+  rw [cuspFormsGKSubmodule, mem_kFiniteGKSubmodule, mem_cuspForms]
 
 /-- The functions in the joint module are exactly the cusp forms. -/
 theorem mem_range_realization_cuspFormsGKSubmodule :
     f ∈ (realization (cuspFormsGKSubmodule hK H Γ N)).range ↔ f ∈ cuspForms I Γ K N H.one_le := by
-  rw [mem_range_realization]
-  simp only [mem_cuspFormsGKSubmodule, mem_cuspForms, exists_prop, and_iff_right_iff_imp]
-  exact fun hf ↦ mem_kFiniteFunctions.2 hf.1.compactFinite
+  rw [cuspFormsGKSubmodule, mem_range_realization_kFiniteGKSubmodule, and_iff_right_iff_imp]
+  exact fun hf ↦ mem_kFiniteFunctions.2 (mem_cuspForms.1 hf).1.compactFinite
 
 theorem cuspFormsGKSubmodule_le_automorphicFormsGKSubmodule :
     cuspFormsGKSubmodule hK H Γ N ≤ automorphicFormsGKSubmodule hK H Γ := fun f hf ↦ by
@@ -255,16 +240,15 @@ theorem cuspFormsGKSubmodule_le_of_cuspidalFunctions_le {κ : Type*} {N' : κ �
     [∀ i, DiscreteTopology (Γ.subgroupOf (N' i))] [∀ i, CompactSpace (N' i ⧸ Γ.subgroupOf (N' i))]
     (hN : cuspidalFunctions I Γ N ≤ cuspidalFunctions I Γ N') :
     cuspFormsGKSubmodule hK H Γ N ≤ cuspFormsGKSubmodule hK H Γ N' := fun f hf ↦ by
-  rw [mem_cuspFormsGKSubmodule, ← mem_cuspForms (h := H.one_le)] at hf ⊢
+  rw [cuspFormsGKSubmodule, mem_kFiniteGKSubmodule] at hf ⊢
   exact cuspForms_le_of_cuspidalFunctions_le hN hf
 
 /-- Right translation by the finite adelic points preserves cusp forms. -/
 theorem isStable_cuspFormsGKSubmodule :
-    (kFiniteAction I D K.subtype).IsStable (cuspFormsGKSubmodule hK H Γ N) := by
-  refine (isStable_iff _).2 fun t f hf ↦ ?_
-  rw [mem_cuspFormsGKSubmodule, ← mem_cuspForms (h := H.one_le)] at hf ⊢
-  rw [coe_kFiniteAction_ρ_apply, ← rightTranslate_one_mk]
-  exact rightTranslate_mk_mem_cuspForms hf 1 t
+    (kFiniteAction I D K.subtype).IsStable (cuspFormsGKSubmodule hK H Γ N) :=
+  isStable_kFiniteGKSubmodule fun t f hf ↦ by
+    rw [← rightTranslate_one_mk]
+    exact rightTranslate_mk_mem_cuspForms hf 1 t
 
 variable (hK H Γ N) in
 /-- **The joint module of cusp forms**: the finite adelic points act by right translation on the

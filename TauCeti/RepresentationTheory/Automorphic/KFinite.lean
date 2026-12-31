@@ -28,6 +28,8 @@ submodules of it. No invariance, growth or finiteness under the centre is impose
 * `TauCeti.adelicSmoothFunctions.kFiniteModule κ`: the `(𝔤, K)`-module.
 * `TauCeti.adelicSmoothFunctions.kFiniteAction κ`: the commuting action of `D`.
 * `TauCeti.adelicSmoothFunctions.realization U`: a `(𝔤, K)`-submodule `U` as a space of functions.
+* `TauCeti.adelicSmoothFunctions.kFiniteGKSubmodule S`: the `(𝔤, K)`-submodule of the
+  compact-finite members of a stable space `S` of functions.
 
 ## References
 
@@ -193,5 +195,45 @@ theorem realization_submodule_kFiniteAction_ρ (hU : (kFiniteAction I D κ).IsSt
     coe_kFiniteAction_ρ_apply, realization_apply]
 
 end Realization
+
+section StableSpace
+
+variable {S : Submodule ℂ (adelicSmoothFunctions I G D)}
+  {hlie : ∀ X : ℂ ⊗[ℝ] GroupLieAlgebra I G, ∀ f ∈ S, ⁅X, f⁆ ∈ S}
+  {hρ : ∀ k, ∀ f ∈ S, rightTranslate I G D (κ k, 1) f ∈ S}
+
+variable (S hlie hρ) in
+/-- **The `(𝔤, K)`-module of a stable space of functions**: the compact-finite members of a space
+`S` that is stable under right differentiation and under right translation by `K`. -/
+def kFiniteGKSubmodule : GKSubmodule (kFiniteModule I D κ) where
+  toLieSubmodule := LieSubmodule.comap (kFiniteFunctions I D κ).incl
+    { toSubmodule := S
+      lie_mem := hlie _ _ }
+  apply_mem k f hf := by
+    rw [LieSubmodule.mem_comap, LieSubmodule.incl_apply, LieSubmodule.mem_mk_iff'] at hf ⊢
+    rw [coe_kFiniteModule_ρ_apply]
+    exact hρ k _ hf
+
+@[simp]
+theorem mem_kFiniteGKSubmodule {f : kFiniteFunctions I D κ} :
+    f ∈ kFiniteGKSubmodule S hlie hρ ↔ f.val ∈ S := by
+  rw [← GKSubmodule.mem_toLieSubmodule, kFiniteGKSubmodule, LieSubmodule.mem_comap,
+    LieSubmodule.incl_apply, LieSubmodule.mem_mk_iff']
+
+/-- The functions in the module of `S` are the compact-finite members of `S`. -/
+theorem mem_range_realization_kFiniteGKSubmodule :
+    f ∈ (realization (kFiniteGKSubmodule S hlie hρ)).range ↔
+      f ∈ kFiniteFunctions I D κ ∧ f ∈ S := by
+  simp only [mem_range_realization, mem_kFiniteGKSubmodule, exists_prop]
+
+/-- If the finite adelic points preserve `S`, they preserve its module. -/
+theorem isStable_kFiniteGKSubmodule (hD : ∀ t, ∀ f ∈ S, finiteRightTranslate I G D t f ∈ S) :
+    (kFiniteAction I D κ).IsStable (kFiniteGKSubmodule S hlie hρ) :=
+  (GKModule.CommutingAction.isStable_iff _).2 fun t f hf ↦ by
+    rw [mem_kFiniteGKSubmodule] at hf ⊢
+    rw [coe_kFiniteAction_ρ_apply]
+    exact hD t _ hf
+
+end StableSpace
 
 end TauCeti.adelicSmoothFunctions
