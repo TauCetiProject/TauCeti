@@ -39,6 +39,8 @@ identities turn a norm into an average of scalar moduli.
   onto `F` and `Fᗮ` is `stdGaussian F ⊗ stdGaussian Fᗮ`.
 * `Submodule.map_add_prod_stdGaussian`: the addition map carries
   `stdGaussian F ⊗ stdGaussian Fᗮ` to `stdGaussian E`.
+* `Submodule.map_add_prod_map_smul_stdGaussian`: the same product decomposition after scaling
+  both factors by a common scalar.
 * `Submodule.stdGaussian_preimage_orthogonalProjectionOnto`: for any `U ⊆ F`, the cylinder
   `U ⊕ Fᗮ`, the preimage of `U` under the orthogonal projection onto `F` (see
   `Submodule.preimage_orthogonalProjectionOnto_eq`), has Gaussian measure `γ_F(U)`.
@@ -117,6 +119,18 @@ theorem map_add_prod_stdGaussian (F : Submodule ℝ E) :
   funext x
   exact F.starProjection_add_starProjection_orthogonal x
 
+/-- Scaling a standard Gaussian by `σ` scales both factors in its orthogonal product
+decomposition by `σ`. -/
+theorem map_add_prod_map_smul_stdGaussian (F : Submodule ℝ E) (σ : ℝ) :
+    (((stdGaussian F).map (σ • ·)).prod ((stdGaussian Fᗮ).map (σ • ·))).map
+      (fun p ↦ (p.1 : E) + p.2) = (stdGaussian E).map (σ • ·) := by
+  rw [← F.map_add_prod_stdGaussian,
+    Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1
+  funext p
+  exact (smul_add σ (p.1 : E) (p.2 : E)).symm
+
 /-- **The Gaussian measure of a cylinder.** For any `U ⊆ F`, the cylinder `U ⊕ Fᗮ`, the
 preimage of `U` under the orthogonal projection onto `F`, has standard Gaussian measure
 `γ_E(U ⊕ Fᗮ) = γ_F(U)`. No measurability of `U` is needed, since the addition map
@@ -190,19 +204,6 @@ theorem map_smul_add_prod_stdGaussian {ν : E} (hν : ‖ν‖ = 1) :
       ((stdGaussian (ℝ ∙ ν)).prod (stdGaussian (ℝ ∙ ν)ᗮ)) (stdGaussian E) :=
     ⟨by fun_prop, Submodule.map_add_prod_stdGaussian _⟩
   simpa [e, Function.comp_def, stdGaussian_real] using (hadd.comp he).map_eq
-
-/-- Scaling a standard Gaussian preserves its orthogonal product decomposition along a unit
-vector: the line coordinate and the orthogonal residual are scaled by the same real scalar. -/
-theorem map_smul_add_prod_map_smul_stdGaussian {ν : E} (hν : ‖ν‖ = 1) (σ : ℝ) :
-    (((gaussianReal 0 1).map (σ * ·)).prod
-      ((stdGaussian (ℝ ∙ ν)ᗮ).map (σ • ·))).map
-        (fun p ↦ p.1 • ν + (p.2 : E)) = (stdGaussian E).map (σ • ·) := by
-  rw [← map_smul_add_prod_stdGaussian hν,
-    Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
-    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
-  congr 1
-  funext p
-  simp [smul_add, smul_smul]
 
 /-- Scaling the standard Gaussian measure on `ℝ` by `c` gives the centered normal law of
 variance `c ^ 2`. -/

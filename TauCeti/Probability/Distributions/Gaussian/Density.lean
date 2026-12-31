@@ -840,70 +840,56 @@ namespace TauCeti.Probability
 section GaussianWeight
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] {ρ : ℝ} {Φ : F → ℝ≥0∞}
+  [MeasurableSpace F] [BorelSpace F] {c : ℝ} {Φ : F → ℝ≥0∞}
 
-/-- Weighting the Gaussian of variance `ρ⁻¹` by `Φ` gives its Gaussian normalization constant
-times Lebesgue measure with density `exp (-ρ ‖x‖² / 2) Φ(x)`. -/
-theorem withDensity_map_sqrt_inv_smul_stdGaussian (hρ : 0 < ρ) :
-    let σ : ℝ := Real.sqrt ρ⁻¹
-    let C : ℝ := (2 * Real.pi * σ ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
-    ((stdGaussian F).map (σ • ·)).withDensity Φ = ENNReal.ofReal C • volume.withDensity
-      (fun x ↦ ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x) := by
-  intro σ C
-  have hσ : 0 < σ := Real.sqrt_pos.2 (inv_pos.2 hρ)
-  have hσsq : σ ^ 2 = ρ⁻¹ := Real.sq_sqrt (inv_nonneg.2 hρ.le)
+/-- Weighting the standard Gaussian scaled by `c ≠ 0` by `Φ` gives its Gaussian normalization
+constant times Lebesgue measure with density `exp (-‖x‖² / (2 * c²)) Φ(x)`. -/
+theorem withDensity_map_smul_stdGaussian (hc : c ≠ 0) :
+    let C : ℝ := (2 * Real.pi * c ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
+    ((stdGaussian F).map (c • ·)).withDensity Φ = ENNReal.ofReal C • volume.withDensity
+      (fun x ↦ ENNReal.ofReal (Real.exp (-‖x‖ ^ 2 / (2 * c ^ 2))) * Φ x) := by
+  intro C
   have hC : 0 < C := by positivity
-  have hexp (x : F) : -‖x‖ ^ 2 / (2 * σ ^ 2) = -(ρ * ‖x‖ ^ 2 / 2) := by
-    rw [hσsq]
-    field_simp
-  have hGdens : (stdGaussian F).map (σ • ·) = volume.withDensity
-      (fun x ↦ ENNReal.ofReal (C * Real.exp (-(ρ * ‖x‖ ^ 2 / 2)))) := by
-    rw [map_smul_stdGaussian_eq_withDensity_norm F hσ.ne']
-    apply withDensity_congr_ae (μ := (volume : Measure F))
-    filter_upwards with x
-    rw [hexp]
-  rw [hGdens]
+  rw [map_smul_stdGaussian_eq_withDensity_norm F hc]
   calc
     (volume.withDensity (fun x ↦ ENNReal.ofReal
-        (C * Real.exp (-(ρ * ‖x‖ ^ 2 / 2))))).withDensity Φ =
+        (C * Real.exp (-‖x‖ ^ 2 / (2 * c ^ 2))))).withDensity Φ =
         volume.withDensity (fun x ↦ ENNReal.ofReal
-          (C * Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x) := by
+          (C * Real.exp (-‖x‖ ^ 2 / (2 * c ^ 2))) * Φ x) := by
       ext s hs
       rw [withDensity_apply _ hs, withDensity_apply _ hs,
         setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable volume (by fun_prop) Φ hs
           (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
       rfl
     _ = volume.withDensity (ENNReal.ofReal C •
-        (fun x ↦ ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x)) := by
+        (fun x ↦ ENNReal.ofReal (Real.exp (-‖x‖ ^ 2 / (2 * c ^ 2))) * Φ x)) := by
       congr 1
       funext x
       simp only [Pi.smul_apply, smul_eq_mul, ENNReal.ofReal_mul hC.le, mul_assoc]
     _ = _ := withDensity_smul' _ _ ENNReal.ofReal_ne_top
 
-/-- Integrating a weight against the Gaussian of variance `ρ⁻¹` is its Lebesgue Gaussian-weight
+/-- Integrating a weight against the standard Gaussian scaled by `c` is its Lebesgue Gaussian-weight
 integral times the Gaussian normalization constant. -/
-theorem lintegral_map_sqrt_inv_smul_stdGaussian (hρ : 0 < ρ) :
-    let σ : ℝ := Real.sqrt ρ⁻¹
-    let C : ℝ := (2 * Real.pi * σ ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
-    (∫⁻ x, Φ x ∂(stdGaussian F).map (σ • ·)) = ENNReal.ofReal C *
-      ∫⁻ x, ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x ∂volume := by
+theorem lintegral_map_smul_stdGaussian (hc : c ≠ 0) :
+    let C : ℝ := (2 * Real.pi * c ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
+    (∫⁻ x, Φ x ∂(stdGaussian F).map (c • ·)) = ENNReal.ofReal C *
+      ∫⁻ x, ENNReal.ofReal (Real.exp (-‖x‖ ^ 2 / (2 * c ^ 2))) * Φ x ∂volume := by
   have h := congrArg (fun μ : Measure F ↦ μ Set.univ)
-    (withDensity_map_sqrt_inv_smul_stdGaussian (Φ := Φ) hρ)
+    (withDensity_map_smul_stdGaussian (Φ := Φ) hc)
   simpa only [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, smul_apply,
     smul_eq_mul] using h
 
 /-- Normalizing the Gaussian-weighted Lebesgue density agrees with normalizing the weight
-against the Gaussian of variance `ρ⁻¹`. This includes zero and infinite normalizers. -/
-theorem normalized_withDensity_map_sqrt_inv_smul_stdGaussian
-    (hρ : 0 < ρ) :
-    let G : Measure F := (stdGaussian F).map (Real.sqrt ρ⁻¹ • ·)
-    (∫⁻ x, ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x ∂volume)⁻¹ •
-      volume.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x) =
+against the standard Gaussian scaled by `c ≠ 0`. This includes zero and infinite normalizers. -/
+theorem normalized_withDensity_map_smul_stdGaussian (hc : c ≠ 0) :
+    let G : Measure F := (stdGaussian F).map (c • ·)
+    (∫⁻ x, ENNReal.ofReal (Real.exp (-‖x‖ ^ 2 / (2 * c ^ 2))) * Φ x ∂volume)⁻¹ •
+      volume.withDensity (fun x ↦ ENNReal.ofReal (Real.exp (-‖x‖ ^ 2 / (2 * c ^ 2))) * Φ x) =
       (∫⁻ x, Φ x ∂G)⁻¹ • G.withDensity Φ := by
-  let C : ℝ := (2 * Real.pi * (Real.sqrt ρ⁻¹) ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
+  let C : ℝ := (2 * Real.pi * c ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
   have hC : 0 < C := by positivity
-  have hGwith := withDensity_map_sqrt_inv_smul_stdGaussian (Φ := Φ) hρ
-  have hnorm := lintegral_map_sqrt_inv_smul_stdGaussian (Φ := Φ) hρ
+  have hGwith := withDensity_map_smul_stdGaussian (Φ := Φ) hc
+  have hnorm := lintegral_map_smul_stdGaussian (Φ := Φ) hc
   dsimp only at hGwith hnorm ⊢
   rw [← withDensity_smul_measure] at hGwith
   rw [← smul_eq_mul, ← lintegral_smul_measure] at hnorm
