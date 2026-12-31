@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Separation
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Tactic.NormNum
+import TauCeti.LinearAlgebra.Submodule.ISupMap
 
 /-!
 # Vertex operator algebras on an existing native state space
@@ -140,6 +141,19 @@ theorem apply_mem_of_forall_mem_grading {W : Type*} [AddCommMonoid W] [Module K 
   have hle : (⨆ d, A.grading d) ≤ p.comap f := iSup_le fun d u hu ↦ h d u hu
   rw [A.isInternal_grading.submodule_iSup_eq_top] at hle
   exact hle Submodule.mem_top
+
+variable {A} in
+/-- The inverse of a linear equivalence sending each weight space `V_d` into `W_d` sends `W_d`
+into `V_d`. -/
+theorem symm_apply_mem_grading {W : Type*} [AddCommGroup W] [Module K W]
+    {B : VertexOperatorAlgebraAxioms K W} {e : V ≃ₗ[K] W}
+    (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) {d : ℤ} {w : W} (hw : w ∈ B.grading d) :
+    e.symm w ∈ A.grading d := by
+  rw [← B.isInternal_grading.submodule_iSupIndep.map_eq_of_surjective
+    A.isInternal_grading.submodule_iSup_eq_top (f := (e : V →ₗ[K] W)) e.surjective
+    (fun d ↦ Submodule.map_le_iff_le_comap.2 (he d)) d] at hw
+  obtain ⟨u, hu, rfl⟩ := hw
+  simpa using hu
 
 /-- The Virasoro mode `L(-1)` equals the translation operator. -/
 @[simp]

@@ -10,25 +10,27 @@ public import TauCeti.Algebra.Vertex.Zhu.Algebra
 /-!
 # Functoriality of Zhu's algebra
 
-Let `f : V → W` be a morphism of vertex operator algebras that maps each weight space `V_d` into
-`W_d`. It preserves Zhu's products `*` and `∘` (`TauCeti.FormalVertexAxioms.Hom.map_zhuStar`),
-so it maps `O(V)` into `O(W)` and descends to an algebra homomorphism `A(V) → A(W)`,
-`[u] ↦ [f u]`. This assignment preserves identities and composition, sends the conformal class to
-the conformal class when `f` preserves conformal vectors, and is surjective when `f` is.
+Let `V` and `W` be vertex operator algebras, and let `f : V → W` be a morphism of the underlying
+vertex algebras that maps each weight space `V_d` into `W_d`; it is not required to preserve the
+conformal vectors. It preserves Zhu's products `*` and `∘`
+(`TauCeti.FormalVertexAxioms.Hom.map_zhuStar`), so it maps `O(V)` into `O(W)` and descends to an
+algebra homomorphism `A(V) → A(W)`, `[u] ↦ [f u]`. This assignment preserves identities and
+composition, sends the conformal class to the conformal class when `f` preserves conformal vectors,
+and is surjective when `f` is.
 
-A surjective linear map sending each `V_d` into `W_d` maps `V_d` onto `W_d`: the images span `W`
-and the weight spaces of `W` are independent. In particular the inverse of a grading-preserving
-isomorphism `e : V ≃ W` again preserves gradings, and `e` induces an algebra equivalence
-`A(V) ≃ₐ A(W)`, `[u] ↦ [e u]`, compatible with identities, inverses and composition.
+The inverse of a grading-preserving isomorphism `e : V ≃ W` of the underlying vertex algebras again
+preserves gradings (`TauCeti.VertexOperatorAlgebraAxioms.symm_apply_mem_grading`), so `e` induces an
+algebra equivalence `A(V) ≃ₐ A(W)`, `[u] ↦ [e u]`, compatible with identities, inverses and
+composition.
 
 No sign condition on the weights is used: negative weights are allowed throughout.
 
 ## Main definitions
 
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.map`: the algebra homomorphism `A(V) → A(W)`
-  induced by a grading-preserving morphism.
+  induced by a grading-preserving morphism of vertex algebras.
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mapAlgEquiv`: the algebra equivalence
-  `A(V) ≃ₐ A(W)` induced by a grading-preserving isomorphism.
+  `A(V) ≃ₐ A(W)` induced by a grading-preserving isomorphism of vertex algebras.
 
 ## Main results
 
@@ -37,8 +39,6 @@ No sign condition on the weights is used: negative weights are allowed throughou
   `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.map_comp`: functoriality.
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.map_mk_conformalVector`: the conformal class is
   preserved.
-* `TauCeti.VertexOperatorAlgebraAxioms.map_grading_eq_of_surjective`: a surjective
-  grading-preserving linear map sends `V_d` onto `W_d`.
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mapAlgEquiv_symm` and
   `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mapAlgEquiv_trans`: compatibility of the
   equivalence with inverses and composition.
@@ -62,33 +62,13 @@ variable {K V W U : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
   {A : VertexOperatorAlgebraAxioms K V} {B : VertexOperatorAlgebraAxioms K W}
   {C : VertexOperatorAlgebraAxioms K U}
 
-/-! ### Grading-preserving surjections -/
-
-/-- A surjective linear map sending each weight space `V_d` into `W_d` maps `V_d` onto `W_d`. -/
-theorem map_grading_eq_of_surjective {f : V →ₗ[K] W}
-    (hf : ∀ d u, u ∈ A.grading d → f u ∈ B.grading d) (hs : Function.Surjective f) (d : ℤ) :
-    (A.grading d).map f = B.grading d := by
-  have htop : ⨆ d, (A.grading d).map f = ⊤ := by
-    rw [← Submodule.map_iSup, A.isInternal_grading.submodule_iSup_eq_top, Submodule.map_top,
-      LinearMap.range_eq_top.2 hs]
-  exact congrFun ((B.isInternal_grading.submodule_iSupIndep.le_iff_eq_of_iSup_eq_top htop).mp
-    fun d ↦ Submodule.map_le_iff_le_comap.2 fun u hu ↦ hf d u hu) d
-
-/-- The inverse of a linear equivalence sending each weight space `V_d` into `W_d` sends `W_d`
-into `V_d`. -/
-theorem symm_apply_mem_grading {e : V ≃ₗ[K] W}
-    (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) {d : ℤ} {w : W} (hw : w ∈ B.grading d) :
-    e.symm w ∈ A.grading d := by
-  rw [← map_grading_eq_of_surjective (f := (e : V →ₗ[K] W)) he e.surjective d] at hw
-  obtain ⟨u, hu, rfl⟩ := hw
-  simpa using hu
-
 namespace ZhuAlgebra
 
 /-! ### The induced algebra homomorphism -/
 
-/-- The algebra homomorphism `A(V) → A(W)`, `[u] ↦ [f u]`, induced by a morphism of vertex
-operator algebras sending each weight space `V_d` into `W_d`. -/
+/-- The algebra homomorphism `A(V) → A(W)`, `[u] ↦ [f u]`, induced by a morphism of the
+underlying vertex algebras, not required to preserve the conformal vectors, that sends each weight
+space `V_d` into `W_d`. -/
 def map (f : A.Hom B.toFormalVertexAxioms) (hf : ∀ d u, u ∈ A.grading d → f u ∈ B.grading d) :
     A.ZhuAlgebra →ₐ[K] B.ZhuAlgebra :=
   lift A (mk B ∘ₗ (f : V →ₗ[K] W))
@@ -140,8 +120,9 @@ theorem map_surjective (f : A.Hom B.toFormalVertexAxioms)
 
 /-! ### The induced algebra equivalence -/
 
-/-- The algebra equivalence `A(V) ≃ₐ A(W)`, `[u] ↦ [e u]`, induced by an isomorphism of vertex
-operator algebras sending each weight space `V_d` into `W_d`. -/
+/-- The algebra equivalence `A(V) ≃ₐ A(W)`, `[u] ↦ [e u]`, induced by an isomorphism of the
+underlying vertex algebras, not required to preserve the conformal vectors, that sends each weight
+space `V_d` into `W_d`. -/
 def mapAlgEquiv (e : A.Equiv B.toFormalVertexAxioms)
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) : A.ZhuAlgebra ≃ₐ[K] B.ZhuAlgebra :=
   AlgEquiv.ofAlgHom (map e.toHom fun d u hu ↦ by simpa using he d u hu)

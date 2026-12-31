@@ -19,9 +19,9 @@ For a vertex operator algebra `V` and a weak `V`-module `M`, the zero mode of a 
 state `u ∈ V_d` is `o(u) = u₍d - 1₎`, extended linearly along the grading. For every `n ∈ ℕ`,
 `Ω_n(M) = {w ∈ M | u₍d + n + p₎ w = 0 for all u ∈ V_d and p ∈ ℕ}` is stable under all zero
 modes and preserved by weak-module morphisms. The vacuum has zero mode equal to the identity,
-and the zero modes of `T u` and `L(0) u` sum to zero. Pulling a module back along a morphism of
-vertex operator algebras that preserves weights replaces `o(u)` by `o(f u)` and can only enlarge
-each `Ω_n`.
+and the zero modes of `T u` and `L(0) u` sum to zero. Pulling a module back along a morphism `f` of
+the underlying vertex algebras that preserves weights, but need not preserve the conformal vectors,
+replaces `o(u)` by `o(f u)` and can only enlarge each `Ω_n`.
 
 No grading, positivity or finiteness of `M` and no sign condition on the weights of `V` is used.
 The action of Zhu's algebra on `Ω₀(M)` is developed in `TauCeti.Algebra.Vertex.Zhu.ZeroMode`.
