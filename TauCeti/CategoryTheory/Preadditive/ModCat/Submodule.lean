@@ -73,8 +73,6 @@ module has a maximal proper subobject.
   `TauCeti.ModCat.Submodule.ker_comp_eq_ker_iff`: when composing with a further map leaves the
   range or the kernel unchanged.
 * `TauCeti.ModCat.Submodule.ker_eq_bot_iff`: a morphism is mono exactly when its kernel is zero.
-* `TauCeti.ModCat.Submodule.isCompl_range_ker`: the range and the kernel of an idempotent
-  endomorphism are complementary.
 * `TauCeti.ModCat.Submodule.orderIsoSubobject_ker`: the pointwise kernel corresponds to the
   categorical kernel subobject.
 * `TauCeti.ModCat.Submodule.cokernel_π_app_surjective`,
@@ -660,10 +658,6 @@ theorem ker_comp_eq_ker_iff {G H : ModCat.{w} C} (φ : F ⟶ G) (ψ : G ⟶ H) :
   simp only [carrier_inf, carrier_bot, ← disjoint_iff, carrier_range, carrier_ker,
     ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, AddCommGrpCat.hom_comp]
   exact (AddMonoidHom.comap_ker _ _).symm.congr_left.trans AddSubgroup.comap_eq_ker
-
-/-- The range and the kernel of an idempotent endomorphism are complementary submodules. -/
-theorem isCompl_range_ker {p : F ⟶ F} (hp : p ≫ p = p) : IsCompl (range p) (ker p) :=
-  ⟨((ker_comp_eq_ker_iff p p).1 (by rw [hp])).symm, (range_comp_eq_range_iff p p).1 (by rw [hp])⟩
 
 /-- The pointwise kernel represents the categorical kernel subobject. -/
 theorem orderIsoSubobject_ker {G : ModCat.{w} C} (φ : F ⟶ G) :
