@@ -63,6 +63,15 @@ theorem _root_.Matrix.GeneralLinearGroup.coe_smul_finiteGrassmannian
     (g • V).val = g • V.val :=
   (rfl)
 
+/-- The vectors of the image of a plane under an invertible matrix are the images of its vectors. -/
+theorem _root_.Matrix.GeneralLinearGroup.mem_smul_finiteGrassmannian
+    {g : GL (Fin N) 𝕜} {V : finiteGrassmannian 𝕜 r N} {x : Fin N → 𝕜} :
+    x ∈ (g • V).val ↔ ∃ y ∈ V.val, g.val *ᵥ y = x := by
+  rw [GeneralLinearGroup.coe_smul_finiteGrassmannian, ← GeneralLinearGroup.toLin_smul_submodule,
+    Submodule.units_smul_eq_map_toLinearEquiv]
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+    GeneralLinearGroup.toLinearEquiv_toLin_apply]
+
 /-- The general linear group acts pretransitively on planes of any fixed rank. -/
 instance instIsPretransitiveGeneralLinear :
     MulAction.IsPretransitive (GL (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) where

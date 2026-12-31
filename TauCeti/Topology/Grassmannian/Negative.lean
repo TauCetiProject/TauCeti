@@ -86,10 +86,7 @@ theorem mem_negativePlanes {V : finiteGrassmannian ℝ r (r + q)} :
       (-weightedSumSquares ℝ fun i : Fin (r + q) ↦ if i.val < r then (-1 : ℝ) else 1) v =
         ∑ i, v (Fin.castAdd q i) ^ 2 - ∑ j, v (Fin.natAdd r j) ^ 2 := by
     simp [Fin.sum_univ_add, _root_.sq, sub_eq_add_neg, add_comm]
-  simp only [negativePlanes, mem_ofPred_eq, QuadraticMap.PosDef, QuadraticMap.restrict_apply, hQ,
-    sub_pos]
-  exact ⟨fun h v hv hv0 ↦ h ⟨v, hv⟩ (by simpa using hv0),
-    fun h v hv0 ↦ h v v.property (by simpa using hv0)⟩
+  simp only [negativePlanes, mem_ofPred_eq, posDef_restrict_iff, hQ, sub_pos]
 
 /-- Euclidean block coordinates `ℝ^{r+q} ≃ ℝ^r × ℝ^q`, in which the Morse form becomes the split
 form `-‖u‖² + ‖v‖²` of `Submodule.IsSplitNegative`. -/
