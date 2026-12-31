@@ -71,7 +71,9 @@ theorem asIdeal_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
 positive multiple of the plane `V(x, z)` or `V(x, w)` is a Cartier divisor. -/
 theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
     ¬SchemeWeilDivisor.IsQCartier (WeilDivisor.ofPoint (plane k hj)) := by
-  obtain ⟨r, hr₀, hrj, -⟩ := exists_restriction k hj
+  let r := restrictOppositePlane k j
+  have hr₀ : r (coord k 0) = X 0 := restrictOppositePlane_coord_zero j
+  have hrj : r (coord k j) = X 1 := restrictOppositePlane_coord_self hj
   let R : CommRingCat := .of (ThreefoldNodeRing k)
   let B : CommRingCat := .of (MvPolynomial (Fin 2) k)
   let r' : R ⟶ B := CommRingCat.ofHom r.toRingHom

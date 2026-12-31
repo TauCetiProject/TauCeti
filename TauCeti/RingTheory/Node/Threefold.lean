@@ -40,6 +40,8 @@ not factorial.
   `k[z, w]` for `a = zw`.
 * `TauCeti.ThreefoldNodeRing.planeIdeal k j`: the ideal `(x, z)` for `j = 2` and `(x, w)` for
   `j = 3`.
+* `TauCeti.ThreefoldNodeRing.restrictOppositePlane k j`: restriction of functions to the plane
+  `V(y, w)` for `j = 2` and to `V(y, z)` for `j = 3`.
 
 ## Main results
 
@@ -53,8 +55,6 @@ not factorial.
   coordinates.
 * `TauCeti.ThreefoldNodeRing.planeIdeal_mem_minimalPrimes`: the ideals `(x, z)` and `(x, w)` are
   minimal primes over `(x)`.
-* `TauCeti.ThreefoldNodeRing.exists_restriction`: restriction of functions to the plane `V(y, w)`,
-  with free coordinates `x, z`, and to the plane `V(y, z)`, with free coordinates `x, w`.
 -/
 
 public section
@@ -447,17 +447,33 @@ theorem planeIdeal_mem_minimalPrimes [IsDomain k] {j : Fin 4} (hj : j = 2 ∨ j 
   rw [planeIdeal_def, Ideal.span_le]
   exact Set.pair_subset h₀ hjQ
 
-/-- Restriction of functions on the threefold node to the plane on which `x` and the coordinate `j`
-are free coordinates, and the two other coordinates vanish: the plane `V(y, w)` for `j = 2`, and
-`V(y, z)` for `j = 3`. -/
-theorem exists_restriction (k : Type u) [CommRing k] {j : Fin 4} (hj : j = 2 ∨ j = 3) :
-    ∃ r : ThreefoldNodeRing k →ₐ[k] MvPolynomial (Fin 2) k,
-      r (coord k 0) = X 0 ∧ r (coord k j) = X 1 ∧ ∀ i, i ≠ 0 → i ≠ j → r (coord k i) = 0 := by
-  rcases hj with rfl | rfl
-  · exact ⟨lift (X 0) 0 (X 1) 0 (by simp), by simp, by simp, fun i _ _ ↦ by
-      fin_cases i <;> simp_all⟩
-  · exact ⟨lift (X 0) 0 0 (X 1) (by simp), by simp, by simp, fun i _ _ ↦ by
-      fin_cases i <;> simp_all⟩
+variable (k) in
+/-- Restriction of functions on the threefold node to the plane that meets the plane of
+`planeIdeal k j` in the vertex section only: to `V(y, w)`, with free coordinates `x, z`, for
+`j = 2`, and to `V(y, z)`, with free coordinates `x, w`, for `j = 3`. The two free coordinates go to
+the variables `X 0` and `X 1`, in this order. -/
+def restrictOppositePlane (j : Fin 4) : ThreefoldNodeRing k →ₐ[k] MvPolynomial (Fin 2) k :=
+  lift (X 0) 0 (if j = 2 then X 1 else 0) (if j = 3 then X 1 else 0) (by
+    split_ifs <;> simp_all)
+
+/-- The coordinate `x` restricts to the first free coordinate of the opposite plane. -/
+@[simp]
+theorem restrictOppositePlane_coord_zero (j : Fin 4) :
+    restrictOppositePlane k j (coord k 0) = X 0 := by
+  simp [restrictOppositePlane]
+
+/-- The coordinate `j`, which is `z` or `w`, restricts to the second free coordinate of the opposite
+plane. -/
+@[simp]
+theorem restrictOppositePlane_coord_self {j : Fin 4} (hj : j = 2 ∨ j = 3) :
+    restrictOppositePlane k j (coord k j) = X 1 := by
+  rcases hj with rfl | rfl <;> simp [restrictOppositePlane]
+
+/-- The coordinates other than `x` and the coordinate `j` vanish on the opposite plane. -/
+@[simp]
+theorem restrictOppositePlane_coord_of_ne {i j : Fin 4} (hi : i ≠ 0) (hij : i ≠ j) :
+    restrictOppositePlane k j (coord k i) = 0 := by
+  fin_cases i <;> simp_all [restrictOppositePlane, eq_comm]
 
 end Planes
 
