@@ -49,8 +49,8 @@ conditions characterising a p-valuation of type `(e, f)`.
   `v (x ^ q - x) < 1` whenever `v x ≤ 1`.
 * `ValuationSubring.forall_kochenOperator_mem_iff`: the same for a valuation subring `V`, with the
   conditions read as at most `e` values in `[|a|, 1)` and `x ^ q = x` on the residue field.
-* `ValuationSubring.subset_range_kochenOperator_of_mem_maximalIdeal`: if `V` is a Henselian
-  valuation subring, `a ∈ maximalIdeal V` has nonzero image in `K`, and `1 < q`, then every
+* `Subring.subset_range_kochenOperator_of_mem_maximalIdeal`: if `V` is a Henselian local
+  subring, `a ∈ maximalIdeal V` has nonzero image in `K`, and `1 < q`, then every
   element of `V` is the value of the Kochen operator
   `x ↦ (a : K)⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹`.
 
@@ -205,12 +205,19 @@ theorem forall_kochenOperator_mem_iff (hq : q ≠ 1) (ha0 : a ≠ 0) (ha : V.val
     ← V.valuation.forall_kochenOperator_le_one_iff hq ha0 ha]
   simp only [valuation_le_one_iff]
 
-/-- **The image of the Kochen operator contains the valuation ring.** Let `V` be a Henselian
-valuation subring of a field `K`, let `a ∈ maximalIdeal V` have nonzero image in `K`, and let
+end ValuationSubring
+
+namespace Subring
+
+open IsLocalRing TauCeti
+
+/-- **The image of the Kochen operator contains the local subring.** Let `V` be a Henselian
+local subring of a field `K`, let `a ∈ maximalIdeal V` have nonzero image in `K`, and let
 `1 < q`. Then every element `y ∈ V` is of the form
 `(a : K)⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹` for some `x ∈ K`. -/
-theorem subset_range_kochenOperator_of_mem_maximalIdeal {a : V} (ha0 : (a : K) ≠ 0) {q : ℕ}
-    (hq : 1 < q) [HenselianLocalRing V] (ha : a ∈ maximalIdeal V) :
+theorem subset_range_kochenOperator_of_mem_maximalIdeal {K : Type*} [Field K]
+    (V : Subring K) [HenselianLocalRing V] {a : V} (ha0 : (a : K) ≠ 0) {q : ℕ}
+    (hq : 1 < q) (ha : a ∈ maximalIdeal V) :
     (V : Set K) ⊆ Set.range (kochenOperator (a : K) 1 q) := by
   intro y hy
   let yV : V := ⟨y, hy⟩
@@ -243,4 +250,4 @@ theorem subset_range_kochenOperator_of_mem_maximalIdeal {a : V} (ha0 : (a : K) �
   rw [← hxq] at hz_poly
   exact (kochenOperator_eq_iff ha0 (by rwa [hxq])).mpr hz_poly
 
-end ValuationSubring
+end Subring

@@ -35,9 +35,9 @@ formula `kochenValuationFormula p f`.
   with `p * v 0 * ((h ^ q - h) ^ 2 - 1) = h ^ q - h`.
 * `TauCeti.realize_kochenValuationFormula_iff_mem`: for `0 < f` and a henselian p-valuation `V`
   of type `(1, f)`, the formula holds at `v` exactly when `v 0 ∈ V`.
-* `TauCeti.definable₁_valuationSubring`: for a henselian p-valuation of type `(1, f)`, the
-  valuation ring is parameter-free definable over the empty set in `Language.ring`; when `0 < f`,
-  `realize_kochenValuationFormula_iff_mem` supplies the explicit existential formula
+* `ValuationSubring.definable₁_of_isPValuationOfType`: for a henselian p-valuation of type
+  `(1, f)`, the valuation ring is parameter-free definable over the empty set in `Language.ring`;
+  when `0 < f`, `realize_kochenValuationFormula_iff_mem` supplies the explicit existential formula
   `kochenValuationFormula p f`.
 
 ## References
@@ -117,11 +117,17 @@ theorem realize_kochenValuationFormula_iff_mem {K : Type*} [Field K]
     obtain ⟨h, hγ⟩ := (hrange_mem (v 0)).mpr hv
     exact ⟨h, (kochenOperator_eq_iff hp0 (hmem h).1).mp hγ⟩
 
+end TauCeti
+
+namespace ValuationSubring
+
+open TauCeti
+
 /-- **Definability of the valuation ring** (Prestel–Roquette, Theorem 6.15). Let `V` be a
 henselian p-valuation of type `(1, f)` on `K`. Then `V` is parameter-free definable over the empty
 set in the language of rings. For `0 < f`, the explicit existential formula
 `kochenValuationFormula p f` realizes `V` by `realize_kochenValuationFormula_iff_mem`. -/
-theorem definable₁_valuationSubring {K : Type*} [Field K]
+theorem definable₁_of_isPValuationOfType {K : Type*} [Field K]
     [Ring.CompatibleRing K] {p f : ℕ}
     (V : ValuationSubring K) [HenselianLocalRing V] (hV : IsPValuationOfType p 1 f V) :
     (∅ : Set K).Definable₁ Language.ring (V.toSubring : Set K) := by
@@ -139,4 +145,4 @@ theorem definable₁_valuationSubring {K : Type*} [Field K]
   rw [realize_kochenValuationFormula_iff_mem hd.rank_pos V hV' v]
   exact Iff.rfl
 
-end TauCeti
+end ValuationSubring

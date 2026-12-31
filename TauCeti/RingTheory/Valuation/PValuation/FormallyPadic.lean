@@ -144,7 +144,7 @@ theorem range_kochenOperator_eq (hf : 0 < f)
     have h := ((isPValuationOfType_iff_forall_kochenOperator_mem (p := p) (e := 1) (f := f)
       hp hf).mp hV).2 x
     exact h.2
-  · exact V.subset_range_kochenOperator_of_mem_maximalIdeal (a := (p : V)) (q := p ^ f)
+  · exact (V.toSubring).subset_range_kochenOperator_of_mem_maximalIdeal (a := (p : V)) (q := p ^ f)
       (by simpa using (Nat.cast_ne_zero.mpr hp.ne_zero : (p : K) ≠ 0)) hq hmem
 
 /-- **An algebraically closed field is not formally p-adic.** If `K` is algebraically closed,
