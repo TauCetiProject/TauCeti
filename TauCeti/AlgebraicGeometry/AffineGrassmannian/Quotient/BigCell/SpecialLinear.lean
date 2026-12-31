@@ -23,6 +23,8 @@ over `R`, in particular around the points `t^λ` of cocharacters.
 
 ## Main results
 
+* `TauCeti.AffineGrassmannian.loopGrassmannianBigCell_specialLinear_eq_preimage`: the big cell for
+  `SL_n` is the preimage of the big cell for `GL_n`.
 * `TauCeti.AffineGrassmannian.isOpenSubfunctor_loopGrassmannianBigCell_specialLinear`: the big cell
   for `SL_n` is open.
 
@@ -42,12 +44,13 @@ namespace TauCeti.AffineGrassmannian
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
-/-- **The big cell of the loop Grassmannian of `SL_n` is open**, over every commutative ring `R`. -/
-theorem isOpenSubfunctor_loopGrassmannianBigCell_specialLinear :
-    IsOpenSubfunctor (loopGrassmannianBigCell R (SpecialLinear.coordinateHopfAlgebra R n)) := by
-  rw [(SpecialLinear.coordinateMap R n).loopGrassmannianBigCell_eq_preimage
-    (CommHopfAlgCat.mkQuotient_surjective _ _) fun f hf ↦ ?_]
-  · exact (isOpenSubfunctor_loopGrassmannianBigCell_generalLinear R n).preimage _
+/-- The big cell of the loop Grassmannian of `SL_n` is the preimage of the big cell for `GL_n`. -/
+theorem loopGrassmannianBigCell_specialLinear_eq_preimage :
+    loopGrassmannianBigCell R (SpecialLinear.coordinateHopfAlgebra R n) =
+      (loopGrassmannianBigCell R (GeneralLinear.coordinateHopfAlgebra R n)).preimage
+        (SpecialLinear.coordinateMap R n).loopGrassmannianMap.hom := by
+  refine (SpecialLinear.coordinateMap R n).loopGrassmannianBigCell_eq_preimage
+    (CommHopfAlgCat.mkQuotient_surjective _ _) fun f hf ↦ ?_
   have h := HopfIdeal.mem_toIdeal.2 ((CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).1 hf)
   rw [SpecialLinear.definingHopfIdeal_toIdeal] at h
   -- The determinant is a group-like function with value `1` on `SL_n`, so it is invariant.
@@ -58,5 +61,11 @@ theorem isOpenSubfunctor_loopGrassmannianBigCell_specialLinear :
       LinearMap.lTensor_tmul]
     exact congrArg _ (SpecialLinear.coordinateMap_determinantGroupLike R n)
   · simp
+
+/-- **The big cell of the loop Grassmannian of `SL_n` is open**, over every commutative ring `R`. -/
+theorem isOpenSubfunctor_loopGrassmannianBigCell_specialLinear :
+    IsOpenSubfunctor (loopGrassmannianBigCell R (SpecialLinear.coordinateHopfAlgebra R n)) := by
+  rw [loopGrassmannianBigCell_specialLinear_eq_preimage]
+  exact (isOpenSubfunctor_loopGrassmannianBigCell_generalLinear R n).preimage _
 
 end TauCeti.AffineGrassmannian

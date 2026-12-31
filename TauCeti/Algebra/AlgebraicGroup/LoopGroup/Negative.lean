@@ -160,8 +160,9 @@ theorem negativeLoopSubgroup_le_comap_mapValue (f : R →ₐ[k] S) :
 `negativeLoopSubgroup_le_comap_mapValue` for the loop group functor. -/
 theorem loopGroup_map_mem_negativeLoopSubgroup {A B : CommAlgCat.{w} k} (f : A ⟶ B)
     {g : (loopGroup k H).obj A} (hg : g ∈ negativeLoopSubgroup k H A) :
-    (loopGroup k H).map f g ∈ negativeLoopSubgroup k H B :=
-  negativeLoopSubgroup_le_comap_mapValue f.hom hg
+    (loopGroup k H).map f g ∈ negativeLoopSubgroup k H B := by
+  rw [loopGroup_map_apply]
+  exact negativeLoopSubgroup_le_comap_mapValue f.hom hg
 
 /-- **Strict negativity descends along jointly injective families.** If the maps `f i : R → S i` are
 jointly injective, a loop over `R` is strictly negative as soon as its images over all `S i` are. -/

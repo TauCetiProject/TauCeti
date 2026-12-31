@@ -42,6 +42,8 @@ all components vanish, an infinite intersection of open subfunctors that is not 
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.injOn_loopGrassmannianClass_negativeLoopSubgroup`: strictly negative loops
+  with the same class are equal.
 * `TauCeti.HopfAlgebra.loopGrassmannianBigCellMap_app_injective` and
   `TauCeti.HopfAlgebra.loopGrassmannianBigCellMapAt_app_injective`: the two maps are injective.
 * `TauCeti.HopfAlgebra.range_loopGrassmannianBigCellMap`: the image of `L⁻⁻G ⟶ Gr_G` is the big
@@ -134,23 +136,22 @@ theorem mem_loopGrassmannianBigCell_iff {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
   · rintro ⟨g, hg, rfl⟩
     exact ⟨⟨_, mem_negativeLoopSubfunctor_iff.2 hg⟩, loopGrassmannianBigCellMap_app _⟩
 
-/-- Strictly negative loops with the same class in the loop Grassmannian are equal. -/
-theorem loopGrassmannianProjection_app_eq_iff_of_mem_negativeLoopSubgroup
-    {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} {g g' : (loopGroup k H).obj A.unop.unop}
-    (hg : g ∈ negativeLoopSubgroup k H A.unop.unop)
-    (hg' : g' ∈ negativeLoopSubgroup k H A.unop.unop) :
-    (loopGrassmannianProjection k H).app A (ULift.up g) =
-      (loopGrassmannianProjection k H).app A (ULift.up g') ↔ g = g' :=
-  (loopGrassmannianProjection_app_eq_iff k H A g g').trans
-    (inv_mul_mem_range_positiveLoopToLoop_iff_of_mem_negativeLoopSubgroup hg hg')
+/-- **`L⁻⁻G → Gr_G` is injective**: strictly negative loops over `R` with the same class in
+`Gr_G(R)` are equal. -/
+theorem injOn_loopGrassmannianClass_negativeLoopSubgroup (R : Type u) [CommRing R] [Algebra k R] :
+    Set.InjOn loopGrassmannianClass (SetLike.coe (negativeLoopSubgroup k H R)) := fun _ hg _ hg' h ↦
+  (inv_mul_mem_range_positiveLoopToLoop_iff_of_mem_negativeLoopSubgroup
+    (R := CommAlgCat.of k R) hg hg').1
+      (mem_range_positiveLoopToLoop_app_iff.2 (loopGrassmannianClass_eq_iff.1 h))
 
 /-- The map `L⁻⁻G ⟶ Gr_G` is injective on points over every commutative algebra. -/
 theorem loopGrassmannianBigCellMap_app_injective (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
     Function.Injective ((loopGrassmannianBigCellMap k H).app A) := by
   rintro ⟨⟨g⟩, hg⟩ ⟨⟨g'⟩, hg'⟩ h
-  rw [loopGrassmannianBigCellMap_app, loopGrassmannianBigCellMap_app,
-    loopGrassmannianProjection_app_eq_iff_of_mem_negativeLoopSubgroup hg hg'] at h
-  exact Subtype.ext (ULift.ext h)
+  rw [loopGrassmannianBigCellMap_app, loopGrassmannianBigCellMap_app] at h
+  exact Subtype.ext (congrArg ULift.up (injOn_loopGrassmannianClass_negativeLoopSubgroup _
+    (mem_negativeLoopSubfunctor_iff.1 hg) (mem_negativeLoopSubfunctor_iff.1 hg')
+    ((loopGrassmannianClass_def g).trans (h.trans (loopGrassmannianClass_def g').symm))))
 
 /-- The map `L⁻⁻G ⟶ Gr_G` is an open immersion exactly when the big cell is an open subfunctor. -/
 theorem isOpenImmersion_loopGrassmannianBigCellMap_iff :
@@ -212,24 +213,21 @@ theorem conjNegativeLoopSubfunctor_one :
   rw [map_one, inv_one, one_mul, mul_one]
   exact mem_negativeLoopSubfunctor_iff.symm
 
-/-- The translation by `x⁻¹` on `Gr_G` is natural in the coefficient algebra. -/
-private theorem loopGrassmannian_map_inv_extendLoop_smul {A B : CommAlgCat.{u} k} (f : A ⟶ B)
-    (z : LoopGrassmannianPoints k H A) :
-    (loopGrassmannian k H).obj.map f.op.op ((extendLoop A x)⁻¹ • z) =
-      HSMul.hSMul (β := LoopGrassmannianPoints k H B) (extendLoop B x)⁻¹
-        ((loopGrassmannian k H).obj.map f.op.op z) := by
-  have h := loopGrassmannianMapValue_smul f.hom (extendLoop A x)⁻¹ z
-  rwa [map_inv, mapValue_extendLoop, loopGrassmannianMapValue_def,
-    loopGrassmannianMapValue_def] at h
+/-- The translation `z ↦ x⁻¹ • z` of `Gr_G` by the inverse of a loop `x` over `k`. -/
+private def translateInv : (loopGrassmannian k H).obj ⟶ (loopGrassmannian k H).obj where
+  app A := TypeCat.ofHom fun z : LoopGrassmannianPoints k H A.unop.unop ↦
+    (extendLoop A.unop.unop x)⁻¹ • z
+  naturality A B f := by
+    ext z
+    have h := loopGrassmannianMapValue_smul f.unop.unop.hom (extendLoop A.unop.unop x)⁻¹ z
+    rw [map_inv, mapValue_extendLoop, loopGrassmannianMapValue_def,
+      loopGrassmannianMapValue_def] at h
+    exact h.symm
 
 /-- The translate `x • C` of the big cell `C` by a loop `x` over `k`: the points `z` over `A` such
 that `x⁻¹ • z` lies in the big cell. -/
-def loopGrassmannianBigCellAt : Subfunctor (loopGrassmannian k H).obj where
-  obj A := {z : LoopGrassmannianPoints k H A.unop.unop |
-    (extendLoop A.unop.unop x)⁻¹ • z ∈ (loopGrassmannianBigCell k H).obj A}
-  map f z hz :=
-    (loopGrassmannian_map_inv_extendLoop_smul x f.unop.unop z).subst
-      (motive := (· ∈ (loopGrassmannianBigCell k H).obj _)) ((loopGrassmannianBigCell k H).map f hz)
+def loopGrassmannianBigCellAt : Subfunctor (loopGrassmannian k H).obj :=
+  (loopGrassmannianBigCell k H).preimage (translateInv x)
 
 /-- The orbit map `g ↦ g • [x] = [g x]` from `x L⁻⁻G x⁻¹` to the loop Grassmannian. -/
 def loopGrassmannianBigCellMapAt :
@@ -322,23 +320,16 @@ theorem loopGrassmannianBigCellMapAt_app_injective (A : ((CommAlgCat.{u} k)ᵒ�
       (h.trans (loopGrassmannianBigCellMapAt_app x A hg'))
   replace h1 := congrArg ((extendLoop A.unop.unop x)⁻¹ • ·) h1
   simp only [smul_loopGrassmannianClass, ← mul_assoc] at h1
-  rw [loopGrassmannianClass_def, loopGrassmannianClass_def] at h1
   have hgg' : g = g' := mul_left_cancel (mul_right_cancel
-    ((loopGrassmannianProjection_app_eq_iff_of_mem_negativeLoopSubgroup hg hg').1 h1))
+    (injOn_loopGrassmannianClass_negativeLoopSubgroup _ (mem_conjNegativeLoopSubfunctor_iff.1 hg)
+      (mem_conjNegativeLoopSubfunctor_iff.1 hg') h1))
   exact Subtype.ext (congrArg ULift.up hgg')
 
 /-- If the big cell is an open subfunctor, then so is its translate by a loop `x` over `k`. -/
 theorem isOpenSubfunctor_loopGrassmannianBigCellAt
     (h : IsOpenSubfunctor (loopGrassmannianBigCell k H)) :
-    IsOpenSubfunctor (loopGrassmannianBigCellAt x) := by
-  refine (isOpenSubfunctor_iff _).2 fun A z ↦ ?_
-  let w : LoopGrassmannianPoints k H A := z
-  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 h A ((extendLoop A x)⁻¹ • w)
-  refine ⟨I, fun B φ ↦ ?_⟩
-  rw [← hI]
-  exact mem_loopGrassmannianBigCellAt_iff_smul.trans <| iff_of_eq <|
-    congrArg (· ∈ (loopGrassmannianBigCell k H).obj (op (op B)))
-      (loopGrassmannian_map_inv_extendLoop_smul x φ w).symm
+    IsOpenSubfunctor (loopGrassmannianBigCellAt x) :=
+  h.preimage _
 
 /-- **The chart at `[x]`.** If the big cell is an open subfunctor, then the orbit map
 `x L⁻⁻G x⁻¹ ⟶ Gr_G`, `g ↦ g • [x]`, is an open immersion, for every loop `x` over `k`. For

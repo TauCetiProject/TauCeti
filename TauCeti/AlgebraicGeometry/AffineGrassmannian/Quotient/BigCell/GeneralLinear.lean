@@ -73,10 +73,13 @@ theorem mem_loopGrassmannianBigCell_generalLinear_iff (A : CommAlgCat.{u} R)
 theorem isOpenSubfunctor_loopGrassmannianBigCell_generalLinear :
     IsOpenSubfunctor (loopGrassmannianBigCell R (coordinateHopfAlgebra R n)) := by
   refine (isOpenSubfunctor_iff _).2 fun A z ↦ ?_
-  obtain ⟨I, hI⟩ := exists_ideal_forall_latticeMap_mem_bigCell_iff n
-    ((loopGrassmannianIsoLatticeFunctor R n).hom.app (op (op A)) z).down
+  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 (isOpenSubfunctor_whiskerLeft_bigCellSubfunctor R n)
+    A ((loopGrassmannianIsoLatticeFunctor R n).hom.app (op (op A)) z).down
   refine ⟨I, fun B φ ↦ ?_⟩
-  rw [mem_loopGrassmannianBigCell_generalLinear_iff, ← hI, NatTrans.naturality_apply]
-  exact iff_of_eq (congrArg (· ∈ _) (latticeFunctor_map_apply n φ _).symm)
+  rw [mem_loopGrassmannianBigCell_generalLinear_iff, ← hI, NatTrans.naturality_apply,
+    Subfunctor.mem_whiskerLeft_obj_iff, mem_bigCellSubfunctor]
+  -- The lift of the lattice functor to a larger universe acts on lattices as the functor itself, by
+  -- definition.
+  exact Iff.rfl
 
 end TauCeti.AffineGrassmannian
