@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.ConstantFamily
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.ConstantFamily.Basic
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Sugawara
 
 /-!
