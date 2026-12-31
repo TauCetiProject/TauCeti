@@ -24,6 +24,9 @@ For finite abelian `p`-groups, `TauCeti.FinAbPGroupClass.surjCard_toGroup` gives
 over the columns of the target partition. This form lets one compare the counts when one
 column grows by a cell, as in the enlargement argument for Cohen–Lenstra moments.
 The count vanishes exactly when a target column is longer than its source counterpart.
+`TauCeti.FinAbPGroupClass.mul_pow_mul_surjCard_toGroup_le` is the comparison itself: while the
+target stays inside the source diagram, adding `s` cells multiplies the count by at least
+`p ^ s (1 - 1 / p)`.
 
 We start with `TauCeti.FinAbPGroupClass.natCard_injective_toGroup`, which gives one factor
 per row. Distribute the factor over the cells of the row, reserving the exclusion of the
@@ -151,6 +154,20 @@ theorem surjCard_toGroup (hp : p.Prime) (X A : FinAbPGroupClass) {N : ℕ}
   rw [surjCard_toGroup_eq_prod_cells hp, ← ht]
   exact prod_congr rfl fun i _ ↦ prod_cellFactor_col p _ _ i
 
+/-- **Surjections onto elementary abelian groups.** If `X` has `p`-rank `k`, the number of parts of
+its partition, then it has `∏_{j < r} (p ^ k - p ^ j)` surjections onto `(ℤ/p) ^ r`. -/
+theorem surjCard_toGroup_columnClass (hp : p.Prime) (X : FinAbPGroupClass) (r : ℕ) :
+    surjCard (toGroup p X) (toGroup p (columnClass r)) =
+      ∏ j ∈ range r, (p ^ X.2.parts.card - p ^ j) := by
+  have hN : (ofPartition (columnClass r).2).rowLen 0 ≤ 1 := by
+    rw [snd_columnClass]
+    exact rowLen_ofPartition_ones_le_one _ _
+  have h₀ : (ofPartition (columnClass r).2).colLen 0 = r := by
+    rw [← card_eq_colLen_of_rowLen_le_one hN, card_ofPartition, fst_columnClass]
+  rw [surjCard_toGroup hp X _ hN, prod_range_one, h₀, colLen_eq_zero_iff.2 hN,
+    colLen_zero_ofPartition]
+  simp
+
 /-- The surjection count is positive precisely when the target diagram fits in the source.
 Equivalently, every conjugate-partition coordinate of the target is at most the
 corresponding coordinate of the source (`YoungDiagram.colLen_le_of_le`). -/
@@ -190,6 +207,73 @@ theorem surjCard_toGroup_eq_zero_iff (hp : p.Prime) (X A : FinAbPGroupClass) :
   rw [← Nat.le_zero, ← not_lt, surjCard_toGroup_pos_iff hp, ← transpose_le_iff,
     le_iff_forall_rowLen_le]
   simp only [rowLen_transpose, not_forall, not_le]
+
+/-- For diagrams `a ⊆ x`, every cell of `a` has a factor at least `p`, except possibly the last
+cell of the first row. -/
+private theorem le_cellFactor (hp : p.Prime) {x a : YoungDiagram} (h : a ≤ x) {c : ℕ × ℕ}
+    (hc : c ∈ a) (hne : c ≠ (0, a.rowLen 0 - 1)) : p ≤ cellFactor p x a c := by
+  obtain ⟨j, i⟩ := c
+  have hj : j < x.colLen i := mem_iff_lt_colLen.1 (h hc)
+  simp only [cellFactor]
+  split_ifs with hi
+  · exact Nat.le_self_pow (Nat.ne_zero_of_lt hj) p
+  · -- The cell is the last one of its row, so that row is not the first one.
+    have hj₀ : j ≠ 0 := by
+      rintro rfl
+      rw [← mem_iff_lt_colLen, mem_iff_lt_rowLen] at hi
+      rw [mem_iff_lt_rowLen] at hc
+      exact hne (by rw [Prod.mk.injEq]; omega)
+    calc p ≤ p ^ j * (p - 1) :=
+          (Nat.le_self_pow hj₀ p).trans (Nat.le_mul_of_pos_right _ (Nat.sub_pos_of_lt hp.one_lt))
+      _ = p ^ (j + 1) - p ^ j := by rw [Nat.mul_sub_one, pow_succ]
+      _ ≤ _ := Nat.sub_le_sub_right (Nat.pow_le_pow_right hp.pos hj) _
+
+/-- For diagrams `a ⊆ x`, every cell of `a` has a factor at least `p - 1`. -/
+private theorem sub_one_le_cellFactor (hp : p.Prime) {x a : YoungDiagram} (h : a ≤ x) {c : ℕ × ℕ}
+    (hc : c ∈ a) : p - 1 ≤ cellFactor p x a c := by
+  rcases eq_or_ne c (0, a.rowLen 0 - 1) with rfl | hne
+  · have h₀ : 0 < x.colLen (a.rowLen 0 - 1) := mem_iff_lt_colLen.1 (h hc)
+    have hpow := Nat.le_self_pow h₀.ne' p
+    simp only [cellFactor, pow_zero]
+    split_ifs <;> omega
+  · exact (Nat.sub_le _ _).trans (le_cellFactor hp h hc hne)
+
+/-- **Growing the target.** Let the target diagram `A` be contained in `B`, and `B` in the source
+diagram `X`, and let `s = |B| - |A|` be the number of added cells. Then
+`(p - 1) p ^ s |Sur(X, A)| ≤ p |Sur(X, B)|`: each added cell multiplies the number of surjections
+from `X` by at least `p`, except that the last cell of the first row may contribute only
+`p - 1`. -/
+theorem mul_pow_mul_surjCard_toGroup_le (hp : p.Prime) {X A B : FinAbPGroupClass}
+    (hAB : ofPartition A.2 ≤ ofPartition B.2) (hBX : ofPartition B.2 ≤ ofPartition X.2) :
+    (p - 1) * p ^ (B.1 - A.1) * surjCard (toGroup p X) (toGroup p A) ≤
+      p * surjCard (toGroup p X) (toGroup p B) := by
+  set x := ofPartition X.2
+  set b := ofPartition B.2
+  rw [surjCard_toGroup_eq_prod_cells hp, surjCard_toGroup_eq_prod_cells hp,
+    ← prod_sdiff (cells_subset_iff.2 hAB), ← mul_assoc]
+  have hcard := card_cells_sdiff hAB
+  rw [card_ofPartition, card_ofPartition] at hcard
+  rw [← hcard]
+  set D := b.cells \ (ofPartition A.2).cells
+  have hD {c : ℕ × ℕ} (hc : c ∈ D) : c ∈ b := (mem_cells c).1 (mem_sdiff.1 hc).1
+  refine Nat.mul_le_mul ?_ (prod_le_prod fun c _ ↦ ?_)
+  · by_cases hd : (0, b.rowLen 0 - 1) ∈ D
+    · -- Separate the last cell of the first row from the other added cells.
+      rw [← mul_prod_erase _ _ hd, ← card_erase_add_one hd, pow_succ', mul_left_comm]
+      gcongr
+      · exact sub_one_le_cellFactor hp hBX (hD hd)
+      · exact pow_card_le_prod _ _ _ fun c hc ↦
+          le_cellFactor hp hBX (hD (mem_of_mem_erase hc)) (ne_of_mem_erase hc)
+    · exact Nat.mul_le_mul (Nat.sub_le _ _) (pow_card_le_prod _ _ _ fun c hc ↦
+        le_cellFactor hp hBX (hD hc) fun h ↦ hd (h ▸ hc))
+  · -- The cells of `A` have to avoid fewer generators once columns have grown.
+    have hcol := colLen_le_of_le hAB (c.2 + 1)
+    unfold cellFactor
+    split_ifs with h₁ h₂
+    · exact le_rfl
+    · exact absurd (h₁.trans_le hcol) h₂
+    · exact Nat.sub_le _ _
+    · exact le_rfl
 
 end FinAbPGroupClass
 

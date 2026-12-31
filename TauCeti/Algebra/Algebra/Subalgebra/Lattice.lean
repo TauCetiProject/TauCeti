@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 
+import Mathlib.Algebra.Algebra.Tower
+
 /-!
 # Supplements to the lattice of subalgebras
 
@@ -52,6 +54,9 @@ A subalgebra `C` contained in a subalgebra `D` is isomorphic to its preimage in 
 In a commutative semiring without zero divisors, ambient divisibility descends to the saturation of
 a subalgebra by its nonzerodivisors.
 
+If the denominators from a submonoid become units in a compatible larger subalgebra, then
+saturating the smaller subalgebra by them stays inside the larger one.
+
 ## Main results
 
 * `Algebra.algebraMap_botEquivOfInjective`: `algebraMap R A (botEquivOfInjective h x) = x` for
@@ -84,6 +89,8 @@ a subalgebra by its nonzerodivisors.
 * `Subalgebra.mem_bot_subring`: the bottom subalgebra over a subring consists of its elements.
 * `Subalgebra.dvd_saturation_of_coe_dvd`: in a commutative semiring without zero divisors, ambient
   divisibility descends to the saturation of a subalgebra by its nonzerodivisors.
+* `Subalgebra.saturation_le_of_isUnit`: a subalgebra saturation lies in any scalar-tower-compatible
+  subalgebra where the denominators become units.
 
 ## Provenance
 
@@ -290,5 +297,23 @@ theorem Subalgebra.dvd_saturation_of_coe_dvd {S A : Type*} [CommSemiring S] [Com
       T.mem_saturation_of_mul_mem_left hmem
         ⟨hvy, mul_mem hvnzd (mem_nonZeroDivisors_of_ne_zero (Subtype.coe_ne_coe.mpr hy))⟩
     exact ⟨⟨w, hwV⟩, Subtype.ext hw⟩
+
+/-- If the denominators from `M` become units in `C`, every element of `A`'s saturation by their
+images lies in `C`. -/
+theorem Subalgebra.saturation_le_of_isUnit {R B : Type*} [CommSemiring R] [CommSemiring B]
+    [Algebra R B] {A C : Subalgebra R B} [Algebra A C] [IsScalarTower A C B]
+    {M : Submonoid A} (h : ∀ m : M, IsUnit (algebraMap A C m)) :
+    A.saturation (Algebra.algebraMapSubmonoid B M)
+      (by rintro _ ⟨a, -, rfl⟩; rw [Subalgebra.algebraMap_apply]; exact a.property) ≤ C := by
+  rintro x ⟨_, ⟨m, hm, rfl⟩, hx⟩
+  have hu := h ⟨m, hm⟩
+  have hmem := ((⊥ : Subalgebra C B).toSubmodule.smul_mem_iff_of_isUnit (x := x) hu).mp
+  simp only [Subalgebra.mem_toSubmodule, Algebra.mem_bot, Subalgebra.setRange_algebraMap,
+    IsScalarTower.algebraMap_smul, Subalgebra.smul_def, smul_eq_mul] at hmem
+  apply hmem
+  have hmemA : algebraMap A B ⟨(algebraMap A B m) * x, hx⟩ ∈ C := by
+    rw [IsScalarTower.algebraMap_apply A C B, Subalgebra.algebraMap_apply]
+    exact Subtype.property _
+  simpa only [Subalgebra.algebraMap_apply, SetLike.mem_coe] using hmemA
 
 end

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
 public import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
-public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
+public import TauCeti.Probability.Process.SkorokhodSpace.Path.Inf
 
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Process.HittingTime
@@ -136,6 +136,11 @@ theorem measurable_negPath : Measurable negPath :=
 @[simp] theorem continuousAt_negPath_iff {x : Cadlag ℝ} {t : ℝ≥0} :
     ContinuousAt (negPath x) t ↔ ContinuousAt x t := by
   simp only [coe_negPath, Function.comp_def, continuousAt_fun_neg_iff]
+
+/-- Restarting the negated path is negating the restarted path. -/
+@[simp] theorem restart_negPath (τ : ℝ≥0) (x : Cadlag ℝ) :
+    restart τ (negPath x) = negPath (restart τ x) :=
+  Cadlag.ext fun t ↦ by simp only [restart_apply, negPath_apply, neg_sub_neg, neg_sub]
 
 end NegPath
 

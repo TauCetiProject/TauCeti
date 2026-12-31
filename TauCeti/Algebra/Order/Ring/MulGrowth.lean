@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Monotone.Basic
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Positivity
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -20,7 +23,9 @@ fixed factor is seen to be positive and monotone.
 
 A finite sequence `f` indexed by `Fin n` with `f i ≤ r * f j` for successive `i` and `j`, where
 `0 ≤ r`, satisfies `f i ≤ r ^ (j - i) * f j` for all `i ≤ j`
-(`TauCeti.le_pow_sub_mul_of_forall_covBy`).
+(`TauCeti.le_pow_sub_mul_of_forall_covBy`). If instead the successive ratios `a i / a j` are at
+least `t > 0`, then the ratios `a j / a i` for `i ≤ j` are at most `max t⁻¹ 1 ^ n`
+(`TauCeti.inv_mul_le_max_inv_pow_of_forall_covBy`).
 
 A finite sequence `w 0, …, w m` with `C w (i + 1) ≤ w i` for some `C ≥ 0` decreases geometrically:
 `C ^ (m - i) w m ≤ w i` (`TauCeti.pow_sub_mul_le_of_mul_succ_le`).
@@ -59,6 +64,34 @@ theorem le_pow_sub_mul_of_forall_covBy {α : Type*} [MonoidWithZero α] [Preorde
       _ ≤ r * (r ^ m * f j) := mul_le_mul_of_nonneg_left
           (ih (Fin.le_def.2 (by simp only [k]; omega)) (by simp only [k]; omega)) hr
       _ = r ^ (m + 1) * f j := by rw [pow_succ', mul_assoc]
+
+/-- If `t ≤ aᵢ / aᵢ₊₁` for all `i`, with `0 < t`, then the ratios `aⱼ / aᵢ` for `i ≤ j` are
+bounded. -/
+theorem inv_mul_le_max_inv_pow_of_forall_covBy {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {n : ℕ} {t : K} (ht : 0 < t) {a : Fin n → K}
+    (hat : ∀ i j, i ⋖ j → t ≤ a i / a j) {i j : Fin n} (hij : i ≤ j) :
+    (a i)⁻¹ * a j ≤ max t⁻¹ 1 ^ n := by
+  have h := le_pow_sub_mul_of_forall_covBy (f := fun i ↦ |a i|⁻¹) (r := max t⁻¹ 1)
+    (by positivity) (fun i j hij ↦ ?_) hij
+  · calc (a i)⁻¹ * a j ≤ |a i|⁻¹ * |a j| := by
+          rw [← abs_inv, ← abs_mul]
+          exact le_abs_self _
+      _ ≤ max t⁻¹ 1 ^ (j.val - i.val) * |a j|⁻¹ * |a j| := by gcongr
+      _ ≤ max t⁻¹ 1 ^ (j.val - i.val) := by
+          rw [mul_assoc]
+          exact mul_le_of_le_one_right (by positivity) inv_mul_le_one
+      _ ≤ max t⁻¹ 1 ^ n := pow_le_pow_right₀ (le_max_right _ _) (by omega)
+  · have htj : t ≤ |a i| / |a j| := (hat i j hij).trans <| by
+      rw [← abs_div]
+      exact le_abs_self _
+    have hj : 0 < |a j| := (abs_nonneg _).lt_of_ne fun h0 ↦ by
+      rw [← h0, div_zero] at htj
+      exact ht.not_ge htj
+    calc |a i|⁻¹ ≤ (t * |a j|)⁻¹ := inv_anti₀ (mul_pos ht hj) ((le_div_iff₀ hj).1 htj)
+      _ = t⁻¹ * |a j|⁻¹ := mul_inv _ _
+      _ ≤ max t⁻¹ 1 * |a j|⁻¹ := by
+          gcongr
+          exact le_max_left _ _
 
 /-- If `C * w (i + 1) ≤ w i` for `i < m`, with `C ≥ 0`, then `C ^ (m - i) * w m ≤ w i` for
 `i ≤ m`. -/

@@ -107,7 +107,8 @@ theorem knuthReadingWord_toSemistandard_standardize
     (range' (inner.rowLen i) (outer.rowLen i - inner.rowLen i)).map (Prod.mk i)
   have hread (U : SkewSemistandardYoungTableau inner outer) :
       U.knuthReadingWord = cells.map fun c => U c.1 c.2 := by
-    simp [cells, knuthReadingWord_def, map_flatMap, Function.comp_def]
+    simp [cells, knuthReadingWord_def, funext (rowKnuthReadingWord_def U), rowSegment_def, Ico,
+      map_flatMap, Function.comp_def]
   have hmem {c} (hc : c ∈ cells) : c ∈ outer.cells \ inner.cells := by
     simp only [cells, mem_flatMap, mem_map, mem_range'_1] at hc
     obtain ⟨i, -, j, hj, rfl⟩ := hc
