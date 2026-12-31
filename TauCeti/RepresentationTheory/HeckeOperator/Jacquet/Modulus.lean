@@ -25,10 +25,10 @@ of conjugation on `N`. The representation need not be smooth.
 
 * `Representation.IntertwiningMap.modulusChar_smul_map_invariantsDoubleCosetOperator`: the formula
   for `pr ([K φ(b) K] v)` in terms of the modulus character, if `K ⊆ (K ∩ N) (φ(b) K φ(b)⁻¹)`, and
-  `φ b` normalizes `N` and conjugates `K ∩ N` into itself.
-* `modulusChar_smul_map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid`, in the same
-  namespace: the case of an Iwahori factorization and a positive element `b` with
-  `b⁻¹ K_M b ⊆ K_M`.
+  `φ b` normalizes `N` and conjugates `K ∩ N` into itself. If `K` has an Iwahori factorization and
+  `b` is positive with `b⁻¹ K_M b ⊆ K_M`, then the conditions on `K` hold by
+  `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul` and
+  `Subgroup.conjAct_smul_inf_le_of_mem_positiveSubmonoid`.
 
 ## References
 
@@ -44,7 +44,7 @@ namespace Representation.IntertwiningMap
 
 variable {A G M V W : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V] [Module A V]
   [AddCommGroup W] [Module A W] {ρ : Representation A G V} {φ : M →* G} {J : Representation A M W}
-  {N N' K : Subgroup G} {b : M} (pr : IntertwiningMap (ρ.comp φ) J)
+  {N K : Subgroup G} {b : M} (pr : IntertwiningMap (ρ.comp φ) J)
   [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 /-- **The projection intertwines `[K b K]` with `δ(b)⁻¹ b`.** Let `pr` kill the vectors `n v - v`
@@ -67,23 +67,5 @@ theorem modulusChar_smul_map_invariantsDoubleCosetOperator [NonarchimedeanGroup 
   rw [pr.map_invariantsDoubleCosetOperator hN
       (hK.trans (Set.mul_subset_mul_right fun _ hn ↦ hn.2)), Units.smul_def, smul_smul,
     Subgroup.modulusChar_mul_relIndex_of_subset_mul hKo hKc hK hbN hP hq hPq hu hbP, one_smul]
-
-/-- The case of
-`Representation.IntertwiningMap.modulusChar_smul_map_invariantsDoubleCosetOperator` in which `K` has
-an Iwahori factorization and `b` is positive with `b⁻¹ φ⁻¹(K) b ⊆ φ⁻¹(K)`. -/
-theorem modulusChar_smul_map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid
-    [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
-    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
-    (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N)) (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G))
-    (hf : K.HasIwahoriFactorization N N' φ) (hb : b ∈ K.positiveSubmonoid N N' φ)
-    (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) {P : Subgroup G}
-    (hP : P ≤ Subgroup.normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
-    (hPq : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hP p) = (q : ℚ≥0) ^ k)
-    {u : Aˣ} (hu : (u : A) = q) (hbP : φ b ∈ P) (v : invariants (ρ.comp K.subtype)) :
-    N.modulusChar hP hq hPq u ⟨φ b, hbP⟩ • pr (ρ.invariantsDoubleCosetOperator K (φ b) v) =
-      J b (pr v) :=
-  pr.modulusChar_smul_map_invariantsDoubleCosetOperator hN hKo hKc
-    (hf.subset_mul_conjAct_smul hb hbK)
-    (Subgroup.conjAct_smul_inf_le_of_mem_positiveSubmonoid hb) hP hq hPq hu hbP v
 
 end Representation.IntertwiningMap

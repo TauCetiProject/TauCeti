@@ -249,12 +249,16 @@ private theorem bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_surjective
       (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :
         Submodule A (invariants (ρ.comp K.subtype))) := by
   let e := pr.stableRangeEquiv hsurj hker hK hKo hf ha haK hT
+  have hu : IsUnit ((ConjAct.toConjAct (φ b) • K).relIndex K : A) := by
+    rw [Subgroup.relIndex]
+    exact hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ b))
   have h := Function.Semiconj.bijOn_range (f := Subtype.val ∘ e.symm)
     (fa := ((ConjAct.toConjAct (φ b) • K).relIndex K : A) • J.invariantsNormalizer hbK)
     (fun w ↦ (pr.invariantsDoubleCosetOperator_stableRangeEquiv_symm_apply hsurj hker hK hKo hf ha
       haK hT hb (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 hbK m).1 hm) hab (by simp)).symm)
-    ((hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ b))).smul_bijective.comp
-      (J.invariantsNormalizer_bijective hbK))
+    (by
+      rw [Algebra.smul_def, ← Module.End.isUnit_iff]
+      exact (hu.map _).mul ((Module.End.isUnit_iff _).2 (J.invariantsNormalizer_bijective hbK)))
     (Subtype.val_injective.comp e.symm.injective)
   simpa only [e.symm.surjective.range_comp, Subtype.range_coe_subtype,
     SetLike.setOfPred_mem_eq] using h

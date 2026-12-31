@@ -38,10 +38,10 @@ conjugation by `a` maps `K ∩ N` into itself.
 * `Subgroup.conjModulus_mul_relIndex_of_subset_mul`,
   `Subgroup.modulusChar_mul_relIndex_of_subset_mul`: for `K ∩ N` compact open in `N`, the index
   `[K : K ∩ g K g⁻¹]` is the inverse of the modulus of `g` if `K ⊆ (K ∩ N) (g K g⁻¹)`, and `g`
-  normalizes `N` and conjugates `K ∩ N` into itself.
-* `Subgroup.HasIwahoriFactorization.conjModulus_mul_relIndex`,
-  `Subgroup.HasIwahoriFactorization.modulusChar_mul_relIndex`: the case of an Iwahori factorization
-  and a positive element `a` with `a⁻¹ K_M a ⊆ K_M` such that `φ a` normalizes `N`.
+  normalizes `N` and conjugates `K ∩ N` into itself. If `K` has an Iwahori factorization and `a` is
+  positive with `a⁻¹ K_M a ⊆ K_M`, then `g = φ a` satisfies these conditions on `K`, by
+  `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul` and
+  `Subgroup.conjAct_smul_inf_le_of_mem_positiveSubmonoid`.
 
 ## References
 
@@ -126,32 +126,6 @@ theorem modulusChar_mul_relIndex_of_subset_mul {g : G}
     (N.modulusChar hP hq hPq u ⟨g, hgP⟩ : A) * (ConjAct.toConjAct g • K).relIndex K = 1 :=
   N.modulusChar_mul_natCast_eq_one hP hq hPq hu
     (conjModulus_mul_relIndex_of_subset_mul hKo hKc hg hgK (hP hgP))
-
-/-- **The index of a positive element is the inverse of its modulus**: if `K` has an Iwahori
-factorization, `N` is nonarchimedean, `K ∩ N` is compact and open in `N`, and `a` is a positive
-element that normalizes `N` and satisfies `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, then
-`mod_N(a) [K : K ∩ a K a⁻¹] = 1`. -/
-theorem HasIwahoriFactorization.conjModulus_mul_relIndex (h : K.HasIwahoriFactorization N N' φ)
-    (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N)) (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G))
-    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    (haN : φ a ∈ normalizer (N : Set G)) :
-    N.conjModulus ⟨φ a, haN⟩ * (ConjAct.toConjAct (φ a) • K).relIndex K = 1 :=
-  conjModulus_mul_relIndex_of_subset_mul hKo hKc (h.subset_mul_conjAct_smul ha haK)
-    (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha) haN
-
-/-- The coefficient form of `Subgroup.HasIwahoriFactorization.conjModulus_mul_relIndex`, under the
-same hypotheses on `K`, `N` and `a`: if the modulus of conjugation on `N` takes values in the powers
-of `q` on a subgroup `P`, and `u` is a unit of `A` equal to `q`, then `δ(a) [K : K ∩ a K a⁻¹] = 1`
-in `A` for the modulus character `δ` of `P` with coefficients in `A`. -/
-theorem HasIwahoriFactorization.modulusChar_mul_relIndex (h : K.HasIwahoriFactorization N N' φ)
-    (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N)) (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G))
-    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    {P : Subgroup G} (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
-    (hPq : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
-    {A : Type*} [Semiring A] {u : Aˣ} (hu : (u : A) = q) (haP : φ a ∈ P) :
-    (N.modulusChar hP hq hPq u ⟨φ a, haP⟩ : A) * (ConjAct.toConjAct (φ a) • K).relIndex K = 1 :=
-  modulusChar_mul_relIndex_of_subset_mul hKo hKc (h.subset_mul_conjAct_smul ha haK)
-    (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha) hP hq hPq hu haP
 
 end Modulus
 

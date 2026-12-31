@@ -38,10 +38,10 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 * `Subgroup.inv_mem_positiveSubmonoid_iff`: passing to inverses exchanges `N` and `N'`.
 * `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul`: `K ⊆ (K ∩ N) (a K a⁻¹)` for positive
   `a` with `a⁻¹ K_M a ⊆ K_M`.
-* `Subgroup.relIndex_conjAct_smul_eq_of_subset_mul`,
-  `Subgroup.HasIwahoriFactorization.relIndex_conjAct_smul`: the index of `K ∩ g K g⁻¹` in `K` can be
+* `Subgroup.relIndex_conjAct_smul_eq_of_subset_mul`: the index of `K ∩ g K g⁻¹` in `K` can be
   computed in `N` if `K ⊆ (K ∩ N) (g K g⁻¹)` and `g⁻¹ N g ⊆ N`, in particular for `g = φ(a)` with
-  `a` positive, `a⁻¹ N a ⊆ N` and `a⁻¹ K_M a ⊆ K_M`.
+  `a` positive, `a⁻¹ N a ⊆ N` and `a⁻¹ K_M a ⊆ K_M`, by
+  `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul`.
 * `Subgroup.relIndex_conjAct_mul_smul_eq_of_subset_mul`,
   `Subgroup.HasIwahoriFactorization.relIndex_conjAct_mul_smul`: this index is multiplicative on the
   elements `g` with these properties that also conjugate `K ∩ N` into itself, as `φ(a)` does for
@@ -271,16 +271,6 @@ theorem relIndex_conjAct_mul_smul_eq_of_subset_mul {g g' : G}
     ConjAct.toConjAct_mul, mul_smul, ← relIndex_mul_relIndex _ _ _ hle hgK, relIndex_pointwise_smul,
     relIndex_conjAct_smul_eq_of_subset_mul hg hgN, relIndex_conjAct_smul_eq_of_subset_mul hg' hgN',
     mul_comm]
-
-/-- **The index of a positive element can be computed in `N`.** If `K` has an Iwahori factorization
-and `a` is a positive element with `a⁻¹ N a ⊆ N` and `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, then
-`[K : K ∩ a K a⁻¹] = [K ∩ N : a (K ∩ N) a⁻¹]`. -/
-theorem HasIwahoriFactorization.relIndex_conjAct_smul (h : K.HasIwahoriFactorization N N' φ)
-    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    (haN : ∀ n ∈ N, (φ a)⁻¹ * n * φ a ∈ N) :
-    (ConjAct.toConjAct (φ a) • K).relIndex K =
-      (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N) :=
-  relIndex_conjAct_smul_eq_of_subset_mul (h.subset_mul_conjAct_smul ha haK) haN
 
 /-- **The index is multiplicative on positive elements.** If `K` has an Iwahori factorization, then
 `[K : K ∩ ab K (ab)⁻¹] = [K : K ∩ a K a⁻¹] [K : K ∩ b K b⁻¹]` for positive elements `a` and `b`
