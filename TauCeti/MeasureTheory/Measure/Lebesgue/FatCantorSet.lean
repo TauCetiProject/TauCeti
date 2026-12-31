@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.Measure.Lebesgue.CantorSet
 import TauCeti.Topology.Instances.CantorSpace.Characterization
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Fat Cantor sets
@@ -20,8 +21,8 @@ The copies of Cantor space in the unit interval have exactly the Lebesgue measur
 The middle-thirds set realizes zero. The positive values give the *fat Cantor sets*
 mentioned in the discussion of meagre sets in `Mathlib.MeasureTheory.Measure.OpenPos`.
 
-More generally, a null-measurable set in a second countable, densely ordered, conditionally
-complete linear order contains a copy of Cantor space of any strictly smaller positive
+More generally, a null-measurable set in a second countable conditionally complete
+linear order contains a copy of Cantor space of any strictly smaller positive
 measure, for a σ-finite Borel measure with null singletons. We cut a compact set
 avoiding a countable dense set at a prescribed level using
 `TauCeti.exists_setLIntegral_Iic_eq_and_forall_le_iff`. Mathlib's Cantor–Bendixson
@@ -37,7 +38,7 @@ open scoped ENNReal
 /-- A null-measurable set contains copies of Cantor space of every strictly smaller positive
 measure. In particular, the ambient set may have infinite measure. -/
 theorem MeasureTheory.NullMeasurableSet.exists_subset_measure_eq_homeomorph_cantor
-    {X : Type*} [ConditionallyCompleteLinearOrder X] [DenselyOrdered X]
+    {X : Type*} [ConditionallyCompleteLinearOrder X]
     [TopologicalSpace X] [OrderTopology X] [SecondCountableTopology X]
     [MeasurableSpace X] [BorelSpace X] {μ : Measure X} [SigmaFinite μ]
     [NullSingletonClass μ] {s : Set X} (hs : NullMeasurableSet s μ)
@@ -69,9 +70,11 @@ theorem MeasureTheory.NullMeasurableSet.exists_subset_measure_eq_homeomorph_cant
     rwa [heq, measure_congr (union_ae_eq_right_of_ae_eq_empty
       (ae_eq_empty.2 (hV.measure_zero μ)))] at hx
   refine ⟨K, fun y hy ↦ hts (hCt (hKC hy)).1, hmass,
-    (TauCeti.nonempty_homeomorph_cantor_iff_of_orderTopology K).2
+    (TauCeti.nonempty_homeomorph_cantor_iff_of_metrizableSpace K).2
       ⟨nonempty_of_measure_ne_zero (hmass.trans_ne hr.ne'),
-        hC.of_isClosed_subset hK.isClosed hKC, hK, interior_eq_empty_iff_dense_compl.2 ?_⟩⟩
+        hC.of_isClosed_subset hK.isClosed hKC, hK,
+        TauCeti.isTotallyDisconnected_of_interior_eq_empty
+          (interior_eq_empty_iff_dense_compl.2 ?_)⟩⟩
   exact hd.mono fun y hy hyK ↦ (hCt (hKC hyK)).2 hy
 
 /-- A copy of Cantor space in the real unit interval can have any Lebesgue measure
