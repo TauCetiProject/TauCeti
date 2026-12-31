@@ -425,6 +425,17 @@ theorem mk_mem_continuousStrictClassSubfunctor_obj_iff {ρ : ContinuousLift ρba
   obtain ⟨a, rfl⟩ := ContinuousStrictClass.mk_eq_mk_iff.mp h
   exact (D.smul_mem_continuousLiftSubfunctor_obj_iff a).mpr hρ'
 
+/-- A continuous strict class satisfies a pulled-back problem exactly when its restriction
+satisfies the original problem. -/
+@[simp]
+theorem mem_comap_continuousStrictClassSubfunctor_obj_iff (ι : H →ₜ* G)
+    (D' : DeformationProblem Λ (ρbar.comp (ι : H →* G))) {c : ContinuousStrictClass ρbar A} :
+    c ∈ (D'.comap ι).continuousStrictClassSubfunctor.obj A ↔
+      c.restrict ι ∈ D'.continuousStrictClassSubfunctor.obj A := by
+  obtain ⟨ρ, rfl⟩ := ContinuousStrictClass.mk_surjective c
+  rw [ContinuousStrictClass.restrict_mk, mk_mem_continuousStrictClassSubfunctor_obj_iff,
+    mk_mem_continuousStrictClassSubfunctor_obj_iff, mem_comap_continuousLiftSubfunctor_obj_iff]
+
 end DeformationProblem
 
 end TauCeti.Deformation
