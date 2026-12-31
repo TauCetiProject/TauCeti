@@ -24,13 +24,14 @@ ball of radius `t + O(1)` about any point has mass at least `Φ(t)`
 (`TauCeti.Probability.cdf_gaussianReal_le_measureReal_stdGaussian_closedBall`). The bounded term
 depends on the center and on the dimension, but the coefficient of `t` is the sharp one.
 
-The sharp coefficient matters when a convex set `C` is interpolated with large balls `B` centered
-at one of its points. For each `r > 0`, the ball and the weight `θ` can be chosen so that
-`(1 - θ) • C + θ • B` stays in the open `r`-neighborhood of `C`, while the interpolated level
-`(1 - θ) a + θ b`, where `Φ(b) ≤ γ(B)`, is as close to `a + r` as desired
-(`Convex.exists_smul_add_smul_closedBall_subset_thickening_of_lt`). Ehrhard's inequality bounds
-the mass of such an interpolation from below by `Φ` of the interpolated level, so these balls are
-the test sets that lead from it to the enlargement bound `Φ(a + r)` for convex sets.
+The sharp coefficient matters when a set `C` that is star-convex at `z`, for instance a convex set
+containing `z`, is interpolated with large balls `B` centered at `z`. For each `r > 0`, the ball
+and the weight `θ` can be chosen so that `(1 - θ) • C + θ • B` stays in the open `r`-neighborhood
+of `C`, while the interpolated level `(1 - θ) a + θ b`, where `Φ(b) ≤ γ(B)`, is as close to
+`a + r` as desired (`StarConvex.exists_smul_add_smul_closedBall_subset_thickening_of_lt`).
+Ehrhard's inequality bounds the mass of such an interpolation from below by `Φ` of the
+interpolated level, so for convex `C` these balls are the test sets that lead from it to the
+enlargement bound `Φ(a + r)`.
 
 ## References
 
@@ -90,12 +91,13 @@ theorem cdf_gaussianReal_le_measureReal_stdGaussian_closedBall (z : E) {t : ℝ}
 
 end TauCeti.Probability
 
-/-- **Interpolation of a convex set with large balls.** Let `C` be convex, `z ∈ C` and `r > 0`.
-For every real `a` and every `c < a + r` there are a closed ball `B` about `z`, a level `b` with
-`Φ(b)` at most the standard Gaussian mass of `B`, and a weight `0 < θ < 1` such that
-`(1 - θ) • C + θ • B` lies in the open `r`-neighborhood of `C` and `c < (1 - θ) a + θ b`. -/
-theorem Convex.exists_smul_add_smul_closedBall_subset_thickening_of_lt {C : Set E}
-    (hC : Convex ℝ C) {z : E} (hz : z ∈ C) {a c r : ℝ} (hr : 0 < r) (hc : c < a + r) :
+/-- **Interpolation of a star-convex set with large balls.** Let `C` be star-convex at `z`, for
+instance convex with `z ∈ C`, and let `r > 0`. For every real `a` and every `c < a + r` there are
+a closed ball `B` about `z`, a level `b` with `Φ(b)` at most the standard Gaussian mass of `B`,
+and a weight `0 < θ < 1` such that `(1 - θ) • C + θ • B` lies in the open `r`-neighborhood of `C`
+and `c < (1 - θ) a + θ b`. -/
+theorem StarConvex.exists_smul_add_smul_closedBall_subset_thickening_of_lt {C : Set E} {z : E}
+    (hC : StarConvex ℝ z C) {a c r : ℝ} (hr : 0 < r) (hc : c < a + r) :
     ∃ θ ∈ Ioo (0 : ℝ) 1, ∃ R b : ℝ,
       cdf (gaussianReal 0 1) b ≤ (stdGaussian E).real (closedBall z R) ∧
       (1 - θ) • C + θ • closedBall z R ⊆ Metric.thickening r C ∧
@@ -115,5 +117,5 @@ theorem Convex.exists_smul_add_smul_closedBall_subset_thickening_of_lt {C : Set 
   have he : θ t * (M + t + 3) = r := div_mul_cancel₀ _ hpos.ne'
   exact ⟨θ t, ⟨ht0, ht1⟩, M + (t + 2), t,
     cdf_gaussianReal_le_measureReal_stdGaussian_closedBall z ht,
-    (hC.starConvex hz).smul_add_smul_closedBall_subset_thickening ht0.le ht1.le (by linarith),
+    hC.smul_add_smul_closedBall_subset_thickening ht0.le ht1.le (by linarith),
     by linarith⟩
