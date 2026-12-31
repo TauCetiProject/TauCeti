@@ -11,13 +11,13 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 import Mathlib.Geometry.Convex.Cone.Basic
-import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.PositiveDefinite.Kernel.Finsupp
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.Modulus
+import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
 
 /-!
 # Weak containment of unitary representations
@@ -892,12 +892,7 @@ theorem WeaklyContainedInFamily.continuous_apply [CompactlyCoherentSpace G]
   have hφ : Continuous fun g ↦ ⟪v, σ g v⟫_𝕜 := continuous_of_mem_closureOnCompacts
     (fun ψ hψ ↦ continuous_of_mem_diagonalCoeffSums hπ hψ)
     (AddSubmonoid.mem_closureOnCompacts.1 (weaklyContainedInFamily_iff_mem_closureOnCompacts.1 h v))
-  -- since `‖σ g v‖` is constant, it suffices that `⟪σ g₀ v, σ g v⟫ = ⟪v, σ (g₀⁻¹ * g) v⟫` is
-  -- continuous in `g`
-  refine continuous_iff_continuousAt.2 fun g₀ ↦ tendsto_of_tendsto_inner_of_norm_eq (𝕜 := 𝕜)
-    (.of_forall fun g ↦ by rw [hσ.norm_map, hσ.norm_map]) ?_
-  simpa only [Function.comp_def, hσ.inner_map_inv_mul] using
-    (hφ.comp (continuous_const_mul g₀⁻¹)).tendsto g₀
+  exact hσ.continuous_apply_of_continuousAt_inner_one hφ.continuousAt
 
 omit [CompleteSpace V] in
 /-- A unitary representation of a compactly coherent group is strongly continuous if it is weakly

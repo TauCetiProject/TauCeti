@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.MeasureTheory.Integral.Pettis.InnerProduct
 import TauCeti.RepresentationTheory.Continuous.Average
 import TauCeti.RepresentationTheory.Continuous.Unitary.Averaging
+import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
 
 /-!
 # Spherical functions and unitary representations
@@ -110,13 +111,7 @@ theorem invariants_restrict_eq_span_singleton (hπ : π.IsUnitary) {ξ : V}
     (hφ : K.IsSphericalFunction ν fun g ↦ ⟪ξ, π g ξ⟫_𝕜) :
     (π.restrict K.subtype).invariants = Submodule.span 𝕜 {ξ} := by
   have := hφ.isProbabilityMeasure
-  have hc : Continuous fun g ↦ π g ξ := by
-    refine continuous_iff_continuousAt.2 fun x ↦
-      tendsto_of_tendsto_inner_of_norm_eq (𝕜 := 𝕜)
-        (.of_forall fun g ↦ by simp only [hπ.norm_map]) ?_
-    have h := hφ.continuous.comp (continuous_const_mul x⁻¹)
-    simpa only [Function.comp_def, map_mul, mul_apply_eq_comp, hπ.inner_map_right x⁻¹,
-      inv_inv] using h.tendsto x
+  have hc := hπ.continuous_apply_of_continuousAt_inner_one hφ.continuous.continuousAt
   -- two vectors agree when they have the same inner products with the orbit of `ξ`
   have hext {a b : V} (h : ∀ x, ⟪π x ξ, a⟫_𝕜 = ⟪π x ξ, b⟫_𝕜) : a = b :=
     (Submodule.dense_iff_topologicalClosure_eq_top.2 hcyc).eq_of_inner_right_of_span
