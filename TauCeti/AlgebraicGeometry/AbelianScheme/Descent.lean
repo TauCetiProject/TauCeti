@@ -10,6 +10,7 @@ import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
 import TauCeti.AlgebraicGeometry.AbelianScheme.InfinitesimalRigidity
 import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Basic
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.CategoryTheory.EffectiveEpi.GrpObj
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
@@ -138,14 +139,11 @@ theorem exists_baseChangeFunctor_map_eq_iff_forall (f : A.baseChange p ⟶ B.bas
       exact h k (x ≫ i) (y ≫ i) (by simpa using hxy)
   -- The result agrees with `f` at every point `s` of `T`, as `s` and `t` have a common extension.
   refine ⟨g, eq_of_baseChange_eq_on_connectedComponents_of_isIso_app hT _ _ fun s ↦ ?_⟩
-  let j := T.fromSpecResidueField s
-  obtain ⟨z⟩ : Nonempty ↥(pullback (j ≫ p) (i ≫ p)) :=
-    (pullback.fst (j ≫ p) (i ≫ p)).surjective.nonempty
-  let r := (pullback (j ≫ p) (i ≫ p)).fromSpecResidueField z
-  let x := (r ≫ pullback.fst _ _) ≫ j
-  let y := r ≫ pullback.snd (j ≫ p) (i ≫ p)
-  have hxy : x ≫ p = (y ≫ i) ≫ p := by
-    simp only [x, y, Category.assoc, pullback.condition]
+  let j : Spec (.of (T.residueField s)) ⟶ T := T.fromSpecResidueField s
+  obtain ⟨k, _, _, _, y, hy⟩ := (i ≫ p).exists_comp_eq_specMap_comp_of_surjective (j ≫ p)
+  generalize Spec.map _ = r at hy
+  let x := r ≫ j
+  have hxy : x ≫ p = (y ≫ i) ≫ p := by simpa only [x, Category.assoc] using hy.symm
   refine ⟨x (IsLocalRing.closedPoint _), ?_,
     (baseChangeFunctor_map_eq_iff_fromSpecResidueField x _ _).mp ?_⟩
   · have hs : x (IsLocalRing.closedPoint _) = s := T.fromSpecResidueField_apply s _

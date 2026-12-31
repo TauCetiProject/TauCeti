@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
+public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
-import TauCeti.AlgebraicGeometry.Fibers
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 
@@ -174,6 +174,16 @@ noncomputable def baseChangeMap (A : AbelianVariety K) (τ : L →ₐ[K] M) :
   eqToHom (Y := (genericFiber K M A.toOver.hom).left)
       (congrArg Over.left (baseChange_toOver A M)) ≫
     genericFiberMap K τ A.toOver.hom ≫ eqToHom (congrArg Over.left (baseChange_toOver A L)).symm
+
+/-- `AbelianVariety.baseChangeMap` is the comparison map `TauCeti.genericFiberMap` of the scalar
+extensions of `A`, through the identifications `baseChange_toOver`. -/
+theorem baseChangeMap_def (A : AbelianVariety K) (τ : L →ₐ[K] M) :
+    A.baseChangeMap τ =
+      eqToHom (Y := (genericFiber K M A.toOver.hom).left)
+          (congrArg Over.left (baseChange_toOver A M)) ≫
+        genericFiberMap K τ A.toOver.hom ≫
+          eqToHom (congrArg Over.left (baseChange_toOver A L)).symm :=
+  (rfl)
 
 /-- `AbelianVariety.baseChangeMap` is a morphism over `A`. -/
 @[reassoc (attr := simp)]
