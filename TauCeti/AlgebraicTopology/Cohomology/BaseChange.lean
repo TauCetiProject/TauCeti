@@ -212,7 +212,7 @@ theorem exists_cocycle_singularCohomologyRingCoefficientMap (p : ℕ)
     rw [restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap]
     have h := ConcreteCategory.congr_hom (X.map_homologyπ_restrictScalarsCohomologyMap f
       (ModuleCat.uliftUnitToRestrictScalars f) p) b
-    rw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.restrictScalars.map_apply] at h
+    simp only [ModuleCat.comp_apply, ModuleCat.restrictScalars.map_apply] at h
     refine h.trans ((congrArg ((X.singularCochainComplex _ R _).homologyπ p) hb).trans ?_)
     exact (moduleCat_homologyMap_homologyπ c p (cyclesMap v p a)).symm.trans
       (congrArg (homologyMap c p) (moduleCat_homologyMap_homologyπ v p a).symm)
