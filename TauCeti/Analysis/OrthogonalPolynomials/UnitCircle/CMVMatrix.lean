@@ -361,7 +361,8 @@ theorem cmvMatrix_apply (α : ℕ → ℂ) (i k : ℕ) :
 /-! The entries of the CMV matrix inside its band, in the form of Simon's (5.8): rows `2m` and
 `2m + 1` at columns `2m + 1` and `2m + 2`, rows `2m + 2` and `2m + 3` at columns `2m + 1` and
 `2m + 2`, the entries of column `0`, and the two vanishing entries at distance `2` from the
-diagonal. -/
+diagonal. Since `simp` cannot match `2 * m + 1` against a numeral, the instances at `m = 0` are
+stated separately, so that `simp` evaluates every entry of the top-left `3 × 3` block. -/
 
 @[simp]
 theorem cmvMatrix_zero_zero (α : ℕ → ℂ) : cmvMatrix α 0 0 = conj (α 0) := by
@@ -455,6 +456,51 @@ theorem cmvMatrix_two_mul_add_one_two_mul_add_three (α : ℕ → ℂ) (m : ℕ)
     cmvMatrix α (2 * m + 1) (2 * m + 3) = 0 := by
   rw [cmvMatrix_apply, cmvM_of_div_ne (by omega), cmvM_of_div_ne (by omega), mul_zero, mul_zero,
     add_zero]
+
+@[simp]
+theorem cmvMatrix_zero_two (α : ℕ → ℂ) :
+    cmvMatrix α 0 2 = (Real.sqrt (1 - ‖α 1‖ ^ 2) : ℂ) * (Real.sqrt (1 - ‖α 0‖ ^ 2) : ℂ) := by
+  simpa using cmvMatrix_two_mul_two_mul_add_two α 0
+
+@[simp]
+theorem cmvMatrix_one_one (α : ℕ → ℂ) :
+    cmvMatrix α 1 1 = -(conj (α 1) * α 0) := by
+  simpa using cmvMatrix_two_mul_add_one_two_mul_add_one α 0
+
+@[simp]
+theorem cmvMatrix_one_two (α : ℕ → ℂ) :
+    cmvMatrix α 1 2 = -((Real.sqrt (1 - ‖α 1‖ ^ 2) : ℂ) * α 0) := by
+  simpa using cmvMatrix_two_mul_add_one_two_mul_add_two α 0
+
+@[simp]
+theorem cmvMatrix_one_three (α : ℕ → ℂ) :
+    cmvMatrix α 1 3 = 0 := by
+  simpa using cmvMatrix_two_mul_add_one_two_mul_add_three α 0
+
+@[simp]
+theorem cmvMatrix_two_zero (α : ℕ → ℂ) :
+    cmvMatrix α 2 0 = 0 := by
+  simpa using cmvMatrix_two_mul_add_two_two_mul α 0
+
+@[simp]
+theorem cmvMatrix_two_one (α : ℕ → ℂ) :
+    cmvMatrix α 2 1 = conj (α 2) * (Real.sqrt (1 - ‖α 1‖ ^ 2) : ℂ) := by
+  simpa using cmvMatrix_two_mul_add_two_two_mul_add_one α 0
+
+@[simp]
+theorem cmvMatrix_two_two (α : ℕ → ℂ) :
+    cmvMatrix α 2 2 = -(conj (α 2) * α 1) := by
+  simpa using cmvMatrix_two_mul_add_two_two_mul_add_two α 0
+
+@[simp]
+theorem cmvMatrix_three_one (α : ℕ → ℂ) :
+    cmvMatrix α 3 1 = (Real.sqrt (1 - ‖α 2‖ ^ 2) : ℂ) * (Real.sqrt (1 - ‖α 1‖ ^ 2) : ℂ) := by
+  simpa using cmvMatrix_two_mul_add_three_two_mul_add_one α 0
+
+@[simp]
+theorem cmvMatrix_three_two (α : ℕ → ℂ) :
+    cmvMatrix α 3 2 = -((Real.sqrt (1 - ‖α 2‖ ^ 2) : ℂ) * α 1) := by
+  simpa using cmvMatrix_two_mul_add_three_two_mul_add_two α 0
 
 /-- The CMV matrix is five-diagonal: `C i k = 0` when `|i - k| > 2`. -/
 theorem cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt (α : ℕ → ℂ) {i k : ℕ}
