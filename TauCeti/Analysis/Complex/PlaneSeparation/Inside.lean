@@ -212,7 +212,7 @@ theorem IsJordanCurve.notMem_closure_compl_filledHull {C : Set ℂ} (hC : IsJord
 
 /-- **The inverted outside of a Jordan curve is bounded by the inverted curve.** Inverting the
 outside `(filledHull C)ᶜ` of a Jordan curve `C ⊆ ℂ` about a point `p` of its inside and adding `0`,
-the image of infinity, gives an open set whose frontier is the image of `C`. -/
+the image of infinity, gives a set whose frontier is the image of `C`. -/
 theorem IsJordanCurve.frontier_insert_zero_image_inv_sub_compl_filledHull {C : Set ℂ}
     (hC : IsJordanCurve C) {p : ℂ} (hp : p ∈ filledHull C \ C) :
     frontier (insert 0 ((fun z : ℂ => (z - p)⁻¹) '' (filledHull C)ᶜ)) =
