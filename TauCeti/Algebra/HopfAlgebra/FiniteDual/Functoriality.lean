@@ -373,7 +373,7 @@ theorem toConv_map_eq_one_iff {H : Type v} {K : Type w} [Semiring H] [Bialgebra 
     {f : H →ₐc[k] K} : toConv (map k f) = 1 ↔ toConv f = 1 := by
   refine ⟨fun h ↦ ?_, toConv_map_eq_one k⟩
   have h2 := BialgHom.toConv_eq_one_iff.1 (toConv_map_eq_one k h)
-  refine BialgHom.toConv_eq_one_iff.2 fun x ↦ (evalBialgEquiv k K).injective ?_
+  refine BialgHom.toConv_eq_one_iff.2 fun x ↦ EquivLike.injective (evalBialgEquiv k K) ?_
   have hx := congr($(evalBialgEquiv_naturality k H f) x)
   simp only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, h2,
     CoalgHomClass.counit_comp_apply] at hx

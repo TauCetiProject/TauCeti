@@ -54,8 +54,8 @@ theorem powRingHom_apply (h : (p : R) = 0) (x : R) : powRingHom R p h x = x ^ p 
 /-- The `n`-th iterate of the `p`-th power map is the `p ^ n`-th power map. -/
 @[simp]
 theorem iterate_powRingHom (h : (p : R) = 0) (n : ℕ) (x : R) :
-    (powRingHom R p h)^[n] x = x ^ p ^ n :=
-  congrFun (pow_iterate p n) x
+    (powRingHom R p h)^[n] x = x ^ p ^ n := by
+  rw [funext (powRingHom_apply h), pow_iterate]
 
 /-- Every ring homomorphism commutes with the `p`-th power maps. This is `RingHom.frobenius_comm`
 for `TauCeti.powRingHom`. -/

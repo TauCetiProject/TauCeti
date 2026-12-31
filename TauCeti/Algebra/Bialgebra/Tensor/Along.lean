@@ -203,9 +203,11 @@ theorem congrBialgEquiv_tmul {f₁ f₂ : A →+* B} (hf : f₁ = f₂) (b : B)
 theorem congrBialgEquiv_symm {f₁ f₂ : A →+* B} (hf : f₁ = f₂) :
     (congrBialgEquiv H hf).symm =
       congrBialgEquiv H hf.symm := by
+  ext x
+  apply EquivLike.injective (congrBialgEquiv H hf)
+  rw [BialgEquiv.apply_symm_apply]
   subst hf
-  rw [congrBialgEquiv_rfl]
-  rfl
+  simp
 
 end Congr
 
@@ -226,7 +228,7 @@ theorem idBialgEquiv_tmul (a : A) (h : H) : idBialgEquiv A H (tmul a h) = a • 
 
 @[simp]
 theorem idBialgEquiv_symm_apply (h : H) : (idBialgEquiv A H).symm h = tmul 1 h := by
-  apply (idBialgEquiv A H).injective
+  apply EquivLike.injective (idBialgEquiv A H)
   simp
 
 end Id
@@ -249,7 +251,7 @@ theorem _root_.RingHom.tensorAlongPowZeroBialgEquiv_tmul (a : A) (h : H) :
 @[simp]
 theorem _root_.RingHom.tensorAlongPowZeroBialgEquiv_symm_apply (h : H) :
     (σ.tensorAlongPowZeroBialgEquiv H).symm h = tmul 1 h := by
-  apply (σ.tensorAlongPowZeroBialgEquiv H).injective
+  apply EquivLike.injective (σ.tensorAlongPowZeroBialgEquiv H)
   simp
 
 /-- **Base change along the powers of an endomorphism `σ` of `A`**: base change along `σ` and then
@@ -267,7 +269,7 @@ theorem _root_.RingHom.tensorAlongPowSuccBialgEquiv_tmul_tmul (n : ℕ) (a b : A
 @[simp]
 theorem _root_.RingHom.tensorAlongPowSuccBialgEquiv_symm_tmul (n : ℕ) (a : A) (h : H) :
     (σ.tensorAlongPowSuccBialgEquiv n H).symm (tmul a h) = tmul a (tmul 1 h) := by
-  apply (σ.tensorAlongPowSuccBialgEquiv n H).injective
+  apply EquivLike.injective (σ.tensorAlongPowSuccBialgEquiv n H)
   simp
 
 end Pow
