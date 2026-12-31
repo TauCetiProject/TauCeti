@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.Basic
+import TauCeti.Algebra.Polynomial.FieldDivision
 
 /-!
 # The defect of a rational function
@@ -27,6 +28,8 @@ the defect is `0` when `r` is not of type `(m, n)`.
 * `RatFunc.natDegree_mul_denom_sub_num_mul_le`: for `r` of type `(m, n)` and polynomials `p`, `q`
   of degrees at most `m` and `n`, the cross difference `p q̂ - p̂ q` with the numerator `p̂` and
   denominator `q̂` of `r` has degree at most `m + n - d`, `d` the defect of `r`.
+* `RatFunc.exists_mul_denom_sub_num_mul_eq`: conversely, every polynomial of degree at most
+  `m + n - d` is such a cross difference.
 
 ## References
 
@@ -84,5 +87,23 @@ theorem natDegree_mul_denom_sub_num_mul_le {m n : ℕ} {r : RatFunc K}
   · rw [rationalDefect_of_ne_zero m n hr]
     refine (natDegree_sub_le _ _).trans (max_le ?_ ?_) <;>
       refine natDegree_mul_le.trans ?_ <;> omega
+
+/-- Let `r` be of type `(m, n)`, with numerator `p₀` and denominator `q₀`. Every polynomial of
+degree at most `m + n - d`, `d` the defect of `r` in `R_{mn}`, is `p q₀ - p₀ q` for polynomials `p`
+and `q` of degrees at most `m` and `n`. -/
+theorem exists_mul_denom_sub_num_mul_eq {m n : ℕ} {r : RatFunc K}
+    (hnum : r.num.natDegree ≤ m) (hden : r.denom.natDegree ≤ n) {s : K[X]}
+    (hs : s.natDegree ≤ m + n - rationalDefect m n r) :
+    ∃ p q : K[X], p.natDegree ≤ m ∧ q.natDegree ≤ n ∧ p * r.denom - r.num * q = s := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · exact ⟨s, 0, by simpa using hs, by simp, by simp⟩
+  rw [rationalDefect_of_ne_zero m n hr] at hs
+  rcases le_total (m - r.num.natDegree) (n - r.denom.natDegree) with h | h
+  · obtain ⟨p, q, hp, hq, hpq⟩ := exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le
+      r.isCoprime_num_denom (num_ne_zero hr) hden (N := s) (by omega)
+    exact ⟨p, q, (natDegree_le_natDegree hp.le).trans hnum, hq, hpq⟩
+  · obtain ⟨q, p, hq, hp, hpq⟩ := exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_le
+      r.isCoprime_num_denom.symm r.denom_ne_zero hnum (N := -s) (by rw [natDegree_neg]; omega)
+    exact ⟨p, q, hp, (natDegree_le_natDegree hq.le).trans hden, by linear_combination -hpq⟩
 
 end RatFunc
