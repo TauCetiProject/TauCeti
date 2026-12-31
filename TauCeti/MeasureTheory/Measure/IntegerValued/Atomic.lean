@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
 public import Mathlib.Topology.DiscreteSubset
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -44,6 +45,9 @@ A locally finite integer-valued measure on a T1 space therefore has a closed and
 atoms (`MeasureTheory.Measure.IsIntegerValued.isClosed_positiveSingletons`,
 `MeasureTheory.Measure.IsIntegerValued.isDiscrete_positiveSingletons`): every point has a
 neighbourhood of finite mass, which holds finitely many atoms.
+Integrating an almost everywhere natural-number-valued function against a finite integer-valued
+measure gives a natural number, on any measurable space
+(`MeasureTheory.Measure.IsIntegerValued.exists_lintegral_eq_natCast`).
 Removing one occurrence at almost every point `x` lowers the mass of a measurable set `B` by
 `1_B(x)`, even without σ-finiteness
 (`MeasureTheory.Measure.IsIntegerValued.ae_sub_dirac_apply`).
@@ -196,6 +200,31 @@ theorem IsIntegerValued.exists_eq_sum_fin_dirac [StandardBorelSpace X] [IsFinite
   refine ⟨k, x ∘ e, ?_⟩
   rw [← sum_fintype]
   exact hx.trans (Measure.sum_comp_equiv e _).symm
+
+/-- The integral of an almost everywhere natural-number-valued function against a finite
+integer-valued measure is a natural number. The space is an arbitrary measurable space and the
+function need not be measurable. -/
+theorem IsIntegerValued.exists_lintegral_eq_natCast [IsFiniteMeasure μ] (hμ : μ.IsIntegerValued)
+    {g : X → ℝ≥0∞} (hg : ∀ᵐ x ∂μ, ∃ n : ℕ, g x = n) : ∃ n : ℕ, ∫⁻ x, g x ∂μ = n := by
+  -- `g` has the integral of a measurable function `k ≤ g` with values in `ℕ`.
+  obtain ⟨g', hg', hle, heq⟩ := exists_measurable_le_lintegral_eq μ g
+  let k : X → ℕ := fun x ↦ ⌈(g' x).toNNReal⌉₊
+  have hk : Measurable k := hg'.ennreal_toNNReal.nat_ceil
+  have hgk : ∫⁻ x, g x ∂μ = ∫⁻ x, (k x : ℝ≥0∞) ∂μ := by
+    refine le_antisymm (heq.trans_le ?_) ?_ <;> refine lintegral_mono_ae ?_ <;>
+      filter_upwards [hg] with x ⟨n, hn⟩
+    all_goals have hx : g' x ≤ n := (hle x).trans_eq hn
+    · rw [← ENNReal.coe_toNNReal (ne_top_of_le_ne_top (ENNReal.natCast_ne_top n) hx)]
+      exact_mod_cast Nat.le_ceil _
+    · rw [hn]
+      exact_mod_cast Nat.ceil_le.2 ((ENNReal.toNNReal_mono (ENNReal.natCast_ne_top n) hx).trans_eq
+        (ENNReal.toNNReal_natCast n))
+  -- The image of `μ` under `k` is a finite sum of Dirac measures on `ℕ`.
+  obtain ⟨m, x, hx⟩ := (hμ.map (f := k)).exists_eq_sum_fin_dirac
+  refine ⟨∑ i, x i, ?_⟩
+  rw [hgk, ← lintegral_map (f := fun n : ℕ ↦ (n : ℝ≥0∞)) (by fun_prop) hk, hx,
+    lintegral_finsetSum_measure]
+  simp
 
 /-- A σ-finite integer-valued measure on a standard Borel space is a sum of a sequence
 of Dirac occurrences. Missing indices contribute zero and repeated locations retain
