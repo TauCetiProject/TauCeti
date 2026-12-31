@@ -213,9 +213,9 @@ theorem eventually_normalizerConj_smul_eq [IsTopologicalGroup G] {N : Subgroup G
     (U : CompactOpenSubgroup N) :
     ∀ᶠ m in 𝓝 (1 : Subgroup.normalizer (N : Set G)), N.normalizerConj m • U = U := by
   -- the stabilizer of the compact open set `U` under conjugation is open
-  let := MulAction.compHom N N.normalizerConjHom
-  have hsmul (m : Subgroup.normalizer (N : Set G)) (n : N) : m • n = N.normalizerConj m n := by
-    rw [MulAction.compHom_smul_def, ContinuousAut.smul_def, Subgroup.normalizerConjHom_apply]
+  have hsmul (m : Subgroup.normalizer (N : Set G)) (n : N) : m • n = N.normalizerConj m n :=
+    -- by definition of Mathlib's action, `m • n` is `m * n * m⁻¹`
+    Subtype.ext (N.coe_normalizerConj_apply m n).symm
   have : ContinuousSMul (Subgroup.normalizer (N : Set G)) N := ⟨by
     refine continuous_induced_rng.2 ?_
     simp only [Function.comp_def, hsmul, Subgroup.coe_normalizerConj_apply]

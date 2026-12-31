@@ -50,9 +50,9 @@ local ingredient in the computation of the Jacquet module of a compactly induced
 * `Representation.IsSupportedOver.normalizerConj_smul`: let `g` normalize `N` and `H ∩ N`, and let
   `n ↦ ev (ρ g (ρ n f))` vanish wherever `n ↦ ev (ρ n f)` does. If `f` is supported on
   `(H ∩ N) U`, then `ρ g f` is supported on `(H ∩ N) g U g⁻¹`.
-* `Representation.quotientIntegral_apply_apply_eq_smul`: for `H` normalizing `N` and `h ∈ H`, if an
-  endomorphism `T` of `W` satisfies `F (ρ h (ρ n f)) = T (F (ρ n f))` for `n ∈ N`, then the
-  integral of `ρ h f` is `T` of the integral of `f`, scaled by
+* `Representation.quotientIntegral_apply_apply_eq_smul`: for `P` normalizing `N` and `H ∩ N`
+  and `p ∈ P`, if an endomorphism `T` of `W` satisfies `F (ρ p (ρ n f)) = T (F (ρ n f))` for
+  `n ∈ N`, then the integral of `ρ p f` is `T` of the integral of `f`, scaled by
   `TauCeti.HaarMeasureWithValues.relConjModulus`.
 * `Representation.quotientIntegral_map`: the integral is natural in the representation and in `F`.
 * `Representation.exists_forall_map_apply_averageOver_eq_zero`: let `ev : E → V` be equivariant for
@@ -128,13 +128,15 @@ theorem IsSupportedOver.of_forall_eq_zero {E' Z' : Type*} [AddCommMonoid E'] [Mo
     IsSupportedOver ρ' H ev' U f' :=
   fun n hn ↦ hf n (mt (h n) hn)
 
-/-- If `(H ∩ N) U` supports `f`, it supports the image of `f` under an intertwining map `T` such
-that `n ↦ ev' (T (ρ n f))` vanishes wherever `n ↦ ev (ρ n f)` does. -/
+/-- If `(H ∩ N) U` supports `f`, it supports the image of `f` under an `N`-equivariant map `T`
+such that `n ↦ ev' (T (ρ n f))` vanishes wherever `n ↦ ev (ρ n f)` does. -/
 theorem IsSupportedOver.map {E' Z' : Type*} [AddCommMonoid E'] [Module A E'] [Zero Z']
-    {ρ' : Representation A G E'} {ev' : E' → Z'} (T : ρ.IntertwiningMap ρ')
+    {ρ' : Representation A G E'} {ev' : E' → Z'}
+    (T : IntertwiningMap (ρ.comp N.subtype) (ρ'.comp N.subtype))
     (hT : ∀ n : N, ev (ρ n f) = 0 → ev' (T (ρ n f)) = 0) (hf : IsSupportedOver ρ H ev U f) :
     IsSupportedOver ρ' H ev' U (T f) :=
-  hf.of_forall_eq_zero fun n h0 ↦ by rw [← IntertwiningMap.isIntertwining _ _ T, hT n h0]
+  hf.of_forall_eq_zero fun n h0 ↦
+    (congrArg ev' (T.isIntertwining _ _ n f)).symm.trans (hT n h0)
 
 /-- **Conjugation of supports.** Let `g` normalize `N` and `H ∩ N`, and suppose that
 `n ↦ ev (ρ g (ρ n f))` vanishes wherever `n ↦ ev (ρ n f)` does. If `f` is supported on `(H ∩ N) U`,
@@ -319,34 +321,36 @@ theorem quotientIntegral_congr {f g : E} (h : ∀ n : N, F (ρ n f) = F (ρ n g)
     rw [map_sub, sub_eq_add_neg, map_add F, h, ← map_add, add_neg_cancel, map_zero]
   rw [← sub_add_cancel f g, map_add, h0, zero_add]
 
-/-- **Equivariance of the integral under `H`.** Let `H` normalize `N`, let `h ∈ H`, and let `T`
-be an endomorphism of `W` with `F (ρ h (ρ n f)) = T (F (ρ n f))` for all `n ∈ N`. Then the integral
-of `ρ h f` is `T` of the integral of `f`, scaled by the relative conjugation modulus. -/
-theorem quotientIntegral_apply_apply_eq_smul (hHN : H ≤ Subgroup.normalizer (N : Set G)) (h : H)
-    (T : W →ₗ[A] W) {f : E} (hT : ∀ n : N, F (ρ h (ρ n f)) = T (F (ρ n f))) :
-    quotientIntegral ρ F hN hf hF hH h₀ (ρ h f) =
-      relConjModulus hHN hH h₀ h • T (quotientIntegral ρ F hN hf hF hH h₀ f) := by
+/-- **Equivariance of the integral.** Let `P` normalize `N` and `H ∩ N`, let `p ∈ P`, and let `T`
+be an endomorphism of `W` with `F (ρ p (ρ n f)) = T (F (ρ n f))` for all `n ∈ N`. Then the integral
+of `ρ p f` is `T` of the integral of `f`, scaled by the relative conjugation modulus. -/
+theorem quotientIntegral_apply_apply_eq_smul {P : Subgroup G}
+    (hPN : P ≤ Subgroup.normalizer (N : Set G))
+    (hPM : P ≤ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G)) (p : P)
+    (T : W →ₗ[A] W) {f : E} (hT : ∀ n : N, F (ρ p (ρ n f)) = T (F (ρ n f))) :
+    quotientIntegral ρ F hN hf hF hH h₀ (ρ p f) =
+      relConjModulus hPN hPM hH h₀ p • T (quotientIntegral ρ F hN hf hF hH h₀ f) := by
   obtain ⟨U, hU, -, hfU, -⟩ := exists_isSupportedOver ρ F hN hf isCompact_empty f f
-  -- compute the left side on `h U h⁻¹` and the right side on `U`
+  -- compute the left side on `p U p⁻¹` and the right side on `U`
   have hl := quotientIntegral_eq ρ F hN hf hF hH h₀ (hU.smul_compactOpenSubgroup _)
-    (hfU.normalizerConj_smul (Subgroup.inclusion hHN h)
-      (Subgroup.inf_normalizer_le_normalizer_inf ⟨H.le_normalizer h.property, hHN h.property⟩)
+    (hfU.normalizerConj_smul (Subgroup.inclusion hPN p) (hPM p.property)
       fun n h0 ↦ (hT _).trans (by rw [h0, map_zero]))
   have hr := quotientIntegral_eq ρ F hN hf hF hH h₀ hU hfU
-  have hvol := quotientVolume_normalizerConj_smul hHN hH h₀ h hU
-  have hav := averageOver_normalizerConj_smul ρ hU f (Subgroup.inclusion hHN h)
+  have hvol := quotientVolume_normalizerConj_smul hPN hPM hH h₀ p hU
+  have hav := averageOver_normalizerConj_smul ρ hU f (Subgroup.inclusion hPN p)
   rw [Subgroup.coe_inclusion] at hav hl
-  have hF' := map_averageOver_congr ρ hU (φ := F ∘ₗ ρ h) (ψ := T ∘ₗ F) fun u _ ↦ hT u
+  have hF' := map_averageOver_congr ρ hU (φ := F ∘ₗ ρ p) (ψ := T ∘ₗ F) fun u _ ↦ hT u
   rw [LinearMap.comp_apply, LinearMap.comp_apply] at hF'
   rw [hl, hr, hvol, hav, hF', map_smul, mul_smul, Units.smul_def]
 
-/-- **Naturality of the integral.** Let `T : E → E'` be a map of representations of `G`, and let
+/-- **Naturality of the integral.** Let `T : E → E'` be a map of representations of `N`, and let
 `b : W → W'` be a linear map with `F' (T (ρ n f)) = b (F (ρ n f))` for all `n ∈ N`. Then the
 integral of `T f` is the image under `b` of the integral of `f`. -/
 theorem quotientIntegral_map {E' W' : Type*} [AddCommGroup E'] [Module A E'] [AddCommMonoid W']
     [Module A W'] {ρ' : Representation A G E'} [IsSmooth ρ'] (F' : E' →ₗ[A] W')
     (hf' : ∀ f, ∃ U : CompactOpenSubgroup N, IsSupportedOver ρ' H F' U f)
-    (hF' : ∀ m : N, (m : G) ∈ H → ∀ f, F' (ρ' m f) = F' f) (T : ρ.IntertwiningMap ρ')
+    (hF' : ∀ m : N, (m : G) ∈ H → ∀ f, F' (ρ' m f) = F' f)
+    (T : IntertwiningMap (ρ.comp N.subtype) (ρ'.comp N.subtype))
     {b : W →ₗ[A] W'} {f : E} (hb : ∀ n : N, F' (T (ρ n f)) = b (F (ρ n f))) :
     quotientIntegral ρ' F' hN hf' hF' hH h₀ (T f) =
       b (quotientIntegral ρ F hN hf hF hH h₀ f) := by

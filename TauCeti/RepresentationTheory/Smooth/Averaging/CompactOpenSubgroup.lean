@@ -34,7 +34,7 @@ of `U`.
   `e_U f`.
 * `Representation.averageOver_normalizerConj_smul`: `e_{g U g⁻¹} ρ(g) = ρ(g) e_U` for `g` in the
   normalizer of `N`.
-* `Representation.IntertwiningMap.map_averageOver`: `e_U` commutes with intertwining maps.
+* `Representation.IntertwiningMap.map_averageOver`: `e_U` commutes with `N`-equivariant maps.
 -/
 
 public section
@@ -98,15 +98,16 @@ theorem map_averageOver_congr {W : Type*} [AddCommMonoid W] [Module A W] {φ ψ 
     φ (averageOver ρ U hU f) = ψ (averageOver ρ U hU f) :=
   map_smoothAverage_congr ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU fun u ↦ h u u.property
 
-/-- The averaging projector of `U` commutes with intertwining maps between smooth
-representations of `G`. -/
+/-- The averaging projector of `U` commutes with maps between smooth representations of `G` that are
+equivariant under `N`. -/
 theorem IntertwiningMap.map_averageOver {E' : Type*} [AddCommGroup E'] [Module A E']
-    {ρ' : Representation A G E'} [IsSmooth ρ'] (T : ρ.IntertwiningMap ρ') :
+    {ρ' : Representation A G E'} [IsSmooth ρ']
+    (T : IntertwiningMap (ρ.comp N.subtype) (ρ'.comp N.subtype)) :
     T (averageOver ρ U hU f) = averageOver ρ' U hU (T f) := by
   rw [averageOver_def, averageOver_def]
   simpa only [IntertwiningMap.coe_res] using
     IntertwiningMap.map_smoothAverage ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU
-      ((T.res N.subtype).res U.toSubgroup.subtype) f
+      (T.res U.toSubgroup.subtype) f
 
 /-- **Conjugation of averaging projectors.** For `g` in the normalizer of `N`, conjugating `U` by
 `g` conjugates its averaging projector: `e_{g U g⁻¹} ρ(g) = ρ(g) e_U`. -/

@@ -19,14 +19,14 @@ such that `H ∩ N` is closed in `N`, for instance a closed one. For a compact o
 `U` of `N` whose pro-order is invertible in a commutative semiring `A`, the volume of the subset
 `(H ∩ N) \ (H ∩ N) U` of `(H ∩ N) \ N` is `μ_N(U) / μ_{H ∩ N}(H ∩ U)`, for `A`-valued Haar
 measures `μ_N` on `N` and `μ_{H ∩ N}` on `H ∩ N`. No invariant measure on the quotient is used. If
-`H` normalizes `N`, conjugation by `h ∈ H` multiplies all these volumes by the value at `h` of a
-character of `H`.
+a subgroup `P` normalizes `N` and `H ∩ N`, for instance `P = H` for `H` normalizing `N`, then
+conjugation by `p ∈ P` multiplies all these volumes by the value at `p` of a character of `P`.
 
 ## Main definitions
 
 * `TauCeti.HaarMeasureWithValues.quotientVolume hH h₀ hU`: the volume of `(H ∩ N) \ (H ∩ N) U`, for
   `U` of invertible pro-order.
-* `TauCeti.HaarMeasureWithValues.relConjModulus hHN hH h₀`: the character of `H` by which
+* `TauCeti.HaarMeasureWithValues.relConjModulus hPN hPM hH h₀`: the character of `P` by which
   conjugation scales the volumes of `(H ∩ N) \ N`, the quotient of the moduli of conjugation on `N`
   and on `H ∩ N`.
 
@@ -40,12 +40,12 @@ character of `H`.
   subgroup.
 * `TauCeti.HaarMeasureWithValues.quotientVolume_congr`: the volume depends only on the set
   `(H ∩ N) U`, for `U` in a fixed compact open subgroup.
-* `TauCeti.HaarMeasureWithValues.quotientVolume_normalizerConj_smul`: conjugation by `h ∈ H` scales
+* `TauCeti.HaarMeasureWithValues.quotientVolume_normalizerConj_smul`: conjugation by `p ∈ P` scales
   the volumes by `relConjModulus`.
 * `TauCeti.HaarMeasureWithValues.relConjModulus_apply_eq_one_of_mem`,
   `TauCeti.HaarMeasureWithValues.subgroupOf_le_ker_relConjModulus`,
   `TauCeti.HaarMeasureWithValues.relConjModulus_eq_one`: the character is trivial on the elements of
-  `H ∩ N` that lie in a compact open subgroup of `N`, hence on `H ∩ N` if these subgroups cover `N`,
+  `P ∩ N` that lie in a compact open subgroup of `N`, hence on `P ∩ N` if these subgroups cover `N`,
   and it is trivial if `N ≤ H`.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relConjModulus`: the character is smooth.
 
@@ -210,61 +210,58 @@ end Volume
 
 section Conj
 
-variable [NonarchimedeanGroup N] (hHN : H ≤ Subgroup.normalizer (N : Set G))
+variable [NonarchimedeanGroup N] {P : Subgroup G} (hPN : P ≤ Subgroup.normalizer (N : Set G))
+  (hPM : P ≤ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G))
   (hH : IsClosed (H.subgroupOf N : Set N)) {U₀ : CompactOpenSubgroup N}
   (h₀ : HasUnitProOrder A U₀.toSubgroup)
 
-/-- **The relative conjugation modulus**, for `H` normalizing `N`: the character of `H` by which
-conjugation scales the volumes of `(H ∩ N) \ N`. It is the quotient of the moduli of conjugation on
-`N` and on `H ∩ N`. -/
-def relConjModulus : H →* Aˣ :=
-  conjModulus A hHN U₀.isCompact h₀ *
-    (conjModulus A ((le_inf Subgroup.le_normalizer hHN).trans
-      Subgroup.inf_normalizer_le_normalizer_inf) (U₀.infTrace hH).isCompact (h₀.infTrace hH))⁻¹
+/-- **The relative conjugation modulus**, for a subgroup `P` normalizing `N` and `H ∩ N`: the
+character of `P` by which conjugation scales the volumes of `(H ∩ N) \ N`. It is the quotient of the
+moduli of conjugation on `N` and on `H ∩ N`. The main case is `P = H`, for `H` normalizing `N`. -/
+def relConjModulus : P →* Aˣ :=
+  conjModulus A hPN U₀.isCompact h₀ *
+    (conjModulus A hPM (U₀.infTrace hH).isCompact (h₀.infTrace hH))⁻¹
 
 /-- The relative conjugation modulus is the quotient of the moduli of conjugation on `N` and on
 `H ∩ N`. -/
-theorem relConjModulus_eq
-    (hM : H ≤ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G)) {U₁ : OpenSubgroup N}
+theorem relConjModulus_eq {U₁ : OpenSubgroup N}
     (hU₁ : IsCompact (U₁ : Set N)) (h₁ : HasUnitProOrder A U₁)
     {U₂ : OpenSubgroup (H ⊓ N : Subgroup G)} (hU₂ : IsCompact (U₂ : Set (H ⊓ N : Subgroup G)))
     (h₂ : HasUnitProOrder A U₂) :
-    relConjModulus hHN hH h₀ = conjModulus A hHN hU₁ h₁ * (conjModulus A hM hU₂ h₂)⁻¹ := by
+    relConjModulus hPN hPM hH h₀ = conjModulus A hPN hU₁ h₁ * (conjModulus A hPM hU₂ h₂)⁻¹ := by
   rw [relConjModulus, conjModulus_eq _ _ _ hU₁ h₁, conjModulus_eq _ _ _ hU₂ h₂]
 
-/-- **Conjugation by `h ∈ H` scales the volumes of `(H ∩ N) \ (H ∩ N) U`** by the relative
+/-- **Conjugation by `p ∈ P` scales the volumes of `(H ∩ N) \ (H ∩ N) U`** by the relative
 conjugation modulus. -/
-theorem quotientVolume_normalizerConj_smul (h : H) {U : CompactOpenSubgroup N}
+theorem quotientVolume_normalizerConj_smul (p : P) {U : CompactOpenSubgroup N}
     (hU : HasUnitProOrder A U.toSubgroup) :
     quotientVolume hH h₀ (hU.smul_compactOpenSubgroup
-        (N.normalizerConj (Subgroup.inclusion hHN h))) =
-      relConjModulus hHN hH h₀ h * quotientVolume hH h₀ hU := by
-  have hM : H ≤ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G) :=
-    (le_inf Subgroup.le_normalizer hHN).trans Subgroup.inf_normalizer_le_normalizer_inf
-  set c := N.normalizerConj (Subgroup.inclusion hHN h)
-  set d := (H ⊓ N).normalizerConj (Subgroup.inclusion hM h)
+        (N.normalizerConj (Subgroup.inclusion hPN p))) =
+      relConjModulus hPN hPM hH h₀ p * quotientVolume hH h₀ hU := by
+  set c := N.normalizerConj (Subgroup.inclusion hPN p)
+  set d := (H ⊓ N).normalizerConj (Subgroup.inclusion hPM p)
   have hU' : HasUnitProOrder A (c • U).toSubgroup := hU.smul_compactOpenSubgroup c
   let μ := normalized A U₀.toOpenSubgroup U₀.isCompact h₀
   let ν := normalized A (U₀.infTrace hH).toOpenSubgroup (U₀.infTrace hH).isCompact
     (h₀.infTrace hH)
   -- the volumes of the conjugates in `N` and in `H ∩ N`
   have hμ : μ ((c • U).toOpenSubgroup.toCompactOpens (c • U).isCompact) =
-      conjModulus A hHN U₀.isCompact h₀ h *
+      conjModulus A hPN U₀.isCompact h₀ p *
         μ (U.toOpenSubgroup.toCompactOpens U.isCompact) := by
     rw [conjModulus_apply]
     exact apply_smul_toCompactOpens U₀.isCompact h₀ c μ U
   have hν : ν (((c • U).infTrace hH).toOpenSubgroup.toCompactOpens
       ((c • U).infTrace hH).isCompact) =
-      conjModulus A hM (U₀.infTrace hH).isCompact (h₀.infTrace hH) h *
+      conjModulus A hPM (U₀.infTrace hH).isCompact (h₀.infTrace hH) p *
         ν ((U.infTrace hH).toOpenSubgroup.toCompactOpens (U.infTrace hH).isCompact) := by
     have e : (c • U).infTrace hH = d • U.infTrace hH :=
       CompactOpenSubgroup.infTrace_normalizerConj_smul hH
         ((Subgroup.coe_inclusion _ _).trans (Subgroup.coe_inclusion _ _).symm) U
     simp only [e, conjModulus_apply]
     exact apply_smul_toCompactOpens (U₀.infTrace hH).isCompact (h₀.infTrace hH) d ν (U.infTrace hH)
-  have hrel : (relConjModulus hHN hH h₀ h : A) *
-      conjModulus A hM (U₀.infTrace hH).isCompact (h₀.infTrace hH) h =
-        conjModulus A hHN U₀.isCompact h₀ h := by
+  have hrel : (relConjModulus hPN hPM hH h₀ p : A) *
+      conjModulus A hPM (U₀.infTrace hH).isCompact (h₀.infTrace hH) p =
+        conjModulus A hPN U₀.isCompact h₀ p := by
     rw [← Units.val_mul, relConjModulus, _root_.mul_apply, _root_.inv_apply,
       inv_mul_cancel_right]
   refine (isUnit_normalized_infTrace hH h₀ hU').mul_right_cancel ?_
@@ -274,38 +271,57 @@ theorem quotientVolume_normalizerConj_smul (h : H) {U : CompactOpenSubgroup N}
       rw [← hrel, ← quotientVolume_mul_normalized_infTrace hH h₀ hU, mul_mul_mul_comm]
       exact congrArg (_ * ·) hν.symm
 
-/-- The relative conjugation modulus is trivial on the elements of `H ∩ N` that lie in a compact
-open subgroup of `N`. The pro-order of that subgroup need not be invertible. -/
-theorem relConjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {h : H} (hh : (h : G) ∈ N)
-    (hhU : ⟨h, hh⟩ ∈ U) : relConjModulus hHN hH h₀ h = 1 := by
+/-- The relative conjugation modulus is trivial on the elements of `P ∩ N` that lie in a compact
+open subgroup `U` of `N`. The pro-order of `U` need not be invertible. -/
+theorem relConjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (hp : (p : G) ∈ N)
+    (hpU : ⟨p, hp⟩ ∈ U) : relConjModulus hPN hPM hH h₀ p = 1 := by
   rw [relConjModulus, _root_.mul_apply, _root_.inv_apply,
-    conjModulus_apply_eq_one_of_mem _ U₀.isCompact h₀ hh hhU,
-    conjModulus_apply_eq_one_of_mem _ (U₀.infTrace hH).isCompact (h₀.infTrace hH)
-      (U := U.infTrace hH) ⟨h.property, hh⟩ (CompactOpenSubgroup.mem_infTrace.2 hhU),
-    inv_one, mul_one]
+    conjModulus_apply_eq_one_of_mem _ U₀.isCompact h₀ hp hpU, one_mul, inv_eq_one]
+  -- `p` normalizes `U` and `H ∩ N`, hence the trace of `U`
+  have hU : N.normalizerConj (Subgroup.inclusion hPN p) • U = U := by
+    refine .trans (congrArg (· • U) ?_)
+      (ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_of_mem hpU)
+    exact ContinuousMulEquiv.ext fun x ↦ Subtype.ext <| by
+      simp only [Subgroup.coe_normalizerConj_apply, ContinuousAut.conj_apply,
+        Subgroup.coe_inclusion, Subgroup.coe_mul, Subgroup.coe_inv]
+  have hW := CompactOpenSubgroup.infTrace_normalizerConj_smul hH (x := Subgroup.inclusion hPN p)
+    (y := Subgroup.inclusion hPM p)
+    ((Subgroup.coe_inclusion _ _).trans (Subgroup.coe_inclusion _ _).symm) U
+  rw [hU] at hW
+  -- so the rational modulus of conjugation on `H ∩ N`, a locally profinite group, is `1`
+  have : NonarchimedeanGroup (H ⊓ N : Subgroup G) := ⟨fun S hS ↦ by
+    have hi : IsEmbedding (Subgroup.inclusion (inf_le_right : H ⊓ N ≤ N)) := .inclusion inf_le_right
+    rw [hi.nhds_eq_comap, map_one] at hS
+    obtain ⟨S', hS', hS⟩ := hS
+    obtain ⟨V, hV⟩ := NonarchimedeanGroup.is_nonarchimedean S' hS'
+    exact ⟨V.comap _ hi.continuous, fun _ hx ↦ hS (hV hx)⟩⟩
+  have := (U.infTrace hH).isCompact.locallyCompactSpace_of_mem_nhds_of_group
+    (U.infTrace hH).mem_nhds_one
+  refine conjModulus_apply_eq_one _ _ _ ((Subgroup.conjModulus_apply _ _).trans <|
+    ContinuousAut.modulus_apply_eq_one _ (U.infTrace hH).isOpen (U.infTrace hH).isCompact ?_)
+  rw [← ContinuousAut.smul_compactOpenSubgroup_toSubgroup, ← hW]
 
-/-- The relative conjugation modulus is trivial on `H ∩ N` if every element of `N` lies in a compact
+/-- The relative conjugation modulus is trivial on `P ∩ N` if every element of `N` lies in a compact
 open subgroup of `N`. -/
 theorem subgroupOf_le_ker_relConjModulus (hN : ∀ n : N, ∃ U : CompactOpenSubgroup N, n ∈ U) :
-    N.subgroupOf H ≤ (relConjModulus hHN hH h₀).ker := fun h hh ↦
-  let ⟨_, hU⟩ := hN ⟨h, Subgroup.mem_subgroupOf.1 hh⟩
-  relConjModulus_apply_eq_one_of_mem hHN hH h₀ _ hU
+    N.subgroupOf P ≤ (relConjModulus hPN hPM hH h₀).ker := fun p hp ↦
+  let ⟨_, hU⟩ := hN ⟨p, Subgroup.mem_subgroupOf.1 hp⟩
+  relConjModulus_apply_eq_one_of_mem hPN hPM hH h₀ _ hU
 
 /-- If `N ≤ H`, the space `(H ∩ N) \ N` is a point and the relative conjugation modulus is
 trivial. -/
-theorem relConjModulus_eq_one (hNH : N ≤ H) : relConjModulus hHN hH h₀ = 1 := by
+theorem relConjModulus_eq_one (hNH : N ≤ H) : relConjModulus hPN hPM hH h₀ = 1 := by
   -- the two moduli are those of conjugation on equal subgroups
-  have key (M : Subgroup G) (hM : M = N) (hHM : H ≤ Subgroup.normalizer (M : Set G))
+  have key (M : Subgroup G) (hM : M = N) (hM' : P ≤ Subgroup.normalizer (M : Set G))
       {V : OpenSubgroup M} (hV : IsCompact (V : Set M)) (hVA : HasUnitProOrder A V) :
-      conjModulus A hHN U₀.isCompact h₀ =
-        conjModulus A hHM hV hVA := by
+      conjModulus A hPN U₀.isCompact h₀ = conjModulus A hM' hV hVA := by
     subst hM
     exact conjModulus_eq _ _ _ _ _
   rw [relConjModulus]
   exact mul_inv_eq_one.2 (key _ (inf_of_le_right hNH) _ _ _)
 
 /-- The relative conjugation modulus is a smooth character. -/
-theorem isSmoothCharacter_relConjModulus : IsSmoothCharacter (relConjModulus hHN hH h₀) :=
+theorem isSmoothCharacter_relConjModulus : IsSmoothCharacter (relConjModulus hPN hPM hH h₀) :=
   (isSmoothCharacter_conjModulus _ _ _).mul (isSmoothCharacter_conjModulus _ _ _).inv
 
 end Conj
