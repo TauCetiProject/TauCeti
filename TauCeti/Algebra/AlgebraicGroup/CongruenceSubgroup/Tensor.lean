@@ -83,14 +83,6 @@ theorem congruenceSubgroupEquivCotangentHom_tensorEquivCongruenceSubgroup
         (AlgebraTensorModule.cancelBaseChange k A A I 𝔤 z))) := by
   simp [tensorEquivCongruenceSubgroup, ← toLinearMap_dualTensorHomEquiv]
 
-/-- The point that corresponds to `n ⊗ (a ⊗ ξ)` is given by the linear map `v ↦ ξ v • a • n` from
-the cotangent space at the identity to `I`. -/
-theorem congruenceSubgroupEquivCotangentHom_tensorEquivCongruenceSubgroup_tmul_tmul (n : I) (a : A)
-    (ξ : 𝔤) (v : CotangentSpace k H) :
-    (congruenceSubgroupEquivCotangentHom k H hI
-      (tensorEquivCongruenceSubgroup A hI (.ofAdd (n ⊗ₜ (a ⊗ₜ ξ))))).toAdd v = ξ v • a • n := by
-  simp
-
 /-- The tangent vector over `R` of the point that corresponds to `z` is the image of `z` in
 `R ⊗[k] 𝔤`. -/
 @[simp]

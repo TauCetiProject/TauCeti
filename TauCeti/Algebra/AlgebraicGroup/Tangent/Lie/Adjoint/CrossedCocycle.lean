@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.RepresentationTheory.BaseChange
+import TauCeti.RepresentationTheory.Intertwining.Conj
 
 /-!
 # The adjoint representation of a crossed cocycle
@@ -101,30 +102,33 @@ theorem adjointRepresentation_smul (g : WithConv (H →ₐ[k] A)) (γ : Γ) :
     (g • c).adjointRepresentation γ =
       Comodule.endOfPoint 𝔤 g.ofConv ∘ₗ c.adjointRepresentation γ ∘ₗ
         Comodule.endOfPoint 𝔤 (g⁻¹).ofConv := by
-  simp only [adjointRepresentation_eq_semidirectAdjoint_id,
-    ← semidirectAdjoint_inl (.id (Aut H)), ← Module.End.mul_eq_comp, ← map_mul]
-  have h : pointsAction (.id (Aut H)) A (ρ γ) g = pointsAction ρ A γ g := by
-    simp only [pointsAction_apply, MonoidHom.id_apply]
-  exact congrArg _ (SemidirectProduct.ext (by simp [h, mul_assoc]) (by simp))
+  simp only [adjointRepresentation, map_smul, MonoidHom.comp_apply, toSemidirectHom_smul, map_mul,
+    MonoidHom.id_apply, ← map_inv, semidirectAdjoint_inl, Module.End.mul_eq_comp,
+    LinearMap.comp_assoc]
 
 /-- **Gauge equivalent crossed cocycles have isomorphic adjoint representations**: `Ad(g)` is an
 isomorphism from the adjoint representation of `c` to that of `g • c`. -/
 def adjointRepresentationSMulEquiv (g : WithConv (H →ₐ[k] A)) :
     c.adjointRepresentation.Equiv (g • c).adjointRepresentation :=
-  .mk (.ofLinearMap (Comodule.endOfPoint 𝔤 g.ofConv) (Comodule.endOfPoint 𝔤 (g⁻¹).ofConv)
-    (Comodule.endOfPoint_comp_inv 𝔤 g) (Comodule.endOfPoint_inv_comp 𝔤 g)) fun γ ↦ by
-      rw [adjointRepresentation_smul, LinearEquiv.toLinearMap_ofLinearMap, LinearMap.comp_assoc,
-        LinearMap.comp_assoc, Comodule.endOfPoint_inv_comp, LinearMap.comp_id]
+  (Representation.Equiv.ofEq (by rw [adjointRepresentation])).trans <|
+    (Representation.compConjEquiv (semidirectAdjoint (.id (Aut H)) A) _
+      (SemidirectProduct.inl g)).trans <| .ofEq <| MonoidHom.ext fun γ ↦ by
+        simp [adjointRepresentation, map_smul, toSemidirectHom_smul]
 
 @[simp]
 theorem adjointRepresentationSMulEquiv_apply (g : WithConv (H →ₐ[k] A)) (z : A ⊗[k] 𝔤) :
     c.adjointRepresentationSMulEquiv g z = Comodule.endOfPoint 𝔤 g.ofConv z := by
-  simp [adjointRepresentationSMulEquiv]
+  simp only [adjointRepresentationSMulEquiv, Representation.Equiv.trans_apply,
+    Representation.Equiv.ofEq_apply, Representation.compConjEquiv_apply, semidirectAdjoint_inl]
 
 @[simp]
 theorem adjointRepresentationSMulEquiv_symm_apply (g : WithConv (H →ₐ[k] A)) (z : A ⊗[k] 𝔤) :
     (c.adjointRepresentationSMulEquiv g).symm z = Comodule.endOfPoint 𝔤 (g⁻¹).ofConv z := by
-  simp [adjointRepresentationSMulEquiv, Representation.Equiv.mk_symm]
+  have h : c.adjointRepresentationSMulEquiv g (Comodule.endOfPoint 𝔤 (g⁻¹).ofConv z) = z := by
+    rw [adjointRepresentationSMulEquiv_apply, ← LinearMap.comp_apply, Comodule.endOfPoint_comp_inv,
+      LinearMap.id_apply]
+  rw [← Representation.Equiv.symm_apply_apply (c.adjointRepresentationSMulEquiv g)
+    (Comodule.endOfPoint 𝔤 (g⁻¹).ofConv z), h]
 
 /-- The adjoint representation is natural in the coefficients. -/
 theorem rTensor_adjointRepresentation {B : Type*} [CommRing B] [Algebra k B] (f : A →ₐ[k] B)
