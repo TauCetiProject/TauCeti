@@ -456,14 +456,13 @@ theorem restrictScalars_bot_ratFunc :
   rw [h, AlgHom.fieldRange_eq_map, ← RatFunc.adjoin_X,
     IntermediateField.adjoin_simple_map_toAlgHom]
 
-/-- If `t = q(x)`, then adjoining `x` to `k(t)` gives exactly `k(x)`. -/
-theorem restrictScalars_adjoin_simple_of_aeval_eq
-    (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q) :
+/-- If `t ∈ k(x)`, then adjoining `x` to `k(t)` gives exactly `k(x)`. -/
+theorem restrictScalars_adjoin_simple_of_X_mem
+    (ht : algebraMap (RatFunc k) F RatFunc.X ∈ k⟮x⟯) :
     (RatFunc k)⟮x⟯.restrictScalars k = k⟮x⟯ := by
   have hle : (⊥ : IntermediateField (RatFunc k) F).restrictScalars k ≤ k⟮x⟯ := by
-    rw [restrictScalars_bot_ratFunc, IntermediateField.adjoin_simple_le_iff, hq,
-      ← IntermediateField.mem_toSubalgebra]
-    exact IntermediateField.algebra_adjoin_le_adjoin k _ (Polynomial.aeval_mem_adjoin_singleton k x)
+    rw [restrictScalars_bot_ratFunc, IntermediateField.adjoin_simple_le_iff]
+    exact ht
   apply le_antisymm
   · rw [← SetLike.coe_subset_coe, IntermediateField.coe_restrictScalars]
     rw [← SetLike.coe_subset_coe, IntermediateField.coe_restrictScalars,
@@ -492,7 +491,11 @@ theorem exists_algHom_map_adjoin_and_top_of_aeval_eq
   refine ⟨ψ, ?_, ?_⟩
   · rw [restrictScalars_bot_ratFunc, IntermediateField.adjoin_map,
       Set.image_singleton, hψq]
-  · rw [restrictScalars_adjoin_simple_of_aeval_eq hq, ← RatFunc.adjoin_X,
+  · have ht : algebraMap (RatFunc k) F RatFunc.X ∈ k⟮x⟯ := by
+      rw [hq, ← IntermediateField.mem_toSubalgebra]
+      exact IntermediateField.algebra_adjoin_le_adjoin k _
+        (Polynomial.aeval_mem_adjoin_singleton k x)
+    rw [restrictScalars_adjoin_simple_of_X_mem ht, ← RatFunc.adjoin_X,
       IntermediateField.adjoin_map, Set.image_singleton, hψX]
 
 /-- **`k(x)` is finite over `k(t)`** when `t = q(x)`: `x` is a root of the nonzero polynomial
