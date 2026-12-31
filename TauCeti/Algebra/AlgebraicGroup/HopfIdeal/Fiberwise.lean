@@ -35,7 +35,6 @@ the special fibre is enough.
   trivial fibres is trivial.
 * `TauCeti.HopfIdeal.eq_augmentation_of_dimensionLEOne`: over a local domain of dimension at most
   one it is enough that the generic fibre and the special fibre are trivial.
-
 * `TauCeti.HopfIdeal.eq_augmentation_of_finite`: over a local ring a finite closed subgroup is
   trivial if its special fibre is.
 

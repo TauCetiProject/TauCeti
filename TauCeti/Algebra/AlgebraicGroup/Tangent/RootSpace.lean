@@ -540,31 +540,27 @@ theorem _root_.BialgHom.dualCotangentMap_injective_iff_forall_injOn {H' : Type*}
       ∀ α, Set.InjOn (dualCotangentMap φ) (adjointWeightSpace π α) := by
   classical
   refine ⟨fun h _ ↦ h.injOn, fun h ↦ (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
-  -- The differential commutes with the adjoint action of the universal point of `D(M)`, which
-  -- multiplies the component of weight `α` by the basis element `[α]` of `R[M]`. So if the images
-  -- of the components add up to zero, then each of them is zero.
-  let u := pointInCounitAlgebra (MonoidAlgebra R M) (toConv π.toAlgHom)
   obtain ⟨y, rfl⟩ := (isInternal_adjointWeightSpace π).2 x
-  -- `d α` is the image in `Lie G` of the component of weight `α`.
+  -- `d α` is the image in `Lie G` of the component of weight `α`, and these images add up to zero.
   let d (α : M) := derivationComp φ (cotangentLinearEquiv (B := R) (y α).val)
-  -- The universal point of `D(M)` multiplies this component by the basis element `[α]`.
+  have hd : ∑ α ∈ y.support, d α = 0 := by
+    rw [DirectSum.coeAddMonoidHom_eq_dfinsuppSum, DFinsupp.sum] at hx
+    simpa only [map_sum, cotangentLinearEquiv_dualCotangentMap, map_zero] using
+      congrArg (cotangentLinearEquiv (B := R)) hx
+  -- The differential commutes with the adjoint action, so the image in `G` of the universal point
+  -- of `D(M)` multiplies `d α` by the basis element `[α]` of `R[M]`.
+  let ρ := adjointRepresentation R H' (MonoidAlgebra R M)
+    (BialgHom.mapDomain φ (toConv π.toAlgHom))
+  have hρ (α : M) : ρ (mapValue (Algebra.ofId R _) (d α)) =
+      MonoidAlgebra.single α (1 : R) • mapValue (Algebra.ofId R _) (d α) := by
+    rw [mapValue_derivationComp, ← derivationComp_adjointRepresentation,
+      adjointRepresentation_apply, (π.mem_adjointWeightSpace_iff_adDerivation α _).mp (y α).property,
+      ← derivationCompLieHom_apply, _root_.map_smul, derivationCompLieHom_apply]
+  -- Applying this action to the sum of the `d α` separates the weights.
   have hsum : ∑ α ∈ y.support, MonoidAlgebra.single α (1 : R) •
       mapValue (Algebra.ofId R (MonoidAlgebra R M)) (d α) = 0 := by
-    calc
-      _ = ∑ α ∈ y.support, derivationCompLieHom φ (adDerivationLieEquiv _ u
-          (mapValue (Algebra.ofId R _) (cotangentLinearEquiv (B := R) (y α).val))) := by
-        refine Finset.sum_congr rfl fun α _ ↦ ?_
-        rw [adDerivationLieEquiv_apply,
-          (π.mem_adjointWeightSpace_iff_adDerivation α _).mp (y α).property, _root_.map_smul,
-          derivationCompLieHom_apply, mapValue_derivationComp]
-      _ = derivationCompLieHom φ (adDerivationLieEquiv _ u (mapValue (Algebra.ofId R _)
-          (cotangentLinearEquiv (B := R) (∑ α ∈ y.support, (y α).val)))) := by
-        simp only [map_sum]
-      _ = 0 := by
-        rw [DirectSum.coeAddMonoidHom_eq_dfinsuppSum, DFinsupp.sum] at hx
-        rw [derivationCompLieHom_apply, adDerivationLieEquiv_apply, derivationComp_adDerivation,
-          ← mapValue_derivationComp, ← cotangentLinearEquiv_dualCotangentMap, hx, map_zero,
-          map_zero, ← adDerivationLieEquiv_apply, map_zero]
+    simpa only [map_sum, hρ, map_zero] using
+      congrArg (fun z ↦ ρ (mapValue (Algebra.ofId R (MonoidAlgebra R M)) z)) hd
   have hcoeff (α β : M) : mapValueLinear (Comodule.monoidCoeff R M β)
       (MonoidAlgebra.single α (1 : R) • mapValue (Algebra.ofId R (MonoidAlgebra R M)) (d α)) =
         if α = β then d α else 0 := by

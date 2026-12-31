@@ -54,8 +54,8 @@ The argument has three steps.
 
 ## References
 
-* G. Prasad, J.-K. Yu, *On quasi-reductive group schemes*, J. Algebraic Geom. 15 (2006), 507--549,
-  Theorem 1.2 and Corollary 1.3.
+* G. Prasad, J.-K. Yu, *On quasi-reductive group schemes*, J. Algebraic Geom. 15 (2006), 507--549;
+  in the numbering of the preprint arXiv:math/0405381, Theorem 1.2 and Corollary 1.3.
 -/
 
 public section

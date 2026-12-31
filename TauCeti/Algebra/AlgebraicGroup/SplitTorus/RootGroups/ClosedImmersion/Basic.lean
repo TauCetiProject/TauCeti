@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImm
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 public import TauCeti.LinearAlgebra.RootSystem.IntegralValues
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Lie
 
@@ -180,13 +180,8 @@ theorem surjective_of_surjective_comp_coordinateMap
     exact D.dualCotangentMap_injective hf fun i ↦
       ((P.exists_intCast_coroot'_ne_zero_iff i).mpr (hP.imp_right (· i))).imp
         fun _ ↦ mem_nonZeroDivisors_of_ne_zero
-  have := moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective hinj
-  have hetale := (algebraEtale_quotient_kernelHopfIdeal_iff f).mpr hinj
-  have : IsReduced (H ⧸ (kernelHopfIdeal f).toIdeal) :=
-    Algebra.FormallyUnramified.isReduced_of_field k _
-  have hcentral : (kernelHopfIdeal f).IsCentral :=
-    (isNormal_kernelHopfIdeal f).isCentral_of_finite_of_isReduced_of_connectedSpace
-  have hle := D.definingIdeal_le_of_isCentral hcentral
+  have hle := D.definingIdeal_le_of_isCentral
+    (isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective hinj)
   rw [T.definingIdeal_eq_kerOfSurjective] at hle
   have haug := (kernelHopfIdeal_comp_eq_augmentation_iff f T.surjective).mp
     (kernelHopfIdeal_eq_augmentation_of_surjective _ hf)

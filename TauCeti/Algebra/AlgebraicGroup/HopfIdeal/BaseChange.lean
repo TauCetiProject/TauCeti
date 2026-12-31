@@ -47,8 +47,8 @@ along `h ↦ 1 ⊗ h`.
   kills `J_K`.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_augmentation`: base change preserves the
   augmentation ideal, so the identity section base-changes to the identity section.
-* `TauCeti.HopfIdeal.baseChangeHopfIdeal_eq_augmentation_of_algHom`: triviality of `J_{K₁}` passes
-  to `J_{K₂}` along a `k`-algebra map `K₁ → K₂`.
+* `TauCeti.HopfIdeal.baseChangeHopfIdeal_eq_augmentation_of_algHom`: along a `k`-algebra map
+  `K₁ → K₂`, triviality of the closed subgroup cut out by `J` passes from `K₁` to `K₂`.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_le_iff_of_faithfullyFlat`: faithfully flat base
   change reflects containment of Hopf ideals.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_injective`: faithfully flat base change reflects
