@@ -30,6 +30,9 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
   integer powers of a scalar which becomes a unit in an algebra containing the scalars.
 * `IsUnit.algebraMap_of_dvd`: a divisor of a scalar mapping to a unit maps to a unit.
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
+* `IsUnit.exists_algebraMap_div_eq_algebraMap`: in an `R`-algebra that is a division semiring,
+  the image of an element of `R` divided by the image of a unit of `R` is the image of an element
+  of `R`.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
   integers `m ≤ n`, the power `a ^ n` in `A` is `a ^ m` times the image of `a ^ (n - m)`.
 * `TauCeti.dvd_algebraMap_iff_eq_zero`: over a field, a non-unit of a commutative algebra divides no
@@ -75,6 +78,14 @@ theorem val_unit_zpow_eq_mul_algebraMap_pow_of_le {a : R} (h : IsUnit (algebraMa
   have hn : n = m + ((n - m).toNat : ℕ) := by omega
   conv_lhs => rw [hn, zpow_add, zpow_natCast]
   simp
+
+/-- In an `R`-algebra `K` that is a division semiring, the image of `x : R` divided by the image of
+a unit `d` of `R` is the image of an element of `R`. For `R` a local ring with fraction field `K`,
+this says that a fraction whose denominator lies outside the maximal ideal is integral. -/
+theorem exists_algebraMap_div_eq_algebraMap {K : Type*} [DivisionSemiring K] [Algebra R K] {d : R}
+    (hd : IsUnit d) (x : R) : ∃ c : R, algebraMap R K x / algebraMap R K d = algebraMap R K c := by
+  obtain ⟨u, rfl⟩ := hd
+  exact ⟨x * ↑u⁻¹, by rw [map_mul, map_units_inv, div_eq_mul_inv]⟩
 
 end IsUnit
 
