@@ -5,7 +5,6 @@ Authors: Claude
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -103,14 +102,14 @@ namespace LinearMap
 
 open TensorProduct
 
-variable {k A M P Y : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+variable {k A M P Y : Type*} [CommSemiring k] [Semiring A]
   [AddCommMonoid M] [Module k M] [Module A M]
-  [AddCommMonoid P] [Module k P] [Module A P] [IsScalarTower k A P]
+  [AddCommMonoid P] [Module k P] [Module A P] [SMulCommClass A k P]
   [AddCommMonoid Y] [Module k Y] [Module.Finite A M]
 
 private theorem exists_rTensor_apply_of_finite_of_free [Module.Free k Y]
     (u : M →ₗ[k] P ⊗[k] Y)
-    (h : ∀ (a : A) m, u (a • m) = (Algebra.lsmul k k P a).rTensor Y (u m)) :
+    (h : ∀ (a : A) m, u (a • m) = (DistribSMul.toLinearMap k P a).rTensor Y (u m)) :
     ∃ t : (M →ₗ[A] P) ⊗[k] Y, ∀ m : M,
       ((applyₗ' (R := A) (M := M) (M₂ := P) k m).rTensor Y) t = u m := by
   classical
@@ -122,7 +121,7 @@ private theorem exists_rTensor_apply_of_finite_of_free [Module.Free k Y]
       map_smul' := fun a m ↦ Finsupp.ext fun i ↦ by
         simp only [RingHom.id_apply, _root_.smul_apply, e,
           equivFinsuppOfBasisRight_apply_eq_tensorComponent, h, tensorComponent_rTensor,
-          Algebra.lsmul_apply] }
+          DistribSMul.toLinearMap_apply] }
   obtain ⟨f, hf⟩ := (finsuppLinearMap_bijective_of_moduleFinite (R := A) (M := M)
     (N := P) (ι := _) k).surjective v
   refine ⟨(equivFinsuppOfBasisRight b).symm f, fun m ↦ e.injective (Finsupp.ext fun i ↦ ?_)⟩
@@ -138,7 +137,7 @@ base semiring, is a finite sum of intertwiners tensored with vectors when the so
 finitely generated. -/
 theorem exists_rTensor_apply_of_finite [Module.Projective k Y]
     (u : M →ₗ[k] P ⊗[k] Y)
-    (h : ∀ (a : A) m, u (a • m) = (Algebra.lsmul k k P a).rTensor Y (u m)) :
+    (h : ∀ (a : A) m, u (a • m) = (DistribSMul.toLinearMap k P a).rTensor Y (u m)) :
     ∃ t : (M →ₗ[A] P) ⊗[k] Y, ∀ m : M,
       ((applyₗ' (R := A) (M := M) (M₂ := P) k m).rTensor Y) t = u m := by
   obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective k Y›

@@ -144,8 +144,9 @@ private theorem _root_.LinearMap.liftExternalRight
     simp only [v, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, LinearMap.restrictScalars_apply,
       TensorProduct.mk_apply, h]
-    rw [BialgebraModule.smul_eq_tensorPairAction, ← AlgebraTensorModule.smul_eq_lsmul_rTensor]
-    exact BialgebraModule.comm_tensorPairAction_one_tmul k P Q b _)
+    rw [BialgebraModule.smul_eq_tensorPairAction]
+    exact (BialgebraModule.comm_tensorPairAction_one_tmul k P Q b _).trans
+      (AlgebraTensorModule.smul_eq_lsmul_rTensor b _))
   refine ⟨TensorProduct.comm k _ _ t, fun n ↦ ?_⟩
   rw [LinearMap.lTensor_comm, ht]
   simp only [v, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
@@ -172,8 +173,9 @@ private theorem _root_.LinearMap.liftExternalBoth (u : M ⊗[k] N →ₗ[C] P �
     rw [tmul_smul_tmul, one_smul] at h
     rw [LinearMap.lTensor_rTensor_comm]
     simp only [w, LinearMap.coe_mk, AddHom.coe_mk, hv, h]
-    rw [BialgebraModule.smul_eq_tensorPairAction, ← AlgebraTensorModule.smul_eq_lsmul_rTensor]
-    exact BialgebraModule.tensorPairAction_tmul_one k P Q a _)
+    rw [BialgebraModule.smul_eq_tensorPairAction]
+    exact (BialgebraModule.tensorPairAction_tmul_one k P Q a _).trans
+      (AlgebraTensorModule.smul_eq_lsmul_rTensor a _))
   exact ⟨t, fun m n ↦ by rw [ht]; exact hv m n⟩
 
 variable (k A B M N P Q)
