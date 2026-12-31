@@ -12,16 +12,18 @@ import Mathlib.Data.List.FinRange
 /-!
 # Tuples mapped into pairwise disjoint ranges
 
-An ordered tuple mapped pointwise into pairwise disjoint ranges is determined by the unordered
-tuple it presents. This file proves that injectivity statement and characterizes the range by
-counting how many points lie in each component range. The corresponding topological open embedding
-is in `TauCeti/Topology/Sym/Disjoint.lean`.
+An ordered tuple mapped pointwise, by injective maps with pairwise disjoint ranges, is determined by
+the unordered tuple of its images. This file proves that injectivity statement and characterizes
+the range by counting how many points lie in each component range; the second result does not need
+the maps to be injective. The corresponding topological open embedding is in
+`TauCeti/Topology/Sym/Disjoint.lean`.
 
 ## Main declarations
 
-* `Sym.ofFn_map_injective`: ordered tuples mapped into pairwise disjoint ranges are determined by
-  the unordered tuples they present, with `Sym.mem_range_ofFn_map` describing those unordered
-  tuples.
+* `Sym.ofFn_map_injective`: ordered tuples mapped by injective maps with pairwise disjoint ranges
+  are determined by the unordered tuples of their images.
+* `Sym.mem_range_ofFn_map`: for maps with pairwise disjoint ranges, these unordered tuples are the
+  ones with exactly one point in each range.
 -/
 
 public section
@@ -32,8 +34,9 @@ variable {α : Type*} {n : ℕ}
 
 /-! ### Tuples mapped into pairwise disjoint ranges -/
 
-/-- An ordered tuple mapped pointwise into pairwise disjoint ranges is determined by the unordered
-tuple it presents. A permutation matching two such tuples must fix every index. -/
+/-- An ordered tuple mapped pointwise, by injective maps with pairwise disjoint ranges, is
+determined by the unordered tuple of its images. A permutation matching the images of two such
+tuples must fix every index, and injectivity of the maps then gives equality of the tuples. -/
 theorem ofFn_map_injective {X : Fin n → Type*} (f : ∀ i, X i → α)
     (hf : ∀ i, Function.Injective (f i))
     (h : Pairwise (Function.onFun Disjoint fun i => Set.range (f i))) :
