@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Convex.Gauge.Variation
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval.Family
-import TauCeti.Analysis.Fourier.Multiplier.LowerSemicontinuity
 import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Analysis.Normed.Operator.RBounded.Hull
 import TauCeti.MeasureTheory.Function.IntervalStep.Grid
@@ -143,8 +142,9 @@ variable (p D) in
 private def constOperators : Set (Lp X p (volume : Measure ℝ) →L[ℂ] Lp Y p (volume : Measure ℝ)) :=
   multiplierOperators p {m | ∃ I : Set ℝ, I.OrdConnected ∧ ∃ A ∈ D, m = I.indicator fun _ ↦ A}
 
-/-- An operator realizing the symbol `A` on an interval has gauge, with respect to the operators
-with symbols in `D` on intervals, at most the gauge of `A` with respect to `D`. -/
+/-- The symbol equal to `A` on an interval and to zero elsewhere is realized by an operator whose
+gauge, with respect to the absolutely convex hull of `constOperators p D`, is at most the gauge of
+`A` with respect to `D`. -/
 private theorem exists_hasFourierSymbol_egauge_le
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
@@ -164,8 +164,9 @@ private theorem exists_hasFourierSymbol_egauge_le
   refine egauge_le_of_mem_smul ⟨S, mem_multiplierOperators.2 ⟨_, ⟨I, hI, B, hB, rfl⟩, hS⟩, ?_⟩
   exact ((hS.smul c).congr (.of_eq (indicator_const_smul I c _).symm)).unique hT hp
 
-/-- A step function along a grid is realized by an operator whose gauge is at most the variation
-norm. -/
+/-- Let `D` be nonempty. The step function of `f` along a grid in `I` is realized by an operator
+whose gauge, with respect to the absolutely convex hull of `constOperators p D`, is at most the
+variation norm of `f` on `I` in the gauge of `D`. -/
 private theorem exists_hasFourierSymbol_gridStep
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
@@ -194,9 +195,11 @@ private theorem exists_hasFourierSymbol_gridStep
   · rw [gridStep_def]
     exact hT₀.add (.finsetSum _ fun i _ ↦ hT i)
 
-/-- A symbol of finite variation norm on an interval is a limit of step functions, all realized by
-operators whose gauge is at most the variation norm. The zero operator is adjoined to include the
-empty interval. -/
+/-- Let `D` be bounded in operator norm and let `f` have variation norm at most `M` on an interval,
+in the gauge of `D`. The symbol equal to `f` on the interval and to zero elsewhere is almost
+everywhere the strong limit of a sequence of almost everywhere strongly measurable symbols. Each of
+these is realized by zero or by an operator whose gauge, with respect to the absolutely convex hull
+of `constOperators p D`, is at most `M`. Zero is adjoined to include the empty interval. -/
 private theorem exists_tendsto_indicator
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨

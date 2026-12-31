@@ -78,10 +78,11 @@ theorem egauge_unitClosedBall {𝕜 E : Type*} [DenselyNormedField 𝕜] [Semino
     (le_egauge_unitClosedBall 𝕜 x)
   -- A dilate by a scalar of norm between `‖x‖` and `‖x‖ + ε` contains `x`, also when `‖x‖ = 0`.
   obtain ⟨c, hxc, hc⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (lt_add_of_pos_right ‖x‖₊ hε)
-  have hc0 : c ≠ 0 := norm_pos_iff.1 ((norm_nonneg x).trans_lt hxc)
+  have hxc' : ‖x‖ < ‖c‖ := by simpa only [coe_nnNorm] using NNReal.coe_lt_coe.2 hxc
+  have hc0 : c ≠ 0 := norm_pos_iff.1 ((norm_nonneg x).trans_lt hxc')
   refine (egauge_le_of_mem_smul (c := c) ?_).trans ?_
   · rw [smul_closedBall' hc0, smul_zero, mul_one, mem_closedBall_zero_iff]
-    exact hxc.le
+    exact hxc'.le
   · rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm]
     exact_mod_cast hc.le
 

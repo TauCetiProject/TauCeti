@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
-public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Finset.FindGreatest
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.Topology.Order.Interval.Grid
@@ -137,7 +134,7 @@ theorem _root_.Set.OrdConnected.exists_tendsto_gridStep {E : Type*} [AddCommGrou
 grids in `I` the step functions of `f` converge to the function equal to `f` on `I` and to zero
 elsewhere, almost everywhere for a given measure for which points are null sets. -/
 theorem _root_.LocallyBoundedVariationOn.exists_ae_tendsto_gridStep {E : Type*}
-    [SeminormedAddCommGroup E] {f : ℝ → E} (hf : LocallyBoundedVariationOn f I)
+    [AddCommGroup E] [PseudoEMetricSpace E] {f : ℝ → E} (hf : LocallyBoundedVariationOn f I)
     (hI : I.OrdConnected) (hne : I.Nonempty) (μ : Measure ℝ) [NullSingletonClass μ] :
     ∃ (k : ℕ → ℕ) (u : ℕ → ℕ → ℝ), (∀ n, Monotone (u n)) ∧ (∀ n i, u n i ∈ I) ∧
       ∀ᵐ ξ ∂μ, Tendsto (fun n ↦ gridStep f (u n) (k n) (u n (k n)) ξ) atTop

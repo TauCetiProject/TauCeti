@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.Find
-import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # Telescoping up to the last index before a point

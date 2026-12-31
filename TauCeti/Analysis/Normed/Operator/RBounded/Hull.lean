@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.EGauge
 public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 import TauCeti.Analysis.LocallyConvex.Bipolar

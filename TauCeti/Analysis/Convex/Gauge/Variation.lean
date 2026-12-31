@@ -55,8 +55,8 @@ namespace TauCeti
 
 section Definition
 
-variable {α : Type*} [Preorder α] {𝕜 E : Type*} [NNNorm 𝕜] [AddCommGroup E] [SMul 𝕜 E]
-  {D D' : Set E} {f g : α → E} {s t : Set α}
+variable {α : Type*} [Preorder α] {𝕜 E : Type*} [ENorm 𝕜] [Sub E] [SMul 𝕜 E]
+  {D : Set E} {f g : α → E} {s t : Set α}
 
 variable (𝕜) in
 /-- The variation of `f` on `s` with increments measured by the extended gauge of `D`: the
@@ -89,12 +89,6 @@ theorem gaugeVariationOn_mono (h : s ⊆ t) :
     gaugeVariationOn 𝕜 D f s ≤ gaugeVariationOn 𝕜 D f t :=
   gaugeVariationOn_le_iff.2 fun n _ hu hus ↦ hu.sum_le_gaugeVariationOn (fun i ↦ h (hus i)) n
 
-/-- The gauge variation decreases when the set defining the gauge grows. -/
-theorem gaugeVariationOn_anti (h : D ⊆ D') :
-    gaugeVariationOn 𝕜 D' f s ≤ gaugeVariationOn 𝕜 D f s :=
-  gaugeVariationOn_le_iff.2 fun n _ hu hus ↦
-    (Finset.sum_le_sum fun _ _ ↦ egauge_anti 𝕜 h _).trans (hu.sum_le_gaugeVariationOn hus n)
-
 /-- The gauge variation on `s` only depends on the values of the function on `s`. -/
 theorem _root_.Set.EqOn.gaugeVariationOn_eq (h : EqOn f g s) :
     gaugeVariationOn 𝕜 D f s = gaugeVariationOn 𝕜 D g s := by
@@ -102,6 +96,11 @@ theorem _root_.Set.EqOn.gaugeVariationOn_eq (h : EqOn f g s) :
   simp only [gaugeVariationOn_le_iff]
   refine forall₄_congr fun n u _ hus ↦ ?_
   simp only [h (hus _)]
+
+/-- The gauge variation on the empty set is zero. -/
+@[simp]
+theorem gaugeVariationOn_empty (f : α → E) : gaugeVariationOn 𝕜 D f ∅ = 0 := by
+  simp [gaugeVariationOn_def]
 
 variable (𝕜) in
 /-- The variation norm of `f` on `s` in the extended gauge of `D`: the supremum of the gauges of
@@ -135,11 +134,6 @@ theorem gaugeVariationNorm_mono (h : s ⊆ t) :
     gaugeVariationNorm 𝕜 D f s ≤ gaugeVariationNorm 𝕜 D f t :=
   add_le_add (biSup_mono h) (gaugeVariationOn_mono h)
 
-/-- The variation norm decreases when the set defining the gauge grows. -/
-theorem gaugeVariationNorm_anti (h : D ⊆ D') :
-    gaugeVariationNorm 𝕜 D' f s ≤ gaugeVariationNorm 𝕜 D f s :=
-  add_le_add (iSup₂_mono fun _ _ ↦ egauge_anti 𝕜 h _) (gaugeVariationOn_anti h)
-
 /-- The variation norm on `s` only depends on the values of the function on `s`. -/
 theorem _root_.Set.EqOn.gaugeVariationNorm_eq (h : EqOn f g s) :
     gaugeVariationNorm 𝕜 D f s = gaugeVariationNorm 𝕜 D g s := by
@@ -147,7 +141,30 @@ theorem _root_.Set.EqOn.gaugeVariationNorm_eq (h : EqOn f g s) :
   congr 1
   exact biSup_congr fun t ht ↦ by rw [h ht]
 
+/-- The variation norm on the empty set is zero. -/
+@[simp]
+theorem gaugeVariationNorm_empty (f : α → E) : gaugeVariationNorm 𝕜 D f ∅ = 0 := by
+  simp [gaugeVariationNorm_def]
+
 end Definition
+
+section Anti
+
+variable {α : Type*} [Preorder α] {𝕜 E : Type*} [NNNorm 𝕜] [Sub E] [SMul 𝕜 E]
+  {D D' : Set E} {f : α → E} {s : Set α}
+
+/-- The gauge variation decreases when the set defining the gauge grows. -/
+theorem gaugeVariationOn_anti (h : D ⊆ D') :
+    gaugeVariationOn 𝕜 D' f s ≤ gaugeVariationOn 𝕜 D f s :=
+  gaugeVariationOn_le_iff.2 fun n _ hu hus ↦
+    (Finset.sum_le_sum fun _ _ ↦ egauge_anti 𝕜 h _).trans (hu.sum_le_gaugeVariationOn hus n)
+
+/-- The variation norm decreases when the set defining the gauge grows. -/
+theorem gaugeVariationNorm_anti (h : D ⊆ D') :
+    gaugeVariationNorm 𝕜 D' f s ≤ gaugeVariationNorm 𝕜 D f s :=
+  add_le_add (iSup₂_mono fun _ _ ↦ egauge_anti 𝕜 h _) (gaugeVariationOn_anti h)
+
+end Anti
 
 section Constant
 
@@ -166,6 +183,21 @@ is the gauge of its value. -/
 theorem _root_.Set.Nonempty.gaugeVariationNorm_const (hD : D.Nonempty) (c : E) (hs : s.Nonempty) :
     gaugeVariationNorm 𝕜 D (fun _ ↦ c) s = egauge 𝕜 D c := by
   rw [gaugeVariationNorm_def, hD.gaugeVariationOn_const, add_zero, biSup_const hs]
+
+/-- Every function has zero variation on a singleton in the gauge of a nonempty set. -/
+@[simp]
+theorem _root_.Set.Nonempty.gaugeVariationOn_singleton (hD : D.Nonempty) (f : α → E) (x : α) :
+    gaugeVariationOn 𝕜 D f {x} = 0 :=
+  (eqOn_singleton.2 rfl : EqOn f (fun _ ↦ f x) {x}).gaugeVariationOn_eq.trans
+    (hD.gaugeVariationOn_const _ _)
+
+/-- On a singleton, the variation norm in the gauge of a nonempty set `D` is the gauge of the value
+of the function. -/
+@[simp]
+theorem _root_.Set.Nonempty.gaugeVariationNorm_singleton (hD : D.Nonempty) (f : α → E) (x : α) :
+    gaugeVariationNorm 𝕜 D f {x} = egauge 𝕜 D (f x) :=
+  (eqOn_singleton.2 rfl : EqOn f (fun _ ↦ f x) {x}).gaugeVariationNorm_eq.trans
+    (hD.gaugeVariationNorm_const _ (singleton_nonempty x))
 
 end Constant
 
