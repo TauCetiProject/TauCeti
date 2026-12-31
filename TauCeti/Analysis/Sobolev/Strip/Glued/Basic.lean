@@ -337,24 +337,6 @@ private theorem norm_jetOperator_cutoffL_add_sub_le {U : Type*} [NormedAddCommGr
 
 /-! ### The glued coefficient field -/
 
-/-- On `s < 0` the glued coefficient field is `M₁` translated by `R`. -/
-theorem uncurry_gluedCoeff_of_neg (M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W) (R : ℝ)
-    {z : ℝ × ℝ} (hz : z.1 < 0) :
-    Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z =
-      M₁ (z + (R, 0)) := by
-  rw [Function.uncurry_apply_pair, gluedCoeff_of_neg _ _ _ hz]
-  congr 1
-  simp
-
-/-- On `s ≥ 0` the glued coefficient field is `M₂` translated by `-R`. -/
-theorem uncurry_gluedCoeff_of_nonneg (M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W) (R : ℝ)
-    {z : ℝ × ℝ} (hz : 0 ≤ z.1) :
-    Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z =
-      M₂ (z + (-R, 0)) := by
-  rw [Function.uncurry_apply_pair, gluedCoeff_of_nonneg _ _ _ hz]
-  congr 1
-  simp
-
 /-- The glued coefficient field is `M₁` translated by `R` on `s < 0` plus `M₂` translated by `-R`
 on `s ≥ 0`. -/
 theorem uncurry_gluedCoeff_eq_indicator_add_indicator {X : Type*} [AddZeroClass X]

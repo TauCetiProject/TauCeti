@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Grading
+public import TauCeti.RepresentationTheory.GaloisGerb.Weights
 public import TauCeti.RepresentationTheory.GaloisDescent.Hom
 public import TauCeti.Algebra.Algebra.SMulDistribClass
 public import TauCeti.Algebra.Module.GradedModule.Dual.Basic
@@ -20,6 +21,7 @@ extension element in the Galois group. The dual weight `x` pairs only with weigh
 ## Main declarations
 
 * `GroupExtension.GerbRep.dual` constructs the dual representation.
+* `GroupExtension.GerbRep.weights_dual` negates the weight multiset.
 * `GroupExtension.GerbRep.dual_smul_apply` evaluates a translated functional.
 -/
 
@@ -73,6 +75,18 @@ variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [G
 @[simp] theorem dual_piece (x : X) :
     V.dual.grading.piece x = V.grading.dualPiece x :=
   V.grading.dual_piece (V.grading.finite_dualPiece_ne_bot V.grading.finite_piece_ne_bot) x
+
+/-- The dual has the negatives of the weights with unchanged multiplicities. -/
+theorem weights_dual : V.dual.weights = V.weights.map Neg.neg := by
+  apply Multiset.ext.mpr
+  intro x
+  obtain ⟨y, rfl⟩ := neg_surjective x
+  rw [Multiset.count_map_eq_count' _ _ neg_injective, count_weights, count_weights,
+    dual_piece]
+  -- The carrier of the contragredient representation reduces to the linear dual.
+  have h := V.grading.finrank_dualPiece (-y)
+  rw [neg_neg] at h
+  exact h
 
 /-- Evaluation after the contragredient action. -/
 @[simp] theorem dual_smul_apply (a : E) (φ : V.dual.toEquivariant) (v : V.toEquivariant) :
