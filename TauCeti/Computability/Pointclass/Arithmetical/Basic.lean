@@ -8,7 +8,6 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.TypeTwo.Join.Fin
 public import TauCeti.Computability.TypeTwo.Uniform
-import TauCeti.Computability.SingleOracle.Substitution.Basic
 
 /-!
 # Lightface arithmetical pointsets over Baire space
@@ -281,27 +280,16 @@ theorem isSigma_one_unjoinFin_iff_exists_code {m : ℕ} {R : α × (Fin m → �
     IsSigma 1 (fun q : α × (ℕ → ℕ) => R (q.1, unjoinFin m q.2)) ↔
       ∃ c : Code, ∀ (a : α) (xs : Fin m → ℕ → ℕ),
         R (a, xs) ↔ (Code.eval (joinFin xs : ℕ →. ℕ) c (encode a)).Dom := by
-  rw [isSigma_one_iff_exists_code]
-  cases m with
-  | zero =>
-    constructor
-    · rintro ⟨c, hc⟩
-      refine ⟨c, fun a xs => ?_⟩
-      have hsub : xs = Fin.elim0 := Subsingleton.elim _ _
-      simpa [hsub] using hc a (fun _ => 0)
-    · rintro ⟨c, hc⟩
-      refine ⟨c.subst Code.zero, fun a x => ?_⟩
-      have hz : Code.eval (x : ℕ →. ℕ) Code.zero = ((fun _ => 0 : ℕ → ℕ) : ℕ →. ℕ) :=
-        funext fun _ => by simp [PFun.coe_val]
-      rw [Code.eval_subst, hz, unjoinFin_zero]
-      simpa [joinFin_zero] using hc a Fin.elim0
-  | succ m =>
-    constructor
-    · rintro ⟨c, hc⟩
-      exact ⟨c, fun a xs => by simpa using hc a (joinFin xs)⟩
-    · rintro ⟨c, hc⟩
-      exact ⟨c, fun a x => by
-        simpa [joinFin_unjoinFin (Nat.succ_pos m)] using hc a (unjoinFin (m + 1) x)⟩
+  constructor
+  · intro h
+    obtain ⟨c, hc⟩ := isSigma_one_iff_exists_code.1 h
+    exact ⟨c, fun a xs => by simpa only [unjoinFin_joinFin] using hc a (joinFin xs)⟩
+  · rintro ⟨c, hc⟩
+    have hH : IsSigma 1 (fun q : α × (ℕ → ℕ) => (Code.eval (q.2 : ℕ →. ℕ) c (encode q.1)).Dom) :=
+      isSigma_one_iff_exists_code.2 ⟨c, fun _ _ => Iff.rfl⟩
+    have hF : Type2Computable (fun x => joinFin (unjoinFin m x)) :=
+      type2Computable_joinFin (fun i => type2Computable_unjoinFin_apply m i)
+    exact (hH.preimage_snd hF).of_eq fun q => (hc q.1 (unjoinFin m q.2)).symm
 
 /-- Multi-real form of `isPi_one_iff_exists_code`, joining `m` reals via
 `TauCeti.TypeTwo.joinFin`. -/

@@ -697,7 +697,7 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
   rw [Set.oracle_eq_indicator X, TauCeti.Oracle.Single.Code.eval_comp, hcp, PFun.some_bind,
     hca _ (X.indicator 1) _ _ (fun _ _ => by simp),
     Set.oracle_apply, Set.indicator_apply]
-  simp only [Part.some_inj]
+  simp only [Part.some_inj, Encodable.encode_nat]
   cases hd : Encodable.decode₂ (List Bool) n with
   | none =>
     have hnot : n ∉ encodeTree {w : List Bool | X.ExtendsBits w} := by

@@ -179,7 +179,7 @@ theorem rfind'_substParam (cf d : Code) :
 /-- Evaluating a parameterized substitution `c.substParam d` on `Nat.pair p n` runs `c` on `n`
 against the curried query program `d.curry p`. The equality includes divergence for arbitrary
 partial oracles `O`. -/
-@[simp]
+@[simp↓, simp]
 theorem eval_substParam (O : ℕ →. ℕ) (c d : Code) (p n : ℕ) :
     eval O (c.substParam d) (Nat.pair p n) = eval (eval O (d.curry p)) c n := by
   induction c generalizing n with
@@ -225,8 +225,6 @@ theorem primrec₂_subst : Primrec₂ subst := by
 /-- Parameterized query substitution is primitive recursive jointly in the source and query
 programs. -/
 theorem primrec₂_substParam : Primrec₂ substParam := by
-  let aL : Code := pair (pair left (comp left right)) (comp right right)
-  let aR : Code := pair (comp left left) (pair (comp right left) right)
   have hrf : Primrec fun p : (Code × Code) × (Code × Code × Code × Code) => p.2.2.2.1 :=
     fst.comp (snd.comp (snd.comp snd))
   have hrg : Primrec fun p : (Code × Code) × (Code × Code × Code × Code) => p.2.2.2.2 :=
@@ -235,11 +233,12 @@ theorem primrec₂_substParam : Primrec₂ substParam := by
     (const zero) (const (comp succ right)) (const (comp left right)) (const (comp right right)) snd
     (primrec₂_pair.comp hrf hrg).to₂
     (primrec₂_comp.comp hrf (primrec₂_pair.comp (const left) hrg)).to₂
-    (primrec₂_comp.comp (primrec₂_prec.comp hrf (primrec₂_comp.comp hrg (const aR)))
-      (const aL)).to₂
-    (primrec₂_comp.comp (primrec_rfind'.comp (primrec₂_comp.comp (snd.comp snd) (const aR)))
-      (const aL)).to₂).to₂.of_eq fun c d => ?_
-  induction c <;> simp_all [aL, aR]
+    (primrec₂_comp.comp (primrec₂_prec.comp hrf (primrec₂_comp.comp hrg (const repackAssocRight)))
+      (const repackAssocLeft)).to₂
+    (primrec₂_comp.comp
+      (primrec_rfind'.comp (primrec₂_comp.comp (snd.comp snd) (const repackAssocRight)))
+      (const repackAssocLeft)).to₂).to₂.of_eq fun c d => ?_
+  induction c <;> simp_all [repackAssocLeft, repackAssocRight]
 
 end TauCeti.Oracle.Single.Code
 

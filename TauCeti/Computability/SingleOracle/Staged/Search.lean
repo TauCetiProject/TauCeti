@@ -35,11 +35,12 @@ presented partial function.
   supplying `v j ∈ O j` for all `j < k`.
 * `TauCeti.Oracle.Single.Code.exists_code_answers_apply_bound`: a single oracle program applies
   any computable function `g : α → List ℕ → σ` (for `Primcodable α σ`) to an encoded input
-  `a : α` and the finite oracle prefix `O 0, …, O (b a - 1)` of computable length `b a`,
-  uniformly for every total oracle `O`.
+  `a : α` and the finite oracle prefix `v 0, …, v (b a - 1)` of computable length `b a`,
+  uniformly for every partial oracle `O` supplying `v j ∈ O j` for all `j < b a`.
 * `TauCeti.Oracle.Single.Code.exists_code_answers_apply`: a single oracle program applies any
-  computable function to `(n, k)` and the finite prefix `v 0, …, v (k - 1)`, uniformly for every
-  partial oracle `O` supplying `v j ∈ O j` for all `j < k`.
+  computable function `g : ℕ × ℕ × List ℕ → σ` (for `Primcodable σ`) to `(n, k)` and the finite
+  prefix `v 0, …, v (k - 1)`, uniformly for every partial oracle `O` supplying `v j ∈ O j` for all
+  `j < k`.
 * `TauCeti.Oracle.Single.Code.exists_code_rfindOpt_answers`: a single oracle program evaluates to
   the option-valued least search `Nat.rfindOpt` of a computable function on `(n, k)` and
   `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
@@ -234,39 +235,35 @@ theorem exists_code_answers : ∃ c : Code, ∀ (O : ℕ →. ℕ) (v : ℕ → 
   rwa [hfold, List.nil_append] at h
 
 /-- A program applying a computable function `g` to an encoded input `a : α` and the finite
-oracle string `O 0, …, O (b a - 1)` of computable length `b a`, relative to every total
-oracle `O`. -/
+oracle string `v 0, …, v (b a - 1)` of computable length `b a`, relative to every partial
+oracle `O` supplying `v j ∈ O j` for all `j < b a`. -/
 theorem exists_code_answers_apply_bound {α σ : Type*} [Primcodable α] [Primcodable σ]
     {b : α → ℕ} {g : α → List ℕ → σ} (hb : Computable b) (hg : Computable₂ g) :
-    ∃ c : Code, ∀ (O : ℕ → ℕ) (a : α),
-      eval (O : ℕ →. ℕ) c (encode a) = Part.some (encode (g a ((List.range (b a)).map O))) := by
+    ∃ c : Code, ∀ (O : ℕ →. ℕ) (v : ℕ → ℕ) (a : α),
+      (∀ j < b a, v j ∈ O j) →
+        eval O c (encode a) = Part.some (encode (g a ((List.range (b a)).map v))) := by
   obtain ⟨ca, hca⟩ := exists_code_answers
   obtain ⟨pad, hpad⟩ := exists_forall_eval_eq_of_partrec
     (Partrec.bind_decode₂_iff.1 (Primrec₂.natPair.to_comp.comp Computable.encode hb).partrec)
   obtain ⟨cg, hcg⟩ := exists_code_of_computable₂ hg
-  refine ⟨comp cg (pair (pair left right) (comp ca pad)), fun O a => ?_⟩
+  refine ⟨comp cg (pair (pair left right) (comp ca pad)), fun O v a hO => ?_⟩
   rw [eval_comp, eval_pair_of_left_eq_some (eval_pair_left_right _), eval_comp, hpad]
   simp only [decode₂_encode, Part.coe_some, Part.bind_some, PFun.coe_val,
-    Part.map_some, encode_nat, PFun.some_bind, hca (O : ℕ →. ℕ) O (encode a) (b a) (fun _ _ => by simp), hcg]
+    Part.map_some, encode_nat, PFun.some_bind, hca O v (encode a) (b a) hO, hcg]
 
 /-- A program applying a computable function `g` to `(n, k, [v 0, …, v (k - 1)])` on the
 input `Nat.pair n k`, relative to every partial oracle `O` supplying `v j ∈ O j` for all `j < k`. -/
-theorem exists_code_answers_apply {g : ℕ × ℕ × List ℕ → ℕ} (hg : Computable g) :
+theorem exists_code_answers_apply {σ : Type*} [Primcodable σ]
+    {g : ℕ × ℕ × List ℕ → σ} (hg : Computable g) :
     ∃ c : Code, ∀ (O : ℕ →. ℕ) (v : ℕ → ℕ) (n k : ℕ),
       (∀ j < k, v j ∈ O j) →
-        eval O c (Nat.pair n k) = Part.some (g (n, k, (List.range k).map v)) := by
-  obtain ⟨ca, hca⟩ := exists_code_answers
-  obtain ⟨cg, hcg⟩ := exists_code_of_computable₂
-    (f := fun (n : ℕ) (q : ℕ × List ℕ) => g (n, q)) hg.to₂
-  refine ⟨comp cg (pair left (pair right ca)), fun O v n k hO => ?_⟩
-  have hleft : n ∈ eval O left (Nat.pair n k) := by simp
-  have hright : eval O right (Nat.pair n k) = Part.some k := by simp
-  have hq : Nat.pair k (encode ((List.range k).map v)) ∈
-      eval O (pair right ca) (Nat.pair n k) := by
-    rw [eval_pair_of_left_eq_some hright, hca O v n k hO, Part.map_some]
-    exact Part.mem_some _
-  rw [eval_comp_pair hleft hq]
-  simpa only [encode_prod_val, encode_nat] using hcg O n (k, (List.range k).map v)
+        eval O c (Nat.pair n k) = Part.some (encode (g (n, k, (List.range k).map v))) := by
+  obtain ⟨c, hc⟩ := exists_code_answers_apply_bound (α := ℕ × ℕ) (σ := σ)
+    (b := Prod.snd) (g := fun p l => g (p.1, p.2, l))
+    Computable.snd
+    (hg.comp ((Computable.fst.comp Computable.fst).pair
+      ((Computable.snd.comp Computable.fst).pair Computable.snd))).to₂
+  exact ⟨c, fun O v n k hO => by simpa only [encode_prod_val, encode_nat] using hc O v (n, k) hO⟩
 
 /-- A single program whose evaluation on `n`, relative to every total oracle `O`, is the
 option-valued least search `Nat.rfindOpt` of a computable function `g` on `(n, k)` and
@@ -275,8 +272,7 @@ theorem exists_code_rfindOpt_answers {g : ℕ × ℕ × List ℕ → Option ℕ}
     ∃ c : Code, ∀ (O : ℕ → ℕ) n,
       eval (O : ℕ →. ℕ) c n =
         Nat.rfindOpt fun k => g (n, k, (List.range k).map O) := by
-  obtain ⟨t, ht⟩ := exists_code_answers_apply (g := fun q => encode (g q))
-    (Primrec.encode.to_comp.comp hg)
+  obtain ⟨t, ht⟩ := exists_code_answers_apply hg
   exact ⟨t.searchStages, fun O n =>
     eval_searchStages fun s => ht (O : ℕ →. ℕ) O n s fun _ _ => by simp⟩
 
@@ -287,8 +283,7 @@ theorem exists_code_rfind_answers {p : ℕ × ℕ × List ℕ → Bool} (hp : Co
     ∃ c : Code, ∀ (O : ℕ → ℕ) n,
       eval (O : ℕ →. ℕ) c n =
         Nat.rfind fun k => Part.some (p (n, k, (List.range k).map O)) := by
-  obtain ⟨t, ht⟩ := exists_code_answers_apply (g := fun q => encode (p q))
-    (Primrec.encode.to_comp.comp hp)
+  obtain ⟨t, ht⟩ := exists_code_answers_apply hp
   exact ⟨t.searchStagesIndex, fun O n =>
     eval_searchStagesIndex_bool fun s => ht (O : ℕ →. ℕ) O n s fun _ _ => by simp⟩
 

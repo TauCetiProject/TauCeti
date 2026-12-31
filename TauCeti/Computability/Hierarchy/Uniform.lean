@@ -710,8 +710,8 @@ private theorem isSigma_one_of_exists_code {O : ι → ℕ → ℕ} {P : α × �
     IsSigma (fun i => (O i : ℕ →. ℕ)) 1 P := by
   obtain ⟨c, hc⟩ := h
   have hg : Primrec fun q : ℕ × ℕ × List ℕ =>
-      encode (Code.evaln (fun z => q.2.2[z]?) q.2.1 c q.1).isSome :=
-    Primrec.encode.comp <| Primrec.option_isSome.comp <|
+      (Code.evaln (fun z => q.2.2[z]?) q.2.1 c q.1).isSome :=
+    Primrec.option_isSome.comp <|
       Code.primrec_evaln_list.comp <|
         (Primrec.snd.comp Primrec.snd).pair <|
           (Primrec.fst.comp Primrec.snd).pair <| (Primrec.const c).pair Primrec.fst

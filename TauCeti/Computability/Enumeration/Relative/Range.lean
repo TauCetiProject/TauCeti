@@ -70,8 +70,8 @@ private theorem exists_eval_rangeCode :
       (snd.comp (Primrec.unpair.comp (snd.comp Primrec.unpair)))).to_comp
   refine ⟨comp g reindex, fun O c a n => ?_⟩
   rw [eval_comp, hreindex, PFun.some_bind, hg (O : ℕ →. ℕ) O _ _ (fun _ _ => by simp)]
-  simp only [Nat.unpair_pair, decodeInput, ofNat_encode, Bool.cond_eq_ite, decide_eq_true_eq,
-    domStage_range_map]
+  simp only [Nat.unpair_pair, encode_nat, decodeInput, ofNat_encode, Bool.cond_eq_ite,
+    decide_eq_true_eq, domStage_range_map]
 
 /-- Compile the total function which tests input-stage pairs for domain membership,
 using the fallback as the output where the bounded test fails. -/

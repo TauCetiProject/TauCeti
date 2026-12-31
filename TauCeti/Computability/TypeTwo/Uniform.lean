@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.SingleOracle.Uniform
-public import TauCeti.Computability.TuringDegree
 public import TauCeti.Computability.TypeTwo.Computable
 import TauCeti.Computability.SingleOracle.Staged.Search
 
@@ -33,8 +32,6 @@ an indexed family of total partial oracles via the coercion `fun x : ℕ → ℕ
   reals into a single curried oracle program.
 * `TauCeti.TypeTwo.UniformComputable.comp`: composition with a uniformly computable family of
   reals substituted into the oracle position.
-* `TauCeti.TypeTwo.UniformComputable.section_indicator`: specializing a uniformly computable map
-  to the indicator of a set `Z : Set ℕ` yields a function computable in `Z.oracle`.
 -/
 
 public section
@@ -98,14 +95,6 @@ theorem UniformComputable.comp {f : β × (ℕ → ℕ) → α} {F : β × (ℕ 
     UniformComputable (fun p => g (f p, F p)) :=
   let ⟨cF, hcF⟩ := hF.exists_code_curry
   Oracle.Single.UniformComputable.comp hg hf ⟨cF, fun b x _ _ hy => by rwa [hcF b x]⟩
-
-/-- Fixing the real argument of a uniformly computable map to the indicator of a set `Z` yields a
-function computable in `Z.oracle`. -/
-theorem UniformComputable.section_indicator {f : α × (ℕ → ℕ) → β}
-    (hf : UniformComputable f) (Z : Set ℕ) :
-    ComputableIn {Z.oracle} (fun a => f (a, Z.indicator 1)) := by
-  rw [Z.oracle_eq_indicator]
-  exact hf.section (Z.indicator 1)
 
 end API
 

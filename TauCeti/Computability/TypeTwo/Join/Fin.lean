@@ -35,12 +35,16 @@ of `unjoinFin` projections and `joinFin`.
 
 * `TauCeti.TypeTwo.unjoinFin_joinFin` and `TauCeti.TypeTwo.joinFin_unjoinFin`: round-trip laws
   for `joinFin` and `unjoinFin`.
+* `TauCeti.TypeTwo.joinFin_turingReducible_iff`: universal property of `joinFin` for Turing
+  reducibility.
 * `TauCeti.TypeTwo.type2Computable_unjoinFin_apply` and
   `TauCeti.TypeTwo.type2Computable_joinFin`: Type-2 computability of unjoin projections and
   finite joins.
 -/
 
 public section
+
+open scoped Computability
 
 namespace TauCeti.TypeTwo
 
@@ -163,6 +167,23 @@ theorem joinFinEquiv_apply {m : ℕ} (hm : 1 ≤ m) (xs : Fin m → ℕ → ℕ)
 @[simp]
 theorem joinFinEquiv_symm_apply {m : ℕ} (hm : 1 ≤ m) (x : ℕ → ℕ) :
     (joinFinEquiv hm).symm x = unjoinFin m x := (rfl)
+
+/-- The iterated join of finitely many streams is Turing reducible to `f` exactly when every
+component stream is. For the empty tuple, the constant-zero stream reduces to every oracle. -/
+theorem joinFin_turingReducible_iff {m : ℕ} {xs : Fin m → ℕ → ℕ} {f : ℕ →. ℕ} :
+    (joinFin xs : ℕ →. ℕ) ≤ᵀ f ↔ ∀ i, (xs i : ℕ →. ℕ) ≤ᵀ f := by
+  induction m with
+  | zero =>
+    simp only [joinFin_zero, IsEmpty.forall_iff, iff_true]
+    exact (Computable.const 0).partrec.turingReducible
+  | succ m ih =>
+    cases m with
+    | zero =>
+      rw [joinFin_one]
+      exact ⟨fun h i => by rwa [Fin.eq_zero i], fun h => h 0⟩
+    | succ m =>
+      rw [joinFin_add_two, join_turingReducible_iff, ih]
+      exact (Fin.forall_fin_succ (P := fun i => (xs i : ℕ →. ℕ) ≤ᵀ f)).symm
 
 /-! ### Type-2 computability of finite joins and unjoins -/
 
