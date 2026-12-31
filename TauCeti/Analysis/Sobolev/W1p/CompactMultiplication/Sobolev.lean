@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
 public import TauCeti.Analysis.Sobolev.W1p.CompactMultiplication.Basic
-import TauCeti.Data.ENNReal.Inv
+import TauCeti.Analysis.Sobolev.W1p.Exponent
 
 /-!
 # Compact multiplication by Sobolev coefficients at every exponent
@@ -19,7 +19,7 @@ only for `q ≤ r` (`TauCeti.W1p0.exists_isCompactOperator_value_smul`). A coeff
 in `L^s` for every finite `s` (and is bounded when `n < p`, by Morrey), so multiplication by it is
 compact `W^{1,q}_0(Ω) → L^q(Ω)` for *every* finite `q ≥ 1`, including `q > p`. The same holds on
 all of `W^{1,q}(Ω)` for a bounded Lipschitz domain `Ω ⊆ ℝ × E` and `n ≤ p`, and for a coefficient
-of class `W^{m+1,p}(Ω)` with `n ≤ (m + 1) p`, which for finite `p` embeds in `W^{1,(m+1)p}(Ω)`.
+of class `W^{m+1,p}(Ω)` with `n ≤ (m + 1) p`, which lies in `W^{1,(m+1)p}(Ω)`.
 
 ## Main declarations
 
@@ -123,8 +123,8 @@ theorem W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith
 /-- **Compact multiplication by `W^{m+1,p}` coefficients on bounded Lipschitz domains, every
 finite `q`.** Let `Ω ⊆ ℝ × E` be a bounded Lipschitz domain, `n = dim (ℝ × E)`, `1 ≤ p ≤ ∞` with
 `n ≤ (m + 1) p`, and `α ∈ W^{m+1,p}(Ω)`. Then multiplication `u ↦ u α` is a compact operator
-`W^{1,q}(Ω) → L^q(Ω)` for every finite `q ≥ 1`: for finite `p`, `α` lies in `W^{1,(m+1)p}(Ω)`,
-and `TauCeti.W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith` applies. -/
+`W^{1,q}(Ω) → L^q(Ω)` for every finite `q ≥ 1`: `α` lies in `W^{1,(m+1)p}(Ω)`, and
+`TauCeti.W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith` applies. -/
 theorem W1p.exists_isCompactOperator_value_smul_of_wkp_of_isLipschitzDomainWith
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) {p : ℝ≥0∞} [Fact (1 ≤ p)] (m : ℕ)
@@ -133,23 +133,16 @@ theorem W1p.exists_isCompactOperator_value_smul_of_wkp_of_isLipschitzDomainWith
     ∃ M : W1p volume Ω q →L[ℝ] Lp ℝ q (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))),
       (∀ u, M u =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))]
         fun x => W1p.value u x • Wkp.value (m + 1) α x) ∧ IsCompactOperator M := by
-  by_cases hp : p = ∞
-  · -- A `W^{m+1,∞}` coefficient is in particular a `W^{1,∞}` coefficient.
-    exact (W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith (q := q) hΩ hb
-      (hp ▸ le_top) (Wkp.firstOrder m α)).imp fun M hM =>
-        ⟨fun u => by rw [← Wkp.value_firstOrder]; exact hM.1 u, hM.2⟩
-  -- Otherwise `p` is finite and `α` lies in `W^{1,(m+1)p}(Ω)`.
-  rw [← Nat.cast_add_one] at hnp
-  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hnp
-  have : Fact (1 ≤ ((m + 1 : ℕ) : ℝ≥0∞) * p) :=
-    ⟨ENNReal.inv_le_one.1 (hq₂.trans (ENNReal.inv_le_one.2 Fact.out))⟩
-  obtain ⟨T, hT⟩ :=
-    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := volume) m
-      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hp) hq₁ hq₂ hΩ.isLipschitzDomain hb
+  -- The value and the weak gradient of `α` lie in `L^{(m+1)p}(Ω)`, so `α` is in `W^{1,(m+1)p}(Ω)`.
+  obtain ⟨hv, hg⟩ := Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain
+    (mu := volume) m hnp hΩ.isLipschitzDomain hb α
+  have : Fact (1 ≤ ((m : ℝ≥0∞) + 1) * p) := ⟨one_le_mul le_add_self Fact.out⟩
+  rw [← Wkp.value_firstOrder] at hv
+  obtain ⟨v, hv₁, -⟩ := W1p.exists_value_gradient_ae_eq_of_memLp (Wkp.firstOrder m α) hv hg
   refine (W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith (q := q) hΩ hb
-    hnp (T α)).imp fun M hM => ⟨fun u => ?_, hM.2⟩
-  filter_upwards [hM.1 u, hT α] with x h₁ h₂
-  rw [h₁, h₂]
+    hnp v).imp fun M hM => ⟨fun u => ?_, hM.2⟩
+  filter_upwards [hM.1 u, hv₁] with x h₁ h₂
+  rw [h₁, h₂, Wkp.value_firstOrder]
 
 end LipschitzDomain
 
