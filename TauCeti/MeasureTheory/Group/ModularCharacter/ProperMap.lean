@@ -73,7 +73,7 @@ theorem modularCharacter_apply_of_isCompact_preimage_inter (f : G →* H) (hf : 
   let ν : Measure H := (μ.restrict U).map f
   -- The image `ν` of Haar measure on `U` is left invariant and finite on compact sets.
   have : ν.IsMulLeftInvariant := isMulLeftInvariant_map_restrict μ hf.measurable fun b ↦
-    (hleft b).imp fun a ha ↦ ⟨ha.1, hstable (.mulLeft a) ha.2⟩
+    (hleft b).imp fun a ha ↦ ⟨ha.1, hstable (.mulLeft a) ha.2, map_mul_left_eq_self μ a⟩
   have : IsFiniteMeasureOnCompacts ν := ⟨fun K hK ↦ by
     refine (measure_mono subset_closure).trans_lt ?_
     rw [map_apply hf.measurable isClosed_closure.measurableSet,
