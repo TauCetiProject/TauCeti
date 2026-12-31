@@ -141,6 +141,9 @@ noncomputable def leviDescentLevi (h : ∀ i j, b' i = b' j → b i = b j)
     (hδ : ∀ g : leviSubgroup b' K, (g : GL m K) ∈ integralGL R K m → δ g = 1) :
     ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A →ₗ[A]
       ((integralGL R K m).subgroupOf (leviSubgroup b' K)).HeckeFunctionAlgebra A :=
+  -- The level `(GL_m(R) ∩ M).comap (inclusion : M' → M)` of the general construction is
+  -- `GL_m(R) ∩ M'` by `Subgroup.comap_inclusion_subgroupOf`, which holds by definition. In the same
+  -- way the condition on products in `M` is by definition the one in `GL_m`.
   parabolicDescent (φ := Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq h))
     (N := (unitriangularSubgroup b' K).subgroupOf (leviSubgroup b K))
     (fun g ↦ blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer K b b'
@@ -191,6 +194,9 @@ theorem leviDescentLevi_leviDescent_apply (h : ∀ i j, b i < b j → b' i < b' 
     leviDescentLevi (eq_imp_eq_of_lt_imp_lt h) δ' hδ' (leviDescent b δ hδ f) g =
       leviDescent b' δ''
         (fun g hg ↦ by simp [hδδ, hδ (Subgroup.inclusion _ g) hg, hδ' g hg]) f g :=
+  -- The general theorem gives descent along the composite of the inclusions `M' → M → GL_m(K)`. It
+  -- is the inclusion of `M'` by `Subgroup.subtype_comp_inclusion`. This and the identification of
+  -- the levels, `Subgroup.comap_inclusion_subgroupOf`, hold by definition.
   parabolicDescent_parabolicDescent_apply (φ := (leviSubgroup b K).subtype) _ _ _ hδ _ _ hδ'
     (by rw [Subgroup.subgroupOf_map_subtype, Subgroup.sup_eq_closure_mul,
       ← coe_unitriangularSubgroup_eq_mul h, Subgroup.closure_eq])
@@ -231,8 +237,9 @@ theorem leviDescentLevi_leviDescent_diagGL {b : m → α} (hb : Monotone b)
     fun _ _ ↦ congrArg b)
   rw [leviDescentLevi_leviDescent_apply (b := b) (b' := id) (fun _ _ ↦ hb.reflect_lt) hδ
     (by simpa using hδN) hδ' (δ'' := δ.comp ι * δ') (fun _ ↦ rfl), leviDescent_id_diagGL]
-  -- The inclusion `ι` does not change the matrix, so the weights agree by definition.
-  rfl
+  have hι : ι ⟨_, diagGL_mem_leviSubgroup id fun i ↦ π ^ a i⟩ =
+      ⟨_, diagGL_mem_leviSubgroup b fun i ↦ π ^ a i⟩ := Subtype.ext (Subgroup.coe_inclusion _ _)
+  rw [_root_.mul_apply, MonoidHom.comp_apply, hι]
 
 end Torus
 
@@ -269,6 +276,7 @@ noncomputable def leviDescentLeviAlgHom {α : Type*} {b : m → α} {b' : m → 
     (hδ : ∀ g : leviSubgroup b' F, (g : GL m F) ∈ integralGL R F m → δ g = 1) :
     ((integralGL R F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A →ₐ[A]
       ((integralGL R F m).subgroupOf (leviSubgroup b' F)).HeckeFunctionAlgebra A :=
+  -- As in `leviDescentLevi`, `Subgroup.comap_inclusion_subgroupOf` identifies the levels.
   parabolicDescentAlgHom (φ := Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq h))
     (N := (unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F))
     (fun g ↦ blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b'
