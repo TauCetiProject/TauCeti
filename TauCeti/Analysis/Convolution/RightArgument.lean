@@ -20,6 +20,7 @@ Elementary facts about `f ⋆[L, μ] g` as a function of the right argument `g`.
   under an additively left-invariant, negation-invariant measure.
 * `MeasureTheory.eNorm_convolution_smul`, `MeasureTheory.eNorm_convolution_add_le`: extended-norm
   forms of homogeneity and subadditivity in the right argument.
+* `Function.Periodic.convolution_right`: the convolution with a periodic right argument is periodic.
 -/
 
 public section
@@ -75,3 +76,12 @@ theorem convolution_congr_ae_right [AddGroup G] {L : E →L[𝕜] E' →L[𝕜] 
     dsimp only; rw [hy]
 
 end MeasureTheory
+
+/-- The convolution of any function with a periodic function is periodic. -/
+theorem Function.Periodic.convolution_right {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [AddCommGroup G]
+    [MeasurableSpace G] {μ : MeasureTheory.Measure G} {f : G → E} {g : G → E'} {a : G}
+    (hg : Function.Periodic g a) (L : E →L[𝕜] E' →L[𝕜] F) :
+    Function.Periodic (f ⋆[L, μ] g) a := fun x ↦ by
+  simp only [MeasureTheory.convolution_def, add_sub_right_comm, hg _]
