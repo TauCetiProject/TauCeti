@@ -55,8 +55,6 @@ vectors, are proved over a field.
 
 ## Main results
 
-* `TauCeti.sum_zpow_mul_map_apply_mul_zpow_inv`: the entries of `ϖ^λ γ ϖ^{-λ}` just above the
-  diagonal have a sum in `R`, for `λ` weakly decreasing and `γ` with entries in `R`.
 * `Representation.whittakerMap_apply_diagonal_zpow_eq_zero`: `W_v(ϖ^λ) = 0` unless `λ` is weakly
   decreasing.
 * `Representation.whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow`: the Hecke
@@ -82,22 +80,6 @@ vectors, are proved over a field.
 public section
 
 open Finset HeckeRing.GLn IsLocalRing Matrix Module TauCeti TauCeti.UpperUnitriangularGroup
-
-/-- If `l` is weakly decreasing, then the sum of the entries of `ϖ^l γ ϖ^{-l}` just above the
-diagonal, for `γ` with entries in `R`, is the image of an element of `R`. -/
-theorem TauCeti.sum_zpow_mul_map_apply_mul_zpow_inv {R K : Type*} [CommRing R] [CommRing K]
-    [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ} (hπ : algebraMap R K ϖ = π) {l : Fin (n + 1) → ℤ}
-    (hl : Antitone l) (γ : GL (Fin (n + 1)) R) :
-    ∑ i : Fin n, ((π ^ l i.castSucc : Kˣ) : K) *
-      GeneralLinearGroup.map (algebraMap R K) γ i.castSucc i.succ *
-        (((π ^ l i.succ)⁻¹ : Kˣ) : K) =
-      algebraMap R K (∑ i : Fin n, ϖ ^ (l i.castSucc - l i.succ).toNat * γ i.castSucc i.succ) := by
-  rw [map_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [map_mul, map_pow_toNat_eq_val_zpow (algebraMap R K) hπ
-    (sub_nonneg.2 (hl i.castSucc_le_succ)), _root_.zpow_sub, Units.val_mul,
-    GeneralLinearGroup.map_apply]
-  ring
 
 namespace Representation
 
