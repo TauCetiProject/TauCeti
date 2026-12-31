@@ -31,8 +31,16 @@ coordinates of `ξ t` by superposition with a smooth function. So they are a `C^
 of solutions on a plane domain applies
 (`TauCeti.ContinuousW1p.contDiffAt_uncurry_extendZero_of_cauchyRiemannSection_eq_zero`).
 
+The same readings compare the topologies on the set of curves: on the `ξ` for which `exp_u ξ` is
+pseudoholomorphic, the topology of `W^{1,p}` controls the derivatives of all orders of `exp_u ξ` in
+charts (`TauCeti.SobolevSection.continuousOn_iteratedFDeriv_expChart_of_isPseudoholomorphic`). In
+particular, `W^{1,p}` convergence of pseudoholomorphic curves is `C^∞` convergence.
+
 ## Main results
 
+* `TauCeti.SobolevSection.continuousOn_iteratedFDeriv_expChart_of_isPseudoholomorphic`: the
+  derivatives of `exp_u ξ` in charts are continuous in `ξ` and the point, among the `ξ` for which
+  `exp_u ξ` is pseudoholomorphic.
 * `TauCeti.SobolevSection.contMDiffAt_expChart_of_isPseudoholomorphic`: families of
   pseudoholomorphic curves are smooth jointly in the parameter and the point.
 
@@ -94,29 +102,25 @@ private theorem contDiffAt_chartReading_and_mem_goodSet
   exact ⟨hΘ, mem_interior_iff_mem_nhds.2 (((hΘ.of_le (by simp)).eventually (by simp)).and
     (hs.continuousAt.eventually_mem ((isOpen_extChartAt_source a).mem_nhds hza)))⟩
 
-/-- Around the coordinate of `x` there is a ball on which `exp_u ξ` has values in the chart of `N`
-at `exp_u ξ (x)`. -/
+/-- If `exp_u ξ` sends the point with coordinate `z₀` to the chart of `N` at `a`, then it does so on
+a ball about `z₀`. -/
 private theorem exists_ball_mem_extChartAt_source (h : HasContinuousRepresentatives A volume p 1)
-    {i : Fin A.n} {ξ : SobolevSection A volume p 1} (hξ : ξ ∈ (expChart hu h hU hr).source) {x : S}
-    (hx : x ∈ A.dom i) :
-    ∃ ρ > 0, ∀ z ∈ closedBall (A.chart i x) ρ, z ∈ A.image i ∧
-      expChart hu h hU hr ξ ((A.chart i).symm z) ∈
-        (extChartAt I' (expChart hu h hU hr ξ x)).source := by
-  have hxi : A.chart i x ∈ A.image i := A.mem_image.2 (mem_image_of_mem _ hx)
-  have hxt := A.image_subset_target_inter_preimage_baseSet i hxi
-  have hc : ContinuousAt (fun z ↦ expReading hu hU hr i (z, A.coord i (toSection ξ) z))
-      (A.chart i x) :=
-    (contMDiffAt_expReading_coord hu hU hr h i hξ hxt.1 hxt.2).continuousAt.comp
+    {a : N} {i : Fin A.n} {ξ : SobolevSection A volume p 1} (hξ : ξ ∈ (expChart hu h hU hr).source)
+    {z₀ : ℂ} (hz₀ : z₀ ∈ A.image i)
+    (ha : expChart hu h hU hr ξ ((A.chart i).symm z₀) ∈ (extChartAt I' a).source) :
+    ∃ ρ > 0, ∀ z ∈ closedBall z₀ ρ, z ∈ A.image i ∧
+      expChart hu h hU hr ξ ((A.chart i).symm z) ∈ (extChartAt I' a).source := by
+  have hzt := A.image_subset_target_inter_preimage_baseSet i hz₀
+  have hc : ContinuousAt (fun z ↦ expReading hu hU hr i (z, A.coord i (toSection ξ) z)) z₀ :=
+    (contMDiffAt_expReading_coord hu hU hr h i hξ hzt.1 hzt.2).continuousAt.comp
       (f := fun z ↦ (z, A.coord i (toSection ξ) z)) (continuousAt_id.prodMk
         ((A.continuousOn_coord (continuous_toSection h ξ) i).continuousAt
-          ((A.image i).isOpen.mem_nhds hxi)))
-  have hv : expReading hu hU hr i (A.chart i x, A.coord i (toSection ξ) (A.chart i x)) =
-      expChart hu h hU hr ξ x := by
-    rw [expReading_coord hu hU hr h i ξ hxi, (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
-  have hev : ∀ᶠ z in 𝓝 (A.chart i x), z ∈ A.image i ∧ expReading hu hU hr i
-      (z, A.coord i (toSection ξ) z) ∈ (extChartAt I' (expChart hu h hU hr ξ x)).source :=
-    ((A.image i).isOpen.eventually_mem hxi).and
-      (hc.eventually_mem (by rw [hv]; exact extChartAt_source_mem_nhds _))
+          ((A.image i).isOpen.mem_nhds hz₀)))
+  have hev : ∀ᶠ z in 𝓝 z₀, z ∈ A.image i ∧ expReading hu hU hr i
+      (z, A.coord i (toSection ξ) z) ∈ (extChartAt I' a).source :=
+    ((A.image i).isOpen.eventually_mem hz₀).and (hc.eventually_mem (by
+      rw [expReading_coord hu hU hr h i ξ hz₀]
+      exact (isOpen_extChartAt_source a).mem_nhds ha))
   obtain ⟨ρ, hρ, hball⟩ := Metric.nhds_basis_closedBall.eventually_iff.1 hev
   refine ⟨ρ, hρ, fun z hz ↦ ⟨(hball hz).1, ?_⟩⟩
   rw [← expReading_coord hu hU hr h i ξ (hball hz).1]
@@ -179,6 +183,28 @@ private theorem prev_curveReading (hO : O ≤ A.image i) (hOi : closure (O : Set
   · rw [← hv]
     exact (hg z z.property).2
 
+/-- The values of `curveReading` are in the target of the chart of `N` at `a`. -/
+private theorem curveReading_mem_mapsToSet (hO : O ≤ A.image i)
+    (hOi : closure (O : Set ℂ) ⊆ A.image i) {ξ : SobolevSection A volume p 1}
+    (hξ : ξ ∈ goodSections hu hU hr h a hO) :
+    curveReading hu hU hr h a hO ξ ∈ ContinuousW1p.mapsToSet (extChartAt I' a).target :=
+  ContinuousW1p.mem_mapsToSet.2 fun z ↦ by
+    have hv := prev_curveReading hu hU hr hO hOi hξ z
+    rw [hv.1]
+    exact (extChartAt I' a).map_source hv.2
+
+/-- On `O`, the function `curveReading` is `exp_u ξ` read in the charts. -/
+private theorem extendZero_curveReading_eventuallyEq (hO : O ≤ A.image i)
+    (hOi : closure (O : Set ℂ) ⊆ A.image i) {ξ : SobolevSection A volume p 1}
+    (hξ : ξ ∈ goodSections hu hU hr h a hO) {z : ℂ} (hz : z ∈ O) :
+    (WeakDerivStep.prev _ (curveReading hu hU hr h a hO ξ)).extendZero =ᶠ[𝓝 z]
+      extChartAt I' a ∘ expChart hu h hU hr ξ ∘ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm := by
+  filter_upwards [O.isOpen.mem_nhds hz] with w hw
+  rw [extendZero_of_mem _ (subset_closure hw),
+    (prev_curveReading hu hU hr hO hOi hξ ⟨w, subset_closure hw⟩).1,
+    extChartAt_model_symm_eq_chartAt_symm]
+  rfl
+
 /-- The reading depends smoothly on the section. -/
 private theorem contDiffAt_curveReading (hO : O ≤ A.image i) {ξ : SobolevSection A volume p 1}
     (hξ : ∀ z ∈ closure (O : Set ℂ),
@@ -203,9 +229,8 @@ private theorem cauchyRiemannSection_curveReading_eq_zero (J : SmoothAlmostCompl
   have hv := prev_curveReading hu hU hr hO hOi hξ
   have hc : Continuous fun z ↦
       J.inChart a (WeakDerivStep.prev _ (curveReading hu hU hr h a hO ξ) z) :=
-    (J.contDiffOn_inChart a).continuousOn.comp_continuous (map_continuous _) fun z ↦ by
-      rw [(hv z).1]
-      exact (extChartAt I' a).map_source (hv z).2
+    (J.contDiffOn_inChart a).continuousOn.comp_continuous (map_continuous _)
+      (ContinuousW1p.mem_mapsToSet.1 (curveReading_mem_mapsToSet hu hU hr hO hOi hξ))
   refine (Lp.eq_zero_iff_ae_eq_zero).2 ?_
   filter_upwards [ContinuousW1p.cauchyRiemannSection_ae_eq_cauchyRiemannOperator_of_differentiableAt
     (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) hc, ae_restrict_mem O.isOpen.measurableSet]
@@ -216,12 +241,7 @@ private theorem cauchyRiemannSection_curveReading_eq_zero (J : SmoothAlmostCompl
       (extChartAt I' a).source := by
     rw [extChartAt_model_symm_eq_chartAt_symm]
     exact (hv ⟨z, subset_closure hzO⟩).2
-  have heq : (WeakDerivStep.prev _ (curveReading hu hU hr h a hO ξ)).extendZero =ᶠ[𝓝 z]
-      extChartAt I' a ∘ expChart hu h hU hr ξ ∘ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm := by
-    filter_upwards [O.isOpen.mem_nhds hzO] with w hw
-    rw [extendZero_of_mem _ (subset_closure hw), (hv ⟨w, subset_closure hw⟩).1,
-      extChartAt_model_symm_eq_chartAt_symm]
-    rfl
+  have heq := extendZero_curveReading_eventuallyEq hu hU hr hO hOi hξ hzO
   have hd : DifferentiableAt ℝ
       (extChartAt I' a ∘ expChart hu h hU hr ξ ∘ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm) z :=
     mdifferentiableAt_iff_differentiableAt.1 <|
@@ -238,6 +258,73 @@ private theorem cauchyRiemannSection_curveReading_eq_zero (J : SmoothAlmostCompl
   rw [heq.fderiv_eq, heq.eq_of_nhds]
   simpa using h1
 
+/-- If `exp_u ξ` sends the point with coordinate `z₀` to the chart of `N` at `a`, then the maps near
+`exp_u ξ` can be read in the charts on an open set around `z₀`, and the reading is smooth in the
+section. -/
+private theorem exists_opens_goodSections_mem_nhds (h : HasContinuousRepresentatives A volume p 1)
+    {a : N} {i : Fin A.n} {ξ : SobolevSection A volume p 1} (hξ : ξ ∈ (expChart hu h hU hr).source)
+    {z₀ : ℂ} (hz₀ : z₀ ∈ A.image i)
+    (ha : expChart hu h hU hr ξ ((A.chart i).symm z₀) ∈ (extChartAt I' a).source) :
+    ∃ (O : Opens ℂ) (_ : CompactSpace (closure (O : Set ℂ))) (hO : O ≤ A.image i),
+      z₀ ∈ O ∧ closure (O : Set ℂ) ⊆ A.image i ∧ goodSections hu hU hr h a hO ∈ 𝓝 ξ ∧
+        ContDiffAt ℝ ∞ (curveReading hu hU hr h a hO) ξ := by
+  obtain ⟨ρ, hρ, hball⟩ := exists_ball_mem_extChartAt_source hu hU hr h hξ hz₀ ha
+  let O : Opens ℂ := ⟨ball z₀ ρ, isOpen_ball⟩
+  have hcl : closure (O : Set ℂ) ⊆ closedBall z₀ ρ := closure_ball_subset_closedBall
+  have : CompactSpace (closure (O : Set ℂ)) := isCompact_iff_compactSpace.1
+    ((isCompact_closedBall _ _).of_isClosed_subset isClosed_closure hcl)
+  have hOi : closure (O : Set ℂ) ⊆ A.image i := fun z hz ↦ (hball z (hcl hz)).1
+  have hO : O ≤ A.image i := fun z hz ↦ hOi (subset_closure hz)
+  have hread := fun z hz ↦ contDiffAt_chartReading_and_mem_goodSet hu hU hr h hξ
+    (hball z (hcl hz)).1 (hball z (hcl hz)).2
+  exact ⟨O, this, hO, mem_ball_self hρ, hOi, (isOpen_goodSections hu hU hr hO).mem_nhds
+    ((mem_goodSections hu hU hr).2 fun z hz ↦ (hread z hz).2),
+    contDiffAt_curveReading hu hU hr hO fun z hz ↦ (hread z hz).1⟩
+
+/-- **The `W^{1,p}` topology controls all derivatives of pseudoholomorphic curves.** Let
+`2 < p < ∞`. Consider the pairs `(ξ, z)` of an element `ξ` of the source of the exponential chart at
+`u` for which `exp_u ξ` is pseudoholomorphic, and a coordinate `z` in the image of the bundle chart
+`i` of a point which `exp_u ξ` sends to the chart of `N` at `a`. On these pairs, the derivative of
+order `k` at `z` of `exp_u ξ`, read in the charts, is continuous in `(ξ, z)`. In particular, if
+`ξ → 0` in `W^{1,p}` through sections for which `exp_u ξ` is pseudoholomorphic, then the maps
+`exp_u ξ` converge to `u` in `C^∞`. -/
+theorem continuousOn_iteratedFDeriv_expChart_of_isPseudoholomorphic
+    (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) (J : SmoothAlmostComplexStructure I' N)
+    (a : N) (i : Fin A.n) (k : ℕ) :
+    letI e := expChart (A := A) (p := p) hu (.of_finrank_lt hp) hU hr
+    ContinuousOn (fun q : SobolevSection A volume p 1 × ℂ ↦ iteratedFDeriv ℝ k
+        (extChartAt I' a ∘ e q.1 ∘ (extChartAt 𝓘(ℝ, ℂ) (A.center i)).symm) q.2)
+      {q | (q.1 ∈ e.source ∧
+          IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J (e q.1)) ∧
+        q.2 ∈ A.image i ∧ e q.1 ((A.chart i).symm q.2) ∈ (extChartAt I' a).source} := by
+  rintro ⟨ξ, z₀⟩ ⟨⟨hsrc, hJξ⟩, hz₀, ha⟩
+  obtain ⟨O, _, hO, hz₀O, hOi, hgood, hread⟩ :=
+    exists_opens_goodSections_mem_nhds hu hU hr (.of_finrank_lt hp) hsrc hz₀ ha
+  have key := ContinuousW1p.continuousOn_iteratedFDeriv_extendZero (p := p) (Ω := O) (i := k)
+    (by simpa [Complex.finrank_real_complex] using hp) hp_top (isOpen_extChartAt_target a)
+    ((J.contDiffOn_inChart a).of_le (by exact_mod_cast le_top))
+    (fun w hw ↦ J.inChart_comp_inChart a hw)
+  -- Near `(ξ, z₀)`, the derivatives are those of the readings, which are zeros of the section.
+  refine (continuousWithinAt_inter (prod_mem_nhds hgood (O.isOpen.mem_nhds hz₀O))).1 ?_
+  have hzero {ζ : SobolevSection A volume p 1}
+      (hζ : ζ ∈ goodSections hu hU hr (.of_finrank_lt hp) a hO)
+      (hJζ : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J
+        (expChart hu (.of_finrank_lt hp) hU hr ζ)) :=
+    And.intro (curveReading_mem_mapsToSet hu hU hr hO hOi hζ)
+      (cauchyRiemannSection_curveReading_eq_zero hu hU hr J hO hOi hζ hJζ)
+  have hξ := mem_of_mem_nhds hgood
+  refine ContinuousWithinAt.congr (f := fun q : SobolevSection A volume p 1 × ℂ ↦
+      iteratedFDeriv ℝ k (WeakDerivStep.prev _
+        (curveReading hu hU hr (.of_finrank_lt hp) a hO q.1)).extendZero q.2) ?_
+    (fun q hq ↦ ((extendZero_curveReading_eventuallyEq hu hU hr hO hOi hq.2.1 hq.2.2).iteratedFDeriv
+      ℝ k).eq_of_nhds.symm)
+    ((extendZero_curveReading_eventuallyEq hu hU hr hO hOi hξ hz₀O).iteratedFDeriv
+      ℝ k).eq_of_nhds.symm
+  exact (key _ ⟨hzero hξ hJξ, hz₀O⟩).comp (f := fun q : SobolevSection A volume p 1 × ℂ ↦
+      (curveReading hu hU hr (.of_finrank_lt hp) a hO q.1, q.2)) (x := (ξ, z₀))
+    ((hread.continuousAt.comp continuousAt_fst).prodMk continuousAt_snd).continuousWithinAt
+    fun q hq ↦ ⟨hzero hq.2.1 hq.1.1.2, hq.2.2⟩
+
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
 /-- In the coordinates of the bundle chart `i` and of the chart of `N` at `exp_u (ξ t₀) (x)`, a
@@ -252,25 +339,14 @@ private theorem exists_contDiffAt_reading (hp : (finrank ℝ ℂ : ℝ≥0∞) <
       f (t₀, A.chart i x) ∈ (extChartAt I' a).target ∧ ∀ᶠ q : P × S in 𝓝 (t₀, x),
         (extChartAt I' a).symm (f (q.1, A.chart i q.2)) = expChart hu h hU hr (ξ q.1) q.2 := by
   set a := expChart hu h hU hr (ξ t₀) x
-  -- Read the curves on a small ball `O` and in the chart of `N` at `a`.
-  obtain ⟨ρ, hρ, hball⟩ := exists_ball_mem_extChartAt_source hu hU hr h hsrc hx
-  let O : Opens ℂ := ⟨ball (A.chart i x) ρ, isOpen_ball⟩
-  have hcl : closure (O : Set ℂ) ⊆ closedBall (A.chart i x) ρ := closure_ball_subset_closedBall
-  have : CompactSpace (closure (O : Set ℂ)) := isCompact_iff_compactSpace.1
-    ((isCompact_closedBall _ _).of_isClosed_subset isClosed_closure hcl)
-  have hOi : closure (O : Set ℂ) ⊆ A.image i := fun z hz ↦ (hball z (hcl hz)).1
-  have hO : O ≤ A.image i := fun z hz ↦ hOi (subset_closure hz)
-  have hread := fun z hz ↦ contDiffAt_chartReading_and_mem_goodSet hu hU hr h hsrc
-    (hball z (hcl hz)).1 (hball z (hcl hz)).2
+  have hxi : A.chart i x ∈ A.image i := A.mem_image.2 (mem_image_of_mem _ hx)
+  -- Read the curves on a small open set `O` and in the chart of `N` at `a`.
+  obtain ⟨O, _, hO, hxO, hOi, hgood₀, hread⟩ := exists_opens_goodSections_mem_nhds hu hU hr h
+    (a := a) hsrc hxi (by
+      rw [(A.chart i).left_inv (A.dom_subset_chart_source i hx)]
+      exact mem_extChartAt_source a)
   have hgood : ∀ᶠ t in 𝓝 t₀, ξ t ∈ goodSections hu hU hr h a hO :=
-    hξ.continuousAt.eventually_mem ((isOpen_goodSections hu hU hr hO).mem_nhds
-      ((mem_goodSections hu hU hr).2 fun z hz ↦ (hread z hz).2))
-  have hxO : A.chart i x ∈ O := mem_ball_self hρ
-  have hv {t : P} (ht : ξ t ∈ goodSections hu hU hr h a hO) := prev_curveReading hu hU hr hO hOi ht
-  have hW {t : P} (ht : ξ t ∈ goodSections hu hU hr h a hO) (z : closure (O : Set ℂ)) :
-      WeakDerivStep.prev _ (curveReading hu hU hr h a hO (ξ t)) z ∈ (extChartAt I' a).target := by
-    rw [(hv ht z).1]
-    exact (extChartAt I' a).map_source (hv ht z).2
+    hξ.continuousAt.eventually_mem hgood₀
   refine ⟨fun q ↦ (WeakDerivStep.prev _ (curveReading hu hU hr h a hO (ξ q.1))).extendZero q.2,
     ?_, ?_, ?_⟩
   · -- The readings form a family of zeros of the Cauchy–Riemann section on `O`.
@@ -279,19 +355,19 @@ private theorem exists_contDiffAt_reading (hp : (finrank ℝ ℂ : ℝ≥0∞) <
       (isOpen_extChartAt_target a)
       ((J.contDiffOn_inChart a).of_le (by exact_mod_cast le_top))
       (fun w hw ↦ J.inChart_comp_inChart a hw)
-      (((contDiffAt_curveReading hu hU hr (h := h) hO fun z hz ↦ (hread z hz).1).of_le
-        (by exact_mod_cast le_top)).comp t₀ hξ)
-      (hgood.mono fun t ht ↦ ContinuousW1p.mem_mapsToSet.2 (hW ht))
+      ((hread.of_le (by exact_mod_cast le_top)).comp t₀ hξ)
+      (hgood.mono fun t ht ↦ curveReading_mem_mapsToSet hu hU hr hO hOi ht)
       ((hgood.and hJ).mono fun t ht ↦
         cauchyRiemannSection_curveReading_eq_zero hu hU hr J hO hOi ht.1 ht.2) hxO
   · beta_reduce
     rw [extendZero_of_mem _ (subset_closure hxO)]
-    exact hW hgood.self_of_nhds _
+    exact ContinuousW1p.mem_mapsToSet.1
+      (curveReading_mem_mapsToSet hu hU hr hO hOi hgood.self_of_nhds) _
   · have hy : ∀ᶠ y in 𝓝 x, y ∈ A.dom i ∧ A.chart i y ∈ O :=
       ((A.isOpen_dom i).eventually_mem hx).and (((A.chart i).continuousAt
         (A.dom_subset_chart_source i hx)).eventually_mem (O.isOpen.mem_nhds hxO))
     filter_upwards [hgood.prod_nhds hy] with q hq
-    have hvq := hv hq.1 ⟨_, subset_closure hq.2.2⟩
+    have hvq := prev_curveReading hu hU hr hO hOi hq.1 ⟨_, subset_closure hq.2.2⟩
     rw [extendZero_of_mem _ (subset_closure hq.2.2), hvq.1, (extChartAt I' a).left_inv hvq.2,
       (A.chart i).left_inv (A.dom_subset_chart_source i hq.2.1)]
 

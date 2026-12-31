@@ -23,6 +23,12 @@ derivative of `(x, v) ↦ J x v` in the direction `(y, w)`. If `J` is an almost 
 then so is the complete lift (`TauCeti.completeLift_mul_self`), and if `J` is `C^{n+1}`,
 then the complete lift is `C^n` (`TauCeti.contDiffOn_completeLift`).
 
+The complete lift encodes the linearized Cauchy–Riemann equation: if `u` is a `J`-holomorphic map
+and `ξ` a solution of the linearized equation at `u`, then `(u, ξ)` is holomorphic for the complete
+lift of `J`. In particular, a family of `J`-holomorphic maps together with its derivative in a
+parameter is a family of holomorphic maps for the complete lift, so that the regularity of such
+families in the parameter can be proved by induction on the order of differentiability.
+
 ## Main definitions
 
 * `TauCeti.completeLift`: the field of endomorphisms of `F × F` induced by one of `F`.
@@ -85,11 +91,11 @@ theorem completeLift_mul_self {J : F → F →L[ℝ] F} {q : F × F}
     simp
 
 /-- The complete lift of a field of class `C^{n+1}` is of class `C^n`. -/
-theorem contDiffOn_completeLift {n : ℕ∞} {J : F → F →L[ℝ] F} {W : Set F} (hW : IsOpen W)
-    (hJ : ContDiffOn ℝ ((n : ℕ∞ω) + 1) J W) :
+theorem contDiffOn_completeLift {n : ℕ∞ω} {J : F → F →L[ℝ] F} {W : Set F} (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ (n + 1) J W) :
     ContDiffOn ℝ n (completeLift J) (W ×ˢ univ) := by
   have h₁ : ContDiffOn ℝ n (fun q : F × F ↦ J q.1) (W ×ˢ univ) :=
-    (hJ.of_le (by exact_mod_cast le_self_add)).comp contDiffOn_fst mapsTo_fst_prod
+    (hJ.of_le le_self_add).comp contDiffOn_fst mapsTo_fst_prod
   have h₂ := hJ.fderiv_apply_prod_of_isOpen hW le_rfl
   exact (ContinuousLinearMap.prodₗᵢ (𝕜 := ℝ) (E := F × F) (F := F) (G := F) ℝ).contDiff
     |>.comp_contDiffOn ((h₁.clm_comp contDiffOn_const).prodMk

@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Exponential
-import TauCeti.Analysis.Calculus.ContDiff.LocalBound
-import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -23,20 +20,14 @@ that the maps `exp_u ξ` converge to `u` locally uniformly as `ξ → 0` in `W^{
 
 In a bundle chart `i` of `u^* TN`, the map `exp_u ξ` is a composite `z ↦ Θ (z, ξ z)` of the
 coordinates of `ξ` with a fixed smooth map `Θ`, the exponential reading
-(`TauCeti.SobolevSection.expReading`). For any map `Θ` which is `C¹` at `(z₀, 0)`, and for small
-`ξ`, such composites are uniformly close to `Θ (z₀, 0)` on a small ball, and by the chain rule
-their weak derivatives are uniformly bounded in `L^p`
-(`SobolevSection.exists_eventually_dist_comp_coord_le_and_exists_hasWeakFDerivOn_eLpNorm_le`).
-The exponential reading is smooth at the coordinates of every section in the domain of the
-exponential chart (`TauCeti.SobolevSection.contMDiffAt_expReading_coord`).
+(`TauCeti.SobolevSection.expReading`). The exponential reading is smooth at the coordinates of every
+section in the domain of the exponential chart
+(`TauCeti.SobolevSection.contMDiffAt_expReading_coord`).
 
 ## Main results
 
 * `TauCeti.SobolevSection.tendsto_expChart`: the maps `exp_u ξ` converge to `u` locally uniformly as
   `ξ → 0` in `W^{1,p}`.
-* `SobolevSection.exists_eventually_dist_comp_coord_le_and_exists_hasWeakFDerivOn_eLpNorm_le`:
-  uniform bounds for the composites of a `C¹` map with the graphs of the coordinates of small
-  sections of class `W^{1,p}`.
 * `TauCeti.SobolevSection.contMDiffAt_expReading_coord`: smoothness of the exponential reading.
 
 ## References
@@ -50,88 +41,11 @@ public section
 noncomputable section
 
 open Bundle Filter MeasureTheory Metric Module Set TopologicalSpace
-open scoped Manifold ContDiff ENNReal NNReal Topology
+open scoped Manifold ContDiff ENNReal Topology
 
 namespace TauCeti
 
 namespace SobolevSection
-
-section Graph
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  {A : FiniteBundleAtlas E M F V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
-
-/-- Let `Θ` be a map which is `C¹` at `(z₀, 0)`. On a ball about `z₀`, and for all small `ξ` in
-`W^{1,p}`, the composites `z ↦ Θ (z, ξ z)` are close to `Θ (z₀, 0)`, differ from `z ↦ Θ (z, 0)` by
-a multiple of `‖ξ‖`, and have weak derivatives bounded in `L^p`. -/
-theorem exists_eventually_dist_comp_coord_le_and_exists_hasWeakFDerivOn_eLpNorm_le
-    [IsManifold 𝓘(ℝ, E) 1 M]
-    (h : HasContinuousRepresentatives A μ p 1) {i : Fin A.n} {z₀ : E}
-    (hz₀ : z₀ ∈ A.image i) {Θ : E × F → G} (hΘ : ContDiffAt ℝ 1 Θ (z₀, 0)) {r : ℝ} (hr : 0 < r) :
-    ∃ ρ > 0, ball z₀ ρ ⊆ A.image i ∧ ∃ B C : ℝ≥0, ∀ᶠ ξ in 𝓝 (0 : SobolevSection A μ p 1),
-      (∀ z ∈ ball z₀ ρ, dist (Θ (z, A.coord i (toSection ξ) z)) (Θ (z₀, 0)) ≤ r ∧
-        dist (Θ (z, A.coord i (toSection ξ) z)) (Θ (z, 0)) ≤ C * ‖ξ‖) ∧
-      ∃ D : E → E →L[ℝ] G,
-        HasWeakFDerivOn μ (⟨ball z₀ ρ, isOpen_ball⟩ : Opens E)
-          (fun z ↦ Θ (z, A.coord i (toSection ξ) z)) D ∧
-        eLpNorm D p (μ.restrict (ball z₀ ρ)) ≤ B := by
-  obtain ⟨σ, hσ, C, hball⟩ := hΘ.exists_ball_norm_fderiv_le hr
-  have hsub {z : E} {w : F} (hz : z ∈ ball z₀ σ) (hw : ‖w‖ < σ) :
-      (z, w) ∈ ball (z₀, (0 : F)) σ := by
-    rw [← ball_prod_same]
-    exact ⟨hz, mem_ball_zero_iff.2 hw⟩
-  obtain ⟨ρ', hρ', hρ'i⟩ := Metric.isOpen_iff.1 (A.image i).isOpen z₀ hz₀
-  set ρ := min σ (ρ' / 2)
-  have hρi : closedBall z₀ ρ ⊆ A.image i :=
-    (closedBall_subset_ball ((min_le_right _ _).trans_lt (by linarith))).trans hρ'i
-  have hρi' : ball z₀ ρ ⊆ A.image i := ball_subset_closedBall.trans hρi
-  have hρσ : ball z₀ ρ ⊆ ball z₀ σ := ball_subset_ball (min_le_left _ _)
-  obtain ⟨K, hK⟩ := exists_norm_coord_toSection_le h i (isCompact_closedBall z₀ ρ) hρi
-  set N := (A.sectionChartData.chartDerivL μ p i)
-  set B : ℝ≥0∞ := C * (eLpNorm (fun _ : E ↦ (1 : ℝ)) p (μ.restrict (ball z₀ ρ)) + ‖N‖₊)
-  have hB : B ≠ ⊤ := by
-    have : IsFiniteMeasure (μ.restrict (ball z₀ ρ)) := ⟨by simp [measure_ball_lt_top]⟩
-    exact ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (ENNReal.add_ne_top.2 ⟨(memLp_const _).eLpNorm_ne_top, ENNReal.coe_ne_top⟩)
-  refine ⟨ρ, lt_min hσ (by positivity), hρi', B.toNNReal, C * K, ?_⟩
-  have h1 : Tendsto (fun ξ : SobolevSection A μ p 1 ↦ K * ‖ξ‖) (𝓝 0) (𝓝 0) := by
-    simpa using (tendsto_norm_zero (E := SobolevSection A μ p 1)).const_mul (K : ℝ)
-  filter_upwards [h1.eventually_lt_const hσ, tendsto_norm_zero.eventually_lt_const one_pos]
-    with ξ hξσ hξ1
-  set s := A.coord i (toSection ξ)
-  have hs {z : E} (hz : z ∈ ball z₀ ρ) : ‖s z‖ ≤ K * ‖ξ‖ := hK ξ z (ball_subset_closedBall hz)
-  have hsW (z : E) (hz : z ∈ ball z₀ ρ) : (z, s z) ∈ ball (z₀, (0 : F)) σ :=
-    hsub (hρσ hz) ((hs hz).trans_lt hξσ)
-  refine ⟨fun z hz ↦ ⟨(hball _ (hsW z hz)).2.2, ?_⟩, ?_⟩
-  · -- `Θ` is Lipschitz on the ball.
-    rw [dist_eq_norm]
-    refine ((convex_ball (z₀, (0 : F)) σ).norm_image_sub_le_of_norm_fderiv_le (f := Θ)
-      (fun q hq ↦ (hball q hq).1.differentiableAt one_ne_zero) (fun q hq ↦ (hball q hq).2.1)
-      (hsub (w := 0) (hρσ hz) (by simpa using hσ)) (hsW z hz)).trans ?_
-    rw [Prod.mk_sub_mk, sub_self, sub_zero, Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg _),
-      NNReal.coe_mul, mul_assoc]
-    gcongr
-    exact hs hz
-  · have hw : HasWeakFDerivOn μ (⟨ball z₀ ρ, isOpen_ball⟩ : Opens E) s (N ξ) :=
-      ((A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i ξ).congr_ae
-        (chartValueL_ae_eq_coord_toSection h ξ i)).mono hρi'
-    obtain ⟨D, hD, hDB⟩ := hw.exists_hasWeakFDerivOn_comp_graph_eLpNorm_le (p := p)
-      ((A.continuousOn_coord (continuous_toSection h ξ) i).mono hρi') isOpen_ball
-      (fun q hq ↦ (hball q hq).1.contDiffWithinAt) (fun q hq ↦ (hball q hq).2.1) hsW
-    refine ⟨D, hD, hDB.trans ?_⟩
-    rw [ENNReal.coe_toNNReal hB]
-    refine mul_le_mul_right (add_le_add le_rfl ?_) _
-    refine (eLpNorm_mono_measure _ (Measure.restrict_mono_set _ hρi')).trans ?_
-    refine (Lp.eNorm_def (N ξ)).symm.le.trans (eNorm_le_coe.2 (NNReal.coe_le_coe.1 ?_))
-    exact (N.le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg _) hξ1.le)
-
-end Graph
 
 section ExpReading
 

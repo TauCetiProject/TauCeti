@@ -29,8 +29,8 @@ an endomorphism `j` of `E`, and let `J : F → End F` be a field of endomorphism
 are the weak solutions of the equation of `J`-holomorphic curves, and where `u` is differentiable it
 is the operator `TauCeti.cauchyRiemannOperator`. On an open subset of `ℂ`, with `j` the
 multiplication by `i`, the weak equation is `∂ₛu + J(u) ∂ₜu = 0`
-(`TauCeti.ContinuousW1p.cauchyRiemannSection_lsmul_I_eq_zero_iff`), and for `p > 2` its solutions
-are as regular in the interior as `J`
+(`TauCeti.ContinuousW1p.cauchyRiemannSection_lsmul_I_eq_zero_iff`), and for `p > 2` and a
+finite-dimensional target its solutions are as regular in the interior as `J`
 (`TauCeti.ContinuousW1p.contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero`).
 
 **Regularity in the map and the structure together.** The section is studied over a parameter space
@@ -72,8 +72,8 @@ the two have the same zeros.
 * `TauCeti.ContinuousW1p.cauchyRiemannSection_eq_zero_iff`: its zeros are the weak solutions.
 * `TauCeti.ContinuousW1p.cauchyRiemannSection_lsmul_I_eq_zero_iff`: on a plane domain, the zeros `u`
   of the section are the weak solutions of `∂ₛu + J(u) ∂ₜu = 0`, if `J(u x)² = -1` for all `x`.
-* `TauCeti.ContinuousW1p.contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero`: for `p > 2` they
-  are of class `C^n` in the interior if `J` is.
+* `TauCeti.ContinuousW1p.contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero`: for `p > 2` and
+  a finite-dimensional target, they are of class `C^n` in the interior if `J` is.
 * `TauCeti.ContinuousW1p.cauchyRiemannSection_ae_eq_cauchyRiemannOperator_of_differentiableAt`:
   it is the classical operator where the map is differentiable.
 * `TauCeti.ContinuousW1p.coeFn_cauchyRiemannSection_superposition`: changes of target coordinates.
@@ -239,9 +239,10 @@ theorem isWeakCauchyRiemannOn_of_cauchyRiemannSection_eq_zero (hJ : ContinuousOn
   (cauchyRiemannSection_lsmul_I_eq_zero_iff (hJ.comp_continuous (prev _ u).continuous
     (mem_mapsToSet.1 hu)) fun x ↦ hJsq _ (mem_mapsToSet.1 hu x)).1 h
 
-/-- **Interior regularity.** Let `2 < p`, and let `J` be an almost complex structure of class `C^n`,
-`n ≤ ∞`, on an open set `W`. The zeros of the Cauchy–Riemann section of `J` on a plane domain, with
-values in `W`, are of class `C^n` on the domain. -/
+/-- **Interior regularity.** Let `2 < p`, let `V` be a finite-dimensional real normed space, and let
+`J` be an almost complex structure of class `C^n`, `n ≤ ∞`, on an open set `W ⊆ V`. The zeros of the
+Cauchy–Riemann section of `J` on a plane domain, with values in `W`, are of class `C^n` on the
+domain. -/
 theorem contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V} {W : Set V} (hp : 2 < p)
     (hW : IsOpen W) {n : ℕ∞} (hJ : ContDiffOn ℝ n J W) (hJsq : ∀ x ∈ W, J x * J x = -1)

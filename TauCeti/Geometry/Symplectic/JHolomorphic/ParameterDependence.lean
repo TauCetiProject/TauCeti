@@ -276,7 +276,7 @@ private theorem contDiffOn_succ_iteratedFDeriv_extendZero {U : Set P}
   have hsnd (t e : P) : (prev _ (fderiv ℝ F t e)).extendZero = ContinuousLinearMap.snd ℝ V V ∘
       (prev _ (prodMkL volume Ω p V V (F t, fderiv ℝ F t e))).extendZero := by
     ext z
-    simp [extendZero_prev_prodMkL]
+    simp
   have hGs' (e : P) {q : P × ℂ} (hq : q ∈ U ×ˢ (Ω : Set ℂ)) :=
     (hGs (q.1, e) ⟨hq.1, mem_univ _⟩).contDiffAt (Ω.isOpen.mem_nhds hq.2)
   refine contDiffOn_succ_iteratedFDeriv_of_hasLineDerivAt (hU.prod Ω.isOpen) (n := n)

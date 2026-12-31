@@ -80,16 +80,6 @@ theorem contDiffOn_succ_of_hasLineDerivAt {κ : Type*} [Finite κ] (b : Module.B
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
-variable (E F) in
-/-- Left currying of `(i + 1)`-multilinear maps, as a continuous linear equivalence. -/
-private noncomputable def curryLeftL (i : ℕ) : (E [×i + 1]→L[ℝ] F) ≃L[ℝ] (E →L[ℝ] E [×i]→L[ℝ] F) :=
-  (continuousMultilinearCurryLeftEquiv ℝ (fun _ ↦ E) F).toContinuousLinearEquiv
-
-private theorem curryLeftL_apply {i : ℕ} (m : E [×i + 1]→L[ℝ] F) :
-    curryLeftL E F i m = m.curryLeft := by
-  rw [curryLeftL, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    continuousMultilinearCurryLeftEquiv_eq_curryLeft]
-
 /-- **Derivatives in a parameter commute with derivatives of all orders in the variable.** Let `h t`
 be a family of functions which are `C^i` in `z`, with derivative `k t` in the direction `e` of the
 parameter space, also `C^i` in `z`, on an open set of pairs `(t, z)`. If the derivatives in `z` of
@@ -120,6 +110,10 @@ theorem hasLineDerivAt_iteratedFDeriv {O : Set (P × E)} (hO : IsOpen O) {h k : 
       exact hφ.continuousAt.eventually_mem (hO.mem_nhds (by simpa using hq))
     have hO₀ : ∀ᶠ τ : ℝ in 𝓝 0, (t + τ • e, z) ∈ O :=
       (tendsto_const_nhds.prodMk tendsto_id).eventually hO'
+    let C : (E [×i + 1]→L[ℝ] F) ≃L[ℝ] (E →L[ℝ] E [×i]→L[ℝ] F) :=
+      (continuousMultilinearCurryLeftEquiv ℝ (fun _ ↦ E) F).toContinuousLinearEquiv
+    have hC (m : E [×i + 1]→L[ℝ] F) : C m = m.curryLeft :=
+      continuousMultilinearCurryLeftEquiv_eq_curryLeft m
     -- The line `τ ↦ t + τ e` turns this into a statement about a real parameter.
     have key := hasDerivWithinAt_spatialDeriv_of_continuousWithinAt (s := univ) (x := z) (t := 0)
       (u := fun y τ ↦ iteratedFDeriv ℝ i (h (t + τ • e)) y)
@@ -138,13 +132,13 @@ theorem hasLineDerivAt_iteratedFDeriv {O : Set (P × E)} (hO : IsOpen O) {h k : 
         have hw := ContinuousAt.comp_of_eq (x := (z, (0 : ℝ)))
           (g := fun q : P × E ↦ iteratedFDeriv ℝ (i + 1) (k q.1) q.2)
           ((hc (i + 1) le_rfl).continuousAt (hO.mem_nhds hq)) hφ.continuousAt (by simp)
-        simpa only [Function.comp_def, curryLeftL_apply] using
-          (curryLeftL E F i).continuous.continuousAt.comp hw)
+        simpa only [Function.comp_def, hC] using
+          C.continuous.continuousAt.comp hw)
     rw [hasDerivWithinAt_univ] at key
-    have hL (m : E [×i + 1]→L[ℝ] F) : (curryLeftL E F i).symm m.curryLeft = m := by
-      rw [← curryLeftL_apply, ContinuousLinearEquiv.symm_apply_apply]
-    simpa [Function.comp_def, HasLineDerivAt, hL] using
-      (curryLeftL E F i).symm.hasFDerivAt.comp_hasDerivAt (0 : ℝ) key
+    have hC' (m : E [×i + 1]→L[ℝ] F) : C.symm m.curryLeft = m := by
+      rw [← hC, ContinuousLinearEquiv.symm_apply_apply]
+    simpa [Function.comp_def, HasLineDerivAt, hC'] using
+      C.symm.hasFDerivAt.comp_hasDerivAt (0 : ℝ) key
 
 /-- **One more order of joint regularity for a family of functions.** Let `h t` be functions of `z`,
 depending on a parameter `t`, on an open set of pairs `(t, z)` in finite-dimensional spaces. Suppose
@@ -173,9 +167,13 @@ theorem contDiffOn_succ_iteratedFDeriv_of_hasLineDerivAt [FiniteDimensional ℝ 
         (by exact_mod_cast i.lt_succ_self)).hasLineDerivAt (bE c)
   · rintro (a | c)
     · exact hkn (bP a) i le_rfl
-    · simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearMap.apply_apply, curryLeftL_apply, Sum.elim_inr] using
+    · let C : (E [×i + 1]→L[ℝ] F) ≃L[ℝ] (E →L[ℝ] E [×i]→L[ℝ] F) :=
+        (continuousMultilinearCurryLeftEquiv ℝ (fun _ ↦ E) F).toContinuousLinearEquiv
+      have hC (m : E [×i + 1]→L[ℝ] F) : C m = m.curryLeft :=
+        continuousMultilinearCurryLeftEquiv_eq_curryLeft m
+      simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearMap.apply_apply, hC, Sum.elim_inr] using
         ((ContinuousLinearMap.apply ℝ (E [×i]→L[ℝ] F) (bE c)).comp
-          (curryLeftL E F i : (E [×i + 1]→L[ℝ] F) →L[ℝ] _)).contDiff.comp_contDiffOn hhn
+          (C : (E [×i + 1]→L[ℝ] F) →L[ℝ] _)).contDiff.comp_contDiffOn hhn
 
 end TauCeti

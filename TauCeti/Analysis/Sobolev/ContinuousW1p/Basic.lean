@@ -168,6 +168,7 @@ theorem prev_prodMkL_apply (u : ContinuousW1p μ Ω p F) (v : ContinuousW1p μ �
   simp [prodMkL]
 
 /-- The extension by zero of a pair is the pair of the extensions by zero. -/
+@[simp]
 theorem extendZero_prev_prodMkL (u : ContinuousW1p μ Ω p F) (v : ContinuousW1p μ Ω p G) (x : E) :
     (prev _ (prodMkL μ Ω p F G (u, v))).extendZero x =
       ((prev _ u).extendZero x, (prev _ v).extendZero x) := by
