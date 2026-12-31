@@ -124,8 +124,8 @@ private theorem component_one (φ : B →ₐ[K] T) :
     map_one _
   ext h
   refine (ofConv_evalPoints_id (1 : WithConv (WeilRestriction K B H →ₐ[K] T)) h).symm.trans ?_
-  rw [h1, AlgHom.convOne_apply]
-  rfl
+  rw [h1, AlgHom.convOne_apply, viaCounit_apply, RingHom.algebraMap_toAlgebra,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- If `T` is a `B`-algebra, two points have the same component at the structure map if and only if
 they have the same value under the homomorphism `evalPoints`. -/
@@ -311,7 +311,7 @@ private theorem component_inclusionPoint_self (h : H) :
       (inclusionPoint K B H Ω) h = 1 ⊗ₜ h := by
   rw [component_apply, inclusionPoint, Equiv.apply_symm_apply,
     IsFiniteSplit.productMap_algHomTensorProductEquivPi_symm_apply, dite_eq_left rfl]
-  rfl
+  simp
 
 /-- The other components of `inclusionPoint` are the identity. -/
 private theorem component_inclusionPoint_of_ne {φ : B →ₐ[K] Ω}
@@ -320,8 +320,9 @@ private theorem component_inclusionPoint_of_ne {φ : B →ₐ[K] Ω}
       viaCounit ((IsScalarTower.toAlgHom K Ω _).comp φ) := by
   ext h
   rw [component_apply, inclusionPoint, Equiv.apply_symm_apply,
-    IsFiniteSplit.productMap_algHomTensorProductEquivPi_symm_apply, dite_eq_right hφ]
-  rfl
+    IsFiniteSplit.productMap_algHomTensorProductEquivPi_symm_apply, dite_eq_right hφ,
+    RingHom.comp_apply, viaCounit_apply, viaCounit_apply, AlgHom.comp_apply,
+    IsScalarTower.toAlgHom_apply]
 
 /-- The point of the Weil restriction whose component at the structure map is `x`, and whose other
 components are the identity. -/
@@ -344,8 +345,9 @@ private theorem component_extendByOne_of_ne (x : WithConv (Ω ⊗[B] H →ₐ[Ω
       viaCounit ((IsScalarTower.toAlgHom K Ω T).comp φ) := by
   ext h
   rw [extendByOne, ofConv_toConv, component_comp_of_algebraMap _ fun b ↦ x.ofConv.commutes (φ b),
-    component_inclusionPoint_of_ne hφ, viaCounit_apply, viaCounit_apply]
-  exact x.ofConv.commutes _
+    component_inclusionPoint_of_ne hφ, viaCounit_apply, viaCounit_apply, AlgHom.comp_apply,
+    AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, IsScalarTower.toAlgHom_apply,
+    AlgHom.restrictScalars_apply, AlgHom.commutes]
 
 private theorem extendByOne_mul (x y : WithConv (Ω ⊗[B] H →ₐ[Ω] T)) :
     extendByOne (K := K) (x * y) = extendByOne x * extendByOne y := by

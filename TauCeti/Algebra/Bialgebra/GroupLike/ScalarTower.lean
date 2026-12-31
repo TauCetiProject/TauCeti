@@ -88,6 +88,18 @@ theorem span_groupLike_eq_top_of_scalarTower
   rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
   exact ⟨groupLikeScalarTowerHom x, by simp⟩
 
+/-- Extending the coefficients of a character from `L` to `K` and back to `L` does not change it, if
+the composite of the structure maps `L → K → L` is the identity. -/
+private theorem groupLikeScalarTowerHom_comp_eq_id [Algebra K L] [IsScalarTower k K L]
+    (h : ∀ a : L, algebraMap K L (algebraMap L K a) = a) :
+    (groupLikeScalarTowerHom (k := k) (L := K) (K := L) (A := A)).comp
+      (groupLikeScalarTowerHom (L := L)) = MonoidHom.id _ :=
+  MonoidHom.ext fun x ↦ _root_.GroupLike.val_injective <| by
+    rw [MonoidHom.comp_apply, val_groupLikeScalarTowerHom, val_groupLikeScalarTowerHom]
+    induction x.val using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul a b => simp [h]
+
 end Map
 
 section Congr
@@ -104,16 +116,14 @@ noncomputable def groupLikeScalarCongr :
   haveI : IsScalarTower k L K := .of_algebraMap_eq fun x ↦ (e.commutes x).symm
   haveI : IsScalarTower k K L := .of_algebraMap_eq fun x ↦ (e.symm.commutes x).symm
   MonoidHom.toMulEquiv (groupLikeScalarTowerHom (k := k)) (groupLikeScalarTowerHom (k := k))
-    (MonoidHom.ext fun x ↦ _root_.GroupLike.val_injective <| by
-      rw [MonoidHom.comp_apply, val_groupLikeScalarTowerHom, val_groupLikeScalarTowerHom]
-      induction x.val using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, hx, hy]
-      | tmul a b => simp [RingHom.algebraMap_toAlgebra])
-    (MonoidHom.ext fun x ↦ _root_.GroupLike.val_injective <| by
-      rw [MonoidHom.comp_apply, val_groupLikeScalarTowerHom, val_groupLikeScalarTowerHom]
-      induction x.val using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, hx, hy]
-      | tmul a b => simp [RingHom.algebraMap_toAlgebra])
+    (groupLikeScalarTowerHom_comp_eq_id e.symm_apply_apply)
+    (groupLikeScalarTowerHom_comp_eq_id e.apply_symm_apply)
+
+/-- The inverse comparison of characters over isomorphic scalar rings is the comparison for
+`e.symm`. -/
+@[simp]
+theorem groupLikeScalarCongr_symm :
+    (groupLikeScalarCongr (A := A) e).symm = groupLikeScalarCongr e.symm := (rfl)
 
 /-- The comparison of characters over isomorphic scalar rings applies `e` to the scalars. -/
 @[simp]

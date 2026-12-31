@@ -16,7 +16,8 @@ import TauCeti.GroupTheory.GroupAction.Transitive
 
 An embedding σ of L into a separable closure of K gives a chosen
 identification of separable closures. Its extension to algebraic closures is
-`algebraicClosureRingEquiv`.
+`algebraicClosureRingEquiv`, and `algebraicClosureAlgEquivOfEmbedding` is the same
+map as an isomorphism over K.
 
 For finite extensions L/K, this identification intertwines the two Galois actions.
 Pure inseparability lets us check this on the separable closure even in positive
@@ -70,6 +71,34 @@ theorem algebraicClosureRingEquiv_symm_absoluteGaloisGroupExtend_apply [FiniteDi
   rw [RingEquiv.apply_symm_apply,
     ← absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv, RingEquiv.apply_symm_apply]
 
+/-- The identification `algebraicClosureRingEquiv K L σ` of the algebraic closures attached to the
+embedding `σ`, as an isomorphism over `K`. The isomorphism `algebraicClosureAlgEquiv K L` in the
+other direction comes from an algebra structure on `AlgebraicClosure L` instead of an embedding. -/
+def algebraicClosureAlgEquivOfEmbedding : AlgebraicClosure L ≃ₐ[K] AlgebraicClosure K :=
+  .ofCommutes (algebraicClosureRingEquiv K L σ) (algebraicClosureRingEquiv_algebraMap_base K L σ)
+
+/-- `algebraicClosureAlgEquivOfEmbedding K L σ` is `algebraicClosureRingEquiv K L σ` on elements. -/
+@[simp]
+theorem algebraicClosureAlgEquivOfEmbedding_apply (x : AlgebraicClosure L) :
+    algebraicClosureAlgEquivOfEmbedding K L σ x = algebraicClosureRingEquiv K L σ x :=
+  AlgEquiv.ofCommutes_apply _ (algebraicClosureRingEquiv_algebraMap_base K L σ) x
+
+/-- The inverse of `algebraicClosureAlgEquivOfEmbedding K L σ` is the inverse of
+`algebraicClosureRingEquiv K L σ` on elements. -/
+@[simp]
+theorem algebraicClosureAlgEquivOfEmbedding_symm_apply (x : AlgebraicClosure K) :
+    (algebraicClosureAlgEquivOfEmbedding K L σ).symm x = (algebraicClosureRingEquiv K L σ).symm x :=
+  AlgEquiv.ofCommutes_symm_apply _ (algebraicClosureRingEquiv_algebraMap_base K L σ) x
+
+/-- The image in `G_K` of an element `τ` of `G_L` acts on the algebraic closure of `L` as `τ`, if
+the algebraic closures are identified through `σ`. -/
+theorem autCongr_absoluteGaloisGroupExtend [FiniteDimensional K L]
+    (τ : Field.absoluteGaloisGroup L) :
+    (algebraicClosureAlgEquivOfEmbedding K L σ).symm.autCongr
+        (toAlgEquiv (absoluteGaloisGroupExtend K L σ τ)) = (toAlgEquiv τ).restrictScalars K :=
+  AlgEquiv.ext fun x ↦ by
+    simp [algebraicClosureRingEquiv_symm_absoluteGaloisGroupExtend_apply]
+
 /-- **The image of `G_L` in `G_K` is the stabilizer of the embedding `σ`**, for the action of `G_K`
 on the embeddings of `L` in the algebraic closure of `K`. -/
 theorem range_absoluteGaloisGroupExtend_eq_stabilizer [FiniteDimensional K L] :
@@ -96,5 +125,25 @@ theorem bijective_leftTransversalRep_smul [FiniteDimensional K L]
       (quotientStabilizerEquiv (Field.absoluteGaloisGroup K) _)).bijective using 2 with t
   conv_rhs => rw [← U.leftTransversalRep_mk s t]
   rw [Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk, quotientStabilizerEquiv_mk]
+
+variable {K L} in
+/-- **Representatives of the cosets of `G_L` in `G_K` move the structure map of the algebraic
+closure of `L` to the distinct embeddings of `L` over `K`**, if the algebraic closures are
+identified through `σ`. This is `bijective_leftTransversalRep_smul`, read on the algebraic closure
+of `L`. -/
+theorem bijective_autCongr_leftTransversalRep_smul [FiniteDimensional K L]
+    {U : Subgroup (Field.absoluteGaloisGroup K)} (hU : (absoluteGaloisGroupExtend K L σ).range = U)
+    (s : U.LeftTransversal) :
+    Function.Bijective fun t : Field.absoluteGaloisGroup K ⧸ U ↦
+      (algebraicClosureAlgEquivOfEmbedding K L σ).symm.autCongr
+        (toAlgEquiv (U.leftTransversalRep s t)) •
+          IsScalarTower.toAlgHom K L (AlgebraicClosure L) := by
+  convert ((AlgEquiv.refl (R := K) (A₁ := L)).arrowCongr
+    (algebraicClosureAlgEquivOfEmbedding K L σ).symm).bijective.comp
+      (bijective_leftTransversalRep_smul σ hU s) using 2 with t
+  ext x
+  simp
+  -- `toAlgEquiv` is the identity
+  rfl
 
 end TauCeti

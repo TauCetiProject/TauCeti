@@ -119,16 +119,13 @@ noncomputable def weilRestrictionCharacterEquiv :
       CommHopfAlgCat.additiveCharacterGroup (T.weilRestriction K).obj.obj :=
   CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU T.obj.obj s
 
-/-- The character of `Res_{L/K} T` attached to a family of characters of `T`, see
-`TauCeti.CommHopfAlgCat.val_weilRestrictionCharacterEquiv`. -/
-theorem val_weilRestrictionCharacterEquiv [Fintype (Field.absoluteGaloisGroup K ⧸ U)]
+/-- On families of characters `weilRestrictionCharacterEquiv` is the isomorphism for affine group
+schemes. So `TauCeti.CommHopfAlgCat.val_weilRestrictionCharacterEquiv` gives the character of a
+family. -/
+theorem weilRestrictionCharacterEquiv_apply
     (x : Field.absoluteGaloisGroup K ⧸ U → CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
-    (weilRestrictionCharacterEquiv σ hU T s x).toMul.val =
-      ∏ t, Field.absoluteGaloisGroup.toAlgEquiv (leftTransversalRep U s t) •
-        Algebra.TensorProduct.map (AlgEquiv.ofCommutes (algebraicClosureRingEquiv K L σ)
-          (algebraicClosureRingEquiv_algebraMap_base K L σ)).toAlgHom (AlgHom.id K _)
-          (factorProjection K L T.obj (AlgebraicClosure L) (x t).toMul.val) :=
-  CommHopfAlgCat.val_weilRestrictionCharacterEquiv σ hU T.obj.obj s x
+    weilRestrictionCharacterEquiv σ hU T s x =
+      CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU T.obj.obj s x := (rfl)
 
 /-- The character group of `Res_{L/K} T` is the Galois module induced from that of `T`, see
 `TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul`. -/
