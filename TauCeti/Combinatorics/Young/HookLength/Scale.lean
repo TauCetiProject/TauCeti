@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.Scale
 public import TauCeti.Combinatorics.Young.HookLength.Jack
-import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.Combinatorics.Young.Partitions.Scale
 
 /-!
