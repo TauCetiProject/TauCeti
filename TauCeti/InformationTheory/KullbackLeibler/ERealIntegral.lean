@@ -49,7 +49,7 @@ open MeasureTheory Set
 
 namespace InformationTheory
 
-variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} [IsFiniteMeasure μ]
 
 /-- **The Kullback–Leibler divergence as an extended integral.** For finite measures, the divergence
 plus the mass of `μ` is the extended integral of `-log (dν/dμ)` against `μ` plus the mass of `ν`.
@@ -62,7 +62,7 @@ theorem coe_klDiv_add_measure_univ (μ ν : Measure α) [IsFiniteMeasure μ] [Is
 
 /-- For finite measures `μ ≪ ν`, the divergence plus the mass of `μ` is the extended integral of the
 log-likelihood ratio plus the mass of `ν`. The log-likelihood ratio need not be integrable. -/
-theorem coe_klDiv_add_measure_univ_eq_erealIntegral_llr (hμν : μ ≪ ν) :
+theorem coe_klDiv_add_measure_univ_eq_erealIntegral_llr [IsFiniteMeasure ν] (hμν : μ ≪ ν) :
     (klDiv μ ν : EReal) + μ univ = erealIntegral μ (fun x ↦ (llr μ ν x : EReal)) + ν univ := by
   rw [coe_klDiv_add_measure_univ, erealIntegral_congr_ae (neg_log_rnDeriv_ae_eq_llr hμν)]
 
@@ -70,6 +70,7 @@ theorem coe_klDiv_add_measure_univ_eq_erealIntegral_llr (hμν : μ ≪ ν) :
 against `μ`. -/
 theorem coe_klDiv_eq_erealIntegral (h : μ univ = ν univ) :
     (klDiv μ ν : EReal) = erealIntegral μ (fun x ↦ -ENNReal.log (ν.rnDeriv μ x)) := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
   simp only [← Measure.klIntegral_eq_klDiv h, Measure.klIntegral_eq_erealIntegral_log_inv_rnDeriv,
     ENNReal.log_inv]
 
@@ -77,6 +78,7 @@ theorem coe_klDiv_eq_erealIntegral (h : μ univ = ν univ) :
 log-likelihood ratio. -/
 theorem coe_klDiv_eq_erealIntegral_llr (hμν : μ ≪ ν) (h : μ univ = ν univ) :
     (klDiv μ ν : EReal) = erealIntegral μ (fun x ↦ (llr μ ν x : EReal)) := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
   rw [coe_klDiv_eq_erealIntegral h, erealIntegral_congr_ae (neg_log_rnDeriv_ae_eq_llr hμν)]
 
 end InformationTheory
