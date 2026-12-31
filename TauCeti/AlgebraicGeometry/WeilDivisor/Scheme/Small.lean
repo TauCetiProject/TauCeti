@@ -32,6 +32,8 @@ All in the namespace `AlgebraicGeometry.Scheme.Hom`.
 
 ## Main results
 
+* `mem_support_weilDivisorEquivOfIsSmall` and `weilDivisorEquivOfIsSmall_le_iff`: the isomorphism
+  of Weil divisors identifies components, and it preserves and reflects the order.
 * `weilDivisorEquivOfIsSmall_principalDivisor_functionFieldMap`: the divisor of `f^* g` corresponds
   to the divisor of `g`.
 * `weilDivisorEquivOfIsSmall_comp` and `divisorClassGroupEquivOfIsSmall_comp`: functoriality.
@@ -87,6 +89,40 @@ theorem coeff_weilDivisorEquivOfIsSmall_symm (D : SchemeWeilDivisor Y)
     (f.weilDivisorEquivOfIsSmall.symm D).coeff x =
       D.coeff (f.codimensionOnePointEquivOfIsSmall x) := by
   simp [weilDivisorEquivOfIsSmall_def, WeilDivisor.coeff_eq_apply]
+
+/-- The components of `weilDivisorEquivOfIsSmall f D` are the prime divisors over which `D` has a
+component. -/
+@[simp high, grind =]
+theorem mem_support_weilDivisorEquivOfIsSmall {D : SchemeWeilDivisor X}
+    {y : CodimensionOnePoint Y} :
+    y ∈ (f.weilDivisorEquivOfIsSmall D).support ↔
+      f.codimensionOnePointEquivOfIsSmall.symm y ∈ D.support := by
+  simp only [WeilDivisor.mem_support_iff, coeff_weilDivisorEquivOfIsSmall]
+
+/-- The components of `(weilDivisorEquivOfIsSmall f).symm D` are the prime divisors whose images are
+components of `D`. -/
+@[simp high, grind =]
+theorem mem_support_weilDivisorEquivOfIsSmall_symm {D : SchemeWeilDivisor Y}
+    {x : CodimensionOnePoint X} :
+    x ∈ (f.weilDivisorEquivOfIsSmall.symm D).support ↔
+      f.codimensionOnePointEquivOfIsSmall x ∈ D.support := by
+  simp only [WeilDivisor.mem_support_iff, coeff_weilDivisorEquivOfIsSmall_symm]
+
+/-- `weilDivisorEquivOfIsSmall f` preserves and reflects the order of Weil divisors, in particular
+effectivity. -/
+@[simp]
+theorem weilDivisorEquivOfIsSmall_le_iff {D E : SchemeWeilDivisor X} :
+    f.weilDivisorEquivOfIsSmall D ≤ f.weilDivisorEquivOfIsSmall E ↔ D ≤ E := by
+  simp only [Finsupp.le_def, ← WeilDivisor.coeff_eq_apply, coeff_weilDivisorEquivOfIsSmall]
+  exact f.codimensionOnePointEquivOfIsSmall.symm.forall_congr_right
+    (q := fun x ↦ D.coeff x ≤ E.coeff x)
+
+/-- The inverse of `weilDivisorEquivOfIsSmall f` preserves and reflects the order of Weil divisors,
+in particular effectivity. -/
+@[simp]
+theorem weilDivisorEquivOfIsSmall_symm_le_iff {D E : SchemeWeilDivisor Y} :
+    f.weilDivisorEquivOfIsSmall.symm D ≤ f.weilDivisorEquivOfIsSmall.symm E ↔ D ≤ E := by
+  rw [← f.weilDivisorEquivOfIsSmall_le_iff, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
 
 /-- `weilDivisorEquivOfIsSmall f` sends a prime divisor to its image. -/
 @[simp]
