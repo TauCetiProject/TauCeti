@@ -12,7 +12,8 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Fiberwise
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # The centralizer of a regular cocharacter
@@ -79,19 +80,19 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal {R : Type u} [CommRin
   let X := DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (ULift.{u} (Fin r)))
   have : Algebra.Smooth R X := SplitTorus.algebraSmooth_coordinateRing R _
   let e : (H ⧸ T.definingIdeal.toIdeal) ≃ₐ[R] X :=
-    (Ideal.quotientEquivAlgOfEq R (by
-      rw [T.definingIdeal_eq_kerOfSurjective, HopfIdeal.kerOfSurjective_toIdeal])).trans
-      (Ideal.quotientKerAlgEquivOfSurjective (f := T.coordinateMap.hom.toAlgHom) T.surjective)
+    Ideal.quotientAlgEquivOfKerEq (f := T.coordinateMap.hom.toAlgHom) T.surjective (by
+      rw [T.definingIdeal_eq_kerOfSurjective, HopfIdeal.kerOfSurjective_toIdeal])
   have : Algebra.Smooth R (H ⧸ T.definingIdeal.toIdeal) := .of_equiv e.symm
   refine HopfIdeal.eq_of_le_of_forall_residueField
     (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ) fun p ↦ ?_
   -- The fibre of `G` at `p` is connected, because its geometric fibre is.
   have : ConnectedSpace (PrimeSpectrum (p.asIdeal.ResidueField ⊗[R] H)) := by
     have := hconn (AlgebraicClosure p.asIdeal.ResidueField)
-    refine (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R p.asIdeal.ResidueField
-      (AlgebraicClosure p.asIdeal.ResidueField))
-        (AlgHom.id R H)).toRingHom.connectedSpace_primeSpectrum_of_injective ?_
-    exact Module.Flat.rTensor_preserves_injective_linearMap (M := H) _ (RingHom.injective _)
+    let φ := IsScalarTower.toAlgHom R p.asIdeal.ResidueField
+      (AlgebraicClosure p.asIdeal.ResidueField)
+    exact (Algebra.TensorProduct.map φ
+      (.id R H)).toRingHom.connectedSpace_primeSpectrum_of_injective <|
+        Algebra.TensorProduct.map_id_injective φ φ.injective
   have key := (D.baseChange
     p.asIdeal.ResidueField).leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_field hψ
   rw [definingIdeal_baseChange, hom_baseChange_coordinateMap,

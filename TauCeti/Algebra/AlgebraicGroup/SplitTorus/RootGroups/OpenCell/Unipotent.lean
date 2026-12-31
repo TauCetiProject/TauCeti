@@ -6,18 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OpenCell.OrderedProduct
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OrderedProduct
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
-import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
+import TauCeti.RingTheory.Kaehler.Conormal
+import TauCeti.RingTheory.MvPolynomial.Automorphism.WeightedHomogeneous
 import TauCeti.RingTheory.Polynomial.Contraction
 
 /-!
 # Root coordinates on the dynamic unipotent subgroups
 
-Let `G` be an affine group of finite type over a commutative ring `R`, whose cotangent space at the
-identity is projective, with a split maximal torus `T` and a system of root groups `x_i : 𝔾ₐ → G`.
+Let `G` be an affine group of finite type over a commutative ring `R`, with a split maximal torus
+`T` and a system of root groups `x_i : 𝔾ₐ → G`. Suppose that its cotangent space at the identity is
+projective.
 Let `ψ` be a cocharacter of `T`, and let `U(ψ)` be the closed subgroup of the points `g` such that
 `ψ(t) g ψ(t)⁻¹` tends to the identity when `t` tends to `0`. This file proves that the product map
 
@@ -28,7 +30,8 @@ Let `ψ` be a cocharacter of `T`, and let `U(ψ)` be the closed subgroup of the 
 is an isomorphism of schemes over `R`, where `e_1, …, e_n` are the indices of the roots that pair
 positively with `ψ`, each listed once, **in any order**. In particular `U(ψ)` is an affine space
 over `R`. The group `G` is not assumed to be flat, smooth, connected or reductive, and the root
-datum is not assumed to be reduced.
+datum is not assumed to be reduced. For any distinct roots that pair positively with `ψ`, the
+product map is a closed immersion, and this does not need the cotangent space to be projective.
 
 The proof uses no commutator relations. Conjugation by `ψ` contracts both sides to the origin, and
 it multiplies the coordinate `a_k` by a positive power of `t`. The linear part of the product map is
@@ -59,6 +62,7 @@ statement follows from Nakayama's lemma for a contraction
 public section
 
 open TauCeti.Cocharacter WithConv
+open scoped TensorProduct
 
 universe u v w
 
@@ -72,60 +76,35 @@ variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →�
 
 /-! ### Rescaling of the coordinates -/
 
-section Rescale
-
-variable (R) in
-/-- The substitution `X_k ↦ t ^ (w k) X_k` in a polynomial ring, with `t` a new variable. -/
-private noncomputable def rescale (w : Fin n → ℕ) :
-    MvPolynomial (Fin n) R →ₐ[R] Polynomial (MvPolynomial (Fin n) R) :=
-  MvPolynomial.aeval fun k ↦ Polynomial.X ^ w k * Polynomial.C (MvPolynomial.X k)
-
-private theorem coeff_zero_rescale {w : Fin n → ℕ} (hw : ∀ k, 0 ≠ w k)
-    (p : MvPolynomial (Fin n) R) :
-    (rescale R w p).coeff 0 = MvPolynomial.C (MvPolynomial.constantCoeff p) := by
-  have : Polynomial.constantCoeff.comp (rescale R w).toRingHom =
-      MvPolynomial.C.comp MvPolynomial.constantCoeff := by
-    ext k : 2
-    · simp [rescale]
-    · simp [rescale, hw k]
-  exact congr($this p)
-
-private theorem eval_one_rescale (w : Fin n → ℕ) (p : MvPolynomial (Fin n) R) :
-    (rescale R w p).eval 1 = p := by
-  have : (Polynomial.evalRingHom 1).comp (rescale R w).toRingHom = .id _ := by
-    ext k <;> simp [rescale]
-  exact congr($this p)
-
 /-- Conjugating an ordered product of root group points by the cocharacter of `ψ` rescales its
 coordinates. -/
 private theorem ofPolyPoint_rootProd {w : Fin n → ℕ}
     (hw : ∀ k, DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ = w k) (a : Fin n → A) :
-    ofPolyPoint A (D.rootProd e fun k ↦ Polynomial.X ^ w k * Polynomial.C (a k)) =
+    ofPolyPoint A (D.rootProd e fun k ↦ Polynomial.C (a k) * Polynomial.X ^ w k) =
       conjugate A (T.coordinateMap.hom.cocharacter ψ) (D.rootProd e a) := by
   rw [ofPolyPoint_def, mapValue_rootProd, rootProd_def, rootProd_def, map_list_prod, List.map_ofFn]
   congr 2
   funext k
   simp only [Function.comp_apply]
-  rw [conjugate_rootPoints, hw]
+  rw [conjugate_rootPoints, hw, mul_comm (LaurentPolynomial.T _)]
   simp
 
-/-- The product map intertwines the coefficients of conjugation by the cocharacter of `ψ` with the
-coefficients of the rescaling of the coordinates. -/
-private theorem coeff_rescale_rootProdCoordinateMap {w : Fin n → ℕ}
+/-- The product map takes the components of a function for conjugation by the cocharacter of `ψ` to
+the weighted homogeneous components of its pullback. -/
+private theorem weightedHomogeneousComponent_rootProdCoordinateMap {w : Fin n → ℕ}
     (hw : ∀ k, DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ = w k) (h : H) (m : ℕ) :
-    (rescale R w (D.rootProdCoordinateMap e h)).coeff m = D.rootProdCoordinateMap e
-      ((conjugationAlgHom (T.coordinateMap.hom.cocharacter ψ) h).coeff m) := by
-  have h₁ := D.toConv_comp_rootProdCoordinateMap e (rescale R w)
-  simp only [rescale, Function.comp_def, MvPolynomial.aeval_X] at h₁
-  have h₂ := D.ofPolyPoint_rootProd hw (MvPolynomial.X (R := R))
-  rw [← h₁] at h₂
-  have h₃ := congr((($h₂).ofConv h).coeff (m : ℤ))
-  rwa [coeff_conjugate, ofPolyPoint_apply, ofConv_toConv, AlgHom.comp_apply, ofConv_toConv,
-    AlgHom.restrictScalars_apply, Polynomial.coe_toLaurentAlg,
-    LaurentPolynomial.coeff_toLaurent_natCast, AlgHom.comp_apply,
-    ← toConv_rootProdCoordinateMap] at h₃
-
-end Rescale
+    MvPolynomial.weightedHomogeneousComponent w m (D.rootProdCoordinateMap e h) =
+      D.rootProdCoordinateMap e
+        ((conjugationAlgHom (T.coordinateMap.hom.cocharacter ψ) h).coeff m) := by
+  have h₁ := D.ofPolyPoint_rootProd hw (MvPolynomial.X (R := R))
+  have h₂ := congr((($(extend_unique (g := ⟨_, mem_parabolic_of_eq h₁⟩) h₁)).ofConv h).coeff m)
+  rw [coeff_extend, conjugationCoeff_apply] at h₂
+  simp only [← toConv_rootProdCoordinateMap] at h₂
+  have h₃ := D.toConv_comp_rootProdCoordinateMap e (MvPolynomial.aeval fun k ↦
+    Polynomial.C (MvPolynomial.X (R := R) k) * Polynomial.X ^ w k)
+  simp only [Function.comp_def, MvPolynomial.aeval_X] at h₃
+  rw [← MvPolynomial.coeff_aeval_C_X_mul_X_pow]
+  simpa only [← h₃, ofConv_toConv, AlgHom.comp_apply] using h₂.symm
 
 /-! ### The product map into the unipotent subgroup -/
 
@@ -144,8 +123,6 @@ theorem rootProd_mem_unipotent
     lia
   simp [this]
 
-variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
-
 /-- **Products of root groups are closed immersions.** If the roots `α_{e k}` are distinct and pair
 positively with a cocharacter of `T`, then the product map `(a_k) ↦ x_{e 0}(a_0) x_{e 1}(a_1) ⋯` is
 a closed immersion from affine space to `G`. -/
@@ -156,38 +133,51 @@ theorem rootProdCoordinateMap_surjective (he : Function.Injective e)
   obtain ⟨w, hw⟩ : ∃ w : Fin n → ℕ, ∀ k,
       DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ = w k :=
     ⟨_, fun k ↦ (Int.toNat_of_nonneg (hpos k).le).symm⟩
-  have hw₀ k : 0 ≠ w k := by
+  have hw₀ k : 0 < w k := by
     have := hpos k
     rw [hw] at this
     lia
-  have hker : RingHom.ker (Polynomial.constantCoeff.comp (rescale R w).toRingHom) =
-      MvPolynomial.idealOfVars (Fin n) R := by
-    rw [← MvPolynomial.ker_constantCoeff]
-    ext p
-    simp [RingHom.mem_ker, coeff_zero_rescale hw₀]
-  have htop := Subring.eq_top_of_coeff_mem_of_eval_one_eq (rescale R w).toRingHom
-    (eval_one_rescale w) (S := (D.rootProdCoordinateMap e).range.toSubring) ?_ fun p ↦ ?_
-  · exact fun p ↦ (htop ▸ Subring.mem_top p : p ∈ (D.rootProdCoordinateMap e).range.toSubring)
-  · rintro _ ⟨h, rfl⟩ m
-    exact ⟨((conjugationAlgHom (T.coordinateMap.hom.cocharacter ψ) h).coeff m : H),
-      (D.coeff_rescale_rootProdCoordinateMap hw h m).symm⟩
-  -- Functions dual to the root vectors have pullbacks with linear parts `X_0, X_1, …`.
+  -- Functions dual to the root vectors have pullbacks with linear parts `X_0, X_1, …`, and the
+  -- component of weight `w k` of the `k`-th pullback is also a pullback.
   choose h hh using D.exists_forall_coeff_one_rootHom_eq_single
-  have hmem (c : R) := (D.rootProdCoordinateMap e).range.algebraMap_mem c
-  refine ⟨algebraMap R _ (MvPolynomial.constantCoeff p) + ∑ k, p.coeff (.single k 1) •
-    (D.rootProdCoordinateMap e (h (e k)) - algebraMap R _ (Coalgebra.counit (R := R) (h (e k)))),
-    add_mem (hmem _) (sum_mem fun k _ ↦ (D.rootProdCoordinateMap e).range.smul_mem
-      (sub_mem ⟨_, rfl⟩ (hmem _)) _), ?_⟩
-  rw [hker, MvPolynomial.mem_pow_idealOfVars_iff']
-  intro x hx
-  obtain hx | hx : x.degree = 0 ∨ x.degree = 1 := by lia
-  · rw [Finsupp.degree_eq_zero_iff] at hx
-    subst hx
-    simp [← MvPolynomial.constantCoeff_eq]
-  · obtain ⟨l, rfl⟩ : ∃ l, .single l 1 = x := Finsupp.range_single_one.ge hx
-    simp [D.coeff_single_rootProdCoordinateMap, hh, Pi.single_apply, he.eq_iff,
-      MvPolynomial.algebraMap_eq, MvPolynomial.coeff_C]
+  let c (k : Fin n) : H :=
+    (conjugationAlgHom (T.coordinateMap.hom.cocharacter ψ) (h (e k))).coeff (w k)
+  have hc k := D.weightedHomogeneousComponent_rootProdCoordinateMap hw (h (e k)) (w k)
+  suffices Function.Surjective ((D.rootProdCoordinateMap e).comp (MvPolynomial.aeval c)) by
+    rw [AlgHom.coe_comp] at this
+    exact this.of_comp
+  rw [MvPolynomial.comp_aeval]
+  refine surjective_aeval_of_isWeightedHomogeneous_of_mul_jacobiMatrixAt_zero_eq_one (d := w)
+    (B := 1) hw₀ (fun k ↦ ?_) ?_
+  · rw [← hc]
+    exact MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous _ _
+  · ext k l
+    rw [one_mul, jacobiMatrixAt_zero, Matrix.of_apply, ← hc,
+      MvPolynomial.coeff_weightedHomogeneousComponent, coeff_single_rootProdCoordinateMap, hh]
+    obtain rfl | hkl := eq_or_ne k l
+    · simp [Finsupp.weight_single]
+    · simp [hkl, he.ne hkl.symm]
 
+/-- **The factors of a product of root groups are unique.** If the roots `α_{e k}` are distinct and
+pair positively with a cocharacter of `T`, then the product `x_{e 0}(a_0) x_{e 1}(a_1) ⋯` determines
+the parameters `a_k`. -/
+theorem rootProd_injective (he : Function.Injective e)
+    (hpos : ∀ k, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ) :
+    Function.Injective (D.rootProd e (A := A)) := by
+  intro a b hab
+  have h : (MvPolynomial.aeval a).comp (D.rootProdCoordinateMap e) =
+      (MvPolynomial.aeval b).comp (D.rootProdCoordinateMap e) := by
+    apply toConv_injective
+    simpa [toConv_comp_rootProdCoordinateMap, Function.comp_def] using hab
+  have h := (AlgHom.cancel_right (D.rootProdCoordinateMap_surjective he hpos)).mp h
+  funext k
+  simpa using congr($h (.X k))
+
+section Projective
+
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
+
+attribute [local instance] Derivation.adjointComodule in
 /-- If all root vectors `X_i` with `⟨α_i, ψ⟩ > 0` vanish at a function on `G`, then every tangent
 vector vanishes at its components of positive weight for conjugation by the cocharacter of `ψ`. -/
 private theorem cotangentMap_coeff_conjugationAlgHom_eq_zero {h : H}
@@ -198,37 +188,26 @@ private theorem cotangentMap_coeff_conjugationAlgHom_eq_zero {h : H}
   set l := T.coordinateMap.hom.cocharacter ψ
   rw [← Module.forall_dual_apply_eq_zero_iff R]
   intro ξ
-  have hξ : ξ ∈ ⨆ χ, Derivation.adjointWeightSpace T.coordinateMap.hom χ := by
-    -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
-    let := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
-    rw [(Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom).submodule_iSup_eq_top]
-    trivial
-  induction hξ using Submodule.iSup_induction' with
-  | zero => simp
-  | add x y _ _ hx hy => rw [LinearMap.add_apply, hx, hy, add_zero]
-  | mem χ ξ hξ =>
-    have hl : ξ ∈ Derivation.adjointWeightSpace
-        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
-        (.ofAdd (DiagonalizableGroup.pairing χ ψ)) := by
-      rw [BialgHom.adjointWeightSpace_cocharacter]
-      exact Submodule.mem_iSup_of_mem χ (Submodule.mem_iSup_of_mem rfl hξ)
-    rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply,
-      l.cotangentLinearEquiv_coeff_conjugationAlgHom_of_mem_adjointWeightSpace hl]
-    split_ifs with hχ
-    · rw [Derivation.algEquivSelf_cotangentLinearEquiv_apply]
-      by_cases hw : χ ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom
-      · obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root hw
-        obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨ξ, hξ⟩
-        rw [show ξ = D.rootSpaceEquiv i c by rw [hc], D.rootSpaceEquiv_apply_cotangentMap,
-          hX i (hχ ▸ hn), zero_smul]
-      · have h₁ : χ ≠ 1 := by
-          rintro rfl
-          simp [hn.ne'] at hχ
-        have h₂ : Derivation.adjointWeightSpace T.coordinateMap.hom χ = ⊥ := by
-          simpa [Derivation.mem_nontrivialAdjointWeights, h₁] using hw
-        rw [h₂, Submodule.mem_bot] at hξ
-        rw [hξ, LinearMap.zero_apply]
-    · exact map_zero _
+  -- The value is that of the component of weight `n` of `ξ` at `h`.
+  have hζ := l.tangentScalarExtensionEquiv_coeff_conjugationAlgHom ((1 : R) ⊗ₜ[R] ξ) h n
+  rw [LinearMap.baseChange_tmul, Derivation.tangentScalarExtensionEquiv_one_tmul_self,
+    Derivation.tangentScalarExtensionEquiv_one_tmul_self] at hζ
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, hζ,
+    Derivation.algEquivSelf_cotangentLinearEquiv_apply]
+  -- This component is a sum of tangent vectors in the root spaces of positive roots.
+  have hmem := l.cocharacterWeightProj_mem n ξ
+  rw [← BialgHom.adjointWeightSpace_eq_cocharacterWeightSpace,
+    BialgHom.adjointWeightSpace_cocharacter, Derivation.iSup_adjointWeightSpace_eq_sup_iSup _
+      D.nontrivialAdjointWeights_subset_range_root (DiagonalizableGroup.pairing · ψ = n),
+    DiagonalizableGroup.pairing_one_left, iSup_neg hn.ne, bot_sup_eq] at hmem
+  suffices ⨆ (i) (_ : DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = n),
+      Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)) ≤
+        LinearMap.ker (Module.Dual.eval R _ (Bialgebra.cotangentMap R H h)) by
+    simpa only [LinearMap.mem_ker, Module.Dual.eval_apply] using this hmem
+  refine iSup₂_le fun i hi x hx ↦ ?_
+  obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨x, hx⟩
+  rw [LinearMap.mem_ker, Module.Dual.eval_apply, show x = D.rootSpaceEquiv i c by rw [hc],
+    D.rootSpaceEquiv_apply_cotangentMap, hX i (hi ▸ hn), zero_smul]
 
 /-- A function on `G` that vanishes at the identity, and at which all root vectors `X_i` with
 `⟨α_i, ψ⟩ > 0` vanish, vanishes on `U(ψ)` to second order at the identity. -/
@@ -270,25 +249,24 @@ theorem ker_rootProdCoordinateMap
     exact D.rootProd_mem_unipotent hpos MvPolynomial.X
   -- It is enough that the restriction `φ` of the coordinate map to `U(ψ)` is injective.
   let φ : H ⧸ U.toIdeal →ₐ[R] MvPolynomial (Fin n) R :=
-    Ideal.Quotient.liftₐ _ (D.rootProdCoordinateMap e) hle
-  -- This is the computation rule of the lift, and the two hypotheses `hh`, `hz` below are the
-  -- memberships in the kernels of `φ` and of the counit, written out.
-  have hφ (h : H) : φ (Ideal.Quotient.mk _ h) = D.rootProdCoordinateMap e h := rfl
+    Ideal.Quotient.liftₐ _ (D.rootProdCoordinateMap e) fun a ha ↦ by simpa using hle ha
+  have hφ (h : H) : φ (Ideal.Quotient.mk _ h) = D.rootProdCoordinateMap e h := by
+    simpa using congr($(Ideal.Quotient.liftₐ_comp U.toIdeal (D.rootProdCoordinateMap e) _) h)
   suffices Function.Injective φ from le_antisymm (fun h hh ↦ Ideal.Quotient.eq_zero_iff_mem.mp <|
-    this (((hφ h).trans hh).trans (map_zero φ).symm)) hle
-  have hsurj : Function.Surjective φ := .of_comp (g := Ideal.Quotient.mk U.toIdeal)
-    (D.rootProdCoordinateMap_surjective (Set.injOn_univ.mp he.injOn) hpos)
-  choose s hs using hsurj
-  have hsφ : φ.comp (MvPolynomial.aeval fun k ↦ s (MvPolynomial.X k)) = .id R _ := by
-    ext k : 1
-    simp [hs]
+    this (by rw [hφ, map_zero]; simpa using hh)) hle
+  have hsurj : Function.Surjective φ := fun p ↦ by
+    obtain ⟨h, rfl⟩ := D.rootProdCoordinateMap_surjective (Set.injOn_univ.mp he.injOn) hpos p
+    exact ⟨Ideal.Quotient.mk _ h, hφ h⟩
   obtain ⟨γ, hγ₁, hγ₀⟩ := exists_algHom_polynomial_of_isCocharacterStable (l := l) le_rfl
     HopfIdeal.isCocharacterStable_unipotentDefiningHopfIdeal
-  refine RingHom.injective_of_ker_le_sq_of_eval_one_eq γ.toRingHom hγ₁ φ.toRingHom
-    (MvPolynomial.aeval fun k ↦ s (MvPolynomial.X k)).toRingHom (fun p ↦ congr($hsφ p)) ?_
+  suffices hsq : RingHom.ker (φ : H ⧸ U.toIdeal →+* MvPolynomial (Fin n) R) ≤
+      RingHom.ker (Polynomial.constantCoeff.comp γ.toRingHom) ^ 2 from
+    (RingHom.injective_iff_ker_eq_bot (φ : H ⧸ U.toIdeal →+* MvPolynomial (Fin n) R)).mpr <|
+      γ.toRingHom.ideal_eq_bot_of_le_ker_mul_of_eval_one_eq hγ₁
+        (φ.ker_le_mul_ker_of_ker_le_sq hsurj hsq)
   intro a ha
   obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective a
-  have hh : D.rootProdCoordinateMap e h = 0 := ha
+  have hh : D.rootProdCoordinateMap e h = 0 := by simpa [hφ] using ha
   obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp <|
     D.mem_unipotentDefiningHopfIdeal_sup_sq_of_forall_coeff_one_eq_zero (ψ := ψ) (h := h)
       (by rw [← D.constantCoeff_rootProdCoordinateMap (e := e), hh, map_zero]) fun i hi ↦ by
@@ -297,9 +275,9 @@ theorem ker_rootProdCoordinateMap
   rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hx, zero_add]
   refine Ideal.le_comap_pow (Ideal.Quotient.mk U.toIdeal) 2
     (Ideal.pow_right_mono (fun z hz ↦ ?_) 2 hy)
-  have hz : Coalgebra.counit (R := R) (Ideal.Quotient.mk U.toIdeal z) = 0 := hz
-  refine (hγ₀ _).trans ?_
-  rw [hz, map_zero]
+  have hz : Coalgebra.counit (R := R) (Ideal.Quotient.mk U.toIdeal z) = 0 := by
+    rwa [Bialgebra.Quotient.counit_mk]
+  simp [hγ₀, hz]
 
 /-- **Root coordinates on `U(ψ)`.** If `e` lists the roots that pair positively with `ψ`, each once,
 then the product of the root groups in the order `e` identifies the coordinate ring of `U(ψ)` with
@@ -308,31 +286,24 @@ noncomputable def unipotentAlgEquiv
     (he : Set.BijOn e .univ {i | 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ}) :
     (H ⧸ (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal) ≃ₐ[R]
       MvPolynomial (Fin n) R :=
-  (Ideal.quotientEquivAlgOfEq R (D.ker_rootProdCoordinateMap he).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (D.rootProdCoordinateMap_surjective
-      (Set.injOn_univ.mp he.injOn) fun k ↦ he.mapsTo (Set.mem_univ k)))
+  Ideal.quotientAlgEquivOfKerEq (D.rootProdCoordinateMap_surjective (Set.injOn_univ.mp he.injOn)
+    fun k ↦ he.mapsTo (Set.mem_univ k)) (D.ker_rootProdCoordinateMap he)
 
 /-- The root coordinates of the restriction to `U(ψ)` of a function on `G`. -/
 @[simp]
 theorem unipotentAlgEquiv_mk
     (he : Set.BijOn e .univ {i | 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ})
     (h : H) :
-    D.unipotentAlgEquiv he (Ideal.Quotient.mk _ h) = D.rootProdCoordinateMap e h := (rfl)
+    D.unipotentAlgEquiv he (Ideal.Quotient.mk _ h) = D.rootProdCoordinateMap e h :=
+  Ideal.quotientAlgEquivOfKerEq_mk _ _ h
 
-/-- **The factors of a product of root groups are unique.** If the roots `α_{e k}` are distinct and
-pair positively with a cocharacter of `T`, then the product `x_{e 0}(a_0) x_{e 1}(a_1) ⋯` determines
-the parameters `a_k`. -/
-theorem rootProd_injective (he : Function.Injective e)
-    (hpos : ∀ k, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root (e k))) ψ) :
-    Function.Injective (D.rootProd e (A := A)) := by
-  intro a b hab
-  have h : (MvPolynomial.aeval a).comp (D.rootProdCoordinateMap e) =
-      (MvPolynomial.aeval b).comp (D.rootProdCoordinateMap e) := by
-    apply toConv_injective
-    simpa [toConv_comp_rootProdCoordinateMap, Function.comp_def] using hab
-  have h := (AlgHom.cancel_right (D.rootProdCoordinateMap_surjective he hpos)).mp h
-  funext k
-  simpa using congr($h (.X k))
+/-- The function on `U(ψ)` with the root coordinates of a function on `G` is its restriction. -/
+@[simp]
+theorem unipotentAlgEquiv_symm_rootProdCoordinateMap
+    (he : Set.BijOn e .univ {i | 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ})
+    (h : H) :
+    (D.unipotentAlgEquiv he).symm (D.rootProdCoordinateMap e h) = Ideal.Quotient.mk _ h :=
+  Ideal.quotientAlgEquivOfKerEq_symm_apply _ _ h
 
 /-- **The points of `U(ψ)` are the products of root group points, in any order.** Here `e` lists the
 roots that pair positively with `ψ`, each once. By `rootProd_injective` the parameters are
@@ -343,16 +314,20 @@ theorem mem_unipotent_iff_exists_rootProd
     g ∈ unipotent A (T.coordinateMap.hom.cocharacter ψ) ↔ ∃ a, D.rootProd e a = g := by
   constructor
   · intro hg
-    let φ := (Ideal.Quotient.liftₐ _ g.ofConv
-      ((BialgHom.mem_unipotent_iff_toIdeal_le_ker _ _).mp hg)).comp
-        (D.unipotentAlgEquiv he).symm.toAlgHom
+    have hker a (ha : a ∈ (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal) :
+        g.ofConv a = 0 := by
+      simpa using (BialgHom.mem_unipotent_iff_toIdeal_le_ker _ _).mp hg ha
+    let φ := (Ideal.Quotient.liftₐ _ g.ofConv hker).comp (D.unipotentAlgEquiv he).symm.toAlgHom
     refine ⟨φ ∘ MvPolynomial.X, ?_⟩
     rw [← toConv_comp_rootProdCoordinateMap]
     apply ofConv_injective
     ext h
-    rw [ofConv_toConv, AlgHom.comp_apply, ← D.unipotentAlgEquiv_mk he, AlgHom.comp_apply]
-    exact congrArg _ ((D.unipotentAlgEquiv he).symm_apply_apply _)
+    have hmk : Ideal.Quotient.liftₐ _ g.ofConv hker (Ideal.Quotient.mk _ h) = g.ofConv h := by
+      simpa using congr($(Ideal.Quotient.liftₐ_comp _ g.ofConv hker) h)
+    simpa [φ] using hmk
   · rintro ⟨a, rfl⟩
     exact D.rootProd_mem_unipotent (fun k ↦ he.mapsTo (Set.mem_univ k)) a
+
+end Projective
 
 end TauCeti.SplitMaximalTorus.RootGroups

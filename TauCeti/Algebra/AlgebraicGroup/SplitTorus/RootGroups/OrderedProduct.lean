@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.BigOperators.Group.List.OfFn
 import TauCeti.RingTheory.MvPolynomial.DualNumber
 
@@ -129,26 +128,28 @@ theorem constantCoeff_rootProdCoordinateMap (h : H) :
 /-- **The linear part of an ordered product of root groups.** The coefficient of `X_k` in the
 pullback of a function `h` on `G` is the linear coefficient of `h ∘ x_{e k}`, which is the value of
 the root vector `X_{e k}` at `h`. -/
+@[simp]
 theorem coeff_single_rootProdCoordinateMap (k : Fin n) (h : H) :
     (D.rootProdCoordinateMap e h).coeff (Finsupp.single k 1) =
       coeff R 1 ((D.rootHom (e k)).hom h) := by
   -- Evaluate at the point of the `k`-th axis with coordinate `ε` in the dual numbers.
-  have h₁ := D.toConv_comp_rootProdCoordinateMap e
-    (MvPolynomial.aeval (Pi.single k (DualNumber.eps : DualNumber R)))
   have hX : (MvPolynomial.aeval (R := R) (Pi.single k (DualNumber.eps : DualNumber R))) ∘
       MvPolynomial.X = Pi.single k DualNumber.eps := by
     ext1 l
     simp
-  rw [hX, rootProd_single, DualNumber.eps, rootPoints_ofAdd,
-    ← dualNumberPoint_gaTangentLinearEquiv_symm, Derivation.mapDomain_dualNumberPoint,
-    ← rootVector_def] at h₁
+  have hε : D.rootPoints (e k) (.ofAdd (DualNumber.eps : DualNumber R)) =
+      (D.rootVector (e k)).dualNumberPoint := by
+    rw [DualNumber.eps, rootPoints_inr, rootVector_def]
+    -- `rw` does not see through `CounitAlgebra R H R` to the scalar action of `R` on itself.
+    exact congrArg Derivation.dualNumberPoint (one_smul R _)
+  have h₁ := D.toConv_comp_rootProdCoordinateMap e
+    (MvPolynomial.aeval (Pi.single k (DualNumber.eps : DualNumber R)))
+  rw [hX, rootProd_single, hε] at h₁
   have h₂ := congr(TrivSqZeroExt.snd (($h₁).ofConv h))
-  rw [ofConv_toConv, AlgHom.comp_apply, ← DualNumber.eps, MvPolynomial.aeval_single_eps,
-    Derivation.dualNumberPoint_apply, TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_add,
-    TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, TrivSqZeroExt.algebraMap_eq_inl',
-    TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_smul, DualNumber.snd_eps, zero_add, zero_add] at h₂
   rw [← D.cotangentLinearEquiv_symm_rootVector_apply_cotangentMap,
     ← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
-  simpa using h₂
+  refine .trans ?_ (TrivSqZeroExt.snd_inr R _)
+  simpa [MvPolynomial.aeval_single_eps, TrivSqZeroExt.algebraMap_eq_inl',
+    Derivation.dualNumberPoint_apply] using h₂
 
 end TauCeti.SplitMaximalTorus.RootGroups

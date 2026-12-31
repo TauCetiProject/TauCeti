@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.Algebra.Module.FinitePresentation
@@ -30,7 +31,7 @@ fields can be replaced by any family of modules `P i` such that every maximal id
 `m • P i ≠ P i` for some `i` (`Module.subsingleton_iff_forall_subsingleton_tensorProduct`,
 `LinearMap.surjective_iff_forall_surjective_lTensor`). Finiteness is only needed over an algebra:
 a finite module over an `R`-algebra `A` is zero if its fibres over `Spec R` are zero
-(`Module.subsingleton_of_forall_residueField_tensorProduct`).
+(`Module.subsingleton_of_forall_subsingleton_residueField_tensorProduct`).
 
 For bijectivity, more hypotheses are needed: a linear map from a finite module to a finite
 projective module is bijective iff it is bijective on every fibre
@@ -53,6 +54,9 @@ therefore vanishes in every `R_m`, hence is zero.
 For an algebra `B` over `R` with an augmentation `ε : B → R` whose kernel is a finitely generated
 ideal, the kernel vanishes as soon as its generators vanish in the fibres of `B` over the primes of
 `R` (`AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero`), although `B` need not be finite over `R`.
+Likewise a surjection from an algebra of finite type onto a flat algebra of finite presentation is
+injective if it is injective on every fibre
+(`AlgHom.injective_of_surjective_of_forall_injective_lTensor_residueField`).
 
 ## References
 
@@ -98,8 +102,8 @@ theorem subsingleton_iff_forall_subsingleton_residueField_tensorProduct [Module.
 /-- **Nakayama's lemma on fibres over a base.** Let `A` be an `R`-algebra. A finite `A`-module `M`
 is zero if its fibres `κ(p) ⊗[R] M` at the primes `p` of `R` are zero. The module `M` need not be
 finite over `R`. -/
-theorem subsingleton_of_forall_residueField_tensorProduct {A : Type*} [CommRing A] [Algebra R A]
-    [Module A M] [IsScalarTower R A M] [Module.Finite A M]
+theorem subsingleton_of_forall_subsingleton_residueField_tensorProduct {A : Type*} [CommRing A]
+    [Algebra R A] [Module A M] [IsScalarTower R A M] [Module.Finite A M]
     (h : ∀ p : PrimeSpectrum R, Subsingleton (p.asIdeal.ResidueField ⊗[R] M)) :
     Subsingleton M := by
   rw [subsingleton_iff_forall_subsingleton_residueField_tensorProduct (R := A)]
@@ -260,3 +264,36 @@ theorem AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero {R B : Type*} [CommRing R] 
   have hid : (LinearMap.id : K ⊗[B] RingHom.ker (ε : B →+* R) →ₗ[K] _) = 0 :=
     LinearMap.ext_one_tmul fun m ↦ LinearMap.congr_fun hzero m
   exact subsingleton_of_forall_eq 0 fun z ↦ LinearMap.congr_fun hid z
+
+/-- **Injectivity on fibres for surjections of algebras.** Let `f : A → B` be a surjection of
+`R`-algebras, where `A` is of finite type and `B` is flat and of finite presentation over `R`. If
+`f` is injective on the fibres at all primes of `R`, then it is injective. The algebras need not be
+finite over `R`. -/
+theorem AlgHom.injective_of_surjective_of_forall_injective_lTensor_residueField {R A B : Type*}
+    [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] [Algebra.FiniteType R A]
+    [Algebra.FinitePresentation R B] [Module.Flat R B] (f : A →ₐ[R] B)
+    (hf : Function.Surjective f)
+    (h : ∀ p : PrimeSpectrum R,
+      Function.Injective (f.toLinearMap.lTensor p.asIdeal.ResidueField)) :
+    Function.Injective f := by
+  let K : Ideal A := RingHom.ker (f : A →+* B)
+  have hK : K.restrictScalars R = LinearMap.ker f.toLinearMap := by
+    ext x
+    simp [K]
+  -- The kernel is a finitely generated ideal, and it commutes with base change, as `B` is flat.
+  have : Module.Finite A K := by
+    algebraize [(f : A →+* B)]
+    have : IsScalarTower R A B := .of_algHom f
+    have := Algebra.FinitePresentation.of_restrict_scalars_finitePresentation R A B
+    exact Module.Finite.iff_fg.mpr
+      (Algebra.FinitePresentation.ker_fG_of_surjective (Algebra.ofId A B) hf)
+  rw [← f.coe_toRingHom, RingHom.injective_iff_ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
+  refine Module.subsingleton_of_forall_subsingleton_residueField_tensorProduct (R := R) (A := A)
+    fun p ↦ ?_
+  have hp : Function.Injective (f.toLinearMap.baseChange p.asIdeal.ResidueField) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact h p
+  have := LinearMap.subsingleton_tensorProduct_ker (f := f.toLinearMap) hf hp
+  rw [← hK] at this
+  exact (((K.restrictScalarsEquiv R A).restrictScalars R).lTensor
+    p.asIdeal.ResidueField).symm.toEquiv.subsingleton

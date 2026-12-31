@@ -137,10 +137,8 @@ theorem toConv_comp_productCoordinateMap {A : Type w} [CommSemiring A] [Algebra 
     (f : (H ⧸ I) ⊗[R] (H ⧸ J) →ₐ[R] A) :
     toConv (f.comp (productCoordinateMap R I J)) =
       toConv ((f.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ R I)) *
-        toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R J)) := by
-  rw [productCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
-  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight]
+        toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R J)) :=
+  f.toConv_comp_map_comp_comulAlgHom _ _
 
 variable {R I J} in
 /-- A point of the ambient monoid factors through the product coordinate morphism if and only if it

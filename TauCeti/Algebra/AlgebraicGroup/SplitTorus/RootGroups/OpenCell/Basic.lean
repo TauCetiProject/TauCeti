@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OpenCell.Unip
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RegularCocharacter
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 
 /-!
 # The open cell of a group with root groups
@@ -114,24 +115,13 @@ theorem toConv_comp_openCellCoordinateMap (φ : OpenCellRing R r m n →ₐ[R] A
         T.coordinateMap.hom.mapDomain (toConv ((φ.comp Algebra.TensorProduct.includeLeft).comp
           Algebra.TensorProduct.includeRight)) *
         D.rootProd e (fun k ↦ φ (1 ⊗ₜ .X k)) := by
-  rw [openCellCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
-  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight]
-  rw [← AlgHom.comp_assoc, ← AlgHom.comp_assoc, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
-  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight]
-  rw [← AlgHom.comp_assoc, ← AlgHom.comp_assoc, ← AlgHom.comp_assoc, ← AlgHom.comp_assoc φ,
-    toConv_comp_rootProdCoordinateMap, toConv_comp_rootProdCoordinateMap,
-    BialgHom.mapDomain_apply, ofConv_toConv]
-  simp only [AlgHom.comp_assoc]
-  -- Both sides evaluate `φ` at the same elements of the tensor product.
-  rfl
+  rw [openCellCoordinateMap, AlgHom.toConv_comp_map_comp_comulAlgHom,
+    AlgHom.toConv_comp_map_comp_comulAlgHom, toConv_comp_rootProdCoordinateMap,
+    toConv_comp_rootProdCoordinateMap, BialgHom.mapDomain_apply]
+  simp only [Function.comp_def, AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
+    Algebra.TensorProduct.includeRight_apply]
 
 /-! ### Points -/
-
-section Points
-
-variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- **The factorization of a point of the open cell is unique.** Let the roots `α_{f k}` be distinct
 and pair negatively with `ψ`, and let the roots `α_{e k}` be distinct and pair positively with `ψ`.
@@ -159,6 +149,7 @@ theorem rootProd_mul_mapDomain_mul_rootProd_inj (hf : Function.Injective f)
   exact ⟨D.rootProd_injective hf hneg' h₁,
     BialgHom.mapDomain_injective_of_surjective _ T.surjective h₂, D.rootProd_injective he hpos h₃⟩
 
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)] in
 /-- **The points of the open cell**, with values in any `R`-algebra, are the products of a point of
 `U(-ψ)`, a point of `T` and a point of `U(ψ)`. Here `f` lists the roots that pair negatively with
 `ψ`, and `e` those that pair positively, each once. The description does not depend on the
@@ -185,8 +176,6 @@ theorem exists_comp_openCellCoordinateMap_eq_iff
     rw [← toConv_injective.eq_iff, toConv_comp_openCellCoordinateMap, ← h]
     simp
 
-end Points
-
 end FiniteType
 
 /-! ### The open immersion -/
@@ -212,11 +201,31 @@ noncomputable def openCellAlgEquiv :
     ((Ideal.quotientEquivAlgOfEq R (by rw [BialgHom.cocharacter_inv])).trans
       (D.unipotentAlgEquiv (e := f) (ψ := ψ⁻¹)
         (by simpa [DiagonalizableGroup.pairing_inv_right] using hf)))
-    ((Ideal.quotientEquivAlgOfEq R (by
-        rw [D.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hconn hψ,
-          T.definingIdeal_eq_kerOfSurjective, HopfIdeal.kerOfSurjective_toIdeal])).trans
-      (Ideal.quotientKerAlgEquivOfSurjective (f := T.coordinateMap.hom.toAlgHom) T.surjective)))
+    (Ideal.quotientAlgEquivOfKerEq (f := T.coordinateMap.hom.toAlgHom) T.surjective (by
+      rw [D.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hconn hψ,
+        T.definingIdeal_eq_kerOfSurjective, HopfIdeal.kerOfSurjective_toIdeal])))
     (D.unipotentAlgEquiv he)
+
+/-- The root coordinates of a product of restrictions of three functions on `G` to the factors
+`U(-ψ)`, `Z(ψ)` and `U(ψ)`. -/
+@[simp]
+theorem openCellAlgEquiv_mk_tmul_mk_tmul_mk (x y z : H) :
+    D.openCellAlgEquiv hconn hψ hf he
+      ((Ideal.Quotient.mk _ x ⊗ₜ Ideal.Quotient.mk _ y) ⊗ₜ Ideal.Quotient.mk _ z) =
+      (D.rootProdCoordinateMap f x ⊗ₜ T.coordinateMap.hom y) ⊗ₜ D.rootProdCoordinateMap e z := by
+  rw [openCellAlgEquiv, Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul]
+  refine congrArg₂ (· ⊗ₜ ·) (congrArg₂ (· ⊗ₜ ·) ?_ ?_) (D.unipotentAlgEquiv_mk he z)
+  · simp
+  · exact Ideal.quotientAlgEquivOfKerEq_mk _ _ y
+
+/-- The inverse of the root coordinates on the dynamic big cell takes a product of pullbacks of
+three functions on `G` to the product of their restrictions. -/
+@[simp]
+theorem openCellAlgEquiv_symm_tmul (x y z : H) :
+    (D.openCellAlgEquiv hconn hψ hf he).symm
+      ((D.rootProdCoordinateMap f x ⊗ₜ T.coordinateMap.hom y) ⊗ₜ D.rootProdCoordinateMap e z) =
+      (Ideal.Quotient.mk _ x ⊗ₜ Ideal.Quotient.mk _ y) ⊗ₜ Ideal.Quotient.mk _ z := by
+  rw [AlgEquiv.symm_apply_eq, openCellAlgEquiv_mk_tmul_mk_tmul_mk]
 
 /-- In root coordinates, the multiplication map of the dynamic big cell is that of the open cell. -/
 @[simp]
@@ -224,19 +233,36 @@ theorem openCellAlgEquiv_tripleBigCellCoordinateMap (h : H) :
     D.openCellAlgEquiv hconn hψ hf he
       ((T.coordinateMap.hom.cocharacter ψ).tripleBigCellCoordinateMap h) =
       D.openCellCoordinateMap f e h := by
-  rw [← AlgHom.toLinearMap_apply, BialgHom.tripleBigCellCoordinateMap_toLinearMap,
-    LinearMap.comp_apply, openCellCoordinateMap_apply]
-  induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-  | tmul x y =>
-    rw [TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, LinearMap.comp_apply,
-      AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, openCellAlgEquiv,
-      Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul]
-    congr 1
-    · induction Coalgebra.comul (R := R) x using TensorProduct.inductionOn with
-      | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-      | tmul x y => exact congrArg (· ⊗ₜ T.coordinateMap.hom y) (D.unipotentAlgEquiv_mk _ x)
-    · exact D.unipotentAlgEquiv_mk he y
+  let E : (T.coordinateMap.hom.cocharacter ψ).TripleBigCellRing →ₐ[R] OpenCellRing R r m n :=
+    (D.openCellAlgEquiv hconn hψ hf he).toAlgHom
+  suffices E.comp (T.coordinateMap.hom.cocharacter ψ).tripleBigCellCoordinateMap =
+    D.openCellCoordinateMap f e from congr($this h)
+  -- Both sides are products of three points, which agree on the images of functions on `G`.
+  have hE (x y z : H) := D.openCellAlgEquiv_mk_tmul_mk_tmul_mk hconn hψ hf he x y z
+  have h₁ := (T.coordinateMap.hom.cocharacter ψ).toConv_comp_tripleBigCellCoordinateMap
+    (A := OpenCellRing R r m n) E
+  have h₂ := D.toConv_comp_openCellCoordinateMap (A := OpenCellRing R r m n) (f := f) (e := e)
+    (.id R _)
+  have hf₂ : (fun k ↦ AlgHom.id R (OpenCellRing R r m n) ((MvPolynomial.X k ⊗ₜ 1) ⊗ₜ 1)) =
+      (Algebra.TensorProduct.includeLeft.comp Algebra.TensorProduct.includeLeft :
+        _ →ₐ[R] OpenCellRing R r m n) ∘ MvPolynomial.X := by
+    ext1 k
+    simp
+  have he₂ : (fun k ↦ AlgHom.id R (OpenCellRing R r m n) (1 ⊗ₜ MvPolynomial.X k)) =
+      (Algebra.TensorProduct.includeRight : _ →ₐ[R] OpenCellRing R r m n) ∘ MvPolynomial.X := by
+    ext1 k
+    simp
+  rw [AlgHom.id_comp, hf₂, he₂, ← toConv_comp_rootProdCoordinateMap,
+    ← toConv_comp_rootProdCoordinateMap] at h₂
+  refine toConv_injective (h₁.trans (.trans ?_ h₂.symm))
+  congr 1
+  · congr 1
+    · ext x
+      simpa [E] using hE x 1 1
+    · ext x
+      simpa [E] using hE 1 x 1
+  · ext x
+    simpa [E, Algebra.TensorProduct.one_def] using hE 1 1 x
 
 include hconn hψ hf he
 
@@ -251,10 +277,11 @@ private theorem exists_iso_specMap_openCellCoordinateMap :
           (T.coordinateMap.hom.cocharacter ψ).tripleBigCellCoordinateMap.toRingHom) := by
   refine ⟨Scheme.Spec.mapIso
     (D.openCellAlgEquiv hconn hψ hf he).toRingEquiv.toCommRingCatIso.op, ?_⟩
-  refine Eq.trans ?_ (Spec.map_comp _ _)
-  congr 1
+  rw [Functor.mapIso_hom, Iso.op_hom, Scheme.Spec_map, Quiver.Hom.unop_op,
+    RingEquiv.toCommRingCatIso_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 2
   ext x
-  exact (D.openCellAlgEquiv_tripleBigCellCoordinateMap hconn hψ hf he x).symm
+  simp
 
 /-- **The open cell.** Let `G` be a smooth affine group over a commutative ring `R` with connected
 geometric fibres, with root groups `x_i` for a split maximal torus `T`. Let `ψ` be a cocharacter of

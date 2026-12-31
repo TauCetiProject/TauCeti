@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharact
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
@@ -52,8 +51,6 @@ projective.
   `P_G(λ)`, `U_G(λ)` and `Z_G(λ)` in `D(X)`-weight spaces.
 * `BialgHom.mapDomain_mem_levi_cocharacter`: the points of `D(X)` map into `Z_G(λ)`, whether or
   not `π` is surjective.
-* `BialgHom.HasConjugationWeight.conjugate_mapDomain`: if `𝔾ₐ` is normalized through the character
-  `α`, then `λ(t) x(a) λ(t)⁻¹ = x(t ^ ⟨α, ψ⟩ a)` over Laurent polynomials.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
   `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
@@ -139,31 +136,6 @@ theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing 
         (Cocharacter.levi_le_parabolic (π.mapDomain_mem_levi_cocharacter ψ t)) hu
   · rintro ⟨t, u, hu, rfl⟩
     exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
-
-open AdditiveGroup Cocharacter LaurentPolynomial in
-/-- The point `x(a)` of a homomorphism `x` from `𝔾ₐ`, as a constant point over Laurent polynomials,
-is `x` of the constant `a`. -/
-theorem constPoint_mapDomain_gaPointsMulEquiv_symm {R H A : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [CommRing A] [Algebra R A] (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
-    constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
-  rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
-    IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
-
-open AdditiveGroup Cocharacter LaurentPolynomial in
-/-- **Conjugation of a subgroup `𝔾ₐ` by a cocharacter.** Let `x : 𝔾ₐ → G` be a homomorphism that
-`D(X)` normalizes through the character `α`, and let `λ` be the cocharacter of `G` given by a
-cocharacter `ψ` of `D(X)`. Then `λ(t) x(a) λ(t)⁻¹ = x(t ^ ⟨α, ψ⟩ a)` over Laurent polynomials. -/
-theorem HasConjugationWeight.conjugate_mapDomain {R H X A : Type*} [CommRing R]
-    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
-    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
-    (h : x.HasConjugationWeight π α) (ψ : X →* Multiplicative ℤ) (a : A) :
-    conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
-      x.mapDomain (gaPointsMulEquiv.symm
-        (.ofAdd (T (DiagonalizableGroup.pairing α ψ) * C a))) := by
-  rw [conjugate_apply, constPoint_mapDomain_gaPointsMulEquiv_symm, genericPoint_eq_pointsHom,
-    h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a), mul_inv_cancel_right]
-  simp
 
 open AdditiveGroup Cocharacter LaurentPolynomial in
 /-- **A subgroup `𝔾ₐ` in the centralizer of a cocharacter.** Let `x : 𝔾ₐ → G` be a closed subgroup

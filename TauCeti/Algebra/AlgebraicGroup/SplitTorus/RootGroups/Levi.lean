@@ -33,8 +33,6 @@ The group is not assumed to be reductive.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootGroups.conjugate_rootPoints`: conjugation by the cocharacter of `ψ`
-  multiplies the parameter of the root group `x_i` by the power `t ^ ⟨α_i, ψ⟩`.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_levi_cocharacter_iff`: a point `x_i(a)` of a
   root group centralizes the cocharacter of `ψ` if and only if `⟨α_i, ψ⟩ = 0` or `a = 0`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_range_sup_iSup_range_eq_leviDefiningHopfIdeal`:
@@ -65,16 +63,6 @@ section CommRing
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
   {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P) {A : Type*} [CommRing A] [Algebra R A]
-
-/-- **Conjugation of a root group by a cocharacter of the torus.** If `λ` is the cocharacter of `ψ`,
-then `λ(t) x_i(a) λ(t)⁻¹ = x_i(t ^ ⟨α_i, ψ⟩ a)` over Laurent polynomials in `t`. -/
-theorem conjugate_rootPoints (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ)
-    (i : ι) (a : A) :
-    conjugate A (T.coordinateMap.hom.cocharacter ψ) (D.rootPoints i (.ofAdd a)) =
-      D.rootPoints i (.ofAdd (LaurentPolynomial.T
-        (DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ) * LaurentPolynomial.C a)) := by
-  rw [rootPoints_ofAdd, rootPoints_ofAdd]
-  exact (D.hasConjugationWeight i).conjugate_mapDomain ψ a
 
 /-- **The root groups in the centralizer of a cocharacter of the torus.** The point `x_i(a)`
 centralizes the cocharacter of `ψ` exactly when `⟨α_i, ψ⟩ = 0` or `a = 0`. -/
