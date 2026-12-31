@@ -136,9 +136,13 @@ theorem finiteDimensional_of_finite_placesOver {v : InfinitePlace K}
     refine h.of_injOn (f := fun σ : Field.Emb K L ↦
       (e : AlgebraicClosure L →+* ℂ).comp σ) ?_ ?_
     · intro σ _
-      rw [Set.mem_ofPred, RingHom.comp_assoc, σ.comp_algebraMap,
-        IsScalarTower.algebraMap_eq K L (AlgebraicClosure L), ← RingHom.comp_assoc,
-        e.comp_algebraMap, w.embedding.algebraMap_toAlgebra, ← comap_mk, mk_embedding]
+      have hσ : ((e : AlgebraicClosure L →+* ℂ).comp σ).comp (algebraMap K L) =
+          w.embedding.comp (algebraMap K L) := by
+        ext x
+        simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, σ.commutes,
+          IsScalarTower.algebraMap_apply K L (AlgebraicClosure L), e.commutes,
+          w.embedding.algebraMap_toAlgebra]
+      rw [Set.mem_ofPred, hσ, ← comap_mk, mk_embedding]
       exact liesOver_iff_comap_eq.mp (mem_placesOver.mp hw)
     · exact fun σ _ τ _ hστ ↦ AlgHom.ext fun x ↦ e.injective (RingHom.congr_fun hστ x)
   have hpos : 0 < Field.finSepDegree K L := Nat.card_pos

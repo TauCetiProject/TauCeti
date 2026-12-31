@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot
+public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
@@ -55,6 +55,8 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
 * `TauCeti.AbsoluteRootData.splittingAction`: the action of the Galois group of the splitting field
   on the based root datum.
 * `TauCeti.AbsoluteRootData.cocharacterEquiv`: the coweights are the cocharacters of the torus.
+* `TauCeti.AbsoluteRootData.characterMulEquiv`: the isomorphism between the characters of two tori
+  attached to a linear equivalence of the weights.
 
 ## Main results
 
@@ -138,8 +140,9 @@ namespace AbsoluteRootData
 
 attribute [instance] isReduced
 
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-  {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : AbsoluteRootData H ι X Y)
+variable {k : Type u} [Field k] {H H' : FiniteTypeCommHopfAlgCat.{u, u} k}
+  {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X'] [AddCommGroup Y']
+  (D : AbsoluteRootData H ι X Y) (D' : AbsoluteRootData H' ι' X' Y')
 
 /-! ### The torus and its lattices -/
 
@@ -245,43 +248,101 @@ theorem characterEquiv_weightAction (σ : Field.absoluteGaloisGroup k) (x : X) :
     D.characterEquiv (D.weightAction σ x) = σ • D.characterEquiv x := by
   simp [weightAction]
 
+/-- A linear equivalence between the weights of two absolute root data, possibly of different
+groups, as an isomorphism between the characters of their tori. -/
+noncomputable def characterMulEquiv (g : X ≃ₗ[ℤ] X') :
+    CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
+      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H'.obj D'.torus) :=
+  MulEquiv.toAdditive.symm (D.characterEquiv.symm.trans (g.trans D'.characterEquiv)).toAddEquiv
+
+/-- The isomorphism of characters attached to `g` sends the character of `x` to that of `g x`. -/
+@[simp]
+theorem characterMulEquiv_apply (g : X ≃ₗ[ℤ] X') (x : X) :
+    D.characterMulEquiv D' g (D.characterEquiv x).toMul = (D'.characterEquiv (g x)).toMul := by
+  simp [characterMulEquiv]
+
+/-- The isomorphism of characters attached to `g` is the only one which sends the character of `x`
+to that of `g x`. -/
+theorem characterMulEquiv_eq_iff {g : X ≃ₗ[ℤ] X'}
+    {u : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
+      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H'.obj D'.torus)} :
+    D.characterMulEquiv D' g = u ↔
+      ∀ x, (D'.characterEquiv (g x)).toMul = u (D.characterEquiv x).toMul := by
+  refine ⟨fun h x ↦ by rw [← h, characterMulEquiv_apply], fun h ↦ MulEquiv.ext fun χ ↦ ?_⟩
+  obtain ⟨x, rfl⟩ : ∃ x, (D.characterEquiv x).toMul = χ :=
+    ⟨D.characterEquiv.symm (.ofMul χ), by rw [LinearEquiv.apply_symm_apply, toMul_ofMul]⟩
+  rw [characterMulEquiv_apply, h]
+
+/-- A linear equivalence between the weights is determined by the isomorphism of characters attached
+to it. -/
+theorem characterMulEquiv_injective : Function.Injective (D.characterMulEquiv D') := fun _ _ h ↦
+  LinearEquiv.ext fun x ↦ D'.characterEquiv.injective <| Additive.toMul.injective <| by
+    rw [← D.characterMulEquiv_apply D', h, D.characterMulEquiv_apply D']
+
+/-- The isomorphism of characters attached to the identity is the identity. -/
+@[simp]
+theorem characterMulEquiv_refl : D.characterMulEquiv D (.refl ℤ X) = .refl _ :=
+  (D.characterMulEquiv_eq_iff D).mpr fun x ↦ by simp
+
+/-- The isomorphism of characters attached to a composite is the composite. -/
+theorem characterMulEquiv_trans {H'' : FiniteTypeCommHopfAlgCat.{u, u} k} {ι'' X'' Y'' : Type*}
+    [AddCommGroup X''] [AddCommGroup Y''] (D'' : AbsoluteRootData H'' ι'' X'' Y'')
+    (g : X ≃ₗ[ℤ] X') (g' : X' ≃ₗ[ℤ] X'') :
+    D.characterMulEquiv D'' (g.trans g') =
+      (D.characterMulEquiv D' g).trans (D'.characterMulEquiv D'' g') :=
+  (D.characterMulEquiv_eq_iff D'').mpr fun x ↦ by simp
+
+/-- The isomorphism of characters attached to the inverse is the inverse. -/
+@[simp]
+theorem characterMulEquiv_symm (g : X ≃ₗ[ℤ] X') :
+    D'.characterMulEquiv D g.symm = (D.characterMulEquiv D' g).symm :=
+  (D'.characterMulEquiv_eq_iff D).mpr fun x ↦ by
+    rw [MulEquiv.eq_symm_apply, characterMulEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- Linear automorphisms of the weights, as automorphisms of the characters of the torus. -/
-private noncomputable def characterMulAut : (X ≃ₗ[ℤ] X) →* MulAut
+noncomputable def characterMulAut : (X ≃ₗ[ℤ] X) →* MulAut
     (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)) where
-  toFun v := MulEquiv.toAdditive.symm
-    (D.characterEquiv.symm.trans (v.trans D.characterEquiv)).toAddEquiv
-  map_one' := by ext1; simp
-  map_mul' _ _ := by ext1; simp
+  toFun v := D.characterMulEquiv D v
+  map_one' := by rw [LinearEquiv.one_eq_refl, characterMulEquiv_refl, MulAut.one_def]
+  map_mul' v w := by rw [LinearEquiv.mul_eq_trans, D.characterMulEquiv_trans D, MulAut.mul_def]
 
-private theorem characterMulAut_apply (v : X ≃ₗ[ℤ] X) (x : X) :
-    D.characterMulAut v (D.characterEquiv x).toMul = (D.characterEquiv (v x)).toMul := by
-  simp [characterMulAut]
+/-- The automorphism of the characters attached to `v` is the case `D' = D` of
+`TauCeti.AbsoluteRootData.characterMulEquiv`. -/
+@[simp]
+theorem characterMulAut_apply (v : X ≃ₗ[ℤ] X) :
+    D.characterMulAut v = D.characterMulEquiv D v :=
+  (rfl)
 
-private theorem characterMulAut_eq_iff {v : X ≃ₗ[ℤ] X} {w : MulAut _} :
-    D.characterMulAut v = w ↔
-      ∀ x, (D.characterEquiv (v x)).toMul = w (D.characterEquiv x).toMul := by
-  refine ⟨fun h x ↦ by rw [← h, characterMulAut_apply], fun h ↦ MulEquiv.ext fun χ ↦ ?_⟩
-  obtain ⟨x, hx⟩ := D.characterEquiv.surjective (Additive.ofMul χ)
-  obtain rfl : (D.characterEquiv x).toMul = χ := congrArg Additive.toMul hx
-  rw [characterMulAut_apply, h]
+/-- The linear automorphisms of the weights act faithfully on the characters of the torus. -/
+theorem characterMulAut_injective : Function.Injective D.characterMulAut := fun v w h ↦
+  D.characterMulEquiv_injective D <| by rwa [characterMulAut_apply, characterMulAut_apply] at h
 
-private theorem characterMulAut_injective : Function.Injective D.characterMulAut := fun v w h ↦
-  LinearEquiv.ext fun x ↦ D.characterEquiv.injective <| Additive.toMul.injective <| by
-    rw [← characterMulAut_apply, h, characterMulAut_apply]
+/-- The reflections of the root datum act on the characters through the absolute Weyl group. -/
+theorem characterMulEquiv_reflection_mem_absoluteWeylGroup (i : ι) :
+    D.characterMulEquiv D (D.rootDatum.reflection i) ∈ D.torus.absoluteWeylGroup D.isTorus := by
+  obtain ⟨w, hw, h⟩ := D.exists_reflection i
+  rwa [(D.characterMulEquiv_eq_iff D).mpr h]
+
+/-- The isomorphism of characters attached to the action of `σ` on the weights is the action of `σ`
+on the characters. -/
+@[simp]
+theorem characterMulEquiv_weightAction (σ : Field.absoluteGaloisGroup k) :
+    D.characterMulEquiv D (D.weightAction σ) = MulDistribMulAction.toMulAut _ _ σ :=
+  (D.characterMulEquiv_eq_iff D).mpr fun x ↦ by
+    rw [characterEquiv_weightAction, CommHopfAlgCat.toMul_smul,
+      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
 
 /-- **The Galois action on the characters of the torus is by automorphisms of the root datum.** It
 permutes the roots, and it respects the coroots because it normalizes the Weyl group. -/
 theorem weightAction_mem_range_weightHom (σ : Field.absoluteGaloisGroup k) :
     D.weightAction σ ∈ (RootPairing.Equiv.weightHom D.rootDatum).range := by
   have := D.finite_index
-  have hσ : D.characterMulAut (D.weightAction σ) = MulDistribMulAction.toMulAut _ _ σ :=
-    D.characterMulAut_eq_iff.mpr fun x ↦ by
-      rw [characterEquiv_weightAction, CommHopfAlgCat.toMul_smul,
-        MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
+  have hσ : D.characterMulAut (D.weightAction σ) = MulDistribMulAction.toMulAut _ _ σ := by
+    rw [characterMulAut_apply, characterMulEquiv_weightAction]
   refine RootPairing.mem_range_weightHom_of_conj_mem D.characterMulAut_injective
     (D.torus.absoluteWeylGroup D.isTorus) (fun i ↦ ?_) (fun w hw ↦ ?_) fun i ↦ ?_
-  · obtain ⟨w, hw, h⟩ := D.exists_reflection i
-    exact D.characterMulAut_eq_iff.mpr h ▸ hw
+  · rw [characterMulAut_apply]
+    exact D.characterMulEquiv_reflection_mem_absoluteWeylGroup i
   · rw [map_mul, map_mul, map_inv, hσ]
     exact D.torus.conj_mem_absoluteWeylGroup D.isTorus σ hw
   · obtain ⟨j, hj⟩ := D.mem_absoluteRoots_iff.mp <|
@@ -309,6 +370,15 @@ theorem exists_groupLikeBaseChange_eq_characterEquiv_iff :
     forall_congr' fun σ ↦ ?_
   rw [← D.characterEquiv.injective.eq_iff, characterEquiv_torusGaloisAction_smul,
     ← Additive.toMul.injective.eq_iff, CommHopfAlgCat.toMul_smul]
+
+/-- The isomorphism of characters attached to the action of `σ` on the root datum of the torus is
+the action of `σ` on the characters. -/
+@[simp]
+theorem characterMulEquiv_torusGaloisAction (σ : Field.absoluteGaloisGroup k) :
+    D.characterMulEquiv D (D.torusGaloisAction σ).weightEquiv =
+      MulDistribMulAction.toMulAut _ _ σ := by
+  rw [torusGaloisAction, RootPairing.weightEquiv_autOfWeightAction,
+    characterMulEquiv_weightAction]
 
 /-- **The dual action on the root datum of the torus is the Galois action on its cocharacters.** -/
 theorem cocharacterEquiv_dualGaloisAction_torusGaloisAction_smul

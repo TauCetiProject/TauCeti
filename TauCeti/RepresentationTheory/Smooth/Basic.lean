@@ -90,6 +90,8 @@ case.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
+* `Representation.instIsSmoothCompEquivMapOfInjectiveSymm`: a smooth representation of a subgroup of
+  `H` is smooth as a representation of the corresponding subgroup of `G`.
 * `Representation.instIsSmoothProd`, `Representation.instIsSmoothPi`,
   `Representation.instIsSmoothDirectSum`: binary products, finite products and direct sums of
   smooth representations are smooth.
@@ -222,6 +224,17 @@ theorem isSmooth_comp_continuousMulEquiv_iff {H : Type*} [Group H] [TopologicalS
 /-- The restriction of a smooth representation to a subgroup is smooth. -/
 instance [IsSmooth ρ] (H : Subgroup G) : IsSmooth (ρ.comp H.subtype) :=
   IsSmooth.comp continuous_subtypeVal
+
+/-- A smooth representation of a subgroup `K` of `H` is smooth as a representation of the image of
+`K` in `G`. -/
+instance instIsSmoothCompEquivMapOfInjectiveSymm {H : Subgroup G} {K : Subgroup H}
+    (τ : Representation A K V) [IsSmooth τ] :
+    IsSmooth (τ.comp (K.equivMapOfInjective H.subtype H.subtype_injective).symm.toMonoidHom) := by
+  refine IsSmooth.comp (Topology.IsInducing.subtypeVal.continuous_iff.2
+    (Topology.IsInducing.subtypeVal.continuous_iff.2 (continuous_subtypeVal.congr fun k ↦ ?_)))
+  -- The element of `K` corresponding to `k` has image `k` in `G`.
+  exact ((K.coe_equivMapOfInjective_apply H.subtype H.subtype_injective _).symm.trans
+    (congrArg Subtype.val (MulEquiv.apply_symm_apply _ k))).symm
 
 /-- For a smooth representation of a compact group, the stabilizer of every vector has finite
 index, since it is open. -/
