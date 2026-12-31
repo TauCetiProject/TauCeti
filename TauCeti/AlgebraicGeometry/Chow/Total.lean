@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.AlgebraicGeometry.Chow.Degree
 public import TauCeti.AlgebraicGeometry.Chow.ProperPushforward
 
@@ -15,13 +16,16 @@ public import TauCeti.AlgebraicGeometry.Chow.ProperPushforward
 The *total Chow group* `CH_*(X) = ⨁_k CH_k(X)` of a locally Noetherian scheme collects the Chow
 groups of all dimensions, so that operations which lower the dimension, such as the first Chern
 classes of line bundles, become endomorphisms of one group. This file extends proper pushforward and
-the degree of zero-cycles to it, the degree by zero on the summands of nonzero dimension.
+the degree of zero-cycles to it, the degree by zero on the summands of nonzero dimension. For a
+commutative ring `R`, for instance `R = ℝ`, the degree extends `R`-linearly to `R ⊗ CH_*(X)`.
 
 ## Main declarations
 
 * `Chow.TotalChowGroup`: the group `CH_*(X)`.
 * `Chow.TotalChowGroup.properPushforward`, `Chow.TotalChowGroup.degree`: proper pushforward and the
   degree, with `Chow.TotalChowGroup.degree_properPushforward`.
+* `Chow.TotalChowGroup.degreeBaseChange`: the degree with coefficients in `R`, invariant under
+  proper pushforward by `Chow.TotalChowGroup.degreeBaseChange_baseChange_properPushforward`.
 
 ## References
 
@@ -30,7 +34,7 @@ the degree of zero-cycles to it, the degree by zero on the summands of nonzero d
 
 public section
 
-open AlgebraicGeometry DirectSum CategoryTheory
+open AlgebraicGeometry DirectSum CategoryTheory TensorProduct
 
 universe u
 
@@ -134,6 +138,35 @@ theorem degree_properPushforward [IsProper (X ↘ Spec (.of κ))] [IsProper (Y �
   · rw [degree_of_of_ne κ hk, degree_of_of_ne κ hk]
 
 end Degree
+
+section DegreeBaseChange
+
+variable (κ : Type u) [Field κ] (X : Scheme.{u}) [IsLocallyNoetherian X] [X.Over (Spec (.of κ))]
+  [IsProper (X ↘ Spec (.of κ))] (R : Type*) [CommRing R]
+
+/-- The `R`-linear extension `R ⊗ CH_*(X) → R` of the degree of zero-cycles. -/
+noncomputable def degreeBaseChange : R ⊗[ℤ] TotalChowGroup X →ₗ[R] R :=
+  ((Algebra.linearMap ℤ R) ∘ₗ degree κ X).liftBaseChange R
+
+/-- The degree with coefficients in `R` at a pure tensor. -/
+@[simp]
+theorem degreeBaseChange_tmul (t : R) (α : TotalChowGroup X) :
+    degreeBaseChange κ X R (t ⊗ₜ α) = t * (degree κ X α : R) := by
+  simp [degreeBaseChange]
+
+variable {X} in
+/-- Proper pushforward preserves the degree with coefficients in `R`. -/
+@[simp]
+theorem degreeBaseChange_baseChange_properPushforward {Y : Scheme.{u}} [IsLocallyNoetherian Y]
+    [Y.Over (Spec (.of κ))] [IsProper (Y ↘ Spec (.of κ))] (f : X ⟶ Y) [f.IsOver (Spec (.of κ))]
+    [IsProper f] (α : R ⊗[ℤ] TotalChowGroup X) :
+    degreeBaseChange κ Y R ((properPushforward κ f).baseChange R α) =
+      degreeBaseChange κ X R α := by
+  induction α with
+  | add α β hα hβ => simp only [map_add, hα, hβ]
+  | tmul t α => simp
+
+end DegreeBaseChange
 
 end TotalChowGroup
 

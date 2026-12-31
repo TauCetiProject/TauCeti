@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Birational.MixedDegree
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.Total
 public import TauCeti.AlgebraicGeometry.Chow.FundamentalClass
 import TauCeti.AlgebraicGeometry.Birational.Graph.Degree
+import TauCeti.AlgebraicGeometry.Birational.Graph.Map
 import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.Numerical
 import TauCeti.LinearAlgebra.Multilinear.Finsupp
 
@@ -104,21 +105,7 @@ theorem degree_c1Prod_append_graph [LocallyOfFiniteType (Y ↘ Spec (.of K))]
   funext x
   rcases x with _ | _ <;> simp
 
-variable [IsProper (Y ↘ Spec (.of K))]
-
-/-- With its structure `graphOver K f` of a scheme over `K`, the graph is locally of finite type
-over `K` and locally Noetherian, and its first projection is a proper morphism over `K`. -/
-private theorem graphOver_properties :
-    letI := graphOver K f
-    (graphFst f).IsOver (Spec (.of K)) ∧ IsProper (graphFst f) ∧
-      LocallyOfFiniteType (graph f ↘ Spec (.of K)) ∧ IsLocallyNoetherian (graph f) :=
-  letI := graphOver K f
-  have := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
-  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
-  ⟨⟨rfl⟩, ‹_›, inferInstanceAs (LocallyOfFiniteType (graphFst f ≫ X ↘ Spec (.of K))),
-    isLocallyNoetherian_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))⟩
-
-variable [IsLocallyNoetherian X]
+variable [IsProper (Y ↘ Spec (.of K))] [IsLocallyNoetherian X]
 
 /-- The **cycle pullback** `f^*(M₁ ⋯ M_k) = π₁_* (c₁(π₂^* M₁) ∩ ⋯ ∩ c₁(π₂^* M_k) ∩ [Γ_f])` in
 `CH_{d - k}(X)` of line bundles `Mⱼ` on `Y` along a `K`-rational map `f : X ⤏ Y`, with `X` integral
@@ -127,10 +114,9 @@ the `Mⱼ`. -/
 def cyclePullback (hX : genericPoint X ∈ pointsOfDimension X d) (k : ℕ) :
     (Fin k → Additive (LineBundleClass Y)) →ₘₗ[ℤ] ChowGroup X (d - k) :=
   letI := graphOver K f
-  haveI : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
+  haveI := isOver_graphFst_graphOver K f
   haveI := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
-  haveI : LocallyOfFiniteType (graph f ↘ Spec (.of K)) :=
-    inferInstanceAs (LocallyOfFiniteType (graphFst f ≫ X ↘ Spec (.of K)))
+  haveI := locallyOfFiniteType_graphOver K f
   haveI := isLocallyNoetherian_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
   (component ℤ ℤ (ChowGroup X) (d - k) ∘ₗ TotalChowGroup.properPushforward K (graphFst f) ∘ₗ
     LinearMap.applyₗ (of (ChowGroup (graph f)) d
@@ -167,7 +153,10 @@ theorem cyclePullback_comp_perm (hX : genericPoint X ∈ pointsOfDimension X d) 
     (M : Fin k → Additive (LineBundleClass Y)) (σ : Equiv.Perm (Fin k)) :
     cyclePullback K f hX k (fun j ↦ M (σ j)) = cyclePullback K f hX k M := by
   let := graphOver K f
-  obtain ⟨_, _, _, _⟩ := graphOver_properties K f
+  have := isOver_graphFst_graphOver K f
+  have := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
+  have := locallyOfFiniteType_graphOver K f
+  have := isLocallyNoetherian_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
   refine of_injective (d - k) ?_
   rw [of_cyclePullback, of_cyclePullback,
     TotalChowGroup.c1Prod_comp_perm K fun j ↦ (graphSnd f).picardPullbackLinearMap (M j)]
@@ -190,7 +179,10 @@ theorem of_topologicalDegree_nsmul_cyclePullback {W : Scheme.{u}} [W.Over (Spec 
           (of (ChowGroup W) d (fundamentalClass hW))) := by
   have : Y.IsSeparated := .of_isSeparated (Y ↘ Spec (.of K))
   let := graphOver K f
-  obtain ⟨_, _, _, _⟩ := graphOver_properties K f
+  have := isOver_graphFst_graphOver K f
+  have := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
+  have := locallyOfFiniteType_graphOver K f
+  have := isLocallyNoetherian_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
   -- `(q₁, q₂)` factors through a dominant morphism to the graph, of the same degree as `q₁`
   obtain ⟨e, rfl, rfl, _, _⟩ := exists_isDominant_hom_graph_of_toRationalMap_eq_comp K f q₁ q₂ h
   have : IsProper e := .of_comp e (graphFst f)
@@ -220,7 +212,10 @@ theorem of_cyclePullback_zero (hX : genericPoint X ∈ pointsOfDimension X d)
     of (ChowGroup X) (d - (0 : ℕ)) (cyclePullback K f hX 0 M) =
       of (ChowGroup X) d (fundamentalClass hX) := by
   let := graphOver K f
-  obtain ⟨_, _, _, _⟩ := graphOver_properties K f
+  have := isOver_graphFst_graphOver K f
+  have := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
+  have := locallyOfFiniteType_graphOver K f
+  have := isLocallyNoetherian_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
   rw [of_cyclePullback, TotalChowGroup.c1Prod_zero, one_apply_eq_self,
     TotalChowGroup.properPushforward_of, properPushforward_fundamentalClass K _ _ hX,
     topologicalDegree_graphFst, one_nsmul]
@@ -369,7 +364,10 @@ theorem degree_c1Prod_cyclePullback {p k : ℕ} (hd : d = (p + k : ℕ))
         (of (ChowGroup X) (d - k) (cyclePullback K f hX k M))) : ℝ) =
       mixedDegreeForm K f (fun i ↦ .single (L i).toMul 1) fun j ↦ .single (M j).toMul 1 := by
   let := graphOver K f
-  obtain ⟨_, _, _, _⟩ := graphOver_properties K f
+  have := isOver_graphFst_graphOver K f
+  have := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
+  have := locallyOfFiniteType_graphOver K f
+  have := isLocallyNoetherian_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
   have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over K f
   rw [of_cyclePullback, ← TotalChowGroup.properPushforward_c1Prod,
     TotalChowGroup.degree_properPushforward, ← mul_apply_eq_comp, ← TotalChowGroup.c1Prod_append,

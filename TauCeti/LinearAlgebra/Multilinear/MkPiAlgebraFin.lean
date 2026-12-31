@@ -24,6 +24,8 @@ it for the empty family, a single vector, the concatenation of two families and 
 * `MultilinearMap.mkPiAlgebraFin_compLinearMap_succ_last`: splitting off the last factor.
 * `MultilinearMap.mkPiAlgebraFin_compLinearMap_comp_perm`: the product is symmetric when the
   factors commute.
+* `MultilinearMap.map_mkPiAlgebraFin_compLinearMap`: a map which intertwines two families of
+  endomorphisms intertwines their products.
 -/
 
 public section
@@ -77,5 +79,21 @@ theorem mkPiAlgebraFin_compLinearMap_comp_perm (a : Fin r → M)
   simp only [mkPiAlgebraFin_compLinearMap_apply]
   refine (σ.ofFn_comp_perm fun i ↦ φ (a i)).prod_eq' ?_
   exact List.pairwise_ofFn.mpr fun _ _ hij ↦ h (σ.injective.ne hij.ne)
+
+/-- **Intertwining.** For linear maps `φ` and `ψ` into the endomorphisms of `N` and `N'`, a map
+`g : N → N'` with `g ∘ φ (a i) = ψ (b i) ∘ g` for all `i` intertwines the product of the `φ (a i)`
+with that of the `ψ (b i)`. -/
+theorem map_mkPiAlgebraFin_compLinearMap {M' N N' : Type*} [AddCommMonoid M'] [Module R M']
+    [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N'] (φ : M →ₗ[R] Module.End R N)
+    (ψ : M' →ₗ[R] Module.End R N') (g : N → N') (a : Fin r → M) (b : Fin r → M')
+    (h : ∀ i x, g (φ (a i) x) = ψ (b i) (g x)) (x : N) :
+    g ((MultilinearMap.mkPiAlgebraFin R r (Module.End R N)).compLinearMap (fun _ ↦ φ) a x) =
+      (MultilinearMap.mkPiAlgebraFin R r (Module.End R N')).compLinearMap (fun _ ↦ ψ) b (g x) := by
+  induction r generalizing x with
+  | zero => simp
+  | succ r ih =>
+    rw [mkPiAlgebraFin_compLinearMap_succ_last, mkPiAlgebraFin_compLinearMap_succ_last,
+      mul_apply_eq_comp, mul_apply_eq_comp, ← h]
+    exact ih _ _ (fun i ↦ h i.castSucc) _
 
 end MultilinearMap

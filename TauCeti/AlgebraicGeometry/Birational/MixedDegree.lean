@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Mixed
 import TauCeti.AlgebraicGeometry.Birational.Graph.Degree
 import TauCeti.AlgebraicGeometry.Birational.Graph.Map
 import TauCeti.AlgebraicGeometry.Birational.Graph.Morphism
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
@@ -37,8 +36,6 @@ in the `ηⱼ`, and `RationalMap.mixedDegree K f ω η p q` is its value with al
   irreducible, and `f` over `K`, the mixed degrees depend only on the classes in `Pic(X) ⊗ ℝ` and
   `Pic(Y) ⊗ ℝ`, if there are at least `dim X` of them.
 * `exists_intCast_eq_mixedDegree_single`: mixed degrees with respect to line bundles are integers.
-* `exists_isDominant_hom_graph_of_toRationalMap_eq_comp`: if `q_1 : W ⟶ X` is dominant and
-  `q_2 = f ∘ q_1`, then `(q_1, q_2)` factors through a dominant morphism to the graph over `K`.
 * `formalMixedIntersectionForm_eq_topologicalDegree_mul_mixedDegreeForm`: model independence. If
   `q_1 : W ⟶ X` is dominant of degree `e` and `q_2 = f ∘ q_1`, the number computed on `W` is `e`
   times the mixed degree.
@@ -72,13 +69,6 @@ namespace AlgebraicGeometry.Scheme.RationalMap
 
 variable {ι ι' κ κ' : Type*} [Fintype ι] [Fintype ι'] [Fintype κ] [Fintype κ']
   (K : Type u) [Field K] {X Y : Scheme.{u}} [X.Over (Spec (.of K))]
-
-/-- The graph of a rational map `f : X ⤏ Y` as a scheme over `K`, through its first projection. This
-is not an instance. If `X` is reduced and `f` is a `K`-rational map, the second projection gives the
-same structure (`AlgebraicGeometry.Scheme.RationalMap.graphFst_comp_eq_graphSnd_comp`). For
-nonreduced `X` this can fail, since the graph can depend on the chosen representative of `f`. -/
-abbrev graphOver (f : X ⤏ Y) : (graph f).Over (Spec (.of K)) :=
-  ⟨graphFst f ≫ X ↘ Spec (.of K)⟩
 
 /-- The **mixed degree form** of a rational map `f : X ⤏ Y`: the intersection number
 `(∏ᵢ π_1^* ωᵢ · ∏ⱼ π_2^* ηⱼ)_{Γ_f}` on the graph of `f`, a scheme over `K` through `π_1`, as a
@@ -169,49 +159,12 @@ theorem mixedDegree_smul_smul (ω : LineBundleClass X →₀ ℝ) (η : LineBund
   rw [mixedDegree_def, mixedDegree_def, hω, smul_apply, hη, smul_eq_mul, smul_eq_mul,
     mul_assoc]
 
-/-! ### Schemes locally of finite type over the ground field -/
-
-section LocallyOfFiniteType
-
-variable [Y.Over (Spec (.of K))] [LocallyOfFiniteType (X ↘ Spec (.of K))]
-  [f.IsOver (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
-
-/-- **Models of the graph.** Let `f : X ⤏ Y` be a `K`-rational map with `X` integral and locally of
-finite type and `Y` proper over `K`. Let `q₁ : W ⟶ X` be a dominant morphism over `K` with `W`
-integral, and `q₂ : W ⟶ Y` a morphism with `q₂ = f ∘ q₁` as rational maps. Then `(q₁, q₂)` factors
-through a dominant morphism `W ⟶ Γ_f` over `K`. -/
-theorem exists_isDominant_hom_graph_of_toRationalMap_eq_comp [IsProper (Y ↘ Spec (.of K))]
-    [IsIntegral X] {W : Scheme.{u}} [W.Over (Spec (.of K))] [IsIntegral W] (q₁ : W ⟶ X)
-    [IsDominant q₁] [q₁.IsOver (Spec (.of K))] (q₂ : W ⟶ Y)
-    (h : q₂.toRationalMap = q₁.toRationalMap.comp f) :
-    letI := graphOver K f
-    ∃ e : W ⟶ graph f, e ≫ graphFst f = q₁ ∧ e ≫ graphSnd f = q₂ ∧ IsDominant e ∧
-      e.IsOver (Spec (.of K)) := by
-  have : Y.IsSeparated := .of_isSeparated (Y ↘ Spec (.of K))
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
-  let := graphOver K f
-  have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
-  have := isModification_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
-  obtain ⟨e, rfl, rfl⟩ := exists_hom_graph_of_toRationalMap_eq_comp f q₁ q₂ h
-  exact ⟨e, rfl, rfl, IsModification.isDominant_of_isDominant_comp (graphFst f) e,
-    homIsOver_of_comp_eq (S := Spec (.of K)) (graphFst f) (f := e ≫ graphFst f) rfl⟩
-
-end LocallyOfFiniteType
-
 /-! ### Proper schemes over the ground field -/
 
 section Proper
 
 variable [Y.Over (Spec (.of K))] [IsProper (X ↘ Spec (.of K))] [IsProper (Y ↘ Spec (.of K))]
-  [IsReduced X] [f.IsOver (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
-
-/-- For a `K`-rational map between proper schemes over `K`, with reduced source, the graph is proper
-over `K`. -/
-theorem isProper_graphFst_comp_over : IsProper (graphFst f ≫ X ↘ Spec (.of K)) := by
-  have := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
-  infer_instance
-
-variable [IrreducibleSpace X]
+  [IsReduced X] [IrreducibleSpace X] [f.IsOver (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
 
 /-- **The mixed degree depends only on the real classes**, for a `K`-rational map between proper
 schemes over `K`, with `X` reduced and irreducible, and at least `dim X` classes. -/

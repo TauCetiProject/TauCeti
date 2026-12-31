@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.ChowGroup
 public import TauCeti.AlgebraicGeometry.Chow.Total
-public import TauCeti.AlgebraicGeometry.LineBundle.RealPicard
 public import TauCeti.LinearAlgebra.Multilinear.BaseChange
 import TauCeti.LinearAlgebra.Multilinear.MkPiAlgebraFin
 
@@ -28,8 +27,7 @@ the `Lᵢ` and satisfy the projection formula for proper morphisms.
 
 For a commutative ring `R`, for instance `R = ℝ`, the action extends `R`-linearly to an action of
 `R ⊗ Pic(X)` on `R ⊗ CH_*(X)`, `Chow.TotalChowGroup.c1BaseChange`, with products
-`Chow.TotalChowGroup.c1ProdBaseChange`. The degree of zero-cycles extends to
-`Chow.TotalChowGroup.degreeBaseChange`.
+`Chow.TotalChowGroup.c1ProdBaseChange`.
 
 ## Main declarations
 
@@ -37,10 +35,8 @@ For a commutative ring `R`, for instance `R = ℝ`, the action extends `R`-linea
 * `Chow.TotalChowGroup.c1Prod`: the products, with the splitting `c1Prod_append`, the symmetry
   `c1Prod_comp_perm` and the projection formula `properPushforward_c1Prod`.
 * `Chow.TotalChowGroup.exists_c1Prod_of_eq_of`: the products lower the dimension by `r`.
-* `Chow.TotalChowGroup.c1BaseChange`, `Chow.TotalChowGroup.c1ProdBaseChange` and
-  `Chow.TotalChowGroup.degreeBaseChange`: the extension of scalars, with the projection formula
-  `baseChange_properPushforward_c1ProdBaseChange` and the invariance of the degree
-  `degreeBaseChange_baseChange_properPushforward`.
+* `Chow.TotalChowGroup.c1BaseChange` and `Chow.TotalChowGroup.c1ProdBaseChange`: the extension of
+  scalars, with the projection formula `baseChange_properPushforward_c1ProdBaseChange`.
 
 ## References
 
@@ -156,13 +152,9 @@ theorem exists_c1Prod_of_eq_of {n k : ℤ} (h : n = k + r) (α : ChowGroup X n) 
 theorem properPushforward_c1Prod (f : X ⟶ Y) [f.IsOver (Spec (.of κ))] [IsProper f]
     (a : Fin r → Additive (LineBundleClass Y)) (α : TotalChowGroup X) :
     properPushforward κ f (c1Prod κ r (fun i ↦ f.picardPullbackLinearMap (a i)) α) =
-      c1Prod κ r a (properPushforward κ f α) := by
-  induction r generalizing α with
-  | zero => simp
-  | succ r ih =>
-    rw [c1Prod_succ_last, c1Prod_succ_last, mul_apply_eq_comp, mul_apply_eq_comp,
-      ← properPushforward_c1]
-    exact ih _ _
+      c1Prod κ r a (properPushforward κ f α) :=
+  MultilinearMap.map_mkPiAlgebraFin_compLinearMap (c1 κ) (c1 κ) (properPushforward κ f) _ a
+    (fun i ↦ properPushforward_c1 κ f (a i)) α
 
 /-! ### Extension of scalars -/
 
@@ -285,45 +277,13 @@ theorem baseChange_properPushforward_c1ProdBaseChange (f : X ⟶ Y) [f.IsOver (S
     (α : R ⊗[ℤ] TotalChowGroup X) :
     (properPushforward κ f).baseChange R
         (c1ProdBaseChange κ R r (fun i ↦ f.picardPullbackLinearMap.baseChange R (x i)) α) =
-      c1ProdBaseChange κ R r x ((properPushforward κ f).baseChange R α) := by
-  induction r generalizing α with
-  | zero => simp
-  | succ r ih =>
-    rw [c1ProdBaseChange_succ_last, c1ProdBaseChange_succ_last, mul_apply_eq_comp,
-      mul_apply_eq_comp, ← baseChange_properPushforward_c1BaseChange]
-    exact ih _ _
+      c1ProdBaseChange κ R r x ((properPushforward κ f).baseChange R α) :=
+  MultilinearMap.map_mkPiAlgebraFin_compLinearMap (c1BaseChange κ R) (c1BaseChange κ R)
+    ((properPushforward κ f).baseChange R) _ x
+    (fun i ↦ baseChange_properPushforward_c1BaseChange κ R f (x i)) α
 
 end BaseChange
 
 end C1
-
-section DegreeBaseChange
-
-variable (κ : Type u) [Field κ] (X : Scheme.{u}) [IsLocallyNoetherian X] [X.Over (Spec (.of κ))]
-  [IsProper (X ↘ Spec (.of κ))] (R : Type*) [CommRing R]
-
-/-- The `R`-linear extension `R ⊗ CH_*(X) → R` of the degree of zero-cycles. -/
-noncomputable def degreeBaseChange : R ⊗[ℤ] TotalChowGroup X →ₗ[R] R :=
-  ((Algebra.linearMap ℤ R) ∘ₗ degree κ X).liftBaseChange R
-
-/-- The degree with coefficients in `R` at a pure tensor. -/
-@[simp]
-theorem degreeBaseChange_tmul (t : R) (α : TotalChowGroup X) :
-    degreeBaseChange κ X R (t ⊗ₜ α) = t * (degree κ X α : R) := by
-  simp [degreeBaseChange]
-
-variable {X} in
-/-- Proper pushforward preserves the degree with coefficients in `R`. -/
-@[simp]
-theorem degreeBaseChange_baseChange_properPushforward {Y : Scheme.{u}} [IsLocallyNoetherian Y]
-    [Y.Over (Spec (.of κ))] [IsProper (Y ↘ Spec (.of κ))] (f : X ⟶ Y) [f.IsOver (Spec (.of κ))]
-    [IsProper f] (α : R ⊗[ℤ] TotalChowGroup X) :
-    degreeBaseChange κ Y R ((properPushforward κ f).baseChange R α) =
-      degreeBaseChange κ X R α := by
-  induction α with
-  | add α β hα hβ => simp only [map_add, hα, hβ]
-  | tmul t α => simp
-
-end DegreeBaseChange
 
 end TauCeti.AlgebraicGeometry.Chow.TotalChowGroup
