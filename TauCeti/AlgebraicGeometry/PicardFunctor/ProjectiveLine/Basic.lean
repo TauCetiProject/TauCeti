@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Relative
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Coproduct
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Relative Picard classes of the projective line

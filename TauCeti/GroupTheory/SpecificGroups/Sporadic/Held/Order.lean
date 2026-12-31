@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Held.Transversal
+import TauCeti.Data.Nat.Bit.Pack
 import TauCeti.Data.Nat.Bitwise
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
@@ -781,8 +782,7 @@ private noncomputable def entry (t i : ℕ) : ℕ :=
 /-- The row of `136` fields of width `12` whose entries are the images under the table `t` of the
 entries of the row `r`. -/
 private noncomputable def mapRow (t r : ℕ) : ℕ :=
-  Nat.rec (motive := fun _ ↦ ℕ) 0
-    (fun j acc ↦ Nat.lor acc (Nat.shiftLeft (entry t (entry r j)) (Nat.mul 12 j))) 136
+  Nat.packRow 12 (fun j ↦ entry t (entry r j)) 136
 
 /-- One step of the walk. The state `z` holds the current point in its lowest `12` bits, then the
 row of its out-neighbours in `1632` bits, then the rows recorded so far in the current block. The
@@ -822,7 +822,7 @@ private noncomputable def mask (g : ℕ → ℕ) (r : ℕ) : ℕ :=
 /-- The bit masks of the rows of out-neighbours, in `42` blocks of `49` masks of width `2058`. -/
 private noncomputable def bitChunks : List ℕ :=
   (List.range 42).map fun c ↦
-    (List.range 49).foldl (fun acc i ↦ acc ||| mask id (nbrs (49 * c + i)) <<< (2058 * i)) 0
+    Nat.packRow 2058 (fun i ↦ mask id (nbrs (49 * c + i))) 49
 
 /-- The out-neighbours of the point `x` as a bit mask: bit `y` tells whether there is an arc
 `x → y`. As in `nbrs`, the recursion on `x` keeps the table from being evaluated before `x` is a
@@ -909,7 +909,7 @@ private theorem entry_lt (t i : ℕ) : entry t i < 2058 :=
   Nat.mod_lt _ (by norm_num)
 
 private theorem entry_eq (t i : ℕ) : entry t i = Nat.bitField 12 t i % 2058 := by
-  rw [entry, Nat.land_eq, Nat.shiftRight_eq', Nat.mul_eq, Nat.shiftRight_eq_div_pow,
+  rw [entry, Nat.land_eq, Nat.shiftRight_eq', Nat.mul_eq,
     Nat.and_two_pow_sub_one_eq_mod _ 12, Nat.bitField]
   -- the two sides differ only in that `entry` calls `Nat.mod`, the function behind `%` on `ℕ`
   with_reducible_and_instances rfl

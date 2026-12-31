@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.Coefficients
 import TauCeti.Analysis.Asymptotics.Expansion.Poincare
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.Connection
 import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryGrowth
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
@@ -78,19 +79,6 @@ local notation "P[" c ", " N ", " z "]" =>
 local notation "Q[" c ", " M ", " z "]" =>
   ∑ k ∈ Finset.range M, (-1 : ℂ) ^ k * (c (2 * k + 1) : ℂ) / ζ[z] ^ (2 * k + 1)
 
-/-- Rotation by `φ = ±π/3`, along `z → ∞` in the sector `|arg z| ≤ 2π/3 - δ`: the principal
-argument is additive, and the rotated point lies in `|arg z| ≤ π - δ`. -/
-private theorem eventually_arg_mul_exp {φ δ : ℝ} (hφ : |φ| = π / 3) (hδ : 0 < δ) :
-    ∀ᶠ z in cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 2 * π / 3 - δ},
-      arg (z * exp (φ * I)) = arg z + φ ∧ |arg (z * exp (φ * I))| ≤ π - δ := by
-  filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
-    mem_inf_of_right (mem_principal_self _)] with z hz0 (hz : |arg z| ≤ 2 * π / 3 - δ)
-  have h : |arg z + φ| ≤ π - δ := (abs_add_le _ _).trans (by linarith)
-  have harg : arg (z * exp (φ * I)) = arg z + φ :=
-    (arg_mul_exp_mul_I_eq_add_iff hz0).2
-      ⟨by linarith [(abs_le.1 h).1], by linarith [(abs_le.1 h).2]⟩
-  exact ⟨harg, harg ▸ h⟩
-
 /-- An expansion `G ∼ ∑ (-1)^k c_k ζ^{-k}` in `|arg z| ≤ π - δ` at the rotated point `z e^{iφ}`,
 `φ = ±π/3`, where `ζ` is multiplied by `σ = e^{3iφ/2} = ±i`. -/
 private theorem isBigO_rotate_sub {φ δ : ℝ} (hφ : |φ| = π / 3) (hδ : 0 < δ) {σ : ℂ}
@@ -101,10 +89,12 @@ private theorem isBigO_rotate_sub {φ δ : ℝ} (hφ : |φ| = π / 3) (hδ : 0 <
     (fun z ↦ G (z * exp (φ * I)) - (P[c, N, z] + σ * Q[c, M, z]))
       =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 2 * π / 3 - δ}]
         fun z ↦ ‖ζ[z]‖ ^ (-(2 * N : ℤ)) + ‖ζ[z]‖ ^ (-(2 * M + 1 : ℤ)) := by
+  have hrot := (eventually_forall_arg_mul_exp_mul_I_cobounded_sector (2 * π / 3 - δ)).mono
+    fun _ h ↦ h φ (by linarith)
   have hlim : Tendsto (fun z ↦ z * exp (φ * I)) (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ 2 * π / 3 - δ})
       (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}) :=
     tendsto_inf.2 ⟨(tendsto_mul_right_cobounded (exp_ne_zero _)).mono_left inf_le_left,
-      tendsto_principal.2 ((eventually_arg_mul_exp hφ hδ).mono fun _ h ↦ h.2)⟩
+      tendsto_principal.2 (hrot.mono fun _ h ↦ h.2.trans (by linarith))⟩
   have hσ2 : σ ^ 2 = -1 := by
     rw [hσ, ← exp_natCast_mul]
     rcases eq_or_eq_neg_of_abs_eq hφ with rfl | rfl
@@ -116,7 +106,7 @@ private theorem isBigO_rotate_sub {φ δ : ℝ} (hφ : |φ| = π / 3) (hδ : 0 <
       ring_nf
   have h := (hG.comp_tendsto hlim).smul_scale (ψ := fun k z ↦ (ζ[z] ^ k)⁻¹)
     (κ := fun k ↦ (σ ^ k)⁻¹) fun k ↦ by
-      filter_upwards [eventually_arg_mul_exp hφ hδ] with z hz
+      filter_upwards [hrot] with z hz
       rw [mul_exp_mul_I_cpow_of_arg_eq hz.1, ← hσ, mul_left_comm, mul_pow, mul_inv]
   refine (h.isBigO_sub_even_add_odd N M).congr_left fun z ↦ ?_
   have hinv : σ⁻¹ = -σ := inv_eq_of_mul_eq_one_right (by linear_combination -hσ2)
@@ -170,9 +160,9 @@ private theorem isBigO_combination_sub {δ : ℝ} (hδ : 0 < δ) {c : ℕ → �
   have hE (s : ℝ) (hs : |s| = 1) (l : Filter ℂ) :
       (fun z ↦ exp (s * (ζ[z] * I))) =O[l] fun z ↦ Real.exp |(ζ[z]).im| :=
     IsBigO.of_bound 1 (.of_forall fun z ↦ by
-      rw [one_mul, norm_exp, Real.norm_of_nonneg (Real.exp_nonneg _), re_ofReal_mul, mul_I_re]
-      gcongr
-      exact (le_abs_self _).trans_eq (by rw [abs_mul, hs, one_mul, abs_neg]))
+      rw [one_mul, Real.norm_of_nonneg (Real.exp_nonneg _),
+        show (s : ℂ) * (ζ[z] * I) = I * s * ζ[z] by ring]
+      simpa only [one_mul] using norm_cexp_I_mul_le hs.le ζ[z])
   have h := ((isBigO_refl p _).norm_right.mul
     (((hE (-1) (by simp) _).const_mul_left (α * κ₁)).mul hR₁ |>.add
       (((hE 1 (by simp) _).const_mul_left (β * κ₂)).mul hR₂)))
@@ -197,8 +187,9 @@ private theorem eventually_rotations_eq {δ : ℝ} (hδ : 0 < δ) :
         (z * exp (-(π * I / 3))) ^ (1 / 4 : ℂ) = exp (-(π * I / 12)) * z ^ (1 / 4 : ℂ) := by
   have hφ : |π / 3| = π / 3 := abs_of_pos (by positivity)
   filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
-    eventually_arg_mul_exp hφ hδ, eventually_arg_mul_exp (φ := -(π / 3)) (by rwa [abs_neg]) hδ]
-    with z hz0 hz hz'
+    eventually_forall_arg_mul_exp_mul_I_cobounded_sector (2 * π / 3 - δ)] with z hz0 hrot
+  have hz := hrot (π / 3) (by linarith)
+  have hz' := hrot (-(π / 3)) (by rw [abs_neg]; linarith)
   have h (φ : ℝ) (hz : arg (z * exp (φ * I)) = arg z + φ) {s u : ℂ} (hu : φ * I * s = u) :
       (z * exp (φ * I)) ^ s = exp u * z ^ s := by
     rw [mul_exp_mul_I_cpow_of_arg_eq hz, hu]

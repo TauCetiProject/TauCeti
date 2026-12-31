@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 
 import Mathlib.Analysis.Analytic.Within
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Field.AtInfinity
 
@@ -18,10 +19,12 @@ import TauCeti.Analysis.Normed.Field.AtInfinity
 This file supplements `TauCeti.Analysis.Asymptotics.Expansion.Basic` with Poincaré asymptotic
 scales and expansions at infinity and at finite points (NIST DLMF §2.1): uniqueness on unbounded
 sets and accumulation points, DLMF 2.1.15 ratio-limit characterization, convergent series in
-inverse powers, and convergent power series.
+inverse powers, independent even and odd truncations, and convergent power series.
 
 ## Main results
 
+* `Asymptotics.HasAsymptoticExpansion.isBigO_sub_even_add_odd`: keeping `N` even and `M` odd
+  terms of an inverse-power expansion gives error `O(‖w‖^{-2N} + ‖w‖^{-(2M+1)})`.
 * `Asymptotics.isAsymptoticScale_inv_pow_cobounded`,
   `Asymptotics.isAsymptoticScale_inv_pow_atTop`,
   `Asymptotics.isAsymptoticScale_sub_pow_nhdsWithin`: inverse-power and shifted-power scales.
@@ -360,7 +363,8 @@ example {𝕜 : Type*} [NormedField 𝕜] :
 
 end Poincare
 
-/-- An expansion in the powers of `w⁻¹`, with independent truncations of its even and odd parts. -/
+/-- If `G ∼ ∑ a_k w^{-k}` along `l`, subtracting the first `N` even-index terms and the first
+`M` odd-index terms from `G` leaves an error of order `O(‖w‖^{-2N} + ‖w‖^{-(2M+1)})`. -/
 theorem HasAsymptoticExpansion.isBigO_sub_even_add_odd {α 𝕜 : Type*} [NormedField 𝕜]
     {l : Filter α} {w G : α → 𝕜} {a : ℕ → 𝕜}
     (hG : HasAsymptoticExpansion l (fun k z ↦ (w z ^ k)⁻¹) a G) (N M : ℕ) :
@@ -378,32 +382,22 @@ theorem HasAsymptoticExpansion.isBigO_sub_even_add_odd {α 𝕜 : Type*} [Normed
       rw [zpow_neg, inv_pow, ← zpow_natCast, Nat.cast_succ, Nat.cast_mul, Nat.cast_ofNat]
     rw [one_mul, e₁, e₂, Real.norm_of_nonneg (by positivity), norm_inv, norm_pow, ← inv_pow]
     exact TauCeti.pow_le_pow_add_pow (by positivity) h₁ h₂
-  have hdisj : Disjoint ((range N).image (2 * ·)) ((range M).image (2 * · + 1)) := by
-    simp only [Finset.disjoint_left, Finset.mem_image, not_exists, not_and,
-      forall_exists_index, and_imp]
-    omega
-  set s := (range N).image (2 * ·) ∪ (range M).image (2 * · + 1)
-  have hs (n : ℕ) : n ∈ s ↔ ∃ k, (n = 2 * k ∧ k < N) ∨ (n = 2 * k + 1 ∧ k < M) := by
-    simp only [s, Finset.mem_union, Finset.mem_image, Finset.mem_range]
-    constructor
-    · rintro (⟨k, hk, rfl⟩ | ⟨k, hk, rfl⟩)
-      exacts [⟨k, .inl ⟨rfl, hk⟩⟩, ⟨k, .inr ⟨rfl, hk⟩⟩]
-    · rintro ⟨k, ⟨rfl, hk⟩ | ⟨rfl, hk⟩⟩
-      exacts [.inl ⟨k, hk, rfl⟩, .inr ⟨k, hk, rfl⟩]
-  have hsub : range (min (2 * N) (2 * M + 1)) ⊆ s := fun n hn ↦ by
-    rw [Finset.mem_range, lt_min_iff] at hn
-    rcases Nat.even_or_odd' n with ⟨k, h | h⟩
-    exacts [(hs n).2 ⟨k, .inl ⟨h, by omega⟩⟩, (hs n).2 ⟨k, .inr ⟨h, by omega⟩⟩]
-  have hsum : (fun z ↦ ∑ n ∈ s \ range (min (2 * N) (2 * M + 1)), (w z ^ n)⁻¹ • a n) =O[l]
-      fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) :=
-    IsBigO.fun_sum fun n hn ↦ by
-      rw [Finset.mem_sdiff, hs, Finset.mem_range, not_lt] at hn
-      obtain ⟨⟨k, hk⟩, hn⟩ := hn
-      simp only [smul_eq_mul, mul_comm _ (a n)]
-      exact (hbd n hn (le_max_iff.2 (by omega))).const_mul_left _
-  refine (((hG.isBigO _).trans (hbd _ le_rfl min_le_max)).sub hsum).congr_left fun z ↦ ?_
-  rw [sub_sub, add_comm, sum_sdiff hsub, sum_union hdisj, sum_image (by intro; simp),
-    sum_image (by intro; simp)]
-  simp only [smul_eq_mul, div_eq_inv_mul]
+  let K := max N M
+  have htail (m : ℕ) (f : ℕ → ℕ)
+      (hf : ∀ k ∈ Finset.Ico m K, min (2 * N) (2 * M + 1) ≤ f k ∧
+        f k ≤ max (2 * N) (2 * M + 1)) :
+      (fun z ↦ ∑ k ∈ Finset.Ico m K, a (f k) / w z ^ f k) =O[l]
+        fun z ↦ ‖w z‖ ^ (-(2 * N : ℤ)) + ‖w z‖ ^ (-(2 * M + 1 : ℤ)) := by
+    refine IsBigO.fun_sum fun k hk ↦ ?_
+    simp only [div_eq_mul_inv]
+    exact (hbd _ (hf k hk).1 (hf k hk).2).const_mul_left _
+  have he := htail N (2 * ·) (by intro k hk; rw [Finset.mem_Ico] at hk; unfold K at hk; omega)
+  have ho := htail M (2 * · + 1) (by intro k hk; rw [Finset.mem_Ico] at hk; unfold K at hk; omega)
+  have hr := (hG.isBigO (2 * K)).trans (hbd _ (by unfold K; omega) (by unfold K; omega))
+  refine ((hr.add he).add ho).congr_left fun z ↦ ?_
+  simp only [smul_eq_mul, ← div_eq_inv_mul]
+  rw [sum_range_two_mul, ← sum_range_add_sum_Ico _ (le_max_left N M),
+    ← sum_range_add_sum_Ico (fun k ↦ a (2 * k + 1) / w z ^ (2 * k + 1)) (le_max_right N M)]
+  abel
 
 end Asymptotics

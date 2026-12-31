@@ -38,7 +38,9 @@ The product and commutator displacement bounds control short elements of isometr
 In a commutative group with isometric right translation, `TauCeti.dist_add_sub_eq` records that
 translating by `c - c₀` preserves distances to `c₀` and `c`.
 With isometric left and right translations, `TauCeti.ediam_image_inv` and `TauCeti.ediam_image_neg`
-show that inverting or negating a function preserves its oscillation on any set.
+show that inverting or negating a function preserves its oscillation on any set. In the additive
+case the sign action of `ℤˣ`, in which `-1` negates, is isometric
+(`Int.instIsIsometricSMulUnits`).
 `Metric.injOn_eball_of_forall_add_le_edist_smul` gives ball injectivity for maps whose fibers
 are contained in the orbits when every nonidentity displacement bounds the doubled radius.
 
@@ -84,6 +86,13 @@ through the restricted action `(m : s) • x = (m : M) • x` when `M` does. -/
 instance SetLike.isIsometricSMul {S : Type*} [SetLike S M] [SMul M X] [IsIsometricSMul M X]
     (s : S) : IsIsometricSMul s X :=
   ⟨fun m ↦ isometry_smul X (m : M)⟩
+
+/-- The sign action on an additive group with a bi-invariant extended pseudometric is
+isometric. -/
+instance Int.instIsIsometricSMulUnits {E : Type*} [AddGroup E] [PseudoEMetricSpace E]
+    [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] : IsIsometricSMul ℤˣ E where
+  isometry_smul u x y := by
+    obtain rfl | rfl := Int.units_eq_one_or u <;> simp [Units.smul_def]
 
 /-- An isometric action fixing `0` preserves the norm. -/
 @[simp]

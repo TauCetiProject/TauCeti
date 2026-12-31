@@ -45,7 +45,8 @@ is not a Kisin module, because `E(u) ≡ u ^ e` modulo `p` and no power of `E(u)
 
 ## Main definitions
 
-* `LinearMap.HasHeightLE φ E h`: `E ^ h` kills the cokernel of the linearization of `φ`.
+* `LinearMap.HasHeightLE φ E h`: `E ^ h • m` lies in the span of the image of `φ` for every `m`.
+  Over a commutative ring this says that `E ^ h` kills the cokernel of the linearization of `φ`.
 * `TauCeti.KisinModule σ E`: finite free `S`-modules with a `σ`-semilinear Frobenius of finite
   `E`-height, and their category.
 * `TauCeti.KisinModule.linearization`: the linearized Frobenius `1 ⊗ φ : S ⊗_{σ,S} M → M`.
@@ -94,10 +95,10 @@ section Semiring
 variable {S M N : Type*} [Semiring S] [AddCommMonoid M] [Module S M] [AddCommMonoid N]
   [Module S N] {σ : S →+* S}
 
-/-- A `σ`-semilinear endomorphism `φ` of `M` has `E`-height at most `h` when `E ^ h` kills the
-cokernel of its linearization `S ⊗_{σ,S} M → M`, `s ⊗ m ↦ s • φ m`: the image of the
-linearization is the span of the image of `φ`, so the condition is `E ^ h • m ∈ span φ(M)` for
-every `m`. -/
+/-- A `σ`-semilinear endomorphism `φ` of a module `M` over a semiring has `E`-height at most `h`
+when `E ^ h • m ∈ span φ(M)` for every `m`. Over a commutative ring `S`, the span is the image of
+the linearization `S ⊗_{σ,S} M → M`, `s ⊗ m ↦ s • φ m`, so the condition says that `E ^ h` kills the
+cokernel of the linearization. -/
 def HasHeightLE (φ : M →ₛₗ[σ] M) (E : S) (h : ℕ) : Prop :=
   ∀ m : M, E ^ h • m ∈ Submodule.span S (Set.range φ)
 
