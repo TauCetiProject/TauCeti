@@ -240,8 +240,9 @@ variable {ι ν K V : Type*} [CommRing K] [AddCommGroup V] [Module K V] [Fintype
 @[simp]
 theorem restrictSlice_mode (m : ℤ) (P : DifferentialPolynomial K ι) :
     restrictSlice c κ f p (mode m P) = mode m (restrictSlicePolynomial c κ f p P) :=
-  map_mode (restrictSlicePolynomial_deriv c κ f p) (continuous_restrictSlice c κ f p) (fun i m ↦ by
-    by_cases hm : m = -1 <;> simp [hm, show -1 - m = 0 ↔ m = -1 by omega]) m P
+  map_mode (restrictSlicePolynomial_deriv c κ f p) (continuous_restrictSlice c κ f p)
+    (fun r m ↦ by by_cases hm : m = -1 <;> simp [hm, MvPolynomial.algHom_C]) (fun i m ↦ by
+      by_cases hm : m = -1 <;> simp [hm, show -1 - m = 0 ↔ m = -1 by omega]) m P
 
 /-- The values of a differential operator at the monomials `tᵐ` restrict to those of its
 restriction to the slice. -/
@@ -334,6 +335,7 @@ theorem lift_extendSlicePolynomial {B : Type*} [CommRing B] [Algebra K B] (D : D
 theorem extendSlice_mode (m : ℤ) (P : DifferentialPolynomial K ν) :
     extendSlice c hκb t p (mode m P) = mode m (extendSlicePolynomial c hκb t p P) := by
   refine map_mode (extendSlicePolynomial_deriv c hκb t p) (continuous_extendSlice c hκb t p)
+    (fun r m ↦ by by_cases hm : m = -1 <;> simp [hm, MvPolynomial.algHom_C])
     (fun j m ↦ ext_of_forall_evalConnection_eq c hκb fun A ↦ ?_) m P
   rw [evalConnection_extendSlice_eq_eval_sliceProjection, eval_coord,
     evalConnection_eq_eval c κ rfl (exists_isPoleBound_connectionCoordinates c κ A), eval_mode,

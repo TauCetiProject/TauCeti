@@ -49,8 +49,9 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
 * `TauCeti.DifferentialPolynomial.mode_deriv`: the translation rule `(∂P)[m] = -m P[m - 1]`.
 * `TauCeti.DifferentialPolynomial.hasSum_mode_mul`: the modes of a product are convergent sums
   `(PQ)[m] = ∑ⱼ P[j] Q[m - 1 - j]`.
-* `TauCeti.DifferentialPolynomial.map_mode`: homomorphisms of differential algebras and of
-  coordinate algebras which correspond on the indeterminates correspond on all modes.
+* `TauCeti.DifferentialPolynomial.map_mode`: homomorphisms of differential rings and of
+  coordinate algebras which correspond on the constants and the indeterminates correspond on all
+  modes.
 * `TauCeti.DifferentialPolynomial.mode_neg_one_injective`,
   `TauCeti.DifferentialPolynomial.universalValue_injective`: a differential polynomial is determined
   by its mode of degree `-1`, and so by its value at the universal tuple, if `k` is torsion-free as
@@ -175,17 +176,22 @@ theorem tendsto_mode_atTop (P : DifferentialPolynomial k ι) :
     (tendsto_atBot_add_const_left atTop (-1) tendsto_neg_atTop_atBot).congr fun _ ↦
       (sub_eq_add_neg ..).symm
 
-/-- **Modes are natural.** Let `φ` be a homomorphism of differential algebras between differential
-polynomials, and `Φ` a continuous homomorphism between the algebras of functions on tuples of
-Laurent series. If `Φ` sends the modes of the indeterminates `yᵢ` to those of `φ yᵢ`, then it sends
-the modes of every `P` to those of `φ P`. -/
-theorem map_mode {κ : Type*} {φ : DifferentialPolynomial k ι →ₐ[k] DifferentialPolynomial k κ}
-    (hφ : ∀ P, φ (deriv k ι P) = deriv k κ (φ P))
-    {Φ : LaurentCoordinateAlgebra ι k →ₐ[k] LaurentCoordinateAlgebra κ k} (hΦ : Continuous Φ)
+/-- **Modes are natural.** Let `φ` be a homomorphism of differential rings between differential
+polynomials, and `Φ` a continuous homomorphism between the rings of functions on tuples of Laurent
+series. If `Φ` sends the modes of the constants and of the indeterminates `yᵢ` to those of their
+images under `φ`, then it sends the modes of every `P` to those of `φ P`. The rings of constants may
+differ. The hypothesis `hC` on the constants holds if `φ` and `Φ` are homomorphisms of algebras. -/
+theorem map_mode {K κ F G : Type*} [CommRing K]
+    [FunLike F (DifferentialPolynomial k ι) (DifferentialPolynomial K κ)]
+    [RingHomClass F (DifferentialPolynomial k ι) (DifferentialPolynomial K κ)] {φ : F}
+    (hφ : ∀ P, φ (deriv k ι P) = deriv K κ (φ P))
+    [FunLike G (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)]
+    [RingHomClass G (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)] {Φ : G}
+    (hΦ : Continuous Φ) (hC : ∀ r m, Φ (mode m (C r)) = mode m (φ (C r)))
     (h : ∀ i m, Φ (coord i (-1 - m)) = mode m (φ (X (i, 0)))) (m : ℤ)
     (P : DifferentialPolynomial k ι) : Φ (mode m P) = mode m (φ P) := by
   induction P using induction_on_deriv generalizing m with
-  | C a => simp only [mode_C, algHom_C, algebraMap_eq]; split_ifs <;> simp
+  | C r => exact hC r m
   | X i => rw [mode_X_zero, h]
   | add P Q hP hQ => simp [hP, hQ]
   | mul P Q hP hQ =>

@@ -68,7 +68,7 @@ functions which vanish where `f` does. The sum over `f` and `g a` of the terms w
 in a finite set `s` is the sum over `s`. -/]
 theorem prod_prod_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [DecidableEq β]
     {f : α →₀ P} {g : α → β →₀ Q} (hg : ∀ a, f a = 0 → g a = 0) (s : Finset (α × β))
-    {h : α → β → Q → N} (hh : ∀ a b, h a b 0 = 1) :
+    {h : α → β → Q → N} (hh : ∀ p ∈ s, h p.1 p.2 0 = 1) :
     (f.prod fun a _ ↦ (g a).prod fun b y ↦ if (a, b) ∈ s then h a b y else 1) =
       ∏ p ∈ s, h p.1 p.2 (g p.1 p.2) := by
   simp only [Finsupp.prod]
@@ -77,7 +77,7 @@ theorem prod_prod_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [D
   · rintro ⟨⟩ _ _ ⟨⟩ _ _ h
     simpa using h
   · rintro ⟨a, b⟩ hp hne
-    have h2 : g a b ≠ 0 := fun h0 ↦ hne (by rw [h0, hh])
+    have h2 : g a b ≠ 0 := fun h0 ↦ hne (by rw [h0, hh _ hp])
     have h1 : f a ≠ 0 := fun h0 ↦ h2 (by simp [hg a h0])
     exact ⟨⟨a, b⟩, by simp_all, hne, rfl⟩
 
@@ -87,7 +87,7 @@ function `G` of the value `f a`, where `G` maps zero to zero. -/
 `g a` is a function `G` of the value `f a`, where `G` maps zero to zero. -/]
 theorem prod_prod_comp_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [DecidableEq β]
     {f : α →₀ P} {G : P → β →₀ Q} (hG : G 0 = 0) (s : Finset (α × β)) {h : α → β → Q → N}
-    (hh : ∀ a b, h a b 0 = 1) :
+    (hh : ∀ p ∈ s, h p.1 p.2 0 = 1) :
     (f.prod fun a x ↦ (G x).prod fun b y ↦ if (a, b) ∈ s then h a b y else 1) =
       ∏ p ∈ s, h p.1 p.2 (G (f p.1) p.2) :=
   prod_prod_ite_mem (g := fun a ↦ G (f a)) (fun _ ha ↦ by rw [ha, hG]) s hh

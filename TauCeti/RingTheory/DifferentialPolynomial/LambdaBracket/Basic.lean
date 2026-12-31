@@ -63,7 +63,7 @@ Kac.
 * `TauCeti.DifferentialPolynomial.formalAdjoint_lambdaBracket`: skew-symmetry of the bracket follows
   from skew-symmetry on the indeterminates.
 * `TauCeti.DifferentialPolynomial.map_lambdaBracket_eq_map_lambdaBracket`: images of λ-brackets
-  under homomorphisms of differential rings can be compared on the indeterminates.
+  under homomorphisms to a differential ring can be compared on the indeterminates.
 * `TauCeti.DifferentialPolynomial.map_lambdaBracket`: a homomorphism of differential rings
   preserves brackets if it does so on the indeterminates.
 * `TauCeti.DifferentialPolynomial.lambdaBracket_eq_map_of_leftInverse`: a formula for the brackets
@@ -234,18 +234,18 @@ theorem formalAdjoint_lambdaBracket (hH : ∀ i j, formalAdjoint (H i j) = -H j 
 
 variable {K κ : Type*} [CommRing K]
 
-/-- **Comparison of λ-brackets.** Let `ψ`, `φ` and `θ` be homomorphisms of differential rings with
-`φ ∘ ψ = θ`. If the image under `θ` of the λ-bracket of `a` and `b` is the image under `φ` of the
-λ-bracket of `ψ a` and `ψ b` for the indeterminates `a` and `b`, then this holds for all
-differential polynomials. The homomorphisms need not be linear over the constants, nor map constants
-to constants. -/
-theorem map_lambdaBracket_eq_map_lambdaBracket {K' κ' : Type*} [CommRing K']
-    {G : Matrix κ κ (deriv K κ).OperatorRing}
+/-- **Comparison of λ-brackets.** Let `ψ` be a homomorphism of differential rings between
+differential polynomials, and let `φ` and `θ` be homomorphisms from its target and its source to a
+commutative differential ring `B`, with `φ ∘ ψ = θ`. If the image under `θ` of the λ-bracket of `a`
+and `b` is the image under `φ` of the λ-bracket of `ψ a` and `ψ b` for the indeterminates `a` and
+`b`, then this holds for all differential polynomials. The homomorphisms need not be linear over the
+constants, nor map constants to constants. -/
+theorem map_lambdaBracket_eq_map_lambdaBracket {K' B : Type*} [CommSemiring K'] [CommRing B]
+    [Algebra K' B] {D : Derivation K' B B} {G : Matrix κ κ (deriv K κ).OperatorRing}
     {ψ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
-    {φ : DifferentialPolynomial K κ →+* DifferentialPolynomial K' κ'}
-    {θ : DifferentialPolynomial k ι →+* DifferentialPolynomial K' κ'}
-    (hψ : ∀ a, ψ (deriv k ι a) = deriv K κ (ψ a)) (hφ : ∀ a, φ (deriv K κ a) = deriv K' κ' (φ a))
-    (hθ : ∀ a, θ (deriv k ι a) = deriv K' κ' (θ a)) (h : ∀ a, φ (ψ a) = θ a)
+    {φ : DifferentialPolynomial K κ →+* B} {θ : DifferentialPolynomial k ι →+* B}
+    (hψ : ∀ a, ψ (deriv k ι a) = deriv K κ (ψ a)) (hφ : ∀ a, φ (deriv K κ a) = D (φ a))
+    (hθ : ∀ a, θ (deriv k ι a) = D (θ a)) (h : ∀ a, φ (ψ a) = θ a)
     (hH : ∀ i j, map θ hθ (H i j) = map φ hφ (lambdaBracket G (ψ (X (i, 0))) (ψ (X (j, 0)))))
     (a b : DifferentialPolynomial k ι) :
     map θ hθ (lambdaBracket H a b) = map φ hφ (lambdaBracket G (ψ a) (ψ b)) := by

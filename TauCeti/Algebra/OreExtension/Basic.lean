@@ -834,6 +834,13 @@ theorem coeff_mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
   | zero => simp
   | add m a p _ _ hp => simp [hp, coeff_monomial, apply_ite f]
 
+/-- The map of Ore extensions induced by `f` is semilinear over `f`. -/
+@[simp]
+theorem mapRingHom_smul (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) (a : R) (p : OreExtension σ δ) :
+    mapRingHom f hσ hδ (a • p) = f a • mapRingHom f hσ hδ p := by
+  rw [smul_eq_C_mul, smul_eq_C_mul, map_mul, mapRingHom_C]
+
 /-- The identity of the coefficients induces the identity of the Ore extension. -/
 @[simp]
 theorem mapRingHom_id :
