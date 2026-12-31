@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Complement
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
@@ -257,7 +258,9 @@ theorem IsComplement.isComplement'_quotientPointsSubgroup [Module.Flat R H]
         (_root_.CommHopfAlgCat.of R H) J A q, hq⟩
     -- So `l⁻¹ g` lies in `N`.
     exact ⟨l, hl, l⁻¹ * g, (inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq
-      (H := _root_.CommHopfAlgCat.of R H) hI l g).mpr hgl, mul_inv_cancel_left l g⟩
+      (H := _root_.CommHopfAlgCat.of R H)
+      ((canonicalMap_injective_iff_toIdeal_eq_span_coinvariants_counit_eq_zero I).mpr hI) l g).mpr
+        hgl, mul_inv_cancel_left l g⟩
 
 /-- **The stabilizer of a complement is its centralizer.** Let `N` be a normal closed subgroup
 and `L` a closed subgroup with `N ∩ L` trivial, cut out by `I` and `J`. Under conjugation by the

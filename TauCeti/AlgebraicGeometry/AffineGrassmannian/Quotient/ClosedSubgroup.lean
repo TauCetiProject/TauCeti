@@ -18,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Isogeny
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
 import TauCeti.CategoryTheory.Sites.EpiMono
-import TauCeti.CategoryTheory.Sites.Subsheaf
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.Smooth.AdicCompletion
 
@@ -67,15 +66,17 @@ to `𝔾ₐ` is a `p`-th power, so its coefficients in degrees prime to `p` vani
   `CommHopfAlgCat.Hom.isClosedImmersion_loopGrassmannianMap_of_smooth`: the general criteria.
 * `TauCeti.CommHopfAlgCat.IsShortExact.isClosedImmersion_loopGrassmannianMap` and
   `TauCeti.CommHopfAlgCat.IsShortExact.mem_range_loopGrassmannianMap_iff`: smooth kernels.
-* `CommHopfAlgCat.Hom.isClosedImmersion_loopGrassmannianMap_of_isLinearlyReductive`,
-  `CommHopfAlgCat.Hom.isClosedImmersion_loopGrassmannianMap_of_reductive` and
-  `CommHopfAlgCat.Hom.isClosedImmersion_loopGrassmannianMap_of_reductive_identityComponent`:
-  linearly reductive subgroups, and reductive subgroups in characteristic zero.
+* `CommHopfAlgCat.Hom.isClosedImmersion_loopGrassmannianMap_of_isLinearlyReductive`: linearly
+  reductive subgroups.
+* `TauCeti.FiniteTypeCommHopfAlgCat.isClosedImmersion_loopGrassmannianMap_hom_of_reductive` and its
+  variant for subgroups with reductive identity component: characteristic zero.
 * `TauCeti.HopfIdeal.IsNormal.isClosedImmersion_loopGrassmannianMap_mkQuotient`: smooth normal
   subgroups over a field.
-* `CommHopfAlgCat.exists_isClosedImmersion_loopGrassmannianMap_coordinateHopfAlgebra_of_reductive`
-  and its variant for smooth linearly reductive groups: the closed immersion into the loop
-  Grassmannian of some `GLₙ`.
+* `exists_isClosedImmersion_loopGrassmannianMap_coordinateHopfAlgebra_of_isLinearlyReductive`, in
+  the namespace `CommHopfAlgCat`, and
+  `exists_isClosedImmersion_loopGrassmannianMap_coordinateHopfAlgebra_of_reductive`, in the
+  namespace `TauCeti.FiniteTypeCommHopfAlgCat`: the closed immersion into the loop Grassmannian of
+  some `GLₙ`.
 
 ## References
 
@@ -95,19 +96,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 universe u
 
 noncomputable section
-
-/-- The map induced by a homomorphism of affine groups sends the class of a loop to the class of its
-image. This is `CommHopfAlgCat.Hom.loopGrassmannianMap_app_projection_app` for the points over a
-`k`-algebra `R`. -/
-private theorem CommHopfAlgCat.Hom.loopGrassmannianMap_app_class {k : Type u} [CommRing k]
-    {H K : CommHopfAlgCat.{u} k} (φ : H ⟶ K) {R : Type u} [CommRing R] [Algebra k R]
-    (g : WithConv (K →ₐ[k] R⸨X⸩)) :
-    φ.loopGrassmannianMap.hom.app (op (op (.of k R))) (loopGrassmannianClass g) =
-      loopGrassmannianClass (BialgHom.mapDomain φ.hom g) := by
-  rw [loopGrassmannianClass_def, loopGrassmannianClass_def]
-  -- `exact`, not `rw`: the group `(loopGroup k _).obj R` is `WithConv (_ →ₐ[k] R⸨X⸩)` only after
-  -- unfolding.
-  exact φ.loopGrassmannianMap_app_projection_app (op (op (.of k R))) g
 
 namespace TauCeti.HopfIdeal
 
@@ -133,8 +121,8 @@ theorem exists_faithfullyFlat_mul_mapValue_ofPowerSeriesAlg_mem_quotientPointsSu
         AlgHom.mapValue (HahnSeries.mapAlgHom f) g *
             AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p ∈
           CommHopfAlgCat.quotientPointsSubgroup H I (.of k S⸨X⸩) := by
-  have : Module.FaithfullyFlat I.coinvariants H := hflat
-  have : Algebra.FormallySmooth I.coinvariants H := hsmooth
+  have : Module.FaithfullyFlat I.coinvariants H := RingHom.faithfullyFlat_algebraMap_iff.1 hflat
+  have : Algebra.FormallySmooth I.coinvariants H := RingHom.formallySmooth_algebraMap.1 hsmooth
   have hinj : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
     rw [HahnSeries.coe_ofPowerSeriesAlg]
     exact HahnSeries.ofPowerSeries_injective
@@ -156,7 +144,7 @@ theorem exists_faithfullyFlat_mul_mapValue_ofPowerSeriesAlg_mem_quotientPointsSu
       ← AlgHom.comp_assoc, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg, AlgHom.comp_assoc, ← hh]
     -- The algebra map of `H` over `B` is by definition the inclusion.
     rfl
-  have := (inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq_of_canonicalMap_injective hcan
+  have := (inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq hcan
     (A := .of k S⸨X⸩) (AlgHom.mapValue (HahnSeries.mapAlgHom f) g⁻¹)
     (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) (.toConv h))).mpr hcomp
   rwa [map_inv, inv_inv] at this
@@ -174,8 +162,8 @@ theorem isSheaf_range_loopGrassmannianMap_mkQuotient (I : HopfIdeal k H) :
     Presieve.IsSheaf (CommAlgCat.fpqcTopology k)
       (Subfunctor.range (CommHopfAlgCat.mkQuotient H I).loopGrassmannianMap.hom).toFunctor :=
   have := mono_loopGrassmannianMap_mkQuotient_hom I
-  Subfunctor.isSheaf_range_of_mono
-    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k (H.quotient I)).property) _
+  Presieve.isSheaf_iso _ (asIso (Subfunctor.toRange _))
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k (H.quotient I)).property)
 
 /-- **Loops whose class comes from `Gr_N`.** Let `N` be the closed subgroup of `G = Spec H` cut out
 by `I`, and suppose that `H` is faithfully flat and formally smooth over the functions `B` on `G`
@@ -200,7 +188,7 @@ theorem loopGrassmannianClass_mem_range_loopGrassmannianMap_mkQuotient_iff
       exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass (R := R) w
     have h : loopGrassmannianClass (BialgHom.mapDomain φ.hom m) =
         loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom f) g) := by
-      rw [← φ.loopGrassmannianMap_app_class, ← hm,
+      rw [← φ.loopGrassmannianMap_app_loopGrassmannianClass, ← hm,
         ← loopGrassmannianMapValue_loopGrassmannianClass, ← hw, loopGrassmannianMapValue_def,
         loopGrassmannianMapValue_def]
       exact NatTrans.naturality_apply _ _ _
@@ -220,8 +208,9 @@ theorem loopGrassmannianClass_mem_range_loopGrassmannianMap_mkQuotient_iff
         hflat hsmooth hcan hg
     refine (loopGrassmannianMapValue_mem_iff_of_faithfullyFlat
       (isSheaf_range_loopGrassmannianMap_mkQuotient I) hf).mp ⟨loopGrassmannianClass m, ?_⟩
-    rw [φ.loopGrassmannianMap_app_class, loopGrassmannianMapValue_loopGrassmannianClass, eq_comm,
-      loopGrassmannianClass_eq_iff, ← mem_range_mapValue_ofPowerSeriesAlg_iff]
+    rw [φ.loopGrassmannianMap_app_loopGrassmannianClass,
+      loopGrassmannianMapValue_loopGrassmannianClass, eq_comm, loopGrassmannianClass_eq_iff,
+      ← mem_range_mapValue_ofPowerSeriesAlg_iff]
     exact ⟨p, eq_inv_mul_of_mul_eq hm.symm⟩
 
 /-- **Closed subgroups with affine quotient give closed immersions of loop Grassmannians.** Let `N`
@@ -250,7 +239,8 @@ theorem isClosedImmersion_loopGrassmannianMap_mkQuotient
     rw [hg, loopGrassmannian_map_loopGrassmannianClass]
     refine (loopGrassmannianClass_mem_range_loopGrassmannianMap_mkQuotient_iff
       hflat hsmooth hcan).trans ?_
-    have hker (J : Ideal S) : (∀ s ∈ J, ψ.hom s = 0) ↔ J ≤ RingHom.ker (ψ.hom : S →+* C) := .rfl
+    have hker (J : Ideal S) : (∀ s ∈ J, ψ.hom s = 0) ↔ J ≤ RingHom.ker (ψ.hom : S →+* C) := by
+      simp only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, RingHom.coe_coe]
     rw [hker, Ideal.span_le, ← map_inv]
     constructor
     · rintro h _ ⟨b, hb, n, hn, rfl⟩
@@ -263,18 +253,6 @@ end CommRing
 end TauCeti.HopfIdeal
 
 namespace CommHopfAlgCat.Hom
-
-/-- If an affine group `G` is faithfully flat over the spectrum of the functions `B` invariant under
-a smooth closed subgroup `N`, and the canonical map of `N` is injective, then `G → Spec B` is
-formally smooth. -/
-private theorem formallySmooth_val_coinvariants {k : Type u} [CommRing k]
-    {H K : CommHopfAlgCat.{u} k} [Algebra.Smooth k K] (φ : H ⟶ K)
-    (hφ : Function.Surjective φ.hom)
-    (hflat : (HopfIdeal.kerOfSurjective φ.hom hφ).coinvariants.val.toRingHom.FaithfullyFlat)
-    (hcan : Function.Injective (HopfIdeal.kerOfSurjective φ.hom hφ).canonicalMap) :
-    (HopfIdeal.kerOfSurjective φ.hom hφ).coinvariants.val.toRingHom.FormallySmooth :=
-  ((HopfIdeal.smooth_val_coinvariants_iff hflat hcan).mpr
-    (.of_equiv (HopfIdeal.kerLiftBialgEquiv φ.hom hφ).symm.toAlgEquiv)).formallySmooth
 
 /-- The image of the map of loop Grassmannians induced by a closed immersion of affine groups only
 depends on the closed subgroup. -/
@@ -308,7 +286,8 @@ theorem isClosedImmersion_loopGrassmannianMap_of_smooth {k : Type u} [CommRing k
   refine ⟨Sheaf.injective_app_of_mono _, ?_⟩
   rw [φ.range_loopGrassmannianMap_of_surjective hφ]
   exact (HopfIdeal.isClosedImmersion_loopGrassmannianMap_mkQuotient hflat
-    (φ.formallySmooth_val_coinvariants hφ hflat hcan) hcan).isClosedSubfunctor_range
+    ((HopfIdeal.smooth_val_coinvariants_kerOfSurjective_iff hφ hflat hcan).mpr
+      inferInstance).formallySmooth hcan).isClosedSubfunctor_range
 
 end CommHopfAlgCat.Hom
 
@@ -347,12 +326,13 @@ theorem mem_range_loopGrassmannianMap_iff (h : IsShortExact p i) {A : ((CommAlgC
     refine .trans ?_ (NatTrans.naturality_apply (F := (loopGrassmannian k G).obj)
       (G := (loopGrassmannian k Q).obj) p.loopGrassmannianMap.hom
       (Y := op (op (.of k S))) (CommAlgCat.ofHom f).op.op z)
-    rw [← loopGrassmannianMapValue_def, hg, p.loopGrassmannianMap_app_class]
+    rw [← loopGrassmannianMapValue_def, hg, p.loopGrassmannianMap_app_loopGrassmannianClass]
   rw [i.range_loopGrassmannianMap_of_surjective h.surjective,
     ← loopGrassmannianMapValue_mem_iff_of_faithfullyFlat (R := A.unop.unop)
       (HopfIdeal.isSheaf_range_loopGrassmannianMap_mkQuotient _) hf, hg,
     HopfIdeal.loopGrassmannianClass_mem_range_loopGrassmannianMap_mkQuotient_iff hflat
-      (i.formallySmooth_val_coinvariants h.surjective hflat hcan) hcan, h.coinvariants_eq_range]
+      ((HopfIdeal.smooth_val_coinvariants_kerOfSurjective_iff h.surjective hflat hcan).mpr
+        inferInstance).formallySmooth hcan, h.coinvariants_eq_range]
   rw [← loopGrassmannianClass_one, loopGrassmannianClass_eq_iff, mul_one, ← map_inv] at hp
   rintro _ ⟨q, rfl⟩
   simpa using hp q
@@ -394,12 +374,30 @@ theorem Hom.isClosedImmersion_loopGrassmannianMap_of_isLinearlyReductive
     (HopfIdeal.faithfullyFlat_coinvariants_of_isLinearlyReductive _ this)
     (HopfIdeal.canonicalMap_bijective_of_isLinearlyReductive _ this).injective
 
+/-- **The loop Grassmannian of a smooth linearly reductive group is closed in that of some `GLₙ`.**
+A smooth linearly reductive group `G` over a field has a closed immersion into some `GLₙ` such that
+the induced map `Gr_G ⟶ Gr_{GLₙ}` is a closed immersion. -/
+theorem exists_isClosedImmersion_loopGrassmannianMap_coordinateHopfAlgebra_of_isLinearlyReductive
+    (H : CommHopfAlgCat.{u} k) [Algebra.Smooth k H]
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
+    ∃ (n : ℕ) (φ : GeneralLinear.coordinateHopfAlgebra k n ⟶ H), Function.Surjective φ.hom ∧
+      IsClosedImmersion φ.loopGrassmannianMap.hom := by
+  obtain ⟨n, φ, hφ⟩ := Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
+  exact ⟨n, ofHom φ, hφ,
+    (ofHom φ).isClosedImmersion_loopGrassmannianMap_of_isLinearlyReductive hφ hH⟩
+
+end CommHopfAlgCat
+
+namespace TauCeti.FiniteTypeCommHopfAlgCat
+
+variable {k : Type u} [Field k]
+
 /-- **Subgroups with reductive identity component, in characteristic zero.** Let `φ : H ⟶ K` be the
 surjection of coordinate Hopf algebras given by a closed immersion `N → G` of affine groups of
 finite type over a field `k` of characteristic zero, and suppose that the identity component of `N`
 over an algebraic closure of `k` is reductive; `N` itself need not be connected. Then
 `Gr_N ⟶ Gr_G` is a closed immersion. -/
-theorem Hom.isClosedImmersion_loopGrassmannianMap_of_reductive_identityComponent [CharZero k]
+theorem isClosedImmersion_loopGrassmannianMap_hom_of_reductive_identityComponent [CharZero k]
     {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (φ : H ⟶ K) (hφ : Function.Surjective φ.hom.hom)
     (hK : reductiveCommHopfAlgProperty (AlgebraicClosure k)
       (FiniteTypeCommHopfAlgCat.identityComponent
@@ -415,7 +413,7 @@ theorem Hom.isClosedImmersion_loopGrassmannianMap_of_reductive_identityComponent
 Hopf algebras given by a closed immersion `N → G` of affine groups of finite type over a field of
 characteristic zero, with `N` reductive. Then `Gr_N ⟶ Gr_G` is a closed immersion. The group `G`
 need not be reductive. -/
-theorem Hom.isClosedImmersion_loopGrassmannianMap_of_reductive [CharZero k]
+theorem isClosedImmersion_loopGrassmannianMap_hom_of_reductive [CharZero k]
     {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (φ : H ⟶ K) (hφ : Function.Surjective φ.hom.hom)
     (hK : reductiveCommHopfAlgProperty k K) :
     IsClosedImmersion φ.hom.loopGrassmannianMap.hom := by
@@ -423,18 +421,6 @@ theorem Hom.isClosedImmersion_loopGrassmannianMap_of_reductive [CharZero k]
   have : Algebra.Smooth k K := HopfAlgebra.smooth_of_charZero k K
   exact φ.hom.isClosedImmersion_loopGrassmannianMap_of_isLinearlyReductive hφ
     ((linearlyReductiveCommHopfAlgProperty_iff k _).mp hK.linearlyReductive)
-
-/-- **The loop Grassmannian of a smooth linearly reductive group is closed in that of some `GLₙ`.**
-A smooth linearly reductive group `G` over a field has a closed immersion into some `GLₙ` such that
-the induced map `Gr_G ⟶ Gr_{GLₙ}` is a closed immersion. -/
-theorem exists_isClosedImmersion_loopGrassmannianMap_coordinateHopfAlgebra_of_isLinearlyReductive
-    (H : CommHopfAlgCat.{u} k) [Algebra.Smooth k H]
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
-    ∃ (n : ℕ) (φ : GeneralLinear.coordinateHopfAlgebra k n ⟶ H), Function.Surjective φ.hom ∧
-      IsClosedImmersion φ.loopGrassmannianMap.hom := by
-  obtain ⟨n, φ, hφ⟩ := Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
-  exact ⟨n, ofHom φ, hφ,
-    (ofHom φ).isClosedImmersion_loopGrassmannianMap_of_isLinearlyReductive hφ hH⟩
 
 /-- **The loop Grassmannian of a reductive group is closed in that of some `GLₙ`**, in
 characteristic zero. A reductive group `G` over a field of characteristic zero has a closed
@@ -444,9 +430,9 @@ theorem exists_isClosedImmersion_loopGrassmannianMap_coordinateHopfAlgebra_of_re
     ∃ (n : ℕ) (φ : GeneralLinear.coordinateHopfAlgebra k n ⟶ H.obj), Function.Surjective φ.hom ∧
       IsClosedImmersion φ.loopGrassmannianMap.hom :=
   have : Algebra.Smooth k H := HopfAlgebra.smooth_of_charZero k H
-  exists_isClosedImmersion_loopGrassmannianMap_coordinateHopfAlgebra_of_isLinearlyReductive H.obj
+  H.obj.exists_isClosedImmersion_loopGrassmannianMap_coordinateHopfAlgebra_of_isLinearlyReductive
     ((linearlyReductiveCommHopfAlgProperty_iff k _).mp hH.linearlyReductive)
 
-end CommHopfAlgCat
+end TauCeti.FiniteTypeCommHopfAlgCat
 
 end

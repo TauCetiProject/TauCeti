@@ -39,8 +39,6 @@ Passing to the image of a sheaf morphism preserves its kernel pair.
   families of morphisms of presheaves whose images locally cover the target.
 * `CategoryTheory.Subfunctor.mem_obj_of_sieveOfSection_mem`: a section of a separated presheaf which
   is locally in a subsheaf is in the subsheaf.
-* `CategoryTheory.Subfunctor.isSheaf_range_of_mono`: the image of a sheaf under a monomorphism of
-  presheaves is a sheaf.
 * `CategoryTheory.Subfunctor.preimage_comp_eq_preimage_comp_iff`: inverse images of a subsheaf under
   two morphisms can be compared after composing with a locally surjective morphism.
 * `CategoryTheory.Subfunctor.ofEqUniv`: the subfunctor of the sections `x` with
@@ -153,13 +151,6 @@ theorem mem_obj_of_sieveOfSection_mem {G : Subfunctor F} {J : GrothendieckTopolo
   have hy : ((hG _ hx).amalgamate _ hc).val = x := (hF _ hx).ext fun V f hf ↦
     congrArg Subtype.val ((hG _ hx).valid_glue hc f hf)
   exact hy ▸ ((hG _ hx).amalgamate _ hc).property
-
-/-- The image of a sheaf under a monomorphism of presheaves is a sheaf, because it is isomorphic to
-the source. The target need not be a sheaf. -/
-theorem isSheaf_range_of_mono {F' : Cᵒᵖ ⥤ Type w} {J : GrothendieckTopology C}
-    (hF' : Presieve.IsSheaf J F') (p : F' ⟶ F) [Mono p] :
-    Presieve.IsSheaf J (range p).toFunctor :=
-  Presieve.isSheaf_iso J (asIso (toRange p)) hF'
 
 /-- Inverse images of a subsheaf of a separated presheaf under two morphisms `s, t : P ⟶ F` agree as
 soon as they agree after composing with a locally surjective morphism `w : R ⟶ P`. -/
