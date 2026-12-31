@@ -23,8 +23,10 @@ evaluation map of `D`. This file composes it with maps of total spaces. No condi
 needed, so this includes `k = ℤ`.
 
 Followed by the projection to `Z`, it is the map to the homology of the total space `Z`
-(`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap`), an isomorphism when `φ` is a weak
-homotopy equivalence. If `W` is a sublevel region and `p` is a Serre fibration, the DG Morse
+(`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap`), an isomorphism when `W` is a
+sublevel region and `φ` is a weak homotopy equivalence
+(`TauCeti.DGMorseRegionDatum.CellChains.isIso_totalSpaceHomologyMap`). If `W` is a sublevel region
+and `p` is a Serre fibration, the DG Morse
 homology of `D` is the homology of the pullback `W ×_Y Z` of `p` along `φ`, the total space of the
 pulled-back fibration (`TauCeti.DGMorseRegionDatum.CellChains.pullbackHomologyIso`).
 
