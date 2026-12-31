@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Relative
 import TauCeti.Algebra.Homology.ComplexShape.Basic
+import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.ModuleCat.Cokernel
 
 /-!
