@@ -14,8 +14,9 @@ public import TauCeti.RingTheory.LaurentSeries.Units
 # Loop factorization for diagonalizable groups over an arbitrary ring
 
 Let `D(M)` be the diagonalizable group with character group `M` over a commutative ring `k`, and let
-`R` be a commutative `k`-algebra. No condition is put on `M` or on `R`; in particular `R` can have
-nilpotent elements and a disconnected spectrum. For `M = ℤⁿ` the group is a split torus.
+`R` be a commutative `k`-algebra. No condition is put on `M` or on `R`; in particular `M` need not
+be commutative, and `R` can have nilpotent elements and a disconnected spectrum. For `M = ℤⁿ` the
+group is a split torus.
 
 This file describes the loops `D(M)(R⸨t⸩)`. For a homomorphism `l` from `M` to the locally constant
 functions `Spec R → ℤ`, there is a loop `tˡ`, which over the clopen subsets of `Spec R` on which
@@ -30,6 +31,9 @@ A loop is a character `M →* R⸨t⸩ˣ`, and the statements follow from the di
 If `R` is reduced, the only strictly negative loop is the identity. If `R` is a domain, the
 functions `l m` are moreover constant, and the decomposition is that of
 `TauCeti.DiagonalizableGroup.exists_eq_loopPoint_mul`.
+
+The statement of the loop factorization and its use for the coset spaces follow the treatment of
+`GLₙ` over a field in `TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.GeneralLinear`.
 
 ## Main definitions
 
@@ -57,7 +61,6 @@ functions `l m` are moreover constant, and the decomposition is that of
 public section
 
 open CategoryTheory WithConv TauCeti.HopfAlgebra TauCeti.Cocharacter TauCeti.LaurentSeries
-open TauCeti.CategoryTheory (cosetPresheaf)
 open scoped LaurentPolynomial LaurentSeries PowerSeries
 
 universe u v w w'
@@ -69,8 +72,57 @@ namespace TauCeti.DiagonalizableGroup
 
 section Points
 
-variable {k : Type u} {M : Type v} [CommRing k] [CommGroup M]
-variable {R : Type w} [CommRing R] [Algebra k R]
+variable {k : Type u} {M : Type v} [Group M] {R : Type w} [CommRing R]
+
+section CommSemiring
+
+variable [CommSemiring k] [Algebra k R]
+
+variable (k M R) in
+/-- **The loops `tˡ`** of the diagonalizable group with character group `M`, for homomorphisms `l`
+from `M` to the locally constant functions `Spec R → ℤ`. The value of `tˡ` at a character `m` is the
+locally constant power `t ^ l m` of `t`. -/
+noncomputable def locallyConstantLoopPoint :
+    (M →* Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) →*
+      WithConv (MonoidAlgebra k M →ₐ[k] R⸨X⸩) :=
+  (pointsMulEquiv (R := k)).symm.toMonoidHom.comp (MonoidHom.compHom (unitXPow R))
+
+/-- The value of `tˡ` at a character `m` is `t ^ l m`. -/
+-- Not `@[simp]`: `pointsMulEquiv_apply` already simplifies the left-hand side.
+theorem pointsMulEquiv_locallyConstantLoopPoint
+    (l : M →* Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) (m : M) :
+    pointsMulEquiv (locallyConstantLoopPoint k M R l) m = unitXPow R (l m) :=
+  DFunLike.congr_fun ((pointsMulEquiv (R := k)).apply_symm_apply ((unitXPow R).comp l)) m
+
+/-- A loop whose values at characters are Laurent polynomials is a polynomial loop. -/
+private theorem mem_range_mapValue_toLaurentSeriesAlgHom {R : Type w} [CommSemiring R] [Algebra k R]
+    {g : WithConv (MonoidAlgebra k M →ₐ[k] R⸨X⸩)}
+    (h : ∀ m, pointsMulEquiv g m ∈ (Units.map (LaurentPolynomial.toLaurentSeries (R := R) :
+      R[T;T⁻¹] →* R⸨X⸩)).range) :
+    g ∈ (AlgHom.mapValue (H := MonoidAlgebra k M)
+      (LaurentPolynomial.toLaurentSeriesAlgHom k : R[T;T⁻¹] →ₐ[k] R⸨X⸩)).range := by
+  have hinj : Function.Injective (LaurentPolynomial.toLaurentSeriesAlgHom (R := R) k) := by
+    rw [LaurentPolynomial.coe_toLaurentSeriesAlgHom]
+    exact LaurentPolynomial.toLaurentSeries_injective
+  refine MonoidHom.mem_range.2 (MonoidHom.mem_mrange.1
+    ((mem_mrange_mapValue_iff_forall_pointsMulEquiv hinj).2 fun m ↦ ?_))
+  obtain ⟨a, ha⟩ := h m
+  exact ⟨a, by simpa using congrArg Units.val ha⟩
+
+end CommSemiring
+
+variable [CommRing k] [Algebra k R]
+
+/-- If the values of `l` are constant functions, then `l` is a cocharacter `ψ` of `D(M)` and `tˡ` is
+the loop `t^ψ` of `ψ`. -/
+theorem locallyConstantLoopPoint_const {M : Type v} [CommGroup M] (ψ : M →* Multiplicative ℤ) :
+    locallyConstantLoopPoint k M R
+        ((LocallyConstant.constAddMonoidHom (X := PrimeSpectrum R)).toMultiplicative.comp ψ) =
+      loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ) := by
+  refine pointsMulEquiv.injective (MonoidHom.ext fun m ↦ ?_)
+  rw [pointsMulEquiv_locallyConstantLoopPoint, pointsMulEquiv_loopPoint, pairing_def,
+    ← unitXPow_const]
+  simp
 
 /-- **Strictly negative loops of a diagonalizable group.** A loop of `D(M)` is strictly negative
 exactly when all its values at characters lie in `negativeUnits R`. -/
@@ -109,33 +161,6 @@ theorem negativeLoopSubgroup_eq_bot [IsReduced R] :
   rw [negativeUnits_eq_bot, Subgroup.mem_bot] at h
   rw [h, map_one, one_apply]
 
-variable (k M R) in
-/-- **The loops `tˡ`** of the diagonalizable group with character group `M`, for homomorphisms `l`
-from `M` to the locally constant functions `Spec R → ℤ`. The value of `tˡ` at a character `m` is the
-locally constant power `t ^ l m` of `t`. -/
-noncomputable def locallyConstantLoopPoint :
-    (M →* Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) →*
-      WithConv (MonoidAlgebra k M →ₐ[k] R⸨X⸩) :=
-  (pointsMulEquiv (R := k)).symm.toMonoidHom.comp (MonoidHom.compHom (unitXPow R))
-
-/-- The value of `tˡ` at a character `m` is `t ^ l m`. -/
--- Not `@[simp]`: `pointsMulEquiv_apply` already simplifies the left-hand side.
-theorem pointsMulEquiv_locallyConstantLoopPoint
-    (l : M →* Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) (m : M) :
-    pointsMulEquiv (locallyConstantLoopPoint k M R l) m = unitXPow R (l m) :=
-  DFunLike.congr_fun ((pointsMulEquiv (R := k)).apply_symm_apply ((unitXPow R).comp l)) m
-
-/-- If the values of `l` are constant functions, then `l` is a cocharacter `ψ` of `D(M)` and `tˡ` is
-the loop `t^ψ` of `ψ`. -/
-theorem locallyConstantLoopPoint_const (ψ : M →* Multiplicative ℤ) :
-    locallyConstantLoopPoint k M R
-        ((LocallyConstant.constAddMonoidHom (X := PrimeSpectrum R)).toMultiplicative.comp ψ) =
-      loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ) := by
-  refine pointsMulEquiv.injective (MonoidHom.ext fun m ↦ ?_)
-  rw [pointsMulEquiv_locallyConstantLoopPoint, pointsMulEquiv_loopPoint, pairing_def,
-    ← unitXPow_const]
-  simp
-
 /-- The product homomorphism underlying `loopFactorizationEquiv`. -/
 private noncomputable def loopFactorizationHom :
     (M →* Multiplicative (LocallyConstant (PrimeSpectrum R) ℤ)) ×
@@ -153,10 +178,11 @@ private theorem pointsMulEquiv_loopFactorizationHom
     pointsMulEquiv (loopFactorizationHom x) m =
       unitsMulEquiv R (x.1 m, ⟨_, mem_negativeLoopSubgroup_iff.1 x.2.1.property m⟩,
         pointsMulEquiv x.2.2 m) := by
-  rw [unitsMulEquiv_apply, loopFactorizationHom, MonoidHom.coprod_apply, MonoidHom.coprod_apply,
-    map_mul, map_mul, mul_apply, mul_apply,
-    pointsMulEquiv_locallyConstantLoopPoint, pointsMulEquiv_mapValue_ofPowerSeriesAlg,
-    Subgroup.subtype_apply]
+  have hpos (v : R⟦X⟧ˣ) : Units.map (HahnSeries.ofPowerSeriesAlg ℤ k).toMonoidHom v =
+      Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) v := Units.ext (by simp)
+  simp only [unitsMulEquiv_apply, loopFactorizationHom, MonoidHom.coprod_apply, map_mul, mul_apply,
+    pointsMulEquiv_locallyConstantLoopPoint, Subgroup.subtype_apply, pointsMulEquiv_mapValue,
+    MonoidHom.comp_apply, hpos]
 
 private theorem loopFactorizationHom_bijective :
     Function.Bijective (loopFactorizationHom (k := k) (M := M) (R := R)) := by
@@ -214,24 +240,9 @@ theorem loopFactorizationEquiv_symm_apply_fst_apply (g : WithConv (MonoidAlgebra
   exact (congrArg Prod.fst (((unitsMulEquiv R).symm_apply_eq).2
     (pointsMulEquiv_loopFactorizationHom x m))).symm
 
-/-- A loop whose values at characters are Laurent polynomials is a polynomial loop. -/
-private theorem mem_range_mapValue_toLaurentSeriesAlgHom
-    {g : WithConv (MonoidAlgebra k M →ₐ[k] R⸨X⸩)}
-    (h : ∀ m, pointsMulEquiv g m ∈ (Units.map (LaurentPolynomial.toLaurentSeries (R := R) :
-      R[T;T⁻¹] →* R⸨X⸩)).range) :
-    g ∈ (AlgHom.mapValue (H := MonoidAlgebra k M)
-      (LaurentPolynomial.toLaurentSeriesAlgHom k : R[T;T⁻¹] →ₐ[k] R⸨X⸩)).range := by
-  have hinj : Function.Injective (LaurentPolynomial.toLaurentSeriesAlgHom (R := R) k) := by
-    rw [LaurentPolynomial.coe_toLaurentSeriesAlgHom]
-    exact LaurentPolynomial.toLaurentSeries_injective
-  refine MonoidHom.mem_range.2 (MonoidHom.mem_mrange.1
-    ((mem_mrange_mapValue_iff_forall_pointsMulEquiv hinj).2 fun m ↦ ?_))
-  obtain ⟨a, ha⟩ := h m
-  exact ⟨a, by simpa using congrArg Units.val ha⟩
-
 end Points
 
-variable (k : Type u) (M : Type v) [CommRing k] [CommGroup M] (R : CommAlgCat.{w} k)
+variable (k : Type u) (M : Type v) [CommRing k] [Group M] (R : CommAlgCat.{w} k)
 
 /-- **Loop factorization for diagonalizable groups.** Over every commutative `k`-algebra, a loop of
 `D(M)` is the product of a polynomial loop and a positive loop. -/
@@ -259,12 +270,8 @@ theorem exists_polynomialLoop_mul_positiveLoop
 `k`-algebra. -/
 theorem polynomialLoopCosetToLoopCoset_app_bijective :
     Function.Bijective
-      ((polynomialLoopCosetToLoopCoset.{u, max u v, w, w'} k (MonoidAlgebra k M)).app R) := by
-  refine ⟨polynomialLoopCosetToLoopCoset_app_injective _ _ _, fun x ↦ ?_⟩
-  induction x using cosetPresheaf.induction_on with | h g =>
-  obtain ⟨p, q, rfl⟩ := exists_polynomialLoop_mul_positiveLoop k M R g
-  refine ⟨cosetPresheaf.mk _ _ p, ?_⟩
-  rw [polynomialLoopCosetToLoopCoset_app_mk, cosetPresheaf.mk_mul_of_mem]
-  exact ⟨q, rfl⟩
+      ((polynomialLoopCosetToLoopCoset.{u, max u v, w, w'} k (MonoidAlgebra k M)).app R) :=
+  (polynomialLoopCosetToLoopCoset_app_bijective_iff _ _ _).2
+    (exists_polynomialLoop_mul_positiveLoop k M R)
 
 end TauCeti.DiagonalizableGroup
