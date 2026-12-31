@@ -30,7 +30,9 @@ least `n + 1`, and its product is at most `(∏ i ∈ range n, f i) * f (n + 1)`
 (`Finset.prod_le_prod_range_mul_of_not_subset`). For a strictly decreasing positive sequence the
 right-hand side is strictly smaller than the product over `range (n + 1)`, which gives an explicit
 gap between the initial segment and every other set of the same size. This is how a dominant term
-is singled out among the products of `n` entries of a decreasing sequence of norms.
+is singled out among the products of `n` entries of a decreasing sequence of norms. The geometric
+means of the initial segments decrease: `(∏ k ∈ range j, f k) ^ i ≤ (∏ k ∈ range i, f k) ^ j` for
+`i ≤ j` (`Finset.prod_range_pow_le_prod_range_pow`).
 
 The additive counterpart holds in any ordered additive commutative monoid, with no sign condition:
 the sum of an antitone sequence over `s` is at most its sum over `range #s`
@@ -119,6 +121,29 @@ theorem prod_le_prod_range_card (hf₀ : ∀ i, 0 ≤ f i) (hf : Antitone f) (s 
   rw [hk, card_range]
   exact le_min (card_filter_le _ _)
     ((card_le_card fun i hi ↦ mem_range.2 (mem_filter.1 hi).2).trans_eq (card_range k))
+
+/-- **The geometric means of a nonnegative antitone sequence decrease**, written without roots: for
+`i ≤ j`, the `i`-th power of the product of the first `j` terms is at most the `j`-th power of the
+product of the first `i` terms. -/
+theorem prod_range_pow_le_prod_range_pow (hf₀ : ∀ i, 0 ≤ f i) (hf : Antitone f) {i j : ℕ}
+    (hij : i ≤ j) : (∏ k ∈ range j, f k) ^ i ≤ (∏ k ∈ range i, f k) ^ j := by
+  obtain rfl | hi := i.eq_zero_or_pos
+  · simp
+  have := PosMulMono.toMulPosMono (α := R)
+  -- Nonnegativity of nonempty products replaces that of powers, which needs `0 ≤ 1`.
+  have hpow {a : R} (ha : 0 ≤ a) {n : ℕ} (hn : 0 < n) : 0 ≤ a ^ n := by
+    rw [← card_range n, ← prod_const]
+    exact prod_nonneg_of_nonempty (nonempty_range_iff.2 hn.ne') fun _ _ ↦ ha
+  induction j, hij using Nat.le_induction with
+  | base => rfl
+  | succ j hij ih =>
+    have hle : f j ^ i ≤ ∏ k ∈ range i, f k := by
+      rw [← card_range i, ← prod_const, card_range]
+      exact prod_le_prod_of_nonneg_of_le (fun _ _ ↦ hf₀ j) fun k hk ↦
+        hf ((mem_range.1 hk).le.trans hij)
+    rw [prod_range_succ, mul_pow, pow_succ]
+    exact mul_le_mul ih hle (hpow (hf₀ j) hi) (hpow (prod_nonneg_of_nonempty
+      (nonempty_range_iff.2 hi.ne') fun k _ ↦ hf₀ k) (hi.trans_le hij))
 
 /-- For a finite nonnegative antitone sequence `f`, the product of `f` over a set `s` of indices is
 at most its product over the initial segment of the same size. -/
