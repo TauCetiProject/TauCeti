@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Points
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -150,30 +151,30 @@ theorem pairingKernelIdeal_pullback_fst {S' : Scheme.{u}} (s : S' ⟶ S)
 
 variable (c : LineBundleClass G.left)
 
-/-- The closed subscheme of `G` representing the kernel of the pairing of `c`. -/
-private noncomputable abbrev pairingKernelOver : Over S :=
-  Over.mk (c.pairingKernelIdeal.subschemeι ≫ G.hom)
+/-- The inclusion in `G` of the closed subscheme representing the kernel of the pairing of `c`. -/
+private noncomputable abbrev pairingKernelInclusion :
+    c.pairingKernelIdeal.subschemeOver G.hom ⟶ G :=
+  c.pairingKernelIdeal.subschemeOverι G.hom
 
-/-- The inclusion of the closed subscheme representing the kernel of the pairing of `c`. -/
-private noncomputable abbrev pairingKernelInclusion : pairingKernelOver c ⟶ G :=
-  Over.homMk c.pairingKernelIdeal.subschemeι
-
-private instance : IsClosedImmersion (pairingKernelInclusion c).left :=
-  inferInstanceAs (IsClosedImmersion c.pairingKernelIdeal.subschemeι)
+omit [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom] in
+/-- The ideal sheaf of the inclusion is `pairingKernelIdeal c`. -/
+private theorem ker_pairingKernelInclusion_left :
+    (pairingKernelInclusion c).left.ker = c.pairingKernelIdeal :=
+  (congrArg Scheme.Hom.ker (c.pairingKernelIdeal.subschemeOverι_left G.hom)).trans
+    c.pairingKernelIdeal.ker_subschemeι
 
 /-- The inclusion is itself a point of the kernel of the pairing. -/
 private theorem pairingKernelInclusion_mem :
-    pairingKernelInclusion c ∈ pairingKernel c (pairingKernelOver c) :=
-  pairingKernelIdeal_le_ker_iff.1 c.pairingKernelIdeal.ker_subschemeι.ge
+    pairingKernelInclusion c ∈ pairingKernel c _ :=
+  pairingKernelIdeal_le_ker_iff.1 (ker_pairingKernelInclusion_left c).ge
 
 /-- The closed subscheme of the kernel of the pairing is a subgroup scheme, since its points form
 subgroups. -/
 private theorem exists_grpObj_isMonHom_pairingKernelInclusion :
-    ∃ _ : GrpObj (pairingKernelOver c), IsMonHom (pairingKernelInclusion c) := by
+    ∃ _ : GrpObj (c.pairingKernelIdeal.subschemeOver G.hom),
+      IsMonHom (pairingKernelInclusion c) := by
   have hi := pairingKernelInclusion_mem c
-  -- `pairingKernelInclusion c` is by definition the inclusion of the closed subscheme.
-  rw [GroupScheme.exists_grpObj_isMonHom_iff_ker_le,
-    show (pairingKernelInclusion c).left.ker = _ from c.pairingKernelIdeal.ker_subschemeι,
+  rw [GroupScheme.exists_grpObj_isMonHom_iff_ker_le, ker_pairingKernelInclusion_left,
     pairingKernelIdeal_le_ker_iff, pairingKernelIdeal_le_ker_iff, pairingKernelIdeal_le_ker_iff]
   refine ⟨?_, ?_, ?_⟩
   · rw [MonObj.one_eq_one]
@@ -199,7 +200,7 @@ noncomputable def pairingKernelScheme : ClosedSubgroupScheme (Grp.mk G) :=
 theorem ker_pairingKernelScheme_arrow :
     c.pairingKernelScheme.val.arrow.hom.hom.left.ker = c.pairingKernelIdeal := by
   rw [pairingKernelScheme, ClosedSubgroupScheme.ker_mk_arrow]
-  exact c.pairingKernelIdeal.ker_subschemeι
+  exact ker_pairingKernelInclusion_left c
 
 variable {c}
 
@@ -242,9 +243,7 @@ theorem le_pairingKernelScheme_mul {c d : LineBundleClass G.left}
 @[simp]
 theorem pairingKernelScheme_eq_mk_id_iff {c : LineBundleClass G.left} :
     c.pairingKernelScheme = ClosedSubgroupScheme.mk (𝟙 (Grp.mk G)) ↔ mumfordClass G c = 1 := by
-  rw [ClosedSubgroupScheme.eq_iff_ker_eq, ker_pairingKernelScheme_arrow,
-    ClosedSubgroupScheme.ker_mk_arrow, ← pairingKernelIdeal_eq_bot_iff]
-  exact iff_of_eq (congrArg _ (Scheme.Hom.ker_eq_bot_of_isIso (𝟙 G : G ⟶ G).left))
+  simp [ClosedSubgroupScheme.eq_iff_ker_eq, Scheme.Hom.ker_eq_bot_of_isIso]
 
 /-- For the trivial class, `K(c)` is all of `G`. -/
 @[simp]
@@ -278,21 +277,13 @@ theorem exists_comp_pairingKernelScheme_arrow_eq_torsionι [IsCommMonObj G]
 /-- A class and its inverse have the same `K(c)`. -/
 @[simp]
 theorem pairingKernelScheme_inv : c⁻¹.pairingKernelScheme = c.pairingKernelScheme :=
-  le_antisymm
-    (le_pairingKernelScheme_iff.2
-      (pairingKernel_inv c _ ▸ pairingKernelScheme_arrow_mem_pairingKernel c⁻¹))
-    (le_pairingKernelScheme_iff.2
-      ((pairingKernel_inv c _).symm ▸ pairingKernelScheme_arrow_mem_pairingKernel c))
+  ClosedSubgroupScheme.eq_iff_ker_eq.2 (by simp [pairingKernelIdeal_def])
 
 /-- Tensoring with a class pulled back from the base does not change `K(c)`. -/
 @[simp]
 theorem pairingKernelScheme_mul_pullback_hom (d : LineBundleClass S) :
     (c * pullback G.hom d).pairingKernelScheme = c.pairingKernelScheme :=
-  le_antisymm
-    (le_pairingKernelScheme_iff.2 (pairingKernel_mul_pullback_hom c d _ ▸
-      pairingKernelScheme_arrow_mem_pairingKernel (c * pullback G.hom d)))
-    (le_pairingKernelScheme_iff.2 ((pairingKernel_mul_pullback_hom c d _).symm ▸
-      pairingKernelScheme_arrow_mem_pairingKernel c))
+  ClosedSubgroupScheme.eq_iff_ker_eq.2 (by simp [pairingKernelIdeal_def])
 
 open scoped CategoryTheory.Obj in
 /-- **The points of the base change of `K(c)`.** For an arbitrary morphism `s : S' ⟶ S`, the base

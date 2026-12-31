@@ -61,14 +61,14 @@ theorem pairingKernelScheme_eq_mk_kernel_ι
       a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T := by
     rw [mumfordPicardZeroGroupHom_hom_hom]
     exact hP.comp_mumfordPicardZeroMorphism_eq_one_iff hc a
+  rw [ClosedSubgroupScheme.eq_iff_ker_eq, ClosedSubgroupScheme.ker_mk_arrow]
   refine le_antisymm ?_ ?_
+  · rw [LineBundleClass.ker_pairingKernelScheme_arrow,
+      LineBundleClass.pairingKernelIdeal_le_ker_iff, ← hf]
+    exact kernel_ι_comp_hom f
   · obtain ⟨y, hy⟩ := (exists_comp_kernel_ι_hom_iff _).2
       ((hf _).2 (LineBundleClass.mk L).pairingKernelScheme_arrow_mem_pairingKernel)
-    rw [ClosedSubgroupScheme.le_iff_ker_le, ClosedSubgroupScheme.ker_mk_arrow, ← hy]
+    rw [← hy]
     exact y.left.le_ker_comp _
-  · rw [ClosedSubgroupScheme.le_iff_ker_le, ClosedSubgroupScheme.ker_mk_arrow,
-      LineBundleClass.ker_pairingKernelScheme_arrow, LineBundleClass.pairingKernelIdeal_le_ker_iff,
-      ← hf]
-    exact kernel_ι_comp_hom f
 
 end CategoryTheory.Functor.RepresentableBy
