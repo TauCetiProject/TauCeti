@@ -104,6 +104,7 @@ theorem dualCoefficientTrace_apply (G : X.Modules) [G.IsFinitePresentation] (a :
 /-- **The trace of a pulled-back class.** For a class `x` on `X`, the trace of its pullback
 `dualCoefficientPullback x` to `Y` is the trace `Tr_f (f^* x)` on cohomology of its pullback with
 coefficients `f^* (Hom(G, Ωᵈ_{X/O}) ⊗ O/(a))`. -/
+@[simp]
 theorem dualCoefficientTrace_dualCoefficientPullback (G : X.Modules) [G.IsFinitePresentation]
     (a : O) (i : ℕ) (x) :
     dualCoefficientTrace d f G a i (dualCoefficientPullback d f G a i x) =

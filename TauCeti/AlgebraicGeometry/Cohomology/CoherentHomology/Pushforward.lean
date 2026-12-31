@@ -104,9 +104,9 @@ def dualCoefficientPullbackHom (g : Y ⟶ Y') [g.IsOver (Spec (.of O))] (F : Y'.
           (differentialForms O (Y ↘ Spec (.of O)) d)).scalarQuotient
         (baseRingToGlobalSections O Y a) :=
   (pullbackScalarQuotientIso _ g _).hom ≫
-    Limits.cokernel.desc _ (ihomDifferentialFormsPullbackHom O d g F ≫ Limits.cokernel.π _) (by
-      rw [g.appTop_baseRingToGlobalSections, ← Category.assoc, globalSectionsSmul_naturality,
-        Category.assoc, Limits.cokernel.condition, Limits.comp_zero])
+    Limits.cokernel.map _ _ (ihomDifferentialFormsPullbackHom O d g F)
+      (ihomDifferentialFormsPullbackHom O d g F) (by
+        rw [g.appTop_baseRingToGlobalSections, globalSectionsSmul_naturality])
 
 /-- `dualCoefficientPullbackHom` is the reduction modulo `a` of
 `ihomDifferentialFormsPullbackHom`. -/
@@ -327,39 +327,26 @@ end Comp
 
 section IsIso
 
-variable (g : Y ⟶ Y') [g.IsOver (Spec (.of O))] [Flat g] [IsIso (cotangentMap O g)]
-  (F : Y'.Modules) [F.IsFinitePresentation]
+variable (g : Y ⟶ Y') [g.IsOver (Spec (.of O))] (F : Y'.Modules)
 
 /-- Along a flat morphism whose cotangent map is an isomorphism, for instance an étale one, the
 comparison `g^* Hom(F, Ωᵈ_{Y'/O}) ⟶ Hom(g^* F, Ωᵈ_{Y/O})` of Serre-dual coefficients is an
 isomorphism for a finitely presented `F`. -/
-instance isIso_ihomDifferentialFormsPullbackHom :
+instance isIso_ihomDifferentialFormsPullbackHom [Flat g] [IsIso (cotangentMap O g)]
+    [F.IsFinitePresentation] :
     IsIso (ihomDifferentialFormsPullbackHom O d g F) := by
   have := g.isIso_pullback_ihomComparison_app F (differentialForms O (Y' ↘ Spec (.of O)) d)
   rw [ihomDifferentialFormsPullbackHom_def]
   infer_instance
 
-/-- Along a flat morphism whose cotangent map is an isomorphism, for instance an étale one, the
-comparison `g^* (Hom(F, Ωᵈ_{Y'/O}) ⊗ O/(a)) ⟶ Hom(g^* F, Ωᵈ_{Y/O}) ⊗ O/(a)` of reduced Serre-dual
-coefficients is an isomorphism for a finitely presented `F`. -/
-instance isIso_dualCoefficientPullbackHom (a : O) :
-    IsIso (dualCoefficientPullbackHom d g F a) := by
-  -- The inverse is induced on the quotient by the inverse of the unreduced comparison.
-  have w : ((ihom ((Scheme.Modules.pullback g).obj F)).obj
-        (differentialForms O (Y ↘ Spec (.of O)) d)).globalSectionsSmul
-          (baseRingToGlobalSections O Y a) ≫ inv (ihomDifferentialFormsPullbackHom O d g F) ≫
-      (Scheme.Modules.pullback g).map (Limits.cokernel.π
-        (((ihom F).obj (differentialForms O (Y' ↘ Spec (.of O)) d)).globalSectionsSmul
-          (baseRingToGlobalSections O Y' a))) = 0 := by
-    rw [globalSectionsSmul_naturality_assoc, ← g.appTop_baseRingToGlobalSections,
-      ← pullback_map_globalSectionsSmul, ← Functor.map_comp, Limits.cokernel.condition,
-      Functor.map_zero, Limits.comp_zero]
-  refine ⟨Limits.cokernel.desc _ _ w, ?_, ?_⟩
-  · rw [← cancel_epi ((Scheme.Modules.pullback g).map (Limits.cokernel.π _)),
-      pullback_map_π_comp_dualCoefficientPullbackHom_assoc]
-    simp
-  · refine Limits.coequalizer.hom_ext ?_
-    simp
+/-- Whenever the comparison `g^* Hom(F, Ωᵈ_{Y'/O}) ⟶ Hom(g^* F, Ωᵈ_{Y/O})` of Serre-dual
+coefficients is an isomorphism (for instance along an étale `g` with `F` finitely presented, by
+`isIso_ihomDifferentialFormsPullbackHom`), so is its reduction
+`g^* (Hom(F, Ωᵈ_{Y'/O}) ⊗ O/(a)) ⟶ Hom(g^* F, Ωᵈ_{Y/O}) ⊗ O/(a)` modulo `a`. -/
+instance isIso_dualCoefficientPullbackHom [IsIso (ihomDifferentialFormsPullbackHom O d g F)]
+    (a : O) : IsIso (dualCoefficientPullbackHom d g F a) := by
+  unfold dualCoefficientPullbackHom
+  infer_instance
 
 end IsIso
 
