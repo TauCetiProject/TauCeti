@@ -813,6 +813,16 @@ theorem dualNumbers_ext {x y : (dualNumbers Λ k).obj.left}
     (h₂ : epsCoeff x = epsCoeff y) : x = y :=
   TrivSqZeroExt.ext h₁ h₂
 
+/-- The `ε`-coefficient of `0` is `0`. -/
+@[simp]
+theorem epsCoeff_zero : epsCoeff (0 : (dualNumbers Λ k).obj.left) = 0 :=
+  snd_zero
+
+/-- The `ε`-coefficient of `1` is `0`. -/
+@[simp]
+theorem epsCoeff_one : epsCoeff (1 : (dualNumbers Λ k).obj.left) = 0 :=
+  snd_one
+
 /-- The `ε`-coefficient of a sum is the sum of the `ε`-coefficients. -/
 @[simp]
 theorem epsCoeff_add (x y : (dualNumbers Λ k).obj.left) :
@@ -827,6 +837,7 @@ theorem epsCoeff_sum {ι : Type*} (s : Finset ι) (x : ι → (dualNumbers Λ k)
 
 /-- The `ε`-coefficient of a product: `(a + bε)(a' + b'ε) = aa' + (ab' + ba')ε`, where `a` and
 `a'` are the augmentations. -/
+@[simp]
 theorem epsCoeff_mul (x y : (dualNumbers Λ k).obj.left) :
     epsCoeff (x * y) = (dualNumbers Λ k).augmentation x * epsCoeff y +
       epsCoeff x * (dualNumbers Λ k).augmentation y :=
