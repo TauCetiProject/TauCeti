@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.Probability.Process.Stopping
+public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.Probability.Kernel.Composition.MapComap
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
@@ -25,6 +26,11 @@ stopped at a fixed time.
 Stopping the integral over all times up to `t` at `τ`, for a measure that does not depend on the
 sample, gives the integral over the times up to `t` and up to `τ`
 (`MeasureTheory.stoppedProcess_setIntegral_Iic`).
+
+For an integrand that also depends on a point of a space `E`, strongly measurable for the product of
+the progressive σ-algebra with the σ-algebra of `E`, the integral over a set of points `(s, z)` with
+`s ≤ t`, against an s-finite kernel known at the time `t`, is known at the time `t`
+(`MeasureTheory.Filtration.stronglyMeasurable_setIntegral_kernel_of_progressive`).
 
 The integral is the ordinary Bochner integral, including its zero value for nonintegrable
 sections. Path regularity requires pathwise integrability; measurability alone makes no
@@ -62,6 +68,35 @@ theorem stoppedProcess_setIntegral_Iic {ι Ω E : Type*} [LinearOrder ι] [Nonem
     rw [mem_Iic, WithTop.le_untopA_iff (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)),
       le_min_iff, WithTop.coe_le_coe, mem_ofPred_eq]
   rw [hset, stoppedProcess]
+
+/-- **Integrals of progressive integrands up to the time `t` are known at the time `t`.** Let `κ` be
+an s-finite kernel from `Ω` to `ι × E` which is known at the time `t`, and let `K` be a measurable
+set of points `(s, z)` of `ι × E` with `s ≤ t`. Then the integral over `K` against `κ ω` of an
+integrand strongly measurable for the product of the progressive σ-algebra with the σ-algebra of `E`
+is strongly `ℱ t`-measurable in `ω`. By `MeasureTheory.Filtration.predictable_le_progressive` this
+applies to predictable integrands. -/
+theorem Filtration.stronglyMeasurable_setIntegral_kernel_of_progressive
+    {ι Ω E G : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace E] [LinearOrder ι]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (ℱ : Filtration ι mΩ) {t : ι} {κ : @Kernel Ω (ι × E) (ℱ t) _} [IsSFiniteKernel κ]
+    {f : (ι × Ω) × E → G} (hf : StronglyMeasurable[ℱ.progressive.prod inferInstance] f)
+    {K : Set (ι × E)} (hK : MeasurableSet K) (hKt : K ⊆ Iic t ×ˢ univ) :
+    StronglyMeasurable[ℱ t] fun ω ↦ ∫ z in K, f ((z.1, ω), z.2) ∂κ ω := by
+  -- On `K` the integrand is that of `f` at the time `min s t`, where it is known at the time `t`.
+  have h (ω : Ω) : ∫ z in K, f ((z.1, ω), z.2) ∂κ ω =
+      ∫ z, f ((min z.1 t, ω), z.2) ∂(κ ω).restrict K :=
+    setIntegral_congr_fun hK fun z hz ↦ by simp only [min_eq_left (hKt hz).1.out]
+  simp only [h]
+  have hi := ℱ.measurable_inclusion_progressive t
+  let _ : MeasurableSpace Ω := ℱ t
+  have hmin : Measurable fun s : ι ↦ (⟨min s t, min_le_right s t⟩ : Iic t) := by
+    simp only [min_def]
+    exact (Measurable.ite measurableSet_Iic measurable_id measurable_const).subtype_mk
+  have hm : StronglyMeasurable fun p : Ω × (ι × E) ↦ f ((min p.2.1 t, p.1), p.2.2) :=
+    hf.comp_measurable ((hi.comp ((hmin.comp measurable_snd.fst).prodMk measurable_fst)).prodMk
+      measurable_snd.snd)
+  exact hm.integral_kernel_prod_right' (κ := κ.restrict hK)
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 /-!
@@ -22,6 +23,11 @@ coordinate readings (and a differentiable scalar function for Leibniz). Restrict
 agrees with `alongCurveWithin` when the curve is differentiable within its parameter set and
 the total-space section is differentiable at its image point. Pullback of an ambient field
 agrees with its covariant derivative when the base map and ambient field are differentiable.
+
+For a connection `∇` on the tangent bundle, a map `f` of class `C²` at `x` and a vector field `Y`
+on the source, `df Y : y ↦ df_y (Y y)` is a tangent field along `f`. The operator `Y ↦ ∇ (df Y)` at
+`x` is additive and obeys the Leibniz rule `∇_v (df (φ Y)) = φ ∇_v (df Y) + (v φ) df Y`
+(`CovariantDerivative.alongMap_mfderiv_add`, `CovariantDerivative.alongMap_mfderiv_smul`).
 
 ## References
 
@@ -218,6 +224,40 @@ theorem alongMap_pullback {X : ∀ y, B y} {x : N}
   simpa only [Function.id_comp, alongMap_id cov hX] using
     alongMap_comp cov id X hf mdifferentiableAt_id hg
 
+section Differential
+variable [FiniteDimensional 𝕜 E] [IsManifold J 1 N] [IsManifold I 2 M]
+  [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
+  (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+
+/-- The covariant derivative along `f` of `df Y` is additive in the vector field `Y`. -/
+theorem alongMap_mfderiv_add {f : N → M} {x : N}
+    {Y Z : Π y : N, TangentSpace J y} (hf : ContMDiffAt J I 2 f x)
+    (hY : MDifferentiableAt J J.tangent (T% Y) x) (hZ : MDifferentiableAt J J.tangent (T% Z) x) :
+    cov.alongMap J f (fun y ↦ mfderiv J I f y ((Y + Z) y)) x =
+      cov.alongMap J f (fun y ↦ mfderiv J I f y (Y y)) x +
+        cov.alongMap J f (fun y ↦ mfderiv J I f y (Z y)) x := by
+  have h : (fun y ↦ mfderiv J I f y ((Y + Z) y)) =
+      (fun y ↦ mfderiv J I f y (Y y)) + fun y ↦ mfderiv J I f y (Z y) :=
+    funext fun y ↦ map_add _ _ _
+  rw [h, cov.alongMap_add f _ _
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY)
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hZ)]
+
+/-- **The Leibniz rule** for the covariant derivative along `f` of `df Y` in the vector field
+`Y`. -/
+theorem alongMap_mfderiv_smul {f : N → M} {x : N} {φ : N → 𝕜}
+    {Y : Π y : N, TangentSpace J y} (hf : ContMDiffAt J I 2 f x)
+    (hφ : MDifferentiableAt J 𝓘(𝕜, 𝕜) φ x) (hY : MDifferentiableAt J J.tangent (T% Y) x) :
+    cov.alongMap J f (fun y ↦ mfderiv J I f y ((φ • Y) y)) x =
+      φ x • cov.alongMap J f (fun y ↦ mfderiv J I f y (Y y)) x +
+        (mvfderiv J φ x).smulRight (mfderiv J I f x (Y x)) := by
+  have h : (fun y ↦ mfderiv J I f y ((φ • Y) y)) = φ • fun y ↦ mfderiv J I f y (Y y) :=
+    funext fun y ↦ map_smul _ _ _
+  rw [h, cov.alongMap_smul f _ φ hφ
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY)]
+
+end Differential
+
 section TangentBundle
 variable [FiniteDimensional 𝕜 E] [IsManifold I 1 M]
   [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
@@ -261,6 +301,7 @@ theorem alongMap_curveVelocityWithin {γ : 𝕜 → N} {s : Set 𝕜} {t : 𝕜}
       (mem_baseSet_trivializationAt E (TangentSpace I) (f (γ t)))]
   congr 2
   rw [symmL_trivializationAt_self, hbaseDeriv]
+
 /-- Restriction to a differentiable curve agrees with covariant differentiation along that
 curve when the section is differentiable into the tangent bundle at the image point. -/
 theorem alongMap_curveVelocity {γ : 𝕜 → N} {t : 𝕜}

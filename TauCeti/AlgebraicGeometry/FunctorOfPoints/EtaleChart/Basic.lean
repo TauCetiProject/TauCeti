@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
-public import TauCeti.RingTheory.Etale.Coordinates
+public import TauCeti.RingTheory.Etale.Coordinates.Basic
 import TauCeti.CategoryTheory.Yoneda
 import TauCeti.RingTheory.FinitePresentation.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Etale

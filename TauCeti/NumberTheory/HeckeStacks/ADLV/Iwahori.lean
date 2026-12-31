@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FieldIntersection
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
-import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection
+import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.LengthAdditive
 import TauCeti.RingTheory.WittVector.FractionRing
 
 /-!
@@ -44,11 +44,13 @@ positions of lattices, and shows that it is locally closed in the affine flag va
   the members of `Λ` and `bσ(Λ)`.
 * `TauCeti.ADLV.hasChainPosition_wittFrobeniusTwist_iff`: over a perfect ring, `Λ ↦ bσ(Λ)` preserves
   and reflects the relative position of two chains.
-* `TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_wittFrobeniusTwist_mul_swap`: the
-  reduction of Deligne and Lusztig for one flag over a perfect field.
+* `TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_wittFrobeniusTwist`: the reduction of
+  Deligne and Lusztig for one flag over a perfect ring.
 * `TauCeti.ADLV.smul_standardChain_mem_wittIwahoriLocus_iff`: on perfect field points, `g L` lies in
   `X_w(b)` if and only if the coset of `g` is an affine Deligne–Lusztig point
   `g⁻¹ b σ(g) ∈ I m_w I`, comparing with `TauCeti.ADLV.affineDeligneLusztigPoints`.
+  In particular it does if `g⁻¹ b σ(g) = m_w`
+  (`TauCeti.ADLV.smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq`).
 * `TauCeti.ADLV.exists_ideals_map_mem_wittIwahoriLocus_iff`: `X_w(b)` is locally closed in the
   affine flag variety: membership of the base change of a flag along `S → T` is cut out by the
   vanishing of an ideal of `S` and the non-vanishing of another one.
@@ -137,34 +139,34 @@ theorem hasChainPosition_wittFrobeniusTwist_iff [CharP A p] [PerfectRing A p]
   simp only [wittFrobeniusTwist_def, hasChainPosition_smul_iff] at h
   simpa only [hσ] using h.awayNatCastBaseChange (σ.symm : 𝕎 A →+* 𝕎 A) hA
 
-/-- **The Deligne–Lusztig reduction of a flag** over a perfect field `K`. Let `s` be the
-transposition of two adjacent indices. If `Φ` and `bσ(Λ')` are in relative position `v` with
-`ℓ(v s) < ℓ(v)`, then for exactly one `Λ` in relative position `s` to `Λ'`, the chains `Φ` and
-`bσ(Λ)` are in relative position `v s`. -/
-theorem _root_.TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_wittFrobeniusTwist_mul_swap
+open scoped _root_.WittVector in
+/-- **The Deligne–Lusztig reduction of a flag** over a perfect ring `A`. Suppose that
+`ℓ(y x) = ℓ(y) + ℓ(x)`. If `Φ` and `bσ(Λ')` are in relative position `y x`, then there is exactly
+one `Λ` such that `Λ` and `Λ'` are in relative position `x`, and `Φ` and `bσ(Λ)` are in relative
+position `y`. -/
+theorem _root_.TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_wittFrobeniusTwist
     {n : ℕ} [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
-    {K : Type*} [Field K] [CharP K p] [PerfectRing K p] {r : ℕ}
-    {b : GL (Fin (n + 1)) (Localization.Away (p : 𝕎 K))}
-    {v : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {k : Fin n}
-    {Φ Λ' : Fin (n + 1) → ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
-      (Fin (n + 1) → Localization.Away (p : 𝕎 K))}
-    (h : HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) v Φ
-      fun i ↦ wittFrobeniusTwist r b (Λ' i))
-    (hv : (diagonalRootBase.{v} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (v * .inr (swap k.castSucc k.succ))) <
+    [CharP A p] [PerfectRing A p]
+    {hA : IsUnit (algebraMap (𝕎 A) (Localization.Away (p : 𝕎 A)) p)} {r : ℕ}
+    {b : GL (Fin (n + 1)) (Localization.Away (p : 𝕎 A))}
+    {x y : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    {Φ Λ' : Fin (n + 1) → ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (Fin (n + 1) → Localization.Away (p : 𝕎 A))}
+    (h : HasChainPosition hA (y * x) Φ fun i ↦ wittFrobeniusTwist r b (Λ' i))
+    (hyx : (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (y * x)) =
       (diagonalRootBase.{v} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) v)) :
-    ∃! Λ, HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))
-        (.inr (swap k.castSucc k.succ)) Λ' Λ ∧
-      HasChainPosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))
-        (v * .inr (swap k.castSucc k.succ)) Φ
-        fun i ↦ wittFrobeniusTwist r b (Λ i) := by
-  have hbij := wittFrobeniusTwist_bijective (CharP.cast_eq_zero K p) r b
-  obtain ⟨M, ⟨hsM, hM⟩, hu⟩ := h.existsUnique_mul_swap (WittVector.irreducible p) hv
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y) +
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x)) :
+    ∃! Λ, HasChainPosition hA x Λ Λ' ∧
+      HasChainPosition hA y Φ fun i ↦ wittFrobeniusTwist r b (Λ i) := by
+  have hbij := wittFrobeniusTwist_bijective (CharP.cast_eq_zero A p) r b
+  obtain ⟨M, ⟨hM, hxM⟩, hu⟩ := h.existsUnique_of_length_mul_eq hyx
   choose Λ hΛ using fun i ↦ hbij.2 (M i)
   obtain rfl := funext hΛ
-  exact ⟨Λ, ⟨(hasChainPosition_wittFrobeniusTwist_iff r b).1 hsM, hM⟩, fun Λ₁ h₁ ↦ funext fun i ↦
-    hbij.1 (congrFun (hu _ ⟨h₁.1.wittFrobeniusTwist r b, h₁.2⟩) i)⟩
+  exact ⟨Λ, ⟨(hasChainPosition_wittFrobeniusTwist_iff r b).1 hxM, hM⟩, fun Λ₁ h₁ ↦ funext fun i ↦
+    hbij.1 (congrFun (hu _ ⟨h₁.2, h₁.1.wittFrobeniusTwist r b⟩) i)⟩
 
 /-- Over a perfect field `K`, the Frobenius `σ` preserves the Iwahori subgroup of `GL_ι(W(K))`. -/
 theorem mapsTo_wittFrobeniusGL_iwahori {K : Type*} [Field K] [CharP K p] [PerfectRing K p] (r : ℕ) :
@@ -340,7 +342,7 @@ theorem iUnion_wittIwahoriLocus_obj_field :
   refine subset_antisymm (Set.iUnion_subset fun w ↦ wittIwahoriLocus_le_wittFlags r b w _)
     fun Λ hΛ ↦ ?_
   have := hK.perfectRing
-  have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hK.natCast_eq_zero
+  have : CharP K p := hK.charP_of_nontrivial
   have hΛ := mem_wittFlags_field_iff.mp hΛ
   obtain ⟨w, hw⟩ := hΛ.exists_hasChainPosition (hΛ.wittFrobeniusTwist r (wittMapGL K b))
     (WittVector.irreducible p)
@@ -368,6 +370,23 @@ theorem smul_standardChain_mem_wittIwahoriLocus_iff [CharP K p] [PerfectRing K p
     (WittVector.irreducible p).maximalIdeal_eq, ← hasChainPosition_smul_standardChain_iff]
   simp only [wittFrobeniusTwist_smul, awayNatCastBaseChange_standardChain _ _
     (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))]
+
+/-- Let `L` be the standard chain of lattices over a perfect field and `m_w` the monomial lift of an
+element `w` of the Iwahori–Weyl group. If `g⁻¹ b σ(g) = m_w`, then the flag `g L` lies in
+`X_w(b)`. -/
+theorem smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq
+    {g : GL (Fin n) (Localization.Away (p : 𝕎 K))}
+    (hg : (wittFrobeniusGL p _ r K).twistedConjugate (wittMapGL K b) g =
+      iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit w) :
+    (fun i ↦ g • standardChain (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)) i) ∈
+      (wittIwahoriLocus r b w).obj ⟨.of k K, hK⟩ := by
+  have := hK.perfectRing
+  have : CharP K p := hK.charP_of_nontrivial
+  rw [smul_standardChain_mem_wittIwahoriLocus_iff, mk_mem_affineDeligneLusztigPoints_iff _
+    (mapsTo_wittFrobeniusGL_iwahori r), hg]
+  exact DoubleCoset.mem_doubleCoset_self _ _ _
 
 end Field
 
