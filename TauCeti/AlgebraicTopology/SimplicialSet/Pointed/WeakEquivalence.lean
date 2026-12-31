@@ -24,11 +24,12 @@ open SSet.modelCategoryQuillen
 
 universe u
 
-namespace TauCeti.PointedSSet
+open TauCeti TauCeti.PointedSSet
 
 /-- No map from the point to the pointed zero-sphere is a weak equivalence, since it misses
 the non-basepoint component. -/
-lemma not_weakEquivalence_right_of_isInitial_to_unit {K : PointedSSet.{u}} (hK : IsInitial K)
+lemma CategoryTheory.Limits.IsInitial.not_weakEquivalence_right_to_unit
+    {K : PointedSSet.{u}} (hK : IsInitial K)
     (f : K ⟶ 𝟙_ PointedSSet.{u}) : ¬WeakEquivalence f.right := by
   intro hf
   let T := 𝟙_ PointedSSet.{u}
@@ -54,5 +55,3 @@ lemma not_weakEquivalence_right_of_isInitial_to_unit {K : PointedSSet.{u}} (hK :
   have hd := congrArg (SSet.homConstEquiv _ _ discr) hc
   rw [SSet.homConstEquiv_apply_mk, SSet.homConstEquiv_apply_mk] at hd
   simp [discr, T, n, eq_comm] at hd
-
-end TauCeti.PointedSSet

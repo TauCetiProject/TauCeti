@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Spectra.OmegaSpectrum
 public import TauCeti.AlgebraicTopology.Spectra.PullbackHom
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.WeakEquivalence
 
 /-!
@@ -51,11 +50,23 @@ open PointedSSet
 
 /-! ### The underived mapping-space test -/
 
+/-- The maps inducing weak equivalences on mapping spaces into a fixed spectrum. -/
+abbrev mappingEquivalences (E : SymmetricSpectrum) : MorphismProperty SymmetricSpectrum :=
+  ((weakEquivalences SSet.{0}).inverseImage (simplicialMappingSpace.flip.obj E)).unop
+
+lemma mappingEquivalences_iff (E : SymmetricSpectrum) {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
+    mappingEquivalences E f ↔ WeakEquivalence ((mappingSpaceBifunctor.map f.op).app E).right := by
+  simp only [mappingEquivalences, MorphismProperty.unop, inverseImage_iff, Functor.flip_obj_map,
+    simplicialMappingSpace_map_app, mappingSpaceBifunctor_map_app,
+    HomotopicalAlgebra.weakEquivalence_iff]
+  -- Both precomposition maps now evaluate the same spectrum map at level zero.
+  exact Iff.rfl
+
 /-- The maps that induce weak equivalences of simplicial mapping spaces into every Ω-spectrum,
 before replacing their source and target. -/
 def omegaMappingEquivalences : MorphismProperty SymmetricSpectrum :=
   ⨅ E : { E : SymmetricSpectrum // IsOmegaSpectrum E },
-    ((weakEquivalences SSet.{0}).inverseImage (simplicialMappingSpace.flip.obj E.val)).unop
+    mappingEquivalences E.val
 
 /-- The underived test uses weak equivalences on the underlying simplicial sets of the
 pointed mapping spaces. -/
@@ -63,11 +74,7 @@ lemma omegaMappingEquivalences_iff {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
     omegaMappingEquivalences f ↔ ∀ E : SymmetricSpectrum, IsOmegaSpectrum E →
       WeakEquivalence ((mappingSpaceBifunctor.map f.op).app E).right := by
   rw [omegaMappingEquivalences, iInf_iff, Subtype.forall]
-  simp only [MorphismProperty.unop, inverseImage_iff, Functor.flip_obj_map,
-    simplicialMappingSpace_map_app, mappingSpaceBifunctor_map_app,
-    HomotopicalAlgebra.weakEquivalence_iff]
-  -- Both precomposition maps now evaluate the same spectrum map at level zero.
-  exact Iff.rfl
+  simp only [mappingEquivalences_iff]
 
 instance : omegaMappingEquivalences.RespectsIso := by
   rw [omegaMappingEquivalences]
@@ -95,12 +102,15 @@ lemma llp_levelFibrations_le_omegaMappingEquivalences :
 
 /-! ### Comparing lifts -/
 
-/-- Lifts of the same map through a level trivial fibration give equivalent mapping-space tests
-when the source of the lifts is projectively cofibrant. -/
-lemma omegaMappingEquivalences_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
+/-- Two lifts from a projectively cofibrant source through a level trivial fibration give
+equivalent mapping-space tests into each level-fibrant spectrum. -/
+lemma weakEquivalence_mappingSpaceBifunctor_map_app_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
+    (E : SymmetricSpectrum) [∀ n, SSet.KanComplex ((evaluation n).obj E).right]
     (hX : projectiveCofibrations (initial.to X)) {p : Y ⟶ Z} (hp : levelTrivialFibrations p)
     {f g : X ⟶ Y} (w : f ≫ p = g ≫ p) :
-    omegaMappingEquivalences f ↔ omegaMappingEquivalences g := by
+    WeakEquivalence ((mappingSpaceBifunctor.map f.op).app E).right ↔
+      WeakEquivalence ((mappingSpaceBifunctor.map g.op).app E).right := by
+  rw [← mappingEquivalences_iff, ← mappingEquivalences_iff]
   let e : (levelSmashRight (addBasepoint.obj Δ[0])).obj X ≅ X :=
     (levelSmash X).mapIso addBasepointZeroIso ≪≫ levelSmashUnitIso X
   let F := simplicialTensorHomEquiv Δ[0] X Y
@@ -120,7 +130,7 @@ lemma omegaMappingEquivalences_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
   let k := (simplicialTensorHomEquiv (Δ[0] ⊗ Δ[1]) X Y).symm H.h
   have he (j : Δ[0] ⟶ (Δ[0] ⊗ Δ[1] : SSet.{0})) (hj : SSet.anodyneExtensions j)
       (u : X ⟶ Y) (hu : j ≫ H.h = F (e.hom ≫ u)) :
-      omegaMappingEquivalences u ↔ omegaMappingEquivalences k := by
+      mappingEquivalences E u ↔ mappingEquivalences E k := by
     have hc : (levelSmash X).map (addBasepoint.map j) ≫ k = e.hom ≫ u := by
       apply F.injective
       calc
@@ -128,19 +138,33 @@ lemma omegaMappingEquivalences_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
           simplicialTensorHomEquiv_naturality_simplicial j k
         _ = j ≫ H.h := congrArg (j ≫ ·) ((simplicialTensorHomEquiv _ X Y).apply_symm_apply H.h)
         _ = _ := hu
-    rw [← omegaMappingEquivalences.cancel_left_of_respectsIso e.hom, ← hc]
-    exact omegaMappingEquivalences.precomp_iff _ _ (llp_levelFibrations_le_omegaMappingEquivalences
-      _ (llp_levelFibrations_levelSmash_map_of_anodyne hX
-        (addBasepoint_map_right_mem SSet.anodyneExtensions hj)))
+    rw [← (mappingEquivalences E).cancel_left_of_respectsIso e.hom, ← hc]
+    apply (mappingEquivalences E).precomp_iff (W' := mappingEquivalences E)
+    rw [mappingEquivalences_iff]
+    exact weakEquivalence_mappingSpaceBifunctor_map_app
+      (llp_levelFibrations_levelSmash_map_of_anodyne hX
+        (addBasepoint_map_right_mem SSet.anodyneExtensions hj))
   exact (he _ (SSet.anodyneExtensions_ι₀ _) f H.h₀).trans
     (he _ (SSet.anodyneExtensions_ι₁ _) g H.h₁).symm
 
-/-- A level trivial fibration between projectively cofibrant spectra passes the underived
-mapping-space test. -/
-lemma omegaMappingEquivalences_of_levelTrivialFibrations {X Y : SymmetricSpectrum}
+/-- Lifts of the same map through a level trivial fibration give equivalent mapping-space tests
+when the source of the lifts is projectively cofibrant. -/
+lemma omegaMappingEquivalences_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
+    (hX : projectiveCofibrations (initial.to X)) {p : Y ⟶ Z} (hp : levelTrivialFibrations p)
+    {f g : X ⟶ Y} (w : f ≫ p = g ≫ p) :
+    omegaMappingEquivalences f ↔ omegaMappingEquivalences g := by
+  simp only [omegaMappingEquivalences_iff]
+  exact forall_congr' fun E ↦ forall_congr' fun hE ↦
+    weakEquivalence_mappingSpaceBifunctor_map_app_iff_of_comp_eq E hX hp w
+
+/-- Precomposition by a level trivial fibration between projectively cofibrant spectra
+induces a weak equivalence on mapping spaces into each level-fibrant spectrum. -/
+lemma weakEquivalence_mappingSpaceBifunctor_map_app_of_levelTrivialFibrations
+    {X Y : SymmetricSpectrum}
+    (E : SymmetricSpectrum) [∀ n, SSet.KanComplex ((evaluation n).obj E).right]
     (hX : projectiveCofibrations (initial.to X)) (hY : projectiveCofibrations (initial.to Y))
     {p : X ⟶ Y} (hp : levelTrivialFibrations p) :
-    omegaMappingEquivalences p := by
+    WeakEquivalence ((mappingSpaceBifunctor.map p.op).app E).right := by
   have := (projectiveCofibrations_iff _).1 hY p hp
   have sq : CommSq (initial.to X) (initial.to Y) p (𝟙 Y) :=
     ⟨initialIsInitial.hom_ext _ _⟩
@@ -149,8 +173,23 @@ lemma omegaMappingEquivalences_of_levelTrivialFibrations {X Y : SymmetricSpectru
     { i := Arrow.homMk (𝟙 _) sq.lift (by simp)
       r := Arrow.homMk (𝟙 _) p (by simp)
       retract := by ext <;> simp }
-  exact of_retract hr ((omegaMappingEquivalences_iff_of_comp_eq hX hp w).2
-    (omegaMappingEquivalences.id_mem _))
+  rw [← mappingEquivalences_iff]
+  apply of_retract hr
+  rw [mappingEquivalences_iff,
+    weakEquivalence_mappingSpaceBifunctor_map_app_iff_of_comp_eq E hX hp w,
+    ← mappingEquivalences_iff]
+  exact (mappingEquivalences E).id_mem _
+
+/-- A level trivial fibration between projectively cofibrant spectra passes the underived
+mapping-space test. -/
+lemma omegaMappingEquivalences_of_levelTrivialFibrations
+    {X Y : SymmetricSpectrum}
+    (hX : projectiveCofibrations (initial.to X)) (hY : projectiveCofibrations (initial.to Y))
+    {p : X ⟶ Y} (hp : levelTrivialFibrations p) :
+    omegaMappingEquivalences p := by
+  rw [omegaMappingEquivalences_iff]
+  exact fun E hE ↦
+    weakEquivalence_mappingSpaceBifunctor_map_app_of_levelTrivialFibrations E hX hY hp
 
 /-! ### Stable equivalences -/
 
@@ -227,6 +266,18 @@ theorem stableEquivalences_iff_of_projectiveCofibrant {X Y : SymmetricSpectrum}
     projectiveCofibrantReplacementπ.naturality f]
   exact omegaMappingEquivalences.precomp_iff _ _ (h X hX)
 
+/-- A square with stable vertical maps computes the stable test on its bottom edge
+by the underived test on its projectively cofibrant top edge. -/
+theorem stableEquivalences_iff_of_stableEquivalences {A B X Y : SymmetricSpectrum} (f : X ⟶ Y)
+    {p : A ⟶ X} {q : B ⟶ Y} {g : A ⟶ B}
+    (hA : projectiveCofibrations (initial.to A)) (hB : projectiveCofibrations (initial.to B))
+    (hp : stableEquivalences p) (hq : stableEquivalences q) (sq : CommSq g p q f) :
+    stableEquivalences f ↔ ∀ E : SymmetricSpectrum, IsOmegaSpectrum E →
+      WeakEquivalence ((mappingSpaceBifunctor.map g.op).app E).right := by
+  rw [← omegaMappingEquivalences_iff, ← stableEquivalences_iff_of_projectiveCofibrant hA hB,
+    ← stableEquivalences.postcomp_iff g q hq,
+    sq.w, stableEquivalences.precomp_iff p f hp]
+
 /-- Any projectively cofibrant replacements of the domain and codomain, and any lift between
 them, compute the stable-equivalence test. -/
 theorem stableEquivalences_iff_of_replacements {A B X Y : SymmetricSpectrum} (f : X ⟶ Y)
@@ -234,10 +285,10 @@ theorem stableEquivalences_iff_of_replacements {A B X Y : SymmetricSpectrum} (f 
     (hA : projectiveCofibrations (initial.to A)) (hB : projectiveCofibrations (initial.to B))
     (hp : levelTrivialFibrations p) (hq : levelTrivialFibrations q) (sq : CommSq g p q f) :
     stableEquivalences f ↔ ∀ E : SymmetricSpectrum, IsOmegaSpectrum E →
-      WeakEquivalence ((mappingSpaceBifunctor.map g.op).app E).right := by
-  rw [← omegaMappingEquivalences_iff, ← stableEquivalences_iff_of_projectiveCofibrant hA hB,
-    ← stableEquivalences.postcomp_iff g q (levelTrivialFibrations_le_stableEquivalences q hq),
-    sq.w, stableEquivalences.precomp_iff p f (levelTrivialFibrations_le_stableEquivalences p hp)]
+      WeakEquivalence ((mappingSpaceBifunctor.map g.op).app E).right :=
+  stableEquivalences_iff_of_stableEquivalences f hA hB
+    (levelTrivialFibrations_le_stableEquivalences p hp)
+    (levelTrivialFibrations_le_stableEquivalences q hq) sq
 
 /-- Stabilization `F_(1+n) (S¹ ∧ S⁰) ⟶ F_n S⁰` is a stable equivalence. -/
 theorem stableEquivalences_freeStabilizationMap_unit (n : ℕ) :
@@ -258,8 +309,7 @@ theorem not_levelEquivalences_freeStabilizationMap_zero_unit :
     (suspensionLevelIso _ _).symm ≪≫ (ρ_ _) ≪≫ (smashPowUnitIso circle (Fin 0)).symm
   have := (levelEquivalences_iff _).1 hf 0
   have he : IsIso e.hom.right := (forgetBasepoint.mapIso e).isIso_hom
-  apply not_weakEquivalence_right_of_isInitial_to_unit
-    (isInitialEvaluationFreeOfLt _ Nat.zero_lt_one)
+  apply (isInitialEvaluationFreeOfLt _ Nat.zero_lt_one).not_weakEquivalence_right_to_unit
     ((evaluation 0).map (freeStabilizationMap 0 (𝟙_ PointedSSet.{0})) ≫ e.hom)
   rw [Under.comp_right]
   infer_instance

@@ -260,4 +260,22 @@ noncomputable def addBasepointZeroIso :
     (show IsIso f.right from NatIso.isIso_of_isIso_app _)
   exact asIso f
 
+@[simp]
+lemma addBasepointZeroIso_hom_right_app_none (n : SimplexCategoryᵒᵖ) :
+    addBasepointZeroIso.{u}.hom.right.app n none = (𝟙_ PointedSSet.{u}).point n :=
+  by rfl
+
+@[simp]
+lemma addBasepointZeroIso_hom_right_app_some (n : SimplexCategoryᵒᵖ)
+    (x : (Δ[0] : SSet.{u}).obj n) :
+    addBasepointZeroIso.{u}.hom.right.app n (some x) = tensorUnitSimplex n :=
+  by rfl
+
+@[simp]
+lemma addBasepointZeroIso_inv_right_app_tensorUnitSimplex (n : SimplexCategoryᵒᵖ) :
+    addBasepointZeroIso.{u}.inv.right.app n (tensorUnitSimplex n) =
+      some (SSet.stdSimplex.const 0 0 n) :=
+  congr_hom (NatTrans.congr_app (congrArg Under.Hom.right addBasepointZeroIso.{u}.hom_inv_id) n)
+    (some (SSet.stdSimplex.const 0 0 n) : Option ((Δ[0] : SSet.{u}).obj n))
+
 end TauCeti.PointedSSet

@@ -323,40 +323,32 @@ instance hasFunctorialFactorization_projectiveCofibrations :
   rw [← llp_rlp_freeCells_I, ← rlp_freeCells_I]
   infer_instance
 
+private noncomputable def projectiveReplacementFactorization :=
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  (D.functorCategory SymmetricSpectrum).factorizationData
+    ((Functor.isInitialConst SymmetricSpectrum initialIsInitial).to (𝟭 SymmetricSpectrum))
+
 /-- Functorial projective cofibrant replacement, obtained by factoring the maps out of the
 initial spectrum. -/
 noncomputable def projectiveCofibrantReplacement : SymmetricSpectrum ⥤ SymmetricSpectrum :=
-  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
-  { obj X := (D.factorizationData (initial.to X)).Z
-    map f := D.mapZ (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _))
-    map_id X := D.mapZ_id (initial.to X)
-    map_comp f g := by
-      rw [← D.mapZ_comp]
-      congr 1 }
+  projectiveReplacementFactorization.Z
 
 /-- The natural augmentation from projective cofibrant replacement to the identity. -/
 noncomputable def projectiveCofibrantReplacementπ :
     projectiveCofibrantReplacement ⟶ 𝟭 SymmetricSpectrum :=
-  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
-  { app X := (D.factorizationData (initial.to X)).p
-    naturality X Y f := D.mapZ_p (f := initial.to X) (g := initial.to Y)
-      (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _)) }
+  projectiveReplacementFactorization.p
 
 /-- A projective replacement is projectively cofibrant. -/
 lemma projectiveCofibrations_initial_to_projectiveCofibrantReplacement (X : SymmetricSpectrum) :
     projectiveCofibrations (initial.to (projectiveCofibrantReplacement.obj X)) := by
-  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
-  let P := D.factorizationData (initial.to X)
-  have hi : initial.to (projectiveCofibrantReplacement.obj X) = P.i :=
-    initialIsInitial.hom_ext _ _
-  rw [hi]
-  exact P.hi
+  rw [initialIsInitial.hom_ext (initial.to (projectiveCofibrantReplacement.obj X))
+    (projectiveReplacementFactorization.i.app X)]
+  exact projectiveReplacementFactorization.hi X
 
 /-- The projective replacement augmentation is a level trivial fibration. -/
 lemma levelTrivialFibrations_projectiveCofibrantReplacementπ (X : SymmetricSpectrum) :
     levelTrivialFibrations (projectiveCofibrantReplacementπ.app X) :=
-  ((functorialFactorizationData projectiveCofibrations levelTrivialFibrations).factorizationData
-    (initial.to X)).hp
+  projectiveReplacementFactorization.hp X
 
 /-- Projective cofibrations and level trivial fibrations form a weak factorization system. -/
 instance isWeakFactorizationSystem_projectiveCofibrations :
