@@ -13,6 +13,8 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.ContractingLevel
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Topology
 import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Basic
 
@@ -21,13 +23,15 @@ import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Basic
 
 Let `G` be a smooth affine group over the valuation ring of a nonarchimedean local field `E` of
 residue characteristic `p`, let `λ` be a cocharacter of `G`, and let `V` be an admissible
-representation of `G(E)` over a field in which `p ≠ 0`. The cocharacter defines the opposite
+representation of `G(E)` over a field in which `p ≠ 0`, or more generally over a commutative
+artinian ring in which `p` is a unit. The cocharacter defines the opposite
 subgroups `P(λ)` and `P(-λ)`, with unipotent parts `U(λ)` and `U(-λ)` and common Levi factor `Z(λ)`;
 if `G` is reductive these are opposite parabolic subgroups.
 
 There is a unique pairing between the Jacquet modules of `V` along `U(λ)(E)` and of `V^∨` along
 `U(-λ)(E)` such that `⟨λ(t) v, f⟩ = f (λ(t) v)` for all `v` and `f` and all sufficiently small `t`.
-It is nondegenerate and invariant under `Z(λ)(E)`. The statement does not refer to a choice of
+It is invariant under `Z(λ)(E)`, and it is nondegenerate if the Jacquet module of `V` is projective,
+in particular over a field. The statement does not refer to a choice of
 uniformizer.
 
 ## Main results
@@ -35,7 +39,8 @@ uniformizer.
 * `Representation.IntertwiningMap.exists_nondegenerate_pairing_of_cocharacter`,
   `Representation.IntertwiningMap.pairing_ext_of_cocharacter`: existence and uniqueness, for any
   models of the two Jacquet modules.
-* `Representation.exists_nondegenerate_jacquet_pairing`: existence for the spaces of coinvariants.
+* `Representation.exists_nondegenerate_jacquet_pairing`: existence for the spaces of coinvariants,
+  over a field.
 
 ## References
 
@@ -52,14 +57,7 @@ namespace Representation
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
   {H : Type*} [CommRing H] [HopfAlgebra 𝒪[E] H] [Algebra.Smooth 𝒪[E] H]
-  {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
-
-omit [TopologicalSpace E] [IsNonarchimedeanLocalField E] [Algebra.Smooth 𝒪[E] H] in
-/-- The values of `λ` are central in the Levi subgroup `Z(λ)(E)`. -/
-private theorem pointsHom_mem_center_levi {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} (t : Eˣ) :
-    (⟨pointsHom E l t, pointsHom_mem_levi t⟩ : levi E l) ∈ Subgroup.center (levi E l) :=
-  Subgroup.mem_center_iff.2 fun g ↦
-    Subtype.ext (BialgHom.commute_pointsHom_of_mem_levi l g.property t)
+  {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
 
 omit [IsNonarchimedeanLocalField E] [Algebra.Smooth 𝒪[E] H] [TopologicalSpace E] in
 /-- The kernel of the projection onto the Jacquet module along `U(λ)(E)`. -/
@@ -85,24 +83,28 @@ variable {W W' : Type*} [AddCommGroup W] [Module k W] [AddCommGroup W'] [Module 
     (ρ.smoothDual.comp (unipotent E l.oppositeCocharacter).subtype))
 
 /-- Casselman's pairing for `λ(ϖ)` computes the matrix coefficients at `λ(t)` for all small `t`. -/
-private theorem exists_forall_casselmanPairing_pointsHom_apply_eq (p : ℕ) [CharP 𝓀[E] p]
-    (hp : (p : k) ≠ 0) {ϖ : 𝒪[E]} (hϖ : Irreducible ϖ) {t₀ : Eˣ} (ht₀ : algebraMap 𝒪[E] E ϖ = t₀)
+private theorem exists_forall_casselmanPairing_pointsHom_apply_eq [IsArtinianRing k]
+    (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : k)) {ϖ : 𝒪[E]} (hϖ : Irreducible ϖ)
+    {t₀ : Eˣ} (ht₀ : algebraMap 𝒪[E] E ϖ = t₀)
     (hφ : IsClosedEmbedding (levi E l).subtype)
     (hl : HasContractingLevels k (unipotent E l) (unipotent E l.oppositeCocharacter)
       (levi E l).subtype ⟨pointsHom E l t₀, pointsHom_mem_levi t₀⟩)
     (v : V) (f : ρ.dual.smoothVectors.toSubmodule) :
     ∃ c : ℕ, ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, algebraMap 𝒪[E] E x = t →
-      pr.casselmanPairing hsurj hker hφ (pointsHom_mem_center_levi t₀) hl pr' hker' hsurj'
+      pr.casselmanPairing hsurj hker hφ (l.pointsHom_mem_center_levi t₀) hl pr' hker' hsurj'
         (J ⟨pointsHom E l t, pointsHom_mem_levi t⟩ (pr v)) (pr' f) =
           (f : Dual k V) (ρ (pointsHom E l t) v) := by
-  obtain ⟨K, r, hr, hKr, hKc, hK, hKU⟩ := exists_openSubgroup_eq_map_congruenceSubgroup p
-    hp.isUnit (inter_mem ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))
+  obtain ⟨K, r, hr, hKr, hKc, hK, hKU⟩ :=
+    HopfAlgebra.exists_openSubgroup_eq_map_congruenceSubgroup p
+    (inter_mem ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))
       ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) f).mem_nhds (one_mem _)))
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  have : SeparatelyContinuousMul K := K.toSubgroup.toSubmonoid.separatelyContinuousMul
   have hKl := isContractingLevel_map_congruenceSubgroup (H := H) (l := l)
     ((IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit) ht₀ hr
   rw [← hKr] at hKl
   obtain ⟨c, hc⟩ := pr.exists_forall_casselmanPairing_apply_eq hsurj hker hφ
-    (pointsHom_mem_center_levi t₀) hl pr' hker' hsurj' K hKc hK hKl
+    (l.pointsHom_mem_center_levi t₀) hl pr' hker' hsurj' K hKc (hK.hasUnitProOrder hp) hKl
   refine ⟨c, fun x hx t hxt ↦ ?_⟩
   -- Write `x = ϖ ^ c * y`; then `λ(t) = λ(ϖ) ^ c * λ(y)`, and `λ(y)⁻¹` maps `K ∩ U(-λ)` to `K`.
   rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hx
@@ -113,7 +115,9 @@ private theorem exists_forall_casselmanPairing_pointsHom_apply_eq (p : ℕ) [Cha
   have hts : (⟨pointsHom E l t₀, pointsHom_mem_levi t₀⟩ : levi E l) ^ c *
       ⟨pointsHom E l s, pointsHom_mem_levi s⟩ = ⟨pointsHom E l t, pointsHom_mem_levi t⟩ :=
     Subtype.ext (by simp [s])
-  have h := hc ⟨pointsHom E l s, pointsHom_mem_levi s⟩ (pointsHom_mem_center_levi s)
+  have h := hc ⟨pointsHom E l s, pointsHom_mem_levi s⟩
+    (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1
+      (Subgroup.center_le_normalizer _ (l.pointsHom_mem_center_levi s)) m).1 hm)
     (fun n hn ↦ by
       rw [hKr] at hn
       rw [← OpenSubgroup.mem_toSubgroup, hKr]
@@ -122,11 +126,14 @@ private theorem exists_forall_casselmanPairing_pointsHom_apply_eq (p : ℕ) [Cha
   rwa [hts] at h
 
 include hsurj hker hsurj' hker' in
-/-- **Casselman's pairing for the parabolic pair of a cocharacter.** Let `W` and `W'` be models of
-the Jacquet modules of `V` along `U(λ)(E)` and of `V^∨` along `U(-λ)(E)`. There is a nondegenerate
+/-- **Casselman's pairing for the parabolic pair of a cocharacter.** Let `V` be admissible over an
+artinian ring in which the residue characteristic is a unit. Let `W` and `W'` be models of the
+Jacquet modules of `V` along `U(λ)(E)` and of `V^∨` along `U(-λ)(E)`, and let `W` be projective,
+which is automatic over a field. There is a nondegenerate
 pairing between them, invariant under `Z(λ)(E)`, whose value at `λ(t) (pr v)` and `pr' f` is
 `f (λ(t) v)` for every `t` in a power of the maximal ideal depending on `v` and `f`. -/
-theorem exists_nondegenerate_pairing_of_cocharacter (p : ℕ) [CharP 𝓀[E] p] (hp : (p : k) ≠ 0) :
+theorem exists_nondegenerate_pairing_of_cocharacter [IsArtinianRing k]
+    [Module.Projective k W] (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : k)) :
     ∃ B : W →ₗ[k] W' →ₗ[k] k, B.Nondegenerate ∧ (∀ m w w', B (J m w) (J' m w') = B w w') ∧
       ∀ v (f : ρ.dual.smoothVectors.toSubmodule), ∃ c : ℕ,
         ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, algebraMap 𝒪[E] E x = t →
@@ -134,21 +141,25 @@ theorem exists_nondegenerate_pairing_of_cocharacter (p : ℕ) [CharP 𝓀[E] p] 
             (f : Dual k V) (ρ (pointsHom E l t) v) := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
   obtain ⟨t₀, ht₀⟩ := ((map_ne_zero_iff _ (IsFractionRing.injective 𝒪[E] E)).2 hϖ.ne_zero).isUnit
-  have hφ : IsClosedEmbedding (levi E l).subtype := (isClosed_levi l).isClosedEmbedding_subtypeVal
-  have hl := hasContractingLevels_unipotent (A := k) (l := l) p hp.isUnit
+  have hφ : IsClosedEmbedding (levi E l).subtype := l.isClosed_levi.isClosedEmbedding_subtypeVal
+  have hl := hasContractingLevels_unipotent (A := k) (l := l) p hp
     ((IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit) ht₀.symm
-  have ha := pointsHom_mem_center_levi (l := l) t₀
+  have ha := l.pointsHom_mem_center_levi t₀
   exact ⟨pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj',
     pr.nondegenerate_casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj',
     pr.casselmanPairing_apply_apply_apply hsurj hker hφ ha hl pr' hker' hsurj',
     pr.exists_forall_casselmanPairing_pointsHom_apply_eq hsurj hker pr' hsurj' hker' p hp hϖ
       ht₀.symm hφ hl⟩
 
-include hsurj hker hsurj' in
-/-- **Uniqueness of Casselman's pairing.** Two pairings between the Jacquet modules of `V` along
-`U(λ)(E)` and of `V^∨` along `U(-λ)(E)` are equal if they agree at `λ(t) (pr v)` and `pr' f` for
-every `t` in a power of the maximal ideal depending on `v` and `f`. -/
-theorem pairing_ext_of_cocharacter (p : ℕ) [CharP 𝓀[E] p] (hp : (p : k) ≠ 0)
+include hsurj hsurj' in
+/-- **Uniqueness of Casselman's pairing.** Let `pr` be a surjection that kills the vectors `n v - v`
+with `n` in `U(λ)(E)`, and `pr'` a surjection from `V^∨`, both intertwining for `Z(λ)(E)`. Two
+pairings of their targets over a noetherian ring in which the residue characteristic is a unit are
+equal if they agree at `λ(t) (pr v)` and `pr' f` for every `t` in a power of the maximal ideal
+depending on `v` and `f`. -/
+theorem pairing_ext_of_cocharacter [IsNoetherianRing k]
+    (hN : Coinvariants.ker (ρ.comp (unipotent E l).subtype) ≤ LinearMap.ker pr.toLinearMap)
+    (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : k))
     {B B' : W →ₗ[k] W' →ₗ[k] k}
     (h : ∀ v (f : ρ.dual.smoothVectors.toSubmodule), ∃ c : ℕ,
       ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, algebraMap 𝒪[E] E x = t →
@@ -157,10 +168,10 @@ theorem pairing_ext_of_cocharacter (p : ℕ) [CharP 𝓀[E] p] (hp : (p : k) ≠
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
   obtain ⟨t₀, ht₀⟩ := ((map_ne_zero_iff _ (IsFractionRing.injective 𝒪[E] E)).2 hϖ.ne_zero).isUnit
   have hϖm : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
-  have hl := hasContractingLevels_unipotent (A := k) (l := l) p hp.isUnit hϖm ht₀.symm
+  have hl := hasContractingLevels_unipotent (A := k) (l := l) p hp hϖm ht₀.symm
   refine LinearMap.flip_inj (LinearMap.ext fun w' ↦ ?_)
   obtain ⟨f, rfl⟩ := hsurj' w'
-  refine pr.eq_of_forall_eventually_apply_eq hsurj hker.ge (pointsHom_mem_center_levi t₀) hl
+  refine pr.eq_of_forall_eventually_apply_eq hsurj hN (l.pointsHom_mem_center_levi t₀) hl
     fun v ↦ ?_
   obtain ⟨c, hc⟩ := h v f
   filter_upwards [eventually_ge_atTop c] with n hn
@@ -175,7 +186,8 @@ end IntertwiningMap
 `U(λ)(E)` and that of its smooth dual along `U(-λ)(E)`, on the spaces of coinvariants: a
 nondegenerate pairing, invariant under `Z(λ)(E)`, whose value at the classes of `λ(t) v` and `f` is
 `f (λ(t) v)` for every `t` in a power of the maximal ideal depending on `v` and `f`. -/
-theorem exists_nondegenerate_jacquet_pairing (p : ℕ) [CharP 𝓀[E] p] (hp : (p : k) ≠ 0)
+theorem exists_nondegenerate_jacquet_pairing {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+    (p : ℕ) [CharP 𝓀[E] p] (hp : (p : k) ≠ 0)
     (l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E])
     (ρ : Representation k (WithConv (H →ₐ[𝒪[E]] E)) V) [IsAdmissible ρ] :
     ∃ B : Coinvariants ((ρ.comp (parabolic E l).subtype).comp
@@ -198,15 +210,22 @@ theorem exists_nondegenerate_jacquet_pairing (p : ℕ) [CharP 𝓀[E] p] (hp : (
     (ker_jacquetMk_unipotent ρ l φ)
     (jacquetMk (W := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual _ φ')
     (jacquetMk_surjective (W := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual _ φ')
-    (ker_jacquetMk_unipotent (W := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual _ φ') p hp
+    (ker_jacquetMk_unipotent (W := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual _ φ') p hp.isUnit
+  -- The two projections send a vector to its class, and `Z(λ)(E)` acts on classes through `ρ`.
+  have hpr v : _ = Coinvariants.mk _ v :=
+    ρ.jacquetMk_apply ((unipotent E l).subgroupOf (parabolic E l)) φ v
+  have hpr' f : _ = Coinvariants.mk _ f :=
+    jacquetMk_apply (W := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual
+      ((unipotent E l.oppositeCocharacter).subgroupOf (parabolic E l.oppositeCocharacter)) φ' f
   refine ⟨B, hB, fun m hm' v f ↦ ?_, fun v f ↦ ?_⟩
-  · exact hm ⟨m, hm'⟩ (Coinvariants.mk _ v) (Coinvariants.mk _ f)
+  · simpa only [MonoidHom.comp_apply, toCoinvariants_mk, Subgroup.coe_subtype,
+      Subgroup.coe_inclusion, φ, φ'] using hm ⟨m, hm'⟩ (Coinvariants.mk _ v) (Coinvariants.mk _ f)
   · obtain ⟨c, hc⟩ := ht v f
     refine ⟨c, fun x hx t hxt ↦ ?_⟩
-    have hv := ρ.jacquetMk_apply ((unipotent E l).subgroupOf (parabolic E l)) φ v
-    have hf := jacquetMk_apply (W := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual
-      ((unipotent E l.oppositeCocharacter).subgroupOf (parabolic E l.oppositeCocharacter)) φ' f
-    exact (congrArg₂ (fun w w' ↦ B (toCoinvariants (ρ.comp (parabolic E l).subtype) _
-      (φ ⟨pointsHom E l t, pointsHom_mem_levi t⟩) w) w') hv hf).symm.trans (hc x hx t hxt)
+    have h := congrArg₂ (fun w w' ↦ B (toCoinvariants (ρ.comp (parabolic E l).subtype) _
+      (φ ⟨pointsHom E l t, pointsHom_mem_levi t⟩) w) w') (hpr v) (hpr' f)
+    simp only [toCoinvariants_mk, MonoidHom.comp_apply, Subgroup.coe_subtype,
+      Subgroup.coe_inclusion, φ] at h
+    exact h.symm.trans (hc x hx t hxt)
 
 end Representation

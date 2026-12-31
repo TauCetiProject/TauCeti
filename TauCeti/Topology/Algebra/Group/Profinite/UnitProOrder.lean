@@ -754,9 +754,10 @@ theorem hasCofinalUnitProOrder_congr {H : Type w} [Group H] [TopologicalSpace H]
 one of them under an embedding of topological groups has invertible pro-order. Unlike
 `TauCeti.HasUnitProOrder.comap` this does not assume that `G` is totally disconnected. -/
 theorem HasCofinalUnitProOrder.hasUnitProOrder_comap {H : Type w} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup G] (hG : HasCofinalUnitProOrder A G) {K : OpenSubgroup G}
+    [SeparatelyContinuousMul G] (hG : HasCofinalUnitProOrder A G) {K : OpenSubgroup G}
     (hK : HasUnitProOrder A K) (hKc : IsCompact (K : Set G)) {f : H →* G}
     (hf : Topology.IsEmbedding f) : HasUnitProOrder A (K.comap f hf.continuous) := by
+  have : IsTopologicalGroup G := hG.isTopologicalGroup
   have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
   have : IsTopologicalGroup K := inferInstanceAs (IsTopologicalGroup (K : Subgroup G))
   have hfK : Topology.IsEmbedding (f.subgroupComap K.toSubgroup) :=
@@ -767,10 +768,10 @@ theorem HasCofinalUnitProOrder.hasUnitProOrder_comap {H : Type w} [Group H] [Top
   obtain ⟨W, -, -, hW⟩ := hG u' hu'
   exact ⟨W.comap K.toSubgroup.subtype continuous_subtypeVal, (Set.preimage_mono hW).trans hsub⟩
 
-/-- `HasCofinalUnitProOrder` passes to a group with a closed embedding into a topological group, in
-particular to every closed subgroup. -/
+/-- `HasCofinalUnitProOrder` passes to a group with a closed embedding into a group with
+separately continuous multiplication, in particular to every closed subgroup. -/
 theorem HasCofinalUnitProOrder.comap {H : Type w} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup G] (hG : HasCofinalUnitProOrder A G) {f : H →* G}
+    [SeparatelyContinuousMul G] (hG : HasCofinalUnitProOrder A G) {f : H →* G}
     (hf : Topology.IsClosedEmbedding f) : HasCofinalUnitProOrder A H := by
   intro s hs
   rw [hf.isInducing.nhds_eq_comap, map_one, Filter.mem_comap] at hs

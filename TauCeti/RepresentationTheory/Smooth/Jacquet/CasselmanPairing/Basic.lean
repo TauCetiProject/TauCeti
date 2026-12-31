@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Map
 import Mathlib.RingTheory.HopkinsLevitzki
-import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Casselman's pairing between Jacquet modules
@@ -17,7 +17,8 @@ Let `ρ` be an admissible representation of `G` on `V` over a commutative Artini
 `N'`, `φ : M → G` and the central element `a` of `M` be as in
 `Representation.IntertwiningMap.casselmanMap`; in the main example `M N` and `M N'` are opposite
 parabolic subgroups with common Levi factor `M`. Let `pr : V → W` and `pr' : V^∨ → W'` be models of
-the Jacquet modules `V_N` and `(V^∨)_{N'}`, that is, surjections with kernels `V(N)` and `V^∨(N')`.
+the Jacquet modules `V_N` and `(V^∨)_{N'}`, that is, surjective intertwining maps of representations
+of `M` with kernels `V(N)` and `V^∨(N')`.
 
 There is a unique pairing between `W` and `W'` with `⟨a ^ k (pr v), pr' l⟩ = l (φ(a) ^ k v)` for all
 `v`, `l` and all large `k`. It is invariant under `M`, and it identifies `W'` with the smooth dual
@@ -35,9 +36,10 @@ asymptotic behaviour of the matrix coefficients of `V` is that of matrix coeffic
   `Representation.IntertwiningMap.eq_casselmanPairing_of_forall_eventually`: the characterization of
   the pairing by matrix coefficients.
 * `Representation.IntertwiningMap.exists_forall_casselmanPairing_apply_eq`: a uniform range on which
-  the pairing computes matrix coefficients.
-* `Representation.IntertwiningMap.casselmanPairing_eq_casselmanPairing`: the pairing does not depend
-  on the contracting element `a`.
+  the pairing computes matrix coefficients of vectors and forms fixed by a compact open contracting
+  level of invertible pro-order.
+* `Representation.IntertwiningMap.casselmanPairing_eq_casselmanPairing`: two central
+  elements that each have cofinally many contracting levels define the same pairing.
 * `Representation.IntertwiningMap.nondegenerate_casselmanPairing`: nondegeneracy.
 
 ## References
@@ -57,7 +59,7 @@ namespace Representation.IntertwiningMap
 variable {A G M V W W' : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V] [Module A V]
   [AddCommGroup W] [Module A W] [AddCommGroup W'] [Module A W'] {ρ : Representation A G V}
   {φ : M →* G} {J : Representation A M W} [TopologicalSpace G] {N N' : Subgroup G} {a : M}
-  [IsTopologicalGroup G] [TopologicalSpace M]
+  [SeparatelyContinuousMul G] [TopologicalSpace M]
   [SeparatelyContinuousMul M] [IsArtinianRing A] [IsAdmissible ρ]
 
 variable (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
@@ -88,6 +90,13 @@ theorem casselmanEquiv_apply (l : ρ.dual.smoothVectors.toSubmodule) :
       pr.casselmanMap hsurj hker hφ ha hl l :=
   equivOfSurjectiveOfKerEq_apply _ _ _ _ _ l
 
+/-- The inverse of `casselmanEquiv` sends `casselmanMap l` to the class of `l`. -/
+@[simp]
+theorem casselmanEquiv_symm_apply (l : ρ.dual.smoothVectors.toSubmodule) :
+    (pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj').symm
+      (pr.casselmanMap hsurj hker hφ ha hl l) = pr' l :=
+  equivOfSurjectiveOfKerEq_symm_apply _ _ _ _ _ l
+
 /-- **Casselman's pairing** between the Jacquet modules `W = V_N` and `W' = (V^∨)_{N'}`: the unique
 pairing whose value at `a ^ k (pr v)` and `pr' l` is `l (φ(a) ^ k v)` for all large `k`. -/
 noncomputable def casselmanPairing : W →ₗ[A] W' →ₗ[A] A :=
@@ -114,12 +123,13 @@ theorem eventually_casselmanPairing_apply_eq (v : V) (l : ρ.dual.smoothVectors.
         (l : Dual A V) (ρ (φ (a ^ k)) v) := by
   simpa using pr.eventually_casselmanMap_apply_eq hsurj hker hφ ha hl l v
 
-/-- For a contracting level `K` there is one exponent `c` such that Casselman's pairing computes the
-matrix coefficients at `a ^ c * b`, for all vectors and smooth linear forms fixed by `K` and all
-central `b` for which `φ(b)⁻¹` conjugates `K ∩ N'` into `K`. -/
+/-- Let `K` be a compact open contracting level of pro-order invertible in `A`. There is one
+exponent `c` such that Casselman's pairing computes the matrix coefficients at `a ^ c * b`, for all
+vectors and smooth linear forms fixed by `K` and all `b` in `M` such that `b⁻¹` conjugates `φ⁻¹(K)`
+into itself and `φ(b)⁻¹` conjugates `K ∩ N'` into `K`. -/
 theorem exists_forall_casselmanPairing_apply_eq (K : OpenSubgroup G) (hKc : IsCompact (K : Set G))
     (hK : HasUnitProOrder A K) (hKl : K.toSubgroup.IsContractingLevel N N' φ a) :
-    ∃ c : ℕ, ∀ b ∈ Subgroup.center M,
+    ∃ c : ℕ, ∀ b : M, (∀ m ∈ K.toSubgroup.comap φ, b⁻¹ * m * b ∈ K.toSubgroup.comap φ) →
       (∀ n' ∈ K.toSubgroup ⊓ N', (φ b)⁻¹ * n' * φ b ∈ K) →
       ∀ v : V, K.toSubgroup ≤ ρ.stabilizer v →
       ∀ l : ρ.dual.smoothVectors.toSubmodule, K.toSubgroup ≤ ρ.smoothDual.stabilizer l →
@@ -144,18 +154,15 @@ theorem eq_casselmanPairing_of_forall_eventually {B : W →ₗ[A] W' →ₗ[A] A
   rw [LinearMap.flip_apply, LinearMap.flip_apply, h₁, h₂]
 
 /-- **Casselman's pairing does not depend on the contracting element.** If `N` and `N'` have
-cofinally many levels that are contracting for both `a` and `a'`, the two elements define the same
-pairing. -/
+cofinally many contracting levels for `a` and cofinally many for `a'`, the two elements define the
+same pairing. -/
 theorem casselmanPairing_eq_casselmanPairing {a' : M} (ha' : a' ∈ Subgroup.center M)
-    (hl' : HasContractingLevels A N N' φ a')
-    (h : ∀ U ∈ 𝓝 (1 : G), ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder A K ∧
-      (K : Set G) ⊆ U ∧ K.toSubgroup.IsContractingLevel N N' φ a ∧
-      K.toSubgroup.IsContractingLevel N N' φ a') :
+    (hl' : HasContractingLevels A N N' φ a') :
     pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' =
       pr.casselmanPairing hsurj hker hφ ha' hl' pr' hker' hsurj' := by
   refine pr.eq_casselmanPairing_of_forall_eventually hsurj hker hφ ha' hl' pr' hker' hsurj'
     fun v l ↦ ?_
-  obtain ⟨K, hKc, hK, hKU, hKa, hKa'⟩ := h _
+  obtain ⟨K, hKc, hK, hKU, hKa⟩ := hasContractingLevels_iff.1 hl _
     (inter_mem ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))
       ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (one_mem _)))
   obtain ⟨c, hc⟩ := pr.exists_forall_casselmanPairing_apply_eq hsurj hker hφ ha hl pr' hker' hsurj'
@@ -163,18 +170,18 @@ theorem casselmanPairing_eq_casselmanPairing {a' : M} (ha' : a' ∈ Subgroup.cen
   -- For large `k` the element `b = a' ^ k * (a ^ c)⁻¹` is in the range of the formula for `a`.
   have hU : {g : G | φ a ^ c * g * (φ a ^ c)⁻¹ ∈ K} ∈ 𝓝 1 :=
     (K.isOpen.preimage (by fun_prop)).mem_nhds (by simp)
-  obtain ⟨j, hj⟩ := hKa'.exists_forall_inv_pow_conj_mem _ hU
-  filter_upwards [eventually_ge_atTop j] with k hk
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have hb : a ^ c * (a' ^ (i + j) * (a ^ c)⁻¹) = a' ^ (i + j) := by
-    rw [← mul_assoc, Subgroup.mem_center_iff.1 (pow_mem ha' (i + j)) (a ^ c), mul_inv_cancel_right]
-  have h := hc (a' ^ (i + j) * (a ^ c)⁻¹) (mul_mem (pow_mem ha' _) (inv_mem (pow_mem ha _)))
-    (fun n' hn' ↦ ?_) v (fun u hu ↦ (hKU hu).1) l fun u hu ↦ (hKU hu).2
-  · rwa [hb] at h
-  · have := hj _ (Set.inv_pow_mul_mul_mem_of_forall
-      (s := ((K.toSubgroup ⊓ N' : Subgroup G) : Set G)) hKa'.inv_conj_mem i n' hn')
-    simpa only [Set.mem_ofPred_eq, map_mul, map_inv, map_pow, pow_add, mul_inv_rev, inv_inv,
-      mul_assoc] using this
+  filter_upwards [hl'.eventually_forall_inv_pow_conj_mem hKc hU] with k hk
+  have hb : a' ^ k * (a ^ c)⁻¹ ∈ Subgroup.center M :=
+    mul_mem (pow_mem ha' k) (inv_mem (pow_mem ha c))
+  have hab : a ^ c * (a' ^ k * (a ^ c)⁻¹) = a' ^ k := by
+    rw [Subgroup.mem_center_iff.1 hb (a ^ c), inv_mul_cancel_right]
+  have h := hc (a' ^ k * (a ^ c)⁻¹)
+    (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ hb) m).1 hm)
+    (fun n' hn' ↦ by
+      simpa only [Set.mem_ofPred_eq, map_mul, map_inv, map_pow, mul_inv_rev, inv_inv, mul_assoc]
+        using hk n' hn')
+    v (fun u hu ↦ (hKU hu).1) l fun u hu ↦ (hKU hu).2
+  rwa [hab] at h
 
 /-- **Casselman's pairing is invariant** under the Levi subgroup `M`. -/
 @[simp]
@@ -183,8 +190,7 @@ theorem casselmanPairing_apply_apply_apply (m : M) (w : W) (w' : W') :
       pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' w w' := by
   let e := pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj'
   have h : e (J' m w') = J.smoothDual m (e w') := e.toIntertwiningMap.isIntertwining _ _ m w'
-  rw [casselmanPairing_apply, casselmanPairing_apply, h, smoothDual_apply_coe,
-    ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+  rw [casselmanPairing_apply, casselmanPairing_apply, h, smoothDual_apply_coe, inv_self_apply]
 
 /-- An element of `(V^∨)_{N'}` that pairs to zero with all of `V_N` is zero. -/
 theorem separatingRight_casselmanPairing :

@@ -17,8 +17,10 @@ field, `N` and `N'` are the unipotent radicals of two opposite parabolic subgrou
 common Levi factor, and `a` is a central element of `M` that contracts `N`.
 
 A subgroup `K` is a **contracting level** if it has an Iwahori factorization
-`K = (K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, conjugation by `φ(a)` maps `K ∩ N` into itself and its powers move
-every element of `N` into `K`, and the same holds for `φ(a)⁻¹` and `N'`, uniformly on `K ∩ N'`.
+`K = (K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, conjugation by `φ(a)` maps `K ∩ N` into itself and carries every
+element of `N` into `K ∩ N` after some power, conjugation by `φ(a)⁻¹` maps `K ∩ N'` into itself and
+carries every element of `N'` into `K ∩ N'` after some power, and the powers of `φ(a)⁻¹` contract
+`K ∩ N'` uniformly to the identity.
 These are the properties of `K` used in Casselman's study of the operator `e_K ∘ ρ(φ a)` on the
 vectors of a representation fixed by `K`. The group has cofinally many of them
 (`TauCeti.HasContractingLevels`) if every neighbourhood of the identity contains a compact open
@@ -35,6 +37,10 @@ contracting level whose pro-order is invertible in the ring of coefficients.
 * `TauCeti.HasContractingLevels.tendsto_pow_conj`,
   `TauCeti.HasContractingLevels.tendsto_inv_pow_conj`: the powers of `φ(a)` contract `N` to the
   identity, and those of `φ(a)⁻¹` contract `N'`.
+* `TauCeti.HasContractingLevels.eventually_forall_inv_pow_conj_mem`: the powers of `φ(a)⁻¹` contract
+  `K ∩ N'` uniformly to the identity for every compact subgroup `K`.
+* `Subgroup.exists_eq_mul_forall_inv_pow_conj_mem`: an Iwahori factorization that is stable under
+  conjugation splits each element into a part contracted by `φ(a)` and one contracted by `φ(a)⁻¹`.
 -/
 
 public section
@@ -47,8 +53,9 @@ variable {G M : Type*} [Group G] [Group M] [TopologicalSpace G]
 
 /-- A subgroup `K` is a contracting level for the subgroups `N` and `N'` and the element `a` of `M`
 if it factors as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, conjugation by `φ(a)` maps `K ∩ N` into itself and
-its powers move every element of `N` into `K`, and conjugation by `φ(a)⁻¹` does the same for `N'`
-and contracts `K ∩ N'` uniformly to the identity. -/
+some power of it carries any given element of `N` into `K ∩ N`, conjugation by `φ(a)⁻¹` maps
+`K ∩ N'` into itself and some power of it carries any given element of `N'` into `K ∩ N'`, and the
+powers of `φ(a)⁻¹` contract `K ∩ N'` uniformly to the identity. -/
 structure _root_.Subgroup.IsContractingLevel (K N N' : Subgroup G) (φ : M →* G) (a : M) :
     Prop where
   /-- The Iwahori factorization of `K`. -/
@@ -57,13 +64,78 @@ structure _root_.Subgroup.IsContractingLevel (K N N' : Subgroup G) (φ : M →* 
   conj_mem : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N
   /-- Conjugation by `φ(a)⁻¹` maps `K ∩ N'` into itself. -/
   inv_conj_mem : ∀ n' ∈ K ⊓ N', (φ a)⁻¹ * n' * φ a ∈ K ⊓ N'
-  /-- Conjugation by some power of `φ(a)` moves a given element of `N` into `K`. -/
+  /-- Conjugation by some power of `φ(a)` carries a given element of `N` into `K ∩ N`. -/
   exists_pow_conj_mem : ∀ n ∈ N, ∃ k : ℕ, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N
-  /-- Conjugation by some power of `φ(a)⁻¹` moves a given element of `N'` into `K`. -/
+  /-- Conjugation by some power of `φ(a)⁻¹` carries a given element of `N'` into
+  `K ∩ N'`. -/
   exists_inv_pow_conj_mem : ∀ n' ∈ N', ∃ k : ℕ, (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ K ⊓ N'
   /-- Conjugation by the powers of `φ(a)⁻¹` contracts `K ∩ N'` uniformly to the identity. -/
   exists_forall_inv_pow_conj_mem :
     ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U
+
+omit [TopologicalSpace G] in
+/-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) L` with `L ⊆ K`, let conjugation by `a⁻¹` preserve `φ⁻¹(K)`
+and conjugation by `φ(a)⁻¹` preserve `L`, and let conjugation by `φ(a)` preserve `K ∩ N`. Then every
+element of `K` is a product `x * y` such that `φ(a)` conjugates `x` into `K` and all powers of
+`φ(a)⁻¹` conjugate `y` into `K`. -/
+theorem _root_.Subgroup.exists_eq_mul_forall_inv_pow_conj_mem {K N : Subgroup G} {φ : M →* G}
+    {L : Set G} {a : M}
+    (hdec : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l) (hLK : L ⊆ K)
+    (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
+    (haN : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ L) :
+    ∀ c ∈ K, ∃ x y : G, c = x * y ∧ φ a * x * (φ a)⁻¹ ∈ K ∧
+      ∀ k : ℕ, (φ a ^ k)⁻¹ * y * φ a ^ k ∈ K := by
+  intro c hc
+  obtain ⟨n, hn, m, hm, l, hl, rfl⟩ := hdec c hc
+  refine ⟨n, φ m * l, mul_assoc _ _ _, (Subgroup.mem_inf.1 (haN n hn)).left, fun k ↦ ?_⟩
+  have h₁ : φ ((a ^ k)⁻¹ * m * a ^ k) ∈ K :=
+    Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) ha k m hm
+  have h₂ := hLK (Set.inv_pow_mul_mul_mem_of_forall hL k l hl)
+  simpa [mul_assoc] using K.mul_mem h₁ h₂
+
+section
+
+variable {K N N' : Subgroup G} {φ : M →* G} {a : M}
+
+/-- A contracting level also factors in the opposite order, as `(K ∩ N') φ(φ⁻¹(K)) (K ∩ N)`. -/
+theorem _root_.Subgroup.IsContractingLevel.exists_eq_mul_symm
+    (hK : K.IsContractingLevel N N' φ a) {c : G} (hc : c ∈ K) :
+    ∃ n' ∈ K ⊓ N', ∃ m ∈ K.comap φ, ∃ n ∈ K ⊓ N, c = n' * φ m * n := by
+  obtain ⟨n, hn, m, hm, n', hn', h⟩ := hK.exists_eq_mul _ (inv_mem hc)
+  exact ⟨_, inv_mem hn', _, inv_mem hm, _, inv_mem hn, by rw [← inv_inv c, h]; simp [mul_assoc]⟩
+
+/-- Conjugation by the powers of `φ(a)` maps `K ∩ N` into itself. -/
+theorem _root_.Subgroup.IsContractingLevel.pow_conj_mem
+    (hK : K.IsContractingLevel N N' φ a) (k : ℕ) {n : G} (hn : n ∈ K ⊓ N) :
+    φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N :=
+  Set.pow_mul_mul_inv_mem_of_forall (s := ((K ⊓ N : Subgroup G) : Set G)) hK.conj_mem k n hn
+
+/-- Conjugation by the powers of `φ(a)⁻¹` maps `K ∩ N'` into itself. -/
+theorem _root_.Subgroup.IsContractingLevel.inv_pow_conj_mem
+    (hK : K.IsContractingLevel N N' φ a) (k : ℕ) {n' : G} (hn' : n' ∈ K ⊓ N') :
+    (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ K ⊓ N' :=
+  Set.inv_pow_mul_mul_mem_of_forall (s := ((K ⊓ N' : Subgroup G) : Set G)) hK.inv_conj_mem k n' hn'
+
+/-- If conjugation by `a` maps `φ⁻¹(K)` into itself, conjugation by the powers of `φ(a)` maps
+`(K ∩ N) φ(φ⁻¹(K))` into `K`. -/
+theorem _root_.Subgroup.IsContractingLevel.pow_conj_mul_mem (hK : K.IsContractingLevel N N' φ a)
+    (ha : ∀ m ∈ K.comap φ, a * m * a⁻¹ ∈ K.comap φ) (k : ℕ) {n : G} (hn : n ∈ K ⊓ N) {m : M}
+    (hm : m ∈ K.comap φ) : φ a ^ k * (n * φ m) * (φ a ^ k)⁻¹ ∈ K := by
+  have h : φ (a ^ k * m * (a ^ k)⁻¹) ∈ K :=
+    Set.pow_mul_mul_inv_mem_of_forall (s := (K.comap φ : Set M)) ha k m hm
+  simpa [mul_assoc] using K.mul_mem (Subgroup.mem_inf.1 (hK.pow_conj_mem k hn)).1 h
+
+/-- Every neighbourhood of the identity contains the conjugates by `φ(a)⁻ᵏ` of all elements of
+`K ∩ N'`, for all large `k`. -/
+theorem _root_.Subgroup.IsContractingLevel.eventually_forall_inv_pow_conj_mem
+    (hK : K.IsContractingLevel N N' φ a) {U : Set G} (hU : U ∈ 𝓝 1) :
+    ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U := by
+  obtain ⟨j, hj⟩ := hK.exists_forall_inv_pow_conj_mem U hU
+  filter_upwards [eventually_ge_atTop j] with k hk n' hn'
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  simpa only [pow_add, mul_inv_rev, mul_assoc] using hj _ (hK.inv_pow_conj_mem i hn')
+
+end
 
 /-- The subgroups `N` and `N'` of `G` have cofinally many contracting levels for `a` if every
 neighbourhood of the identity contains a compact open contracting level whose pro-order is
@@ -96,8 +168,7 @@ theorem HasContractingLevels.tendsto_pow_conj (h : HasContractingLevels A N N' �
   refine mem_map.2 (mem_of_superset (Ici_mem_atTop j) fun k hk ↦
     hKU (OpenSubgroup.mem_toSubgroup.1 ?_))
   obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' (Set.mem_Ici.1 hk)
-  have := (Subgroup.mem_inf.1 (Set.pow_mul_mul_inv_mem_of_forall
-    (s := ((K.toSubgroup ⊓ N : Subgroup G) : Set G)) hK.conj_mem i _ hj)).1
+  have := (Subgroup.mem_inf.1 (hK.pow_conj_mem i hj)).1
   simpa only [pow_add, mul_inv_rev, mul_assoc] using this
 
 /-- Conjugation by the powers of `(φ a)⁻¹` contracts every element of `N'` to `1`. -/
@@ -108,8 +179,36 @@ theorem HasContractingLevels.tendsto_inv_pow_conj (h : HasContractingLevels A N 
   refine mem_map.2 (mem_of_superset (Ici_mem_atTop j) fun k hk ↦
     hKU (OpenSubgroup.mem_toSubgroup.1 ?_))
   obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (Set.mem_Ici.1 hk)
-  have := (Subgroup.mem_inf.1 (Set.inv_pow_mul_mul_mem_of_forall
-    (s := ((K.toSubgroup ⊓ N' : Subgroup G) : Set G)) hK.inv_conj_mem i _ hj)).1
+  have := (Subgroup.mem_inf.1 (hK.inv_pow_conj_mem i hj)).1
   simpa only [pow_add, mul_inv_rev, mul_assoc] using this
+
+/-- **Uniform contraction on compact subgroups.** If `N` and `N'` have cofinally many contracting
+levels for `a`, then for every compact subgroup `K` and every neighbourhood of the identity, the
+conjugates by `φ(a)⁻ᵏ` of all elements of `K ∩ N'` lie in that neighbourhood for all large `k`. The
+subgroup `K` need not be a contracting level for `a`. -/
+theorem HasContractingLevels.eventually_forall_inv_pow_conj_mem [SeparatelyContinuousMul G]
+    (h : HasContractingLevels A N N' φ a) {K : Subgroup G} (hK : IsCompact (K : Set G)) {U : Set G}
+    (hU : U ∈ 𝓝 1) : ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U := by
+  obtain ⟨L, -, -, hLU, hL⟩ := h U hU
+  -- `L ∩ K ∩ N'` has finite index in `K ∩ N'`. Powers of `φ(a)⁻¹` preserve `L ∩ N'` and carry the
+  -- finitely many coset representatives into `L`.
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
+  have hfin : Finite (K ⧸ L.toSubgroup.subgroupOf K) :=
+    Subgroup.quotient_finite_of_isOpen _ (L.isOpen.preimage continuous_subtypeVal)
+  have hindex : L.toSubgroup.relIndex (K ⊓ N') ≠ 0 :=
+    mt (Subgroup.relIndex_eq_zero_of_le_right inf_le_left) Subgroup.index_ne_zero_of_finite
+  have : (L.toSubgroup.subgroupOf (K ⊓ N')).FiniteIndex := ⟨hindex⟩
+  have hrep (q : ↥(K ⊓ N') ⧸ L.toSubgroup.subgroupOf (K ⊓ N')) :=
+    (h.tendsto_inv_pow_conj (Subgroup.mem_inf.1 q.out.property).2).eventually L.mem_nhds_one
+  filter_upwards [eventually_all.2 hrep] with k hk n' hn'
+  let q : ↥(K ⊓ N') ⧸ L.toSubgroup.subgroupOf (K ⊓ N') := QuotientGroup.mk ⟨n', hn'⟩
+  have hq : q.out⁻¹ * ⟨n', hn'⟩ ∈ L.toSubgroup.subgroupOf (K ⊓ N') :=
+    QuotientGroup.eq.1 (QuotientGroup.out_eq' q)
+  have hu : (q.out : G)⁻¹ * n' ∈ L.toSubgroup ⊓ N' :=
+    ⟨Subgroup.mem_subgroupOf.1 hq,
+      N'.mul_mem (N'.inv_mem (Subgroup.mem_inf.1 q.out.property).2) (Subgroup.mem_inf.1 hn').2⟩
+  refine hLU ?_
+  simpa [mul_assoc] using mul_mem (hk q) (Subgroup.mem_inf.1 (hL.inv_pow_conj_mem k hu)).1
 
 end TauCeti
