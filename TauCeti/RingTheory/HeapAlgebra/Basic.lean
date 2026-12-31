@@ -36,6 +36,7 @@ points of a bialgebra and in the convolution group of the points of a Hopf algeb
 * `TauCeti.HeapAlgebra.hopfCoheap`: the ternary co-operation of a commutative Hopf algebra.
 * `TauCeti.HeapAlgebra.ofHopfAlgebra`: the heap algebra of a commutative Hopf algebra.
 * `TauCeti.HeapAlgHom`: algebra maps that respect the co-operations.
+* `TauCeti.HeapAlgHom.ofPoints`: recognize such maps by their action on points.
 
 ## Main results
 
@@ -197,6 +198,14 @@ def compHeapHom (f : B →ₐ[R] B') :
 theorem compHeapHom_apply (f : B →ₐ[R] B') (x : WithConv (A →ₐ[R] B)) :
     compHeapHom A f x = toConv (f.comp x.ofConv) :=
   (rfl)
+
+/-- Postcomposition distributes over the heap law on the underlying algebra maps. -/
+@[simp]
+theorem comp_heap_ofConv (f : B →ₐ[R] B') (x y z : WithConv (A →ₐ[R] B)) :
+    f.comp (Heap.heap x y z).ofConv =
+      (Heap.heap (toConv (f.comp x.ofConv)) (toConv (f.comp y.ofConv))
+        (toConv (f.comp z.ofConv))).ofConv := by
+  simpa only [compHeapHom_apply] using congrArg ofConv ((compHeapHom A f).map_heap x y z)
 
 variable (R A B) in
 /-- The identity of `B` induces the identity on the `B`-points. -/
@@ -434,6 +443,30 @@ theorem compHeapHom_comp_pointsHeapHom {B' : Type*} [CommSemiring B'] [Algebra R
     (HeapAlgebra.compHeapHom A h).comp (f.pointsHeapHom B) =
       (f.pointsHeapHom B').comp (HeapAlgebra.compHeapHom A' h) :=
   HeapHom.ext fun x ↦ by simp [AlgHom.comp_assoc]
+
+/-- An algebra map is a map of heap algebras if precomposition preserves the heap
+operation on points. It suffices to test value algebras in the universe of the target. -/
+def ofPoints (f : A →ₐ[R] A')
+    (h : ∀ {C : Type w} [CommSemiring C] [Algebra R C] (x y z : WithConv (A' →ₐ[R] C)),
+      (Heap.heap x y z).ofConv.comp f =
+        (Heap.heap (toConv (x.ofConv.comp f)) (toConv (y.ofConv.comp f))
+          (toConv (z.ofConv.comp f))).ofConv) : HeapAlgHom R A A' where
+  toAlgHom := f
+  map_comp_coheap := by
+    have hu := h (toConv (includeLeft : A' →ₐ[R] A' ⊗[R] (A' ⊗[R] A')))
+      (toConv (includeRight.comp includeLeft)) (toConv (includeRight.comp includeRight))
+    rw [← HeapAlgebra.toConv_coheap, HeapAlgebra.heap_def] at hu
+    rw [hu]
+    congr 1
+    ext <;> simp
+
+@[simp]
+theorem ofPoints_toAlgHom (f : A →ₐ[R] A') (h) : (ofPoints f h).toAlgHom = f :=
+  (rfl)
+
+@[simp]
+theorem ofPoints_apply (f : A →ₐ[R] A') (h) (a : A) : ofPoints f h a = f a :=
+  (rfl)
 
 end HeapAlgHom
 
