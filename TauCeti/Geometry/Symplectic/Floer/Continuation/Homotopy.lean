@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.MeasureTheory.Integral.Rectangle
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Topology.Constructions.SumProd
@@ -52,7 +53,9 @@ curvature along a map are `TauCeti.Floer.neg_setIntegral_fderiv_le_setIntegral`,
 `TauCeti.Floer.neg_setIntegral_fderiv_reparam_le_integral_add`, here. For a homotopy constant in
 `s` outside `[a, b]`, the curvature vanishes outside `[a, b] × ℝ`
 (`TauCeti.Floer.fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc`), so along a `C¹` map it is
-integrable over the strip `ℝ × [0, 1]`, with its integral over `[a, b] × [0, 1]`.
+integrable over the strip `ℝ × [0, 1]`, with its integral over `[a, b] × [0, 1]`. Over the strip
+and a compact subset of a normed space, `-∂_s G` is then bounded by a multiple of the indicator
+function of `[a, b] × [0, 1]`, uniformly over a compact family of homotopies.
 
 The end `s = a` is the input of the continuation map and `s = b` its output. Barraud, Damian,
 Humilière and Oancea state the same estimates with the two ends exchanged, for continuation maps
@@ -63,6 +66,10 @@ running from the positive to the negative end.
 * `TauCeti.Floer.setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod`,
   `TauCeti.Floer.integrableOn_univ_prod_fderiv`: the curvature of a homotopy constant outside
   `[a, b]` is integrable over the strip, with its integral over `[a, b] × [0, 1]`.
+* `TauCeti.Floer.exists_forall_neg_fderiv_le_indicator`,
+  `TauCeti.Floer.exists_integrable_neg_fderiv_le`: for homotopies on a normed space that are
+  constant outside `[-R, R]`, one integrable function bounds `-∂_s G` over a compact set, for a
+  compact family of homotopies and for a single one.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_sub_integral`: the
   capped action at `s = b` is at most the capped action at `s = a` minus the integrated curvature.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_of_monotone`: monotone
@@ -201,6 +208,66 @@ theorem le_and_reparam_eq {K : ℝ × ℝ → X} {β : ℝ → ℝ} (hβ₀ : �
     fun s hs t ↦ by rw [hβ₁ s hs]⟩
 
 end ConstantOutside
+
+section NormedSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {Hm Hp : ℝ → V → ℝ} {R : ℝ}
+  {B : Set V}
+
+/-- **The `s`-derivative of a compact family of homotopies.** Let `H_{p,(s, t)}` be a family of
+homotopies, `C¹` in `(p, (s, t), x)` for `p` in the open set `O`, and let `C ⊆ O` and `B` be
+compact. For `p ∈ C`, let `H_p` be equal to `H₋` for `s ≤ -R` and to `H₊` for `s ≥ R`. Then over
+`ℝ × [0, 1]` and `B` the functions `-∂_s H_p`, for `p ∈ C`, are bounded by one nonnegative multiple
+of the indicator function of `[-R, R] × [0, 1]`. -/
+theorem exists_forall_neg_fderiv_le_indicator {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {H : P → ℝ × ℝ → V → ℝ} {O C : Set P} (hO : IsOpen O) (hC : IsCompact C)
+    (hCO : C ⊆ O)
+    (hH : ContDiffOn ℝ 1 (uncurry (uncurry H)) ((O ×ˢ univ) ×ˢ univ))
+    (hHm : ∀ p ∈ C, ∀ z : ℝ × ℝ, z.1 ≤ -R → H p z = Hm z.2)
+    (hHp : ∀ p ∈ C, ∀ z : ℝ × ℝ, R ≤ z.1 → H p z = Hp z.2) (hB : IsCompact B) :
+    ∃ c, 0 ≤ c ∧ ∀ p ∈ C, ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ∀ x ∈ B,
+      -fderiv ℝ (fun w ↦ H p w x) z stdComplexLineReal ≤
+        (Icc (-R) R ×ˢ Icc (0 : ℝ) 1).indicator (fun _ ↦ c) z := by
+  -- `∂_s H` vanishes for `s ∉ [-R, R]` and is bounded on the compact set
+  -- `[-R, R] × [0, 1] × C × B`.
+  have hF : ContDiffOn ℝ 1 (fun q : (ℝ × ℝ) × (P × V) ↦ H q.2.1 q.1 q.2.2)
+      (univ ×ˢ (O ×ˢ univ)) :=
+    hH.comp
+      (f := fun q : (ℝ × ℝ) × (P × V) ↦ ((q.2.1, q.1), q.2.2)) (by fun_prop)
+      fun q hq ↦ ⟨⟨hq.2.1, mem_univ _⟩, mem_univ _⟩
+  have hcont := ((hF.fderiv_partial_of_isOpen (m := 0)
+    (isOpen_univ.prod (hO.prod isOpen_univ))).continuousOn).clm_apply
+      (continuousOn_const (c := stdComplexLineReal))
+  obtain ⟨c, hc⟩ := (((isCompact_Icc (a := -R) (b := R)).prod
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1))).prod (hC.prod hB)).exists_bound_of_continuousOn
+    (hcont.mono fun q hq ↦ ⟨mem_univ _, hCO hq.2.1, mem_univ _⟩)
+  refine ⟨|c|, abs_nonneg c, fun p hp z hz x hx ↦ ?_⟩
+  by_cases h : z ∈ Icc (-R) R ×ˢ Icc (0 : ℝ) 1
+  · rw [indicator_of_mem h]
+    exact ((neg_le_abs _).trans (hc (z, p, x) ⟨h, hp, hx⟩)).trans (le_abs_self c)
+  · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
+      (fun s hs t ↦ hHm p hp (s, t) hs) (fun s hs t ↦ hHp p hp (s, t) hs) x
+      fun h' ↦ h ⟨h', hz⟩, neg_zero]
+
+/-- **The `s`-derivative of a homotopy.** If a `C¹` homotopy of Hamiltonians `H_{(s, t)}` is equal
+to `H₋` for `s ≤ -R` and to `H₊` for `s ≥ R`, and `B` is compact, then over `ℝ × [0, 1]` and `B`
+the function `-∂_s H` is bounded by a nonnegative integrable function. -/
+theorem exists_integrable_neg_fderiv_le {H : ℝ × ℝ → V → ℝ}
+    (hH : ContDiff ℝ 1 (uncurry H))
+    (hHm : ∀ z : ℝ × ℝ, z.1 ≤ -R → H z = Hm z.2) (hHp : ∀ z : ℝ × ℝ, R ≤ z.1 → H z = Hp z.2)
+    (hB : IsCompact B) :
+    ∃ b : ℝ × ℝ → ℝ, Integrable b ∧ (∀ z, 0 ≤ b z) ∧ ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 →
+      ∀ x ∈ B, -fderiv ℝ (fun w ↦ H w x) z stdComplexLineReal ≤ b z := by
+  have hslice : ContDiff ℝ 1 fun q : (Unit × (ℝ × ℝ)) × V ↦ (q.1.2, q.2) := by fun_prop
+  -- This is the case of a constant family over a point.
+  obtain ⟨c, hc0, hc⟩ := exists_forall_neg_fderiv_le_indicator (P := Unit) (H := fun _ ↦ H)
+    isOpen_univ isCompact_univ subset_rfl (hH.comp hslice).contDiffOn (fun _ _ ↦ hHm)
+    (fun _ _ ↦ hHp) hB
+  exact ⟨_, (integrable_indicator_iff (measurableSet_Icc.prod measurableSet_Icc)).2
+    (continuousOn_const.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)),
+    indicator_nonneg fun _ _ ↦ hc0, hc () (mem_univ _)⟩
+
+end NormedSpace
 
 /-- **The curvature of a homotopy constant outside `[a, b]` is integrable.** If `G` is a `C¹`
 family of Hamiltonians with `G(s, ·) = H₀` for `s ≤ a` and `G(s, ·) = H₁` for `s ≥ b`, then `∂_s G`
