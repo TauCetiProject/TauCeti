@@ -226,15 +226,10 @@ theorem IsMetricCompatible.exists_forall_exists_smoothFormalAdjoint_comp_eq_iff
     (forall_congr' fun ζ ↦ imp_congr ⟨fun hζ ↦ ?_, fun hζ ↦ ?_⟩ Iff.rfl)
   · refine hpar cov' h ζ fun ρ _ ↦ ?_
     -- `∇ζ` is killed by `∇'*`, so it is orthogonal to `∇'(ζ - ρ)`.
-    have horth := hcov'.integral_inner_formalAdjoint
-      (cov.smoothCovariantDerivative ζ).contMDiff (ζ - ρ).contMDiff isClosed_closure.isCompact
-    have h₀ x : cov'.formalAdjoint (leviCivitaConnection I₀ M)
-        (cov.smoothCovariantDerivative ζ) x = 0 := by
-      rw [← smoothFormalAdjoint_apply]
-      exact congrArg (fun σ : Cₛ^∞⟮I₀; F, V⟯ ↦ σ x) (LinearMap.mem_ker.1 hζ)
-    simp only [h₀, inner_zero_left, integral_zero, smoothCovariantDerivative_apply] at horth
-    simp only [smoothCovariantDerivative_apply, ContinuousLinearMap.hilbertSchmidtInner_comm _
-      (cov ζ _), ← horth]
+    simpa only [smoothCovariantDerivative_apply,
+      ContinuousLinearMap.hilbertSchmidtInner_comm _ (cov ζ _)] using
+      hcov'.integral_hilbertSchmidtInner_eq_zero_of_smoothFormalAdjoint_eq_zero
+        (LinearMap.mem_ker.1 hζ) (ζ - ρ) (.inr (ζ - ρ).isClosed_tsupport.isCompact)
   · have h₀ : cov.smoothCovariantDerivative ζ = 0 := ContMDiffSection.ext fun x ↦ by
       rw [smoothCovariantDerivative_apply, hζ, ContMDiffSection.coe_zero]
     rw [LinearMap.mem_ker, LinearMap.comp_apply, h₀, map_zero]
@@ -284,16 +279,9 @@ theorem IsMetricCompatible.exists_forall_apply_eq_zero_of_smoothFormalAdjoint_eq
   obtain ⟨δ, hδ, hcrit⟩ := hcov.exists_forall_apply_eq_zero_of_integral_eq_zero
   refine ⟨δ, hδ, fun cov' _ h hpar σ hσ ↦ hcrit cov' h σ fun ρ hρ ↦ ?_⟩
   -- `∇'(σ - ρ)` is killed by `∇*`, so it is orthogonal to `∇σ`.
-  have hα : cov.smoothFormalAdjoint (leviCivitaConnection I₀ M)
-      (cov'.smoothCovariantDerivative (σ - ρ)) = 0 := by
-    rw [map_sub, map_sub, hσ, hpar ρ hρ, sub_zero]
-  have hint := hcov.integral_inner_formalAdjoint
-    (cov'.smoothCovariantDerivative (σ - ρ)).contMDiff σ.contMDiff isClosed_closure.isCompact
-  have h₀ x : cov.formalAdjoint (leviCivitaConnection I₀ M)
-      (cov'.smoothCovariantDerivative (σ - ρ)) x = 0 := by
-    rw [← smoothFormalAdjoint_apply, hα, ContMDiffSection.coe_zero, Pi.zero_apply]
-  simp only [h₀, inner_zero_left, integral_zero] at hint
-  exact hint.symm
+  refine hcov.integral_hilbertSchmidtInner_eq_zero_of_smoothFormalAdjoint_eq_zero ?_ σ
+    (.inr σ.isClosed_tsupport.isCompact)
+  rw [map_sub, map_sub, hσ, hpar ρ hρ, sub_zero]
 
 end Closed
 

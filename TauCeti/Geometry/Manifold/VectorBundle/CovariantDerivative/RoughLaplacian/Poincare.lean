@@ -278,12 +278,9 @@ theorem IsMetricCompatible.apply_eq_zero_of_forall_norm_sub_le (hcov : cov.IsMet
       C * ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I₀ M)
     (hα : cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) α = 0) (hε₀ : 0 ≤ ε)
     (hε : n * ε * (C + 3) < 2)
-    (h : ∀ x, ‖α x - cov σ x‖ ≤ ε * (‖(σ - ρ) x‖ + ‖cov σ x‖)) : cov σ = 0 := by
-  have hint := hcov.integral_inner_formalAdjoint α.contMDiff σ.contMDiff
-    isClosed_closure.isCompact
-  have hα₀ x : cov.formalAdjoint (leviCivitaConnection I₀ M) α x = 0 := by
-    rw [← smoothFormalAdjoint_apply, hα, ContMDiffSection.coe_zero, Pi.zero_apply]
-  simp only [hα₀, inner_zero_left, integral_zero] at hint
-  exact cov.apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero hC hint.symm hε₀ hε h
+    (h : ∀ x, ‖α x - cov σ x‖ ≤ ε * (‖(σ - ρ) x‖ + ‖cov σ x‖)) : cov σ = 0 :=
+  cov.apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero hC
+    (hcov.integral_hilbertSchmidtInner_eq_zero_of_smoothFormalAdjoint_eq_zero hα σ
+      (.inr σ.isClosed_tsupport.isCompact)) hε₀ hε h
 
 end CovariantDerivative
