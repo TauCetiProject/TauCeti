@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Analysis.Analytic.OfScalars
+public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.RingTheory.Binomial
 import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Analytic.Order
@@ -20,6 +21,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # The ordinary hypergeometric function on the unit ball
@@ -94,6 +96,17 @@ transformations, are proved.
   for the series as a formal power series, over any field of characteristic zero, and
   `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator`: the same equation
   written with the Euler operator `X * d⁄dX`.
+* `TauCeti.analyticAt_ordinaryHypergeometric_const_mul`: `₂F₁(a, b; c; r y)` is analytic in `y`
+  at `0`, for every `r`.
+* `TauCeti.taylorSeries_ordinaryHypergeometric`: the Taylor series of `₂F₁(a, b; c; ·)` at `0`.
+* `TauCeti.centralBinomSqSeries`: the integral series `K₀ = ∑ₙ C(2n, n)² Xⁿ`. Since
+  `(1/2)ₙ / n! = C(2n, n) / 4ⁿ`, it is the Gauss series of `₂F₁(1/2, 1/2; 1; ·)` at `16 X`
+  (`TauCeti.centralBinomSqSeries_eq_rescale`,
+  `TauCeti.taylorSeries_ordinaryHypergeometric_sixteen_mul`), so it solves
+  `X (1 - 16 X) K₀'' + (1 - 32 X) K₀' - 4 K₀ = 0` over every commutative ring
+  (`TauCeti.centralBinomSqSeries_hypergeometricEquation`).
+* `TauCeti.hasSum_centralBinom_sq_mul_pow`: `∑ₙ C(2n, n)² xⁿ = ₂F₁(1/2, 1/2; 1; 16 x)` for
+  `‖16 x‖ < 1`.
 
 ## References
 
@@ -729,5 +742,118 @@ theorem mk_ordinaryHypergeometricCoefficient_gaussEquation (a b c : K)
   linear_combination hθ
 
 end FormalGaussEquation
+
+/-- For every scalar `r`, the function `y ↦ ₂F₁(a, b; c; r y)` is analytic at `0`, for all
+parameters. -/
+theorem analyticAt_ordinaryHypergeometric_const_mul {𝕂 : Type*} [RCLike 𝕂] (a b c r : 𝕂) :
+    AnalyticAt 𝕂 (fun y : 𝕂 ↦ ₂F₁ a b c (r * y)) 0 :=
+  (analyticOnNhd_ordinaryHypergeometric 𝕂 a b c (r * 0) (by simp)).comp
+    (analyticAt_const.mul analyticAt_id)
+
+/-- The Taylor series at `0` of `₂F₁(a, b; c; ·)` is its series `∑ (a)ₙ (b)ₙ / ((c)ₙ n!) Xⁿ`, for
+all parameters. -/
+@[simp]
+theorem taylorSeries_ordinaryHypergeometric {𝕂 : Type*} [RCLike 𝕂] (a b c : 𝕂) :
+    taylorSeries (₂F₁ a b c : 𝕂 → 𝕂) 0 =
+      PowerSeries.mk (ordinaryHypergeometricCoefficient a b c) := by
+  have h : HasFPowerSeriesAt (₂F₁ a b c : 𝕂 → 𝕂) (ordinaryHypergeometricSeries 𝕂 a b c) 0 :=
+    ((ordinaryHypergeometricSeries 𝕂 a b c).hasFPowerSeriesOnBall
+      (zero_lt_one.trans_le (one_le_radius_ordinaryHypergeometricSeries 𝕂 a b c))).hasFPowerSeriesAt
+  ext n
+  rw [h.coeff_taylorSeries, ordinaryHypergeometricSeries,
+    FormalMultilinearSeries.coeff_ofScalars, PowerSeries.coeff_mk]
+
+/-! ### The series `∑ₙ C(2n, n)² Xⁿ` -/
+
+section CentralBinomSq
+
+open PowerSeries
+
+section Semiring
+
+variable (R : Type*) [Semiring R]
+
+/-- The integral power series `K₀ = ∑ₙ C(2n, n)² Xⁿ`. Over `ℝ` or `ℂ` it is the Taylor series at
+`0` of `₂F₁(1/2, 1/2; 1; 16 X)`
+(`TauCeti.taylorSeries_ordinaryHypergeometric_sixteen_mul`). -/
+noncomputable def centralBinomSqSeries : R⟦X⟧ :=
+  mk fun n ↦ (n.centralBinom : R) ^ 2
+
+variable {R}
+
+@[simp]
+theorem coeff_centralBinomSqSeries (n : ℕ) :
+    coeff n (centralBinomSqSeries R) = (n.centralBinom : R) ^ 2 :=
+  coeff_mk _ _
+
+@[simp]
+theorem constantCoeff_centralBinomSqSeries : constantCoeff (centralBinomSqSeries R) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_centralBinomSqSeries, Nat.centralBinom_zero,
+    Nat.cast_one, one_pow]
+
+@[simp]
+theorem map_centralBinomSqSeries {S : Type*} [Semiring S] (f : R →+* S) :
+    (centralBinomSqSeries R).map f = centralBinomSqSeries S := by
+  ext n
+  simp
+
+end Semiring
+
+/-- Over a field of characteristic zero, `K₀` is the series of `₂F₁(1/2, 1/2; 1; ·)` rescaled
+by `16`. -/
+theorem centralBinomSqSeries_eq_rescale {K : Type*} [Field K] [CharZero K] :
+    centralBinomSqSeries K =
+      rescale 16 (mk (ordinaryHypergeometricCoefficient (1 / 2 : K) (1 / 2) 1)) := by
+  ext n
+  rw [coeff_centralBinomSqSeries, coeff_rescale, coeff_mk,
+    ordinaryHypergeometricCoefficient_one_eq_multichoose_mul, one_div, Ring.multichoose_inv_two,
+    show (16 : K) = 4 * 4 by norm_num, mul_pow]
+  field_simp
+
+/-- **The hypergeometric equation of `K₀`**: `X (1 - 16 X) K₀'' + (1 - 32 X) K₀' - 4 K₀ = 0`. -/
+theorem centralBinomSqSeries_hypergeometricEquation {R : Type*} [CommRing R] :
+    X * (1 - 16 * X) * d⁄dX (d⁄dX (centralBinomSqSeries R)) +
+      (1 - 32 * X) * d⁄dX (centralBinomSqSeries R) - 4 * centralBinomSqSeries R = 0 := by
+  -- Over `ℚ` this is Gauss's equation at `(1/2, 1/2; 1)`, rescaled by `16`.
+  have hℚ : X * (1 - 16 * X) * d⁄dX (d⁄dX (centralBinomSqSeries ℚ)) +
+      (1 - 32 * X) * d⁄dX (centralBinomSqSeries ℚ) - 4 * centralBinomSqSeries ℚ = 0 := by
+    have h := congrArg (rescale (16 : ℚ))
+      (mk_ordinaryHypergeometricCoefficient_gaussEquation (1 / 2 : ℚ) (1 / 2) 1
+        fun k hk ↦ by linarith [(Nat.cast_nonneg k : (0 : ℚ) ≤ k)])
+    rw [show (1 / 2 + 1 / 2 + 1 : ℚ) = 2 by norm_num,
+      show (1 / 2 * (1 / 2) : ℚ) = 1 / 4 by norm_num] at h
+    have h4 : (4 : ℚ⟦X⟧) * C (1 / 4 : ℚ) = 1 := by
+      rw [← map_ofNat (C (R := ℚ)) 4, ← map_mul]
+      norm_num
+    rw [centralBinomSqSeries_eq_rescale]
+    simp only [derivative_rescale, Derivation.leibniz, smul_eq_mul, derivative_C]
+    simp only [map_mul, map_add, map_sub, map_one, map_ofNat, rescale_X, rescale_C] at h ⊢
+    linear_combination 16 * h +
+      4 * rescale 16 (mk (ordinaryHypergeometricCoefficient (1 / 2) (1 / 2) 1)) * h4
+  -- The equation descends to `ℤ`, and maps from there to every commutative ring.
+  have hℤ : X * (1 - 16 * X) * d⁄dX (d⁄dX (centralBinomSqSeries ℤ)) +
+      (1 - 32 * X) * d⁄dX (centralBinomSqSeries ℤ) - 4 * centralBinomSqSeries ℤ = 0 :=
+    map_injective (Int.castRingHom ℚ) Int.cast_injective (by
+      simpa only [map_add, map_sub, map_mul, map_one, map_zero, map_X, map_ofNat,
+        ← derivative_map, map_centralBinomSqSeries] using hℚ)
+  simpa only [map_add, map_sub, map_mul, map_one, map_zero, map_X, map_ofNat, ← derivative_map,
+    map_centralBinomSqSeries] using congrArg (PowerSeries.map (Int.castRingHom R)) hℤ
+
+/-- **`K₀` is Gauss's function at `16 X`**: the Taylor series at `0` of
+`y ↦ ₂F₁(1/2, 1/2; 1; 16 y)` is `K₀`. -/
+theorem taylorSeries_ordinaryHypergeometric_sixteen_mul {𝕂 : Type*} [RCLike 𝕂] :
+    taylorSeries (fun y : 𝕂 ↦ ₂F₁ (1 / 2 : 𝕂) (1 / 2) 1 (16 * y)) 0 = centralBinomSqSeries 𝕂 := by
+  rw [taylorSeries_comp_mul_left_zero
+      (by simpa using analyticAt_ordinaryHypergeometric_const_mul (1 / 2 : 𝕂) (1 / 2) 1 1),
+    taylorSeries_ordinaryHypergeometric, centralBinomSqSeries_eq_rescale]
+
+/-- For `‖16 x‖ < 1`, the series `∑ₙ C(2n, n)² xⁿ` sums to `₂F₁(1/2, 1/2; 1; 16 x)`. -/
+theorem hasSum_centralBinom_sq_mul_pow {𝕂 : Type*} [RCLike 𝕂] {x : 𝕂} (hx : ‖16 * x‖ < 1) :
+    HasSum (fun n ↦ (n.centralBinom : 𝕂) ^ 2 * x ^ n) (₂F₁ (1 / 2 : 𝕂) (1 / 2) 1 (16 * x)) := by
+  convert hasSum_ordinaryHypergeometric (1 / 2 : 𝕂) (1 / 2) 1 hx using 2 with n
+  rw [← coeff_centralBinomSqSeries, centralBinomSqSeries_eq_rescale, coeff_rescale, coeff_mk,
+    smul_eq_mul, mul_comm (16 ^ n), mul_assoc, ← mul_pow]
+
+end CentralBinomSq
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Group.Submonoid.Membership
+import Mathlib.Data.Finset.Lattice.Fold
 
 /-!
 # Finite products in submonoids
@@ -21,6 +22,10 @@ submonoids as sums of finitely supported dependent functions.
 The product of a multiset `s` lies in a submonoid as soon as it contains the power `a ^ s.count a`
 of each `a ∈ s`; the elements `a` themselves need not lie in it.
 
+If all `a i` lie in a submonoid `P`, then any two products `∏ a i ^ v i` and `∏ a i ^ w i`, the
+first with positive exponents, are comparable up to `P`: a positive power of the first is a multiple
+of the second by an element of `P`.
+
 ## Main results
 
 * `Submonoid.mem_iSup_iff_exists_prod`, `AddSubmonoid.mem_iSup_iff_exists_sum`: the elements of
@@ -28,6 +33,9 @@ of each `a ∈ s`; the elements `a` themselves need not lie in it.
   members.
 * `multiset_prod_mem_of_pow_count_mem`: if `a ^ s.count a ∈ S` for every `a ∈ s`,
   then `s.prod ∈ S`. The additive form is `multiset_sum_mem_of_count_nsmul_mem`.
+* `Submonoid.exists_mem_prod_pow_pow_eq_mul`, `AddSubmonoid.exists_mem_nsmul_sum_nsmul_eq_add`: a
+  positive power of a product of positive powers of elements of a submonoid is a multiple, by an
+  element of the submonoid, of any other product of powers of the same elements.
 -/
 
 public section
@@ -70,5 +78,23 @@ theorem mem_iSup_iff_exists_prod {M ι : Type*} [CommMonoid M] {P : ι → Submo
     obtain ⟨g', hg', hgP', rfl⟩ := hz
     exact ⟨g * g', (hg.union hg').subset (Function.mulSupport_mul g g'),
       fun i ↦ mul_mem (hgP i) (hgP' i), finprod_mul_distrib hg hg'⟩
+
+/-- Let the elements `a i`, for `i` in a finite set `s`, lie in a submonoid `P`. Then some positive
+power of a product `∏ i ∈ s, a i ^ v i` with positive exponents is the product of any other
+`∏ i ∈ s, a i ^ w i` and an element of `P`. -/
+@[to_additive exists_mem_nsmul_sum_nsmul_eq_add
+/-- Let the elements `a i`, for `i` in a finite set `s`, lie in an additive submonoid `P`. Then some
+positive multiple of a sum `∑ i ∈ s, v i • a i` with positive coefficients is the sum of any other
+`∑ i ∈ s, w i • a i` and an element of `P`. -/]
+theorem exists_mem_prod_pow_pow_eq_mul {M ι : Type*} [CommMonoid M] (P : Submonoid M)
+    {s : Finset ι} {a : ι → M} {v : ι → ℕ} (w : ι → ℕ) (hv : ∀ i ∈ s, 0 < v i)
+    (ha : ∀ i ∈ s, a i ∈ P) :
+    ∃ n : ℕ, 0 < n ∧ ∃ b ∈ P, (∏ i ∈ s, a i ^ v i) ^ n = (∏ i ∈ s, a i ^ w i) * b := by
+  refine ⟨s.sup w + 1, Nat.succ_pos _, ∏ i ∈ s, a i ^ (v i * (s.sup w + 1) - w i),
+    P.prod_mem fun i hi ↦ P.pow_mem (ha i hi) _, ?_⟩
+  rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i hi ↦ ?_
+  rw [← pow_mul, ← pow_add, Nat.add_sub_cancel']
+  exact ((Finset.le_sup hi).trans (Nat.le_succ _)).trans (Nat.le_mul_of_pos_left _ (hv i hi))
 
 end Submonoid
