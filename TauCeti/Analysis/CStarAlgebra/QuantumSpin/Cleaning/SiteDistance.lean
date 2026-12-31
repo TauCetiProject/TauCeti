@@ -46,8 +46,6 @@ code on two two-qubit sites with `DetectsUpTo 1` (Pauli distance at least `2`) a
 ## Main definitions
 
 * `Submodule.siteDistance`: least size of a non-correctable site region (or `⊤`).
-* `TauCeti.QuantumSpin.coarseConfigEquiv`: identification of `(Λ → (κ → ZMod 2))` with
-  `(Λ × κ → ZMod 2)`.
 
 ## Main results
 
@@ -300,35 +298,6 @@ theorem exists_not_isCorrectable_of_siteDistance_lt_top {Q : Submodule ℂ ((Λ 
 
 end SiteDistance
 
-end Submodule
-
-namespace TauCeti.QuantumSpin
-
-variable {L : Type*}
-
-/-- Reindexing between configurations of composite `κ`-qubit sites on `Λ` and configurations of
-the qubit register `Λ × κ`. -/
-def coarseConfigEquiv (Λ : Finset L) (κ : Type*) : (↥Λ → κ → ZMod 2) ≃ (↥Λ × κ → ZMod 2) :=
-  (Equiv.curry ↥Λ κ (ZMod 2)).symm
-
-/-- Evaluating `coarseConfigEquiv` reads the composite-site configuration at `(p.1, p.2)`. -/
-@[simp]
-theorem coarseConfigEquiv_apply (Λ : Finset L) (κ : Type*) (σ : ↥Λ → κ → ZMod 2)
-    (p : ↥Λ × κ) : coarseConfigEquiv Λ κ σ p = σ p.1 p.2 :=
-  (rfl)
-
-/-- Evaluating `(coarseConfigEquiv Λ κ).symm` reads the qubit configuration at `(i, k)`. -/
-@[simp]
-theorem coarseConfigEquiv_symm_apply (Λ : Finset L) (κ : Type*) (s : ↥Λ × κ → ZMod 2)
-    (i : ↥Λ) (k : κ) : (coarseConfigEquiv Λ κ).symm s i k = s (i, k) :=
-  (rfl)
-
-end TauCeti.QuantumSpin
-
-namespace Submodule
-
-open TauCeti.QuantumSpin hiding inclusion
-
 section PauliComparison
 
 variable {L : Type*} [DecidableEq L]
@@ -405,10 +374,11 @@ private theorem submatrix_localOp_coarse_eq_inclusion {κ : Type*} [Fintype κ] 
     {Λ A : Finset L} (hA : A ⊆ Λ) (O : Matrix (↥A → κ → ZMod 2) (↥A → κ → ZMod 2) ℂ) :
     ((coarseSubregion Λ A (κ := κ)).localOp
       (O.submatrix (coarseSubregionEquiv hA) (coarseSubregionEquiv hA))).submatrix
-      (coarseConfigEquiv Λ κ) (coarseConfigEquiv Λ κ) = TauCeti.QuantumSpin.inclusion hA O := by
+      (Equiv.curry ↥Λ κ (ZMod 2)).symm (Equiv.curry ↥Λ κ (ZMod 2)).symm =
+      TauCeti.QuantumSpin.inclusion hA O := by
   ext σ τ
   simp only [submatrix_apply, Finset.localOp_apply, TauCeti.QuantumSpin.inclusion_apply,
-    coarseConfigEquiv_apply]
+    Equiv.curry_symm_apply]
   have hcond : (∀ p : ↥Λ × κ, p ∉ coarseSubregion Λ A → σ p.1 p.2 = τ p.1 p.2) ↔
       ∀ i : ↥Λ, (i : L) ∉ A → σ i = τ i := by
     constructor
@@ -418,11 +388,11 @@ private theorem submatrix_localOp_coarse_eq_inclusion {κ : Type*} [Fintype κ] 
       have hi : (i : L) ∉ A := fun hiA => hp (by simp [coarseSubregion, hiA])
       exact congrFun (H i hi) k
   have hres (ξ : ↥Λ → κ → ZMod 2) :
-      coarseSubregionEquiv hA ((coarseSubregion Λ A).restrict (coarseConfigEquiv Λ κ ξ)) =
+      coarseSubregionEquiv hA ((coarseSubregion Λ A).restrict (Function.uncurry ξ)) =
       Finset.restrict₂ (π := fun _ => κ → ZMod 2) hA ξ := by
     funext a k
-    simp only [coarseSubregionEquiv_apply, coarseConfigEquiv_apply, Finset.restrict,
-      Finset.restrict₂]
+    simp only [coarseSubregionEquiv_apply, Function.uncurry_apply_pair,
+      Finset.restrict, Finset.restrict₂]
   refine if_congr hcond ?_ rfl
   rw [hres, hres]
 
@@ -431,12 +401,13 @@ correctability of every site region `A` with `card κ * A.card ≤ t`. -/
 theorem isCorrectable_inclusion_of_detectsUpTo_mul {κ : Type*} [Fintype κ] [DecidableEq κ]
     {Λ A : Finset L} (hA : A ⊆ Λ) {Q : Submodule ℂ ((↥Λ × κ → ZMod 2) → ℂ)} {t : ℕ}
     (hQ : Q.DetectsUpTo t) (hcard : Fintype.card κ * A.card ≤ t) :
-    (Q.map (LinearEquiv.funCongrLeft ℂ ℂ (coarseConfigEquiv Λ κ)).toLinearMap).IsCorrectable
+    (Q.map (LinearEquiv.funCongrLeft ℂ ℂ
+        (Equiv.curry ↥Λ κ (ZMod 2)).symm).toLinearMap).IsCorrectable
       (TauCeti.QuantumSpin.inclusion (S := κ → ZMod 2) (R := ℂ) hA) := by
   rw [isCorrectable_inclusion_iff]
   intro O
   rw [← submatrix_localOp_coarse_eq_inclusion hA O]
-  refine (isDetectable_submatrix_iff (coarseConfigEquiv Λ κ) Q _).2 ?_
+  refine (isDetectable_submatrix_iff (Equiv.curry ↥Λ κ (ZMod 2)).symm Q _).2 ?_
   have hBcard : (coarseSubregion Λ A (κ := κ)).card ≤ t := by
     rw [coarseSubregion, Finset.card_product, Finset.card_univ, Finset.card_subtype]
     calc (A.filter (· ∈ Λ)).card * Fintype.card κ
@@ -451,7 +422,8 @@ detects every Pauli operator of weight at most `t`, then its site-weight distanc
 theorem div_add_one_le_siteDistance_of_detectsUpTo {κ : Type*} [Fintype κ] [DecidableEq κ]
     {Λ : Finset L} {Q : Submodule ℂ ((↥Λ × κ → ZMod 2) → ℂ)} {t : ℕ} (hQ : Q.DetectsUpTo t) :
     ((t / Fintype.card κ + 1 : ℕ) : ℕ∞) ≤
-      (Q.map (LinearEquiv.funCongrLeft ℂ ℂ (coarseConfigEquiv Λ κ)).toLinearMap).siteDistance := by
+      (Q.map (LinearEquiv.funCongrLeft ℂ ℂ
+        (Equiv.curry ↥Λ κ (ZMod 2)).symm).toLinearMap).siteDistance := by
   rw [le_siteDistance_iff]
   intro A hA hcard
   have hlt : A.card ≤ t / Fintype.card κ := by
@@ -461,14 +433,15 @@ theorem div_add_one_le_siteDistance_of_detectsUpTo {κ : Type*} [Fintype κ] [De
   calc Fintype.card κ * A.card ≤ Fintype.card κ * (t / Fintype.card κ) := Nat.mul_le_mul_left _ hlt
     _ ≤ t := Nat.mul_div_le t _
 
-/-- A Pauli operator whose support projects into `A ⊆ Λ` lifts under `coarseConfigEquiv` to a
-site-local operator on `A`. -/
+/-- A Pauli operator whose support projects into `A ⊆ Λ` lifts under
+`(Equiv.curry ↥Λ κ (ZMod 2)).symm` to a site-local operator on `A`. -/
 private theorem exists_inclusion_eq_pauliOp_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ]
     {Λ A : Finset L} (hAsub : A ⊆ Λ) (a b : ↥Λ × κ → ZMod 2)
     (hS : ∀ p : ↥Λ × κ, a p ≠ 0 ∨ b p ≠ 0 → p.1.val ∈ A) :
     ∃ O_site : Matrix (↥A → κ → ZMod 2) (↥A → κ → ZMod 2) ℂ,
       TauCeti.QuantumSpin.inclusion hAsub O_site =
-        (TauCeti.pauliOp a b).submatrix (coarseConfigEquiv Λ κ) (coarseConfigEquiv Λ κ) := by
+        (TauCeti.pauliOp a b).submatrix
+          (Equiv.curry ↥Λ κ (ZMod 2)).symm (Equiv.curry ↥Λ κ (ZMod 2)).symm := by
   let B := coarseSubregion Λ A (κ := κ)
   let eA := coarseSubregionEquiv hAsub (κ := κ)
   let O_site := (TauCeti.pauliOp (B.restrict a) (B.restrict b)).submatrix eA.symm eA.symm
@@ -485,7 +458,8 @@ private theorem exists_inclusion_eq_pauliOp_submatrix {κ : Type*} [Fintype κ] 
 theorem detectsUpTo_of_le_siteDistance {κ : Type*} [Fintype κ] [DecidableEq κ]
     {Λ : Finset L} {Q : Submodule ℂ ((↥Λ × κ → ZMod 2) → ℂ)} {t : ℕ}
     (h : ((t + 1 : ℕ) : ℕ∞) ≤
-      (Q.map (LinearEquiv.funCongrLeft ℂ ℂ (coarseConfigEquiv Λ κ)).toLinearMap).siteDistance) :
+      (Q.map (LinearEquiv.funCongrLeft ℂ ℂ
+        (Equiv.curry ↥Λ κ (ZMod 2)).symm).toLinearMap).siteDistance) :
     Q.DetectsUpTo t := by
   rw [le_siteDistance_iff] at h
   rw [detectsUpTo_iff]
@@ -501,7 +475,8 @@ theorem detectsUpTo_of_le_siteDistance {κ : Type*} [Fintype κ] [DecidableEq κ
   have hcorr := (isCorrectable_inclusion_iff _ hAsub).1 (h A hAsub hAcard)
   obtain ⟨O_site, hmatch⟩ := exists_inclusion_eq_pauliOp_submatrix hAsub a b fun p hp =>
     Finset.mem_image.2 ⟨p, Finset.mem_filter.2 ⟨Finset.mem_univ _, hp⟩, rfl⟩
-  refine (isDetectable_submatrix_iff (coarseConfigEquiv Λ κ) Q (TauCeti.pauliOp a b)).1 ?_
+  refine (isDetectable_submatrix_iff (Equiv.curry ↥Λ κ (ZMod 2)).symm Q
+    (TauCeti.pauliOp a b)).1 ?_
   rw [← hmatch]
   exact hcorr O_site
 
@@ -660,8 +635,8 @@ private theorem coarseGrained_site_zero_diag_eq :
         σ ⟨0, Finset.mem_singleton_self 0⟩ 1).val
     let d : WitnessCfg → ℂ :=
       fun s => (-1 : ℂ) ^ (s (⟨0, Finset.mem_univ _⟩, 0) + s (⟨0, Finset.mem_univ _⟩, 1)).val
-    (diagonal d).submatrix (coarseConfigEquiv witnessΛ (Fin 2))
-      (coarseConfigEquiv witnessΛ (Fin 2)) =
+    (diagonal d).submatrix (Equiv.curry ↥witnessΛ (Fin 2) (ZMod 2)).symm
+      (Equiv.curry ↥witnessΛ (Fin 2) (ZMod 2)).symm =
       inclusion (Finset.subset_univ A₀) O_Z := by
   intro A₀ O_Z d
   have hinc : inclusion (Finset.subset_univ A₀) O_Z =
@@ -676,20 +651,21 @@ private theorem coarseGrained_site_zero_diag_eq :
   rw [hinc, ← Matrix.diagonal_one, Matrix.diagonal_kronecker_diagonal,
     Matrix.submatrix_diagonal_equiv, Matrix.submatrix_diagonal_equiv]
   congr 1; funext s
-  simp [d, coarseConfigEquiv_apply, configurationEquiv_apply_fst]
+  simp [d, Equiv.curry_symm_apply, Function.uncurry, configurationEquiv_apply_fst]
 
 /-- The composite site `{0}` is not erasure-correctable for the separation code because
 `Z_{(0,0)} Z_{(0,1)}` acts as `+1` on `witnessV₁` and `-1` on `witnessV₂`. -/
 private theorem coarseGrained_not_correctable_zero :
     let Q : Submodule ℂ (WitnessCfg → ℂ) := Submodule.span ℂ {witnessV₁, witnessV₂}
     ¬ (Q.map (LinearEquiv.funCongrLeft ℂ ℂ
-        (coarseConfigEquiv witnessΛ (Fin 2))).toLinearMap).IsCorrectable
+        (Equiv.curry ↥witnessΛ (Fin 2) (ZMod 2)).symm).toLinearMap).IsCorrectable
       (inclusion (S := Fin 2 → ZMod 2) (R := ℂ) (Finset.subset_univ ({0} : Finset (Fin 2)))) := by
   intro Q hcorr
   let d : WitnessCfg → ℂ :=
     fun s => (-1 : ℂ) ^ (s (⟨0, Finset.mem_univ _⟩, 0) + s (⟨0, Finset.mem_univ _⟩, 1)).val
   have hdet' : Q.IsDetectable (diagonal d) :=
-    (Submodule.isDetectable_submatrix_iff (coarseConfigEquiv witnessΛ (Fin 2)) Q (diagonal d)).1
+    (Submodule.isDetectable_submatrix_iff
+      (Equiv.curry ↥witnessΛ (Fin 2) (ZMod 2)).symm Q (diagonal d)).1
       (by
         rw [coarseGrained_site_zero_diag_eq]
         exact (Submodule.isCorrectable_inclusion_iff _
@@ -721,14 +697,15 @@ theorem exists_detectsUpTo_one_and_siteDistance_eq_one :
     ∃ Q : Submodule ℂ ((↥(Finset.univ : Finset (Fin 2)) × Fin 2 → ZMod 2) → ℂ),
       Module.finrank ℂ Q = 2 ∧ Q.DetectsUpTo 1 ∧
         (Q.map (LinearEquiv.funCongrLeft ℂ ℂ
-          (coarseConfigEquiv Finset.univ (Fin 2))).toLinearMap).siteDistance = 1 := by
+          (Equiv.curry ↥(Finset.univ : Finset (Fin 2)) (Fin 2)
+            (ZMod 2)).symm).toLinearMap).siteDistance = 1 := by
   have hrange : Set.range ![witnessV₁, witnessV₂] = {witnessV₁, witnessV₂} := by
     ext x; simp [or_comm]
   have hdim : Module.finrank ℂ (Submodule.span ℂ {witnessV₁, witnessV₂}) = 2 := by
     rw [← hrange, finrank_span_eq_card linearIndependent_witnessV, Fintype.card_fin]
   have hle : ((Submodule.span ℂ {witnessV₁, witnessV₂}).map
       (LinearEquiv.funCongrLeft ℂ ℂ
-        (coarseConfigEquiv witnessΛ (Fin 2))).toLinearMap).siteDistance ≤ 1 := by
+        (Equiv.curry ↥witnessΛ (Fin 2) (ZMod 2)).symm).toLinearMap).siteDistance ≤ 1 := by
     simpa using Submodule.siteDistance_le_of_not_isCorrectable
       (Finset.subset_univ ({0} : Finset (Fin 2))) coarseGrained_not_correctable_zero
   exact ⟨Submodule.span ℂ {witnessV₁, witnessV₂}, hdim, coarseGrained_detectsUpTo_one,

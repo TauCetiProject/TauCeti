@@ -11,8 +11,8 @@ public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
+import Mathlib.RingTheory.Artinian.Module
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Algebra.Star.PartialIsometry
 import TauCeti.Algebra.Star.Projection.Add
 import TauCeti.Algebra.Star.SelfAdjoint
@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
 /-!
 # Minimal projections and central decompositions of matrix `⋆`-subalgebras
@@ -136,74 +137,6 @@ theorem exists_isMinimalProjection_mul_eq (𝒜 : StarSubalgebra ℂ (Matrix m m
   have hlt := hq.rank_lt_of_mul_eq_left hf.2.1 hqf h.2
   exact not_le_of_gt hlt (hmin hqP hlt.le)
 
-private theorem append_central_proj_orth {m : Type*} [Fintype m]
-    {p q : Matrix m m ℂ} (hp : IsStarProjection p) (hq : IsStarProjection q) (hqp : q * p = q)
-    {r₁ r₂ : ℕ} {e₁ : Fin r₁ → Matrix m m ℂ} {e₂ : Fin r₂ → Matrix m m ℂ}
-    (he₁ : ∀ i, IsStarProjection (e₁ i)) (he₂ : ∀ i, IsStarProjection (e₂ i))
-    (ho₁ : ∀ i j, i ≠ j → e₁ i * e₁ j = 0) (ho₂ : ∀ i j, i ≠ j → e₂ i * e₂ j = 0)
-    (hle₁ : ∀ i, e₁ i * q = e₁ i) (hle₂ : ∀ i, e₂ i * (p - q) = e₂ i) :
-    ∀ i j : Fin (r₁ + r₂), i ≠ j → Fin.append e₁ e₂ i * Fin.append e₁ e₂ j = 0 := by
-  have hsub : IsStarProjection (p - q) := hq.sub_of_mul_eq_left hp hqp
-  have hq_sub : q * (p - q) = 0 := hq.isIdempotentElem.mul_sub_eq_zero_of_mul_eq_self hqp
-  have hpq : p * q = q := hq.isSelfAdjoint.mul_eq_right_of_mul_eq_left hp.isSelfAdjoint hqp
-  have hsub_q : (p - q) * q = 0 := hq.isIdempotentElem.sub_mul_eq_zero_of_mul_eq_self hpq
-  intro i j
-  refine Fin.addCases (fun i => Fin.addCases (fun j hij => ?_) (fun j _ => ?_) j)
-    (fun i => Fin.addCases (fun j _ => ?_) (fun j hij => ?_) j) i
-  · simp only [Fin.append_left]; exact ho₁ i j (fun h => hij (by subst h; rfl))
-  · simp only [Fin.append_left, Fin.append_right]
-    have h2 : (p - q) * e₂ j = e₂ j :=
-      (he₂ j).isSelfAdjoint.mul_eq_right_of_mul_eq_left hsub.isSelfAdjoint (hle₂ j)
-    rw [← hle₁ i, ← h2, Matrix.mul_assoc, ← Matrix.mul_assoc q, hq_sub, Matrix.zero_mul,
-      Matrix.mul_zero]
-  · simp only [Fin.append_right, Fin.append_left]
-    have h1 : q * e₁ j = e₁ j :=
-      (he₁ j).isSelfAdjoint.mul_eq_right_of_mul_eq_left hq.isSelfAdjoint (hle₁ j)
-    rw [← hle₂ i, ← h1, Matrix.mul_assoc, ← Matrix.mul_assoc (p - q), hsub_q, Matrix.zero_mul,
-      Matrix.mul_zero]
-  · simp only [Fin.append_right]; exact ho₂ i j (fun h => hij (by subst h; rfl))
-
-private theorem exists_isMinimalCentralProjection_sum_eq (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ)) :
-    ∀ n, ∀ p : Matrix m m ℂ, p.rank = n → p ∈ 𝒜 → IsStarProjection p →
-      (∀ a ∈ 𝒜, Commute p a) →
-      ∃ (r : ℕ) (e : Fin r → Matrix m m ℂ),
-        (∀ i, 𝒜.IsMinimalCentralProjection (e i)) ∧
-        (∀ i j, i ≠ j → e i * e j = 0) ∧
-        (∀ i, e i * p = e i) ∧
-        ∑ i, e i = p := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro p hr hp_mem hp hp_cent
-    by_cases hp0 : p = 0
-    · exact ⟨0, Fin.elim0, fun i => i.elim0, fun i => i.elim0, fun i => i.elim0, by simp [hp0]⟩
-    by_cases hmin : ∀ q ∈ 𝒜, IsStarProjection q → (∀ a ∈ 𝒜, Commute q a) → q * p = q →
-        q = 0 ∨ q = p
-    · exact ⟨1, fun _ => p, fun _ => ⟨hp_mem, hp, hp0, hp_cent, hmin⟩,
-        fun i j hij => (hij (Subsingleton.elim i j)).elim,
-        fun _ => hp.isIdempotentElem.eq, by simp⟩
-    · push Not at hmin
-      obtain ⟨q, hq_mem, hq, hq_cent, hqp, hq_ne0, hq_nep⟩ := hmin
-      have hsub : IsStarProjection (p - q) := hq.sub_of_mul_eq_left hp hqp
-      have hsub_mul : (p - q) * p = p - q := by
-        rw [Matrix.sub_mul, hp.isIdempotentElem.eq, hqp]
-      have hq_lt : q.rank < n := hr ▸ hq.rank_lt_of_mul_eq_left hp hqp hq_nep
-      have hsub_lt : (p - q).rank < n := hr ▸ hsub.rank_lt_of_mul_eq_left hp
-        hsub_mul (fun h => hq_ne0 (by simpa using congrArg (p - ·) h))
-      obtain ⟨r₁, e₁, he₁, ho₁, hle₁, hs₁⟩ := ih q.rank hq_lt q rfl hq_mem hq hq_cent
-      obtain ⟨r₂, e₂, he₂, ho₂, hle₂, hs₂⟩ :=
-        ih (p - q).rank hsub_lt (p - q) rfl (𝒜.sub_mem hp_mem hq_mem) hsub
-          (fun a ha => (hp_cent a ha).sub_left (hq_cent a ha))
-      refine ⟨r₁ + r₂, Fin.append e₁ e₂, ?_,
-        append_central_proj_orth hp hq hqp (fun i => (he₁ i).isStarProjection)
-          (fun i => (he₂ i).isStarProjection) ho₁ ho₂ hle₁ hle₂, ?_,
-        by simp [Fin.sum_univ_add, hs₁, hs₂]⟩
-      · intro i; refine Fin.addCases (fun i => by simpa using he₁ i)
-          (fun j => by simpa using he₂ j) i
-      · intro i; refine Fin.addCases
-          (fun i => by simp only [Fin.append_left]; rw [← hle₁ i, Matrix.mul_assoc, hqp])
-          (fun j => by simp only [Fin.append_right]; rw [← hle₂ j, Matrix.mul_assoc, hsub_mul]) i
-
 /-- The identity of a matrix `⋆`-subalgebra decomposes as a finite sum of pairwise orthogonal
 minimal central star projections. -/
 theorem exists_isMinimalCentralProjection_sum_eq_one (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ)) :
@@ -211,10 +144,35 @@ theorem exists_isMinimalCentralProjection_sum_eq_one (𝒜 : StarSubalgebra ℂ 
       (∀ i, 𝒜.IsMinimalCentralProjection (e i)) ∧
       (∀ i j, i ≠ j → e i * e j = 0) ∧
       ∑ i, e i = 1 := by
-  obtain ⟨r, e, he, ho, _, hs⟩ :=
-    exists_isMinimalCentralProjection_sum_eq 𝒜 (1 : Matrix m m ℂ).rank 1 rfl 𝒜.one_mem
-      (IsStarProjection.one _) (fun a _ => Commute.one_left a)
-  exact ⟨r, e, he, ho, hs⟩
+  let Z := Subalgebra.center ℂ 𝒜
+  have : Module.Finite ℂ 𝒜 :=
+    Module.Finite.of_injective 𝒜.toSubalgebra.val.toLinearMap Subtype.val_injective
+  have : Module.Finite ℂ Z :=
+    Module.Finite.of_injective Z.val.toLinearMap Subtype.val_injective
+  have : IsArtinianRing Z := IsArtinianRing.of_finite ℂ Z
+  obtain ⟨r, e, he_comp, he_prim⟩ :=
+    TauCeti.exists_completeOrthogonalIdempotents_isPrimitiveIdempotent Z
+  let φ : Z →ₐ[ℂ] Matrix m m ℂ := 𝒜.toSubalgebra.val.comp Z.val
+  have hφ_inj : Function.Injective φ := Subtype.val_injective.comp Subtype.val_injective
+  refine ⟨r, fun i => φ (e i), fun i => ?_, fun i j hij => ?_, ?_⟩
+  · have hmem : φ (e i) ∈ 𝒜 := (e i).val.property
+    have hcent : ∀ a ∈ 𝒜, Commute (φ (e i)) a := fun a ha =>
+      (congrArg Subtype.val (Subalgebra.mem_center_iff.1 (e i).property ⟨a, ha⟩)).symm
+    have hnorm : IsStarNormal (φ (e i)) := ⟨(hcent _ (𝒜.star_mem' hmem)).symm⟩
+    have hproj : IsStarProjection (φ (e i)) :=
+      isStarProjection_iff_isIdempotentElem_and_isStarNormal.2 ⟨(he_comp.idem i).map φ, hnorm⟩
+    refine ⟨hmem, hproj, fun h0 => (he_prim i).ne_zero (hφ_inj (h0.trans (map_zero φ).symm)),
+      hcent, fun q hq_mem hq hq_cent hqe => ?_⟩
+    let qZ : Z := ⟨⟨q, hq_mem⟩, Subalgebra.mem_center_iff.2 fun a =>
+      Subtype.ext (hq_cent a.val a.property).symm.eq⟩
+    have hqZ_idem : IsIdempotentElem qZ := hφ_inj (by rw [map_mul]; exact hq.isIdempotentElem.eq)
+    have hqZe : qZ * e i = qZ := hφ_inj (by rw [map_mul]; exact hqe)
+    have heqZ : e i * qZ = qZ := by rw [mul_comm]; exact hqZe
+    rcases (he_prim i).eq_zero_or_eq hqZ_idem heqZ hqZe with h | h
+    · exact Or.inl (congrArg (fun x : Z => x.val.val) h)
+    · exact Or.inr (congrArg (fun x : Z => x.val.val) h)
+  · rw [← map_mul, he_comp.ortho hij, map_zero]
+  · rw [← map_sum, he_comp.complete, map_one]
 
 private theorem exists_smul_eq_of_isMinimalProjection_of_isHermitian
     (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ)) {f h : Matrix m m ℂ} (hf : 𝒜.IsMinimalProjection f)
