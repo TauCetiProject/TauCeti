@@ -104,6 +104,7 @@ private theorem parametricAreaOn_eq_ofReal_integral_normDet :
     ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ ↦ LinearMap.normDet_nonneg _)]
   refine lintegral_congr_ae ?_
   filter_upwards [(convex_fullSimplex p).ae_restrict_mem_interior volume] with x hx
+  -- Match the classical `DecidableEq` fixed by `parametricAreaOn_eq_lintegral`.
   let : DecidableEq (Fin p) := Classical.decEq _
   rw [riemannianJacobian_eq_normDet, mfderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.mp hx)]
 
@@ -180,12 +181,15 @@ theorem norm_integral_le_mass_of_opNorm_le_one
   have hnorm : ‖restrictedForm‖ ≤ 1 :=
     (form.toContinuousMultilinearMap.norm_compContinuous_linearIsometry_le
       (fun _ ↦ L.range.subtypeₗᵢ)).trans hbound
+  have hrestrict (v : EuclideanSpace ℝ (Fin p)) :
+      L.range.subtypeL (L.rangeRestrict v) =
+        mfderivWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin p)) I σ.extension (fullSimplex p) x v :=
+    (Submodule.subtypeL_apply _ _).trans (L.codRestrict_apply L.range v)
   calc
     _ = ‖restrictedForm (L.rangeRestrict ∘ EuclideanSpace.basisFun (Fin p) ℝ)‖ := by
       simp only [heval, restrictedForm, form,
         ContinuousAlternatingMap.compContinuousLinearMap_apply, Function.comp_def,
-        Submodule.subtypeL_apply, EuclideanSpace.basisFun_apply]
-      rfl
+        EuclideanSpace.basisFun_apply, hrestrict]
     _ ≤ ‖restrictedForm‖ * L.normDet := by
       simpa only [LinearMap.rangeRestrict, LinearMap.normDet_codRestrict] using
         restrictedForm.le_opNorm_mul_normDet L.rangeRestrict (EuclideanSpace.basisFun (Fin p) ℝ)
