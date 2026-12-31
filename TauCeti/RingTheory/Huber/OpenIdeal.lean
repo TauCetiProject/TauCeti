@@ -201,11 +201,11 @@ theorem le_radical_of_isOpen (P : PairOfDefinition A) {a : Ideal A} (ha : IsOpen
   (P.mem_nhds_zero_iff_le_radical a).mp (ha.mem_nhds a.zero_mem)
 
 /-- **A finite part of a set spanning an ideal which is a neighbourhood of zero already spans such
-an ideal.** The span contains a power of `I · A`, which is finitely generated, and finitely many
-elements of the set suffice to generate those generators. No continuity of addition is needed. -/
+an ideal.** No continuity of addition is needed. -/
 theorem exists_finset_subset_span_mem_nhds_zero (P : PairOfDefinition A) {T : Set A}
     (hT : (Ideal.span T : Set A) ∈ nhds (0 : A)) :
     ∃ F : Finset A, (F : Set A) ⊆ T ∧ (Ideal.span (F : Set A) : Set A) ∈ nhds (0 : A) := by
+  -- the span contains a power of `I · A`, which is finitely generated
   obtain ⟨n, hn⟩ := P.exists_pow_le_of_mem_nhds_zero hT
   obtain ⟨G, hG⟩ := P.fg_extendedIdealOfDefinition.pow (n := n)
   obtain ⟨F, hFT, hGF⟩ := Submodule.subset_span_finite_of_subset_span (R := A) (s := T) (t := G)

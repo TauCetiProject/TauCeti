@@ -378,9 +378,8 @@ private theorem mul_mem_of_norm_apply_le_one [IsLocalization.Away ϖ A]
     ((norm_teichmullerMonomial_le_norm_sum_of_injOn (e := fun i : ℕ ↦ (i : ℤ) - c)
       (fun i _ j _ hij ↦ by simpa using hij) α hi).trans hmain)
 
-/-- **`W_π(R)[1/s₀]` has dense image in `B_[r,s]`**, since the image contains `1 / π` and all
-elements `V ^ i [α]`: some product `[ϖ] ^ k V ^ i [α]` is the image of `V ^ i [b]` with
-`b ∈ R`. -/
+/-- **`W_π(R)[1/s₀]` has dense image in `B_[r,s]`**, under every ring homomorphism which extends
+`toIntervalRing`. -/
 private theorem denseRange_of_apply_algebraMap [IsLocalization.Away ϖ A]
     (hf : ∀ a, f (algebraMap R A a) ≤ 1) {ψ : S →+* B}
     (hψ : ∀ x, ψ (algebraMap (W R) S x) = toIntervalRing hpow hπ hθ hρ hσ hf x) :
@@ -390,6 +389,7 @@ private theorem denseRange_of_apply_algebraMap [IsLocalization.Away ϖ A]
   have hdiv {y : S} (hy : IsUnit y) {x : B} (h : ψ y * x ∈ ψ.range) : x ∈ ψ.range := by
     obtain ⟨y', hy'⟩ := hy.exists_left_inv
     simpa [← mul_assoc, ← map_mul, hy'] using ψ.range.mul_mem ⟨y', rfl⟩ h
+  -- the image contains `V ^ i [α]`, as some product `[ϖ] ^ k V ^ i [α]` is `V ^ i [b]` for `b ∈ R`
   have hmem (i : ℕ) (α : A) : V[i, α] ∈ ψ.range := by
     obtain ⟨k, b, hb⟩ :=
       exists_boundedTeichmuller_pow_mul_boundedVerschiebung_pow_eq (f := f) _ _ hπ ϖ i α

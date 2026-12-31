@@ -11,14 +11,19 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.Basic
 # The presentation of an annulus as a rational subset
 
 Let `f, g` be elements of a commutative semiring `A` and `a, b, a', b'` natural numbers. The locus
-`|f ^ b| ≤ |g ^ a|`, `|g ^ a'| ≤ |f ^ b'|` where neither `f` nor `g` vanishes is an annulus. Over a
-common denominator, it is given by the inequalities `|t| ≤ |s₀|` for `t ∈ T`, where
+`|f ^ b| ≤ |g ^ a|`, `|g ^ a'| ≤ |f ^ b'|` where neither `f` nor `g` vanishes is an annulus. If `a`
+and `b'` are positive, it is the rational subset given over a common denominator by the conditions
+`|t| ≤ |s₀| ≠ 0` for `t ∈ T`, where
 
 ```text
 T = {f ^ (b + b'), g ^ (a + a')},      s₀ = g ^ a f ^ b'.
 ```
 
-This file contains the facts on `T` and `s₀` which hold for all `f` and `g`. The windows of the
+For `a / b` and `a' / b'` in lowest terms, this is
+`TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators`.
+
+This file contains the facts on `T` and `s₀` which hold for all `f` and `g`, and for all exponents
+unless a hypothesis says otherwise. The windows of the
 Fargues–Fontaine curve are the case `f = [ϖ]` and `g = p`, or `g = π` in the ramified case, in rings
 of Witt vectors; the subintervals of an interval ring are the case of its elements `[ϖ]` and `π`.
 

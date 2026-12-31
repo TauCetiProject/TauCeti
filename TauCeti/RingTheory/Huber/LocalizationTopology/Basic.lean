@@ -445,18 +445,21 @@ theorem hasDenominatorPower_of_idealOfDefinition_le_span (P : PairOfDefinition A
     exact hmul
 
 /-- **A numerator ideal which is a neighbourhood of zero supplies the standing denominator-power
-hypothesis.** If the ideal spanned by `T` is a neighbourhood of zero, so is the ideal spanned by
-some finite `F ⊆ T` (`exists_finset_subset_span_mem_nhds_zero`). A sufficiently small basic
-neighbourhood `Iⁿ` then consists of `F`-linear combinations whose coefficients lie in the ring of
-definition. Dividing such a combination by `s` therefore puts it in `A₀[F/s] ⊆ A₀[T/s]`. -/
+hypothesis**, for every denominator `s` and every localisation `S` of `A` away from `s`. The
+multiplication of `A` only has to be separately continuous, and no continuity of addition is needed;
+if addition is separately continuous too, the hypothesis on `T` says that its span is open, as in
+`hasDenominatorPower_of_isOpen_span`. -/
 theorem hasDenominatorPower_of_span_mem_nhds_zero [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hT : (Ideal.span T : Set A) ∈ 𝓝 (0 : A)) :
     HasDenominatorPower P T s S := by
   classical
+  -- replace `T` by a finite subset `F`
   obtain ⟨F, hFT, hF⟩ := P.exists_finset_subset_span_mem_nhds_zero hT
   refine HasDenominatorPower.mono ?_ hFT
+  -- a small `Iⁿ` consists of `F`-linear combinations with coefficients in the ring of definition;
+  -- divided by `s`, these lie in `A₀[F/s]`
   obtain ⟨n, hn⟩ := P.exists_forall_mem_idealImage_exists_sum_eq F hF 1
   rw [hasDenominatorPower_iff]
   refine ⟨n, fun b hb ↦ ?_⟩
