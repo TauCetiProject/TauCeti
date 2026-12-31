@@ -47,8 +47,9 @@ In the namespace `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf`:
 * `nonspecialLocus_subset_nonspecialLocus_tensor`: the locus grows under twisting by a relatively
   globally generated line bundle, for a quasi-compact and quasi-separated morphism of relative
   dimension at most one.
-* `eventually_nonspecialLocus_tensor_objTensorPow_eq_univ`: in such a family over a quasi-compact
-  base, the locus is everything after twisting by a large power of a relatively ample line bundle.
+* `eventually_nonspecialLocus_tensor_objTensorPow_eq_univ`: in a proper flat family locally of
+  finite presentation over a quasi-compact base, the locus is everything after twisting by a large
+  power of a relatively ample line bundle.
 -/
 
 public section

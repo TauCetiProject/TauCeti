@@ -813,18 +813,13 @@ theorem comap_ofLocus_eq_ofMono {T : Scheme.{u}} (y : (StackInGroupoids.ofScheme
       ((StackInGroupoids.ofScheme.objEquiv T T).symm (𝟙 T)))) :
     (ofLocus U hiso hmap).comap y = ofMono V.ι := by
   refine Substack.ext fun S M ↦ ?_
-  -- `y` sends `g : S ⟶ T` to the pullback along `g` of the object which corresponds to `y`.
-  have hM : ((StackInGroupoids.ofScheme T).toSchPseudofunctor.map
-      (StackInGroupoids.ofScheme.objEquiv T S M).op.toLoc).toFunctor.obj
-        ((StackInGroupoids.ofScheme.objEquiv T T).symm (𝟙 T)) = M := by
-    apply (StackInGroupoids.ofScheme.objEquiv T S).injective
-    rw [StackInGroupoids.ofScheme.objEquiv_map_toFunctor_obj, Equiv.apply_symm_apply,
-      Category.comp_id]
+  -- By the 2-Yoneda lemma, `y` sends `g : S ⟶ T` to the pullback along `g` of the object which
+  -- corresponds to `y`, which is by definition the value of `yonedaPullbackApp` at `g`.
   have key : U ((y.app (.mk (op S))).toFunctor.obj M) =
       StackInGroupoids.ofScheme.objEquiv T S M ⁻¹' V := by
-    rw [hV, ← hmap]
-    exact hiso (eqToIso (congrArg (y.app (.mk (op S))).toFunctor.obj hM.symm) ≪≫
-      y.naturalityObjIso _ _)
+    simp only [hV, ← hmap, StackInGroupoids.ofScheme.objEquiv_eq_ofPresheaf_objEquiv]
+    exact hiso ((Cat.Hom.toNatIso
+      (Pseudofunctor.yonedaUnitApp.{u + 1} X.toSchPseudofunctor T y (.mk (op S)))).app M)
   rw [comap_prop_iff, ofLocus_prop_iff, key, ofMono_prop_iff, Set.preimage_eq_univ_iff]
   refine ⟨fun h ↦ ⟨_root_.AlgebraicGeometry.IsOpenImmersion.lift V.ι _ (by simpa using h),
     _root_.AlgebraicGeometry.IsOpenImmersion.lift_fac _ _ _⟩, ?_⟩

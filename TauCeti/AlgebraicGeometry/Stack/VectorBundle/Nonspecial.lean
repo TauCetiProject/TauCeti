@@ -28,13 +28,13 @@ base `T` lies in the substack of `V ⊗ P^m` for all large `m`. If `X` is of fin
 quasi-separated over `B` with fibres of dimension at most one, then the nonspecial substack grows
 when `V` is twisted by a line bundle globally generated relatively to `B`.
 
-If `X` is a curve over a field and `V` is a line bundle, the vector bundles on `X` which lie in one
-of these substacks are bounded below: vanishing of `H¹` after a twist by a line bundle gives a lower
-bound for the Harder–Narasimhan slopes. Conversely, for each `μ` and all large `m`, `H¹` of the
-twist by `P^m` vanishes for all vector bundles with slopes at least `μ`. See
-`forall_le_slope_hnType_of_subsingleton_cohomology_one_tensorObj` in the namespace
-`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf` and the result which follows it. For general `V`
-there need not be a lower bound: if `V = 0`, then the nonspecial substack is all of `Bun_n(X/B)`.
+Let `B` be the spectrum of a field `k`, let `X` be a curve over `k`, and let `V` be a line bundle.
+Then the vector bundles on `X` itself, that is, the objects over `Spec k`, which lie in one of these
+substacks have Harder–Narasimhan slopes bounded below, and the other way round `H¹` of the twist by
+`P^m` vanishes for all large `m` and all vector bundles with slopes at least a given `μ`. This is
+not stated here in terms of the substacks. It follows from the results on coherent sheaves in
+`TauCeti.AlgebraicGeometry.Curves.CoherentSheaf.Nonspecial`. For general `V` there need not be a
+lower bound: if `V = 0`, then the nonspecial substack is all of `Bun_n(X/B)`.
 
 The substacks are not shown to be of finite type here. This needs further conditions, such as `V`
 being a line bundle and the degree being fixed.
