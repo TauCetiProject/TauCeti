@@ -43,6 +43,11 @@ The main result is that the jump point measure is a Borel function of the path, 
 σ-algebra on measures and the Borel σ-algebra of the Skorokhod J1 topology, when the values lie
 in a second-countable normed group (`TauCeti.Cadlag.measurable_jumpPointMeasure`). This makes
 the jump measure of a process with measurable coordinates and càdlàg paths a random measure.
+More generally, for a measurable random path, the integral against its jump point measure of a
+function measurable jointly in the outcome and the point is measurable in the outcome
+(`TauCeti.Cadlag.measurable_lintegral_jumpPointMeasure`), even though the measures need not be
+uniformly finite. This turns mean identities for sums over the jumps, such as the compensation
+formula, into almost sure statements.
 
 ## Implementation notes
 
@@ -357,22 +362,54 @@ section Measurable
 
 variable [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
+/-- The point of times and jumps read off at the `n`-th exit at level `1 / (m + 1)` is a Borel
+function of the path. -/
+private theorem measurable_bandJumpPoint (m n : ℕ) :
+    Measurable fun y : Cadlag E ↦ ((bandExit m n y).untopA,
+      y (bandExit m n y).untopA - Function.leftLim y (bandExit m n y).untopA) :=
+  have hτ : Measurable (bandExit (E := E) m n) := measurable_oscillationExit (by positivity) n
+  hτ.untopA.prodMk
+    ((measurable_eval₂.sub measurable_leftLim₂).comp (measurable_id.prodMk hτ.untopA))
+
+private theorem measurableSet_bandExitSet (m n : ℕ) : MeasurableSet (bandExitSet (E := E) m n) :=
+  ((measurable_oscillationExit (by positivity) n) (measurableSet_singleton ⊤).compl).inter
+    ((measurable_snd.comp (measurable_bandJumpPoint m n)) (measurableSet_jumpBand m))
+
 /-- The jump point measure of a càdlàg path in a second-countable normed group is a Borel
 function of the path, for the Giry σ-algebra on measures. -/
 @[fun_prop]
 theorem measurable_jumpPointMeasure :
     Measurable (jumpPointMeasure : Cadlag E → Measure (ℝ≥0 × E)) := by
-  have hterm (m n : ℕ) : Measurable (bandJumpMeasure (E := E) m n) := by
-    have hτ : Measurable (bandExit (E := E) m n) := measurable_oscillationExit (by positivity) n
-    have hj : Measurable fun y : Cadlag E ↦
-        y (bandExit m n y).untopA - Function.leftLim y (bandExit m n y).untopA :=
-      (measurable_eval₂.sub measurable_leftLim₂).comp (measurable_id.prodMk hτ.untopA)
-    exact (Measure.measurable_dirac.comp (hτ.untopA.prodMk hj)).indicator
-      ((hτ (measurableSet_singleton ⊤).compl).inter (hj (measurableSet_jumpBand m)))
+  have hterm (m n : ℕ) : Measurable (bandJumpMeasure (E := E) m n) :=
+    (Measure.measurable_dirac.comp (measurable_bandJumpPoint m n)).indicator
+      (measurableSet_bandExitSet m n)
   rw [show (jumpPointMeasure : Cadlag E → Measure (ℝ≥0 × E)) =
       fun x ↦ Measure.sum fun p : ℕ × ℕ ↦ bandJumpMeasure p.1 p.2 x from
     funext jumpPointMeasure_eq_sum_bandJumpMeasure]
   exact Measure.measurable_sum.comp (measurable_pi_iff.2 fun p ↦ hterm p.1 p.2)
+
+/-- **Integrals against the jump point measure of a random path are measurable.** For a measurable
+random càdlàg path `X` and a function `f a p ≥ 0` measurable jointly in the outcome `a` and the
+point `p` of times and jumps, the integral of `f a` against the jump point measure of `X a` is a
+measurable function of `a`. The integrand may depend on `a` beyond the path, for instance through
+the path before the jump time. -/
+theorem measurable_lintegral_jumpPointMeasure {α : Type*} [MeasurableSpace α] {X : α → Cadlag E}
+    (hX : Measurable X) {f : α → ℝ≥0 × E → ℝ≥0∞} (hf : Measurable (uncurry f)) :
+    Measurable fun a ↦ ∫⁻ p, f a p ∂(X a).jumpPointMeasure := by
+  simp_rw [jumpPointMeasure_eq_sum_bandJumpMeasure, lintegral_sum_measure]
+  refine Measurable.tsum fun q ↦ ?_
+  -- Each band contributes `f` at the jump found at one exit, if that exit carries such a jump.
+  have hq : (fun a ↦ ∫⁻ p, f a p ∂bandJumpMeasure q.1 q.2 (X a)) =
+      (X ⁻¹' bandExitSet q.1 q.2).indicator fun a ↦ f a ((bandExit q.1 q.2 (X a)).untopA,
+        X a (bandExit q.1 q.2 (X a)).untopA -
+          Function.leftLim (X a) (bandExit q.1 q.2 (X a)).untopA) := by
+    ext a
+    by_cases ha : X a ∈ bandExitSet q.1 q.2
+    · simp [bandJumpMeasure, ha, lintegral_dirac' _ hf.of_uncurry_left]
+    · simp [bandJumpMeasure, ha]
+  rw [hq]
+  exact (hf.comp (measurable_id.prodMk ((measurable_bandJumpPoint q.1 q.2).comp hX))).indicator
+    (hX (measurableSet_bandExitSet q.1 q.2))
 
 end Measurable
 
