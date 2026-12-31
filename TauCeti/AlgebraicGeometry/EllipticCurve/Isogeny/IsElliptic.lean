@@ -9,8 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Singular
-import TauCeti.FieldTheory.FunctionField.Elliptic.Nonsingular
-import TauCeti.FieldTheory.FunctionField.Elliptic.Weierstrass.Model
+import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 
 /-!
 # The source of an isogeny to an elliptic curve is elliptic

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GeneratedByY
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Singular
 public import TauCeti.FieldTheory.RatFunc.Automorphism
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
 # The function field of a Weierstrass curve with a rational singular point
@@ -44,6 +45,18 @@ All in the namespace `WeierstrassCurve.Affine`:
   slope of the generic point; it sends `X² + a₁ X - (3x₀ + a₂)` to `x - x₀` and `X` times it to
   `y - y₀` (`ratFuncEquivFunctionFieldOfIsSingular_tangentQuadratic` and
   `ratFuncEquivFunctionFieldOfIsSingular_X_mul_tangentQuadratic`).
+* `ratFuncEquivFunctionFieldOfIsSingular_symm_genericSlope`,
+  `ratFuncEquivFunctionFieldOfIsSingular_symm_genericX` and
+  `ratFuncEquivFunctionFieldOfIsSingular_symm_genericY`: the rational parametrization
+  `z ↦ X`, `x ↦ X² + a₁ X - (3x₀ + a₂) + x₀`, `y ↦ X (X² + a₁ X - (3x₀ + a₂)) + y₀`.
+
+For the nodal cubic, in the namespace `WeierstrassCurve`:
+
+* `nodalCubic`: the Weierstrass curve `y² = x³ + x²`, over any commutative ring.
+* `isSingular_nodalCubic`: it is singular at the origin.
+* `ratFuncEquivFunctionFieldOfIsSingular_nodalCubic_symm_genericX` and
+  `ratFuncEquivFunctionFieldOfIsSingular_nodalCubic_symm_genericY`: its parametrization
+  `x = t² - 1`, `y = t(t² - 1)` by the slope `t = y / x`.
 
 ## References
 
@@ -117,12 +130,9 @@ point of `W` over `k` and `(x, y)` solves the equation of `W` in `L` with `x` tr
 theorem transcendental_div_of_isSingular (hs : W.IsSingular x₀ y₀)
     (h : (W⁄L).toAffine.Equation x y) (hx : Transcendental k x) :
     Transcendental k ((y - algebraMap k L y₀) / (x - algebraMap k L x₀)) := by
-  set z := (y - algebraMap k L y₀) / (x - algebraMap k L x₀)
   have hx₀ : x ≠ algebraMap k L x₀ := fun hx' ↦ hx (hx' ▸ isAlgebraic_algebraMap x₀)
-  refine fun hz ↦ hx ?_
-  have := IntermediateField.isAlgebraic_adjoin_simple hz.isIntegral
-  have hxK : x ∈ k⟮z⟯ := (mem_adjoin_div_of_isSingular hs h hx₀).1
-  exact (Algebra.IsAlgebraic.isAlgebraic (⟨x, hxK⟩ : k⟮z⟯)).algHom k⟮z⟯.val
+  exact fun hz ↦
+    hx (hz.isIntegral.of_mem_adjoin_simple (mem_adjoin_div_of_isSingular hs h hx₀).1).isAlgebraic
 
 /-! ### The function field -/
 
@@ -196,4 +206,71 @@ theorem ratFuncEquivFunctionFieldOfIsSingular_X_mul_tangentQuadratic (hs : W.IsS
     ratFuncEquivFunctionFieldOfIsSingular_X, genericSlope_def,
     div_mul_cancel₀ _ (sub_ne_zero.mpr (W.genericX_ne_algebraMap x₀))]
 
+/-- The inverse of `ratFuncEquivFunctionFieldOfIsSingular` sends the slope of the generic point at
+the singular point to `X`. -/
+@[simp]
+theorem ratFuncEquivFunctionFieldOfIsSingular_symm_genericSlope (hs : W.IsSingular x₀ y₀) :
+    (ratFuncEquivFunctionFieldOfIsSingular hs).symm (W.genericSlope x₀ y₀) = RatFunc.X := by
+  rw [AlgEquiv.symm_apply_eq, ratFuncEquivFunctionFieldOfIsSingular_X]
+
+/-- **The rational parametrization of the generic `x`-coordinate**: the inverse of
+`ratFuncEquivFunctionFieldOfIsSingular` sends `x` to `X² + a₁ X - (3x₀ + a₂) + x₀`. -/
+@[simp]
+theorem ratFuncEquivFunctionFieldOfIsSingular_symm_genericX (hs : W.IsSingular x₀ y₀) :
+    (ratFuncEquivFunctionFieldOfIsSingular hs).symm W.genericX =
+      RatFunc.X ^ 2 + RatFunc.C W.a₁ * RatFunc.X - RatFunc.C (3 * x₀ + W.a₂) + RatFunc.C x₀ := by
+  rw [AlgEquiv.symm_apply_eq, map_add, ratFuncEquivFunctionFieldOfIsSingular_tangentQuadratic,
+    ← RatFunc.algebraMap_eq_C, AlgEquiv.commutes, sub_add_cancel]
+
+/-- **The rational parametrization of the generic `y`-coordinate**: the inverse of
+`ratFuncEquivFunctionFieldOfIsSingular` sends `y` to `X (X² + a₁ X - (3x₀ + a₂)) + y₀`. -/
+@[simp]
+theorem ratFuncEquivFunctionFieldOfIsSingular_symm_genericY (hs : W.IsSingular x₀ y₀) :
+    (ratFuncEquivFunctionFieldOfIsSingular hs).symm W.genericY =
+      RatFunc.X * (RatFunc.X ^ 2 + RatFunc.C W.a₁ * RatFunc.X - RatFunc.C (3 * x₀ + W.a₂)) +
+        RatFunc.C y₀ := by
+  rw [AlgEquiv.symm_apply_eq, map_add,
+    ratFuncEquivFunctionFieldOfIsSingular_X_mul_tangentQuadratic, ← RatFunc.algebraMap_eq_C,
+    AlgEquiv.commutes, sub_add_cancel]
+
 end WeierstrassCurve.Affine
+
+/-! ### The nodal cubic -/
+
+namespace WeierstrassCurve
+
+variable (R : Type*) [CommRing R] in
+/-- **The nodal cubic** `y² = x³ + x²`, whose projective model is `Y²Z = X²(X + Z)`: the Weierstrass
+curve with `a₂ = 1` and all other coefficients zero. It is singular at the origin
+(`isSingular_nodalCubic`); over a field of characteristic other than two the two tangent lines
+`y = ± x` there are distinct, so the singularity is a node. -/
+@[expose, simps]
+def nodalCubic : WeierstrassCurve R where
+  a₁ := 0
+  a₂ := 1
+  a₃ := 0
+  a₄ := 0
+  a₆ := 0
+
+/-- The nodal cubic `y² = x³ + x²` is singular at the origin. -/
+theorem isSingular_nodalCubic {R : Type*} [CommRing R] :
+    (nodalCubic R).toAffine.IsSingular 0 0 := by
+  simp
+
+variable {k : Type*} [Field k]
+
+/-- **The parametrization of the nodal cubic, `x = t² - 1`**: the identification of `k(t)` with the
+function field of `y² = x³ + x²`, `t` being the slope `y / x`, sends `t² - 1` to `x`. -/
+theorem ratFuncEquivFunctionFieldOfIsSingular_nodalCubic_symm_genericX :
+    (Affine.ratFuncEquivFunctionFieldOfIsSingular isSingular_nodalCubic).symm
+      (nodalCubic k).toAffine.genericX = RatFunc.X ^ 2 - 1 := by
+  simp
+
+/-- **The parametrization of the nodal cubic, `y = t(t² - 1)`**: the identification of `k(t)` with
+the function field of `y² = x³ + x²`, `t` being the slope `y / x`, sends `t(t² - 1)` to `y`. -/
+theorem ratFuncEquivFunctionFieldOfIsSingular_nodalCubic_symm_genericY :
+    (Affine.ratFuncEquivFunctionFieldOfIsSingular isSingular_nodalCubic).symm
+      (nodalCubic k).toAffine.genericY = RatFunc.X * (RatFunc.X ^ 2 - 1) := by
+  simp
+
+end WeierstrassCurve

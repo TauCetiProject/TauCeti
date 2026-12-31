@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.AlgebraicGeometry.Birational.AlgHom
@@ -49,6 +50,8 @@ because on the regular curve `X^ν` the two genera agree
   normalization genus.
 * `AlgebraicGeometry.Scheme.normalizationGenus_eq_genus_functionField`: when `k` is integrally
   closed in `k(X)`, the normalization genus of `X` is the genus of the function field `k(X)`.
+* `AlgebraicGeometry.Scheme.exists_normalization_iso_projectiveLine_of_algEquiv`: a curve over `k`
+  with rational function field has normalization `ℙ¹_k`.
 
 ## References
 
@@ -131,5 +134,20 @@ theorem normalizationGenus_eq_genus_functionField (hk : IsIntegrallyClosedIn k X
     (IsCurveOver.valuativeCriterion_existence k N) (IsCurveOver.coheight_le_one (k := k))
     IsCurveOver.isFunctionField (e.isIntegrallyClosedIn.mp hk)]
   exact TauCeti.genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
+
+/-- **A curve with rational function field has normalization `ℙ¹_k`.** If `X` is a curve over `k`
+and `e : k(t) ≃ₐ[k] k(X)` identifies the rational function field with its function field, the
+normalization of `X` in its function field is isomorphic to `ℙ¹_k` over `k`: it is a regular proper
+curve with function field `k(X) ≅ k(t)` (`AlgebraicGeometry.Scheme.isoProjectiveLine`). -/
+theorem exists_normalization_iso_projectiveLine_of_algEquiv
+    (e : RatFunc k ≃ₐ[k] X.functionField) :
+    ∃ i : (X.fromSpecStalk (genericPoint X)).normalization ≅ projectiveLine k,
+      i.hom.IsOver (Spec (.of k)) := by
+  have := IsCurveOver.isDiscreteValuationRing_stalk_normalization k (X := X)
+  have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
+    (X ↘ Spec (.of k))
+  exact ⟨isoProjectiveLine _
+    (e.trans ((X.fromSpecStalk (genericPoint X)).fromNormalization.functionFieldAlgEquiv k)),
+    inferInstance⟩
 
 end AlgebraicGeometry.Scheme

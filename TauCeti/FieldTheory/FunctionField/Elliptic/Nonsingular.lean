@@ -37,9 +37,6 @@ singular.
 
 * `TauCeti.Place.IsWeierstrassCoordinates.adjoin_div_eq_top_of_isSingular`: at a rational
   singular point `(x₀, y₀)` of `W`, the slope `(y - y₀) / (x - x₀)` generates `F`.
-* `TauCeti.Place.IsWeierstrassCoordinates.transcendental_div_of_isSingular`: that slope is
-  transcendental, since `x ∈ k(z)` and `x` is transcendental. For a function field `F` with a place
-  of degree one, together with the previous theorem this makes `F` a rational function field.
 * `TauCeti.Place.IsWeierstrassCoordinates.genus_eq_zero_of_isSingular`: so `F` has genus zero.
 * `TauCeti.Place.IsWeierstrassCoordinates.isElliptic`: over a perfect field, the Weierstrass
   curve of a function field of nonzero genus is elliptic.
@@ -82,13 +79,6 @@ theorem adjoin_div_eq_top_of_isSingular (hF : IsFunctionField k F) (hP : P.degre
     k⟮(y - algebraMap k F y₀) / (x - algebraMap k F x₀)⟯ = ⊤ :=
   Affine.adjoin_div_eq_top_of_isSingular hs h.equation
     (fun hx ↦ h.transcendental_x (hx ▸ isAlgebraic_algebraMap x₀)) (h.adjoin_eq_top hF hP)
-
-/-- At a rational singular point `(x₀, y₀)` of `W`, the slope `(y - y₀) / (x - x₀)` is
-transcendental over `k`: the transcendental `x` lies in `k(z)` for the slope `z`. -/
-theorem transcendental_div_of_isSingular
-    {x₀ y₀ : k} (hs : W.toAffine.IsSingular x₀ y₀) :
-    Transcendental k ((y - algebraMap k F y₀) / (x - algebraMap k F x₀)) :=
-  Affine.transcendental_div_of_isSingular hs h.equation h.transcendental_x
 
 /-- **A Weierstrass equation with a rational singular point defines a rational function
 field**: if `W` has a singular point over `k`, then `F` has genus zero. -/
