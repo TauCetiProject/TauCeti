@@ -254,13 +254,13 @@ theorem _root_.IsCompl.existsUnique_mem_baseChange_expGauge_mem [Algebra ℚ K] 
   refine ⟨inclC 𝔫 _ (combC m _ y), ⟨mem_baseChange_iff_exists_inclC.2 ⟨_, rfl⟩, (h₀ _).2 ?_,
     (hiff _).2 ?_⟩, ?_⟩
   · simp only [rTensor_combC, hε, hy₀]
-    exact LinearMap.sum_tensorComponent_tmul m c hcm z₀
+    exact LinearMap.sum_tensorComponent_tmul Finset.univ m c hcm z₀
   · simp only [rTensor_combC, hδ, hy]
-    exact LinearMap.sum_tensorComponent_tmul m c hcm _
+    exact LinearMap.sum_tensorComponent_tmul Finset.univ m c hcm _
   · rintro x ⟨hx, hx₀, hxa⟩
     obtain ⟨z, rfl⟩ := mem_baseChange_iff_exists_inclC.1 hx
     have hz : combC m _ (fun i ↦ LinearMap.tensorComponent (c i) z) = z :=
-      LinearMap.sum_tensorComponent_tmul m c hcm z
+      LinearMap.sum_tensorComponent_tmul Finset.univ m c hcm z
     rw [← huniq (fun i ↦ LinearMap.tensorComponent (c i) z) ⟨fun i ↦ ?_, fun i ↦ ?_⟩, hz]
     · rw [← (h₀ z).1 hx₀, LinearMap.tensorComponent_rTensor, hε]
     · rw [hz, ← (hiff z).1 hxa, LinearMap.tensorComponent_rTensor, hδ]
