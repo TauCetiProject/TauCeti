@@ -223,15 +223,16 @@ theorem map_orbitEquivLevelClass_mk {H' : Type*} [Group H'] {σ' : H' →* H'} {
     TwistedConjClasses.map f' (Subgroup.comp_eq_comp_of_subtype_comp_eq hf hτ hτ' hf' hf')
         (orbitEquivLevelClass hτ b (Quotient.mk'' p)).val =
       (orbitEquivLevelClass hτ' b' (Quotient.mk'' p')).val := by
-  obtain ⟨g, t, hp, ht⟩ := exists_rep_affineDeligneLusztigSubMulAction_one p
-  have hp' : (p' : H' ⧸ I') = (z * f g : H') := by
-    rw [← h, hp, Subgroup.quotientMapₑ_mk, MulAction.Quotient.smul_mk, smul_eq_mul]
-  have hft : (f' t : H') = f t := by simpa using DFunLike.congr_fun hf' t
-  have ht' : (f' t : H') = (z * f g)⁻¹ * b' * σ' (z * f g) := by
-    rw [hft, ht, ← hb, ← twistedConjugate_apply, ← twistedConjugate_apply,
-      map_twistedConjugate f hf, twistedConjugate_mul_left]
-  rw [orbitEquivLevelClass_mk hτ hp ht, orbitEquivLevelClass_mk hτ' hp' ht',
-    TwistedConjClasses.map_mk]
+  rw [orbitEquivLevelClass, orbitEquivLevelClass, Equiv.trans_apply, Equiv.trans_apply,
+    Equiv.trans_apply, Equiv.trans_apply, MulAction.orbitRelQuotientCongr_mk,
+    MulAction.orbitRelQuotientCongr_mk]
+  -- The remaining equivalences keep the cosets and only change the subtype they are read in.
+  exact MulActionHom.map_fixedPointsFiberEquiv_mk (levelMap_one hτ) hτ I.subtype_injective
+    (I.range_subtype.trans (stabilizer_quotient I).symm) (levelMap_one hτ') hτ'
+    I'.subtype_injective (I'.range_subtype.trans (stabilizer_quotient I').symm) hf _ hf'
+    (I'.quotientMapₑ f (Subgroup.le_comap_of_subtype_comp_eq hf'))
+    (by rw [Subgroup.quotientMapₑ_mk, map_one]) hb h.symm (Subsingleton.elim _ _)
+    (Subsingleton.elim _ _)
 
 /-! ### The levels -/
 
