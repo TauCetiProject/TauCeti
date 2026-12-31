@@ -61,32 +61,41 @@ theorem pi_add (D E : ∀ i, Derivation R A (M i)) : pi (D + E) = pi D + pi E :=
 
 /-- `Derivation.pi` preserves `A`-scalar multiplication. -/
 @[simp]
-theorem pi_smul [∀ i, IsScalarTower R A (M i)] (a : A) (D : ∀ i, Derivation R A (M i)) :
+theorem pi_smul [∀ i, SMulCommClass R A (M i)] (a : A) (D : ∀ i, Derivation R A (M i)) :
     pi (a • D) = a • pi D := by
   ext f i
   simp
 
 /-- The universal property of a product for derivations: derivations into `∀ i, M i` are
 `A`-linearly equivalent to families of derivations into each `M i`. -/
-def piEquiv [∀ i, IsScalarTower R A (M i)] :
+def piEquiv [∀ i, SMulCommClass R A (M i)] :
     (∀ i, Derivation R A (M i)) ≃ₗ[A] Derivation R A (∀ i, M i) where
   toFun := pi
   map_add' := pi_add
   map_smul' := pi_smul
-  invFun E i := (LinearMap.proj i).compDer E
-  left_inv D := by ext i f; simp
-  right_inv E := by ext f i; simp
+  invFun E i :=
+    { toLinearMap := (LinearMap.proj (R := R) i).comp E.toLinearMap
+      map_one_eq_zero' := by simp
+      leibniz' f g := by simp [Derivation.leibniz] }
+  left_inv D := by ext i f; rfl
+  right_inv E := by ext f i; rfl
 
 /-- Applying `piEquiv` gives `Derivation.pi`. -/
 @[simp]
-theorem piEquiv_apply [∀ i, IsScalarTower R A (M i)] (D : ∀ i, Derivation R A (M i)) :
+theorem piEquiv_apply [∀ i, SMulCommClass R A (M i)] (D : ∀ i, Derivation R A (M i)) :
     piEquiv D = pi D :=
   (rfl)
 
-/-- The inverse of `piEquiv` projects onto the `i`-th coordinate derivation. -/
+/-- Evaluating the `i`-th coordinate of `piEquiv.symm E` at `f` gives `E f i`. -/
 @[simp]
-theorem piEquiv_symm_apply [∀ i, IsScalarTower R A (M i)] (E : Derivation R A (∀ i, M i))
-    (i : ι) : piEquiv.symm E i = (LinearMap.proj i).compDer E :=
+theorem piEquiv_symm_apply_apply [∀ i, SMulCommClass R A (M i)] (E : Derivation R A (∀ i, M i))
+    (i : ι) (f : A) : piEquiv.symm E i f = E f i :=
   (rfl)
+
+/-- The inverse of `piEquiv` projects onto the `i`-th coordinate derivation via `compDer`. -/
+theorem piEquiv_symm_apply [∀ i, IsScalarTower R A (M i)] (E : Derivation R A (∀ i, M i))
+    (i : ι) : piEquiv.symm E i = (LinearMap.proj i).compDer E := by
+  ext f
+  simp
 
 end Derivation
