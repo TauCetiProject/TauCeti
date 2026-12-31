@@ -17,14 +17,15 @@ import TauCeti.LinearAlgebra.Pi.SigmaSingle
 Let a diagonalizable group `D(N)` map to a finite product `∏ i, G i` of affine groups with finite
 projective cotangent spaces, for example smooth ones. The Lie algebra of the product is the product
 of the Lie algebras of the factors, and a tangent vector has weight `χ` exactly when each of its
-components has weight `χ` for the action through the projection to the factor.
+components has weight `χ` for the action through the projection to the factor. So the weight space
+of the product at `χ` is the sum of those of the factors.
 
-Suppose that `D(N)` acts on the factor `i` through a homomorphism `D(N) → D(M i)`, given by an
-injective map `q i : M i → N`. Then the nontrivial weights of the product are the images `q i α` of
-the nontrivial weights `α` of the factors. If moreover the images of different `q i` meet only in
-the trivial character, then for a nontrivial character `α` of `D(M i)` only the factor `i`
-contributes to the weight `q i α`, so the weight space of the product at `q i α` is that of `G i`
-at `α`.
+Suppose that `D(N)` acts on the factor `i` through a homomorphism `D(N) → D(M i)`, given by a
+homomorphism `q i : M i → N`. Then the nontrivial weights of the product are the nontrivial
+characters among the images `q i α` of the nontrivial weights `α` of the factors. If no other weight
+of a factor has the image `q i α`, then the weight space of the product at `q i α` is that of `G i`
+at `α`. This holds for every nontrivial `α` if the `q i` are injective and the images of different
+`q i` meet only in the trivial character.
 
 The product of split maximal tori (`TauCeti.SplitMaximalTorus.pi`) is of this form. Its character
 lattice is the product of those of the factors, and `q i` extends a character by zero. This gives
@@ -40,9 +41,11 @@ weight space there is the product of those of the factors, and need not come fro
 
 * `BialgHom.mem_adjointWeightSpace_iff_forall_includeFactor`: the weight spaces of a product are
   computed on the factors.
+* `BialgHom.adjointWeightSpace_eq_iSup_map_projectFactor`: they are the sums of those of the
+  factors.
 * `TauCeti.adjointWeightSpace_eq_map_dualCotangentMap_projectFactor` and
-  `TauCeti.mem_nontrivialAdjointWeights_iff_exists_factor`: the nontrivial weight spaces and weights
-  of a product, for a diagonalizable group mapping to it.
+  `TauCeti.mem_nontrivialAdjointWeights_iff_exists_factor`: the weight space of a product at a
+  weight of one factor, and the nontrivial weights, for a diagonalizable group mapping to it.
 * `TauCeti.SplitMaximalTorus.adjointWeightSpace_pi_single` and
   `TauCeti.SplitMaximalTorus.mem_nontrivialAdjointWeights_pi_iff`: the root spaces and the roots for
   a product of split maximal tori.
@@ -84,6 +87,29 @@ theorem _root_.BialgHom.mem_adjointWeightSpace_iff_forall_includeFactor {M : Typ
   rw [← BialgHom.projection_dualCotangentMap, Submodule.projection_eq_self_iff]
   exact hx i
 
+/-- **The weight spaces of a product are the sums of those of the factors.** Let a diagonalizable
+group `D(M)` map to a finite product of affine groups. The weight space of the product at `α` is the
+sum of the weight spaces of the factors at `α`, for the actions through the projections, embedded by
+the factors. -/
+theorem _root_.BialgHom.adjointWeightSpace_eq_iSup_map_projectFactor {M : Type v} [CommGroup M]
+    (π : iteratedTensorProduct.{u, w} R H →ₐc[R] MonoidAlgebra R M) (α : M) :
+    adjointWeightSpace π α =
+      ⨆ i, (adjointWeightSpace (π.comp (includeFactor.{u, w} R H i).hom) α).map
+        (dualCotangentMap (projectFactor.{u, w} R H i).hom) := by
+  classical
+  have := Fintype.ofFinite ι
+  refine le_antisymm (fun x hx ↦ ?_) (iSup_le fun i ↦ ?_)
+  · rw [← _root_.CommHopfAlgCat.sum_dualCotangentMap_projectFactor_dualCotangentMap_includeFactor x]
+    exact Submodule.sum_mem_iSup fun i ↦ Submodule.mem_map_of_mem
+      ((π.mem_adjointWeightSpace_iff_forall_includeFactor α x).1 hx i)
+  · rintro _ ⟨y, hy, rfl⟩
+    refine (π.mem_adjointWeightSpace_iff_forall_includeFactor _ _).2 fun j ↦ ?_
+    rw [_root_.CommHopfAlgCat.dualCotangentMap_includeFactor_dualCotangentMap_projectFactor]
+    obtain rfl | h := eq_or_ne j i
+    · rwa [Pi.single_eq_same]
+    · rw [Pi.single_eq_of_ne h]
+      exact zero_mem _
+
 /-! ### Homomorphisms with given components -/
 
 variable {M : ι → Type*} [∀ i, CommGroup (M i)] {N : Type*} [CommGroup N]
@@ -99,76 +125,57 @@ theorem map_dualCotangentMap_projectFactor_adjointWeightSpace_le {i : ι} {M : T
     (α : M) :
     (adjointWeightSpace ρ α).map (dualCotangentMap (projectFactor.{u, w} R H i).hom) ≤
       adjointWeightSpace π (q α) := by
-  classical
-  rintro _ ⟨y, hy, rfl⟩
-  refine (π.mem_adjointWeightSpace_iff_forall_includeFactor _ _).2 fun j ↦ ?_
-  rw [_root_.CommHopfAlgCat.dualCotangentMap_includeFactor_dualCotangentMap_projectFactor]
-  obtain rfl | h := eq_or_ne j i
-  · rw [Pi.single_eq_same, hπ, adjointWeightSpace_mapDomainBialgHom_comp]
-    exact Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem rfl hy)
-  · rw [Pi.single_eq_of_ne h]
-    exact zero_mem _
+  rw [π.adjointWeightSpace_eq_iSup_map_projectFactor]
+  refine le_iSup_of_le i (Submodule.map_mono ?_)
+  rw [hπ, adjointWeightSpace_mapDomainBialgHom_comp]
+  exact le_iSup₂_of_le α rfl le_rfl
 
-/-- **The nontrivial weight spaces of a product**, for a diagonalizable group. Let the homomorphism
-`D(N) → ∏ i, G i` with coordinate map `π` have components `D(N) → D(M i) → G i`, given by
-homomorphisms `q i : M i → N`. Let `α` be a character of `D(M i)` such that `q i` takes no other
-character to `q i α`, and `q i α` is not in the range of `q j` for `j ≠ i`. Then the weight space of
-the product at `q i α` is the weight space of `G i` at `α`, embedded by the factor `i`. -/
+/-- **The weight space of a product at a weight of one factor**, for a diagonalizable group. Let the
+homomorphism `D(N) → ∏ i, G i` with coordinate map `π` have components `D(N) → D(M i) → G i`, given
+by homomorphisms `q i : M i → N`. Let `α` be a character of `D(M i)` such that `q i` takes no other
+weight of `D(M i)` on the Lie algebra of `G i` to `q i α`, and `q j` takes no weight of `D(M j)` on
+the Lie algebra of `G j` to `q i α`, for `j ≠ i`. Then the weight space of the product at `q i α` is
+the weight space of `G i` at `α`, embedded by the factor `i`. -/
 theorem adjointWeightSpace_eq_map_dualCotangentMap_projectFactor
     (hπ : ∀ i, π.comp (includeFactor.{u, w} R H i).hom =
       (MonoidAlgebra.mapDomainBialgHom R (q i)).comp (ρ i)) {i : ι} {α : M i}
-    (hq : ∀ β, q i β = q i α → β = α) (hd : ∀ j ≠ i, q i α ∉ (q j).range) :
+    (hq : ∀ β, q i β = q i α → adjointWeightSpace (ρ i) β ≠ ⊥ → β = α)
+    (hd : ∀ j ≠ i, ∀ β, q j β = q i α → adjointWeightSpace (ρ j) β = ⊥) :
     adjointWeightSpace π (q i α) =
       (adjointWeightSpace (ρ i) α).map (dualCotangentMap (projectFactor.{u, w} R H i).hom) := by
-  classical
-  refine le_antisymm (fun x hx ↦ ?_)
-    (map_dualCotangentMap_projectFactor_adjointWeightSpace_le (hπ i) α)
-  have hx (j : ι) := (π.mem_adjointWeightSpace_iff_forall_includeFactor _ x).1 hx j
-  simp only [hπ, adjointWeightSpace_mapDomainBialgHom_comp] at hx
-  -- The component at `i` has weight `α`, and the components at the other indices vanish.
-  have hi : dualCotangentMap (includeFactor.{u, w} R H i).hom x ∈ adjointWeightSpace (ρ i) α := by
-    exact (iSup₂_le fun β hβ ↦ (congrArg _ (hq β hβ)).le : _ ≤ adjointWeightSpace (ρ i) α) (hx i)
-  have hne (j : ι) (h : j ≠ i) : dualCotangentMap (includeFactor.{u, w} R H j).hom x = 0 := by
-    have h0 : ⨆ β ∈ q j ⁻¹' {q i α}, adjointWeightSpace (ρ j) β = ⊥ :=
-      iSup₂_eq_bot.2 fun β hβ ↦ (hd j h ⟨β, hβ⟩).elim
-    simpa only [h0, Submodule.mem_bot] using hx j
-  refine ⟨_, hi, _root_.CommHopfAlgCat.dual_cotangentSpace_ext_of_includeFactor fun j ↦ ?_⟩
-  rw [_root_.CommHopfAlgCat.dualCotangentMap_includeFactor_dualCotangentMap_projectFactor]
+  refine le_antisymm ?_ (map_dualCotangentMap_projectFactor_adjointWeightSpace_le (hπ i) α)
+  rw [π.adjointWeightSpace_eq_iSup_map_projectFactor]
+  refine iSup_le fun j ↦ ?_
+  rw [hπ, adjointWeightSpace_mapDomainBialgHom_comp]
   obtain rfl | h := eq_or_ne j i
-  · exact Pi.single_eq_same ..
-  · rw [Pi.single_eq_of_ne h, hne j h]
+  · refine Submodule.map_mono (iSup₂_le fun β hβ ↦ ?_)
+    obtain h0 | h0 := eq_or_ne (adjointWeightSpace (ρ j) β) ⊥
+    · exact h0.trans_le bot_le
+    · exact (congrArg _ (hq β hβ h0)).le
+  · exact (Submodule.map_mono (iSup₂_le fun β hβ ↦ (hd j h β hβ).le)).trans
+      ((Submodule.map_bot _).trans_le bot_le)
 
 /-- **The nontrivial weights of a product**, for a diagonalizable group. Let the homomorphism
 `D(N) → ∏ i, G i` with coordinate map `π` have components `D(N) → D(M i) → G i`, given by
-homomorphisms `q i : M i → N` which take the nontrivial weights of `D(M i)` on the Lie algebra of
-`G i` to nontrivial characters. The nontrivial weights of `D(N)` on the Lie algebra of the product
-are the characters `q i α`, for `α` a nontrivial weight of `D(M i)` on the Lie algebra of `G i`. -/
+homomorphisms `q i : M i → N`. The nontrivial weights of `D(N)` on the Lie algebra of the product
+are the nontrivial characters among the `q i α`, for `α` a nontrivial weight of `D(M i)` on the Lie
+algebra of `G i`. -/
 theorem mem_nontrivialAdjointWeights_iff_exists_factor
     (hπ : ∀ i, π.comp (includeFactor.{u, w} R H i).hom =
-      (MonoidAlgebra.mapDomainBialgHom R (q i)).comp (ρ i))
-    (hq : ∀ i, ∀ α ∈ nontrivialAdjointWeights (ρ i), q i α ≠ 1) {χ : N} :
-    χ ∈ nontrivialAdjointWeights π ↔ ∃ i, ∃ α ∈ nontrivialAdjointWeights (ρ i), q i α = χ := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨hχ, hbot⟩ := mem_nontrivialAdjointWeights.1 h
-    contrapose! hbot
-    -- If `χ` is not a weight of any factor, then all components of a weight vector vanish.
-    refine (Submodule.eq_bot_iff _).2 fun x hx ↦
-      _root_.CommHopfAlgCat.dual_cotangentSpace_ext_of_includeFactor fun i ↦ ?_
-    have hxi := (π.mem_adjointWeightSpace_iff_forall_includeFactor χ x).1 hx i
-    rw [hπ, adjointWeightSpace_mapDomainBialgHom_comp] at hxi
-    rw [map_zero, ← Submodule.mem_bot R]
-    refine (iSup₂_le fun α hα ↦ (adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights
-      ?_ fun h ↦ hbot i α h hα).le : _ ≤ ⊥) hxi
-    rintro rfl
-    exact hχ (hα.symm.trans (map_one _))
-  · rintro ⟨i, α, h, rfl⟩
-    refine mem_nontrivialAdjointWeights.2
-      ⟨hq i α h, fun h0 ↦ (mem_nontrivialAdjointWeights.1 h).2 ?_⟩
-    have hle := map_dualCotangentMap_projectFactor_adjointWeightSpace_le (hπ i) α
-    rw [h0, le_bot_iff] at hle
-    exact Submodule.map_injective_of_injective
-      (_root_.CommHopfAlgCat.dualCotangentMap_projectFactor_injective R H i)
-      (hle.trans (Submodule.map_bot _).symm)
+      (MonoidAlgebra.mapDomainBialgHom R (q i)).comp (ρ i)) {χ : N} :
+    χ ∈ nontrivialAdjointWeights π ↔
+      χ ≠ 1 ∧ ∃ i, ∃ α ∈ nontrivialAdjointWeights (ρ i), q i α = χ := by
+  rw [mem_nontrivialAdjointWeights]
+  refine and_congr_right fun hχ ↦ ?_
+  simp only [π.adjointWeightSpace_eq_iSup_map_projectFactor, hπ,
+    adjointWeightSpace_mapDomainBialgHom_comp, ne_eq, iSup_eq_bot, not_forall,
+    (Submodule.map_injective_of_injective
+      (_root_.CommHopfAlgCat.dualCotangentMap_projectFactor_injective R H _)).eq_iff'
+        (Submodule.map_bot _), mem_nontrivialAdjointWeights, Set.mem_preimage, Set.mem_singleton_iff]
+  refine exists_congr fun i ↦ exists_congr fun α ↦ ⟨fun ⟨h, h0⟩ ↦ ⟨⟨?_, h0⟩, h⟩,
+    fun ⟨⟨_, h0⟩, h⟩ ↦ ⟨h, h0⟩⟩
+  rintro rfl
+  exact hχ (h.symm.trans (map_one _))
 
 end Weight
 
@@ -197,10 +204,10 @@ theorem adjointWeightSpace_pi_single (k : κ) {α : ULift.{u} (Fin (r k)) →₀
   (congrArg (adjointWeightSpace _) (SplitTorus.piInclusion_ofAdd φ k α)).symm.trans <|
     adjointWeightSpace_eq_map_dualCotangentMap_projectFactor
       (α := Multiplicative.ofAdd (α := ULift.{u} (Fin (r k)) →₀ ℤ) α)
-      (pi_coordinateMap_comp_includeFactor T φ) (fun _ h ↦ SplitTorus.piInclusion_injective φ k h)
-      fun _ h hj ↦ hα <| ofAdd_eq_one.1 <|
-        (map_eq_one_iff _ (SplitTorus.piInclusion_injective φ k)).1 <|
-          Subgroup.disjoint_def.1 (SplitTorus.pairwise_disjoint_range_piInclusion φ h) hj ⟨_, rfl⟩
+      (pi_coordinateMap_comp_includeFactor T φ) (fun _ h _ ↦ SplitTorus.piInclusion_injective φ k h)
+      fun _ h β hβ ↦ (hα <| ofAdd_eq_one.1 <|
+        (map_eq_one_iff _ (SplitTorus.piInclusion_injective φ k)).1 <| Subgroup.disjoint_def.1
+          (SplitTorus.pairwise_disjoint_range_piInclusion φ h) ⟨β, hβ⟩ ⟨_, rfl⟩).elim
 
 /-- **The nontrivial weights of a product** are the nontrivial weights of the factors, extended by
 zero. -/
@@ -209,9 +216,12 @@ theorem mem_nontrivialAdjointWeights_pi_iff {χ : ULift.{u} (Fin n) →₀ ℤ} 
       ∃ (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ),
         Multiplicative.ofAdd α ∈ nontrivialAdjointWeights (T k).coordinateMap.hom ∧
           φ (Pi.single k α) = χ := by
-  refine (mem_nontrivialAdjointWeights_iff_exists_factor (pi_coordinateMap_comp_includeFactor T φ)
-    fun k _ hα ↦ (map_ne_one_iff _ (SplitTorus.piInclusion_injective φ k)).2
-      (mem_nontrivialAdjointWeights.1 hα).1).trans (exists_congr fun k ↦ ⟨?_, ?_⟩)
+  refine (mem_nontrivialAdjointWeights_iff_exists_factor
+    (pi_coordinateMap_comp_includeFactor T φ)).trans <| (and_iff_right_of_imp ?_).trans
+      (exists_congr fun k ↦ ⟨?_, ?_⟩)
+  · rintro ⟨k, α, hα, h⟩
+    exact h ▸ (map_ne_one_iff _ (SplitTorus.piInclusion_injective φ k)).2
+      (mem_nontrivialAdjointWeights.1 hα).1
   · rintro ⟨(α : Multiplicative (_ →₀ ℤ)), hα, h⟩
     obtain ⟨α, rfl⟩ := Multiplicative.ofAdd.surjective α
     exact ⟨α, hα, Multiplicative.ofAdd.injective
