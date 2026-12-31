@@ -44,10 +44,10 @@ removed from a compact triangulated space when computing the homotopy type of th
   of points of a finite polyhedron is a vertex of some triangulation of it, which keeps the old
   vertices and is a combinatorial manifold whenever the original complex is one.
 * `AbstractSimplicialComplex.exists_homeomorph_vertex_eq_and_singleton_mem_manifoldBoundary_iff`
-  places a given point of a finite combinatorial manifold at a vertex of a homeomorphic finite
-  combinatorial manifold of the same dimension. The singleton of the chosen vertex belongs to the
-  new combinatorial boundary if and only if the point's barycentric support belongs to the
-  original combinatorial boundary.
+  places a point of a combinatorial manifold at a vertex of a homeomorphic combinatorial manifold
+  of the same dimension. The new vertex type is finite whenever the original one is finite. The
+  chosen vertex lies in the new combinatorial boundary exactly when the point's barycentric
+  support lies in the original combinatorial boundary.
 
 ## References
 
@@ -147,11 +147,13 @@ private theorem exists_homeomorph_starOption (K : AbstractSimplicialComplex ι) 
     rw [he, vertex_val, vertex_val, Finset.stellarSubdivisionLinearMap_single_of_ne (by simp)]
     simp [Finsupp.single_apply]
 
-/-- Place a point at a vertex while keeping the old vertices. For a combinatorial manifold the
-new triangulation has the same dimension and the marked vertex preserves boundary membership. -/
-private theorem exists_homeomorph_vertex_eq [Finite ι] {X : Type*} [TopologicalSpace X]
+/-- Place `y` at a vertex of a new triangulation of `X`, keeping the old vertex images. The new
+vertex type is finite whenever the old one is. For a combinatorial manifold the new triangulation
+has the same dimension, and the marked vertex lies in its boundary exactly when the support of
+`f.symm y` lies in the original boundary. -/
+private theorem exists_homeomorph_vertex_eq {X : Type*} [TopologicalSpace X]
     (K : AbstractSimplicialComplex ι) (f : Realization K ≃ₜ X) (y : X) :
-    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ) (v : κ)
+    ∃ (κ : Type u) (_ : Finite ι → Finite κ) (L : AbstractSimplicialComplex κ) (v : κ)
       (g : Realization L ≃ₜ X),
       g (vertex L v) = y ∧ range (f ∘ K.vertex) ⊆ range (g ∘ L.vertex) ∧
       ∀ n, K.toPreAbstractSimplicialComplex.IsCombinatorialManifold n →
@@ -169,7 +171,7 @@ private theorem exists_homeomorph_vertex_eq [Finite ι] {X : Type*} [Topological
     have hfixv (i : ι) : h (vertex K i) = vertex K i := hfix _ fun hsub => by
       rw [he, support_vertex] at hsub
       exact (Finset.one_lt_card_iff_nontrivial.mp hσ).not_subset_singleton hsub
-    refine ⟨Option ι, inferInstance, starOption K σ hσK hσ, none, (e.trans h).trans f,
+    refine ⟨Option ι, Option.finite_iff.mpr, starOption K σ hσK hσ, none, (e.trans h).trans f,
       by simp [hh, x], ?_, fun n hn => ?_⟩
     · rintro _ ⟨i, rfl⟩
       exact ⟨some i, by simp [hvert, hfixv]⟩
@@ -191,22 +193,25 @@ private theorem exists_homeomorph_vertex_eq [Finite ι] {X : Type*} [Topological
   · -- A point whose support has at most one element is a vertex.
     obtain ⟨i, hi⟩ := Finset.card_eq_one.mp (le_antisymm (by omega)
       (Finset.card_pos.mpr (K.isRelLowerSet_faces.prop_of_mem hσK)))
-    exact ⟨ι, inferInstance, K, i, f,
+    exact ⟨ι, id, K, i, f,
       by simp [← Realization.eq_vertex_of_support_eq K x hi, x], subset_rfl,
       fun _ hn => ⟨hn, by rw [hi]⟩⟩
 
-/-- A point `x` of a finite combinatorial `n`-manifold `K` is the image of a vertex `v` under a
-homeomorphism from the realization of a finite combinatorial `n`-manifold `L`. The singleton
-`{v}` belongs to the combinatorial boundary of `L` if and only if the barycentric support of `x`
-belongs to the combinatorial boundary of `K`. -/
-theorem exists_homeomorph_vertex_eq_and_singleton_mem_manifoldBoundary_iff [Finite ι]
+/-- A point `x` of a combinatorial `n`-manifold `K` is the image of a vertex `v` under a
+homeomorphism from the realization of a combinatorial `n`-manifold `L`. The vertex type of `L` is
+finite whenever the vertex type of `K` is finite. The singleton `{v}` belongs to the combinatorial
+boundary of `L` exactly when the barycentric support of `x` belongs to the combinatorial boundary
+of `K`. -/
+theorem exists_homeomorph_vertex_eq_and_singleton_mem_manifoldBoundary_iff [DecidableEq ι]
     (K : AbstractSimplicialComplex ι) {n : ℕ}
     (hK : IsCombinatorialManifold K.toPreAbstractSimplicialComplex n) (x : Realization K) :
-    ∃ (κ : Type u) (_ : Finite κ) (L : AbstractSimplicialComplex κ) (v : κ)
+    ∃ (κ : Type u) (_ : Finite ι → Finite κ) (L : AbstractSimplicialComplex κ) (v : κ)
       (e : Realization L ≃ₜ Realization K),
       IsCombinatorialManifold L.toPreAbstractSimplicialComplex n ∧ e (vertex L v) = x ∧
         (({v} : Finset κ) ∈ manifoldBoundary L.toPreAbstractSimplicialComplex ↔
           x.val.support ∈ manifoldBoundary K.toPreAbstractSimplicialComplex) := by
+  -- The private construction uses classical decidable equality on the original vertex type.
+  obtain rfl : ‹DecidableEq ι› = Classical.decEq ι := Subsingleton.elim _ _
   obtain ⟨κ, hκ, L, v, e, hv, -, hmanifold⟩ :=
     exists_homeomorph_vertex_eq K (Homeomorph.refl _) x
   obtain ⟨hL, hboundary⟩ := hmanifold n hK
@@ -229,7 +234,7 @@ theorem exists_homeomorph_subset_range_vertex [Finite ι] {X : Type*} [Topologic
   | @insert a S _ _ ih =>
     obtain ⟨κ, _, L, f, hS, hK, hmfd⟩ := ih
     obtain ⟨κ', hκ', L', v, g, ha, hL, hmfd'⟩ := exists_homeomorph_vertex_eq L f a
-    exact ⟨κ', hκ', L', g, insert_subset ⟨v, ha⟩ (hS.trans hL), hK.trans hL,
+    exact ⟨κ', hκ' inferInstance, L', g, insert_subset ⟨v, ha⟩ (hS.trans hL), hK.trans hL,
       fun n hn => (hmfd' n (hmfd n hn)).1⟩
 
 end AbstractSimplicialComplex
