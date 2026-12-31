@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.UnitQuotient
 public import TauCeti.NumberTheory.LFunctions.Theta.Mellin.Pair
 public import TauCeti.NumberTheory.LFunctions.Theta.UnitCone
-public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import Mathlib.LinearAlgebra.Countable
 
 /-!
