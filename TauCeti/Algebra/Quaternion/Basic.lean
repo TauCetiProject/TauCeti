@@ -28,6 +28,8 @@ self-adjoint part.
   invertible in `R`.
 * `QuaternionAlgebra.coe_basisOneIJK`: Mathlib's basis `QuaternionAlgebra.basisOneIJK` is the
   quadruple `1, i, j, k`.
+* `TauCeti.QuaternionAlgebra.j_sq_ne_zero_of_isDomain`: if `ℍ[R,c₁,c₂,c₃]` has no zero divisors,
+  then `c₃` is not zero.
 * `QuaternionAlgebra.selfAdjointEquiv`, `QuaternionAlgebra.finrank_selfAdjoint`: over a domain
   of characteristic zero with trivial star, the self-adjoint elements of `ℍ[R,c₁,c₂,c₃]` form a
   free module of rank one, identified with `R` by the real part. The Hamilton specializations are
@@ -71,6 +73,16 @@ theorem coe_basisOneIJK :
     ⇑(basisOneIJK c₁ c₂ c₃) = ![1, ⟨0, 1, 0, 0⟩, ⟨0, 0, 1, 0⟩, ⟨0, 0, 0, 1⟩] := by
   ext1 i
   fin_cases i <;> ext <;> simp [basisOneIJK]
+
+variable (c₁ c₂ c₃) in
+/-- In a quaternion algebra without zero divisors the square `c₃` of the generator `j` is not zero.
+-/
+theorem _root_.TauCeti.QuaternionAlgebra.j_sq_ne_zero_of_isDomain [IsDomain ℍ[R,c₁,c₂,c₃]] :
+    c₃ ≠ 0 := by
+  rintro rfl
+  have : Nontrivial R := Module.nontrivial R ℍ[R,c₁,c₂,0]
+  have hj : (⟨0, 0, 1, 0⟩ : ℍ[R,c₁,c₂,0]) * ⟨0, 0, 1, 0⟩ = 0 := by ext <;> simp
+  simpa using congrArg imJ (mul_self_eq_zero.1 hj)
 
 variable [NoZeroDivisors R] [CharZero R] [Star R] [TrivialStar R]
 

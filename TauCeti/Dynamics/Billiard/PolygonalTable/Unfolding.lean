@@ -124,6 +124,16 @@ theorem sideLineReflection_apply (s : T.Side) (z : ℂ) :
   rwa [linearIsometryEquiv_sideLineReflection, vadd_eq_add, vadd_eq_add, sub_add_cancel,
     sideLineReflection_eq_self s.start_mem_side, add_comm] at h
 
+/-- **The translation part of the reflection in a side**: for every point `x₀` of the side `S`, the
+reflection in the line through `S` is `z ↦ σ_S z + (x₀ - σ_S x₀)`. In particular `x₀ - σ_S x₀` does
+not depend on `x₀`. -/
+theorem sideLineReflection_eq_add_of_mem_side {s : T.Side} {x₀ : ℂ} (hx₀ : x₀ ∈ T.side s) (z : ℂ) :
+    sideLineReflection s z = Billiard.sideReflection s.direction z +
+      (x₀ - Billiard.sideReflection s.direction x₀) := by
+  have h := sideLineReflection_eq_self hx₀
+  rw [sideLineReflection_apply, map_sub] at h ⊢
+  linear_combination h
+
 variable (T)
 
 /-- The **unfolding group** of a polygonal table: the group of affine isometries of the plane

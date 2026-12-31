@@ -42,6 +42,12 @@ public section
 
 open MulAction DoubleCoset
 
+/-- Every subgroup forms a Hecke pair with its commensurator, the largest possible ambient
+monoid for this level. -/
+instance Subgroup.isHeckeTriple_commensurator {G : Type*} [Group G] (H : Subgroup G) :
+    IsHeckeTriple (Subgroup.Commensurable.commensurator H).toSubmonoid H H :=
+  .of_diagonal (Subgroup.le_commensurator H) le_rfl
+
 /-- If a family of double cosets covers the group and each admits a finite coset system,
 the whole group commensurates `K`. -/
 theorem IsHeckeTriple.top_of_isCosetSystem {G : Type*} [Group G] {K : Subgroup G}

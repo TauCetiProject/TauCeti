@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Analysis.Matrix.Accretive
+public import TauCeti.Analysis.Matrix.SelfAdjoint
 public import TauCeti.Analysis.Matrix.ToComplex
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
 # The logarithm of the determinant on the tube over the positive definite cone
@@ -38,6 +40,8 @@ point is strictly accretive, hence invertible. At `T = 0` it is the real logarit
 
 ## Main results
 
+* `TauCeti.SelfAdjointMatrix.trace_tubePoint_mul_toComplex` splits the trace pairing with
+  `S + iT` into real Frobenius pairings with `S` and `T`.
 * `TauCeti.SelfAdjointMatrix.isStrictlyAccretive_tubePoint`,
   `TauCeti.SelfAdjointMatrix.det_tubePoint_ne_zero`: a tube point is strictly accretive, so its
   determinant does not vanish.
@@ -72,6 +76,22 @@ def tubePoint (S T : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) : Matrix n n �
 theorem tubePoint_def (S T : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
     tubePoint S T = toComplex (S : Matrix n n 𝕜) + I • toComplex (T : Matrix n n 𝕜) :=
   (rfl)
+
+open scoped Matrix.Norms.Frobenius in
+/-- The trace pairing at a tube point splits into two real Frobenius pairings. -/
+theorem trace_tubePoint_mul_toComplex [Fintype n]
+    (S T X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
+    (tubePoint S T * (X : Matrix n n 𝕜).toComplex).trace =
+      (inner ℝ X S : ℂ) + (inner ℝ X T : ℂ) * I := by
+  have h (A : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
+      ((A : Matrix n n 𝕜).toComplex *
+        (X : Matrix n n 𝕜).toComplex).trace = (inner ℝ X A : ℂ) := by
+    rw [← Matrix.toComplex_mul, Matrix.toComplex_def, ← AddMonoidHom.map_trace,
+      toComplexStarAlgHom_apply, A.property.isHermitian.im_trace_mul_eq_zero X.property,
+      ofReal_zero, zero_mul, add_zero]
+    exact congrArg Complex.ofReal (selfAdjoint.inner_eq_rclike_re_trace_mul X A).symm
+  rw [tubePoint_def, Matrix.add_mul, Matrix.smul_mul, Matrix.trace_add, Matrix.trace_smul,
+    h, h, smul_eq_mul, mul_comm I]
 
 /-- The conjugate transpose of `S + iT` is `S - iT`. -/
 theorem conjTranspose_tubePoint (S T : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :

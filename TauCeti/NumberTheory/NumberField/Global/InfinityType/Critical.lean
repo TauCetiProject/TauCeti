@@ -247,6 +247,24 @@ theorem apply_eq_neg_derivIndex_sub_one (h : μ.IsCriticalFor Φ) (σ : Φ) :
   push_cast
   ring
 
+/-- For a critical type, the monomial in any tuple of coordinates is the quotient of
+the dual-index product on the complementary CM type by the value-index product on `Φ`. -/
+theorem prod_zpow {G : Type*} [DivisionCommMonoid G] [Fintype (K →+* ℂ)]
+    [Fintype Φ] [Fintype ↥(star Φ)] (h : μ.IsCriticalFor Φ) (s : (K →+* ℂ) → G) :
+    ∏ σ, s σ ^ μ σ =
+      (∏ σ : ↥(star Φ), s σ ^ μ.dualIndex Φ σ) / ∏ σ : Φ, s σ ^ μ.valueIndex Φ σ := by
+  classical
+  rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ Φ) (fun σ ↦ s σ ^ μ σ),
+    div_eq_inv_mul, ← Finset.prod_inv_distrib]
+  -- The subtype products can use different Fintype instances from the two CM types.
+  congr 1
+  · refine Finset.prod_congr (by ext; simp) fun σ _ ↦ ?_
+    rw [h.apply_eq_neg_valueIndex, zpow_neg, zpow_natCast]
+  · refine Finset.prod_equiv (Equiv.subtypeEquivRight fun _ ↦ CMType.mem_star.symm)
+      (by simp) fun σ _ ↦ ?_
+    rw [Equiv.subtypeEquivRight_apply, h.apply_eq_dualIndex ⟨σ, CMType.mem_star.mpr σ.property⟩,
+      zpow_natCast]
+
 /-- **The monomial of a critical type.** For `μ` critical for `Φ`, with value index `α` and dual
 index `β`, the monomial `x ↦ ∏ σ, σ(x) ^ μ(σ)` is
 `x ^ (β - α) = ∏_{σ ∈ ιΦ} σ(x) ^ β(σ) / ∏_{σ ∈ Φ} σ(x) ^ α(σ)`. -/
@@ -255,16 +273,8 @@ theorem coe_embeddingCharacter_apply [NumberField K] [Fintype Φ] [Fintype ↥(s
     (μ.embeddingCharacter x : ℂ) =
       (∏ σ : ↥(star Φ), (σ : K →+* ℂ) x ^ μ.dualIndex Φ σ) /
         ∏ σ : Φ, (σ : K →+* ℂ) x ^ μ.valueIndex Φ σ := by
-  classical
-  rw [AlgebraicInfinityType.coe_embeddingCharacter_apply, ← (Equiv.sumCompl (· ∈ Φ)).prod_comp,
-    Fintype.prod_sum_type, div_eq_inv_mul, ← Finset.prod_inv_distrib]
-  congr 1
-  · refine Fintype.prod_congr _ _ fun σ ↦ ?_
-    rw [Equiv.sumCompl_apply_inl, h.apply_eq_neg_valueIndex, zpow_neg, zpow_natCast]
-  · exact Fintype.prod_equiv (Equiv.subtypeEquivRight fun _ ↦ CMType.mem_star.symm) _ _
-      fun σ ↦ by
-        rw [Equiv.sumCompl_apply_inr, Equiv.subtypeEquivRight_apply,
-          h.apply_eq_dualIndex ⟨σ, CMType.mem_star.2 σ.property⟩, zpow_natCast]
+  rw [AlgebraicInfinityType.coe_embeddingCharacter_apply]
+  exact h.prod_zpow fun σ ↦ σ x
 
 end IsCriticalFor
 
