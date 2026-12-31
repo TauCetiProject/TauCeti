@@ -186,6 +186,8 @@ original number; this builds unit parameters from positive reals.
   `√x (√(x + 1) - √x) → 1/2` and `√(x + 1) - √x → 0` as `x → ∞`.
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
 * `Real.one_lt_sqrt_add_one_div_sqrt_sub_one`: `1 < (√x + 1) / (√x - 1)` for `1 < x`.
+* `Real.add_one_sub_two_mul_sqrt_pos`, `Real.one_lt_add_one_div_add_one_sub_two_mul_sqrt`:
+  `0 < x + 1 - 2 √x` and `1 < (x + 1) / (x + 1 - 2 √x)` for `x ≠ 1`.
 * `Real.add_div_sub_eq_add_inv_div_two`: `(b + a) / (b - a) = (ρ + ρ⁻¹) / 2` for
   `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, `0 < a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
@@ -1065,6 +1067,22 @@ theorem one_lt_sqrt_add_one_div_sqrt_sub_one {x : ℝ} (hx : 1 < x) :
     1 < (√x + 1) / (√x - 1) := by
   have h : 1 < √x := lt_sqrt_of_sq_lt (by simpa using hx)
   exact (one_lt_div (by linarith)).2 (by linarith)
+
+/-- For `0 ≤ x` with `x ≠ 1`, the expression `x + 1 - 2 √x = (√x - 1)²` is positive. -/
+theorem add_one_sub_two_mul_sqrt_pos {x : ℝ} (hx : 0 ≤ x) (hx1 : x ≠ 1) :
+    0 < x + 1 - 2 * √x := by
+  have hne : √x ≠ 1 := by rwa [ne_eq, sqrt_eq_one]
+  have hsq := sq_sqrt_sub_sqrt hx zero_le_one
+  rw [mul_one, sqrt_one] at hsq
+  rw [← hsq]
+  exact sq_pos_of_ne_zero (sub_ne_zero.mpr hne)
+
+/-- For `0 < x` with `x ≠ 1`, the ratio `(x + 1) / (x + 1 - 2 √x)` is greater than `1`. -/
+theorem one_lt_add_one_div_add_one_sub_two_mul_sqrt {x : ℝ} (hx : 0 < x) (hx1 : x ≠ 1) :
+    1 < (x + 1) / (x + 1 - 2 * √x) := by
+  rw [one_lt_div (add_one_sub_two_mul_sqrt_pos hx.le hx1)]
+  have : 0 < √x := sqrt_pos.mpr hx
+  linarith
 
 /-- For `0 < a`, `0 ≤ b` and `ρ = (√(b / a) + 1) / (√(b / a) - 1)`, the ratio `(b + a) / (b - a)` is
 `(ρ + ρ⁻¹) / 2`. For `a = b` both sides are `0`, by the convention `x / 0 = 0`. -/

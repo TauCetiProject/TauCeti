@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.NumberTheory.PrimeCounting
 
-import Mathlib.Tactic.Linarith
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
@@ -22,8 +22,14 @@ Let `p_j = Nat.nth Nat.Prime j` be the `j`th prime, starting with `p_0 = 2`. For
 
 `C_c(t) = c * ∏_{j < t - 1} (p_j + 1) / (p_j + 1 - 2 √p_j)`.
 
-These factors bound the reciprocals of the factors of Oesterlé's ramified-prime weight in
-effective lower bounds for class numbers of imaginary quadratic fields.
+Here `t` is the number of distinct prime factors of a discriminant `d`, and `c` is the constant of
+the class number bound, `7000` or `55` in the sources below. The ramified-prime weight `θ(d)`
+(`Nat.ramifiedWeight d`) of Oesterlé omits the largest of these `t` primes, which leaves the
+`t - 1` factors of the product. The majorant `C_c(t)` is meant to be an upper bound for
+`c / θ(d)`, so that a bound `θ(d) * log d ≤ c * h` becomes a bound on `h` that depends on `d`
+only through its number `t` of prime factors; this domination is not proved in this file. Each
+factor `(p_j + 1) / (p_j + 1 - 2 √p_j)` bounds the reciprocal of the corresponding factor of
+`θ(d)`.
 
 ## Main definitions
 
@@ -31,14 +37,10 @@ effective lower bounds for class numbers of imaginary quadratic fields.
 
 ## Main results
 
-* `TauCeti.add_one_sub_two_mul_sqrt_pos`: for a natural number `p ≠ 1`, the denominator
-  `p + 1 - 2 √p` is positive.
-* `TauCeti.one_lt_add_one_div_add_one_sub_two_mul_sqrt`: for a natural number `p ≥ 2`, each factor
-  is greater than `1`.
 * `TauCeti.primeProductMajorant_zero`, `TauCeti.primeProductMajorant_one`,
   `TauCeti.primeProductMajorant_succ`: the initial values and the step from `t` to `t + 1` for
   `t ≥ 1`.
-* `TauCeti.primeProductMajorant_pos`, `TauCeti.monotone_primeProductMajorant`: positivity for
+* `TauCeti.primeProductMajorant_pos`, `TauCeti.primeProductMajorant_monotone`: positivity for
   `c > 0` and monotonicity in `t` for `c ≥ 0`.
 
 ## References
@@ -53,27 +55,11 @@ public section
 
 namespace TauCeti
 
-/-- For a natural number `p ≠ 1`, the denominator `p + 1 - 2 √p` is positive. -/
-theorem add_one_sub_two_mul_sqrt_pos {p : ℕ} (hp : p ≠ 1) :
-    0 < (p : ℝ) + 1 - 2 * Real.sqrt p := by
-  have hne : Real.sqrt p ≠ 1 := by
-    rw [ne_eq, Real.sqrt_eq_one]
-    exact_mod_cast hp
-  have hsq := Real.sq_sqrt_sub_sqrt (a := (p : ℝ)) (b := 1) (Nat.cast_nonneg p) zero_le_one
-  rw [mul_one, Real.sqrt_one] at hsq
-  rw [← hsq]
-  exact sq_pos_of_ne_zero (sub_ne_zero.mpr hne)
-
-/-- For a natural number `p ≥ 2`, the factor `(p + 1) / (p + 1 - 2 √p)` is greater than `1`. -/
-theorem one_lt_add_one_div_add_one_sub_two_mul_sqrt {p : ℕ} (hp : 2 ≤ p) :
-    1 < ((p : ℝ) + 1) / ((p : ℝ) + 1 - 2 * Real.sqrt p) := by
-  rw [one_lt_div (add_one_sub_two_mul_sqrt_pos (by omega))]
-  have : 0 < Real.sqrt p := Real.sqrt_pos.mpr (by exact_mod_cast (show 0 < p by omega))
-  linarith
-
 /-- The prime-product majorant `c * ∏_{j < t - 1} (p_j + 1) / (p_j + 1 - 2 √p_j)`, where
-`p_j = Nat.nth Nat.Prime j` is the `j`th prime, starting with `p_0 = 2`. For `t = 0` and `t = 1`
-the product is empty, so the majorant equals `c`. -/
+`p_j = Nat.nth Nat.Prime j` is the `j`th prime, starting with `p_0 = 2`. Here `t` is the number of
+distinct prime factors of the discriminant and `c` is the constant of the class number bound. The
+product stops at `t - 1` factors because the ramified-prime weight omits the largest prime factor.
+For `t = 0` and `t = 1` the product is empty, so the majorant equals `c`. -/
 noncomputable def primeProductMajorant (c : ℝ) (t : ℕ) : ℝ :=
   c * ∏ j ∈ Finset.range (t - 1),
     ((Nat.nth Nat.Prime j : ℝ) + 1) /
@@ -114,24 +100,21 @@ theorem primeProductMajorant_pos {c : ℝ} (hc : 0 < c) (t : ℕ) :
     0 < primeProductMajorant c t := by
   rw [primeProductMajorant_def]
   exact mul_pos hc (Finset.prod_pos fun j _ ↦
-    zero_lt_one.trans (one_lt_add_one_div_add_one_sub_two_mul_sqrt
-      (Nat.prime_nth_prime j).two_le))
+    zero_lt_one.trans (Real.one_lt_add_one_div_add_one_sub_two_mul_sqrt
+      (by exact_mod_cast (Nat.prime_nth_prime j).pos)
+      (by exact_mod_cast (Nat.prime_nth_prime j).ne_one)))
 
-/-- For every real `c ≥ 0`, the prime-product majorant is nondecreasing in its second argument,
-since each factor is greater than `1`. -/
-theorem monotone_primeProductMajorant {c : ℝ} (hc : 0 ≤ c) :
+/-- For every real `c ≥ 0`, the prime-product majorant is nondecreasing in `t`, since each
+factor is greater than `1`. -/
+theorem primeProductMajorant_monotone {c : ℝ} (hc : 0 ≤ c) :
     Monotone (primeProductMajorant c) := by
-  refine monotone_nat_of_le_succ fun t ↦ ?_
-  rcases Nat.eq_zero_or_pos t with rfl | ht
-  · simp
-  · have hnonneg : 0 ≤ primeProductMajorant c t := by
-      rw [primeProductMajorant_def]
-      exact mul_nonneg hc (Finset.prod_nonneg fun j _ ↦
-        zero_le_one.trans (one_lt_add_one_div_add_one_sub_two_mul_sqrt
-          (Nat.prime_nth_prime j).two_le).le)
-    rw [primeProductMajorant_succ c ht, mul_div_assoc]
-    exact le_mul_of_one_le_right hnonneg
-      (one_lt_add_one_div_add_one_sub_two_mul_sqrt (Nat.prime_nth_prime (t - 1)).two_le).le
+  intro u t hut
+  rw [primeProductMajorant_def, primeProductMajorant_def]
+  refine mul_le_mul_of_nonneg_left (Finset.prod_mono_set_of_one_le₀ (fun j ↦ ?_)
+    (Finset.range_mono (Nat.sub_le_sub_right hut 1))) hc
+  exact (Real.one_lt_add_one_div_add_one_sub_two_mul_sqrt
+    (by exact_mod_cast (Nat.prime_nth_prime j).pos)
+    (by exact_mod_cast (Nat.prime_nth_prime j).ne_one)).le
 
 /-! ### Values -/
 
