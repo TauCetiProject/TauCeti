@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.LTensor
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDD
+import TauCeti.Algebra.BigOperators.Fin.ProdPath
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
@@ -62,8 +63,8 @@ idempotents of `E` of their generators. The proof has three steps.
   the generators with matching idempotents, relabelled; no coefficient leads from them to the
   others, so the box tensor differential of a row vector supported on them is that of the
   restriction there and vanishes elsewhere
-  (`TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero`,
-  `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero`). Cutting each
+  (`TauCeti.TypeDStructure.typeABoxDifferential_restrict_apply`,
+  `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not`). Cutting each
   entry of `E ⊗ M` along the idempotents of `E`, which sum to `1`, recovers it.
 
 ## Main definitions
@@ -190,25 +191,24 @@ private theorem lTensor_matrix_act_rTensor_blockMatrix_tmul_apply {n k : ℕ} (a
     e ⟨x t.castSucc + l, by have := (x t.succ).isLt; have := l.isLt; omega⟩).prod with hL
   rw [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrix_act,
     UngradedAInfinityRightModule.matrixAct_apply, UngradedAInfinityRightModule.matrixAct_apply]
-  simp only [blockMatrix_rTensor_tmul_apply, UngradedAInfinityRightModule.lTensor_act_tmul_tmul]
+  simp only [blockMatrix_rTensor_tmul_apply, UngradedAInfinityRightModule.lTensor_act_tmul_tmul,
+    ← Finset.sum_filter, Prod.ext_iff]
   -- A path of generators `(y, u)` is a path in `Y` together with a path in `U`.
-  rw [← (Equiv.arrowProdEquivProdArrow _ _ _).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, Prod.mk.injEq, ite_add_zero,
-    sum_add_distrib, TensorProduct.tmul_sum]
+  rw [Fintype.sum_filter_arrow_prod (Pα := fun w : Fin (k + 1) → Y => w (Fin.last k) = y)
+    (Pβ := fun v : Fin (k + 1) → U => v (Fin.last k) = u) fun _ _ => Iff.rfl, Finset.sum_comm]
+  simp only [sum_add_distrib, TensorProduct.tmul_sum]
   congr 1
   · refine sum_congr rfl fun w _ => ?_
-    by_cases hw : w (Fin.last k) = y
-    · -- Summing over the paths in `U` ending at `u` multiplies out the idempotents.
-      simp only [hw, true_and, ite_true]
-      rw [mul_assoc e₀, ← TauCeti.sum_ite_idem_mul_prod_ofFn hιι hsum u L, Finset.mul_sum,
-        TensorProduct.sum_tmul]
-      refine sum_congr rfl fun v _ => ?_
-      split_ifs <;> simp [hL, mul_assoc]
-    · simp [hw]
+    -- Summing over the paths in `U` ending at `u` multiplies out the idempotents.
+    rw [mul_assoc e₀, ← TauCeti.sum_ite_idem_mul_prod_ofFn hιι hsum u L, Finset.mul_sum,
+      TensorProduct.sum_tmul, Finset.sum_filter]
+    refine sum_congr rfl fun v _ => ?_
+    split_ifs <;> simp [hL, mul_assoc]
   · split_ifs with hk
     · subst hk
+      simp only [Finset.sum_filter]
       rw [← (Equiv.funUnique (Fin 1) Y).symm.sum_comp]
-      simp [← (Equiv.funUnique (Fin 1) U).symm.sum_comp, hE.map_mul, hι, ite_and]
+      simp [← (Equiv.funUnique (Fin 1) U).symm.sum_comp, hE.map_mul, hι]
     · simp
 
 /-- The operations of `E ⊗ (M ⊠ P)` and of `(E ⊗ M) ⊠ (P ⊗ [I_E])` on pure tensors: both sum,
@@ -355,7 +355,7 @@ private theorem exists_matrixAct_lTensor_typeABoxModule_eq_zero
       fun _ => Or.inl rfl⟩
   · obtain ⟨K₁, hK₁⟩ := P.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM ⟨L, hL⟩
     obtain ⟨K₂, hK₂⟩ := (P.rTensor ιE hE hι hιι hsum).exists_forall_ge_typeABoxModule_act_eq_zero
-      (Mm.lTensor hE) hME ⟨L, fun l hl => P.rTensor_coeff_eq_zero (hL l hl)⟩
+      (Mm.lTensor hE) hME (P.exists_forall_ge_rTensor_coeff_eq_zero ⟨L, hL⟩)
     refine ⟨K₁ + K₂ + 1, fun n hn => ?_, fun n hn => ?_⟩
     · rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ _
         (UngradedAInfinityRightModule.lTensor_act_eq_zero_of_le _ hE hK₁ n (by omega)),
@@ -399,6 +399,10 @@ private theorem typeABoxDifferential_extendRow (hdB : IsUngradedDGAlgebra dB)
           (Mm.lTensor hE) φ ⟨(y, x), hyu.1⟩
       else 0 := by
   obtain ⟨K, hK⟩ := hME
+  have hK' (n : ℕ) (hn : K ≤ n) : ((Mm.lTensor hE).matrixAct ((Y × U) × X) n fun _ =>
+      ((P.rTensor ιE hE hι hιι hsum).boxTypeD N (hdB.tensorProduct hE) h').coeff) = 0 := by
+    rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ _ (hK n hn),
+      _root_.zero_apply]
   -- No coefficient leads from the matching generators to the others, and the extension of `φ`
   -- vanishes off them.
   have hp (q q' : (Y × U) × X) (hq : (idemA q.1.1, q.1.2) = N.idem q.2)
@@ -420,9 +424,9 @@ private theorem typeABoxDifferential_extendRow (hdB : IsUngradedDGAlgebra dB)
     generalize extendRow N φ = ψ at hφe hext0 ⊢
     rw [boxTensorTypeDD_eq_reindex, hφe, ← (boxTensorTypeDDEquiv N).apply_symm_apply ⟨(y, x), hy⟩,
       TypeDStructure.typeABoxDifferential_reindex_apply, boxTensorTypeD_eq_restrict,
-      TypeDStructure.typeABoxDifferential_restrict_apply_of_act_eq_zero _ _ _ hK hext0,
+      TypeDStructure.typeABoxDifferential_restrict_apply _ _ _ hK' hext0,
       coe_boxTensorTypeDDEquiv_symm_apply]
-  · refine TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not_of_act_eq_zero _ _ hp hK hext0
+  · refine TypeDStructure.typeABoxDifferential_apply_eq_zero_of_not _ _ hp hK' hext0
       fun hq => hyu ⟨congrArg Prod.fst hq, congrArg Prod.snd hq⟩
 
 /-- **Associativity of the box tensor product of a type `A` module with a type `DD` structure,
@@ -450,7 +454,7 @@ theorem typeABoxDifferential_lTensor_typeABoxModule (hdB : IsUngradedDGAlgebra d
           (Mm.lTensor hE) φ) := by
   have hME := Mm.exists_forall_ge_lTensor_act_eq_zero hE hM
   have h' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (P.rTensor ιE hE hι hιι hsum).coeff k = 0 :=
-    h.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => P.rTensor_coeff_eq_zero (hK k hk)⟩
+    h.imp_right P.exists_forall_ge_rTensor_coeff_eq_zero
   -- Cut each entry along the idempotents of `E`, which sum to `1`.
   have hdecomp (t : E ⊗[R] M) : t = ∑ u, (LinearMap.mulRight R (ιE u)).rTensor M t := by
     induction t using TensorProduct.inductionOn with

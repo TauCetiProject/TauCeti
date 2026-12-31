@@ -43,6 +43,8 @@ with bounded conjugates bounds such a sum of prime logarithms.
   `NumberField.RingOfIntegers.absNorm_le_pow_of_mem`: an integral ideal containing a nonzero
   element with bounded complex conjugates has absolute norm bounded by the product (or power) of
   those bounds.
+* `NumberField.RingOfIntegers.exists_finite_forall_associated_of_natAbs_norm_le`: up to units, there
+  are finitely many nonzero integers of norm at most `C`.
 * `NumberField.RingOfIntegers.sum_mul_log_le_finrank_mul_log`: for nonzero `δ ∈ 𝓞 K` with
   conjugates bounded by `C` and `∏ p ∈ P, p ^ e p ∣ norm δ`, `∑ p ∈ P, e p * log p ≤ n * log C`.
 
@@ -214,6 +216,21 @@ theorem absNorm_le_pow_of_mem {I : Ideal (𝓞 K)} {t : 𝓞 K} (ht : t ∈ I)
     (h0 : t ≠ 0) {C : ℝ} (hC : ∀ φ : K →+* ℂ, ‖φ t‖ ≤ C) :
     (Ideal.absNorm I : ℝ) ≤ C ^ finrank ℚ K := by
   simpa [Embeddings.card] using absNorm_le_prod_of_mem ht h0 hC
+
+variable (K) in
+/-- Finitely many nonzero integers of `K` represent, up to units, all the nonzero integers of norm
+at most `C` in absolute value. -/
+theorem exists_finite_forall_associated_of_natAbs_norm_le (C : ℕ) :
+    ∃ T : Set (𝓞 K), T.Finite ∧ (∀ m ∈ T, m ≠ 0) ∧
+      ∀ m : 𝓞 K, m ≠ 0 → (Algebra.norm ℤ m).natAbs ≤ C → ∃ n ∈ T, Associated m n := by
+  let U : Set (𝓞 K) := {m | m ≠ 0 ∧ (Algebra.norm ℤ m).natAbs ≤ C}
+  obtain ⟨T, hTU, hT⟩ := U.exists_subset_bijOn fun m ↦ Ideal.span {m}
+  refine ⟨T, hT.finite_iff_finite.2 ((Ring.HasFiniteQuotients.finite_absNorm_le C).subset ?_),
+    fun m hm ↦ (hTU hm).1, fun m hm0 hm ↦ ?_⟩
+  · rintro _ ⟨m, hm, rfl⟩
+    simpa [Ideal.absNorm_span_singleton] using hm.2
+  · obtain ⟨n, hn, hnm⟩ := hT.surjOn ⟨m, ⟨hm0, hm⟩, rfl⟩
+    exact ⟨n, hn, Ideal.span_singleton_eq_span_singleton.1 hnm.symm⟩
 
 /-- If a nonzero `δ ∈ 𝓞 K` has every complex conjugate of absolute value at most `C` and
 `∏ p ∈ P, p ^ e p` divides its integral norm, then `∑ p ∈ P, e p * log p ≤ finrank ℚ K * log C`. -/
