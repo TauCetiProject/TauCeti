@@ -47,13 +47,14 @@ The constants in the equivalences of norms depend on `n`.
 * `TauCeti.RamifiedWittVector.instTopologicalSpaceFixedVectors`: the canonical topology on the fixed
   vectors of a finite projective Frobenius module over `ℛ`.
 * `TauCeti.RamifiedWittVector.frobeniusTwistedInvariants`: the module `Γ_n(M)`. It is the eigenspace
-  of the Frobenius for `πⁿ`, so its image in `M` is given by
-  `TauCeti.FrobeniusModuleCat.mem_range_eigenspaceι_iff` and its universal property by
+  of the Frobenius for `πⁿ`, and its universal property is
   `TauCeti.FrobeniusModuleCat.eigenspaceLift`.
 * `TauCeti.RamifiedWittVector.frobeniusTwistedInvariantsFunctor`: the functor `M ↦ Γ_n(M)`.
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.mem_range_frobeniusTwistedInvariants_iff`: the image of `Γ_n(M)` in
+  `M` is `{m | F m = πⁿ m}`.
 * `TauCeti.RamifiedWittVector.exists_isClosedEmbedding_fixedVectors`: in every presentation of `M`
   and for every sufficiently small annulus, restriction to the annulus is a closed embedding of the
   fixed vectors into a finite power of a Banach ring. So the topology does not depend on the
@@ -541,6 +542,19 @@ property are those of `TauCeti.FrobeniusModuleCat.eigenspace`. For finite projec
 the canonical topology of the fixed vectors, of the twist of `M` by `π⁻ⁿ`. -/
 abbrev frobeniusTwistedInvariants : ModuleCat K :=
   M.eigenspace e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)
+
+variable {n} in
+/-- The image of `Γ_n(M)` in `M` is `{m | F m = πⁿ m}`. To allow for negative `n`, write
+`n = a - b` for natural numbers `a` and `b`; the equation is then `π^b F m = π^a m`. -/
+theorem mem_range_frobeniusTwistedInvariants_iff {a b : ℕ} (h : n = a - b) {m : M.carrier} :
+    m ∈ Set.range (M.eigenspaceι e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)) ↔
+      algebraMap O ℛ π ^ b • M.frobenius m = algebraMap O ℛ π ^ a • m := by
+  let u : ℛˣ := ExtendedRobbaRing.isUnit_algebraMap_self.unit
+  have hu (k : ℕ) (x : M.carrier) : algebraMap O ℛ π ^ k • x = u ^ k • x := by
+    simp [u, Units.smul_def]
+  have hab : u ^ a = u ^ b * u ^ n := by
+    rw [← zpow_natCast, ← zpow_natCast, ← _root_.zpow_add, h, add_sub_cancel]
+  rw [M.mem_range_eigenspaceι_iff, ← Units.smul_def, hu, hu, hab, mul_smul, smul_left_cancel_iff]
 
 /-- The invariants `Γ_0(M)` are the Frobenius-fixed vectors of `M`. -/
 @[simp]
