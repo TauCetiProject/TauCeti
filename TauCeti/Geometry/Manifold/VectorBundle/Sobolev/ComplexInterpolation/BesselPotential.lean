@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.BesselPotential.OrderInterpolation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.Lp
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
+import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -558,7 +559,7 @@ variable {s₀ s₁ θ : ℝ} {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fa
 local notation "𝓒" => A.complexBesselPotentialCouple s₀ s₁ p₀ p₁
 local notation "𝓗" => CompatibleCouple.besselPotentialSpace E ℂ s₀ p₀ s₁ p₁
 local notation "𝓔" => besselPotentialSpaceComplexMethodContinuousLinearEquiv E ℂ s₀ s₁ p₀ p₁ hp₀
-  hp₀_top hp₁ hp₁_top hθ hp
+  hp₀_top hp₁ hp₁_top (UMD.beta_ne_top_iff.mpr (UMD.exists_cubeBound_hilbert hp₀ hp₀_top)) hθ hp
 
 /-- The tuple of the Euclidean interpolations of the components of an element of
 `[H^{s₀,p₀}_ℂ, H^{s₁,p₁}_ℂ]_θ`, in `∏ᵢⱼ H^{s_θ,p_θ}(E, ℂ)`. -/
