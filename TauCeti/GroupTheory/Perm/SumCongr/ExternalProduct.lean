@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Algebra.GroupWithZero.Action.Pi
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Fintype.Sum
 
@@ -27,6 +29,8 @@ products.
 
 * `Equiv.Perm.externalProduct_sumCongr`: `(f × g)(σ ⊕ τ) = f(σ) g(τ)`.
 * `Equiv.Perm.externalProduct_apply_eq_zero`: `f × g` vanishes off the block permutations.
+* `Equiv.Perm.externalProduct_add_left`, `Equiv.Perm.externalProduct_smul_left` and their
+  counterparts: `f × g` is additive and compatible with scalar multiplication in each argument.
 -/
 
 public section
@@ -63,5 +67,43 @@ theorem externalProduct_sumCongr (f : Perm α → R) (g : Perm β → R) (σ : P
 theorem externalProduct_apply_eq_zero (f : Perm α → R) (g : Perm β → R) {x : Perm (α ⊕ β)}
     (hx : ∀ σ τ, Perm.sumCongr σ τ ≠ x) : externalProduct f g x = 0 := by
   simp [externalProduct_def, Finset.sum_apply, (hx _ _).symm]
+
+/-- The external product with the zero function on the left is zero. -/
+@[simp]
+theorem externalProduct_zero_left (g : Perm β → R) :
+    externalProduct (0 : Perm α → R) g = 0 := by
+  simp [externalProduct_def]
+
+/-- The external product with the zero function on the right is zero. -/
+@[simp]
+theorem externalProduct_zero_right (f : Perm α → R) :
+    externalProduct f (0 : Perm β → R) = 0 := by
+  simp [externalProduct_def]
+
+/-- The external product is additive in its left argument. -/
+@[simp]
+theorem externalProduct_add_left (f₁ f₂ : Perm α → R) (g : Perm β → R) :
+    externalProduct (f₁ + f₂) g = externalProduct f₁ g + externalProduct f₂ g := by
+  simp [externalProduct_def, add_mul, Pi.single_add, Finset.sum_add_distrib]
+
+/-- The external product is additive in its right argument. -/
+@[simp]
+theorem externalProduct_add_right (f : Perm α → R) (g₁ g₂ : Perm β → R) :
+    externalProduct f (g₁ + g₂) = externalProduct f g₁ + externalProduct f g₂ := by
+  simp [externalProduct_def, mul_add, Pi.single_add, Finset.sum_add_distrib]
+
+variable {S : Type*} [Monoid S] [DistribMulAction S R]
+
+/-- The external product commutes with scalar multiplication in its left argument. -/
+@[simp]
+theorem externalProduct_smul_left [IsScalarTower S R R] (c : S) (f : Perm α → R)
+    (g : Perm β → R) : externalProduct (c • f) g = c • externalProduct f g := by
+  simp [externalProduct_def, Finset.smul_sum, smul_mul_assoc, Pi.single_smul']
+
+/-- The external product commutes with scalar multiplication in its right argument. -/
+@[simp]
+theorem externalProduct_smul_right [SMulCommClass S R R] (c : S) (f : Perm α → R)
+    (g : Perm β → R) : externalProduct f (c • g) = c • externalProduct f g := by
+  simp [externalProduct_def, Finset.smul_sum, mul_smul_comm, Pi.single_smul']
 
 end Equiv.Perm

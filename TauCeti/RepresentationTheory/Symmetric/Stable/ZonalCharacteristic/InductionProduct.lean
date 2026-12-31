@@ -83,6 +83,7 @@ variable {R : Type*} [CommSemiring R]
 
 /-- The characteristic `ch'` relative to `D ⊕ E` of the external product `f × g` is the product of
 the characteristics of `f` and `g`. -/
+@[simp]
 theorem cosetTypeCharacteristic_externalProduct (hα : Fintype.card α = 2 * m)
     (hβ : Fintype.card β = 2 * n) (f : Perm α → R) (g : Perm β → R) :
     (D.sumCongr E).cosetTypeCharacteristic (n := m + n) (by rw [Fintype.card_sum, hα, hβ, mul_add])
@@ -114,13 +115,9 @@ private noncomputable def inductionProductFun (f : Perm α → k) (g : Perm β �
 
 /-- The average over `L × L` of the translates of a function is `L`-bi-invariant. -/
 private theorem biInvariant_inductionProductFun (f : Perm α → k) (g : Perm β → k) :
-    (centralizer {(D.sumCongr E).val}).BiInvariant (inductionProductFun D E k f g) := by
-  refine Subgroup.biInvariant_iff.2 fun a b x ↦ ?_
-  simp only [inductionProductFun]
-  congr 1
-  -- Translating by `a` and `b` reindexes the two sums over the centralizer.
-  exact Fintype.sum_equiv (Equiv.mulRight a) _ _ fun l ↦
-    Fintype.sum_equiv (Equiv.mulLeft b) _ _ fun l' ↦ by simp [mul_assoc]
+    (centralizer {(D.sumCongr E).val}).BiInvariant (inductionProductFun D E k f g) :=
+  biInvariant_iff.2 fun a b x ↦ congrArg (_ * ·) <|
+    biInvariant_iff.1 (biInvariant_sum_sum_mul_mul (Perm.externalProduct f g)) a b x
 
 /-- Each of the `|L| ^ 2` translates of the external product has the same characteristic `ch'`, so
 averaging over them does not change it. -/
@@ -159,17 +156,13 @@ noncomputable def inductionProduct :
   LinearMap.mk₂ k
     (fun f g ↦ ⟨_, (biInvariant_inductionProductFun D E k f g).isHeckeFunction⟩)
     (fun f₁ f₂ g ↦ HeckeFunctionAlgebra.ext fun x ↦ by
-      simp [inductionProductFun, Perm.externalProduct_def, add_mul, Pi.single_add,
-        Finset.sum_add_distrib, mul_add])
+      simp [inductionProductFun, Finset.sum_add_distrib, mul_add])
     (fun c f g ↦ HeckeFunctionAlgebra.ext fun x ↦ by
-      simp [inductionProductFun, Perm.externalProduct_def, Finset.mul_sum, Finset.sum_apply,
-        mul_assoc, mul_left_comm c, Pi.single_apply])
+      simp [inductionProductFun, Finset.mul_sum, mul_left_comm c])
     (fun f g₁ g₂ ↦ HeckeFunctionAlgebra.ext fun x ↦ by
-      simp [inductionProductFun, Perm.externalProduct_def, mul_add, Pi.single_add,
-        Finset.sum_add_distrib])
+      simp [inductionProductFun, Finset.sum_add_distrib, mul_add])
     (fun c f g ↦ HeckeFunctionAlgebra.ext fun x ↦ by
-      simp [inductionProductFun, Perm.externalProduct_def, Finset.mul_sum, Finset.sum_apply,
-        mul_assoc, mul_left_comm c, Pi.single_apply])
+      simp [inductionProductFun, Finset.mul_sum, mul_left_comm c])
 
 variable {k}
 
