@@ -89,6 +89,24 @@ namespace DeformationType
 
 variable {ι : ∀ v, H v →ₜ* G} (𝒮 : DeformationType Λ ρbar ι)
 
+/-- The local condition at `v` with the restriction of the global determinant imposed.
+This is the problem for the local factor of the fixed-determinant tensor product. -/
+def localProblemFixedDet (v : S) : DeformationProblem Λ (ρbar.comp (ι v : H v →* G)) :=
+  𝒮.localProblem v ⊓ DeformationProblem.fixedDet (𝒮.det.comp (ι v : H v →* G))
+    (fun h ↦ 𝒮.det_residual (ι v h))
+
+theorem localProblemFixedDet_def (v : S) :
+    𝒮.localProblemFixedDet v = 𝒮.localProblem v ⊓
+      DeformationProblem.fixedDet (𝒮.det.comp (ι v : H v →* G))
+        (fun h ↦ 𝒮.det_residual (ι v h)) := (rfl)
+
+@[simp]
+theorem mem_localProblemFixedDet_obj_iff (v : S) {ρ : Lift (ρbar.comp (ι v : H v →* G)) A} :
+    ρ ∈ (𝒮.localProblemFixedDet v).obj A ↔ ρ ∈ (𝒮.localProblem v).obj A ∧
+      ρ ∈ fixedDetLifts _ (𝒮.det.comp (ι v : H v →* G)) A := by
+  rw [localProblemFixedDet_def, DeformationProblem.mem_inf_obj,
+    DeformationProblem.mem_fixedDet_obj_iff]
+
 /-- The lifts of *type* `𝒮`: the lifts with determinant `χ` whose restriction along each `ι v`
 satisfies the local problem `D_v`, as a deformation problem for `ρbar`. -/
 def problem : DeformationProblem Λ ρbar :=
