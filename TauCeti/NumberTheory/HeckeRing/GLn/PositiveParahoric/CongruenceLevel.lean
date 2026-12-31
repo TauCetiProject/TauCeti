@@ -135,6 +135,7 @@ theorem isCosetSystem_blockCongruenceSubgroup (hK : K ⊓ J ≤ Ring.jacobson O)
       ((blockCongruenceSubgroup b J K).map (GeneralLinearGroup.map (algebraMap O L)))
       (blockCocharacter b ϖ a) reps :=
   h.of_le (Subgroup.map_mono unitriangularSubgroup_le_blockCongruenceSubgroup)
+    (Subgroup.map_mono unitriangularSubgroup_le_blockCongruenceSubgroup)
     (doubleCoset_blockCocharacter_subset hK hπ ha)
     (fun _ hn hP ↦ inv_blockCocharacter_mul_mul_mem_of_mem hn hP)
 

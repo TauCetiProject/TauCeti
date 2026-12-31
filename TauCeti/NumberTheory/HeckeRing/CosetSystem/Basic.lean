@@ -80,8 +80,8 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 * `Subgroup.isCosetSystem_out_mul`, `Subgroup.isCosetSystem_mul_of_section`: coset systems
   indexed by `H ⧸ (H ∩ gKg⁻¹)`, using the canonical or an arbitrary choice of representatives.
 * `Subgroup.IsCosetSystem.natCard_eq_relIndex`: a coset system has `[H : H ∩ gKg⁻¹]` members.
-* `Subgroup.IsCosetSystem.of_le`: a coset system of `NgN` is one of `PgP` for `N ≤ P` with
-  `PgP = NgP` and `N ∩ gPg⁻¹ ⊆ gNg⁻¹`.
+* `Subgroup.IsCosetSystem.of_le`: a coset system of `HgK` is one of `PgQ` for `H ≤ P` and `K ≤ Q`
+  with `PgQ = HgQ` and `H ∩ gQg⁻¹ ⊆ gKg⁻¹`.
 * `Subgroup.IsCosetSystem.mul`: products of coset systems of `NgN` and `Ng'N` form one of
   `N(gg')N` when `g` and `g'` conjugate `N` into itself.
 * `Subgroup.IsCosetSystem.natCard_setOf_mem`: the members of a coset system lying in a union `S`
@@ -303,37 +303,37 @@ theorem isCosetSystem_mul_of_section {s : DecompQuotient H K g → H}
   simpa only [_root_.mul_inv_rev, mul_assoc] using
     conj_mem_of_mk_eq g ((hs _).trans (QuotientGroup.out_eq' _).symm)
 
-/-- **Coset systems at a larger level.** Let `N ≤ P` with `PgP ⊆ NgP`, and suppose that every
-`n ∈ N` with `g⁻¹ n g ∈ P` has `g⁻¹ n g ∈ N`. Then a coset system for `NgN` is one for `PgP`: the
-left cosets of `P` in `PgP` are the `x P` for the left cosets `x N` of `N` in `NgN`, and distinct
-cosets of `N` give distinct cosets of `P`. -/
-theorem IsCosetSystem.of_le {N P : Subgroup G} (hNP : N ≤ P)
-    (hcover : doubleCoset g P P ⊆ doubleCoset g N P)
-    (hconj : ∀ n ∈ N, g⁻¹ * n * g ∈ P → g⁻¹ * n * g ∈ N) (h : IsCosetSystem N N g reps) :
-    IsCosetSystem P P g reps where
+/-- **Coset systems at a larger level.** Let `H ≤ P` and `K ≤ Q` with `PgQ ⊆ HgQ`, and suppose
+that every `h ∈ H` with `g⁻¹ h g ∈ Q` has `g⁻¹ h g ∈ K`. Then a coset system for `HgK` is one for
+`PgQ`: the left cosets of `Q` in `PgQ` are the `x Q` for the left cosets `x K` of `K` in `HgK`, and
+distinct cosets of `K` give distinct cosets of `Q`. -/
+theorem IsCosetSystem.of_le {P Q : Subgroup G} (hHP : H ≤ P) (hKQ : K ≤ Q)
+    (hcover : doubleCoset g P Q ⊆ doubleCoset g H Q)
+    (hconj : ∀ x ∈ H, g⁻¹ * x * g ∈ Q → g⁻¹ * x * g ∈ K) (h : IsCosetSystem H K g reps) :
+    IsCosetSystem P Q g reps where
   mem_doubleCoset i := by
     obtain ⟨x, hx, y, hy, hxy⟩ := DoubleCoset.mem_doubleCoset.mp (h.mem_doubleCoset i)
-    exact DoubleCoset.mem_doubleCoset.mpr ⟨x, hNP hx, y, hNP hy, hxy⟩
+    exact DoubleCoset.mem_doubleCoset.mpr ⟨x, hHP hx, y, hKQ hy, hxy⟩
   doubleCoset_subset_iUnion x hx := by
-    -- `x = n g p`, and `n g` lies in some `reps i • N`
-    obtain ⟨n, hn, p, hp, rfl⟩ := DoubleCoset.mem_doubleCoset.mp (hcover hx)
+    -- `x = n g q`, and `n g` lies in some `reps i • K`
+    obtain ⟨n, hn, q, hq, rfl⟩ := DoubleCoset.mem_doubleCoset.mp (hcover hx)
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (h.doubleCoset_subset_iUnion
-      (DoubleCoset.mem_doubleCoset.mpr ⟨n, hn, 1, N.one_mem, (mul_one _).symm⟩))
+      (DoubleCoset.mem_doubleCoset.mpr ⟨n, hn, 1, K.one_mem, (mul_one _).symm⟩))
     rw [mem_leftCoset_iff] at hi
     refine Set.mem_iUnion.mpr ⟨i, (mem_leftCoset_iff _).mpr ?_⟩
-    simpa only [mul_assoc, SetLike.mem_coe] using P.mul_mem (hNP hi) hp
+    simpa only [mul_assoc, SetLike.mem_coe] using Q.mul_mem (hKQ hi) hq
   injective i j hij := h.injective <| QuotientGroup.eq.mpr <| by
-    -- with `reps i = x g y` and `reps j = x' g y'`, conjugating `x⁻¹ x'` by `g` lands in `P`
+    -- with `reps i = x g y` and `reps j = x' g y'`, conjugating `x⁻¹ x'` by `g` lands in `Q`
     obtain ⟨x, hx, y, hy, hxy⟩ := DoubleCoset.mem_doubleCoset.mp (h.mem_doubleCoset i)
     obtain ⟨x', hx', y', hy', hxy'⟩ := DoubleCoset.mem_doubleCoset.mp (h.mem_doubleCoset j)
     have hc : g⁻¹ * (x⁻¹ * x') * g = y * ((reps i)⁻¹ * reps j) * y'⁻¹ := by
       rw [hxy, hxy']
       group
-    have hN := hconj _ (N.mul_mem (N.inv_mem hx) hx') (hc ▸ P.mul_mem
-      (P.mul_mem (hNP hy) (QuotientGroup.eq.mp hij)) (P.inv_mem (hNP hy')))
-    rw [hc] at hN
+    have hK := hconj _ (H.mul_mem (H.inv_mem hx) hx') (hc ▸ Q.mul_mem
+      (Q.mul_mem (hKQ hy) (QuotientGroup.eq.mp hij)) (Q.inv_mem (hKQ hy')))
+    rw [hc] at hK
     simpa only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one] using
-      N.mul_mem (N.mul_mem (N.inv_mem hy) hN) hy'
+      K.mul_mem (K.mul_mem (K.inv_mem hy) hK) hy'
 
 /-- **Products of coset systems.** If conjugation by `g` and by `g'` maps `N` into itself, then
 for coset systems `reps` of `NgN` and `reps'` of `Ng'N`, the products `reps i * reps' j` form a
