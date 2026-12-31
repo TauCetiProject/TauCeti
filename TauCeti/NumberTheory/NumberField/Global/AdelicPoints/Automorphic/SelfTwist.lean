@@ -172,7 +172,7 @@ theorem finitePart_characterValue_eq_one_of_mem_heckeSelfTwists_of_forall_apply_
   rwa [GroupLike.heckeTwistCharacter_snd, GroupLike.finitePart_heckeCharacterComp] at h
 
 /-- The central finite adelic points act on an irreducible admissible module by scalars. -/
-theorem IsIrreducible.exists_forall_apply_eq_smul_of_mem_center (hA : A.IsIrreducible)
+private theorem IsIrreducible.exists_forall_apply_eq_smul_of_mem_center (hA : A.IsIrreducible)
     (hadm : A.IsAdmissible) {z : FiniteAdelicPoints (𝓞 K) K H}
     (hz : z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K H)) : ∃ c : ℂ, ∀ v, A.ρ z v = c • v := by
   obtain ⟨J⟩ := (inferInstance : Nonempty (CompactOpenSubgroup (FiniteAdelicPoints (𝓞 K) K H)))
