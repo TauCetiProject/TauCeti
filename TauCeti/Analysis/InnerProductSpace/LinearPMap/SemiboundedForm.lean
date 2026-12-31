@@ -441,18 +441,6 @@ theorem tendsto_form_of_tendsto_toFormSpace {ι : Type*} {l : Filter ι} {f g : 
   simpa only [Function.comp_def, formCLM_toFormSpace] using
     (hB.tendsto (_, _)).comp (hf.prodMk_nhds hg)
 
-/-- For a sequence of the form domain that converges in `H`, the Cauchy condition for the form,
-with any real shift `β`, is the Cauchy condition in a form space. -/
-theorem tendsto_re_form_sub_add_iff_cauchySeq {f : ℕ → q.domain} {x : H}
-    (hfx : Tendsto (fun n ↦ (f n : H)) atTop (𝓝 x)) (β : ℝ) :
-    Tendsto (fun p : ℕ × ℕ ↦ re (q.form (f p.1 - f p.2) (f p.1 - f p.2)) +
-        β * ‖((f p.1 - f p.2 : q.domain) : H)‖ ^ 2) atTop (𝓝 0) ↔
-      CauchySeq fun n ↦ q.toFormSpace hα (f n) := by
-  have h := ContinuousLinearMap.cauchySeq_iff_tendsto_re_sub_add_of_coercive (q.inclusion hα)
-    (q.formCLM hα) one_pos (q.norm_sq_le_re_formCLM_add hα) (f := fun n ↦ q.toFormSpace hα (f n))
-    (by simpa only [inclusion_toFormSpace] using hfx.cauchySeq) β
-  simpa only [← map_sub, formCLM_toFormSpace, inclusion_toFormSpace] using h.symm
-
 /-- **A closed form through sequences of a form core: the domain.** Let the subspace `D` of the
 domain of a closed form `q` be dense in a form space, and let `β` be real. A vector `x` lies in the
 domain of `q` exactly when it is the limit in `H` of a sequence `xₙ` of `D` with
@@ -464,18 +452,12 @@ theorem IsClosed.mem_domain_iff_exists_tendsto (hq : q.IsClosed) {D : Submodule 
       Tendsto (fun p : ℕ × ℕ ↦ re (q.form (Submodule.inclusion hD (s p.1 - s p.2))
           (Submodule.inclusion hD (s p.1 - s p.2))) +
         β * ‖((s p.1 - s p.2 : D) : H)‖ ^ 2) atTop (𝓝 0) := by
-  have hiff {s : ℕ → D} (hsx : Tendsto (fun n ↦ (s n : H)) atTop (𝓝 x)) :=
-    tendsto_re_form_sub_add_iff_cauchySeq hα (f := fun n ↦ Submodule.inclusion hD (s n)) hsx β
-  simp only [← map_sub, Submodule.coe_inclusion] at hiff
-  refine ⟨fun hx ↦ ?_, fun ⟨s, hsx, hs⟩ ↦ ?_⟩
-  · obtain ⟨y, hy, hyx⟩ := mem_closure_iff_seq_limit.1 (hdense (q.toFormSpace hα ⟨x, hx⟩))
-    choose s hs using hy
-    have hs' := hyx.congr fun n ↦ (hs n).symm
-    have hsx : Tendsto (fun n ↦ (s n : H)) atTop (𝓝 x) :=
-      tendsto_coe_of_tendsto_toFormSpace hα hs'
-    exact ⟨s, hsx, (hiff hsx).2 hs'.cauchySeq⟩
-  · obtain ⟨u, rfl, -⟩ := hq.exists_tendsto_toFormSpace_of_cauchySeq hα ((hiff hsx).1 hs) hsx
-    exact u.property
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  have h := ContinuousLinearMap.mem_range_iff_exists_tendsto_of_coercive (q.inclusion hα)
+    (q.formCLM hα) one_pos (q.norm_sq_le_re_formCLM_add hα) β
+    (e := (q.toFormSpace hα).toLinearMap ∘ₗ Submodule.inclusion hD) hdense (x := x)
+  simpa only [range_inclusion, SetLike.mem_coe, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    formCLM_toFormSpace, inclusion_toFormSpace, Submodule.coe_inclusion] using h
 
 /-- **A closed form through sequences: the values.** Let `β` be real. If sequences `fₙ` and `gₙ` of
 the domain of a closed form `q` converge in `H` to vectors `x` and `y` of the domain and are Cauchy
@@ -489,13 +471,13 @@ theorem IsClosed.tendsto_form (hq : q.IsClosed) (β : ℝ) {f g : ℕ → q.doma
       β * ‖((g p.1 - g p.2 : q.domain) : H)‖ ^ 2) atTop (𝓝 0)) :
     Tendsto (fun n ↦ q.form (f n) (g n)) atTop (𝓝 (q.form x y)) := by
   obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
-  obtain ⟨x', hx', hf'⟩ := hq.exists_tendsto_toFormSpace_of_cauchySeq hα
-    ((tendsto_re_form_sub_add_iff_cauchySeq hα hfx β).1 hf) hfx
-  obtain ⟨y', hy', hg'⟩ := hq.exists_tendsto_toFormSpace_of_cauchySeq hα
-    ((tendsto_re_form_sub_add_iff_cauchySeq hα hgy β).1 hg) hgy
-  obtain rfl : x' = x := Subtype.ext hx'
-  obtain rfl : y' = y := Subtype.ext hy'
-  exact tendsto_form_of_tendsto_toFormSpace hα hf' hg'
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  have h := ContinuousLinearMap.tendsto_apply_of_coercive (q.inclusion hα) (q.formCLM hα) one_pos
+    (q.norm_sq_le_re_formCLM_add hα) (q.inclusion_injective hα) β
+    (f := fun n ↦ q.toFormSpace hα (f n)) (g := fun n ↦ q.toFormSpace hα (g n))
+    (u := q.toFormSpace hα x) (v := q.toFormSpace hα y)
+  simp only [← _root_.map_sub, formCLM_toFormSpace, inclusion_toFormSpace] at h
+  exact h hfx hf hgy hg
 
 end Sequence
 

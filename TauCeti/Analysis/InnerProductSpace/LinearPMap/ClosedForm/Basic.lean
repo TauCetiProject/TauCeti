@@ -96,6 +96,9 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   form `b ⟪·, ·⟫_𝕜` represents the everywhere defined operator `(conj b / ‖a‖ ^ 2) • id`.
 * `ContinuousLinearMap.cauchySeq_iff_tendsto_re_sub_add_of_coercive`: under a shifted coercivity
   bound, Cauchy sequences of `V` through the form.
+* `ContinuousLinearMap.mem_range_iff_exists_tendsto_of_coercive`,
+  `ContinuousLinearMap.tendsto_apply_of_coercive`: for complete `V`, the range of `j` and the values
+  of the form through sequences of a form core that are Cauchy for the form.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm`: shifted coercivity gives
   invertibility of the Fréchet--Riesz operator of `shiftedForm j q α` for all `α ≥ ω`.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re`: if
@@ -405,6 +408,74 @@ theorem cauchySeq_iff_tendsto_re_sub_add_of_coercive (j : V →L[𝕜] H) (q : V
     rw [dist_eq_norm]
     refine Real.le_sqrt_of_sq_le ((le_inv_mul_iff₀ hc).2 ((hcoercive _).trans_eq ?_))
     ring
+
+section Sequence
+
+variable [CompleteSpace V] (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c ω : ℝ} (hc : 0 < c)
+  (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
+
+include hc hcoercive in
+/-- Let `V` be complete, `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `c > 0`, and `β` real. If
+`re (q (fₙ - fₘ) (fₙ - fₘ)) + β * ‖j (fₙ - fₘ)‖ ^ 2 → 0` and `j fₙ` converges to `x`, then `fₙ`
+converges in `V` to a vector `u` with `j u = x`. -/
+theorem exists_tendsto_of_tendsto_re_sub_add_of_coercive (β : ℝ) {f : ℕ → V} {x : H}
+    (hfx : Tendsto (fun n ↦ j (f n)) atTop (𝓝 x))
+    (hf : Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (f k.1 - f k.2) (f k.1 - f k.2)) +
+      β * ‖j (f k.1 - f k.2)‖ ^ 2) atTop (𝓝 0)) :
+    ∃ u, j u = x ∧ Tendsto f atTop (𝓝 u) := by
+  obtain ⟨u, hu⟩ := cauchySeq_tendsto_of_complete
+    ((cauchySeq_iff_tendsto_re_sub_add_of_coercive j q hc hcoercive hfx.cauchySeq β).2 hf)
+  exact ⟨u, tendsto_nhds_unique ((j.continuous.tendsto u).comp hu) hfx, hu⟩
+
+include hc hcoercive in
+/-- **A closed form through sequences of a form core: the domain.** Let `V` be complete,
+`c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `c > 0`, let `e : D → V` be linear with dense range,
+and let `β` be real. A vector `x` lies in the range of `j` exactly when it is the limit in `H` of
+`j (e sₙ)` for a sequence `sₙ` of `D` with
+`re (q (e (sₙ - sₘ)) (e (sₙ - sₘ))) + β * ‖j (e (sₙ - sₘ))‖ ^ 2 → 0` as `n, m → ∞`. The form need
+not be Hermitian. -/
+theorem mem_range_iff_exists_tendsto_of_coercive (β : ℝ) {D : Type*} [AddCommGroup D] [Module 𝕜 D]
+    {e : D →ₗ[𝕜] V} (he : DenseRange e) {x : H} :
+    x ∈ Set.range j ↔ ∃ s : ℕ → D, Tendsto (fun n ↦ j (e (s n))) atTop (𝓝 x) ∧
+      Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (e (s k.1 - s k.2)) (e (s k.1 - s k.2))) +
+        β * ‖j (e (s k.1 - s k.2))‖ ^ 2) atTop (𝓝 0) := by
+  simp only [_root_.map_sub e]
+  refine ⟨?_, fun ⟨s, hsx, hs⟩ ↦ ?_⟩
+  · rintro ⟨u, rfl⟩
+    obtain ⟨y, hy, hyu⟩ := mem_closure_iff_seq_limit.1 (he u)
+    choose s hs using hy
+    have hsu : Tendsto (fun n ↦ e (s n)) atTop (𝓝 u) := hyu.congr fun n ↦ (hs n).symm
+    have hjs := (j.continuous.tendsto u).comp hsu
+    exact ⟨s, hjs, (cauchySeq_iff_tendsto_re_sub_add_of_coercive j q hc hcoercive
+      hjs.cauchySeq β).1 hsu.cauchySeq⟩
+  · obtain ⟨u, hu, -⟩ :=
+      exists_tendsto_of_tendsto_re_sub_add_of_coercive j q hc hcoercive β hsx hs
+    exact ⟨u, hu⟩
+
+include hc hcoercive in
+/-- **A closed form through sequences: the values.** Let `V` be complete, `j` injective,
+`c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `c > 0`, and `β` real. If `j fₙ` and `j gₙ` converge
+in `H` to `j u` and `j v` and both sequences are Cauchy for the form, then `q fₙ gₙ` tends to
+`q u v`. -/
+theorem tendsto_apply_of_coercive (hj : Function.Injective j) (β : ℝ) {f g : ℕ → V} {u v : V}
+    (hfu : Tendsto (fun n ↦ j (f n)) atTop (𝓝 (j u)))
+    (hf : Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (f k.1 - f k.2) (f k.1 - f k.2)) +
+      β * ‖j (f k.1 - f k.2)‖ ^ 2) atTop (𝓝 0))
+    (hgv : Tendsto (fun n ↦ j (g n)) atTop (𝓝 (j v)))
+    (hg : Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (g k.1 - g k.2) (g k.1 - g k.2)) +
+      β * ‖j (g k.1 - g k.2)‖ ^ 2) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ q (f n) (g n)) atTop (𝓝 (q u v)) := by
+  obtain ⟨u', hu, hfu'⟩ :=
+    exists_tendsto_of_tendsto_re_sub_add_of_coercive j q hc hcoercive β hfu hf
+  obtain ⟨v', hv, hgv'⟩ :=
+    exists_tendsto_of_tendsto_re_sub_add_of_coercive j q hc hcoercive β hgv hg
+  obtain rfl := hj hu
+  obtain rfl := hj hv
+  have hq : Continuous fun y : V × V ↦ q y.1 y.2 :=
+    (q.continuous.comp continuous_fst).clm_apply continuous_snd
+  exact (hq.tendsto (u', v')).comp (hfu'.prodMk_nhds hgv')
+
+end Sequence
 
 end Definition
 

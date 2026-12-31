@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.RayleighQuotients
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Rayleigh.Bottom
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.ReducedBottom
 
 /-!
 # Rayleigh quotients of a closed form on a reducing subspace
@@ -26,11 +25,14 @@ If `H` is a complex Hilbert space, then `A` is self-adjoint, and for `K ≠ 0` t
 bottom of the spectrum of the reduced part of `A`. Completeness is used only for these spectral
 statements.
 
-The comparison of lower bounds on `K` is
-`TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`. Lower bounds on `K` and on `Kᗮ`
-combine to a bound on the whole form domain: if `K` reduces `A`, `t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on
-`dom A ∩ K` and `s * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ Kᗮ`, for example with `s` a lower bound of
-`q`, then with the orthogonal projection `P` onto `K`
+The statements are those for a bounded form on a Banach space, in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.RayleighQuotients`, applied to a form
+space of `q`, which is complete because `q` is closed: the two sets of Rayleigh quotients are equal
+(`TauCeti.SemiboundedForm.rayleighQuotients_eq_formRayleighQuotients`).
+
+Lower bounds on `K` and on `Kᗮ` combine to a bound on the whole form domain: if `K` reduces `A`,
+`t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ K` and `s * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on `dom A ∩ Kᗮ`, for
+example with `s` a lower bound of `q`, then with the orthogonal projection `P` onto `K`
 
 `t * ‖P u‖ ^ 2 + s * ‖u - P u‖ ^ 2 ≤ re (q u u)`
 
@@ -42,6 +44,8 @@ Reduction is needed: `dom A ∩ K` can be zero for a line `K` spanned by a vecto
 
 * `TauCeti.SemiboundedForm.rayleighQuotients`: the set of Rayleigh quotients of a form on `K`, with
   elements `TauCeti.SemiboundedForm.mem_rayleighQuotients_iff`.
+* `TauCeti.SemiboundedForm.rayleighQuotients_eq_formRayleighQuotients`: they are the Rayleigh
+  quotients of the form on a form space.
 * `TauCeti.SemiboundedForm.lowerBounds_rayleighQuotients_eq`,
   `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_iff`: on a reducing subspace, the Rayleigh
   quotients of the form and of its operator have the same lower bounds.
@@ -93,18 +97,31 @@ theorem div_mem_rayleighQuotients {u : q.domain} (hu : (u : H) ∈ K) (h0 : (u :
     re (q.form u u) / ‖(u : H)‖ ^ 2 ∈ q.rayleighQuotients K :=
   mem_rayleighQuotients_iff.2 ⟨u, hu, h0, rfl⟩
 
+/-- **Rayleigh quotients on a form space.** For every admissible shift `α`, the Rayleigh quotients
+of `q` are those of the bounded form `q.formCLM hα` along the inclusion of the form space. -/
+theorem rayleighQuotients_eq_formRayleighQuotients (q : SemiboundedForm 𝕜 H) {α : ℝ}
+    (hα : q.IsAdmissibleShift α) (K : Submodule 𝕜 H) :
+    q.rayleighQuotients K =
+      ContinuousLinearMap.formRayleighQuotients (q.inclusion hα) (q.formCLM hα) K := by
+  ext r
+  rw [mem_rayleighQuotients_iff, ContinuousLinearMap.mem_formRayleighQuotients_iff,
+    ← (q.toFormSpace hα).toEquiv.exists_congr_right]
+  simp only [LinearEquiv.coe_toEquiv, inclusion_toFormSpace, formCLM_toFormSpace]
+
 /-- The set of Rayleigh quotients of `q` grows with the subspace. -/
 @[gcongr]
 theorem rayleighQuotients_mono {K' : Submodule 𝕜 H} (h : K ≤ K') :
-    q.rayleighQuotients K ⊆ q.rayleighQuotients K' :=
-  Set.image_mono fun _ hu ↦ ⟨h hu.1, hu.2⟩
+    q.rayleighQuotients K ⊆ q.rayleighQuotients K' := by
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  simpa only [q.rayleighQuotients_eq_formRayleighQuotients hα] using
+    ContinuousLinearMap.formRayleighQuotients_mono h
 
 /-- There are no Rayleigh quotients on the zero subspace. -/
 @[simp]
 theorem rayleighQuotients_bot : q.rayleighQuotients ⊥ = ∅ := by
-  refine Set.eq_empty_iff_forall_notMem.2 fun r hr ↦ ?_
-  obtain ⟨u, hu, h0, -⟩ := mem_rayleighQuotients_iff.1 hr
-  exact h0 ((Submodule.mem_bot 𝕜).1 hu)
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  rw [q.rayleighQuotients_eq_formRayleighQuotients hα,
+    ContinuousLinearMap.formRayleighQuotients_bot]
 
 /-- A number `t` is a lower bound of the Rayleigh quotients of `q` on `K` exactly when
 `t * ‖u‖ ^ 2 ≤ re (q u u)` for every `u` of the form domain in `K`. -/
@@ -129,11 +146,9 @@ theorem bddBelow_rayleighQuotients (q : SemiboundedForm 𝕜 H) (K : Submodule �
 /-- The Rayleigh quotients of the represented operator are Rayleigh quotients of the form. -/
 theorem rayleighQuotients_operator_subset (hd : Dense (q.domain : Set H)) (K : Submodule 𝕜 H) :
     (q.operator hd).rayleighQuotients K ⊆ q.rayleighQuotients K := by
-  intro r hr
-  obtain ⟨x, hx, h0, rfl⟩ := LinearPMap.mem_rayleighQuotients_iff.1 hr
-  have h := div_mem_rayleighQuotients (q := q) (K := K)
-    (u := ⟨x, q.domain_operator_le hd x.property⟩) hx h0
-  rwa [form_eq_inner_operator] at h
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  rw [q.rayleighQuotients_eq_formRayleighQuotients hα, q.operator_eq_closedFormOperator hα hd]
+  exact ContinuousLinearMap.rayleighQuotients_closedFormOperator_subset _ _ _ _ K
 
 /-- The Rayleigh quotients of the represented operator on every subspace are bounded below. -/
 theorem bddBelow_rayleighQuotients_operator (hd : Dense (q.domain : Set H))
@@ -154,19 +169,27 @@ theorem mul_norm_starProjection_sq_add_le_re_form (hq : q.IsClosed)
     (hs : ∀ x : (q.operator hd).domain, (x : H) ∈ Kᗮ →
       s * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜) (u : q.domain) :
     t * ‖K.starProjection (u : H)‖ ^ 2 + s * ‖(u : H) - K.starProjection (u : H)‖ ^ 2 ≤
-      re (q.form u u) :=
-  le_re_form_of_forall_operator hq hd (f := fun x ↦ t * ‖K.starProjection x‖ ^ 2 +
-    s * ‖x - K.starProjection x‖ ^ 2) (by fun_prop)
-    (hK.mul_norm_starProjection_sq_add_le_re_inner ht hs) u
+      re (q.form u u) := by
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  rw [q.operator_eq_closedFormOperator hα hd] at hK ht hs
+  simpa only [inclusion_toFormSpace, formCLM_toFormSpace] using
+    ContinuousLinearMap.mul_norm_starProjection_sq_add_le_re_of_coercive (q.inclusion hα)
+      (q.inclusion_injective hα) (q.denseRange_inclusion hα hd) one_pos
+      (q.norm_sq_le_re_formCLM_add hα) hK ht hs (q.toFormSpace hα u)
 
 /-- On a reducing subspace, the Rayleigh quotients of a closed form and of its operator have the
 same lower bounds. -/
 theorem lowerBounds_rayleighQuotients_eq (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
     (hK : (q.operator hd).IsReducing K) :
     lowerBounds (q.rayleighQuotients K) = lowerBounds ((q.operator hd).rayleighQuotients K) := by
-  ext t
-  rw [mem_lowerBounds_rayleighQuotients_iff, LinearPMap.mem_lowerBounds_rayleighQuotients_iff,
-    forall_mem_mul_norm_sq_le_re_form_iff hq hd hK]
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  rw [q.operator_eq_closedFormOperator hα hd] at hK ⊢
+  rw [q.rayleighQuotients_eq_formRayleighQuotients hα]
+  exact ContinuousLinearMap.lowerBounds_formRayleighQuotients_eq (q.inclusion hα)
+    (q.inclusion_injective hα) (q.denseRange_inclusion hα hd) one_pos
+    (q.norm_sq_le_re_formCLM_add hα) hK
 
 /-- On a reducing subspace, the Rayleigh quotients of a closed form and of its operator have the
 same greatest lower bound. -/
@@ -177,9 +200,14 @@ theorem isGLB_rayleighQuotients_iff (hq : q.IsClosed) (hd : Dense (q.domain : Se
 
 /-- A closed form has Rayleigh quotients on every nonzero subspace that reduces its operator. -/
 theorem rayleighQuotients_nonempty (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
-    (hK : (q.operator hd).IsReducing K) (hK0 : K ≠ ⊥) : (q.rayleighQuotients K).Nonempty :=
-  (hK.rayleighQuotients_nonempty (dense_domain_operator hq hd) hK0).mono
-    (rayleighQuotients_operator_subset hd K)
+    (hK : (q.operator hd).IsReducing K) (hK0 : K ≠ ⊥) : (q.rayleighQuotients K).Nonempty := by
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  rw [q.operator_eq_closedFormOperator hα hd] at hK
+  rw [q.rayleighQuotients_eq_formRayleighQuotients hα]
+  exact ContinuousLinearMap.formRayleighQuotients_nonempty (q.inclusion hα)
+    (q.inclusion_injective hα) (q.denseRange_inclusion hα hd) one_pos
+    (q.norm_sq_le_re_formCLM_add hα) hK hK0
 
 /-- **The two Rayleigh infima agree.** On a subspace `K` that reduces the operator `A` of a closed
 form `q`, the infimum of `re (q u u) / ‖u‖ ^ 2` over the nonzero vectors `u` of the form domain in
@@ -188,11 +216,13 @@ form `q`, the infimum of `re (q u u) / ‖u‖ ^ 2` over the nonzero vectors `u`
 theorem sInf_rayleighQuotients_eq_rayleighBottom (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
     (hK : (q.operator hd).IsReducing K) :
     sInf (q.rayleighQuotients K) = (q.operator hd).rayleighBottom K := by
-  rw [LinearPMap.rayleighBottom_def]
-  rcases eq_or_ne K ⊥ with rfl | hK0
-  · simp
-  · exact ((isGLB_rayleighQuotients_iff hq hd hK).1 (isGLB_csInf
-      (rayleighQuotients_nonempty hq hd hK hK0) (q.bddBelow_rayleighQuotients K))).sInf_eq.symm
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  rw [q.operator_eq_closedFormOperator hα hd] at hK ⊢
+  rw [q.rayleighQuotients_eq_formRayleighQuotients hα]
+  exact ContinuousLinearMap.sInf_formRayleighQuotients_eq_rayleighBottom (q.inclusion hα)
+    (q.inclusion_injective hα) (q.denseRange_inclusion hα hd) one_pos
+    (q.norm_sq_le_re_formCLM_add hα) hK
 
 end RCLike
 
@@ -205,19 +235,25 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- The spectrum of the operator of a closed form is bounded below. -/
 theorem bddBelow_realSpectrum_operator (hq : q.IsClosed) (hd : Dense (q.domain : Set H)) :
-    BddBelow (LinearPMap.realSpectrum (q.operator hd)) :=
-  let ⟨γ, hγ⟩ := q.exists_isLowerBound
-  (q.isSelfAdjoint_operator hd hq).bddBelow_realSpectrum_iff.2
-    ⟨γ, q.mul_norm_sq_le_re_inner_operator hd hγ⟩
+    BddBelow (LinearPMap.realSpectrum (q.operator hd)) := by
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  rw [q.operator_eq_closedFormOperator hα hd]
+  exact ContinuousLinearMap.bddBelow_realSpectrum_closedFormOperator (q.inclusion hα)
+    (q.inclusion_injective hα) (q.denseRange_inclusion hα hd)
+    (q.formCLM_apply_eq_star hα) one_pos (q.norm_sq_le_re_formCLM_add hα)
 
 /-- The bottom of the spectrum of the operator of a closed form `q` is the greatest lower bound of
 `re (q u u) / ‖u‖ ^ 2` over the nonzero vectors of the form domain. -/
 theorem isGLB_rayleighQuotients_top [Nontrivial H] (hq : q.IsClosed)
     (hd : Dense (q.domain : Set H)) :
     IsGLB (q.rayleighQuotients ⊤) (q.operator hd).spectralBottom := by
-  rw [isGLB_rayleighQuotients_iff hq hd (LinearPMap.isReducing_top _)]
-  exact (q.isSelfAdjoint_operator hd hq).isGLB_rayleighQuotients_top
-    (bddBelow_realSpectrum_operator hq hd)
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  rw [q.rayleighQuotients_eq_formRayleighQuotients hα, q.operator_eq_closedFormOperator hα hd]
+  exact ContinuousLinearMap.isGLB_formRayleighQuotients_top (q.inclusion hα)
+    (q.inclusion_injective hα) (q.denseRange_inclusion hα hd)
+    (q.formCLM_apply_eq_star hα) one_pos (q.norm_sq_le_re_formCLM_add hα)
 
 variable [CompleteSpace K] [Nontrivial K]
 
@@ -228,9 +264,13 @@ theorem isGLB_rayleighQuotients_spectralBottom (hq : q.IsClosed) (hd : Dense (q.
     (hK : (q.operator hd).IsReducing K) :
     IsGLB (q.rayleighQuotients K)
       ((q.operator hd).restrict hK.isInvariant.apply_mem).spectralBottom := by
-  rw [isGLB_rayleighQuotients_iff hq hd hK]
-  exact hK.isGLB_rayleighQuotients_spectralBottom (q.isSelfAdjoint_operator hd hq)
-    (bddBelow_rayleighQuotients_operator hd K)
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  revert hK
+  rw [q.rayleighQuotients_eq_formRayleighQuotients hα, q.operator_eq_closedFormOperator hα hd]
+  exact ContinuousLinearMap.isGLB_formRayleighQuotients_spectralBottom (q.inclusion hα)
+    (q.inclusion_injective hα) (q.denseRange_inclusion hα hd)
+    (q.formCLM_apply_eq_star hα) one_pos (q.norm_sq_le_re_formCLM_add hα)
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is the least point of the spectrum of the reduced part. -/
@@ -238,9 +278,13 @@ theorem isLeast_realSpectrum_restrict_sInf_rayleighQuotients (hq : q.IsClosed)
     (hd : Dense (q.domain : Set H)) (hK : (q.operator hd).IsReducing K) :
     IsLeast (LinearPMap.realSpectrum ((q.operator hd).restrict hK.isInvariant.apply_mem))
       (sInf (q.rayleighQuotients K)) := by
-  rw [sInf_rayleighQuotients_eq_rayleighBottom hq hd hK]
-  exact hK.isLeast_rayleighBottom (q.isSelfAdjoint_operator hd hq)
-    (bddBelow_rayleighQuotients_operator hd K)
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  revert hK
+  rw [q.rayleighQuotients_eq_formRayleighQuotients hα, q.operator_eq_closedFormOperator hα hd]
+  exact ContinuousLinearMap.isLeast_realSpectrum_restrict_sInf_formRayleighQuotients
+    (q.inclusion hα) (q.inclusion_injective hα) (q.denseRange_inclusion hα hd)
+    (q.formCLM_apply_eq_star hα) one_pos (q.norm_sq_le_re_formCLM_add hα)
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is at least `t` exactly when the spectral measure of the reduced part vanishes on
@@ -251,9 +295,16 @@ theorem le_sInf_rayleighQuotients_iff_spectralPVM_proj_Iio_eq_zero (hq : q.IsClo
       (((q.operator hd).restrict hK.isInvariant.apply_mem).spectralPVM
         (hK.isSelfAdjoint_restrict (q.isSelfAdjoint_operator hd hq))).proj
           (Set.Iio t) measurableSet_Iio = 0 := by
-  rw [sInf_rayleighQuotients_eq_rayleighBottom hq hd hK]
-  exact hK.le_rayleighBottom_iff_spectralPVM_proj_Iio_eq_zero
-    (q.isSelfAdjoint_operator hd hq) (bddBelow_rayleighQuotients_operator hd K)
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  revert hK
+  generalize q.isSelfAdjoint_operator hd hq = hA
+  revert hA
+  rw [q.rayleighQuotients_eq_formRayleighQuotients hα, q.operator_eq_closedFormOperator hα hd]
+  exact fun _ hK ↦
+    ContinuousLinearMap.le_sInf_formRayleighQuotients_iff_spectralPVM_proj_Iio_eq_zero
+      (q.inclusion hα) (q.inclusion_injective hα) (q.denseRange_inclusion hα hd)
+      (q.formCLM_apply_eq_star hα) one_pos (q.norm_sq_le_re_formCLM_add hα) hK
 
 end Complex
 

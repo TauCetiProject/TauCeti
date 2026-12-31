@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.SemiboundedForm
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Reducing
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.OperatorDomain
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -71,18 +72,14 @@ private theorem toFormSpaceOfLE_apply {D : Submodule 𝕜 H} (hD : D ≤ q.domai
 /-- **The domain of the represented operator is a form core** (Kato, Chapter VI, Theorem 2.1): for a
 closed form `q`, the vectors of the domain of `q.operator hd` are dense in the form space of every
 admissible shift. This is the semibounded case of
-`ContinuousLinearMap.dense_preimage_closedFormDomain`. -/
+`ContinuousLinearMap.dense_preimage_closedFormDomain_of_coercive`. -/
 theorem denseRange_toFormSpace_domain_operator (hq : q.IsClosed)
     (hd : Dense (q.domain : Set H)) {α : ℝ} (hα : q.IsAdmissibleShift α) :
     DenseRange fun x : (q.operator hd).domain ↦
       q.toFormSpace hα ⟨x, q.domain_operator_le hd x.property⟩ := by
-  let : CompleteSpace (q.FormSpace α hα) :=
-    (q.isClosed_iff_completeSpace hα).1 hq
-  have hunit := ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm (q.inclusion hα)
-    one_pos le_rfl (q.norm_sq_le_re_formCLM_add hα)
-  rw [← ContinuousLinearMap.scalarShiftedForm_ofReal] at hunit
-  refine (ContinuousLinearMap.dense_preimage_closedFormDomain (q.inclusion hα)
-    (q.inclusion_injective hα) (q.formCLM hα) hunit).mono fun w hw ↦ ?_
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  refine (ContinuousLinearMap.dense_preimage_closedFormDomain_of_coercive (q.inclusion hα)
+    (q.inclusion_injective hα) one_pos (q.norm_sq_le_re_formCLM_add hα)).mono fun w hw ↦ ?_
   obtain ⟨u, rfl⟩ := (q.toFormSpace hα).surjective w
   rw [Set.mem_preimage, inclusion_toFormSpace, SetLike.mem_coe,
     ← ContinuousLinearMap.domain_closedFormOperator (q.inclusion hα) (q.inclusion_injective hα)
@@ -94,10 +91,11 @@ be complete. -/
 theorem dense_domain_operator (hq : q.IsClosed) (hd : Dense (q.domain : Set H)) :
     Dense ((q.operator hd).domain : Set H) := by
   obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
-  refine ((q.denseRange_inclusion hα hd).comp (denseRange_toFormSpace_domain_operator hq hd hα)
-    (q.inclusion hα).continuous).mono ?_
-  rintro _ ⟨x, rfl⟩
-  simp only [Function.comp_apply, inclusion_toFormSpace, SetLike.mem_coe, x.property]
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  rw [q.operator_eq_closedFormOperator hα hd]
+  exact ContinuousLinearMap.dense_domain_closedFormOperator_of_coercive (q.inclusion hα)
+    (q.inclusion_injective hα) (q.denseRange_inclusion hα hd) one_pos
+    (q.norm_sq_le_re_formCLM_add hα)
 
 /-- A shift large enough for `q` and for `q'`. -/
 private theorem exists_isAdmissibleShift_and :
@@ -151,9 +149,13 @@ theorem le_re_form_of_forall_operator (hq : q.IsClosed) (hd : Dense (q.domain : 
     {f : H → ℝ} (hf : Continuous f)
     (h : ∀ x : (q.operator hd).domain, f x ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜) (u : q.domain) :
     f u ≤ re (q.form u u) := by
-  obtain ⟨s, hs, hAs⟩ := exists_seq_tendsto_inner_operator hq hd u
-  exact le_of_tendsto_of_tendsto' ((hf.tendsto _).comp hs)
-    ((RCLike.continuous_re.tendsto _).comp hAs) fun n ↦ h (s n)
+  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
+  have := (q.isClosed_iff_completeSpace hα).1 hq
+  rw [q.operator_eq_closedFormOperator hα hd] at h
+  simpa only [inclusion_toFormSpace, formCLM_toFormSpace] using
+    ContinuousLinearMap.le_re_of_forall_closedFormOperator (q.inclusion hα)
+      (q.inclusion_injective hα) (q.denseRange_inclusion hα hd) one_pos
+      (q.norm_sq_le_re_formCLM_add hα) hf h (q.toFormSpace hα u)
 
 /-- **Lower bounds of a closed form are those of its operator.** -/
 theorem isLowerBound_iff_forall_operator (hq : q.IsClosed)
