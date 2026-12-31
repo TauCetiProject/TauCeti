@@ -10,17 +10,13 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
-public import TauCeti.GroupTheory.Subgroup.Elliptic
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Tempered
 
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
-import TauCeti.Algebra.AlgebraicGroup.EllipticSubgroup.Purity
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
 import TauCeti.RepresentationTheory.PunctualWeight.Iota
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.IntegralWeight
 
 /-!
@@ -37,7 +33,7 @@ elements at the closed points of the open subset. The `ι`-weights of `σ (Φ x)
 Suppose that each irreducible constituent of `M ∘ σ` is punctually `ι`-pure of some real weight. For
 a lisse sheaf on a curve this is a theorem of L. Lafforgue, which is a hypothesis here. We combine
 the results of `TauCeti.RepresentationTheory.PunctualWeight.Iota` on the representation `M ∘ σ` with
-three facts about points and parameters with values in `J`.
+facts about points and parameters with values in `J`.
 
 **A tempered place.** Let `φ ∈ G` be the image of a lift of Frobenius at a place of degree `e`,
 which may be ramified, and suppose that the local parameter `D` of `σ` at this place is tempered at
@@ -52,16 +48,6 @@ parameter through an isogeny.
 **An unramified tempered place.** If `σ (Φ x₀)` has `ι`-weight zero on a faithful representation for
 one `x₀`, then the real part of `σ (Φ x)` vanishes for every `x`.
 
-**Elliptic parameters.** Let `N` be a subgroup of finite index in `J(k)`, such as the group of
-points of the dual group, with only finitely many elements that are central in `J(k)`. If the image
-of `σ` is elliptic in `N` and acts semisimply on a faithful representation of `J`, then `σ (Φ x)` is
-`ι`-pure of weight zero on every representation of `J`, for every `x`. Compared with
-`Subgroup.IsEllipticIn.isIotaPure_zero`, neither stability of a weight filtration nor semisimplicity
-of the action on a Lie algebra is assumed. The first follows from purity of the constituents and the
-second from semisimplicity on the faithful representation. Semisimplicity itself cannot be omitted:
-the upper triangular subgroup of `SL₂` is elliptic, because its centralizer consists of `± 1`, but
-`diag(q, q⁻¹)` has the weights `± 2` on the standard representation.
-
 ## Main results
 
 * `TauCeti.GroupWeilDeligneParameter.IsTempered.exists_isIotaPure_intCast_of_constituents`,
@@ -69,16 +55,13 @@ the upper triangular subgroup of `SL₂` is elliptic, because its centralizer co
   integral `ι`-weights and half-integral real parts from a tempered place.
 * `TauCeti.DiagonalizableGroup.HasRealPart.eq_zero_of_constituents`: weight zero at one place makes
   the real part vanish at every place.
-* `Subgroup.IsEllipticIn.isIotaPure_zero_of_constituents`,
-  `Subgroup.IsEllipticIn.eq_zero_of_hasRealPart_of_constituents`: weight zero for elliptic
-  parameters.
 
 ## References
 
 * D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
   fields*, arXiv:2311.15300, §5, proof of Theorem 5.4.
 * W. Sawin, N. Templier, *On the Ramanujan conjecture for automorphic forms over function fields I.
-  Geometry*, J. Amer. Math. Soc. 34 (2021), arXiv:1805.12231v4, §11, Lemmas 11.4 and 11.5.
+  Geometry*, J. Amer. Math. Soc. 34 (2021), arXiv:1805.12231v4, §11, Lemma 11.4.
 * L. Lafforgue, *Chtoucas de Drinfeld et correspondance de Langlands*, Invent. Math. 147 (2002),
   Théorème VII.6 and Corollaire VII.8.
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §§1.2 and 1.8.
@@ -180,109 +163,3 @@ theorem TauCeti.DiagonalizableGroup.HasRealPart.eq_zero_of_constituents [Monoid 
   exact ⟨Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hμ,
     Representation.iotaWeight_of_forall_hasEigenvalue (P := (· = 0)) h
       (fun α hα ↦ (h₀ α hα).iotaWeight_eq) hμ⟩
-
-namespace Subgroup.IsEllipticIn
-
-variable [Group G] {σ : G →* WithConv (H →ₐ[k] k)} {N : Subgroup (WithConv (H →ₐ[k] k))}
-
-omit [IsAlgClosed k] in
-/-- If `σ` acts semisimply on a faithful representation, then its image acts semisimply on the Lie
-algebra of the group. -/
-private theorem isSemisimpleRepresentation_adjointRepresentation_range [CharZero k]
-    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
-    (hσ : Representation.IsSemisimpleRepresentation
-      ((Comodule.basePointsRepresentation (R := k) (H := H) V).comp σ)) :
-    Representation.IsSemisimpleRepresentation
-      ((HopfIdeal.isNormal_bot.adjointRepresentation k).comp σ.range.subtype) := by
-  refine HopfIdeal.isNormal_bot.isSemisimpleRepresentation_adjointRepresentation_comp_of_isFaithful
-    hV ?_
-  rw [← σ.rangeRestrict.isSemisimpleRepresentation_comp_surjective_iff σ.rangeRestrict_surjective,
-    MonoidHom.comp_assoc, MonoidHom.subtype_comp_rangeRestrict]
-  exact hσ
-
-omit [IsAlgClosed k] in
-/-- Let `Γ` be elliptic in a subgroup `N` of finite index with only finitely many central elements.
-Then the same holds for the whole group in place of `N`. -/
-private theorem isEllipticIn_and_finite_quotientPointsSubgroup_bot
-    {Γ : Subgroup (WithConv (H →ₐ[k] k))} [N.FiniteIndex] (hell : IsEllipticIn Γ N)
-    (hZ : Finite ↥(center (WithConv (H →ₐ[k] k)) ⊓ N)) :
-    IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup (.of k H) ⊥ (CommAlgCat.of k k)) ∧
-      Finite ↥(center (WithConv (H →ₐ[k] k)) ⊓
-        CommHopfAlgCat.quotientPointsSubgroup (.of k H) ⊥ (CommAlgCat.of k k)) := by
-  rw [CommHopfAlgCat.quotientPointsSubgroup_bot, ← finite_centralizer_iff,
-    finite_centralizer_iff (N := N)]
-  exact ⟨hell, hZ⟩
-
-/-- If `V ∘ σ` is semisimple with punctually `ι`-pure irreducible subrepresentations, then the image
-of `σ` preserves the filtration of `σ (Φ x)` by `ι`-weights. -/
-private theorem mapsTo_weightFiltration_range [FiniteDimensional k V]
-    (hσ : Representation.IsSemisimpleRepresentation
-      ((Comodule.basePointsRepresentation (R := k) (H := H) V).comp σ))
-    (h : ∀ τ : Subrepresentation ((Comodule.basePointsRepresentation (R := k) (H := H) V).comp σ),
-      τ.toRepresentation.IsIrreducible → ∃ β, ∀ x α,
-        End.HasEigenvalue (τ.toRepresentation (Φ x)) α → IsIotaPure ι (q ^ (d x : ℕ)) β α) (x : X) :
-    ∀ g ∈ σ.range, ∀ r, Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V g)
-      ((Comodule.basePointsRepresentation (R := k) (H := H) V (σ (Φ x))).weightFiltration
-        (iotaWeight ι (q ^ (d x : ℕ))) r)
-      ((Comodule.basePointsRepresentation (R := k) (H := H) V (σ (Φ x))).weightFiltration
-        (iotaWeight ι (q ^ (d x : ℕ))) r) := by
-  rintro _ ⟨g, rfl⟩ r
-  simpa only [MonoidHom.comp_apply] using
-    Representation.mapsTo_weightFiltration_iotaWeight h g x r
-
-/-- **Elliptic parameters are `ι`-pure of weight zero.** Let `J` be an affine group and `N` a
-subgroup of finite index in `J(k)` with only finitely many elements that are central in `J(k)`. Let
-`σ` be a homomorphism from a group `G` to `J(k)` whose image is elliptic in `N`, and let `V` be a
-faithful representation of `J` such that `V ∘ σ` is semisimple and each of its irreducible
-subrepresentations is punctually `ι`-pure of some real weight. Then every `σ (Φ x)` is `ι`-pure of
-weight zero on every representation of `J`. -/
-theorem isIotaPure_zero_of_constituents [N.FiniteIndex]
-    (hell : IsEllipticIn σ.range N) (hZ : Finite ↥(center (WithConv (H →ₐ[k] k)) ⊓ N))
-    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
-    (hσ : Representation.IsSemisimpleRepresentation
-      ((Comodule.basePointsRepresentation (R := k) (H := H) V).comp σ))
-    (h : ∀ τ : Subrepresentation ((Comodule.basePointsRepresentation (R := k) (H := H) V).comp σ),
-      τ.toRepresentation.IsIrreducible → ∃ β, ∀ x α,
-        End.HasEigenvalue (τ.toRepresentation (Φ x)) α → IsIotaPure ι (q ^ (d x : ℕ)) β α)
-    {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] {x : X} {μ : k}
-    (hμ : End.HasEigenvalue
-      (Comodule.basePointsRepresentation (R := k) (H := H) M (σ (Φ x))) μ) :
-    IsIotaPure ι (q ^ (d x : ℕ)) 0 μ :=
-  have : CharZero k := ι.charZero
-  have : FiniteDimensional k V := hV.finite
-  have := hV.finiteType
-  have : (CommHopfAlgCat.quotientPointsSubgroup (.of k H) ⊥ (CommAlgCat.of k k)).FiniteIndex := by
-    rw [CommHopfAlgCat.quotientPointsSubgroup_bot]
-    infer_instance
-  have ⟨hell', hZ'⟩ := isEllipticIn_and_finite_quotientPointsSubgroup_bot hell hZ
-  hell'.isIotaPure_zero (H := .of k H) HopfIdeal.isNormal_bot hZ'
-    (isSemisimpleRepresentation_adjointRepresentation_range hV hσ) hV
-    (mapsTo_weightFiltration_range hσ h x) hμ
-
-/-- **Elliptic parameters have vanishing real parts.** In the situation of
-`Subgroup.IsEllipticIn.isIotaPure_zero_of_constituents`, if a conjugate of the semisimple part of
-`σ (Φ x)` has real part `ν` along a closed diagonalizable subgroup of `J`, then `ν = 0`. -/
-theorem eq_zero_of_hasRealPart_of_constituents [N.FiniteIndex]
-    (hell : IsEllipticIn σ.range N) (hZ : Finite ↥(center (WithConv (H →ₐ[k] k)) ⊓ N))
-    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
-    (hσ : Representation.IsSemisimpleRepresentation
-      ((Comodule.basePointsRepresentation (R := k) (H := H) V).comp σ))
-    (h : ∀ τ : Subrepresentation ((Comodule.basePointsRepresentation (R := k) (H := H) V).comp σ),
-      τ.toRepresentation.IsIrreducible → ∃ β, ∀ x α,
-        End.HasEigenvalue (τ.toRepresentation (Φ x)) α → IsIotaPure ι (q ^ (d x : ℕ)) β α)
-    {T : Type*} [CommGroup T] {π : H →ₐc[k] MonoidAlgebra k T} (hπ : Function.Surjective π) {x : X}
-    {y : WithConv (H →ₐ[k] k)} {ν : Additive T →+ ℝ}
-    (hν : DiagonalizableGroup.HasRealPart ι (q ^ (d x : ℕ)) π
-      (y * Point.semisimplePart k H k (σ (Φ x)) * y⁻¹) ν) : ν = 0 :=
-  have : CharZero k := ι.charZero
-  have : FiniteDimensional k V := hV.finite
-  have := hV.finiteType
-  have : (CommHopfAlgCat.quotientPointsSubgroup (.of k H) ⊥ (CommAlgCat.of k k)).FiniteIndex := by
-    rw [CommHopfAlgCat.quotientPointsSubgroup_bot]
-    infer_instance
-  have ⟨hell', hZ'⟩ := isEllipticIn_and_finite_quotientPointsSubgroup_bot hell hZ
-  hell'.eq_zero_of_hasRealPart (H := .of k H) HopfIdeal.isNormal_bot hZ'
-    (isSemisimpleRepresentation_adjointRepresentation_range hV hσ) hV
-    (mapsTo_weightFiltration_range hσ h x) hπ hν
-
-end Subgroup.IsEllipticIn
