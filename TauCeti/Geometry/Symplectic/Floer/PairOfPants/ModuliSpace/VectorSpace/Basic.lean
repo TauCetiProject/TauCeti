@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.EnergyBound
 
 /-!
@@ -28,6 +29,8 @@ punctures do not matter, and an element of the moduli space is the restriction t
 (`TauCeti.SymplecticForm.mem_floerPairOfPantsSpace_iff_of_forall_apply_eq`). For periodic end
 Hamiltonians, tame structures and compact `B`, one energy bound serves for the whole moduli space
 (`TauCeti.SymplecticForm.exists_forall_mem_floerPairsOfPants_of_mem_floerPairOfPantsSpace`).
+The moduli space only depends on the data near the closed set `B`
+(`TauCeti.SymplecticForm.floerPairOfPantsSpace_congr_of_eventually_nhdsSet`).
 
 ## References
 
@@ -39,7 +42,7 @@ Hamiltonians, tame structures and compact `B`, one energy bound serves for the w
 
 public section
 
-open Filter Set Function Topology TauCeti.ThricePuncturedSphere TauCeti.Floer
+open Filter Set Function MeasureTheory Topology TauCeti.ThricePuncturedSphere TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
@@ -102,6 +105,60 @@ theorem ends_unique_of_mem_floerPairOfPantsSpace {y' : Puncture → ℝ → V}
   obtain ⟨u, hfu, -, hu⟩ := hf
   have hu' := ((mem_floerPairOfPantsSpace_iff_of_forall_apply_eq hfu).1 hf').2
   exact funext₂ fun r t ↦ tendsto_nhds_unique ((hu r).tendsto_at t) ((hu' r).tendsto_at t)
+
+/-- The ends of an element of the moduli space of Floer pairs of pants in a closed set `B` lie in
+`B`. -/
+theorem end_mem_of_mem_floerPairOfPantsSpace (hB : IsClosed B)
+    (hf : f ∈ ω.floerPairOfPantsSpace K J H B y) (r : Puncture) (t : ℝ) : y r t ∈ B := by
+  obtain ⟨u, -, ⟨E, hu⟩, huy⟩ := hf
+  exact hB.mem_of_tendsto ((huy r).tendsto_at t) ((eventually_gt_atTop 0).mono fun s hs ↦
+    mapsTo_of_mem_floerPairsOfPants hu
+      (positiveEndChart_mem_thricePuncturedSphereReal (z := (s, t)) hs))
+
+/-- **Data that agree near `B` have the same moduli space of Floer pairs of pants in `B`.** Here `B`
+is closed, and the perturbations and the almost complex structures are only compared over the pair
+of pants `S = ℂ ∖ {0, 1}`. -/
+theorem floerPairOfPantsSpace_congr_of_eventually_nhdsSet {K' : ℂ → V → ℂ →L[ℝ] ℝ}
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {H' : Puncture → ℝ → V → ℝ} (hB : IsClosed B)
+    (h : ∀ᶠ y in 𝓝ˢ B, (∀ z ∈ thricePuncturedSphereReal, J' z y = J z y ∧
+      K' (Complex.equivRealProdCLM.symm z) y = K (Complex.equivRealProdCLM.symm z) y) ∧
+        ∀ r t, H' r t y = H r t y) :
+    ω.floerPairOfPantsSpace K' J' H' B y = ω.floerPairOfPantsSpace K J H B y := by
+  have aux {K K' : ℂ → V → ℂ →L[ℝ] ℝ} {J J' : ℝ × ℝ → V → AlmostComplexStructure V}
+      {H H' : Puncture → ℝ → V → ℝ}
+      (h : ∀ᶠ y in 𝓝ˢ B, (∀ z ∈ thricePuncturedSphereReal, J' z y = J z y ∧
+        K' (Complex.equivRealProdCLM.symm z) y = K (Complex.equivRealProdCLM.symm z) y) ∧
+          ∀ r t, H' r t y = H r t y) :
+      ω.floerPairOfPantsSpace K J H B y ⊆ ω.floerPairOfPantsSpace K' J' H' B y := by
+    intro f hf
+    have hyB := end_mem_of_mem_floerPairOfPantsSpace hB hf
+    obtain ⟨u, hfu, ⟨E, hu⟩, huy⟩ := hf
+    obtain ⟨hu₁, huB, huJ, huE, hua⟩ := mem_floerPairsOfPants.1 hu
+    have hact (r : Puncture) {x : ℝ → V} (hx : ∀ t, x t ∈ B) :
+        ω.hamiltonianAction (positiveEndHamiltonian H' r) x =
+          ω.hamiltonianAction (positiveEndHamiltonian H r) x := by
+      simp only [hamiltonianAction_def, positiveEndHamiltonian_apply,
+        (h.self_of_nhdsSet _ (hx _)).2]
+    have hd (z) (hz : z ∈ thricePuncturedSphereReal) :=
+      have hz' := eventually_nhdsSet_iff_forall.1 h (u z) (huB hz)
+      ω.perturbedFDeriv_congr_data_of_eventuallyEq u (z := z)
+        (Ks := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
+        (Kt := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (hz'.mono fun _ hy ↦ by simp only [(hy.1 z hz).2])
+        (hz'.mono fun _ hy ↦ by simp only [(hy.1 z hz).2])
+    refine ⟨u, hfu, ⟨E, mem_floerPairsOfPants.2 ⟨hu₁, huB, fun z hz ↦ ?_, huE.trans_eq' ?_,
+      fun r ↦ ?_⟩⟩, huy⟩
+    · rw [hd z hz, ((h.self_of_nhdsSet _ (huB hz)).1 z hz).1]
+      exact huJ z hz
+    · refine setLIntegral_congr_fun isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦ ?_
+      simp only [floerEnergyDensity_def, hd z hz]
+    · rw [hact r (hyB r)]
+      exact (hua r).congr' ((eventually_gt_atTop 0).mono fun s hs ↦ (hact r fun t ↦
+        huB (positiveEndChart_mem_thricePuncturedSphereReal (z := (s, t)) hs)).symm)
+  exact (aux (h.mono fun y hy ↦ ⟨fun z hz ↦ ⟨(hy.1 z hz).1.symm, (hy.1 z hz).2.symm⟩,
+    fun r t ↦ (hy.2 r t).symm⟩)).antisymm (aux h)
 
 /-- **One energy bound for the moduli space.** Let `K` be equal to `H_q(t) dt` beyond `T₀` on every
 end `q`, for `1`-periodic Hamiltonians `H_q`, let `B` be compact, and let the structures `J(z, x)`

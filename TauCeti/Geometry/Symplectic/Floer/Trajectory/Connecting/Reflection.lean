@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ModuliSpace
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 
@@ -20,6 +20,10 @@ of `(H_t, J_t)` from `x₀` to `x₁` into the Floer trajectory `z ↦ u (-z)` o
 connections along which the action increases are reflected to such connections, in the opposite
 direction (`TauCeti.SymplecticForm.IsActionIncreasingConnection.comp_neg`), and so are finite chains
 of them (`TauCeti.SymplecticForm.reflTransGen_isActionIncreasingConnection_comp_neg_iff`).
+
+So the reversed data have as many connecting trajectories modulo translation, between the reversed
+loops in the opposite order
+(`TauCeti.SymplecticForm.natCard_connectingModuliSpace_comp_neg`).
 
 The reflection turns a statement about the positive end of a cylinder into one about its negative
 end.
@@ -62,6 +66,42 @@ theorem IsConnectingTrajectory.comp_neg (h : ω.IsConnectingTrajectory H J K x�
     (h.tendstoUniformly_atTop U hU)).mono fun _ hs t ↦ hs (-t)
   tendstoUniformly_atTop := fun U hU ↦ (tendsto_neg_atTop_atBot.eventually
     (h.tendstoUniformly_atBot U hU)).mono fun _ hs t ↦ hs (-t)
+
+/-- **The reflection of connecting trajectories**, as a characterization: for a one-periodic
+Hamiltonian `H`, the reflection `z ↦ u (-z)` is a connecting trajectory of the reversed data between
+the reversed loops exactly when `u` is a connecting trajectory of the data. -/
+theorem isConnectingTrajectory_comp_neg_iff (hH : Periodic H 1) :
+    ω.IsConnectingTrajectory (fun t y ↦ -H (-t) y) (fun t ↦ J (-t)) K
+        (fun t ↦ x₁ (-t)) (fun t ↦ x₀ (-t)) (fun z ↦ u (-z)) ↔
+      ω.IsConnectingTrajectory H J K x₀ x₁ u :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.comp_neg ((Periodic.comp_neg hH).comp Neg.neg),
+    fun h ↦ h.comp_neg hH⟩
+
+/-- **Reflection preserves the number of connecting trajectories** modulo translation, for a
+one-periodic Hamiltonian `H`: the trajectories of the reversed data `(-H_{-t}, J_{-t})` from
+`t ↦ x₁(-t)` to `t ↦ x₀(-t)` are as many as those of `(H_t, J_t)` from `x₀` to `x₁`. -/
+theorem natCard_connectingModuliSpace_comp_neg (hH : Periodic H 1) (x₀ x₁ : ℝ → V) :
+    Nat.card (ω.ConnectingModuliSpace (fun t y ↦ -H (-t) y) (fun t ↦ J (-t)) K
+        (fun t ↦ x₁ (-t)) fun t ↦ x₀ (-t)) =
+      Nat.card (ω.ConnectingModuliSpace H J K x₀ x₁) := by
+  let r : Equiv.Perm C(ℝ × ℝ, V) :=
+    Involutive.toPerm (fun f ↦ f.comp (-ContinuousMap.id (ℝ × ℝ)))
+      fun f ↦ ContinuousMap.ext fun z ↦ by simp
+  have hr (f : C(ℝ × ℝ, V)) : ⇑(r f) = fun z ↦ f (-z) := by
+    ext z
+    change f ((-ContinuousMap.id (ℝ × ℝ)) z) = _
+    simp
+  let e : ω.connectingTrajectorySpace H J K x₀ x₁ ≃ ω.connectingTrajectorySpace
+      (fun t y ↦ -H (-t) y) (fun t ↦ J (-t)) K (fun t ↦ x₁ (-t)) (fun t ↦ x₀ (-t)) :=
+    r.subtypeEquiv fun f ↦ by
+      rw [mem_connectingTrajectorySpace, mem_connectingTrajectorySpace, hr,
+        isConnectingTrajectory_comp_neg_iff hH]
+  -- The reflection exchanges the translations by `c` and by `-c`.
+  refine (Nat.card_congr (Quotient.congr e fun u v ↦ ?_)).symm
+  rw [← Quotient.eq, ← Quotient.eq, ConnectingModuliSpace.mk_eq_mk_iff,
+    ConnectingModuliSpace.mk_eq_mk_iff]
+  refine (Equiv.neg ℝ).exists_congr fun c ↦ (Equiv.neg (ℝ × ℝ)).forall_congr fun z ↦ ?_
+  simp [e, hr, add_comm]
 
 /-- **The reflection of an action-increasing connection.** For a one-periodic Hamiltonian `H`, an
 action-increasing connection from `x₀` to `x₁` gives one from `t ↦ x₁(-t)` to `t ↦ x₀(-t)` for the
