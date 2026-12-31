@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.End
-public import TauCeti.RingTheory.GradedAlgebra.Internal
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Basic
+import TauCeti.RingTheory.GradedAlgebra.Internal
 
 /-!
 # Degree zero of the relative Yoneda algebra
@@ -39,34 +38,13 @@ attribute [local instance] gradedAlgebra
 variable (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
   (hneg : ∀ p < 0, G.piece p = ⊥)
 
-/-- Endomorphisms of the left augmentation module form the opposite degree-zero ring. -/
-def leftAugmentationEndEquiv : (G.piece 0)ᵐᵒᵖ ≃+*
-    End (gradedPositiveMulQuotient G.piece (SetLike.one_mem_graded G.piece)) :=
-  (RingEquiv.moduleEndSelf (SetLike.GradeZero.subalgebra G.piece)).trans
-    ((gradeZeroEquivGradedPositiveMulQuotientOne hneg).conjRingEquiv.trans
-      (GradedModuleCat.endEquivGradeZero _ (fun _ hp => gradedPositiveMulQuotient_piece_eq_bot
-        hneg IsIdempotentElem.one (SetLike.one_mem_graded G.piece) hp)).symm)
-
-/-- A left-module endomorphism acts on degree-zero representatives by right multiplication. -/
-@[simp] theorem leftAugmentationEndEquiv_apply (s : (G.piece 0)ᵐᵒᵖ) (x : G.piece 0) :
-    (G.leftAugmentationEndEquiv hneg s).asHom.hom
-      (gradeZeroEquivGradedPositiveMulQuotientOne hneg x) =
-        gradeZeroEquivGradedPositiveMulQuotientOne hneg (x * s.unop) := by
-  let e := gradeZeroEquivGradedPositiveMulQuotientOne hneg
-  refine (GradedModuleCat.endEquivGradeZero_symm_apply _
-    (fun _ hp => gradedPositiveMulQuotient_piece_eq_bot
-      hneg IsIdempotentElem.one (SetLike.one_mem_graded G.piece) hp)
-    (e.conjRingEquiv (RingEquiv.moduleEndSelf (SetLike.GradeZero.subalgebra G.piece) s))
-    (e x)).trans ?_
-  exact congrArg (fun y : G.piece 0 => e (y * s.unop)) (e.symm_apply_apply x)
-
 /-- Endomorphisms of the right augmentation module form the degree-zero ring itself. -/
 def rightAugmentationEndEquiv : G.piece 0 ≃+* End G.rightAugmentationModule :=
   ((RingEquiv.opOp _).trans G.opGradeZeroRingEquiv.op).trans
     (G.opposite.leftAugmentationEndEquiv (G.opposite_piece_eq_bot_of_neg hneg))
 
 /-- The right-module endomorphism labelled by `a` sends the class of `b` to that of `a * b`. -/
-@[simp] theorem rightAugmentationEndEquiv_apply (a b : G.piece 0) :
+@[simp↓] theorem rightAugmentationEndEquiv_apply (a b : G.piece 0) :
     (G.rightAugmentationEndEquiv hneg a).asHom.hom
       (gradeZeroEquivGradedPositiveMulQuotientOne (G.opposite_piece_eq_bot_of_neg hneg)
         (G.opGradeZeroRingEquiv (MulOpposite.op b))) =
@@ -85,6 +63,11 @@ def rightAugmentationExtZero [HasExt.{w} (GradedModuleCat.{uA} G.opposite.piece)
 theorem rightAugmentationExtZero_apply [HasExt.{w} (GradedModuleCat.{uA} G.opposite.piece)]
     (a : G.piece 0) : G.rightAugmentationExtZero hneg a =
       Ext.mk₀ (G.rightAugmentationEndEquiv hneg a).asHom := (rfl)
+
+/-- The unit of the degree-zero ring represents the identity class in self-Ext. -/
+@[simp] theorem rightAugmentationExtZero_one [HasExt.{w} (GradedModuleCat.{uA} G.opposite.piece)] :
+    G.rightAugmentationExtZero hneg 1 = Ext.mk₀ (𝟙 G.rightAugmentationModule) := by
+  simp only [rightAugmentationExtZero_apply, map_one, End.one_asHom]
 
 /-- Composition in degree-zero self-Ext multiplies the coefficients in the order `a * b`
 when the class of `b` is followed by the class of `a`. -/
