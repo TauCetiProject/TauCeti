@@ -16,11 +16,11 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.LocallyConstant
 
 Let `L` be a complete normed field, for instance a finite extension of `ℚ_[r]`, which is an algebra
 over a ring `k`, let `X` be a scheme over `k`, and let `A` be a commutative abelian scheme over `X`
-(commutativity is automatic when `X` is locally Noetherian). For an integer `n` which is nonzero in
-`L`, the `n`-torsion of the fibre `A_x` at an `L`-point `x` is locally constant in `x` for the
-analytic topology on `X(L)`: every point `x₀` has a neighbourhood `Ω` such that `A_x[n] ≅ A_x₀[n]`
-as group schemes over `L`, for all `x ∈ Ω`. This is the case of abelian schemes of
-`TauCeti.GroupScheme.eventually_nonempty_torsion_iso`.
+(commutativity is automatic, by `TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj`). For an
+integer `n` which is nonzero in `L`, the `n`-torsion of the fibre `A_x` at an `L`-point `x` is
+locally constant in `x` for the analytic topology on `X(L)`: every point `x₀` has a neighbourhood
+`Ω` such that `A_x[n] ≅ A_x₀[n]` as group schemes over `L`, for all `x ∈ Ω`. This is the case of
+abelian schemes of `TauCeti.GroupScheme.eventually_nonempty_torsion_iso`.
 
 An isomorphism of torsion group schemes over `L` identifies their points over every `L`-algebra `B`
 as groups with an action of the `L`-automorphisms of `B`. For `B` an algebraic closure of `L` this
@@ -61,8 +61,8 @@ scheme over a ring `k`, for instance over `k = L`, let `L` be a complete normed 
 nonzero in `L`. Every `x₀ ∈ X(L)` has an open neighbourhood `Ω` such that for `x ∈ Ω` there is an
 isomorphism `φ : A_x[n] ≅ A_x₀[n]` of group schemes over `L`. The isomorphism that `φ` induces on
 points with values in an `L`-algebra `B` commutes with the `L`-automorphisms of `B`; for `B` an
-algebraic closure of `L` it is an isomorphism of Galois representations. Commutativity is automatic
-over a locally Noetherian `X`, by `TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj`. -/
+algebraic closure of `L` it is an isomorphism of Galois representations. Commutativity is automatic,
+by `TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj`. -/
 theorem finite_torsion_locally_constant (A : AbelianScheme X) [IsCommMonObj A.toOver] {n : ℤ}
     (hn : (n : L) ≠ 0) (x₀ : Points (R := L) f) :
     ∃ Ω : Set (Points (R := L) f), IsOpen Ω ∧ x₀ ∈ Ω ∧ ∀ x ∈ Ω,
