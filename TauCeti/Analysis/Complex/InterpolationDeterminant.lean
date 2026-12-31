@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.Analysis.Matrix.Determinant.TaylorSeries
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Matrix.DeterminantBound
@@ -111,9 +112,16 @@ theorem pow_mul_norm_det_le_of_rank_taylorCoeff_le {φ : ℂ → Matrix n n ℂ}
   have hΦ1 : (of fun i j ↦ (1 : ℂ) ^ σ j * φ 1 i j : Matrix n n ℂ) = φ 1 := by
     ext i j
     simp
-  rw [hΦ1, sub_zero, norm_one, one_div, inv_pow, prod_mul_distrib, prod_pow_eq_pow_sum,
-    ← mul_assoc, ← div_eq_mul_inv, le_div_iff₀ (pow_pos (by linarith) _)] at hschwarz
-  rwa [mul_comm]
+  rw [hΦ1, prod_mul_distrib, prod_pow_eq_pow_sum, sub_zero, norm_one] at hschwarz
+  set Θ := ∑ i ∈ range (Fintype.card n), i / h
+  have hρΘ : 0 < ρ ^ Θ := pow_pos (by linarith) Θ
+  -- Multiply the Schwarz bound `‖Δ‖ ≤ L! ρ ^ (∑ σ) ∏ⱼ M j (1 / ρ) ^ Θ` by `ρ ^ Θ`.
+  calc ρ ^ Θ * ‖(φ 1).det‖
+      ≤ ρ ^ Θ * ((Fintype.card n).factorial * (ρ ^ (∑ j, σ j) * ∏ j, M j) * (1 / ρ) ^ Θ) :=
+        mul_le_mul_of_nonneg_left hschwarz hρΘ.le
+    _ = (Fintype.card n).factorial * ρ ^ (∑ j, σ j) * ∏ j, M j := by
+        rw [div_pow, one_pow]
+        field_simp
 
 /-- The Taylor coefficient of order `k` at `0` of `x ^ σ * f ^ (σ) (ζ x)`, for `f` analytic at
 `0`, is `f ^ (k) (0)` times a factor `ζ ^ (k - σ) / (k - σ)!` (or `0` if `k < σ`) that does not
@@ -135,8 +143,7 @@ private theorem coeff_taylorSeries_pow_mul_iteratedDeriv {f : ℂ → ℂ} (hf :
     PowerSeries.coeff_X_pow_mul']
   split_ifs with hσ
   · rw [PowerSeries.coeff_rescale, hd.coeff_taylorSeries_eq_iteratedDeriv_div,
-      iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate, ← Function.iterate_add_apply,
-      Nat.sub_add_cancel hσ, ← iteratedDeriv_eq_iterate]
+      iteratedDeriv_iteratedDeriv, Nat.sub_add_cancel hσ]
     ring
   · simp
 

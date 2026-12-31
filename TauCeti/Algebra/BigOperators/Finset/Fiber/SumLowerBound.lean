@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # The smallest sum of a natural-valued map with small fibres
@@ -74,21 +75,22 @@ theorem sum_range_div_le_sum_of_card_filter_le {ι : Type*} (s : Finset ι)
 `L (L - h) ≤ 2 h ∑ i ∈ range L, i / h`; for `h = 1` this is `L (L - 1) ≤ 2 ∑ i ∈ range L, i`. -/
 theorem mul_sub_le_two_mul_mul_sum_range_div {h : ℕ} (hh : 0 < h) (L : ℕ) :
     L * (L - h) ≤ 2 * h * ∑ i ∈ range L, i / h := by
-  induction L using Nat.strong_induction_on with
-  | _ L ih =>
-    rcases le_or_gt L h with hL | hL
-    · simp [Nat.sub_eq_zero_of_le hL]
-    -- Write `L = h + L'`; the first `h` terms vanish and the others are `1 + i / h`.
-    obtain ⟨L', rfl⟩ := Nat.exists_eq_add_of_lt hL
-    have hsum : ∑ i ∈ range (h + (L' + 1)), i / h = ∑ i ∈ range (L' + 1), i / h + (L' + 1) := by
-      rw [sum_range_add, sum_eq_zero fun i hi ↦ Nat.div_eq_of_lt (mem_range.1 hi), zero_add,
-        sum_congr rfl fun i _ ↦ by rw [add_comm h i, Nat.add_div_right i hh], sum_add_distrib,
-        sum_const, card_range, Nat.nsmul_eq_mul, mul_one]
-    have hrec := ih (L' + 1) (by omega)
-    rw [show h + L' + 1 = h + (L' + 1) by omega, hsum, Nat.add_sub_cancel_left, mul_add]
-    have hsplit : (L' + 1) * (L' + 1) ≤ (L' + 1) * (L' + 1 - h) + (L' + 1) * h := by
-      rw [← mul_add]
-      exact Nat.mul_le_mul_left _ (by omega)
-    nlinarith
+  rcases le_or_gt L h with hL | hL
+  · simp [Nat.sub_eq_zero_of_le hL]
+  -- Write `L = h (q + 1) + ρ` with `ρ < h`; the sum is `h (q + 1 choose 2) + ρ (q + 1)` and
+  -- `L - h = h q + ρ`, so the difference of the two sides is `ρ (h - ρ) ≥ 0`.
+  rw [sum_range_div]
+  obtain ⟨q, hq⟩ : ∃ q, L / h = q + 1 :=
+    Nat.exists_eq_add_one.2 ((Nat.le_div_iff_mul_le hh).2 (by omega))
+  have hL' := Nat.div_add_mod L h
+  have hρ : L % h < h := Nat.mod_lt L hh
+  generalize L % h = ρ at hL' hρ ⊢
+  rw [hq, mul_add_one] at hL'
+  subst hL'
+  have hc : (q + 1).choose 2 * 2 = (q + 1) * q := by
+    rw [Nat.choose_two_right, Nat.div_two_mul_two_of_even (Nat.even_mul_pred_self _),
+      Nat.add_sub_cancel]
+  rw [hq, show h * q + h + ρ - h = h * q + ρ by omega]
+  linarith [Nat.mul_le_mul_right ρ hρ.le, congrArg (· * (h * h)) hc]
 
 end Finset
