@@ -52,8 +52,8 @@ function supported on `H * K` with value `σ h v` on `h * K`.
   `f ↦ (v ↦ (g ↦ f (π g v)))` and composition with evaluation at `1`.
 * `TauCeti.SmoothRep.hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one`: a morphism to
   `Ind_H^G σ` is determined by its values at `1`.
-* `TauCeti.SmoothRep.resIndHomEquiv_apply_injective_of_ne_zero`: a nonzero `H`-map from an irreducible
-  representation `π` to `σ` corresponds to an embedding of `π` into `Ind_H^G σ`.
+* `TauCeti.SmoothRep.resIndHomEquiv_apply_injective_of_ne_zero`: a nonzero `H`-map from an
+  irreducible representation `π` to `σ` corresponds to an embedding of `π` into `Ind_H^G σ`.
 * `TauCeti.SmoothRep.resIndHomEquiv_symm_comp` and `TauCeti.SmoothRep.resIndHomEquiv_comp`:
   naturality of Frobenius reciprocity in `π` and in `σ`.
 * `TauCeti.SmoothRep.eq_bot_of_forall_mem_indEvalOne_eq_zero`: evaluation at `1` vanishes on no

@@ -21,9 +21,9 @@ one, for instance because it is finitely generated, then `X` has an irreducible 
 `N` acts trivially. If `P` is a subgroup of `G`, Frobenius reciprocity turns this into an embedding
 of an irreducible smooth representation of `G` into a parabolically induced representation. This
 applies to every nonzero map from `X_N` to an irreducible representation
-(`TauCeti.SmoothRep.resIndHomEquiv_apply_injective_of_ne_zero`), and the theorems below choose one. If
-`G ⧸ P` is compact, the Jacquet module is finitely generated. The coefficients are an arbitrary
-commutative ring.
+(`TauCeti.SmoothRep.resIndHomEquiv_apply_injective_of_ne_zero`), and the theorems below choose
+one. If `G ⧸ P` is compact, the Jacquet module is finitely generated. The coefficients are an
+arbitrary commutative ring.
 
 ## Main results
 
