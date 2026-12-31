@@ -97,9 +97,11 @@ the jump density is `x ^ (-(α + 1)) / Γ(-α)` on the positive half-line, indep
 of the location. At `α = 2` the density vanishes since Lean gives `Γ(-2) = 0`. -/
 theorem _root_.TauCeti.HasLevyTriplet.levyMeasure_of_stableMeasure_stableScale
     {T : LevyTriplet} {m : ℝ} (h : HasLevyTriplet (stableMeasure α 1 (stableScale α) m) T)
-    (hα : α ∈ Ioc 1 2) :
+    (hα : 1 < α) :
     T.levyMeasure = volume.withDensity (fun x : ℝ ↦
       if 0 < x then ENNReal.ofReal (x ^ (-(α + 1)) / Real.Gamma (-α)) else 0) := by
+  have hα : α ∈ Ioc 1 2 :=
+    ⟨hα, (isProbabilityMeasure_stableMeasure_iff.1 h.isProbabilityMeasure).1.2⟩
   rw [h.levyMeasure_of_stableMeasure]
   rcases hα.2.eq_or_lt with rfl | hlt
   · have hg : Real.Gamma (-2) = 0 := by simpa using Real.Gamma_neg_nat_eq_zero 2

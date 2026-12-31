@@ -84,6 +84,9 @@ instance [TopologicalSpace E] : FunLike (Cadlag E) ℝ≥0 E where
 /-- The coordinate process on càdlàg path space evaluates each path at time `t`. -/
 def coord [TopologicalSpace E] (t : ℝ≥0) (x : Cadlag E) : E := x t
 
+/-- The coordinate process as a function of time and path. -/
+theorem coord_def [TopologicalSpace E] : @coord E _ = fun t x ↦ x t := (rfl)
+
 /-- The coordinate at time `t` is the path's value at `t`. -/
 @[simp] theorem coord_apply [TopologicalSpace E] (t : ℝ≥0) (x : Cadlag E) :
     coord t x = x t := (rfl)
