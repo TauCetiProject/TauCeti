@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Dual
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.EquivariantHom.CyclicQuotient
 
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExactImageSieve
-import TauCeti.LinearAlgebra.Exact
 
 /-!
 # The sheaf of modules attached to a finite isocrystal
@@ -52,12 +51,12 @@ The results over the quotient of a ringed space assume that `φ ∘ c = c ∘ σ
 local bases that every point lies in a wandering open.
 
 * `TauCeti.SheafOfModules.preservesFiniteLimits_isocrystalSheaf`: the functor is left exact.
-* `TauCeti.SheafOfModules.exists_isLocalBasis_isocrystalSheaf`,
-  `TauCeti.SheafOfModules.isFiniteLocallyFree_isocrystalSheaf`: over the quotient of a ringed space
-  its values are finite locally free, of the rank of the isocrystal.
-* `TauCeti.SheafOfModules.preservesFiniteColimits_isocrystalSheaf`,
-  `TauCeti.SheafOfModules.shortExact_map_isocrystalSheaf`: over the quotient of a ringed space the
-  functor is exact.
+* `TauCeti.SheafOfModules.exists_isLocalBasis_quotientIsocrystalSheaf`,
+  `TauCeti.SheafOfModules.isFiniteLocallyFree_quotientIsocrystalSheaf`: over the quotient of a
+  ringed space its values are finite locally free, of the rank of the isocrystal.
+* `TauCeti.SheafOfModules.preservesFiniteColimits_quotientIsocrystalSheaf`,
+  `TauCeti.SheafOfModules.shortExact_map_quotientIsocrystalSheaf`: over the quotient of a ringed
+  space the functor is exact.
 
 ## References
 
@@ -96,6 +95,8 @@ variable (σ) in
 the sheaf attached to `D` are the `L`-linear maps `g : D^∨ → B(U)` with `φ ∘ g = g ∘ Φ^∨`. If
 `φ ∘ c = c ∘ σ`, these are the vectors of `B(U) ⊗[L] D` fixed by `φ ⊗ Φ`. A morphism `f : D ⟶ D'`
 acts by composition with the transpose `D'^∨ → D^∨`. -/
+-- Exposed so that the sections of the values are those of `equivariantHomSheaf`, by definition:
+-- statements about them are in terms of `equivariantHomSheaf.coe`.
 @[expose, simps]
 def isocrystalSheaf : FiniteIsocrystal.{u} σ ⥤ _root_.SheafOfModules.{u} (ringCatSheaf A) where
   obj D := equivariantHomSheaf hT c ι φ hφ D.dualFrobenius
@@ -127,7 +128,15 @@ theorem coe_equivariantHomSheaf_coord
       conv_lhs => rw [← D.sum_dualFrobenius_coord_smul_frobenius b x]
       simp [mul_comm]
   conv_lhs => rw [h]
-  simp [equivariantHomSheaf.app_coe_apply]
+  simp
+
+omit [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] in
+/-- The semilinear map `ℓ ↦ ∑ i, ℓ (b i) * s i` evaluated at `ℓ`. -/
+private theorem sum_smul_comp_eval_apply (s : I → B.obj.obj U) (ℓ : Module.Dual L D) :
+    (∑ i, s i • (coefficientHom hT c U).toSemilinearMap.comp (Module.Dual.eval L D (b i))) ℓ =
+      ∑ i, coefficientHom hT c U (ℓ (b i)) * s i := by
+  rw [LinearMap.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
 
 /-- **The sections in coordinates.** Let `b` be a basis of the isocrystal `D`, with Frobenius matrix
 `a i j = b.repr (Φ (b j)) i`, and suppose that `φ` acts on the coefficients through `σ`. The
@@ -139,16 +148,15 @@ def isocrystalSheafSectionsEquiv (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a)
         ∑ j, coefficientHom hT c U (b.repr (D.frobenius (b j)) i) * φ.hom.app U (s j)} where
   toFun g := ⟨fun i ↦ equivariantHomSheaf.coe g (b.coord i), coe_equivariantHomSheaf_coord b g⟩
   invFun s := equivariantHomSheaf.mk
-    { toFun ℓ := ∑ i, coefficientHom hT c U (ℓ (b i)) * s.val i
-      map_add' ℓ ℓ' := by simp [add_mul, Finset.sum_add_distrib]
-      map_smul' a ℓ := by simp [Finset.mul_sum, mul_assoc] } fun ℓ ↦ by
+    (∑ i, s.val i • (coefficientHom hT c U).toSemilinearMap.comp (Module.Dual.eval L D (b i)))
+      fun ℓ ↦ by
     have h (j : I) : σ (ℓ (b j)) =
         ∑ i, D.dualFrobenius ℓ (b i) * b.repr (D.frobenius (b j)) i := by
       rw [← D.dualFrobenius_apply_frobenius]
       conv_lhs => rw [← b.sum_repr (D.frobenius (b j))]
       simp only [map_sum, map_smul, smul_eq_mul, mul_comm]
     have hs (i : I) := s.property i
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_mul, app_coefficientHom hT hc, h,
+    simp only [sum_smul_comp_eval_apply, map_sum, map_mul, app_coefficientHom hT hc, h,
       Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -156,12 +164,12 @@ def isocrystalSheafSectionsEquiv (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a)
     simp [mul_assoc]
   left_inv g := equivariantHomSheaf.ext <| LinearMap.ext fun ℓ ↦ by
     conv_rhs => rw [← b.sum_dual_apply_smul_coord ℓ]
-    simp only [equivariantHomSheaf.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, map_sum, map_smulₛₗ,
+    simp only [equivariantHomSheaf.coe_mk, sum_smul_comp_eval_apply, map_sum, map_smulₛₗ,
       smul_eq_mul]
   right_inv s := by
     classical
     ext i
-    simp [Finsupp.single_apply, apply_ite]
+    simp [sum_smul_comp_eval_apply, Finsupp.single_apply, apply_ite]
 
 @[simp]
 theorem isocrystalSheafSectionsEquiv_apply_coe (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a))
@@ -177,7 +185,8 @@ theorem coe_isocrystalSheafSectionsEquiv_symm_apply
     (ℓ : Module.Dual L D) :
     equivariantHomSheaf.coe ((isocrystalSheafSectionsEquiv (ι := ι) (hφ := hφ) b hc).symm s) ℓ =
       ∑ i, coefficientHom hT c U (ℓ (b i)) * s.val i :=
-  LinearMap.congr_fun (equivariantHomSheaf.coe_mk (hφ := hφ) _ _) ℓ
+  (LinearMap.congr_fun (equivariantHomSheaf.coe_mk (hφ := hφ) _ _) ℓ).trans
+    (sum_smul_comp_eval_apply b _ ℓ)
 
 end Sections
 
@@ -185,32 +194,18 @@ end Sections
 
 section LeftExact
 
-variable [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-  {hT c ι φ hφ}
-
-/-- The transposes of the morphisms of a short exact sequence of isocrystals form a short exact
-sequence. -/
-private theorem shortExact_dualMap {S : ShortComplex (FiniteIsocrystal.{u} σ)}
-    (hS : S.ShortExact) :
-    Function.Injective S.g.hom.dualMap ∧ Function.Exact S.g.hom.dualMap S.f.hom.dualMap ∧
-      Function.Surjective S.f.hom.dualMap := by
-  let : (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L)).PreservesHomology := {}
-  have := hS.mono_f
-  have := hS.epi_g
-  -- the forgetful functor sends a morphism to its underlying linear map, by definition
-  exact LinearMap.shortExact_dualMap_iff.mpr ⟨(FiniteIsocrystal.mono_iff_injective _).mp ‹_›,
-    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-      (hS.exact.map (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L))),
-    (FiniteIsocrystal.epi_iff_surjective _).mp ‹_›⟩
+variable {hT c ι φ hφ}
 
 /-- **The functor from isocrystals to sheaves of modules is left exact.** -/
 instance preservesFiniteLimits_isocrystalSheaf :
     PreservesFiniteLimits (isocrystalSheaf σ hT c ι φ hφ) := by
   refine (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono _).mpr fun S hS ↦ ?_
-  obtain ⟨-, hex, hsurj⟩ := shortExact_dualMap hS
+  obtain ⟨-, hex, hsurj⟩ := FiniteIsocrystal.shortExact_dualMap hS
   refine ⟨(ShortComplex.sheafOfModules_exact_iff_imageSieve_mem _).mpr fun U x hx ↦ ?_,
     mono_equivariantHomSheafMap _ _ hsurj⟩
-  -- an equivariant map `x` out of `D₂^∨` with zero restriction to `D₃^∨` factors through `D₁^∨`
+  -- An equivariant map `x` out of `D₂^∨` with zero restriction to `D₃^∨` factors through `D₁^∨`. By
+  -- definition the sections of the terms of the mapped complex are equivariant maps, and its
+  -- morphisms are given by `equivariantHomSheafMap`, also as maps of presheaves of abelian groups.
   let x' : (equivariantHomSheaf hT c ι φ hφ S.X₂.dualFrobenius).val.obj (op U) := x
   have hx' (ℓ : Module.Dual L S.X₃) : equivariantHomSheaf.coe x' (S.g.hom.dualMap ℓ) = 0 := by
     have h : (equivariantHomSheafMap hT c ι φ hφ _ S.g.dualMap_dualFrobenius).val.app (op U) x' =
@@ -267,7 +262,7 @@ include hq hc
 of a wandering open `V` of `X`. If `φ` acts on the coefficients through `σ`, then a basis `b` of the
 isocrystal `D` gives a local basis over `U` of the sheaf attached to `D`: its members restrict on
 `V` to the evaluations at the `b i`, that is, to the vectors `1 ⊗ b i` of `𝒪_X(V) ⊗[L] D`. -/
-theorem exists_isLocalBasis_isocrystalSheaf (D : FiniteIsocrystal.{u} σ) {e : X ≃ₜ X}
+theorem exists_isLocalBasis_quotientIsocrystalSheaf (D : FiniteIsocrystal.{u} σ) {e : X ≃ₜ X}
     (he : ⇑φ.hom.base = e) {V : Opens X} (hV : IsWanderingOpen e V) {U : Opens Z}
     (hVU : q.hom.base '' V = U) {I : Type*} [Fintype I] (b : Module.Basis I L D) :
     ∃ s : I → (quotientEquivariantHomSheaf w c D.dualFrobenius).val.obj (op U),
@@ -275,7 +270,7 @@ theorem exists_isLocalBasis_isocrystalSheaf (D : FiniteIsocrystal.{u} σ) {e : X
         equivariantHomSheafRestrict w c D.dualFrobenius (Set.image_subset_iff.mp hVU.le) (s i) ℓ =
           coefficientHomRestrict c V (ℓ (b i)) := by
   classical
-  obtain ⟨s, hs, h⟩ := exists_isLocalBasis_equivariantHomSheaf (σ := σ.toRingEquiv) hq hc
+  obtain ⟨s, hs, h⟩ := exists_isLocalBasis_quotientEquivariantHomSheaf (σ := σ.toRingEquiv) hq hc
     D.dualFrobenius_bijective he hV hVU b.dualBasis
   exact ⟨s, hs, fun i ℓ ↦ (h i ℓ).trans congr(coefficientHomRestrict c V $(b.dualBasis_repr ℓ i))⟩
 
@@ -285,14 +280,15 @@ include hφ
 /-- **The sheaf of modules attached to an isocrystal is a vector bundle** on the quotient by an
 automorphism `φ` for which every point lies in a wandering open, if `φ` acts on the coefficients
 through `σ`. -/
-theorem isFiniteLocallyFree_isocrystalSheaf (D : FiniteIsocrystal.{u} σ) :
+theorem isFiniteLocallyFree_quotientIsocrystalSheaf (D : FiniteIsocrystal.{u} σ) :
     _root_.SheafOfModules.isFiniteLocallyFree (ringCatSheaf Z.sheaf)
       ((quotientIsocrystalSheaf σ w c).obj D) :=
-  isFiniteLocallyFree_equivariantHomSheaf (σ := σ.toRingEquiv) hq hc D.dualFrobenius_bijective hφ
+  isFiniteLocallyFree_quotientEquivariantHomSheaf (σ := σ.toRingEquiv) hq hc
+    D.dualFrobenius_bijective hφ
 
 /-- The functor from isocrystals to vector bundles preserves epimorphisms. -/
-private theorem epi_map_isocrystalSheaf {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') [Epi f] :
-    Epi ((quotientIsocrystalSheaf σ w c).map f) := by
+private theorem epi_map_quotientIsocrystalSheaf {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D')
+    [Epi f] : Epi ((quotientIsocrystalSheaf σ w c).map f) := by
   obtain ⟨r, hr⟩ := f.hom.dualMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr <|
     LinearMap.dualMap_injective_of_surjective ((FiniteIsocrystal.epi_iff_surjective f).mp ‹_›))
   exact epi_equivariantHomSheafMap (σ := σ.toRingEquiv) hq hc D.dualFrobenius_bijective
@@ -301,20 +297,20 @@ private theorem epi_map_isocrystalSheaf {D D' : FiniteIsocrystal.{u} σ} (f : D 
 /-- **The functor from isocrystals to vector bundles carries short exact sequences to short exact
 sequences**, if `φ` acts on the coefficients through `σ` and every point lies in a wandering
 open. -/
-theorem shortExact_map_isocrystalSheaf {S : ShortComplex (FiniteIsocrystal.{u} σ)}
+theorem shortExact_map_quotientIsocrystalSheaf {S : ShortComplex (FiniteIsocrystal.{u} σ)}
     (hS : S.ShortExact) : (S.map (quotientIsocrystalSheaf σ w c)).ShortExact := by
   obtain ⟨hex, hmono⟩ := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono _).mp
     (inferInstance : PreservesFiniteLimits (quotientIsocrystalSheaf σ w c)) S hS
   have := hS.epi_g
-  exact { exact := hex, mono_f := hmono, epi_g := epi_map_isocrystalSheaf hq hc hφ S.g }
+  exact { exact := hex, mono_f := hmono, epi_g := epi_map_quotientIsocrystalSheaf hq hc hφ S.g }
 
 /-- **The functor from isocrystals to vector bundles is right exact**, if `φ` acts on the
 coefficients through `σ` and every point lies in a wandering open. With
 `preservesFiniteLimits_isocrystalSheaf`, it is exact. -/
-theorem preservesFiniteColimits_isocrystalSheaf :
+theorem preservesFiniteColimits_quotientIsocrystalSheaf :
     PreservesFiniteColimits (quotientIsocrystalSheaf σ w c) :=
   (Functor.preservesFiniteColimits_iff_forall_exact_map_and_epi _).mpr fun _ hS ↦
-    have h := shortExact_map_isocrystalSheaf hq hc hφ hS
+    have h := shortExact_map_quotientIsocrystalSheaf hq hc hφ hS
     ⟨h.exact, h.epi_g⟩
 
 end CyclicQuotient

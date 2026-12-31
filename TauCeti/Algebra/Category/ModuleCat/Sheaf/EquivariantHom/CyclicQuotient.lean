@@ -48,10 +48,11 @@ a hypothesis, so the results apply to every construction of the quotient.
 * `TauCeti.SheafOfModules.bijective_equivariantHomSheafRestrict`: restriction to a wandering open
   `V` is a bijection from the equivariant maps over an open whose preimage is the union of the
   translates of `V` to the semilinear maps `M → 𝒪_X(V)`.
-* `TauCeti.SheafOfModules.exists_isLocalBasis_equivariantHomSheaf`: a finite basis of `M` gives a
-  local basis over the image of a wandering open.
-* `TauCeti.SheafOfModules.isFiniteLocallyFree_equivariantHomSheaf`: if `M` is finite free and every
-  point of `X` lies in a wandering open, then the sheaf of equivariant maps is finite locally free.
+* `TauCeti.SheafOfModules.exists_isLocalBasis_quotientEquivariantHomSheaf`: a finite basis of `M`
+  gives a local basis over the image of a wandering open.
+* `TauCeti.SheafOfModules.isFiniteLocallyFree_quotientEquivariantHomSheaf`: if `M` is finite free
+  and every point of `X` lies in a wandering open, then the sheaf of equivariant maps is finite
+  locally free.
 * `TauCeti.SheafOfModules.epi_equivariantHomSheafMap`: if every point of `X` lies in a wandering
   open, then the morphism induced by an injection with a linear retraction is an epimorphism.
 
@@ -92,6 +93,11 @@ variable {L : Type w} [Semiring L] (c : L →+* (pushforwardSheaf q).obj.obj (op
 homomorphism `c` from `L` to the global functions on `X`. -/
 def coefficientHomRestrict (V : Opens X) : L →+* X.presheaf.obj (op V) :=
   (pushforwardSheafRestrict q (U := ⊤) (V := V) le_top).comp c
+
+/-- The coefficients over `V` are the restrictions of the global functions `c a`. -/
+theorem coefficientHomRestrict_apply (V : Opens X) (a : L) :
+    coefficientHomRestrict c V a = pushforwardSheafRestrict q le_top (c a) :=
+  (rfl)
 
 /-- The coefficients over an open `U` of `Z` restrict to the coefficients over `V ⊆ q⁻¹ U`. -/
 @[simp]
@@ -247,22 +253,15 @@ end Restrict
 section Local
 
 variable (hq : IsColimit (Cofork.ofπ q.hom w)) [IsIso φ] {e : X ≃ₜ X}
-  {L : Type w} [CommSemiring L] {c : L →+* (pushforwardSheaf q).obj.obj (op ⊤)} {σ : L ≃+* L}
+  {L : Type w} [Semiring L] {c : L →+* (pushforwardSheaf q).obj.obj (op ⊤)} {σ : L ≃+* L}
   {M : Type v} [AddCommMonoid M] [Module L M] {F : M →ₛₗ[(σ : L →+* L)] M}
 include hq
-
-omit [IsIso φ] in
-/-- The quotient by `φ` is the quotient on points. -/
--- The maps on points are the images of the morphisms under the forgetful functor by definition.
-private def isColimitCoforkBase : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
-    (congrArg PresheafedSpace.Hom.base w)) :=
-  isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq
 
 /-- **Local bases of the sheaf of equivariant maps.** Let `U` be the image in the quotient `Z` of a
 wandering open `V` of `X`. If `F` is bijective and `φ` acts on the coefficients through `σ`, then a
 finite basis `b` of `M` gives a local basis over `U` of the sheaf of equivariant maps out of `M`:
 its members restrict to the coordinate functions of `b` on `V`. -/
-theorem exists_isLocalBasis_equivariantHomSheaf
+theorem exists_isLocalBasis_quotientEquivariantHomSheaf
     (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))
     (hF : Function.Bijective F) (he : ⇑φ.hom.base = e)
     {V : Opens X} (hV : IsWanderingOpen e V) {U : Opens Z}
@@ -273,14 +272,12 @@ theorem exists_isLocalBasis_equivariantHomSheaf
           coefficientHomRestrict c V (b.repr m i) := by
   have hpre {V : Opens X} {U : Opens Z} (h : q.hom.base '' V = U) :
       ((Opens.map q.hom.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V :=
-    e.preimage_eq_iUnion_preimage_zpow
-      (fun _ _ ↦ TopCat.apply_eq_apply_iff_of_isColimit_cyclicQuotient (isColimitCoforkBase hq) he)
+    TopCat.preimage_eq_iUnion_preimage_zpow_of_isColimit_cyclicQuotient
+      (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) he
       (Set.image_subset_iff.mp h.le) h.ge
   -- the coordinate functions of `b`
   let g (i : I) : M →ₛₗ[coefficientHomRestrict c V] X.presheaf.obj (op V) :=
-    { toFun m := coefficientHomRestrict c V (b.repr m i)
-      map_add' := by simp
-      map_smul' := by simp }
+    (coefficientHomRestrict c V).toSemilinearMap.comp (b.coord i)
   choose s hs using fun i ↦ (bijective_equivariantHomSheafRestrict hc hF he hV
     (Set.image_subset_iff.mp hVU.le) (hpre hVU)).surjective (g i)
   refine ⟨s, (isLocalBasis_iff (C := Opens Z) (R := Z.sheaf)).mpr fun W f ↦ ?_,
@@ -318,7 +315,7 @@ theorem exists_isLocalBasis_equivariantHomSheaf
 /-- **The sheaf of equivariant maps is finite locally free** if `M` is finite free, `F` is
 bijective, `φ` acts on the coefficients through `σ`, and every point of `X` lies in a wandering
 open. -/
-theorem isFiniteLocallyFree_equivariantHomSheaf [Module.Free L M] [Module.Finite L M]
+theorem isFiniteLocallyFree_quotientEquivariantHomSheaf [Module.Free L M] [Module.Finite L M]
     (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))
     (hF : Function.Bijective F)
     (hφ : nonwanderingSet φ.hom.base = ∅) :
@@ -329,8 +326,8 @@ theorem isFiniteLocallyFree_equivariantHomSheaf [Module.Free L M] [Module.Finite
   have he : ⇑φ.hom.base = e := rfl
   refine (_root_.SheafOfModules.isFiniteLocallyFree_iff_forall_exists_isLocalBasis _).mpr fun z ↦ ?_
   obtain ⟨V, U, hV, hz, -, hVU, -⟩ := TopCat.exists_isWanderingOpen_of_isColimit_cyclicQuotient
-    (isColimitCoforkBase hq) he hφ (Opens.mem_top z)
-  obtain ⟨s, hs, -⟩ := exists_isLocalBasis_equivariantHomSheaf hq hc hF he hV hVU
+    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) he hφ (Opens.mem_top z)
+  obtain ⟨s, hs, -⟩ := exists_isLocalBasis_quotientEquivariantHomSheaf hq hc hF he hV hVU
     (Module.Free.chooseBasis L M)
   exact ⟨U, hz, _, _, s, hs⟩
 
@@ -351,7 +348,7 @@ theorem epi_equivariantHomSheafMap {M' : Type v} [AddCommMonoid M'] [Module L M'
   have he : ⇑φ.hom.base = e := rfl
   refine (_root_.SheafOfModules.epi_iff_isLocallySurjective _).mpr ⟨fun {W} g z hz ↦ ?_⟩
   obtain ⟨V, U, hV, hzU, hUW, hVU, hU⟩ := TopCat.exists_isWanderingOpen_of_isColimit_cyclicQuotient
-    (isColimitCoforkBase hq) he hφ hz
+    (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq) he hφ hz
   have hVU := Set.image_subset_iff.mp hVU.le
   -- over `V`, extend by the retraction
   let g' := (quotientEquivariantHomSheaf w c F').val.map (homOfLE hUW).op g
@@ -362,6 +359,8 @@ theorem epi_equivariantHomSheafMap {M' : Type v} [AddCommMonoid M'] [Module L M'
     refine (bijective_equivariantHomSheafRestrict hc hF' he hV hVU hU).injective ?_
     refine (equivariantHomSheafRestrict_equivariantHomSheafMap_app f hf hVU s).trans ?_
     rw [hs, LinearMap.comp_assoc, hr, LinearMap.comp_id]
+  -- the maps on sections of the presheaves of abelian groups are those of the sheaves of modules,
+  -- by definition
   exact ⟨U, homOfLE hUW, ⟨s, hsg⟩, hzU⟩
 
 end Local

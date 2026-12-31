@@ -525,6 +525,12 @@ theorem coe_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base :
   rw [PreAdicSpace.ringSheafedSpaceIso_hom_hom_base]
   exact ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR
 
+/-- Every point of the ringed space `𝒴` lies in a wandering open for Frobenius. -/
+theorem nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base :
+    nonwanderingSet (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom.base = ∅ := by
+  rw [PreAdicSpace.ringSheafedSpaceIso_hom_hom_base]
+  exact nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR
+
 /-- After forgetting the topology on sections, the projection `q : 𝒴 ⟶ X` is the coequalizer of the
 identity and Frobenius in presheafed spaces of commutative rings. -/
 def isColimitRamifiedQuotientRingSheafedSpaceCofork :

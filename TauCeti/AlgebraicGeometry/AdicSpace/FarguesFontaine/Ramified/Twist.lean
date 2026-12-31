@@ -241,9 +241,7 @@ theorem hasLocalEigenunits_ramifiedPushforwardFrobenius
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
-    (by
-      rw [PreAdicSpace.ringSheafedSpaceIso_hom_hom_base]
-      exact nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h)
     (c.isUnit.map
       ((sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app _).hom)
 
