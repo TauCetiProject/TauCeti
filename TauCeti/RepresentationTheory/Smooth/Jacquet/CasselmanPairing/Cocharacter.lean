@@ -245,10 +245,10 @@ theorem exists_nondegenerate_jacquet_pairing [IsArtinianRing k]
     exact h.symm.trans (hc x hx t hxt)
 
 /-- **Uniqueness of Casselman's pairing** on the spaces of coinvariants. Let `V` be admissible over
-a noetherian ring in which the residue characteristic is a unit. Two pairings of the Jacquet module of
-`V` along `U(λ)(E)` with a module `W'`, for instance the Jacquet module of `V^∨` along `U(-λ)(E)`,
-are equal if they agree at the class of `λ(t) v` and `w'` for every `t` in a power of the maximal
-ideal depending on `v` and `w'`. -/
+a noetherian ring in which the residue characteristic is a unit. Two pairings of the Jacquet module
+of `V` along `U(λ)(E)` with a module `W'`, for instance the Jacquet module of `V^∨` along
+`U(-λ)(E)`, are equal if they agree at the class of `λ(t) v` and `w'` for every `t` in a power of
+the maximal ideal depending on `v` and `w'`. -/
 theorem jacquet_pairing_ext [IsNoetherianRing k] {W' : Type*} [AddCommGroup W'] [Module k W']
     (ρ : Representation k (WithConv (H →ₐ[𝒪[E]] E)) V) [IsAdmissible ρ]
     (l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]) (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : k))
