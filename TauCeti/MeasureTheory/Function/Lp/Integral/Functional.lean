@@ -12,6 +12,8 @@ import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.Lp.Integral.Caratheodory
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -32,6 +34,13 @@ Fatou's lemma, and weak lower semicontinuity of lower semicontinuous quasiconvex
 In particular the extended integral of the squared norm is weakly lower semicontinuous on `Lp`
 (`TauCeti.lowerSemicontinuous_lintegral_norm_sq_comp_toWeakSpace_symm`).
 
+The integrand may also take the value `∞`. Let `r ≤ 0`, and let `k` be an almost everywhere
+measurable weight with values in `[0, ∞]`. The functional `u ↦ ∫ k * (u⁺) ^ r` on the real space
+`Lp`, where `u⁺` is the positive part and `0 ^ r = ∞` for `r < 0`, is convex
+(`TauCeti.convexOn_lintegral_mul_ofReal_rpow_Lp`), and it is weakly lower semicontinuous
+(`TauCeti.lowerSemicontinuous_lintegral_mul_ofReal_rpow_comp_toWeakSpace_symm`). Compactness
+arguments that select a weight use such functionals.
+
 In the same way, for `ν ≪ μ`, every Lebesgue seminorm `eLpNorm u q ν`, including `q = ∞`, is norm
 lower semicontinuous on `Lp`, with the value `∞` allowed (`TauCeti.lowerSemicontinuous_eLpNorm_Lp`).
 Consequently, for an almost everywhere strongly measurable family `G` of `Lp` functions and
@@ -49,7 +58,7 @@ its local Lipschitz bound with the Cauchy–Schwarz inequality controls differen
 public section
 
 open MeasureTheory Filter Set Topology
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -111,6 +120,43 @@ theorem lowerSemicontinuous_lintegral_norm_sq_comp_toWeakSpace_symm [Fact (1 ≤
       ∫⁻ x, ENNReal.ofReal (‖(toWeakSpace ℝ (Lp F p μ)).symm u x‖ ^ 2) ∂μ) :=
   lowerSemicontinuous_lintegral_ofReal_comp_toWeakSpace_symm Measure.AbsolutelyContinuous.rfl
     (by fun_prop) (convexOn_univ_norm.pow (fun x _ ↦ norm_nonneg x) 2)
+
+/-- The functional `u ↦ ∫ k * (u⁺) ^ r` as an integral for the measure with density `k`. -/
+private theorem lintegral_mul_ofReal_rpow_eq_withDensity (hν : ν ≪ μ) {k : α → ℝ≥0∞}
+    (hk : AEMeasurable k ν) (r : ℝ) (u : Lp ℝ p μ) :
+    ∫⁻ x, k x * ENNReal.ofReal (u x) ^ r ∂ν =
+      ∫⁻ x, ENNReal.ofReal (u x) ^ r ∂(ν.withDensity k) :=
+  (lintegral_withDensity_eq_lintegral_mul₀ hk
+    (((Lp.aestronglyMeasurable u).mono_ac hν).aemeasurable.ennreal_ofReal.pow_const _)).symm
+
+/-- Let `r ≤ 0`, let `ν ≪ μ`, and let `k` be a `ν`-almost everywhere measurable weight with values
+in `[0, ∞]`. The functional `u ↦ ∫ k * (u⁺) ^ r dν`, with `u⁺` the positive part of `u`, is convex
+on the real space `Lp`, with coefficients in `ℝ≥0`. For `r < 0` the integrand is `k * ∞` where
+`u ≤ 0`. -/
+theorem convexOn_lintegral_mul_ofReal_rpow_Lp (hν : ν ≪ μ) {k : α → ℝ≥0∞} (hk : AEMeasurable k ν)
+    {r : ℝ} (hr : r ≤ 0) :
+    ConvexOn ℝ≥0 univ fun u : Lp ℝ p μ ↦ ∫⁻ x, k x * ENNReal.ofReal (u x) ^ r ∂ν := by
+  simp only [lintegral_mul_ofReal_rpow_eq_withDensity hν hk]
+  have hac := (withDensity_absolutelyContinuous ν k).trans hν
+  exact hac.convexOn_lintegral_apply_Lp (Ψ := fun _ x ↦ ENNReal.ofReal x ^ r)
+    (fun u ↦ ((Lp.aestronglyMeasurable u).mono_ac hac).aemeasurable.ennreal_ofReal.pow_const _)
+    (.of_forall fun _ ↦ Real.convexOn_ennreal_ofReal_rpow_of_nonpos hr)
+
+/-- Let `r ≤ 0`, let `ν ≪ μ`, and let `k` be a `ν`-almost everywhere measurable weight with values
+in `[0, ∞]`. The functional `u ↦ ∫ k * (u⁺) ^ r dν`, with `u⁺` the positive part of `u`, is weakly
+lower semicontinuous on the real space `Lp`, `1 ≤ p`. -/
+theorem lowerSemicontinuous_lintegral_mul_ofReal_rpow_comp_toWeakSpace_symm [Fact (1 ≤ p)]
+    (hν : ν ≪ μ) {k : α → ℝ≥0∞} (hk : AEMeasurable k ν) {r : ℝ} (hr : r ≤ 0) :
+    LowerSemicontinuous (fun u : WeakSpace ℝ (Lp ℝ p μ) ↦
+      ∫⁻ x, k x * ENNReal.ofReal ((toWeakSpace ℝ (Lp ℝ p μ)).symm u x) ^ r ∂ν) := by
+  simp only [lintegral_mul_ofReal_rpow_eq_withDensity hν hk]
+  have hac := (withDensity_absolutelyContinuous ν k).trans hν
+  exact hac.lowerSemicontinuous_lintegral_apply_toWeakSpace_symm
+    (Ψ := fun _ x ↦ ENNReal.ofReal x ^ r)
+    (fun u ↦ ((Lp.aestronglyMeasurable u).mono_ac hac).aemeasurable.ennreal_ofReal.pow_const _)
+    (.of_forall fun _ ↦
+      (ENNReal.continuous_rpow_const.comp ENNReal.continuous_ofReal).lowerSemicontinuous)
+    (.of_forall fun _ ↦ Real.convexOn_ennreal_ofReal_rpow_of_nonpos hr)
 
 /-- On `L²`, the integral of the modular `√(1 + v²) - 1` over a set is continuous in `v`. The
 modular is at most `v² / 2`, so the integral is finite, and its local Lipschitz bound

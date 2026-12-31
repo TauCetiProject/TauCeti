@@ -91,6 +91,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   dual of Mathlib's `ENNReal.le_of_forall_nnreal_lt`.
 * `ENNReal.exists_pow_lt_le_pow_succ`: a finite `t > 1` lies between consecutive natural powers
   of `N > 1`, the natural-exponent form of Mathlib's `ENNReal.exists_mem_Ioc_zpow`.
+* `ENNReal.exists_pos_mul_ofReal_eq`: for positive finite exponents `r` and `s`, some real `κ > 0`
+  satisfies `r * κ = s` and `s * κ⁻¹ = r`.
 -/
 
 public section
@@ -523,6 +525,19 @@ theorem exists_pow_lt_le_pow_succ {N t : ℝ≥0∞} (hN : 1 < N) (ht : 1 < t) (
     exact (hle.trans (zpow_le_of_le hN.le (show n + 1 ≤ 0 by omega))).not_gt (by simpa using ht)
   lift n to ℕ using hn
   exact ⟨n, by simpa using hlt, by simpa [← zpow_natCast] using hle⟩
+
+/-- For positive finite exponents `r` and `s`, some real `κ > 0` satisfies `r * κ = s` and
+`s * κ⁻¹ = r`. So the `κ`-th power of a nonnegative function in `Lˢ` lies in `Lʳ`, and the `κ⁻¹`-th
+power of a nonnegative function in `Lʳ` lies in `Lˢ`. -/
+theorem exists_pos_mul_ofReal_eq {r s : ℝ≥0∞} (hr₀ : r ≠ 0) (hr : r ≠ ∞) (hs₀ : s ≠ 0)
+    (hs : s ≠ ∞) :
+    ∃ κ : ℝ, 0 < κ ∧ r * ENNReal.ofReal κ = s ∧ s * ENNReal.ofReal κ⁻¹ = r := by
+  have h : s / r ≠ ∞ := ENNReal.div_ne_top hs hr₀
+  have hκ : 0 < (s / r).toReal := ENNReal.toReal_pos (ENNReal.div_ne_zero.2 ⟨hs₀, hr⟩) h
+  refine ⟨(s / r).toReal, hκ, ?_, ?_⟩
+  · rw [ENNReal.ofReal_toReal h, ENNReal.mul_div_cancel hr₀ hr]
+  · rw [ENNReal.ofReal_inv_of_pos hκ, ENNReal.ofReal_toReal h,
+      ENNReal.inv_div (.inl hr) (.inl hr₀), ENNReal.mul_div_cancel hs₀ hs]
 
 end ENNReal
 

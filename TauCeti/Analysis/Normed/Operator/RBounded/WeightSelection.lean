@@ -84,9 +84,9 @@ private theorem squareFunctionBound_le_iff_forall_fin : squareFunctionBound μ �
   exact ⟨fun H k σ ↦ H k _ (fun j ↦ (σ j).fst.property) _,
     fun H k T hT x ↦ H k fun j ↦ (⟨T j, hT j⟩, x j)⟩
 
-/-- The pairs `(x, T x)` are closed under nonnegative multiples. -/
-private theorem exists_enorm_eq_mul (z : S × Lp H p μ) (c : ℝ≥0) : ∃ z' : S × Lp H p μ,
-    (∀ᵐ x ∂μ, ‖z'.snd x‖ₑ = c * ‖z.snd x‖ₑ) ∧
+/-- The pairs `(x, T x)` are closed under positive multiples. -/
+private theorem exists_enorm_eq_mul (z : S × Lp H p μ) (c : ℝ≥0) (_ : 0 < c) :
+    ∃ z' : S × Lp H p μ, (∀ᵐ x ∂μ, ‖z'.snd x‖ₑ = c * ‖z.snd x‖ₑ) ∧
       ∀ᵐ y ∂ν, ‖z'.fst.val z'.snd y‖ₑ = c * ‖z.fst.val z.snd y‖ₑ := by
   have hc : ‖((c : ℝ) : 𝕜)‖ₑ = c := by simp [eNorm]
   refine ⟨(z.fst, ((c : ℝ) : 𝕜) • z.snd), ?_, ?_⟩

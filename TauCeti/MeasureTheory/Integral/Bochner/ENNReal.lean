@@ -14,10 +14,11 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 A weight `f` with values in `[0, ∞]` pairs with real functions through its real values
 `x ↦ (f x).toReal`. This file compares such Bochner integrals with lower Lebesgue integrals.
 
-* If `∫⁻ f * g < ∞` for two weights `f` and `g`, then `∫ f.toReal * g.toReal` is the real value of
-  this integral (`MeasureTheory.integral_toReal_mul_toReal`).
+* If the product `f * g` of two weights is almost everywhere measurable and `∫⁻ f * g < ∞`, then
+  `∫ f.toReal * g.toReal` is the real value of this integral
+  (`MeasureTheory.integral_toReal_mul_toReal`).
 * For every real function `u`, the integral `∫ f.toReal * u` is at most `∫⁻ f * u⁺`, where `u⁺` is
-  the positive part (`MeasureTheory.ofReal_integral_toReal_mul_le`).
+  the positive part (`MeasureTheory.ofReal_integral_toReal_mul_le`). This needs no measurability.
 -/
 
 public section
@@ -28,8 +29,9 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- If the product of two `[0, ∞]`-valued functions has finite integral, then this integral is the
-Bochner integral of the product of their real values. -/
+/-- If the product of two `[0, ∞]`-valued functions is almost everywhere measurable and has finite
+integral, then the real value of this integral is the Bochner integral of the product of their real
+values. -/
 theorem integral_toReal_mul_toReal {f g : α → ℝ≥0∞} (hm : AEMeasurable (fun x ↦ f x * g x) μ)
     (hfg : ∫⁻ x, f x * g x ∂μ ≠ ∞) :
     ∫ x, (f x).toReal * (g x).toReal ∂μ = (∫⁻ x, f x * g x ∂μ).toReal := by

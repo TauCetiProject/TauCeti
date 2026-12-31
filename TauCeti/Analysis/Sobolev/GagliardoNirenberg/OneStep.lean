@@ -459,11 +459,13 @@ private theorem eLpNorm_fderiv_apply_rpow_le {U : E → F} (hU : ContDiff ℝ 2 
     (abs_le.2 ⟨by linarith, by linarith⟩) hκ).trans ?_
   rw [show q - 1 + (1 - q * b.toReal⁻¹) = q - q * b.toReal⁻¹ by ring,
     show q - 1 - (1 - q * b.toReal⁻¹) = q - q * a.toReal⁻¹ by linarith]
+  have hpow {t : ℝ} (ht : 0 ≤ t) (x : E) :
+      ENNReal.ofReal (‖fderiv ℝ U x v‖ ^ t) = ‖fderiv ℝ U x v‖ₑ ^ t := by
+    rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) ht, ofReal_norm]
+  simp only [hpow (sub_nonneg.2 hα), hpow (sub_nonneg.2 hβ)]
   gcongr
-  · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable hq0
-      (by linarith)
-  · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable hq0
-      (by linarith)
+  · exact lintegral_rpow_enorm_mul_enorm_le _ _ hq0 (sub_nonneg.2 hβ)
+  · exact lintegral_rpow_enorm_mul_enorm_le _ _ hq0 (sub_nonneg.2 hα)
 
 /-- **The one-step interpolation inequality along a direction.** Let `1 ≤ a, b ≤ ∞` and
 `1 ≤ q < ∞` with `1 / a + 1 / b = 2 / q`. For a `C²` function `U` with compact support and a

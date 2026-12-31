@@ -24,7 +24,9 @@ seminorms of both sides gives `t ≤ μ(X)^{-1/p} ‖u‖_{Lᵖ(μ)}`
 Under a probability measure the factor `μ(X)^{1/p}` is `1`, so a constant `c` has `Lᵖ(μ)`
 seminorm `‖c‖` (`MeasureTheory.eLpNorm_const_of_isProbabilityMeasure`), and an almost everywhere
 strongly measurable function bounded in norm by `C` almost everywhere has `Lᵖ(μ)` seminorm at most
-`C` (`MeasureTheory.eLpNorm_le_ofReal_of_ae_norm_le`).
+`C` (`MeasureTheory.eLpNorm_le_ofReal_of_ae_norm_le`). For the exponent `∞` and an arbitrary
+measure, the seminorm of a constant `c` is at most `‖c‖`
+(`MeasureTheory.eLpNorm_exponent_top_const_le`).
 
 Applied to `‖c‖ - A`, this is the averaging step that turns an almost-everywhere oscillation bound
 `dist c (u y) ≤ A` with respect to a nonzero measure `μ` into a bound on `‖c‖`: if `u` has finite
@@ -61,6 +63,14 @@ seminorm equal to the norm of its value when `μ` is a probability measure. -/
 theorem eLpNorm_const_of_isProbabilityMeasure {E : Type*} [TopologicalSpace E] [ENorm E]
     [IsProbabilityMeasure μ] (c : E) (hp : p ≠ 0) : eLpNorm (fun _ : X ↦ c) p μ = ‖c‖ₑ := by
   rw [eLpNorm_const c hp (IsProbabilityMeasure.ne_zero μ), measure_univ, ENNReal.one_rpow, mul_one]
+
+/-- The `L^∞(μ)` seminorm of a constant function is at most the norm of its value, for every measure
+`μ`. For `μ ≠ 0` there is equality, see `MeasureTheory.eLpNorm_const`, and for `μ = 0` the seminorm
+is zero. -/
+theorem eLpNorm_exponent_top_const_le {E : Type*} [TopologicalSpace E] [ENorm E] (c : E) :
+    eLpNorm (fun _ : X ↦ c) ∞ μ ≤ ‖c‖ₑ := by
+  simpa using eLpNorm_le_of_ae_eNorm_bound (p := ∞) (μ := μ) aestronglyMeasurable_const
+    (.of_forall fun _ ↦ le_refl ‖c‖ₑ)
 
 /-- **A bounded function under a probability measure.** An almost everywhere strongly measurable
 function that is bounded in norm by `C` almost everywhere has `Lᵖ(μ)` seminorm at most `C` when `μ`

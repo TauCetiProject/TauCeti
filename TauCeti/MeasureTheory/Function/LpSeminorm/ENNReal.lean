@@ -15,7 +15,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 # `Lᵖ` seminorms of `[0, ∞]`-valued functions
 
 Weights naturally take values in `[0, ∞]`. This file relates their `Lᵖ` seminorms to those of real
-functions, and computes them for powers and finite linear combinations.
+functions, computes the seminorms of powers, and proves that finite linear combinations with
+nonnegative coefficients of functions with finite seminorm have finite seminorm.
 
 * A function `f : α → ℝ≥0∞` that is finite almost everywhere has the same `Lᵖ` seminorms as the real
   function `x ↦ (f x).toReal` (`MeasureTheory.eLpNorm_toReal`). For `p ≠ 0` this applies to every

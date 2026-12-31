@@ -11,6 +11,7 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Data.EReal.Module
 import Mathlib.Analysis.Convex.NNReal
 import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Topology.Instances.ENNReal.Dense
 import TauCeti.Topology.Instances.EReal.Affine
 
@@ -110,13 +111,11 @@ theorem ENNReal.convexOn_rpow_of_nonpos {r : ℝ} (hr : r ≤ 0) :
   · simp [ENNReal.zero_rpow_of_neg hr, ha.ne']
   rcases eq_or_ne y 0 with rfl | hy
   · simp [ENNReal.zero_rpow_of_neg hr, hb.ne']
-  have hpow {z : ℝ≥0∞} (hz : z ≠ 0) (c : ℝ≥0) : z ^ (c : ℝ) ≠ 0 := by
-    simp [ENNReal.rpow_eq_zero_iff, hz, c.coe_nonneg.not_gt]
+  have hpow {z : ℝ≥0∞} (hz : z ≠ 0) (c : ℝ≥0) : z ^ (c : ℝ) ≠ 0 :=
+    (ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.2 hz) c.coe_nonneg).ne'
   -- Raise the inequality between the geometric and the arithmetic mean to the power `r`.
-  calc (a * x + b * y) ^ r ≤ (x ^ (a : ℝ) * y ^ (b : ℝ)) ^ r := by
-        rw [← neg_neg r, ENNReal.rpow_neg _ (-r), ENNReal.rpow_neg _ (-r), ENNReal.inv_le_inv]
-        exact ENNReal.rpow_le_rpow (ENNReal.geom_mean_le_arith_mean2_weighted a b x y hab)
-          (neg_nonneg.2 hr.le)
+  calc (a * x + b * y) ^ r ≤ (x ^ (a : ℝ) * y ^ (b : ℝ)) ^ r :=
+        ENNReal.rpow_le_rpow_of_nonpos (ENNReal.geom_mean_le_arith_mean2_weighted a b x y hab) hr.le
     _ = (x ^ r) ^ (a : ℝ) * (y ^ r) ^ (b : ℝ) := by
         rw [ENNReal.mul_rpow_of_ne_zero (hpow hx a) (hpow hy b)]
         simp only [← ENNReal.rpow_mul, mul_comm]

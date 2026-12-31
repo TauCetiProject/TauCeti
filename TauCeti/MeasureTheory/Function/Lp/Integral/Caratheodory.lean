@@ -72,8 +72,10 @@ namespace MeasureTheory.Measure.AbsolutelyContinuous
 variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
   {μ ν : Measure α} {p : ℝ≥0∞} {Φ : α → F → ℝ} {Ψ : α → F → ℝ≥0∞}
 
-/-- The integral of an `ℝ≥0∞`-valued integrand that is lower semicontinuous in its second variable
-is norm lower semicontinuous on `Lp`. The integrand may take the value `∞`. -/
+/-- Let `ν ≪ μ`, and let `Ψ` be an `ℝ≥0∞`-valued integrand that is lower semicontinuous in its
+second variable and for which `x ↦ Ψ x (u x)` is `ν`-almost everywhere measurable for every `u` in
+`Lp`. Then its integral is norm lower semicontinuous on `Lp`. The integrand may take the value `∞`.
+-/
 theorem lowerSemicontinuous_lintegral_apply_Lp [Fact (1 ≤ p)] (hν : ν ≪ μ)
     (hΨ_meas : ∀ u : Lp F p μ, AEMeasurable (fun x ↦ Ψ x (u x)) ν)
     (hΨ_lsc : ∀ᵐ x ∂ν, LowerSemicontinuous (Ψ x)) :
@@ -92,8 +94,9 @@ theorem lowerSemicontinuous_lintegral_apply_Lp [Fact (1 ≤ p)] (hν : ν ≪ μ
       lintegral_liminf_le' fun n ↦ hΨ_meas (u (s n))
     _ ≤ c := liminf_le_of_frequently_le (Frequently.of_forall fun n ↦ hu (s n))
 
-/-- The integral of an `ℝ≥0∞`-valued integrand that is convex in its second variable is convex on
-`Lp`, with weights in `ℝ≥0`. The integral may be infinite. -/
+/-- Let `ν ≪ μ`, and let `Ψ` be an `ℝ≥0∞`-valued integrand that is convex in its second variable and
+for which `x ↦ Ψ x (u x)` is `ν`-almost everywhere measurable for every `u` in `Lp`. Then its
+integral is convex on `Lp`, with weights in `ℝ≥0`. The integral may be infinite. -/
 theorem convexOn_lintegral_apply_Lp [NormedSpace ℝ F] (hν : ν ≪ μ)
     (hΨ_meas : ∀ u : Lp F p μ, AEMeasurable (fun x ↦ Ψ x (u x)) ν)
     (hΨ_conv : ∀ᵐ x ∂ν, ConvexOn ℝ≥0 univ (Ψ x)) :
@@ -102,19 +105,20 @@ theorem convexOn_lintegral_apply_Lp [NormedSpace ℝ F] (hν : ν ≪ μ)
   calc
     ∫⁻ x, Ψ x ((a • u + b • v) x) ∂ν ≤ ∫⁻ x, a • Ψ x (u x) + b • Ψ x (v x) ∂ν := by
       apply lintegral_mono_ae
-      filter_upwards [hν.ae_le (Lp.coeFn_add (a • u) (b • v)),
+      filter_upwards [hν.ae_le (Lp.coeFn_add ((a : ℝ) • u) ((b : ℝ) • v)),
         hν.ae_le (Lp.coeFn_smul (a : ℝ) u), hν.ae_le (Lp.coeFn_smul (b : ℝ) v), hΨ_conv]
         with x hx hxu hxv hcx
-      rw [hx, Pi.add_apply, NNReal.smul_def a u, NNReal.smul_def b v, hxu, hxv, Pi.smul_apply,
-        Pi.smul_apply, ← NNReal.smul_def, ← NNReal.smul_def]
-      exact hcx.2 (mem_univ _) (mem_univ _) ha hb hab
+      simpa only [NNReal.smul_def, hx, hxu, hxv, Pi.add_apply, Pi.smul_apply] using
+        hcx.2 (mem_univ (u x)) (mem_univ (v x)) ha hb hab
     _ = a • ∫⁻ x, Ψ x (u x) ∂ν + b • ∫⁻ x, Ψ x (v x) ∂ν := by
       simp only [ENNReal.smul_def, smul_eq_mul]
       rw [lintegral_add_left' ((hΨ_meas u).const_mul _),
         lintegral_const_mul' _ _ ENNReal.coe_ne_top, lintegral_const_mul' _ _ ENNReal.coe_ne_top]
 
-/-- The integral of an `ℝ≥0∞`-valued integrand that is convex and lower semicontinuous in its second
-variable is weakly lower semicontinuous on `Lp`. The integrand may take the value `∞`. -/
+/-- Let `ν ≪ μ`, and let `Ψ` be an `ℝ≥0∞`-valued integrand that is convex and lower semicontinuous
+in its second variable and for which `x ↦ Ψ x (u x)` is `ν`-almost everywhere measurable for every
+`u` in `Lp`. Then its integral is weakly lower semicontinuous on `Lp`. The integrand may take the
+value `∞`. -/
 theorem lowerSemicontinuous_lintegral_apply_toWeakSpace_symm [Fact (1 ≤ p)] [NormedSpace ℝ F]
     (hν : ν ≪ μ) (hΨ_meas : ∀ u : Lp F p μ, AEMeasurable (fun x ↦ Ψ x (u x)) ν)
     (hΨ_lsc : ∀ᵐ x ∂ν, LowerSemicontinuous (Ψ x))

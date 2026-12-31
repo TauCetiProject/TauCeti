@@ -40,8 +40,11 @@ theorems of Maurey and Rubio de Francia.
 
 ## Main results
 
-* `TauCeti.KyFan.exists_forall_le`: a common point of `K` at which every function of a family lies
-  below its prescribed bound.
+* `TauCeti.KyFan.exists_forall_le_of_fintype`: for a finite family of functions, a common point of
+  `K` at which every function lies below its prescribed bound. Only the convex combinations in which
+  all coefficients are positive have to be tested.
+* `TauCeti.KyFan.exists_forall_le`: the same for an arbitrary family. Here the convex combinations
+  of all finite subfamilies have to be tested.
 * `TauCeti.Kneser.exists_iSup₂_eq_iSup₂_iInf₂`: a point of `K` at which the supremum over `D`
   equals the supremum over `D` of the infima over `K`.
 * `TauCeti.Kneser.iInf₂_iSup₂_eq_iSup₂_iInf₂`: the minimax equality.
@@ -78,9 +81,13 @@ variable {W : Type*} [AddCommMonoid W] [SMul ℝ W] [TopologicalSpace W] {K : Se
 
 namespace KyFan
 
-/-- The finite step of Ky Fan's lemma, for a finite family of functions and positive coefficients on
-the whole index type. -/
-private theorem exists_forall_le_of_fintype {ι : Type*} [Fintype ι] {φ : ι → W → EReal} {b : ι → ℝ}
+/-- **Ky Fan's lemma for finite families** of functions with values in `(-∞, ∞]`. Let `K` be a
+nonempty compact convex set and `φ i` a finite family of functions, each convex along segments of
+`K`, lower semicontinuous on `K` and never `⊥` on `K`. If the infimum over `K` of every convex
+combination `∑ i, c i * φ i` with `c i > 0` for all `i` is at most `∑ i, c i * b i`, then some
+`y ∈ K` satisfies `φ i y ≤ b i` for every `i`. Compared with `TauCeti.KyFan.exists_forall_le`, the
+convex combinations in which some coefficients vanish need not be tested. -/
+theorem exists_forall_le_of_fintype {ι : Type*} [Fintype ι] {φ : ι → W → EReal} {b : ι → ℝ}
     (hk : K.Nonempty) (hkc : Convex ℝ K) (hc : IsCompact K) (hb : ∀ i, ∀ y ∈ K, φ i y ≠ ⊥)
     (hl : ∀ i, LowerSemicontinuousOn (φ i) K)
     (hy : ∀ i, ∀ y ∈ K, ∀ z ∈ K, ∀ a b : ℝ, 0 < a → 0 < b → a + b = 1 →

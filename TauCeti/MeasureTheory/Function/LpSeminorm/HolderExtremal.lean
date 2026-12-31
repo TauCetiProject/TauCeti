@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.ENNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -27,9 +28,9 @@ satisfies `∫ ‖f‖ₑ (‖f‖ₑ / N) ^ (p - 1) = N` when `N ≠ 0`
 * For `0 < p ≤ 1` and `1 / p = 1 + 1 / q` its reciprocal has `L^q` seminorm one. So `‖f‖_p` is
   attained as `∫ ‖f‖ₑ w⁻¹` for some `w` in the unit ball of `L^q`
   (`MeasureTheory.exists_eLpNorm_le_one_lintegral_enorm_mul_inv_eq`). This attains equality in the
-  inequality `‖f‖_p ≤ (∫ ‖f‖ₑ w⁻¹) ‖w‖_q`
-  (`MeasureTheory.eLpNorm_le_lintegral_enorm_mul_inv_mul`), which is Hölder's inequality for the
-  exponents `1` and `q`.
+  inequality `‖f‖_p ≤ (∫ ‖f‖ₑ w⁻¹) ‖w‖_q`, which is Hölder's inequality for the exponents `1` and
+  `q`. It holds for almost everywhere strongly measurable `f` if both factors on the right are
+  finite (`MeasureTheory.eLpNorm_le_lintegral_enorm_mul_inv_mul`).
 
 No σ-finiteness is assumed. The functions `v` and `w` have values in `ℝ≥0∞`, and products and
 inverses follow the conventions `0 * ∞ = 0`, `0⁻¹ = ∞` and `∞⁻¹ = 0`.
@@ -62,31 +63,24 @@ theorem lintegral_enorm_mul_rpow_enorm_div_eLpNorm (hp : p ≠ ∞) (hf0 : eLpNo
     exact hf0 (eLpNorm_exponent_zero hfm)
   have ht : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   set N := eLpNorm f p μ
-  have hNt : N ^ p.toReal ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hf0, hf]
   have hfin : ∀ᵐ x ∂μ, ‖f x‖ₑ < ∞ :=
     ((memLp_iff_eLpNorm_of_ne_zero hp0).2 hf.lt_top).ae_enorm_lt_top hp0
   calc ∫⁻ x, ‖f x‖ₑ * (‖f x‖ₑ / N) ^ (p.toReal - 1) ∂μ
-      = ∫⁻ x, N * (‖f x‖ₑ ^ p.toReal * (N ^ p.toReal)⁻¹) ∂μ := by
+      = ∫⁻ x, N * (‖f x‖ₑ / N) ^ p.toReal ∂μ := by
         refine lintegral_congr_ae (hfin.mono fun x hx ↦ ?_)
         have hu : ‖f x‖ₑ / N ≠ ∞ := ENNReal.div_ne_top hx.ne hf0
         have hpow : ‖f x‖ₑ / N * (‖f x‖ₑ / N) ^ (p.toReal - 1) = (‖f x‖ₑ / N) ^ p.toReal := by
           simpa only [ENNReal.rpow_one, add_sub_cancel] using
             (ENNReal.rpow_add_of_add_pos hu 1 (p.toReal - 1) (by simpa using ht)).symm
-        calc ‖f x‖ₑ * (‖f x‖ₑ / N) ^ (p.toReal - 1)
-            = N * (‖f x‖ₑ / N * (‖f x‖ₑ / N) ^ (p.toReal - 1)) := by
-              rw [← mul_assoc, ENNReal.mul_div_cancel hf0 hf]
-          _ = N * (‖f x‖ₑ ^ p.toReal * (N ^ p.toReal)⁻¹) := by
-              rw [hpow, ENNReal.div_rpow_of_nonneg _ _ ht.le, div_eq_mul_inv]
-    _ = N * (N ^ p.toReal * (N ^ p.toReal)⁻¹) := by
-        rw [lintegral_const_mul' _ _ hf, lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 hNt),
-          lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hfm]
+        dsimp only
+        rw [← hpow, ← mul_assoc, ENNReal.mul_div_cancel hf0 hf]
+    _ = N * eLpNorm (fun x ↦ (‖f x‖ₑ / N) ^ p.toReal) 1 μ := by
+        rw [lintegral_const_mul' _ _ hf, eLpNorm_one_eq_lintegral_eNorm
+          ((hfm.eNorm.div_const N).pow_const _).aestronglyMeasurable]
+        simp only [eNorm_eq_self]
     _ = N := by
-        rw [ENNReal.mul_inv_cancel hNt (ENNReal.rpow_ne_top_of_nonneg ht.le hf), mul_one]
-
-private theorem eLpNorm_one_top_le (μ : Measure α) : eLpNorm (fun _ : α ↦ (1 : ℝ≥0∞)) ∞ μ ≤ 1 := by
-  rcases eq_or_ne μ 0 with rfl | hμ
-  · simp
-  · rw [eLpNorm_exponent_top aestronglyMeasurable_const, eLpNormEssSup_const _ hμ, eNorm_eq_self]
+        rw [eLpNorm_rpow_enorm_div_eLpNorm (q := 1) hf0 hf ht
+          (by rw [one_mul, ENNReal.ofReal_toReal hp]), mul_one]
 
 /-- **Attainment in Hölder's inequality.** For `1 ≤ p < ∞` with conjugate exponent `q` and `‖f‖_p`
 finite, some `v ≥ 0` in the unit ball of `L^q` has `∫ ‖f‖ₑ v = ‖f‖_p`. -/
@@ -100,7 +94,7 @@ theorem exists_eLpNorm_le_one_lintegral_enorm_mul_eq [hpq : p.HolderConjugate q]
     lintegral_enorm_mul_rpow_enorm_div_eLpNorm hp hf0 hf⟩
   rcases eq_or_ne p 1 with rfl | hp1
   · obtain rfl : q = ∞ := (HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
-    simpa using eLpNorm_one_top_le μ
+    simpa using eLpNorm_exponent_top_const_le (μ := μ) (1 : ℝ≥0∞)
   have hp1' : 1 < p := (HolderConjugate.one_le p q).lt_of_ne' hp1
   have hr : 0 < p.toReal - 1 := by
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp).2 hp1'
@@ -136,7 +130,7 @@ theorem exists_eLpNorm_le_one_lintegral_enorm_mul_inv_eq [hpq : HolderTriple 1 q
   refine ⟨fun x ↦ (‖f x‖ₑ / eLpNorm f p μ) ^ (1 - p.toReal), ?_, ?_⟩
   · rcases eq_or_ne p 1 with rfl | hp1'
     · obtain rfl : q = ∞ := (HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
-      simpa using eLpNorm_one_top_le μ
+      simpa using eLpNorm_exponent_top_const_le (μ := μ) (1 : ℝ≥0∞)
     have hr : 0 < 1 - p.toReal := by
       simpa using (ENNReal.toReal_lt_toReal hp ENNReal.one_ne_top).2 (hp1.lt_of_ne hp1')
     refine (eLpNorm_rpow_enorm_div_eLpNorm hf0 hf hr ?_).le
@@ -150,9 +144,10 @@ theorem exists_eLpNorm_le_one_lintegral_enorm_mul_inv_eq [hpq : HolderTriple 1 q
   · simp only [← ENNReal.rpow_neg, neg_sub]
     exact lintegral_enorm_mul_rpow_enorm_div_eLpNorm hp hf0 hf
 
-/-- **Hölder's inequality below one.** For `1 / p = 1 + 1 / q` and a weight `w` in `L^q` with
-`∫ ‖f‖ₑ w⁻¹` finite, `‖f‖_p ≤ (∫ ‖f‖ₑ w⁻¹) ‖w‖_q`. Finiteness of the integral gives
-`‖f‖ₑ = 0` almost everywhere on the zero set of `w`. -/
+/-- **Hölder's inequality below one.** Let `1 / p = 1 + 1 / q`, let `f` be almost everywhere
+strongly measurable, and let `w` be a weight in `L^q` with `∫ ‖f‖ₑ w⁻¹` finite. Then
+`‖f‖_p ≤ (∫ ‖f‖ₑ w⁻¹) ‖w‖_q`. Finiteness of the integral gives `‖f‖ₑ = 0` almost everywhere on the
+zero set of `w`. -/
 theorem eLpNorm_le_lintegral_enorm_mul_inv_mul [hpq : HolderTriple 1 q p] {w : α → ℝ≥0∞}
     (hf : AEStronglyMeasurable f μ) (hw : eLpNorm w q μ ≠ ∞)
     (hfw : ∫⁻ x, ‖f x‖ₑ * (w x)⁻¹ ∂μ ≠ ∞) :
