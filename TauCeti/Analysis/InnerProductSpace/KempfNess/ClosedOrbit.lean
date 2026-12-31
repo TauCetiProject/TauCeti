@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Order.Filter.Extr
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Star.Unitary
 
@@ -110,13 +111,6 @@ private theorem size_mul_expUnit_mul_expUnit {ι : Type*} [Fintype ι] (e : Orth
     star_val_inv_expUnit hB', TauCeti.expUnit_coe, mul_apply_eq_comp, hkn, neg_smul]
 
 /-! ### The first order condition -/
-
-/-- An orthonormal eigenbasis of a self-adjoint operator. -/
-private theorem exists_eigenbasis (hA : IsSelfAdjoint A) :
-    ∃ (e : OrthonormalBasis (Fin (Module.finrank ℝ V)) ℝ V) (μ : Fin (Module.finrank ℝ V) → ℝ),
-      ∀ i, A (e i) = μ i • e i :=
-  ⟨hA.isSymmetric.eigenvectorBasis rfl, hA.isSymmetric.eigenvalues rfl, fun i ↦
-    hA.isSymmetric.apply_eigenvectorBasis rfl i⟩
 
 /-- If the size of `k * exp A` is least among the `k * exp A * exp (t B)`, then
 `∑ i, sinh (2 μ i) * ⟪e i, B (e i)⟫ = 0`, for an orthonormal eigenbasis `e` of `A`. -/
@@ -219,7 +213,9 @@ private theorem mul_expUnit_apply (k : (V →L[ℝ] V)ˣ) (A : V →L[ℝ] V) (v
 /-- The size of `k * exp A`, for `k` unitary and `A` self-adjoint, is at least `‖A‖`. -/
 private theorem norm_le_size {k : (V →L[ℝ] V)ˣ} (hk : k ∈ unitarySubgroup (V →L[ℝ] V)ˣ)
     (hA : IsSelfAdjoint A) : ‖A‖ ≤ size (k * TauCeti.expUnit A) := by
-  obtain ⟨e, μ, he⟩ := exists_eigenbasis hA
+  let e := hA.isSymmetric.eigenvectorBasis rfl
+  let μ := hA.isSymmetric.eigenvalues rfl
+  have he (i) : A (e i) = μ i • e i := hA.isSymmetric.apply_eigenvectorBasis rfl i
   have hsize := size_mul_expUnit_mul_expUnit e hk hA (.zero _) 0
   simp only [smul_zero, TauCeti.expUnit_zero, mul_one, exp_zero, one_apply_eq_self] at hsize
   rcases eq_or_ne A 0 with rfl | hA0
@@ -254,7 +250,9 @@ private theorem isCompact_prod_closedBall (hG : IsClosed (G : Set (V →L[ℝ] V
   exact (ContinuousLinearMap.isCompact_inf_unitarySubgroup_of_isClosed hG).prod
     ((isCompact_closedBall _ _).inter_left (isClosed_symmetricPart hG))
 
-/-- Every element of the orbit of `v` is `k (exp A v)` with `k * exp A` of least size. -/
+/-- Every element of the orbit of `v` is `k (exp A v)`, with `k` an isometry in `G` and `A` in the
+symmetric part of `G`, such that right multiplication of `k * exp A` by `exp (t B)` does not
+decrease the size, for every `B` in the symmetric part of `G` with `B v = 0`. -/
 private theorem exists_mul_expUnit_forall_size_le (hG : G.IsRealReductiveLinearGroup)
     (hw : w ∈ MulAction.orbit G v) :
     ∃ k ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ, ∃ A ∈ G.symmetricPart,
@@ -263,6 +261,7 @@ private theorem exists_mul_expUnit_forall_size_le (hG : G.IsRealReductiveLinearG
           size (k * TauCeti.expUnit A * TauCeti.expUnit (t • B)) := by
   have hpolar := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG.hasPolarDecomposition
   obtain ⟨⟨g₀, hg₀⟩, hgw⟩ := hw
+  simp only [smul_eq_apply] at hgw
   let S : Set (V →L[ℝ] V)ˣ := {g | g ∈ G ∧ (g : V →L[ℝ] V) v = w}
   have hS : IsClosed S := hG.isClosed.inter
     (isClosed_eq ((ContinuousLinearMap.apply ℝ V v).continuous.comp Units.continuous_val)
@@ -278,14 +277,13 @@ private theorem exists_mul_expUnit_forall_size_le (hG : G.IsRealReductiveLinearG
       ((norm_le_size (mem_inf.1 hk).2 (mem_symmetricPart.1 hA).1).trans hg)⟩, rfl⟩
   obtain ⟨g, ⟨⟨hgG, hgv⟩, hg⟩, hmin⟩ := hc.exists_isMinOn ⟨g₀, ⟨hg₀, hgw⟩, le_refl (size g₀)⟩
     continuous_size.continuousOn
+  rw [inter_ofPred_eq_sep] at hmin
+  have hminS : IsMinOn size S g := (TauCeti.isMinOn_sublevel_iff hg).1 hmin
   obtain ⟨k, hk, A, hA, rfl⟩ := hpolar g hgG
   refine ⟨k, hk, A, hA, by simpa using hgv, fun B hB hBv t ↦ ?_⟩
-  by_cases h : size (k * TauCeti.expUnit A * TauCeti.expUnit (t • B)) ≤ size g₀
-  · refine hmin ⟨⟨mul_mem hgG (expUnit_mem_of_mem_symmetricPart (smul_mem_symmetricPart t hB)), ?_⟩,
-      h⟩
-    have htB : exp (t • B) v = v := ContinuousLinearMap.exp_apply_of_apply_eq_zero (by simp [hBv])
-    rw [Units.val_mul, mul_apply_eq_comp, TauCeti.expUnit_coe, htB, hgv]
-  · exact hg.trans (not_le.1 h).le
+  refine hminS ⟨mul_mem hgG (expUnit_mem_of_mem_symmetricPart (smul_mem_symmetricPart t hB)), ?_⟩
+  have htB : exp (t • B) v = v := ContinuousLinearMap.exp_apply_of_apply_eq_zero (by simp [hBv])
+  rw [Units.val_mul, mul_apply_eq_comp, TauCeti.expUnit_coe, htB, hgv]
 
 /-- The bounded part of the orbit of a minimal vector `v` consists of vectors `k (exp A v)` with
 `A` bounded. -/
@@ -335,7 +333,7 @@ private theorem exists_forall_mem_orbit_exists_norm_le (hG : G.IsRealReductiveLi
     simpa using ((tendsto_const_nhds (x := B)).sub hφB).norm.const_mul
       (Fintype.card (Fin (Module.finrank ℝ V)) : ℝ)
   obtain ⟨n, hn⟩ := (hD.eventually_lt_const one_pos).exists
-  obtain ⟨e, μ, he⟩ := exists_eigenbasis (hsa (φ n))
+  have he := (hsa (φ n)).isSymmetric.apply_eigenvectorBasis rfl
   exact (sum_mul_inner_pos he (hA0 _) hn).ne'
     (sum_mul_inner_eq_zero he (mem_inf.1 (hk _)).2 (hsa _) hBsa (hmin _ B hBp hBv))
 

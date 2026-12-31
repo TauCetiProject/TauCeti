@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # Finite families of real linear forms
@@ -37,13 +38,7 @@ theorem exists_apply_eq_zero_and_apply_neg {U ι σ : Type*} [Finite ι] [AddCom
     ∃ u, (∀ i ∈ s, α u i = 0) ∧ ∀ i ∈ t, α u i < 0 := by
   -- `β` collects the forms of index in `s`, and `g (β u)` has the same values under `β` as `u`.
   let β : U →ₗ[ℝ] s → ℝ := LinearMap.pi fun i ↦ LinearMap.proj i.val ∘ₗ α
-  obtain ⟨g, hg⟩ : ∃ g : (s → ℝ) →ₗ[ℝ] U, ∀ u, β (g (β u)) = β u := by
-    obtain ⟨r, hr⟩ := β.rangeRestrict.exists_rightInverse_of_surjective β.range_rangeRestrict
-    obtain ⟨g, hg⟩ := r.exists_extend
-    refine ⟨g, fun u ↦ ?_⟩
-    have h : g (β u) = r (β.rangeRestrict u) := LinearMap.congr_fun hg (β.rangeRestrict u)
-    rw [h]
-    exact congrArg Subtype.val (LinearMap.congr_fun hr (β.rangeRestrict u))
+  obtain ⟨g, hg⟩ := β.exists_comp_comp_eq_self
   choose! c hc using hs
   have hlim : Tendsto (fun n ↦ β (a n)) l (𝓝 fun i ↦ c i) :=
     tendsto_pi_nhds.2 fun i ↦ hc i i.property
@@ -59,6 +54,6 @@ theorem exists_apply_eq_zero_and_apply_neg {U ι σ : Type*} [Finite ι] [AddCom
   obtain ⟨n, hn⟩ := hneg.exists
   refine ⟨_, fun i hi ↦ ?_, hn⟩
   rw [map_sub, Pi.sub_apply, sub_eq_zero]
-  exact (congr_fun (hg (a n)) ⟨i, hi⟩).symm
+  exact (congr_fun (LinearMap.congr_fun hg (a n)) ⟨i, hi⟩).symm
 
 end LinearMap

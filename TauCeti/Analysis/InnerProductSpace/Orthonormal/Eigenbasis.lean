@@ -23,8 +23,10 @@ at level `α` keeps the coordinates of index `i` with `α ≤ ‖d i‖` and kil
 
 * `OrthonormalBasis.repr_pow_apply_of_eigenbasis`: in an orthonormal eigenbasis, the coordinates
   of `(T ^ k) x` are those of `x` scaled by `d i ^ k`.
-* `OrthonormalBasis.opNorm_le_of_eigenbasis`: `‖T‖` is at most any bound for the `‖d i‖`.
-* `OrthonormalBasis.exists_opNorm_eq_of_eigenbasis`: `‖T‖` is the largest of the `‖d i‖`.
+* `OrthonormalBasis.opNorm_le_of_eigenbasis`: `‖T‖` is at most any nonnegative upper bound for the
+  `‖d i‖`.
+* `OrthonormalBasis.exists_opNorm_eq_of_eigenbasis`: on a nontrivial space, `‖T‖` is the largest of the
+  `‖d i‖`.
 * `OrthonormalBasis.repr_starProjection_eigenspace_apply_of_eigenbasis`: in an orthonormal
   eigenbasis, the projection onto the eigenspace of `λ` keeps the coordinates of index `i` with
   `d i = λ` and kills the others.
@@ -69,8 +71,8 @@ theorem repr_pow_apply_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →
   b.repr_apply_of_eigenbasis _
     (fun j ↦ HasEigenvector.pow_apply ⟨mem_eigenspace_iff.2 (hbd j), b.toBasis.ne_zero j⟩ k) x i
 
-/-- The norm of an operator with an orthonormal eigenbasis is at most any bound for the moduli of
-the eigenvalues. -/
+/-- The norm of an operator with an orthonormal eigenbasis is at most any nonnegative upper bound
+for the moduli of the eigenvalues. -/
 theorem opNorm_le_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →L[𝕜] E} {d : ι → 𝕜}
     (hbd : ∀ i, T (b i) = d i • b i) {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ i, ‖d i‖ ≤ C) : ‖T‖ ≤ C := by
   refine T.opNorm_le_bound hC₀ fun x ↦ ?_
@@ -81,8 +83,8 @@ theorem opNorm_le_of_eigenbasis (b : OrthonormalBasis ι 𝕜 E) {T : E →L[�
   gcongr
   exact hC i
 
-/-- The norm of an operator with an orthonormal eigenbasis is the largest modulus of an
-eigenvalue. -/
+/-- On a nontrivial space, the norm of an operator with an orthonormal eigenbasis is the largest
+modulus of an eigenvalue. -/
 theorem exists_opNorm_eq_of_eigenbasis [Nontrivial E] (b : OrthonormalBasis ι 𝕜 E) {T : E →L[𝕜] E}
     {d : ι → 𝕜} (hbd : ∀ i, T (b i) = d i • b i) : ∃ i, ‖T‖ = ‖d i‖ ∧ ∀ j, ‖d j‖ ≤ ‖d i‖ := by
   have : Nonempty ι := b.toBasis.index_nonempty

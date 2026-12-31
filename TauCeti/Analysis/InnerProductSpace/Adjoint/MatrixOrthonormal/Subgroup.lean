@@ -23,7 +23,8 @@ gives an isomorphism of topological groups `(E →L[𝕜] E)ˣ ≃ₜ* GL ι �
 
 ## Main results
 
-* `Subgroup.mem_toMatrixOrthonormal_iff`: membership in the matrix group.
+* `Subgroup.mem_toMatrixOrthonormal_iff`: an invertible matrix lies in the matrix group exactly when
+  the operator with this matrix lies in `G`.
 * `Subgroup.isClosed_toMatrixOrthonormal_iff`: the matrix group is closed exactly when `G` is.
 * `Subgroup.toMatrixOrthonormal_mem_linearLieAlgebra_iff`: the Lie algebra of the matrix group
   consists of the matrices of the elements of the Lie algebra of `G`.
@@ -48,17 +49,22 @@ def toMatrixOrthonormal : Subgroup (Matrix.GeneralLinearGroup ι 𝕜) :=
     (E →L[𝕜] E)ˣ →* Matrix.GeneralLinearGroup ι 𝕜)
 
 variable (G) in
+/-- The matrix group of `G` is the image of `G` under
+`ContinuousLinearMap.unitsToMatrixOrthonormal b`. -/
 theorem toMatrixOrthonormal_def : G.toMatrixOrthonormal b =
     G.map (ContinuousLinearMap.unitsToMatrixOrthonormal b :
       (E →L[𝕜] E)ˣ →* Matrix.GeneralLinearGroup ι 𝕜) := by
   rfl
 
+/-- The matrix group of the group of all invertible operators is the general linear group. -/
 @[simp]
 theorem toMatrixOrthonormal_top :
     (⊤ : Subgroup (E →L[𝕜] E)ˣ).toMatrixOrthonormal b = ⊤ := by
   rw [toMatrixOrthonormal_def]
   exact map_top_of_surjective _ (ContinuousLinearMap.unitsToMatrixOrthonormal b).surjective
 
+/-- The matrix of an invertible operator belongs to the matrix group of `G` exactly when the operator
+belongs to `G`. -/
 @[simp]
 theorem unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff {g : (E →L[𝕜] E)ˣ} :
     ContinuousLinearMap.unitsToMatrixOrthonormal b g ∈ G.toMatrixOrthonormal b ↔ g ∈ G :=
@@ -66,6 +72,8 @@ theorem unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff {g : (E →L[𝕜] 
     (E →L[𝕜] E)ˣ →* Matrix.GeneralLinearGroup ι 𝕜))
     (ContinuousLinearMap.unitsToMatrixOrthonormal b).injective
 
+/-- An invertible matrix belongs to the matrix group of `G` exactly when its inverse image under
+`ContinuousLinearMap.unitsToMatrixOrthonormal b`, the operator with this matrix, belongs to `G`. -/
 theorem mem_toMatrixOrthonormal_iff {g : Matrix.GeneralLinearGroup ι 𝕜} :
     g ∈ G.toMatrixOrthonormal b ↔ (ContinuousLinearMap.unitsToMatrixOrthonormal b).symm g ∈ G := by
   rw [← unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff b, ContinuousMulEquiv.apply_symm_apply]

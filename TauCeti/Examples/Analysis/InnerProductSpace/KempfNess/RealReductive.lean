@@ -134,19 +134,18 @@ theorem isClosed_and_not_isRealReductiveLinearGroup_upperUnitriangular :
 
 /-! ### Positive dilations of the line -/
 
-private theorem apply_eq_mul_apply_one (g : ℝ →L[ℝ] ℝ) (x : ℝ) : g x = x * g 1 := by
-  simpa using g.map_smul x 1
-
 /-- The group `ℝ_{>0}` of the dilations `x ↦ c * x`, `0 < c`, of the line. -/
 noncomputable def positiveDilations : Subgroup (ℝ →L[ℝ] ℝ)ˣ where
   carrier := {g | 0 < (g : ℝ →L[ℝ] ℝ) 1}
   one_mem' := by simp
   mul_mem' {g h} hg hh := by
-    rw [mem_ofPred_eq, Units.val_mul, mul_apply_eq_comp, apply_eq_mul_apply_one]
-    exact mul_pos hh hg
+    rw [mem_ofPred_eq, Units.val_mul, mul_apply_eq_comp]
+    exact (mul_pos hg hh).trans_eq
+      (Dual.apply_one_mul_eq ((g : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ) _)
   inv_mem' {g} hg := by
-    have h : ((g⁻¹ : (ℝ →L[ℝ] ℝ)ˣ) : ℝ →L[ℝ] ℝ) 1 * (g : ℝ →L[ℝ] ℝ) 1 = 1 := by
-      rw [← apply_eq_mul_apply_one, ← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
+    have h : ((g⁻¹ : (ℝ →L[ℝ] ℝ)ˣ) : ℝ →L[ℝ] ℝ) 1 * (g : ℝ →L[ℝ] ℝ) 1 = 1 :=
+      (Dual.apply_one_mul_eq (((g⁻¹ : (ℝ →L[ℝ] ℝ)ˣ) : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ) _).trans
+        (ContinuousLinearMap.units_inv_apply_apply g 1)
     exact (pos_iff_pos_of_mul_pos (h ▸ one_pos)).2 hg
 
 theorem mem_positiveDilations {g : (ℝ →L[ℝ] ℝ)ˣ} :
@@ -158,8 +157,8 @@ line. -/
 theorem symmetricPart_positiveDilations : positiveDilations.symmetricPart = univ := by
   refine eq_univ_of_forall fun A ↦ Subgroup.mem_symmetricPart_iff.2 ⟨fun x y ↦ ?_, fun t ↦
     ⟨expUnit (t • A), ?_, expUnit_coe _⟩⟩
-  · simp only [ContinuousLinearMap.coe_coe, apply_eq_mul_apply_one A x,
-      apply_eq_mul_apply_one A y, Real.inner_apply]
+  · rw [← Dual.apply_one_mul_eq (A : ℝ →ₗ[ℝ] ℝ) x,
+      ← Dual.apply_one_mul_eq (A : ℝ →ₗ[ℝ] ℝ) y, Real.inner_apply, Real.inner_apply]
     ring
   · have h : (t • A) (1 : ℝ) = (t * A 1) • (1 : ℝ) := by simp
     rw [mem_positiveDilations, expUnit_coe, (t • A).exp_apply_of_apply_eq_smul h,

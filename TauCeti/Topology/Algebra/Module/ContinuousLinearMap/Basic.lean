@@ -60,6 +60,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   unit continuous linear endomorphism and its inverse undo each other pointwise.
 * `Subgroup.smul_eq_apply`: an element `g` of a group of unit continuous linear endomorphisms acts
   on vectors by application, `g • x = g x`.
+* `Subgroup.apply_mem_of_mapsTo`: such an element, as an operator, maps every invariant set of the
+  group into itself.
 * `ContinuousLinearMap.mul_self_eq_neg_one_iff_comp_eq_neg_id`: `A * A = -1` in the ring of
   continuous linear endomorphisms is `A ∘ A = -id`.
 * `ContinuousLinearMap.involutive_of_mul_self_eq_one`: a continuous linear endomorphism `f` with
@@ -188,6 +190,14 @@ theorem _root_.Subgroup.smul_eq_apply {R M : Type*} [Semiring R] [AddCommMonoid 
     [TopologicalSpace M] [ContinuousAdd M] {G : Subgroup (M →L[R] M)ˣ} (g : G) (x : M) :
     g • x = ((g : (M →L[R] M)ˣ) : M →L[R] M) x := by
   rw [Subgroup.smul_def, Units.smul_def, ContinuousLinearMap.smul_def]
+
+/-- The elements of a group `G` of invertible operators, as operators, map a `G`-invariant set into
+itself. -/
+theorem _root_.Subgroup.apply_mem_of_mapsTo {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [TopologicalSpace M] [ContinuousAdd M] {G : Subgroup (M →L[R] M)ˣ} {Y : Set M}
+    (hY : ∀ g : G, Set.MapsTo (g • ·) Y Y) {g : (M →L[R] M)ˣ} (hg : g ∈ G) {x : M} (hx : x ∈ Y) :
+    (g : M →L[R] M) x ∈ Y := by
+  simpa only [Subgroup.smul_eq_apply] using hY ⟨g, hg⟩ hx
 
 /-- `A * A = -1` in the ring of continuous linear endomorphisms is `A ∘ A = -id`. -/
 theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [TopologicalSpace M]

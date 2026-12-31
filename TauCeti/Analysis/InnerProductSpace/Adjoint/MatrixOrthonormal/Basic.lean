@@ -33,6 +33,8 @@ groups, which carries the isometries to the unitary matrices.
   `b j` to `∑ i, M i j • b i`.
 * `ContinuousLinearMap.isHermitian_toMatrixOrthonormal_iff`: an operator is self-adjoint exactly
   when its matrix is Hermitian.
+* `ContinuousLinearMap.toMatrixOrthonormal_mem_map_iff`: membership in the image of a subspace of
+  operators.
 * `ContinuousLinearMap.unitsToMatrixOrthonormal_expUnit`: compatibility with the exponential.
 * `ContinuousLinearMap.toMatrixOrthonormal_mem_unitary_iff`,
   `ContinuousLinearMap.unitsToMatrixOrthonormal_mem_unitarySubgroup_iff`: an operator, or an
@@ -106,6 +108,15 @@ theorem isSymm_toMatrixOrthonormal_iff {V : Type*} [NormedAddCommGroup V] [Inner
     [FiniteDimensional ℝ V] [CompleteSpace V] (b : OrthonormalBasis ι ℝ V) {A : V →L[ℝ] V} :
     (toMatrixOrthonormal b A).IsSymm ↔ IsSelfAdjoint A := by
   rw [← Matrix.isHermitian_iff_isSymm, isHermitian_toMatrixOrthonormal_iff]
+
+/-- The matrix of `A` lies in the image of a subspace `S` exactly when `A` lies in `S`.
+
+This is not a `simp` lemma: its left-hand side is not in `simp` normal form, by
+`Submodule.mem_map_equiv`. -/
+theorem toMatrixOrthonormal_mem_map_iff {S : Submodule 𝕜 (E →L[𝕜] E)} {A : E →L[𝕜] E} :
+    toMatrixOrthonormal b A ∈ S.map (toMatrixOrthonormal b).toAlgEquiv.toLinearMap ↔ A ∈ S := by
+  simp only [Submodule.mem_map, AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv,
+    EmbeddingLike.apply_eq_iff_eq, exists_eq_right]
 
 theorem continuous_toMatrixOrthonormal : Continuous (toMatrixOrthonormal b) :=
   (toMatrixOrthonormal b).toAlgEquiv.toLinearMap.continuous_of_finiteDimensional

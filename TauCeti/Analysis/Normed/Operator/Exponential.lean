@@ -181,6 +181,11 @@ theorem exp_withLpProdMap {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y
 theorem exp_neg_apply_exp_apply (A : X →L[𝕜] X) (x : X) : exp (-A) (exp A x) = x := by
   simpa using (A.exp_add_smul_apply (-1) 1 x).symm
 
+/-- The exponential of `A` undoes the exponential of `-A`. -/
+@[simp]
+theorem exp_apply_exp_neg_apply (A : X →L[𝕜] X) (x : X) : exp A (exp (-A) x) = x := by
+  simpa only [neg_neg] using (-A).exp_neg_apply_exp_apply x
+
 /-- The exponential `exp B` of a continuous endomorphism of a Banach space, as a continuous linear
 automorphism with inverse `exp (-B)`. -/
 noncomputable def expEquiv (B : X →L[𝕜] X) : X ≃L[𝕜] X :=

@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # Real reductive linear groups
@@ -43,6 +45,8 @@ isometries in `G` and `𝔱` is a maximal abelian subspace of `𝔭`, that is,
   linear groups.
 * `Subgroup.IsRealReductiveLinearGroup.finite_connectedComponents`: a real reductive linear group
   has finitely many connected components.
+* `Submodule.IsMaximalAbelianIn.isSelfAdjoint`, `Submodule.IsMaximalAbelianIn.pairwise_commute`: the
+  elements of a maximal abelian subspace of `𝔭` are self-adjoint and commute with each other.
 * `Subgroup.isMaximalAbelianSymmetric_map_toMatrixOrthonormal_iff`: comparison of maximal abelian
   subspaces.
 * `Subgroup.exists_conj_mem_of_isMaximalAbelianIn`: every element of `𝔭` is conjugate
@@ -95,8 +99,8 @@ namespace IsRealReductiveLinearGroup
 components. -/
 theorem finite_connectedComponents [FiniteDimensional ℝ V] (hG : G.IsRealReductiveLinearGroup) :
     Finite (ConnectedComponents G) := by
-  -- `k * exp A` is joined to `k` in `G`, and the group `K` of isometries in `G` is a compact Lie
-  -- group.
+  -- `k * exp A` lies in the component of `k`, since `exp A` lies in the identity component of `G`,
+  -- and the group `K` of isometries in `G` is a compact Lie group.
   let K := G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ
   have hK : IsCompact (K : Set (V →L[ℝ] V)ˣ) :=
     ContinuousLinearMap.isCompact_inf_unitarySubgroup_of_isClosed hG.isClosed
@@ -113,14 +117,10 @@ theorem finite_connectedComponents [FiniteDimensional ℝ V] (hG : G.IsRealReduc
     hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG.hasPolarDecomposition g hg
   refine ⟨ConnectedComponents.mk ⟨k, hk⟩, ?_⟩
   rw [Continuous.connectedComponentsMap_mk]
-  let γ : ℝ → G := fun t ↦ ⟨k * TauCeti.expUnit (t • A), mul_mem (mem_inf.1 hk).1
-    (expUnit_mem_of_mem_symmetricPart (smul_mem_symmetricPart t hA))⟩
-  have hγ : Continuous γ := (continuous_const.mul
-    (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const))).subtype_mk _
-  refine ConnectedComponents.coe_eq_coe'.2 ((isPreconnected_range hγ).subset_connectedComponent
-    ⟨1, ?_⟩ ⟨0, ?_⟩)
-  · simp [γ]
-  · exact Subtype.ext (by simp [γ])
+  refine (ConnectedComponents.mk_eq_mk_iff_mem_connectedComponentIn.2
+    ((mem_connectedComponentIn_iff (mem_inf.1 hk).1).2 ?_)).symm
+  rw [inv_mul_cancel_left]
+  exact expUnit_mem_ambientConnectedComponentOfOne (mem_symmetricPart.1 hA).2
 
 end IsRealReductiveLinearGroup
 
@@ -154,11 +154,9 @@ theorem isRealReductiveLinearGroup_iff_isSelfAdjointLinearGroup :
       (hG.hasPolarDecomposition.star_mem
         ((unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff b).1 hg))
   · have := hG.finite_connectedComponents
-    have hc : Continuous fun g : G ↦ (⟨e g, (unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff
-        b).2 g.property⟩ : G.toMatrixOrthonormal b) :=
-      (e.continuous.comp continuous_subtypeVal).subtype_mk _
-    refine hc.finite_connectedComponents_of_surjective fun ⟨g, hg⟩ ↦ ?_
-    exact ⟨⟨e.symm g, (mem_toMatrixOrthonormal_iff b).1 hg⟩, Subtype.ext (e.apply_symm_apply g)⟩
+    rw [toMatrixOrthonormal_def]
+    exact (e.subgroupMap G).continuous.finite_connectedComponents_of_surjective
+      (e.subgroupMap G).surjective
   · obtain ⟨⟨k, X⟩, ⟨hk, hX, hXs, h⟩, -⟩ := hG.existsUnique_mul_expUnit
       ((unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff b).2 hg)
     obtain ⟨u, rfl⟩ := e.surjective k
@@ -176,12 +174,17 @@ end Matrix
 
 variable [FiniteDimensional ℝ V] {𝔱 : Submodule ℝ (V →L[ℝ] V)}
 
-/-- The matrix of `A` lies in the image of `𝔱` exactly when `A` lies in `𝔱`. -/
-private theorem toMatrixOrthonormal_mem_map_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : OrthonormalBasis ι ℝ V) : ContinuousLinearMap.toMatrixOrthonormal b A ∈
-      𝔱.map (ContinuousLinearMap.toMatrixOrthonormal b).toAlgEquiv.toLinearMap ↔ A ∈ 𝔱 := by
-  simp only [Submodule.mem_map, AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv,
-    EmbeddingLike.apply_eq_iff_eq, exists_eq_right]
+/-- The elements of a maximal abelian subspace of the symmetric part of `G` are self-adjoint. -/
+theorem _root_.Submodule.IsMaximalAbelianIn.isSelfAdjoint
+    (h𝔱 : 𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule) : ∀ A ∈ 𝔱, IsSelfAdjoint A :=
+  fun _ hA ↦ (mem_symmetricPart.1 (mem_symmetricPartSubmodule.1 (h𝔱.le hA))).1
+
+/-- The elements of a maximal abelian subspace of the symmetric part of `G` commute with each
+other. -/
+theorem _root_.Submodule.IsMaximalAbelianIn.pairwise_commute
+    (h𝔱 : 𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule) :
+    (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute :=
+  fun _ hA _ hB _ ↦ commute_iff_lie_eq.2 (h𝔱.lie_eq_zero hA hB)
 
 /-- Maximal abelian subspaces of the symmetric part of `G` correspond to those of the matrix group
 of `G` in an orthonormal basis. -/
@@ -192,7 +195,7 @@ theorem isMaximalAbelianSymmetric_map_toMatrixOrthonormal_iff {ι : Type*} [Fint
       𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule := by
   let e := ContinuousLinearMap.toMatrixOrthonormal b
   have hmem {A : V →L[ℝ] V} : e A ∈ 𝔱.map e.toAlgEquiv.toLinearMap ↔ A ∈ 𝔱 :=
-    toMatrixOrthonormal_mem_map_iff b
+    ContinuousLinearMap.toMatrixOrthonormal_mem_map_iff b
   have hcomm {A B : V →L[ℝ] V} : Commute (e A) (e B) ↔ Commute A B :=
     commute_map_iff e.injective
   have hp {A : V →L[ℝ] V} := mem_symmetricPart_iff_toMatrixOrthonormal (G := G) (A := A) b
@@ -237,7 +240,8 @@ theorem exists_conj_mem_of_isMaximalAbelianIn
   refine ⟨k, mem_inf.2 ⟨(unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff b).1 hkG,
     (ContinuousLinearMap.unitsToMatrixOrthonormal_mem_unitarySubgroup_iff b).1 hkU⟩, ?_⟩
   simpa only [e, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv, ← map_mul,
-    ContinuousLinearMap.val_unitsToMatrixOrthonormal_apply, toMatrixOrthonormal_mem_map_iff] using h
+    ContinuousLinearMap.val_unitsToMatrixOrthonormal_apply,
+    ContinuousLinearMap.toMatrixOrthonormal_mem_map_iff] using h
 
 /-- **The decomposition `G = K exp(𝔱) K` of a real reductive linear group** on a finite-dimensional
 real inner product space, where `K` is the group of isometries in `G` and `𝔱` is a maximal abelian

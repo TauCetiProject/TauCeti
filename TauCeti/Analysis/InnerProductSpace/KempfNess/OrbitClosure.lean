@@ -70,37 +70,21 @@ namespace Subgroup
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [CompleteSpace V] {G : Subgroup (V →L[ℝ] V)ˣ} {𝔱 : Submodule ℝ (V →L[ℝ] V)} {v w : V} {Y : Set V}
 
-/-- The elements of a maximal abelian subspace of the symmetric part of `G` are self-adjoint. -/
-private theorem isSelfAdjoint (h𝔱 : 𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule) :
-    ∀ A ∈ 𝔱, IsSelfAdjoint A :=
-  fun _ hA ↦ (mem_symmetricPart.1 (mem_symmetricPartSubmodule.1 (h𝔱.le hA))).1
-
-/-- The elements of a maximal abelian subspace of the symmetric part of `G` commute. -/
-private theorem pairwise_commute (h𝔱 : 𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule) :
-    (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute :=
-  fun _ hA _ hB _ ↦ commute_iff_lie_eq.2 (h𝔱.lie_eq_zero hA hB)
-
 /-- For a maximal abelian subspace `𝔱` of the symmetric part of `G`, the minimal vectors for `G` are
 minimal for `exp 𝔱`. -/
 private theorem toMinimalVector_eq_self (h𝔱 : 𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule)
     (hv : v ∈ G.minimalVectors) :
-    𝔱.toMinimalVector (isSelfAdjoint h𝔱) (pairwise_commute h𝔱) v = v :=
-  (Submodule.toMinimalVector_eq_self_iff (isSelfAdjoint h𝔱)).2 <|
-    (Submodule.mem_minimalVectors_expSubgroup_iff (isSelfAdjoint h𝔱)).2 fun A hA ↦
+    𝔱.toMinimalVector h𝔱.isSelfAdjoint h𝔱.pairwise_commute v = v :=
+  (Submodule.toMinimalVector_eq_self_iff h𝔱.isSelfAdjoint).2 <|
+    (Submodule.mem_minimalVectors_expSubgroup_iff h𝔱.isSelfAdjoint).2 fun A hA ↦
       mem_minimalVectors.1 hv A (mem_symmetricPartSubmodule.1 (h𝔱.le hA))
-
-omit [FiniteDimensional ℝ V] [CompleteSpace V] in
-/-- The elements of `G`, as operators, map a `G`-invariant set into itself. -/
-private theorem apply_mem_of_mapsTo (hYG : ∀ g : G, MapsTo (g • ·) Y Y) {g : (V →L[ℝ] V)ˣ}
-    (hg : g ∈ G) (hv : v ∈ Y) : (g : V →L[ℝ] V) v ∈ Y := by
-  simpa only [smul_eq_apply] using hYG ⟨g, hg⟩ hv
 
 /-- The retraction onto the minimal vectors of `exp 𝔱` preserves closed `G`-invariant sets. -/
 private theorem toMinimalVector_mem (h𝔱 : 𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule)
     (hY : IsClosed Y)
     (hYG : ∀ g : G, MapsTo (g • ·) Y Y) (hv : v ∈ Y) :
-    𝔱.toMinimalVector (isSelfAdjoint h𝔱) (pairwise_commute h𝔱) v ∈ Y := by
-  refine Submodule.mapsTo_toMinimalVector (isSelfAdjoint h𝔱) hY (fun A hA u hu ↦ ?_) hv
+    𝔱.toMinimalVector h𝔱.isSelfAdjoint h𝔱.pairwise_commute v ∈ Y := by
+  refine Submodule.mapsTo_toMinimalVector h𝔱.isSelfAdjoint hY (fun A hA u hu ↦ ?_) hv
   rw [← TauCeti.expUnit_coe]
   exact apply_mem_of_mapsTo hYG
     (expUnit_mem_of_mem_symmetricPart (mem_symmetricPartSubmodule.1 (h𝔱.le hA))) hu
@@ -112,9 +96,9 @@ private theorem exists_toMinimalVector_mem (hG : G.IsRealReductiveLinearGroup)
     (hYG : ∀ g : G, MapsTo (g • ·) Y Y)
     (hv : (_root_.closure (MulAction.orbit G v) ∩ Y).Nonempty) :
     ∃ c ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ,
-      𝔱.toMinimalVector (isSelfAdjoint h𝔱) (pairwise_commute h𝔱) ((c : V →L[ℝ] V) v) ∈ Y := by
-  set r := 𝔱.toMinimalVector (isSelfAdjoint h𝔱) (pairwise_commute h𝔱)
-  have hr : Continuous r := Submodule.continuous_toMinimalVector (isSelfAdjoint h𝔱)
+      𝔱.toMinimalVector h𝔱.isSelfAdjoint h𝔱.pairwise_commute ((c : V →L[ℝ] V) v) ∈ Y := by
+  set r := 𝔱.toMinimalVector h𝔱.isSelfAdjoint h𝔱.pairwise_commute
+  have hr : Continuous r := Submodule.continuous_toMinimalVector h𝔱.isSelfAdjoint
   obtain ⟨y, hyv, hy⟩ := hv
   obtain ⟨u, hu, huy⟩ := mem_closure_iff_seq_limit.1 hyv
   choose g hgu using hu
@@ -137,7 +121,7 @@ private theorem exists_toMinimalVector_mem (hG : G.IsRealReductiveLinearGroup)
   have h2 : Tendsto (fun n ↦ r ((c (φ n) : V →L[ℝ] V) v)) atTop
       (𝓝 (r (((k₀⁻¹ : (V →L[ℝ] V)ˣ) : V →L[ℝ] V) y))) :=
     ((hr.tendsto _).comp h1).congr fun n ↦
-      Submodule.toMinimalVector_exp_apply (isSelfAdjoint h𝔱) (hA _) _
+      Submodule.toMinimalVector_exp_apply h𝔱.isSelfAdjoint (hA _) _
   have h3 : Tendsto (fun n ↦ r ((c (φ n) : V →L[ℝ] V) v)) atTop (𝓝 (r ((c₀ : V →L[ℝ] V) v))) :=
     (hr.tendsto _).comp <| by
       simpa only [Units.smul_def, ContinuousLinearMap.smul_def] using
@@ -160,7 +144,7 @@ theorem exists_tendsto_mem_of_closure_orbit_inter_nonempty (hG : G.IsRealReducti
   obtain ⟨c, hc, hcY⟩ := exists_toMinimalVector_mem hG h𝔱 hY hYG hv
   obtain ⟨hcG, -⟩ := mem_inf.1 hc
   obtain ⟨A, hA, w, hw, hlim⟩ := Submodule.exists_tendsto_exp_smul_apply_mem_orbit_toMinimalVector
-    (isSelfAdjoint h𝔱) (pairwise_commute h𝔱) ((c : V →L[ℝ] V) v)
+    h𝔱.isSelfAdjoint h𝔱.pairwise_commute ((c : V →L[ℝ] V) v)
   have hwY : w ∈ Y := by
     rw [Submodule.orbit_expSubgroup] at hw
     obtain ⟨B, hB, rfl⟩ := hw
@@ -187,8 +171,8 @@ private theorem mem_orbit_of_mem_closure (hG : G.IsRealReductiveLinearGroup)
     (hz : z ∈ G.minimalVectors) (hzv : z ∈ _root_.closure (MulAction.orbit G v)) :
     z ∈ MulAction.orbit G w := by
   obtain ⟨𝔱, h𝔱, -⟩ := Submodule.exists_isMaximalAbelianIn_mem G.symmetricPartSubmodule.zero_mem
-  set r := 𝔱.toMinimalVector (isSelfAdjoint h𝔱) (pairwise_commute h𝔱)
-  have hr : Continuous r := Submodule.continuous_toMinimalVector (isSelfAdjoint h𝔱)
+  set r := 𝔱.toMinimalVector h𝔱.isSelfAdjoint h𝔱.pairwise_commute
+  have hr : Continuous r := Submodule.continuous_toMinimalVector h𝔱.isSelfAdjoint
   obtain ⟨u, hu, huz⟩ := mem_closure_iff_seq_limit.1 hzv
   -- The orbit of `w` meets the closure of the orbit of every `u n`, which is that of `v`.
   have h (n : ℕ) : ∃ c ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ,
