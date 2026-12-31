@@ -139,24 +139,6 @@ private theorem reduceIso_transport (f : α → C) {W M : WindingWord α}
   -- The remaining transports to the evaluation of the dual empty word agree by proof irrelevance.
   rfl
 
--- Separate the tensor calculation from the transports on winding and parity words.
-omit [PivotalCategory C] [RigidCategory C] in
-private theorem dualTensorFactors {X A B D E Y Z : C}
-    [HasRightDual X] [HasRightDual A] [HasRightDual B]
-    [HasRightDual (X ⊗ A)] [HasRightDual (X ⊗ B)]
-    (e : A ≅ B) (d : Aᘁ ≅ D)
-    (t : D ≅ E) (u : Xᘁ ≅ Y) (k : E ⊗ (Y ⊗ 𝟙_ C) ≅ Z) :
-    (Iso.refl X ⊗ᵢ e).rightAdjointMate ≪≫ rightDualTensorIso X A ≪≫
-      (d ⊗ᵢ (ρ_ _).symm) ≪≫ (t ⊗ᵢ (u ⊗ᵢ Iso.refl (𝟙_ C))) ≪≫ k =
-    rightDualTensorIso X B ≪≫
-      ((e.rightAdjointMate ≪≫ d ≪≫ t) ⊗ᵢ (u ≪≫ (ρ_ _).symm)) ≪≫ k := by
-  ext
-  simp only [Iso.trans_hom, Iso.rightAdjointMate_hom, tensorIso_hom, Iso.symm_hom,
-    Iso.refl_hom]
-  rw [rightDualTensorIso_hom_naturality_assoc]
-  simp only [tensorHom_comp_tensorHom_assoc, rightAdjointMate_id, Category.id_comp]
-  rw [tensorHom_id, rightUnitor_inv_naturality]
-
 /-- Dualizing a cons reverses the tensor factors. The head advances one level, so an odd
 head reduces from level two by the inverse pivotal isomorphism. -/
 @[simp] theorem evalDualIso_cons (f : α → C) (p : α × ZMod 2) (L : ParityWord α) :
@@ -181,9 +163,24 @@ head reduces from level two by the inverse pivotal isomorphism. -/
   unfold M
   erw [iteratedDualRightDualIso_natCast, Iso.refl_trans]
   simp only [WindingWord.evalParityIso_cons, WindingWord.evalParityIso_nil, Iso.trans_assoc]
-  -- The singleton evaluates to its head tensored with the unit. The tail composite
-  -- is the definition of evalDualIso, with the same index casts by proof irrelevance.
-  erw [dualTensorFactors]
+  -- Keep the head map abstract here since its source is written at the successor
+  -- winding level, while tensor naturality uses the chosen dual of the head.
+  let X := iteratedRightDual p.2.val (f p.1)
+  let e := reduceIso f L.toWinding (toParity_toWinding L)
+  let d := WindingWord.evalRightDualIso f L.toWinding
+  have factors {Y : C} (u : Xᘁ ≅ Y)
+      (k : eval f L.dual ⊗ (Y ⊗ 𝟙_ C) ≅ eval f (dual (p :: L))) :
+      (Iso.refl X ⊗ᵢ e).rightAdjointMate ≪≫ rightDualTensorIso X _ ≪≫
+        (d ⊗ᵢ (ρ_ _).symm) ≪≫ (reduceIso f W h ⊗ᵢ (u ⊗ᵢ Iso.refl (𝟙_ C))) ≪≫ k =
+      rightDualTensorIso X (eval f L) ≪≫ (evalDualIso f L ⊗ᵢ (u ≪≫ (ρ_ _).symm)) ≪≫ k := by
+    ext
+    simp only [evalDualIso, Iso.trans_hom, Iso.rightAdjointMate_hom, tensorIso_hom, Iso.symm_hom,
+      Iso.refl_hom]
+    rw [rightDualTensorIso_hom_naturality_assoc]
+    simp only [tensorHom_comp_tensorHom_assoc, rightAdjointMate_id, Category.id_comp]
+    rw [tensorHom_id, rightUnitor_inv_naturality]
+  -- The singleton evaluates to its head tensored with the unit.
+  erw [factors]
   rfl
 
 -- Transport the head map together with the singleton whose evaluation it determines.
