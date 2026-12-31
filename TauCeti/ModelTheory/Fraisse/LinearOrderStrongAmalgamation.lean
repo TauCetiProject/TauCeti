@@ -49,6 +49,7 @@ together with the points of the second factor outside the base. -/
 abbrev linearOrderAmalgamCarrier (g : A ↪[Language.order] C) : Type w :=
   B ⊕ {c : C // c ∉ range g}
 
+omit [LinearOrder A] [LinearOrder B] [LinearOrder C] in
 /-- The carrier of the strong amalgam is the sum of the first factor and the new points of the second. -/
 theorem linearOrderAmalgamCarrier_def (g : A ↪[Language.order] C) :
     linearOrderAmalgamCarrier (B := B) g = (B ⊕ {c : C // c ∉ range g}) :=
@@ -68,6 +69,7 @@ def linearOrderAmalgamPred (q : linearOrderAmalgamCarrier (B := B) g) : Set A :=
   | .inl b => {a | f a ≤ b}
   | .inr c => {a | g a ≤ (c : C)}
 
+omit [LinearOrder A] [Language.order.OrderedStructure A] [Language.order.OrderedStructure B] in
 /-- The base elements below a point of the amalgam, by cases on the factor. -/
 theorem linearOrderAmalgamPred_def (q : linearOrderAmalgamCarrier (B := B) g) :
     linearOrderAmalgamPred f g q =
@@ -85,6 +87,7 @@ def tieLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
   | .inl _, .inr _ => True
   | .inr _, .inl _ => False
 
+omit [LinearOrder A] [Language.order.Structure B] [Language.order.OrderedStructure A] in
 /-- The comparison within a cut, by cases on the two factors. -/
 theorem tieLE_def (q r : linearOrderAmalgamCarrier (B := B) g) :
     tieLE g q r =
@@ -101,6 +104,7 @@ def linearOrderAmalgamLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
   linearOrderAmalgamPred f g q ⊂ linearOrderAmalgamPred f g r ∨
     linearOrderAmalgamPred f g q = linearOrderAmalgamPred f g r ∧ tieLE g q r
 
+omit [LinearOrder A] [Language.order.OrderedStructure A] [Language.order.OrderedStructure B] in
 /-- The amalgam comparison: strictly nested cuts, or equal cuts compared within the factor. -/
 theorem linearOrderAmalgamLE_def (q r : linearOrderAmalgamCarrier (B := B) g) :
     linearOrderAmalgamLE f g q r ↔
