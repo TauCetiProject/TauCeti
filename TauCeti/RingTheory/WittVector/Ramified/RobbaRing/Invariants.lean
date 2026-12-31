@@ -633,8 +633,14 @@ variable {M} {M' : FrobeniusModuleCat
 
 /-- **The functor `Γ_n`** from Frobenius modules over the relative Robba ring to `K`-modules, with
 values `TauCeti.RamifiedWittVector.twistedInvariants`. -/
-abbrev twistedInvariantsFunctor : FrobeniusModuleCat φ ⥤ ModuleCat K :=
+@[expose]
+def twistedInvariantsFunctor : FrobeniusModuleCat φ ⥤ ModuleCat K :=
   twistFunctor (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)⁻¹ ⋙ fixedVectors e he
+
+/-- The functor `Γ_n` takes `M` to `Γ_n(M)`. -/
+@[simp]
+theorem twistedInvariantsFunctor_obj (M : FrobeniusModuleCat φ) :
+    (twistedInvariantsFunctor e he n).obj M = twistedInvariants e he M n := (rfl)
 
 /-- On twisted invariants, the map induced by a morphism `g` is `g`. -/
 @[simp]
