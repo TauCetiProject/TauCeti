@@ -89,6 +89,10 @@ theorem norm_map (hπ : IsUnitary π) (g : G) (v : V) :
 theorem norm_le_one (hπ : IsUnitary π) (g : G) : ‖π g‖ ≤ 1 :=
   (π g).opNorm_le_bound zero_le_one fun v ↦ by simp [hπ.norm_map]
 
+/-- Every action operator of a unitary representation on a nonzero space has operator norm `1`. -/
+theorem norm_eq_one [Nontrivial V] (hπ : IsUnitary π) (g : G) : ‖π g‖ = 1 :=
+  ContinuousLinearMap.homothety_norm _ fun v ↦ by rw [hπ.norm_map, one_mul]
+
 /-- The action operators of a unitary representation are uniformly bounded, in the form taken
 by the integrated-form API. -/
 theorem exists_norm_le (hπ : IsUnitary π) : ∃ C, ∀ g, ‖π g‖ ≤ C :=

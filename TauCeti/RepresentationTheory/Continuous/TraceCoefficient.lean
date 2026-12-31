@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.LinHom
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
--- Private: `InnerProductSpace.rankOne_comp` and `ContinuousLinearMap.adjoint` are used only inside
--- proofs.
-import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Trace
 
 /-!
 # The trace coefficient of an operator against a continuous representation
@@ -39,8 +39,9 @@ becomes **bi-translation** of functions,
 left of `T` to the right of it, where it meets `π h⁻¹ ∘ π x⁻¹`. No inner product is needed for that,
 only the group law; so the trace coefficient and its bi-translation identities are stated for a
 finite-dimensional normed space over a complete nontrivially normed field, and the inner product
-enters only in the comparison with the matrix coefficients. Composed with `ContinuousMap.toLp`
-this is the equivariance of the Peter-Weyl block of a compact group, in
+enters only in the comparison with the matrix coefficients and in the Hilbert–Schmidt bound
+`ContRepresentation.norm_traceCoeff_adjoint_comp_apply_le`. Composed with `ContinuousMap.toLp`
+the bi-translation identity is the equivariance of the Peter-Weyl block of a compact group, in
 `TauCeti/RepresentationTheory/Compact/TraceCoefficient/Basic.lean`.
 
 ## Main definitions
@@ -54,6 +55,8 @@ this is the equivariance of the Peter-Weyl block of a compact group, in
   coefficient, for a unitary representation.
 * `ContRepresentation.traceCoeff_eq_sum`: a trace coefficient expands over an orthonormal basis as
   a sum of matrix coefficients.
+* `ContRepresentation.norm_traceCoeff_adjoint_comp_apply_le`: for a unitary representation, the
+  trace coefficient of `A† ∘ B` is bounded by `‖A‖_HS ‖B‖_HS`.
 * `ContRepresentation.traceCoeff_biLinHom_apply` and
   `ContRepresentation.traceCoeff_biLinHom`: **the two-sided Hom action becomes bi-translation of
   the trace coefficient.**
@@ -153,6 +156,29 @@ theorem traceCoeff_eq_sum {ι : Type*} [Fintype ι] (hunitary : IsUnitary π)
   exact Finset.sum_congr rfl fun i _ => traceCoeff_rankOne π hπ hunitary (e i) (T (e i))
 
 end MatrixCoeff
+
+/-! ### The Hilbert–Schmidt bound -/
+
+section HilbertSchmidt
+
+variable {𝕜 G V W : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V] [CompleteSpace V]
+  [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] [CompleteSpace W]
+  (π : ContRepresentation 𝕜 G V) (hπ : Continuous π)
+
+/-- **Cauchy–Schwarz for trace coefficients** of a unitary representation: at every point, the
+trace coefficient of `A† ∘ B` is bounded by the product of the Hilbert–Schmidt norms of `A` and
+`B`. -/
+theorem norm_traceCoeff_adjoint_comp_apply_le (hunitary : IsUnitary π) (A B : V →L[𝕜] W) (x : G) :
+    ‖traceCoeff π hπ (ContinuousLinearMap.adjoint A ∘L B) x‖ ≤
+      A.hilbertSchmidtNorm * B.hilbertSchmidtNorm := by
+  have hB : (B ∘L π x⁻¹).hilbertSchmidtNorm = B.hilbertSchmidtNorm :=
+    B.hilbertSchmidtNorm_comp_coisometry _ fun v ↦ by
+      rw [hunitary.adjoint_eq_inv, hunitary.norm_map]
+  rw [← hB, traceCoeff_apply, ContinuousLinearMap.comp_assoc]
+  exact ContinuousLinearMap.norm_traceCLM_adjoint_comp_le _ _
+
+end HilbertSchmidt
 
 /-! ### Bi-translation -/
 
