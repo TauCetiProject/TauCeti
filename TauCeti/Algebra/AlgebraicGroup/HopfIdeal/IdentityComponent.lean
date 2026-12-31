@@ -11,8 +11,10 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Reduction
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
@@ -36,7 +38,8 @@ in `N`, and normality can be tested on rational points. Only this normality stat
 the base field to be algebraically closed; no connectedness of the ambient group is required.
 
 The identity component of a closed subgroup commutes with extension of the base field:
-`(N°)_K = (N_K)°`.
+`(N°)_K = (N_K)°`. Hence every reduced geometrically connected closed subgroup of `G_K` lies in
+`((G_red)°)_K`, which is defined over the base field.
 
 ## References
 
@@ -51,6 +54,7 @@ The identity component of a closed subgroup commutes with extension of the base 
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
@@ -149,6 +153,29 @@ theorem baseChangeHopfIdeal_identityComponent {K : Type u} [Field K] [Algebra k 
     mem_identityComponent, ← CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom]
   exact HopfAlgebra.apply_mem_identityComponentHopfIdeal_iff
     (_root_.CommHopfAlgCat.ofIso (CommHopfAlgCat.quotientBaseChangeIso (K := K) I))
+
+/-- Every reduced geometrically connected closed subgroup of `G` lies in the identity component
+`(G_red)°` of the reduction of `G`. The inequality is reversed on defining ideals. -/
+theorem identityComponent_reduction_le_of_isReduced_quotient
+    [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))] (I : HopfIdeal k H)
+    [IsReduced (H ⧸ I.toIdeal)]
+    (hI : geometricallyConnectedCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H I).obj) :
+    (reduction k H).identityComponent ≤ I :=
+  identityComponent_le_of_le (reduction_le_of_isReduced_quotient k H I) hI
+
+/-- Every reduced geometrically connected closed subgroup of `G_K` lies in the base change of the
+identity component `(G_red)°` of the reduction of `G`, a closed subgroup defined over `k`. -/
+theorem baseChangeHopfIdeal_identityComponent_reduction_le_of_isReduced_quotient
+    [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))] {K : Type u} [Field K] [Algebra k K]
+    (I : HopfIdeal K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H))
+    [IsReduced ((K ⊗[k] H) ⧸ I.toIdeal)]
+    (hI : geometricallyConnectedCommHopfAlgProperty K
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) I).obj) :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := K) (reduction k H).identityComponent ≤ I := by
+  rw [baseChangeHopfIdeal_identityComponent]
+  exact identityComponent_le_of_le (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H)
+    (CommHopfAlgCat.baseChangeHopfIdeal_reduction_le_of_isReduced_quotient I) hI
 
 /-- The identity component of a closed subgroup is geometrically connected. -/
 theorem geometricallyConnected_identityComponent (I : HopfIdeal k H) :

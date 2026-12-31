@@ -58,7 +58,7 @@ Closed subgroups are cut out by Hopf ideals, with the order reversed.
 
 * `TauCeti.HopfIdeal.exists_isBorel_of_finite`: `G` has a Borel subgroup over `k`.
 * `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_iff_of_finite`: a closed subgroup of `G` is
-  a maximal torus over `k` exactly when it is one over the algebraic closure.
+  a maximal torus over `k` exactly when it is one over a given algebraic extension.
 * `TauCeti.HopfIdeal.IsBorel.exists_conjugate_eq_of_finite`: Borel subgroups over `k` are conjugate
   under `G(k)`.
 * `TauCeti.HopfIdeal.IsBorelCandidate.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finite`: 
@@ -160,8 +160,9 @@ private theorem IsMaximalTorus.exists_conjugate_eq_baseChangeHopfIdeal {M : Hopf
   · rw [CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective, ← hz, ← conjugate_comapOfSurjective]
     exact congrArg (HopfIdeal.conjugate · _) hCφ.symm
 
-/-- **Over a finite field, a maximal torus stays maximal over the algebraic closure.** -/
-theorem IsMaximalTorus.baseChange_of_finite {I : HopfIdeal k H} (hI : IsMaximalTorus k H.obj I) :
+/-- Over a finite field, a maximal torus stays maximal over the algebraic closure. -/
+private theorem IsMaximalTorus.baseChange_algebraicClosure_of_finite {I : HopfIdeal k H}
+    (hI : IsMaximalTorus k H.obj I) :
     IsMaximalTorus (AlgebraicClosure k) (CommHopfAlgCat.baseChange H.obj)
       (CommHopfAlgCat.baseChangeHopfIdeal I) := by
   let K := AlgebraicClosure k
@@ -187,12 +188,27 @@ theorem IsMaximalTorus.baseChange_of_finite {I : HopfIdeal k H} (hI : IsMaximalT
   rwa [← le_antisymm hJI (((isMaximalTorus_iff _ _ _).mp hI).2 _
     (.of_quotient_baseChangeHopfIdeal hJK.torus) hJI)]
 
+/-- **Over a finite field, a maximal torus stays maximal over every extension field.** -/
+theorem IsMaximalTorus.baseChange_of_finite {I : HopfIdeal k H} (hI : IsMaximalTorus k H.obj I)
+    (K : Type u) [Field K] [Algebra k K] :
+    IsMaximalTorus K (CommHopfAlgCat.baseChange H.obj) (CommHopfAlgCat.baseChangeHopfIdeal I) := by
+  -- Embed the algebraic closure of `k` into that of `K`, and descend from there to `K`.
+  let f : AlgebraicClosure k →ₐ[k] AlgebraicClosure K := IsAlgClosed.lift
+  let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := f.toAlgebra
+  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) :=
+    .of_algebraMap_eq fun x ↦ (f.commutes x).symm
+  have h := (isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (AlgebraicClosure K)).mp
+    (hI.baseChange_algebraicClosure_of_finite.baseChange (AlgebraicClosure K))
+  exact .of_baseChange_of_isAlgebraic
+    ((isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (AlgebraicClosure K)).mpr h)
+
 /-- **Over a finite field, the maximal tori of `G` over `k` are the closed subgroups that become
-maximal tori over the algebraic closure.** -/
-theorem isMaximalTorus_baseChangeHopfIdeal_iff_of_finite {I : HopfIdeal k H} :
-    IsMaximalTorus (AlgebraicClosure k) (CommHopfAlgCat.baseChange H.obj)
-      (CommHopfAlgCat.baseChangeHopfIdeal I) ↔ IsMaximalTorus k H.obj I :=
-  ⟨.of_baseChange_of_isAlgebraic, .baseChange_of_finite⟩
+maximal tori over a given algebraic extension**, for instance over the algebraic closure. -/
+theorem isMaximalTorus_baseChangeHopfIdeal_iff_of_finite {K : Type u} [Field K] [Algebra k K]
+    [Algebra.IsAlgebraic k K] {I : HopfIdeal k H} :
+    IsMaximalTorus K (CommHopfAlgCat.baseChange H.obj) (CommHopfAlgCat.baseChangeHopfIdeal I) ↔
+      IsMaximalTorus k H.obj I :=
+  ⟨.of_baseChange_of_isAlgebraic, fun hI ↦ hI.baseChange_of_finite K⟩
 
 /-- Conjugacy of Borel subgroups over a finite field, for a smooth connected group. -/
 private theorem IsBorel.exists_conjugate_eq_of_smooth [Algebra.Smooth k H]
@@ -248,8 +264,9 @@ private theorem IsMaximalTorus.exists_conjugate_eq_of_isBorelCandidate_bot
     exact (baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom (S := K) I).symm ▸
       (IsMaximalTorus.isBorelCandidate_centralizerHopfIdeal (H := G) hI).geometricallyConnected
   · rw [baseChangeHopfIdeal_centralizerHopfIdeal_mkBialgHom]
-    exact (conjugate_eq_self_iff_mem_centralizerPoints_of_torus (H := G) hGr.isBorelCandidate
-      hI.torus).trans mem_centralizerPoints_iff_mem_quotientPointsSubgroup
+    exact (conjugate_eq_self_iff_mem_centralizerPoints_of_multiplicativeType (H := G)
+      hGr.isBorelCandidate (hI.torus.multiplicativeType _ _)).trans
+        mem_centralizerPoints_iff_mem_quotientPointsSubgroup
 
 /-- **Maximal tori of `G` over a finite field `k` that lie in a smooth connected solvable subgroup
 `B` of `G` are conjugate under `B(k)`.** -/
@@ -259,8 +276,8 @@ theorem IsBorelCandidate.exists_mem_quotientPointsSubgroup_conjugate_eq_of_finit
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k), I.conjugate g = J := by
   refine exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hBI hBJ
     (IsMaximalTorus.exists_conjugate_eq_of_isBorelCandidate_bot ?_
-      (isMaximalTorus_baseChangeHopfIdeal_map_of_le hI.baseChange_of_finite hBI)
-      (isMaximalTorus_baseChangeHopfIdeal_map_of_le hJ.baseChange_of_finite hBJ))
+      (isMaximalTorus_baseChangeHopfIdeal_map_of_le (hI.baseChange_of_finite _) hBI)
+      (isMaximalTorus_baseChangeHopfIdeal_map_of_le (hJ.baseChange_of_finite _) hBJ))
   exact ((isSolvableRadicalCandidate_bot_iff _).mpr ⟨hB.geometricallyConnected,
     (smoothCommHopfAlgProperty_iff _).mp hB.smooth, hB.geometricallySolvable⟩).isBorelCandidate
 

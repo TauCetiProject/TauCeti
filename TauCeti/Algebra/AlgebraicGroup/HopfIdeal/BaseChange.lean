@@ -142,7 +142,6 @@ theorem mem_baseChangeHopfIdeal_iff (J : HopfIdeal k H) (y : baseChange (K := K)
   HopfIdeal.mem_kerOfSurjective _ _
 
 /-- The kernel of the base-changed quotient morphism is the base-changed Hopf ideal. -/
-@[simp]
 theorem kerOfSurjective_baseChangeMap_mkQuotient (J : HopfIdeal k H)
     (hJ : Function.Surjective (baseChangeMap (K := K) (mkQuotient H J)).hom) :
     HopfIdeal.kerOfSurjective (baseChangeMap (K := K) (mkQuotient H J)).hom hJ =

@@ -56,9 +56,10 @@ theorem baseChangeHopfIdeal_conjugate {K : Type w} [CommRing K] [Algebra k K] (I
         (baseChangeHopfIdeal (K := K) I).conjugate (AlgHom.pointsBaseChange K g) := by
     rw [← HopfIdeal.toIdeal_le_toIdeal, baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
     intro x hx
-    rw [Ideal.mem_comap, HopfIdeal.mem_toIdeal, HopfIdeal.mem_conjugate]
-    have h := HopfAlgebra.pointConjugationAlgHom_pointsBaseChange_tmul (S := K) g 1 x
-    exact h ▸ one_tmul_mem_baseChangeHopfIdeal (HopfIdeal.mem_conjugate.mp hx)
+    rw [Ideal.mem_comap, HopfIdeal.mem_toIdeal, RingHom.coe_coe,
+      Algebra.TensorProduct.includeRight_apply, HopfIdeal.mem_conjugate,
+      HopfAlgebra.pointConjugationAlgHom_pointsBaseChange_tmul]
+    exact one_tmul_mem_baseChangeHopfIdeal (HopfIdeal.mem_conjugate.mp hx)
   refine le_antisymm (hle I g) ?_
   rw [HopfIdeal.conjugate_le_iff_le_conjugate_inv, ← map_inv]
   simpa only [HopfIdeal.conjugate_inv_conjugate] using hle (I.conjugate g) g⁻¹
@@ -79,9 +80,9 @@ theorem mapBaseChangeHopfIdeal_conjugate {K₁ : Type w} {K₂ : Type x} [CommRi
   have hg : AlgHom.mapValue (e.symm : K₂ →ₐ[k] K₁) (AlgHom.mapValue (e : K₁ →ₐ[k] K₂) g) = g := by
     ext a
     simp
-  rw [hg, Algebra.TensorProduct.map_apply_eq_map, Algebra.TensorProduct.map_apply_eq_map] at h
+  rw [hg, Algebra.TensorProduct.map_apply_eq_map, Algebra.TensorProduct.map_apply_eq_map,
+    AlgHom.toLinearMap_id, AlgEquiv.toAlgHom_toLinearMap] at h
   rw [mem_mapBaseChangeHopfIdeal_iff, HopfIdeal.mem_conjugate, HopfIdeal.mem_conjugate,
-    mem_mapBaseChangeHopfIdeal_iff]
-  exact iff_of_eq (congrArg (· ∈ I) h)
+    mem_mapBaseChangeHopfIdeal_iff, h]
 
 end TauCeti.CommHopfAlgCat

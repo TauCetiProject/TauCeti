@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
+public import TauCeti.Algebra.AlgebraicGroup.Frobenius.FiniteField
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import Mathlib.FieldTheory.Finite.Basic
@@ -44,6 +45,8 @@ Closed subgroups are cut out by Hopf ideals, with the order reversed, and `I.con
 
 * `TauCeti.FiniteField.existsUnique_baseChangeHopfIdeal_eq_iff_mapBaseChangeHopfIdeal_eq`: a closed
   subgroup of `G_K` is defined over `k` exactly when it is fixed by the Frobenius.
+* `TauCeti.FiniteField.mapBaseChangeHopfIdeal_frobenius_conjugate`: the Frobenius carries `g N g⁻¹`
+  to `F(g) σ(N) F(g)⁻¹`.
 * `TauCeti.FiniteField.exists_baseChangeHopfIdeal_eq_conjugate`: the existence statement.
 * `TauCeti.FiniteField.exists_conjugate_eq_of_baseChangeHopfIdeal_conjugate_eq`: the conjugacy
   statement.
@@ -79,7 +82,7 @@ theorem existsUnique_baseChangeHopfIdeal_eq_iff_mapBaseChangeHopfIdeal_eq [Finty
 
 /-- The Frobenius automorphism of `K` carries the conjugate of a closed subgroup of `G_K` by
 `g ∈ G(K)` to the conjugate by `F(g)` of the transported subgroup. -/
-private theorem mapBaseChangeHopfIdeal_frobenius_conjugate [Fintype k]
+theorem mapBaseChangeHopfIdeal_frobenius_conjugate [Fintype k]
     (I : HopfIdeal K (CommHopfAlgCat.baseChange (K := K) H)) (g : WithConv (H →ₐ[k] K)) :
     CommHopfAlgCat.mapBaseChangeHopfIdeal (frobeniusAlgEquivOfAlgebraic k K)
         (I.conjugate (AlgHom.baseChangePointsMulEquiv g)) =

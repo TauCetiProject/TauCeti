@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
@@ -148,8 +149,7 @@ theorem IsBorelOverAlgClosed.exists_mem_quotientPointsSubgroup_conjugate_eq_and_
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj S (CommAlgCat.of k k),
       B.conjugate g = C ∧ I.conjugate g = J := by
   have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k H B).mp hB).1
-  obtain ⟨g, hg, rfl⟩ := exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hSB hSC
-    ((hB.map_of_le hSB).exists_conjugate_eq (hC.map_of_le hSC))
+  obtain ⟨g, hg, rfl⟩ := hB.exists_mem_quotientPointsSubgroup_conjugate_eq hC hSB hSC
   -- `g T g⁻¹` and `T'` are maximal tori of `B'`, conjugate by one of its points `b`.
   obtain ⟨b, hb, hbJ⟩ := (hI.conjugate g).exists_mem_quotientPointsSubgroup_conjugate_eq hJ
     (conjugate_mono g hBI) hCJ
