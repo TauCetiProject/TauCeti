@@ -30,11 +30,13 @@ which is restriction along `1 + e f ⁅D_ξ, D_η⁆`. The identification is equ
 The composite gauge transformation is also that of the flow of the bracket `⟦ξ, η⟧` for the scalar
 `e f`. So a first-order comparison at `e f` identifies transport of `M` along it with restriction
 along `1 + e f D_⟦ξ, η⟧`, and the lift `M` gives an equivariant isomorphism `T(⟦ξ, η⟧) ≅ T(ξ, η)`.
-On the other hand `⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad w` for elements `w` of `Û`, which are determined up to
-the center, and multiplication by `1 + e f ⊗ w` is an isomorphism between the same functors. Three
-first-order comparisons are *compatible with the bracket* if for all `ξ`, `η` and `p` the
-isomorphism given by the lift is of this form. This is a condition on the comparisons. It is not
-claimed that a lift with such comparisons exists.
+On the other hand `⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad (w ξ η)` for elements `w ξ η` of `Û`, which are
+determined up to the center, and multiplication by `1 + e f ⊗ w ξ η` is an isomorphism between the
+same functors. Fix such elements. Three first-order comparisons are *compatible with the bracket*
+through `w` if for all `ξ`, `η` and `p` the isomorphism given by the lift is the one for `w ξ η`.
+This is a condition on the comparisons and on `w`: adding central elements `z ξ η` to `w` multiplies
+the second isomorphism by the central automorphism `1 + e f χ_p(z ξ η)`, for the character `χ_p` of
+`p`. It is not claimed that a lift with such comparisons exists.
 
 ## Main definitions
 
@@ -42,13 +44,16 @@ All of them are in the namespace `TauCeti.CurrentAlgebra.IsomonodromyOperLift.Fl
 
 * `commutatorTransportIso`: transport of the lift along the commutator path is mixed transport.
 * `bracketTransportIso`: the isomorphism `T(⟦ξ, η⟧) ≅ T(ξ, η)` given by the lift.
-* `IsBracketCompatible`: the compatibility with the bracket.
+* `IsBracketCompatible`: the compatibility with the bracket, through given elements `w ξ η`.
 
 ## Main results
 
 * `isLeftLinear_commutatorTransportIso_hom` and `isLeftLinear_bracketTransportIso_hom`, in the same
   namespace: these isomorphisms are equivariant.
-* `isBracketCompatible_iff`, in the same namespace: the compatibility in terms of the elements `w`.
+* `isBracketCompatible_iff`, in the same namespace: the compatibility says that the isomorphism
+  given by the lift is multiplication by `1 + e f ⊗ w ξ η`.
+* `isBracketCompatible_add_center_iff`, in the same namespace: if it holds for `w`, it holds for
+  `w + z`, with `z` central, exactly when the scalars `e f χ_p(z ξ η)` act as zero.
 
 ## References
 
@@ -211,32 +216,64 @@ theorem isLeftLinear_bracketTransportIso_hom :
   rw [bracketTransportIso, Iso.trans_hom, Iso.symm_hom]
   infer_instance
 
-/-- **Compatibility of first-order comparisons with the bracket.** Comparisons `φ`, `ψ` and `ω` for
-the same lift at the scalars `e`, `f` and `e f` are compatible if for all `ξ`, `η` and `p` the
-compositor `T(⟦ξ, η⟧) ≅ T(ξ, η)` which they give is the isomorphism
-`TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq` for some element `w` of `Û` with
-`⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad w`. Such elements exist
+/-- **Compatibility of first-order comparisons with the bracket.** Let `w ξ η` be elements of `Û`
+with `⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad (w ξ η)`. Comparisons `φ`, `ψ` and `ω` for the same lift at the
+scalars `e`, `f` and `e f` are compatible with the bracket through `w` if for all `ξ`, `η` and `p`
+the compositor `T(⟦ξ, η⟧) ≅ T(ξ, η)` which they give is the isomorphism
+`TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq` for `w ξ η`. The elements `w ξ η` do not
+depend on the oper `p`. Such elements exist
 (`TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add`), and
-two of them differ by a central element. The choice may depend on `ξ`, `η` and `p`. -/
-def IsBracketCompatible : Prop :=
+are determined up to the center. The condition depends on them and not only on the derivations
+`ad (w ξ η)`, see `isBracketCompatible_add_center_iff`. -/
+def IsBracketCompatible (w : CompletedDifferential Unit K → CompletedDifferential Unit K → Û)
+    (hw : ∀ ξ η : CompletedDifferential Unit K,
+      ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =
+        D₀ ⟦ξ, η⟧ + innerDerivation K (w ξ η)) : Prop :=
   ∀ (ξ η : CompletedDifferential Unit K) (p : S⸨X⸩),
-    ∃ (w : Û) (hw : ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =
-        D₀ ⟦ξ, η⟧ + innerDerivation K w),
-      bracketTransportIso φ ψ ξ η p ω =
-        mixedTransportIsoOfLieEq he hf w hw (continuousDerivationLieAlgebra.continuous (D₀ ⟦ξ, η⟧))
+    bracketTransportIso φ ψ ξ η p ω = mixedTransportIsoOfLieEq he hf (w ξ η) (hw ξ η)
+      (continuousDerivationLieAlgebra.continuous (D₀ ⟦ξ, η⟧))
 
-variable {φ ψ ω} in
-/-- Comparisons are compatible with the bracket exactly when the compositor `T(⟦ξ, η⟧) ≅ T(ξ, η)`
-given by the lift is always one of the isomorphisms for `⁅D_ξ, D_η⁆ = D_⟦ξ, η⟧ + ad w`. By
-`TauCeti.derivationLieAlgebra.eq_mixedTransportIsoOfLieEq_iff` the equation of isomorphisms says
-that the compositor is multiplication by `1 + e f ⊗ w`. -/
-theorem isBracketCompatible_iff : IsBracketCompatible φ ψ ω ↔
-    ∀ (ξ η : CompletedDifferential Unit K) (p : S⸨X⸩),
-      ∃ (w : Û) (hw : ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =
-          D₀ ⟦ξ, η⟧ + innerDerivation K w),
-        bracketTransportIso φ ψ ξ η p ω = mixedTransportIsoOfLieEq he hf w hw
-          (continuousDerivationLieAlgebra.continuous (D₀ ⟦ξ, η⟧)) :=
-  Iff.rfl
+variable {φ ψ ω}
+
+-- The elements of `N` are also elements of `T(ξ, η) N`. The statement says this through
+-- `mixedTransportElem`, since checking it by unfolding the transport is too slow.
+/-- Comparisons are compatible with the bracket through `w` exactly when the compositor
+`T(⟦ξ, η⟧) ≅ T(ξ, η)` given by the lift is multiplication by `1 + e f ⊗ w ξ η`. -/
+theorem isBracketCompatible_iff
+    {w : CompletedDifferential Unit K → CompletedDifferential Unit K → Û}
+    {hw : ∀ ξ η : CompletedDifferential Unit K,
+      ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =
+        D₀ ⟦ξ, η⟧ + innerDerivation K (w ξ η)} :
+    IsBracketCompatible φ ψ ω w hw ↔
+      ∀ (ξ η : CompletedDifferential Unit K) (p : S⸨X⸩)
+        (N : (relativeDiscreteCentralCharacterModules.{w}
+          (χ_ (IsomonodromyGroupoid.objEquiv _ _ p))).FullSubcategory) (m : N.obj),
+        ((bracketTransportIso φ ψ ξ η p ω).hom.app N).hom.hom m =
+          mixedTransportElem.{w} he hf (hD := continuousDerivationLieAlgebra.continuous (D₀ ξ))
+            (hE := continuousDerivationLieAlgebra.continuous (D₀ η))
+            (h := firstOrderCharacter_lie_isomonodromyOperCharacter hΦ hΦs h he hf ξ η p)
+            ((1 + (e * f) ⊗ₜ[K] w ξ η : S ⊗[K] Û) • m) :=
+  forall₃_congr fun ξ η _ ↦ eq_mixedTransportIsoOfLieEq_iff he hf (w ξ η) (hw ξ η) _ _
+
+/-- **Central changes of the elements `w ξ η`.** If comparisons are compatible with the bracket
+through `w`, they are compatible through `w + z`, for central elements `z ξ η`, exactly when the
+scalars `e f χ_p(z ξ η)` act as zero on the modules in `C(p)`, for all opers `p`. -/
+theorem isBracketCompatible_add_center_iff
+    {w : CompletedDifferential Unit K → CompletedDifferential Unit K → Û}
+    {hw : ∀ ξ η : CompletedDifferential Unit K,
+      ⁅(D₀ ξ : derivationLieAlgebra K Û), (D₀ η : derivationLieAlgebra K Û)⁆ =
+        D₀ ⟦ξ, η⟧ + innerDerivation K (w ξ η)}
+    (hc : IsBracketCompatible φ ψ ω w hw)
+    (z : CompletedDifferential Unit K → CompletedDifferential Unit K → Subalgebra.center K Û) :
+    IsBracketCompatible φ ψ ω (fun ξ η ↦ w ξ η + z ξ η) (fun ξ η ↦ by
+        rw [hw, map_add, innerDerivation_eq_zero_of_mem_center K (z ξ η).property, add_zero]) ↔
+      ∀ (ξ η : CompletedDifferential Unit K) (p : S⸨X⸩)
+        (N : (relativeDiscreteCentralCharacterModules.{w}
+          (χ_ (IsomonodromyGroupoid.objEquiv _ _ p))).FullSubcategory) (m : N.obj),
+        (e * f * χ_ (IsomonodromyGroupoid.objEquiv _ _ p) (z ξ η)) • m = 0 := by
+  refine forall₃_congr fun ξ η p ↦ ?_
+  rw [hc ξ η p, eq_comm]
+  exact mixedTransportIsoOfLieEq_add_center_eq_iff he hf (w ξ η) (hw ξ η) _ (z ξ η)
 
 end Bracket
 

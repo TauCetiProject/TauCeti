@@ -61,6 +61,8 @@ restricted to the character fibers.
   `TauCeti.derivationLieAlgebra.mixedTransportInnerIso_symm`: the identity and composition laws.
 * `TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq_eq_trans`: the comparison for
   `⁅D, E⁆ = F + ad w` is the change from `F` to `⁅D, E⁆`, followed by the mixed compositor.
+* `TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq_add_center_eq_iff`: adding `z ∈ Z` to `w`
+  does not change this comparison exactly when `e f χ(z)` acts as zero on `C(χ)`.
 * `TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq_trans_mixedTransportInnerIso`: changing `D`
   and `E` by inner derivations changes the witness `w`.
 
@@ -476,6 +478,28 @@ theorem eq_mixedTransportIsoOfLieEq_iff
         (i.hom.app M).hom.hom m = (1 + (e * f) ⊗ₜ[k] w : S ⊗[k] Λ) • m := by
   refine ModuleCat.fullSubcategory_natIso_ext_iff.trans (forall₂_congr fun M m ↦ ?_)
   rw [mixedTransportIsoOfLieEq_hom_app_hom_hom_apply he hf w hw hF M m]
+
+/-- **Central changes of the witness.** For `z` in the center, the comparisons for the witnesses
+`w + z` and `w` are equal exactly when the scalar `e f χ(z)` acts as zero on the modules in the
+fiber of `χ`. -/
+theorem mixedTransportIsoOfLieEq_add_center_eq_iff (z : Subalgebra.center k Λ) :
+    mixedTransportIsoOfLieEq.{w} he hf (hD := hD) (hE := hE) (h := h) (w + z)
+        (by rw [hw, map_add, innerDerivation_eq_zero_of_mem_center k z.property, add_zero]) hF =
+      mixedTransportIsoOfLieEq he hf w hw hF ↔
+      ∀ (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj),
+        (e * f * χ z) • m = 0 := by
+  rw [eq_mixedTransportIsoOfLieEq_iff]
+  refine forall₂_congr fun M m ↦ ?_
+  have hz := (relativeCentralCharacterModules_iff χ M.obj).1
+    ((relativeDiscreteCentralCharacterModules_iff χ M.obj).1 M.property).2 z m
+  have key : (1 + (e * f) ⊗ₜ[k] (w + z) : S ⊗[k] Λ) • m = (1 + (e * f) ⊗ₜ[k] w : S ⊗[k] Λ) • m ↔
+      (e * f * χ z) • m = 0 := by
+    rw [TensorProduct.tmul_add, ← add_assoc, add_smul, add_eq_left,
+      TensorProduct.tmul_eq_smul_one_tmul, smul_assoc, hz, smul_smul]
+  rw [mixedTransportIsoOfLieEq_hom_app_hom_hom_apply]
+  -- The module underlying the mixed transport of `M` is `M.obj` as an abelian group, by definition,
+  -- so `key` is the goal up to unfolding.
+  exact key
 
 /-- The inverse comparison for `⁅D, E⁆ = F + ad w` is multiplication by `1 - e f ⊗ w`. -/
 theorem mixedTransportIsoOfLieEq_inv_app_hom_hom_apply (m : M.obj) :
