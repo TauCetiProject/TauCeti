@@ -23,21 +23,22 @@ namespace MeasureTheory.Measure
 
 /-- Scaling a homogeneous potential by `q ^ a` rescales its exponentially weighted Haar integral.
 The other factor has degree `B`; the Jacobian contributes the ambient dimension. Homogeneity is
-only needed at the given scale `q`. No integrability assumption is needed because the Bochner
-integral is totalized. -/
+only needed at the given scale `q`, almost everywhere. No integrability assumption is needed
+because the Bochner integral is totalized. -/
 theorem integral_homogeneousWeight_scale {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ} {a B q : ℝ}
-    (hq : 0 < q) (hS : ∀ x : E, S (q • x) = q ^ a * S x)
-    (hH : ∀ x : E, H (q • x) = q ^ B * H x) :
+    (hq : 0 < q) (hS : ∀ᵐ x ∂μ, S (q • x) = q ^ a * S x)
+    (hH : ∀ᵐ x ∂μ, H (q • x) = q ^ B * H x) :
     (∫ x, Real.exp (-(q ^ a) * S x) * H x ∂μ) =
       q ^ (-((Module.finrank ℝ E : ℝ) + B)) * ∫ x, Real.exp (-S x) * H x ∂μ := by
   let D : E → ℝ := fun x ↦ Real.exp (-S x) * H x
   have hleft : ∫ x, D (q • x) ∂μ = q ^ B *
       ∫ x, Real.exp (-(q ^ a) * S x) * H x ∂μ := by
-    simp only [D, hS, hH, neg_mul]
-    simp_rw [mul_left_comm (Real.exp _) (q ^ B)]
-    rw [integral_const_mul]
+    rw [← integral_const_mul]
+    refine integral_congr_ae ?_
+    filter_upwards [hS, hH] with x hSx hHx
+    simp only [D, hSx, hHx, neg_mul, mul_left_comm]
   calc
     _ = (q ^ B)⁻¹ * ∫ x, D (q • x) ∂μ := by
       rw [hleft, inv_mul_cancel_left₀ (Real.rpow_pos_of_pos hq _).ne']

@@ -40,8 +40,8 @@ namespace MeasureTheory.Measure
 private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ} {a B : ℝ} (ha : a ≠ 0)
-    (hS : ∀ (q : ℝ) (x : E), 0 < q → S (q • x) = q ^ a * S x)
-    (hH : ∀ (q : ℝ) (x : E), 0 < q → H (q • x) = q ^ B * H x)
+    (hS : ∀ q : ℝ, 0 < q → ∀ᵐ x ∂μ, S (q • x) = q ^ a * S x)
+    (hH : ∀ q : ℝ, 0 < q → ∀ᵐ x ∂μ, H (q • x) = q ^ B * H x)
     {t : ℝ} (ht : t < 1) :
     let D : E → ℝ := fun x ↦ Real.exp (-S x) * H x
     let Z : ℝ≥0∞ := ∫⁻ x, ENNReal.ofReal (D x) ∂μ
@@ -58,7 +58,7 @@ private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSp
   have hq : 0 < q := Real.rpow_pos_of_pos h1 _
   have hqa : q ^ a = 1 - t := by
     simpa only [q, one_div] using Real.rpow_inv_rpow h1.le ha
-  have hJ := μ.integral_homogeneousWeight_scale hq (hS q · hq) (hH q · hq)
+  have hJ := μ.integral_homogeneousWeight_scale hq (hS q hq) (hH q hq)
   rw [hqa] at hJ
   have htilde (x) : D x * Real.exp (t * S x) = Real.exp (-(1 - t) * S x) * H x := by
     calc
@@ -92,6 +92,7 @@ private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSp
 
 /-- An almost everywhere measurable homogeneous potential with an almost everywhere nonnegative
 homogeneous weight has a Gamma total potential under its normalized exponential density.
+At each positive scale, homogeneity is only required almost everywhere.
 The shape is the ambient dimension plus the weight degree, divided by the potential degree;
 only this ratio must be positive, allowing negative degrees as well. -/
 theorem map_homogeneousWeight_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E]
@@ -99,8 +100,8 @@ theorem map_homogeneousWeight_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E]
     (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ}
     (hSm : AEMeasurable S μ) (hHm : AEMeasurable H μ) (hH0 : 0 ≤ᵐ[μ] H)
     {a B : ℝ} (hA : 0 < ((Module.finrank ℝ E : ℝ) + B) / a)
-    (hS : ∀ (q : ℝ) (x : E), 0 < q → S (q • x) = q ^ a * S x)
-    (hH : ∀ (q : ℝ) (x : E), 0 < q → H (q • x) = q ^ B * H x)
+    (hS : ∀ q : ℝ, 0 < q → ∀ᵐ x ∂μ, S (q • x) = q ^ a * S x)
+    (hH : ∀ q : ℝ, 0 < q → ∀ᵐ x ∂μ, H (q • x) = q ^ B * H x)
     (hZ0 : ∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x) ∂μ ≠ 0)
     (hZ : ∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x) ∂μ ≠ ∞) :
     ((∫⁻ x, ENNReal.ofReal (Real.exp (-S x) * H x) ∂μ)⁻¹ •
@@ -180,7 +181,7 @@ theorem map_sum_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     simp only [H, htop]
     split_ifs
     · exact (mul_zero _).symm
-    · rw [TauCeti.prod_pairWeight_smul hq (hWhom q · hq), ENNReal.toReal_mul,
+    · rw [TauCeti.prod_pairWeight_smul hq.le (hWhom q · hq), ENNReal.toReal_mul,
         ENNReal.toReal_ofReal (Real.rpow_nonneg hq.le _)]
   have hD (x) : (D x).toReal = Real.exp (-(S x).toReal) * H x := by
     by_cases h : S x = ∞ <;> simp [D, H, h, ENNReal.toReal_mul,
@@ -194,7 +195,8 @@ theorem map_sum_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     simp [Nat.card_eq_fintype_card]
   have h := map_homogeneousWeight_eq_gammaMeasure μ hSm.ennreal_toReal.aemeasurable
     hHm.aemeasurable (ae_of_all _ fun x ↦ by dsimp [H]; split_ifs <;> positivity)
-    (by simpa only [hdim] using div_pos hA ha) hS hH
+    (by simpa only [hdim] using div_pos hA ha)
+    (fun q hq ↦ ae_of_all _ (hS q · hq)) (fun q hq ↦ ae_of_all _ (hH q · hq))
     (hZeq.trans_ne hZ0) (hZeq.trans_ne hZ)
   rw [hZeq, withDensity_congr_ae hDeq] at h
   simpa only [hdim] using h

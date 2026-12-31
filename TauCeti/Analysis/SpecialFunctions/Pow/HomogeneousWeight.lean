@@ -24,11 +24,11 @@ open scoped ENNReal BigOperators
 
 namespace TauCeti
 
-/-- If a weight scales with degree `b` under dilation by `q > 0`, then its product over all
+/-- If a weight scales with degree `b` under dilation by `q ≥ 0`, then its product over all
 increasing pairs of `n` particles scales with degree `n.choose 2 * b` under the same dilation.
 Extended values of the weight are allowed. -/
 theorem prod_pairWeight_smul {E : Type*} [AddGroup E] [DistribSMul ℝ E]
-    {W : E → ℝ≥0∞} {b q : ℝ} (hq : 0 < q)
+    {W : E → ℝ≥0∞} {b q : ℝ} (hq : 0 ≤ q)
     (hW : ∀ x : E, W (q • x) = ENNReal.ofReal (q ^ b) * W x)
     {n : ℕ} (x : Fin n → E) :
     (∏ p : {p : Fin n × Fin n // p.1 < p.2}, W ((q • x) p.val.1 - (q • x) p.val.2)) =
@@ -36,7 +36,7 @@ theorem prod_pairWeight_smul {E : Type*} [AddGroup E] [DistribSMul ℝ E]
         ∏ p : {p : Fin n × Fin n // p.1 < p.2}, W (x p.val.1 - x p.val.2) := by
   simp only [Pi.smul_apply, ← smul_sub, hW]
   rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, card_finStrictUpper,
-    ← ENNReal.ofReal_pow (Real.rpow_nonneg hq.le _), ← Real.rpow_mul_natCast hq.le]
+    ← ENNReal.ofReal_pow (Real.rpow_nonneg hq _), ← Real.rpow_mul_natCast hq]
   congr 3
   ring
 
