@@ -19,12 +19,14 @@ Suppose the elements of `B` with some positive power in the range of `f` are den
   subset upstairs as the preimage of a rational subset downstairs.
 * `isInducing_spaComap_of_dense_powerRoots` shows that pullback on adic spectra is inducing.
 
+The approximation step is `exists_subset_rationalSubset_image_eq_of_denseRange` in
+`Perturbation`. The dense-image case in `DenseRange` takes exponent one. See the Provenance
+section of `DenseRange` for the correspondence with AINTLIB.
+
 ## References
 
 * P. Scholze, *Perfectoid Spaces*, Proposition 6.11(i), for rational descent along the map
   from an affinoid algebra to its completed perfection.
-* The approximation in `Perturbation` adapts the original dense-image proof in
-  `TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange`.
 * `TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis` for the inducing criterion.
 -/
 
@@ -101,9 +103,11 @@ include hd in
 spectra if the elements with some positive power in the range are dense. -/
 theorem isInducing_spaComap_of_dense_powerRoots :
     IsInducing (spaComap f hf Aplus Bplus hplus) :=
-  isInducing_spaComap_of_rational_preimage hf Aplus Bplus hplus fun _ hU ↦
-    exists_mem_spaRationalFamily_spaComap_preimage_eq_of_dense_powerRoots hf hd Aplus Bplus
-      hplus hU
+  isInducing_spaComap_of_rational_preimage hf Aplus Bplus hplus fun _ hU ↦ by
+    obtain ⟨W, hW, hWU⟩ :=
+      exists_mem_spaRationalFamily_spaComap_preimage_eq_of_dense_powerRoots hf hd Aplus Bplus
+        hplus hU
+    exact ⟨W, (isTopologicalBasis_spaRationalFamily Aplus).isOpen hW, hWU⟩
 
 end TauCeti.ValuationSpectrum
 

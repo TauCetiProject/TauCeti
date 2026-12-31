@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Huber.Basic
 import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+import TauCeti.Topology.Algebra.Group.DenseRange
 
 /-!
 # Rational subsets do not move under small perturbations

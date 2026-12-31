@@ -64,8 +64,8 @@ Wedhorn 8.2(2) comparison. The correspondence is:
   `exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange`;
 * `SpaParameterPerturbation.lean`, `exists_uniform_spanning_bound` and
   `indexedRationalSet_perturb_eq` — its padding and perturbation steps, which correspond to
-  `TauCeti.Huber.exists_isOpen_span_forall_sub_mem_of_denseRange` and
-  `exists_finset_subset_isOpen_span` in `TauCeti/RingTheory/Huber/OpenIdeal.lean`;
+  `TauCeti.Huber.exists_finset_subset_isOpen_span` in `RingTheory/Huber/OpenIdeal` and
+  `exists_subset_rationalSubset_image_eq_of_denseRange` in `RationalSubset/Perturbation`;
 * `SpaRationalOpenHomeomorph.lean`, `exists_A_level_open_presentation` and
   `spaPresheafValueEquivRationalOpen_isOpenMap` — its open-presentation and open-map steps.
 
@@ -150,8 +150,11 @@ Since `spa Bplus` is T0, `Topology.IsInducing.isEmbedding` upgrades this to an e
 theorem isInducing_spaComap_of_denseRange [IsHuberRing A] [IsHuberRing B] {φ : A →+* B}
     (hφc : Continuous φ) (hφ : DenseRange φ) (Aplus : Subring A) (Bplus : Subring B)
     (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) : IsInducing (spaComap φ hφc Aplus Bplus hplus) :=
-  isInducing_spaComap_of_rational_preimage hφc Aplus Bplus hplus fun _ hU ↦
-    exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange hφc hφ Aplus Bplus hplus hU
+  isInducing_spaComap_of_rational_preimage hφc Aplus Bplus hplus fun _ hU ↦ by
+    obtain ⟨W, hW, hWU⟩ :=
+      exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange hφc hφ Aplus Bplus
+        hplus hU
+    exact ⟨W, (isTopologicalBasis_spaRationalFamily Aplus).isOpen hW, hWU⟩
 
 end TauCeti.ValuationSpectrum
 

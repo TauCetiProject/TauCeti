@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.RingTheory.Huber.Basic
-public import TauCeti.Topology.Algebra.Group.DenseRange
 
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
@@ -79,9 +78,6 @@ needs, in addition, an `I`-adically complete ring of definition.
   subset of `Spec A`.
 * `TauCeti.Huber.exists_finset_subset_isOpen_span`: every neighbourhood of zero of a Huber ring
   contains a finite set generating an open ideal.
-* `TauCeti.Huber.exists_isOpen_span_forall_sub_mem_of_denseRange`: along a continuous map with
-  dense image out of a Huber ring, a finite set and a denominator downstairs are approximated, to
-  within a neighbourhood of zero, by the image of a finite set that spans an open ideal.
 * `TauCeti.Huber.PairOfDefinition.exists_sum_mul_eq_sub_of_denseRange`: along a map with dense
   image into `A`, every element of `A` is an image up to a combination of generators of `I` with
   cofactors in `Iⁿ`.
@@ -535,27 +531,6 @@ theorem exists_finset_subset_isOpen_span [IsHuberRing A] {V : Set A} (hV : V ∈
     (P.extendedIdealOfDefinition_pow n ▸ P.fg_extendedIdealOfDefinition.pow)
   exact ⟨G, hG.trans hn, (P.isOpen_iff_exists_pow_le _).mpr
     ⟨n, (P.extendedIdealOfDefinition_pow n).trans_le hspan.le⟩⟩
-
-open scoped Classical in
-/-- **A finite set and a denominator descend along a dense map, up to a neighbourhood of zero.**
-Along a continuous `φ : A → B` with dense image out of a Huber ring `A`, a finite set `T ∋ 0` of
-`B` is approximated within a neighbourhood `V` of zero, in both directions, by the image of a
-finite set of `A` that generates an open ideal, and an element `s` of `B` by the image of an
-element of `A`. The open-ideal condition is what makes the approximating data a presentation of a
-rational subset of `Spa(A, A⁺)`, rather than merely a finite set and a denominator. -/
-theorem exists_isOpen_span_forall_sub_mem_of_denseRange {B : Type*} [NonAssocRing B]
-    [TopologicalSpace B] [IsTopologicalAddGroup B] [IsHuberRing A] {φ : A →+* B}
-    (hφc : Continuous φ) (hφ : DenseRange φ) {V : Set B} (hV : V ∈ 𝓝 0) {T : Finset B}
-    (hT : 0 ∈ T) (s : B) :
-    ∃ (T' : Finset A) (s' : A), IsOpen (Ideal.span (T' : Set A) : Set A) ∧
-      (∀ t ∈ T, ∃ u ∈ T'.image φ, t - u ∈ V) ∧ (∀ u ∈ T'.image φ, ∃ t ∈ T, u - t ∈ V) ∧
-      s - φ s' ∈ V := by
-  obtain ⟨G, hGV, hGopen⟩ := exists_finset_subset_isOpen_span (V := φ ⁻¹' V)
-    (hφc.continuousAt.preimage_mem_nhds (by rwa [map_zero]))
-  obtain ⟨T', s', hGT', hTT', hT'T, hs'⟩ :=
-    hφ.exists_finset_superset_forall_sub_mem hV hT G (fun x hx ↦ hGV hx) s
-  exact ⟨T', s', Ideal.isOpen_of_isOpen_subideal (Ideal.span_mono hGT') hGopen,
-    by simpa using hTT', by simpa using hT'T, hs'⟩
 
 /-- **An element is the image of an element along a dense map, up to `I · Iⁿ`.** For a ring map
 `φ : B →+* A` with dense image and a finite set `G` generating the ideal of definition `I` of a

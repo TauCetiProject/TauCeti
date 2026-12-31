@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.PadicConstants
 
+import TauCeti.Algebra.Ring.Action.End
 import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
@@ -143,27 +143,18 @@ theorem frobeniusEquiv_pow_symm_smul (a : ℕ) (g : G) (x : WittVector p R) :
 
 end Perfect
 
-/-- Powers of the Witt-vector Frobenius commute with the action of `G`. -/
-private theorem commute_powersHom_frobenius_mapMonoidHom (n : Multiplicative ℕ) (g : G) :
-    Commute (powersHom _ frobenius n) (mapMonoidHom p G R g) :=
-  RingHom.ext fun x ↦ by
-    simpa [RingHom.coe_pow, ← smul_def] using Function.Commute.iterate_left
-      (f := frobenius) (g := (g • ·)) (frobenius_smul g) n.toAdd x
-
 variable (p G R) in
 /-- **The action of `ℕ × G` on `W(R)`**: the monoid `ℕ × G`, with `ℕ` written multiplicatively,
 acts on `W(R)` by ring endomorphisms, `(n, g)` acting by `φ ^ n ∘ g` with `φ` the Witt-vector
 Frobenius. This is an action because `φ` commutes with the action of `G`. -/
 noncomputable def frobeniusPowSMulHom :
     Multiplicative ℕ × G →* (WittVector p R →+* WittVector p R) :=
-  MonoidHom.noncommCoprod (powersHom _ frobenius) (mapMonoidHom p G R)
-    commute_powersHom_frobenius_mapMonoidHom
+  RingHom.powProdHom frobenius frobenius_smul
 
 /-- `(n, g) ∈ ℕ × G` acts on `W(R)` by `φ ^ n ∘ g`. -/
 @[simp]
 theorem frobeniusPowSMulHom_apply (x : Multiplicative ℕ × G) (w : WittVector p R) :
-    frobeniusPowSMulHom p G R x w = frobenius^[x.1.toAdd] (x.2 • w) := by
-  rw [frobeniusPowSMulHom, MonoidHom.noncommCoprod_apply, RingHom.coe_mul, Function.comp_apply,
-    powersHom_apply, RingHom.coe_pow, mapMonoidHom_apply, ← smul_def]
+    frobeniusPowSMulHom p G R x w = frobenius^[x.1.toAdd] (x.2 • w) :=
+  RingHom.powProdHom_apply_apply ..
 
 end WittVector

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
-public import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
@@ -26,8 +25,6 @@ spectrum, without requiring the ring to be reduced.
 public section
 
 namespace RingHom
-
-export MonoidHom (exists_common_power_lift)
 
 variable {A B : Type*}
 

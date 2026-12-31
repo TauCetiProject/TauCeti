@@ -53,6 +53,8 @@ decomposition of `GL_ι(A)` into block triangular matrices times `GL_ι(R)`.
 * `Subring.IsValuationPair.exists_blockTriangular_mul`,
   `Subring.IsValuationPair.exists_mul_blockTriangular`: some `W : GL ι R` makes `W * M`, and
   some `k : GL ι R` makes `M * k`, block triangular for a given weight.
+* `ValuationRing.exists_mul_map_blockTriangular`: for a valuation ring `R` and a square matrix `M`
+  over its fraction field, some `k : GL ι R` makes `M * k` block triangular for a given weight.
 * `Subring.IsValuationPair.exists_mul_apply_mem_and_mul_mul_eq_one`: a matrix `P` with a left
   inverse over `A` has `P * U` primitive (entries in `R` and a left inverse over `R`) for some
   `U : GL κ A`.
@@ -289,3 +291,29 @@ theorem IsValuationPair.exists_mul_apply_mem_and_mul_mul_eq_one (hR : R.IsValuat
     exact mul_eq_one_comm.1 hSU
 
 end Subring
+
+namespace ValuationRing
+
+variable {R K ι : Type*} [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Fintype ι] [DecidableEq ι]
+
+variable (R) in
+/-- **Block triangular reduction over the fraction field of a valuation ring.** For a valuation
+ring `R` with fraction field `K`, every square matrix `M` over `K` and every `b : ι → α` into a
+preorder, some `k : GL ι R` makes `M * k` block triangular for `b`. -/
+theorem exists_mul_map_blockTriangular {α : Type*} [Preorder α] (b : ι → α) (M : Matrix ι ι K) :
+    ∃ k : GL ι R, (M * (GeneralLinearGroup.map (algebraMap R K) k).val).BlockTriangular b := by
+  have hsub : (valuation R K).valuationSubring.toSubring = (valuation R K).integer := by
+    ext x
+    rw [ValuationSubring.mem_toSubring, Valuation.mem_valuationSubring_iff,
+      Valuation.mem_integer_iff]
+  have hpair := (valuation R K).valuationSubring.isValuationPair_toSubring
+  rw [hsub] at hpair
+  obtain ⟨k, hk⟩ := hpair.exists_mul_blockTriangular b M
+  -- transport `k` along the isomorphism of `R` with its image in `K`
+  refine ⟨GeneralLinearGroup.map ((equivInteger R K).symm : (valuation R K).integer →+* R) k, ?_⟩
+  convert hk using 3
+  ext i j
+  simp [← coe_equivInteger_apply]
+
+end ValuationRing
