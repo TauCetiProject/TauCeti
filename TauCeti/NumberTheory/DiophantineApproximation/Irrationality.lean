@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Real.Irrational
-import Mathlib.Data.Rat.Lemmas
+import Mathlib.Algebra.Order.Round
 import TauCeti.Data.Rat.Cast.Order
 
 /-!
@@ -15,7 +15,9 @@ import TauCeti.Data.Rat.Cast.Order
 For a rational number `r`, every nonzero value of `x - r y` at integer arguments has absolute
 value at least `1 / r.den`. Thus arbitrarily small nonzero errors certify irrationality.
 The same separation bound forces simultaneous approximations to a finite family of rationals
-to be exact once all the errors are sufficiently small.
+to be exact once all the errors are sufficiently small. For irrational `θ`,
+`Irrational.eventually_forall_lt_of_abs_mul_sub_le` shows that sufficiently small errors
+`|q θ - p|` force positive denominators to exceed any prescribed bound.
 
 ## References
 
@@ -26,19 +28,18 @@ public section
 
 open Filter Topology
 
-/-- Every nonzero value of `x - r y` at integer arguments has absolute value at least the
-reciprocal of the denominator of the rational number `r`. -/
-theorem Rat.inv_den_le_abs_sub_mul {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] (r : ℚ) {x y : ℤ} (h : (x : K) ≠ r * y) :
-    (r.den : K)⁻¹ ≤ |(x : K) - r * y| := by
-  have hne : (x : ℚ) - r * y ≠ 0 := by
-    exact sub_ne_zero.mpr fun he ↦ h (by exact_mod_cast he)
-  have hd : ((x : ℚ) - r * y).den ∣ r.den := by
-    simpa using Rat.mul_den_dvd r y
-  have hle := Nat.le_of_dvd r.den_pos hd
-  refine (inv_anti₀ (Nat.cast_pos.mpr (Rat.den_pos _)) (Nat.cast_le.mpr hle)).trans ?_
-  simpa only [Rat.cast_sub, Rat.cast_mul, Rat.cast_intCast] using
-    Rat.inv_den_le_abs (K := K) hne
+/-- For an irrational number, sufficiently small linear errors force every positive
+denominator to exceed `N`. -/
+theorem Irrational.eventually_forall_lt_of_abs_mul_sub_le {θ : ℝ} (hθ : Irrational θ) (N : ℕ) :
+    ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ q : ℕ, 0 < q → ∀ p : ℤ, |(q : ℝ) * θ - p| ≤ ε → N < q := by
+  have hsmall : ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ k ∈ Finset.Icc 1 N,
+      ε < |k * θ - round (k * θ)| := by
+    refine (eventually_all_finset _).mpr fun k hk ↦ gt_mem_nhds ?_
+    exact abs_pos.mpr <| sub_ne_zero.mpr <|
+      (hθ.natCast_mul (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hk).1)).ne_int _
+  refine hsmall.mono fun ε hε q hq p hp ↦ ?_
+  by_contra! h
+  exact (hε q (Finset.mem_Icc.mpr ⟨hq, h⟩)).not_ge ((round_le _ p).trans hp)
 
 /-- **Irrationality criterion.** If the errors `|x - α y|` of integer approximations tend to
 zero and are frequently nonzero, then `α` is irrational. In particular this applies to

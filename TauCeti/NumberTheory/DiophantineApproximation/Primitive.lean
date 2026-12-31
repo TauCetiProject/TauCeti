@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Primitive.Pi
 public import TauCeti.NumberTheory.DiophantineApproximation.SimultaneousExponent
+import TauCeti.Data.Rat.Cast.Order
 import TauCeti.NumberTheory.DiophantineApproximation.Irrationality
 
 /-!
@@ -123,12 +124,7 @@ theorem infinite_primitive_simultaneous_iff [Finite ι] (hw : 0 < w) :
     exact hqr.ne (eq_of_primitive_exact hq hr hp ha hqp hra)
   · rintro ⟨h, i, hi⟩
     refine Set.infinite_of_forall_exists_gt fun N ↦ ?_
-    -- Choose a linear error below every possible error for reduced denominators up to N.
-    have hsmall : ∀ᶠ q : ℕ in atTop, ∀ k ∈ Finset.Icc 1 N,
-        (q : ℝ) ^ (-w) < |k * θ i - round (k * θ i)| := by
-      refine (eventually_all_finset _).mpr fun k hk ↦ hlim.eventually (gt_mem_nhds ?_)
-      exact abs_pos.mpr (sub_ne_zero.mpr ((hi.natCast_mul
-        (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hk).1)).ne_int _))
+    have hsmall := hlim.eventually (hi.eventually_forall_lt_of_abs_mul_sub_le N)
     obtain ⟨q, hq, hsmallq⟩ :=
       ((Nat.frequently_atTop_iff_infinite.mpr h).and_eventually hsmall).exists
     obtain ⟨hq, p, hp⟩ := mem_simultaneousApproximationDenominators.mp hq
@@ -136,9 +132,7 @@ theorem infinite_primitive_simultaneous_iff [Finite ι] (hw : 0 < w) :
     refine ⟨r, ⟨hr, a, ha, fun j ↦ (he j).trans ?_⟩, ?_⟩
     · exact Real.rpow_le_rpow_of_nonpos (Nat.cast_pos.mpr hr) (Nat.cast_le.mpr hrq)
         (neg_nonpos.mpr hw.le)
-    · by_contra! hrN
-      exact (hsmallq r (Finset.mem_Icc.mpr ⟨hr, hrN⟩)).not_ge
-        ((round_le _ (a i)).trans (he i))
+    · exact hsmallq r hr (a i) (he i)
 
 /-- **Primitive simultaneous Dirichlet approximation.** For a family of `n` real numbers,
 infinitely many distinct positive denominators admit a primitive tuple of numerators and
