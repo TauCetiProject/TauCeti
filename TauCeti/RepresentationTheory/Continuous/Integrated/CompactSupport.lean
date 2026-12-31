@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.Group.Convolution.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.OpenPos
+import Mathlib.Topology.UrysohnsLemma
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 
 /-!
@@ -41,6 +43,9 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContRepresentation.integratedOperatorCc_apply`: `π(f) v = ∫ g, f g • π g v ∂μ`.
 * `ContRepresentation.norm_integratedOperatorCc_le`: `‖π(f)‖ ≤ C * ∫ ‖f‖ dμ` when `‖π g‖ ≤ C` on
   the support of `f`.
+* `ContRepresentation.exists_integratedOperatorCc_apply_ne_zero`: if `G` is locally
+  compact and `μ` is positive on nonempty open sets, no nonzero vector is annihilated by every
+  `π(f)`.
 * `ContRepresentation.comp_integratedOperatorCc`, `ContRepresentation.integratedOperatorCc_comp`:
   `π h ∘ π(f)` is the operator of a left translate of `f` if left translation by `h` preserves `μ`,
   and `π(f) ∘ π h` is that of a right translate if right translation by `h` preserves `μ`.
@@ -134,6 +139,31 @@ theorem _root_.ContIntertwiningMap.comp_integratedOperatorCc {W : Type*} [Normed
   rw [← T.toContinuousLinearMap.integral_comp_comm
     (integrable_compactlySupported_smul π hπ μ f v)]
   simp [T.toContinuousLinearMap_apply, T.isIntertwining]
+
+/-- **Nondegeneracy.** On a locally compact regular monoid with a measure that is positive on
+nonempty open sets, no nonzero vector is annihilated by all the operators `π(f)`. -/
+theorem exists_integratedOperatorCc_apply_ne_zero [RegularSpace G] [LocallyCompactSpace G]
+    [μ.IsOpenPosMeasure] {v : V} (hv : v ≠ 0) :
+    ∃ f : C_c(G, 𝕜), integratedOperatorCc π hπ μ f v ≠ 0 := by
+  obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := 𝕜) hv
+  obtain ⟨⟨χ, hχ⟩, hχc, hχ0, hχ1⟩ := exists_continuous_nonneg_pos (1 : G)
+  -- Test against `f g = χ g * conj (φ (π g v))` for a bump function `χ` at `1`.
+  have hc : Continuous fun g ↦ φ (π g v) := φ.continuous.comp (hπ v)
+  let f : C_c(G, 𝕜) :=
+    ⟨⟨fun g ↦ (χ g : 𝕜) * starRingEnd 𝕜 (φ (π g v)),
+      (RCLike.continuous_ofReal.comp hχ).mul (RCLike.continuous_conj.comp hc)⟩,
+      (hχc.comp_left (g := ((↑) : ℝ → 𝕜)) RCLike.ofReal_zero).mul_right⟩
+  have hf (g : G) : f g * φ (π g v) = ((χ g * ‖φ (π g v)‖ ^ 2 : ℝ) : 𝕜) := by
+    simp [f, mul_assoc, RCLike.conj_mul]
+  refine ⟨f, fun h ↦ ?_⟩
+  have h0 := congrArg φ h
+  rw [integratedOperatorCc_apply, ← φ.integral_comp_comm
+    (integrable_compactlySupported_smul π hπ μ f v), map_zero] at h0
+  simp only [map_smul, smul_eq_mul, hf, integral_ofReal, RCLike.ofReal_eq_zero] at h0
+  refine (Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := 1)
+    (hχ.mul (hc.norm.pow 2)) hχc.mul_right
+    (fun g ↦ mul_nonneg (hχ0 g) (sq_nonneg _)) ?_).ne' h0
+  exact mul_ne_zero hχ1 (pow_ne_zero 2 (norm_ne_zero_iff.2 (by simpa using hφ)))
 
 end Monoid
 
