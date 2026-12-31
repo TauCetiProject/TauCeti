@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Ideal.Maps
@@ -94,43 +96,26 @@ lemma extendScalarsAdj_counit_app_tmul (M : ModuleCat.{u} Λ) (a : Λ) (m : M) :
 
 /-- **`Λ ⊗[ℤ] ℤ/n = Λ` when `n = 0` in `Λ`.** The isomorphism sends `a ⊗ c` to `a c`. -/
 noncomputable def extendScalarsObjZModIso {n : ℕ} (hn : (n : Λ) = 0) :
-    (extendScalars Λ).obj (AddCommGrpCat.of (ULift.{u} (ZMod n))) ≅ ModuleCat.of Λ Λ where
-  hom := ModuleCat.ofHom <| LinearMap.liftBaseChange Λ
-    (((ZMod.castHom (ringChar.dvd hn) Λ).toAddMonoidHom.comp
-      AddEquiv.ulift.toAddMonoidHom).toIntLinearMap)
-  inv := ModuleCat.ofHom (LinearMap.toSpanSingleton Λ _ ((1 : Λ) ⊗ₜ ULift.up 1))
-  hom_inv_id := ModuleCat.hom_ext <| TensorProduct.AlgebraTensorModule.ext fun a c ↦ by
-    obtain ⟨c⟩ := c
-    obtain ⟨k, rfl⟩ := ZMod.intCast_surjective c
-    have hk : (ULift.up (k : ZMod n) : ULift.{u} (ZMod n)) = k • ULift.up 1 := by
-      ext; simp
-    have hc : AddEquiv.ulift (ULift.up.{u} (k : ZMod n)) = k := rfl
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      LinearMap.liftBaseChange_tmul, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_comp,
-      AddEquiv.coe_toAddMonoidHom, Function.comp_apply, hc, RingHom.toAddMonoidHom_eq_coe,
-      AddMonoidHom.coe_ofClass, ZMod.castHom_apply, ZMod.cast_intCast (ringChar.dvd hn),
-      LinearMap.toSpanSingleton_apply, smul_eq_mul,
-      ModuleCat.hom_id, LinearMap.id_apply]
-    rw [hk, ← smul_tmul, smul_tmul', smul_eq_mul, mul_one, mul_comm, ← zsmul_eq_mul]
-  inv_hom_id := ModuleCat.hom_ext <| LinearMap.ext fun a ↦ by
-    have hc : AddEquiv.ulift (ULift.up.{u} (1 : ZMod n)) = 1 := rfl
-    simp [hc, ZMod.cast_one (ringChar.dvd hn)]
+    (extendScalars Λ).obj (AddCommGrpCat.of (ULift.{u} (ZMod n))) ≅ ModuleCat.of Λ Λ :=
+  letI := ZMod.algebra' Λ (ringChar Λ) (ringChar.dvd hn)
+  haveI : CompatibleSMul ℤ (ZMod n) Λ (ZMod n) :=
+    .of_algebraMap_surjective _ _ ZMod.intCast_surjective
+  (AlgebraTensorModule.congr (.refl Λ Λ) AddEquiv.ulift.toIntLinearEquiv ≪≫ₗ
+    (equivOfCompatibleSMul ℤ (ZMod n) Λ Λ (ZMod n)).symm ≪≫ₗ
+    AlgebraTensorModule.rid (ZMod n) Λ Λ).toModuleIso
 
 /-- `extendScalarsObjZModIso` sends `a ⊗ k` to `a k`. -/
 @[simp]
 lemma extendScalarsObjZModIso_hom_tmul_intCast {n : ℕ} (hn : (n : Λ) = 0) (a : Λ) (k : ℤ) :
     (extendScalarsObjZModIso hn).hom (a ⊗ₜ (k : ULift.{u} (ZMod n))) = a * k := by
-  have hc : AddEquiv.ulift (k : ULift.{u} (ZMod n)) = k := rfl
-  simp only [extendScalarsObjZModIso, ModuleCat.hom_ofHom, LinearMap.liftBaseChange_tmul,
-    AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
-    Function.comp_apply, hc, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
-    ZMod.castHom_apply, ZMod.cast_intCast (ringChar.dvd hn), smul_eq_mul]
+  change ZMod.cast (k : ZMod n) * a = a * k
+  rw [ZMod.cast_intCast (ringChar.dvd hn), mul_comm]
 
 /-- The inverse of `extendScalarsObjZModIso` sends `a` to `a ⊗ 1`. -/
 @[simp]
 lemma extendScalarsObjZModIso_inv_apply {n : ℕ} (hn : (n : Λ) = 0) (a : Λ) :
     (extendScalarsObjZModIso hn).inv a = a ⊗ₜ ULift.up 1 := by
-  simp [extendScalarsObjZModIso, smul_tmul']
+  rfl
 
 /-- **`Λ ⊗[ℤ] A = A` for a quotient `Λ` of `ℤ` whose kernel kills `A`.** If `ℤ → Λ` is surjective,
 so that `Λ` is `ℤ/n` for `n = ringChar Λ`, and every integer which vanishes in `Λ` kills `A`, then
@@ -144,25 +129,13 @@ theorem isIso_extendScalarsAdj_unit_app (hΛ : Function.Surjective (Int.cast : �
       ext x
       simpa [AddMonoid.End.intCast_apply] using hA k hk x⟩
   let _ : Module Λ A := Module.compHom A φ
-  have hsmul (k : ℤ) (x : A) : (k : Λ) • x = k • x := by
-    -- The scalar action of `Module.compHom` is evaluation of `φ`.
-    change φ k x = k • x
-    rw [map_intCast, AddMonoid.End.intCast_apply]
-  let e : Λ ⊗[ℤ] A →ₗ[Λ] A := LinearMap.liftBaseChange Λ LinearMap.id
+  have : CompatibleSMul ℤ Λ Λ A := .of_algebraMap_surjective _ _ hΛ
+  -- The unit `x ↦ 1 ⊗ x` is the inverse of `Λ ⊗[ℤ] A ≃ A`, `a ⊗ x ↦ a • x`.
+  let e := lidOfCompatibleSMul ℤ Λ A
   refine ⟨AddCommGrpCat.ofHom e.toAddMonoidHom, ?_, ?_⟩
   · ext x
-    rw [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, extendScalarsAdj_unit_app_apply]
-    simp [e]
-  · refine AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun t ↦ ?_
-    induction t using TensorProduct.inductionOn with
-    | add t t' ht ht' => simp_all
-    | tmul a x =>
-      obtain ⟨k, rfl⟩ := hΛ a
-      have he : e ((k : Λ) ⊗ₜ x) = k • x := by simp [e, hsmul]
-      have h : (k • ((1 : Λ) ⊗ₜ[ℤ] x) : Λ ⊗[ℤ] A) = (k : Λ) ⊗ₜ x := by
-        rw [← Int.cast_smul_eq_zsmul Λ, smul_tmul', smul_eq_mul, mul_one]
-      rw [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_ofHom,
-        LinearMap.toAddMonoidHom_coe, he, map_zsmul, extendScalarsAdj_unit_app_apply]
-      exact h
+    exact e.apply_symm_apply x
+  · ext t
+    exact e.symm_apply_apply t
 
 end AddCommGrpCat

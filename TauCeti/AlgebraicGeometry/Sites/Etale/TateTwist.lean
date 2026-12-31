@@ -70,10 +70,6 @@ and `μ_n`, this is `Λ ⊗_{ℤ/n} μ_n`. -/
 @[expose] noncomputable def etaleTateTwistOne : Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ) :=
   (Sheaf.composeAndSheafify _ (AddCommGrpCat.extendScalars Λ)).obj (muEtale S (ringChar Λ))
 
-/-- Extension of scalars, a left adjoint, commutes with sheafification on the small étale site. -/
-instance : (smallEtaleTopology S).PreservesSheafification (AddCommGrpCat.extendScalars Λ) :=
-  Sheaf.preservesSheafification_of_adjunction _ (AddCommGrpCat.extendScalarsAdj Λ)
-
 section Invertible
 
 variable [IsInvertibleOn (ringChar Λ) S]
