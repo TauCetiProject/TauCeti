@@ -127,6 +127,22 @@ lemma rFun_map_left {f g : Arrow C} (φ : f ⟶ g) :
 @[simp]
 lemma rFun_map_right {f g : Arrow C} (φ : f ⟶ g) : ((rFun F).map φ).right = φ.right := rfl
 
+/-- The first factor `i_f` has the same domain as `f`. -/
+@[simp]
+lemma lFun_comp_leftFunc : lFun F ⋙ Arrow.leftFunc = Arrow.leftFunc := rfl
+
+/-- The codomain of the first factor `i_f` is the middle object. -/
+@[simp]
+lemma lFun_comp_rightFunc : lFun F ⋙ Arrow.rightFunc = F.Z := rfl
+
+/-- The domain of the second factor `p_f` is the middle object. -/
+@[simp]
+lemma rFun_comp_leftFunc : rFun F ⋙ Arrow.leftFunc = F.Z := rfl
+
+/-- The second factor `p_f` has the same codomain as `f`. -/
+@[simp]
+lemma rFun_comp_rightFunc : rFun F ⋙ Arrow.rightFunc = Arrow.rightFunc := rfl
+
 /-- The copoint of the first-factor endofunctor. At `f`, it is the square from `i_f` to `f` with
 components `𝟙 f.left` and `p_f`; its commutativity is the factorization identity `i_f ≫ p_f = f`. -/
 def copoint : lFun F ⟶ 𝟭 (Arrow C) where

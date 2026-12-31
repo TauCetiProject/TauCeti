@@ -104,9 +104,12 @@ private theorem lintegral_encard_zeros_of_coeff_zero_ne_zero
       (.of_eval fun k ↦ (ha (k + 1)).aemeasurable) hi (by fun_prop) hB
       ((ae_map_analyticOnNhd_tsum_mul_pow_succ (fun k ↦ hL (k + 1)) hc').mono
         fun x hx t ht ↦ (hx t (hBR t ht)).differentiableAt)
-      (fun t ht ↦ hG.hasGaussianLaw_tsum_mul_pow_succ_deriv hc' (hBR t ht))
-      (fun t ht ↦ hG.integral_tsum_mul_pow_succ hmean hc' (hBR t ht))
-      fun t ht ↦ hG.integral_deriv_tsum_mul_pow_succ hmean hc' (hBR t ht)]
+      (ae_restrict_of_forall_mem hB fun t ht ↦
+        hG.hasGaussianLaw_tsum_mul_pow_succ_deriv hc' (hBR t ht))
+      (ae_restrict_of_forall_mem hB fun t ht ↦
+        hG.integral_tsum_mul_pow_succ hmean hc' (hBR t ht))
+      (ae_restrict_of_forall_mem hB fun t ht ↦
+        hG.integral_deriv_tsum_mul_pow_succ hmean hc' (hBR t ht))]
   refine setLIntegral_congr_fun hB fun t ht ↦ ?_
   have hF := hA.iteratedDeriv_tsum_mul_pow hc'
   have hF0 := (hF.hasGaussianLaw_eval (0, ⟨t, hBR t ht⟩)).aemeasurable
@@ -216,9 +219,7 @@ theorem lintegral_encard_zeros_randomPowerSeries_of_variance_one
     (fun t ht ↦ ENNReal.ofReal_lt_one.2 (habs t ht)) fun _ _ ↦ ⟨0, by simp⟩]
   · exact setLIntegral_congr_fun hB fun t ht ↦ by
       rw [zeroIntensity_randomPowerSeries_of_variance_one ha hind (habs t ht)]
-  · intro r hr
-    have hr' : (r : ℝ) ^ 2 < 1 := pow_lt_one₀ r.coe_nonneg (by exact_mod_cast hr) two_ne_zero
-    simpa [pow_mul] using summable_geometric_of_lt_one (sq_nonneg (r : ℝ)) hr'
+  · exact fun _ hr ↦ summable_one_mul_pow_two_mul (by simpa using hr)
 
 /-- **The zeros of the power series with standard normal coefficients in an interval.** Let `a k` be
 independent standard normal variables. For `-1 < x ≤ y < 1` the mean number of zeros of
@@ -240,11 +241,9 @@ theorem lintegral_encard_zeros_randomPowerSeries_of_variance_inv_factorial
     (hB : MeasurableSet B) :
     ∫⁻ ω, {t ∈ B | ∑' k, a k ω * t ^ k = 0}.encard ∂P =
       volume B * ENNReal.ofReal (1 / π) := by
-  have hc (r : ℝ≥0) (_ : (r : ℝ≥0∞) < ⊤) :
-      Summable fun k ↦ (((k ! : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * (r : ℝ) ^ (2 * k) := by
-    simpa [pow_mul, div_eq_inv_mul] using Real.summable_pow_div_factorial ((r : ℝ) ^ 2)
-  rw [lintegral_encard_zeros_randomPowerSeries ha hind hc hB (fun _ _ ↦ ENNReal.ofReal_lt_top)
-    fun _ _ ↦ ⟨0, by simp⟩]
+  rw [lintegral_encard_zeros_randomPowerSeries ha hind
+    (fun r _ ↦ summable_inv_factorial_mul_pow_two_mul r) hB
+    (fun _ _ ↦ ENNReal.ofReal_lt_top) fun _ _ ↦ ⟨0, by simp⟩]
   simp only [zeroIntensity_randomPowerSeries_of_variance_inv_factorial ha hind]
   rw [setLIntegral_const, mul_comm]
 

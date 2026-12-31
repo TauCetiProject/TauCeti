@@ -41,6 +41,8 @@ for the weakly increasing sequences that increase strictly after each position i
 
 * `TauCeti.monotoneStrictAtEquiv D`: the bijection from `Fin n → ℕ` onto the weakly increasing
   sequences of length `n` that increase strictly after each position in `D`.
+* `TauCeti.boundedMonotoneStrictAtEquiv`: its restriction to the sequences with values below `m`,
+  as words in the alphabet `Fin m`.
 * `TauCeti.pPartitionConeEquiv γ w`: the bijection from `Fin n → ℕ` onto the cone of `w`.
 
 ## Main results
@@ -199,6 +201,43 @@ theorem forall_monotoneStrictAtEquiv_apply_lt_iff {D : Finset ℕ} (hD : D ⊆ r
     ((monotoneStrictAtEquiv D a).property.1 (Fin.le_last k)).trans_lt (by omega)⟩
   have := hlt (Fin.last n)
   omega
+
+/-- **Weakly increasing words in `m` letters by their increments**: the restriction of
+`TauCeti.monotoneStrictAtEquiv` to the sequences with values below `m`, for a set `D` of positions
+of a sequence of length `n`. The weakly increasing words `f : Fin n → Fin m` with `f i < f (i + 1)`
+for each position `i ∈ D` correspond to the sequences `a` of increments beyond the forced increases
+with `∑_i a i + #D + 1 ≤ m`. For `n = m = 0` there is one word and no such `a`. -/
+def boundedMonotoneStrictAtEquiv {D : Finset ℕ} (hD : D ⊆ range (n - 1)) {m : ℕ}
+    (h : n ≠ 0 ∨ m ≠ 0) :
+    {a : Fin n → ℕ // ∑ i, a i + #D + 1 ≤ m} ≃ {f : Fin n → Fin m // Monotone f ∧
+      ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j} where
+  toFun a := ⟨fun k => ⟨(monotoneStrictAtEquiv D a.val).val k,
+      (forall_monotoneStrictAtEquiv_apply_lt_iff hD h a.val).mpr a.property k⟩,
+    (monotoneStrictAtEquiv D a.val).property⟩
+  invFun f := ⟨(monotoneStrictAtEquiv D).symm ⟨fun k => f.val k, f.property⟩,
+    (forall_monotoneStrictAtEquiv_apply_lt_iff hD h _).mp fun k => by
+      rw [Equiv.apply_symm_apply]
+      exact (f.val k).isLt⟩
+  left_inv a := Subtype.ext ((monotoneStrictAtEquiv D).symm_apply_apply a.val)
+  right_inv f := Subtype.ext <| funext fun k => Fin.ext <| by
+    simp only [Equiv.apply_symm_apply]
+
+/-- The word in `m` letters with increments `a` has the same values as the sequence of natural
+numbers with increments `a`. -/
+@[simp]
+theorem boundedMonotoneStrictAtEquiv_apply {D : Finset ℕ} (hD : D ⊆ range (n - 1)) {m : ℕ}
+    (h : n ≠ 0 ∨ m ≠ 0) (a : {a : Fin n → ℕ // ∑ i, a i + #D + 1 ≤ m}) (k : Fin n) :
+    ((boundedMonotoneStrictAtEquiv hD h a).val k : ℕ) = (monotoneStrictAtEquiv D a.val).val k := by
+  rfl
+
+/-- The increments of a word in `m` letters are those of its sequence of values. -/
+@[simp]
+theorem boundedMonotoneStrictAtEquiv_symm_apply {D : Finset ℕ} (hD : D ⊆ range (n - 1)) {m : ℕ}
+    (h : n ≠ 0 ∨ m ≠ 0) (f : {f : Fin n → Fin m // Monotone f ∧
+      ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j}) :
+    ((boundedMonotoneStrictAtEquiv hD h).symm f).val =
+      (monotoneStrictAtEquiv D).symm ⟨fun k => f.val k, f.property⟩ := by
+  rfl
 
 end Monotone
 

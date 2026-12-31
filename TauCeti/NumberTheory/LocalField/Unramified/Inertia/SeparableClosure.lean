@@ -50,6 +50,8 @@ on inertia restrict to a class of `L` vanishing on inertia.
 
 * `TauCeti.separableClosureInertiaSubgroup_eq_fixingSubgroup`: `separableClosureInertiaSubgroup K`
   is the fixing subgroup of the maximal unramified extension of `K` inside `Kˢ`.
+* `TauCeti.IsArithFrobeniusLift.topologicalClosure_zpowers_sup_separableClosureInertiaSubgroup`: a
+  Frobenius lift and inertia generate `AbsoluteGaloisGroup K` topologically.
 * `TauCeti.isClosed_separableClosureInertiaSubgroup`,
   `TauCeti.separableClosureInertiaSubgroup_normal`: closedness and normality of inertia in
   `AbsoluteGaloisGroup K`.
@@ -103,6 +105,17 @@ theorem absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff
       σ ∈ inertiaSubgroup K := by
   rw [separableClosureInertiaSubgroup_def]
   exact Subgroup.mem_map_iff_mem (absoluteGaloisGroupRestrictEquiv K).injective
+
+/-- **A Frobenius lift and inertia generate the Galois group of the separable closure
+topologically.** -/
+theorem IsArithFrobeniusLift.topologicalClosure_zpowers_sup_separableClosureInertiaSubgroup
+    {σ : Field.absoluteGaloisGroup K} (hσ : IsArithFrobeniusLift K σ) :
+    (Subgroup.zpowers (absoluteGaloisGroupRestrictEquiv K σ) ⊔
+      separableClosureInertiaSubgroup K).topologicalClosure = ⊤ := by
+  let e := absoluteGaloisGroupRestrictEquiv K
+  have h := DenseRange.topologicalClosure_map_subgroup (f := e.toMonoidHom)
+    e.continuous e.surjective.denseRange hσ.topologicalClosure_zpowers_sup_inertiaSubgroup
+  rwa [Subgroup.map_sup, MonoidHom.map_zpowers, ← separableClosureInertiaSubgroup_def] at h
 
 variable (K) in
 /-- **Inertia in the Galois group of the separable closure.** `separableClosureInertiaSubgroup K`

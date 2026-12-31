@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Derived.BaseChange
+public import TauCeti.AlgebraicGeometry.Modules.Derived.Pullback
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Pushforward
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
@@ -22,7 +23,9 @@ cohomology (`Scheme.Hom.totalDirectImage_mem_DQCoh`). Open base change reduces t
 affine target. Mayer–Vietoris induction on quasi-compact quasi-separated opens reduces it further
 to an affine source, using the cone of the unit for one member of a two-open cover.
 The induced triangulated functor on the full subcategories is `Scheme.Hom.totalDirectImageDQCoh`;
-its composite with the inclusion is the ambient total direct image.
+its composite with the inclusion is the ambient total direct image. It is the identity along the
+identity (`Scheme.Hom.totalDirectImageDQCohIdIso`) and compatible with composition
+(`Scheme.Hom.totalDirectImageDQCohCompIso`).
 
 For a morphism of affine schemes, the total direct image of a complex with quasi-coherent terms
 is computed by taking its direct image termwise. This gives preservation of quasi-coherent
@@ -43,7 +46,7 @@ open CategoryTheory Limits DerivedCategory AlgebraicGeometry Scheme.Modules Homo
 
 noncomputable section
 
-universe u w w'
+universe u w w' w''
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -110,7 +113,7 @@ private theorem totalDirectImage_mem_DQCoh_of_isAffineTarget
   obtain ⟨_, h⟩ := Scheme.Opens.induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated ⊤ P
     (fun _ _ _ ↦ ()) isCompact_univ isQuasiSeparated_univ
     (fun U hU ↦ ⟨(), fun j _ hj _ L hL ↦ by
-      have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
+      have := j.isAffine_iff_isAffineOpen_opensRange.mpr (hj ▸ hU)
       exact (j ≫ f).totalDirectImage_mem_DQCoh_of_isAffine hL⟩)
     (fun j _ _ A B _ _ hAB _ _ _ hA hB hW _ L hL ↦
       (j ≫ f).totalDirectImage_mem_DQCoh_of_two_opens A B hAB
@@ -120,7 +123,7 @@ private theorem totalDirectImage_mem_DQCoh_of_isAffineTarget
   let j := (⊤ : X.Opens).ι
   have : IsIso j := by rw [show j = X.topIso.hom from X.topIso_hom.symm]; infer_instance
   exact (DQCoh Y).prop_of_iso
-    ((j.totalDirectImageCompIsoOfIsOpenImmersion f).app _ ≪≫
+    ((j.totalDirectImageCompIso f).app _ ≪≫
       f.totalDirectImage.mapIso ((asIso j.derivedRestrictAdjunction.unit).symm.app K))
     (h j (by simp [j]) (DQCoh.restrict j hK))
 
@@ -178,5 +181,47 @@ theorem totalDirectImageDQCohIdIso_inv_app_hom [HasDerivedCategory.{w} X.Modules
     Functor.fullyFaithfulCancelRight_inv_app,
     Functor.map_preimage]
   simp [ObjectProperty.liftCompιIso]
+
+section Comp
+
+variable {Z : Scheme.{u}} (g : Y ⟶ Z) [HasDerivedCategory.{w} X.Modules]
+  [HasDerivedCategory.{w'} Y.Modules] [HasDerivedCategory.{w''} Z.Modules]
+  [QuasiCompact f] [QuasiSeparated f] [QuasiCompact g] [QuasiSeparated g]
+
+/-- Total direct image on quasi-coherent complexes along a composite is the composite of the total
+direct images: `R(f ≫ g)_* ≅ Rf_* ⋙ Rg_*` on `D_QCoh`, for quasi-compact quasi-separated `f` and
+`g`. -/
+noncomputable def totalDirectImageDQCohCompIso :
+    (f ≫ g).totalDirectImageDQCoh ≅ f.totalDirectImageDQCoh ⋙ g.totalDirectImageDQCoh :=
+  Functor.fullyFaithfulCancelRight (DQCoh Z).ι
+    ((DQCoh Z).liftCompιIso _ _ ≪≫
+      Functor.isoWhiskerLeft (DQCoh X).ι (totalDirectImageCompIso f g) ≪≫
+      (Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight ((DQCoh Y).liftCompιIso _ _).symm g.totalDirectImage ≪≫
+      Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft f.totalDirectImageDQCoh ((DQCoh Z).liftCompιIso _ _).symm ≪≫
+      (Functor.associator _ _ _).symm)
+
+/-- The composition comparison on quasi-coherent complexes agrees with the ambient comparison
+under the inclusion. -/
+@[simp]
+theorem totalDirectImageDQCohCompIso_hom_app_hom (K : (DQCoh X).FullSubcategory) :
+    ((totalDirectImageDQCohCompIso f g).hom.app K).hom =
+      (totalDirectImageCompIso f g).hom.app K.obj := by
+  rw [← ObjectProperty.ι_map (DQCoh Z), totalDirectImageDQCohCompIso,
+    Functor.fullyFaithfulCancelRight_hom_app, Functor.map_preimage]
+  simp [ObjectProperty.liftCompιIso]
+
+/-- The inverse composition comparison on quasi-coherent complexes agrees with the ambient
+inverse comparison under the inclusion. -/
+@[simp]
+theorem totalDirectImageDQCohCompIso_inv_app_hom (K : (DQCoh X).FullSubcategory) :
+    ((totalDirectImageDQCohCompIso f g).inv.app K).hom =
+      (totalDirectImageCompIso f g).inv.app K.obj := by
+  rw [← ObjectProperty.ι_map (DQCoh Z), totalDirectImageDQCohCompIso,
+    Functor.fullyFaithfulCancelRight_inv_app, Functor.map_preimage]
+  simp [ObjectProperty.liftCompιIso]
+
+end Comp
 
 end AlgebraicGeometry.Scheme.Hom

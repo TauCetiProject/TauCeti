@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Probability.Distributions.Rademacher.FourthMoment
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -304,6 +305,15 @@ private theorem variance_sum_movingSum (hindep : iIndepFun ε P)
   push_cast
   ring
 
+/-- The moving sum `Xᵢ = εᵢ + εᵢ₊₁` is measurable for the window of signs `εᵢ, εᵢ₊₁`. -/
+private theorem measurable_movingSum_window (i : ℕ) :
+    Measurable[⨆ v ∈ Finset.Icc i (i + 1), MeasurableSpace.comap (ε v) inferInstance]
+      fun ω => ε i ω + ε (i + 1) ω := by
+  have hS (v : ℕ) (hv : v ∈ Finset.Icc i (i + 1)) :=
+    measurable_blockSigma_of_mem (Z := ε) (Finset.mem_coe.2 hv)
+  have h := (hS i (by simp)).add (hS (i + 1) (by simp))
+  rwa [blockSigma_def] at h
+
 /-- In the moving sums `Xᵢ = εᵢ + εᵢ₊₁`, each `Xᵢ` is independent of the family of the `Xⱼ`
 with `|j - i| ≥ 2`, which use only the signs other than `εᵢ` and `εᵢ₊₁`. -/
 private theorem indepFun_movingSum (hindep : iIndepFun ε P)
@@ -311,26 +321,10 @@ private theorem indepFun_movingSum (hindep : iIndepFun ε P)
     IndepFun (fun ω => ε i ω + ε ((i : ℕ) + 1) ω)
       (fun ω (j : {j // j ∉ Finset.univ.filter
         fun j : Fin n => (j : ℕ) ≤ i + 1 ∧ (i : ℕ) ≤ j + 1}) =>
-          ε (j : Fin n) ω + ε (((j : Fin n) : ℕ) + 1) ω) P := by
-  classical
-  set S : Finset ℕ := {(i : ℕ), (i : ℕ) + 1}
-  set T : Finset ℕ := (Finset.range (n + 1)).filter fun k => k < i ∨ (i : ℕ) + 1 < k
-  have hmem (j : {j // j ∉ Finset.univ.filter
-      fun j : Fin n => (j : ℕ) ≤ i + 1 ∧ (i : ℕ) ≤ j + 1}) :
-      ((j : Fin n) : ℕ) ∈ T ∧ ((j : Fin n) : ℕ) + 1 ∈ T := by
-    have h1 := j.property
-    have h2 := (j : Fin n).isLt
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_and, not_le] at h1
-    simp only [T, Finset.mem_filter, Finset.mem_range]
-    omega
-  have hST : Disjoint S T := by
-    simp only [S, T, Finset.disjoint_left, Finset.mem_insert, Finset.mem_singleton,
-      Finset.mem_filter, Finset.mem_range]
-    omega
-  exact (hindep.indepFun_finset₀ S T hST fun k => (hε k).aemeasurable).comp
-    (φ := fun y : S → ℝ => y ⟨i, by simp [S]⟩ + y ⟨(i : ℕ) + 1, by simp [S]⟩)
-    (ψ := fun (y : T → ℝ) j => y ⟨_, (hmem j).1⟩ + y ⟨_, (hmem j).2⟩) (by fun_prop)
-    (by fun_prop)
+          ε (j : Fin n) ω + ε (((j : Fin n) : ℕ) + 1) ω) P :=
+  (isDependencyGraph_of_measurable_Icc (m := 1) ε (fun k => (hε k).aemeasurable) hindep
+    (fun (i : Fin n) ω => ε i ω + ε ((i : ℕ) + 1) ω)
+    fun i => measurable_movingSum_window i).indepFun_compl i
 
 /-- The neighbourhood sum of a moving window over `Fin (m + 2)`, with `N i = {j | |j - i| ≤ 1}`. -/
 private theorem sum_neighbour_eq (m : ℕ) (x : ℕ → ℝ) (i : Fin (m + 2)) :
@@ -517,15 +511,6 @@ theorem wassersteinEDist_map_movingSum_le (hindep : iIndepFun ε P)
   rwa [sum_integral_abs_mul_sq_movingSum hindep hε m,
     variance_sum_mul_neighbour_movingSum hindep hε m, Real.sq_sqrt h4.le] at hb
 
-/-- The moving sum `Xᵢ = εᵢ + εᵢ₊₁` is measurable for the window of signs `εᵢ, εᵢ₊₁`. -/
-private theorem measurable_movingSum_window (i : ℕ) :
-    Measurable[⨆ v ∈ Finset.Icc i (i + 1), MeasurableSpace.comap (ε v) inferInstance]
-      fun ω => ε i ω + ε (i + 1) ω := by
-  have hS (v : ℕ) (hv : v ∈ Finset.Icc i (i + 1)) :=
-    measurable_blockSigma_of_mem (Z := ε) (Finset.mem_coe.2 hv)
-  have h := (hS i (by simp)).add (hS (i + 1) (by simp))
-  rwa [blockSigma_def] at h
-
 /-- `E|εᵢ + εᵢ₊₁|³ = 4`: almost surely `|εᵢ + εᵢ₊₁|³ = 4 + 4 εᵢ εᵢ₊₁`. -/
 private theorem integral_abs_movingSum_pow_three (hindep : iIndepFun ε P)
     (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) (i : ℕ) :
@@ -538,17 +523,15 @@ private theorem integral_abs_movingSum_pow_three (hindep : iIndepFun ε P)
   rw [integral_congr_ae hae]
   exact integral_const_add_sum_mul hindep hε _ _ _ _ _ (by simp)
 
-/-- `E (εᵢ + εᵢ₊₁)⁴ = 8`: almost surely `(εᵢ + εᵢ₊₁)⁴ = 8 + 8 εᵢ εᵢ₊₁`. -/
+/-- `E (εᵢ + εᵢ₊₁)⁴ = 3 · 2² - 2 · 2 = 8`, the fourth moment of a sum of two signs. -/
 private theorem integral_movingSum_pow_four (hindep : iIndepFun ε P)
     (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) (i : ℕ) :
     ∫ ω, (ε i ω + ε (i + 1) ω) ^ 4 ∂P = 8 := by
-  have hae : ∀ᵐ ω ∂P, (ε i ω + ε (i + 1) ω) ^ 4 =
-      8 + ∑ j : Fin 1, ![8] j * (ε (![i] j) ω * ε (![i + 1] j) ω) := by
-    filter_upwards [ae_forall_sign hε] with ω h
-    rcases h i with ha | ha <;> rcases h (i + 1) with hb | hb <;>
-      norm_num [Fin.sum_univ_one, ha, hb]
-  rw [integral_congr_ae hae]
-  exact integral_const_add_sum_mul hindep hε _ _ _ _ _ (by simp)
+  have h := (hindep.precomp (g := ![i, i + 1])
+    (by simp [Function.Injective, Fin.forall_fin_two])).integral_sum_mul_pow_four_rademacherMeasure
+      (fun j => hε _) (fun _ => 1)
+  norm_num [Fin.sum_univ_two] at h
+  exact h
 
 /-- **Moving sums through the bound for `m`-dependent sequences.** The moving sums
 `Xᵢ = εᵢ + εᵢ₊₁`, `i < n`, of independent signs are functions of the windows `εᵢ, εᵢ₊₁`, so
@@ -558,8 +541,7 @@ private theorem integral_movingSum_pow_four (hindep : iIndepFun ε P)
 the standard normal law in `W₁`. This is of order `1 / √n`, like the bound of
 `wassersteinEDist_map_movingSum_le`, with larger constants. -/
 theorem wassersteinEDist_map_movingSum_le_of_one_le (hindep : iIndepFun ε P)
-    (hmeas : ∀ k, Measurable (ε k)) (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) {n : ℕ}
-    (hn : 1 ≤ n) :
+    (hε : ∀ k, HasLaw (ε k) rademacherMeasure P) {n : ℕ} (hn : 1 ≤ n) :
     wassersteinEDist 1 (P.map fun ω => (∑ i : Fin n, (ε i ω + ε ((i : ℕ) + 1) ω)) / √(4 * n - 2))
         (gaussianReal 0 1) ≤
       ENNReal.ofReal (36 * n / √(4 * n - 2) ^ 3 +
@@ -568,7 +550,7 @@ theorem wassersteinEDist_map_movingSum_le_of_one_le (hindep : iIndepFun ε P)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h4 : (0 : ℝ) < 4 * ((k + 1 : ℕ) : ℝ) - 2 := by push_cast; linarith
   have hint (l : ℕ) : Integrable (ε l) P := ((hε l).memLp_rademacherMeasure 1).integrable le_rfl
-  have hb := wassersteinEDist_le_of_measurable_Icc (m := 1) hmeas hindep
+  have hb := wassersteinEDist_le_of_measurable_Icc (m := 1) (fun k => (hε k).aemeasurable) hindep
     (X := fun (i : Fin (k + 1)) ω => ε i ω + ε ((i : ℕ) + 1) ω)
     (fun i => measurable_movingSum_window i)
     (fun i => ((hε _).memLp_rademacherMeasure 4).add ((hε _).memLp_rademacherMeasure 4))

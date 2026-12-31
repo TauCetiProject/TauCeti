@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 public import TauCeti.Data.Sym.Sym2
 public import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Probability.Independence.Basic
 
 /-!
@@ -62,8 +63,13 @@ disjoint prescribed set are not.
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
 * `SimpleGraph.iIndepFun_comap_binomialRandom` and `SimpleGraph.indepFun_comap_binomialRandom` —
   pullbacks reading pairwise disjoint sets of pairs are independent;
+* `SimpleGraph.binomialRandom_inter_eq_mul_of_disjoint` — events determined by disjoint sets of
+  pairs are independent;
+* `SimpleGraph.binomialRandom_setOf_induce_mem` — the law of an induced subgraph;
 * `SimpleGraph.binomialRandom_setOf_induce_mem_and_forall_not_adj` — the law of an induced subgraph
   on the event that no edge joins it to a disjoint vertex set;
+* `SimpleGraph.binomialRandom_real_eq_sum_powerset` — on a finite vertex type, the probability of
+  an event as a sum over the possible edge sets;
 * `SimpleGraph.binomialRandom_setOf_le_ncard_edgeSet_le` — the union bound for at least `m` edges;
 * `SimpleGraph.binomialRandom_map_compl` — the complement of `G(V, p)` is `G(V, 1 - p)`.
 -/
@@ -324,6 +330,14 @@ theorem binomialRandom_map_comap [Countable W] (f : V ↪ W) :
     map_infinitePi_infinitePi_of_inj (Sym2.map.injective f.injective)]
   simp only [Sym2.isDiag_map f.injective]
 
+/-- **Induced subgraphs.** The subgraph of `G(V, p)` induced on a set `s` of vertices satisfies `T`
+with the probability of `T` under `G(s, p)`. -/
+theorem binomialRandom_setOf_induce_mem [Countable V] (s : Set V) {T : Set (SimpleGraph s)}
+    (hT : MeasurableSet T) : G(V, p) {G | G.induce s ∈ T} = G(s, p) T := by
+  rw [← binomialRandom_map_comap p (Function.Embedding.subtype (· ∈ s)),
+    map_apply (measurable_comap _) hT]
+  simp only [Set.preimage]
+
 /-- **Restriction of expectations.** Restricting `G(W, p)` along an injection `f : V ↪ W` from a
 finite type gives `G(V, p)`, so the expectation of a function of the restricted graph is its
 expectation under `G(V, p)`. -/
@@ -392,6 +406,21 @@ theorem indepFun_comap_binomialRandom [Countable W] {V' : Type*} {f : V → W} {
     (indep_blockSigma_of_disjoint (iIndepFun_mem_edgeSet_binomialRandom p)
       measurable_mem_edgeSet_apply hfg)
     (measurable_comap_blockSigma f).comap_le (measurable_comap_blockSigma g).comap_le
+
+/-- **Events read off disjoint sets of pairs.** On a finite vertex type, an event determined by
+which pairs of a set `S` are edges is independent in `G(V, p)` of an event determined by which pairs
+of a disjoint set `T` are edges. -/
+theorem binomialRandom_inter_eq_mul_of_disjoint [Finite V] {S T : Set (Sym2 V)} (hST : Disjoint S T)
+    {E F : Set (SimpleGraph V)}
+    (hE : ∀ G G' : SimpleGraph V, (∀ e ∈ S, (e ∈ G.edgeSet ↔ e ∈ G'.edgeSet)) → G ∈ E → G' ∈ E)
+    (hF : ∀ G G' : SimpleGraph V, (∀ e ∈ T, (e ∈ G.edgeSet ↔ e ∈ G'.edgeSet)) → G ∈ F → G' ∈ F) :
+    G(V, p) (E ∩ F) = G(V, p) E * G(V, p) F :=
+  (Indep_iff _ _ _).1 (indep_blockSigma_of_disjoint (iIndepFun_mem_edgeSet_binomialRandom p)
+      measurable_mem_edgeSet_apply hST) _ _
+    (measurableSet_blockSigma_of_determined S.toFinite fun G G' h ↦
+      hE G G' fun e he ↦ iff_of_eq (h e he))
+    (measurableSet_blockSigma_of_determined T.toFinite fun G G' h ↦
+      hF G G' fun e he ↦ iff_of_eq (h e he))
 
 /-- **Restriction and absent pairs.** Let `B` be a finite set of non-diagonal pairs, none of which
 has both entries in the range of an injection `f : V ↪ W`. The probability that the restriction of
@@ -466,6 +495,27 @@ theorem binomialRandom_real_setOf_induce_mem_and_forall_not_adj [Countable V] {A
     G(V, p).real {G | G.induce (A : Set V) ∈ T ∧ ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y} =
       G((A : Set V), p).real T * (1 - p : ℝ) ^ (#A * #B) := by
   simp [measureReal_def, binomialRandom_setOf_induce_mem_and_forall_not_adj p hAB T]
+
+/-- On a finite vertex type, the probability of an event under `G(V, p)` is the sum of
+`p ^ #A * (1 - p) ^ (C(|V|, 2) - #A)` over the sets `A` of pairs of distinct vertices for which the
+graph with edge set `A` lies in the event. -/
+theorem binomialRandom_real_eq_sum_powerset [Fintype V] [DecidableEq V]
+    (S : Set (SimpleGraph V)) [DecidablePred (· ∈ S)] :
+    G(V, p).real S = ∑ A ∈ {A ∈ (⊤ : SimpleGraph V).edgeFinset.powerset |
+        fromEdgeSet (SetLike.coe A) ∈ S},
+        (p : ℝ) ^ #A * (1 - p) ^ ((Fintype.card V).choose 2 - #A) := by
+  classical
+  have h := sum_filter_le_le_eq_sum_Icc_edgeFinset (⊥ : SimpleGraph V) ⊤ fun A ↦
+    if fromEdgeSet (SetLike.coe A) ∈ S then
+      (p : ℝ) ^ #A * (1 - p) ^ ((Fintype.card V).choose 2 - #A) else 0
+  simp only [bot_le, le_top, and_self, Finset.filter_true, coe_edgeFinset, fromEdgeSet_edgeSet] at h
+  rw [Finset.sum_filter]
+  refine Eq.trans ?_ (h.trans (Finset.sum_congr (by ext; simp [← Finset.coe_subset]) fun _ _ ↦ rfl))
+  have hS : G(V, p).real S = ∑ G ∈ S.toFinset, G(V, p).real {G} := by
+    rw [sum_measureReal_singleton, Set.coe_toFinset]
+  rw [← Finset.sum_filter, hS]
+  refine Finset.sum_congr (by ext; simp) fun G _ ↦ ?_
+  simp [measureReal_def, ← Set.ncard_coe_finset, Nat.card_eq_fintype_card]
 
 /-- **Many edges are unlikely.** `G(V, p)` has at least `m` edges with probability at most
 `C(C(|V|, 2), m) * p ^ m`, the expected number of sets of `m` edges. -/

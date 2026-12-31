@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.FDeriv.LipschitzLimit
+public import TauCeti.Analysis.Calculus.FDeriv.Lipschitz.Limit
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -23,7 +23,7 @@ derivatives need not converge pointwise, but:
 
 * the limit is locally Lipschitz on `Ω`, with derivative bounded on every compact subset of `Ω`
   (`TauCeti.locallyLipschitzOn_of_tendsto` and `TauCeti.exists_forall_norm_fderiv_le_of_tendsto`
-  in `TauCeti.Analysis.Calculus.FDeriv.LipschitzLimit`);
+  in `TauCeti.Analysis.Calculus.FDeriv.Lipschitz.Limit`);
 * the derivatives converge to the derivative of the limit in the sense of distributions, as soon
   as the limit is locally Lipschitz: for every test function `φ` on `Ω` and every direction `w`,
   `∫ φ • ∂_w uᵢ → ∫ φ • ∂_w v`

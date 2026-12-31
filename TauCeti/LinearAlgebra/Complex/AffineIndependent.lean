@@ -17,6 +17,8 @@ exactly when `z` is not real.
 
 ## Main results
 
+* `Complex.affineIndependent_zero_of_im_eq_zero_of_im_ne_zero` allows any nonzero real
+  second vertex and a nonreal third vertex.
 * `Complex.affineIndependent_zero_one_iff`: `0`, `1`, `z` are affinely independent over `ℝ` if and
   only if `z.im ≠ 0`.
 -/
@@ -24,6 +26,12 @@ exactly when `z` is not real.
 public section
 
 namespace Complex
+
+/-- A nonzero point on the real axis and a point off it form a triangle with the origin. -/
+theorem affineIndependent_zero_of_im_eq_zero_of_im_ne_zero {x z : ℂ} (hx : x ≠ 0)
+    (hr : x.im = 0) (hz : z.im ≠ 0) : AffineIndependent ℝ ![0, x, z] := by
+  apply affineIndependent_of_ne_of_mem_of_mem_of_notMem (s := imLm.ker.toAffineSubspace) hx.symm
+    <;> simp [LinearMap.mem_ker, hr, hz]
 
 /-- The points `0`, `1` and `z` of the complex plane are affinely independent over `ℝ` if and only
 if `z` is not real. -/

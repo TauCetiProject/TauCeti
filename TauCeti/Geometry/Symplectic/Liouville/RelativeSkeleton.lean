@@ -17,6 +17,7 @@ Represent the ideal boundary by the frontier of a Liouville domain. A stop is a 
 subset of this frontier. The relative skeleton adds to the ordinary skeleton all trajectories
 meeting the stop. Off the skeleton, the unique crossing of the frontier detects membership.
 This gives closedness even though the union of the added trajectories need not itself be closed.
+An invariant superset of the skeleton is the relative skeleton of its trace on the frontier.
 
 See Ganatra, Pardon and Shende, *Covariantly functorial wrapped Floer theory on Liouville
 sectors*, Remark 2.16.
@@ -151,6 +152,18 @@ theorem mem_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) (hx : x ∉ li
     (h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ hx) (hF ht)]
   exact ht
 
+/-- Testing the boundary representative against a stop detects precisely the extra
+trajectories added to the ordinary skeleton. This includes trapped points, where the
+boundary time defaults to zero and the test fails. -/
+theorem flowOf_neg_liouvilleBoundaryTime_mem_stop_iff (hF : F ⊆ frontier W) :
+    flowOf Z (-liouvilleBoundaryTime Z W x) x ∈ F ↔
+      x ∈ relativeLiouvilleSkeleton Z F ∧ x ∉ liouvilleSkeleton Z := by
+  by_cases hx : x ∈ liouvilleSkeleton Z
+  · rw [h.liouvilleBoundaryTime_of_mem_liouvilleSkeleton hZ hx, neg_zero, flowOf_zero Z]
+    exact iff_of_false (fun hf ↦ h.notMem_liouvilleSkeleton_of_mem_frontier hZ (hF hf) hx)
+      (fun h' ↦ h'.2 hx)
+  rw [and_iff_left hx, h.mem_relativeLiouvilleSkeleton_iff hZ hF hx]
+
 /-- The complement consists of trajectories escaping to infinity in an unstopped direction. -/
 theorem notMem_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
     x ∉ relativeLiouvilleSkeleton Z F ↔
@@ -202,6 +215,20 @@ theorem isCompact_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
   · rintro rfl
     rw [relativeLiouvilleSkeleton_empty]
     exact h.isCompact_liouvilleSkeleton hZ
+
+/-- The boundary trace recovers any invariant superset of the skeleton, even without
+closedness. Each non-skeletal orbit meets the frontier. -/
+theorem relativeLiouvilleSkeleton_inter_frontier_eq_self_of_isInvariant {S : Set M}
+    (hs : liouvilleSkeleton Z ⊆ S) (hi : IsInvariant (flowOf Z) S) :
+    relativeLiouvilleSkeleton Z (S ∩ frontier W) = S := by
+  refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
+  · rcases mem_relativeLiouvilleSkeleton.mp hx with hx | ⟨t, ht, -⟩
+    · exact hs hx
+    simpa only [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z] using hi (-t) ht
+  · by_cases hx' : x ∈ liouvilleSkeleton Z
+    · exact liouvilleSkeleton_subset_relativeLiouvilleSkeleton hx'
+    obtain ⟨t, ht, -⟩ := h.existsUnique_flowOf_mem_frontier hZ hx'
+    exact mem_relativeLiouvilleSkeleton.mpr (.inr ⟨t, hi t hx, ht⟩)
 
 end IsLiouvilleCompletion
 

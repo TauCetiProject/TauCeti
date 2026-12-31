@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Group.Idempotent
 
 /-!
 # Basic identities for finite products and sums in monoids and groups
 
-This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with three identities over
-arbitrary finsets:
+This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with four identities:
 
 * `Finset.mul_prod_congr` (`Finset.add_sum_congr`): if `a * f i = a * g i` for every `i ∈ s`, then
   `a * ∏ i ∈ s, f i = a * ∏ i ∈ s, g i`.
@@ -21,6 +21,8 @@ arbitrary finsets:
 * `Finset.prod_div_prod_eq_prod_div` (`Finset.sum_sub_sum_eq_sum_sub`): if two functions `a` and `b`
   into a commutative group agree on the symmetric difference of two finsets `s` and `t`, then
   `(∏ i ∈ t, b i) / (∏ i ∈ t, a i) = ∏ i ∈ s, (b i / a i)`.
+* `Finset.prod_pair_of_isIdempotentElem`: if `f a` is idempotent, then
+  `∏ i ∈ {a, b}, f i = f a * f b`, also when `a = b`.
 -/
 
 public section
@@ -64,5 +66,13 @@ theorem prod_div_prod_eq_prod_div {ι G : Type*} [CommGroup G] {a b : ι → G}
     (fun i hi his ↦ by rw [ht i hi his, div_self'])
     (fun i hi hit ↦ by rw [hs i hi hit, div_self'])
     fun _ _ _ ↦ rfl
+
+/-- If `f a` is idempotent, the product of `f` over `{a, b}` is `f a * f b`, also when `a = b`. For
+`a ≠ b` this is `Finset.prod_pair`, which needs no idempotence. -/
+theorem prod_pair_of_isIdempotentElem {ι M : Type*} [CommMonoid M] [DecidableEq ι] {f : ι → M}
+    {a : ι} (ha : IsIdempotentElem (f a)) (b : ι) : ∏ i ∈ {a, b}, f i = f a * f b := by
+  obtain rfl | hab := eq_or_ne a b
+  · rw [pair_eq_singleton, prod_singleton, ha.eq]
+  · exact prod_pair hab
 
 end Finset

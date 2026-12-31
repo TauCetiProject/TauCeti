@@ -163,8 +163,7 @@ private theorem IsLoop.pencilIdempotent_map {S : Type*} [NormedRing S] [NormedAl
   have h1 : (companionPencil d p 1).map φ = companionPencil d (p.map (φ : R →+* S)) 1 := by
     simpa using companionPencil_map (d := d) (φ : R →+* S) p 1
   have hS : (-superdiagonalShift (d + 1) : Matrix _ _ R).map φ = -superdiagonalShift (d + 1) := by
-    ext i j
-    simp [superdiagonalShift_apply, apply_ite φ]
+    simp [Matrix.map_neg]
   have hy : (pencilSlope d p).map φ = pencilSlope d (p.map (φ : R →+* S)) := by
     rw [pencilSlope, pencilSlope, ← h1, ← hS]
     simp only [← AlgHom.mapMatrix_apply]

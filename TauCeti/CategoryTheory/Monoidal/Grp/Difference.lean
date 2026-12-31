@@ -46,6 +46,8 @@ The difference commutes with a monoidal, equivalently finite-product-preserving,
 * `TauCeti.GrpObj.comp_pointedTranslate_eq_one`: the pointed translate sends `x₀` to the identity.
 * `TauCeti.GrpObj.pointedTranslate_pointedTranslate`: translating again at another global point
   `x₁` is translating at `x₁`.
+* `TauCeti.GrpObj.comp_pointedTranslate`: precomposing a pointed translate translates at the
+  image point.
 
 ## References
 
@@ -167,6 +169,14 @@ theorem pointedTranslate_pointedTranslate (x₁ : 𝟙_ C ⟶ X) (a : X ⟶ G) :
   have h : x₁ ≫ toUnit X = 𝟙 _ := by rw [comp_toUnit, toUnit_unit]
   simp only [pointedTranslate_eq_div, GrpObj.comp_div, ← Category.assoc x₁, h, Category.id_comp]
   rw [div_div_div_cancel_right]
+
+/-- Precomposing a pointed translate with `g : Y ⟶ X` translates `g ≫ a`: the translate of `a` at
+the image `y₀ ≫ g` of a global point `y₀` of `Y`, precomposed with `g`, is the translate of `g ≫ a`
+at `y₀`. -/
+@[reassoc]
+theorem comp_pointedTranslate {Y : C} (g : Y ⟶ X) (y₀ : 𝟙_ C ⟶ Y) (a : X ⟶ G) :
+    g ≫ pointedTranslate (y₀ ≫ g) a = pointedTranslate y₀ (g ≫ a) := by
+  simp only [pointedTranslate_eq_div, GrpObj.comp_div, comp_toUnit_assoc, Category.assoc]
 
 end PointedTranslate
 

@@ -24,6 +24,8 @@ that the space is a topological surface without boundary without choosing an atl
 
 ## Main results
 
+* `TauCeti.IsLocallyPlanar.exists_isOpenEmbedding_range_subset`: openly embedded planes in a given
+  open set.
 * `TauCeti.isLocallyPlanar_of_chartedSpace`: a space charted on a two-dimensional real normed
   space, for instance on `ℂ` or on the Euclidean plane, is locally planar.
 -/
@@ -44,6 +46,18 @@ def IsLocallyPlanar (X : Type*) [TopologicalSpace X] : Prop :=
 theorem isLocallyPlanar_iff {X : Type*} [TopologicalSpace X] :
     IsLocallyPlanar X ↔ ∀ x : X, ∃ e : ℂ → X, IsOpenEmbedding e ∧ e 0 = x :=
   Iff.rfl
+
+/-- In a locally planar space, every point of an open set `U` is the centre of a plane that is
+openly embedded in `U`. -/
+theorem IsLocallyPlanar.exists_isOpenEmbedding_range_subset {X : Type*} [TopologicalSpace X]
+    (hX : IsLocallyPlanar X) {U : Set X} (hU : IsOpen U) {x : X} (hx : x ∈ U) :
+    ∃ e : ℂ → X, IsOpenEmbedding e ∧ e 0 = x ∧ Set.range e ⊆ U := by
+  obtain ⟨e, he, rfl⟩ := hX x
+  have hV : IsOpen (e ⁻¹' U) := hU.preimage he.continuous
+  obtain ⟨κ, hκ, hκ0⟩ := hV.exists_isOpenEmbedding_apply_zero_eq (E := ℂ) hx
+  refine ⟨fun z ↦ e (κ z), he.comp (hV.isOpenEmbedding_subtypeVal.comp hκ), by simp only [hκ0], ?_⟩
+  rintro _ ⟨z, rfl⟩
+  exact (κ z).property
 
 /-- A space charted on a two-dimensional real normed space, that is, a topological surface without
 boundary, is locally planar. -/

@@ -15,7 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Laplace
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.SineKernel
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 

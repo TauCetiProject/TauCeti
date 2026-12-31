@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Inclusion
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
@@ -51,6 +52,8 @@ subset `L` of the chart domain. Extension by zero from chart `i`
   small-scale `α`-Hölder modulus of their `k`-th derivatives.
 * `TauCeti.HolderSection.mem_littleHolder_zero_iff_forall_norm_coord_sub_le`: the case `k = 0`
   spelled out as an estimate on the increments of the chart readings.
+* `TauCeti.HolderSection.inclusionL_mem_littleHolder`: for `β < α` and `β < 1`, every element of
+  `C^{k,α}(V)` lies in `h^{k,β}(V)`, so it is a limit of smooth sections in `C^{k,β}(V)`.
 * `TauCeti.HolderSection.mem_littleHolder_of_coord_eq_clm_apply`: an element of `C^{k,α}(V')` whose
   readings are fixed linear maps applied to those of an element of `h^{k,α}(V)` lies in
   `h^{k,α}(V')`; for fixed isomorphisms this is an equivalence
@@ -266,6 +269,19 @@ theorem mem_littleHolder_zero_iff_forall_norm_coord_sub_le (hα : α < 1)
     exact h ⟨y, hy⟩ ⟨z, hz⟩ (hyz.trans_lt (half_lt_self hδ))
   · rw [← coord_toSection, ← coord_toSection, dist_eq_norm]
     exact h y y.property z z.property hyz.le
+
+/-- **Hölder sections are little Hölder sections for smaller exponents.** For `β < α` and `β < 1`,
+the inclusion `C^{k,α}(V) → C^{k,β}(V)` takes its values in the little Hölder space `h^{k,β}(V)`. So
+every element of `C^{k,α}(V)` is a limit of smooth sections in `C^{k,β}(V)`, although the smooth
+sections are in general not dense in `C^{k,α}(V)`. -/
+theorem inclusionL_mem_littleHolder {β : ℝ≥0} (hβα : β < α) (hβ : β < 1)
+    (w : HolderSection A k α) : inclusionL A hβα.le w ∈ littleHolder A k β := by
+  refine (mem_littleHolder_iff_forall_mem_littleHolder_component hβ).2 fun i ↦
+    CkHolderSpaceOn.mem_littleHolder_of_memHolder hβα ?_
+  set g := (w : ∀ i : Fin A.n, CkHolderSpaceOn k α (A.image i) F) i
+  rw [CkHolderSpaceOn.iteratedFDeriv_eq_of_coe_eq (g := g) fun y ↦ by
+    rw [← coord_toSection, toSection_inclusionL, coord_toSection]]
+  exact g.memHolder_iteratedFDeriv
 
 end HolderSection
 

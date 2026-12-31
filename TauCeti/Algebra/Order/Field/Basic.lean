@@ -135,6 +135,8 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
 * `TauCeti.one_add_sum_inv_pos`, `TauCeti.inv_le_one_add_sum_inv`: for nonnegative `x i`,
   `0 < 1 + ∑ i ∈ s, (x i)⁻¹` and `(x j)⁻¹ ≤ 1 + ∑ i ∈ s, (x i)⁻¹` for `j ∈ s`.
 * `TauCeti.nonneg_of_le_div_pow`: `0 ≤ A` from `0 ≤ a` and `a ≤ A / t ^ k` with `0 < t`.
+* `TauCeti.div_two_le_mul_one_sub_mul_div_two`: for a nonnegative step with `η * K ≤ 1`,
+  the sufficient decrease coefficient is at least `η / 2`.
 * `TauCeti.div_mul_add_mul_div_le_half`: `ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2` when
   `0 ≤ ε`, `0 < K` and `a + b ≤ K`.
 * `TauCeti.mul_le_half_of_le_div`: `a * x ≤ r / 2` for `0 ≤ a`, `0 ≤ r` and
@@ -186,6 +188,9 @@ It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
 
 It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c b` and `c b' ≤ a'`
 (`TauCeti.div_le_add_div_add`).
+
+It records that distinct numbers `1 / (m + 1)` and `1 / (n + 1)`, for natural `m` and `n`, are at
+least `1 / ((n + 1) (n + 2))` apart (`TauCeti.one_div_mul_le_abs_one_div_sub_one_div`).
 -/
 
 public section
@@ -215,6 +220,13 @@ theorem abs_mul_mul_le_half_mul_add_sq_of_abs_le {R : Type*} [Field R] [LinearOr
     _ ≤ C * ((u ^ 2 + v ^ 2) / 2) :=
       mul_le_mul_of_nonneg_left hquad ((abs_nonneg A).trans hA)
     _ = _ := by ring
+
+/-- For a nonnegative step size `η` with `η * K ≤ 1`, the sufficient decrease coefficient
+`η * (1 - η * K / 2)` is at least half the step size. -/
+theorem div_two_le_mul_one_sub_mul_div_two {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {η K : 𝕜} (hη : 0 ≤ η) (hηK : η * K ≤ 1) :
+    η / 2 ≤ η * (1 - η * K / 2) := by
+  linarith only [mul_le_mul_of_nonneg_left hηK hη]
 
 /-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
 theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -872,6 +884,24 @@ theorem div_le_add_div_add {α : Type*} [Semifield α] [LinearOrder α] [IsStric
   refine add_le_add_right ?_ _
   exact (mul_le_mul_of_nonneg_right h hb').trans
     ((mul_right_comm c b b').le.trans (mul_le_mul_of_nonneg_right h' hb.le))
+
+/-- The distance from `1 / (n + 1)` to every other number `1 / (m + 1)` with `m` a natural number is
+at least `1 / ((n + 1) (n + 2))`. -/
+theorem one_div_mul_le_abs_one_div_sub_one_div {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {m n : ℕ} (h : m ≠ n) :
+    1 / (((n : K) + 1) * ((n : K) + 2)) ≤ |1 / ((m : K) + 1) - 1 / ((n : K) + 1)| := by
+  have hm : (0 : K) < (m : K) + 1 := by positivity
+  have hn : (0 : K) < (n : K) + 1 := by positivity
+  rcases h.lt_or_gt with h | h
+  · have h1 : (m : K) + 1 ≤ n := by exact_mod_cast h
+    refine le_trans ?_ (le_abs_self _)
+    rw [div_sub_div _ _ hm.ne' hn.ne', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_nonneg (by positivity : (0 : K) ≤ ((n : K) + 1) * ((n : K) + 2))
+      (sub_nonneg.2 h1), mul_nonneg hn.le (sub_nonneg.2 h1)]
+  · have h1 : (n : K) + 1 ≤ m := by exact_mod_cast h
+    refine le_trans ?_ (neg_le_abs _)
+    rw [neg_sub, div_sub_div _ _ hn.ne' hm.ne', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_pos hm hn, mul_nonneg hn.le (sub_nonneg.2 h1)]
 
 end TauCeti
 

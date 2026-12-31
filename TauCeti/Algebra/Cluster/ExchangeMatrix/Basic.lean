@@ -150,6 +150,20 @@ theorem apply_eq_zero_iff (h : B.IsSkewSymmetrizer s) {i j : K} : B i j = 0 ↔ 
 
 end NoZeroDivisors
 
+/-- If the products of two positive families agree across each nonzero entry and one
+family skew-symmetrizes the matrix, the other skew-symmetrizes its transpose. -/
+theorem transpose_of_mul_eq [CommRing R] [PartialOrder R] [NoZeroDivisors R]
+    {B : Matrix K K R} {d s : K → R} (h : B.IsSkewSymmetrizer d)
+    (hs : ∀ i, 0 < s i) (hmul : ∀ i j, B i j ≠ 0 → s i * d i = s j * d j) :
+    Bᵀ.IsSkewSymmetrizer s where
+  pos := hs
+  mul_apply i j := by
+    by_cases hij : B i j = 0
+    · simp [hij, h.apply_eq_zero_iff.mp hij]
+    apply mul_left_cancel₀ (h.pos j).ne'
+    rw [transpose_apply, transpose_apply, mul_left_comm, h.mul_apply j i]
+    simp only [mul_neg, ← mul_assoc, mul_comm (d j) (s j), hmul i j hij]
+
 section Order
 
 variable [Ring R] [LinearOrder R] [IsStrictOrderedRing R] {B : Matrix K K R} {s : K → R}

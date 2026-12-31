@@ -48,7 +48,10 @@ unit laws, and `ProbabilityTheory.gaussianReal 0 1` and
 characterizations `MeasureTheory.Measure.isUnitLaw_iff_eq_rademacherMeasure`,
 `MeasureTheory.Measure.isUnitLaw_iff_eq_phaseLaw`,
 `MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_gaussianReal` and
-`MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_properComplexGaussianScalar`. The conjugate of
+`MeasureTheory.Measure.isStandardGaussianLaw_iff_eq_properComplexGaussianScalar`. Isomorphisms of
+the scalar field which preserve real parts carry unit laws to unit laws
+(`MeasureTheory.Measure.IsUnitLaw.map_ringEquiv`) and standard Gaussian laws to standard Gaussian
+laws (`MeasureTheory.Measure.IsStandardGaussianLaw.map_ringEquiv`). In particular the conjugate of
 a unit law is a unit law (`MeasureTheory.Measure.IsUnitLaw.map_star`), so a unit probability law
 is invariant under conjugation (`MeasureTheory.Measure.IsUnitLaw.map_star_eq`).
 
@@ -167,18 +170,25 @@ theorem IsUnitLaw.unique {μ ν : Measure 𝕜} [IsProbabilityMeasure μ] [IsPro
       simpa [Function.comp_def, smul_eq_mul, mul_comm] using hright.symm
     _ = ν := hleft
 
-/-- The image of a unit law under complex conjugation is a unit law. -/
-theorem IsUnitLaw.map_star {ν : Measure 𝕜} (hν : IsUnitLaw ν) : IsUnitLaw (ν.map star) := by
-  have hs : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+/-- A ring equivalence preserving real parts sends unit laws to unit laws. -/
+theorem IsUnitLaw.map_ringEquiv {𝕜' : Type*} [RCLike 𝕜'] [MeasurableSpace 𝕜'] [BorelSpace 𝕜']
+    {ν : Measure 𝕜} (hν : IsUnitLaw ν) (e : 𝕜 ≃+* 𝕜')
+    (hre : ∀ z, RCLike.re (e z) = RCLike.re z) :
+    IsUnitLaw (ν.map e) := by
+  have hn (z : 𝕜) : ‖e z‖ = ‖z‖ := e.toRingHom.norm_map_of_re hre z
+  have he : Measurable e := (AddMonoidHomClass.isometry_of_norm e hn).continuous.measurable
   refine isUnitLaw_iff.2 ⟨?_, fun a ha ↦ ?_⟩
-  · rw [ae_map_iff hs.aemeasurable (measurableSet_eq_fun measurable_norm measurable_const)]
-    filter_upwards [hν.ae_norm_eq_one] with z hz
-    simpa using hz
-  · have hcomp : (a * ·) ∘ (star : 𝕜 → 𝕜) = star ∘ (star a * ·) := by
+  · rw [ae_map_iff he.aemeasurable (measurableSet_eq_fun measurable_norm measurable_const)]
+    simpa only [hn] using hν.ae_norm_eq_one
+  · have hcomp : (a * ·) ∘ e = e ∘ (e.symm a * ·) := by
       ext z
-      simp [mul_comm]
-    rw [map_map (measurable_const_mul a) hs, hcomp, ← map_map hs (measurable_const_mul _),
-      hν.map_const_mul (by simpa using ha)]
+      simp
+    rw [map_map (measurable_const_mul a) he, hcomp, ← map_map he (measurable_const_mul _),
+      hν.map_const_mul (by simpa [ha] using (hn (e.symm a)).symm)]
+
+/-- The image of a unit law under complex conjugation is a unit law. -/
+theorem IsUnitLaw.map_star {ν : Measure 𝕜} (hν : IsUnitLaw ν) : IsUnitLaw (ν.map star) :=
+  hν.map_ringEquiv (starRingAut : 𝕜 ≃+* 𝕜) RCLike.conj_re
 
 /-- A unit probability law is invariant under complex conjugation. -/
 theorem IsUnitLaw.map_star_eq {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : IsUnitLaw ν) :
@@ -303,6 +313,13 @@ theorem IsStandardGaussianLaw.eLpNorm_id_two {ν : Measure 𝕜}
     (hν : IsStandardGaussianLaw ν) : eLpNorm id 2 ν = 1 := by
   rw [(hν.memLp_id (by simp)).eLpNorm_two_eq_ofReal_sqrt_integral]
   simp only [id_eq, hν.integral_norm_sq, Real.sqrt_one, ENNReal.ofReal_one]
+
+/-- The scalar `Lˢ` norm of a standard Gaussian law is nonzero at every exponent `s ≠ 0`,
+including infinity. -/
+theorem IsStandardGaussianLaw.eLpNorm_id_ne_zero {ν : Measure 𝕜}
+    (hν : IsStandardGaussianLaw ν) {s : ℝ≥0∞} (hs : s ≠ 0) : eLpNorm id s ν ≠ 0 := by
+  rw [Ne, eLpNorm_eq_zero_iff hs, ← eLpNorm_eq_zero_iff two_ne_zero, hν.eLpNorm_id_two]
+  exact one_ne_zero
 
 /-- A standard Gaussian law is centred. -/
 theorem IsStandardGaussianLaw.integral_id {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :

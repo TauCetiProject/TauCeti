@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WeilRestriction.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.TensorProduct.Ideal
+import TauCeti.RingTheory.Henselian.FiniteDecomposition
+import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
 # Smoothness of Weil restrictions
@@ -23,14 +28,20 @@ surjection with square-zero kernel gives another surjection with square-zero ker
 `Ideal.ker_tensorProduct_map_id_quotient` supplies the kernel calculation from Mathlib's
 tensor-product right exactness; no flatness assumption is needed for that calculation.
 
+The Weil restriction of a faithfully flat smooth algebra is faithfully flat
+(`WeilRestriction.instFaithfullyFlat`). It is flat because it is smooth, and the map on spectra is
+surjective because its points over an algebraically closed field `Ω` are the points of the given
+algebra over the finite `Ω`-algebra `B ⊗[A] Ω`, a product of strictly henselian local rings.
+
 ## References
 
+* S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, §7.6.
 * F. Bruhat, J. Tits, *Groupes réductifs sur un corps local II*, §1.5.9, p. 28.
 -/
 
 public section
 
-open Algebra
+open Algebra TensorProduct
 
 namespace TauCeti.Algebra.WeilRestriction
 
@@ -57,5 +68,20 @@ instance instFormallySmooth [FormallySmooth B C] :
 
 /-- Weil restriction along a finite projective algebra preserves smoothness. -/
 instance instSmooth [Smooth B C] : Smooth A (WeilRestriction A B C) where
+
+/-- Weil restriction along a finite projective algebra takes faithfully flat smooth algebras to
+faithfully flat algebras. -/
+instance instFaithfullyFlat [Smooth B C] [Module.FaithfullyFlat B C] :
+    Module.FaithfullyFlat A (WeilRestriction A B C) := by
+  refine .of_comap_surjective fun p ↦ ?_
+  let Ω := AlgebraicClosure p.asIdeal.ResidueField
+  let : Algebra Ω (B ⊗[A] Ω) := Algebra.TensorProduct.rightAlgebra
+  have : Module.Finite Ω (B ⊗[A] Ω) :=
+    .equiv (Algebra.TensorProduct.commRight A Ω B).toLinearEquiv
+  obtain ⟨ψ⟩ := IsStrictlyHenselianLocalRing.nonempty_algHom_of_smooth_of_faithfullyFlat
+    Ω (B ⊗[A] Ω) B C
+  let g := (homEquiv A B C Ω).symm ψ
+  exact ⟨⟨RingHom.ker (g : WeilRestriction A B C →+* Ω), RingHom.ker_isPrime _⟩,
+    PrimeSpectrum.ext g.comap_ker_eq_of_residueField⟩
 
 end TauCeti.Algebra.WeilRestriction
