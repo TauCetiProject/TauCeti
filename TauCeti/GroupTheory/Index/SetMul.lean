@@ -24,7 +24,7 @@ subgroup.
 * `Subgroup.relIndex_mul_relIndex_inf_of_mul_eq_mul`: for `W ≤ U ⊓ U'`, the identity
   `[U : W] [M ⊓ U' : M ⊓ W] = [U' : W] [M ⊓ U : M ⊓ W]`.
 
-It has an additive version for `AddSubgroup`.
+Its additive version is `AddSubgroup.relIndex_mul_relIndex_inf_of_add_eq_add`.
 -/
 
 public section
@@ -38,7 +38,8 @@ variable {G : Type*} [Group G] {M W U U' U₁ : Subgroup G}
 /-- Let `W` be contained in the subgroups `U` and `U'`, which lie in a common subgroup `U₁` such
 that `[M ⊓ U₁ : M ⊓ U]` is finite. If `M U = M U'`, then
 `[U : W] [M ⊓ U' : M ⊓ W] = [U' : W] [M ⊓ U : M ⊓ W]`. -/
-@[to_additive /-- Let `W` be contained in the additive subgroups `U` and `U'`, which lie in a common
+@[to_additive relIndex_mul_relIndex_inf_of_add_eq_add
+/-- Let `W` be contained in the additive subgroups `U` and `U'`, which lie in a common
 additive subgroup `U₁` such that `[M ⊓ U₁ : M ⊓ U]` is finite. If `M + U = M + U'`, then
 `[U : W] [M ⊓ U' : M ⊓ W] = [U' : W] [M ⊓ U : M ⊓ W]`. -/]
 theorem relIndex_mul_relIndex_inf_of_mul_eq_mul (hWU : W ≤ U) (hWU' : W ≤ U') (h : U ≤ U₁)

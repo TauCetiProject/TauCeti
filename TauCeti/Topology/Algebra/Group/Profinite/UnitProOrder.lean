@@ -496,14 +496,13 @@ theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [T
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
 /-- The preimage of a compact open subgroup of invertible pro-order under an embedding of
-topological groups has invertible pro-order. -/
+topological groups has invertible pro-order, if the compact open subgroup is nonarchimedean. -/
 theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [TotallyDisconnectedSpace G] [Group Γ] [TopologicalSpace Γ]
-    {U₀ : OpenSubgroup G} (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
+    [Group Γ] [TopologicalSpace Γ] {U₀ : OpenSubgroup G} [NonarchimedeanGroup U₀]
+    (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
     {f : Γ →* G} (hf : Topology.IsEmbedding f) :
     HasUnitProOrder A (U₀.comap f hf.continuous) := by
   have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
-  have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
   exact h.of_isEmbedding (f := f.subgroupComap U₀.toSubgroup)
     ((hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property)
 
@@ -512,8 +511,10 @@ pro-order. -/
 theorem HasUnitProOrder.comap_subtype {A G : Type*} [Semiring A] [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {U₀ : OpenSubgroup G}
     (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G)) (H : Subgroup G) :
-    HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) :=
-  h.comap hU₀ (f := H.subtype) .subtypeVal
+    HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) := by
+  have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
+  have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
+  exact h.comap hU₀ (f := H.subtype) .subtypeVal
 
 end Subgroups
 

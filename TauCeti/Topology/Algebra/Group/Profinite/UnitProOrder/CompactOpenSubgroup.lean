@@ -47,9 +47,9 @@ invertible pro-order has invertible pro-order. -/
 theorem HasUnitProOrder.infTrace {N H : Subgroup G} [NonarchimedeanGroup N]
     {U : CompactOpenSubgroup N} (h : HasUnitProOrder A U.toSubgroup) (hH : IsClosed (H : Set G)) :
     HasUnitProOrder A (U.infTrace hH).toSubgroup := by
+  have : NonarchimedeanGroup U.toOpenSubgroup :=
+    inferInstanceAs (NonarchimedeanGroup U.toSubgroup)
   rw [CompactOpenSubgroup.toSubgroup_infTrace]
-  exact h.of_isEmbedding (f := (Subgroup.inclusion inf_le_right).subgroupComap U.toSubgroup)
-    (((Topology.IsEmbedding.inclusion inf_le_right).comp .subtypeVal).codRestrict _
-      fun x ↦ x.property)
+  exact h.comap U.isCompact (.inclusion inf_le_right)
 
 end TauCeti

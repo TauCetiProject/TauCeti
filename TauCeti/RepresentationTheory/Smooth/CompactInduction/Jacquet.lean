@@ -233,29 +233,32 @@ private abbrev fiberFunctor : SmoothRep.{w} A H ⥤ SmoothRep.{w} A (H.comap (ι
   twist χ hχ ⋙ jacquetFunctor A (N.subgroupOf H) (ι.subgroupComap H)
 
 variable (N ι) in
-/-- The projection of a representation onto the Jacquet module of its twist. -/
-private def fiberMk (X : SmoothRep.{w} A H) :
-    X.obj →ₗ[A] ((fiberFunctor N ι χ hχ).obj X).obj :=
-  Coinvariants.mk (((twist χ hχ).obj X).obj.ρ.comp (N.subgroupOf H).subtype)
+/-- The projection `TauCeti.SmoothRep.jacquetMk` of the twist of a representation onto its Jacquet
+module, as a linear map on the original module. This is a definition and not an abbreviation,
+because comparing unfolded terms below is slow. -/
+private def fiberMk (X : SmoothRep.{w} A H) : X.obj →ₗ[A] ((fiberFunctor N ι χ hχ).obj X).obj :=
+  (jacquetMk A (N.subgroupOf H) (ι.subgroupComap H) ((twist χ hχ).obj X)).hom.hom.toLinearMap
 
 private theorem fiberMk_apply (X : SmoothRep.{w} A H) (v : X.obj) : fiberMk N ι χ hχ X v =
     Coinvariants.mk (((twist χ hχ).obj X).obj.ρ.comp (N.subgroupOf H).subtype) v :=
-  rfl
+  jacquetMk_hom_hom_apply (N.subgroupOf H) (ι.subgroupComap H) ((twist χ hχ).obj X) v
 
 private theorem fiberMk_surjective (X : SmoothRep.{w} A H) : Surjective (fiberMk N ι χ hχ X) :=
-  Coinvariants.mk_surjective _
+  jacquetMk_surjective _ _ _
 
 private theorem fiberMk_apply_of_mem (X : SmoothRep.{w} A H) (m : H) (hm : (m : G) ∈ N)
     (h1 : χ m = 1) (v : X.obj) : fiberMk N ι χ hχ X (X.obj.ρ m v) = fiberMk N ι χ hχ X v := by
-  refine Eq.trans (congrArg _ ?_) (Coinvariants.mk_self_apply
-    (((twist χ hχ).obj X).obj.ρ.comp (N.subgroupOf H).subtype) ⟨m, hm⟩ v)
+  refine (fiberMk_apply χ hχ X _).trans <| .trans (congrArg _ ?_) <| (Coinvariants.mk_self_apply
+    (((twist χ hχ).obj X).obj.ρ.comp (N.subgroupOf H).subtype) ⟨m, hm⟩ v).trans
+      (fiberMk_apply χ hχ X v).symm
   exact .trans (by rw [h1, one_smul]) (twist_obj_obj_ρ_apply χ hχ X m v).symm
 
 private theorem fiberMk_apply_section (X : SmoothRep.{w} A H) (s : H.comap (ι : L →* G))
     (v : X.obj) : ((fiberFunctor N ι χ hχ).obj X).obj.ρ s (fiberMk N ι χ hχ X v) =
       χ (ι.subgroupComap H s) • fiberMk N ι χ hχ X (X.obj.ρ (ι.subgroupComap H s) v) := by
-  refine (jacquetFunctor_obj_obj_ρ_apply_mk (N.subgroupOf H) (ι.subgroupComap H)
-    ((twist χ hχ).obj X) s v).trans ?_
+  refine (congrArg (((fiberFunctor N ι χ hχ).obj X).obj.ρ s) (fiberMk_apply χ hχ X v)).trans <|
+    (jacquetFunctor_obj_obj_ρ_apply_mk (N.subgroupOf H) (ι.subgroupComap H)
+      ((twist χ hχ).obj X) s v).trans <| (fiberMk_apply χ hχ X _).symm.trans ?_
   exact (congrArg (fiberMk N ι χ hχ X) (twist_obj_obj_ρ_apply χ hχ X _ v)).trans
     ((fiberMk N ι χ hχ X).map_smul_of_tower _ _)
 
@@ -263,14 +266,14 @@ private theorem mem_ker_of_fiberMk_eq_zero (h1 : N.subgroupOf H ≤ χ.ker) (X :
     (v : X.obj) (hv : fiberMk N ι χ hχ X v = 0) :
     v ∈ Coinvariants.ker (X.obj.ρ.comp (N.subgroupOf H).subtype) := by
   rw [← charTwist_comp_subtype_of_le_ker χ X.obj.ρ h1]
-  exact (Coinvariants.mk_eq_zero _).1 ((fiberMk_apply χ hχ X v).symm.trans hv)
+  exact (jacquetMk_eq_zero_iff (N.subgroupOf H) (ι.subgroupComap H) ((twist χ hχ).obj X) v).1 hv
 
 private theorem fiberMk_map {X X' : SmoothRep.{w} A H} (a : X ⟶ X') (v : X.obj) :
     fiberMk N ι χ hχ X' (a.hom.hom v) =
       ((fiberFunctor N ι χ hχ).map a).hom.hom (fiberMk N ι χ hχ X v) :=
-  (congrArg (fiberMk N ι χ hχ X') (twist_map_hom_hom_apply χ hχ a v).symm).trans
-    (jacquetFunctor_map_hom_hom_apply_mk (N.subgroupOf H) (ι.subgroupComap H)
-      ((twist χ hχ).map a) v).symm
+  (congrArg (fiberMk N ι χ hχ X') (twist_map_hom_hom_apply χ hχ a v).symm).trans <|
+    congrArg (fun k ↦ k.hom.hom v)
+      (jacquetMk_naturality (N.subgroupOf H) (ι.subgroupComap H) ((twist χ hχ).map a))
 
 end Fiber
 

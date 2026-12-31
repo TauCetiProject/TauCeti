@@ -176,7 +176,10 @@ theorem IsSupportedOver.map_averageOver_eq_smul (hfU : IsSupportedOver ρ H ev U
       (Ring.inverse (U.toSubgroup.relIndex U'.toSubgroup : A) *
         U.toSubgroup.relIndex (H.subgroupOf N ⊓ U'.toSubgroup)) •
           φ (ev (ρ.averageOver U hU f)) := by
-  rw [← averageOver_averageOver_of_ge ρ hU hU' f hUU', Subgroup.relIndex.eq_def _ U'.toSubgroup,
+  -- write `[U' : U]` as the index of the preimage of `U` in `U'`
+  have hi : U.toSubgroup.relIndex U'.toSubgroup = (U.toSubgroup.subgroupOf U'.toSubgroup).index :=
+    ((Subgroup.index_comap _ _).trans (by rw [Subgroup.range_subtype])).symm
+  rw [← averageOver_averageOver_of_ge ρ hU hU' f hUU', hi,
     ← Subgroup.relIndex_subgroupOf (L := U'.toSubgroup) inf_le_right, Subgroup.inf_subgroupOf_right]
   set g := ρ.averageOver U hU f
   have hg : IsSupportedOver ρ H ev U g := hfU.averageOver hU
