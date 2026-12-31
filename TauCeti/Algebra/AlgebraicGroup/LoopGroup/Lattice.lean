@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Negative
 public import TauCeti.CategoryTheory.CosetPresheaf
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.BigCell
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Orbit
 
 /-!
@@ -26,6 +28,8 @@ lattices that the loop Grassmannian of `GL_n` is built from:
   (`TauCeti.GeneralLinear.pointsMulEquiv_positiveLoopToLoop_app`), and a loop is positive exactly
   when its matrix comes from `GL_n(A⟦X⟧)`
   (`TauCeti.GeneralLinear.pointsMulEquiv_mem_range_map_iff`);
+* a loop is strictly negative exactly when its matrix lies in the negative loop group of matrices
+  (`TauCeti.GeneralLinear.pointsMulEquiv_mem_negativeLoopSubgroup_iff`);
 * the lattice of `g` does not change when `g` is multiplied on the right by a positive loop
   (`TauCeti.GeneralLinear.pointsMulEquiv_mul_smul_standard_of_mem_range`), and two loops
   have the same lattice exactly when they have the same coset
@@ -87,6 +91,26 @@ theorem pointsMulEquiv_mem_range_map_iff
   · rw [pointsMulEquiv_positiveLoopToLoop_app, MulEquiv.apply_symm_apply, hM]
   · rintro ⟨p, rfl⟩
     exact ⟨pointsMulEquiv n p, (pointsMulEquiv_positiveLoopToLoop_app A p).symm⟩
+
+/-- A loop of `GL_n` is strictly negative (`TauCeti.HopfAlgebra.negativeLoopSubgroup`) exactly when
+its matrix lies in the negative loop group `TauCeti.LaurentSeries.negativeLoopSubgroup` of
+matrices. -/
+theorem pointsMulEquiv_mem_negativeLoopSubgroup_iff
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] LaurentSeries A)) :
+    pointsMulEquiv n g ∈ LaurentSeries.negativeLoopSubgroup A (Fin n) ↔
+      g ∈ HopfAlgebra.negativeLoopSubgroup R (coordinateHopfAlgebra R n) A := by
+  rw [mem_negativeLoopSubgroup_iff_of_adjoin_eq_top
+    (adjoin_coordinateHopfAlgebra_X_union_antipode_X R n),
+    LaurentSeries.mem_negativeLoopSubgroup_iff]
+  have hcounit (i j : Fin n) : algebraMap R (LaurentSeries A) (Coalgebra.counit
+      (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (MvPolynomial.X (i, j))))) =
+      (1 : Matrix (Fin n) (Fin n) (LaurentSeries A)) i j := by
+    rw [← Units.val_one, ← map_one (pointsMulEquiv (R := R) (A := LaurentSeries A) n),
+      pointsMulEquiv_apply, pointToGeneralLinear_apply, AlgHom.convOne_apply]
+  simp only [Set.mem_union, or_imp, forall_and, Set.forall_mem_range, Prod.forall, Matrix.sub_apply,
+    HopfAlgebra.counit_antipode, hcounit, ← coe_inv_pointsMulEquiv_apply]
+  simp only [pointsMulEquiv_apply, pointToGeneralLinear_apply,
+    LaurentSeries.mem_principalPartSubmodule_iff]
 
 /-- The lattice of a loop does not change when the loop is multiplied on the right by a positive
 loop. -/
