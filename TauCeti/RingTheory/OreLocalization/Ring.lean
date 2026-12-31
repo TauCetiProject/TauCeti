@@ -21,8 +21,9 @@ versions: the numerator map as an algebra map (`OreLocalization.numeratorAlgHom`
 of algebra maps out of `OreLocalization S R` (`OreLocalization.algHom_ext`), and the universal lift
 (`OreLocalization.universalAlgHom`) with its uniqueness. The ring and algebra injectivity results
 (`universalHom_injective`, `universalAlgHom_injective`) follow from
-`OreLocalization.universalMulHom_injective`. An inclusion of Ore sets induces the canonical
-algebra map `OreLocalization.mapOfLEAlgHom` between their localizations.
+`OreLocalization.universalMulHom_injective`. An algebra map sending one Ore set into another induces
+an algebra map `OreLocalization.mapAlgHom` between the localizations, functorially; for an inclusion
+of Ore sets of the same ring this is the canonical map `OreLocalization.mapOfLEAlgHom`.
 
 When `R` is a nontrivial ring with no zero divisors and its nonzero elements form a left Ore set,
 `OreLocalization R⁰ R` is Mathlib's division ring of fractions of `R`. More generally, for a
@@ -158,6 +159,55 @@ theorem universalAlgHom_injective {R₀ : Type*} [CommSemiring R₀] [Semiring R
 
 end Injectivity
 
+section Map
+
+variable {R₀ R R' R'' : Type*} [CommSemiring R₀] [Semiring R] [Algebra R₀ R] [Semiring R']
+  [Algebra R₀ R'] [Semiring R''] [Algebra R₀ R''] {S : Submonoid R} {T : Submonoid R'}
+  {U : Submonoid R''} [OreSet S] [OreSet T] [OreSet U]
+
+/-- The `R₀`-algebra map `R[S⁻¹] →ₐ[R₀] R'[T⁻¹]` induced by an `R₀`-algebra map `f : R →ₐ[R₀] R'`
+sending the Ore set `S` into the Ore set `T`. It sends `r /ₒ s` to `f r /ₒ f s`. -/
+def mapAlgHom (f : R →ₐ[R₀] R') (hf : Set.MapsTo f S T) :
+    OreLocalization S R →ₐ[R₀] OreLocalization T R' :=
+  universalAlgHom ((numeratorAlgHom R₀ (S := T)).comp f)
+    ((numeratorUnitHom T).comp
+      (((f : R →* R').comp S.subtype).codRestrict T fun s ↦ hf s.property))
+    fun s ↦ by simp
+
+@[simp]
+theorem mapAlgHom_oreDiv (f : R →ₐ[R₀] R') (hf : Set.MapsTo f S T) (r : R) (s : S) :
+    mapAlgHom f hf (r /ₒ s) = f r /ₒ (⟨f s, hf s.property⟩ : T) := by
+  rw [mapAlgHom, universalAlgHom_apply]
+  simp only [MonoidHom.comp_apply, numeratorUnitHom_apply, coe_inv_numeratorUnit,
+    AlgHom.comp_apply, numeratorAlgHom_apply, numeratorHom_apply, mul_div_one, one_mul]
+  rfl
+
+@[simp]
+theorem mapAlgHom_comp_numeratorAlgHom (f : R →ₐ[R₀] R') (hf : Set.MapsTo f S T) :
+    (mapAlgHom f hf).comp (numeratorAlgHom R₀) = (numeratorAlgHom R₀).comp f :=
+  universalAlgHom_comp_numeratorAlgHom _ _ _
+
+@[simp↓]
+theorem mapAlgHom_numeratorHom (f : R →ₐ[R₀] R') (hf : Set.MapsTo f S T) (r : R) :
+    mapAlgHom f hf (numeratorHom r) = numeratorHom (f r) :=
+  universalAlgHom_numeratorHom _ _ _ r
+
+/-- The maps induced on Ore localizations respect composition. -/
+theorem mapAlgHom_comp_mapAlgHom (g : R' →ₐ[R₀] R'') (hg : Set.MapsTo g T U)
+    (f : R →ₐ[R₀] R') (hf : Set.MapsTo f S T) :
+    (mapAlgHom g hg).comp (mapAlgHom f hf) = mapAlgHom (g.comp f) (by exact hg.comp hf) :=
+  algHom_ext <| AlgHom.ext fun r ↦ by
+    simp only [AlgHom.comp_apply, numeratorAlgHom_apply, mapAlgHom_numeratorHom]
+
+/-- The map induced by an injective algebra map is injective when the target denominators are left
+non-zero-divisors. -/
+theorem mapAlgHom_injective {A : Type*} [Ring A] [Algebra R₀ A] {V : Submonoid A} [OreSet V]
+    (f : R →ₐ[R₀] A) (hf : Set.MapsTo f S V) (hinj : Function.Injective f)
+    (hV : V ≤ nonZeroDivisorsLeft A) : Function.Injective (mapAlgHom f hf) :=
+  universalAlgHom_injective _ _ _ ((numeratorHom_inj hV).comp hinj)
+
+end Map
+
 section MapOfLE
 
 variable (R₀ : Type*) {R : Type*} [CommSemiring R₀] [Semiring R] [Algebra R₀ R]
@@ -168,16 +218,13 @@ Ore sets. It preserves the numerator embedding (`mapOfLEAlgHom_comp_numeratorAlg
 identity for a reflexive inclusion (`mapOfLEAlgHom_self`), and respects composition of inclusions
 (`mapOfLEAlgHom_comp_mapOfLEAlgHom`). -/
 def mapOfLEAlgHom (hST : S ≤ T) : OreLocalization S R →ₐ[R₀] OreLocalization T R :=
-  universalAlgHom (numeratorAlgHom R₀ (S := T))
-    ((numeratorUnitHom T).comp (Submonoid.inclusion hST)) (fun s ↦ by simp)
+  mapAlgHom (AlgHom.id R₀ R) hST
 
 /-- The inclusion map retains the numerator and maps the denominator by the inclusion. -/
 @[simp]
 theorem mapOfLEAlgHom_apply (hST : S ≤ T) (r : R) (s : S) :
-    mapOfLEAlgHom R₀ hST (r /ₒ s) = r /ₒ Submonoid.inclusion hST s := by
-  rw [mapOfLEAlgHom, universalAlgHom_apply]
-  simp only [MonoidHom.comp_apply, numeratorUnitHom_apply, coe_inv_numeratorUnit,
-    numeratorAlgHom_apply, numeratorHom_apply, mul_div_one, one_mul]
+    mapOfLEAlgHom R₀ hST (r /ₒ s) = r /ₒ Submonoid.inclusion hST s :=
+  mapAlgHom_oreDiv (AlgHom.id R₀ R) hST r s
 
 /-- The algebra inclusion map has the same underlying function as the monoid inclusion map. -/
 theorem coe_mapOfLEAlgHom (hST : S ≤ T) :
@@ -189,7 +236,7 @@ theorem coe_mapOfLEAlgHom (hST : S ≤ T) :
 @[simp]
 theorem mapOfLEAlgHom_comp_numeratorAlgHom (hST : S ≤ T) :
     (mapOfLEAlgHom R₀ hST).comp (numeratorAlgHom R₀) = numeratorAlgHom R₀ :=
-  universalAlgHom_comp_numeratorAlgHom _ _ _
+  mapAlgHom_comp_numeratorAlgHom (AlgHom.id R₀ R) hST
 
 @[simp↓]
 theorem mapOfLEAlgHom_numeratorHom (hST : S ≤ T) (r : R) :
@@ -205,11 +252,8 @@ theorem mapOfLEAlgHom_self (S : Submonoid R) [OreSet S] :
 
 @[simp]
 theorem mapOfLEAlgHom_comp_mapOfLEAlgHom {U : Submonoid R} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U) :
-    (mapOfLEAlgHom R₀ hTU).comp (mapOfLEAlgHom R₀ hST) = mapOfLEAlgHom R₀ (hST.trans hTU) := by
-  apply AlgHom.ext
-  intro x
-  simpa only [AlgHom.comp_apply, coe_mapOfLEAlgHom, MonoidHom.comp_apply] using
-    DFunLike.congr_fun (mapOfLE_comp_mapOfLE hST hTU) x
+    (mapOfLEAlgHom R₀ hTU).comp (mapOfLEAlgHom R₀ hST) = mapOfLEAlgHom R₀ (hST.trans hTU) :=
+  mapAlgHom_comp_mapAlgHom (AlgHom.id R₀ R) hTU (AlgHom.id R₀ R) hST
 
 @[simp]
 theorem mapOfLEAlgHom_mapOfLEAlgHom {U : Submonoid R} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U)

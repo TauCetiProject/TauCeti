@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Submonoid.Operations
+public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.SetTheory.Cardinal.Arithmetic
+
+import Mathlib.Data.List.Lex
 
 /-!
 # Ordered skew monoids
@@ -21,6 +24,10 @@ These axioms define a cancellative monoid `TauCeti.OrderedSkewMonoid α` whose e
 lists `b₀ ≤ b₁ ≤ ⋯ ≤ bₙ₋₁` of elements of `B`, with multiplication determined by the commutation
 relations `a * b = act a b * a` for `b < a`. This is an abstraction of Jategaonkar's monoids with
 a basis.
+
+Comparing sorted lists lexicographically from their largest entry gives a linear order on this
+monoid for which left multiplication is strictly monotone. Hence the monoid has unique products
+(`TwoUniqueProds`), whatever the linear order `B`.
 
 ## Main definitions
 
@@ -281,21 +288,6 @@ private theorem foldr_insertList_length (l₁ l₂ : List B) :
   | nil => simp
   | cons a as ih => simp [List.foldr_cons, insertList_length, ih]; omega
 
-private theorem foldr_insertList_le {b : B} (l₁ l₂ : List B) (hs₂ : l₂.Pairwise (· ≤ ·))
-    (h₁ : ∀ x ∈ l₁, x ≤ b) (h₂ : ∀ x ∈ l₂, x ≤ b) :
-    ∀ x ∈ l₁.foldr (insertList α) l₂, x ≤ b := by
-  induction l₁ with
-  | nil => exact h₂
-  | cons a as ih =>
-    intro x hx
-    rw [List.foldr_cons] at hx
-    have hpw : (as.foldr (insertList α) l₂).Pairwise (· ≤ ·) :=
-      foldr_insertList_pairwise as l₂ hs₂
-    rcases mem_insertList_imp (α := α) hpw hx with rfl | ⟨c, hc, ⟨_, rfl⟩ | ⟨hca, rfl⟩⟩
-    · exact h₁ _ List.mem_cons_self
-    · exact ih (fun d hd ↦ h₁ d (List.mem_cons_of_mem _ hd)) x hc
-    · exact (α.act_lt hca).le.trans (h₁ _ List.mem_cons_self)
-
 private theorem insertList_append_singleton_of_le {x b : B} {xs : List B}
     (hx : x ≤ b) :
     insertList α x (xs ++ [b]) = insertList α x xs ++ [b] := by
@@ -315,9 +307,7 @@ instance : One (OrderedSkewMonoid α) where
 
 instance : Mul (OrderedSkewMonoid α) where
   mul m₁ m₂ := ⟨m₁.val.foldr (insertList α) m₂.val, by
-    induction m₁.val with
-    | nil => exact m₂.sorted
-    | cons _ _ ih => exact insertList_pairwise ih⟩
+    exact foldr_insertList_pairwise _ _ m₂.sorted⟩
 
 @[simp] theorem val_one : (1 : OrderedSkewMonoid α).val = [] := (rfl)
 
@@ -490,6 +480,97 @@ instance : IsCancelMul (OrderedSkewMonoid α) where
         exact mul_right_cancel_of a₁.val.length rfl (ih hl'.2 _ _ heq)
     exact haux l hl m₁ m₂ h
 
+/-! ### Unique products
+
+Sorted lists are compared lexicographically from their largest entry, that is, through their
+reversals. Left multiplication by a generator acts on reversals by `insertDesc`. -/
+
+private def insertDesc (α : SkewBasisAction B) (a : B) : List B → List B
+  | [] => [a]
+  | b :: bs => if a ≤ b then b :: insertDesc α a bs else a :: (b :: bs).map (α.act a)
+
+private theorem reverse_insertList (a : B) {l : List B} (hl : l.Pairwise (· ≤ ·)) :
+    (insertList α a l).reverse = insertDesc α a l.reverse := by
+  induction l using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton l b ih =>
+    obtain ⟨hl, -, hb⟩ := snoc_le_of_pairwise hl
+    rw [List.reverse_concat, insertDesc]
+    split_ifs with h
+    · rw [insertList_append_singleton_of_le h, List.reverse_concat, ih hl]
+    · rw [insertList_eq_map_append fun c hc ↦ (hb c hc).trans_lt (not_le.mp h),
+        List.reverse_concat, ← List.map_reverse, List.reverse_concat]
+
+private theorem exists_insertDesc_eq_cons (a : B) (l : List B) :
+    ∃ c cs, insertDesc α a l = c :: cs ∧ a ≤ c := by
+  cases l with
+  | nil => exact ⟨a, [], rfl, le_rfl⟩
+  | cons b bs =>
+    by_cases h : a ≤ b
+    · exact ⟨b, _, ite_eq_left h, h⟩
+    · exact ⟨a, _, ite_eq_right h, le_rfl⟩
+
+private theorem map_act_lex {a : B} {l l' : List B} (hl : ∀ c ∈ l', c < a)
+    (h : List.Lex (· < ·) l l') : List.Lex (· < ·) (l.map (α.act a)) (l'.map (α.act a)) := by
+  induction h with
+  | nil => exact .nil
+  | rel h => exact .rel (α.act_strictMono h (hl _ List.mem_cons_self))
+  | cons _ ih => exact .cons (ih fun c hc ↦ hl c (List.mem_cons_of_mem _ hc))
+
+private theorem insertDesc_lex (a : B) {l l' : List B} (hl' : l'.Pairwise (· ≥ ·))
+    (h : List.Lex (· < ·) l l') :
+    List.Lex (· < ·) (insertDesc α a l) (insertDesc α a l') := by
+  induction h with
+  | @nil c cs =>
+    by_cases hac : a ≤ c
+    · rw [insertDesc, insertDesc, ite_eq_left hac]
+      obtain hlt | rfl := hac.lt_or_eq
+      · exact .rel hlt
+      · obtain ⟨d, ds, hd, -⟩ := exists_insertDesc_eq_cons (α := α) a cs
+        exact .cons (hd ▸ .nil)
+    · rw [insertDesc, insertDesc, ite_eq_right hac]
+      exact .cons .nil
+  | @cons b bs cs h ih =>
+    by_cases hab : a ≤ b
+    · rw [insertDesc, insertDesc, ite_eq_left hab, ite_eq_left hab]
+      exact .cons (ih hl'.of_cons)
+    · rw [insertDesc, insertDesc, ite_eq_right hab, ite_eq_right hab]
+      refine .cons (map_act_lex (fun c hc ↦ ?_) (.cons h))
+      exact ((List.mem_cons.mp hc).elim (·.le) (List.rel_of_pairwise_cons hl' ·)).trans_lt
+        (not_le.mp hab)
+  | @rel b bs c cs hbc =>
+    by_cases hab : a ≤ b
+    · rw [insertDesc, insertDesc, ite_eq_left hab, ite_eq_left (hab.trans hbc.le)]
+      exact .rel hbc
+    by_cases hac : a ≤ c
+    · rw [insertDesc, insertDesc, ite_eq_right hab, ite_eq_left hac]
+      obtain hlt | rfl := hac.lt_or_eq
+      · exact .rel hlt
+      · obtain ⟨d, ds, hd, had⟩ := exists_insertDesc_eq_cons (α := α) a cs
+        exact .cons (hd ▸ .rel ((α.act_lt (not_le.mp hab)).trans_le had))
+    · rw [insertDesc, insertDesc, ite_eq_right hab, ite_eq_right hac]
+      refine .cons (map_act_lex (fun d hd ↦ ?_) (.rel hbc))
+      exact ((List.mem_cons.mp hd).elim (·.le) (List.rel_of_pairwise_cons hl' ·)).trans_lt
+        (not_le.mp hac)
+
+/-- `OrderedSkewMonoid α` has unique products, for every linear order `B`. In particular its monoid
+algebra over a semiring without zero divisors has no zero divisors. -/
+instance : TwoUniqueProds (OrderedSkewMonoid α) :=
+  letI : LinearOrder (OrderedSkewMonoid α) :=
+    LinearOrder.lift' (fun m ↦ m.val.reverse) fun _ _ h ↦
+      OrderedSkewMonoid.ext (List.reverse_injective h)
+  haveI : MulLeftStrictMono (OrderedSkewMonoid α) := ⟨fun m m₁ m₂ h ↦ by
+    change List.Lex (· < ·) (m.val.foldr (insertList α) m₁.val).reverse
+      (m.val.foldr (insertList α) m₂.val).reverse
+    induction m.val with
+    | nil => exact h
+    | cons a as ih =>
+      have h₂ := foldr_insertList_pairwise (α := α) as _ m₂.sorted
+      rw [List.foldr_cons, List.foldr_cons, reverse_insertList a h₂,
+        reverse_insertList a (foldr_insertList_pairwise as _ m₁.sorted)]
+      exact insertDesc_lex a (List.pairwise_reverse.mpr h₂) ih⟩
+  inferInstance
+
 /-- The cardinality of `OrderedSkewMonoid α` is at most `max ℵ₀ #B`. -/
 theorem cardinalMk_le : #(OrderedSkewMonoid α) ≤ max ℵ₀ #B :=
   (mk_le_of_injective (f := OrderedSkewMonoid.val) fun _ _ h ↦ OrderedSkewMonoid.ext h).trans
@@ -539,18 +620,6 @@ private theorem insertList_restrict_map (S : Set B)
         α.act a.val b.val
       rw [dite_eq_left hba]
 
-private theorem pairwise_pmap_subtype {S : Set B} {l : List B}
-    (hl : l.Pairwise (· ≤ ·)) (hm : ∀ x ∈ l, x ∈ S) :
-    (l.pmap (fun x hx ↦ (⟨x, hx⟩ : S)) hm).Pairwise (· ≤ ·) := by
-  induction l with
-  | nil => exact .nil
-  | cons a as ih =>
-    rw [List.pairwise_cons] at hl
-    rw [List.pmap, List.pairwise_cons]
-    refine ⟨fun y hy ↦ ?_, ih hl.2 fun x hx ↦ hm x (List.mem_cons_of_mem _ hx)⟩
-    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hy
-    exact hl.1 x hx
-
 /-- The monoid isomorphism identifying `OrderedSkewMonoid (α.restrict S hS)` with
 `submonoidOfClosed α S hS`. -/
 def mulEquivSubmonoidOfClosed (α : SkewBasisAction B) (S : Set B)
@@ -558,22 +627,11 @@ def mulEquivSubmonoidOfClosed (α : SkewBasisAction B) (S : Set B)
     OrderedSkewMonoid (α.restrict S hS) ≃* submonoidOfClosed α S hS where
   toFun m := ⟨⟨m.val.map Subtype.val, m.sorted.map Subtype.val fun _ _ h ↦ h⟩,
     fun _ hx ↦ by obtain ⟨a, _, rfl⟩ := List.mem_map.mp hx; exact a.property⟩
-  invFun m := ⟨m.val.val.pmap (fun x hx ↦ ⟨x, hx⟩) m.property,
-    pairwise_pmap_subtype m.val.sorted m.property⟩
-  left_inv m := OrderedSkewMonoid.ext <| by
-    have hinv : ∀ (l : List S) (hl : ∀ x ∈ l.map Subtype.val, x ∈ S),
-        (l.map Subtype.val).pmap (fun x hx ↦ (⟨x, hx⟩ : S)) hl = l := fun l ↦ by
-      induction l with
-      | nil => intro _; rfl
-      | cons a as ih => intro hl; exact congrArg (a :: ·) (ih _)
-    exact hinv m.val _
-  right_inv m := Subtype.ext <| OrderedSkewMonoid.ext <| by
-    have hinv : ∀ (l : List B) (hl : ∀ x ∈ l, x ∈ S),
-        (l.pmap (fun x hx ↦ (⟨x, hx⟩ : S)) hl).map Subtype.val = l := fun l ↦ by
-      induction l with
-      | nil => intro _; rfl
-      | cons a as ih => intro hl; exact congrArg (a :: ·) (ih _)
-    exact hinv m.val.val m.property
+  invFun m := ⟨m.val.val.attachWith (· ∈ S) m.property,
+    m.val.sorted.pmap m.property fun _ _ _ _ h ↦ h⟩
+  left_inv _ := OrderedSkewMonoid.ext <|
+    List.map_injective_iff.mpr Subtype.val_injective (List.attachWith_map_subtype_val _)
+  right_inv _ := Subtype.ext <| OrderedSkewMonoid.ext <| List.attachWith_map_subtype_val _
   map_mul' m₁ m₂ := Subtype.ext <| OrderedSkewMonoid.ext <| by
     have hfold : ∀ (l₁ : List S),
         (l₁.foldr (insertList (α.restrict S hS)) m₂.val).map Subtype.val =
