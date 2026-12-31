@@ -219,7 +219,7 @@ private theorem memLp_smul_of_ae_bound_left {u : Ω → ℝ} {v : Ω → H} {C :
 
 /-! ### The product rule on the closed graph -/
 
-/-- **Product rule on the closed graph.** If `(F, DF)` lies in the graph of the Malliavin
+/-- **Product rule on the closed graph.** On a finite measure space, if `(F, DF)` lies in the graph of the Malliavin
 derivative and `G` is a compactly supported smooth cylinder functional, then `(FG, F DG + G DF)`
 lies in the graph. -/
 theorem mk_mem_malliavinGraph_mul_cylinder [IsFiniteMeasure P]
@@ -313,7 +313,7 @@ private theorem mem_sobolev12_mul_cylinder [IsFiniteMeasure P] {F : Lp ℝ 2 P}
     ⟨_, mk_mem_malliavinGraph_mul_cylinder (mk_malliavinDeriv_mem_malliavinGraph hF) hf hfc hG hDG
       hFG hD.coeFn_toLp⟩
 
-/-- **Product rule for the Malliavin derivative.** If `F ∈ 𝔻^{1,2}` and `G` is a compactly
+/-- **Product rule for the Malliavin derivative.** For an isonormal process on a complete inner product space, if `F ∈ 𝔻^{1,2}` and `G` is a compactly
 supported smooth cylinder functional, then `D(FG) = F DG + G DF`. -/
 theorem IsIsonormal.malliavinDeriv_mul_cylinder [CompleteSpace H] (hW : IsIsonormal W P)
     {F : Lp ℝ 2 P} (hF : F ∈ sobolev12 W P) {n : ℕ} {k : Fin n → H}
