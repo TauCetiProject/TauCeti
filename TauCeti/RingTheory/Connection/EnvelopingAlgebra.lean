@@ -76,13 +76,8 @@ theorem IsHorizontal.map_representation_toAlgHom {N : Type*} [AddCommGroup N] [M
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f) (hc : c.IsFlat) (hc' : c'.IsFlat)
     (v : EnvelopingAlgebra R A (Derivation R A A)) (m : M) :
-    f (hc.representation.toAlgHom v m) = hc'.representation.toAlgHom v (f m) := by
-  induction v using EnvelopingAlgebra.induction generalizing m with
-  | ιAlg a => simp [map_smul]
-  | ιLie D => simp [(hf.evalDerivation D m).symm]
-  | add u v hu hv =>
-    simp only [map_add, LinearMap.add_apply, hu, hv]
-  | mul u v hu hv =>
-    simp only [map_mul, mul_apply_eq_comp, hu, hv]
+    f (hc.representation.toAlgHom v m) = hc'.representation.toAlgHom v (f m) :=
+  hc.representation.map_toAlgHom hc'.representation f
+    (fun D m ↦ by simp [(hf.evalDerivation D m).symm]) v m
 
 end TauCeti.ModuleConnection
