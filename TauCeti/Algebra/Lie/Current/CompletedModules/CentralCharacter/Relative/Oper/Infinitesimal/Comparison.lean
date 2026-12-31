@@ -24,9 +24,9 @@ for derivations `D_f` of the completed enveloping algebra `Û`
 The definition of a relative lift does not relate the two. This file defines the data which do: a
 *first-order comparison* for a relative lift `L` is an isomorphism of coherent equivariant systems
 between the restriction of `L` to the infinitesimal arrows over `K[ε]` and the explicit system. It
-identifies the transport of `L` along each infinitesimal arrow `f` with restriction of scalars along
-`1 + ε D_f`, equivariantly for the loops of `SL₂` with coefficients in `K[ε]` and compatibly with
-composition.
+identifies the transport of this restriction along each infinitesimal arrow `f` with restriction of
+scalars along `1 + ε D_f`, equivariantly for the loops of `SL₂` with coefficients in `K[ε]` and
+compatibly with composition.
 
 These are data on a given lift. It is not claimed that a lift exists, nor that a given lift has a
 comparison. A comparison is also not required here to be compatible with reduction modulo `ε`. The
@@ -36,9 +36,8 @@ commutators over `K[ε, η]/(ε², η²)` are not treated.
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.ArtinianLift.infinitesimalRestriction`: the restriction of a lift to the
-  infinitesimal arrows over `K[ε]`. Its transport functors are those of the pullback of
-  `TauCeti.RelativeEquivariantLift.twistLift`, which are identified with those of the lift by
-  `TauCeti.EquivariantGroupoidLift.mapActionsTransportIso`.
+  infinitesimal arrows over `K[ε]`, the pullback of its value
+  `TauCeti.RelativeEquivariantLift.twistLift` for the twisting action.
 * `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: the first-order comparisons.
 * `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison.transportIso`: the resulting
   equivariant isomorphisms of transport functors.
@@ -116,10 +115,7 @@ namespace ArtinianLift
 /-- **The restriction of a relative lift to the infinitesimal arrows over `K[ε]`**, as an
 equivariant lift of the critical categories `C(p)` with the twists by loops of `SL₂` with
 coefficients in `K[ε]`. -/
--- Exposed so that `EquivariantGroupoidLift.mapActionsTransportIso`, which compares the transport of
--- `twistLift` with that of `L`, applies to its transport functors: rewriting with
--- `infinitesimalRestriction_eq_pullback` would leave a cast in the comparison.
-@[expose] def infinitesimalRestriction (L : ArtinianOperLift hΦ hΦs h) :
+def infinitesimalRestriction (L : ArtinianOperLift hΦ hΦs h) :
     EquivariantGroupoidLift (InfinitesimalOperGroupoid K K) fun p ↦
       MonoidalLeftAction.pseudofunctor (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)
         (relativeDiscreteCentralCharacterModules.{u}
@@ -137,7 +133,7 @@ inclusion of the infinitesimal arrows. -/
 theorem infinitesimalRestriction_eq_pullback (L : ArtinianOperLift hΦ hΦs h) :
     L.infinitesimalRestriction =
       (L.val.twistLift (ArtinLocalAlg.dualNumbers K K)).pullback (infinitesimalOperInclusion K) :=
-  rfl
+  (rfl)
 
 /-- The restriction to the infinitesimal arrows is linear over `K[ε]`. -/
 instance isLinear_infinitesimalRestriction (L : ArtinianOperLift hΦ hΦs h) :

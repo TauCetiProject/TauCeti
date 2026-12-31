@@ -308,15 +308,11 @@ lemma mapActions_comparisonNaturality_hom_app (p : Γ) (a : SingleObj.star H ⟶
       ((φ p).app ⟨SingleObj.star H⟩).toFunctor.map ((L.comparisonNaturality p a).hom.app Y) ≫
         ((φ p).naturality a.toLoc).hom.toNatTrans.app
           ((L.fiberEquivalence p).functor.obj Y) := by
-  have h := congrArg (fun m ↦ m.toNatTrans.app Y)
-    (categoryStruct_comp_naturality_hom (L.comparison p) (φ p) a.toLoc)
-  refine (comparisonNaturality_hom_app _ _ _ _).trans (h.trans ?_)
   rw [L.comparisonNaturality_hom_app]
-  -- The associators of `Cat` have identity components.
-  exact (Category.id_comp _).trans (congrArg (CategoryStruct.comp
-    (((φ p).app ⟨SingleObj.star H⟩).toFunctor.map
-      (((L.comparison p).naturality a.toLoc).hom.toNatTrans.app Y)))
-        ((Category.id_comp _).trans (Category.comp_id _)))
+  -- The comparison of `L.mapActions φ hφ` is `L.comparison p ≫ φ p` by definition
+  -- (`mapActions_comparison`).
+  exact ((L.mapActions φ hφ).comparisonNaturality_hom_app p a Y).trans
+    (comp_naturality_hom_app (L.comparison p) (φ p) a.toLoc Y)
 
 /-- The image of the inverse action isomorphism of `L` under the fiber comparison of
 `L.mapActions φ hφ`, in terms of the counits of the fiber comparisons. -/
