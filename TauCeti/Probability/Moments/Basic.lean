@@ -42,6 +42,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   can be computed on the law of the variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
+* `TauCeti.integral_sub_pow_eq_sum_moment`: the binomial expansion of `∫ (X - c) ^ n` into the
+  moments of `X`.
 * `MeasureTheory.Measure.integral_pow_map_const_mul`: the moments of a dilation of a measure on
   `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
 * `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
@@ -154,6 +156,17 @@ theorem zero_mem_integrableExpSet_iff : (0 : ℝ) ∈ integrableExpSet X μ ↔ 
 theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ = m) (n : ℕ) :
     centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
   simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
+
+/-- **Binomial expansion of a shifted moment.** If `X ^ k` is integrable for every `k ≤ n`, the
+integral of `(X - c) ^ n` is `∑ₖ (n choose k) (-c) ^ (n - k)` times the moment of order `k`. -/
+theorem integral_sub_pow_eq_sum_moment {n : ℕ}
+    (h : ∀ k ≤ n, Integrable (fun ω ↦ X ω ^ k) μ) (c : ℝ) :
+    ∫ ω, (X ω - c) ^ n ∂μ =
+      ∑ k ∈ Finset.range (n + 1), moment X k μ * (-c) ^ (n - k) * (n.choose k : ℝ) := by
+  simp_rw [sub_eq_add_neg, add_pow]
+  rw [integral_finsetSum _ fun k hk ↦
+    ((h k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))).mul_const _).mul_const _]
+  simp_rw [integral_mul_const, moment_def, Pi.pow_apply]
 
 /-- **Moments of a dilation.** The `n`-th moment of the image of a measure `μ` on `ℝ` under
 `x ↦ c x` is `cⁿ` times the `n`-th moment of `μ`. -/
