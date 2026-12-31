@@ -215,7 +215,7 @@ omit [Y.Over (Spec (.of R))] [Smooth (Y ↘ Spec (.of R))] [f.IsOver (Spec (.of 
 /-- Factoring the fiber projection through the smooth open gives a smooth fiber square
 with the same twisted canonical line on the fiber. These are the hypotheses for applying
 `fiberLogCanonicalIso` on the open. -/
-lemma fiberLogCanonical_of_factorization {j : F ⟶ (f ⁻¹ᵁ V).toScheme}
+lemma smooth_and_isPullback_and_logCanonical_eq_of_fac {j : F ⟶ (f ⁻¹ᵁ V).toScheme}
     (hj : j ≫ (f ⁻¹ᵁ V).ι = i) :
     let W := f ⁻¹ᵁ V
     Smooth (W.toScheme ↘ Spec (.of R)) ∧ Smooth (W.ι ≫ f) ∧
@@ -248,7 +248,7 @@ def fiberLogCanonicalIsoOfRestrict :
     exact Set.preimage_mono hy
   let j := IsOpenImmersion.lift W.ι i hi
   have hj : j ≫ W.ι = i := IsOpenImmersion.lift_fac _ _ _
-  have ⟨hW, hf, H', hD⟩ := fiberLogCanonical_of_factorization hEF H hj
+  have ⟨hW, hf, H', hD⟩ := smooth_and_isPullback_and_logCanonical_eq_of_fac hEF H hj
   exact ((InvertibleSheaf.pullbackCompIsoOfEq hj).app _).symm ≪≫
     (InvertibleSheaf.pullback j).mapIso (pullbackLogCanonicalIso R W.ι hE (hE.comap W.ι)) ≪≫
     fiberLogCanonicalIso R (hE.comap W.ι) hD.choose H' ≪≫
@@ -260,7 +260,7 @@ adjunction there, identifying the boundary ideals by functoriality of inverse im
 lemma fiberLogCanonicalIsoOfRestrict_eq
     (j : F ⟶ (f ⁻¹ᵁ V).toScheme) (hj : j ≫ (f ⁻¹ᵁ V).ι = i) :
     let W := f ⁻¹ᵁ V
-    have ⟨hW, hf, H', hD⟩ := fiberLogCanonical_of_factorization hEF H hj
+    have ⟨hW, hf, H', hD⟩ := smooth_and_isPullback_and_logCanonical_eq_of_fac hEF H hj
     fiberLogCanonicalIsoOfRestrict R hE hEF H hy =
       ((InvertibleSheaf.pullbackCompIsoOfEq hj).app _).symm ≪≫
         (InvertibleSheaf.pullback j).mapIso (pullbackLogCanonicalIso R W.ι hE (hE.comap W.ι)) ≪≫
