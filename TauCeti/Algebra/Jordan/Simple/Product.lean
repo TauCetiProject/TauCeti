@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Pi
 public import TauCeti.Algebra.Jordan.Simple.Basic
 import TauCeti.Algebra.Jordan.Simple.Decomposition
+import TauCeti.LinearAlgebra.LinearEquiv.Range
 
 /-!
 # Products of simple Jordan algebras
@@ -44,11 +45,6 @@ namespace Submodule
 variable {R J J' : Type*} [Semiring R] [NonUnitalNonAssocCommSemiring J] [Module R J]
   [NonUnitalNonAssocCommSemiring J'] [Module R J']
 
-/-- The inverse of a multiplicative linear equivalence is multiplicative. -/
-private theorem symm_apply_mul (e : J ≃ₗ[R] J') (he : ∀ x y, e (x * y) = e x * e y) (x y : J') :
-    e.symm (x * y) = e.symm x * e.symm y := by
-  rw [e.symm_apply_eq, he, e.apply_symm_apply, e.apply_symm_apply]
-
 /-- The preimage of a Jordan ideal under a multiplicative linear map is a Jordan ideal. -/
 theorem IsJordanIdeal.comap {I : Submodule R J'} (hI : I.IsJordanIdeal) (f : J →ₗ[R] J')
     (hf : ∀ x y, f (x * y) = f x * f y) : (I.comap f).IsJordanIdeal where
@@ -65,7 +61,7 @@ theorem IsMinimalNonzeroIdeal.comap_equiv {I : Submodule R J'} (hI : I.IsMinimal
     refine hI.ne_bot (map_injective_of_injective (f := e.symm.toLinearMap) e.symm.injective ?_)
     rw [← comap_equiv_eq_map_symm, h, Submodule.map_bot]
   eq_bot_or_eq {L} hL hLI := by
-    have hL' := hL.comap e.symm.toLinearMap (symm_apply_mul e he)
+    have hL' := hL.comap e.symm.toLinearMap (MulEquiv.mk e.toEquiv he).symm_map_mul
     have hLL : (L.comap e.symm.toLinearMap).comap e.toLinearMap = L := by ext; simp
     rw [← hLL]
     refine (hI.eq_bot_or_eq hL' fun x hx ↦ ?_).imp (fun h ↦ ?_) fun h ↦ by rw [h]
@@ -85,7 +81,7 @@ theorem IsSimpleJordan.of_linearEquiv {J' : Type*} [NonUnitalNonAssocCommSemirin
     (hs : IsSimpleJordan R J) (e : J ≃ₗ[R] J') (he : ∀ x y, e (x * y) = e x * e y) :
     IsSimpleJordan R J' := by
   rw [isSimpleJordan_iff_isMinimalNonzeroIdeal_top] at hs ⊢
-  exact hs.comap_equiv e.symm (Submodule.symm_apply_mul e he)
+  exact hs.comap_equiv e.symm (MulEquiv.mk e.toEquiv he).symm_map_mul
 
 /-- If only zero annihilates every member of a family of minimal nonzero ideals, the family contains
 every minimal nonzero ideal. -/
@@ -104,11 +100,6 @@ theorem minimalNonzeroIdeals_eq_range {I : ι → Submodule R J}
 
 variable {A : ι → Type*} [∀ i, NonUnitalNonAssocCommSemiring (A i)]
   [∀ i, Module R (A i)]
-
-/-- An element of a product lies in a factor exactly when it is supported there. -/
-private theorem mem_range_single [DecidableEq ι] {i : ι} {x : ∀ i, A i} :
-    x ∈ LinearMap.range (LinearMap.single R A i) ↔ Pi.single i (x i) = x :=
-  ⟨by rintro ⟨y, rfl⟩; simp, fun h ↦ ⟨x i, h⟩⟩
 
 /-- A simple factor of a product is a minimal nonzero ideal. -/
 theorem IsSimpleJordan.isMinimalNonzeroIdeal_range_single [DecidableEq ι] {i : ι}
@@ -158,7 +149,7 @@ theorem exists_equiv_minimalNonzeroIdeals [DecidableEq ι] (e : J ≃ₗ[R] ∀ 
     simpa [Pi.single_eq_of_ne hne] using (congrFun hy i).symm
   have hsurj (L : minimalNonzeroIdeals R J) : ∃ i, I i = L := by
     have hL := (mem_minimalNonzeroIdeals.1 L.property).comap_equiv e.symm
-      (Submodule.symm_apply_mul e he)
+      (MulEquiv.mk e.toEquiv he).symm_map_mul
     rw [← mem_minimalNonzeroIdeals, minimalNonzeroIdeals_pi hA hA'] at hL
     obtain ⟨i, hi⟩ := hL
     refine ⟨i, ?_⟩
@@ -182,29 +173,30 @@ theorem exists_equiv_of_linearEquiv_pi {B : κ → Type*} [∀ j, NonUnitalNonAs
   obtain ⟨ρ, hρ⟩ := exists_equiv_minimalNonzeroIdeals hA hA' (.refl R _) fun _ _ ↦ rfl
   obtain ⟨τ, hτ⟩ := exists_equiv_minimalNonzeroIdeals hB hB' e he
   let σ : ι ≃ κ := ρ.trans τ.symm
-  have hmem (i : ι) (x : ∀ i, A i) : Pi.single i (x i) = x ↔
-      Pi.single (σ i) (e x (σ i)) = e x := by
+  have hmem (i : ι) (x : ∀ i, A i) : x ∈ LinearMap.range (LinearMap.single R A i) ↔
+      e x ∈ LinearMap.range (LinearMap.single R B (σ i)) := by
     have h : (ρ i : Submodule R (∀ i, A i)) = τ (σ i) := by simp [σ]
     rw [hρ, hτ] at h
-    rw [← mem_range_single (R := R), ← mem_range_single (R := R)]
     exact SetLike.ext_iff.1 h x
-  have h₁ (i : ι) (x : A i) :
-      Pi.single (σ i) (e (Pi.single i x) (σ i)) = e (Pi.single i x) :=
-    (hmem i _).1 (by simp)
-  have h₂ (i : ι) (y : B (σ i)) :
-      Pi.single i (e.symm (Pi.single (σ i) y) i) = e.symm (Pi.single (σ i) y) :=
-    (hmem i _).2 (by simp)
-  let f (i : ι) : A i ≃ₗ[R] B (σ i) := .ofLinearMap
-    (LinearMap.proj (σ i) ∘ₗ e.toLinearMap ∘ₗ LinearMap.single R A i)
-    (LinearMap.proj i ∘ₗ e.symm.toLinearMap ∘ₗ LinearMap.single R B (σ i))
-    (LinearMap.ext fun y ↦ by simp [h₂]) (LinearMap.ext fun x ↦ by simp [h₁])
-  have hf (i : ι) (x : A i) : f i x = e (Pi.single i x) (σ i) := rfl
-  have hmul (i : ι) (x y : A i) : f i (x * y) = f i x * f i y := by
-    rw [hf, hf, hf, Pi.single_mul, he, Pi.mul_apply]
+  -- `e` identifies the ranges of the inclusions of `A i` and of `B (σ i)`.
+  let g (i : ι) := (LinearMap.single R B (σ i)).equivOfMemIffApplyMemRange
+    (Pi.single_injective (σ i)) e _ (hmem i)
+  let f (i : ι) : A i ≃ₗ[R] B (σ i) :=
+    (LinearEquiv.ofInjective (LinearMap.single R A i) (Pi.single_injective i)).trans (g i).symm
+  have hf (i : ι) (x : A i) : e (Pi.single i x) = Pi.single (σ i) (f i x) := by
+    have hg : (g i (f i x) : ∀ i, A i) = Pi.single i x := by
+      rw [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+      exact LinearEquiv.ofInjective_apply ..
+    rw [← hg]
+    exact LinearMap.apply_equivOfMemIffApplyMemRange ..
+  have hmul (i : ι) (x y : A i) : f i (x * y) = f i x * f i y :=
+    Pi.single_injective (σ i) (by rw [← hf, Pi.single_mul, he, hf, hf, Pi.single_mul])
   -- Compare the products of both sides with the elements of the factor.
   refine ⟨σ, f, hmul, fun x i ↦ hB' _ _ _ fun z ↦ ?_⟩
   obtain ⟨y, rfl⟩ := (f i).surjective z
-  rw [← hmul, hf, hf, ← Pi.mul_apply, ← he, Pi.single_mul_right]
+  rw [← hmul]
+  refine Pi.single_injective (σ i) ?_
+  rw [Pi.single_mul_right, ← hf, ← hf, ← he, Pi.single_mul_right]
 
 end Uniqueness
 
@@ -220,7 +212,8 @@ theorem exists_linearEquiv_pi_of_iSup_eq_top {R J ι : Type*} [CommRing R]
     ∃ e : J ≃ₗ[R] ∀ i, A i, (∀ x y, e (x * y) = e x * e y) ∧ ∀ x, ∑ i, (e x i : J) = x := by
   classical
   let S : (∀ i, A i) →ₗ[R] J :=
-    ∑ i, (NonUnitalSubalgebraClass.subtype (A i)).toLinearMap ∘ₗ LinearMap.proj i
+    LinearMap.lsum R (fun i ↦ A i) ℕ fun i ↦
+      (NonUnitalSubalgebraClass.subtype (A i)).toLinearMap
   have hS (x : ∀ i, A i) : S x = ∑ i, (x i : J) := by simp [S]
   -- The sum of the components is multiplicative, because different ideals annihilate each other.
   have hmul (x : ∀ i, A i) (i) (y : A i) : (y : J) * S x = y * x i := by
@@ -236,13 +229,10 @@ theorem exists_linearEquiv_pi_of_iSup_eq_top {R J ι : Type*} [CommRing R]
     exact Subtype.ext (hsq h.symm)
   have hsurj : Function.Surjective S := by
     rw [← LinearMap.range_eq_top, eq_top_iff, ← htop]
-    refine iSup_le fun i x hx ↦ ⟨Pi.single i ⟨x, hx⟩, ?_⟩
-    rw [hS, Finset.sum_eq_single i (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp)]
-    simp
+    exact iSup_le fun i x hx ↦ ⟨Pi.single i ⟨x, hx⟩, LinearMap.lsum_piSingle ..⟩
   let e : (∀ i, A i) ≃ₗ[R] J := .ofBijective S ⟨hinj, hsurj⟩
-  have he (x : J) : S (e.symm x) = x := e.apply_symm_apply x
-  refine ⟨e.symm, fun x y ↦ ?_, fun x ↦ (hS _).symm.trans (he x)⟩
-  exact hinj (by rw [hSmul, he, he, he])
+  exact ⟨e.symm, (MulEquiv.mk e.toEquiv hSmul).symm_map_mul,
+    fun x ↦ (hS _).symm.trans (e.apply_symm_apply x)⟩
 
 /-- A finite-dimensional formally real Jordan algebra over a real closed field is isomorphic to a
 finite product of simple algebras, which are ideals of it. Every element is the sum of its
