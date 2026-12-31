@@ -86,14 +86,14 @@ theorem rightAcyclic_kerInvariantsFunctor_indFunctor_obj [SeparatelyContinuousMu
       (indFunctorCompKerInvariantsFunctorIso.{u} hφ hφH).symm (q + 1)).app W).symm
 
 /-- Let `H` be a normal subgroup of finite index that `φ` maps onto `Q`. If the invariants of `W`
-under `H ∩ ker φ` are in a Serre class, then so are those of `Ind_H^G W`: they embed into a finite
-product of copies of the former, by evaluation at representatives of `G ⧸ H` in `ker φ`. -/
+under `H ∩ ker φ` are in a Serre class, then so are those of `Ind_H^G W`. -/
 private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q] [H.Normal]
     [H.FiniteIndex] (P : ObjectProperty (SmoothRep.{max u v} A Q)) [P.IsSerreClass]
     (W : SmoothRep.{max u v} A H) (hW : P ((kerInvariantsFunctor A _ hφH).obj W)) :
     P ((kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
       ((indFunctor.{u, v, u} A H).obj W))) := by
-  -- As `φ` maps `H` onto `Q`, the kernel of `φ` meets every coset of `H`.
+  -- The latter embed into a finite product of copies of the former, by evaluation at
+  -- representatives of `G ⧸ H` in `ker φ`. As `φ` maps `H` onto `Q`, the kernel of `φ` meets every coset of `H`.
   have hγ (c : G ⧸ H) : ∃ γ : (φ : G →* Q).ker, ((γ : G) : G ⧸ H) = c := by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
     obtain ⟨h, hh⟩ := hφH.surjective (φ g)

@@ -382,16 +382,6 @@ theorem preservesHomology_cIndFunctor_of_isOpen [SeparatelyContinuousMul G] {H :
   have := (cIndResAdjunction.{u, v, w} (A := A) hH).leftAdjoint_preservesColimits
   Functor.preservesHomology_of_preservesMonos_and_cokernels _
 
-/-- **Smooth induction from an open cocompact subgroup is right exact.** Unlike in
-`preservesHomology_indFunctor_of_compactSpace`, the topological group `G` need not be locally
-profinite. -/
-theorem preservesFiniteColimits_indFunctor_of_isOpen [SeparatelyContinuousMul G] {H : Subgroup G}
-    [CompactSpace (G ⧸ H)] (hH : IsOpen (H : Set G)) :
-    PreservesFiniteColimits (indFunctor.{u, v, w} A H) :=
-  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, w} (A := A) hH
-  have := (cIndFunctor.{u, v, w} A H).preservesFiniteColimits_of_preservesHomology
-  preservesFiniteColimits_of_natIso cIndFunctorIsoIndFunctor
-
 section OpenSubgroup
 
 variable [SeparatelyContinuousMul G] (U : OpenSubgroup G)
@@ -409,5 +399,14 @@ theorem _root_.OpenSubgroup.preservesFiniteColimits_cIndFunctor_openSubgroup :
   Functor.preservesFiniteColimits_of_preservesHomology _
 
 end OpenSubgroup
+
+/-- **Smooth induction from an open cocompact subgroup is right exact.** Unlike in
+`preservesHomology_indFunctor_of_compactSpace`, the topological group `G` need not be locally
+profinite. -/
+theorem preservesFiniteColimits_indFunctor_of_isOpen [SeparatelyContinuousMul G] {H : Subgroup G}
+    [CompactSpace (G ⧸ H)] (hH : IsOpen (H : Set G)) :
+    PreservesFiniteColimits (indFunctor.{u, v, w} A H) :=
+  have := OpenSubgroup.preservesFiniteColimits_cIndFunctor_openSubgroup.{u, v, w} (A := A) ⟨H, hH⟩
+  preservesFiniteColimits_of_natIso cIndFunctorIsoIndFunctor
 
 end TauCeti.SmoothRep

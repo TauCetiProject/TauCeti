@@ -255,11 +255,12 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {D : Type u'} [Category.{v'} 
 
 /-- **Right derived functors of bounded below complexes modulo a Serre class.** If every `RⁿF` sends
 the objects of `P` into a Serre class `Q`, then `RF` sends a bounded below complex with cohomology
-in `P` to a complex with cohomology in `Q`. In the hypercohomology spectral sequence
-`RᵖF(Hᵠ(L)) ⇒ H^{p+q}(RF(L))` every total degree has finitely many nonzero terms, all in `Q`. -/
+in `P` to a complex with cohomology in `Q`. -/
 theorem homologyIn_rightDerivedFunctor_obj {P : ObjectProperty C}
     (hF : ∀ n, P ≤ Q.inverseImage (F.rightDerived n)) {L : DerivedCategory C} (a : ℤ) [L.IsGE a]
     (hL : homologyIn P L) : homologyIn Q (F.rightDerivedFunctor.obj L) := by
+  -- In the hypercohomology spectral sequence `RᵖF(Hᵠ(L)) ⇒ H^{p+q}(RF(L))` every total degree has
+  -- finitely many nonzero terms, all in `Q`.
   refine (homologyIn_iff _).2 fun n ↦ ?_
   refine Q.prop_of_iso (F.rightHyperderivedSpectralObjectAbutmentIso L n) ?_
   refine (F.rightHyperderivedSpectralSequenceStrongConvergence L a).toConvergence

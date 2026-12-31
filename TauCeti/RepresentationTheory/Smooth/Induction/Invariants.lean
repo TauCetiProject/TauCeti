@@ -457,6 +457,58 @@ private theorem kerInvariantsFunctor_obj_indFunctor_apply_mul_of_conj_mem
   refine Eq.trans ?_ (Representation.mem_coindV.1 f.val.val.property h γ)
   exact congrArg f.val.val.val (by simp [m, mul_assoc])
 
+/-- The element `h` of `H` acts on the value at `γ` of an induced function that is invariant under
+`H ∩ ker φ`, for `γ` in the kernel of `φ` with `γ⁻¹ H γ ≤ H`, as it acts on the function through
+`Q`. -/
+private theorem res_kerInvariantsFunctor_obj_indFunctor_ρ_apply (W : SmoothRep.{max v w} A H)
+    (f : ((kerInvariantsFunctor A _ hφH).obj
+      ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+        ((indFunctor.{u, v, w} A H).obj W))).obj) {γ : G} (hγ : φ γ = 1)
+    (hγH : ∀ h ∈ H, γ⁻¹ * h * γ ∈ H) (h : H) :
+    Subtype.val (Subtype.val (p := (· ∈ (W.obj.ρ.coind H.subtype).smoothVectors.toSubmodule))
+      (Subtype.val (p := (· ∈ invariants (((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+        ((indFunctor.{u, v, w} A H).obj W)).obj.ρ.comp
+          ((φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* Q) : H →* Q).ker.subtype)))
+        (((resFunctor A (φ.comp ⟨H.subtype, continuous_subtypeVal⟩)).obj
+          ((kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+            ((indFunctor.{u, v, w} A H).obj W)))).obj.ρ h f))) γ =
+      W.obj.ρ h (f.val.val.val γ) := by
+  let i : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
+  let V := (indFunctor.{u, v, w} A H).obj W
+  -- The action through `Q` is right translation by `h`.
+  refine congr(($(resFunctor_obj_obj_ρ_apply (φ.comp i)
+    ((kerInvariantsFunctor A _ hφH).obj ((resFunctor A i).obj V)) h) f).val.val.val γ).trans ?_
+  refine congr(($(Rep.coe_kerInvariants_ρ_apply _ hφH.surjective
+    ((resFunctor A i).obj V).obj h f)).val.val γ).trans ?_
+  refine congr(($(resFunctor_obj_obj_ρ_apply i V h) f.val).val.val γ).trans ?_
+  exact (indFunctor_obj_ρ_apply_val_val W (h : G) f.val γ).trans
+    (kerInvariantsFunctor_obj_indFunctor_apply_mul_of_conj_mem hφH W f hγ hγH h)
+
+/-- The component at `W` of `indKerInvariantsEval`. -/
+private noncomputable def indKerInvariantsEvalApp (γ : (φ : G →* Q).ker)
+    (hγH : ∀ h ∈ H, (γ : G)⁻¹ * h * γ ∈ H) (W : SmoothRep.{max v w} A H) :
+    (kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+      ((indFunctor.{u, v, w} A H).obj W)) ⟶ (kerInvariantsFunctor A _ hφH).obj W :=
+  (resKerInvariantsAdjunction A _ hφH).homEquiv _ _ <| ObjectProperty.homMk <| Rep.ofHom
+    ⟨{ toFun f := f.val.val.val γ
+       map_add' _ _ := rfl
+       map_smul' _ _ := rfl }, fun h ↦ LinearMap.ext fun f ↦
+      res_kerInvariantsFunctor_obj_indFunctor_ρ_apply hφH W f
+        (by simpa using MonoidHom.mem_ker.1 γ.property) hγH h⟩
+
+/-- The map `indKerInvariantsEvalApp` evaluates an invariant function at `γ`. -/
+private theorem coe_indKerInvariantsEvalApp_hom_hom_apply (γ : (φ : G →* Q).ker)
+    (hγH : ∀ h ∈ H, (γ : G)⁻¹ * h * γ ∈ H) (W : SmoothRep.{max v w} A H)
+    (f : ((kerInvariantsFunctor A _ hφH).obj
+      ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+        ((indFunctor.{u, v, w} A H).obj W))).obj) :
+    Subtype.val (p := (· ∈ invariants (W.obj.ρ.comp
+        ((φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* Q) : H →* Q).ker.subtype)))
+      ((indKerInvariantsEvalApp hφH γ hγH W).hom.hom f) = f.val.val.val γ :=
+  coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A _ hφH
+    (M := (kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
+      ((indFunctor.{u, v, w} A H).obj W))) _ f
+
 /-- **Evaluation of invariant induced functions at an element of the kernel.** Let `γ` be in the
 kernel of `φ` with `γ⁻¹ H γ ≤ H`, for instance any element of the kernel if `H` is normal in `G`
 (`Subgroup.Normal.conj_mem'`). For smooth representations `W` of `H`, evaluation at `γ` is a
@@ -466,38 +518,20 @@ noncomputable def indKerInvariantsEval (γ : (φ : G →* Q).ker)
     (hγH : ∀ h ∈ H, (γ : G)⁻¹ * h * γ ∈ H) :
     indFunctor.{u, v, w} A H ⋙ resFunctor A ⟨H.subtype, continuous_subtypeVal⟩ ⋙
       kerInvariantsFunctor A _ hφH ⟶ kerInvariantsFunctor A _ hφH where
-  app W := (resKerInvariantsAdjunction A _ hφH).homEquiv _ _ <| ObjectProperty.homMk <| Rep.ofHom
-    ⟨{ toFun f := f.val.val.val γ
-       map_add' _ _ := rfl
-       map_smul' _ _ := rfl }, fun h ↦ LinearMap.ext fun f ↦
-      congr(($(resFunctor_obj_obj_ρ_apply (φ.comp ⟨H.subtype, continuous_subtypeVal⟩)
-        ((kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
-          ((indFunctor.{u, v, w} A H).obj W))) h) f).val.val.val γ).trans <|
-      congr(($(Rep.coe_kerInvariants_ρ_apply _ hφH.surjective
-        ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
-          ((indFunctor.{u, v, w} A H).obj W)).obj h f)).val.val γ).trans <|
-        congr(($(resFunctor_obj_obj_ρ_apply ⟨H.subtype, continuous_subtypeVal⟩
-          ((indFunctor.{u, v, w} A H).obj W) h) f.val).val.val γ).trans <|
-        (indFunctor_obj_ρ_apply_val_val W (h : G) f.val γ).trans <|
-          kerInvariantsFunctor_obj_indFunctor_apply_mul_of_conj_mem hφH W f
-            (by simpa using MonoidHom.mem_ker.1 γ.property) hγH h⟩
+  app W := indKerInvariantsEvalApp.{w, u, v, v'} hφH γ hγH W
   naturality W W' g := hom_ext_apply fun f ↦ by
     let i : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
     let gInd := (indFunctor.{u, v, w} A H).map g
     rw [comp_hom_hom_apply, comp_hom_hom_apply]
-    refine Subtype.ext ?_
-    -- Both sides are `g (f γ)`. The value of the first composite at `γ` is computed from the left.
-    refine (coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A _ hφH
-      (M := (kerInvariantsFunctor A _ hφH).obj ((resFunctor A i).obj
-        ((indFunctor.{u, v, w} A H).obj W'))) _ _).trans ?_
-    refine (congr(($(coe_kerInvariantsFunctor_map_hom_hom_apply A _ hφH ((resFunctor A i).map gInd)
-      f)).val.val γ)).trans ?_
-    refine (congr(($(resFunctor_map_hom_hom_apply i gInd f.val)).val.val γ)).trans ?_
+    -- Both sides are `g (f γ)`.
+    refine Subtype.ext ((coe_indKerInvariantsEvalApp_hom_hom_apply hφH γ hγH W'
+      (((kerInvariantsFunctor A _ hφH).map ((resFunctor A i).map gInd)).hom.hom f)).trans ?_)
+    refine congr(($(coe_kerInvariantsFunctor_map_hom_hom_apply A _ hφH ((resFunctor A i).map gInd)
+      f)).val.val γ).trans ?_
+    refine congr(($(resFunctor_map_hom_hom_apply i gInd f.val)).val.val γ).trans ?_
     refine (indFunctor_map_hom_hom_apply_val_val g f.val γ).trans (Eq.symm ?_)
-    exact (coe_kerInvariantsFunctor_map_hom_hom_apply A _ hφH g _).trans <| congrArg g.hom.hom <|
-      coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A _ hφH
-        (M := (kerInvariantsFunctor A _ hφH).obj ((resFunctor A i).obj
-          ((indFunctor.{u, v, w} A H).obj W))) _ f
+    exact (coe_kerInvariantsFunctor_map_hom_hom_apply A _ hφH g _).trans
+      (congrArg g.hom.hom (coe_indKerInvariantsEvalApp_hom_hom_apply hφH γ hγH W f))
 
 /-- The map `indKerInvariantsEval` evaluates an invariant function at `γ`. -/
 @[simp↓]
@@ -509,8 +543,6 @@ theorem coe_indKerInvariantsEval_app_hom_hom_apply (γ : (φ : G →* Q).ker)
     Subtype.val (p := (· ∈ invariants (W.obj.ρ.comp
         ((φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* Q) : H →* Q).ker.subtype)))
       (((indKerInvariantsEval hφH γ hγH).app W).hom.hom f) = f.val.val.val γ :=
-  coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A _ hφH
-    (M := (kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
-      ((indFunctor.{u, v, w} A H).obj W))) _ f
+  coe_indKerInvariantsEvalApp_hom_hom_apply hφH γ hγH W f
 
 end TauCeti.SmoothRep
