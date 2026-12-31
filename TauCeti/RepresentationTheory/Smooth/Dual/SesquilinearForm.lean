@@ -39,6 +39,9 @@ which is a scalar by Schur's lemma.
 * `Representation.IsInvariantSesqForm.exists_forall_apply_eq`: for a definite invariant
   sesquilinear form on a smooth representation, a linear form fixed by a compact subgroup `K`
   with finite-dimensional space of fixed vectors is the pairing with a vector fixed by `K`.
+* `Representation.IsInvariantSesqForm.exists_forall_apply_eq_of_separatingRight`: the same for an
+  invariant form that separates vectors in its second variable, if the pro-order of `K` is
+  invertible in the field.
 * `Representation.IsInvariantSesqForm.exists_eq_smul`: every invariant sesquilinear form on an
   irreducible admissible representation over an algebraically closed field is a multiple of a given
   nonzero one, if the group has a compact open subgroup of pro-order invertible in the field.
@@ -115,6 +118,39 @@ theorem exists_forall_apply_eq [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B)
     rw [mem_stabilizer, map_sub, hBu, mem_stabilizer.1 (hl hg)]
   · exact sub_eq_zero.2 (LinearMap.congr_fun hu ⟨v, mem_invariants_comp_subtype_iff.2 hv⟩)
 
+/-- **Fixed linear forms are pairings with fixed vectors, for a form separating on the right.** Let
+`B` be an invariant sesquilinear form on a smooth representation `ρ` which separates the vectors in
+its second variable. If the compact subgroup `K` has pro-order invertible in the field and the
+vectors fixed by `K` form a finite-dimensional space, then each linear form fixed by `K` is the
+pairing `B v` with a vector `v` fixed by `K`. For a definite form no condition on the pro-order is
+needed, by `Representation.IsInvariantSesqForm.exists_forall_apply_eq`. -/
+theorem exists_forall_apply_eq_of_separatingRight [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B)
+    (hr : B.SeparatingRight) (K : Subgroup G) [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K)
+    [FiniteDimensional k (invariants (ρ.comp K.subtype))] {l : Dual k V}
+    (hl : K ≤ ρ.dual.stabilizer l) :
+    ∃ v, K ≤ ρ.stabilizer v ∧ ∀ w, B v w = l w := by
+  let σ : Representation k K V := ρ.comp K.subtype
+  have : IsSmooth σ := IsSmooth.comp continuous_subtypeVal
+  -- Both `l` and the pairings with vectors fixed by `K` are determined by their values on the
+  -- space `F` of vectors fixed by `K`, onto which the average `e` over `K` projects.
+  let e := σ.smoothAverage hK
+  let F := invariants σ
+  have hBe (y z : V) : B y (e z) = B (e y) z :=
+    σ.isSelfAdjoint_smoothAverage hK B (fun j y z ↦ hB.apply j y z) z y
+  have heF (z : V) (hz : z ∈ F) : e z = z := σ.smoothAverage_apply_of_mem_invariants hK hz
+  have hD : (B.domRestrict₁₂ F F).SeparatingRight := fun u hu ↦ Subtype.ext <| hr u fun y ↦ by
+    rw [← heF u u.property, hBe]
+    simpa only [LinearMap.domRestrict₁₂_apply] using
+      hu ⟨e y, σ.smoothAverage_apply_mem_invariants hK y⟩
+  obtain ⟨v, hv⟩ := hD.surjective (l ∘ₗ F.subtype)
+  have hv' (w : V) : B v (e w) = l (e w) := by
+    simpa only [LinearMap.domRestrict₁₂_apply, LinearMap.comp_apply, Submodule.subtype_apply]
+      using LinearMap.congr_fun hv ⟨e w, σ.smoothAverage_apply_mem_invariants hK w⟩
+  refine ⟨v, mem_invariants_comp_subtype_iff.1 v.property, fun w ↦ ?_⟩
+  rw [← heF v v.property, ← hBe, hv']
+  exact σ.map_smoothAverage_of_forall_apply_eq hK l fun g ↦ by
+    simpa [σ] using mem_stabilizer_dual_iff.1 (hl g.property) w
+
 /-- **Invariant sesquilinear forms on an irreducible admissible representation are unique up to a
 scalar**, over an algebraically closed field and for a group with a compact open subgroup of
 pro-order invertible in the field: if `B` is a nonzero invariant form, then every invariant form `H`
@@ -129,31 +165,14 @@ theorem exists_eq_smul [IsAlgClosed k] [ρ.IsIrreducible] [IsAdmissible ρ]
     LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 hl)
   -- Each linear form `H x` is the pairing `B v` with some `v`.
   have hrange (x : V) : H x ∈ LinearMap.range B := by
-    -- Both `H x` and the pairings with vectors fixed by `J` are determined by their values on the
-    -- finite-dimensional space `F` of vectors fixed by `J`.
     obtain ⟨J, hJ, hJk, hJx⟩ := exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ hU
       hUk (IsSmooth.mem_smoothVectors x)
     have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.1 hJ
     have := IsAdmissible.finite_invariants (ρ := ρ) J hJ
-    let σ : Representation k J.toSubgroup V := ρ.comp J.toSubgroup.subtype
-    have : IsSmooth σ := IsSmooth.comp continuous_subtypeVal
-    let e := σ.smoothAverage hJk
-    let F := invariants σ
-    have hBe (y z : V) : B y (e z) = B (e y) z :=
-      σ.isSelfAdjoint_smoothAverage hJk B (fun j y z ↦ hB.apply j y z) z y
-    have heF (z : V) (hz : z ∈ F) : e z = z := σ.smoothAverage_apply_of_mem_invariants hJk hz
-    have hD : (B.domRestrict₁₂ F F).SeparatingRight := fun u hu ↦ Subtype.ext <| hr u fun y ↦ by
-      rw [← heF u u.property, hBe]
-      simpa only [LinearMap.domRestrict₁₂_apply] using
-        hu ⟨e y, σ.smoothAverage_apply_mem_invariants hJk y⟩
-    obtain ⟨v, hv⟩ := hD.surjective (H x ∘ₗ F.subtype)
-    have hv' (w : V) : B v (e w) = H x (e w) := by
-      simpa only [LinearMap.domRestrict₁₂_apply, LinearMap.comp_apply,
-        Submodule.subtype_apply] using LinearMap.congr_fun hv ⟨e w, σ.smoothAverage_apply_mem_invariants hJk w⟩
-    refine ⟨v, LinearMap.ext fun w ↦ ?_⟩
-    rw [← heF v v.property, ← hBe, hv']
-    refine σ.map_smoothAverage_of_forall_apply_eq hJk (H x) fun j ↦ ?_
-    exact (congrArg (H · (ρ j w)) (hJx j j.property)).symm.trans (hH.apply j x w)
+    obtain ⟨v, -, hv⟩ := hB.exists_forall_apply_eq_of_separatingRight hr J.toSubgroup hJk
+      (l := H x) fun g hg ↦ mem_stabilizer_dual_iff.2 fun y ↦ by
+        simpa only [hJx g hg] using hH.apply g x y
+    exact ⟨v, LinearMap.ext hv⟩
   let T : V →ₗ[k] V :=
     (LinearEquiv.ofInjective B hinj).symm.toLinearMap.comp
       (H.codRestrict (LinearMap.range B) hrange)
