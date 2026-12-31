@@ -14,6 +14,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Topology.Connected.Sign
 
 /-!
 # The Möbius action of `GL(2, ℝ)` on `ℍ^± = ℂ ∖ ℝ`
@@ -138,6 +139,12 @@ theorem continuous_smul_left (z : UpperLowerHalfPlane) :
     Continuous fun g : GL (Fin 2) ℝ ↦ g • z :=
   continuous_id.smul continuous_const
 
+/-- The change of coordinates `diag(1, -1)` acts by negation, exchanging the half-planes. -/
+@[simp]
+theorem coe_diagGL_one_neg_one_smul (z : UpperLowerHalfPlane) :
+    ((GeneralLinearGroup.diagonal ![(1 : ℝˣ), -1] • z : UpperLowerHalfPlane) : ℂ) = -(z : ℂ) := by
+  simp [coe_smul, num, denom, div_neg]
+
 /-- The point of `ℍ^±` given by a point of the upper half-plane. -/
 def ofUpperHalfPlane (τ : ℍ) : UpperLowerHalfPlane := mk τ τ.im_ne_zero
 
@@ -153,6 +160,14 @@ theorem ofUpperHalfPlane_injective : Function.Injective ofUpperHalfPlane :=
 theorem continuous_ofUpperHalfPlane : Continuous ofUpperHalfPlane :=
   isEmbedding_coe.continuous_iff.2 (UpperHalfPlane.continuous_coe.congr fun τ ↦
     (coe_ofUpperHalfPlane τ).symm)
+
+/-- The upper half-plane embeds as an open subset of the double half-plane. -/
+theorem isOpenEmbedding_ofUpperHalfPlane : Topology.IsOpenEmbedding ofUpperHalfPlane := by
+  have ho : Topology.IsOpenEmbedding ((↑) : UpperLowerHalfPlane → ℂ) :=
+    -- The double half-plane has the subtype topology on the complement of the real axis.
+    IsOpen.isOpenEmbedding_subtypeVal (isOpen_ne_fun Complex.continuous_im continuous_const)
+  apply Topology.IsOpenEmbedding.of_comp _ ho
+  simpa only [Function.comp_def, coe_ofUpperHalfPlane] using UpperHalfPlane.isOpenEmbedding_coe
 
 /-- For positive determinant the raw action agrees with `UpperHalfPlane.glAction` on `ℍ`. -/
 theorem ofUpperHalfPlane_smul_of_det_pos {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) (τ : ℍ) :
@@ -208,6 +223,14 @@ theorem coe_I : ((I : UpperLowerHalfPlane) : ℂ) = Complex.I := (rfl)
 
 @[simp]
 theorem fold_I : fold I = UpperHalfPlane.I := fold_ofUpperHalfPlane _
+
+/-- The determinant-one section of the upper half-plane also lifts its inclusion into
+the double half-plane through the raw orbit map. -/
+@[simp]
+theorem mapGL_toSL2R_smul_I (τ : ℍ) :
+    SpecialLinearGroup.mapGL ℝ τ.toSL2R • I = ofUpperHalfPlane τ := by
+  rw [← ofUpperHalfPlane_I, ← ofUpperHalfPlane_smul_of_det_pos (by simp),
+    SpecialLinearGroup.mapGL_smul, toSL2R_smul_I]
 
 /-- An element of `GL(2, ℝ)` fixes `i` in the raw action exactly when it has the form
 `!![a, b; -b, a]`. -/
@@ -335,6 +358,17 @@ theorem connectedComponents_mk_eq_mk_iff {z w : UpperLowerHalfPlane} :
         (s := {z : ℂ | z.im ≠ 0}) (fun _ h ↦ h.ne) hz hw
     · exact (convex_halfSpace_im_gt 0).isPreconnected.connectedComponents_mk_eq
         (s := {z : ℂ | z.im ≠ 0}) (fun _ h ↦ h.ne') hz (h.1 hz)
+
+/-- The double half-plane has exactly two connected components. -/
+theorem natCard_connectedComponents : Nat.card (ConnectedComponents UpperLowerHalfPlane) = 2 := by
+  refine natCard_connectedComponents_eq_two_of_mem_connectedComponent_iff_mul_pos
+    (f := fun z : UpperLowerHalfPlane ↦ (z : ℂ).im) ?_ (a := I) (by simp)
+    (b := GeneralLinearGroup.diagonal ![(1 : ℝˣ), -1] • I) (by simp)
+  intro x y
+  rw [← ConnectedComponents.coe_eq_coe', connectedComponents_mk_eq_mk_iff, mul_pos_iff]
+  have hx := x.im_ne_zero.lt_or_gt
+  have hy := y.im_ne_zero.lt_or_gt
+  grind
 
 /-- The stabilizer in `GL(2, ℝ)` of a connected component of `ℍ^±` is the group of matrices of
 positive determinant. -/
