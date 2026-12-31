@@ -219,6 +219,13 @@ theorem heisenbergCongr_apply (e : V ≃ₗ[k] V') (he : ∀ v w, ω' (e v) (e w
     (p : ω.Heisenberg) : heisenbergCongr e he p = ⟨p.left, ofAdd (e p.right.toAdd)⟩ :=
   IsometryEquiv.extensionCongr_apply _ p
 
+/-- The isomorphism induced by the identity isometry is the identity. -/
+@[simp]
+theorem heisenbergCongr_refl :
+    heisenbergCongr (ω := ω) (ω' := ω) (LinearEquiv.refl k V) (fun _ _ ↦ by simp) =
+      MulEquiv.refl _ := by
+  ext p <;> simp
+
 /-- The inverse of the isomorphism induced by `e` is the isomorphism induced by `e⁻¹`. -/
 @[simp]
 theorem heisenbergCongr_symm (e : V ≃ₗ[k] V') (he : ∀ v w, ω' (e v) (e w) = ω v w) :
@@ -269,6 +276,13 @@ theorem heisenbergSemidirectProductCongr_inr (e : V ≃ₗ[k] V')
     heisenbergSemidirectProductCongr e he (SemidirectProduct.inr g) =
       SemidirectProduct.inr (LinearMap.isometryGroupCongr e he g) := by
   ext <;> simp
+
+/-- The isomorphism of semidirect products induced by the identity isometry is the identity. -/
+@[simp]
+theorem heisenbergSemidirectProductCongr_refl :
+    heisenbergSemidirectProductCongr (ω := ω) (ω' := ω) (LinearEquiv.refl k V)
+      (fun _ _ ↦ by simp) = MulEquiv.refl _ := by
+  ext x <;> simp
 
 /-- The inverse of the isomorphism of semidirect products induced by `e` is the one induced by
 `e⁻¹`. -/

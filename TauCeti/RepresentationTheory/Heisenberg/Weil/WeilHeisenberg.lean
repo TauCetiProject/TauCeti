@@ -144,7 +144,9 @@ theorem eq_weilHeisenberg_iff
     (by simp [hr])⟩
 
 /-- **The central character.** The central element `(t, 0)` of `H(V)` acts on the
-Weil–Heisenberg representation by `ψ(t)`. -/
+Weil–Heisenberg representation by `ψ(t)`. As a `simp` lemma it has high priority, so that it
+applies before the more general `LinearMap.weilHeisenberg_inl`. -/
+@[simp high]
 theorem weilHeisenberg_inl_inl (t : k) :
     B.weilHeisenberg ψ W hW (SemidirectProduct.inl (FactorSet.inl _ (ofAdd t))) =
       ψ t • LinearMap.id := by
