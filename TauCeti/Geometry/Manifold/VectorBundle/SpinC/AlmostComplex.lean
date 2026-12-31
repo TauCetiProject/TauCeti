@@ -80,14 +80,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   (e : OrthonormalBasis (Fin 4) ℝ ℝ⁴)
   (h₀ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (e 0) = e 1) (h₂ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (e 2) = e 3)
 
-variable (J₀) in
-/-- The centralizer of `J₀` in the orthogonal group of `ℝ⁴` is closed, hence an embedded Lie
-subgroup. -/
-private def centralizerLieSubgroupData :
-    Lie.EmbeddedLieSubgroupData IO (Subgroup.centralizer {J₀})
-      (Lie.lieSubalgebraOfSubgroup (I := IO) (Subgroup.centralizer {J₀})).toSubmodule :=
-  .ofIsClosed (Set.isClosed_centralizer _)
-
 /-- **The canonical `Spinᶜ` structure of a `C^n` complex structure is `C^n`**, `n ≤ ∞`: its
 principal bundle is a `C^n` bundle when the vector bundle, its metric and `J` are `C^n`. -/
 theorem contMDiffFiberBundle_canonicalSpinCStructure {n : ℕ∞ω} [ENat.LEInfty n]
