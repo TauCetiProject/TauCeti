@@ -53,6 +53,9 @@ along the selected coordinate suffices, with the same two integrability conditio
   integration by parts for `Measure.pi fun j ↦ gaussianReal (m j) (v j)`, assuming
   `LineDifferentiableAt` everywhere along `Pi.single i 1` and integrability of the
   centered product and that directional derivative.
+* `TauCeti.Probability.integral_inner_sub_smul_multivariateGaussian`: integration by parts along a
+  vector `w` for `X ~ N(m, v I)`, `v ≥ 0`, `E[⟪w, X - m⟫ f(X)] = v E[Df(X) w]`, assuming that the
+  two sides are integrable.
 * `TauCeti.Probability.integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian`: Stein's
   identity `E[(Xᵢ - θᵢ) f(X)] = v E[∂ᵢ f(X)]` for `X ~ N(θ, v I)`, `v ≥ 0`, and a differentiable
   real `f` such that `(xᵢ - θᵢ) f` and the partial derivative `∂ᵢ f` are integrable.
@@ -73,11 +76,10 @@ summand, the identity is the one-dimensional Gaussian integration by parts in th
 `L X`, and Fubini's theorem on the product law reassembles it. When `L c = 0` the variable `L X`
 is almost surely constant and `c = 0`, so both sides vanish.
 
-The isotropic identities are the functional form for the coordinate functional `x ↦ x i`, whose
-covariance vector under `N(θ, v I)` is `v • eᵢ`. Only the derivative along `eᵢ` enters, which is
-why they need no integrability of the other partial derivatives. The basis form and the
-isotropic forms share the computation of that covariance vector,
-`ProbabilityTheory.HasGaussianLaw.apply_sum_covariance_smul_eq_covariance`.
+The isotropic identities are the functional form for the functional `x ↦ ⟪w, x⟫`, whose
+covariance vector under `N(θ, v I)` is `v • w`. For the coordinate `x ↦ x i` this is `w = eᵢ`, and
+only the derivative along `eᵢ` enters, which is why they need no integrability of the other partial
+derivatives.
 
 ## References
 
@@ -340,6 +342,39 @@ open scoped RealInnerProductSpace
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- **Gaussian integration by parts along a vector** under `N(m, v I)`, `v ≥ 0`: for a
+differentiable `f` such that `⟪w, x - m⟫ • f x` and `Df(x) w` are integrable,
+`E[⟪w, X - m⟫ f(X)] = v E[Df(X) w]`. -/
+theorem integral_inner_sub_smul_multivariateGaussian {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : ℝ} (hv : 0 ≤ v) {m : EuclideanSpace ℝ ι} (w : EuclideanSpace ℝ ι)
+    {f : EuclideanSpace ℝ ι → F} (hf : Differentiable ℝ f)
+    (h₁ : Integrable (fun x ↦ ⟪w, x - m⟫ • f x)
+      (multivariateGaussian m (v • (1 : Matrix ι ι ℝ))))
+    (h₂ : Integrable (fun x ↦ fderiv ℝ f x w)
+      (multivariateGaussian m (v • (1 : Matrix ι ι ℝ)))) :
+    ∫ x, ⟪w, x - m⟫ • f x ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) =
+      v • ∫ x, fderiv ℝ f x w ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [integral_of_not_completeSpace hF]
+  set P := multivariateGaussian m (v • (1 : Matrix ι ι ℝ))
+  have hS : (v • (1 : Matrix ι ι ℝ)).PosSemidef := Matrix.PosSemidef.one.smul hv
+  have hmean : ∫ x, ⟪w, x⟫ ∂P = ⟪w, m⟫ := by
+    simpa only [id, P, integral_id_multivariateGaussian] using
+      integral_inner (𝕜 := ℝ) (IsGaussian.integrable_id (μ := P)) w
+  -- The covariance vector of the functional `x ↦ ⟪w, x⟫` is `v • w`.
+  have hc (L : StrongDual ℝ (EuclideanSpace ℝ ι)) :
+      L (v • w) = cov[fun x ↦ L (id x), fun x ↦ innerSL ℝ w (id x); P] := by
+    obtain ⟨u, rfl⟩ := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).surjective L
+    simp only [id, InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
+    rw [← covarianceBilin_apply_eq_cov IsGaussian.memLp_two_id,
+      covarianceBilin_multivariateGaussian hS]
+    simp [Matrix.smul_mulVec, PiLp.inner_apply, dotProduct, mul_comm]
+  have h := IsGaussian.hasGaussianLaw_id.integral_dual_sub_smul_eq_integral_fderiv
+    (innerSL ℝ w) hc f hf (by simpa [hmean, inner_sub_right] using h₁)
+    (by simpa using h₂.fun_smul v)
+  simpa [hmean, inner_sub_right, integral_smul] using h
+
 /-- **Stein's identity** for a real function under `N(θ, v I)`, `v ≥ 0`: for a differentiable `f`
 such that `(xᵢ - θᵢ) f` and the partial derivative `∂ᵢ f` are integrable,
 `E[(Xᵢ - θᵢ) f(X)] = v E[∂ᵢ f(X)]`. -/
@@ -352,21 +387,9 @@ theorem integral_sub_mul_eq_mul_integral_fderiv_multivariateGaussian {v : ℝ} (
     ∫ x, (x i - θ i) * f x ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) =
       v * ∫ x, fderiv ℝ f x (EuclideanSpace.single i 1)
         ∂multivariateGaussian θ (v • (1 : Matrix ι ι ℝ)) := by
-  set P := multivariateGaussian θ (v • (1 : Matrix ι ι ℝ))
-  have hS : (v • (1 : Matrix ι ι ℝ)).PosSemidef := Matrix.PosSemidef.one.smul hv
-  have hmean : ∫ x, x i ∂P = θ i := by
-    simp [P]
-  -- The covariance vector of the coordinate functional `x ↦ x i` is `v • eᵢ`.
-  have hc (L' : StrongDual ℝ (EuclideanSpace ℝ ι)) :
-      L' (v • EuclideanSpace.single i 1) =
-        cov[fun x ↦ L' x, fun x ↦ EuclideanSpace.proj (𝕜 := ℝ) i x; P] := by
-    have h := IsGaussian.hasGaussianLaw_id.apply_sum_covariance_smul_eq_covariance (P := P)
-      (EuclideanSpace.basisFun ι ℝ).toBasis i L'
-    simpa [P, covariance_eval_multivariateGaussian hS, Matrix.one_apply] using h
-  have h := IsGaussian.hasGaussianLaw_id.integral_dual_sub_smul_eq_integral_fderiv
-    (EuclideanSpace.proj i) hc f hf (by simpa [hmean] using hxf)
-    (by simpa using hdf.const_mul v)
-  simpa [hmean, integral_const_mul] using h
+  simpa [EuclideanSpace.inner_single_left] using
+    integral_inner_sub_smul_multivariateGaussian hv (EuclideanSpace.single i 1) hf
+      (by simpa [EuclideanSpace.inner_single_left] using hxf) hdf
 
 /-- **Stein's identity** for `X ~ N(θ, v I)`, `v ≥ 0`, and a differentiable vector field
 `g ∈ L²` whose `i`-th diagonal partial derivative `∂ᵢ gᵢ` is integrable:

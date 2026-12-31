@@ -86,26 +86,115 @@ open scoped ContDiff ENNReal Gradient NNReal RealInnerProductSpace Topology
 
 namespace TauCeti
 
-variable {ι : Type*} [Fintype ι]
-
 /-! ### The operators -/
+
+section Transport
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
 /-- The antisymmetric part `A f = β⁻¹ ∇Φ(x) · ∇_ω f - ω · ∇_x f` of the generator of the Langevin
 dynamics with potential `Φ` at inverse temperature `β`, evaluated at the pair `z = (x, ω)`. The
 derivatives are those of `f` in the velocity at fixed position, and in the position at fixed
 velocity. -/
-noncomputable def langevinAnti (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ)
-    (f : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ)
-    (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ℝ :=
+noncomputable def langevinAnti (Φ : E → ℝ) (β : ℝ) (f : E × E → ℝ) (z : E × E) : ℝ :=
   β⁻¹ * fderiv ℝ (fun w ↦ f (z.1, w)) z.2 (∇ Φ z.1) - fderiv ℝ (fun x ↦ f (x, z.2)) z.1 z.2
 
 /-- The defining formula of the antisymmetric part of the Langevin generator. -/
-theorem langevinAnti_def (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ)
-    (f : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ)
-    (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+theorem langevinAnti_def (Φ : E → ℝ) (β : ℝ) (f : E × E → ℝ) (z : E × E) :
     langevinAnti Φ β f z =
       β⁻¹ * fderiv ℝ (fun w ↦ f (z.1, w)) z.2 (∇ Φ z.1) - fderiv ℝ (fun x ↦ f (x, z.2)) z.1 z.2 :=
   (rfl)
+
+variable {Φ : E → ℝ} {β : ℝ} {f g : E × E → ℝ} {z : E × E}
+
+/-- The antisymmetric part of the Langevin generator in terms of the derivative of `f` on phase
+space: `A f (x, ω) = β⁻¹ Df (x, ω) (0, ∇Φ(x)) - Df (x, ω) (ω, 0)`. -/
+theorem _root_.DifferentiableAt.langevinAnti_eq_fderiv (hf : DifferentiableAt ℝ f z) :
+    langevinAnti Φ β f z = β⁻¹ * fderiv ℝ f z (0, ∇ Φ z.1) - fderiv ℝ f z (z.2, 0) := by
+  rw [langevinAnti_def, fderiv_slice_right (a := z.1) (b := z.2) hf,
+    fderiv_slice_left (a := z.1) (b := z.2) hf]
+  simp
+
+/-- `A f z` depends only on the values of `f` near `z`. -/
+theorem langevinAnti_congr (Φ : E → ℝ) (β : ℝ) (h : f =ᶠ[𝓝 z] g) :
+    langevinAnti Φ β f z = langevinAnti Φ β g z := by
+  have h₂ : (fun w ↦ f (z.1, w)) =ᶠ[𝓝 z.2] fun w ↦ g (z.1, w) :=
+    (Continuous.prodMk_right z.1).continuousAt.eventually h
+  have h₁ : (fun x ↦ f (x, z.2)) =ᶠ[𝓝 z.1] fun x ↦ g (x, z.2) :=
+    (Continuous.prodMk_left z.2).continuousAt.eventually h
+  rw [langevinAnti_def, langevinAnti_def, h₂.fderiv_eq, h₁.fderiv_eq]
+
+/-- The antisymmetric part of the Langevin generator is additive at `z = (x, ω)` on functions that
+are differentiable at `z` in the position, for fixed velocity, and in the velocity, for fixed
+position. -/
+theorem langevinAnti_add (Φ : E → ℝ) (β : ℝ)
+    (hf₁ : DifferentiableAt ℝ (fun x ↦ f (x, z.2)) z.1)
+    (hg₁ : DifferentiableAt ℝ (fun x ↦ g (x, z.2)) z.1)
+    (hf₂ : DifferentiableAt ℝ (fun w ↦ f (z.1, w)) z.2)
+    (hg₂ : DifferentiableAt ℝ (fun w ↦ g (z.1, w)) z.2) :
+    langevinAnti Φ β (f + g) z = langevinAnti Φ β f z + langevinAnti Φ β g z := by
+  simp only [langevinAnti_def, Pi.add_apply, fderiv_fun_add hf₁ hg₁, fderiv_fun_add hf₂ hg₂,
+    add_apply]
+  ring
+
+/-- The antisymmetric part of the Langevin generator commutes with multiplication by a constant. -/
+@[simp]
+theorem langevinAnti_smul (Φ : E → ℝ) (β c : ℝ) (f : E × E → ℝ) :
+    langevinAnti Φ β (c • f) = c • langevinAnti Φ β f := by
+  ext z
+  have h₁ : fderiv ℝ (fun x ↦ c * f (x, z.2)) = c • fderiv ℝ fun x ↦ f (x, z.2) :=
+    fderiv_const_smul_field c
+  have h₂ : fderiv ℝ (fun w ↦ c * f (z.1, w)) = c • fderiv ℝ fun w ↦ f (z.1, w) :=
+    fderiv_const_smul_field c
+  simp only [langevinAnti_def, Pi.smul_apply, smul_eq_mul, h₁, h₂, smul_apply]
+  ring
+
+/-- On a function `g` of the position, `A g (x, ω) = -Dg(x) ω`. -/
+@[simp]
+theorem langevinAnti_comp_fst (Φ : E → ℝ) (β : ℝ) (g : E → ℝ) :
+    langevinAnti Φ β (fun z : E × E ↦ g z.1) = fun z ↦ -fderiv ℝ g z.1 z.2 := by
+  ext z
+  simp [langevinAnti_def]
+
+/-- The antisymmetric part of the Langevin generator annihilates the constants. -/
+@[simp]
+theorem langevinAnti_const (Φ : E → ℝ) (β c : ℝ) : langevinAnti Φ β (fun _ ↦ c) = 0 := by
+  ext z
+  simp [langevinAnti_def]
+
+/-- **The Leibniz rule for the antisymmetric part of the Langevin generator**, a first-order
+operator: `A (f g) = f A g + g A f`. The functions are differentiable in the position, for fixed
+velocity, and in the velocity, for fixed position. -/
+theorem langevinAnti_fun_mul (Φ : E → ℝ) (β : ℝ)
+    (hf₁ : DifferentiableAt ℝ (fun x ↦ f (x, z.2)) z.1)
+    (hg₁ : DifferentiableAt ℝ (fun x ↦ g (x, z.2)) z.1)
+    (hf₂ : DifferentiableAt ℝ (fun w ↦ f (z.1, w)) z.2)
+    (hg₂ : DifferentiableAt ℝ (fun w ↦ g (z.1, w)) z.2) :
+    langevinAnti Φ β (fun y ↦ f y * g y) z =
+      f z * langevinAnti Φ β g z + g z * langevinAnti Φ β f z := by
+  simp only [langevinAnti_def, fderiv_fun_mul hf₂ hg₂, fderiv_fun_mul hf₁ hg₁, add_apply,
+    smul_apply, smul_eq_mul]
+  ring
+
+/-- If `f` has compact support, so has `A f`. -/
+theorem _root_.HasCompactSupport.langevinAnti (Φ : E → ℝ) (β : ℝ) (hf : HasCompactSupport f) :
+    HasCompactSupport (langevinAnti Φ β f) := by
+  refine hf.mono' fun z hz ↦ ?_
+  by_contra h
+  rw [notMem_tsupport_iff_eventuallyEq] at h
+  exact hz ((langevinAnti_congr Φ β h).trans (congrFun (langevinAnti_const Φ β 0) z))
+
+/-- `A f` is continuous for `f` of class `C¹` and a potential with continuous gradient, such as one
+of class `C¹`. -/
+theorem _root_.ContDiff.continuous_langevinAnti (β : ℝ) (hf : ContDiff ℝ 1 f)
+    (hΦ : Continuous (∇ Φ)) : Continuous (langevinAnti Φ β f) := by
+  have := hf.continuous_fderiv one_ne_zero
+  refine .congr ?_ fun z ↦ (hf.differentiable one_ne_zero z).langevinAnti_eq_fderiv.symm
+  fun_prop
+
+end Transport
+
+variable {ι : Type*} [Fintype ι]
 
 /-- The generator `L f = S f - A f` of the Langevin dynamics with potential `Φ`, friction `α` and
 inverse temperature `β`, applied to a function `f` on phase space and evaluated at `z = (x, ω)`. -/
@@ -124,90 +213,10 @@ variable {Φ : EuclideanSpace ℝ ι → ℝ} {α β : ℝ}
   {f g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ}
   {z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
 
-/-- The antisymmetric part of the Langevin generator in terms of the derivative of `f` on phase
-space: `A f (x, ω) = β⁻¹ Df (x, ω) (0, ∇Φ(x)) - Df (x, ω) (ω, 0)`. -/
-theorem _root_.DifferentiableAt.langevinAnti_eq_fderiv (hf : DifferentiableAt ℝ f z) :
-    langevinAnti Φ β f z = β⁻¹ * fderiv ℝ f z (0, ∇ Φ z.1) - fderiv ℝ f z (z.2, 0) := by
-  rw [langevinAnti_def, fderiv_slice_right (a := z.1) (b := z.2) hf,
-    fderiv_slice_left (a := z.1) (b := z.2) hf]
-  simp
-
-/-- `A f z` depends only on the values of `f` near `z`. -/
-theorem langevinAnti_congr (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ) (h : f =ᶠ[𝓝 z] g) :
-    langevinAnti Φ β f z = langevinAnti Φ β g z := by
-  have h₂ : (fun w ↦ f (z.1, w)) =ᶠ[𝓝 z.2] fun w ↦ g (z.1, w) :=
-    (Continuous.prodMk_right z.1).continuousAt.eventually h
-  have h₁ : (fun x ↦ f (x, z.2)) =ᶠ[𝓝 z.1] fun x ↦ g (x, z.2) :=
-    (Continuous.prodMk_left z.2).continuousAt.eventually h
-  rw [langevinAnti_def, langevinAnti_def, h₂.fderiv_eq, h₁.fderiv_eq]
-
 /-- `L f z` depends only on the values of `f` near `z`. -/
 theorem langevinOp_congr (Φ : EuclideanSpace ℝ ι → ℝ) (α β : ℝ) (h : f =ᶠ[𝓝 z] g) :
     langevinOp Φ α β f z = langevinOp Φ α β g z := by
   rw [langevinOp_def, langevinOp_def, langevinSym_congr α β h, langevinAnti_congr Φ β h]
-
-/-- The antisymmetric part of the Langevin generator is additive at `z = (x, ω)` on functions that
-are differentiable at `z` in the position, for fixed velocity, and in the velocity, for fixed
-position. -/
-theorem langevinAnti_add (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ)
-    (hf₁ : DifferentiableAt ℝ (fun x ↦ f (x, z.2)) z.1)
-    (hg₁ : DifferentiableAt ℝ (fun x ↦ g (x, z.2)) z.1)
-    (hf₂ : DifferentiableAt ℝ (fun w ↦ f (z.1, w)) z.2)
-    (hg₂ : DifferentiableAt ℝ (fun w ↦ g (z.1, w)) z.2) :
-    langevinAnti Φ β (f + g) z = langevinAnti Φ β f z + langevinAnti Φ β g z := by
-  simp only [langevinAnti_def, Pi.add_apply, fderiv_fun_add hf₁ hg₁, fderiv_fun_add hf₂ hg₂,
-    add_apply]
-  ring
-
-/-- The antisymmetric part of the Langevin generator commutes with multiplication by a constant. -/
-@[simp]
-theorem langevinAnti_smul (Φ : EuclideanSpace ℝ ι → ℝ) (β c : ℝ)
-    (f : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ) :
-    langevinAnti Φ β (c • f) = c • langevinAnti Φ β f := by
-  ext z
-  have h₁ : fderiv ℝ (fun x ↦ c * f (x, z.2)) = c • fderiv ℝ fun x ↦ f (x, z.2) :=
-    fderiv_const_smul_field c
-  have h₂ : fderiv ℝ (fun w ↦ c * f (z.1, w)) = c • fderiv ℝ fun w ↦ f (z.1, w) :=
-    fderiv_const_smul_field c
-  simp only [langevinAnti_def, Pi.smul_apply, smul_eq_mul, h₁, h₂, smul_apply]
-  ring
-
-/-- On a function `g` of the position, `A g (x, ω) = -Dg(x) ω`. -/
-@[simp]
-theorem langevinAnti_comp_fst (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ) (g : EuclideanSpace ℝ ι → ℝ) :
-    langevinAnti Φ β (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ g z.1) =
-      fun z ↦ -fderiv ℝ g z.1 z.2 := by
-  ext z
-  simp [langevinAnti_def]
-
-/-- The antisymmetric part of the Langevin generator annihilates the constants. -/
-@[simp]
-theorem langevinAnti_const (Φ : EuclideanSpace ℝ ι → ℝ) (β c : ℝ) :
-    langevinAnti Φ β (fun _ ↦ c) = 0 := by
-  ext z
-  simp [langevinAnti_def]
-
-/-- **The Leibniz rule for the antisymmetric part of the Langevin generator**, a first-order
-operator: `A (f g) = f A g + g A f`. The functions are differentiable in the position, for fixed
-velocity, and in the velocity, for fixed position. -/
-theorem langevinAnti_fun_mul (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ)
-    (hf₁ : DifferentiableAt ℝ (fun x ↦ f (x, z.2)) z.1)
-    (hg₁ : DifferentiableAt ℝ (fun x ↦ g (x, z.2)) z.1)
-    (hf₂ : DifferentiableAt ℝ (fun w ↦ f (z.1, w)) z.2)
-    (hg₂ : DifferentiableAt ℝ (fun w ↦ g (z.1, w)) z.2) :
-    langevinAnti Φ β (fun y ↦ f y * g y) z =
-      f z * langevinAnti Φ β g z + g z * langevinAnti Φ β f z := by
-  simp only [langevinAnti_def, fderiv_fun_mul hf₂ hg₂, fderiv_fun_mul hf₁ hg₁, add_apply,
-    smul_apply, smul_eq_mul]
-  ring
-
-/-- If `f` has compact support, so has `A f`. -/
-theorem _root_.HasCompactSupport.langevinAnti (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ)
-    (hf : HasCompactSupport f) : HasCompactSupport (langevinAnti Φ β f) := by
-  refine hf.mono' fun z hz ↦ ?_
-  by_contra h
-  rw [notMem_tsupport_iff_eventuallyEq] at h
-  exact hz ((langevinAnti_congr Φ β h).trans (congrFun (langevinAnti_const Φ β 0) z))
 
 /-- `A f` is measurable for `f` continuous and every potential `Φ`. -/
 theorem _root_.Continuous.measurable_langevinAnti (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ)
@@ -226,14 +235,6 @@ theorem _root_.Continuous.measurable_langevinAnti (Φ : EuclideanSpace ℝ ι �
   simp only [funext (langevinAnti_def Φ β f)]
   exact ((hap h₂ ((measurable_gradient Φ).comp measurable_fst)).const_mul _).sub
     (hap h₁ measurable_snd)
-
-/-- `A f` is continuous for `f` of class `C¹` and a potential with continuous gradient, such as one
-of class `C¹`. -/
-theorem _root_.ContDiff.continuous_langevinAnti (β : ℝ) (hf : ContDiff ℝ 1 f)
-    (hΦ : Continuous (∇ Φ)) : Continuous (langevinAnti Φ β f) := by
-  have := hf.continuous_fderiv one_ne_zero
-  refine .congr ?_ fun z ↦ (hf.differentiable one_ne_zero z).langevinAnti_eq_fderiv.symm
-  fun_prop
 
 /-- If `f` is of class `C¹` with compact support and `DΦ` is bounded on every compact set, as for a
 locally Lipschitz potential (`LocallyLipschitz.exists_forall_norm_fderiv_le_of_isCompact`), then

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.Kinetic.Langevin.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
@@ -19,8 +20,8 @@ import TauCeti.Topology.Algebra.Support
 Let `S f = (α / β) Δ_ω f - α ω · ∇_ω f` be the symmetric part of the generator of the Langevin
 dynamics with friction `α` and inverse temperature `β`, and `μ_{Φ,β} = μ_Φ ⊗ N(0, β⁻¹ I)` its
 invariant measure. This file proves that `S` is given by the Dirichlet form in the velocity,
-`∫ g · S f dμ_{Φ,β} = -(α / β) ∫ ⟪∇_ω g, ∇_ω f⟫ dμ_{Φ,β}`, so that it is symmetric, and that it is
-coercive on the functions with velocity average zero:
+`∫ g · S f dμ_{Φ,β} = -(α / β) ∫ ⟪∇_ω g, ∇_ω f⟫ dμ_{Φ,β}` for `β ≥ 0`, so that it is symmetric, and
+that for `α, β ≥ 0` it is coercive on the functions with velocity average zero:
 
 `α ∫ (f - f_S)² dμ_{Φ,β} ≤ -∫ (S f) f dμ_{Φ,β}`.
 
@@ -35,8 +36,8 @@ potential nor on the temperature or the dimension.
 * `TauCeti.mul_integral_sub_velocityAverage_sq_le`: the inequality in the velocity, at a fixed
   position, for functions of polynomial growth.
 * `TauCeti.integral_mul_langevinSym`: the Dirichlet form of `S`.
-* `TauCeti.integral_mul_langevinSym_comm`: `S` is symmetric.
-* `TauCeti.integral_langevinSym_eq_zero`: `∫ S f dμ_{Φ,β} = 0`.
+* `TauCeti.integral_mul_langevinSym_comm`: `S` is symmetric for `β ≥ 0`.
+* `TauCeti.integral_langevinSym_eq_zero`: `∫ S f dμ_{Φ,β} = 0` for `β ≥ 0`.
 * `TauCeti.langevin_microscopic_coercivity`: microscopic coercivity.
 
 ## References
@@ -129,18 +130,38 @@ theorem integral_mul_langevinSym (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ) (h
   ring
 
 /-- **The symmetric part of the Langevin generator is symmetric** in `L²(μ_{Φ,β})`:
-`∫ g · S f dμ_{Φ,β} = ∫ f · S g dμ_{Φ,β}` for `f` and `g` of class `C²` with compact support. -/
-theorem integral_mul_langevinSym_comm (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ) (hg : ContDiff ℝ 2 g)
-    (hgc : HasCompactSupport g) (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
+`∫ g · S f dμ_{Φ,β} = ∫ f · S g dμ_{Φ,β}` for `β ≥ 0`, `f` of class `C²` with compact support and
+`g` of class `C²` at every point of the support of `f`. No condition is imposed on `g` elsewhere. -/
+theorem integral_mul_langevinSym_comm (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ)
+    (hg : ∀ z ∈ tsupport f, ContDiffAt ℝ 2 g z) (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
     ∫ z, g z * langevinSym α β f z ∂langevinMeasure Φ β =
       ∫ z, f z * langevinSym α β g z ∂langevinMeasure Φ β := by
-  rw [integral_mul_langevinSym α hβ Φ (hg.of_le (by norm_num)) hf hfc,
-    integral_mul_langevinSym α hβ Φ (hf.of_le (by norm_num)) hg hgc]
-  simp_rw [real_inner_comm]
+  -- Phase space has finite dimension if `f` is not zero.
+  obtain rfl | hfin := hfc.eq_zero_or_finiteDimensional ℝ hf.continuous
+  · have h0 : langevinSym α β (0 : X × EuclideanSpace ℝ ι → ℝ) = 0 :=
+      langevinSym_comp_fst α β fun _ ↦ 0
+    simp [h0]
+  -- Replace `g` by a compactly supported function that agrees with it near the support of `f`.
+  obtain ⟨g', hg', hgc', heq⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 2 hg
+  have h : ∫ z, g' z * langevinSym α β f z ∂langevinMeasure Φ β =
+      ∫ z, f z * langevinSym α β g' z ∂langevinMeasure Φ β := by
+    rw [integral_mul_langevinSym α hβ Φ (hg'.of_le (by norm_num)) hf hfc,
+      integral_mul_langevinSym α hβ Φ (hf.of_le (by norm_num)) hg' hgc']
+    simp_rw [real_inner_comm]
+  convert h using 3 with z z
+  · by_cases hz : z ∈ tsupport f
+    · rw [(heq z hz).eq_of_nhds]
+    · have h0 : langevinSym α β f z = 0 := by
+        rw [langevinSym_congr α β (notMem_tsupport_iff_eventuallyEq.1 hz)]
+        exact congrFun (langevinSym_comp_fst α β fun _ ↦ 0) z
+      rw [h0, mul_zero, mul_zero]
+  · by_cases hz : z ∈ tsupport f
+    · rw [langevinSym_congr α β (heq z hz)]
+    · rw [image_eq_zero_of_notMem_tsupport hz, zero_mul, zero_mul]
 
-/-- The symmetric part of the Langevin generator has integral zero: `∫ S f dμ_{Φ,β} = 0` for `f`
-of class `C²` with compact support. So the invariant measure is infinitesimally invariant under
-`S`. -/
+/-- The symmetric part of the Langevin generator has integral zero: `∫ S f dμ_{Φ,β} = 0` for `β ≥ 0`
+and `f` of class `C²` with compact support. So the invariant measure is infinitesimally invariant
+under `S`. -/
 theorem integral_langevinSym_eq_zero (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ) (hf : ContDiff ℝ 2 f)
     (hfc : HasCompactSupport f) : ∫ z, langevinSym α β f z ∂langevinMeasure Φ β = 0 := by
   simpa using integral_mul_langevinSym (g := fun _ ↦ 1) α hβ Φ contDiff_const hf hfc
