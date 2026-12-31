@@ -34,7 +34,8 @@ trivial on the finite ideles that are units outside `S`, since all of their loca
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.eq_one_of_sup_sIntegralUnits_eq_top`: the triviality of `χ`.
+* `ContinuousMonoidHom.eq_one_of_sIntegralUnits_sup_range_unitEmbedding_eq_top`: the triviality
+  of `χ`.
 
 ## Provenance
 
@@ -70,16 +71,16 @@ outside `S` generate the finite ideles. A continuous homomorphism `χ` from `Gal
 commutative `T1` group is trivial if it is trivial on every element acting as complex conjugation
 for an embedding `Ω → ℂ`, on the decomposition groups of the places of `Ω` above the places of `S`,
 and on the inertia groups of the places of `Ω` above the finite places outside `S`. -/
-theorem eq_one_of_sup_sIntegralUnits_eq_top (χ : (Ω ≃ₐ[K] Ω) →ₜ* G)
-    {S : Set (HeightOneSpectrum (𝓞 K))}
+theorem _root_.ContinuousMonoidHom.eq_one_of_sIntegralUnits_sup_range_unitEmbedding_eq_top
+    (χ : (Ω ≃ₐ[K] Ω) →ₜ* G) {S : Set (HeightOneSpectrum (𝓞 K))}
     (hS : sIntegralUnits (𝓞 K) K S ⊔ (unitEmbedding (𝓞 K) K).range = ⊤)
     (hconj : ∀ g : Ω ≃ₐ[K] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) → χ g = 1)
     (hD : ∀ g ∈ GaloisRep.decompositionAbove K Ω S, χ g = 1)
     (hI : ∀ g ∈ GaloisRep.inertiaAbove K Ω Sᶜ, χ g = 1) : χ = 1 := by
   have : IsAlgClosure K Ω := ⟨inferInstance, inferInstance⟩
   let ψ : Ω ≃ₐ[K] AlgebraicClosure K := IsAlgClosure.equiv K Ω (AlgebraicClosure K)
-  let e := ψ.symm.autCongrContinuousMulEquiv
-  let χ' : Field.absoluteGaloisGroup K →ₜ* G := χ.comp e.toContinuousMonoidHom
+  let χ' : Field.absoluteGaloisGroup K →ₜ* G :=
+    χ.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom
   -- `θ` reads the global Artin symbol of a finite idele by `χ`
   let θ : (FiniteAdeleRing (𝓞 K) K)ˣ →ₜ* G :=
     (TopologicalAbelianization.lift χ').comp
@@ -110,13 +111,7 @@ theorem eq_one_of_sup_sIntegralUnits_eq_top (χ : (Ω ≃ₐ[K] Ω) →ₜ* G)
     sup_le hU (Set.forall_mem_range.mpr hP)
   -- `Art_K` is onto, so `χ` is determined by `θ`, which is trivial
   refine ContinuousMonoidHom.ext fun g ↦ ?_
-  let g' : Field.absoluteGaloisGroup K := e.symm g
-  obtain ⟨b, hb⟩ :=
-    surjective_finiteIdeleArtinMap K (g' : Field.absoluteGaloisGroupAbelianization K)
-  have h : θ b = 1 := hle (hS ▸ Subgroup.mem_top b)
-  rw [hθ, hb, TopologicalAbelianization.lift_mk] at h
-  rw [_root_.one_apply, ← e.apply_symm_apply g, ← h]
-  -- closes up to unfolding the `let`s `χ'` and `g'`
-  exact ContinuousMonoidHom.comp_toFun χ e.toContinuousMonoidHom g'
+  obtain ⟨b, hb⟩ := exists_eq_lift_finiteIdeleArtinMap K χ ψ g
+  exact hb.trans ((hθ b).symm.trans (hle (hS ▸ Subgroup.mem_top b)))
 
 end TauCeti.ClassFieldTheory
