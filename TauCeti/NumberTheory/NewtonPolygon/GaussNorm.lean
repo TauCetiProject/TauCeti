@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Analysis.Convex.Sequence.Face
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
-import TauCeti.Analysis.Convex.Sequence.Vertex
 
 /-!
 # Gauss norms and Newton supporting values
@@ -53,10 +52,6 @@ an explicit hypothesis, so no normalisation is hidden in a typeclass instance.
   `Polynomial.supportingValue_newtonPolygon_eq_neg_logb_gaussNorm` at every radius.
 * `Polynomial.forall_mem_newtonSlopes_eq_iff_norm_coeff_mul_rpow_pow_le`: the purity criterion
   in terms of weighted coefficient norms at the radius `b ^ m`.
-* `Polynomial.rpow_eq_iSup_norm_coeff_div_rpow_of_mem_newtonSlopes`: if `m` is the greatest finite
-  slope of a polynomial of degree `d`, then `b ^ m = max_{i < d} (‖aᵢ‖ / ‖a_d‖) ^ (1 / (d - i))`;
-  without finite slopes the right-hand side vanishes
-  (`Polynomial.iSup_norm_coeff_div_rpow_eq_zero_of_newtonSlopes_eq_zero`).
 * `PowerSeries.mem_supportingFace_addValuation_coeff_iff`: the contact indices of the
   supporting line are the indices attaining the Gauss norm.
 * `PowerSeries.isDistinguished_iff_isGreatest_supportingFace` and
@@ -363,99 +358,5 @@ theorem forall_mem_newtonSlopes_eq_iff_norm_coeff_mul_rpow_pow_le (hb : 1 < b)
   ring
 
 end Pure
-
-section GreatestSlope
-
-variable {K : Type*} [NormedDivisionRing K] {v : AddValuation K (WithTop ℝ)} {b : ℝ}
-
-/-- If `m` is the greatest finite slope of `f`, then at the radius `b ^ m` the weighted leading
-term attains the largest weighted coefficient norm `b ^ (-c)`, which is also attained below the
-degree. -/
-private theorem exists_norm_coeff_mul_rpow_pow_eq_of_mem_newtonSlopes (hb : 1 < b)
-    (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {f : K[X]} {m : ℝ} (hm : m ∈ f.newtonSlopes v)
-    (hle : ∀ s ∈ f.newtonSlopes v, s ≤ m) :
-    ∃ c : ℝ, ∃ l < f.natDegree, (∀ n, ‖f.coeff n‖ * (b ^ m) ^ n ≤ b ^ (-c)) ∧
-      ‖f.coeff l‖ * (b ^ m) ^ l = b ^ (-c) ∧
-        ‖f.leadingCoeff‖ * (b ^ m) ^ f.natDegree = b ^ (-c) := by
-  have hv0 (x : K) (hx : v x = ⊤) : x = 0 := v.top_iff.mp hx
-  have hf : f ≠ 0 := by rintro rfl; simp at hm
-  -- the face of slope `m` ends at the leading point and has positive width
-  have hne : f.newtonPolygon v ≠ ⊤ := fun h ↦ by
-    have := congrFun h f.natDegree
-    rw [newtonPolygon_natDegree] at this
-    exact leadingCoeff_ne_zero.mpr hf (hv0 _ this)
-  obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon hne m
-  have hu : u = f.natDegree := by
-    rw [right_eq_natTrailingDegree_add_card_filter_newtonSlopes_le hv0 hface,
-      Multiset.filter_eq_self.mpr hle, card_newtonSlopes f v hv0]
-    have := natTrailingDegree_le_natDegree f
-    omega
-  have hlu : l < u := by
-    have := Multiset.count_pos.mpr hm
-    rw [count_newtonSlopes_of_isFiniteFace hface] at this
-    omega
-  have he := f.isLowerConvexEnvelope_newtonPolygon v
-  obtain ⟨c, hc, hl, hu'⟩ := he.exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace hface
-  -- in terms of norms: `‖aₙ‖ (bᵐ)ⁿ ≤ b ^ (-c)`, with equality at `l` and at the degree
-  have heq {n : ℕ} (hn : n ∈ supportingFace (fun n ↦ v (f.coeff n)) m c) :
-      ‖f.coeff n‖ * (b ^ m) ^ n = b ^ (-c) := by
-    simpa using (PowerSeries.norm_coeff_mul_rpow_pow_eq_iff (f : PowerSeries K) v hb hv n m c).mpr
-      (by simpa using hn)
-  refine ⟨c, l, hu ▸ hlu, fun n ↦ ?_, heq hl.1, ?_⟩
-  · simpa using (PowerSeries.norm_coeff_mul_rpow_pow_le_iff (f : PowerSeries K) v hb hv n m c).mpr
-      (by simpa using isSupportingLine_iff_forall.mp hc n)
-  · rw [← coeff_natDegree, ← hu]
-    exact heq hu'.1
-
-/-- **The greatest finite slope from the coefficient norms.** Let the norm be `‖x‖ = b ^ (-v x)`
-for `x ≠ 0`, with `1 < b`. If `m` is the greatest finite slope of a polynomial `f` of degree `d`,
-then `b ^ m = max_{i < d} (‖aᵢ‖ / ‖a_d‖) ^ (1 / (d - i))`: the line of slope `m` through the
-leading point is the one of smallest slope lying on or below every coefficient point. -/
-theorem rpow_eq_iSup_norm_coeff_div_rpow_of_mem_newtonSlopes (hb : 1 < b)
-    (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {f : K[X]} {m : ℝ} (hm : m ∈ f.newtonSlopes v)
-    (hle : ∀ s ∈ f.newtonSlopes v, s ≤ m) :
-    b ^ m = ⨆ i : Fin f.natDegree,
-      (‖f.coeff i‖ / ‖f.leadingCoeff‖) ^ (((f.natDegree - i : ℕ) : ℝ)⁻¹) := by
-  obtain ⟨c, l, hl, hcn, heq, hdeg⟩ :=
-    exists_norm_coeff_mul_rpow_pow_eq_of_mem_newtonSlopes hb hv hm hle
-  have hf : f ≠ 0 := by rintro rfl; simp at hm
-  have hd0 : 0 < ‖f.leadingCoeff‖ := norm_pos_iff.mpr (leadingCoeff_ne_zero.mpr hf)
-  have hbm : 0 < b ^ m := Real.rpow_pos_of_pos (zero_lt_one.trans hb) m
-  have hsplit {i : ℕ} (hi : i ≤ f.natDegree) :
-      (b ^ m) ^ f.natDegree = (b ^ m) ^ (f.natDegree - i) * (b ^ m) ^ i := by
-    rw [← pow_add, Nat.sub_add_cancel hi]
-  have : Nonempty (Fin f.natDegree) := ⟨⟨l, hl⟩⟩
-  refine le_antisymm (le_ciSup_of_le (Set.finite_range _).bddAbove ⟨l, hl⟩ (le_of_eq ?_))
-    (ciSup_le fun i ↦ ?_)
-  · -- the term at `l` is `b ^ m`
-    have hl' : ‖f.coeff l‖ / ‖f.leadingCoeff‖ = (b ^ m) ^ (f.natDegree - l : ℕ) := by
-      rw [div_eq_iff hd0.ne', ← mul_right_cancel_iff_of_pos (pow_pos hbm l), heq, ← hdeg,
-        hsplit hl.le]
-      ring
-    rw [hl', Real.pow_rpow_inv_natCast hbm.le (by omega)]
-  · -- every term is at most `b ^ m`
-    have hpos : (0 : ℝ) < ((f.natDegree - i : ℕ) : ℝ) := by exact_mod_cast Nat.sub_pos_of_lt i.isLt
-    rw [Real.rpow_inv_le_iff_of_pos (by positivity) hbm.le hpos, Real.rpow_natCast, div_le_iff₀ hd0,
-      ← mul_le_mul_iff_left₀ (pow_pos hbm i)]
-    calc ‖f.coeff i‖ * (b ^ m) ^ (i : ℕ) ≤ b ^ (-c) := hcn i
-      _ = _ := by rw [← hdeg, hsplit i.isLt.le]; ring
-
-/-- If a polynomial `f` of degree `d` has no finite slopes, then all of its coefficients below the
-degree vanish, so `max_{i < d} (‖aᵢ‖ / ‖a_d‖) ^ (1 / (d - i)) = 0`. -/
-theorem iSup_norm_coeff_div_rpow_eq_zero_of_newtonSlopes_eq_zero {f : K[X]}
-    (h : f.newtonSlopes v = 0) :
-    ⨆ i : Fin f.natDegree, (‖f.coeff i‖ / ‖f.leadingCoeff‖) ^ (((f.natDegree - i : ℕ) : ℝ)⁻¹) =
-      0 := by
-  have hcard := card_newtonSlopes f v fun x hx ↦ v.top_iff.mp hx
-  rw [h, Multiset.card_zero] at hcard
-  have hi (i : Fin f.natDegree) : f.coeff i = 0 :=
-    coeff_eq_zero_of_lt_natTrailingDegree (by have := i.isLt; omega)
-  refine le_antisymm (Real.iSup_le (fun i ↦ ?_) le_rfl) (Real.iSup_nonneg fun _ ↦ by positivity)
-  have hpos : ((f.natDegree - i : ℕ) : ℝ) ≠ 0 := by
-    have := i.isLt
-    exact_mod_cast (by omega : f.natDegree - i ≠ 0)
-  rw [hi, norm_zero, zero_div, Real.zero_rpow (inv_ne_zero hpos)]
-
-end GreatestSlope
 
 end Polynomial

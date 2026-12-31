@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import TauCeti.NumberTheory.NewtonPolygon.OreExtension
 public import TauCeti.RingTheory.Derivation.SpectralNorm
 public import TauCeti.RingTheory.Derivation.TwistedPolynomial
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Analysis.Normed.Module.FiniteDimension
-import TauCeti.NumberTheory.NewtonPolygon.GaussNorm
+import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Irreducible
+import TauCeti.NumberTheory.NewtonPolygon.ActiveFace
 
 /-!
 # The Christol–Dwork theorem
@@ -22,25 +24,30 @@ for the cyclic relation `P = Tⁿ + ∑_{i < n} aᵢ Tⁱ` of `v`
 (`TauCeti.IsCyclicVector.twistedQuotientEquiv`). The *Christol–Dwork theorem* computes the spectral
 norm `|D|_sp` of `D` (the Gelfand radius of `D` acting on any norm on `V`, see
 `TauCeti.IsDifferentialModuleMap.gelfandRadius_toNormedAddGroupHom_eq`) from the coefficients of
-`P`, as long as it exceeds `c`. Put `λ_P = max_{i < n} ‖aᵢ‖ ^ (1 / (n - i))`. Then
+`P`, as long as it exceeds `c`. Let `λ_P = max_{i < n} ‖aᵢ‖ ^ (1 / (n - i))` be the spectral value
+of `P` (Mathlib's `spectralValue`, of `P` viewed as an ordinary polynomial). Then
 
 `max c |D|_sp = max c λ_P`
 
-(`TauCeti.IsCyclicVector.max_gelfandRadius_eq_max_iSup_norm_coeff_rpow`). In particular
+(`TauCeti.IsCyclicVector.max_gelfandRadius_eq_max_spectralValue`). In particular
 `|D|_sp = λ_P` whenever `c < λ_P`.
 
 In terms of Newton polygons: if `‖x‖ = b ^ (-w x)` for an additive valuation `w` and `1 < b`, and
 `σ` is the greatest finite slope of the Newton polygon of `P` (whose points are `(i, w aᵢ)`), then
-`λ_P = b ^ σ` (`Polynomial.rpow_eq_iSup_norm_coeff_div_rpow_of_mem_newtonSlopes`), so that
+`λ_P = b ^ σ` (`Polynomial.rpow_eq_spectralValue_of_mem_newtonSlopes`), so that
 `max c |D|_sp = max c (b ^ σ)`. Sources plotting the points at `(-i, w aᵢ)` state this with the
 least slope `r = -σ`, as `max |∂|_F |D|_sp = max |∂|_F (e ^ (-r))` for `b = e`. If the polygon
-has no finite slope, as for `P = Tⁿ`, then `|D|_sp ≤ c`.
+has no finite slope, as for `P = Tⁿ`, then `|D|_sp ≤ c`. The rank-one case `P = T - f`, where
+`max c |D|_sp = max c ‖f‖`, holds without completeness
+(`TauCeti.IsDifferentialModuleMap.max_gelfandRadius_eq_max_norm_of_apply_eq_smul`).
 
 ## Main results
 
-* `TauCeti.IsCyclicVector.max_gelfandRadius_eq_max_iSup_norm_coeff_rpow`: the Christol–Dwork
+* `TauCeti.IsCyclicVector.max_gelfandRadius_eq_max_spectralValue`: the Christol–Dwork
   theorem, `max c |D|_sp = max c λ_P`.
-* `TauCeti.IsCyclicVector.gelfandRadius_eq_iSup_norm_coeff_rpow`: `|D|_sp = λ_P` when `c < λ_P`.
+* `TauCeti.IsCyclicVector.gelfandRadius_eq_spectralValue`: `|D|_sp = λ_P` when `c < λ_P`.
+* `TauCeti.IsCyclicVector.le_gelfandRadius_of_pow_le_norm_coeff_twistedRelation`: if `c < λ` and
+  `λⁿ⁻ʲ ≤ ‖aⱼ‖` for some `j`, then `λ ≤ |D|_sp`.
 * `TauCeti.IsCyclicVector.gelfandRadius_eq_of_norm_coeff_twistedRelation_le`: if `c < λ`,
   `‖aᵢ‖ ≤ λⁿ⁻ⁱ` for all `i` and equality holds for some `i`, then `|D|_sp = λ`.
 * `TauCeti.IsCyclicVector.max_gelfandRadius_eq_max_rpow_of_mem_newtonSlopes`,
@@ -48,8 +55,6 @@ has no finite slope, as for `P = Tⁿ`, then `|D|_sp ≤ c`.
   with the greatest finite slope `σ` of `P`.
 * `TauCeti.IsCyclicVector.gelfandRadius_le_of_newtonSlopes_eq_zero`: without finite slopes,
   `|D|_sp ≤ c`.
-* `TauCeti.IsCyclicVector.max_gelfandRadius_eq_max_norm_of_apply_eq_smul`: in rank one, with
-  `D e = f • e`, `max c |D|_sp = max c ‖f‖`.
 
 ## Implementation notes
 
@@ -61,8 +66,7 @@ The coordinates of `D x` are `xᵢ′ - xₙ₋₁ aᵢ + xᵢ₋₁`.
 * If moreover `c < μ` and `‖aⱼ‖ = μⁿ⁻ʲ` for some `j`, take `j` least. If the largest weighted
   coordinate of `x` is attained at an index `≥ j` and at no index `< j`, then the same holds for
   `D x`, and its largest weighted coordinate is exactly `μ` times that of `x`. Starting from
-  `x = Dⁿ⁻¹ v`, this shows `|D|_sp ≥ μ`
-  (`TauCeti.IsCyclicVector.le_gelfandRadius_of_norm_coeff_twistedRelation_le`).
+  `x = Dⁿ⁻¹ v`, this shows `|D|_sp ≥ μ`.
 
 ## References
 
@@ -110,6 +114,18 @@ private theorem norm_coeff_twistedRelation (hD : IsDifferentialModuleMap F D.toA
   -- The coercions of `D` to a function as an element of `AddMonoid.End V` and as a bounded
   -- additive map agree by definition.
   rfl
+
+/-- The coefficients of the cyclic relation `P` are bounded by its spectral value:
+`‖aᵢ‖ ≤ λ_Pⁿ⁻ⁱ`. -/
+private theorem norm_coeff_twistedRelation_le_spectralValue_pow
+    (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
+    (hv : IsCyclicVector F D.toAddMonoidHom n v) (i : Fin n) :
+    ‖coeff (hv.twistedRelation hD) i‖ ≤
+      spectralValue (toPolynomial (hv.twistedRelation hD)) ^ (n - i) := by
+  have hmon : (toPolynomial (hv.twistedRelation hD)).Monic :=
+    (leadingCoeff_toPolynomial _).trans (leadingCoeff_twistedRelation hD hv)
+  simpa [natDegree_toPolynomial, natDegree_twistedRelation, coeff_toPolynomial] using
+    hmon.norm_coeff_le_spectralValue_pow i
 
 /-- A derivative is small against the weights: if `c < λ` bounds the derivation and
 `‖a‖ * w ≤ M` with `0 < M`, then `‖a′‖ * w < λ * M`. -/
@@ -194,11 +210,12 @@ private theorem norm_add_add_mul_eq {a z b : F} {w T : ℝ} (hw : 0 < w) (hz : �
 `‖cᵢ‖ ≤ μᵐ⁺¹⁻ⁱ`, then `D` multiplies the largest weighted coordinate by at most `μ`. -/
 private theorem norm_repr_apply_mul_pow_le (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
     (hv : IsCyclicVector F D.toAddMonoidHom (m + 1) v) {c μ M : ℝ}
-    (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖) (hcμ : c ≤ μ) (hμ : 0 ≤ μ)
+    (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖) (hcμ : c ≤ μ)
     (hcoef : ∀ i : Fin (m + 1), ‖hv.basis.repr ((⇑D)^[m + 1] v) i‖ ≤ μ ^ (m + 1 - i))
     {x : V} (hx : ∀ i, ‖hv.basis.repr x i‖ * μ ^ (i : ℕ) ≤ M) (i : Fin (m + 1)) :
     ‖hv.basis.repr (D x) i‖ * μ ^ (i : ℕ) ≤ μ * M := by
   set b := hv.basis
+  have hμ : 0 ≤ μ := (by simpa using (norm_nonneg _).trans (hc 1) : 0 ≤ c).trans hcμ
   have hM : 0 ≤ M := (by positivity : 0 ≤ ‖b.repr x 0‖ * μ ^ ((0 : Fin (m + 1)) : ℕ)).trans (hx 0)
   rw [repr_apply hD hv]
   refine norm_add_add_mul_le (by positivity) ?_ ?_ ?_
@@ -215,7 +232,7 @@ private theorem norm_repr_apply_mul_pow_le (hD : IsDifferentialModuleMap F D.toA
 `μˢ`. -/
 private theorem norm_repr_iterate_mul_pow_le (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
     (hv : IsCyclicVector F D.toAddMonoidHom (m + 1) v) {c μ : ℝ}
-    (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖) (hcμ : c ≤ μ) (hμ : 0 ≤ μ)
+    (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖) (hcμ : c ≤ μ)
     (hcoef : ∀ i : Fin (m + 1), ‖hv.basis.repr ((⇑D)^[m + 1] v) i‖ ≤ μ ^ (m + 1 - i))
     (s : ℕ) {x : V} {M : ℝ} (hx : ∀ i, ‖hv.basis.repr x i‖ * μ ^ (i : ℕ) ≤ M) (i : Fin (m + 1)) :
     ‖hv.basis.repr ((⇑D)^[s] x) i‖ * μ ^ (i : ℕ) ≤ μ ^ s * M := by
@@ -223,7 +240,7 @@ private theorem norm_repr_iterate_mul_pow_le (hD : IsDifferentialModuleMap F D.t
   | zero => simpa using hx i
   | succ s ih =>
     rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
-    exact norm_repr_apply_mul_pow_le hD hv hc hcμ hμ hcoef ih i
+    exact norm_repr_apply_mul_pow_le hD hv hc hcμ hcoef ih i
 
 /-- The upper bound with a positive weight, in terms of the coordinates of `Dᵐ⁺¹ v`. -/
 private theorem gelfandRadius_le_of_norm_repr_le [CompleteSpace F]
@@ -257,7 +274,7 @@ private theorem gelfandRadius_le_of_norm_repr_le [CompleteSpace F]
         rw [norm_smul]
         gcongr
         rw [le_div_iff₀ (by positivity)]
-        exact norm_repr_iterate_mul_pow_le hD hv hc hcμ hμ.le hcoef s hx i
+        exact norm_repr_iterate_mul_pow_le hD hv hc hcμ hcoef s hx i
     _ = ∑ i : Fin (m + 1), ‖b i‖ / μ ^ (i : ℕ) * (S * μ ^ s * ‖x‖) :=
         sum_congr rfl fun i _ ↦ by ring
     _ = (∑ i : Fin (m + 1), ‖b i‖ / μ ^ (i : ℕ)) * S * μ ^ s * ‖x‖ := by
@@ -350,7 +367,7 @@ private theorem exists_norm_repr_iterate_mul_pow_eq
   | succ s ih =>
     obtain ⟨hle, hlo, hhi⟩ := ih
     simp only [Function.iterate_succ_apply', pow_succ', mul_assoc]
-    exact ⟨norm_repr_apply_mul_pow_le hD hv hc hcl.le hl.le hcoef hle,
+    exact ⟨norm_repr_apply_mul_pow_le hD hv hc hcl.le hcoef hle,
       fun i hi ↦ norm_repr_apply_mul_pow_lt hD hv hc hcl (by positivity) hlt hle hlo hi,
       exists_norm_repr_apply_mul_pow_eq hD hv hc hcl (by positivity) hcoef heq hle hlo hhi⟩
 
@@ -383,11 +400,10 @@ theorem gelfandRadius_le_of_norm_coeff_twistedRelation_le
     rw [← norm_coeff_twistedRelation hD hv]
     exact (h i).trans (pow_le_pow_left₀ hμ hμ'.le _)
 
-/-- **Lower bound for the spectral norm.** Let `v` be a cyclic vector of rank `n` with cyclic
-relation `P = ∑ aᵢ Tⁱ`, over a complete nonarchimedean differential field whose derivation is
-bounded by `c`, `‖a′‖ ≤ c * ‖a‖`. If `c < λ`, `‖aᵢ‖ ≤ λⁿ⁻ⁱ` for all `i < n`, with equality for
-some `i`, then `λ ≤ |D|_sp`. -/
-theorem le_gelfandRadius_of_norm_coeff_twistedRelation_le
+/-- The lower bound for the spectral norm, under sharp coefficient bounds: if `c < λ`,
+`‖aᵢ‖ ≤ λⁿ⁻ⁱ` for all `i < n`, with equality for some `i`, then `λ ≤ |D|_sp`. The public form is
+`TauCeti.IsCyclicVector.le_gelfandRadius_of_pow_le_norm_coeff_twistedRelation`. -/
+private theorem le_gelfandRadius_of_norm_coeff_twistedRelation_le
     (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
     (hv : IsCyclicVector F D.toAddMonoidHom n v) {c l : ℝ} (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖)
     (hcl : c < l) (h : ∀ i : Fin n, ‖coeff (hv.twistedRelation hD) i‖ ≤ l ^ (n - i))
@@ -443,48 +459,61 @@ theorem gelfandRadius_eq_of_norm_coeff_twistedRelation_le
 derivation is bounded by `c`, `‖a′‖ ≤ c * ‖a‖`, and let `v` be a cyclic vector of rank `n` for
 the differential module `(V, D)`, with cyclic relation `P = Tⁿ + ∑_{i < n} aᵢ Tⁱ`, so that
 `V ≅ F{T} ⧸ F{T} P`. Then `max c |D|_sp = max c λ_P`, where
-`λ_P = max_{i < n} ‖aᵢ‖ ^ (1 / (n - i))`. -/
-theorem max_gelfandRadius_eq_max_iSup_norm_coeff_rpow
+`λ_P = max_{i < n} ‖aᵢ‖ ^ (1 / (n - i))` is the spectral value of `P`. -/
+theorem max_gelfandRadius_eq_max_spectralValue
     (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
     (hv : IsCyclicVector F D.toAddMonoidHom n v) {c : ℝ} (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖) :
-    max c (gelfandRadius D) =
-      max c (⨆ i : Fin n, ‖coeff (hv.twistedRelation hD) i‖ ^ (((n - i : ℕ) : ℝ)⁻¹)) := by
-  set f := fun i : Fin n ↦ ‖coeff (hv.twistedRelation hD) i‖ ^ (((n - i : ℕ) : ℝ)⁻¹)
+    max c (gelfandRadius D) = max c (spectralValue (toPolynomial (hv.twistedRelation hD))) := by
+  set P := toPolynomial (hv.twistedRelation hD)
   have hc0 : 0 ≤ c := by simpa using (norm_nonneg _).trans (hc 1)
-  have hL0 : 0 ≤ ⨆ i, f i := Real.iSup_nonneg fun _ ↦ by positivity
-  have hne (i : Fin n) : n - i ≠ 0 := by have := i.isLt; omega
-  have hle (i : Fin n) {μ : ℝ} (hμ : ⨆ i, f i ≤ μ) (hμ0 : 0 ≤ μ) :
-      ‖coeff (hv.twistedRelation hD) i‖ ≤ μ ^ (n - i) := by
-    have hpos : (0 : ℝ) < ((n - i : ℕ) : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (hne i)
-    have := (le_ciSup (Set.finite_range f).bddAbove i).trans hμ
-    rwa [Real.rpow_inv_le_iff_of_pos (norm_nonneg _) hμ0 hpos, Real.rpow_natCast] at this
+  have hle := norm_coeff_twistedRelation_le_spectralValue_pow hD hv
+  have hdeg : P.natDegree = n := by
+    rw [natDegree_toPolynomial, natDegree_twistedRelation]
   refine le_antisymm (max_le (le_max_left _ _) ?_) (max_le (le_max_left _ _) ?_)
   · exact gelfandRadius_le_of_norm_coeff_twistedRelation_le hD hv hc (le_max_left _ _)
-      fun i ↦ hle i (le_max_right _ _) (hc0.trans (le_max_left _ _))
-  rcases le_or_gt (⨆ i, f i) c with hLc | hcL
+      fun i ↦ (hle i).trans (pow_le_pow_left₀ (spectralValue_nonneg P) (le_max_right _ _) _)
+  rcases le_or_gt (spectralValue P) c with hLc | hcL
   · exact hLc.trans (le_max_left _ _)
-  refine le_max_of_le_right (le_gelfandRadius_of_norm_coeff_twistedRelation_le hD hv hc hcL
-    (fun i ↦ hle i le_rfl hL0) ?_)
-  have : Nonempty (Fin n) := by
+  refine le_max_of_le_right (le_gelfandRadius_of_norm_coeff_twistedRelation_le hD hv hc hcL hle ?_)
+  -- the spectral value is attained by one of its terms, necessarily below the degree
+  obtain ⟨i, hi⟩ : ∃ i, spectralValueTerms P i = spectralValue P :=
+    (Set.range_nonempty _).csSup_mem (spectralValueTerms_finite_range P)
+  have hin : i < n := by
     by_contra h
-    rw [not_nonempty_iff] at h
-    rw [Real.iSup_of_isEmpty] at hcL
-    exact hcL.not_ge hc0
-  obtain ⟨j, hj⟩ := exists_eq_ciSup_of_finite (f := f)
-  exact ⟨j, by rw [← hj, Real.rpow_inv_natCast_pow (norm_nonneg _) (hne j)]⟩
+    rw [spectralValueTerms_of_natDegree_le _ (by omega)] at hi
+    exact hcL.not_ge (hi ▸ hc0)
+  refine ⟨⟨i, hin⟩, ?_⟩
+  rw [spectralValueTerms_of_lt_natDegree _ (hdeg ▸ hin), hdeg, coeff_toPolynomial, one_div,
+    ← Nat.cast_sub hin.le] at hi
+  rw [← hi, Real.rpow_inv_natCast_pow (norm_nonneg _) (by omega)]
 
-/-- **The Christol–Dwork theorem, beyond the derivation.** If
-`λ_P = max_{i < n} ‖aᵢ‖ ^ (1 / (n - i))` exceeds the bound `c` on the derivation, then the spectral
-norm of `D` is `λ_P`. -/
-theorem gelfandRadius_eq_iSup_norm_coeff_rpow
+/-- **The Christol–Dwork theorem, beyond the derivation.** If the spectral value
+`λ_P = max_{i < n} ‖aᵢ‖ ^ (1 / (n - i))` of the cyclic relation exceeds the bound `c` on the
+derivation, then the spectral norm of `D` is `λ_P`. -/
+theorem gelfandRadius_eq_spectralValue
     (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
     (hv : IsCyclicVector F D.toAddMonoidHom n v) {c : ℝ} (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖)
-    (hcL : c < ⨆ i : Fin n, ‖coeff (hv.twistedRelation hD) i‖ ^ (((n - i : ℕ) : ℝ)⁻¹)) :
-    gelfandRadius D =
-      ⨆ i : Fin n, ‖coeff (hv.twistedRelation hD) i‖ ^ (((n - i : ℕ) : ℝ)⁻¹) := by
-  have h := max_gelfandRadius_eq_max_iSup_norm_coeff_rpow hD hv hc
+    (hcL : c < spectralValue (toPolynomial (hv.twistedRelation hD))) :
+    gelfandRadius D = spectralValue (toPolynomial (hv.twistedRelation hD)) := by
+  have h := max_gelfandRadius_eq_max_spectralValue hD hv hc
   rw [max_eq_right hcL.le, max_eq_iff] at h
   exact (h.resolve_left fun h' ↦ hcL.ne h'.1).1
+
+/-- **Lower bound for the spectral norm.** Let `v` be a cyclic vector of rank `n` with cyclic
+relation `P = ∑ aᵢ Tⁱ`, over a complete nonarchimedean differential field whose derivation is
+bounded by `c`, `‖a′‖ ≤ c * ‖a‖`. If `c < λ` and `λⁿ⁻ʲ ≤ ‖aⱼ‖` for some `j < n`, then
+`λ ≤ |D|_sp`. -/
+theorem le_gelfandRadius_of_pow_le_norm_coeff_twistedRelation
+    (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
+    (hv : IsCyclicVector F D.toAddMonoidHom n v) {c l : ℝ} (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖)
+    (hcl : c < l) {j : Fin n} (hj : l ^ (n - j) ≤ ‖coeff (hv.twistedRelation hD) j‖) :
+    l ≤ gelfandRadius D := by
+  have hl : 0 ≤ l := ((by simpa using (norm_nonneg _).trans (hc 1)) : 0 ≤ c).trans hcl.le
+  have hlL : l ≤ spectralValue (toPolynomial (hv.twistedRelation hD)) :=
+    (pow_le_pow_iff_left₀ hl (spectralValue_nonneg _) (by have := j.isLt; omega)).mp
+      (hj.trans (norm_coeff_twistedRelation_le_spectralValue_pow hD hv j))
+  rw [gelfandRadius_eq_spectralValue hD hv hc (hcl.trans_le hlL)]
+  exact hlL
 
 /-- **The Christol–Dwork theorem, Newton polygon form.** Let the norm of `F` be
 `‖x‖ = b ^ (-w x)` for an additive valuation `w` and `1 < b`, and suppose the derivation is
@@ -499,11 +528,9 @@ theorem max_gelfandRadius_eq_max_rpow_of_mem_newtonSlopes
     (hle : ∀ s ∈ (hv.twistedRelation hD).newtonSlopes w, s ≤ σ) :
     max c (gelfandRadius D) = max c (b ^ σ) := by
   rw [newtonSlopes_def] at hσ hle
-  have h := Polynomial.rpow_eq_iSup_norm_coeff_div_rpow_of_mem_newtonSlopes hb hw hσ hle
-  rw [natDegree_toPolynomial, leadingCoeff_toPolynomial, natDegree_twistedRelation,
-    leadingCoeff_twistedRelation, norm_one] at h
-  simp only [div_one, coeff_toPolynomial] at h
-  rw [max_gelfandRadius_eq_max_iSup_norm_coeff_rpow hD hv hc, h]
+  have h := Polynomial.rpow_eq_spectralValue_of_mem_newtonSlopes hb hw hσ hle
+  rw [leadingCoeff_toPolynomial, leadingCoeff_twistedRelation, inv_one, map_one, one_mul] at h
+  rw [max_gelfandRadius_eq_max_spectralValue hD hv hc, h]
 
 /-- **The Christol–Dwork theorem, Newton polygon form, beyond the derivation.** If the greatest
 finite slope `σ` of the Newton polygon of the cyclic relation satisfies `c < b ^ σ`, then
@@ -529,25 +556,10 @@ theorem gelfandRadius_le_of_newtonSlopes_eq_zero
     {w : AddValuation F (WithTop ℝ)} (h : (hv.twistedRelation hD).newtonSlopes w = 0) :
     gelfandRadius D ≤ c := by
   rw [newtonSlopes_def] at h
-  have h0 := Polynomial.iSup_norm_coeff_div_rpow_eq_zero_of_newtonSlopes_eq_zero h
-  rw [natDegree_toPolynomial, leadingCoeff_toPolynomial, natDegree_twistedRelation,
-    leadingCoeff_twistedRelation, norm_one] at h0
-  simp only [div_one, coeff_toPolynomial] at h0
   have hc0 : 0 ≤ c := by simpa using (norm_nonneg _).trans (hc 1)
-  have := max_gelfandRadius_eq_max_iSup_norm_coeff_rpow hD hv hc
-  rw [h0, max_eq_left hc0] at this
+  have := max_gelfandRadius_eq_max_spectralValue hD hv hc
+  rw [Polynomial.spectralValue_eq_zero_of_newtonSlopes_eq_zero h, max_eq_left hc0] at this
   exact this ▸ le_max_right c _
-
-/-- **The Christol–Dwork theorem in rank one.** If `e` spans `V` and `D e = f • e`, so that
-`V ≅ F{T} ⧸ F{T} (T - f)`, then `max c |D|_sp = max c ‖f‖` for every bound `c` on the derivation,
-`‖a′‖ ≤ c * ‖a‖`. -/
-theorem max_gelfandRadius_eq_max_norm_of_apply_eq_smul
-    (hD : IsDifferentialModuleMap F D.toAddMonoidHom) {e : V}
-    (he : IsCyclicVector F D.toAddMonoidHom 1 e) {f : F} (hDe : D e = f • e) {c : ℝ}
-    (hc : ∀ a : F, ‖a′‖ ≤ c * ‖a‖) :
-    max c (gelfandRadius D) = max c ‖f‖ := by
-  rw [max_gelfandRadius_eq_max_iSup_norm_coeff_rpow hD he hc, he.twistedRelation_eq_X_sub_C hD hDe]
-  simp
 
 end Complete
 
