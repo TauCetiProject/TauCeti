@@ -256,9 +256,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isEmbedding_toProjectivization [IsIm
     have := DivisionRing.indiscreteTopology_of_not_t1Space hK
     have : IndiscreteTopology (Points (R := K) f) := .of_forall_inseparable fun x y ↦ by
       obtain ⟨U, hU, hxy, -⟩ := g.exists_isAffineOpen_superset_of_isImmersion_proj (W := ⊤)
-        (Set.toFinite {x.val (IsLocalRing.closedPoint K), y.val (IsLocalRing.closedPoint K)})
-        fun _ _ ↦ trivial
-      exact hU.inseparable_points (hxy (.inl rfl)) (hxy (.inr rfl))
+        (Set.toFinite (Set.range x.val ∪ Set.range y.val)) fun _ _ ↦ trivial
+      exact hU.inseparable_points (Set.union_subset_iff.1 hxy).1 (Set.union_subset_iff.1 hxy).2
     have : IndiscreteTopology (Points (R := K) (projToSpec K (ι → K))) :=
       (projectivizationHomeomorphPoints.{u, v} K ι).indiscreteTopology
     refine ⟨⟨?_⟩, map_injective g hg⟩
