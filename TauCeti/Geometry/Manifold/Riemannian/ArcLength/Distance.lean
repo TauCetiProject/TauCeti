@@ -36,7 +36,9 @@ integral of its speed, with the junk value `0`, vanishes.
 
 If the Riemannian distance is complete, a locally absolutely continuous curve on an interval that is
 differentiable almost everywhere and inextendible at one end has infinite length towards that end.
-Its arc length parameters then form a half-line, or all of `ℝ` if it is inextendible at both ends.
+If moreover the interval contains its endpoint at the other end, the arc length parameters measured
+from there form `[0, ∞)` or `(-∞, 0]`. If the curve is inextendible at both ends, its arc length
+parameters form all of `ℝ`.
 
 ## Main results
 
@@ -93,8 +95,9 @@ theorem _root_.MDifferentiableAt.metricDerivative_eq_eNorm_curveVelocity {t : �
 
 namespace IsLocallyAbsolutelyContinuousCurveOn
 
-/-- The distance of the points of a locally absolutely continuous curve to a fixed point is a
-locally absolutely continuous function, with the junk value `0` for infinite distances. -/
+/-- The distance of the points of a locally absolutely continuous curve on an interval to a fixed
+point is a locally absolutely continuous function, with the junk value `0` for infinite
+distances. -/
 theorem locallyAbsolutelyContinuousOn_toReal_edist
     (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected) (x : M) :
     LocallyAbsolutelyContinuousOn (fun t ↦ (edist x (γ t)).toReal) s := by

@@ -36,9 +36,11 @@ In the namespace `TauCeti.Manifold.LorentzianMetric.TimeOrientation`:
   continuous curves with causal velocities on arbitrary and on closed intervals.
 * `IsFutureCausalCurve.exists_unit_speed` and `IsFutureTimelikeLipschitzCurve.exists_unit_speed`:
   locally Lipschitz causal and timelike curves on closed intervals.
+* `exists_isInextendibleCausalCurve_univ_unit_speed`, `exists_isFutureCausalCurveOn_Ici_unit_speed`
+  and `exists_isFutureCausalCurveOn_Iic_unit_speed`: inextendible absolutely continuous curves with
+  causal velocities, for a complete auxiliary metric.
 * `IsInextendibleCausalCurve.exists_unit_speed_univ`, `IsFutureCausalCurveOn.exists_unit_speed_Ici`
-  and `IsFutureCausalCurveOn.exists_unit_speed_Iic`: inextendible curves for a complete auxiliary
-  metric.
+  and `IsFutureCausalCurveOn.exists_unit_speed_Iic`: the same for locally Lipschitz causal curves.
 -/
 
 public section
@@ -147,54 +149,95 @@ theorem IsFutureCausalCurveOn.lipschitzOnWith_one_of_unit_speed (h : τ.IsFuture
   h.isLocallyAbsolutelyContinuousCurveOn.lipschitzOnWith_of_ae_norm_curveVelocity_le hs
     h.ae_mdifferentiableAt (hunit.mono fun _ ht hts ↦ by simpa using (ht hts).le)
 
-/-- **Inextendible causal curves are parametrized by `ℝ` with unit speed.** If the auxiliary
-Riemannian metric is complete, every inextendible causal curve is an oriented reparametrization of
-an inextendible causal curve on `ℝ` with unit speed at almost every parameter. -/
-theorem IsInextendibleCausalCurve.exists_unit_speed_univ (h : τ.IsInextendibleCausalCurve γ s) :
+/-- **Inextendible causal curves are parametrized by `ℝ` with unit speed.** Let `γ` be a locally
+absolutely continuous curve on an interval, inextendible at both ends, whose velocity is
+future-directed causal at almost every parameter. If the auxiliary Riemannian metric is complete,
+`γ` is an oriented reparametrization of an inextendible causal curve on `ℝ` with unit speed at
+almost every parameter. -/
+theorem exists_isInextendibleCausalCurve_univ_unit_speed
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
+    (hs : s.OrdConnected) (hv : ∀ᵐ t, t ∈ s → τ.IsFutureCausal (curveVelocity I γ t))
+    (hp : IsPastInextendible γ s) (hf : IsFutureInextendible γ s) :
     ∃ δ : ℝ → M, IsOrientedReparametrization γ s δ univ ∧ τ.IsInextendibleCausalCurve δ univ ∧
       ∀ᵐ t, ‖curveVelocity I δ t‖ = 1 := by
-  obtain ⟨t₀, ht₀⟩ := h.nonempty
-  have hc := h.isFutureCausalCurveOn
-  have hac := hc.isLocallyAbsolutelyContinuousCurveOn
-  obtain ⟨δ, -, hrep, hcausal, hunit⟩ := exists_isFutureCausalCurveOn_unit_speed hac h.ordConnected
-    hc.ae_isFutureCausal_curveVelocity ht₀
-  rw [hac.image_integral_norm_curveVelocity_eq_univ h.ordConnected hc.ae_mdifferentiableAt
-    h.isPastInextendible h.isFutureInextendible ht₀] at hrep hcausal hunit
-  exact ⟨δ, hrep, ⟨ordConnected_univ, hcausal,
-    hrep.isFutureInextendible_iff.1 h.isFutureInextendible,
-    hrep.isPastInextendible_iff.1 h.isPastInextendible⟩, hunit.mono fun _ ht ↦ ht (mem_univ _)⟩
+  have : Nonempty M := ⟨γ 0⟩
+  obtain ⟨t₀, ht₀⟩ := hf.nonempty
+  obtain ⟨δ, -, hrep, hcausal, hunit⟩ := exists_isFutureCausalCurveOn_unit_speed h hs hv ht₀
+  rw [h.image_integral_norm_curveVelocity_eq_univ hs
+    (hv.mono fun _ ht hts ↦ mdifferentiableAt_of_curveVelocity_ne_zero (ht hts).ne_zero)
+    hp hf ht₀] at hrep hcausal hunit
+  exact ⟨δ, hrep, ⟨ordConnected_univ, hcausal, hrep.isFutureInextendible_iff.1 hf,
+    hrep.isPastInextendible_iff.1 hp⟩, hunit.mono fun _ ht ↦ ht (mem_univ _)⟩
 
 /-- **Future inextendible causal curves with an initial point are parametrized by `[0, ∞)` with unit
-speed.** If the auxiliary Riemannian metric is complete, every future inextendible causal curve on
-an interval with least element `a` is an oriented reparametrization of a future inextendible causal
+speed.** Let `γ` be a locally absolutely continuous, future inextendible curve on an interval with
+least element `a` whose velocity is future-directed causal at almost every parameter. If the
+auxiliary Riemannian metric is complete, `γ` is an oriented reparametrization of a future
+inextendible causal curve on `[0, ∞)` that starts at `γ a` and has unit speed at almost every
+parameter. -/
+theorem exists_isFutureCausalCurveOn_Ici_unit_speed
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
+    (hs : s.OrdConnected) (hv : ∀ᵐ t, t ∈ s → τ.IsFutureCausal (curveVelocity I γ t))
+    (hγ : IsFutureInextendible γ s) (ha : IsLeast s a) :
+    ∃ δ : ℝ → M, δ 0 = γ a ∧ IsOrientedReparametrization γ s δ (Ici 0) ∧
+      τ.IsFutureCausalCurveOn δ (Ici 0) ∧ IsFutureInextendible δ (Ici 0) ∧
+      ∀ᵐ t, 0 ≤ t → ‖curveVelocity I δ t‖ = 1 := by
+  obtain ⟨δ, hδ, hrep, hcausal, hunit⟩ := exists_isFutureCausalCurveOn_unit_speed h hs hv ha.1
+  rw [h.image_integral_norm_curveVelocity_eq_Ici hs
+    (hv.mono fun _ ht hts ↦ mdifferentiableAt_of_curveVelocity_ne_zero (ht hts).ne_zero)
+    hγ ha] at hrep hcausal hunit
+  exact ⟨δ, by simpa using (hδ ha.1).symm, hrep, hcausal, hrep.isFutureInextendible_iff.1 hγ, hunit⟩
+
+/-- **Past inextendible causal curves with a final point are parametrized by `(-∞, 0]` with unit
+speed.** Let `γ` be a locally absolutely continuous, past inextendible curve on an interval with
+greatest element `a` whose velocity is future-directed causal at almost every parameter. If the
+auxiliary Riemannian metric is complete, `γ` is an oriented reparametrization of a past inextendible
+causal curve on `(-∞, 0]` that ends at `γ a` and has unit speed at almost every parameter. -/
+theorem exists_isFutureCausalCurveOn_Iic_unit_speed
+    (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
+    (hs : s.OrdConnected) (hv : ∀ᵐ t, t ∈ s → τ.IsFutureCausal (curveVelocity I γ t))
+    (hγ : IsPastInextendible γ s) (ha : IsGreatest s a) :
+    ∃ δ : ℝ → M, δ 0 = γ a ∧ IsOrientedReparametrization γ s δ (Iic 0) ∧
+      τ.IsFutureCausalCurveOn δ (Iic 0) ∧ IsPastInextendible δ (Iic 0) ∧
+      ∀ᵐ t, t ≤ 0 → ‖curveVelocity I δ t‖ = 1 := by
+  obtain ⟨δ, hδ, hrep, hcausal, hunit⟩ := exists_isFutureCausalCurveOn_unit_speed h hs hv ha.1
+  rw [h.image_integral_norm_curveVelocity_eq_Iic hs
+    (hv.mono fun _ ht hts ↦ mdifferentiableAt_of_curveVelocity_ne_zero (ht hts).ne_zero)
+    hγ ha] at hrep hcausal hunit
+  exact ⟨δ, by simpa using (hδ ha.1).symm, hrep, hcausal, hrep.isPastInextendible_iff.1 hγ, hunit⟩
+
+/-- If the auxiliary Riemannian metric is complete, every inextendible causal curve is an oriented
+reparametrization of an inextendible causal curve on `ℝ` with unit speed at almost every
+parameter. -/
+theorem IsInextendibleCausalCurve.exists_unit_speed_univ (h : τ.IsInextendibleCausalCurve γ s) :
+    ∃ δ : ℝ → M, IsOrientedReparametrization γ s δ univ ∧ τ.IsInextendibleCausalCurve δ univ ∧
+      ∀ᵐ t, ‖curveVelocity I δ t‖ = 1 :=
+  exists_isInextendibleCausalCurve_univ_unit_speed
+    h.isFutureCausalCurveOn.isLocallyAbsolutelyContinuousCurveOn h.ordConnected
+    h.isFutureCausalCurveOn.ae_isFutureCausal_curveVelocity h.isPastInextendible
+    h.isFutureInextendible
+
+/-- If the auxiliary Riemannian metric is complete, every future inextendible causal curve on an
+interval with least element `a` is an oriented reparametrization of a future inextendible causal
 curve on `[0, ∞)` that starts at `γ a` and has unit speed at almost every parameter. -/
 theorem IsFutureCausalCurveOn.exists_unit_speed_Ici (h : τ.IsFutureCausalCurveOn γ s)
     (hs : s.OrdConnected) (hγ : IsFutureInextendible γ s) (ha : IsLeast s a) :
     ∃ δ : ℝ → M, δ 0 = γ a ∧ IsOrientedReparametrization γ s δ (Ici 0) ∧
       τ.IsFutureCausalCurveOn δ (Ici 0) ∧ IsFutureInextendible δ (Ici 0) ∧
-      ∀ᵐ t, 0 ≤ t → ‖curveVelocity I δ t‖ = 1 := by
-  have hac := h.isLocallyAbsolutelyContinuousCurveOn
-  obtain ⟨δ, hδ, hrep, hcausal, hunit⟩ :=
-    exists_isFutureCausalCurveOn_unit_speed hac hs h.ae_isFutureCausal_curveVelocity ha.1
-  rw [hac.image_integral_norm_curveVelocity_eq_Ici hs h.ae_mdifferentiableAt hγ ha]
-    at hrep hcausal hunit
-  exact ⟨δ, by simpa using (hδ ha.1).symm, hrep, hcausal, hrep.isFutureInextendible_iff.1 hγ, hunit⟩
+      ∀ᵐ t, 0 ≤ t → ‖curveVelocity I δ t‖ = 1 :=
+  exists_isFutureCausalCurveOn_Ici_unit_speed h.isLocallyAbsolutelyContinuousCurveOn hs
+    h.ae_isFutureCausal_curveVelocity hγ ha
 
-/-- **Past inextendible causal curves with a final point are parametrized by `(-∞, 0]` with unit
-speed.** If the auxiliary Riemannian metric is complete, every past inextendible causal curve on an
+/-- If the auxiliary Riemannian metric is complete, every past inextendible causal curve on an
 interval with greatest element `a` is an oriented reparametrization of a past inextendible causal
 curve on `(-∞, 0]` that ends at `γ a` and has unit speed at almost every parameter. -/
 theorem IsFutureCausalCurveOn.exists_unit_speed_Iic (h : τ.IsFutureCausalCurveOn γ s)
     (hs : s.OrdConnected) (hγ : IsPastInextendible γ s) (ha : IsGreatest s a) :
     ∃ δ : ℝ → M, δ 0 = γ a ∧ IsOrientedReparametrization γ s δ (Iic 0) ∧
       τ.IsFutureCausalCurveOn δ (Iic 0) ∧ IsPastInextendible δ (Iic 0) ∧
-      ∀ᵐ t, t ≤ 0 → ‖curveVelocity I δ t‖ = 1 := by
-  have hac := h.isLocallyAbsolutelyContinuousCurveOn
-  obtain ⟨δ, hδ, hrep, hcausal, hunit⟩ :=
-    exists_isFutureCausalCurveOn_unit_speed hac hs h.ae_isFutureCausal_curveVelocity ha.1
-  rw [hac.image_integral_norm_curveVelocity_eq_Iic hs h.ae_mdifferentiableAt hγ ha]
-    at hrep hcausal hunit
-  exact ⟨δ, by simpa using (hδ ha.1).symm, hrep, hcausal, hrep.isPastInextendible_iff.1 hγ, hunit⟩
+      ∀ᵐ t, t ≤ 0 → ‖curveVelocity I δ t‖ = 1 :=
+  exists_isFutureCausalCurveOn_Iic_unit_speed h.isLocallyAbsolutelyContinuousCurveOn hs
+    h.ae_isFutureCausal_curveVelocity hγ ha
 
 end Complete
 

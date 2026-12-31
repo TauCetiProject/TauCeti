@@ -70,8 +70,8 @@ namespace IsLocallyAbsolutelyContinuousCurveOn
 /-! ### Speed and length -/
 
 /-- **The speed is locally integrable.** The Riemannian norm of the velocity of a locally absolutely
-continuous curve that is differentiable almost everywhere is locally integrable. The model space
-need not be complete. -/
+continuous curve on an interval that is differentiable almost everywhere is locally integrable. The
+model space need not be complete. -/
 theorem locallyIntegrableOn_norm_curveVelocity (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
     (hs : s.OrdConnected) (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
     LocallyIntegrableOn (fun t ↦ ‖curveVelocity I γ t‖) s := by
@@ -114,8 +114,8 @@ theorem locallyIntegrableOn_norm_curveVelocity (h : IsLocallyAbsolutelyContinuou
     rw [norm_norm, ← (hcont r hr).symmL_deriv_extChartAt_comp hr'.2]
     exact ContinuousLinearMap.le_of_opNorm_le _ hr'.1.le _
 
-/-- The speed of a locally absolutely continuous curve that is differentiable almost everywhere is
-interval integrable between any two parameters. -/
+/-- The speed of a locally absolutely continuous curve on an interval that is differentiable almost
+everywhere is interval integrable between any two parameters of the interval. -/
 theorem intervalIntegrable_norm_curveVelocity (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
     (hs : s.OrdConnected) (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (ha : a ∈ s)
     (hb : b ∈ s) : IntervalIntegrable (fun t ↦ ‖curveVelocity I γ t‖) volume a b :=
@@ -159,11 +159,9 @@ theorem pathELength_eq_edist_integral_norm_curveVelocity
 almost everywhere is nondecreasing. -/
 theorem monotoneOn_integral_norm_curveVelocity (h : IsLocallyAbsolutelyContinuousCurveOn I γ s)
     (hs : s.OrdConnected) (hd : ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) (ht₀ : t₀ ∈ s) :
-    MonotoneOn (fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) s := fun x hx y hy hxy ↦ by
-  rw [← sub_nonneg, intervalIntegral.integral_interval_sub_left
-    (h.intervalIntegrable_norm_curveVelocity hs hd ht₀ hy)
-    (h.intervalIntegrable_norm_curveVelocity hs hd ht₀ hx)]
-  exact intervalIntegral.integral_nonneg hxy fun _ _ ↦ norm_nonneg _
+    MonotoneOn (fun x ↦ ∫ r in t₀..x, ‖curveVelocity I γ r‖) s :=
+  (h.locallyIntegrableOn_norm_curveVelocity hs hd).monotoneOn_intervalIntegral hs ht₀
+    (.of_forall fun _ _ ↦ norm_nonneg _)
 
 /-! ### Curves of bounded speed -/
 
@@ -216,8 +214,9 @@ theorem isOrientedChangeOfParameter_integral_norm_curveVelocity
       (ht hts))).isOrientedChangeOfParameter_intervalIntegral hs ht₀
     (h0.mono fun _ ht hts ↦ norm_pos_iff.2 (ht hts))
 
-/-- On `[a, b]`, the arc length measured from `a` is an oriented change of parameter onto `[0, L]`,
-with `L` the integral of the speed. -/
+/-- If the velocity of an absolutely continuous curve on `[a, b]`, `a ≤ b`, is nonzero at almost
+every parameter, then its arc length measured from `a` is an oriented change of parameter from
+`[a, b]` onto `[0, L]`, with `L` the integral of the speed. -/
 theorem isOrientedChangeOfParameter_integral_norm_curveVelocity_Icc (hab : a ≤ b)
     (h : IsLocallyAbsolutelyContinuousCurveOn I γ (Icc a b))
     (h0 : ∀ᵐ t, t ∈ Icc a b → curveVelocity I γ t ≠ 0) :
