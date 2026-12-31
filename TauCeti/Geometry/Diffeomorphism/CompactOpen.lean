@@ -17,20 +17,26 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 # Compact-open comparison for diffeomorphisms
 
 For a compact source, forgetting differentiability maps diffeomorphisms continuously and
-injectively into the continuous maps with the compact-open topology. These two facts are the
-compositions of `Diffeomorph.continuous_toContMDiffMap` with
-`ContMDiffMap.forgetManifoldWeakWhitney`, and of the corresponding injectivity statements.
-This file determines when the forgetful map is a topological embedding.
-
-For compact source manifolds and discrete targets, both the weak Whitney topology and the
+injectively into the continuous maps with the compact-open topology. This file determines when
+that map is a topological embedding. For discrete targets, both the weak Whitney topology and the
 topology induced from compact-open maps are discrete, although for different reasons. In positive
-dimension, compactly supported
-oscillations in a chart converge to the identity in the compact-open topology while their first
-derivatives at the chart centre stay away from the derivative of the identity. Hence the
-forgetful map is not an embedding, already at differentiability order one.
+dimension, compactly supported oscillations in a chart converge to the identity in the
+compact-open topology while their first derivatives at the chart centre stay away from the
+derivative of the identity. Hence the forgetful map is not an embedding, already at
+differentiability order one.
 
-The forgetful map itself is written `f.toContMDiffMap.toContinuousMap`; no new wrapper is
-introduced for it.
+## Main results
+
+* `Diffeomorph.discreteTopology_weakWhitney` and
+  `Diffeomorph.discreteTopology_compactOpen_induced`: the two topologies are discrete for compact
+  sources and discrete targets.
+* `Diffeomorph.isEmbedding_toContinuousMap_of_discrete` and
+  `Diffeomorph.isEmbedding_toContinuousMap_of_subsingleton`: the forgetful map is an embedding for
+  discrete targets and for zero-dimensional source models.
+* `Diffeomorph.not_isEmbedding_toContinuousMap_of_nontrivial` and
+  `Diffeomorph.isEmbedding_toContinuousMap_iff_subsingleton`: for self-maps of a nonempty compact
+  Hausdorff manifold with locally compact model and order `1 ≤ n ≤ ∞`, the map is not an embedding
+  in positive dimension, and is an embedding exactly when the model is zero-dimensional.
 -/
 
 public section
@@ -95,11 +101,14 @@ theorem isEmbedding_toContinuousMap_of_discrete :
 
 omit [DiscreteTopology N] in
 /-- On compact manifolds with zero-dimensional models, the forgetful map is an embedding. -/
-theorem isEmbedding_toContinuousMap_of_subsingleton [Subsingleton E] [Subsingleton E'] :
+theorem isEmbedding_toContinuousMap_of_subsingleton [Subsingleton E] :
     Topology.IsEmbedding (fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.toContMDiffMap.toContinuousMap) := by
-  let _ : DiscreteTopology M := I.discreteTopology M
-  let _ : DiscreteTopology N := J.discreteTopology N
-  exact isEmbedding_toContinuousMap_of_discrete
+  cases isEmpty_or_nonempty (M ≃ₘ^n⟮I, J⟯ N)
+  · exact Topology.IsEmbedding.of_subsingleton _
+  · obtain ⟨e⟩ := (inferInstance : Nonempty (M ≃ₘ^n⟮I, J⟯ N))
+    let _ : DiscreteTopology M := I.discreteTopology M
+    let _ : DiscreteTopology N := e.toHomeomorph.discreteTopology
+    exact isEmbedding_toContinuousMap_of_discrete
 
 end Zero
 
@@ -406,10 +415,10 @@ private theorem exists_modelOscillation {E : Type*} [NormedAddCommGroup E]
 private theorem chartExtend_comp_eventually {E H M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [HasContDiffBump E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [ChartedSpace H M] [T2Space M] {n : ℕ∞} [IsManifold I n M]
-    {x : M} {r : ℝ} (D : ModelOscillation E n (extChartAt I x x) r)
+    {x : M} (hx : I.IsInteriorPoint x) {r : ℝ}
+    (D : ModelOscillation E n (extChartAt I x x) r)
     (hK : IsCompact (tsupport (D.ρ.toFun)))
-    (hKt : tsupport (D.ρ.toFun) ⊆ interior (extChartAt I x).target)
-    (ht : interior (extChartAt I x).target ∈ 𝓝 (extChartAt I x x)) (k : ℕ)
+    (hKt : tsupport (D.ρ.toFun) ⊆ interior (extChartAt I x).target) (k : ℕ)
     (G : M ≃ₘ^(↑n)⟮I, I⟯ M)
     (hG : G = (D.F k).chartExtend x hK hKt (D.eq_self_of_notMem_tsupport k)) :
     (extChartAt I x ∘ G.toContMDiffMap ∘ (extChartAt I x).symm) =ᶠ[
@@ -422,13 +431,14 @@ private theorem chartExtend_comp_eventually {E H M : Type*} [NormedAddCommGroup 
   have hpre : ∀ᶠ w in 𝓝 (extChartAt I x x),
       D.F k w ∈ interior (extChartAt I x).target := by
     apply (D.F k).contMDiff.continuous.continuousAt.preimage_mem_nhds
-    simpa only [hFx] using ht
+    simpa only [hFx] using interior_mem_nhds.2
+      (mem_interior_iff_mem_nhds.1 (I.isInteriorPoint_iff.1 hx))
   filter_upwards [self_mem_nhdsWithin, hpre.filter_mono nhdsWithin_le_nhds] with w hw hFw
   simp only [Function.comp_apply, Diffeomorph.coe_toContMDiffMap]
   rw [Diffeomorph.chartExtend_extChartAt_symm hw,
     (extChartAt I x).right_inv (interior_subset hFw), D.apply_eq]
 
-private theorem chartExtend_comp_apply {E H M : Type*} [NormedAddCommGroup E]
+private theorem chartExtend_dist_center {E H M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [HasContDiffBump E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
     [TopologicalSpace M] [ChartedSpace H M] [T2Space M] {n : ℕ∞} [IsManifold I n M]
     {x : M} (hx : I.IsInteriorPoint x) {r : ℝ}
@@ -437,49 +447,21 @@ private theorem chartExtend_comp_apply {E H M : Type*} [NormedAddCommGroup E]
     (hKt : tsupport (D.ρ.toFun) ⊆ interior (extChartAt I x).target) (k : ℕ)
     (G : M ≃ₘ^(↑n)⟮I, I⟯ M)
     (hG : G = (D.F k).chartExtend x hK hKt (D.eq_self_of_notMem_tsupport k)) :
-    (extChartAt I x ∘ G.toContMDiffMap ∘ (extChartAt I x).symm) (extChartAt I x x) =
-      oscillationMap D.c (oscillationRate k) (D.ρ.toFun) D.ℓ D.v (extChartAt I x x)
-        (extChartAt I x x) := by
-  subst G
-  have hFx : D.F k (extChartAt I x x) = extChartAt I x x := by
-    rw [D.apply_eq]
-    simp [oscillationMap, oscillationCoordinate]
-  have hFc : D.F k (extChartAt I x x) ∈ interior (extChartAt I x).target := by
-    rw [hFx]
-    exact I.isInteriorPoint_iff.1 hx
-  simp only [Function.comp_apply, Diffeomorph.coe_toContMDiffMap]
-  rw [Diffeomorph.chartExtend_extChartAt_symm (mem_extChartAt_target x),
-    (extChartAt I x).right_inv (interior_subset hFc), D.apply_eq]
-
-private theorem chartExtend_dist_center {E H M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [HasContDiffBump E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [T2Space M] {n : ℕ∞} [IsManifold I n M]
-    {x : M} (hx : I.IsInteriorPoint x) {r : ℝ}
-    (D : ModelOscillation E n (extChartAt I x x) r)
-    (hK : IsCompact (tsupport (D.ρ.toFun)))
-    (hKt : tsupport (D.ρ.toFun) ⊆ interior (extChartAt I x).target)
-    (ht : interior (extChartAt I x).target ∈ 𝓝 (extChartAt I x x)) (k : ℕ)
-    (G : M ≃ₘ^(↑n)⟮I, I⟯ M)
-    (hG : G = (D.F k).chartExtend x hK hKt (D.eq_self_of_notMem_tsupport k)) :
     dist (iteratedFDerivWithin ℝ 1
         (extChartAt I x ∘ G.toContMDiffMap ∘ (extChartAt I x).symm)
         (extChartAt I x).target (extChartAt I x x))
       (iteratedFDerivWithin ℝ 1
         (extChartAt I x ∘ (Diffeomorph.refl I M (↑n : WithTop ℕ∞)).toContMDiffMap ∘
           (extChartAt I x).symm) (extChartAt I x).target (extChartAt I x x)) = D.c := by
-  have hcoord := chartExtend_comp_eventually D hK hKt ht k G hG
-  have hpoint := chartExtend_comp_apply hx D hK hKt k G hG
+  have hcoord := chartExtend_comp_eventually hx D hK hKt k G hG
+  have hpoint := hcoord.eq_of_nhdsWithin (mem_extChartAt_target x)
   rw [hcoord.iteratedFDerivWithin_eq hpoint 1]
   have hid : (extChartAt I x ∘ (Diffeomorph.refl I M (↑n : WithTop ℕ∞)).toContMDiffMap ∘
       (extChartAt I x).symm) =ᶠ[𝓝[(extChartAt I x).target] (extChartAt I x x)] id := by
     filter_upwards [self_mem_nhdsWithin] with w hw
     simp only [Function.comp_apply, id_eq]
     exact (extChartAt I x).right_inv hw
-  have hidpoint : (extChartAt I x ∘
-      (Diffeomorph.refl I M (↑n : WithTop ℕ∞)).toContMDiffMap ∘
-      (extChartAt I x).symm) (extChartAt I x x) = id (extChartAt I x x) := by
-    simp only [Function.comp_apply, Diffeomorph.coe_toContMDiffMap,
-      Diffeomorph.coe_refl, id_eq, (extChartAt I x).left_inv (mem_extChartAt_source x)]
+  have hidpoint := hid.eq_of_nhdsWithin (mem_extChartAt_target x)
   rw [hid.iteratedFDerivWithin_eq hidpoint 1]
   have hfc := (hasFDerivAt_oscillationMap_center (c := D.c) (ε := oscillationRate k)
     (ρ := D.ρ) D.ℓ D.v (oscillationRate_pos k).ne').fderiv
@@ -499,7 +481,6 @@ private theorem not_isEmbedding_of_modelOscillation {E H M : Type*} [NormedAddCo
     {r : ℝ} (D : ModelOscillation E n (extChartAt I x x) r)
     (hK : IsCompact (tsupport (D.ρ.toFun)))
     (hKt : tsupport (D.ρ.toFun) ⊆ interior (extChartAt I x).target)
-    (ht : interior (extChartAt I x).target ∈ 𝓝 (extChartAt I x x))
     (G : ℕ → M ≃ₘ^(↑n)⟮I, I⟯ M)
     (hG : ∀ k, G k = (D.F k).chartExtend x hK hKt (D.eq_self_of_notMem_tsupport k))
     (hC0 : Tendsto (fun k ↦ (G k).toContMDiffMap.toContinuousMap) atTop
@@ -527,11 +508,11 @@ private theorem not_isEmbedding_of_modelOscillation {E H M : Type*} [NormedAddCo
   have hev := (Metric.tendsto_nhds.1 hderiv) D.c D.hc
   obtain ⟨k, hk⟩ := Filter.Eventually.exists hev
   simp only [Function.comp_apply] at hk
-  have hdist := chartExtend_dist_center hx D hK hKt ht k (G k) (hG k)
+  have hdist := chartExtend_dist_center hx D hK hKt k (G k) (hG k)
   rw [hdist] at hk
   exact lt_irrefl D.c hk
 
-/-- On a nonempty compact manifold with a positive-dimensional model, forgetting smoothness
+/-- On a nonempty compact manifold with a positive-dimensional model, forgetting differentiability
 is not a topological embedding for the compact-open topology. -/
 theorem not_isEmbedding_toContinuousMap_of_nontrivial {E H M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [LocallyCompactSpace E] [Nontrivial E]
@@ -572,7 +553,7 @@ theorem not_isEmbedding_toContinuousMap_of_nontrivial {E H M : Type*} [NormedAdd
       (fun z : E ↦ ⟨D.ρ.nonneg, D.ρ.le_one⟩) D.ℓ D.v (extChartAt I x x) hK hKt D.F
       D.apply_eq D.eq_self_of_notMem_tsupport
   -- `G` is the chart-extension family used by the derivative computation.
-  exact not_isEmbedding_of_modelOscillation hn hx D hK hKt ht G (fun _ ↦ rfl) hC0
+  exact not_isEmbedding_of_modelOscillation hn hx D hK hKt G (fun _ ↦ rfl) hC0
 
 /-- For a nonempty compact manifold with a locally compact model, the forgetful map to
 compact-open maps is an embedding exactly when the model is zero-dimensional. -/
@@ -583,17 +564,10 @@ theorem isEmbedding_toContinuousMap_iff_subsingleton {E H M : Type*} [NormedAddC
     {n : ℕ∞} [IsManifold I n M] (hn : 1 ≤ n) :
     Topology.IsEmbedding
       (fun f : M ≃ₘ^(↑n)⟮I, I⟯ M ↦ f.toContMDiffMap.toContinuousMap) ↔ Subsingleton E := by
-  by_cases hE : Subsingleton E
-  · constructor
-    · exact fun _ ↦ hE
-    · intro _
-      let _ := hE
-      exact isEmbedding_toContinuousMap_of_subsingleton
-  · let _ : Nontrivial E := not_subsingleton_iff_nontrivial.mp hE
-    constructor
-    · intro hemb
-      exact (not_isEmbedding_toContinuousMap_of_nontrivial hn hemb).elim
-    · intro h
-      exact (hE h).elim
+  rw [← not_nontrivial_iff_subsingleton, iff_not_comm]
+  exact ⟨fun hE ↦ let _ : Nontrivial E := hE; not_isEmbedding_toContinuousMap_of_nontrivial hn,
+    fun h ↦ Classical.byContradiction fun hE ↦ h
+      (let _ : Subsingleton E := not_nontrivial_iff_subsingleton.1 hE
+       isEmbedding_toContinuousMap_of_subsingleton)⟩
 
 end Diffeomorph
