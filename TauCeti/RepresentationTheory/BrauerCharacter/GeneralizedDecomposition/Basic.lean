@@ -1,0 +1,308 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.BrauerCharacter.Basis
+public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Basic
+import TauCeti.RepresentationTheory.BrauerCharacter.Virtual
+import TauCeti.RepresentationTheory.CentralCharacter
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
+import TauCeti.RepresentationTheory.Irreducible
+
+/-!
+# Generalized decomposition numbers
+
+Let `G` be a finite group, `k` a field of characteristic `p` with a primitive `m`-th root of unity,
+where `m` is divisible by the order of every `p`-regular element of `G`, and `τ` an identification
+of the `m`-th roots of unity of `k` with those of a field `L` of characteristic zero (the case of
+interest is `L = ℂ`). For an element `u` of `G`, in practice of `p`-power order, let `(σ i)` be a
+complete family of pairwise inequivalent irreducible representations over `k` of the centralizer
+`C_G(u)`, with Brauer characters `φ i`. The **generalized decomposition numbers** of a class
+function `χ` of `G` at `u` are the scalars `d i` with
+
+`χ (u * v) = ∑ i, d i * φ i v` for every `p`-regular `v ∈ C_G(u)`.
+
+They exist and are unique because the `φ i` are a basis of the functions on the `p`-regular classes
+of `C_G(u)` (`TauCeti.brauerCharacterBasis`). For the irreducible characters `χ` of `G` and `u`
+running over representatives of the classes of elements of `p`-power order, they are the entries of
+the matrix of generalized decomposition numbers `d^u_{χφ}` of `G`. Every element of `G` is conjugate
+to such a product `u * v`, so they determine `χ`.
+
+At `u = 1` they are the ordinary decomposition numbers, natural numbers. In general they are neither
+nonnegative nor rational: they are integral combinations of the roots of unity whose order divides
+that of `u`. The reason is that `u` is central in `C_G(u)`, so that it acts by such a root of unity
+on every irreducible constituent of the restriction of `χ`, and that ordinary characters are
+integral combinations of irreducible Brauer characters on the `p`-regular elements.
+
+## Main definitions
+
+* `TauCeti.ClassFunction.translateCentralizer`: the class function `c ↦ χ (u * c)` on `C_G(u)`.
+* `TauCeti.generalizedDecompositionNumber`: the generalized decomposition numbers at `u`, as a
+  linear function of the class function.
+
+## Main results
+
+* `TauCeti.apply_mul_eq_sum_generalizedDecompositionNumber_mul` and
+  `TauCeti.generalizedDecompositionNumber_eq_iff`: the defining expansion and its uniqueness.
+* `TauCeti.generalizedDecompositionNumber_mem_of_forall_pow_eq_one_mem` and
+  `TauCeti.generalizedDecompositionNumber_mem_adjoin`: **integrality**. The generalized
+  decomposition numbers of a virtual character lie in `ℤ[ζ]`, for `ζ` a primitive root of unity of
+  order `orderOf u`.
+* `TauCeti.generalizedDecompositionNumber_one_eq_decompositionMatrix`: at `u = 1` they are the
+  entries of the decomposition matrix.
+* `TauCeti.generalizedDecompositionNumber_of_isPGroup`: if `C_G(u)` is a `p`-group, the only
+  generalized decomposition number of `χ` at `u` is the value `χ u`.
+
+## References
+
+* B. Sambale, *Blocks of Finite Groups and Their Invariants*, Lecture Notes in Mathematics 2127,
+  Definition 1.9, p. 15.
+-/
+
+public section
+
+open MonoidAlgebra Module Subgroup
+
+namespace TauCeti
+
+universe u v w
+
+/-! ### Translation by a central element of a centralizer -/
+
+namespace ClassFunction
+
+variable {L G : Type*} [CommSemiring L] [Group G]
+
+/-- **Translation by `u` on its centralizer**: for a class function `f` on `G`, the class function
+`c ↦ f (u * c)` on `C_G(u)`. -/
+def translateCentralizer (u : G) : ClassFunction L G →ₗ[L] ClassFunction L (centralizer {u}) where
+  toFun f := ⟨fun c ↦ f.val (u * c), mem_iff.2 fun c d ↦ by
+    have hu : u * (d : G) = d * u := (mem_centralizer_singleton_iff.1 d.property).eq.symm
+    rw [← apply_conj f (d : G) (u * c)]
+    simp [← mul_assoc, hu]⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem translateCentralizer_apply (u : G) (f : ClassFunction L G) (c : centralizer {u}) :
+    (translateCentralizer u f).val c = f.val (u * c) := (rfl)
+
+end ClassFunction
+
+/-! ### The numbers and their characterization -/
+
+section Definition
+
+variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] (p : ℕ) [Fact p.Prime]
+  [CharP k p] {L : Type*} [Field L] [CharZero L] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m]
+  (τ : rootsOfUnity m k ≃* rootsOfUnity m L) {u : G}
+  (hdvd : ∀ c : centralizer {u}, p.Coprime (orderOf c) → orderOf c ∣ m)
+  {ι : Type*} {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+  [∀ i, FiniteDimensional k (V i)] (σ : ∀ i, Representation k (centralizer {u}) (V i))
+  [∀ i, (σ i).IsIrreducible] (h : Pairwise fun i j ↦ IsEmpty ((σ i).Equiv (σ j)))
+  (hcomp : ∀ (W : Type (max u v)) [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (σ' : Representation k (centralizer {u}) W), σ'.IsIrreducible →
+      ∃ i, Nonempty (σ'.Equiv (σ i)))
+
+/-- **The generalized decomposition numbers** at an element `u` of `G`, with respect to a complete
+family `(σ i)` of pairwise inequivalent irreducible representations of `C_G(u)` over `k`: the
+coordinates of the function `v ↦ χ (u * v)` on the `p`-regular classes of `C_G(u)` in the basis of
+the irreducible Brauer characters of the `σ i`. They depend linearly on the class function `χ`. For
+`χ` an irreducible character of `G` and `φ` the Brauer character of `σ i`, the number
+`generalizedDecompositionNumber p τ hdvd σ h hcomp χ i` is usually written `d^u_{χφ}`. -/
+noncomputable def generalizedDecompositionNumber : ClassFunction L G →ₗ[L] ι →₀ L :=
+  (brauerCharacterBasis p τ hdvd σ h hcomp).repr.toLinearMap ∘ₗ
+    ClassFunction.restrictPRegular p ∘ₗ ClassFunction.translateCentralizer u
+
+/-- The generalized decomposition numbers at `u` are the coordinates of the translate by `u` in the
+basis of irreducible Brauer characters of the centralizer. -/
+theorem generalizedDecompositionNumber_def (χ : ClassFunction L G) :
+    generalizedDecompositionNumber p τ hdvd σ h hcomp χ =
+      (brauerCharacterBasis p τ hdvd σ h hcomp).repr
+        (ClassFunction.restrictPRegular p (ClassFunction.translateCentralizer u χ)) := (rfl)
+
+/-- **Uniqueness of the generalized decomposition numbers**: they are the only scalars `d i` with
+`χ (u * v) = ∑ i, d i * φ i v` for every `p`-regular `v` in the centralizer of `u`. -/
+theorem generalizedDecompositionNumber_eq_iff [Fintype ι] {χ : ClassFunction L G} {d : ι → L} :
+    ⇑(generalizedDecompositionNumber p τ hdvd σ h hcomp χ) = d ↔
+      ∀ v : centralizer {u}, p.Coprime (orderOf v) →
+        χ.val (u * v) = ∑ i, d i * (σ i).brauerCharacter p τ v := by
+  simp [generalizedDecompositionNumber_def, brauerCharacterBasis_repr_restrictPRegular_eq_iff]
+
+/-- **The defining expansion**: `χ (u * v) = ∑ i, d i * φ i v` for every `p`-regular element `v` of
+the centralizer of `u`, where the `d i` are the generalized decomposition numbers of `χ` at `u` and
+`φ i` is the Brauer character of `σ i`. -/
+theorem apply_mul_eq_sum_generalizedDecompositionNumber_mul [Fintype ι] (χ : ClassFunction L G)
+    {v : centralizer {u}} (hv : p.Coprime (orderOf v)) :
+    χ.val (u * v) = ∑ i, generalizedDecompositionNumber p τ hdvd σ h hcomp χ i *
+      (σ i).brauerCharacter p τ v :=
+  (generalizedDecompositionNumber_eq_iff p τ hdvd σ h hcomp).1 rfl v hv
+
+/-- The generalized decomposition numbers at `u` vanish on a class function that vanishes at the
+products of `u` with the `p`-regular elements of its centralizer. -/
+theorem generalizedDecompositionNumber_eq_zero {χ : ClassFunction L G}
+    (hχ : ∀ v : centralizer {u}, p.Coprime (orderOf v) → χ.val (u * v) = 0) :
+    generalizedDecompositionNumber p τ hdvd σ h hcomp χ = 0 := by
+  have : ClassFunction.restrictPRegular p (ClassFunction.translateCentralizer u χ) = 0 := by
+    rw [← map_zero (ClassFunction.restrictPRegular p), ClassFunction.restrictPRegular_eq_iff]
+    simpa using hχ
+  rw [generalizedDecompositionNumber_def, this, map_zero]
+
+/-! ### Integrality -/
+
+/-- **Integrality of the generalized decomposition numbers.** Let `L` be algebraically closed. The
+generalized decomposition numbers at `u` of a virtual character of `G` over `L` lie in every subring
+of `L` that contains the roots of unity of order dividing the order of `u`. -/
+theorem generalizedDecompositionNumber_mem_of_forall_pow_eq_one_mem [IsAlgClosed L]
+    {χ : ClassFunction L G} (hχ : (χ : G → L) ∈ virtualCharacters L G) {A : Subring L}
+    (hA : ∀ x : L, x ^ orderOf u = 1 → x ∈ A) (i : ι) :
+    generalizedDecompositionNumber p τ hdvd σ h hcomp χ i ∈ A := by
+  let z : centralizer {u} := ⟨u, mem_centralizer_singleton_iff.2 (Commute.refl u)⟩
+  have hz : z ∈ center (centralizer {u}) := mem_center_iff.2 fun c ↦
+    Subtype.ext (mem_centralizer_singleton_iff.1 c.property).eq
+  have hzu : orderOf z = orderOf u := Subgroup.orderOf_mk _ _
+  let : Invertible (Nat.card (centralizer {u}) : L) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+  -- Expand the restriction of `χ` to the centralizer in irreducible characters `ψ j`; the central
+  -- element `u` acts on the representation affording `ψ j` by a root of unity `c j`.
+  obtain ⟨n, hn⟩ := mem_virtualCharacters_iff.1
+    (comp_mem_virtualCharacters (centralizer {u}).subtype hχ)
+  choose c hc hcz using fun j ↦
+    Representation.IsIrreducible.exists_pow_eq_one_forall_character_mul_eq
+      (ρ := irreducibleRepresentation L (G := centralizer {u}) j) inferInstance hz
+  let ψ (j) := ClassFunction.ofCharacter (irreducibleRepresentation L (G := centralizer {u}) j)
+  have hsum : ClassFunction.translateCentralizer u χ = ∑ j, ((n j : L) * c j) • ψ j := by
+    ext g
+    have hg := congrFun hn (z * g)
+    simp only [Finset.sum_apply, Pi.smul_apply, ← character_irreducibleRepresentation, hcz] at hg
+    simpa [ψ, z, mul_assoc] using hg
+  rw [generalizedDecompositionNumber_def, hsum]
+  simp only [map_sum, map_smul, sum_apply, _root_.smul_apply]
+  refine sum_mem fun j _ ↦ ?_
+  obtain ⟨a, ha⟩ := exists_int_brauerCharacterBasis_repr_eq p τ hdvd σ h hcomp (ψ j)
+    (by simp [ψ]) i
+  rw [ha]
+  exact mul_mem (mul_mem (intCast_mem A _) (hA _ (hzu ▸ hc j))) (intCast_mem A a)
+
+/-- **The generalized decomposition numbers lie in `ℤ[ζ]`**, for `ζ` a primitive root of unity whose
+order is the order of `u`, for instance `exp (2πi / |u|)` in `ℂ`. -/
+theorem generalizedDecompositionNumber_mem_adjoin [IsAlgClosed L] {χ : ClassFunction L G}
+    (hχ : (χ : G → L) ∈ virtualCharacters L G) {ζ : L} (hζ : IsPrimitiveRoot ζ (orderOf u))
+    (i : ι) : generalizedDecompositionNumber p τ hdvd σ h hcomp χ i ∈ Algebra.adjoin ℤ {ζ} := by
+  refine generalizedDecompositionNumber_mem_of_forall_pow_eq_one_mem p τ hdvd σ h hcomp hχ
+    (A := (Algebra.adjoin ℤ {ζ}).toSubring) (fun x hx ↦ ?_) i
+  have : NeZero (orderOf u) := ⟨(orderOf_pos u).ne'⟩
+  obtain ⟨j, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hx
+  exact pow_mem (Algebra.self_mem_adjoin_singleton ℤ ζ) j
+
+/-! ### Centralizers that are `p`-groups -/
+
+/-- **Centralizers that are `p`-groups.** If the centralizer of `u` is a `p`-group, its only
+irreducible Brauer character is the trivial one, and the generalized decomposition number of `χ` at
+`u` is the value `χ u`. -/
+theorem generalizedDecompositionNumber_of_isPGroup (hC : IsPGroup p (centralizer {u}))
+    (χ : ClassFunction L G) (i : ι) :
+    generalizedDecompositionNumber p τ hdvd σ h hcomp χ i = χ.val u := by
+  have he (j : ι) : Nonempty ((σ j).Equiv (Representation.trivial k (centralizer {u}) k)) := by
+    have : IsSimpleModule (MonoidAlgebra k (centralizer {u})) (σ j).asModule :=
+      (Representation.irreducible_iff_isSimpleModule_asModule _).1 inferInstance
+    exact Representation.nonempty_equiv_iff.2 (nonempty_linearEquiv_trivial_of_isPGroup p hC _)
+  have : Subsingleton ι := ⟨fun j j' ↦ by_contra fun hj ↦
+    (h hj).elim ((he j).some.trans (he j').some.symm)⟩
+  let := Fintype.ofFinite ι
+  have hone : finrank k (V i) = 1 := by simpa using (he i).some.toLinearEquiv.finrank_eq
+  have hval := apply_mul_eq_sum_generalizedDecompositionNumber_mul p τ hdvd σ h hcomp χ (v := 1)
+    (by simp)
+  rw [Fintype.sum_subsingleton _ i, Representation.brauerCharacter_one, hone] at hval
+  simpa using hval.symm
+
+end Definition
+
+/-! ### The case `u = 1` -/
+
+/-- The centralizer of `1` is the whole group. -/
+noncomputable def centralizerOneEquiv (G : Type*) [Group G] : centralizer {(1 : G)} ≃* G :=
+  .ofBijective (centralizer {1}).subtype
+    ⟨subtype_injective _, fun g ↦ ⟨⟨g, mem_centralizer_singleton_iff.2 (Commute.one_right g)⟩, rfl⟩⟩
+
+@[simp]
+theorem centralizerOneEquiv_apply {G : Type*} [Group G] (c : centralizer {(1 : G)}) :
+    centralizerOneEquiv G c = c := (rfl)
+
+@[simp]
+theorem coe_centralizerOneEquiv_symm_apply {G : Type*} [Group G] (g : G) :
+    ((centralizerOneEquiv G).symm g : G) = g :=
+  (centralizerOneEquiv G).apply_symm_apply g
+
+section One
+
+variable {O : Type u} [CommRing O] [IsDomain O] [IsLocalRing O] {G : Type v} [Group G] [Finite G]
+  {κ : Type*} {M : κ → Type v} [∀ c, AddCommGroup (M c)] [∀ c, Module O (M c)]
+  [∀ c, Module.Finite O (M c)] [∀ c, Module.Free O (M c)] (ρ : ∀ c, Representation O G (M c))
+  (p : ℕ) [Fact p.Prime] [CharP (IsLocalRing.ResidueField O) p] {L : Type*} [Field L] [CharZero L]
+  {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity O m]
+  [HasEnoughRootsOfUnity (IsLocalRing.ResidueField O) m]
+  (τ : rootsOfUnity m (IsLocalRing.ResidueField O) ≃* rootsOfUnity m L)
+  (hdvd : ∀ c : centralizer {(1 : G)}, p.Coprime (orderOf c) → orderOf c ∣ m)
+  {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
+  [∀ i, Module (IsLocalRing.ResidueField O) (V i)]
+  [∀ i, FiniteDimensional (IsLocalRing.ResidueField O) (V i)]
+  (σ : ∀ i, Representation (IsLocalRing.ResidueField O) (centralizer {(1 : G)}) (V i))
+  [∀ i, (σ i).IsIrreducible] (h : Pairwise fun i j ↦ IsEmpty ((σ i).Equiv (σ j)))
+  (hcomp : ∀ (W : Type (max u v)) [AddCommGroup W] [Module (IsLocalRing.ResidueField O) W]
+    [FiniteDimensional (IsLocalRing.ResidueField O) W]
+    (σ' : Representation (IsLocalRing.ResidueField O) (centralizer {(1 : G)}) W),
+      σ'.IsIrreducible → ∃ i, Nonempty (σ'.Equiv (σ i)))
+
+/-- **At `u = 1` the generalized decomposition numbers are the decomposition numbers.** Let `O` be a
+local domain containing a primitive `m`-th root of unity, with residue field `k` of characteristic
+`p`, and `f : O →+* L` a ring homomorphism compatible with the identification `τ` of the `m`-th
+roots of unity of `k` with those of `L`. If `χ` is the character of the lattice `ρ c`, read in `L`
+through `f`, then its generalized decomposition numbers at `1` are the Jordan–Hölder multiplicities
+of the `σ i` in the reduction of `ρ c`, where the irreducible representations `σ i` of the
+centralizer of `1` are read as representations of `G`. -/
+theorem generalizedDecompositionNumber_one_eq_decompositionMatrix (f : O →+* L)
+    (hf : ∀ x : O, x ^ m = 1 →
+      rootsOfUnityLift τ (algebraMap O (IsLocalRing.ResidueField O) x) = f x)
+    {χ : ClassFunction L G} {c : κ} (hχ : ∀ g, χ.val g = f (LinearMap.trace O (M c) (ρ c g)))
+    (i : ι) :
+    generalizedDecompositionNumber p τ hdvd σ h hcomp χ i =
+      decompositionMatrix ρ (fun i ↦ Representation.asModule
+        ((σ i).comp (centralizerOneEquiv G).symm.toMonoidHom)) c i := by
+  let := Fintype.ofFinite ι
+  let e := (centralizerOneEquiv G).symm
+  let σ' (i : ι) : Representation (IsLocalRing.ResidueField O) G (V i) := (σ i).comp e.toMonoidHom
+  have hσ (i : ι) : (σ' i).comp e.symm.toMonoidHom = σ i := by ext; simp [σ']
+  have (i : ι) : (σ' i).IsIrreducible := by
+    have : Representation.IsIrreducible ((σ' i).comp e.symm.toMonoidHom) := by
+      rw [hσ i]; infer_instance
+    exact .of_comp e.symm.toMonoidHom
+  have hh : Pairwise fun i j ↦ IsEmpty ((σ' i).Equiv (σ' j)) := fun i j hij ↦
+    not_nonempty_iff.1 fun hij' ↦ not_nonempty_iff.2 (h hij)
+      ((Representation.nonempty_equiv_comp_iff_of_surjective _ e.surjective).1 hij')
+  have hc : ∀ (W : Type (max u v)) [AddCommGroup W] [Module (IsLocalRing.ResidueField O) W]
+      [FiniteDimensional (IsLocalRing.ResidueField O) W]
+      (π : Representation (IsLocalRing.ResidueField O) G W),
+        π.IsIrreducible → ∃ i, Nonempty (π.Equiv (σ' i)) := fun W _ _ _ π hπ ↦ by
+    have hπe : (π.comp e.symm.toMonoidHom).comp e.toMonoidHom = π := by ext; simp
+    have : Representation.IsIrreducible
+        ((π.comp e.symm.toMonoidHom).comp e.toMonoidHom) := by rwa [hπe]
+    obtain ⟨i, ⟨φ⟩⟩ := hcomp W (π.comp e.symm.toMonoidHom) (.of_comp e.toMonoidHom)
+    exact ⟨i, ⟨hπe ▸ φ.res e.toMonoidHom⟩⟩
+  refine congrFun ((generalizedDecompositionNumber_eq_iff p τ hdvd σ h hcomp (χ := χ)
+    (d := fun i ↦ (decompositionMatrix ρ (fun i ↦ (σ' i).asModule) c i : L))).2 fun v hv ↦ ?_) i
+  have hv' : p.Coprime (orderOf (v : G)) := by rwa [Subgroup.orderOf_coe]
+  rw [one_mul, hχ, character_eq_sum_decompositionMatrix_mul ρ σ' p τ hh hc f hf hv'
+    (by rw [Subgroup.orderOf_coe]; exact hdvd v hv) c]
+  refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
+  rw [Representation.brauerCharacter_comp_of_injective p τ (σ i) e.toMonoidHom e.injective]
+  congr 1
+  exact Subtype.ext (coe_centralizerOneEquiv_symm_apply _)
+
+end One
+
+end TauCeti

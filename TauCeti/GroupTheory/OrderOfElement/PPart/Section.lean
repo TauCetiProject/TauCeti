@@ -48,6 +48,8 @@ An element `s` is **`p`-regular** when `(orderOf s).Coprime p`.
 * `TauCeti.pFreePartEquiv_conj`: the parametrization is equivariant for conjugation by `C_G(x)`.
 * `TauCeti.isConj_iff_exists_mem_centralizer`: two elements with `p`-part `x` are conjugate in
   `G` exactly when their `p`-free parts are conjugate by an element of `C_G(x)`.
+* `TauCeti.conj_mul_eq_mul_iff_of_mem_centralizer`: for `p`-regular `s` and `t` in `C_G(x)`, the
+  elements conjugating `s * x` to `t * x` are those of `C_G(x)` conjugating `s` to `t`.
 * `TauCeti.bijOn_centralizerConjClassesMul`: the `p`-regular classes of `C_G(x)` correspond to the
   classes of `G` in the section of `x`.
 * `TauCeti.natCard_conjClasses_eq_sum`: the number of conjugacy classes of a finite group is the
@@ -218,6 +220,23 @@ theorem isConj_iff_exists_mem_centralizer {x g h : G} (hg : pPart p g = x) (hh :
           conv_lhs => rw [← pFreePart_mul_pPart p g]
           group
       _ = h := by rw [hcg, hg, hcx, ← hh, pFreePart_mul_pPart]
+
+/-- **Conjugators within a section.** Let `x` have `p`-power order and let `s`, `t` be `p`-regular
+elements of `C_G(x)`. The elements conjugating `s * x` to `t * x` are the elements of `C_G(x)`
+conjugating `s` to `t`. -/
+theorem conj_mul_eq_mul_iff_of_mem_centralizer (hp : p.Prime) {x s t c : G} {k : ℕ}
+    (hx : orderOf x = p ^ k) (hs : s ∈ centralizer {x}) (hsp : (orderOf s).Coprime p)
+    (ht : t ∈ centralizer {x}) (htp : (orderOf t).Coprime p) :
+    c * (s * x) * c⁻¹ = t * x ↔ c ∈ centralizer {x} ∧ c * s * c⁻¹ = t := by
+  have hmul : c * (s * x) * c⁻¹ = c * s * c⁻¹ * (c * x * c⁻¹) := by group
+  have hmem : c ∈ centralizer {x} ↔ c * x * c⁻¹ = x := by
+    rw [mem_centralizer_singleton_iff, commute_iff_eq, mul_inv_eq_iff_eq_mul]
+  refine ⟨fun h ↦ ?_, fun ⟨hc, hst⟩ ↦ by rw [hmul, hst, hmem.1 hc]⟩
+  have hc := congrArg (pPart p) h
+  rw [pPart_conj, pPart_mul_of_mem_centralizer hp hx hs hsp,
+    pPart_mul_of_mem_centralizer hp hx ht htp] at hc
+  refine ⟨hmem.2 hc, ?_⟩
+  rwa [hmul, hc, mul_left_inj] at h
 
 /-! ### `p`-regular classes -/
 

@@ -30,6 +30,8 @@ makes the independent family span.
 
 ## Main definitions
 
+* `TauCeti.ClassFunction.restrictPRegular`: the restriction of a class function to the `p`-regular
+  conjugacy classes.
 * `Representation.brauerCharacterPRegular`: the Brauer character as a function on the `p`-regular
   conjugacy classes.
 * `TauCeti.brauerCharacterBasis`: the basis of `pRegularConjClasses p G → L` formed by the
@@ -39,6 +41,8 @@ makes the independent family span.
 
 * `TauCeti.linearIndependent_brauerCharacterPRegular` and
   `TauCeti.span_brauerCharacterPRegular_eq_top`: **the basis theorem**.
+* `TauCeti.brauerCharacterBasis_repr_restrictPRegular_eq_iff`: the coordinates of a class function
+  are characterized by its expansion at the `p`-regular elements.
 
 ## References
 
@@ -50,6 +54,35 @@ makes the independent family span.
 public section
 
 open MonoidAlgebra Module
+
+namespace TauCeti
+
+/-- **Restriction to the `p`-regular classes**: a class function on `G`, read on the conjugacy
+classes of the elements of order prime to `p`. -/
+noncomputable def ClassFunction.restrictPRegular {L G : Type*} [CommSemiring L] [Group G] (p : ℕ) :
+    ClassFunction L G →ₗ[L] (pRegularConjClasses p G → L) :=
+  LinearMap.funLeft L L Subtype.val ∘ₗ (ClassFunction.equivConjClasses).toLinearMap
+
+/-- The restriction of `f` to the `p`-regular classes takes at the class of `g` the value `f g`. -/
+@[simp]
+theorem ClassFunction.restrictPRegular_mk {L G : Type*} [CommSemiring L] [Group G] (p : ℕ)
+    (f : ClassFunction L G) {g : G} (hg : ConjClasses.mk g ∈ pRegularConjClasses p G) :
+    ClassFunction.restrictPRegular p f ⟨ConjClasses.mk g, hg⟩ = f.val g := by
+  simp [restrictPRegular, LinearMap.funLeft_apply]
+
+/-- Two class functions have the same restriction to the `p`-regular classes exactly when they
+agree at the elements of order prime to `p`. -/
+theorem ClassFunction.restrictPRegular_eq_iff {L G : Type*} [CommSemiring L] [Group G] {p : ℕ}
+    {f f' : ClassFunction L G} :
+    ClassFunction.restrictPRegular p f = ClassFunction.restrictPRegular p f' ↔
+      ∀ g : G, p.Coprime (orderOf g) → f.val g = f'.val g := by
+  refine ⟨fun h g hg ↦ ?_, fun h ↦ ?_⟩
+  · simpa using congrFun h ⟨ConjClasses.mk g, (mk_mem_pRegularConjClasses_iff p).2 hg.symm⟩
+  · ext ⟨c, hc⟩
+    obtain ⟨g, rfl⟩ := ConjClasses.exists_rep c
+    simpa using h g ((mk_mem_pRegularConjClasses_iff p).1 hc).symm
+
+end TauCeti
 
 namespace Representation
 
@@ -72,6 +105,15 @@ variable (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (ρ : Represent
 theorem brauerCharacterPRegular_mk {g : G} (hg : ConjClasses.mk g ∈ pRegularConjClasses p G) :
     ρ.brauerCharacterPRegular p τ ⟨ConjClasses.mk g, hg⟩ = ρ.brauerCharacter p τ g :=
   ClassFunction.toConjClasses_mk _ g
+
+/-- The Brauer character on the `p`-regular classes is the restriction of the class function
+`ρ.brauerCharacter p τ`. -/
+theorem brauerCharacterPRegular_eq_restrictPRegular :
+    ρ.brauerCharacterPRegular p τ = ClassFunction.restrictPRegular p
+      ⟨ρ.brauerCharacter p τ, ρ.brauerCharacter_mem_classFunction p τ⟩ := by
+  ext ⟨c, hc⟩
+  obtain ⟨g, rfl⟩ := ConjClasses.exists_rep c
+  simp
 
 /-- Equivalent representations have the same Brauer character on the `p`-regular classes. -/
 theorem Equiv.brauerCharacterPRegular_eq {W : Type*} [AddCommGroup W] [Module k W]
@@ -160,5 +202,28 @@ theorem coe_brauerCharacterBasis
       (σ : Representation k G W), σ.IsIrreducible → ∃ i, Nonempty (σ.Equiv (ρ i))) :
     ⇑(brauerCharacterBasis p τ hdvd ρ h hcomp) = fun i ↦ (ρ i).brauerCharacterPRegular p τ :=
   Basis.coe_mk _ _
+
+/-- **Coordinates in the basis of irreducible Brauer characters.** The coordinates of the
+restriction of a class function `f` to the `p`-regular classes are the unique scalars `a i` with
+`f g = ∑ i, a i * φ i g` at every `p`-regular `g`, for `φ i` the Brauer character of `ρ i`. -/
+theorem brauerCharacterBasis_repr_restrictPRegular_eq_iff
+    (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) {ι : Type*} [Fintype ι]
+    {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    [∀ i, FiniteDimensional k (V i)] (ρ : ∀ i, Representation k G (V i))
+    [∀ i, (ρ i).IsIrreducible] (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
+    (hcomp : ∀ (W : Type (max u v)) [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+      (σ : Representation k G W), σ.IsIrreducible → ∃ i, Nonempty (σ.Equiv (ρ i)))
+    (f : ClassFunction L G) (a : ι → L) :
+    ⇑((brauerCharacterBasis p τ hdvd ρ h hcomp).repr (ClassFunction.restrictPRegular p f)) = a ↔
+      ∀ g : G, p.Coprime (orderOf g) → f.val g = ∑ i, a i * (ρ i).brauerCharacter p τ g := by
+  let F : ClassFunction L G :=
+    ∑ i, a i • ⟨(ρ i).brauerCharacter p τ, (ρ i).brauerCharacter_mem_classFunction p τ⟩
+  have hF (g : G) : F.val g = ∑ i, a i * (ρ i).brauerCharacter p τ g := by simp [F]
+  have hsum : ClassFunction.restrictPRegular p F =
+      (brauerCharacterBasis p τ hdvd ρ h hcomp).equivFun.symm a := by
+    simp only [F, map_sum, map_smul, Basis.equivFun_symm_apply, coe_brauerCharacterBasis,
+      Representation.brauerCharacterPRegular_eq_restrictPRegular]
+  simp only [← hF, ← ClassFunction.restrictPRegular_eq_iff, hsum, LinearEquiv.eq_symm_apply,
+    Basis.equivFun_apply]
 
 end TauCeti

@@ -59,6 +59,10 @@ independently ordered families it holds after the corresponding reindexing of th
   `p`-singular elements.
 * `TauCeti.projectiveCharacter_mem_classFunction`: a projective character is a class
   function.
+* `TauCeti.pairwise_isEmpty_equiv_ofModule'`,
+  `TauCeti.IsExhaustiveSimpleFamily.exists_equiv_ofModule'`: an exhaustive family of pairwise
+  non-isomorphic simple modules gives a complete family of pairwise inequivalent irreducible
+  representations.
 
 ## References
 
@@ -136,6 +140,50 @@ theorem projectiveCharacter_mem_classFunction :
 
 end ProjectiveCharacterGroup
 
+/-! ### Families of simple modules as families of representations -/
+
+section SimpleFamily
+
+variable {k : Type*} [Field k] {G : Type*} [Monoid G]
+
+/-- The representation `Representation.ofModule' M` of a simple `k[G]`-module `M` is irreducible. -/
+instance isIrreducible_ofModule' (M : Type*) [AddCommGroup M] [Module k M]
+    [Module (MonoidAlgebra k G) M] [IsScalarTower k (MonoidAlgebra k G) M]
+    [IsSimpleModule (MonoidAlgebra k G) M] :
+    (_root_.Representation.ofModule' (k := k) (G := G) M).IsIrreducible :=
+  (TauCeti.Representation.isIrreducible_ofModule'_iff M).2 inferInstance
+
+/-- Pairwise non-isomorphic `k[G]`-modules give pairwise inequivalent representations
+`Representation.ofModule'`. -/
+theorem pairwise_isEmpty_equiv_ofModule' {I : Type*} {S : I → Type*} [∀ i, AddCommGroup (S i)]
+    [∀ i, Module k (S i)] [∀ i, Module (MonoidAlgebra k G) (S i)]
+    [∀ i, IsScalarTower k (MonoidAlgebra k G) (S i)]
+    (hS : Pairwise fun i j ↦ IsEmpty (S i ≃ₗ[MonoidAlgebra k G] S j)) :
+    Pairwise fun i j ↦ IsEmpty ((_root_.Representation.ofModule' (k := k) (G := G) (S i)).Equiv
+      (_root_.Representation.ofModule' (k := k) (G := G) (S j))) := fun i j hij ↦
+  ⟨fun φ ↦ (hS hij).elim ((TauCeti.Representation.ofModule'AsModuleEquiv (S i)).symm.trans
+    ((TauCeti.Representation.asModuleLinearEquivOfEquiv φ).trans
+      (TauCeti.Representation.ofModule'AsModuleEquiv (S j))))⟩
+
+/-- If `(S i)` is an exhaustive family of simple `k[G]`-modules, every finite-dimensional
+irreducible representation of `G` over `k` is equivalent to some
+`Representation.ofModule' (S i)`. -/
+theorem IsExhaustiveSimpleFamily.exists_equiv_ofModule' {k : Type u} [Field k] {G : Type u}
+    [Monoid G] {I : Type v} {S : I → FGModuleCat.{u} (MonoidAlgebra k G)}
+    [∀ i, Module k (S i).obj] [∀ i, IsScalarTower k (MonoidAlgebra k G) (S i).obj]
+    (hS : IsExhaustiveSimpleFamily S) (W : Type u) [AddCommGroup W] [Module k W]
+    [FiniteDimensional k W] (ρ : _root_.Representation k G W) (hρ : ρ.IsIrreducible) :
+    ∃ i, Nonempty (ρ.Equiv (_root_.Representation.ofModule' (k := k) (G := G) (S i).obj)) := by
+  have hsimple : IsSimpleModule (MonoidAlgebra k G) ρ.asModule :=
+    (_root_.Representation.irreducible_iff_isSimpleModule_asModule ρ).mp hρ
+  obtain ⟨i, ⟨e⟩⟩ := (isExhaustiveSimpleFamily_iff S).mp hS
+    (@FGModuleCat.of (MonoidAlgebra k G) _ ρ.asModule _ _
+      (Module.Finite.of_restrictScalars_finite k (MonoidAlgebra k G) ρ.asModule)) hsimple
+  exact ⟨i, ⟨TauCeti.Representation.equivOfAsModuleLinearEquiv
+    (e.trans (TauCeti.Representation.ofModule'AsModuleEquiv (S i).obj).symm)⟩⟩
+
+end SimpleFamily
+
 section ProjectiveCharacterExpansion
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {p : ℕ} [Fact p.Prime] [CharP k p]
@@ -173,26 +221,8 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul
       ∑ i, (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j : L) *
         (_root_.Representation.ofModule' (k := k) (G := G)
           ↥(S i).obj).brauerCharacter p τ g := by
-  have hpair : Pairwise fun i j ↦ IsEmpty ((_root_.Representation.ofModule' (k := k) (G := G)
-          ↥(S i).obj).Equiv (_root_.Representation.ofModule' (k := k) (G := G)
-          ↥(S j).obj)) := by
-    intro i j hij
-    exact ⟨fun φ ↦ (hSnoniso hij).elim
-      ((TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm.trans
-        ((TauCeti.Representation.asModuleLinearEquivOfEquiv φ).trans
-          (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S j).obj)))⟩
-  have hcomp : ∀ (W' : Type u) [AddCommGroup W'] [Module k W'] [FiniteDimensional k W']
-      (τ' : _root_.Representation k G W'), τ'.IsIrreducible →
-        ∃ i, Nonempty (τ'.Equiv (_root_.Representation.ofModule' (k := k) (G := G)
-          ↥(S i).obj)) := by
-    intro W' _ _ _ τ' hτ'
-    have hsimple : IsSimpleModule (MonoidAlgebra k G) τ'.asModule :=
-      (_root_.Representation.irreducible_iff_isSimpleModule_asModule τ').mp hτ'
-    obtain ⟨i, ⟨e⟩⟩ := (TauCeti.isExhaustiveSimpleFamily_iff S).mp hSexhaustive
-      (@FGModuleCat.of (MonoidAlgebra k G) _ τ'.asModule _ _
-        (Module.Finite.of_restrictScalars_finite k (MonoidAlgebra k G) τ'.asModule)) hsimple
-    exact ⟨i, ⟨TauCeti.Representation.equivOfAsModuleLinearEquiv
-      (e.trans (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm)⟩⟩
+  have hpair := pairwise_isEmpty_equiv_ofModule' (k := k) hSnoniso
+  have hcomp := hSexhaustive.exists_equiv_ofModule' (k := k)
   have hterm : ∀ i, (TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G)
       (_root_.Representation.ofModule' (k := k) (G := G)
           ↥(P j).obj).asModule (_root_.Representation.ofModule' (k := k) (G := G)

@@ -52,6 +52,9 @@ The latter case is in `TauCeti.RepresentationTheory.Smooth.CentralCharacter`.
   of the line of a character `χ` is the restriction of `χ` to the centre.
 * `IsIrreducible.finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_bijective`: an
   irreducible representation of a commutative group with scalar endomorphisms is a line.
+* `Representation.IsIrreducible.exists_pow_eq_one_forall_character_mul_eq`: over an algebraically
+  closed field, multiplying the argument of an irreducible character by a central element of order
+  `n` multiplies the value by an `n`-th root of unity.
 -/
 
 public section
@@ -215,6 +218,26 @@ theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwin
   have hg : g ∈ Subgroup.center G := Subgroup.mem_center_iff.2 fun x ↦ mul_comm' x g
   exact ⟨ρ.centralCharacterOfBijectiveAlgebraMap h ⟨g, hg⟩,
     apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h ⟨g, hg⟩ v⟩
+
+/-- **Irreducible characters at the multiples of a central element.** Over an algebraically closed
+field, a central element `z` acts on a finite-dimensional irreducible representation by a scalar
+`c`, so the character `χ` satisfies `χ (z * g) = c * χ g` for every `g`. The scalar is a root of
+unity whose order divides that of `z`; if `z` has infinite order, `orderOf z = 0` and the first
+condition is empty. -/
+theorem IsIrreducible.exists_pow_eq_one_forall_character_mul_eq [IsAlgClosed k]
+    [FiniteDimensional k V] {ρ : Representation k G V} (hρ : ρ.IsIrreducible) {z : G}
+    (hz : z ∈ Subgroup.center G) :
+    ∃ c : k, c ^ orderOf z = 1 ∧ ∀ g, ρ.character (z * g) = c * ρ.character g := by
+  obtain ⟨c, hc⟩ := hρ.exists_forall_apply_eq_smul_of_mem_center
+    (Submonoid.mem_center_iff.2 (Subgroup.mem_center_iff.1 hz))
+  have hzc : ρ z = c • 1 := LinearMap.ext hc
+  refine ⟨c, ?_, fun g ↦ ?_⟩
+  · have := hρ.nontrivial
+    refine smul_left_injective k (one_ne_zero (α := Module.End k V)) ?_
+    dsimp only
+    rw [one_smul, ← one_pow (M := Module.End k V) (orderOf z), ← smul_pow, ← hzc, ← map_pow,
+      pow_orderOf_eq_one, map_one, one_pow]
+  · rw [character, map_mul, hzc, smul_mul_assoc, one_mul, map_smul, smul_eq_mul, character]
 
 end Field
 
