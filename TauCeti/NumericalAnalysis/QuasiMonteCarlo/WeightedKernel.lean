@@ -64,6 +64,8 @@ functions, and for `x, y ∈ [0, 1]`, `η(x, y) = ∫₀¹ k_x k_y` with `k_x(t)
 * `TauCeti.posSemidef_unanchoredEta`, `TauCeti.posSemidef_unanchoredKernel`: the unanchored
   kernels are positive semidefinite on the unit interval and the unit cube, for nonnegative
   weights.
+* `TauCeti.unanchoredKernel_productWeights`: for product weights the unanchored kernel is the
+  product `∏ⱼ (1 + γⱼ η(xⱼ, yⱼ))`.
 * `TauCeti.integral_unanchoredEta`, `TauCeti.integral_unanchoredKernel`: `∫₀¹ η(x, y) dy = 0`, so
   the integral of the unanchored kernel over its second argument is the weight `γ_∅`.
 * `TauCeti.integral_unanchoredEta_rotate`: `∫₀¹ η({x + t}, {y + t}) dt = B₂({x − y})`.
@@ -277,6 +279,14 @@ def productWeights (γ : ℕ → ℝ) (s : ℕ) : Finset (Fin s) → ℝ :=
 /-- The defining formula of the product weights. -/
 @[simp] theorem productWeights_apply (γ : ℕ → ℝ) (s : ℕ) (u : Finset (Fin s)) :
     productWeights γ s u = ∏ j ∈ u, γ j := (rfl)
+
+/-- For product weights, the unanchored kernel is the product of the kernels
+`1 + γⱼ η(xⱼ, yⱼ)` in one variable each. -/
+theorem unanchoredKernel_productWeights (s : ℕ) (γ : ℕ → ℝ) (x y : Cube s) :
+    unanchoredKernel s (productWeights γ s) x y =
+      ∏ j : Fin s, (1 + γ j * unanchoredEta (x j) (y j)) := by
+  simp only [unanchoredKernel_def, productWeights_apply, ← Finset.prod_mul_distrib,
+    Finset.prod_one_add, Finset.powerset_univ]
 
 /-- The unanchored kernel on the unit cube is positive semidefinite, for nonnegative weights. -/
 theorem posSemidef_unanchoredKernel (s : ℕ) {γ : Finset (Fin s) → ℝ} (hγ : ∀ u, 0 ≤ γ u) :
