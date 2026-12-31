@@ -273,8 +273,11 @@ private theorem exists_isSliceChart_inter_of_mem {n : ℕ∞ω} (hn : n ≠ 0)
     (by rwa [hker]) (e₁.open_source.inter e₂.open_source) ⟨hy₁, hy₂⟩ hgC
   refine ⟨e, hye, hC, hCs, isSliceChart_iff.2 fun z hz ↦ ?_⟩
   rw [← hker, ← he.mem_iff hz]
-  simp [g, h₁.map_apply_eq_zero_iff (q := (P₁ : E →ₗ[𝕜] C₁)) (Submodule.ker_projectionOntoL hC₁.symm) (hes hz).1,
-    h₂.map_apply_eq_zero_iff (q := (P₂ : E →ₗ[𝕜] C₂)) (Submodule.ker_projectionOntoL hC₂.symm) (hes hz).2]
+  have hz₁ : P₁ (e₁ z) = 0 ↔ z ∈ S₁ :=
+    h₁.map_apply_eq_zero_iff (Submodule.ker_projectionOntoL hC₁.symm) (hes hz).1
+  have hz₂ : P₂ (e₂ z) = 0 ↔ z ∈ S₂ :=
+    h₂.map_apply_eq_zero_iff (Submodule.ker_projectionOntoL hC₂.symm) (hes hz).2
+  simp [g, hz₁, hz₂]
 
 /-- **A transverse intersection of embedded submanifolds is an embedded submanifold.** Let
 `C^n` charts `e₁` and `e₂` (`n ≠ 0`), with inverses differentiable at the images of `y`, flatten
