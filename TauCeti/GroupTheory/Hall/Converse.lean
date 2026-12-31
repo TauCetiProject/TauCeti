@@ -50,10 +50,25 @@ namespace TauCeti
 
 variable {G : Type*} [Group G]
 
-/-- A `p`-complement of a finite group whose order `p` divides has smaller order. -/
-private theorem IsHallFor.card_lt_of_dvd_card [Finite G] {p : ℕ} {H : Subgroup G}
+/-- A group with a `p`-complement, for a prime `p`, is finite: in an infinite group, a subgroup of
+order prime to `p` has nonzero order, so its index is `0`, which a prime other than `p` divides. -/
+private theorem IsHallFor.finite_of_compl {p : ℕ} {H : Subgroup G} (hH : IsHallFor {q | q ≠ p} H)
+    (hp : p.Prime) : Finite G := by
+  refine Nat.finite_of_card_ne_zero fun h0 ↦ ?_
+  have hc : Nat.card H ≠ 0 := fun hc ↦
+    isPiGroup_iff.mp hH.isPiGroup p hp (hc ▸ dvd_zero p) rfl
+  have hi : H.index = 0 := by
+    have := H.card_mul_index
+    rw [h0] at this
+    exact (mul_eq_zero.mp this).resolve_left hc
+  obtain ⟨q, hpq, hq⟩ := Nat.exists_infinite_primes (p + 1)
+  exact hH.notMem_of_dvd_index q hq (hi ▸ dvd_zero q) (Nat.lt_of_succ_le hpq).ne'
+
+/-- A `p`-complement of a group whose order the prime `p` divides has smaller order. -/
+private theorem IsHallFor.card_lt_of_dvd_card {p : ℕ} {H : Subgroup G}
     (hH : IsHallFor {q | q ≠ p} H) (hp : p.Prime) (hpG : p ∣ Nat.card G) :
     Nat.card H < Nat.card G := by
+  have := hH.finite_of_compl hp
   refine (card_lt_of_lt (lt_top_iff_ne_top.mpr ?_)).trans_eq card_top
   rintro rfl
   exact isPiGroup_iff.mp hH.isPiGroup p hp (by rwa [card_top]) rfl
@@ -91,10 +106,10 @@ private theorem map_subtype_le_normalCore {p₀ p : ℕ} {H K : Subgroup G}
   exact (hKg.subgroupOf (coprime_index_of_isHallFor_compl hH hKg hne)).le_of_le_normalizer
     le_normalizer_of_normal hN
 
-/-- **Wielandt's step.** If a finite group with a `p`-complement for every prime `p` dividing its
-order has three distinct prime divisors, and all these complements are solvable, then it has a
+/-- **Wielandt's step.** If a group with a `p`-complement for every prime `p` dividing its order
+has three distinct prime divisors, and all these complements are solvable, then it has a
 nontrivial solvable normal subgroup. -/
-private theorem exists_normal_isSolvable_ne_bot [Finite G]
+private theorem exists_normal_isSolvable_ne_bot
     (h : ∀ p, p.Prime → p ∣ Nat.card G → ∃ K : Subgroup G, IsHallFor {q | q ≠ p} K)
     (hsolv : ∀ p, p.Prime → p ∣ Nat.card G → ∀ K : Subgroup G, IsHallFor {q | q ≠ p} K →
       Group.IsSolvable K)
@@ -103,6 +118,7 @@ private theorem exists_normal_isSolvable_ne_bot [Finite G]
     (h₂₃ : p₂ ≠ p₃) :
     ∃ M : Subgroup G, M.Normal ∧ M ≠ ⊥ ∧ Group.IsSolvable M := by
   obtain ⟨H, hH⟩ := h p₁ hp₁ hp₁G
+  have := hH.finite_of_compl hp₁
   have := hsolv p₁ hp₁ hp₁G H hH
   -- `H` is nontrivial, as `p₂` divides its order.
   have hp₂H : p₂ ∣ Nat.card H := by
@@ -131,20 +147,14 @@ private theorem exists_normal_isSolvable_ne_bot [Finite G]
     Group.isSolvable_of_isSolvable_injective (inclusion_injective K.normalCore_le)⟩
   exact (map_eq_bot_iff_of_injective N H.subtype_injective).mp (le_bot_iff.mp (hbot ▸ hNK))
 
-/-- An infinite group has no `2`-complement, although `2` divides its order `0`: a subgroup of
-nonzero order has index `0`, which `3` divides. -/
+/-- An infinite group has no `2`-complement, although `2` divides its order `0`. -/
 private theorem finite_of_forall_exists_isHallFor_compl
     (h : ∀ p, p.Prime → p ∣ Nat.card G → ∃ H : Subgroup G, IsHallFor {q | q ≠ p} H) :
     Finite G := by
   refine Nat.finite_of_card_ne_zero fun h0 ↦ ?_
   obtain ⟨H, hH⟩ := h 2 Nat.prime_two (h0 ▸ dvd_zero 2)
-  have hc : Nat.card H ≠ 0 := fun hc ↦
-    isPiGroup_iff.mp hH.isPiGroup 2 Nat.prime_two (hc ▸ dvd_zero 2) rfl
-  have hi : H.index = 0 := by
-    have := H.card_mul_index
-    rw [h0] at this
-    exact (mul_eq_zero.mp this).resolve_left hc
-  exact hH.notMem_of_dvd_index 3 Nat.prime_three (hi ▸ dvd_zero 3) (by norm_num)
+  have := hH.finite_of_compl Nat.prime_two
+  exact Nat.card_pos.ne' h0
 
 /-- **Hall's converse.** A group with a `p`-complement, that is a Hall `{q | q ≠ p}`-subgroup, for
 every prime `p` dividing its order is solvable. Such a group is finite: an infinite group has order
