@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Rescale
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.RepresentationTheory.GaloisDescent.Span
@@ -26,7 +27,8 @@ The torus and the Borel subgroup are stable because they are defined over `k`, s
 simple roots, through its action on the characters of `T_L`, and it carries the root space of `α` to
 that of `σ α`. A nonzero vector of the root space of `α` which is fixed by the stabilizer of `α`
 exists by Galois descent. One such vector for each orbit of simple roots, transported along the
-orbit, gives the simple root vectors.
+orbit, gives the simple root vectors. This step does not depend on the characteristic, which is
+assumed to be zero only to have some pinning with the given torus and Borel subgroup.
 
 An isomorphism of `G_L` with a split group which matches this pinning with one defined over `k`
 exhibits `G` as a form of the split group whose cocycle takes values in the pinned automorphisms;
@@ -34,8 +36,10 @@ see `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso`.
 
 ## Main declarations
 
-* `TauCeti.SplitMaximalTorus.exists_pinning_scalarConj_eq_reindex`: a stable torus and a stable
-  Borel subgroup containing it belong to a stable pinning.
+* `TauCeti.Pinning.exists_scalarConj_eq_reindex`: in any characteristic, a pinning whose torus and
+  Borel subgroup are stable can be rescaled to a stable pinning.
+* `TauCeti.SplitMaximalTorus.exists_pinning_scalarConj_eq_reindex`: in characteristic zero, a stable
+  torus and a stable Borel subgroup containing it belong to a stable pinning.
 * `TauCeti.HopfIdeal.IsBorel.exists_pinning_scalarConj_eq_reindex`: the case of a torus and a Borel
   subgroup defined over `k`.
 * `TauCeti.HopfIdeal.IsBorel.exists_finiteGalois_pinning_scalarConj_eq_reindex`: a quasi-split group
@@ -55,21 +59,20 @@ namespace TauCeti
 
 universe u
 
-variable {k L : Type u} [Field k] [Field L] [Algebra k L] {H : CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] {r : ℕ}
+variable {k L : Type u} [Field L] {r : ℕ}
 
-namespace SplitMaximalTorus
+section Stable
 
-variable (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
-  {hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, T.scalarConj σ = T.reindex φ}
-  {B : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)}
+variable [CommRing k] [Algebra k L] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Finite (L ≃ₐ[k] L)]
 
-variable [Finite (L ≃ₐ[k] L)]
-
-variable (hT) in
 /-- Nonzero simple root vectors which the automorphisms of the base permute through their action on
 the simple roots. -/
-private theorem exists_equivariant_rootVector
+private theorem SplitMaximalTorus.exists_equivariant_rootVector
+    [Module.Projective k (Bialgebra.CotangentSpace k H)]
+    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
+    {B : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)}
+    (hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, T.scalarConj σ = T.reindex φ)
     (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B) :
     ∃ x : (ULift.{u} (Fin r) →₀ ℤ) → L ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H),
       ∀ α, T.IsSimpleRoot B α →
@@ -77,16 +80,14 @@ private theorem exists_equivariant_rootVector
           Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) ∧
         x α ≠ 0 ∧ ∀ σ : L ≃ₐ[k] L, x ((T.scalarAction hT σ).toAdd α) = σ • x α := by
   classical
-  let _ : MulAction (L ≃ₐ[k] L) {α // T.IsSimpleRoot B α} :=
-    { smul σ α := ⟨(T.scalarAction hT σ).toAdd α,
-        (T.isSimpleRoot_scalarAction_iff σ (hB σ) _).mpr α.property⟩
-      one_smul α := Subtype.ext <|
-        show (T.scalarAction hT 1).toAdd α.val = α.val by simp
-      mul_smul σ τ α := Subtype.ext <|
-        show (T.scalarAction hT (σ * τ)).toAdd α.val =
-          (T.scalarAction hT σ).toAdd ((T.scalarAction hT τ).toAdd α.val) by simp }
+  let _ : SMul (L ≃ₐ[k] L) {α // T.IsSimpleRoot B α} :=
+    ⟨fun σ α ↦ ⟨(T.scalarAction hT σ).toAdd α,
+      (T.isSimpleRoot_scalarAction_iff σ (hB σ) _).mpr α.property⟩⟩
   have hsmul (σ : L ≃ₐ[k] L) (α : {α // T.IsSimpleRoot B α}) :
       (σ • α).val = (T.scalarAction hT σ).toAdd α.val := rfl
+  let _ : MulAction (L ≃ₐ[k] L) {α // T.IsSimpleRoot B α} :=
+    { one_smul α := Subtype.ext (by simp [hsmul])
+      mul_smul σ τ α := Subtype.ext (by simp [hsmul]) }
   have : SMulDistribClass (L ≃ₐ[k] L) L (L ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)) :=
     ⟨ScalarAut.smul_smulₛₗ⟩
   obtain ⟨x, hxW, hx0, hx⟩ := GaloisDescent.exists_equivariant_mem_ne_zero (G := L ≃ₐ[k] L)
@@ -106,16 +107,56 @@ private theorem exists_equivariant_rootVector
   rw [dite_eq_left ((T.isSimpleRoot_scalarAction_iff σ (hB σ) _).mpr hα)]
   exact hx σ ⟨α, hα⟩
 
-variable [Algebra.Smooth k H] [CharZero k]
+variable [Algebra.Smooth k H]
 
-/-- **A stable torus and a stable Borel subgroup belong to a stable pinning.** Let `L` be an
-extension of a field `k` of characteristic zero with finitely many automorphisms, for instance a
-finite extension, and let `G` be an affine group over `k` such that `G_L` is reductive. Let `T` be a
-split maximal torus of `G_L`, contained in a Borel subgroup `B`, both stable under the automorphisms
-of `L` over `k`. Then `G_L` has a pinning with torus `T` and Borel subgroup `B` whose conjugate by
-every automorphism `σ` is its reindexing by the inverse of the action of `σ` on the characters of
-`T`. That is, `σ` maps the root vector at `α` to the root vector at `σ α`. -/
-theorem exists_pinning_scalarConj_eq_reindex
+/-- **A pinning with stable torus and stable Borel subgroup can be rescaled to a stable pinning.**
+Let `L` be a field and an algebra over a commutative ring `k` with finitely many automorphisms, and
+let `G` be a smooth affine group over `k`. Let `P` be a pinning of `G_L` whose torus and Borel
+subgroup are stable under the automorphisms of `L` over `k`. Then `G_L` has a pinning with the same
+torus and Borel subgroup whose conjugate by every automorphism `σ` is its reindexing by the inverse
+of the action of `σ` on the characters of the torus. That is, `σ` maps the root vector at `α` to the
+root vector at `σ α`. The characteristic of `L` is arbitrary. -/
+theorem Pinning.exists_scalarConj_eq_reindex
+    (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r)
+    (hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, P.torus.scalarConj σ = P.torus.reindex φ)
+    (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapBaseChangeHopfIdeal σ P.borel = P.borel) :
+    ∃ Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r,
+      Q.torus = P.torus ∧ Q.borel = P.borel ∧
+        ∀ σ : L ≃ₐ[k] L, Q.scalarConj σ = Q.reindex (P.torus.scalarAction hT σ).toAdd.symm := by
+  obtain ⟨x, hx⟩ := P.torus.exists_equivariant_rootVector hT hB
+  -- The equivariant vectors are multiples `a α` of the root vectors of `P`.
+  have h (α : ULift.{u} (Fin r) →₀ ℤ) : ∃ a : L, ∀ hα : P.torus.IsSimpleRoot P.borel α,
+      a • P.rootVector ⟨α, hα⟩ = Derivation.cotangentDualBaseChangeEquiv k L H (x α) := by
+    by_cases hα : P.torus.IsSimpleRoot P.borel α
+    · obtain ⟨a, ha⟩ := (P.rootSpaceEquiv ⟨α, hα⟩).surjective ⟨_, (hx α hα).1⟩
+      exact ⟨a, fun _ ↦ by rw [← P.coe_rootSpaceEquiv_apply, ha]⟩
+    · exact ⟨0, fun h ↦ absurd h hα⟩
+  choose a ha using h
+  obtain ⟨Q, hQT, hQB, hQ⟩ := (P.exists_rootVector_eq_smul_iff a).mpr fun α hα ↦
+    isUnit_iff_ne_zero.mpr fun h0 ↦ (hx α hα).2.1 <| by simpa [h0] using (ha α hα).symm
+  have hQx (α) (hα : Q.torus.IsSimpleRoot Q.borel α) :
+      Q.rootVector ⟨α, hα⟩ = Derivation.cotangentDualBaseChangeEquiv k L H (x α) :=
+    have hα' : P.torus.IsSimpleRoot P.borel α := by rwa [hQT, hQB]
+    (hQ α hα hα').trans (ha α hα')
+  refine ⟨Q, hQT.symm, hQB.symm, fun σ ↦ ext_rootVector ?_ ?_ fun α h₁ _ ↦ ?_⟩
+  · rw [scalarConj_torus, reindex_torus, ← hQT, P.torus.scalarConj_eq_reindex_scalarAction hT]
+  · rw [scalarConj_borel, reindex_borel, ← hQB, hB σ]
+  · have hα := (Q.isSimpleRoot_scalarConj_iff σ α).mp h₁
+    rw [scalarConj_rootVector, reindex_rootVector, hQx, hQx, LinearEquiv.symm_apply_apply,
+      AddEquiv.symm_symm]
+    rw [← hQT, ← hQB] at hα
+    exact congrArg _ ((hx α hα).2.2 σ).symm
+
+/-- **A stable torus and a stable Borel subgroup belong to a stable pinning.** Let `L` be a field of
+characteristic zero and an algebra over a commutative ring `k` with finitely many automorphisms, for
+instance a finite extension of a field `k`, and let `G` be a smooth affine group over `k` such that
+`G_L` is reductive. Let `T` be a split maximal torus of `G_L`, contained in a Borel subgroup `B`,
+both stable under the automorphisms of `L` over `k`. Then `G_L` has a pinning with torus `T` and
+Borel subgroup `B` whose conjugate by every automorphism `σ` is its reindexing by the inverse of the
+action of `σ` on the characters of `T`. -/
+theorem SplitMaximalTorus.exists_pinning_scalarConj_eq_reindex [CharZero L]
+    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
+    {B : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)}
     (hH : reductiveCommHopfAlgProperty L
       (FiniteTypeCommHopfAlgCat.of L (CommHopfAlgCat.baseChange (K := L) H)))
     (hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, T.scalarConj σ = T.reindex φ)
@@ -123,28 +164,15 @@ theorem exists_pinning_scalarConj_eq_reindex
     (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B) :
     ∃ P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r, P.torus = T ∧ P.borel = B ∧
       ∀ σ : L ≃ₐ[k] L, P.scalarConj σ = P.reindex (T.scalarAction hT σ).toAdd.symm := by
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap k L).injective
-  obtain ⟨x, hx⟩ := T.exists_equivariant_rootVector hT hB
-  let P := T.pinningOfRootVector hH hBorel hBT
-    (fun α ↦ Derivation.cotangentDualBaseChangeEquiv k L H (x α)) (fun α hα ↦ (hx α hα).1)
-    fun α hα ↦ (LinearEquiv.map_ne_zero_iff _).mpr (hx α hα).2.1
-  refine ⟨P, T.pinningOfRootVector_torus .., T.pinningOfRootVector_borel .., fun σ ↦
-    Pinning.ext_rootVector ?_ ?_ fun α h₁ _ ↦ ?_⟩
-  · rw [Pinning.scalarConj_torus, Pinning.reindex_torus, T.pinningOfRootVector_torus,
-      T.scalarConj_eq_reindex_scalarAction hT]
-  · rw [Pinning.scalarConj_borel, Pinning.reindex_borel, T.pinningOfRootVector_borel, hB σ]
-  · have hα := (P.isSimpleRoot_scalarConj_iff σ α).mp h₁
-    rw [T.pinningOfRootVector_torus, T.pinningOfRootVector_borel] at hα
-    rw [Pinning.scalarConj_rootVector, Pinning.reindex_rootVector,
-      T.pinningOfRootVector_rootVector, T.pinningOfRootVector_rootVector,
-      LinearEquiv.symm_apply_apply]
-    exact congrArg _ ((hx α hα).2.2 σ).symm
+  obtain ⟨P, rfl, rfl⟩ := T.exists_pinning hH hBorel hBT
+  exact P.exists_scalarConj_eq_reindex hT hB
 
-end SplitMaximalTorus
+end Stable
 
 namespace HopfIdeal
 
-variable [Algebra.Smooth k H] [CharZero k] {B I : HopfIdeal k H}
+variable [Field k] [CharZero k] [Algebra k L] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Algebra.Smooth k H] {B I : HopfIdeal k H}
 
 /-- **A quasi-split group has a pinning which is stable under the automorphisms of a splitting
 field.** Let `G` be a reductive group over a field `k` of characteristic zero, and let `B` be a
@@ -161,6 +189,7 @@ theorem IsBorel.exists_pinning_scalarConj_eq_reindex [Finite (L ≃ₐ[k] L)]
       P.torus = T ∧ P.borel = CommHopfAlgCat.baseChangeHopfIdeal (K := L) B ∧
         ∀ σ : L ≃ₐ[k] L, P.scalarConj σ = P.reindex (T.scalarAction
           (fun τ ↦ SplitMaximalTorus.exists_scalarConj_eq_reindex τ hT) σ).toAdd.symm :=
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap k L).injective
   T.exists_pinning_scalarConj_eq_reindex hH.baseChange _ (hB.isBorelOver.baseChange L)
     (hT ▸ CommHopfAlgCat.baseChangeHopfIdeal_mono hBI)
     fun σ ↦ CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ B

@@ -19,9 +19,10 @@ so it carries a parametrized split maximal torus `T` of `G_L`, which need not be
 to another one, the conjugate `T.scalarConj σ`. The character of the conjugate with coordinates `χ`
 is the conjugate by `σ` of the character of `T` with coordinates `χ`.
 
-If the closed subgroup of `T` is stable under `σ`, for instance if it is defined over `k`, then the
-conjugate is a reparametrization of `T`. The automorphism of the character lattice which occurs
-here records the action of `σ` on the characters of the torus.
+Suppose that `L` has connected prime spectrum, for instance that `L` is a field. If the closed
+subgroup of `T` is stable under `σ`, for instance if it is defined over `k`, then the conjugate is a
+reparametrization of `T`. The automorphism of the character lattice which occurs here records the
+action of `σ` on the characters of the torus.
 
 ## Main declarations
 
@@ -29,11 +30,13 @@ here records the action of `σ` on the characters of the torus.
   `TauCeti.SplitMaximalTorus.hom_scalarConj_coordinateMap_smul`.
 * `TauCeti.SplitMaximalTorus.scalarConj_one`, `TauCeti.SplitMaximalTorus.scalarConj_mul`: the
   action laws.
-* `TauCeti.SplitMaximalTorus.baseChange_scalarConj`: a parametrized torus defined over `k` is fixed.
-* `TauCeti.SplitMaximalTorus.reindex_scalarConj`, `TauCeti.SplitMaximalTorus.comapOfIso_scalarConj`:
+* `TauCeti.SplitMaximalTorus.scalarConj_baseChange`: a parametrized torus defined over `k` is fixed.
+* `TauCeti.SplitMaximalTorus.scalarConj_reindex`, `TauCeti.SplitMaximalTorus.scalarConj_comapOfIso`:
   compatibility with reparametrization and with transport along isomorphisms.
-* `TauCeti.SplitMaximalTorus.exists_scalarConj_eq_reindex`: the conjugate of a torus whose closed
-  subgroup is defined over `k` is a reparametrization.
+* `TauCeti.SplitMaximalTorus.exists_scalarConj_eq_reindex_iff`: if `L` has connected prime
+  spectrum, the conjugate is a reparametrization exactly when `σ` preserves the closed subgroup.
+* `TauCeti.SplitMaximalTorus.exists_scalarConj_eq_reindex`: in particular this holds if the closed
+  subgroup is defined over `k`.
 * `TauCeti.SplitMaximalTorus.scalarAction`: the resulting action on the character lattice.
 
 ## References
@@ -57,32 +60,35 @@ section Along
 
 variable {M : Type u} [CommRing M] [Algebra k M] [Algebra L M] [IsScalarTower k L M]
 
-/-- Restriction to the torus base changed along `L → M` is the original restriction, with the
-coefficients mapped to `M`. -/
+/-- Restriction to the torus base changed along `f : L → M` is the original restriction, with `f`
+applied to the coefficients. -/
 private theorem hom_comapOfIso_baseChange_coordinateMap_map
-    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r) (x : L ⊗[k] H) :
+    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r) (f : L →ₐ[k] M)
+    (hf : ∀ a, algebraMap L M a = f a) (x : L ⊗[k] H) :
     ((T.baseChange M).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k M H).symm).coordinateMap.hom
-        (Algebra.TensorProduct.map (IsScalarTower.toAlgHom k L M) (.id k H) x) =
-      MonoidAlgebra.mapAlgHom _ (IsScalarTower.toAlgHom k L M) (T.coordinateMap.hom x) := by
+        (Algebra.TensorProduct.map f (.id k H) x) =
+      MonoidAlgebra.mapAlgHom _ f (T.coordinateMap.hom x) := by
+  obtain rfl : IsScalarTower.toAlgHom k L M = f := AlgHom.ext hf
   rw [← CommHopfAlgCat.baseChangeTowerIso_hom_one_tmul, comapOfIso_coordinateMap,
     CommHopfAlgCat.hom_comp, BialgHom.comp_apply, Iso.symm_hom,
     _root_.CommHopfAlgCat.inv_hom_apply, baseChange_coordinateMap_hom_one_tmul]
   ext
   simp [Algebra.ofId_apply]
 
-/-- Mapping the coefficients of a vector of weight `α` of the Lie algebra to `M` gives a vector of
-weight `α` for the torus base changed along `L → M`. -/
+/-- Applying `f : L → M` to the coefficients of a vector of weight `α` of the Lie algebra gives a
+vector of weight `α` for the torus base changed along `f`. -/
 private theorem cotangentDualBaseChangeEquiv_map_mem_adjointWeightSpace
     [Module.Projective k (Bialgebra.CotangentSpace k H)]
-    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
-    {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
+    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r) (f : L →ₐ[k] M)
+    (hf : ∀ a, algebraMap L M a = f a) {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
     {z : L ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)}
     (hz : Derivation.cotangentDualBaseChangeEquiv k L H z ∈
       Derivation.adjointWeightSpace T.coordinateMap.hom α) :
     Derivation.cotangentDualBaseChangeEquiv k M H
-        (TensorProduct.map (IsScalarTower.toAlgHom k L M).toLinearMap .id z) ∈
+        (TensorProduct.map f.toLinearMap .id z) ∈
       Derivation.adjointWeightSpace ((T.baseChange M).comapOfIso
         (CommHopfAlgCat.baseChangeTowerIso k M H).symm).coordinateMap.hom α := by
+  obtain rfl : IsScalarTower.toAlgHom k L M = f := AlgHom.ext hf
   have h := (Derivation.adjointWeightSpaceEquiv
     (CommHopfAlgCat.ofIso (CommHopfAlgCat.baseChangeTowerIso k M H).symm) _ α
     ⟨_, T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace M hz 1⟩).property
@@ -101,26 +107,36 @@ variable (σ τ : L ≃ₐ[k] L) (T : SplitMaximalTorus L (CommHopfAlgCat.baseCh
 change of the torus along `σ : L → L`, read in the same group, which is defined over `k`.
 
 The algebra structure `σ` on `L` is local to the definition, so that no second global instance
-`Algebra L L` arises. -/
-@[expose]
+`Algebra L L` arises; see `TauCeti.SplitMaximalTorus.scalarConj_eq_comapOfIso_baseChange`. -/
 noncomputable def scalarConj : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r :=
-  letI alg : Algebra L L := (σ : L →+* L).toAlgebra
-  letI : @IsScalarTower k L L _ alg.toSMul _ :=
-    @IsScalarTower.of_algebraMap_eq k L L _ _ _ _ alg _ fun x ↦ (σ.commutes x).symm
+  letI : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+  haveI := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
   (T.baseChange L).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k L H).symm
+
+/-- The conjugate torus is the base change of `T` to `L`, for the algebra structure `σ : L → L`,
+transported along the tower identification. -/
+theorem scalarConj_eq_comapOfIso_baseChange :
+    letI : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+    haveI := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+    T.scalarConj σ =
+      (T.baseChange L).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k L H).symm :=
+  (rfl)
 
 /-- **The coordinate map of the conjugate torus** is the conjugate of the coordinate map: `σ • x`
 restricts to the restriction of `x`, with `σ` applied to its coefficients. -/
+@[simp]
 theorem hom_scalarConj_coordinateMap_smul (x : L ⊗[k] H) :
     (T.scalarConj σ).coordinateMap.hom (σ • x) =
       MonoidAlgebra.mapAlgHom _ (σ : L →ₐ[k] L) (T.coordinateMap.hom x) := by
-  rw [← ScalarAut.algebraTensorProductMap_eq_smul]
-  exact @hom_comapOfIso_baseChange_coordinateMap_map k L _ _ _ H _ r L _ _ (σ : L →+* L).toAlgebra
-    (@IsScalarTower.of_algebraMap_eq k L L _ _ _ _ (σ : L →+* L).toAlgebra _
-      fun x ↦ (σ.commutes x).symm) T x
+  let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+  rw [← ScalarAut.algebraTensorProductMap_eq_smul, scalarConj_eq_comapOfIso_baseChange]
+  exact hom_comapOfIso_baseChange_coordinateMap_map (M := L) T (σ : L →ₐ[k] L)
+    (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _)) x
 
 /-- The conjugate torus restricts a function `h` defined over `k` to the restriction of `h` to the
 original torus, with `σ` applied to its coefficients. -/
+@[simp]
 theorem hom_scalarConj_coordinateMap_one_tmul (h : H) :
     (T.scalarConj σ).coordinateMap.hom (1 ⊗ₜ h) =
       MonoidAlgebra.mapAlgHom _ (σ : L →ₐ[k] L) (T.coordinateMap.hom (1 ⊗ₜ h)) := by
@@ -154,7 +170,7 @@ theorem scalarConj_mul : T.scalarConj (σ * τ) = (T.scalarConj τ).scalarConj �
 
 /-- A parametrized split maximal torus defined over `k` is fixed by conjugation. -/
 @[simp]
-theorem baseChange_scalarConj (T : SplitMaximalTorus k H r) :
+theorem scalarConj_baseChange (T : SplitMaximalTorus k H r) :
     (T.baseChange L).scalarConj σ = T.baseChange L :=
   scalarConj_eq_iff.mpr fun h ↦ by
     rw [baseChange_coordinateMap_hom_one_tmul]
@@ -162,7 +178,7 @@ theorem baseChange_scalarConj (T : SplitMaximalTorus k H r) :
     simp [Algebra.ofId_apply]
 
 /-- Conjugation commutes with reparametrization. -/
-theorem reindex_scalarConj (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) :
+theorem scalarConj_reindex (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) :
     (T.reindex φ).scalarConj σ = (T.scalarConj σ).reindex φ :=
   scalarConj_eq_iff.mpr fun h ↦ by
     rw [reindex_coordinateMap, reindex_coordinateMap, CommHopfAlgCat.hom_comp,
@@ -191,7 +207,7 @@ theorem definingIdeal_scalarConj :
     (by rw [ScalarAut.tensorProductMap_eq_smul])
 
 /-- Conjugation is compatible with transport along isomorphisms, which are conjugated too. -/
-theorem comapOfIso_scalarConj {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
     (e : CommHopfAlgCat.baseChange (K := L) H' ≅ CommHopfAlgCat.baseChange (K := L) H) :
     (T.comapOfIso e).scalarConj σ =
       (T.scalarConj σ).comapOfIso (CommHopfAlgCat.scalarConjIso σ e) :=
@@ -219,24 +235,34 @@ theorem cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_scalarConj_iff
         Derivation.adjointWeightSpace T.coordinateMap.hom α) :
       Derivation.cotangentDualBaseChangeEquiv k L H (σ • z) ∈
         Derivation.adjointWeightSpace (T.scalarConj σ).coordinateMap.hom α := by
-    rw [← ScalarAut.tensorProductMap_eq_smul]
-    exact @cotangentDualBaseChangeEquiv_map_mem_adjointWeightSpace k L _ _ _ H _ r
-      L _ _ (σ : L →+* L).toAlgebra (@IsScalarTower.of_algebraMap_eq k L L _ _ _ _
-        (σ : L →+* L).toAlgebra _ fun x ↦ (σ.commutes x).symm) _ T α z hz
+    let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+    have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+    rw [← ScalarAut.tensorProductMap_eq_smul, scalarConj_eq_comapOfIso_baseChange]
+    exact cotangentDualBaseChangeEquiv_map_mem_adjointWeightSpace (M := L) T (σ : L →ₐ[k] L)
+      (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _)) hz
   refine ⟨fun hz ↦ ?_, h σ T z⟩
   simpa only [ScalarAut.inv_smul_smul_tensor, ← scalarConj_mul, inv_mul_cancel, scalarConj_one]
     using h σ⁻¹ _ _ hz
 
+variable {σ T} in
+/-- **The conjugate of a torus by `σ` is a reparametrization of it exactly when `σ` preserves its
+closed subgroup**, if `L` has connected prime spectrum, for instance if `L` is a field. -/
+theorem exists_scalarConj_eq_reindex_iff [ConnectedSpace (PrimeSpectrum L)] :
+    (∃ φ, T.scalarConj σ = T.reindex φ) ↔
+      CommHopfAlgCat.mapBaseChangeHopfIdeal σ T.definingIdeal = T.definingIdeal := by
+  rw [← definingIdeal_scalarConj, eq_comm, definingIdeal_eq_iff_exists_reindex_eq]
+  simp only [eq_comm]
+
 variable {T} in
-/-- **The conjugate of a torus defined over `k` is a reparametrization of it**: if the closed
-subgroup of `T` is the base change of a closed subgroup over `k`, then conjugation by `σ` changes
-`T` by an automorphism of the character lattice. -/
+/-- **The conjugate of a torus defined over `k` is a reparametrization of it**: if `L` has connected
+prime spectrum, for instance if `L` is a field, and the closed subgroup of `T` is the base change of
+a closed subgroup over `k`, then conjugation by `σ` changes `T` by an automorphism of the character
+lattice. -/
 theorem exists_scalarConj_eq_reindex [ConnectedSpace (PrimeSpectrum L)] {I : HopfIdeal k H}
     (hT : T.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := L) I) :
-    ∃ φ, T.scalarConj σ = T.reindex φ := by
-  obtain ⟨φ, hφ⟩ := (definingIdeal_eq_iff_exists_reindex_eq (T := T) (U := T.scalarConj σ)).mp <| by
-    rw [definingIdeal_scalarConj, hT, CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal]
-  exact ⟨φ, hφ.symm⟩
+    ∃ φ, T.scalarConj σ = T.reindex φ :=
+  exists_scalarConj_eq_reindex_iff.mpr <| by
+    rw [hT, CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal]
 
 section ScalarAction
 
@@ -252,7 +278,7 @@ noncomputable def scalarAction :
     rw [← ofAdd_add, AddAut.add_def]
     have h : (hT (σ * τ)).choose = (hT σ).choose.trans (hT τ).choose := by
       refine T.reindex_injective ((hT (σ * τ)).choose_spec.symm.trans ?_)
-      rw [scalarConj_mul, ← reindex_reindex, ← (hT σ).choose_spec, ← reindex_scalarConj]
+      rw [scalarConj_mul, ← reindex_reindex, ← (hT σ).choose_spec, ← scalarConj_reindex]
       exact congrArg (scalarConj σ) (hT τ).choose_spec
     rw [h, AddEquiv.symm_trans]
 
@@ -260,8 +286,9 @@ noncomputable def scalarAction :
 on the characters: the coordinates of the conjugate by `σ` of a character are the image under `σ` of
 the coordinates of the character. -/
 theorem scalarConj_eq_reindex_scalarAction (σ : L ≃ₐ[k] L) :
-    T.scalarConj σ = T.reindex (T.scalarAction hT σ).toAdd.symm :=
-  (hT σ).choose_spec
+    T.scalarConj σ = T.reindex (T.scalarAction hT σ).toAdd.symm := by
+  rw [scalarAction, MonoidHom.mk'_apply, toAdd_ofAdd, AddEquiv.symm_symm]
+  exact (hT σ).choose_spec
 
 variable {T hT σ} in
 /-- The action of `σ` on the characters is characterized by the conjugate torus. -/

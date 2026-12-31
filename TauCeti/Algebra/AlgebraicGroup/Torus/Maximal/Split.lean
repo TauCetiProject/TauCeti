@@ -174,14 +174,9 @@ theorem SplitMaximalTorus.exists_finiteGalois_definingIdeal_eq {I : HopfIdeal F 
     ((splitTorusCommHopfAlgProperty E).prop_of_iso
       (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := E) I).symm) hE)
     fun K _ _ _ ↦ ?_⟩
-  -- Compare the fibre over `K` with the one over the algebraic closure of `F`.
-  let _ : Algebra F K := .compHom K (algebraMap F E)
-  have : IsScalarTower F E K := .of_algebraMap_eq fun _ ↦ rfl
-  let φ : AlgebraicClosure F →ₐ[F] K := IsAlgClosed.lift
-  let _ : Algebra (AlgebraicClosure F) K := φ.toAlgebra
-  have : IsScalarTower F (AlgebraicClosure F) K := .of_algebraMap_eq fun x ↦ (φ.commutes x).symm
-  exact (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff K).mpr
-    ((HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff K).mp (hI.baseChange K))
+  have : Algebra.IsAlgebraic E (AlgebraicClosure F) := .tower_top (K := F) E
+  exact ((HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff
+    (E := E) (AlgebraicClosure F)).mpr hI).baseChange_of_isAlgClosed K
 
 /-- **A split maximal torus over an algebraic extension is defined over a finite extension.** Let
 `G` be an affine group of finite type over a field `F`, and `Ω` an algebraic extension of `F`. Every
@@ -208,8 +203,8 @@ theorem SplitMaximalTorus.exists_finiteDimensional_descent {Ω : Type u} [Field 
     -- `φ` and the two facts about it are also statements over this intermediate field.
     exact ⟨A.toIntermediateField' (Subalgebra.isField_of_algebraic A),
       Algebra.IsIntegral.finite (R := F) (A := A), φ, hφ T.surjective, hbase⟩
-  -- The descended torus is maximal over an algebraic closure of `Ω`. This is algebraic over `L`, so
-  -- it embeds over `L` in every algebraically closed extension of `L`.
+  -- The descended torus is maximal over an algebraic closure of `Ω`, which is algebraic over `L`, so
+  -- it is maximal over every algebraically closed extension of `L`.
   let e := CommHopfAlgCat.baseChangeTowerIso (E := L) F Ω G
   have hideal : (T.comapOfIso e).definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := Ω)
       (HopfIdeal.kerOfSurjective φ.hom hφ) := by
@@ -219,12 +214,7 @@ theorem SplitMaximalTorus.exists_finiteDimensional_descent {Ω : Type u} [Field 
   have hmax := (T.comapOfIso e).isMaximalTorus_geometricFiber (AlgebraicClosure Ω)
   rw [hideal, HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff] at hmax
   have : Algebra.IsAlgebraic L (AlgebraicClosure Ω) := .trans L Ω _
-  refine ⟨L, hL, ⟨φ, hφ, fun K _ _ _ ↦ ?_⟩, ?_⟩
-  · let f : AlgebraicClosure Ω →ₐ[L] K := IsAlgClosed.lift
-    let _ : Algebra (AlgebraicClosure Ω) K := f.toAlgebra
-    have : IsScalarTower L (AlgebraicClosure Ω) K := .of_algebraMap_eq' f.comp_algebraMap.symm
-    exact (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff
-      (E := AlgebraicClosure Ω) K).mp (hmax.baseChange K)
+  refine ⟨L, hL, ⟨φ, hφ, fun K _ _ _ ↦ hmax.baseChange_of_isAlgClosed K⟩, ?_⟩
   ext1
   rw [comapOfIso_coordinateMap, baseChange_coordinateMap, Iso.symm_hom, hbase]
 
