@@ -829,6 +829,7 @@ theorem mellinConvergent_neg_iff_integrable_exp_mul (k : ℝ → ℝ) (q : ℝ) 
   congr! 1
   ext u
   simp [mul_neg]
+  rfl -- Both sides are the same product.
 
 /-- For a real function `k` and real order `q`, the Mellin transform at `-q` equals
 `∫_ℝ e^{-q s} k(e^s) ds` in `ℂ`, with no convergence hypothesis. -/
