@@ -122,12 +122,14 @@ theorem hasArithmeticWitness_iff_exists_surjective [ConnectedSpace G] :
   refine ⟨fun ⟨C, e, hc⟩ ↦ ?_, fun ⟨H, p, e, hH, hp, hk, hc⟩ ↦
     ⟨.ofConnectedComponentOfOne H hH p hp hk, e, ?_⟩⟩
   · have hcomp : ((ContinuousMonoidHom.subgroupSubtype _).comp C.hom).toMonoidHom =
-        (connectedComponentOfOne G).subtype.comp C.hom.toMonoidHom :=
-      ContinuousMonoidHom.toMonoidHom_comp (.subgroupSubtype _) C.hom
+        (connectedComponentOfOne G).subtype.comp C.hom.toMonoidHom := by
+      simp only [ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.toMonoidHom_comp,
+        ContinuousMonoidHom.coe_subgroupSubtype]
     refine ⟨C.coord, (ContinuousMonoidHom.subgroupSubtype _).comp C.hom, e, C.semisimple,
       ?_, ?_, ?_⟩
     · rw [ContinuousMonoidHom.coe_comp]
-      exact Function.Surjective.comp (fun g ↦ ⟨⟨g, by simp⟩, rfl⟩) C.surjective_hom
+      exact Function.Surjective.comp
+        (fun g ↦ ⟨⟨g, by simp⟩, ContinuousMonoidHom.subgroupSubtype_apply _ _⟩) C.surjective_hom
     · rw [hcomp, MonoidHom.ker_comp_of_injective _ _ (subtype_injective _)]
       exact C.isCompact_ker_hom
     · rwa [hcomp, ← map_map, ← C.image_def]

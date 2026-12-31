@@ -231,6 +231,14 @@ theorem map_subtype_image_ofConnectedComponentOfOne (Λ : Subgroup (WithConv (H 
 
 end OfConnectedComponentOfOne
 
+/-- The homomorphism underlying the restriction of a continuous homomorphism to a subgroup. -/
+private theorem toMonoidHom_comp_subgroupSubtype {A B : Type*} [Group A] [TopologicalSpace A]
+    [Group B] [TopologicalSpace B] (f : A →ₜ* B) (S : Subgroup A) :
+    (f.comp (ContinuousMonoidHom.subgroupSubtype S)).toMonoidHom =
+      f.toMonoidHom.comp S.subtype := by
+  simp only [ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.toMonoidHom_comp,
+    ContinuousMonoidHom.coe_subgroupSubtype]
+
 /-- A continuous surjective homomorphism `f : 𝐇(ℝ) → G` with compact kernel, for a connected
 semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, gives a rational semisimple presentation of
 `G`. -/
@@ -243,12 +251,9 @@ semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, gives a rational 
     (f.comp (ContinuousMonoidHom.subgroupSubtype _))
     (by
       rw [ContinuousMonoidHom.coe_comp]
-      exact hf.comp fun x ↦ ⟨⟨x, by simp⟩, rfl⟩)
+      exact hf.comp fun x ↦ ⟨⟨x, by simp⟩, ContinuousMonoidHom.subgroupSubtype_apply _ _⟩)
     (by
-      have hcomp : (f.comp (ContinuousMonoidHom.subgroupSubtype _)).toMonoidHom =
-          f.toMonoidHom.comp (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype :=
-        ContinuousMonoidHom.toMonoidHom_comp _ _
-      rw [hcomp, ← MonoidHom.comap_ker, Subgroup.coe_comap]
+      rw [toMonoidHom_comp_subgroupSubtype, ← MonoidHom.comap_ker, Subgroup.coe_comap]
       have hι := (Subgroup.isClosed_connectedComponentOfOne
         (G := WithConv (H →ₐ[ℚ] ℝ))).isClosedEmbedding_subtypeVal
       exact hι.isCompact_preimage hk)
@@ -283,10 +288,7 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
       (Λ.map (rationalToReal ℚ H)).map f.toMonoidHom := by
   -- `ofSurjective` is by definition the presentation given by the restriction of `f` to `𝐇(ℝ)⁰`.
   refine (map_subtype_image_ofConnectedComponentOfOne H hH _ _ _ Λ).trans ?_
-  have hcomp : (f.comp (ContinuousMonoidHom.subgroupSubtype _)).toMonoidHom =
-      f.toMonoidHom.comp (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype :=
-    ContinuousMonoidHom.toMonoidHom_comp _ _
-  rw [hcomp, ← Subgroup.map_map]
+  rw [toMonoidHom_comp_subgroupSubtype, ← Subgroup.map_map]
   exact congrArg (Subgroup.map f.toMonoidHom) (Subgroup.map_subgroupOf_eq_of_le (by simp))
 
 /-- Transport of a rational semisimple presentation along an isomorphism of topological groups. -/

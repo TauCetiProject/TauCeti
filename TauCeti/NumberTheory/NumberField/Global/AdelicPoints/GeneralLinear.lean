@@ -180,10 +180,8 @@ theorem mem_globalPoints_generalLinear_iff {T : Set (HeightOneSpectrum R)} (h : 
     rw [mem_localPoints_generalLinear_iff, GeneralLinear.pointsMulEquiv_mapValue]
     refine (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff
       (v.adicCompletionIntegers K).toSubring).trans ?_
-    simp only [← map_inv, Matrix.GeneralLinearGroup.map_apply]
-    exact and_congr
-      (forall₂_congr fun _ _ ↦ HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff v _)
-      (forall₂_congr fun _ _ ↦ HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff v _)
+    simp only [← map_inv, Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, Algebra.ofId_apply,
+      ValuationSubring.mem_toSubring, HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff]
   have hint (x : K) :
       x ∈ (algebraMap (T.integer K) K).range ↔ ∀ v ∉ T, v.valuation K x ≤ 1 := by
     rw [Subalgebra.range_algebraMap, Subalgebra.mem_toSubring, Set.mem_integer_iff]

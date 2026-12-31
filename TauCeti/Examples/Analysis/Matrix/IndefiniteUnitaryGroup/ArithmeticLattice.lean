@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ArithmeticLattice
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BorelSpace
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.PSL2R
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ArithmeticLattice.SpecialLinearTwo
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Connected
 
 /-!
 # `PSL(2, ℤ)` as an arithmetic lattice in `PU(1, 1)`
