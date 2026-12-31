@@ -36,7 +36,16 @@ noncomputable section
 
 universe u v w uI uX
 
-namespace TauCeti.TwoKacMoody.Family
+namespace TauCeti.TwoKacMoody
+
+/-- The index of a side of `ρ` reduces to its crossing term when the signed pairing
+for that side is nonpositive. -/
+theorem subsingleton_rhoIndex {n : ℤ} (hn : n ≤ 0) :
+    Subsingleton (Unit ⊕ Fin n.toNat) := by
+  simp [subsingleton_iff, Sum.forall, Fin.forall_iff]
+  omega
+
+namespace Family
 
 open CategoryTheory Limits
 
@@ -50,18 +59,16 @@ variable {I : Type uI} {X : Type uX} [AddCommGroup X] {A : SymmetrizableDatum I}
 from `EᵢFᵢ` onto `FᵢEᵢ` and the identity summands, respectively. -/
 @[simps bicone_pt bicone_π bicone_ι]
 abbrev efBiproduct (hn : 0 ≤ D.coroot i y) : LimitBicone (G.rhoTarget i h').X :=
-  haveI : Subsingleton (G.rhoSource i h).ι := by
-    simp [subsingleton_iff, Sum.forall, Fin.forall_iff]
-    omega
+  haveI : Subsingleton (G.rhoSource i h).ι :=
+    subsingleton_rhoIndex (neg_nonpos.mpr hn)
   (G.rhoSource i h).limitBiconeOfIso (.inl ()) (asIso (G.rho i h h'))
 
 /-- For nonpositive pairing, the crossing and dotted units are the inclusions
 of `EᵢFᵢ` and the identity summands into `FᵢEᵢ`, respectively. -/
 @[simps bicone_pt bicone_π bicone_ι]
 abbrev feBiproduct (hn : D.coroot i y ≤ 0) : LimitBicone (G.rhoSource i h).X :=
-  haveI : Subsingleton (G.rhoTarget i h').ι := by
-    simp [subsingleton_iff, Sum.forall, Fin.forall_iff]
-    omega
+  haveI : Subsingleton (G.rhoTarget i h').ι :=
+    subsingleton_rhoIndex hn
   (G.rhoTarget i h').limitBiconeOfIso (.inl ()) (asIso (G.rho i h h')).symm
 
 /-- The sideways crossing splits onto the lowering-raising composite. -/
@@ -82,16 +89,16 @@ theorem isIso_sideways_iff :
     IsIso (G.sideways h h h' h') ↔ D.coroot i y = 0 ∨ IsZero (𝟙 (G.obj y)) := by
   rw [← G.rho_inl_inl i h h' () ()]
   rcases le_total 0 (D.coroot i y) with hn | hn
-  · refine ((G.efBiproduct i h h' hn).isBilimit.isIso_π_iff (.inl ())).trans ?_
+  · refine ((G.efBiproduct i h h' hn).isBilimit.isLimit.isIso_π_iff (.inl ())).trans ?_
     simp [rhoTarget, Sum.forall, Fin.forall_iff]
     grind
-  · refine ((G.feBiproduct i h h' hn).isBilimit.isIso_ι_iff (.inl ())).trans ?_
+  · refine ((G.feBiproduct i h h' hn).isBilimit.isLimit.isIso_ι_iff (.inl ())).trans ?_
     simp [rhoSource, Sum.forall, Fin.forall_iff]
     grind
 
-end TauCeti.TwoKacMoody.Family
+end Family
 
-namespace TauCeti.TwoKacMoody.KacMoodyTwoCategory
+namespace KacMoodyTwoCategory
 
 open CategoryTheory Limits
 
@@ -114,9 +121,8 @@ pairing. The point is the image of `EᵢFᵢ`. -/
 @[expose, simps bicone_ι]
 def efBiproduct (hn : 0 ≤ D.coroot i y) :
     LimitBicone (fun j ↦ (ofFree D P).map (((freeFamily D k).rhoTarget i h').X j)) :=
-  haveI : Subsingleton (invertedMatrix D k (.rho i h h')).ι := by
-    simp [invertedMatrix, subsingleton_iff, Sum.forall, Fin.forall_iff]
-    omega
+  haveI : Subsingleton (invertedMatrix D k (.rho i h h')).ι :=
+    subsingleton_rhoIndex (neg_nonpos.mpr hn)
   haveI := TwoComputad.Presented.isIso_map_adjoinInverses (invertedMatrix D k)
     (relations D P) (.rho i h h')
   Mat_.limitBiconeOfIso _ (Sum.inl ())
@@ -139,9 +145,8 @@ pairing. The point is the image of `FᵢEᵢ`. -/
 @[expose, simps bicone_π]
 def feBiproduct (hn : D.coroot i y ≤ 0) :
     LimitBicone (fun j ↦ (ofFree D P).map (((freeFamily D k).rhoSource i h).X j)) :=
-  haveI : Subsingleton (invertedMatrix D k (.rho i h h')).κ := by
-    simp [invertedMatrix, subsingleton_iff, Sum.forall, Fin.forall_iff]
-    omega
+  haveI : Subsingleton (invertedMatrix D k (.rho i h h')).κ :=
+    subsingleton_rhoIndex hn
   haveI := TwoComputad.Presented.isIso_map_adjoinInverses (invertedMatrix D k)
     (relations D P) (.rho i h h')
   Mat_.limitBiconeOfIso _ (Sum.inl ())
@@ -159,4 +164,6 @@ theorem feBiproduct_bicone_ι (hn : D.coroot i y ≤ 0)
       (ofFree D P).map₂ ((freeFamily D k).rho i h h' j (.inl ())) :=
   invertedMatrix_rho_map_apply i h h' (ofFree D P).toPrelaxFunctor j (.inl ())
 
-end TauCeti.TwoKacMoody.KacMoodyTwoCategory
+end KacMoodyTwoCategory
+
+end TauCeti.TwoKacMoody
