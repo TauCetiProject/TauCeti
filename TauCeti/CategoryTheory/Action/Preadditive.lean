@@ -16,7 +16,7 @@ import TauCeti.CategoryTheory.CommSq
 
 Precomposition and postcomposition commute by associativity. Pull back their
 product action along the inverse source action and the target action.
-`Action.homWhisker` precomposes and postcomposes by equivariant maps after restriction.
+`Preadditive.homWhisker` precomposes and postcomposes by arbitrary morphisms.
 `Action.homWhisker_smul` proves compatibility with conjugation.
 -/
 
@@ -49,32 +49,37 @@ lemma homDistribMulAction_smul (A B : Action C G) (g : G) (f : A.V ⟶ B.V) :
 
 end Conjugation
 
-section Whisker
+end Action
 
-variable {G H : Type*} [Monoid G] [Monoid H]
-  (A B : Action C G) (A' B' : Action C H)
+namespace CategoryTheory.Preadditive
 
-/-- Precompose and postcompose by equivariant maps after restriction along `q`. -/
-noncomputable def homWhisker (q : H →* G)
-    (i : A' ⟶ (res _ q).obj A) (j : (res _ q).obj B ⟶ B') :
-    (A.V ⟶ B.V) →ₗ[ℤ] (A'.V ⟶ B'.V) :=
-  ((Preadditive.leftComp _ i.hom).comp (Preadditive.rightComp _ j.hom)).toIntLinearMap
+variable {C : Type*} [Category* C] [Preadditive C] {X X' Y Y' : C}
 
-/-- Evaluate the linear map on an underlying morphism. -/
+/-- Precompose by `i` and postcompose by `j` on the additive group of morphisms. -/
+noncomputable def homWhisker (i : X' ⟶ X) (j : Y ⟶ Y') : (X ⟶ Y) →ₗ[ℤ] (X' ⟶ Y') :=
+  ((leftComp _ i).comp (rightComp _ j)).toIntLinearMap
+
+/-- Evaluate precomposition and postcomposition on a morphism. -/
 @[simp]
-lemma homWhisker_apply (q : H →* G)
-    (i : A' ⟶ (res _ q).obj A) (j : (res _ q).obj B ⟶ B') (f : A.V ⟶ B.V) :
-    A.homWhisker B A' B' q i j f = i.hom ≫ f ≫ j.hom := (rfl)
+lemma homWhisker_apply (i : X' ⟶ X) (j : Y ⟶ Y') (f : X ⟶ Y) :
+    homWhisker i j f = i ≫ f ≫ j := (rfl)
 
-end Whisker
+end CategoryTheory.Preadditive
+
+namespace Action
+
+open CategoryTheory.Preadditive
+
+variable {C : Type*} [Category* C] [Preadditive C]
 
 /-- Whiskering intertwines the conjugation actions after restriction along `q`. -/
 lemma homWhisker_smul {G H : Type*} [DivisionMonoid G] [Group H]
     (A B : Action C G) (A' B' : Action C H) (q : H →* G)
     (i : A' ⟶ (res _ q).obj A) (j : (res _ q).obj B ⟶ B') (g : H) (f : A.V ⟶ B.V) :
-    A.homWhisker B A' B' q i j ((A.ρ (q g)⁻¹).asHom ≫ f ≫ (B.ρ (q g)).asHom) =
-      (A'.ρ g⁻¹).asHom ≫ A.homWhisker B A' B' q i j f ≫ (B'.ρ g).asHom := by
-  rw [homWhisker_apply, homWhisker_apply]
+    homWhisker i.hom j.hom ((A.ρ (q g)⁻¹).asHom ≫ f ≫ (B.ρ (q g)).asHom) =
+      (A'.ρ g⁻¹).asHom ≫ homWhisker i.hom j.hom f ≫ (B'.ρ g).asHom := by
+  -- Restriction preserves the underlying object, so the two carriers agree after unfolding res.
+  erw [homWhisker_apply, homWhisker_apply]
   exact CommSq.whisker_w ⟨i.comm_inv_res g⟩ ⟨j.comm g⟩ f
 
 end Action
