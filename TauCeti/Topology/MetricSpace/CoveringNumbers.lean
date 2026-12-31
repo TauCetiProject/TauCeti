@@ -35,8 +35,10 @@ theorem into a bound on the size of a net.
   injective.
 * `Metric.coveringNumber_closure_le` and `Metric.externalCoveringNumber_closure`: closures do not
   increase the internal covering number and preserve the external covering number.
-* `HolderOnWith.coveringNumber_image_le`, `LipschitzOnWith.coveringNumber_image_le` and
-  `AntilipschitzWith.coveringNumber_le_image`: covering-number bounds under Hölder, Lipschitz and
+* `HolderOnWith.coveringNumber_image_le`, `HolderWith.coveringNumber_image_le`,
+  `HolderWith.externalCoveringNumber_image_le`, `LipschitzOnWith.coveringNumber_image_le`,
+  `LipschitzWith.coveringNumber_image_le`, `LipschitzWith.externalCoveringNumber_image_le`, and
+  `AntilipschitzWith.coveringNumber_le_image`: covering-number bounds under Hölder, Lipschitz, and
   antilipschitz maps.
 * `Metric.eventually_coveringNumber_le_of_scale_rpow`: power-law transfer of eventual
   covering-number bounds under scaling by `C * ε ^ r`.
@@ -139,8 +141,25 @@ theorem _root_.HolderOnWith.coveringNumber_image_le {X Y : Type*} [PseudoEMetric
     (ε : ℝ≥0) :
     coveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ coveringNumber ε A := by
   refine le_iInf₂ fun N hNA ↦ le_iInf fun hN ↦ ?_
-  exact ((hf.isCover_image hNA hN).coveringNumber_le_encard (image_mono hNA)).trans
+  exact ((hf.isCover_image subset_rfl hNA hN).coveringNumber_le_encard (image_mono hNA)).trans
     (encard_image_le f N)
+
+/-- A `HolderWith C r` map bounds the covering number of `f '' A` at radius `C * ε ^ r` by the
+covering number of `A` at radius `ε`. -/
+theorem _root_.HolderWith.coveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {C r : ℝ≥0} {f : X → Y} (hf : HolderWith C r f) (ε : ℝ≥0)
+    (A : Set X) :
+    coveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ coveringNumber ε A :=
+  (hf.holderOnWith A).coveringNumber_image_le ε
+
+/-- A `HolderWith C r` map bounds the external covering number of `f '' A` at radius `C * ε ^ r`
+by the external covering number of `A` at radius `ε`. -/
+theorem _root_.HolderWith.externalCoveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {C r : ℝ≥0} {f : X → Y} (hf : HolderWith C r f) (ε : ℝ≥0)
+    (A : Set X) :
+    externalCoveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ externalCoveringNumber ε A :=
+  le_iInf₂ fun N hN ↦
+    (hf.isCover_image hN).externalCoveringNumber_le_encard.trans (encard_image_le f N)
 
 /-- A `K`-Lipschitz map on `A` bounds the covering number of `f '' A` at radius `K * ε` by the
 covering number of `A` at radius `ε`. -/
@@ -149,6 +168,22 @@ theorem _root_.LipschitzOnWith.coveringNumber_image_le {X Y : Type*} [PseudoEMet
     (ε : ℝ≥0) :
     coveringNumber (K * ε) (f '' A) ≤ coveringNumber ε A := by
   simpa using hf.holderOnWith.coveringNumber_image_le ε
+
+/-- A `K`-Lipschitz map bounds the covering number of `f '' A` at radius `K * ε` by the covering
+number of `A` at radius `ε`. -/
+theorem _root_.LipschitzWith.coveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) (ε : ℝ≥0)
+    (A : Set X) :
+    coveringNumber (K * ε) (f '' A) ≤ coveringNumber ε A :=
+  hf.lipschitzOnWith.coveringNumber_image_le ε
+
+/-- A `K`-Lipschitz map bounds the external covering number of `f '' A` at radius `K * ε` by the
+external covering number of `A` at radius `ε`. -/
+theorem _root_.LipschitzWith.externalCoveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) (ε : ℝ≥0)
+    (A : Set X) :
+    externalCoveringNumber (K * ε) (f '' A) ≤ externalCoveringNumber ε A := by
+  simpa using hf.holderWith.externalCoveringNumber_image_le ε A
 
 /-- A `K`-antilipschitz map bounds the covering number of `A` at radius `K * ε` by the covering
 number of `f '' A` at radius `ε`. -/
@@ -169,7 +204,7 @@ theorem _root_.AntilipschitzWith.coveringNumber_le_image {X Y : Type*} [PseudoEM
 theorem _root_.Isometry.coveringNumber_image_eq {X Y : Type*} [PseudoEMetricSpace X]
     [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) (ε : ℝ≥0) (A : Set X) :
     coveringNumber ε (f '' A) = coveringNumber ε A :=
-  le_antisymm (by simpa using hf.lipschitzWith.lipschitzOnWith.coveringNumber_image_le ε)
+  le_antisymm (by simpa using hf.lipschitzWith.coveringNumber_image_le ε A)
     (by simpa using hf.antilipschitzWith.coveringNumber_le_image ε A)
 
 open Filter in

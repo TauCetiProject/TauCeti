@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMa
 import TauCeti.AlgebraicGeometry.Birational.Composition
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
-import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -147,7 +147,7 @@ private theorem homOfForms_appLE_awayToSection_mk_compForms (ha : 0 < a) (i : I)
   rw [e k, e l, ← ht] at hs
   -- The common factor `G_k(F) / Fᵢᵇ` is a unit on `V`.
   refine (IsUnit.mul_left_inj ?_).mp hs
-  refine (formsDomain F).ι.isUnit_appLE_of_le_preimage_basicOpen _ hVi ?_
+  refine ((formsDomain F).ι.isUnit_appLE_iff_le_preimage_basicOpen hVi _).mpr ?_
   rw [basicOpen_awayToSection_mk, basicOpen_mul, Scheme.Hom.preimage_inf]
   exact le_inf hVi hVk
 

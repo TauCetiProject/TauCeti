@@ -36,7 +36,8 @@ the angles outside `A` of an element of its Lie algebra can be prescribed.
   extensions with prescribed half squared radii.
 * `TauCeti.halfSqRadii_coordRestrict`, `TauCeti.coordRestrict_weightRotation`: the half squared
   radii of the coordinates in `A`, and their rotations.
-* `TauCeti.realExtension_weightRotation`: real extensions by invariant functions are equivariant.
+* `TauCeti.realExtension_weightRotation`: real extensions by invariant functions are equivariant,
+  and `TauCeti.realExtension_zero_weightRotation`: so is the extension by zero.
 * `TauCeti.weightMomentMap_comp_eq`: the weight model moment map composed with a linear map is that
   of the composed weights in `s`, read in the coordinates in `s`, when the others vanish.
 * `TauCeti.range_weightMomentMap_of_forall_notMem_eq_zero`: dropping zero weights does not change
@@ -117,6 +118,14 @@ theorem realExtension_weightRotation [Fintype ι] [Fintype A] {θ : A → ℝ}
       weightRotation (Function.extend Subtype.val θ 0) (realExtension r w) := by
   ext j <;> by_cases hj : j ∈ A <;>
     simp [hj, hr, Function.extend_val_apply]
+
+/-- **The extension by zero is equivariant**: rotating the coordinates `z_j`, `j ∈ A`, by the angles
+`θ_j` and extending by zero is extending by zero and rotating by the angles `θ`. -/
+theorem realExtension_zero_weightRotation [Fintype ι] [Fintype A] (θ : ι → ℝ)
+    (z : EuclideanSpace ℝ A × EuclideanSpace ℝ A) :
+    realExtension 0 (weightRotation (fun j : A ↦ θ j) z) =
+      weightRotation θ (realExtension 0 z) := by
+  ext j <;> by_cases hj : j ∈ A <;> simp [hj]
 
 /-! ### Coordinates on a set of planes -/
 

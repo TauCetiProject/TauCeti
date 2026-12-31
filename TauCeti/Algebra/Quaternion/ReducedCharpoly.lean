@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Minpoly.Basic
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.ReducedTrace
 import Mathlib.FieldTheory.Minpoly.Field
 import TauCeti.Algebra.Polynomial.Coeff.Basic
+import TauCeti.Algebra.Quaternion.Basic
 import TauCeti.Algebra.Quaternion.CentralSimple
 
 /-!
@@ -34,11 +36,14 @@ field it is the minimal polynomial of every `x` that is not a scalar.
 * `QuaternionAlgebra.aeval_reducedCharpoly`: a quaternion is a root of its reduced characteristic
   polynomial.
 * `QuaternionAlgebra.reducedCharpoly_eq_of_isConj`: it only depends on the conjugacy class.
+* `QuaternionAlgebra.reducedCharpoly_smul`: multiplying a quaternion by a scalar scales the roots.
 * `QuaternionAlgebra.reducedCharpoly_map`: it is compatible with changes of coefficients.
 * `QuaternionAlgebra.minpoly_eq_reducedCharpoly`: over a field, it is the minimal polynomial of a
   non-scalar quaternion.
 * `QuaternionAlgebra.reducedCharpoly_eq_of_irreducible_of_aeval_eq_zero`: over a field, a monic
   irreducible quadratic polynomial is the reduced characteristic polynomial of each of its roots.
+* `QuaternionAlgebra.separable_reducedCharpoly_iff`: over a field, an irreducible reduced
+  characteristic polynomial is separable exactly when `2 ≠ 0` or the reduced trace is nonzero.
 * `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq`: two elements of a quaternion division algebra
   are conjugate exactly when they have the same reduced characteristic polynomial.
 
@@ -143,6 +148,20 @@ theorem reducedCharpoly_eq_of_isConj {x y : ℍ[R,c₁,c₂,c₃]} (h : IsConj x
   · rw [normForm_mul, normForm_mul, mul_right_comm, mul_comm (normForm _ _ _ (u : ℍ[R,c₁,c₂,c₃])),
       normForm_units_inv_mul, one_mul]
 
+/-- Multiplying a quaternion by a scalar `r` scales the roots of its reduced characteristic
+polynomial by `r`. -/
+@[simp]
+theorem reducedCharpoly_smul (r : R) (x : ℍ[R,c₁,c₂,c₃]) :
+    reducedCharpoly c₁ c₂ c₃ (r • x) = (reducedCharpoly c₁ c₂ c₃ x).scaleRoots r := by
+  nontriviality R
+  ext n
+  rw [coeff_scaleRoots, natDegree_reducedCharpoly]
+  obtain _ | _ | _ | n := n
+  · simp [QuadraticMap.map_smul, sq, mul_comm]
+  · simp [mul_comm]
+  · simp [reducedCharpoly_def]
+  · simp [reducedCharpoly_def]
+
 /-- A change of coefficients applies to the coefficients of the reduced characteristic
 polynomial. -/
 @[simp]
@@ -185,6 +204,17 @@ theorem irreducible_reducedCharpoly_iff [IsDomain ℍ[F,c₁,c₂,c₃]] {x : �
   ⟨notMem_range_algebraMap_of_irreducible_reducedCharpoly, fun hx ↦
     minpoly_eq_reducedCharpoly hx ▸ minpoly.irreducible (.of_finite F x)⟩
 
+/-- An irreducible reduced characteristic polynomial is separable exactly when two is nonzero in `F`
+or the reduced trace of the quaternion is nonzero. -/
+theorem separable_reducedCharpoly_iff {x : ℍ[F,c₁,c₂,c₃]}
+    (hx : Irreducible (reducedCharpoly c₁ c₂ c₃ x)) :
+    (reducedCharpoly c₁ c₂ c₃ x).Separable ↔ (2 : F) ≠ 0 ∨ reducedTrace c₁ c₂ c₃ x ≠ 0 := by
+  rw [separable_iff_derivative_ne_zero hx, ← not_and_or, not_iff_not, reducedCharpoly_def]
+  simp only [derivative_add, derivative_sub, derivative_X_pow, derivative_C_mul_X, derivative_C]
+  refine ⟨fun h ↦ ?_, fun ⟨h2, ht⟩ ↦ by simp [h2, ht]⟩
+  have h0 : reducedTrace c₁ c₂ c₃ x = 0 := by simpa using congrArg (eval 0) h
+  exact ⟨by simpa [h0] using congrArg (eval 1) h, h0⟩
+
 /-- **Conjugacy in a quaternion division algebra.** Two elements of a quaternion algebra without
 zero divisors are conjugate exactly when they have the same reduced characteristic polynomial. In
 the split algebra this fails: a unipotent matrix has the characteristic polynomial of the identity.
@@ -213,10 +243,7 @@ theorem isConj_iff_reducedCharpoly_eq [IsDomain ℍ[F,c₁,c₂,c₃]] {x y : �
   · -- otherwise `y = star x` is central, and then `star x = x`
     push Not at hz
     obtain rfl : y = star x := by simpa [sub_eq_zero] using hz 1
-    have hc₃ : c₃ ≠ 0 := by
-      rintro rfl
-      have := han (⟨0, 0, 1, 0⟩ : ℍ[F,c₁,c₂,0]) (by simp [normForm_apply_coordinates])
-      simpa using congrArg imJ this
+    have hc₃ := TauCeti.QuaternionAlgebra.j_sq_ne_zero_of_isDomain c₁ c₂ c₃
     have hx := TauCeti.QuaternionAlgebra.star_eq_self_of_mem_center (IsRegular.of_ne_zero hc₃).left
       (Subalgebra.mem_center_iff.2 fun z ↦ (sub_eq_zero.1 (hz z)).symm)
     rw [star_star] at hx

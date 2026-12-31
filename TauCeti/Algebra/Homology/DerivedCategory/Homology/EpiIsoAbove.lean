@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.CategoryTheory.Triangulated.FiveLemma
 
@@ -30,11 +31,14 @@ on the approximating morphism in the definition of `m`-pseudo-coherence (Stacks,
 * `DerivedCategory.homologyEpiIsoAbove_shift_iff`: `f⟦k⟧'` lies in
   `DerivedCategory.homologyEpiIsoAbove C n` exactly when `f` lies in
   `DerivedCategory.homologyEpiIsoAbove C (n + k)`.
-* `DerivedCategory.homologyEpiIsoAbove_Q_map_ιStupidTrunc`: the inclusion `σ^{≥ n + 1} K ⟶ K` of
-  the brutal truncation of a cochain complex in degrees `> n` lies in
-  `DerivedCategory.homologyEpiIsoAbove C (n + 1)`.
-* `CategoryTheory.Functor.homologyEpiIsoAbove_mapDerivedCategory_map`: the functor induced on
-  derived categories by an exact functor preserves these morphisms.
+* `DerivedCategory.homologyEpiIsoAbove_Q_map_ιStupidTrunc`: the inclusion `σ^{≥ n} K ⟶ K` of
+  the brutal truncation of a cochain complex lies in `DerivedCategory.homologyEpiIsoAbove C n`.
+* `DerivedCategory.homologyEpiIsoAbove_mor₁_iff`: the first morphism of a distinguished triangle
+  `K ⟶ L ⟶ M ⟶ K[1]` lies in `DerivedCategory.homologyEpiIsoAbove C m` exactly when `M` has no
+  cohomology in degrees `≥ m`.
+* `CategoryTheory.Functor.homologyEpiIsoAbove_map_of_rightTExact`: every right t-exact
+  triangulated functor preserves these morphisms, for instance the functor induced on derived
+  categories by an exact functor (`CategoryTheory.Functor.tExact_mapDerivedCategory`).
 * `DerivedCategory.homologyEpiIsoAbove_hom₃`: for a morphism `φ` of distinguished triangles, if
   `φ₁` lies in `DerivedCategory.homologyEpiIsoAbove C (m + 1)` and `φ₂` in
   `DerivedCategory.homologyEpiIsoAbove C m`, then `φ₃` lies in
@@ -119,12 +123,12 @@ lemma homologyEpiIsoAbove_Q_map_iff {m : ℤ} {K L : CochainComplex C ℤ} (f : 
   simp only [homologyEpiIsoAbove_iff, key, epi_comp_iff_of_epi, epi_comp_iff_of_isIso,
     isIso_comp_left_iff, isIso_comp_right_iff]
 
-/-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation of a cochain complex in degrees
-`> n` induces an epimorphism on `Hⁿ⁺¹` and isomorphisms in higher degrees. -/
+/-- The inclusion `σ^{≥ n} K ⟶ K` of the brutal truncation of a cochain complex induces an
+epimorphism on `Hⁿ` and isomorphisms in higher degrees. -/
 lemma homologyEpiIsoAbove_Q_map_ιStupidTrunc (K : CochainComplex C ℤ) (n : ℤ) :
-    homologyEpiIsoAbove C (n + 1)
-      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1)))) :=
-  (homologyEpiIsoAbove_Q_map_iff _).2 ⟨K.epi_homologyMap_ιStupidTruncGE n (n + 1) (by omega),
+    homologyEpiIsoAbove C n
+      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n))) :=
+  (homologyEpiIsoAbove_Q_map_iff _).2 ⟨K.epi_homologyMap_ιStupidTruncGE n n le_rfl,
     fun i hi ↦ K.isIso_homologyMap_ιStupidTruncGE n i hi⟩
 
 /-- **Shifts and `DerivedCategory.homologyEpiIsoAbove`.** The shift `f⟦k⟧'` of a morphism `f` of
@@ -193,6 +197,19 @@ lemma exists_homologyEpiIsoAbove_mappingCone (T : Triangle (DerivedCategory C))
   exact ⟨f₃, homologyEpiIsoAbove_hom₃ (mappingCone_triangle_distinguished c) hT
     (Triangle.homMk _ T f₁ f₂ f₃ hc h₂ h₃) hf₁ hf₂⟩
 
+/-- **Cones and `DerivedCategory.homologyEpiIsoAbove`.** The first morphism of a distinguished
+triangle `K ⟶ L ⟶ M ⟶ K[1]` of `D(C)` induces an epimorphism on `Hᵐ` and isomorphisms above
+exactly when the third vertex `M` has no cohomology in degrees `≥ m`. -/
+lemma homologyEpiIsoAbove_mor₁_iff {T : Triangle (DerivedCategory C)} (hT : T ∈ distTriang _)
+    (m : ℤ) : homologyEpiIsoAbove C m T.mor₁ ↔ T.obj₃.IsLE (m - 1) := by
+  -- Rotate to `M⟦-1⟧ ⟶ K ⟶ L`, whose second morphism is `T.mor₁`.
+  have hT' := inv_rot_of_distTriang _ hT
+  refine (homologyEpiIsoAbove_iff _).trans
+    (Iff.trans ?_ (TStructure.t.isLE_shift_iff T.obj₃ (m - 1) (-1) m (by lia)))
+  exact ⟨fun h ↦ isLE_obj₁_of_epi_of_isIso _ hT' h.1 h.2, fun h ↦
+    ⟨T.invRotate.epi_homologyFunctor_map_mor₂_of_isLE hT' h le_rfl,
+      fun _ hi ↦ T.invRotate.isIso_homologyFunctor_map_mor₂_of_isLE hT' h hi⟩⟩
+
 end DerivedCategory
 
 namespace CategoryTheory.Functor
@@ -201,20 +218,16 @@ open DerivedCategory
 
 variable {C₁ : Type*} [Category* C₁] [Abelian C₁] [HasDerivedCategory.{w₁} C₁]
   {C₂ : Type*} [Category* C₂] [Abelian C₂] [HasDerivedCategory.{w₂} C₂]
-  (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
 
-/-- The functor induced on derived categories by an exact functor `F` preserves the morphisms
-which induce an epimorphism on `Hᵐ` and isomorphisms above: it commutes with cohomology. -/
-lemma homologyEpiIsoAbove_mapDerivedCategory_map {m : ℤ} {A B : DerivedCategory C₁} {f : A ⟶ B}
-    (hf : homologyEpiIsoAbove C₁ m f) : homologyEpiIsoAbove C₂ m (F.mapDerivedCategory.map f) := by
-  have key (i : ℤ) : (homologyFunctor _ i).map (F.mapDerivedCategory.map f) =
-      (F.mapDerivedCategoryCompHomologyFunctorIso i).hom.app A ≫
-        F.map ((homologyFunctor _ i).map f) ≫
-          (F.mapDerivedCategoryCompHomologyFunctorIso i).inv.app B :=
-    (NatIso.naturality_2 (F.mapDerivedCategoryCompHomologyFunctorIso i) f).symm
-  refine ⟨by have := hf.1; rw [key]; infer_instance, fun i hi ↦ ?_⟩
-  have := hf.2 i hi
-  rw [key]
-  infer_instance
+/-- A right t-exact triangulated functor `G : D(C₁) ⥤ D(C₂)` preserves the morphisms which induce
+an epimorphism on `Hᵐ` and isomorphisms above. -/
+lemma homologyEpiIsoAbove_map_of_rightTExact (G : DerivedCategory C₁ ⥤ DerivedCategory C₂)
+    [G.CommShift ℤ] [G.IsTriangulated] [G.RightTExact TStructure.t TStructure.t] {m : ℤ}
+    {A B : DerivedCategory C₁} {f : A ⟶ B} (hf : homologyEpiIsoAbove C₁ m f) :
+    homologyEpiIsoAbove C₂ m (G.map f) := by
+  obtain ⟨M, g, h, hT⟩ := Pretriangulated.distinguished_cocone_triangle f
+  have : M.IsLE (m - 1) := (homologyEpiIsoAbove_mor₁_iff hT m).1 hf
+  exact (homologyEpiIsoAbove_mor₁_iff (G.map_distinguished _ hT) m).2
+    (G.isLE_obj TStructure.t TStructure.t M (m - 1))
 
 end CategoryTheory.Functor

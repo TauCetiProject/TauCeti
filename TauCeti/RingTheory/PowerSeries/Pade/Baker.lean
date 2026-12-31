@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.PowerSeries.Pade.LowestTerms
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.RingTheory.PowerSeries.MomentSeries
 
 /-!
 # The Baker approximant
@@ -84,6 +86,36 @@ theorem IsPadePair.eval_zero_ne_zero_of_det_ne_zero [NoZeroDivisors R] (h : IsPa
   · have hindex : n - (n - l) = l := Nat.sub_sub_self hl
     simpa [hindex] using congrFun h0 ⟨n - l, by omega⟩
 
+open TauCeti in
+/-- If the coefficients of `f` at indices `1, …, m + n` are weighted sums of powers of at most
+`min m n` nodes, then `f` has a Baker approximant of type `[m/n]`. The constant term is
+arbitrary, so zero nodes may be omitted. -/
+theorem exists_isBakerPade_of_coeff_eq_sum_mul_pow {ι : Type*} [Fintype ι] (β c : ι → R)
+    (hf : ∀ j : ℕ, 0 < j → j ≤ m + n → coeff j f = ∑ i, c i * β i ^ j)
+    (hm : Fintype.card ι ≤ m) (hn : Fintype.card ι ≤ n) :
+    ∃ A B : R[X], IsBakerPade f m n A B := by
+  rcases subsingleton_or_nontrivial R with h | h
+  · exact ⟨0, 0, isBakerPade_iff.mpr ⟨by simp, by simp, Subsingleton.elim _ _, by simp⟩⟩
+  have hdeg : (momentDenominator β).natDegree ≤ Fintype.card ι := by
+    rw [momentDenominator_def]
+    refine (natDegree_prod_le _ _).trans ?_
+    exact (Finset.sum_le_sum fun i _ ↦ natDegree_one_sub_C_mul_X_le (β i)).trans (by simp)
+  have hp : IsPadePair f m n (trunc (m + 1) (f * (momentDenominator β : PowerSeries R)))
+      (momentDenominator β) := by
+    refine isPadePair_iff_eq_trunc.2
+      ⟨hdeg.trans hn, momentDenominator_ne_zero β, rfl, fun k hk hkn ↦ ?_⟩
+    rw [mul_comm, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+    simp only [Polynomial.coeff_coe]
+    refine Eq.trans ?_ (sum_coeff_momentDenominator_mul_sum_mul_pow_eq_zero β c (hm.trans hk.le))
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    -- The denominator coefficient vanishes before the constant term can contribute.
+    by_cases hj : j < k
+    · rw [hf _ (by omega) (by omega)]
+    · simp [coeff_eq_zero_of_natDegree_lt (hdeg.trans_lt (hm.trans_lt hk) |>.trans_le
+        (le_of_not_gt hj))]
+  obtain ⟨ha, hb, -, hdvd⟩ := isPadePair_iff.mp hp
+  exact ⟨_, _, isBakerPade_iff.mpr ⟨ha, hb, by simp, hdvd⟩⟩
+
 end CommRing
 
 section Field
@@ -110,7 +142,7 @@ theorem exists_isBakerPade_iff_X_pow_dvd :
     obtain ⟨c, -, hA, hB⟩ := h.isPadePair.exists_eq_mul_num_pade
     have hc : IsUnit (c : PowerSeries K) := by
       have h1 := h.eval_zero
-      rw [hB, eval_mul] at h1
+      rw [hB, Polynomial.eval_mul] at h1
       simpa [isUnit_iff_constantCoeff, Polynomial.constantCoeff_coe, coeff_zero_eq_eval_zero]
         using left_ne_zero_of_mul_eq_one h1
     have hdvd := h.X_pow_dvd
