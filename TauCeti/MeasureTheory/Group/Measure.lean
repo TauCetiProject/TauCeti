@@ -177,6 +177,9 @@ compact.
   `Measure.card_mul_measure_le_measure_add_of_pairwiseDisjoint`: for a left-invariant measure,
   pairwise disjoint translates `f • B` of a null-measurable set `B` by the elements `f` of a finite
   `F ⊆ A` give `#F * μ B ≤ μ (A * B)`.
+* `Measure.measure_le_card_mul_of_subset_biUnion_smul`,
+  `Measure.measure_le_card_mul_of_subset_biUnion_vadd`: for a left-invariant measure, a set covered
+  by the translates `f • B`, `f ∈ F`, has measure at most `#F * μ B`.
 * `Measure.measure_le_measure_mul_of_nonempty`, `Measure.measure_le_measure_add_of_nonempty`:
   for a left-invariant measure and a nonempty set `S`, `μ A ≤ μ (S * A)` (additively
   `μ A ≤ μ (S + A)`).
@@ -666,6 +669,16 @@ theorem card_mul_measure_le_measure_mul_of_pairwiseDisjoint {μ : Measure G} [μ
   calc (#F : ℝ≥0∞) * μ B = ∑ f ∈ F, μ (f • B) := by simp [measure_smul]
     _ = μ (⋃ f ∈ F, f • B) := (measure_biUnion_finset₀ hF.aedisjoint fun f _ ↦ hB.smul f).symm
     _ ≤ μ (A * B) := measure_mono <| iUnion₂_subset fun f hf ↦ smul_set_subset_mul (hFA hf)
+
+/-- For a left-invariant measure, a set covered by the finitely many left translates `f • B`,
+`f ∈ F`, has measure at most `#F * μ B`. No measurability is assumed. -/
+@[to_additive measure_le_card_mul_of_subset_biUnion_vadd
+/-- For a left-invariant measure, a set covered by the finitely many translates `f +ᵥ B`,
+`f ∈ F`, has measure at most `#F * μ B`. No measurability is assumed. -/]
+theorem measure_le_card_mul_of_subset_biUnion_smul {μ : Measure G} [μ.IsMulLeftInvariant]
+    {A B : Set G} {F : Finset G} (h : A ⊆ ⋃ f ∈ F, f • B) : μ A ≤ #F * μ B :=
+  calc μ A ≤ ∑ f ∈ F, μ (f • B) := (measure_mono h).trans (measure_biUnion_finset_le F _)
+    _ = #F * μ B := by simp [measure_smul]
 
 end LeftInvariant
 

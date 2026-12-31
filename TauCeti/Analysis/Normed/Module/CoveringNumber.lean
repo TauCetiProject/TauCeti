@@ -67,6 +67,13 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
 * `TauCeti.exists_finset_isCover_of_forall_exists_sum`: a set of sums of vectors of norm at most
   `R i` from finite-dimensional subspaces `W i` has a cover of radius `∑ ε i` consisting of at most
   `∏ (1 + 2 R i / ε i) ^ dim (W i)` points.
+* `TauCeti.card_le_of_isSeparated_of_subset_pi_closedBall`,
+  `TauCeti.exists_finset_isCover_of_subset_pi_closedBall`: the packing bound and the nets for a
+  subset of a finite product of closed balls of radii `r i` in spaces `E i`, with the supremum norm.
+  The size is at most `∏ (1 + 2 r i / ε) ^ dim (E i)`.
+* `TauCeti.exists_finset_subset_forall_dist_le_of_mem_closedBall`: the same for finitely many maps
+  `f i : X → E i` at scales `ρ i` that depend on `i`, with bound
+  `∏ (1 + 2 r i / ρ i) ^ dim (E i)`.
 * `TauCeti.exists_finset_isCover_sphere`: the unit sphere has an `η`-net consisting of at most
   `(1 + 2 / η) ^ n` of its points.
 * `Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall`: the pigeonhole principle for
@@ -546,6 +553,113 @@ theorem div_pow_finrank_le_externalCoveringNumber_closedBall (x : E) (r ε : ℝ
       ENNReal.coe_div hε]
 
 end Normed
+
+section Pi
+
+variable {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+  [∀ i, NormedSpace ℝ (E i)] [∀ i, FiniteDimensional ℝ (E i)] {x : ∀ i, E i} {ε : ℝ≥0}
+
+/-- **Volumetric packing bound in a product of balls.** In a finite product of finite-dimensional
+real normed spaces with the supremum norm, a finite subset of a product of closed balls of radii
+`r i` whose points are pairwise more than `ε > 0` apart has at most
+`∏ i, (1 + 2 r i / ε) ^ dim (E i)` elements. -/
+theorem card_le_of_isSeparated_of_subset_pi_closedBall {r : ι → ℝ≥0} {s : Finset (∀ i, E i)}
+    (hε : ε ≠ 0) (hs : IsSeparated ε (s : Set (∀ i, E i)))
+    (hsx : (s : Set (∀ i, E i)) ⊆ univ.pi fun i ↦ closedBall (x i) (r i)) :
+    (s.card : ℝ) ≤ ∏ i, (1 + 2 * r i / ε : ℝ) ^ finrank ℝ (E i) := by
+  let (i : ι) : MeasurableSpace (E i) := borel (E i)
+  have (i : ι) : BorelSpace (E i) := ⟨rfl⟩
+  have (i : ι) : ProperSpace (E i) := FiniteDimensional.proper_real (E i)
+  let μ (i : ι) : Measure (E i) := Measure.addHaar
+  set δ : ℝ := ε / 2 with hδ_def
+  have hδ : 0 < δ := by positivity
+  -- The product measure of a product of closed balls.
+  have hvol (y : ∀ i, E i) {R : ι → ℝ} (hR : ∀ i, 0 ≤ R i) :
+      Measure.pi μ (univ.pi fun i ↦ closedBall (y i) (R i)) =
+        ENNReal.ofReal (∏ i, R i ^ finrank ℝ (E i)) * ∏ i, μ i (ball 0 1) := by
+    rw [Measure.pi_pi, ENNReal.ofReal_prod_of_nonneg fun i _ ↦ pow_nonneg (hR i) _,
+      ← Finset.prod_mul_distrib]
+    exact Finset.prod_congr rfl fun i _ ↦ (μ i).addHaar_closedBall _ (hR i)
+  -- The balls of radius `δ = ε / 2` around the points of `s` are disjoint and lie in the product
+  -- of the balls of radii `r i + δ`.
+  have hsub : cthickening δ (s : Set (∀ i, E i)) ⊆
+      univ.pi fun i ↦ closedBall (x i) (r i + δ) := by
+    rw [s.finite_toSet.isCompact.cthickening_eq_biUnion_closedBall hδ.le]
+    refine iUnion₂_subset fun y hy z hz i _ ↦ mem_closedBall.2 ?_
+    calc dist (z i) (x i) ≤ dist (z i) (y i) + dist (y i) (x i) := dist_triangle ..
+      _ ≤ δ + r i := add_le_add ((dist_le_pi_dist z y i).trans hz) (hsx hy i (mem_univ i))
+      _ = r i + δ := add_comm ..
+  have key : ENNReal.ofReal (s.card * ∏ i, δ ^ finrank ℝ (E i)) * ∏ i, μ i (ball 0 1) ≤
+      ENNReal.ofReal (∏ i, (r i + δ) ^ finrank ℝ (E i)) * ∏ i, μ i (ball 0 1) := by
+    rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, mul_assoc,
+      ← hvol x fun i ↦ add_nonneg (r i).coe_nonneg hδ.le]
+    refine (hs.card_mul_le_measure_cthickening subset_rfl fun y _ ↦ ?_).trans (measure_mono hsub)
+    rw [closedBall_pi y hδ.le, hvol y fun _ ↦ hδ.le]
+  have hcard : s.card * ∏ i, δ ^ finrank ℝ (E i) ≤ ∏ i, (r i + δ) ^ finrank ℝ (E i) :=
+    (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 <|
+      (ENNReal.mul_le_mul_iff_left
+        (Finset.prod_ne_zero_iff.2 fun i _ ↦ (measure_ball_pos (μ i) 0 zero_lt_one).ne')
+        (ENNReal.prod_ne_top fun i _ ↦ measure_ball_lt_top.ne)).1 key
+  have hratio (i : ι) : (1 + 2 * r i / ε : ℝ) = (r i + δ) / δ := by
+    rw [hδ_def]
+    field_simp
+    ring
+  simp_rw [hratio, div_pow, Finset.prod_div_distrib]
+  rwa [le_div_iff₀ (by positivity)]
+
+/-- A subset `A` of a product of closed balls of radii `r i` in finite-dimensional real normed
+spaces `E i` has an `ε`-net for the supremum norm, for `ε > 0`, consisting of at most
+`∏ i, (1 + 2 r i / ε) ^ dim (E i)` points of `A`. -/
+theorem exists_finset_isCover_of_subset_pi_closedBall {r : ι → ℝ≥0} {A : Set (∀ i, E i)}
+    (hε : ε ≠ 0) (hA : A ⊆ univ.pi fun i ↦ closedBall (x i) (r i)) :
+    ∃ N : Finset (∀ i, E i), (N : Set (∀ i, E i)) ⊆ A ∧ IsCover ε A N ∧
+      (N.card : ℝ) ≤ ∏ i, (1 + 2 * r i / ε : ℝ) ^ finrank ℝ (E i) := by
+  have hA_top : packingNumber ε A ≠ ⊤ := by
+    refine ENat.toENNReal_ne_top.1 <| ne_top_of_le_ne_top ENNReal.ofReal_ne_top <|
+      packingNumber_le_of_forall_finset_card_le
+        (B := ENNReal.ofReal (∏ i, (1 + 2 * r i / ε : ℝ) ^ finrank ℝ (E i))) fun s hsA hs ↦ ?_
+    rw [← ENNReal.ofReal_natCast]
+    exact ENNReal.ofReal_le_ofReal
+      (card_le_of_isSeparated_of_subset_pi_closedBall hε hs (hsA.trans hA))
+  obtain ⟨N, hNA, hN, hsep, -⟩ := exists_finset_isCover_isSeparated_card_eq_packingNumber hA_top
+  exact ⟨N, hNA, hN, card_le_of_isSeparated_of_subset_pi_closedBall hε hsep (hNA.trans hA)⟩
+
+/-- **Nets for finitely many maps at different scales.** Let `f i : X → E i` be finitely many maps
+to finite-dimensional real normed spaces, each sending `A` into a closed ball of radius `r i`. For
+scales `ρ i > 0`, some `F ⊆ A` with at most `∏ i, (1 + 2 r i / ρ i) ^ dim (E i)` elements has the
+property that every point of `A` has a point of `F` whose images under all the `f i` are within
+`ρ i` of its own. -/
+theorem exists_finset_subset_forall_dist_le_of_mem_closedBall {X : Type*} {f : ∀ i, X → E i}
+    {A : Set X} {r ρ : ι → ℝ} (hr : ∀ i, 0 ≤ r i) (hρ : ∀ i, 0 < ρ i)
+    (hA : ∀ a ∈ A, ∀ i, f i a ∈ closedBall (x i) (r i)) :
+    ∃ F : Finset X, (F : Set X) ⊆ A ∧
+      (F.card : ℝ) ≤ ∏ i, (1 + 2 * r i / ρ i) ^ finrank ℝ (E i) ∧
+      ∀ a ∈ A, ∃ b ∈ F, ∀ i, dist (f i a) (f i b) ≤ ρ i := by
+  classical
+  -- Rescale the `i`-th coordinate by `(ρ i)⁻¹` and take a net at scale `1`.
+  let φ (a : X) (i : ι) : E i := (ρ i)⁻¹ • f i a
+  have hφ (a b : X) (i : ι) : dist (φ a i) (φ b i) = dist (f i a) (f i b) / ρ i := by
+    rw [dist_smul₀, Real.norm_of_nonneg (inv_nonneg.2 (hρ i).le), inv_mul_eq_div]
+  obtain ⟨N, hNA, hN, hcard⟩ := exists_finset_isCover_of_subset_pi_closedBall (ε := 1)
+    (A := φ '' A) (x := fun i ↦ (ρ i)⁻¹ • x i) (r := fun i ↦ (r i / ρ i).toNNReal) one_ne_zero <| by
+      rintro _ ⟨a, ha, rfl⟩ i -
+      rw [mem_closedBall, dist_smul₀, Real.norm_of_nonneg (inv_nonneg.2 (hρ i).le),
+        inv_mul_eq_div, Real.coe_toNNReal _ (div_nonneg (hr i) (hρ i).le)]
+      exact div_le_div_of_nonneg_right (hA a ha i) (hρ i).le
+  obtain ⟨F, hFA, hF, rfl⟩ := Finset.exists_subset_injOn_image_eq_of_surjOn A N hNA
+  refine ⟨F, hFA, ?_, fun a ha ↦ ?_⟩
+  · rw [Finset.card_image_of_injOn hF] at hcard
+    refine hcard.trans_eq (Finset.prod_congr rfl fun i _ ↦ ?_)
+    rw [Real.coe_toNNReal _ (div_nonneg (hr i) (hρ i).le), NNReal.coe_one, div_one, mul_div_assoc]
+  · obtain ⟨_, hy, hab⟩ := hN (mem_image_of_mem φ ha)
+    obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hy)
+    refine ⟨b, hb, fun i ↦ ?_⟩
+    have h : dist (φ a) (φ b) ≤ 1 := by
+      have h' : edist (φ a) (φ b) ≤ 1 := hab
+      rwa [edist_dist, ENNReal.ofReal_le_one] at h'
+    exact (div_le_one₀ (hρ i)).1 ((hφ a b i).symm.trans_le ((dist_le_pi_dist _ _ i).trans h))
+
+end Pi
 
 end TauCeti
 
