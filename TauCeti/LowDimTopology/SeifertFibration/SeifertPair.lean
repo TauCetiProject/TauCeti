@@ -23,7 +23,9 @@ For the model `V(p, q)` (`TauCeti.SolidTorus.fiberSetoid p q`) this file compute
 boundary torus `∂V = ∂D² × S¹` of the solid torus is framed by its meridian `μ = ∂D² × {1}` and
 its longitude `λ = {1} × S¹` (`TauCeti.SolidTorus.framedBoundaryTorus`) and oriented so that
 `μ · λ = 1`. The fibre of `V(p, q)` through the point `(1, 1)` of `∂V` is the image of the
-`(p, q)` curve (`TauCeti.SolidTorus.setOf_fiberSetoid_boundaryInclusion_one`). When `0 < q` and
+`(p, q)` curve (`TauCeti.SolidTorus.setOf_fiberSetoid_boundaryInclusion_one`), traversed in the
+direction of the circle action
+(`TauCeti.SolidTorus.fiberAction_boundaryInclusion_one_one_eq_torusCurve`). When `0 < q` and
 `p` is coprime to `q`, the standing hypotheses of the model, that curve runs once along the fibre,
 so the fibre class is `h = p μ + q λ`; the results below are stated for the class
 `p μ + q λ` and arbitrary `p`, `q`, and are about the fibre class under these hypotheses.
@@ -57,6 +59,8 @@ it the Seifert pair `(α, β)` of the meridian `μ` becomes `(α, -β)`.
   replacing `m` and `s` by `-m` and `-s` turns the pair `(α, β)` into `(α, -β)`.
 * `TauCeti.SolidTorus.setOf_fiberSetoid_boundaryInclusion_one`: the fibre of `V(p, q)` through
   `(1, 1) ∈ ∂V` is the image of the `(p, q)` curve.
+* `TauCeti.SolidTorus.fiberAction_boundaryInclusion_one_one_eq_torusCurve`: the circle action
+  moves `(1, 1)` along the `(p, q)` curve, so that curve runs in the direction of the action.
 * `TauCeti.SolidTorus.seifertPair_basis_zero_eq`: the Seifert pair of `μ` relative to a section
   class `σ` of `p μ + q λ` is `(q, -b)`, with `b` the `λ`-coordinate of `σ`.
 * `TauCeti.SolidTorus.exists_seifertPair_basis_zero_eq_iff`: these pairs are exactly the pairs
@@ -180,8 +184,9 @@ namespace SolidTorus
 /-- **The fibres of `V(p, q)` on the boundary torus.** The fibre of `V(p, q)` through the point
 `(1, 1)` of the boundary torus is the image of the `(p, q)` curve
 `t ↦ (exp (2πipt), exp (2πiqt))`. When `0 < q` and `p` is coprime to `q`, this curve runs once
-along the fibre in the direction of the circle action, so the fibre class in `H₁(∂V; ℤ)` is
-`torusCurveClass boundaryHomeomorph p q`, of coordinates `(p, q)`
+along the fibre in the direction of the circle action
+(`TauCeti.SolidTorus.fiberAction_boundaryInclusion_one_one_eq_torusCurve` below), so the fibre
+class in `H₁(∂V; ℤ)` is `torusCurveClass boundaryHomeomorph p q`, of coordinates `(p, q)`
 (`TauCeti.FramedBoundaryTorus.coord_torusCurveClass`): `h = p μ + q λ`. (When `p` and `q` have
 greatest common divisor `d > 1`, the curve runs `d` times along the fibre.) -/
 theorem setOf_fiberSetoid_boundaryInclusion_one (p q : ℤ) :
@@ -197,6 +202,29 @@ theorem setOf_fiberSetoid_boundaryInclusion_one (p q : ℤ) :
     exact ⟨s, Prod.ext (Subtype.ext (by simpa using h₁)) (by simpa using h₂)⟩
   · rintro ⟨s, rfl⟩
     exact ⟨unitToCircle s, by simp, by simp⟩
+
+/-- On the boundary torus, the defining circle action of `V(p, q)` is the coordinatewise
+`(p, q)` power action. -/
+@[simp]
+theorem fiberAction_boundaryInclusion (p q : ℤ) (t : Circle) (x : Circle × Circle) :
+    fiberAction p q t (boundaryInclusion x) =
+      boundaryInclusion (t ^ p * x.1, t ^ q * x.2) := by
+  apply Prod.ext
+  · apply Subtype.ext
+    simp only [coe_fiberAction_fst, coe_boundaryInclusion_fst, Circle.coe_mul]
+  · simp only [fiberAction_snd, boundaryInclusion_snd]
+
+/-- **The oriented fibre through `(1, 1)`.** The circle action of `V(p, q)` moves the point
+`(1, 1)` of the boundary torus along the `(p, q)` curve: at time `t` it is at `torusCurve p q t`.
+This is the oriented form of `TauCeti.SolidTorus.setOf_fiberSetoid_boundaryInclusion_one`: the
+`(p, q)` curve traverses the fibre in the direction of the circle action. -/
+theorem fiberAction_boundaryInclusion_one_one_eq_torusCurve (p q : ℤ) (t : unitInterval) :
+    fiberAction p q (Circle.exp (2 * Real.pi * t)) (boundaryInclusion (1, 1)) =
+      boundaryInclusion (torusCurve p q t) := by
+  simp only [fiberAction_boundaryInclusion, torusCurve_apply, mul_one, ← Circle.exp_zsmul,
+    zsmul_eq_mul]
+  exact congrArg boundaryInclusion
+    (Prod.ext (congrArg Circle.exp (by ring)) (congrArg Circle.exp (by ring)))
 
 /-! ### The Seifert pairs of the core -/
 
