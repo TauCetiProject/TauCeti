@@ -201,8 +201,9 @@ theorem IsTransversal.comp_isLocalDiffeomorph [IsManifold J m N'] {e : N' → N}
 
 /-- Restricting a `C^m` transversal, `m ≠ 0`, to an open subset of its source gives a `C^m`
 transversal. -/
-theorem IsTransversal.comp_subtypeVal [IsManifold J m N] (h : F.IsTransversal J m ι) (hm : m ≠ 0)
+theorem IsTransversal.comp_subtypeVal (h : F.IsTransversal J m ι) (hm : m ≠ 0)
     (U : TopologicalSpace.Opens N) : F.IsTransversal J m (ι ∘ (Subtype.val : U → N)) :=
+  have := h.isSmoothEmbedding.isImmersion.isManifold
   h.comp_isLocalDiffeomorph hm isLocalDiffeomorph_subtype_val Topology.IsEmbedding.subtypeVal
 
 end NormedField

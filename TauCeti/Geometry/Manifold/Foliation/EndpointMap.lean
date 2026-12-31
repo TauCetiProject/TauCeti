@@ -53,7 +53,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {N₀ : Type*} [TopologicalSpace N₀]
   {G₁ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℝ G₁] [CompleteSpace G₁]
   {H₁ : Type*} [TopologicalSpace H₁] {J₁ : ModelWithCorners ℝ G₁ H₁}
-  {N₁ : Type*} [TopologicalSpace N₁] [ChartedSpace H₁ N₁] [IsManifold J₁ m N₁]
+  {N₁ : Type*} [TopologicalSpace N₁] [ChartedSpace H₁ N₁]
   {ι₀ : N₀ → M} {ι₁ : N₁ → M} {γ : ℝ → M} {z₀ : N₀} {U : Set N₀}
   {Γ : N₀ → ℝ → M} {h : N₀ → N₁}
 
@@ -102,7 +102,7 @@ theorem contMDiffAt_of_isSliding (hm : 1 ≤ m) (hs : F.IsSliding ι₀ ι₁ γ
 
 /-- A sliding between transversals has a local diffeomorphism as its endpoint map at the
 base parameter, provided both transversal points are interior points. -/
-theorem isLocalDiffeomorphAt_of_isSliding [CompleteSpace G₀] [IsManifold J₀ m N₀]
+theorem isLocalDiffeomorphAt_of_isSliding [CompleteSpace G₀]
     (hm : 1 ≤ m) (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
     (hι₀ : F.IsTransversal J₀ m ι₀) (hι₁ : F.IsTransversal J₁ m ι₁)
     (hJ₀ : J₀.IsInteriorPoint z₀) (hJ₁ : J₁.IsInteriorPoint (h z₀)) :
@@ -115,7 +115,7 @@ theorem isLocalDiffeomorphAt_of_isSliding [CompleteSpace G₀] [IsManifold J₀ 
 /-- On boundaryless transversals, the endpoint map is a local diffeomorphism at every
 parameter of the sliding, hence has the regularity of the charts and transversals throughout
 the parameter domain. -/
-theorem isLocalDiffeomorphOn_of_isSliding [CompleteSpace G₀] [IsManifold J₀ m N₀]
+theorem isLocalDiffeomorphOn_of_isSliding [CompleteSpace G₀]
     [BoundarylessManifold J₀ N₀] [BoundarylessManifold J₁ N₁]
     (hm : 1 ≤ m) (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
     (hι₀ : F.IsTransversal J₀ m ι₀) (hι₁ : F.IsTransversal J₁ m ι₁) :

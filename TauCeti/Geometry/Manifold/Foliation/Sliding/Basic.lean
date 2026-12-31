@@ -20,11 +20,10 @@ points of `ι₀` near `z₀` along the leaves to points of `ι₁`, and its ger
 germ of `γ` (Connes; Kordyukov). In `Holonomy.Basic`,
 `TauCeti.Foliation.IsSliding.germ_eq_of_isSliding` proves that two slidings of the same path from
 `ι₀` to `ι₁` have equal endpoint germs under its regularity hypotheses, and `Sliding.Existence`
-proves, on a manifold modelled on a finite-dimensional space without boundary, that every leafwise
+proves, on a manifold without boundary modelled on a finite-dimensional space, that every leafwise
 path ending at an interior point of a transversal has a sliding
 (`TauCeti.Foliation.exists_isSliding`). `Holonomy.Germ` packages the endpoint germ as the holonomy
-germ of a path.
-For a good foliation cover, `EndpointMap` proves that the endpoint map between
+germ of a path. For a good foliation cover, `EndpointMap` proves that the endpoint map between
 boundaryless transversals is a local diffeomorphism throughout `U`.
 
 Each sliding joins `ι₀ z` and `ι₁ (h z)` by a leafwise path, so these points lie on one leaf.

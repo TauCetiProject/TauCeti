@@ -82,6 +82,9 @@ diffeomorphism of the model space read through it has explicit source and forwar
 * `TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm`: on a
   boundaryless manifold, Fréchet derivative norms of a map into a normed space read in any
   maximal-atlas chart are bounded by a multiple of those read in the preferred chart.
+* `OpenPartialHomeomorph.exists_partialDiffeomorph_coe_eq_comp`: near an interior point, the
+  extension `I ∘ e` of a chart `e` of the maximal atlas is a partial diffeomorphism to the model
+  vector space.
 * `TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq`: the inverse function theorem for manifolds.
 * `TauCeti.isLocalDiffeomorphAt_iff_exists_mfderiv_eq`: the resulting characterisation of
   `IsLocalDiffeomorphAt` at an interior point, for a map which is `C^n` on an open set.
@@ -677,6 +680,26 @@ theorem _root_.OpenPartialHomeomorph.isLocalDiffeomorphAt_symm_of_mem_maximalAtl
     (hy : y ∈ e.target) : IsLocalDiffeomorphAt I I n e.symm y :=
   isLocalDiffeomorphAt_of_eqOn (Φ := (e.toPartialDiffeomorph he).symm) hy
     fun _ _ => rfl
+
+/-- **A chart near an interior point.** For a chart `e` of the `C^n` maximal atlas, `n ≠ 0`, whose
+source contains an interior point `x`, the extended chart `I ∘ e` is a partial diffeomorphism to the
+model vector space near `x`. The model may have boundary or corners. -/
+theorem _root_.OpenPartialHomeomorph.exists_partialDiffeomorph_coe_eq_comp
+    (e : OpenPartialHomeomorph M H) (he : e ∈ IsManifold.maximalAtlas I n M) (hn : n ≠ 0) {x : M}
+    (hx : x ∈ e.source) (hxI : I.IsInteriorPoint x) :
+    ∃ Φ : PartialDiffeomorph I 𝓘(𝕂, E) M E n,
+      x ∈ Φ.source ∧ Φ.source ⊆ e.source ∧ ⇑Φ = I ∘ e := by
+  let Φ := (e.toPartialDiffeomorph he).trans (extChartPartialDiffeomorph I n (e x))
+  have hsrc : Φ.source = e.source ∩ e ⁻¹' (extChartPartialDiffeomorph I n (e x)).source := by
+    simp only [Φ, PartialDiffeomorph.trans_source,
+      OpenPartialHomeomorph.toPartialDiffeomorph_toPartialEquiv,
+      OpenPartialHomeomorph.coe_toPartialEquiv]
+  refine ⟨Φ, hsrc ▸ ⟨hx, (mem_extChartPartialDiffeomorph_source I n (e x)).2
+    (((e.isLocalDiffeomorphAt_of_mem_maximalAtlas he hx).isInteriorPoint_iff hn).mp hxI)⟩,
+    hsrc ▸ inter_subset_left, ?_⟩
+  unfold Φ
+  rw [PartialDiffeomorph.coe_trans, coe_extChartPartialDiffeomorph, extChartAt_self_eq,
+    OpenPartialHomeomorph.coe_toPartialDiffeomorph]
 
 /-- **The maximal atlas consists of the local diffeomorphisms to the model.** An open partial
 homeomorphism to the model space lies in the `C^n` maximal atlas exactly when it is a `C^n` local

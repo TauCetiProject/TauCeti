@@ -59,8 +59,8 @@ horizontal subspace, so after it `φ` is still a foliation chart.
   transversal contains, about that point, a chart adapted to the transversal, whose target is a
   ball centred on `{0} × Q`.
 * `TauCeti.Foliation.IsTransversal.exists_isAdaptedChart`: on a manifold modelled on a
-  finite-dimensional space without boundary, every interior point of a transversal whose source is
-  modelled on a complete space lies in a foliation chart adapted to it.
+  finite-dimensional space, every interior point of a transversal which it maps to an interior point
+  lies in a foliation chart adapted to it.
 
 ## References
 
@@ -180,11 +180,11 @@ If `ι` is a `C^m` transversal of `F`, `1 ≤ m`, whose source is modelled on a 
 with `z` an interior point, then
 `w ↦ (φ (ι w)).2` is a `C^m` local diffeomorphism at `z`. -/
 theorem IsFoliationChart.isLocalDiffeomorphAt_snd_comp [CompleteSpace G] [CompleteSpace Q]
-    [IsManifold J m N]
     {F : Foliation I n M k} {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} {ι : N → M}
     (hφ : F.IsFoliationChart φ) (hι : F.IsTransversal J m ι) (hm : 1 ≤ m) {z : N}
     (hz : ι z ∈ φ.source) (hIz : J.IsInteriorPoint z) :
     IsLocalDiffeomorphAt J 𝓘(ℝ, Q) m (fun w ↦ (φ (ι w)).2) z := by
+  have : IsManifold J m N := hι.isSmoothEmbedding.isImmersion.isManifold
   have hm0 : m ≠ 0 := (zero_lt_one.trans_le hm).ne'
   have hιz := (hι.isSmoothEmbedding.contMDiff.mdifferentiableAt hm0 (x := z)).hasMFDerivAt
   have hφz := (φ.mdifferentiableAt hm0 hz).hasMFDerivAt
@@ -284,7 +284,7 @@ private theorem apply_symm_eq_of_fst_eq {φ : PartialDiffeomorph I 𝓘(ℝ, P �
   have hΨv : Ψ (Ψ.symm (φ y).2) = (φ y).2 := Ψ.right_inv hyT
   exact φ.injOn (hΨsrc hw) hy (Prod.ext h1 ((hψΨ hw).trans hΨv))
 
-variable [CompleteSpace Q] [CompleteSpace G] [IsManifold J m N]
+variable [CompleteSpace Q] [CompleteSpace G]
 
 /-- **Foliation charts adapt to transversals.** Let `ι` be a `C^m` transversal of `F`, `1 ≤ m`,
 whose source is modelled on a complete space, and `φ` a `C^m` foliation chart of `F` with values
@@ -350,23 +350,30 @@ theorem IsFoliationChart.exists_isAdaptedChart {F : Foliation I n M k}
     exact ⟨hyT, hy⟩
   · rw [htarget, hσ z (hσsrc ▸ hxφ')]
 
-/-- **Adapted foliation charts exist.** On a manifold modelled on a finite-dimensional real space
-without boundary, every interior point `z` of a `C^m` transversal `ι` of a `C^n` foliation `F` of
-rank `k`, for `1 ≤ m ≤ n`, whose source is modelled on a complete space, lies in a `C^m`
-foliation chart adapted to `ι`, with values in any product `P × Q` where `P` has the leaf dimension
-`k` and `P × Q` has the dimension of the model; its target is a ball centred at `(0, σ z)`. -/
-theorem IsTransversal.exists_isAdaptedChart [FiniteDimensional ℝ E] [I.Boundaryless]
+omit [CompleteSpace Q] [CompleteSpace G] in
+/-- **Adapted foliation charts exist.** On a manifold modelled on a finite-dimensional real space,
+possibly with boundary or corners, let `z` be an interior point of a `C^m` transversal `ι` of a
+`C^n` foliation `F` of rank `k`, for `1 ≤ m ≤ n`, such that `ι z` is an interior point. Then `ι z`
+lies in a `C^m` foliation chart adapted to `ι`, with values in any product `P × Q` where `P` has the
+leaf dimension `k` and `P × Q` has the dimension of the model; its target is a ball centred at
+`(0, σ z)`. -/
+theorem IsTransversal.exists_isAdaptedChart [FiniteDimensional ℝ E]
     [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] {F : Foliation I n M k} {m : ℕ∞}
-    [IsManifold J m N] {ι : N → M} (hι : F.IsTransversal J m ι) (hm : 1 ≤ m)
+    {ι : N → M} (hι : F.IsTransversal J m ι) (hm : 1 ≤ m)
     (hmn : (m : ℕ∞ω) ≤ n) (hP : finrank ℝ P = k)
-    (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) {z : N} (hIz : J.IsInteriorPoint z) :
+    (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) {z : N} (hιz : I.IsInteriorPoint (ι z))
+    (hIz : J.IsInteriorPoint z) :
     ∃ (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m)
       (σ : PartialDiffeomorph J 𝓘(ℝ, Q) N Q m) (r : ℝ),
       F.IsAdaptedChart ι φ σ ∧ ι z ∈ φ.source ∧ 0 < r ∧
         φ.target = Metric.ball ((0 : P), σ z) r := by
-  obtain ⟨φ, -, hφ, hz, -⟩ := exists_isFoliationChart F hm hmn hP hPQ (ι z)
+  have hm' : (1 : ℕ∞ω) ≤ m := by exact_mod_cast hm
+  have : CompleteSpace Q := FiniteDimensional.completeSpace ℝ Q
+  have := hι.finiteDimensional (zero_lt_one.trans_le hm').ne' z
+  have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
+  obtain ⟨φ, -, hφ, hz, -⟩ := exists_isFoliationChart F hm hmn hP hPQ hιz
   obtain ⟨φ', σ, r, h, hz', -, hr, htarget⟩ :=
-    hφ.exists_isAdaptedChart hι (by exact_mod_cast hm) hz hIz
+    hφ.exists_isAdaptedChart hι hm' hz hIz
   exact ⟨φ', σ, r, h, hz', hr, htarget⟩
 
 end Foliation

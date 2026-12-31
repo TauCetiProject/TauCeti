@@ -13,9 +13,9 @@ import Mathlib.Topology.LocallyConstant.Basic
 /-!
 # Leafwise homotopy invariance of holonomy germs
 
-For a foliation of class at least one on a manifold modelled on a finite-dimensional real space
-without boundary, leafwise homotopic paths (`TauCeti.Foliation.IsLeafwiseHomotopy`) ending at an
-interior point of a transversal have the same holonomy germ
+For a foliation of class at least one on a manifold without boundary modelled on a
+finite-dimensional real space, leafwise homotopic paths (`TauCeti.Foliation.IsLeafwiseHomotopy`)
+ending at an interior point of a transversal have the same holonomy germ
 (`TauCeti.Foliation.IsSliding.germ_eq_of_isLeafwiseHomotopy`), so under these conditions the
 holonomy germ of a leafwise path depends only on its leafwise homotopy class.
 
@@ -82,8 +82,8 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- The holonomy germ is locally constant along a leafwise homotopy: for `s'` close enough to `s`,
 all slidings of `Ψ s` and of `Ψ s'` from `ι₀` to a transversal `ι₁` have the same endpoint germ. -/
-private theorem IsLeafwiseHomotopy.eventually_germ_eq [FiniteDimensional ℝ E] [I.Boundaryless]
-    {Ψ : ℝ → ℝ → M} (hn : 1 ≤ n) (hΨ : F.IsLeafwiseHomotopy Ψ γ γ') {m : ℕ∞ω}
+private theorem IsLeafwiseHomotopy.eventually_germ_eq [FiniteDimensional ℝ E]
+    [BoundarylessManifold I M] {Ψ : ℝ → ℝ → M} (hΨ : F.IsLeafwiseHomotopy Ψ γ γ') {m : ℕ∞ω}
     (hι : F.IsTransversal J m ι₁) (hm : m ≠ 0) (z₁ : N₁) (s : unitInterval) :
     ∀ᶠ s' : unitInterval in 𝓝 s, ∀ {U V : Set N₀} {Γ Δ : N₀ → ℝ → M} {h g : N₀ → N₁},
       F.IsSliding ι₀ ι₁ (Ψ s) z₀ U Γ h → F.IsSliding ι₀ ι₁ (Ψ s') z₀ V Δ g →
@@ -93,7 +93,8 @@ private theorem IsLeafwiseHomotopy.eventually_germ_eq [FiniteDimensional ℝ E] 
     continuousOn_iff_continuous_domRestrict.1 (hΨ.isLeafwisePath s s.property).continuousOn
   -- Around each time `t`, the path `Ψ s` stays in a foliation chart `φ t` on a compact set `K t`.
   choose φ _ hφ hφt _ _ using fun t : unitInterval ↦ F.exists_isFoliationChart (m := 1) le_rfl
-    (by simpa using hn) (finrank_fin_fun ℝ) (hι.finrank_fin_fun_add_eq hm z₁) (Ψ s t)
+    (by simpa using F.one_le) (finrank_fin_fun ℝ) (hι.finrank_fin_fun_add_eq hm z₁)
+    (BoundarylessManifold.isInteriorPoint (x := Ψ s t))
   choose K hKt hK hKφ using fun t ↦
     exists_mem_nhds_isCompact_mapsTo hΨs ((φ t).open_source.mem_nhds (hφt t))
   -- Finitely many of the sets `K t` cover the times.
@@ -128,14 +129,14 @@ private theorem IsLeafwiseHomotopy.eventually_germ_eq [FiniteDimensional ℝ E] 
     hsl.eventually_apply_mem t (W.property.1.mem_nhds hW')] with z hz hz'
   exact (W.property.2.2 _ hz _ hz').1
 
-/-- **Leafwise homotopy invariance of holonomy germs.** On a manifold modelled on a
-finite-dimensional real space without boundary, let `Γ` and `Δ` slide the leafwise paths `γ`
-and `γ'` of a foliation of class at least one from `ι₀` to a transversal `ι₁`, with endpoint maps
-`h` and `g`, and let `γ` end at an interior point `ι₁ (h z₀)` of `ι₁`. If `γ` and `γ'` are leafwise
-homotopic with fixed ends, then `h` and `g` have the same germ at `z₀`: the holonomy germ of a
-leafwise path depends only on its leafwise homotopy class. -/
-theorem IsSliding.germ_eq_of_isLeafwiseHomotopy [FiniteDimensional ℝ E] [I.Boundaryless]
-    [IsManifold J 1 N₁] {Ψ : ℝ → ℝ → M} (hn : 1 ≤ n) (hΨ : F.IsLeafwiseHomotopy Ψ γ γ')
+/-- **Leafwise homotopy invariance of holonomy germs.** On a manifold without boundary modelled on a
+finite-dimensional real space, let `Γ` and `Δ` slide the leafwise paths `γ` and `γ'` of a foliation
+of class at least one from `ι₀` to a transversal `ι₁`, with endpoint maps `h` and `g`, and let `γ`
+end at an interior point `ι₁ (h z₀)` of `ι₁`. If `γ` and `γ'` are leafwise homotopic with fixed
+ends, then `h` and `g` have the same germ at `z₀`: the holonomy germ of a leafwise path depends only
+on its leafwise homotopy class. -/
+theorem IsSliding.germ_eq_of_isLeafwiseHomotopy [FiniteDimensional ℝ E] [BoundarylessManifold I M]
+    {Ψ : ℝ → ℝ → M} (hΨ : F.IsLeafwiseHomotopy Ψ γ γ')
     (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) (hs' : F.IsSliding ι₀ ι₁ γ' z₀ V Δ g) {m : ℕ∞ω}
     (hι : F.IsTransversal J m ι₁) (hm : m ≠ 0) (hz : J.IsInteriorPoint (h z₀)) :
     (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
@@ -146,16 +147,16 @@ theorem IsSliding.germ_eq_of_isLeafwiseHomotopy [FiniteDimensional ℝ E] [I.Bou
     filter_upwards [hs.isOpen.mem_nhds hs.mem] with z hz
     exact hι₀.continuousAt (hs.isOpen.mem_nhds hz)
   choose U' Γ' h' hsl _ using fun s : unitInterval ↦
-    exists_isSliding hn (hΨ.isLeafwisePath s s.property) h₀
+    exists_isSliding (hΨ.isLeafwisePath s s.property) h₀
       ((hΨ.apply_zero s s.property).trans hs.path_zero)
       (hι.of_le (ENat.one_le_iff_ne_zero_withTop.2 hm))
       ((hΨ.apply_one s s.property).trans hs.path_one) hz
   -- Their endpoint germs are locally constant in the homotopy parameter, hence constant.
   have hloc : IsLocallyConstant fun s ↦ (h' s : Germ (𝓝 z₀) N₁) :=
     (IsLocallyConstant.iff_eventually_eq _).2 fun s ↦
-      (hΨ.eventually_germ_eq hn hι hm (h z₀) s).mono fun s' he ↦ (he (hsl s) (hsl s')).symm
-  exact ((hs.congr_path hΨ.eqOn_zero.symm).germ_eq_of_isSliding (hsl 0) hn hι hm).trans
+      (hΨ.eventually_germ_eq hι hm (h z₀) s).mono fun s' he ↦ (he (hsl s) (hsl s')).symm
+  exact ((hs.congr_path hΨ.eqOn_zero.symm).germ_eq_of_isSliding (hsl 0) hι hm).trans
     ((hloc.apply_eq_of_preconnectedSpace 0 1).trans
-      ((hsl 1).germ_eq_of_isSliding (hs'.congr_path hΨ.eqOn_one.symm) hn hι hm))
+      ((hsl 1).germ_eq_of_isSliding (hs'.congr_path hΨ.eqOn_one.symm) hι hm))
 
 end TauCeti.Foliation
