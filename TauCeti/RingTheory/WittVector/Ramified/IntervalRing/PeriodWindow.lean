@@ -70,7 +70,7 @@ representative of an element of `R`. Hence its product with `π ^ (a + a') [ϖ]`
 * `TauCeti.RamifiedWittVector.isInducing_lift_toIntervalRing`: the localisation topology is
   induced from `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.denseRange_lift_toIntervalRing`: `W_π(R)[1/s₀]` is dense in
-  `B_[r,s]`.
+  `B_[r,s]`, for all real radii `r, s > 0` and all positive exponents of `π` and `[ϖ]` in `s₀`.
 * `TauCeti.RamifiedWittVector.continuous_windowRatLocEquiv`,
   `TauCeti.RamifiedWittVector.continuous_windowRatLocEquiv_symm`: the isomorphism is a
   homeomorphism.
@@ -131,17 +131,6 @@ variable [IsLocalization.Away ϖ A] {D : Subring S} {y : S} {b : R} {α : A}
   {i m k j n : ℕ}
 
 omit [Algebra O A] [IsScalarTower O R A] in
-/-- The Teichmüller map from `R` to a ring in which `[ϖ]` is invertible factors through `R[1/ϖ]`. -/
-private theorem algebraMap_teichmuller_eq_of_algebraMap_eq
-    (hx : IsUnit (algebraMap (W R) S (teichmuller ϖ))) {a b : R}
-    (h : algebraMap R A a = algebraMap R A b) :
-    algebraMap (W R) S (teichmuller a) = algebraMap (W R) S (teichmuller b) := by
-  refine (IsLocalization.toLocalizationMap (.powers ϖ) A).eq_of_eq
-    (g := (algebraMap (W R) S : W R →* S).comp teichmuller) ?_ h
-  rintro ⟨_, k, rfl⟩
-  simpa using hx.pow k
-
-omit [Algebra O A] [IsScalarTower O R A] in
 /-- A monomial which is small enough at the lower radius `r` is a power of `[ϖ] ^ b / π ^ a` times a
 Teichmüller representative, up to `π ^ n [ϖ]`. -/
 private theorem pow_mul_mul_mem_of_lower (h : IsAwayGauge (A := A) f θ ϖ)
@@ -172,7 +161,7 @@ private theorem pow_mul_mul_mem_of_lower (h : IsAwayGauge (A := A) f θ ϖ)
     hθ.2 hfα
   have hc' : x * algebraMap (W R) S (teichmuller b) =
       x ^ (k + r.den * j) * algebraMap (W R) S (teichmuller c) := by
-    have := algebraMap_teichmuller_eq_of_algebraMap_eq (A := A) hx (a := ϖ * b)
+    have := algebraMap_teichmuller_eq_of_algebraMap_eq A hx (a := ϖ * b)
       (b := ϖ ^ (k + r.den * j) * c) <| by
         simp only [map_mul, map_pow, ← hα, pow_add, mul_assoc, ← hc, mul_left_comm]
     simpa only [map_mul, map_pow] using this
@@ -223,7 +212,7 @@ private theorem pow_mul_mul_mem_of_upper (h : IsAwayGauge (A := A) f θ ϖ)
   rw [pow_zero, one_mul] at hc
   have hc' : x * (x ^ (s.den * j) * algebraMap (W R) S (teichmuller b)) =
       x ^ k * algebraMap (W R) S (teichmuller c) := by
-    have := algebraMap_teichmuller_eq_of_algebraMap_eq (A := A) hx
+    have := algebraMap_teichmuller_eq_of_algebraMap_eq A hx
       (a := ϖ * (ϖ ^ (s.den * j) * b)) (b := ϖ ^ k * c) <| by
         simp only [map_mul, map_pow, ← hα, ← hc, mul_left_comm]
     simpa only [map_mul, map_pow] using this
@@ -378,13 +367,48 @@ private theorem mul_mem_of_norm_apply_le_one [IsLocalization.Away ϖ A]
     ((norm_teichmullerMonomial_le_norm_sum_of_injOn (e := fun i : ℕ ↦ (i : ℤ) - c)
       (fun i _ j _ hij ↦ by simpa using hij) α hi).trans hmain)
 
-/-- **`W_π(R)[1/s₀]` has dense image in `B_[r,s]`**, under every ring homomorphism which extends
-`toIntervalRing`. -/
-private theorem denseRange_of_apply_algebraMap [IsLocalization.Away ϖ A]
-    (hf : ∀ a, f (algebraMap R A a) ≤ 1) {ψ : S →+* B}
-    (hψ : ∀ x, ψ (algebraMap (W R) S x) = toIntervalRing hpow hπ hθ hρ hσ hf x) :
+end Key
+
+/-! ### The coordinate ring of a window -/
+
+section Equiv
+
+variable {A : Type*} [CommRing A] [Algebra O A] [Algebra R A] [IsScalarTower O R A]
+  {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {θ : ℝ}
+
+/-! #### Density
+
+The radii are positive real numbers, and `s₀ = π ^ a [ϖ] ^ b'` for arbitrary exponents. -/
+
+section Density
+
+variable {r s : ℝ} {a b' : ℕ} (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
+  (hθ : θ ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s) (hf : ∀ a, f (algebraMap R A a) ≤ 1)
+
+local notation "B" => IntervalRing hpow hπ hθ hr hs
+
+/-- The elements `V ^ n [a]` of the interval ring. -/
+local notation "V[" n ", " a "]" => algebraMap (boundedSubalgebra (π := π) (f := f)
+    (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+    (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ) B
+  ((boundedVerschiebung (π := π) (f := f) _ _ hπ ^ n) (boundedTeichmuller _ _ hπ a))
+
+/-- The denominator `π ^ a [ϖ] ^ b'` becomes a unit in the interval ring, if `ϖ` is a unit of
+`A`. -/
+theorem isUnit_toIntervalRing_annulusDenominator (hϖ : IsUnit (algebraMap R A ϖ)) :
+    IsUnit (toIntervalRing hpow hπ hθ hr hs hf
+      (annulusDenominator (teichmuller ϖ) (algebraMap O (W R) π) a b')) := by
+  rw [annulusDenominator_def, map_mul, map_pow, map_pow, AlgHom.commutes,
+    toIntervalRing_teichmuller, ← annulusDenominator_def]
+  exact isUnit_annulusDenominator_intervalRing hϖ
+
+/-- **`S` has dense image in `B_[r,s]`** under every extension of `toIntervalRing` to a
+`W_π(R)`-algebra `S` in which `π` and `[ϖ]` are units. -/
+private theorem denseRange_of_apply_algebraMap [IsLocalization.Away ϖ A] {S : Type*} [CommRing S]
+    [Algebra (W R) S] (hπS : IsUnit (algebraMap (W R) S (algebraMap O (W R) π)))
+    (hϖS : IsUnit (algebraMap (W R) S (teichmuller ϖ))) {ψ : S →+* B}
+    (hψ : ∀ x, ψ (algebraMap (W R) S x) = toIntervalRing hpow hπ hθ hr hs hf x) :
     DenseRange ψ := by
-  have hr : r ≠ 0 := by rintro rfl; simp at hρ
   -- the image contains the quotient of two of its elements if the denominator is a unit of `S`
   have hdiv {y : S} (hy : IsUnit y) {x : B} (h : ψ y * x ∈ ψ.range) : x ∈ ψ.range := by
     obtain ⟨y', hy'⟩ := hy.exists_left_inv
@@ -393,15 +417,12 @@ private theorem denseRange_of_apply_algebraMap [IsLocalization.Away ϖ A]
   have hmem (i : ℕ) (α : A) : V[i, α] ∈ ψ.range := by
     obtain ⟨k, b, hb⟩ :=
       exists_boundedTeichmuller_pow_mul_boundedVerschiebung_pow_eq (f := f) _ _ hπ ϖ i α
-    refine hdiv ((isUnit_algebraMap_left_of_away_annulusDenominator (teichmuller ϖ)
-      (algebraMap O (W R) π) r.num S s.den_ne_zero).pow k)
-      ⟨algebraMap (W R) S ((verschiebung ^ i) (teichmuller b)), ?_⟩
+    refine hdiv (hϖS.pow k) ⟨algebraMap (W R) S ((verschiebung ^ i) (teichmuller b)), ?_⟩
     rw [map_pow, hψ, hψ, toIntervalRing_verschiebung_pow_teichmuller, toIntervalRing_teichmuller,
       ← map_pow, ← map_mul, hb]
   refine Metric.denseRange_iff.2 fun x ε hε ↦ ?_
   obtain ⟨N, n, a, h⟩ := exists_norm_algebraMap_self_pow_mul_sub_sum_lt x hε
-  have hu := (isUnit_algebraMap_right_of_away_annulusDenominator (teichmuller ϖ)
-    (algebraMap O (W R) π) s.den S (NNRat.num_ne_zero.2 hr)).pow N
+  have hu := hπS.pow N
   have hψu : ψ (algebraMap (W R) S (algebraMap O (W R) π) ^ N) = algebraMap O B π ^ N := by
     rw [map_pow, hψ, AlgHom.commutes]
   obtain ⟨y, hy⟩ := (hu.map ψ).dvd (a := ∑ k ∈ Finset.range n, V[k, a k])
@@ -413,40 +434,22 @@ private theorem denseRange_of_apply_algebraMap [IsLocalization.Away ϖ A]
   rw [dist_eq_norm]
   exact lt_of_mul_lt_mul_left h (pow_pos hθ.1 N).le
 
-end Key
-
-/-! ### The coordinate ring of a window -/
-
-section Equiv
-
-variable {A : Type*} [CommRing A] [Algebra O A] [Algebra R A] [IsScalarTower O R A]
-  {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {θ : ℝ}
-
-section Bounded
-
-variable (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hθ : θ ∈ Set.Ioo 0 1)
-  (hρ : 0 < (r : ℝ)) (hσ : 0 < (s : ℝ)) (hf : ∀ a, f (algebraMap R A a) ≤ 1)
-
-local notation "B" => IntervalRing hpow hπ hθ hρ hσ
-
-/-- The denominator `π ^ a [ϖ] ^ b'` becomes a unit in the interval ring, if `ϖ` is a unit of
-`A`. -/
-theorem isUnit_toIntervalRing_annulusDenominator (hϖ : IsUnit (algebraMap R A ϖ)) :
-    IsUnit (toIntervalRing hpow hπ hθ hρ hσ hf s₀) := by
-  rw [annulusDenominator_def, map_mul, map_pow, map_pow, AlgHom.commutes,
-    toIntervalRing_teichmuller, ← annulusDenominator_def]
-  exact isUnit_annulusDenominator_intervalRing hϖ
-
 /-- **`W_π(R)[1/s₀]` is dense in `B_[r,s]`**, for every power-multiplicative ring seminorm `f` of
-`A = R[1/ϖ]` which is at most `1` on `R`. No perfectness is needed. -/
-theorem denseRange_lift_toIntervalRing [IsLocalization.Away ϖ A] {S : Type*} [CommRing S]
-    [Algebra (W R) S] [IsLocalization.Away s₀ S] :
-    DenseRange (IsLocalization.Away.lift s₀
-      (isUnit_toIntervalRing_annulusDenominator hpow hπ hθ hρ hσ hf
+`A = R[1/ϖ]` which is at most `1` on `R`, and `s₀ = π ^ a [ϖ] ^ b'` with positive exponents. No
+perfectness is needed. -/
+theorem denseRange_lift_toIntervalRing [IsLocalization.Away ϖ A] (ha : a ≠ 0) (hb' : b' ≠ 0)
+    {S : Type*} [CommRing S] [Algebra (W R) S]
+    [IsLocalization.Away (annulusDenominator (teichmuller ϖ : W R) (algebraMap O (W R) π) a b') S] :
+    DenseRange (IsLocalization.Away.lift
+      (annulusDenominator (teichmuller ϖ : W R) (algebraMap O (W R) π) a b')
+      (isUnit_toIntervalRing_annulusDenominator hpow hπ hθ hr hs hf
         (IsLocalization.Away.algebraMap_isUnit ϖ)) : S → B) :=
-  denseRange_of_apply_algebraMap (ϖ := ϖ) _ fun x ↦ IsLocalization.Away.lift_eq _ _ x
+  denseRange_of_apply_algebraMap (ϖ := ϖ) hpow hπ hθ hr hs hf
+    (isUnit_algebraMap_right_of_away_annulusDenominator (teichmuller ϖ) _ b' S ha)
+    (isUnit_algebraMap_left_of_away_annulusDenominator _ (algebraMap O (W R) π) a S hb')
+    fun x ↦ IsLocalization.Away.lift_eq _ _ x
 
-end Bounded
+end Density
 
 section Comparison
 
@@ -529,14 +532,16 @@ noncomputable def windowRatLocEquiv :
     ratLoc P T s₀ (P.hasDenominatorPower_annulusNumerators (hI.isOpen.mem_nhds (zero_mem _)) _) ≃+*
       B :=
   ratLocEquiv (isInducing_lift_toIntervalRing hpow hθ hρ h hI P hπR hR hrs)
-    (denseRange_lift_toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one)
+    (denseRange_lift_toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one
+      (NNRat.num_ne_zero.2 (NNRat.cast_pos.1 hρ).ne') s.den_ne_zero)
 
 /-- The defining equation of `windowRatLocEquiv`: it is the isomorphism `ratLocEquiv` for the
 extension `W_π(R)[1/s₀] → B_[r,s]` of `toIntervalRing`. -/
 theorem windowRatLocEquiv_def :
     windowRatLocEquiv hpow hθ hρ h hI P hπR hR hrs =
       ratLocEquiv (isInducing_lift_toIntervalRing hpow hθ hρ h hI P hπR hR hrs)
-        (denseRange_lift_toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one) :=
+        (denseRange_lift_toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one
+      (NNRat.num_ne_zero.2 (NNRat.cast_pos.1 hρ).ne') s.den_ne_zero) :=
   (rfl)
 
 /-- The isomorphism `W_π(R)⟨T/s₀⟩ ≃ B_[r,s]` is continuous. -/

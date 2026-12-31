@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.WittVector.Teichmuller
 public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 
@@ -33,6 +34,8 @@ is not injective.
 
 * `TauCeti.RamifiedWittVector.ghostComponent_teichmuller`: `w_n([a]) = a ^ (q ^ n)`.
 * `TauCeti.RamifiedWittVector.map_teichmuller`: `[a]` is natural in `A`.
+* `TauCeti.RamifiedWittVector.algebraMap_teichmuller_eq_of_algebraMap_eq`: in a `W_π(A)`-algebra
+  where `[ϖ]` is a unit, `[a]` depends only on the image of `a` in `A[1/ϖ]`.
 * `TauCeti.RamifiedWittVector.frobenius_teichmuller`: `F([a]) = [a ^ q]`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_teichmuller`: for `π = q = p`, the coordinate
   comparison with Mathlib's Witt vectors sends `[a]` to `[a]`.
@@ -141,6 +144,19 @@ theorem ghostComponent_teichmuller (n : ℕ) (a : A) :
 theorem map_teichmuller (f : A →ₐ[O] B) (a : A) :
     map f (teichmuller a : W A) = teichmuller (f a) :=
   map_mk_single f a
+
+/-- **The Teichmüller map factors through `A[1/ϖ]` where `[ϖ]` is a unit**: in a `W_π(A)`-algebra
+`S` in which `[ϖ]` is invertible, the elements `[a]` and `[b]` agree if `a` and `b` agree in the
+localization `A'` of `A` away from `ϖ`. -/
+theorem algebraMap_teichmuller_eq_of_algebraMap_eq {ϖ : A} (A' : Type*) [CommSemiring A']
+    [Algebra A A'] [IsLocalization.Away ϖ A'] {S : Type*} [CommSemiring S] [Algebra (W A) S]
+    (hϖ : IsUnit (algebraMap (W A) S (teichmuller ϖ))) {a b : A}
+    (h : algebraMap A A' a = algebraMap A A' b) :
+    algebraMap (W A) S (teichmuller a) = algebraMap (W A) S (teichmuller b) := by
+  refine (IsLocalization.toLocalizationMap (.powers ϖ) A').eq_of_eq
+    (g := (algebraMap (W A) S : W A →* S).comp teichmuller) ?_ h
+  rintro ⟨_, k, rfl⟩
+  simpa using hϖ.pow k
 
 /-- The Frobenius acts on Teichmüller representatives by `F([a]) = [a ^ q]`. -/
 @[simp]
