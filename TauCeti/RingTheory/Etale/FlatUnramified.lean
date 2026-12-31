@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Flat.Basic
-public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.RingTheory.Smooth.Fiber
 
 /-!
@@ -31,9 +30,6 @@ such as the completion or the strict henselization, are not covered.
 
 * `TauCeti.Algebra.Etale.of_formallyUnramified_of_flat_of_isNoetherianRing`: a flat, formally
   unramified algebra of finite type over a noetherian ring is étale.
-* `TauCeti.Algebra.Etale.of_isPushout_of_formallyUnramified`: the base change of a formally
-  unramified algebra to a noetherian ring is étale if it is flat and of finite type, for instance
-  if the noetherian ring is a field over which it is finite.
 
 ## References
 
@@ -56,17 +52,5 @@ theorem of_formallyUnramified_of_flat_of_isNoetherianRing {R S : Type*} [CommRin
   have : Algebra.FinitePresentation R S :=
     Algebra.FinitePresentation.of_finiteType.mp inferInstance
   Algebra.Etale.of_formallyUnramified_of_flat
-
-/-- Let `S'` be the base change of a formally unramified `R`-algebra `S` to a noetherian ring `R'`,
-as expressed by `Algebra.IsPushout R S R' S'`. If `S'` is flat and of finite type over `R'`, then it
-is étale over `R'`. Both hypotheses hold when `R'` is a field and `S'` is finite over it. -/
-theorem of_isPushout_of_formallyUnramified (R S R' S' : Type*) [CommRing R] [CommRing S]
-    [CommRing R'] [CommRing S'] [Algebra R S] [Algebra R R'] [Algebra S S'] [Algebra R' S']
-    [Algebra R S'] [IsScalarTower R S S'] [IsScalarTower R R' S'] [h : Algebra.IsPushout R S R' S']
-    [IsNoetherianRing R'] [Algebra.FiniteType R' S'] [Module.Flat R' S']
-    [Algebra.FormallyUnramified R S] : Algebra.Etale R' S' :=
-  have := h.symm
-  have : Algebra.FormallyUnramified R' S' := .of_equiv (Algebra.IsPushout.equiv R R' S S')
-  of_formallyUnramified_of_flat_of_isNoetherianRing
 
 end TauCeti.Algebra.Etale

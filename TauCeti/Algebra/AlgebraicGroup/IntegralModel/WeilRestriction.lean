@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 public import TauCeti.RingTheory.WeilRestriction.Smooth
-public import TauCeti.RingTheory.LocalRing.ResidueField.BaseChange
 import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
@@ -238,6 +237,7 @@ noncomputable def Hom.weilRestriction (f : Hom 𝒢 𝒢') :
     refine (congrArg (BialgHom.comp · _)
       (𝒢'.toBialgHom_weilRestriction_genericFiberIso_hom O K)).trans ?_
     rw [← h, BialgHom.comp_assoc]
+    -- `weilRestriction_coord` holds by `rfl`, so the transports `eqToHom` are identities
     exact (BialgHom.comp_assoc _ _ _).trans (congrArg _ h')
 
 /-- The Hopf map underlying the Weil restriction of a morphism of models is

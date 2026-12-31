@@ -1145,7 +1145,8 @@ private theorem bialgHomEquiv_symm_baseChangePointBialgHom
   rw [show (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).symm.toAlgHom.comp
       (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).toAlgHom = .id A' _ from
     AlgEquiv.symm_comp _, AlgHom.coe_comp, Function.comp_apply, AlgEquiv.coe_toAlgHom,
-    ← AlgEquiv.symm_apply_eq] at key
+    ← AlgEquiv.symm_apply_eq, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
+    Algebra.TensorProduct.right_algebraMap_apply] at key
   refine Eq.trans ((baseChangePointBialgHom_one_tmul A B A' B' h).trans ?_) key
   -- the two maps along which the universal point is base changed agree by definition, as
   -- restricting the identity of `A' ⊗[A] W` to scalars in `A` gives the identity
@@ -1185,6 +1186,8 @@ theorem baseChangeBialgEquiv_toAlgEquiv :
     (baseChangeBialgEquiv A B H A' B' hfin hproj : A' ⊗[A] WeilRestriction A B H ≃ₐ[A'] _) =
       baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H) hfin hproj := by
   refine AlgEquiv.symm_bijective.injective (AlgEquiv.coe_toAlgHom_injective ?_)
+  -- `baseChangeBialgEquiv` is by definition the inverse of the equivalence whose underlying map is
+  -- the bialgebra map classified by `baseChangePointBialgHom`
   exact bialgHomEquiv_symm_baseChangePointBialgHom A B H A' B' hfin hproj
 
 variable {T : Type*} [CommRing T] [Algebra A' T] [Algebra A T] [IsScalarTower A A' T]
@@ -1201,7 +1204,10 @@ private theorem homEquiv_comp_baseChangeBialgEquiv_apply
   let _ : Algebra H (B' ⊗[B] H) := Algebra.TensorProduct.rightAlgebra
   have key := DFunLike.congr_fun (homEquiv_comp_baseChangeAlgEquiv (A := A) (B := B) (C := H)
     (hfin := hfin) (hproj := hproj) g) h
-  rw [← baseChangeBialgEquiv_toAlgEquiv] at key
+  rw [← baseChangeBialgEquiv_toAlgEquiv, AlgHom.comp_apply, AlgHom.comp_apply,
+    IsScalarTower.toAlgHom_apply, Algebra.TensorProduct.right_algebraMap_apply] at key
+  -- the algebra maps underlying the bialgebra map and the algebra isomorphism of
+  -- `baseChangeBialgEquiv` agree by definition
   exact key
 
 /-- **The base change isomorphism on points.** Let `T` be an `A'`-algebra and `x` a point of
@@ -1246,6 +1252,8 @@ theorem baseChangeBialgEquiv_naturality {H' : Type*} [CommRing H'] [Bialgebra B 
           Algebra.TensorProduct.includeRight).comp (map A B (φ : H →ₐ[B] H')) :=
     AlgHom.ext fun w ↦ by simp
   rw [h₃, homEquiv_comp_map]
+  -- `h₂` and `h₁` are the two sides evaluated at `h`, with composites of algebra maps applied to
+  -- elements, which is by definition
   refine Eq.trans h₂ (Eq.trans ?_ h₁.symm)
   simp
 

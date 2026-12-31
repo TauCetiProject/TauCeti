@@ -124,7 +124,8 @@ theorem pointsMulEquiv_integralPointsHom_multiplicativeGroup
     MultiplicativeGroup.ofConv_T_one (A := O) x
   rw [← MultiplicativeGroup.ofConv_T_one, Units.coe_map, ← hx]
   refine Eq.trans (congrArg _ ?_) h
-  -- `T` is the monomial `single 1 1`, by definition
+  -- `T` is the monomial `single 1 1` by definition, and `multiplicativeGroup_coord` holds by `rfl`,
+  -- so the transport `eqToHom` in `h` is the identity
   exact (AlgEquiv.symm_apply_eq (AddMonoidAlgebra.scalarTensorBialgEquiv O K (G := ℤ) :
     K ⊗[O] O[T;T⁻¹] ≃ₐ[K] K[T;T⁻¹])).mp
       (AddMonoidAlgebra.scalarTensorBialgEquiv_symm_single O K (1 : ℤ) 1)
@@ -180,8 +181,10 @@ extension `O'` of a local ring `O` and a field `K` over `O`, with `K' = K ⊗[O]
 theorem isReductive_weilRestriction_multiplicativeGroup :
     ((multiplicativeGroup O' K').weilRestriction O K).IsReductive := by
   let κ := IsLocalRing.ResidueField O
-  have := Etale.of_isPushout_of_formallyUnramified O O' K K'
-  have := Etale.of_isPushout_of_formallyUnramified O O' κ (κ ⊗[O] O')
+  -- finite unramified algebras over a field are étale
+  have := Algebra.FormallyUnramified.of_isPushout O O' K K'
+  have : Algebra.Etale K K' := Etale.of_formallyUnramified_of_flat_of_isNoetherianRing
+  have : Algebra.Etale κ (κ ⊗[O] O') := Etale.of_formallyUnramified_of_flat_of_isNoetherianRing
   refine (isReductive_iff _).mpr
     ⟨(WeilRestriction.torus_multiplicativeGroup K K').reductive, ?_⟩
   -- the special fiber is `Res 𝔾ₘ` for the finite étale algebra `κ ⊗[O] O'` over `κ`, as the
