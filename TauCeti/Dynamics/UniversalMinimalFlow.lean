@@ -132,8 +132,7 @@ theorem IsUniversalMinimalFlow.of_continuousMulEquiv {G' : Type*} [Group G'] [To
   -- `G` acts on `Y` through `φ`
   let _ : MulAction G Y := MulAction.compHom Y (φ : G →* G')
   have hY (g : G) (y : Y) : g • y = φ g • y := MulAction.compHom_smul_def _ g y
-  have : ContinuousSMul G Y :=
-    ⟨((φ.continuous.comp continuous_fst).smul continuous_snd).congr fun p => (hY p.1 p.2).symm⟩
+  have : ContinuousSMul G Y := MulAction.continuousSMul_compHom (f := (φ : G →* G')) φ.continuous
   have : IsMinimal G Y := (isMinimal_iff_isClosed_smul_invariant G).2 fun s hs hinv =>
     eq_empty_or_univ_of_smul_invariant_closed G' hs fun g =>
       Set.smul_set_subset_iff.2 fun y hy => by

@@ -8,8 +8,6 @@ module
 public import Mathlib.Dynamics.Minimal
 public import TauCeti.ModelTheory.RelationalConfiguration.BinRel
 import Mathlib.Algebra.Group.Action.Pointwise.Finset
-import Mathlib.Data.Finset.Sort
-import Mathlib.Logic.Equiv.Fintype
 
 /-!
 # The ordering property and minimal orbit closures

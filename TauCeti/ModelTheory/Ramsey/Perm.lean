@@ -83,9 +83,8 @@ theorem isUniversalMinimalFlow_linearOrders (M : Type w) [Countable M] [Infinite
     rw [autGroup_eq_top]
     exact orbitClosure_top_eq_linearOrders ofLT_mem_linearOrders
   exact ((hR.isUniversalMinimalFlow_orbitClosure_iff hM').2 hO).of_continuousMulEquiv
-    (autGroupEquivPerm Language.empty M)
-    ((Homeomorph.refl _).subtype fun x => by
-      rw [← SetLike.mem_coe, hX, SetLike.mem_coe, Homeomorph.refl_apply, id_eq])
-    fun g x => Subtype.ext (by simp [Subgroup.smul_def])
+    (autGroupEquivPerm Language.empty M) (Homeomorph.setCongr hX)
+    -- both sides are the same relabelling of the relation underlying `x`
+    fun g x => Subtype.ext (by rw [autGroupEquivPerm_apply]; rfl)
 
 end Equiv.Perm
