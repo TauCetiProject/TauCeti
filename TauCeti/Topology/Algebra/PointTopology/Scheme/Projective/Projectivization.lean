@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.ClosedImmersion
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Projective.Space
 public import Mathlib.Topology.Algebra.Projectivization
 import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.Projectivization
 
 /-!
 # The points of projective space and the space of lines
@@ -132,9 +133,6 @@ theorem continuous_projectivizationEquivPoints_symm :
   swap
   · -- then `K`, and with it the space of lines, is indiscrete
     have := DivisionRing.indiscreteTopology_of_not_t1Space hK
-    have : IndiscreteTopology (ℙ K (ι → K)) :=
-      .of_forall_inseparable <| Projectivization.isQuotientMap_mk'.surjective.forall₂.2
-        fun v w ↦ (Inseparable.all v w).map Projectivization.continuous_mk'
     exact continuous_of_indiscreteTopology
   refine continuous_iff_continuousAt.2 fun x ↦ ?_
   obtain ⟨v, hv, k, hk, rfl⟩ := exists_projPoint_eq x
@@ -229,9 +227,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.continuous_toProjectivization :
     exact continuous_projectivizationEquivPoints_symm.comp (continuous_map g hg)
   · -- then `K`, and with it the space of lines, is indiscrete
     have := DivisionRing.indiscreteTopology_of_not_t1Space hK
-    have : IndiscreteTopology (ℙ K (ι → K)) :=
-      .of_forall_inseparable <| Projectivization.isQuotientMap_mk'.surjective.forall₂.2
-        fun v w ↦ (Inseparable.all v w).map Projectivization.continuous_mk'
     exact continuous_of_indiscreteTopology
 
 /-- Over a T1 topological field the map to the space of lines given by an immersion into projective
