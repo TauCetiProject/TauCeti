@@ -131,6 +131,34 @@ theorem _root_.LipschitzWith.lipschitzSingularSubcomplexMap_ι {K : ℝ≥0} {f 
       (lipschitzSingularSubcomplex Y).ι ≫ toSSet.map (ofHom ⟨f, hf.continuous⟩) :=
   SSet.Subcomplex.lift_ι _ _
 
+/-- The identity induces the identity of the subcomplex of Lipschitz singular simplices. -/
+@[simp]
+theorem _root_.LipschitzWith.lipschitzSingularSubcomplexMap_id :
+    (LipschitzWith.id (X := Y)).lipschitzSingularSubcomplexMap = 𝟙 _ := by
+  -- Both sides send a Lipschitz simplex to the same underlying singular simplex.
+  ext n σ
+  rfl
+
+/-- For an isometry `f : Y → Z`, a singular simplex of `Y` is Lipschitz exactly when its image in
+`Z` is. -/
+theorem _root_.Isometry.lipschitzSingularSubcomplex_preimage {f : Y → Z} (hf : Isometry f) :
+    (lipschitzSingularSubcomplex Z).preimage (toSSet.map (ofHom ⟨f, hf.continuous⟩)) =
+      lipschitzSingularSubcomplex Y := by
+  ext n σ
+  rw [SSet.Subcomplex.preimage_obj, Set.mem_preimage, mem_lipschitzSingularSubcomplex_iff,
+    mem_lipschitzSingularSubcomplex_iff, TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
+  simp only [lipschitzWeights_iff, lipschitzWithWeights_iff, ConcreteCategory.hom_ofHom,
+    ContinuousMap.comp_apply, ContinuousMap.coe_mk, hf.edist_eq]
+
+/-- A singular simplex of a subspace `A` of `Y` is Lipschitz exactly when it is Lipschitz as a
+simplex of `Y`. -/
+@[simp]
+theorem lipschitzSingularSubcomplex_preimage_subtypeVal (A : Set Y) :
+    (lipschitzSingularSubcomplex Y).preimage
+        (toSSet.map (ofHom (ContinuousMap.subtypeVal A))) =
+      lipschitzSingularSubcomplex A :=
+  isometry_subtypeVal.lipschitzSingularSubcomplex_preimage
+
 /-- The induced map of integral Lipschitz singular chain complexes. -/
 def _root_.LipschitzWith.lipschitzSingularChainMap {K : ℝ≥0} {f : Y → Z}
     (hf : LipschitzWith K f) :
@@ -149,10 +177,7 @@ theorem _root_.LipschitzWith.lipschitzSingularChainMap_eq_chainComplexMap {K : �
 theorem lipschitzSingularChainMap_id :
     LipschitzWith.lipschitzSingularChainMap (LipschitzWith.id (X := Y)) =
       𝟙 (lipschitzSingularChainComplex Y) := by
-  have h : LipschitzWith.lipschitzSingularSubcomplexMap (LipschitzWith.id (X := Y)) = 𝟙 _ := by
-    ext n σ
-    rfl
-  simp [LipschitzWith.lipschitzSingularChainMap, h]
+  simp [LipschitzWith.lipschitzSingularChainMap]
 
 /-- Mapping Lipschitz chains by a composite gives the composite of the chain maps. -/
 theorem _root_.LipschitzWith.lipschitzSingularChainMap_comp {K L : ℝ≥0} {f : Y → Z} {g : Z → W}

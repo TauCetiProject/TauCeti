@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Mass
+import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 
 /-!
 # Filling volumes of Lipschitz singular chains
@@ -87,6 +89,23 @@ theorem lipschitzChainFillingVolume_eq_top_iff (c : (lipschitzSingularChainCompl
     lipschitzChainFillingVolume c = ⊤ ↔ ¬ (lipschitzChainFillings c).Nonempty := by
   simpa only [lt_top_iff_ne_top, not_ne_iff] using
     not_congr (lipschitzChainFillingVolume_lt_top_iff c)
+
+/-- If Lipschitz chains of `Y` include into singular chains by a quasi-isomorphism, a Lipschitz
+cycle has finite filling volume exactly when it is the boundary of a singular chain, that is, when
+its class in singular homology vanishes. -/
+theorem lipschitzChainFillingVolume_lt_top_iff_exists_d_eq_of_quasiIso
+    (hY : QuasiIso (lipschitzSingularChainInclusion Y)) {c : (lipschitzSingularChainComplex Y).X n}
+    (hc : (lipschitzSingularChainComplex Y).d n (n - 1) c = 0) :
+    lipschitzChainFillingVolume c < ⊤ ↔
+      ∃ b, (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
+        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (_root_.TopCat.of Y)).d (n + 1) n b =
+          (lipschitzSingularChainInclusion Y).f n c := by
+  rw [lipschitzChainFillingVolume_lt_top_iff]
+  refine ⟨fun ⟨b, hb⟩ ↦ ⟨(lipschitzSingularChainInclusion Y).f (n + 1) b, ?_⟩, fun ⟨b, hb⟩ ↦ ?_⟩
+  · rw [HomologicalComplex.Hom.comm_apply, mem_lipschitzChainFillings_iff.1 hb]
+  · have hnext : (ComplexShape.down ℕ).next n = n - 1 := by cases n <;> simp
+    exact ((HomologicalComplex.moduleCat_quasiIsoAt_iff _ (ChainComplex.prev ℕ n) hnext).1
+      (hY.quasiIsoAt n)).2 c hc b hb
 
 /-- The zero chain has filling volume zero, witnessed by its zero filling. -/
 @[simp]

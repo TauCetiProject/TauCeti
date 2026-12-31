@@ -24,6 +24,27 @@ noncomputable section
 open CategoryTheory Convexity WithLp
 open scoped ENNReal NNReal Simplicial
 
+namespace TauCeti
+
+/-- A map on a standard simplex which is Lipschitz when read on the full coordinate simplex is
+Lipschitz in Euclidean barycentric coordinates. -/
+theorem Convexity.StdSimplex.lipschitzWeights_of_lipschitzWith_comp_fullSimplexEquivStdSimplex
+    {Y : Type*} [PseudoEMetricSpace Y] {n : ℕ} {f : StdSimplex ℝ (Fin (n + 1)) → Y} {K : ℝ≥0}
+    (hf : LipschitzWith K (f ∘ fullSimplexEquivStdSimplex n)) : LipschitzWeights f := by
+  refine lipschitzWeights_iff.2 ⟨K, lipschitzWithWeights_iff.2 fun x y ↦ ?_⟩
+  have h := hf ((fullSimplexEquivStdSimplex n).symm x) ((fullSimplexEquivStdSimplex n).symm y)
+  simp only [Function.comp_apply, Homeomorph.apply_symm_apply] at h
+  refine h.trans ?_
+  -- The coordinates on the full simplex are all barycentric weights but the first.
+  gcongr
+  rw [Subtype.edist_eq, EuclideanSpace.edist_eq, EuclideanSpace.edist_eq]
+  gcongr
+  rw [Fin.sum_univ_succ]
+  simp only [fullSimplexEquivStdSimplex_symm_apply]
+  exact le_add_self
+
+end TauCeti
+
 namespace TauCeti.TopCat
 
 variable {M : Type*} [PseudoEMetricSpace M] {n : ℕ}
