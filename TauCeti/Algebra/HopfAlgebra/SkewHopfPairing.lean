@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
 import TauCeti.Algebra.Coalgebra.Contraction
 import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
+import TauCeti.RingTheory.TensorProduct.NonUnital
 
 /-!
 # Skew-Hopf pairings
@@ -30,6 +31,10 @@ When `B` is a Hopf algebra, `(a, b) ↦ φ(a, S b)` is a two-sided convolution i
 (`SkewHopfPairing.sum_apply_mul_apply_antipode`, `SkewHopfPairing.sum_apply_antipode_mul_apply`).
 In the convolution algebra of linear maps `A ⊗ B → C` into any `R`-algebra `C`, this says that
 `SkewHopfPairing.convPairing` is invertible with inverse `SkewHopfPairing.convPairingInv`.
+
+Contracting a product in `C ⊗ B` or `A ⊗ C` with an element of `A` or `B` splits along the
+coproduct of that element (`SkewHopfPairing.tensorComponent_apply_mul` and
+`SkewHopfPairing.tensorComponent_flip_mul`).
 
 The pairing makes `A` a module algebra in two ways, by contracting one leg of the coproduct of
 `A` against `B`:
@@ -177,6 +182,33 @@ theorem apply_mul_right {a : A} {ι : Type*} (r : Repr R a ι) (b b' : B) :
     φ a (b * b') = ∑ i ∈ r.index, φ (r.left i) b * φ (r.right i) b' := by
   rw [← toLinearMap_apply, φ.mul_right, ← r.eq]
   simp [map_sum]
+
+/-! ### Contractions of products -/
+
+section Contraction
+
+variable {C : Type*} [NonUnitalNonAssocSemiring C] [Module R C] [SMulCommClass R C C]
+  [IsScalarTower R C C]
+
+/-- Contracting a product in `C ⊗ B` with `a` splits along the coproduct of `a`, because
+`φ(a, b b') = Σ φ(a₁, b) φ(a₂, b')`. -/
+theorem tensorComponent_apply_mul {a : A} {ι : Type*} (r : Repr R a ι) (s t : C ⊗[R] B) :
+    LinearMap.tensorComponent (φ a) (s * t) = ∑ i ∈ r.index,
+      LinearMap.tensorComponent (φ (r.left i)) s * LinearMap.tensorComponent (φ (r.right i)) t :=
+  LinearMap.tensorComponent_mul_eq_sum (φ.apply_mul_right r) s t
+
+/-- Contracting a product in `A ⊗ C` with `b` splits along the opposite coproduct of `b`, because
+`φ(a a', b) = Σ φ(a', b₁) φ(a, b₂)`. -/
+theorem tensorComponent_flip_mul {b : B} {ι : Type*} (r : Repr R b ι) (s t : A ⊗[R] C) :
+    LinearMap.tensorComponent (φ.toLinearMap.flip b) (TensorProduct.comm R A C (s * t)) =
+      ∑ i ∈ r.index,
+        LinearMap.tensorComponent (φ.toLinearMap.flip (r.right i)) (TensorProduct.comm R A C s) *
+          LinearMap.tensorComponent (φ.toLinearMap.flip (r.left i))
+            (TensorProduct.comm R A C t) := by
+  rw [TensorProduct.comm_mul]
+  exact LinearMap.tensorComponent_mul_eq_sum (fun a a' ↦ by simp [φ.apply_mul_left r, mul_comm]) _ _
+
+end Contraction
 
 /-! ### Contracting the right leg -/
 

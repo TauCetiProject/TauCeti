@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Bialgebra.RMatrix
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.CanonicalElement
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double.Hopf
-import TauCeti.Algebra.Bialgebra.Tensor.Legs
 import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
@@ -43,8 +42,8 @@ section Bialgebra
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
   [HopfAlgebra R B] {φ : SkewHopfPairing R A B} {c : A ⊗[R] B}
 
-/-- The image of the canonical element in `D ⊗ D` conjugates the comultiplication of the double `D`
-into its opposite on `A`. -/
+/-- The image of the canonical element in `D ⊗ D` intertwines the comultiplication of the double
+`D` with its opposite on `A`. -/
 private theorem comm_comul_includeA_mul (hc : φ.IsCanonicalElement c) (a : A) :
     Algebra.TensorProduct.comm R (Double φ) (Double φ)
         (Bialgebra.comulAlgHom R (Double φ) (includeA a)) *
@@ -58,12 +57,8 @@ private theorem comm_comul_includeA_mul (hc : φ.IsCanonicalElement c) (a : A) :
       Algebra.TensorProduct.map (.id R A) includeB c *
         Algebra.TensorProduct.map (.id R A) includeA (comul a) := by
     refine hc.tensor_ext_left fun b ↦ ?_
-    have h (b : B) : LinearMap.tensorComponent (φ.toLinearMap.flip b) (TensorProduct.comm R A _
-        (Algebra.TensorProduct.map (.id R A) (includeB (φ := φ)) c)) = includeB b := by
-      rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
-        hc.tensorComponent_comm_map_id, AlgHom.toLinearMap_apply]
     rw [φ.tensorComponent_flip_mul (ℛ R b), φ.tensorComponent_flip_mul (ℛ R b)]
-    simp only [h, ← (ℛ R a).eq, map_sum]
+    simp only [hc.tensorComponent_comm_algHom_map_id, ← (ℛ R a).eq, map_sum]
     simpa [Finset.sum_mul, Finset.mul_sum, Finset.sum_comm (s := (ℛ R b).index)] using
       (cross_rule (φ := φ) (ℛ R a) (ℛ R b)).symm
   have hΔ : Bialgebra.comulAlgHom R (Double φ) (includeA a) =
@@ -73,8 +68,8 @@ private theorem comm_comul_includeA_mul (hc : φ.IsCanonicalElement c) (a : A) :
   simpa only [map_mul, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id,
     AlgHom.id_comp, hΔ, Algebra.TensorProduct.comm_comp_map_apply] using this
 
-/-- The image of the canonical element in `D ⊗ D` conjugates the comultiplication of the double `D`
-into its opposite on `B`. -/
+/-- The image of the canonical element in `D ⊗ D` intertwines the comultiplication of the double
+`D` with its opposite on `B`. -/
 private theorem comm_comul_includeB_mul (hc : φ.IsCanonicalElement c) (b : B) :
     Algebra.TensorProduct.comm R (Double φ) (Double φ)
         (Bialgebra.comulAlgHom R (Double φ) (includeB b)) *
@@ -88,12 +83,8 @@ private theorem comm_comul_includeB_mul (hc : φ.IsCanonicalElement c) (b : B) :
       Algebra.TensorProduct.map includeA (.id R B) c *
         Algebra.TensorProduct.map includeB (.id R B) (comul b) := by
     refine hc.tensor_ext fun a ↦ ?_
-    have h (a : A) : LinearMap.tensorComponent (φ a)
-        (Algebra.TensorProduct.map (includeA (φ := φ)) (.id R B) c) = includeA a := by
-      rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id, hc.tensorComponent_map_id,
-        AlgHom.toLinearMap_apply]
     rw [φ.tensorComponent_apply_mul (ℛ R a), φ.tensorComponent_apply_mul (ℛ R a)]
-    simp only [h, ← (ℛ R b).eq, map_sum]
+    simp only [hc.tensorComponent_algHom_map_id, ← (ℛ R b).eq, map_sum]
     simpa [Finset.sum_mul, Finset.mul_sum] using cross_rule (φ := φ) (ℛ R a) (ℛ R b)
   have hΔ : Bialgebra.comulAlgHom R (Double φ) (includeB b) =
       Algebra.TensorProduct.map includeB includeB (comul b) := by
@@ -102,8 +93,8 @@ private theorem comm_comul_includeB_mul (hc : φ.IsCanonicalElement c) (b : B) :
   simpa only [map_mul, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id,
     AlgHom.id_comp, hΔ, Algebra.TensorProduct.comm_comp_map_apply] using this
 
-/-- The image of the canonical element in `D ⊗ D` conjugates the comultiplication of the double `D`
-into its opposite. -/
+/-- The image of the canonical element in `D ⊗ D` intertwines the comultiplication of the double
+`D` with its opposite. -/
 private theorem comm_comul_mul (hc : φ.IsCanonicalElement c) (x : Double φ) :
     Algebra.TensorProduct.comm R (Double φ) (Double φ) (Bialgebra.comulAlgHom R (Double φ) x) *
         Algebra.TensorProduct.map includeA includeB c =

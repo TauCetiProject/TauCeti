@@ -5,11 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Constructions
-public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing.Double
-import Mathlib.LinearAlgebra.Matrix.Nonsingular
-import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.Algebra.Bialgebra.OfAlgHom
 import TauCeti.Algebra.TensorProduct.MapLinear
 
@@ -29,9 +25,8 @@ coalgebra structure on `A ⊗ B`, `Δ(a ⊗ b) = Σ (a₁ ⊗ b₁) ⊗ (a₂ �
   `TauCeti.SkewHopfPairing.Double.includeBBialgHom`: the inclusions of `A` and `B` as morphisms of
   bialgebras.
 * `TauCeti.SkewHopfPairing.Double.coalgEquivTensor`: the underlying coalgebra is `A ⊗ B`.
+* `Coalgebra.Repr.comul_double_pure`: the comultiplication `Δ(a ⊗ b) = Σ (a₁ ⊗ b₁) ⊗ (a₂ ⊗ b₂)`.
 * `TauCeti.SkewHopfPairing.Double.instHopfAlgebra`: the Hopf algebra structure on the double.
-* `TauCeti.SkewHopfPairing.Double.finrank_eq`: if `A` and `B` are free, the rank of the
-  double is the product of their ranks.
 
 ## References
 
@@ -152,7 +147,8 @@ theorem counit_pure (a : A) (b : B) :
 
 /-- The comultiplication of the double is `Δ(a ⊗ b) = Σ (a₁ ⊗ b₁) ⊗ (a₂ ⊗ b₂)`, in any
 representations of `Δ a` and `Δ b`. -/
-theorem comul_pure {a : A} {b : B} {ι κ : Type*} (ra : Repr R a ι) (rb : Repr R b κ) :
+theorem _root_.Coalgebra.Repr.comul_double_pure {a : A} {b : B} {ι κ : Type*} (ra : Repr R a ι)
+    (rb : Repr R b κ) :
     comul (R := R) (pure (φ := φ) a b) = ∑ i ∈ ra.index, ∑ j ∈ rb.index,
       pure (ra.left i) (rb.left j) ⊗ₜ[R] pure (ra.right i) (rb.right j) := by
   rw [← includeA_mul_includeB, Bialgebra.comul_mul, comul_includeA, comul_includeB, ← ra.eq,
@@ -168,7 +164,8 @@ def coalgEquivTensor : Double φ ≃ₗc[R] A ⊗[R] B where
     simp [mul_comm]
   map_comp_comul := by
     ext a b
-    simp [comul_pure (ℛ R a) (ℛ R b), ← ((ℛ R a).tmul (ℛ R b)).eq, map_sum, Finset.sum_product]
+    simp [(ℛ R a).comul_double_pure (ℛ R b), ← ((ℛ R a).tmul (ℛ R b)).eq, map_sum,
+      Finset.sum_product]
 
 @[simp]
 theorem coalgEquivTensor_apply (x : Double φ) :
@@ -176,7 +173,7 @@ theorem coalgEquivTensor_apply (x : Double φ) :
   (rfl)
 
 @[simp]
-theorem coalgEquivTensor_symm_apply (x : A ⊗[R] B) :
+theorem _root_.TensorProduct.coalgEquivTensor_double_symm_apply (x : A ⊗[R] B) :
     (coalgEquivTensor φ).symm x = (linearEquivTensor φ).symm x :=
   (rfl)
 
@@ -191,20 +188,28 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [HopfAlgebra R A] [Semiri
 
 open _root_.HopfAlgebra WithConv
 
+/-- A relation `Σ uᵢ vᵢ = r` in an algebra, transported along an algebra map and multiplied by `x`
+on the left and `y` on the right. -/
+private theorem sum_mul_map_mul_map_mul {E F ι : Type*} [Semiring E] [Algebra R E] [Semiring F]
+    [Algebra R F] (f : E →ₐ[R] F) {s : Finset ι} {u v : ι → E} {r : R}
+    (h : ∑ i ∈ s, u i * v i = r • 1) (x y : F) :
+    ∑ i ∈ s, x * (f (u i) * f (v i)) * y = r • (x * y) := by
+  simp_rw [← map_mul, ← Finset.sum_mul, ← Finset.mul_sum, ← map_sum, h]
+  simp
+
 private theorem convMul_id_eq_one {S : Double φ →ₗ[R] Double φ}
     (hS : ∀ a b, S (pure a b) = includeB (antipode R b) * includeA (antipode R a)) :
     toConv S * toConv LinearMap.id = 1 := by
   refine WithConv.ext <| lhom_ext fun a b ↦ ?_
-  rw [LinearMap.convMul_apply, comul_pure (ℛ R a) (ℛ R b), Finset.sum_comm]
+  rw [LinearMap.convMul_apply, (ℛ R a).comul_double_pure (ℛ R b), Finset.sum_comm]
   -- The sum is `Σ (1 ⊗ S b₁)(S(a₁) a₂ ⊗ 1)(1 ⊗ b₂)`: cancel the leg of `a`, then that of `b`.
   have h (j) : ∑ i ∈ (ℛ R a).index, S (pure ((ℛ R a).left i) ((ℛ R b).left j)) *
       pure ((ℛ R a).right i) ((ℛ R b).right j) =
         counit (R := R) a • includeB (antipode R ((ℛ R b).left j) * (ℛ R b).right j) := by
-    rw [map_mul, ← mul_one (includeB (antipode R _)), ← map_one (includeA (φ := φ)),
-      ← smul_mul_assoc, ← mul_smul_comm, ← map_smul, ← sum_antipode_mul_eq_smul (ℛ R a)]
     simp only [hS]
-    simp only [← includeA_mul_includeB, map_sum, map_mul, Finset.mul_sum, Finset.sum_mul,
-      mul_assoc]
+    simpa [← includeA_mul_includeB, mul_assoc] using sum_mul_map_mul_map_mul (includeA (φ := φ))
+      (sum_antipode_mul_eq_smul (ℛ R a)) (includeB (antipode R ((ℛ R b).left j)))
+        (includeB ((ℛ R b).right j))
   simp only [map_sum, TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.id_apply, h,
     ← Finset.smul_sum]
   rw [← map_sum, sum_antipode_mul_eq_smul]
@@ -214,16 +219,15 @@ private theorem id_convMul_eq_one {S : Double φ →ₗ[R] Double φ}
     (hS : ∀ a b, S (pure a b) = includeB (antipode R b) * includeA (antipode R a)) :
     toConv LinearMap.id * toConv S = 1 := by
   refine WithConv.ext <| lhom_ext fun a b ↦ ?_
-  rw [LinearMap.convMul_apply, comul_pure (ℛ R a) (ℛ R b)]
+  rw [LinearMap.convMul_apply, (ℛ R a).comul_double_pure (ℛ R b)]
   -- The sum is `Σ (a₁ ⊗ 1)(1 ⊗ b₁ S(b₂))(S(a₂) ⊗ 1)`: cancel the leg of `b`, then that of `a`.
   have h (i) : ∑ j ∈ (ℛ R b).index, pure ((ℛ R a).left i) ((ℛ R b).left j) *
       S (pure ((ℛ R a).right i) ((ℛ R b).right j)) =
         counit (R := R) b • includeA ((ℛ R a).left i * antipode R ((ℛ R a).right i)) := by
-    rw [map_mul, ← mul_one (includeA ((ℛ R a).left i)), ← map_one (includeB (φ := φ)),
-      ← smul_mul_assoc, ← mul_smul_comm, ← map_smul, ← sum_mul_antipode_eq_smul (ℛ R b)]
     simp only [hS]
-    simp only [← includeA_mul_includeB, map_sum, map_mul, Finset.mul_sum, Finset.sum_mul,
-      mul_assoc]
+    simpa [← includeA_mul_includeB, mul_assoc] using sum_mul_map_mul_map_mul (includeB (φ := φ))
+      (sum_mul_antipode_eq_smul (ℛ R b)) (includeA ((ℛ R a).left i))
+        (includeA (antipode R ((ℛ R a).right i)))
   simp only [map_sum, TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.id_apply, h,
     ← Finset.smul_sum]
   rw [← map_sum, sum_mul_antipode_eq_smul]
@@ -259,30 +263,5 @@ theorem antipode_includeB (b : B) :
   simp [includeB_eq_pure b]
 
 end HopfAlgebra
-
-/-! ### The rank -/
-
-section Rank
-
-variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
-  [HopfAlgebra R B] (φ : SkewHopfPairing R A B)
-
-instance [Module.Finite R A] [Module.Finite R B] : Module.Finite R (Double φ) :=
-  .equiv (linearEquivTensor φ).symm
-
-instance [Module.Projective R A] [Module.Projective R B] : Module.Projective R (Double φ) :=
-  .of_equiv (linearEquivTensor φ).symm
-
-instance [Module.Free R A] [Module.Free R B] : Module.Free R (Double φ) :=
-  .of_equiv (linearEquivTensor φ).symm
-
-/-- If `A` and `B` are free, the rank of the double is the product of their ranks. -/
-theorem finrank_eq [Module.Free R A] [Module.Free R B] :
-    Module.finrank R (Double φ) = Module.finrank R A * Module.finrank R B := by
-  cases subsingleton_or_nontrivial R
-  · simp only [Module.finrank_subsingleton, mul_one]
-  rw [(linearEquivTensor φ).finrank_eq, Module.finrank_tensorProduct]
-
-end Rank
 
 end TauCeti.SkewHopfPairing.Double

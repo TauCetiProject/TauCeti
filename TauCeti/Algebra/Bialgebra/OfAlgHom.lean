@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Basic
-import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
@@ -25,6 +24,10 @@ a smash product or a double is by its two factors, this proves the axioms.
 * `AlgHom.coassoc_comp_of_comul`: coassociativity along `f`.
 * `AlgHom.map_counit_id_comp_of_comul` and `AlgHom.map_id_counit_comp_of_comul`: the two counit laws
   along `f`.
+
+These generalize the lemmas `coassoc_comp`, `rTensor_counit_comp` and `lTensor_counit_comp`,
+formerly private to `TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct.MonoidAlgebra`, from the
+smash product `H # R[M]` to any algebra.
 -/
 
 public section

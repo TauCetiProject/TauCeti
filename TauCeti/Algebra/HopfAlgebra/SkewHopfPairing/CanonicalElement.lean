@@ -77,70 +77,25 @@ variable {φ : SkewHopfPairing R A B} {c : A ⊗[R] B}
 contractions `Σ φ(a, bᵢ) mᵢ` with elements of `A`. -/
 theorem tensor_ext {M : Type*} [AddCommMonoid M] [Module R M] (hc : φ.IsCanonicalElement c)
     {s t : M ⊗[R] B} (h : ∀ a, LinearMap.tensorComponent (φ a) s =
-      LinearMap.tensorComponent (φ a) t) : s = t := by
-  obtain ⟨S, hS⟩ := TensorProduct.exists_finset c
-  -- The second legs of `c` and the functionals `φ(cᵢ, ·)` form a finite dual family of `B`.
-  have hb (b : B) : ∑ i : S, φ i.val.1 b • i.val.2 = b := by
-    conv_rhs => rw [← hc.tensorComponent_comm b, hS]
-    simp [map_sum, ← Finset.sum_coe_sort S]
-  rw [← LinearMap.sum_tensorComponent_tmul _ _ hb s, ← LinearMap.sum_tensorComponent_tmul _ _ hb t]
-  simp only [h]
+      LinearMap.tensorComponent (φ a) t) : s = t :=
+  TensorProduct.ext_of_tensorComponent_eq (β := φ.toLinearMap) hc.tensorComponent_comm h
 
 /-- If the pairing `φ` has a canonical element, a tensor in `A ⊗ M` is determined by its
 contractions `Σ φ(aᵢ, b) mᵢ` with elements of `B`. -/
 theorem tensor_ext_left {M : Type*} [AddCommMonoid M] [Module R M] (hc : φ.IsCanonicalElement c)
     {s t : A ⊗[R] M} (h : ∀ b,
       LinearMap.tensorComponent (φ.toLinearMap.flip b) (TensorProduct.comm R A M s) =
-        LinearMap.tensorComponent (φ.toLinearMap.flip b) (TensorProduct.comm R A M t)) : s = t := by
-  obtain ⟨S, hS⟩ := TensorProduct.exists_finset c
-  -- The first legs of `c` and the functionals `φ(·, dᵢ)` form a finite dual family of `A`.
-  have hb (a : A) : ∑ i : S, φ.toLinearMap.flip i.val.2 a • i.val.1 = a := by
-    conv_rhs => rw [← hc.tensorComponent_apply a, hS]
-    simp [map_sum, ← Finset.sum_coe_sort S]
-  apply (TensorProduct.comm R A M).injective
-  rw [← LinearMap.sum_tensorComponent_tmul _ _ hb (TensorProduct.comm R A M s),
-    ← LinearMap.sum_tensorComponent_tmul _ _ hb (TensorProduct.comm R A M t)]
-  simp only [h]
+        LinearMap.tensorComponent (φ.toLinearMap.flip b) (TensorProduct.comm R A M t)) : s = t :=
+  (TensorProduct.comm R A M).injective <|
+    TensorProduct.ext_of_tensorComponent_eq (β := φ.toLinearMap.flip)
+      (c := TensorProduct.comm R A B c) (by simpa using hc.tensorComponent_apply) h
 
 /-- A skew-Hopf pairing has at most one canonical element. -/
 theorem unique (hc : φ.IsCanonicalElement c) {c' : A ⊗[R] B} (hc' : φ.IsCanonicalElement c') :
     c = c' :=
   hc.tensor_ext fun a ↦ by rw [hc.tensorComponent_apply, hc'.tensorComponent_apply]
 
-end IsCanonicalElement
-
-/-! ### Contractions of products -/
-
-section Contraction
-
-variable {C : Type*} [Semiring C] [Algebra R C] (φ : SkewHopfPairing R A B)
-
-/-- Contracting a product in `C ⊗ B` with `a` splits along the coproduct of `a`, because
-`φ(a, b b') = Σ φ(a₁, b) φ(a₂, b')`. -/
-theorem tensorComponent_apply_mul {a : A} {ι : Type*} (r : Repr R a ι) (s t : C ⊗[R] B) :
-    LinearMap.tensorComponent (φ a) (s * t) = ∑ i ∈ r.index,
-      LinearMap.tensorComponent (φ (r.left i)) s * LinearMap.tensorComponent (φ (r.right i)) t := by
-  exact LinearMap.tensorComponent_mul_eq_sum (φ.apply_mul_right r) s t
-
-/-- Contracting a product in `A ⊗ C` with `b` splits along the opposite coproduct of `b`, because
-`φ(a a', b) = Σ φ(a', b₁) φ(a, b₂)`. -/
-theorem tensorComponent_flip_mul {b : B} {ι : Type*} (r : Repr R b ι) (s t : A ⊗[R] C) :
-    LinearMap.tensorComponent (φ.toLinearMap.flip b) (TensorProduct.comm R A C (s * t)) =
-      ∑ i ∈ r.index,
-        LinearMap.tensorComponent (φ.toLinearMap.flip (r.right i)) (TensorProduct.comm R A C s) *
-          LinearMap.tensorComponent (φ.toLinearMap.flip (r.left i))
-            (TensorProduct.comm R A C t) := by
-  rw [← Algebra.TensorProduct.comm_toLinearEquiv, AlgEquiv.toLinearEquiv_apply,
-    AlgEquiv.toLinearEquiv_apply, AlgEquiv.toLinearEquiv_apply, map_mul]
-  exact LinearMap.tensorComponent_mul_eq_sum (fun a a' ↦ by simp [φ.apply_mul_left r, mul_comm]) _ _
-
-end Contraction
-
 /-! ### Canonical elements and coproducts -/
-
-namespace IsCanonicalElement
-
-variable {φ : SkewHopfPairing R A B} {c : A ⊗[R] B}
 
 /-- Contracting `(f ⊗ id) c` with `a` gives `f(a)`. -/
 theorem tensorComponent_map_id {M : Type*} [AddCommMonoid M] [Module R M]
@@ -156,18 +111,29 @@ theorem tensorComponent_comm_map_id {M : Type*} [AddCommMonoid M] [Module R M]
   rw [← TensorProduct.map_comm, LinearMap.tensorComponent_map, LinearMap.comp_id,
     hc.tensorComponent_comm]
 
+/-- Contracting `(f ⊗ id) c` with `a` gives `f(a)`, for an algebra map `f`. -/
+theorem tensorComponent_algHom_map_id {C : Type*} [Semiring C] [Algebra R C]
+    (hc : φ.IsCanonicalElement c) (f : A →ₐ[R] C) (a : A) :
+    LinearMap.tensorComponent (φ a) (Algebra.TensorProduct.map f (.id R B) c) = f a := by
+  rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id, hc.tensorComponent_map_id,
+    AlgHom.toLinearMap_apply]
+
+/-- Contracting `(id ⊗ f) c` with `b` gives `f(b)`, for an algebra map `f`. -/
+theorem tensorComponent_comm_algHom_map_id {C : Type*} [Semiring C] [Algebra R C]
+    (hc : φ.IsCanonicalElement c) (f : B →ₐ[R] C) (b : B) :
+    LinearMap.tensorComponent (φ.toLinearMap.flip b)
+      (TensorProduct.comm R A C (Algebra.TensorProduct.map (.id R A) f c)) = f b := by
+  rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
+    hc.tensorComponent_comm_map_id, AlgHom.toLinearMap_apply]
+
 /-- `(Δ ⊗ id) c = c₁₃ c₂₃` in `(A ⊗ A) ⊗ B`. -/
 theorem comul_left (hc : φ.IsCanonicalElement c) :
     Algebra.TensorProduct.map (Bialgebra.comulAlgHom R A) (.id R B) c =
       Algebra.TensorProduct.map (includeLeft : A →ₐ[R] A ⊗[R] A) (.id R B) c *
         Algebra.TensorProduct.map (includeRight : A →ₐ[R] A ⊗[R] A) (.id R B) c := by
   refine hc.tensor_ext fun a ↦ ?_
-  have h (f : A →ₐ[R] A ⊗[R] A) (a : A) :
-      LinearMap.tensorComponent (φ a) (Algebra.TensorProduct.map f (.id R B) c) = f a := by
-    rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id, hc.tensorComponent_map_id,
-      AlgHom.toLinearMap_apply]
   rw [φ.tensorComponent_apply_mul (ℛ R a)]
-  simp [h, (ℛ R a).eq]
+  simp [hc.tensorComponent_algHom_map_id, (ℛ R a).eq]
 
 /-- `(id ⊗ Δ) c = c₁₃ c₁₂` in `A ⊗ (B ⊗ B)`. -/
 theorem comul_right (hc : φ.IsCanonicalElement c) :
@@ -175,13 +141,8 @@ theorem comul_right (hc : φ.IsCanonicalElement c) :
       Algebra.TensorProduct.map (.id R A) (includeRight : B →ₐ[R] B ⊗[R] B) c *
         Algebra.TensorProduct.map (.id R A) (includeLeft : B →ₐ[R] B ⊗[R] B) c := by
   refine hc.tensor_ext_left fun b ↦ ?_
-  have h (f : B →ₐ[R] B ⊗[R] B) (b : B) :
-      LinearMap.tensorComponent (φ.toLinearMap.flip b)
-        (TensorProduct.comm R A _ (Algebra.TensorProduct.map (.id R A) f c)) = f b := by
-    rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
-      hc.tensorComponent_comm_map_id, AlgHom.toLinearMap_apply]
   rw [φ.tensorComponent_flip_mul (ℛ R b)]
-  simp [h, (ℛ R b).eq]
+  simp [hc.tensorComponent_comm_algHom_map_id, (ℛ R b).eq]
 
 end IsCanonicalElement
 

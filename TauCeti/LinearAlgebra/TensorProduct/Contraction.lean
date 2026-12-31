@@ -24,10 +24,10 @@ has this property for all tensors (`LinearMap.sum_tensorComponent_tmul`).
 
 * `TensorProduct.smul_eq_zero_of_sum_tmul_eq_zero`: if `∑ₙ pₙ ⊗ wₙ = 0` and `φ(wₙ) = 0` for `n ≠ m`,
   then `φ(wₘ) pₘ = 0`.
+* `TensorProduct.ext_of_tensorComponent_eq`: if a pairing reconstructs the elements of `W` from a
+  tensor in `V ⊗ W`, then the contractions with it determine the tensors in `M ⊗ W`.
 * `Submodule.FG.exists_forall_sum_tensorComponent_tmul_eq`: the reconstruction of the tensors
   supported on a finitely generated submodule of a projective module.
-* `LinearMap.tensorComponent_mul_eq_sum`: contracting a product in an algebra tensor product against
-  a functional which splits on products as a finite sum.
 -/
 
 public section
@@ -51,6 +51,22 @@ theorem smul_eq_zero_of_sum_tmul_eq_zero {s : Finset ι} {p : ι → V} {w : ι 
     LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul] at h0
   rwa [Finset.sum_eq_single_of_mem m hm fun n hn hne ↦ by rw [hφ n hn hne, zero_smul]] at h0
 
+/-- Let `β` be a bilinear pairing of `V` and `W`, and `c = ∑ vᵢ ⊗ wᵢ` a tensor with
+`∑ β(vᵢ, w) wᵢ = w` for all `w` in `W`. Then a tensor in `M ⊗ W` is determined by its contractions
+with the functionals `β v`. -/
+theorem ext_of_tensorComponent_eq {M : Type*} [AddCommMonoid M] [Module R M] {β : V →ₗ[R] W →ₗ[R] R}
+    {c : V ⊗[R] W}
+    (hc : ∀ w, LinearMap.tensorComponent (β.flip w) (TensorProduct.comm R V W c) = w)
+    {s t : M ⊗[R] W}
+    (h : ∀ v, LinearMap.tensorComponent (β v) s = LinearMap.tensorComponent (β v) t) : s = t := by
+  obtain ⟨S, hS⟩ := TensorProduct.exists_finset c
+  -- The second legs of `c` and the functionals `β vᵢ` form a finite dual family of `W`.
+  have hb (w : W) : ∑ i : S, β i.val.1 w • i.val.2 = w := by
+    conv_rhs => rw [← hc w, hS]
+    simp [map_sum, ← Finset.sum_coe_sort S]
+  rw [← LinearMap.sum_tensorComponent_tmul _ _ hb s, ← LinearMap.sum_tensorComponent_tmul _ _ hb t]
+  simp only [h]
+
 end TensorProduct
 
 /-- Let `N` be a finitely generated submodule of a projective module `W`. There are finitely many
@@ -72,17 +88,3 @@ theorem Submodule.FG.exists_forall_sum_tensorComponent_tmul_eq {R W : Type*} [Co
   have := congrArg (v.lTensor M) (LinearMap.sum_tensorComponent_tmul (fun j ↦ Pi.single j 1)
     (fun j ↦ .proj j) (fun x ↦ (pi_eq_sum_univ' x).symm) (c.lTensor M z))
   simpa only [map_sum, LinearMap.lTensor_tmul, LinearMap.tensorComponent_lTensor, hz] using this
-
-/-- Contracting the coefficient of a product in an algebra tensor product `A ⊗ C` against a
-functional which splits on products as `θ (a * b) = ∑ i ∈ s, φ i a * ψ i b` splits the contraction
-accordingly. -/
-theorem LinearMap.tensorComponent_mul_eq_sum {R A C ι : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [Semiring C] [Algebra R C] {θ : C →ₗ[R] R} {s : Finset ι} {φ ψ : ι → C →ₗ[R] R}
-    (hθ : ∀ a b, θ (a * b) = ∑ i ∈ s, φ i a * ψ i b) (x y : A ⊗[R] C) :
-    tensorComponent θ (x * y) = ∑ i ∈ s, tensorComponent (φ i) x * tensorComponent (ψ i) y := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx', Finset.sum_add_distrib]
-  | tmul a c =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [mul_add, map_add, hy, hy', Finset.sum_add_distrib]
-    | tmul b c' => simp [hθ, Finset.sum_smul, smul_smul, mul_comm]

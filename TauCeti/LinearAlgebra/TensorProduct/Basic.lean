@@ -73,8 +73,9 @@ tensor product of two semilinear endomorphisms on pure tensors and on pure tenso
   reassociation.
 * `LinearMap.tensorComponent_comp_tensorComponent_assoc_symm_comm`: successive contractions
   after reordering equal contraction by a pure dual.
-* `LinearMap.tensorComponent_mul`: contracting a product in an algebra tensor product against a
-  functional which splits on products splits the contraction accordingly.
+* `LinearMap.tensorComponent_mul_eq_sum`: contracting a product in an algebra tensor product against
+  a functional which splits on products as a finite sum splits the contraction accordingly;
+  `LinearMap.tensorComponent_mul` is the case of two summands.
 * `LinearMap.lid_lTensor_apply` and `LinearMap.rid_rTensor_apply`: naturality of the left and
   right tensor unitors.
 * `LinearMap.sum_mul_tmul_eq_sum_tmul_mul`: the Casimir element of a trace commutes with
@@ -456,27 +457,39 @@ theorem comp_tensorComponent (psi : M →ₗ[R] R) (phi : N →ₗ[R] R) :
     smul_eq_mul, rTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
     mul_comm]
 
+section Mul
+
+variable {A C : Type*} [NonUnitalNonAssocSemiring A] [Module R A] [SMulCommClass R A A]
+  [IsScalarTower R A A] [NonUnitalNonAssocSemiring C] [Module R C] [SMulCommClass R C C]
+  [IsScalarTower R C C]
+
+/-- Contracting the coefficient of a product in an algebra tensor product `A ⊗ C` against a
+functional which splits on products as `θ (a * b) = ∑ i ∈ s, φ i a * ψ i b` splits the contraction
+accordingly. The case of two summands is `LinearMap.tensorComponent_mul`. -/
+theorem tensorComponent_mul_eq_sum {ι : Type*} {θ : C →ₗ[R] R} {s : Finset ι}
+    {φ ψ : ι → C →ₗ[R] R} (hθ : ∀ a b, θ (a * b) = ∑ i ∈ s, φ i a * ψ i b) (x y : A ⊗[R] C) :
+    tensorComponent θ (x * y) = ∑ i ∈ s, tensorComponent (φ i) x * tensorComponent (ψ i) y := by
+  induction x using TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx', Finset.sum_add_distrib]
+  | tmul a c =>
+    induction y using TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [mul_add, map_add, hy, hy', Finset.sum_add_distrib]
+    | tmul b c' =>
+      simp only [Algebra.TensorProduct.tmul_mul_tmul, tensorComponent_tmul, hθ, Finset.sum_smul,
+        smul_mul_smul_comm]
+
 /-- Contracting the coefficient of a product in an algebra tensor product `A ⊗ C` against a
 functional which splits on products as `θ (a * b) = φ a * ψ b + φ' a * ψ' b` splits the
 contraction accordingly. For a comodule algebra this computes the contraction of the coaction of
 a product. -/
-theorem tensorComponent_mul {A C : Type*} [Semiring A] [Algebra R A] [Semiring C] [Algebra R C]
-    {θ φ ψ φ' ψ' : C →ₗ[R] R} (hθ : ∀ a b, θ (a * b) = φ a * ψ b + φ' a * ψ' b)
-    (x y : A ⊗[R] C) :
+theorem tensorComponent_mul {θ φ ψ φ' ψ' : C →ₗ[R] R}
+    (hθ : ∀ a b, θ (a * b) = φ a * ψ b + φ' a * ψ' b) (x y : A ⊗[R] C) :
     tensorComponent θ (x * y) =
       tensorComponent φ x * tensorComponent ψ y + tensorComponent φ' x * tensorComponent ψ' y := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' =>
-    simp only [add_mul, map_add, hx, hx']
-    abel
-  | tmul a c =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' =>
-      simp only [mul_add, map_add, hy, hy']
-      abel
-    | tmul b c' =>
-      simp only [Algebra.TensorProduct.tmul_mul_tmul, tensorComponent_tmul, hθ, add_smul,
-        smul_mul_smul_comm]
+  simpa using tensorComponent_mul_eq_sum (s := Finset.univ) (φ := (bif · then φ else φ'))
+    (ψ := (bif · then ψ else ψ')) (by simpa using hθ) x y
+
+end Mul
 
 end
 

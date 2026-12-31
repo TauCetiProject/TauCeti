@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
@@ -39,6 +42,8 @@ the smash product.
 
 * `TauCeti.SkewHopfPairing.Double φ`: the double, an `R`-algebra.
 * `Double.linearEquivTensor`: its underlying module is `A ⊗ B`.
+* `Double.finrank_eq`: if `A` and `B` are free, the `finrank` of the double is the product of their
+  `finrank`s.
 * `Double.toSmashProduct`: its embedding in `A # (B ⊗ Bᶜᵒᵖ)`, `a ⊗ b ↦ a # Δ b`
   (`Double.toSmashProduct_pure`).
 * `Double.pure a b`, `Double.includeA` and `Double.includeB`, with
@@ -226,6 +231,24 @@ noncomputable def linearEquivTensor : Double φ ≃ₗ[R] A ⊗[R] B :=
   φ.doubleSubalgebra.toSubmoduleEquiv.symm ≪≫ₗ
     LinearEquiv.ofEq _ _ (Submodule.toSubalgebra_toSubmodule _ _ _) ≪≫ₗ
       (LinearEquiv.ofInjective φ.toSmash φ.toSmash_injective).symm
+
+instance [Module.Finite R A] [Module.Finite R B] : Module.Finite R (Double φ) :=
+  .equiv (linearEquivTensor φ).symm
+
+instance [Module.Projective R A] [Module.Projective R B] : Module.Projective R (Double φ) :=
+  .of_equiv (linearEquivTensor φ).symm
+
+instance [Module.Free R A] [Module.Free R B] : Module.Free R (Double φ) :=
+  .of_equiv (linearEquivTensor φ).symm
+
+/-- If `A` and `B` are free, the `finrank` of the double is the product of their `finrank`s. As for
+any `finrank`, this is an equality of natural numbers, in which an infinite rank counts as `0`. -/
+@[simp]
+theorem finrank_eq [Module.Free R A] [Module.Free R B] :
+    Module.finrank R (Double φ) = Module.finrank R A * Module.finrank R B := by
+  cases subsingleton_or_nontrivial R
+  · simp only [Module.finrank_subsingleton, mul_one]
+  rw [(linearEquivTensor φ).finrank_eq, Module.finrank_tensorProduct]
 
 variable {φ}
 
