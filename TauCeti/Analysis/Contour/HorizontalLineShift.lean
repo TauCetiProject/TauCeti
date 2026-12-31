@@ -8,7 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-import TauCeti.Analysis.Contour.Residue.VerticalLineShift
+import TauCeti.Analysis.Contour.ConnectorLimit
+import TauCeti.Analysis.Contour.VerticalLineShift
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
@@ -17,7 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 The integrals on the two edges of a horizontal strip agree when the integrand is holomorphic
 inside, continuous on the closed strip, and decays uniformly along the vertical connectors.
-Rotation by `i` reduces this to the vertical line shift with an empty pole set.
+Rotation by `i` reduces this to the vertical line shift for holomorphic functions.
 -/
 
 public section
@@ -32,7 +33,8 @@ private theorem I_mul_line (r s : ℝ) : I * ((r : ℂ) + s * I) = (-s : ℝ) + 
 
 /-- Integrable horizontal line integrals agree across a holomorphic strip when the values on both
 vertical connectors go uniformly to zero. -/
-theorem integral_horizontal_eq_of_norm_le {F : ℂ → ℂ} {a b : ℝ} (hab : a ≤ b)
+theorem integral_horizontal_eq_of_norm_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {F : ℂ → E} {a b : ℝ} (hab : a ≤ b)
     (hFc : ContinuousOn F {z : ℂ | a ≤ z.im ∧ z.im ≤ b})
     (hFd : DifferentiableOn ℂ F {z : ℂ | a < z.im ∧ z.im < b})
     (ha : Integrable fun x : ℝ ↦ F (x + a * I)) (hb : Integrable fun x : ℝ ↦ F (x + b * I))
@@ -40,7 +42,7 @@ theorem integral_horizontal_eq_of_norm_le {F : ℂ → ℂ} {a b : ℝ} (hab : a
     (hbound : ∀ᶠ T : ℝ in atTop, ∀ y ∈ Icc a b,
       ‖F ((T : ℂ) + y * I)‖ ≤ B T ∧ ‖F ((-T : ℝ) + y * I)‖ ≤ B T) :
     (∫ x : ℝ, F (x + b * I)) = ∫ x : ℝ, F (x + a * I) := by
-  let G : ℂ → ℂ := fun w ↦ F (I * w)
+  let G : ℂ → E := fun w ↦ F (I * w)
   have hneg := Measure.measurePreserving_neg (volume : Measure ℝ)
   have hinteg (r : ℝ) (hr : Integrable fun x : ℝ ↦ F (x + r * I)) :
       Integrable fun y : ℝ ↦ G (r + y * I) := by
@@ -48,18 +50,22 @@ theorem integral_horizontal_eq_of_norm_le {F : ℂ → ℂ} {a b : ℝ} (hab : a
   have hInt (r : ℝ) : (∫ y : ℝ, G (r + y * I)) = ∫ x : ℝ, F (x + r * I) := by
     simpa only [G, I_mul_line, Function.comp_def] using
       hneg.integral_comp measurableEmbedding_neg (fun x : ℝ ↦ F (x + r * I))
-  have hcont : ContinuousOn G ({z : ℂ | a ≤ z.re ∧ z.re ≤ b} \ (↑(∅ : Finset ℂ) : Set ℂ)) :=
-    hFc.comp (continuous_const.mul continuous_id).continuousOn fun w hw ↦ by
-      simpa only [I_mul_im, mem_ofPred_eq] using hw.1
-  have hdiff : DifferentiableOn ℂ G ({z : ℂ | a < z.re ∧ z.re < b} \ (↑(∅ : Finset ℂ) : Set ℂ)) :=
-    hFd.comp (differentiable_id.const_mul I).differentiableOn fun w hw ↦ by
-      simpa only [I_mul_im, mem_ofPred_eq] using hw.1
-  have h := integral_vertical_sub_eq_two_pi_mul_sum_residue_of_norm_le G hab ∅
-    (by simp) hcont hdiff (hinteg b hb) (hinteg a ha) hB ?_
-  · simpa only [hInt, Finset.sum_empty, mul_zero, sub_eq_zero] using h
-  · filter_upwards [hbound] with T hT y hy
-    have h := hT y hy
-    simpa only [G, sub_eq_add_neg, ← neg_mul, ← ofReal_neg, I_mul_line, neg_neg] using h.symm
+  rw [← hInt, ← hInt a]
+  refine integral_vertical_eq_of_differentiableOn hab ?_ ?_ (hinteg b hb) (hinteg a ha)
+    (tendsto_intervalIntegral_horizontal ?_)
+  · exact hFc.comp (continuous_const.mul continuous_id).continuousOn fun w hw ↦ by
+      simpa only [I_mul_im, mem_ofPred_eq] using hw
+  · exact hFd.comp (differentiable_id.const_mul I).differentiableOn fun w hw ↦ by
+      simpa only [I_mul_im, mem_ofPred_eq] using hw
+  · have ht := tendsto_norm_cocompact_atTop (E := ℝ)
+    refine squeeze_zero_norm' (mem_prod_principal.mpr ?_) ((hB.comp ht).comp tendsto_fst)
+    filter_upwards [ht.eventually hbound] with T hT
+    intro y hy
+    rw [uIcc_of_le hab] at hy
+    simp only [G, I_mul_line, Function.comp_apply, Real.norm_eq_abs]
+    rcases le_total 0 T with h | h
+    · simpa only [Real.norm_eq_abs, abs_of_nonneg h] using (hT y hy).2
+    · simpa only [Real.norm_eq_abs, abs_of_nonpos h] using (hT y hy).1
 
 /-- An entire integrand with quadratic horizontal decay and exponential decay down the lower
 half-plane has zero real-axis integral. -/

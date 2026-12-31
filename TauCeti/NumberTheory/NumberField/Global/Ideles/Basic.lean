@@ -655,6 +655,19 @@ theorem continuousAddEquivMixedSpace_mul (a : 𝔸[K]ˣ) (x : InfiniteAdeleRing 
   rw [IdeleGroup.coe_toMixedUnits, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
     InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul]
 
+open scoped Classical in
+/-- Multiplying an adele by `2_∞ ^ k` multiplies the norm of its infinite part, read in the mixed
+space `ℝ^{r₁} × ℂ^{r₂}`, by `2 ^ k`. -/
+theorem norm_continuousAddEquivMixedSpace_fst_twoInf_zpow_mul (k : ℤ) (a : 𝔸[K]) :
+    ‖eMixed (((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) * a).1‖ = 2 ^ k * ‖eMixed a.1‖ := by
+  have h2 : mixedEmbedding K (2 ^ k) = (2 ^ k : ℝ) • 1 := by
+    simpa using map_ratCast_smul (mixedEmbedding K) K ℝ (2 ^ k) 1
+  have h : eMixed (((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) * a).1 = (2 ^ k : ℝ) • eMixed a.1 := by
+    rw [coe_twoInf_zpow, Prod.fst_mul, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
+      InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul,
+      ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, h2, smul_mul_assoc, one_mul]
+  rw [h, norm_smul, Real.norm_of_nonneg (by positivity)]
+
 variable (K) in
 /-- **Multiplication by the infinite component of an idele** on the mixed space
 `ℝ^{r₁} × ℂ^{r₂}`, as an `ℝ`-linear automorphism: `z ↦ u z`, with

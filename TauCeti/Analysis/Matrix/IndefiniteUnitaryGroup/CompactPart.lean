@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Strict accretivity of `a_g⁻¹ g` in an indefinite unitary group
@@ -29,6 +30,8 @@ strictly accretive one is what makes the products of principal minors
 
 * `Matrix.isStrictlyAccretive_inv_compactPart_mul`: if `gᴴ * J * g = J`, then
   `(compactPart ε g)⁻¹ * g` is strictly accretive.
+* `Matrix.IsStrictlyAccretive.eventually_nhds_inv_compactPart_mul`: this normalization is
+  strictly accretive near any matrix where it is strictly accretive.
 
 ## References
 
@@ -72,5 +75,16 @@ theorem isStrictlyAccretive_inv_compactPart_mul (ε : n → ℤˣ) {g : Matrix n
     rw [key]
     exact (PosDef.one.add_posSemidef (posSemidef_conjTranspose_mul_self _)).smul (by norm_num)
   exact isStrictlyAccretive_inv_mul_comm.mp hpos.isStrictlyAccretive
+
+open scoped Matrix.Norms.Operator Topology in
+/-- Strict accretivity of the compact-part normalization persists in a neighborhood. -/
+theorem IsStrictlyAccretive.eventually_nhds_inv_compactPart_mul {ε : n → ℤˣ} {g : Matrix n n ℂ}
+    (hg : ((compactPart ε g)⁻¹ * g).IsStrictlyAccretive) :
+    ∀ᶠ x in 𝓝 g, ((compactPart ε x)⁻¹ * x).IsStrictlyAccretive := by
+  have hc : Continuous (compactPart ε : Matrix n n ℂ → Matrix n n ℂ) := by
+    simp only [funext (compactPart_eq_inv_two_smul ε)]
+    fun_prop
+  exact ((ContinuousAt.matrix_inv hc.continuousAt hg.det_ne_zero_of_inv_mul).mul
+    continuousAt_id).eventually hg.eventually_nhds
 
 end Matrix

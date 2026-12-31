@@ -44,6 +44,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 * `TauCeti.conjModulus_unitriangularSubgroup`: `mod_N(p) = |det(Ad(p) | 𝔫)|`.
 * `TauCeti.conjModulus_unitriangularSubgroup_id`: for the upper triangular subgroup,
   `mod_N(p) = |∏_{i < j} p_i / p_j|`.
+* `TauCeti.normalizedAbsoluteValue_borelModulusChar`: for `n × n` matrices this is
+  `∏ᵢ |p_i| ^ (n - 1 - 2 i)`.
 * `TauCeti.conjModulus_unitriangularSubgroup_fin_two`: for `GL₂` this is `|p₀| / |p₁|`.
 * `Units.blockModulusChar_apply`: `blockModulusChar F b u p = u ^ (-v(det(Ad(p) | 𝔫)))`.
 * `Units.blockModulusChar_mul`, `Units.blockModulusChar_inv`, `Units.blockModulusChar_pow`:
@@ -137,6 +139,15 @@ theorem conjModulus_unitriangularSubgroup_fin_two (p : upperTriangularGroup (Fin
   rw [conjModulus_unitriangularSubgroup_id, borelModulusChar_apply, h, Finset.prod_singleton]
   simp [div_eq_mul_inv]
 
+/-- The absolute value of `∏_{i < j} tᵢ / tⱼ` is `∏ᵢ |tᵢ| ^ (n - 1 - 2 i)`, with the indices `i`
+running from `0` to `n - 1`. -/
+theorem normalizedAbsoluteValue_borelModulusChar {n : ℕ} (t : Fin n → Fˣ) :
+    normalizedAbsoluteValue F (borelModulusChar (MonoidHom.id Fˣ) t : Fˣ) =
+      ∏ i, normalizedAbsoluteValue F (t i) ^ ((n : ℤ) - 1 - 2 * (i : ℤ)) := by
+  rw [borelModulusChar_eq_prod_zpow_fin, Units.coe_prod, map_prod]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [MonoidHom.id_apply, Units.val_zpow_eq_zpow_val, map_zpow₀]
+
 end Borel
 
 variable {A : Type*}
@@ -227,10 +238,7 @@ theorem blockModulusChar_id {m : Type*} [Fintype m] [LinearOrder m] (u : Aˣ)
   have h (x : Fˣ) : u ^ (-(normalizedValuation F x).toAdd) =
       (zpowersHom Aˣ u⁻¹).comp (normalizedValuation F) x := by
     simp [zpowersHom_apply]
-  rw [blockModulusChar_apply, blockRadicalAdDet_id, h, borelModulusChar_apply,
-    borelModulusChar_apply, map_prod]
-  generalize (zpowersHom Aˣ u⁻¹).comp (normalizedValuation F) = χ
-  simp
+  rw [blockModulusChar_apply, blockRadicalAdDet_id, h, map_borelModulusChar, MonoidHom.comp_id]
 
 end CommMonoid
 
