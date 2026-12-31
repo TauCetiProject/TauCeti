@@ -174,8 +174,8 @@ theorem subsingleton_nonabelianH1_ker_weilDegree
     (φ := GaloisPoints.baseChange (Breve E) H (.id E (SeparableClosure (Breve E))))
     (fun g x ↦ ?_) (absoluteGaloisGroupBreveEquivKer E).surjective
     (GaloisPoints.baseChange_id_bijective (Breve E) H)).subsingleton
-  rw [Subgroup.smul_def, ContinuousMulEquiv.coe_toContinuousMonoidHom, coe_absoluteGaloisGroupBreveEquivKer,
-    weilGroup_smul_galoisPoints_def]
+  rw [Subgroup.smul_def, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+    coe_absoluteGaloisGroupBreveEquivKer, weilGroup_smul_galoisPoints_def]
   refine GaloisPoints.baseChange_smul (Breve E)
     (σ := weilAction E (inertiaToWeil E (absoluteGaloisGroupBreveEquiv E g))) (fun y ↦ ?_) x
   simp
