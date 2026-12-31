@@ -15,7 +15,9 @@ import TauCeti.Topology.Algebra.UniformRing
 # Products of totally bounded sets in a topological ring
 
 In a topological ring with the uniform structure of its additive group, the pointwise product of
-two totally bounded sets is totally bounded (`TotallyBounded.mul_of_isTopologicalRing`).
+two totally bounded sets is totally bounded (`TotallyBounded.mul_of_isTopologicalRing`), and so is
+the range of the product of two families with totally bounded ranges
+(`TotallyBounded.range_mul_of_isTopologicalRing`).
 Multiplication is not uniformly continuous in general, so this does not follow from the
 corresponding statement for images under uniformly continuous maps. The ring need not be complete,
 unital or associative.
@@ -40,3 +42,12 @@ theorem TotallyBounded.mul_of_isTopologicalRing {R : Type*} [NonUnitalNonAssocRi
   rw [Completion.coe_mul']
   exact mul_mem_mul (subset_closure (mem_image_of_mem _ ha))
     (subset_closure (mem_image_of_mem _ hb))
+
+/-- In a topological ring with the uniform structure of its additive group, the pointwise product
+of two families with totally bounded ranges has totally bounded range. -/
+theorem TotallyBounded.range_mul_of_isTopologicalRing {ι R : Type*} [NonUnitalNonAssocRing R]
+    [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] {f g : ι → R}
+    (hf : TotallyBounded (range f)) (hg : TotallyBounded (range g)) :
+    TotallyBounded (range fun i => f i * g i) :=
+  (hf.mul_of_isTopologicalRing hg).subset <|
+    range_subset_iff.2 fun i => mul_mem_mul (mem_range_self i) (mem_range_self i)

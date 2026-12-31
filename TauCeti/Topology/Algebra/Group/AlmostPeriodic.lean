@@ -138,7 +138,7 @@ theorem isAlmostPeriodic_iff_exists_finite :
 @[to_additive (attr := simp) isAddAlmostPeriodic_const
   /-- Constant functions are almost periodic. -/]
 theorem isAlmostPeriodic_const (c : β) : (const M c).IsAlmostPeriodic :=
-  (totallyBounded_singleton (const M c)).subset (by rintro _ ⟨x, rfl⟩; rfl)
+  (totallyBounded_singleton (const M c)).subset (by rintro _ ⟨x, rfl⟩; ext; simp)
 
 /-- Postcomposition with a Lipschitz map preserves almost periodicity. -/
 @[to_additive /-- Postcomposition with a Lipschitz map preserves almost periodicity. -/]
@@ -240,8 +240,10 @@ multiplication, every continuous function is almost periodic. -/
 theorem isAlmostPeriodic_of_compactSpace (f : M →ᵇ β) : f.IsAlmostPeriodic := by
   -- By compactness the translates of `f` depend continuously on the translating element.
   let F : C(M, C(M, β)) := (f.toContinuousMap.comp ⟨fun p : M × M => p.1 * p.2, by fun_prop⟩).curry
-  exact (isCompact_range ((ContinuousMap.isometryEquivBoundedOfCompact M β).continuous.comp
-    F.continuous)).totallyBounded
+  refine (isCompact_range ((ContinuousMap.isometryEquivBoundedOfCompact M β).continuous.comp
+    F.continuous)).totallyBounded.subset ?_
+  rintro _ ⟨x, rfl⟩
+  exact ⟨x, by ext y; simp [F]⟩
 
 end Compact
 
@@ -276,27 +278,19 @@ section Algebraic
 
 variable {𝕜 M E : Type*}
 
-/-- Totally bounded families in a topological ring have a totally bounded product. Stated for a
-general ring, so that `to_additive` leaves the multiplication of functions alone. -/
--- It is applied to the translates of `f` and `g`, whose products are the translates of `f * g` by
--- definition of the pointwise product.
-private theorem totallyBounded_range_mul {ι R : Type*} [NonUnitalNonAssocRing R] [UniformSpace R]
-    [IsUniformAddGroup R] [IsTopologicalRing R] {F F' : ι → R} (hF : TotallyBounded (range F))
-    (hF' : TotallyBounded (range F')) : TotallyBounded (range fun i => F i * F' i) :=
-  (hF.mul_of_isTopologicalRing hF').subset <|
-    range_subset_iff.2 fun i => mul_mem_mul (mem_range_self i) (mem_range_self i)
-
 /-- The product of two almost periodic functions is almost periodic. -/
 theorem IsAlmostPeriodic.mul [Mul M] [TopologicalSpace M] [SeparatelyContinuousMul M]
     [NonUnitalSeminormedRing E] {f g : M →ᵇ E} (hf : f.IsAlmostPeriodic)
     (hg : g.IsAlmostPeriodic) : (f * g).IsAlmostPeriodic :=
-  totallyBounded_range_mul hf hg
+  -- The translates of `f * g` are by definition the products of the translates of `f` and `g`.
+  hf.range_mul_of_isTopologicalRing hg
 
 /-- The product of two almost periodic functions is almost periodic. -/
 theorem IsAddAlmostPeriodic.mul [Add M] [TopologicalSpace M] [SeparatelyContinuousAdd M]
     [NonUnitalSeminormedRing E] {f g : M →ᵇ E} (hf : f.IsAddAlmostPeriodic)
     (hg : g.IsAddAlmostPeriodic) : (f * g).IsAddAlmostPeriodic :=
-  totallyBounded_range_mul hf hg
+  -- The translates of `f * g` are by definition the products of the translates of `f` and `g`.
+  hf.range_mul_of_isTopologicalRing hg
 
 variable [Mul M] [TopologicalSpace M] [SeparatelyContinuousMul M]
 
@@ -352,7 +346,9 @@ continuous functions. -/
   continuous functions. -/]
 def almostPeriodicFunctions : StarSubalgebra 𝕜 (M →ᵇ 𝕜) where
   carrier := {f | f.IsAlmostPeriodic}
-  mul_mem' := totallyBounded_range_mul
+  -- The general lemma is used here because `to_additive` would turn `IsAlmostPeriodic.mul` into a
+  -- statement about sums of functions.
+  mul_mem' := TotallyBounded.range_mul_of_isTopologicalRing
   add_mem' := IsAlmostPeriodic.add
   algebraMap_mem' := isAlmostPeriodic_const
   star_mem' := IsAlmostPeriodic.star

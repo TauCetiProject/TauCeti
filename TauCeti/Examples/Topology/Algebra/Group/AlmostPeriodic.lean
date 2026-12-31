@@ -19,9 +19,9 @@ indicator functions of the points of the group, which lie at distance `1` from o
 ## Main results
 
 * `BoundedContinuousFunction.isAddAlmostPeriodic_int_exp`: `n ↦ e(nθ)` is almost periodic on `ℤ`.
-* `BoundedContinuousFunction.not_isAlmostPeriodic_indicator_one`,
-  `BoundedContinuousFunction.not_isAddAlmostPeriodic_indicator_zero`: the indicator function of
-  the identity of an infinite discrete group is not almost periodic.
+* `BoundedContinuousFunction.not_isAlmostPeriodic_indicator_singleton_one`,
+  `BoundedContinuousFunction.not_isAddAlmostPeriodic_indicator_singleton_zero`: the indicator
+  function of the identity of an infinite discrete group is not almost periodic.
 -/
 
 public section
@@ -38,11 +38,12 @@ theorem isAddAlmostPeriodic_int_exp (θ : ℝ) :
   isAddAlmostPeriodic_of_map_add fun m n => by simp [add_mul, mul_add, Complex.exp_add]
 
 /-- The indicator function of the identity of an infinite discrete group is not almost periodic. -/
-@[to_additive not_isAddAlmostPeriodic_indicator_zero
+@[to_additive not_isAddAlmostPeriodic_indicator_singleton_zero
   /-- The indicator function of the identity of an infinite discrete additive group is not almost
   periodic. -/]
-theorem not_isAlmostPeriodic_indicator_one {G : Type*} [Group G] [Infinite G] [TopologicalSpace G]
-    [DiscreteTopology G] : ¬(indicator ({1} : Set G) (isClopen_discrete _)).IsAlmostPeriodic := by
+theorem not_isAlmostPeriodic_indicator_singleton_one {G : Type*} [Group G] [Infinite G]
+    [TopologicalSpace G] [DiscreteTopology G] :
+    ¬(indicator ({1} : Set G) (isClopen_discrete _)).IsAlmostPeriodic := by
   intro h
   obtain ⟨s, hs, hnet⟩ := isAlmostPeriodic_iff_exists_finite.1 h 1 one_pos
   obtain ⟨x, hx⟩ := hs.exists_notMem
@@ -52,6 +53,6 @@ theorem not_isAlmostPeriodic_indicator_one {G : Type*} [Group G] [Infinite G] [T
 
 /-- The indicator function of `0` is not almost periodic on `ℤ`. -/
 example : ¬(indicator ({0} : Set ℤ) (isClopen_discrete _)).IsAddAlmostPeriodic :=
-  not_isAddAlmostPeriodic_indicator_zero
+  not_isAddAlmostPeriodic_indicator_singleton_zero
 
 end BoundedContinuousFunction
