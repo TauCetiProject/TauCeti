@@ -68,25 +68,6 @@ namespace TauCeti
 variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
-/-- The inverse Fourier transforms of a pointwise convergent sequence of continuous functions,
-uniformly bounded and supported in a fixed ball, converge pointwise. -/
-private theorem tendsto_fourierInv_of_support_subset_closedBall {f : ℕ → V → H} {g : V → H}
-    {r A : ℝ} (hf : ∀ i, Continuous (f i)) (hr : ∀ i, Function.support (f i) ⊆ closedBall 0 r)
-    (hA : ∀ i ξ, ‖f i ξ‖ ≤ A) (hfg : ∀ ξ, Tendsto (fun i ↦ f i ξ) atTop (𝓝 (g ξ))) (x : V) :
-    Tendsto (fun i ↦ 𝓕⁻ (f i) x) atTop (𝓝 (𝓕⁻ g x)) := by
-  simp only [Real.fourierInv_eq]
-  refine tendsto_integral_of_dominated_convergence ((closedBall 0 r).indicator fun _ ↦ A)
-    (fun i ↦ (Real.continuous_fourierChar_inner_right x).aestronglyMeasurable.smul
-      (hf i).aestronglyMeasurable)
-    ((integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
-      measurableSet_closedBall) (fun i ↦ .of_forall fun ξ ↦ ?_)
-    (.of_forall fun ξ ↦ (hfg ξ).const_smul _)
-  rw [Circle.norm_smul]
-  by_cases hξ : ξ ∈ closedBall (0 : V) r
-  · rw [Set.indicator_of_mem hξ]
-    exact hA i ξ
-  · rw [Set.indicator_of_notMem hξ, Function.notMem_support.1 fun h ↦ hξ (hr i h), norm_zero]
-
 /-- **Approximation of a band-limited symbol by Schwartz functions.** A symbol `σ` of class `C^N`
 adapted to the scale `t` is approximated by its mollifications `τ i`, Schwartz functions adapted to
 the scale `2 t` up to a factor `2 ^ N`, whose kernels converge pointwise to that of `σ`. -/
@@ -114,7 +95,8 @@ private theorem exists_seq_schwartzMap_tendsto_fourierInv {N : ℕ} {t A : ℝ} 
   set τ : ℕ → 𝓢(V, H) := fun i ↦
     (((ρ i).hasCompactSupport_normed (μ := volume)).convolution (lsmul ℝ ℝ) hσc).toSchwartzMap
       ((ρ i).contDiff_normed_convolution hcont.locallyIntegrable)
-  have hτ (i : ℕ) : ⇑(τ i) = (ρ i).normed volume ⋆[lsmul ℝ ℝ, volume] σ := rfl
+  have hτ (i : ℕ) : ⇑(τ i) = (ρ i).normed volume ⋆[lsmul ℝ ℝ, volume] σ :=
+    funext (HasCompactSupport.toSchwartzMap_toFun _ _)
   have hsupp (i : ℕ) : Function.support (τ i) ⊆ closedBall 0 (2 * t) := by
     refine (subset_tsupport _).trans ?_
     rw [hτ]
@@ -137,7 +119,8 @@ private theorem exists_seq_schwartzMap_tendsto_fourierInv {N : ℕ} {t A : ℝ} 
     exact le_mul_of_one_le_left (by positivity)
       ((one_le_div (by positivity)).2 (pow_le_pow_right₀ one_le_two hk))
   · simp only [SchwartzMap.fourierInv_coe]
-    refine tendsto_fourierInv_of_support_subset_closedBall (fun i ↦ (τ i).continuous) hsupp hτA
+    refine Real.tendsto_fourierInv_of_support_subset_closedBall
+      (fun i ↦ (τ i).continuous.aestronglyMeasurable) hsupp hτA
       (fun ξ ↦ ?_) x
     simp only [hτ]
     exact ContDiffBump.convolution_tendsto_right_of_continuous

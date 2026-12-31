@@ -67,6 +67,8 @@ under the integral sign under the usual domination hypothesis.
 * `Real.hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le`: differentiation in a real parameter
   under the inverse Fourier integral, for integrands whose parameter derivatives are dominated by
   an integrable function near the base point.
+* `Real.tendsto_fourierInv_of_support_subset_closedBall`: pointwise convergence of uniformly
+  bounded functions supported in a fixed ball passes to their inverse Fourier integrals.
 -/
 
 public section
@@ -382,5 +384,27 @@ theorem hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le {G G' : ℝ → V →
   filter_upwards [hbd] with ξ hξ s hs
   rw [Circle.norm_smul]
   exact hξ s hs
+
+/-- **Dominated convergence for the inverse Fourier integral.** If functions `f i`, uniformly
+bounded and supported in a fixed closed ball, converge pointwise to `g`, then their inverse Fourier
+integrals converge pointwise to that of `g`. -/
+theorem tendsto_fourierInv_of_support_subset_closedBall {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {f : ι → V → E} {g : V → E} {r A : ℝ}
+    (hf : ∀ i, AEStronglyMeasurable (f i))
+    (hr : ∀ i, Function.support (f i) ⊆ Metric.closedBall 0 r)
+    (hA : ∀ i ξ, ‖f i ξ‖ ≤ A) (hfg : ∀ ξ, Tendsto (fun i ↦ f i ξ) l (𝓝 (g ξ))) (x : V) :
+    Tendsto (fun i ↦ 𝓕⁻ (f i) x) l (𝓝 (𝓕⁻ g x)) := by
+  simp only [fourierInv_eq]
+  refine tendsto_integral_filter_of_dominated_convergence
+    ((Metric.closedBall 0 r).indicator fun _ ↦ A)
+    (.of_forall fun i ↦ (continuous_fourierChar_inner_right x).aestronglyMeasurable.smul (hf i))
+    (.of_forall fun i ↦ .of_forall fun ξ ↦ ?_)
+    ((integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
+      measurableSet_closedBall) (.of_forall fun ξ ↦ (hfg ξ).const_smul _)
+  rw [Circle.norm_smul]
+  by_cases hξ : ξ ∈ Metric.closedBall (0 : V) r
+  · rw [Set.indicator_of_mem hξ]
+    exact hA i ξ
+  · rw [Set.indicator_of_notMem hξ, Function.notMem_support.1 fun h ↦ hξ (hr i h), norm_zero]
 
 end Real

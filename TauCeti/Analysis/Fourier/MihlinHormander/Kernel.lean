@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Fourier.BandLimited.KernelDecay
 import TauCeti.Analysis.Fourier.BandLimited.KernelIntegral
@@ -132,8 +133,9 @@ variable {V E F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Finit
 cutoffs `ψⱼ` of the bump function `φ`: `k x = ∑ⱼ 𝓕⁻ (ψⱼ • m) x`, the sum over `j ∈ ℤ`. For a symbol
 with values in a complete space `E` satisfying Mihlin's condition of order `N > dim V`, the series
 converges unconditionally at every `x ≠ 0` (`ContDiffBump.hasSum_multiplierKernel`), and its sum at
-`x ≠ 0` does not depend on `φ` (`ContDiffBump.multiplierKernel_eq_multiplierKernel`). For
-`N > dim V / 2` it converges at almost every `x` (`ContDiffBump.ae_hasSum_multiplierKernel`). -/
+`x ≠ 0` does not depend on `φ` (`ContDiffBump.multiplierKernel_eq_multiplierKernel`). For a symbol
+with values in a complex Hilbert space satisfying Mihlin's condition of order `N > dim V / 2`, with
+`dim V ≥ 1`, it converges at almost every `x` (`ContDiffBump.ae_hasSum_multiplierKernel`). -/
 def _root_.ContDiffBump.multiplierKernel (φ : ContDiffBump (0 : V)) (m : V → E) (x : V) : E :=
   ∑' j : ℤ, 𝓕⁻ (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) x
 
@@ -422,10 +424,10 @@ private theorem exists_tsum_eLpNorm_two_fourierInv_littlewoodPaley_smul_le [Nont
   gcongr
   exact (h r hr).2
 
-/-- **The kernel series converges almost everywhere.** For a symbol with values in a complete space
-satisfying Mihlin's condition of order `N > n / 2`, `n = dim V ≥ 1`, the series defining the kernel
-converges unconditionally at almost every point. With more than `n` derivatives it converges at
-every `x ≠ 0` (`ContDiffBump.hasSum_multiplierKernel`). -/
+/-- **The kernel series converges almost everywhere.** For a symbol with values in a complex Hilbert
+space satisfying Mihlin's condition of order `N > n / 2`, `n = dim V ≥ 1`, the series defining the
+kernel converges unconditionally at almost every point. With more than `n` derivatives it converges
+at every `x ≠ 0` (`ContDiffBump.hasSum_multiplierKernel`). -/
 theorem _root_.ContDiffBump.ae_hasSum_multiplierKernel [Nontrivial V] [CompleteSpace H]
     (hN : finrank ℝ V < 2 * N) {m : V → H} (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
     (hA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) :
@@ -533,7 +535,7 @@ theorem _root_.ContDiffBump.exists_setLIntegral_eNorm_multiplierKernel_sub_sub_l
         obtain ⟨hsj, hd⟩ := h₀ hm hA j
         refine (hC (by positivity) (φ.contDiff_littlewoodPaley_smul (n := N) hm j) hsj hd
           h).trans_eq ?_
-        ring_nf
+        rw [show 2 * (2 ^ j * R) * ‖h‖ = 2 ^ j * (2 * R * ‖h‖) by ring]
     _ ≤ (C * (C₀ * D) * A : ℝ≥0) := by
         have := hD (C₀ * A) (2 * R * ‖h‖) (by positivity)
         rw [ENNReal.tsum_mul_left, mul_assoc C, ENNReal.coe_mul, mul_right_comm C₀]
@@ -580,30 +582,6 @@ private theorem tendsto_sum_fourierMultiplierCLM_littlewoodPaley_smul (hm : Cont
   rw [h₁, h₃, Pi.smul_apply', h₂, h₄, smul_eq_mul, Complex.real_smul]
 
 omit [CompleteSpace F] in
-/-- If `f` vanishes almost everywhere off a set `s` whose points have distance more than `r` from
-`x`, then `∫ ‖K (x - y) • f y‖ dy` is at most the `L²` norm of `K` off the ball of radius `r` times
-the `L²` norm of `f`, by the Cauchy–Schwarz inequality. -/
-private theorem lintegral_eNorm_comp_sub_smul_le {K : V → ℂ} (hK : Continuous K)
-    (f : Lp F 2 (volume : Measure V)) {s : Set V} (hf : ∀ᵐ x, x ∉ s → f x = 0) {x : V} {r : ℝ}
-    (hr : ∀ y ∈ s, r < ‖x - y‖) :
-    ∫⁻ y, ‖K (x - y) • f y‖ₑ ≤
-      eLpNorm K 2 (volume.restrict {z | r < ‖z‖}) * eLpNorm f 2 volume := by
-  have hS : MeasurableSet {z : V | r < ‖z‖} := measurableSet_lt measurable_const measurable_norm
-  have hg : AEStronglyMeasurable ({z : V | r < ‖z‖}.indicator K) volume :=
-    hK.aestronglyMeasurable.indicator hS
-  have hx := Measure.measurePreserving_sub_left (volume : Measure V) x
-  have hgx := hg.comp_measurePreserving hx
-  rw [← eLpNorm_indicator_eq_eLpNorm_restrict hS.nullMeasurableSet,
-    ← eLpNorm_comp_measurePreserving hg hx]
-  refine le_trans ?_ (eLpNorm_smul_le_mul_eLpNorm (r := 1) hgx (Lp.aestronglyMeasurable f))
-  rw [eLpNorm_one_eq_lintegral_eNorm (hgx.smul (Lp.aestronglyMeasurable f))]
-  refine lintegral_mono_ae ?_
-  filter_upwards [hf] with y hy
-  by_cases h : y ∈ s
-  · rw [Pi.smul_apply', Function.comp_apply, indicator_of_mem (hr y h)]
-  · simp [hy h]
-
-omit [CompleteSpace F] in
 /-- Off a compact set `s` carrying `f`, the kernel integrals of the pieces sum to the integral
 against `φ.multiplierKernel m`: the `L²` norms of the pieces off a ball about the origin are
 summable. -/
@@ -624,7 +602,8 @@ private theorem hasSum_integral_fourierInv_littlewoodPaley_smul [Nontrivial V]
     (φ.integrable_littlewoodPaley_smul volume hm.continuousOn j).continuous_fourierInv
   have hfin : ∑' j, ∫⁻ y, ‖K j (x - y) • f y‖ₑ ≠ ⊤ := by
     refine ne_top_of_le_ne_top ?_
-      (tsum_le_tsum fun j ↦ lintegral_eNorm_comp_sub_smul_le (hc j) f hf hds)
+      (tsum_le_tsum fun j ↦
+        lintegral_eNorm_comp_sub_smul_le (p := 2) (q := 2) (hc j).aestronglyMeasurable hf hds)
     rw [ENNReal.tsum_mul_right]
     exact ENNReal.mul_ne_top (ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
       ENNReal.ofReal_ne_top) (hC hm hA _ (half_pos hd))) (Lp.eLpNorm_ne_top f)

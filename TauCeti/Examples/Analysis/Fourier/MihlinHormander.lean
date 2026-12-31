@@ -69,7 +69,7 @@ theorem memLp_symbol : MemLp symbol ∞ volume :=
   memLp_top_of_bound contDiff_symbol.continuous.aestronglyMeasurable 1 (.of_forall norm_symbol_le)
 
 /-- The derivative of `𝓕 1_{[1, 2]}` is `O(1 / |ξ|)`. -/
-theorem norm_mul_deriv_symbol_le (ξ : ℝ) : |ξ| * ‖deriv symbol ξ‖ ≤ 4 := by
+theorem abs_mul_norm_deriv_symbol_le (ξ : ℝ) : |ξ| * ‖deriv symbol ξ‖ ≤ 4 := by
   have hd : HasDerivAt symbol (deriv symbol ξ) ξ :=
     (contDiff_symbol.differentiable (by simp)).differentiableAt.hasDerivAt
   -- Differentiate `2πi ξ m ξ = 𝐞 (-ξ) - 𝐞 (-2ξ)`.
@@ -107,7 +107,7 @@ theorem norm_iteratedFDeriv_symbol_le : ∀ k ≤ 1, ∀ ξ ≠ 0,
   interval_cases k
   · simpa using (norm_symbol_le ξ).trans (by norm_num)
   · rw [iteratedDeriv_one, pow_one, le_div_iff₀ (norm_pos_iff.2 hξ), mul_comm]
-    exact norm_mul_deriv_symbol_le ξ
+    exact abs_mul_norm_deriv_symbol_le ξ
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
