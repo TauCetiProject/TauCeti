@@ -111,6 +111,8 @@ theorem nonspecialLocus_congr_right {V W : FiniteLocallyFreeSheaf X.left} (e : V
 
 /-- The nonspecial locus is compatible with pullback: for `φ : T' ⟶ T`, the nonspecial locus of the
 pullback of `E` to `X_{T'}` is the inverse image of the nonspecial locus of `E`. -/
+-- `↓` because `Pseudofunctor.mapping_map` would otherwise first rewrite the pullback of `E`.
+@[simp↓]
 theorem nonspecialLocus_map [QuasiCompact X.hom] [QuasiSeparated X.hom] {T T' : Over B}
     (φ : T' ⟶ T) (E : (vectorBundleStack n X).obj (.mk (op T))) :
     nonspecialLocus n X V (((vectorBundleStack n X).map φ.op.toLoc).toFunctor.obj E) =
