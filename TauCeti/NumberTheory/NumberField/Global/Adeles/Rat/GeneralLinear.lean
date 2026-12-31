@@ -33,19 +33,19 @@ in a given open subgroup. So the rational points of `N` are cocompact in `N`.
 ## Main definitions
 
 * `TauCeti.AdelicGL.rationalSubgroup`: `GLₙ(ℚ)` as a subgroup of `GLₙ(ℝ) × GLₙ(𝔸_f)`.
-* `TauCeti.AdelicGL.unipotentSubgroup`: the unipotent radicals of the standard maximal parabolic
+* `TauCeti.AdelicGL.unipotentRadical`: the unipotent radicals of the standard maximal parabolic
   subgroups.
 
 ## Main results
 
-* `TauCeti.AdelicGL.exists_mul_mem_of_mem_unipotentSubgroup`: strong approximation for these
+* `TauCeti.AdelicGL.exists_mul_mem_of_mem_unipotentRadical`: strong approximation for these
   unipotent radicals, with bounded real component.
 * `TauCeti.AdelicGL.discreteTopology_rationalSubgroup` and
-  `TauCeti.AdelicGL.compactSpace_quotient_unipotentSubgroup`: `GLₙ(ℚ)` is discrete, and its
+  `TauCeti.AdelicGL.compactSpace_quotient_unipotentRadical`: `GLₙ(ℚ)` is discrete, and its
   intersection with each of these unipotent radicals is cocompact there.
-* `TauCeti.AdelicGL.isClosed_unipotentSubgroup`,
-  `TauCeti.AdelicGL.locallyCompactSpace_unipotentSubgroup` and
-  `TauCeti.AdelicGL.secondCountableTopology_unipotentSubgroup`: these unipotent radicals are closed,
+* `TauCeti.AdelicGL.isClosed_unipotentRadical`,
+  `TauCeti.AdelicGL.locallyCompactSpace_unipotentRadical` and
+  `TauCeti.AdelicGL.secondCountableTopology_unipotentRadical`: these unipotent radicals are closed,
   locally compact and second countable.
 -/
 
@@ -83,14 +83,14 @@ theorem mem_rationalSubgroup_iff {x : GL (Fin n) ℝ × GL (Fin n) 𝔸f} :
 /-- The group of the matrices `[[1, X], [0, 1]]` in `GLₙ(ℝ) × GLₙ(𝔸_f)` with two diagonal blocks, of
 which the second one starts at the index `j`. If `j` is not the first index, it is the unipotent
 radical of a standard maximal parabolic subgroup, and all of these arise for a unique `j`. -/
-def unipotentSubgroup (j : Fin n) : Subgroup (GL (Fin n) ℝ × GL (Fin n) 𝔸f) :=
+def unipotentRadical (j : Fin n) : Subgroup (GL (Fin n) ℝ × GL (Fin n) 𝔸f) :=
   (unitriangularSubgroup (fun l ↦ decide (¬ l < j)) ℝ).prod
     (unitriangularSubgroup (fun l ↦ decide (¬ l < j)) 𝔸f)
 
-/-- Membership in `unipotentSubgroup j` is a condition on each component. -/
+/-- Membership in `unipotentRadical j` is a condition on each component. -/
 @[simp]
-theorem mem_unipotentSubgroup_iff {j : Fin n} {x : GL (Fin n) ℝ × GL (Fin n) 𝔸f} :
-    x ∈ unipotentSubgroup j ↔ x.1 ∈ unitriangularSubgroup (fun l ↦ decide (¬ l < j)) ℝ ∧
+theorem mem_unipotentRadical_iff {j : Fin n} {x : GL (Fin n) ℝ × GL (Fin n) 𝔸f} :
+    x ∈ unipotentRadical j ↔ x.1 ∈ unitriangularSubgroup (fun l ↦ decide (¬ l < j)) ℝ ∧
       x.2 ∈ unitriangularSubgroup (fun l ↦ decide (¬ l < j)) 𝔸f :=
   Subgroup.mem_prod
 
@@ -100,14 +100,14 @@ theorem mem_unipotentSubgroup_iff {j : Fin n} {x : GL (Fin n) ℝ × GL (Fin n) 
 same rational block unipotent matrix to a real matrix with entries bounded by `max M 1` and a
 matrix in the principal congruence subgroup of level `M` of `GLₙ(ℤ̂)`. -/
 private theorem exists_map_mul_eq_integralGL {M : ℕ} (hM : M ≠ 0) {j : Fin n}
-    {g : GL (Fin n) ℝ × GL (Fin n) 𝔸f} (hg : g ∈ unipotentSubgroup j) :
-    ∃ γ ∈ rationalSubgroup n ⊓ unipotentSubgroup j,
+    {g : GL (Fin n) ℝ × GL (Fin n) 𝔸f} (hg : g ∈ unipotentRadical j) :
+    ∃ γ ∈ rationalSubgroup n ⊓ unipotentRadical j,
       (∀ l m, |((γ * g).1 : Matrix (Fin n) (Fin n) ℝ) l m| ≤ max (M : ℝ) 1) ∧
         ∃ w ∈ (GeneralLinearGroup.map (n := Fin n)
           (Ideal.Quotient.mk (completedIdeal ℚ (Ideal.span {(M : ℤ)})))).ker,
             integralGL ℚ (Fin n) w = (γ * g).2 := by
   obtain ⟨g, g'⟩ := g
-  obtain ⟨hg, hg'⟩ := mem_unipotentSubgroup_iff.1 hg
+  obtain ⟨hg, hg'⟩ := mem_unipotentRadical_iff.1 hg
   have hU (R : Type) [CommRing R] (x : GL (Fin n) R) :=
     mem_unitriangularSubgroup_iff_exists_reindexGL_upperBlockGL (· < j) (g := x)
   obtain ⟨X, rfl⟩ := (hU _ _).1 hg
@@ -115,7 +115,7 @@ private theorem exists_map_mul_eq_integralGL {M : ℕ} (hM : M ≠ 0) {j : Fin n
   choose q hq z hz hzq using fun l m ↦
     GlobalNumberFields.exists_rat_add_mem_Ico_and_mem_span hM (X l m) (Y l m)
   refine ⟨_, ⟨⟨(Equiv.sumCompl (· < j)).reindexGL ℚ (upperBlockGL (.of q)), rfl⟩,
-    mem_unipotentSubgroup_iff.2 ⟨(hU _ _).2 ⟨(Matrix.of q).map (Rat.castHom ℝ), by simp⟩,
+    mem_unipotentRadical_iff.2 ⟨(hU _ _).2 ⟨(Matrix.of q).map (Rat.castHom ℝ), by simp⟩,
       (hU _ _).2 ⟨(Matrix.of q).map (algebraMap ℚ 𝔸f), by simp⟩⟩⟩, fun l m ↦ ?_,
         (Equiv.sumCompl (· < j)).reindexGL _ (upperBlockGL (.of z)), ?_, ?_⟩
   · rw [Prod.fst_mul, MonoidHom.prod_apply, ← reindexGL_sumCompl_upperBlockGL_add_map,
@@ -140,11 +140,11 @@ private theorem exists_map_mul_eq_integralGL {M : ℕ} (hM : M ≠ 0) {j : Fin n
 translate by a rational element of `N` whose real component has bounded entries, and whose finite
 component lies in `GLₙ(ℤ̂)` and in the conjugate `κ J κ⁻¹`, for a given `κ` in `GLₙ(ℤ̂)`. The bound
 depends only on `J`. -/
-theorem exists_mul_mem_of_mem_unipotentSubgroup {J : Subgroup (GL (Fin n) 𝔸f)}
+theorem exists_mul_mem_of_mem_unipotentRadical {J : Subgroup (GL (Fin n) 𝔸f)}
     (hJ : IsOpen (J : Set (GL (Fin n) 𝔸f))) :
-    ∃ L : ℝ, ∀ j : Fin n, ∀ g ∈ unipotentSubgroup j,
+    ∃ L : ℝ, ∀ j : Fin n, ∀ g ∈ unipotentRadical j,
       ∀ κ ∈ (integralGL (R := ℤ) ℚ (Fin n)).range,
-        ∃ γ ∈ rationalSubgroup n ⊓ unipotentSubgroup j, κ⁻¹ * (γ * g).2 * κ ∈ J ∧
+        ∃ γ ∈ rationalSubgroup n ⊓ unipotentRadical j, κ⁻¹ * (γ * g).2 * κ ∈ J ∧
           (γ * g).2 ∈ (integralGL (R := ℤ) ℚ (Fin n)).range ∧
             ∀ l m, |((γ * g).1 : Matrix (Fin n) (Fin n) ℝ) l m| ≤ L := by
   obtain ⟨M, hM, hMJ⟩ :=
@@ -161,19 +161,19 @@ theorem exists_mul_mem_of_mem_unipotentSubgroup {J : Subgroup (GL (Fin n) 𝔸f)
 /-! ### Topology of the rational points and the unipotent radicals -/
 
 /-- The standard unipotent radicals are closed. -/
-theorem isClosed_unipotentSubgroup (j : Fin n) :
-    IsClosed (unipotentSubgroup j : Set (GL (Fin n) ℝ × GL (Fin n) 𝔸f)) := by
-  rw [unipotentSubgroup, Subgroup.coe_prod]
+theorem isClosed_unipotentRadical (j : Fin n) :
+    IsClosed (unipotentRadical j : Set (GL (Fin n) ℝ × GL (Fin n) 𝔸f)) := by
+  rw [unipotentRadical, Subgroup.coe_prod]
   exact (isClosed_unitriangularSubgroup _ _).prod (isClosed_unitriangularSubgroup _ _)
 
 /-- The standard unipotent radicals are locally compact. -/
-instance locallyCompactSpace_unipotentSubgroup (j : Fin n) :
-    LocallyCompactSpace (unipotentSubgroup j) :=
-  (isClosed_unipotentSubgroup j).locallyCompactSpace
+instance locallyCompactSpace_unipotentRadical (j : Fin n) :
+    LocallyCompactSpace (unipotentRadical j) :=
+  (isClosed_unipotentRadical j).locallyCompactSpace
 
 /-- The standard unipotent radicals are second countable. -/
-instance secondCountableTopology_unipotentSubgroup (j : Fin n) :
-    SecondCountableTopology (unipotentSubgroup j) := by
+instance secondCountableTopology_unipotentRadical (j : Fin n) :
+    SecondCountableTopology (unipotentRadical j) := by
   have : SecondCountableTopology (GL (Fin n) 𝔸f) := inferInstance
   have : SecondCountableTopology (GL (Fin n) ℝ) := inferInstance
   infer_instance
@@ -209,19 +209,19 @@ instance discreteTopology_rationalSubgroup : DiscreteTopology (rationalSubgroup 
   rw [← hℚ, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
 
 /-- The rational points of a standard unipotent radical are cocompact. -/
-instance compactSpace_quotient_unipotentSubgroup (j : Fin n) :
-    CompactSpace (unipotentSubgroup j ⧸ (rationalSubgroup n).subgroupOf (unipotentSubgroup j)) := by
-  obtain ⟨L, hL⟩ := exists_mul_mem_of_mem_unipotentSubgroup (n := n) (J := ⊤) isOpen_univ
+instance compactSpace_quotient_unipotentRadical (j : Fin n) :
+    CompactSpace (unipotentRadical j ⧸ (rationalSubgroup n).subgroupOf (unipotentRadical j)) := by
+  obtain ⟨L, hL⟩ := exists_mul_mem_of_mem_unipotentRadical (n := n) (J := ⊤) isOpen_univ
   have hK := (GeneralLinearGroup.isCompact_setOf_abs_apply_le_and_le_abs_det (ι := Fin n) L
     one_pos).prod (isCompact_range_integralGL (R := ℤ) ℚ (Fin n))
-  have hC := (isClosed_unipotentSubgroup j).isClosedEmbedding_subtypeVal.isCompact_preimage hK
+  have hC := (isClosed_unipotentRadical j).isClosedEmbedding_subtypeVal.isCompact_preimage hK
   refine QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hC
     (eq_univ_of_forall fun g ↦ ?_)
   obtain ⟨γ, hγ, -, h2, h1⟩ := hL j g g.property 1 (one_mem _)
-  let δ : unipotentSubgroup j := ⟨γ, hγ.2⟩
-  have hδ : δ ∈ (rationalSubgroup n).subgroupOf (unipotentSubgroup j) := hγ.1
+  let δ : unipotentRadical j := ⟨γ, hγ.2⟩
+  have hδ : δ ∈ (rationalSubgroup n).subgroupOf (unipotentRadical j) := hγ.1
   have hdet := ((mem_unitriangularSubgroup _).1
-    (mem_unipotentSubgroup_iff.1 (δ * g).property).1).det_eq_one
+    (mem_unipotentRadical_iff.1 (δ * g).property).1).det_eq_one
   exact mem_mul.2 ⟨δ⁻¹, inv_mem hδ, δ * g,
     ⟨⟨h1, (abs_one.symm.trans (congrArg abs hdet.symm)).le⟩, h2⟩, inv_mul_cancel_left δ g⟩
 

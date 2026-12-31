@@ -13,6 +13,7 @@ import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Contraction
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Height
 
 /-!
 # Cusp forms on `GLₙ` over the adeles of `ℚ` are rapidly decreasing
@@ -20,22 +21,23 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
 Write `𝔸_f` for the finite adeles of `ℚ` and `ℤ̂` for the integral ones, and let `Σₙ(u, t)` be a
 Siegel domain in `GLₙ(ℝ)`. This file shows that on the points of `Σₙ(u, t) × GLₙ(ℤ̂)` with real
 component of determinant `±1` a cusp form and all its derivatives decrease faster than every power
-of the height. This holds for every `u` and every `t > 0`. By reduction theory, for `u ≥ 1 / 2` and
-`t ≤ 1 / √2` every point of `GLₙ(ℝ) × GLₙ(𝔸_f)` is a translate, by a matrix in `GLₙ(ℚ)`, of a point
-of `Σₙ(u, t) × GLₙ(ℤ̂)`.
+of the height. This holds for every height, every `u` and every `t > 0`. By reduction theory, for
+`u ≥ 1 / 2` and `t ≤ 1 / √2` every point of `GLₙ(ℝ) × GLₙ(𝔸_f)` is a translate, by a matrix in
+`GLₙ(ℚ)`, of a point of `Σₙ(u, t) × GLₙ(ℤ̂)`; multiplying the real component by a positive scalar
+then makes its determinant `±1`.
 
 This follows from the general criterion of
 `TauCeti.adelicSmoothFunctions.isBigO_representation_rpow_of_mem_cuspForms`: at every such point the
 unipotent radical `N` of one of the standard maximal parabolic subgroups is contracted into
 `H ^ (-ε) • B`, for a fixed compact set `B`. At the real place this is
 `TauCeti.RealSiegel.exists_isCompact_forall_conj_eq_smul`, for the elements of `N` with bounded real
-component. By strong approximation (`TauCeti.AdelicGL.exists_mul_mem_of_mem_unipotentSubgroup`)
+component. By strong approximation (`TauCeti.AdelicGL.exists_mul_mem_of_mem_unipotentRadical`)
 every element of `N` can be moved by a rational one to an element with bounded real component and
 finite component in a given open subgroup.
 
 ## Main results
 
-* `TauCeti.AdelicGL.exists_forall_isContractedAt_unipotentSubgroup`: the contraction on Siegel
+* `TauCeti.AdelicGL.exists_forall_isContractedAt_unipotentRadical`: the contraction on Siegel
   domains.
 * `TauCeti.AdelicGL.isBigO_representation_rpow_of_mem_cuspForms`: the rapid decay of cusp forms.
 
@@ -68,18 +70,16 @@ variable {n : ℕ} {t : ℝ}
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal normedAlgebraRatOfReal
 
-/-- If the height `H` on the real component `y` is at most a constant times a power of
-`1 + ‖y‖ + ‖y⁻¹‖`, a bound for the product of `1 + ‖y‖ + ‖y⁻¹‖` and `r ^ n` bounds the product of
-`r` and a positive power of `H`. -/
+/-- A bound for the product of `1 + ‖y‖ + ‖y⁻¹‖` and `r ^ n` bounds the product of `r` and a
+positive power of the height `H` at `(y, κ)`, for `κ` in `GLₙ(ℤ̂)`. -/
 private theorem exists_forall_mul_rpow_le (hn : 0 < n)
-    {H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸f)}
-    (hH : HasModerateGrowth (GroupHeight.ofMonoidHom
-      (Units.coeHom (Matrix (Fin n) (Fin n) ℝ)) Units.continuous_val) H.restrictFst) :
+    (H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸f)) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ c : ℝ, ∃ c₁ : ℝ, ∀ (y : GL (Fin n) ℝ),
       ∀ κ ∈ (integralGL (R := ℤ) ℚ (Fin n)).range, ∀ r : ℝ, 0 < r →
         (1 + ‖(y : Matrix (Fin n) (Fin n) ℝ)‖ + ‖(↑y⁻¹ : Matrix (Fin n) (Fin n) ℝ)‖) * r ^ n ≤ c →
           r * H (y, κ) ^ ε ≤ c₁ := by
-  obtain ⟨k, hk, C, hC, hHk⟩ := hasModerateGrowth_iff.1 hH
+  obtain ⟨k, hk, C, hC, hHk⟩ :=
+    hasModerateGrowth_iff.1 H.restrictFst.hasModerateGrowth_generalLinearGroup
   obtain ⟨C', hC', hHC⟩ := H.exists_forall_mem_le_restrictFst
     (isCompact_range_integralGL (R := ℤ) ℚ (Fin n))
   have : 0 < (n : ℝ) := by exact_mod_cast hn
@@ -89,9 +89,8 @@ private theorem exists_forall_mul_rpow_le (hn : 0 < n)
   have h1 : 1 ≤ H₀ := by
     rw [hH₀, add_assoc]
     exact le_add_of_nonneg_right (by positivity)
-  have hHy : H.restrictFst y ≤ C * H₀ ^ (k + 1) := (le_abs_self _).trans <|
-    ((hHk y).trans_eq (congrArg (C * · ^ k) (GroupHeight.ofMonoidHom_apply _ _ y))).trans <|
-      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le h1 (by linarith)) hC
+  have hHy : H.restrictFst y ≤ C * H₀ ^ (k + 1) := (le_abs_self _).trans <| (hHk y).trans <|
+    mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le h1 (by linarith)) hC
   have h2 : r ^ (n * (k + 1)) * H (y, κ) ≤ C' * C * c ^ (k + 1) :=
     calc r ^ (n * (k + 1)) * H (y, κ) ≤ r ^ (n * (k + 1)) * (C' * (C * H₀ ^ (k + 1))) := by
           gcongr
@@ -122,15 +121,12 @@ private theorem mul_eq_mul_mulInvariantExp {j : Fin n} {v y : GL (Fin n) ℝ}
   simp [Matrix.mul_add, Matrix.sub_mul, Matrix.mul_assoc, -coe_units_inv]
 
 /-- **The unipotent radicals are contracted on the Siegel domains of `GLₙ`**, for `n ≥ 2`. Let `H`
-be a height on `GLₙ(ℝ) × GLₙ(𝔸_f)` whose restriction to `GLₙ(ℝ)` is bounded by a constant times a
-power of `1 + ‖x‖ + ‖x⁻¹‖`. There is `ε > 0` such that for every open subgroup `J` of `GLₙ(𝔸_f)`
-there is a compact set `B` of matrices as follows: at every point `x` of `Σₙ(u, t) × GLₙ(ℤ̂)` with
-real component of determinant `±1`, the unipotent radical of one of the standard maximal parabolic
-subgroups is contracted into `H x ^ (-ε) • B`. -/
-theorem exists_forall_isContractedAt_unipotentSubgroup [Nontrivial (Fin n)]
-    {H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸f)}
-    (hH : HasModerateGrowth (GroupHeight.ofMonoidHom
-      (Units.coeHom (Matrix (Fin n) (Fin n) ℝ)) Units.continuous_val) H.restrictFst)
+be a height on `GLₙ(ℝ) × GLₙ(𝔸_f)`. There is `ε > 0` such that for every open subgroup `J` of
+`GLₙ(𝔸_f)` there is a compact set `B` of matrices as follows: at every point `x` of
+`Σₙ(u, t) × GLₙ(ℤ̂)` with real component of determinant `±1`, the unipotent radical of one of the
+standard maximal parabolic subgroups is contracted into `H x ^ (-ε) • B`. -/
+theorem exists_forall_isContractedAt_unipotentRadical [Nontrivial (Fin n)]
+    (H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸f))
     (u : ℝ) (ht : 0 < t) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ J : Subgroup (GL (Fin n) 𝔸f), IsOpen (J : Set (GL (Fin n) 𝔸f)) →
       ∃ B : Set (GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ)), IsCompact B ∧
@@ -139,10 +135,10 @@ theorem exists_forall_isContractedAt_unipotentSubgroup [Nontrivial (Fin n)]
             x.2 ∈ (integralGL (R := ℤ) ℚ (Fin n)).range →
               ∃ j : {j : Fin n // ¬ IsMin j},
                 IsContractedAt 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (rationalSubgroup n)
-                  (unipotentSubgroup j.val) J (H x ^ (-ε) • B) x := by
-  obtain ⟨ε, hε, hHε⟩ := exists_forall_mul_rpow_le (Fin.pos (Classical.arbitrary (Fin n))) hH
+                  (unipotentRadical j.val) J (H x ^ (-ε) • B) x := by
+  obtain ⟨ε, hε, hHε⟩ := exists_forall_mul_rpow_le (Fin.pos (Classical.arbitrary (Fin n))) H
   refine ⟨ε, hε, fun J hJ ↦ ?_⟩
-  obtain ⟨L, hL⟩ := exists_mul_mem_of_mem_unipotentSubgroup hJ
+  obtain ⟨L, hL⟩ := exists_mul_mem_of_mem_unipotentRadical hJ
   obtain ⟨B, c, hB, h⟩ := RealSiegel.exists_isCompact_forall_conj_eq_smul (n := n) u ht (L + 1)
   obtain ⟨c₁, hc₁⟩ := hHε c
   have hB' : IsCompact ((fun p : ℝ × Matrix (Fin n) (Fin n) ℝ ↦ p.1 • p.2) '' (Icc 0 c₁ ×ˢ B)) :=
@@ -155,7 +151,7 @@ theorem exists_forall_isContractedAt_unipotentSubgroup [Nontrivial (Fin n)]
   obtain ⟨i, j, hij, r, hr, hrc, hZ⟩ := h y hy hdet
   refine ⟨⟨j, hij.lt.not_isMin⟩, isContractedAt_iff.2 fun g hg ↦ ?_⟩
   obtain ⟨γ, hγ, hγJ, -, hγL⟩ := hL j g hg κ hκ
-  have hγg := mem_unipotentSubgroup_iff.1 ((unipotentSubgroup j).mul_mem hγ.2 hg)
+  have hγg := mem_unipotentRadical_iff.1 ((unipotentRadical j).mul_mem hγ.2 hg)
   have hstrict : (((γ * g).1 : Matrix (Fin n) (Fin n) ℝ) - 1).StrictBlockTriangular
       fun l ↦ decide (¬ l < j) := by
     simpa using mem_strictBlockTriangularSubmodule.1
@@ -179,20 +175,17 @@ derivatives. Let `f` be a cusp form for `GLₙ(ℚ)` on `GLₙ(ℝ) × GLₙ(�
 automorphic form, for the maximal compact subgroup of a Cartan datum `C` of `GLₙ(ℝ)`, whose constant
 terms along the standard maximal parabolic subgroups vanish. Then on the points of
 `Σₙ(u, t) × GLₙ(ℤ̂)` with real component of determinant `±1`, every derivative of `f` is `O(H ^ b)`
-for every real number `b`. The height `H` can be any height whose restriction to `GLₙ(ℝ)` is bounded
-by a constant times a power of `1 + ‖x‖ + ‖x⁻¹‖`. For `n ≤ 1` there are no proper parabolic
+for every real number `b` and every height `H`. For `n ≤ 1` there are no proper parabolic
 subgroups, and the statement holds because the set in question is compact.
 
 For `u ≥ 1 / 2` and `t ≤ 1 / √2`, the translates of `Σₙ(u, t) × GLₙ(ℤ̂)` by `GLₙ(ℚ)` cover
 `GLₙ(ℝ) × GLₙ(𝔸_f)`; see `TauCeti.RealSiegel.range_map_mul_adelicDomain_standardDomain`. -/
 theorem isBigO_representation_rpow_of_mem_cuspForms
     {H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸f)}
-    (hH : HasModerateGrowth (GroupHeight.ofMonoidHom
-      (Units.coeHom (Matrix (Fin n) (Fin n) ℝ)) Units.continuous_val) H.restrictFst)
     (C : Lie.ReductiveCartanDatum 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ))
     {f : adelicSmoothFunctions 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸f)}
     (hf : f ∈ adelicSmoothFunctions.cuspForms 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (rationalSubgroup n)
-      C.fixedSubgroup (fun j : {j : Fin n // ¬ IsMin j} ↦ unipotentSubgroup j.val) H.one_le)
+      C.fixedSubgroup (fun j : {j : Fin n // ¬ IsMin j} ↦ unipotentRadical j.val) H.one_le)
     (u : ℝ) (ht : 0 < t)
     (X : UniversalEnvelopingAlgebra ℂ
       (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ))) (b : ℝ) :
@@ -212,7 +205,7 @@ theorem isBigO_representation_rpow_of_mem_cuspForms
     rintro x ⟨-, hdet, hx⟩
     refine ⟨⟨fun i j ↦ ?_, hdet.ge⟩, hx⟩
     rw [← hdet, det_eq_elem_of_subsingleton _ i, Subsingleton.elim j i]
-  obtain ⟨ε, hε, h⟩ := exists_forall_isContractedAt_unipotentSubgroup hH u ht
+  obtain ⟨ε, hε, h⟩ := exists_forall_isContractedAt_unipotentRadical H u ht
   refine adelicSmoothFunctions.isBigO_representation_rpow_of_mem_cuspForms C hf hε
     (fun J hJ ↦ ?_) X b
   obtain ⟨B, hB, hx⟩ := h J hJ

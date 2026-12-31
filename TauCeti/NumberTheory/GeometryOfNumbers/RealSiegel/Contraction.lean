@@ -66,15 +66,6 @@ private theorem exists_isCompact_diagonal_mul (n : ℕ) (u : ℝ) (ht : 0 < t) :
   · rw [div_eq_inv_mul]
     exact inv_mul_le_max_inv_pow_of_forall_covBy ht hat hij
 
-/-- Positive numbers with product `1` are not all greater than `1`, and not all less than `1`. -/
-private theorem exists_le_one_and_exists_one_le [Nonempty (Fin n)] {a : Fin n → ℝ}
-    (ha : ∀ i, 0 < a i) (hprod : ∏ i, a i = 1) : (∃ i, a i ≤ 1) ∧ ∃ i, 1 ≤ a i := by
-  have h : ∑ i, Real.log (a i) = ∑ _i : Fin n, 0 := by
-    rw [← Real.log_prod fun i _ ↦ (ha i).ne', hprod, Real.log_one, Finset.sum_const_zero]
-  obtain ⟨i, -, hi⟩ := Finset.exists_le_of_sum_le Finset.univ_nonempty h.le
-  obtain ⟨j, -, hj⟩ := Finset.exists_le_of_sum_le Finset.univ_nonempty h.ge
-  exact ⟨⟨i, (Real.log_nonpos_iff (ha i).le).1 hi⟩, j, (Real.log_nonneg_iff (ha j)).1 hj⟩
-
 /-- Positive numbers `a i` with product `1` and with `a j / a i ≤ M` for `i ≤ j` are bounded above
 and below in terms of the largest quotient `a i / a j` of consecutive ones. -/
 private theorem exists_covBy_forall_le [Nontrivial (Fin n)] {a : Fin n → ℝ} {M : ℝ}
@@ -101,12 +92,20 @@ private theorem exists_covBy_forall_le [Nontrivial (Fin n)] {a : Fin n → ℝ} 
         exact (hmax ⟨(i', j'), hij'⟩).trans
           (le_mul_of_one_le_left (div_pos (ha i) (ha j)).le hM1)
     · exact (hM m l h).trans (le_mul_of_one_le_right (by positivity) (one_le_pow₀ hQ1))
-  obtain ⟨⟨m₁, h₁⟩, m₂, h₂⟩ := exists_le_one_and_exists_one_le ha hprod
+  have hn : n ≠ 0 := (Fin.pos x).ne'
+  have hK : 0 ≤ M * Q ^ n := by positivity
+  -- compare the `n`-th powers, using that the product of all `a m` is `1`
   refine ⟨i, j, hij, fun l ↦ ⟨?_, ?_⟩⟩
-  · exact (le_div_self (ha l).le (ha m₁) h₁).trans (key l m₁)
-  · refine le_trans ?_ (key m₂ l)
-    rw [inv_eq_one_div]
-    exact div_le_div_of_nonneg_right h₂ (ha l).le
+  · rw [← pow_le_pow_iff_left₀ (ha l).le hK hn]
+    calc a l ^ n = ∏ m, a l / a m := by simp [Finset.prod_div_distrib, hprod]
+      _ ≤ ∏ _m : Fin n, M * Q ^ n :=
+          Finset.prod_le_prod₀ (fun m _ ↦ (div_pos (ha l) (ha m)).le) fun m _ ↦ key l m
+      _ = _ := by simp
+  · rw [← pow_le_pow_iff_left₀ (inv_pos.2 (ha l)).le hK hn]
+    calc (a l)⁻¹ ^ n = ∏ m, a m / a l := by simp [Finset.prod_div_distrib, hprod]
+      _ ≤ ∏ _m : Fin n, M * Q ^ n :=
+          Finset.prod_le_prod₀ (fun m _ ↦ (div_pos (ha m) (ha l)).le) fun m _ ↦ key m l
+      _ = _ := by simp
 
 /-- The norms of `a w` and its inverse, for a diagonal matrix `a` with bounded entries. -/
 private theorem one_add_norm_add_norm_inv_le {a : Fin n → ℝˣ} {w : GL (Fin n) ℝ} {A c₁ c₂ : ℝ}
