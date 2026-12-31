@@ -77,15 +77,10 @@ theorem homotopic_or_deck_comp_of_homotopic_projection [PreconnectedSpace A]
     exact .inl (huv ▸ ContinuousMap.Homotopic.refl u)
   have hpair (x y : E) (hxy : p x = p y) :
       ∃ σ ∈ ({1, τ} : Set (deck p)), y = (σ : E ≃ₜ E) x := by
-    rcases hfib x y hxy with h | h
-    · exact ⟨1, Set.mem_insert _ _, by simpa only [Subgroup.coe_one, Homeomorph.one_apply] using h⟩
-    · exact ⟨τ, Set.mem_insert_of_mem 1 (Set.mem_singleton τ), h⟩
-  obtain ⟨σ, hσ, Hσ⟩ :=
+    simpa only [Set.exists_mem_insert, Set.exists_mem_singleton, Subgroup.coe_one,
+      Homeomorph.one_apply] using hfib x y hxy
+  simpa only [Set.exists_mem_insert, Set.exists_mem_singleton, Subgroup.coe_one,
+    Homeomorph.ofClass_one, ContinuousMap.id_comp] using
     hp.exists_deck_comp_homotopic_of_homotopic_projection {1, τ} hpair u v H
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hσ
-  rcases hσ with rfl | rfl
-  · exact .inl (by
-      simpa only [Subgroup.coe_one, Homeomorph.ofClass_one, ContinuousMap.id_comp] using Hσ)
-  · exact .inr Hσ
 
 end IsCoveringMap
