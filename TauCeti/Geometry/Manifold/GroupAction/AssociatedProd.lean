@@ -183,6 +183,11 @@ theorem continuous_fst : Continuous (fst : AssociatedProd θ S → G) :=
 theorem continuous_snd : Continuous (snd : AssociatedProd θ S → S) :=
   _root_.continuous_snd
 
+/-- The component in the fibre maps the neighbourhoods of `q` to the neighbourhoods of `q.snd`. -/
+theorem map_snd_nhds (q : AssociatedProd θ S) :
+    Filter.map (snd : AssociatedProd θ S → S) (𝓝 q) = 𝓝 q.snd :=
+  _root_.map_snd_nhds q
+
 /-- The identification of `G × S` with `AssociatedProd θ S` is continuous. -/
 theorem continuous_mk : Continuous fun p : G × S ↦ mk θ p.1 p.2 :=
   continuous_id

@@ -46,10 +46,13 @@ compose.
   `TauCeti.SmoothTwoForm.IsToricOrbifoldIsoOn.mono`,
   `TauCeti.SmoothTwoForm.IsToricOrbifoldIsoOn.trans`: inversion, restriction and composition of
   isomorphisms over `U`.
+* `TauCeti.SmoothTwoForm.IsToricOrbifoldIsoOn.congr`: being an isomorphism over `U` only depends on
+  the values of the two maps over `U`.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldMapOn.of_isSymplecticMapOn`: an equivariant symplectic map
   defined on an invariant open set induces a morphism.
 * `TauCeti.SmoothTwoForm.isToricOrbifoldMapOn_iUnion_iff`: a map is a morphism over a union of sets
   of moment values exactly when it is a morphism over each of them.
+* `TauCeti.SmoothTwoForm.isToricOrbifoldIsoOn_iUnion_iff`: the same for isomorphisms.
 
 The bijections which are morphisms over all moment values are the isomorphisms of toric orbifolds,
 studied in `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isomorphism`.
@@ -217,7 +220,8 @@ structure IsToricOrbifoldIsoOn (σ₁ : SmoothTwoForm I₁ P₁) (π₁ : G₁ �
 
 namespace IsToricOrbifoldIsoOn
 
-variable {φ' : Quotient (orbitRel π₂.ker P₂) → Quotient (orbitRel π₁.ker P₁)}
+variable {φ₁ : Quotient (orbitRel π₁.ker P₁) → Quotient (orbitRel π₂.ker P₂)}
+  {φ' φ₁' : Quotient (orbitRel π₂.ker P₂) → Quotient (orbitRel π₁.ker P₁)}
   {ψ' : Quotient (orbitRel π₃.ker P₃) → Quotient (orbitRel π₂.ker P₂)}
 
 /-- The inverse of an isomorphism over `U` is an isomorphism over `U`. -/
@@ -230,6 +234,25 @@ protected theorem mono (h : IsToricOrbifoldIsoOn σ₁ π₁ μ₁ σ₂ π₂ �
     IsToricOrbifoldIsoOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ U' φ φ' :=
   ⟨h.isToricOrbifoldMapOn.mono hU, h.isToricOrbifoldMapOn_inv.mono hU, fun hx ↦ h.left_inv (hU hx),
     fun hy ↦ h.right_inv (hU hy)⟩
+
+/-- **Being an isomorphism of toric orbifolds over `U` only depends on the values over `U`.** If the
+moment maps are invariant and the preimages of `U` are open, a pair of maps that agrees over `U`
+with an isomorphism over `U` is itself an isomorphism over `U`. -/
+protected theorem congr (h : IsToricOrbifoldIsoOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ U φ φ')
+    (hU₁ : IsOpen (μ₁ ⁻¹' U)) (hU₂ : IsOpen (μ₂ ⁻¹' U))
+    (hμ₁ : ∀ (g : G₁) (x : P₁), μ₁ (g • x) = μ₁ x) (hμ₂ : ∀ (g : G₂) (y : P₂), μ₂ (g • y) = μ₂ y)
+    (hφ : ∀ x, μ₁ x ∈ U → φ₁ (Quotient.mk _ x) = φ (Quotient.mk _ x))
+    (hφ' : ∀ y, μ₂ y ∈ U → φ₁' (Quotient.mk _ y) = φ' (Quotient.mk _ y)) :
+    IsToricOrbifoldIsoOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ U φ₁ φ₁' where
+  isToricOrbifoldMapOn := h.isToricOrbifoldMapOn.congr hU₁ hμ₁ hφ
+  isToricOrbifoldMapOn_inv := h.isToricOrbifoldMapOn_inv.congr hU₂ hμ₂ hφ'
+  left_inv {x} hx := by
+    obtain ⟨y, hy⟩ := Quotient.exists_rep (φ (Quotient.mk _ x))
+    rw [hφ x hx, ← hy, hφ' y (h.isToricOrbifoldMapOn.apply_eq hx hy.symm ▸ hx), hy, h.left_inv hx]
+  right_inv {y} hy := by
+    obtain ⟨x, hx⟩ := Quotient.exists_rep (φ' (Quotient.mk _ y))
+    rw [hφ' y hy, ← hx, hφ x (h.isToricOrbifoldMapOn_inv.apply_eq hy hx.symm ▸ hy), hx,
+      h.right_inv hy]
 
 /-- Composites of isomorphisms over `U` are isomorphisms over `U`. -/
 protected theorem trans (h : IsToricOrbifoldIsoOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ U φ φ')
@@ -247,5 +270,20 @@ protected theorem trans (h : IsToricOrbifoldIsoOn σ₁ π₁ μ₁ σ₂ π₂ 
       h.right_inv (h'.isToricOrbifoldMapOn_inv.apply_eq hz hy.symm ▸ hz), hy, h'.right_inv hz]
 
 end IsToricOrbifoldIsoOn
+
+/-- **Isomorphisms of toric orbifolds are local over the moment values.** A pair of maps is an
+isomorphism over a union of sets of moment values exactly when it is one over each of them. -/
+theorem isToricOrbifoldIsoOn_iUnion_iff {κ : Sort*} {U : κ → Set (Dual ℝ (GroupLieAlgebra IT T))}
+    {φ' : Quotient (orbitRel π₂.ker P₂) → Quotient (orbitRel π₁.ker P₁)} :
+    IsToricOrbifoldIsoOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ (⋃ a, U a) φ φ' ↔
+      ∀ a, IsToricOrbifoldIsoOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ (U a) φ φ' := by
+  refine ⟨fun h a ↦ h.mono (subset_iUnion U a), fun h ↦
+    ⟨isToricOrbifoldMapOn_iUnion_iff.2 fun a ↦ (h a).isToricOrbifoldMapOn,
+      isToricOrbifoldMapOn_iUnion_iff.2 fun a ↦ (h a).isToricOrbifoldMapOn_inv,
+      fun hx ↦ ?_, fun hy ↦ ?_⟩⟩
+  · obtain ⟨a, ha⟩ := mem_iUnion.1 hx
+    exact (h a).left_inv ha
+  · obtain ⟨a, ha⟩ := mem_iUnion.1 hy
+    exact (h a).right_inv ha
 
 end TauCeti.SmoothTwoForm

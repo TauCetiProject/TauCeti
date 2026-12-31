@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Lo
 public import TauCeti.Geometry.Symplectic.Manifold.Quotient.OrbitSpaceMap
 
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
-import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 
 /-!
 # Isomorphisms of symplectic toric orbifolds
@@ -46,8 +45,6 @@ orders of the isotropy groups over the open facets, are invariants of the toric 
 
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.isTransverselySymplectic_ker`: the form of a
   toric orbifold presentation is transversely symplectic for the kernel of the homomorphism to `T`.
-* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.finrank_eq_finrank_ker_add`: the dimension of
-  the manifold of a presentation, from those of the kernel and of `T`.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldMap.comp`: composites of maps of toric orbifolds.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldMap.of_isSymplecticMap`,
   `TauCeti.SmoothTwoForm.isToricOrbifoldIso_of_isSymplecticMap`: a smooth symplectic map of the
@@ -59,6 +56,8 @@ orders of the isotropy groups over the open facets, are invariants of the toric 
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.isToricOrbifoldMapOn`,
   `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.isToricOrbifoldIsoOn`: isomorphisms are morphisms, and
   isomorphisms, over every set of moment values.
+* `TauCeti.SmoothTwoForm.IsToricOrbifoldIsoOn.exists_isToricOrbifoldIso`: an isomorphism over all
+  moment values is an isomorphism of toric orbifolds.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldMapOn.of_leftInverse`,
   `TauCeti.SmoothTwoForm.IsToricOrbifoldMapOn.exists_inverse`: a morphism over an open set `U` of
   moment values which is bijective over `U` has an inverse morphism over `U`.
@@ -92,9 +91,11 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 section Presentation
 
+universe w
+
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {G : Type w} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {ET HT : Type*} [NormedAddCommGroup ET] [NormedSpace ℝ ET] [FiniteDimensional ℝ ET]
   [TopologicalSpace HT] {IT : ModelWithCorners ℝ ET HT}
   {T : Type*} [TopologicalSpace T] [ChartedSpace HT T] [CommGroup T] [LieGroup IT ∞ T]
@@ -122,17 +123,21 @@ theorem IsToricOrbifoldPresentation.isTransverselySymplectic_ker
     ker_bilinFormAt := h.ker_bilinFormAt_eq_orbitTangent d
     isotropy_eq_bot := h.isotropy_ker_eq_bot d }
 
-omit [FiniteDimensional ℝ ET] in
-/-- **Dimensions of a presentation.** The manifold `P` of a toric orbifold presentation has the
-dimension of the kernel `K` of the homomorphism to the torus plus `2 dim T`. -/
-theorem IsToricOrbifoldPresentation.finrank_eq_finrank_ker_add
-    (h : σ.IsToricOrbifoldPresentation I π μ) {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (d : Lie.EmbeddedLieSubgroupData I π.ker F) :
-    finrank ℝ EP = finrank ℝ F + 2 * finrank ℝ ET := by
-  have hP := h.finrank_eq
-  have hK := Subgroup.finrank_add_finrank_of_ker_eq ⟨π, h.contMDiff_hom⟩ rfl h.surjective_hom
-    h.surjective_groupLieAlgebraMap d
-  omega
+/-- The kernel `K` of the homomorphism to the torus has a structure of Lie group, modelled on a
+finite-dimensional space `F`, for which it acts smoothly on `P`, the form is transversely
+symplectic and `dim P = dim F + 2 dim T`. -/
+private theorem IsToricOrbifoldPresentation.exists_isTransverselySymplectic_ker
+    (h : σ.IsToricOrbifoldPresentation I π μ) :
+    ∃ (F : Type w) (_ : NormedAddCommGroup F) (_ : NormedSpace ℝ F) (_ : FiniteDimensional ℝ F)
+      (_ : ChartedSpace F π.ker) (_ : LieGroup 𝓘(ℝ, F) ∞ π.ker)
+      (_ : ContMDiffSMul 𝓘(ℝ, F) IP ∞ π.ker P),
+      σ.IsTransverselySymplectic 𝓘(ℝ, F) π.ker ∧
+        finrank ℝ EP = finrank ℝ F + 2 * finrank ℝ ET := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) h.isClosed_ker
+  have := d.finiteDimensional
+  exact ⟨_, _, _, this, d.chartedSpace, d.lieGroup, d.contMDiffSMul (I'' := IP) (M := P),
+    h.isTransverselySymplectic_ker d, h.finrank_eq_finrank_ker_add d⟩
 
 end Presentation
 
@@ -243,6 +248,18 @@ theorem isToricOrbifoldIso_iff_isToricOrbifoldMapOn_univ :
   ⟨fun h ↦ isToricOrbifoldMap_iff_isToricOrbifoldMapOn_univ.1 h.toIsToricOrbifoldMap,
     fun h ↦ ⟨isToricOrbifoldMap_iff_isToricOrbifoldMapOn_univ.2 h⟩⟩
 
+/-- **Isomorphisms over all moment values are isomorphisms.** The maps of an isomorphism over the
+set of all moment values are an isomorphism of toric orbifolds and its inverse. -/
+theorem IsToricOrbifoldIsoOn.exists_isToricOrbifoldIso
+    {φ : Quotient (orbitRel π₁.ker P₁) → Quotient (orbitRel π₂.ker P₂)}
+    {ψ : Quotient (orbitRel π₂.ker P₂) → Quotient (orbitRel π₁.ker P₁)}
+    (h : IsToricOrbifoldIsoOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ univ φ ψ) :
+    ∃ e : Quotient (orbitRel π₁.ker P₁) ≃ Quotient (orbitRel π₂.ker P₂),
+      ⇑e = φ ∧ ⇑e.symm = ψ ∧ IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ μ₂ e :=
+  ⟨⟨φ, ψ, Quotient.ind fun _ ↦ h.left_inv (mem_univ _),
+      Quotient.ind fun _ ↦ h.right_inv (mem_univ _)⟩, rfl, rfl,
+    isToricOrbifoldIso_iff_isToricOrbifoldMapOn_univ.2 h.isToricOrbifoldMapOn⟩
+
 namespace IsToricOrbifoldIso
 
 /-- An isomorphism of toric orbifolds is a morphism over every set of moment values. -/
@@ -314,19 +331,8 @@ theorem of_leftInverse (hφ : IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂
     (hsurj : ∀ y, μ₂ y ∈ U → ∃ x, μ₁ x ∈ U ∧ φ (Quotient.mk _ x) = Quotient.mk _ y) :
     IsToricOrbifoldMapOn σ₂ π₂ μ₂ σ₁ π₁ μ₁ U ψ := by
   have := h₁.properSMul_ker
-  have : T2Space G₁ := J₁.t2Space_of_lieGroup ∞
-  have : T2Space G₂ := J₂.t2Space_of_lieGroup ∞
-  -- The kernels are embedded Lie subgroups, of codimension `dim T`.
-  let d₁ := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := J₁) h₁.isClosed_ker
-  let d₂ := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := J₂) h₂.isClosed_ker
-  have := d₁.finiteDimensional
-  have := d₂.finiteDimensional
-  let _ := d₁.chartedSpace
-  let _ := d₂.chartedSpace
-  have := d₁.lieGroup
-  have := d₂.lieGroup
-  have := d₁.contMDiffSMul (I'' := I₁) (M := P₁)
-  have := d₂.contMDiffSMul (I'' := I₂) (M := P₂)
+  obtain ⟨F₁, _, _, _, _, _, _, hσ₁, hd₁⟩ := h₁.exists_isTransverselySymplectic_ker
+  obtain ⟨F₂, _, _, _, _, _, _, hσ₂, hd₂⟩ := h₂.exists_isTransverselySymplectic_ker
   -- If `ψ` maps the class of `y` over `U` to that of `x`, then `φ` maps the class of `x` to it.
   have key {y : P₂} {x : P₁} (hy : μ₂ y ∈ U) (hyx : ψ (Quotient.mk _ y) = Quotient.mk _ x) :
       μ₁ x ∈ U ∧ φ (Quotient.mk _ x) = Quotient.mk _ y := by
@@ -340,9 +346,8 @@ theorem of_leftInverse (hφ : IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂
   · obtain ⟨x, hx, hxy⟩ := hsurj y hy
     obtain ⟨W, hW, hxW, f, hf, hfσ, hfφ⟩ := hφ.exists_lift hx
     exact exists_contMDiffOn_isSymplecticMapOn_of_leftInverse
-      (h₁.isTransverselySymplectic_ker d₁) (h₂.isTransverselySymplectic_ker d₂)
-      (by rw [h₁.finrank_eq_finrank_ker_add d₁, h₂.finrank_eq_finrank_ker_add d₂]; omega)
-      (hW.inter hU) ⟨hxW, hx⟩ (hf.mono inter_subset_left) (hfσ.mono inter_subset_left)
+      hσ₁ hσ₂ (by omega) (hW.inter hU) ⟨hxW, hx⟩ (hf.mono inter_subset_left)
+      (hfσ.mono inter_subset_left)
       (fun z hz ↦ hfφ z hz.1) (fun z hz ↦ hψ z hz.2) hxy
   · obtain ⟨hx, hxy⟩ := key hy hyx
     rw [← hφ.mk_smul hg.symm hx hxy]
@@ -405,22 +410,9 @@ theorem natCard_stabilizer_ker_eq [I₂.Boundaryless] (hφ : IsToricOrbifoldIso 
     Nat.card (stabilizer π₁.ker x₁) = Nat.card (stabilizer π₂.ker x₂) := by
   have := h₁.properSMul_ker
   have := h₂.properSMul_ker
-  have : T2Space G₁ := J₁.t2Space_of_lieGroup ∞
-  have : T2Space G₂ := J₂.t2Space_of_lieGroup ∞
-  -- The kernels are embedded Lie subgroups, of codimension `dim T`.
-  let d₁ := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := J₁) h₁.isClosed_ker
-  let d₂ := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := J₂) h₂.isClosed_ker
-  have := d₁.finiteDimensional
-  have := d₂.finiteDimensional
-  let _ := d₁.chartedSpace
-  let _ := d₂.chartedSpace
-  have := d₁.lieGroup
-  have := d₂.lieGroup
-  have := d₁.contMDiffSMul (I'' := I₁) (M := P₁)
-  have := d₂.contMDiffSMul (I'' := I₂) (M := P₂)
-  exact hφ.isOrbitSpaceSymplecticMap.natCard_stabilizer_eq (h₁.isTransverselySymplectic_ker d₁)
-    (h₂.isTransverselySymplectic_ker d₂)
-    (by rw [h₁.finrank_eq_finrank_ker_add d₁, h₂.finrank_eq_finrank_ker_add d₂]; omega)
+  obtain ⟨F₁, _, _, _, _, _, _, hσ₁, hd₁⟩ := h₁.exists_isTransverselySymplectic_ker
+  obtain ⟨F₂, _, _, _, _, _, _, hσ₂, hd₂⟩ := h₂.exists_isTransverselySymplectic_ker
+  exact hφ.isOrbitSpaceSymplecticMap.natCard_stabilizer_eq hσ₁ hσ₂ (by omega)
     h₁.dense_setOf_stabilizer_ker_eq_bot h₂.dense_setOf_stabilizer_ker_eq_bot hx
 
 end IsToricOrbifoldIso

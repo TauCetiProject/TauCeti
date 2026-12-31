@@ -66,9 +66,10 @@ tangent spaces.
 
 The group `G` is assumed to be compact for the local isomorphism itself, as for the torus `(S¹)^ι`
 of Delzant's construction and for `U(n) × T` acting on the bundle of unitary frames; the linear
-isomorphism only needs `T`, rather than `G`, to be compact. Besides, every result except the local
-isomorphism from a linear isomorphism assumes the orbifolds `P₁ / K` and `P₂ / K` to be compact and
-connected.
+isomorphism only needs `T`, rather than `G`, to be compact. The local isomorphism from a linear
+isomorphism needs neither compactness nor connectedness of the orbifolds `P₁ / K` and `P₂ / K`, and
+the linear isomorphism from the germs of the moment maps needs only connectedness; the other results
+assume both.
 
 ## Main results
 
@@ -295,11 +296,23 @@ private theorem exists_continuousLinearEquiv_of_slice
     fun ξ ↦ by simpa using hAG ξ, fun g hg v ↦ by
       simpa only [hρ₁, hρ₂, LinearEquiv.coe_toContinuousLinearEquiv'] using hAS ⟨g, hS₁ ▸ hg⟩ v⟩
 
+omit [LieGroup IT ∞ T] in
+/-- If two moment maps map the neighbourhood filters of `x₁` and `x₂` to the same filter, they have
+the same value at these points, since the filter converges to both values. -/
+private theorem apply_eq_of_map_nhds_eq (h₁ : σ₁.IsToricOrbifoldPresentation I π μ₁)
+    (h₂ : σ₂.IsToricOrbifoldPresentation I π μ₂) {x₁ : P₁} {x₂ : P₂}
+    (hmap : map (fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ ET)) (𝓝 x₁) =
+      map (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ ET)) (𝓝 x₂)) :
+    μ₁ x₁ = μ₂ x₂ :=
+  (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := ET)).injective <|
+    tendsto_nhds_unique (h₁.contMDiff_toContinuousLinearMap.continuous.tendsto x₁)
+      (hmap.le.trans (h₂.contMDiff_toContinuousLinearMap.continuous.tendsto x₂))
+
 /-- **The tangent spaces are determined by the germs of the moment images.** Let a Lie group `G`
 with a homomorphism `π` onto a compact torus `T` act on `P₁` and `P₂`, and let `(σ₁, μ₁)` and
 `(σ₂, μ₂)` make them presentations of connected symplectic toric orbifolds. Let `x₁ ∈ P₁` and
-`x₂ ∈ P₂` have the same stabilizer in `G` and the same moment value, and suppose that `μ₁` and `μ₂`
-map the neighbourhood filters of `x₁` and `x₂` to the same filter. Then some linear isomorphism
+`x₂ ∈ P₂` have the same stabilizer in `G`, and suppose that `μ₁` and `μ₂` map the neighbourhood
+filters of `x₁` and `x₂` to the same filter, so that `μ₁ x₁ = μ₂ x₂`. Then some linear isomorphism
 `A : T_{x₁} P₁ ≃ T_{x₂} P₂` pulls `σ₂` back to `σ₁`, sends `ξ_{P₁}(x₁)` to `ξ_{P₂}(x₂)` for every
 `ξ ∈ 𝔤`, and intertwines the tangent representations of the stabilizer. -/
 theorem exists_continuousLinearEquiv_of_map_nhds_eq [I.Boundaryless] [CompactSpace T]
@@ -307,7 +320,7 @@ theorem exists_continuousLinearEquiv_of_map_nhds_eq [I.Boundaryless] [CompactSpa
     [PreconnectedSpace (orbitRel.Quotient π.ker P₁)]
     [PreconnectedSpace (orbitRel.Quotient π.ker P₂)]
     (h₁ : σ₁.IsToricOrbifoldPresentation I π μ₁) (h₂ : σ₂.IsToricOrbifoldPresentation I π μ₂)
-    {x₁ : P₁} {x₂ : P₂} (hstab : stabilizer G x₁ = stabilizer G x₂) (hμ : μ₁ x₁ = μ₂ x₂)
+    {x₁ : P₁} {x₂ : P₂} (hstab : stabilizer G x₁ = stabilizer G x₂)
     (hmap : map (fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ ET)) (𝓝 x₁) =
       map (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ ET)) (𝓝 x₂)) :
     ∃ A : TangentSpace I₁ x₁ ≃L[ℝ] TangentSpace I₂ x₂,
@@ -339,7 +352,7 @@ theorem exists_continuousLinearEquiv_of_map_nhds_eq [I.Boundaryless] [CompactSpa
   -- agree up to order.
   have hi := (h₁.injective_and_range_groupLieAlgebraMap_comp_subtype (x := x₁) d
     fun ξ ↦ by rw [hS₁]).1
-  rw [← hμ] at hn₂
+  rw [← h₁.apply_eq_of_map_nhds_eq h₂ hmap] at hn₂
   obtain ⟨e, he⟩ : ∃ e : ι₁ ≃ ι₂, ∀ k g, χ₂ (e k) g = χ₁ k g :=
     exists_equiv_apply_eq_of_faithful_of_range_weightMomentMap_eq
       (χ := fun k ↦ (χ₁ k : S →* Circle)) (χ' := fun k ↦ (χ₂ k : S →* Circle)) (α := β₁)
@@ -389,7 +402,7 @@ theorem exists_continuousLinearEquiv_of_range_eventuallyEq [I.Boundaryless] [Com
         InfinitesimalAction.fundamental I G I₂ P₂ ξ x₂) ∧
       ∀ g ∈ stabilizer G x₁, ∀ v, A (mfderiv I₁ I₁ (fun y : P₁ ↦ g • y) x₁ v) =
         mfderiv I₂ I₂ (fun y : P₂ ↦ g • y) x₂ (A v) := by
-  refine h₁.exists_continuousLinearEquiv_of_map_nhds_eq h₂ hstab hμ ?_
+  refine h₁.exists_continuousLinearEquiv_of_map_nhds_eq h₂ hstab ?_
   rw [h₁.map_nhds_eq_nhdsWithin_range, h₂.map_nhds_eq_nhdsWithin_range, ← hμ]
   exact nhdsWithin_eq_iff_eventuallyEqSet.2 hrange
 

@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Toric.Delzant.Labeled.Basic
 
 import TauCeti.Geometry.Lie.AutomaticSmoothness
-import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.LocalUniqueness
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.StabilizerEquiv
@@ -49,16 +48,16 @@ invariant open subsets of `Pᵢ` are preimages of open subsets of `𝔱*`.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_isToricOrbifoldIsoOn_of_labeled`: toric
-  orbifolds with the same labelled moment polytope are locally isomorphic over the polytope.
-* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_isToricOrbifoldIsoOn_of_mulEquiv`: the
-  same conclusion from an isomorphism of isotropy groups over `T` and moment images with the same
-  germ.
-* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_isToricOrbifoldIsoOn_of_isSliceAlong`:
-  the same conclusion from slices along homomorphisms from a common compact group.
-* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_isToricOrbifoldIsoOn_of_presentation`:
-  equivariant local isomorphisms between presentations of open parts of the two orbifolds, by a
-  common group, descend to the orbifolds.
+All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`.
+
+* `exists_isToricOrbifoldIsoOn_of_labeledPolytope_eq`: toric orbifolds with the same labelled moment
+  polytope are locally isomorphic over the polytope.
+* `exists_isToricOrbifoldIsoOn_of_mulEquiv`: the same conclusion from an isomorphism of isotropy
+  groups over `T` and moment images with the same germ.
+* `exists_isToricOrbifoldIsoOn_of_isSliceAlong`: the same conclusion from slices along homomorphisms
+  from a common compact group.
+* `exists_isToricOrbifoldIsoOn_of_partialDiffeomorph`: equivariant local isomorphisms between
+  presentations of open parts of the two orbifolds, by a common group, descend to the orbifolds.
 
 ## References
 
@@ -118,23 +117,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {Ω₂ : SmoothTwoForm J₂ M₂} {ν₂ : M₂ → Dual ℝ (GroupLieAlgebra IT T)}
   {χ₁ : Quotient (orbitRel ρ.ker M₁) → Quotient (orbitRel π₁.ker P₁)}
   {χ₂ : Quotient (orbitRel ρ.ker M₂) → Quotient (orbitRel π₂.ker P₂)}
-
-omit [LieGroup IT ∞ T] in
-/-- The part `μ ∈ W` for a set `W` of continuous linear forms, read in the algebraic dual. -/
-private theorem mem_image_toLinearMap_iff {W : Set (StrongDual ℝ ET)}
-    {ν : Dual ℝ (GroupLieAlgebra IT T)} : ν ∈ (ContinuousLinearMap.toLinearMap '' W : Set _) ↔
-      (LinearMap.toContinuousLinearMap ν : StrongDual ℝ ET) ∈ W := by
-  refine ⟨?_, fun h ↦ ⟨_, h, rfl⟩⟩
-  rintro ⟨L, hL, rfl⟩
-  exact hL
-
-omit [LieGroup IT ∞ T] [I₁.Boundaryless] in
-/-- The part of a presentation over an open set of continuous linear forms is open. -/
-private theorem isOpen_preimage_toLinearMap_image (h : σ₁.IsToricOrbifoldPresentation I₁ π₁ μ₁)
-    {W : Set (StrongDual ℝ ET)} (hW : IsOpen W) :
-    IsOpen (μ₁ ⁻¹' (ContinuousLinearMap.toLinearMap '' W)) := by
-  convert hW.preimage h.contMDiff_toContinuousLinearMap.continuous using 1
-  exact Set.ext fun x ↦ mem_image_toLinearMap_iff (ν := μ₁ x)
 
 omit [TopologicalSpace G₂] [FiniteDimensional ℝ EP₂] in
 /-- **The morphism induced by an equivariant local isomorphism of presentations.** Let `(Ωᵢ, ρ, νᵢ)`
@@ -228,12 +210,10 @@ private theorem exists_isOpen_mem_iff [ContinuousConstSMul G M₁]
         ∃ q ∈ O, χ₁ (Quotient.mk _ q) = Quotient.mk _ x := by
   have : ContinuousConstSMul ρ.ker M₁ := ⟨fun k ↦ continuous_const_smul (k : G)⟩
   have hS : IsOpen {x : P₁ | ∃ q ∈ O, χ₁ (Quotient.mk _ q) = Quotient.mk _ x} := by
-    have := (hχo _ (isOpenQuotientMap_quotientMk.isOpenMap O hO)).preimage
-      (continuous_quotient_mk' (s := orbitRel π₁.ker P₁))
-    convert this using 1
+    have hc : Continuous (Quotient.mk (orbitRel π₁.ker P₁)) := continuous_quot_mk
+    convert (hχo _ (isOpenQuotientMap_quotientMk.isOpenMap O hO)).preimage hc using 1
     ext x
     simp only [mem_ofPred_eq, mem_preimage, mem_image, exists_exists_and_eq_and]
-    rfl
   obtain ⟨W, hW, hWS⟩ := h₁.exists_isOpen_preimage_eq_of_smul_mem hS fun g x ⟨q, hq, hqx⟩ ↦ by
     obtain ⟨g', hg'⟩ := hρ (π₁ g)
     exact ⟨g' • q, hOG g' q hq, hχ₁.mk_smul hg' hqx⟩
@@ -250,7 +230,7 @@ moment maps. Then there are an open neighbourhood `W` in `𝔱*` of the moment v
 `χ₁ [q] = [x₁]`, and morphisms of toric orbifolds `φ : P₁ / K₁ → P₂ / K₂` and
 `ψ : P₂ / K₂ → P₁ / K₁` over `W` which are inverse to each other over `W`, with
 `φ [x₁] = χ₂ [Φ q]`. -/
-theorem exists_isToricOrbifoldIsoOn_of_presentation
+theorem exists_isToricOrbifoldIsoOn_of_partialDiffeomorph
     (h₁ : σ₁.IsToricOrbifoldPresentation I₁ π₁ μ₁) (h₂ : σ₂.IsToricOrbifoldPresentation I₂ π₂ μ₂)
     (hΩ₁ : Ω₁.IsToricOrbifoldPresentation I ρ ν₁) (hΩ₂ : Ω₂.IsToricOrbifoldPresentation I ρ ν₂)
     (hχ₁ : IsToricOrbifoldMap Ω₁ ρ ν₁ σ₁ π₁ μ₁ χ₁) (hχ₁o : IsOpenEmbedding χ₁)
@@ -277,16 +257,20 @@ theorem exists_isToricOrbifoldIsoOn_of_presentation
       rw [← Φ.right_inv hp, ← (hΦG g _ (Φ.map_target hp)).2]
       exact Φ.map_source (hΦG g _ (Φ.map_target hp)).1
   have hW := hW₁.inter hW₂
-  have hmem (ν : Dual ℝ (GroupLieAlgebra IT T)) := mem_image_toLinearMap_iff (W := W₁ ∩ W₂) (ν := ν)
+  have hmem (ν : Dual ℝ (GroupLieAlgebra IT T)) :
+      ν ∈ (ContinuousLinearMap.toLinearMap '' (W₁ ∩ W₂) : Set _) ↔
+        (LinearMap.toContinuousLinearMap ν : StrongDual ℝ ET) ∈ W₁ ∩ W₂ :=
+    Set.ext_iff.1 ((LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := ET)
+      (F' := ℝ)).image_symm_eq_preimage _) ν
   have hU₁ (x) (hx : μ₁ x ∈ (ContinuousLinearMap.toLinearMap '' (W₁ ∩ W₂) : Set _)) :=
     (hW₁x x).1 ((hmem _).1 hx).1
   obtain ⟨φ, hφ, hφχ⟩ := h₁.exists_isToricOrbifoldMapOn_apply_eq hΩ₁ hΩ₂ hχ₁ hχ₁o.injective hχ₂
     Φ hΦG hΦΩ hΦν (U := ContinuousLinearMap.toLinearMap '' (W₁ ∩ W₂))
-    (hΩ₁.isOpen_preimage_toLinearMap_image hW) hU₁
+    (hΩ₁.isOpen_preimage_image_toLinearMap hW) hU₁
   obtain ⟨hinj, hsurj⟩ := injOn_and_exists_apply_eq hχ₁ hχ₂ hχ₂o.injective Φ hΦG hΦν hU₁
     (fun y hy ↦ (hW₂y y).1 ((hmem _).1 hy).2) fun q hq ↦ (hφχ q hq).2
   obtain ⟨ψ, hψ⟩ := hφ.exists_inverse h₁ h₂
-    (h₁.isOpen_preimage_toLinearMap_image hW) hinj hsurj
+    (h₁.isOpen_preimage_image_toLinearMap hW) hinj hsurj
   -- The moment value `μ₁ x₁` is that of a point in the class `χ₂ [Φ q]`.
   obtain ⟨x₂, hx₂⟩ := Quotient.exists_rep (χ₂ (Quotient.mk _ (Φ q)))
   have hμ : μ₁ x₁ = μ₂ x₂ :=
@@ -313,16 +297,16 @@ variable [CompactSpace T] [IT.Boundaryless] [IP₁.Boundaryless] [I₂.Boundaryl
   [CompactSpace A]
   {ES₁ HS₁ : Type*} [NormedAddCommGroup ES₁] [NormedSpace ℝ ES₁] [FiniteDimensional ℝ ES₁]
   [TopologicalSpace HS₁] {J₁ : ModelWithCorners ℝ ES₁ HS₁} [J₁.Boundaryless]
-  {S₁ : Type*} [TopologicalSpace S₁] [T2Space S₁] [PreconnectedSpace S₁] [ChartedSpace HS₁ S₁]
+  {S₁ : Type*} [TopologicalSpace S₁] [PreconnectedSpace S₁] [ChartedSpace HS₁ S₁]
   [IsManifold J₁ ∞ S₁] [MulAction A S₁] [ContMDiffSMul IA J₁ ∞ A S₁]
   {ES₂ HS₂ : Type*} [NormedAddCommGroup ES₂] [NormedSpace ℝ ES₂] [FiniteDimensional ℝ ES₂]
   [TopologicalSpace HS₂] {J₂ : ModelWithCorners ℝ ES₂ HS₂} [J₂.Boundaryless]
-  {S₂ : Type*} [TopologicalSpace S₂] [T2Space S₂] [PreconnectedSpace S₂] [ChartedSpace HS₂ S₂]
+  {S₂ : Type*} [TopologicalSpace S₂] [PreconnectedSpace S₂] [ChartedSpace HS₂ S₂]
   [IsManifold J₂ ∞ S₂] [MulAction A S₂] [ContMDiffSMul IA J₂ ∞ A S₂]
   {θ₁ : A →* G₁} {s₁ : S₁ → P₁} {θ₂ : A →* G₂} {s₂ : S₂ → P₂}
 
 omit [IT.Boundaryless] [FiniteDimensional ℝ EA] [IA.Boundaryless] [LieGroup IA ∞ A] [CompactSpace A]
-  [FiniteDimensional ℝ ES₁] [T2Space S₁] [PreconnectedSpace S₁] [IsManifold J₁ ∞ S₁]
+  [FiniteDimensional ℝ ES₁] [PreconnectedSpace S₁] [IsManifold J₁ ∞ S₁]
   [ContMDiffSMul IA J₁ ∞ A S₁] in
 /-- The moment map `(t, y) ↦ μ₁ (s₁ y)` of the presentation on `T × S₁` maps the neighbourhoods of
 `(1, y)` to the neighbourhoods of `μ₁ (s₁ y)` in the moment image. -/
@@ -333,11 +317,10 @@ private theorem map_nhds_associatedProd_eq (h₁ : σ₁.IsToricOrbifoldPresenta
       𝓝[range fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ ET)]
         (LinearMap.toContinuousLinearMap (μ₁ (s₁ y))) := by
   rw [← h₁.map_nhds_eq_nhdsWithin_range, hs₁.map_nhds_eq fun g x ↦ by rw [h₁.apply_smul_eq]]
-  -- `AssociatedProd` is a product as a topological space, with second projection `snd`.
-  have hsnd : map (AssociatedProd.snd : AssociatedProd (π₁.comp θ₁) S₁ → S₁) (𝓝 (.mk _ 1 y)) =
-      𝓝 y := map_snd_nhds ((1 : T), y)
+  have hsnd := AssociatedProd.map_snd_nhds (AssociatedProd.mk (π₁.comp θ₁) 1 y)
+  rw [AssociatedProd.snd_mk] at hsnd
   rw [← hsnd, Filter.map_map]
-  rfl
+  simp only [comp_def]
 
 /-- **Toric orbifolds with slices along a common group are locally isomorphic.** Let
 `(σᵢ, πᵢ : Gᵢ → T, μᵢ)`, for `i = 1, 2`, present compact connected symplectic toric orbifolds
@@ -365,6 +348,15 @@ theorem exists_isToricOrbifoldIsoOn_of_isSliceAlong
   have : Nonempty S₁ := ⟨y₁⟩
   have : Nonempty S₂ := ⟨y₂⟩
   have := h₁.preconnectedSpace_torus
+  -- The slices embed into the Hausdorff spaces `P₁` and `P₂`.
+  have : T2Space G₁ := I₁.t2Space_of_lieGroup ∞
+  have : T2Space G₂ := I₂.t2Space_of_lieGroup ∞
+  have := h₁.properSMul
+  have := h₂.properSMul
+  have : T2Space P₁ := t2Space_of_properSMul_of_t1Group (G := G₁)
+  have : T2Space P₂ := t2Space_of_properSMul_of_t1Group (G := G₂)
+  have : T2Space S₁ := .of_injective_continuous hs₁.injective hs₁.contMDiff.continuous
+  have : T2Space S₂ := .of_injective_continuous hs₂.injective hs₂.contMDiff.continuous
   have hθ₁ := h₁.contMDiff_hom.comp hs₁.contMDiff_hom
   have hθ₂ := h₂.contMDiff_hom.comp hs₂.contMDiff_hom
   have := AssociatedProd.contMDiffSMul (J := J₁) (S := S₁) (θ := π₁.comp θ₁) hθ₁
@@ -378,7 +370,7 @@ theorem exists_isToricOrbifoldIsoOn_of_isSliceAlong
     ext p
     rw [AssociatedProd.mem_stabilizer_mk_one_iff, AssociatedProd.mem_stabilizer_mk_one_iff, hstab,
       MonoidHom.comp_apply, MonoidHom.comp_apply, hθ]
-  obtain ⟨B, hB, hBG, hBS⟩ := hΩ₁.exists_continuousLinearEquiv_of_map_nhds_eq hΩ₂ hstab' hμ (by
+  obtain ⟨B, hB, hBG, hBS⟩ := hΩ₁.exists_continuousLinearEquiv_of_map_nhds_eq hΩ₂ hstab' (by
     rw [h₁.map_nhds_associatedProd_eq hs₁, h₂.map_nhds_associatedProd_eq hs₂, ← hμ]
     exact nhdsWithin_eq_iff_eventuallyEqSet.2 hrange)
   obtain ⟨Φ, hq, hΦq, hΦG, hΦΩ, hΦν⟩ :=
@@ -386,8 +378,8 @@ theorem exists_isToricOrbifoldIsoOn_of_isSliceAlong
   have h1 := hχ₁s 1 y₁
   have h2 := hχ₂s 1 y₂
   rw [map_one, one_smul] at h1 h2
-  have := h₁.exists_isToricOrbifoldIsoOn_of_presentation h₂ hΩ₁ hΩ₂ hχ₁ hχ₁o hχ₂ hχ₂o Φ hΦG hΦΩ
-    hΦν hq h1
+  have := h₁.exists_isToricOrbifoldIsoOn_of_partialDiffeomorph h₂ hΩ₁ hΩ₂ hχ₁ hχ₁o hχ₂ hχ₂o Φ hΦG
+    hΦΩ hΦν hq h1
   rwa [hΦq, h2] at this
 
 end Slice
@@ -470,8 +462,8 @@ neighbourhood `W` in `𝔱*` of this value and morphisms of toric orbifolds `φ 
 `ψ : P₂ / K₂ → P₁ / K₁` over `W` which are inverse to each other over `W`, with `φ [x₁] = [x₂]`.
 
 The extensions `G₁` and `G₂` of `T` are arbitrary, and so are the dimensions of `P₁` and `P₂`. -/
-theorem exists_isToricOrbifoldIsoOn_of_labeled [T2Space T] {N ι : Type*} [AddCommGroup N] [Finite ι]
-    {i : N →+ ET} {u : ι → N} {c : ι → ℝ} {m : ι → ℕ}
+theorem exists_isToricOrbifoldIsoOn_of_labeledPolytope_eq [T2Space T] {N ι : Type*}
+    [AddCommGroup N] [Finite ι] {i : N →+ ET} {u : ι → N} {c : ι → ℝ} {m : ι → ℕ}
     (h₁ : σ₁.IsToricOrbifoldPresentation I₁ π₁ μ₁) (h₂ : σ₂.IsToricOrbifoldPresentation I₂ π₂ μ₂)
     (hi : Toric.IsIntegralLattice i)
     (hT : ∀ τ : ET, mulInvariantExp (I := IT) (G := T) ((2 * Real.pi) • τ) = 1 ↔ τ ∈ range i)

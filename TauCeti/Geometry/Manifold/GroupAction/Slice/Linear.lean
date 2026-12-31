@@ -200,19 +200,15 @@ theorem mono {W' : Set V} (h : IsLinearSlice I IM K σ W) (hW' : IsOpen W') (h0 
     (hW'K : ∀ (k : K), ∀ v ∈ W', k • v ∈ W') (hle : W' ⊆ W) : IsLinearSlice I IM K σ W' := by
   obtain ⟨𝔪, χ, O, Φ, hO, h0O, hχ0, hχ, hsrc, hΦ⟩ := h.exists_partialDiffeomorph
   have hsub : O ×ˢ W' ⊆ Φ.source := hsrc ▸ prod_mono_right hle
-  let Φ' : PartialDiffeomorph (𝓘(ℝ, 𝔪).prod 𝓘(ℝ, V)) IM (𝔪 × V) M ∞ :=
-    { toPartialEquiv := Φ.toPartialEquiv.restr (O ×ˢ W')
-      open_source := Φ.open_source.inter (hO.prod hW')
-      open_target :=
-        Φ.contMDiffOn_invFun.continuousOn.isOpen_inter_preimage Φ.open_target (hO.prod hW')
-      contMDiffOn_toFun := Φ.contMDiffOn_toFun.mono inter_subset_left
-      contMDiffOn_invFun := Φ.contMDiffOn_invFun.mono inter_subset_left }
   exact ⟨hW', h0, hW'K, fun k v hv ↦ h.map_smul k v (hle hv),
     fun g v hv w hw ↦ h.mem_of_smul_eq g v (hle hv) w (hle hw),
-    𝔪, χ, O, Φ', hO, h0O, hχ0, hχ, inter_eq_right.2 hsub, fun p hp ↦ hΦ p ⟨hp.1, hle hp.2⟩⟩
+    𝔪, χ, O, Φ.restrOpen (O ×ˢ W') (hO.prod hW'), hO, h0O, hχ0, hχ,
+    (Φ.restrOpen_source _).trans (inter_eq_right.2 hsub), fun p hp ↦ by
+      rw [Φ.coe_restrOpen]
+      exact hΦ p ⟨hp.1, hle hp.2⟩⟩
 
 /-- **Linear slices with connected base.** If `K` acts continuously on `V`, a linear slice restricts
-to one whose base is a connected open neighbourhood of `0`, the connected component of `0`. -/
+to one whose base is a connected open neighbourhood of `0`. -/
 theorem exists_isConnected [ContinuousConstSMul K V] (h : IsLinearSlice I IM K σ W) :
     ∃ W' ⊆ W, IsConnected W' ∧ IsLinearSlice I IM K σ W' := by
   have h0 := mem_connectedComponentIn h.zero_mem
