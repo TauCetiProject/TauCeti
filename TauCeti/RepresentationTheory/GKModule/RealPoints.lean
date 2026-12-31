@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
+public import TauCeti.Geometry.Lie.Subgroup.ComplexDifferential
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Admissible
 public import TauCeti.Topology.Algebra.PointTopology.RealPoints.Model
 

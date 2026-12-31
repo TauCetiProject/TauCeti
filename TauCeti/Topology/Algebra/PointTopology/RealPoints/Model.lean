@@ -7,8 +7,6 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-public import TauCeti.Algebra.Lie.BaseChange.Hom
-public import TauCeti.Geometry.Lie.Subgroup.ComplexDifferential
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Topology.Algebra.PointTopology.Separation
@@ -20,8 +18,8 @@ import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 For a real coordinate Hopf algebra, use the point topology on the full group of real points.
 A model specifies Lie charts, smoothness of regular functions and a maximal compact subgroup.
 The closed-subgroup theorem supplies the Lie structure on this subgroup. Its inclusion
-induces an injective map of real Lie algebras into the complexified Lie algebra of the group
-(`TauCeti.complexLieSubtype`, `TauCeti.complexLieSubtype_injective`).
+induces an injective map of real Lie algebras into the complexified Lie algebra of the group; see
+`TauCeti.Geometry.Lie.Subgroup.ComplexDifferential`.
 
 The map from complex regular functions to smooth functions on the real group is determined by
 evaluation. Both the real group and the maximal compact subgroup retain every component.
