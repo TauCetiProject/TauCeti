@@ -242,6 +242,20 @@ theorem baseChangeAction_asIso_inv (ρ : Θ →* Aut H) (θ : Θ) :
     (baseChangeAction K ρ θ).asIso.inv = baseChangeMap (ρ θ).asIso.inv :=
   (rfl)
 
+variable (K) in
+/-- The base change of an action through a homomorphism `η` is the base change of the action,
+composed with `η`. -/
+theorem baseChangeAction_comp {Γ : Type*} [Monoid Γ] (ρ : Θ →* Aut H) (η : Γ →* Θ) :
+    baseChangeAction K (ρ.comp η) = (baseChangeAction K ρ).comp η :=
+  (MonoidHom.comp_assoc _ _ _).symm
+
+variable (K) in
+/-- An element that acts on `H` by an automorphism of finite order acts on the base change by an
+automorphism of finite order. -/
+theorem isOfFinOrder_baseChangeAction {ρ : Θ →* Aut H} {θ : Θ} (h : IsOfFinOrder (ρ θ)) :
+    IsOfFinOrder (baseChangeAction K ρ θ) :=
+  ((baseChangeFunctor (K := K)).mapAut H).isOfFinOrder h
+
 /-- The base change of an equivariant morphism is equivariant. -/
 theorem baseChangeAction_comp_baseChangeMap {L : _root_.CommHopfAlgCat.{v} k} {Θ' : Type*}
     [Monoid Θ'] {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut L} {φ : L ⟶ H} {θ : Θ} {θ' : Θ'}
@@ -533,6 +547,17 @@ noncomputable def baseChangePointsMulEquiv (H : _root_.CommHopfAlgCat.{v} k) :
   letI : Algebra k A := Algebra.compHom A (algebraMap k K)
   letI : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl
   (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := A)).symm
+
+/-- The bundled comparison of points is the inverse of the unbundled one,
+`AlgHom.baseChangePointsMulEquiv`. -/
+theorem _root_.CommAlgCat.algHomBaseChangePointsMulEquiv_symm_apply
+    (H : _root_.CommHopfAlgCat.{v} k)
+    (f : HopfAlgebra.points (R := K) (H := baseChange (K := K) H) A) :
+    letI : Algebra k A := Algebra.compHom A (algebraMap k K)
+    letI : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl
+    (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := A)).symm f =
+      baseChangePointsMulEquiv (K := K) A H f :=
+  (rfl)
 
 /-- Applying the base-change points equivalence restricts a `K`-point along `h ↦ 1 ⊗ h`. -/
 @[simp]
