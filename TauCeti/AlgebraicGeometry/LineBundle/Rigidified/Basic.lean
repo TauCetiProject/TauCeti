@@ -39,6 +39,9 @@ the trivialization up to the automorphisms of `L`; an automorphism of `L` given 
 * `TauCeti.AlgebraicGeometry.RigidifiedLineBundle s`: line bundles on `Y` rigidified along `s`;
 * `RigidifiedLineBundle.trivial`: the canonically rigidified structure sheaf;
 * `TauCeti.AlgebraicGeometry.RigidifiedLineBundle.pullback`: pullback along a commutative square;
+* `RigidifiedLineBundle.restrict`: a line bundle rigidified along `s` is rigidified along `g ≫ s`;
+* `RigidifiedLineBundle.pullbackLineBundleIso`: the trivialization as an isomorphism of line
+  bundles;
 * `TauCeti.AlgebraicGeometry.RigidifiedIso`: rigidification-preserving isomorphisms, with
   pullback along a commutative square given by `RigidifiedIso.pullback`;
 * `TauCeti.AlgebraicGeometry.RigidifiedLineBundleClass s`: isomorphism classes of rigidified line
@@ -362,12 +365,167 @@ theorem pullback_map_pullback_map_comp_eq_of_pullbackRigidification
     Category.assoc] at he
   simpa only [Functor.comp_map, Functor.map_comp, Category.assoc] using he
 
+section LineBundleIso
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable {T T' Y : Scheme.{u}} {s : T ⟶ Y} {s' : T' ⟶ Y} {g : T' ⟶ T}
+
+/-- The rigidification of `P` as an isomorphism `s^* L ≅ 𝒪_T` in the category of line bundles on
+`T`. -/
+def pullbackLineBundleIso (P : RigidifiedLineBundle s) :
+    (InvertibleSheaf.pullback s).obj P.lineBundle ≅ 𝟙_ (InvertibleSheaf T) :=
+  ObjectProperty.isoMk _
+    (eqToIso (InvertibleSheaf.pullback_obj_obj s P.lineBundle) ≪≫ P.rigidification)
+
+/-- The morphism of modules underlying `pullbackLineBundleIso` is the rigidification. -/
+@[simp]
+lemma pullbackLineBundleIso_hom_hom (P : RigidifiedLineBundle s) :
+    P.pullbackLineBundleIso.hom.hom =
+      eqToHom (InvertibleSheaf.pullback_obj_obj s P.lineBundle) ≫ P.rigidification.hom := by
+  simp [pullbackLineBundleIso]
+
+/-- The inverse form of `pullbackLineBundleIso_hom_hom`. -/
+@[simp]
+lemma pullbackLineBundleIso_inv_hom (P : RigidifiedLineBundle s) :
+    P.pullbackLineBundleIso.inv.hom =
+      P.rigidification.inv ≫ eqToHom (InvertibleSheaf.pullback_obj_obj s P.lineBundle).symm := by
+  simp [pullbackLineBundleIso]
+
+/-- For the canonically rigidified structure sheaf, `pullbackLineBundleIso` is the unit comparison
+of the pullback of line bundles. -/
+lemma pullbackLineBundleIso_trivial_hom (s : T ⟶ Y) :
+    (trivial s).pullbackLineBundleIso.hom = η (InvertibleSheaf.pullback s) := by
+  apply ObjectProperty.hom_ext
+  rw [pullbackLineBundleIso_hom_hom, trivial_rigidification, InvertibleSheaf.pullback_η_hom]
+  -- The module underlying the trivial line bundle is the unit, by definition.
+  rfl
+
+/-- For a morphism `s : T ⟶ Y`, the trivialization `(g ≫ s)^* L ≅ 𝒪_{T'}` obtained from a
+trivialization `α : s^* L ≅ 𝒪_T` by pullback along `g : T' ⟶ T`. -/
+def restrictRigidification (g : T' ⟶ T) (hs : g ≫ s = s') (L : Y.Modules)
+    (α : (Scheme.Modules.pullback s).obj L ≅ 𝟙_ T.Modules) :
+    (Scheme.Modules.pullback s').obj L ≅ 𝟙_ T'.Modules :=
+  (Scheme.Modules.pullbackCongr hs.symm).app L ≪≫ ((Scheme.Modules.pullbackComp g s).app L).symm ≪≫
+    (Scheme.Modules.pullback g).mapIso α ≪≫ Scheme.Modules.pullbackObjUnitIso g
+
+/-- The restricted trivialization, as a composite of the composition isomorphism of pullback with
+the pullback of `α` along `g`. -/
+lemma restrictRigidification_hom (g : T' ⟶ T) (hs : g ≫ s = s') (L : Y.Modules)
+    (α : (Scheme.Modules.pullback s).obj L ≅ 𝟙_ T.Modules) :
+    (restrictRigidification g hs L α).hom =
+      (Scheme.Modules.pullbackCongr hs.symm).hom.app L ≫
+        (Scheme.Modules.pullbackComp g s).inv.app L ≫ (Scheme.Modules.pullback g).map α.hom ≫
+          (Scheme.Modules.pullbackObjUnitIso g).hom :=
+  (rfl)
+
+/-- Restricted trivializations are natural in the line bundle. -/
+lemma restrictRigidification_naturality (g : T' ⟶ T) (hs : g ≫ s = s') {L M : Y.Modules} (e : L ⟶ M)
+    (α : (Scheme.Modules.pullback s).obj L ≅ 𝟙_ T.Modules)
+    (β : (Scheme.Modules.pullback s).obj M ≅ 𝟙_ T.Modules)
+    (he : (Scheme.Modules.pullback s).map e ≫ β.hom = α.hom) :
+    (Scheme.Modules.pullback s').map e ≫ (restrictRigidification g hs M β).hom =
+      (restrictRigidification g hs L α).hom := by
+  rw [restrictRigidification_hom, restrictRigidification_hom, ← he, Functor.map_comp,
+    NatTrans.naturality_assoc, NatTrans.naturality_assoc, Functor.comp_map, Category.assoc]
+
+/-- For a square `s' ≫ 𝟙 = g ≫ s` whose lower side is an identity, `pullbackRigidification` is
+`restrictRigidification`, through the isomorphism `𝟙^* L ≅ L`. -/
+lemma pullback_map_pullbackId_hom_app_comp_restrictRigidification_hom (w : s' ≫ 𝟙 Y = g ≫ s)
+    (hs : g ≫ s = s') (L : Y.Modules) (α : (Scheme.Modules.pullback s).obj L ≅ 𝟙_ T.Modules) :
+    (Scheme.Modules.pullback s').map ((Scheme.Modules.pullbackId Y).hom.app L) ≫
+      (restrictRigidification g hs L α).hom = (pullbackRigidification w L α).hom := by
+  subst hs
+  rw [restrictRigidification_hom, pullbackRigidification_hom,
+    ← Scheme.Modules.pullbackComp_id_hom]
+  simp [Scheme.Modules.pullbackCongr]
+
+/-- A line bundle rigidified along `s : T ⟶ Y` is also rigidified along `g ≫ s`, for `g : T' ⟶ T`,
+by the pullback of its trivialization. The line bundle does not change. In `pullback` the line
+bundle is pulled back too; for the identity of `Y` the two constructions agree, by
+`RigidifiedIso.pullbackRestrict`. -/
+-- Exposed, so that constructions on the line bundle of `P` apply to that of `P.restrict g hs`.
+@[expose]
+def restrict (P : RigidifiedLineBundle s) (g : T' ⟶ T) (hs : g ≫ s = s') :
+    RigidifiedLineBundle s' where
+  lineBundle := P.lineBundle
+  rigidification := restrictRigidification g hs P.lineBundle.obj P.rigidification
+
+/-- Restricting the rigidification does not change the line bundle. -/
+@[simp]
+lemma restrict_lineBundle (P : RigidifiedLineBundle s) (g : T' ⟶ T) (hs : g ≫ s = s') :
+    (P.restrict g hs).lineBundle = P.lineBundle :=
+  rfl
+
+/-- The trivialization of a restricted rigidified line bundle is `restrictRigidification`. -/
+@[simp]
+lemma restrict_rigidification (P : RigidifiedLineBundle s) (g : T' ⟶ T) (hs : g ≫ s = s') :
+    (P.restrict g hs).rigidification =
+      restrictRigidification g hs P.lineBundle.obj P.rigidification :=
+  rfl
+
+-- Expose `pullback_obj_obj` to match the underlying modules on the two sides.
+attribute [local implicit_reducible] InvertibleSheaf.pullback in
+/-- For a restricted rigidification, `pullbackLineBundleIso` is the pullback of the given one, up to
+the canonical isomorphism `(g ≫ s)^* L ≅ g^* s^* L`. -/
+lemma pullbackLineBundleIso_restrict_hom (P : RigidifiedLineBundle s) (g : T' ⟶ T)
+    (hs : g ≫ s = s') :
+    (P.restrict g hs).pullbackLineBundleIso.hom =
+      (InvertibleSheaf.pullbackCompIsoOfEq hs).inv.app P.lineBundle ≫
+        (InvertibleSheaf.pullback g).map P.pullbackLineBundleIso.hom ≫
+          η (InvertibleSheaf.pullback g) := by
+  subst hs
+  apply ObjectProperty.hom_ext
+  simp only [pullbackLineBundleIso_hom_hom, restrict_rigidification, restrictRigidification_hom,
+    InvertibleSheaf.pullbackCompIsoOfEq_rfl,
+    ObjectProperty.FullSubcategory.comp_hom, InvertibleSheaf.pullbackComp_inv_app_hom,
+    InvertibleSheaf.pullback_map, InvertibleSheaf.pullback_η_hom, eqToHom_refl, Category.id_comp,
+    Category.comp_id, Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app]
+  -- The identity on the left is that of `(g ≫ s)^* L`, with the line bundle written differently.
+  exact Category.id_comp _
+
+end LineBundleIso
+
 end RigidifiedLineBundle
 
 namespace RigidifiedIso
 
 variable {T Y : Scheme.{u}} {s : T ⟶ Y} {P Q : RigidifiedLineBundle s}
 variable {T' Y' : Scheme.{u}} {s' : T' ⟶ Y'} {h : Y' ⟶ Y} {g : T' ⟶ T}
+
+/-- An isomorphism of rigidified line bundles is compatible with `pullbackLineBundleIso`. -/
+@[reassoc]
+lemma pullback_map_comp_pullbackLineBundleIso_hom (e : RigidifiedIso P Q) :
+    (InvertibleSheaf.pullback s).map (ObjectProperty.homMk e.iso.hom) ≫
+      Q.pullbackLineBundleIso.hom = P.pullbackLineBundleIso.hom := by
+  apply ObjectProperty.hom_ext
+  simp [InvertibleSheaf.pullback_map]
+
+/-- An isomorphism of line bundles rigidified along `s` is compatible with the restrictions of the
+rigidifications. -/
+def restrict {s' : T' ⟶ Y} (e : RigidifiedIso P Q) (g : T' ⟶ T) (hs : g ≫ s = s') :
+    RigidifiedIso (P.restrict g hs) (Q.restrict g hs) :=
+  ⟨e.iso, RigidifiedLineBundle.restrictRigidification_naturality g hs e.iso.hom
+    P.rigidification Q.rigidification e.comm⟩
+
+@[simp]
+lemma restrict_iso {s' : T' ⟶ Y} (e : RigidifiedIso P Q) (g : T' ⟶ T) (hs : g ≫ s = s') :
+    (e.restrict g hs).iso = e.iso :=
+  (rfl)
+
+/-- For a square whose lower side is the identity of `Y`, the pullback of a rigidified line bundle
+is the restriction of its rigidification, through `𝟙^* L ≅ L`. -/
+def pullbackRestrict {s' : T' ⟶ Y} (w : s' ≫ 𝟙 Y = g ≫ s) (hs : g ≫ s = s')
+    (P : RigidifiedLineBundle s) : RigidifiedIso (P.pullback w) (P.restrict g hs) :=
+  ⟨(Scheme.Modules.pullbackId Y).app P.lineBundle.obj,
+    RigidifiedLineBundle.pullback_map_pullbackId_hom_app_comp_restrictRigidification_hom w hs
+      P.lineBundle.obj P.rigidification⟩
+
+@[simp]
+lemma pullbackRestrict_iso {s' : T' ⟶ Y} (w : s' ≫ 𝟙 Y = g ≫ s) (hs : g ≫ s = s')
+    (P : RigidifiedLineBundle s) :
+    (pullbackRestrict w hs P).iso = (Scheme.Modules.pullbackId Y).app P.lineBundle.obj :=
+  (rfl)
 
 /-- Pull back a rigidified isomorphism along a commutative square. -/
 def pullback (w : s' ≫ h = g ≫ s) (e : RigidifiedIso P Q) :

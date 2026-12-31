@@ -32,6 +32,11 @@ that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
   (`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_actionObj`).
 * `InvertibleSheaf.tensorPullbackIsoOfEq`: for a morphism `g : P ⟶ Q` over `X`, the tensor product
   of an isomorphism `g^* A ≅ B` with a line bundle on `X`.
+* `InvertibleSheaf.pullbackToFiniteLocallyFreeCompIsoOfCommSq` and
+  `InvertibleSheaf.pullbackTensorIsoOfCommSq`: for a commutative square `g ≫ q = q' ≫ v`, the
+  isomorphisms `g^* q^* L ≅ q'^* v^* L` and `g^* (q^* L ⊗ A) ≅ q'^* v^* L ⊗ g^* A`. The first is
+  compatible with pasting of squares
+  (`InvertibleSheaf.pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_paste`).
 -/
 
 public section
@@ -372,11 +377,315 @@ theorem pullbackCompIsoOfEq_hom_app_comp_pullbackLineBundleTensorIso_hom (L : In
       ((FiniteLocallyFreeSheaf.pullbackCompIsoOfEq w).app V)).hom = Functor.tensorObjHom G (𝟭 _)
         (G.map (pullbackToFiniteLocallyFreeIso q L).hom ≫
           (pullbackToFiniteLocallyFreeCompIsoOfEq w).hom.app L) (σ.app V) := by
-    rw [tensorPullbackIsoOfEq_hom, ← tensorHom_id, Functor.map_tensorHom_comp_tensorObjHom,
-      G.map_id, Category.id_comp, Iso.app_hom]
+    rw [tensorPullbackIsoOfEq_hom, Functor.map_whiskerRight_comp_tensorObjHom, Iso.app_hom]
   rw [FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom,
     FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom, Functor.map_comp, Category.assoc, hr,
     pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, ← hL, ← hl, reassoc_of% h]
+
+end InvertibleSheaf
+
+namespace InvertibleSheaf
+
+/-! ### Commutative squares
+
+The previous section compares pullbacks of a line bundle on `X` to schemes over `X`. Now `X` varies
+as well: for a commutative square
+```
+P --g--> Q
+|q'      |q
+v        v
+X' --v-> X
+```
+and a line bundle `L` on `X`, the pullback along `g` of the tensor product with `L_Q` is the tensor
+product with the pullback of `v^* L` to `P`. -/
+
+variable {P Q R X' X'' : Scheme.{u}}
+
+/-- For `R ⟶ P ⟶ Q` over `X`, the canonical isomorphisms `g^* L_Q ≅ L_P` and `g'^* L_P ≅ L_R`
+compose to the one of `g' ≫ g`. -/
+@[reassoc]
+theorem pullback_map_pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app_comp {g' : R ⟶ P} {g : P ⟶ Q}
+    {gg : R ⟶ Q} {q : Q ⟶ X} {p : P ⟶ X} {r : R ⟶ X} (hg : g' ≫ g = gg) (w : g ≫ q = p)
+    (w' : g' ≫ p = r) (w'' : gg ≫ q = r) (L : InvertibleSheaf X) :
+    (FiniteLocallyFreeSheaf.pullback g').map
+        ((pullbackToFiniteLocallyFreeCompIsoOfEq w).hom.app L) ≫
+        (pullbackToFiniteLocallyFreeCompIsoOfEq w').hom.app L =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).hom.app
+          ((pullbackToFiniteLocallyFree q).obj L) ≫
+        (pullbackToFiniteLocallyFreeCompIsoOfEq w'').hom.app L := by
+  subst hg
+  have hc := congr((toFiniteLocallyFree R).map $(congr(($(pullbackCompIsoOfEq_comp w w' L)).hom)))
+  have hF := pullbackCompIsoOfEq_hom_app_comp_pullbackToFiniteLocallyFreeIso_hom
+    (rfl : g' ≫ g = _) ((pullback q).obj L)
+  have hn := pullbackToFiniteLocallyFreeIso_naturality g' ((pullbackCompIsoOfEq w).hom.app L)
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.map_comp] at hc
+  simp only [pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, Functor.map_comp, Category.assoc]
+  rw [pullbackCompIsoOfEq_rfl g' g] at hF
+  rw [reassoc_of% hn, hc]
+  -- The two sides are typed by `(pullbackToFiniteLocallyFree q).obj L` and by its unfolding.
+  exact (reassoc_of% hF.symm) _
+
+/-- For `v : X' ⟶ X` and `g : P ⟶ Q` over `X'`, the canonical isomorphism `g^* M_Q ≅ M_P` of the
+line bundle `M = v^* L` on `X'` is that of `L`, for `P` and `Q` as schemes over `X`. -/
+@[reassoc]
+theorem pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app_comp_map {g : P ⟶ Q} {q : Q ⟶ X'}
+    {p : P ⟶ X'} {v : X' ⟶ X} {qv : Q ⟶ X} {pv : P ⟶ X} (w : g ≫ q = p) (hq : q ≫ v = qv)
+    (hp : p ≫ v = pv) (w' : g ≫ qv = pv) (L : InvertibleSheaf X) :
+    (pullbackToFiniteLocallyFreeCompIsoOfEq w).hom.app ((pullback v).obj L) ≫
+        (toFiniteLocallyFree P).map ((pullbackCompIsoOfEq hp).hom.app L) =
+      (FiniteLocallyFreeSheaf.pullback g).map
+          ((toFiniteLocallyFree Q).map ((pullbackCompIsoOfEq hq).hom.app L)) ≫
+        (pullbackToFiniteLocallyFreeCompIsoOfEq w').hom.app L := by
+  subst w
+  have hc := congr((toFiniteLocallyFree P).map $(congr(($(pullbackCompIsoOfEq_comp hq w' L)).hom)))
+  have hn := pullbackToFiniteLocallyFreeIso_naturality g ((pullbackCompIsoOfEq hq).hom.app L)
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.map_comp] at hc
+  simp only [pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, Category.assoc]
+  rw [reassoc_of% hn, hc, pullbackCompIsoOfEq_rfl]
+
+variable {g : P ⟶ Q} {q' : P ⟶ X'} {q : Q ⟶ X} {v : X' ⟶ X}
+
+/-- For a line bundle `L` on `X` and a commutative square `g ≫ q = q' ≫ v`, the canonical
+isomorphism `g^* q^* L ≅ q'^* v^* L`, as an isomorphism of functors. -/
+def pullbackToFiniteLocallyFreeCompIsoOfCommSq (sq : CommSq g q' q v) :
+    pullbackToFiniteLocallyFree q ⋙ FiniteLocallyFreeSheaf.pullback g ≅
+      pullback v ⋙ pullbackToFiniteLocallyFree q' :=
+  pullbackToFiniteLocallyFreeCompIsoOfEq sq.w ≪≫
+    Functor.isoWhiskerRight (pullbackCompIsoOfEq (rfl : q' ≫ v = _)).symm (toFiniteLocallyFree P)
+      ≪≫ Functor.associator _ _ _
+
+/-- The isomorphism of a commutative square passes through the pullback along the diagonal. -/
+theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app (sq : CommSq g q' q v)
+    (L : InvertibleSheaf X) :
+    (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom.app L =
+      (pullbackToFiniteLocallyFreeCompIsoOfEq sq.w).hom.app L ≫
+        (toFiniteLocallyFree P).map
+          ((pullbackCompIsoOfEq (rfl : q' ≫ v = q' ≫ v)).inv.app L) := by
+  simp [pullbackToFiniteLocallyFreeCompIsoOfCommSq]
+
+/-- The inverse form of `pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app`. -/
+theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_inv_app (sq : CommSq g q' q v)
+    (L : InvertibleSheaf X) :
+    (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).inv.app L =
+      (toFiniteLocallyFree P).map
+          ((pullbackCompIsoOfEq (rfl : q' ≫ v = q' ≫ v)).hom.app L) ≫
+        (pullbackToFiniteLocallyFreeCompIsoOfEq sq.w).inv.app L := by
+  simp [pullbackToFiniteLocallyFreeCompIsoOfCommSq]
+
+/-- The isomorphism of a commutative square is compatible with tensor products of line bundles. -/
+instance isMonoidal_pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom (sq : CommSq g q' q v) :
+    NatTrans.IsMonoidal (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom := by
+  simp only [pullbackToFiniteLocallyFreeCompIsoOfCommSq, Iso.trans_hom,
+    Functor.isoWhiskerRight_hom, Iso.symm_hom]
+  infer_instance
+
+/-- Composed with `q'^* v^* L ≅ (q' ≫ v)^* L`, the isomorphism of a commutative square is the
+isomorphism `g^* q^* L ≅ (q' ≫ v)^* L` of a commutative triangle. -/
+@[reassoc]
+theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp_map (sq : CommSq g q' q v)
+    (L : InvertibleSheaf X) :
+    (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom.app L ≫ (toFiniteLocallyFree P).map
+        ((pullbackCompIsoOfEq (rfl : q' ≫ v = q' ≫ v)).hom.app L) =
+      (pullbackToFiniteLocallyFreeCompIsoOfEq sq.w).hom.app L := by
+  rw [pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app, Category.assoc, ← Functor.map_comp,
+    Iso.inv_hom_id_app, CategoryTheory.Functor.map_id]
+  -- The values of the composite functors in the comparison are unfolded in the identity morphism.
+  exact Category.comp_id _
+
+/-- Compatibility with a prism. Let `F : Q₁ ⟶ Q` be a morphism over `X` and `F' : P₁ ⟶ P` a morphism
+over `X'` which form a commutative square with `g₁ : P₁ ⟶ Q₁` and `g : P ⟶ Q`. Then the isomorphisms
+of the squares of `g` and `g₁` are carried to each other by the canonical isomorphisms
+`F'^* (v^* L)_P ≅ (v^* L)_{P₁}` and `F^* L_Q ≅ L_{Q₁}`. -/
+theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_prism {P₁ Q₁ : Scheme.{u}} {g₁ : P₁ ⟶ Q₁}
+    {q₁' : P₁ ⟶ X'} {q₁ : Q₁ ⟶ X} (sq : CommSq g q' q v) (sq₁ : CommSq g₁ q₁' q₁ v) {F' : P₁ ⟶ P}
+    {F : Q₁ ⟶ Q} (hF' : F' ≫ q' = q₁') (hF : F ≫ q = q₁) (hg : CommSq F' g₁ g F)
+    (L : InvertibleSheaf X) :
+    (FiniteLocallyFreeSheaf.pullback F').map
+        ((pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom.app L) ≫
+        (pullbackToFiniteLocallyFreeCompIsoOfEq hF').hom.app ((pullback v).obj L) =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq hg).hom.app
+          ((pullbackToFiniteLocallyFree q).obj L) ≫
+        (FiniteLocallyFreeSheaf.pullback g₁).map
+          ((pullbackToFiniteLocallyFreeCompIsoOfEq hF).hom.app L) ≫
+        (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq₁).hom.app L := by
+  have hw : F' ≫ q' ≫ v = q₁' ≫ v := (reassoc_of% hF') v
+  have hw' : (g₁ ≫ F) ≫ q = q₁' ≫ v := by rw [Category.assoc, hF, sq₁.w]
+  rw [← cancel_mono ((toFiniteLocallyFree P₁).map
+    ((pullbackCompIsoOfEq (rfl : q₁' ≫ v = q₁' ≫ v)).hom.app L))]
+  simp only [Category.assoc, pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp_map]
+  rw [pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app_comp_map hF' rfl rfl hw,
+    ← Functor.map_comp_assoc, pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp_map,
+    pullback_map_pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app_comp hg.w sq.w hw hw',
+    pullback_map_pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app_comp rfl hF sq₁.w hw',
+    FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_eq, Iso.trans_hom, Iso.symm_hom,
+    NatTrans.comp_app, Category.assoc, Iso.inv_hom_id_app_assoc]
+
+/-- The isomorphisms of two commutative squares next to each other compose to the isomorphism of the
+outer rectangle. -/
+theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_paste {g' : R ⟶ P} {r : R ⟶ X''}
+    {v' : X'' ⟶ X'}
+    {gg : R ⟶ Q} {vv : X'' ⟶ X} (sq : CommSq g q' q v) (sq' : CommSq g' r q' v')
+    (hg : g' ≫ g = gg) (hv : v' ≫ v = vv) (sq'' : CommSq gg r q vv) (L : InvertibleSheaf X) :
+    (FiniteLocallyFreeSheaf.pullback g').map
+        ((pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom.app L) ≫
+      (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq').hom.app ((pullback v).obj L) ≫
+        (pullbackToFiniteLocallyFree r).map ((pullbackCompIsoOfEq hv).hom.app L) =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).hom.app
+          ((pullbackToFiniteLocallyFree q).obj L) ≫
+        (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq'').hom.app L := by
+  have hw : g' ≫ q' ≫ v = r ≫ vv := by rw [sq'.w_assoc, hv]
+  have hc := congr((toFiniteLocallyFree R).map
+    $(congr(($(pullbackCompIsoOfEq_comp hv (rfl : r ≫ vv = _) L)).hom)))
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.map_comp] at hc
+  rw [← cancel_mono ((toFiniteLocallyFree R).map
+    ((pullbackCompIsoOfEq (rfl : r ≫ vv = r ≫ vv)).hom.app L))]
+  simp only [Category.assoc, pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp_map,
+    Functor.comp_map]
+  rw [hc, ← pullbackCompIsoOfEq_rfl,
+    pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp_map_assoc,
+    pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app_comp_map sq'.w rfl _ hw,
+    ← Functor.map_comp_assoc, pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp_map,
+    pullback_map_pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app_comp hg sq.w hw sq''.w]
+
+section Tensor
+
+variable (sq : CommSq g q' q v)
+
+/-- For a commutative square `g ≫ q = q' ≫ v` and a line bundle `L` on `X`, the pullback of
+`q^* L ⊗ A` along `g` is `q'^* v^* L ⊗ g^* A`. -/
+def pullbackTensorIsoOfCommSq (L : InvertibleSheaf X) (A : FiniteLocallyFreeSheaf Q) :
+    (FiniteLocallyFreeSheaf.pullback g).obj ((pullbackToFiniteLocallyFree q).obj L ⊗ A) ≅
+      (pullbackToFiniteLocallyFree q').obj ((pullback v).obj L) ⊗
+        (FiniteLocallyFreeSheaf.pullback g).obj A :=
+  Functor.tensorObjIso (FiniteLocallyFreeSheaf.pullback g) (𝟭 _)
+    ((pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).app L) (Iso.refl _)
+
+/-- The isomorphism `pullbackTensorIsoOfCommSq` in terms of `Functor.tensorObjHom`. -/
+theorem pullbackTensorIsoOfCommSq_hom (L : InvertibleSheaf X) (A : FiniteLocallyFreeSheaf Q) :
+    (pullbackTensorIsoOfCommSq sq L A).hom =
+      Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g) (𝟭 _)
+        ((pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom.app L) (𝟙 _) := by
+  rw [pullbackTensorIsoOfCommSq, Functor.tensorObjIso_hom, Iso.app_hom, Iso.refl_hom]
+
+/-- The inverse form of `pullbackTensorIsoOfCommSq_hom`. -/
+theorem pullbackTensorIsoOfCommSq_inv (L : InvertibleSheaf X) (A : FiniteLocallyFreeSheaf Q) :
+    (pullbackTensorIsoOfCommSq sq L A).inv =
+      Functor.tensorObjHom (𝟭 _) (FiniteLocallyFreeSheaf.pullback g)
+        ((pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).inv.app L) (𝟙 _) := by
+  rw [pullbackTensorIsoOfCommSq, Functor.tensorObjIso_inv, Iso.app_inv, Iso.refl_inv]
+  -- The identity on the left is that of `(𝟭 _).obj (g^* A)`, which is `g^* A` by definition.
+  rfl
+
+/-- The isomorphism `pullbackTensorIsoOfCommSq` is the comparison `g^* (L_Q ⊗ A) ≅ g^* L_Q ⊗ g^* A`,
+followed by the isomorphism `g^* q^* L ≅ q'^* v^* L` of line bundles. -/
+theorem pullbackLineBundleTensorIso_hom_comp_pullbackCompIsoOfEq (L : InvertibleSheaf X)
+    (A : FiniteLocallyFreeSheaf Q) :
+    (FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso g ((pullback q).obj L) A).hom ≫
+      (toFiniteLocallyFree P).map ((pullbackCompIsoOfEq sq.w).hom.app L ≫
+        (pullbackCompIsoOfEq (rfl : q' ≫ v = q' ≫ v)).inv.app L) ▷ _ =
+      (pullbackTensorIsoOfCommSq sq L A).hom := by
+  rw [FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom, Category.assoc, ← comp_whiskerRight,
+    pullbackTensorIsoOfCommSq_hom, Functor.tensorObjHom_id_right, tensorHom_id,
+    pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app,
+    pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, Functor.map_comp, Category.assoc]
+  -- The two sides are typed by `(pullbackToFiniteLocallyFree q).obj L` and by its unfolding.
+  rfl
+
+/-- The isomorphism `pullbackTensorIsoOfCommSq` is natural in the line bundle. -/
+@[reassoc]
+theorem pullbackTensorIsoOfCommSq_hom_naturality_left {L M : InvertibleSheaf X} (a : L ⟶ M)
+    (A : FiniteLocallyFreeSheaf Q) :
+    (FiniteLocallyFreeSheaf.pullback g).map ((pullbackToFiniteLocallyFree q).map a ▷ A) ≫
+        (pullbackTensorIsoOfCommSq sq M A).hom =
+      (pullbackTensorIsoOfCommSq sq L A).hom ≫
+        (pullbackToFiniteLocallyFree q').map ((pullback v).map a) ▷ _ := by
+  simp only [pullbackTensorIsoOfCommSq_hom]
+  -- The lemma has `(𝟭 _).map` around the right-hand factor, which is the identity by definition.
+  exact (Functor.tensorObjHom_app_comp_map_whiskerRight (G := 𝟭 _)
+    (K := pullback v ⋙ pullbackToFiniteLocallyFree q')
+    (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom a (𝟙 _)).symm
+
+/-- The isomorphism `pullbackTensorIsoOfCommSq` is natural in the vector bundle. -/
+@[reassoc]
+theorem pullbackTensorIsoOfCommSq_hom_naturality_right (L : InvertibleSheaf X)
+    {A B : FiniteLocallyFreeSheaf Q} (b : A ⟶ B) :
+    (FiniteLocallyFreeSheaf.pullback g).map ((pullbackToFiniteLocallyFree q).obj L ◁ b) ≫
+        (pullbackTensorIsoOfCommSq sq L B).hom =
+      (pullbackTensorIsoOfCommSq sq L A).hom ≫
+        (pullbackToFiniteLocallyFree q').obj ((pullback v).obj L) ◁
+          (FiniteLocallyFreeSheaf.pullback g).map b := by
+  rw [pullbackTensorIsoOfCommSq_hom, pullbackTensorIsoOfCommSq_hom, Functor.tensorObjHom_id_right,
+    Functor.tensorObjHom_id_right, tensorHom_id, tensorHom_id, Category.assoc,
+    ← δ_natural_right_assoc, whisker_exchange]
+
+/-- The isomorphism `pullbackTensorIsoOfCommSq` for `L ⊗ M` is the one for `L` at `M_Q ⊗ A`,
+followed by the one for `M` tensored with `(v^* L)_P`. -/
+theorem pullbackTensorIsoOfCommSq_tensor (L M : InvertibleSheaf X) (A : FiniteLocallyFreeSheaf Q) :
+    (pullbackTensorIsoOfCommSq sq (L ⊗ M) A).hom ≫
+        (pullbackToFiniteLocallyFree q').map (δ (pullback v) L M) ▷ _ ≫
+          δ (pullbackToFiniteLocallyFree q') _ _ ▷ _ ≫ (α_ _ _ _).hom =
+      (FiniteLocallyFreeSheaf.pullback g).map
+          (δ (pullbackToFiniteLocallyFree q) L M ▷ A ≫ (α_ _ _ A).hom) ≫
+        (pullbackTensorIsoOfCommSq sq L _).hom ≫
+          (pullbackToFiniteLocallyFree q').obj ((pullback v).obj L) ◁
+            (pullbackTensorIsoOfCommSq sq M A).hom := by
+  have h := Functor.tensorObjHom_id_app_tensor
+    (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom
+      (𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj A)) L M
+  rw [comp_δ (pullback v) (pullbackToFiniteLocallyFree q'), comp_whiskerRight, Category.assoc] at h
+  have h' : Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g) (𝟭 _)
+      ((pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom.app L)
+        (pullbackTensorIsoOfCommSq sq M A).hom = (pullbackTensorIsoOfCommSq sq L _).hom ≫
+          (pullbackToFiniteLocallyFree q').obj ((pullback v).obj L) ◁
+            (pullbackTensorIsoOfCommSq sq M A).hom := by
+    rw [pullbackTensorIsoOfCommSq_hom sq L, Functor.tensorObjHom_id_right,
+      Functor.tensorObjHom_id_right, tensorHom_id, tensorHom_def, Category.assoc]
+  rw [← h', pullbackTensorIsoOfCommSq_hom, pullbackTensorIsoOfCommSq_hom]
+  -- In `h` the values of the composite functors are not unfolded (`Functor.comp_obj`).
+  exact h
+
+/-- The isomorphism `pullbackTensorIsoOfCommSq` for the trivial line bundle is the identity of
+`g^* A`, up to the unitors. -/
+theorem pullbackTensorIsoOfCommSq_unit (A : FiniteLocallyFreeSheaf Q) :
+    (pullbackTensorIsoOfCommSq sq (𝟙_ (InvertibleSheaf X)) A).hom ≫
+        (pullbackToFiniteLocallyFree q').map (η (pullback v)) ▷ _ ≫
+          η (pullbackToFiniteLocallyFree q') ▷ _ ≫ (λ_ _).hom =
+      (FiniteLocallyFreeSheaf.pullback g).map
+        (η (pullbackToFiniteLocallyFree q) ▷ A ≫ (λ_ A).hom) := by
+  have h := Functor.tensorObjHom_id_app_unit
+    (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom
+      (𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj A))
+  rw [comp_η (pullback v) (pullbackToFiniteLocallyFree q'), comp_whiskerRight, Category.assoc,
+    Category.comp_id] at h
+  rw [pullbackTensorIsoOfCommSq_hom]
+  -- In `h` the values of the composite functors are not unfolded (`Functor.comp_obj`).
+  exact h
+
+/-- Compatibility with a prism, as in `pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_prism`:
+the isomorphism `pullbackTensorIsoOfCommSq` carries the tensor product of `L` with an isomorphism
+`φ : F^* A ≅ B` to the tensor product of `v^* L` with the pullback of `φ`. For the Frobenius
+endomorphisms `F` and `F'` this is what makes the pullback of shtukas equivariant. -/
+theorem pullbackTensorIsoOfCommSq_hom_prism {P₁ Q₁ : Scheme.{u}} {g₁ : P₁ ⟶ Q₁} {q₁' : P₁ ⟶ X'}
+    {q₁ : Q₁ ⟶ X} (sq₁ : CommSq g₁ q₁' q₁ v) {F' : P₁ ⟶ P} {F : Q₁ ⟶ Q} (hF' : F' ≫ q' = q₁')
+    (hF : F ≫ q = q₁) (hg : CommSq F' g₁ g F) (L : InvertibleSheaf X) {A : FiniteLocallyFreeSheaf Q}
+    {B : FiniteLocallyFreeSheaf Q₁} (φ : (FiniteLocallyFreeSheaf.pullback F).obj A ≅ B) :
+    (FiniteLocallyFreeSheaf.pullback F').map (pullbackTensorIsoOfCommSq sq L A).hom ≫
+        (tensorPullbackIsoOfEq hF' ((pullback v).obj L)
+          ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq hg).app A ≪≫
+            (FiniteLocallyFreeSheaf.pullback g₁).mapIso φ)).hom =
+      ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq hg).app
+          ((pullbackToFiniteLocallyFree q).obj L ⊗ A) ≪≫
+        (FiniteLocallyFreeSheaf.pullback g₁).mapIso (tensorPullbackIsoOfEq hF L φ)).hom ≫
+          (pullbackTensorIsoOfCommSq sq₁ L B).hom := by
+  rw [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Category.assoc, pullbackTensorIsoOfCommSq_hom,
+    pullbackTensorIsoOfCommSq_hom, tensorPullbackIsoOfEq_hom, tensorPullbackIsoOfEq_hom,
+    Functor.map_tensorObjHom_id_comp_tensorObjHom_id,
+    Functor.map_tensorObjHom_id_comp_tensorObjHom_id, Functor.app_comp_tensorObjHom]
+  congr 1
+  · exact pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_prism sq sq₁ hF' hF hg L
+  · simp
+
+end Tensor
 
 end InvertibleSheaf
 

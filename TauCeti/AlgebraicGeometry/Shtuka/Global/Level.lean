@@ -99,6 +99,11 @@ lemma levelMap_comp {i : N ⟶ Over.mk f} {i' : N' ⟶ Over.mk f} {u : N' ⟶ N}
     levelMap S u ≫ levelMap S i = levelMap S i' := by
   rw [← hu, levelMap, levelMap, levelMap, Over.pullbackLeftMap_comp]
 
+/-- The morphism `id_S × i` lies over `i`. -/
+lemma levelMap_commSq (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
+    CommSq (levelMap S i) (pullback.snd S.hom N.hom) (pullback.snd S.hom f) i.left :=
+  ⟨Over.pullbackLeftMap_snd S.hom i⟩
+
 /-- The morphisms `id × i` commute with base change along `ψ : S' ⟶ S`. -/
 lemma levelMap_comp_baseChangeMap (i : N ⟶ Over.mk f) (ψ : S' ⟶ S) :
     levelMap S' i ≫ baseChangeMap f ψ = baseChangeMap N.hom ψ ≫ levelMap S i := by

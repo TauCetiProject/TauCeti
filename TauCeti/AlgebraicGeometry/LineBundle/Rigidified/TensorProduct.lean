@@ -99,6 +99,17 @@ lemma tensorProduct_rigidification (P Q : RigidifiedLineBundle s) :
         (P.rigidification ⊗ᵢ Q.rigidification) ≪≫ λ_ (𝟙_ T.Modules) :=
   (rfl)
 
+/-- For a tensor product, the rigidification as an isomorphism of line bundles is the tensor product
+of the rigidifications, up to the tensor comparison of the pullback of line bundles. -/
+lemma pullbackLineBundleIso_tensorProduct_hom (P Q : RigidifiedLineBundle s) :
+    (tensorProduct P Q).pullbackLineBundleIso.hom =
+      (InvertibleSheaf.pullback s).map
+          (InvertibleSheaf.tensorProductIsoTensor P.lineBundle Q.lineBundle).hom ≫
+        δ (InvertibleSheaf.pullback s) P.lineBundle Q.lineBundle ≫
+          (P.pullbackLineBundleIso.hom ⊗ₘ Q.pullbackLineBundleIso.hom) ≫ (λ_ _).hom := by
+  apply ObjectProperty.hom_ext
+  simp [InvertibleSheaf.pullback_map, ← tensorHom_comp_tensorHom, eqToHom_tensorHom_eqToHom]
+
 /-- The dual of a line bundle rigidified along `s`, rigidified so that the canonical isomorphism
 `L ⊗ L^∨ ≅ 𝒪_Y` respects the rigidifications: `s^* L^∨` is identified with
 `𝒪_T ⊗ s^* L^∨ ≅ s^* L ⊗ s^* L^∨ ≅ s^* (L ⊗ L^∨) ≅ s^* 𝒪_Y ≅ 𝒪_T`. -/

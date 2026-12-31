@@ -76,6 +76,13 @@ theorem map_tensorHom_comp_tensorObjHom {K L A B : C} {K' A' : D} (u : K ⟶ L) 
     F.map (u ⊗ₘ a) ≫ tensorObjHom F G s f = tensorObjHom F G (F.map u ≫ s) (F.map a ≫ f) := by
   rw [tensorObjHom, tensorObjHom, ← δ_natural_assoc, tensorHom_comp_tensorHom_assoc]
 
+/-- Naturality of `tensorObjHom` in the source, for a morphism of the first factor. -/
+@[reassoc]
+theorem map_whiskerRight_comp_tensorObjHom {K L A : C} {K' A' : D} (u : K ⟶ L)
+    (s : F.obj L ⟶ G.obj K') (f : F.obj A ⟶ G.obj A') :
+    F.map (u ▷ A) ≫ tensorObjHom F G s f = tensorObjHom F G (F.map u ≫ s) f := by
+  rw [← tensorHom_id, map_tensorHom_comp_tensorObjHom, F.map_id, Category.id_comp]
+
 /-- `tensorObjHom` is natural in the target. -/
 @[reassoc]
 theorem tensorObjHom_comp_map_tensorHom {K A : C} {K' L' A' B' : D} (s : F.obj K ⟶ G.obj K')
@@ -172,6 +179,14 @@ theorem app_comp_tensorObjHom_comp_app {F F' : C ⥤ E} {G G' : D ⥤ E} [F.Mono
       tensorObjHom F' G' (σ.app K ≫ s ≫ τ.app K') (σ.app A ≫ f ≫ τ.app A') := by
   simp only [tensorObjHom, Category.assoc, NatTrans.IsMonoidal.tensor,
     ← NatTrans.IsMonoidal.δ_comp_tensorHom_app_assoc, tensorHom_comp_tensorHom_assoc]
+
+/-- `tensorObjHom` is compatible with a monoidal natural transformation of the first functor. -/
+@[reassoc]
+theorem app_comp_tensorObjHom {F F' : C ⥤ E} {G : D ⥤ E} [F.Monoidal] [F'.Monoidal]
+    [G.LaxMonoidal] (σ : F' ⟶ F) [NatTrans.IsMonoidal σ] {K A : C} {K' A' : D}
+    (s : F.obj K ⟶ G.obj K') (f : F.obj A ⟶ G.obj A') :
+    σ.app (K ⊗ A) ≫ tensorObjHom F G s f = tensorObjHom F' G (σ.app K ≫ s) (σ.app A ≫ f) := by
+  simpa using app_comp_tensorObjHom_comp_app σ (𝟙 G) s f
 
 end Comp
 
@@ -270,8 +285,8 @@ section Id
 
 /-! For the identity functor in place of `G`, a natural transformation `θ : H ⋙ F ⟶ K` and a
 morphism `f : F A ⟶ A'` have tensor products `F (H X ⊗ A) ⟶ K X ⊗ A'`. After the formulas for
-`tensorObjHom` when one of the functors is the identity, the lemmas of this section are the previous
-ones in this case. -/
+`tensorObjHom` when one of the functors is the identity, and three lemmas on successive tensor
+products, the lemmas of this section are the previous ones in this case. -/
 
 /-- If the second functor is the identity, `tensorObjHom` involves only the tensor comparison of the
 first. -/
@@ -284,6 +299,50 @@ second. -/
 theorem tensorObjHom_id_left {G : C ⥤ D} [G.LaxMonoidal] {K A : D} {K' A' : C} (s : K ⟶ G.obj K')
     (f : A ⟶ G.obj A') : tensorObjHom (𝟭 D) G s f = (s ⊗ₘ f) ≫ μ G K' A' := by
   simp [tensorObjHom_def]
+
+/-- Tensoring in two steps, along `F` and then along `H`, is tensoring along `F ⋙ H`. -/
+@[reassoc]
+theorem map_tensorObjHom_id_comp_tensorObjHom_id {F : C ⥤ D} {H : D ⥤ E} [F.OplaxMonoidal]
+    [H.Monoidal] {K A : C} {K' A' : D} {K'' A'' : E} (s : F.obj K ⟶ K') (f : F.obj A ⟶ A')
+    (s' : H.obj K' ⟶ K'') (f' : H.obj A' ⟶ A'') :
+    H.map (tensorObjHom F (𝟭 D) s f) ≫ tensorObjHom H (𝟭 E) s' f' =
+      tensorObjHom (F ⋙ H) (𝟭 E) (H.map s ≫ s') (H.map f ≫ f') := by
+  simp only [tensorObjHom_id_right, Functor.map_comp, comp_δ, Category.assoc,
+    ← OplaxMonoidal.δ_natural_assoc, tensorHom_comp_tensorHom]
+
+/-- Tensoring `f` with the product `F (K ⊗ L) ⟶ 𝟙 ⊗ 𝟙 ≅ 𝟙` of two morphisms `s : F K ⟶ 𝟙` and
+`t : F L ⟶ 𝟙` is tensoring it with `t` and then with `s`. Here the target `𝟙 ⊗ A'` is identified
+with `A'` in every step. -/
+@[reassoc]
+theorem tensorObjHom_id_comp_leftUnitor_hom_comp_leftUnitor_hom {F : C ⥤ D} [F.OplaxMonoidal]
+    {K L A : C} {A' : D} (s : F.obj K ⟶ 𝟙_ D) (t : F.obj L ⟶ 𝟙_ D) (f : F.obj A ⟶ A') :
+    tensorObjHom F (𝟭 D) (tensorObjHom F (𝟭 D) s t ≫ (λ_ (𝟙_ D)).hom) f ≫ (λ_ A').hom =
+      F.map (α_ K L A).hom ≫
+        tensorObjHom F (𝟭 D) s (tensorObjHom F (𝟭 D) t f ≫ (λ_ A').hom) ≫ (λ_ A').hom := by
+  have h := tensorObjHom_tensorObjHom_comp_map_associator (F := F) (G := 𝟭 D) s t f
+  have hr (g : F.obj (L ⊗ A) ⟶ 𝟙_ D ⊗ A') : tensorObjHom F (𝟭 D) s (g ≫ (λ_ A').hom) =
+      tensorObjHom F (𝟭 D) s g ≫ 𝟙_ D ◁ (λ_ A').hom := by
+    simp only [tensorObjHom_id_right, tensorHom_def, MonoidalCategory.whiskerLeft_comp,
+      Category.assoc]
+  have hl (g : F.obj (K ⊗ L) ⟶ 𝟙_ D ⊗ 𝟙_ D) :
+      tensorObjHom F (𝟭 D) (g ≫ (λ_ (𝟙_ D)).hom) f =
+        tensorObjHom F (𝟭 D) g f ≫ (λ_ (𝟙_ D)).hom ▷ A' := by
+    simp only [tensorObjHom_id_right, tensorHom_def', comp_whiskerRight, Category.assoc]
+  rw [Functor.id_map] at h
+  rw [hr, hl, Category.assoc, Category.assoc, ← reassoc_of% h, unitors_equal,
+    triangle_assoc]
+
+/-- Tensoring in two steps, along `F` with `s : F K ⟶ 𝟙` and then along `H`, with the targets
+`𝟙 ⊗ A'` identified with `A'`. -/
+@[reassoc]
+theorem map_tensorObjHom_id_comp_leftUnitor_hom_comp {F : C ⥤ D} {H : D ⥤ E} [F.OplaxMonoidal]
+    [H.Monoidal] {K A : C} {A' : D} {A'' : E} (s : F.obj K ⟶ 𝟙_ D) (f : F.obj A ⟶ A')
+    (f' : H.obj A' ⟶ A'') :
+    H.map (tensorObjHom F (𝟭 D) s f ≫ (λ_ A').hom) ≫ f' =
+      tensorObjHom (F ⋙ H) (𝟭 E) (H.map s ≫ η H) (H.map f ≫ f') ≫ (λ_ A'').hom := by
+  rw [← map_tensorObjHom_id_comp_tensorObjHom_id, Functor.map_comp, ← left_unitality_hom,
+    tensorObjHom_id_right (F := H), tensorHom_def]
+  simp only [Category.assoc, leftUnitor_naturality]
 
 variable {B : Type*} [Category* B] {H : B ⥤ C} {F : C ⥤ D} {K : B ⥤ D} (θ : H ⋙ F ⟶ K) {A : C}
   {A' : D} (f : F.obj A ⟶ A')
