@@ -178,8 +178,7 @@ theorem orbitEquivLevelClass_mk {p : affineDeligneLusztigSubMulAction σ I b 1}
     (hp : (p : H ⧸ I) = g) (ht : (t : H) = g⁻¹ * b * σ g) :
     orbitEquivLevelClass hτ b (Quotient.mk'' p) =
       ⟨TwistedConjClasses.mk τ t, map_mk_eq_of_coe_eq hτ ht⟩ := by
-  rw [orbitEquivLevelClass, Equiv.trans_apply, Equiv.trans_apply,
-    MulAction.orbitRelQuotientCongr_mk]
+  simp only [orbitEquivLevelClass, Equiv.trans_apply, MulAction.orbitRelQuotientCongr_mk]
   -- The remaining equivalences keep the coset `p` and only change the subtype it is read in.
   exact Subtype.ext <| MulActionHom.coe_fixedPointsFiberEquiv_mk (levelMap_one hτ) hτ
     I.subtype_injective (I.range_subtype.trans (stabilizer_quotient I).symm)
@@ -223,9 +222,7 @@ theorem map_orbitEquivLevelClass_mk {H' : Type*} [Group H'] {σ' : H' →* H'} {
     TwistedConjClasses.map f' (Subgroup.comp_eq_comp_of_subtype_comp_eq hf hτ hτ' hf' hf')
         (orbitEquivLevelClass hτ b (Quotient.mk'' p)).val =
       (orbitEquivLevelClass hτ' b' (Quotient.mk'' p')).val := by
-  rw [orbitEquivLevelClass, orbitEquivLevelClass, Equiv.trans_apply, Equiv.trans_apply,
-    Equiv.trans_apply, Equiv.trans_apply, MulAction.orbitRelQuotientCongr_mk,
-    MulAction.orbitRelQuotientCongr_mk]
+  simp only [orbitEquivLevelClass, Equiv.trans_apply, MulAction.orbitRelQuotientCongr_mk]
   -- The remaining equivalences keep the cosets and only change the subtype they are read in.
   exact MulActionHom.map_fixedPointsFiberEquiv_mk (levelMap_one hτ) hτ I.subtype_injective
     (I.range_subtype.trans (stabilizer_quotient I).symm) (levelMap_one hτ') hτ'
@@ -248,9 +245,9 @@ noncomputable def fixedSubgroupEquivStabilizerPoint {p : affineDeligneLusztigSub
     Subgroup.congrOfMapEq (σ.stabilizerTwistedConjActionEquiv b).symm <| by
     rw [SubMulAction.stabilizer_of_subMul, hp, ← congrFun QuotientGroup.smul_mk_one_eq_mk g]
     ext j
-    rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, MonoidHom.coe_ofClass,
-      MulEquiv.symm_symm, mem_stabilizer_iff, mem_stabilizer_iff, Subgroup.smul_def,
-      Subgroup.smul_def, coe_stabilizerTwistedConjActionEquiv_apply]
+    simp only [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, MonoidHom.coe_ofClass,
+      MulEquiv.symm_symm, mem_stabilizer_iff, Subgroup.smul_def,
+      coe_stabilizerTwistedConjActionEquiv_apply]
 
 /-- The isomorphism conjugates by `g`. -/
 @[simp]
@@ -514,10 +511,11 @@ theorem orbitEquivComponentClass_symm_mk (hρ : ρ.comp τ = σC.comp ρ)
     (hb : ∀ t : I, TwistedConjClasses.mk σΩ (κ t) = TwistedConjClasses.mk σΩ (κ b) →
       TwistedConjClasses.mk σ (t : H) = TwistedConjClasses.mk σ b)
     {p : affineDeligneLusztigSubMulAction σ I b 1} (hp : (p : H ⧸ I) = g)
-    (ht : (t : H) = g⁻¹ * b * σ g)
-    (h : TwistedConjClasses.map ι hι (TwistedConjClasses.mk σC (ρ t)) =
-      TwistedConjClasses.mk σΩ (κ b)) :
-    (orbitEquivComponentClass hτ hρ hbij hκ hι hικ hb).symm ⟨TwistedConjClasses.mk σC (ρ t), h⟩ =
+    (ht : (t : H) = g⁻¹ * b * σ g) :
+    (orbitEquivComponentClass hτ hρ hbij hκ hι hικ hb).symm
+        ⟨TwistedConjClasses.mk σC (ρ t),
+          coe_orbitEquivComponentClass_mk hτ hρ hbij hκ hι hικ hb hp ht ▸
+            (orbitEquivComponentClass hτ hρ hbij hκ hι hικ hb (Quotient.mk'' p)).property⟩ =
       Quotient.mk'' p :=
   (Equiv.symm_apply_eq _).2 <| Subtype.ext
     (coe_orbitEquivComponentClass_mk hτ hρ hbij hκ hι hικ hb hp ht).symm

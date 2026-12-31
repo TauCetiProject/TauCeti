@@ -491,7 +491,7 @@ noncomputable def mapFiberEquiv {B B' : Type*} [Group B] [Group B'] {β : B →*
   (Equiv.ofBijective _ hbij).subtypeEquiv fun c ↦ by
     obtain ⟨g, rfl⟩ := mk_surjective σ c
     have hg : ι' (κ g) = ξ (ι g) := DFunLike.congr_fun hcomm g
-    rw [Equiv.ofBijective_apply, map_mk, map_mk, map_mk, hg]
+    simp only [Equiv.ofBijective_apply, map_mk, hg]
     exact ⟨fun h ↦ by simpa only [map_mk] using congrArg (map ξ hξ) h, hb g⟩
 
 /-- The comparison of fibres is the map induced by `κ`. -/

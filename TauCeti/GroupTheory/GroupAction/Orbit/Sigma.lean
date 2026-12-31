@@ -117,8 +117,8 @@ theorem sigmaQuotientStabilizerEquiv_smul
     sigmaQuotientStabilizerEquiv G hx (g • z) = g • sigmaQuotientStabilizerEquiv G hx z := by
   obtain ⟨i, q⟩ := z
   induction q using QuotientGroup.induction_on with | H h =>
-  rw [Sigma.smul_mk, Quotient.smul_coe, sigmaQuotientStabilizerEquiv_mk,
-    sigmaQuotientStabilizerEquiv_mk, smul_eq_mul, mul_smul]
+  simp only [Sigma.smul_mk, Quotient.smul_coe, sigmaQuotientStabilizerEquiv_mk, smul_eq_mul,
+    mul_smul]
 
 end Family
 
