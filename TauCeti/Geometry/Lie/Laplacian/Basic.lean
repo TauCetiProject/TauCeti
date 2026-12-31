@@ -28,12 +28,11 @@ where `(Xᵢ)` is a basis of `𝔤` and `(X'ᵢ)` is its `B`-dual basis, so `B (
 `∑ᵢ R_{Xᵢ} ^ 2`. On a compact group this is the operator underlying the spectral theory and the
 heat equation of the group.
 
-On smooth functions the operator does not depend on the basis
+On `C²` functions the operator does not depend on the basis
 (`TauCeti.AdInvariantInner.laplacian_eq_sum_dualBasis`), because `(X, Y) ↦ R_X (R_Y f)` is bilinear
-and `∑ᵢ Xᵢ ⊗ X'ᵢ` is the canonical tensor of `B` (`LinearMap.sum_apply_dualBasis_eq`). On smooth
-Every function's Laplacian commutes with left translations, and, because `B` is invariant under
-`Ad a` for every `a : G`, the Laplacian of a smooth function commutes with right translations as
-well.
+and `∑ᵢ Xᵢ ⊗ X'ᵢ` is the canonical tensor of `B` (`LinearMap.sum_apply_dualBasis_eq`). Every
+function's Laplacian commutes with left translations, and, because `B` is invariant under `Ad a`
+for every `a : G`, the Laplacian of a `C²` function commutes with right translations as well.
 
 ## Main definitions
 
@@ -43,23 +42,24 @@ well.
 ## Main results
 
 * `TauCeti.AdInvariantInner.laplacian_eq_sum_dualBasis`: for every basis `(Xᵢ)` of `𝔤` with
-  `B`-dual basis `(X'ᵢ)`, `Δ f = ∑ᵢ R_{Xᵢ} (R_{X'ᵢ} f)` for smooth `f`.
+  `B`-dual basis `(X'ᵢ)`, `Δ f = ∑ᵢ R_{Xᵢ} (R_{X'ᵢ} f)` for `C²` functions `f`.
 * `TauCeti.AdInvariantInner.laplacian_eq_sum`: `Δ f = ∑ᵢ R_{Xᵢ} (R_{Xᵢ} f)` for every
-  `B`-orthonormal basis and smooth `f`.
+  `B`-orthonormal basis and `C²` function `f`.
 * `TauCeti.AdInvariantInner.laplacian_eq_sum_invariantDeriv`: the same sum written with the iterated
-  invariant derivatives `TauCeti.invariantDeriv`, for smooth `f`.
+  invariant derivatives `TauCeti.invariantDeriv`, for `C²` functions `f`.
 * `TauCeti.AdInvariantInner.laplacian_of_form_eq_smul`: replacing `B` by `s B` divides `Δ` by `s`.
-* `TauCeti.AdInvariantInner.contMDiff_laplacian`: `Δ` maps smooth functions to smooth functions.
+* `TauCeti.AdInvariantInner.contMDiff_laplacian`: `Δ` maps `C^n` functions to `C^m` functions when
+  `m + 2 ≤ n` and `m ≤ ∞`, and so smooth functions to smooth functions.
 * `TauCeti.AdInvariantInner.laplacian_of_subsingleton`: on a group of dimension zero, `Δ = 0`.
 * `TauCeti.AdInvariantInner.laplacian_add`, `laplacian_sub`, `laplacian_const_smul`,
   `laplacian_clm_comp`, `laplacian_const_smul_field`, `laplacian_neg`, `laplacian_const`,
-  `laplacian_zero`: on smooth functions `Δ` is linear and commutes with continuous linear maps of
+  `laplacian_zero`: on `C²` functions `Δ` is linear and commutes with continuous linear maps of
   the target; for every function it commutes with multiplication by a scalar from a division
   semiring, such as a real number, and with negation; and it kills constants.
 * `TauCeti.AdInvariantInner.laplacian_comp_mul_left`: `Δ` commutes with left translations, for
   every function.
 * `TauCeti.AdInvariantInner.laplacian_comp_mul_right`: `Δ` commutes with right translations on
-  smooth functions.
+  `C²` functions.
 
 ## References
 
@@ -89,7 +89,7 @@ variable (B : AdInvariantInner I G)
 
 /-- **The Laplacian of an invariant inner product** `B`: the operator
 `Δ f = ∑ᵢ R_{Xᵢ} (R_{X'ᵢ} f)` for a basis `(Xᵢ)` of the Lie algebra and its `B`-dual basis
-`(X'ᵢ)`, where `R_X` is differentiation along the left-invariant vector field of `X`. On smooth
+`(X'ᵢ)`, where `R_X` is differentiation along the left-invariant vector field of `X`. On `C²`
 functions it does not depend on the basis (`TauCeti.AdInvariantInner.laplacian_eq_sum_dualBasis`)
 and it is `∑ᵢ R_{Xᵢ} ^ 2` for a `B`-orthonormal basis
 (`TauCeti.AdInvariantInner.laplacian_eq_sum`). -/
@@ -109,28 +109,34 @@ theorem laplacian_def (f : G → F) :
 
 variable {f : G → F}
 
-/-- The second invariant derivative `(X, Y) ↦ (R_X (R_Y f))(g)` of a smooth function at a point, as
-a bilinear map on the Lie algebra. -/
-private def secondDeriv (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (g : G) :
+omit [FiniteDimensional ℝ E] in
+/-- The invariant derivatives `R_Y f` of a `C²` function are `C¹`, hence differentiable. -/
+private theorem mdifferentiable_frameDeriv (hf : ContMDiff I 𝓘(ℝ, F) 2 f)
+    (Y : GroupLieAlgebra I G) :
+    MDifferentiable I 𝓘(ℝ, F) (frameDeriv I mulInvariantVectorField Y f) :=
+  have hY :
+      ContMDiff I I.tangent 1 (fun g : G ↦ (mulInvariantVectorField Y g : TangentBundle I G)) :=
+    (contMDiff_mulInvariantVectorField_infty Y).of_le (by simp)
+  (hf.frameDeriv_of_add_one_le hY (by norm_num)).mdifferentiable one_ne_zero
+
+/-- The second invariant derivative `(X, Y) ↦ (R_X (R_Y f))(g)` of a `C²` function at a point, as a
+bilinear map on the Lie algebra. -/
+private def secondDeriv (hf : ContMDiff I 𝓘(ℝ, F) 2 f) (g : G) :
     GroupLieAlgebra I G →ₗ[ℝ] GroupLieAlgebra I G →ₗ[ℝ] F :=
   LinearMap.mk₂ ℝ (fun X Y ↦ frameDeriv I mulInvariantVectorField X
       (frameDeriv I mulInvariantVectorField Y f) g)
     (fun X X' Y ↦ by rw [frameDeriv_mulInvariantVectorField_add, Pi.add_apply])
     (fun c X Y ↦ by rw [frameDeriv_mulInvariantVectorField_smul, Pi.smul_apply])
     (fun X Y Y' ↦ by
-      have hY := (hf.frameDeriv contMDiff_mulInvariantVectorField_infty Y).mdifferentiable
-        (by simp)
-      have hY' := (hf.frameDeriv contMDiff_mulInvariantVectorField_infty Y').mdifferentiable
-        (by simp)
-      rw [frameDeriv_mulInvariantVectorField_add, frameDeriv_add _ _ hY hY', Pi.add_apply])
+      rw [frameDeriv_mulInvariantVectorField_add, frameDeriv_add _ _
+        (mdifferentiable_frameDeriv hf Y) (mdifferentiable_frameDeriv hf Y'), Pi.add_apply])
     (fun c X Y ↦ by
-      have hY := (hf.frameDeriv contMDiff_mulInvariantVectorField_infty Y).mdifferentiable
-        (by simp)
-      rw [frameDeriv_mulInvariantVectorField_smul, frameDeriv_const_smul _ _ c hY, Pi.smul_apply])
+      rw [frameDeriv_mulInvariantVectorField_smul,
+        frameDeriv_const_smul _ _ c (mdifferentiable_frameDeriv hf Y), Pi.smul_apply])
 
-/-- At each point, the Laplacian of a smooth function is the trace with respect to `B` of its second
+/-- At each point, the Laplacian of a `C²` function is the trace with respect to `B` of its second
 invariant derivative. -/
-private theorem laplacian_apply_eq_traceOf (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (g : G) :
+private theorem laplacian_apply_eq_traceOf (hf : ContMDiff I 𝓘(ℝ, F) 2 f) (g : G) :
     B.laplacian f g =
       B.form.toBilinForm.traceOf B.nondegenerate_toBilinForm (secondDeriv hf g).flip := by
   simp only [laplacian, Finset.sum_apply, LinearMap.BilinForm.traceOf_eq_sum_dualBasis _ _ _
@@ -138,10 +144,10 @@ private theorem laplacian_apply_eq_traceOf (hf : ContMDiff I 𝓘(ℝ, F) ∞ f)
     LinearMap.mk₂_apply]
 
 /-- **The Laplacian does not depend on the basis.** For every finite basis `(Xᵢ)` of the Lie
-algebra with `B`-dual basis `(X'ᵢ)`, the Laplacian of a smooth function is
+algebra with `B`-dual basis `(X'ᵢ)`, the Laplacian of a `C²` function is
 `∑ᵢ R_{Xᵢ} (R_{X'ᵢ} f)`. -/
 theorem laplacian_eq_sum_dualBasis {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Basis ι ℝ (GroupLieAlgebra I G)) (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
+    (b : Basis ι ℝ (GroupLieAlgebra I G)) (hf : ContMDiff I 𝓘(ℝ, F) 2 f) :
     B.laplacian f = ∑ i, frameDeriv I mulInvariantVectorField (b i)
       (frameDeriv I mulInvariantVectorField
         (B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b i) f) :=
@@ -152,11 +158,11 @@ theorem laplacian_eq_sum_dualBasis {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **The Laplacian is the sum of squares of an orthonormal basis**:
 `Δ f = ∑ᵢ R_{Xᵢ} (R_{Xᵢ} f)` for every `B`-orthonormal basis `(Xᵢ)` of the Lie algebra and every
-smooth `f`. -/
+`C²` function `f`. -/
 theorem laplacian_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Basis ι ℝ (GroupLieAlgebra I G))
     (hb : ∀ i j, B.form (b i) (b j) = if i = j then 1 else 0)
-    (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
+    (hf : ContMDiff I 𝓘(ℝ, F) 2 f) :
     B.laplacian f = ∑ i, frameDeriv I mulInvariantVectorField (b i)
       (frameDeriv I mulInvariantVectorField (b i) f) :=
   funext fun g ↦ by
@@ -168,20 +174,28 @@ theorem laplacian_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
         (B.form.toBilinForm.traceOf_eq_sum_inv_smul _ _ b hortho)
 
 /-- **The Laplacian through iterated invariant derivatives**: for every finite basis `(Xᵢ)` of the
-Lie algebra with `B`-dual basis `(X'ᵢ)`, the Laplacian of a smooth function is
+Lie algebra with `B`-dual basis `(X'ᵢ)`, the Laplacian of a `C²` function is
 `∑ᵢ R_{Xᵢ} (R_{X'ᵢ} f)`, with each summand written as `TauCeti.invariantDeriv [] [Xᵢ, X'ᵢ] f`. -/
 theorem laplacian_eq_sum_invariantDeriv {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Basis ι ℝ (GroupLieAlgebra I G)) (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
+    (b : Basis ι ℝ (GroupLieAlgebra I G)) (hf : ContMDiff I 𝓘(ℝ, F) 2 f) :
     B.laplacian f = ∑ i, invariantDeriv []
       [b i, B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b i] f := by
   simp only [B.laplacian_eq_sum_dualBasis b hf, invariantDeriv_nil_cons, invariantDeriv_nil_nil]
 
-/-- The Laplacian of a smooth function is smooth. -/
-theorem contMDiff_laplacian (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
-    ContMDiff I 𝓘(ℝ, F) ∞ (B.laplacian f) := by
-  rw [B.laplacian_eq_sum_invariantDeriv (Module.finBasis ℝ (GroupLieAlgebra I G)) hf,
-    Finset.sum_fn]
-  exact ContMDiff.sum fun i _ ↦ hf.invariantDeriv _ _
+/-- **Regularity of the Laplacian**: the Laplacian of a `C^n` function is `C^m` when `m + 2 ≤ n`
+and `m ≤ ∞`. In particular it maps smooth functions to smooth functions. -/
+theorem contMDiff_laplacian {m n : WithTop ℕ∞} (hf : ContMDiff I 𝓘(ℝ, F) n f) (hmn : m + 2 ≤ n)
+    (hm : m ≤ ∞) : ContMDiff I 𝓘(ℝ, F) m (B.laplacian f) := by
+  have hm1 : m + 1 ≤ ∞ := by
+    obtain ⟨k, rfl⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top (by simp) hm)
+    exact WithTop.coe_le_coe.2 le_top
+  have hV {k : WithTop ℕ∞} (hk : k ≤ ∞) (X : GroupLieAlgebra I G) :
+      ContMDiff I I.tangent k (fun g : G ↦ (mulInvariantVectorField X g : TangentBundle I G)) :=
+    (contMDiff_mulInvariantVectorField_infty X).of_le hk
+  have hmn' : m + 1 + 1 ≤ n := by rwa [add_assoc, one_add_one_eq_two]
+  rw [laplacian_def, Finset.sum_fn]
+  exact ContMDiff.sum fun i _ ↦
+    (hf.frameDeriv_of_add_one_le (hV hm1 _) hmn').frameDeriv_of_add_one_le (hV hm _) le_rfl
 
 /-- **On a group of dimension zero the Laplacian is zero**, for instance on a discrete group. -/
 theorem laplacian_of_subsingleton [Subsingleton (GroupLieAlgebra I G)] (f : G → F) :
@@ -213,43 +227,40 @@ theorem laplacian_of_form_eq_smul (B' : AdInvariantInner I G) {s : ℝ}
 
 /-! ### Linearity -/
 
-/-- The Laplacian is additive on smooth functions. -/
-theorem laplacian_add {h : G → F} (hf : ContMDiff I 𝓘(ℝ, F) ∞ f)
-    (hh : ContMDiff I 𝓘(ℝ, F) ∞ h) :
+/-- The Laplacian is additive on `C²` functions. -/
+theorem laplacian_add {h : G → F} (hf : ContMDiff I 𝓘(ℝ, F) 2 f)
+    (hh : ContMDiff I 𝓘(ℝ, F) 2 h) :
     B.laplacian (f + h) = B.laplacian f + B.laplacian h := by
-  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  rw [B.laplacian_eq_sum_invariantDeriv b (hf.add hh), B.laplacian_eq_sum_invariantDeriv b hf,
-    B.laplacian_eq_sum_invariantDeriv b hh]
-  simp only [invariantDeriv_add hf _ _ hh, Finset.sum_add_distrib]
+  rw [laplacian_def, laplacian_def, laplacian_def, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [frameDeriv_add _ _ (hf.mdifferentiable two_ne_zero) (hh.mdifferentiable two_ne_zero),
+    frameDeriv_add _ _ (mdifferentiable_frameDeriv hf _) (mdifferentiable_frameDeriv hh _)]
 
-/-- The Laplacian commutes with subtraction of smooth functions. -/
-theorem laplacian_sub {h : G → F} (hf : ContMDiff I 𝓘(ℝ, F) ∞ f)
-    (hh : ContMDiff I 𝓘(ℝ, F) ∞ h) :
+/-- The Laplacian commutes with subtraction of `C²` functions. -/
+theorem laplacian_sub {h : G → F} (hf : ContMDiff I 𝓘(ℝ, F) 2 f)
+    (hh : ContMDiff I 𝓘(ℝ, F) 2 h) :
     B.laplacian (f - h) = B.laplacian f - B.laplacian h := by
-  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  have hfh : ContMDiff I 𝓘(ℝ, F) ∞ (f - h) := hf.sub hh
-  rw [B.laplacian_eq_sum_invariantDeriv b hfh, B.laplacian_eq_sum_invariantDeriv b hf,
-    B.laplacian_eq_sum_invariantDeriv b hh]
-  simp only [invariantDeriv_sub hf _ _ hh, Finset.sum_sub_distrib]
+  rw [laplacian_def, laplacian_def, laplacian_def, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [frameDeriv_sub _ _ (hf.mdifferentiable two_ne_zero) (hh.mdifferentiable two_ne_zero),
+    frameDeriv_sub _ _ (mdifferentiable_frameDeriv hf _) (mdifferentiable_frameDeriv hh _)]
 
-/-- The Laplacian of a smooth function commutes with postcomposition by a continuous linear
-map. -/
-theorem laplacian_clm_comp (L : F →L[ℝ] F') (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
+/-- The Laplacian of a `C²` function commutes with postcomposition by a continuous linear map. -/
+theorem laplacian_clm_comp (L : F →L[ℝ] F') (hf : ContMDiff I 𝓘(ℝ, F) 2 f) :
     B.laplacian (L ∘ f) = L ∘ B.laplacian f := by
-  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  rw [B.laplacian_eq_sum_invariantDeriv b (L.contMDiff.comp hf),
-    B.laplacian_eq_sum_invariantDeriv b hf]
+  rw [laplacian_def, laplacian_def]
   funext g
-  simp only [invariantDeriv_clm_comp hf, Finset.sum_apply, Function.comp_apply, map_sum]
+  simp only [frameDeriv_clm_comp _ _ L (hf.mdifferentiable two_ne_zero),
+    frameDeriv_clm_comp _ _ L (mdifferentiable_frameDeriv hf _), Finset.sum_apply,
+    Function.comp_apply, map_sum]
 
-/-- The Laplacian of a smooth function commutes with multiplication by a constant. -/
+/-- The Laplacian of a `C²` function commutes with multiplication by a constant. -/
 theorem laplacian_const_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMulCommClass ℝ R F]
-    [ContinuousConstSMul R F] (c : R) (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
+    [ContinuousConstSMul R F] (c : R) (hf : ContMDiff I 𝓘(ℝ, F) 2 f) :
     B.laplacian (c • f) = c • B.laplacian f := by
-  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  have hcf : ContMDiff I 𝓘(ℝ, F) ∞ (c • f) := (contDiff_const_smul c).contMDiff.comp hf
-  rw [B.laplacian_eq_sum_invariantDeriv b hcf, B.laplacian_eq_sum_invariantDeriv b hf]
-  simp only [invariantDeriv_const_smul hf, Finset.smul_sum]
+  rw [laplacian_def, laplacian_def, Finset.smul_sum]
+  simp only [frameDeriv_const_smul _ _ c (hf.mdifferentiable two_ne_zero),
+    frameDeriv_const_smul _ _ c (mdifferentiable_frameDeriv hf _)]
 
 /-- A version of `TauCeti.AdInvariantInner.laplacian_const_smul` without smoothness hypothesis, for
 a scalar in a division semiring such as `ℝ`: the Laplacian of every function commutes with
@@ -292,15 +303,17 @@ theorem laplacian_comp_mul_left (f : G → F) (a : G) :
   funext x
   simp only [laplacian_def, Finset.sum_apply, frameDeriv_mulInvariantVectorField_comp_mul_left hL]
 
-/-- **The Laplacian commutes with right translations** of smooth functions:
+/-- **The Laplacian commutes with right translations** of `C²` functions:
 `Δ (f (· a)) = (Δ f) (· a)`. This uses the invariance of `B` under `Ad a`, whether or not `a` lies
 in the identity component. -/
-theorem laplacian_comp_mul_right (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (a : G) :
+theorem laplacian_comp_mul_right (hf : ContMDiff I 𝓘(ℝ, F) 2 f) (a : G) :
     B.laplacian (fun x ↦ f (x * a)) = fun x ↦ B.laplacian f (x * a) := by
   let Ad := Lie.adjointContinuousLinearEquiv (I := I) a⁻¹
   have hAd (X : GroupLieAlgebra I G) : Ad X = Lie.adjointContinuousLinearMap (I := I) a⁻¹ X := by
     rw [Lie.adjointContinuousLinearMap_eq_coe, ContinuousLinearEquiv.coe_coe]
-  have hfa : ContMDiff I 𝓘(ℝ, F) ∞ (fun x ↦ f (x * a)) := hf.comp contMDiff_mul_right
+  have hR : MDifferentiable I I (· * a) :=
+    (contMDiff_mul_right (I := I) (n := ∞) (a := a)).mdifferentiable (by simp)
+  have hfa : ContMDiff I 𝓘(ℝ, F) 2 (fun x ↦ f (x * a)) := hf.comp contMDiff_mul_right
   funext x
   -- `Ad a⁻¹` preserves `B` and carries the second derivative of `f` at `x * a` to that of
   -- `f (· * a)` at `x`, so the two traces agree.
@@ -309,10 +322,17 @@ theorem laplacian_comp_mul_right (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (a : G) :
     Ad.toLinearEquiv _ _ (fun X Y ↦ ?_) (fun X Y ↦ ?_)).symm
   · rw [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearMap.toBilinForm_apply,
       ContinuousLinearMap.toBilinForm_apply, hAd, hAd, B.ad_invariant]
-  · have h := congrFun (invariantDeriv_comp_mul_right hf (w := []) (v := [Y, X]) a) x
-    simp only [List.map_cons, List.map_nil, invariantDeriv_nil_cons, invariantDeriv_nil_nil] at h
+  · -- Differentiating `f (· * a)` along `Y` is differentiating `f` along `Ad a⁻¹ Y` at `· * a`.
+    have h := frameDeriv_comp (V := mulInvariantVectorField) (j := X)
+      (V' := mulInvariantVectorField) (hf.mdifferentiable two_ne_zero) hR
+      (fun x ↦ Lie.mfderiv_mul_right_mulInvariantVectorField a x X)
+    have h' := frameDeriv_comp (V := mulInvariantVectorField) (j := Y)
+      (V' := mulInvariantVectorField)
+      (mdifferentiable_frameDeriv hf (Lie.adjointContinuousLinearMap a⁻¹ X)) hR
+      (fun x ↦ Lie.mfderiv_mul_right_mulInvariantVectorField a x Y)
     simp only [LinearMap.flip_apply, secondDeriv, LinearMap.mk₂_apply,
-      ContinuousLinearEquiv.coe_toLinearEquiv, hAd, h]
+      ContinuousLinearEquiv.coe_toLinearEquiv, hAd]
+    rw [show (fun x ↦ f (x * a)) = f ∘ (· * a) from rfl, h, h', Function.comp_apply]
 
 end AdInvariantInner
 

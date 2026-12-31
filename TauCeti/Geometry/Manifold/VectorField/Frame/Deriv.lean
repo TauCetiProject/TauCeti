@@ -27,6 +27,8 @@ of `f` along `V j`. Iterating along a word `w = [j₁, …, jₙ]` in `ι` gives
 * `ContMDiff.frameDeriv`, `ContMDiff.frameDerivWord`, `ContMDiffOn.frameDeriv`,
   `ContMDiffOn.frameDerivWord`: frame derivatives of smooth functions along smooth vector fields
   are smooth, globally or on an open set.
+* `ContMDiff.frameDeriv_of_add_one_le`: the frame derivative of a `C^n` function along a `C^m`
+  vector field is `C^m` when `m + 1 ≤ n`.
 * `TauCeti.frameDerivWord_append`, `TauCeti.frameDerivWord_map`: iterated derivatives along a
   concatenated word and along the image of a word.
 * `TauCeti.fderiv_comp_extChartAt_symm_mpullback_eq_frameDeriv`: read in a chart, the frame
@@ -103,6 +105,13 @@ theorem _root_.ContMDiff.frameDeriv {V : ι → Π x : M, TangentSpace I x}
     {f : M → F} (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) :
     ContMDiff I 𝓘(𝕜, F) ∞ (TauCeti.frameDeriv I V j f) :=
   (hf.contMDiff_mvfderiv_apply (by simp)).comp (hV j)
+
+/-- The derivative of a `C^n` function along a `C^m` vector field is `C^m` when `m + 1 ≤ n`. -/
+theorem _root_.ContMDiff.frameDeriv_of_add_one_le {m n : WithTop ℕ∞}
+    {f : M → F} (hf : ContMDiff I 𝓘(𝕜, F) n f) {V : ι → Π x : M, TangentSpace I x} {j : ι}
+    (hV : ContMDiff I I.tangent m (fun x ↦ (V j x : TangentBundle I M))) (hmn : m + 1 ≤ n) :
+    ContMDiff I 𝓘(𝕜, F) m (TauCeti.frameDeriv I V j f) :=
+  (hf.contMDiff_mvfderiv_apply hmn).comp hV
 
 /-- Iterated derivatives of a smooth function along smooth vector fields are smooth. -/
 theorem _root_.ContMDiff.frameDerivWord {V : ι → Π x : M, TangentSpace I x}
