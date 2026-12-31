@@ -233,6 +233,28 @@ theorem discreteReduction_map_hom (f : R ⟶ S)
       (forgetCoefficients Λ S).map ((moduleCatBaseChange Λ f).map φ.hom) :=
   rfl
 
+/-- The reduction of a map `φ` sends `s ⊗ y` to `s ⊗ φ y`. -/
+theorem discreteReduction_map_hom_hom_tmul (f : R ⟶ S)
+    {Y Z : (relativeDiscreteModules.{u} k Λ R).FullSubcategory} (φ : Y ⟶ Z) (s : S) (y : Y.obj) :
+    ((discreteReduction Λ f).map φ).hom.hom (moduleCatBaseChangeTmul Λ f s y) =
+      moduleCatBaseChangeTmul Λ f s (φ.hom.hom y) :=
+  -- By `discreteReduction_map_hom` the map is a base change, regarded as `Λ`-linear. This does not
+  -- change the elements or the underlying map, by definition.
+  moduleCatBaseChange_map_hom_tmul Λ f φ.hom s y
+
+/-- Two morphisms of discrete `Λ`-modules out of a reduction are equal if they agree on the tensors
+`s ⊗ y`. -/
+theorem discreteReduction_hom_ext (f : R ⟶ S)
+    {Y : (relativeDiscreteModules.{u} k Λ R).FullSubcategory}
+    {N : (discreteModules.{u} Λ).FullSubcategory} {φ ψ : (discreteReduction Λ f).obj Y ⟶ N}
+    (h : ∀ (s : S) (y : Y.obj), φ.hom.hom (moduleCatBaseChangeTmul Λ f s y) =
+      ψ.hom.hom (moduleCatBaseChangeTmul Λ f s y)) : φ = ψ := by
+  refine InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
+  -- By `discreteReduction_obj_obj` the reduction is the base change, regarded as a `Λ`-module. This
+  -- does not change the elements or their addition, by definition.
+  exact moduleCatBaseChange_obj_inductionOn Λ f (N := Y.obj) x h fun x y hx hy ↦
+    (map_add φ.hom.hom x y).trans ((congrArg₂ (· + ·) hx hy).trans (map_add ψ.hom.hom x y).symm)
+
 /-- If `f ⊗ id` intertwines automorphisms `e` of `R ⊗[k] Λ` and `e'` of `S ⊗[k] Λ`, and the inverse
 of `e` is coefficientwise continuous on `Λ`, so is the inverse of `e'`. -/
 theorem isCoefficientwiseContinuous_symm_of_semiconj {f : R ⟶ S} {e : RingAut (R ⊗[k] Λ)}
