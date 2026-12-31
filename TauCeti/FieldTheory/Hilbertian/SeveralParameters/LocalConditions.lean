@@ -83,13 +83,15 @@ theorem exists_eval_ne_zero_forall_irreducible_map_eval_forall_algebraMap_mem
       w ∈ S → (∀ i, IsOpen (U i) ∧ (U i).Nonempty) ∧ Set.univ.pi U ⊆ W w := by
     by_cases hw : w ∈ S
     · obtain ⟨x, hx⟩ := hWne w hw
-      obtain ⟨I, U, hU, hUW⟩ := isOpen_pi_iff.mp (hW w hw) x hx
-      -- Only the coordinates in the finite set `I` are constrained.
-      refine ⟨fun i ↦ {y | i ∈ I → y ∈ U i}, fun _ ↦
-        ⟨fun i ↦ ⟨?_, x i, fun hi ↦ (hU i hi).2⟩, fun y hy ↦ hUW fun i hi ↦ hy i trivial hi⟩⟩
-      by_cases hi : i ∈ I
-      · simpa [hi] using (hU i hi).1
-      · simp [hi]
+      classical
+      obtain ⟨I, u, hu, huW⟩ := isOpen_pi_iff.mp (hW w hw) x hx
+      refine ⟨fun i ↦ if i ∈ I then u i else Set.univ, fun _ ↦ ⟨fun i ↦ ?_, ?_⟩⟩
+      · by_cases hi : i ∈ I
+        · simp only [ite_eq_left hi]
+          exact ⟨(hu i hi).1, x i, (hu i hi).2⟩
+        · simp [hi]
+      · intro y hy
+        exact huW fun i hi ↦ by simpa only [ite_eq_left (Finset.mem_coe.mp hi)] using hy i trivial
     · exact ⟨fun _ ↦ Set.univ, fun h ↦ (hw h).elim⟩
   choose U hU using hbox
   obtain ⟨t, htD, hgt, hst⟩ := exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval

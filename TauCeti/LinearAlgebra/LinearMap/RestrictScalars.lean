@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -45,6 +47,11 @@ Conversely, the kernel and cokernel of `f` are finite over `S` as soon as those 
 When every `R`-linear map `M → N` between two `S`-modules automatically commutes with `S`,
 `LinearMap.restrictScalarsEquivOfMapSmul` upgrades `LinearMap.restrictScalarsₗ` to an `R₁`-linear
 equivalence `(M →ₗ[S] N) ≃ₗ[R₁] (M →ₗ[R] N)`.
+
+For an `R`-algebra `S` and `s : S`, the `R`-linear multiplication `Algebra.lsmul R R M s` on an
+`S`-module `M` commutes with `S`-linear maps (`LinearMap.restrictScalars_comp_lsmul`). For
+commutative `S` its image is the submodule `(s) • M`
+(`LinearMap.range_lsmul_eq_restrictScalars_span_smul_top`).
 -/
 
 public section
@@ -329,5 +336,29 @@ theorem restrictScalarsEquivOfMapSmul_symm_apply
   rfl
 
 end Equiv
+
+section Lsmul
+
+variable (R : Type*) {S M N : Type*} [CommSemiring R]
+
+/-- Multiplication by `s : S` commutes with `S`-linear maps, as an identity of `R`-linear maps. -/
+theorem restrictScalars_comp_lsmul [Semiring S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+    [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N] (f : M →ₗ[S] N) (s : S) :
+    f.restrictScalars R ∘ₗ Algebra.lsmul R R M s =
+      Algebra.lsmul R R N s ∘ₗ f.restrictScalars R := by
+  ext x
+  simp
+
+/-- For a module `M` over an `R`-algebra `S`, the image of multiplication by `s : S` on `M`, as an
+`R`-linear map, is the submodule `(s) • M`. -/
+theorem range_lsmul_eq_restrictScalars_span_smul_top [CommSemiring S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M] (s : S) :
+    range (Algebra.lsmul R R M s) =
+      (Ideal.span {s} • (⊤ : Submodule S M)).restrictScalars R := by
+  ext x
+  simp [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+
+end Lsmul
 
 end LinearMap

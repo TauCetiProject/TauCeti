@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Group.Units.Basic

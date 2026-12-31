@@ -89,7 +89,7 @@ private theorem exists_ne_zero_forall_map_eq_zero [CommSemiring A] [Nontrivial A
 private theorem exists_injOn_weight_setOf_le_degreeOf [CommSemiring A] (F : MvPolynomial ι A) :
     ∃ e : ι → ℕ, Set.InjOn (weight e) {μ | ∀ i, μ i ≤ degreeOf i F} := by
   classical
-  obtain ⟨e, he⟩ := Finsupp.exists_injOn_weight (Finset.Iic (Multiset.toFinsupp F.degrees))
+  obtain ⟨e, -, he⟩ := Finsupp.exists_injOn_weight (Finset.Iic (Multiset.toFinsupp F.degrees))
   have hD : {μ : ι →₀ ℕ | ∀ i, μ i ≤ degreeOf i F} ⊆ Finset.Iic (Multiset.toFinsupp F.degrees) :=
     fun μ hμ ↦ Finset.mem_coe.mpr <| Finset.mem_Iic.mpr fun i ↦
       (hμ i).trans_eq (by rw [Multiset.toFinsupp_apply, degreeOf_def])

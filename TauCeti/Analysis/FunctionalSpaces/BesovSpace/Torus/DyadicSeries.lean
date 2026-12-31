@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.AlmostDiagonal
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
@@ -32,9 +33,15 @@ These are the periodic counterparts of
 `TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_ball`, with convergence in the tempered
 distributions replaced by convergence of the Fourier coefficients.
 
-In the first case only the `fⱼ` with `|j - k| < L` contribute to the block `Δₖ ∑ⱼ fⱼ`, so its
-weighted norm is bounded by a window sum of `w`. In the second case all `fⱼ` with `j > k - L`
-contribute, and `s > 0` makes their contributions `2^{ks} ‖fⱼ‖_p ≤ 2^{-(j - k)s} wⱼ` summable.
+In the first case only the `fⱼ` with `|j - k| < L` contribute to the block `Δₖ ∑ⱼ fⱼ`, so this is a
+case of the reconstruction from almost diagonal pieces
+(`TauCeti.UnitAddTorus.BesovSpace.exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_le`).
+In the second case all `fⱼ` with `j > k - L` contribute, and `s > 0` makes their contributions
+`2^{ks} ‖fⱼ‖_p ≤ 2^{-(j - k)s} wⱼ` summable.
+
+When the frequencies of a function are only almost localized in such an annulus, its blocks far from
+the annulus do not vanish but decay
+(`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_le_of_eq_add`).
 
 ## References
 
@@ -88,17 +95,50 @@ theorem exists_littlewoodPaleyBlockLp_eq_zero_of_compl_ball {a : ℝ} (ha : 0 < 
       littlewoodPaleyBlockLp φ p k c = 0 := by
   obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (φ.rOut / a) one_lt_two
   refine ⟨N, fun p _ j k c hc hkj ↦ ?_⟩
-  rw [← map_zero (littlewoodPaleyBlockLp φ p k)]
-  refine littlewoodPaleyBlockLp_congr fun n ↦ ?_
-  rcases lt_or_ge ‖latticePoint n‖ (2 ^ j * a) with hn | hn
-  · rw [hc n hn, Pi.zero_apply]
-  · rw [φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm, Complex.ofReal_zero, zero_mul, zero_mul]
-    refine le_trans ?_ hn
-    calc (2 : ℝ) ^ k * φ.rOut ≤ 2 ^ k * (2 ^ N * a) := by
-          gcongr
-          exact ((div_lt_iff₀ ha).1 hN).le
-      _ = 2 ^ (k + N) * a := by ring
-      _ ≤ 2 ^ j * a := by gcongr; exact one_le_two
+  refine littlewoodPaleyBlockLp_eq_zero_of_forall_norm_lt fun n hn ↦ hc n (hn.trans_le ?_)
+  calc (2 : ℝ) ^ k * φ.rOut ≤ 2 ^ k * (2 ^ N * a) := by
+        gcongr
+        exact ((div_lt_iff₀ ha).1 hN).le
+    _ = 2 ^ (k + N) * a := by ring
+    _ ≤ 2 ^ j * a := by gcongr; exact one_le_two
+
+variable (φ) in
+/-- **Decay of the blocks away from an almost annular spectrum.** Let `a > 0`, `b : ℝ` and `M : ℕ`.
+Suppose that `x ∈ Lᵖ(𝕋ᵈ)` has `‖x‖_p ≤ P` and frequencies in the ball `‖n‖ ≤ 2^j b`, and that, for
+`0 < t ≤ 1 / 2`, these frequencies satisfy `‖n‖ ≥ 2^j a t` up to an error of norm at most
+`t ^ M P`. Then `‖Δₖ x̂‖_p ≤ C 2^{-M |k - j|} P` for every `k`, with `C` depending only on `φ`, `a`,
+`b` and `M`: for `k < j` take `t` comparable to `2^{k - j}`. -/
+theorem exists_norm_littlewoodPaleyBlockLp_le_of_eq_add {a : ℝ} (ha : 0 < a) (b : ℝ) (M : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : Lp ℂ p (volume : Measure (UnitAddTorus d)))
+      (j : ℕ) (P : ℝ), ‖x‖ ≤ P → (∀ n, 2 ^ j * b < ‖latticePoint n‖ → mFourierCoeff x n = 0) →
+      (∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∃ y z : Lp ℂ p (volume : Measure (UnitAddTorus d)), x = y + z ∧
+        ‖y‖ ≤ t ^ M * P ∧ ∀ n, ‖latticePoint n‖ < 2 ^ j * (a * t) → mFourierCoeff z n = 0) →
+      ∀ k : ℕ, ‖littlewoodPaleyBlockLp φ p k (mFourierCoeff x)‖ ≤
+        C * 2 ^ (-(M * |(k : ℝ) - j|)) * P := by
+  obtain ⟨K, hK, hKf⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
+  obtain ⟨L, hL⟩ := exists_littlewoodPaleyBlockLp_eq_zero_of_ball φ b
+  have hrOut := φ.rOut_pos
+  set B : ℝ := φ.rOut / a with hB
+  have hB0 : 0 < B := by positivity
+  refine ⟨K * max (2 * B) (2 ^ (L : ℝ)) ^ M, by positivity, fun {p} _ x j P hxP hxb hsplit k ↦ ?_⟩
+  have hP : 0 ≤ P := (norm_nonneg _).trans hxP
+  refine Real.le_mul_max_pow_mul_rpow_neg_mul_abs_sub one_le_two hK hP (by positivity)
+    ((hKf p k x).trans (by gcongr)) (fun _ ht ↦ ?_) fun hjk ↦ ?_
+  · -- Below the spectrum, split at `t = B 2^{k - j}`.
+    set e : ℝ := 2 ^ ((k : ℝ) - j) with he
+    obtain ⟨y, z, rfl, hy, hz⟩ := hsplit (B * e) (by positivity) (by linarith)
+    have h2 : 2 ^ j * (a * (B * e)) = 2 ^ k * φ.rOut := by
+      rw [hB, he, Real.rpow_sub two_pos, Real.rpow_natCast, Real.rpow_natCast]
+      field_simp
+    rw [littlewoodPaleyBlockLp_mFourierCoeff_add, littlewoodPaleyBlockLp_eq_zero_of_forall_norm_lt
+      (c := mFourierCoeff z) fun n hn ↦ hz n (h2 ▸ hn), add_zero]
+    refine (hKf p k y).trans ?_
+    gcongr
+    refine hy.trans ?_
+    gcongr
+    linarith
+  · -- Far above the spectrum, the block vanishes.
+    rw [hL p hxb (by exact_mod_cast hjk), norm_zero]
 
 namespace BesovSpace
 
@@ -123,39 +163,19 @@ theorem exists_hasSum_coeff_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 0 <
   obtain ⟨N₂, hN₂⟩ := exists_littlewoodPaleyBlockLp_eq_zero_of_compl_ball φ ha
   obtain ⟨K, hK, hKf⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
   set L := max N₁ (N₂ + 1)
-  refine ⟨K * 2 ^ (|s| * L) * (2 * L), by positivity, fun {p q} _ _ f w hb hlow hw ↦ ?_⟩
-  -- For each frequency `n` only finitely many of the `f̂ⱼ(n)` do not vanish.
-  have hsum : HasSum (fun j ↦ mFourierCoeff (f j)) fun n ↦ ∑' j, mFourierCoeff (f j) n := by
-    refine Pi.hasSum.2 fun n ↦ Summable.hasSum ?_
-    obtain ⟨M, hM⟩ := pow_unbounded_of_one_lt (‖latticePoint n‖ / a) one_lt_two
-    refine summable_of_ne_finset_zero (s := Finset.range (M + 1)) fun j hj ↦ ?_
-    rw [Finset.mem_range, not_lt] at hj
-    refine hlow j n (by omega) (((div_lt_iff₀ ha).1 hM).trans_le ?_)
-    gcongr
-    · exact one_le_two
-    · omega
-  set c : (d → ℤ) → ℂ := fun n ↦ ∑' j, mFourierCoeff (f j) n
-  -- Only the pieces with `k - L ≤ j < k + L` contribute to the block `Δₖ`.
-  have hblock (k : ℕ) : littlewoodPaleyBlockLp φ p k c =
-      ∑ j ∈ Finset.Ico (k - L) (k + L), littlewoodPaleyBlockLp φ p k (mFourierCoeff (f j)) := by
-    refine (hasSum_littlewoodPaleyBlockLp hsum k).unique (hasSum_sum_of_ne_finset_zero ?_)
-    intro j hj
-    rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hj
-    rcases hj with hj | hj
-    · exact hN₁ p (hb j) (by omega)
-    · exact hN₂ p (fun n ↦ hlow j n (by omega)) (by omega)
-  obtain ⟨A, hA, hAn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le w L
-  obtain ⟨v, hv, hvn⟩ := exists_coeff_eq_and_norm_le_of_forall_rpow_mul_norm_le (φ := φ) (s := s)
-    (p := p) (c := c) ((K * 2 ^ (|s| * L)) • A) fun k ↦ by
-      rw [hblock, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hA]
-      refine (two_rpow_mul_norm_sum_Ico_le s (fun j ↦ hKf p k (f j)) k L).trans ?_
-      rw [max_eq_left hK]
-      gcongr with j
-      exact hw j
-  refine ⟨v, hv ▸ hsum, hvn.trans ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-  calc K * 2 ^ (|s| * L) * ‖A‖ ≤ K * 2 ^ (|s| * L) * (2 * L * ‖w‖) := by gcongr
-    _ = _ := by ring
+  set K' := K * 2 ^ ((|s| + 1) * L)
+  refine ⟨K' * ∑' d : ℤ, ((2 : ℝ) ^ (|s| - (|s| + 1))) ^ d.natAbs,
+    mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ by positivity), fun {p q} _ _ f w hb hlow hw ↦
+    exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_le (lt_add_one |s|)
+      (by positivity) _ w fun k j ↦ ?_⟩
+  refine Real.rpow_mul_le_of_add_le_imp_eq_zero one_le_two (by positivity) hK (norm_nonneg _)
+    (fun hjk ↦ ?_) (hKf p k (f j)) (hw j)
+  -- Only the pieces with `|j - k| < L` contribute to the block `Δₖ`.
+  replace hjk : k + L ≤ j ∨ j + L ≤ k := by exact_mod_cast hjk
+  rw [norm_eq_zero]
+  rcases hjk with hj | hj
+  · exact hN₂ p (fun n ↦ hlow j n (by omega)) (by omega)
+  · exact hN₁ p (hb j) (by omega)
 
 variable (φ) in
 /-- **Series with spectra in dyadic balls.** For `s > 0` and `b` there is `C ≥ 0`, depending only

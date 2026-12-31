@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Exponent
 import TauCeti.NumberTheory.DiophantineApproximation.Dirichlet
+import TauCeti.NumberTheory.DiophantineApproximation.Irrationality
 
 /-!
 # The simultaneous Diophantine approximation exponent
@@ -173,13 +174,8 @@ theorem infinite_simultaneousApproximationDenominators_inv_card [Fintype ι] (θ
   have : Nonempty ι := ⟨i₀⟩
   have hn : Fintype.card ι ≠ 0 := Fintype.card_ne_zero
   refine Set.infinite_of_forall_exists_gt fun N ↦ ?_
-  -- The distances from `k θ i₀` to the nearest integer, `1 ≤ k ≤ N`, are positive, so Dirichlet's
-  -- theorem with a large parameter `Q` produces a denominator `q > N`.
-  have hpos (k : ℕ) (hk : k ∈ Finset.Icc 1 N) : 0 < |k * θ i₀ - round (k * θ i₀)| :=
-    abs_pos.mpr <| sub_ne_zero.mpr <|
-      (hi₀.natCast_mul (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hk).1)).ne_int _
-  obtain ⟨Q, hQ, hQN⟩ := ((eventually_gt_atTop 1).and <| (eventually_all_finset _).mpr
-    fun k hk ↦ tendsto_inv_atTop_zero.eventually (gt_mem_nhds (hpos k hk))).exists
+  obtain ⟨Q, hQ, hQN⟩ := ((eventually_gt_atTop 1).and <|
+    tendsto_inv_atTop_zero.eventually (hi₀.eventually_forall_lt_of_abs_mul_sub_le N)).exists
   have hQ₀ : 0 < Q := zero_lt_one.trans hQ
   obtain ⟨p, q, hq, hqQ, hp⟩ := simultaneous_dirichlet θ hQ
   lift q to ℕ using hq.le
@@ -195,9 +191,7 @@ theorem infinite_simultaneousApproximationDenominators_inv_card [Fintype ι] (θ
     calc (q : ℝ) ^ (Fintype.card ι : ℝ)⁻¹ ≤ (Q ^ Fintype.card ι) ^ (Fintype.card ι : ℝ)⁻¹ := by
           gcongr
       _ = Q := Real.pow_rpow_inv_natCast hQ₀.le hn
-  · by_contra! hqN
-    exact (hQN q (Finset.mem_Icc.mpr ⟨by exact_mod_cast hq, hqN⟩)).not_ge
-      ((round_le _ (p i₀)).trans (hpq i₀))
+  · exact hQN q (by exact_mod_cast hq) (p i₀) (hpq i₀)
 
 /-- **Dirichlet's lower bound for the simultaneous exponent.** Every family of `n` real numbers
 has simultaneous exponent at least `1 / n`. For the empty family both sides are `⊤`. -/

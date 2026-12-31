@@ -477,14 +477,9 @@ restriction `σ.restrictNormalHom g`. -/
 @[simp]
 theorem quotientFixingSubgroupFieldRangeEquiv_mk (g : AbsoluteGaloisGroup K) :
     quotientFixingSubgroupFieldRangeEquiv K L σ g = σ.restrictNormalHom g := by
-  rw [quotientFixingSubgroupFieldRangeEquiv, MulEquiv.trans_apply]
-  refine (congrArg (AlgEquiv.autCongr σ.equivFieldRange).symm
-    (quotientFixingSubgroupEquiv_mk g)).trans (σ.restrictNormalHom_eq_iff.2 fun x ↦ ?_).symm
-  simp only [AlgEquiv.autCongr_symm, AlgEquiv.autCongr_apply, AlgEquiv.trans_apply,
-    AlgEquiv.symm_symm]
-  symm
-  rw [← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply,
-    AlgEquiv.restrictNormalHom_apply, ← AlgHom.equivFieldRange_apply_coe]
+  rw [quotientFixingSubgroupFieldRangeEquiv, MulEquiv.trans_apply, AlgEquiv.autCongr_symm,
+    σ.restrictNormalHom_eq_autCongr_comp]
+  exact congrArg σ.equivFieldRange.symm.autCongr (quotientFixingSubgroupEquiv_mk g)
 
 end Normal
 

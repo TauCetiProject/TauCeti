@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.Topology.CompactOpen
+import Mathlib.Data.Finset.Sort
 import TauCeti.MeasureTheory.Constructions.Projective
 import TauCeti.MeasureTheory.Measure.Comap
 
@@ -36,6 +37,8 @@ those at the times of any dense set.
   is a probability law.
 * `TauCeti.continuousMap_measure_ext_of_dense`: finite-dimensional laws at the times of a dense
   set determine a finite Borel law on continuous maps.
+* `TauCeti.continuousMap_measure_ext_of_dense_of_strictMono`: over a linear order, the marginals at
+  increasing times of a dense set suffice.
 * `TauCeti.continuousMap_measure_ext_of_forall_finset_map_restrict_eq`: finite-dimensional
   laws determine a finite Borel law on continuous maps.
 * `TauCeti.basedMap_measure_ext_of_forall_finset_map_restrict_eq`: the corresponding
@@ -129,6 +132,26 @@ theorem continuousMap_measure_ext_of_dense
   have := Function.Embedding.reindexFamily.instIsFiniteMeasure
     (X := fun _ ↦ E) (⟨Subtype.val, Subtype.val_injective⟩ : D ↪ T) P
   exact Measure.map_injective_of_comap hm ((hlim μ h).unique (hlim ν fun _ _ ↦ rfl))
+
+/-- A Borel law on continuous paths over a linear order agrees with a finite law if their marginals
+at increasing times `t 0 < ⋯ < t (n - 1)` of a dense set `D` agree. For `n = 0` this is the equality
+of the total masses. -/
+theorem continuousMap_measure_ext_of_dense_of_strictMono [LinearOrder T]
+    [SecondCountableTopology T] [LocallyCompactSpace T]
+    [SecondCountableTopology E] [RegularSpace E] [MeasurableSpace E] [BorelSpace E]
+    (hD : Dense D) {μ ν : Measure C(T, E)} [IsFiniteMeasure ν]
+    (h : ∀ (n : ℕ) (t : Fin n → T), StrictMono t → (∀ i, t i ∈ D) →
+      μ.map (fun γ i ↦ γ (t i)) = ν.map (fun γ i ↦ γ (t i))) : μ = ν := by
+  refine continuousMap_measure_ext_of_dense hD fun J hJ ↦ ?_
+  -- List the times of `J` in increasing order.
+  let t := J.orderEmbOfFin rfl
+  have hres (ρ : Measure C(T, E)) : ρ.map (fun γ : C(T, E) ↦ J.restrict (γ : T → E)) =
+      (ρ.map fun γ i ↦ γ (t i)).map fun u j ↦ u ((J.orderIsoOfFin rfl).symm j) := by
+    rw [Measure.map_map (by fun_prop) (.of_eval fun i ↦ ContinuousMap.measurable_eval _)]
+    congr 1
+    ext γ j
+    simp [t, ← Finset.coe_orderIsoOfFin_apply]
+  rw [hres, hres, h _ t t.strictMono fun i ↦ hJ (J.orderEmbOfFin_mem rfl i)]
 
 /-- A Borel law on continuous paths agrees with a finite law if their finite-dimensional
 laws agree. The empty marginal already forces equality of total masses. The topology on

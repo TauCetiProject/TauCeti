@@ -24,10 +24,10 @@ for instance to show that `φ` is a Pisot number and that the Mahler measure of 
 It also records the identity `φ⁻¹ = φ - 1`, which keeps computations with `φ⁻¹` inside `ℤ[φ]`, the
 Fibonacci recurrence for the powers of `φ⁻¹`, the integer and fractional parts of `φ` (so that `φ`
 is a fixed point of the Gauss map), the evaluation `TauCeti.goldenEval` of
-`ℤ[φ] = QuadraticAlgebra ℤ 1 1` at `φ`, the decimal bounds `1.6180339 < φ < 1.618034`, the
-elementary bound `log φ < 1 / 2` (`φ² < e`), and the
-lower bound `1 ≤ |q * φ - p| * |q * ψ - p|` for integers `p`
-and `q` that are not both zero, which holds because the product is the nonzero integer
+`ℤ[φ] = QuadraticAlgebra ℤ 1 1` at `φ`, the bounds `φ ^ n ≤ fib (n + 2) ≤ φ ^ (n + 1)` on the
+growth of the Fibonacci numbers, the decimal bounds `1.6180339 < φ < 1.618034`, the elementary
+bound `log φ < 1 / 2` (`φ² < e`), and the lower bound `1 ≤ |q * φ - p| * |q * ψ - p|` for integers
+`p` and `q` that are not both zero, which holds because the product is the nonzero integer
 `p ^ 2 - p * q - q ^ 2`. Since `q * ψ - p = q * φ - p - q * √5`, this gives the bound
 `1 ≤ x * (x + |q| * √5)` on `x = |q * φ - p|`.
 
@@ -48,7 +48,9 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   `φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n` and `φ ^ 2 * φ⁻¹ ^ (n + 2) = φ⁻¹ ^ n`.
 * `TauCeti.inv_goldenRatio_pow_lt_pow_of_lt`: the powers of `φ⁻¹` are strictly decreasing.
 * `TauCeti.goldenEval_apply`: the evaluation at `φ` sends `a + b ω` to `a + b φ`.
-* `Nat.goldenRatio_pow_le_mul_fib_succ`: `φ ^ n ≤ φ * fib (n + 1)`.
+* `Nat.goldenRatio_pow_le_mul_fib_succ`, `Real.goldenRatio_pow_le_fib_add_two`,
+  `Real.fib_add_one_le_goldenRatio_pow`: the Fibonacci numbers grow like the powers of `φ`, namely
+  `φ ^ n ≤ φ * fib (n + 1)`, `φ ^ n ≤ fib (n + 2)` and `fib (n + 1) ≤ φ ^ n`.
 * `TauCeti.goldenRatio_gt_d7`, `TauCeti.goldenRatio_lt_d6`: `1.6180339 < φ < 1.618034`.
 * `TauCeti.log_goldenRatio_lt_one_half`: `Real.log Real.goldenRatio < 1 / 2`.
 * `TauCeti.one_le_abs_mul_goldenRatio_sub_mul_abs_mul_goldenConj_sub`: for integers `p` and `q`
@@ -160,6 +162,20 @@ theorem _root_.Nat.goldenRatio_pow_le_mul_fib_succ (n : ℕ) : φ ^ n ≤ φ * N
     rw [← Real.goldenRatio_mul_fib_succ_add_fib, Nat.fib_add_two]
     push_cast
     nlinarith [Real.one_lt_goldenRatio, (Nat.cast_nonneg (Nat.fib n) : (0 : ℝ) ≤ _)]
+
+/-- The Fibonacci numbers grow at least like the powers of the golden ratio:
+`φ ^ n ≤ fib (n + 2)`. -/
+theorem _root_.Real.goldenRatio_pow_le_fib_add_two (n : ℕ) : φ ^ n ≤ Nat.fib (n + 2) :=
+  le_of_mul_le_mul_left (by simpa [pow_succ'] using (n + 1).goldenRatio_pow_le_mul_fib_succ)
+    Real.goldenRatio_pos
+
+/-- The Fibonacci numbers grow at most like the powers of the golden ratio:
+`fib (n + 1) ≤ φ ^ n`. -/
+theorem _root_.Real.fib_add_one_le_goldenRatio_pow (n : ℕ) : (Nat.fib (n + 1) : ℝ) ≤ φ ^ n := by
+  -- `φ fib (n + 1) ≤ φ fib (n + 1) + fib n = φ ^ (n + 1)`.
+  refine le_of_mul_le_mul_left ?_ Real.goldenRatio_pos
+  rw [← pow_succ', ← Real.goldenRatio_mul_fib_succ_add_fib n]
+  exact le_add_of_nonneg_right (Nat.cast_nonneg _)
 
 /-- The golden ratio is greater than `1.6180339`. -/
 theorem goldenRatio_gt_d7 : 1.6180339 < Real.goldenRatio := by
