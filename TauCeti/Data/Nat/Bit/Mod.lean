@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Nat.Bit.Pack
-import Mathlib.Algebra.Order.Ring.GeomSum
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Div
 
 /-!
 # Reducing all bit fields of a natural number at once
@@ -18,8 +19,9 @@ import Mathlib.Tactic.Ring
 its cost is a fixed number of operations on numbers of the size of `M`, where a loop over the
 fields takes several steps for each of them.
 
-The quotients come from one multiplication. For `c < 2 ^ w` the quotient `c / m` is
-`c * (2 ^ (2 * w) / m + 1) / 2 ^ (2 * w)`, and the product in this formula has at most `3 * w` bits.
+The quotients come from one multiplication (`Nat.mul_div_add_one_div`). For `c < 2 ^ w` the quotient
+`c / m` is `c * (2 ^ (2 * w) / m + 1) / 2 ^ (2 * w)`, and the product in this formula has at most
+`3 * w` bits.
 So `Nat.divBitFields` splits `M` into three *stripes*, each with every third field of `M`. In a
 stripe the fields are `3 * w` bits apart, and one multiplication of the stripe computes the products
 for all of its fields side by side; a shift and a mask then leave the quotients. No field of
@@ -35,6 +37,17 @@ for all of its fields side by side; a shift and a mask then leave the quotients.
 
 * `Nat.bitFieldStripe_eq_packRow`, `Nat.divBitFields_eq_packRow`, `Nat.modBitFields_eq_packRow`:
   these numbers as `Nat.packRow` of their fields, the form to reason with.
+* `Nat.bitField_bitFieldStripe`, `Nat.bitField_divBitFields`, `Nat.bitField_modBitFields`: the
+  fields of these numbers.
+
+## References
+
+* T. Granlund and P. L. Montgomery, *Division by invariant integers using multiplication*,
+  Proceedings of PLDI 1994, 61–72, for division by a fixed number as a multiplication and a shift.
+* D. Lemire, O. Kaser and N. Kurz, *Faster remainder by direct computation*, Software: Practice
+  and Experience 49 (2019), for the multiplier and for the remainder by way of the quotient.
+* D. E. Knuth, *The Art of Computer Programming*, Volume 4A, Addison-Wesley, 2011, §7.1.3, for
+  operations on all fields of a number at once.
 -/
 
 public section
@@ -74,13 +87,28 @@ theorem bitFieldStripe_eq_packRow (w : ℕ) {r : ℕ} (hr : r ≠ 0) (j n M : �
     rcases Nat.eq_zero_or_pos w with rfl | hw
     · simp
     · rw [Nat.geomSum_eq (Nat.le_self_pow (by omega) 2), pow_mul]
+  -- The low `w` bits of field `i` of width `w * r` are the first of its `r` fields of width `w`.
+  have hread (i : ℕ) : bitField (w * r) (M >>> (w * j)) i % 2 ^ w = bitField w M (r * i + j) := by
+    calc bitField (w * r) (M >>> (w * j)) i % 2 ^ w
+        = bitField w (bitField (w * r) (M >>> (w * j)) i) 0 := by simp [bitField_eq_div_mod]
+      _ = bitField w (M / 2 ^ (w * j)) (r * i) := by
+        rw [bitField_bitField_mul w _ i (Nat.pos_of_ne_zero hr), shiftRight_eq_div_pow,
+          Nat.add_zero]
+      _ = bitField w M (r * i + j) := by rw [bitField_div_two_pow_mul, Nat.add_comm]
   rw [hmask]
   refine eq_of_forall_bitField_eq (and_lt_two_pow _ (packRow_lt hones)) (packRow_lt hfield)
     fun i hi ↦ ?_
-  rw [bitField_and, bitField_packRow hones, bitField_packRow hfield, ite_eq_left hi,
-    ite_eq_left hi, and_two_pow_sub_one_eq_mod, bitField,
-    mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 hwr), bitField, ← shiftRight_add, mul_add, mul_assoc,
-    Nat.add_comm]
+  simp only [bitField_and, bitField_packRow hones, bitField_packRow hfield, hi, ↓reduceIte,
+    and_two_pow_sub_one_eq_mod, hread]
+
+/-- Field `i < n` of width `w * r` of a stripe is field `r * i + j` of width `w` of `M`, and the
+fields from `n` on are zero. -/
+@[simp]
+theorem bitField_bitFieldStripe (w : ℕ) {r : ℕ} (hr : r ≠ 0) (j n M i : ℕ) :
+    bitField (w * r) (bitFieldStripe w r j n M) i =
+      if i < n then bitField w M (r * i + j) else 0 := by
+  rw [bitFieldStripe_eq_packRow w hr, bitField_packRow fun k _ ↦ (bitField_lt w M _).trans_le
+    (Nat.pow_le_pow_right two_pos (Nat.le_mul_of_pos_right w (Nat.pos_of_ne_zero hr)))]
 
 /-! ### Quotients and remainders of all fields -/
 
@@ -100,42 +128,14 @@ applied without notation, for the kernel. -/
 def modBitFields (w m n M : ℕ) : ℕ :=
   Nat.sub M (Nat.mul m (divBitFields w m n M))
 
-/-- Division of `c < 2 ^ w` by `m`, as a multiplication and a shift. -/
-private theorem mul_two_pow_div_add_one_div {w c : ℕ} (hc : c < 2 ^ w) (m : ℕ) :
-    c * (2 ^ (w * 2) / m + 1) / 2 ^ (w * 2) = c / m := by
-  rw [mul_two, pow_add]
-  set S := 2 ^ w
-  have hdiv := Nat.div_add_mod (S * S) m
-  have hdc := Nat.div_add_mod c m
-  rcases Nat.lt_or_ge S m with hm | hm
-  · -- Both quotients are zero.
-    have hle : S * S / m ≤ S := Nat.div_le_of_le_mul (Nat.mul_le_mul_right S hm.le)
-    rw [Nat.div_eq_of_lt (hc.trans hm), Nat.div_eq_of_lt]
-    nlinarith
-  rcases Nat.eq_zero_or_pos m with rfl | hm0
-  · rw [Nat.div_zero, Nat.div_zero, Nat.div_eq_of_lt (by nlinarith)]
-  have h1 := Nat.mod_lt (S * S) hm0
-  have h2 := Nat.mod_lt c hm0
-  -- The number `m * (S * S / m + 1)` lies between `S * S` and `S * S + m`, and `c * m < S * S`.
-  refine Nat.div_eq_of_lt_le (Nat.le_of_mul_le_mul_left (c := m) ?_ hm0)
-    (Nat.lt_of_mul_lt_mul_left (a := m) ?_)
-  · calc m * (c / m * (S * S)) = m * (c / m) * (S * S) := by ring
-      _ ≤ c * (m * (S * S / m) + m) := Nat.mul_le_mul (by omega) (by omega)
-      _ = _ := by ring
-  · calc m * (c * (S * S / m + 1)) = c * (m * (S * S / m) + m) := by ring
-      _ ≤ c * (S * S) + c * m := by rw [← mul_add]; exact Nat.mul_le_mul_left c (by omega)
-      _ < c * (S * S) + S * S := by
-        have := Nat.mul_lt_mul_of_lt_of_le hc hm (Nat.two_pow_pos w)
-        omega
-      _ = (c + 1) * (S * S) := by ring
-      _ ≤ (m * (c / m) + m) * (S * S) := Nat.mul_le_mul_right _ (by omega)
-      _ = _ := by ring
-
 /-- The quotients of the fields of one of the three stripes. -/
 private theorem bitFieldStripe_mul_bitFieldStripe (w m j k M : ℕ) :
     bitFieldStripe w 3 2 k (bitFieldStripe w 3 j k M * (2 ^ (w * 2) / m + 1)) =
       packRow (w * 3) (fun i ↦ bitField w M (3 * i + j) / m) k := by
   have hc (i : ℕ) : bitField w M (3 * i + j) < 2 ^ w := bitField_lt w M _
+  have hsq (i : ℕ) : bitField w M (3 * i + j) * (bitField w M (3 * i + j) + 1) < 2 ^ (w * 2) := by
+    rw [mul_two, pow_add]
+    exact Nat.mul_lt_mul_of_lt_of_le (hc i) (hc i) (Nat.two_pow_pos w)
   -- The products fit in the `3 * w` bits between two fields of the stripe.
   have hlt : ∀ i < k, bitField w M (3 * i + j) * (2 ^ (w * 2) / m + 1) < 2 ^ (w * 3) := by
     intro i _
@@ -153,7 +153,7 @@ private theorem bitFieldStripe_mul_bitFieldStripe (w m j k M : ℕ) :
   refine Finset.sum_congr rfl fun i hi ↦ congrArg (· * _) ?_
   -- The quotient by `2 ^ (2 * w)` is the last of the three fields of width `w` of the product.
   rw [hmul, ← bitField_bitField_mul w _ i (show 2 < 3 by omega), bitField_packRow hlt,
-    ite_eq_left (Finset.mem_range.1 hi), bitField_eq_div_mod, mul_two_pow_div_add_one_div (hc i),
+    ite_eq_left (Finset.mem_range.1 hi), bitField_eq_div_mod, mul_div_add_one_div (hsq i),
     mod_eq_of_lt ((Nat.div_le_self _ _).trans_lt (hc i))]
 
 /-- The fields of `divBitFields w m n M` are the quotients of the fields of `M` by `m`, if `M` has
@@ -174,9 +174,18 @@ theorem divBitFields_eq_packRow (w m : ℕ) {n M : ℕ} (hM : M < 2 ^ (w * n)) :
   rw [hsum fun i ↦ bitField w M i / m]
   -- The fields from `n` on are zero.
   refine (Finset.sum_subset (Finset.range_mono (by omega)) fun i _ hi ↦ ?_).symm
-  have hle : 2 ^ (w * n) ≤ 2 ^ (w * i) :=
-    Nat.pow_le_pow_right two_pos (Nat.mul_le_mul_left w (by simpa using hi))
-  rw [bitField_eq_div_mod, Nat.div_eq_of_lt (hM.trans_le hle), Nat.zero_mod, Nat.zero_div, zero_mul]
+  rw [bitField_eq_zero_of_lt_two_pow_mul hM (by simpa using hi), Nat.zero_div, zero_mul]
+
+/-- Field `i` of `divBitFields w m n M` is the quotient of field `i` of `M` by `m`, if `M` has no
+bits beyond its first `n` fields. -/
+@[simp]
+theorem bitField_divBitFields (w m : ℕ) {n M : ℕ} (hM : M < 2 ^ (w * n)) (i : ℕ) :
+    bitField w (divBitFields w m n M) i = bitField w M i / m := by
+  rw [divBitFields_eq_packRow w m hM,
+    bitField_packRow fun k _ ↦ (Nat.div_le_self _ m).trans_lt (bitField_lt w M k)]
+  split_ifs with hi
+  · rfl
+  · rw [bitField_eq_zero_of_lt_two_pow_mul hM (not_lt.1 hi), Nat.zero_div]
 
 /-- The fields of `modBitFields w m n M` are the remainders of the fields of `M` modulo `m`, if `M`
 has no bits beyond its first `n` fields. -/
@@ -190,5 +199,16 @@ theorem modBitFields_eq_packRow (w m : ℕ) {n M : ℕ} (hM : M < 2 ^ (w * n)) :
   rw [packRow_eq_sum, packRow_eq_sum, packRow_eq_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← mul_assoc, ← add_mul, Nat.mod_add_div]
+
+/-- Field `i` of `modBitFields w m n M` is the remainder of field `i` of `M` modulo `m`, if `M` has
+no bits beyond its first `n` fields. -/
+@[simp]
+theorem bitField_modBitFields (w m : ℕ) {n M : ℕ} (hM : M < 2 ^ (w * n)) (i : ℕ) :
+    bitField w (modBitFields w m n M) i = bitField w M i % m := by
+  rw [modBitFields_eq_packRow w m hM,
+    bitField_packRow fun k _ ↦ (Nat.mod_le _ m).trans_lt (bitField_lt w M k)]
+  split_ifs with hi
+  · rfl
+  · rw [bitField_eq_zero_of_lt_two_pow_mul hM (not_lt.1 hi), Nat.zero_mod]
 
 end Nat

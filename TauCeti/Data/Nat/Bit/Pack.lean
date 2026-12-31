@@ -28,7 +28,6 @@ table.
 * `Nat.packRows_def`: `Nat.packRows` as a row of rows, in ordinary arithmetic.
 * `Nat.packRows_eq_packRow`: a table written row by row is the table written field by field.
 * `Nat.packRow_bitField`: a number is the row of its fields.
-* `Nat.bitField_bitField_mul`: a field of a row of a table is a field of the table.
 * `Nat.packRow_eq_sum`: `Nat.packRow` as the value of a word of digits in base `2 ^ w`.
 * `Nat.bitField_packRow`, `Nat.bitField_packRows`: the fields of these numbers.
 * `Nat.packRow_lt`, `Nat.packRows_lt`: these numbers have no bits beyond their fields.
@@ -89,17 +88,11 @@ theorem packRows_lt {w r m : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m, f i < 2
   exact packRow_lt hf
 
 /-- A number with no bits beyond its first `n` fields is the row (`packRow`) of these fields. -/
+@[simp]
 theorem packRow_bitField {w n M : ℕ} (hM : M < 2 ^ (w * n)) : packRow w (bitField w M) n = M :=
   have hlt : ∀ i < n, bitField w M i < 2 ^ w := fun i _ ↦ bitField_lt w M i
   eq_of_forall_bitField_eq (packRow_lt hlt) hM fun i hi ↦ by
     rw [bitField_packRow hlt, ite_eq_left hi]
-
-/-- Split the fields of width `w` of `M` into rows of `r` fields. Then field `j < r` of row `i` is
-field `r * i + j` of `M`. -/
-theorem bitField_bitField_mul (w M i : ℕ) {r j : ℕ} (hj : j < r) :
-    bitField w (bitField (w * r) M i) j = bitField w M (r * i + j) := by
-  simpa only [bitField_eq_div_mod, ← pow_mul] using
-    div_pow_pow_mod_pow_div_pow_mod (2 ^ w) M i hj
 
 /-- Field `k` of `packRows w r m f` is `f k`, if the values fit in their fields. -/
 @[simp]
