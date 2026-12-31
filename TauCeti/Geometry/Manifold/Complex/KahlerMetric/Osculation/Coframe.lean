@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Osculation.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
 public import TauCeti.Geometry.Manifold.DifferentialForm.PointwiseRegularity
 import Mathlib.Geometry.Manifold.BumpFunction
-import TauCeti.Analysis.Calculus.DifferentialForm.ZeroDerivative
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity.Pointwise
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
