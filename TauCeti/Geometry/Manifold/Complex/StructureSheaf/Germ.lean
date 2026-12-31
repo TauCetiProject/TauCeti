@@ -36,8 +36,8 @@ homomorphism `TauCeti.holomorphicStructureSheaf.toFilterGerm I X x l hl` and pro
   germs of the functions which are complex analytic (`ContMDiffAt` at order `ω`) near `x` (and on a
   complex normed space, `exists_analyticAt_toFilterGerm_eq`, `exists_toFilterGerm_eq_of_analyticAt`,
   and `exists_toFilterGerm_nhds_eq_iff_analyticAt` express this directly via `AnalyticAt`), and
-  in a chart of a manifold without boundary they are the functions with analytic coordinate
-  expression (`exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extChartAt_symm`);
+  in an analytic chart of a manifold without boundary they are the functions with analytic
+  coordinate expression (`exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm`);
 * `eval_eq_of_toFilterGerm_eq`: the value of a holomorphic germ is the value of any function
   with the same germ;
 * `evalEquivOfNhdsEqPure`: at an isolated point (`𝓝 x = pure x`), evaluation identifies the
@@ -145,9 +145,12 @@ theorem toFilterGerm_sum_mul {ι : Type*} [Fintype ι] {x : X} {l : Filter X} (h
     (hc : ∀ i, toFilterGerm I X x l hl (c i) = f i)
     (hd : ∀ i, toFilterGerm I X x l hl (d i) = g i) :
     toFilterGerm I X x l hl (∑ i, c i * d i) = fun z ↦ ∑ i, f i z * g i z := by
-  simp only [map_sum, map_mul, hc, hd]
-  exact (map_sum (Germ.coeRingHom l) (fun i ↦ f i * g i) _).symm.trans
-    (congrArg _ (funext fun z ↦ by simp))
+  simp only [map_sum, map_mul, hc, hd, ← Germ.coe_mul]
+  -- Mathlib states that coercion to germs commutes with finite sums for `Germ.coeRingHom`.
+  rw [← Germ.coe_coeRingHom, ← map_sum]
+  congr 1
+  ext z
+  simp
 
 /-- Scalars act on the holomorphic stalk through constant germs. -/
 instance (x : X) : Algebra ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) :=
@@ -294,28 +297,30 @@ theorem exists_toFilterGerm_nhds_eq_iff {x : X} {f : X → ℂ} :
 
 section Chart
 
-variable [IsManifold I ω X] {x y : X}
+variable {e : OpenPartialHomeomorph X H} {y : X}
 
-/-- For a boundaryless model, a function has a holomorphic germ at a point `y` of the domain of the
-chart at `x`, with the same germ along `𝓝 y`, exactly when its coordinate expression in this chart
-is analytic at the coordinate of `y`. -/
-theorem exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extChartAt_symm [I.Boundaryless]
-    (hy : y ∈ (extChartAt I x).source) {f : X → ℂ} :
+/-- For a boundaryless model, a function has a holomorphic germ at a point `y` of the domain of a
+chart `e` of the maximal complex analytic atlas, with the same germ along `𝓝 y`, exactly when its
+coordinate expression in `e` is analytic at the coordinate of `y`. -/
+theorem exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm [I.Boundaryless]
+    (he : e ∈ IsManifold.maximalAtlas I ω X) (hy : y ∈ e.source) {f : X → ℂ} :
     (∃ s, toFilterGerm I X y (𝓝 y) le_rfl s = f) ↔
-      AnalyticAt ℂ (f ∘ (extChartAt I x).symm) (extChartAt I x y) :=
-  exists_toFilterGerm_nhds_eq_iff.trans <|
-    (contMDiffAt_iff_contMDiffAt_nhds (by simp)).symm.trans <|
-      contMDiffAt_omega_iff_analyticAt_of_mem_maximalAtlas
-        (IsManifold.chart_mem_maximalAtlas x) (extChartAt_source I x ▸ hy)
+      AnalyticAt ℂ (f ∘ (e.extend I).symm) (e.extend I y) := by
+  refine exists_toFilterGerm_nhds_eq_iff.trans
+    ⟨fun hf ↦ hf.self_of_nhds.analyticAt_comp_extend_symm he hy, fun hf ↦ ?_⟩
+  filter_upwards [e.open_source.mem_nhds hy,
+    (e.continuousAt_extend hy).eventually hf.eventually_analyticAt] with z hz hfz
+  exact (contMDiffAt_omega_iff_analyticAt_of_mem_maximalAtlas he hz).2 hfz
 
-/-- A function analytic at the coordinate of a point `y` in the chart at `x`, composed with this
-chart, is represented by a holomorphic germ at `y`. -/
-theorem exists_toFilterGerm_nhds_eq_comp_extChartAt (hy : y ∈ (extChartAt I x).source) {b : E → ℂ}
-    (hb : AnalyticAt ℂ b (extChartAt I x y)) :
-    ∃ s, toFilterGerm I X y (𝓝 y) le_rfl s = (b ∘ extChartAt I x : X → ℂ) :=
-  exists_toFilterGerm_nhds_eq_iff.2 <| (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 <|
-    (contMDiffAt_modelSpace_omega_iff_analyticAt.2 hb).comp y
-      (contMDiffAt_extChartAt' (extChartAt_source I x ▸ hy))
+/-- A function analytic at the coordinate of a point `y` in a chart of the maximal complex analytic
+atlas, composed with this chart, is represented by a holomorphic germ at `y`. -/
+theorem exists_toFilterGerm_nhds_eq_comp_extend (he : e ∈ IsManifold.maximalAtlas I ω X)
+    (hy : y ∈ e.source) {b : E → ℂ} (hb : AnalyticAt ℂ b (e.extend I y)) :
+    ∃ s, toFilterGerm I X y (𝓝 y) le_rfl s = (b ∘ e.extend I : X → ℂ) := by
+  refine exists_toFilterGerm_nhds_eq_iff.2 ?_
+  filter_upwards [e.open_source.mem_nhds hy,
+    (e.continuousAt_extend hy).eventually hb.eventually_analyticAt] with z hz hbz
+  exact (contMDiffAt_modelSpace_omega_iff_analyticAt.2 hbz).comp z (e.contMDiffAt_extend he hz)
 
 end Chart
 

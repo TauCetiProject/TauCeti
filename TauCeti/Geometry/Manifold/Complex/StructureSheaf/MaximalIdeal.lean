@@ -121,8 +121,7 @@ theorem analyticAt_comp_symm_of_toFilterGerm_eq (hx : x ∈ e.source)
     {s : (holomorphicStructureSheaf 𝓘(ℂ, E) X).presheaf.stalk x} {φ : X → ℂ}
     (hφ : toFilterGerm 𝓘(ℂ, E) X x (𝓝 x) le_rfl s = φ) :
     AnalyticAt ℂ (φ ∘ e.symm) (e x) := by
-  simpa using ((exists_toFilterGerm_nhds_eq_iff.1 ⟨s, hφ⟩).self_of_nhds).analyticAt_comp_extend_symm
-    he hx
+  simpa using (exists_toFilterGerm_nhds_eq_iff_analyticAt_comp_extend_symm he hx).1 ⟨s, hφ⟩
 
 include he in
 /-- Every representative of a germ in the square of the ideal of germs vanishing at `x` has
@@ -177,12 +176,11 @@ theorem exists_eq_sum_holomorphicLinearCoordinateGerm_mul [Fintype ι] (hx : x �
   -- The coefficient `G (e y) (b i)` has a holomorphic germ `q i` at `x`.
   have hq (i : ι) : ∃ q : (holomorphicStructureSheaf 𝓘(ℂ, E) X).presheaf.stalk x,
       toFilterGerm 𝓘(ℂ, E) X x (𝓝 x) le_rfl q = (fun y ↦ G (e y) (b i) : X → ℂ) := by
-    refine (exists_toFilterGerm_eq_of_eventually_contMDiffAt ?_).imp fun _ h ↦ h _ le_rfl
-    filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually
-      ((ContinuousLinearMap.apply ℂ ℂ (b i)).analyticAt _ |>.comp hG).eventually_analyticAt]
-      with y hy hyG
-    exact hyG.contDiffAt.contMDiffAt.comp y
-      ((contMDiffOn_of_mem_maximalAtlas he).contMDiffAt (e.open_source.mem_nhds hy))
+    have hGb : AnalyticAt ℂ (fun v ↦ G v (b i)) (e x) := by
+      simpa [Function.comp_def] using
+        ((ContinuousLinearMap.apply ℂ ℂ (b i)).analyticAt _).comp hG
+    simpa [Function.comp_def] using
+      exists_toFilterGerm_nhds_eq_comp_extend he hx (by simpa using hGb)
   choose q hq using hq
   refine ⟨q, toFilterGerm_nhds_injective x ?_, fun i ↦ ?_⟩
   · -- Near `x`, Hadamard's identity expands in the basis `b`.
