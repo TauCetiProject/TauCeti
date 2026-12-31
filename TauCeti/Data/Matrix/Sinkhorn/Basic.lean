@@ -42,10 +42,11 @@ metric is the convergence of the dual potentials `log u` and `log v` modulo addi
 ## Main definitions
 
 * `Matrix.sinkhornUpdate K a v`: the row factors `a / (K *ᵥ v)` that give the diagonal scaling of
-  `K` by `v` the row sums `a`; `Kᵀ.sinkhornUpdate b u` is the column update.
+  `K` by `v` the row sums `a` wherever `K *ᵥ v` is nonzero; `Kᵀ.sinkhornUpdate b u` is the column
+  update.
 * `Matrix.sinkhornStep K a b u`: one full Sinkhorn step, a column update followed by a row update.
 * `Matrix.sinkhornPlan K a b u`: the diagonal scaling of `K` produced by the Sinkhorn step from
-  `u`, whose row sums are `a` when `K`, `b` and `u` are strictly positive.
+  `u`, whose row sums are `a` when `κ` is nonempty and `K`, `b` and `u` are strictly positive.
 
 ## Main results
 
@@ -55,7 +56,8 @@ metric is the convergence of the dual potentials `log u` and `log v` modulo addi
 * `Matrix.hilbertProjectiveDist_sinkhornUpdate_le_projectiveDiameter`: any two half-steps land
   within `Δ(K)` of each other.
 * `Matrix.IsDiagonalScaling.sinkhornStep_eq`: the row factors of a diagonal scaling with the
-  prescribed row and column sums are a fixed point of the Sinkhorn step.
+  prescribed row and column sums are a fixed point of the Sinkhorn step, when `κ` is nonempty and
+  the kernel and both factors are strictly positive.
 * `Matrix.IsDiagonalScaling.hilbertProjectiveDist_sinkhornStep_iterate_le` and
   `Matrix.IsDiagonalScaling.hilbertProjectiveDist_sinkhornUpdate_iterate_le`: the linear
   convergence of the row and the column factors to those of the Sinkhorn–Knopp scaling.
@@ -90,7 +92,8 @@ variable {ι κ : Type*} [Fintype κ]
 /-! ### The half-step -/
 
 /-- The row update of the Sinkhorn iteration: the row factors `a i / ∑ j, K i j * v j`, which give
-the diagonal scaling `u i * K i j * v j` of `K` the row sums `a`.
+the diagonal scaling `u i * K i j * v j` of `K` the row sum `a i` wherever this denominator is
+nonzero.
 
 The column update of the iteration is the row update of the transpose, `Kᵀ.sinkhornUpdate b u`. -/
 noncomputable def sinkhornUpdate (K : Matrix ι κ ℝ) (a : ι → ℝ) (v : κ → ℝ) : ι → ℝ :=
@@ -107,8 +110,8 @@ theorem sinkhornUpdate_apply (K : Matrix ι κ ℝ) (a : ι → ℝ) (v : κ →
     K.sinkhornUpdate a v i = a i / (K *ᵥ v) i :=
   (rfl)
 
-/-- The row update of a strictly positive vector by a strictly positive kernel, towards strictly
-positive row sums, is strictly positive. -/
+/-- For `κ` nonempty, the row update of a strictly positive vector by a strictly positive kernel,
+towards strictly positive row sums, is strictly positive. -/
 theorem sinkhornUpdate_pos [Nonempty κ] {K : Matrix ι κ ℝ} (hK : ∀ i j, 0 < K i j) {a : ι → ℝ}
     (ha : ∀ i, 0 < a i) {v : κ → ℝ} (hv : ∀ j, 0 < v j) (i : ι) :
     0 < K.sinkhornUpdate a v i := by
@@ -173,16 +176,16 @@ theorem sinkhornStep_def (K : Matrix ι κ ℝ) (a : ι → ℝ) (b : κ → ℝ
     K.sinkhornStep a b u = K.sinkhornUpdate a (Kᵀ.sinkhornUpdate b u) :=
   (rfl)
 
-/-- For a strictly positive kernel and strictly positive `a` and `b`, the Sinkhorn step keeps the
-row factors strictly positive. -/
+/-- For `κ` nonempty, a strictly positive kernel and strictly positive `a` and `b`, the Sinkhorn
+step keeps strictly positive row factors strictly positive. -/
 theorem sinkhornStep_pos [Nonempty κ] {K : Matrix ι κ ℝ} (hK : ∀ i j, 0 < K i j) {a : ι → ℝ}
     (ha : ∀ i, 0 < a i) {b : κ → ℝ} (hb : ∀ j, 0 < b j) {u : ι → ℝ} (hu : ∀ i, 0 < u i)
     (i : ι) : 0 < K.sinkhornStep a b u i :=
   have : Nonempty ι := ⟨i⟩
   sinkhornUpdate_pos hK ha (sinkhornUpdate_pos (fun j i ↦ by simpa using hK i j) hb hu) i
 
-/-- For a strictly positive kernel and strictly positive `a` and `b`, the iterates of the Sinkhorn
-step keep the row factors strictly positive. -/
+/-- For `κ` nonempty, a strictly positive kernel and strictly positive `a` and `b`, the iterates of
+the Sinkhorn step keep strictly positive row factors strictly positive. -/
 theorem sinkhornStep_iterate_pos [Nonempty κ] {K : Matrix ι κ ℝ} (hK : ∀ i j, 0 < K i j)
     {a : ι → ℝ} (ha : ∀ i, 0 < a i) {b : κ → ℝ} (hb : ∀ j, 0 < b j) {u : ι → ℝ}
     (hu : ∀ i, 0 < u i) (n : ℕ) (i : ι) : 0 < (K.sinkhornStep a b)^[n] u i := by
@@ -249,8 +252,8 @@ theorem hilbertProjectiveDist_sinkhornStep_iterate_le {K : Matrix ι κ ℝ} (hK
 /-! ### The fixed point -/
 
 omit [Fintype κ] in
-/-- The column factors of a diagonal scaling of a strictly positive kernel with column sums `b` and
-strictly positive row factors are the column update of its row factors. -/
+/-- For `ι` nonempty, the column factors of a diagonal scaling of a strictly positive kernel with
+column sums `b` and strictly positive row factors are the column update of its row factors. -/
 theorem IsDiagonalScaling.sinkhornUpdate_transpose_eq [Nonempty ι] {P K : Matrix ι κ ℝ}
     {u : ι → ℝ} {v : κ → ℝ} (hP : IsDiagonalScaling P K u v) {b : κ → ℝ}
     (hb : ∀ j, ∑ i, P i j = b j) (hK : ∀ i j, 0 < K i j) (hu : ∀ i, 0 < u i) :
@@ -259,8 +262,9 @@ theorem IsDiagonalScaling.sinkhornUpdate_transpose_eq [Nonempty ι] {P K : Matri
     simpa [mulVec_apply_eq_sum] using
       (Finset.sum_pos (fun i _ ↦ mul_pos (hK i j) (hu i)) Finset.univ_nonempty).ne'
 
-/-- The row factors of a diagonal scaling of a strictly positive kernel by strictly positive
-factors, with row sums `a` and column sums `b`, are a fixed point of the Sinkhorn step. -/
+/-- For `κ` nonempty, the row factors of a diagonal scaling of a strictly positive kernel by
+strictly positive factors, with row sums `a` and column sums `b`, are a fixed point of the Sinkhorn
+step. -/
 theorem IsDiagonalScaling.sinkhornStep_eq [Nonempty κ] {P K : Matrix ι κ ℝ} {u : ι → ℝ}
     {v : κ → ℝ} (hP : IsDiagonalScaling P K u v) {a : ι → ℝ} {b : κ → ℝ}
     (hPm : HasMarginals P a b) (hK : ∀ i j, 0 < K i j) (hu : ∀ i, 0 < u i) (hv : ∀ j, 0 < v j) :
@@ -339,7 +343,7 @@ theorem IsDiagonalScaling.hilbertProjectiveDist_sinkhornUpdate_iterate_le {P K :
 
 /-- The matrix produced by the Sinkhorn step from the row factors `u`: the diagonal scaling of `K`
 by the column factors `Kᵀ.sinkhornUpdate b u` and the row factors `K.sinkhornStep a b u` obtained
-from them. Its row sums are `a` for strictly positive `K`, `b` and `u`
+from them. Its row sums are `a` when `κ` is nonempty and `K`, `b` and `u` are strictly positive
 (`Matrix.sum_sinkhornPlan_apply`). Along the iteration its column sums converge to `b` when `K`, `a`
 and the initial vector are strictly positive and `K` has a diagonal scaling with row sums `a`,
 column sums `b` and strictly positive column factors (`Matrix.tendsto_sinkhornPlan_iterate`). This
@@ -361,8 +365,8 @@ theorem isDiagonalScaling_sinkhornPlan (K : Matrix ι κ ℝ) (a : ι → ℝ) (
     IsDiagonalScaling (K.sinkhornPlan a b u) K (K.sinkhornStep a b u) (Kᵀ.sinkhornUpdate b u) :=
   (isDiagonalScaling_def _ _ _ _).2 (sinkhornPlan_apply K a b u)
 
-/-- For a strictly positive kernel and strictly positive `b`, the Sinkhorn plan from strictly
-positive row factors has row sums `a`. -/
+/-- For `κ` nonempty, a strictly positive kernel and strictly positive `b`, the Sinkhorn plan from
+strictly positive row factors has row sums `a`. -/
 theorem sum_sinkhornPlan_apply [Nonempty κ] {K : Matrix ι κ ℝ} (hK : ∀ i j, 0 < K i j)
     (a : ι → ℝ) {b : κ → ℝ} (hb : ∀ j, 0 < b j) {u : ι → ℝ} (hu : ∀ i, 0 < u i) (i : ι) :
     ∑ j, K.sinkhornPlan a b u i j = a i := by
