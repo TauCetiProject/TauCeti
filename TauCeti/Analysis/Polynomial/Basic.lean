@@ -111,8 +111,7 @@ theorem coeff_eq_zero_of_tendsto_eval_div_pow {𝕜 : Type*} [NormedDivisionRing
     rw [← mul_zero a]
     refine (h.mul hpow).congr' ?_
     filter_upwards [hl self_mem_nhdsWithin] with z (hz : z ≠ 0)
-    rw [pow_sub₀ _ hz hi.le, div_eq_mul_inv, div_eq_mul_inv, mul_assoc, ← mul_assoc _ (z ^ n),
-      inv_mul_cancel₀ (pow_ne_zero _ hz), one_mul]
+    simp [pow_sub₀ _ hz hi.le, div_eq_mul_inv, mul_assoc, hz]
 
 /-- If `p.eval z / z ^ n` tends to `a` as `z → 0` along a nontrivial filter of points `z ≠ 0`, then
 `a` is the coefficient of `X ^ n` in `p`. -/

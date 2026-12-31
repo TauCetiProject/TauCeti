@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.Convex.Topology
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.Geometry.Euclidean.IntegralGeometry.Steiner
 import TauCeti.Geometry.Euclidean.Volume.Measure
@@ -92,10 +92,11 @@ private theorem tendsto_eval_steinerPolynomial_div_pow (hKc : Convex ℝ K) (hK 
       (unitBallVolume m).toReal * ε ^ m := by
     rw [measureReal_def, volume_closedBall_eq_unitBallVolume_mul _ hε.le, hm, ENNReal.toReal_mul,
       ENNReal.toReal_pow, ENNReal.toReal_ofReal hε.le]
+  have hω : (unitBallVolume m).toReal ≠ 0 :=
+    ENNReal.toReal_ne_zero.2 ⟨unitBallVolume_ne_zero m, unitBallVolume_ne_top m⟩
   rw [hball, smul_unitClosedBall_of_nonneg hε.le,
-    hKc.volume_real_add_closedBall_eq_eval_steinerPolynomial hε.le, mul_comm _ (ε ^ m),
-    ← div_div, div_mul_cancel₀ _ (ENNReal.toReal_ne_zero.2 ⟨unitBallVolume_ne_zero m,
-      unitBallVolume_ne_top m⟩)]
+    hKc.volume_real_add_closedBall_eq_eval_steinerPolynomial hε.le]
+  field_simp
 
 /-- **Lower-dimensional bodies have no higher intrinsic volumes.** If a compact convex set `K` lies
 in an affine subspace `A`, then `V_j(K) = 0` for every `j` above the dimension of `A`. -/
@@ -126,17 +127,17 @@ theorem _root_.Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_aff
       unitBallVolume_ne_top _⟩)] at hcoeff
 
 /-- **The intrinsic volume `V_1` of a segment is its length.** -/
+@[simp]
 theorem intrinsicVolume_one_segment (a b : E) : intrinsicVolume 1 (segment ℝ a b) = dist a b := by
   rcases eq_or_ne a b with rfl | hab
   · simp
-  have hconv : convexHull ℝ {a, b} = segment ℝ a b := convexHull_pair a b
-  have hK : IsCompact (segment ℝ a b) := hconv ▸ (Set.toFinite _).isCompact_convexHull (𝕜 := ℝ)
-  have hKA : segment ℝ a b ⊆ line[ℝ, a, b] := hconv ▸ convexHull_subset_affineSpan _
+  have hKA : segment ℝ a b ⊆ line[ℝ, a, b] :=
+    convexHull_pair (𝕜 := ℝ) a b ▸ convexHull_subset_affineSpan _
   have hk : finrank ℝ line[ℝ, a, b].direction = 1 := by
     rw [direction_affineSpan, vectorSpan_pair, finrank_span_singleton (vsub_ne_zero.2 hab)]
   rw [(convex_segment a b).intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace
-    hK hKA hk, Measure.euclideanHausdorffMeasure_one, measureReal_def, hausdorffMeasure_segment,
-    edist_dist, ENNReal.toReal_ofReal dist_nonneg]
+    (isCompact_segment ℝ a b) hKA hk, Measure.euclideanHausdorffMeasure_one, measureReal_def,
+    hausdorffMeasure_segment, edist_dist, ENNReal.toReal_ofReal dist_nonneg]
 
 /-- **Surface area.** A bounded convex set `K` with interior points in a nontrivial real inner
 product space of dimension `d` has `2 V_(d - 1)(K) = μHE[d - 1](frontier K)`. -/
@@ -148,9 +149,10 @@ theorem _root_.Convex.two_mul_intrinsicVolume_eq_euclideanHausdorffMeasure_front
   -- at `0` is its linear coefficient `ω_1 V_(d - 1)(K)`.
   have hpoly : HasDerivWithinAt (fun ε : ℝ ↦ volume.real (K + ε • closedBall (0 : E) 1))
       ((steinerPolynomial K).coeff 1) (Ici 0) 0 := by
-    have h := ((steinerPolynomial K).hasDerivAt 0).hasDerivWithinAt (s := Ici 0)
-    rw [← coeff_zero_eq_eval_zero, coeff_derivative, zero_add, Nat.cast_zero, zero_add,
-      mul_one] at h
+    have h : HasDerivWithinAt (fun ε ↦ (steinerPolynomial K).eval ε)
+        ((steinerPolynomial K).coeff 1) (Ici 0) 0 := by
+      simpa [← coeff_zero_eq_eval_zero, coeff_derivative] using
+        ((steinerPolynomial K).hasDerivAt 0).hasDerivWithinAt (s := Ici 0)
     have heq {ε : ℝ} (hε : 0 ≤ ε) :
         volume.real (K + ε • closedBall (0 : E) 1) = (steinerPolynomial K).eval ε := by
       rw [smul_unitClosedBall_of_nonneg hε,
