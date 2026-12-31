@@ -119,17 +119,13 @@ is free over `U`. -/
 theorem free_of_residueField (hU : IsStrictLift π (IsScalarTower.toAlgHom O U (ResidueField O'))) :
     Module.Free U O' := by
   have := hU.isAdicComplete
+  have := hU.isLocalRing
   have : Module.Finite U O' := .of_restrictScalars_finite O U O'
-  have hreg : IsSMulRegular O' (algebraMap O U π) := by
-    simpa [IsSMulRegular] using Module.Flat.isSMulRegular_of_nonZeroDivisors (M := O')
-      hU.mem_nonZeroDivisors_of_residueField
-  refine (Module.free_quotSMulTop_iff_free_of_isHausdorff U O'
-    (IsAdicComplete.le_jacobson (Ideal.span {algebraMap O U π})
-      (Ideal.mem_span_singleton_self _)) hreg).1 ?_
-  have : (Ideal.span {algebraMap O U π}).IsMaximal :=
-    hU.ker_eq ▸ RingHom.ker_isMaximal_of_surjective _ hU.surjective
-  let := Ideal.Quotient.field (Ideal.span {algebraMap O U π})
-  exact Module.Free.of_divisionRing ..
+  refine Module.free_of_maximalIdeal_eq_span_singleton hU.maximalIdeal_eq
+    (s := algebraMap O O' π) ?_
+    (Module.Flat.algebraMap_mem_nonZeroDivisors hU.mem_nonZeroDivisors_of_residueField)
+  rw [← residue_eq_zero_iff, ← ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  exact hU.algebraMap_eq_zero
 
 variable {S A : Type*} [CommRing S] [Algebra O S] [Algebra U S] [IsScalarTower O U S]
   [CommRing A] [Algebra O A] [Algebra U A] [IsScalarTower O U A] [Algebra O' A]

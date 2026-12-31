@@ -38,6 +38,8 @@ combination of their denominators through the homogeneous Nullstellensatz.
   standard open `D₊(g)` iff `r` is killed by a power of `g`.
 * `AlgebraicGeometry.Proj.twistingSheaf.const_eq_const_iff`: two fractions agree on `D₊(g)` iff
   they agree in `A_g`.
+* `AlgebraicGeometry.Proj.twistingSheaf.exists_pow_mul_sub_eq_zero_of_eq_const`: two fractions
+  describing one section on `D₊(a)` and on `D₊(b)` agree in `A_{ab}`.
 * `AlgebraicGeometry.Proj.twistingSheaf.exists_eq_const_basicOpen`: every section of `𝒪(n)` over
   `D₊(f)` is a fraction `r / fᵏ`.
 
@@ -90,6 +92,30 @@ theorem const_eq_const_iff (hg : g ∈ HomogeneousIdeal.irrelevant 𝒜) {i j i'
     const h r s hr hs _ hU = const h' r' s' hr' hs' _ hU' ↔ ∃ N, g ^ N * (s' * r - s * r') = 0 := by
   rw [← sub_eq_zero, const_sub_const, const_eq_zero_iff hg]
 
+/-- **Two fractions describing one section agree on the overlap.** If a section of `𝒪(n)` over
+`U` is the fraction `r / t` on `D₊(a)` and the fraction `r' / t'` on `D₊(b)`, for homogeneous `a`
+and `b` with `a * b` of positive degree, then `(a * b)ᴺ * (t' * r - t * r') = 0` for some `N`: both
+fractions are the restriction of the section to `D₊(a * b)`, and `const_eq_const_iff` applies. -/
+theorem exists_pow_mul_sub_eq_zero_of_eq_const {s : Γ(twistingSheaf 𝒜 n, U)} {a b : A}
+    {da db : ℕ} (ha : a ∈ 𝒜 da) (hb : b ∈ 𝒜 db) (hab : 0 < da + db) {i j i' j' : ℕ}
+    (h : (j : ℤ) = i + n) (h' : (j' : ℤ) = i' + n) {r t r' t' : A} (hr : r ∈ 𝒜 j) (ht : t ∈ 𝒜 i)
+    (hr' : r' ∈ 𝒜 j') (ht' : t' ∈ 𝒜 i') (hUa : basicOpen 𝒜 a ≤ basicOpen 𝒜 t)
+    (hUb : basicOpen 𝒜 b ≤ basicOpen 𝒜 t') (ia : basicOpen 𝒜 a ⟶ U) (ib : basicOpen 𝒜 b ⟶ U)
+    (Ha : (twistingSheaf 𝒜 n).presheaf.map ia.op s = const h r t hr ht _ hUa)
+    (Hb : (twistingSheaf 𝒜 n).presheaf.map ib.op s = const h' r' t' hr' ht' _ hUb) :
+    ∃ N, (a * b) ^ N * (t' * r - t * r') = 0 := by
+  have hle := (basicOpen_mul 𝒜 a b).le
+  let ja : basicOpen 𝒜 (a * b) ⟶ basicOpen 𝒜 a := homOfLE (hle.trans inf_le_left)
+  let jb : basicOpen 𝒜 (a * b) ⟶ basicOpen 𝒜 b := homOfLE (hle.trans inf_le_right)
+  -- restricted to `D₊(ab)`, both descriptions of `s` are the restriction of `s`: by `res_apply`,
+  -- their values at `y` are the values of `s` at `ia (ja y)` and `ib (jb y)`, the point `y` of `U`
+  have e : (twistingSheaf 𝒜 n).presheaf.map ja.op ((twistingSheaf 𝒜 n).presheaf.map ia.op s) =
+      (twistingSheaf 𝒜 n).presheaf.map jb.op ((twistingSheaf 𝒜 n).presheaf.map ib.op s) :=
+    ext fun y ↦ by simp only [res_apply]; congr 1
+  rw [Ha, Hb, res_const, res_const] at e
+  exact (const_eq_const_iff (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 hab
+    (SetLike.mul_mem_graded ha hb)) ..).mp e
+
 /-- **Sections of `𝒪(n)` over a standard open.** For `f` homogeneous of positive degree `d`,
 every section of `𝒪(n)` over `D₊(f)` is a fraction `r / fᵏ` with `r` homogeneous of degree
 `k * d + n`. -/
@@ -102,16 +128,9 @@ theorem exists_eq_const_basicOpen {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (hd : 0 
   choose i j h r g hr hg iU hi hxg H using
     fun x : basicOpen 𝒜 f ↦ locally_const_basicOpen s x.val x.property
   -- on `D₊(g x * g y)`, the fractions `r x / g x` and `r y / g y` agree
-  have hN (x y : basicOpen 𝒜 f) : ∃ N, (g x * g y) ^ N * (g y * r x - g x * r y) = 0 := by
-    have hle := (basicOpen_mul 𝒜 (g x) (g y)).le
-    have e : (twistingSheaf 𝒜 n).presheaf.map (homOfLE (hle.trans inf_le_left)).op
-        ((twistingSheaf 𝒜 n).presheaf.map (iU x).op s) =
-        (twistingSheaf 𝒜 n).presheaf.map (homOfLE (hle.trans inf_le_right)).op
-          ((twistingSheaf 𝒜 n).presheaf.map (iU y).op s) :=
-      ext fun _ ↦ rfl
-    rwa [H x, H y, res_const, res_const, const_eq_const_iff
-      (HomogeneousIdeal.mem_irrelevant_of_mem 𝒜 (by have := hi x; omega)
-        (SetLike.mul_mem_graded (hg x) (hg y)))] at e
+  have hN (x y : basicOpen 𝒜 f) : ∃ N, (g x * g y) ^ N * (g y * r x - g x * r y) = 0 :=
+    exists_pow_mul_sub_eq_zero_of_eq_const (hg x) (hg y) (by have := hi x; omega) (h x) (h y)
+      (hr x) (hg x) (hr y) (hg y) le_rfl le_rfl (iU x) (iU y) (H x) (H y)
   choose N hN using hN
   -- finitely many `D₊(g x)` cover `D₊(f)`; over them, normalize to a common exponent `M`
   obtain ⟨t, ht⟩ := (isAffineOpen_basicOpen 𝒜 f hf hd).isCompact.elim_finite_subcover

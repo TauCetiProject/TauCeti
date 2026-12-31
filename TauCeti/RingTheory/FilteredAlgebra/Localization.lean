@@ -15,11 +15,21 @@ A filtration `F` of a commutative semiring extends to a localization, by the ide
 the images of its terms (`TauCeti.AlgFiltration.map`). It is the preimage of this extension exactly
 when the denominators act injectively on the quotients `Fⁿ / Fⁿ⁺¹`
 (`TauCeti.AlgFiltration.comap_map_algebraMap_eq_self_iff`).
+
+A filtration of `A` is *saturated* if it is the preimage of its extension to an `A`-algebra `B`.
+Membership in its terms can be tested in `B` (`TauCeti.AlgFiltration.algebraMap_mem_map_ideal_iff`).
 -/
 
 public section
 
 namespace TauCeti.AlgFiltration
+
+/-- Membership in a term of a saturated filtration can be tested after extension to `B`. -/
+theorem algebraMap_mem_map_ideal_iff {A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+    {F : AlgFiltration A} (hF : (F.map (algebraMap A B)).comap (algebraMap A B) = F) {n : ℕ}
+    {a : A} : algebraMap A B a ∈ (F.ideal n).map (algebraMap A B) ↔ a ∈ F.ideal n := by
+  conv_rhs => rw [← hF]
+  rw [comap_ideal, map_ideal, Ideal.mem_comap]
 
 /-- A filtration of a commutative semiring `A` is the preimage of its extension to the localization
 of `A` at `M` if and only if the elements of `M` act injectively on the quotients `Fⁿ / Fⁿ⁺¹`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Projection.CoordinateLattice
+public import TauCeti.Analysis.InnerProductSpace.Projection.FullLattice
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.ProjectionDenominator
 
 /-!
@@ -37,11 +37,14 @@ theorem DenominatorLe.norm_det_orthogonalCompression_le
       U z ∈ coordinateIntegralLattice place b ∧ U z ∈ admissible) :
     ‖place (LinearMap.det (Z.orthogonalCompression U))‖ ≤
       Real.exp (((finrank ℂ Z * r : ℕ) : ℝ) * β) := by
+  have := Module.Finite.finite_basis b
   obtain ⟨Λ, hdet, hΛ⟩ := denominatorLe_def.mp h
-  refine place.norm_det_orthogonalCompression_le b Z U Λ _ ?_ ?_
+  refine place.norm_det_orthogonalCompression_le (coordinateIntegralSubmodule place b) Z U Λ _ ?_ ?_
   · simpa only [neg_mul] using hdet
   · intro z hz
-    obtain ⟨hint, hadm⟩ := hU z hz
-    exact (hΛ (U z) hint hadm).1
+    obtain ⟨hint, hadm⟩ :=
+      hU z (mem_coordinateIntegralLattice.mpr (mem_coordinateIntegralSubmodule.mp hz))
+    exact mem_coordinateIntegralSubmodule.mpr
+      (mem_coordinateIntegralLattice.mp (hΛ (U z) hint hadm).1)
 
 end TauCeti.ThetaLift

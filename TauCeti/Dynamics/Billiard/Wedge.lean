@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.SideReflection
+public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Data.Set.Card
 import Mathlib.Topology.Algebra.Order.Floor
@@ -39,6 +40,8 @@ and for the reflex angle `α = 3π/2` it is `1`.
 
 * `TauCeti.Billiard.wedge α`: the closed wedge of angle `α`.
 * `TauCeti.Billiard.sectorFold α k`: the isometry folding the `k`-th sector onto the wedge.
+* `TauCeti.Billiard.wedgeIsometry u α j`: the isometry carrying the sector with bisector `u` and
+  opening `α` to its `j`-th successive reflection in its sides.
 * `TauCeti.Billiard.unfoldedAngle ψ p u t`: the polar angle of `p + t·u` equal to `ψ` at `t = 0`,
   continuous when `ψ` is a polar angle of `p` and the line avoids the vertex.
 * `TauCeti.Billiard.wedgeTrajectory α ψ p u t` and `TauCeti.Billiard.wedgeDirection α ψ p u t`:
@@ -48,6 +51,10 @@ and for the reflex angle `α = 3π/2` it is `1`.
 ## Main results
 
 * `TauCeti.Billiard.sectorFold_succ`: consecutive folds differ by a side reflection.
+* `TauCeti.Billiard.wedgeIsometry_exp_inv`: for the wedge itself, `wedgeIsometry` is inverse to
+  `sectorFold`.
+* `TauCeti.Billiard.wedgeIsometry_eq_iff`: for the opening `π m / n` in lowest terms, the `i`-th and
+  `j`-th wedge isometries agree exactly when `2n ∣ i - j`.
 * `TauCeti.Billiard.wedgeTrajectory_mem_wedge`: the folded trajectory stays in the wedge.
 * `TauCeti.Billiard.continuous_wedgeTrajectory`: the folded trajectory is continuous.
 * `TauCeti.Billiard.wedgeSector_eq_of_disjoint` and `TauCeti.Billiard.wedgeTrajectory_eq_add_smul`:
@@ -68,6 +75,7 @@ public section
 noncomputable section
 
 open Complex ComplexConjugate Set
+open TauCeti.Complex (conjReflection)
 
 namespace TauCeti.Billiard
 
@@ -264,6 +272,130 @@ theorem continuous_foldAngle_floor_div (α : ℝ) : Continuous fun θ ↦ foldAn
       ring
   · simpa [foldAngle] using continuous_id'
   · exact continuous_foldAngle_floor_div_of_pos hα
+
+/-! ### The wedge isometries -/
+
+/-- The **wedge isometry** `w_j` of the sector with bisector `u` and opening `α`: the rotation by
+`j α` for even `j` and `z ↦ u² e^{ijα} conj z` for odd `j`. The sectors `w_j S`, `j = 0, 1, 2, …`,
+are obtained from the sector `S` by successive reflection in the sides. -/
+def wedgeIsometry (u : Circle) (α : ℝ) (j : ℤ) : ℂ ≃ₗᵢ[ℝ] ℂ :=
+  if Even j then rotation (Circle.exp (j * α)) else conjReflection (u ^ 2 * Circle.exp (j * α))
+
+theorem wedgeIsometry_of_even (u : Circle) (α : ℝ) {j : ℤ} (hj : Even j) :
+    wedgeIsometry u α j = rotation (Circle.exp (j * α)) := ite_eq_left hj
+
+theorem wedgeIsometry_of_not_even (u : Circle) (α : ℝ) {j : ℤ} (hj : ¬ Even j) :
+    wedgeIsometry u α j = conjReflection (u ^ 2 * Circle.exp (j * α)) := ite_eq_right hj
+
+@[simp]
+theorem wedgeIsometry_zero (u : Circle) (α : ℝ) : wedgeIsometry u α 0 = 1 := by
+  rw [wedgeIsometry_of_even u α Even.zero, Int.cast_zero, zero_mul, Circle.exp_zero, map_one]
+
+/-- The wedge isometry `w_j` maps the direction at angle `β` from the bisector to the direction at
+angle `jα + β` for even and `jα - β` for odd `j`. -/
+theorem wedgeIsometry_apply (u : Circle) (α : ℝ) (j : ℤ) (r β : ℝ) :
+    wedgeIsometry u α j (r * (u * Circle.exp β : Circle)) =
+      r * (u * Circle.exp (j * α + (j.negOnePow : ℤ) * β) : Circle) := by
+  by_cases hj : Even j
+  · rw [wedgeIsometry_of_even u α hj, Int.negOnePow_even j hj, rotation_apply]
+    simp only [Units.val_one, Int.cast_one, one_mul, Circle.exp_add, Circle.coe_mul]
+    ring
+  · have h : u ^ 2 * Circle.exp (j * α) * (u * Circle.exp β)⁻¹ =
+        u * Circle.exp (j * α + -β) := by
+      rw [Circle.exp_add, Circle.exp_neg, mul_inv_eq_iff_eq_mul, pow_two, mul_mul_mul_comm u _ u,
+        inv_mul_cancel_right]
+    rw [wedgeIsometry_of_not_even u α hj, Int.negOnePow_odd j (Int.not_even_iff_odd.1 hj),
+      Complex.conjReflection_apply]
+    simp only [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul, ← h,
+      map_mul (starRingEnd ℂ) (r : ℂ), Complex.conj_ofReal, ← Circle.coe_inv_eq_conj,
+      Circle.coe_mul (_ * _) (_⁻¹)]
+    ring
+
+/-- Reflection in the line at angle `ε α / 2` from the bisector, `ε` odd, leads from the wedge
+isometry `w_j` to `w_{j ± ε}`. For `ε = ±1` this is the reflection in a side of the sector, and
+`w_{j ± ε}` is a neighbour of `w_j`. -/
+theorem wedgeIsometry_mul_conjReflection (u : Circle) (α : ℝ) {ε : ℤ} (hε : Odd ε)
+    (j : ℤ) : wedgeIsometry u α j * conjReflection (u ^ 2 * Circle.exp (ε * α)) =
+      wedgeIsometry u α (j + j.negOnePow * ε) := by
+  have hne : ¬ Even ((j.negOnePow : ℤ) * ε) := by
+    rcases Int.isUnit_iff.1 j.negOnePow.isUnit with h | h <;> rw [h] <;> simpa using hε
+  by_cases hj : Even j
+  · have hj' : ¬ Even (j + j.negOnePow * ε) := fun h => hne ((Int.even_add.1 h).1 hj)
+    rw [wedgeIsometry_of_even u α hj, wedgeIsometry_of_not_even u α hj',
+      Int.negOnePow_even j hj, Units.val_one, Complex.rotation_mul_conjReflection, one_mul,
+      Int.cast_add, add_mul, Circle.exp_add]
+    congr 1
+    ac_rfl
+  · have hj' : Even (j + j.negOnePow * ε) := Int.even_add.2 (iff_of_false hj hne)
+    rw [wedgeIsometry_of_not_even u α hj, wedgeIsometry_of_even u α hj',
+      Int.negOnePow_odd j (Int.not_even_iff_odd.1 hj), Units.val_neg, Units.val_one,
+      Complex.conjReflection_mul_conjReflection, neg_one_mul, Int.cast_add, Int.cast_neg, add_mul,
+      neg_mul, Circle.exp_add, Circle.exp_neg]
+    congr 1
+    rw [mul_inv]
+    calc u ^ 2 * Circle.exp (j * α) * ((u ^ 2)⁻¹ * (Circle.exp (ε * α))⁻¹)
+        = (u ^ 2 * (u ^ 2)⁻¹) * (Circle.exp (j * α) * (Circle.exp (ε * α))⁻¹) := by ac_rfl
+      _ = _ := by rw [mul_inv_cancel, one_mul]
+
+/-- **There are `2n` wedge isometries** when the opening is `α = π m / n` in lowest terms:
+`w_i = w_j` exactly when `2n` divides `i - j`. -/
+theorem wedgeIsometry_eq_iff (u : Circle) {α : ℝ} {m n : ℕ} (hn : n ≠ 0) (hmn : m.Coprime n)
+    (hα : α = Real.pi * m / n) {i j : ℤ} :
+    wedgeIsometry u α i = wedgeIsometry u α j ↔ (2 * n : ℤ) ∣ i - j := by
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have hexp : Circle.exp (i * α) = Circle.exp (j * α) ↔ (2 * n : ℤ) ∣ (i - j) * m := by
+    rw [Circle.exp_eq_exp]
+    refine exists_congr fun k => ?_
+    rw [hα, ← Int.cast_inj (α := ℝ)]
+    push_cast
+    constructor <;> intro h
+    · field_simp at h
+      linear_combination h
+    · field_simp
+      linear_combination h
+  constructor
+  · intro h
+    have hpar : Even i ↔ Even j := by
+      by_cases hi : Even i <;> by_cases hj : Even j <;> simp only [hi, hj]
+      · rw [wedgeIsometry_of_even u α hi, wedgeIsometry_of_not_even u α hj] at h
+        exact absurd h (Complex.rotation_ne_conjReflection _ _)
+      · rw [wedgeIsometry_of_not_even u α hi, wedgeIsometry_of_even u α hj] at h
+        exact absurd h (Complex.conjReflection_ne_rotation _ _)
+    have hdvd : (2 * n : ℤ) ∣ (i - j) * m := by
+      refine hexp.1 ?_
+      by_cases hi : Even i
+      · rw [wedgeIsometry_of_even u α hi, wedgeIsometry_of_even u α (hpar.1 hi)] at h
+        exact rotation_injective h
+      · rw [wedgeIsometry_of_not_even u α hi, wedgeIsometry_of_not_even u α (hpar.not.1 hi),
+          Complex.conjReflection_inj] at h
+        exact mul_left_cancel h
+    obtain ⟨l, hl⟩ : Even (i - j) := Int.even_sub.2 hpar
+    rw [show i - j = 2 * l by lia] at hdvd ⊢
+    rw [mul_assoc] at hdvd
+    refine mul_dvd_mul_left 2 ((Int.isCoprime_iff_gcd_eq_one.2 ?_).dvd_of_dvd_mul_right
+      ((mul_dvd_mul_iff_left two_ne_zero).1 hdvd))
+    rw [Int.gcd_natCast_natCast]
+    exact hmn.symm
+  · intro h
+    have hpar : Even i ↔ Even j := Int.even_sub.1 (even_iff_two_dvd.2 ((dvd_mul_right 2 _).trans h))
+    have he := hexp.2 (h.mul_right _)
+    by_cases hi : Even i
+    · rw [wedgeIsometry_of_even u α hi, wedgeIsometry_of_even u α (hpar.1 hi), he]
+    · rw [wedgeIsometry_of_not_even u α hi, wedgeIsometry_of_not_even u α (hpar.not.1 hi), he]
+
+/-- The wedge of angle `α` has bisector `exp(iα/2)`, and its `j`-th wedge isometry is the inverse of
+the fold of the `j`-th sector. -/
+theorem wedgeIsometry_exp_inv (α : ℝ) (j : ℤ) :
+    (wedgeIsometry (Circle.exp (α / 2)) α j)⁻¹ = sectorFold α j := by
+  by_cases hj : Even j
+  · rw [wedgeIsometry_of_even _ α hj, sectorFold_of_even α hj, ← map_inv, Circle.exp_neg]
+  · rw [wedgeIsometry_of_not_even _ α hj, sectorFold_of_odd α (Int.not_even_iff_odd.1 hj),
+      Complex.conjReflection_inv, sideReflection_eq_conjReflection_sq, ← Circle.exp_nsmul,
+      ← Circle.exp_nsmul, ← Circle.exp_add]
+    congr 2
+    simp only [nsmul_eq_mul]
+    push_cast
+    ring
 
 /-! ### The unfolded line -/
 

@@ -54,6 +54,8 @@ than the matrix size it vanishes, without characteristic assumptions.
 * `Matrix.mul_coeff_charpolyRev_eq_neg_sum`: **Newton's identities** for the traces of the powers
   of a matrix over any commutative ring; `LinearMap.mul_coeff_reverse_charpoly_eq_neg_sum` is the
   same statement for an endomorphism of a finite free module.
+* `Matrix.trace_pow_add_mul_coeff_charpolyRev_mem`: over any commutative ring, `p_r + r c_r` lies in
+  every subring containing the lower coefficients `c_1, …, c_(r-1)`.
 * `Matrix.trace_pow_eq_aeval_newtonMvPolynomial`: over any commutative ring, `tr (A ^ k)` is the
   integer Newton polynomial `TauCeti.newtonMvPolynomial ℤ d k` evaluated at the signed
   coefficients `(-1) ^ j c_j` of `det (1 - X A)`, for `j = 1, …, d`.
@@ -242,6 +244,27 @@ theorem mul_coeff_charpolyRev_eq_neg_sum (A : Matrix n n R) (r : ℕ) :
   have h := congrArg φ hU
   simpa only [map_mul, map_natCast, map_neg, map_sum, ← Polynomial.coeff_map,
     ← charpolyRev_map, AddMonoidHom.map_trace, Matrix.map_pow, hmap] using h
+
+/-- **Newton's identities modulo the lower coefficients.** For `c_r` the coefficients of
+`det (1 - X A)`, the element `tr (A ^ r) + r c_r` is an integer polynomial in `c_1, …, c_(r-1)`: it
+lies in every subring containing them. -/
+theorem trace_pow_add_mul_coeff_charpolyRev_mem {S : Type*} [SetLike S R] [SubringClass S R]
+    (A : Matrix n n R) (s : S) {r : ℕ}
+    (hs : ∀ j, 0 < j → j < r → A.charpolyRev.coeff j ∈ s) :
+    (A ^ r).trace + r * A.charpolyRev.coeff r ∈ s := by
+  induction r using Nat.strong_induction_on with
+  | _ r ih =>
+    obtain _ | r := r
+    · simp
+    have h := A.mul_coeff_charpolyRev_eq_neg_sum (r + 1)
+    simp only [sum_range_succ, Nat.sub_self, coeff_charpolyRev_zero, one_mul,
+      Nat.add_sub_add_right] at h
+    rw [h, neg_add_rev, add_neg_cancel_left]
+    refine neg_mem (sum_mem fun j hj ↦ ?_)
+    rw [mem_range] at hj
+    refine mul_mem (hs _ (by omega) (by omega)) ?_
+    simpa using sub_mem (ih (j + 1) (by omega) fun k hk hkj ↦ hs k hk (by omega))
+      (mul_mem (natCast_mem s (j + 1)) (hs (j + 1) j.succ_pos (by omega)))
 
 /-- **The power sums are integer polynomials in the coefficients.** Over any commutative ring, the
 trace of the `k`-th power of a `d × d` matrix `A` is the integer Newton polynomial
