@@ -367,6 +367,22 @@ theorem chevalleyGraphAut_map_torusPoints_eq_iff (hσ : σ ∈ t.diagramSymmetry
     funext_iff, ← σ.forall_congr_right]
   simp
 
+/-- Let `c` be a unit of infinite order fixed by `φ`. The graph–field map `γ_σ ∘ G(φ)` fixes `T(c^l)`
+exactly when the cocharacter `l` is invariant under `σ`. -/
+theorem chevalleyGraphAut_map_torusPoints_zpow_eq_iff (hσ : σ ∈ t.diagramSymmetry) {A : Type v}
+    [CommRing A] {φ : A →+* A} {c : Aˣ} (hφ : φ c = c) (hc : ¬IsOfFinOrder c)
+    (l : Fin t.rank → ℤ) :
+    (t.chevalleyGraphAut ht hσ A).toMonoidHom.comp
+        (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ)
+        ((t.scChevalleyDatum ht).torusPoints A fun i ↦ c ^ l i) =
+          (t.scChevalleyDatum ht).torusPoints A (fun i ↦ c ^ l i) ↔
+      ∀ i, l (σ i) = l i := by
+  have hφ' : Units.map (φ : A →* A) c = c := Units.ext (by simpa using hφ)
+  rw [chevalleyGraphAut_map_torusPoints_eq_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [map_zpow, hφ', (injective_zpow_iff_not_isOfFinOrder.mpr hc).eq_iff, eq_comm]
+
 /-- **Graph–field maps are natural in the value ring.** A homomorphism `f` of value rings that
 intertwines the endomorphisms `φ` and `ψ` intertwines the maps `γ_σ ∘ G(φ)` and `γ_σ ∘ G(ψ)` of the
 two point groups. -/

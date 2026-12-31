@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Braid.Coxeter
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
 import TauCeti.GroupTheory.Coxeter.Matsumoto
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coxeter
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Based
 
 /-!
 # Graph automorphisms on the Weyl subgroup and fixed Weyl representatives
@@ -274,17 +275,6 @@ theorem weylSubgroupGraphAut_list_prod_simpleWeylLift (hσ : σ ∈ t.diagramSym
     t.weylSubgroupGraphAut ht hσ A (l.map ((t.scChevalleyDatum ht).simpleWeylLift A)).prod =
       ((l.map σ).map ((t.scChevalleyDatum ht).simpleWeylLift A)).prod := by
   simp only [map_list_prod, List.map_map, Function.comp_def, weylSubgroupGraphAut_simpleWeylLift]
-
-/-- The action of the diagram automorphism on the Weyl group permutes the letters of a word in the
-simple reflections. -/
-@[simp]
-theorem weylGroupEquiv_diagramAut_simplyConnectedWeylWordProd (hσ : σ ∈ t.diagramSymmetry)
-    (l : List (Fin t.rank)) :
-    (t.diagramAut ht hσ).weylGroupEquiv (t.simplyConnectedWeylWordProd ht l) =
-      t.simplyConnectedWeylWordProd ht (l.map σ) := by
-  simp only [simplyConnectedWeylWordProd_eq_prod_map, map_list_prod, List.map_map,
-    Function.comp_def, RootPairing.Equiv.weylGroupEquiv_ofIdx, diagramAut_indexEquiv,
-    diagramRootPerm_simpleIndex]
 
 /-- **Fixed Weyl representatives.** Let `φ` be an endomorphism of a nontrivial commutative ring `A`
 and `F = γ_σ ∘ G(φ)`. A Weyl group element `w` is represented by a point of the Weyl subgroup fixed

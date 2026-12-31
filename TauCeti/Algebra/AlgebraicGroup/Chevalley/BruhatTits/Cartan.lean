@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
 import TauCeti.Algebra.Algebra.Operations
 import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
@@ -505,11 +506,8 @@ theorem exists_eq_map_mul_torusPoints_zpow_mul_map {p : O} (hp : Irreducible p) 
         ⟨v, hv, s, e, Subgroup.mem_top _, h⟩)
       (Subgroup.mem_top g⁻¹)
   -- Split `s` into a power of the uniformizer and units of `O`.
-  have hs (i : Fin t.rank) : ∃ (n : ℤ) (u : Oˣ), s i = π ^ n * Units.map (algebraMap O K) u := by
-    obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hp
-      (s i).ne_zero
-    exact ⟨n, u, Units.ext (by simp [hu, hπ, Units.smul_def, Algebra.smul_def, mul_comm])⟩
-  choose l r hr using hs
+  choose l r hr using fun i ↦
+    IsDiscreteValuationRing.exists_eq_zpow_mul_unitsMap_algebraMap hp hπ (s i)
   obtain rfl : s = (fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap O K) (r i) := funext hr
   refine ⟨-l, D.mem_dominantCocharacters_iff.mpr fun i ↦ ?_, k'⁻¹, D.torusPoints O r⁻¹ * k⁻¹, ?_⟩
   · obtain ⟨n, hn, c, hc⟩ := D.exists_map_eq_torusCharacter_simpleRoot_zpow_neg

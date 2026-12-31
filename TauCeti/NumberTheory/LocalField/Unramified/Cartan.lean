@@ -28,9 +28,9 @@ group and for the units of `𝒪[Breve E]`
 
 ## Main results
 
-* `TauCeti.DynkinType.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_frobenius_eq`: the
+* `TauCeti.DynkinType.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_frobenius_eq`: the
   Iwasawa decomposition.
-* `TauCeti.DynkinType.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_frobenius_eq`:
+* `TauCeti.DynkinType.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_frobenius_eq`:
   the Cartan decomposition.
 
 ## References
@@ -71,7 +71,7 @@ local notation "ι" => GeneralLinear.IntegralPointsPresentation.map
 /-- **The Iwasawa decomposition of an unramified group.** Every point `g` of `𝒢(Breve E)` fixed by
 `F = γ_σ ∘ 𝒢(φ)` is a product `b k` with `b` in the Borel subgroup and `k ∈ 𝒢(𝒪[Breve E])` fixed by
 `F`. Then `b = g k⁻¹` is fixed by `F` too. -/
-theorem exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_frobenius_eq
+theorem exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_frobenius_eq
     {g : (t.scChevalleyDatum ht).points (Breve E)}
     (hg : Φ[Breve E, MaxUnramifiedCompletion.frobenius E] g = g) :
     ∃ b ∈ (t.scChevalleyDatum ht).borelSubgroup (Breve E),
@@ -85,7 +85,7 @@ theorem exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_frobenius_eq
 uniformizer of `E`. Every point of `𝒢(Breve E)` fixed by `F = γ_σ ∘ 𝒢(φ)` lies in the double coset
 `G₀ T(π^l) G₀`, with `G₀ = 𝒢(𝒪[Breve E])^F`, of exactly one dominant cocharacter `l` invariant
 under `σ`. -/
-theorem existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_frobenius_eq
+theorem existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_frobenius_eq
     {p : 𝒪[E]} (hp : Irreducible p) {π : (Breve E)ˣ} (hπ : (π : Breve E) = algebraMap E (Breve E) p)
     {g : (t.scChevalleyDatum ht).points (Breve E)}
     (hg : Φ[Breve E, MaxUnramifiedCompletion.frobenius E] g = g) :

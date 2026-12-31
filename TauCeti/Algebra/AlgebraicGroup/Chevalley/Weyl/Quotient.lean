@@ -18,7 +18,8 @@ commutative ring, the quotient of `weylSubgroup` by its actual character-lattice
 canonically isomorphic to the Weyl group of the pinned root datum. The equivalence sends the class
 of every Steinberg Weyl representative `n_γ(s)` to the reflection `s_γ`, and evaluates the
 word-times-torus normal form of any Weyl-subgroup element as the corresponding Weyl-group word
-product. Its inverse is the Coxeter lift `ChevalleyDatum.weylQuotientLift`
+product. Conjugation by an element of `weylSubgroup` acts on the characters of the torus through its
+class (`ChevalleyDatum.exists_isCharacterMap_conj_inv`). The inverse is the Coxeter lift `ChevalleyDatum.weylQuotientLift`
 (`ChevalleyDatum.weylSubgroupQuotientMulEquiv_symm_apply`), which is therefore injective, and the
 equivalence is compatible with scalar extension
 (`ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap`). Over a field, the kernel of
@@ -151,6 +152,28 @@ theorem weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints
   rw [D.weylSubgroupQuotientMulEquiv_mk_apply A, map_mul,
     D.map_list_prod_simpleWeylLift A (D.residueHom A) (D.residueHom_simpleWeylLift A) l,
     D.residueHom_torusPoints A s, mul_one]
+
+/-- **The Weyl subgroup acts on the characters of the torus through the Weyl group**: for `n` in the
+Weyl subgroup, `t ↦ n⁻¹ t n` acts on characters by the class of `n`. -/
+theorem exists_isCharacterMap_conj_inv [Nontrivial A] (n : N) :
+    ∃ X : Module.End ℤ (Fin t.rank → ℤ),
+      IsCharacterMap (D.torusPoints A)
+        (MulAut.conj (n : D.points A)⁻¹ : D.points A →* D.points A) X ∧
+      ∀ χ, D.weightLatticeEmbedding (X χ) =
+        D.weylSubgroupQuotientMulEquiv A (QuotientGroup.mk n) • D.weightLatticeEmbedding χ := by
+  obtain ⟨l, s, hls⟩ := (D.mem_weylSubgroup_iff_exists_list_prod_mul_torusPoints A).mp n.property
+  have hn : n = (l.map (D.simpleWeylLift A)).prod *
+      ⟨D.torusPoints A s, D.torusPoints_mem_weylSubgroup A s⟩ :=
+    Subtype.ext (by rw [Subgroup.coe_mul, D.coe_list_prod_simpleWeylLift, hls])
+  refine ⟨(l.map D.simpleReflectionCharacterMap).prod, isCharacterMap_iff.mpr fun r ↦ ?_,
+    fun χ ↦ ?_⟩
+  · -- The torus factor of `n` acts trivially on the torus.
+    have h := (D.isCharacterMap_conj_inv_weylWord l A).map_apply r
+    rw [MonoidHom.coe_ofClass] at h ⊢
+    rw [← hls, mul_inv_rev, map_mul, MulAut.mul_apply, h, MulAut.conj_apply, inv_inv, ← map_inv,
+      ← map_mul, ← map_mul, inv_mul_cancel_comm]
+  · rw [hn, D.weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints,
+      D.weightLatticeEmbedding_list_prod_simpleReflectionCharacterMap]
 
 /-- The inverse Weyl quotient equivalence sends a root reflection `s_γ` to the class of
 Steinberg's Weyl element `n_γ(1)`. -/
