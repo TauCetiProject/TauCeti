@@ -33,7 +33,7 @@ corepresentation is a representation of a presheaf of groups on `Cᵒᵖ`, to wh
   values written multiplicatively.
 * `CategoryTheory.Functor.RepresentableBy.homMulEquivOfMapMul`: the same bijection as a
   multiplicative equivalence when the pointwise group law agrees with addition. Its evaluation
-  laws cover the unit, finite products, inverses, and division.
+  laws cover the unit, powers, finite products, inverses, and division.
 * `CategoryTheory.Functor.grpObjOfCorepresentableBy`: the group object structure on the opposite
   of an object corepresenting a functor to groups.
 -/
@@ -105,6 +105,14 @@ theorem homEquiv_one_of_map_mul : r.homEquiv (1 : T ⟶ M) = 0 := by
   -- The carrier of `F.obj (op T)` is its value under the forgetful functor.
   simpa only [r.homMulEquivOfMapMul_toAdd hmul, toAdd_one] using!
     congrArg Multiplicative.toAdd (map_one (r.homMulEquivOfMapMul hmul))
+
+include hmul in
+/-- A multiplicative representing equivalence sends powers of a point to multiples of its
+section. -/
+theorem homEquiv_pow_of_map_mul (a : T ⟶ M) (n : ℕ) :
+    r.homEquiv (a ^ n) = n • r.homEquiv a := by
+  simpa only [r.homMulEquivOfMapMul_toAdd hmul, toAdd_pow] using!
+    congrArg Multiplicative.toAdd (map_pow (r.homMulEquivOfMapMul hmul) a n)
 
 include hmul in
 /-- A multiplicative representing equivalence sends products of points to sums of sections. -/

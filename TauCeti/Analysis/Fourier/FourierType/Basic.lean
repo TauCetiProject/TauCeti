@@ -66,10 +66,11 @@ A Fourier bound for a nonzero `X` restricts to scalar functions `φ ⊗ x`, `‖
 it is a Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). At `q = ∞`, again for
 `p < ∞`, the converse holds: a Fourier bound for the scalar field is one for every complex Banach
 space (`TauCeti.FourierBound.of_complex_top`). By the failure of the
-Hausdorff–Young inequality for `p > 2`, a nonzero space can therefore have a Fourier bound at the
-conjugate exponents `(p, p')` only for `p ≤ 2` (`TauCeti.FourierBound.le_two`), which is why
-Fourier type is only considered for `1 ≤ p ≤ 2`. Hence a nonzero space with no Fourier bound at
-finite conjugate exponents has a Fourier bound at `(p, p')` exactly when `p = 1`
+Hausdorff–Young inequality for `p > 2`, on a nonzero `V` a nonzero space can therefore have a
+Fourier bound at the conjugate exponents `(p, p')` only for `p ≤ 2`
+(`TauCeti.FourierBound.le_two`), which is why Fourier type is only considered for `1 ≤ p ≤ 2`.
+Hence, on a nonzero `V`, a nonzero space with no Fourier bound at finite conjugate exponents has a
+Fourier bound at `(p, p')` exactly when `p = 1`
 (`TauCeti.exists_fourierBound_iff_eq_top_of_forall_not_fourierBound`).
 
 For `p < ∞`, Fourier type is a property of the scalar Fourier operator `T : Lᵖ(V) → L^q(V)` acting
@@ -103,8 +104,8 @@ namespace TauCeti
 
 /-- `A` is a *Fourier bound* for the complex normed space `X` at the exponents `(p, q)` on `V`:
 some bounded operator `U : Lᵖ(V; X) → L^q(V; X)` with `‖U‖ ≤ A` agrees almost everywhere with the
-Fourier integral `𝓕 f` on every integrable `f ∈ Lᵖ(V; X)`. For `q = p'` the conjugate exponent this
-says that `X` has Fourier type `p` with constant at most `A`.
+Fourier integral `𝓕 f` on every integrable `f ∈ Lᵖ(V; X)`. For `1 ≤ p ≤ 2` and `q = p'` the
+conjugate exponent this says that `X` has Fourier type `p` with constant at most `A`.
 
 The notion is meant for Banach spaces. For an incomplete `X` the Bochner integral vanishes, so
 `𝓕 f = 0` and every `A` (even `0`) is a Fourier bound. The predicate itself does not assume

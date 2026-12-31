@@ -121,6 +121,21 @@ theorem dyadicBlockIndex_eq_neg_natCast_add_one_iff {n : ℕ} {x : ℝ} :
   rw [← dyadicBlockIndex_eq_natCast_add_one_iff, dyadicBlockIndex_neg]
   omega
 
+/-- Every fibre of the signed block index is an interval. -/
+theorem ordConnected_fiber_dyadicBlockIndex (j : ℤ) :
+    {ξ : ℝ | dyadicBlockIndex ξ = j}.OrdConnected := by
+  match j with
+  | 0 =>
+    simp only [dyadicBlockIndex_eq_zero_iff, abs_lt]
+    exact ordConnected_Ioo
+  | .ofNat (n + 1) =>
+    simp only [Int.ofNat_eq_natCast, Nat.cast_add, Nat.cast_one,
+      dyadicBlockIndex_eq_natCast_add_one_iff]
+    exact ordConnected_Ico
+  | .negSucc n =>
+    simp only [Int.negSucc_eq, dyadicBlockIndex_eq_neg_natCast_add_one_iff]
+    exact ordConnected_Ico.preimage_anti (f := fun x : ℝ ↦ -x) (fun _ _ h ↦ neg_le_neg h)
+
 /-- Sampling the real block index at integers gives the signed binary-logarithm convention
 for dyadic Fourier bands, with the zero block retained. -/
 @[simp]
