@@ -95,7 +95,8 @@ dyadic series.
 
 * `TauCeti.tsum_dyadic_rpow_le_of_le_mul_rpow`: a power bound on `f (2^k)` gives a geometric
   bound on its weighted dyadic sum in `ℝ≥0∞`, allowing an infinite constant.
-* `TauCeti.sum_min_zpow_mul_rpow_neg_le`: the uniform bound over any finite set of scales.
+* `TauCeti.sum_min_zpow_mul_rpow_neg_le`: the uniform bound over any finite set of scales, and
+  `TauCeti.tsum_ofReal_min_zpow_mul_rpow_neg_le`: the same bound for the series over `ℤ` in `ℝ≥0∞`.
 * `TauCeti.exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le`: for `0 < s < t`,
   `∑ⱼ (2^j)^s (1 + 2^j r)^(-t) ≤ C r^(-s)` for every `r > 0`, summed over `j ∈ ℤ`.
 * `TauCeti.exists_tsum_rpow_mul_one_add_rpow_neg_le`: the same bound for the sum over `j ∈ ℕ`.
@@ -199,6 +200,23 @@ theorem sum_min_zpow_mul_rpow_neg_le {b δ : ℝ} (hb : 1 < b) (hδ : 0 < δ) (u
     _ = ∑ i ∈ s.map (addRightEmbedding m), f i := by simp
     _ ≤ (1 - q)⁻¹ + (1 - b⁻¹)⁻¹ := sum_le_hasSum _ (fun i _ ↦ by positivity) hf
     _ = (1 - b⁻¹)⁻¹ + (1 - q)⁻¹ := add_comm _ _
+
+/-- For `b > 1` and `δ > 0`, the series of `min (b ^ j u) ((b ^ j u) ^ (-δ))` over `j ∈ ℤ`, in
+`ℝ≥0∞`, is at most `(1 - b⁻¹)⁻¹ + (1 - b ^ (-δ))⁻¹`, independently of `u`. This is the series form
+of `sum_min_zpow_mul_rpow_neg_le`. -/
+theorem tsum_ofReal_min_zpow_mul_rpow_neg_le {b δ : ℝ} (hb : 1 < b) (hδ : 0 < δ) (u : ℝ) :
+    ∑' j : ℤ, ENNReal.ofReal (min (b ^ j * u) ((b ^ j * u) ^ (-δ))) ≤
+      ENNReal.ofReal ((1 - b⁻¹)⁻¹ + (1 - b ^ (-δ))⁻¹) := by
+  obtain hu | hu := le_or_gt u 0
+  · -- Every term is nonpositive.
+    have h0 (j : ℤ) : ENNReal.ofReal (min (b ^ j * u) ((b ^ j * u) ^ (-δ))) = 0 :=
+      ENNReal.ofReal_of_nonpos ((min_le_left _ _).trans
+        (mul_nonpos_of_nonneg_of_nonpos (by positivity) hu))
+    simp [h0]
+  · rw [tsum_eq_iSup_sum]
+    refine iSup_le fun s ↦ ?_
+    rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
+    exact ENNReal.ofReal_le_ofReal (sum_min_zpow_mul_rpow_neg_le hb hδ u s)
 
 /-- With `u = 2^j r`, the term `(2^j)^s (1 + 2^j r)^(-t)` is `r^(-s)` times
 `u^s (1 + u)^(-t) ≤ min (u^s) ((u^s)^(-δ))`, where `u^s = b^j r^s` for `b = 2^s` and

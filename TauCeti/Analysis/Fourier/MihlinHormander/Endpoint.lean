@@ -32,8 +32,9 @@ applies to it. This file records two consequences, with constants linear in `A`:
 The hypothesis `N > n` is used only so that `φ.multiplierKernel m` is a standard kernel, which is
 proved by estimating the kernel pointwise. It is not needed for the endpoint bounds themselves: the
 classical proofs give them from Hörmander's integral condition on the kernel, which holds under
-Mihlin's condition with `2N > n` derivatives. The weak type `(1, 1)` endpoint is proved under that
-hypothesis, as
+Mihlin's condition with `2N > n` derivatives
+(`ContDiffBump.exists_setLIntegral_eNorm_multiplierKernel_sub_sub_le`). The weak type `(1, 1)`
+endpoint is proved under that hypothesis, as
 `TauCeti.exists_mul_volume_lt_enorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`.
 
 ## References
