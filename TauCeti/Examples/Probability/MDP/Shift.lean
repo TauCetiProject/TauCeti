@@ -19,10 +19,11 @@ bounded functions. For `γ < 1`:
   stationary policy and the expected discounted return of every history-dependent policy;
 * the optimal value has norm `1 / (1 + γ)`, strictly below the general bound
   `rewardBound / (1 - γ) = 1 / (1 - γ)` if `γ > 0`;
-* the discounted occupancy measure from `0` is the geometric law with success probability `1 - γ`.
+* the discounted occupancy measure from `0` is the geometric law with success probability `1 - γ`,
+  which has mass `(1 - γ) γ ^ n` at `n`.
 
 The rewards of a Markov decision process are bounded, which excludes the reward `n` at the
-state `n`.
+state `n` for every nonempty type of actions.
 -/
 
 public section
@@ -64,6 +65,7 @@ theorem expect_shift (v : ℕ → ℝ) (n : ℕ) (a : Unit) : shift.expect v n a
 variable {γ : ℝ≥0}
 
 /-- The Bellman operator of the shift sends `v` to `n ↦ (-1) ^ n + γ v (n + 1)`. -/
+@[simp]
 theorem bellman_shift_apply (γ : ℝ≥0) (v : BoundedFn ℕ) (n : ℕ) :
     shift.bellman γ v n = (-1) ^ n + γ * v (n + 1) := by
   simp [bellman_apply]
@@ -101,48 +103,48 @@ theorem norm_optimalValue_shift (hγ : γ < 1) : ‖shift.optimalValue γ‖ = 1
 `rewardBound / (1 - γ)`. -/
 example (hγ₀ : 0 < γ) (hγ : γ < 1) :
     ‖shift.optimalValue γ‖ < shift.rewardBound / (1 - γ) := by
-  have h₀ : (0 : ℝ) < γ := hγ₀
-  have h₁ : (γ : ℝ) < 1 := hγ
+  have h₀ : (0 : ℝ) < γ := NNReal.coe_pos.2 hγ₀
+  have h₁ : (γ : ℝ) < 1 := NNReal.coe_lt_one.2 hγ
   rw [norm_optimalValue_shift hγ, rewardBound_shift]
   exact one_div_lt_one_div_of_lt (by linarith) (by linarith)
 
-/-- Rewards are bounded, so no Markov decision process on `ℕ` has the reward `n` at the
-state `n`. -/
-example : ¬∃ M : MDP ℕ Unit, ∀ n a, M.reward n a = n := by
+/-- Rewards are bounded, so no Markov decision process on `ℕ` with a nonempty type of actions has
+the reward `n` at the state `n`. -/
+example {A : Type*} [Nonempty A] : ¬∃ M : MDP ℕ A, ∀ n a, M.reward n a = n := by
   rintro ⟨M, hM⟩
   obtain ⟨n, hn⟩ := exists_nat_gt M.rewardBound
-  have h := M.abs_reward_le n ()
+  have h := M.abs_reward_le n (Classical.arbitrary A)
   rw [hM, Nat.abs_cast] at h
   exact h.not_gt hn
 
 /-! ### The occupancy measure -/
 
-/-- For `γ < 1` the success probability `1 - γ` is not `0`. -/
-private theorem symm_ne_zero (hγ : γ < 1) : σ (⟨γ, γ.coe_nonneg, hγ.le⟩ : I) ≠ 0 := fun h ↦ by
-  have := congrArg ((↑) : I → ℝ) h
-  simp only [unitInterval.coe_symm_eq, Set.Icc.coe_zero, sub_eq_zero] at this
-  exact hγ.ne' (by exact_mod_cast this)
-
 /-- For `γ < 1` the discounted occupancy measure of the shift from `0` is the geometric law with
 success probability `1 - γ`. -/
 theorem occupancy_shift_zero (hγ : γ < 1) (π : ℕ → PMF Unit) :
-    shift.occupancy γ π 0 = geometricMeasure (σ ⟨γ, γ.coe_nonneg, hγ.le⟩) := by
+    shift.occupancy γ π 0 = geometricMeasure (σ ⟨γ, γ.coe_nonneg, NNReal.coe_le_one.2 hγ.le⟩) := by
+  have hσ : σ (⟨γ, γ.coe_nonneg, NNReal.coe_le_one.2 hγ.le⟩ : I) ≠ 0 :=
+    unitInterval.symm_eq_zero.not.2 (unitInterval.lt_one_iff_ne_one.1 (NNReal.coe_lt_one.2 hγ))
   have hw (n : ℕ) : ENNReal.ofReal ((γ : ℝ) ^ n * (1 - γ)) = (1 - (γ : ℝ≥0∞)) * γ ^ n := by
-    have h₁ : (0 : ℝ) ≤ 1 - γ := sub_nonneg.2 hγ.le
+    have h₁ : (0 : ℝ) ≤ 1 - γ := sub_nonneg.2 (NNReal.coe_le_one.2 hγ.le)
     rw [mul_comm, ENNReal.ofReal_mul h₁, ENNReal.ofReal_pow γ.coe_nonneg,
       ENNReal.ofReal_sub _ γ.coe_nonneg, ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal]
   rw [shift.occupancy_eq_sum_smul_dirac_iterate (f := Nat.succ) fun n a _ ↦ trans_shift n a,
-    geometricMeasure_eq (symm_ne_zero hγ)]
+    geometricMeasure_eq hσ]
   ext t ht
   simp only [FunLike.coe_smul, Pi.smul_apply, Measure.sum_apply _ ht, smul_eq_mul,
     ← ENNReal.tsum_mul_left, Nat.succ_iterate, zero_add, unitInterval.coe_symm_eq, sub_sub_cancel,
     hw, mul_assoc]
 
-/-- For `γ < 1` the discounted occupancy measure of the shift from `0` has mass `(1 - γ) γ ^ n` at
-`n`. -/
-example (hγ : γ < 1) (π : ℕ → PMF Unit) (n : ℕ) :
+/-- For `γ ≤ 1` the discounted occupancy measure of the shift from `0` has mass `(1 - γ) γ ^ n` at
+`n`. For `γ = 1` it is the zero measure. -/
+theorem occupancy_shift_zero_real_singleton (hγ : γ ≤ 1) (π : ℕ → PMF Unit) (n : ℕ) :
     (shift.occupancy γ π 0).real {n} = (1 - γ) * (γ : ℝ) ^ n := by
-  rw [occupancy_shift_zero hγ, geometricMeasure_real_singleton (symm_ne_zero hγ),
-    unitInterval.coe_symm_eq, sub_sub_cancel, mul_comm]
+  rcases hγ.eq_or_lt with rfl | hγ
+  · simp [occupancy_real_apply]
+  · rw [occupancy_shift_zero hγ, geometricMeasure_real_singleton
+        (unitInterval.symm_eq_zero.not.2
+          (unitInterval.lt_one_iff_ne_one.1 (NNReal.coe_lt_one.2 hγ))),
+      unitInterval.coe_symm_eq, sub_sub_cancel, mul_comm]
 
 end TauCeti.Examples.MDPShift

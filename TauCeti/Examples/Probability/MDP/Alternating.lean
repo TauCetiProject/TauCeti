@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MDP.Occupancy
-public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.Logic.Equiv.Bool
 
 /-!
@@ -66,44 +65,6 @@ theorem expect_alternating (v : Bool → ℝ) (s : Bool) (a : Unit) :
 
 variable {γ : ℝ≥0}
 
-/-! ### Values -/
-
-/-- For `γ < 1` the optimal value of the alternating process is `1 / (1 - γ ^ 2)` at `true` and
-`γ / (1 - γ ^ 2)` at `false`. -/
-theorem optimalValue_alternating (hγ : γ < 1) (s : Bool) :
-    alternating.optimalValue γ s = if s then 1 / (1 - (γ : ℝ) ^ 2) else (γ : ℝ) / (1 - γ ^ 2) := by
-  have h2 : 1 - (γ : ℝ) ^ 2 ≠ 0 :=
-    (sub_pos.2 (pow_lt_one₀ γ.coe_nonneg (by exact_mod_cast hγ) two_ne_zero)).ne'
-  -- The Bellman equations at the two states are `x = 1 + γ y` and `y = γ x`.
-  have h (s : Bool) := congrArg (· s) (alternating.bellman_optimalValue hγ)
-  have ht := h true
-  have hf := h false
-  simp only [bellman_apply, reward_alternating, expect_alternating, ciSup_unique] at ht hf
-  simp only [Bool.not_true, Bool.not_false, ite_true, Bool.false_eq_true, ite_false, zero_add]
-    at ht hf
-  cases s
-  · rw [ite_eq_right Bool.false_ne_true, eq_div_iff h2]
-    linear_combination (-1 : ℝ) * hf - γ * ht
-  · rw [ite_eq_left rfl, eq_div_iff h2]
-    linear_combination (-1 : ℝ) * ht - γ * hf
-
-/-- For `γ < 1` the only stationary policy of the alternating process has the value
-`1 / (1 - γ ^ 2)` at `true` and `γ / (1 - γ ^ 2)` at `false`. -/
-theorem value_alternating (hγ : γ < 1) (π : Bool → PMF Unit) (s : Bool) :
-    alternating.value γ π s = if s then 1 / (1 - (γ : ℝ) ^ 2) else (γ : ℝ) / (1 - γ ^ 2) := by
-  rw [value_eq_optimalValue_of_subsingleton, optimalValue_alternating hγ]
-
-/-- For `γ < 1` every history-dependent policy of the alternating process has the expected
-discounted return `1 / (1 - γ ^ 2)` from `true` and `γ / (1 - γ ^ 2)` from `false`. -/
-theorem expectedReturn_alternating (hγ : γ < 1) (π : HistoryPolicy Bool Unit) (s : Bool) :
-    alternating.expectedReturn γ π s =
-      if s then 1 / (1 - (γ : ℝ) ^ 2) else (γ : ℝ) / (1 - γ ^ 2) := by
-  -- All policies have the same return, so `π` may be replaced by a stationary one.
-  rw [alternating.expectedReturn_eq_tsum_of_trans_eq_pure π s trans_alternating reward_alternating,
-    ← alternating.expectedReturn_eq_tsum_of_trans_eq_pure
-      (HistoryPolicy.ofStationary (ofDet fun _ ↦ ())) s trans_alternating reward_alternating,
-    alternating.expectedReturn_eq_value hγ, value_alternating hγ]
-
 /-! ### The transition matrix and its resolvent -/
 
 /-- The transition matrix of the alternating process is the permutation matrix that exchanges the
@@ -138,6 +99,44 @@ theorem inverse_one_sub_smul_transMatrix_alternating (γ : ℝ≥0) :
     simp [Matrix.mul_apply, transMatrix_apply, PMF.pure_apply, Matrix.one_apply] <;>
     field_simp <;> ring
 
+/-! ### Values -/
+
+/-- Every policy of the alternating process has the constant weight table `1`. -/
+private theorem toReal_policy_eq_one (π : Bool → PMF Unit) :
+    (fun s a ↦ (π s a).toReal) = fun _ _ ↦ 1 := by
+  ext s _
+  simpa using (π s).sum_toReal_eq_one
+
+/-- For `γ < 1` the only stationary policy of the alternating process has the value
+`1 / (1 - γ ^ 2)` at `true` and `γ / (1 - γ ^ 2)` at `false`. -/
+theorem value_alternating (hγ : γ < 1) (π : Bool → PMF Unit) (s : Bool) :
+    alternating.value γ π s = if s then 1 / (1 - (γ : ℝ) ^ 2) else (γ : ℝ) / (1 - γ ^ 2) := by
+  -- The mean reward is the unit vector at `true`, so the value is that column of the resolvent.
+  have hr : alternating.meanReward (fun _ _ ↦ 1) = Pi.single true 1 := by
+    ext s
+    cases s <;> simp [meanReward_apply]
+  rw [alternating.coe_value_eq_policyValue hγ, toReal_policy_eq_one, policyValue_def, hr,
+    inverse_one_sub_smul_transMatrix_alternating, mulVec_single_one]
+  simp
+
+/-- For `γ < 1` the optimal value of the alternating process is `1 / (1 - γ ^ 2)` at `true` and
+`γ / (1 - γ ^ 2)` at `false`. -/
+theorem optimalValue_alternating (hγ : γ < 1) (s : Bool) :
+    alternating.optimalValue γ s = if s then 1 / (1 - (γ : ℝ) ^ 2) else (γ : ℝ) / (1 - γ ^ 2) := by
+  rw [← alternating.value_eq_optimalValue_of_subsingleton γ (ofDet fun _ ↦ ()),
+    value_alternating hγ]
+
+/-- For `γ < 1` every history-dependent policy of the alternating process has the expected
+discounted return `1 / (1 - γ ^ 2)` from `true` and `γ / (1 - γ ^ 2)` from `false`. -/
+theorem expectedReturn_alternating (hγ : γ < 1) (π : HistoryPolicy Bool Unit) (s : Bool) :
+    alternating.expectedReturn γ π s =
+      if s then 1 / (1 - (γ : ℝ) ^ 2) else (γ : ℝ) / (1 - γ ^ 2) := by
+  -- All policies have the same return, so `π` may be replaced by a stationary one.
+  rw [alternating.expectedReturn_eq_tsum_of_trans_eq_pure π s trans_alternating reward_alternating,
+    ← alternating.expectedReturn_eq_tsum_of_trans_eq_pure
+      (HistoryPolicy.ofStationary (ofDet fun _ ↦ ())) s trans_alternating reward_alternating,
+    alternating.expectedReturn_eq_value hγ, value_alternating hγ]
+
 /-! ### Discounted visits -/
 
 /-- For every `γ ≠ 1`, the visitation vector of the alternating process from the state `s` is
@@ -160,9 +159,7 @@ theorem visitation_alternating (hγ : γ ≠ 1) (s : Bool) :
 theorem occupancy_alternating_real_singleton (hγ : γ < 1) (π : Bool → PMF Unit) (s s' : Bool) :
     (alternating.occupancy γ π s).real {s'} =
       if s = s' then 1 / (1 + (γ : ℝ)) else (γ : ℝ) / (1 + γ) := by
-  have hπ : (fun s a ↦ (π s a).toReal) = fun _ _ ↦ 1 := by
-    ext s _
-    simpa using (π s).sum_toReal_eq_one
-  rw [alternating.occupancy_real_singleton hγ, hπ, visitation_alternating hγ.ne]
+  rw [alternating.occupancy_real_singleton hγ, toReal_policy_eq_one,
+    visitation_alternating hγ.ne]
 
 end TauCeti.Examples.MDPAlternating

@@ -58,7 +58,9 @@ state space whose singletons are measurable.
 
 Both values are defined with `limUnder` for every `γ`. For `γ < 1` and a countable state space
 whose singletons are measurable, the iterates converge, and the statements about the values in
-this file assume these hypotheses. Outside this regime the iterates can fail to converge: for
+this file that depend on this convergence assume these hypotheses;
+`MDP.value_eq_optimalValue_of_subsingleton` does not depend on it and holds without them. Outside
+this regime the iterates can fail to converge: for
 `γ = 1` and the one-state MDP with reward `1`, the `k`-th iterate of `0` is the constant `k`, so
 the iterates have no limit.
 

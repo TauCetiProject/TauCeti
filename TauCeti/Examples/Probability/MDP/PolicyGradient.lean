@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import TauCeti.Examples.Probability.MDP.Alternating
 public import TauCeti.Probability.MDP.PolicyGradient.GradientDomination
 public import TauCeti.Probability.MDP.PolicyGradient.Lojasiewicz
-import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 /-!
 # Checks for policy gradients on small Markov decision processes
@@ -36,9 +35,9 @@ of gradient domination (`TauCeti.MDP.objective_sub_objective_le_fderiv`) and the
   `σ(t) (1 - σ(t)) / (1 - γ)` and `√2 σ(t) (1 - σ(t)) / (1 - γ)`; the factor
   `min_s π_θ(d s | s)` cannot be dropped, and the inequality fails without `μ ≥ 0` or `ρ ≥ 0`.
 * On the alternating two-state chain `MDPAlternating.alternating`, the visitation vector from the
-  state `true` is `(1 / (1 + γ), γ / (1 + γ))` (`MDPAlternating.visitation_alternating`), of total
-  mass `1`. For `γ > 0` it charges a state that the point mass at `true` does not, so no
-  distribution mismatch coefficient exists.
+  state `true` is `(1 / (1 + γ), γ / (1 + γ))` for `γ ≠ 1`
+  (`MDPAlternating.visitation_alternating`), of total mass `1`. If moreover `γ ≠ 0`, it charges a
+  state that the point mass at `true` does not, so no distribution mismatch coefficient exists.
 
 ## References
 
@@ -535,24 +534,26 @@ end Bandit
 
 open MDPAlternating
 
-/-- The visitation vector of the alternating chain from the state `true` has total mass `1`. -/
-example {γ : ℝ≥0} (hγ : γ < 1) :
+/-- For `γ ≠ 1` the visitation vector of the alternating chain from the state `true` has total
+mass `1`. -/
+example {γ : ℝ≥0} (hγ : γ ≠ 1) :
     ∑ s, alternating.visitation γ (Pi.single true 1) (fun _ _ ↦ 1) s = 1 := by
   have h1 : (1 : ℝ) + γ ≠ 0 := by positivity
-  rw [visitation_alternating hγ.ne, Fintype.sum_bool]
+  rw [visitation_alternating hγ, Fintype.sum_bool]
   simp only [ite_true, Bool.true_eq_false, ite_false]
   field_simp
 
 /-- No finite distribution mismatch coefficient exists when the comparison policy visits a state
-that `μ` does not weight: in the alternating chain with `0 < γ < 1` and `μ = ρ` the point mass at
-`true`, no real `C` satisfies `d^{π'}_ρ ≤ C μ`, because `d^{π'}_ρ false = γ / (1 + γ) > 0`. -/
-example {γ : ℝ≥0} (hγ : γ < 1) (hγ0 : γ ≠ 0) (C : ℝ) :
+that `μ` does not weight: in the alternating chain with `γ ≠ 0`, `γ ≠ 1` and `μ = ρ` the point
+mass at `true`, no real `C` satisfies `d^{π'}_ρ ≤ C μ`, because
+`d^{π'}_ρ false = γ / (1 + γ) > 0`. -/
+example {γ : ℝ≥0} (hγ : γ ≠ 1) (hγ0 : γ ≠ 0) (C : ℝ) :
     ¬ ∀ s, alternating.visitation γ (Pi.single true 1) (fun _ _ ↦ 1) s ≤
       C * (Pi.single true 1 : Bool → ℝ) s := by
   intro h
   have h0 : (0 : ℝ) < γ := by positivity
   have := h false
-  rw [visitation_alternating hγ.ne] at this
+  rw [visitation_alternating hγ] at this
   simp only [Bool.true_eq_false, Bool.false_eq_true, ite_false, ne_eq, not_false_eq_true,
     Pi.single_eq_of_ne, mul_zero] at this
   exact (div_pos h0 (by positivity)).not_ge this

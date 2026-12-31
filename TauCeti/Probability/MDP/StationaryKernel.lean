@@ -87,13 +87,9 @@ theorem stationaryKernel_eq_deterministic {π : S → PMF A} {f : S → S}
   rw [stationaryKernel_def, ← Kernel.ofPMF_pure]
   congr 1
   funext s
-  rw [← PMF.bind_const (π s) (PMF.pure (f s))]
-  ext s'
-  rw [PMF.bind_apply, PMF.bind_apply]
-  refine tsum_congr fun a ↦ ?_
-  by_cases ha : a ∈ (π s).support
-  · rw [h s a ha]
-  · rw [(PMF.apply_eq_zero_iff _ _).2 ha, zero_mul, zero_mul]
+  rw [← PMF.bind_const (π s) (PMF.pure (f s)), ← PMF.bindOnSupport_eq_bind,
+    ← PMF.bindOnSupport_eq_bind]
+  exact congrArg (PMF.bindOnSupport (π s)) (funext fun a ↦ funext (h s a))
 
 variable [Fintype A]
 

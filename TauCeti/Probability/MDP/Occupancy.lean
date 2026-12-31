@@ -26,8 +26,9 @@ the state at time `n` of the trajectory of `π` lies in `t`
 (`MDP.occupancy_apply_eq_tsum_trajLaw`), and on a finite state space its masses at the points are
 the entries of the row vector `(1 - γ) e_s (1 - γ P^π)⁻¹`, the visitation vector `MDP.visitation`
 of the weight table of `π` (`MDP.occupancy_real_singleton`). If `π` moves deterministically along
-`f`, the occupancy measure puts the mass `(1 - γ) γ ^ n` at each point `f^[n] s` of the orbit of
-`s` (`MDP.occupancy_eq_sum_smul_dirac_iterate`).
+`f`, the visit to `f^[n] s` at time `n` contributes the weight `(1 - γ) γ ^ n`, and the mass at a
+state is the sum of the contributions of all visits to it
+(`MDP.occupancy_eq_sum_smul_dirac_iterate`).
 
 The occupancy measure turns the comparison of a bounded function `v` with the value `V^π` into
 an average of the one-step defect `T^π v - v` of `v` (`MDP.value_sub_eq_integral_occupancy`):
