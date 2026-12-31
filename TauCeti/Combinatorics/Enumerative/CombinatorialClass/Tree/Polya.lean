@@ -491,8 +491,7 @@ theorem rootedTreeChildren_apply {n : ℕ}
     change rootedTreeChildren (pack p) = _
     rw [rootedTreeChildren_pack, childrenOf, enum]
     congr 3
-    ext c
-    simp
+    exact Subsingleton.elim _ _
   · intro c
     obtain ⟨φ, hφ⟩ := realizes_rootedClass (cut_isTree p c)
     refine ⟨(f c).1, rep (f c), cutRoot p c, φ.symm,
