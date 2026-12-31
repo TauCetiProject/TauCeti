@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Spectrum.Prime.Defs
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
-import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.RingTheory.Ideal.CountablePrimeAvoidance
 import TauCeti.RingTheory.KrullDimension.Quotient
@@ -45,37 +44,13 @@ form `dim (R ⧸ q) ≤ dim (R ⧸ (q ⊔ (x))) + 1`
 
 ## References
 
-* J. A. Thorne, *Automorphy of some residually dihedral Galois representations*, Mathematische
-  Annalen **364** (2016), 589–648, Lemma 1.9.
+* J. A. Thorne, *Automorphy lifting for residually reducible l-adic Galois representations*,
+  Journal of the American Mathematical Society **28** (2015), 785–870, Lemma 1.9.
 -/
 
 public section
 
 open IsLocalRing Ideal
-
-namespace TauCeti
-
-variable {R : Type*} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
-
-/-- **Krull's principal ideal theorem modulo an ideal.** In a Noetherian local ring, adding an
-element `x` of the maximal ideal to an ideal `q` lowers the dimension of the quotient by at most
-one: `dim (R ⧸ q) ≤ dim (R ⧸ (q ⊔ (x))) + 1`. -/
-theorem ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one (q : Ideal R) {x : R}
-    (hx : x ∈ maximalIdeal R) :
-    ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ q ⊔ span {x}) + 1 := by
-  rcases eq_or_ne q ⊤ with rfl | hq
-  · simp [ringKrullDim_eq_bot_of_subsingleton]
-  have : Nontrivial (R ⧸ q) := Quotient.nontrivial_iff.mpr hq
-  have : IsLocalRing (R ⧸ q) := .of_surjective' (Ideal.Quotient.mk q) Quotient.mk_surjective
-  have : IsLocalHom (Ideal.Quotient.mk q) := isLocalHom_of_le_jacobson
-    ((le_maximalIdeal hq).trans (ringJacobson_eq_maximalIdeal R).ge)
-  have hx' : Ideal.Quotient.mk q x ∈ maximalIdeal (R ⧸ q) := fun h ↦
-    hx (isUnit_of_map_unit (Ideal.Quotient.mk q) x h)
-  have h := height_le_ringKrullDim_quotient_add_one hx'
-  rwa [maximalIdeal_height_eq_ringKrullDim, ← Set.image_singleton, ← map_span,
-    ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotSup q (span {x}))] at h
-
-end TauCeti
 
 namespace PrimeSpectrum
 
