@@ -88,9 +88,12 @@ private lemma abs_integral_sub_paired_le (hP : (P : Set ℕ).Pairwise Nat.Coprim
     · unfold modelTerm at h
       have h1 : ∀ p ∈ P, α p ≠ 1 := fun p hp he ↦
         h (mul_eq_zero_of_right _ (prod_eq_zero hp (by rw [he]; ring)))
-      simp only [paired,
-        P.not_forall_eq_zero_or_eq_two_iff_card_filter_ne_zero_le_of_ne_one hk
-          (mem_piAntidiag.1 hα).1 h1]
+      have hcard : ¬ paired α ↔ #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2 := by
+        unfold paired
+        rw [P.not_forall_eq_zero_or_eq_two_iff_two_mul_card_filter_ne_zero_lt_sum_of_ne_one h1,
+          (mem_piAntidiag.1 hα).1]
+        omega
+      simp only [hcard]
   rw [hrest]
   unfold modelTerm
   rw [abs_of_nonneg (sum_multinomial_mul_prod_nonneg P _)]

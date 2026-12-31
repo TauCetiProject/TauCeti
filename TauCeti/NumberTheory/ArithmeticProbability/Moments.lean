@@ -236,19 +236,8 @@ theorem abs_integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_sub_l
           image_subset_iff.2 fun j _ => Fintype.mem_piFinset.1 ht j
         rw [abs_mul, abs_prod]
         gcongr
-        by_cases h1 : 1 ∈ univ.image t
-        · -- The centered factor at 1 occurs with positive multiplicity in both products.
-          have he : #{j | t j = 1} ≠ 0 := by
-            obtain ⟨j, hj, hj1⟩ := mem_image.1 h1
-            exact (card_pos.2 ⟨j, mem_filter.2 ⟨hj, hj1⟩⟩).ne'
-          have hz (n : ℕ) : ∏ p ∈ univ.image t,
-              ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) ^ #{j | t j = p} = 0 :=
-            prod_eq_zero h1 (by simp [he])
-          simp_rw [hz]
-          rw [integral_zero, prod_eq_zero h1 (by simp [he]), sub_zero, abs_zero]
-          positivity
         refine (abs_integral_empiricalMeasure_add_one_prod_centered_dvd_pow_sub_prod_le
-          (hP.mono (coe_subset.2 hsub)) h1 m _).trans ?_
+          (hP.mono (coe_subset.2 hsub)) m _).trans ?_
         gcongr
         · norm_num
         · exact card_image_le.trans (by simp)

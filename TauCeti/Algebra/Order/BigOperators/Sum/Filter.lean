@@ -86,28 +86,21 @@ theorem exists_two_mul_sum_filter_le {ι α R : Type*} [LinearOrder α] [Nonempt
       (fun i hi _ ↦ hw i (mem_filter.1 hi).1)
   linarith
 
-/-- If the multiplicities on `P` have positive sum `k` and none equals `1`, then some entry on
-`P` is neither `0` nor `2` exactly when at most `(k - 1) / 2` entries on `P` are nonzero. -/
-theorem not_forall_eq_zero_or_eq_two_iff_card_filter_ne_zero_le_of_ne_one
-    {ι : Type*} (P : Finset ι) {k : ℕ} (hk : k ≠ 0)
-    {α : ι → ℕ} (hα : ∑ p ∈ P, α p = k) (h1 : ∀ p ∈ P, α p ≠ 1) :
-    (¬ ∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2 := by
-  let S := {p ∈ P | α p ≠ 0}
-  have htwo (p : ι) (hp : p ∈ S) : 2 ≤ α p := by
+/-- If no multiplicity on `P` equals `1`, then some multiplicity is neither `0` nor `2`
+exactly when the sum exceeds twice the number of nonzero entries. -/
+theorem not_forall_eq_zero_or_eq_two_iff_two_mul_card_filter_ne_zero_lt_sum_of_ne_one
+    {ι : Type*} (P : Finset ι) {α : ι → ℕ} (h1 : ∀ p ∈ P, α p ≠ 1) :
+    (¬ ∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ 2 * #{p ∈ P | α p ≠ 0} < ∑ p ∈ P, α p := by
+  have htwo (p : ι) (hp : p ∈ P.filter fun i ↦ α i ≠ 0) : 2 ≤ α p := by
     obtain ⟨hpP, hp0⟩ := mem_filter.1 hp
     have := h1 p hpP
     omega
-  have hsum : ∑ p ∈ S, α p = k := (sum_filter_ne_zero P).trans hα
   have hle := sum_le_sum htwo
   have heq := sum_eq_sum_iff_of_le htwo
-  rw [hsum, sum_const, Nat.nsmul_eq_mul] at hle heq
-  have hpair : (∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #S * 2 = k := by
-    rw [heq]
-    simp only [S, mem_filter]
-    grind
-  rw [hpair]
-  dsimp only [S] at hle ⊢
-  omega
+  rw [sum_filter_ne_zero, sum_const, Nat.nsmul_eq_mul, Nat.mul_comm] at hle heq
+  rw [lt_iff_le_and_ne, and_iff_right hle, ne_eq, heq]
+  simp only [mem_filter]
+  grind
 
 /-- A two-valued sum is at most `#s` times the mixture of its two values with the weight `p` on
 the larger value, if at most a proportion `p` of the indices take the larger value. -/

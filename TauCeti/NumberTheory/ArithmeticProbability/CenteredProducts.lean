@@ -30,8 +30,8 @@ Write `v_p = (-u_p) ^ α p` and `w_p = (1 - u_p) ^ α p - (-u_p) ^ α p`, so tha
   `∑ D ⊆ P, (∏ p ∈ D, w_p) (∏ p ∈ P \ D, v_p) ⌊N / lcm D⌋ / N`
   (`integral_empiricalMeasure_add_one_prod_centered_dvd_pow`).
 * For pairwise coprime `P`, for instance a set of primes, it differs from `∏ p ∈ P, ν_p(α p)` by
-  at most `(∏ p ∈ P, (|w_p| + |v_p|) - ∏ p ∈ P, |v_p|) / N`, and, when moreover `1 ∉ P`, by at
-  most `(3 / 2) ^ |P| / N`, uniformly in the exponents.
+  at most `(∏ p ∈ P, (|w_p| + |v_p|) - ∏ p ∈ P, |v_p|) / N`, and also by at most
+  `(3 / 2) ^ |P| / N`, uniformly in the exponents.
 * For pairwise coprime `P`, over a complete period, when every member of `P` divides `N`, it
   equals `∏ p ∈ P, ν_p(α p)`.
 
@@ -156,37 +156,44 @@ theorem abs_integral_empiricalMeasure_add_one_prod_centered_dvd_pow_sub_prod_le_
   gcongr
   exact abs_empiricalMeasure_add_one_real_dvd_sub_inv_le m _
 
-/-- For a finite pairwise coprime set `P` not containing `1`, for instance a set of primes, the
-mixed moment `∫ ∏ p ∈ P, (1_{p ∣ n} - 1 / p) ^ α p` under the uniform probability measure on
+/-- For a finite pairwise coprime set `P`, for instance a set of primes, the mixed
+moment `∫ ∏ p ∈ P, (1_{p ∣ n} - 1 / p) ^ α p` under the uniform probability measure on
 `{1, …, N}` is within `(3 / 2) ^ |P| / N` of the Bernoulli model value `∏ p ∈ P, ν_p(α p)`, where
 `ν_p(e) = (1 / p) (1 - 1 / p) ^ e + (1 - 1 / p) (-1 / p) ^ e`, for all natural exponents `α`. -/
 theorem abs_integral_empiricalMeasure_add_one_prod_centered_dvd_pow_sub_prod_le {P : Finset ℕ}
-    (hP : (P : Set ℕ).Pairwise Nat.Coprime) (h1 : 1 ∉ P) (m : ℕ) (α : ℕ → ℕ) :
+    (hP : (P : Set ℕ).Pairwise Nat.Coprime) (m : ℕ) (α : ℕ → ℕ) :
     |∫ n, ∏ p ∈ P, ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) ^ α p
         ∂(empiricalMeasure (· + 1) m : Measure ℕ) -
       ∏ p ∈ P, ((p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) ^ α p + (1 - (p : ℝ)⁻¹) * (-(p : ℝ)⁻¹) ^ α p)| ≤
       (3 / 2) ^ #P / (m + 1 : ℝ) := by
+  by_cases h1 : 1 ∈ P ∧ α 1 ≠ 0
+  · -- The centered factor at 1 vanishes in both products.
+    have hz (n : ℕ) : ∏ p ∈ P, ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) ^ α p = 0 :=
+      prod_eq_zero h1.1 (by simp [h1.2])
+    simp_rw [hz]
+    rw [integral_zero, prod_eq_zero h1.1 (by simp [h1.2]), sub_zero, abs_zero]
+    positivity
   refine (abs_integral_empiricalMeasure_add_one_prod_centered_dvd_pow_sub_prod_le_prod_sub_prod
     hP m α).trans ?_
   gcongr
   refine (sub_le_self _ (prod_nonneg fun _ _ => abs_nonneg _)).trans ?_
   rw [← prod_const]
   refine prod_le_prod₀ (fun _ _ => by positivity) fun p hp => ?_
+  rcases eq_or_ne (α p) 0 with h0 | h0
+  · rw [h0]
+    norm_num
   have hu0 : 0 ≤ (p : ℝ)⁻¹ := by positivity
   -- Since `p ≠ 1`, either `p = 0` and `1 / p = 0`, or `p ≥ 2` and `1 / p ≤ 1 / 2`.
   have hu : (p : ℝ)⁻¹ ≤ 1 / 2 := by
     rcases Nat.lt_or_ge p 2 with hp2 | hp2
     · obtain rfl : p = 0 := by
-        have : p ≠ 1 := fun h => h1 (h ▸ hp)
+        have : p ≠ 1 := fun h => h1 ⟨h ▸ hp, h ▸ h0⟩
         omega
       norm_num
     · rw [one_div]
       exact inv_anti₀ (by norm_num) (by exact_mod_cast hp2)
   have hv : |(-(p : ℝ)⁻¹) ^ α p| = (p : ℝ)⁻¹ ^ α p := by
     rw [abs_pow, abs_neg, abs_of_nonneg hu0]
-  rcases eq_or_ne (α p) 0 with h0 | h0
-  · rw [h0]
-    norm_num
   have h1u : 0 ≤ 1 - (p : ℝ)⁻¹ := by linarith
   have hw := abs_sub ((1 - (p : ℝ)⁻¹) ^ α p) ((-(p : ℝ)⁻¹) ^ α p)
   rw [abs_of_nonneg (pow_nonneg h1u _), hv] at hw
