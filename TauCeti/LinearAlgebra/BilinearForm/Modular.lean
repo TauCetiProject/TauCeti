@@ -303,10 +303,9 @@ theorem IsModular.exists_eq_smul_of_forall_dvd (h : B.IsModular a) (ha : a ∈ n
   have hdvd : ∀ y, r ∣ C x y := fun y ↦ by
     obtain ⟨c, hc⟩ := hx y
     exact ⟨c, (mul_cancel_left_mem_nonZeroDivisors ha).mp (by simpa [mul_assoc] using hc)⟩
-  obtain ⟨f, hf⟩ := LinearMap.exists_smul_eq_of_forall_dvd
-    (isRegular_iff_mem_nonZeroDivisors.mpr hr).left hdvd
-  obtain ⟨z, rfl⟩ := hC.bijective_left.2 f
-  exact ⟨z, hC.bijective_left.1 (by rw [map_smul, hf])⟩
+  obtain ⟨z, hz⟩ := (C.forall_dvd_apply_iff_exists_smul_eq hC.bijective_left
+    (isRegular_iff_mem_nonZeroDivisors.mpr hr).left).mp hdvd
+  exact ⟨z, hz.symm⟩
 
 /-- **Orthogonal sums of modular forms are modular.** If two orthogonal submodules carry
 `a`-modular restrictions of a symmetric form, with `a` a non-zero-divisor, so does their sum. -/
