@@ -490,9 +490,8 @@ theorem exists_mulActionHom_algHom_algebraicClosure_bijective {K : Type v} [Fiel
   refine ⟨A, _, _, inferInstance, inferInstance,
     ⟨fun x ↦ separableClosure.algHomEquiv (f x), fun σ x ↦ AlgHom.ext fun a ↦ ?_⟩,
     separableClosure.algHomEquiv.bijective.comp hf⟩
-  rw [← hsmul, f.map_smul, AlgHom.separableClosureAlgHomEquiv_apply_apply,
-    AlgEquiv.smul_algHom_apply, id_eq, Field.absoluteGaloisGroup.smul_algHom_apply,
-    AlgHom.separableClosureAlgHomEquiv_apply_apply]
+  simp only [← hsmul, f.map_smul, AlgHom.separableClosureAlgHomEquiv_apply_apply,
+    AlgEquiv.smul_algHom_apply, id_eq, Field.absoluteGaloisGroup.smul_algHom_apply]
   exact coe_absoluteGaloisGroupRestrictEquiv_apply K σ (f x a)
 
 end EssSurj

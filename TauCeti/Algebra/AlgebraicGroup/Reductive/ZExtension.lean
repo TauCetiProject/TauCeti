@@ -24,7 +24,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 Let `G` be a reductive group over a field `k`. A **z-extension** of `G` is a surjective homomorphism
 `Gt → G` of reductive groups whose kernel `Z` is a central induced torus and such that the derived
 subgroup of `Gt` is simply connected. It replaces `G` by a group with simply connected derived
-subgroup without losing rational points: an induced torus has trivial Galois cohomology over every
+subgroup without losing rational points: an induced torus has trivial `H¹` over every
 field `F` over `k`, so `Gt(F) → G(F)` is surjective, whereas a central isogeny such as
 `SL₂ → PGL₂` need not be surjective on rational points.
 
@@ -44,8 +44,8 @@ is the closed subgroup of `Gt` cut out by `TauCeti.CommHopfAlgCat.kernelHopfIdea
   Reductivity of `Gt` and centrality of `Z` are automatic.
 * `TauCeti.IsZExtension.mapDomain_surjective`: `Gt(F) → G(F)` is surjective for every field `F` over
   `k`.
-* `TauCeti.IsZExtension.subsingleton_nonabelianH1_kernelTorus`: the Galois cohomology of the kernel
-  is trivial over every field `F` over `k`.
+* `TauCeti.IsZExtension.subsingleton_nonabelianH1_kernelTorus`: the first Galois cohomology of
+  the kernel is trivial over every field `F` over `k`.
 * `TauCeti.IsZExtension.galoisH1Map_eq_one_iff`: a class of `H¹(k, Z)` that becomes trivial in
   `H¹(k, Gt)` is the image of a rational point of `G` under the connecting map.
 * `TauCeti.isZExtension_iso_iff`: invariance under isomorphisms of `G` and `Gt`.
@@ -137,8 +137,9 @@ noncomputable def kernelι : Gt.obj ⟶ h.kernelTorus.obj.obj :=
 kernel Hopf ideal, followed by the presentation `kernelTorus_obj` of the kernel. -/
 theorem kernelι_def : h.kernelι =
     CommHopfAlgCat.mkQuotient Gt.obj (CommHopfAlgCat.kernelHopfIdeal f.hom) ≫
-      eqToHom (congrArg (·.obj) h.kernelTorus_obj.symm) :=
-  (Category.comp_id _).symm
+      eqToHom (congrArg (·.obj) h.kernelTorus_obj.symm) := by
+  -- `kernelTorus_obj` holds by definition, so the `eqToHom` is an identity morphism.
+  exact (Category.comp_id _).symm
 
 /-- Under the presentation `kernelTorus_obj` of the kernel of a z-extension, the coordinate map of
 its inclusion is the quotient map by the kernel Hopf ideal. -/
@@ -152,8 +153,8 @@ theorem kernelι_comp_eqToHom :
 theorem isShortExact : CommHopfAlgCat.IsShortExact f.hom h.kernelι :=
   CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom h.faithfullyFlat
 
-/-- **The Galois cohomology of the kernel of a z-extension is trivial**, over every field `F` over
-`k` and for every Galois extension `M/F`. -/
+/-- **The first Galois cohomology of the kernel of a z-extension is trivial**: `H¹(Gal(M/F), Z(M))`
+is trivial for every field `F` over `k` and every Galois extension `M/F`. -/
 theorem subsingleton_nonabelianH1_kernelTorus (F : Type v) [Field F] [Algebra k F] (M : Type w)
     [Field M] [Algebra F M] [IsGalois F M] :
     Subsingleton (NonabelianH1 Gal(M/F) (GaloisPoints F (F ⊗[k] h.kernelTorus.obj.obj) M)) :=
@@ -188,14 +189,9 @@ theorem isIso_of_isIsogeny (hf : CommHopfAlgCat.IsIsogeny f.hom) : IsIso f := by
   have : Algebra.Smooth k Z := (smoothCommHopfAlgProperty_iff _).1 (hZ.smooth k _)
   have : IsReduced Z := isReduced_of_smooth k Z
   have : ConnectedSpace (PrimeSpectrum Z) := (hZ.geometricallyConnected k _).connectedSpace
-  have hker : CommHopfAlgCat.kernelHopfIdeal f.hom = HopfIdeal.augmentation k Gt.obj := by
-    refine le_antisymm (HopfIdeal.le_augmentation k _ _) fun x hx ↦ ?_
-    -- The image of `x` in `O(Z)` lies in the augmentation ideal, which is zero.
-    refine (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ x).1 <|
-      (HopfIdeal.mem_bot (R := k) (H := Z)).1 ?_
-    rw [← HopfIdeal.augmentation_eq_bot_of_moduleFinite, HopfIdeal.mem_augmentation]
-    exact (CoalgHomClass.counit_comp_apply (CommHopfAlgCat.mkQuotient Gt.obj
-      (CommHopfAlgCat.kernelHopfIdeal f.hom)).hom x).trans ((HopfIdeal.mem_augmentation k _).1 hx)
+  have hker : CommHopfAlgCat.kernelHopfIdeal f.hom = HopfIdeal.augmentation k Gt.obj :=
+    (HopfIdeal.augmentation_quotient_eq_bot_iff _).1
+      (HopfIdeal.augmentation_eq_bot_of_moduleFinite (k := k) (H := Z))
   have : IsIso f.hom := f.hom.isIso_iff_injective_and_kernelHopfIdeal_eq_augmentation.2
     ⟨h.faithfullyFlat.injective, hker⟩
   exact (ObjectProperty.isIso_hom_iff f).1 this

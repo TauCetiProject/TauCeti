@@ -59,6 +59,8 @@ The other fibres of that map are described by twisting in
 * `TauCeti.NonabelianH1.IsGroupExtension.apply_eq_one_iff_exists_mem_fixedPoints`: exactness at
   `Aᴳ`.
 * `TauCeti.NonabelianH1.IsGroupExtension.connecting_eq_one_iff`: exactness at `A''ᴳ`.
+* `TauCeti.NonabelianH1.IsGroupExtension.exists_mem_fixedPoints_apply_eq`: if `H¹(G, A')` is trivial,
+  fixed points of `A''` lift to fixed points of `A`, for actions on `A` that need not be continuous.
 * `TauCeti.NonabelianH1.IsGroupExtension.connecting_eq_connecting_iff`: the fibres of the
   connecting map are the `Aᴳ`-orbits.
 * `TauCeti.NonabelianH1.IsGroupExtension.map_eq_map_iff`: the fibres of
@@ -321,6 +323,29 @@ theorem connecting_eq_one_iff {c : FixedPoints.subgroup G A''} :
     rintro ⟨a, ha, hac⟩
     obtain ⟨x, hx⟩ := (hE.mulExact (b⁻¹ * a)).mp (by simp [hac, hb])
     exact ⟨x, by rwa [hx, mul_inv_cancel_left]⟩
+
+omit [ContinuousSMul G A] in
+/-- **Lifting fixed points**: if `H¹(G, A')` is trivial and `b : A` lies above a fixed point of `A''`,
+then some fixed point of `A` lies above the same point. The action on `A` need not be continuous:
+only the orbit map of `b` has to be. -/
+theorem exists_mem_fixedPoints_apply_eq [Subsingleton (NonabelianH1 G A')] {b : A}
+    (hb : p b ∈ FixedPoints.subgroup G A'') (hcont : Continuous fun g : G ↦ g • b) :
+    ∃ a ∈ FixedPoints.subgroup G A, p a = p b := by
+  let c : Cocycle G A := ⟨fun g ↦ b⁻¹ * g • b, hcont.const_mul _, fun g g' ↦ by
+    simp only [smul_mul', smul_inv', mul_smul]
+    group⟩
+  have hmem (g : G) : c g ∈ Set.range i :=
+    (hE.mulExact _).mp <| by simp [c, hE.map_smul_right, hb g]
+  obtain ⟨a, ha⟩ := mk_eq_one_iff.mp <| Subsingleton.elim
+    (NonabelianH1.mk (c.liftOfMemRange i hE.isEmbedding hE.compatible_left hmem)) 1
+  -- The cocycle `g ↦ b⁻¹ * g • b` is the coboundary of `i a`, so `b * (i a)⁻¹` is fixed.
+  refine ⟨b * (i a)⁻¹, fun g ↦ ?_, by simp [hE.mulExact.apply_apply_eq_one]⟩
+  have hg : b⁻¹ * g • b = (i a)⁻¹ * g • i a := by
+    rw [← hE.map_smul_left, ← _root_.map_inv, ← _root_.map_mul, ← ha g,
+      Cocycle.apply_liftOfMemRange]
+    rfl
+  rw [smul_mul', smul_inv', inv_mul_eq_iff_eq_mul.mp hg]
+  group
 
 /-- **The fibres of the connecting map** are the orbits of `Aᴳ`, acting on `A''ᴳ` by left
 multiplication through `p`. -/

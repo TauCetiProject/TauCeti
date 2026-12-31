@@ -40,8 +40,8 @@ In the namespace `TauCeti.TorusCommHopfAlgCat`:
   isomorphic to some `Res_{B/K} 𝔾ₘ` with `B` finite étale.
 * `IsInduced.exists_eq_inv_mul_mapValue`: every cocycle of a finite Galois extension `L/F` with
   values in the `L`-points of an induced torus is a coboundary.
-* `IsInduced.subsingleton_nonabelianH1_baseChange`: the continuous cohomology of every Galois
-  extension `M/F` in the `M`-points of an induced torus is trivial.
+* `IsInduced.subsingleton_nonabelianH1_baseChange`: the first continuous cohomology
+  `H¹(Gal(M/F), T(M))` of an induced torus `T` is trivial for every Galois extension `M/F`.
 
 ## References
 
@@ -121,24 +121,19 @@ theorem IsInduced.exists_eq_inv_mul_mapValue (h : T.IsInduced) {F : Type v} {L :
   refine ⟨φ.symm b, fun γ ↦ φ.injective ?_⟩
   rw [hb, map_mul, map_inv, hφ, φ.apply_symm_apply]
 
-/-- **The Galois cohomology of an induced torus is trivial**, over every field `F` over `K` and for
-every Galois extension `M/F`. The group over `F` is the base change of `T`. -/
+/-- **The first Galois cohomology of an induced torus is trivial**: `H¹(Gal(M/F), T(M))` is trivial
+for every field `F` over `K` and every Galois extension `M/F`. The group over `F` is the base change of `T`. -/
 theorem IsInduced.subsingleton_nonabelianH1_baseChange (h : T.IsInduced) (F : Type v) [Field F]
     [Algebra K F] (M : Type w) [Field M] [Algebra F M] [IsGalois F M] :
     Subsingleton (NonabelianH1 Gal(M/F) (GaloisPoints F (F ⊗[K] T.obj.obj) M)) := by
-  refine GaloisPoints.subsingleton_nonabelianH1_of_forall_finiteGaloisIntermediateField fun L ↦
-    GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue fun c _ hc ↦ ?_
+  refine GaloisPoints.subsingleton_nonabelianH1_of_forall_finiteGaloisIntermediateField fun L ↦ ?_
   let _ : Algebra K L := .compHom L (algebraMap K F)
   have : IsScalarTower K F L := .of_algebraMap_eq fun _ ↦ rfl
-  let φ : WithConv (F ⊗[K] T.obj.obj →ₐ[F] L) ≃* WithConv (T.obj.obj →ₐ[K] L) :=
-    AlgHom.baseChangePointsMulEquiv.symm
-  have hφ (γ : Gal(L/F)) (x : WithConv (F ⊗[K] T.obj.obj →ₐ[F] L)) :
-      φ (AlgHom.mapValue (γ : L →ₐ[F] L) x) =
-        AlgHom.mapValue (γ.restrictScalars K : L →ₐ[K] L) (φ x) :=
-    AlgHom.baseChangePointsMulEquiv_symm_mapValue (γ : L →ₐ[F] L) x
-  obtain ⟨b, hb⟩ := h.exists_eq_inv_mul_mapValue (fun γ ↦ φ (c γ)) fun γ δ ↦ by
-    rw [hc, map_mul, hφ]
-  refine ⟨φ.symm b, fun γ ↦ φ.injective ?_⟩
-  rw [hb, map_mul, map_inv, hφ, φ.apply_symm_apply]
+  refine (AlgHom.baseChangePointsMulEquiv (k := K) (K := F) (A := T.obj.obj)
+    (R := L)).symm.subsingleton_nonabelianH1_galoisPoints
+    (fun γ ↦ AlgHom.mapValue (γ.restrictScalars K : L →ₐ[K] L))
+    (fun γ ↦ AlgHom.baseChangePointsMulEquiv_symm_mapValue (γ : L →ₐ[F] L)) fun c _ hc ↦ ?_
+  obtain ⟨b, hb⟩ := h.exists_eq_inv_mul_mapValue c hc
+  exact ⟨b⁻¹, fun γ ↦ by rw [hb, map_inv, mul_inv_cancel_right]⟩
 
 end TauCeti.TorusCommHopfAlgCat

@@ -37,6 +37,8 @@ and `G` need not be smooth.
 
 * `TauCeti.CommHopfAlgCat.IsShortExact.isGroupExtension_galoisPoints`: exactness on the points over
   a separably closed field.
+* `TauCeti.CommHopfAlgCat.IsShortExact.connecting_eq_connecting_iff`: the fibres of the connecting
+  map are the orbits of `G(k)` on `Q(k)`.
 * `TauCeti.CommHopfAlgCat.IsShortExact.connecting_eq_one_iff`: a rational point of `Q` lifts to a
   rational point of `G` exactly when its image under the connecting map is trivial.
 * `TauCeti.CommHopfAlgCat.IsShortExact.galoisH1Map_eq_one_iff`: a class in `H¹(k, N)` becomes
@@ -93,6 +95,13 @@ noncomputable def connecting (x : WithConv (Q →ₐ[k] k)) : GaloisH1 k N :=
   (h.isGroupExtension_galoisPoints (SeparableClosure k)).connecting
     (GaloisPoints.fixedPointsEquiv k Q (SeparableClosure k) x)
 
+/-- The connecting map is that of the extension of discrete groups of points over a separable
+closure, whose fixed points are the rational points. -/
+theorem connecting_def (x : WithConv (Q →ₐ[k] k)) :
+    h.connecting x = (h.isGroupExtension_galoisPoints (SeparableClosure k)).connecting
+      (GaloisPoints.fixedPointsEquiv k Q (SeparableClosure k) x) :=
+  (rfl)
+
 /-- The connecting map in terms of a lift: if the point `g` of `G` over a separable closure lifts
 the rational point `x`, then the image of `x` is the class of any cocycle `c` of `N` with
 `c σ = g⁻¹ σ(g)` in `G`. -/
@@ -106,20 +115,28 @@ theorem connecting_eq_mk {x : WithConv (Q →ₐ[k] k)} {g : GaloisPoints k G (S
 /-- The connecting map preserves the base point. -/
 @[simp]
 theorem connecting_one : h.connecting 1 = 1 := by
-  rw [connecting, map_one, NonabelianH1.IsGroupExtension.connecting_one]
+  rw [connecting_def, map_one, NonabelianH1.IsGroupExtension.connecting_one]
+
+/-- **The fibres of the connecting map** are the orbits of `G(k)`, acting on `Q(k)` by left
+multiplication. -/
+theorem connecting_eq_connecting_iff {x y : WithConv (Q →ₐ[k] k)} :
+    h.connecting x = h.connecting y ↔
+      ∃ g : WithConv (G →ₐ[k] k), BialgHom.mapDomain p.hom g * y = x := by
+  rw [connecting_def, connecting_def, NonabelianH1.IsGroupExtension.connecting_eq_connecting_iff,
+    GaloisPoints.coe_fixedPointsEquiv, GaloisPoints.coe_fixedPointsEquiv]
+  refine ⟨fun ⟨a, ha, hax⟩ ↦ ?_, fun ⟨g, hg⟩ ↦
+    ⟨_, (GaloisPoints.fixedPointsEquiv k G (SeparableClosure k) g).property, ?_⟩⟩
+  · refine ⟨(GaloisPoints.fixedPointsEquiv k G (SeparableClosure k)).symm ⟨a, ha⟩,
+      GaloisPoints.ofRational_injective k Q (SeparableClosure k) ?_⟩
+    rw [map_mul, ← GaloisPoints.map_ofRational, GaloisPoints.ofRational_fixedPointsEquiv_symm, hax]
+  · rw [GaloisPoints.coe_fixedPointsEquiv, GaloisPoints.map_ofRational, ← map_mul, hg]
 
 /-- **Exactness at `Q(k)`**: a rational point of `Q` lifts to a rational point of `G` exactly when
 the connecting map sends it to the base point. -/
 theorem connecting_eq_one_iff {x : WithConv (Q →ₐ[k] k)} :
     h.connecting x = 1 ↔ ∃ g : WithConv (G →ₐ[k] k), BialgHom.mapDomain p.hom g = x := by
-  rw [connecting, NonabelianH1.IsGroupExtension.connecting_eq_one_iff,
-    GaloisPoints.coe_fixedPointsEquiv]
-  refine ⟨fun ⟨a, ha, hax⟩ ↦ ?_, fun ⟨g, hg⟩ ↦
-    ⟨_, (GaloisPoints.fixedPointsEquiv k G (SeparableClosure k) g).property, ?_⟩⟩
-  · refine ⟨(GaloisPoints.fixedPointsEquiv k G (SeparableClosure k)).symm ⟨a, ha⟩,
-      GaloisPoints.ofRational_injective k Q (SeparableClosure k) ?_⟩
-    rw [← GaloisPoints.map_ofRational, GaloisPoints.ofRational_fixedPointsEquiv_symm, hax]
-  · rw [GaloisPoints.coe_fixedPointsEquiv, GaloisPoints.map_ofRational, hg]
+  rw [← h.connecting_one, connecting_eq_connecting_iff]
+  simp only [mul_one]
 
 /-- **Exactness at `H¹(k, N)`**: a class in `H¹(k, N)` becomes trivial in `H¹(k, G)` exactly when it
 is the image of a rational point of `Q` under the connecting map. -/
@@ -144,31 +161,12 @@ theorem mapDomain_surjective_of_subsingleton_galoisH1 [Subsingleton (GaloisH1 k 
   have hsmooth := h.smooth_iff_algebraSmooth.2 inferInstance
   have hopen := GaloisPoints.isOpen_stabilizer_of_map_eq_ofRational
     (have := hsmooth.finitePresentation; .of_finitePresentation this) hg
-  -- The cocycle `σ ↦ g⁻¹ σ(g)` of `N`.
-  have hmem (σ : AbsoluteGaloisGroup k) :
-      ∃ n, GaloisPoints.map (SeparableClosure k) i.hom n = g⁻¹ * σ • g :=
-    (hE.mulExact _).1 <| by
-      rw [map_mul, map_inv, hE.map_smul_right, hg, GaloisPoints.smul_ofRational, inv_mul_cancel]
-  choose c hc using hmem
-  let f : NonabelianH1.Cocycle (AbsoluteGaloisGroup k) (GaloisPoints k N (SeparableClosure k)) :=
-    ⟨c, hE.isEmbedding.continuous_iff.2 <| (funext hc : _ ∘ c = _) ▸
-      (isLocallyConstant_smul_of_isOpen_stabilizer hopen).continuous.const_mul _,
-      fun σ τ ↦ hE.isEmbedding.injective <| by
-        simp only [map_mul, hE.map_smul_left, hc, smul_mul', smul_inv', mul_smul]
-        group⟩
-  obtain ⟨n, hn⟩ := NonabelianH1.mk_eq_one_iff.1 (Subsingleton.elim (NonabelianH1.mk f) 1)
-  -- Correcting the lift `g` by `n` gives a fixed point above `x`.
-  have hfix (σ : AbsoluteGaloisGroup k) : σ • (g * (GaloisPoints.map _ i.hom n)⁻¹) =
-      g * (GaloisPoints.map _ i.hom n)⁻¹ := by
-    have hσ : σ • g = g * ((GaloisPoints.map _ i.hom n)⁻¹ * σ • GaloisPoints.map _ i.hom n) := by
-      rw [← hE.map_smul_left, ← map_inv, ← map_mul, ← hn σ]
-      exact eq_mul_of_inv_mul_eq (hc σ).symm
-    rw [smul_mul', smul_inv', hσ]
-    group
-  refine ⟨(GaloisPoints.fixedPointsEquiv k G _).symm ⟨_, hfix⟩,
+  obtain ⟨a, ha, hag⟩ := hE.exists_mem_fixedPoints_apply_eq
+    (fun σ ↦ by rw [hg, GaloisPoints.smul_ofRational])
+    (isLocallyConstant_smul_of_isOpen_stabilizer hopen).continuous
+  refine ⟨(GaloisPoints.fixedPointsEquiv k G _).symm ⟨a, ha⟩,
     GaloisPoints.ofRational_injective k Q (SeparableClosure k) ?_⟩
-  rw [← GaloisPoints.map_ofRational, GaloisPoints.ofRational_fixedPointsEquiv_symm, map_mul,
-    map_inv, hE.mulExact.apply_apply_eq_one, inv_one, mul_one, hg]
+  rw [← GaloisPoints.map_ofRational, GaloisPoints.ofRational_fixedPointsEquiv_symm, hag, hg]
 
 include h in
 /-- **Lifting points over an extension field.** Let `F` be a field over `k` such that `H¹(F, N)` is
