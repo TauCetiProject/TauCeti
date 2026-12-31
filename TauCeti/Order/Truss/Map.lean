@@ -23,7 +23,8 @@ dropped. An isomorphism of 1-trusses is a balanced map (`OneTruss.Iso.isBalanced
 * `OneTruss.Hom.IsSingular`, `OneTruss.Hom.IsRegular`, `OneTruss.Hom.IsBalanced`.
 * `OneTruss.Hom.IsRegular.isBalanced_of_injective` and
   `OneTruss.Hom.IsSingular.isBalanced_of_injective`.
-* `OneTruss.Iso.toHom`: an isomorphism is a balanced map.
+* `OneTruss.Iso.toHom`, `OneTruss.Iso.isBalanced_toHom`: the map underlying an isomorphism,
+  which is balanced.
 
 ## References
 
@@ -248,6 +249,20 @@ lemma Iso.isBalanced_toHom {t : OneTruss T} {s : OneTruss S} (f : t.Iso s) :
     f.toHom.IsBalanced :=
   (Hom.isBalanced_iff _).2 fun a => f.dim_apply a
 
+@[simp]
+lemma Iso.toHom_refl (t : OneTruss T) : (Iso.refl t).toHom = Hom.id t :=
+  Hom.ext fun _ => by simp
+
+@[simp]
+lemma Iso.toHom_trans {U : Type*} [PartialOrder U] {t : OneTruss T} {s : OneTruss S}
+    {r : OneTruss U} (f : t.Iso s) (g : s.Iso r) : (f.trans g).toHom = g.toHom.comp f.toHom :=
+  Hom.ext fun _ => by simp
+
+@[simp]
+lemma Iso.toHom_symm_comp_toHom {t : OneTruss T} {s : OneTruss S} (f : t.Iso s) :
+    f.symm.toHom.comp f.toHom = Hom.id t :=
+  Hom.ext fun _ => by simp
+
 /-! ### Injective regular and singular maps -/
 
 section Nontrivial
@@ -264,7 +279,8 @@ theorem Hom.IsRegular.isBalanced_of_injective {f : t.Hom s} (hf : f.IsRegular)
     rw [mem_reg_iff] at hfa ha
     simp [hfa, ha]
   · have ha' : a ∈ t.sing := notMem_reg_iff.1 ha
-    obtain ⟨b, hba, hb⟩ := t.exists_reg_lt_of_mem_sing ha'
+    obtain ⟨_, hne⟩ := exists_ne a
+    obtain ⟨b, hba⟩ := t.exists_lt_of_mem_sing ha' hne.symm
     have hle : f b ≤ f a := f.monotone_face hba.le
     have hfa : f a ∈ s.sing := by
       by_contra h
@@ -284,7 +300,8 @@ theorem Hom.IsSingular.isBalanced_of_injective {f : t.Hom s} (hf : f.IsSingular)
     rw [mem_sing_iff] at hfa ha
     simp [hfa, ha]
   · have ha' : a ∈ t.reg := notMem_sing_iff.1 ha
-    obtain ⟨b, hab, hb⟩ := t.exists_sing_gt_of_mem_reg ha'
+    obtain ⟨_, hne⟩ := exists_ne a
+    obtain ⟨b, hab⟩ := t.exists_gt_of_mem_reg ha' hne.symm
     have hle : f a ≤ f b := f.monotone_face hab.le
     have hfa : f a ∈ s.reg := by
       by_contra h

@@ -48,19 +48,19 @@ variable {T : Type u} {S : Type v} [PartialOrder T] [PartialOrder S]
 /-- The frame order of the dual 1-truss: the original left-to-right order, transported to
 `Tᵒᵈ`. -/
 @[instance_reducible]
-noncomputable def dualFrame (t : OneTruss T) : LinearOrder Tᵒᵈ :=
+private noncomputable def dualFrame (t : OneTruss T) : LinearOrder Tᵒᵈ :=
   letI := t.frame
   LinearOrder.lift' (ofDual : Tᵒᵈ → T) ofDual.injective
 
-lemma dualFrame_le_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+private lemma dualFrame_le_iff (t : OneTruss T) {a b : Tᵒᵈ} :
     @LE.le Tᵒᵈ t.dualFrame.toLE a b ↔ @LE.le T t.frame.toLE (ofDual a) (ofDual b) :=
   Iff.rfl
 
-lemma dualFrame_lt_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+private lemma dualFrame_lt_iff (t : OneTruss T) {a b : Tᵒᵈ} :
     @LT.lt Tᵒᵈ t.dualFrame.toLT a b ↔ @LT.lt T t.frame.toLT (ofDual a) (ofDual b) :=
   Iff.rfl
 
-lemma dualFrame_covBy_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+private lemma dualFrame_covBy_iff (t : OneTruss T) {a b : Tᵒᵈ} :
     @CovBy Tᵒᵈ t.dualFrame.toLT a b ↔ @CovBy T t.frame.toLT (ofDual a) (ofDual b) := by
   constructor
   · intro h
@@ -104,11 +104,19 @@ lemma val_dual_dim (t : OneTruss T) (a : Tᵒᵈ) :
   have := (t.dim (ofDual a)).isLt
   omega
 
+@[simp]
 lemma dual_toFrame_le_iff (t : OneTruss T) {a b : Tᵒᵈ} :
     t.dual.toFrame a ≤ t.dual.toFrame b ↔ t.toFrame (ofDual a) ≤ t.toFrame (ofDual b) := by
   rw [toFrame_le_toFrame_iff, toFrame_le_toFrame_iff]
   exact t.dualFrame_le_iff
 
+@[simp]
+lemma dual_toFrame_lt_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+    t.dual.toFrame a < t.dual.toFrame b ↔ t.toFrame (ofDual a) < t.toFrame (ofDual b) := by
+  rw [toFrame_lt_toFrame_iff, toFrame_lt_toFrame_iff]
+  exact t.dualFrame_lt_iff
+
+@[simp]
 lemma dual_toFrame_covBy_iff (t : OneTruss T) {a b : Tᵒᵈ} :
     t.dual.toFrame a ⋖ t.dual.toFrame b ↔ t.toFrame (ofDual a) ⋖ t.toFrame (ofDual b) := by
   rw [toFrame_covBy_toFrame_iff, toFrame_covBy_toFrame_iff]
@@ -130,12 +138,6 @@ lemma mem_dual_reg_iff (t : OneTruss T) {a : Tᵒᵈ} :
 
 /-! ### Duality is an involution -/
 
-/-- The frame order of the double dual agrees with the original frame order. -/
-lemma dual_dual_toFrame_le_iff (t : OneTruss T) {a b : Tᵒᵈᵒᵈ} :
-    t.dual.dual.toFrame a ≤ t.dual.dual.toFrame b ↔
-      t.toFrame (ofDual (ofDual a)) ≤ t.toFrame (ofDual (ofDual b)) := by
-  rw [dual_toFrame_le_iff, dual_toFrame_le_iff]
-
 /-- The dimension of the double dual is the original dimension. -/
 lemma dual_dual_dim (t : OneTruss T) (a : Tᵒᵈᵒᵈ) :
     t.dual.dual.dim a = t.dim (ofDual (ofDual a)) := by
@@ -145,7 +147,7 @@ lemma dual_dual_dim (t : OneTruss T) (a : Tᵒᵈᵒᵈ) :
 1-truss. -/
 noncomputable def dualDualIso (t : OneTruss T) : t.dual.dual.Iso t :=
   Iso.ofFrame (ofDual.trans ofDual)
-    (fun _ _ => t.dual_dual_toFrame_le_iff)
+    (fun _ _ => by simp)
     (fun a => by simp)
 
 @[simp]
@@ -183,31 +185,13 @@ lemma Hom.dual_comp {U : Type*} [PartialOrder U] {t : OneTruss T} {s : OneTruss 
 @[simp]
 lemma Hom.isSingular_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
     f.dual.IsSingular ↔ f.IsRegular := by
-  rw [isSingular_iff, isRegular_iff]
-  constructor
-  · intro h a
-    have := h (toDual a)
-    simp only [dual_apply, ofDual_toDual, dual_dim] at this
-    exact Fin.rev_le_rev.1 this
-  · intro h a
-    have := h (ofDual a)
-    simp only [dual_apply, dual_dim]
-    exact Fin.rev_le_rev.2 this
+  simp [isSingular_iff, isRegular_iff, OrderDual.forall, Fin.rev_le_rev]
 
 /-- Duality exchanges regular and singular maps. -/
 @[simp]
 lemma Hom.isRegular_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
     f.dual.IsRegular ↔ f.IsSingular := by
-  rw [isRegular_iff, isSingular_iff]
-  constructor
-  · intro h a
-    have := h (toDual a)
-    simp only [dual_apply, ofDual_toDual, dual_dim] at this
-    exact Fin.rev_le_rev.1 this
-  · intro h a
-    have := h (ofDual a)
-    simp only [dual_apply, dual_dim]
-    exact Fin.rev_le_rev.2 this
+  simp [isSingular_iff, isRegular_iff, OrderDual.forall, Fin.rev_le_rev]
 
 /-- Duality preserves balanced maps. -/
 @[simp]

@@ -17,11 +17,12 @@ import Mathlib.Data.Int.CardIntervalMod
 The singular elements of a 1-truss are its points, of dimension `0`, and the regular elements
 are its open intervals, of dimension `1`. Because a strict face relation runs from a regular
 element to a singular one, each of these two sets is an antichain for the face order. Both are
-chains for the frame order, and the two dimensions alternate along that order.
+chains for the frame order, and the two dimensions alternate along that order
+(`OneTruss.dim_ne_of_covBy`).
 
 A finite nonempty 1-truss is *closed* when both frame-endpoints are singular, *open* when both
-are regular, and *half-open* otherwise. The difference `#sing T − #reg T` is then `1`, `−1` or
-`0` accordingly.
+are regular, and *half-open* otherwise. It is closed with `#sing T − #reg T = 1`, or open
+with `−1`, or half-open with `0`.
 
 * `OneTruss.isAntichain_sing`, `OneTruss.isAntichain_reg`: singular and regular elements are
   antichains for the face order.
@@ -29,8 +30,8 @@ are regular, and *half-open* otherwise. The difference `#sing T − #reg T` is t
   frame order.
 * `OneTruss.IsClosed`, `OneTruss.IsOpen`, `OneTruss.IsHalfOpen`: the three endpoint types, with
   `OneTruss.isClosed_iff_odd_card` and `OneTruss.isOpen_iff_odd_card`.
-* `OneTruss.ncard_sing_sub_ncard_reg`: `#sing T − #reg T` is `1`, `−1` or `0` as `T` is closed,
-  open or half-open.
+* `OneTruss.ncard_sing_sub_ncard_reg`: `T` is closed with `#sing T − #reg T = 1`, or open with
+  `−1`, or half-open with `0`.
 
 ## References
 
@@ -74,44 +75,6 @@ lemma isChain_toFrame_sing (t : OneTruss T) :
 lemma isChain_toFrame_reg (t : OneTruss T) :
     IsChain (· ≤ ·) (t.toFrame '' t.reg) :=
   isChain_of_trichotomous _
-
-/-- Frame-adjacent elements of a 1-truss have opposite types: one is singular and the other
-regular. -/
-lemma xor_mem_sing_of_covBy (t : OneTruss T) {a b : T} (h : t.toFrame a ⋖ t.toFrame b) :
-    Xor (a ∈ t.sing) (b ∈ t.sing) := by
-  have hne := t.dim_ne_of_covBy h
-  rw [xor_iff_iff_not, mem_sing_iff, mem_sing_iff]
-  omega
-
-section Finite
-
-variable [Finite T]
-
-end Finite
-
-/-! ### Neighbouring elements in nontrivial finite 1-trusses -/
-
-section Nontrivial
-
-variable [Finite T] [Nontrivial T]
-
-/-- A singular element of a nontrivial finite 1-truss has a regular element strictly below it in
-the face order. -/
-lemma exists_reg_lt_of_mem_sing (t : OneTruss T) {a : T}
-    (ha : a ∈ t.sing) : ∃ b, b < a ∧ b ∈ t.reg := by
-  obtain ⟨a', hne⟩ := exists_ne a
-  obtain ⟨b, hb⟩ := t.exists_lt_of_mem_sing ha hne.symm
-  exact ⟨b, hb, t.mem_reg_of_lt hb⟩
-
-/-- A regular element of a nontrivial finite 1-truss has a singular element strictly above it in
-the face order. -/
-lemma exists_sing_gt_of_mem_reg (t : OneTruss T) {a : T}
-    (ha : a ∈ t.reg) : ∃ b, a < b ∧ b ∈ t.sing := by
-  obtain ⟨a', hne⟩ := exists_ne a
-  obtain ⟨b, hb⟩ := t.exists_gt_of_mem_reg ha hne.symm
-  exact ⟨b, hb, t.mem_sing_of_lt hb⟩
-
-end Nontrivial
 
 /-! ### Endpoint types -/
 
@@ -279,7 +242,7 @@ lemma ncard_sing_coord (n : ℕ) (d : Fin 2) :
     simp only [Finset.mem_filter, Finset.mem_range]
     apply and_congr_right
     intro _
-    change ((d : ℕ) + k) % 2 = 0 ↔ k % 2 = (if d = 0 then 0 else 1) % 2
+    rw [Nat.ModEq]
     have hd := d.isLt
     split_ifs with hd0
     · have hd' : (d : ℕ) = 0 := congrArg Fin.val hd0
@@ -321,8 +284,9 @@ lemma ncard_reg (t : OneTruss T) :
   rw [hcard] at hsum
   split_ifs at hsing ⊢ <;> omega
 
-/-- **Counting singular and regular elements.** In a finite nonempty 1-truss, `#sing T − #reg T`
-is `1` if `T` is closed, `−1` if `T` is open, and `0` if `T` is half-open. -/
+/-- **Counting singular and regular elements.** A finite nonempty 1-truss is closed with
+`#sing T − #reg T = 1`, or open with `#sing T − #reg T = −1`, or half-open with
+`#sing T − #reg T = 0`. -/
 theorem ncard_sing_sub_ncard_reg (t : OneTruss T) :
     t.IsClosed ∧ (t.sing.ncard : ℤ) - t.reg.ncard = 1 ∨
       t.IsOpen ∧ (t.sing.ncard : ℤ) - t.reg.ncard = -1 ∨
