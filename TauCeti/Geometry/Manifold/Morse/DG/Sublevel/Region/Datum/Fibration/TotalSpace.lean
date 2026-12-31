@@ -41,6 +41,8 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 
 In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 
+* `homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd`: the map to the homology of
+  `Z` factors through the homotopy pullback of the given map `φ` and `p`.
 * `isIso_totalSpaceHomologyMap`: the fibration theorem over a sublevel region weakly equivalent to
   `Y`.
 * `pullbackHomologyIso_hom_comp_homologyMap_incl`,
@@ -95,6 +97,20 @@ theorem totalSpaceHomologyMap_def :
         ((MooreReplacement.proj p).comp
           (ContinuousMap.pullbackSnd D.eval (MooreReplacement.endpoint p))))) n :=
   (rfl)
+
+/-- The comparison for the given map `φ`
+(`TauCeti.DGMorseRegionDatum.CellChains.homotopyPullbackHomologyMap`), followed by the projection of
+the homotopy pullback of `p` and `φ` to `Z`, is the map to the homology of the total space. -/
+@[reassoc]
+theorem homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd :
+    Γ.homotopyPullbackHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
+        (TopCat.ofHom ((MooreReplacement.proj p).comp
+          (ContinuousMap.pullbackSnd φ (MooreReplacement.endpoint p))))) n =
+      Γ.totalSpaceHomologyMap p n := by
+  rw [homotopyPullbackHomologyMap_def, Category.assoc,
+    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
+    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
+    MooreOverMap.proj_comp_pullbackSnd_comp_pullbackMap, totalSpaceHomologyMap_def]
 
 /-- **Naturality in maps over `Y`** of the map to the homology of the total space: for a map
 `l : Z → Z'` over `Y`, the map of DG Morse homology induced by the morphism of DG local systems of
@@ -180,10 +196,8 @@ theorem pullbackHomologyIso_hom_comp_homologyMap_pullbackSnd :
         (TopCat.ofHom (ContinuousMap.pullbackSnd φ p))) n = Γ.totalSpaceHomologyMap p n := by
   rw [← MooreReplacementPullback.proj_comp_pullbackSnd_comp_incl,
     ← homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
-    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc, homotopyPullbackHomologyMap_def,
-    Category.assoc, homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
-    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
-    MooreOverMap.proj_comp_pullbackSnd_comp_pullbackMap, totalSpaceHomologyMap_def]
+    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc,
+    homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd]
 
 /-- **Naturality in maps of Serre fibrations over `Y`** of the isomorphism with the homology of the
 pulled-back total space. -/
