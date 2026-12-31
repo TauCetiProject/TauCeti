@@ -316,6 +316,7 @@ private theorem mem_sobolev12_mul_cylinder [IsFiniteMeasure P] {F : Lp ℝ 2 P}
 /-- **Product rule for the Malliavin derivative.** For an isonormal process on a complete inner
 product space, if `F ∈ 𝔻^{1,2}` and `G` is a compactly supported smooth cylinder functional, then
 `D(FG) = F DG + G DF`. -/
+theorem IsIsonormal.malliavinDeriv_mul_cylinder [CompleteSpace H] (hW : IsIsonormal W P)
     {F : Lp ℝ 2 P} (hF : F ∈ sobolev12 W P) {n : ℕ} {k : Fin n → H}
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f)
     {G : Lp ℝ 2 P} {DG : Lp H 2 P} (hG : G =ᵐ[P] fun ω ↦ f (wVec W k ω))
