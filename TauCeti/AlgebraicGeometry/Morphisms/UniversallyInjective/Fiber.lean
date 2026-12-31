@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 public import Mathlib.AlgebraicGeometry.Fiber
-import TauCeti.CategoryTheory.MorphismProperty.Limits
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 
 /-!
 # Universal injectivity is detected on fibres
@@ -64,11 +64,8 @@ theorem universallyInjective_iff_forall_pullback_snd :
 /-- **Universal injectivity is detected on fibres.** A morphism is universally injective if and
 only if all its fibres `f⁻¹(y) ⟶ Spec κ(y)` are. -/
 theorem universallyInjective_iff_forall_fiberToSpecResidueField :
-    UniversallyInjective f ↔ ∀ y : Y, UniversallyInjective (f.fiberToSpecResidueField y) := by
-  refine ⟨fun hf y ↦ MorphismProperty.of_isPullback (P := @UniversallyInjective)
-      (.of_hasPullback f (Y.fromSpecResidueField y)) hf, fun h ↦
-    (universallyInjective_iff_forall_pullback_snd f).mpr fun K _ s ↦ ?_⟩
-  rw [← Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K Y s]
-  exact MorphismProperty.pullback_snd_comp (P := @UniversallyInjective) f _ _ (h _)
+    UniversallyInjective f ↔ ∀ y : Y, UniversallyInjective (f.fiberToSpecResidueField y) :=
+  (universallyInjective_iff_forall_pullback_snd f).trans
+    (f.forall_fiberToSpecResidueField_mem_iff @UniversallyInjective).symm
 
 end AlgebraicGeometry

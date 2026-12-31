@@ -12,6 +12,7 @@ import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ClosedFiber
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
@@ -19,7 +20,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Fiber
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.CategoryTheory.MorphismProperty.Limits
-import TauCeti.RingTheory.Support.Fiber
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
 # Closed immersions detected on fibres
@@ -91,11 +93,9 @@ theorem isClosedImmersion_iff_forall_isAlgClosed [IsProper f] :
 only if all its fibres `f⁻¹(y) ⟶ Spec κ(y)` are closed immersions. -/
 theorem isClosedImmersion_iff_forall_fiberToSpecResidueField [IsProper f] :
     IsClosedImmersion f ↔ ∀ y : Y, IsClosedImmersion (f.fiberToSpecResidueField y) := by
-  refine ⟨fun hf y ↦ MorphismProperty.of_isPullback (P := @IsClosedImmersion)
-      (.of_hasPullback f (Y.fromSpecResidueField y)) hf, fun h ↦
-    (isClosedImmersion_iff_forall_isAlgClosed f).mpr fun K _ _ s ↦ ?_⟩
-  rw [← Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K Y s]
-  exact MorphismProperty.pullback_snd_comp (P := @IsClosedImmersion) f _ _ (h _)
+  rw [f.forall_fiberToSpecResidueField_mem_iff @IsClosedImmersion]
+  exact ⟨fun _ _ _ _ ↦ inferInstance, fun h ↦
+    (isClosedImmersion_iff_forall_isAlgClosed f).mpr fun K _ _ s ↦ h K s⟩
 
 /-- **Nakayama's lemma for finite schemes over a local ring.** A finite morphism `f` to the
 spectrum of a local ring is a closed immersion if its restriction `f'` to the closed fibre is. -/
@@ -115,11 +115,18 @@ theorem isClosedImmersion_of_isPullback_residue {R : CommRingCat.{u}} [IsLocalRi
     rw [← hA.isoIsPullback_hom_snd _ _ hP]
     infer_instance
   rw [MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion]
-  refine IsClosedImmersion.spec_of_surjective _ <|
-    (Algebra.linearMap R A).surjective_of_surjective_baseChange_residueField fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := (IsClosedImmersion.hasAffineProperty.SpecMap_iff_of_affineAnd
-    RingHom.surjective_respectsIso _).1 h x
-  exact ⟨y ⊗ₜ 1, by simp⟩
+  -- hence `R ⟶ A` is surjective modulo the maximal ideal
+  have hs : Function.Surjective ((Algebra.linearMap R A).lTensor (ResidueField R)) := fun x ↦ by
+    obtain ⟨y, rfl⟩ := (IsClosedImmersion.hasAffineProperty.SpecMap_iff_of_affineAnd
+      RingHom.surjective_respectsIso _).1 h x
+    exact ⟨y ⊗ₜ 1, by simp⟩
+  -- so it is surjective, by Nakayama's lemma
+  have hne (m : Ideal R) (hm : m.IsMaximal) : m • (⊤ : Submodule R (ResidueField R)) ≠ ⊤ :=
+    Ideal.smul_top_ne_top_of_le_ker_algebraMap <| by
+      rw [IsLocalRing.eq_maximalIdeal hm, ResidueField.algebraMap_eq, ker_residue]
+  exact IsClosedImmersion.spec_of_surjective _ <|
+    ((Algebra.linearMap R A).surjective_iff_forall_surjective_lTensor
+      (P := fun _ : Unit ↦ ResidueField R) fun m hm ↦ ⟨(), hne m hm⟩).mpr fun _ ↦ hs
 
 /-- **Being a closed immersion on fibres spreads to generizations.** If the fibre of a finite
 morphism `f : X ⟶ Y` at `y₀` is a closed immersion, then so is the fibre at every `y ⤳ y₀`. -/

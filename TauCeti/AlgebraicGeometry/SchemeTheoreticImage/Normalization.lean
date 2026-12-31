@@ -41,26 +41,27 @@ on the special fibre, but it is not a closed immersion, and its image is not nor
 
 Under these assumptions `f` is universally injective, by
 `TauCeti.universallyInjective_iff_genericFiber_specialFiber`, so `X ⟶ f.image` is always a universal
-homeomorphism, by `AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_toImage`. The
-scheme-theoretic image is flat over `R` by
-`AlgebraicGeometry.Scheme.Hom.flat_imageι_comp_of_flat_comp`, and `f` is determined by `f_K` by
-`TauCeti.ext_of_genericFiberι_eq`.
+homeomorphism, by `AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_toImage`. For the maps of
+local models induced by embeddings of groups this is [FHLR], Lemma 5.27. The scheme-theoretic image
+is flat over `R` by `AlgebraicGeometry.Scheme.Hom.flat_imageι_comp_of_flat_comp`, and `f` is
+determined by `f_K` by `TauCeti.ext_of_genericFiberι_eq`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.isIso_toImage_morphismRestrict`: a quasi-compact morphism which is a
-  closed immersion over an open `U` of its target is an isomorphism onto its scheme-theoretic image
-  over `U`.
-* `AlgebraicGeometry.Scheme.Hom.isModification_toImage`: if moreover the morphism is proper and the
-  preimage of `U` is dense, it is a modification of its scheme-theoretic image.
-* `TauCeti.isIso_genericFiberMapOfHom_toImage`: if `f_K` is a closed immersion, then `X` and the
-  scheme-theoretic image of `f` have the same generic fibre.
+* `AlgebraicGeometry.Scheme.Hom.isModification_toImage`: a proper morphism which is a closed
+  immersion over an open `U` of its target with dense preimage is a modification of its
+  scheme-theoretic image.
+* `TauCeti.isModification_toImage_of_genericFiber`: this applies to the generic fibre of `Y` if
+  `f_K` is a closed immersion.
 * `TauCeti.existsUnique_iso_normalization_image`: `X` is the normalization of the scheme-theoretic
   image of `f`, by a unique isomorphism over it.
 * `TauCeti.tfae_isClosedImmersion_of_genericFiber`: criteria for `f` to be a closed immersion.
 
 ## References
 
+* [FHLR] N. Fakhruddin, T. Haines, J. Lourenço, T. Richarz, *Singularities of local models*,
+  Lemma 5.27, p. 34 (a finite morphism of local models is a universal homeomorphism onto its
+  scheme-theoretic image).
 * [KPZ] M. Kisin, G. Pappas, R. Zhou, *Integral models of Shimura varieties with parahoric level
   structure, II*, §3.1.9.
 -/
@@ -74,20 +75,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
-
-/-- If a quasi-compact morphism `f : X ⟶ Y` is a closed immersion over an open `U` of `Y`, then the
-morphism from `X` to the scheme-theoretic image of `f` is an isomorphism over `U`. -/
-theorem isIso_toImage_morphismRestrict [QuasiCompact f] (U : Y.Opens)
-    [IsClosedImmersion (f ∣_ U)] : IsIso (f.toImage ∣_ f.imageι ⁻¹ᵁ U) := by
-  have h : f.toImage ∣_ f.imageι ⁻¹ᵁ U ≫ f.imageι ∣_ U =
-      (X.isoOfEq (by rw [← Scheme.Hom.comp_preimage, f.toImage_imageι])).hom ≫ f ∣_ U := by
-    rw [← cancel_mono U.ι]
-    simp
-  have : IsClosedImmersion (f.toImage ∣_ f.imageι ⁻¹ᵁ U ≫ f.imageι ∣_ U) := h ▸ inferInstance
-  have := IsClosedImmersion.of_comp_isClosedImmersion (f.toImage ∣_ f.imageι ⁻¹ᵁ U) (f.imageι ∣_ U)
-  have : IsSchemeTheoreticallyDominant (f.toImage ∣_ f.imageι ⁻¹ᵁ U) :=
-    .of_isPullback (isPullback_morphismRestrict f.toImage _).flip
-  exact IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (Scheme.Hom.ker_eq_bot _)
 
 /-- If a proper morphism `f : X ⟶ Y` is a closed immersion over an open `U` of `Y` whose preimage is
 dense in `X`, then `X` is a modification of the scheme-theoretic image of `f`. -/
@@ -105,28 +92,6 @@ end AlgebraicGeometry.Scheme.Hom
 open AlgebraicGeometry
 
 namespace TauCeti
-
-/-- **The generic fibre of the image.** Let `f : X ⟶ Y` be a quasi-compact morphism over a ring `R`
-and `K` a flat `R`-algebra. If the scalar extension `f_K` is a closed immersion, then the scalar
-extension to `K` of the morphism from `X` to the scheme-theoretic image of `f` is an isomorphism. -/
-theorem isIso_genericFiberMapOfHom_toImage {X Y : Scheme.{u}} {R K : Type u} [CommRing R]
-    [CommRing K] [Algebra R K] [Module.Flat R K] (f : X ⟶ Y) {p : Y ⟶ Spec (.of R)}
-    {q : X ⟶ Spec (.of R)} (hf : f ≫ p = q) [QuasiCompact f]
-    (hK : IsClosedImmersion (genericFiberMapOfHom R K f hf)) :
-    IsIso (genericFiberMapOfHom R K f.toImage ((f.toImage_imageι_assoc p).trans hf)) := by
-  -- `f_K` is the composite of `g`, the scalar extension of `X ⟶ f.image`, and of `i`
-  let g := genericFiberMapOfHom R K f.toImage ((f.toImage_imageι_assoc p).trans hf)
-  let i := genericFiberMapOfHom R K f.imageι (toBase := p) rfl
-  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R K))) :=
-    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr ‹_›)
-  have : IsSchemeTheoreticallyDominant g :=
-    .of_isPullback (isPullback_genericFiberMapOfHom R K f.toImage _).flip
-  have : IsClosedImmersion (g ≫ i) := by
-    simpa only [g, i, ← genericFiberMapOfHom_comp, f.toImage_imageι]
-  have : IsClosedImmersion i := MorphismProperty.of_isPullback
-    (isPullback_genericFiberMapOfHom R K f.imageι rfl).flip inferInstance
-  have := IsClosedImmersion.of_comp_isClosedImmersion g i
-  exact IsClosedImmersion.isIso_iff_ker_eq_bot.mpr g.ker_eq_bot
 
 variable {X Y : Scheme.{u}} {R K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [CommRing K] [Algebra R K] [IsFractionRing R K] (f : X ⟶ Y)
@@ -186,7 +151,8 @@ theorem existsUnique_iso_normalization_image [IsProper q] [IsSeparated p]
 valuation ring `R`, with `X` normal and flat over `R` and `Y` locally Noetherian. Suppose that the
 morphism of generic fibres is a closed immersion. Then `f` is a closed immersion if and only if the
 morphism of special fibres is, if and only if the scheme-theoretic image of `f` is normal, if and
-only if `X` maps isomorphically onto that image. -/
+only if `X` maps isomorphically onto that image. Compare [FHLR], Lemma 5.27, where
+the map onto the image is shown to be a universal homeomorphism for maps of local models. -/
 theorem tfae_isClosedImmersion_of_genericFiber [IsFinite f]
     (hK : IsClosedImmersion (genericFiberMapOfHom R K f hf)) :
     List.TFAE [IsClosedImmersion f,

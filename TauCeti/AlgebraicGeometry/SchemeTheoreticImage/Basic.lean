@@ -45,6 +45,9 @@ factorization is surjective on points.
 * `AlgebraicGeometry.Scheme.Hom.isProper_toImage` and
   `AlgebraicGeometry.Scheme.Hom.isFinite_toImage`: the factorization of a proper or finite morphism
   through its scheme-theoretic image is again proper or finite.
+* `AlgebraicGeometry.Scheme.Hom.isIso_toImage_morphismRestrict`: a quasi-compact morphism which is a
+  closed immersion over an open `U` of its target is an isomorphism onto its scheme-theoretic image
+  over `U`.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
   scheme-theoretically dominant morphism from an integral scheme is integral.
 * `AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced`: a scheme-theoretically
@@ -237,6 +240,20 @@ instance isProper_toImage [IsProper f] : IsProper f.toImage :=
 instance isFinite_toImage [IsFinite f] : IsFinite f.toImage :=
   have : IsFinite (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
   .of_comp f.toImage f.imageι
+
+/-- If a quasi-compact morphism `f : X ⟶ Y` is a closed immersion over an open `U` of `Y`, then the
+morphism from `X` to the scheme-theoretic image of `f` is an isomorphism over `U`. -/
+theorem isIso_toImage_morphismRestrict [QuasiCompact f] (U : Y.Opens)
+    [IsClosedImmersion (f ∣_ U)] : IsIso (f.toImage ∣_ f.imageι ⁻¹ᵁ U) := by
+  have h : f.toImage ∣_ f.imageι ⁻¹ᵁ U ≫ f.imageι ∣_ U =
+      (X.isoOfEq (by rw [← Scheme.Hom.comp_preimage, f.toImage_imageι])).hom ≫ f ∣_ U := by
+    rw [← cancel_mono U.ι]
+    simp
+  have : IsClosedImmersion (f.toImage ∣_ f.imageι ⁻¹ᵁ U ≫ f.imageι ∣_ U) := h ▸ inferInstance
+  have := IsClosedImmersion.of_comp_isClosedImmersion (f.toImage ∣_ f.imageι ⁻¹ᵁ U) (f.imageι ∣_ U)
+  have : IsSchemeTheoreticallyDominant (f.toImage ∣_ f.imageι ⁻¹ᵁ U) :=
+    .of_isPullback (isPullback_morphismRestrict f.toImage _).flip
+  exact IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (Scheme.Hom.ker_eq_bot _)
 
 /-- The target of a scheme-theoretically dominant morphism from an integral scheme is integral. -/
 theorem isIntegral_of_isSchemeTheoreticallyDominant [IsIntegral X]
