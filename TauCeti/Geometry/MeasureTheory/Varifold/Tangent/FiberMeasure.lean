@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.FibreMeasure
+public import TauCeti.Geometry.MeasureTheory.Varifold.FiberMeasure
 public import TauCeti.Geometry.MeasureTheory.Varifold.Tangent.Space
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Kernel.DiracSelection
@@ -18,7 +18,7 @@ Let `V` be a `k`-varifold on an open subset `W` of a finite-dimensional real inn
 near `x` are close to `T` on average: the averages of `dist(S, T)` over `B_r(x) × G(E, k)` tend to
 `0` (`Euclidean.HasTangentSpace.tendsto_setAverage_dist`). Since the fibre measures `ν^x` are limits
 of such averages, at `‖V‖`-almost every point with a tangent space `T` the fibre measure is the
-Dirac mass `δ_T` (`Euclidean.ae_fibreMeasure_eq_dirac_of_hasTangentSpace`).
+Dirac mass `δ_T` (`Euclidean.ae_fiberMeasure_eq_dirac_of_hasTangentSpace`).
 
 Consequently a varifold that has a tangent space at almost every point is carried by its own tangent
 planes: `V`-almost every pair `(x, S)` has `S` the tangent space of `V` at `x`
@@ -131,14 +131,16 @@ theorem HasTangentSpace.tendsto_setAverage_dist (h : HasTangentSpace V x T θ) (
 
 /-- **Fibre measures at points with a tangent space.** At `‖V‖`-almost every `x` at which `V` has a
 tangent space `T` with some multiplicity, the fibre measure of `V` is the Dirac mass at `T`. -/
-theorem ae_fibreMeasure_eq_dirac_of_hasTangentSpace :
-    ∀ᵐ x : W ∂V.fst, ∀ T θ, HasTangentSpace V x T θ → fibreMeasure V x = Measure.dirac T := by
-  filter_upwards [ae_isProbabilityMeasure_fibreMeasure (V := V),
-    ae_tendsto_setAverage_fibreMeasure (V := V) (F := ℝ)] with x _ hx T θ h
+theorem ae_fiberMeasure_eq_dirac_of_hasTangentSpace :
+    ∀ᵐ x : W ∂V.fst, ∀ T θ, HasTangentSpace V x T θ → fiberMeasure V x = Measure.dirac T := by
+  filter_upwards [ae_isProbabilityMeasure_fiberMeasure (V := V),
+    ae_tendsto_setAverage_fiberMeasure (V := V) (F := ℝ)] with x _ hx T θ h
+  -- The balls of `W` are the traces of those of `E`.
+  have hT := h.tendsto_setAverage_dist x.property
+  simp only [Subtype.preimage_ball] at hT
   -- Both limits of the averages of `dist(S, T)` agree.
-  have hint : ∫ S, dist S T ∂fibreMeasure V x = 0 :=
-    tendsto_nhds_unique (hx ⟨fun p ↦ dist p.2 T, by fun_prop⟩)
-      (h.tendsto_setAverage_dist x.property)
+  have hint : ∫ S, dist S T ∂fiberMeasure V x = 0 :=
+    tendsto_nhds_unique (hx ⟨fun p ↦ dist p.2 T, by fun_prop⟩) hT
   have hcont : Continuous fun S : grassmannian ℝ E k ↦ dist S T := by fun_prop
   rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ dist_nonneg)
     (hcont.integrable_of_hasCompactSupport (.of_compactSpace _))] at hint
@@ -155,18 +157,20 @@ theorem ae_hasTangentSpace_snd (h : ∀ᵐ x ∂weight V, ∃ T θ, HasTangentSp
   · simp [Measure.eq_zero_of_isEmpty V]
   rw [ae_weight_iff] at h
   -- The tangent spaces form a plane field `P`, measurable because the fibre measures are.
-  obtain ⟨P, hP, hPV⟩ := (fibreMeasure V).exists_ae_eq_deterministic_of_ae_exists_eq_dirac
+  obtain ⟨P, hP, hPV⟩ := (fiberMeasure V).exists_ae_eq_deterministic_of_ae_exists_eq_dirac
     (μ := V.fst) <| by
-      filter_upwards [h, ae_fibreMeasure_eq_dirac_of_hasTangentSpace (V := V)]
+      filter_upwards [h, ae_fiberMeasure_eq_dirac_of_hasTangentSpace (V := V)]
         with x ⟨T, θ, hT⟩ hx using ⟨T, hx T θ hT⟩
-  have hPV' : ∀ᵐ x ∂V.fst, fibreMeasure V x = Measure.dirac (P x) := by
+  have hPV' : ∀ᵐ x ∂V.fst, fiberMeasure V x = Measure.dirac (P x) := by
     filter_upwards [hPV] with x hx
     rw [hx, Kernel.deterministic_apply]
   have hPT : ∀ᵐ x : W ∂V.fst, ∃ θ, HasTangentSpace V x (P x) θ := by
-    filter_upwards [h, ae_fibreMeasure_eq_dirac_of_hasTangentSpace (V := V), hPV']
+    filter_upwards [h, ae_fiberMeasure_eq_dirac_of_hasTangentSpace (V := V), hPV']
       with x ⟨T, θ, hT⟩ hx hx'
     exact ⟨θ, dirac_eq_dirac_iff.1 (hx'.symm.trans (hx T θ hT)) ▸ hT⟩
-  filter_upwards [ae_fibreMeasure_eq_dirac_iff.1 hPV',
+  -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
+  rw [Measure.fst] at hPT
+  filter_upwards [ae_fiberMeasure_eq_dirac_iff.1 hPV',
     ae_of_ae_map measurable_fst.aemeasurable hPT] with p hp hpT
   rwa [hp]
 

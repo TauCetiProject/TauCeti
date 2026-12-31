@@ -61,6 +61,8 @@ in the kernel, and homogeneous in the base.
   integral against the image of `μ ⊗ₘ η` in the vectors indexed by `ι ⊕ κ` is an iterated integral.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
+* `MeasureTheory.Measure.lintegral_compProd₀` — the integral of an almost everywhere measurable
+  function against `μ ⊗ₘ κ` is an iterated integral.
 * `AEMeasurable.lintegral_compProd` — the inner integrals of the iterated integral of an almost
   everywhere measurable function against `μ ⊗ₘ κ` are almost everywhere measurable for `μ`.
 * `MeasureTheory.Measure.compProd_mono` — `μ ⊗ₘ κ` is monotone in `μ` and in `κ`.
@@ -153,6 +155,15 @@ theorem quasiMeasurePreserving_fst_compProd (μ : Measure W) (κ : Kernel W Z) :
   rw [map_apply measurable_fst hs, compProd_apply (measurable_fst hs)]
   exact (lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left (measurable_fst hs))).2
     ((measure_eq_zero_iff_ae_notMem.1 hμs).mono fun a ha ↦ by simp [Set.preimage, ha])
+
+/-- The integral of an almost everywhere measurable function against `μ ⊗ₘ κ` is an iterated
+integral. Mathlib's `MeasureTheory.Measure.lintegral_compProd` is the case of a measurable
+function. -/
+theorem lintegral_compProd₀ {μ : Measure W} [SFinite μ] {κ : Kernel W Z} [IsSFiniteKernel κ]
+    {f : W × Z → ℝ≥0∞} (hf : AEMeasurable f (μ ⊗ₘ κ)) :
+    ∫⁻ p, f p ∂(μ ⊗ₘ κ) = ∫⁻ x, ∫⁻ z, f (x, z) ∂κ x ∂μ := by
+  rw [compProd, Kernel.lintegral_compProd₀ _ _ _ hf]
+  simp
 
 /-- If `f` is almost everywhere measurable for `μ ⊗ₘ κ`, then its integral over the kernel fibre is
 almost everywhere measurable for `μ`. -/

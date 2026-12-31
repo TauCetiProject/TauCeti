@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
+public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Measure.Restrict
 public import TauCeti.MeasureTheory.Measure.Subtype
@@ -13,6 +14,7 @@ public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.Sets.Opens
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Varifolds on an open subset of a Euclidean space
@@ -49,14 +51,16 @@ determined by its restrictions to the sets of an open cover of `W`
 
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
 * `Euclidean.ae_of_ae_weight`: a property holding `‖V‖`-almost everywhere holds at the base point of
-  `V`-almost every pair.
+  `V`-almost every pair. `Euclidean.ae_weight_iff` compares the weight with the first marginal
+  `V.fst`, a measure on `W`.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
   set. Conversely a compact set of pairs lies over a ball (`Euclidean.exists_forall_norm_fst_lt`),
   so bounds on the masses of balls give bounds on the masses of compact sets of pairs
   (`Euclidean.iSup_measure_ne_top_of_weight_ball_le`).
 * `Euclidean.measurableEmbedding_prodMap_subtypeVal`: the inclusion of `W × G(E, k)` in
-  `E × (E →L[ℝ] E)` is a measurable embedding.
+  `E × (E →L[ℝ] E)` is a measurable embedding. The Grassmannian is a standard Borel space
+  (`Euclidean.standardBorelSpace_grassmannian`).
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`, in
   particular on the open balls whose closure lies in `W` (`Euclidean.weight_ball_ne_top`).
   Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
@@ -229,6 +233,13 @@ theorem exists_forall_norm_fst_lt {K : Set (W × grassmannian ℝ E k)} (hK : Is
 
 variable [BorelSpace E]
 
+/-- A property holds at `‖V‖`-almost every point exactly when it holds at almost every point of
+`W` for the first marginal of `V`. -/
+theorem ae_weight_iff {p : E → Prop} : (∀ᵐ x ∂weight V, p x) ↔ ∀ᵐ x : W ∂V.fst, p x := by
+  have he : MeasurableEmbedding (Subtype.val : W → E) := .subtypeVal W.isOpen.measurableSet
+  -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
+  rw [weight_eq_map_map_fst, he.ae_map_iff, Measure.fst]
+
 /-- The weight of a varifold is finite on the compact subsets of `W`. -/
 theorem weight_lt_top_of_isCompact [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts V]
     {K : Set E} (hK : IsCompact K) (hKW : K ⊆ W) : weight V K < ∞ := by
@@ -280,6 +291,13 @@ instance isFiniteMeasureOnCompacts_comap_weight [FiniteDimensional ℝ E]
   ⟨fun K hK ↦ ((MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).comap_apply _ K).trans_lt
     (weight_lt_top_of_isCompact (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ K))⟩
 
+/-- The first marginal of a varifold is finite on the compact subsets of `W`. -/
+instance isFiniteMeasureOnCompacts_fst [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts V] :
+    IsFiniteMeasureOnCompacts V.fst := by
+  -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
+  rw [Measure.fst]
+  exact Measure.isFiniteMeasureOnCompacts_map_of_isProperMap V isProperMap_fst_of_compactSpace
+
 omit [BorelSpace E] in
 /-- A varifold is carried by the pairs whose base point lies in the support of its weight:
 `V(G_k(W ∖ spt ‖V‖)) = 0`. -/
@@ -288,6 +306,12 @@ theorem ae_mem_support_weight [SecondCountableTopology E] :
   ae_of_ae_weight Measure.support_mem_ae
 
 /-! ### Restriction to an open subset: weight, support and gluing -/
+
+omit [BorelSpace E] in
+/-- The Grassmannian `G(E, k)`, a compact set of operators, is a standard Borel space. -/
+instance standardBorelSpace_grassmannian [FiniteDimensional ℝ E] :
+    StandardBorelSpace (grassmannian ℝ E k) :=
+  isClosed_grassmannian.measurableSet.standardBorel
 
 omit [BorelSpace E] in
 /-- The position-plane carrier embeds measurably into the product with the space of

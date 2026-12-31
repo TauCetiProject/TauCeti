@@ -17,6 +17,9 @@ normalization by multiplying by one plus the slice's total mass. Only the chosen
 to be finite; the kernel need not have uniformly bounded masses or even be s-finite.
 These identities let finite-kernel integration results apply to individually finite slices.
 
+For a finite kernel `κ`, the integral over any slice of a function bounded by `c` is bounded by
+`κ.bound * c`, uniformly in the slice (`ProbabilityTheory.Kernel.norm_integral_le_bound_mul`).
+
 For an s-finite kernel, the integrals of a jointly measurable function over the sections of a
 measurable set of the product depend measurably on the point
 (`Measurable.setLIntegral_kernel_prodMk_right`).
@@ -46,6 +49,16 @@ theorem integral_eq_smul_normalize {F : Type*} [NormedAddCommGroup F] [NormedSpa
   have h0 : (1 + κ a univ).toReal ≠ 0 := (ENNReal.toReal_pos (by simp) (by simp [ha])).ne'
   rw [normalize_apply, integral_smul_measure, ENNReal.toReal_inv, smul_smul,
     mul_inv_cancel₀ h0, one_smul]
+
+/-- The integral against `κ a` of a function almost everywhere bounded by `c` is bounded by
+`κ.bound * c`, which does not depend on `a`. -/
+theorem norm_integral_le_bound_mul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (κ : Kernel α β) [IsFiniteKernel κ] {a : α} {f : β → F} {c : ℝ} (hc : 0 ≤ c)
+    (hf : ∀ᵐ x ∂κ a, ‖f x‖ ≤ c) : ‖∫ x, f x ∂κ a‖ ≤ κ.bound.toReal * c := by
+  refine (norm_integral_le_of_norm_le_const hf).trans ?_
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_right
+    (ENNReal.toReal_mono κ.bound_ne_top (κ.measure_le_bound a univ)) hc
 
 /-- The integrals of a jointly measurable function `f` over the sections of a measurable set `D`,
 against an s-finite kernel `κ`, depend measurably on the point `a`. Mathlib's

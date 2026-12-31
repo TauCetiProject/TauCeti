@@ -12,7 +12,11 @@ public import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.Convex.PartitionOfUnity
 import TauCeti.MeasureTheory.Covering.Besicovitch
+import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
+import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
+import TauCeti.Probability.Kernel.Integral
 import TauCeti.Topology.ContinuousMap.SecondCountableSpace
 
 /-!
@@ -32,10 +36,6 @@ every point from the measure `ρ` near the fibre over that point.
 
 ## Main results
 
-* `TauCeti.norm_setAverage_sub_setAverage_le`: averages of two functions within `c` of each other
-  are within `c` of each other.
-* `TauCeti.tendsto_setAverage_preimage_ball_of_closedBall`: averages over the preimages of open
-  balls about a point converge when those over the preimages of closed balls do.
 * `ProbabilityTheory.Kernel.ae_tendsto_setAverage_preimage_closedBall` and
   `ProbabilityTheory.Kernel.ae_tendsto_setAverage_preimage_ball`: the convergence above, for closed
   and for open balls.
@@ -50,75 +50,6 @@ public section
 open MeasureTheory ProbabilityTheory Filter Metric Set Topology TopologicalSpace
 open scoped ENNReal
 
-namespace TauCeti
-
-variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-omit [PseudoMetricSpace X] [OpensMeasurableSpace X] in
-/-- If `f` and `g` differ by at most `c` on a set of finite measure, so do their averages. -/
-theorem norm_setAverage_sub_setAverage_le {μ : Measure X} {s : Set X} {f g : X → F} {c : ℝ}
-    (hs : μ s ≠ ∞) (hf : IntegrableOn f s μ) (hg : IntegrableOn g s μ) (hc : 0 ≤ c)
-    (h : ∀ x ∈ s, ‖f x - g x‖ ≤ c) : ‖⨍ x in s, f x ∂μ - ⨍ x in s, g x ∂μ‖ ≤ c := by
-  rw [setAverage_eq, setAverage_eq, ← smul_sub, ← integral_sub hf hg, norm_smul, norm_inv,
-    Real.norm_of_nonneg measureReal_nonneg]
-  refine inv_mul_le_of_le_mul₀ measureReal_nonneg hc ?_
-  rw [mul_comm]
-  exact norm_setIntegral_le_of_norm_le_const hs.lt_top h
-
-/-- If the averages of `f` over the preimages under `π` of the closed balls about `x` converge to
-`L` as the radius tends to `0`, then so do its averages over the preimages of the open balls about
-`x`: an open ball is the increasing union of the closed balls of smaller radii. -/
-theorem tendsto_setAverage_preimage_ball_of_closedBall {Z : Type*} [MeasurableSpace Z]
-    {μ : Measure Z} {π : Z → X} (hπ : Measurable π) {f : Z → F} {x : X} {L : F}
-    (hμ : μ.FiniteAtFilter ((𝓝 x).comap π)) (hf : IntegrableAtFilter f ((𝓝 x).comap π) μ)
-    (h : Tendsto (fun r ↦ ⨍ y in π ⁻¹' closedBall x r, f y ∂μ) (𝓝[>] 0) (𝓝 L)) :
-    Tendsto (fun r ↦ ⨍ y in π ⁻¹' ball x r, f y ∂μ) (𝓝[>] 0) (𝓝 L) := by
-  obtain ⟨s, hs, hfs⟩ := hf
-  obtain ⟨t, ht, htfin⟩ := hμ
-  obtain ⟨δ, hδ, hδst⟩ := (Metric.nhds_basis_ball.comap π).mem_iff.1 (inter_mem hs ht)
-  refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε ↦ ?_
-  obtain ⟨η, hη, hηε⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-    (h (Metric.closedBall_mem_nhds L hε))
-  filter_upwards [Ioo_mem_nhdsGT (lt_min hδ hη)] with r ⟨hr0, hr⟩
-  have hball : π ⁻¹' ball x r ⊆ π ⁻¹' ball x δ :=
-    preimage_mono (ball_subset_ball (hr.trans_le (min_le_left _ _)).le)
-  have hfin : μ (π ⁻¹' ball x r) ≠ ∞ :=
-    ((measure_mono (hball.trans (hδst.trans inter_subset_right))).trans_lt htfin).ne
-  rcases eq_or_ne (μ (π ⁻¹' ball x r)) 0 with h0 | h0
-  · -- All smaller closed balls are null too, so their averages vanish.
-    have hr2 : r / 2 ∈ Ioo 0 η :=
-      ⟨half_pos hr0, (half_lt_self hr0).trans (hr.trans_le (min_le_right _ _))⟩
-    have h0' : μ (π ⁻¹' closedBall x (r / 2)) = 0 :=
-      measure_mono_null (preimage_mono (closedBall_subset_ball (half_lt_self hr0))) h0
-    have := hηε hr2
-    simp only [mem_preimage, Measure.restrict_eq_zero.2 h0', average_zero_measure] at this
-    simpa only [Measure.restrict_eq_zero.2 h0, average_zero_measure] using this
-  · obtain ⟨u, hu, hur, hulim⟩ := exists_seq_strictMono_tendsto' hr0
-    have hmono : Monotone fun n ↦ π ⁻¹' closedBall x (u n) :=
-      fun _ _ hmn ↦ preimage_mono (closedBall_subset_closedBall (hu.monotone hmn))
-    have hunion : ⋃ n, π ⁻¹' closedBall x (u n) = π ⁻¹' ball x r := by
-      refine subset_antisymm (iUnion_subset fun n ↦
-        preimage_mono (closedBall_subset_ball (hur n).2))
-        fun y hy ↦ ?_
-      obtain ⟨n, hn⟩ := (hulim.eventually (lt_mem_nhds (mem_ball.1 hy))).exists
-      exact mem_iUnion.2 ⟨n, mem_closedBall.2 hn.le⟩
-    have hint : Tendsto (fun n ↦ ∫ y in π ⁻¹' closedBall x (u n), f y ∂μ) atTop
-        (𝓝 (∫ y in π ⁻¹' ball x r, f y ∂μ)) :=
-      hunion ▸ tendsto_setIntegral_of_monotone (fun _ ↦ hπ isClosed_closedBall.measurableSet) hmono
-        (hunion ▸ hfs.mono_set (hball.trans (hδst.trans inter_subset_left)))
-    have hmeas : Tendsto (fun n ↦ μ.real (π ⁻¹' closedBall x (u n))) atTop
-        (𝓝 (μ.real (π ⁻¹' ball x r))) :=
-      (ENNReal.tendsto_toReal hfin).comp (hunion ▸ tendsto_measure_iUnion_atTop hmono)
-    have havg : Tendsto (fun n ↦ ⨍ y in π ⁻¹' closedBall x (u n), f y ∂μ) atTop
-        (𝓝 (⨍ y in π ⁻¹' ball x r, f y ∂μ)) := by
-      simp only [setAverage_eq]
-      exact (hmeas.inv₀ (ENNReal.toReal_ne_zero.2 ⟨h0, hfin⟩)).smul hint
-    exact isClosed_closedBall.mem_of_tendsto havg (Eventually.of_forall fun n ↦ hηε
-      ⟨(hur n).1, (hur n).2.trans (hr.trans_le (min_le_right _ _))⟩)
-
-end TauCeti
-
 namespace ProbabilityTheory.Kernel
 
 universe u
@@ -128,30 +59,6 @@ variable {X Y : Type*} {F : Type u} [MetricSpace X] [SecondCountableTopology X]
   [TopologicalSpace Y] [CompactSpace Y] [SecondCountableTopology Y] [MeasurableSpace Y]
   [OpensMeasurableSpace Y] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ρ : Measure (X × Y)} [IsLocallyFiniteMeasure ρ.fst] {κ : Kernel X Y} [IsFiniteKernel κ]
-
-omit [CompactSpace Y] [IsLocallyFiniteMeasure ρ.fst]
-  [SecondCountableTopology Y] [SecondCountableTopology X] [BorelSpace X] [OpensMeasurableSpace Y]
-  [TopologicalSpace Y] [MetricSpace X] in
-/-- The average of `f` over the cylinder `B × Y` is the average over `B`, for the first marginal, of
-the fibre integrals of `f`. -/
-private theorem setAverage_preimage_fst [SFinite ρ.fst] (hκ : ρ.fst ⊗ₘ κ = ρ) {B : Set X}
-    (hB : MeasurableSet B) {f : X × Y → F} (hf : IntegrableOn f (Prod.fst ⁻¹' B) ρ) :
-    ⨍ p in Prod.fst ⁻¹' B, f p ∂ρ = ⨍ z in B, ∫ y, f (z, y) ∂κ z ∂ρ.fst := by
-  have h := Measure.setIntegral_compProd (μ := ρ.fst) (κ := κ) hB MeasurableSet.univ (f := f)
-    (by rwa [hκ, prod_univ])
-  rw [hκ, prod_univ] at h
-  simp only [Measure.restrict_univ] at h
-  rw [setAverage_eq, setAverage_eq, h, measureReal_def, measureReal_def, Measure.fst_apply hB]
-
-omit [SecondCountableTopology X] [BorelSpace X] [CompactSpace Y] [TopologicalSpace Y]
-  [SecondCountableTopology Y] [OpensMeasurableSpace Y] [MetricSpace X] in
-/-- Integrals over the fibres of a function bounded by `c` are bounded by `κ.bound * c`. -/
-private theorem norm_integral_le_bound_mul {h : Y → F} {c : ℝ} (hc : 0 ≤ c) (hh : ∀ y, ‖h y‖ ≤ c)
-    (z : X) : ‖∫ y, h y ∂κ z‖ ≤ κ.bound.toReal * c := by
-  refine (norm_integral_le_of_norm_le_const (Eventually.of_forall hh)).trans ?_
-  rw [mul_comm]
-  exact mul_le_mul_of_nonneg_right
-    (ENNReal.toReal_mono κ.bound_ne_top (κ.measure_le_bound z univ)) hc
 
 /-- Near each point `x`, a continuous function is integrable on the cylinder over a ball about `x`,
 and its fibre integrals are integrable on the ball. -/
@@ -163,11 +70,12 @@ private theorem exists_pos_integrableOn_preimage_ball (f : C(X × Y, F)) (x : X)
     (f.curry.continuous.continuousAt.preimage_mem_nhds (ball_mem_nhds _ one_pos)))
   have hfin : ρ.fst (ball x η) ≠ ∞ :=
     ((measure_mono (hηt.trans inter_subset_left)).trans_lt htfin).ne
-  have hbdd (z : X) (hz : z ∈ ball x η) (y : Y) : ‖f (z, y)‖ ≤ 1 + ‖f.curry x‖ :=
-    ((f.curry z).norm_coe_le_norm y).trans <|
-      (norm_le_norm_add_norm_sub' _ (f.curry x)).trans <| by
-        rw [add_comm, ← dist_eq_norm]
-        exact add_le_add_left (hηt hz).2.le _
+  have hbdd (z : X) (hz : z ∈ ball x η) (y : Y) : ‖f (z, y)‖ ≤ 1 + ‖f.curry x‖ := by
+    rw [← ContinuousMap.curry_apply]
+    refine ((f.curry z).norm_coe_le_norm y).trans <|
+      (norm_le_norm_add_norm_sub' _ (f.curry x)).trans ?_
+    rw [add_comm, ← dist_eq_norm]
+    exact add_le_add_left (hηt hz).2.le _
   exact ⟨η, hη, hfin,
     Measure.integrableOn_of_bounded (M := 1 + ‖f.curry x‖)
       (by rwa [← Measure.fst_apply measurableSet_ball]) f.continuous.aestronglyMeasurable
@@ -176,7 +84,17 @@ private theorem exists_pos_integrableOn_preimage_ball (f : C(X × Y, F)) (x : X)
     Measure.integrableOn_of_bounded (M := κ.bound.toReal * (1 + ‖f.curry x‖)) hfin
       f.continuous.stronglyMeasurable.integral_kernel_prod_right'.aestronglyMeasurable
       ((ae_restrict_iff' measurableSet_ball).2 (Eventually.of_forall fun z hz ↦
-        norm_integral_le_bound_mul (by positivity) (hbdd z hz) z))⟩
+        κ.norm_integral_le_bound_mul (by positivity) (Eventually.of_forall (hbdd z hz))))⟩
+
+variable (ρ κ) in
+/-- The integrals against `κ z` of a continuous function of `y` alone are locally integrable
+in `z`. -/
+private theorem locallyIntegrable_integral (g : C(Y, F)) :
+    LocallyIntegrable (fun z ↦ ∫ y, g y ∂κ z) ρ.fst := fun x ↦ by
+  obtain ⟨η, hη, -, -, h⟩ := exists_pos_integrableOn_preimage_ball (ρ := ρ) (κ := κ)
+    (g.comp ContinuousMap.snd) x
+  simp only [ContinuousMap.comp_apply, ContinuousMap.snd_apply] at h
+  exact ⟨_, ball_mem_nhds x hη, h⟩
 
 /-- The averages over small balls about `x` of the fibre integrals of `f` tend to the fibre integral
 over `x` as soon as this holds for functions of `y` alone that are arbitrarily close to
@@ -201,25 +119,23 @@ private theorem tendsto_setAverage_of_forall_exists_dist_lt {f : C(X × Y, F)} {
     have hfz : Continuous fun y ↦ f (z, y) := by fun_prop
     rw [← integral_sub (hfz.integrable_of_hasCompactSupport (.of_compactSpace _))
       (g.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))]
-    refine norm_integral_le_bound_mul (dist_nonneg.trans hz) (fun y ↦ ?_) z
-    exact (dist_eq_norm (f.curry z y) (g y)).symm.trans_le
-      ((ContinuousMap.dist_apply_le_dist y).trans hz)
-  obtain ⟨η₁, hη₁, hfin, -, hFi⟩ :=
+    refine κ.norm_integral_le_bound_mul (dist_nonneg.trans hz) (Eventually.of_forall fun y ↦ ?_)
+    rw [← dist_eq_norm, ← ContinuousMap.curry_apply]
+    exact (ContinuousMap.dist_apply_le_dist y).trans hz
+  obtain ⟨η₁, hη₁, -, -, hFi⟩ :=
     exists_pos_integrableOn_preimage_ball (ρ := ρ) (κ := κ) f x
-  obtain ⟨η₂, hη₂, -, -, hgi : IntegrableOn (fun z ↦ ∫ y, g y ∂κ z) _ _⟩ :=
-    exists_pos_integrableOn_preimage_ball (ρ := ρ) (κ := κ) (g.comp ContinuousMap.snd) x
+  obtain ⟨t, ht, hgi⟩ := locallyIntegrable_integral ρ κ g x
   obtain ⟨η, hη, hηf⟩ := Metric.mem_nhds_iff.1 (inter_mem
     (f.curry.continuous.continuousAt.preimage_mem_nhds (ball_mem_nhds _ hδ))
-    (inter_mem (ball_mem_nhds x hη₁) (ball_mem_nhds x hη₂)))
+    (inter_mem (ball_mem_nhds x hη₁) ht))
   filter_upwards [Ioo_mem_nhdsGT hη, Metric.tendsto_nhds.1 hgx (ε / 4) (by positivity)]
     with r hr hgr
   have hsub := (closedBall_subset_ball hr.2).trans hηf
-  have hsub₁ := hsub.trans (inter_subset_right.trans inter_subset_left)
-  have h₁ := TauCeti.norm_setAverage_sub_setAverage_le
-    (ne_top_of_le_ne_top hfin (measure_mono hsub₁)) (hFi.mono_set hsub₁)
-    (hgi.mono_set (hsub.trans (inter_subset_right.trans inter_subset_right)))
+  have h₁ := TauCeti.norm_setAverage_le_of_norm_le_const (μ := ρ.fst)
     (by positivity) fun z hz ↦ hdiff z (c := δ + δ)
       ((dist_triangle _ (f.curry x) _).trans (add_le_add (mem_ball.1 (hsub hz).1).le hg.le))
+  rw [setAverage_fun_sub (hFi.mono_set (hsub.trans (inter_subset_right.trans inter_subset_left)))
+    (hgi.mono_set (hsub.trans (inter_subset_right.trans inter_subset_right)))] at h₁
   have h₂ := hdiff x hg.le
   rw [← dist_eq_norm] at h₁ h₂
   rw [dist_comm] at h₂
@@ -236,19 +152,20 @@ private theorem ae_tendsto_setAverage_integral [HasBesicovitchCovering X] :
       Tendsto (fun r ↦ ⨍ z in closedBall x r, ∫ y, f (z, y) ∂κ z ∂ρ.fst) (𝓝[>] 0)
         (𝓝 (∫ y, f (x, y) ∂κ x)) := by
   have := ContinuousMap.secondCountableTopology_of_compactSpace (X := Y) (Y := ℝ)
-  have hloc (g : C(Y, ℝ)) : LocallyIntegrable (fun z ↦ ∫ y, g y ∂κ z) ρ.fst := fun x ↦
-    have ⟨η, hη, _, _, h⟩ := exists_pos_integrableOn_preimage_ball (ρ := ρ) (κ := κ)
-      (g.comp ContinuousMap.snd) x
-    ⟨_, ball_mem_nhds x hη, h⟩
   -- By Lebesgue's differentiation theorem the claim holds for a countable dense set of real
   -- functions of `y` alone, hence for all real functions.
   filter_upwards [ae_all_iff.2 fun n ↦
-    Besicovitch.ae_tendsto_average_closedBall ρ.fst (hloc (denseSeq C(Y, ℝ) n))] with x hx F _ _ _ f
-  have hreal (φ : C(Y, ℝ)) := tendsto_setAverage_of_forall_exists_dist_lt (ρ := ρ) (κ := κ)
-    (f := φ.comp ContinuousMap.snd) (x := x) fun δ hδ ↦
-      have ⟨n, hn⟩ := (denseRange_denseSeq C(Y, ℝ)).exists_dist_lt
-        ((φ.comp ContinuousMap.snd : C(X × Y, ℝ)).curry x) hδ
-      ⟨_, hn, hx n⟩
+    Besicovitch.ae_tendsto_average_closedBall ρ.fst
+      (locallyIntegrable_integral ρ κ (denseSeq C(Y, ℝ) n))] with x hx F _ _ _ f
+  have hreal (φ : C(Y, ℝ)) :
+      Tendsto (fun r ↦ ⨍ z in closedBall x r, ∫ y, φ y ∂κ z ∂ρ.fst) (𝓝[>] 0)
+        (𝓝 (∫ y, φ y ∂κ x)) := by
+    simpa only [ContinuousMap.comp_apply, ContinuousMap.snd_apply] using
+      tendsto_setAverage_of_forall_exists_dist_lt (ρ := ρ) (κ := κ)
+        (f := φ.comp ContinuousMap.snd) (x := x) fun δ hδ ↦
+          have ⟨n, hn⟩ := (denseRange_denseSeq C(Y, ℝ)).exists_dist_lt
+            ((φ.comp ContinuousMap.snd : C(X × Y, ℝ)).curry x) hδ
+          ⟨_, hn, hx n⟩
   -- A vector-valued function of `y` is uniformly close to a finite sum `∑ ψ k • v k` with real
   -- functions `ψ k` and vectors `v k`.
   refine tendsto_setAverage_of_forall_exists_dist_lt fun δ hδ ↦ ?_
@@ -268,15 +185,13 @@ private theorem ae_tendsto_setAverage_integral [HasBesicovitchCovering X] :
       (hreal (ψ k)).smul_const (f.curry x k)).congr' ?_
     obtain ⟨η, hη, hηi⟩ : ∃ η > 0,
         ∀ k, IntegrableOn (fun z ↦ ∫ y, ψ k y ∂κ z) (ball x η) ρ.fst := by
-      choose t ht hti using fun k ↦ hloc (ψ k) x
+      choose t ht hti using fun k ↦ locallyIntegrable_integral ρ κ (ψ k) x
       obtain ⟨η, hη, hηt⟩ := Metric.mem_nhds_iff.1 (iInter_mem.2 ht)
       exact ⟨η, hη, fun k ↦ (hti k).mono_set (hηt.trans (iInter_subset t k))⟩
     filter_upwards [Ioo_mem_nhdsGT hη] with r hr
-    rw [setAverage_eq, integral_finsetSum _ fun k _ ↦ ((hηi k).mono_set
-      (closedBall_subset_ball hr.2)).smul_const _, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [integral_smul_const, setAverage_eq, smul_assoc]
-    rfl
+    rw [setAverage_fun_finsetSum fun k _ ↦
+      ((hηi k).mono_set (closedBall_subset_ball hr.2)).smul_const _]
+    simp only [average_smul_const]
 
 /-- **Conditional measures are limits of averages over closed balls.** If `κ` disintegrates `ρ` over
 its first marginal, then for `ρ.fst`-almost every `x` and every continuous `f : X × Y → F`, the
@@ -290,8 +205,10 @@ theorem ae_tendsto_setAverage_preimage_closedBall [HasBesicovitchCovering X] {κ
   by_cases hF : CompleteSpace F
   swap
   · simp [average_eq, integral_of_not_completeSpace hF]
-  obtain ⟨κ', _, hκκ'⟩ := Measure.exists_isFiniteKernel_ae_eq κ.measurable.aemeasurable
-    (Measure.ae_isProbabilityMeasure_of_fst_compProd_eq hκ)
+  rcases eq_or_ne ρ.fst 0 with h0 | h0
+  · simp [h0]
+  obtain ⟨κ', hκκ', _⟩ :=
+    exists_ae_eq_isMarkovKernel (Measure.ae_isProbabilityMeasure_of_compProd_fst_eq hκ) h0
   have hκ' : ρ.fst ⊗ₘ κ' = ρ := by
     by_cases hs : IsSFiniteKernel κ
     · rw [← Measure.compProd_congr hκκ', hκ]
@@ -302,7 +219,7 @@ theorem ae_tendsto_setAverage_preimage_closedBall [HasBesicovitchCovering X] {κ
   obtain ⟨η, hη, -, hfi, -⟩ := exists_pos_integrableOn_preimage_ball (ρ := ρ) (κ := κ') f x
   refine (hx F f).congr' ?_
   filter_upwards [Ioo_mem_nhdsGT hη] with r hr
-  exact (setAverage_preimage_fst hκ' isClosed_closedBall.measurableSet
+  exact (Measure.setAverage_preimage_fst hκ' isClosed_closedBall.measurableSet
     (hfi.mono_set (preimage_mono (closedBall_subset_ball hr.2)))).symm
 
 /-- **Conditional measures are limits of averages over open balls.** If `κ` disintegrates `ρ` over
