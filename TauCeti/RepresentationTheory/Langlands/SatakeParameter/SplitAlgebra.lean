@@ -74,8 +74,9 @@ private theorem comp_mapEquiv_comp_mapEquiv {C : Type*} [Semiring C] [Algebra K 
     (e : C ≃ₐ[K] B) (f : B ≃ₐ[K] A) :
     (ρ.comp (Units.mapEquiv f.toMulEquiv : Bˣ →* Aˣ)).comp
         (Units.mapEquiv e.toMulEquiv : Cˣ →* Bˣ) =
-      ρ.comp (Units.mapEquiv (e.trans f).toMulEquiv : Cˣ →* Aˣ) :=
-  MonoidHom.ext fun _ ↦ congrArg ρ (Units.ext (by simp))
+      ρ.comp (Units.mapEquiv (e.trans f).toMulEquiv : Cˣ →* Aˣ) := by
+  rw [MonoidHom.comp_assoc]
+  exact congrArg ρ.comp (MonoidHom.ext fun _ ↦ Units.ext (by simp))
 
 /-- **The Satake parameters do not depend on the splitting**: every isomorphism `M_n(K) ≃ A`
 computes them. -/
@@ -139,8 +140,10 @@ theorem apply_unitsMap_eq_one_and_det_eq (h : ρ.HasSplitSatakeParameter R K t) 
       GeneralLinearGroup.det t = ω π := by
   obtain ⟨e, h⟩ := h
   refine h.apply_unitsMap_eq_one_and_det_eq (fun z v ↦ ?_) hϖ hπ
-  rw [← hω, MonoidHom.comp_apply]
-  exact congrArg (ρ · v) (Units.ext (e.commutes _))
+  have hz : (Units.mapEquiv e.toMulEquiv : GL (Fin n) K →* Aˣ) (GeneralLinearGroup.scalar _ z) =
+      Units.map (algebraMap K A : K →* A) z :=
+    Units.ext <| by simpa [Matrix.algebraMap_eq_diagonal, Pi.algebraMap_def] using e.commutes z
+  rw [← hω, MonoidHom.comp_apply, hz]
 
 end HasSplitSatakeParameter
 

@@ -100,9 +100,8 @@ theorem normRepresentation_comp_unitsOfAdicCompletion (μ : HeckeCharacter F) (a
         (Units.map (normFormMonoidHom _ 0 _))) := by
   rw [normRepresentation_def, Representation.ofLinearCharacter_comp]
   refine congrArg _ (MonoidHom.ext fun u ↦ ?_)
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply,
-    units_map_normFormMonoidHom_unitsOfAdicCompletion]
-  exact finitePart_unitsOfAdicCompletion μ v _
+  simp only [MonoidHom.comp_apply, units_map_normFormMonoidHom_unitsOfAdicCompletion,
+    MonoidHom.coe_ofClass, finitePart_unitsOfAdicCompletion]
 
 /-- **`μ ∘ Nrd` and `μ ∘ det` have the same Satake parameters at the split places.** At a finite
 place `v` where `ℍ[F,a,b]` is ramified, `μ ∘ Nrd` has no Satake parameter; at the other places its

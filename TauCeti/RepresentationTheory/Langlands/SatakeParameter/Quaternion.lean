@@ -71,8 +71,8 @@ theorem hasSplitSatakeParameter_ofLinearCharacter_normForm_iff {χ : Kˣ →* �
       (ofLinearCharacter (χ.comp (Units.map (normFormMonoidHom c₁ c₂ c₃)))).comp
           (Units.mapEquiv e.toMulEquiv : GL (Fin 2) K →* ℍ[K,c₁,c₂,c₃]ˣ) =
         ofLinearCharacter (χ.comp (GeneralLinearGroup.det (n := Fin 2))) := by
-    rw [ofLinearCharacter_comp]
-    refine congrArg _ (MonoidHom.ext fun g ↦ congrArg χ (Units.ext ?_))
+    rw [ofLinearCharacter_comp, MonoidHom.comp_assoc]
+    refine congrArg (fun f ↦ ofLinearCharacter (χ.comp f)) (MonoidHom.ext fun g ↦ Units.ext ?_)
     simpa using (det_apply_eq_normForm_of_algEquiv_matrix e.symm (e g.val)).symm
   rw [hasSplitSatakeParameter_iff]
   simp only [key, exists_const_iff]

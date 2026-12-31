@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.RestrictedProduct
+public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 
 /-!
@@ -20,19 +20,21 @@ places. On unit groups this embeds the group of local points of the multiplicati
 `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL` does for `GL_n`. The reduced norm is
 compatible with this embedding.
 
+The component at `v` is written as `TauCeti.QuaternionAlgebra.map` along the projection
+`IsDedekindDomain.FiniteAdeleRing.proj K v`. By definition of `𝔸ᶠ` as a restricted product this is
+`TauCeti.QuaternionAlgebra.evalRestrictedProduct v`, but the lemmas about the latter do not rewrite
+terms over `𝔸ᶠ`, whose definition `simp` and `rw` do not unfold.
+
 ## Main definitions
 
-* `TauCeti.QuaternionAlgebra.finiteAdeleProj`: the component at a finite place.
 * `TauCeti.QuaternionAlgebra.ofAdicCompletion`, `TauCeti.QuaternionAlgebra.unitsOfAdicCompletion`:
   a quaternion, or a unit, placed at a finite place.
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.ext_finiteAdeleProj`: a quaternion over the finite adeles is determined
-  by its components.
-* `TauCeti.QuaternionAlgebra.finiteAdeleProj_ofAdicCompletion_self`,
-  `TauCeti.QuaternionAlgebra.finiteAdeleProj_ofAdicCompletion_of_ne`: the components of a quaternion
-  placed at `v`.
+* `TauCeti.QuaternionAlgebra.map_proj_ofAdicCompletion_self`,
+  `TauCeti.QuaternionAlgebra.map_proj_ofAdicCompletion_of_ne`: the components of a quaternion placed
+  at `v`.
 * `TauCeti.QuaternionAlgebra.units_map_normFormMonoidHom_unitsOfAdicCompletion`: the reduced norm of
   a unit placed at `v`.
 -/
@@ -50,43 +52,6 @@ namespace TauCeti.QuaternionAlgebra
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] (a b : K) (v : HeightOneSpectrum R)
 
-/-- The component at the finite place `v` of a quaternion over the finite adeles. This is
-`TauCeti.QuaternionAlgebra.evalRestrictedProduct` for the restricted product `𝔸ᶠ`, with values in
-the quaternion algebra over `K_v` with the parameters `a` and `b`. -/
-def finiteAdeleProj :
-    ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b] →+*
-      ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b] :=
-  -- `FiniteAdeleRing R K` is by definition the restricted product of the completions
-  evalRestrictedProduct v
-
-/-- The component at `v` is the component of a quaternion over a restricted product. -/
-theorem finiteAdeleProj_eq_evalRestrictedProduct :
-    finiteAdeleProj a b v = (evalRestrictedProduct v :
-      ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b] →+*
-        ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b]) :=
-  (rfl)
-
-/-- The component at `v` is read off the coordinates. -/
-theorem finiteAdeleProj_apply
-    (x : ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]) :
-    finiteAdeleProj a b v x = ⟨x.re v, x.imI v, x.imJ v, x.imK v⟩ :=
-  QuaternionAlgebra.ext (re_evalRestrictedProduct v x) (imI_evalRestrictedProduct v x)
-    (imJ_evalRestrictedProduct v x) (imK_evalRestrictedProduct v x)
-
-variable {a b} in
-/-- A quaternion over the finite adeles is determined by its components. -/
-theorem ext_finiteAdeleProj
-    {x y : ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]}
-    (h : ∀ v, finiteAdeleProj a b v x = finiteAdeleProj a b v y) : x = y :=
-  ext_evalRestrictedProduct h
-
-/-- The reduced norm of the component at `v` is the component at `v` of the reduced norm. -/
-theorem normForm_finiteAdeleProj
-    (x : ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]) :
-    normForm _ 0 _ (finiteAdeleProj a b v x) = normForm _ 0 _ x v := by
-  simp [finiteAdeleProj_apply, normForm_apply, FiniteAdeleRing.algebraMap_apply_eq_algebraMap,
-    -FiniteAdeleRing.algebraMap_apply]
-
 /-- The quaternion over the finite adeles with **component `x` at the place `v`** and `1` at every
 other place, as a multiplicative map. -/
 def ofAdicCompletion :
@@ -95,11 +60,10 @@ def ofAdicCompletion :
   toFun x := ⟨FiniteAdeleRing.ofAdicCompletion K v x.re, FiniteAdeleRing.single K v x.imI,
     FiniteAdeleRing.single K v x.imJ, FiniteAdeleRing.single K v x.imK⟩
   map_one' := by ext <;> simp
-  map_mul' x y := ext_finiteAdeleProj fun w ↦ by
-    rw [map_mul]
-    rcases eq_or_ne w v with rfl | h
-    · ext <;> simp [finiteAdeleProj_apply]
-    · simp [finiteAdeleProj_apply, h]
+  map_mul' x y := by
+    refine QuaternionAlgebra.ext ?_ ?_ ?_ ?_ <;> refine FiniteAdeleRing.ext K fun w ↦ ?_ <;>
+      rcases eq_or_ne w v with rfl | h <;>
+      simp [FiniteAdeleRing.algebraMap_apply_eq_algebraMap, -FiniteAdeleRing.algebraMap_apply, *]
 
 /-- The coordinates of a quaternion placed at `v`. -/
 theorem ofAdicCompletion_apply (x : ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b]) :
@@ -110,22 +74,29 @@ theorem ofAdicCompletion_apply (x : ℍ[v.adicCompletion K,algebraMap K _ a,alge
 
 /-- The component at `v` of the quaternion `x` placed at `v` is `x`. -/
 @[simp]
-theorem finiteAdeleProj_ofAdicCompletion_self
+theorem map_proj_ofAdicCompletion_self
     (x : ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b]) :
-    finiteAdeleProj a b v (ofAdicCompletion a b v x) = x := by
-  simp [finiteAdeleProj_apply, ofAdicCompletion_apply]
+    map _ _ _ (FiniteAdeleRing.proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
+      (by rw [RingHom.coe_coe, AlgHomClass.commutes]) (map_zero _)
+      (by rw [RingHom.coe_coe, AlgHomClass.commutes])
+      (ofAdicCompletion a b v x) = x := by
+  ext <;> simp [ofAdicCompletion_apply]
 
 variable {v} in
 /-- The component at `w ≠ v` of a quaternion placed at `v` is `1`. -/
 @[simp]
-theorem finiteAdeleProj_ofAdicCompletion_of_ne {w : HeightOneSpectrum R} (h : w ≠ v)
+theorem map_proj_ofAdicCompletion_of_ne {w : HeightOneSpectrum R} (h : w ≠ v)
     (x : ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b]) :
-    finiteAdeleProj a b w (ofAdicCompletion a b v x) = 1 := by
-  ext <;> simp [finiteAdeleProj_apply, ofAdicCompletion_apply, h]
+    map _ _ _ (FiniteAdeleRing.proj K w : FiniteAdeleRing R K →+* w.adicCompletion K)
+      (by rw [RingHom.coe_coe, AlgHomClass.commutes]) (map_zero _)
+      (by rw [RingHom.coe_coe, AlgHomClass.commutes])
+      (ofAdicCompletion a b v x) =
+        (1 : ℍ[w.adicCompletion K,algebraMap K _ a,algebraMap K _ b]) := by
+  ext <;> simp [ofAdicCompletion_apply, h]
 
 /-- Placing a quaternion at `v` is injective. -/
 theorem ofAdicCompletion_injective : Function.Injective (ofAdicCompletion a b v) :=
-  Function.LeftInverse.injective (finiteAdeleProj_ofAdicCompletion_self a b v)
+  Function.LeftInverse.injective (map_proj_ofAdicCompletion_self a b v)
 
 /-- The reduced norm of a quaternion placed at `v` is its reduced norm placed at `v`. -/
 @[simp]
@@ -134,10 +105,9 @@ theorem normForm_ofAdicCompletion
     normForm _ 0 _ (ofAdicCompletion a b v x) =
       FiniteAdeleRing.ofAdicCompletion K v (normForm _ 0 _ x) := by
   refine FiniteAdeleRing.ext K fun w ↦ ?_
-  rw [← normForm_finiteAdeleProj]
-  rcases eq_or_ne w v with rfl | h
-  · simp
-  · simp [h]
+  rcases eq_or_ne w v with rfl | h <;>
+    simp [normForm_apply_coordinates, ofAdicCompletion_apply,
+      FiniteAdeleRing.algebraMap_apply_eq_algebraMap, -FiniteAdeleRing.algebraMap_apply, *]
 
 /-- **The local points inside the finite adelic points**: the unit of `ℍ[𝔸ᶠ,a,b]` with component `u`
 at the place `v` and `1` at every other place. -/

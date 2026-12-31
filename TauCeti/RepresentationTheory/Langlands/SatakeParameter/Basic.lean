@@ -208,7 +208,7 @@ theorem hasSatakeParameter_comp_mapEquiv_iff
       exact exists_unit_conj_of_algEquiv K e
   have he : (Units.mapEquiv e.toMulEquiv : GL (Fin n) K →* GL (Fin n) K) =
       (MulAut.conj u).toMonoidHom.comp (MonoidHom.id (GL (Fin n) K)) :=
-    MonoidHom.ext fun g ↦ Units.ext (hu g)
+    MonoidHom.ext fun g ↦ Units.ext <| by simp [hu]
   rw [he, ← (ρ.compConjEquiv (MonoidHom.id _) u).hasSatakeParameter_iff, MonoidHom.comp_id]
 
 /-- **The Satake parameter and the Hecke eigenvalues.** The diagonal matrix with entries `zⱼ` is a
