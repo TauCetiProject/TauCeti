@@ -71,8 +71,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `recenteredPairOfPantsKernel_zero`: the coefficients are those of
-  `TauCeti.SmoothTwoForm.recenteredPairOfPantsKernel` at `c = 0`.
 * `pairOfPantsKernel_def`, `pairOfPantsKernel_mk`: the coefficients as a kernel of
   `TauCeti.Floer.classCountKernel` and as counts.
 * `pairOfPantsKernel_eq_ncard`: the coefficients as numbers of elements of
@@ -193,13 +191,6 @@ def pairOfPantsKernel (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorFiel
 `TauCeti.Floer.classCountKernel` for the counts modulo two. -/
 theorem pairOfPantsKernel_def : pairOfPantsKernel (a := a) hσ hc hHs K J =
     classCountKernel (fun _ κ A ↦ (pairOfPantsCount hσ hc hHs K J κ A : ZMod 2)) := (rfl)
-
-/-- **Without recentring the coefficients are those of the pair-of-pants product.** -/
-@[simp]
-theorem recenteredPairOfPantsKernel_zero (h₀ : |(0 : ℝ)| ≤ 1) :
-    recenteredPairOfPantsKernel (a := a) hσ hc hHs K J h₀ = pairOfPantsKernel hσ hc hHs K J := by
-  simp only [recenteredPairOfPantsKernel_def, pairOfPantsKernel_def,
-    recenteredPairOfPantsCount_zero]
 
 /-- The coefficient of the pair-of-pants product at three capped orbits is the number modulo two of
 the rigid Floer pairs of pants with these capped orbits, read as `0` if there are infinitely

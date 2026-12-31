@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Family.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Family
 import TauCeti.Geometry.Symplectic.Floer.Chart
@@ -43,8 +42,7 @@ a hypothesis.
 One choice of data is a constant family over a point, and the count is that of
 `TauCeti.SmoothTwoForm.pairOfPantsFamilyCount` for this family. The properties listed above are
 those of `TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Family.Basic` in this
-case. The count is also that of the solutions whose output end is recentred at `0`
-(`TauCeti.SmoothTwoForm.recenteredPairOfPantsCount`).
+case.
 
 ## Main definitions
 
@@ -57,8 +55,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `rigidRecenteredFloerPairOfPantsSpace_zero` and `recenteredPairOfPantsCount_zero`: these are the
-  spaces and the counts of solutions recentred at `0`.
 * `rigidFloerPairOfPantsFamilySpace_singleton` and `pairOfPantsFamilyCount_singleton`: the rigid
   solutions of a family over a point are those for the data at this point.
 * `hamiltonianGrading_eq_of_nonempty_rigidFloerPairOfPantsSpace`: the grading of the output.
@@ -123,25 +119,6 @@ noncomputable def pairOfPantsCount : ℕ :=
 theorem pairOfPantsCount_def : pairOfPantsCount hσ hc hHs K J κ A =
     (rigidFloerPairOfPantsSpace hσ hc hHs K J κ A).ncard :=
   (rfl)
-
-/-- **Without recentring the rigid solutions are the rigid Floer pairs of pants.** -/
-@[simp]
-theorem rigidRecenteredFloerPairOfPantsSpace_zero (h₀ : |(0 : ℝ)| ≤ 1) :
-    rigidRecenteredFloerPairOfPantsSpace hσ hc hHs K J h₀ κ A =
-      rigidFloerPairOfPantsSpace hσ hc hHs K J κ A := by
-  ext f
-  rw [mem_rigidRecenteredFloerPairOfPantsSpace]
-  refine exists_congr fun u ↦ ⟨fun ⟨hu, h⟩ ↦ ⟨isRecenteredFloerPairOfPants_zero_iff.1 hu, ?_⟩,
-    fun ⟨hu, h⟩ ↦ ⟨isRecenteredFloerPairOfPants_zero_iff.2 hu, ?_⟩⟩
-  · rwa [← hu.index_zero hσ hc hHs, ← hu.productClass_zero]
-  · rwa [IsRecenteredFloerPairOfPants.index_zero, IsRecenteredFloerPairOfPants.productClass_zero]
-
-/-- **Without recentring the count is the number of rigid Floer pairs of pants.** -/
-@[simp]
-theorem recenteredPairOfPantsCount_zero (h₀ : |(0 : ℝ)| ≤ 1) :
-    recenteredPairOfPantsCount hσ hc hHs K J h₀ κ A = pairOfPantsCount hσ hc hHs K J κ A := by
-  rw [recenteredPairOfPantsCount_def, rigidRecenteredFloerPairOfPantsSpace_zero,
-    pairOfPantsCount_def]
 
 variable {hσ hc hHs K J κ A}
 

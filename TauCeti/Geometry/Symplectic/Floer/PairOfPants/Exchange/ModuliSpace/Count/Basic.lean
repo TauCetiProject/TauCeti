@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.Index
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Kernel
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product
 
 /-!
 # Counting rigid recentred Floer pairs of pants
@@ -40,6 +41,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `rigidRecenteredFloerPairOfPantsSpace_zero`, `recenteredPairOfPantsCount_zero` and
+  `recenteredPairOfPantsKernel_zero`: for `c = 0` these are the spaces, the counts and the
+  coefficients of the pair-of-pants product.
 * `hamiltonianGrading_eq_of_nonempty_rigidRecenteredFloerPairOfPantsSpace`: the grading of the
   output.
 * `rigidRecenteredFloerPairOfPantsSpace_vadd` and `recenteredPairOfPantsCount_vadd`: the recapping
@@ -127,6 +131,25 @@ theorem mem_rigidRecenteredFloerPairOfPantsSpace_iff_of_forall_apply_eq
   exact ⟨(hu.index_congr hσ hch hHs hv hc huv κ).trans hv₀,
     (hu.productClass_congr hv hc huv κ).trans hvA⟩
 
+/-- **Without recentring the rigid solutions are the rigid Floer pairs of pants.** -/
+@[simp]
+theorem rigidRecenteredFloerPairOfPantsSpace_zero (h₀ : |(0 : ℝ)| ≤ 1) :
+    rigidRecenteredFloerPairOfPantsSpace hσ hch hHs K J h₀ κ A =
+      rigidFloerPairOfPantsSpace hσ hch hHs K J κ A := by
+  ext f
+  rw [mem_rigidRecenteredFloerPairOfPantsSpace, mem_rigidFloerPairOfPantsSpace]
+  refine exists_congr fun u ↦ ⟨fun ⟨hu, h⟩ ↦ ⟨isRecenteredFloerPairOfPants_zero_iff.1 hu, ?_⟩,
+    fun ⟨hu, h⟩ ↦ ⟨isRecenteredFloerPairOfPants_zero_iff.2 hu, ?_⟩⟩
+  · rwa [← hu.index_zero hσ hch hHs, ← hu.productClass_zero]
+  · rwa [IsRecenteredFloerPairOfPants.index_zero, IsRecenteredFloerPairOfPants.productClass_zero]
+
+/-- **Without recentring the count is the number of rigid Floer pairs of pants.** -/
+@[simp]
+theorem recenteredPairOfPantsCount_zero (h₀ : |(0 : ℝ)| ≤ 1) :
+    recenteredPairOfPantsCount hσ hch hHs K J h₀ κ A = pairOfPantsCount hσ hch hHs K J κ A := by
+  rw [recenteredPairOfPantsCount_def, rigidRecenteredFloerPairOfPantsSpace_zero,
+    pairOfPantsCount_def]
+
 variable {hσ hch hHs K J hc κ A} in
 /-- **The grading of the output of a rigid recentred Floer pair of pants.** If the class `A`
 contains a rigid Floer pair of pants recentred at `c`, then
@@ -194,6 +217,14 @@ theorem recenteredPairOfPantsKernel_def :
     recenteredPairOfPantsKernel (a := a) hσ hch hHs K J hc =
       classCountKernel fun _ κ A ↦
         (recenteredPairOfPantsCount hσ hch hHs K J hc κ A : ZMod 2) := (rfl)
+
+/-- **Without recentring the coefficients are those of the pair-of-pants product.** -/
+@[simp]
+theorem recenteredPairOfPantsKernel_zero (h₀ : |(0 : ℝ)| ≤ 1) :
+    recenteredPairOfPantsKernel (a := a) hσ hch hHs K J h₀ =
+      pairOfPantsKernel hσ hch hHs K J := by
+  simp only [recenteredPairOfPantsKernel_def, pairOfPantsKernel_def,
+    recenteredPairOfPantsCount_zero]
 
 /-- The coefficients at orbits `x_q` with cap classes `κ_q` are the counts of
 `TauCeti.SmoothTwoForm.recenteredPairOfPantsCount` in the class `0`, modulo two. -/
