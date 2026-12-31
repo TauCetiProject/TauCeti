@@ -114,7 +114,7 @@ example (θ : ℝ) : dimH (planeLineProj θ '' planeUnitSegment) = 1 ↔ Real.co
 its projections in all directions with `cos θ ≠ 0` have positive length. -/
 example : capacity 1 planeUnitSegment = 0 ∧
     ∀ θ, Real.cos θ ≠ 0 → 0 < volume (planeLineProj θ '' planeUnitSegment) := by
-  refine ⟨not_not.1 fun h => (capacity_planeUnitSegment_ne_zero_iff.1 h).false, fun θ h => ?_⟩
+  refine ⟨by simpa using capacity_planeUnitSegment_ne_zero_iff (s := 1), fun θ h => ?_⟩
   rw [volume_image_planeLineProj_planeUnitSegment]
   simpa using h
 
@@ -134,8 +134,8 @@ theorem setLIntegral_volume_image_planeLineProj_planeUnitSegment :
 and `1`-capacity `0`. -/
 example (c : ℝ≥0∞) : ¬∫⁻ θ in Ico 0 π, volume (planeLineProj θ '' planeUnitSegment) ≤
     c * capacity 1 planeUnitSegment := by
-  have h : capacity 1 planeUnitSegment = 0 :=
-    not_not.1 fun h => (capacity_planeUnitSegment_ne_zero_iff.1 h).false
+  have h : capacity 1 planeUnitSegment = 0 := by
+    simpa using capacity_planeUnitSegment_ne_zero_iff (s := 1)
   rw [setLIntegral_volume_image_planeLineProj_planeUnitSegment, h, mul_zero]
   simp
 

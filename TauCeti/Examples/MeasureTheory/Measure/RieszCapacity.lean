@@ -71,8 +71,7 @@ example (x : ℝ) : ⨆ (s : ℝ) (_ : capacity s ({x} : Set ℝ) ≠ 0), ENNRea
 attained: the interval has `1`-capacity `0`. -/
 example : ⨆ (s : ℝ) (_ : capacity s (Icc (0 : ℝ) 1) ≠ 0), ENNReal.ofReal s = 1 ∧
     capacity 1 (Icc (0 : ℝ) 1) = 0 := by
-  refine ⟨?_, not_not.1 fun h => by
-    simpa using (capacity_ne_zero_iff_of_nonempty_interior (A := Icc (0 : ℝ) 1) (by simp)).1 h⟩
+  refine ⟨?_, capacity_eq_zero_of_finrank_le (by simp)⟩
   rw [← dimH_eq_iSup_capacity isCompact_Icc, Real.dimH_of_nonempty_interior (by simp)]
   simp
 
