@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Analysis.Normed.Group.Real
+public import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.EMetricSpace.BoundedVariation.Jumps
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Bounded variation and quadratic increment sums
@@ -25,8 +29,12 @@ The metric-valued estimate uses only uniform continuity of one path, not continu
 bounded-variation path. On a compact interval, continuous paths are uniformly continuous.
 The real quadratic-sum comparison requires both paths to be uniformly continuous.
 
-The variation bound is Mathlib's `eVariationOn.sum_le_of_monotoneOn_Iic`, converted to real
-values only after finiteness has been established.
+For a bounded path `f` and a path `g` of bounded variation on `[a, b]`, with left values at every
+time of `(a, b]`, the products `B (Δf s) (Δg s)` of their jumps under a continuous bilinear map are
+absolutely summable (`BoundedVariationOn.summable_norm_apply_sub`). No continuity is assumed.
+
+The variation bound is `BoundedVariationOn.sum_dist_le`, the real form of Mathlib's
+`eVariationOn.sum_le_of_monotoneOn_Iic`.
 
 ## References
 
@@ -51,17 +59,38 @@ theorem sum_dist_mul_dist_le (hg : BoundedVariationOn g s) {n : ℕ} {u : ℕ �
     (hf : ∀ i < n, dist (f (u (i + 1))) (f (u i)) ≤ ε) :
     ∑ i ∈ Finset.range n, dist (f (u (i + 1))) (f (u i)) *
       dist (g (u (i + 1))) (g (u i)) ≤ ε * (eVariationOn g s).toReal := by
-  have hvar := ENNReal.toReal_mono hg
-    (eVariationOn.sum_le_of_monotoneOn_Iic (f := g) hu hus)
-  rw [ENNReal.toReal_sum (fun _ _ ↦ edist_ne_top _ _)] at hvar
-  simp only [← dist_edist] at hvar
   calc
     _ ≤ ∑ i ∈ Finset.range n, ε * dist (g (u (i + 1))) (g (u i)) :=
       Finset.sum_le_sum fun i hi ↦
         mul_le_mul_of_nonneg_right (hf i (Finset.mem_range.mp hi)) dist_nonneg
     _ = ε * ∑ i ∈ Finset.range n, dist (g (u (i + 1))) (g (u i)) :=
       (Finset.mul_sum _ _ _).symm
-    _ ≤ _ := mul_le_mul_of_nonneg_left hvar hε
+    _ ≤ _ := mul_le_mul_of_nonneg_left (hg.sum_dist_le hu hus) hε
+
+/-- Let `f` be a bounded path and `g` a path of bounded variation on `[a, b]`, with left values
+`f' s` and `g' s` at the times `s` of `(a, b]`, and let `B` be a continuous bilinear map. Then the
+family `B (f s - f' s) (g s - g' s)`, over the times `s` of `(a, b]`, is absolutely summable. The
+left value is the value at the predecessor of `s` if there is one, and the limit from the left
+otherwise. -/
+theorem summable_norm_apply_sub {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] {f f' : α → E} {g g' : α → F} {a b : α}
+    (hg : BoundedVariationOn g (Icc a b)) (hf : Bornology.IsBounded (f '' Icc a b))
+    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s)))
+    (hg' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ g x) atTop (𝓝 (g' s)))
+    (B : E →L[𝕜] F →L[𝕜] G) :
+    Summable fun s : Ioc a b ↦ ‖B (f s - f' s) (g s - g' s)‖ := by
+  have hgs : Summable fun s : Ioc a b ↦ dist (g' s) (g s) := by
+    simpa only [dist_edist] using ENNReal.summable_toReal
+      (ne_top_of_le_ne_top hg (eVariationOn.tsum_edist_le_of_tendsto hg'))
+  refine (hgs.mul_left (‖B‖ * Metric.diam (closure (f '' Icc a b)))).of_nonneg_of_le
+    (fun _ ↦ norm_nonneg _) fun s ↦ (B.le_opNorm₂ _ _).trans ?_
+  rw [← dist_eq_norm, ← dist_eq_norm, dist_comm (g s)]
+  gcongr
+  exact Metric.dist_le_diam_of_mem hf.closure
+    (subset_closure (mem_image_of_mem f (Ioc_subset_Icc_self s.property)))
+    (isClosed_closure.mem_of_tendsto_coe_Iio_atTop s.property.1 (hf' s s.property)
+      fun _ hx ↦ subset_closure (mem_image_of_mem f ⟨hx.1, hx.2.le.trans s.property.2⟩))
 
 end BoundedVariationOn
 

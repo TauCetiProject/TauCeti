@@ -47,7 +47,8 @@ transition function of the bundle of jets of a fibre bundle.
   (`TauCeti.toJets_symmetrizeJets_apply`).
 * `TauCeti.symmetricJetCoordChange`: the coordinate change of symmetric jets, with its
   identity and cocycle laws `TauCeti.symmetricJetCoordChange_id` and
-  `TauCeti.symmetricJetCoordChange_comp`, its action on jets of maps
+  `TauCeti.symmetricJetCoordChange_comp`, the resulting cancellation law
+  `TauCeti.symmetricJetCoordChange_apply_of_comp_eventuallyEq_id`, its action on jets of maps
   `TauCeti.toJets_symmetricJetCoordChange_iteratedFDeriv`, its dependence on germs only
   `TauCeti.symmetricJetCoordChange_congr`, and its smoothness
   `ContDiffAt.symmetricJetCoordChange` and `ContDiffOn.symmetricJetCoordChange`.
@@ -374,6 +375,21 @@ theorem symmetricJetCoordChange_comp [CharZero 𝕜] {n : ℕ∞ω} {h₁ : E' �
   rw [symmetricJetCoordChange_apply r h₂, toJets_symmetricJetCoordChange hh₁ hg₁ hn,
     linearJetCoordChange_comp hh₁ hg₁ hn hh₂ hg₂,
     symmetricJetCoordChange_apply]
+
+/-- **The cancellation law.** If near `x` the composite coordinate change
+`(h₁ ∘ h₂, z ↦ g₂ z ∘ g₁ (h₂ z))` is the identity, then transforming symmetric jets by `(h₂, g₂)` at
+`x` undoes transforming them by `(h₁, g₁)` at `h₂ x`. Here `h₁` and `g₁` are `C^n` at `h₂ x`, with
+`minSmoothness 𝕜 r ≤ n`, and `h₂` and `g₂` are `C^r` at `x`. -/
+theorem symmetricJetCoordChange_apply_of_comp_eventuallyEq_id [CharZero 𝕜] {n : ℕ∞ω} {h₁ : E' → E}
+    {g₁ : E' → F →L[𝕜] G} {h₂ : E → E'} {g₂ : E → G →L[𝕜] F} {x : E}
+    (hh₁ : ContDiffAt 𝕜 n h₁ (h₂ x)) (hg₁ : ContDiffAt 𝕜 n g₁ (h₂ x))
+    (hh₂ : ContDiffAt 𝕜 r h₂ x) (hg₂ : ContDiffAt 𝕜 r g₂ x) (hn : minSmoothness 𝕜 r ≤ n)
+    (hh : h₁ ∘ h₂ =ᶠ[𝓝 x] id)
+    (hg : (fun z ↦ (g₂ z).comp (g₁ (h₂ z))) =ᶠ[𝓝 x] fun _ ↦ ContinuousLinearMap.id 𝕜 F)
+    (A : SymmetricJet 𝕜 E F r) :
+    symmetricJetCoordChange r h₂ g₂ x (symmetricJetCoordChange r h₁ g₁ (h₂ x) A) = A := by
+  rw [symmetricJetCoordChange_comp hh₁ hg₁ hh₂ hg₂ hn, symmetricJetCoordChange_congr hh hg,
+    symmetricJetCoordChange_id, ContinuousLinearMap.id_apply]
 
 /-- **Coordinate changes of jets of maps.** If `h` and `g` are `C^n` at `x` and `s` is `C^n` at
 `h x` with `minSmoothness 𝕜 r ≤ n` (`C^r` over `ℝ` or `ℂ`, analytic otherwise), the coordinate

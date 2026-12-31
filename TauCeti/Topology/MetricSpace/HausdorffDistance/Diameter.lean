@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Topology.Instances.ENNReal
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Diameter bounds from Hausdorff distance
@@ -16,13 +17,15 @@ edistance. No boundedness or nonemptiness assumption is needed. For real diamete
 one-sided bounds give an absolute-difference inequality whenever the Hausdorff edistance is
 finite. Finiteness is necessary because an infinite Hausdorff edistance has real conversion zero,
 as does the real diameter of an unbounded set. Hausdorff edistance convergence of sets implies
-convergence of their real diameters.
+convergence of their extended diameters and of their real diameters.
 
 ## Main results
 
 * `Metric.ediam_le_ediam_add_two_mul_hausdorffEDist`: the one-sided extended bound.
 * `Metric.diam_le_diam_add_two_mul_hausdorffDist`: the one-sided real bound.
 * `Metric.abs_diam_sub_diam_le_two_mul_hausdorffDist`: the two-sided real bound.
+* `Metric.tendsto_ediam_of_tendsto_hausdorffEDist`: Hausdorff edistance convergence to zero implies
+  convergence of extended diameters.
 * `Metric.tendsto_diam_of_tendsto_hausdorffEDist`: Hausdorff edistance convergence to zero implies
   convergence of real diameters.
 
@@ -52,9 +55,8 @@ theorem ediam_le_ediam_add_two_mul_hausdorffEDist [PseudoEMetricSpace X] :
   let η := (hausdorffEDist s t).toNNReal
   have hη : (η : ℝ≥0∞) = hausdorffEDist s t := ENNReal.coe_toNNReal h
   have hst : s ⊆ cthickening η t := by
-    intro x hx
-    rw [mem_cthickening_iff, ENNReal.ofReal_coe_nnreal, hη]
-    exact infEDist_le_hausdorffEDist_of_mem hx
+    apply TauCeti.subset_cthickening_of_hausdorffEDist_le
+    rw [ENNReal.ofReal_coe_nnreal, hη]
   calc
     ediam s ≤ ediam (cthickening η t) := ediam_mono hst
     _ ≤ ediam t + 2 * η := ediam_cthickening_le η
@@ -90,6 +92,18 @@ theorem abs_diam_sub_diam_le_two_mul_hausdorffDist [PseudoMetricSpace X]
   refine ⟨diam_le_diam_add_two_mul_hausdorffDist fin, ?_⟩
   rw [hausdorffDist_comm]
   exact diam_le_diam_add_two_mul_hausdorffDist (by rwa [hausdorffEDist_comm])
+
+/-- If sets `s i` converge to `t` in Hausdorff edistance, their extended diameters converge to that
+of `t`, which may be infinite. -/
+theorem tendsto_ediam_of_tendsto_hausdorffEDist {X ι : Type*} [PseudoEMetricSpace X] {l : Filter ι}
+    {s : ι → Set X} {t : Set X} (h : Tendsto (fun i ↦ hausdorffEDist (s i) t) l (𝓝 0)) :
+    Tendsto (fun i ↦ ediam (s i)) l (𝓝 (ediam t)) := by
+  have h2 : Tendsto (fun i ↦ 2 * hausdorffEDist (s i) t) l (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul (a := 2) h (.inr ENNReal.ofNat_ne_top)
+  refine TauCeti.tendsto_of_le_add_of_le_add h2
+    (.of_forall fun i ↦ ediam_le_ediam_add_two_mul_hausdorffEDist) (.of_forall fun i ↦ ?_)
+  rw [hausdorffEDist_comm]
+  exact ediam_le_ediam_add_two_mul_hausdorffEDist
 
 /-- If sets `s i` converge to `t` in Hausdorff edistance, their real diameters `Metric.diam`
 converge to the real diameter of `t`. The real diameter is `0` on unbounded sets. -/

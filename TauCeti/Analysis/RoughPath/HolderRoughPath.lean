@@ -31,12 +31,13 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
   and the transpose of a second-level tensor.
 * `TauCeti.RoughPath.contract2 B A`: the contraction `∑ᵢⱼ A (i, j) • B eᵢ eⱼ` of a bilinear map
   with a second-level tensor, with `contract2 B (x ⊗ y) = B x y` and
-  `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`.
+  `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`, jointly continuous in `B` and `A`.
 * `TauCeti.IsHolderRoughPath α T X XX`: `(X, XX)` is an `α`-Hölder rough path on `[0, T]`:
   Chen's relation `XX s t = XX s u + XX u t + (X u - X s) ⊗ (X t - X u)` and the Hölder bounds
   `‖X t - X s‖ ≤ C |t - s| ^ α`, `‖XX s t‖ ≤ C |t - s| ^ (2α)`.
 * `TauCeti.IsWeaklyGeometric T X XX`: `XX s t + (XX s t)ᵀ = (X t - X s) ⊗ (X t - X s)`.
-* `TauCeti.roughPathDist α T`: the inhomogeneous `α`-Hölder rough path distance, in `ℝ≥0∞`.
+* `TauCeti.roughPathDist α T`: the inhomogeneous `α`-Hölder rough path distance, in `ℝ≥0∞`, with
+  suprema over the increasing pairs of times `s < t`.
 * `TauCeti.canonicalLift X`: the iterated integral `∫_s^t (X r - X s) ⊗ X' r dr`.
 * `TauCeti.IsGeometric α T X XX`: an `α`-Hölder rough path that is a limit of canonical lifts of
   `C¹` paths in `roughPathDist α T`.
@@ -58,8 +59,8 @@ in the step-2 nilpotent group and is not proved here.
 ## References
 
 * P. K. Friz and M. Hairer, *A Course on Rough Paths*, 2nd ed., Springer, 2020, Definition 2.1
-  and (2.1)–(2.2), p. 16 (Hölder rough paths), Definition 2.4, p. 18 (the distance), (2.6) and
-  §2.2, p. 20 (weakly geometric and geometric rough paths).
+  and (2.1)–(2.2), p. 16 (Hölder rough paths), Definition 2.4, p. 18 (the distance, there with
+  suprema over all `s ≠ t`), (2.6) and §2.2, p. 20 (weakly geometric and geometric rough paths).
 -/
 
 public section
@@ -269,6 +270,13 @@ theorem contract2_zero_left (A : Ten2 d) : contract2 (0 : Vec d →L[ℝ] Vec d 
 theorem contract2_zero_right (B : Vec d →L[ℝ] Vec d →L[ℝ] W) : contract2 B 0 = 0 := by
   simp [contract2_def]
 
+/-- The contraction `(B, A) ↦ contract2 B A` is jointly continuous. -/
+@[fun_prop]
+theorem continuous_contract2 :
+    Continuous fun p : (Vec d →L[ℝ] Vec d →L[ℝ] W) × Ten2 d ↦ contract2 p.1 p.2 := by
+  simp only [contract2_def]
+  fun_prop
+
 /-- The contraction is bounded: `‖contract2 B A‖ ≤ d ^ 2 ‖B‖ ‖A‖`. -/
 theorem norm_contract2_le (B : Vec d →L[ℝ] Vec d →L[ℝ] W) (A : Ten2 d) :
     ‖contract2 B A‖ ≤ d ^ 2 * ‖B‖ * ‖A‖ := by
@@ -330,7 +338,13 @@ theorem isWeaklyGeometric_iff {T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ �
   Iff.rfl
 
 /-- The inhomogeneous `α`-Hölder rough path distance on `[0, T]`, in `ℝ≥0∞`:
-`sup ‖ΔX - ΔY‖ / (t - s) ^ α + sup ‖XX - YY‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`. -/
+`sup ‖ΔX - ΔY‖ / (t - s) ^ α + sup ‖XX - YY‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`.
+
+Friz and Hairer (Definition 2.4) take both suprema over all pairs `s ≠ t` in `[0, T]`, with
+`|t - s|` in the denominators. For the first supremum this makes no difference, as `X t - X s` only
+changes sign. The second one can be larger over all pairs: by Chen's relation
+`XX t s = -XX s t + (X t - X s) ⊗ (X t - X s)`, so `XX t s - YY t s` also contains the difference
+of the squares of the increments of `X` and `Y`. -/
 def roughPathDist (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
     (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) : ℝ≥0∞ :=
   (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),

@@ -9,11 +9,13 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FiniteLocallyFree
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FinitePresentation
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
-public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
+public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 public import TauCeti.Topology.Sheaves.Functors
 
 /-!
@@ -60,8 +62,12 @@ images along morphisms of schemes are the same functors (`Modules.pushforward_of
   `TauCeti.FormalScheme.Modules.pullbackPushforwardAdjunction f`.
 * `TauCeti.FormalScheme.Modules.pullbackObjUnitIso f`: `f^* 𝒪_Y ≅ 𝒪_X`, the site-level
   `TauCeti.SheafOfModules.pullbackObjUnitIso` applied to `toRingCatSheafHom f`.
+* `TauCeti.FormalScheme.Modules.pullbackBraided f`: `f^*` is a braided monoidal functor, with unit
+  comparisons `TauCeti.FormalScheme.Modules.pullback_ε` and
+  `TauCeti.FormalScheme.Modules.pullback_η`.
 * `AlgebraicGeometry.Scheme.toFormalSchemeModulesEquiv`,
-  `AlgebraicGeometry.Scheme.toFormalSchemeCohEquiv`: the comparison with modules on schemes.
+  `AlgebraicGeometry.Scheme.toFormalSchemeCohEquiv`: the comparison with modules on schemes. The
+  first is braided monoidal (`AlgebraicGeometry.Scheme.toFormalSchemeModulesEquivInverseBraided`).
 * `TauCeti.FormalScheme.Modules.sectionsFunctor X U`,
   `TauCeti.FormalScheme.Modules.stalkFunctor X x`: the sections over an open `U` and the stalk at a
   point `x`, as functors to modules over the commutative rings `Γ(U, 𝒪_X)` and `𝒪_{X,x}`. The germ
@@ -70,9 +76,14 @@ images along morphisms of schemes are the same functors (`Modules.pushforward_of
 ## Main results
 
 * `TauCeti.FormalScheme.Modules.preservesFiniteLimits_pullback_of_flat`: inverse image along a
-  morphism with flat stalk maps preserves finite limits.
-* `TauCeti.FormalScheme.Modules.isFinitePresentation_pullback_obj_of_presentation`: the inverse
-  image of a module with a finite global presentation is coherent.
+  flat morphism preserves finite limits.
+* `TauCeti.FormalScheme.Modules.isFiniteType_pullback`,
+  `TauCeti.FormalScheme.Modules.isFinitePresentation_pullback`: the inverse image of a module of
+  finite type is of finite type, and the inverse image of a coherent module is coherent.
+* `TauCeti.FormalScheme.Modules.isFiniteLocallyFree_pullback`: the inverse image of a finite locally
+  free module is finite locally free.
+* `TauCeti.FormalScheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃`: inverse image
+  preserves short exact sequences whose last term is finite locally free.
 
 ## References
 
@@ -116,6 +127,11 @@ abbrev Coh.ι (X : FormalScheme.{u}) : X.Coh ⥤ X.Modules :=
 instance (F : X.Coh) : F.obj.IsFinitePresentation :=
   F.property
 
+/-- The coherent modules on a formal scheme form a category in `Type (u + 1)`, so it is essentially
+small one universe up. This is what its Grothendieck groups need. -/
+instance essentiallySmall_coh (X : FormalScheme.{u}) : EssentiallySmall.{u + 1} X.Coh :=
+  essentiallySmallSelf.{u + 1, u, u + 1} _
+
 /-- The structure sheaf `𝒪_X` is coherent: it is the unit of the monoidal category `Coh X`. -/
 instance isFinitePresentation_unit (X : FormalScheme.{u}) :
     (SheafOfModules.unit X.ringCatSheaf).IsFinitePresentation :=
@@ -134,6 +150,13 @@ does not find on its own because it cannot solve for the universe levels of the 
 instance isClosedUnderBinaryProducts_isFinitePresentation (X : FormalScheme.{u}) :
     (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsClosedUnderBinaryProducts :=
   TauCeti.SheafOfModules.isClosedUnderBinaryProducts_isFinitePresentation.{u, u, u}
+
+/-- Finite products of coherent `𝒪_X`-modules are coherent, so `Coh X` has finite products. This is
+`TauCeti.SheafOfModules.isClosedUnderFiniteProducts_isFinitePresentation`, which instance search
+does not find on its own because it cannot solve for the universe levels of the site. -/
+instance Coh.closedUnderFiniteProducts (X : FormalScheme.{u}) :
+    (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsClosedUnderFiniteProducts :=
+  TauCeti.SheafOfModules.isClosedUnderFiniteProducts_isFinitePresentation.{u, u, u}
 
 /-! ### Finite locally free modules -/
 
@@ -271,6 +294,12 @@ theorem pullback_eq : pullback f = SheafOfModules.pullback (toRingCatSheafHom f)
 noncomputable def pullbackPushforwardAdjunction : pullback f ⊣ pushforward f :=
   SheafOfModules.pullbackPushforwardAdjunction _
 
+/-- The adjunction between inverse and direct image is Mathlib's, for sheaves of modules along the
+morphism of ring sheaves `toRingCatSheafHom f`. -/
+theorem pullbackPushforwardAdjunction_eq : pullbackPushforwardAdjunction f =
+    SheafOfModules.pullbackPushforwardAdjunction (toRingCatSheafHom f) :=
+  (rfl)
+
 instance : (pullback f).IsLeftAdjoint := (pullbackPushforwardAdjunction f).isLeftAdjoint
 
 instance : (pushforward f).IsRightAdjoint := (pullbackPushforwardAdjunction f).isRightAdjoint
@@ -353,19 +382,57 @@ theorem pullbackObjUnitIso_hom :
     (pullbackObjUnitIso f).hom = SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom f) :=
   (rfl)
 
-/-- **Flat inverse image is exact.** If the stalk maps `𝒪_{Y,f(x)} → 𝒪_{X,x}` of a morphism of
-formal schemes `f : X ⟶ Y` are flat, then the inverse image of `𝒪_Y`-modules along `f` preserves
-finite limits. It always preserves colimits, being a left adjoint. -/
-theorem preservesFiniteLimits_pullback_of_flat (hf : ∀ x, (f.hom.stalkMap x).hom.Flat) :
-    PreservesFiniteLimits (pullback f) :=
-  TauCeti.SheafOfModules.preservesFiniteLimits_pullback_of_flat _ fun x ↦ by
-    simpa using hf x
+/-- The inverse image `f^*` along a morphism of formal schemes is a braided monoidal functor. This
+is the structure `SheafOfModules.pullbackBraided` for the morphism of ring sheaves
+`toRingCatSheafHom f`, so `SheafOfModules.pullback_μ_app_tmul_unit` computes its tensor comparison
+`f^* M ⊗ f^* N ⟶ f^* (M ⊗ N)` on tensor products of inverse images of sections. -/
+noncomputable instance pullbackBraided : (pullback f).Braided :=
+  SheafOfModules.pullbackBraided (toRingCatSheafHom f)
 
-/-- The inverse image of an `𝒪_Y`-module with a finite global presentation is coherent: the
-inverse image of the presentation is a finite global presentation. -/
-theorem isFinitePresentation_pullback_obj_of_presentation {M : Y.Modules} (P : M.Presentation)
-    [P.IsFinite] : ((pullback f).obj M).IsFinitePresentation :=
-  (P.map (pullback f) (pullbackObjUnitIso f).symm).isFinitePresentation
+/-- The unit comparison `f^* 𝒪_Y ⟶ 𝒪_X` of the inverse image is `pullbackObjUnitIso f`. -/
+@[simp]
+theorem pullback_η : Functor.OplaxMonoidal.η (pullback f) = (pullbackObjUnitIso f).hom :=
+  (SheafOfModules.pullback_η _).trans (pullbackObjUnitIso_hom f).symm
+
+/-- The unit comparison `𝒪_X ⟶ f^* 𝒪_Y` of the inverse image is the inverse of
+`pullbackObjUnitIso f`. -/
+@[simp]
+theorem pullback_ε : Functor.LaxMonoidal.ε (pullback f) = (pullbackObjUnitIso f).inv := by
+  simp only [← Functor.Monoidal.inv_η, pullback_η, IsIso.Iso.inv_hom]
+
+/-- **Flat inverse image is exact.** The inverse image of `𝒪_Y`-modules along a flat morphism
+`f : X ⟶ Y` of formal schemes preserves finite limits. It always preserves colimits, being a left
+adjoint. -/
+instance preservesFiniteLimits_pullback_of_flat [Flat f] : PreservesFiniteLimits (pullback f) :=
+  TauCeti.SheafOfModules.preservesFiniteLimits_pullback_of_flat _ fun x ↦ by
+    simpa using Flat.flat_stalkMap f x
+
+/-- The inverse image of an `𝒪_Y`-module of finite type is of finite type. -/
+instance isFiniteType_pullback (M : Y.Modules) [M.IsFiniteType] :
+    ((pullback f).obj M).IsFiniteType :=
+  TauCeti.SheafOfModules.isFiniteType_pullback (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+    (toRingCatSheafHom f) M
+
+/-- **The inverse image of a coherent module is coherent**, along any morphism of formal schemes. -/
+instance isFinitePresentation_pullback (M : Y.Modules) [M.IsFinitePresentation] :
+    ((pullback f).obj M).IsFinitePresentation :=
+  TauCeti.SheafOfModules.isFinitePresentation_pullback (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+    (toRingCatSheafHom f) M
+
+/-- The inverse image of a finite locally free module is finite locally free. -/
+theorem isFiniteLocallyFree_pullback {F : Y.Modules}
+    (hF : SheafOfModules.isFiniteLocallyFree Y.ringCatSheaf F) :
+    SheafOfModules.isFiniteLocallyFree X.ringCatSheaf ((pullback f).obj F) :=
+  TauCeti.SheafOfModules.isFiniteLocallyFree_pullback (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
+    (toRingCatSheafHom f) hF
+
+/-- The inverse image of a short exact sequence of `𝒪_Y`-modules whose last term is finite locally
+free is short exact. No flatness of `f` is needed. -/
+theorem shortExact_map_pullback_of_isFiniteLocallyFree_X₃ {S : ShortComplex Y.Modules}
+    (hS : S.ShortExact) (h : SheafOfModules.isFiniteLocallyFree Y.ringCatSheaf S.X₃) :
+    (S.map (pullback f)).ShortExact :=
+  TauCeti.SheafOfModules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ (𝒪X := Y.sheaf)
+    (𝒪Y := X.sheaf) (toRingCatSheafHom f) hS h
 
 end Functorial
 
@@ -424,6 +491,31 @@ noncomputable def toFormalSchemeModulesEquiv (S : Scheme.{u}) :
     S.toFormalScheme.Modules ≌ S.Modules :=
   CategoryTheory.Equivalence.refl
 
+section Monoidal
+
+variable (S : Scheme.{u})
+
+/-- Tensor products of modules on a scheme `S` and on `S` as a formal scheme are the same, so the
+comparison of the two categories is braided monoidal. -/
+noncomputable instance toFormalSchemeModulesEquivInverseBraided :
+    S.toFormalSchemeModulesEquiv.inverse.Braided :=
+  -- `toFormalSchemeModulesEquiv` is by definition the identity equivalence
+  inferInstanceAs (𝟭 S.Modules).Braided
+
+/-- The unit comparison of `S.toFormalSchemeModulesEquiv.inverse` is the identity. -/
+@[simp]
+theorem toFormalSchemeModulesEquiv_inverse_η :
+    Functor.OplaxMonoidal.η S.toFormalSchemeModulesEquiv.inverse = 𝟙 _ :=
+  Functor.OplaxMonoidal.id_η (C := S.Modules)
+
+/-- The tensor comparison of `S.toFormalSchemeModulesEquiv.inverse` is the identity. -/
+@[simp]
+theorem toFormalSchemeModulesEquiv_inverse_μ (M N : S.Modules) :
+    Functor.LaxMonoidal.μ S.toFormalSchemeModulesEquiv.inverse M N = 𝟙 _ :=
+  Functor.LaxMonoidal.id_μ (C := S.Modules) M N
+
+end Monoidal
+
 /-- An ordinary scheme `S`, regarded as a formal scheme, has the same coherent modules as `S`: the
 finitely presented `𝒪_S`-modules. Both are the full subcategory of the finitely presented sheaves
 of modules over `S.ringCatSheaf` (`ringCatSheaf_toFormalScheme`), so the equivalence is the
@@ -432,5 +524,12 @@ identity. -/
 noncomputable def toFormalSchemeCohEquiv (S : Scheme.{u}) :
     S.toFormalScheme.Coh ≌ TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf S :=
   CategoryTheory.Equivalence.refl
+
+/-- The comparison of coherent modules on a scheme and on the associated formal scheme is
+additive. -/
+instance additive_toFormalSchemeCohEquiv_functor (S : Scheme.{u}) :
+    S.toFormalSchemeCohEquiv.functor.Additive where
+  -- `toFormalSchemeCohEquiv` is by definition the identity equivalence.
+  map_add := rfl
 
 end AlgebraicGeometry.Scheme

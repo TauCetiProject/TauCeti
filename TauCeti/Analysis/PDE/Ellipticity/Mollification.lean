@@ -28,7 +28,7 @@ constants (`TauCeti.PDE.uniformlyEllipticOn_mollifiedCoeff`). A mollified field 
 continuous and Hölder on bounded sets, and along bumps of radii tending to zero the mollified
 fields converge to the field almost everywhere (`TauCeti.PDE.ae_tendsto_mollifiedCoeff`).
 Locally, mollifying a field of operators at radius `rOut` keeps it elliptic at every point whose
-ball of radius `rOut` lies in a measurable set where the field is elliptic
+ball of radius `rOut` lies in a set where the field is elliptic
 (`ContDiffBump.mul_norm_sq_le_inner_normed_convolution`).
 
 These are the smooth approximating coefficients of the interior and global `W^{1,p}` regularity
@@ -136,42 +136,17 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- Mollification at radius `rOut` keeps a locally integrable field of operators elliptic with
-constant `λ` at every point `y` whose ball `B(y, rOut)` lies in the measurable set `W` where the
-field is elliptic. This is a local, operator-valued counterpart of
+constant `λ` at every point `y` whose ball `B(y, rOut)` lies in the set `W` where the field is
+elliptic. This is a local, operator-valued counterpart of
 `TauCeti.PDE.uniformlyEllipticOn_mollifiedCoeff`. -/
 theorem _root_.ContDiffBump.mul_norm_sq_le_inner_normed_convolution (φ : ContDiffBump (0 : E))
-    {A : E → E →L[ℝ] E} (hA : LocallyIntegrable A μ) {W : Set E} (hW : MeasurableSet W)
+    {A : E → E →L[ℝ] E} (hA : LocallyIntegrable A μ) {W : Set E}
     (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {y : E} (hy : ball y φ.rOut ⊆ W)
-    (ξ : E) : lam * ‖ξ‖ ^ 2 ≤ ⟪(φ.normed μ ⋆[lsmul ℝ ℝ, μ] A) y ξ, ξ⟫_ℝ := by
-  classical
-  -- Replace `A` off `W` by `λ I`, which is elliptic with constant `λ` everywhere.
-  set A' : E → E →L[ℝ] E := W.piecewise A fun _ => lam • ContinuousLinearMap.id ℝ E
-  set S : Set (E →L[ℝ] E) := {M | ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ}
-  have hS : Convex ℝ S := by
-    intro M hM M' hM' a b ha hb hab ξ
-    have h1 := hM ξ
-    have h2 := hM' ξ
-    simp only [add_apply, smul_apply, inner_add_left, real_inner_smul_left]
-    have hl : lam * ‖ξ‖ ^ 2 = a * (lam * ‖ξ‖ ^ 2) + b * (lam * ‖ξ‖ ^ 2) := by
-      rw [← add_mul, hab, one_mul]
-    rw [hl]
-    exact add_le_add (mul_le_mul_of_nonneg_left h1 ha) (mul_le_mul_of_nonneg_left h2 hb)
-  have hSc : IsClosed S := by
-    simp only [S, Set.ofPred_forall]
-    exact isClosed_iInter fun ξ => isClosed_le continuous_const
-      (((ContinuousLinearMap.apply ℝ E ξ).continuous).inner continuous_const)
-  have hloc : LocallyIntegrable A' μ := by
-    simp only [A', ← Set.indicator_add_compl_eq_piecewise]
-    exact (hA.indicator hW).add ((locallyIntegrable_const _).indicator hW.compl)
-  have hmem : ∀ᵐ x ∂μ, A' x ∈ S := ae_of_all _ fun x ξ => by
-    by_cases hx : x ∈ W
-    · simp only [A', piecewise_eq_of_mem _ _ _ hx]
-      exact hell x hx ξ
-    · simp only [A', piecewise_eq_of_notMem _ _ _ hx, smul_apply, ContinuousLinearMap.id_apply,
-        real_inner_smul_left, real_inner_self_eq_norm_sq, le_refl]
-  rw [φ.normed_convolution_eq_of_eqOn (g₂ := A')
-    (fun z hz => (piecewise_eq_of_mem _ _ _ (hy hz)).symm)]
-  exact φ.normed_convolution_mem_of_convex hS hSc hloc hmem y ξ
+    (ξ : E) : lam * ‖ξ‖ ^ 2 ≤ ⟪(φ.normed μ ⋆[lsmul ℝ ℝ, μ] A) y ξ, ξ⟫_ℝ :=
+  φ.normed_convolution_mem_of_convex_of_forall_mem_ball
+    (convex_setOf_forall_mul_norm_sq_le_inner E lam)
+    (isClosed_setOf_forall_mul_norm_sq_le_inner E lam) hA
+    (ae_of_all _ fun z hz => hell z (hy hz)) ξ
 
 end Local
 

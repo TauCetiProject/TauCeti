@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Quaternion.Split
 public import TauCeti.Algebra.Quaternion.SymbolEquiv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # The splitting criterion for quaternion algebras
@@ -38,12 +40,10 @@ which is split by `TauCeti.QuaternionAlgebra.oneEquivMatrix`.
 
 ## Main results
 
-* `TauCeti.exists_eq_sq_sub_mul_sq_of_isSquare`: `x² - a y²` is universal when `a` is a square
-  unit.
-* `TauCeti.sq_sub_mul_sq_eq_zero_iff`: over a field, `x² - a y²` is anisotropic when `a` is not a
-  square.
 * `TauCeti.exists_eq_sq_sub_mul_sq_of_not_anisotropic`: an isotropic ternary form `⟨1, -a, -b⟩`
   exhibits `b` in the form `x² - a y²`.
+* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_of_eq_sq_sub_mul_sq`: over a commutative ring
+  in which `2` is invertible, `ℍ[R,a,b]` splits if `a` and `b = x² - a y²` are units.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_tfae`: the splitting criterion.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_iff_not_forall_isUnit` and
   `TauCeti.QuaternionAlgebra.forall_isUnit_or_nonempty_algEquiv_matrix`: `ℍ[K,a,b]` is split
@@ -66,35 +66,9 @@ open scoped Quaternion
 
 namespace TauCeti
 
-section Universal
-
-variable {R : Type*} [CommRing R] [Invertible (2 : R)]
-
-/-- **The norm form of a split quadratic algebra is universal.** If `a` is the square of a unit,
-then every `b` is of the form `x² - a y²`: explicitly `x = (b + 1) / 2` and `y = (b - 1) / (2 s)`
-for `a = s²`. -/
-theorem exists_eq_sq_sub_mul_sq_of_isSquare {a : R} (ha : IsSquare a) (ha' : IsUnit a) (b : R) :
-    ∃ x y : R, b = x ^ 2 - a * y ^ 2 := by
-  obtain ⟨s, rfl⟩ := ha
-  obtain ⟨s, rfl⟩ := isUnit_mul_self_iff.mp ha'
-  refine ⟨⅟(2 : R) * (b + 1), ⅟(2 : R) * (b - 1) * ((s⁻¹ : Rˣ) : R), ?_⟩
-  linear_combination (-b * (2 * ⅟(2 : R) + 1)) * invOf_mul_self (2 : R) +
-    (⅟(2 : R) ^ 2 * (b - 1) ^ 2 * (s * (s⁻¹ : Rˣ) + 1)) * s.mul_inv
-
-end Universal
-
 section Field
 
 variable {K : Type*} [Field K]
-
-/-- Over a field, `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square. -/
-theorem sq_sub_mul_sq_eq_zero_iff {a : K} (ha : ¬IsSquare a) {p q : K} :
-    p ^ 2 - a * q ^ 2 = 0 ↔ p = 0 ∧ q = 0 := by
-  refine ⟨fun h => ?_, fun ⟨hp, hq⟩ => by simp [hp, hq]⟩
-  by_cases hq : q = 0
-  · subst hq
-    exact ⟨by simpa using h, rfl⟩
-  · exact (ha ⟨p / q, by field_simp; linear_combination -h⟩).elim
 
 variable [Invertible (2 : K)]
 
@@ -103,7 +77,7 @@ theorem exists_eq_sq_sub_mul_sq_of_not_anisotropic {a b : K} (ha : a ≠ 0)
     (h : ¬(weightedSumSquares K ![1, -a, -b]).Anisotropic) :
     ∃ x y : K, b = x ^ 2 - a * y ^ 2 := by
   by_cases hsq : IsSquare a
-  · exact exists_eq_sq_sub_mul_sq_of_isSquare hsq ha.isUnit b
+  · exact IsSquare.exists_eq_sq_sub_mul_sq hsq ha.isUnit b
   simp only [Anisotropic, not_forall] at h
   obtain ⟨v, hv, hv0⟩ := h
   simp only [weightedSumSquares_apply, smul_eq_mul, Fin.sum_univ_three, Matrix.cons_val_zero,
@@ -120,6 +94,20 @@ end Field
 
 namespace QuaternionAlgebra
 
+/-- Over a commutative ring in which `2` is invertible, `ℍ[R,a,b]` is split for units `a` and
+`b = x² - a y²`: `b` is the norm of the unit `x + y √a` of `R[√a]`. -/
+theorem nonempty_algEquiv_matrix_of_eq_sq_sub_mul_sq {R : Type*} [CommRing R] [Invertible (2 : R)]
+    (a b : Rˣ) {x y : R} (h : (b : R) = x ^ 2 - a * y ^ 2) :
+    Nonempty (ℍ[R,(a : R),(b : R)] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R) := by
+  have hz : (⟨x, y⟩ : QuadraticAlgebra R (a : R) 0).norm = b := by
+    rw [QuadraticAlgebra.norm_def, h]; ring
+  have hu : IsUnit (⟨x, y⟩ : QuadraticAlgebra R (a : R) 0) :=
+    QuadraticAlgebra.isUnit_iff_norm_isUnit.mpr (hz ▸ b.isUnit)
+  have hb : (b : R) = (hu.unit : QuadraticAlgebra R (a : R) 0).norm * (1 : Rˣ) := by simp [hz]
+  rw [hb]
+  exact ⟨((normMulEquiv _ _ _ hu.unit).trans
+    (_root_.QuaternionAlgebra.swapEquiv (a : R) ((1 : Rˣ) : R))).trans (oneEquivMatrix a)⟩
+
 variable {K : Type*} [Field K] [Invertible (2 : K)]
 
 /-- An isotropic norm form of `ℍ[K,a,b]` exhibits `b` in the form `x² - a y²`. -/
@@ -127,7 +115,7 @@ private theorem exists_eq_sq_sub_mul_sq_of_not_anisotropic_normForm {a b : K} (h
     (h : ¬(_root_.QuaternionAlgebra.normForm a 0 b).Anisotropic) :
     ∃ x y : K, b = x ^ 2 - a * y ^ 2 := by
   by_cases hsq : IsSquare a
-  · exact exists_eq_sq_sub_mul_sq_of_isSquare hsq ha.isUnit b
+  · exact IsSquare.exists_eq_sq_sub_mul_sq hsq ha.isUnit b
   simp only [Anisotropic, not_forall] at h
   obtain ⟨q, hq, hq0⟩ := h
   rw [_root_.QuaternionAlgebra.normForm_apply_coordinates] at hq
@@ -169,14 +157,9 @@ theorem nonempty_algEquiv_matrix_tfae :
   tfae_have 5 → 3 := exists_eq_sq_sub_mul_sq_of_not_anisotropic_normForm a.ne_zero
   tfae_have 3 → 2 := fun ⟨x, y, h⟩ => ⟨⟨x, y⟩, by
     rw [QuadraticAlgebra.norm_def, h]; ring⟩
-  tfae_have 2 → 1 := by
-    rintro ⟨z, hz⟩
-    have hu : IsUnit z := QuadraticAlgebra.isUnit_iff_norm_isUnit.mpr (hz ▸ b.isUnit)
-    have hb : (b : K) = (hu.unit : QuadraticAlgebra K (a : K) 0).norm * (1 : Kˣ) := by
-      simp [hz]
-    rw [hb]
-    exact ⟨((normMulEquiv _ _ _ hu.unit).trans
-      (_root_.QuaternionAlgebra.swapEquiv (a : K) ((1 : Kˣ) : K))).trans (oneEquivMatrix a)⟩
+  tfae_have 2 → 3 := fun ⟨z, hz⟩ => ⟨z.re, z.im, by
+    rw [← hz, QuadraticAlgebra.norm_def]; ring⟩
+  tfae_have 3 → 1 := fun ⟨_, _, h⟩ => nonempty_algEquiv_matrix_of_eq_sq_sub_mul_sq a b h
   tfae_have 3 → 4 := by
     rintro ⟨x, y, h⟩ hQ
     have := hQ ![x, y, 1] (by

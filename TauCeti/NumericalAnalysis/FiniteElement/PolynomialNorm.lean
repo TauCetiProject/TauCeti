@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
-public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
-public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Geometry.Euclidean.Volume.Measure
@@ -25,6 +25,8 @@ pointwise evaluation, including on the boundary. Under an injective affine chang
 variables the bound scales with the inverse Lipschitz constant. At `p = 2`, this
 also bounds squared polynomial values by the integral of the square. The intrinsic
 `polynomialL2` pairing integrates products on cells and lower-dimensional faces alike.
+For a function `f` integrable on the simplex, `polynomialMoment` is the linear functional
+`q ↦ ∫ f q` of its polynomial moments.
 -/
 
 public section
@@ -84,6 +86,26 @@ theorem integrableOn_polynomialEvalₗ_mul (p q : MvPolynomial ι ℝ) :
   (K.memLp_euclideanHausdorffMeasure_polynomialEvalₗ p 2).integrable_mul
     (K.memLp_euclideanHausdorffMeasure_polynomialEvalₗ q 2)
 
+section Moment
+
+variable {μ : Measure (EuclideanSpace ℝ ι)} {f : EuclideanSpace ℝ ι → ℝ}
+
+/-- The polynomial moments `q ↦ ∫ f q` over a closed simplex of a function `f` integrable on it,
+as a linear functional on all polynomials. -/
+noncomputable def polynomialMoment (hf : IntegrableOn f K.closedInterior μ) :
+    MvPolynomial ι ℝ →ₗ[ℝ] ℝ where
+  toFun q := ∫ x in K.closedInterior, f x * polynomialEvalₗ ι q x ∂μ
+  map_add' q r := by
+    simp only [map_add, Pi.add_apply, mul_add]
+    exact integral_add (hf.mul_polynomialEvalₗ q) (hf.mul_polynomialEvalₗ r)
+  map_smul' a q := by
+    simp [mul_left_comm, integral_const_mul]
+
+theorem polynomialMoment_apply (hf : IntegrableOn f K.closedInterior μ) (q : MvPolynomial ι ℝ) :
+    K.polynomialMoment hf q = ∫ x in K.closedInterior, f x * polynomialEvalₗ ι q x ∂μ := (rfl)
+
+end Moment
+
 /-- The intrinsic `L²` pairing of polynomials on a closed simplex. On a lower-dimensional
 simplex this is only semidefinite, since it sees just the traces. -/
 noncomputable def polynomialL2 : LinearMap.BilinForm ℝ (MvPolynomial ι ℝ) :=
@@ -102,6 +124,32 @@ theorem polynomialL2_comm (p q : MvPolynomial ι ℝ) :
 theorem polynomialL2_self_nonneg (p : MvPolynomial ι ℝ) : 0 ≤ K.polynomialL2 p p := by
   rw [polynomialL2_apply]
   exact integral_nonneg fun _ ↦ mul_self_nonneg _
+
+/-- On a spanning simplex the intrinsic L² pairing detects the formal polynomial. -/
+@[simp] theorem polynomialL2_self_eq_zero_iff (hK : affineSpan ℝ (range K.points) = ⊤)
+    {p : MvPolynomial ι ℝ} : K.polynomialL2 p p = 0 ↔ p = 0 := by
+  rw [polynomialL2_apply]
+  simp_rw [← sq]
+  rw [K.setIntegral_sq_eq_zero_iff (p.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn]
+  refine ⟨fun h ↦ polynomialEvalₗ_eq_of_eqOn_isOpen K.cellOpen.isOpen
+    (K.cellOpen_nonempty hK) ?_, ?_⟩
+  · rw [map_zero]
+    exact h.mono K.cellOpen_subset_closedInterior
+  · rintro rfl
+    rw [map_zero]
+    exact Set.eqOn_refl _ _
+
+/-- The sum of the component mass forms integrates the squared Euclidean norm of
+a polynomial field, also on lower-dimensional faces. -/
+theorem sum_polynomialL2_eq_setIntegral_norm_sq {κ : Type*} [Fintype κ]
+    (v : κ → MvPolynomial ι ℝ) :
+    ∑ l, K.polynomialL2 (v l) (v l) =
+      ∫ x in K.closedInterior,
+        ‖(WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x : EuclideanSpace ℝ κ)‖ ^ 2 ∂μHE[n] := by
+  simp only [polynomialL2_apply, PiLp.norm_sq_eq_of_L2, Real.norm_eq_abs,
+    sq_abs]
+  simp only [sq]
+  exact (integral_finsetSum _ fun _ _ ↦ K.integrableOn_polynomialEvalₗ_mul _ _).symm
 
 /-- The cell integral of the scalar product of two polynomial gradients, computed
 componentwise with the intrinsic measure on the simplex. -/

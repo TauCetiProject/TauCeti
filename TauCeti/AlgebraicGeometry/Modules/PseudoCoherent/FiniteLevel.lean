@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.HomologyEpiIsoAbove
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.EpiIsoAbove
 public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
 public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Complex
 public import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
@@ -110,7 +110,8 @@ private theorem exists_restrict_restrict {V W : Scheme.{u}} [HasDerivedCategory.
   ⟨_, isStrictlyPerfect_restrict φ hP, _, MorphismProperty.RespectsIso.precomp _
     ((restrictFunctor φ).mapDerivedCategoryFactors.app P).inv _
     (MorphismProperty.RespectsIso.postcomp _ ((Scheme.Hom.derivedRestrictComp φ g k hk).hom.app E)
-      _ ((restrictFunctor φ).homologyEpiIsoAbove_mapDerivedCategory_map hf))⟩
+      _ (Functor.homologyEpiIsoAbove_map_of_rightTExact (restrictFunctor φ).mapDerivedCategory
+        hf))⟩
 
 /-- The `m`-pseudo-coherence of an object of `D(𝒪_X)` may be tested on open immersions into
 `X`. -/
@@ -340,11 +341,13 @@ theorem isPseudoCoherentGE_obj₃ {T : Triangle (DerivedCategory X.Modules)}
       Category.assoc, Iso.hom_inv_id_app_assoc, ← Functor.map_comp, hh]
   obtain ⟨f₃, hf₃⟩ := exists_homologyEpiIsoAbove_mappingCone _ (G.map_distinguished T hT) u₁
     (MorphismProperty.RespectsIso.precomp _ _ _
-      ((restrictFunctor j').homologyEpiIsoAbove_mapDerivedCategory_map
-        ((restrictFunctor j).homologyEpiIsoAbove_mapDerivedCategory_map hk)))
+      (Functor.homologyEpiIsoAbove_map_of_rightTExact (restrictFunctor j').mapDerivedCategory
+        (Functor.homologyEpiIsoAbove_map_of_rightTExact (restrictFunctor j).mapDerivedCategory
+          hk)))
     u₂ (MorphismProperty.RespectsIso.precomp _ _ _
-      ((restrictFunctor j').homologyEpiIsoAbove_mapDerivedCategory_map
-        ((restrictFunctor j).homologyEpiIsoAbove_mapDerivedCategory_map hg₂)))
+      (Functor.homologyEpiIsoAbove_map_of_rightTExact (restrictFunctor j').mapDerivedCategory
+        (Functor.homologyEpiIsoAbove_map_of_rightTExact (restrictFunctor j).mapDerivedCategory
+          hg₂)))
     c hu
   refine ⟨W, j' ≫ j ≫ U.ι, inferInstance, Scheme.Hom.mem_opensRange.mpr ⟨w, by simp [hw, hy]⟩,
     _, (isStrictlyPerfect _).prop_mappingCone c

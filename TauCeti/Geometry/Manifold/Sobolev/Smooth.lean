@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
 import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
-import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+import TauCeti.Geometry.Manifold.ContMDiff.Chart.Cutoff
 
 /-!
 # Elements of every Sobolev space of a compact manifold are smooth

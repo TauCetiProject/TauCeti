@@ -6,9 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -24,7 +24,7 @@ defining that projection. In particular, subgroup-trivial representations are tr
 this kernel. This is the coordinate bridge used to calculate a normal quotient kernel from a
 representation that detects the subgroup. The subgroup and value algebras may be nonreduced.
 
-The coefficient calculation uses `Comodule.comul_matrixCoefficient`; detection of point
+The coefficient calculation uses `LinearMap.lTensor_comul_matrixCoefficient`; detection of point
 actions uses `Comodule.endOfPoint_corestrict` and `Comodule.endOfPoint_trivial`.
 
 ## References
@@ -52,14 +52,9 @@ theorem matrixCoefficient_mem_coinvariants_of_quotient_coact_eq_tmul_one
       (Ideal.Quotient.mkₐ R I.toIdeal).toLinearMap (Comodule.coact (R := R) (C := H) m) =
         m ⊗ₜ[R] (1 : H ⧸ I.toIdeal)) :
     Comodule.matrixCoefficient (R := R) (C := H) φ m ∈ I.coinvariants := by
-  rw [mem_coinvariants_iff, Comodule.comul_matrixCoefficient,
-    ← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map]
-  simp only [AlgHom.toLinearMap_id, TensorProduct.AlgebraTensorModule.map_eq,
-    TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id]
-  simpa only [TensorProduct.map_map, LinearMap.comp_id, LinearMap.id_comp,
-    TensorProduct.map_tmul, LinearMap.id_apply, Comodule.matrixCoefficientLinear_apply] using
-    congrArg (TensorProduct.map (Comodule.matrixCoefficientLinear (R := R) (C := H) φ)
-      LinearMap.id) hm
+  rw [← LinearMap.lTensor_def] at hm
+  rw [coinvariants_eq_rightInvariants, AlgHom.mem_rightInvariants]
+  exact LinearMap.lTensor_comul_matrixCoefficient (LinearMap.mem_semiInvariants.mpr hm) φ
 
 /-- The restricted coaction fixes a vector in a projective comodule exactly when all its
 matrix coefficients restrict to their scalar counit values on the subgroup. -/

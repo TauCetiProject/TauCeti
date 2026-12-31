@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Extension
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.HalfSpace
 
 /-!
 # Extending an embedded complex over a polyhedron in a chart of a manifold
@@ -54,7 +55,8 @@ through it lies over `|L|`.
 * `TauCeti.IsStarMImmersion.exists_isStarMImmersion_comp_eq_and_range_eq_union`: an injective star
   immersion into a manifold whose part over a chart is linear near a finite polyhedron `P` of the
   chart extends, after a subdivision, to an injective star immersion of one complex with image its
-  own image union `φ⁻¹(|P|)`.
+  own image union `φ⁻¹(|P|)`. If the immersion meets a supporting hyperplane of the chart target,
+  such as the boundary in a boundary chart, in a full subcomplex, so does the extension.
 
 ## References
 
@@ -70,7 +72,8 @@ noncomputable section
 open Set Function AbstractSimplicialComplex TauCeti.SetLike
 open _root_.PreAbstractSimplicialComplex (SimplicialMap mem_map_iff)
 open TauCeti.PreAbstractSimplicialComplex.SimplicialMap (mem_range_realizationMap_ofMapLE_iff
-  realizationMap_ofMapLE_injective support_realizationMap)
+  mem_range_realizationMap_ofMapLE_of_forall_face realizationMap_ofMapLE_injective
+  support_realizationMap iff_forall_mem_support_of_support_mem_map)
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -99,10 +102,8 @@ private theorem mem_range_of_mem_union {G : Realization K → M} (hGi : Injectiv
     q ∈ range (SimplicialMap.ofMapLE f hL).realizationMap := by
   rcases hqP with ⟨y, hy⟩ | hqP
   · exact ⟨y, hGi ((extChartAt I x₀).injOn (hsrc y) hq hy)⟩
-  · rw [mem_range_realizationMap_ofMapLE_iff]
-    obtain ⟨z, hz⟩ := mem_range_faceInclusion_carrier K q
-    have := hcov (carrier K q) ⟨z, by rw [hz]; exact ⟨hq, hqP⟩⟩
-    rwa [carrier_val] at this
+  · exact mem_range_realizationMap_ofMapLE_of_forall_face hL
+      (P := fun q => G q ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' P.space) hcov ⟨hq, hqP⟩
 
 /-- In the Euclidean extension, a point of a closed simplex of the extended complex `KL` that does
 not come from the subdivision `JL` is sent into `|P|`. -/
@@ -171,20 +172,10 @@ private theorem mem_map_of_mem_preimage {G : Realization K → M} {x₀ : M}
   have hx : G (eJ x) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' P.space := by
     rw [hxp, mem_inter_iff, mem_preimage, (extChartAt I x₀).right_inv (hPt hp)]
     exact ⟨(extChartAt I x₀).map_target (hPt hp), hp⟩
-  obtain ⟨ρK, hρK⟩ := hJ.exists_face_support_subset_coordinateRealizationHomeomorph hJf ⟨ρ, hρ⟩
   obtain ⟨w, rfl⟩ := (mem_range_faceInclusion_iff _ ⟨ρ, hρ⟩ x).mpr hxρ
-  have hρKL : ρK.val ∈ L.toPreAbstractSimplicialComplex.map f := by
-    obtain ⟨w', hw'⟩ := (mem_range_faceInclusion_iff K ρK _).mpr (hρK w)
-    exact hcov ρK ⟨w', by rwa [hw']⟩
-  refine hface ρ hρ fun v hv => ?_
-  rw [hrange, mem_range_realizationMap_ofMapLE_iff]
-  obtain ⟨wv, hwv⟩ := (mem_range_faceInclusion_iff _ ⟨ρ, hρ⟩ (vertex _ v)).mpr (by
-    rw [support_vertex, Finset.singleton_subset_iff]
-    exact hv)
-  have hs := hρK wv
-  rw [hwv] at hs
-  exact ((L.toPreAbstractSimplicialComplex.map f).isRelLowerSet_faces hρKL).2 hs
-    (support_nonempty _ _)
+  exact hJ.mem_map_of_forall_face hJf hrange hface
+    (P := fun y => G y ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' P.space) hcov ⟨ρ, hρ⟩
+    ⟨w, hx⟩
 
 /-- A point of the subdivision `J` of `K` which `G` sends to a point of `φ⁻¹(HL(|KL|))` lies in
 the copy of `JL` in `J`, when `HL(|KL|) = φ(G(|L|)) ∪ |P|`. -/
@@ -239,6 +230,62 @@ private theorem mem_map_or_mem_map_comp {δ γ β ν κ : Type*} [DecidableEq δ
     rw [Finset.image_image, Finset.image_image, hlab]
   · exact Or.inr ⟨τN, hτN, by dsimp only; rw [Finset.image_image, SimplicialMap.coe_comp]⟩
 
+/-- Read through the inverse chart, a finite geometric complex in the chart target meets a set
+`T`, which the chart reads as the hyperplane `ℓ = c` bounding a half-space containing the chart
+target, exactly on its faces whose vertices all lie in `T`. -/
+private theorem extChartAt_symm_realizationToAmbient_mem_iff {x₀ : M}
+    {N : Geometry.SimplicialComplex ℝ E} (hN : N.space ⊆ (extChartAt I x₀).target) {T : Set M}
+    {ℓ : E →ₗ[ℝ] ℝ} {c : ℝ} (hℓ : ∀ w ∈ (extChartAt I x₀).target, c ≤ ℓ w)
+    (hTℓ : ∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ ℓ (extChartAt I x₀ y) = c)
+    (y : Realization N.vertexScheme) :
+    (extChartAt I x₀).symm (N.realizationToAmbient y) ∈ T ↔
+      ∀ u ∈ y.val.support, (extChartAt I x₀).symm (N.realizationToAmbient (vertex _ u)) ∈ T := by
+  have hT (w) (hw : w ∈ (extChartAt I x₀).target) : (extChartAt I x₀).symm w ∈ T ↔ ℓ w = c := by
+    rw [hTℓ _ ((extChartAt I x₀).map_target hw), (extChartAt I x₀).right_inv hw]
+  have hv (u : N.vertices) : (u : E) ∈ (extChartAt I x₀).target := hN <| by
+    simpa using N.realizationToAmbient_mem_space (vertex _ u)
+  rw [hT _ (hN (N.realizationToAmbient_mem_space y)),
+    Geometry.SimplicialComplex.realizationToAmbient_apply, ← linearExtension_apply,
+    ℓ.apply_linearExtension_eq_iff_of_le _ y fun u _ => hℓ _ (hv u)]
+  simp only [Geometry.SimplicialComplex.realizationToAmbient_vertex]
+  exact forall₂_congr fun u _ => (hT _ (hv u)).symm
+
+/-- **The glued map meets a hyperplane in a full subcomplex.** Let `H : |K''| → M` restrict to `G`
+read on a subdivision `J` of `K` and to the inverse chart on a complex `N` in the chart target, with
+every face of `K''` coming from `J` or from `N`. If `G` meets a set `T`, which the chart reads as
+the hyperplane `ℓ = c` bounding a half-space containing the chart target, exactly on its faces
+whose vertices all lie in `T`, then so does `H`. -/
+private theorem iff_forall_mem_support_of_comp_eq {G : Realization K → M} {x₀ : M}
+    {J : Geometry.SimplicialComplex ℝ (ι → ℝ)}
+    (hJ : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJf : J.faces.Finite) {N : Geometry.SimplicialComplex ℝ E}
+    (hNt : N.space ⊆ (extChartAt I x₀).target) {V : Set M} {K'' : AbstractSimplicialComplex V}
+    {fJ : SimplicialMap J.vertexScheme.toPreAbstractSimplicialComplex
+      K''.toPreAbstractSimplicialComplex}
+    {fN : SimplicialMap N.vertexScheme.toPreAbstractSimplicialComplex
+      K''.toPreAbstractSimplicialComplex}
+    {H : Realization K'' → M}
+    (hK'' : ∀ σ ∈ K'', σ ∈ J.vertexScheme.toPreAbstractSimplicialComplex.map fJ ∨
+      σ ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map fN)
+    (hHJ : H ∘ fJ.realizationMap = G ∘ hJ.coordinateRealizationHomeomorph hJf)
+    (hHN : H ∘ fN.realizationMap = (extChartAt I x₀).symm ∘ N.realizationToAmbient)
+    {T : Set M} {ℓ : E →ₗ[ℝ] ℝ} {c : ℝ} (hℓ : ∀ w ∈ (extChartAt I x₀).target, c ≤ ℓ w)
+    (hTℓ : ∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ ℓ (extChartAt I x₀ y) = c)
+    (hGT : ∀ x, G x ∈ T ↔ ∀ v ∈ x.val.support, G (vertex K v) ∈ T) (x : Realization K'') :
+    H x ∈ T ↔ ∀ v ∈ x.val.support, H (vertex K'' v) ∈ T := by
+  rcases hK'' _ (support_mem _ x) with hx | hx
+  · refine iff_forall_mem_support_of_support_mem_map fJ (P := (H · ∈ T)) (fun y => ?_) hx
+    have hJ' (z) : H (fJ.realizationMap z) = G (hJ.coordinateRealizationHomeomorph hJf z) :=
+      congrFun hHJ z
+    simp only [hJ']
+    exact iff_forall_mem_support_of_val_eq_linearExtension (P := (G · ∈ T)) hGT
+      (hJ.val_coordinateRealizationHomeomorph_eq_linearExtension hJf) y
+  · refine iff_forall_mem_support_of_support_mem_map fN (P := (H · ∈ T)) (fun y => ?_) hx
+    have hN' (z) : H (fN.realizationMap z) = (extChartAt I x₀).symm (N.realizationToAmbient z) :=
+      congrFun hHN z
+    simp only [hN']
+    exact extChartAt_symm_realizationToAmbient_mem_iff hNt hℓ hTℓ y
+
 end ManifoldExtension
 
 open ManifoldExtension in
@@ -258,7 +305,10 @@ an injective `Cⁿ` star immersion `H : |K''| → M` such that
 
 * `H` restricts to `G`, read on `J` through the refinement homeomorphism, on the copy of `|J|`,
   and to `φ⁻¹` on the copy of `|N|`;
-* the image of `H` is `G(|K|) ∪ φ⁻¹(|P|)`.
+* the image of `H` is `G(|K|) ∪ φ⁻¹(|P|)`;
+* if `G` meets a set `T`, read in the chart as the hyperplane `ℓ = c` bounding a half-space that
+  contains the chart target, exactly at the points all of whose carrier vertices it sends into
+  `T`, then so does `H`.
 
 The vertices of `K''` are labelled by their images under `H`. -/
 theorem IsStarMImmersion.exists_isStarMImmersion_comp_eq_and_range_eq_union [Finite ι]
@@ -297,7 +347,11 @@ theorem IsStarMImmersion.exists_isStarMImmersion_comp_eq_and_range_eq_union [Fin
       IsStarMImmersion I n H ∧ Injective H ∧
       H ∘ fJ.realizationMap = G ∘ hJ.coordinateRealizationHomeomorph hJf ∧
       H ∘ fN.realizationMap = (extChartAt I x₀).symm ∘ N.realizationToAmbient ∧
-      range H = range G ∪ (extChartAt I x₀).symm '' P.space := by
+      range H = range G ∪ (extChartAt I x₀).symm '' P.space ∧
+      ∀ (T : Set M) (ℓ : E →ₗ[ℝ] ℝ) (c : ℝ), (∀ w ∈ (extChartAt I x₀).target, c ≤ ℓ w) →
+        (∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ ℓ (extChartAt I x₀ y) = c) →
+        (∀ x, G x ∈ T ↔ ∀ v ∈ x.val.support, G (vertex K v) ∈ T) →
+        ∀ x, H x ∈ T ↔ ∀ v ∈ x.val.support, H (vertex K'' v) ∈ T := by
   have : Finite α := Finite.of_injective f f.injective
   set φ := extChartAt I x₀
   set j := (SimplicialMap.ofMapLE f hL).realizationMap
@@ -336,13 +390,16 @@ theorem IsStarMImmersion.exists_isStarMImmersion_comp_eq_and_range_eq_union [Fin
     rw [comp_apply, comp_apply, hfJ, hfB, ← SimplicialMap.coe_ofMapLE gψ hgψ,
       ← SimplicialMap.realizationMap_vertex, ← SimplicialMap.realizationMap_vertex]
     exact congrFun hcomp (vertex _ u)
-  refine ⟨J, hJ, hJf, N, V', K'', fJ, fB.comp fN, H', hNf, hP',
-    hNsp.trans (union_subset (range_subset_iff.mpr hgt) hPt), hfJ, fun w => ?_,
-    fun σ hσ => mem_map_or_mem_map_comp hgψ hK'' hKL hlab hσ, hH', hH'i, hcJ, ?_, ?_⟩
+  have hNt := hNsp.trans (union_subset (range_subset_iff.mpr hgt) hPt)
+  have hcN : H' ∘ (fB.comp fN).realizationMap = φ.symm ∘ N.realizationToAmbient := by
+    rw [SimplicialMap.realizationMap_comp, ContinuousMap.coe_comp, ← comp_assoc, hcB, comp_assoc,
+      hHLN]
+  have hK''N (σ) (hσ : σ ∈ K'') := mem_map_or_mem_map_comp hgψ hK'' hKL hlab hσ
+  refine ⟨J, hJ, hJf, N, V', K'', fJ, fB.comp fN, H', hNf, hP', hNt, hfJ, fun w => ?_, hK''N, hH',
+    hH'i, hcJ, hcN, ?_, fun T ℓ c hℓ hTℓ hGT =>
+      iff_forall_mem_support_of_comp_eq hJ hJf hNt hK''N hcJ hcN hℓ hTℓ hGT⟩
   · rw [SimplicialMap.comp_apply, hfB, comp_apply, ← SimplicialMap.realizationMap_vertex,
       ← comp_apply (f := HL), hHLN, Geometry.SimplicialComplex.realizationToAmbient_vertex]
-  · rw [SimplicialMap.realizationMap_comp, ContinuousMap.coe_comp, ← comp_assoc, hcB, comp_assoc,
-      hHLN]
   · have hsub : φ.symm '' range g ⊆ range G := by
       rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
       exact ⟨j y, (hφg y).symm⟩

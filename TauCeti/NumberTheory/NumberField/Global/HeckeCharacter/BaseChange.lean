@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Algebraic
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.BaseChange
 
@@ -39,6 +40,10 @@ character is algebraic.
   the archimedean components of the base change.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.infinityType_baseChange`: the infinity type of the
   base change is the base change of the infinity type.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.infinityType_baseChange_eq_toContinuous`: the base
+  change of a character of algebraic type `n` has algebraic type `n.baseChange L`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_baseChange`: the finite part of the base
+  change is the finite part at the norm.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsAlgebraic.baseChange`: the base change of an
   algebraic Hecke character is algebraic.
 
@@ -169,6 +174,13 @@ theorem infinityType_baseChange (χ : HeckeCharacter K) :
       complexUnitsCharacter_map_conj,
       ContinuousInfinityType.baseChange_complexAngularFrequency_of_conjugate_comp_eq _ _ hv' he]
 
+/-- The base change of a Hecke character of algebraic infinity type `n` has algebraic infinity
+type `n.baseChange L`. -/
+theorem infinityType_baseChange_eq_toContinuous {χ : HeckeCharacter K}
+    {n : AlgebraicInfinityType K} (hn : χ.infinityType = n.toContinuous) :
+    (baseChange L χ).infinityType = (n.baseChange L).toContinuous := by
+  rw [infinityType_baseChange, hn, AlgebraicInfinityType.toContinuous_baseChange]
+
 /-- **The base change of an algebraic Hecke character is algebraic.** -/
 theorem IsAlgebraic.baseChange {χ : HeckeCharacter K} (hχ : χ.IsAlgebraic) :
     (baseChange L χ).IsAlgebraic := by
@@ -176,6 +188,15 @@ theorem IsAlgebraic.baseChange {χ : HeckeCharacter K} (hχ : χ.IsAlgebraic) :
     ← ContinuousInfinityType.isAlgebraicOnIdentityComponent_iff]
   exact ((ContinuousInfinityType.isAlgebraicOnIdentityComponent_iff _).2
     (isAlgebraic_iff.1 hχ)).baseChange
+
+/-! ### Finite parts -/
+
+open IsDedekindDomain in
+/-- The finite part of the base change of `χ` is the finite part of `χ` at the norm. -/
+theorem finitePart_baseChange (χ : HeckeCharacter K) (x : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    (baseChange L χ).finitePart x = χ.finitePart (Units.map (finiteAdeleNorm K L) x) := by
+  rw [finitePart_apply, finitePart_apply, baseChange_apply, ideleClassNormMap_mk,
+    Units.ideleNormMap_ofFiniteIdele]
 
 end HeckeCharacter
 

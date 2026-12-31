@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Descriptive.Tree
+import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
 /-!
 # Bodies of descriptive trees, strict extension and the tree representation of analytic sets
@@ -38,8 +39,10 @@ of the body of a tree on `Bool × ℕ`.
 * `Descriptive.Tree.isClosed_setOf_initialSegment_mem`, `Descriptive.Tree.isClosed_body` and
   `Descriptive.Tree.body_initialSegmentTree`: level sets and bodies are closed, and the body of the
   tree of initial segments of a set is its closure.
-* `Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite`: over a finite alphabet, an antitone
-  sequence of infinite trees has a common infinite branch.
+* `Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite` and
+  `Descriptive.Tree.nonempty_body_of_infinite`: over a finite alphabet, an antitone sequence of
+  infinite trees has a common infinite branch, and in particular every infinite tree has an
+  infinite branch.
 * `MeasureTheory.exists_tree_of_analyticSet_cantor`: the tree representation of analytic subsets
   of Cantor space.
 
@@ -79,10 +82,27 @@ theorem initialSegment_def (x : ℕ → A) (n : ℕ) :
 @[simp] lemma length_initialSegment (x : ℕ → A) (n : ℕ) : (initialSegment x n).length = n := by
   simp [initialSegment]
 
+/-- Indexing into an initial segment returns the corresponding coordinate of the sequence. -/
+@[simp]
+theorem getElem_initialSegment (x : ℕ → A) (n : ℕ) {i : ℕ} (h : i < (initialSegment x n).length) :
+    (initialSegment x n)[i] = x i := by
+  simp [initialSegment]
+
 /-- Passing from length `n` to length `n + 1` appends the next coordinate. -/
 lemma initialSegment_succ (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = initialSegment x n ++ [x n] := by
   simpa [initialSegment] using List.ofFn_succ' (fun i : Fin (n + 1) ↦ x i)
+
+/-- Applying a map to a sequence maps its initial segments pointwise. -/
+@[simp]
+theorem initialSegment_comp {B : Type*} (f : B → A) (x : ℕ → B) (n : ℕ) :
+    initialSegment (f ∘ x) n = (initialSegment x n).map f := by
+  simp [initialSegment_def, List.map_ofFn, Function.comp_def]
+
+/-- A nonempty initial segment splits into its first entry and the initial segment of the tail. -/
+theorem initialSegment_succ' (x : ℕ → A) (n : ℕ) :
+    initialSegment x (n + 1) = x 0 :: initialSegment (fun k => x (k + 1)) n := by
+  simp [initialSegment_def, List.ofFn_succ]
 
 /-- Shorter initial segments are prefixes of longer ones. -/
 theorem initialSegment_prefix_initialSegment (x : ℕ → A) {m n : ℕ} (h : m ≤ n) :
@@ -103,6 +123,13 @@ def IsBranch (T : tree A) (x : ℕ → A) : Prop :=
 /-- Unfolding lemma for `Descriptive.Tree.IsBranch`. -/
 theorem isBranch_iff {x : ℕ → A} : IsBranch T x ↔ ∀ n, initialSegment x n ∈ T :=
   Iff.rfl
+
+/-- A tree with an infinite branch is infinite. -/
+theorem IsBranch.infinite {x : ℕ → A} (hx : IsBranch T x) : (T : Set (List A)).Infinite :=
+  Set.infinite_of_injective_forall_mem
+    (f := initialSegment x)
+    (fun _ _ h => by simpa using congrArg List.length h)
+    hx
 
 /-- The body of a tree is the set of all its infinite branches. -/
 def body (T : tree A) : Set (ℕ → A) :=
@@ -125,11 +152,23 @@ lemma nil_mem_of_isBranch {x : ℕ → A} (hx : IsBranch T x) : [] ∈ T := by
 theorem body_bot : body (⊥ : tree A) = ∅ :=
   eq_empty_of_forall_notMem fun _ hx => nil_mem_of_isBranch hx
 
+/-- Every infinite sequence is a branch of the full tree. -/
+@[simp]
+theorem body_top : body (⊤ : tree A) = Set.univ := by
+  ext x
+  simp
+
 /-- A tree is well-founded exactly when it has no infinite branch. -/
 theorem isWellFounded_iff_body_eq_empty : IsWellFounded T ↔ body T = ∅ := by
   rw [isWellFounded_iff_forall_exists_notMem, eq_empty_iff_forall_notMem]
   simp only [mem_body, not_forall]
   rfl
+
+/-- The full tree on `A` is well-founded if and only if `A` is empty. -/
+@[simp]
+theorem isWellFounded_top_iff : IsWellFounded (⊤ : tree A) ↔ IsEmpty A := by
+  rw [isWellFounded_iff_body_eq_empty, body_top, Set.univ_eq_empty_iff, isEmpty_fun]
+  exact and_iff_right inferInstance
 
 /-- The body of a tree is the intersection of the sets of sequences with a given initial segment
 in the tree. -/
@@ -186,6 +225,13 @@ theorem nonempty_iInter_body_of_antitone_infinite [Finite A] {T : ℕ → tree A
   have hm : initialSegment f (max e n) ∈ T (max e n) := Set.mem_iInter.1 hf (max e n)
   exact mem_of_prefix (initialSegment_prefix_initialSegment f (le_max_right e n))
     (hanti (le_max_left e n) hm)
+
+/-- **Kőnig's lemma for trees over a finite alphabet.** Every infinite descriptive tree over a
+finite alphabet has an infinite branch. -/
+theorem nonempty_body_of_infinite [Finite A] (hinf : (T : Set (List A)).Infinite) :
+    (body T).Nonempty := by
+  simpa only [Set.iInter_const] using
+    nonempty_iInter_body_of_antitone_infinite (T := fun _ => T) antitone_const fun _ => hinf
 
 /-! ### The tree of initial segments of a set -/
 
@@ -250,14 +296,9 @@ the projection of the body of a tree on `Bool × ℕ`: `x ∈ A` iff some `y : �
 sequence `n ↦ (x n, y n)` a branch. -/
 theorem exists_tree_of_analyticSet_cantor {A : Set (ℕ → Bool)} (hA : AnalyticSet A) :
     ∃ T : tree (Bool × ℕ), A = {x | ∃ y : ℕ → ℕ, (fun n => (x n, y n)) ∈ body T} := by
-  obtain ⟨β, _, _, f₀, hf₀, rfl⟩ := analyticSet_iff_exists_polishSpace_range.1 hA
-  rcases isEmpty_or_nonempty β with hβ | hβ
-  · exact ⟨⊥, by simpa using hβ⟩
-  obtain ⟨g, hg, hgs⟩ := PolishSpace.exists_nat_nat_continuous_surjective β
-  have hrange : range f₀ = range (f₀ ∘ g) := (hgs.range_comp f₀).symm
-  rw [hrange]
-  have hf : Continuous (f₀ ∘ g) := hf₀.comp hg
-  set f := f₀ ∘ g
+  rcases A.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨⊥, by simp⟩
+  obtain ⟨f, hf, rfl⟩ := hA.exists_nat_nat_continuous_range_eq hne
   let G : Set (ℕ → Bool × ℕ) := {z | f (fun n => (z n).2) = fun n => (z n).1}
   have hG : IsClosed G := isClosed_eq
     (hf.comp (continuous_pi fun n => continuous_snd.comp (continuous_apply n)))

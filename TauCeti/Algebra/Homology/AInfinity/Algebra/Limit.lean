@@ -72,17 +72,6 @@ private theorem gradedCoderiv_filtrationLimit_taylor_apply_of_mem_filtration {n 
   exact gradedCoderiv_apply_eq_of_mem_filtration _ 1
     (fun _ hw ↦ filtrationLimit_apply_of_mem_filtration h𝒜 hw) hz
 
-private theorem isHomogeneous_filtrationLimit_taylor :
-    LinearMap.IsHomogeneous (filtrationLimit fun k ↦ (𝒜 k).taylor)
-      (gradedPiece (G.shift 1)) (G.shift 1).piece 1 := by
-  rw [LinearMap.isHomogeneous_def]
-  intro p z hz
-  obtain ⟨n, hn⟩ := exists_mem_filtration R A z
-  have h := (𝒜 n).taylor_isSuspension.isHomogeneous (𝒜 n).m_degree
-  rw [hG n] at h
-  rw [filtrationLimit_apply_of_mem_filtration h𝒜 hn]
-  exact h.map_mem hz
-
 private theorem gradedCoderiv_filtrationLimit_taylor_comp_self :
     gradedCoderiv (G.shift 1) (filtrationLimit fun k ↦ (𝒜 k).taylor) 1 ∘ₗ
       gradedCoderiv (G.shift 1) (filtrationLimit fun k ↦ (𝒜 k).taylor) 1 = 0 :=
@@ -102,7 +91,10 @@ noncomputable def limit {G : InternalGrading R A ℤ} (𝒜 : ℕ → AInfinityA
     (hG : ∀ n, (𝒜 n).grading = G)
     (h𝒜 : ∀ n, ∀ z ∈ filtration R A n, (𝒜 (n + 1)).taylor z = (𝒜 n).taylor z) :
     AInfinityAlgebra R A :=
-  ofTaylor G (filtrationLimit fun k ↦ (𝒜 k).taylor) (isHomogeneous_filtrationLimit_taylor hG h𝒜)
+  ofTaylor G (filtrationLimit fun k ↦ (𝒜 k).taylor)
+    (isHomogeneous_filtrationLimit fun n _ _ hx ↦ by
+      rw [← hG n.val] at hx ⊢
+      exact ((𝒜 n.val).taylor_isSuspension.isHomogeneous (𝒜 n.val).m_degree).map_mem hx)
     (gradedCoderiv_filtrationLimit_taylor_comp_self hG h𝒜)
 
 section Limit

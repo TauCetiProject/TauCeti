@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Probability.Martingale.Basic
-import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Cauchy
@@ -39,6 +41,9 @@ controls a stochastic integral.
 * `MeasureTheory.Martingale.condExp_bilin_sub_sub`,
   `MeasureTheory.Martingale.integral_smul_bilin_sub_sub`: the product of two increments, given the
   past and integrated against a bounded weight known at time `i`.
+* `MeasureTheory.Martingale.integral_trilin_sub_eq_sub_sub`: in the integral of the product of a
+  bounded weight known at time `i`, of `X j - X i` and of a later value `Y k`, this value can be
+  replaced by the increment `Y j - Y i`.
 * `MeasureTheory.Martingale.condExp_inner`: `E[⟪X i, X j⟫ | ℱ i] = ‖X i‖²`.
 * `MeasureTheory.Martingale.condExp_norm_sub_sq`,
   `MeasureTheory.Martingale.integral_mul_norm_sub_sq`,
@@ -46,6 +51,11 @@ controls a stochastic integral.
   past, integrated against a bounded weight known at time `i`, and integrated over an event known
   at time `i`; `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq` is the last one for the Lebesgue
   integral.
+* `MeasureTheory.Martingale.setIntegral_sub_eq_setIntegral_norm_sub_sq`: if `‖X‖² - A` is a
+  martingale for a σ-finite filtration, the increments of `A` and the squared norms of the
+  increments of `X` have the same integrals over the events known at time `i`.
+* `MeasureTheory.Martingale.setIntegral_norm_sq_sub_norm_sq`: the integral of `‖X j‖² - ‖X i‖²` over
+  an event known at time `i`, as a Lebesgue integral of `‖X j - X i‖²`.
 * `MeasureTheory.Martingale.integral_norm_sq_eq_add`: `E‖X j‖² = E‖X i‖² + E‖X j - X i‖²`.
 * `MeasureTheory.Martingale.setIntegral_norm_sub_sq_eq_add`: the squared norms of consecutive
   increments add up, over an event known at the intermediate time, if the total increment is square
@@ -57,7 +67,8 @@ controls a stochastic integral.
 * `MeasureTheory.Martingale.condExp_sq`, `MeasureTheory.Martingale.setIntegral_sub_sq`: the real
   forms, with squares in place of squared norms.
 
-The time index is any preorder and the measure is arbitrary. If the measure is not σ-finite on
+The time index is any preorder. Except in `setIntegral_sub_eq_setIntegral_norm_sub_sq`, the measure
+is arbitrary. If the measure is not σ-finite on
 `ℱ i`, then `X i = 0` almost everywhere and the conditional expectations given `ℱ i` are `0` by
 convention, so that the identities still hold.
 
@@ -150,6 +161,58 @@ theorem integral_smul_bilin_sub_sub (hX : Martingale X ℱ μ) (hY : Martingale 
   rw [hii'] at h₄
   exact h₁.trans ((congrArg (g ω • ·) (h₃.trans h₄.symm)).trans h₂.symm)
 
+omit [CompleteSpace G] in
+/-- **Only the increment of `Y` over the same interval contributes.** Let `X` and `Y` be martingales
+and `i ≤ j ≤ k`, such that `X j - X i` is in `L^p` and `Y k` is in `L^q` for Hölder conjugate
+exponents `p` and `q`. Let `v` be a bounded weight known at time `i`. For a continuous trilinear map
+`T`, `∫ T v (X j - X i) (Y k) = ∫ T v (X j - X i) (Y j - Y i)`. -/
+theorem integral_trilin_sub_eq_sub_sub {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] {k : ι}
+    (hX : Martingale X ℱ μ) (hY : Martingale Y ℱ μ) (T : H →L[ℝ] E →L[ℝ] F →L[ℝ] G) (hij : i ≤ j)
+    (hjk : j ≤ k) (hXij : MemLp (X j - X i) p μ) (hYk : MemLp (Y k) q μ) {v : Ω → H}
+    (hv : AEStronglyMeasurable[ℱ i] v μ) {C : ℝ} (hC : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ C) :
+    ∫ ω, T (v ω) (X j ω - X i ω) (Y k ω) ∂μ =
+      ∫ ω, T (v ω) (X j ω - X i ω) (Y j ω - Y i ω) ∂μ := by
+  by_cases hσj : SigmaFinite (μ.trim (ℱ.le j))
+  swap
+  · -- Then `X j` and `X i` vanish almost everywhere.
+    have hσi : ¬ SigmaFinite (μ.trim (ℱ.le i)) := fun _ ↦
+      hσj (sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono hij))
+    refine integral_congr_ae ?_
+    filter_upwards [hX.ae_eq_zero_of_not_sigmaFinite hσj, hX.ae_eq_zero_of_not_sigmaFinite hσi]
+      with ω h₁ h₂
+    simp [h₁, h₂]
+  have hq := ENNReal.HolderConjugate.one_le q p
+  have hYj := hY.memLp_of_le hjk hq hYk
+  have hYi := hY.memLp_of_le hij hq hYj
+  have hΔ : MemLp (fun ω ↦ T (v ω) (X j ω - X i ω)) p μ :=
+    T.memLp_of_bilin p (memLp_top_of_bound (hv.mono (ℱ.le i)) C hC) hXij
+  -- `∫ T v (X j - X i) (Y k - Y j) = 0`: the first factors are known at time `j`.
+  have h₁ : ∫ ω, T (v ω) (X j ω - X i ω) (Y k ω - Y j ω) ∂μ = 0 :=
+    hY.integral_bilin_sub_eq_zero (.id ℝ (F →L[ℝ] G)) hjk
+      (T.continuous₂.comp_aestronglyMeasurable ((hv.mono (ℱ.mono hij)).prodMk
+        ((hX.stronglyMeasurable j).sub
+          ((hX.stronglyMeasurable i).mono (ℱ.mono hij))).aestronglyMeasurable))
+  -- `∫ T v (X j - X i) (Y i) = 0`: the weight and `Y i` are known at time `i`.
+  have h₂ : ∫ ω, T (v ω) (X j ω - X i ω) (Y i ω) ∂μ = 0 := by
+    by_cases hσi : SigmaFinite (μ.trim (ℱ.le i))
+    · let T' : H →L[ℝ] F →L[ℝ] E →L[ℝ] G :=
+        (ContinuousLinearMap.flipₗᵢ ℝ E F G).toContinuousLinearEquiv.toContinuousLinearMap ∘L T
+      have hT' (e : H) (x : E) (y : F) : T' e y x = T e x y := by
+        simp only [T', ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+          LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearMap.coe_flipₗᵢ,
+          ContinuousLinearMap.flip_apply]
+      have h := hX.integral_bilin_sub_eq_zero (.id ℝ (E →L[ℝ] G)) hij
+        (T'.continuous₂.comp_aestronglyMeasurable
+          (hv.prodMk (hY.stronglyMeasurable i).aestronglyMeasurable))
+      simpa only [Function.uncurry_apply_pair, ContinuousLinearMap.id_apply, hT'] using h
+    · refine integral_eq_zero_of_ae ?_
+      filter_upwards [hY.ae_eq_zero_of_not_sigmaFinite hσi] with ω h
+      simp [h]
+  have h₃ := integral_sub (hΔ.integrable_apply hYk) (hΔ.integrable_apply hYj)
+  have h₄ := integral_sub (hΔ.integrable_apply hYj) (hΔ.integrable_apply hYi)
+  simp only [← map_sub] at h₃ h₄
+  rw [h₄, h₂, sub_zero, ← sub_eq_zero, ← h₃, h₁]
+
 end Bilinear
 
 section Hilbert
@@ -193,6 +256,23 @@ theorem setIntegral_norm_sub_sq (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj :
     (.of_forall fun ω ↦ (norm_indicator_le_norm_self _ _).trans (by simp))
   simpa only [← smul_eq_mul, TauCeti.integral_indicator_one_smul (ℱ.le i A hA)] using h
 
+/-- If `X` is a Hilbert-valued martingale that is square integrable at time `j` and `‖X‖² - A` is a
+martingale, then for `i ≤ j` the increment `A j - A i` and the squared norm of `X j - X i` have the
+same integral over every event known at time `i`. -/
+theorem setIntegral_sub_eq_setIntegral_norm_sub_sq [SigmaFiniteFiltration μ ℱ] {A : ι → Ω → ℝ}
+    (hX : Martingale X ℱ μ) (hXA : Martingale (fun t ω ↦ ‖X t ω‖ ^ 2 - A t ω) ℱ μ) (hij : i ≤ j)
+    (hj : MemLp (X j) 2 μ) {S : Set Ω} (hS : MeasurableSet[ℱ i] S) :
+    ∫ ω in S, (A j ω - A i ω) ∂μ = ∫ ω in S, ‖X j ω - X i ω‖ ^ 2 ∂μ := by
+  have hsq : Integrable (fun ω ↦ ‖X j ω‖ ^ 2 - ‖X i ω‖ ^ 2) μ :=
+    hj.norm.integrable_sq.sub (hX.memLp_of_le hij one_le_two hj).norm.integrable_sq
+  have hA : Integrable (fun ω ↦ A j ω - A i ω) μ :=
+    hsq.sub_of_integrable_sub (hXA.integrable i) (hXA.integrable j)
+  rw [hX.setIntegral_norm_sub_sq hij hj hS, eq_comm, ← sub_eq_zero,
+    ← integral_sub hsq.integrableOn hA.integrableOn,
+    ← sub_eq_zero.2 (hXA.setIntegral_eq hij hS).symm,
+    ← integral_sub (hXA.integrable j).integrableOn (hXA.integrable i).integrableOn]
+  simp only [sub_sub_sub_comm]
+
 /-- **Pythagoras for a martingale increment.** For a Hilbert-valued martingale that is square
 integrable at time `j` and `i ≤ j`, `E‖X j‖² = E‖X i‖² + E‖X j - X i‖²`. -/
 theorem integral_norm_sq_eq_add (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj : MemLp (X j) 2 μ) :
@@ -230,8 +310,18 @@ theorem setLIntegral_eNorm_sub_sq (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj
     ∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ =
       ENNReal.ofReal (∫ ω in A, (‖X j ω‖ ^ 2 - ‖X i ω‖ ^ 2) ∂μ) := by
   rw [← hX.setIntegral_norm_sub_sq hij hj hA]
-  exact setLIntegral_enorm_sq_eq_ofReal_setIntegral
+  exact Integrable.lintegral_enorm_pow_eq_ofReal_integral
     (hj.sub (hX.memLp_of_le hij one_le_two hj)).norm.integrable_sq.integrableOn
+
+/-- For a Hilbert-valued martingale that is square integrable at time `j`, `i ≤ j` and `A` known at
+time `i`, the integral of `‖X j‖² - ‖X i‖²` over `A` equals the Lebesgue integral of `‖X j - X i‖²`
+over `A`, converted to a real number. -/
+theorem setIntegral_norm_sq_sub_norm_sq (hX : Martingale X ℱ μ) (hij : i ≤ j)
+    (hj : MemLp (X j) 2 μ) {A : Set Ω} (hA : MeasurableSet[ℱ i] A) :
+    ∫ ω in A, (‖X j ω‖ ^ 2 - ‖X i ω‖ ^ 2) ∂μ = (∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ).toReal := by
+  rw [← hX.setIntegral_norm_sub_sq hij hj hA]
+  exact integral_norm_sq_eq_toReal_lintegral_enorm
+    ((hX.integrable j).sub (hX.integrable i)).aestronglyMeasurable.restrict
 
 /-- **Pythagoras for consecutive martingale increments**, for the Lebesgue integral. For a
 Hilbert-valued martingale, `i ≤ j ≤ k` such that the increment `X k - X i` is square integrable and
@@ -242,11 +332,11 @@ theorem setLIntegral_eNorm_sub_sq_eq_add {k : ι} (hX : Martingale X ℱ μ) (hi
       ∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ + ∫⁻ ω in A, ‖X k ω - X j ω‖ₑ ^ 2 ∂μ := by
   have hj : MemLp (X j - X i) 2 μ := hX.memLp_sub_of_le le_rfl hij hjk one_le_two hk
   have hkj : MemLp (X k - X j) 2 μ := hX.memLp_sub_of_le hij hjk le_rfl one_le_two hk
-  rw [setLIntegral_enorm_sq_eq_ofReal_setIntegral (f := fun ω ↦ X k ω - X i ω)
+  rw [Integrable.lintegral_enorm_pow_eq_ofReal_integral (g := fun ω ↦ X k ω - X i ω) (n := 2)
       hk.norm.integrable_sq.integrableOn,
-    setLIntegral_enorm_sq_eq_ofReal_setIntegral (f := fun ω ↦ X j ω - X i ω)
+    Integrable.lintegral_enorm_pow_eq_ofReal_integral (g := fun ω ↦ X j ω - X i ω) (n := 2)
       hj.norm.integrable_sq.integrableOn,
-    setLIntegral_enorm_sq_eq_ofReal_setIntegral (f := fun ω ↦ X k ω - X j ω)
+    Integrable.lintegral_enorm_pow_eq_ofReal_integral (g := fun ω ↦ X k ω - X j ω) (n := 2)
       hkj.norm.integrable_sq.integrableOn,
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     hX.setIntegral_norm_sub_sq_eq_add hij hjk hk hA]

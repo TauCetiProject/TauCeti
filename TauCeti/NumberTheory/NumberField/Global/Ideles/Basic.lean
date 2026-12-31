@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
 import TauCeti.Algebra.Group.Units.Countable
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
@@ -52,7 +53,9 @@ sends a finite idele to its class after adjoining the trivial infinite component
 `NumberField.IdeleGroup.ofInfiniteIdele_map_mul_ofFiniteIdele_map` identifies the product of the
 infinite and finite ideles with components `x` as the principal idele of `x`, and
 `NumberField.IdeleClassGroup.coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map` says its idele
-class is trivial.
+class is trivial. For a number field, an idele is determined by its class and its infinite part
+(`NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq`), so the units of a finite completion embed in the
+idele class group (`NumberField.IdeleClassGroup.ofAdicCompletion_injective`).
 
 Finally, `NumberField.IdeleGroup.localUnitsEquiv` identifies the idele group, with its units
 topology, with the product of the unit groups `K_wˣ` at the infinite places and the restricted
@@ -383,6 +386,35 @@ theorem NumberField.IdeleGroup.ext {x y : IdeleGroup R K}
   · have h := congrArg Units.val (hfin v)
     rwa [HeightOneSpectrum.coe_ideleFiniteCoord, HeightOneSpectrum.coe_ideleFiniteCoord] at h
 
+/-- An idele is determined by its class and its infinite part, because a principal idele that is `1`
+at the infinite places is `1`. -/
+theorem NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq [NumberField K] {a b : IdeleGroup R K}
+    (h : (a : IdeleClassGroup R K) = b) (h' : (a : AdeleRing R K).1 = (b : AdeleRing R K).1) :
+    a = b := by
+  obtain ⟨x, hx⟩ := (QuotientGroup.eq_iff_div_mem).1 h
+  have hab : IdeleGroup.unitEmbedding R K x * b = a := by rw [hx, div_mul_cancel]
+  -- The infinite part of `b` is a unit, so that of the principal idele `x` is `1`.
+  have hb : IsUnit (b : AdeleRing R K).1 := b.isUnit.map (RingHom.fst _ _)
+  have hxb : algebraMap K (InfiniteAdeleRing K) x * (b : AdeleRing R K).1 =
+      (b : AdeleRing R K).1 := by
+    rw [← AdeleRing.algebraMap_fst_def R, ← IdeleGroup.val_unitEmbedding_apply, ← Prod.fst_mul,
+      ← Units.val_mul, hab, h']
+  obtain rfl : x = 1 := Units.ext ((algebraMap K (InfiniteAdeleRing K)).injective
+    ((hb.mul_eq_right.1 hxb).trans (map_one _).symm))
+  rw [← hab, map_one, one_mul]
+
+/-- **`K_vˣ` embeds in the idele class group**: a unit of `K_v` is determined by the class of the
+idele concentrated at `v` with that component. -/
+theorem NumberField.IdeleClassGroup.ofAdicCompletion_injective [NumberField K]
+    (v : HeightOneSpectrum R) : Function.Injective (IdeleClassGroup.ofAdicCompletion R K v) := by
+  intro u u' h
+  simp only [IdeleClassGroup.ofAdicCompletion_apply] at h
+  have h' := IdeleGroup.eq_of_mk_eq_of_fst_eq h
+    (by simp only [IdeleGroup.val_ofAdicCompletion_apply])
+  refine Units.ext ?_
+  simpa only [IdeleGroup.val_ofAdicCompletion_apply, FiniteAdeleRing.ofAdicCompletion_apply_self]
+    using congrArg (fun a : IdeleGroup R K ↦ (a : AdeleRing R K).2 v) h'
+
 namespace TauCeti.GlobalNumberFields
 
 open IsDedekindDomain.FiniteAdeleRing
@@ -395,6 +427,15 @@ theorem coe_ideleFiniteCoord_integralUnitIdele (x : (integralAdeles R K)ˣ)
     (v.ideleFiniteCoord (integralUnitIdele R K x)).val =
       (x.val : FiniteAdeleRing R K) v := by
   simp [integralUnitIdele_apply, Units.coe_map]
+
+/-- An integral unit idele has valuation one at every finite place. -/
+@[simp↓]
+theorem _root_.Units.valued_ideleFiniteCoord_integralUnitIdele_eq_one
+    (u : (integralAdeles R K)ˣ) (v : HeightOneSpectrum R) :
+    Valued.v (v.ideleFiniteCoord (integralUnitIdele R K u) : v.adicCompletion K) = 1 := by
+  rw [coe_ideleFiniteCoord_integralUnitIdele, ← coe_integralProj_apply]
+  exact HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.mp
+    (u.isUnit.map (integralProj K v))
 
 /-- An integral adelic unit contributes one at every infinite place. -/
 @[simp]
@@ -644,6 +685,19 @@ theorem continuousAddEquivMixedSpace_mul (a : 𝔸[K]ˣ) (x : InfiniteAdeleRing 
       (IdeleGroup.toMixedUnits (𝓞 K) K a : mixedEmbedding.mixedSpace K) * eMixed x := by
   rw [IdeleGroup.coe_toMixedUnits, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
     InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul]
+
+open scoped Classical in
+/-- Multiplying an adele by `2_∞ ^ k` multiplies the norm of its infinite part, read in the mixed
+space `ℝ^{r₁} × ℂ^{r₂}`, by `2 ^ k`. -/
+theorem norm_continuousAddEquivMixedSpace_fst_twoInf_zpow_mul (k : ℤ) (a : 𝔸[K]) :
+    ‖eMixed (((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) * a).1‖ = 2 ^ k * ‖eMixed a.1‖ := by
+  have h2 : mixedEmbedding K (2 ^ k) = (2 ^ k : ℝ) • 1 := by
+    simpa using map_ratCast_smul (mixedEmbedding K) K ℝ (2 ^ k) 1
+  have h : eMixed (((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) * a).1 = (2 ^ k : ℝ) • eMixed a.1 := by
+    rw [coe_twoInf_zpow, Prod.fst_mul, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
+      InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul,
+      ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, h2, smul_mul_assoc, one_mul]
+  rw [h, norm_smul, Real.norm_of_nonneg (by positivity)]
 
 variable (K) in
 /-- **Multiplication by the infinite component of an idele** on the mixed space

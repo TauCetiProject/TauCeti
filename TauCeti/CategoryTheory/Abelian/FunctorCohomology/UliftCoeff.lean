@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
+public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.Algebra.Category.Grp.Adjunctions
-public import TauCeti.Algebra.Homology.Ext.EquivFor
+public import TauCeti.Algebra.Category.ModuleCat.Basic
+public import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 public import TauCeti.CategoryTheory.Subfunctor.Ulift
 import TauCeti.Algebra.Homology.Ext.Map.DegreeZero
@@ -41,11 +43,20 @@ with `relativeFreeMap`, so excision at the large universe applies to raised clas
 * `CategoryTheory.Functor.uliftCoeffZeroIso`: raising to the universe of the coefficients changes
   nothing.
 * `CategoryTheory.Functor.uliftCoeffFreeIso`: the raised `ℤ[V]` is `ℤ[V ⋙ uliftFunctor]`.
+* `CategoryTheory.Subfunctor.uliftCoeffFreeSubIso`: the raised `ℤ[U]` is `ℤ[U.ulift]`, compatibly
+  with `ℤ[U] ⟶ ℤ[V]`
+  (`CategoryTheory.Subfunctor.uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom`).
 * `CategoryTheory.Subfunctor.uliftCoeffRelFreeIso`: the raised `ℤ[V] / ℤ[U]` is
   `ℤ[V ⋙ uliftFunctor] / ℤ[U.ulift]`.
 
 ## Main results
 
+* `CategoryTheory.Functor.uliftCoeff_map_whiskerLeft`,
+  `CategoryTheory.Functor.uliftCoeff_map_whiskerRight`: raising commutes with restriction along a
+  functor and along a natural transformation of functors.
+* `CategoryTheory.Functor.uliftCoeff_obj_moduleCoeff`,
+  `CategoryTheory.Functor.uliftCoeff_map_moduleScalarAction`: for a module-valued functor, raising
+  the underlying additive coefficients agrees with lifting the modules, compatibly with scalars.
 * `CategoryTheory.Subfunctor.uliftCoeff_map_relativeFreeMap`,
   `CategoryTheory.Subfunctor.isExtEquivFor_uliftCoeff_map_relativeFreeMap_iff`: compatibility with
   `relativeFreeMap`, and the resulting transfer of `IsExtEquivFor`.
@@ -57,7 +68,7 @@ public section
 
 open CategoryTheory Limits
 
-universe t t' w s v u
+universe t t' w s v u v' u'
 
 namespace CategoryTheory
 
@@ -86,6 +97,38 @@ instance (priority := high) : PreservesFiniteColimits (uliftCoeff.{w, s} C) wher
     infer_instance
 
 variable {C}
+
+/-- Raising coefficients commutes with restriction along a functor `φ`. -/
+lemma uliftCoeff_map_whiskerLeft {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+    {F G : C ⥤ AddCommGrpCat.{s}} (γ : F ⟶ G) :
+    (uliftCoeff.{w} C').map (φ.whiskerLeft γ) = φ.whiskerLeft ((uliftCoeff.{w} C).map γ) :=
+  rfl
+
+/-- Raising coefficients commutes with restriction along a natural transformation `η : φ ⟶ ψ`. -/
+lemma uliftCoeff_map_whiskerRight {C' : Type u'} [Category.{v'} C'] {φ ψ : C' ⥤ C} (η : φ ⟶ ψ)
+    (F : C ⥤ AddCommGrpCat.{s}) :
+    (uliftCoeff.{w} C').map (whiskerRight η F) = whiskerRight η ((uliftCoeff.{w} C).obj F) :=
+  rfl
+
+/-- Lifting the underlying additive coefficients agrees with taking the additive coefficients of
+the lifted module functor. -/
+theorem uliftCoeff_obj_moduleCoeff {S : Type*} [Ring S] (Φ : C ⥤ ModuleCat.{s} S) :
+    (uliftCoeff.{w} C).obj (moduleCoeff Φ) = moduleCoeff (Φ ⋙ ModuleCat.uliftFunctor.{w} S) :=
+  (rfl)
+
+/-- Raising the universe of the additive coefficients carries the scalar map of `Φ` to the
+scalar map of its universe lift as a module-valued functor. The common source and target are
+identified by `Functor.uliftCoeff_obj_moduleCoeff`. -/
+theorem uliftCoeff_map_moduleScalarAction {S : Type*} [Ring S] (Φ : C ⥤ ModuleCat.{s} S) (a : S) :
+    (uliftCoeff.{w} C).map (moduleScalarAction Φ a).asHom =
+      (moduleScalarAction (Φ ⋙ ModuleCat.uliftFunctor.{w} S) a).asHom := by
+  refine NatTrans.ext (funext fun A ↦ ?_)
+  ext x : 2
+  rw [Functor.whiskeringRight_obj_map, Functor.whiskerRight_app, AddCommGrpCat.uliftFunctor_map]
+  have hleft := Functor.moduleScalarAction_app_apply Φ a A x.down
+  have hright := Functor.moduleScalarAction_app_apply (Φ ⋙ ModuleCat.uliftFunctor.{w} S) a A x
+  have hdown := ULift.smul_down (α := Φ.obj A) x a
+  exact ULift.ext (hleft.trans ((congrArg ULift.down hright).trans hdown).symm)
 
 /-- Raising coefficients to their own universe changes nothing: `(uliftCoeff.{0} C).obj F ≅ F`. -/
 noncomputable def uliftCoeffZeroIso (F : C ⥤ AddCommGrpCat.{s}) : (uliftCoeff.{0} C).obj F ≅ F :=
@@ -139,15 +182,16 @@ namespace Subfunctor
 
 variable {C : Type u} [Category.{v} C] {V V' : C ⥤ Type s}
 
-/-- The comparison isomorphism on `ℤ[U]` used to raise `ℤ[V] / ℤ[U]`. -/
-private noncomputable def uliftCoeffFreeSubIso (U : Subfunctor V) :
+/-- Raising the coefficients of `ℤ[U]` gives `ℤ[U.ulift]`, for a subfunctor `U` of `V`. -/
+noncomputable def uliftCoeffFreeSubIso (U : Subfunctor V) :
     (Functor.uliftCoeff.{w} C).obj (U.toFunctor ⋙ AddCommGrpCat.free) ≅
       (U.ulift.{w}).toFunctor ⋙ AddCommGrpCat.free :=
   Functor.uliftCoeffFreeIso U.toFunctor ≪≫
     Functor.isoWhiskerRight U.uliftToFunctorIso.symm AddCommGrpCat.free
 
 /-- Raising `ℤ[U] ⟶ ℤ[V]` gives `ℤ[U.ulift] ⟶ ℤ[V ⋙ uliftFunctor]`. -/
-private lemma uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom (U : Subfunctor V) :
+@[reassoc]
+lemma uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom (U : Subfunctor V) :
     (Functor.uliftCoeff.{w} C).map (Functor.whiskerRight U.ι AddCommGrpCat.free) ≫
         (Functor.uliftCoeffFreeIso V).hom =
       (uliftCoeffFreeSubIso.{w} U).hom ≫

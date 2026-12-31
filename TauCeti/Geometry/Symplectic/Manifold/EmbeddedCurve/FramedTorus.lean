@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.Quotient
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.NormalFrame
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Frame
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Weight
 import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus.Uniformization
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.LatticeQuotient
@@ -39,7 +40,10 @@ square-zero torus has both, and that no other curve does.
   pseudoholomorphic image with `[S] · [S] = 0` and `⟨c₁(TX, J), [S]⟩ = 0`
   (`TauCeti.IsEmbeddedPseudoholomorphicImage.`
   `and_intersectionForm_self_eq_zero_and_singularKronecker_firstChernClass_eq_zero_iff`).
-  These are the images that may carry a multiplicity above one in the count.
+  These are the images that may carry a multiplicity above one in the count: the members of
+  `TauCeti.squareZeroTorusImages` are the images of the framed tori
+  `TauCeti.NormallyFramedTorus`
+  (`TauCeti.mem_squareZeroTorusImages_iff_exists_normallyFramedTorus`).
 
 ## References
 
@@ -247,5 +251,27 @@ theorem and_intersectionForm_self_eq_zero_and_singularKronecker_firstChernClass_
       (D.singularKronecker_firstChernClass_homologyClass_eq_zero_iff_genus_eq_one G' o hE h0).2 hg⟩
 
 end IsEmbeddedPseudoholomorphicImage
+
+/-- **The square-zero torus images are the images of the framed tori**, for the intersection form
+of any orientation `o` of the closed almost complex four-manifold `X`. -/
+theorem mem_squareZeroTorusImages_iff_exists_normallyFramedTorus [CompactSpace X]
+    (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4) {S : Set X} :
+    S ∈ squareZeroTorusImages J (o.intersectionForm hE rfl) ↔
+      ∃ T : NormallyFramedTorus J hE, range T.toSmoothEmbedding = S := by
+  constructor
+  · intro hS
+    obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1
+      (isEmbeddedPseudoholomorphicImage_of_mem_squareZeroTorusImages hS)
+    rw [C.range_mem_squareZeroTorusImages_iff,
+      C.genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero o hE]
+      at hS
+    obtain ⟨Λ, _, _, f, hf, hr, e, he, he₀⟩ := hS
+    exact ⟨⟨Λ, f, hf, e, he₀, he⟩, hr⟩
+  · rintro ⟨T, rfl⟩
+    obtain ⟨C, hC⟩ := isEmbeddedPseudoholomorphicImage_iff.1 T.isEmbeddedPseudoholomorphicImage
+    rw [← hC, C.range_mem_squareZeroTorusImages_iff,
+      C.genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero o hE]
+    exact ⟨T.lattice, inferInstance, inferInstance, T.toSmoothEmbedding, T.isPseudoholomorphic,
+      hC.symm, T.frame, T.contMDiff_frame, T.frame_ne_zero⟩
 
 end TauCeti

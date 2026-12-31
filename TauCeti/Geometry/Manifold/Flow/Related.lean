@@ -23,15 +23,16 @@ solution exists at that time. In that case both maps take their initial values. 
 requires `Y` to be `C¹` only at points in the image of `f` on a Hausdorff target, which may have
 boundary (`MDifferentiable.apply_flowOf_of_mem_imp`).
 
-Suppose `f` is **proper**, both fields are `C¹`, both manifolds are Hausdorff and boundaryless,
-and the source model space is complete. Over a compact time interval in the target domain, the
+Suppose `f` is **proper**, both fields are `C¹`, both manifolds are Hausdorff, and the source is
+boundaryless with complete model space. Over a compact time interval in the target domain, the
 source curve stays in the preimage of a compact target arc for as long as it exists. That
 preimage is compact, so by the escape lemma the two maximal intervals
 coincide (`MDifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap`). Hence the flow
 domain of `X` is the preimage of that of `Y`, the flows intertwine at every time, and
 completeness lifts from `Y` to `X` (`MDifferentiable.isCompleteVectorField_of_isProperMap`).
 
-Naturality is also local. A map that is differentiable at the points of a trajectory segment of
+For local naturality on closed segments, suppose that the target is boundaryless and modelled on
+a complete normed space. A map that is differentiable at the points of a trajectory segment of
 a `C¹` field `X` and relates `X` to a `C¹` field `Y` there carries this segment to the trajectory
 segment of `Y` of the same length, which is therefore defined
 (`TauCeti.mem_flowDomain_and_apply_flowOf`). This rests on the fact that an integral curve of a
@@ -91,6 +92,27 @@ theorem isCompleteVectorField_of_surjective (hf : MDifferentiable I I' f)
 
 variable [T2Space M'] [IsManifold I' 1 M']
 
+/-- A related map intertwines flows when the target field is `C¹` along the images of the
+source solutions between times zero and `t`, provided existence at `(t, f x)` implies existence
+at `(t, x)`. This also covers the case when neither flow is defined. -/
+theorem apply_flowOf_of_contMDiffAt_along (hf : MDifferentiable I I' f) {t : ℝ} {x : M}
+    (hY : ∀ γ : ℝ → M, IsMIntegralCurveOn γ X (uIcc 0 t) → γ 0 = x → ∀ u ∈ uIcc 0 t,
+      CMDiffAt 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')) (f (γ u)))
+    (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x))
+    (h : (t, f x) ∈ flowDomain Y → (t, x) ∈ flowDomain X) :
+    f (flowOf X t x) = flowOf Y t (f x) := by
+  by_cases ht : (t, x) ∈ flowDomain X
+  · obtain ⟨γ, a, b, hγ, hγ₀, h₀, htγ, heq⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 ht)
+    have hseg := hγ.mono (ordConnected_Ioo.uIcc_subset h₀ htγ)
+    have hfγ := hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
+    have hx : (f ∘ γ) 0 = f x := by rw [comp_apply, hγ₀]
+    rw [flowOf_apply, flowOf_apply, heq]
+    exact ((hfγ.mono (ordConnected_Ioo.uIcc_subset h₀ htγ)).eqOn_maximalIntegralCurve_of_contMDiffAt
+      isPreconnected_uIcc (fun u hu ↦ hY γ hseg hγ₀ u hu.1) left_mem_uIcc hx
+      ⟨right_mem_uIcc, hfγ.subset_maximalIntegralCurveInterval h₀ hx htγ⟩).symm
+  · rw [flowOf_of_notMem ht, flowOf_of_notMem (mt h ht)]
+
 /-- A differentiable map relating `X` to `Y` intertwines the time-`t` maps at `x` whenever
 existence at `(t, f x)` implies existence at `(t, x)`. This includes times outside both domains.
 Only `Y` needs regularity, and only at points in the image of `f`. -/
@@ -98,20 +120,8 @@ theorem apply_flowOf_of_mem_imp (hf : MDifferentiable I I' f)
     (hY : ∀ z, CMDiffAt 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')) (f z))
     (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) {t : ℝ} {x : M}
     (h : (t, f x) ∈ flowDomain Y → (t, x) ∈ flowDomain X) :
-    f (flowOf X t x) = flowOf Y t (f x) := by
-  by_cases ht : (t, x) ∈ flowDomain X
-  · rw [mem_flowDomain] at ht
-    obtain ⟨γ, a, b, hγ, hγ₀, h₀, htγ, heq⟩ :=
-      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-    obtain ⟨δ, c, d, hδ, hδ₀, h₀', htδ, heq'⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq
-      (hf.maximalIntegralCurveInterval_subset hXY x ht)
-    -- Compare the two solution witnesses on the segment, in either time direction.
-    have hfγ := hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
-    rw [flowOf_apply, flowOf_apply, heq, heq']
-    exact (hfγ.mono (ordConnected_Ioo.uIcc_subset h₀ htγ)).eqOn_of_isPreconnected
-      (hδ.mono (ordConnected_Ioo.uIcc_subset h₀' htδ)) isPreconnected_uIcc left_mem_uIcc
-      (fun s _ ↦ hY (γ s)) (by rw [comp_apply, hγ₀, hδ₀]) right_mem_uIcc
-  · rw [flowOf_of_notMem ht, flowOf_of_notMem (mt h ht)]
+    f (flowOf X t x) = flowOf Y t (f x) :=
+  hf.apply_flowOf_of_contMDiffAt_along (fun γ _ _ u _ ↦ hY (γ u)) hXY h
 
 /-- A differentiable map relating `X` to a `C¹` field `Y` intertwines their maximal flows
 at every time in the source flow domain. No smoothness of `X` is required. -/
@@ -122,7 +132,6 @@ theorem apply_flowOf (hf : MDifferentiable I I' f)
     f (flowOf X t x) = flowOf Y t (f x) :=
   hf.apply_flowOf_of_mem_imp (fun _ ↦ hY.contMDiffAt) hXY (fun _ ↦ ht)
 
-variable [BoundarylessManifold I' M']
 variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
 /-- **Related integral curves over a proper map live equally long.** If a proper differentiable
@@ -195,15 +204,15 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  [T2Space M] [IsManifold I 1 M]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
   [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
   {f : M → M'} {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
 
-/-- **Local naturality of maximal flows.** Let `X` and `Y` be `C¹` fields, with `Y` on a manifold
-modelled on a complete space, and let `φ` and `ψ` be their maximal flows. If `φₜ x` is defined and
+/-- **Local naturality of maximal flows.** Let `X` and `Y` be `C¹` fields, with `Y` on a
+boundaryless Banach manifold, and let `φ` and `ψ` be their maximal flows. If `φₜ x` is defined and
 `f` is differentiable at every point `φ_τ x` with `τ ∈ [[0, t]]` and relates `X` to `Y` there, then
 `ψₜ (f x)` is defined and `f (φₜ x) = ψₜ (f x)`. -/
 theorem mem_flowDomain_and_apply_flowOf

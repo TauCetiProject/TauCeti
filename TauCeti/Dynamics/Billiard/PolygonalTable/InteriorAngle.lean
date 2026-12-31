@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
 public import TauCeti.Analysis.Complex.Sector.Germ
 public import TauCeti.Dynamics.Billiard.PolygonalTable
-import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+import Mathlib.Geometry.Euclidean.Triangle
 import TauCeti.Analysis.Convex.Between
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.JordanPolygon
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
@@ -32,6 +33,8 @@ For the table bounded by a simple polygon with `n` vertices, the interior angles
 
 * `TauCeti.PolygonalTable.interiorAngle`: the interior angle `α_v ∈ (0, 2π)` of a table at a point
   `v` of its frontier.
+* `TauCeti.PolygonalTable.vertexMultiplicity`: the numerator `m` of an interior angle `π m / n` in
+  lowest terms.
 
 ## Main results
 
@@ -44,6 +47,10 @@ For the table bounded by a simple polygon with `n` vertices, the interior angles
 * `TauCeti.PolygonalTable.interiorAngle_start_of_convex`: the angle at a vertex of a convex table.
 * `TauCeti.PolygonalTable.sum_interiorAngle_ofSimplePolygon`: **the angle sum of a simple
   polygon**.
+* `TauCeti.PolygonalTable.interiorAngle_ofSimplePolygon_toSimplePolygon`: the interior angles of a
+  triangle, as a polygonal table, are its angles.
+* `TauCeti.PolygonalTable.exists_interiorAngle_eq_vertexMultiplicity`: an interior angle that is a
+  rational multiple of `π` is `π m / n` in lowest terms, where `m > 0` is the multiplicity.
 
 ## References
 
@@ -56,7 +63,7 @@ For the table bounded by a simple polygon with `n` vertices, the interior angles
 public section
 
 open InnerProductGeometry Metric Set Topology ComplexConjugate
-open scoped Real
+open scoped EuclideanGeometry Real
 
 namespace TauCeti
 
@@ -287,6 +294,111 @@ theorem sum_interiorAngle_ofSimplePolygon (p : SimplePolygon ℝ ℂ) :
       (eventually_nhdsWithin_iff.1 hu.eventually_mem_interior_iff)
     refine ⟨r, hr, u, u.coe_ne_zero, fun z hz hzv => ?_⟩
     rw [hrf z hz hzv, sub_add_cancel, div_mul_cancel₀ _ Real.pi_ne_zero]
+
+/-- The interior angle at vertex `j` of a simple polygon is the angle at this vertex between the
+directions to the next and the previous vertex, or `2π` minus this angle. -/
+theorem interiorAngle_ofSimplePolygon_eq_or (p : SimplePolygon ℝ ℂ) (j : Fin p.numVertices) :
+    (ofSimplePolygon p).interiorAngle (p.toPolygon j) =
+        ∠ (p.toPolygon (finRotate _ j)) (p.toPolygon j) (p.toPolygon ((finRotate _).symm j)) ∨
+      (ofSimplePolygon p).interiorAngle (p.toPolygon j) = 2 * π -
+        ∠ (p.toPolygon (finRotate _ j)) (p.toPolygon j)
+          (p.toPolygon ((finRotate _).symm j)) := by
+  have h := (ofSimplePolygon p).interiorAngle_start_eq_or (ofSimplePolygonSideEquiv p j)
+  simpa only [Side.start_ofSimplePolygonSideEquiv, Side.finish_ofSimplePolygonSideEquiv,
+    Side.symm_next_ofSimplePolygonSideEquiv, EuclideanGeometry.angle, vsub_eq_sub] using h
+
+/-- **The interior angles of a triangle**, as a polygonal table, are its angles. -/
+theorem interiorAngle_ofSimplePolygon_toSimplePolygon (t : Affine.Triangle ℝ ℂ) (i : Fin 3) :
+    (ofSimplePolygon t.toSimplePolygon).interiorAngle (t.points i) =
+      ∠ (t.points (i + 1)) (t.points i) (t.points (i + 2)) := by
+  -- Each interior angle is the angle `θ` of the triangle or `2π - θ`, hence at least `θ`, and both
+  -- families of angles sum to `π`.
+  have hle (i : Fin 3) : ∠ (t.points (i + 1)) (t.points i) (t.points (i + 2)) ≤
+      (ofSimplePolygon t.toSimplePolygon).interiorAngle (t.points i) := by
+    have h₁ : finRotate 3 i = i + 1 := finRotate_apply i
+    have h₂ : (finRotate 3).symm i = i + 2 := by
+      revert i
+      decide
+    -- The vertices of `t.toSimplePolygon` are the points of `t`, by definition.
+    have h : (ofSimplePolygon t.toSimplePolygon).interiorAngle (t.points i) =
+          ∠ (t.points (finRotate 3 i)) (t.points i) (t.points ((finRotate 3).symm i)) ∨
+        (ofSimplePolygon t.toSimplePolygon).interiorAngle (t.points i) =
+          2 * π - ∠ (t.points (finRotate 3 i)) (t.points i) (t.points ((finRotate 3).symm i)) :=
+      interiorAngle_ofSimplePolygon_eq_or t.toSimplePolygon i
+    rw [h₁, h₂] at h
+    have hpi := EuclideanGeometry.angle_le_pi (t.points (i + 1)) (t.points i) (t.points (i + 2))
+    rcases h with h | h <;> rw [h]
+    linarith
+  have hsum : ∑ i : Fin 3, (ofSimplePolygon t.toSimplePolygon).interiorAngle (t.points i) = π := by
+    refine (sum_interiorAngle_ofSimplePolygon t.toSimplePolygon).trans ?_
+    rw [Affine.Triangle.toSimplePolygon_numVertices]
+    norm_num
+  have hsum' : ∑ i : Fin 3, ∠ (t.points (i + 1)) (t.points i) (t.points (i + 2)) = π := by
+    have h := EuclideanGeometry.angle_add_angle_add_angle_eq_pi (t.points 2)
+      (t.independent.injective.ne (show (1 : Fin 3) ≠ 0 by decide))
+    rw [Fin.sum_univ_three, ← h,
+      EuclideanGeometry.angle_comm (t.points 0) (t.points 1) (t.points 2),
+      EuclideanGeometry.angle_comm (t.points 2) (t.points 0) (t.points 1),
+      EuclideanGeometry.angle_comm (t.points 1) (t.points 2) (t.points 0)]
+    -- The indices `i + 1` and `i + 2` reduce in `Fin 3`.
+    change ∠ (t.points 1) (t.points 0) (t.points 2) + ∠ (t.points 2) (t.points 1) (t.points 0) +
+      ∠ (t.points 0) (t.points 2) (t.points 1) = _
+    ring
+  exact ((Finset.sum_eq_sum_iff_of_le fun i _ ↦ hle i).1 (hsum'.trans hsum.symm) i
+    (Finset.mem_univ i)).symm
+
+/-! ### The multiplicity of a vertex -/
+
+open Classical in
+/-- The **multiplicity** of a point `v` of the frontier of a table: the numerator `m` of its
+interior angle `π m / n`, in lowest terms. It is `0` if the angle is not a rational multiple of `π`.
+-/
+noncomputable def vertexMultiplicity (v : ℂ) : ℕ :=
+  if h : ∃ q : ℚ, T.interiorAngle v = q * π then h.choose.num.natAbs else 0
+
+variable {T}
+
+/-- If the interior angle is `π m / n` in lowest terms, the multiplicity is `m`. -/
+theorem vertexMultiplicity_eq {v : ℂ} {m n : ℕ} (hn : n ≠ 0) (hmn : m.Coprime n)
+    (hα : T.interiorAngle v = π * m / n) : T.vertexMultiplicity v = m := by
+  have h : ∃ q : ℚ, T.interiorAngle v = q * π := ⟨m / n, by rw [hα]; push_cast; ring⟩
+  have hq : h.choose = (m : ℚ) / n := by
+    have h₁ := h.choose_spec.symm.trans hα
+    rw [mul_div_assoc, mul_comm, mul_right_inj' Real.pi_ne_zero] at h₁
+    exact Rat.cast_injective (α := ℝ) (by push_cast; exact h₁)
+  rw [vertexMultiplicity, dite_eq_left h, hq]
+  have := Rat.num_div_eq_of_coprime (a := m) (b := n) (by lia) (by simpa using hmn)
+  rw [Int.cast_natCast, Int.cast_natCast] at this
+  rw [this, Int.natAbs_natCast]
+
+/-- The multiplicity is `0` if the interior angle is not a rational multiple of `π`. -/
+theorem vertexMultiplicity_eq_zero {v : ℂ} (h : ¬ ∃ q : ℚ, T.interiorAngle v = q * π) :
+    T.vertexMultiplicity v = 0 := by
+  rw [vertexMultiplicity, dite_eq_right h]
+
+/-- If the interior angle at a vertex, or another point of the frontier, is a rational multiple of
+`π`, it is `π m / n` in lowest terms, where `m > 0` is the multiplicity of the point. -/
+theorem exists_interiorAngle_eq_vertexMultiplicity {v : ℂ} (hv : v ∈ frontier T.carrier)
+    (hq : ∃ q : ℚ, T.interiorAngle v = q * π) :
+    0 < T.vertexMultiplicity v ∧ ∃ n : ℕ, n ≠ 0 ∧ (T.vertexMultiplicity v).Coprime n ∧
+      T.interiorAngle v = π * T.vertexMultiplicity v / n := by
+  obtain ⟨q, hq⟩ := hq
+  have hpos := (interiorAngle_mem_Ioo hv).1
+  have hq0 : 0 < q := by
+    rw [hq] at hpos
+    exact_mod_cast pos_of_mul_pos_left hpos Real.pi_pos.le
+  have hnum : (q.num.natAbs : ℤ) = q.num := Int.natAbs_of_nonneg (Rat.num_nonneg.2 hq0.le)
+  have hα : T.interiorAngle v = π * q.num.natAbs / q.den := by
+    have h₁ : (q : ℝ) = (q.num.natAbs : ℝ) / q.den := by
+      have h₂ : ((q.num.natAbs : ℤ) : ℝ) = q.num := by rw [hnum]
+      rw [Int.cast_natCast] at h₂
+      rw [h₂]
+      exact Rat.cast_def q
+    rw [hq, h₁]
+    ring
+  have hm := vertexMultiplicity_eq q.den_nz q.reduced hα
+  rw [hm]
+  exact ⟨Int.natAbs_pos.2 (Rat.num_pos.2 hq0).ne', q.den, q.den_nz, q.reduced, hα⟩
 
 end PolygonalTable
 

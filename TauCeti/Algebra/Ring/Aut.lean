@@ -14,7 +14,9 @@ public import Mathlib.Algebra.Ring.Aut
 homomorphisms into a monoid homomorphism. Its range gives a finite quotient of the
 automorphism group whenever there are finitely many ring homomorphisms. The lemmas
 `RingAut.coe_mul_comp`, `RingAut.coe_one_comp` and `RingAut.coe_inv_comp_eq_iff` describe the
-postcomposition action itself.
+postcomposition action itself. Separately, `RingAut.toRingHom_one` and `RingAut.toRingHom_mul`
+identify the identity automorphism with `RingHom.id` and a product `σ * τ` of automorphisms with
+the composite, as ring homomorphisms.
 -/
 
 public section
@@ -52,6 +54,17 @@ theorem comp_eq_of_toPermRingHom_eq_one {σ : RingAut S} (h : toPermRingHom R S 
   DFunLike.congr_fun h f
 
 variable {R S}
+
+/-- As a ring homomorphism, the identity automorphism is the identity. This is not `@[simp]`,
+since it would rewrite the left-hand side of `RingAut.coe_one_comp`. -/
+theorem toRingHom_one : ((1 : RingAut S) : S →+* S) = RingHom.id S :=
+  RingEquiv.toRingHom_refl
+
+/-- As a ring homomorphism, a product `σ * τ` of automorphisms is the composite `σ ∘ τ`. This is
+not `@[simp]`, since it would rewrite the left-hand side of `RingAut.coe_mul_comp`. -/
+theorem toRingHom_mul (σ τ : RingAut S) :
+    ((σ * τ : RingAut S) : S →+* S) = (σ : S →+* S).comp (τ : S →+* S) :=
+  RingEquiv.toRingHom_trans τ σ
 
 /-- Postcomposing with a product of automorphisms postcomposes with each factor in turn. -/
 @[simp]

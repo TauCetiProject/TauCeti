@@ -62,6 +62,8 @@ manifold has an Ehresmann connection (`Manifold.IsSubmersion.exists_isEhresmannC
   complements of the vertical spaces of a submersion form a `C^m` distribution of rank `dim B`.
 * `Manifold.IsSubmersion.isEhresmannConnection_orthogonal_ker_mfderiv`: they form an Ehresmann
   connection.
+* `TauCeti.Manifold.mfderiv_mem_orthogonal_ker_mfderiv`: isometries over the base preserve this
+  connection.
 * `Manifold.IsSubmersion.exists_isEhresmannConnection`: every submersion from a σ-compact
   Hausdorff smooth manifold has an Ehresmann connection.
 
@@ -267,6 +269,31 @@ end Definition
 
 end TauCeti
 
+/-- **Fibre-preserving isometries preserve the orthogonal horizontal spaces.** Let `φ : P → P`
+satisfy `f ∘ φ = f`, and let its differential at `x` be surjective and preserve the inner product,
+as for an isometric diffeomorphism. Then `dφ_x` maps `(ker df_x)ᗮ` into `(ker df_(φ x))ᗮ`. -/
+theorem TauCeti.Manifold.mfderiv_mem_orthogonal_ker_mfderiv
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace H P]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+    {B : Type*} [TopologicalSpace B] [ChartedSpace G B]
+    [RiemannianBundle (fun x : P ↦ TangentSpace I x)] {f : P → B} {φ : P → P} {x : P}
+    (hf : MDifferentiableAt I J f (φ x)) (hφ : MDifferentiableAt I I φ x) (hfφ : f ∘ φ = f)
+    (hsurj : Surjective (mfderiv I I φ x))
+    (hinner : ∀ v w : TangentSpace I x,
+      inner ℝ (mfderiv I I φ x v) (mfderiv I I φ x w) = inner ℝ v w)
+    {v : TangentSpace I x} (hv : v ∈ (mfderiv I J f x).kerᗮ) :
+    mfderiv I I φ x v ∈ (mfderiv I J f (φ x)).kerᗮ := by
+  have hcomp := mfderiv_comp x hf hφ
+  rw [hfφ] at hcomp
+  refine (Submodule.mem_orthogonal _ _).2 fun w hw ↦ ?_
+  obtain ⟨w, rfl⟩ := hsurj w
+  rw [hinner]
+  exact (Submodule.mem_orthogonal _ _).1 hv w
+    (LinearMap.mem_ker.2 ((DFunLike.congr_fun hcomp w).trans (LinearMap.mem_ker.1 hw)))
+
 namespace Manifold.IsSubmersion
 
 open TauCeti
@@ -293,13 +320,8 @@ theorem isContMDiffDistribution_orthogonal_ker_mfderiv [IsManifold I (m + 1) P]
     IsContMDiffDistribution I m (finrank ℝ F) (fun x ↦ (mfderiv I J f x).kerᗮ) := by
   have hn : n ≠ 0 := fun h ↦ by simp [h] at hmn
   refine isContMDiffDistribution_iff.2 fun x ↦ ?_
-  -- The model space of `B` is finite-dimensional, as `df_x` maps `T_x P` onto it.
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hsurj := hf.surjective_mfderiv hn x
-  have : FiniteDimensional ℝ F := Module.Finite.of_surjective
-    (mfderiv I J f x : TangentSpace I x →ₗ[ℝ] TangentSpace J (f x)) hsurj
-  have hle : finrank ℝ F ≤ finrank ℝ E := LinearMap.finrank_le_finrank_of_surjective
-    (f := (mfderiv I J f x : TangentSpace I x →ₗ[ℝ] TangentSpace J (f x))) hsurj
+  have : Nonempty P := ⟨x⟩
+  have hle := hf.finrank_le hn
   -- The orthogonal complements of the kernel distribution, of rank `dim E - dim F`.
   have hD := (hf.isContMDiffDistribution_ker_mfderiv hmn).orthogonal
   rw [Nat.sub_sub_self hle] at hD

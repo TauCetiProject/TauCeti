@@ -12,15 +12,16 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Charpoly.Roots
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
+import TauCeti.LinearAlgebra.Matrix.Biorthogonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.DetailedBalance
-import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 import TauCeti.LinearAlgebra.Matrix.Stochastic
 
@@ -56,6 +57,12 @@ This expansion is the source of the spectral bounds on the distance to stationar
 mixing time of reversible chains: the term of index `j` is governed by `(l j)^t`, so it decays
 when `|l j| < 1`.
 
+A chain is lazy when it stays at every state with probability at least `1 / 2`. By Gershgorin's
+circle theorem the real eigenvalues of its transition matrix are nonnegative
+(`Kernel.nonneg_of_mem_spectrum_transitionMatrix`), so for a lazy reversible chain every term
+`(l j)^t · (f j x)²` of the expansion of `κ^t(x, {x})`, and with it the return probability, is
+nonincreasing in `t` (`Kernel.IsReversible.antitone_measureReal_pow_apply_singleton_self`).
+
 Without reversibility, every complex eigenvalue of the transition matrix of a Markov kernel has
 modulus at most `1` (`Kernel.norm_le_one_of_mem_spectrum`,
 `Kernel.norm_le_one_of_mem_aroots_charpoly_transitionMatrix`), by the Perron–Frobenius comparison
@@ -79,7 +86,8 @@ is invertible exactly when `1` is a simple root of `χ_P`
 ## References
 
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, second edition, American
-  Mathematical Society, 2017, Lemma 12.2 and its proof.
+  Mathematical Society, 2017, Lemma 12.2 and its proof, and Proposition 10.25 (ii) for the return
+  probabilities of a lazy reversible chain, proved there by enlarging the state space.
 -/
 
 public section
@@ -290,22 +298,18 @@ theorem exists_orthonormal_eigenbasis [DecidableEq S] (κ : Kernel S S) [IsMarko
     exact abs_le.1 (Matrix.abs_le_one_of_mulVec_eq_smul_of_mem_rowStochastic
       κ.transitionMatrix_mem_rowStochastic hfj (heig j))
   · -- Expand the indicator of `y` in the eigenbasis: `Σ_j f j z f j y = [z = y] / π {y}`.
-    have hfcompl (z : S) : ∑ j, f j z * f j y = if z = y then (π.real {y})⁻¹ else 0 := by
+    have hfcompl (z y : S) : ∑ j, f j z * f j y = if z = y then (π.real {y})⁻¹ else 0 := by
       simp only [hf, div_mul_div_comm, ← Finset.sum_div, hcompl]
       split_ifs with h
       · rw [h, haa, one_div]
       · exact zero_div _
-    have hpow (j : S) := Matrix.pow_mulVec_eq_pow_smul (heig j) t
-    calc ((κ ^ t) x).real {y} = (κ.transitionMatrix ^ t) x y := by
-          rw [← transitionMatrix_pow, transitionMatrix_apply]
-      _ = π.real {y} * ∑ z, (κ.transitionMatrix ^ t) x z * ∑ j, f j z * f j y := by
-          simp only [hfcompl, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-          field_simp [(hp y).ne']
-      _ = π.real {y} * ∑ j, ((κ.transitionMatrix ^ t) *ᵥ f j) x * f j y := by
-          simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, Finset.sum_mul, mul_assoc]
-          rw [Finset.sum_comm]
-      _ = π.real {y} * ∑ j, l j ^ t * f j x * f j y := by
-          simp only [hpow, Pi.smul_apply, smul_eq_mul]
+    have hexp := TauCeti.pow_apply_eq_sum_of_mulVec_eq_smul
+      (φ := fun j z => π.real {z} * f j z) heig
+      (fun w z => by
+        simp only [mul_left_comm _ (π.real {z}), ← Finset.mul_sum, hfcompl, mul_ite, mul_zero]
+        exact if_congr Iff.rfl (mul_inv_cancel₀ (hp z).ne') rfl) t x y
+    rw [← transitionMatrix_apply, transitionMatrix_pow, hexp, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
   · funext x
     simp [hf, hφj₀, ha x]
 
@@ -317,6 +321,45 @@ theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovK
   rw [Complex.coe_algebraMap] at hzv
   exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
     (fun _ ↦ one_pos) (by simp) hv hzv
+
+/-- The real eigenvalues of the transition matrix of a lazy Markov kernel, one that stays at every
+state with probability at least `1 / 2`, are nonnegative. -/
+theorem nonneg_of_mem_spectrum_transitionMatrix [DecidableEq S] {κ : Kernel S S}
+    [IsMarkovKernel κ] (hlazy : ∀ x, 2⁻¹ ≤ κ x {x}) {r : ℝ}
+    (hr : r ∈ spectrum ℝ κ.transitionMatrix) : 0 ≤ r := by
+  rw [← Matrix.spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hr
+  obtain ⟨k, hk⟩ := eigenvalue_mem_ball hr
+  have hsum : ∑ j ∈ Finset.univ.erase k, ‖κ.transitionMatrix k j‖ =
+      1 - κ.transitionMatrix k k := by
+    simp_rw [Real.norm_of_nonneg (transitionMatrix_nonneg κ k _)]
+    rw [eq_sub_iff_add_eq, Finset.sum_erase_add _ _ (Finset.mem_univ k),
+      sum_transitionMatrix_apply]
+  have hkk : 2⁻¹ ≤ κ.transitionMatrix k k := by
+    simpa [transitionMatrix_apply, measureReal_def] using
+      ENNReal.toReal_mono (measure_ne_top _ _) (hlazy k)
+  rw [hsum, Metric.mem_closedBall, Real.dist_eq] at hk
+  linarith [(abs_le.1 hk).1]
+
+omit [Fintype S] in
+/-- **Return probabilities of a lazy reversible chain are nonincreasing.** If a Markov kernel on a
+finite state space is reversible with respect to a probability measure that charges every state,
+and stays at every state with probability at least `1 / 2`, then `t ↦ κ^t(x, {x})` is antitone. For
+the exchange chain on two states, which is not lazy, it alternates between `1` and `0`. -/
+theorem IsReversible.antitone_measureReal_pow_apply_singleton_self [Finite S] {κ : Kernel S S}
+    [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π] (hrev : κ.IsReversible π)
+    (hpos : ∀ x, 0 < π {x}) (hlazy : ∀ x, 2⁻¹ ≤ κ x {x}) (x : S) :
+    Antitone fun t : ℕ => ((κ ^ t) x).real {x} := by
+  classical
+  have := Fintype.ofFinite S
+  obtain ⟨l, f, hl, horth, heig, hdec, -⟩ := exists_orthonormal_eigenbasis κ π hrev hpos
+  have hl0 (j : S) : 0 ≤ l j :=
+    nonneg_of_mem_spectrum_transitionMatrix hlazy
+      (Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
+        ⟨f j, fun h => by simpa [h] using horth j j, heig j⟩)
+  intro s t hst
+  simp only [hdec, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_right
+    (pow_le_pow_of_le_one (hl0 j) (hl j).2 hst) (mul_self_nonneg _)) measureReal_nonneg
 
 /-- Every complex characteristic root of the transition matrix of a Markov kernel has modulus at
 most `1`. -/

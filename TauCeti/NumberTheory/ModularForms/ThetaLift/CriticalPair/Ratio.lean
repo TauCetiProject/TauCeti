@@ -32,8 +32,9 @@ pair `p` and `1 ≤ n ≤ m` with `F ϑ = Λ(ν, z; ϑ^n)` for every twist `ϑ`
 
 * `TauCeti.CriticalPair.ratio` and `TauCeti.CriticalPair.ratioProd`: the ratio and the ratio
   product of a critical pair and a tame character.
-* `TauCeti.CriticalPair.ratioProd_eq_prod_ratio`: the ratio product of `(ν, z)` is the product of
-  the ratios at `s = 1` of the pairs `(ν, y)`, `1 ≤ y ≤ z`.
+* `TauCeti.CriticalPair.normOnePartialLRatioProd_zpow_eq_prod_ratio` and
+  `ratioProd_eq_prod_ratio`: the ratio product of `(ν, z)` at `ϑ ^ σ` is the product of the
+  ratios at `ϑ` and `σ` of the pairs `(ν, y)`, `1 ≤ y ≤ z`.
 * `TauCeti.CriticalPair.ratioProd_one`: the ratio product at the trivial character is `1`.
 * `TauCeti.CriticalPair.ratio_pos`, `TauCeti.CriticalPair.ratio_ne_zero`: for uniformizers, the
   ratio is positive, so nonzero.
@@ -218,18 +219,23 @@ theorem ratioProd_nonneg (p : CriticalPair Φ Q t B)
     (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) : 0 ≤ p.ratioProd ϖ ϑ :=
   normOnePartialLRatioProd_nonneg _ _ _ _ _ _
 
+/-- The ratio product of a pair `(ν, z)` at `ϑ ^ σ` is the product of the ratios at `ϑ` and `σ`
+of the pairs `(ν, y)`, `1 ≤ y ≤ z`. -/
+theorem normOnePartialLRatioProd_zpow_eq_prod_ratio (p : CriticalPair Φ Q t B)
+    (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) (σ : ℤ) :
+    normOnePartialLRatioProd p.automorphicCharacter ϖ Q (ϑ.automorphicCharacter ^ σ) T p.point =
+      ∏ y ∈ Finset.Icc 1 p.point, (p.atPoint y).ratio ϖ ϑ σ := by
+  rw [normOnePartialLRatioProd_def]
+  refine Finset.prod_congr rfl fun y hy ↦ ?_
+  obtain ⟨hy1, hyp⟩ := Finset.mem_Icc.1 hy
+  rw [p.atPoint_of_le hy1 hyp, ratio_def, automorphicCharacter_lowerPoint, lowerPoint_point]
+
 /-- The ratio product of a pair `(ν, z)` is the product of the ratios of the pairs `(ν, y)`,
 `1 ≤ y ≤ z`, at `s = 1`. -/
 theorem ratioProd_eq_prod_ratio (p : CriticalPair Φ Q t B)
     (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) :
-    p.ratioProd ϖ ϑ = ∏ y ∈ Finset.Icc 1 p.point,
-      if h : 0 < y ∧ y ≤ p.point then (p.lowerPoint y h.1 h.2).ratio ϖ ϑ 1 else 1 := by
-  rw [ratioProd_def, normOnePartialLRatioProd_def]
-  refine Finset.prod_congr rfl fun y hy ↦ ?_
-  obtain ⟨hy1, hyp⟩ := Finset.mem_Icc.1 hy
-  have hy0 : 0 < y := hy1
-  simp only [hy0, hyp, and_self, ↓reduceDIte]
-  rw [ratio_def, automorphicCharacter_lowerPoint, lowerPoint_point, zpow_one]
+    p.ratioProd ϖ ϑ = ∏ y ∈ Finset.Icc 1 p.point, (p.atPoint y).ratio ϖ ϑ 1 := by
+  rw [ratioProd_def, ← normOnePartialLRatioProd_zpow_eq_prod_ratio, zpow_one]
 
 variable {ϖ}
 
@@ -243,8 +249,7 @@ theorem ratio_pos (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.
   have he := p.coe_automorphicCharacter_mul_zpow_apply_of_toFiniteIdele_eq_one ϑ s
   have he₁ := p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one
   have hne := p.weightToDefault_negWeight_ne_zero
-  rw [ratio_def, norm_normOnePartialLValue_inv he hne hϖ hS,
-    norm_normOnePartialLValue_inv he₁ hne hϖ Q.finite_toSet]
+  rw [ratio_def, norm_normOnePartialLValue_inv, norm_normOnePartialLValue_inv]
   exact div_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS _))
     (norm_pos_iff.2 (normOnePartialLValue_ne_zero he₁ hne hϖ Q.finite_toSet _))
 
@@ -264,11 +269,13 @@ theorem ratioProd_one (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZ
     (p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one) p.weightToDefault_negWeight_ne_zero
     hϖ Q.finite_toSet p.point
 
-/-- **The L-value product of a twisted pair.** For uniformizers `ϖ`, a critical pair `(ν, z)` with
-tame support `Q` and a tame character `ϑ` whose modulus `T` is disjoint from `Q`,
+/-- **The L-value product of a twisted pair.** For uniformizers `ϖ` normalized outside `Q` and
+its conjugates, a critical pair `(ν, z)` with tame support `Q` and a tame character `ϑ` whose
+modulus `T` is disjoint from `Q`,
 `L_*(Q ∪ T, (ν ϑ)⁻¹, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`. -/
 theorem normOnePartialLValueProd_union_mul_inv
-    (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
+    (hϖ : ∀ v ∉ (↑Q : Set _) ∪ HeightOneSpectrum.conjPlace ⁻¹' ↑Q,
+      Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
     (p : CriticalPair Φ Q t B) (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
     (hQT : Disjoint Q T) :
     normOnePartialLValueProd (p.automorphicCharacter * ϑ.automorphicCharacter)⁻¹ ϖ (↑Q ∪ ↑T)
@@ -280,11 +287,13 @@ theorem normOnePartialLValueProd_union_mul_inv
     Q.finite_toSet _ T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset,
     ratioProd_def]
 
-/-- **The L-value product of a twisted pair.** For uniformizers `ϖ`, a critical pair `(ν, z)` with
-tame support `Q` and a tame character `ϑ` whose modulus `T` is disjoint from `Q`,
+/-- **The L-value product of a twisted pair.** For uniformizers `ϖ` normalized outside `Q` and
+its conjugates, a critical pair `(ν, z)` with tame support `Q` and a tame character `ϑ` whose
+modulus `T` is disjoint from `Q`,
 `L_*(Q ∪ T, ν ϑ, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`. -/
 theorem normOnePartialLValueProd_union_mul
-    (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
+    (hϖ : ∀ v ∉ (↑Q : Set _) ∪ HeightOneSpectrum.conjPlace ⁻¹' ↑Q,
+      Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
     (p : CriticalPair Φ Q t B) (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
     (hQT : Disjoint Q T) :
     normOnePartialLValueProd (p.automorphicCharacter * ϑ.automorphicCharacter) ϖ (↑Q ∪ ↑T)
@@ -293,8 +302,8 @@ theorem normOnePartialLValueProd_union_mul
         (∏ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ p.point ^ 2 * p.ratioProd ϖ ϑ ^ 2 := by
   rw [GlobalNumberFields.HeckeCharacter.normOnePartialLValueProd_union_mul
     p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one p.weightToDefault_negWeight_ne_zero hϖ
-    Q.finite_toSet _ (p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ)
-    T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset, ratioProd_def]
+    Q.finite_toSet _ T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset,
+    ratioProd_def]
 
 end CriticalPair
 

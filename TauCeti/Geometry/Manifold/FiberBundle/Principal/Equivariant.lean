@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Logic.Function.Conjugate
-import TauCeti.Topology.FiberBundle.Trivialization
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.SmoothOfComp
 
 /-!
 # Equivariant equivalences of principal bundles
@@ -19,8 +19,10 @@ separately checking inverse smoothness. We package the result as a native `Diffe
 total spaces charted through the group, so that identity, composition and inverse use the existing
 diffeomorphism API.
 
-The inverse is locally expressed using a section `σ` of the source bundle and division in the
-target bundle: `q ↦ σ(π(q)) · division(f(σ(π(q))), q)`.
+The inverse is equivariant and its composite with the forward map is the identity, so it is
+smooth by `TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_of_comp`. Locally it is expressed using a
+section `σ` of the source bundle and division in the target bundle:
+`q ↦ σ(π(q)) · division(f(σ(π(q))), q)`.
 
 ## References
 
@@ -58,36 +60,11 @@ theorem contMDiff_symm_of_equivariant [LieGroup IG n G]
     (he : ∀ b (g : G) (p : P b), e b (op g • p) = op g • e b p)
     (hf : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ e b)) :
     ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ (e b).symm) := by
-  classical
-  have (b : B) := nonempty_fiber_of_nonempty G P b
-  intro q
-  let b₀ := ((ManifoldTotalSpace.homeomorph G Q).symm q).proj
-  let t := trivializationAt G P b₀
-  let σ : ∀ b, P b := fun b ↦ t.symm b 1
-  have hσ : ContMDiffAt IB (IB.prod IG) n
-      (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) b₀ :=
-    ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm b₀ 1
-  have hπ := ManifoldTotalSpace.contMDiff_proj n G Q IB IG q
-  have hs := hσ.comp q hπ
-  have hfs : ContMDiffAt (IB.prod IG) (IB.prod IG) n
-      (fun y : ManifoldTotalSpace G Q ↦ ManifoldTotalSpace.homeomorph G Q
-        ⟨((ManifoldTotalSpace.homeomorph G Q).symm y).proj,
-          e _ (σ ((ManifoldTotalSpace.homeomorph G Q).symm y).proj)⟩) q := by
-    simpa only [Function.comp_def, fiberwiseMap_homeomorph] using hf.contMDiffAt.comp q hs
-  have hq : ContMDiffAt (IB.prod IG) (IB.prod IG) n
-      (fun y : ManifoldTotalSpace G Q ↦ ManifoldTotalSpace.homeomorph G Q
-        ⟨((ManifoldTotalSpace.homeomorph G Q).symm y).proj,
-          ((ManifoldTotalSpace.homeomorph G Q).symm y).snd⟩) q := by
-    exact contMDiffAt_id.congr_of_eventuallyEq (.of_forall fun y ↦ by
-      simp only [TotalSpace.eta, Homeomorph.apply_symm_apply, id_eq])
-  have hd := hfs.division hq
-  refine (hs.totalSpaceMk_smul hd).congr_of_eventuallyEq (Filter.Eventually.of_forall ?_)
-  intro y
-  apply (ManifoldTotalSpace.homeomorph G P).symm.injective
-  simp only [Homeomorph.symm_apply_apply, homeomorph_symm_fiberwiseMap]
-  apply congrArg (TotalSpace.mk _)
-  apply (e _).injective
-  simp only [_root_.Equiv.apply_symm_apply, he, smul_division]
+  refine contMDiff_fiberwiseMap_of_comp (F := G) (ψ := id) contMDiff_id (fun b q g ↦ ?_) hf ?_
+  · apply (e b).injective
+    rw [_root_.Equiv.apply_symm_apply, he, _root_.Equiv.apply_symm_apply, id]
+  · simpa only [_root_.Equiv.symm_comp_self, _root_.Equiv.coe_refl] using
+      contMDiff_fiberwiseMap_refl (n := n) (F := G) (E := P) (IB := IB) (IF := IG)
 
 variable (G) in
 /-- The diffeomorphism of total spaces determined by a smooth fibrewise equivariant equivalence.

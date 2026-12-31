@@ -18,7 +18,7 @@ import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
 import TauCeti.Data.Fintype.Fin
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 
 /-!
 # The adjoint representation of the special linear group

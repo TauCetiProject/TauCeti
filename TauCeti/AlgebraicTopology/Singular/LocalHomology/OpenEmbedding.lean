@@ -32,25 +32,31 @@ restrict to open subsets and are compared along homeomorphisms.
 
 ## Main definitions
 
-* `TauCeti.localHomologyIsoOfIsOpenEmbedding`: for an open embedding `j`, the isomorphism
-  `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {j x})`.
-* `TauCeti.localHomologyAlong`: for an open neighbourhood `U` of `x` meeting a set `Z` at most in
-  `x`, the local homology at `x`, read in `U` by excision and pushed into `Hₖ(M, M ∖ Z)`.
+* `TauCeti.localHomologyIsoOfIsOpenEmbedding`: for an open embedding `j` into a `T₁` space, the
+  isomorphism `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {j x})`.
+* `TauCeti.localHomologyAlong`: for an open neighbourhood `U` of `x` in a `T₁` space `M` meeting a
+  set `Z` at most in `x`, the local homology at `x`, read in `U` by excision and pushed into
+  `Hₖ(M, M ∖ Z)`.
 
 ## Main results
 
-* `TauCeti.isIso_localHomologyMap`: excision along an open embedding.
+* `TauCeti.isIso_localHomologyMap`: excision along an open embedding `j`, for a subset closed in
+  the target and contained in the image of `j`.
 * `TauCeti.isIso_localHomologyPointClass_of_isClopen`: at an isolated point `x` with `{x}` closed,
   the point class identifies the coefficients with `H₀(M, M ∖ {x})`.
 * `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding`: excision at a point along an
-  open embedding.
-* `TauCeti.isZero_localHomology_iff_of_isOpenEmbedding`: excision along an open embedding
-  preserves and reflects vanishing of local homology.
+  open embedding into a `T₁` space.
+* `TauCeti.isZero_localHomology_iff_of_isOpenEmbedding`: excision along an open embedding, for a
+  subset closed in the target and contained in the image of the embedding, preserves and reflects
+  vanishing of local homology.
 * `TauCeti.isZero_localHomology_of_isOpenEmbedding_of_isCompact`: vanishing of local homology
-  along compact sets above a degree passes along open embeddings.
-* `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`: a map whose composite with
-  an open embedding is an open embedding, and which separates the image of a point from the
-  other points, induces an isomorphism of local homology at that point.
+  along compact sets above a degree passes from a Hausdorff space to its open subspaces.
+* `TauCeti.localHomology_hom_ext_of_isOpen`: morphisms out of the local homology at a point of a
+  `T₁` space agree when they agree on an open neighbourhood of the point.
+* `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`: let `g` be a map between
+  `T₁` spaces and `j` an open embedding into its domain such that `g ∘ j` is an open embedding. If
+  `j x` is the only point that `g` sends to `g (j x)`, then `g` induces an isomorphism of local
+  homology at `j x`.
 * `TauCeti.localHomologyIsoOfIsOpenEmbedding_inv_comp_localHomologyMap`: the map induced by an
   open embedding undoes the inverse of this isomorphism.
 * `TauCeti.localHomologyIsoOfIsOpenEmbedding_inv_comp_localHomologyMap_comp`: the same for a map
@@ -59,17 +65,21 @@ restrict to open subsets and are compared along homeomorphisms.
   natural with respect to restriction to a point.
 * `TauCeti.localHomologyAlong_comp_localHomologyRestriction_self`,
   `TauCeti.localHomologyAlong_comp_localHomologyRestriction_of_ne`: `localHomologyAlong` restricts
-  to the identity at `x` and to `0` at the other points of `Z`.
+  to the identity at `x` when `x ∈ Z`, and to `0` at the other points of `Z`.
 * `TauCeti.localHomologyAlong_comp_localHomologyMap`: followed by the map induced by `g`,
   `localHomologyAlong` is the map induced by the restriction of `g` to `U`, after excision.
 * `TauCeti.localHomologyIsoOfIsOpenEmbedding_id`,
   `TauCeti.localHomologyIsoOfIsOpenEmbedding_trans`: these isomorphisms are functorial.
 * `TauCeti.localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap`: these isomorphisms
-  intertwine the maps induced by maps `f : M → M'` and `F : N → N'` with `F ∘ j = j' ∘ f`.
-* `TauCeti.localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding`: such an `F` acts on the local
+  intertwine the maps induced by maps `f : M → M'` and `F : N → N'` with `F ∘ j = j' ∘ f`, when
+  `f` and `F` send no other point to the images of `x` and `j x`.
+* `TauCeti.localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding`: let `j` be an open embedding
+  into a `T₁` space, and `f` and `F` self-maps with `F ∘ j = j ∘ f`, such that `f` sends no point
+  other than `x` to `x` and `F` no point other than `j x` to `j x`. Then `F` acts on the local
   homology at `j x` by an integer exactly when `f` acts by the same integer at `x`.
-* `TauCeti.localHomologyTransport_comp_localHomologyIsoOfIsOpenEmbedding_hom`: open embeddings
-  intertwine the transport of local homology.
+* `TauCeti.localHomologyTransport_comp_localHomologyIsoOfIsOpenEmbedding_hom`: open embeddings of
+  Hausdorff spaces modelled on the same finite-dimensional real normed space intertwine the
+  transport of local homology.
 
 ## References
 
@@ -110,8 +120,8 @@ theorem isIso_localHomologyMap (hj : IsOpenEmbedding j) {S : Set M} {T : Set N}
 
 /-- **Local homology at an isolated point**: if `{x}` is open and closed in `M`, the point class is
 an isomorphism from the coefficients onto `H₀(M, M ∖ {x})`. Both conditions are needed: the local
-homology vanishes at the open point of the Sierpiński space, and at every point of `ℝ`, where the
-singletons are closed. -/
+homology in degree zero vanishes at the open point of the Sierpiński space, and at every point of
+`ℝ`, where the singletons are closed. -/
 theorem isIso_localHomologyPointClass_of_isClopen {x : M} (hx : IsClopen ({x} : Set M)) :
     IsIso (localHomologyPointClass R {x} x) := by
   -- By excision along the inclusion of the open point, this is the point class of the one-point
@@ -167,6 +177,19 @@ theorem isIso_localHomologyMap_singleton_of_isOpenEmbedding [T1Space N] (hj : Is
   subst hab
   exact isIso_localHomologyMap R j hj (by rw [← image_singleton, hj.injective.preimage_image])
     isClosed_singleton (singleton_subset_iff.2 (mem_range_self a)) k
+
+/-- **Morphisms out of local homology at a point are determined near the point.** By excision, two
+morphisms out of `Hₖ(N, N ∖ {z})`, for a `T₁` space `N`, agree once they agree after the map induced
+by the inclusion of an open neighbourhood `U` of `z`. -/
+theorem localHomology_hom_ext_of_isOpen [T1Space N] {U : Set N} (hU : IsOpen U) {z : N}
+    (hz : z ∈ U) {k : ℕ} {B : A} {f g : localHomology R ({z} : Set N) k ⟶ B}
+    (h : ∀ hι : ContinuousMap.subtypeVal U ⁻¹' {z} ⊆ {⟨z, hz⟩},
+      localHomologyMap R (ContinuousMap.subtypeVal U) hι k ≫ f =
+        localHomologyMap R (ContinuousMap.subtypeVal U) hι k ≫ g) : f = g := by
+  have hι : ContinuousMap.subtypeVal U ⁻¹' {z} ⊆ {⟨z, hz⟩} := fun _ hw ↦ Subtype.ext hw
+  have := isIso_localHomologyMap_singleton_of_isOpenEmbedding R (ContinuousMap.subtypeVal U)
+    hU.isOpenEmbedding_subtypeVal (a := (⟨z, hz⟩ : U)) (b := z) rfl hι k
+  exact (cancel_epi _).1 (h hι)
 
 /-- An open embedding `j : M → N` into a `T₁` space identifies the local homology of `M` at `x`
 with the local homology of `N` at `j x`. -/
@@ -243,9 +266,10 @@ lemma localHomologyIsoOfIsOpenEmbedding_trans [T1Space N] [T1Space P] {j : M →
 
 /-- **Naturality of the local isomorphisms of open embeddings.** If open embeddings
 `j : M → N` and `j' : M' → N'` intertwine maps `f : M → M'` and `F : N → N'`, `F ∘ j = j' ∘ f`,
-then the isomorphisms `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {j x})` and
+and if `f` sends no point other than `x` to `x'` and `F` no point other than `j x` to `j' x'`, then
+the isomorphisms `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {j x})` and
 `Hₖ(M', M' ∖ {x'}) ≅ Hₖ(N', N' ∖ {j' x'})` intertwine the maps they induce on the local homology
-at `x` and `j x`. -/
+at `x` and `j x`. The spaces `N` and `N'` are `T₁`. -/
 @[reassoc]
 lemma localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap {M' N' : Type w}
     [TopologicalSpace M'] [TopologicalSpace N'] [T1Space N] [T1Space N'] {j : M → N}
@@ -259,9 +283,10 @@ lemma localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap {M' N' : Type 
   exact localHomologyMap_congr R (ContinuousMap.ext hfF) _ k
 
 /-- **Multiplication by an integer on the local homology at a point of an open subset.** If an
-open embedding `j : M → N` intertwines self-maps `f` of `M` and `F` of `N`, `F ∘ j = j ∘ f`, then
-`F` acts on the local homology of `N` at `j x` as multiplication by an integer `c` exactly when
-`f` acts on the local homology of `M` at `x` as multiplication by `c`. -/
+open embedding `j : M → N` into a `T₁` space intertwines self-maps `f` of `M` and `F` of `N`,
+`F ∘ j = j ∘ f`, and if `f` sends no point other than `x` to `x` and `F` no point other than `j x`
+to `j x`, then `F` acts on the local homology of `N` at `j x` as multiplication by an integer `c`
+exactly when `f` acts on the local homology of `M` at `x` as multiplication by `c`. -/
 lemma localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding [T1Space N] {j : M → N}
     (hj : IsOpenEmbedding j) (x : M) {f : C(M, M)} {F : C(N, N)} (hfF : ∀ z, F (j z) = j (f z))
     (hf : f ⁻¹' {x} ⊆ {x}) (hF : F ⁻¹' {j x} ⊆ {j x}) (k : ℕ) (c : ℤ) :
@@ -271,8 +296,9 @@ lemma localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding [T1Space N] {j : M →
     c).symm
 
 /-- **A map that is an open embedding near a point induces an isomorphism of local homology.**
-Let `j : M → N` be an open embedding and `g : N → P` a map such that `g ∘ j` is an open embedding
-and `j x` is the only point of `N` sent to `g (j x)`. Then `g` induces an isomorphism
+Let `N` and `P` be `T₁` spaces, `j : M → N` an open embedding and `g : N → P` a map such that
+`g ∘ j` is an open embedding and `j x` is the only point of `N` sent to `g (j x)`. Then `g` induces
+an isomorphism
 `Hₖ(N, N ∖ {j x}) ≅ Hₖ(P, P ∖ {g (j x)})`. Outside the image of `j`, `g` is only required to
 miss `g (j x)`; for the face map of a manifold with corners, `j` is the inclusion of the interior
 of the product of the two factors. -/
@@ -299,14 +325,14 @@ variable [T1Space M] {Z U : Set M} (hU : IsOpen U) {x : M} (hx : x ∈ U)
 
 omit [T1Space M] in
 include hUZ in
-/-- The only point of `U` that the inclusion of `U` sends into `Z` is `x`. -/
+/-- The inclusion of `U` sends at most the point `x` of `U` into `Z`. -/
 private lemma preimage_subtypeVal_subset_singleton :
     (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) ⁻¹' Z ⊆ {(⟨x, hx⟩ : U)} :=
   fun z hz ↦ Subtype.ext (hUZ z.val z.property hz)
 
-/-- The local homology of `M` at `x`, read in `Hₖ(U, U ∖ {x})` through excision for an open
-neighbourhood `U` of `x`, and pushed into `Hₖ(M, M ∖ Z)` along the inclusion of `U`, for a set `Z`
-meeting `U` at most in `x`. -/
+/-- For a `T₁` space `M`, the local homology of `M` at `x`, read in `Hₖ(U, U ∖ {x})` through
+excision for an open neighbourhood `U` of `x`, and pushed into `Hₖ(M, M ∖ Z)` along the inclusion of
+`U`, for a set `Z` meeting `U` at most in `x`. -/
 def localHomologyAlong (k : ℕ) : localHomology R ({x} : Set M) k ⟶ localHomology R Z k :=
   (localHomologyIsoOfIsOpenEmbedding R hU.isOpenEmbedding_subtypeVal ⟨x, hx⟩ k).inv ≫
     localHomologyMap R ⟨Subtype.val, continuous_subtypeVal⟩

@@ -9,6 +9,8 @@ public import Mathlib.Condensed.Solid
 public import Mathlib.Topology.Category.Profinite.Nobeling.Induction
 public import TauCeti.Condensed.Discrete.LocallyConstant
 public import TauCeti.Condensed.Discrete.Module
+public import TauCeti.Condensed.Free
+public import TauCeti.Condensed.Solid
 public import TauCeti.Topology.Category.Profinite.Extend
 public import TauCeti.Topology.LocallyConstant.FinsuppEquiv
 
@@ -59,11 +61,17 @@ theorem supplies the basis, so the product decomposition holds for every profini
   `TauCeti.profiniteSolidIsoLocallyConstantIntDual_hom_naturality`: the pushforward of measures
   along a map of profinite sets, which corresponds to `(profiniteSolid R).map` under
   `profiniteSolidIsoLocallyConstantIntDual`.
+* `TauCeti.locallyConstantIntDualFunctor`,
+  `TauCeti.profiniteSolidIsoLocallyConstantIntDualFunctor`: the measures on a profinite set as a
+  functor, and its natural isomorphism with `profiniteSolid R`.
 * `TauCeti.isLimitLocallyConstantIntDualFan`, `TauCeti.locallyConstantIntDualIsoPi`: a `ℤ`-basis of
   `C(S, ℤ)` indexed by `I` exhibits `locallyConstantIntDual R S` as the product of `I` copies of
   the discrete condensed module `R`.
 * `TauCeti.exists_profiniteSolid_iso_pi`: `R[S]^solid` is a product of copies of the discrete
   condensed module `R`.
+* `CondensedMod.isSolid_iff_bijective_app_mapAddMonoidHom`: a condensed module `M` is solid if and
+  only if evaluation at the Dirac measure is a bijection from the morphisms `R[S]^solid ⟶ M` to the
+  sections of `M` over `S`, for every `S`.
 
 ## References
 
@@ -107,6 +115,67 @@ theorem finFreeIso_hom_app (F : FintypeCat.{u}) :
       (free R).map (toProfiniteCompProfiniteToCondensedIso.hom.app F) ≫
         (locallyConstantCompFreeIso R).hom.app (ULift.{u + 1} F) := by
   simp [finFreeIso]
+
+/-- The restriction maps of the discrete condensed module of `(F →₀ R)`-valued functions are the
+pullbacks of locally constant functions. -/
+private theorem finLocallyConstant_obj_map_apply (F : FintypeCat.{u}) {T T' : CompHaus.{u}ᵒᵖ}
+    (g : T ⟶ T') (w : LocallyConstant T.unop (ULift.{u + 1} F →₀ R)) :
+    dsimp% ((finLocallyConstant R).obj F).obj.map g w = w.comap g.unop.hom.hom :=
+  (rfl)
+
+/-- The canonical generator of the free condensed module `R[F]` on a finite set `F`, regarded by
+`finFreeIso` as a locally constant function `F → (F →₀ R)`, sends `x` to the basis vector of `x`. -/
+@[simp]
+theorem freeModuleHomEquiv_finFreeIso_hom_app_apply (F : FintypeCat.{u})
+    (x : FintypeCat.toProfinite.obj F) :
+    -- The section is an element of the carrier of a `ModuleCat`; `show` exposes it as a locally
+    -- constant function, so that it can be applied to `x`.
+    dsimp% (show LocallyConstant (FintypeCat.toProfinite.obj F) (ULift.{u + 1} F →₀ R) from
+      (profiniteToCompHaus.obj (FintypeCat.toProfinite.obj F)).freeModuleHomEquiv
+        ((finFreeIso R).hom.app F)) x = Finsupp.single (ULift.up x) 1 := by
+  -- Restrict to the point `x`; there the statement is the compatibility of
+  -- `locallyConstantCompFreeIso` with the units of the two adjunctions which it compares.
+  let X := profiniteToCompHaus.obj (FintypeCat.toProfinite.obj F)
+  let c : CompHaus.of PUnit.{u + 1} ⟶ X := CompHausLike.const (CompHaus.of PUnit.{u + 1}) x
+  have h₁ := CompHaus.freeModuleHomEquiv_comp c ((finFreeIso R).hom.app F)
+  let y : ULift.{u + 1} F := ULift.up x
+  have h₂ := ConcreteCategory.congr_hom
+    (unit_app_comp_map_locallyConstantCompFreeIso_hom_app R (ULift.{u + 1} F)) y
+  rw [Adjunction.comp_unit_app, Adjunction.comp_unit_app] at h₂
+  rw [← Adjunction.homEquiv_id (ModuleCat.adj R), ModuleCat.adj_homEquiv] at h₂
+  have h₃ : (CompHaus.of PUnit.{u + 1}).freeModuleHomEquiv
+      ((free R).map (compHausToCondensed.map c) ≫ (finFreeIso R).hom.app F) =
+      (LocallyConstant.const _ (Finsupp.single (ULift.up x) 1) :
+        LocallyConstant PUnit.{u + 1} (ULift.{u + 1} F →₀ R)) := by
+    let α : (CompHaus.of PUnit.{u + 1}).toCondensed ⟶
+        CondensedSet.LocallyConstant.functor.obj (ULift.{u + 1} F) :=
+      compHausToCondensed.map c ≫ toProfiniteCompProfiniteToCondensedIso.hom.app F
+    let β := (locallyConstantCompFreeIso R).hom.app (ULift.{u + 1} F)
+    have h₀ : (free R).map (compHausToCondensed.map c) ≫ (finFreeIso R).hom.app F =
+        (free R).map α ≫ β :=
+      (congrArg (CategoryStruct.comp _) (finFreeIso_hom_app R F)).trans
+        ((congrArg (· ≫ β) ((free R).map_comp _ _)).trans (Category.assoc _ _ _)).symm
+    -- The section over the point corresponding to `α` is the constant function with value `x`.
+    have hα : (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1} α =
+        (LocallyConstant.const _ y : LocallyConstant PUnit.{u + 1} (ULift.{u + 1} F)) := by
+      -- Apply the composition rule directly to the lifted Yoneda map.
+      let γ := toProfiniteCompProfiniteToCondensedIso.hom.app F
+      refine ((coherentTopology CompHaus).uliftYonedaEquiv_comp
+        ((coherentTopology CompHaus).uliftYoneda.map c) γ).trans ?_
+      refine (congrArg (γ.hom.app (op (CompHaus.of PUnit.{u + 1})))
+        ((coherentTopology CompHaus).uliftYonedaEquiv_uliftYoneda_map.{u + 1} c)).trans ?_
+      exact LocallyConstant.ext fun t ↦ toProfiniteCompProfiniteToCondensedIso_hom_hom_app_apply F
+        (op (CompHaus.of PUnit.{u + 1})) ⟨c⟩ t
+    refine (congrArg (CompHaus.of PUnit.{u + 1}).freeModuleHomEquiv h₀).trans ?_
+    refine (CompHaus.freeModuleHomEquiv_apply _ _).trans ?_
+    refine (congrArg (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}
+      ((freeForgetAdjunction R).homEquiv_naturality_left α β)).trans ?_
+    refine (GrothendieckTopology.uliftYonedaEquiv_comp _ α _).trans ?_
+    exact (congrArg (((freeForgetAdjunction R).homEquiv _ _ β).hom.app _) hα).trans
+      (h₂.trans
+        (ModuleCat.locallyConstantAdjunction_unit_app_apply _ (ModuleCat.freeMk (R := R) y)))
+  exact congrArg (fun f : LocallyConstant PUnit.{u + 1} (ULift.{u + 1} F →₀ R) ↦ f PUnit.unit)
+    ((finLocallyConstant_obj_map_apply R F c.op _).symm.trans (h₁.symm.trans h₃))
 
 variable (S : Profinite.{u})
 
@@ -464,6 +533,41 @@ theorem profiniteSolidIsoLocallyConstantIntDual_hom_app_apply
           LocallyConstant T (ULift.{u + 1} (FintypeCat.toProfinite.obj j.right) →₀ R)) φ :=
   profiniteSolidSectionsIso_hom_apply_comap R S T x j φ
 
+/-- The solidification map `R[S] ⟶ R[S]^solid` is the Dirac measure: under
+`profiniteSolidIsoLocallyConstantIntDual` it corresponds to the section over `S` which sends an
+integer valued locally constant function on `S` to the same function with values in `R`. -/
+@[simp↓]
+theorem freeModuleHomEquiv_profiniteSolidification_app_comp :
+    (profiniteToCompHaus.obj S).freeModuleHomEquiv
+        ((profiniteSolidification R).app S ≫ (profiniteSolidIsoLocallyConstantIntDual R S).hom) =
+      (LocallyConstant.mapAddMonoidHom (Int.castAddHom R) :
+        LocallyConstant S ℤ →+ LocallyConstant S R) := by
+  refine AddMonoidHom.ext fun f ↦ ?_
+  obtain ⟨j, φ, rfl⟩ := S.exists_structuredArrow_comap_eq f
+  let F := FintypeCat.toProfinite.obj j.right
+  let v : LocallyConstant F (ULift.{u + 1} F →₀ R) :=
+    (profiniteToCompHaus.obj F).freeModuleHomEquiv ((finFreeIso R).hom.app j.right)
+  -- The image of the solidification map in `R[F]` is the pullback of the generator of `R[F]`.
+  have h : (profiniteSolidToFin R S j).hom.app (op (profiniteToCompHaus.obj S))
+      ((profiniteToCompHaus.obj S).freeModuleHomEquiv ((profiniteSolidification R).app S)) =
+      v.comap j.hom.hom.hom := by
+    refine (CompHaus.freeModuleHomEquiv_postcomp _ _ _).symm.trans ?_
+    exact (congrArg (profiniteToCompHaus.obj S).freeModuleHomEquiv
+      (profiniteSolidification_app_comp_profiniteSolidToFin R S j)).trans
+      ((CompHaus.freeModuleHomEquiv_comp (profiniteToCompHaus.map j.hom)
+        ((finFreeIso R).hom.app j.right)).trans (finLocallyConstant_obj_map_apply R j.right _ _))
+  refine (congrArg (fun μ : LocallyConstant S ℤ →+ LocallyConstant S R ↦
+    μ (LocallyConstant.comap j.hom.hom.hom φ))
+      (CompHaus.freeModuleHomEquiv_postcomp _ _ _)).trans ?_
+  refine (profiniteSolidIsoLocallyConstantIntDual_hom_app_apply R S _ _ j φ).trans ?_
+  refine (congrArg (fun w ↦ locallyConstantFinsuppEquiv R F _ w φ) h).trans ?_
+  ext t
+  have hv : v (j.hom.hom.hom t) = Finsupp.single (ULift.up (j.hom.hom.hom t)) 1 :=
+    freeModuleHomEquiv_finFreeIso_hom_app_apply R j.right _
+  refine (locallyConstantFinsuppEquiv_apply_apply _ _ _).trans ?_
+  refine (congrArg (fun w : ULift.{u + 1} F →₀ R ↦ w.sum fun y r ↦ r * (φ y.down : R)) hv).trans ?_
+  exact (Finsupp.sum_single_index (zero_mul _)).trans (one_mul _)
+
 variable {R S}
 
 /-- Evaluation of measures on a locally constant function `f : C(S, ℤ)`, as a morphism from
@@ -544,6 +648,40 @@ theorem profiniteSolidIsoLocallyConstantIntDual_hom_naturality {S' : Profinite.{
   -- the components, so the two sides are the left-hand sides of `h₁` and `h₂`.
   exact h₁.trans ((congrArg (fun y ↦ locallyConstantFinsuppEquiv R _ _ y ψ) h₃).symm.trans h₂.symm)
 
+variable (R) in
+/-- The measures on a profinite set, as a functor of the profinite set: a map acts by the
+pushforward of measures `locallyConstantIntDualMap`. -/
+@[expose, simps]
+noncomputable def locallyConstantIntDualFunctor : Profinite.{u} ⥤ CondensedMod.{u} R where
+  obj S := locallyConstantIntDual R S
+  map f := locallyConstantIntDualMap R f
+
+variable (R) in
+/-- The free solid modules `R[S]^solid` are the condensed modules of measures on `S`, naturally in
+the profinite set `S`. -/
+noncomputable def profiniteSolidIsoLocallyConstantIntDualFunctor :
+    profiniteSolid.{u} R ≅ locallyConstantIntDualFunctor R :=
+  NatIso.ofComponents (profiniteSolidIsoLocallyConstantIntDual R)
+    (profiniteSolidIsoLocallyConstantIntDual_hom_naturality R)
+
+variable (R) in
+/-- The component of `profiniteSolidIsoLocallyConstantIntDualFunctor` at `S` is
+`profiniteSolidIsoLocallyConstantIntDual R S`. -/
+@[simp]
+theorem profiniteSolidIsoLocallyConstantIntDualFunctor_hom_app (S : Profinite.{u}) :
+    (profiniteSolidIsoLocallyConstantIntDualFunctor R).hom.app S =
+      (profiniteSolidIsoLocallyConstantIntDual R S).hom :=
+  (rfl)
+
+variable (R) in
+/-- The component of the inverse of `profiniteSolidIsoLocallyConstantIntDualFunctor` at `S` is the
+inverse of `profiniteSolidIsoLocallyConstantIntDual R S`. -/
+@[simp]
+theorem profiniteSolidIsoLocallyConstantIntDualFunctor_inv_app (S : Profinite.{u}) :
+    (profiniteSolidIsoLocallyConstantIntDualFunctor R).inv.app S =
+      (profiniteSolidIsoLocallyConstantIntDual R S).inv :=
+  (rfl)
+
 /-- The fan exhibiting `locallyConstantIntDual R S` as a product of copies of the discrete condensed
 module `R`, given a `ℤ`-basis `b` of `C(S, ℤ)`: its legs evaluate measures on the basis
 vectors. -/
@@ -617,3 +755,31 @@ theorem exists_profiniteSolid_iso_pi :
     locallyConstantIntDualIsoPi (Module.Free.chooseBasis ℤ (LocallyConstant S ℤ))⟩⟩
 
 end TauCeti
+
+namespace CondensedMod
+
+open TauCeti
+
+/-- A condensed `R`-module `M` is solid if and only if, for every profinite set `S`, evaluation at
+the Dirac measure, the section `C(S, ℤ) → C(S, R)` of `R[S]^solid` over `S`, is a bijection from
+the morphisms `R[S]^solid ⟶ M` to the sections of `M` over `S`. -/
+theorem isSolid_iff_bijective_app_mapAddMonoidHom {R : Type (u + 1)} [Ring R]
+    (M : CondensedMod.{u} R) :
+    M.IsSolid ↔ ∀ S : Profinite.{u}, Function.Bijective
+      fun g : locallyConstantIntDual R S ⟶ M ↦
+        g.hom.app (op (profiniteToCompHaus.obj S))
+          (LocallyConstant.mapAddMonoidHom (Int.castAddHom R) :
+            LocallyConstant S ℤ →+ LocallyConstant S R) := by
+  rw [isSolid_iff_bijective]
+  refine forall_congr' fun S ↦ ?_
+  let e := profiniteSolidIsoLocallyConstantIntDual R S
+  refine ((profiniteToCompHaus.obj S).freeModuleHomEquiv.bijective.of_comp_iff' _).symm.trans <|
+    (e.homFromEquiv.symm.bijective.of_comp_iff _).symm.trans <|
+      iff_of_eq (congrArg Function.Bijective (funext fun g ↦ ?_))
+  exact (congrArg (profiniteToCompHaus.obj S).freeModuleHomEquiv
+    (Category.assoc _ e.hom g)).symm.trans
+    ((CompHaus.freeModuleHomEquiv_postcomp _ _ g).trans
+      (congrArg (g.hom.app (op (profiniteToCompHaus.obj S)))
+        (freeModuleHomEquiv_profiniteSolidification_app_comp R S)))
+
+end CondensedMod

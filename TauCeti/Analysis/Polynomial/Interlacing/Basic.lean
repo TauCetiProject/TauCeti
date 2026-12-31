@@ -10,11 +10,12 @@ public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Order.Fin.Interlacing
 import Mathlib.Analysis.Polynomial.Order
-import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.List.GetD
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.List.TakeDrop
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
 /-!
@@ -38,7 +39,8 @@ A family `f : ι → ℝ[X]` is *commonly interlaced* (`TauCeti.CommonlyInterlac
 splits over `ℝ` and, for all members `f i`, `f i'` and every `j` with `j + 1 < natDegree (f i)`,
 the `(j + 2)`-nd largest root of `f i` is at most the `(j + 1)`-st largest root of `f i'`. For
 real-rooted polynomials of one degree `n`, this says that the largest roots of all members lie in
-one interval, the second largest roots in the next interval below it, and so on. Marcus, Spielman
+one interval, the second largest roots in the next interval below it, and so on. The degrees are
+not required to agree; a root that `f i'` does not have is read as `0`. Marcus, Spielman
 and Srivastava define common interlacing as the existence of one polynomial of degree `n - 1`
 interlacing every member, and remark that for real-rooted polynomials of degree `n` this is the
 condition used here.
@@ -191,10 +193,10 @@ root `p.sortedRoots.getD j 0` is at least `a`. -/
 theorem lt_countP_roots_iff_le_sortedRoots_getD {j : ℕ} (hj : j < p.roots.card) (a : ℝ) :
     j < p.roots.countP (a ≤ ·) ↔ a ≤ p.sortedRoots.getD j 0 := by
   have hj' : j < p.sortedRoots.length := by rwa [length_sortedRoots]
-  rw [← card_filter_le_get_sortedRoots, List.getD_eq_getElem?_getD,
-    List.getElem?_eq_getElem hj', Option.getD_some]
-  exact Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨j, hj'⟩)
-    (pairwise_sortedRoots p).sortedGE.antitone_get
+  have hp : p.sortedRoots.Pairwise fun x y => decide (a ≤ y) → decide (a ≤ x) :=
+    (pairwise_sortedRoots p).imp fun hxy hy => by simpa using (of_decide_eq_true hy).trans hxy
+  rw [← coe_sortedRoots, Multiset.coe_countP, List.getD_eq_getElem _ _ hj',
+    List.lt_countP_iff_getElem hp hj', decide_eq_true_iff]
 
 /-- **An isolating interval.** A point `x₀` has a closed interval `[c₁, c₂]` around it whose
 endpoints are not roots of a nonzero polynomial `p` and which contains no root of `p` other than
@@ -257,7 +259,12 @@ open Polynomial
 for all members `f i`, `f i'` and every `j` with `j + 1 < natDegree (f i)`, the `(j + 2)`-nd
 largest root of `f i` is at most the `(j + 1)`-st largest root of `f i'`. For real-rooted
 polynomials of one degree, this says that the `(j + 1)`-st largest roots of all members lie in
-an interval that lies above the `(j + 2)`-nd largest roots of all members. -/
+an interval that lies above the `(j + 2)`-nd largest roots of all members.
+
+The degrees are not required to agree. When `f i'` has at most `j` roots, its missing `(j + 1)`-st
+largest root is read as `0`, the default value in `List.getD`. The property is then not invariant
+under translating the variable: the family consisting of `(X - c) ^ 3` and `X - c` is commonly
+interlaced exactly when `c ≤ 0`. When all members have the same degree, no root is missing. -/
 def CommonlyInterlaced {ι : Type*} (f : ι → ℝ[X]) : Prop :=
   (∀ i, (f i).Splits) ∧
     ∀ i i' (j : ℕ), j + 1 < (f i).natDegree →
@@ -276,7 +283,7 @@ theorem CommonlyInterlaced.splits (hf : CommonlyInterlaced f) (i : ι) : (f i).S
   hf.1 i
 
 /-- In a commonly interlaced family, the `(j + 2)`-nd largest root of one member is at most the
-`(j + 1)`-st largest root of every member. -/
+`(j + 1)`-st largest root of every member, read as `0` when that member has at most `j` roots. -/
 theorem CommonlyInterlaced.sortedRoots_getD_succ_le (hf : CommonlyInterlaced f) {j : ℕ}
     (i i' : ι) (hj : j + 1 < (f i).natDegree) :
     (f i).sortedRoots.getD (j + 1) 0 ≤ (f i').sortedRoots.getD j 0 :=

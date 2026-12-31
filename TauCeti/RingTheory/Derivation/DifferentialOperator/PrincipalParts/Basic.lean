@@ -146,6 +146,18 @@ theorem liftBaseChange_comp_diagDiff (a : A) (D : M →ₗ[R] N) :
   ext x
   simp
 
+/-- Under the base-change adjunction, iterated diagonal differences correspond to iterated
+commutators. -/
+theorem liftBaseChange_comp_list_prod_diagDiff {m : ℕ} (a : Fin m → A) (D : M →ₗ[R] N) :
+    D.liftBaseChange A ∘ₗ (List.ofFn fun i ↦ diagDiff R (a i)).prod =
+      ((List.ofFn fun i ↦ smulCommutator R (a i)).prod D).liftBaseChange A := by
+  induction m generalizing D with
+  | zero => ext x; simp
+  | succ m ih =>
+    simp only [List.ofFn_succ, List.prod_cons]
+    rw [(commute_smulCommutator_list_prod _ _).eq, mul_apply_eq_comp, ← ih,
+      ← liftBaseChange_comp_diagDiff, LinearMap.comp_assoc, Module.End.mul_eq_comp]
+
 end DiagDiff
 
 /-! ### The diagonal relation submodule -/
@@ -343,6 +355,17 @@ theorem span_range_jet (m : ℕ) :
   rw [← LinearMap.coe_range, ← LinearMap.range_liftBaseChange, liftBaseChange_jet,
     LinearMap.range_eq_top]
   exact mkQ_surjective R A M m
+
+/-- To prove an additive statement about principal parts, it suffices to prove it for the multiples
+`a • jet R A M m x` of jets. -/
+@[elab_as_elim]
+theorem induction_on {m : ℕ} {motive : PrincipalParts R A M m → Prop}
+    (z : PrincipalParts R A M m) (smul_jet : ∀ (a : A) (x : M), motive (a • jet R A M m x))
+    (add : ∀ y z, motive y → motive z → motive (y + z)) : motive z := by
+  obtain ⟨z, rfl⟩ := mkQ_surjective R A M m z
+  induction z using TensorProduct.inductionOn with
+  | tmul a x => simpa using smul_jet a x
+  | add y z hy hz => simpa using add _ _ hy hz
 
 /-- Two `A`-linear maps out of `PrincipalParts R A M m` are equal as soon as they agree on
 `jet R A M m x` for all `x : M`. -/
@@ -592,6 +615,14 @@ theorem transition_surjective {n m : ℕ} (h : n ≤ m) :
     Function.Surjective (transition R (A := A) (M := M) h) :=
   Submodule.factor_surjective (principalPartsRel_antitone h)
 
+/-- The kernel of the transition map `P^m(M) → P^n(M)` consists of the classes of the relations of
+order `n`. -/
+theorem ker_transition {n m : ℕ} (h : n ≤ m) :
+    LinearMap.ker (transition R (A := A) (M := M) h) =
+      (principalPartsRel R A M n).map (mkQ R A M m) :=
+  -- `transition` is by definition the map `Submodule.mapQ` induced by the identity.
+  Submodule.ker_mapQ _ _ .id (principalPartsRel_antitone h)
+
 @[simp]
 theorem transition_rfl {m : ℕ} :
     transition R (A := A) (M := M) (le_refl m) = LinearMap.id :=
@@ -660,6 +691,10 @@ def counit (m : ℕ) : PrincipalParts R A M m →ₗ[A] M :=
 @[simp]
 theorem counit_jet (m : ℕ) (x : M) : counit R A M m (jet R A M m x) = x := by
   simp [counit]
+
+/-- The counit is surjective, since the jet is a section of it. -/
+theorem counit_surjective (m : ℕ) : Function.Surjective (counit R A M m) :=
+  Function.LeftInverse.surjective (counit_jet m)
 
 @[simp]
 theorem counit_zero : counit R A M 0 = (zeroEquiv R A M).toLinearMap := by

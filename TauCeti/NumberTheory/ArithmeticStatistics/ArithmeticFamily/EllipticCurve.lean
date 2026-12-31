@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalPairModel
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Basic
 public import TauCeti.NumberTheory.BinaryQuartic.Eligible
 public import TauCeti.NumberTheory.BinaryQuartic.Height
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 
 /-!
 # Elliptic curves over `ℚ` ordered by height
@@ -19,6 +20,9 @@ minimal pair, meaning that no prime `ℓ` has `ℓ⁴ ∣ A` and `ℓ⁶ ∣ B`
 equations, with `4A³ + 27B² ≠ 0`, are the carrier of the arithmetic family of elliptic curves over
 `ℚ`: each `ℚ`-isomorphism class is counted once, and the height
 `H(E) = max (4|A|³, 27B²)` is Northcott because finitely many minimal pairs have bounded height.
+
+The rank of a member is the integral rank of its group of rational points. The subfamilies
+defined by lower bounds on this rank are the events used in rank density estimates.
 
 The family carries the invariant map `E ↦ (I, J) = (-3A, -27B)` into the pairs of invariants of
 integral binary quartic forms, through which Bhargava and Shankar parametrise the `2`-Selmer
@@ -35,6 +39,8 @@ same counts at rescaled cutoffs.
 * `TauCeti.EllipticFamily.family`: the arithmetic family of elliptic curves over `ℚ`, ordered by
   `H`.
 * `TauCeti.EllipticFamily.Carrier.toIsoClass`: the `ℚ`-isomorphism class of `E`.
+* `TauCeti.EllipticFamily.Carrier.rank` and `TauCeti.EllipticFamily.ofRankAtLeast`: the
+  Mordell–Weil rank and the subfamily of curves of rank at least a given threshold.
 * `TauCeti.EllipticFamily.Carrier.invI`, `TauCeti.EllipticFamily.Carrier.invJ`,
   `TauCeti.EllipticFamily.Carrier.invariants`: `(I(E), J(E)) = (-3A, -27B)`.
 * `TauCeti.EllipticFamily.Carrier.heightPrime`: `H'(E) = H(I(E), J(E))`.
@@ -45,6 +51,7 @@ same counts at rescaled cutoffs.
 * `TauCeti.EllipticFamily.Carrier.toIsoClass_injective` and
   `TauCeti.EllipticFamily.Carrier.exists_toIsoClass_eq`: the carrier is in bijection with the
   `ℚ`-isomorphism classes of elliptic curves over `ℚ`.
+* `TauCeti.EllipticFamily.mem_ofRankAtLeast`: membership is the corresponding rank inequality.
 * `TauCeti.EllipticFamily.Carrier.naiveHeight_eq_height`: `H` is the naïve height of the curve.
 * `TauCeti.EllipticFamily.Carrier.invariants_injective` and
   `TauCeti.EllipticFamily.Carrier.isEligible_invI_invJ`: the invariant map is injective with
@@ -169,6 +176,27 @@ theorem exists_toIsoClass_eq (W : WeierstrassCurve ℚ) [W.IsElliptic] :
   exact ⟨⟨_, (minimalPairModel W).isMinimalPair, inferInstance⟩,
     (Quotient.sound (MulAction.orbitRel_apply.mpr ⟨C, hC⟩)).symm⟩
 
+/-- The family is nonempty. -/
+instance instNonempty : Nonempty Carrier :=
+  have := isElliptic_shortCurve_zero (one_ne_zero : (1 : ℚ) ≠ 0)
+  (exists_toIsoClass_eq (shortCurve 0 1)).nonempty
+
+/-- The Mordell–Weil rank of the rational elliptic curve represented by `E`. -/
+noncomputable def rank : ℕ :=
+  Module.finrank ℤ (E.model.baseChange ℚ).toAffine.Point
+
+/-- The rank is the integral rank of the group of rational points. -/
+theorem rank_def :
+    E.rank = Module.finrank ℤ (E.model.baseChange ℚ).toAffine.Point :=
+  (rfl)
+
+/-- The rank of a member agrees with the rank of the rational points on any
+Weierstrass equation in its isomorphism class. -/
+theorem finrank_point_eq_rank {W : WeierstrassCurve ℚ} {C : VariableChange ℚ}
+    (h : C • W = E.model.baseChange ℚ) : Module.finrank ℤ W.toAffine.Point = E.rank := by
+  rw [rank_def, ← h]
+  exact (Affine.Point.addEquivVariableChange W C).toIntLinearEquiv.finrank_eq.symm
+
 /-! ### The invariant map -/
 
 /-- The first invariant `I(E) = -3A` of `E : y² = x³ + Ax + B`. -/
@@ -260,6 +288,33 @@ theorem heightPrime_eq_mul_height : E.heightPrime = 27 / 4 * E.height := by
   linarith [E.twentySeven_mul_height_eq_four_mul_heightPrime]
 
 end Carrier
+
+/-- The subfamily of curves whose Mordell–Weil rank is at least `r`. -/
+def ofRankAtLeast (r : ℕ) : Set Carrier :=
+  {E | r ≤ E.rank}
+
+/-- The rank subfamily as a set of minimal pairs, with the rank written directly
+in terms of rational points. -/
+theorem ofRankAtLeast_eq_setOf (r : ℕ) :
+    ofRankAtLeast r =
+      {E : Carrier | r ≤ Module.finrank ℤ (E.model.baseChange ℚ).toAffine.Point} := by
+  simp only [ofRankAtLeast, Carrier.rank_def]
+
+/-- Membership in the rank subfamily is a lower bound on the rank. -/
+@[simp]
+theorem mem_ofRankAtLeast {r : ℕ} {E : Carrier} :
+    E ∈ ofRankAtLeast r ↔ r ≤ E.rank :=
+  Iff.rfl
+
+/-- Raising the rank threshold shrinks the subfamily. -/
+theorem ofRankAtLeast_antitone : Antitone ofRankAtLeast :=
+  fun _ _ h _ hE ↦ mem_ofRankAtLeast.mpr (h.trans (mem_ofRankAtLeast.mp hE))
+
+/-- The rank threshold zero includes every curve. -/
+@[simp]
+theorem ofRankAtLeast_zero : ofRankAtLeast 0 = Set.univ := by
+  ext E
+  simp
 
 /-- **The arithmetic family of elliptic curves over `ℚ`**: the minimal-pair equations, one for
 each `ℚ`-isomorphism class, ordered by `H(E) = max (4|A|³, 27B²)`. -/
