@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.SelfDual
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Pinning
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 
@@ -35,6 +35,10 @@ In the namespace `TauCeti.SymplecticSimilitude`:
 
 * `rootModel_characterEquiv` and `dualRootModel_characterEquiv`: the identifications of the weight
   lattices with the characters of the diagonal torus.
+* `rootModel_simpleRootVector`: the simple root vectors of the standard model are the differentials
+  of the root subgroups of the simple roots.
+* `dualRootModel_simpleRootVector_difference` and `dualRootModel_simpleRootVector_positiveLong`: the
+  dual model has the same two simple root vectors, in the opposite order.
 * `coe_pointsMulEquiv_rootModel_torusPoints` and `coe_pointsMulEquiv_dualRootModel_torusPoints`: the
   torus embeddings of the two models, as diagonal similitudes.
 
@@ -101,6 +105,21 @@ theorem rootModel_characterEquiv : (rootModel R m).characterEquiv = latticeEquiv
   apply (latticeEquiv m).symm.injective
   simp
 
+/-- **The simple root vectors of the standard model of `GSp₂ₘ`** are the differentials of the root
+subgroups of the simple roots. -/
+@[simp]
+theorem rootModel_simpleRootVector (i : (gspBase.{u} m).support) :
+    (rootModel R m).simpleRootVector i =
+      Derivation.cotangentLinearEquiv.symm ((rootGroups R m).rootVector i) := by
+  obtain ⟨i, hi⟩ := i
+  obtain ⟨j, rfl⟩ := (mem_gspBase_support m i).mp hi
+  rw [SplitMaximalTorus.RootModel.simpleRootVector_eq_rootVector, ← standardPinning_rootVector]
+  congr 1
+  refine Subtype.ext ?_
+  dsimp only
+  rw [standardPinningSimpleRootEquiv_apply, rootModel_characterEquiv,
+    ← toGspCharacterLattice_rootWeight, latticeEquiv_toGspCharacterLattice]
+
 variable {R m} in
 /-- The torus embedding of the standard model of `GSp₂ₘ` sends a homomorphism `t` on the weights to
 the diagonal similitude of the values of `t` on the weights of the standard representation, with
@@ -152,6 +171,27 @@ theorem dualRootModel_characterEquiv :
     (dualRootModel R).characterEquiv = gspFourDualityEquiv.symm.trans (latticeEquiv 2) := by
   rw [dualRootModel, SplitMaximalTorus.RootModel.map_characterEquiv, rootModel_characterEquiv,
     weightEquiv_gspFourRootDatumEquivFlip]
+
+/-- In the dual model of `GSp₄`, the simple root vector of the index of `ε₁ - ε₂` is the
+differential of the root subgroup of the long simple root `2ε₂ - ε₀`. -/
+@[simp]
+theorem dualRootModel_simpleRootVector_difference (h) :
+    (dualRootModel R).simpleRootVector ⟨.difference 0 1 zero_ne_one, h⟩ =
+      Derivation.cotangentLinearEquiv.symm ((rootGroups R 2).rootVector (.positiveLong 1)) := by
+  rw [dualRootModel, SplitMaximalTorus.RootModel.map_simpleRootVector _ _ _
+    ⟨.positiveLong 1, mem_gspBase_two_support.mpr (.inr rfl)⟩ _
+    indexEquiv_gspFourRootDatumEquivFlip_positiveLong, rootModel_simpleRootVector]
+
+/-- In the dual model of `GSp₄`, the simple root vector of the index of `2ε₂ - ε₀` is the
+differential of the root subgroup of the short simple root `ε₁ - ε₂`. -/
+@[simp]
+theorem dualRootModel_simpleRootVector_positiveLong (h) :
+    (dualRootModel R).simpleRootVector ⟨.positiveLong 1, h⟩ =
+      Derivation.cotangentLinearEquiv.symm
+        ((rootGroups R 2).rootVector (.difference 0 1 zero_ne_one)) := by
+  rw [dualRootModel, SplitMaximalTorus.RootModel.map_simpleRootVector _ _ _
+    ⟨.difference 0 1 zero_ne_one, mem_gspBase_two_support.mpr (.inl rfl)⟩ _
+    indexEquiv_gspFourRootDatumEquivFlip_difference, rootModel_simpleRootVector]
 
 variable {R} in
 /-- The torus embedding of the dual model of `GSp₄` sends a homomorphism `s` on the cocharacters to
