@@ -17,7 +17,6 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Integral.Selberg.Secular
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Order.Interlacing
-import TauCeti.Probability.Distributions.Chi.Scaling
 import TauCeti.Probability.Distributions.Dirichlet.Chi
 import TauCeti.Probability.Distributions.Dirichlet.DixonAnderson
 import TauCeti.Probability.Distributions.Gamma.Gaussian

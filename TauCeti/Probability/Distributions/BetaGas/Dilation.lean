@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.BetaGas.Basic
 
 import Mathlib.Data.Nat.Choose.Cast
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
