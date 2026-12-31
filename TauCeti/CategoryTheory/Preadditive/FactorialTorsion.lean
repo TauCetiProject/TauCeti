@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
-public import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.GroupTheory.Torsion
+public import TauCeti.Algebra.Category.Grp.FilteredColimits
 public import TauCeti.Algebra.Category.Grp.Preadditive
 public import TauCeti.CategoryTheory.ObjectProperty.KilledBy
 
@@ -33,15 +32,10 @@ universe u
 
 variable {C : Type*} [Category* C] [Preadditive C] (X : C)
 
-/-- The kernel of multiplication by a natural number is killed by that number. -/
-lemma isKilledBy_kernel_nsmul_id (n : ℕ) [HasKernel (n • 𝟙 X)] :
-    ObjectProperty.isKilledBy C n (kernel (n • 𝟙 X)) := by
-  rw [ObjectProperty.prop_isKilledBy_iff, ← cancel_mono (kernel.ι (n • 𝟙 X))]
-  simpa [nsmul_comp, comp_nsmul] using kernel.condition (n • 𝟙 X)
-
-variable [HasKernels C]
+variable [∀ n : ℕ, HasKernel (n.factorial • 𝟙 X)]
 
 /-- The sequence of subobjects killed by `n!`, ordered by inclusion. -/
+@[simps obj]
 abbrev factorialTorsion : ℕ ⥤ C where
   obj n := kernel (n.factorial • 𝟙 X)
   map {m n} i := kernel.lift _ (kernel.ι (m.factorial • 𝟙 X)) (by
@@ -51,6 +45,7 @@ abbrev factorialTorsion : ℕ ⥤ C where
   map_comp _ _ := by ext; simp
 
 /-- The inclusions of the factorial torsion subobjects in the ambient object. -/
+@[simps pt ι_app]
 abbrev factorialTorsionCocone : Cocone (factorialTorsion X) where
   pt := X
   ι :=
@@ -66,40 +61,21 @@ the union of the factorial torsion subobjects exhausts the target precisely
 when the target group is torsion. -/
 theorem isIso_map_factorialTorsion_desc_iff :
     IsIso (P.map (colimit.desc _ (factorialTorsionCocone X))) ↔ IsAddTorsion (P.obj X) := by
-  let d : P.obj (colimit (factorialTorsion X)) ⟶ P.obj X :=
-    P.map (colimit.desc _ (factorialTorsionCocone X))
-  let i (n : ℕ) := P.map (colimit.ι (factorialTorsion X) n)
-  have fac (n : ℕ) : i n ≫ d = P.map (kernel.ι (n.factorial • 𝟙 X)) := by
-    exact (P.map_comp _ _).symm.trans
-      (congrArg P.map (colimit.ι_desc (factorialTorsionCocone X) n))
-  have : PreservesFilteredColimitsOfSize.{0, 0} (forget AddCommGrpCat.{u}) :=
-    preservesFilteredColimitsOfSize_of_univLE.{u, u, 0, 0} _
-  have rep (x : P.obj (colimit (factorialTorsion X))) : ∃ n y, i n y = x :=
-    Concrete.isColimit_exists_rep _ (isColimitOfPreserves P (colimit.isColimit _)) x
-  have : Mono d := by
-    apply (AddCommGrpCat.mono_iff_injective d).2
-    refine (injective_iff_map_eq_zero d.hom).2 fun x hx ↦ ?_
-    obtain ⟨n, y, rfl⟩ := rep x
-    have hinj := (AddCommGrpCat.mono_iff_injective (i n ≫ d)).1 (by
-      rw [fac]
-      exact mono_of_isLimit_fork (KernelFork.mapIsLimit _ (kernelIsKernel _) P))
-    have hy : y = 0 := hinj (by rw [map_zero]; exact hx)
-    rw [hy, map_zero]
+  rw [colimit.desc, ← preserves_desc_mapCocone (G := P) (c₂ := factorialTorsionCocone X)
+      (t := colimit.isColimit _), ← IsColimit.nonempty_isColimit_iff_isIso_desc,
+    TauCeti.AddCommGrpCat.nonempty_isColimit_iff]
   constructor
-  · intro h x
-    have : IsIso d := h
-    obtain ⟨z, rfl⟩ := (AddCommGrpCat.epi_iff_surjective d).1 inferInstance x
-    obtain ⟨n, y, rfl⟩ := rep z
+  · rintro ⟨hs, _⟩ x
+    obtain ⟨n, y, rfl⟩ := hs x
     refine isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨n.factorial, Nat.factorial_pos _, ?_⟩
     have hkill := ObjectProperty.isKilledBy_le_inverseImage P n.factorial _
       (isKilledBy_kernel_nsmul_id X n.factorial)
     rw [ObjectProperty.prop_inverseImage_iff, ObjectProperty.prop_isKilledBy_iff,
       AddCommGrpCat.nsmul_id_eq_zero_iff] at hkill
-    rw [← map_nsmul, ← map_nsmul, hkill y, map_zero, map_zero]
+    rw [← map_nsmul, hkill y, map_zero]
   · intro h
-    have : Epi d := by
-      apply (AddCommGrpCat.epi_iff_surjective d).2
-      intro x
+    constructor
+    · intro x
       obtain ⟨n, hn, hx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp (h x)
       have hz : n.factorial • x = 0 := by
         obtain ⟨k, hk⟩ := Nat.dvd_factorial hn le_rfl
@@ -111,7 +87,11 @@ theorem isIso_map_factorialTorsion_desc_iff :
         have e : (P.map (n.factorial • 𝟙 X)).hom x = 0 := by
           simpa [Functor.map_nsmul, AddCommGrpCat.hom_nsmul] using hz
         exact e)
-      exact ⟨i n y, (congrArg (fun f ↦ f.hom y) (fac n)).trans hy⟩
-    exact isIso_of_mono_of_epi d
+      exact ⟨n, y, hy⟩
+    · intro n x hx
+      have hinj := (AddCommGrpCat.mono_iff_injective (P.map (kernel.ι (n.factorial • 𝟙 X)))).1
+        (mono_of_isLimit_fork (KernelFork.mapIsLimit _ (kernelIsKernel _) P))
+      have hx' : x = 0 := hinj (by rw [map_zero]; exact hx)
+      exact ⟨n, 𝟙 n, by rw [hx', map_zero]⟩
 
 end CategoryTheory.Preadditive

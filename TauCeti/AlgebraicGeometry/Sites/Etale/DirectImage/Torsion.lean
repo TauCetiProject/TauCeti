@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.FilteredColimit
-public import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.Stalk
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Torsion
-public import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
 # Reduction of geometric fibre comparison to bounded torsion
@@ -28,30 +26,13 @@ public section
 
 open CategoryTheory Limits Preadditive
 
-universe u v v'
+universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y Z : Scheme.{u}} (f : X ⟶ Y) {Ω : Type u} [Field Ω] [IsSepClosed Ω]
   (y : Spec (.of Ω) ⟶ Y) {p : Z ⟶ Spec (.of Ω)} {q : Z ⟶ X} (w : p ≫ y = q ≫ f)
   [QuasiCompact f] [QuasiSeparated f] [CompactSpace Z] [QuasiSeparatedSpace Z]
-
-/-- The geometric fibre comparison in degree `n` is invertible on a filtered
-colimit if it is invertible at every stage. This also applies to a commutative
-square over the point with any quasi-compact quasi-separated test scheme. -/
-theorem isIso_geometricFiberCohomologyMap_of_isColimit (n : ℕ)
-    {I : Type v} [Category.{v'} I] [EssentiallySmall.{u} I] [IsFiltered I]
-    {D : I ⥤ Sheaf X.smallEtaleTopology AddCommGrpCat.{u}} {c : Cocone D}
-    (hc : IsColimit c) (h : ∀ i, IsIso (f.geometricFiberCohomologyMap y w (D.obj i) n)) :
-    IsIso (f.geometricFiberCohomologyMap y w c.pt n) := by
-  let α : f.smallEtaleBaseChange.sheafHigherDirectImage AddCommGrpCat.{u}
-      Y.smallEtaleTopology X.smallEtaleTopology n ⋙ (pointSmallEtale y).sheafFiber ⟶
-      q.smallEtalePullback AddCommGrpCat.{u} ⋙ Sheaf.functorH Z.smallEtaleTopology n :=
-    { app := fun F ↦ f.geometricFiberCohomologyMap y w F n
-      naturality := fun _ _ φ ↦ f.geometricFiberCohomologyMap_naturality y w φ n }
-  have := f.preservesColimitsOfShape_smallEtaleHigherDirectImage n I
-  have := Z.preservesColimitsOfShape_smallEtale_functorH n I
-  exact TauCeti.isIso_app_coconePt_of_forall_isIso_app α hc h
 
 /-- For a sheaf with torsion geometric stalks, it suffices to check the fibre
 comparison on its subsheaves killed by factorials. -/
