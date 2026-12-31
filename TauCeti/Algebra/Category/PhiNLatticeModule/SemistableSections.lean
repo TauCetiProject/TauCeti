@@ -167,13 +167,13 @@ theorem tmul_one_mem_semistableSections_trivialLine_iff {L : Type u} [Field L] [
     [Algebra L S] [IsScalarTower E L S] [Algebra E B] [IsScalarTower E A B] [IsScalarTower E L B]
     (P : PhiNAlgebra σ c S) (ι : S →ₐ[L] B) (b : Bˣ) {s : S} :
     s ⊗ₜ[L] (1 : L) ∈ semistableSections P ι (trivialLine σ c A b) ↔
-      s ∈ P.fixedSubalgebra E ∧ ∃ a : A, a • (b : B) = ι s := by
+      s ∈ P.horizontalFixedSubalgebra E ∧ ∃ a : A, a • (b : B) = ι s := by
   have hS : Function.Injective fun r : S ↦ r ⊗ₜ[L] (1 : L) := fun r r' h ↦ by
     simpa using congrArg (TensorProduct.rid L S) h
   have hB : Function.Injective fun r : B ↦ r ⊗ₜ[L] (1 : L) := fun r r' h ↦ by
     simpa using congrArg (TensorProduct.rid L B) h
-  rw [mem_semistableSections_iff, PhiNAlgebra.mem_fixedSubalgebra_iff, lattice_trivialLine,
-    Submodule.mem_span_singleton, and_assoc]
+  rw [mem_semistableSections_iff, PhiNAlgebra.mem_horizontalFixedSubalgebra_iff,
+    lattice_trivialLine, Submodule.mem_span_singleton, and_assoc]
   refine and_congr ?_ (and_congr ?_ (exists_congr fun a ↦ ?_))
   · simpa using hS.eq_iff (a := P.monodromy s) (b := 0)
   · simpa using hS.eq_iff (a := P.frobenius s) (b := s)

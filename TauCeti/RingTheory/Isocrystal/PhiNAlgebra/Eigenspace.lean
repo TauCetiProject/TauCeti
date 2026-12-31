@@ -77,7 +77,8 @@ private theorem coe_tensorFrobenius :
     ⇑(P.tensorFrobenius Φ) = Φ.baseChangeₛₗ P.frobenius_algebraMap_coe :=
   LinearMap.coe_restrictScalarsₛₗ P.frobenius_algebraMap_coe _
 
-theorem tensorFrobenius_def :
+/-- The diagonal Frobenius is the tensor product of the Frobenii of `S` and `M`. -/
+theorem tensorFrobenius_eq_map :
     P.tensorFrobenius Φ = TensorProduct.map P.semilinearFrobenius Φ :=
   DFunLike.coe_injective <| (P.coe_tensorFrobenius Φ).trans <|
     LinearMap.coe_baseChangeₛₗ _ (fun _ ↦ by simp) Φ P.frobenius_algebraMap_coe
@@ -158,12 +159,12 @@ variable (E Φ N) in
 /-- The **horizontal eigenspace** `(S ⊗[L] M)^{N = 0, φ = a}` of the diagonal operators, a module
 over `S^{N = 0, φ = 1}`. For `S = B_st`, `a = 1` it is the `B_e`-module
 `(B_st ⊗ M)^{N = 0, φ = 1}`. -/
-def horizontalEigenspace (a : L) : Submodule (P.fixedSubalgebra E) (S ⊗[L] M) where
+def horizontalEigenspace (a : L) : Submodule (P.horizontalFixedSubalgebra E) (S ⊗[L] M) where
   carrier := {x | P.tensorMonodromy N x = 0 ∧ P.tensorFrobenius Φ x = a • x}
   add_mem' hx hy := ⟨by rw [map_add, hx.1, hy.1, add_zero], by rw [map_add, hx.2, hy.2, smul_add]⟩
   zero_mem' := by simp
   smul_mem' s x hx := by
-    obtain ⟨hs, hs'⟩ := P.mem_fixedSubalgebra_iff.1 s.property
+    obtain ⟨hs, hs'⟩ := P.mem_horizontalFixedSubalgebra_iff.1 s.property
     exact ⟨by rw [Subalgebra.smul_def, tensorMonodromy_smul, hs, hx.1, zero_smul, smul_zero,
         add_zero],
       by rw [Subalgebra.smul_def, tensorFrobenius_smul, hs', hx.2, smul_comm]⟩
@@ -194,8 +195,9 @@ variable (E) in
 /-- The map of horizontal eigenspaces induced by a linear map commuting with the operators. -/
 noncomputable def horizontalEigenspaceMap (f : M →ₗ[L] M') (hΦ : ∀ m, f (Φ m) = Φ' (f m))
     (hN : ∀ m, f (N m) = N' (f m)) (a : L) :
-    P.horizontalEigenspace E Φ N a →ₗ[P.fixedSubalgebra E] P.horizontalEigenspace E Φ' N' a :=
-  ((f.baseChange S).restrictScalars (P.fixedSubalgebra E)).restrict fun _ ↦
+    P.horizontalEigenspace E Φ N a →ₗ[P.horizontalFixedSubalgebra E]
+      P.horizontalEigenspace E Φ' N' a :=
+  ((f.baseChange S).restrictScalars (P.horizontalFixedSubalgebra E)).restrict fun _ ↦
     P.baseChange_mem_horizontalEigenspace hΦ hN
 
 @[simp]

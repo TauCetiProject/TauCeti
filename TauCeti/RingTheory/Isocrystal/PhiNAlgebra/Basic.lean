@@ -30,8 +30,8 @@ sense over any `L`-algebra `S₀` with a `σ`-semilinear endomorphism:
 ## Main definitions
 
 * `TauCeti.PhiNAlgebra σ c S`: a `(φ, N)`-algebra structure on the `L`-algebra `S`.
-* `TauCeti.PhiNAlgebra.fixedSubalgebra E P`: the `E`-subalgebra `S^{N = 0, φ = 1}`. For `B_st` it
-  is `B_e = B_cris^{φ = 1}`.
+* `TauCeti.PhiNAlgebra.horizontalFixedSubalgebra E P`: the `E`-subalgebra `S^{N = 0, φ = 1}`.
+  For `B_st` it is `B_e = B_cris^{φ = 1}`.
 * `TauCeti.PhiNAlgebra.ofFrobenius`: a ring with a semilinear Frobenius and zero monodromy.
 * `TauCeti.PhiNAlgebra.adjoinLog`: the polynomial ring `S₀[X]` with `φ(X) = c X`, `N = -d/dX`.
 
@@ -86,7 +86,7 @@ def semilinearFrobenius : S →ₛₗ[(σ : L →+* L)] S :=
 theorem semilinearFrobenius_apply (s : S) : P.semilinearFrobenius s = P.frobenius s :=
   P.frobenius.toSemilinearMapOfAlgebra_apply _ s
 
-section FixedSubalgebra
+section HorizontalFixedSubalgebra
 
 variable [Algebra E S] [IsScalarTower E L S]
 
@@ -99,16 +99,16 @@ variable (E) in
 /-- The `E`-subalgebra `S^{N = 0, φ = 1}` of a `(φ, N)`-algebra. For the ring of semistable
 periods it is `B_e = B_cris^{φ = 1}`, the ring of functions on the Fargues–Fontaine curve
 punctured at `∞`. -/
-def fixedSubalgebra : Subalgebra E S :=
+def horizontalFixedSubalgebra : Subalgebra E S :=
   P.monodromy.kerSubalgebra.restrictScalars E ⊓
     AlgHom.equalizer { P.frobenius with commutes' := P.frobenius_algebraMap_coeff } (AlgHom.id E S)
 
 @[simp]
-theorem mem_fixedSubalgebra_iff {s : S} :
-    s ∈ P.fixedSubalgebra E ↔ P.monodromy s = 0 ∧ P.frobenius s = s := by
-  simp [fixedSubalgebra]
+theorem mem_horizontalFixedSubalgebra_iff {s : S} :
+    s ∈ P.horizontalFixedSubalgebra E ↔ P.monodromy s = 0 ∧ P.frobenius s = s := by
+  simp [horizontalFixedSubalgebra]
 
-end FixedSubalgebra
+end HorizontalFixedSubalgebra
 
 section Constructions
 

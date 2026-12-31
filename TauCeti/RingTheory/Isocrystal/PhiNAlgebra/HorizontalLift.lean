@@ -51,6 +51,7 @@ periods it is `(B_cris ⊗ M)^{φ = 1} ≃ (B_st ⊗ M)^{N = 0, φ = 1}`.
   horizontal eigenspaces.
 * `TauCeti.PhiNAlgebra.horizontalLift_symm`: the inverse of `exp(u N)` is `exp(-u N)`.
 * `AlgHom.rTensor_horizontalLift`: `exp(u N)` is natural in `(S, u)`.
+* `LinearMap.baseChange_horizontalLift`: `exp(u N)` is natural in `(M, N)`.
 
 ## References
 
@@ -121,6 +122,17 @@ theorem _root_.AlgHom.rTensor_horizontalLift (f : S →ₐ[L] S') (u : S) (hN : 
   map_locallyNilpotentExp _ _ _ (f.toLinearMap.rTensor M) (fun x ↦ by
     rw [LinearMap.smul_apply, LinearMap.smul_apply, AlgHom.rTensor_toLinearMap_apply_smul,
       LinearMap.rTensor_baseChange]) x
+
+/-- The horizontal lift is natural in the module `M` with its monodromy: the scalar extension of a
+linear map commuting with the monodromies commutes with the horizontal lifts. -/
+theorem _root_.LinearMap.baseChange_horizontalLift {M' : Type*} [AddCommGroup M'] [Module L M']
+    {N' : Module.End L M'} (f : M →ₗ[L] M') (hf : ∀ m, f (N m) = N' (f m)) (u : S)
+    (hN : ∀ m, ∃ n, (N ^ n) m = 0) (hN' : ∀ m, ∃ n, (N' ^ n) m = 0) (x : S ⊗[L] M) :
+    f.baseChange S (horizontalLift u hN x) = horizontalLift u hN' (f.baseChange S x) :=
+  map_locallyNilpotentExp _ _ _ (f.baseChange S) (fun x ↦ by
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, map_smul, ← LinearMap.comp_apply,
+      ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp,
+      LinearMap.ext (f := f ∘ₗ N) (g := N' ∘ₗ f) hf]) x
 
 /-- The horizontal lift for `u` in a `ℚ`-algebra `A` preserves every `A`-submodule which is stable
 under `N`. -/
@@ -202,8 +214,9 @@ variable (E) in
 monodromy on `M` to the one for `N_M`. -/
 noncomputable def horizontalEigenspaceEquiv (hu : P.monodromy u = -1)
     (hu' : P.frobenius u = c • u) (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) (a : L) :
-    P.horizontalEigenspace E Φ 0 a ≃ₗ[P.fixedSubalgebra E] P.horizontalEigenspace E Φ N a :=
-  ((horizontalLift u hN).restrictScalars (P.fixedSubalgebra E)).ofSubmodules _ _ <|
+    P.horizontalEigenspace E Φ 0 a ≃ₗ[P.horizontalFixedSubalgebra E]
+      P.horizontalEigenspace E Φ N a :=
+  ((horizontalLift u hN).restrictScalars (P.horizontalFixedSubalgebra E)).ofSubmodules _ _ <|
     Submodule.map_equiv_eq_iff.2 fun _ ↦
       P.horizontalLift_mem_horizontalEigenspace_iff hN hu hu' hΦ
 
