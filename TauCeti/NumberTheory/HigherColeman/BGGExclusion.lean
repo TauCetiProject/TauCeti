@@ -260,9 +260,16 @@ theorem analyticPlusSlopeBound_sub_bggCharacter (h₀ : w₀ * w₀ = 1) (v : P.
 coroot, `(ν + η)_v = ν_v + η`, since the Weyl group fixes `η`. -/
 theorem bggCharacter_add_of_mem_corootKer {η : M} (hη : η ∈ P.corootKer) (v : P.weylGroup)
     (ν : M) : bggCharacter P b w₀ w v (ν + η) = bggCharacter P b w₀ w v ν + η := by
-  rw [bggCharacter_def, bggCharacter_def, dotAction_def, dotAction_def, add_right_comm, smul_add,
-    weylGroup_smul_eq_self_of_mem_corootKer hη]
-  abel
+  rw [bggCharacter_def, dotAction_add, weylGroup_smul_eq_self_of_mem_corootKer hη, bggCharacter_def]
+
+/-- Twisting `κ` by a character `η` of `G` lowers every BGG character of its torus weight by `η`,
+since `ν_w(κ + η) = ν_w(κ) - η` and the BGG characters commute with the twist. -/
+private theorem bggCharacter_stratumTorusWeight_add_of_mem_corootKer {η : M}
+    (hη : η ∈ P.corootKer) (v : P.weylGroup) (κ : M) :
+    bggCharacter P b w₀ w v (stratumTorusWeight P b w₀ w (κ + η)) =
+      bggCharacter P b w₀ w v (stratumTorusWeight P b w₀ w κ) - η := by
+  rw [stratumTorusWeight_add_of_mem_corootKer hη, sub_eq_add_neg,
+    bggCharacter_add_of_mem_corootKer (P.corootKer.neg_mem hη), ← sub_eq_add_neg]
 
 end Characters
 
@@ -392,13 +399,12 @@ every coroot, the region of `κ + η` is that of `κ` translated by `η`, since
 theorem plusBGGSafeRegion_add_of_mem_corootKer {η : M} (hη : η ∈ P.corootKer) (κ : M) :
     plusBGGSafeRegion P b J w₀ w (κ + η) = η +ᵥ plusBGGSafeRegion P b J w₀ w κ := by
   ext s
-  obtain ⟨t, rfl⟩ : ∃ t, s = t + η := ⟨s - η, (sub_add_cancel s η).symm⟩
-  rw [add_comm t η, ← vadd_eq_add η t, Set.vadd_mem_vadd_set_iff, vadd_eq_add, add_comm η t,
-    mem_plusBGGSafeRegion, mem_plusBGGSafeRegion]
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub, mem_plusBGGSafeRegion,
+    mem_plusBGGSafeRegion]
   refine forall₃_congr fun v _ _ ↦ not_congr ?_
-  rw [stratumTorusWeight_add_of_mem_corootKer hη, sub_eq_add_neg _ η,
-    bggCharacter_add_of_mem_corootKer (P.corootKer.neg_mem hη), sub_add_eq_sub_sub, sub_neg_eq_add,
-    sub_add_eq_sub_sub, sub_neg_eq_add, P.rootConeLE_add_right_iff, P.rootConeLE_add_right_iff]
+  rw [bggCharacter_stratumTorusWeight_add_of_mem_corootKer hη, ← sub_add, ← sub_add,
+    ← P.rootConeLE_add_right_iff b _ (s - η) η, ← P.rootConeLE_add_right_iff b _ (s - η) η,
+    sub_add_cancel]
 
 /-- **Twisting by a character of `G` translates the `-` BGG exclusion region by its negative**: for
 `η` killed by every coroot, the region of `κ + η` is that of `κ` translated by `-η`, as befits the
@@ -406,13 +412,12 @@ theorem plusBGGSafeRegion_add_of_mem_corootKer {η : M} (hη : η ∈ P.corootKe
 theorem minusBGGSafeRegion_add_of_mem_corootKer {η : M} (hη : η ∈ P.corootKer) (κ : M) :
     minusBGGSafeRegion P b J w₀ w (κ + η) = -η +ᵥ minusBGGSafeRegion P b J w₀ w κ := by
   ext s
-  obtain ⟨t, rfl⟩ : ∃ t, s = t + -η := ⟨s + η, (add_neg_cancel_right s η).symm⟩
-  rw [add_comm t (-η), ← vadd_eq_add (-η) t, Set.vadd_mem_vadd_set_iff, vadd_eq_add,
-    add_comm (-η) t, mem_minusBGGSafeRegion, mem_minusBGGSafeRegion]
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, neg_neg, vadd_eq_add, add_comm η s,
+    mem_minusBGGSafeRegion, mem_minusBGGSafeRegion]
   refine forall₃_congr fun v _ _ ↦ not_congr ?_
-  rw [stratumTorusWeight_add_of_mem_corootKer hη, sub_eq_add_neg _ η,
-    bggCharacter_add_of_mem_corootKer (P.corootKer.neg_mem hη), ← add_assoc, ← add_assoc,
-    P.rootConeLE_add_right_iff, P.rootConeLE_add_right_iff]
+  rw [bggCharacter_stratumTorusWeight_add_of_mem_corootKer hη, ← add_sub_assoc, ← add_sub_assoc,
+    ← P.rootConeLE_add_right_iff b s _ η, ← P.rootConeLE_add_right_iff b s _ η, sub_add_cancel,
+    sub_add_cancel]
 
 end Regions
 

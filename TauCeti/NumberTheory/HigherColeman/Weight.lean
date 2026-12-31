@@ -411,8 +411,9 @@ end Compatible
 /-! ### Twisting by a character of `G`
 
 A character `η` of `G` restricts to a weight of the torus killed by every coroot, so it is fixed by
-the Weyl group. Twisting the coefficients by `η` translates the torus and bundle weights, moves the
-Serre dual weight by `-η`, and leaves the compatible strata unchanged. -/
+the Weyl group. Twisting a bundle weight `κ` by `η` moves its torus weights `ν_w(κ)` and its Serre
+dual `κ^∨` by `-η` and leaves the compatible strata unchanged; twisting a torus weight `ν` by `η`
+likewise moves its bundle weights `κ_w(ν)` by `-η`. -/
 
 section Twist
 

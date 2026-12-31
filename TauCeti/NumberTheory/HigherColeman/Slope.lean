@@ -319,13 +319,12 @@ every coroot, the region of `κ + η` is that of `κ` translated by `η`, since
 theorem plusSmallSlopeRegion_add_of_mem_corootKer (hη : η ∈ P.corootKer) (κ : M) :
     plusSmallSlopeRegion P b J w₀ (κ + η) = η +ᵥ plusSmallSlopeRegion P b J w₀ κ := by
   ext s
-  obtain ⟨t, rfl⟩ : ∃ t, s = t + η := ⟨s - η, (sub_add_cancel s η).symm⟩
-  rw [add_comm t η, ← vadd_eq_add η t, Set.vadd_mem_vadd_set_iff, vadd_eq_add, add_comm η t,
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub,
     mem_plusSmallSlopeRegion, mem_plusSmallSlopeRegion,
     plusCompatibleStrata_add_of_mem_corootKer J hη]
   refine forall₃_congr fun w _ _ ↦ not_congr ?_
   rw [add_right_comm κ, smul_add, weylGroup_smul_eq_self_of_mem_corootKer hη, add_right_comm _ η,
-    P.rootConeLE_add_right_iff]
+    ← P.rootConeLE_add_right_iff b _ (s - η) η, sub_add_cancel]
 
 /-- **Twisting by a character of `G` translates the `+` strongly small-slope region**: for `η`
 killed by every coroot, the region of `κ + η` is that of `κ` translated by `η`. -/
@@ -333,13 +332,13 @@ theorem plusStronglySmallSlopeRegion_add_of_mem_corootKer (hη : η ∈ P.coroot
     plusStronglySmallSlopeRegion P b J w₀ (κ + η) =
       η +ᵥ plusStronglySmallSlopeRegion P b J w₀ κ := by
   ext s
-  obtain ⟨t, rfl⟩ : ∃ t, s = t + η := ⟨s - η, (sub_add_cancel s η).symm⟩
-  rw [add_comm t η, ← vadd_eq_add η t, Set.vadd_mem_vadd_set_iff, vadd_eq_add, add_comm η t,
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub,
     mem_plusStronglySmallSlopeRegion, mem_plusStronglySmallSlopeRegion,
     plusCompatibleStrata_add_of_mem_corootKer J hη]
   refine forall₃_congr fun w _ _ ↦ not_congr ?_
   rw [smul_add, weylGroup_smul_eq_self_of_mem_corootKer hη, add_right_comm _ η,
-    P.rootConeLE_add_right_iff, P.rootConeLE_add_right_iff]
+    ← P.rootConeLE_add_right_iff b _ (s - η) η, ← P.rootConeLE_add_right_iff b _ (s - η) η,
+    sub_add_cancel]
 
 /-- **Twisting by a character of `G` translates the `-` small-slope region**: for `η` killed by
 every coroot, the region of `κ + η` is that of `κ` translated by `η`, since
@@ -347,26 +346,25 @@ every coroot, the region of `κ + η` is that of `κ` translated by `η`, since
 theorem minusSmallSlopeRegion_add_of_mem_corootKer (hη : η ∈ P.corootKer) (κ : M) :
     minusSmallSlopeRegion P b J (κ + η) = η +ᵥ minusSmallSlopeRegion P b J κ := by
   ext s
-  obtain ⟨t, rfl⟩ : ∃ t, s = t + η := ⟨s - η, (sub_add_cancel s η).symm⟩
-  rw [add_comm t η, ← vadd_eq_add η t, Set.vadd_mem_vadd_set_iff, vadd_eq_add, add_comm η t,
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub,
     mem_minusSmallSlopeRegion, mem_minusSmallSlopeRegion,
     minusCompatibleStrata_add_of_mem_corootKer J hη]
   refine forall₃_congr fun w _ _ ↦ not_congr ?_
   rw [add_right_comm κ, smul_add, weylGroup_smul_eq_self_of_mem_corootKer hη, add_sub_right_comm,
-    P.rootConeLE_add_right_iff]
+    ← P.rootConeLE_add_right_iff b (s - η) _ η, sub_add_cancel]
 
 /-- **Twisting by a character of `G` translates the `-` strongly small-slope region**: for `η`
 killed by every coroot, the region of `κ + η` is that of `κ` translated by `η`. -/
 theorem minusStronglySmallSlopeRegion_add_of_mem_corootKer (hη : η ∈ P.corootKer) (κ : M) :
     minusStronglySmallSlopeRegion P b J (κ + η) = η +ᵥ minusStronglySmallSlopeRegion P b J κ := by
   ext s
-  obtain ⟨t, rfl⟩ : ∃ t, s = t + η := ⟨s - η, (sub_add_cancel s η).symm⟩
-  rw [add_comm t η, ← vadd_eq_add η t, Set.vadd_mem_vadd_set_iff, vadd_eq_add, add_comm η t,
+  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub,
     mem_minusStronglySmallSlopeRegion, mem_minusStronglySmallSlopeRegion,
     minusCompatibleStrata_add_of_mem_corootKer J hη]
   refine forall₃_congr fun w _ _ ↦ not_congr ?_
   rw [smul_add, weylGroup_smul_eq_self_of_mem_corootKer hη, add_right_comm _ η,
-    P.rootConeLE_add_right_iff, P.rootConeLE_add_right_iff]
+    ← P.rootConeLE_add_right_iff b (s - η) _ η, ← P.rootConeLE_add_right_iff b (s - η) _ η,
+    sub_add_cancel]
 
 end Twist
 
