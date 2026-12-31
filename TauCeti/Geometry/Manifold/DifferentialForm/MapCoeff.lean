@@ -306,6 +306,13 @@ theorem mapCoeff_comp (L' : G →L[ℝ] G') (L : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (L'.comp L) = (mapCoeff L').comp (mapCoeff L) :=
   (rfl)
 
+/-- The coefficient map of smooth forms along an injective map of coefficient spaces is
+injective. -/
+theorem mapCoeff_injective {L : F →L[ℝ] G} (hL : Function.Injective L) :
+    Function.Injective (mapCoeff (I := I) (M := M) (k := k) L) := fun φ ψ h ↦
+  SmoothBundleForm.ext fun x v ↦ hL <| by
+    simpa only [coe_mapCoeff, RoughForm.mapCoeff_apply] using congrArg (fun α ↦ α.val x v) h
+
 /-- The coefficient map of smooth forms is additive in the map of coefficient spaces. -/
 @[simp]
 theorem mapCoeff_add_left (L₁ L₂ : F →L[ℝ] G) :

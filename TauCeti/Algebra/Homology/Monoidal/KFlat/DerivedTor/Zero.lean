@@ -94,9 +94,41 @@ lemma homologyDerivedTensorSingleIso_hom (Y : C) (m : ℤ) :
         HomologicalComplex.homologyMap (HomologicalComplex.tensorSingleIso P Y).inv m := by
   simp [homologyDerivedTensorSingleIso]
 
+/-- A morphism `u : X ⊗ᴸ Y ⟶ X' ⊗ᴸ Y'` which corresponds to a morphism
+`t : P ⊗ Y[0] ⟶ P' ⊗ Y'[0]` of complexes induces on homology the morphism corresponding to `t`. -/
+private lemma homologyMap_comp_homologyDerivedTensorSingleIso_hom {X' Y Y' : C}
+    (P' : CochainComplex C ℤ) [P'.IsKFlat]
+    (π' : P' ⟶ (HomologicalComplex.single C (.up ℤ) 0).obj X') [QuasiIso π']
+    (u : ((derivedTensor C).obj ((DerivedCategory.singleFunctor C 0).obj X)).obj
+        ((DerivedCategory.singleFunctor C 0).obj Y) ⟶
+      ((derivedTensor C).obj ((DerivedCategory.singleFunctor C 0).obj X')).obj
+        ((DerivedCategory.singleFunctor C 0).obj Y'))
+    (t : P ⊗ (HomologicalComplex.single C (.up ℤ) 0).obj Y ⟶
+      P' ⊗ (HomologicalComplex.single C (.up ℤ) 0).obj Y')
+    (v : ((MonoidalCategory.tensorRight Y).mapHomologicalComplex (.up ℤ)).obj P ⟶
+      ((MonoidalCategory.tensorRight Y').mapHomologicalComplex (.up ℤ)).obj P')
+    (hu : u ≫ inv (((derivedTensor C).map (Q.map π')).app
+          (Q.obj ((HomologicalComplex.single C (.up ℤ) 0).obj Y'))) ≫
+        ((derivedTensorCounit C).app P').app ((HomologicalComplex.single C (.up ℤ) 0).obj Y') =
+      (inv (((derivedTensor C).map (Q.map π)).app
+          (Q.obj ((HomologicalComplex.single C (.up ℤ) 0).obj Y))) ≫
+        ((derivedTensorCounit C).app P).app ((HomologicalComplex.single C (.up ℤ) 0).obj Y)) ≫
+          Q.map t)
+    (hv : t ≫ (HomologicalComplex.tensorSingleIso P' Y').inv =
+      (HomologicalComplex.tensorSingleIso P Y).inv ≫ v) (m : ℤ) :
+    (homologyFunctor C m).map u ≫ (homologyDerivedTensorSingleIso P' π' Y' m).hom =
+      (homologyDerivedTensorSingleIso P π Y m).hom ≫ HomologicalComplex.homologyMap v m := by
+  have h : (homologyFunctor C m).map (Q.map t) ≫ (homologyFunctorFactors C m).hom.app _ =
+      (homologyFunctorFactors C m).hom.app _ ≫ HomologicalComplex.homologyMap t m :=
+    (homologyFunctorFactors C m).hom.naturality t
+  rw [homologyDerivedTensorSingleIso_hom, homologyDerivedTensorSingleIso_hom,
+    ← Functor.map_comp_assoc, hu, Functor.map_comp_assoc, reassoc_of% h,
+    Category.assoc, Category.assoc, ← HomologicalComplex.homologyMap_comp,
+    ← HomologicalComplex.homologyMap_comp, hv]
+
 /-- The isomorphism `homologyDerivedTensorSingleIso` is natural in `Y`. -/
 @[reassoc]
-lemma homologyDerivedTensorSingleIso_hom_naturality {Y Y' : C} (g : Y ⟶ Y') (m : ℤ) :
+lemma homologyDerivedTensorSingleIso_hom_naturality_right {Y Y' : C} (g : Y ⟶ Y') (m : ℤ) :
     (homologyFunctor C m).map (((derivedTensor C).obj
         ((DerivedCategory.singleFunctor C 0).obj X)).map
           ((DerivedCategory.singleFunctor C 0).map g)) ≫
@@ -111,10 +143,8 @@ lemma homologyDerivedTensorSingleIso_hom_naturality {Y Y' : C} (g : Y ⟶ Y') (m
       (Q.obj ((HomologicalComplex.single C (.up ℤ) 0).obj Y)) ⟶
         Q.obj (P ⊗ (HomologicalComplex.single C (.up ℤ) 0).obj Y) :=
     ((derivedTensorCounit C).app P).app ((HomologicalComplex.single C (.up ℤ) 0).obj Y)
-  -- the comparison `X ⊗ᴸ Y ≅ P ⊗ᴸ Y ≅ P ⊗ Y[0]` is natural in `Y`
-  have h₁ : ((derivedTensor C).obj ((DerivedCategory.singleFunctor C 0).obj X)).map
-        ((DerivedCategory.singleFunctor C 0).map g) ≫ inv (α Y') ≫ ε Y' =
-      (inv (α Y) ≫ ε Y) ≫ Q.map (𝟙 P ⊗ₘ s) := by
+  refine homologyMap_comp_homologyDerivedTensorSingleIso_hom P π P π _ (𝟙 P ⊗ₘ s) _ ?_ ?_ m
+  · -- the comparison `X ⊗ᴸ Y ≅ P ⊗ᴸ Y ≅ P ⊗ Y[0]` is natural in `Y`
     have hα : ((derivedTensor C).obj (Q.obj P)).map (Q.map s) ≫ α Y' =
         α Y ≫ ((derivedTensor C).obj ((DerivedCategory.singleFunctor C 0).obj X)).map
           ((DerivedCategory.singleFunctor C 0).map g) :=
@@ -122,21 +152,42 @@ lemma homologyDerivedTensorSingleIso_hom_naturality {Y Y' : C} (g : Y ⟶ Y') (m
     have hε : ((derivedTensor C).obj (Q.obj P)).map (Q.map s) ≫ ε Y' = ε Y ≫ Q.map (𝟙 P ⊗ₘ s) := by
       simpa using derivedTensorCounit_naturality (𝟙 P) s
     rw [Category.assoc, ← hε, IsIso.eq_inv_comp, ← reassoc_of% hα, IsIso.hom_inv_id_assoc]
-  have h₂ : (homologyFunctor C m).map (Q.map (𝟙 P ⊗ₘ s)) ≫ (homologyFunctorFactors C m).hom.app _ =
-      (homologyFunctorFactors C m).hom.app _ ≫ HomologicalComplex.homologyMap (𝟙 P ⊗ₘ s) m :=
-    (homologyFunctorFactors C m).hom.naturality (𝟙 P ⊗ₘ s)
-  have h₃ : (𝟙 P ⊗ₘ s) ≫ (HomologicalComplex.tensorSingleIso P Y').inv =
-      (HomologicalComplex.tensorSingleIso P Y).inv ≫ (NatTrans.mapHomologicalComplex
-        ((MonoidalCategory.tensoringRight C).map g) (.up ℤ)).app P := by
-    rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  · rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
     exact HomologicalComplex.tensorSingleIso_hom_naturality_right g
-  have hdef (Y : C) : (homologyDerivedTensorSingleIso P π Y m).hom =
-      (homologyFunctor C m).map (inv (α Y) ≫ ε Y) ≫ (homologyFunctorFactors C m).hom.app _ ≫
-        HomologicalComplex.homologyMap (HomologicalComplex.tensorSingleIso P Y).inv m :=
-    homologyDerivedTensorSingleIso_hom P π Y m
-  rw [hdef, hdef, ← Functor.map_comp_assoc, h₁, Functor.map_comp_assoc, reassoc_of% h₂,
-    Category.assoc, Category.assoc, ← HomologicalComplex.homologyMap_comp,
-    ← HomologicalComplex.homologyMap_comp, h₃]
+
+/-- The isomorphism `homologyDerivedTensorSingleIso` is natural in `X` and the resolution: let
+`φ : P ⟶ P'` be a morphism of K-flat resolutions over `f : X ⟶ X'`. Then the morphism induced by `f`
+on the homology of `X ⊗ᴸ Y` corresponds to the one induced by `φ ⊗ Y`. -/
+@[reassoc]
+lemma homologyDerivedTensorSingleIso_hom_naturality_left {X' : C} (P' : CochainComplex C ℤ)
+    [P'.IsKFlat] (π' : P' ⟶ (HomologicalComplex.single C (.up ℤ) 0).obj X') [QuasiIso π']
+    (f : X ⟶ X') (φ : P ⟶ P')
+    (h : φ ≫ π' = π ≫ (HomologicalComplex.single C (.up ℤ) 0).map f) (Y : C) (m : ℤ) :
+    (homologyFunctor C m).map (((derivedTensor C).map
+        ((DerivedCategory.singleFunctor C 0).map f)).app
+          ((DerivedCategory.singleFunctor C 0).obj Y)) ≫
+          (homologyDerivedTensorSingleIso P' π' Y m).hom =
+      (homologyDerivedTensorSingleIso P π Y m).hom ≫ HomologicalComplex.homologyMap
+        (((MonoidalCategory.tensorRight Y).mapHomologicalComplex (.up ℤ)).map φ) m := by
+  let S := (HomologicalComplex.single C (.up ℤ) 0).obj Y
+  let ε (K : CochainComplex C ℤ) : ((derivedTensor C).obj (Q.obj K)).obj (Q.obj S) ⟶
+      Q.obj (K ⊗ S) := ((derivedTensorCounit C).app K).app S
+  refine homologyMap_comp_homologyDerivedTensorSingleIso_hom P π P' π' _ (φ ⊗ₘ 𝟙 S) _ ?_ ?_ m
+  · -- the comparison `X ⊗ᴸ Y ≅ P ⊗ᴸ Y ≅ P ⊗ Y[0]` is natural in `X` and `P`
+    have hα : ((derivedTensor C).map (Q.map φ)).app (Q.obj S) ≫
+          ((derivedTensor C).map (Q.map π')).app (Q.obj S) =
+        ((derivedTensor C).map (Q.map π)).app (Q.obj S) ≫
+          ((derivedTensor C).map ((DerivedCategory.singleFunctor C 0).map f)).app
+            ((DerivedCategory.singleFunctor C 0).obj Y) := by
+      have h' := congr(((derivedTensor C).map (Q.map $h)).app (Q.obj S))
+      simp only [Functor.map_comp, NatTrans.comp_app] at h'
+      -- `singleFunctor C 0` is by definition the composite of `single C (.up ℤ) 0` and `Q`
+      exact h'
+    have hε : ((derivedTensor C).map (Q.map φ)).app (Q.obj S) ≫ ε P' = ε P ≫ Q.map (φ ⊗ₘ 𝟙 S) := by
+      simpa using derivedTensorCounit_naturality φ (𝟙 S)
+    rw [Category.assoc, ← hε, IsIso.eq_inv_comp, ← reassoc_of% hα, IsIso.hom_inv_id_assoc]
+  · rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+    exact HomologicalComplex.tensorSingleIso_hom_naturality_left φ
 
 include π in
 /-- `X ⊗ᴸ Y` has no homology in positive cohomological degrees if `X` has a K-flat resolution in

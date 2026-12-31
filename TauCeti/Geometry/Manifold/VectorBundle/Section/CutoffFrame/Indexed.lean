@@ -17,8 +17,10 @@ their coefficients `χᵢ bⱼ*(tᵢ ·)` (`Bundle.Trivialization.cutoffFrameCoe
 `q = (i, j)`, as `TauCeti.cutoffFrame` and `TauCeti.cutoffFrameCoord`. When `∑ᵢ χᵢ² = 1`, every
 smooth section is the sum of the cut-off frame sections times its coefficients
 (`TauCeti.eq_sum_cutoffFrameCoord_smul_cutoffFrame`), a single sum over the pairs that restates
-`ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection`. Such `χᵢ` exist over compact
-manifolds (`IsCompact.exists_sum_sq_eq_one_trivializationAt`).
+`ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection`. At a single point it is enough
+that `∑ᵢ χᵢ² = 1` there (`TauCeti.apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame`); finitely many
+`χᵢ` with `∑ᵢ χᵢ² = 1` on a given compact set exist by
+`IsCompact.exists_sum_sq_eq_one_trivializationAt`.
 -/
 
 public section
@@ -89,12 +91,15 @@ theorem eq_sum_cutoffFrameCoord_smul_cutoffFrame (h : Cₛ^∞⟮I; W, F⟯) :
   simpa [cutoffFrameCoord_apply, cutoffFrame_def, Fintype.sum_prod_type] using
     h.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection t χ hχ (fun x _ ↦ hχ1 x) b
 
-include hχ1 in
-/-- The value of a smooth section is the sum of the cut-off frame vectors times its coefficients. -/
-theorem apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame (h : Cₛ^∞⟮I; W, F⟯) (x : M) :
+omit hχ1 in
+/-- At a point `x` with `∑ᵢ χᵢ(x)² = 1`, the value of a smooth section is the sum of the cut-off
+frame vectors times its coefficients. -/
+theorem apply_eq_sum_cutoffFrameCoord_smul_cutoffFrame (h : Cₛ^∞⟮I; W, F⟯) {x : M}
+    (hx : ∑ i, χ i x ^ 2 = 1) :
     h x = ∑ q, cutoffFrameCoord t hχ b q h x • cutoffFrame t hχ b q x := by
-  conv_lhs => rw [eq_sum_cutoffFrameCoord_smul_cutoffFrame hχ hχ1 b h]
-  simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra]
+  simpa [cutoffFrame_apply, Fintype.sum_prod_type,
+    Bundle.Trivialization.cutoffFrameCoeff_apply] using
+    Bundle.Trivialization.eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply t χ hχ b (h x)
+      fun _ ↦ hx
 
 end TauCeti

@@ -45,20 +45,8 @@ theorem exists_product_cutoff_finset_nat {ι : Type*} (s : Finset ι) (a b : ι 
 theorem exists_nested_product_cutoff (a b c : V) :
     ∃ N : ℕ, ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
       ((A.field a)[[(i : ℤ)]]) (((A.field b)[[(j : ℤ)]]) c) = 0 := by
-  classical
-  obtain ⟨K, hK⟩ := (A.field b).exists_forall_ncoeff_apply_eq_zero c
-  have htail : ∀ j : ℕ, K ≤ j → ∀ i : ℕ,
-      ((A.field a)[[(i : ℤ)]]) (((A.field b)[[(j : ℤ)]]) c) = 0 := by
-    intro j hj i
-    simp [hK j (by exact_mod_cast hj)]
-  have hrow : ∀ j : ℕ, ∃ P : ℕ, ∀ i : ℕ, P ≤ i →
-      ((A.field a)[[(i : ℤ)]]) (((A.field b)[[(j : ℤ)]]) c) = 0 := by
-    intro j
-    obtain ⟨P, hP⟩ :=
-      (A.field a).exists_forall_ncoeff_apply_eq_zero (((A.field b)[[(j : ℤ)]]) c)
-    exact ⟨P, fun i hi ↦ hP i (by exact_mod_cast hi)⟩
-  obtain ⟨N, hN⟩ := TauCeti.exists_joint_nat_cutoff_of_eventually_zero _ htail hrow
-  exact ⟨N, fun i j hij ↦ hN j i hij.symm⟩
+  obtain ⟨N, hN⟩ := (A.field a).exists_forall_ncoeff_apply_ncoeff_eq_zero (A.field b) c
+  exact ⟨N, fun i j hij ↦ hN j i (by omega)⟩
 
 /-- An iterated product has a joint cutoff in its inner and outer nonnegative indices. -/
 theorem exists_iterated_product_cutoff (a b c : V) :

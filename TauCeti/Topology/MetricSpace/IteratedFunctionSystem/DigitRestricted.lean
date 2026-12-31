@@ -11,6 +11,7 @@ public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
 /-!
 # The dimensions of sets with restricted digits
@@ -61,35 +62,26 @@ namespace TauCeti
 
 variable {n m : ℕ}
 
-/-- The map `x ↦ m⁻¹ • (x + v)` multiplies distances by `m⁻¹`. -/
-private theorem dist_inv_natCast_smul_add (v x y : Fin n → ℝ) :
-    dist ((m : ℝ)⁻¹ • (x + v)) ((m : ℝ)⁻¹ • (y + v)) = (m : ℝ)⁻¹ * dist x y := by
-  rw [dist_smul₀, dist_add_right, norm_inv, Real.norm_natCast]
-
 /-- The similarity system of the digit vectors `D` in base `m` on `Fin n → ℝ`: the map of the
 digit vector `d` is `x ↦ m⁻¹ • (x + d)`, and every ratio is `m⁻¹`. -/
 private noncomputable def digitIFS (hm : 2 ≤ m) (D : Finset (Fin n → Fin m)) :
-    IFS D (Fin n → ℝ) where
-  toFun d x := (m : ℝ)⁻¹ • (x + fun j ↦ ((d.val j : ℕ) : ℝ))
-  ratio _ := (m : ℝ≥0)⁻¹
-  ratio_pos _ := inv_pos.2 (Nat.cast_pos.2 (by omega))
-  ratio_lt_one _ := inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 (by omega))
-  lipschitz _ := LipschitzWith.of_dist_le_mul fun x y ↦
-    (dist_inv_natCast_smul_add _ x y).trans_le (le_of_eq (by simp))
+    IFS D (Fin n → ℝ) :=
+  smulAddIFS (fun _ ↦ (m : ℝ)⁻¹) (fun d ↦ (m : ℝ)⁻¹ • fun j ↦ ((d.val j : ℕ) : ℝ))
+    (fun _ ↦ inv_ne_zero (Nat.cast_ne_zero.2 (by omega)))
+    (fun _ ↦ by simpa using inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 (by omega)))
 
 private theorem digitIFS_apply (hm : 2 ≤ m) (D : Finset (Fin n → Fin m)) (d : D) :
-    digitIFS hm D d = fun x ↦ (m : ℝ)⁻¹ • (x + fun j ↦ ((d.val j : ℕ) : ℝ)) :=
-  rfl
+    digitIFS hm D d = fun x ↦ (m : ℝ)⁻¹ • (x + fun j ↦ ((d.val j : ℕ) : ℝ)) := by
+  ext1 x
+  rw [digitIFS, smulAddIFS_apply, smul_add]
 
 private theorem digitIFS_ratio (hm : 2 ≤ m) (D : Finset (Fin n → Fin m)) (d : D) :
-    (digitIFS hm D).ratio d = (m : ℝ≥0)⁻¹ :=
-  rfl
+    (digitIFS hm D).ratio d = (m : ℝ≥0)⁻¹ := by
+  simp [digitIFS]
 
 private theorem digitIFS_isSimilarity (hm : 2 ≤ m) (D : Finset (Fin n → Fin m)) :
-    (digitIFS hm D).IsSimilarity where
-  dist_image d x y := by
-    rw [digitIFS_apply, dist_inv_natCast_smul_add, digitIFS_ratio]
-    simp
+    (digitIFS hm D).IsSimilarity :=
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- A nonempty compact set satisfying the digit invariance equation is an attractor of
 `digitIFS`. -/
@@ -116,7 +108,7 @@ private theorem sum_digitIFS_ratio_rpow (hm : 2 ≤ m) {D : Finset (Fin n → Fi
   obtain ⟨d, hd⟩ := Finset.card_pos.1 hD
   have : Nonempty D := ⟨⟨d, hd⟩⟩
   rw [NNReal.sum_rpow_eq_one_iff_of_forall_eq ((digitIFS hm D).ratio_pos ⟨d, hd⟩)
-    ((digitIFS hm D).ratio_lt_one ⟨d, hd⟩) (digitIFS_ratio hm D)]
+    ((digitIFS hm D).ratio_lt_one ⟨d, hd⟩) fun _ ↦ by rw [digitIFS_ratio, digitIFS_ratio]]
   simp [digitIFS_ratio]
 
 /-- `digitIFS` satisfies the open set condition with the open unit cube. -/

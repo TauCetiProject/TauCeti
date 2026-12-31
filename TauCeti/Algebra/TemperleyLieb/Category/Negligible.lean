@@ -95,14 +95,11 @@ theorem mem_negligibleIdeal_iff {X Y : TLCat R δ} {f : X ⟶ Y} :
   rw [mem_negligibleIdeal_iff_isLeftNegligible, isLeftNegligible_iff]
   exact forall_congr' fun g ↦ by rw [← trace_eq_leftTrace, trace_eq_smul, smul_id_eq_zero_iff]
 
-/-- Over a nontrivial ring the negligible ideal is proper: the identity of the empty object has
-trace `1`. -/
-theorem negligibleIdeal_ne_top [Nontrivial R] : negligibleIdeal R δ ≠ ⊤ := fun h ↦ by
-  have h0 : 𝟙 (of 0 : TLCat R δ) ∈ (negligibleIdeal R δ).hom (of 0) (of 0) :=
-    h ▸ MonoidalIdeal.mem_top _
-  have h1 := mem_negligibleIdeal_iff.mp h0 (𝟙 (of 0))
-  rw [Category.comp_id, End.of_id, TLAlg.trace_one, pow_zero] at h1
-  exact one_ne_zero h1
+/-- Over a nontrivial ring the negligible ideal is not everything: the identity of the unit object
+is not zero. -/
+theorem negligibleIdeal_ne_top [Nontrivial R] : negligibleIdeal R δ ≠ ⊤ :=
+  (negligibleIdeal_eq_top_iff _).not.2 fun h ↦
+    one_ne_zero (smul_id_eq_zero_iff.1 ((one_smul R (𝟙 (𝟙_ (TLCat R δ)))).trans h))
 
 end CommRing
 

@@ -15,9 +15,10 @@ import Mathlib.GroupTheory.FiniteAbelian.Basic
 
 A power of a homomorphism into a commutative monoid is trivial exactly when that power
 kills every element of its range. This identifies the exponent of the range with the
-order of the homomorphism, even when the range is infinite. In particular the order of a
-homomorphism divides the exponent of its source (`MonoidHom.orderOf_dvd_exponent`), so its integer
-powers depend only on the exponent modulo the exponent of the source
+order of the homomorphism, even when the range is infinite. In particular a homomorphism with finite
+range into a cancellative commutative monoid has finite order (`IsOfFinOrder.of_finite_range`). Also
+the order of a homomorphism divides the exponent of its source (`MonoidHom.orderOf_dvd_exponent`),
+so its integer powers depend only on the exponent modulo the exponent of the source
 (`MonoidHom.zpow_eq_zpow_of_modEq`); for an injective homomorphism the order is that exponent, and
 two powers agree exactly when the exponents are congruent
 (`MonoidHom.zpow_eq_zpow_iff_of_injective`).
@@ -57,6 +58,19 @@ group equals the additive order of the homomorphism. -/]
 theorem exponent_range_eq_orderOf {A B : Type*} [Group A] [CommGroup B]
     (f : A →* B) : Monoid.exponent f.range = orderOf f :=
   f.exponent_mrange_eq_orderOf
+
+/-- **A homomorphism with finite range has finite order**, if its target is a cancellative
+commutative monoid. -/
+@[to_additive /-- **A homomorphism with finite range has finite additive order**, if its target is a
+cancellative additive commutative monoid. -/]
+theorem _root_.IsOfFinOrder.of_finite_range {A B : Type*} [MulOneClass A] [CancelCommMonoid B]
+    {f : A →* B} (h : (Set.range f).Finite) : IsOfFinOrder f := by
+  have : Finite (mrange f) := (coe_mrange f ▸ h : (mrange f : Set B).Finite).to_subtype
+  -- `Monoid.exponent_ne_zero_of_finite` needs this structure, and submonoids have no instance of
+  -- it. It extends the existing monoid structure, so the exponent is the same.
+  let _ : LeftCancelMonoid (mrange f) :=
+    { (inferInstance : Monoid _), (inferInstance : IsLeftCancelMul _) with }
+  exact orderOf_ne_zero_iff.1 (f.exponent_mrange_eq_orderOf ▸ Monoid.exponent_ne_zero_of_finite)
 
 /-- An injective homomorphism into a commutative monoid has order the exponent of its source: its
 `n`-th power is trivial exactly when every element of the source has trivial `n`-th power. -/

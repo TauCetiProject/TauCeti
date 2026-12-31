@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
 public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.Tiling.Rectangle.IncMatrix
+import TauCeti.Combinatorics.Tiling.Rectangle.SpanningTree
 
 /-!
 # The perfect squared rectangle with sides 69 and 61
@@ -21,9 +22,12 @@ its Smith network.
   (`level_eq`).
 * It has `69` spanning trees (`numSpanningTrees_smithNetwork`), and its spanning forests rooted at
   the top and the bottom edge have total weight `61` (`sum_rootedForests_smithNetwork`).
+* The paths from the top to the bottom edge in the spanning trees cross the wire of a square
+  downwards, net of upward crossings, as many times as the side of the square
+  (`sum_pathCrossing_smithNetwork`).
 
-These are the width and the height themselves, so the rectangle is drawn with its full sides in the
-sense of Brooks, Smith, Stone and Tutte.
+The numbers `69` and `61` are the width and the height themselves, so the rectangle is drawn with
+its full sides in the sense of Brooks, Smith, Stone and Tutte.
 
 ## References
 
@@ -140,29 +144,41 @@ variable [DecidableRel tiling.smithNetwork.graph.Adj]
 
 /-- The total weight of the spanning trees of the Smith network is `69`, the width of the
 rectangle. -/
-theorem sum_prod_edgeCond_smithNetwork :
-    ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, ∏ e ∈ T, tiling.smithNetwork.edgeCond e =
+theorem sum_forestWeight_edgeCond_smithNetwork :
+    ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, forestWeight tiling.smithNetwork.edgeCond T =
       69 := by
-  rw [tiling.sum_prod_edgeCond_smithNetwork_eq_intCast_det (fun i => by simp) segmentEquiv
+  rw [tiling.sum_forestWeight_edgeCond_smithNetwork_eq_intCast_det (fun i => by simp) segmentEquiv
     (Fin.succ_injective 5) (Fin.range_succ 5)]
   simp only [submatrix_tileIncMatrix_symm, segmentEquiv_topOf, segmentEquiv_bottomOf]
   exact_mod_cast (by decide +kernel : _ = (69 : ℤ))
 
 /-- The Smith network has `69` spanning trees. -/
 theorem numSpanningTrees_smithNetwork : tiling.smithNetwork.graph.numSpanningTrees = 69 := by
-  have h := tiling.sum_prod_edgeCond_smithNetwork_eq_numSpanningTrees (fun i => by simp)
+  have h := tiling.sum_forestWeight_edgeCond_smithNetwork_eq_numSpanningTrees (fun i => by simp)
     injective_tiling_a
-  rw [sum_prod_edgeCond_smithNetwork] at h
+  rw [sum_forestWeight_edgeCond_smithNetwork] at h
   exact_mod_cast h.symm
 
 /-- The spanning forests of the Smith network rooted at the top and the bottom edge have total
 weight `61`, the height of the rectangle. -/
 theorem sum_rootedForests_smithNetwork :
     ∑ F ∈ tiling.smithNetwork.graph.rootedForests {tiling.topOf 8, tiling.bottomOf 0},
-      ∏ e ∈ F, tiling.smithNetwork.edgeCond e = 61 := by
+      forestWeight tiling.smithNetwork.edgeCond F = 61 := by
   rw [tiling.sum_rootedForests_smithNetwork (by norm_num) (by simp),
-    sum_prod_edgeCond_smithNetwork, tiling_W, tiling_H]
+    sum_forestWeight_edgeCond_smithNetwork, tiling_W, tiling_H]
   norm_num
+
+/-- **Full sides.** Add up over the spanning trees of the Smith network the signed crossings of the
+wire of a square by the path from the top to the bottom edge, a downward crossing counting `1` and
+an upward one `-1`. The total is the side of the square. -/
+theorem sum_pathCrossing_smithNetwork (i : Fin 9) :
+    ((∑ T ∈ tiling.smithNetwork.graph.spanningTrees, pathCrossing T (tiling.topOf 8)
+      (tiling.bottomOf 0) (tiling.topOf i) (tiling.bottomOf i) : ℤ) : ℝ) = tiling.a i := by
+  have h := tiling.a_mul_numSpanningTrees_eq_sum_pathCrossing_mul_W (fun i => by simp)
+    injective_tiling_a (i₀ := 8) (j₀ := 0) (by norm_num) (by simp) i
+  rw [numSpanningTrees_smithNetwork, tiling_W] at h
+  push_cast at h ⊢
+  linarith
 
 end SpanningTrees
 

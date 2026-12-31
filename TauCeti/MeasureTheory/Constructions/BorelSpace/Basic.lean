@@ -53,6 +53,7 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `IsSigmaCompact.measurableSet`
 * `ContinuousOn.measurable_indicator`
 * `ContinuousOn.measurableSet_preimage_inter`
+* `ContinuousOn.measurableSet_sep_lt`
 * `ContinuousOn.measurableSet_setOf_mem_and_comp_mem`
 * `IsOpen.measurableSet_setOf_smul`
 * `Topology.IsInducing.comap_borel`
@@ -115,6 +116,16 @@ theorem ContinuousOn.measurableSet_preimage_inter {X Y : Type*} [TopologicalSpac
   apply (MeasurableEmbedding.subtypeVal hs).measurableSet_image.mpr
   rw [← Set.preimage_comp, ← Set.domRestrict_eq]
   exact hc.domRestrict.measurable hA
+
+/-- The part `{x ∈ U | f x < t}` of a measurable set `U` is measurable when `f` is continuous on
+`U`. No measurable structure on the codomain is needed. -/
+theorem ContinuousOn.measurableSet_sep_lt {X α : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [TopologicalSpace α] [LinearOrder α] [ClosedIciTopology α] {U : Set X}
+    {f : X → α} (hf : ContinuousOn f U) (hU : MeasurableSet U) (t : α) :
+    MeasurableSet {x ∈ U | f x < t} := by
+  obtain ⟨V, hV, h⟩ := continuousOn_iff'.1 hf _ (isOpen_Iio (a := t))
+  have : {x ∈ U | f x < t} = V ∩ U := by rw [← h, Set.inter_comm]; rfl
+  exact this ▸ hV.measurableSet.inter hU
 
 /-- For a map `s` continuous on a measurable set `U` and a measurable map `K`, the points `p` with
 `K p ∈ U` and `s (K p)` in a measurable set `D` form a measurable set. -/

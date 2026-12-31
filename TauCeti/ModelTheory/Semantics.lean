@@ -44,6 +44,10 @@ bound variables of a context, as happens when a formula is substituted into a sc
 generalizes Mathlib's `Formula.realize_relabel_sumInr`, which sends all free variables to bound
 ones.
 
+`FirstOrder.Language.Formula.realize_relabel_comp_of_leftInvOn` says that renaming the free
+variables of a formula by a map with a left inverse on them does not change its truth value, when
+the valuation is composed with the left inverse.
+
 `FirstOrder.Language.Sentence.realize_relabel` says that a sentence read as a formula with free
 variables holds under every assignment exactly when the sentence holds.
 
@@ -57,11 +61,17 @@ such as `∃ x, x = x`, holds exactly in the nonempty structures.
 `FirstOrder.Language.Sentence.realize_cardGe_two_iff` says that Mathlib's sentence
 `Sentence.cardGe L 2`, asserting two distinct elements, holds exactly in the nontrivial structures.
 
-`FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` transfers finite
-satisfiability: if every formula true at a tuple `a` is true at a tuple `b`, then finitely many
-formulas in further variables that have a common solution over `a` have one over `b`. This is how
-partial types with parameters move along elementary embeddings and along embeddings of
-substructures into models of a theory with quantifier elimination.
+`FirstOrder.Language.Formula.exists_forall_realize_of_forall_realize_imp` transfers satisfiability
+of finite sets of formulas in finitely many additional variables `γ`: if every formula true at a
+tuple `a : α → M` is true at a tuple `b : α → N`, then any finite set of formulas in those finitely
+many additional variables `γ` that has a common solution over `a` has one over `b`.
+`FirstOrder.Language.Formula.exists_forall_realize_image_relabel_of_forall_realize_imp` states the
+relabelled form for a map `r : α → β`: if every formula true at `a : α → M` is true at
+`b ∘ r : α → N`, then any set of formulas in finitely many additional variables `γ` that is
+finitely satisfiable over `a` remains finitely satisfiable over `b` after relabelling its
+parameters along `r`. This is how partial types in finitely many variables with parameters move
+along elementary embeddings and along embeddings of substructures into models of a theory with
+quantifier elimination.
 -/
 
 public section
@@ -210,6 +220,15 @@ theorem Formula.boundedFormula_realize_relabel {L : Language} {α β M : Type*} 
   rw [BoundedFormula.realize_relabel, Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
   exact Formula.boundedFormula_realize_eq_realize _ _ _
 
+/-- Renaming the free variables of a formula `φ` by a map `g` with a left inverse `h` on them does
+not change its truth value: the renamed formula holds at `v ∘ h` exactly when `φ` holds at `v`. -/
+theorem Formula.realize_relabel_comp_of_leftInvOn {L : Language} {α β M : Type*} [L.Structure M]
+    [DecidableEq α] {φ : L.Formula α} {g : α → β} {h : β → α}
+    (hgh : Set.LeftInvOn h g φ.freeVarFinset) {v : α → M} :
+    (φ.relabel g).Realize (v ∘ h) ↔ φ.Realize v := by
+  rw [Formula.realize_relabel]
+  exact BoundedFormula.realize_congr_freeVarFinset (fun a ha ↦ congrArg v (hgh ha)) _
+
 /-- A sentence, read as a formula with free variables in `α`, holds under an assignment exactly
 when the sentence holds. -/
 theorem Sentence.realize_relabel {L : Language} {α M : Type*} [L.Structure M] (φ : L.Sentence)
@@ -255,6 +274,27 @@ theorem Formula.exists_forall_realize_of_forall_realize_imp {L : Language} {α �
     ∃ y : γ → N, ∀ φ ∈ s, φ.Realize (Sum.elim b y) := by
   -- Apply `hab` to the existential closure of the conjunction of `s`.
   simpa using hab ((Formula.iInf fun φ : s => (φ : L.Formula (α ⊕ γ))).iExs γ) (by simpa using hs)
+
+/-- If every formula true at `a : α → M` is true at `b ∘ r : α → N`, then any set of formulas `Φ`
+in finitely many additional variables `γ` that is finitely satisfiable over `a` remains finitely
+satisfiable over `b` after relabelling its parameters along `r : α → β` (every finite subset of
+the relabelled image has a common realization in `N`). -/
+theorem Formula.exists_forall_realize_image_relabel_of_forall_realize_imp {L : Language}
+    {α β γ M N : Type*} [L.Structure M] [L.Structure N] [Finite γ] {a : α → M} {b : β → N}
+    {r : α → β} (hab : ∀ φ : L.Formula α, φ.Realize a → φ.Realize (b ∘ r))
+    {Φ : Set (L.Formula (α ⊕ γ))}
+    (hΦ : ∀ t : Finset (L.Formula (α ⊕ γ)), ↑t ⊆ Φ →
+      ∃ x : γ → M, ∀ φ ∈ t, φ.Realize (Sum.elim a x))
+    (s : Finset (L.Formula (β ⊕ γ)))
+    (hs : ↑s ⊆ Formula.relabel (Sum.map r id) '' Φ) :
+    ∃ y : γ → N, ∀ φ ∈ s, φ.Realize (Sum.elim b y) := by
+  classical
+  obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
+  obtain ⟨y, hy⟩ := Formula.exists_forall_realize_of_forall_realize_imp hab t (hΦ t ht)
+  refine ⟨y, fun φ hφ => ?_⟩
+  obtain ⟨ψ, hψ, rfl⟩ := Finset.mem_image.1 hφ
+  rw [Formula.realize_relabel, Sum.elim_comp_map]
+  exact hy ψ hψ
 
 end Language
 

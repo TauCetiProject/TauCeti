@@ -33,6 +33,7 @@ construction over `k`. The map `h` commutes with the right action of `A` and not
 ## Main definitions
 
 * `TauCeti.hochschildBarChains`: the terms `Bₙ(A)`.
+* `TauCeti.hochschildBarChainsEquiv`: `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}`.
 * `TauCeti.hochschildBarSimplicial`: the bar construction as a simplicial `Aᵉ`-module.
 * `TauCeti.hochschildBarFace`, `TauCeti.hochschildBarDegeneracy`: its faces and degeneracies.
 * `TauCeti.hochschildBarBoundary`: the alternating sum `b'` of the faces.
@@ -212,6 +213,24 @@ theorem hochschildBarDegeneracy_tmul_tprod {n : ℕ} (i : Fin (n + 1)) (a b : A)
   rw [hochschildBarDegeneracy_apply, hochschildChainDegeneracy_tmul_tprod]
 
 end Tensors
+
+/-- The terms of the bar complex are extended from `k`: `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}`, sending
+`a₀ ⊗ ⋯ ⊗ aₙ₊₁` to `(a₀ ⊗ op aₙ₊₁) ⊗ (a₁ ⊗ ⋯ ⊗ aₙ)`. -/
+noncomputable def hochschildBarChainsEquiv (n : ℕ) :
+    hochschildBarChains k A n ≃ₗ[A ⊗[k] Aᵐᵒᵖ] (A ⊗[k] Aᵐᵒᵖ) ⊗[k] ⨂[k]^n A :=
+  TensorProduct.AlgebraTensorModule.congr (InnerBimodule.linearEquiv k A) (LinearEquiv.refl k _)
+
+/-- The equivalence `Bₙ(A) ≃ Aᵉ ⊗[k] A^{⊗n}` on pure tensors. -/
+@[simp]
+theorem hochschildBarChainsEquiv_tmul (n : ℕ) (x : InnerBimodule k A) (y : ⨂[k]^n A) :
+    hochschildBarChainsEquiv k A n (x ⊗ₜ y) = x.toEnveloping ⊗ₜ y :=
+  congrArg (· ⊗ₜ y) (InnerBimodule.linearEquiv_apply x)
+
+/-- The inverse equivalence `Aᵉ ⊗[k] A^{⊗n} ≃ Bₙ(A)` on pure tensors. -/
+@[simp]
+theorem hochschildBarChainsEquiv_symm_tmul (n : ℕ) (e : A ⊗[k] Aᵐᵒᵖ) (y : ⨂[k]^n A) :
+    (hochschildBarChainsEquiv k A n).symm (e ⊗ₜ y) = .of e ⊗ₜ y := by
+  simp [LinearEquiv.symm_apply_eq]
 
 -- The action `(c ⊗ op d) • a = c * a * d` of the enveloping algebra on `A`.
 attribute [local instance] instModuleTensorProductMop

@@ -37,6 +37,9 @@ computing the `cd`-index of the symmetric group.
   decreasing on the letters of the word relabels the tree.
 * `List.minMaxTree_inorder_of_mem_inorderSubtrees`: the subtrees of a min-max tree are min-max
   trees.
+* `List.minMaxTree_map_perm_of_node_mem_inorderSubtrees`: moving a vertex of the tree of a word with
+  distinct letters to a least or greatest place among the letters of its right subtree, and keeping
+  or reversing the order of the latter, relabels the tree.
 * `List.forall_lt_and_le_or_forall_gt_and_ge_of_node_mem_inorderSubtrees_minMaxTree`: every vertex
   is the first least or the first greatest letter of the subtree rooted at it.
 * `List.left_eq_nil_of_mem_inorderSubtrees_minMaxTree_of_right_eq_nil`: in `M(l)` a vertex without a
@@ -51,8 +54,9 @@ computing the `cd`-index of the symmetric group.
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.6.3, pp. 57–59.
 * The definition and the statements follow `minMaxTree`, `minMaxTree_eq_node`,
-  `symmOrder_minMaxTree`, `minMaxTree_eq_nil_iff`, `minMaxTree_map_of_strictMonoOn` and
-  `exists_block` in `EnumerativeCombinatorics/Permutation/CDIndex/MinMaxTree.lean`, and
+  `symmOrder_minMaxTree`, `minMaxTree_eq_nil_iff`, `minMaxTree_map_of_strictMonoOn`,
+  `minMaxTree_map_of_shift` and `exists_block` in
+  `EnumerativeCombinatorics/Permutation/CDIndex/MinMaxTree.lean`, and
   `exists_min_max_mem_of_forall_not_isExtremeIn`, `ne_nil_of_ne_nil_of_isExtremeIn` and
   `xor_mem_descentSet` in `EnumerativeCombinatorics/Permutation/CDIndex/PsiOperator.lean`, of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
@@ -235,6 +239,67 @@ theorem left_eq_nil_of_mem_inorderSubtrees_minMaxTree_of_right_eq_nil {l : List 
     have h := exists_lt_and_exists_gt_of_node_mem_inorderSubtrees_minMaxTree hs hx
     simp only [inorder_nil, mem_singleton, exists_eq_left] at h
     exact h.1.asymm h.2
+
+/-- Let `m` be a vertex of the min-max tree of a word with distinct letters. A permutation of the
+letters that moves only `m` and the letters of the right subtree of `m`, is strictly increasing or
+strictly decreasing on that right subtree, and moves `m` to a least or a greatest of these letters,
+relabels the tree. -/
+theorem minMaxTree_map_perm_of_node_mem_inorderSubtrees {l : List α} (hl : l.Nodup) {m : α}
+    {s t : BinaryTree α} (h : node m s t ∈ l.minMaxTree.inorderSubtrees) {f : Equiv.Perm α}
+    (hf : ∀ x ∉ m :: t.inorder, f x = x)
+    (ht : StrictMonoOn f {x | x ∈ t.inorder} ∨ StrictAntiOn f {x | x ∈ t.inorder})
+    (hm : (∀ x ∈ t.inorder, f m ≤ f x) ∨ ∀ x ∈ t.inorder, f x ≤ f m) :
+    (l.map f).minMaxTree = l.minMaxTree.map f := by
+  -- `f` permutes the letters of every word that contains all moved letters or none of them.
+  have hperm {w : List α} (hw : m :: t.inorder ⊆ w ∨ ∀ x ∈ w, f x = x) (y : α) :
+      y ∈ w.map f ↔ y ∈ w := by
+    obtain hw | hw := hw
+    · have := Set.ext_iff.1 (Set.image_perm (s := {x | x ∈ w}) (σ := f)
+        fun x hx ↦ hw (not_not.1 fun h ↦ hx (hf x h))) y
+      simpa only [Set.mem_image, Set.mem_ofPred_eq, ← mem_map] using this
+    · rw [map_congr_left hw, map_id']
+  have hsub {w : List α} (h : node m s t ∈ w.minMaxTree.inorderSubtrees) : m :: t.inorder ⊆ w :=
+    inorder_minMaxTree w ▸ (cons_inorder_infix_of_node_mem_inorderSubtrees h).subset
+  -- Where `f` fixes every letter, it relabels the tree because it is increasing.
+  have hfix {w : List α} (hw : ∀ x ∈ w, f x = x) : (w.map f).minMaxTree = w.minMaxTree.map f :=
+    minMaxTree_map <| .inl <| strictMonoOn_id.congr fun x hx ↦ (hw x hx).symm
+  induction l using induction_on_min_max with
+  | nil => simp at h
+  | append_cons u a v ha hu ihu ihv =>
+    have hdisj := nodup_append.1 hl
+    -- It is enough to treat `u` and `v`, and to see where the letters go.
+    suffices H : ((u.map f).minMaxTree = u.minMaxTree.map f ∧
+        (v.map f).minMaxTree = v.minMaxTree.map f) ∧
+        ((∀ x ∈ v, f a ≤ f x) ∨ ∀ x ∈ v, f x ≤ f a) ∧
+        (m :: t.inorder ⊆ u ∨ ∀ x ∈ u, f x = x) ∧
+        (m :: t.inorder ⊆ a :: v ∨ ∀ x ∈ a :: v, f x = x) by
+      obtain ⟨⟨hu', hv'⟩, ha', h₁, h₂⟩ := H
+      rw [minMaxTree_append_cons ha hu, BinaryTree.map, ← hu', ← hv', map_append, map_cons]
+      refine minMaxTree_append_cons (by simpa only [forall_mem_map]) ?_
+      simpa only [← map_cons, hperm h₁, hperm h₂] using hu
+    rw [minMaxTree_append_cons ha hu, inorderSubtrees_node, mem_append, mem_cons] at h
+    obtain h | h | h := h
+    · -- `m` is a letter of `u`.
+      have hav : ∀ x ∈ a :: v, f x = x := fun x hx ↦
+        hf x fun h' ↦ hdisj.2.2 x (hsub h h') x hx rfl
+      have hv : ∀ x ∈ v, f x = x := fun x hx ↦ hav x (mem_cons_of_mem _ hx)
+      refine ⟨⟨ihu hdisj.1 h, hfix hv⟩, ?_, .inl (hsub h), .inr hav⟩
+      rw [hav a mem_cons_self]
+      exact ha.imp (fun ha x hx ↦ (ha x hx).trans_eq (hv x hx).symm)
+        fun ha x hx ↦ (hv x hx).trans_le (ha x hx)
+    · -- `m` is the root, and its right subtree consists of the letters of `v`.
+      obtain ⟨rfl, rfl, rfl⟩ := node.inj h
+      rw [inorder_minMaxTree] at hf ht hm
+      have hu : ∀ x ∈ u, f x = x := fun x hx ↦ hf x fun h' ↦ hdisj.2.2 x hx x h' rfl
+      exact ⟨⟨hfix hu, minMaxTree_map ht⟩, hm, .inr hu, by simp⟩
+    · -- `m` is a letter of `v`.
+      have hav := nodup_cons.1 hdisj.2.1
+      have hu : ∀ x ∈ u, f x = x := fun x hx ↦
+        hf x fun h' ↦ hdisj.2.2 x hx x (mem_cons_of_mem _ (hsub h h')) rfl
+      have hv (x : α) (hx : x ∈ v) : f x ∈ v := (hperm (.inl (hsub h)) _).1 (mem_map_of_mem hx)
+      refine ⟨⟨hfix hu, ihv hav.2 h⟩, ?_, .inr hu, .inl ((hsub h).trans (subset_cons_self _ _))⟩
+      rw [hf a fun h' ↦ hav.1 (hsub h h')]
+      exact ha.imp (fun ha x hx ↦ ha _ (hv x hx)) fun ha x hx ↦ ha _ (hv x hx)
 
 /-- If the vertex of `M(l)` at the position `i` has two children and the next letter is a
 different one, then exactly one of the positions `i - 1` and `i` is a descent of `l`. It is enough

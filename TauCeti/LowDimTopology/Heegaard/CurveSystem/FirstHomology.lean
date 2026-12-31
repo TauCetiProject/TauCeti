@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LowDimTopology.Heegaard.CurveHomology
 public import TauCeti.LowDimTopology.Heegaard.CurveSystem.ArcChain
 
@@ -38,12 +39,13 @@ consists of the classes carried by `α ∪ β`.
 
 A drawing says nothing about the regions of `H`, so the two conditions on the boundaries of domains
 are hypotheses of these theorems: `d.arcClass` vanishes on the boundary of every domain, and every
-cycle of `α ∪ β` in the kernel of `d.arcClass` is the boundary of a domain. When the regions of `H`
-are the components of the complement of `α ∪ β` in a closed surface, geometric facts would give
-them: the first one would follow from the closure of each component being a `2`-chain with the
-boundary recorded by `H`, the second one from the components generating `H₂(Σ, α ∪ β)`. Neither
-these facts nor the deduction of the two conditions from them are formalized here. For the
-genus-one diagrams of lens spaces the two conditions are proved in
+cycle of `α ∪ β` in the kernel of `d.arcClass` is the boundary of a domain. The second one holds
+when the regions of `H` are realized by subsets of an oriented surface that lie on the recorded
+sides of the arcs (`TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.mem_range_domainBoundary`).
+The first one holds when moreover the surface is compact, these subsets are the components of the
+complement of `α ∪ β`, and every curve carries an intersection point
+(`TauCeti.LowDimTopology.Heegaard.CurveSystem.RegionDecomposition`). For the genus-one diagrams of
+lens spaces the two conditions are proved directly in
 `TauCeti.LowDimTopology.Heegaard.LensSpace.Drawing`. The composite with
 `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩ ≅ H₁(Y; ℤ)` for a Heegaard splitting of `Y` is in
 `TauCeti.LowDimTopology.Heegaard.AttachingCurve.CurveHomology`.
@@ -51,14 +53,23 @@ genus-one diagrams of lens spaces the two conditions are proved in
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.Drawing`: a drawing of the curves of a region system on a space.
+* `TauCeti.HeegaardRegionSystem.Drawing.alphaArc`, `TauCeti.HeegaardRegionSystem.Drawing.betaArc`
+  and `TauCeti.HeegaardRegionSystem.Drawing.curveArc`: the arcs of a drawing, along the `α`-circles,
+  along the `β`-circles, and of both families together.
 * `TauCeti.HeegaardRegionSystem.Drawing.arcClass`: the class in `H₁(X; ℤ)` of a cycle of `α ∪ β`.
 * `TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap`: the homomorphism from `CurveHomology` to
   `H₁(X; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩`.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.Drawing.curveArc_eq_curveArc_iff`: the interiors of the arcs of both
+  families are disjoint and embedded.
+* `TauCeti.HeegaardRegionSystem.Drawing.iUnion_range_curveArc`: the arcs cover the circles if every
+  circle carries an intersection point.
 * `TauCeti.HeegaardRegionSystem.Drawing.arcClass_eq_sum`: the class of a combination of whole
   curves.
+* `TauCeti.HeegaardRegionSystem.Drawing.arcClass_eq_zero_iff_mem_ker`: such a combination is
+  null-homologous exactly when its coefficients are a relation between the classes of the circles.
 * `TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap_injective`: injectivity.
 * `TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap_epsilon`: the class `ε(x, y)` is
   represented by paths along the `α`-circles followed by paths along the `β`-circles.
@@ -117,6 +128,50 @@ attribute [simp] alpha_pointEquiv beta_pointEquiv
 variable {H : HeegaardRegionSystem n Point Region Basepoint} {p : ℝ} [Fact (0 < p)] {X : Type}
   [TopologicalSpace X] (d : H.Drawing p X)
 
+/-! ### The arcs of a drawing -/
+
+/-- The arc of the drawing along the `α`-circle from the point `q` to the next one. -/
+abbrev alphaArc (q : Point) : C(unitInterval, X) :=
+  d.curves.alpha.arc d.continuous_alpha d.curves.intersectionPoints_subset_support_alpha
+    (d.pointEquiv q)
+
+/-- The arc of the drawing along the `β`-circle from the point `q` to the next one. -/
+abbrev betaArc (q : Point) : C(unitInterval, X) :=
+  d.curves.beta.arc d.continuous_beta d.curves.intersectionPoints_subset_support_beta
+    (d.pointEquiv q)
+
+/-- The arcs of both families: `.inl q` is the `α`-arc and `.inr q` the `β`-arc starting at `q`. -/
+def curveArc : Point ⊕ Point → C(unitInterval, X) :=
+  Sum.elim d.alphaArc d.betaArc
+
+@[simp]
+theorem curveArc_inl (q : Point) : d.curveArc (.inl q) = d.alphaArc q :=
+  (rfl)
+
+@[simp]
+theorem curveArc_inr (q : Point) : d.curveArc (.inr q) = d.betaArc q :=
+  (rfl)
+
+/-- **The arcs of a drawing do not overlap.** An interior point of an arc of either family lies on
+no other arc of the two families, and the arc passes through it only once. -/
+theorem curveArc_eq_curveArc_iff {a a' : Point ⊕ Point} {t t' : unitInterval} (ht₀ : 0 < t)
+    (ht₁ : t < 1) : d.curveArc a' t' = d.curveArc a t ↔ a' = a ∧ t' = t := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  rcases a with q | q <;> rcases a' with q' | q' <;>
+    simp only [curveArc_inl, curveArc_inr] at h
+  · obtain ⟨hq, rfl⟩ := (CircleSystem.arc_eq_arc_iff _ _ _ ht₀ ht₁).1 h
+    exact ⟨congrArg _ (d.pointEquiv.injective hq), rfl⟩
+  · exact (CircleSystem.arc_notMem _ d.continuous_alpha
+      d.curves.intersectionPoints_subset_support_alpha _ ht₀ ht₁
+      (d.curves.mem_intersectionPoints.2
+        ⟨CircleSystem.arc_mem_support .., h ▸ CircleSystem.arc_mem_support ..⟩)).elim
+  · exact (CircleSystem.arc_notMem _ d.continuous_beta
+      d.curves.intersectionPoints_subset_support_beta _ ht₀ ht₁
+      (d.curves.mem_intersectionPoints.2
+        ⟨h ▸ CircleSystem.arc_mem_support .., CircleSystem.arc_mem_support ..⟩)).elim
+  · obtain ⟨hq, rfl⟩ := (CircleSystem.arc_eq_arc_iff _ _ _ ht₀ ht₁).1 h
+    exact ⟨congrArg _ (d.pointEquiv.injective hq), rfl⟩
+
 /-! ### The class of a cycle of arcs -/
 
 /-- The class `[αᵢ]` in `H₁(X; ℤ)` of the `i`-th `α`-circle of a drawing. -/
@@ -149,6 +204,17 @@ theorem arcChain_apply (c : (Point → ℤ) × (Point → ℤ)) :
     rw [AddEquiv.arrowCongr_apply, AddEquiv.refl_apply, Function.comp_apply]
   simp only [arcChain, AddMonoidHom.coprod_apply, AddMonoidHom.comp_apply,
     AddEquiv.coe_toAddMonoidHom, h]
+
+/-- The chain drawn by `c` is the sum of the arcs of both families with the coefficients of `c`. -/
+theorem arcChain_eq_sum_curveArc [Fintype Point] (c : (Point → ℤ) × (Point → ℤ)) :
+    d.arcChain c =
+      ∑ a, Sum.elim c.1 c.2 a • pathChain ℤ (X := TopCat.of X) (d.curveArc a) := by
+  let := Fintype.ofEquiv Point d.pointEquiv
+  rw [arcChain_apply, CircleSystem.arcChain_apply, CircleSystem.arcChain_apply,
+    Fintype.sum_sum_type]
+  exact congrArg₂ (· + ·)
+    (Fintype.sum_equiv d.pointEquiv.symm _ _ fun x ↦ by simp [alphaArc])
+    (Fintype.sum_equiv d.pointEquiv.symm _ _ fun x ↦ by simp [betaArc])
 
 /-- The intersection point before a given one on its `α`-circle is its predecessor in the region
 system. -/
@@ -248,6 +314,18 @@ theorem nonempty_markedParams_beta (hβ : Function.Surjective H.beta) (j : Fin n
   obtain ⟨θ, hθ⟩ := d.curves.toHeegaardIntersectionSystem_beta_eq_iff.1 (d.beta_pointEquiv q)
   exact ⟨θ, CircleSystem.mem_markedParams _ |>.2 (hθ ▸ (d.pointEquiv q).property)⟩
 
+/-- If every `α`-curve and every `β`-curve carries an intersection point, the arcs of both families
+make up all of the circles. -/
+theorem iUnion_range_curveArc (hα : Function.Surjective H.alpha)
+    (hβ : Function.Surjective H.beta) :
+    ⋃ a, range (d.curveArc a) = d.curves.alpha.support ∪ d.curves.beta.support := by
+  rw [← CircleSystem.iUnion_range_arc _ d.continuous_alpha
+      d.curves.intersectionPoints_subset_support_alpha (d.nonempty_markedParams_alpha hα),
+    ← CircleSystem.iUnion_range_arc _ d.continuous_beta
+      d.curves.intersectionPoints_subset_support_beta (d.nonempty_markedParams_beta hβ),
+    iUnion_sum, ← d.pointEquiv.surjective.iUnion_comp, ← d.pointEquiv.surjective.iUnion_comp]
+  simp only [curveArc_inl, curveArc_inr]
+
 /-- **The class of a combination of whole curves.** If every `α`-curve and every `β`-curve carries
 an intersection point, the cycle `∑ aᵢ αᵢ + ∑ bⱼ βⱼ` of `α ∪ β` has class
 `∑ aᵢ [αᵢ] + ∑ bⱼ [βⱼ]`. -/
@@ -262,6 +340,22 @@ theorem arcClass_eq_sum (hα : Function.Surjective H.alpha) (hβ : Function.Surj
       (d.nonempty_markedParams_beta hβ) (c := c.val.2 ∘ d.pointEquiv.symm) (fun x ↦ by
         rw [Function.comp_apply, hb, d.index_beta_eq]), arcClass_apply, ← map_add, ← map_add]
   exact congrArg _ (congrArg _ (Subtype.ext (d.arcChain_apply c)))
+
+/-- **Null-homologous combinations of whole curves.** If every `α`-curve and every `β`-curve carries
+an intersection point, the cycle `∑ aᵢ αᵢ + ∑ bⱼ βⱼ` of `α ∪ β` is null-homologous exactly when
+`(a, b)` is a relation `∑ aᵢ [αᵢ] + ∑ bⱼ [βⱼ] = 0` between the classes of the circles. -/
+theorem arcClass_eq_zero_iff_mem_ker (hα : Function.Surjective H.alpha)
+    (hβ : Function.Surjective H.beta) {a b : Fin n → ℤ} {c : H.arcCycles}
+    (hc : c.val = (a ∘ H.alpha, b ∘ H.beta)) :
+    d.arcClass c = 0 ↔ (a, b) ∈ LinearMap.ker
+      ((Fintype.linearCombination ℤ d.alphaClass).coprod
+        (Fintype.linearCombination ℤ d.betaClass)) := by
+  rw [d.arcClass_eq_sum hα hβ (fun q ↦ congrFun (congrArg Prod.fst hc) q)
+    (fun q ↦ congrFun (congrArg Prod.snd hc) q), LinearMap.mem_ker, LinearMap.coprod_apply,
+    Fintype.linearCombination_apply, Fintype.linearCombination_apply]
+  -- `Fintype.linearCombination` uses the `ℤ`-module structure of homology and `arcClass_eq_sum` the
+  -- integer multiples of the additive group: the two actions agree only propositionally.
+  congr! 2 <;> exact Finset.sum_congr rfl fun _ _ ↦ (int_smul_eq_zsmul _ _ _).symm
 
 /-- The subgroup `⟨[αᵢ], [βⱼ]⟩` of `H₁(X; ℤ)` generated by the classes of the circles of a
 drawing. -/

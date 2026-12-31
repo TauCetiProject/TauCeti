@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Valuation.Spectral
 
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Basic
 
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
 import TauCeti.RingTheory.Huber.Continuous.PowerBounded
 import TauCeti.RingTheory.Huber.Restricted.Noetherian
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Complete
@@ -221,10 +220,6 @@ valuation. -/
 theorem eq_maximalIdealPoint_iff (h𝔪 : IsClosed (𝔪 : Set A)) (x : spa (powerBoundedSubring A)) :
     x = maximalIdealPoint K 𝔪 h𝔪 ↔ x.val.supp = 𝔪 := by
   refine ⟨fun h ↦ h ▸ supp_maximalIdealPoint h𝔪, fun hx ↦ ?_⟩
-  -- `x` pulls back to a point of `Spa (K, K°)`, so it compares scalars by their norms
-  have hK := comap_mem_spa (continuous_algebraMap K A) (fun c hc ↦ mem_powerBoundedSubring.mpr
-    (isPowerBounded_algebraMap_of_norm_le_one
-      (isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp hc)))) x.property
   -- the valuation of `x` factors through the residue field `A ⧸ 𝔪`
   have hle : 𝔪 ≤ x.val.valuation.supp := hx ▸ (supp_eq_valuation_supp x.val).le
   set w := x.val.valuation.onQuot hle
@@ -232,7 +227,8 @@ theorem eq_maximalIdealPoint_iff (h𝔪 : IsClosed (𝔪 : Set A)) (x : spa (pow
     rw [← Valuation.comap_apply, Valuation.onQuot_comap_eq]
   have hequiv : w.IsEquiv (spectralValuation K (A ⧸ 𝔪)) :=
     (w.isEquiv_spectralValuation_iff).mpr fun c d ↦ by
-      simpa [← Ideal.Quotient.mk_algebraMap, hw] using vle_iff_norm_le_of_mem_spa hK c d
+      simpa [← Ideal.Quotient.mk_algebraMap, hw] using
+        valuation_algebraMap_le_iff_norm_le_of_mem_spa x.property c d
   refine Subtype.ext (ext' fun a b ↦ ?_)
   rw [maximalIdealPoint_val, vle_ofValuation, ← valuation_le_iff, ← hw, ← hw]
   exact hequiv a b

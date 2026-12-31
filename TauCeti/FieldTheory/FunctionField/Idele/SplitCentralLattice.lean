@@ -10,7 +10,7 @@ import Mathlib.LinearAlgebra.FreeModule.Int
 import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.GroupTheory.Index.Map
 import TauCeti.GroupTheory.Index.Pi
-import TauCeti.GroupTheory.Index.SupDisjoint
+import TauCeti.GroupTheory.Index.Sup.Disjoint
 
 /-!
 # Central lattices for split tori over a function field

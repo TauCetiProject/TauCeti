@@ -106,7 +106,8 @@ theorem z_mul_frobeniusEquiv_symm_mu_mul_E_dvd_map_sub (ε : PreTilt (𝒪[C]) p
       WittVector.map (PreTilt.map p τ) s - s := by
   have hdvd : c.z * (frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm (mu p ε) * c.E ∣ c.z * mu p ε := by
     rw [mul_assoc, mul_comm ((frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm (mu p ε)) c.E]
-    exact mul_dvd_mul_left c.z (c.associated_E_mul_frobeniusEquiv_symm_mu ε hε).dvd
+    exact mul_dvd_mul_left c.z
+      (c.associated_E_mul_frobeniusEquiv_symm_mu (c.associated_E_xi ε hε)).dvd
   exact hdvd.trans (c.z_mul_mu_dvd_map_sub ε hε τ hconst hz hs)
 
 end TauCeti.Perfectoid.Chart
