@@ -96,14 +96,14 @@ theorem nonempty_sections_frameSheaf_iff :
     exact ⟨asIso (M.unitHomEquiv.symm t)⟩
   · rw [frameSheafObjEquiv_map, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
     exact (PresheafOfModules.naturality_apply e.hom.val f _).symm.trans
-      (congrArg (e.hom.val.app V) (map_one (R.obj.map f).hom))
+      (congrArg (e.hom.val.app V) (PresheafOfModules.unit_map_one R.obj f))
 
 end FrameSheaf
 
 open CategoryTheory.Sheaf
 
 variable {R : Sheaf J CommRingCat.{u}} [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  {M N : SheafOfModules.{u} (ringCatSheaf R)}
+  {M N L : SheafOfModules.{u} (ringCatSheaf R)}
 
 /-- The units of `R(U)` act on the frames of `M` over `U` by multiplication. -/
 instance (U : Cᵒᵖ) : SMul ((unitsGrpSheaf R).obj.obj U) ((frameSheaf M).obj.obj U) where
@@ -209,6 +209,22 @@ lemma frameTorsorMap_hom_app [IsInvertible M] (e : M ≅ N)
     (frameTorsorMap e).hom.hom.app U s = (frameSheafObjEquiv U).symm
       ⟨e.hom.val.app U (frameSheafObjEquiv U s).val, (frameSheafObjEquiv U s).property.map_iso e⟩ :=
   (rfl)
+
+/-- The identity of `M` induces the identity on the torsor of frames. -/
+@[simp]
+lemma frameTorsorMap_refl [IsInvertible M] : frameTorsorMap (Iso.refl M) = 𝟙 (frameTorsor M) :=
+  Torsor.hom_ext <| Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ by
+    ext s
+    exact (frameTorsorMap_hom_app _ s).trans ((frameSheafObjEquiv U).symm_apply_apply s)
+
+/-- A composition of isomorphisms induces the composition on the torsors of frames. -/
+lemma frameTorsorMap_trans [IsInvertible M] (e : M ≅ N) (e' : N ≅ L) :
+    haveI : IsInvertible N := .of_iso e
+    frameTorsorMap (e ≪≫ e') = frameTorsorMap e ≫ frameTorsorMap e' := by
+  have : IsInvertible N := .of_iso e
+  refine Torsor.hom_ext <| Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ ?_
+  ext s
+  rfl
 
 end Invertible
 

@@ -131,14 +131,20 @@ private lemma isSheaf_equivariantHom : Presieve.IsSheaf J P.equivariantHom.toFun
   refine (((isSheaf_iff_isSheaf_of_type _ _).1 hR).isSeparated _
     (J.pullback_stable V.hom hφ)).ext fun Y k hk ↦ ?_
   let ψ := (presheafHom P.sheaf.obj (R.obj ⋙ forget CommRingCat)).map (k ≫ V.hom).op φ
-  have hn (q : P.sheaf.obj.obj (op V.left)) :
-      R.obj.map k.op (homApp φ V q) = homApp ψ (Over.mk (𝟙 Y)) (P.sheaf.obj.map k.op q) :=
+  -- the restriction of `φ` along `k` is `ψ` over `Y`, here with values in the ring `R(Y)`
+  let c (q : P.sheaf.obj.obj (op Y)) : R.obj.obj (op Y) := homApp ψ (Over.mk (𝟙 Y)) q
+  have hc (q : P.sheaf.obj.obj (op V.left)) :
+      R.obj.map k.op (homApp φ V q) = c (P.sheaf.obj.map k.op q) :=
     (NatTrans.naturality_apply φ (Over.homMk k : Over.mk (k ≫ V.hom) ⟶ V).op q).symm.trans
       (ConcreteCategory.congr_hom (presheafHom_map_app_op_mk_id (k ≫ V.hom) φ) _).symm
-  have hu := congrArg Units.val (unitsGrpSheafObjEquiv_symm_map k.op g)
-  refine (map_mul (R.obj.map k.op).hom _ _).trans (Eq.trans ?_ (hn p).symm)
-  refine (congrArg₂ (· * ·) hu.symm ((hn _).trans (congrArg _ (P.map_smul k.op g p)))).trans ?_
-  exact hk (Over.mk (𝟙 Y)) _ _
+  calc R.obj.map k.op (((unitsGrpSheafObjEquiv R _).symm g).val * homApp φ V (g • p))
+      = R.obj.map k.op ((unitsGrpSheafObjEquiv R _).symm g).val *
+          R.obj.map k.op (homApp φ V (g • p)) := map_mul (R.obj.map k.op).hom _ _
+    _ = ((unitsGrpSheafObjEquiv R _).symm ((unitsGrpSheaf R).obj.map k.op g)).val *
+          c ((unitsGrpSheaf R).obj.map k.op g • P.sheaf.obj.map k.op p) := by
+        rw [hc, P.map_smul, unitsGrpSheafObjEquiv_symm_map, Units.coe_map, MonoidHom.coe_ofClass]
+    _ = c (P.sheaf.obj.map k.op p) := hk (Over.mk (𝟙 Y)) _ _
+    _ = R.obj.map k.op (homApp φ V p) := (hc p).symm
 
 /-- A coordinate function over `U` is an equivariant morphism from `P` to `R` over `U`: both are
 families indexed by the arrows into `U`, written as arrows of `Cᵒᵖ` or as objects of `Over U`. -/
@@ -212,8 +218,8 @@ private lemma mul_ratio_smul (g : (unitsGrpSheaf R).obj.obj U) (p q : P.sheaf.ob
 
 private lemma map_ratio (f : U ⟶ V) (p q : P.sheaf.obj.obj U) :
     R.obj.map f (ratio p q) = ratio (P.sheaf.obj.map f p) (P.sheaf.obj.map f q) := by
-  rw [ratio, ratio, ← P.map_sdiv, unitsGrpSheafObjEquiv_symm_map]
-  rfl
+  rw [ratio, ratio, ← P.map_sdiv, unitsGrpSheafObjEquiv_symm_map, Units.coe_map,
+    MonoidHom.coe_ofClass]
 
 /-- The coordinate function of `r • p`: its value at `q` is `r * (p / q)`. -/
 private def ofCoord (p : P.sheaf.obj.obj U) (r : R.obj.obj U) : P.coordSubmodule U :=
@@ -232,8 +238,8 @@ def coordEquiv (p : P.sheaf.obj.obj U) :
     { toFun c := c.val U (𝟙 U) p
       map_add' _ _ := rfl
       map_smul' r c := by
-        rw [Submodule.coe_smul, coordFamily_smul_apply, Functor.map_id_apply]
-        rfl
+        rw [Submodule.coe_smul, coordFamily_smul_apply, Functor.map_id_apply, smul_eq_mul,
+          RingHom.id_apply]
       invFun := ofCoord p
       left_inv c := coord_ext fun V f q ↦ by
         have h := c.property.1 (𝟙 U) f p
@@ -255,15 +261,21 @@ private lemma coordEquiv_map_eq (f : U ⟶ V) (p : P.sheaf.obj.obj V)
   refine (coordFun_map f m (𝟙 V) p).trans ?_
   rw [Category.comp_id]
 
+-- `dsimp%` here and in `map_frame` writes the ring maps inside the type of `val.map f` as `simp`
+-- does, so that the left-hand side is in simp normal form.
 /-- Coordinates commute with restriction. -/
+@[simp]
 lemma coordEquiv_map (f : U ⟶ V) (p : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
-    coordEquiv (P.sheaf.obj.map f p) (P.toSheafOfModules.val.map f m) =
-      R.obj.map f (coordEquiv p m) := by
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj,
+      Functor.comp_map, CommRingCat.forgetToRingCat_map_hom]
+      (coordEquiv (P.sheaf.obj.map f p) (P.toSheafOfModules.val.map f m)) =
+        R.obj.map f (coordEquiv p m) := by
   rw [coordEquiv_eq p m, (coordFun m).property.1, Category.id_comp]
   exact coordEquiv_map_eq f _ m
 
 /-- The coordinate with respect to `g • p` is the coordinate with respect to `p` divided by `g`. -/
-lemma coordEquiv_smul (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U)
+@[simp]
+lemma mul_coordEquiv_smul (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U)
     (m : P.toSheafOfModules.val.obj U) :
     (((unitsGrpSheafObjEquiv R U).symm g : (R.obj.obj U)ˣ) : R.obj.obj U) *
       coordEquiv (g • p) m = coordEquiv p m := by
@@ -306,10 +318,18 @@ lemma coordEquiv_smul_frame (p : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.
   (coordEquiv p).injective <| by
     rw [LinearEquiv.map_smul, coordEquiv_frame, smul_eq_mul, mul_one]
 
+/-- The section with coordinate `r` with respect to `p` is `r • frame p`. -/
+@[simp]
+lemma coordEquiv_symm_apply (p : P.sheaf.obj.obj U) (r : R.obj.obj U) :
+    (coordEquiv p).symm r = r • frame p := by
+  rw [← coordEquiv_smul_frame p ((coordEquiv p).symm r), LinearEquiv.apply_symm_apply]
+
 /-- The restriction of `frame p` is the frame of the restriction of `p`. -/
 @[simp]
 lemma map_frame (f : U ⟶ V) (p : P.sheaf.obj.obj U) :
-    P.toSheafOfModules.val.map f (frame p) = frame (P.sheaf.obj.map f p) :=
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj,
+      Functor.comp_map, CommRingCat.forgetToRingCat_map_hom]
+      (P.toSheafOfModules.val.map f (frame p)) = frame (P.sheaf.obj.map f p) :=
   (coordEquiv (P.sheaf.obj.map f p)).injective <| by
     rw [coordEquiv_map, coordEquiv_frame, coordEquiv_frame]
     exact map_one (R.obj.map f).hom
@@ -319,7 +339,7 @@ lemma frame_smul (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U) :
     frame (g • p) = (((unitsGrpSheafObjEquiv R U).symm g : (R.obj.obj U)ˣ) : R.obj.obj U) •
       frame p := by
   refine (coordEquiv (g • p)).injective ?_
-  rw [LinearEquiv.map_smul, coordEquiv_frame, smul_eq_mul, coordEquiv_smul, coordEquiv_frame]
+  rw [LinearEquiv.map_smul, coordEquiv_frame, smul_eq_mul, mul_coordEquiv_smul, coordEquiv_frame]
 
 /-- The section `frame p` is a frame of the module of `P`. -/
 lemma isFrame_frame (p : P.sheaf.obj.obj U) :

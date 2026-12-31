@@ -141,7 +141,15 @@ theorem isFrame_of_locally {s : M.val.obj U}
   intro V f
   have h := (ConcreteCategory.isIso_iff_bijective (φ.hom.app (op (Over.mk f.unop)))).1
     inferInstance
-  exact (funext (hφ (Over.mk f.unop))) ▸ h
+  -- the arrow of `Over.mk f.unop` is `f.unop`, by definition
+  rwa [funext (hφ (Over.mk f.unop))] at h
+
+/-- The restriction of a multiple `r • s|_V` to a smaller object `W`, for a presheaf of modules. -/
+private lemma map_smul_map_eq {P : PresheafOfModules.{u} R.obj} (f : U ⟶ V) (g : V ⟶ W)
+    (r : R.obj.obj V) (s : P.obj U) :
+    R.obj.map g r • P.map (f ≫ g) s = P.map g (r • P.map f s) :=
+  (congrArg _ (PresheafOfModules.map_comp_apply P f g s)).trans
+    (PresheafOfModules.map_smul P g r _).symm
 
 /-- Being a frame is local: a section which restricts to frames on a covering sieve is a frame. -/
 theorem isFrame_of_mem_sieve {s : M.val.obj U} {S : Sieve U.unop} (hS : S ∈ J U.unop)
@@ -154,8 +162,7 @@ theorem isFrame_of_mem_sieve {s : M.val.obj U} {S : Sieve U.unop} (hS : S ∈ J 
   refine isFrame_of_locally (fun V f r hr ↦ ⟨_, J.pullback_stable f.unop hS, fun W g hg ↦ ?_⟩)
     fun V f y ↦ ⟨_, J.pullback_stable f.unop hS, fun W g hg ↦ (key f g hg).2 _⟩
   refine (key f g hg).1 ?_
-  refine ((congrArg _ (PresheafOfModules.map_comp_apply M.val f g.op s)).trans
-    (PresheafOfModules.map_smul M.val g.op r _).symm).trans ?_
+  refine (map_smul_map_eq f g.op r s).trans ?_
   exact ((congrArg (M.val.map g.op) hr).trans (map_zero (M.val.map g.op).hom)).trans
     (zero_smul (R.obj.obj (op W)) _).symm
 
@@ -186,8 +193,7 @@ theorem isFrame_sheafification_unit_app [HasWeakSheafify J AddCommGrpCat.{u}]
     · exact ((hη f r).symm.trans hr).trans (map_zero (η.app V).hom).symm
     · have h : (P.map g.op) (r • P.map f p) = P.map g.op 0 := hg
       refine (hp (f ≫ g.op)).1 ?_
-      refine ((congrArg _ (PresheafOfModules.map_comp_apply P f g.op p)).trans
-        (PresheafOfModules.map_smul P g.op r _).symm).trans ?_
+      refine (map_smul_map_eq f g.op r p).trans ?_
       exact (h.trans (map_zero (P.map g.op).hom)).trans
         (zero_smul (R.obj.obj (op W)) _).symm
   · refine ⟨_, Presheaf.imageSieve_mem J ((PresheafOfModules.toPresheaf _).map η) (U := V) y,
@@ -210,7 +216,7 @@ theorem isInvertible_iff_exists_isFrame [∀ Y : C, HasWeakSheafify (J.over Y) A
 lemma isFrame_one (U : Cᵒᵖ) :
     IsFrame (M := unit R) (U := U) (1 : R.obj.obj U) := fun V f ↦ by
   have h : (fun r : R.obj.obj V ↦ r • (unit R).val.map f (1 : R.obj.obj U)) = id :=
-    funext fun r ↦ (congrArg (r * ·) (map_one (R.obj.map f).hom)).trans (mul_one r)
+    funext fun r ↦ (congrArg (r * ·) (PresheafOfModules.unit_map_one R.obj f)).trans (mul_one r)
   rw [h]
   exact Function.bijective_id
 

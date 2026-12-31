@@ -17,11 +17,10 @@ Let `R` be a sheaf of commutative rings on a small site. The Picard group `Pic R
 isomorphism classes of the invertible `R`-modules, those which are locally isomorphic to `R`, under
 the tensor product. The class of `R` is the unit and the class of the dual is the inverse.
 
-For the structure sheaf of a complex manifold this is the group of holomorphic line bundles, and
-for the structure sheaf of a ringed space it is the Picard group of the ringed space. "Invertible"
-means locally free of rank one, as in `TauCeti.SheafOfModules.IsInvertible`; when the site is not
-locally ringed, the tensor product can have further invertible objects, and they are not
-in `Pic R`.
+"Invertible" means locally free of rank one, as in `TauCeti.SheafOfModules.IsInvertible`. For the
+structure sheaf of a locally ringed space, such as a complex manifold, `Pic R` is the Picard group
+of the space. When the site is not locally ringed, the tensor product can have further invertible
+objects, and they are not in `Pic R`.
 
 ## Main definitions
 
@@ -140,15 +139,17 @@ theorem mk_tensorProduct [IsInvertible.{u, u, u} M] [IsInvertible.{u, u, u} N] :
 @[simp]
 theorem mk_unit :
     mk (SheafOfModules.unit (ringCatSheaf R)) = 1 :=
+  -- `1` is the class of the tensor unit (`Skeleton.one_eq`), and the tensor unit of the full
+  -- subcategory is that of all modules, which is the structure sheaf by `tensorUnit_eq`
   (rfl)
 
 /-- The class of an invertible module is trivial exactly when the module is free of rank one. -/
+@[simp]
 theorem mk_eq_one_iff [IsInvertible.{u, u, u} M] :
     mk M = 1 ↔ Nonempty (M ≅ SheafOfModules.unit (ringCatSheaf R)) := by
   rw [← mk_unit, mk_eq_mk_iff]
 
 /-- The class of the dual is the inverse of the class. -/
-@[simp]
 theorem mk_dual [IsInvertible.{u, u, u} M] : mk M.dual = (mk M)⁻¹ := by
   refine eq_inv_of_mul_eq_one_right ?_
   rw [← mk_tensorObj, mk_eq_one_iff]

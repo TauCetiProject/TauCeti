@@ -19,7 +19,7 @@ by scalar multiplication, is an isomorphism of groups
 `Pic R ≃* H¹(Rˣ)`,
 both for `H¹(Rˣ)` the group of isomorphism classes of `Rˣ`-torsors
 (`CategoryTheory.Sheaf.Pic.mulEquivNonabelianH1`) and for the sheaf cohomology of the abelian
-sheaf `Rˣ` (`CategoryTheory.Sheaf.Pic.mulEquivH`). The inverse sends a torsor `P` to the module
+sheaf `Rˣ` (`CategoryTheory.Sheaf.Pic.mulEquivSheafH`). The inverse sends a torsor `P` to the module
 `P.toSheafOfModules` glued from trivial lines along `P`.
 
 It is a homomorphism because the products of frames of `M` and of `N` are frames of `M ⊗ N`, it is
@@ -42,7 +42,8 @@ classes of torsors with sheaf cohomology and makes no statement about Čech coho
 * The group isomorphism with the classes of torsors follows that for line bundles on a scheme in
   `TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Tensor` and its comparison with cohomology in
   `TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Cohomology`. There the units act on frames by
-  the inverse of scalar multiplication, so the classes are the inverses of the ones here.
+  the inverse of scalar multiplication, so the classes of torsors are the inverses of the ones here.
+  The comparison with cohomology there negates the class to compensate for this.
 -/
 
 public section
@@ -116,25 +117,27 @@ variable [HasSheafify J AddCommGrpCat.{u}] [HasExt.{w} (Sheaf J AddCommGrpCat.{u
 variable (R) in
 /-- The Picard group of `R` is isomorphic to the first sheaf cohomology group of the units of `R`,
 by sending an invertible module to the class of its torsor of frames. -/
-def mulEquivH : Pic R ≃* Multiplicative (H ((additiveUnitsFunctor J).obj R) 1) :=
+def mulEquivSheafH : Pic R ≃* Multiplicative (H ((additiveUnitsFunctor J).obj R) 1) :=
   (mulEquivNonabelianH1 R).trans
     (NonabelianH1.mulEquivSheafH.{w, u, u, u} ((additiveUnitsFunctor J).obj R))
 
 /-- The class of an invertible module corresponds to the cohomology class of its torsor of
 frames. -/
 @[simp]
-theorem mulEquivH_mk [IsInvertible.{u, u, u} M] :
-    mulEquivH R (mk M) = .ofAdd (NonabelianH1.equivSheafH.{w, u, u, u}
+theorem mulEquivSheafH_mk [IsInvertible.{u, u, u} M] :
+    mulEquivSheafH R (mk M) = .ofAdd (NonabelianH1.equivSheafH.{w, u, u, u}
       ((additiveUnitsFunctor J).obj R) (.mk (SheafOfModules.frameTorsor.{u, u, u} M))) := by
-  rw [mulEquivH, MulEquiv.trans_apply, mulEquivNonabelianH1_mk,
+  rw [mulEquivSheafH, MulEquiv.trans_apply, mulEquivNonabelianH1_mk,
     NonabelianH1.mulEquivSheafH_apply.{w, u, u, u}]
 
-/-- The cohomology class of a torsor `P` corresponds to the class of the module glued along `P`. -/
+/-- The cohomology class of a torsor `P` corresponds to the class of the module glued along
+`P`. -/
 @[simp]
-theorem mulEquivH_symm_ofAdd_equivSheafH (P : Torsor (unitsGrpSheaf R)) :
-    (mulEquivH R).symm (.ofAdd (NonabelianH1.equivSheafH.{w, u, u, u}
+theorem mulEquivSheafH_symm_ofAdd_equivSheafH (P : Torsor (unitsGrpSheaf R)) :
+    (mulEquivSheafH R).symm (.ofAdd (NonabelianH1.equivSheafH.{w, u, u, u}
       ((additiveUnitsFunctor J).obj R) (.mk P))) = mk P.toSheafOfModules := by
-  rw [mulEquivH, MulEquiv.symm_trans_apply, NonabelianH1.mulEquivSheafH_symm_apply.{w, u, u, u},
-    toAdd_ofAdd, Equiv.symm_apply_apply, mulEquivNonabelianH1_symm_mk]
+  rw [mulEquivSheafH, MulEquiv.symm_trans_apply,
+    NonabelianH1.mulEquivSheafH_symm_apply.{w, u, u, u}, toAdd_ofAdd,
+    Equiv.symm_apply_apply, mulEquivNonabelianH1_symm_mk]
 
 end CategoryTheory.Sheaf.Pic
