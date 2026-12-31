@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.LogGradientEstimate
 public import TauCeti.Analysis.PDE.Incompressible.NavierStokesHsSolution.Continuation
 import TauCeti.Analysis.ODE.Gronwall.Majorant
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Continuity
 
 /-!
 # The Beale–Kato–Majda criterion
@@ -44,9 +43,6 @@ Grönwall's inequality for an integrand under the majorant `K (1 + ‖u(a)‖₂
 
 ## Main declarations
 
-* `TauCeti.IsNavierStokesHsSolution.memLp_top_vorticity`: the vorticity is bounded at every time.
-* `TauCeti.IsNavierStokesHsSolution.continuousOn_lpNorm_vorticity`: `‖Ω(t)‖_∞` is continuous
-  in `t`.
 * `TauCeti.exists_norm_le_exp_mul_exp_integral_vorticity_of_isNavierStokesHsSolution`: the
   double-exponential bound.
 * `TauCeti.exists_gt_isNavierStokesHsSolution_of_integrableOn_vorticity`: **the Beale–Kato–Majda
@@ -80,45 +76,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {s : ℝ}
 
 local notation "E_ℂ" => WithLp 2 (Complexification E)
-
-section Solution
-
-variable {hs : (finrank ℝ E : ℝ) / 2 + 1 < s} {ν a b : ℝ} {u : ℝ → E → E} {p : ℝ → E → ℝ}
-
-namespace IsNavierStokesHsSolution
-
-/-- The vorticity of an `Hˢ` solution is bounded at every time. -/
-theorem memLp_top_vorticity (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ}
-    (ht : t ∈ Icc a b) : MemLp (vorticity (u t)) ∞ volume :=
-  (h.memLp_top_fderiv ht).of_le_mul (continuous_vorticity <|
-    (h.contDiff (k := 1) (by push_cast; linarith) ht).continuous_fderiv
-      one_ne_zero).aestronglyMeasurable (.of_forall (norm_vorticity_le (u t)))
-
-/-- **The sup norm of the vorticity is continuous in time.** For an `Hˢ` solution of the
-Navier–Stokes equations, `t ↦ ‖Ω(t)‖_∞` is continuous on `[a, b]`. -/
-theorem continuousOn_lpNorm_vorticity (h : IsNavierStokesHsSolution hs ν a b u p) :
-    ContinuousOn (fun t ↦ lpNorm (vorticity (u t)) ∞ volume) (Icc a b) := by
-  have hs₁ : (finrank ℝ E : ℝ) + 2 < 2 * s := by linarith
-  obtain ⟨w, -, -, hw, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  obtain ⟨C, hC₀, hC⟩ :=
-    exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := E) hs₁
-  have hd (t : ℝ) (ht : t ∈ Icc a b) (x : E) : DifferentiableAt ℝ (u t) x :=
-    h.differentiable_velocity t ht x
-  -- The vorticities at two times differ by at most `2 C` times the distance of the `Hˢ` paths.
-  refine continuousOn_lpNorm_of_lpNorm_sub_le (L := 2 * C) le_top hw
-    (fun _ ↦ h.memLp_top_vorticity) fun t ht t' ht' ↦ ?_
-  rw [dist_eq_norm]
-  refine (lpNorm_mono_real (memLp_top_const (2 * C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
-  · rw [Pi.sub_apply, ← vorticity_sub (hd t ht x) (hd t' ht' x)]
-    refine (norm_vorticity_le _ x).trans ?_
-    rw [mul_assoc]
-    gcongr
-    exact hC (toZeroAtInfty_sub_eq_complexificationOfReal _ (hu t ht) (hu t' ht')) x
-  · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
-
-end IsNavierStokesHsSolution
-
-end Solution
 
 /-- The `Hˢ` energy estimate in logarithmic form: along an `Hˢ` solution,
 `log⁺ ‖w(τ)‖_{Hˢ} ≤ log⁺ ‖w(a)‖_{Hˢ} + ∫ₐ^τ C ‖∇u‖_∞`. -/
