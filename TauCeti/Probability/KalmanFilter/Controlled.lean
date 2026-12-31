@@ -187,7 +187,7 @@ theorem inputFiltMean_def (k : ℕ) :
 
 /-- A zero input matrix recovers the uncontrolled predictor. -/
 @[simp]
-theorem inputPredMean_zero_input : M.inputPredMean 0 ys us = M.predMean ys := by
+theorem inputPredMean_zero_inputMatrix : M.inputPredMean 0 ys us = M.predMean ys := by
   funext k
   induction k with
   | zero => simp
@@ -195,7 +195,7 @@ theorem inputPredMean_zero_input : M.inputPredMean 0 ys us = M.predMean ys := by
 
 /-- A zero input matrix recovers the uncontrolled filtered mean. -/
 @[simp]
-theorem inputFiltMean_zero_input : M.inputFiltMean 0 ys us = M.filtMean ys := by
+theorem inputFiltMean_zero_inputMatrix : M.inputFiltMean 0 ys us = M.filtMean ys := by
   funext k
   simp [inputFiltMean_def, filtMean_def]
 
@@ -205,7 +205,8 @@ variable {x w v} {y : ℕ → Ω → EuclideanSpace ℝ κ}
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- When the input matrix vanishes, the policy leaves the state unchanged. -/
-theorem ctrlState_zero_input (hx : ∀ k ω, x (k + 1) ω = (M.A k).toEuclideanLin (x k ω) + w k ω) :
+theorem ctrlState_zero_inputMatrix
+    (hx : ∀ k ω, x (k + 1) ω = (M.A k).toEuclideanLin (x k ω) + w k ω) :
     M.ctrlState 0 π x w v = x := by
   funext k ω
   induction k with
@@ -214,8 +215,8 @@ theorem ctrlState_zero_input (hx : ∀ k ω, x (k + 1) ω = (M.A k).toEuclideanL
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The difference of the states follows the noiseless dynamics with the realized input. -/
-theorem ctrlState_sub_succ (hx : ∀ k ω, x (k + 1) ω = (M.A k).toEuclideanLin (x k ω) + w k ω)
-    (k : ℕ) (ω : Ω) :
+theorem ctrlState_sub_succ (k : ℕ) (ω : Ω)
+    (hx : x (k + 1) ω = (M.A k).toEuclideanLin (x k ω) + w k ω) :
     M.ctrlState B π x w v (k + 1) ω - x (k + 1) ω =
       (M.A k).toEuclideanLin (M.ctrlState B π x w v k ω - x k ω) +
         (B k).toEuclideanLin (M.ctrlInput B π x w v k ω) := by
@@ -224,8 +225,8 @@ theorem ctrlState_sub_succ (hx : ∀ k ω, x (k + 1) ω = (M.A k).toEuclideanLin
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The difference of the observations is the observed difference of the states. -/
-theorem ctrlObs_sub (hy : ∀ k ω, y k ω = (M.C k).toEuclideanLin (x k ω) + v k ω)
-    (k : ℕ) (ω : Ω) :
+theorem ctrlObs_sub (k : ℕ) (ω : Ω)
+    (hy : y k ω = (M.C k).toEuclideanLin (x k ω) + v k ω) :
     M.ctrlObs B π x w v k ω - y k ω =
       (M.C k).toEuclideanLin (M.ctrlState B π x w v k ω - x k ω) := by
   rw [ctrlObs_def, hy, add_sub_add_right_eq_sub, map_sub]
@@ -251,7 +252,7 @@ theorem ctrlFiltError_eq
     have hi : z j - (M.C j).toEuclideanLin (M.inputPredMean B z u j) =
         ys j - (M.C j).toEuclideanLin (M.predMean ys j) := by
       rw [sub_eq_sub_iff_sub_eq_sub, ← map_sub, ← hp]
-      exact M.ctrlObs_sub B π hy j ω
+      exact M.ctrlObs_sub B π j ω (hy j ω)
     refine ⟨?_, hi.trans (M.innovation_def y j ω).symm⟩
     rw [sub_eq_sub_iff_sub_eq_sub, inputFiltMean_def, filtMean_def, hi,
       add_sub_add_right_eq_sub, hp]
@@ -259,7 +260,8 @@ theorem ctrlFiltError_eq
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [ctrlState_sub_succ _ _ _ hx, sub_eq_sub_iff_sub_eq_sub.mp (correct k ih).1,
+    rw [M.ctrlState_sub_succ B π k ω (hx k ω),
+      sub_eq_sub_iff_sub_eq_sub.mp (correct k ih).1,
       inputPredMean_succ, predMean_succ, map_sub, add_sub_right_comm]
 
 /-! ## The information in the observations -/
@@ -267,6 +269,14 @@ theorem ctrlFiltError_eq
 section Information
 
 variable {π}
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- A measurable decision applied to a measurable controlled window gives a measurable input. -/
+theorem measurable_ctrlInput [MeasurableSpace Ω] {k : ℕ} (hπ : Measurable (π k))
+    (hz : Measurable (obsWindow (M.ctrlObs B π x w v) k)) :
+    Measurable (M.ctrlInput B π x w v k) := by
+  rw [funext (M.ctrlInput_def B π x w v k)]
+  exact hπ.comp hz
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The effect of past inputs on the current state is measurable whenever the preceding
@@ -279,10 +289,9 @@ theorem measurable_ctrlState_sub [MeasurableSpace Ω]
   induction k with
   | zero => simp
   | succ k ih =>
-    have hu : Measurable (M.ctrlInput B π x w v k) := by
-      rw [funext (M.ctrlInput_def B π x w v k)]
-      exact (hπ k k.lt_succ_self).comp (measurable_obsWindow fun j hj ↦ hz j (by omega))
-    simp_rw [M.ctrlState_sub_succ B π hx]
+    have hu := M.measurable_ctrlInput B (hπ k k.lt_succ_self)
+      (measurable_obsWindow fun j hj ↦ hz j (by omega))
+    rw [funext fun ω ↦ M.ctrlState_sub_succ B π (v := v) k ω (hx k ω)]
     exact ((M.A k).toEuclideanLin.continuous_of_finiteDimensional.measurable.comp
       (ih (fun j hj ↦ hπ j (by omega)) (fun j hj ↦ hz j (by omega)))).add
       ((B k).toEuclideanLin.continuous_of_finiteDimensional.measurable.comp hu)
@@ -306,7 +315,7 @@ theorem comap_ctrlObsWindow_eq [Finite κ]
       (measurable_pi_apply (⟨j, Nat.lt_succ_of_le hj⟩ : Fin (k + 1))).comp hz
   have diff (j : ℕ) (hj : j ≤ k) (hz : ∀ i < j, Measurable (M.ctrlObs B π x w v i)) :
       Measurable (fun ω ↦ M.ctrlObs B π x w v j ω - y j ω) := by
-    simp_rw [M.ctrlObs_sub B π hy]
+    rw [funext fun ω ↦ M.ctrlObs_sub B π (w := w) j ω (hy j ω)]
     exact (M.C j).toEuclideanLin.continuous_of_finiteDimensional.measurable.comp
       (M.measurable_ctrlState_sub B hx (fun i hi ↦ hπ i (hi.trans_le hj)) hz)
   constructor
@@ -320,6 +329,17 @@ theorem comap_ctrlObsWindow_eq [Finite κ]
     | ind j ih =>
       have hd := diff j hj fun i hi ↦ ih i hi (hi.le.trans hj)
       simpa only [← Pi.sub_def, sub_add_cancel] using hd.add (coord h j hj)
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- Measurability of the uncontrolled window transfers to the controlled window when the
+preceding policy decisions are measurable. -/
+theorem measurable_ctrlObsWindow [MeasurableSpace Ω] [Finite κ]
+    (hx : ∀ k ω, x (k + 1) ω = (M.A k).toEuclideanLin (x k ω) + w k ω)
+    (hy : ∀ k ω, y k ω = (M.C k).toEuclideanLin (x k ω) + v k ω)
+    {k : ℕ} (hπ : ∀ j < k, Measurable (π j)) (hyW : Measurable (obsWindow y k)) :
+    Measurable (obsWindow (M.ctrlObs B π x w v) k) := by
+  rw [measurable_iff_comap_le, M.comap_ctrlObsWindow_eq B hx hy hπ]
+  exact hyW.comap_le
 
 end Information
 
@@ -409,16 +429,29 @@ variable [MeasurableSpace Ω] {P : Measure Ω} {M π}
 at the preceding times. -/
 theorem measurable_ctrlObsWindow (h : M.IsLinearGaussianModel P x y w v) {k : ℕ}
     (hπ : ∀ j < k, Measurable (π j)) :
-    Measurable (obsWindow (M.ctrlObs B π x w v) k) := by
-  rw [measurable_iff_comap_le, M.comap_ctrlObsWindow_eq B h.state_succ h.obs hπ]
-  exact (h.measurable_obsWindow k).comap_le
+    Measurable (obsWindow (M.ctrlObs B π x w v) k) :=
+  M.measurable_ctrlObsWindow B h.state_succ h.obs hπ (h.measurable_obsWindow k)
+
+/-- The current observation is measurable if the decisions strictly before it are measurable. -/
+theorem measurable_ctrlObs (h : M.IsLinearGaussianModel P x y w v) {k : ℕ}
+    (hπ : ∀ j < k, Measurable (π j)) :
+    Measurable (M.ctrlObs B π x w v k) := by
+  simpa only [Function.comp_def, obsWindow_apply, Fin.val_last] using
+    (measurable_pi_apply (Fin.last k)).comp (h.measurable_ctrlObsWindow B hπ)
+
+/-- The controlled state at time `k` is measurable if the decisions before `k` are measurable. -/
+theorem measurable_ctrlState (h : M.IsLinearGaussianModel P x y w v) {k : ℕ}
+    (hπ : ∀ j < k, Measurable (π j)) :
+    Measurable (M.ctrlState B π x w v k) := by
+  have hd := M.measurable_ctrlState_sub B h.state_succ hπ fun j hj ↦
+    h.measurable_ctrlObs B fun i hi ↦ hπ i (hi.trans hj)
+  simpa only [← Pi.sub_def, sub_add_cancel] using hd.add (h.measurable_state k)
 
 /-- Decisions measurable through time `k` give a measurable realized input at `k`. -/
 theorem measurable_ctrlInput (h : M.IsLinearGaussianModel P x y w v)
     {k : ℕ} (hπ : ∀ j ≤ k, Measurable (π j)) :
-    Measurable (M.ctrlInput B π x w v k) := by
-  rw [funext (M.ctrlInput_def B π x w v k)]
-  exact (hπ k le_rfl).comp (h.measurable_ctrlObsWindow B fun j hj ↦ hπ j hj.le)
+    Measurable (M.ctrlInput B π x w v k) :=
+  M.measurable_ctrlInput B (hπ k le_rfl) (h.measurable_ctrlObsWindow B fun j hj ↦ hπ j hj.le)
 
 /-- **The Kalman filter with known inputs.** Given the controlled observations through
 time `k`, the controlled state has a Gaussian law with the estimate obtained by replaying
