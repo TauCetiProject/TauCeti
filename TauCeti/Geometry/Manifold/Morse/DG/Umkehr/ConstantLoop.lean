@@ -35,7 +35,9 @@ hypersurfaces of cotangent bundles. Let a hypersurface of `T^*Q` bound a relativ
 `π_U ∘ u` has nonzero degree. Their criterion asks for a class in the kernel of the constant loops
 of `Q` outside the kernel of the Umkehr map `π_{U!}`. Since `(π_U ∘ u)_! = u_! ∘ π_{U!}`, a class
 outside `ker (π_U ∘ u)_!` is outside `ker π_{U!}`. The results below give such a class for
-`φ = π_U ∘ u : S → Q`; they do not treat the domain `U` or its Umkehr map.
+`φ = π_U ∘ u : S → Q`; they do not treat the domain `U` or its Umkehr map. For a domain which is a
+sublevel of a closed manifold, this is done over `ℤ/2` in
+`TauCeti.Geometry.Manifold.Morse.DG.Datum.ConstantLoop`.
 
 **The proof** combines two facts.
 
@@ -43,7 +45,8 @@ outside `ker (π_U ∘ u)_!` is outside `ker π_{U!}`. The results below give su
   `ker i_*` contains a class `z` with `d • z ≠ 0`
   (`TauCeti.BrownModel.exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop`). Over
   `ℤ/2` the kernel is nonzero if `π₂(Y)` is nontrivial or squaring is not onto some `π_{ℓ+3}(Y)`
-  (`TauCeti.BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two`).
+  (`exists_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop_zmod_two` in
+  the namespace `TauCeti.IsAdaptedPseudoGradient`).
 * The direct map after the Umkehr map is `φ_* φ_! = d · Id`, so `d` kills `ker φ_!`. In the
   namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, this is
   `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuousDegree_smul` with
@@ -476,24 +479,17 @@ theorem
             (fibrationLocalSystem (ZMod 2) (ContinuousMap.const Unit (constContractibleLoop y₀))
               (constContractibleLoop y₀)))) (-(n : ℤ))).hom := by
   classical
-  obtain ⟨n, z, hz, hz₀⟩ : ∃ n : ℕ, ∃ z, (homologyMap (ψ.directMap (fibrationLocalSystem (ZMod 2)
-      (ContinuousMap.const Unit (constContractibleLoop y₀)) (constContractibleLoop y₀)))
-        (-(n : ℤ))).hom z = 0 ∧ z ≠ 0 := by
-    generalize (hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite = m at *
-    subst hB
-    exact BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two Y y₀ hY B
-      B' ψ hk_mem hk
-  obtain ⟨z', hz', hrz'⟩ :=
-    (hX₁.neg hf₁).exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
-      hf₁.neg _ _ _ _ _ ψ _ d _ ⟨z, hz, smul_ne_zero hd₀ hz₀⟩
-  -- If `φ_!` killed `z'`, then so would `φ_* φ_! = d · Id`.
-  exact ⟨n, fun hle ↦ hrz' (smul_eq_zero_of_homologyMap_comp_eq_smul_id _ _ _ _
+  obtain ⟨n, z, hz, hz₀⟩ := (hX₁.neg hf₁)
+    |>.exists_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop_zmod_two
+      hf₁.neg _ _ _ hB B' ψ hk_mem hk hY
+  -- If `φ_!` killed `z`, then so would `φ_* φ_! = d · Id`, with `d ≠ 0`.
+  exact ⟨n, fun hle ↦ smul_ne_zero hd₀ hz₀ (smul_eq_zero_of_homologyMap_comp_eq_smul_id _ _ _ _
     (homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul h h₀ h₁ hf₀ hf₁ h' hφ
       hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε hT hμT hT' hμT' hμΓ hΓ hdim hμ hν
       hd ((DGLocalSystem.pullback (ZMod 2) constContractibleLoop rfl).obj
         (fibrationLocalSystem (ZMod 2) (ContinuousMap.const Unit (constContractibleLoop y₀))
           (constContractibleLoop y₀))) (-(n : ℤ)))
-      (LinearMap.mem_ker.1 (hle (LinearMap.mem_ker.2 hz'))))⟩
+      (LinearMap.mem_ker.1 (hle (LinearMap.mem_ker.2 hz))))⟩
 
 end ModTwo
 

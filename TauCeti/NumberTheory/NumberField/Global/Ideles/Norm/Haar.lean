@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Splitting
 public import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Measure.Haar.Quotient
+import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 
 /-!
 # Integrating over the norm fibres of the idele class group
@@ -22,6 +27,15 @@ of the infinite place used for the splitting. This gives the iterated integral o
 that is used in Tate's zeta integrals (J. Tate, *Fourier analysis in number fields and Hecke's
 zeta-functions*, §4). A unitary character nontrivial on the norm-one group kills the constant
 part of a fibre average, so only the fluctuation on that fibre contributes.
+
+For an arbitrary Haar measure on the class group,
+`MeasureTheory.Measure.integrable_min_ideleClassNorm_rpow` shows that `min (‖c‖ ^ a) (‖c‖ ^ b)` is
+integrable for `a < 0 < b`: the class group is covered by the compact shells
+`q ^ k ≤ ‖c‖ ≤ q ^ (k + 1)`, `k ∈ ℤ`, which are translates of each other.
+
+A Haar measure on the ideles, restricted to a fundamental domain for the principal ideles, also
+induces a Haar measure on the class group
+(`MeasureTheory.IsFundamentalDomain.isHaarMeasure_map_ideleClassGroup_mk`).
 -/
 
 public noncomputable section
@@ -32,6 +46,23 @@ open scoped NNReal NumberField
 namespace TauCeti.GlobalNumberFields
 
 open IdeleClassGroup
+
+section FundamentalDomain
+
+variable {K : Type*} [Field K] [NumberField K] [MeasurableSpace (IdeleGroup (𝓞 K) K)]
+  [BorelSpace (IdeleGroup (𝓞 K) K)]
+
+/-- The pushforward to the idele class group of a Haar measure on the ideles, restricted to a
+fundamental domain for the principal ideles, is a Haar measure. -/
+theorem _root_.MeasureTheory.IsFundamentalDomain.isHaarMeasure_map_ideleClassGroup_mk
+    {μ : Measure (IdeleGroup (𝓞 K) K)} [μ.IsHaarMeasure]
+    [BorelSpace (IdeleClassGroup (𝓞 K) K)] {D : Set (IdeleGroup (𝓞 K) K)}
+    (hD : IsFundamentalDomain (IdeleGroup.principalSubgroup (𝓞 K) K) D μ) :
+    ((μ.restrict D).map
+      (QuotientGroup.mk : IdeleGroup (𝓞 K) K → IdeleClassGroup (𝓞 K) K)).IsHaarMeasure :=
+  (isFundamentalDomain_op_iff.2 hD).isHaarMeasure_quotientMeasure
+
+end FundamentalDomain
 
 variable {K : Type*} [Field K] [NumberField K]
   [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)]
@@ -109,6 +140,62 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_ideleClassNorm (ν : Meas
   obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
   simpa only [Function.comp_def, normOneProdEquiv_snd] using
     measurePreserving_snd.comp (ν.measurePreserving_normOneProdEquiv w)
+
+/-- **Integrability of a function decaying at both ends of the idele class group.** For any Haar
+measure on `C_K` and reals `a < 0 < b`, the function `c ↦ min (‖c‖ ^ a) (‖c‖ ^ b)` is integrable. A
+measurable function which is `O(‖c‖ ^ a)` and `O(‖c‖ ^ b)` is thus integrable. -/
+theorem _root_.MeasureTheory.Measure.integrable_min_ideleClassNorm_rpow
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
+    Integrable (fun c : IdeleClassGroup (𝓞 K) K ↦
+      min (((ideleClassNorm c : ℝ≥0) : ℝ) ^ a) (((ideleClassNorm c : ℝ≥0) : ℝ) ^ b)) ν := by
+  set q : ℝ := 2 ^ Module.finrank ℚ K
+  have hq : 1 < q := one_lt_pow₀ one_lt_two Module.finrank_pos.ne'
+  have hq0 : 0 < q := one_pos.trans hq
+  -- the shell `q ^ k ≤ ‖c‖ ≤ q ^ (k + 1)` is compact, and the translate of the shell `k = 0` by the
+  -- class of `2_∞ ^ k`, whose norm is `q ^ k`
+  let s (k : ℤ) : TopologicalSpace.Compacts (IdeleClassGroup (𝓞 K) K) :=
+    ⟨_, isCompact_setOf_ideleClassNorm_mem_Icc (x := q ^ k) (by positivity) (q ^ (k + 1))⟩
+  have hs {k : ℤ} {c : IdeleClassGroup (𝓞 K) K} :
+      c ∈ (s k : Set _) ↔ ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Icc (q ^ k) (q ^ (k + 1)) := by
+    rw [TopologicalSpace.Compacts.coe_mk, Set.mem_ofPred_eq]
+  have hcont : Continuous fun c : IdeleClassGroup (𝓞 K) K ↦ ((ideleClassNorm c : ℝ≥0) : ℝ) :=
+    NNReal.continuous_coe.comp (Units.continuous_val.comp continuous_ideleClassNorm)
+  let f : C(IdeleClassGroup (𝓞 K) K, ℝ) :=
+    ⟨fun c ↦ min (((ideleClassNorm c : ℝ≥0) : ℝ) ^ a) (((ideleClassNorm c : ℝ≥0) : ℝ) ^ b),
+      (hcont.rpow_const fun c ↦ .inl (coe_ideleClassNorm_pos c).ne').min
+        (hcont.rpow_const fun c ↦ .inl (coe_ideleClassNorm_pos c).ne')⟩
+  have hν (k : ℤ) : ν.real (s k) = ν.real (s 0) := by
+    have h : (s k : Set (IdeleClassGroup (𝓞 K) K)) =
+        (((twoInf K ^ k : IdeleGroup (𝓞 K) K) : IdeleClassGroup (𝓞 K) K)⁻¹ * ·) ⁻¹' s 0 := by
+      ext c
+      simp only [Set.mem_preimage, hs, zpow_zero, zero_add, zpow_one]
+      exact (ideleClassNorm_inv_twoInf_zpow_mul_mem_Icc_iff k c).symm
+    rw [h, measureReal_def, measureReal_def, measure_preimage_mul]
+  have hnorm (k : ℤ) {C : ℝ} (hC : 0 ≤ C) (h : ∀ t : ℝ, 0 < t → q ^ k ≤ t → t ≤ q ^ (k + 1) →
+      min (t ^ a) (t ^ b) ≤ C) : ‖ContinuousMap.restrict (s k) f‖ ≤ C := by
+    refine (ContinuousMap.norm_le _ hC).2 fun ⟨c, hc⟩ ↦ ?_
+    have hc0 := coe_ideleClassNorm_pos c
+    rw [ContinuousMap.restrict_apply, ContinuousMap.coe_mk,
+      Real.norm_of_nonneg (le_min (by positivity) (by positivity))]
+    exact h _ hc0 (hs.1 hc).1 (hs.1 hc).2
+  refine integrable_of_summable_norm_restrict (f := f) (s := s) ?_ ?_
+  · simp only [hν]
+    refine Summable.mul_right _ (.of_nat_of_neg_add_one ?_ ?_)
+    · refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ hnorm n (C := (q ^ a) ^ n)
+        (by positivity) fun t _ ht _ ↦ (min_le_left _ _).trans ?_)
+        (summable_geometric_of_lt_one (by positivity) (Real.rpow_lt_one_of_one_lt_of_neg hq ha))
+      rw [Real.rpow_pow_comm hq0.le, ← zpow_natCast]
+      exact Real.rpow_le_rpow_of_nonpos (by positivity) ht ha.le
+    · refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ hnorm _ (C := (q ^ (-b)) ^ n)
+        (by positivity) fun t ht0 _ ht ↦ (min_le_right _ _).trans ?_)
+        (summable_geometric_of_lt_one (by positivity)
+          (Real.rpow_lt_one_of_one_lt_of_neg hq (neg_lt_zero.2 hb)))
+      rw [Real.rpow_neg hq0.le, ← Real.inv_rpow hq0.le, Real.rpow_pow_comm (by positivity)]
+      refine Real.rpow_le_rpow ht0.le (ht.trans_eq ?_) hb.le
+      rw [show -((n : ℤ) + 1) + 1 = -n by ring, zpow_neg, zpow_natCast, inv_pow]
+  · refine Set.eq_univ_of_forall fun c ↦ Set.mem_iUnion.2 ?_
+    obtain ⟨k, hk, hk'⟩ := exists_mem_Ico_zpow (coe_ideleClassNorm_pos c) hq
+    exact ⟨k, hs.2 ⟨hk, hk'.le⟩⟩
 
 /-- An integrable function of the idele class is integrated by first averaging on each norm
 fibre and then integrating in the norm coordinate. -/

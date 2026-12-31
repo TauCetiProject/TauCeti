@@ -50,6 +50,8 @@ differential over a polynomial ring whose variables move the degree; the kernel 
 
 * `TauCeti.InternalGrading.coe_decompose_submodule`: homogeneous projection in a homogeneous
   submodule is homogeneous projection in the ambient module.
+* `TauCeti.InternalGrading.finite_submodule_piece_of_finite_inter`: a piece of a homogeneous
+  submodule is finite if the submodule has only finitely many elements of that degree.
 * `TauCeti.InternalGrading.mem_ker_piece`: an element of the kernel of a homogeneous map is
   homogeneous exactly when it is homogeneous in the source.
 * `TauCeti.InternalGrading.map_subtype_ker_piece`: viewed in the source, the degree-`p` piece of
@@ -130,6 +132,14 @@ instance finite_submodule_piece (p : ι) [IsNoetherian R (G.piece p)] :
 theorem mem_submodule_piece {p : ι} {x : U} :
     x ∈ (G.submodule U hU).piece p ↔ (x : M) ∈ G.piece p :=
   Iff.rfl
+
+variable {U} in
+/-- The degree-`p` piece of a homogeneous submodule `U` is finite if `U` contains only finitely many
+elements of degree `p`. The ambient piece `G.piece p` may be infinite. -/
+theorem finite_submodule_piece_of_finite_inter {p : ι} (h : ((U : Set M) ∩ G.piece p).Finite) :
+    Finite ((G.submodule U hU).piece p) :=
+  ((h.preimage Subtype.val_injective.injOn).subset fun x hx ↦
+    ⟨x.property, (G.mem_submodule_piece U hU).1 hx⟩).to_subtype
 
 /-- A homogeneous submodule inherits the graded scalar action from the ambient module. -/
 instance gradedSMul_submodule {ιA σ : Type*} [VAdd ιA ι] [SetLike σ S] {𝒜 : ιA → σ}
