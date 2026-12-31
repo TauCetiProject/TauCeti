@@ -50,8 +50,10 @@ line applies.
   times of an interval `(a, b]`, for a function which is only integrable on this interval.
 * `Monotone.ae_tendsto_inv_smul_sub_nhdsLT`, `Monotone.ae_inv_smul_sub_eq_of_covBy`: a function with
   a density `h` for `dv` has the derivative `h` from the left, almost everywhere.
-* `Monotone.ae_tendsto_inv_smul_sub_of_tendsto_nhdsLT`: the density is the limit of the difference
-  quotients along times which approximate almost every time from the left.
+* `Monotone.ae_tendsto_inv_smul_sub_of_tendsto_nhdsLT`: at almost every time, the density is the
+  limit of the difference quotients along given approximating times. These approximate every
+  non-minimal time from the left, and are eventually equal to its immediate predecessor if there is
+  one.
 
 ## References
 
