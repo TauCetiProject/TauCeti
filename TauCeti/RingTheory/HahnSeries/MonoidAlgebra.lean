@@ -22,7 +22,7 @@ this is a ring homomorphism. The cases `M = ℕ` and `M = σ →₀ ℕ` are the
 
 ## Main definitions
 
-* `HahnSeries.summableFamilyEquivMonoidAlgebra`: the correspondence between summable families
+* `HahnSeries.summableFamilyEquivAddMonoidAlgebra`: the correspondence between summable families
   indexed by `M` and Hahn series over `R[M]`.
 * `AddMonoidAlgebra.toHahnSeries f`: the ring homomorphism from `S[M]` to `R[M]⟦Γ⟧` that maps the
   coefficients to `R⟦Γ⟧` by `f : S →+* R⟦Γ⟧` and exchanges the two kinds of coefficients.
@@ -38,7 +38,7 @@ variable {Γ R M : Type*} [PartialOrder Γ] [Semiring R]
 
 /-- Summable families of Hahn series over `R` indexed by `M` are the same as Hahn series over
 `R[M]`: the member at `m` consists of the coefficients at `m`. -/
-noncomputable def summableFamilyEquivMonoidAlgebra : SummableFamily Γ R M ≃+ R[M]⟦Γ⟧ where
+noncomputable def summableFamilyEquivAddMonoidAlgebra : SummableFamily Γ R M ≃+ R[M]⟦Γ⟧ where
   toFun s :=
     { coeff g := .ofCoeff (s.coeff g)
       isPWO_support' := s.isPWO_iUnion_support.mono fun g hg ↦ by
@@ -56,15 +56,15 @@ noncomputable def summableFamilyEquivMonoidAlgebra : SummableFamily Γ R M ≃+ 
   map_add' s t := by ext; simp
 
 @[simp]
-theorem SummableFamily.coeff_coeff_summableFamilyEquivMonoidAlgebra (s : SummableFamily Γ R M)
+theorem SummableFamily.coeff_coeff_summableFamilyEquivAddMonoidAlgebra (s : SummableFamily Γ R M)
     (g : Γ) (m : M) :
-    ((summableFamilyEquivMonoidAlgebra s).coeff g).coeff m = (s m).coeff g :=
+    ((summableFamilyEquivAddMonoidAlgebra s).coeff g).coeff m = (s m).coeff g :=
   (rfl)
 
 @[simp]
-theorem coeff_summableFamilyEquivMonoidAlgebra_symm_apply (x : R[M]⟦Γ⟧) (m : M)
+theorem coeff_summableFamilyEquivAddMonoidAlgebra_symm_apply (x : R[M]⟦Γ⟧) (m : M)
     (g : Γ) :
-    (summableFamilyEquivMonoidAlgebra.symm x m).coeff g = (x.coeff g).coeff m :=
+    (summableFamilyEquivAddMonoidAlgebra.symm x m).coeff g = (x.coeff g).coeff m :=
   (rfl)
 
 end HahnSeries

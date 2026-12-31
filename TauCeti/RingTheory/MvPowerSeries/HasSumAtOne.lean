@@ -30,7 +30,9 @@ coefficients read as Hahn series, comes from a unique Hahn series over the polyn
 The main theorem says that specialization at `1` preserves algebraicity: if `y` is algebraic over
 the polynomials `MvPolynomial σ F` and `y(1, 1, …) = z`, then `z` is algebraic over `F`. For
 `S = F = K(t)` and `z ∈ K((t))` this is Stanley's Proposition 6.1.12, for power series. It holds in
-every characteristic and for infinitely many variables.
+every characteristic and for infinitely many variables. The ring `R` need not be commutative: the
+images of the coefficients of `y` in the Hahn series are central, and this reduces the theorem to
+Hahn series over the center of `R`.
 
 ## Main definitions
 
@@ -172,12 +174,12 @@ theorem hasSumAtOne_iff_exists_hahnSeries {y : MvPowerSeries σ S} {z : R⟦Γ�
     HasSumAtOne y z ↔ ∃ x : (MvPolynomial σ R)⟦Γ⟧,
       toMvPowerSeriesOfMvPolynomial x = map (algebraMap S R⟦Γ⟧) y ∧
         mapRingHom (MvPolynomial.eval 1) x = z := by
-  rw [HasSumAtOne, summableFamilyEquivMonoidAlgebra.surjective.exists]
+  rw [HasSumAtOne, summableFamilyEquivAddMonoidAlgebra.surjective.exists]
   simp [MvPowerSeries.ext_iff]
 
 end CommSemiring
 
-section Algebraic
+section CommRing
 
 open scoped Polynomial
 
@@ -202,11 +204,8 @@ private theorem isAlgebraic_mapRingHom_eval_one {x : R[X]⟦Γ⟧} {P : F[X][X]}
   rw [h2, single_mem_nonZeroDivisors]
   exact (Polynomial.monic_X_sub_C 1).mem_nonZeroDivisors
 
-/-- **Specialization at `1` preserves algebraicity.** Let `y` be a power series over `S` that is
-algebraic over the polynomials `MvPolynomial σ F`. If setting all variables to `1` is defined and
-gives the Hahn series `z`, then `z` is algebraic over `F`. The case `S = F = K(t)`,
-`R⟦Γ⟧ = K((t))` is Stanley's Proposition 6.1.12 for power series. -/
-theorem HasSumAtOne.isAlgebraic [CommRing S] [Algebra F S] [Algebra S R⟦Γ⟧]
+/-- The case of `HasSumAtOne.isAlgebraic` in which `R` is commutative. -/
+private theorem HasSumAtOne.isAlgebraic_of_commRing [CommRing S] [Algebra F S] [Algebra S R⟦Γ⟧]
     [IsScalarTower F S R⟦Γ⟧] {y : MvPowerSeries σ S} {z : R⟦Γ⟧} (h : HasSumAtOne y z)
     (hy : IsAlgebraic (MvPolynomial σ F) y) : IsAlgebraic F z := by
   obtain ⟨x, hx, rfl⟩ := hasSumAtOne_iff_exists_hahnSeries.mp h
@@ -237,6 +236,43 @@ theorem HasSumAtOne.isAlgebraic [CommRing S] [Algebra F S] [Algebra S R⟦Γ⟧]
   · rw [Polynomial.eval₂_map, ← MvPolynomial.mapRingHom_aeval_X_pow_comp_toHahnSeries,
       ← Polynomial.hom_eval₂, hPx, map_zero]
 
-end Algebraic
+end CommRing
+
+section Center
+
+variable [Ring R] [CommRing S] [Algebra S R⟦Γ⟧]
+
+/-- **Specialization at `1` preserves algebraicity.** Let `y` be a power series over `S` that is
+algebraic over the polynomials `MvPolynomial σ F`. If setting all variables to `1` is defined and
+gives the Hahn series `z`, then `z` is algebraic over `F`. The coefficient ring `R` need not be
+commutative. The case `S = F = K(t)`, `R⟦Γ⟧ = K((t))` is Stanley's Proposition 6.1.12 for power
+series. -/
+theorem HasSumAtOne.isAlgebraic {F : Type*} [CommRing F] [Algebra F S] [Algebra F R⟦Γ⟧]
+    [IsScalarTower F S R⟦Γ⟧] {y : MvPowerSeries σ S} {z : R⟦Γ⟧} (h : HasSumAtOne y z)
+    (hy : IsAlgebraic (MvPolynomial σ F) y) : IsAlgebraic F z := by
+  obtain ⟨ψ, hψ⟩ := exists_mapRingHom_center_comp_eq (φ := algebraMap S R⟦Γ⟧)
+    fun r c ↦ Algebra.commutes r (HahnSeries.C c)
+  let ι : (Subring.center R)⟦Γ⟧ →+* R⟦Γ⟧ := mapRingHom (Subring.center R).subtype
+  have hι : Function.Injective (Subring.center R).subtype := Subtype.val_injective
+  let := ψ.toAlgebra
+  let := (ψ.comp (algebraMap F S)).toAlgebra
+  have : IsScalarTower F S (Subring.center R)⟦Γ⟧ := .of_algebraMap_eq fun _ ↦ rfl
+  obtain ⟨s, hs, rfl⟩ := h
+  have hs' (m : σ →₀ ℕ) : s m = ι (ψ (coeff m y)) := (hs m).trans congr($hψ.symm _)
+  let t : SummableFamily Γ (Subring.center R) (σ →₀ ℕ) :=
+    { toFun m := ψ (coeff m y)
+      isPWO_iUnion_support' := by
+        simpa only [hs', ι, support_mapRingHom_of_injective _ hι] using s.isPWO_iUnion_support
+      finite_co_support' g := (s.finite_co_support g).subset fun m hm ↦ by simpa [hs', ι] using hm }
+  have ht : ι t.hsum = s.hsum := by
+    ext g
+    simp only [ι, coeff_mapRingHom, SummableFamily.coeff_hsum, hs']
+    exact AddMonoidHom.map_finsum_of_injective (Subring.center R).subtype.toAddMonoidHom hι _
+  have hz : IsAlgebraic F t.hsum := HasSumAtOne.isAlgebraic_of_commRing ⟨t, fun _ ↦ rfl, rfl⟩ hy
+  let ιF : (Subring.center R)⟦Γ⟧ →ₐ[F] R⟦Γ⟧ :=
+    { ι with commutes' r := congr($hψ _).trans (IsScalarTower.algebraMap_apply F S R⟦Γ⟧ r).symm }
+  exact ht ▸ hz.algHom ιF
+
+end Center
 
 end MvPowerSeries

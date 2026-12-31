@@ -13,7 +13,7 @@ import TauCeti.RingTheory.HahnSeries.Bilinear
 
 A family of Hahn series over `R` indexed by the exponents `m : σ →₀ ℕ` is summable exactly when
 its members are the coefficients, at the monomials `xᵐ`, of one Hahn series over `MvPolynomial σ R`
-(`HahnSeries.summableFamilyEquivMonoidAlgebra`). This file gives two uses of this correspondence.
+(`HahnSeries.summableFamilyEquivAddMonoidAlgebra`). This file gives two uses of this correspondence.
 
 * The formal sum of the family is the value of the Hahn series at `x = 1`, taken coefficientwise.
 * Reading a Hahn series over `MvPolynomial σ R` as a power series in `σ` over `R⟦Γ⟧` is an
@@ -33,8 +33,8 @@ In particular a polynomial whose coefficients are mapped to `R⟦Γ⟧` is read 
 
 ## Main results
 
-* `HahnSeries.SummableFamily.mapRingHom_eval_one_summableFamilyEquivMonoidAlgebra`: the formal sum
-  of a summable family is the value at `1` of the corresponding Hahn series.
+* `HahnSeries.SummableFamily.mapRingHom_eval_one_summableFamilyEquivAddMonoidAlgebra`: the formal
+  sum of a summable family is the value at `1` of the corresponding Hahn series.
 * `HahnSeries.toMvPowerSeriesOfMvPolynomial_injective` and
   `HahnSeries.mem_rangeS_toMvPowerSeriesOfMvPolynomial`: injectivity and range of the exchange map.
 * `MvPolynomial.toMvPowerSeriesOfMvPolynomial_toHahnSeries`: exchanging the coefficients of a
@@ -53,25 +53,25 @@ variable {Γ R σ : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancel
 /-- The formal sum of a summable family indexed by `σ →₀ ℕ` is obtained from the corresponding
 Hahn series over `MvPolynomial σ R` by setting all variables to `1`. -/
 @[simp]
-theorem SummableFamily.mapRingHom_eval_one_summableFamilyEquivMonoidAlgebra
+theorem SummableFamily.mapRingHom_eval_one_summableFamilyEquivAddMonoidAlgebra
     (s : SummableFamily Γ R (σ →₀ ℕ)) :
-    mapRingHom (MvPolynomial.eval 1) (summableFamilyEquivMonoidAlgebra s) = s.hsum := by
+    mapRingHom (MvPolynomial.eval 1) (summableFamilyEquivAddMonoidAlgebra s) = s.hsum := by
   ext g
   rw [coeff_mapRingHom, MvPolynomial.eval_eq,
     SummableFamily.coeff_hsum_eq_sum_of_subset
-      (t := MvPolynomial.support ((summableFamilyEquivMonoidAlgebra s).coeff g))
+      (t := MvPolynomial.support ((summableFamilyEquivAddMonoidAlgebra s).coeff g))
       fun m hm ↦ by simpa using hm]
   simp
 
 /-- The function underlying `toMvPowerSeriesOfMvPolynomial`. It is separate so that the ring
 homomorphism laws are proved from `coeff_coeff_exchange` alone. -/
 private noncomputable def exchange (x : (MvPolynomial σ R)⟦Γ⟧) : MvPowerSeries σ R⟦Γ⟧ :=
-  fun m ↦ summableFamilyEquivMonoidAlgebra.symm x m
+  fun m ↦ summableFamilyEquivAddMonoidAlgebra.symm x m
 
 private theorem coeff_coeff_exchange (x : (MvPolynomial σ R)⟦Γ⟧) (m : σ →₀ ℕ) (g : Γ) :
     (MvPowerSeries.coeff m (exchange x)).coeff g = (x.coeff g).coeff m :=
   -- `MvPowerSeries.coeff m` evaluates a power series, a function on exponents, at `m`
-  coeff_summableFamilyEquivMonoidAlgebra_symm_apply x m g
+  coeff_summableFamilyEquivAddMonoidAlgebra_symm_apply x m g
 
 /-- The coefficients of a product, computed over the supports of the two polynomial series. -/
 private theorem coeff_coeff_exchange_mul (x y : (MvPolynomial σ R)⟦Γ⟧) (a b : σ →₀ ℕ) (g : Γ) :
@@ -115,9 +115,9 @@ theorem coeff_coeff_toMvPowerSeriesOfMvPolynomial (x : (MvPolynomial σ R)⟦Γ�
 
 /-- The coefficients of the power series of a summable family are the members of the family. -/
 @[simp]
-theorem SummableFamily.coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivMonoidAlgebra
+theorem SummableFamily.coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivAddMonoidAlgebra
     (s : SummableFamily Γ R (σ →₀ ℕ)) (m : σ →₀ ℕ) :
-    MvPowerSeries.coeff m (toMvPowerSeriesOfMvPolynomial (summableFamilyEquivMonoidAlgebra s)) =
+    MvPowerSeries.coeff m (toMvPowerSeriesOfMvPolynomial (summableFamilyEquivAddMonoidAlgebra s)) =
       s m := by
   ext g
   simp
@@ -158,9 +158,9 @@ coefficients form a summable family. -/
 theorem mem_rangeS_toMvPowerSeriesOfMvPolynomial {y : MvPowerSeries σ R⟦Γ⟧} :
     y ∈ (toMvPowerSeriesOfMvPolynomial : (MvPolynomial σ R)⟦Γ⟧ →+* _).rangeS ↔
       ∃ s : SummableFamily Γ R (σ →₀ ℕ), ∀ m, s m = MvPowerSeries.coeff m y := by
-  rw [RingHom.mem_rangeS, summableFamilyEquivMonoidAlgebra.surjective.exists]
+  rw [RingHom.mem_rangeS, summableFamilyEquivAddMonoidAlgebra.surjective.exists]
   simp only [MvPowerSeries.ext_iff,
-    SummableFamily.coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivMonoidAlgebra]
+    SummableFamily.coeff_toMvPowerSeriesOfMvPolynomial_summableFamilyEquivAddMonoidAlgebra]
 
 end HahnSeries
 

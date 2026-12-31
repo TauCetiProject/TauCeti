@@ -55,6 +55,8 @@ constructions on Laurent series are natural.
 * `HahnSeries.exists_map_eq_and_support_eq`: such a series has a preimage with the same support.
 * `HahnSeries.mem_map_rangeS`: the range of a coefficientwise map consists of the series
   with all coefficients in the range of the coefficient map.
+* `HahnSeries.exists_mapRingHom_center_comp_eq`: a ring homomorphism to `R⟦Γ⟧` whose values commute
+  with the constant series factors through the Hahn series over the center of `R`.
 * `HahnSeries.eqLocusS_mapRingHom`: coefficientwise maps preserve equalizers; for a faithfully
   flat `R → S` this describes `R⟦Γ⟧` inside `S⟦Γ⟧` by the two maps to `(S ⊗[R] S)⟦Γ⟧`.
 * `HahnSeries.coeff_mem_of_coeff_pow_mem`: if a prime ideal contains every coefficient of `yⁿ`,
@@ -342,6 +344,26 @@ theorem eqLocusS_mapRingHom {f : R →+* S} {g₁ g₂ : S →+* T} (h : g₁.eq
   rw [coeff_mapRingHom, coeff_mapRingHom, ← RingHom.mem_eqLocusS, h]
 
 end NonAssocSemiring
+
+section Center
+
+variable [PartialOrder Γ] [AddCommMonoid Γ] [IsOrderedCancelAddMonoid Γ] [Ring R]
+  [NonAssocSemiring S]
+
+/-- A ring homomorphism to `R⟦Γ⟧` whose values commute with the constant series, for instance the
+structure homomorphism of an algebra, factors through the Hahn series over the center of `R`. -/
+theorem exists_mapRingHom_center_comp_eq {φ : S →+* R⟦Γ⟧} (h : ∀ s c, Commute (φ s) (C c)) :
+    ∃ ψ : S →+* (Subring.center R)⟦Γ⟧, (mapRingHom (Subring.center R).subtype).comp ψ = φ := by
+  let ι : (Subring.center R)⟦Γ⟧ →+* R⟦Γ⟧ := mapRingHom (Subring.center R).subtype
+  have hι : Function.Injective ι := mapRingHom_injective Subtype.val_injective
+  have hφ (s : S) : φ s ∈ ι.range := mem_map_rangeS.mpr fun g ↦
+    ⟨⟨_, Subring.mem_center_iff.mpr fun c ↦ (commute_C_iff.mp (h s c) g).symm.eq⟩, rfl⟩
+  let e := RingEquiv.ofBijective ι.rangeRestrict
+    ⟨fun _ _ hab ↦ hι (Subtype.ext_iff.mp hab), ι.rangeRestrict_surjective⟩
+  exact ⟨e.symm.toRingHom.comp (φ.codRestrict ι.range hφ),
+    RingHom.ext fun s ↦ Subtype.ext_iff.mp (e.apply_symm_apply ⟨_, hφ s⟩)⟩
+
+end Center
 
 section PrimeIdeal
 
