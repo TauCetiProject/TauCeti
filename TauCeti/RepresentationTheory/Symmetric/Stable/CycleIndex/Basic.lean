@@ -10,6 +10,7 @@ public import TauCeti.Algebra.GroupAction.PermutationRepresentation
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.PowerSum
 public import TauCeti.RepresentationTheory.Symmetric.Stable.FrobeniusCharacteristic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
+import TauCeti.Algebra.Group.Action.End
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.DomAct
 import TauCeti.GroupTheory.GroupAction.Transitive
@@ -85,6 +86,8 @@ over `G` itself, and the resulting count `|G| * #((S → Fin d) / G) = ∑_{g �
 * `TauCeti.mulActionCycleIndex_eq_cycleIndex`: the cycle index of an action does not depend on the
   numbering of the points; `TauCeti.of_mulActionCycleIndex` is the form in the ring of symmetric
   functions, for a bijection `S ≃ Fin n`.
+* `TauCeti.mulActionCycleIndex_eq_of_range_toPermHom_eq`: the cycle index of an action depends only
+  on the group of permutations it induces.
 * `TauCeti.natCard_smul_mulActionCycleIndex`: Burnside's formula for an action of a finite group.
 * `TauCeti.coe_stableSymmetricProj_mulActionCycleIndex_eq_sum_orbits` and
   `TauCeti.aeval_stableSymmetricProj_mulActionCycleIndex`: Pólya's theorem for an action;
@@ -92,7 +95,8 @@ over `G` itself, and the resulting count `|G| * #((S → Fin d) / G) = ∑_{g �
   colourings.
 * `TauCeti.mulActionCycleIndex_of_smul_eq`, `TauCeti.mulActionCycleIndex_of_surjective`: the cycle
   index of a trivial action on `n` points is `p_1ⁿ`, and that of an action inducing every
-  permutation of the points is `h_n`.
+  permutation of the points is `h_n`; `TauCeti.mulActionCycleIndex_perm` is the case of the
+  symmetric group itself.
 
 ## Implementation notes
 
@@ -347,6 +351,15 @@ theorem of_mulActionCycleIndex_fin (G : Subgroup (Perm (Fin n))) :
     permutationRepresentation_eq_of_map_smul (.refl _) (ρ := G.subtype) fun _ _ => by
       simp [Subgroup.smul_def], G.range_subtype]
 
+variable {G} in
+/-- **The cycle index of an action depends only on the permutations it induces**: two groups
+inducing the same group of permutations of `S` have the same cycle index on `S`. -/
+theorem mulActionCycleIndex_eq_of_range_toPermHom_eq {G' : Type*} [Group G'] [MulAction G' S]
+    (h : (toPermHom G S).range = (toPermHom G' S).range) :
+    mulActionCycleIndex R G S = mulActionCycleIndex R G' S := by
+  rw [mulActionCycleIndex, mulActionCycleIndex, range_permutationRepresentation,
+    range_permutationRepresentation, h]
+
 variable (S)
 
 /-- **The cycle index of an action in `d` variables is the orbit sum of the colourings**: it is the
@@ -408,6 +421,13 @@ theorem mulActionCycleIndex_of_surjective (h : Function.Surjective (toPermHom G 
     mulActionCycleIndex R G S = stableHsymm R (Fintype.card S) := by
   rw [mulActionCycleIndex, MonoidHom.range_eq_top.2
     ((permutationRepresentation_surjective_iff _).2 h), cycleIndex_top]
+
+/-- The cycle index of the symmetric group on `S`, acting on `S`, is the complete homogeneous
+symmetric function `h_n`, for `n` the number of points. -/
+@[simp]
+theorem mulActionCycleIndex_perm :
+    mulActionCycleIndex R (Perm S) S = stableHsymm R (Fintype.card S) :=
+  mulActionCycleIndex_of_surjective R (Perm S) S fun σ ↦ ⟨σ, Perm.toPerm_eq_self σ⟩
 
 end MulAction
 
