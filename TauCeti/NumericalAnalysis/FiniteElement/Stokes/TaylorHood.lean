@@ -13,9 +13,10 @@ import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.TaylorHood
 /-!
 # Uniform Stokes stability of the Taylor–Hood element
 
-The continuous piecewise quadratic velocities with zero boundary values uniformly test
-mean-zero continuous piecewise affine pressures on shape-regular meshes with spanning
-internal edges.
+Consider a shape-regular family of meshes on a common connected Lipschitz domain.
+Assume that in each cell the internal edge directions span the ambient space.
+Then continuous piecewise quadratic velocities with zero boundary values uniformly test
+mean-zero continuous piecewise affine pressures.
 
 Write `|q|_h² = ∑_K h_K² ‖∇q‖²_{L²(K)}`. If this quantity is large compared with the
 squared pressure norm, the edge velocities of
