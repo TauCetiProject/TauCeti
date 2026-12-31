@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TotalMonoidAlgebra.Convolution
 public import TauCeti.Algebra.TotalMonoidAlgebra.MapDomain
+public import TauCeti.RingTheory.NovikovSeries.BaseChange
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
 public import TauCeti.RingTheory.NovikovSeries.Grading
 import TauCeti.RingTheory.NovikovSeries.LeadingTerm
@@ -50,6 +52,8 @@ given.
 
 * `TotalAddMonoidAlgebra.toNovikovSeries_ofAddMonoidAlgebraRingHom`: on finitely supported functions
   the isomorphism is the inclusion `TauCeti.NovikovSeries.ofAddMonoidAlgebra`.
+* `TotalAddMonoidAlgebra.coeff_toNovikovSeries_smul`: the Novikov module action agrees with
+  convolution on coefficient families.
 * `TotalAddMonoidAlgebra.toNovikovSeries_mapDomain`: finite fibre sums agree with Novikov
   pushforward for the pulled-back period.
 * `TotalAddMonoidAlgebra.isDomain_of_finite_setOf_le`: `S⟦P⟧` is a domain when `S` is a
@@ -100,6 +104,18 @@ theorem coeff_toNovikovSeries (x : S⟦P⟧) (p : P) :
 theorem coeff_toNovikovSeries_symm (a : NovikovSeries S P ℓ) (p : P) :
     ((toNovikovSeries R hℓ).symm a).coeff p = a.coeff p :=
   (rfl)
+
+/-- The Novikov module action agrees with convolution on the coefficient family.
+For scalar coefficients, use `NovikovSeries.smul_eq_convolution` followed by
+`NovikovSeries.convolution_smulAddHom_eq_mul` to read the left side as a product. -/
+theorem coeff_toNovikovSeries_smul {N : Type*} [AddCommMonoid N] [Module S N]
+    (x : S⟦P⟧) (v : NovikovSeries N P ℓ) :
+    letI := NovikovSeries.module S N ℓ
+    (toNovikovSeries R hℓ x • v).coeff = convolution x v.coeff := by
+  funext p
+  rw [NovikovSeries.coeff_smul_eq_sum (s := antidiagonal p)
+    (fun a ha ↦ mem_antidiagonal.mp ha) fun _ _ h _ _ ↦ mem_antidiagonal.mpr h]
+  simp [convolution_apply]
 
 @[simp]
 theorem toNovikovSeries_single (p : P) (s : S) :
