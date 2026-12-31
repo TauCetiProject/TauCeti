@@ -476,7 +476,7 @@ private theorem exists_companion {ι : Type*} [Fintype ι] (ρ : ι → Measure 
 
 /-- Centering a law changes the distance of its characteristic function from `1` by at most
 `|t|` times the size of the centre. -/
-private theorem norm_centered_charFun_sub_one_le_add {μ : Measure ℝ} [IsProbabilityMeasure μ]
+private theorem norm_centered_charFun_sub_one_le_add {μ : Measure ℝ}
     (t : ℝ) :
     ‖charFun (μ.map fun x ↦ x - center μ) t - 1‖ ≤ ‖1 - charFun μ t‖ + |t| * |center μ| := by
   rw [show (fun x : ℝ ↦ x - center μ) = fun x ↦ id x - center μ from rfl,
