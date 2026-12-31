@@ -63,6 +63,34 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K}
 
+/-- Over an algebraically closed field, a homomorphism `f : A ⟶ B` is zero on the identity component
+of the closure of the group of rational points killed by `f`. -/
+private theorem pointSubgroupClosureIdentityComponentι_ker_comp_eq_one [IsAlgClosed K] (f : A ⟶ B) :
+    A.pointSubgroupClosureIdentityComponentι
+      (IsMonHom.monoidHom (Hom.toOverHom f) (𝟙_ (Over (Spec (.of K))))).ker ≫ f = 1 := by
+  let Z := (IsMonHom.monoidHom (Hom.toOverHom f) (𝟙_ (Over (Spec (.of K))))).ker
+  -- `Z` contains the rational points of its closure, as the unit point of `B` is closed.
+  have hZ (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver)
+      (hx : Over.pointValue x ∈ closure (Over.pointValue '' (Z : Set (_ ⟶ _)))) : x ∈ Z := by
+    have hcl := (isClosed_singleton_of_section
+      (Over.w (1 : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver))).preimage (Hom.toSchemeHom f).continuous
+    refine (left_apply_eq_iff_eq _ _ (IsLocalRing.closedPoint K)).mp (closure_minimal ?_ hcl hx)
+    rintro _ ⟨a, ha, rfl⟩
+    -- Membership in the preimage says that `f` maps the point `a` to the unit point of `B`.
+    exact congr(Over.pointValue $(MonoidHom.mem_ker.mp ha))
+  -- So `f` kills the rational points of the identity component, and hence the identity component.
+  refine Hom.toOverHom_injective <| Over.OverMorphism.ext <|
+    Scheme.Hom.ext_of_rationalPoints (A.pointSubgroupClosureIdentityComponent Z).toOver.hom
+      fun p hp ↦ ?_
+  let q : 𝟙_ (Over (Spec (.of K))) ⟶ (A.pointSubgroupClosureIdentityComponent Z).toOver :=
+    Over.homMk p hp
+  have hq : q ≫ Hom.toOverHom (A.pointSubgroupClosureIdentityComponentι Z ≫ f) =
+      q ≫ Hom.toOverHom 1 := by
+    rw [Hom.toOverHom_comp, ← Category.assoc, Hom.toOverHom_one, MonObj.comp_one]
+    exact MonoidHom.mem_ker.mp
+      (comp_toOverHom_pointSubgroupClosureIdentityComponentι_mem hZ q)
+  exact congrArg Over.Hom.left hq
+
 /-- Over an algebraically closed field, a surjective homomorphism `f : A ⟶ B` which is not an
 isogeny remains surjective on an abelian variety `D ⟶ A` of smaller dimension: a complement of the
 identity component `C` of the closure of the group of rational points killed by `f`. -/
@@ -76,25 +104,7 @@ private theorem exists_dim_lt_surjective_comp [IsAlgClosed K] (f : A ⟶ B)
   have hC : C.dim ≠ 0 := fun h ↦ hf <| (isIsogeny_iff f).mpr
     ⟨isFinite_toSchemeHom_of_finite_ker f
       (A.finite_of_dim_pointSubgroupClosureIdentityComponent_eq_zero Z h), ‹_›⟩
-  -- `Z` contains the rational points of its closure, as the unit point of `B` is closed.
-  have hZ (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver)
-      (hx : Over.pointValue x ∈ closure (Over.pointValue '' (Z : Set (_ ⟶ _)))) : x ∈ Z := by
-    have hcl := (isClosed_singleton_of_section
-      (Over.w (1 : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver))).preimage (Hom.toSchemeHom f).continuous
-    refine (left_apply_eq_iff_eq _ _ (IsLocalRing.closedPoint K)).mp (closure_minimal ?_ hcl hx)
-    rintro _ ⟨a, ha, rfl⟩
-    -- Membership in the preimage says that `f` maps the point `a` to the unit point of `B`.
-    exact congr(Over.pointValue $(MonoidHom.mem_ker.mp ha))
-  -- So `f` kills the rational points of `C`, and hence `C`.
-  have hjf : j ≫ f = 1 := by
-    refine Hom.toOverHom_injective <| Over.OverMorphism.ext <|
-      Scheme.Hom.ext_of_rationalPoints C.toOver.hom fun p hp ↦ ?_
-    let q : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver := Over.homMk p hp
-    have hq : q ≫ Hom.toOverHom (j ≫ f) = q ≫ Hom.toOverHom 1 := by
-      rw [Hom.toOverHom_comp, ← Category.assoc, Hom.toOverHom_one, MonObj.comp_one]
-      exact MonoidHom.mem_ker.mp
-        (comp_toOverHom_pointSubgroupClosureIdentityComponentι_mem hZ q)
-    exact congrArg Over.Hom.left hq
+  have hjf : j ≫ f = 1 := pointSubgroupClosureIdentityComponentι_ker_comp_eq_one f
   obtain ⟨D, d, -, hφ⟩ := exists_isClosedImmersion_isIsogeny_prod j
     (inferInstanceAs (IsFinite (Hom.toSchemeHom (A.pointSubgroupClosureIdentityComponentι _))))
   refine ⟨D, d, ?_, ?_⟩

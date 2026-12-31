@@ -15,9 +15,9 @@ import TauCeti.RingTheory.Semisimple.Regular
 # The endomorphism algebra of an abelian variety is semisimple
 
 Let `A` be an abelian variety over a field. This file shows that its endomorphism algebra
-`End⁰(A) = ℚ ⊗ End(A)` is a semisimple ring. It is also finite-dimensional over `ℚ`, by the
-finiteness of homomorphism groups in `TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite`; instance
-search finds both facts.
+`End⁰(A) = ℚ ⊗ End(A)` is a semisimple ring. It is also finite-dimensional over `ℚ`, as
+homomorphism groups are finitely generated over `ℤ` by
+`TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Finite`; instance search finds both facts.
 
 ## Main results
 

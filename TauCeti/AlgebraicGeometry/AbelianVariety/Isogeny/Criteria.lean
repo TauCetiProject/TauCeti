@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite.AlgClosed
 
 /-!
 # Isogeny criteria over a field
@@ -56,13 +55,7 @@ theorem isFinite_toSchemeHom_of_finite_ker [IsAlgClosed K] (f : A ⟶ B)
   have hproper := isProper_toSchemeHom f
   rw [toSchemeHom_eq_hom_hom_hom_hom_left] at hproper ⊢
   simp only [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom] at h
-  refine (Grp.isFinite_iff_isFinite_kernel f.hom.hom).mpr ?_
-  have : IsProper (kernel f.hom.hom).X.hom :=
-    MorphismProperty.of_isPullback (GroupScheme.isPullback_kernel_left f.hom.hom) hproper
-  -- `Over.mk X.hom` is `X` by eta; `isFinite_of_finite_points` needs the instance for `Over.mk`.
-  have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel f.hom.hom).X.hom) :=
-    (GroupScheme.kernelPointsMulEquiv f.hom.hom _).toEquiv.finite_iff.mpr h
-  exact Scheme.Hom.isFinite_of_finite_points _
+  exact Grp.isFinite_of_finite_ker f.hom.hom h
 
 /-- If the source dimension is at least the intermediate dimension, a composite is an isogeny
 exactly when both factors are isogenies. -/
