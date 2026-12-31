@@ -277,7 +277,8 @@ private theorem exists_contDiffAt_reading (hp : (finrank ℝ ℂ : ℝ≥0∞) <
     exact ContinuousW1p.contDiffAt_uncurry_extendZero_of_cauchyRiemannSection_eq_zero
       (J := J.inChart a) (by simpa [Complex.finrank_real_complex] using hp) hp_top
       (isOpen_extChartAt_target a)
-      (J.contDiffOn_inChart a) (fun w hw ↦ J.inChart_comp_inChart a hw)
+      ((J.contDiffOn_inChart a).of_le (by exact_mod_cast le_top))
+      (fun w hw ↦ J.inChart_comp_inChart a hw)
       (((contDiffAt_curveReading hu hU hr (h := h) hO fun z hz ↦ (hread z hz).1).of_le
         (by exact_mod_cast le_top)).comp t₀ hξ)
       (hgood.mono fun t ht ↦ ContinuousW1p.mem_mapsToSet.2 (hW ht))

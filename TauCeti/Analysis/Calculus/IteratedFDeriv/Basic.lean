@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -71,9 +72,10 @@ at most one (`TauCeti.norm_iteratedFDeriv_id_le_one`), as have those of right tr
 a continuous linear map `L` are constant (`ContinuousLinearMap.iteratedFDeriv_succ_eq`), so
 adding `L` to a differentiable function adds them to its derivatives of positive order
 (`ContinuousLinearMap.iteratedFDeriv_succ_add_apply`) and does not change their Hölder constants
-(`ContinuousLinearMap.holderOnWith_iteratedFDeriv_succ_add_left_iff`). For `f` of class `C^n` and
-`m < n`, the derivative of `D^m f` is `D^(m + 1) f`, curried on the left
-(`ContDiff.hasFDerivAt_iteratedFDeriv`). The derivative of
+(`ContinuousLinearMap.holderOnWith_iteratedFDeriv_succ_add_left_iff`). For `f` of class `C^n` at a
+point and `m < n`, the derivative of `D^m f` there is `D^(m + 1) f`, curried on the left
+(`ContDiffAt.hasFDerivAt_iteratedFDeriv`, and `ContDiff.hasFDerivAt_iteratedFDeriv` for `f` of
+class `C^n` everywhere). The derivative of
 `(D^j g) ∘ f` is the bilinear expression `(D^{j+1} g ∘ f) ∘ Df`
 (`TauCeti.fderiv_iteratedFDeriv_comp`), and the derivatives of `(D^0 g) ∘ f` have the same norms as
 those of `g ∘ f` (`TauCeti.norm_iteratedFDeriv_iteratedFDeriv_zero_comp`). The `n`-th derivative
@@ -543,12 +545,21 @@ theorem holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior {𝕜 F A : 
   rw [← heq hx.1, ← heq hy.1]
   exact h x hx.2 y hy.2
 
+/-- For a function of class `C^n` at `x` and `m < n`, the derivative of `D^m f` at `x` is
+`D^(m + 1) f x`, curried on the left. -/
+theorem _root_.ContDiffAt.hasFDerivAt_iteratedFDeriv {n : WithTop ℕ∞} {f : E → F} {m : ℕ} {x : E}
+    (hm : m < n) (hf : ContDiffAt 𝕜 n f x) :
+    HasFDerivAt (iteratedFDeriv 𝕜 m f) (iteratedFDeriv 𝕜 (m + 1) f x).curryLeft x := by
+  have h := (hf.differentiableAt_iteratedFDeriv hm).hasFDerivAt
+  rwa [fderiv_iteratedFDeriv, Function.comp_apply,
+    continuousMultilinearCurryLeftEquiv_eq_curryLeft] at h
+
 /-- For a function of class `C^n` and `m < n`, the derivative of `D^m f` at `x` is
 `D^(m + 1) f x`, curried on the left. -/
 theorem _root_.ContDiff.hasFDerivAt_iteratedFDeriv {n : WithTop ℕ∞} {f : E → F} {m : ℕ}
     (hm : m < n) (hf : ContDiff 𝕜 n f) (x : E) :
     HasFDerivAt (iteratedFDeriv 𝕜 m f) (iteratedFDeriv 𝕜 (m + 1) f x).curryLeft x :=
-  hf.ftaylorSeries.fderiv m hm x
+  hf.contDiffAt.hasFDerivAt_iteratedFDeriv hm
 
 /-- At a point of which `s` is a neighbourhood, every iterated derivative of `s.indicator g` is
 that of `g`. -/

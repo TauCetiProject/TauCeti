@@ -123,8 +123,9 @@ def ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : C^n⟮𝓘(𝕜, E), E;
 theorem coe_ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : ⇑(ofContDiff f hf) = f :=
   (rfl)
 
-/-- A family of maps, bundled as `C^n` maps at the indices where its members are `C^n`. At the other
-indices the value is the given map `u`. -/
+/-- **Bundling a family of maps where its members are `C^n`.** Given one `C^n` map `u`, so that
+the type of `C^n` maps is nonempty, there is a family `V` of bundled `C^n` maps with `V i = f i` at
+every index `i` for which `f i` is `C^n`. -/
 theorem exists_forall_coe_eq_of_contMDiff (u : C^n⟮I, M; I', M'⟯) {ι : Type*} (f : ι → M → M') :
     ∃ V : ι → C^n⟮I, M; I', M'⟯, ∀ i, ContMDiff I I' n (f i) → ⇑(V i) = f i := by
   classical

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 import TauCeti.Analysis.Holder.IsBigO
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -869,11 +870,9 @@ private theorem isJetGraph_jetOf (g : E → F) (hg : ContDiffOn ℝ k g Ω)
     lift y to Ω using hy
     rw [extendZero_coe]
     exact fieldL_jetOf g hg hbdd hholder j.castSucc y
-  have h := ((hg.contDiffAt (Ω.isOpen.mem_nhds x.property)).differentiableAt_iteratedFDeriv
-    (m := j) (by exact_mod_cast j.isLt)).hasFDerivAt
-  rw [fderiv_iteratedFDeriv, Function.comp_apply] at h
-  rw [fieldL_jetOf]
-  -- `continuousMultilinearCurryLeftEquiv` applies `curryLeft`.
+  have h := (hg.contDiffAt (Ω.isOpen.mem_nhds x.property)).hasFDerivAt_iteratedFDeriv
+    (m := j) (by exact_mod_cast j.isLt)
+  rw [fieldL_jetOf, continuousMultilinearCurryLeftEquiv_eq_curryLeft]
   exact h.congr_of_eventuallyEq hEq
 
 /-- The element of `C^{k,α}(Ω)` defined by a function on the whole space that is `C^k` on `Ω`,

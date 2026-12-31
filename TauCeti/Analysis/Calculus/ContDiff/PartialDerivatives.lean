@@ -11,7 +11,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.MixedPartial
 import TauCeti.Analysis.Calculus.FDeriv.PartialDerivatives
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 
 /-!
 # Higher regularity from partial derivatives
@@ -78,16 +80,15 @@ theorem contDiffOn_succ_of_hasLineDerivAt {κ : Type*} [Finite κ] (b : Module.B
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
-/-- At a point where `f` is `C^{i+1}`, the derivative of `D^i f` is `D^{i+1} f`, curried on the
-left. -/
-private theorem hasFDerivAt_iteratedFDeriv {f : E → F} {y : E} {i : ℕ}
-    (hf : ContDiffAt ℝ (i + 1) f y) :
-    HasFDerivAt (iteratedFDeriv ℝ i f) (iteratedFDeriv ℝ (i + 1) f y).curryLeft y := by
-  have h := (hf.differentiableAt_iteratedFDeriv (m := i)
-    (by exact_mod_cast i.lt_succ_self)).hasFDerivAt
-  rw [fderiv_iteratedFDeriv, Function.comp_apply] at h
-  exact h.congr_fderiv <| ContinuousLinearMap.ext fun _ ↦ ContinuousMultilinearMap.ext fun _ ↦ by
-    simp
+variable (E F) in
+/-- Left currying of `(i + 1)`-multilinear maps, as a continuous linear equivalence. -/
+private noncomputable def curryLeftL (i : ℕ) : (E [×i + 1]→L[ℝ] F) ≃L[ℝ] (E →L[ℝ] E [×i]→L[ℝ] F) :=
+  (continuousMultilinearCurryLeftEquiv ℝ (fun _ ↦ E) F).toContinuousLinearEquiv
+
+private theorem curryLeftL_apply {i : ℕ} (m : E [×i + 1]→L[ℝ] F) :
+    curryLeftL E F i m = m.curryLeft := by
+  rw [curryLeftL, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    continuousMultilinearCurryLeftEquiv_eq_curryLeft]
 
 /-- **Derivatives in a parameter commute with derivatives of all orders in the variable.** Let `h t`
 be a family of functions which are `C^i` in `z`, with derivative `k t` in the direction `e` of the
@@ -110,10 +111,9 @@ theorem hasLineDerivAt_iteratedFDeriv {O : Set (P × E)} (hO : IsOpen O) {h k : 
   | succ i ih =>
     obtain ⟨t, z⟩ := q
     have hi : (i : ℕ∞ω) ≤ (i + 1 : ℕ) := by exact_mod_cast i.le_succ
+    have hi' : (i : ℕ∞ω) < (i + 1 : ℕ) := by exact_mod_cast i.lt_succ_self
     replace ih := fun q hq ↦ ih (fun q hq ↦ (hh q hq).of_le hi) (fun q hq ↦ (hk q hq).of_le hi)
       (fun j hj ↦ hc j (hj.trans i.le_succ)) (q := q) hq
-    let L : (E [×i + 1]→L[ℝ] F) ≃L[ℝ] (E →L[ℝ] E [×i]→L[ℝ] F) :=
-      (continuousMultilinearCurryLeftEquiv ℝ _ F).toContinuousLinearEquiv
     have hφ : Continuous fun p : E × ℝ ↦ (t + p.2 • e, p.1) := by fun_prop
     have hO' : ∀ᶠ p : E × ℝ in 𝓝 z ×ˢ 𝓝 0, (t + p.2 • e, p.1) ∈ O := by
       rw [← nhds_prod_eq]
@@ -128,21 +128,23 @@ theorem hasLineDerivAt_iteratedFDeriv {O : Set (P × E)} (hO : IsOpen O) {h k : 
       (w := fun y τ ↦ (iteratedFDeriv ℝ (i + 1) (k (t + τ • e)) y).curryLeft) convex_univ
       (mem_univ _)
       (by rw [nhdsWithin_univ]
-          exact hO₀.mono fun τ hτ ↦ hasFDerivAt_iteratedFDeriv (by exact_mod_cast hh _ hτ))
+          exact hO₀.mono fun τ hτ ↦ (hh _ hτ).hasFDerivAt_iteratedFDeriv hi')
       (by rw [nhdsWithin_univ]
           exact hO'.mono fun p hp ↦ (ih _ hp).hasDerivAt_add_smul.hasDerivWithinAt)
       (by rw [nhdsWithin_univ]
-          exact hO'.mono fun p hp ↦ hasFDerivAt_iteratedFDeriv (by exact_mod_cast hk _ hp))
+          exact hO'.mono fun p hp ↦ (hk _ hp).hasFDerivAt_iteratedFDeriv hi')
       (by
         rw [univ_prod_univ, continuousWithinAt_univ]
         have hw := ContinuousAt.comp_of_eq (x := (z, (0 : ℝ)))
           (g := fun q : P × E ↦ iteratedFDeriv ℝ (i + 1) (k q.1) q.2)
           ((hc (i + 1) le_rfl).continuousAt (hO.mem_nhds hq)) hφ.continuousAt (by simp)
-        exact L.continuous.continuousAt.comp hw)
+        simpa only [Function.comp_def, curryLeftL_apply] using
+          (curryLeftL E F i).continuous.continuousAt.comp hw)
     rw [hasDerivWithinAt_univ] at key
-    have hL (m : E [×i + 1]→L[ℝ] F) : L.symm m.curryLeft = m := L.symm_apply_apply m
+    have hL (m : E [×i + 1]→L[ℝ] F) : (curryLeftL E F i).symm m.curryLeft = m := by
+      rw [← curryLeftL_apply, ContinuousLinearEquiv.symm_apply_apply]
     simpa [Function.comp_def, HasLineDerivAt, hL] using
-      L.symm.hasFDerivAt.comp_hasDerivAt (0 : ℝ) key
+      (curryLeftL E F i).symm.hasFDerivAt.comp_hasDerivAt (0 : ℝ) key
 
 /-- **One more order of joint regularity for a family of functions.** Let `h t` be functions of `z`,
 depending on a parameter `t`, on an open set of pairs `(t, z)` in finite-dimensional spaces. Suppose
@@ -160,8 +162,6 @@ theorem contDiffOn_succ_iteratedFDeriv_of_hasLineDerivAt [FiniteDimensional ℝ 
     ContDiffOn ℝ ((n : ℕ∞ω) + 1) (fun q : P × E ↦ iteratedFDeriv ℝ i (h q.1) q.2) O := by
   let bP := Module.finBasis ℝ P
   let bE := Module.finBasis ℝ E
-  let L : (E [×i + 1]→L[ℝ] F) ≃L[ℝ] (E →L[ℝ] E [×i]→L[ℝ] F) :=
-    (continuousMultilinearCurryLeftEquiv ℝ _ F).toContinuousLinearEquiv
   refine contDiffOn_succ_of_hasLineDerivAt (bP.prod bE) hO (g := Sum.elim
     (fun a q ↦ iteratedFDeriv ℝ i (k (bP a) q.1) q.2)
     (fun c q ↦ (iteratedFDeriv ℝ (i + 1) (h q.1) q.2).curryLeft (bE c))) ?_ ?_
@@ -169,10 +169,13 @@ theorem contDiffOn_succ_iteratedFDeriv_of_hasLineDerivAt [FiniteDimensional ℝ 
     · simpa [HasLineDerivAt] using hasLineDerivAt_iteratedFDeriv hO
         (fun q hq ↦ (hh q hq).of_le (by exact_mod_cast i.le_succ)) (hk (bP a)) (hd (bP a))
         (fun j hj ↦ (hkn (bP a) j hj).continuousOn) hq
-    · simpa [HasLineDerivAt] using (hasFDerivAt_iteratedFDeriv (hh q hq)).hasLineDerivAt (bE c)
+    · simpa [HasLineDerivAt] using ((hh q hq).hasFDerivAt_iteratedFDeriv
+        (by exact_mod_cast i.lt_succ_self)).hasLineDerivAt (bE c)
   · rintro (a | c)
     · exact hkn (bP a) i le_rfl
-    · exact ((ContinuousLinearMap.apply ℝ (E [×i]→L[ℝ] F) (bE c)).comp
-        (L : (E [×i + 1]→L[ℝ] F) →L[ℝ] _)).contDiff.comp_contDiffOn hhn
+    · simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearMap.apply_apply, curryLeftL_apply, Sum.elim_inr] using
+        ((ContinuousLinearMap.apply ℝ (E [×i]→L[ℝ] F) (bE c)).comp
+          (curryLeftL E F i : (E [×i + 1]→L[ℝ] F) →L[ℝ] _)).contDiff.comp_contDiffOn hhn
 
 end TauCeti

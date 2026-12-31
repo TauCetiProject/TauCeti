@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff.EndomorphismField
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
+import TauCeti.Analysis.Complex.CauchyRiemann.Weak.ContinuousW1p
 import TauCeti.Analysis.Sobolev.ContinuousW1p.Quasilinear
 
 /-!
@@ -260,17 +261,9 @@ theorem universalCauchyRiemann_eq_zero_iff_isWeakCauchyRiemannOn
     (hu : u ∈ mapsToSet (extChartAt I x₀).target) :
     universalCauchyRiemann x₀ (A, u) = 0 ↔
       IsWeakCauchyRiemannOn p (Ω : Set ℂ) (fun _ ↦ A.inChart x₀) 0 (prev _ u).extendZero := by
-  have hae : universalCauchyRiemann x₀ (A, u) = 0 ↔ ∀ᵐ z ∂volume.restrict (Ω : Set ℂ),
-      weakFDeriv _ u z 1 +
-        A.inChart x₀ ((prev _ u).extendZero z) (weakFDeriv _ u z Complex.I) = 0 := by
-    rw [Lp.eq_zero_iff_ae_eq_zero]
-    exact Filter.eventually_congr <| (coeFn_universalCauchyRiemann hu).mono fun z hz ↦ by
-      rw [hz, Pi.zero_apply]
-  rw [hae]
-  refine ⟨fun h ↦ isWeakCauchyRiemannOn_iff_of_isOpen.2
-    ⟨(prev _ u).continuousOn_extendZero.mono subset_closure,
-      (ContinuousMap.memLp_extendZero _ _ _).memLpLoc, weakFDeriv _ u, hasWeakFDerivOn u,
-      (Lp.memLp _).memLpLoc, h⟩, fun h ↦ h.ae_eq_of_hasWeakFDerivOn_of_isOpen (hasWeakFDerivOn u)⟩
+  rw [isWeakCauchyRiemannOn_extendZero_iff, Lp.eq_zero_iff_ae_eq_zero]
+  exact Filter.eventually_congr <| (coeFn_universalCauchyRiemann (A := A) hu).mono fun z hz ↦ by
+    simp only [hz, Pi.zero_apply]
 
 /-- **The zeros of the universal Cauchy–Riemann section over an almost complex structure are the
 pseudoholomorphic maps.** Let `p > 2` and `k ≥ 1`, and let `J` be a `C^k` almost complex structure

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 
 /-!
 # Bounded `C^{k,α}` maps of every order
@@ -656,10 +657,8 @@ private theorem isJetGraph_jetOf (f : E → F) (hf : ContDiff ℝ k f)
   have hfun : (fieldL j.castSucc (jetOf f hf hbdd hholder) : E → E [×j]→L[ℝ] F) =
       _root_.iteratedFDeriv ℝ j f :=
     funext (fieldL_jetOf f hf hbdd hholder j.castSucc)
-  have h := (hf.differentiable_iteratedFDeriv (m := j) (by exact_mod_cast j.isLt) x).hasFDerivAt
-  rw [fderiv_iteratedFDeriv, Function.comp_apply] at h
-  rw [hfun, fieldL_jetOf]
-  exact h
+  rw [hfun, fieldL_jetOf, continuousMultilinearCurryLeftEquiv_eq_curryLeft]
+  exact hf.hasFDerivAt_iteratedFDeriv (by exact_mod_cast j.isLt) x
 
 /-- Build a bounded `C^{k,α}` map from a `C^k` function whose iterated derivatives through order
 `k` are bounded and whose `k`-th iterated derivative is globally `α`-Hölder. -/

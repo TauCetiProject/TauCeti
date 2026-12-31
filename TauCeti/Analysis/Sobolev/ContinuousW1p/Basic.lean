@@ -226,7 +226,7 @@ private theorem hasWeakFDerivOn_restrict {O : Opens E} (hO : O ≤ Ω)
   filter_upwards [ae_restrict_mem O.isOpen.measurableSet] with x hx
   rw [ContinuousMap.extendZero_of_mem _ (subset_closure hx),
     ContinuousMap.extendZero_of_mem _ (subset_closure (hO hx))]
-  rfl
+  simp [ContinuousMap.inclusion]
 
 /-- **Restriction to a smaller open set**, as a continuous linear map between the spaces
 `W^{1,p} ∩ C⁰`. -/
