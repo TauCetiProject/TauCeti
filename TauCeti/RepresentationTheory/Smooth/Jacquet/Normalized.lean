@@ -229,10 +229,8 @@ theorem normalizedJacquetFunctor_map_hom_hom_apply_mk (ι : M →ₜ* P) {V W : 
     ((normalizedJacquetFunctor A ι hP hq h r).map f).hom.hom
         (Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype) v) =
       Coinvariants.mk (W.obj.ρ.comp (N.subgroupOf P).subtype) (f.hom.hom v) :=
-  (twist_map_hom_hom_apply ((N.modulusChar hP hq h r).comp (ι : M →* P))⁻¹
-    ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv
-      ((jacquetFunctor A (N.subgroupOf P) ι).map f) _).trans
-        (jacquetFunctor_map_hom_hom_apply_mk (N.subgroupOf P) ι f v)
+  twist_map_jacquetFunctor_map_hom_hom_apply_mk
+    ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv ι f v
 
 /-- **The normalized Jacquet functor is exact** if the unnormalised Jacquet functor is: it preserves
 homology. -/
@@ -382,9 +380,8 @@ private theorem twistedJacquetTransIso_hom_app_apply_mk_mk
   have e₁ : ((jacquetFunctor A S κ ⋙ twist χ₂ h₂).map γ₁).hom.hom
       (Coinvariants.mk (((twist χ₁ h₁ ⋙ resFunctor A β).obj X).obj.ρ.comp S.subtype) x) =
         Coinvariants.mk (((twist _ h₁').obj Y).obj.ρ.comp S.subtype) x :=
-    ((twist_map_hom_hom_apply χ₂ h₂ ((jacquetFunctor A S κ).map γ₁) _).trans
-      (jacquetFunctor_map_hom_hom_apply_mk S κ γ₁ x)).trans <|
-        congrArg _ (twistCompResIso_hom_app_hom_hom_apply A h₁ β h₁' (fun _ ↦ rfl) X x)
+    (twist_map_jacquetFunctor_map_hom_hom_apply_mk h₂ κ γ₁ x).trans <|
+      congrArg _ (twistCompResIso_hom_app_hom_hom_apply A h₁ β h₁' (fun _ ↦ rfl) X x)
   have e₂ : ((twist χ₂ h₂).map γ₂).hom.hom
       (Coinvariants.mk (((twist _ h₁').obj Y).obj.ρ.comp S.subtype) x) =
         Coinvariants.mk (Y.obj.ρ.comp S.subtype) x :=

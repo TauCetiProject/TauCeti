@@ -176,9 +176,8 @@ noncomputable def twistedBigCellHom :
         ((resFunctor A i ⋙ jacquetFunctor A (N.subgroupOf P) ι ⋙
           twist (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv).map F).hom.hom
             (mk[V.obj.ρ, P, N] f) = mk[V'.obj.ρ, P, N] (F.hom.hom f) :=
-      (twist_map_hom_hom_apply (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv
-        ((jacquetFunctor A (N.subgroupOf P) ι).map ((resFunctor A i).map F)) _).trans <|
-        (jacquetFunctor_map_hom_hom_apply_mk (N.subgroupOf P) ι ((resFunctor A i).map F) f).trans <|
+      (twist_map_jacquetFunctor_map_hom_hom_apply_mk (hδ.comp ι.continuous).inv ι
+        ((resFunctor A i).map F) f).trans <|
           congrArg mk[V'.obj.ρ, P, N] <|
             (congrArg (fun k ↦ k.hom f) (resFunctor_map_hom i F)).trans
               (Rep.resMap_hom_apply _ F.hom f)
@@ -198,18 +197,27 @@ theorem twistedBigCellHom_app_hom_hom_apply (W : SmoothRep.{max v w'} A M) (x : 
 
 variable (hN : N.subgroupOf P = (φ : P →* M).ker) (hδN : ∀ n ∈ N.subgroupOf P, δ n = 1)
 
+/-- The counit vanishes on the classes from the big cell, since cell sections vanish at `1`. -/
+private theorem twistedJacquetAdjunction_counit_app_twistedBigCellHom_app_apply
+    (W : SmoothRep.{max v w'} A M) (x : W.obj) :
+    ((twistedJacquetAdjunction.{u, v, v', w'} A φ ι hι hN hδ hδN).counit.app W).hom.hom
+      (((twistedBigCellHom.{u, v, v', w'} h hUN ho hc φ ι hι hP hq hmod ha hδ α hα hχ hχδ).app
+        W).hom.hom x) = 0 := by
+  rw [twistedBigCellHom_app_hom_hom_apply]
+  exact (twistedJacquetAdjunction_counit_app_hom_hom_apply_mk φ ι hι hN hδ hδN W _).trans
+    (cellSection_apply_one h hUN ho hc _)
+
 /-- The classes from the big cell are in the kernel of the counit, since cell sections vanish at
 `1`. -/
 @[reassoc (attr := simp)]
 theorem twistedBigCellHom_app_comp_counit_app (W : SmoothRep.{max v w'} A M) :
     (twistedBigCellHom.{u, v, v', w'} h hUN ho hc φ ι hι hP hq hmod ha hδ α hα hχ hχδ).app W ≫
       (twistedJacquetAdjunction.{u, v, v', w'} A φ ι hι hN hδ hδN).counit.app W = 0 :=
-  hom_ext_apply fun x ↦
-    (congrArg ((twistedJacquetAdjunction.{u, v, v', w'} A φ ι hι hN hδ hδN).counit.app W).hom.hom
-      (twistedBigCellHom_app_hom_hom_apply h hUN ho hc φ ι hι hP hq hmod ha hδ α hα hχ hχδ
-        W x)).trans <|
-      (twistedJacquetAdjunction_counit_app_hom_hom_apply_mk φ ι hι hN hδ hδN W _).trans
-        (cellSection_apply_one h hUN ho hc _)
+  hom_ext_apply fun x ↦ by
+    rw [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
+      ObjectProperty.zero_hom, Rep.zero_hom, IntertwiningMap.coe_zero, Pi.zero_apply]
+    exact twistedJacquetAdjunction_counit_app_twistedBigCellHom_app_apply h hUN ho hc φ ι hι hP hq
+      hmod ha hδ α hα hχ hχδ hN hδN W x
 
 variable {κ : Type*} {K : κ → Subgroup G} (hK : Directed (· ≤ ·) K) (hNK : N = ⨆ i, K i)
   (hKo : ∀ i, IsOpen ((K i).subgroupOf N : Set N)) (hKc : ∀ i, IsCompact (K i : Set G))
@@ -238,8 +246,8 @@ theorem shortExact_twistedBigCellHom_counit [CompactSpace (G ⧸ P)] (W : Smooth
     exact ⟨x, (hcell x).trans
       ((Coinvariants.mk_comp_subtype_subgroupOf_eq_iff V.obj.ρ h.le).2 hx)⟩
   · rintro ⟨x, rfl⟩
-    exact (congrArg _ (hcell x)).trans
-      ((hcounit _).trans (cellSection_apply_one h hUN ho hc _))
+    exact twistedJacquetAdjunction_counit_app_twistedBigCellHom_app_apply h hUN ho hc φ ι hι hP hq
+      hmod ha hδ α hα hχ hχδ hN hδN W x
   · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
     have hx' := (hcell x).symm.trans (hx.trans (map_zero mk[V.obj.ρ, P, N]).symm)
     exact (coinvariantsMk_cellSection_eq_zero_iff h hK hNK hKo hKc hKA hUN ho hc).1 <|
@@ -304,14 +312,15 @@ theorem normalizedBigCellHom_app_comp_counit_app (W : SmoothRep.{max v w'} A M) 
     (normalizedBigCellHom.{u, v, v', w'} h hUN ho hc φ ι hι hP hq hmod α hα hr hinv).app W ≫
       (normalizedJacquetAdjunction.{u, v, v', w'} A φ ι hι hN hP hmodN hq hmod r).counit.app W =
         0 :=
-  hom_ext_apply fun x ↦
-    (congrArg
-      ((normalizedJacquetAdjunction.{u, v, v', w'} A φ ι hι hN hP hmodN hq hmod r).counit.app
-        W).hom.hom
-      (normalizedBigCellHom_app_hom_hom_apply h hUN ho hc φ ι hι hP hq hmod α hα hr hinv
-        W x)).trans <|
-      (normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk φ ι hι hN hP hmodN hq hmod r W
-        _).trans (cellSection_apply_one h hUN ho hc _)
+  hom_ext_apply fun x ↦ by
+    rw [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
+      ObjectProperty.zero_hom, Rep.zero_hom, IntertwiningMap.coe_zero, Pi.zero_apply]
+    -- The source of the counit is the module of a composite of functors. It agrees with the
+    -- coinvariants in the formula for `normalizedBigCellHom` only after unfolding the composite, so
+    -- the equations are composed as terms and not by `rw`.
+    exact (congrArg _ (normalizedBigCellHom_app_hom_hom_apply h hUN ho hc φ ι hι hP hq hmod α hα hr
+      hinv W x)).trans <| (normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk φ ι hι hN hP
+        hmodN hq hmod r W _).trans (cellSection_apply_one h hUN ho hc _)
 
 include hK hNK hKo hKc hKA in
 /-- **The geometric lemma for one open big cell**: if `r² = q`, `α` inverts the modulus,
