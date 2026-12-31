@@ -145,27 +145,20 @@ multiplicities, then `Hom_G(ρ, σ)` is finite-dimensional for every irreducible
 theorem finiteDimensional_intertwiningMap_right [ρ.IsSemisimpleRepresentation]
     (hρ : ρ.HasFiniteMultiplicities) (σ : Representation k G W) [σ.IsIrreducible] :
     FiniteDimensional k (IntertwiningMap ρ σ) := by
-  have hsection (φ : IntertwiningMap ρ σ) (hφ : φ ≠ 0) :
-      ∃ s : IntertwiningMap σ ρ, φ.comp s = IntertwiningMap.id σ :=
-    φ.exists_comp_eq_id_of_surjective ((IsIrreducible.surjective_or_eq_zero φ).resolve_right hφ)
+  have hsurj (φ : IntertwiningMap ρ σ) (hφ : φ ≠ 0) : Function.Surjective φ :=
+    (IsIrreducible.surjective_or_eq_zero φ).resolve_right hφ
   obtain h | ⟨φ, hφ⟩ := forall_or_exists_not fun φ : IntertwiningMap ρ σ ↦ φ = 0
   · have : Subsingleton (IntertwiningMap ρ σ) := ⟨fun φ φ' ↦ (h φ).trans (h φ').symm⟩
     infer_instance
-  -- A section of `φ` embeds `End_G(σ)` in the finite-dimensional space `Hom_G(σ, ρ)`.
   have := hρ.finiteDimensional σ
-  obtain ⟨s, hs⟩ := hsection φ hφ
+  -- `σ` is a quotient of `ρ`, so `End_G(σ)` is finite-dimensional.
   have : FiniteDimensional k (IntertwiningMap σ σ) :=
-    Module.Finite.of_injective (IntertwiningMap.llcomp σ σ ρ s) <|
-      Function.LeftInverse.injective (g := IntertwiningMap.llcomp σ ρ σ φ) fun f ↦ by
-        rw [← IntertwiningMap.comp_def, ← IntertwiningMap.comp_def]
-        refine DFunLike.ext _ _ fun v ↦ ?_
-        simpa only [IntertwiningMap.comp_apply, IntertwiningMap.id_apply] using
-          DFunLike.congr_fun hs (f v)
+    (hρ.of_surjective φ (hsurj φ hφ)).finiteDimensional σ
   -- An intertwining map `ρ → σ` is determined by its composites with the maps `σ → ρ`.
   refine Module.Finite.of_injective (IntertwiningMap.llcomp σ ρ σ)
     ((injective_iff_map_eq_zero _).2 fun ψ hψ ↦ ?_)
   by_contra h0
-  obtain ⟨s, hs⟩ := hsection ψ h0
+  obtain ⟨s, hs⟩ := ψ.exists_comp_eq_id_of_surjective (hsurj ψ h0)
   have hψs : ψ.comp s = 0 := by rw [IntertwiningMap.comp_def, hψ, LinearMap.zero_apply]
   refine h0 (DFunLike.ext _ _ fun v ↦ ?_)
   simpa [hψs] using (DFunLike.congr_fun hs (ψ v)).symm

@@ -15,9 +15,9 @@ import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 /-!
 # `G`-finite linear forms on a semisimple representation
 
-Let `ρ` be a semisimple representation of a group `G` on a vector space `V`, in general of infinite
-dimension. The dual `ρ.dual` on `Dual k V` is too large for duality: it is neither locally finite
-nor does its dual give back `V`. This file studies the representations `τ` which consist of
+Let `ρ` be a semisimple representation of a group `G` on a vector space `V`. For infinite-dimensional
+`V`, the dual `ρ.dual` on `Dual k V` is too large for duality: it need not be locally finite, and
+its dual does not give back `V`. This file studies the representations `τ` which consist of
 `G`-finite linear forms, that is, every vector of `τ` is `G`-finite and there is an injective
 intertwining map `i : τ → ρ.dual`. The largest one is `ρ.dual.gFiniteSubrepresentation`.
 
