@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -33,13 +35,15 @@ If `A` acts on `R` and on `V` through `q`, this says that `V` is the base change
 
 * `TauCeti.isFiberProjection_mkQ`: the quotient `M ⧸ (ker q) M` is the fibre.
 * `TauCeti.IsFiberProjection.rTensor`: the fibre of `M ⊗ W` is `V ⊗ W`.
+* `TauCeti.IsFiberProjection.comp_subtype_smul_top`: for an element `e` with value `1` at `q`, the
+  modules `M` and `e M` have the same fibre at `q`.
 * `TauCeti.isFiberProjection_iff_isBaseChange`: comparison with `IsBaseChange`, which gives the
   universal property of the fibre.
 -/
 
 public section
 
-open scoped TensorProduct
+open scoped TensorProduct Pointwise
 
 namespace TauCeti
 
@@ -118,5 +122,26 @@ theorem IsFiberProjection.rTensor (hπ : IsFiberProjection q π) (W : Type*) [Ad
       (P := W) R ((isFiberProjection_iff_isBaseChange hπ.map_smul).mp hπ))
   -- The base change of `π` along `q`, tensored with `W`, is the map `π ⊗ W`.
   exact ⟨h.1, fun x ↦ LinearMap.mem_ker.symm.trans (SetLike.ext_iff.mp h.2 x)⟩
+
+/-- **The fibre of `e M`.** Let `e` be an element of `A` with value `1` at `q`. Then `M` and its
+submodule `e M` have the same fibre at `q`. For an idempotent `e`, this is the fibre of the direct
+summand of `M` cut out by `e`. -/
+theorem IsFiberProjection.comp_subtype_smul_top (hπ : IsFiberProjection q π) {e : A}
+    (hq : q e = 1) :
+    IsFiberProjection q (π ∘ₗ (e • (⊤ : Submodule A M)).subtype.restrictScalars R) := by
+  let P : Submodule A M := e • ⊤
+  let r : M →ₗ[A] P := smulTopRetraction e
+  have hr (m : M) : π (r m) = π m := by
+    rw [coe_smulTopRetraction_apply, hπ.map_smul, hq, one_smul]
+  refine ⟨fun v ↦ (hπ.surjective v).imp' r fun m hm ↦ (hr m).trans hm, fun p ↦ ⟨fun hp ↦ ?_,
+    fun hp ↦ (hπ.apply_eq_zero_iff p).mpr ?_⟩⟩
+  · obtain ⟨m, -, hm⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp p.property
+    obtain rfl : r m = p := Subtype.ext ((coe_smulTopRetraction_apply e m).trans hm)
+    have h := Submodule.mem_map_of_mem (f := r) ((hπ.apply_eq_zero_iff m).mp ((hr m).symm.trans hp))
+    rw [Submodule.map_smul''] at h
+    exact Submodule.smul_mono le_rfl le_top h
+  · have h := Submodule.mem_map_of_mem (f := P.subtype) hp
+    rw [Submodule.map_smul''] at h
+    exact Submodule.smul_mono le_rfl le_top h
 
 end TauCeti
