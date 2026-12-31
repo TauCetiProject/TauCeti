@@ -24,7 +24,8 @@ weights written as the characters `ℤ^{m+1}` of the diagonal torus, with the ba
 
 ## Main results
 
-* `TauCeti.SymplecticSimilitude.galoisAction_absoluteRootData`: the Galois action is trivial.
+* `TauCeti.SymplecticSimilitude.galoisAction_absoluteRootData` and
+  `TauCeti.SymplecticSimilitude.basedGaloisAction_absoluteRootData`: the Galois action is trivial.
 
 ## References
 
@@ -94,6 +95,12 @@ theorem splittingField_absoluteRootData : (absoluteRootData k m).splittingField 
 @[simp]
 theorem galoisAction_absoluteRootData : (absoluteRootData k m).galoisAction = 1 :=
   AbsoluteRootData.galoisAction_ofSplit ..
+
+/-- The Galois action on the based root datum of `GSp₂ₘ`, with values in the based automorphisms, is
+trivial. So its dual lifts to a dual group by `TauCeti.SplitMaximalTorus.RootModel.trivialLift`. -/
+@[simp]
+theorem basedGaloisAction_absoluteRootData : (absoluteRootData k m).basedGaloisAction = 1 :=
+  AbsoluteRootData.basedGaloisAction_ofSplit ..
 
 /-- The absolute Galois group acts trivially on the root datum of the diagonal torus. -/
 @[simp]

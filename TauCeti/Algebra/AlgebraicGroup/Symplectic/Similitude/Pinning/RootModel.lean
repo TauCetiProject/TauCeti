@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.SelfDual
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Pinning
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 
@@ -46,6 +46,8 @@ In the namespace `TauCeti.SymplecticSimilitude`:
 * `splitDualRootModel_characterEquiv`, `splitDualRootModel_torusPoints` and
   `splitDualRootModel_simpleRootVector`: `splitDualRootModel` has the same characters, torus
   embedding and simple root vectors as `dualRootModel`.
+* `dualRootModel_eq_map` and `splitDualRootModel_eq_map`: the two dual models as transports, the form
+  in which `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.map` lifts an action to them.
 
 ## References
 
@@ -217,6 +219,14 @@ def splitDualRootModel :
     (standardPinning R 2).torus.RootModel (standardPinning R 2).borel (splitBase.{u} 2).flip :=
   (dualRootModel R).map (RootPairing.Equiv.symm _ _ (splitRootDatumEquiv 2)).flip
     (RootPairing.Base.map_flip_eq_of_map_eq (splitBase_map_symm_splitRootDatumEquiv 2))
+
+/-- The dual realization for `splitBase` is the transport of `dualRootModel` along the inverse of
+`splitRootDatumEquiv`, flipped. -/
+theorem splitDualRootModel_eq_map :
+    splitDualRootModel R =
+      (dualRootModel R).map (RootPairing.Equiv.symm _ _ (splitRootDatumEquiv 2)).flip
+        (RootPairing.Base.map_flip_eq_of_map_eq (splitBase_map_symm_splitRootDatumEquiv 2)) :=
+  (rfl)
 
 /-- The two dual realizations identify the cocharacters of the diagonal torus of `GSp₄` with its
 characters in the same way. -/

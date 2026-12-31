@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
@@ -434,6 +435,24 @@ theorem exists_mem_weylGroup_reflection [ConnectedSpace (PrimeSpectrum R)] (i : 
     rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
       ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]⟩
 
+/-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a smooth
+connected affine group over a field with a system of root groups for `T` and `P`. If `P` is
+reduced, then the automorphisms of the characters of `T` induced by rational points normalizing `T`
+are exactly the elements of the Weyl group of `P`. -/
+theorem weylGroup_eq_map_weylGroup {k : Type u} [Field k] {G : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k G] [Algebra.Smooth k G] [ConnectedSpace (PrimeSpectrum G)]
+    {T : SplitMaximalTorus k G r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+    [P.IsReduced] (D : T.RootGroups P) :
+    BialgHom.weylGroup T.coordinateMap.hom T.surjective =
+      P.weylGroup.map
+        (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
+  have hroots := D.nontrivialAdjointWeights_eq_range_root
+  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
+  have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
+  obtain ⟨b⟩ := P.nonempty_base_int
+  exact BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b hroots
+    D.reflection_mem_weylGroup
+
 include D in
 /-- **The Weyl group of the torus is the Weyl group of the root datum**, over a base ring `R` with
 connected spectrum. Let `G` be a smooth affine group over `R` with a system of root groups for `T`
@@ -448,30 +467,8 @@ theorem weylGroup_eq_map_weylGroup_of_connectedSpace_fiber [ConnectedSpace (Prim
         (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
   have hle := BialgHom.weylGroup_le_weylGroup_of_baseChange T.surjective (T.baseChange K).surjective
     (baseChange_coordinateMap_hom_one_tmul K T)
-  have hroots := D.nontrivialAdjointWeights_baseChange_eq_range_root K
-  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
-  have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
-  obtain ⟨b⟩ := P.nonempty_base_int
-  refine le_antisymm (hle.trans_eq ?_) (BialgHom.map_weylGroup_le_weylGroup
-    D.reflection_mem_weylGroup)
-  exact BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b hroots
-    fun i ↦ hle (D.reflection_mem_weylGroup i)
-
-/-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a smooth
-connected affine group over a field with a system of root groups for `T` and `P`. If `P` is
-reduced, then the automorphisms of the characters of `T` induced by rational points normalizing `T`
-are exactly the elements of the Weyl group of `P`. -/
-theorem weylGroup_eq_map_weylGroup {k : Type u} [Field k] {G : CommHopfAlgCat.{u} k}
-    [Algebra.FiniteType k G] [Algebra.Smooth k G] [ConnectedSpace (PrimeSpectrum G)]
-    {T : SplitMaximalTorus k G r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
-    [P.IsReduced] (D : T.RootGroups P) :
-    BialgHom.weylGroup T.coordinateMap.hom T.surjective =
-      P.weylGroup.map
-        (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) := by
-  have : ConnectedSpace (PrimeSpectrum (k ⊗[k] G)) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv
-      (Algebra.TensorProduct.lid k G).toRingEquiv).connectedSpace_iff.mpr inferInstance
-  exact D.weylGroup_eq_map_weylGroup_of_connectedSpace_fiber k
+  exact le_antisymm (hle.trans_eq (D.baseChange K).weylGroup_eq_map_weylGroup)
+    (BialgHom.map_weylGroup_le_weylGroup D.reflection_mem_weylGroup)
 
 include D in
 /-- **The Weyl group of the torus of a reductive group is the Weyl group of the root datum**, over a
