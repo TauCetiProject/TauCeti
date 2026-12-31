@@ -101,7 +101,11 @@ theorem exists_units_map_eq_iff_forall_maximalSpectrum [IsDomain A] {K : Type*} 
     have hA {x : K} (hx : ∀ v : MaximalSpectrum A, x ∈ Localization.subalgebra.ofField K _
         v.asIdeal.primeCompl_le_nonZeroDivisors) : x ∈ Set.range (algebraMap A K) := by
       rwa [← Algebra.mem_bot, ← MaximalSpectrum.iInf_localization_eq_bot A K, Algebra.mem_iInf]
-    exact exists_units_map_eq_of_mem_range (IsFractionRing.injective A K)
-      (hA fun v ↦ hw v ▸ (w v).val.property) (hA fun v ↦ hw v ▸ (w v)⁻¹.val.property)
+    refine exists_units_map_eq_of_mem_range (IsFractionRing.injective A K)
+      (hA fun v ↦ ?_) (hA fun v ↦ ?_)
+    · rw [← hw v, Units.coe_map, MonoidHom.coe_ofClass, Subalgebra.algebraMap_def]
+      exact (w v).val.property
+    · rw [← hw v, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass, Subalgebra.algebraMap_def]
+      exact (w v)⁻¹.val.property
 
 end TauCeti

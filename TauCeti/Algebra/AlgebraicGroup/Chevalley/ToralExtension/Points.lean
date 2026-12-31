@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Valuation
 import TauCeti.RingTheory.Spectrum.Maximal.Units
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
@@ -87,6 +88,15 @@ private theorem exists_eq_map {A B : Type*} [CommRing A] [CommRing B] (f : A →
   exact ⟨_, _, ((map_mul _ _ _).trans
     (congrArg₂ _ (E.map_pointsInclusion f g₀) (E.map_torusPoints f s))).symm⟩
 
+/-- A point in the translate of the big cell by a point `n` of `D` is a product of a point of `D` and a
+point of the larger torus. -/
+private theorem exists_eq_of_inv_mul_mem {A : Type*} [CommRing A] (n : D.points A) {g : E.points A}
+    (hg : (E.pointsInclusion A n)⁻¹ * g ∈ Set.range (E.bigCellMul A)) :
+    ∃ g₀ s, E.pointsInclusion A g₀ * E.torusPoints A s = g := by
+  obtain ⟨x, hx⟩ := hg
+  obtain ⟨y, h₁⟩ := E.exists_pointsInclusion_mul_torusPoints_eq_bigCellMul x
+  exact ⟨n * D.bigCellMul A y, x.2.1, by rw [map_mul, mul_assoc, h₁, hx, mul_inv_cancel_left]⟩
+
 /-- **Integrality**: a point over a valuation ring `A` that over the fraction field `L` is a product
 of a point of `D` and a point of the larger torus is such a product over `A`. -/
 private theorem exists_eq_of_map (A L : Type*) [CommRing A] [IsDomain A] [ValuationRing A]
@@ -111,10 +121,9 @@ private theorem exists_eq_of_map (A L : Type*) [CommRing A] [IsDomain A] [Valuat
       coe_torusPoints, Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply]
     refine Matrix.BlockTriangular.mul (D.blockTriangular_of_mem_borelSubgroup L (inv_mem hb)) ?_ hij
     exact Matrix.blockTriangular_diagonal _
-  obtain ⟨x, hx⟩ := E.mem_range_bigCellMul_of_blockTriangular htri
-  obtain ⟨y, h₁⟩ := E.exists_pointsInclusion_mul_torusPoints_eq_bigCellMul x
-  refine ⟨k⁻¹ * D.bigCellMul A y, x.2.1, ?_⟩
-  rw [map_mul, mul_assoc, h₁, hx, map_inv, inv_mul_cancel_left]
+  refine E.exists_eq_of_inv_mul_mem k⁻¹ ?_
+  rw [map_inv, inv_inv]
+  exact E.mem_range_bigCellMul_of_blockTriangular htri
 
 section Weyl
 
@@ -150,15 +159,6 @@ private theorem exists_inv_mul_mem_of_map {A B : Type*} [CommRing A] [CommRing B
   refine ⟨w, (E.map_mem_range_bigCellMul_iff_of_isLocalHom f).mp ?_⟩
   rwa [map_mul, map_inv, E.map_pointsInclusion f, ← coe_weylSubgroupMap]
 
-/-- A point in a Weyl translate of the big cell is a product of a point of `D` and a point of the
-larger torus. -/
-private theorem exists_eq_of_inv_mul_mem {A : Type*} [CommRing A] (n : D.points A) {g : E.points A}
-    (hg : (E.pointsInclusion A n)⁻¹ * g ∈ Set.range (E.bigCellMul A)) :
-    ∃ g₀ s, E.pointsInclusion A g₀ * E.torusPoints A s = g := by
-  obtain ⟨x, hx⟩ := hg
-  obtain ⟨y, h₁⟩ := E.exists_pointsInclusion_mul_torusPoints_eq_bigCellMul x
-  exact ⟨n * D.bigCellMul A y, x.2.1, by rw [map_mul, mul_assoc, h₁, hx, mul_inv_cancel_left]⟩
-
 /-- Being a product of a point of `D` and a point of the larger torus descends along local
 homomorphisms to local rings. -/
 private theorem exists_eq_of_map_of_isLocalHom {A B : Type*} [CommRing A] [CommRing B]
@@ -192,12 +192,10 @@ private theorem exists_eq_of_field {K : Type*} [Field K] (g : E.points K) :
   rw [← hψ]
   refine E.exists_eq_map _ (E.exists_eq_of_map V L ?_)
   -- Over the function field of the big cell the universal point is the generic point.
-  obtain ⟨x, hx⟩ := E.map_genericBigCellPoint_mem_range_bigCellMul
-    (algebraMap (t.BigCellCoordinateRing κ) L)
-  obtain ⟨y, h₀⟩ := E.exists_pointsInclusion_mul_torusPoints_eq_bigCellMul x
-  refine ⟨D.bigCellMul L y, x.2.1, ?_⟩
-  rw [hv, ← (E.pointsPresentation _).map_map_of_comp_eq (E.pointsPresentation _) _ rfl,
-    ← AlgHom.toRingHom_eq_coe, GeneralLinear.IntegralPointsPresentation.map_universalPoint, mulEquiv_bigCellEval, h₀, hx]
+  refine E.exists_eq_of_inv_mul_mem 1 ?_
+  rw [map_one, inv_one, one_mul, hv, ← (E.pointsPresentation _).map_map_of_comp_eq (E.pointsPresentation _) _ rfl,
+    ← AlgHom.toRingHom_eq_coe, GeneralLinear.IntegralPointsPresentation.map_universalPoint, mulEquiv_bigCellEval]
+  exact E.map_genericBigCellPoint_mem_range_bigCellMul _
 
 /-- Generation over a local ring. -/
 private theorem exists_eq_of_isLocalRing {A : Type*} [CommRing A] [IsLocalRing A] (g : E.points A) :

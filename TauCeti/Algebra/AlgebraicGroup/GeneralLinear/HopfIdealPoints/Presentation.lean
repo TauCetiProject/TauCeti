@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.RingTheory.Valuation.Center
 
 /-!
 # Presented matrix points over the integers
@@ -24,9 +21,6 @@ of `IntegralPointsPresentation.map`.
 The identity of the quotient coordinate algebra corresponds to the *universal point*
 `IntegralPointsPresentation.universalPoint`. Every presented point is its specialization along a
 unique ring homomorphism (`IntegralPointsPresentation.existsUnique_map_universalPoint_eq`).
-A homomorphism from a ring `B` to a field specializes, along a valuation ring of the field, to the
-residue field of `B` at every prime containing the kernel; so do the presented points over `B`
-(`IntegralPointsPresentation.exists_valuationSubring_map_eq`).
 
 A family of presentations over commutative rings determines a group-valued functor on
 commutative `ℤ`-algebras. The quotient coordinate Hopf algebra represents this functor.
@@ -157,22 +151,6 @@ theorem map_mem_iff_of_injective (P : IntegralPointsPresentation n I A)
     ← P.property, f.toIntAlgHom_toRingHom] at h
   obtain ⟨g', hg', h⟩ := h
   exact Matrix.GeneralLinearGroup.map_injective hf h ▸ hg'
-
-/-- **Specialization of a presented point along a valuation ring**: let `j : B →+* L` be a ring map
-to a field and `p` a prime of `B` containing its kernel. For some valuation subring `V` of `L`, the
-image over `L` of a point `u` over `B` comes from a point `x` over `V`, whose reduction to the
-residue field of `V` comes from the image of `u` over the residue field of `p`. -/
-theorem exists_valuationSubring_map_eq
-    (P : ∀ (A : Type v) [CommRing A], IntegralPointsPresentation n I A) {B L : Type v} [CommRing B]
-    [Field L] (j : B →+* L) (p : Ideal B) [p.IsPrime] (hp : RingHom.ker j ≤ p) (u : (P B).val) :
-    ∃ (V : ValuationSubring L) (ψ : p.ResidueField →+* IsLocalRing.ResidueField V) (x : (P V).val),
-      (P V).map (P L) (algebraMap V L) x = (P B).map (P L) j u ∧
-        (P V).map (P (IsLocalRing.ResidueField V)) (IsLocalRing.residue V) x =
-          (P p.ResidueField).map (P (IsLocalRing.ResidueField V)) ψ
-            ((P B).map (P p.ResidueField) (algebraMap B p.ResidueField) u) := by
-  obtain ⟨V, φ, ψ, hφ, hψ⟩ := j.exists_valuationSubring_comp_algebraMap_residueField_eq p hp
-  exact ⟨V, ψ, (P B).map (P V) φ u, (P B).map_map_of_comp_eq _ _ hφ u,
-    ((P B).map_map_of_comp_eq _ _ rfl u).trans ((P B).map_map_of_comp_eq _ _ hψ u).symm⟩
 
 /-- An equivalence of value rings induces an equivalence of presented point groups. -/
 def mapEquiv (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation n I B)

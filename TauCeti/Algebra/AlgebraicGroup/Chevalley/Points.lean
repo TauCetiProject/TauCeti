@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Borel
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Generation
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Multiplication
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.RankOne
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Valuation
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
