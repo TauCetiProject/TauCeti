@@ -226,9 +226,6 @@ theorem riemannianEDist_prodOpens_sq [IsManifold I 1 M]
     riemannianEDist (I.prod 𝓘(ℝ, F)) x y ^ 2 =
       riemannianEDist I x.val.1 y.val.1 ^ 2 + ‖x.val.2 - y.val.2‖ₑ ^ 2 := by
   let e := RiemannianIsometry.prodOpens (I := I) (J := 𝓘(ℝ, F)) (M := M) V
-  let : IsContinuousRiemannianBundle F (TangentSpace 𝓘(ℝ, F) : F → Type _) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-      (IB := 𝓘(ℝ, F)) (n := ω) (F := F) (V := TangentSpace 𝓘(ℝ, F))
   have hd := e.riemannianEDist_eq (e.symm x) (e.symm y)
   rw [e.apply_symm_apply, e.apply_symm_apply] at hd
   rw [hd, riemannianEDist_prod_sq, V.riemannianEDist_eq_enorm_sub_of_convex hV]

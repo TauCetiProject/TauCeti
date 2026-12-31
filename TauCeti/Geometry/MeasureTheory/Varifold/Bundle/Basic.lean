@@ -31,7 +31,8 @@ support of the weight. For a Borel set `A ⊆ B`, `V⌞A` is `V.restrict (π ⁻
 
 * The weight is additive, positively homogeneous, sends `δ_{(x, P)}` to `δ_x`, integrates as
   `∫ φ d‖V‖ = ∫ φ ∘ π dV` (`TauCeti.grassmannBundle.lintegral_weight`), and commutes with `⌞A`
-  (`TauCeti.grassmannBundle.weight_restrict`).
+  (`TauCeti.grassmannBundle.weight_restrict`). What holds `‖V‖`-almost everywhere on `B` holds at
+  the base point of `V`-almost every plane (`TauCeti.grassmannBundle.ae_proj_of_ae_weight`).
 * For a finite-rank bundle with continuous fibre norm `π` is proper, so the weight of a varifold
   is finite on compact sets (`TauCeti.grassmannBundle.isFiniteMeasureOnCompacts_weight`).
 * `V` is carried by `G_k(spt ‖V‖)` (`TauCeti.grassmannBundle.ae_mem_support_weight`), and for
@@ -93,6 +94,12 @@ variable [BorelSpace B]
 /-- The weight of a Borel set `A` is the mass that `V` gives to the planes over `A`. -/
 theorem weight_apply {A : Set B} (hA : MeasurableSet A) : weight V A = V (proj ⁻¹' A) :=
   Measure.map_apply measurable_proj hA
+
+/-- A property of `‖V‖`-almost every point of the base holds at the base point of `V`-almost every
+point of the Grassmann bundle. -/
+theorem ae_proj_of_ae_weight {p : B → Prop} (h : ∀ᵐ x ∂weight V, p x) :
+    ∀ᵐ q ∂V, p q.val.proj :=
+  (ae_of_ae_map measurable_proj.aemeasurable h).mono fun q hq ↦ proj_apply q ▸ hq
 
 /-- The total mass of the weight is the mass `V(G_k(E))` of the varifold. -/
 @[simp]

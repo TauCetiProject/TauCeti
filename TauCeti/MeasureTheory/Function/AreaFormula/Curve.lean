@@ -98,10 +98,8 @@ private theorem ae_tsum_fiber_indicator_eq (hinj : InjOn γ (Ioo a b)) (S : Set 
     (fun y => ∑' t : ↥(Icc a b ∩ γ ⁻¹' {y}),
       (Icc a b ∩ γ ⁻¹' S).indicator (1 : ℝ → ℝ≥0∞) t) =ᵐ[μHE[1]]
       (γ '' Icc a b ∩ S).indicator (1 : V → ℝ≥0∞) := by
-  have := Measure.nullSingletonClass_hausdorff V zero_lt_one
-  have hnull : μHE[1] ({γ a, γ b} : Set V) = 0 := by
-    rw [Measure.euclideanHausdorffMeasure_one]
-    exact (toFinite {γ a, γ b}).measure_zero μH[1]
+  have hnull : μHE[1] ({γ a, γ b} : Set V) = 0 :=
+    (toFinite {γ a, γ b}).countable.euclideanHausdorffMeasure_eq_zero one_ne_zero
   filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with y hy
   by_cases hyCS : y ∈ γ '' Icc a b ∩ S
   · rw [indicator_of_mem hyCS]

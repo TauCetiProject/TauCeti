@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.LusinN.Basic
 public import TauCeti.MeasureTheory.MeasurableSpace.Graph
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Measurable images and Lusin's property (N)
@@ -17,7 +18,8 @@ For an almost everywhere measurable map from a standard Borel space to a space w
 measurable diagonal and an s-finite measure, property (N) ensures that the image of a
 null-measurable domain is null-measurable. On a measurable subset of full relative measure
 the map agrees with a measurable representative. Its image is the projection of a measurable
-graph, so the measurable projection theorem applies.
+graph, so the measurable projection theorem applies. An open partial homeomorphism with property (N)
+maps null-measurable subsets of its source to null-measurable sets, between any Borel spaces.
 
 For real-valued maps with Lebesgue measure on the target, the converse only needs the
 images of null subsets to be Lebesgue measurable. This gives a characterization of property
@@ -50,6 +52,18 @@ theorem HasLusinN.nullMeasurableSet_image [StandardBorelSpace α] [MeasurableEq 
     (hn.image_ae_eq_image_of_subset (hu.trans inter_subset_left) (hu'.trans he))
   rw [image_congr (g := hf.mk f) (fun x hx ↦ (hu hx).2), ← image_snd_graphOn]
   exact (hm.graphOn (hf.measurable_mk.comp measurable_subtypeVal)).nullMeasurableSet_image_snd
+
+/-- The image of a null-measurable subset of the source of an open partial homeomorphism `e` is
+null-measurable, when `e` has property (N) on its source. Unlike in
+`TauCeti.HasLusinN.nullMeasurableSet_image`, neither space need be standard Borel. -/
+theorem _root_.OpenPartialHomeomorph.nullMeasurableSet_image {X Y : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [BorelSpace X] [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+    {μ : Measure X} {ν : Measure Y} (e : OpenPartialHomeomorph X Y) (he : HasLusinN e e.source μ ν)
+    {s : Set X} (hs : NullMeasurableSet s μ) (hse : s ⊆ e.source) :
+    NullMeasurableSet (e '' s) ν := by
+  obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
+  exact (e.measurableSet_image_of_subset_source ht (hts.trans hse)).nullMeasurableSet.congr
+    ((he.mono hse).image_ae_eq_image_of_subset hts hst)
 
 variable {f : α → ℝ}
 

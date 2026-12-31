@@ -127,7 +127,7 @@ theorem not_isIntegerRectifiable_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (h
   have hL := countablyRectifiable_line a u
   have hLm : NullMeasurableSet (range fun t : ℝ ↦ a + t • u) μHE[1] :=
     (isClosedEmbedding_add_smul_left a hu₀).isClosed_range.measurableSet.nullMeasurableSet
-  rw [lineVarifold_eq_rectifiableVarifold hu hu₀, ← rectifiableVarifold_smul hL hLm (by simp),
+  rw [lineVarifold_eq_rectifiableVarifold hu hu₀, ← rectifiableVarifold_smul (by simp),
     isIntegerRectifiable_rectifiableVarifold_iff hL hLm (measurable_one.aemeasurable.const_smul _)]
   intro h
   have hnull : μHE[1] (range fun t : ℝ ↦ a + t • u) = 0 := by
@@ -175,10 +175,8 @@ theorem not_isRectifiable_dirac {W : Opens E} (hk : k ≠ 0) (p : W × grassmann
     ¬ IsRectifiable (Measure.dirac p) := by
   intro h
   have hac := h.weight_absolutelyContinuous
-  have h0 : (μHE[k] : Measure E) {(p.1 : E)} = 0 := by
-    rw [euclideanHausdorffMeasure_eq_zero_iff]
-    have := nullSingletonClass_hausdorff E (d := (k : ℝ)) (by positivity)
-    exact measure_singleton _
+  have h0 : (μHE[k] : Measure E) {(p.1 : E)} = 0 :=
+    (countable_singleton _).euclideanHausdorffMeasure_eq_zero hk
   simpa using hac h0
 
 /-- **Lebesgue measure lifted with a constant `k`-plane is not rectifiable** for `k < dim E`. -/
@@ -210,7 +208,7 @@ theorem rectifiableVarifold_union_span_singleton {W : Opens E} {u v : E} (hu : u
     simpa [finrank_span_singleton hw] using (ℝ ∙ w).countablyRectifiable
   have hm (w : E) : NullMeasurableSet ((ℝ ∙ w : Submodule ℝ E) : Set E) μHE[1] :=
     (Submodule.isClosed_of_finiteDimensional _).measurableSet.nullMeasurableSet
-  refine rectifiableVarifold_union (hr hu) (hm u) (hr hv) (hm v) aemeasurable_const ?_
+  refine rectifiableVarifold_union (hr hu) (hm u) (hr hv) (hm v) ?_
   have hinter : ((ℝ ∙ u : Submodule ℝ E) ∩ (ℝ ∙ v : Submodule ℝ E) : Set E) = {0} := by
     have hdisj : Disjoint (ℝ ∙ u) (ℝ ∙ v) := by
       refine Submodule.disjoint_span_singleton_of_notMem fun hmem ↦ huv ?_
@@ -218,8 +216,6 @@ theorem rectifiableVarifold_union_span_singleton {W : Opens E} {u v : E} (hu : u
       exact (Submodule.span_singleton_smul_eq (isUnit_iff_ne_zero.2 (left_ne_zero_of_smul hv))
         u).symm
     rw [← Submodule.coe_inf, hdisj.eq_bot, Submodule.bot_coe]
-  rw [hinter, euclideanHausdorffMeasure_eq_zero_iff]
-  have := nullSingletonClass_hausdorff E (d := ((1 : ℕ) : ℝ)) (by norm_num)
-  exact measure_singleton _
+  exact hinter ▸ (countable_singleton 0).euclideanHausdorffMeasure_eq_zero one_ne_zero
 
 end TauCeti.Examples.VarifoldRectifiable

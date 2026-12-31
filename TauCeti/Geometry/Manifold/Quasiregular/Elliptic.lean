@@ -123,10 +123,6 @@ private theorem IsQuasiregularMap.volume_orientedJacobian_pos_iff
       letI := oN.fact_finrank_tangentSpace (f x)
       0 < ((Manifold.Orientation.euclideanSpace n).orientationAt x).orientedJacobian
         (oN.orientationAt (f x)) (Df x).toLinearMap} ↔ ∃ x y, f x ≠ f y := by
-  have : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin n))
-      (fun x : EuclideanSpace ℝ (Fin n) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-      (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) (n := 1)
   rw [← hf.riemannianVolume_orientedJacobian_pos_iff hDf, riemannianVolume_eq_volume]
 
 /-- **Ellipticity through the Jacobian.** A manifold is `K`-quasiregularly elliptic exactly when

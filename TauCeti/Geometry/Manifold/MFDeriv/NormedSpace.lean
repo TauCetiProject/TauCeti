@@ -28,6 +28,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   `fderiv` applied to it.
 * `TauCeti.mvfderiv_apply_one_eq_deriv`: on the scalar field, `mvfderiv` applied to `1` is
   `deriv`.
+* `TauCeti.injective_mfderiv_iff_injective_fderiv`, `TauCeti.range_mfderiv_eq_range_fderiv`: on
+  normed spaces, `mfderiv` and `fderiv` are injective at the same points and have the same range.
 * `HasFDerivAt.mfderiv_apply`: on normed spaces, the manifold derivative of a map with Fréchet
   derivative `f'` applies `f'` through the tangent-space identifications.
 * `TauCeti.mvfderiv_apply_eval`: the derivative of evaluation `a ↦ a u` of continuous linear maps
@@ -140,6 +142,17 @@ Use this equation explicitly: automatic simplification can change an equality's 
 from the tangent fibre to the model, whose normed-space instances are distinct. -/
 theorem _root_.NormedSpace.fromTangentSpace_apply (x : E) (v : TangentSpace 𝓘(𝕜, E) x) :
     NormedSpace.fromTangentSpace (𝕜 := 𝕜) x v = v := rfl
+
+/-- On normed spaces, `mfderiv` is injective exactly when `fderiv` is. The tangent spaces are the
+spaces themselves, but not reducibly, so that `mfderiv_eq_fderiv` does not rewrite this. -/
+theorem injective_mfderiv_iff_injective_fderiv {f : E → F} {x : E} :
+    Function.Injective (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x) ↔ Function.Injective (fderiv 𝕜 f x) :=
+  (congrArg (fun A : E →L[𝕜] F ↦ Function.Injective A) mfderiv_eq_fderiv).to_iff
+
+/-- On normed spaces, `mfderiv` and `fderiv` have the same range, as subspaces of the target. -/
+theorem range_mfderiv_eq_range_fderiv (f : E → F) (x : E) :
+    ((mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x).range : Submodule 𝕜 F) = (fderiv 𝕜 f x).range :=
+  congrArg (fun A : E →L[𝕜] F ↦ A.range) mfderiv_eq_fderiv
 
 /-- The inverse model-space tangent identification preserves the underlying vector.
 As with `fromTangentSpace_apply`, this equation is for explicit tangent/model conversions. -/

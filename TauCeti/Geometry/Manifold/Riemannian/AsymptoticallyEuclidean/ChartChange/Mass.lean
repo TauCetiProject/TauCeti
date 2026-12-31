@@ -207,9 +207,6 @@ theorem tendsto_normalizedCoordinateFlux_zero_of_euclideanSpace {t R : ℝ}
   · exact tendsto_const_nhds.congr fun r ↦
       (normalizedCoordinateFlux_eq_zero_of_le_one hn _ r).symm
   have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) (n := ∞) (F := EuclideanSpace ℝ (Fin n))
-    (V := fun x : EuclideanSpace ℝ (Fin n) ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x)
   have hid := isAsymptoticallyEuclideanEnd_id h.dim_pos t one_pos
   refine (hid.tendsto_normalizedCoordinateFlux_iff_of_eventually_mem_image h htn htn ?_ ?_).2 ?_
   · rw [funext Manifold.scalarCurvature_leviCivitaConnection_model_space]

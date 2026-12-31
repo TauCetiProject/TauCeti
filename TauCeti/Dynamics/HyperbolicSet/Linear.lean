@@ -142,10 +142,6 @@ def hyperbolicSplittingSingletonZero (A : F ≃L[ℝ] F) {S U : Submodule ℝ F}
 theorem isHyperbolicSet_singleton_zero_of_hyperbolicSplitting (A : F ≃L[ℝ] F)
     (S : HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0}) :
     IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} :=
-  -- The canonical metric of `F` is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), hence
-  -- continuous.
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, F)) (n := ω)
-    (F := F) (V := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)
   .mk isCompact_singleton (by simp) S
 
 /-- **Hyperbolic linear fixed points.** If `F` splits into complementary `A`-invariant subspaces
@@ -167,8 +163,6 @@ of `A` has modulus `1`. -/
 theorem isHyperbolicSet_singleton_zero_iff [FiniteDimensional ℝ F] (A : F ≃L[ℝ] F) :
     IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) {0} ↔
       ∀ z ∈ (A : F →ₗ[ℝ] F).charpoly.aroots ℂ, ‖z‖ ≠ 1 := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, F)) (n := ω)
-    (F := F) (V := fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)
   have h0 : A.toContDiffDiffeomorph 1 (0 : F) = 0 := by simp
   rw [isHyperbolicSet_singleton_iff h0]
   have hA : fixedPointDerivative 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) ⟨0, h0⟩ =

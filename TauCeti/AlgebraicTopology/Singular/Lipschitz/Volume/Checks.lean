@@ -77,10 +77,8 @@ theorem lipschitzSimplexVolume_eq_zero_of_constant (σ : LipschitzSingularSimple
     (hn : 0 < n) (y₀ : Y) (hσ : ∀ x, (of Y).toSSetObjEquiv _ σ.val x = y₀) :
     lipschitzSimplexVolume σ = 0 := by
   let f := (of Y).toSSetObjEquiv _ σ.val
-  have hnull : μHE[n] ({y₀} : Set Y) = 0 := by
-    let : NullSingletonClass (μH[(n : ℝ)] : Measure Y) :=
-      Measure.nullSingletonClass_hausdorff Y (Nat.cast_pos.2 hn)
-    rw [Measure.euclideanHausdorffMeasure_def, smul_apply, measure_singleton, smul_zero]
+  have hnull : μHE[n] ({y₀} : Set Y) = 0 :=
+    (countable_singleton y₀).euclideanHausdorffMeasure_eq_zero hn.ne'
   rw [lipschitzSimplexVolume_def]
   calc
     _ = ∫⁻ _ : Y, 0 ∂μHE[n] := by

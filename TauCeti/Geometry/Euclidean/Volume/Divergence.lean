@@ -174,9 +174,8 @@ theorem setIntegral_sphere_trace_fderiv_eq_zero_of_inner_sub_eq_zero {V : E → 
         rw [Subsingleton.elim (fderiv ℝ V x : E →ₗ[ℝ] E) 0, map_zero]
     · exact setIntegral_sphere_eq_zero_of_nonpos _ _ le_rfl <|
         trace_fderiv_eq_zero_of_finrank_eq_one h1 (hV c (by simp)) (by simpa using htan)
-    · have := Measure.nullSingletonClass_hausdorff E (Nat.cast_pos.2 (Nat.sub_pos_of_lt h2))
-      have hμ : μHE[finrank ℝ E - 1] {c} = 0 :=
-        Measure.euclideanHausdorffMeasure_eq_zero_iff.2 (measure_singleton c)
+    · have hμ : μHE[finrank ℝ E - 1] {c} = 0 :=
+        (countable_singleton c).euclideanHausdorffMeasure_eq_zero (Nat.sub_pos_of_lt h2).ne'
       rw [sphere_zero, setIntegral_measure_zero _ hμ]
   have hfib := (isClosedMap_dist c).eventually_nhds_fiber r fun x hx ↦
     have hx' : x ∈ sphere c r := by rw [mem_sphere, dist_comm]; exact hx

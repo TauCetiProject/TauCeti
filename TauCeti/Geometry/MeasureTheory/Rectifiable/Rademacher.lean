@@ -54,6 +54,25 @@ open scoped ENNReal NNReal Topology symmDiff
 local notation "ω[" d "](" r ")" => volume (closedBall (0 : EuclideanSpace ℝ (Fin d)) r)
 local notation "Euc[" d "]" => EuclideanSpace ℝ (Fin d)
 namespace TauCeti
+/-- A Lipschitz map `f` that is antilipschitz on a set `B` is, at almost every point of `B`,
+differentiable with injective derivative. -/
+theorem ae_differentiableAt_and_injective_fderiv_on_patch {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] {k : ℕ}
+    {B : Set (Euc[k])} {f : Euc[k] → V} {K_f L_f : ℝ≥0} (hf_lip : LipschitzWith K_f f)
+    (hf_anti : AntilipschitzWith L_f (B.domRestrict f)) :
+    ∀ᵐ u ∂volume, u ∈ B → DifferentiableAt ℝ f u ∧ Injective (fderiv ℝ f u) := by
+  have h0 : μHE[k] (f '' {u ∈ B | (fderiv ℝ f u).toLinearMap.normDet = 0}) = 0 := by
+    refine measure_mono_null ?_ (by simpa only [finrank_euclideanSpace_fin] using
+      hf_lip.euclideanHausdorffMeasure_image_setOf_normDet_fderiv_eq_zero)
+    rintro _ ⟨u, ⟨_, h0⟩, rfl⟩; exact ⟨u, h0, rfl⟩
+  have hbadJ : volume {u ∈ B | (fderiv ℝ f u).toLinearMap.normDet = 0} = 0 := by
+    have h := volume_le_mul_euclideanHausdorffMeasure_image_of_antilipschitzWith hf_anti
+      (sep_subset B fun u ↦ (fderiv ℝ f u).toLinearMap.normDet = 0)
+    rwa [finrank_euclideanSpace_fin, h0, mul_zero, nonpos_iff_eq_zero] at h
+  filter_upwards [hf_lip.ae_differentiableAt, measure_eq_zero_iff_ae_notMem.mp hbadJ] with u hdiff
+    hJ huB
+  exact ⟨hdiff, ((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp fun h0 =>
+    hJ ⟨huB, h0⟩⟩
 /-- Almost every parameter `u ∈ B` of a Borel bi-Lipschitz patch `f '' B ⊆ E` is a Lebesgue
 density-one regular point whose image has `(E \ f '' B)`-density zero. -/
 theorem ae_regular_and_density_on_patch {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -79,15 +98,10 @@ theorem ae_regular_and_density_on_patch {V : Type*} [NormedAddCommGroup V] [Inne
   have hS_vol : volume ({u | ¬ Tendsto (fun r => volume (B ∩ closedBall u r) /
     volume (closedBall u r)) (𝓝[>] 0) (𝓝 1)} ∩ B) = 0 := nonpos_iff_eq_zero.mp <|
     (le_restrict_apply B _).trans_eq (ae_iff.mp (Besicovitch.ae_tendsto_measure_inter_div volume B))
-  have hbadJ : volume {u ∈ B | (fderiv ℝ f u).toLinearMap.normDet = 0} = 0 := by
-    refine hvol0 (sep_subset _ _) <| measure_mono_null ?_
-      (by simpa only [finrank_euclideanSpace_fin] using
-        hf_lip.euclideanHausdorffMeasure_image_setOf_normDet_fderiv_eq_zero)
-    rintro _ ⟨u, ⟨_, h0⟩, rfl⟩; exact ⟨u, h0, rfl⟩
-  filter_upwards [hf_lip.ae_differentiableAt, measure_eq_zero_iff_ae_notMem.mp hbadJ,
-    measure_eq_zero_iff_ae_notMem.mp hS_vol, measure_eq_zero_iff_ae_notMem.mp hbadT] with u hdiff hJ
-    hD hT huB
-  exact ⟨hdiff, ((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp fun h0 => hJ ⟨huB, h0⟩,
+  filter_upwards [ae_differentiableAt_and_injective_fderiv_on_patch hf_lip hf_anti,
+    measure_eq_zero_iff_ae_notMem.mp hS_vol, measure_eq_zero_iff_ae_notMem.mp hbadT] with u hreg hD
+    hT huB
+  exact ⟨(hreg huB).1, (hreg huB).2,
     by simpa only [addHaar_closedBall_center] using not_not.mp fun h => hD ⟨h, huB⟩,
     not_not.mp fun h => hT ⟨huB, h⟩⟩
 /-- **The parametrized chain rule data on a patch.** Let `f` be a bi-Lipschitz parametrization of a
