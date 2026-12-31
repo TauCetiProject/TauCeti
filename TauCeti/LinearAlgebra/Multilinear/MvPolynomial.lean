@@ -19,6 +19,11 @@ homogeneous polynomial of degree the number of variables
 (`MultilinearMap.exists_isHomogeneous_eval_eq_apply_sum_smul`). In particular, on a module with a
 finite basis the diagonal `y ↦ φ (y, …, y)` is a homogeneous polynomial in the coordinates of `y`
 (`MultilinearMap.exists_isHomogeneous_eval_repr_eq_apply_const`).
+
+More generally, let `q j`, for `j` in a finite type `κ`, be homogeneous polynomials of degree `d` in
+variables `σ`, and `v j` vectors in a module `M`. Feeding `∑ j, q j (n) • v j` into every argument of
+a multilinear form in the variables `ι` on `M` gives a homogeneous polynomial function of `n` of
+degree `d * |ι|` (`MultilinearMap.exists_isHomogeneous_eval_eq`).
 -/
 
 public section
@@ -54,5 +59,18 @@ theorem exists_isHomogeneous_eval_repr_eq_apply_const {M : Type*} [Finite κ] [A
   have := Fintype.ofFinite κ
   obtain ⟨P, hP, h⟩ := φ.exists_isHomogeneous_eval_eq_apply_sum_smul fun _ ↦ b
   exact ⟨P, hP, fun y ↦ by rw [h, b.sum_repr]⟩
+
+/-- **A multilinear form along a homogeneous polynomial family.** Let `F` be an `R`-multilinear
+form in the arguments indexed by `ι`, and `v : κ → M` a finite family of vectors. If each `q j` is
+a homogeneous polynomial of degree `d`, then `n ↦ F(∑ⱼ qⱼ(n) vⱼ, …, ∑ⱼ qⱼ(n) vⱼ)` is the
+evaluation of a homogeneous polynomial of degree `d |ι|` with coefficients in `R`. -/
+theorem exists_isHomogeneous_eval_eq {M σ : Type*} [Fintype κ] [AddCommMonoid M] [Module R M]
+    (F : MultilinearMap (.id R) (fun _ : ι ↦ M) R) {d : ℕ} (q : κ → MvPolynomial σ R)
+    (hq : ∀ j, (q j).IsHomogeneous d) (v : κ → M) :
+    ∃ Q : MvPolynomial σ R, Q.IsHomogeneous (d * Fintype.card ι) ∧
+      ∀ n : σ → R, Q.eval n = F fun _ ↦ ∑ j, (q j).eval n • v j := by
+  obtain ⟨P, hP, hPx⟩ := F.exists_isHomogeneous_eval_eq_apply_sum_smul fun _ ↦ v
+  refine ⟨aeval q P, hP.aeval _ hq, fun n ↦ ?_⟩
+  rw [← hPx, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
 
 end MultilinearMap
