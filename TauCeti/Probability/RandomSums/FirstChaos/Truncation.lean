@@ -12,6 +12,7 @@ public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 
 /-!
 # Truncations of coefficient sums
@@ -141,6 +142,15 @@ theorem truncation_toSpanSingleton_compLp [DecidableEq ι] (j : ι) (x : E) :
   simp only [h.integral_conj_smul_toSpanSingleton_compLp]
   rw [← Finset.sum_ite_eq t j fun i ↦ chaosTerm h.coord i x]
   exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+
+/-- A finite truncation acts on the scalar factor of an elementary tensor. -/
+theorem coe_truncation_toSpanSingleton_compLp (φ : Lp 𝕜 p μ) (x : E) :
+    (h.truncation E t ((toSpanSingleton 𝕜 x).compLp φ) : Lp E p μ) =
+      (toSpanSingleton 𝕜 x).compLpL p μ
+        (∑ i ∈ t, (∫ ω, φ ω * conj (b i ω) ∂μ) • h.coord i) := by
+  rw [h.truncation_apply, Submodule.coe_sum, map_sum]
+  simp only [coe_chaosTerm, Lp.integral_smul_toSpanSingleton_compLp, map_smul,
+    SetLike.val_smul, compLpL_apply]
 
 /-- Sufficiently large truncations fix a given finite coefficient sum. -/
 theorem eventually_truncation_synthesis_eq (c : ι →₀ E) :

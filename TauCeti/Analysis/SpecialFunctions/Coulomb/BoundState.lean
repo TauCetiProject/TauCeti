@@ -104,8 +104,8 @@ theorem coulombEnergyF_neg_inv_sq_eq_laguerre {n ℓ : ℕ} (hℓ : ℓ < n) (r 
       Gamma_nat_eq_factorial]
   have hL : (((laguerre (2 * (ℓ : ℝ) + 1) N).eval (2 * r / ((N + ℓ + 1 : ℕ) : ℝ)) : ℝ) : ℂ) =
       (laguerre (2 * (ℓ : ℂ) + 1) N).eval (2 * (r : ℂ) / ((N + ℓ + 1 : ℕ) : ℂ)) := by
-    rw [← ofRealHom_eq_coe, ← eval_map_apply, map_laguerre]
-    simp
+    simpa using (ofRealHom.eval_laguerre_map (2 * (ℓ : ℝ) + 1)
+      (2 * r / ((N + ℓ + 1 : ℕ) : ℝ)) N).symm
   -- The Kummer form at `κ = n`, whose first parameter is `ℓ + 1 - n = -N`.
   apply ofReal_injective
   rw [ofReal_coulombEnergyF, coulombEnergyFReduced_eq_kummer hεκ,
