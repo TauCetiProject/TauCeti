@@ -116,6 +116,9 @@ and the inner product together.
   — submultiplicativity of the Frobenius norm for rectangular matrices over any non-unital
   seminormed ring, and the bound `‖Cᴴ * diagonal d * C‖ ≤ ‖C‖ ^ 2` when left multiplication by
   each `d i` is norm nonincreasing.
+* `Matrix.abs_dotProduct_mulVec_le_of_abs_le_mul_map_abs` — a matrix `M` bounded entrywise by
+  `γ |Rᵀ| |R|`, where the columns of `R` satisfy `∑ₚ rₚⱼ² ≤ dⱼ`, has quadratic form
+  `|wᵀ M w| ≤ γ n ∑ᵢ dᵢ wᵢ²`, by the Cauchy–Schwarz inequality in each row of `R`.
 * `Matrix.frobeniusMulCLM` and `Matrix.frobeniusMulRightCLM`: matrix multiplication as a
   continuous bilinear map, and right multiplication by a fixed matrix as a continuous linear map,
   under the Frobenius norm.
@@ -838,6 +841,64 @@ theorem frobenius_norm_le_of_abs_le_mul_map_abs {m n p : Type*}
         rw [frobenius_norm_map_eq A _ norm_abs_eq_norm,
           frobenius_norm_map_eq B _ norm_abs_eq_norm,
           mul_assoc]
+
+/-- A matrix `M` bounded entrywise by `γ |Rᵀ| |R|`, where the columns of `R` satisfy
+`∑ₚ rₚⱼ² ≤ dⱼ`, has quadratic form `|wᵀ M w| ≤ γ n ∑ᵢ dᵢ wᵢ²`, with `n` the number of columns. -/
+theorem abs_dotProduct_mulVec_le_of_abs_le_mul_map_abs {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {M : Matrix ι ι ℝ} {R : Matrix κ ι ℝ} {γ : ℝ} {d : ι → ℝ} (hγ : 0 ≤ γ)
+    (hM : ∀ i j, |M i j| ≤ γ * (Rᵀ.map abs * R.map abs) i j)
+    (hcol : ∀ j, ∑ p, R p j ^ 2 ≤ d j) (w : ι → ℝ) :
+    |w ⬝ᵥ (M *ᵥ w)| ≤ γ * Fintype.card ι * ∑ i, d i * w i ^ 2 := by
+  have hd (i : ι) : 0 ≤ d i := (Finset.sum_nonneg fun p _ ↦ sq_nonneg (R p i)).trans (hcol i)
+  set S := ∑ i, d i * w i ^ 2
+  have hS : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ mul_nonneg (hd i) (sq_nonneg _)
+  -- `|wᵀ M w| ≤ γ ∑ₚ (∑ᵢ |rₚᵢ| |wᵢ|)²`
+  have h₁ : |w ⬝ᵥ (M *ᵥ w)| ≤ γ * ∑ p, (∑ i, |R p i| * |w i|) ^ 2 := by
+    calc |w ⬝ᵥ (M *ᵥ w)| ≤ ∑ i, ∑ j, |w i| * (γ * ∑ p, |R p i| * |R p j|) * |w j| := by
+          simp only [dotProduct, mulVec]
+          refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+          rw [abs_mul]
+          refine (mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (abs_nonneg _)).trans
+            ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_le_sum fun j _ ↦ ?_
+          have := hM i j
+          simp only [Matrix.mul_apply, transpose_apply, map_apply] at this
+          rw [abs_mul, ← mul_assoc]
+          gcongr
+      _ = γ * ∑ p, (∑ i, |R p i| * |w i|) ^ 2 := by
+          simp only [sq, Finset.mul_sum, Finset.sum_mul]
+          refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm).trans (Finset.sum_comm.trans ?_)
+          refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun i _ ↦
+            Finset.sum_congr rfl fun j _ ↦ ?_
+          ring
+  -- Cauchy–Schwarz in each row: `(∑ᵢ |rₚᵢ| |wᵢ|)² ≤ (∑ᵢ rₚᵢ² / dᵢ) S`; a column with `dᵢ = 0`
+  -- vanishes
+  have h₂ (p : κ) : (∑ i, |R p i| * |w i|) ^ 2 ≤ (∑ i, R p i ^ 2 / d i) * S := by
+    refine Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _
+      (fun i _ ↦ div_nonneg (sq_nonneg _) (hd i))
+      (fun i _ ↦ mul_nonneg (hd i) (sq_nonneg _)) fun i _ ↦ ?_
+    rw [mul_pow, sq_abs, sq_abs]
+    rcases (hd i).eq_or_lt with h0 | hpos
+    · have hR : R p i ^ 2 ≤ 0 := h0 ▸
+        (Finset.single_le_sum (fun q _ ↦ sq_nonneg (R q i)) (Finset.mem_univ p)).trans (hcol i)
+      rw [← h0]
+      nlinarith [sq_nonneg (R p i), sq_nonneg (w i)]
+    · exact le_of_eq (by field_simp [hpos.ne'])
+  -- the column bounds: `∑ₚ ∑ᵢ rₚᵢ² / dᵢ ≤ n`
+  have h₃ : ∑ p, ∑ i, R p i ^ 2 / d i ≤ Fintype.card ι := by
+    rw [Finset.sum_comm]
+    calc ∑ i, ∑ p, R p i ^ 2 / d i ≤ ∑ _i : ι, (1 : ℝ) := Finset.sum_le_sum fun i _ ↦ by
+          rw [← Finset.sum_div]
+          exact div_le_one_of_le₀ (hcol i) (hd i)
+      _ = Fintype.card ι := by simp
+  calc |w ⬝ᵥ (M *ᵥ w)| ≤ γ * ∑ p, (∑ i, |R p i| * |w i|) ^ 2 := h₁
+    _ ≤ γ * ((∑ p, ∑ i, R p i ^ 2 / d i) * S) := by
+        rw [Finset.sum_mul]
+        gcongr with p
+        exact h₂ p
+    _ ≤ γ * (Fintype.card ι * S) := by gcongr
+    _ = γ * Fintype.card ι * S := by ring
 
 /-- The squared Frobenius norm is the sum of the squared Euclidean norms of the columns. -/
 theorem frobenius_norm_sq_eq_sum_norm_col_sq [SeminormedAddCommGroup E] (A : Matrix m n E) :

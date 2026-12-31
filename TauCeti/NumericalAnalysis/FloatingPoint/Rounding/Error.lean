@@ -505,10 +505,8 @@ theorem hasRelativeError_div_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
     have hb0 : 0 ≤ (j : ℝ) * u := by positivity
     have ha1 : 0 < 1 - k * u := by linarith
     have hb1 : 0 < 1 - 2 * (j * u) := by linarith
-    have hb1' : 0 < 1 - j * u := by linarith
     have hm1 : 0 < 1 - m * u := by linarith
-    have hγj : roundingGamma u j < 1 := by
-      rw [roundingGamma_def, div_lt_one hb1']; linarith
+    have hγj : roundingGamma u j < 1 := roundingGamma_lt_one (by linarith)
     rw [hasRelativeError_one_left_iff]
     refine (abs_one_add_div_one_add_sub_one_le h₁ h₂ hγj).trans ?_
     have heq : (roundingGamma u k + roundingGamma u j) / (1 - roundingGamma u j) =
