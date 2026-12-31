@@ -16,8 +16,8 @@ This file establishes full `ω`-model and computable incomparability between `Pr
 
 * `COH ≰_ω WKL` (and hence `COH ≰_c WKL`): by `exists_low_scottSet` there is a Scott set `S`
   consisting entirely of low sets. It models `WKL` (`modelsProblem_wkl_iff_isScottSet`), yet cannot
-  model `COH`, because by the Jockusch–Stephan characterization any `ω`-model of `COH` contains a
-  set `X` with `X'` of PA degree over `∅'`, contradicting `X' ≤ᵀ ∅'`.
+  model `COH`, because by the Jockusch–Stephan characterization any Turing ideal modelling `COH`
+  contains a set `X` with `X'` of PA degree over `∅'`, contradicting `X' ≤ᵀ ∅'`.
 * `WKL ≰_ω COH` (and hence `WKL ≰_c COH`): starting from any set `A` that is not of PA degree
   over `∅`, `exists_isPAOver_jump_join_not_isPAOver` (in
   `TauCeti.SecondOrderArithmetic.OmegaModels.PA`) produces a set `X` such that `(X ⊕ A)'` has PA
