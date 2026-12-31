@@ -25,6 +25,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -91,6 +92,9 @@ have temperate growth.
   have temperate growth.
 * `TauCeti.hasTemperateGrowth_mul_norm_sq_add_rpow`: so does `x ↦ (a ‖x‖ ^ 2 + c) ^ r` for
   `0 ≤ a` and `0 < c`.
+* `Function.hasTemperateGrowth_sub_const`, `Function.hasTemperateGrowth_add_const`,
+  `Function.hasTemperateGrowth_neg`, `Function.hasTemperateGrowth_const_smul`: translations,
+  the reflection and scalar dilations have temperate growth.
 * `Function.hasTemperateGrowth_log_one_add_norm_sq`: `x ↦ log (1 + ‖x‖ ^ 2)` has temperate growth.
 * `Function.hasTemperateGrowth_norm_sub_pow`: `y ↦ ‖x - y‖ ^ (2N)` has temperate growth.
 * `Function.hasTemperateGrowth_inv_add_mul_I`, `Function.hasTemperateGrowth_inv_sub_mul_I`:
@@ -119,6 +123,8 @@ have temperate growth.
 * `ContinuousLinearMap.hasTemperateGrowth_det`, `Function.HasTemperateGrowth.det_fderiv`: the
   determinant and the Jacobian determinant have temperate growth.
 * `Function.HasTemperateGrowth.abs`: `|f|` has temperate growth if `f` has no zeros.
+* `Function.HasTemperateGrowth.inv`: `1 / f` has temperate growth if `‖f‖` is bounded below by a
+  negative power of `1 + ‖x‖`.
 * `Function.HasTemperateGrowth.cexp_mul_I`: `x ↦ exp(i t f(x))` has temperate growth if the real
   function `f` has. Its derivative is `DifferentiableAt.fderiv_cexp_mul_I_apply`, in
   `TauCeti.Analysis.Calculus.FDeriv.ExpSmul`.
@@ -408,6 +414,40 @@ theorem abs {f : E → ℝ} (hf : f.HasTemperateGrowth) (h0 : ∀ x, f x ≠ 0) 
     (fun x ↦ |f x|).HasTemperateGrowth := by
   simpa only [abs_eq_sign_mul hf.1.continuous h0] using (HasTemperateGrowth.const _).fun_mul hf
 
+/-- **Reciprocals of functions of temperate growth.** If `f : E → 𝕜`, with `𝕜 = ℝ` or `ℂ`, has
+temperate growth and is bounded below by a negative power of `1 + ‖x‖`, that is
+`c ≤ ‖f x‖ (1 + ‖x‖) ^ k` for some `c > 0`, then `x ↦ (f x)⁻¹` has temperate growth. -/
+theorem inv {𝕜 : Type*} [RCLike 𝕜] {f : E → 𝕜} (hf : f.HasTemperateGrowth) {c : ℝ} (hc : 0 < c)
+    {k : ℕ} (hfc : ∀ x, c ≤ ‖f x‖ * (1 + ‖x‖) ^ k) :
+    (fun x ↦ (f x)⁻¹).HasTemperateGrowth := by
+  have hf0 (x : E) : f x ≠ 0 := fun h ↦ by
+    have := hfc x
+    rw [h, norm_zero, zero_mul] at this
+    exact this.not_gt hc
+  refine ⟨hf.1.inv hf0, fun n ↦ ?_⟩
+  obtain ⟨k₁, C₁, -, h₁⟩ := hf.norm_iteratedFDeriv_le_uniform n
+  set a := min c 1
+  set C := max C₁ 1
+  refine ⟨k₁ * n + k * (n + 1), (n.factorial : ℝ) ^ 2 * C ^ n / a ^ (n + 1), fun x ↦ ?_⟩
+  -- At `x`, apply the bound for reciprocals with `ε = a / (1 + ‖x‖) ^ k` and
+  -- `C (1 + ‖x‖) ^ k₁` in place of the bound of the derivatives of `f`.
+  have hx1 : 1 ≤ 1 + ‖x‖ := le_add_of_nonneg_right (norm_nonneg x)
+  have ha : 0 < a := lt_min hc one_pos
+  have hw : 0 < (1 + ‖x‖) ^ k := by positivity
+  have hε₁ : a / (1 + ‖x‖) ^ k ≤ 1 :=
+    div_le_one_of_le₀ ((min_le_right _ _).trans (one_le_pow₀ hx1)) hw.le
+  have hεx : a / (1 + ‖x‖) ^ k ≤ ‖f x‖ := by
+    rw [div_le_iff₀ hw]
+    exact (min_le_left _ _).trans (hfc x)
+  have hC : 1 ≤ C * (1 + ‖x‖) ^ k₁ :=
+    one_le_mul_of_one_le_of_one_le (le_max_right _ _) (one_le_pow₀ hx1)
+  have h := TauCeti.norm_iteratedFDeriv_inv_comp_le (hf.1.of_le (by exact_mod_cast le_top))
+    (div_pos ha hw) hε₁ hεx hC fun i _ hi ↦
+      (h₁ i hi x).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  refine h.trans_eq ?_
+  rw [div_pow, mul_pow, ← pow_mul, ← pow_mul, pow_add (1 + ‖x‖)]
+  field_simp
+
 /-- If a real function `f` has temperate growth, so does `x ↦ exp(i t f(x))` for every real `t`. -/
 theorem cexp_mul_I {f : E → ℝ} (hf : f.HasTemperateGrowth) (t : ℝ) :
     (fun x ↦ Complex.exp (t * f x * Complex.I)).HasTemperateGrowth := by
@@ -491,6 +531,28 @@ theorem Function.HasTemperateGrowth.exists_norm_iteratedFDeriv_abs_det_fderiv_sy
         (by exact_mod_cast le_top)) ⟨C, fun y ↦ by simpa using hC y⟩
 
 namespace Function
+
+section AffineMaps
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- Subtracting a fixed vector, `x ↦ x - y`, has temperate growth. -/
+theorem hasTemperateGrowth_sub_const (y : V) : (fun x : V ↦ x - y).HasTemperateGrowth :=
+  (ContinuousLinearMap.id ℝ V).hasTemperateGrowth.sub (.const y)
+
+/-- Adding a fixed vector, `x ↦ x + y`, has temperate growth. -/
+theorem hasTemperateGrowth_add_const (y : V) : (fun x : V ↦ x + y).HasTemperateGrowth :=
+  (ContinuousLinearMap.id ℝ V).hasTemperateGrowth.add (.const y)
+
+/-- The reflection `x ↦ -x` has temperate growth. -/
+theorem hasTemperateGrowth_neg : (fun x : V ↦ -x).HasTemperateGrowth :=
+  (-ContinuousLinearMap.id ℝ V).hasTemperateGrowth
+
+/-- The scalar dilation `x ↦ a • x` has temperate growth, for every `a : ℝ`, including `a = 0`. -/
+theorem hasTemperateGrowth_const_smul (a : ℝ) : (fun x : V ↦ a • x).HasTemperateGrowth :=
+  (a • ContinuousLinearMap.id ℝ V).hasTemperateGrowth
+
+end AffineMaps
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 

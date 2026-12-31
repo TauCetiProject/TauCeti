@@ -31,7 +31,6 @@ theorem monic_two :
   rw [monic_def, Fin.sum_univ_two]
   norm_num [monic_one, pairing_def, smul_eq_C_mul, ← pow_succ, integral_legendreMeasure,
     integral_id, integral_pow]
-  norm_num [legendreMeasure_def, Measure.real, Real.volume_Icc]
 
 /-- The two Gauss–Legendre nodes in increasing order. -/
 theorem zeros_two :

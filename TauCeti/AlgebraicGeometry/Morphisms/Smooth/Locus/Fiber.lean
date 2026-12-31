@@ -185,8 +185,6 @@ theorem preimage_fiberι_smoothLocus (f : X ⟶ S) [LocallyOfFinitePresentation 
   obtain ⟨u, hu⟩ : f.fiberι s z ∈ Set.range U.ι := by
     rwa [Scheme.Opens.range_ι, SetLike.mem_coe, ← Scheme.Hom.mem_preimage, hUV]
   have H := isPullback_fiberCompMap U.ι f s
-  have : IsOpenImmersion (U.ι.fiberCompMap f s) :=
-    MorphismProperty.of_isPullback H.flip inferInstance
   -- The fibre of `U` lands in the smooth locus of `X_s`, so it is smooth.
   have htop : U.ι.fiberCompMap f s ⁻¹ᵁ (f.fiberToSpecResidueField s).smoothLocus = ⊤ := by
     simpa only [Scheme.Hom.comp_preimage, Scheme.Opens.ι_preimage_self, Scheme.Hom.preimage_top,

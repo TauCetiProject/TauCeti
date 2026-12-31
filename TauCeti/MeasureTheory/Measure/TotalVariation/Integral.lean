@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Sub
+public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Algebra.Order.Group.Bounds
 
 /-!
 # Total variation controls integrals of bounded functions
@@ -129,13 +130,7 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le [IsFiniteMeasu
     (h : μ univ = ν univ) {g : α → ℝ} (hgμ : AEStronglyMeasurable g μ)
     (hgν : AEStronglyMeasurable g ν) {c : ℝ} (hc : ∀ x y, g x - g y ≤ c) :
     |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
-  rcases isEmpty_or_nonempty α with hα | hα
-  · simp [Subsingleton.elim μ 0, Subsingleton.elim ν 0]
-  let x₀ := Classical.choice hα
-  have hbdd : BddBelow (range g) :=
-    ⟨g x₀ - c, by rintro _ ⟨x, rfl⟩; linarith [hc x₀ x]⟩
-  have hmem (x : α) : g x ∈ Icc (⨅ y, g y) ((⨅ y, g y) + c) :=
-    ⟨ciInf_le hbdd x, sub_le_iff_le_add.mp (le_ciInf fun y ↦ by linarith [hc x y])⟩
+  have hmem := TauCeti.mem_Icc_iInf_of_forall_le_add fun x y ↦ sub_le_iff_le_add'.1 (hc x y)
   simpa only [add_sub_cancel_left] using abs_integral_sub_integral_le_mul_tvDist_div_two h
     hgμ hgν (.of_forall hmem) (.of_forall hmem)
 

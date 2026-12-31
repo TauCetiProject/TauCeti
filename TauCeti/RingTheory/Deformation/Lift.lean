@@ -55,6 +55,8 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
   induced by a morphism `f` of `C_Λ`.
 * `TauCeti.Deformation.Lift ρbar A`: the lifts of `ρbar` to `A`.
 * `TauCeti.Deformation.Lift.map f`: the pushforward of lifts along a morphism `f` of `C_Λ`.
+* `TauCeti.Deformation.Lift.epsCoeffMatrix`: the `ε`-coefficient `Y` of a lift `ρ = ρbar + εY` to
+  the dual numbers `k[ε]`.
 * `TauCeti.Deformation.Lift.glue`: the lift to a fibre product `A₁ ×_A A₂` glued from lifts to
   `A₁` and `A₂` with the same pushforward to `A`.
 * `TauCeti.Deformation.liftFunctor Λ ρbar`: the framed lifting functor `C_Λ ⥤ Type`.
@@ -77,6 +79,9 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
   constant, and the lift is then unique.
 * `TauCeti.Deformation.Lift.not_isSolvable_residue_range`: nonsolvability of the specified
   residual image implies nonsolvability of the image under canonical residue reduction.
+* `TauCeti.Deformation.Lift.epsCoeffMatrix_mul`: the coefficient of a lift satisfies
+  `Y(gh) = ρbar(g) Y(h) + Y(g) ρbar(h)`, and
+  `TauCeti.Deformation.Lift.epsCoeffMatrix_injective`: a lift to `k[ε]` is determined by it.
 * `TauCeti.Deformation.Lift.map_smul`: pushforward of lifts is equivariant for the conjugation
   actions of the strict kernels.
 * `TauCeti.Deformation.ArtinLocalAlg.strictKernelMap_surjective`: strict kernels map onto each
@@ -352,6 +357,13 @@ theorem augmentation_apply_apply (ρ : Lift ρbar A) (g : G) (i j : n) :
     A.augmentation (ρ g i j) = ρbar g i j := by
   rw [← ρ.map_augmentation_apply g, GeneralLinearGroup.map_apply, RingHom.coe_coe]
 
+/-- The powers of `ρ g - 1` reduce to those of `ρbar g - 1`. -/
+theorem map_augmentation_coe_sub_one_pow (ρ : Lift ρbar A) (g : G) (m : ℕ) :
+    (((ρ g : Matrix n n A.obj.left) - 1) ^ m).map (A.augmentation : A.obj.left →+* k) =
+      ((ρbar g : Matrix n n k) - 1) ^ m := by
+  rw [← RingHom.mapMatrix_apply, map_pow, map_sub, map_one, RingHom.mapMatrix_apply,
+    ← GeneralLinearGroup.val_map_apply, ρ.map_augmentation_apply]
+
 /-- A residual representation admitting a lift is continuous for the discrete topology on `k`. -/
 theorem isLocallyConstant_residual (ρ : Lift ρbar A) : IsLocallyConstant ρbar := by
   have h : ⇑ρbar = GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) ∘ ρ :=
@@ -400,6 +412,73 @@ theorem pullback_ext {A₁ A₂ : ArtinLocalAlg Λ k} (f : A₁ ⟶ A) (g : A₂
     (DFunLike.congr_fun h₂ σ)
 
 end Map
+
+section EpsCoeff
+
+/-! ### The `ε`-coefficient of a lift to the dual numbers -/
+
+/-- The *`ε`-coefficient* `Y(g)` of a lift `ρ` of `ρbar` to the dual numbers `k[ε]`: the matrix
+with `ρ(g) = ρbar(g) + ε Y(g)`. -/
+def epsCoeffMatrix (ρ : Lift ρbar (dualNumbers Λ k)) (g : G) : Matrix n n k :=
+  Matrix.of fun i j ↦ epsCoeff (ρ g i j)
+
+/-- The entries of the `ε`-coefficient of a lift are the `ε`-coefficients of its entries. -/
+@[simp]
+theorem epsCoeffMatrix_apply (ρ : Lift ρbar (dualNumbers Λ k)) (g : G) (i j : n) :
+    ρ.epsCoeffMatrix g i j = epsCoeff (ρ g i j) :=
+  (rfl)
+
+/-- A lift to the dual numbers is determined by its `ε`-coefficient: its constant term is
+`ρbar`. -/
+theorem epsCoeffMatrix_injective :
+    Function.Injective (epsCoeffMatrix : Lift ρbar (dualNumbers Λ k) → G → Matrix n n k) := by
+  intro ρ ρ' h
+  refine Lift.ext fun g ↦ Units.ext <| Matrix.ext fun i j ↦ dualNumbers_ext ?_ (congrFun₃ h g i j)
+  rw [augmentation_apply_apply, augmentation_apply_apply]
+
+/-- **The coefficient of a lift is a twisted derivation.** If `ρ = ρbar + εY` is
+multiplicative, then `Y(gh) = ρbar(g) Y(h) + Y(g) ρbar(h)`. -/
+theorem epsCoeffMatrix_mul (ρ : Lift ρbar (dualNumbers Λ k)) (g h : G) :
+    ρ.epsCoeffMatrix (g * h) =
+      (ρbar g : Matrix n n k) * ρ.epsCoeffMatrix h + ρ.epsCoeffMatrix g * ρbar h := by
+  ext i j
+  simp only [epsCoeffMatrix_apply, map_mul, Units.val_mul, Matrix.mul_apply, Matrix.add_apply,
+    ← Finset.sum_add_distrib, epsCoeff_sum, epsCoeff_mul, augmentation_apply_apply]
+
+/-- On the kernel of `ρbar`, the coefficient of a lift is additive. -/
+theorem epsCoeffMatrix_mul_of_eq_one (ρ : Lift ρbar (dualNumbers Λ k)) {g h : G}
+    (hg : ρbar g = 1) (hh : ρbar h = 1) :
+    ρ.epsCoeffMatrix (g * h) = ρ.epsCoeffMatrix g + ρ.epsCoeffMatrix h := by
+  rw [epsCoeffMatrix_mul, hg, hh, Units.val_one, one_mul, mul_one, add_comm]
+
+/-- The coefficient of a lift vanishes at the identity. -/
+@[simp]
+theorem epsCoeffMatrix_one (ρ : Lift ρbar (dualNumbers Λ k)) : ρ.epsCoeffMatrix 1 = 0 := by
+  have h := ρ.epsCoeffMatrix_mul_of_eq_one (map_one ρbar) (map_one ρbar)
+  rwa [mul_one, left_eq_add] at h
+
+/-- The `ε`-coefficient of a lift is continuous for the discrete topology on `Mₙ(k)`. -/
+theorem isLocallyConstant_epsCoeffMatrix (ρ : Lift ρbar (dualNumbers Λ k)) :
+    IsLocallyConstant ρ.epsCoeffMatrix :=
+  ρ.isLocallyConstant.comp fun a ↦ Matrix.of fun i j ↦ epsCoeff (a i j)
+
+/-- Pushing a lift forward along the scaling `ε ↦ cε` scales its coefficient by `c`. -/
+@[simp]
+theorem epsCoeffMatrix_map_dualNumbersSMul (c : k) (ρ : Lift ρbar (dualNumbers Λ k)) :
+    (ρ.map (dualNumbersSMul Λ k c)).epsCoeffMatrix = c • ρ.epsCoeffMatrix := by
+  ext g i j
+  simp
+
+/-- Pushing a lift to `k[ε] ×_k k[ε]` forward along the addition map adds the coefficients of
+its two projections. -/
+@[simp]
+theorem epsCoeffMatrix_map_dualNumbersAdd (ρ : Lift ρbar (dualNumbersPullback Λ k)) :
+    (ρ.map (dualNumbersAdd Λ k)).epsCoeffMatrix =
+      (ρ.map (pullbackFst _ _ _)).epsCoeffMatrix + (ρ.map (pullbackSnd _ _ _)).epsCoeffMatrix := by
+  ext g i j
+  simp
+
+end EpsCoeff
 
 section Glue
 
@@ -557,6 +636,14 @@ the image of `a`. -/
 theorem map_smul (f : A ⟶ B) (a : A.strictKernel n) (ρ : Lift ρbar A) :
     map f (a • ρ) = strictKernelMap n f a • map f ρ :=
   ext fun g ↦ by simp
+
+/-- Conjugating a lift by `a` conjugates the powers of `ρ g - 1` by `a`. -/
+theorem coe_smul_apply_sub_one_pow (a : A.strictKernel n) (ρ : Lift ρbar A) (g : G) (m : ℕ) :
+    (((a • ρ) g : Matrix n n A.obj.left) - 1) ^ m =
+      ((a : GL n A.obj.left) : Matrix n n A.obj.left) * ((ρ g : Matrix n n A.obj.left) - 1) ^ m *
+        (((a : GL n A.obj.left)⁻¹ : GL n A.obj.left) : Matrix n n A.obj.left) := by
+  rw [← Units.conj_pow, smul_apply, Units.val_mul, Units.val_mul, mul_sub, sub_mul, mul_one,
+    Units.mul_inv]
 
 end Conjugation
 

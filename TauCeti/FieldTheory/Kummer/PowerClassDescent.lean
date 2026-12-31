@@ -280,9 +280,7 @@ theorem isConnectingCocycle_one_iff [IsGalois L E] {x : powerClassQuotient Eˣ n
   have hfix (σ : Gal(E/L)) : σ • (u / h ^ n) = u / h ^ n := by
     rw [smul_div', smul_pow', hu, ← hh, div_pow, mul_div_assoc, div_div_cancel_left, div_eq_mul_inv]
   obtain ⟨a, ha⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := L) (G := Gal(E/L))
-    (u := u / h ^ n) fun σ ↦ by
-      simpa only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
-        AlgEquiv.smul_def] using congrArg Units.val (hfix σ)
+    (u := u / h ^ n) fun σ ↦ (σ.smul_units_eq_self_iff _).1 (hfix σ)
   refine ⟨powerClassHom Lˣ n a, ?_⟩
   rw [powerClassHom_apply, powerClassMap_mk, ha, ← powerClassHom_apply, map_div, map_pow,
     powerClassQuotient_pow_eq_one, div_one]

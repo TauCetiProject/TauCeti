@@ -19,10 +19,11 @@ realises it: the canonical map from `A` to the sections over an open. This is We
 
 ## The argument
 
-For every presentation `p` the structure map `A → A⟨p⟩` is a morphism of
-`CompleteSeparatedTopCommRingCat` (`Presentation.toCompletionLocObjHom`), and the restriction
-morphisms of refinements are compatible with these structure maps. They therefore form a cone
-over the diagram of any open `V`, whose lift is `toPresentationLimit : A ⟶ presentationLimit V`.
+The restriction morphisms of refinements are compatible with the structure maps `A → A⟨p⟩` of the
+presentations `p`. These therefore induce a continuous ring homomorphism from `A` to the sections
+over any open `V`, `toPresentationLimitTopHom`, for which `A` need not be complete. For complete
+Hausdorff `A` it is a morphism `toPresentationLimit : A ⟶ presentationLimit V` of
+`CompleteSeparatedTopCommRingCat`.
 
 At `V = ⊤` take the trivial presentation `({1}, 1)`. Its rational subset `R({1}/1)` is the whole
 spectrum (`rationalSubset_singleton_one`), so the projection of the limit at it is an isomorphism
@@ -35,7 +36,10 @@ itself an isomorphism.
 
 * `TauCeti.Huber.PairOfDefinition.Presentation.toCompletionLocObjHom` : the structure map
   `A → A⟨p⟩` as a morphism of `CompleteSeparatedTopCommRingCat`.
-* `TauCeti.ValuationSpectrum.toPresentationLimit` : the canonical map `A ⟶ presentationLimit V`.
+* `TauCeti.ValuationSpectrum.toPresentationLimitTopHom` : the canonical continuous ring homomorphism
+  `A → presentationLimit V`, for a Huber ring `A`, not necessarily complete.
+* `TauCeti.ValuationSpectrum.toPresentationLimit` : the canonical map `A ⟶ presentationLimit V` for
+  complete Hausdorff `A`.
 * `TauCeti.ValuationSpectrum.presentationLimitTopIso` : the isomorphism
   `presentationLimit Aplus ⊤ ≅ A`.
 
@@ -44,6 +48,8 @@ itself an isomorphism.
 * `TauCeti.Huber.PairOfDefinition.Presentation.toCompletionLocObjHom_comp_completionLocObjHom`
   and `TauCeti.Huber.PairOfDefinition.Presentation.toCompletionLocObjHom_comp_restrictionHom` :
   comparison and restriction morphisms commute with the structure maps.
+* `TauCeti.ValuationSpectrum.toPresentationLimitTopHom_comp_presentationLimitPresheaf_map` : the
+  canonical map is compatible with the restriction maps of `presentationLimitPresheaf`.
 * `TauCeti.ValuationSpectrum.toPresentationLimit_comp_πToPresentation` and
   `TauCeti.ValuationSpectrum.toPresentationLimit_comp_presentationLimitMap` : the canonical map
   projects to the structure maps and commutes with restriction.
@@ -70,6 +76,60 @@ namespace TauCeti.ValuationSpectrum
 
 open TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
+/-! ### The canonical map from a Huber ring, not necessarily complete -/
+
+section TopHom
+
+variable {A : Type v} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  {P : PairOfDefinition A} (Aplus : Subring A)
+
+/-- **The canonical map `A → presentationLimit V`** as a continuous ring homomorphism, for a Huber
+ring `A`, not necessarily complete: it is induced by the structure maps `A → A⟨T/s⟩` of the
+presentations refining `V`. For complete Hausdorff `A` it is `toPresentationLimit`
+(`toPresentationLimit_hom`). -/
+noncomputable def toPresentationLimitTopHom (V : Opens ↥(spa Aplus)) :
+    TopCommRingCat.of A ⟶ (presentationLimit (P := P) Aplus V).obj :=
+  presentationLimitLiftTopHom (fun i ↦ i.pres.toCompletionLocTopHom)
+    fun f ↦ Presentation.toCompletionLocTopHom_comp_restrictionHom f.le
+
+/-- The canonical map projects to the structure maps `A → A⟨T/s⟩`. -/
+@[reassoc (attr := simp)]
+theorem toPresentationLimitTopHom_comp_πToPresentation (V : Opens ↥(spa Aplus))
+    (i : PresentationIndex (P := P) Aplus V) :
+    toPresentationLimitTopHom Aplus V ≫ (presentationLimitπToPresentation Aplus V i).hom =
+      i.pres.toCompletionLocTopHom :=
+  presentationLimitLiftTopHom_comp_πToPresentation _
+    (fun f ↦ Presentation.toCompletionLocTopHom_comp_restrictionHom f.le) i
+
+/-- The canonical map commutes with restriction. -/
+@[reassoc (attr := simp)]
+theorem toPresentationLimitTopHom_comp_presentationLimitMap {V V' : Opens ↥(spa Aplus)}
+    (h : V' ≤ V) :
+    toPresentationLimitTopHom Aplus V ≫ (presentationLimitMap (P := P) h).hom =
+      toPresentationLimitTopHom Aplus V' := by
+  refine presentationLimit_topHom_ext fun i ↦ ?_
+  rw [Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom,
+    presentationLimitMap_comp_πToPresentation, ObjectProperty.FullSubcategory.comp_hom,
+    toPresentationLimitTopHom_comp_πToPresentation_assoc,
+    toPresentationLimitTopHom_comp_πToPresentation]
+  exact Presentation.toCompletionLocTopHom_comp_eqToHom_hom (presentationIndexRestrict_obj_pres h i)
+
+/-- The canonical map to the sections of the structure presheaf commutes with the restriction maps
+of the presheaf. -/
+@[reassoc]
+theorem toPresentationLimitTopHom_comp_presentationLimitPresheaf_map
+    {U V : (Opens ↥(spa Aplus))ᵒᵖ} (i : U ⟶ V) :
+    (toPresentationLimitTopHom Aplus U.unop ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus U).symm).hom) ≫
+        ((presentationLimitPresheaf P Aplus).map i).hom =
+      toPresentationLimitTopHom Aplus V.unop ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus V).symm).hom := by
+  rw [presentationLimitPresheaf_map, Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ObjectProperty.FullSubcategory.comp_hom,
+    toPresentationLimitTopHom_comp_presentationLimitMap_assoc]
+
+end TopHom
+
 variable {A : Type v} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [CompleteSpace A] [T0Space A] {P : PairOfDefinition A}
 
@@ -82,11 +142,15 @@ maps `A → A⟨T/s⟩` of the presentations refining `V`: Wedhorn's map `A → 
 `presentationLimit`. -/
 noncomputable def toPresentationLimit (V : Opens ↥(spa Aplus)) :
     CompleteSeparatedTopCommRingCat.of A ⟶ presentationLimit (P := P) Aplus V :=
-  eqToHom (presentationIndexCone_pt Aplus V _ (fun i ↦ i.pres.toCompletionLocObjHom)
-      fun f ↦ Presentation.toCompletionLocObjHom_comp_restrictionHom f.le).symm ≫
-    presentationLimitLift Aplus V (presentationIndexCone Aplus V _
-      (fun i ↦ i.pres.toCompletionLocObjHom)
-      fun f ↦ Presentation.toCompletionLocObjHom_comp_restrictionHom f.le)
+  ObjectProperty.homMk
+    (eqToHom (CompleteSeparatedTopCommRingCat.of_obj A) ≫ toPresentationLimitTopHom Aplus V)
+
+/-- For complete Hausdorff `A`, `toPresentationLimit` is the continuous ring homomorphism
+`toPresentationLimitTopHom`. -/
+theorem toPresentationLimit_hom (V : Opens ↥(spa Aplus)) :
+    (toPresentationLimit (P := P) Aplus V).hom =
+      eqToHom (CompleteSeparatedTopCommRingCat.of_obj A) ≫ toPresentationLimitTopHom Aplus V :=
+  (rfl)
 
 /-- **The canonical map projects to the structure maps**: its component at a presentation
 refining `V` is the structure map `A → A⟨T/s⟩`. -/
@@ -95,10 +159,10 @@ theorem toPresentationLimit_comp_πToPresentation (V : Opens ↥(spa Aplus))
     (i : PresentationIndex (P := P) Aplus V) :
     toPresentationLimit Aplus V ≫ presentationLimitπToPresentation Aplus V i =
       i.pres.toCompletionLocObjHom := by
-  rw [toPresentationLimit, Category.assoc]
-  exact presentationIndexCone_lift_comp_πToPresentation Aplus V _
-    (fun i ↦ i.pres.toCompletionLocObjHom)
-    (fun f ↦ Presentation.toCompletionLocObjHom_comp_restrictionHom f.le) i
+  apply InducedCategory.hom_ext
+  rw [ObjectProperty.FullSubcategory.comp_hom, toPresentationLimit_hom, Category.assoc,
+    toPresentationLimitTopHom_comp_πToPresentation, Presentation.toCompletionLocObjHom_hom,
+    Presentation.toCompletionLocTopHom_eq]
 
 /-- **The canonical map commutes with restriction**: restricting the image of `A` in the sections
 over `V` to `W ≤ V` gives its image in the sections over `W`. -/
@@ -106,16 +170,9 @@ over `V` to `W ≤ V` gives its image in the sections over `W`. -/
 theorem toPresentationLimit_comp_presentationLimitMap {V W : Opens ↥(spa Aplus)} (h : W ≤ V) :
     toPresentationLimit Aplus V ≫ presentationLimitMap (P := P) h =
       toPresentationLimit Aplus W := by
-  refine presentationLimit_hom_ext_toPresentation fun i ↦ ?_
-  rw [Category.assoc, presentationLimitMap_comp_πToPresentation,
-    toPresentationLimit_comp_πToPresentation_assoc, toPresentationLimit_comp_πToPresentation]
-  -- the index of `V` obtained by restricting `i` has the same presentation as `i`
-  have key {p q : Presentation P} (e : p = q) :
-      p.toCompletionLocObjHom ≫ eqToHom (congrArg Presentation.completionLocObj e) =
-        q.toCompletionLocObjHom := by
-    subst e
-    simp
-  exact key (presentationIndexRestrict_obj_pres h i)
+  apply InducedCategory.hom_ext
+  rw [ObjectProperty.FullSubcategory.comp_hom, toPresentationLimit_hom, Category.assoc,
+    toPresentationLimitTopHom_comp_presentationLimitMap, toPresentationLimit_hom]
 
 /-- **The canonical map commutes with transport along an equality of opens.** -/
 theorem toPresentationLimit_comp_eqToHom {V W : Opens ↥(spa Aplus)} (e : V = W) :

@@ -50,8 +50,9 @@ equivalence of formula types, so that translating along it loses no formula.
   of finitary formulas, with relabelling and weakening of bound-variable slots, with transport
   along a coding of carriers, with free-variable substitution and relabelling, and with opening
   bound positions as free variables; along the way it commutes with `⊥`, `⊤`, negation, the binary
-  connectives `⊓`, `⊔` and `iff`, existential quantification, the quantifier closures `alls`, `exs`
-  and `exsLast`, and the coded connectives `iInfAlong` and `iSupAlong`, and preserves atomicity
+  connectives `⊓`, `⊔` and `iff`, existential quantification, the quantifier closures `alls`, `exs`,
+  `exsLast` and `allsLast`, and the coded connectives `iInfAlong` and `iSupAlong`, and preserves
+  atomicity
   (`FirstOrder.Language.LHom.isAtomic_onBoundedFormulaInf`,
   `FirstOrder.Language.BoundedFormulaInf.IsAtomic.onBoundedFormulaInf`).
 * `FirstOrder.Language.LHom.exists_of_onBoundedFormulaInf_eq_imp`,
@@ -77,7 +78,8 @@ equivalence of formula types, so that translating along it loses no formula.
 * Divergences from that source: the action is defined at every carrier `ι` rather than at `ℕ`,
   between languages in arbitrary universes rather than a common one, and as a method of the
   language homomorphism named after Mathlib's finitary `LHom.onBoundedFormula`; the functor laws,
-  commutation with mixed free/bound `relabel`, `toFormula`, `alls`, `exs`, `exsLast` and the binary
+  commutation with mixed free/bound `relabel`, `toFormula`, `alls`, `exs`, `exsLast`, `allsLast`
+  and the binary
   connectives, preservation of `IsAtomic`, constructor inversion, injectivity, and the equivalence
   along a language equivalence (following Mathlib's finitary `LEquiv.onBoundedFormula`) are new or
   generalized to arbitrary carriers and universes.
@@ -380,6 +382,22 @@ theorem onBoundedFormulaInf_exsLast (g : L →ᴸ L') {n : ℕ} :
   | succ k ih =>
     intro φ
     rw [BoundedFormulaInf.exsLast_succ, BoundedFormulaInf.exsLast_succ, ih, onBoundedFormulaInf_ex]
+
+/-- A language map commutes with universal quantification over the last `k` bound-variable
+slots. -/
+@[simp]
+theorem onBoundedFormulaInf_allsLast (g : L →ᴸ L') {n : ℕ} :
+    ∀ {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + k)),
+      g.onBoundedFormulaInf φ.allsLast = (g.onBoundedFormulaInf φ).allsLast := by
+  intro k
+  induction k with
+  | zero =>
+    intro φ
+    rw [BoundedFormulaInf.allsLast_zero, BoundedFormulaInf.allsLast_zero]
+  | succ k ih =>
+    intro φ
+    rw [BoundedFormulaInf.allsLast_succ, BoundedFormulaInf.allsLast_succ, ih,
+      onBoundedFormulaInf_all]
 
 /-- The image of an infinitary formula under any language map is atomic if and only if the formula
 is atomic; no injectivity on symbols is required. -/

@@ -5,16 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.AlgebraicGeometry.QuasiAffine
+import Mathlib.AlgebraicGeometry.Artinian
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 
 /-!
-# Universally closed morphisms from quasi-affine schemes
+# Affine morphisms from quasi-affine schemes
 
 A universally closed morphism from a quasi-affine scheme is affine. Its graph in the product of
 the target and the spectrum of the source's global sections is a closed immersion.
+
+A quasi-affine scheme `X` whose ring of global functions is Artinian is affine: it is an open
+subscheme of the spectrum of that ring, which is finite and discrete. A morphism from such a scheme
+is finite if it is so on global functions. So a quasi-affine scheme over a field is finite as soon
+as its global functions form a finite-dimensional vector space.
 
 The characterization of quasi-affineness via global sections is
 [Stacks Project, Tag 01P9](https://stacks.math.columbia.edu/tag/01P9).
@@ -24,9 +33,40 @@ public section
 
 open CategoryTheory Limits
 
-namespace AlgebraicGeometry.IsAffineHom
-
 universe u
+
+namespace AlgebraicGeometry
+
+/-- A quasi-affine scheme whose ring of global functions is Artinian is affine. -/
+theorem Scheme.IsQuasiAffine.isAffine_of_isArtinianRing {X : Scheme.{u}} [X.IsQuasiAffine]
+    [IsArtinianRing Γ(X, ⊤)] : IsAffine X := by
+  have : IsArtinianScheme X := { IsLocallyArtinian.of_isImmersion X.toSpecΓ with }
+  infer_instance
+
+/-- A morphism from a quasi-affine scheme with Artinian ring of global functions is finite if it
+makes the global functions of the source a finite module over those of the target. -/
+theorem IsFinite.of_isQuasiAffine_of_finite_appTop {X Y : Scheme.{u}} [X.IsQuasiAffine]
+    [IsArtinianRing Γ(X, ⊤)] (f : X ⟶ Y) (hf : f.appTop.hom.Finite) : IsFinite f := by
+  have : IsAffine X := Scheme.IsQuasiAffine.isAffine_of_isArtinianRing
+  have : IsLocallyArtinian X := .of_isImmersion X.toSpecΓ
+  have : IsFinite (Spec.map f.appTop) := (IsFinite.SpecMap_iff _).mpr hf
+  have : IsFinite (f ≫ Y.toSpecΓ) := by
+    rw [Scheme.toSpecΓ_naturality]
+    infer_instance
+  -- Over an affine open `V` of `Y`, the restriction of `f` is finite because its composite with the
+  -- separated morphism `V ⟶ Spec Γ(Y, ⊤)` is. Open immersions into `X` are finite.
+  refine (IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := @IsFinite) _
+    (iSup_affineOpens_eq_top Y)).mpr fun V ↦ ?_
+  have : IsAffine V := V.property
+  have : IsFinite (f ⁻¹ᵁ V.val).ι := .of_locallyQuasiFinite _
+  have : IsFinite (f ∣_ V.val ≫ V.val.ι ≫ Y.toSpecΓ) := by
+    rw [morphismRestrict_ι_assoc]
+    infer_instance
+  exact .of_comp _ (V.val.ι ≫ Y.toSpecΓ)
+
+end AlgebraicGeometry
+
+namespace AlgebraicGeometry.IsAffineHom
 
 /-- A universally closed morphism from a quasi-affine scheme is affine. -/
 theorem of_universallyClosed_of_isQuasiAffine {X Y : Scheme.{u}} (f : X ⟶ Y)

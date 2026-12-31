@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+import TauCeti.Algebra.MonoidAlgebra.Order
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Data.Finsupp.Order
 import TauCeti.Topology.Algebra.InfiniteSum.Real
@@ -281,6 +282,12 @@ theorem walkSpectralRadius_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g
   walkSpectralRadius_le_of_returnProb_le_mul_pow (K := 1) h0 (hμ.nonneg h0)
     (.of_forall fun n ↦ (one_mul (m ^ n)).symm ▸ returnProb_le_pow h0 hμ n)
 
+/-- The zero function has spectral radius `0`. -/
+@[simp]
+theorem walkSpectralRadius_zero : walkSpectralRadius (0 : M → ℝ) = 0 :=
+  (walkSpectralRadius_le (fun _ ↦ le_rfl) hasSum_zero).antisymm
+    (walkSpectralRadius_nonneg fun _ ↦ le_rfl)
+
 /-- **Comparison of spectral radii.** For nonnegative `μ` on `M` and nonnegative summable `ν` on
 `N`, if the return probabilities of `μ` are eventually at most those of `ν`, then
 `ρ(μ) ≤ ρ(ν)`. -/
@@ -476,16 +483,40 @@ theorem returnProb_coeff (x : MonoidAlgebra ℝ M) (n : ℕ) :
 
 variable {N : Type*} [Monoid N]
 
+/-- The return probability of the image under a homomorphism `φ` of a finitely supported step `x`
+is the value at `1` of the image under `φ` of the law `xⁿ` of the original walk at time `n`. -/
+theorem returnProb_coeff_mapDomain (φ : M →* N) (x : MonoidAlgebra ℝ M) (n : ℕ) :
+    returnProb ⇑(mapDomain φ x).coeff n = Finsupp.mapDomain φ (x ^ n).coeff 1 := by
+  have h : mapDomain φ x ^ n = mapDomain φ (x ^ n) := (map_pow (mapDomainRingHom ℝ φ) x n).symm
+  rw [returnProb_coeff, h, coeff_mapDomain]
+
+/-- **Return probabilities of an image walk.** The return probability `p_n` of the image under a
+homomorphism `φ` of a finitely supported step `x` is the mass that the law `xⁿ` of the original
+walk at time `n` gives to the kernel of `φ`. -/
+theorem hasSum_ker_coeff_pow {G : Type*} [Group G] (φ : G →* M) (x : MonoidAlgebra ℝ G) (n : ℕ) :
+    HasSum (fun g : φ.ker ↦ (x ^ n).coeff g) (returnProb ⇑(mapDomain φ x).coeff n) := by
+  classical
+  have h0 : ∀ g ∉ (x ^ n).coeff.support, (φ.ker : Set G).indicator ⇑(x ^ n).coeff g = 0 :=
+    fun g hg ↦ by simp [Finsupp.notMem_support_iff.1 hg]
+  -- both sides are the sum of `xⁿ` over the elements `g` of its support with `φ g = 1`
+  have hsum : returnProb ⇑(mapDomain φ x).coeff n =
+      ∑ g ∈ (x ^ n).coeff.support, (φ.ker : Set G).indicator ⇑(x ^ n).coeff g := by
+    have h := Finsupp.mapDomain_apply_eq_sum φ (x ^ n).coeff (a := 1)
+    simp only [map_one] at h
+    simp only [returnProb_coeff_mapDomain, h, Finset.sum_filter, Set.indicator_apply,
+      SetLike.mem_coe, MonoidHom.mem_ker]
+  rw [hsum]
+  exact (hasSum_subtype_iff_indicator (s := (φ.ker : Set G))).2 (hasSum_sum_of_ne_finset_zero h0)
+
 /-- **Return probabilities of an image walk.** Pushing a nonnegative finitely supported step
 forward along a monoid homomorphism `φ` does not decrease its return probabilities: the image
 walk is back at `1` whenever the original walk is. -/
 theorem returnProb_coeff_le_returnProb_coeff_mapDomain {x : MonoidAlgebra ℝ M}
     (hx : ∀ g, 0 ≤ x.coeff g) (φ : M →* N) (n : ℕ) :
     returnProb ⇑x.coeff n ≤ returnProb ⇑(mapDomain φ x).coeff n := by
-  rw [returnProb_coeff, returnProb_coeff, ← mapDomainRingHom_apply, ← map_pow,
-    mapDomainRingHom_apply, coeff_mapDomain, ← φ.map_one]
-  exact Finsupp.apply_le_mapDomain_apply
-    (fun g ↦ by rw [← convPow_coeff]; exact convPow_nonneg hx n g) φ 1
+  rw [returnProb_coeff, returnProb_coeff_mapDomain]
+  simpa only [map_one] using
+    Finsupp.apply_le_mapDomain_apply (fun g ↦ coeff_pow_nonneg hx n g) φ 1
 
 /-- **Spectral radius of an image walk.** Pushing a nonnegative finitely supported step forward
 along a monoid homomorphism `φ` does not decrease its spectral radius. -/
@@ -493,7 +524,7 @@ theorem walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain {x : Mono
     (hx : ∀ g, 0 ≤ x.coeff g) (φ : M →* N) :
     walkSpectralRadius ⇑x.coeff ≤ walkSpectralRadius ⇑(mapDomain φ x).coeff :=
   walkSpectralRadius_le_walkSpectralRadius_of_returnProb_le hx
-    (fun g ↦ by rw [coeff_mapDomain]; exact Finsupp.mapDomain_nonneg (fun g ↦ hx g) g)
+    (coeff_mapDomain_nonneg hx φ)
     (summable_of_hasFiniteSupport (mapDomain φ x).coeff.hasFiniteSupport)
     (.of_forall (returnProb_coeff_le_returnProb_coeff_mapDomain hx φ))
 
@@ -509,7 +540,7 @@ variable {G H : Type*} [Group G] [Group H]
 symmetric step measure. -/
 theorem mapDomain {x : MonoidAlgebra ℝ G} (hx : IsSymmetricStep ⇑x.coeff) (φ : G →* H) :
     IsSymmetricStep ⇑(MonoidAlgebra.mapDomain φ x).coeff where
-  nonneg g := by rw [coeff_mapDomain]; exact Finsupp.mapDomain_nonneg (fun g ↦ hx.nonneg g) g
+  nonneg := coeff_mapDomain_nonneg hx.nonneg φ
   hasSum := by
     -- the total mass of a finitely supported function is its `Finsupp.sum`, which `φ` preserves
     have hG : HasSum ⇑x.coeff (x.coeff.sum fun _ c ↦ c) :=

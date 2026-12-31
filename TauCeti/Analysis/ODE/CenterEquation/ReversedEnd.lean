@@ -20,7 +20,8 @@ completions of the test functions on the line in norms built from weight data
 `TauCeti.DegenerateEndWeight.ofVelocity` of a trajectory treats a degenerate end at `+∞`, with a
 nondegenerate end at `-∞`. This file reverses the coordinate, to treat a degenerate end at `-∞`;
 the linearized operator there is studied in `TauCeti.Analysis.ODE.CenterEquation.NegativeEnd`, and
-two degenerate ends are treated in `TauCeti.Analysis.ODE.CenterEquation.BothEnds`.
+two degenerate ends are treated in `TauCeti.Analysis.ODE.CenterEquation.BothEnds.Basic` and
+`TauCeti.Analysis.ODE.CenterEquation.BothEnds.Index`.
 
 * **The reversed coordinate.** The reflected weight data `s ↦ (σ(-s), P(-s))`
   (`TauCeti.DegenerateEndWeight.reflect`) exchanges the two ends. The reflection `ξ ↦ ξ(-·)` of

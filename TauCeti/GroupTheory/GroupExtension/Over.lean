@@ -7,15 +7,15 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
-import TauCeti.GroupTheory.GroupExtension.Gauge
-import TauCeti.GroupTheory.GroupExtension.KernelMap
-import TauCeti.GroupTheory.GroupExtension.Lift
+public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
 import Mathlib.Tactic.Group
 
 /-!
 # Comparing homomorphisms of group extensions
 
-For two homomorphisms over the same quotient and with the same restriction to the kernel,
+For homomorphisms over the same quotient agreeing on the kernel, the ratio formula for the
+difference of the induced sections holds for arbitrary kernels. The cocycle law requires the
+target extension to induce the given action on its kernel. For an abelian target kernel,
 `GroupExtension.InducesAction.exists_unique_cocycle_of_comp_inl_eq` identifies their difference
 with a unique
 multiplicative 1-cocycle when the target extension induces the given action on its abelian kernel.
@@ -33,6 +33,39 @@ public section
 open groupCohomology
 
 namespace GroupExtension
+
+section
+variable {Γ A B E E' : Type*} [Group Γ] [Group A] [Group B] [Group E] [Group E']
+  {S : GroupExtension A E Γ} {T : GroupExtension B E' Γ} (σ : S.Section)
+  (φ φ' : E →* E') (hφ : ∀ a, φ (S.inl a) = φ' (S.inl a))
+  (hr : T.rightHom.comp φ = S.rightHom) (hr' : T.rightHom.comp φ' = S.rightHom)
+
+include hφ in
+/-- For maps over the quotient agreeing on the kernel, the difference of the induced
+sections at the image of `x` equals the ratio of the two values at `x`. -/
+theorem Section.inl_sectionDiff_monoidHomComp (x : E) :
+    T.inl (TauCeti.GroupExtension.sectionDiff (σ.monoidHomComp φ' hr')
+      (σ.monoidHomComp φ hr) (S.rightHom x)) = φ' x * (φ x)⁻¹ := by
+  rw [TauCeti.GroupExtension.inl_sectionDiff, Section.monoidHomComp_apply,
+    Section.monoidHomComp_apply]
+  exact S.mul_inv_eq_of_rightHom_eq (e := φ) (e' := φ') hφ (σ.rightHom_section _)
+
+include hφ in
+/-- If the target induces the action on its kernel, the difference of the induced
+sections satisfies the multiplicative cocycle law. -/
+theorem Section.sectionDiff_monoidHomComp_mul [MulDistribMulAction Γ B]
+    (hT : T.InducesAction) (g h : Γ) :
+    let u := TauCeti.GroupExtension.sectionDiff (σ.monoidHomComp φ' hr') (σ.monoidHomComp φ hr)
+    u (g * h) = u g * g • u h := by
+  have hd := σ.inl_sectionDiff_monoidHomComp φ φ' hφ hr hr'
+  obtain ⟨x, rfl⟩ := S.rightHom_surjective g
+  obtain ⟨y, rfl⟩ := S.rightHom_surjective h
+  have hx : T.rightHom (φ x) = S.rightHom x := DFunLike.congr_fun hr x
+  apply T.inl_injective
+  rw [← map_mul, hd, map_mul T.inl, hd, ← hx, hT.inl_smul, hd, map_mul, map_mul]
+  group
+
+end
 
 variable {Γ A B E E' : Type*} [Group Γ] [Group A] [CommGroup B] [Group E] [Group E']
   [MulDistribMulAction Γ B] {S : GroupExtension A E Γ} {T : GroupExtension B E' Γ}
@@ -58,32 +91,12 @@ theorem InducesAction.exists_unique_cocycle_of_comp_inl_eq (hT : T.InducesAction
   let σ := S.surjInvRightHom
   let u := TauCeti.GroupExtension.sectionDiff (σ.monoidHomComp φ' hr') (σ.monoidHomComp φ hr)
   have he (e : E) : φ' e = T.inl (u (S.rightHom e)) * φ e := by
-    obtain ⟨a, ha⟩ := σ.exists_eq_inl_mul_section e
-    let b := S.kernelMap T φ hr a
-    have hb : T.inl b = φ (S.inl a) := S.inl_kernelMap T φ hr a
-    have h₂ : φ' (S.inl a) = T.inl b := (DFunLike.congr_fun hφ a).symm.trans hb.symm
-    have hs' : T.inl (u (S.rightHom e)) * φ (σ (S.rightHom e)) = φ' (σ (S.rightHom e)) := by
-      simpa only [u, Section.gauge_apply, Section.monoidHomComp_apply] using
-        DFunLike.congr_fun (Section.gauge_sectionDiff (σ.monoidHomComp φ hr)
-          (σ.monoidHomComp φ' hr')) (S.rightHom e)
-    calc
-      φ' e = T.inl b * φ' (σ (S.rightHom e)) := by
-        rw [ha, map_mul φ', h₂]
-        simp only [map_mul S.rightHom, S.rightHom_inl, Section.rightHom_section, one_mul]
-      _ = T.inl b * (T.inl (u (S.rightHom e)) * φ (σ (S.rightHom e))) := by rw [hs']
-      _ = T.inl (u (S.rightHom e)) * (T.inl b * φ (σ (S.rightHom e))) := by
-        rw [← mul_assoc, ← map_mul T.inl, mul_comm b, map_mul T.inl, mul_assoc]
-      _ = T.inl (u (S.rightHom e)) * φ e := by
-        rw [ha, map_mul φ, ← hb]
-        simp only [map_mul S.rightHom, S.rightHom_inl, Section.rightHom_section, one_mul]
+    exact mul_inv_eq_iff_eq_mul.mp
+      (σ.inl_sectionDiff_monoidHomComp φ φ' (DFunLike.congr_fun hφ) hr hr' e).symm
   have hc : IsMulCocycle₁ u := by
     intro g h
-    obtain ⟨x, rfl⟩ := S.rightHom_surjective g
-    obtain ⟨y, rfl⟩ := S.rightHom_surjective h
-    apply T.inl_injective
-    apply mul_right_cancel (b := φ (x * y))
-    rw [← map_mul S.rightHom, ← he, map_mul φ', he x, he y]
-    exact twist_product hT φ hr u x y
+    rw [mul_comm (g • u h)]
+    exact σ.sectionDiff_monoidHomComp_mul φ φ' (DFunLike.congr_fun hφ) hr hr' hT g h
   refine ⟨⟨u, hc⟩, he, ?_⟩
   intro v hv
   apply Subtype.ext

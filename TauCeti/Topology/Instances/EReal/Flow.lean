@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Dynamics.Flow
+public import Mathlib.Topology.Instances.EReal.Lemmas
+
+/-!
+# The translation flow of the extended reals
+
+The real line acts on `EReal = [-∞, ∞]` by translation: time `t` moves `x` to `x + t`. This is a
+flow of `ℝ` on a compact space (`EReal.translationFlow`), the two-point compactification of the
+translation flow of `ℝ`. Its rest points are `⊥` and `⊤`
+(`EReal.forall_translationFlow_apply_eq_iff`), and the orbit of every real number runs from `⊥` to
+`⊤` (`EReal.tendsto_translationFlow_atBot`, `EReal.tendsto_translationFlow_atTop`).
+
+## Main definitions
+
+* `EReal.translationFlow`: the flow `(t, x) ↦ x + t` of `ℝ` on `EReal`.
+
+## Main results
+
+* `EReal.forall_translationFlow_apply_eq_iff`: the rest points are `⊥` and `⊤`.
+* `EReal.tendsto_translationFlow_atBot`, `EReal.tendsto_translationFlow_atTop`: the orbit of a real
+  number tends to `⊥` in backward time and to `⊤` in forward time.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Topology
+
+namespace EReal
+
+/-- The translation flow `x ↦ x + t` of `ℝ` on the extended reals, fixing `⊥` and `⊤`. -/
+def translationFlow : Flow ℝ EReal where
+  toFun t x := x + t
+  cont' := by
+    refine continuous_iff_continuousAt.2 fun p ↦ ?_
+    have h : ContinuousAt (fun q : EReal × EReal ↦ q.1 + q.2) (p.2, (p.1 : EReal)) :=
+      EReal.continuousAt_add (Or.inr (EReal.coe_ne_bot _)) (Or.inr (EReal.coe_ne_top _))
+    have hg : Continuous fun q : ℝ × EReal ↦ (q.2, (q.1 : EReal)) :=
+      continuous_snd.prodMk (continuous_coe_real_ereal.comp continuous_fst)
+    exact ContinuousAt.comp (f := fun q : ℝ × EReal ↦ (q.2, (q.1 : EReal))) h hg.continuousAt
+  map_add' t s x := by
+    simp only [EReal.coe_add]
+    rw [add_comm (t : EReal), add_assoc]
+  map_zero' x := by simp
+
+/-- The translation flow at time `t` adds `t`. -/
+@[simp]
+theorem translationFlow_apply (t : ℝ) (x : EReal) : translationFlow t x = x + t :=
+  (rfl)
+
+/-- The translation flow moves a real number `x` to the real number `x + t`. -/
+theorem translationFlow_coe (t x : ℝ) : translationFlow t (x : EReal) = ((x + t : ℝ) : EReal) := by
+  rw [translationFlow_apply, EReal.coe_add]
+
+/-- The orbit of a real number under the translation flow tends to `⊥` in backward time. -/
+theorem tendsto_translationFlow_atBot (x : ℝ) :
+    Tendsto (fun t ↦ translationFlow t (x : EReal)) atBot (𝓝 ⊥) := by
+  simp only [translationFlow_coe]
+  exact EReal.tendsto_coe_atBot.comp (tendsto_atBot_add_const_left _ x tendsto_id)
+
+/-- The orbit of a real number under the translation flow tends to `⊤` in forward time. -/
+theorem tendsto_translationFlow_atTop (x : ℝ) :
+    Tendsto (fun t ↦ translationFlow t (x : EReal)) atTop (𝓝 ⊤) := by
+  simp only [translationFlow_coe]
+  exact EReal.tendsto_coe_atTop.comp (tendsto_atTop_add_const_left _ x tendsto_id)
+
+/-- The rest points of the translation flow on `EReal` are `⊥` and `⊤`. -/
+theorem forall_translationFlow_apply_eq_iff {x : EReal} :
+    (∀ t, translationFlow t x = x) ↔ x = ⊥ ∨ x = ⊤ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · induction x with
+    | bot => exact .inl rfl
+    | top => exact .inr rfl
+    | coe s =>
+      have h1 := h 1
+      rw [translationFlow_apply, ← EReal.coe_add, EReal.coe_eq_coe_iff] at h1
+      exact absurd h1 (by simp)
+  · rintro (rfl | rfl) t <;> simp
+
+end EReal
