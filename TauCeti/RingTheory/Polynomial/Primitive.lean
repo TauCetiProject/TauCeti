@@ -171,4 +171,20 @@ theorem irreducible_map_map_ringEquiv_iff {R S K L : Type*} [CommRing R] [CommRi
     simp
   rw [h, MulEquiv.irreducible_iff]
 
+/-- A polynomial over a GCD domain is irreducible over the fraction field if it has an
+irreducible specialization to a field that preserves its degree. -/
+theorem irreducible_map_algebraMap_of_irreducible_map_of_leadingCoeff_ne_zero
+    {R K k : Type*} [CommRing R] [IsGCDMonoid R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [Field k] (φ : R →+* k) {f : R[X]} (hlc : φ f.leadingCoeff ≠ 0)
+    (hirr : Irreducible (f.map φ)) :
+    Irreducible (f.map (algebraMap R K)) := by
+  have : IsDomain R := (IsFractionRing.injective R K).isDomain
+  refine irreducible_map_algebraMap_iff_natDegree.mpr
+    ⟨hirr.natDegree_pos.trans_le natDegree_map_le, fun g h hgh ↦ ?_⟩
+  rw [hgh, leadingCoeff_mul, map_mul, mul_ne_zero_iff] at hlc
+  rw [← natDegree_map_of_leadingCoeff_ne_zero φ hlc.1,
+    ← natDegree_map_of_leadingCoeff_ne_zero φ hlc.2]
+  exact (hirr.isUnit_or_isUnit (by rw [hgh, Polynomial.map_mul])).imp
+    natDegree_eq_zero_of_isUnit natDegree_eq_zero_of_isUnit
+
 end Polynomial

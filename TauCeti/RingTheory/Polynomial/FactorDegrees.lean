@@ -8,10 +8,9 @@ module
 public import TauCeti.RingTheory.Polynomial.Factors
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
-import Mathlib.RingTheory.Polynomial.Content
-import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.RingTheory.Polynomial.Primitive
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Monic.Normalization
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
@@ -223,18 +222,9 @@ theorem Monic.factorDegrees_eq_singleton_iff_irreducible {f : ℤ[X]}
 rationals. The content becomes a unit over both fields. -/
 theorem irreducible_map_rat_of_irreducible_map_zmod {f : ℤ[X]} (p : ℕ) [Fact p.Prime]
     (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) (hirr : Irreducible (f.map (Int.castRingHom (ZMod p)))) :
-    Irreducible (f.map (Int.castRingHom ℚ)) := by
-  have hlead : Int.castRingHom (ZMod p) f.leadingCoeff ≠ 0 := by
-    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc
-  rw [f.eq_C_content_mul_primPart, leadingCoeff_mul, leadingCoeff_C, map_mul,
-    mul_ne_zero_iff] at hlead
-  have hc : f.content ≠ 0 := fun h0 => hlead.1 (by rw [h0, map_zero])
-  rw [f.eq_C_content_mul_primPart, Polynomial.map_mul, map_C,
-    irreducible_isUnit_mul (hlead.1.isUnit.map C)] at hirr
-  rw [f.eq_C_content_mul_primPart, Polynomial.map_mul, map_C,
-    irreducible_isUnit_mul ((show Int.castRingHom ℚ f.content ≠ 0 by simpa).isUnit.map C)]
-  exact (IsPrimitive.Int.irreducible_iff_irreducible_map_cast f.isPrimitive_primPart).mp
-    (f.isPrimitive_primPart.irreducible_of_irreducible_map_of_leadingCoeff_ne_zero hlead.2 hirr)
+    Irreducible (f.map (Int.castRingHom ℚ)) :=
+  irreducible_map_algebraMap_of_irreducible_map_of_leadingCoeff_ne_zero (K := ℚ)
+    (Int.castRingHom (ZMod p)) (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc) hirr
 
 /-- A nonzero reduction whose irreducible factors have pairwise distinct degrees is squarefree:
 no irreducible factor can then occur twice. -/
