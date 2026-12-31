@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
@@ -22,7 +23,8 @@ Let `X` and `T` be schemes over `B`. For an open subscheme `V` of `X`, the preim
   `T ×_B V`;
 * `TauCeti.AlgebraicGeometry.preimageSndIso_hom_comp_map`,
   `TauCeti.AlgebraicGeometry.preimageSndIso_hom_comp_fiberProduct_map_app`: it is compatible with
-  the morphisms to `T ×_B X`.
+  the morphisms to `T ×_B X`;
+* `TauCeti.AlgebraicGeometry.commSq_preimageSndIso`: it is natural in `X` and `V`.
 -/
 
 public section
@@ -63,5 +65,47 @@ lemma preimageSndIso_hom_comp_fiberProduct_map_app (V : X.left.Opens) :
       (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι := by
   rw [Over.fiberProduct_map_app]
   exact preimageSndIso_hom_comp_map T V
+
+section Functoriality
+
+variable {Y : Over B} (g : Y ⟶ X) {V : X.left.Opens} {W : Y.left.Opens} (h : W ≤ g.left ⁻¹ᵁ V)
+
+include h in
+/-- For a morphism `g : Y ⟶ X` over `B` and opens `W ⊆ g⁻¹ V`, the morphism `T ×_B Y ⟶ T ×_B X`
+maps the preimage of `W` into that of `V`. -/
+lemma preimage_snd_le_preimage_fiberProduct_map_app :
+    pullback.snd T.hom Y.hom ⁻¹ᵁ W ≤
+      (((Over.fiberProduct B).map g).app T) ⁻¹ᵁ (pullback.snd T.hom X.hom ⁻¹ᵁ V) := by
+  have hg : ((Over.fiberProduct B).map g).app T ≫ pullback.snd T.hom X.hom =
+      pullback.snd T.hom Y.hom ≫ g.left := by
+    rw [← Over.fiberProductSnd_eq, ← Over.fiberProductSnd_eq]
+    exact Over.fiberProduct_map_app_comp_fiberProductSnd g T
+  exact (CommSq.mk hg).preimage_le_preimage_of_le h
+
+/-- The identification of the preimage of `V` with `T ×_B V` is natural: for a morphism `g : Y ⟶ X`
+over `B` and opens `W ⊆ g⁻¹ V`, the restriction of `T ×_B Y ⟶ T ×_B X` to the preimages of `W` and
+`V` corresponds to `T ×_B W ⟶ T ×_B V`. -/
+lemma commSq_preimageSndIso :
+    CommSq (Scheme.Hom.resLE (((Over.fiberProduct B).map g).app T) _ _
+        (preimage_snd_le_preimage_fiberProduct_map_app T g h))
+      (preimageSndIso T W).hom (preimageSndIso T V).hom
+      (((Over.fiberProduct B).map (Scheme.overOpensMap g h)).app T) := by
+  have hsq := congr_app (congrArg (Over.fiberProduct B).map
+    (Scheme.overOpensMap_comp_overOpensι g h)) T
+  simp only [Functor.map_comp, NatTrans.comp_app] at hsq
+  -- Both composites agree after the open immersion of the preimage of `V`. This is stated for
+  -- arbitrary objects, and the instance of `Mono` is supplied by hand, because the values of
+  -- `Over.fiberProduct B` are the fibre products `pullback T.hom X.hom` only by definition.
+  have key {C : Type _} [Category C] {a b c d e f : C} {r : a ⟶ d} {π' : a ≅ b} {q : b ⟶ c}
+      {π : d ≅ c} {i : c ⟶ e} {ι : d ⟶ e} {i' : b ⟶ f} {ι' : a ⟶ f} {G : f ⟶ e}
+      (hι : Mono ι) (h₁ : q ≫ i = i' ≫ G) (h₂ : π.hom ≫ i = ι) (h₃ : π'.hom ≫ i' = ι')
+      (h₄ : r ≫ ι = ι' ≫ G) : r ≫ π.hom = π'.hom ≫ q := by
+    rw [← Iso.eq_comp_inv, ← cancel_mono ι, h₄, ← h₂, ← h₃]
+    simp [h₁]
+  exact ⟨key (inferInstanceAs (Mono (Scheme.Opens.ι (X := pullback T.hom X.hom) _))) hsq
+    (preimageSndIso_hom_comp_fiberProduct_map_app T V)
+    (preimageSndIso_hom_comp_fiberProduct_map_app T W) (Scheme.Hom.resLE_comp_ι _ _)⟩
+
+end Functoriality
 
 end TauCeti.AlgebraicGeometry

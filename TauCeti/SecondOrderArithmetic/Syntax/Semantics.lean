@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.SecondOrderArithmetic.Syntax.Basic
+public import TauCeti.SecondOrderArithmetic.Syntax.FreeVariables
 public import Mathlib.ModelTheory.Semantics
 import TauCeti.ModelTheory.Semantics
 import TauCeti.Data.Fin.Tuple.Basic
@@ -19,8 +19,9 @@ internal-set wrapper `TauCeti.SecondOrder.CodedSet M`, satisfaction `Realize` fo
 bare formulas, sentences, and theories, and semantic satisfiability and entailment.
 
 It also proves structural realization laws for all variable-management combinators and quantifier
-closures, together with compatibility with the first-order embedding `toSecondOrder` and
-first-order language homomorphisms `LHom.onSecondOrderBoundedFormula`.
+closures (including free-variable congruence), together with compatibility with the first-order
+embedding `toSecondOrder` and first-order language homomorphisms
+`LHom.onSecondOrderBoundedFormula`.
 
 ## References
 
@@ -213,6 +214,15 @@ variable {N : Type w} [L.Structure N] {M : Model N}
   rw [exS_def, realize_not, realize_allS]
   simp
 
+/-- Realizing `wrapQ isEx φ` is existential number quantification when `isEx = true` and
+universal number quantification when `isEx = false`. -/
+@[simp] theorem realize_wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
+    (wrapQ isEx φ).Realize M v xs V Xs ↔
+      if isEx then ∃ x : N, φ.Realize M v (Fin.snoc xs x) V Xs
+      else ∀ x : N, φ.Realize M v (Fin.snoc xs x) V Xs := by
+  cases isEx <;> simp
+
 /-- Realizing a relabelled formula under `v` and `V` agrees with realizing the original formula
 under `v ∘ f` and `V ∘ g`. -/
 @[simp] theorem realize_relabel {n s : ℕ} (f : α → α') (g : β → β')
@@ -320,6 +330,16 @@ evaluating `φ` at `fun i => xs i.castSucc`. -/
   simp only [liftN_def, realize_substBoundN, Function.comp_apply, Term.realize_var,
     Sum.elim_inr]
 
+/-- Realizing `φ.insertN p` drops the inserted bound number coordinate `p` via
+`Fin.removeNth`. -/
+@[simp] theorem realize_insertN {n s : ℕ} {v : α → N} {xs : Fin (n + 1) → N}
+    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (p : Fin (n + 1))
+    (φ : BoundedFormula L α β n s) :
+    (φ.insertN p).Realize M v xs V Xs ↔ φ.Realize M v (p.removeNth xs) V Xs := by
+  simp only [insertN_def, realize_substBoundN, Function.comp_apply, Term.realize_var,
+    Sum.elim_inr]
+  rfl
+
 /-- Realizing a formula after bound set-variable renaming `τ` evaluates `φ` at the reindexed
 set valuation `fun i => Xs (τ i)`. -/
 @[simp] theorem realize_renameS {n s s' : ℕ} {v : α → N} {xs : Fin n → N}
@@ -420,6 +440,45 @@ and set tuples `xs` and `Xs`. -/
   simp only [realize_exsN]
   exact exists_comm
 
+/-- A bounded formula has the same realization under free-variable valuations agreeing on
+`freeVarN φ` and `freeVarS φ`. -/
+theorem realize_congr_freeVars [DecidableEq α] [DecidableEq β] {n s : ℕ}
+    {φ : BoundedFormula L α β n s} {v v' : α → N} {V V' : β → CodedSet M}
+    {xs : Fin n → N} {Xs : Fin s → CodedSet M}
+    (hv : Set.EqOn v v' φ.freeVarN) (hV : Set.EqOn V V' φ.freeVarS) :
+    φ.Realize M v xs V Xs ↔ φ.Realize M v' xs V' Xs := by
+  induction φ with
+  | falsum => simp only [realize_falsum]
+  | equal t₁ t₂ =>
+    have h₁ : Set.EqOn v v' t₁.varFinsetLeft := fun a ha =>
+      hv (by simp [ha])
+    have h₂ : Set.EqOn v v' t₂.varFinsetLeft := fun a ha =>
+      hv (by simp [ha])
+    simp only [realize_equal, Term.realize_congr_varFinsetLeft h₁,
+      Term.realize_congr_varFinsetLeft h₂]
+  | rel _ ts =>
+    simp only [realize_rel]
+    exact iff_of_eq (congrArg _ (funext fun i => Term.realize_congr_varFinsetLeft
+      (fun a ha => hv (by simp only [freeVarN_rel, Finset.mem_coe, Finset.mem_biUnion,
+        Finset.mem_univ, true_and]; exact ⟨i, ha⟩)) xs))
+  | mem t X =>
+    simp only [freeVarN_mem] at hv
+    simp only [realize_mem, Term.realize_congr_varFinsetLeft hv]
+    cases X with
+    | inl Y => simp [hV (by simp [freeVarS_mem_inl] : Y ∈ _)]
+    | inr _ => rfl
+  | imp φ₁ φ₂ ih₁ ih₂ =>
+    simp only [realize_imp]
+    exact imp_congr
+      (ih₁ (hv.mono (by simp)) (hV.mono (by simp)))
+      (ih₂ (hv.mono (by simp)) (hV.mono (by simp)))
+  | allN _ ih =>
+    simp only [realize_allN]
+    exact forall_congr' fun _ => ih (by simpa using hv) (by simpa using hV)
+  | allS _ ih =>
+    simp only [realize_allS]
+    exact forall_congr' fun _ => ih (by simpa using hv) (by simpa using hV)
+
 end RealizeSimp
 
 end BoundedFormula
@@ -429,6 +488,36 @@ abbrev BareFormula.Realize {L : FirstOrder.Language.{u, v}} {N : Type w} [L.Stru
     {n s : ℕ} (φ : BareFormula L n s) (M : Model N) (xs : Fin n → N)
     (Xs : Fin s → CodedSet M) : Prop :=
   BoundedFormula.Realize φ M Empty.elim xs Empty.elim Xs
+
+/-- Realizing `φ.bindFree` at appended bound valuations `Fin.append v xs` and `Fin.append V Xs`
+agrees with realizing `φ` at free valuations `v`, `V` and bound valuations `xs`, `Xs`. -/
+@[simp] theorem BoundedFormula.realize_bindFree {L : FirstOrder.Language.{u, v}} {N : Type w}
+    [L.Structure N] {M : Model N} {p q n s : ℕ} (φ : BoundedFormula L (Fin p) (Fin q) n s)
+    {v : Fin p → N} {xs : Fin n → N} {V : Fin q → CodedSet M} {Xs : Fin s → CodedSet M} :
+    φ.bindFree.Realize M (Fin.append v xs) (Fin.append V Xs) ↔ φ.Realize M v xs V Xs := by
+  have hterm {m : ℕ} (t : L.Term (Fin p ⊕ Fin m)) (ys : Fin m → N) :
+      (t.relabel (Sum.inr ∘ finSumFinEquiv)).realize (Sum.elim Empty.elim (Fin.append v ys)) =
+        t.realize (Sum.elim v ys) := by
+    rw [Term.realize_relabel]
+    congr 1
+    exact Fin.append_comp_finSumFinEquiv v ys
+  induction φ with
+  | falsum => simp [BareFormula.Realize]
+  | equal => simp [BareFormula.Realize, hterm]
+  | rel => simp [BareFormula.Realize, hterm]
+  | mem t X =>
+    simp only [bindFree_mem, BareFormula.Realize, realize_mem, hterm, Sum.elim_inr]
+    exact iff_of_eq (congrArg (t.realize (Sum.elim v xs) ∈ ·)
+      (congrFun (Fin.append_comp_finSumFinEquiv V Xs) X))
+  | imp _ _ ih₁ ih₂ =>
+    simp only [bindFree_imp, BareFormula.Realize, realize_imp]
+    exact imp_congr ih₁ ih₂
+  | allN _ ih =>
+    simp only [bindFree_allN, BareFormula.Realize, realize_allN]
+    exact forall_congr' fun x => by simpa [Fin.append_snoc] using ih (xs := Fin.snoc xs x)
+  | allS _ ih =>
+    simp only [bindFree_allS, BareFormula.Realize, realize_allS]
+    exact forall_congr' fun X => by simpa [Fin.append_snoc] using ih (Xs := Fin.snoc Xs X)
 
 /-- Sentence satisfaction `M ⊨ φ`. -/
 def Sentence.Realize {L : FirstOrder.Language.{u, v}} {N : Type w} [L.Structure N]
@@ -557,6 +646,10 @@ universe `max u v` (matching `FirstOrder.Language.Theory.IsSatisfiable`). -/
 def IsSatisfiable (T : Theory L) : Prop :=
   ∃ (N : Type (max u v)) (_ : L.Structure N) (M : SecondOrder.Model N), M ⊨ T
 
+/-- Finite satisfiability for second-order theories with Henkin semantics. -/
+def IsFinitelySatisfiable (T : Theory L) : Prop :=
+  ∀ S : Finset (Sentence L), (S : Theory L) ⊆ T → IsSatisfiable (S : Theory L)
+
 /-- Semantic entailment `T.Entails φ` (mathematically written `T ⊨ φ`) over extensional
 second-order models in minimal universe `max u v`
 (matching `FirstOrder.Language.Theory.ModelsBoundedFormula`). -/
@@ -571,6 +664,11 @@ def EntailsTheory (T₁ T₂ : Theory L) : Prop :=
 theorem isSatisfiable_def {T : Theory L} :
     T.IsSatisfiable ↔
       ∃ (N : Type (max u v)) (_ : L.Structure N) (M : SecondOrder.Model N), M ⊨ T :=
+  (Iff.rfl)
+
+theorem isFinitelySatisfiable_def {T : Theory L} :
+    T.IsFinitelySatisfiable ↔
+      ∀ S : Finset (Sentence L), (S : Theory L) ⊆ T → IsSatisfiable (S : Theory L) :=
   (Iff.rfl)
 
 theorem entails_def {T : Theory L} {φ : Sentence L} :

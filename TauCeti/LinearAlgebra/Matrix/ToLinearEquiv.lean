@@ -8,11 +8,14 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
-# Matrix equivalences in the standard basis
+# Linear equivalences of matrices
 
-The linear equivalence of a matrix with unit determinant acts by matrix-vector
-multiplication in `Pi.basisFun`; its inverse acts by the inverse matrix. These evaluation
-lemmas allow coordinate calculations without unfolding the equivalence or basis wrappers.
+The linear equivalence of a matrix with unit determinant is, as a linear map, the linear map of the
+matrix (`Matrix.toLinearMap_toLinearEquiv`).
+
+In the standard basis `Pi.basisFun` it acts by matrix-vector multiplication; its inverse acts by
+the inverse matrix. These evaluation lemmas allow coordinate calculations without unfolding the
+equivalence or basis wrappers.
 
 Over a domain, a matrix with a nonzero kernel vector `v` has a finite orbit `{v, 0}` under
 `v ↦ M *ᵥ v`. So if every nonzero vector has an infinite orbit, the determinant is nonzero
@@ -24,6 +27,14 @@ public section
 namespace Matrix
 
 variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+
+/-- The linear equivalence of a matrix `A` with unit determinant is, as a linear map, the linear map
+of `A`. -/
+@[simp]
+theorem toLinearMap_toLinearEquiv {M : Type*} [AddCommGroup M] [Module R M] (b : Module.Basis ι R M)
+    (A : Matrix ι ι R) (hA : IsUnit A.det) :
+    (A.toLinearEquiv b hA).toLinearMap = toLin b b A :=
+  LinearMap.ext (toLinearEquiv_apply b A hA)
 
 /-- In the standard basis, the linear equivalence of a matrix acts by `mulVec`. -/
 theorem toLinearEquiv_basisFun_apply (N : Matrix ι ι R) (hN : IsUnit N.det)

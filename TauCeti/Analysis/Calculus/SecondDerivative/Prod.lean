@@ -1,0 +1,72 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+
+/-!
+# The second-order chain rule along a curve in `𝕜 × 𝕜`
+
+For a curve `σ ↦ (x σ, y σ)`, `ContDiffAt.deriv_deriv_comp_prodMk` gives the second-order
+counterpart of `DifferentiableAt.deriv_comp_prodMk` from `TauCeti.Analysis.Calculus.FDeriv.Prod`:
+
+`(f (x, y))′′ = x′ ^ 2 ∂₁₁f + x′ y′ (∂₁₂f + ∂₂₁f) + y′ ^ 2 ∂₂₂f + x′′ ∂₁f + y′′ ∂₂f`,
+
+with `∂₁f`, `∂₂f`, `∂₁₁f`, `∂₂₂f` the derivatives of the two slices through `(x, y)` and `∂₁₂f`,
+`∂₂₁f` the mixed entries `D²f (1, 0) (0, 1)`, `D²f (0, 1) (1, 0)` of the second derivative. No
+symmetry of the second derivative is used, so `𝕜` may be any nontrivially normed field.
+
+The proof expands `TauCeti.iteratedDeriv_two_comp` using `TauCeti.fderiv_apply_mk_one_zero`
+and `TauCeti.hasDerivAt_slice_right` for the first derivatives and
+`TauCeti.fderiv_fderiv_slice_left_apply` and `TauCeti.fderiv_fderiv_slice_right_apply` for the
+diagonal second derivatives.
+
+-/
+
+public section
+
+namespace TauCeti
+
+variable {𝕜 G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **The second-order chain rule along a curve in `𝕜 × 𝕜`.** For `f` that is `C²` at
+`(x t, y t)` and `x`, `y` that are `C²` at `t`, the second derivative of `σ ↦ f (x σ, y σ)` is
+`x′ ^ 2 ∂₁₁f + x′ y′ (∂₁₂f + ∂₂₁f) + y′ ^ 2 ∂₂₂f + x′′ ∂₁f + y′′ ∂₂f`, with the partial
+derivatives `∂₁f`, `∂₂f`, `∂₁₁f`, `∂₂₂f` those of the slices through `(x t, y t)` and `∂₁₂f`,
+`∂₂₁f` the mixed entries `D²f (1, 0) (0, 1)`, `D²f (0, 1) (1, 0)` of the second derivative. (Over
+`ℝ` or `ℂ` the two mixed entries agree, by `ContDiffAt.isSymmSndFDerivAt`.) -/
+theorem _root_.ContDiffAt.deriv_deriv_comp_prodMk {f : 𝕜 × 𝕜 → G} {x y : 𝕜 → 𝕜} {t : 𝕜}
+    (hf : ContDiffAt 𝕜 2 f (x t, y t))
+    (hx : ContDiffAt 𝕜 2 x t) (hy : ContDiffAt 𝕜 2 y t) :
+    deriv (deriv fun σ ↦ f (x σ, y σ)) t =
+      deriv x t ^ 2 • deriv (deriv fun u ↦ f (u, y t)) (x t) +
+        (deriv x t * deriv y t) • (fderiv 𝕜 (fderiv 𝕜 f) (x t, y t) (1, 0) (0, 1) +
+          fderiv 𝕜 (fderiv 𝕜 f) (x t, y t) (0, 1) (1, 0)) +
+        deriv y t ^ 2 • deriv (deriv fun v ↦ f (x t, v)) (y t) +
+        deriv (deriv x) t • deriv (fun u ↦ f (u, y t)) (x t) +
+        deriv (deriv y) t • deriv (fun v ↦ f (x t, v)) (y t) := by
+  have h := iteratedDeriv_two_comp (γ := fun σ ↦ (x σ, y σ)) hf (hx.prodMk hy)
+  have hpair (i : ℕ) (hi : i ≤ (2 : WithTop ℕ∞)) :
+      iteratedDeriv i (fun σ ↦ (x σ, y σ)) t = (iteratedDeriv i x t, iteratedDeriv i y t) := by
+    simp only [iteratedDeriv_eq_iteratedFDeriv, iteratedFDeriv_prodMk hx hy hi,
+      ContinuousMultilinearMap.prod_apply]
+  have hd := hpair 1 (by simp)
+  simp only [iteratedDeriv_one] at hd
+  have hv (p q : 𝕜) : ((p, q) : 𝕜 × 𝕜) = p • (1, 0) + q • (0, 1) := by ext <;> simp
+  rw [hpair 2 (by simp), hd] at h
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at h
+  rw [hv (deriv x t), hv (deriv (deriv x) t)] at h
+  simp only [Function.comp_def, map_add, map_smul, add_apply, smul_apply,
+    ← fderiv_fderiv_slice_left_apply hf (1 : 𝕜) 1,
+    ← fderiv_fderiv_slice_right_apply hf (1 : 𝕜) 1,
+    fderiv_fderiv_apply_one_one,
+    fderiv_apply_mk_one_zero (hf.differentiableAt two_ne_zero),
+    (hasDerivAt_slice_right (hf.differentiableAt two_ne_zero)).deriv.symm] at h
+  rw [h]
+  module
+
+end TauCeti

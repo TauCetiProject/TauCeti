@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Kernel.IonescuTulcea.Traj
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.Kernel.IonescuTulcea.Maps
+import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Nat
 
 /-!
 # Trajectory measures with s-finite initial laws, and their uniqueness
@@ -122,20 +123,13 @@ theorem eq_trajMeasure [SigmaFinite μ₀] {P : Measure ((n : ℕ) → X n)}
   have := hfin P h₀
   have := hfin _ (trajMeasure_map_eval_zero (κ := κ))
   -- Restricted measures on trajectories are determined by the laws of their prefixes.
-  have hproj : IsProjectiveMeasureFamily
-      fun I : Finset ℕ ↦ ((trajMeasure μ₀ κ).restrict (E k)).map I.restrict :=
-    fun I J hJI ↦ by
-      rw [Measure.map_map (measurable_restrict₂ hJI) (measurable_restrict _),
-        restrict₂_comp_restrict]
-  refine IsProjectiveLimit.unique ((isProjectiveLimit_nat_iff hproj _).2 fun n ↦ ?_) fun _ ↦ rfl
+  refine TauCeti.Measure.ext_of_map_frestrictLe fun n ↦ ?_
   -- The set `E k` is an event of the prefix through time `n`.
   let S : Set ((i : Iic n) → X i) :=
     (fun y ↦ y ⟨0, mem_Iic.2 (Nat.zero_le n)⟩) ⁻¹' spanningSets μ₀ k
   have hs : MeasurableSet S := measurable_pi_apply _ (measurableSet_spanningSets μ₀ k)
   have hE : E k = frestrictLe n ⁻¹' S := rfl
-  -- `isProjectiveLimit_nat_iff` states the right side with `(Iic n).restrict`, which is
-  -- `frestrictLe n` by definition.
-  rw [← frestrictLe, hE, ← Measure.restrict_map (measurable_frestrictLe n) hs,
+  rw [hE, ← Measure.restrict_map (measurable_frestrictLe n) hs,
     ← Measure.restrict_map (measurable_frestrictLe n) hs, hprefix n]
 
 /-- If each transition kernel sends the prefix of `x` through time `n` to the point mass at

@@ -20,6 +20,8 @@ are the statements on descent to a finite stage.
 
 ## Main definitions
 
+* `CategoryTheory.Pseudofunctor.ιCocone`: the canonical pseudo-cocone.
+
 * `TauCeti.CategoryTheory.FilteredTwoColimit.desc`: the induced functor.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompDescIso`: the isomorphism
   `ι j ⋙ desc c ≅ c.app j`.
@@ -42,6 +44,40 @@ are the statements on descent to a finite stage.
 public section
 
 universe w' w v' u' v u
+
+namespace CategoryTheory.Pseudofunctor
+
+open Bicategory TauCeti.CategoryTheory.FilteredTwoColimit
+
+variable {J : Type u} [Category.{v} J] (F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'})
+  [IsFilteredOrEmpty J]
+
+/-- The canonical pseudo-cocone of stage inclusions into the filtered 2-colimit. -/
+@[expose, implicit_reducible]
+noncomputable def ιCocone :
+    Cocone F (TauCeti.CategoryTheory.FilteredTwoColimit F) where
+  app := ι F
+  iso a := ιCompIso a
+  iso_comp_hom_app a b ab h X := ιCompIso_comp_hom_app a b ab h X
+
+/-- The legs of the canonical pseudo-cocone are the stage inclusions. -/
+@[simp]
+theorem ιCocone_app (i : J) : (ιCocone F).app i = ι F i := (rfl)
+
+/-- Its transition isomorphisms are the canonical comparisons of stage inclusions. -/
+@[simp]
+theorem ιCocone_iso {i j : J} (a : i ⟶ j) :
+    (ιCocone F).iso a = ιCompIso (F := F) a := (rfl)
+
+/-- Fullness of a stage inclusion gives fullness of the corresponding canonical leg. -/
+instance full_ιCocone_app (i : J) [(ι F i).Full] : ((ιCocone F).app i).Full :=
+  ‹(ι F i).Full›
+
+/-- Faithfulness of a stage inclusion gives faithfulness of the corresponding canonical leg. -/
+instance faithful_ιCocone_app (i : J) [(ι F i).Faithful] : ((ιCocone F).app i).Faithful :=
+  ‹(ι F i).Faithful›
+
+end CategoryTheory.Pseudofunctor
 
 namespace TauCeti.CategoryTheory.FilteredTwoColimit
 
