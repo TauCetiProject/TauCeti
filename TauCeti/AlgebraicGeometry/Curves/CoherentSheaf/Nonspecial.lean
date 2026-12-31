@@ -31,8 +31,10 @@ decreases.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.le_slope_of_subsingleton_cohomology_one_tensorObj`
-* `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.eventually_forall_subsingleton_cohomology_one_tensorObj`
+In the namespace `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf`:
+
+* `forall_le_slope_hnType_of_subsingleton_cohomology_one_tensorObj`
+* `eventually_forall_subsingleton_cohomology_one_tensorObj`
 -/
 
 public section
@@ -49,8 +51,9 @@ variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCu
 
 /-- If `H¹(X, F ⊗ L) = 0` for a line bundle `L` on a curve `X`, then the Harder–Narasimhan slopes of
 the coherent sheaf `F` are at least `-(deg L + χ(𝒪_X))`. -/
-theorem le_slope_of_subsingleton_cohomology_one_tensorObj {F : FinitelyPresentedSheaf X}
-    {L : InvertibleSheaf X} (h : Subsingleton (Cohomology ((toModules X).obj F ⊗ L.obj) 1)) :
+theorem forall_le_slope_hnType_of_subsingleton_cohomology_one_tensorObj
+    {F : FinitelyPresentedSheaf X} {L : InvertibleSheaf X}
+    (h : Subsingleton (Cohomology ((toModules X).obj F ⊗ L.obj) 1)) :
     ∀ c ∈ (hnType k F).classes,
       ((-(L.eulerDegree k + eulerCharBelow k X (InvertibleSheaf.trivial X).obj 2 : ℤ) : ℚ) :
         WithTop ℚ) ≤ c.slope := by

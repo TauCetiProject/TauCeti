@@ -9,7 +9,6 @@ public import Mathlib.Topology.Sets.Opens
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Opens
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
 public import TauCeti.AlgebraicGeometry.Stack.Substack
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Stack.Monomorphism.FieldValuedPoint
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 
@@ -67,25 +66,16 @@ variable {X Y : StackInGroupoids.{u}}
 
 /-- The open substack of `X` attached to an open subset `W` of `|X|`: its objects over `T` are the
 `x ∈ X(T)` whose associated map `T → |X|` has image in `W`. -/
-def ofOpens (W : Opens X.toSchPseudofunctor.pointSet) : Substack X where
-  prop S x := ∀ t : S.as.unop, pointSetOfObj (U := S.as.unop) x t ∈ W
-  isClosedUnderMapObj := ⟨fun {S S' x} hx g t ↦ by
-    have h := hx (g.as.unop t)
-    rwa [← pointSetOfObj_map_obj] at h⟩
-  isClosedUnderIsomorphisms := ⟨fun _ ↦ ⟨fun e hx t ↦ by
-    rw [← pointSetOfObj_eq_of_iso e]
-    exact hx t⟩⟩
-  isLocal := ⟨fun {T x R} hR h t ↦ by
-    obtain ⟨V, g, hg, v, rfl⟩ := Scheme.exists_mem_range_of_mem_fppfTopology hR t
-    rw [← pointSetOfObj_map_obj]
-    exact h g hg v⟩
+def ofOpens (W : Opens X.toSchPseudofunctor.pointSet) : Substack X :=
+  ofLocus (fun _ x ↦ pointSetOfObj x ⁻¹' W) (fun _ _ _ e ↦ by rw [pointSetOfObj_eq_of_iso e])
+    (fun _ _ g x ↦ Set.ext fun t ↦ by simp only [Set.mem_preimage, pointSetOfObj_map_obj])
 
 /-- An object belongs to the open substack of `W` when its associated map lands in `W`. -/
 @[simp]
 theorem ofOpens_prop_iff {W : Opens X.toSchPseudofunctor.pointSet} {T : Scheme.{u}}
     {x : X.toSchPseudofunctor.obj (.mk (op T))} :
-    (ofOpens W).prop _ x ↔ ∀ t : T, pointSetOfObj x t ∈ W :=
-  Iff.rfl
+    (ofOpens W).prop _ x ↔ ∀ t : T, pointSetOfObj x t ∈ W := by
+  simp only [ofOpens, ofLocus_prop_iff, Set.eq_univ_iff_forall, Set.mem_preimage, SetLike.mem_coe]
 
 /-- An object over the spectrum of a field belongs to the open substack of `W` exactly when the
 point it represents lies in `W`. -/
@@ -97,7 +87,7 @@ theorem ofOpens_prop_iff_toPoint_mem {W : Opens X.toSchPseudofunctor.pointSet} {
 @[simp]
 theorem ofOpens_le_iff {W W' : Opens X.toSchPseudofunctor.pointSet} :
     ofOpens W ≤ ofOpens W' ↔ W ≤ W' := by
-  refine ⟨fun h p hp ↦ ?_, fun h ↦ le_iff.2 fun T x hx t ↦ h (hx t)⟩
+  refine ⟨fun h p hp ↦ ?_, fun h ↦ ofLocus_mono fun _ _ ↦ Set.preimage_mono h⟩
   induction p using pointSetInductionOn with | _ x =>
   exact ofOpens_prop_iff_toPoint_mem.1 (le_iff.1 h x.obj (ofOpens_prop_iff_toPoint_mem.2 hp))
 
@@ -119,25 +109,15 @@ subscheme of `T` which is the inverse image of `W`. -/
 theorem comap_ofOpens_eq_ofMono (W : Opens X.toSchPseudofunctor.pointSet) {T : Scheme.{u}}
     (y : (ofScheme T).Hom X) (V : T.Opens)
     (hV : (V : Set T) = pointSetOfHom (X := X.toSchPseudofunctor) y ⁻¹' W) :
-    (ofOpens W).comap y = ofMono V.ι := by
-  refine Substack.ext fun S M ↦ ?_
-  rw [comap_prop_iff, ofOpens_prop_iff, ofMono_prop_iff]
-  have h : (∀ s : S, pointSetOfObj ((y.app (.mk (op S))).toFunctor.obj M) s ∈ W) ↔
-      Set.range (ofScheme.objEquiv T S M) ⊆ V := by
-    rw [hV, Set.range_subset_iff]
-    exact forall_congr' fun s ↦ iff_of_eq (congrArg (· ∈ W) (pointSetOfObj_app_obj y M s))
-  rw [h]
-  refine ⟨fun hM ↦ ⟨IsOpenImmersion.lift V.ι _ (by simpa using hM),
-    IsOpenImmersion.lift_fac _ _ _⟩, ?_⟩
-  rintro ⟨g, hg⟩ _ ⟨s, rfl⟩
-  rw [← hg]
-  exact (g s).property
+    (ofOpens W).comap y = ofMono V.ι :=
+  comap_ofLocus_eq_ofMono _ _ _ y V <| hV.trans <| Set.ext fun t ↦ by
+    simp [pointSetOfObj_app_obj]
 
 /-- The substack attached to an open set of points is open. -/
 theorem isOpen_ofOpens (W : Opens X.toSchPseudofunctor.pointSet) : (ofOpens W).IsOpen :=
-  isOpen_of_forall_comap_eq fun _ y ↦
-    ⟨⟨_, W.isOpen.preimage (continuous_pointSetOfHom (X := X.toSchPseudofunctor) y)⟩,
-      comap_ofOpens_eq_ofMono W y _ rfl⟩
+  isOpen_ofLocus _ _ _ fun _ x ↦ W.isOpen.preimage <| by
+    rw [pointSetOfObj_def]
+    exact continuous_pointSetOfHom _
 
 /-- The set of points of the open substack of `W` is `W`. -/
 @[simp]
@@ -207,7 +187,8 @@ def opensEquiv (X : StackInGroupoids.{u}) :
     (Hom.IsOpenImmersion.isOpenEmbedding_pointSetMap
       (Z.val.isOpen_iff.1 Z.property)).isOpen_range⟩
   left_inv W := Opens.ext (range_pointSetMap_ofOpens_ι W)
-  right_inv Z := Subtype.ext (Substack.ext fun _ _ ↦ Z.property.prop_iff.symm)
+  right_inv Z := Subtype.ext <| Substack.ext fun _ _ ↦
+    ofOpens_prop_iff.trans Z.property.prop_iff.symm
   map_rel_iff' := ofOpens_le_iff
 
 @[simp]

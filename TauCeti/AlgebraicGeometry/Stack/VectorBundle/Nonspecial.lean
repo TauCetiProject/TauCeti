@@ -27,8 +27,8 @@ twists `V ⊗ P^m` exhaust `Bun_n(X/B)`: a family over a quasi-compact base `T` 
 of `V ⊗ P^m` for all large `m`. The vector bundles in one of these substacks are bounded below: on a
 curve over a field, vanishing of `H¹` after a twist amounts to a lower bound for Harder–Narasimhan
 slopes, up to changing the bound; see
-`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.le_slope_of_subsingleton_cohomology_one_tensorObj`
-and the result which follows it.
+`forall_le_slope_hnType_of_subsingleton_cohomology_one_tensorObj` in the namespace
+`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf` and the result which follows it.
 
 The substacks are not shown to be of finite type here. For this one also has to fix the degree.
 
@@ -87,15 +87,15 @@ variable {n X}
 /-- Isomorphic vector bundles have the same nonspecial locus. -/
 theorem nonspecialLocus_congr {T : Over B} {E F : (vectorBundleStack n X).obj (.mk (op T))}
     (e : E ≅ F) : nonspecialLocus n X V E = nonspecialLocus n X V F :=
-  FiniteLocallyFreeSheaf.nonspecialLocus_congr _ ((ObjectProperty.ι _).mapIso
-    ((Core.inclusion _).mapIso ((objEquiv n X T).functor.mapIso e)) ▷ᵢ _)
+  FiniteLocallyFreeSheaf.nonspecialLocus_congr ((ObjectProperty.ι _).mapIso
+    ((Core.inclusion _).mapIso ((objEquiv n X T).functor.mapIso e)) ▷ᵢ _) _
 
 /-- The nonspecial locus only depends on the isomorphism class of the sheaf `V`. -/
 theorem nonspecialLocus_congr_right {V W : FiniteLocallyFreeSheaf X.left} (e : V ≅ W) {T : Over B}
     (E : (vectorBundleStack n X).obj (.mk (op T))) :
     nonspecialLocus n X V E = nonspecialLocus n X W E :=
-  FiniteLocallyFreeSheaf.nonspecialLocus_congr _
-    (_ ◁ᵢ (FiniteLocallyFreeSheaf.pullback _).mapIso e)
+  FiniteLocallyFreeSheaf.nonspecialLocus_congr
+    (_ ◁ᵢ (FiniteLocallyFreeSheaf.pullback _).mapIso e) _
 
 /-- The nonspecial locus is compatible with pullback: for `φ : T' ⟶ T`, the nonspecial locus of the
 pullback of `E` to `X_{T'}` is the inverse image of the nonspecial locus of `E`. -/
@@ -106,7 +106,7 @@ theorem nonspecialLocus_map [QuasiCompact X.hom] [QuasiSeparated X.hom] {T T' : 
   -- `X_{T'} ⟶ X_T` is by definition the morphism of fibre products induced by `φ` and `𝟙 X`.
   have hφ : ((Over.fiberProduct B).obj X).map φ ≫ pullback.snd T.hom X.hom =
       pullback.snd T'.hom X.hom := pullback.lift_snd _ _ _
-  refine (FiniteLocallyFreeSheaf.nonspecialLocus_congr _ ?_).trans
+  refine (FiniteLocallyFreeSheaf.nonspecialLocus_congr ?_ _).trans
     (FiniteLocallyFreeSheaf.nonspecialLocus_pullback_of_isPullback
       (Over.isPullback_pullback_map_left X.hom φ) _)
   exact ((ObjectProperty.ι _).mapIso ((Core.inclusion _).mapIso ((mapObjEquivIso n X φ).app E)) ⊗ᵢ
@@ -123,9 +123,9 @@ theorem nonspecialLocus_tensor (P : InvertibleSheaf X.left) {T : Over B}
           (InvertibleSheaf.toFiniteLocallyFree _).obj
             ((InvertibleSheaf.pullback (pullback.snd T.hom X.hom)).obj P)).nonspecialLocus
               (pullback.fst T.hom X.hom) :=
-  FiniteLocallyFreeSheaf.nonspecialLocus_congr _
+  FiniteLocallyFreeSheaf.nonspecialLocus_congr
     (_ ◁ᵢ ((Functor.Monoidal.μIso (FiniteLocallyFreeSheaf.pullback _) _ _).symm ≪≫
-      _ ◁ᵢ InvertibleSheaf.pullbackToFiniteLocallyFreeIso _ P) ≪≫ (α_ _ _ _).symm)
+      _ ◁ᵢ InvertibleSheaf.pullbackToFiniteLocallyFreeIso _ P) ≪≫ (α_ _ _ _).symm) _
 
 /-- If `X` is proper, flat and locally of finite presentation over `B`, then the nonspecial locus of
 a vector bundle on `X_T` is open in `T`. -/
@@ -164,7 +164,7 @@ theorem eventually_nonspecialLocus_tensor_objTensorPow_eq_univ [IsProper X.hom] 
     (((objEquiv n X T).functor.obj E).of.obj ⊗
         (FiniteLocallyFreeSheaf.pullback (pullback.snd T.hom X.hom)).obj V) h] with m hm
   rw [nonspecialLocus_tensor, ← hm]
-  refine FiniteLocallyFreeSheaf.nonspecialLocus_tensor_congr _ _ ?_
+  refine FiniteLocallyFreeSheaf.nonspecialLocus_tensor_congr _ ?_ _
   simp only [← LineBundleClass.pullback_mk, LineBundleClass.mk_objTensorPow,
     LineBundleClass.pullback_pow]
 
@@ -217,10 +217,8 @@ theorem nonspecialSubstack_congr [QuasiCompact X.hom] [QuasiSeparated X.hom]
     {W : FiniteLocallyFreeSheaf X.left} (e : V ≅ W) :
     nonspecialSubstack n X V = nonspecialSubstack n X W :=
   le_antisymm
-    (Substack.le_iff.2 fun _ _ hx ↦ nonspecialSubstack_prop_iff.2 <|
-      (nonspecialLocus_congr_right e _).symm.trans (nonspecialSubstack_prop_iff.1 hx))
-    (Substack.le_iff.2 fun _ _ hx ↦ nonspecialSubstack_prop_iff.2 <|
-      (nonspecialLocus_congr_right e _).trans (nonspecialSubstack_prop_iff.1 hx))
+    (Substack.ofLocus_mono fun _ _ ↦ (nonspecialLocus_congr_right e _).subset)
+    (Substack.ofLocus_mono fun _ _ ↦ (nonspecialLocus_congr_right e _).symm.subset)
 
 variable (V) in
 /-- **Openness.** If `X` is proper, flat and locally of finite presentation over `B`, then the
@@ -238,9 +236,7 @@ theorem nonspecialSubstack_le_nonspecialSubstack_tensor [LocallyOfFiniteType X.h
     (hP : (LineBundleClass.mk P).IsRelativelyGloballyGenerated X.hom) :
     nonspecialSubstack n X V ≤
       nonspecialSubstack n X (V ⊗ (InvertibleSheaf.toFiniteLocallyFree _).obj P) :=
-  Substack.le_iff.2 fun _ _ hx ↦ nonspecialSubstack_prop_iff.2 <| Set.eq_univ_of_univ_subset <|
-    (nonspecialSubstack_prop_iff.1 hx).symm.subset.trans
-      (nonspecialLocus_subset_nonspecialLocus_tensor V hP _)
+  Substack.ofLocus_mono fun _ _ ↦ nonspecialLocus_subset_nonspecialLocus_tensor V hP _
 
 variable (V) in
 /-- **Exhaustion.** Let `X` be proper, flat and locally of finite presentation over `B` with fibres

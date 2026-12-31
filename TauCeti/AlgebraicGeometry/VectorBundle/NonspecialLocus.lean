@@ -63,7 +63,7 @@ variable {Z Z' S S' : Scheme.{u}}
 /-- The nonspecial locus of a finite locally free sheaf `E` on `Z` relatively to `g : Z ⟶ S`: the
 set of the points `s` of `S` such that `H¹` of the restriction of `E` to the fibre `Z_s`
 vanishes. -/
-def nonspecialLocus (g : Z ⟶ S) (E : FiniteLocallyFreeSheaf Z) : Set S :=
+def nonspecialLocus (E : FiniteLocallyFreeSheaf Z) (g : Z ⟶ S) : Set S :=
   {s | Subsingleton (Cohomology ((Scheme.Modules.pullback (g.fiberι s)).obj E.obj) 1)}
 
 /-- A point `s` lies in the nonspecial locus of `E` when `H¹(Z_s, E_s) = 0`. -/
@@ -73,7 +73,7 @@ theorem mem_nonspecialLocus {g : Z ⟶ S} {E : FiniteLocallyFreeSheaf Z} {s : S}
   Iff.rfl
 
 /-- Isomorphic finite locally free sheaves have the same nonspecial locus. -/
-theorem nonspecialLocus_congr (g : Z ⟶ S) {E F : FiniteLocallyFreeSheaf Z} (e : E ≅ F) :
+theorem nonspecialLocus_congr {E F : FiniteLocallyFreeSheaf Z} (e : E ≅ F) (g : Z ⟶ S) :
     E.nonspecialLocus g = F.nonspecialLocus g :=
   Set.ext fun s ↦ subsingleton_cohomology_congr
     ((ObjectProperty.ι _ ⋙ Scheme.Modules.pullback (g.fiberι s)).mapIso e) 1
@@ -90,8 +90,8 @@ theorem nonspecialLocus_pullback_of_isPullback {g : Z ⟶ S} {g' : Z' ⟶ S'} {�
 
 /-- In a proper flat family, locally of finite presentation, the nonspecial locus of a finite
 locally free sheaf is open. -/
-theorem isOpen_nonspecialLocus (g : Z ⟶ S) [IsProper g] [Flat g] [LocallyOfFinitePresentation g]
-    (E : FiniteLocallyFreeSheaf Z) : IsOpen (E.nonspecialLocus g) :=
+theorem isOpen_nonspecialLocus (E : FiniteLocallyFreeSheaf Z) (g : Z ⟶ S) [IsProper g] [Flat g]
+    [LocallyOfFinitePresentation g] : IsOpen (E.nonspecialLocus g) :=
   g.isOpen_setOf_subsingleton_cohomology_fiber_of_finiteLocallyFreeSheaf E 1
 
 /-- Over the spectrum of a field, the only point lies in the nonspecial locus of `E` exactly when
@@ -113,13 +113,13 @@ theorem mem_nonspecialLocus_tensor_toFiniteLocallyFree {g : Z ⟶ S} {E : Finite
     (Functor.Monoidal.μIso (Scheme.Modules.pullback (g.fiberι s)) E.obj P.obj).symm 1
 
 /-- The nonspecial locus depends only on the class of the line bundle in a twist. -/
-theorem nonspecialLocus_tensor_congr (g : Z ⟶ S) (E : FiniteLocallyFreeSheaf Z)
-    {P Q : InvertibleSheaf Z} (h : LineBundleClass.mk P = LineBundleClass.mk Q) :
+theorem nonspecialLocus_tensor_congr (E : FiniteLocallyFreeSheaf Z) {P Q : InvertibleSheaf Z}
+    (h : LineBundleClass.mk P = LineBundleClass.mk Q) (g : Z ⟶ S) :
     (E ⊗ (InvertibleSheaf.toFiniteLocallyFree Z).obj P).nonspecialLocus g =
       (E ⊗ (InvertibleSheaf.toFiniteLocallyFree Z).obj Q).nonspecialLocus g := by
   obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.1 h
-  exact nonspecialLocus_congr g
-    (E ◁ᵢ (InvertibleSheaf.toFiniteLocallyFree Z).mapIso (ObjectProperty.isoMk _ e))
+  exact nonspecialLocus_congr
+    (E ◁ᵢ (InvertibleSheaf.toFiniteLocallyFree Z).mapIso (ObjectProperty.isoMk _ e)) g
 
 /-- In relative dimension at most one, twisting by a line bundle globally generated relatively to
 `g` enlarges the nonspecial locus: on a fibre, `E_s ⊗ P_s` receives a morphism from a direct sum of
@@ -179,13 +179,13 @@ theorem eventually_nonspecialLocus_tensor_objTensorPow_eq_univ [CompactSpace S] 
     have hl := hr l (by omega)
     rw [one_mul, ← LineBundleClass.mk_objTensorPow] at hl
     refine (nonspecialLocus_subset_nonspecialLocus_tensor _ hl).trans ?_
-    rw [nonspecialLocus_congr g (α_ _ _ _ ≪≫ E ◁ᵢ Functor.Monoidal.μIso _ _ _),
-      nonspecialLocus_tensor_congr g E (Q := P.objTensorPow (m + l)) (by
+    rw [nonspecialLocus_congr (α_ _ _ _ ≪≫ E ◁ᵢ Functor.Monoidal.μIso _ _ _) g,
+      nonspecialLocus_tensor_congr E (Q := P.objTensorPow (m + l)) (by
         simp only [LineBundleClass.mk_tensorObj, LineBundleClass.mk_objTensorPow, pow_add])]
   choose N hN using fun s ↦
     (E.eventually_mem_nonspecialLocus_tensor_objTensorPow hP s).exists
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun s ↦ U (N s))
-    (fun s ↦ isOpen_nonspecialLocus g _) fun s _ ↦ Set.mem_iUnion.2 ⟨s, hN s⟩
+    (fun s ↦ isOpen_nonspecialLocus _ g) fun s _ ↦ Set.mem_iUnion.2 ⟨s, hN s⟩
   filter_upwards [Filter.eventually_ge_atTop (t.sup N + r)] with m hm
   refine Set.eq_univ_of_univ_subset (ht.trans (Set.iUnion₂_subset fun s hs ↦ hU ?_))
   have := Finset.le_sup (f := N) hs

@@ -57,7 +57,7 @@ stack in groupoids, and nothing is required of `Z.toStack` beyond the condition 
   given by a monomorphism is given by its base change.
 * `TauCeti.AlgebraicGeometry.Substack.ofLocus`: the substack of the objects which satisfy a
   pointwise condition at every point of the base. It is open if the condition is open on the base of
-  every object.
+  every object, and its inverse images are again given by a pointwise condition.
 * `TauCeti.AlgebraicGeometry.Substack.kernMap` is right adjoint to inverse image.
 
 ## References
@@ -756,14 +756,37 @@ theorem ofLocus_prop_iff {T : Scheme.{u}} {x : X.toSchPseudofunctor.obj (.mk (op
     (ofLocus U hiso hmap).prop _ x ↔ U x = Set.univ :=
   Iff.rfl
 
-/-- A substack defined by a pointwise condition is open as soon as the condition is open on the
-base of every object. -/
-theorem isOpen_ofLocus (hU : ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.obj (.mk (op T))),
-    _root_.IsOpen (U x)) : (ofLocus U hiso hmap).IsOpen := by
-  refine isOpen_of_forall_comap_eq fun T y ↦ ?_
-  -- `y` corresponds to the object `x`, and sends `g : S ⟶ T` to the pullback of `x` along `g`.
-  let x := (y.app (.mk (op T))).toFunctor.obj ((StackInGroupoids.ofScheme.objEquiv T T).symm (𝟙 T))
-  refine ⟨⟨U x, hU x⟩, Substack.ext fun S M ↦ ?_⟩
+variable {U hiso hmap} in
+/-- The substack of a stronger pointwise condition is smaller. -/
+theorem ofLocus_mono {U' : ∀ ⦃T : Scheme.{u}⦄, X.toSchPseudofunctor.obj (.mk (op T)) → Set T}
+    {hiso' : ∀ ⦃T : Scheme.{u}⦄ {x y : X.toSchPseudofunctor.obj (.mk (op T))},
+      (x ≅ y) → U' x = U' y}
+    {hmap' : ∀ ⦃T T' : Scheme.{u}⦄ (g : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))),
+      U' ((X.toSchPseudofunctor.map g.op.toLoc).toFunctor.obj x) = g ⁻¹' U' x}
+    (h : ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.obj (.mk (op T))), U x ⊆ U' x) :
+    ofLocus U hiso hmap ≤ ofLocus U' hiso' hmap' :=
+  le_iff.2 fun _ x hx ↦ (ofLocus_prop_iff ..).2 <|
+    Set.eq_univ_of_subset (h x) ((ofLocus_prop_iff ..).1 hx)
+
+/-- The inverse image under `f : Y ⟶ X` of the substack of the condition `U` is the substack of the
+condition `U` on the images under `f` of the objects of `Y`. -/
+@[simp]
+theorem comap_ofLocus (f : Y.Hom X) :
+    (ofLocus U hiso hmap).comap f =
+      ofLocus (fun T y ↦ U ((f.app (.mk (op T))).toFunctor.obj y))
+        (fun _ _ _ e ↦ hiso ((f.app _).toFunctor.mapIso e))
+        (fun _ _ g y ↦ (hiso (f.naturalityObjIso g.op.toLoc y)).trans (hmap g _)) :=
+  Substack.ext fun _ _ ↦ by rw [comap_prop_iff, ofLocus_prop_iff, ofLocus_prop_iff]
+
+/-- The inverse image of the substack of the condition `U` under a morphism `y` from a scheme `T` is
+the open subscheme `V` of `T`, if `V` is the set attached by `U` to the object over `T` which
+corresponds to `y`. -/
+theorem comap_ofLocus_eq_ofMono {T : Scheme.{u}} (y : (StackInGroupoids.ofScheme T).Hom X)
+    (V : T.Opens) (hV : (V : Set T) = U ((y.app (.mk (op T))).toFunctor.obj
+      ((StackInGroupoids.ofScheme.objEquiv T T).symm (𝟙 T)))) :
+    (ofLocus U hiso hmap).comap y = ofMono V.ι := by
+  refine Substack.ext fun S M ↦ ?_
+  -- `y` sends `g : S ⟶ T` to the pullback along `g` of the object which corresponds to `y`.
   have hM : ((StackInGroupoids.ofScheme T).toSchPseudofunctor.map
       (StackInGroupoids.ofScheme.objEquiv T S M).op.toLoc).toFunctor.obj
         ((StackInGroupoids.ofScheme.objEquiv T T).symm (𝟙 T)) = M := by
@@ -771,16 +794,22 @@ theorem isOpen_ofLocus (hU : ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.
     rw [StackInGroupoids.ofScheme.objEquiv_map_toFunctor_obj, Equiv.apply_symm_apply,
       Category.comp_id]
   have key : U ((y.app (.mk (op S))).toFunctor.obj M) =
-      StackInGroupoids.ofScheme.objEquiv T S M ⁻¹' U x := by
-    rw [← hmap]
+      StackInGroupoids.ofScheme.objEquiv T S M ⁻¹' V := by
+    rw [hV, ← hmap]
     exact hiso (eqToIso (congrArg (y.app (.mk (op S))).toFunctor.obj hM.symm) ≪≫
       y.naturalityObjIso _ _)
   rw [comap_prop_iff, ofLocus_prop_iff, key, ofMono_prop_iff, Set.preimage_eq_univ_iff]
-  refine ⟨fun h ↦ ⟨_root_.AlgebraicGeometry.IsOpenImmersion.lift (Scheme.Opens.ι _) _
-    (by simpa using h), _root_.AlgebraicGeometry.IsOpenImmersion.lift_fac _ _ _⟩, ?_⟩
+  refine ⟨fun h ↦ ⟨_root_.AlgebraicGeometry.IsOpenImmersion.lift V.ι _ (by simpa using h),
+    _root_.AlgebraicGeometry.IsOpenImmersion.lift_fac _ _ _⟩, ?_⟩
   rintro ⟨g, hg⟩ _ ⟨s, rfl⟩
   rw [← hg]
   exact (g s).property
+
+/-- A substack defined by a pointwise condition is open as soon as the condition is open on the
+base of every object. -/
+theorem isOpen_ofLocus (hU : ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.obj (.mk (op T))),
+    _root_.IsOpen (U x)) : (ofLocus U hiso hmap).IsOpen :=
+  isOpen_of_forall_comap_eq fun _ y ↦ ⟨⟨_, hU _⟩, comap_ofLocus_eq_ofMono U hiso hmap y _ rfl⟩
 
 end OfLocus
 
