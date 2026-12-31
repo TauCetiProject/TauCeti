@@ -29,11 +29,11 @@ divide a power of each.
 
 ## Main definitions
 
-* `TauCeti.NodeRing.plane k hj`: the plane `V(x, z)` or `V(x, w)`, as a prime divisor.
+* `TauCeti.ThreefoldNodeRing.plane k hj`: the plane `V(x, z)` or `V(x, w)`, as a prime divisor.
 
 ## Main results
 
-* `TauCeti.NodeRing.not_isQCartier_plane`: no positive multiple of either plane is Cartier.
+* `TauCeti.ThreefoldNodeRing.not_isQCartier_plane`: no positive multiple of either plane is Cartier.
 * `TauCeti.AlgebraicGeometry.not_isQFactorial_node`: the threefold node is not ℚ-factorial.
 
 ## References
@@ -50,21 +50,21 @@ universe u
 
 namespace TauCeti
 
-namespace NodeRing
+namespace ThreefoldNodeRing
 
 variable (k : Type u) [CommRing k] {j : Fin 4}
 
 /-- The plane `V(x, z)` (for `j = 2`) or `V(x, w)` (for `j = 3`) in the threefold node over a
 Noetherian domain, as a prime divisor. -/
 noncomputable def plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
-    CodimensionOnePoint (Spec (.of (NodeRing k))) :=
+    CodimensionOnePoint (Spec (.of (ThreefoldNodeRing k))) :=
   .ofMemMinimalPrimes (mem_nonZeroDivisors_of_ne_zero (coord_ne_zero (k := k) 0))
     (planeIdeal_mem_minimalPrimes hj)
 
 /-- The prime ideal of a plane in the threefold node. -/
 @[simp]
 theorem asIdeal_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
-    (plane k hj : Spec (.of (NodeRing k))).asIdeal = planeIdeal k j :=
+    (plane k hj : Spec (.of (ThreefoldNodeRing k))).asIdeal = planeIdeal k j :=
   CodimensionOnePoint.asIdeal_ofMemMinimalPrimes _ _
 
 /-- **The planes in the threefold node are not ℚ-Cartier**: over a Noetherian domain, no
@@ -72,7 +72,7 @@ positive multiple of the plane `V(x, z)` or `V(x, w)` is a Cartier divisor. -/
 theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
     ¬SchemeWeilDivisor.IsQCartier (WeilDivisor.ofPoint (plane k hj)) := by
   obtain ⟨r, hr₀, hrj, -⟩ := exists_restriction k hj
-  let R : CommRingCat := .of (NodeRing k)
+  let R : CommRingCat := .of (ThreefoldNodeRing k)
   let B : CommRingCat := .of (MvPolynomial (Fin 2) k)
   let r' : R ⟶ B := CommRingCat.ofHom r.toRingHom
   -- the generic point of the zero section of the plane on which we restrict; its image is the
@@ -118,17 +118,18 @@ theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j
   rw [hφ, hφ, hr₀, hrj]
   exact (algebraMap_X_dvd_algebraMap_X _).not.mpr zero_ne_one
 
-end NodeRing
+end ThreefoldNodeRing
 
 namespace AlgebraicGeometry
 
 /-- **The threefold node is not ℚ-factorial**: the scheme `xy = zw` over a Noetherian domain, for
 instance over a field, has a Weil divisor no positive multiple of which is Cartier. The planes
 `V(x, z)` and `V(x, w)` are such divisors
-(`TauCeti.NodeRing.not_isQCartier_plane`). -/
+(`TauCeti.ThreefoldNodeRing.not_isQCartier_plane`). -/
 theorem not_isQFactorial_node (k : Type u) [CommRing k] [IsDomain k] [IsNoetherianRing k] :
-    ¬IsQFactorial (Spec (.of (NodeRing k))) :=
-  fun h ↦ NodeRing.not_isQCartier_plane k (.inl rfl) (isQFactorial_iff_forall_isQCartier.mp h _)
+    ¬IsQFactorial (Spec (.of (ThreefoldNodeRing k))) :=
+  fun h ↦ ThreefoldNodeRing.not_isQCartier_plane k (.inl rfl)
+    (isQFactorial_iff_forall_isQCartier.mp h _)
 
 end AlgebraicGeometry
 
