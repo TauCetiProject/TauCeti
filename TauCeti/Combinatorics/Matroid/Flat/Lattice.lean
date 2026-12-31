@@ -462,9 +462,10 @@ lemma _root_.IsChain.injOn_toNat_eRk [M.RankFinite] {C : Set (Set α)}
     SetLike.coe_ssubset_coe.mp hFG
   simpa only [grade_eq_toNat_eRk, coe_mk] using grade_strictMono (𝕆 := ℕ) hlt
 
-/-- Given a lower bound `B` of a chain of flats, each rank from the rank of `B` up to
-but excluding the full rank occurs on a proper flat containing `B` and comparable
-with every member of the chain. -/
+/-- In a finite-rank matroid, let `B` be a flat below every member of a chain of flats.
+Each rank from the rank of `B` up to but excluding the full rank occurs on a proper flat
+containing `B` and comparable with every member of the chain.
+In infinite rank, no `k` satisfies the interval condition since `M.eRank.toNat = 0`. -/
 lemma _root_.IsChain.exists_isFlat_toNat_eRk_eq {C : Set (Set α)}
     (hC : IsChain (· ⊆ ·) C) (hflat : ∀ F ∈ C, M.IsFlat F) (B : M.Flat)
     (hB : ∀ F ∈ C, (B : Set α) ⊆ F) {k : ℕ} (hk : k ∈ Ico (M.eRk B).toNat M.eRank.toNat) :

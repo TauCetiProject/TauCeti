@@ -380,7 +380,9 @@ theorem IsReducedOrderFilterCompatible.mono (h : M.IsReducedOrderFilterCompatibl
   encard_lt_eRank := (encard_le_encard hJI).trans_lt h.encard_lt_eRank
   encard_lt_eRk F hF := (encard_le_encard hJI).trans_lt (h.encard_lt_eRk F (hDC hF))
 
-/-- Inserting a comparable filter flat above the element count preserves reduced compatibility. -/
+/-- Inserting a flat of the order filter into `C` preserves reduced compatibility if the flat
+contains `I`, has rank strictly greater than the cardinality of `I`, and is comparable with
+every member of `C`. -/
 theorem IsReducedOrderFilterCompatible.insert_flat (h : M.IsReducedOrderFilterCompatible P I C)
     (hP : M.IsOrderFilter P) {F : Set α} (hFP : F ∈ P)
     (hIF : I ⊆ F) (hr : I.encard < M.eRk F) (hc : ∀ G ∈ C, F ⊆ G ∨ G ⊆ F) :
