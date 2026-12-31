@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.InvariantInner
 public import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 
 /-!
 # The Laplacian of an invariant inner product on a Lie group
@@ -48,9 +50,9 @@ every `a : G`, with right translations as well.
 * `TauCeti.AdInvariantInner.contMDiff_laplacian`: `Δ` maps smooth functions to smooth functions.
 * `TauCeti.AdInvariantInner.laplacian_of_subsingleton`: on a group of dimension zero, `Δ = 0`.
 * `TauCeti.AdInvariantInner.laplacian_add`, `laplacian_sub`, `laplacian_const_smul`,
-  `laplacian_clm_comp`, `laplacian_neg`, `laplacian_const`, `laplacian_zero`: `Δ` is linear on
-  smooth functions, commutes with continuous linear maps of the target and with negation, and kills
-  constants.
+  `laplacian_clm_comp`, `laplacian_neg`, `laplacian_const`, `laplacian_zero`: on smooth functions
+  `Δ` is linear and commutes with continuous linear maps of the target; for every function it
+  commutes with negation; and it kills constants.
 * `TauCeti.AdInvariantInner.laplacian_comp_mul_left`,
   `TauCeti.AdInvariantInner.laplacian_comp_mul_right`: `Δ` commutes with left and right
   translations on smooth functions.
@@ -122,6 +124,15 @@ private def secondDeriv (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (g : G) :
         (by simp)
       rw [frameDeriv_mulInvariantVectorField_smul, frameDeriv_const_smul _ _ c hY, Pi.smul_apply])
 
+/-- At each point, the Laplacian of a smooth function is the trace with respect to `B` of its second
+invariant derivative. -/
+private theorem laplacian_apply_eq_traceOf (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (g : G) :
+    B.laplacian f g =
+      B.form.toBilinForm.traceOf B.nondegenerate_toBilinForm (secondDeriv hf g).flip := by
+  simp only [laplacian, Finset.sum_apply, LinearMap.BilinForm.traceOf_eq_sum_dualBasis _ _ _
+    (Module.finBasis ℝ (GroupLieAlgebra I G)), LinearMap.flip_apply, secondDeriv,
+    LinearMap.mk₂_apply]
+
 /-- **The Laplacian does not depend on the basis.** For every finite basis `(Xᵢ)` of the Lie
 algebra with `B`-dual basis `(X'ᵢ)`, the Laplacian of a smooth function is
 `∑ᵢ R_{Xᵢ} (R_{X'ᵢ} f)`. -/
@@ -131,8 +142,9 @@ theorem laplacian_eq_sum_dualBasis {ι : Type*} [Fintype ι] [DecidableEq ι]
       (frameDeriv I mulInvariantVectorField
         (B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b i) f) :=
   funext fun g ↦ by
-    simpa only [laplacian, Finset.sum_apply, secondDeriv, LinearMap.mk₂_apply] using
-      (secondDeriv hf g).sum_apply_dualBasis_eq B.nondegenerate_toBilinForm _ b
+    simpa only [Finset.sum_apply, LinearMap.flip_apply, secondDeriv, LinearMap.mk₂_apply] using
+      (B.laplacian_apply_eq_traceOf hf g).trans
+        (B.form.toBilinForm.traceOf_eq_sum_dualBasis _ _ b)
 
 /-- **The Laplacian is the sum of squares of an orthonormal basis**:
 `Δ f = ∑ᵢ R_{Xᵢ} (R_{Xᵢ} f)` for every `B`-orthonormal basis `(Xᵢ)` of the Lie algebra and every
@@ -142,12 +154,14 @@ theorem laplacian_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hb : ∀ i j, B.form (b i) (b j) = if i = j then 1 else 0)
     (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
     B.laplacian f = ∑ i, frameDeriv I mulInvariantVectorField (b i)
-      (frameDeriv I mulInvariantVectorField (b i) f) := by
-  have hdual : ⇑(B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b) = ⇑b :=
-    (LinearMap.BilinForm.dualBasis_eq_iff _ _ _).2 fun i j ↦ by
-      rw [ContinuousLinearMap.toBilinForm_apply, hb]
-      exact if_congr eq_comm rfl rfl
-  rw [B.laplacian_eq_sum_dualBasis b hf, hdual]
+      (frameDeriv I mulInvariantVectorField (b i) f) :=
+  funext fun g ↦ by
+    have hortho : B.form.toBilinForm.IsOrthoᵢ b := fun i j hij ↦ by
+      simp only [Function.onFun, ContinuousLinearMap.toBilinForm_apply, hb, hij, ↓reduceIte]
+    simpa only [Finset.sum_apply, ContinuousLinearMap.toBilinForm_apply, hb, ↓reduceIte, inv_one,
+      one_smul, LinearMap.flip_apply, secondDeriv, LinearMap.mk₂_apply] using
+      (B.laplacian_apply_eq_traceOf hf g).trans
+        (B.form.toBilinForm.traceOf_eq_sum_inv_smul _ _ b hortho)
 
 /-- **The Laplacian through iterated invariant derivatives**: for every finite basis `(Xᵢ)` of the
 Lie algebra with `B`-dual basis `(X'ᵢ)`, the Laplacian of a smooth function is
@@ -186,14 +200,12 @@ theorem laplacian_of_form_eq_smul (B' : AdInvariantInner I G) {s : ℝ}
     rintro rfl
     exact (B'.pos X hX).ne' (by rw [hB, zero_mul])
   -- The `B'`-dual basis is `s⁻¹` times the `B`-dual basis, and `R_X` is linear in `X`.
-  have hdual (b : Basis (Fin (finrank ℝ (GroupLieAlgebra I G))) ℝ (GroupLieAlgebra I G)) :
-      ⇑(B'.form.toBilinForm.dualBasis B'.nondegenerate_toBilinForm b) =
-        fun i ↦ s⁻¹ • B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b i :=
-    (LinearMap.BilinForm.dualBasis_eq_iff _ _ _).2 fun i j ↦ by
-      simpa [hB, hs] using
-        LinearMap.BilinForm.apply_dualBasis_left B.nondegenerate_toBilinForm b i j
-  rw [B'.laplacian_def, B.laplacian_def, hdual, Finset.smul_sum]
-  simp only [frameDeriv_mulInvariantVectorField_smul, frameDeriv_const_smul_field]
+  have hform : B'.form.toBilinForm = s • B.form.toBilinForm := by
+    ext X Y
+    simp [hB]
+  rw [B'.laplacian_def, B.laplacian_def, Finset.smul_sum]
+  simp only [hform, Basis.dualBasis_smul_apply _ _ B.nondegenerate_toBilinForm _ hs,
+    frameDeriv_mulInvariantVectorField_smul, frameDeriv_const_smul_field]
 
 /-! ### Linearity -/
 
@@ -216,7 +228,8 @@ theorem laplacian_sub {h : G → F} (hf : ContMDiff I 𝓘(ℝ, F) ∞ f)
     B.laplacian_eq_sum_invariantDeriv b hh]
   simp only [invariantDeriv_sub hf _ _ hh, Finset.sum_sub_distrib]
 
-/-- The Laplacian commutes with postcomposition by a continuous linear map. -/
+/-- The Laplacian of a smooth function commutes with postcomposition by a continuous linear
+map. -/
 theorem laplacian_clm_comp (L : F →L[ℝ] F') (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
     B.laplacian (L ∘ f) = L ∘ B.laplacian f := by
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
@@ -230,7 +243,7 @@ theorem laplacian_const_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMul
     [ContinuousConstSMul R F] (c : R) (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) :
     B.laplacian (c • f) = c • B.laplacian f := by
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  have hcf : ContMDiff I 𝓘(ℝ, F) ∞ (c • f) := (c • ContinuousLinearMap.id ℝ F).contMDiff.comp hf
+  have hcf : ContMDiff I 𝓘(ℝ, F) ∞ (c • f) := (contDiff_const_smul c).contMDiff.comp hf
   rw [B.laplacian_eq_sum_invariantDeriv b hcf, B.laplacian_eq_sum_invariantDeriv b hf]
   simp only [invariantDeriv_const_smul hf, Finset.smul_sum]
 
@@ -274,26 +287,22 @@ theorem laplacian_comp_mul_left (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (a : G) :
 in the identity component. -/
 theorem laplacian_comp_mul_right (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (a : G) :
     B.laplacian (fun x ↦ f (x * a)) = fun x ↦ B.laplacian f (x * a) := by
-  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   let Ad := Lie.adjointContinuousLinearEquiv (I := I) a⁻¹
   have hAd (X : GroupLieAlgebra I G) : Ad X = Lie.adjointContinuousLinearMap (I := I) a⁻¹ X := by
     rw [Lie.adjointContinuousLinearMap_eq_coe, ContinuousLinearEquiv.coe_coe]
-  -- `Ad a⁻¹` carries `b` and its dual basis to a basis and its dual basis.
-  let c := b.map Ad.toLinearEquiv
-  have hc (i : Fin (finrank ℝ (GroupLieAlgebra I G))) :
-      c i = Lie.adjointContinuousLinearMap (I := I) a⁻¹ (b i) := by
-    rw [Basis.map_apply, ContinuousLinearEquiv.coe_toLinearEquiv, hAd]
-  have hdual : ⇑(B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm c) =
-      fun i ↦ Lie.adjointContinuousLinearMap (I := I) a⁻¹
-        (B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b i) :=
-    (LinearMap.BilinForm.dualBasis_eq_iff _ _ _).2 fun i j ↦ by
-      rw [← LinearMap.BilinForm.apply_dualBasis_left B.nondegenerate_toBilinForm b i j,
-        ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply, hc,
-        B.ad_invariant]
   have hfa : ContMDiff I 𝓘(ℝ, F) ∞ (fun x ↦ f (x * a)) := hf.comp contMDiff_mul_right
-  rw [B.laplacian_eq_sum_invariantDeriv b hfa, B.laplacian_eq_sum_invariantDeriv c hf, hdual]
   funext x
-  simp only [Finset.sum_apply, invariantDeriv_comp_mul_right hf, List.map_cons, List.map_nil, hc]
+  -- `Ad a⁻¹` preserves `B` and carries the second derivative of `f` at `x * a` to that of
+  -- `f (· * a)` at `x`, so the two traces agree.
+  rw [B.laplacian_apply_eq_traceOf hfa, B.laplacian_apply_eq_traceOf hf]
+  refine (LinearMap.BilinForm.traceOf_eq_of_linearEquiv (B := B.form.toBilinForm)
+    Ad.toLinearEquiv _ _ (fun X Y ↦ ?_) (fun X Y ↦ ?_)).symm
+  · rw [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearMap.toBilinForm_apply,
+      ContinuousLinearMap.toBilinForm_apply, hAd, hAd, B.ad_invariant]
+  · have h := congrFun (invariantDeriv_comp_mul_right hf (w := []) (v := [Y, X]) a) x
+    simp only [List.map_cons, List.map_nil, invariantDeriv_nil_cons, invariantDeriv_nil_nil] at h
+    simp only [LinearMap.flip_apply, secondDeriv, LinearMap.mk₂_apply,
+      ContinuousLinearEquiv.coe_toLinearEquiv, hAd, h]
 
 end AdInvariantInner
 

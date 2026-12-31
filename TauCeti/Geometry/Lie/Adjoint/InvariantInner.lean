@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Adjoint-invariant inner products on the Lie algebra of a Lie group
@@ -73,15 +75,13 @@ variable (B : AdInvariantInner I G)
 
 /-- The underlying bilinear form of an invariant inner product is symmetric. -/
 theorem isSymm_toBilinForm : B.form.toBilinForm.IsSymm :=
-  ⟨fun X Y ↦ by simp only [ContinuousLinearMap.toBilinForm_apply, B.symm X Y]⟩
+  ContinuousLinearMap.isSymm_toBilinForm_iff.2 B.symm
 
 /-- The underlying bilinear form of an invariant inner product is nondegenerate. -/
-theorem nondegenerate_toBilinForm : B.form.toBilinForm.Nondegenerate := by
-  refine ⟨fun X hX ↦ ?_, fun Y hY ↦ ?_⟩
-  · by_contra h
-    exact (B.pos X h).ne' (hX X)
-  · by_contra h
-    exact (B.pos Y h).ne' (hY Y)
+theorem nondegenerate_toBilinForm : B.form.toBilinForm.Nondegenerate :=
+  B.form.toBilinForm.nondegenerate_of_anisotropic
+    ((LinearMap.BilinForm.anisotropic_toQuadraticMap_iff _).2 fun X h ↦ by_contra fun hX ↦
+      (B.pos X hX).ne' (by rwa [ContinuousLinearMap.toBilinForm_apply] at h))
 
 end AdInvariantInner
 
