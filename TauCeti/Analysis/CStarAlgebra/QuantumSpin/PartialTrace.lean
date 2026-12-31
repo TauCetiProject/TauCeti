@@ -33,8 +33,7 @@ topological quantum order predicates or quantum error-correcting code theory:
   (`localExpectation_nonneg`), and the `ℓ²` operator-norm bound `‖localExpectation hA P O‖ ≤ ‖O‖`
   for any positive semidefinite `P` (`norm_localExpectation_le`).
 * Scalar-compression trace laws for idempotents:
-  `trace_mul_partialTrace_eq_mul_trace_of_mul_inclusion_mul_eq_smul`,
-  `trace_inclusion_mul_eq_mul_trace_of_mul_inclusion_mul_eq_smul`, and
+  `trace_mul_partialTrace_eq_mul_trace_of_mul_inclusion_mul_eq_smul` and
   `eq_localExpectation_of_mul_inclusion_mul_eq_smul`.
 * Partial-trace annihilation and kernel-inclusion criteria over any proper star-ordered commutative
   ring: `inclusion_mul_eq_zero_iff_mul_partialTrace`, `mul_inclusion_eq_zero_iff_partialTrace_mul`,
@@ -209,14 +208,6 @@ theorem trace_mul_partialTrace_eq_mul_trace_of_mul_inclusion_mul_eq_smul
     (O * partialTrace hA P).trace = c * P.trace := by
   rw [← partialTrace_inclusion_mul, trace_partialTrace]
   exact hP.trace_mul_eq_of_mul_mul_eq_smul hc
-
-/-- Trace form of `P * inclusion hA O * P = c • P` in the ambient volume `Λ`. -/
-theorem trace_inclusion_mul_eq_mul_trace_of_mul_inclusion_mul_eq_smul
-    [CommSemiring R] [DecidableEq S] [StarRing R]
-    (hA : A ⊆ Λ) {P : Matrix (Λ → S) (Λ → S) R} (hP : IsIdempotentElem P)
-    {O : Matrix (A → S) (A → S) R} {c : R} (hc : P * inclusion hA O * P = c • P) :
-    (inclusion hA O * P).trace = c * P.trace :=
-  hP.trace_mul_eq_of_mul_mul_eq_smul hc
 
 /-- Uniqueness of the scalar `c` in `P * inclusion hA O * P = c • P` for a nonzero idempotent `P`
 over a characteristic-zero star field. -/

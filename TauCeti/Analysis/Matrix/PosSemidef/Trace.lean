@@ -27,16 +27,8 @@ matrix `O` satisfies `‖(O * ρ).trace‖ ≤ ‖O‖ * ‖ρ.trace‖` in the 
 theorem PosSemidef.norm_trace_mul_le {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
     {ρ : Matrix n n 𝕜} (hρ : ρ.PosSemidef) (O : Matrix n n 𝕜) :
     ‖(O * ρ).trace‖ ≤ ‖O‖ * ‖ρ.trace‖ := by
-  have hpos : ρ.toEuclideanLin.IsPositive := isPositive_toEuclideanLin_iff.mpr hρ
-  have hnuc : TauCeti.UnitarilyInvariantSeminorm.nuclear 𝕜 (EuclideanSpace 𝕜 n)
-      (EuclideanSpace 𝕜 n) ρ.toEuclideanLin = RCLike.re ρ.trace := by
-    rw [TauCeti.UnitarilyInvariantSeminorm.nuclear_apply,
-      ← ρ.toEuclideanLin.sum_fin_singularValues (fun s ↦ s) rfl]
-    simp_rw [← hpos.eigenvalues_eq_singularValues rfl]
-    rw [← hpos.isSymmetric.re_trace_eq_sum_eigenvalues rfl,
-      toEuclideanLin_eq_toLin_orthonormal, trace_toLin_eq]
   have hle := norm_trace_conjTranspose_mul_le_l2_opNorm_mul_nuclear Oᴴ ρ
-  rw [conjTranspose_conjTranspose, l2_opNorm_conjTranspose, hnuc] at hle
+  rw [conjTranspose_conjTranspose, l2_opNorm_conjTranspose, hρ.nuclear_toEuclideanLin] at hle
   exact hle.trans (mul_le_mul_of_nonneg_left (RCLike.re_le_norm ρ.trace) (norm_nonneg O))
 
 end Matrix

@@ -32,7 +32,9 @@ diagonal block is a compression of `Y`.
 Symmetrically, the *partial trace over the first factor* is the `n × n` matrix
 `Matrix.partialTraceLeft Y` with entries `∑ k, Y (k, i) (k, j)`, the partial trace `Tr₁` that
 forgets the first subsystem. It has the mirror-image properties: it preserves the trace and
-positive semidefiniteness, sends `A ⊗ₖ B` to `Tr A • B`, and is a bimodule map over the second
+positive semidefiniteness, sends `A ⊗ₖ B` to `Tr A • B`, sends a matrix unit
+`single (i, k) (j, l) a` to `if i = j then single k l a else 0`
+(`Matrix.partialTraceLeft_single`), and is a bimodule map over the second
 factor, `Tr₁ ((1 ⊗ₖ A) * Y * (1 ⊗ₖ B)) = A * Tr₁ Y * B`. Together, `Tr₂ ρ` and `Tr₁ ρ` are the two
 reduced density matrices of a state `ρ` of a bipartite system. Over a nonempty traced factor both
 partial traces also preserve positive definiteness.
@@ -303,6 +305,17 @@ theorem partialTraceRight_reindex_prodComm [Fintype m] (Y : Matrix (m × n) (m �
       Y.partialTraceLeft := by
   ext
   simp
+
+omit [Fintype n] in
+/-- The partial trace of a matrix unit `single (i, k) (j, l) a` over the first factor is
+`single k l a` when `i = j`, and `0` otherwise. -/
+@[simp]
+theorem partialTraceLeft_single [Fintype m] [DecidableEq m] [DecidableEq n]
+    (i j : m) (k l : n) (a : R) :
+    partialTraceLeft (single (i, k) (j, l) a) = if i = j then single k l a else 0 := by
+  rw [← partialTraceRight_reindex_prodComm, reindex_apply, submatrix_single_equiv,
+    Equiv.symm_symm, Equiv.prodComm_apply, Equiv.prodComm_apply, Prod.swap_prod_mk,
+    Prod.swap_prod_mk, partialTraceRight_single]
 
 /-- Tracing out the first factor after swapping the two factors traces out the second one. -/
 theorem partialTraceLeft_reindex_prodComm (Y : Matrix (m × n) (m × n) R) :

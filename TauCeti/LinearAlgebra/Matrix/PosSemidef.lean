@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.NegSemidef
 import TauCeti.LinearAlgebra.Matrix.Symmetric
@@ -112,6 +113,9 @@ in this way is how the McKay graph with its affine node removed is shown to be o
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
 * `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
   positive-semidefinite matrix over an `RCLike` field has positive trace.
+* `Matrix.PosSemidef.mul_eq_zero_of_forall_diag_conjTranspose_mul_mul_eq_zero`: for
+  positive-semidefinite `M` over a proper star-ordered commutative ring, vanishing diagonal
+  entries of `Xᴴ * M * X` imply `M * X = 0`.
 * `Matrix.PosSemidef.conjTranspose_mul_mul_eq_zero_iff`: for positive-semidefinite `M` over a
   proper star-ordered commutative ring, `Xᴴ * M * X = 0 ↔ M * X = 0`.
 * `Matrix.PosSemidef.trace_mul_mul_conjTranspose_eq_zero_iff`: for positive-semidefinite `P`
@@ -573,7 +577,9 @@ end Matrix.PosSemidef
 
 namespace Matrix.PosSemidef
 
-private theorem mul_eq_zero_of_forall_diag_conjTranspose_mul_mul_eq_zero {R m n : Type*}
+/-- For a positive-semidefinite matrix `M` over a proper star-ordered commutative ring, if every
+diagonal entry of `Xᴴ * M * X` vanishes, then `M * X = 0`. -/
+theorem mul_eq_zero_of_forall_diag_conjTranspose_mul_mul_eq_zero {R m n : Type*}
     [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R] [Fintype n]
     {M : Matrix n n R} (hM : M.PosSemidef) {X : Matrix n m R}
     (h : ∀ j, (Xᴴ * M * X) j j = 0) : M * X = 0 := by
@@ -609,8 +615,8 @@ theorem trace_mul_mul_conjTranspose_eq_zero_iff {R m n : Type*} [CommRing R] [Pa
     hP.mul_eq_zero_of_forall_diag_conjTranspose_mul_mul_eq_zero fun i ↦ by
       rw [Matrix.conjTranspose_mul_mul_apply]
       exact hall i (Finset.mem_univ i)
-  simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero,
-    hP.isHermitian.eq] using congrArg (fun M : Matrix n m R ↦ Mᴴ) hPX
+  simpa only [conjTranspose_conjTranspose] using
+    (hP.isHermitian.mul_eq_zero_iff_conjTranspose_mul_eq_zero Xᴴ).mp hPX
 
 end Matrix.PosSemidef
 

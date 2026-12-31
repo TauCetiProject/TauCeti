@@ -192,12 +192,8 @@ variable {L S R : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
 /-- Any matrix of rank at most one over a field with star satisfies TQO-1 on every subregion. -/
 theorem isLocallyIndistinguishable_of_rank_le_one (hA : A ⊆ Λ)
     {P : Matrix (Λ → S) (Λ → S) R} (hrank : P.rank ≤ 1) :
-    IsLocallyIndistinguishable hA P := by
-  obtain ⟨v, w, rfl⟩ := Matrix.exists_vecMulVec_of_rank_le_one hrank
-  intro O
-  refine ⟨(w ᵥ* inclusion hA O) ⬝ᵥ v, ?_⟩
-  rw [Matrix.vecMulVec_mul, Matrix.vecMulVec_mul_vecMulVec, Matrix.vecMulVec_smul',
-    op_smul_eq_smul, Matrix.smul_vecMulVec]
+    IsLocallyIndistinguishable hA P := fun O ↦
+  ⟨(P * inclusion hA O).trace, Matrix.mul_mul_eq_trace_mul_smul_of_rank_le_one hrank _⟩
 
 section CharZero
 

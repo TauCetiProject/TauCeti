@@ -30,8 +30,10 @@ orthogonality is `⟪Δ₁, Δ₂⟫_𝕜 = 0`).
 
 ## Main declarations
 
-* `Matrix.nuclear_toEuclideanLin_conjTranspose`, `Matrix.nuclear_toEuclideanLin_vecMulVec`:
-  conjugate-transpose invariance and the nuclear norm of a rank-one outer product.
+* `Matrix.nuclear_toEuclideanLin_conjTranspose`, `Matrix.nuclear_toEuclideanLin_vecMulVec`,
+  `Matrix.PosSemidef.nuclear_toEuclideanLin`:
+  conjugate-transpose invariance, the nuclear norm of a rank-one outer product, and the nuclear
+  norm of a positive semidefinite matrix.
 * `Matrix.norm_trace_conjTranspose_mul_le_l2_opNorm_mul_nuclear`,
   `Matrix.norm_trace_conjTranspose_mul_le_nuclear_mul_l2_opNorm`,
   `Matrix.norm_sum_conj_mul_le_l2_opNorm_mul_nuclear`,
@@ -84,6 +86,14 @@ theorem nuclear_toEuclideanLin_vecMulVec (u : EuclideanSpace 𝕜 m) (v : Euclid
     have hsymm := InnerProductSpace.symm_toEuclideanLin_rankOne u v
     exact ((LinearEquiv.symm_apply_eq toEuclideanLin).mp hsymm).symm
   rw [h, nuclear_rankOne]
+
+open scoped ComplexOrder in
+/-- The nuclear norm of a positive semidefinite matrix is the real part of its trace. -/
+theorem PosSemidef.nuclear_toEuclideanLin {ρ : Matrix n n 𝕜} (hρ : ρ.PosSemidef) :
+    nuclear 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 n) ρ.toEuclideanLin = RCLike.re ρ.trace := by
+  have hpos : ρ.toEuclideanLin.IsPositive := isPositive_toEuclideanLin_iff.mpr hρ
+  rw [← ρ.toEuclideanLin.re_trace_operatorAbs, hpos.operatorAbs_eq,
+    toEuclideanLin_eq_toLin_orthonormal, trace_toLin_eq]
 
 /-! ### Trace duality -/
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Algebra.Star.Pi
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -99,20 +100,17 @@ theorem IsHermitian.mul_eq_zero_of_ker_mulVecLin_le {m₁ : Type*} {A B : Matrix
     (hker : LinearMap.ker A.mulVecLin ≤ LinearMap.ker B.mulVecLin)
     {X : Matrix m₁ n R} (hX : X * A = 0) : X * B = 0 := by
   have hAX : A * Xᴴ = 0 := by
-    have := congrArg (fun M : Matrix m₁ n R ↦ Mᴴ) hX
-    simpa only [conjTranspose_mul, hA.eq, conjTranspose_zero] using this
-  have hBX : B * Xᴴ = 0 := by
-    ext i j
-    have hcol : Xᴴ.col j ∈ LinearMap.ker A.mulVecLin := by
-      rw [LinearMap.mem_ker, mulVecLin_apply, ← col_mul_eq_mulVec_col, hAX, Matrix.col_zero,
-        Pi.zero_apply]
-    have hBcol : B *ᵥ Xᴴ.col j = 0 := by
-      have := hker hcol
-      rwa [LinearMap.mem_ker, mulVecLin_apply] at this
-    simpa only [← col_mul_eq_mulVec_col, col_apply, Matrix.zero_apply, Pi.zero_apply] using
-      congrFun hBcol i
-  have := congrArg (fun M : Matrix n m₁ R ↦ Mᴴ) hBX
-  simpa only [conjTranspose_mul, conjTranspose_conjTranspose, hB.eq, conjTranspose_zero] using this
+    rwa [hA.mul_eq_zero_iff_conjTranspose_mul_eq_zero, conjTranspose_conjTranspose]
+  rw [← conjTranspose_conjTranspose X, ← hB.mul_eq_zero_iff_conjTranspose_mul_eq_zero]
+  ext i j
+  have hcol : Xᴴ.col j ∈ LinearMap.ker A.mulVecLin := by
+    rw [LinearMap.mem_ker, mulVecLin_apply, ← col_mul_eq_mulVec_col, hAX, Matrix.col_zero,
+      Pi.zero_apply]
+  have hBcol : B *ᵥ Xᴴ.col j = 0 := by
+    have := hker hcol
+    rwa [LinearMap.mem_ker, mulVecLin_apply] at this
+  simpa only [← col_mul_eq_mulVec_col, col_apply, Matrix.zero_apply, Pi.zero_apply] using
+    congrFun hBcol i
 
 /-- For Hermitian matrices `A` and `B` over a commutative star semiring with `ker A = ker B`, a
 matrix `X` annihilates `A` on the left if and only if it annihilates `B`. -/

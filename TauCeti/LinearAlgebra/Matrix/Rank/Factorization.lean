@@ -5,6 +5,7 @@ Authors: Jon Crall, Claude Fable 5
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.InnerInverse
 import TauCeti.LinearAlgebra.Matrix.KernelExtension
@@ -38,6 +39,8 @@ rank at most `r` is fixed by left multiplication by a product `U * W` of matrice
   whenever the rank is at most `r`.
 * `Matrix.exists_vecMulVec_of_rank_le_one`: a matrix of rank at most one is an outer product
   `vecMulVec v w`.
+* `Matrix.mul_mul_eq_trace_mul_smul_of_rank_le_one`: a matrix `P` of rank at most one satisfies
+  `P * E * P = (P * E).trace • P` for every conformable matrix `E`.
 
 ## Provenance
 
@@ -244,6 +247,16 @@ theorem exists_vecMulVec_of_rank_le_one {A : Matrix m n 𝕜} (hA : A.rank ≤ 1
   refine ⟨v.val, (forall_mulVec_mem_span_singleton_iff (A := A) (y := v.val)).mp fun x ↦ ?_⟩
   obtain ⟨c, hc⟩ := hv ⟨A *ᵥ x, x, Matrix.mulVecLin_apply A x⟩
   exact Submodule.mem_span_singleton.mpr ⟨c, congrArg Subtype.val hc⟩
+
+omit [Finite n] in
+/-- A matrix `P` of rank at most one over a field satisfies `P * E * P = (P * E).trace • P`
+for every conformable matrix `E`. -/
+theorem mul_mul_eq_trace_mul_smul_of_rank_le_one [Fintype m] [Fintype n]
+    {P : Matrix m n 𝕜} (hP : P.rank ≤ 1) (E : Matrix n m 𝕜) :
+    P * E * P = (P * E).trace • P := by
+  obtain ⟨v, w, rfl⟩ := exists_vecMulVec_of_rank_le_one hP
+  rw [vecMulVec_mul, vecMulVec_mul_vecMulVec, vecMulVec_smul', op_smul_eq_smul,
+    smul_vecMulVec, trace_vecMulVec, dotProduct_comm]
 
 end Projection
 
