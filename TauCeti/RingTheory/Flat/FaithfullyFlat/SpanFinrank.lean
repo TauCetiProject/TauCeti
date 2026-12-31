@@ -18,8 +18,10 @@ import TauCeti.RingTheory.Spectrum.Prime.FiberDimension
 
 Let `R` be a local ring and `S` a faithfully flat `R`-algebra, for instance a flat local
 homomorphism `R → S` of local rings. Then an `R`-module `M` and its base change `S ⊗[R] M` have the
-same minimal number of generators (`Submodule.spanFinrank`), and so do an ideal `I` of `R` and its
-extension `I S`, which is `S ⊗[R] I` by flatness (`Ideal.liftBaseChange_idealMap_bijective`).
+same `Submodule.spanFinrank`, and so do an ideal `I` of `R` and its extension `I S`, which is
+`S ⊗[R] I` by flatness (`Ideal.liftBaseChange_idealMap_bijective`). Here `spanFinrank` is the
+minimal number of generators of a finitely generated module, and `0` for a module that is not
+finitely generated.
 
 When `M` is finitely generated, images of generators of `M` generate `S ⊗[R] M`. Conversely, let `K`
 be the residue field of `S` at a maximal ideal containing `𝔪_R S`, which is a proper ideal by
@@ -30,10 +32,10 @@ most the minimal number of generators of `S ⊗[R] M`. When `M` is not finitely 
 
 ## Main results
 
-* `Module.spanFinrank_top_tensorProduct_of_faithfullyFlat`: a module over a local ring `R` and its
-  base change to a faithfully flat `R`-algebra have the same minimal number of generators.
+* `TauCeti.Module.spanFinrank_top_tensorProduct_of_faithfullyFlat`: a module over a local ring `R`
+  and its base change to a faithfully flat `R`-algebra have the same `spanFinrank`.
 * `Ideal.spanFinrank_map_eq_of_faithfullyFlat`: an ideal of a local ring `R` and its extension to a
-  faithfully flat `R`-algebra have the same minimal number of generators.
+  faithfully flat `R`-algebra have the same `spanFinrank`.
 -/
 
 public section
@@ -44,8 +46,9 @@ variable {R : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S] [IsLoca
   [Module.FaithfullyFlat R S]
 
 /-- A module `M` over a local ring `R` and its base change to a faithfully flat `R`-algebra `S` have
-the same minimal number of generators. -/
-theorem Module.spanFinrank_top_tensorProduct_of_faithfullyFlat (M : Type*) [AddCommMonoid M]
+the same `Submodule.spanFinrank`: the minimal number of generators if `M` is finitely generated, and
+`0` otherwise. -/
+theorem TauCeti.Module.spanFinrank_top_tensorProduct_of_faithfullyFlat (M : Type*) [AddCommMonoid M]
     [Module R M] :
     (⊤ : Submodule S (S ⊗[R] M)).spanFinrank = (⊤ : Submodule R M).spanFinrank := by
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
@@ -72,10 +75,12 @@ theorem Module.spanFinrank_top_tensorProduct_of_faithfullyFlat (M : Type*) [AddC
       Submodule.spanFinrank_of_not_fg fun h ↦ hS ⟨h⟩]
 
 /-- An ideal of a local ring `R` and its extension to a faithfully flat `R`-algebra `S` have the
-same minimal number of generators. -/
+same `Submodule.spanFinrank`: the minimal number of generators if `I` is finitely generated, and `0`
+otherwise. -/
 theorem Ideal.spanFinrank_map_eq_of_faithfullyFlat (I : Ideal R) :
     (I.map (algebraMap R S)).spanFinrank = I.spanFinrank := by
   let e := LinearEquiv.ofBijective _ (I.liftBaseChange_idealMap_bijective S)
-  rw [← Submodule.spanFinrank_top I, ← Module.spanFinrank_top_tensorProduct_of_faithfullyFlat S I,
+  rw [← Submodule.spanFinrank_top I,
+    ← TauCeti.Module.spanFinrank_top_tensorProduct_of_faithfullyFlat S I,
     ← Submodule.spanFinrank_map_eq_of_injective e.toLinearMap e.injective, Submodule.map_top,
     LinearEquiv.range, Submodule.spanFinrank_top]
