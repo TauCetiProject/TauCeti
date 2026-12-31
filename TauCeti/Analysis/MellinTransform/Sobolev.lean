@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MellinTransform.MellinDeriv
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.StripBounds
@@ -104,6 +103,7 @@ private theorem mellinConvergent_iterate_of_le [FiniteDimensional ℂ E]
     (hg : MemMellinSobolev r c g) {k : ℕ} (hk : k ≤ r) :
     MellinConvergent ((TauCeti.mellinDeriv c)^[k] g) c := by
   have := FiniteDimensional.completeSpace ℂ E
+  have := FiniteDimensional.trans ℝ ℂ E
   rw [mellinConvergent_ofReal_iff_integrable_exp_smul_comp_exp]
   refine integrable_of_forall_integral_eq_sub
     (h := fun k u ↦ Real.exp (c * u) • (TauCeti.mellinDeriv c)^[k] g (Real.exp u))
@@ -162,11 +162,13 @@ theorem add (hf : MemMellinSobolev r c f) (hg : MemMellinSobolev r c g) :
         (hg.contDiffOn.contDiffAt (Ioi_mem_nhds hx))).symm
   mellinConvergent := (hasMellin_add hf.mellinConvergent hg.mellinConvergent).1
   mellinConvergent_iterate := by
+    have := FiniteDimensional.trans ℝ ℂ E
     have h := (hasMellin_add hf.mellinConvergent_iterate hg.mellinConvergent_iterate).1
     obtain _ | r := r
     · exact h
     · exact (mellinConvergent_congr_ae (hf.contDiffOn.iterate_mellinDeriv_add_ae_eq
-        hf.locallyAbsolutelyContinuousOn hg.contDiffOn hg.locallyAbsolutelyContinuousOn c)).2 h
+        hg.contDiffOn isOpen_Ioi hf.locallyAbsolutelyContinuousOn
+        hg.locallyAbsolutelyContinuousOn c)).2 h
 
 /-- The spaces `W^{r,1}_c` decrease in `r`. -/
 theorem of_le (hg : MemMellinSobolev r c g) {m : ℕ} (hm : m ≤ r) : MemMellinSobolev m c g where
@@ -238,6 +240,7 @@ absolutely at `c + k`. -/
 theorem MemMellinSobolev.mellinConvergent_iteratedDeriv [FiniteDimensional ℂ E]
     (hg : MemMellinSobolev r c g) {k : ℕ} (hk : k ≤ r) :
     MellinConvergent (iteratedDeriv k g) (c + k) := by
+  have := FiniteDimensional.trans ℝ ℂ E
   induction k generalizing r g with
   | zero => simpa using hg.mellinConvergent
   | succ k ih =>
@@ -247,7 +250,8 @@ theorem MemMellinSobolev.mellinConvergent_iteratedDeriv [FiniteDimensional ℂ E
       · simpa using hg.mellinConvergent_iterate_of_le (k := 1) (by omega)
       · obtain ⟨r, rfl⟩ : ∃ m, r = m + 2 := ⟨r - 2, by omega⟩
         exact (mellinConvergent_congr_ae (hg.contDiffOn.iteratedDeriv_mellinDeriv_ae_eq
-          hg.locallyAbsolutelyContinuousOn (by omega) c)).1 (ih (hg.mellinDeriv c) (by omega))
+          isOpen_Ioi hg.locallyAbsolutelyContinuousOn (by omega) c)).1
+          (ih (hg.mellinDeriv c) (by omega))
     rw [iteratedDeriv_succ, Nat.cast_succ, ← add_assoc]
     exact mellinConvergent_eulerDeriv_iff.1 ((hk'.mellinDeriv_iff _).1 hΘ)
 
@@ -261,6 +265,7 @@ theorem memMellinSobolev_iff_iteratedDeriv [FiniteDimensional ℂ E] :
   refine ⟨fun h ↦ ⟨h.contDiffOn, h.locallyAbsolutelyContinuousOn,
     fun k hk ↦ h.mellinConvergent_iteratedDeriv hk⟩, ?_⟩
   rintro ⟨hd, hac, hc⟩
+  have := FiniteDimensional.trans ℝ ℂ E
   refine ⟨hd, hac, by simpa using hc 0 r.zero_le, ?_⟩
   induction r generalizing g with
   | zero => simpa using hc 0 le_rfl
@@ -274,7 +279,8 @@ theorem memMellinSobolev_iff_iteratedDeriv [FiniteDimensional ℂ E] :
     · rw [Function.iterate_succ_apply]
       exact ih (hd.mellinDeriv isOpen_Ioi c)
         (hd.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv isOpen_Ioi hac c) fun k hk ↦
-        (mellinConvergent_congr_ae (hd.iteratedDeriv_mellinDeriv_ae_eq hac hk c)).2 (hΘ k hk)
+        (mellinConvergent_congr_ae (hd.iteratedDeriv_mellinDeriv_ae_eq isOpen_Ioi hac hk c)).2
+          (hΘ k hk)
 
 /-- The function `e ^ (-x)` belongs to `W^{r,1}_c` for every `r` and every `c > 0`. -/
 theorem memMellinSobolev_exp_neg (r : ℕ) (hc : 0 < c) :

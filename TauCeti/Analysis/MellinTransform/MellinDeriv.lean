@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.MellinTransform
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.MellinTransform.Deriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
@@ -35,10 +33,14 @@ differentiable.
 ## Main results
 
 * `TauCeti.mellinDeriv_eq_add_sub_smul`: `Θ_{c'} f = Θ_c f + (c' - c) f`.
-* `TauCeti.iteratedDeriv_mellinDeriv`: `(Θ_c f)⁽ᵐ⁾ = Θ_{c + m} f⁽ᵐ⁾`, and
-  `ContDiffOn.iteratedDeriv_mellinDeriv_ae_eq` almost everywhere on `(0, ∞)`, in finite dimension.
-* `ContDiffOn.iterate_mellinDeriv_add_ae_eq`: iterated Mellin derivatives are additive almost
-  everywhere on `(0, ∞)`, in finite dimension.
+* `TauCeti.iteratedDeriv_mellinDeriv`: `(Θ_c f)⁽ᵐ⁾(x) = Θ_{c + m} f⁽ᵐ⁾(x)` if `f` is `C^m` at `x`
+  and `f⁽ᵐ⁾` is differentiable at `x`.
+* `ContDiffOn.iteratedDeriv_mellinDeriv_ae_eq`: if `f`, with values in a finite-dimensional space,
+  is `C^m` on an open set and `f⁽ᵐ⁾` is locally absolutely continuous there, then
+  `(Θ_c f)⁽ᵏ⁾ = Θ_{c + k} f⁽ᵏ⁾` almost everywhere on this set for every `k ≤ m`.
+* `ContDiffOn.iterate_mellinDeriv_add_ae_eq`: if `f` and `g`, with values in a finite-dimensional
+  space, are `C^m` on an open set and `f⁽ᵐ⁾` and `g⁽ᵐ⁾` are locally absolutely continuous there,
+  then `Θ_c^(m + 1) (f + g) = Θ_c^(m + 1) f + Θ_c^(m + 1) g` almost everywhere on this set.
 * `ContDiffOn.mellinDeriv`, `ContDiffOn.locallyAbsolutelyContinuousOn_iterate_mellinDeriv`:
   regularity of the Mellin derivatives.
 * `DifferentiableAt.hasDerivAt_exp_smul_comp_exp`: the Mellin derivative in logarithmic coordinates,
@@ -228,63 +230,56 @@ end Real
 
 section FiniteDimensional
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℝ → E}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {f g : ℝ → E}
+  {s : Set ℝ}
 
-/-- A locally absolutely continuous function on `(0, ∞)` with values in a finite-dimensional complex
-space is differentiable almost everywhere. -/
-private theorem ae_differentiableAt [FiniteDimensional ℂ E]
-    (hf : LocallyAbsolutelyContinuousOn f (Ioi 0)) :
-    ∀ᵐ x ∂volume.restrict (Ioi 0), DifferentiableAt ℝ f x :=
-  have := FiniteDimensional.trans ℝ ℂ E
-  (ae_restrict_iff' measurableSet_Ioi).2 (hf.ae_differentiableAt_of_mem isOpen_Ioi)
-
-/-- If `f` is `C^m` on `(0, ∞)` with `f⁽ᵐ⁾` locally absolutely continuous, then
-`(Θ_c f)⁽ᵏ⁾ = Θ_{c + k} f⁽ᵏ⁾` almost everywhere for `k ≤ m`. -/
-theorem _root_.ContDiffOn.iteratedDeriv_mellinDeriv_ae_eq [FiniteDimensional ℂ E] {m k : ℕ}
-    (hf : ContDiffOn ℝ m f (Ioi 0))
-    (hac : LocallyAbsolutelyContinuousOn (iteratedDeriv m f) (Ioi 0)) (hk : k ≤ m) (c : ℝ) :
-    iteratedDeriv k (mellinDeriv c f) =ᵐ[volume.restrict (Ioi 0)]
+/-- If `f` is `C^m` on an open set and `f⁽ᵐ⁾` is locally absolutely continuous there, then
+`(Θ_c f)⁽ᵏ⁾ = Θ_{c + k} f⁽ᵏ⁾` almost everywhere on this set for `k ≤ m`. -/
+theorem _root_.ContDiffOn.iteratedDeriv_mellinDeriv_ae_eq {m k : ℕ} (hf : ContDiffOn ℝ m f s)
+    (hs : IsOpen s) (hac : LocallyAbsolutelyContinuousOn (iteratedDeriv m f) s) (hk : k ≤ m)
+    (c : ℝ) :
+    iteratedDeriv k (mellinDeriv c f) =ᵐ[volume.restrict s]
       mellinDeriv (c + k) (iteratedDeriv k f) := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioi, ae_differentiableAt
-    (hf.locallyAbsolutelyContinuousOn_iteratedDeriv isOpen_Ioi hac hk)] with x hx hd
+  filter_upwards [ae_restrict_mem hs.measurableSet, ae_restrict_of_ae
+    ((hf.locallyAbsolutelyContinuousOn_iteratedDeriv hs hac hk).ae_differentiableAt_of_mem hs)]
+    with x hx hd
   exact iteratedDeriv_mellinDeriv c
-    ((hf.of_le (by exact_mod_cast hk)).contDiffAt (Ioi_mem_nhds hx)) hd
+    ((hf.of_le (by exact_mod_cast hk)).contDiffAt (hs.mem_nhds hx)) (hd hx)
 
-/-- If `f` and `g` are `C^m` on `(0, ∞)` with locally absolutely continuous derivatives of order
-`m`, then `Θ_c^(m + 1) (f + g) = Θ_c^(m + 1) f + Θ_c^(m + 1) g` almost everywhere. -/
-theorem _root_.ContDiffOn.iterate_mellinDeriv_add_ae_eq [FiniteDimensional ℂ E] {m : ℕ}
-    (hf : ContDiffOn ℝ m f (Ioi 0))
-    (hf' : LocallyAbsolutelyContinuousOn (iteratedDeriv m f) (Ioi 0))
-    (hg : ContDiffOn ℝ m g (Ioi 0))
-    (hg' : LocallyAbsolutelyContinuousOn (iteratedDeriv m g) (Ioi 0)) (c : ℝ) :
-    (mellinDeriv c)^[m + 1] (f + g) =ᵐ[volume.restrict (Ioi 0)]
+/-- If `f` and `g` are `C^m` on an open set with locally absolutely continuous derivatives of order
+`m`, then `Θ_c^(m + 1) (f + g) = Θ_c^(m + 1) f + Θ_c^(m + 1) g` almost everywhere on this set. -/
+theorem _root_.ContDiffOn.iterate_mellinDeriv_add_ae_eq {m : ℕ} (hf : ContDiffOn ℝ m f s)
+    (hg : ContDiffOn ℝ m g s) (hs : IsOpen s)
+    (hf' : LocallyAbsolutelyContinuousOn (iteratedDeriv m f) s)
+    (hg' : LocallyAbsolutelyContinuousOn (iteratedDeriv m g) s) (c : ℝ) :
+    (mellinDeriv c)^[m + 1] (f + g) =ᵐ[volume.restrict s]
       (mellinDeriv c)^[m + 1] f + (mellinDeriv c)^[m + 1] g := by
   induction m generalizing f g with
   | zero =>
     rw [iteratedDeriv_zero] at hf' hg'
-    filter_upwards [ae_differentiableAt hf', ae_differentiableAt hg'] with x hx hx'
-    exact mellinDeriv_add c hx hx'
+    filter_upwards [ae_restrict_mem hs.measurableSet,
+      ae_restrict_of_ae (hf'.ae_differentiableAt_of_mem hs),
+      ae_restrict_of_ae (hg'.ae_differentiableAt_of_mem hs)] with x hx hfx hgx
+    exact mellinDeriv_add c (hfx hx) (hgx hx)
   | succ m ih =>
-    have hd {u : ℝ → E} (hu : ContDiffOn ℝ (m + 1 : ℕ) u (Ioi 0)) {x : ℝ} (hx : x ∈ Ioi (0 : ℝ)) :
+    have hd {u : ℝ → E} (hu : ContDiffOn ℝ (m + 1 : ℕ) u s) {x : ℝ} (hx : x ∈ s) :
         DifferentiableAt ℝ u x :=
-      (hu.contDiffAt (Ioi_mem_nhds hx)).differentiableAt (by simp)
-    have he : EqOn (mellinDeriv c (f + g)) (mellinDeriv c f + mellinDeriv c g) (Ioi 0) :=
+      (hu.contDiffAt (hs.mem_nhds hx)).differentiableAt (by simp)
+    have he : EqOn (mellinDeriv c (f + g)) (mellinDeriv c f + mellinDeriv c g) s :=
       fun x hx ↦ mellinDeriv_add c (hd hf hx) (hd hg hx)
     simp only [Function.iterate_succ_apply _ (m + 1)]
-    exact ((he.iterate_mellinDeriv isOpen_Ioi c (m + 1)).eventuallyEq_of_mem
-      (ae_restrict_mem measurableSet_Ioi)).trans
-      (ih (hf.mellinDeriv isOpen_Ioi c)
-        (hf.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv isOpen_Ioi hf' c)
-        (hg.mellinDeriv isOpen_Ioi c)
-        (hg.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv isOpen_Ioi hg' c))
+    exact ((he.iterate_mellinDeriv hs c (m + 1)).eventuallyEq_of_mem
+      (ae_restrict_mem hs.measurableSet)).trans
+      (ih (hf.mellinDeriv hs c) (hg.mellinDeriv hs c)
+        (hf.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv hs hf' c)
+        (hg.locallyAbsolutelyContinuousOn_iteratedDeriv_mellinDeriv hs hg' c))
 
 /-- For a locally absolutely continuous `f` on `(0, ∞)`, the function `u ↦ e ^ (c u) f(e ^ u)` is a
 primitive of `u ↦ e ^ (c u) (Θ_c f)(e ^ u)`. -/
-theorem LocallyAbsolutelyContinuousOn.integral_exp_smul_mellinDeriv_comp_exp [FiniteDimensional ℂ E]
+theorem LocallyAbsolutelyContinuousOn.integral_exp_smul_mellinDeriv_comp_exp
     (hf : LocallyAbsolutelyContinuousOn f (Ioi 0)) (c a b : ℝ) :
     ∫ u in a..b, Real.exp (c * u) • mellinDeriv c f (Real.exp u) =
       Real.exp (c * b) • f (Real.exp b) - Real.exp (c * a) • f (Real.exp a) := by
-  have := FiniteDimensional.trans ℝ ℂ E
   have := FiniteDimensional.completeSpace ℝ E
   have hcomp : LocallyAbsolutelyContinuousOn (f ∘ Real.exp) univ :=
     hf.comp_monotoneOn Real.contDiff_exp.contDiffOn.locallyAbsolutelyContinuousOn
@@ -347,8 +342,9 @@ theorem _root_.MellinConvergent.hasMellin_mellinDeriv [FiniteDimensional ℂ E]
     (hf : MellinConvergent f s) (hf' : MellinConvergent (eulerDeriv f) s)
     (hac : LocallyAbsolutelyContinuousOn f (Ioi 0)) (c : ℝ) :
     HasMellin (mellinDeriv c f) s ((c - s) • mellin f s) :=
+  have := FiniteDimensional.trans ℝ ℂ E
   hf.hasMellin_mellinDeriv_of_ae_differentiableAt hf' hac
-    ((ae_restrict_iff' measurableSet_Ioi).1 (ae_differentiableAt hac)) c
+    (hac.ae_differentiableAt_of_mem isOpen_Ioi) c
 
 end Mellin
 
