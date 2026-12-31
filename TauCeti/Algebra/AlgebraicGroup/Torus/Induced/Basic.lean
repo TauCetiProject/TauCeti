@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Exact
 public import TauCeti.RepresentationTheory.IsPermutation
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Rational
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Permutation
 
@@ -16,9 +17,10 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Permutation
 
 A torus over a field `k` is *induced* (or quasi-trivial) if its geometric character lattice has a
 basis permuted by the absolute Galois group `Γ`. These are the tori whose character lattice is that
-of a finite product of Weil restrictions `Res_{k'/k} 𝔾ₘ` along finite separable extensions; the
-comparison with Weil restrictions is not made here. It is equivalent to ask for a permuted basis of
-the cocharacter lattice.
+of a finite product of Weil restrictions `Res_{k'/k} 𝔾ₘ` along finite separable extensions, and they
+are isomorphic to such products
+(`TauCeti.TorusCommHopfAlgCat.isInduced_iff_exists_iso_multiplicativeGroupTorus`). It is equivalent
+to ask for a permuted basis of the cocharacter lattice.
 
 For an induced torus `Z` and a subgroup `J` of `Γ`, closed or not, the continuous cohomology group
 `H¹(J, X_*(Z))` vanishes. So if `1 → Z → T' → T → 1` is a short exact sequence of tori with `Z`
@@ -32,7 +34,7 @@ induced, then `X_*(T')^J → X_*(T)^J` is surjective.
 
 * `TauCeti.TorusCommHopfAlgCat.isInduced_iff_isPermutation_cocharacterGaloisRepresentation`: the
   description by cocharacters.
-* `TauCeti.TorusCommHopfAlgCat.isInduced_of_forall_smul_eq`: split tori are induced.
+* `TauCeti.TorusCommHopfAlgCat.isInduced_of_splitTorus`: split tori are induced.
 * `TauCeti.TorusCommHopfAlgCat.IsInduced.subsingleton_H1_cocharacterLattice`: `H¹(J, X_*(Z)) = 0`.
 * `TauCeti.TorusCommHopfAlgCat.IsInduced.exists_cocharacterMap_eq`: lifting invariant cocharacters
   along a surjection of tori with induced kernel.
@@ -87,6 +89,11 @@ theorem isInduced_of_forall_smul_eq
       (χ : CommHopfAlgCat.geometricCharacterGroup T.obj.obj), σ • χ = χ) : T.IsInduced := by
   refine Representation.isPermutation_of_forall_eq_one fun σ ↦ LinearMap.ext fun χ ↦ ?_
   rw [Representation.ofMulDistribMulAction_apply_apply, h, ofMul_toMul, one_apply_eq_self]
+
+/-- A split torus is induced. -/
+theorem isInduced_of_splitTorus (h : splitTorusCommHopfAlgProperty k T.obj) : T.IsInduced :=
+  isInduced_of_forall_smul_eq
+    (T.property.splitTorusCommHopfAlgProperty_iff_forall_smul_eq.1 h)
 
 /-- An isomorphism of tori preserves being induced. -/
 theorem IsInduced.of_iso (h : S.IsInduced) (e : S ≅ T) : T.IsInduced := by
