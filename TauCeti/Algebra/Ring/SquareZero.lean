@@ -227,11 +227,11 @@ def oneAddSMul (hn : n * n = 0) : Multiplicative R →* Aˣ :=
 variable {R}
 
 @[simp]
-theorem coe_oneAddSMul (hn : n * n = 0) (t : Multiplicative R) :
+theorem val_oneAddSMul (hn : n * n = 0) (t : Multiplicative R) :
     (oneAddSMul R hn t : A) = 1 + t.toAdd • n := (rfl)
 
 @[simp]
-theorem coe_inv_oneAddSMul (hn : n * n = 0) (t : Multiplicative R) :
+theorem val_inv_oneAddSMul (hn : n * n = 0) (t : Multiplicative R) :
     ((oneAddSMul R hn t)⁻¹ : Aˣ).val = 1 - t.toAdd • n := (rfl)
 
 /-- A ring homomorphism `f` that is semilinear over `φ` carries the unit `1 + t n` to

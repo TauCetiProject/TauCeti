@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.Algebra.Ring.Hom
+public import TauCeti.Algebra.Ring.SquareZero
 import Mathlib.GroupTheory.Congruence.Basic
 import Mathlib.Tactic.Module
 
@@ -35,6 +36,8 @@ and `1` on the others.
 * `IsIdempotentElem.unitsMap_cut_mem_commutator`: commutators lift along a surjection to cuts.
 * `IsIdempotentElem.map_cut`: a ring homomorphism semilinear over `φ` carries the cut along `e` to
   the cut along `φ e`.
+* `IsIdempotentElem.unitsMap_cut_oneAddSMul`: for `n * n = 0`, the cut of `1 + t • n` is
+  `1 + (e * t) • n`.
 -/
 
 public section
@@ -114,5 +117,14 @@ theorem map_cut {S B : Type*} [CommRing S] [Ring B] [Algebra S B] (he : IsIdempo
     {φ : R →+* S} {e' : S} (he' : IsIdempotentElem e') (hφ : φ e = e') (f : A →+* B)
     (hf : ∀ (r : R) (x : A), f (r • x) = φ r • f x) (x : A) : f (he.cut x) = he'.cut (f x) := by
   simp [hf, ← hφ]
+
+/-- The cut of the unit `1 + t n`, for `n` of square zero, along the idempotent `e` is
+`1 + (e t) n`. -/
+theorem unitsMap_cut_oneAddSMul (he : IsIdempotentElem e) {n : A} (hn : n * n = 0)
+    (t : Multiplicative R) :
+    Units.map he.cut (Units.oneAddSMul R hn t) = Units.oneAddSMul R hn (.ofAdd (e * t.toAdd)) := by
+  ext1
+  simp only [Units.coe_map, Units.val_oneAddSMul, cut_apply, toAdd_ofAdd]
+  module
 
 end IsIdempotentElem

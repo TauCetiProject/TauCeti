@@ -71,7 +71,7 @@ the same measure to be put on the two tori.
 * `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq_of_notMem_range`: if `D` is a simple ring, two
   of its elements that are not scalars are conjugate exactly when they have the same reduced
   characteristic polynomial, whether or not `D` is a division algebra.
-* `QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq`: in particular, elements with the
+* `QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne`: in particular, elements with the
   same reduced trace and reduced norm are conjugate if their reduced characteristic polynomial has
   nonzero discriminant.
 * `QuaternionAlgebra.bijOn_matchingClass`: if `D` is a central division algebra and every elliptic
@@ -424,7 +424,7 @@ theorem isConj_iff_reducedCharpoly_eq_of_notMem_range [IsSimpleRing ℍ[F,c₁,c
 /-- Two elements of a simple quaternion algebra with the same reduced trace `t` and the same
 reduced norm `n` are conjugate if the discriminant `t² - 4 n` of their reduced characteristic
 polynomial is not zero. -/
-theorem isConj_of_reducedTrace_eq_of_normForm_eq [IsSimpleRing ℍ[F,c₁,c₂,c₃]]
+theorem isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne [IsSimpleRing ℍ[F,c₁,c₂,c₃]]
     {x y : ℍ[F,c₁,c₂,c₃]}
     (ht : reducedTrace c₁ c₂ c₃ x = reducedTrace c₁ c₂ c₃ y)
     (hn : normForm c₁ c₂ c₃ x = normForm c₁ c₂ c₃ y)

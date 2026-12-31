@@ -298,29 +298,22 @@ theorem denseRange_units_map {K L : Type*} [Field K] [Field L] [TopologicalSpace
     (ha : f a = a') (hb : f b = b') (hc : f c = c') [TopologicalSpace ℍ[L,a',b',c']]
     [IsModuleTopology L ℍ[L,a',b',c']] (hf : DenseRange f) :
     DenseRange (Units.map (map a b c f ha hb hc).toMonoidHom) := by
-  have hemb : IsEmbedding (Units.val : ℍ[L,a',b',c']ˣ → ℍ[L,a',b',c']) :=
-    (isEmbedding_units_val_iff a' b' c').2 Units.isEmbedding_val₀
-  intro g
   by_cases hT : T1Space L
-  swap
+  · refine ((denseRange_map a b c f ha hb hc hf).preimage
+      IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap).mono ?_
+    rintro g ⟨x, hx⟩
+    have hx' : IsUnit x := by
+      rw [isUnit_iff_normForm_isUnit, ← isUnit_map_iff f, ← normForm_map a b c f ha hb hc, hx,
+        ← isUnit_iff_normForm_isUnit]
+      exact g.isUnit
+    exact ⟨hx'.unit, Units.ext hx⟩
   · -- if `L` is not Hausdorff, then its topology is indiscrete
     have := DivisionRing.indiscreteTopology_of_not_t1Space hT
-    refine closure_mono (Set.singleton_subset_iff.2 (Set.mem_range_self 1))
+    refine fun g ↦ closure_mono (Set.singleton_subset_iff.2 (Set.mem_range_self 1))
       (specializes_iff_mem_closure.1 (Inseparable.specializes ?_))
-    rw [← hemb.isInducing.inseparable_iff,
+    rw [← ((isEmbedding_units_val_iff a' b' c').2 Units.isEmbedding_val₀).isInducing.inseparable_iff,
       ← (isHomeomorph_equivTuple a' b' c').isInducing.inseparable_iff, inseparable_pi]
     exact fun _ ↦ .all _ _
-  refine mem_closure_iff_nhds.2 fun U hU ↦ ?_
-  rw [hemb.isInducing.nhds_eq_comap, Filter.mem_comap] at hU
-  obtain ⟨V, hV, hVU⟩ := hU
-  have hN : {x : ℍ[L,a',b',c'] | normForm a' b' c' x ≠ 0} ∈ 𝓝 (g : ℍ[L,a',b',c']) :=
-    (normForm a' b' c').continuous.continuousAt.eventually_ne
-      ((isUnit_iff_normForm_isUnit _ _ _ _).1 g.isUnit).ne_zero
-  obtain ⟨_, ⟨hxV, hxN⟩, x, rfl⟩ := mem_closure_iff_nhds.1
-    (denseRange_map a b c f ha hb hc hf g) _ (Filter.inter_mem hV hN)
-  have hx : IsUnit x := (isUnit_iff_normForm_isUnit _ _ _ _).2 <| IsUnit.mk0 _ fun h ↦ hxN <| by
-    rw [normForm_map, h, map_zero]
-  exact ⟨_, hVU hxV, hx.unit, rfl⟩
 
 /-- The extension by one of quaternions along a continuous section is continuous. -/
 theorem continuous_extendByOne {p : R →+* S} {s : S →+ R} (hs : ∀ t y, s (p t * y) = t * s y)

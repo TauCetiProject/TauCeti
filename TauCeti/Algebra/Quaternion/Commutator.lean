@@ -7,12 +7,15 @@ module
 
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.RingTheory.SimpleRing.Defs
 public import TauCeti.Algebra.Quaternion.NormForm
+import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.Algebra.Quaternion.SplittingCriterion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subgroups
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.EuclideanDomain
 
 /-!
 # Quaternions of reduced norm one are products of commutators
@@ -39,9 +42,9 @@ elements.
   `ℍ[K,a,b]` form the commutator subgroup, for `2`, `a` and `b` invertible in the field `K`.
 * `TauCeti.QuaternionAlgebra.isAbelianization_units_map_normFormMonoidHom`: if every element of
   `Kˣ` is a reduced norm, then the reduced norm exhibits `Kˣ` as the abelianization of `ℍ[K,a,b]ˣ`.
-* `TauCeti.QuaternionAlgebra.ker_units_map_normFormMonoidHom_le_of_normal`: over a field with more
-  than three elements, a noncentral normal subgroup of the unit group of a split quaternion algebra
-  contains the units of reduced norm one.
+* `TauCeti.QuaternionAlgebra.ker_units_map_normFormMonoidHom_le_of_one_add_mem`: a normal subgroup
+  of the unit group of a simple quaternion algebra that contains `1 + n` for some `n ≠ 0` with
+  `n² = 0` contains the units of reduced norm one.
 
 ## References
 
@@ -99,28 +102,39 @@ end Division
 
 section Split
 
-/-- **Normal subgroups of the unit group of a split quaternion algebra.** Over a field with more
-than three elements, a normal subgroup that is not central contains every unit of reduced norm one.
-The hypothesis on `c` says that the field has more than three elements. -/
-theorem ker_units_map_normFormMonoidHom_le_of_normal {K : Type*} [Field K] {c₁ c₂ c₃ : K}
-    (e : ℍ[K,c₁,c₂,c₃] ≃ₐ[K] Matrix (Fin 2) (Fin 2) K) {c : K} (hc₀ : c ≠ 0) (hc : c ^ 2 ≠ 1)
-    {N : Subgroup ℍ[K,c₁,c₂,c₃]ˣ} [N.Normal] (hN : ¬N ≤ Subgroup.center ℍ[K,c₁,c₂,c₃]ˣ) :
+/-- A normal subgroup of the unit group of a simple quaternion algebra that contains `1 + n` for a
+nonzero element `n` of square zero contains every unit of reduced norm one. -/
+theorem ker_units_map_normFormMonoidHom_le_of_one_add_mem {K : Type*} [Field K] {c₁ c₂ c₃ : K}
+    [IsSimpleRing ℍ[K,c₁,c₂,c₃]] {N : Subgroup ℍ[K,c₁,c₂,c₃]ˣ} [N.Normal]
+    {n : ℍ[K,c₁,c₂,c₃]} (hn₀ : n ≠ 0) (hn : n * n = 0)
+    {u : ℍ[K,c₁,c₂,c₃]ˣ} (hu : u ∈ N) (hun : u.val = 1 + n) :
     (Units.map (normFormMonoidHom c₁ c₂ c₃)).ker ≤ N := by
+  rcases IsSimpleRing.isDomain_or_nonempty_algEquiv_matrix (K := K) (A := ℍ[K,c₁,c₂,c₃])
+    Nat.prime_two (finrank_eq_four c₁ c₂ c₃) with hD | ⟨⟨e⟩⟩
+  · exact absurd (mul_self_eq_zero.1 hn) hn₀
   let E : ℍ[K,c₁,c₂,c₃]ˣ ≃* Matrix.GeneralLinearGroup (Fin 2) K := Units.mapEquiv e.toMulEquiv
-  have hn : (N.map E.toMonoidHom).Normal := ‹N.Normal›.map _ E.surjective
-  rcases (Subgroup.normal_iff_le_center_or_ker_det_le _
-    (Matrix.SL2.commutator_eq_top hc₀ hc)).1 hn with h | h
-  · refine absurd (fun x hx ↦ Subgroup.mem_center_iff.2 fun y ↦ E.injective ?_) hN
-    rw [map_mul, map_mul]
-    exact Subgroup.mem_center_iff.1 (h ⟨x, hx, rfl⟩) (E y)
-  · intro x hx
-    have hx2 : E x ∈ (Matrix.GeneralLinearGroup.det : _ →* Kˣ).ker := by
-      rw [MonoidHom.mem_ker, Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply, Units.val_one,
-        Units.coe_mapEquiv]
-      exact (det_apply_eq_normForm_of_algEquiv_matrix e x).trans
-        ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hx)
-    obtain ⟨y, hy, hxy⟩ := h hx2
-    exact E.injective hxy ▸ hy
+  have hEu : (E u).val - 1 = e n := by simp [E, hun]
+  have hEu₁ : E u ≠ 1 := fun h ↦ hn₀ <| e.injective <| by simp [← hEu, h]
+  -- every elementary matrix is conjugate to the image of `u`, and these generate `SL₂(K)`
+  have h : (Matrix.GeneralLinearGroup.det : _ →* Kˣ).ker ≤ N.comap E.symm.toMonoidHom := by
+    rw [← elementarySubgroup_eq_ker_det_of_euclideanDomain, elementarySubgroup_le_iff]
+    intro i j hij a
+    rcases eq_or_ne (transvectionUnit hij a) 1 with ha | ha
+    · rw [ha]
+      exact one_mem _
+    obtain ⟨g, hg⟩ := isConj_iff.1 <| isConj_of_isNilpotent_sub_one hEu₁ ha
+      ⟨2, by rw [hEu, pow_two, ← map_mul, hn, map_zero]⟩
+      ⟨2, by rw [coe_transvectionUnit_eq_one_add_single, add_sub_cancel_left, pow_two,
+        Matrix.single_mul_single_of_ne _ _ _ _ hij.symm]⟩
+    rw [Subgroup.mem_comap, ← hg]
+    simpa using ‹N.Normal›.conj_mem u hu (E.symm g)
+  intro x hx
+  have hx2 : E x ∈ (Matrix.GeneralLinearGroup.det : _ →* Kˣ).ker := by
+    rw [MonoidHom.mem_ker, Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply, Units.val_one,
+      Units.coe_mapEquiv]
+    exact (det_apply_eq_normForm_of_algEquiv_matrix e x).trans
+      ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hx)
+  simpa using h hx2
 
 end Split
 

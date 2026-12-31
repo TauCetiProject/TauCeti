@@ -39,19 +39,23 @@ public section
 open scoped Quaternion
 open _root_.QuaternionAlgebra
 
-namespace TauCeti.QuaternionAlgebra
+namespace TauCeti
+
+/-- Let `s` be an additive section of a ring homomorphism `p : R → L` with `s (p t * y) = t * s y`.
+Then `s 1` is an idempotent of `R`. -/
+theorem isIdempotentElem_section_one {R L : Type*} [CommRing R] [CommRing L] {p : R →+* L}
+    {s : L →+ R} (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y) :
+    IsIdempotentElem (s 1) := by
+  rw [IsIdempotentElem, ← hs, hps, mul_one]
+
+namespace QuaternionAlgebra
 
 variable {R L : Type*} [CommRing R] [CommRing L] {a b c : R} {a' b' c' : L} {p : R →+* L}
   {s : L →+ R}
 
-/-- The image of `1` under such a section is idempotent. -/
-theorem isIdempotentElem_section_one (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y) :
-    IsIdempotentElem (s 1) := by
-  rw [IsIdempotentElem, ← hs, hps, mul_one]
-
 /-- Two quaternions over `R` have the same image over `L` exactly when their multiples by the
 idempotent `s 1` agree. -/
-theorem section_one_smul_eq_iff (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y)
+theorem section_one_smul_eq_iff_map_eq_map (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y)
     (ha : p a = a') (hb : p b = b') (hc : p c = c') {x y : ℍ[R,a,b,c]} :
     s 1 • x = s 1 • y ↔ map a b c p ha hb hc x = map a b c p ha hb hc y := by
   have key (t u : R) : s 1 * t = s 1 * u ↔ p t = p u := by
@@ -68,10 +72,10 @@ def extendByOne (a b c : R) (p : R →+* L) (s : L →+ R) (hs : ∀ t y, s (p t
     ℍ[L,a',b',c'] →* ℍ[R,a,b,c] where
   toFun x := (isIdempotentElem_section_one hs hps).cut ⟨s x.re, s x.imI, s x.imJ, s x.imK⟩
   map_one' := by
-    rw [IsIdempotentElem.cut_eq_one_iff, section_one_smul_eq_iff hs hps ha hb hc]
+    rw [IsIdempotentElem.cut_eq_one_iff, section_one_smul_eq_iff_map_eq_map hs hps ha hb hc]
     ext <;> simp [hps]
   map_mul' x y := by
-    rw [← map_mul, IsIdempotentElem.cut_eq_cut_iff, section_one_smul_eq_iff hs hps ha hb hc,
+    rw [← map_mul, IsIdempotentElem.cut_eq_cut_iff, section_one_smul_eq_iff_map_eq_map hs hps ha hb hc,
       map_mul]
     ext <;> simp [hps]
 
@@ -84,7 +88,7 @@ theorem extendByOne_map (x : ℍ[R,a,b,c]) :
     extendByOne a b c p s hs hps ha hb hc (map a b c p ha hb hc x) =
       (isIdempotentElem_section_one hs hps).cut x := by
   refine (IsIdempotentElem.cut_eq_cut_iff _).2 ?_
-  rw [section_one_smul_eq_iff hs hps ha hb hc]
+  rw [section_one_smul_eq_iff_map_eq_map hs hps ha hb hc]
   ext <;> simp [hps]
 
 /-- The coordinates of the extension by one. -/
@@ -118,7 +122,7 @@ theorem mul_extendByOne_eq_extendByOne_mul {x : ℍ[R,a,b,c]} {y z : ℍ[L,a',b'
       extendByOne a b c p s hs hps ha hb hc z * x := by
   obtain ⟨y, rfl⟩ : ∃ Y, map a b c p ha hb hc Y = y := ⟨_, map_extendByOne hs hps ha hb hc y⟩
   obtain ⟨z, rfl⟩ : ∃ Z, map a b c p ha hb hc Z = z := ⟨_, map_extendByOne hs hps ha hb hc z⟩
-  rw [← map_mul, ← map_mul, ← section_one_smul_eq_iff hs hps ha hb hc] at h
+  rw [← map_mul, ← map_mul, ← section_one_smul_eq_iff_map_eq_map hs hps ha hb hc] at h
   simp only [extendByOne_map, IsIdempotentElem.cut_apply, mul_add, add_mul, mul_smul_comm,
     smul_mul_assoc, mul_one, one_mul, h]
 
@@ -149,4 +153,6 @@ theorem normForm_extendByOne (x : ℍ[L,a',b',c']) :
   linear_combination (x.re ^ 2 + b * x.re * x.imI - a * x.imI ^ 2 - c * x.imJ ^ 2 -
     b * c * x.imJ * x.imK + a * c * x.imK ^ 2 - 2 * x.re + 1 - b * x.imI) * he
 
-end TauCeti.QuaternionAlgebra
+end QuaternionAlgebra
+
+end TauCeti

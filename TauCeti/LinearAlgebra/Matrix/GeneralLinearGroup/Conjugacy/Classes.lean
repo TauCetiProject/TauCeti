@@ -84,6 +84,8 @@ describing the centralizer of a non-scalar matrix rather than its conjugacy clas
   `TauCeti.isConj_scalar_iff`: two scalar elements are conjugate only when they are equal.
 * `TauCeti.isConj_iff_of_notMem_range_scalar`: **the classification**, two non-scalar elements of
   `GL₂(F)` are conjugate exactly when they have the same trace and the same determinant.
+* `TauCeti.isConj_of_isNilpotent_sub_one`: the nontrivial unipotent elements of `GL₂(F)` are all
+  conjugate.
 * `TauCeti.isConj_iff_charpoly_eq_of_isSemisimple_gl2`: semisimple elements of `GL₂(F)` are
   conjugate exactly when their characteristic polynomials agree.
 * `TauCeti.GL2NonSplitTorus.isConj_gl2NonSplitTorusHom_iff`: the elements of the non-split torus
@@ -221,6 +223,33 @@ theorem isConj_iff_of_notMem_range_scalar {g h : GL (Fin 2) F}
   have hg' := isConj_companionGL hg
   rw [hcomp] at hg'
   exact hg'.trans (isConj_companionGL hh).symm
+
+/-- An element `g ≠ 1` of `GL₂(F)` with `g - 1` nilpotent is not scalar, and it has trace `2` and
+determinant `1`. -/
+private theorem notMem_range_scalar_and_trace_eq_and_det_eq_of_isNilpotent_sub_one
+    {g : GL (Fin 2) F} (hg₁ : g ≠ 1) (hg : IsNilpotent (g.val - 1)) :
+    g.val ∉ Set.range (Matrix.scalar (Fin 2)) ∧ g.val.trace = 2 ∧ g.val.det = 1 := by
+  have ht := (Matrix.isNilpotent_trace_of_isNilpotent hg).eq_zero
+  have hd : (g.val - 1).det = 0 := by
+    obtain ⟨k, hk⟩ := hg
+    exact eq_zero_of_pow_eq_zero (n := k) (by rw [← Matrix.det_pow, hk, Matrix.det_zero])
+  refine ⟨?_, by simpa [sub_eq_zero] using ht, ?_⟩
+  · rintro ⟨r, hr⟩
+    rw [← hr, ← map_one (Matrix.scalar (Fin 2)), ← map_sub,
+      IsNilpotent.map_iff fun _ _ ↦ Matrix.scalar_inj.1, isNilpotent_iff_eq_zero, sub_eq_zero] at hg
+    exact hg₁ (Units.ext (by rw [← hr, hg, map_one, Units.val_one]))
+  · rw [Matrix.trace_fin_two] at ht
+    simp [Matrix.det_fin_two] at hd ht ⊢
+    linear_combination ht + hd
+
+/-- **The nontrivial unipotent elements of `GL₂(F)` are all conjugate**, over any field `F`. -/
+theorem isConj_of_isNilpotent_sub_one {g h : GL (Fin 2) F} (hg₁ : g ≠ 1) (hh₁ : h ≠ 1)
+    (hg : IsNilpotent (g.val - 1)) (hh : IsNilpotent (h.val - 1)) : IsConj g h := by
+  obtain ⟨hgs, hgt, hgd⟩ :=
+    notMem_range_scalar_and_trace_eq_and_det_eq_of_isNilpotent_sub_one hg₁ hg
+  obtain ⟨hhs, hht, hhd⟩ :=
+    notMem_range_scalar_and_trace_eq_and_det_eq_of_isNilpotent_sub_one hh₁ hh
+  exact (isConj_iff_of_notMem_range_scalar hgs hhs).2 ⟨hgt.trans hht.symm, hgd.trans hhd.symm⟩
 
 /-- Two elements of `GL₂(F)` whose actions on `Fin 2 → F` are semisimple are conjugate over
 `F` if and only if their characteristic polynomials agree. Without semisimplicity, the

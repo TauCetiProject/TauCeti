@@ -50,10 +50,15 @@ elements of `D(F_u)ˣ` lying in `H` form a normal subgroup.
 
 If `D` is a division algebra, the first step is that every `x ∈ D¹(𝔸_F)` is a limit of conjugates of
 elements of `H`. Local elements of reduced norm `1` are conjugate when their reduced traces agree
-and are not `±2`. At each place the reduced traces of the elements of reduced norm `1` near `x` contain a
-nonempty open set that avoids `±2`, so additive strong approximation supplies a `t ∈ F` lying in all
-these sets, which by the Hasse-Minkowski theorem is the trace of an element of `D¹(F)`. As `Dˣ 𝔸_Fˣ \ D(𝔸_F)ˣ` is compact, the conjugates of `H` form a closed set, so `x` itself
-is conjugate to an element of `H`. For `x` supported at one place, normality gives `x ∈ H`.
+and are not `±2`. At each place other than `v` the reduced traces of the elements of reduced norm
+`1` near `x` contain a nonempty open set. It is the ring of local integers at almost all places, and
+it avoids `±2` at the infinite places. So additive strong approximation away from `v` supplies a
+`t ∈ F` lying in all these sets. As `D` splits at `v`, it has an element of reduced trace `t` and
+reduced norm `1` there too, and by the Hasse-Minkowski theorem `t` is the trace of an element of
+`D¹(F)`. That element is conjugate to one near `x` at the places other than `v`, and an element of
+`D¹(F_v)` corrects its component at `v`. As `Dˣ 𝔸_Fˣ \ D(𝔸_F)ˣ` is compact, the conjugates of `H`
+form a closed set, so `x` itself is conjugate to an element of `H`. For `x` supported at one place,
+normality gives `x ∈ H`.
 
 If `D` is the matrix algebra, then `H` contains the unipotents `1 + t n` for `t ∈ 𝔸_F` and `n ∈ D`
 of square zero, again by additive strong approximation. A normal subgroup of `D(F_u)ˣ` containing
@@ -81,6 +86,13 @@ variable {F : Type*} [Field F] [NumberField F] {a b : Fˣ}
 
 /-! ### Local conjugacy -/
 
+omit [NumberField F] in
+variable (a b) in
+/-- The algebra `D` is simple over every extension of `F` of characteristic zero. -/
+private theorem isSimpleRing_algebraMap {K : Type*} [Field K] [CharZero K] [Algebra F K] :
+    IsSimpleRing ℍ[K,algebraMap F K a,algebraMap F K b] :=
+  isSimpleRing_of_j_sq_mul_discr_ne_zero (by simp [QuadraticAlgebra.discr_def])
+
 /-- A rational quaternion of reduced norm `1` and reduced trace `t ≠ ±2` is conjugate over an
 extension `K` of `F` to every quaternion of reduced norm `1` and reduced trace `t`. -/
 private theorem exists_conj_map_eq {K : Type*} [Field K] [Algebra F K]
@@ -90,13 +102,13 @@ private theorem exists_conj_map_eq {K : Type*} [Field K] [Algebra F K]
     ∃ g : ℍ[K,algebraMap F K a,algebraMap F K b]ˣ,
       g.val * map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y * g⁻¹.val = z := by
   have := charZero_of_injective_algebraMap (algebraMap F K).injective
-  have := isSimpleRing_of_j_sq_mul_discr_ne_zero (a := algebraMap F K a) (b := 0)
-    (c := algebraMap F K b) (by simp [QuadraticAlgebra.discr_def])
+  have := isSimpleRing_algebraMap (K := K) a b
   have hx : reducedTrace _ 0 _ (map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y) =
       algebraMap F K t := by rw [reducedTrace_map, hy]
   have hx1 : normForm _ 0 _ (map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y) = 1 := by
     rw [normForm_map, hy1, map_one]
-  obtain ⟨g, hg⟩ := isConj_of_reducedTrace_eq_of_normForm_eq (hx.trans hz.symm) (hx1.trans hz1.symm)
+  obtain ⟨g, hg⟩ := isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne (hx.trans hz.symm)
+    (hx1.trans hz1.symm)
     fun h ↦ h4 ((algebraMap F K).injective (by rw [map_pow, ← hx, h, hx1, mul_one, map_ofNat]))
   exact ⟨g, (Units.mul_inv_eq_iff_eq_mul _).2 hg.eq⟩
 
@@ -478,19 +490,6 @@ private theorem ker_le_of_isDomain [IsDomain ℍ[F,(a : F),(b : F)]] {v₀ : Hei
 
 /-! ### Split algebras -/
 
-omit [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
-  [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]] in
-/-- Cutting the adelic unipotent `1 + t n` at the place `i` gives `1 + (e t) n`, where `e` is the
-idempotent at `i`. -/
-private theorem unitsMap_cut_oneAddSMul (i : InfinitePlace F ⊕ HeightOneSpectrum (𝓞 F))
-    {n : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]} (hn : n * n = 0) (t : 𝔸[F]) :
-    Units.map ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem i).cut
-        (Units.oneAddSMul 𝔸[F] hn (.ofAdd t)) =
-      Units.oneAddSMul 𝔸[F] hn (.ofAdd (AdeleRing.placeIdempotent F i * t)) := by
-  ext1
-  simp only [Units.coe_map, Units.coe_oneAddSMul, IsIdempotentElem.cut_apply, toAdd_ofAdd]
-  module
-
 /-- The closure of `D¹(F) D¹(F_v)` contains the adelic unipotents `1 + t n` for rational `n`, since
 `F + F_v` is dense in the adeles. -/
 private theorem oneAddSMul_mem (v₀ : HeightOneSpectrum (𝓞 F)) {n : ℍ[F,(a : F),(b : F)]}
@@ -523,42 +522,8 @@ private theorem oneAddSMul_mem (v₀ : HeightOneSpectrum (𝓞 F)) {n : ℍ[F,(a
       obtain rfl | hv := eq_or_ne v v₀
       · simp
       · simp [h2 v hv]
-    rw [unitsMap_finitePlaceEmbedding_evalFinitePlace, unitsMap_cut_oneAddSMul, hs']
-
-omit [NumberField F] in
-/-- A normal subgroup of the unit group of `ℍ[K,a,b]` containing `1 + n` for a nonzero element `n`
-of `ℍ[F,a,b]` of square zero contains the units of reduced norm `1`. -/
-private theorem ker_le_of_mem {K : Type*} [Field K] [CharZero K] [Algebra F K]
-    {n : ℍ[F,(a : F),(b : F)]} (hn0 : n ≠ 0)
-    (hnt : reducedTrace _ 0 _ n = 0) (hnn : normForm _ 0 _ n = 0)
-    {S : Subgroup ℍ[K,algebraMap F K a,algebraMap F K b]ˣ} [S.Normal]
-    {u : ℍ[K,algebraMap F K a,algebraMap F K b]ˣ} (hu : u ∈ S)
-    (hun : u.val = 1 + map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl n) :
-    (Units.map (normFormMonoidHom (algebraMap F K a) 0 (algebraMap F K b))).ker ≤ S := by
-  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
-  -- By definition `a'` and `b'` have the values `algebraMap F K a` and `algebraMap F K b`, so the
-  -- lemmas on `ℍ[K,a',b']` below apply to `ℍ[K,algebraMap F K a,algebraMap F K b]`.
-  let a' : Kˣ := Units.map (algebraMap F K : F →* K) a
-  let b' : Kˣ := Units.map (algebraMap F K : F →* K) b
-  set n' := map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl n
-  have hn' : n' ≠ 0 := (map_ne_zero_iff _ ((map_injective_iff _ _ _ (algebraMap F K) rfl
-    (map_zero _) rfl).2 (algebraMap F K).injective)).2 hn0
-  have ht : reducedTrace _ 0 _ n' = 0 := (reducedTrace_map ..).trans (by rw [hnt, map_zero])
-  have hN : normForm _ 0 _ n' = 0 := (normForm_map ..).trans (by rw [hnn, map_zero])
-  rcases forall_isUnit_or_nonempty_algEquiv_matrix a' b' with hD | ⟨⟨e⟩⟩
-  · exact absurd hN ((isUnit_iff_normForm_isUnit _ _ _ _).1 (hD n' hn')).ne_zero
-  · let e : ℍ[K,algebraMap F K a,algebraMap F K b] ≃ₐ[K] Matrix (Fin 2) (Fin 2) K := e
-    refine ker_units_map_normFormMonoidHom_le_of_normal (N := S) e two_ne_zero
-      (by norm_num) fun h ↦ hn' ?_
-    -- a central unit is a scalar, and `1 + n'` is one only if `n' = 0`
-    obtain ⟨r, hr⟩ := (center_units_eq_range_unitsMap_algebraMap a' b'
-      (IsRegular.of_ne_zero two_ne_zero).left).le (h hu)
-    have hr : (r : ℍ[K,algebraMap F K a,algebraMap F K b]) = 1 + n' :=
-      (congrArg Units.val hr).trans hun
-    have h1 := congrArg (reducedTrace _ 0 _) hr
-    rw [reducedTrace_coe, map_add, ht, reducedTrace_one, add_zero] at h1
-    rw [mul_left_cancel₀ two_ne_zero (h1.trans (mul_one 2).symm), coe_one] at hr
-    exact left_eq_add.1 hr
+    rw [unitsMap_finitePlaceEmbedding_evalFinitePlace, IsIdempotentElem.unitsMap_cut_oneAddSMul,
+      toAdd_ofAdd, hs']
 
 omit [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]] in
@@ -576,16 +541,19 @@ private theorem ker_le_comap_of_oneAddSMul_mem {L : Type*} [Field L] [CharZero L
       Units.map ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem i).cut x)
     {H : Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
     (hH : (H.comap (Units.map J)).Normal)
-    {n : ℍ[F,(a : F),(b : F)]} (hn0 : n ≠ 0) (hnt : reducedTrace _ 0 _ n = 0)
-    (hnn : normForm _ 0 _ n = 0)
+    {n : ℍ[F,(a : F),(b : F)]} (hn0 : n ≠ 0) (hn : n * n = 0)
     (hN : map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl n *
       map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl n = 0)
     (h : ∀ t : 𝔸[F], Units.oneAddSMul 𝔸[F] hN (.ofAdd t) ∈ H) :
     (Units.map (normFormMonoidHom (algebraMap F L a) 0 (algebraMap F L b))).ker ≤
       H.comap (Units.map J) := by
-  refine ker_le_of_mem hn0 hnt hnn
+  have := isSimpleRing_algebraMap (K := L) a b
+  refine ker_units_map_normFormMonoidHom_le_of_one_add_mem
+    (n := map (a : F) 0 (b : F) (algebraMap F L) rfl (map_zero _) rfl n)
+    ((map_ne_zero_iff _ ((map_injective_iff ..).2 (algebraMap F L).injective)).2 hn0)
+    (by rw [← map_mul, hn, map_zero])
     (u := Units.map E.toMonoidHom (Units.oneAddSMul 𝔸[F] hN (.ofAdd 1))) ?_ (by simp [hE])
-  rw [Subgroup.mem_comap, hJE, unitsMap_cut_oneAddSMul]
+  rw [Subgroup.mem_comap, hJE, IsIdempotentElem.unitsMap_cut_oneAddSMul]
   exact h _
 
 /-- **The case of a split algebra.** If `D` is isomorphic to `M₂(F)`, then the closure of
@@ -605,10 +573,10 @@ private theorem ker_le_of_algEquiv_matrix
   exact ker_le_of_places hcl
     (fun w ↦ ker_le_comap_of_oneAddSMul_mem (evalInfinitePlace_map w)
       (unitsMap_infinitePlaceEmbedding_evalInfinitePlace w) (normal_comap_infinite hcl hr w)
-      hn0 hnt hnn hN hmem)
+      hn0 hn hN hmem)
     fun v ↦ ker_le_comap_of_oneAddSMul_mem (evalFinitePlace_map v)
       (unitsMap_finitePlaceEmbedding_evalFinitePlace v) (normal_comap_finite hcl hr v)
-      hn0 hnt hnn hN hmem
+      hn0 hn hN hmem
 
 end Generated
 
