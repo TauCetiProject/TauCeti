@@ -56,11 +56,13 @@ theorem seriesJet_def {R : Type*} [Ring R] [TopologicalSpace R]
   (rfl)
 
 /-- A summable Hasse derivative series has sum given by the jet component divided by `j!`. -/
-theorem _root_.Summable.hasSum_seriesJet {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] [TopologicalSpace 𝕜]
+theorem _root_.Summable.hasSum_seriesJet {𝕜 : Type*} [DivisionRing 𝕜] [CharZero 𝕜]
+    [TopologicalSpace 𝕜]
     {a : ℕ → 𝕜} {α μ : 𝕜} {j : ℕ} {L : SummationFilter ℕ}
     (h : Summable (seriesHasseDerivTerm a α μ j) L) :
     HasSum (seriesHasseDerivTerm a α μ j) (seriesJet a α L μ j / (j.factorial : 𝕜)) L := by
-  rw [seriesJet_def, mul_div_cancel_left₀ _ (by exact_mod_cast j.factorial_ne_zero)]
+  rw [seriesJet_def, Nat.cast_comm j.factorial,
+    mul_div_cancel_right₀ _ (by exact_mod_cast j.factorial_ne_zero)]
   exact h.hasSum
 
 /-- For an unconditionally summable derivative series, the jet component agrees with the

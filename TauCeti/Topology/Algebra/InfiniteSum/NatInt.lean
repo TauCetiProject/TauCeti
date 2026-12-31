@@ -157,12 +157,12 @@ theorem multipliable_conditional_nat_iff {α : Type*} [CommMonoid α] [Topologic
       ∃ a, Filter.Tendsto (fun N ↦ ∏ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
   exists_congr fun _ ↦ hasProd_conditional_nat_iff
 
-/-- A sequence in a topological commutative group is conditionally multipliable if and only if
-its tail starting at `k` is conditionally multipliable. -/
-@[to_additive /-- A sequence in a topological additive commutative group is conditionally summable
-if and only if its tail starting at `k` is conditionally summable. -/]
+/-- In a commutative group with separately continuous multiplication, a sequence is conditionally
+multipliable if and only if its tail starting at `k` is conditionally multipliable. -/
+@[to_additive /-- In an additive commutative group with separately continuous addition, a sequence
+is conditionally summable if and only if its tail starting at `k` is conditionally summable. -/]
 theorem multipliable_conditional_nat_add_iff {G : Type*} [CommGroup G]
-    [TopologicalSpace G] [IsTopologicalGroup G] {f : ℕ → G} (k : ℕ) :
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {f : ℕ → G} (k : ℕ) :
     Multipliable (fun n ↦ f (n + k)) (SummationFilter.conditional ℕ) ↔
       Multipliable f (SummationFilter.conditional ℕ) := by
   have hprod (n : ℕ) : (∏ i ∈ Finset.range n, f (i + k)) =
@@ -174,8 +174,9 @@ theorem multipliable_conditional_nat_add_iff {G : Type*} [CommGroup G]
     refine ⟨v * ∏ i ∈ Finset.range k, f i, (Filter.tendsto_add_atTop_iff_nat k).mp ?_⟩
     simpa only [div_mul_cancel] using hv.mul_const (∏ i ∈ Finset.range k, f i)
   · rintro ⟨v, hv⟩
-    exact ⟨v / ∏ i ∈ Finset.range k, f i,
-      ((Filter.tendsto_add_atTop_iff_nat k).mpr hv).div_const' _⟩
+    refine ⟨v / ∏ i ∈ Finset.range k, f i, ?_⟩
+    simpa only [div_eq_mul_inv] using
+      ((Filter.tendsto_add_atTop_iff_nat k).mpr hv).mul_const (∏ i ∈ Finset.range k, f i)⁻¹
 
 open Filter Topology in
 /-- If the partial products of a sequence in a topological commutative group converge, then
