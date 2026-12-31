@@ -148,9 +148,10 @@ theorem pinnedHom_comp_pinnedHom :
 
 /-- For a pinned isomorphism the homomorphism of L-groups is the inverse of the change of
 pinning. -/
-theorem pinnedHom_apply_eq_changeOfPinning_symm {p' : Pinning R H' r} {M' : p'.torus.RootModel p'.borel b'}
-    {g : P.Equiv P'} {e : H ≅ H'} (he : M.IsPinnedIso M' g e) (L' : M'.PinnedAction a')
-    (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut)) (x : LGroup L'.coordinate K) :
+theorem pinnedHom_apply_eq_changeOfPinning_symm {p' : Pinning R H' r}
+    {M' : p'.torus.RootModel p'.borel b'} {g : P.Equiv P'} {e : H ≅ H'} (he : M.IsPinnedIso M' g e)
+    (L' : M'.PinnedAction a') (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut))
+    (x : LGroup L'.coordinate K) :
     pinnedHom K he.isPinnedHom L L' (fun γ ↦ by
         rw [ha, RootPairing.Equiv.autCongr_toHom_comp]) x =
       (changeOfPinning K he L L' ha).symm x := by

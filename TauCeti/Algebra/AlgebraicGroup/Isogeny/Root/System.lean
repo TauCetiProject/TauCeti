@@ -10,13 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Surjectivity
-import TauCeti.Algebra.DirectSum.Supported
 import Mathlib.Algebra.Category.Grp.Injective
 
 /-!
@@ -44,9 +42,9 @@ finite.
   `p α`, so it is equal to this image.
 * It is injective on all root spaces if it is so on `Lie T'`, as `h ≠ 0`.
 
-A homomorphism to a connected group with surjective differential is dominant, and one with
-injective differential has finite kernel. A finite normal subgroup of `G'` is central in
-characteristic zero, and so it is contained in `T'`.
+A homomorphism to a connected group with surjective differential is dominant. A homomorphism from
+`G'` with injective differential has finite étale kernel. As `G'` is connected, this kernel is
+central, and so it is contained in `T'`.
 
 The differential would not be bijective for the Frobenius isogeny, so this proof is special to
 characteristic zero.
@@ -199,8 +197,7 @@ theorem injective_of_injective_of_forall_mem_nontrivialAdjointWeights
     Function.Injective φ.hom := by
   refine CommHopfAlgCat.injective_of_surjective_differential (D := k) hH.geometricallyConnected
     φ.hom ?_
-  rw [show ⇑(derivationCompLieHom (B := k) φ.hom) = derivationComp φ.hom from
-    funext (derivationCompLieHom_apply φ.hom)]
+  rw [funext (derivationCompLieHom_apply φ.hom)]
   refine φ.hom.cotangentSpaceMap_injective_iff_derivationComp_surjective.mp ?_
   rw [← LinearMap.dualMap_surjective_iff, ← dualCotangentMap_eq_dualMap]
   exact dualCotangentMap_surjective h hp hH hH' hroot
@@ -230,29 +227,14 @@ split maximal tori has finite kernel. -/
 private theorem dualCotangentMap_injective
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H')) :
     Function.Injective (dualCotangentMap φ.hom) := by
+  refine (φ.hom.dualCotangentMap_injective_iff_forall_injOn T'.coordinateMap.hom).mpr fun α ↦
+    LinearMap.disjoint_ker_iff_injOn.mp (LinearMap.disjoint_ker.mpr fun x hx hx₀ ↦ ?_)
+  by_cases hα : α = 1
+  · exact eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hH' (hα ▸ hx) hx₀
   -- On a root space: the coroot vector of an `sl₂`-triple would be in the kernel.
-  have hroot (α : Multiplicative (ULift.{u} (Fin r') →₀ ℤ)) :
-      ∀ x ∈ adjointWeightSpace T'.coordinateMap.hom α, dualCotangentMap φ.hom x = 0 → x = 0 := by
-    intro x hx hx₀
-    by_cases hα : α = 1
-    · exact eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hH' (hα ▸ hx) hx₀
-    by_contra hne
-    obtain ⟨c, hc, hc₀, hc', -⟩ := exists_mem_one_of_dualCotangentMap_eq_zero hH' hα hx hx₀ hne
-    exact hc₀ (eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hH' hc hc')
-  let : DecidableEq (SplitTorus.characterGroup (ULift.{u} (Fin r'))) := Classical.decEq _
-  -- The differential respects the decompositions into weight spaces.
-  let _ := (isInternal_adjointWeightSpace T'.coordinateMap.hom).chooseDecomposition
-  let _ := (isInternal_adjointWeightSpace (T'.coordinateMap.hom.comp φ.hom)).chooseDecomposition
-  have hinj := (dualCotangentMap φ.hom).injective_comp_subtype_iSup_of_injOn (S := Set.univ)
-    (fun α _ hx ↦ φ.hom.dualCotangentMap_mem_adjointWeightSpace _ α hx) fun α _ ↦
-      LinearMap.disjoint_ker_iff_injOn.mp (LinearMap.disjoint_ker.mpr (hroot α))
-  have htop (x) : x ∈ ⨆ α : (Set.univ : Set (SplitTorus.characterGroup (ULift.{u} (Fin r')))),
-      adjointWeightSpace T'.coordinateMap.hom α := by
-    rw [iSup_subtype, iSup_univ, (isInternal_adjointWeightSpace _).submodule_iSup_eq_top]
-    exact Submodule.mem_top
-  intro x y hxy
-  exact congrArg Subtype.val (@hinj ⟨x, htop x⟩ ⟨y, htop y⟩
-    (by simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using hxy))
+  by_contra hne
+  obtain ⟨c, hc, hc₀, hc', -⟩ := exists_mem_one_of_dualCotangentMap_eq_zero hH' hα hx hx₀ hne
+  exact hc₀ (eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hH' hc hc')
 
 omit hp in
 /-- The differential of a homomorphism from a reductive group is injective on the Lie algebra if its
@@ -260,11 +242,8 @@ restriction to split maximal tori has finite kernel. -/
 private theorem derivationCompLieHom_injective
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H')) :
     Function.Injective (derivationCompLieHom (B := k) φ.hom) := by
-  refine .of_comp_right (g := cotangentLinearEquiv (R := k) (A := H') (B := k)) ?_
-    (cotangentLinearEquiv (R := k) (A := H') (B := k)).surjective
-  convert (cotangentLinearEquiv (R := k) (A := H) (B := k)).injective.comp
-    (dualCotangentMap_injective h hH') using 1
-  exact funext fun x ↦ by simp [derivationCompLieHom_apply, cotangentLinearEquiv_dualCotangentMap]
+  rw [funext (derivationCompLieHom_apply φ.hom), ← φ.hom.dualCotangentMap_injective_iff]
+  exact dualCotangentMap_injective h hH'
 
 omit hp in
 /-- **The torus contains the kernel.** Over a field of characteristic zero, let `Spec H' → Spec H`
@@ -273,15 +252,11 @@ tori. If `p : X → X'` has finite cokernel, then the torus of `Spec H'` contain
 theorem definingIdeal_le_kernelHopfIdeal_of_finite_quotient
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H')) :
     T'.definingIdeal ≤ CommHopfAlgCat.kernelHopfIdeal φ := by
-  -- The kernel is finite because the differential is injective, and reduced by Cartier's theorem.
-  have : Module.Finite k (CommHopfAlgCat.quotient H' (CommHopfAlgCat.kernelHopfIdeal φ)) :=
-    CommHopfAlgCat.moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective
-      (derivationCompLieHom_injective h hH')
-  have : IsReduced (CommHopfAlgCat.quotient H' (CommHopfAlgCat.kernelHopfIdeal φ)) :=
-    HopfAlgebra.isReduced_of_charZero k _
+  have := hH'.geometricallyConnected.connectedSpace
+  -- The kernel is finite and étale because the differential is injective, so it is central.
   exact T'.definingIdeal_le_of_isCentral hH'
-    ((CommHopfAlgCat.isNormal_kernelHopfIdeal φ).isCentral_of_finite_of_isReduced
-      hH'.geometricallyConnected)
+    (CommHopfAlgCat.isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective
+      (derivationCompLieHom_injective h hH'))
 
 /-- **A criterion for isogenies of split reductive groups.** Over a field of characteristic zero,
 let `Spec H' → Spec H` be a homomorphism of reductive groups that restricts to `D(p) : D(X') → D(X)`
