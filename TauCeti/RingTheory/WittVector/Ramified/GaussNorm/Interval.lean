@@ -182,17 +182,17 @@ theorem HasGaussNorm.gaussTerm_le_rpow_mul_rpow_pow {σ : ℝ} (h : HasGaussNorm
   exacts [ht.1, h.gaussTerm_le n]
 
 /-- **A bound for the Gauss norm from finitely many coordinates.** Let `0 ≤ s ≤ ρ ≤ σ` and
-`0 ≤ c ≤ 1`, and let `|x|_σ` be finite. If `f(xₙ) ^ (1 / qⁿ) ≤ δ` for `n ≤ N`, then `|x|_ρ` is at
-most the maximum of `δ ^ (ρ - s) |x|_s`, which bounds the terms with `n ≤ N`, and
+`0 ≤ c ≤ 1`, and let `|x|_σ` be finite. If `f(xₙ) ^ (1 / qⁿ) ≤ δ` for `n < N`, then `|x|_ρ` is at
+most the maximum of `δ ^ (ρ - s) |x|_s`, which bounds the terms with `n < N`, and
 `|x|_σ ^ (ρ / σ) (c ^ (1 - ρ / σ)) ^ N`, which bounds the others. -/
 theorem HasGaussNorm.gaussNorm_le_max_of_forall_gaussTerm_le {σ δ : ℝ} {N : ℕ}
     (h : HasGaussNorm f c σ x) (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hs : 0 ≤ s)
-    (hsρ : s ≤ ρ) (hρσ : ρ ≤ σ) (hδ : ∀ n ≤ N, gaussTerm f 1 1 x n ≤ δ) :
+    (hsρ : s ≤ ρ) (hρσ : ρ ≤ σ) (hδ : ∀ n < N, gaussTerm f 1 1 x n ≤ δ) :
     gaussNorm f c ρ x ≤ max (δ ^ (ρ - s) * gaussNorm f c s x)
       (gaussNorm f c σ x ^ (ρ / σ) * (c ^ (1 - ρ / σ)) ^ N) := by
   have hρ := hs.trans hsρ
   refine gaussNorm_le fun n ↦ ?_
-  rcases le_or_gt n N with hn | hn
+  rcases lt_or_ge n N with hn | hn
   · have ht := gaussTerm_nonneg (ρ := 1) hf zero_le_one x n
     have hxs := (h.of_exponent_le hf hc hc1 hs (hsρ.trans hρσ)).gaussTerm_le n
     refine le_max_of_le_left ?_
@@ -212,7 +212,7 @@ theorem HasGaussNorm.gaussNorm_le_max_of_forall_gaussTerm_le {σ δ : ℝ} {N : 
     refine le_max_of_le_right (hle.trans (mul_le_mul_of_nonneg_left ?_
       (Real.rpow_nonneg (gaussNorm_nonneg hf x) _)))
     exact pow_le_pow_of_le_one (Real.rpow_nonneg hc _)
-      (Real.rpow_le_one hc hc1 (sub_nonneg.2 ht.2)) hn.le
+      (Real.rpow_le_one hc hc1 (sub_nonneg.2 ht.2)) hn
 
 /-- For `0 ≤ c ≤ 1` and `σ > 0`, if `|x|_σ` is finite and `x₀` has size zero, then `|x|_ρ` is at
 most any given `ε > c` for some exponent `ρ ∈ (0, σ]`. -/

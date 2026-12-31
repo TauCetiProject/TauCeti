@@ -211,11 +211,11 @@ theorem continuous_puncturedDiscToInterval (hs : 0 < s) (hst : s ≤ t) (htr : t
     ((continuous_apply _).comp continuous_subtypeVal)
 
 /-- The norm of the restriction to an annulus increases with the annulus. -/
-theorem norm_puncturedDiscToInterval_le (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) (h₁ : s ≤ s')
-    (h₁₂ : s' ≤ t') (h₂ : t' ≤ t) (x : D r) :
+theorem norm_puncturedDiscToInterval_le (hs : 0 < s) (htr : t ≤ r) (h₁ : s ≤ s') (h₁₂ : s' ≤ t')
+    (h₂ : t' ≤ t) (x : D r) :
     ‖puncturedDiscToInterval (hs.trans_le h₁) h₁₂ (h₂.trans htr) x‖ ≤
-      ‖puncturedDiscToInterval hs hst htr x‖ := by
-  rw [← intervalRingRestrict_puncturedDiscToInterval hs hst htr h₁ h₁₂ h₂]
+      ‖puncturedDiscToInterval hs (h₁.trans (h₁₂.trans h₂)) htr x‖ := by
+  rw [← intervalRingRestrict_puncturedDiscToInterval hs _ htr h₁ h₁₂ h₂]
   exact norm_intervalRingRestrict_le ..
 
 /-- Functions on the punctured disc are equal if their restrictions to the annuli with exponents in

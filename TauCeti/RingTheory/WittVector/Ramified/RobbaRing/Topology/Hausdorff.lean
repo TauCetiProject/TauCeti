@@ -90,8 +90,9 @@ private noncomputable def smallFractions (i : ℕ) : AddSubgroup R :=
       rw [hpow.gaussTerm_algebraMap_self_pow_mul hπ one_ne_zero, one_pow, one_mul]
       split_ifs with hjl
       exacts [hci, hu _ (by omega)]
-    refine ⟨m + n, _, by simpa only [← sub_eq_add_neg] using pow_add_mul_sub_eq_algebraMap hv hw,
-      fun j hj ↦ ?_⟩
+    refine ⟨m + n, algebraMap O Wᵇ π ^ n * v - algebraMap O Wᵇ π ^ m * w, ?_, fun j hj ↦ ?_⟩
+    · simp only [map_sub, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, ← hv, ← hw]
+      ring
     have hf := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
     have h := hf.gaussTerm_aeval_le (π := π) (c := 1) (ρ := 1) (n := j)
       (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) zero_le_one
@@ -156,8 +157,8 @@ private theorem antitone_stageSubgroup (i : ℕ) : Antitone (stageSubgroup hpow 
   -- Write `y` as a small fraction and a function that is small on both circles.
   obtain ⟨z, m, w, hz, hyz⟩ := exists_pow_mul_eq_algebraMap_norm_puncturedDiscToInterval_sub_lt
     r'.property h le_rfl (lt_min (radius_pos hc.1 i r'.val) (radius_pos hc.1 i r.val)) y
-  have hr' := (norm_puncturedDiscToInterval_le r'.property h le_rfl le_rfl le_rfl h _).trans_lt hyz
-  have hr := (norm_puncturedDiscToInterval_le r'.property h le_rfl h le_rfl le_rfl _).trans_lt hyz
+  have hr' := (norm_puncturedDiscToInterval_le r'.property le_rfl le_rfl le_rfl h _).trans_lt hyz
+  have hr := (norm_puncturedDiscToInterval_le r'.property le_rfl h le_rfl le_rfl _).trans_lt hyz
   rw [← add_sub_cancel z y, map_add]
   refine AddSubgroup.add_mem_sup (of_mem_smallFractions r.property hz ?_) ?_
   · rw [← sub_sub_self y z, map_sub]
@@ -202,8 +203,10 @@ private theorem mem_smallFractions_of_mem_smallSubgroup {i m : ℕ} {w : Wᵇ} {
   refine add_mem hy ?_
   -- The summand in `B_(0,r]` is a difference of fractions.
   obtain ⟨n, v, hv, -⟩ := mem_smallFractions_iff.1 hy
-  have hzw := pow_add_mul_sub_eq_algebraMap hx hv
-  rw [add_sub_cancel_left] at hzw
+  have hzw : algebraMap O R π ^ (m + n) * of hpow hπ hc hr z =
+      algebraMap Wᵇ R (algebraMap O Wᵇ π ^ n * w - algebraMap O Wᵇ π ^ m * v) := by
+    simp only [map_sub, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, ← hx, ← hv]
+    ring
   exact of_mem_smallFractions hr ((pow_mul_of_eq_algebraMap_iff hr).1 hzw) hz
 
 /-! ### Separation -/
@@ -212,16 +215,15 @@ omit [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
   [Fact (π ∈ nonZeroDivisors O)] [Algebra O A] in
 /-- If the coordinates of `w` with `n ≤ m + i` are small, the Gauss norm for the exponent `2 s` is
 small in comparison with those for the exponents `s` and `4 s`. -/
-private theorem gaussNorm_two_mul_le (hc : c ∈ Set.Ioo 0 1) {s K M : ℝ} (hs : 0 < s) {m i : ℕ}
-    {w : W A} (hw : HasGaussNorm f c (4 * s) w) (h₁ : gaussNorm f c s w ≤ c ^ m * K)
+private theorem gaussNorm_two_mul_le (hc0 : 0 < c) (hc1 : c ≤ 1) {s K M : ℝ} (hs : 0 < s)
+    {m i : ℕ} {w : W A} (hw : HasGaussNorm f c (4 * s) w) (h₁ : gaussNorm f c s w ≤ c ^ m * K)
     (h₄ : gaussNorm f c (4 * s) w ≤ c ^ m * K) (ht : ∀ n ≤ m + i, gaussTerm f 1 1 w n ≤ c ^ i)
     (hKM : (c ^ i) ^ s * K ≤ M) (hKM' : K ^ (1 / 2 : ℝ) * (c ^ (1 / 2 : ℝ)) ^ i ≤ M) :
     gaussNorm f c (2 * s) w ≤ c ^ m * M := by
-  have hc0 := hc.1
   have hK : 0 ≤ K := nonneg_of_mul_nonneg_right
     ((gaussNorm_nonneg (apply_nonneg f) w).trans h₁) (pow_pos hc0 m)
-  refine (hw.gaussNorm_le_max_of_forall_gaussTerm_le (apply_nonneg f) hc0.le hc.2.le hs.le
-    (by linarith) (by linarith) ht).trans (max_le ?_ ?_)
+  refine (hw.gaussNorm_le_max_of_forall_gaussTerm_le (apply_nonneg f) hc0.le hc1 hs.le
+    (by linarith) (by linarith) fun n hn ↦ ht n hn.le).trans (max_le ?_ ?_)
   · rw [show 2 * s - s = s by ring]
     calc _ ≤ (c ^ i) ^ s * (c ^ m * K) := by gcongr
       _ = c ^ m * ((c ^ i) ^ s * K) := by ring
@@ -263,8 +265,9 @@ private theorem puncturedDiscToInterval_eq_zero_of_forall_mem {s : ℝ} (hs : 0 
     h14 le_rfl (lt_min (radius_pos hc.1 i (4 * s)) (lt_min hε one_pos)) y
   have hzU : of hpow hπ hc h4 z ∈ smallSubgroup hpow hπ hc i := by
     rw [← sub_sub_self y z, map_sub]
-    exact sub_mem (hy i) <| of_mem_smallSubgroup h4 <| (norm_puncturedDiscToInterval_le hs h14
-      le_rfl h14 le_rfl le_rfl _).trans_lt (hyz.trans_le (min_le_left _ _))
+    exact sub_mem (hy i) <| of_mem_smallSubgroup h4 <|
+      (norm_puncturedDiscToInterval_le hs le_rfl h14 le_rfl le_rfl _).trans_lt
+        (hyz.trans_le (min_le_left _ _))
   obtain ⟨m, w, hw, hwt⟩ := mem_smallFractions_iff.1 <| mem_smallFractions_of_mem_smallSubgroup
     ((pow_mul_of_eq_algebraMap_iff h4).2 hz) hzU
   rw [pow_mul_of_eq_algebraMap_iff h4] at hw
@@ -276,15 +279,15 @@ private theorem puncturedDiscToInterval_eq_zero_of_forall_mem {s : ℝ} (hs : 0 
       gaussNorm f c ρ (w : W A) ≤ c ^ m * K := by
     rw [← pow_mul_norm_puncturedDiscToInterval_self hρ hρ4 hw]
     exact mul_le_mul_of_nonneg_left
-      ((norm_puncturedDiscToInterval_le hs h14 le_rfl hsρ le_rfl hρ4 z).trans hzK)
+      ((norm_puncturedDiscToInterval_le hs le_rfl hsρ le_rfl hρ4 z).trans hzK)
       (pow_nonneg hc.1.le m)
-  have hz2 := gaussNorm_two_mul_le hc hs
+  have hz2 := gaussNorm_two_mul_le hc.1 hc.2.le hs
     (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ w.property hc.1.le hc.2.le h4.le)
     (hnorm hs le_rfl h14) (hnorm h4 h14 le_rfl) hwt hi hi'
   rw [← pow_mul_norm_puncturedDiscToInterval_self (mul_pos two_pos hs) h24 hw] at hz2
   rw [← sub_add_cancel y z, map_add]
   exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le
-    ((norm_puncturedDiscToInterval_le hs h14 le_rfl h12 le_rfl h24 _).trans
+    ((norm_puncturedDiscToInterval_le hs le_rfl h12 le_rfl h24 _).trans
       (hyz.le.trans ((min_le_right _ _).trans (min_le_left _ _))))
     (le_of_mul_le_mul_left hz2 (pow_pos hc.1 m)))
 
