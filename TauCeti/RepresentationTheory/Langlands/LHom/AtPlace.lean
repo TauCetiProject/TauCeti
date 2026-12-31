@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.AtPlace
 public import TauCeti.RepresentationTheory.Langlands.LHom.ConjClass
 public import TauCeti.RepresentationTheory.Langlands.LHom.Descend
 
@@ -29,11 +30,6 @@ compatible with the maps induced by `φ`.
 
 ## Main definitions
 
-* `TauCeti.Langlands.LGroup.unramifiedAction`: the action of `W' ⧸ I`.
-* `TauCeti.Langlands.LGroup.unramifiedConjClass`: the classes over `W' ⧸ I` for two conjugate
-  homomorphisms `W' → W` correspond.
-* `TauCeti.Langlands.LGroup.unramifiedComapClass`: the classes over `W' ⧸ I` for the pull-back of an
-  action along a homomorphism `W → Q`.
 * `TauCeti.Langlands.LHom.atPlace`: the L-homomorphism over `W' ⧸ I` induced by `φ`.
 
 ## Main results
@@ -64,101 +60,6 @@ open CategoryTheory WithConv SemidirectProduct TauCeti.CommHopfAlgCat
 namespace TauCeti.Langlands
 
 universe u
-
-namespace LGroup
-
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W W' : Type*} [Group W]
-  [Group W'] (σ : W →* Aut H) (ι ι' : W' →* W) (I : Subgroup W') [I.Normal]
-
-/-- **The action at an unramified place.** If the normal subgroup `I` of `W'` acts trivially on `G`
-through `ι : W' → W`, this is the action of `W' ⧸ I` on `G`. -/
-def unramifiedAction (h : I ≤ (σ.comp ι).ker) : W' ⧸ I →* Aut H :=
-  QuotientGroup.lift I (σ.comp ι) h
-
-@[simp]
-theorem unramifiedAction_mk (h : I ≤ (σ.comp ι).ker) (w : W') :
-    unramifiedAction σ ι I h w = σ (ι w) :=
-  QuotientGroup.lift_mk ..
-
-/-- The action at a place that the trivial action of `W` induces is trivial. -/
-@[simp]
-theorem unramifiedAction_one (h : I ≤ ((1 : W →* Aut H).comp ι).ker) :
-    unramifiedAction 1 ι I h = 1 :=
-  QuotientGroup.monoidHom_ext _ <| MonoidHom.ext fun w ↦ by simp
-
-@[simp]
-theorem pointsAction_unramifiedAction_mk (h : I ≤ (σ.comp ι).ker) (K : Type*) [CommRing K]
-    [Algebra k K] (w : W') :
-    pointsAction (unramifiedAction σ ι I h) K w = pointsAction σ K (ι w) :=
-  pointsAction_congr (unramifiedAction_mk σ ι I h w) K
-
-instance [Finite σ.range] (h : I ≤ (σ.comp ι).ker) : Finite (unramifiedAction σ ι I h).range :=
-  Finite.Set.subset (σ.range : Set (Aut H)) <| by
-    rintro _ ⟨q, rfl⟩
-    induction q using QuotientGroup.induction_on with | H w => simp
-
-variable {σ ι ι' I} {u : W}
-
-omit [I.Normal] in
-/-- Conjugate homomorphisms `W' → W` have the same normal subgroups that act trivially. -/
-theorem le_ker_comp_of_conj (hι : ∀ w, ι' w = u * ι w * u⁻¹) (h : I ≤ (σ.comp ι).ker) :
-    I ≤ (σ.comp ι').ker := fun w hw ↦ by
-  have hw' : σ (ι w) = 1 := h hw
-  simp [MonoidHom.mem_ker, hι, hw']
-
-variable (hι : ∀ w, ι' w = u * ι w * u⁻¹) (h : I ≤ (σ.comp ι).ker) (h' : I ≤ (σ.comp ι').ker)
-  (K : Type*) [CommRing K] [Algebra k K]
-
-/-- **Change of the homomorphism in its conjugacy class.** If `ι'` is the conjugate of `ι` by `u`,
-then the class of `(g, q)` for `ι` corresponds to the class of `(u(g), q)` for `ι'`. For local Weil
-maps this transports the identification of the local dual group with the global one. -/
-def unramifiedConjClass :
-    ConjClass (unramifiedAction σ ι I h) K ≃ ConjClass (unramifiedAction σ ι' I h') K :=
-  ConjClass.congr (σ u).asIso (.refl _) (fun q ↦ by
-    induction q using QuotientGroup.induction_on with | H w =>
-    rw [MulEquiv.refl_apply, unramifiedAction_mk, unramifiedAction_mk, hι]
-    simp) K
-
-@[simp]
-theorem unramifiedConjClass_mk (x : LGroup (unramifiedAction σ ι I h) K) :
-    unramifiedConjClass hι h h' K (.mk x) = .mk ⟨pointsAction σ K u x.left, x.right⟩ := by
-  rw [unramifiedConjClass, ConjClass.congr_mk]
-  exact congrArg _ (SemidirectProduct.ext (by simp [pointsAction_apply]) (by simp))
-
-/-- The identification of classes for conjugate homomorphisms lies over `W' ⧸ I`. -/
-@[simp]
-theorem right_unramifiedConjClass (c : ConjClass (unramifiedAction σ ι I h) K) :
-    (unramifiedConjClass hι h h' K c).right = c.right := by
-  simp [unramifiedConjClass]
-
-section Comap
-
-variable {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q} {ι' : W' →* Q}
-  (hι : ∀ w, ι' w = κ (ι w)) (h : I ≤ (σ.comp ι').ker) (h' : I ≤ ((σ.comp κ).comp ι).ker)
-
-/-- **Local classes and pull-back.** The classes at a place for the pull-back of an action of `Q`
-along `κ : W → Q` and for `ι : W' → W` are the classes for the action of `Q` and `ι' = κ ∘ ι`. -/
-def unramifiedComapClass :
-    ConjClass (unramifiedAction σ ι' I h) K ≃
-      ConjClass (unramifiedAction (σ.comp κ) ι I h') K :=
-  ConjClass.congr (.refl H) (.refl _) (fun q ↦ by
-    induction q using QuotientGroup.induction_on with | H w => simp [hι]) K
-
-@[simp]
-theorem unramifiedComapClass_mk (x : LGroup (unramifiedAction σ ι' I h) K) :
-    unramifiedComapClass K hι h h' (.mk x) = .mk ⟨x.left, x.right⟩ := by
-  rw [unramifiedComapClass, ConjClass.congr_mk]
-  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
-
-/-- The identification of classes for a pull-back lies over `W' ⧸ I`. -/
-@[simp]
-theorem right_unramifiedComapClass (c : ConjClass (unramifiedAction σ ι' I h) K) :
-    (unramifiedComapClass K hι h h' c).right = c.right := by
-  simp [unramifiedComapClass]
-
-end Comap
-
-end LGroup
 
 namespace LHom
 
@@ -237,14 +138,14 @@ theorem le_ker_cocycle_comap_smul_iff [SeparatelyContinuousMul (LGroup τ E)]
   simp [CrossedCocycle.mem_ker, hw']
 
 omit [I.Normal] [IsTopologicalSemiring E] in
-/-- If `I` acts trivially on the target and `φ` is unramified at the place for `ι`, then it is
-unramified for the conjugates of `ι`. -/
-theorem le_ker_cocycle_comap_of_conj (hτ : I ≤ (τ.comp (ι : W' →* W)).ker) {u : W}
-    (hι : ∀ w, ι' w = u * ι w * u⁻¹) (h : I ≤ (φ.comap ι).cocycle.ker) :
-    I ≤ (φ.comap ι').cocycle.ker := fun w hw ↦ by
-  have ha : φ.cocycle (ι w) = 1 := by simpa using CrossedCocycle.mem_ker.1 (h hw)
+/-- If `I` acts trivially on the target, then `φ` is unramified at the place for a conjugate of `ι`
+exactly when it is for `ι`. -/
+theorem le_ker_cocycle_comap_conj_iff (hτ : I ≤ (τ.comp (ι : W' →* W)).ker) {u : W}
+    (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
+    I ≤ (φ.comap ι').cocycle.ker ↔ I ≤ (φ.comap ι).cocycle.ker := by
+  refine forall₂_congr fun w hw ↦ ?_
   have hw' : pointsAction τ E (ι w) = 1 := ker_le_ker_pointsAction τ E (hτ hw)
-  simp [CrossedCocycle.mem_ker, hι, CrossedCocycle.apply_mul, CrossedCocycle.apply_inv, ha, hw']
+  simp [CrossedCocycle.mem_ker, hι, CrossedCocycle.apply_mul, CrossedCocycle.apply_inv, hw']
 
 /-- **The map on classes at a place depends only on the equivalence class** of the L-homomorphism.
 -/

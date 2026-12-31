@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Filter.Cofinite
 public import TauCeti.RepresentationTheory.Langlands.LHom.AtPlace
+import TauCeti.GroupTheory.Subgroup.RangeConj
 
 /-!
 # Weak transfer of local classes along an L-homomorphism
@@ -23,10 +24,11 @@ parameter of `Π`.
 This file defines this relation between the parameters of `π` and `Π`, for arbitrary families of
 local classes, and proves its formal properties. Automorphic representations do not occur: a
 representation enters only through its *system of local classes*, which consists of a set of
-conjugacy classes at every place where inertia acts trivially. For a representation this set has one
-element where the representation is spherical, and it is empty elsewhere. The group `W`, the
-homomorphisms `ι v`, the subgroups `I v` and the index set of places are arbitrary too. So the
-results apply to the Weil form and to the Galois form of the L-group.
+conjugacy classes at every place where inertia acts trivially
+(`TauCeti.Langlands.LGroup.LocalClasses`). For a representation this set has one element where the
+representation is spherical, and it is empty elsewhere. The group `W`, the homomorphisms `ι v`, the
+subgroups `I v` and the index set of places are arbitrary too. So the results apply to the Weil form
+and to the Galois form of the L-group.
 
 For given sets of systems of local classes on both sides, *weak functoriality* along `φ` says that
 every system in the first set has a weak transfer in the second set. For the systems of all
@@ -35,7 +37,6 @@ functoriality. It is a definition, and nothing is claimed about its truth.
 
 ## Main definitions
 
-* `TauCeti.Langlands.LGroup.LocalClasses`: sets of local classes at a place.
 * `TauCeti.Langlands.LHom.IsLocalTransfer`: transfer at one place.
 * `TauCeti.Langlands.LHom.IsWeakTransfer`: transfer at almost all places.
 * `TauCeti.Langlands.LHom.IsWeaklyFunctorial`: weak functoriality for two sets of systems.
@@ -72,51 +73,9 @@ namespace TauCeti.Langlands
 
 universe u
 
-namespace LGroup
-
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W W' : Type*} [Group W]
-  [Group W'] {σ : W →* Aut H} {ι ι' : W' →* W} {I : Subgroup W'} [I.Normal]
-  {K : Type*} [CommRing K] [Algebra k K] {u : W}
-
-variable (σ ι I K) in
-/-- **Sets of local classes at a place.** If `I` acts trivially through `ι : W' → W`, this is a set
-of `G(K)`-conjugacy classes of `G(K) ⋊ (W' ⧸ I)`. If `I` acts nontrivially there is no information.
-The spherical parameters at a place of a representation are such a set. -/
-abbrev LocalClasses : Type _ :=
-  ∀ h : I ≤ (σ.comp ι).ker, Set (ConjClass (unramifiedAction σ ι I h) K)
-
-/-- **Transport of local classes** to the conjugate `ι'` of `ι` by `u`, by the action of `u` on the
-points of `G`. -/
-def LocalClasses.conj (c : LocalClasses σ ι I K) (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
-    LocalClasses σ ι' I K := fun h' ↦
-  have h := le_ker_comp_of_conj (u := u⁻¹) (fun w ↦ by simp [hι, mul_assoc]) h'
-  unramifiedConjClass hι h h' K '' c h
-
-theorem LocalClasses.conj_apply (c : LocalClasses σ ι I K) (hι : ∀ w, ι' w = u * ι w * u⁻¹)
-    (h : I ≤ (σ.comp ι).ker) (h' : I ≤ (σ.comp ι').ker) :
-    c.conj hι h' = unramifiedConjClass hι h h' K '' c h :=
-  (rfl)
-
-/-- **Transport of local classes along a pull-back**: a set of local classes for an action of `Q`
-and `ι' = κ ∘ ι`, as a set of local classes for the pull-back of the action along `κ : W → Q` and
-`ι`. -/
-def LocalClasses.comap {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q} {ι' : W' →* Q}
-    (c : LocalClasses σ ι' I K) (hι : ∀ w, ι' w = κ (ι w)) : LocalClasses (σ.comp κ) ι I K :=
-  fun h' ↦
-    have h : I ≤ (σ.comp ι').ker := fun w hw ↦ by simpa [MonoidHom.mem_ker, hι] using h' hw
-    unramifiedComapClass K hι h h' '' c h
-
-theorem LocalClasses.comap_apply {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q}
-    {ι' : W' →* Q} (c : LocalClasses σ ι' I K) (hι : ∀ w, ι' w = κ (ι w))
-    (h : I ≤ (σ.comp ι').ker) (h' : I ≤ ((σ.comp κ).comp ι).ker) :
-    c.comap hι h' = unramifiedComapClass K hι h h' '' c h :=
-  (rfl)
-
-end LGroup
-
 namespace LHom
 
-open LGroup (LocalClasses)
+open LGroup (ConjClass LocalClasses unramifiedAction unramifiedComapClass unramifiedConjClass)
 
 variable {E : Type u} [CommRing E] [TopologicalSpace E] [IsTopologicalSemiring E]
   {A B C : _root_.CommHopfAlgCat.{u} E} {W : Type*} [Group W] [TopologicalSpace W]
@@ -198,24 +157,48 @@ theorem isLocalTransfer_smul_iff [SeparatelyContinuousMul (LGroup τ E)]
   exact ⟨fun ⟨h, hc, hm⟩ ↦ ⟨hg.1 h, hc, φ.mapConjClass_atPlace_smul hσ hτ (hg.1 h) g h ▸ hm⟩,
     fun ⟨h, hc, hm⟩ ↦ ⟨hg.2 h, hc, (φ.mapConjClass_atPlace_smul hσ hτ h g (hg.2 h)).symm ▸ hm⟩⟩
 
+/-- **Transport of transfer at a place** along maps of classes. Let `φ` and `φ'` be L-homomorphisms
+over `W` and `Q` such that `φ'` is unramified at the place for `ι'` exactly when `φ` is for `ι`. If
+maps `eσ` and `eτ` of classes, the second of them injective, intertwine the maps induced by `φ` and
+`φ'`, then transfer along `φ'` for the images of `c` and `d` is transfer along `φ` for `c` and `d`.
+-/
+private theorem isLocalTransfer_iff_of_image {Q : Type*} [Group Q] [TopologicalSpace Q]
+    {σ' : Q →* Aut A} {τ' : Q →* Aut B} {φ' : LHom σ' τ'} {ι' : W' →ₜ* Q}
+    {c' : LocalClasses σ' (ι' : W' →* Q) I E} {d' : LocalClasses τ' (ι' : W' →* Q) I E}
+    (hσ : I ≤ (σ'.comp (ι' : W' →* Q)).ker ↔ I ≤ (σ.comp (ι : W' →* W)).ker)
+    (hτ : I ≤ (τ'.comp (ι' : W' →* Q)).ker ↔ I ≤ (τ.comp (ι : W' →* W)).ker)
+    (hφ : I ≤ (τ.comp (ι : W' →* W)).ker →
+      (I ≤ (φ'.comap ι').cocycle.ker ↔ I ≤ (φ.comap ι).cocycle.ker))
+    (eσ : ∀ h h', ConjClass (unramifiedAction σ (ι : W' →* W) I h) E →
+      ConjClass (unramifiedAction σ' (ι' : W' →* Q) I h') E)
+    (eτ : ∀ h h', ConjClass (unramifiedAction τ (ι : W' →* W) I h) E →
+      ConjClass (unramifiedAction τ' (ι' : W' →* Q) I h') E)
+    (hc : ∀ h h', c' h' = eσ h h' '' c h) (hd : ∀ h h', d' h' = eτ h h' '' d h)
+    (heτ : ∀ h h', Function.Injective (eτ h h'))
+    (H : ∀ hσ hτ h hσ' hτ' h' x, (φ'.atPlace hσ' hτ' h').mapConjClass (eσ hσ hσ' x) =
+      eτ hτ hτ' ((φ.atPlace hσ hτ h).mapConjClass x)) :
+    φ'.IsLocalTransfer ι' I c' d' ↔ φ.IsLocalTransfer ι I c d := by
+  have key h₁ h₂ h h₁' h₂' h' : ((c' h₁').Nonempty ∧
+      Set.MapsTo (φ'.atPlace h₁' h₂' h').mapConjClass (c' h₁') (d' h₂')) ↔
+      (c h₁).Nonempty ∧ Set.MapsTo (φ.atPlace h₁ h₂ h).mapConjClass (c h₁) (d h₂) := by
+    rw [hc h₁, hd h₂, Set.image_nonempty, Set.mapsTo_image_iff]
+    refine and_congr_right fun _ ↦ forall₂_congr fun x _ ↦ ?_
+    rw [Function.comp_apply, H h₁ h₂ h, (heτ h₂ h₂').mem_set_image]
+  exact ⟨fun ⟨h₁, h₂, h, h'⟩ ↦
+      ⟨hσ.1 h₁, hτ.1 h₂, (hφ (hτ.1 h₂)).1 h, (key _ _ _ h₁ h₂ h).1 h'⟩,
+    fun ⟨h₁, h₂, h, h'⟩ ↦ ⟨hσ.2 h₁, hτ.2 h₂, (hφ h₂).2 h, (key h₁ h₂ h _ _ _).2 h'⟩⟩
+
 /-- **Transfer at a place does not depend on the choice of `ι` in its conjugacy class**, if the
 classes are transported accordingly. -/
 theorem isLocalTransfer_conj_iff {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
-    φ.IsLocalTransfer ι' I (c.conj hι) (d.conj hι) ↔ φ.IsLocalTransfer ι I c d := by
-  have hι' (w) : ι w = u⁻¹ * ι' w * u⁻¹⁻¹ := by simp [hι, mul_assoc]
-  have key hσ hτ h hσ' hτ' h' : ((c.conj hι hσ').Nonempty ∧
-      Set.MapsTo (φ.atPlace hσ' hτ' h').mapConjClass (c.conj hι hσ') (d.conj hι hτ')) ↔
-      (c hσ).Nonempty ∧ Set.MapsTo (φ.atPlace hσ hτ h).mapConjClass (c hσ) (d hτ) := by
-    rw [LocalClasses.conj_apply c hι hσ hσ', LocalClasses.conj_apply d hι hτ hτ',
-      Set.image_nonempty, Set.mapsTo_image_iff]
-    refine and_congr_right fun _ ↦ forall₂_congr fun x _ ↦ ?_
-    simp [φ.mapConjClass_atPlace_unramifiedConjClass hσ hτ h hι hσ' hτ' h']
-  exact ⟨fun ⟨hσ', hτ', h', H⟩ ↦
-      ⟨LGroup.le_ker_comp_of_conj hι' hσ', LGroup.le_ker_comp_of_conj hι' hτ',
-        φ.le_ker_cocycle_comap_of_conj hτ' hι' h', (key _ _ _ hσ' hτ' h').1 H⟩,
-    fun ⟨hσ, hτ, h, H⟩ ↦
-      ⟨LGroup.le_ker_comp_of_conj hι hσ, LGroup.le_ker_comp_of_conj hι hτ,
-        φ.le_ker_cocycle_comap_of_conj hτ hι h, (key hσ hτ h _ _ _).2 H⟩⟩
+    φ.IsLocalTransfer ι' I (c.conj hι) (d.conj hι) ↔ φ.IsLocalTransfer ι I c d :=
+  isLocalTransfer_iff_of_image
+    (by rw [MonoidHom.ker_comp_eq_of_conj (f := (ι : W' →* W)) (f' := (ι' : W' →* W)) hι])
+    (by rw [MonoidHom.ker_comp_eq_of_conj (f := (ι : W' →* W)) (f' := (ι' : W' →* W)) hι])
+    (φ.le_ker_cocycle_comap_conj_iff · hι)
+    (fun h h' ↦ unramifiedConjClass hι h h' E) (fun h h' ↦ unramifiedConjClass hι h h' E)
+    (c.conj_apply hι) (d.conj_apply hι) (fun _ _ ↦ Equiv.injective _)
+    fun hσ hτ h hσ' hτ' h' ↦ φ.mapConjClass_atPlace_unramifiedConjClass hσ hτ h hι hσ' hτ' h'
 
 /-- **Transfer at a place and pull-back**: transfer along the pull-back of `φ` along `κ : W → Q` for
 `ι` is transfer along `φ` for `ι' = κ ∘ ι`. -/
@@ -229,18 +212,10 @@ theorem isLocalTransfer_comap_iff {Q : Type*} [Group Q] [TopologicalSpace Q] {σ
     simp [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker, hι]
   have hφ : I ≤ ((φ.comap κ).comap ι).cocycle.ker ↔ I ≤ (φ.comap ι').cocycle.ker := by
     simp [IsMemLE.le_iff_mem_imp_mem, CrossedCocycle.mem_ker, hι, -comap_comap]
-  have key hσ hτ h hσ' hτ' h' : ((c.comap hι hσ').Nonempty ∧
-      Set.MapsTo ((φ.comap κ).atPlace (ι := ι) hσ' hτ' h').mapConjClass (c.comap hι hσ')
-        (d.comap hι hτ')) ↔
-      (c hσ).Nonempty ∧ Set.MapsTo (φ.atPlace hσ hτ h).mapConjClass (c hσ) (d hτ) := by
-    rw [LocalClasses.comap_apply c hι hσ hσ', LocalClasses.comap_apply d hι hτ hτ',
-      Set.image_nonempty, Set.mapsTo_image_iff]
-    refine and_congr_right fun _ ↦ forall₂_congr fun x _ ↦ ?_
-    simp [φ.mapConjClass_atPlace_comap hι hσ hτ hσ' hτ' h h']
-  exact ⟨fun ⟨hσ', hτ', h', H⟩ ↦
-      ⟨(hker σ).1 hσ', (hker τ).1 hτ', hφ.1 h', (key _ _ _ hσ' hτ' h').1 H⟩,
-    fun ⟨hσ, hτ, h, H⟩ ↦
-      ⟨(hker σ).2 hσ, (hker τ).2 hτ, hφ.2 h, (key hσ hτ h _ _ _).2 H⟩⟩
+  exact isLocalTransfer_iff_of_image (hker σ) (hker τ) (fun _ ↦ hφ)
+    (fun h h' ↦ unramifiedComapClass E hι h h') (fun h h' ↦ unramifiedComapClass E hι h h')
+    (c.comap_apply hι) (d.comap_apply hι) (fun _ _ ↦ Equiv.injective _)
+    fun hσ hτ h hσ' hτ' h' ↦ φ.mapConjClass_atPlace_comap hι hσ hτ hσ' hτ' h h'
 
 end Local
 
