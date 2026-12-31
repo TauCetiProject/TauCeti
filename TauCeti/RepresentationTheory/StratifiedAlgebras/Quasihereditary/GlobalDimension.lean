@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.GlobalDimension
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Quasihereditary.Dimension
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Dimension
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.GlobalDimension
 
 /-!
 # Global dimension of a quasihereditary ring
@@ -47,9 +49,8 @@ Both sides are bottom for the empty labelling of the zero ring. -/
 theorem IsQuasihereditary.globalDimension_le_krullDim_add_krullDim
     (h : IsQuasihereditary D) :
     globalDimension.{v} R ≤ Order.krullDim I + Order.krullDim I := by
-  rw [D.globalDimension_eq_iSup_simple]
-  exact iSup_le fun i ↦ (h.projectiveDimension_simple_le i).trans
-    (add_le_add (Order.height_le_krullDim i) le_rfl)
+  obtain ⟨hs, he⟩ := (isQuasihereditary_def D).mp h
+  exact he.globalDimension_le_krullDim_add hs.projectiveDimension_standardQuotient_le_krullDim
 
 /-- If every chain of labels has at most `d` strict steps, the global dimension
 is at most `2 * d`, including when there are no labels. -/

@@ -44,6 +44,8 @@ scalar, `TauCeti.ModuleTower.smulTower`, are objects of `ModuleCat R`.
   element of the inverse limit.
 * `Module.End.inverseLimit_coe_zero_surjective`: if `φ` is surjective, every element of `M` is the
   zeroth coordinate of an element of the inverse limit.
+* `Module.End.inverseLimit_coe_zero_bijective`: if `φ` is bijective, the zeroth coordinate
+  identifies the inverse limit with `M`.
 * `Module.End.bijective_smul_inverseLimit`: a scalar acts bijectively on the inverse limit along
   its own multiplication map.
 * `Module.End.exists_smul_inverseLimit_eq`: over a ring precomplete for the powers of `a`, if `t` is
@@ -125,6 +127,21 @@ theorem inverseLimit_coe_zero_surjective (hφ : Function.Surjective φ) :
     Function.Surjective fun x : φ.inverseLimit ↦ (x : ℕ → M) 0 := fun _ ↦
   exists_inverseLimit_coe_zero_eq (N := ⊤)
     (by rw [Submodule.map_top, LinearMap.range_eq_top.2 hφ]) Submodule.mem_top
+
+/-- If `φ` is bijective, the zeroth coordinate is a bijection from the inverse limit to `M`. -/
+theorem inverseLimit_coe_zero_bijective (hφ : Function.Bijective φ) :
+    Function.Bijective fun x : φ.inverseLimit ↦ (x : ℕ → M) 0 := by
+  refine ⟨?_, inverseLimit_coe_zero_surjective hφ.2⟩
+  intro x y h
+  have heq : ∀ n, (x : ℕ → M) n = (y : ℕ → M) n := by
+    intro n
+    induction n with
+    | zero => exact h
+    | succ n ih =>
+      apply hφ.1
+      rw [apply_inverseLimit_coe_succ, apply_inverseLimit_coe_succ]
+      exact ih
+  exact inverseLimit_ext 0 fun n _ ↦ heq n
 
 variable (φ) in
 /-- Forgetting the zeroth coordinate is a linear automorphism of the inverse limit, with inverse

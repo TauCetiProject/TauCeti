@@ -7,12 +7,15 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
-# Diagonal conjugates of integral points over a discrete valuation ring
+# Integral points of `GL_ι` over a discrete valuation ring and diagonal matrices
 
 Let `R` be a discrete valuation ring with uniformizer `ϖ`, `K` an `R`-algebra in which `ϖ` maps to
 the unit `π`, and `ι` a finite index type. For a predicate `p` on `ι` let `d` be `π` at the indices
@@ -25,11 +28,17 @@ the stabiliser of a line
 (`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Basic`) use this
 integrality step.
 
+If `K` is the fraction field of `R` and `ι` is linearly ordered, then every element of `GL_ι(K)` is
+the product of an upper unitriangular matrix, a diagonal matrix of powers of `π` and an element of
+`GL_ι(R)`: this is the Iwasawa decomposition (`HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`).
+
 ## Main results
 
 * `HeckeRing.GLn.diagGL_inv_mul_map_mul_mem_integralGL`: for `d` equal to `π` on a set of indices
   and to `1` off it, `diag(d)⁻¹ γ diag(d)` is integral when the entries `γ_{ab}` with `a` in the
   set and `b` outside it lie in the maximal ideal.
+* `HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`: the Iwasawa decomposition
+  `GL_ι(K) = ⋃_λ N(K) π^λ GL_ι(R)`.
 -/
 
 public section
@@ -71,6 +80,28 @@ theorem diagGL_inv_mul_map_mul_mem_integralGL {ι : Type*} [Fintype ι] [Decidab
   exact inv_mul_map_mul_mem_integralGL_of_map_eq
     (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
     (A := Matrix.of A) (by ext a b; exact hA a b)
+
+/-- **The Iwasawa decomposition** `GL_ι(K) = ⋃_λ N(K) π^λ GL_ι(R)`, with `N` the group of upper
+unitriangular matrices and `λ` running over the integer vectors. -/
+theorem exists_eq_mul_diagonal_zpow_mul [IsFractionRing R K] {ι : Type*} [Fintype ι]
+    [LinearOrder ι] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (g : GL ι K) :
+    ∃ u ∈ upperUnitriangularGroup ι K, ∃ l : ι → ℤ, ∃ κ ∈ integralGL R K ι,
+      g = u * GeneralLinearGroup.diagonal (fun i ↦ π ^ l i) * κ := by
+  obtain ⟨κ, hκ⟩ := ValuationRing.exists_mul_map_blockTriangular R (id : ι → ι) (g : Matrix ι ι K)
+  let b : upperTriangularGroup ι K := ⟨g * GeneralLinearGroup.map (algebraMap R K) κ,
+    UpperTriangularGroup.mem_iff.2 hκ⟩
+  choose l w hwl using fun i ↦ IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
+    (K := K) hϖ (UpperTriangularGroup.diag b i).ne_zero
+  have hd : UpperTriangularGroup.diag b =
+      (fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap R K : R →* K) (w i) := by
+    ext i
+    simp [hwl, hπ, mul_comm, Units.smul_def, Algebra.smul_def]
+  refine ⟨b * (GeneralLinearGroup.diagonal (UpperTriangularGroup.diag b))⁻¹,
+    (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff b _).2 rfl, l,
+    GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.diagonal w * κ⁻¹), ⟨_, rfl⟩, ?_⟩
+  rw [map_mul, map_diagGL, hd, map_mul, map_inv]
+  simp only [b]
+  group
 
 end HeckeRing.GLn
 

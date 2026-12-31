@@ -43,6 +43,10 @@ field these hold trivially, since `a` is a unit and every module killed by `a` i
   field, `Hom_O(O/𝔪, K/O)` has length one for every maximal ideal `𝔪`.
 * `TauCeti.length_linearMap_fractionRing_quotient`: over a principal ideal domain that is not a
   field, `Hom_O(M, K/O)` has the length of `M`, for every `O`-module `M` (Matlis duality).
+* `TauCeti.injective_applyₗ_fractionRing_quotient`,
+  `TauCeti.bijective_applyₗ_fractionRing_quotient`: under the same hypotheses on `O`, evaluation
+  `M → Hom_O(Hom_O(M, K/O), K/O)` is injective for every `M`, and bijective for `M` of finite
+  length (Matlis biduality).
 * `TauCeti.length_linearMap_quotient_span_singleton_right`: over a principal ideal domain, for
   `a ≠ 0` and an `O`-module `Q` killed by `a`, `Hom_O(Q, O/a)` has the length of `Q`.
 * `TauCeti.exists_linearMap_quotient_span_singleton_apply_ne_zero`,
@@ -207,6 +211,16 @@ theorem length_linearMap_quotient_of_isMaximal [IsPrincipalIdealRing O] (hO : ¬
     ← (quotientEquivTorsionBySet hπ).length_eq, Ideal.length_quotient_eq_one]
 
 omit [IsDomain O] in
+/-- Over a principal ideal domain that is not a field, `K/O` receives a nonzero map from `O/𝔪` for
+every maximal ideal `𝔪`: the cogenerator hypothesis of
+`TauCeti.injective_applyₗ_of_forall_isMaximal`. -/
+theorem nontrivial_linearMap_fractionRing_quotient [IsPrincipalIdealRing O] (hO : ¬IsField O)
+    (𝔪 : Ideal O) (h𝔪 : 𝔪.IsMaximal) :
+    Nontrivial (O ⧸ 𝔪 →ₗ[O] K ⧸ range (Algebra.linearMap O K)) :=
+  nontrivial_linearMap_of_isMaximal
+    (fun _ h ↦ length_linearMap_quotient_of_isMaximal hO h) 𝔪 h𝔪
+
+omit [IsDomain O] in
 /-- **Matlis duality over a principal ideal domain.** For a principal ideal domain `O` that is not
 a field, `Hom_O(M, K/O)` has the length of `M`, for every `O`-module `M`: `K/O` is injective, and
 `Hom_O(O/𝔪, K/O)` has length one for every maximal ideal `𝔪`. Over a field `K/O` is zero. -/
@@ -216,6 +230,28 @@ theorem length_linearMap_fractionRing_quotient [IsPrincipalIdealRing O] (hO : ¬
   have : Small.{v} O := small_of_injective (IsFractionRing.injective O K)
   exact TauCeti.length_linearMap_of_forall_isMaximal
     (fun _ h𝔪 ↦ length_linearMap_quotient_of_isMaximal hO h𝔪) M
+
+omit [IsDomain O] in
+/-- For a principal ideal domain `O` that is not a field, evaluation
+`M → Hom_O(Hom_O(M, K/O), K/O)` is injective for every `O`-module `M`. -/
+theorem injective_applyₗ_fractionRing_quotient [IsPrincipalIdealRing O] (hO : ¬IsField O)
+    {M : Type*} [AddCommGroup M] [Module O M] :
+    Function.Injective (applyₗ : M →ₗ[O] (M →ₗ[O] K ⧸ range (Algebra.linearMap O K)) →ₗ[O]
+      K ⧸ range (Algebra.linearMap O K)) := by
+  have : Small.{v} O := small_of_injective (IsFractionRing.injective O K)
+  exact injective_applyₗ_of_forall_isMaximal (nontrivial_linearMap_fractionRing_quotient hO)
+
+omit [IsDomain O] in
+/-- **Matlis biduality over a principal ideal domain.** For a principal ideal domain `O` that is
+not a field, evaluation `M → Hom_O(Hom_O(M, K/O), K/O)` is bijective for every `O`-module `M` of
+finite length. -/
+theorem bijective_applyₗ_fractionRing_quotient [IsPrincipalIdealRing O] (hO : ¬IsField O)
+    {M : Type*} [AddCommGroup M] [Module O M] (hM : IsFiniteLength O M) :
+    Function.Bijective (applyₗ : M →ₗ[O] (M →ₗ[O] K ⧸ range (Algebra.linearMap O K)) →ₗ[O]
+      K ⧸ range (Algebra.linearMap O K)) := by
+  have : Small.{v} O := small_of_injective (IsFractionRing.injective O K)
+  exact bijective_applyₗ_of_forall_isMaximal
+    (fun _ h𝔪 ↦ length_linearMap_quotient_of_isMaximal hO h𝔪) hM
 
 omit [Field K] [Algebra O K] [IsFractionRing O K] in
 /-- For an `O`-module `Q` killed by `a ≠ 0` over a principal ideal domain,
@@ -245,8 +281,7 @@ theorem exists_linearMap_quotient_span_singleton_apply_ne_zero [IsPrincipalIdeal
     exact absurd ((IsUnit.of_mul_eq_one b hb).smul_eq_zero.1 (h x)) hx
   let e := linearMapQuotientSpanEquivFractionRingQuotient (K := FractionRing O) ha h
   obtain ⟨ψ, hψ⟩ := TauCeti.exists_apply_ne_zero_of_forall_isMaximal
-    (TauCeti.nontrivial_linearMap_of_isMaximal
-      fun _ h𝔪 ↦ length_linearMap_quotient_of_isMaximal (K := FractionRing O) hO h𝔪) hx
+    (nontrivial_linearMap_fractionRing_quotient (K := FractionRing O) hO) hx
   refine ⟨e.symm ψ, fun h0 ↦ hψ ?_⟩
   rw [← e.apply_symm_apply ψ, linearMapQuotientSpanEquivFractionRingQuotient_apply, h0, map_zero]
 

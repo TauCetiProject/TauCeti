@@ -460,9 +460,12 @@ lemma extendLocallyFinite_comp {B : (twistedChainComplex K).X b ⟶ (twistedChai
 lemma extendLocallyFiniteFun_id :
     extendLocallyFiniteFun (𝟙 ((twistedChainComplex L).X a)) c = c :=
   funext fun ρ ↦ by
-    rw [extendLocallyFiniteFun_apply, finsum_eq_single _ ρ fun σ hσ ↦ by
-      simp [matrixCoeff_apply, twistedChainComplexCoeff_ιTwistedChainComplex_apply_of_ne L hσ]]
-    simp [matrixCoeff_apply]
+    rw [extendLocallyFiniteFun_apply, ← finsum_twistedChainComplexCoeff_ιTwistedChainComplex_support
+      L c ρ, finsum_subtype_eq_finsum_cond (f := fun σ ↦
+        (twistedChainComplexCoeff L ρ).hom ((ιTwistedChainComplex L a σ).hom (c σ)))
+        fun σ ↦ c σ ≠ 0]
+    refine finsum_congr fun σ ↦ ?_
+    by_cases hσ : c σ = 0 <;> simp [hσ, matrixCoeff_apply]
 
 /-- The extension of the identity is the identity. -/
 @[simp]

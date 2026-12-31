@@ -25,8 +25,8 @@ For real `t`, the complex number `1 + t ^ 2` is nonzero (`Complex.one_add_ofReal
 needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
 
 Multiplying a complex number by a natural number scales its imaginary part by that natural
-number (`Complex.im_natCast_mul`), preserving positivity (`Complex.im_natCast_mul_pos`). Dividing
-by a positive natural number also preserves positivity (`Complex.im_div_natCast_pos`).
+number (`Complex.im_natCast_mul`). Multiplying or dividing by a positive natural number preserves
+positivity of the imaginary part (`Complex.im_natCast_mul_pos`, `Complex.im_div_natCast_pos`).
 
 The points `n + 1 + iy` lie in the open right half-plane
 (`Complex.re_natCast_add_one_add_mul_I_pos`).
@@ -36,6 +36,9 @@ the imaginary part of `I ^ n * w` is given by `Complex.im_I_pow_two_mul_mul` (ev
 `Complex.im_I_pow_two_mul_add_one_mul` (odd `n`). For odd `n`, the Gauss-sum phase factor
 `(1 + I) / 2 * (1 + (-I) ^ n)` simplifies to `1` or `I` according to `n % 4`
 (`Complex.one_add_I_div_two_mul_one_add_neg_I_pow_of_odd`).
+
+Multiplication by `-I` rotates `a * I` to `a` (`Complex.neg_I_mul_mul_I`) and `y ± a * I` to
+`±a - I * y` (`Complex.neg_I_mul_add_mul_I`, `Complex.neg_I_mul_sub_mul_I`).
 
 For any `z : ℂ`, the set `{t : ℝ | 1 - (t : ℂ) * z = 0}` has at most one element
 (`Complex.subsingleton_one_sub_ofReal_mul_eq_zero`).
@@ -124,6 +127,20 @@ theorem one_add_I_div_two_mul_one_add_neg_I_pow_of_odd {n : ℕ} (hn : Odd n) :
     ring
   · simp [Complex.ext_iff, I_pow_three]
     ring
+
+/-- `-I * (a * I) = a`. -/
+theorem neg_I_mul_mul_I (a : ℂ) : -I * (a * I) = a := by
+  rw [neg_mul, mul_left_comm, I_mul_I, mul_neg_one, neg_neg]
+
+/-- `-I * (y + a * I) = a - I * y`. -/
+theorem neg_I_mul_add_mul_I (a y : ℂ) : -I * (y + a * I) = a - I * y := by
+  rw [mul_add, neg_I_mul_mul_I]
+  ring
+
+/-- `-I * (y - a * I) = -a - I * y`. -/
+theorem neg_I_mul_sub_mul_I (a y : ℂ) : -I * (y - a * I) = -a - I * y := by
+  rw [mul_sub, neg_I_mul_mul_I]
+  ring
 
 /-- For every `z : ℂ`, `{t : ℝ | 1 - (t : ℂ) * z = 0}` contains at most one real number. -/
 theorem subsingleton_one_sub_ofReal_mul_eq_zero (z : ℂ) :

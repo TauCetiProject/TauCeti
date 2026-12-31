@@ -211,7 +211,8 @@ theorem exists_universalCoverWeilRepresentation_eq {s t : CompletedIntegersUnive
     ∃ w : WeilGroup K, universalCoverWeilRepresentation hπ hg w s = t := by
   obtain ⟨c, hc, -⟩ :=
     existsUnique_units_smul_eq_of_mem_completedIntegersRationalTateModule hs hs₀ ht ht₀
-  obtain ⟨w, hw⟩ := (bijective_lubinTateReciprocity hπ).surjective c
+  obtain ⟨w, hw⟩ := (lubinTateReciprocityEquiv K).surjective c
+  rw [coe_lubinTateReciprocityEquiv hπ] at hw
   obtain ⟨w, rfl⟩ := QuotientGroup.mk_surjective w
   exact ⟨w, ((lubinTateReciprocity_eq_iff w hs hs₀).1 hw).trans hc⟩
 
