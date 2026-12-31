@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.LinearAlgebra.Determinant.FinTwoPairing
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
@@ -33,10 +34,15 @@ The standard representation of `SL₂` is the main example, in
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.detPairing_coevaluation_toLinearMap`,
+  `TauCeti.FGComoduleCat.detPairing_evaluation_toLinearMap`: the underlying linear maps of its
+  coevaluation and its evaluation are `Module.Basis.detCup` and `Module.Basis.detCap`.
 * `TauCeti.FGComoduleCat.detPairing_coevaluation_apply`,
   `TauCeti.FGComoduleCat.detPairing_evaluation_tmul`: its coevaluation and its evaluation.
 * `TauCeti.FGComoduleCat.detPairing_circle`: its closed circle is `-2`.
 * `TauCeti.FGComoduleCat.detPairing_evaluation_surjective`: its evaluation is surjective.
+* `TauCeti.FGComoduleCat.braiding_hom_eq_id_add_detPairing`: the flip of `M ⊗ M` is the identity
+  plus the evaluation followed by the coevaluation.
 
 ## References
 
@@ -146,15 +152,27 @@ noncomputable def detPairing (h : (Comodule.coefficientMatrix (C := C) b).det = 
     exact b.detCap_lTensor_comp_detCup_rTensor
 
 -- The morphisms in `detPairing` are the maps `b.detCup` and `b.detCap`, wrapped as morphisms of
--- finitely generated comodules. Applying the wrapped map is applying the map, by definition. The
--- next three proofs use this.
+-- finitely generated comodules. So the next two equations hold by definition.
+
+/-- The underlying linear map of the coevaluation of `detPairing` is `Module.Basis.detCup`. -/
+@[simp]
+theorem detPairing_coevaluation_toLinearMap
+    (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
+    (@ExactPairing.coevaluation _ _ _ _ _ (detPairing h)).hom.toLinearMap = b.detCup := (rfl)
+
+/-- The underlying linear map of the evaluation of `detPairing` is `Module.Basis.detCap`. -/
+@[simp]
+theorem detPairing_evaluation_toLinearMap
+    (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
+    (@ExactPairing.evaluation _ _ _ _ _ (detPairing h)).hom.toLinearMap = b.detCap := (rfl)
 
 /-- The coevaluation of `detPairing`. -/
 @[simp]
 theorem detPairing_coevaluation_apply (h : (Comodule.coefficientMatrix (C := C) b).det = 1)
     (r : R) :
     @ExactPairing.coevaluation _ _ _ _ _ (detPairing h) r = r • (b 1 ⊗ₜ[R] b 0 - b 0 ⊗ₜ[R] b 1) :=
-  b.detCup_apply r
+  -- Applying a morphism is applying its underlying linear map, by `hom_toLinearMap_apply`.
+  (LinearMap.congr_fun (detPairing_coevaluation_toLinearMap h) r).trans (b.detCup_apply r)
 
 /-- The evaluation of `detPairing`. -/
 @[simp]
@@ -162,7 +180,9 @@ theorem detPairing_evaluation_tmul (h : (Comodule.coefficientMatrix (C := C) b).
     (v w : M) :
     @ExactPairing.evaluation _ _ _ _ _ (detPairing h) (v ⊗ₜ[R] w) =
       b.repr v 0 * b.repr w 1 - b.repr v 1 * b.repr w 0 :=
-  b.detCap_tmul v w
+  -- As for the coevaluation, by `hom_toLinearMap_apply`.
+  (LinearMap.congr_fun (detPairing_evaluation_toLinearMap h) (v ⊗ₜ[R] w)).trans
+    (b.detCap_tmul v w)
 
 /-- **The closed circle of a rank two comodule of determinant one is `-2`.** -/
 @[simp]
@@ -171,13 +191,28 @@ theorem detPairing_circle (h : (Comodule.coefficientMatrix (C := C) b).det = 1) 
         @ExactPairing.evaluation _ _ _ _ _ (detPairing h) =
       (-2 : R) • 𝟙 (𝟙_ (FGComoduleCat.{u, v, u} R C)) := by
   refine hom_ext_toLinearMap ?_
-  rw [toLinearMap_comp, hom_smul, ComoduleCat.toLinearMap_smul, toLinearMap_id]
+  rw [toLinearMap_comp, detPairing_evaluation_toLinearMap, detPairing_coevaluation_toLinearMap,
+    hom_smul, ComoduleCat.toLinearMap_smul, toLinearMap_id]
   exact b.detCap_comp_detCup
 
 /-- The evaluation of `detPairing` is surjective. -/
 theorem detPairing_evaluation_surjective (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
     Function.Surjective (@ExactPairing.evaluation _ _ _ _ _ (detPairing h)) := fun c ↦
   ⟨b 0 ⊗ₜ[R] (c • b 1), (detPairing_evaluation_tmul h _ _).trans <| by simp⟩
+
+/-- **The flip of `M ⊗ M`, for a rank two comodule `M` of determinant one**, is the identity plus
+the evaluation of `detPairing` followed by its coevaluation. -/
+theorem braiding_hom_eq_id_add_detPairing
+    (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
+    (β_ (of (R := R) (C := C) M : FGComoduleCat.{u, v, u} R C) (of (R := R) (C := C) M)).hom =
+      𝟙 _ + @ExactPairing.evaluation _ _ _ _ _ (detPairing h) ≫
+        @ExactPairing.coevaluation _ _ _ _ _ (detPairing h) := by
+  refine hom_ext_toLinearMap ?_
+  rw [hom_add, ComoduleCat.toLinearMap_add, toLinearMap_id, toLinearMap_comp,
+    detPairing_coevaluation_toLinearMap, detPairing_evaluation_toLinearMap]
+  -- The underlying map of the braiding is `TensorProduct.comm`, by `braiding_hom_apply`.
+  exact (TensorProduct.ext' fun v w ↦ braiding_hom_apply v w).trans
+    b.comm_eq_id_add_detCup_comp_detCap
 
 end FGComoduleCat
 

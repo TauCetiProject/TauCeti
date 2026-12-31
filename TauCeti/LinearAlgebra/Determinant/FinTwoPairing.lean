@@ -27,6 +27,8 @@ they satisfy the two zigzag equations.
 * `Module.Basis.detCap_rTensor_comp_detCup_lTensor`,
   `Module.Basis.detCap_lTensor_comp_detCup_rTensor`: the zigzag equations.
 * `Module.Basis.detCap_comp_detCup`: the form takes the value `-2` at the vector.
+* `Module.Basis.comm_eq_id_add_detCup_comp_detCap`: the flip of `M ⊗[R] M` is the identity plus the
+  form followed by the vector.
 -/
 
 public section
@@ -93,5 +95,12 @@ theorem detCap_comp_detCup : b.detCap ∘ₗ b.detCup = (-2 : R) • LinearMap.i
   refine LinearMap.ext_ring ?_
   simp
   norm_num
+
+/-- **The flip of `M ⊗ M` is the identity plus the determinant form followed by the vector
+`b₁ ⊗ b₀ - b₀ ⊗ b₁`.** -/
+theorem comm_eq_id_add_detCup_comp_detCap :
+    (TensorProduct.comm R M M).toLinearMap = LinearMap.id + b.detCup ∘ₗ b.detCap := by
+  refine TensorProduct.ext <| b.ext fun i ↦ b.ext fun j ↦ ?_
+  fin_cases i <;> fin_cases j <;> simp
 
 end Module.Basis
