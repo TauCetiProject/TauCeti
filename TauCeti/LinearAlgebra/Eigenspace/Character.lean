@@ -56,6 +56,10 @@ generalized eigenspaces of the generators alone.
 
 * `AlgHom.maxGenCharSpace_le_comap`, `AlgHom.maxGenCharSpace_eq_comap_of_injective`: functoriality
   for linear maps that intertwine two representations.
+* `AlgHom.mem_maxGenCharSpace_iff_apply_eq`,
+  `AlgHom.maxGenCharSpace_eq_iInf_eigenspace_of_isIdempotentElem`: if `ρ e` is a projection onto
+  vectors on which every `ρ a` acts as `χ a`, and `χ e = 1`, then its range is the generalized
+  character space for `χ`, and this is the joint eigenspace.
 * `AlgHom.apply_eq_of_mem_maxGenCharSpace`: over a domain acting torsion-freely, an eigenvector of
   `ρ a` in the generalized character space for `χ` has eigenvalue `χ a`.
 * `AlgHom.maxGenCharSpace_eq_biInf_of_adjoin_eq_top`: for a character, it suffices to intersect
@@ -121,6 +125,36 @@ theorem exists_pow_apply_eq_zero_of_mem_maxGenCharSpace {χ : A → R} {m : M}
 theorem iInf_eigenspace_le_maxGenCharSpace (χ : A → R) :
     ⨅ a, (ρ a).eigenspace (χ a) ≤ ρ.maxGenCharSpace χ :=
   iInf_mono fun _ ↦ eigenspace_le_maxGenEigenspace
+
+section Idempotent
+
+variable {ρ} {χ : A → R} {e : A} (he : IsIdempotentElem (ρ e)) (hχ : χ e = 1)
+  (h : ∀ a m, ρ e m = m → ρ a m = χ a • m)
+
+include he hχ h
+
+/-- Let `ρ e` be idempotent with `χ e = 1`, and let every `ρ a` act as the scalar `χ a` on the
+vectors that `ρ e` fixes. Then these vectors form the generalized character space for `χ`. -/
+theorem mem_maxGenCharSpace_iff_apply_eq {m : M} : m ∈ ρ.maxGenCharSpace χ ↔ ρ e m = m := by
+  refine ⟨fun hm ↦ ?_, fun hm ↦ ρ.iInf_eigenspace_le_maxGenCharSpace χ <|
+    (Submodule.mem_iInf _).mpr fun a ↦ mem_eigenspace_iff.mpr (h a m hm)⟩
+  obtain ⟨k, hk⟩ := ρ.mem_maxGenCharSpace.mp hm e
+  rw [hχ, one_smul, ← neg_sub, neg_pow, mul_apply_eq_comp] at hk
+  have hk' : ((1 - ρ e) ^ k) m = 0 := by
+    rcases neg_one_pow_eq_or (Module.End R M) k with hs | hs <;> simpa [hs] using hk
+  have hm' : (1 - ρ e) m = 0 := by
+    rw [← he.one_sub.pow_succ_eq k, pow_succ', mul_apply_eq_comp, hk', map_zero]
+  exact (sub_eq_zero.mp hm').symm
+
+/-- Let `ρ e` be idempotent with `χ e = 1`, and let every `ρ a` act as the scalar `χ a` on the
+vectors that `ρ e` fixes. Then the generalized character space for `χ` is the joint eigenspace. -/
+theorem maxGenCharSpace_eq_iInf_eigenspace_of_isIdempotentElem :
+    ρ.maxGenCharSpace χ = ⨅ a, (ρ a).eigenspace (χ a) :=
+  le_antisymm (fun m hm ↦ (Submodule.mem_iInf _).mpr fun a ↦ mem_eigenspace_iff.mpr <|
+    h a m ((mem_maxGenCharSpace_iff_apply_eq he hχ h).mp hm))
+    (ρ.iInf_eigenspace_le_maxGenCharSpace χ)
+
+end Idempotent
 
 /-- A generalized character space is invariant under the operators of a commuting
 representation. -/

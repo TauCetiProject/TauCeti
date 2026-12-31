@@ -237,8 +237,8 @@ section Idempotent
 `Spec H` act on `Spec A`, and let `e` be an idempotent of `A` such that the ideal `(e)` is stable
 under the coaction. Then `e` is a coinvariant. Geometrically, an open and closed subscheme that the
 action maps into itself has an invariant indicator function. -/
-theorem mem_coinvariants_of_isIdempotentElem {R H A : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] {e : A}
+theorem mem_coinvariants_of_isIdempotentElem {R H A : Type*} [CommSemiring R] [CommSemiring H]
+    [HopfAlgebra R H] [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A] {e : A}
     (he : IsIdempotentElem e)
     (h : Comodule.coact (R := R) (C := H) e ∈
       (Ideal.span {e}).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) :

@@ -97,9 +97,8 @@ private theorem apply_eq_one : q e = 1 := by
   exact h.symm
 
 include hI in
-private theorem mem_iInf_eigenspace_of_smul_eq {n : fixedSubcomodule k H N} (hn : e • (n : N) = n) :
-    n ∈ ⨅ a, (fixedAction k H A N a).eigenspace (q a) := by
-  refine Submodule.mem_iInf _ |>.mpr fun a ↦ Module.End.mem_eigenspace_iff.mpr <| Subtype.ext ?_
+private theorem fixedAction_apply_eq_smul (a : ComoduleAlgebra.coinvariants k H A)
+    {n : fixedSubcomodule k H N} (hn : e • (n : N) = n) : fixedAction k H A N a n = q a • n := by
   -- The invariant function `a` is constant on the orbit.
   have ha : orbitAlgHom H q a = algebraMap k H (q a) := by
     rw [ComoduleAlgebra.orbitAlgHom_apply, Comodule.matrixCoefficient_def,
@@ -108,7 +107,18 @@ private theorem mem_iInf_eigenspace_of_smul_eq {n : fixedSubcomodule k H N} (hn 
   have h := smul_eq_zero_of_orbitAlgHom_eq_zero hI (a := (a : A) - algebraMap k A (q a))
     (by simp [ha]) hn
   rw [sub_smul, algebraMap_smul, sub_eq_zero] at h
-  rw [coe_fixedAction_apply, h, SetLike.val_smul]
+  exact Subtype.ext (by rw [coe_fixedAction_apply, h, SetLike.val_smul])
+
+include he in
+private theorem fixedAction_mk_apply_eq_iff {n : fixedSubcomodule k H N} :
+    fixedAction k H A N ⟨e, he⟩ n = n ↔ e • (n : N) = n := by
+  rw [Subtype.ext_iff, coe_fixedAction_apply]
+
+include he hidem in
+private theorem isIdempotentElem_fixedAction_mk :
+    IsIdempotentElem (fixedAction k H A N ⟨e, he⟩) := by
+  have h : IsIdempotentElem (⟨e, he⟩ : ComoduleAlgebra.coinvariants k H A) := Subtype.ext hidem
+  exact h.map _
 
 include he hidem hI in
 /-- Let the orbit of `q` be the open and closed subscheme `e = 1`, for an invariant idempotent `e`.
@@ -116,17 +126,11 @@ An invariant of `N` lies in the generalized eigenspace of `A^G` for the characte
 only if `e` fixes it, that is, if it is supported on the orbit. -/
 theorem mem_maxGenCharSpace_iff {n : fixedSubcomodule k H N} :
     n ∈ (fixedAction k H A N).maxGenCharSpace (fun a ↦ q a) ↔ e • (n : N) = n := by
-  refine ⟨fun hn ↦ ?_, fun hn ↦ AlgHom.iInf_eigenspace_le_maxGenCharSpace _ _
-    (mem_iInf_eigenspace_of_smul_eq hI hn)⟩
-  let f : ComoduleAlgebra.coinvariants k H A := ⟨1 - e, sub_mem (one_mem _) he⟩
-  have hf : IsIdempotentElem f := Subtype.ext hidem.one_sub
-  obtain ⟨m, hm⟩ := AlgHom.exists_pow_apply_eq_zero_of_mem_maxGenCharSpace _ hn (a := f)
-    (by simp [f, apply_eq_one hI])
-  have h : fixedAction k H A N f n = 0 := by
-    rw [← hf.pow_succ_eq m, map_pow, pow_succ', mul_apply_eq_comp, hm, map_zero]
-  have h' := congrArg Subtype.val h
-  rw [coe_fixedAction_apply, sub_smul, one_smul] at h'
-  exact (sub_eq_zero.mp h').symm
+  rw [← fixedAction_mk_apply_eq_iff he]
+  exact AlgHom.mem_maxGenCharSpace_iff_apply_eq
+    (ρ := fixedAction k H A N) (χ := fun a ↦ q a) (e := ⟨e, he⟩)
+    (isIdempotentElem_fixedAction_mk he hidem) (apply_eq_one hI)
+    fun a _ hn ↦ fixedAction_apply_eq_smul hI a ((fixedAction_mk_apply_eq_iff he).mp hn)
 
 include he hidem hI in
 /-- **Generalized eigenspaces of the invariant functions are eigenspaces.** Let the orbit of `q` be
@@ -136,9 +140,10 @@ joint eigenspace. No finiteness of `N` is needed. -/
 theorem maxGenCharSpace_eq_iInf_eigenspace :
     (fixedAction k H A N).maxGenCharSpace (fun a ↦ q a) =
       ⨅ a, (fixedAction k H A N a).eigenspace (q a) :=
-  le_antisymm (fun _ hn ↦
-      mem_iInf_eigenspace_of_smul_eq hI ((mem_maxGenCharSpace_iff he hidem hI).mp hn))
-    (AlgHom.iInf_eigenspace_le_maxGenCharSpace _ _)
+  AlgHom.maxGenCharSpace_eq_iInf_eigenspace_of_isIdempotentElem
+    (ρ := fixedAction k H A N) (χ := fun a ↦ q a) (e := ⟨e, he⟩)
+    (isIdempotentElem_fixedAction_mk he hidem) (apply_eq_one hI)
+    fun a _ hn ↦ fixedAction_apply_eq_smul hI a ((fixedAction_mk_apply_eq_iff he).mp hn)
 
 end Eigenspace
 
