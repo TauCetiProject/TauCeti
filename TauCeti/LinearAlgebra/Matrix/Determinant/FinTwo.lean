@@ -47,6 +47,8 @@ entries of `adj N` vanishes.
   of `A v` to `det A` times the quarter turn of `v`.
 * `Matrix.det_sign_smul_fin_two`: scaling a `2 × 2` matrix by the sign of a nonzero element,
   such as its trace, keeps its determinant.
+* `Matrix.IsSymm.det_fin_two`: the determinant of a symmetric `2 × 2` matrix over a commutative
+  ring is `A 0 0 * A 1 1 - A 0 1 ^ 2`.
 * `Matrix.det_of_apply_adjugate_apply_eq_zero`: if `M N = N M = c`, then the `2 × 4`
   matrix with rows the entries of `M` and of `adj N` has vanishing `2 × 2` minors.
 -/
@@ -117,6 +119,12 @@ theorem det_sign_smul_fin_two [LinearOrder R] {a : R} (ha : a ≠ 0)
     (A : Matrix (Fin 2) (Fin 2) R) : ((SignType.sign a : R) • A).det = A.det := by
   rw [det_smul, Fintype.card_fin, sq, ← SignType.coe_mul,
     SignType.mul_self_eq_one_iff.2 (sign_ne_zero.2 ha), SignType.coe_one, one_mul]
+
+/-- The determinant of a symmetric `2 × 2` matrix `A` over a commutative ring is
+`A₀₀ A₁₁ - A₀₁²`. -/
+theorem IsSymm.det_fin_two {A : Matrix (Fin 2) (Fin 2) R} (hA : A.IsSymm) :
+    A.det = A 0 0 * A 1 1 - A 0 1 ^ 2 := by
+  rw [Matrix.det_fin_two, hA.apply 0 1, sq]
 
 /-- If `M N = N M = c` for `2 × 2` matrices, then the `2 × 4` matrix whose two rows are the entries
 of `M` and of `adj N`, in the same order, has vanishing `2 × 2` minors. If `c` is a unit, then
