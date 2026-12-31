@@ -7,6 +7,7 @@ module
 
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.FieldTheory.FunctionField.ArtinSchreier.PlaneCurve
 import TauCeti.RingTheory.Etale.AdjoinRoot
@@ -62,14 +63,8 @@ example :
     Module.Finite R A ∧ Algebra.Etale R A ∧ ConnectedSpace (PrimeSpectrum A) ∧
       Module.finrank R A = 2 := by
   have := isDomain_standardTameCover_laurentPolynomial_T ℂ (n := 2) (by decide)
-  have hu : IsUnit ((2 : ℕ) : ℂ[T;T⁻¹]) := by
-    simpa only [map_ofNat, Nat.cast_ofNat] using
-      (isUnit_iff_ne_zero.mpr (two_ne_zero : (2 : ℂ) ≠ 0)).map
-        (LaurentPolynomial.C : ℂ →+* ℂ[T;T⁻¹])
-  refine ⟨inferInstance, standardTameCover_etale (LaurentPolynomial.isUnit_T 1) hu,
-    inferInstance, ?_⟩
-  exact (AdjoinRoot.powerBasis' (monic_X_pow_sub_C (LaurentPolynomial.T 1 : ℂ[T;T⁻¹])
-    (two_ne_zero : (2 : ℕ) ≠ 0))).finrank.trans (by rw [AdjoinRoot.powerBasis'_dim,
-      natDegree_X_pow_sub_C])
+  have hu : IsUnit ((2 : ℕ) : ℂ[T;T⁻¹]) := isUnit_natCast_of_ne_zero ℂ (by decide)
+  exact ⟨inferInstance, standardTameCover_etale (LaurentPolynomial.isUnit_T 1) hu,
+    inferInstance, (standardTameCover_free ℂ[T;T⁻¹] (LaurentPolynomial.T 1) 2 one_le_two).2⟩
 
 end TauCeti

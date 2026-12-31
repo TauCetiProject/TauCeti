@@ -9,13 +9,13 @@ public import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.AdicCompletion.Noetherian
+import Mathlib.RingTheory.Unramified.Dedekind
 import TauCeti.FieldTheory.FunctionField.AffineModel.Extension
 import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Radical.TwoPlaces
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
-import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Etale.Connected
-import TauCeti.RingTheory.Idempotents.Connected.Components
+import TauCeti.RingTheory.Idempotents.Connected.Component
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
 import TauCeti.RingTheory.Unramified.AdicCompletion
@@ -56,12 +56,10 @@ theorem bijective_algebraMap_polynomial_of_etale (K A : Type*) [Field K] [IsAlgC
   let F := RatFunc K
   let L := F ⊗[K[X]] A
   have : IsDomain A := Algebra.Etale.isDomain_of_connectedSpace K[X] A
-  have : IsIntegrallyClosed A := Algebra.Etale.isIntegrallyClosed_of_connectedSpace K[X] A
   let _ : Field L := (Algebra.Etale.isField_tensorProduct_of_connectedSpace K[X] F A).toField
   have : IsFractionRing A L := Algebra.Etale.isFractionRing_tensorProduct_of_connectedSpace K[X] F A
   have : Algebra.IsIntegral K[X] A := Algebra.IsIntegral.of_finite K[X] A
-  have : IsIntegralClosure A K[X] L := IsIntegralClosure.of_isIntegrallyClosed A K[X] L
-  have : IsDedekindDomain A := IsIntegralClosure.isDedekindDomain K[X] F L A
+  have : IsDedekindDomain A := IsDedekindDomain.of_formallyUnramified K[X] A
   have hunram (P : Place K L) (hP : P.restrict K F ≠ Place.infty K) :
       Place.ramificationIdx F P = 1 := by
     have hA := (P.forall_algebraMap_mem_integers_iff_restrict_ne_infty (A := A)).mpr hP
@@ -85,19 +83,14 @@ instance IsFiniteEtaleSplit.polynomial (K : Type*) [Field K] [IsAlgClosed K] [Ch
     IsFiniteEtaleSplit K[X] := by
   refine isFiniteEtaleSplit_iff_exists_section.mpr fun A _ _ _ _ _ ↦ ?_
   have : IsNoetherianRing A := IsNoetherianRing.of_finite K[X] A
-  have : Finite (ConnectedComponents (PrimeSpectrum A)) :=
-    finite_connectedComponents_of_noetherianSpace
   have : Nontrivial A := (FaithfulSMul.algebraMap_injective K[X] A).nontrivial
   obtain ⟨p⟩ := (inferInstance : Nonempty (PrimeSpectrum A))
-  let I := PrimeSpectrum.connectedComponentsIdeal (ConnectedComponents.mk p)
-  have : Module.Finite K[X] (A ⧸ I) :=
-    Module.Finite.of_surjective (Ideal.Quotient.mkₐ K[X] I).toLinearMap Ideal.Quotient.mk_surjective
+  let I := PrimeSpectrum.connectedComponentIdeal p
+  have : Module.Finite K[X] (A ⧸ I) := Module.Finite.quotient K[X] I
   have : Algebra.Etale K[X] (A ⧸ I) := by
-    have heq := (PrimeSpectrum.connectedComponentsIdeal_mk p).trans
-      (PrimeSpectrum.connectedComponentIdeal_eq_span p)
-    have := Algebra.Etale.quotient_span_singleton (R := K[X])
+    rw [show I = _ from PrimeSpectrum.connectedComponentIdeal_eq_span p]
+    exact Algebra.Etale.quotient_span_singleton (R := K[X])
       (PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent p).one_sub
-    exact Algebra.Etale.of_equiv (Ideal.quotientEquivAlgOfEq K[X] heq.symm)
   let e := AlgEquiv.ofBijective (Algebra.ofId K[X] (A ⧸ I))
     (bijective_algebraMap_polynomial_of_etale K (A ⧸ I))
   exact ⟨e.symm.toAlgHom.comp (Ideal.Quotient.mkₐ K[X] I)⟩
@@ -161,9 +154,11 @@ theorem bijective_algebraMap_mvPolynomial_of_etale (K σ A : Type*) [Field K] [I
     · intro i
       simp [line, v]
   let _ := f.toAlgebra
-  have : IsScalarTower R A L := .of_algebraMap_eq' hf.symm
-  have hinj : Function.Injective (algebraMap R L) :=
-    (algebraMap F L).injective.comp (IsFractionRing.injective R F)
+  have : IsScalarTower R A L :=
+    .of_algebraMap_eq' ((IsScalarTower.algebraMap_eq R F L).trans hf.symm)
+  have hinj : Function.Injective (algebraMap R L) := by
+    rw [IsScalarTower.algebraMap_eq R F L]
+    exact (algebraMap F L).injective.comp (IsFractionRing.injective R F)
   refine ⟨FaithfulSMul.algebraMap_injective R A, ?_⟩
   intro a
   -- Descend the endpoint at t = 1, first to F by Galois invariance and then to R.
@@ -172,12 +167,10 @@ theorem bijective_algebraMap_mvPolynomial_of_etale (K σ A : Type*) [Field K] [I
     have he : (g a).map τ.toRingHom = g a :=
       DFunLike.congr_fun (genericLine_fixed v g.toRingHom hg τ) a
     simpa [f] using congrArg (eval 1) he
-  obtain ⟨x, hx⟩ := hmem
-  have hint : IsIntegral R x := by
-    rw [← isIntegral_algebraMap_iff (B := L), hx]
-    exact (Algebra.IsIntegral.isIntegral (R := R) a).map (IsScalarTower.toAlgHom R A L)
-  obtain ⟨r, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
+  have hint : IsIntegral R (f a) :=
+    (Algebra.IsIntegral.isIntegral (R := R) a).map (IsScalarTower.toAlgHom R A L)
+  obtain ⟨r, hr⟩ := (IsIntegralClosure.mem_range_algebraMap R (B := F) hint).mp hmem
   exact ⟨r, Algebra.IsAlgebraic.injective_tower_top A hinj
-    ((DFunLike.congr_fun hf r).trans hx)⟩
+    ((IsScalarTower.algebraMap_apply R A L r).symm.trans hr)⟩
 
 end TauCeti
