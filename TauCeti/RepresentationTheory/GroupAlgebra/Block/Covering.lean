@@ -416,18 +416,6 @@ private theorem blockCovers_of_isAtom [Finite N] (hB : IsBlockIdempotent B)
     one_apply_eq_self] at h1
   exact h1
 
-/-- A nonzero representation of a finite monoid has a minimal nonzero subrepresentation, which lies
-in the span of the orbit of a nonzero vector. -/
-private theorem exists_isAtom_of_finite {H : Type*} [Monoid H] [Finite H] [Nontrivial V]
-    (τ : Representation k H V) : ∃ σ : Subrepresentation τ, IsAtom σ := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  have : FiniteDimensional k (τ.cyclicSubrepresentation v).toSubmodule :=
-    .of_fg (τ.fg_cyclicSubrepresentation (Set.finite_range _))
-  have hne : τ.cyclicSubrepresentation v ≠ ⊥ := fun h ↦
-    hv (by simpa [h] using τ.mem_cyclicSubrepresentation_self v)
-  obtain ⟨σ, -, hσ⟩ := Representation.exists_isAtom_le hne
-  exact ⟨σ, hσ⟩
-
 variable [Finite N] [Nontrivial V]
 
 /-- **Covering, read from one constituent.** Let `V` be a nonzero representation of `G` over a field
@@ -439,7 +427,7 @@ theorem blockCovers_iff_exists_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockId
     BlockCovers B b ↔ ∃ σ : Subrepresentation (ρ.comp N.subtype), IsAtom σ ∧
       σ.toRepresentation.asAlgebraHom (mapRingHom N (algebraMap R k) (b : R[N])) = 1 := by
   refine ⟨fun h ↦ ?_, fun ⟨σ, hσ, h⟩ ↦ blockCovers_of_isAtom hB hb hρ hσ h⟩
-  obtain ⟨σ, hσ⟩ := exists_isAtom_of_finite (ρ.comp N.subtype)
+  obtain ⟨σ, hσ⟩ := Representation.exists_isAtom_of_finite (ρ.comp N.subtype)
   obtain ⟨g, hg⟩ := exists_conjCenter_of_isAtom hb hρ h hσ
   exact ⟨_, Representation.isAtom_conjSubrep_iff.2 hσ, asAlgebraHom_conjSubrep_inv hg⟩
 
@@ -453,7 +441,7 @@ theorem blockCovers_iff_forall_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockId
       σ.toRepresentation.asAlgebraHom
         (mapRingHom N (algebraMap R k) (conjCenter R R N g b : R[N])) = 1 := by
   refine ⟨fun h σ hσ ↦ exists_conjCenter_of_isAtom hb hρ h hσ, fun h ↦ ?_⟩
-  obtain ⟨σ, hσ⟩ := exists_isAtom_of_finite (ρ.comp N.subtype)
+  obtain ⟨σ, hσ⟩ := Representation.exists_isAtom_of_finite (ρ.comp N.subtype)
   obtain ⟨g, hg⟩ := h σ hσ
   exact (blockCovers_conjCenter_iff g).1 (blockCovers_of_isAtom hB (hb.conjCenter g) hρ hσ hg)
 
