@@ -35,6 +35,7 @@ from a direct sum of representations into those induced from the summands.
 In the namespace `TauCeti.GKModule.CommutingAction`:
 
 * `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero`
+* `IsSubquotientOf.iInf_ker_or_exists`
 * `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup`
 * `IsIrreducibleAdmissibleSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup`
 
@@ -97,6 +98,31 @@ theorem IsSubquotientOf.exists_of_forall_lt_apply_eq_zero [Preorder ι] (hB : B.
         · exact hji ▸ hv.2
         · exact hv.1 j fun hjs ↦ hj ⟨hjs, hji⟩
   exact key Set.univ (h.submodule_top.of_le _ (by simp))
+
+/-- **The common kernel of finitely many joint intertwiners** `T i : A → C i`: an irreducible
+subquotient of `A` occurs in the common kernel or in some `C i`. For automorphic forms and their
+constant terms along the proper parabolic subgroups, the common kernel is the space of cusp
+forms. -/
+theorem IsSubquotientOf.iInf_ker_or_exists (hB : B.IsIrreducible) (h : B.IsSubquotientOf A)
+    {T : ∀ i, M.Hom (P i)}
+    (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap) :
+    B.IsSubquotientOf (A.submodule (⨅ i, (T i).ker) (isStable_iInf fun i ↦ (hT i).isStable_ker)) ∨
+      ∃ i, B.IsSubquotientOf (C i) := by
+  classical
+  have := Fintype.ofFinite ι
+  by_contra! ⟨hker, hno⟩
+  have hst (s : Finset ι) : A.IsStable (⨅ i ∈ s, (T i).ker) :=
+    isStable_iInf fun i ↦ isStable_iInf fun _ ↦ (hT i).isStable_ker
+  -- As `B` occurs in no `C i`, it occurs in the kernel of any finite set of the `T i`.
+  have key (s : Finset ι) : B.IsSubquotientOf (A.submodule _ (hst s)) := by
+    induction s using Finset.induction_on with
+    | empty => exact h.submodule_top.of_le _ (by simp)
+    | insert i s _ ih =>
+      refine ((ih.inf_ker_or hB (hT i) (isStable_top _)
+        fun _ _ ↦ GKSubmodule.mem_top _).resolve_right
+          fun h ↦ hno i (h.trans (isSubquotientOf_submodule _ _ _))).of_le _ ?_
+      rw [Finset.iInf_insert, inf_comm]
+  exact hker ((key Finset.univ).of_le _ (by simp))
 
 /-- In the situation of `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero`, let `T i v` lie in a
 sum of stable submodules `U i s` of `C i` whenever `T j v = 0` for all `j < i`. Then every

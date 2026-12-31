@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.RepresentationTheory.Automorphic.Form
+public import TauCeti.RepresentationTheory.Automorphic.KFinite
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.Basic
 import TauCeti.RepresentationTheory.Automorphic.ConvolutionIdentity
 
@@ -37,6 +38,8 @@ translation.
   and the centre of the enveloping algebra and is `O(H ^ N)` has all derivatives `O(H ^ N)`.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite`:
   the automorphic forms are the `K`-finite smooth automorphic forms.
+* `TauCeti.adelicSmoothFunctions.IsAutomorphicForm.lie`: the Lie algebra preserves automorphic
+  forms.
 * `TauCeti.adelicSmoothFunctions.automorphicForms_eq_smoothAutomorphicForms`: if `K` is finite,
   the two notions agree.
 
@@ -132,6 +135,23 @@ theorem automorphicForms_eq_smoothAutomorphicForms [Finite C.fixedSubgroup] :
       ⟨hf, (Representation.isGFinite_iff _ _).2 (.span_of_finite ℂ (Set.finite_range _))⟩
 
 end Growth
+
+section Lie
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- **The Lie algebra preserves automorphic forms.** The moderate growth of the derivatives, which
+is not part of the definition of an automorphic form, is Harish-Chandra's theorem. -/
+theorem IsAutomorphicForm.lie (hf : IsAutomorphicForm Γ C.fixedSubgroup H f)
+    (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) : IsAutomorphicForm Γ C.fixedSubgroup H ⁅X, f⁆ := by
+  rw [isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite C] at hf ⊢
+  refine ⟨mem_smoothAutomorphicFormsLieSubmodule.1 (LieSubmodule.lie_mem _
+    (mem_smoothAutomorphicFormsLieSubmodule.2 hf.1)), ?_⟩
+  have h := (kFiniteFunctions I D C.fixedSubgroup.subtype).lie_mem (x := X)
+    (mem_kFiniteFunctions.2 hf.2)
+  exact mem_kFiniteFunctions.1 h
+
+end Lie
 
 variable (H Γ) in
 /-- The `K`-finite vectors of the representation on the smooth automorphic forms, as a subspace of
