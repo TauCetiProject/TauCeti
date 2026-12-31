@@ -36,6 +36,32 @@ namespace TauCeti.RamifiedWittVector
 open IsLocalRing
 open scoped NNReal
 
+/-! ### The hypotheses of the two interval rings -/
+
+section Hypotheses
+
+/-- The radius `c ^ r⁻¹` lies in `(0, 1)` for `0 < c < 1` and `0 < r`. -/
+theorem rpow_inv_radius_mem_Ioo {c : ℝ≥0} (hc : (c : ℝ) ∈ Set.Ioo 0 1) {r : ℝ} (hr : 0 < r) :
+    c ^ r⁻¹ ∈ Set.Ioo 0 1 :=
+  ⟨NNReal.rpow_pos (by exact_mod_cast hc.1),
+    NNReal.rpow_lt_one (by exact_mod_cast hc.2) (inv_pos.2 hr)⟩
+
+/-- The image of `p` in `K` is zero if `K` is an algebra over a ring `B` of characteristic `p`. -/
+theorem algebraMap_natCast_eq_zero_of_charP (O K B : Type*) [CommRing O] [CommRing K] [CommRing B]
+    [Algebra O K] [Algebra O B] [Algebra B K] [IsScalarTower O B K] (p : ℕ) [CharP B p] :
+    algebraMap O K p = 0 :=
+  algebraMap_eq_zero_of_isScalarTower O B K (by rw [map_natCast, CharP.cast_eq_zero])
+
+/-- A function which agrees with the valuation `v` on its integers `B` is at most `1` on `B`. -/
+theorem apply_algebraMap_le_one_of_integers {K B : Type*} [CommRing K] [CommRing B] [Algebra B K]
+    {v : Valuation K ℝ≥0} (hv : v.Integers B) {f : K → ℝ}
+    (hf : ∀ a : B, f (algebraMap B K a) = (v (algebraMap B K a) : ℝ)) (a : B) :
+    f (algebraMap B K a) ≤ 1 := by
+  rw [hf]
+  exact_mod_cast hv.map_le_one a
+
+end Hypotheses
+
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {p : ℕ}
   [Fact p.Prime] [Fact (maximalIdeal O = Ideal.span {(p : O)})]
   [Fact ((p : O) ∈ nonZeroDivisors O)] {K : Type*} [Field K] [Algebra O K]
@@ -50,22 +76,18 @@ variable
     (hc : (c : ℝ) ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
     (hϖ : ϖ ≠ 0) (hϖ' : v (algebraMap B K ϖ) < 1)
 
-/-- The image of `p` in `K` is zero, because `B` has characteristic `p`. -/
-local notation "hπ" => Eq.trans (IsScalarTower.algebraMap_apply O B K (p : O)) <|
-  Eq.trans (congrArg (algebraMap B K) (Eq.trans (map_natCast (algebraMap O B) p)
-    (CharP.cast_eq_zero B p))) (map_zero (algebraMap B K))
+/-- The image of `p` in `K` is zero. -/
+local notation "hπ" => algebraMap_natCast_eq_zero_of_charP O K B p
 
 /-- The radius `c ^ r⁻¹` lies in `(0, 1)` for `0 < r`. -/
-local notation "hrad[" hr "]" => And.intro (NNReal.rpow_pos (Iff.mp NNReal.coe_pos (And.left hc)))
-  (NNReal.rpow_lt_one (Iff.mp NNReal.coe_lt_one (And.right hc)) (Iff.mpr inv_pos hr))
+local notation "hrad[" hr "]" => rpow_inv_radius_mem_Ioo hc hr
 
 /-- The `p`-typical interval ring at the radii `c ^ r⁻¹` and `c ^ s⁻¹`. -/
 local notation "P[" hr ", " hs "]" => WittVector.IntervalRing p hv hϖ hϖ' hrad[hr] hrad[hs]
 
-/-- The map to the ramified interval ring. The bound `f ≤ 1` on `B` holds because `f` agrees there
-with the valuation `v`, whose integers are `B`. -/
-local notation "ι[" hr ", " hs "]" => toIntervalRing hpow hπ hc hr hs
-  fun a ↦ Eq.trans_le (hf a) (Iff.mpr NNReal.coe_le_one (Valuation.Integers.map_le_one hv a))
+/-- The map to the ramified interval ring. -/
+local notation "ι[" hr ", " hs "]" =>
+  toIntervalRing hpow hπ hc hr hs (apply_algebraMap_le_one_of_integers hv hf)
 
 /-- For residue cardinality p, let `B` be the integers of `v` and let `f` be power-multiplicative
 and agree with `v` on `B`. The assigned value of p is `c ∈ (0,1)`; in the field, p vanishes because

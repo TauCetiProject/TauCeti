@@ -478,11 +478,10 @@ variable (hpow : IsPowMul f) (hθ : θ ∈ Set.Ioo 0 1) (hρ : 0 < (r : ℝ))
   (hrs : r ≤ s)
 
 /-- `π = 0` in `A`, because `π = 0` in `R`. -/
-local notation "hπ" => Eq.trans (IsScalarTower.algebraMap_apply O R A π)
-  (Eq.trans (congrArg (algebraMap R A) hπR) (map_zero (algebraMap R A)))
+local notation "hπ" => algebraMap_eq_zero_of_isScalarTower O R A hπR
 
 /-- The upper radius `s` is positive, because `0 < r ≤ s`. -/
-local notation "hσ" => LT.lt.trans_le hρ (Iff.mpr NNRat.cast_le hrs)
+local notation "hσ" => LT.lt.trans_le hρ (NNRat.cast_mono hrs)
 
 local notation "B" => IntervalRing hpow hπ hθ hρ hσ
 local notation "ι" => toIntervalRing hpow hπ hθ hρ hσ (IsAwayGauge.map_algebraMap_le_one h)

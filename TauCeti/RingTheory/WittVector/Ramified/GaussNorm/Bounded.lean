@@ -491,6 +491,27 @@ end Map
 
 section Localization
 
+section Tower
+
+variable (S R A : Type*) [CommSemiring S] [CommSemiring R] [Semiring A] [Algebra S R] [Algebra S A]
+  [Algebra R A] [IsScalarTower S R A]
+
+variable {S R A} in
+/-- The hypothesis of `boundedSubalgebra` that `f ≤ 1` on the image of `S` in `A` holds if `f ≤ 1`
+on the image of an `S`-algebra `R` over which `A` is an algebra. -/
+theorem apply_algebraMap_le_one_of_isScalarTower {f : A → ℝ} (hR : ∀ a, f (algebraMap R A a) ≤ 1)
+    (a : S) : f (algebraMap S A a) ≤ 1 := by
+  rw [IsScalarTower.algebraMap_apply S R A]
+  exact hR _
+
+/-- The hypothesis of `boundedSubalgebra` that `x = 0` in `A`, for `x ∈ S`, holds if `x = 0` in an
+`S`-algebra `R` over which `A` is an algebra. -/
+theorem algebraMap_eq_zero_of_isScalarTower {x : S} (h : algebraMap S R x = 0) :
+    algebraMap S A x = 0 := by
+  rw [IsScalarTower.algebraMap_apply S R A, h, map_zero]
+
+end Tower
+
 variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
   (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hπ : algebraMap O A π = 0)
   {R : Type*} [CommRing R] [Algebra O R] [Algebra R A] [IsScalarTower O R A]
@@ -499,7 +520,7 @@ variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
 /-- The bounded ramified Witt vectors. Here `f ≤ 1` on the image of `O` because this holds on the
 image of `R`. -/
 local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f) hf
-  (fun a : O ↦ Eq.trans_le (congrArg f (IsScalarTower.algebraMap_apply O R A a)) (hR _)) hπ
+  (apply_algebraMap_le_one_of_isScalarTower hR) hπ
 
 /-- For an `O`-algebra `R` over which `A` is an algebra, such that `f ≤ 1` on the image of `R`,
 ramified Witt vectors over `R` are bounded as ramified Witt vectors over `A`. For instance, `R` can
@@ -555,7 +576,7 @@ theorem boundedMap_mapBounded {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Ty
     {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R' A'] [IsScalarTower O R' A']
     (hR' : ∀ a, f' (algebraMap R' A' a) ≤ 1) (g₀ : R →ₐ[O] R')
     (h : ∀ a, algebraMap R' A' (g₀ a) = g (algebraMap R A a)) (x : W R) :
-    boundedMap hf _ hπ hf' _ ((g.commutes π).symm.trans ((congrArg g hπ).trans (map_zero g))) g hg
+    boundedMap hf _ hπ hf' _ (by rw [← g.commutes, hπ, map_zero]) g hg
         (mapBounded hf hπ hR x) =
       mapBounded hf' _ hR' (map g₀ x) := by
   ext n

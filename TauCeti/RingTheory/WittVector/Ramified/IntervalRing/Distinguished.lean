@@ -220,9 +220,10 @@ of `π`** on every interval ring. Here `R` is any algebra whose image in `A` lie
 theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x : B) :
     c * ‖x‖ ≤ ‖toIntervalRing hpow hπ hc hr hs hR ξ * x‖ := by
   -- `f` is invariant under multiplication by the image of the unit `ξ₁` of `R`
-  have hmul : ∀ a, f (algebraMap R A (ξ.coeff 1) * a) = f a :=
-    apply_mul_eq_of_isUnit (M := (algebraMap R A).range) (by rintro _ ⟨a, rfl⟩; exact hR a)
-      ((isDistinguished_iff.1 hξ).map (algebraMap R A).rangeRestrict)
+  have hmul (a : A) : f (algebraMap R A (ξ.coeff 1) * a) = f a := by
+    simpa only [RingHom.coe_rangeRestrict] using
+      apply_mul_eq_of_isUnit (M := (algebraMap R A).range) (by rintro _ ⟨a, rfl⟩; exact hR a)
+        ((isDistinguished_iff.1 hξ).map (algebraMap R A).rangeRestrict) a
   have h1 : f (algebraMap R A (ξ.coeff 1)) = f 1 := by rw [← hmul 1, mul_one]
   rcases hpow.map_one_eq_zero_or_one with h0 | h1'
   · -- then `f = 0` and `B_[r,s] = 0`

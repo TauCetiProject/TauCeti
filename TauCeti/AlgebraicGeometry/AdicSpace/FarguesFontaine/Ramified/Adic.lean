@@ -115,11 +115,9 @@ theorem isSheafyRing_ratLoc_ramifiedSpaYWindow {r s : ℚ≥0} (hr : r ≠ 0) (h
   have hr' : 0 < (r : ℝ) := by exact_mod_cast pos_of_ne_zero hr
   have hs' : 0 < (s : ℝ) := hr'.trans_le (by exact_mod_cast hrs)
   obtain ⟨f, hpow, hf⟩ := exists_isAwayGauge ϖ (Localization.Away ϖ) hθ
-  have hπA : algebraMap O (Localization.Away ϖ) π = 0 := by
-    rw [IsScalarTower.algebraMap_apply O R, hπ, map_zero]
   exact (isSheafyRing_iff_of_ringEquiv (windowRatLocEquiv hpow hθ hr' hf hI P hπ hR hrs)
     (continuous_windowRatLocEquiv ..) (continuous_windowRatLocEquiv_symm ..)).2
-      (isSheafyRing_intervalRing hpow hπA hθ hr' hs'
+      (isSheafyRing_intervalRing hpow (algebraMap_eq_zero_of_isScalarTower O R _ hπ) hθ hr' hs'
         (IsLocalization.surjective_pow (.powers ϖ) _ hR))
 
 include hπ hR in
