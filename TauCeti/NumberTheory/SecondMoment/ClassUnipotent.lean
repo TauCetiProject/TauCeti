@@ -23,9 +23,6 @@ and a CM type `Φ`. Building on the rescaled infinite embedding `S.ratToInf Φ :
 class translates `S.translateByClassReps`, and class unipotent subgroups `U_c(M) = S.classUnipotent`
 defined in `TauCeti.NumberTheory.SecondMoment.Terms`:
 
-* At each infinite place `v`, `S.ratToInf Φ u v` lies in the real Bessel unipotent group `U₁` if
-  and only if `u` belongs to the rational Bessel unipotent group `U(E)`
-  (`TauCeti.SecondMoment.Filling.ratToInf_apply_mem_besselU_iff`).
 * Because `E` is discrete in `𝔸[E]` and the lattice stabiliser `K` is entrywise integral, only
   finitely many `f`-submatrices of `S.ratToInf Φ γ`, for rational `γ` with `h_c⁻¹ γ_f h_{c'} ∈ K`,
   lie in a given compact set (`finite_inter_compact_of_mem_latticeStabilizer`, and in particular
@@ -34,22 +31,19 @@ defined in `TauCeti.NumberTheory.SecondMoment.Terms`:
   (`discreteTopology_map_ratToInf`). When the open sets of `G₁` are measurable
   (`OpensMeasurableSpace`), this image is closed and countable and therefore admits a measurable
   orbit cutoff for counting measure (`hasOrbitCutoff_count_map_ratToInf`,
-  `exists_cutoff_classUnipotent`).
+  `exists_isOrbitCutoff_count_map_ratToInf`).
 
 ## Main results
 
-* `TauCeti.SecondMoment.Filling.ratToInf_apply_mem_besselU_iff`: at each infinite place `v`,
-  `S.ratToInf Φ u v` lies in the real Bessel unipotent group iff `u` belongs to the rational Bessel
-  unipotent group `U(E)`.
 * `TauCeti.SecondMoment.Filling.finite_inter_compact_of_mem_latticeStabilizer`,
   `finite_classUnipotent_inter_compact`: compactness bounds at infinity meet the rational elements
   with integral class translates (and in particular `U_c(M)`) in finitely many matrices.
 * `TauCeti.SecondMoment.Filling.discreteTopology_map_ratToInf`: the image of any subgroup of
   `U_c(M)` in `∏_v G₁` is discrete.
 * `TauCeti.SecondMoment.Filling.hasOrbitCutoff_count_map_ratToInf`,
-  `exists_cutoff_classUnipotent`: when open sets of `G₁` are measurable (`OpensMeasurableSpace`),
-  there exists a measurable orbit cutoff on `∏_v G₁` for counting measure on the image of any
-  subgroup of `U_c(M)`.
+  `exists_isOrbitCutoff_count_map_ratToInf`: when open sets of `G₁` are measurable
+  (`OpensMeasurableSpace`), there exists a measurable orbit cutoff on `∏_v G₁` for counting measure
+  on the image of any subgroup of `U_c(M)`.
 
 ## References
 
@@ -74,23 +68,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ}
   {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))}
   (S : Filling E ϱ κ μ μq)
 
-/-! ### Preservation of the Bessel unipotent subgroup -/
-
-/-- At every infinite place `v`, `S.ratToInf Φ u v` lies in the real Bessel unipotent group if and
-only if `u` belongs to the rational Bessel unipotent group `U(E)`. -/
-@[simp high] -- before the general `mem_besselU`
-theorem ratToInf_apply_mem_besselU_iff (Φ : CMType E)
-    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} (v : InfinitePlace E) :
-    S.ratToInf Φ u v ∈ besselU ϱ (middleGram (κ := κ) (1 : ℂ)) ↔
-      u ∈ besselU ϱ (middleGram (κ := κ) (S.N : E)) := by
-  simp only [mem_besselU_iff_forall_le, S.ratToInf_apply_entry]
-  refine forall₃_congr fun i j _ ↦ ?_
-  by_cases hij : i = j
-  · subst hij
-    rw [div_self (S.basisScale_ne_zero Φ v i), mul_one, Matrix.one_apply_eq, Matrix.one_apply_eq,
-      ← map_one (Φ.embedding v), (Φ.embedding v).injective.eq_iff]
-  · simp [Matrix.one_apply_ne hij, S.basisScale_ne_zero Φ v i, S.basisScale_ne_zero Φ v j]
-
 /-! ### Finiteness, discreteness, and orbit cutoffs -/
 
 private theorem translateByClassReps_recover_fin (k₀ : κ) (c c' : S.Classes)
@@ -110,6 +87,36 @@ private theorem translateByClassReps_recover_fin (k₀ : κ) (c c' : S.Classes)
     simp only [translateByClassReps_def, Subgroup.coe_mul, Subgroup.coe_inv, coe_ratToFin]
     group
   simpa only [← Units.val_mul] using congrArg Units.val hGL
+
+/-- The finite-adelic images of the `g`-submatrices of all rational `γ` whose class translate
+`h_c⁻¹ γ_f h_{c'}` lies in the lattice stabiliser `K` lie in one compact set. -/
+private theorem exists_isCompact_submatrix_map_mem (k₀ : κ) (c c' : S.Classes)
+    {n : Type*} (g : n → BesselIndex ϱ κ) :
+    ∃ D : Set (Matrix n n 𝔸ᶠ[E]), IsCompact D ∧
+      ∀ γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E))),
+        S.translateByClassReps k₀ c c' γ ∈ S.latticeStabilizer k₀ →
+          (((γ : GL (BesselIndex ϱ κ) E) :
+            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E).submatrix g g).map
+              (algebraMap E 𝔸ᶠ[E]) ∈ D := by
+  let L : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
+    (besselLatticeBasis κ k₀ ϱ S.π * (S.classRep k₀ c : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
+      GL (BesselIndex ϱ κ) 𝔸ᶠ[E])
+  let R : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
+    (((besselLatticeBasis κ k₀ ϱ S.π * (S.classRep k₀ c' : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]))⁻¹ :
+      GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])
+  let recover (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E] :=
+    (L * M * R).submatrix g g
+  have hcont_recover : Continuous recover :=
+    continuous_pi fun a ↦ continuous_pi fun b ↦
+      ((continuous_const.mul continuous_id).mul continuous_const).matrix_elem (g a) (g b)
+  have (w : HeightOneSpectrum (𝓞 E)) : CompactSpace (w.adicCompletionIntegers E) :=
+    w.compactSpace_adicCompletionIntegers
+  refine ⟨_, ((FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix
+    (m := BesselIndex ϱ κ) (n := BesselIndex ϱ κ)).image hcont_recover, fun γ hγK ↦
+    ⟨_, Set.mem_matrix.2 fun r s ↦ (S.mem_latticeStabilizer_iff).1 hγK r s, ?_⟩⟩
+  ext a b
+  simp only [recover, L, R, Matrix.submatrix_apply, Matrix.map_apply,
+    S.translateByClassReps_recover_fin k₀ c c' γ, GeneralLinearGroup.map_apply]
 
 /-- Only finitely many tuples of `m × m` complex matrices in a compact set `C` arise as submatrices
 on rows and columns `f` of `S.ratToInf Φ γ` for rational `γ ∈ G(E)` whose class translate
@@ -132,33 +139,17 @@ theorem finite_inter_compact_of_mem_latticeStabilizer (Φ : CMType E) (k₀ : κ
         ((((continuous_apply v).matrix_elem
           (Set.rangeSplitting f a) (Set.rangeSplitting f b)).mul
           continuous_const).div_const _)
-  let L : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
-    (besselLatticeBasis κ k₀ ϱ S.π * (S.classRep k₀ c : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-      GL (BesselIndex ϱ κ) 𝔸ᶠ[E])
-  let R : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
-    (((besselLatticeBasis κ k₀ ϱ S.π * (S.classRep k₀ c' : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]))⁻¹ :
-      GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])
-  let recover (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-      Matrix (Set.range f) (Set.range f) 𝔸ᶠ[E] :=
-    (L * M * R).submatrix Subtype.val Subtype.val
-  have hcont_recover : Continuous recover :=
-    continuous_pi fun a ↦ continuous_pi fun b ↦
-      ((continuous_const.mul continuous_id).mul continuous_const).matrix_elem a.val b.val
-  have (w : HeightOneSpectrum (𝓞 E)) : CompactSpace (w.adicCompletionIntegers E) :=
-    w.compactSpace_adicCompletionIntegers
-  have hD₂ := ((FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix
-    (m := BesselIndex ϱ κ) (n := BesselIndex ϱ κ)).image hcont_recover
+  obtain ⟨D, hD, hD_mem⟩ :=
+    S.exists_isCompact_submatrix_map_mem k₀ c c' (Subtype.val : Set.range f → BesselIndex ϱ κ)
   let build (X : Matrix (Set.range f) (Set.range f) E) (v : InfinitePlace E) (i j : m) : ℂ :=
     Φ.embedding v (X ⟨f i, i, rfl⟩ ⟨f j, j, rfl⟩) *
       (S.basisScale Φ v (f j) / S.basisScale Φ v (f i))
   refine ((GlobalNumberFields.finite_setOf_map_mem_of_isCompact_prod
-    (hC.image hcont_unscale) hD₂).image build).subset ?_
+    (hC.image hcont_unscale) hD).image build).subset ?_
   rintro _ ⟨hC_mem, ⟨γ, hγK⟩, rfl⟩
   refine ⟨((γ : GL (BesselIndex ϱ κ) E) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E).submatrix Subtype.val Subtype.val,
-    ⟨⟨_, hC_mem, ?_⟩,
-      ⟨_, Set.mem_matrix.2 fun r s ↦ (S.mem_latticeStabilizer_iff).1 hγK r s, ?_⟩⟩,
-    ?_⟩
+    ⟨⟨_, hC_mem, ?_⟩, hD_mem γ hγK⟩, ?_⟩
   · ext a b
     funext v
     apply (Φ.completionRingEquiv v).injective
@@ -167,9 +158,6 @@ theorem finite_inter_compact_of_mem_latticeStabilizer (Φ : CMType E) (k₀ : κ
       CMType.completionRingEquiv_apply, CMType.completionEmbedding_coe,
       Set.apply_rangeSplitting f, S.ratToInf_apply_entry]
     field_simp [S.basisScale_ne_zero Φ v a.val, S.basisScale_ne_zero Φ v b.val]
-  · ext a b
-    simp only [recover, L, R, Matrix.submatrix_apply, Matrix.map_apply,
-      S.translateByClassReps_recover_fin k₀ c c' γ, GeneralLinearGroup.map_apply]
   · funext v i j
     simp only [build, Matrix.submatrix_apply, S.ratToInf_apply_entry]
 
@@ -229,7 +217,7 @@ instance hasOrbitCutoff_count_map_ratToInf
 /-- For any subgroup `K` of `U_c(M)`, when open sets of `G₁` are measurable, its image in `∏_v G₁`
 under `S.ratToInf Φ` admits an orbit cutoff `β : (∏_v G₁) → ℝ≥0∞` for counting measure, so that
 `∑' u : K, β (S.ratToInf Φ u * y) = 1` for every `y`. -/
-theorem exists_cutoff_classUnipotent
+theorem exists_isOrbitCutoff_count_map_ratToInf
     [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
     (Φ : CMType E) (k₀ : κ) {c : S.Classes} (K : Subgroup (S.classUnipotent k₀ c)) :
     ∃ β : (InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) → ℝ≥0∞,
@@ -242,7 +230,10 @@ theorem exists_cutoff_classUnipotent
   obtain ⟨β, hβ⟩ := (S.hasOrbitCutoff_count_map_ratToInf Φ k₀ K).exists_isOrbitCutoff
   refine ⟨β, hβ, fun y ↦ ?_⟩
   calc ∑' u : K, β (S.ratToInf Φ u * y)
-      = ∑' γ : Γ, β (γ • y) := (K.equivMapOfInjective _ h_inj).tsum_eq fun γ ↦ β (γ • y)
+      = ∑' γ : Γ, β (γ • y) := by
+        rw [← (K.equivMapOfInjective _ h_inj).tsum_eq]
+        simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, Subgroup.smul_def,
+          Subgroup.coe_equivMapOfInjective_apply, MonoidHom.domRestrict_apply, smul_eq_mul]
     _ = 1 := (isOrbitCutoff_count_iff.1 hβ).2 y
 
 end TauCeti.SecondMoment.Filling

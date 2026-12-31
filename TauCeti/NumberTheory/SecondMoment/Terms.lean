@@ -53,6 +53,9 @@ unfolded second-moment amplitude sums:
 
 * `TauCeti.SecondMoment.Filling.ratToInf_apply_entry`, `ratToInf_injective`: entrywise formula and
   injectivity of `ratToInf`.
+* `TauCeti.SecondMoment.Filling.ratToInf_apply_mem_besselU_iff`: at each infinite place `v`,
+  `S.ratToInf Φ u v` lies in the real Bessel unipotent group iff `u` belongs to the rational Bessel
+  unipotent group `U(E)`.
 * `TauCeti.SecondMoment.Filling.frameGram_ratToInf`, `det_submatrix_frameGram_ratToInf`: the frame
   Gram matrix and its principal minors under `ratToInf`.
 * `TauCeti.SecondMoment.Filling.mem_termsOver_iff`, `one_mem_termsOver_one`, `mul_mem_termsOver`,
@@ -137,6 +140,21 @@ theorem ratToInf_injective (Φ : CMType E) : Function.Injective (S.ratToInf Φ) 
   refine (MulEquiv.injective _).comp <| (MulEquiv.injective _).comp fun _ _ h ↦ ?_
   exact Subtype.ext <| GeneralLinearGroup.map_injective (Φ.embedding v).injective <| by
     simpa only [unitaryGroupOf.coe_map] using congrArg Subtype.val h
+
+/-- At every infinite place `v`, `S.ratToInf Φ u v` lies in the real Bessel unipotent group if and
+only if `u` belongs to the rational Bessel unipotent group `U(E)`. -/
+@[simp high] -- before the general `mem_besselU`
+theorem ratToInf_apply_mem_besselU_iff (Φ : CMType E)
+    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} (v : InfinitePlace E) :
+    S.ratToInf Φ u v ∈ besselU ϱ (middleGram (κ := κ) (1 : ℂ)) ↔
+      u ∈ besselU ϱ (middleGram (κ := κ) (S.N : E)) := by
+  simp only [mem_besselU_iff_forall_le, S.ratToInf_apply_entry]
+  refine forall₃_congr fun i j _ ↦ ?_
+  by_cases hij : i = j
+  · subst hij
+    rw [div_self (S.basisScale_ne_zero Φ v i), mul_one, Matrix.one_apply_eq, Matrix.one_apply_eq,
+      ← map_one (Φ.embedding v), (Φ.embedding v).injective.eq_iff]
+  · simp [Matrix.one_apply_ne hij, S.basisScale_ne_zero Φ v i, S.basisScale_ne_zero Φ v j]
 
 /-- The `(a, b)` entry of the frame Gram matrix of `ratToInf Φ γ v` is
 `(κ_v^{ϱ - a} κ_v^{ϱ - b} / N)` times the `Φ.embedding v`-image of the `(a, b)` entry of the
