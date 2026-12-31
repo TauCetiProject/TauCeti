@@ -93,8 +93,12 @@ theorem exists_pointGauge_smul_map_eq_operatorCompanion {R B R' B' : Type*} [Com
       refine ⟨v * σ c - D'.densityShift m v, ?_⟩
       ext i j
       by_cases hij : i = j <;> simp [hij, mul_add]
-    rw [map_mul, map_mul, Derivation.pointGauge_mul, Derivation.pointGauge_mul,
-      pointGauge_pointOfMatrix_tangentOfMatrix, D.matrixGauge_smul_map D' hσ, hs,
+    have hgA : D'.pointGauge (pointOfMatrix (m + 1) (g.map σ))
+        (tangentOfMatrix (m + 1) ((v : B') • A.map σ)) =
+          tangentOfMatrix (m + 1) ((v : B') • (D.operatorCompanion m L).map σ +
+            scalar _ (D'.densityShift m v)) := by
+      rw [pointGauge_pointOfMatrix_tangentOfMatrix, D.matrixGauge_smul_map D' hσ, hs]
+    rw [map_mul, map_mul, Derivation.pointGauge_mul, Derivation.pointGauge_mul, hgA,
       pointGauge_pointOfMatrix_tangentOfMatrix, pointGauge_pointOfMatrix_tangentOfMatrix, huA]
 
 /-! ### Formal coordinates -/
@@ -135,11 +139,12 @@ theorem operatorCoordChange_X_sq_sub_C [Invertible (2 : R)] (φ : FormalCoordina
       OreExtension.X ^ 2 - C (operCoordChange φ q) := by
   -- `operatorCoordChange` uses an inverse of `(1 + 1 : ℕ)` and the Schwarzian one of `2`, which
   -- `convert` identifies since inverses are unique
-  have h := densityPullback_X_sq_sub_C φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv q
-  rw [RingHom.coe_coe] at h
-  rw [LaurentSeries.operatorCoordChange_eq_densityPullback, operCoordChange_apply,
-    LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def, ← HahnSeries.invOf_ofNat,
-    zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm (LaurentSeries.substAlgEquiv φ q)]
-  convert h
+  have hq : operCoordChange φ q = (φ.derivativeUnit : R⸨X⸩) ^ 2 * LaurentSeries.substAlgEquiv φ q -
+      ⅟(2 : R⸨X⸩) * (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit := by
+    simp only [operCoordChange_apply, LaurentSeries.substFormEquiv_apply, HahnSeries.invOf_ofNat,
+      FormalCoordinate.schwarzian_def, zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm]
+  rw [LaurentSeries.operatorCoordChange_eq_densityPullback, hq]
+  convert densityPullback_X_sq_sub_C φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv q
+  rw [RingHom.coe_coe]
 
 end TauCeti.ProjectiveGeneralLinear

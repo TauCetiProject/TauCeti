@@ -17,10 +17,11 @@ the chain rule `D' (σ b) = v σ(D b)` for a unit `v` of `B'`, as the substituti
 function `g` of one variable does for `v = g'`. This file shows that the scalar differential
 operator `L` obtained by elimination from a system `y' + A y = 0` (`Derivation.scalarOperator`) is
 compatible with the pullback of the system to `y' + v σ(A) y = 0`: up to a diagonal gauge
-transformation and a scalar matrix `w`, the operator of the pullback is the transform of `L` in
-`TauCeti.RingTheory.Derivation.ChangeOfVariables.Basic`.
+transformation and a scalar matrix `w`, the operator of the pullback is `vⁿ L'`, where `n = m + 1`
+is the order of the system and `L'` is the image of `L` under
+`Derivation.OperatorRing.pullback`, that is, under `σ` on the coefficients and `X ↦ v⁻¹ (X + w)`.
 
-If the order `n = m + 1` of the system is invertible in `B'`, one can choose `w` such that `L`
+If `n` is invertible in `B'`, one can choose `w` such that `L`
 transforms as an operator `ω^((1 - n) / 2) → ω^((1 + n) / 2)` between powers of the line bundle `ω`
 of differentials (`Derivation.OperatorRing.densityPullback`).
 

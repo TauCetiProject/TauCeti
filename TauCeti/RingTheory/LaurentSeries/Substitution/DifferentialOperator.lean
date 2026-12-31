@@ -31,6 +31,9 @@ for `d/dX`, is replaced by `(φ')⁻¹ X`. For even `n` the powers are formed wi
 ## Main results
 
 * `TauCeti.LaurentSeries.operatorCoordChange_mul`: `L^(φ ∘ ψ) = (L^φ)^ψ`.
+* `TauCeti.LaurentSeries.natDegree_operatorCoordChange`,
+  `TauCeti.LaurentSeries.coeff_operatorCoordChange_succ`,
+  `TauCeti.LaurentSeries.coeff_operatorCoordChange`: the degree and the two highest coefficients.
 * `TauCeti.LaurentSeries.operatorCoordChange_normalized_iff`: changes of coordinate preserve the
   monic operators of degree `n` without a term of degree `n - 1`.
 * `TauCeti.LaurentSeries.operatorCoordChange_eq_of_sq_eq`: the formula for `L^φ` with a square root
@@ -151,27 +154,46 @@ theorem operatorCoordChange_smul_of_sq_eq {φ : FormalCoordinate R} {r : R⸨X�
   simpa only [operatorCoordChange_eq_densityPullback, RingHom.coe_coe] using
     densityPullback_smul_of_sq_eq m φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv hr L f
 
-variable {m}
+private theorem natDegree_operatorCoordChange_le (φ : FormalCoordinate R)
+    (L : (laurentSeriesAlgebraDerivation R).OperatorRing) :
+    (operatorCoordChange m φ L).natDegree ≤ L.natDegree := by
+  rw [operatorCoordChange_eq_densityPullback]
+  exact natDegree_densityPullback_le m _ L
 
-private theorem operatorCoordChange_normalized (φ : FormalCoordinate R)
-    {L : (laurentSeriesAlgebraDerivation R).OperatorRing}
-    (h : L.natDegree ≤ m + 1 ∧ coeff L (m + 1) = 1 ∧ coeff L m = 0) :
-    (operatorCoordChange m φ L).natDegree ≤ m + 1 ∧
-      coeff (operatorCoordChange m φ L) (m + 1) = 1 ∧ coeff (operatorCoordChange m φ L) m = 0 := by
-  rw [operatorCoordChange_eq_densityPullback, coeff_densityPullback_succ _ h.1,
-    coeff_densityPullback _ h.1, h.2.1, h.2.2, map_one, map_zero, mul_zero]
-  exact ⟨(natDegree_densityPullback_le m _ L).trans h.1, rfl, rfl⟩
+/-- Changes of coordinate preserve the degree of an operator. -/
+@[simp]
+theorem natDegree_operatorCoordChange (φ : FormalCoordinate R)
+    (L : (laurentSeriesAlgebraDerivation R).OperatorRing) :
+    (operatorCoordChange m φ L).natDegree = L.natDegree := by
+  refine (natDegree_operatorCoordChange_le m φ L).antisymm ?_
+  simpa [← operatorCoordChange_symm] using
+    natDegree_operatorCoordChange_le m φ⁻¹ (operatorCoordChange m φ L)
+
+variable {m} (φ : FormalCoordinate R) {L : (laurentSeriesAlgebraDerivation R).OperatorRing}
+
+/-- The coefficient `l` of degree `n = m + 1` of an operator of degree at most `n` transforms by
+`l ↦ l(φ)`. -/
+theorem coeff_operatorCoordChange_succ (hdeg : L.natDegree ≤ m + 1) :
+    coeff (operatorCoordChange m φ L) (m + 1) = substAlgEquiv φ (coeff L (m + 1)) := by
+  rw [operatorCoordChange_eq_densityPullback, coeff_densityPullback_succ _ hdeg, RingHom.coe_coe]
+
+/-- The coefficient `l` of degree `n - 1 = m` of an operator of degree at most `n` transforms by
+`l ↦ φ' l(φ)`. -/
+theorem coeff_operatorCoordChange (hdeg : L.natDegree ≤ m + 1) :
+    coeff (operatorCoordChange m φ L) m = φ.derivativeUnit * substAlgEquiv φ (coeff L m) := by
+  rw [operatorCoordChange_eq_densityPullback, coeff_densityPullback _ hdeg, RingHom.coe_coe]
 
 /-- **Changes of coordinate preserve the normalized operators**: `L^φ` is monic of degree
 `n = m + 1` without a term of degree `n - 1` exactly when `L` is. These are the scalar operators of
 `PGLₙ`-opers. -/
-theorem operatorCoordChange_normalized_iff {φ : FormalCoordinate R}
-    {L : (laurentSeriesAlgebraDerivation R).OperatorRing} :
+theorem operatorCoordChange_normalized_iff {φ : FormalCoordinate R} :
     ((operatorCoordChange m φ L).natDegree ≤ m + 1 ∧
       coeff (operatorCoordChange m φ L) (m + 1) = 1 ∧ coeff (operatorCoordChange m φ L) m = 0) ↔
       L.natDegree ≤ m + 1 ∧ coeff L (m + 1) = 1 ∧ coeff L m = 0 := by
-  refine ⟨fun h ↦ ?_, operatorCoordChange_normalized φ⟩
-  simpa [← operatorCoordChange_symm] using operatorCoordChange_normalized φ⁻¹ h
+  rw [natDegree_operatorCoordChange]
+  refine and_congr_right fun hdeg ↦ ?_
+  rw [coeff_operatorCoordChange_succ φ hdeg, coeff_operatorCoordChange φ hdeg,
+    Units.mul_right_eq_zero, EmbeddingLike.map_eq_one_iff, EmbeddingLike.map_eq_zero_iff]
 
 variable (m)
 
@@ -196,8 +218,7 @@ private theorem coeff_operatorCoordChange_mem_range (φ : FormalCoordinate R)
     {L : (laurentSeriesAlgebraDerivation R).OperatorRing}
     (hL : ∀ k, coeff L k ∈ (HahnSeries.ofPowerSeries ℤ R).range) (k : ℕ) :
     coeff (operatorCoordChange m φ L) k ∈ (HahnSeries.ofPowerSeries ℤ R).range := by
-  let : Invertible ((m + 1 : ℕ) : R⟦X⟧) :=
-    (Invertible.map (PowerSeries.C : R →+* R⟦X⟧) _).copy _ (map_natCast _ _).symm
+  let : Invertible ((m + 1 : ℕ) : R⟦X⟧) := IsScalarTower.invertibleAlgebraCoeNat R R⟦X⟧ (m + 1)
   have hd (f : R⟦X⟧) : HahnSeries.ofPowerSeries ℤ R (d⁄dX f) =
       laurentSeriesAlgebraDerivation R (HahnSeries.ofPowerSeries ℤ R f) := by
     rw [laurentSeriesAlgebraDerivation_apply, PowerSeries.coe_derivative]

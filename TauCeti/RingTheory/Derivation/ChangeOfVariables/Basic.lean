@@ -190,8 +190,8 @@ theorem natDegree_pullback_le (w : B') (L : D.OperatorRing) :
     exact Finset.sum_eq_zero fun j _ ↦ by
       rw [natDegree_le_iff.1 (natDegree_pullback_X_pow_le hσ w j) i (by lia), mul_zero]
 
-/-- The coefficient of degree `n` of an operator `L` of degree at most `n` is multiplied by `v⁻ⁿ`
-under a change of variables. -/
+/-- The coefficient `l` of degree `n` of an operator of degree at most `n` becomes `v⁻ⁿ σ(l)` under a
+change of variables. -/
 theorem pow_mul_coeff_pullback (w : B') {L : D.OperatorRing} {n : ℕ} (hL : L.natDegree ≤ n) :
     (v : B') ^ n * coeff (pullback hσ w L) n = σ (coeff L n) := by
   rw [coeff_pullback_of_natDegree_le hσ w hL, Finset.sum_eq_single_of_mem (Fin.last n)

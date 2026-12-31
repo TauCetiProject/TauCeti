@@ -124,10 +124,10 @@ theorem densityShift_map [Invertible ((m + 1 : ℕ) : B)] [Invertible ((m + 1 : 
     D'.densityShift m (Units.map (σ : B →* B') u) = v * σ (D.densityShift m u) := by
   have hlog : D'.logDeriv (.ofMul (Units.map (σ : B →* B') u)) = v * σ (D.logDeriv (.ofMul u)) := by
     simpa using D.logDeriv_map D' (T := v • σ.toSemilinearMap) (u := u) (by simpa using hu)
+  have h := congrArg σ (natCast_mul_densityShift (D := D) m u)
+  simp only [map_mul, _root_.map_natCast] at h
   refine (isUnit_of_invertible ((m + 1 : ℕ) : B')).mul_left_cancel ?_
-  rw [natCast_mul_densityShift, hlog, mul_left_comm, mul_left_comm ((m + 1 : ℕ) : B'),
-    ← _root_.map_natCast σ (m + 1), ← map_mul, natCast_mul_densityShift, map_mul,
-    _root_.map_natCast]
+  rw [natCast_mul_densityShift, hlog, mul_left_comm, ← h, mul_left_comm]
 
 namespace OperatorRing
 
@@ -249,9 +249,11 @@ theorem coeff_densityPullback_succ :
 `l ↦ v σ(l)`. In particular, the operators of degree at most `m + 1` without a term of degree `m`
 are preserved. -/
 theorem coeff_densityPullback : coeff (densityPullback m hσ L) m = v * σ (coeff L m) := by
+  have h : D'.logDeriv (.ofMul v) + D'.logDeriv (.ofMul v⁻¹) = 0 := by
+    rw [← map_add, ← ofMul_mul, mul_inv_cancel, ofMul_one, map_zero]
   rw [densityPullback_apply, coeff_C_mul, pow_succ_mul_coeff_pullback hσ _ hdeg,
-    natCast_mul_densityShift, ← mul_add, ← map_add, ← ofMul_mul, mul_inv_cancel, ofMul_one,
-    map_zero, mul_zero, mul_zero, add_zero]
+    natCast_mul_densityShift, ← mul_add, h]
+  simp
 
 end OperatorRing
 
