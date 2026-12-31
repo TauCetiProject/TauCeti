@@ -6,91 +6,82 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 
 /-!
-# Connectedness of parabolic subgroups
+# Parabolic subgroups are connected
 
-Let `G` be a reductive group over a field of characteristic zero. This file proves that the
-parabolic subgroups of `G` are geometrically connected.
+Let `G` be a smooth connected affine group over a field of any characteristic. This file proves that
+every parabolic subgroup `P` of `G` is geometrically connected.
 
-Let the field be algebraically closed and let `P` be a parabolic subgroup containing the Borel
-subgroup `B`. As `B` is connected, it is contained in the identity component `P°`, which is normal
-in `P`. So `g⁻¹ B g ⊆ P°` for `g ∈ P(k)`, and `g ∈ P°(k)` because Borel subgroups are
-self-normalizing. This argument applies to every group with a self-normalizing Borel subgroup.
+Over an algebraically closed field, the identity component `P°` contains a Borel subgroup `B` of
+`G`, since `B` is connected. A rational point `p` of `P` normalizes `P°`, and a closed subgroup
+containing a Borel subgroup is its own normalizer on rational points
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace`),
+so `p` lies in `P°`. As `P` is reduced, `P = P°`. Over an arbitrary field the statement descends
+from an algebraic closure.
 
-The restriction to reductive groups in characteristic zero comes from the theorem used here that
-Borel subgroups are self-normalizing
-(`TauCeti.reductiveCommHopfAlgProperty.mem_quotientPointsSubgroup_of_conjugate_eq_self`).
+Connectedness is part of the hypotheses of the structure theory of `P`: over a perfect field a
+smooth connected group modulo its unipotent radical is reductive.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.geometricallyConnected_of_isParabolicOverAlgClosed`:
-  parabolic subgroups are connected if some Borel subgroup is self-normalizing.
-* `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.geometricallyConnected` and
-  `TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`: parabolic subgroups of reductive groups in
-  characteristic zero are connected.
+* `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.geometricallyConnected`: a parabolic subgroup over an
+  algebraically closed field is connected.
+* `TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`: a parabolic subgroup over any field is
+  geometrically connected.
 
 ## References
 
 * A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), Theorem 11.16.
+* J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §23.1.
 * J. S. Milne, *Algebraic Groups* (2017), Corollary 17.49.
 -/
 
 public section
 
+open CategoryTheory
+
 namespace TauCeti.HopfIdeal
 
 universe u
 
-variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} {B P : HopfIdeal k G}
+variable {k : Type u} [Field k]
 
-/-- **Parabolic subgroups are connected** if some Borel subgroup `B` is its own normalizer on
-rational points. The field is algebraically closed of any characteristic, and the group need not be
-reductive. -/
-theorem IsBorelOverAlgClosed.geometricallyConnected_of_isParabolicOverAlgClosed
-    (hB : IsBorelOverAlgClosed k G B)
-    (hN : ∀ g : WithConv (G →ₐ[k] k), B.conjugate g = B →
-      g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k))
+/-- **Parabolic subgroups are connected**, over an algebraically closed field. Here `P` is a
+parabolic subgroup of a smooth connected affine group; the group need not be reductive. -/
+theorem IsParabolicOverAlgClosed.geometricallyConnected {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+    [Algebra.Smooth k G] [ConnectedSpace (PrimeSpectrum G)] {P : HopfIdeal k G}
     (hP : IsParabolicOverAlgClosed k G P) :
-    geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G P).obj := by
+    geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient G.obj P) := by
   have := hP.isAlgClosed
-  have := hP.isReduced
-  obtain ⟨C, hC, hPC⟩ := hP.exists_le_isBorelOverAlgClosed
-  have hC' : P.identityComponent ≤ C := identityComponent_le_of_le hPC
-    ((isBorelOverAlgClosed_iff _ _ _).mp hC).2.prop.geometricallyConnected
-  suffices h : P.identityComponent = P by
-    rw [← h]
-    exact P.geometricallyConnected_identityComponent
-  refine le_antisymm (le_of_quotientPointsSubgroup_le (K := k) fun g hg ↦ ?_) P.le_identityComponent
-  refine hC.mem_quotientPointsSubgroup_of_conjugate_le
-    (fun _ ↦ hB.mem_quotientPointsSubgroup_of_conjugate_eq_self hN hC) hC' ?_
-  rwa [← identityComponent_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hg]
+  have : IsReduced (G ⧸ P.toIdeal) := hP.isReduced
+  obtain ⟨B, hB, hPB⟩ := hP.exists_le_isBorelOverAlgClosed
+  have hB₀ : P.identityComponent ≤ B := identityComponent_le_of_le hPB
+    ((isBorelOverAlgClosed_iff ..).mp hB).2.prop.geometricallyConnected
+  -- A rational point of `P` normalizes `P°`, so it lies in `P°`.
+  have hP₀ : P.identityComponent ≤ P := by
+    refine le_of_quotientPointsSubgroup_le (K := k) fun p hp ↦ ?_
+    refine (hB.conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace hB₀ p).mp ?_
+    rw [← identityComponent_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup P hp]
+  have h := P.geometricallyConnected_identityComponent
+  rwa [le_antisymm hP₀ P.le_identityComponent] at h
 
-variable [CharZero k]
-
-/-- **Parabolic subgroups are connected**, for a reductive group over an algebraically closed field
-of characteristic zero. -/
-theorem IsParabolicOverAlgClosed.geometricallyConnected (hP : IsParabolicOverAlgClosed k G P)
-    (hG : reductiveCommHopfAlgProperty k G) :
-    geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G P).obj := by
-  obtain ⟨_, hB, _⟩ := hP.exists_le_isBorelOverAlgClosed
-  exact hB.geometricallyConnected_of_isParabolicOverAlgClosed
-    (fun _ ↦ hG.mem_quotientPointsSubgroup_of_conjugate_eq_self hB) hP
-
-/-- **Parabolic subgroups are geometrically connected**, for a reductive group over a field of
-characteristic zero. -/
-theorem IsParabolic.geometricallyConnected (hP : IsParabolic k G.obj P)
-    (hG : reductiveCommHopfAlgProperty k G) :
-    geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G P).obj := by
-  exact .of_baseChange k (AlgebraicClosure k) _ <|
-    (geometricallyConnectedCommHopfAlgProperty _).prop_of_iso
-      (CommHopfAlgCat.quotientBaseChangeIso (K := AlgebraicClosure k) P)
-      (((isParabolic_iff_isParabolicOverAlgClosed_baseChange k G.obj P).mp
-        hP).geometricallyConnected hG.baseChange)
+/-- **Parabolic subgroups are geometrically connected**, over any field. Here `P` is a parabolic
+subgroup of a smooth geometrically connected affine group; the group need not be reductive. -/
+theorem IsParabolic.geometricallyConnected {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H]
+    (hH : geometricallyConnectedCommHopfAlgProperty k H) {P : HopfIdeal k H}
+    (hP : IsParabolic k H P) :
+    geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H P) := by
+  let K := AlgebraicClosure k
+  let G : FiniteTypeCommHopfAlgCat.{u, u} K := FiniteTypeCommHopfAlgCat.baseChange (K := K)
+    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
+  have : Algebra.Smooth K G := Algebra.Smooth.baseChange k H K
+  have : ConnectedSpace (PrimeSpectrum G) := hH.connectedSpace_algebraicClosureBaseChange
+  have h := ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k H P).mp
+    hP).geometricallyConnected (G := G)
+  exact .of_baseChange k K _ ((geometricallyConnectedCommHopfAlgProperty K).prop_of_iso
+    (CommHopfAlgCat.quotientBaseChangeIso (K := K) P) h)
 
 end TauCeti.HopfIdeal
