@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Homology.ShortComplex.HomPair.Action
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
-import TauCeti.CategoryTheory.Action.Restriction
-import TauCeti.CategoryTheory.CommSq
 
 /-!
 # The short exact sequence of representations for compatible triples
@@ -31,15 +29,6 @@ public section
 open CategoryTheory CategoryTheory.ShortComplex
 
 universe v u
-
-/-- Convert the pointwise condition to the linear map equation for a restricted source. -/
-private lemma Rep.intertwinesRes {k G H : Type*} [Semiring k] [Monoid G] [Monoid H]
-    (M : Rep k G) (N : Rep k H) (q : H →* G)
-    (L : M.V →ₗ[k] N.V) (g : H) (h : ∀ x : M.V, L (M.ρ (q g) x) = N.ρ g (L x)) :
-    L.comp ((Rep.res q M).ρ g) = (N.ρ g).comp L := by
-  rw [Rep.coe_res_obj_ρ']
-  refine LinearMap.ext fun x ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, h]
 
 namespace Action
 
@@ -132,31 +121,6 @@ theorem homPairShortComplex_shortExact [Balanced C] [Mono T.V.f] [Epi T.V.g]
   · rw [hg]
     exact S.V.homPairDiff_surjective T.V
 
-section Whisker
-
-variable {D : Type*} [Category* D] [Preadditive D] {H : Type*} [Group H]
-  (A B : Action D G) (A' B' : Action D H) (q : H →* G)
-  (i : A' ⟶ (res _ q).obj A) (j : (res _ q).obj B ⟶ B')
-
-/-- Precompose and postcompose on the underlying additive hom groups. -/
-private noncomputable def homWhisker (q : H →* G)
-    (i : A' ⟶ (res _ q).obj A) (j : (res _ q).obj B ⟶ B') :
-    (A.V ⟶ B.V) →ₗ[ℤ] (A'.V ⟶ B'.V) :=
-  ((Preadditive.leftComp _ i.hom).comp (Preadditive.rightComp _ j.hom)).toIntLinearMap
-
-/-- Evaluate the linear map on an underlying morphism. -/
-private lemma homWhisker_apply (f : A.V ⟶ B.V) :
-    homWhisker A B A' B' q i j f = i.hom ≫ f ≫ j.hom := (rfl)
-
-/-- Whiskering intertwines the conjugation actions after restriction along `q`. -/
-private lemma homWhisker_smul (g : H) (f : A.V ⟶ B.V) :
-    homWhisker A B A' B' q i j ((A.ρ (q g)⁻¹).asHom ≫ f ≫ (B.ρ (q g)).asHom) =
-      (A'.ρ g⁻¹).asHom ≫ homWhisker A B A' B' q i j f ≫ (B'.ρ g).asHom := by
-  rw [homWhisker_apply, homWhisker_apply]
-  exact CommSq.whisker_w ⟨i.comm_inv_res g⟩ ⟨j.comm g⟩ f
-
-end Whisker
-
 section Map
 
 variable {G' : Type*} [Group G'] (S : Action (ShortComplex C) G) {T : Action (ShortComplex C) G}
@@ -204,31 +168,34 @@ noncomputable def homPairShortComplexMap (q : G' →* G)
   let L₂₃ := homWhisker S₂ T₃ S₂' T₃' q a₂ b₃
   have h₂₃ := homWhisker_smul S₂ T₃ S₂' T₃' q a₂ b₃
   -- Use the three ρ formulas because the product action is opaque here.
-  -- The carrier M.V in intertwinesRes reduces to a hom group or a product,
+  -- The restricted carrier reduces to a hom group or a product,
   -- but rw cannot match these types directly. Apply the formulas by congrArg.
   -- LinearMap.prodMap evaluates componentwise on the pair of conjugates.
   refine
-    { τ₁ := Rep.ofHom ⟨homWhisker S T S' T' q a b, fun g ↦
-        (S.homPairShortComplex T).X₁.intertwinesRes (S'.homPairShortComplex T').X₁ q
-          (homWhisker S T S' T' q a b) g fun x ↦ by
-            refine (congrArg (homWhisker S T S' T' q a b)
-              (S.homPairShortComplex_X₁_ρ_apply T (q g) x)).trans ?_
-            refine Eq.trans ?_ (S'.homPairShortComplex_X₁_ρ_apply T' g _).symm
-            exact homWhisker_smul S T S' T' q a b g x⟩
-      τ₂ := Rep.ofHom ⟨L₂₂.prodMap L₃₃, fun g ↦
-        (S.homPairShortComplex T).X₂.intertwinesRes (S'.homPairShortComplex T').X₂ q
-          (L₂₂.prodMap L₃₃) g fun p ↦ by
-            refine (congrArg (L₂₂.prodMap L₃₃)
-              (S.homPairShortComplex_X₂_ρ_apply T (q g) p)).trans ?_
-            refine Eq.trans ?_ (S'.homPairShortComplex_X₂_ρ_apply T' g _).symm
-            exact Prod.ext (h₂₂ g p.1) (h₃₃ g p.2)⟩
-      τ₃ := Rep.ofHom ⟨L₂₃, fun g ↦
-        (S.homPairShortComplex T).X₃.intertwinesRes (S'.homPairShortComplex T').X₃ q
-          L₂₃ g fun x ↦ by
-            refine (congrArg L₂₃
-              (S.homPairShortComplex_X₃_ρ_apply T (q g) x)).trans ?_
-            refine Eq.trans ?_ (S'.homPairShortComplex_X₃_ρ_apply T' g _).symm
-            exact h₂₃ g x⟩
+    { τ₁ := Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+        (homWhisker S T S' T' q a b) fun g x ↦ by
+          refine (congrArg (homWhisker S T S' T' q a b)
+            (LinearMap.congr_fun (Rep.coe_res_obj_ρ' q (S.homPairShortComplex T).X₁ g) x)).trans ?_
+          refine (congrArg (homWhisker S T S' T' q a b)
+            (S.homPairShortComplex_X₁_ρ_apply T (q g) x)).trans ?_
+          refine Eq.trans ?_ (S'.homPairShortComplex_X₁_ρ_apply T' g _).symm
+          exact homWhisker_smul S T S' T' q a b g x
+      τ₂ := Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+        (L₂₂.prodMap L₃₃) fun g p ↦ by
+          refine (congrArg (L₂₂.prodMap L₃₃)
+            (LinearMap.congr_fun (Rep.coe_res_obj_ρ' q (S.homPairShortComplex T).X₂ g) p)).trans ?_
+          refine (congrArg (L₂₂.prodMap L₃₃)
+            (S.homPairShortComplex_X₂_ρ_apply T (q g) p)).trans ?_
+          refine Eq.trans ?_ (S'.homPairShortComplex_X₂_ρ_apply T' g _).symm
+          exact Prod.ext (h₂₂ g p.1) (h₃₃ g p.2)
+      τ₃ := Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+        L₂₃ fun g x ↦ by
+          refine (congrArg L₂₃
+            (LinearMap.congr_fun (Rep.coe_res_obj_ρ' q (S.homPairShortComplex T).X₃ g) x)).trans ?_
+          refine (congrArg L₂₃
+            (S.homPairShortComplex_X₃_ρ_apply T (q g) x)).trans ?_
+          refine Eq.trans ?_ (S'.homPairShortComplex_X₃_ρ_apply T' g _).symm
+          exact h₂₃ g x
       comm₁₂ := ?_
       comm₂₃ := ?_ }
   -- Rep.ofHom evaluates on the underlying linear map. Restriction leaves its
