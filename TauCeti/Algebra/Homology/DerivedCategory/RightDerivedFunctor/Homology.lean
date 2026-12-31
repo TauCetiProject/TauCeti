@@ -166,6 +166,29 @@ lemma extendInjectiveResolutionsHomologyIso_hom_app (n : ℕ) (X : C) :
           ((F.mapHomotopyCategory _).obj ((injectiveResolutions C).obj X)) :=
   (rfl)
 
+/-- The identification of `Hⁿ(F(I))` with `RⁿF(X)` is natural in the functor `F`. -/
+lemma extendInjectiveResolutionsHomologyIso_hom_app_naturality_functor {F G : C ⥤ D} [F.Additive]
+    [G.Additive] (τ : F ⟶ G) (n : ℕ) (X : C) :
+    (homologyFunctor D n).map (Qh.map ((NatTrans.mapHomotopyCategory τ _).app
+        ((ComplexShape.embeddingUpNat.extendHomotopyFunctor C).obj
+          ((injectiveResolutions C).obj X)))) ≫
+        (G.extendInjectiveResolutionsHomologyIso n).hom.app X =
+      (F.extendInjectiveResolutionsHomologyIso n).hom.app X ≫
+        (NatTrans.rightDerived τ n).app X := by
+  let e := ComplexShape.embeddingUpNat
+  let I := (injectiveResolutions C).obj X
+  have h₁ := (homologyFunctorFactorsh D n).hom.naturality
+    ((NatTrans.mapHomotopyCategory τ _).app ((e.extendHomotopyFunctor C).obj I))
+  have h₂ := (HomotopyCategory.homologyFunctor D (.up ℤ) n).congr_map
+    (mapHomotopyCategoryExtendIso_hom_app_naturality_functor e τ I)
+  have h₃ := (e.extendHomotopyFunctorCompHomologyFunctorIso D (j := n) (j' := n) rfl).hom.naturality
+    ((NatTrans.mapHomotopyCategory τ _).app I)
+  rw [Functor.map_comp, Functor.map_comp] at h₂
+  rw [extendInjectiveResolutionsHomologyIso_hom_app, extendInjectiveResolutionsHomologyIso_hom_app]
+  -- paste the naturality squares of the three comparisons; the last vertical map is
+  -- `NatTrans.rightDerived τ n` by definition
+  exact ((CommSq.mk h₁.symm).horiz_comp ((CommSq.mk h₂.symm).horiz_comp (CommSq.mk h₃.symm))).w.symm
+
 end
 
 variable [HasDerivedCategory.{w} C] [TauCeti.HasKInjectiveResolutions C]
