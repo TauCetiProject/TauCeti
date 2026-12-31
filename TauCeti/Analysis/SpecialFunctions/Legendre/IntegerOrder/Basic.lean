@@ -11,7 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transfor
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# Legendre functions of the first kind at negative integer order
+# Legendre functions of the first kind at integer order
 
 For `m : ℕ` and every complex degree `ν`, the Ferrers function and the associated Legendre
 function of the first kind of order `-m` are multiples of those of order `m` (DLMF 14.9.3,
@@ -27,11 +27,19 @@ wherever both Gamma values are defined, so the identities hold for every `ν`, i
 identities hold at every `z ∈ ℂ`: off the domains of holomorphy both sides take the same junk
 value.
 
+Applying these relations to the order `-m` formulas in `Legendre.FirstKind` gives the
+hypergeometric forms at order `m` for `1 - z ∈ slitPlane` in the Ferrers case and
+`z - 1 ∈ slitPlane` in the associated Legendre case.
+
 ## Main results
 
 * `Complex.ferrersP_neg_nat_order`:
   `(ν - m + 1)_{2m} ferrersP ν (-m) z = (-1)^m ferrersP ν m z`.
 * `Complex.associatedLegendreP_neg_nat_order`: `(ν - m + 1)_{2m} P^{-m}_ν(z) = P^m_ν(z)`.
+* `Complex.ferrersP_nat_order_eq_mul_regularizedGaussHypergeometric` gives the Ferrers
+  formula (DLMF 14.3.4).
+* `Complex.associatedLegendreP_nat_order_eq_mul_regularizedGaussHypergeometric` gives the
+  associated Legendre formula (DLMF 14.3.8).
 
 ## Implementation notes
 
@@ -46,7 +54,8 @@ powers `x^m (1 - x)^{-m}` then cancel against the square of the prefactor of ord
 
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 5, §15.1,
   p. 185.
-* NIST *Digital Library of Mathematical Functions*, 14.9.3, 14.9.13, 15.2.3_5 and 15.8.1,
+* NIST *Digital Library of Mathematical Functions*, 14.3.4, 14.3.8, 14.9.3, 14.9.13,
+  15.2.3_5 and 15.8.1,
   <https://dlmf.nist.gov/14.9>.
 -/
 
@@ -147,5 +156,35 @@ theorem associatedLegendreP_neg_nat_order (ν : ℂ) (m : ℕ) (z : ℂ) :
     one_sub_div_two_div_one_sub, TauCeti.ascPochhammer_two_mul_eval_sub_natCast_add_one]
   linear_combination -((ascPochhammer ℂ m).eval (ν + 1) * (ascPochhammer ℂ m).eval (-ν) *
     regularizedGaussHypergeometric (ν + 1) (-ν) (1 + m) ((1 - z) / 2)) * hpref
+
+local notation "𝐅" => regularizedGaussHypergeometric
+
+/-- The Ferrers function of the first kind of **integer order** `m` (DLMF 14.3.4), for every `ν`:
+`ferrersP ν m z =
+(-1)^m (ν - m + 1)_{2m} 2^{-m} (1 - z²)^{m/2} 𝐅(ν + m + 1, m - ν; m + 1; (1 - z)/2)`. DLMF writes
+the Pochhammer polynomial as `Γ(ν + m + 1) / Γ(ν - m + 1)`. If `1 - z ∈ slitPlane` and
+`1 + z ∉ slitPlane`, both sides have the junk value `0`. -/
+theorem ferrersP_nat_order_eq_mul_regularizedGaussHypergeometric (ν : ℂ) (m : ℕ) {z : ℂ}
+    (hz : 1 - z ∈ slitPlane) :
+    ferrersP ν m z = (-1) ^ m * (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) *
+      ((2 ^ m)⁻¹ * (1 - z ^ 2) ^ ((m : ℂ) / 2) *
+        𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2)) := by
+  rw [← cpow_natCast 2 m, ← ferrersP_neg_order_eq_mul_regularizedGaussHypergeometric ν m hz,
+    mul_assoc, ferrersP_neg_nat_order, ← mul_assoc, ← mul_pow]
+  simp
+
+/-- The associated Legendre function of the first kind of **integer order** `m` (DLMF 14.3.8), for
+every `ν`:
+`P^m_ν(z) = (ν - m + 1)_{2m} 2^{-m} (z - 1)^{m/2} (z + 1)^{m/2}
+𝐅(ν + m + 1, m - ν; m + 1; (1 - z)/2)`. DLMF writes the Pochhammer polynomial as
+`Γ(ν + m + 1) / Γ(ν - m + 1)`. -/
+theorem associatedLegendreP_nat_order_eq_mul_regularizedGaussHypergeometric (ν : ℂ) (m : ℕ) {z : ℂ}
+    (hz : z - 1 ∈ slitPlane) :
+    associatedLegendreP ν m z = (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) *
+      ((2 ^ m)⁻¹ * ((z - 1) ^ ((m : ℂ) / 2) * (z + 1) ^ ((m : ℂ) / 2)) *
+        𝐅 (ν + m + 1) (m - ν) (m + 1) ((1 - z) / 2)) := by
+  rw [← cpow_natCast 2 m,
+    ← associatedLegendreP_neg_order_eq_mul_regularizedGaussHypergeometric ν m hz,
+    associatedLegendreP_neg_nat_order]
 
 end Complex

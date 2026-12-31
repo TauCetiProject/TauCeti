@@ -17,6 +17,7 @@ import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Basic.Complex.PartialFractions
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Geometry of the complex slit plane
@@ -963,6 +964,24 @@ theorem isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane :
     |>.isConnected.isPreconnected
 
 open scoped Topology
+
+/-- The argument `(1 - z) / 2` of the hypergeometric function in the Ferrers function of the first
+kind and in `P^μ_ν(z)` lies in its cut plane exactly when `1 + z` lies in the slit plane. -/
+@[simp] theorem one_sub_one_sub_div_two_mem_slitPlane_iff {z : ℂ} :
+    1 - (1 - z) / 2 ∈ slitPlane ↔ 1 + z ∈ slitPlane := by
+  rw [show 1 - (1 - z) / 2 = (1 + z) / 2 by ring]
+  simp [mem_slitPlane_iff]
+
+open Filter in
+/-- The points of the ray `[1, ∞)` are not isolated in it. -/
+theorem frequently_one_sub_notMem_slitPlane {z : ℂ} (hz : 1 - z ∉ slitPlane) :
+    ∃ᶠ y in 𝓝[≠] z, 1 - y ∉ slitPlane := by
+  have hlim : Tendsto (fun t : ℝ ↦ z + t) (𝓝[>] 0) (𝓝[≠] z) := by
+    simpa [real_smul] using
+      TauCeti.tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := z) (w := 1) (by simp)
+  refine hlim.frequently (Eventually.frequently ?_)
+  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t) h
+  exact hz (by simpa [← sub_sub] using TauCeti.add_ofReal_mem_slitPlane h ht.le)
 
 /-- Every nonreal point lies in the plane cut along both real rays. -/
 theorem mem_slitPlane_and_one_sub_mem_slitPlane_of_im_ne_zero {v : ℂ} (hv : v.im ≠ 0) :
