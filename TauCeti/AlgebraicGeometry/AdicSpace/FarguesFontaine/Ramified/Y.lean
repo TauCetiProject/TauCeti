@@ -12,6 +12,8 @@ import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
+import TauCeti.RingTheory.Ideal.Radical
+import TauCeti.RingTheory.WittVector.Ramified.AdicTopology
 
 /-!
 # The period domain `𝒴` for ramified Witt vectors, and its Frobenius
@@ -55,6 +57,9 @@ power map of `R`.
 * `TauCeti.FarguesFontaine.comap_ringEquivWittVector_mem_ramifiedSpaY_iff` : for `π = q = p`, the
   coordinate comparison with Mathlib's Witt vectors identifies `𝒴` with
   `TauCeti.FarguesFontaine.spaY`, when both rings have the `(p, [ϖ])`-adic topology.
+* `TauCeti.FarguesFontaine.comap_map_mem_ramifiedSpaY` : pullback along the map `W_π(g)` induced by
+  `g : R → R'` maps the period domain of `(R', ϖ')` into that of `(R, ϖ)`, when `(g ϖ)` and `(ϖ')`
+  have the same radical.
 * `TauCeti.FarguesFontaine.comap_frobenius_mem_ramifiedSpaY` : pullback along Frobenius maps `𝒴`
   into itself, for the `(π, [ϖ])`-adic topology and every `O`-algebra `R`.
 * `TauCeti.FarguesFontaine.comap_frobenius_mem_ramifiedSpaY_iff` : `𝒴` is stable under Frobenius
@@ -240,6 +245,27 @@ theorem comap_ringEquivWittVector_mem_ramifiedSpaY_iff (hq : q = p)
 end PTypical
 
 variable [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
+
+/-- **The map of period domains on points**: for `g : R → R'` such that `(g ϖ)` and `(ϖ')` have the
+same radical, pullback along `W_π(g)` carries the period domain of `(R', ϖ')` into that of
+`(R, ϖ)`. -/
+theorem comap_map_mem_ramifiedSpaY {R' : Type*} [CommRing R'] [Algebra O R']
+    [TopologicalSpace (RamifiedWittVector π R')] {ϖ' : R'}
+    (hI : IsAdic (Ideal.span {algebraMap O (W R) π, teichmuller ϖ}))
+    (hI' : IsAdic (Ideal.span {algebraMap O (W R') π, teichmuller ϖ'}))
+    (g : R →ₐ[O] R') (hg : (Ideal.span {g ϖ}).radical = (Ideal.span {ϖ'}).radical)
+    {v : Spv (W R')} (hv : v ∈ ramifiedSpaY π ϖ') :
+    comap (RamifiedWittVector.map g : W R →ₐ[O] W R').toRingHom v ∈ ramifiedSpaY π ϖ := by
+  rw [mem_ramifiedSpaY_iff] at hv ⊢
+  refine ⟨comap_mem_spa (continuous_map hI hI' g
+    (hg.le (Ideal.le_radical (Ideal.mem_span_singleton_self _)))) (fun _ _ ↦ Subring.mem_top _)
+    hv.1, ?_⟩
+  rw [supp_comap, Ideal.mem_comap, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AlgHom.commutes, map_teichmuller]
+  -- `[ϖ']` lies in the radical of `([g ϖ])`, so a prime ideal containing `[g ϖ]` contains `[ϖ']`
+  exact ⟨hv.2.1, fun h ↦ hv.2.2 <| (Ideal.IsPrime.radical_le_iff inferInstance).mpr
+    ((Ideal.span_singleton_le_iff_mem _).mpr h) <| Ideal.map_mem_radical_span_singleton teichmuller
+      (hg.ge (Ideal.le_radical (Ideal.mem_span_singleton_self _)))⟩
 
 /-- Pullback along Frobenius maps `𝒴` into itself, for every `O`-algebra `R`. -/
 theorem comap_frobenius_mem_ramifiedSpaY

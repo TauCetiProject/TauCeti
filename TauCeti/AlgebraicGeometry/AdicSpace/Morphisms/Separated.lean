@@ -68,10 +68,10 @@ components `𝟙 X`, and its image is closed exactly when that of `pullback.diag
   under `X' ×_{Y'} X' ⟶ X ×_Y X`.
 * `TauCeti.AdicSpace.IsSeparated.of_isPullback`: separatedness is stable under base change along
   adic morphisms from locally stably sheafy spaces.
-* `TauCeti.AdicSpace.isSeparated_comapOfPair`: for a morphism of complete Hausdorff Huber pairs
-  `(A, A⁺) → (B, B⁺)` topologically of finite type with `B` stably sheafy, the morphism
-  `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is separated, because its diagonal is the closed immersion cut out by
-  the kernel of the multiplication `B ⊗̂_A B → B`.
+* `TauCeti.AdicSpace.isSeparated_comapOfPair`: for a morphism of sheafy Huber pairs
+  `(A, A⁺) → (B, B⁺)` topologically of finite type with `B` complete, Hausdorff and stably sheafy,
+  the morphism `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is separated, because its diagonal is the closed
+  immersion cut out by the kernel of the multiplication `B ⊗̂_A B → B`.
 
 ## References
 
@@ -333,15 +333,14 @@ end Composition
 section Affinoid
 
 variable {A B : Type u}
-  [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [CompleteSpace A] [T0Space A] [IsHuberRing A]
+  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
   [CompleteSpace B] [T0Space B] [IsHuberRing B]
   {S : Pair A} {T : Pair B}
 
 /-- **Affinoid morphisms of topologically finite type are separated.** Let
-`φ : (A, A⁺) → (B, B⁺)` be a morphism of complete Hausdorff Huber pairs whose ring homomorphism is
-topologically of finite type, with `B` stably sheafy. Then `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is
+`φ : (A, A⁺) → (B, B⁺)` be a morphism of sheafy Huber pairs whose ring homomorphism is topologically
+of finite type, with `B` complete, Hausdorff and stably sheafy. Then `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is
 separated: its diagonal is `Spa` of the multiplication `(B, B⁺) ⊗̂_A (B, B⁺) → (B, B⁺)`, a closed
 immersion. -/
 theorem isSeparated_comapOfPair (hS : IsSheafyForEveryPresentation S.plus)

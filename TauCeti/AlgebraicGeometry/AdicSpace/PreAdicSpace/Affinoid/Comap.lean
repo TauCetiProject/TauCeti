@@ -10,13 +10,13 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.GlobalSe
 /-!
 # Affinoid morphisms are induced by their maps of global sections
 
-Let `(A, A⁺)` and `(B, B⁺)` be Huber pairs with `A` and `B` complete and Hausdorff, and suppose the
-structure presheaf of `Spa(B, B⁺)` is a sheaf. A morphism of pre-adic spaces
-`f : Spa(B, B⁺) ⟶ Spa(A, A⁺)` gives a continuous ring homomorphism `A → B` by pullback on global
-sections (`presentationLimitHomRingHom`). This file shows that `f` is determined by it, and that it
-recovers `φ` from the morphism `Spa(φ)` induced by a continuous ring homomorphism `φ`. Hence `f` is
-the morphism induced by its global-sections map. This is the affinoid case of the universal
-property of `Spa(A, A⁺)`.
+Let `(A, A⁺)` and `(B, B⁺)` be Huber pairs with `B` complete and Hausdorff, and suppose the
+structure presheaf of `Spa(B, B⁺)` is a sheaf. The ring `A` need not be complete. A morphism of
+pre-adic spaces `f : Spa(B, B⁺) ⟶ Spa(A, A⁺)` gives a continuous ring homomorphism `A → B` by
+pullback on global sections (`presentationLimitHomRingHom`). This file shows that `f` is determined
+by it, and that it recovers `φ` from the morphism `Spa(φ)` induced by a continuous ring homomorphism
+`φ`. Hence `f` is the morphism induced by its global-sections map. This is the affinoid case of the
+universal property of `Spa(A, A⁺)`.
 
 ## Main results
 
@@ -107,11 +107,8 @@ theorem presentationLimitAppTop_presentationLimitPreAdicSpaceComapIso_hom
 
 end AppTop
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
-  {P : PairOfDefinition A} {Aplus : Subring A}
-
-variable (P Aplus) (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  (P : PairOfDefinition A) (Aplus : Subring A) (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
   (hP : P.ringOfDefinition ≤ Aplus)
 
 variable {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
@@ -120,7 +117,7 @@ variable {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   (hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b) (hP' : P'.ringOfDefinition ≤ Bplus)
 
 /-- **A morphism into an affinoid pre-adic spectrum is determined by its map of global sections**:
-for complete Hausdorff `A` and `B`, two morphisms `Spa(B, B⁺) ⟶ Spa(A, A⁺)` of pre-adic spaces
+for complete Hausdorff `B`, two morphisms `Spa(B, B⁺) ⟶ Spa(A, A⁺)` of pre-adic spaces
 with the same global-sections map `A → B` are equal, provided the structure presheaf of
 `Spa(B, B⁺)` is a sheaf. -/
 theorem presentationLimitPreAdicSpace_hom_ext
@@ -138,7 +135,7 @@ theorem presentationLimitPreAdicSpace_hom_ext
     (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').inv.val) fun b ↦
       Iso.hom_inv_id_apply (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP') b)).mp h
 
-/-- **The global-sections map of `Spa(φ)` is `φ`**: for complete Hausdorff `A` and `B`, pullback on
+/-- **The global-sections map of `Spa(φ)` is `φ`**: for complete Hausdorff `B`, pullback on
 global sections recovers a continuous ring homomorphism `φ : A → B` from the morphism
 `Spa(B, B⁺) ⟶ Spa(A, A⁺)` it induces. -/
 @[simp]
@@ -150,15 +147,15 @@ theorem presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap
     presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP'
       (presentationLimitPreAdicSpaceComap φ hφ hplus hAplus hBplus hP hP' hsheaf) = φ := by
   rw [presentationLimitHomRingHom_eq_comp_presentationLimitAppTop,
-    presentationLimitAppTop_presentationLimitPreAdicSpaceComap,
-    ← presentationLimitPreAdicSpaceTopIso_inv]
-  ext b
-  exact Iso.inv_hom_id_apply (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP') (φ b)
+    presentationLimitAppTop_presentationLimitPreAdicSpaceComap]
+  ext a
+  rw [RingHom.comp_apply, RingHom.comp_apply,
+    presentationLimitPreAdicSpaceTopIso_hom_structureHom_top_apply]
 
 /-- **A morphism into an affinoid pre-adic spectrum is induced by its map of global sections**:
-for complete Hausdorff `A` and `B` and `Spa(B, B⁺)` with a sheaf as structure presheaf, a morphism
+for complete Hausdorff `B` and `Spa(B, B⁺)` with a sheaf as structure presheaf, a morphism
 `f : Spa(B, B⁺) ⟶ Spa(A, A⁺)` is the morphism induced by its global-sections map. The plus rings
-are preserved when `B⁺` is open and integrally closed (`presentationLimitHomRingHom_mem_plus`). -/
+are preserved when `B⁺` is integrally closed (`presentationLimitHomRingHom_mem_plus`). -/
 theorem presentationLimitPreAdicSpaceComap_presentationLimitHomRingHom
     (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa Bplus))
       (presentationLimitPresheaf P' Bplus))

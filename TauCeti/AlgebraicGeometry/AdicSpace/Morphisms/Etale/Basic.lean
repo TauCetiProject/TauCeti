@@ -331,8 +331,8 @@ section InfinitesimalLifting
 
 section AffinoidChart
 
-variable {f : Y ⟶ X} {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A] [IsHuberRing A] {S : Pair A}
+variable {f : Y ⟶ X} {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [IsHuberRing A] {S : Pair A}
   (hS : IsSheafyForEveryPresentation S.plus) {B : Type u} [CommRing B] [UniformSpace B]
   [IsUniformAddGroup B] [IsTopologicalRing B] [CompleteSpace B] [T0Space B] [IsHuberRing B]
   {T : Pair B} (hT : IsSheafyForEveryPresentation T.plus) {ψ : Pair.Hom S T}

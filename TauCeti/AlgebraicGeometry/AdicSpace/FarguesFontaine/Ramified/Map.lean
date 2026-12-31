@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Pow
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.PreAdicSpace
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Hom.Spa
 public import TauCeti.RingTheory.WittVector.Ramified.AdicTopology
-import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Radical
 
 /-!
 # The Fargues–Fontaine curve for ramified Witt vectors is functorial in the base
@@ -18,7 +19,8 @@ a nonzerodivisor `π`. An `O`-algebra `R` with an element `ϖ`, for instance the
 perfectoid Huber pair `(A, A⁺)` over the residue field with a pseudouniformizer, has a period domain
 `𝒴 = D(π) ∩ D([ϖ]) ⊆ Spa(W_π(R), W_π(R))`, and a curve `X = 𝒴 / φ^ℤ` when `π` vanishes in `R` and
 the `q`-th power map of `R` is bijective. This file shows that both are contravariant functors of
-`(R, ϖ)`, and that they do not depend on the choice of `ϖ`.
+`(R, ϖ)` where they are sheafy, and that `ϖ` can be replaced by any element that generates an ideal
+with the same radical.
 
 Let `g : R → R'` be a homomorphism of `O`-algebras such that `(g ϖ)` and `(ϖ')` have the same
 radical in `R'`. One inclusion of radicals makes `W_π(g) : W_π(R) → W_π(R')` continuous for the
@@ -27,17 +29,21 @@ radical in `R'`. One inclusion of radicals makes `W_π(g) : W_π(R) → W_π(R')
 of `Spa(W_π(R'), W_π(R'))` is not known to be a sheaf, so `W_π(g)` is not known to induce a morphism
 of pre-adic spaces `Spa(W_π(R'), W_π(R')) ⟶ Spa(W_π(R), W_π(R))`. But if `𝒪_{𝒴'}` is a sheaf, `𝒴'`
 is an adic space, and a morphism from it to `Spa(W_π(R), W_π(R))` is the same as a continuous ring
-homomorphism from `W_π(R)` to its global sections (`TauCeti.AdicSpace.homSpaEquiv`). This gives
-`𝒴' ⟶ 𝒴`. It commutes with Frobenius, because `W_π(g)` does, and so descends to `X' ⟶ X`.
+homomorphism from `W_π(R)` to `𝒪_{𝒴'}(𝒴')` that lands in the integral sections `𝒪⁺_{𝒴'}(𝒴')`
+(`TauCeti.AdicSpace.homSpaEquiv`). This gives `𝒴' ⟶ 𝒴`. It commutes with Frobenius, because `W_π(g)`
+does. If `𝒪_𝒴` is a sheaf too, both curves are defined, and it descends to `X' ⟶ X`.
 
-An isomorphism `e : R ≃ R'` gives `𝒴' ≅ 𝒴` without any sheaf condition. For `e` the identity, this
-shows that `𝒴`, and hence `X`, depends only on the radical of `(ϖ)`, and not on the pair of
-definition used to construct it.
+An isomorphism `e : R ≃ R'` gives `𝒴' ≅ 𝒴` without any sheaf condition. If one of the two period
+domains is sheafy, so is the other, and then `X' ≅ X`. For `e` the identity, this shows that `𝒴`,
+and `X` when it is defined, depend only on the radical of `(ϖ)`, and not on the pair of definition
+used to construct them.
 
 ## Main definitions
 
 * `TauCeti.FarguesFontaine.ramifiedSpaYMap`: the morphism `𝒴' ⟶ 𝒴` induced by `g`.
 * `TauCeti.FarguesFontaine.ramifiedSpaXMap`: the morphism `X' ⟶ X` induced by `g`.
+* `TauCeti.FarguesFontaine.ramifiedSpaCongr`: the isomorphism
+  `Spa(W_π(R'), W_π(R')) ≅ Spa(W_π(R), W_π(R))` induced by an isomorphism `e : R ≃ R'`.
 * `TauCeti.FarguesFontaine.ramifiedSpaYCongr`, `TauCeti.FarguesFontaine.ramifiedSpaXCongr`: the
   isomorphisms `𝒴' ≅ 𝒴` and `X' ≅ X` induced by an isomorphism `e : R ≃ R'`.
 
@@ -55,6 +61,8 @@ definition used to construct it.
   with Frobenius.
 * `TauCeti.FarguesFontaine.ramifiedQuotientPreAdicHom_comp_ramifiedSpaXMap`: the maps commute with
   the projections `𝒴 ⟶ X` and `𝒴' ⟶ X'`.
+* `TauCeti.FarguesFontaine.ramifiedSpaYCongr_hom_comp_ramifiedSpaYι`: `𝒴' ≅ 𝒴` is the restriction of
+  `ramifiedSpaCongr`.
 * `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaYPreAdicSpace_iff_of_algEquiv`: sheafiness of `𝒴` is
   invariant under isomorphisms of the base.
 
@@ -86,45 +94,6 @@ variable {O : Type w} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π
   {ϖ : R} {ϖ' : R'} {ϖ'' : R''}
 
 local notation "W" => RamifiedWittVector π
-
-/-! ### Points -/
-
-omit [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
-  [Fact (π ∈ nonZeroDivisors O)] [TopologicalSpace (RamifiedWittVector π R)]
-  [TopologicalSpace (RamifiedWittVector π R')] in
-/-- Two principal ideals with the same radical still have the same radical after extension along
-`g`. -/
-private theorem radical_span_apply_eq (g : R →ₐ[O] R') {a b : R}
-    (h : (Ideal.span {a}).radical = (Ideal.span {b}).radical) :
-    (Ideal.span {g a}).radical = (Ideal.span {g b}).radical := by
-  simpa [Ideal.radical_map_radical, Ideal.map_span] using
-    congrArg (fun I ↦ (I.map (g : R →+* R')).radical) h
-
-omit [TopologicalSpace (RamifiedWittVector π R')] in
-/-- If `ϖ'` lies in the radical of `(g ϖ)`, a prime ideal of `W_π(R')` containing `[g ϖ]`
-contains `[ϖ']`. -/
-private theorem teichmuller_mem_supp_of_mem_radical {a b : R'} (h : a ∈ (Ideal.span {b}).radical)
-    {v : Spv (W R')} (hv : teichmuller b ∈ v.supp) : teichmuller a ∈ v.supp :=
-  (Ideal.IsPrime.radical_le_iff inferInstance).mpr ((Ideal.span_singleton_le_iff_mem _).mpr hv)
-    (teichmuller_mem_radical_span_singleton h)
-
-/-- **The map of period domains on points**: for `g : R → R'` such that `(g ϖ)` and `(ϖ')` have the
-same radical, pullback along `W_π(g)` carries the period domain of `(R', ϖ')` into that of
-`(R, ϖ)`. -/
-theorem comap_map_mem_ramifiedSpaY
-    (hI : IsAdic (Ideal.span {algebraMap O (W R) π, teichmuller ϖ}))
-    (hI' : IsAdic (Ideal.span {algebraMap O (W R') π, teichmuller ϖ'}))
-    (g : R →ₐ[O] R') (hg : (Ideal.span {g ϖ}).radical = (Ideal.span {ϖ'}).radical)
-    {v : Spv (W R')} (hv : v ∈ ramifiedSpaY π ϖ') :
-    comap (RamifiedWittVector.map g : W R →ₐ[O] W R').toRingHom v ∈ ramifiedSpaY π ϖ := by
-  rw [mem_ramifiedSpaY_iff] at hv ⊢
-  refine ⟨comap_mem_spa (continuous_map hI hI' g
-    (hg.le (Ideal.le_radical (Ideal.mem_span_singleton_self _)))) (fun _ _ ↦ Subring.mem_top _)
-    hv.1, ?_⟩
-  rw [supp_comap, Ideal.mem_comap, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    AlgHom.commutes, map_teichmuller]
-  exact ⟨hv.2.1, fun h ↦ hv.2.2 (teichmuller_mem_supp_of_mem_radical
-    (hg.ge (Ideal.le_radical (Ideal.mem_span_singleton_self _))) h)⟩
 
 /-! ### Morphisms into the period domain -/
 
@@ -158,6 +127,7 @@ theorem ramifiedSpaY_hom_ext {X : PreAdicSpace.{v}} (hX : PreAdicSpace.isSheafy 
 
 /-- The functions on `𝒴` given by elements of `W_π(R)` are their pullbacks along the inclusion of
 `𝒴` into `Spa(W_π(R), W_π(R))`. -/
+@[simp]
 theorem presentationLimitAppTop_ramifiedSpaYι :
     presentationLimitAppTop P ⊤ _ _ (ramifiedSpaYι P hI) = ramifiedSpaYStructureHom P hI ⊤ := by
   rw [presentationLimitAppTop_def]
@@ -166,6 +136,18 @@ theorem presentationLimitAppTop_ramifiedSpaYι :
   -- whole space is by definition the whole space
   exact congr(($(PresheafedSpace.Hom.app_eq_appLE (ramifiedSpaYι P hI).toHom ⊤)).hom.val
     ((presentationLimitPreAdicSpaceStructureHom P ⊤ _ _ ⊤).val x))
+
+/-- If `f : Y ⟶ 𝒴` pulls the function given by `x : W_π(R)` back to the pullback of `φ x` along
+`j : Y ⟶ Spa(W_π(R'), W_π(R'))`, so does its composite with any `k : Z ⟶ Y`. -/
+private theorem presentationLimitAppTop_comp_comp_ramifiedSpaYι {Y Z : PreAdicSpace.{v}}
+    {φ : W R →+* W R'} {j : Y ⟶ ramifiedSpaPreAdicSpace P' hI'}
+    {f : Y ⟶ ramifiedSpaYPreAdicSpace P hI}
+    (h : presentationLimitAppTop P ⊤ _ _ (f ≫ ramifiedSpaYι P hI) =
+      (presentationLimitAppTop P' ⊤ _ _ j).comp φ) (k : Z ⟶ Y) :
+    presentationLimitAppTop P ⊤ _ _ ((k ≫ f) ≫ ramifiedSpaYι P hI) =
+      (presentationLimitAppTop P' ⊤ _ _ (k ≫ j)).comp φ := by
+  rw [Category.assoc, presentationLimitAppTop_comp, h, presentationLimitAppTop_comp,
+    RingHom.comp_assoc]
 
 /-! ### Functoriality of the period domain -/
 
@@ -181,8 +163,9 @@ private abbrev wittPair [IsHuberRing (W R)] : Pair (W R) where
     (eq_top_iff.mpr fun a _ ↦ mem_powerBoundedSubring.mpr (hI.isPowerBounded a) :
       powerBoundedSubring (W R) = ⊤) ▸ isRingOfIntegralElements_powerBoundedSubring _
 
-/-- The composite of the inclusion of `𝒴'` with the map to `Spa(W_π(R), W_π(R))` that `W_π(g)`
-induces. -/
+/-- The morphism `𝒴' ⟶ Spa(W_π(R), W_π(R))` obtained from the inclusion of `𝒴'` into
+`Spa(W_π(R'), W_π(R'))` by changing the target along `W_π(g)` with `AdicSpace.homSpaMap`. This does
+not need a morphism `Spa(W_π(R'), W_π(R')) ⟶ Spa(W_π(R), W_π(R))`. -/
 private def ramifiedSpaMap : ramifiedSpaYPreAdicSpace P' hI' ⟶ ramifiedSpaPreAdicSpace P hI :=
   have : IsHuberRing (W R) := ⟨⟨P⟩⟩
   AdicSpace.homSpaMap (X := ⟨_, (isAdic_ramifiedSpaYPreAdicSpace_iff P' hI').mpr h'⟩) P
@@ -250,8 +233,8 @@ end Map
 theorem ramifiedSpaYMap_id (h : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI)) :
     ramifiedSpaYMap P P hI hI h (AlgHom.id O R) (by simp) = 𝟙 _ :=
   ramifiedSpaY_hom_ext h <| by
-    rw [presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι, Category.id_comp, map_id]
-    rfl
+    rw [presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι, Category.id_comp, map_id,
+      AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom, RingHom.comp_id]
 
 /-- **`𝒴` is a contravariant functor of the base**: `g' ∘ g` induces the composite of the morphisms
 induced by `g'` and `g`. -/
@@ -262,14 +245,14 @@ theorem ramifiedSpaYMap_comp (h' : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpa
     (g' : R' →ₐ[O] R'') (hg' : (Ideal.span {g' ϖ'}).radical = (Ideal.span {ϖ''}).radical) :
     ramifiedSpaYMap P' P'' hI' hI'' h'' g' hg' ≫ ramifiedSpaYMap P P' hI hI' h' g hg =
       ramifiedSpaYMap P P'' hI hI'' h'' (g'.comp g)
-        (by simpa using (radical_span_apply_eq g' hg).trans hg') :=
+        (by simpa using (Ideal.radical_span_singleton_map_eq g' hg).trans hg') :=
   ramifiedSpaY_hom_ext h'' <| by
-    rw [Category.assoc, presentationLimitAppTop_comp,
+    rw [presentationLimitAppTop_comp_comp_ramifiedSpaYι P P' hI hI'
+        (presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι P P' hI hI' h' g hg),
       presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι,
-      presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι, ← RingHom.comp_assoc,
-      ← presentationLimitAppTop_comp, presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι,
-      map_comp, RingHom.comp_assoc]
-    rfl
+      presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι, map_comp, RingHom.comp_assoc,
+      AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe,
+      AlgHom.comp_toRingHom]
 
 /-! ### Functions on the period domain -/
 
@@ -327,39 +310,40 @@ theorem presentationLimitAppTop_ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYι
   rw [ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYι, presentationLimitAppTop_comp, h,
     ← RingHom.comp_assoc, ← presentationLimitAppTop_eq_appTop_comp]
 
-variable (hπ' : algebraMap O R' π = 0)
-  (hR' : Function.Bijective fun a : R' ↦ a ^ Nat.card (ResidueField O))
+variable (hR' : Function.Bijective fun a : R' ↦ a ^ Nat.card (ResidueField O))
   (h' : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P' hI')) (g : R →ₐ[O] R')
   (hg : (Ideal.span {g ϖ}).radical = (Ideal.span {ϖ'}).radical)
 
-/-- **The map of period domains commutes with Frobenius.** -/
+/-- **The map of period domains commutes with Frobenius.** Only `π = 0` in `R` is assumed, since `g`
+carries it to `π = 0` in `R'`. -/
 @[reassoc]
 theorem ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYMap :
-    (ramifiedSpaYFrobeniusIso P' hI' hπ' hR').hom ≫ ramifiedSpaYMap P P' hI hI' h' g hg =
+    (ramifiedSpaYFrobeniusIso P' hI' (by rw [← g.commutes, hπ, map_zero]) hR').hom ≫
+        ramifiedSpaYMap P P' hI hI' h' g hg =
       ramifiedSpaYMap P P' hI hI' h' g hg ≫ (ramifiedSpaYFrobeniusIso P hI hπ hR).hom :=
   ramifiedSpaY_hom_ext h' <| by
-    rw [Category.assoc, Category.assoc, presentationLimitAppTop_comp,
-      presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι, ← RingHom.comp_assoc,
-      ← presentationLimitAppTop_comp,
+    rw [presentationLimitAppTop_comp_comp_ramifiedSpaYι P P' hI hI'
+        (presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι P P' hI hI' h' g hg),
+      presentationLimitAppTop_comp_comp_ramifiedSpaYι P P hI hI
+        (presentationLimitAppTop_ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYι P hI hπ hR),
       presentationLimitAppTop_ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYι,
-      presentationLimitAppTop_comp _ _ _ _ (ramifiedSpaYMap P P' hI hI' h' g hg),
-      presentationLimitAppTop_ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYι,
-      ← RingHom.comp_assoc, ← presentationLimitAppTop_comp,
       presentationLimitAppTop_ramifiedSpaYMap_comp_ramifiedSpaYι, RingHom.comp_assoc,
       RingHom.comp_assoc]
-    exact congrArg _ (RingHom.ext fun x ↦ (map_frobenius g x).symm)
+    refine congrArg _ (RingHom.ext fun x ↦ ?_)
+    simp [map_frobenius]
 
 /-! ### Functoriality of the curve -/
 
 variable (h : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI))
 
 /-- **Functoriality of the Fargues–Fontaine curve in the base.** Let `g : R → R'` be a homomorphism
-of `O`-algebras such that `(g ϖ)` and `(ϖ')` have the same radical, where `π` vanishes in `R` and
-`R'` and their `q`-th power maps are bijective, and let `X` and `X'` be the curves of `(R, ϖ)` and
-`(R', ϖ')`. This is the morphism `X' ⟶ X` that `ramifiedSpaYMap` induces on the quotients by
-Frobenius. -/
+of `O`-algebras such that `(g ϖ)` and `(ϖ')` have the same radical, where `π` vanishes in `R`, and
+so in `R'`, and the `q`-th power maps of `R` and `R'` are bijective. If the period domains `𝒴` of
+`(R, ϖ)` and `𝒴'` of `(R', ϖ')` are both sheafy, so that the curves `X` and `X'` are defined, this
+is the morphism `X' ⟶ X` that `ramifiedSpaYMap` induces on the quotients by Frobenius. -/
 def ramifiedSpaXMap :
-    ramifiedSpaXPreAdicSpace P' hI' hπ' hR' h' ⟶ ramifiedSpaXPreAdicSpace P hI hπ hR h :=
+    ramifiedSpaXPreAdicSpace P' hI' (by rw [← g.commutes, hπ, map_zero]) hR' h' ⟶
+      ramifiedSpaXPreAdicSpace P hI hπ hR h :=
   PreAdicSpace.cyclicQuotientDesc _ _ _
     (ramifiedSpaYMap P P' hI hI' h' g hg ≫ ramifiedQuotientPreAdicHom P hI hπ hR h) <| by
       rw [ramifiedSpaYFrobeniusIso_hom_comp_ramifiedSpaYMap_assoc (hπ := hπ) (hR := hR),
@@ -368,15 +352,15 @@ def ramifiedSpaXMap :
 /-- **The maps of period domains and of curves commute with the projections `𝒴 ⟶ X`.** -/
 @[reassoc (attr := simp)]
 theorem ramifiedQuotientPreAdicHom_comp_ramifiedSpaXMap :
-    ramifiedQuotientPreAdicHom P' hI' hπ' hR' h' ≫
-        ramifiedSpaXMap P P' hI hI' hπ hR hπ' hR' h' g hg h =
+    ramifiedQuotientPreAdicHom P' hI' (by rw [← g.commutes, hπ, map_zero]) hR' h' ≫
+        ramifiedSpaXMap P P' hI hI' hπ hR hR' h' g hg h =
       ramifiedSpaYMap P P' hI hI' h' g hg ≫ ramifiedQuotientPreAdicHom P hI hπ hR h :=
   PreAdicSpace.toCyclicQuotient_comp_cyclicQuotientDesc ..
 
 /-- The identity of `R` induces the identity of the curve. -/
 @[simp]
 theorem ramifiedSpaXMap_id :
-    ramifiedSpaXMap P P hI hI hπ hR hπ hR h (AlgHom.id O R) (by simp) h = 𝟙 _ :=
+    ramifiedSpaXMap P P hI hI hπ hR hR h (AlgHom.id O R) (by simp) h = 𝟙 _ :=
   PreAdicSpace.cyclicQuotient_hom_ext <| by
     rw [ramifiedQuotientPreAdicHom_comp_ramifiedSpaXMap, ramifiedSpaYMap_id, Category.id_comp,
       Category.comp_id]
@@ -384,18 +368,28 @@ theorem ramifiedSpaXMap_id :
 /-- **The curve is a contravariant functor of the base**: `g' ∘ g` induces the composite of the
 morphisms induced by `g'` and `g`. -/
 @[reassoc]
-theorem ramifiedSpaXMap_comp (hπ'' : algebraMap O R'' π = 0)
+theorem ramifiedSpaXMap_comp
     (hR'' : Function.Bijective fun a : R'' ↦ a ^ Nat.card (ResidueField O))
     (h'' : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P'' hI''))
     (g' : R' →ₐ[O] R'') (hg' : (Ideal.span {g' ϖ'}).radical = (Ideal.span {ϖ''}).radical) :
-    ramifiedSpaXMap P' P'' hI' hI'' hπ' hR' hπ'' hR'' h'' g' hg' h' ≫
-        ramifiedSpaXMap P P' hI hI' hπ hR hπ' hR' h' g hg h =
-      ramifiedSpaXMap P P'' hI hI'' hπ hR hπ'' hR'' h'' (g'.comp g)
-        (by simpa using (radical_span_apply_eq g' hg).trans hg') h :=
+    ramifiedSpaXMap P' P'' hI' hI'' (by rw [← g.commutes, hπ, map_zero]) hR' hR'' h'' g' hg' h' ≫
+        ramifiedSpaXMap P P' hI hI' hπ hR hR' h' g hg h =
+      ramifiedSpaXMap P P'' hI hI'' hπ hR hR'' h'' (g'.comp g)
+        (by simpa using (Ideal.radical_span_singleton_map_eq g' hg).trans hg') h :=
   PreAdicSpace.cyclicQuotient_hom_ext <| by
     rw [ramifiedQuotientPreAdicHom_comp_ramifiedSpaXMap_assoc,
       ramifiedQuotientPreAdicHom_comp_ramifiedSpaXMap,
       ramifiedQuotientPreAdicHom_comp_ramifiedSpaXMap, ramifiedSpaYMap_comp_assoc]
+
+/-- If `g' ∘ g` is the identity of `R`, so is the composite of the induced morphisms of curves. -/
+private theorem ramifiedSpaXMap_comp_ramifiedSpaXMap_eq_id (g' : R' →ₐ[O] R)
+    (hg' : (Ideal.span {g' ϖ'}).radical = (Ideal.span {ϖ}).radical)
+    (hgg' : g'.comp g = AlgHom.id O R) :
+    ramifiedSpaXMap P' P hI' hI (by rw [← g.commutes, hπ, map_zero]) hR' hR h g' hg' h' ≫
+        ramifiedSpaXMap P P' hI hI' hπ hR hR' h' g hg h = 𝟙 _ :=
+  PreAdicSpace.cyclicQuotient_hom_ext <| by
+    rw [ramifiedSpaXMap_comp, ramifiedQuotientPreAdicHom_comp_ramifiedSpaXMap]
+    simp [hgg']
 
 end Frobenius
 
@@ -405,43 +399,46 @@ section Congr
 
 variable (e : R ≃ₐ[O] R') (he : (Ideal.span {e ϖ}).radical = (Ideal.span {ϖ'}).radical)
 
-include he in
-omit [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
-  [Fact (π ∈ nonZeroDivisors O)] in
-/-- The hypothesis on the radicals is symmetric for an isomorphism. -/
-private theorem radical_span_symm_apply_eq :
-    (Ideal.span {e.symm ϖ'}).radical = (Ideal.span {ϖ}).radical := by
-  simpa using (radical_span_apply_eq (e.symm : R' →ₐ[O] R) he).symm
-
-omit [TopologicalSpace (RamifiedWittVector π R)] [TopologicalSpace (RamifiedWittVector π R')] in
-private theorem map_symm_apply_map_apply (x : W R) :
-    RamifiedWittVector.map (e.symm : R' →ₐ[O] R)
-      (RamifiedWittVector.map (e : R →ₐ[O] R') x) = x := by
-  rw [← AlgHom.comp_apply, ← map_comp, AlgEquiv.symm_comp, map_id, AlgHom.id_apply]
-
-omit [TopologicalSpace (RamifiedWittVector π R)] [TopologicalSpace (RamifiedWittVector π R')] in
-private theorem map_apply_map_symm_apply (x : W R') :
-    RamifiedWittVector.map (e : R →ₐ[O] R')
-      (RamifiedWittVector.map (e.symm : R' →ₐ[O] R) x) = x := by
-  rw [← AlgHom.comp_apply, ← map_comp, AlgEquiv.comp_symm, map_id, AlgHom.id_apply]
-
-/-- The isomorphism of `Spa(W_π(R'), W_π(R'))` with `Spa(W_π(R), W_π(R))` that `W_π(e)` induces. -/
-private def ramifiedSpaCongr :
+/-- **An isomorphism of the base induces an isomorphism of adic spectra** of ramified Witt vectors:
+for an isomorphism `e : R ≃ R'` of `O`-algebras such that `(e ϖ)` and `(ϖ')` have the same radical,
+the isomorphism `Spa(W_π(R'), W_π(R')) ≅ Spa(W_π(R), W_π(R))` of pre-adic spaces that `W_π(e)`
+induces. No sheaf condition is needed. -/
+def ramifiedSpaCongr :
     ramifiedSpaPreAdicSpace P' hI' ≅ ramifiedSpaPreAdicSpace P hI :=
   presentationLimitPreAdicSpaceComapIso (P := P) (P' := P') (Aplus := ⊤) (Bplus := ⊤)
     (RamifiedWittVector.map (e : R →ₐ[O] R') : W R →ₐ[O] W R').toRingHom
     (continuous_map hI hI' _ (he.le (Ideal.le_radical (Ideal.mem_span_singleton_self _))))
     (fun _ _ ↦ Subring.mem_top _)
     (RamifiedWittVector.map (e.symm : R' →ₐ[O] R) : W R' →ₐ[O] W R).toRingHom
-    (continuous_map hI' hI _ ((radical_span_symm_apply_eq e he).le
-      (Ideal.le_radical (Ideal.mem_span_singleton_self _))))
+    (continuous_map hI' hI _ (by
+      simpa using Ideal.map_mem_radical_span_singleton e.symm
+        (he.ge (Ideal.le_radical (Ideal.mem_span_singleton_self ϖ')))))
     (map_symm_apply_map_apply e) (map_apply_map_symm_apply e) (fun _ _ ↦ Subring.mem_top _)
     _ _ le_top le_top
 
-private theorem ramifiedSpaCongr_hom_base_val (v : ramifiedSpaPreAdicSpace P' hI') :
+/-- `ramifiedSpaCongr` pulls the function given by `x : W_π(R)` back to the one given by
+`W_π(e) x`. -/
+@[simp]
+theorem presentationLimitAppTop_ramifiedSpaCongr_hom :
+    presentationLimitAppTop P ⊤ _ _ (ramifiedSpaCongr P P' hI hI' e he).hom =
+      (presentationLimitPreAdicSpaceStructureHom P' ⊤ _ _ ⊤).val.comp
+        (RamifiedWittVector.map (e : R →ₐ[O] R') : W R →ₐ[O] W R').toRingHom :=
+  presentationLimitAppTop_presentationLimitPreAdicSpaceComapIso_hom ..
+
+/-- On points, `ramifiedSpaCongr` is pullback of valuations along `W_π(e)`. -/
+@[simp]
+theorem ramifiedSpaCongr_hom_base_val (v : ramifiedSpaPreAdicSpace P' hI') :
     ((ramifiedSpaCongr P P' hI hI' e he).hom.base v).val =
       comap (RamifiedWittVector.map (e : R →ₐ[O] R') : W R →ₐ[O] W R').toRingHom v.val := by
   rw [ramifiedSpaCongr, presentationLimitPreAdicSpaceComapIso_hom_base]
+  exact spaComap_val ..
+
+/-- On points, the inverse of `ramifiedSpaCongr` is pullback of valuations along `W_π(e⁻¹)`. -/
+@[simp]
+theorem ramifiedSpaCongr_inv_base_val (v : ramifiedSpaPreAdicSpace P hI) :
+    ((ramifiedSpaCongr P P' hI hI' e he).inv.base v).val =
+      comap (RamifiedWittVector.map (e.symm : R' →ₐ[O] R) : W R' →ₐ[O] W R).toRingHom v.val := by
+  rw [ramifiedSpaCongr, presentationLimitPreAdicSpaceComapIso_inv_base]
   exact spaComap_val ..
 
 private theorem range_ramifiedSpaYι_comp_ramifiedSpaCongr_hom :
@@ -458,8 +455,9 @@ private theorem range_ramifiedSpaYι_comp_ramifiedSpaCongr_hom :
       Subtype.ext <| (ramifiedSpaYι_base_apply_val P hI _).trans (hval y).symm⟩
   · rintro _ ⟨y, rfl⟩
     refine ⟨⟨_, comap_map_mem_ramifiedSpaY hI' hI e.symm
-      (by simpa using radical_span_symm_apply_eq e he) y.property⟩, Subtype.ext <|
-        (hval _).trans <| Eq.trans ?_ (ramifiedSpaYι_base_apply_val P hI y).symm⟩
+      (by simpa using (Ideal.radical_span_singleton_map_eq e.symm he).symm) y.property⟩,
+        Subtype.ext <| (hval _).trans <|
+          Eq.trans ?_ (ramifiedSpaYι_base_apply_val P hI y).symm⟩
     have h : (RamifiedWittVector.map (e.symm : R' →ₐ[O] R) : W R' →ₐ[O] W R).toRingHom.comp
         (RamifiedWittVector.map (e : R →ₐ[O] R') : W R →ₐ[O] W R').toRingHom = RingHom.id _ :=
       RingHom.ext (map_symm_apply_map_apply e)
@@ -478,6 +476,23 @@ def ramifiedSpaYCongr : ramifiedSpaYPreAdicSpace P' hI' ≅ ramifiedSpaYPreAdicS
     (ramifiedSpaYι P' hI' ≫ (ramifiedSpaCongr P P' hI hI' e he).hom) (ramifiedSpaYι P hI)
     (range_ramifiedSpaYι_comp_ramifiedSpaCongr_hom P P' hI hI' e he)
 
+/-- `ramifiedSpaYCongr` is the restriction of `ramifiedSpaCongr` to the period domains: the
+inclusions of `𝒴'` and `𝒴` into the adic spectra intertwine the two. -/
+@[reassoc (attr := simp)]
+theorem ramifiedSpaYCongr_hom_comp_ramifiedSpaYι :
+    (ramifiedSpaYCongr P P' hI hI' e he).hom ≫ ramifiedSpaYι P hI =
+      ramifiedSpaYι P' hI' ≫ (ramifiedSpaCongr P P' hI hI' e he).hom :=
+  PreAdicSpace.IsOpenImmersion.isoOfRangeEq_hom_comp ..
+
+/-- The inclusions of `𝒴` and `𝒴'` into the adic spectra intertwine the inverses of
+`ramifiedSpaYCongr` and `ramifiedSpaCongr`. -/
+@[reassoc (attr := simp)]
+theorem ramifiedSpaYCongr_inv_comp_ramifiedSpaYι :
+    (ramifiedSpaYCongr P P' hI hI' e he).inv ≫ ramifiedSpaYι P' hI' =
+      ramifiedSpaYι P hI ≫ (ramifiedSpaCongr P P' hI hI' e he).inv := by
+  rw [Iso.inv_comp_eq, ramifiedSpaYCongr_hom_comp_ramifiedSpaYι_assoc, Iso.hom_inv_id,
+    Category.comp_id]
+
 /-- `ramifiedSpaYCongr` pulls the function given by `x : W_π(R)` back to the one given by
 `W_π(e) x`. -/
 -- Not `@[simp]`: `presentationLimitAppTop_comp` rewrites the left-hand side.
@@ -486,9 +501,8 @@ theorem presentationLimitAppTop_ramifiedSpaYCongr_hom_comp_ramifiedSpaYι :
         ((ramifiedSpaYCongr P P' hI hI' e he).hom ≫ ramifiedSpaYι P hI) =
       (presentationLimitAppTop P' ⊤ _ _ (ramifiedSpaYι P' hI')).comp
         (RamifiedWittVector.map (e : R →ₐ[O] R') : W R →ₐ[O] W R').toRingHom := by
-  rw [ramifiedSpaYCongr, PreAdicSpace.IsOpenImmersion.isoOfRangeEq_hom_comp,
-    presentationLimitAppTop_comp, ramifiedSpaCongr,
-    presentationLimitAppTop_presentationLimitPreAdicSpaceComapIso_hom,
+  rw [ramifiedSpaYCongr_hom_comp_ramifiedSpaYι, presentationLimitAppTop_comp,
+    presentationLimitAppTop_ramifiedSpaCongr_hom,
     ← RingHom.comp_assoc, ← presentationLimitAppTop_eq_appTop_comp]
 
 /-- On points, `ramifiedSpaYCongr` is pullback of valuations along `W_π(e)`. -/
@@ -496,16 +510,15 @@ theorem presentationLimitAppTop_ramifiedSpaYCongr_hom_comp_ramifiedSpaYι :
 theorem ramifiedSpaYCongr_hom_base_val (y : ramifiedSpaY π ϖ') :
     ((ramifiedSpaYCongr P P' hI hI' e he).hom.base y : ramifiedSpaY π ϖ).val =
       comap (RamifiedWittVector.map (e : R →ₐ[O] R') : W R →ₐ[O] W R').toRingHom y.val := by
-  have h := congrArg (fun f ↦ (f.base y).val) (PreAdicSpace.IsOpenImmersion.isoOfRangeEq_hom_comp
-    (ramifiedSpaYι P' hI' ≫ (ramifiedSpaCongr P P' hI hI' e he).hom) (ramifiedSpaYι P hI)
-    (range_ramifiedSpaYι_comp_ramifiedSpaCongr_hom P P' hI hI' e he))
+  have h := congrArg (fun f ↦ (f.base y).val)
+    (ramifiedSpaYCongr_hom_comp_ramifiedSpaYι P P' hI hI' e he)
   exact ((ramifiedSpaYι_base_apply_val P hI _).symm.trans h).trans <|
     (ramifiedSpaCongr_hom_base_val P P' hI hI' e he _).trans
       (congrArg _ (ramifiedSpaYι_base_apply_val P' hI' y))
 
 include P P' e he in
 /-- **Sheafiness of the period domain is invariant under isomorphisms of the base**; for `e` the
-identity, it depends neither on `ϖ` nor on the pair of definition. -/
+identity, it depends only on the radical of `(ϖ)`, and not on the pair of definition. -/
 theorem isSheafy_ramifiedSpaYPreAdicSpace_iff_of_algEquiv :
     PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P' hI') ↔
       PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI) :=
@@ -525,7 +538,8 @@ theorem ramifiedSpaYCongr_hom (h' : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSp
 attaches to the inverse of `e`. -/
 theorem ramifiedSpaYCongr_inv (h : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI)) :
     (ramifiedSpaYCongr P P' hI hI' e he).inv =
-      ramifiedSpaYMap P' P hI' hI h e.symm (by simpa using radical_span_symm_apply_eq e he) := by
+      ramifiedSpaYMap P' P hI' hI h e.symm
+        (by simpa using (Ideal.radical_span_singleton_map_eq e.symm he).symm) := by
   have h' := (isSheafy_ramifiedSpaYPreAdicSpace_iff_of_algEquiv P P' hI hI' e he).mpr h
   rw [← cancel_mono (ramifiedSpaYCongr P P' hI hI' e he).hom, Iso.inv_hom_id,
     ramifiedSpaYCongr_hom _ _ _ _ _ _ h', ramifiedSpaYMap_comp]
@@ -533,49 +547,52 @@ theorem ramifiedSpaYCongr_inv (h : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpa
 
 variable (hπ : algebraMap O R π = 0)
   (hR : Function.Bijective fun a : R ↦ a ^ Nat.card (ResidueField O))
-  (hπ' : algebraMap O R' π = 0)
-  (hR' : Function.Bijective fun a : R' ↦ a ^ Nat.card (ResidueField O))
   (h : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI))
 
 /-- **An isomorphism of the base induces an isomorphism of Fargues–Fontaine curves** `X' ≅ X`: the
 morphism `ramifiedSpaXMap` of `e`, whose inverse is that of the inverse of `e`. If `𝒴` is sheafy, so
-is `𝒴'`, so sheafiness is only assumed for `𝒴`.
+is `𝒴'`, and likewise for the conditions on `π` and the `q`-th power map, so these are only assumed
+for `𝒴` and `R`.
 
 For `e` the identity of `R` it says that the curve depends neither on the pseudouniformizer `ϖ`, but
 only on the radical of `(ϖ)`, nor on the pair of definition `P`. -/
 def ramifiedSpaXCongr :
-    ramifiedSpaXPreAdicSpace P' hI' hπ' hR'
+    ramifiedSpaXPreAdicSpace P' hI' (by rw [← e.commutes, hπ, map_zero])
+        (e.bijective.bijective_pow_iff.mp hR)
         ((isSheafy_ramifiedSpaYPreAdicSpace_iff_of_algEquiv P P' hI hI' e he).mpr h) ≅
       ramifiedSpaXPreAdicSpace P hI hπ hR h where
-  hom := ramifiedSpaXMap P P' hI hI' hπ hR hπ' hR' _ e (by simpa using he) h
-  inv := ramifiedSpaXMap P' P hI' hI hπ' hR' hπ hR h e.symm
-    (by simpa using radical_span_symm_apply_eq e he) _
-  hom_inv_id := by
-    rw [ramifiedSpaXMap_comp]
-    simp
-  inv_hom_id := by
-    rw [ramifiedSpaXMap_comp]
-    simp
+  hom := ramifiedSpaXMap P P' hI hI' hπ hR (e.bijective.bijective_pow_iff.mp hR) _ e
+    (by simpa using he) h
+  inv := ramifiedSpaXMap P' P hI' hI (by rw [← e.commutes, hπ, map_zero])
+    (e.bijective.bijective_pow_iff.mp hR) hR h e.symm
+    (by simpa using (Ideal.radical_span_singleton_map_eq e.symm he).symm) _
+  hom_inv_id := ramifiedSpaXMap_comp_ramifiedSpaXMap_eq_id P' P hI' hI _ _ _ _ e.symm _ _ e _
+    e.comp_symm
+  inv_hom_id := ramifiedSpaXMap_comp_ramifiedSpaXMap_eq_id P P' hI hI' hπ hR _ _ e _ h e.symm _
+    e.symm_comp
 
 /-- `ramifiedSpaXCongr` is the morphism that `ramifiedSpaXMap` attaches to `e`. -/
 theorem ramifiedSpaXCongr_hom :
-    (ramifiedSpaXCongr P P' hI hI' e he hπ hR hπ' hR' h).hom =
-      ramifiedSpaXMap P P' hI hI' hπ hR hπ' hR' _ e (by simpa using he) h :=
+    (ramifiedSpaXCongr P P' hI hI' e he hπ hR h).hom =
+      ramifiedSpaXMap P P' hI hI' hπ hR (e.bijective.bijective_pow_iff.mp hR) _ e
+        (by simpa using he) h :=
   (rfl)
 
 /-- The inverse of `ramifiedSpaXCongr` is the morphism that `ramifiedSpaXMap` attaches to the
 inverse of `e`. -/
 theorem ramifiedSpaXCongr_inv :
-    (ramifiedSpaXCongr P P' hI hI' e he hπ hR hπ' hR' h).inv =
-      ramifiedSpaXMap P' P hI' hI hπ' hR' hπ hR h e.symm
-        (by simpa using radical_span_symm_apply_eq e he) _ :=
+    (ramifiedSpaXCongr P P' hI hI' e he hπ hR h).inv =
+      ramifiedSpaXMap P' P hI' hI (by rw [← e.commutes, hπ, map_zero])
+        (e.bijective.bijective_pow_iff.mp hR) hR h e.symm
+        (by simpa using (Ideal.radical_span_singleton_map_eq e.symm he).symm) _ :=
   (rfl)
 
 /-- **The isomorphisms of period domains and of curves commute with the projections `𝒴 ⟶ X`.** -/
 @[reassoc (attr := simp)]
 theorem ramifiedQuotientPreAdicHom_comp_ramifiedSpaXCongr_hom :
-    ramifiedQuotientPreAdicHom P' hI' hπ' hR' _ ≫
-        (ramifiedSpaXCongr P P' hI hI' e he hπ hR hπ' hR' h).hom =
+    ramifiedQuotientPreAdicHom P' hI' (by rw [← e.commutes, hπ, map_zero])
+          (e.bijective.bijective_pow_iff.mp hR) _ ≫
+        (ramifiedSpaXCongr P P' hI hI' e he hπ hR h).hom =
       (ramifiedSpaYCongr P P' hI hI' e he).hom ≫ ramifiedQuotientPreAdicHom P hI hπ hR h := by
   rw [ramifiedSpaXCongr_hom, ramifiedQuotientPreAdicHom_comp_ramifiedSpaXMap, ramifiedSpaYCongr_hom]
 

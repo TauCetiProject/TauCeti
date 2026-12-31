@@ -128,8 +128,7 @@ open Huber PreAdicSpace ValuationSpectrum
 section Symmetry
 
 variable {A B C : Type u}
-  [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [CompleteSpace A] [T0Space A] [IsHuberRing A]
+  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
   [CompleteSpace B] [T0Space B] [IsHuberRing B]
   [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]

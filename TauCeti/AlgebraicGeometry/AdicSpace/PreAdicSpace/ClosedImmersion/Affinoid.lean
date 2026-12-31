@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ClosedImmersion.B
 /-!
 # The factorisation property of closed immersions, for affinoid sources
 
-Let `(A, A⁺)` and `(B, B⁺)` be Huber pairs with `A` and `B` complete and Hausdorff, and `J ⊆ A` an
-ideal, and suppose the structure presheaves of `Spa(B, B⁺)` and `Spa(A ⧸ J, (A ⧸ J)⁺)` are
+Let `(A, A⁺)` and `(B, B⁺)` be Huber pairs with `B` complete and Hausdorff, and `J ⊆ A` an ideal,
+and suppose the structure presheaves of `Spa(B, B⁺)` and `Spa(A ⧸ J, (A ⧸ J)⁺)` are
 sheaves. A morphism `Spa(B, B⁺) ⟶ Spa(A, A⁺)` whose global-sections map kills `J` factors through
 the quotient morphism
 `Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`. This is the existence half of the factorisation property of
@@ -41,8 +41,8 @@ open TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
 universe u
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A] (P : PairOfDefinition A)
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  (P : PairOfDefinition A)
 
 variable {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   [IsTopologicalRing B] [CompleteSpace B] [T0Space B] (P' : PairOfDefinition B)
@@ -51,7 +51,7 @@ variable [IsHuberRing A] [IsHuberRing B] (S : Pair A) (T : Pair B)
   (hS : P.ringOfDefinition ≤ S.plus) (hT : P'.ringOfDefinition ≤ T.plus) (J : Ideal A)
 
 /-- **The factorisation property of the quotient morphism, for affinoid sources**: for complete
-Hausdorff `A` and `B`, a morphism `f : Spa(B, B⁺) ⟶ Spa(A, A⁺)` of pre-adic spaces whose
+Hausdorff `B`, a morphism `f : Spa(B, B⁺) ⟶ Spa(A, A⁺)` of pre-adic spaces whose
 global-sections map kills `J` factors through the quotient morphism
 `Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`. The structure presheaves of `Spa(B, B⁺)` and
 `Spa(A ⧸ J, (A ⧸ J)⁺)` are assumed to be sheaves. -/

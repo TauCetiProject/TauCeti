@@ -109,7 +109,7 @@ theorem exists_presentationLimitAppTop_eq_of_iso {X : PreAdicSpace.{u}}
       map_mem_plus a ha := by
         have := T.isRingOfIntegralElements.isIntegrallyClosedIn
         exact presentationLimitPreAdicSpaceTopIso_hom_mem P' T.plus
-          T.isRingOfIntegralElements.isPowerBounded_of_mem hT T.isRingOfIntegralElements.isOpen
+          T.isRingOfIntegralElements.isPowerBounded_of_mem hT
           (e.inv.appTop_mem_plusSubring (hplus a ha)) }
   refine ⟨e.hom ≫ presentationLimitPreAdicSpacePairComap P P' hS hT hsheaf χ, ?_⟩
   rw [presentationLimitAppTop_comp, presentationLimitAppTop_pairComap]
@@ -251,6 +251,7 @@ theorem presentationLimitAppTop_homSpaMap
   presentationLimitAppTop_homSpaEquiv_symm P S hS X _
 
 /-- On points, `homSpaMap φ f` is `f` followed by pullback of valuations along `φ`. -/
+@[simp]
 theorem homSpaMap_base_val (f : X.obj ⟶ presentationLimitPreAdicSpace P' Bplus hBplus hP')
     (x : X.obj) :
     ((homSpaMap P S hS φ hφ hplus f).base x : spa S.plus).val =

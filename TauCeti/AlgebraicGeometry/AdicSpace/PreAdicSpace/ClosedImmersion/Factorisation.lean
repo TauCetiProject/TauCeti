@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.GlueMorphisms
 /-!
 # The factorisation property of closed immersions
 
-Let `(A, A⁺)` be a Huber pair with `A` complete and Hausdorff, `J ⊆ A` a closed ideal, and
+Let `(A, A⁺)` be a Huber pair, not necessarily complete, `J ⊆ A` a closed ideal, and
 suppose the structure presheaves of `Spa(A, A⁺)` and `Spa(A ⧸ J, (A ⧸ J)⁺)` are sheaves, so that
 the quotient morphism `i : Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)` is a closed immersion of adic
 spaces. This file proves its universal property: a morphism `f : X ⟶ Spa(A, A⁺)` out of an adic
@@ -23,7 +23,7 @@ unique. This is the closed-subspace counterpart of the universal property of `Sp
 algebraic geometry.
 
 * Necessity holds for every source: the global-sections map of `i` is the quotient map
-  `A → A ⧸ J` up to the identification of `A ⧸ J` with the global sections of
+  `A → A ⧸ J` followed by the canonical map from `A ⧸ J` to the global sections of
   `Spa(A ⧸ J, (A ⧸ J)⁺)`, so it kills `J`, and so does that of every `g ≫ i`.
 * Uniqueness holds because `i` is a monomorphism of sheafy pre-adic spaces
   (`TauCeti.SheafyPreAdicSpace.mono_of_isClosedImmersion`).
@@ -61,8 +61,8 @@ open TauCeti.Huber TauCeti.Huber.PairOfDefinition PreAdicSpace
 
 universe u
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A] {X : PreAdicSpace.{u}}
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  {X : PreAdicSpace.{u}}
 
 section Huber
 
@@ -71,9 +71,8 @@ variable [IsHuberRing A] (P : PairOfDefinition A) (S : Pair A)
   (hsheafJ : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa (S.quotient J).plus))
     (presentationLimitPresheaf (P.quotient J) (S.quotient J).plus))
 
-include hJ in
-/-- **A morphism factoring through the quotient morphism kills `J` on global sections.** For a
-closed ideal `J` of a complete Hausdorff Huber ring `A`, the global-sections map
+/-- **A morphism factoring through the quotient morphism kills `J` on global sections.** For an
+ideal `J` of a Huber ring `A`, the global-sections map
 `A → 𝒪_X(X)` of `g ≫ i`, for the quotient morphism `i : Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`, kills
 `J`. -/
 theorem le_ker_presentationLimitAppTop_comp_quotientComap
@@ -82,19 +81,15 @@ theorem le_ker_presentationLimitAppTop_comp_quotientComap
       (P.quotient_ringOfDefinition_le_quotient_plus hS J)) :
     J ≤ RingHom.ker (presentationLimitAppTop P S.plus _ hS
       (g ≫ presentationLimitPreAdicSpaceQuotientComap S P hS J hsheafJ)) := by
-  -- `A ⧸ J` is again complete and Hausdorff, so the global-sections map of the quotient morphism
-  -- is recovered as the quotient map `A → A ⧸ J`
-  let _ : UniformSpace (A ⧸ J) := IsTopologicalAddGroup.rightUniformSpace _
-  have _ : IsUniformAddGroup (A ⧸ J) := isUniformAddGroup_of_addCommGroup
-  have _ : CompleteSpace (A ⧸ J) := QuotientAddGroup.completeSpace_right _ J.toAddSubgroup
-  have _ : T1Space (A ⧸ J) := (Ideal.Quotient.t1Space_iff J).mpr hJ
   refine le_trans ?_ (ker_presentationLimitAppTop_le_comp P S.plus _ hS g _)
-  rw [← ker_presentationLimitHomRingHom, presentationLimitPreAdicSpaceQuotientComap_def,
-    presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap, Ideal.mk_ker]
+  rw [presentationLimitPreAdicSpaceQuotientComap_def,
+    presentationLimitAppTop_presentationLimitPreAdicSpaceComap]
+  intro a ha
+  rw [RingHom.mem_ker, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero]
 
 include hJ in
-/-- **The factorisation property of the quotient morphism.** Let `A` be a complete Hausdorff Huber
-ring and `J` a closed ideal, and suppose `Spa(A, A⁺)` and `Spa(A ⧸ J, (A ⧸ J)⁺)` are sheafy. Then
+/-- **The factorisation property of the quotient morphism.** Let `A` be a Huber ring and
+`J` a closed ideal, and suppose `Spa(A, A⁺)` and `Spa(A ⧸ J, (A ⧸ J)⁺)` are sheafy. Then
 a morphism `f : X ⟶ Spa(A, A⁺)` out of an adic space whose global-sections map `A → 𝒪_X(X)` kills
 `J` factors uniquely through the quotient morphism `Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)`. -/
 theorem existsUnique_comp_presentationLimitPreAdicSpaceQuotientComap_eq
@@ -144,7 +139,7 @@ theorem existsUnique_comp_presentationLimitPreAdicSpaceQuotientComap_eq
   exact congrArg InducedCategory.Hom.hom ((cancel_mono i').mp h)
 
 include hJ in
-/-- **Morphisms into the closed subspace cut out by `J`.** Let `A` be a complete Hausdorff Huber
+/-- **Morphisms into the closed subspace cut out by `J`.** Let `A` be a Huber
 ring and `J` a closed ideal, and suppose `Spa(A, A⁺)` and `Spa(A ⧸ J, (A ⧸ J)⁺)` are sheafy. A
 morphism `f : X ⟶ Spa(A, A⁺)` out of an adic space factors through the quotient morphism
 `Spa(A ⧸ J, (A ⧸ J)⁺) ⟶ Spa(A, A⁺)` exactly when its global-sections map `A → 𝒪_X(X)` kills `J`;
@@ -162,7 +157,7 @@ theorem exists_comp_presentationLimitPreAdicSpaceQuotientComap_eq_iff
     (existsUnique_comp_presentationLimitPreAdicSpaceQuotientComap_eq P S hS J hJ hsheafJ hsheaf hX
       f hf).exists⟩
   subst hg
-  exact le_ker_presentationLimitAppTop_comp_quotientComap P S hS J hJ hsheafJ g
+  exact le_ker_presentationLimitAppTop_comp_quotientComap P S hS J hsheafJ g
 
 end Huber
 

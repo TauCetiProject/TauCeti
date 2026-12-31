@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
+import TauCeti.RingTheory.Ideal.Radical
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
@@ -22,8 +23,6 @@ choice of pseudouniformiser.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.teichmuller_mem_radical_span_singleton`: `[a]` lies in the radical
-  of `([b])` when `a` lies in the radical of `(b)`.
 * `TauCeti.RamifiedWittVector.continuous_map`: `W_π(A) → W_π(B)` is continuous for the
   `(π, [ϖ])`-adic and the `(π, [ϖ'])`-adic topologies if `f ϖ` lies in the radical of `(ϖ')`.
 * `TauCeti.RamifiedWittVector.isAdic_span_teichmuller_iff`: a topology on `W_π(A)` is
@@ -48,24 +47,14 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 
 local notation "W" => RamifiedWittVector π
 
-/-- If `a` lies in the radical of `(b)`, then `[a]` lies in the radical of `([b])`: `b ∣ a ^ n`
-gives `[b] ∣ [a] ^ n`. -/
-theorem teichmuller_mem_radical_span_singleton {a b : A} (h : a ∈ (Ideal.span {b}).radical) :
-    (teichmuller a : W A) ∈ (Ideal.span {(teichmuller b : W A)}).radical := by
-  obtain ⟨n, hn⟩ := h
-  rw [Ideal.mem_span_singleton] at hn
-  exact ⟨n, Ideal.mem_span_singleton.mpr (map_pow (teichmuller (π := π)) a n ▸ map_dvd _ hn)⟩
-
 /-- If `f ϖ` lies in the radical of `(ϖ')`, the map `W_π(A) → W_π(B)` induced by `f` carries
 `(π, [ϖ])` into the radical of `(π, [ϖ'])`. -/
 private theorem ideal_map_map_le_radical (f : A →ₐ[O] B) {ϖ : A} {ϖ' : B}
     (h : f ϖ ∈ (Ideal.span {ϖ'}).radical) :
     (Ideal.span {algebraMap O (W A) π, teichmuller ϖ}).map (map f : W A →ₐ[O] W B) ≤
       (Ideal.span {algebraMap O (W B) π, teichmuller ϖ'}).radical := by
-  rw [Ideal.map_span, Set.image_pair, RingHom.coe_coe, AlgHom.commutes, map_teichmuller,
-    Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-  exact ⟨Ideal.le_radical (Ideal.subset_span (by simp)),
-    Ideal.radical_mono (Ideal.span_mono (by simp)) (teichmuller_mem_radical_span_singleton h)⟩
+  rw [Ideal.map_span, Set.image_pair, RingHom.coe_coe, AlgHom.commutes, map_teichmuller]
+  exact Ideal.span_pair_le_radical_span_pair _ (Ideal.map_mem_radical_span_singleton teichmuller h)
 
 /-- **The map on ramified Witt vectors induced by `f : A → B` is continuous** for the
 `(π, [ϖ])`-adic topology on `W_π(A)` and the `(π, [ϖ'])`-adic topology on `W_π(B)`, if `f ϖ` lies in
@@ -86,17 +75,8 @@ theorem isAdic_span_teichmuller_iff [TopologicalSpace (RamifiedWittVector π A)]
     (h : (Ideal.span {ϖ}).radical = (Ideal.span {ϖ'}).radical) :
     IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ}) ↔
       IsAdic (Ideal.span {algebraMap O (W A) π, teichmuller ϖ'}) := by
-  have key {a b : A} (hab : a ∈ (Ideal.span {b}).radical) :
-      Ideal.span {algebraMap O (W A) π, teichmuller a} ≤
-        (Ideal.span {algebraMap O (W A) π, teichmuller b}).radical := by
-    simpa [map_id, Ideal.map_id] using ideal_map_map_le_radical (π := π) (AlgHom.id O A) hab
-  have hr : (Ideal.span {algebraMap O (W A) π, teichmuller ϖ}).radical =
-      (Ideal.span {algebraMap O (W A) π, teichmuller ϖ'}).radical :=
-    le_antisymm
-      (Ideal.radical_le_radical_iff.mpr <| key <| h.le <| Ideal.le_radical <|
-        Ideal.mem_span_singleton_self ϖ)
-      (Ideal.radical_le_radical_iff.mpr <| key <| h.ge <| Ideal.le_radical <|
-        Ideal.mem_span_singleton_self ϖ')
+  have hr := Ideal.radical_span_pair_eq (algebraMap O (W A) π)
+    (Ideal.radical_span_singleton_map_eq (teichmuller (π := π)) h)
   exact ⟨fun hI ↦ IsAdic.of_radical_eq hI (Submodule.fg_span (by simp))
       (Submodule.fg_span (by simp)) hr,
     fun hI ↦ IsAdic.of_radical_eq hI (Submodule.fg_span (by simp))

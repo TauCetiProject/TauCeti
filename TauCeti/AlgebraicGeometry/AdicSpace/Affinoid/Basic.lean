@@ -21,7 +21,7 @@ canonically from `TauCeti.Huber.IsSheafyForEveryPresentation` without choosing a
 
 Any two compatible pairs of definition give canonically isomorphic objects of `AdicSpace`
 (`TauCeti.AdicSpace.ofPresentationPairChangeIso`, `TauCeti.AdicSpace.ofPairIsoOfPresentation`),
-naturally in morphisms of Huber pairs. When the coefficient rings are complete and Hausdorff,
+naturally in morphisms of Huber pairs. When `B` is complete and Hausdorff,
 Huber's global-sections correspondence identifies morphisms `Spa(B, B⁺) ⟶ Spa(A, A⁺)` in
 `AdicSpace` bijectively with morphisms of Huber pairs `(A, A⁺) → (B, B⁺)`
 (`TauCeti.AdicSpace.ofPresentationHomEquiv`, `TauCeti.AdicSpace.ofPairHomEquiv`).
@@ -42,7 +42,7 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 * `TauCeti.AdicSpace.ofPairHomeomorph`: the canonical homeomorphism
   `(ofPair S hS).obj ≃ₜ spa S.plus` on underlying topological spaces.
 * `TauCeti.AdicSpace.ofPresentationHomEquiv`, `TauCeti.AdicSpace.ofPairHomEquiv`: Huber's
-  bijection `(Spa(B, B⁺) ⟶ Spa(A, A⁺)) ≃ Pair.Hom S T` for complete Hausdorff Huber pairs.
+  bijection `(Spa(B, B⁺) ⟶ Spa(A, A⁺)) ≃ Pair.Hom S T` for `B` complete and Hausdorff.
 * `TauCeti.HuberPairCat.isSheafy`: the sheafy Huber pairs, as an `ObjectProperty`.
 * `TauCeti.AdicSpace.spaFunctor`: the adic spectrum as a functor from sheafy Huber pairs to
   `AdicSpace`, with functor laws `TauCeti.AdicSpace.comapOfPair_id` and
@@ -282,14 +282,13 @@ end OfPresentation
 
 section OfPresentationComplete
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A] [IsHuberRing A]
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   [IsTopologicalRing B] [CompleteSpace B] [T0Space B] [IsHuberRing B]
 
 /-- **Huber's bijection in `AdicSpace` for explicit presentations**: morphisms
-`Spa(B, B⁺) ⟶ Spa(A, A⁺)` in `AdicSpace` between complete Hausdorff affinoid adic spaces correspond
-bijectively to morphisms of Huber pairs `(A, A⁺) → (B, B⁺)`. -/
+`Spa(B, B⁺) ⟶ Spa(A, A⁺)` in `AdicSpace`, with `B` complete and Hausdorff, correspond bijectively
+to morphisms of Huber pairs `(A, A⁺) → (B, B⁺)`. -/
 noncomputable def ofPresentationHomEquiv (S : Pair A) (P : PairOfDefinition A)
     (hS : P.ringOfDefinition ≤ S.plus)
     (hsheafS : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
@@ -745,16 +744,15 @@ end OfPair
 
 section OfPairComplete
 
-variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [CompleteSpace A] [T0Space A] [IsHuberRing A]
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   [IsTopologicalRing B] [CompleteSpace B] [T0Space B] [IsHuberRing B]
   {C : Type u} [CommRing C] [UniformSpace C] [IsUniformAddGroup C]
   [IsTopologicalRing C] [CompleteSpace C] [T0Space C] [IsHuberRing C]
 
 /-- **Huber's bijection in `AdicSpace`**: morphisms `Spa(B, B⁺) ⟶ Spa(A, A⁺)` in `AdicSpace`
-between complete Hausdorff sheafy Huber pairs correspond bijectively to morphisms of Huber pairs
-`(A, A⁺) → (B, B⁺)`. -/
+between sheafy Huber pairs, with `B` complete and Hausdorff, correspond bijectively to morphisms of
+Huber pairs `(A, A⁺) → (B, B⁺)`. -/
 noncomputable def ofPairHomEquiv {S : Pair A} {T : Pair B}
     (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus) :
     (ofPair T hT ⟶ ofPair S hS) ≃ Pair.Hom S T :=
@@ -785,7 +783,7 @@ theorem comapOfPair_ofPairHomEquiv {S : Pair A} {T : Pair B}
   rw [← ofPairHomEquiv_symm_apply hS hT, Equiv.symm_apply_apply]
 
 @[simp]
-theorem ofPairHomEquiv_id (S : Pair A) (hS : IsSheafyForEveryPresentation S.plus) :
+theorem ofPairHomEquiv_id (S : Pair B) (hS : IsSheafyForEveryPresentation S.plus) :
     ofPairHomEquiv hS hS (𝟙 (ofPair S hS)) = Pair.Hom.id S := by
   rw [← comapOfPair_id S hS, ofPairHomEquiv_comapOfPair]
 
@@ -802,7 +800,7 @@ theorem ofPairHomEquiv_comp {S : Pair A} {T : Pair B} {U : Pair C}
     comapOfPair_ofPairHomEquiv, comapOfPair_ofPairHomEquiv]
 
 /-- A morphism of complete affinoids whose ring map is injective detects equality of
-morphisms to a complete affinoid. -/
+morphisms to an affinoid. -/
 theorem ofPair_comp_right_inj {S : Pair A} {T : Pair B} {U : Pair C}
     {hS : IsSheafyForEveryPresentation S.plus}
     {hT : IsSheafyForEveryPresentation T.plus}

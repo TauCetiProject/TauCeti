@@ -394,6 +394,19 @@ theorem map_comp (f : A →ₐ[O] B) (g : B →ₐ[O] D) :
   ext x n
   simp
 
+/-- The maps on ramified Witt vectors induced by `e.symm` and `e` cancel. -/
+@[simp]
+theorem map_symm_apply_map_apply (e : A ≃ₐ[O] B) (x : W A) :
+    map (e.symm : B →ₐ[O] A) (map (e : A →ₐ[O] B) x) = x := by
+  ext n
+  simp
+
+/-- The maps on ramified Witt vectors induced by `e` and `e.symm` cancel. -/
+@[simp]
+theorem map_apply_map_symm_apply (e : A ≃ₐ[O] B) (x : W B) :
+    map (e : A →ₐ[O] B) (map (e.symm : B →ₐ[O] A) x) = x :=
+  map_symm_apply_map_apply e.symm x
+
 /-- A surjective coefficient map induces a surjective map of ramified Witt vectors. -/
 theorem map_surjective {f : A →ₐ[O] B} (hf : Function.Surjective f) :
     Function.Surjective (map (π := π) f) := fun y ↦

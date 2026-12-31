@@ -9,15 +9,15 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Plus.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.GlobalSections
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
-public import Mathlib.CategoryTheory.HomCongr
 
 /-!
 # Recovering Huber-pair maps from affinoid morphisms
 
-For complete Hausdorff Huber pairs, pullback on global sections of a pre-adic morphism
-`Spa(B,B⁺) → Spa(A,A⁺)` gives a continuous ring homomorphism `A → B`. Its pullback on
-valuations is the original map on points, and it preserves the plus rings. Thus it is a
-morphism of Huber pairs. Recovery respects identity and composition.
+For Huber pairs `(A,A⁺)` and `(B,B⁺)` with `B` complete and Hausdorff, pullback on global sections
+of a pre-adic morphism `Spa(B,B⁺) → Spa(A,A⁺)` gives a continuous ring homomorphism `A → B`. The
+ring `A` need not be complete. Its pullback on valuations is the original map on points, and it
+preserves the plus rings. Thus it is a morphism of Huber pairs. Recovery respects identity and
+composition.
 
 This is the global-sections direction of the correspondence between affinoid morphisms and
 Huber-pair morphisms. It supplies the ring map to which a quotient factorisation can be applied.
@@ -26,7 +26,7 @@ No sheaf condition is required for this direction of the correspondence.
 More generally, a morphism `f : X ⟶ Spa(A,A⁺)` from any object of `𝒱^pre` has a global-sections
 map `A → 𝒪_X(X)` (`TauCeti.ValuationSpectrum.presentationLimitAppTop`). It is defined for every
 Huber pair `(A,A⁺)`, complete or not, by pulling back the functions on `Spa(A,A⁺)` given by elements
-of `A`. For complete Hausdorff pairs and an affinoid source `X = Spa(B,B⁺)` it is the recovered
+of `A`. For an affinoid source `X = Spa(B,B⁺)` with `B` complete and Hausdorff it is the recovered
 map `A → B` up to the identification of `B` with the global sections, so the two have the same
 kernel. This is the form in which the factorisation property of closed immersions is stated for
 sources that are not affinoid.
@@ -96,6 +96,16 @@ theorem presentationLimitAppTop_def
         TopCommRingCat.isCompleteSeparated.ι.map
           (PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map f).op)).val :=
   (rfl)
+
+/-- The global-sections map of a morphism into an affinoid spectrum is continuous, for an
+arbitrary pre-adic source. -/
+theorem continuous_presentationLimitAppTop
+    (f : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    Continuous (presentationLimitAppTop P Aplus hAplus hP f) := by
+  rw [presentationLimitAppTop_def]
+  exact (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤ ≫
+    TopCommRingCat.isCompleteSeparated.ι.map
+      (PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map f).op)).property
 
 /-- The global-sections map of a morphism `f` into `Spa(A, A⁺)` is `f^♯` precomposed with the
 canonical map from `A` to the global sections of `Spa(A, A⁺)`. -/
@@ -240,6 +250,8 @@ theorem stalkValuation_vle_iff_of_presentationLimitGlobalGerm_eq
 
 end AppTop
 
+section TopIso
+
 variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
   [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
   (P : PairOfDefinition A) (Aplus : Subring A)
@@ -280,6 +292,16 @@ theorem presentationLimitPreAdicSpaceStructureHom_top_topIso_hom_apply
   -- The underlying ring map `.val` of a `TopCommRingCat` morphism is its coercion to a function.
   exact Iso.hom_inv_id_apply (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP) s
 
+/-- The canonical map from `A` to the global sections of `Spa(A, A⁺)` followed by the
+global-sections isomorphism, applied through the underlying ring maps, is the identity. -/
+@[simp]
+theorem presentationLimitPreAdicSpaceTopIso_hom_structureHom_top_apply (a : A) :
+    (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val
+      ((presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤).val a) = a := by
+  rw [← presentationLimitPreAdicSpaceTopIso_inv]
+  -- The underlying ring map `.val` of a `TopCommRingCat` morphism is its coercion to a function.
+  exact Iso.inv_hom_id_apply (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP) a
+
 variable {X : PreAdicSpace.{u}}
 
 /-- The pullback of a section `s` of `𝒪_X` over an open `U` along a morphism `f : Spa(A, A⁺) ⟶ X`
@@ -308,42 +330,36 @@ theorem exists_presentationLimitGlobalGerm_eq_stalkMap_germ
     hP).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)))
     (presentationLimitPreAdicSpaceStructureHom_top_topIso_hom_apply P Aplus hAplus hP t)
 
-variable {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
+end TopIso
+
+section Recovery
+
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  (P : PairOfDefinition A) (Aplus : Subring A)
+  (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Aplus)
+  {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   [IsTopologicalRing B] [CompleteSpace B] [T0Space B]
   (P' : PairOfDefinition B) (Bplus : Subring B)
   (hBplus : ∀ ⦃b⦄, b ∈ Bplus → IsPowerBounded b) (hP' : P'.ringOfDefinition ≤ Bplus)
 
--- The construction uses Mathlib's `PresheafedSpace.Γ` and `Iso.homCongr` with the topological
--- isomorphism `presentationLimitTopIso`; preservation of plus rings below uses the
--- characterisation of open integrally closed subrings by valuations in `mem_of_forall_vle_one`.
-private noncomputable def globalSectionsPullback
-    (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
-      presentationLimitPreAdicSpace P Aplus hAplus hP) :
-    _root_.TopCommRingCat.of A ⟶ _root_.TopCommRingCat.of B :=
-  (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).homCongr
-    (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP')
-    (TopCommRingCat.isCompleteSeparated.ι.map (PresheafedSpace.Γ.map
-      (PreAdicSpace.forgetToPresheafedSpace.map f).op))
-
 /-- The continuous ring homomorphism `A → B` obtained by pullback on global sections from a
-morphism `Spa(B,B⁺) → Spa(A,A⁺)` of complete affinoid pre-adic spectra. -/
+morphism `Spa(B,B⁺) → Spa(A,A⁺)` of affinoid pre-adic spectra, where `B` is complete and Hausdorff:
+the global-sections map `A → 𝒪(Spa(B, B⁺))` followed by the identification of the global sections of
+`Spa(B, B⁺)` with `B`. The ring `A` need not be complete. -/
 noncomputable def presentationLimitHomRingHom
     (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
       presentationLimitPreAdicSpace P Aplus hAplus hP) : A →+* B :=
-  ((forget₂ _root_.TopCommRingCat CommRingCat).map
-    (globalSectionsPullback P Aplus hAplus hP P' Bplus hBplus hP' f)).hom
+  (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').hom.val.comp
+    (presentationLimitAppTop P Aplus hAplus hP f)
 
-/-- The recovered ring homomorphism is the map on global sections transported through the
-canonical topological ring isomorphisms. -/
-theorem presentationLimitHomRingHom_def
+/-- The recovered ring homomorphism `A → B` is the global-sections map `A → 𝒪(Spa(B, B⁺))` followed
+by the identification of the global sections of `Spa(B, B⁺)` with `B`. -/
+theorem presentationLimitHomRingHom_eq_comp_presentationLimitAppTop
     (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
       presentationLimitPreAdicSpace P Aplus hAplus hP) :
     presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f =
-      ((forget₂ _root_.TopCommRingCat CommRingCat).map
-        ((presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).homCongr
-          (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP')
-          (TopCommRingCat.isCompleteSeparated.ι.map
-            (PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map f).op)))).hom :=
+      (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').hom.val.comp
+        (presentationLimitAppTop P Aplus hAplus hP f) :=
   (rfl)
 
 /-- Recovery produces a continuous ring homomorphism. -/
@@ -351,24 +367,12 @@ theorem continuous_presentationLimitHomRingHom
     (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
       presentationLimitPreAdicSpace P Aplus hAplus hP) :
     Continuous (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f) :=
-  (globalSectionsPullback P Aplus hAplus hP P' Bplus hBplus hP' f).property
+  (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').hom.property.comp
+    (continuous_presentationLimitAppTop P Aplus hAplus hP f)
 
-/-- For a morphism of complete affinoid pre-adic spectra, the recovered ring homomorphism `A → B`
-is the global-sections map `A → 𝒪(Spa(B, B⁺))` followed by the identification of the global
-sections of `Spa(B, B⁺)` with `B`. -/
-theorem presentationLimitHomRingHom_eq_comp_presentationLimitAppTop
-    (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
-      presentationLimitPreAdicSpace P Aplus hAplus hP) :
-    presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f =
-      (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').hom.val.comp
-        (presentationLimitAppTop P Aplus hAplus hP f) := by
-  rw [presentationLimitHomRingHom_def, Iso.homCongr_apply, presentationLimitPreAdicSpaceTopIso_inv,
-    presentationLimitAppTop_def]
-  rfl
-
-/-- For a morphism of complete affinoid pre-adic spectra, the recovered ring homomorphism `A → B`
-and the global-sections map `A → 𝒪(Spa(B, B⁺))` have the same kernel: they differ by the
-identification of `B` with the global sections of `Spa(B, B⁺)`. -/
+/-- The recovered ring homomorphism `A → B` of a morphism `Spa(B,B⁺) → Spa(A,A⁺)` and its
+global-sections map `A → 𝒪(Spa(B, B⁺))` have the same kernel: they differ by the identification of
+`B` with the global sections of `Spa(B, B⁺)`. -/
 theorem ker_presentationLimitHomRingHom
     (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
       presentationLimitPreAdicSpace P Aplus hAplus hP) :
@@ -458,21 +462,12 @@ theorem base_eq_comap_presentationLimitHomRingHom
 /-- The identity morphism recovers the identity ring homomorphism. -/
 @[simp]
 theorem presentationLimitHomRingHom_id :
-    presentationLimitHomRingHom P Aplus hAplus hP P Aplus hAplus hP
-      (𝟙 (presentationLimitPreAdicSpace P Aplus hAplus hP)) = RingHom.id A := by
-  have htop : globalSectionsPullback P Aplus hAplus hP P Aplus hAplus hP
-      (𝟙 (presentationLimitPreAdicSpace P Aplus hAplus hP)) =
-      𝟙 (_root_.TopCommRingCat.of A) := by
-    rw [globalSectionsPullback]
-    have hi := (PreAdicSpace.forgetToPresheafedSpace.op ⋙ PresheafedSpace.Γ ⋙
-      TopCommRingCat.isCompleteSeparated.ι).map_id
-      (Opposite.op (presentationLimitPreAdicSpace P Aplus hAplus hP))
-    exact (congrArg (fun g ↦ (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫ g ≫
-      (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom) hi).trans
-      ((congrArg (fun g ↦ (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv ≫ g)
-        (Category.id_comp (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom)).trans
-          (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv_hom_id)
-  exact congrArg (fun g ↦ ((forget₂ _root_.TopCommRingCat CommRingCat).map g).hom) htop
+    presentationLimitHomRingHom P' Bplus hBplus hP' P' Bplus hBplus hP'
+      (𝟙 (presentationLimitPreAdicSpace P' Bplus hBplus hP')) = RingHom.id B := by
+  ext b
+  rw [presentationLimitHomRingHom_eq_comp_presentationLimitAppTop, presentationLimitAppTop_id,
+    RingHom.comp_apply, presentationLimitPreAdicSpaceTopIso_hom_structureHom_top_apply,
+    RingHom.id_apply]
 
 variable {C : Type u} [CommRing C] [UniformSpace C] [IsUniformAddGroup C]
   [IsTopologicalRing C] [CompleteSpace C] [T0Space C]
@@ -489,27 +484,25 @@ theorem presentationLimitHomRingHom_comp
     presentationLimitHomRingHom P Aplus hAplus hP P'' Cplus hCplus hP'' (f ≫ g) =
       (presentationLimitHomRingHom P' Bplus hBplus hP' P'' Cplus hCplus hP'' f).comp
         (presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' g) := by
-  have hc := (PreAdicSpace.forgetToPresheafedSpace.op ⋙ PresheafedSpace.Γ ⋙
-    TopCommRingCat.isCompleteSeparated.ι).map_comp g.op f.op
-  have htop := (congrArg ((presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).homCongr
-    (presentationLimitPreAdicSpaceTopIso P'' Cplus hCplus hP'')) hc).trans
-    (Iso.homCongr_comp (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP)
-      (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP')
-      (presentationLimitPreAdicSpaceTopIso P'' Cplus hCplus hP'') _ _)
-  exact congrArg (fun k ↦ ((forget₂ _root_.TopCommRingCat CommRingCat).map k).hom) htop
+  ext a
+  simp only [presentationLimitHomRingHom_eq_comp_presentationLimitAppTop,
+    presentationLimitAppTop_comp, presentationLimitAppTop_eq_appTop_comp _ _ _ _ f,
+    RingHom.comp_apply]
+  rw [presentationLimitPreAdicSpaceStructureHom_top_topIso_hom_apply]
 
-variable [IsHuberRing B]
-
-/-- **Integral global sections of `Spa(B, B⁺)` lie in `B⁺`**: a global section of the
-spectrum of a complete Hausdorff Huber pair whose value at every point is at most `1` is, under
-the identification of the global sections with `B`, an element of `B⁺`. -/
-theorem presentationLimitPreAdicSpaceTopIso_hom_mem
-    (hopen : IsOpen (Bplus : Set B)) [IsIntegrallyClosedIn Bplus B]
+/-- **Integral global sections of `Spa(B, B⁺)` lie in `B⁺`**: if `B` is complete and Hausdorff and
+`B⁺` is integrally closed in `B`, a global section of `Spa(B, B⁺)` whose value at every point is at
+most `1` is, under the identification of the global sections with `B`, an element of `B⁺`. -/
+theorem presentationLimitPreAdicSpaceTopIso_hom_mem [IsIntegrallyClosedIn Bplus B]
     {s : ((presentationLimitPreAdicSpace P' Bplus hBplus hP').toPresheafedSpace.presheaf.obj
       (Opposite.op ⊤)).obj}
     (hs : s ∈ (presentationLimitPreAdicSpace P' Bplus hBplus hP').plusSubring ⊤) :
     (presentationLimitPreAdicSpaceTopIso P' Bplus hBplus hP').hom.val s ∈ Bplus := by
-  apply mem_of_forall_vle_one hopen
+  have : IsHuberRing B := ⟨⟨P'⟩⟩
+  -- `B⁺` is open because it contains the ring of definition
+  apply mem_of_forall_vle_one (AddSubgroup.isOpen_mono
+    (H₁ := P'.ringOfDefinition.toAddSubgroup) (H₂ := Bplus.toAddSubgroup) hP'
+    P'.isOpen_ringOfDefinition)
   intro v hv
   let x : presentationLimitPreAdicSpace P' Bplus hBplus hP' := ⟨v, hv⟩
   have hx := PreAdicSpace.mem_plusSubring_iff.mp hs x (Opens.mem_top x)
@@ -520,19 +513,20 @@ theorem presentationLimitPreAdicSpaceTopIso_hom_mem
   exact (base_vle_one_iff_germ_presentationLimitAppTop P' Bplus hBplus hP' (𝟙 _) x _).mpr hx
 
 /-- The recovered ring map carries the source plus ring into the target plus ring when the
-latter is open and integrally closed. -/
-theorem presentationLimitHomRingHom_mem_plus
-    (hopen : IsOpen (Bplus : Set B)) [IsIntegrallyClosedIn Bplus B]
+latter is integrally closed. -/
+theorem presentationLimitHomRingHom_mem_plus [IsIntegrallyClosedIn Bplus B]
     (f : presentationLimitPreAdicSpace P' Bplus hBplus hP' ⟶
       presentationLimitPreAdicSpace P Aplus hAplus hP) {a : A} (ha : a ∈ Aplus) :
     presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' f a ∈ Bplus := by
   rw [presentationLimitHomRingHom_eq_comp_presentationLimitAppTop, RingHom.comp_apply]
-  exact presentationLimitPreAdicSpaceTopIso_hom_mem P' Bplus hBplus hP' hopen
+  exact presentationLimitPreAdicSpaceTopIso_hom_mem P' Bplus hBplus hP'
     (presentationLimitAppTop_mem_plus P Aplus hAplus hP f ha)
 
-variable [IsHuberRing A]
-/-- A morphism between the pre-adic spectra of complete Hausdorff Huber pairs determines a
-continuous morphism of the Huber pairs, by pullback on global sections. -/
+variable [IsHuberRing A] [IsHuberRing B]
+
+/-- A morphism `Spa(B,B⁺) → Spa(A,A⁺)` between the pre-adic spectra of Huber pairs, where `B` is
+complete and Hausdorff, determines a continuous morphism of the Huber pairs, by pullback on global
+sections. -/
 noncomputable def presentationLimitHomPairHom (S : Pair A) (T : Pair B)
     (hS : P.ringOfDefinition ≤ S.plus) (hT : P'.ringOfDefinition ≤ T.plus)
     (f : presentationLimitPreAdicSpace P' T.plus T.isRingOfIntegralElements.isPowerBounded_of_mem
@@ -542,14 +536,14 @@ noncomputable def presentationLimitHomPairHom (S : Pair A) (T : Pair B)
   toRingHom := presentationLimitHomRingHom P S.plus
     S.isRingOfIntegralElements.isPowerBounded_of_mem hS
     P' T.plus T.isRingOfIntegralElements.isPowerBounded_of_mem hT f
-  continuous_toRingHom := (globalSectionsPullback P S.plus
+  continuous_toRingHom := continuous_presentationLimitHomRingHom P S.plus
     S.isRingOfIntegralElements.isPowerBounded_of_mem hS P' T.plus
-    T.isRingOfIntegralElements.isPowerBounded_of_mem hT f).property
+    T.isRingOfIntegralElements.isPowerBounded_of_mem hT f
   map_mem_plus _ ha := by
     have := T.isRingOfIntegralElements.isIntegrallyClosedIn
     exact presentationLimitHomRingHom_mem_plus P S.plus
       S.isRingOfIntegralElements.isPowerBounded_of_mem hS P' T.plus
-      T.isRingOfIntegralElements.isPowerBounded_of_mem hT T.isRingOfIntegralElements.isOpen f ha
+      T.isRingOfIntegralElements.isPowerBounded_of_mem hT f ha
 
 /-- The underlying ring map of the recovered Huber-pair map is the recovered section map. -/
 @[simp]
@@ -565,10 +559,10 @@ theorem presentationLimitHomPairHom_toRingHom (S : Pair A) (T : Pair B)
 
 /-- The identity pre-adic morphism recovers the identity Huber-pair morphism. -/
 @[simp]
-theorem presentationLimitHomPairHom_id (S : Pair A) (hS : P.ringOfDefinition ≤ S.plus) :
-    presentationLimitHomPairHom P P S S hS hS
-      (𝟙 (presentationLimitPreAdicSpace P S.plus
-        S.isRingOfIntegralElements.isPowerBounded_of_mem hS)) = Pair.Hom.id S := by
+theorem presentationLimitHomPairHom_id (T : Pair B) (hT : P'.ringOfDefinition ≤ T.plus) :
+    presentationLimitHomPairHom P' P' T T hT hT
+      (𝟙 (presentationLimitPreAdicSpace P' T.plus
+        T.isRingOfIntegralElements.isPowerBounded_of_mem hT)) = Pair.Hom.id T := by
   apply Pair.Hom.ext
   simp
 
@@ -589,6 +583,8 @@ theorem presentationLimitHomPairHom_comp [IsHuberRing C]
         (presentationLimitHomPairHom P P' S T hS hT g) := by
   apply Pair.Hom.ext
   simp
+
+end Recovery
 
 end TauCeti.ValuationSpectrum
 

@@ -14,10 +14,10 @@ public import TauCeti.RingTheory.Huber.TensorProduct.Multiplication
 /-!
 # The diagonal of an adic space over affinoid charts
 
-Let `(A, A⁺) → (B, B⁺)` be an adic morphism of complete Hausdorff sheafy Huber pairs whose
-completed tensor square `(B, B⁺) ⊗̂_A (B, B⁺)` is sheafy, so that `Spa` of it is the fibre product
-`Spa(B, B⁺) ×_{Spa(A, A⁺)} Spa(B, B⁺)` (`TauCeti.AdicSpace.affinoid_isPullback`). The diagonal of
-`Spa(B, B⁺) ⟶ Spa(A, A⁺)` is `Spa` of the multiplication morphism
+Let `(A, A⁺) → (B, B⁺)` be an adic morphism of sheafy Huber pairs, with `B` complete and Hausdorff,
+whose completed tensor square `(B, B⁺) ⊗̂_A (B, B⁺)` is sheafy, so that `Spa` of it is the fibre
+product `Spa(B, B⁺) ×_{Spa(A, A⁺)} Spa(B, B⁺)` (`TauCeti.AdicSpace.affinoid_isPullback`). The
+diagonal of `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is `Spa` of the multiplication morphism
 `(B, B⁺) ⊗̂_A (B, B⁺) → (B, B⁺)` (`TauCeti.Huber.Pair.completedTensor.mul`), a quotient mapping of
 Huber pairs with closed kernel. Hence the diagonal is a closed immersion
 (`TauCeti.AdicSpace.isClosedImmersion_comapOfPair_of_isQuotientMapping`).
@@ -109,17 +109,16 @@ end Multiplication
 section Diagonal
 
 variable {A B : Type u}
-  [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [CompleteSpace A] [T0Space A] [IsHuberRing A]
+  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
   [CompleteSpace B] [T0Space B] [IsHuberRing B]
   [Algebra A B] [IsAdicHom (algebraMap A B)]
   {S : Pair A} {T : Pair B}
 
 /-- **The affinoid diagonal is `Spa` of multiplication.** For an adic morphism
-`f : (A, A⁺) → (B, B⁺)` of sheafy complete Hausdorff Huber pairs with sheafy completed tensor
-square, the diagonal `Spa(B, B⁺) ⟶ Spa((B, B⁺) ⊗̂_A (B, B⁺))` of the fibre product square of
-`affinoid_isPullback` is `Spa` of the multiplication morphism. -/
+`f : (A, A⁺) → (B, B⁺)` of sheafy Huber pairs, with `B` complete and Hausdorff and with sheafy
+completed tensor square, the diagonal `Spa(B, B⁺) ⟶ Spa((B, B⁺) ⊗̂_A (B, B⁺))` of the fibre product
+square of `affinoid_isPullback` is `Spa` of the multiplication morphism. -/
 theorem affinoid_isPullback_lift_id_id (hS : IsSheafyForEveryPresentation S.plus)
     (hT : IsSheafyForEveryPresentation T.plus)
     (hTT : IsSheafyForEveryPresentation (T.completedTensor A T).plus) (f : Pair.Hom S T)
@@ -129,9 +128,9 @@ theorem affinoid_isPullback_lift_id_id (hS : IsSheafyForEveryPresentation S.plus
   (affinoid_isPullback hS hT hT hTT f f hf hf).hom_ext (by simp) (by simp)
 
 /-- **The diagonal of an affinoid adic morphism is a closed immersion.** For an adic morphism
-`f : (A, A⁺) → (B, B⁺)` of sheafy complete Hausdorff Huber pairs whose completed tensor square
-`(B, B⁺) ⊗̂_A (B, B⁺)` is sheafy, the diagonal of `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is a closed
-immersion. -/
+`f : (A, A⁺) → (B, B⁺)` of sheafy Huber pairs, with `B` complete and Hausdorff, whose completed
+tensor square `(B, B⁺) ⊗̂_A (B, B⁺)` is sheafy, the diagonal of `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is a
+closed immersion. -/
 theorem isClosedImmersion_diagonal_comapOfPair (hS : IsSheafyForEveryPresentation S.plus)
     (hT : IsSheafyForEveryPresentation T.plus)
     (hTT : IsSheafyForEveryPresentation (T.completedTensor A T).plus) (f : Pair.Hom S T)
@@ -151,8 +150,7 @@ end Diagonal
 section Chart
 
 variable {A B : Type u}
-  [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [CompleteSpace A] [T0Space A] [IsHuberRing A]
+  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
   [CompleteSpace B] [T0Space B] [IsHuberRing B]
   [Algebra A B] [IsAdicHom (algebraMap A B)]

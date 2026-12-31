@@ -22,7 +22,7 @@ morphisms of pre-adic spaces from an affinoid `Spa(B, B⁺)` into `𝒴`.
 A continuous ring homomorphism `g : 𝕎 R →+* B⁺` induces `Spa(B, B⁺) ⟶ Spa(𝕎 R, 𝕎 R)`, and when
 `p` and `g [ϖ]` are units of `B` no point of `Spa(B, B⁺)` is sent outside `𝒴`, since no valuation
 vanishes on a unit; so the morphism factors through `𝒴` (`TauCeti.FarguesFontaine.spaYComap`).
-For complete Hausdorff `B` and `𝕎 R` every morphism `Spa(B, B⁺) ⟶ 𝒴` arises in this way from a
+For complete Hausdorff `B` every morphism `Spa(B, B⁺) ⟶ 𝒴` arises in this way from a
 unique `g`, by Huber's description of morphisms into an affinoid and the characterisation of units
 of a complete Huber ring as the elements vanishing at no point of its adic spectrum
 (`TauCeti.FarguesFontaine.spaYHomEquiv`). Such a morphism can only exist when `p` is a unit of `B`
@@ -194,9 +194,7 @@ end Comap
 
 section HomEquiv
 
-variable [UniformSpace (WittVector p R)] [IsUniformAddGroup (WittVector p R)]
-  [IsTopologicalRing (WittVector p R)] [CompleteSpace (WittVector p R)]
-  [T0Space (WittVector p R)]
+variable [TopologicalSpace (WittVector p R)] [IsTopologicalRing (WittVector p R)]
   (P : PairOfDefinition (WittVector p R))
   (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
   {B : Type v} [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
@@ -219,8 +217,7 @@ private theorem homRingHom_mem_plus
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶ spaYPreAdicSpace P hI)
     (a : WittVector p R) : homRingHom P hI hT f a ∈ T.plus :=
   have := T.isRingOfIntegralElements.isIntegrallyClosedIn
-  presentationLimitHomRingHom_mem_plus P ⊤ _ le_top P' T.plus _ hT
-    T.isRingOfIntegralElements.isOpen _ (Subring.mem_top a)
+  presentationLimitHomRingHom_mem_plus P ⊤ _ le_top P' T.plus _ hT _ (Subring.mem_top a)
 
 /-- A morphism `Spa(B, B⁺) ⟶ 𝒴` is pullback of valuations along its ring homomorphism. -/
 private theorem comap_homRingHom
@@ -254,7 +251,7 @@ theorem isUnit_natCast_of_hom_spaYPreAdicSpace
     fun v hv ↦ ((mem_spaY_iff p ϖ v).mp hv).2.1
 
 /-- **Morphisms into `𝒴` are ring homomorphisms.** Let `(B, B⁺)` be a complete Hausdorff Huber
-pair with sheafy `Spa(B, B⁺)` in which `p` is a unit, and give `𝕎 R` a complete Hausdorff
+pair with sheafy `Spa(B, B⁺)` in which `p` is a unit, and give `𝕎 R` the
 `(p, [ϖ])`-adic topology. Morphisms of pre-adic spaces `Spa(B, B⁺) ⟶ 𝒴` correspond to continuous
 ring homomorphisms `g : 𝕎 R →+* B⁺` with `g [ϖ]` a unit of `B`. A morphism goes to pullback on
 global sections of its composite with `𝒴 ⊆ Spa(𝕎 R, 𝕎 R)`; the inverse is `spaYComap`. -/
@@ -330,9 +327,7 @@ section Tilt
 open TauCeti.Perfectoid TauCeti.Perfectoid.uniformTilt
 
 variable [TopologicalSpace R] [CharP R p] [PerfectRing R p] (hk : IsAdic (Ideal.span {ϖ}))
-  [UniformSpace (WittVector p R)] [IsUniformAddGroup (WittVector p R)]
-  [IsTopologicalRing (WittVector p R)] [CompleteSpace (WittVector p R)]
-  [T0Space (WittVector p R)]
+  [TopologicalSpace (WittVector p R)] [IsTopologicalRing (WittVector p R)]
   (P : PairOfDefinition (WittVector p R))
   (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
   {B : Type v} [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]

@@ -50,16 +50,6 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (hP : P.ringOfDefinition ≤ Aplus)
   {X : PreAdicSpace.{u}}
 
-/-- The global-sections map of a morphism into an affinoid spectrum is continuous, for an
-arbitrary pre-adic source. -/
-theorem continuous_presentationLimitAppTop
-    (f : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP) :
-    Continuous (presentationLimitAppTop P Aplus hAplus hP f) := by
-  rw [presentationLimitAppTop_def]
-  exact (presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤ ≫
-    TopCommRingCat.isCompleteSeparated.ι.map
-      (PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map f).op)).property
-
 /-- Naturality determines the coefficient pullback on a rational open from that on the whole
 spectrum. -/
 private theorem toPresentationLimitTopHom_comp_app_spaBasicOpen {C : TopCat.{u}}
@@ -91,14 +81,27 @@ theorem presentationLimitAppTop_injective (hX : PreAdicSpace.isSheafy X) :
     ext x
     exact Subtype.ext (by
       rw [base_eq_comap_presentationLimitAppTop, base_eq_comap_presentationLimitAppTop, h])
+  -- the functor `Γ`, applied to the underlying morphism of presheafed spaces, is the component on
+  -- the whole space
+  have hΓ (k : X ⟶ presentationLimitPreAdicSpace P Aplus hAplus hP) :
+      TopCommRingCat.isCompleteSeparated.ι.map
+          (PresheafedSpace.Γ.map (PreAdicSpace.forgetToPresheafedSpace.map k).op) =
+        (k.toHom.c.app (Opposite.op ⊤)).hom := by
+    rw [PresheafedSpace.Γ_map_op, PreAdicSpace.forgetToPresheafedSpace_map]
+    exact ObjectProperty.ι_map ..
   have htop : (toPresentationLimitTopHom Aplus ⊤ ≫
         (eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm).hom) ≫
         (f.toHom.c.app (Opposite.op ⊤)).hom =
       (toPresentationLimitTopHom Aplus ⊤ ≫
         (eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op ⊤)).symm).hom) ≫
         (g.toHom.c.app (Opposite.op ⊤)).hom := by
-    rw [presentationLimitAppTop_def, presentationLimitAppTop_def] at h
-    have h' := Subtype.ext h
+    have h' : presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤ ≫
+          (f.toHom.c.app (Opposite.op ⊤)).hom =
+        presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP ⊤ ≫
+          (g.toHom.c.app (Opposite.op ⊤)).hom := by
+      rw [presentationLimitAppTop_def, presentationLimitAppTop_def] at h
+      rw [← hΓ f, ← hΓ g]
+      exact Subtype.ext h
     rwa [presentationLimitPreAdicSpaceStructureHom_def] at h'
   ext1
   clear h
