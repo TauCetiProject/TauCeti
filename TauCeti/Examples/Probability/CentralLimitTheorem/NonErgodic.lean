@@ -9,6 +9,7 @@ public import TauCeti.Probability.CentralLimitTheorem.BillingsleyIbragimov
 import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Examples.Probability.Process.SkorokhodSpace.MartingaleArray
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Uniform
 import TauCeti.Probability.Process.Filtration.Measurable
@@ -35,8 +36,9 @@ not ergodic for the law of `X`. With `P(ξ 0 = 1) = 1/2`, the second moment `E[(
 
 ## Main results
 
-* `TauCeti.Examples.NonErgodic.condExp_mul_succ_ae_eq_zero`: the terms `ξ 0 * ξ (j + 1)` are
-  martingale differences for the natural filtration of `ξ`.
+* `TauCeti.Examples.NonErgodic.condExp_mul_succ_ae_eq_zero`: the terms `ξ 0 * ξ (j + 1)` have
+  conditional expectation zero for the natural filtration of `ξ`, so they are martingale
+  differences when `ξ 0` is integrable.
 * `TauCeti.Examples.NonErgodic.measurePreserving_shift_pathLaw_mul_succ`: the sequence
   `ξ 0 * ξ (j + 1)` is stationary when `ξ` is independent and `ξ 1, ξ 2, …` are identically
   distributed.
@@ -73,9 +75,11 @@ theorem stronglyMeasurable_mul_succ (hm : ∀ j, StronglyMeasurable (ξ j)) (j :
     ((Filtration.natural ξ hm).mono (j + 1).zero_le)).mul
     (Filtration.stronglyAdapted_natural hm (j + 1))
 
-/-- **The terms `ξ 0 * ξ (j + 1)` are martingale differences** for the natural filtration
-`σ(ξ 0, …, ξ j)` of an independent sequence `ξ` whose terms `ξ 1, ξ 2, …` are integrable and
-centred. Nothing is assumed of `ξ 0` beyond measurability. -/
+/-- **The terms `ξ 0 * ξ (j + 1)` are conditionally centred**: their conditional expectation given
+`σ(ξ 0, …, ξ j)` is zero, for an independent sequence `ξ` whose terms `ξ 1, ξ 2, …` are integrable
+and centred. When `ξ 0` is integrable, so are the products, and they are martingale differences for
+the natural filtration of `ξ`. When a product is not integrable, the statement holds only because
+Mathlib defines the conditional expectation of a non-integrable function to be zero. -/
 theorem condExp_mul_succ_ae_eq_zero (hm : ∀ j, StronglyMeasurable (ξ j)) (hind : iIndepFun ξ μ)
     (hint : ∀ j, Integrable (ξ (j + 1)) μ) (hmean : ∀ j, ∫ ω, ξ (j + 1) ω ∂μ = 0) (j : ℕ) :
     μ[fun ω ↦ ξ 0 ω * ξ (j + 1) ω | Filtration.natural ξ hm j] =ᵐ[μ] 0 := by
@@ -87,10 +91,9 @@ theorem condExp_mul_succ_ae_eq_zero (hm : ∀ j, StronglyMeasurable (ξ j)) (hin
       refine (hind.condExp_comp_naturalOfMeasurable_ae_eq_of_lt (φ := id)
         (fun i ↦ (hm i).measurable) j.lt_succ_self aestronglyMeasurable_id).trans ?_
       exact .of_forall fun _ ↦ hmean j
-    filter_upwards [condExp_mul_of_stronglyMeasurable_left (g := ξ (j + 1))
-      (Filtration.stronglyAdapted_natural hm 0 |>.mono ((Filtration.natural ξ hm).mono j.zero_le))
-      hprod (hint j), hsucc] with ω hω hω'
-    simp [← Pi.mul_def, hω, hω']
+    exact condExp_smul_eq_zero_of_condExp_eq_zero
+      ((Filtration.stronglyAdapted_natural hm 0).mono
+        ((Filtration.natural ξ hm).mono j.zero_le)).aestronglyMeasurable hprod (hint j) hsucc
   · rw [condExp_of_not_integrable hprod]
 
 /-- Skip the index `1`: the injective map `0, 1, 2, … ↦ 0, 2, 3, …`. -/
@@ -127,7 +130,8 @@ theorem measurePreserving_shift_pathLaw_mul_succ (hm : ∀ j, AEMeasurable (ξ j
       = (μ.map fun ω i ↦ ξ (skipOne i) ω).map fun y j ↦ y 0 * y (j + 1) := by
         rw [AEMeasurable.map_map_of_aemeasurable hF.aemeasurable
           (aemeasurable_pi_iff.2 fun i ↦ hm (skipOne i))]
-        rfl
+        refine congrArg (μ.map ·) (funext₂ fun ω j ↦ ?_)
+        simp [skipOne]
     _ = μ.map fun ω j ↦ ξ 0 ω * ξ (j + 1) ω := by
         rw [hlaw, AEMeasurable.map_map_of_aemeasurable hF.aemeasurable (aemeasurable_pi_iff.2 hm)]
         rfl
@@ -230,9 +234,8 @@ theorem exists_measurePreserving_shift_not_tendstoInDistribution :
     rw [hval, bernoulliMeasure_apply_singleton_left _ (by norm_num)]
     simp
   have h2 : μ {ω | ξ 0 ω = 2} ≠ 0 := by
-    rw [hval, bernoulliMeasure_apply_singleton_right _ (by norm_num), ne_eq, ENNReal.coe_eq_zero,
-      ← NNReal.coe_eq_zero, unitInterval.coe_toNNReal, unitInterval.coe_symm_eq]
-    norm_num
+    rw [hval, bernoulliMeasure_apply_singleton_right _ (by norm_num)]
+    norm_num [← NNReal.coe_eq_zero]
   have hint (j : ℕ) : Integrable (ξ (j + 1)) μ :=
     .of_bound (hm (j + 1)).aestronglyMeasurable 1 (.of_forall fun ω ↦ (hsign j ω).le)
   -- The second moment of `ξ 0 * ξ 1` is that of `ξ 0`, which is `(1 + 4) / 2`.
