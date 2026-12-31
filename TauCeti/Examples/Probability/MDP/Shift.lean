@@ -124,7 +124,8 @@ success probability `1 - γ`. -/
 theorem occupancy_shift_zero (hγ : γ < 1) (π : ℕ → PMF Unit) :
     shift.occupancy γ π 0 = geometricMeasure (σ ⟨γ, γ.coe_nonneg, NNReal.coe_le_one.2 hγ.le⟩) := by
   have hσ : σ (⟨γ, γ.coe_nonneg, NNReal.coe_le_one.2 hγ.le⟩ : I) ≠ 0 :=
-    unitInterval.symm_eq_zero.not.2 (unitInterval.lt_one_iff_ne_one.1 (NNReal.coe_lt_one.2 hγ))
+    unitInterval.symm_eq_zero.not.2 (unitInterval.lt_one_iff_ne_one.1
+      (unitInterval.coe_lt_one.1 (NNReal.coe_lt_one.2 hγ)))
   have hw (n : ℕ) : ENNReal.ofReal ((γ : ℝ) ^ n * (1 - γ)) = (1 - (γ : ℝ≥0∞)) * γ ^ n := by
     have h₁ : (0 : ℝ) ≤ 1 - γ := sub_nonneg.2 (NNReal.coe_le_one.2 hγ.le)
     rw [mul_comm, ENNReal.ofReal_mul h₁, ENNReal.ofReal_pow γ.coe_nonneg,
@@ -144,7 +145,8 @@ theorem occupancy_shift_zero_real_singleton (hγ : γ ≤ 1) (π : ℕ → PMF U
   · simp [occupancy_real_apply]
   · rw [occupancy_shift_zero hγ, geometricMeasure_real_singleton
         (unitInterval.symm_eq_zero.not.2
-          (unitInterval.lt_one_iff_ne_one.1 (NNReal.coe_lt_one.2 hγ))),
+          (unitInterval.lt_one_iff_ne_one.1
+            (unitInterval.coe_lt_one.1 (NNReal.coe_lt_one.2 hγ)))),
       unitInterval.coe_symm_eq, sub_sub_cancel, mul_comm]
 
 end TauCeti.Examples.MDPShift

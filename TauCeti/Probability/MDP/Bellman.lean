@@ -355,9 +355,7 @@ theorem bellmanEval_eq_bellman_of_subsingleton [Subsingleton A] (γ : ℝ≥0) (
     M.bellmanEval γ π = M.bellman γ := by
   refine funext fun v ↦ lp.ext (funext fun s ↦ ?_)
   refine (M.bellmanEval_le_bellman γ π v s).antisymm ((M.bellman_le_iff γ v s _).2 fun a ↦ ?_)
-  have h := (π s).sum_toReal_eq_one
-  rw [Fintype.sum_subsingleton _ a] at h
-  rw [bellmanEval_apply, Fintype.sum_subsingleton _ a, h, one_mul]
+  rw [bellmanEval_apply, Fintype.sum_subsingleton _ a, PMF.toReal_eq_one_of_subsingleton, one_mul]
 
 /-! ### Values -/
 

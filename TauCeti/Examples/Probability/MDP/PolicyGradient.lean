@@ -83,12 +83,6 @@ section OneState
 
 variable {A : Type*} [Fintype A] (M : MDP Unit A) {γ : ℝ≥0} {π : Unit → A → ℝ}
 
-omit [Fintype A] in
-/-- On one state, every transition has probability `1`. -/
-@[simp]
-theorem toReal_trans_unit (s : Unit) (a : A) (s' : Unit) : (M.trans s a s').toReal = 1 := by
-  simpa using PMF.sum_toReal_eq_one (M.trans s a)
-
 /-- On one state, the transition matrix of a policy is `1`. -/
 theorem transMatrix_unit (hπ : IsChannel π) : M.transMatrix π = 1 := by
   ext

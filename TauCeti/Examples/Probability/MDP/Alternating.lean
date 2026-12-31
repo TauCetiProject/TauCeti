@@ -101,12 +101,6 @@ theorem inverse_one_sub_smul_transMatrix_alternating (γ : ℝ≥0) :
 
 /-! ### Values -/
 
-/-- Every policy of the alternating process has the constant weight table `1`. -/
-private theorem toReal_policy_eq_one (π : Bool → PMF Unit) :
-    (fun s a ↦ (π s a).toReal) = fun _ _ ↦ 1 := by
-  ext s _
-  simpa using (π s).sum_toReal_eq_one
-
 /-- For `γ < 1` the only stationary policy of the alternating process has the value
 `1 / (1 - γ ^ 2)` at `true` and `γ / (1 - γ ^ 2)` at `false`. -/
 theorem value_alternating (hγ : γ < 1) (π : Bool → PMF Unit) (s : Bool) :
@@ -115,8 +109,9 @@ theorem value_alternating (hγ : γ < 1) (π : Bool → PMF Unit) (s : Bool) :
   have hr : alternating.meanReward (fun _ _ ↦ 1) = Pi.single true 1 := by
     ext s
     cases s <;> simp [meanReward_apply]
-  rw [alternating.coe_value_eq_policyValue hγ, toReal_policy_eq_one, policyValue_def, hr,
-    inverse_one_sub_smul_transMatrix_alternating, mulVec_single_one]
+  rw [alternating.coe_value_eq_policyValue hγ]
+  simp only [PMF.toReal_eq_one_of_subsingleton]
+  rw [policyValue_def, hr, inverse_one_sub_smul_transMatrix_alternating, mulVec_single_one]
   simp
 
 /-- For `γ < 1` the optimal value of the alternating process is `1 / (1 - γ ^ 2)` at `true` and
@@ -159,7 +154,8 @@ theorem visitation_alternating (hγ : γ ≠ 1) (s : Bool) :
 theorem occupancy_alternating_real_singleton (hγ : γ < 1) (π : Bool → PMF Unit) (s s' : Bool) :
     (alternating.occupancy γ π s).real {s'} =
       if s = s' then 1 / (1 + (γ : ℝ)) else (γ : ℝ) / (1 + γ) := by
-  rw [alternating.occupancy_real_singleton hγ, toReal_policy_eq_one,
-    visitation_alternating hγ.ne]
+  rw [alternating.occupancy_real_singleton hγ]
+  simp only [PMF.toReal_eq_one_of_subsingleton]
+  rw [visitation_alternating hγ.ne]
 
 end TauCeti.Examples.MDPAlternating
