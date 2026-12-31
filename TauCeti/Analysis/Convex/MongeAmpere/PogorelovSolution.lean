@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Analysis.Convex.Hessian
 import TauCeti.Analysis.Convex.Perspective
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.Radial.Stretch

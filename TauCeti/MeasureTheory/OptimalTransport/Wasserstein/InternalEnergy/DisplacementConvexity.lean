@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Interpolation
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
 import TauCeti.Analysis.Convex.McCannCondition
 import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.OptimalTransport.Brenier
 

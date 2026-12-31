@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
 public import TauCeti.Analysis.Convex.SupportFunction
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Convex.Hessian
 import TauCeti.Analysis.Convex.Subdifferential.SupportFunction
 
 /-!
