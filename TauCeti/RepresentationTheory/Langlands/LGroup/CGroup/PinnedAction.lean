@@ -78,41 +78,48 @@ namespace CGroup
 def canonicalSplitting : Kˣ →* L.CGroup K :=
   Langlands.CGroup.ofCocharacter _ _ _ (N.twoWeylSign_def).symm K
 
+/-- The definition of `canonicalSplitting`: the splitting given by the cocharacter `2ρ`. -/
+theorem canonicalSplitting_def : canonicalSplitting L K =
+    Langlands.CGroup.ofCocharacter _ _ _ (N.twoWeylSign_def).symm K :=
+  (rfl)
+
 /-- The canonical splitting sends `z²` to `[((2ρ)(z), z)]`. -/
 @[simp]
 theorem canonicalSplitting_sq (z : Kˣ) : canonicalSplitting L K (z ^ 2) =
     Langlands.CGroup.mk _ _ _ K (N.cocharacterPoints (twoWeylVector P b) z, z) := by
-  rw [canonicalSplitting, Langlands.CGroup.ofCocharacter_sq, pointsHom_cocharacter]
+  rw [canonicalSplitting_def, Langlands.CGroup.ofCocharacter_sq, pointsHom_cocharacter]
 
 /-- The canonical splitting is a section of `d`. -/
 @[simp]
 theorem d_canonicalSplitting (u : Kˣ) :
-    Langlands.CGroup.d _ _ _ K (canonicalSplitting L K u) = u :=
-  Langlands.CGroup.d_ofCocharacter ..
+    Langlands.CGroup.d _ _ _ K (canonicalSplitting L K u) = u := by
+  rw [canonicalSplitting_def, Langlands.CGroup.d_ofCocharacter]
 
 /-- The values of the canonical splitting have trivial image in `W`. -/
 @[simp]
-theorem canonicalSplitting_right (u : Kˣ) : (canonicalSplitting L K u).right = 1 :=
-  Langlands.CGroup.ofCocharacter_right ..
+theorem canonicalSplitting_right (u : Kˣ) : (canonicalSplitting L K u).right = 1 := by
+  rw [canonicalSplitting_def, Langlands.CGroup.ofCocharacter_right]
 
 /-- The canonical splitting commutes with `W`. -/
 theorem commute_inr_canonicalSplitting (w : W) (u : Kˣ) :
-    Commute (inr w) (canonicalSplitting L K u) :=
-  Langlands.CGroup.commute_inr_ofCocharacter _ _ _ _ K
+    Commute (inr w) (canonicalSplitting L K u) := by
+  rw [canonicalSplitting_def]
+  exact Langlands.CGroup.commute_inr_ofCocharacter _ _ _ _ K
     (L.cocharacter_twoWeylVector_comp_coordinate w) u
 
 /-- The canonical splitting is continuous. -/
 theorem continuous_canonicalSplitting [TopologicalSpace K] [IsTopologicalSemiring K]
-    [TopologicalSpace W] : Continuous (canonicalSplitting L K) :=
-  Langlands.CGroup.continuous_ofCocharacter ..
+    [TopologicalSpace W] : Continuous (canonicalSplitting L K) := by
+  rw [canonicalSplitting_def]
+  exact Langlands.CGroup.continuous_ofCocharacter ..
 
 variable {K} in
 /-- The canonical splitting is compatible with a change of coefficients. -/
 @[simp]
 theorem mapValue_canonicalSplitting {K' : Type*} [CommRing K'] [Algebra k K'] (φ : K →ₐ[k] K')
     (u : Kˣ) : LGroup.mapValue _ φ (canonicalSplitting L K u) =
-      canonicalSplitting L K' (Units.map (φ : K →* K') u) :=
-  Langlands.CGroup.mapValue_ofCocharacter ..
+      canonicalSplitting L K' (Units.map (φ : K →* K') u) := by
+  rw [canonicalSplitting_def, canonicalSplitting_def, Langlands.CGroup.mapValue_ofCocharacter]
 
 /-- **The C-group of a pinned dual group maps onto `Kˣ × W`**, for every `k`-algebra `K`. -/
 theorem prod_d_rightHom_surjective : Function.Surjective

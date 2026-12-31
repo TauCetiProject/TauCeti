@@ -140,7 +140,9 @@ theorem isCentralPoint_twoWeylSign :
     HopfAlgebra.IsCentralPoint (toConv N.twoWeylSign.toAlgHom) := by
   have := b.isReduced
   rw [twoWeylSign_def, isCentralPoint_restrictRootsOfUnity_cocharacter_iff]
-  exact fun i ↦ ⟨b.flip.height i, coroot'_twoWeylVector_eq_two_mul_height_flip P b i⟩
+  intro i
+  rw [RootPairing.flip_root', coroot'_twoWeylVector_eq_two_mul_height_flip]
+  exact ⟨b.flip.height i, by simp⟩
 
 end Field
 
@@ -201,9 +203,7 @@ theorem PinnedAction.isTwistingElement_iff {θ : X} :
   rw [b.isTwistingElement_iff_two_smul_sub_twoWeylVector fun w ↦ (a w).property, and_comm,
     isCentralPoint_cocharacter_iff, RootPairing.mem_corootKer, hθ]
   refine and_congr (forall_congr' fun i ↦ ?_) ?_
-  · -- The root `i` of `P.flip` is the coroot `i` of `P`.
-    rw [map_neg, neg_eq_zero]
-    rfl
+  · rw [map_neg, neg_eq_zero, RootPairing.flip_root']
   · simp only [L.cocharacter_comp_coordinate, N.cocharacter_injective.eq_iff, smul_neg, neg_inj,
       inv_smul_eq_iff, MonoidHom.comp_apply, Subgroup.subtype_apply]
     exact forall_congr' fun w ↦ eq_comm

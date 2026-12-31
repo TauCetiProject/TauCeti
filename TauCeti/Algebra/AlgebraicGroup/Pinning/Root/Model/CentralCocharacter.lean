@@ -143,9 +143,9 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [CommRi
   [Algebra.Smooth k H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
   {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Group W] {a : W →* b.basedAut}
 
-/-- A lift of the dual action carries the cocharacter of the dual torus given by a weight `x` to
-the cocharacter given by the transformed weight. The coordinate map of the action of `w` is that of
-`w⁻¹`. -/
+/-- Composing the cocharacter of the dual torus given by a weight `x` with `L.coordinate w` gives
+the cocharacter of the weight `(a w)⁻¹ • x`. The inverse appears because `L.coordinate w` is the
+coordinate map of the action of `w⁻¹` on `G'`. -/
 @[simp]
 theorem PinnedAction.cocharacter_comp_coordinate (L : N.PinnedAction (b.dualGaloisAction a))
     (w : W) (x : X) : (N.cocharacter x).comp (L.coordinate w).asIso.hom.hom =

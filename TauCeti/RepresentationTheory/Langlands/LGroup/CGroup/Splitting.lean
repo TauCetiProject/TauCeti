@@ -28,12 +28,19 @@ twisting element identifies the two groups in the work of Buzzard and Gee.
 
 ## Main definitions
 
-* `TauCeti.Langlands.CGroup.ofCocharacter`: the section of `d` given by a cocharacter.
+* `TauCeti.Langlands.CGroup.splittingCoordinate`: the coordinate map of the homomorphism of affine
+  groups `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by a cocharacter.
+* `TauCeti.Langlands.CGroup.ofCocharacter`: the section of `d` given by a cocharacter, on points.
 * `TauCeti.Langlands.CGroup.prodMulEquiv`: the isomorphism from the product of the L-group and `Kˣ`
   to the C-group, for a central cocharacter that is fixed by `W`.
 
 ## Main results
 
+* `TauCeti.Langlands.CGroup.splittingCoordinate_comp_toDiagonalizable`: the homomorphism
+  `𝔾ₘ → (G × 𝔾ₘ) / μ₂` is a section of `[(g, z)] ↦ z²`.
+* `TauCeti.Langlands.CGroup.splittingCoordinate_comp_map` and
+  `TauCeti.Langlands.CGroup.isCentralPoint_splittingCoordinate`: it is natural in `G`, and it is
+  central if the cocharacter is.
 * `TauCeti.Langlands.CGroup.ofCocharacter_sq`: the section sends `z²` to `[(f z, z)]`.
 * `TauCeti.Langlands.CGroup.d_ofCocharacter`: it is a section of `d`.
 * `TauCeti.Langlands.CGroup.d_surjective` and
@@ -41,6 +48,8 @@ twisting element identifies the two groups in the work of Buzzard and Gee.
   `Kˣ × W`.
 * `TauCeti.Langlands.CGroup.prodMulEquiv_symm_mk`: the isomorphism from the C-group to the product
   sends `[(g, z)]` to `(g (f z)⁻¹, z²)`.
+* `TauCeti.Langlands.CGroup.mapValue_prodMulEquiv`: the isomorphism is compatible with a change of
+  coefficients.
 * `TauCeti.Langlands.CGroup.continuous_prodMulEquiv` and
   `TauCeti.Langlands.CGroup.continuous_prodMulEquiv_symm`: the isomorphism is a homeomorphism.
 
@@ -71,8 +80,10 @@ private theorem powMonoidHom_two_injective :
     Function.Injective (powMonoidHom 2 : Multiplicative ℤ →* Multiplicative ℤ) :=
   pow_left_injective two_ne_zero
 
-/-- The coordinate map of the homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂`, `z² ↦ [(f z, z)]`. -/
-private def splittingCoordinate :
+/-- **The coordinate map of the homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by a cocharacter `f` of `G`
+that extends `μ₂ → G`.** The homomorphism sends `z²` to `[(f z, z)]`. Here `𝔾ₘ` is the
+diagonalizable group with character group `ℤ`. -/
+def splittingCoordinate :
     centralPushout hε (toMultiplicativeZMod_surjective 2) →ₐc[k]
       MonoidAlgebra k (Multiplicative ℤ) :=
   CentralPushout.splitting hε (toMultiplicativeZMod_surjective 2)
@@ -86,12 +97,28 @@ private def splittingCoordinate :
           decide)
       rw [h, ← BialgHom.restrictRootsOfUnity_def, hf]
 
-private theorem splittingCoordinate_comp_map (g : H →ₐc[k] H) (hg : ε.comp g = ε)
-    (hfg : f.comp g = f) : (splittingCoordinate hε hf).comp (CentralPushout.map hε hε _ g hg) =
-      splittingCoordinate hε hf := by
-  simp only [splittingCoordinate, CentralPushout.splitting_comp_map, BialgHom.comp_assoc, hfg]
+/-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` is a section of `[(g, z)] ↦ z²`. -/
+@[simp]
+theorem splittingCoordinate_comp_toDiagonalizable :
+    (splittingCoordinate hε hf).comp (CentralPushout.toDiagonalizable hε
+      (toMultiplicativeZMod_surjective 2) (toMultiplicativeZMod_comp_powMonoidHom 2)) =
+        .id k _ := by
+  rw [splittingCoordinate, CentralPushout.splitting_comp_toDiagonalizable]
 
-private theorem isCentralPoint_splittingCoordinate
+/-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by a cocharacter is natural in `G`. In particular,
+it is fixed by the automorphisms of `G` that fix the cocharacter. -/
+@[simp]
+theorem splittingCoordinate_comp_map {H' : _root_.CommHopfAlgCat.{u} k} [Module.Flat k H']
+    {ε' : H' →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2))}
+    (hε' : HopfAlgebra.IsCentralPoint (toConv ε'.toAlgHom)) {f' : H' →ₐc[k] LaurentPolynomial k}
+    (hf' : f'.restrictRootsOfUnity 2 = ε') (g : H →ₐc[k] H') (hg : ε'.comp g = ε) :
+    (splittingCoordinate hε' hf').comp (CentralPushout.map hε hε' _ g hg) =
+      splittingCoordinate hε (f := f'.comp g)
+        (by rw [BialgHom.restrictRootsOfUnity_comp, hf', hg]) := by
+  simp only [splittingCoordinate, CentralPushout.splitting_comp_map, BialgHom.comp_assoc]
+
+/-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` is central if `f` is central. -/
+theorem isCentralPoint_splittingCoordinate
     (hf₁ : HopfAlgebra.IsCentralPoint (toConv f.toAlgHom)) :
     HopfAlgebra.IsCentralPoint (toConv (splittingCoordinate hε hf).toAlgHom) :=
   CentralPushout.isCentralPoint_splitting hε _ _ _ _ _ <| by
@@ -101,6 +128,19 @@ private theorem isCentralPoint_splittingCoordinate
 
 variable (K : Type w) [CommRing K] [Algebra k K]
 
+variable {K} in
+/-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` sends `z²` to the class of `(f z, z)`. -/
+theorem mapDomain_splittingCoordinate_sq (z : Kˣ) :
+    BialgHom.mapDomain (splittingCoordinate hε hf)
+        ((DiagonalizableGroup.pointsMulEquiv (R := k)).symm (zpowersMulHom Kˣ (z ^ 2))) =
+      CentralPushout.mk hε (toMultiplicativeZMod_surjective 2)
+        (Cocharacter.pointsHom K f z, zpowersMulHom Kˣ z) := by
+  have h : zpowersMulHom Kˣ (z ^ 2) = (zpowersMulHom Kˣ z).comp (powMonoidHom 2) :=
+    MonoidHom.ext_mint (by simp)
+  have hz : zpowersMulHom Kˣ z = zpowersHom Kˣ z := MonoidHom.ext_mint (by simp)
+  rw [h, splittingCoordinate, CentralPushout.mapDomain_splitting_comp, hz,
+    BialgHom.mapDomain_toMultiplicativeBialgEquiv_comp_pointsMulEquiv_symm]
+
 /-- **The homomorphism `Kˣ → ^CG` given by a cocharacter `f` of `G` that extends `μ₂ → G`.** It
 sends `z²` to `[(f z, z)]`, and it splits the homomorphism `d`. -/
 def ofCocharacter : Kˣ →* CGroup hε σ hσ K :=
@@ -108,21 +148,25 @@ def ofCocharacter : Kˣ →* CGroup hε σ hσ K :=
     (DiagonalizableGroup.pointsMulEquiv (R := k)).symm.toMonoidHom.comp
       (zpowersMulHom Kˣ).toMonoidHom
 
-private theorem ofCocharacter_apply (u : Kˣ) : ofCocharacter hε σ hσ hf K u =
+/-- The value at a unit `u` of the homomorphism given by `f` is the image of `u` under the
+homomorphism of affine groups with coordinate map `splittingCoordinate`. -/
+theorem ofCocharacter_apply (u : Kˣ) : ofCocharacter hε σ hσ hf K u =
     inl (BialgHom.mapDomain (splittingCoordinate hε hf)
       ((DiagonalizableGroup.pointsMulEquiv (R := k)).symm (zpowersMulHom Kˣ u))) :=
   (rfl)
+
+/-- The component in `((G × 𝔾ₘ) / μ₂)(K)` of the value at `u` of the homomorphism given by `f`. -/
+@[simp]
+theorem ofCocharacter_left (u : Kˣ) : (ofCocharacter hε σ hσ hf K u).left =
+    BialgHom.mapDomain (splittingCoordinate hε hf)
+      ((DiagonalizableGroup.pointsMulEquiv (R := k)).symm (zpowersMulHom Kˣ u)) := by
+  rw [ofCocharacter_apply, left_inl]
 
 /-- The homomorphism given by `f` sends `z²` to `[(f z, z)]`. -/
 @[simp]
 theorem ofCocharacter_sq (z : Kˣ) :
     ofCocharacter hε σ hσ hf K (z ^ 2) = mk hε σ hσ K (Cocharacter.pointsHom K f z, z) := by
-  have h : zpowersMulHom Kˣ (z ^ 2) = (zpowersMulHom Kˣ z).comp (powMonoidHom 2) :=
-    MonoidHom.ext_mint (by simp)
-  have hz : zpowersMulHom Kˣ z = zpowersHom Kˣ z := MonoidHom.ext_mint (by simp)
-  rw [ofCocharacter_apply, mk_apply, h, splittingCoordinate,
-    CentralPushout.mapDomain_splitting_comp, hz,
-    BialgHom.mapDomain_toMultiplicativeBialgEquiv_comp_pointsMulEquiv_symm]
+  rw [ofCocharacter_apply, mk_apply, mapDomain_splittingCoordinate_sq]
 
 /-- The values of the homomorphism given by `f` have trivial image in `W`. -/
 @[simp]
@@ -132,8 +176,8 @@ theorem ofCocharacter_right (u : Kˣ) : (ofCocharacter hε σ hσ hf K u).right 
 /-- **The homomorphism given by `f` splits `d`.** -/
 @[simp]
 theorem d_ofCocharacter (u : Kˣ) : d hε σ hσ K (ofCocharacter hε σ hσ hf K u) = u := by
-  rw [d_apply, ofCocharacter_apply, left_inl, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    splittingCoordinate, CentralPushout.splitting_comp_toDiagonalizable]
+  rw [d_apply, ofCocharacter_left, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
+    splittingCoordinate_comp_toDiagonalizable]
   simp
 
 /-- The homomorphism given by `f` is continuous. -/
@@ -168,7 +212,8 @@ theorem commute_inr_ofCocharacter {w : W} (hw : f.comp (σ w).asIso.hom.hom = f)
   refine commute_inr_inl ?_
   rw [CommHopfAlgCat.pointsAction_apply, map_inv, inv_inv,
     CentralPushout.mapAut_apply_asIso_hom_hom, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    splittingCoordinate_comp_map _ _ _ _ hw]
+    splittingCoordinate_comp_map]
+  simp only [hw]
 
 include hf in
 /-- **The homomorphism from the C-group to `Kˣ × W` is surjective** for every ring `K`, if the
@@ -250,6 +295,15 @@ theorem prodMulEquiv_symm_mk (x : WithConv (H →ₐ[k] K) × Kˣ) :
   rw [MulEquiv.symm_apply_eq, prodMulEquiv_apply, ofLGroup_inl, ofCocharacter_sq, ← map_mul]
   simp
 
+variable {K} in
+/-- The isomorphism is compatible with a change of coefficients. -/
+theorem mapValue_prodMulEquiv {K' : Type*} [CommRing K'] [Algebra k K'] (φ : K →ₐ[k] K')
+    (x : LGroup σ K × Kˣ) :
+    LGroup.mapValue _ φ (prodMulEquiv hε σ hσ hf K hf₁ hf₂ x) =
+      prodMulEquiv hε σ hσ hf K' hf₁ hf₂
+        (LGroup.mapValue σ φ x.1, Units.map (φ : K →* K') x.2) := by
+  rw [prodMulEquiv_apply, prodMulEquiv_apply, map_mul, mapValue_ofLGroup, mapValue_ofCocharacter]
+
 section Topology
 
 variable [TopologicalSpace K] [IsTopologicalSemiring K] [TopologicalSpace W]
@@ -274,9 +328,10 @@ theorem continuous_prodMulEquiv : Continuous (prodMulEquiv hε σ hσ hf K hf₁
         Function.comp_apply]
 
 omit [IsTopologicalSemiring K] in
-/-- The isomorphism from the C-group to the product of the L-group and `Kˣ` is continuous. No
-continuity of the operations of `K` is needed, since the isomorphism is given by a homomorphism of
-affine groups. -/
+/-- The isomorphism from the C-group to the product of the L-group and `Kˣ` is continuous.
+Unlike `continuous_prodMulEquiv`, this does not need the operations of `K` to be continuous: every
+regular function on `(G × 𝔾ₘ) / μ₂` is continuous on the C-group by the definition of the topology,
+while the source of `prodMulEquiv` has the product topology. -/
 theorem continuous_prodMulEquiv_symm :
     Continuous (prodMulEquiv hε σ hσ hf K hf₁ hf₂).symm := by
   refine .prodMk (SemidirectProduct.continuous_iff.mpr ⟨?_, ?_⟩) ?_
@@ -294,7 +349,7 @@ theorem continuous_prodMulEquiv_symm :
           simp [AlgHom.mapValue_apply]
     refine hη.congr fun x ↦ ?_
     have h := prodMulEquiv_left hε σ hσ hf K hf₁ hf₂ ((prodMulEquiv hε σ hσ hf K hf₁ hf₂).symm x)
-    rw [MulEquiv.apply_symm_apply, prodMulEquiv_symm_snd, ofCocharacter_apply, left_inl,
+    rw [MulEquiv.apply_symm_apply, prodMulEquiv_symm_snd, ofCocharacter_left,
       ← pointsMulEquiv_mapDomain_toDiagonalizable_left, MulEquiv.symm_apply_apply,
       ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp] at h
     have hs : AlgHom.mapValue x.left.ofConv (toConv s.toAlgHom) = BialgHom.mapDomain s x.left := by
