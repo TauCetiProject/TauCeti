@@ -346,7 +346,7 @@ the wedge of circles indexed by `ι`. Each class is transported by
 `TauCeti.WedgeSum.circleFundamentalGroupMulEquiv`, which sends the counterclockwise loop around
 the circle `s` to the generator `s`. These classes are the relators imposed by attaching a 2-cell
 along each `γ i`. -/
-def twoCellAttachmentRelators : Set (FreeGroup ι) :=
+@[expose] def twoCellAttachmentRelators : Set (FreeGroup ι) :=
   range fun i => circleFundamentalGroupMulEquiv ι
     (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (γ i)))
 
@@ -378,7 +378,7 @@ wedge point of the wedge of circles indexed by `ι`. The fundamental group of th
 at the image of the wedge point is isomorphic to the group presented on `ι` by the free-group
 classes `twoCellAttachmentRelators γ`. It sends a class coming from the wedge to the image of its
 free-group class (`twoCellAttachmentFundamentalGroupMulEquiv_map_incl`). -/
-def twoCellAttachmentFundamentalGroupMulEquiv :
+@[expose] def twoCellAttachmentFundamentalGroupMulEquiv :
     FundamentalGroup (TwoCellAttachment γ) (TwoCellAttachment.incl γ (base _)) ≃*
       PresentedGroup (twoCellAttachmentRelators γ) :=
   ((TwoCellAttachment.quotientMulEquiv γ).symm.trans

@@ -144,7 +144,7 @@ theorem equivPresentedGroup_mk {α β : Type*} (S : Set (FreeGroup α)) (e : α 
 
 /-- The group presented by generators `α` and relators `rels` is the quotient of the free group on
 `α` by the normal closure of `rels`. -/
-def equivQuotientNormalClosure {α : Type*} (rels : Set (FreeGroup α)) :
+@[expose] def equivQuotientNormalClosure {α : Type*} (rels : Set (FreeGroup α)) :
     PresentedGroup rels ≃* FreeGroup α ⧸ Subgroup.normalClosure rels where
   toFun := id
   invFun := id
