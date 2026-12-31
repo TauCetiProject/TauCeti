@@ -25,8 +25,8 @@ with any other square matrix are the products of the diagonal blocks.
 ## Main results
 
 * `Matrix.reindex_blockDiagonal'_mul`: the product is formed block by block.
-* `Matrix.toSquareBlock_mul_of_blockDiagonal`: the diagonal blocks of `M * C`, for `C` block
-  diagonal and `M` arbitrary.
+* `Matrix.toSquareBlock_mul_of_forall_ne_apply_eq_zero`: the diagonal blocks of `M * C`, for
+  `C` block diagonal and `M` arbitrary.
 -/
 
 public section
@@ -63,7 +63,7 @@ theorem reindex_blockDiagonal'_mul [Fintype n] [NonUnitalNonAssocSemiring S]
 
 /-- The diagonal blocks of the product of a square matrix with a block diagonal matrix are the
 products of the diagonal blocks. -/
-theorem toSquareBlock_mul_of_blockDiagonal [Fintype m] [NonUnitalNonAssocSemiring S]
+theorem toSquareBlock_mul_of_forall_ne_apply_eq_zero [Fintype m] [NonUnitalNonAssocSemiring S]
     (M : Matrix m m S) {C : Matrix m m S} (hC : ∀ i j, b i ≠ b j → C i j = 0) (a : α) :
     (M * C).toSquareBlock b a = M.toSquareBlock b a * C.toSquareBlock b a := by
   simp only [toSquareBlock_def]

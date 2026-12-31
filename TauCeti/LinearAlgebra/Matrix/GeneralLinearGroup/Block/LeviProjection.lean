@@ -64,11 +64,11 @@ def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i //
   val := C.val.toSquareBlock b a
   inv := C⁻¹.val.toSquareBlock b a
   val_inv := by
-    rw [← toSquareBlock_mul_of_blockDiagonal _ ((mem_leviSubgroup b).1 (inv_mem hC)),
+    rw [← toSquareBlock_mul_of_forall_ne_apply_eq_zero _ ((mem_leviSubgroup b).1 (inv_mem hC)),
       ← Units.val_mul, mul_inv_cancel, Units.val_one, toSquareBlock_one]
   inv_val := by
-    rw [← toSquareBlock_mul_of_blockDiagonal _ ((mem_leviSubgroup b).1 hC), ← Units.val_mul,
-      inv_mul_cancel, Units.val_one, toSquareBlock_one]
+    rw [← toSquareBlock_mul_of_forall_ne_apply_eq_zero _ ((mem_leviSubgroup b).1 hC),
+      ← Units.val_mul, inv_mul_cancel, Units.val_one, toSquareBlock_one]
 
 /-- The matrix of a Levi diagonal block is the corresponding square submatrix. -/
 @[simp]
@@ -107,7 +107,7 @@ def leviSubgroupMulEquiv : leviSubgroup b R ≃* ∀ a, GL {i // b i = a} R wher
   map_mul' g h := funext fun a ↦ Units.ext <| by
     rw [Pi.mul_apply, Units.val_mul]
     simp only [BlockTriangularGroup.coe_leviDiagBlock, Subgroup.coe_mul, Units.val_mul]
-    exact toSquareBlock_mul_of_blockDiagonal _ ((mem_leviSubgroup b).1 h.property) a
+    exact toSquareBlock_mul_of_forall_ne_apply_eq_zero _ ((mem_leviSubgroup b).1 h.property) a
 
 /-- The component at the label `a` of a block diagonal matrix is its diagonal block at `a`. -/
 @[simp]
