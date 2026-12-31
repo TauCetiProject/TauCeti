@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Algebra.Group.ForwardDiff.Basic
@@ -46,6 +48,9 @@ The numerator `P = (1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` of a polynomial `p` of deg
   polynomial of degree less than `N * k` if and only if `Δ_[N]^k f = 0`.
 * `PowerSeries.degree_lt_iff_of_one_sub_X_pow_pow_mul_mk_eq`: if that product is a polynomial, it
   has degree less than `N * k` if and only if `Δ_[N]^k f = 0`.
+* `TauCeti.fwdDiff_iter_eq_zero_of_prod_mul_mk_eq`: over every commutative ring, a sequence with
+  denominator `∏ j ∈ J, (1 - X ^ N j)` and numerator of degree less than `∑ j ∈ J, N j` is
+  annihilated by `Δ_[L]^[#J]`, for every common multiple `L` of the `N j`.
 * `PowerSeries.exists_one_sub_X_pow_mul_mk_eq_iff`: the numerator is a polynomial of degree at most
   `d` if and only if `Δ^(d + 1) f = 0`.
 * `PowerSeries.natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq`: a numerator that is a polynomial has
@@ -67,7 +72,9 @@ The numerator `P = (1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` of a polynomial `p` of deg
   `EnumerativeCombinatorics/RationalSeries/Quasipolynomial.lean`. The recurrences of
   `(1 - X ^ N) ^ k` on `ℕ` and on `ℤ` are `satisfiesRecurrence_one_sub_X_pow_pow_iff` and
   `satisfiesRecurrenceInt_one_sub_X_pow_pow_iff` there, for functions with values in a field and
-  `N > 0`, `k > 0`.
+  `N > 0`, `k > 0`. The proof of `TauCeti.fwdDiff_iter_eq_zero_of_prod_mul_mk_eq` multiplies by the
+  same cofactor as the proof of `isQuasipolynomial_ehrhartCount` in
+  `EnumerativeCombinatorics/Polyhedral/EhrhartQuasipolynomial.lean` there.
 -/
 
 public section
@@ -241,5 +248,46 @@ theorem exists_eq_eval_iff [Algebra ℚ R] (f : ℕ → R) (d : ℕ) :
   exists_eq_eval_iff_of_isUnit_factorial f d (IsUnit.natCast_factorial_of_algebra ℚ d)
 
 end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- Let `L` be a common multiple of the numbers `N j`, for `j` in a finite set `J`. If
+`(∏ j ∈ J, (1 - X ^ N j)) * ∑ f(n) Xⁿ` is a polynomial of degree less than `∑ j ∈ J, N j`, then the
+forward difference with step `L` of order `#J` of `f` vanishes. -/
+theorem _root_.TauCeti.fwdDiff_iter_eq_zero_of_prod_mul_mk_eq {ι : Type*} {J : Finset ι}
+    {N : ι → ℕ} {L : ℕ} (hL : ∀ j ∈ J, N j ∣ L) {f : ℕ → R} {P : R[X]}
+    (hP : P.degree < (∑ j ∈ J, N j : ℕ))
+    (hf : (∏ j ∈ J, (1 - X ^ N j : R⟦X⟧)) * mk f = P) : Δ_[L]^[#J] f = 0 := by
+  by_cases hJ : L = 0 ∧ J.Nonempty
+  · exact hJ.1 ▸ TauCeti.fwdDiff_iter_zero_step f (card_ne_zero.2 hJ.2)
+  -- `1 - X ^ L = (1 - X ^ N j) * G j` with `G j` of degree at most `L - N j`
+  set G : ι → R[X] := fun j ↦ ∑ i ∈ range (L / N j), (Polynomial.X ^ N j) ^ i
+  have hG (j : ι) (hj : j ∈ J) : (1 - X ^ N j : R⟦X⟧) * (G j : R⟦X⟧) = 1 - X ^ L := by
+    simp only [G, Polynomial.coe_sum, Polynomial.coe_pow, Polynomial.coe_X]
+    rw [mul_neg_geom_sum, ← pow_mul, Nat.mul_div_cancel' (hL j hj)]
+  have hGdeg (j : ι) (hj : j ∈ J) : (G j).natDegree ≤ L - N j := by
+    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun i hi ↦ ?_
+    rw [← pow_mul]
+    refine (Polynomial.natDegree_X_pow_le _).trans (Nat.le_sub_of_add_le ?_)
+    rw [← Nat.mul_succ, ← Nat.mul_div_cancel' (hL j hj)]
+    exact Nat.mul_le_mul_left _ (mem_range.1 hi)
+  have hsum : L * #J = ∑ j ∈ J, N j + ∑ j ∈ J, (L - N j) := by
+    rw [← sum_add_distrib, sum_congr rfl fun j hj ↦ Nat.add_sub_of_le
+      (Nat.le_of_dvd (Nat.pos_of_ne_zero fun h ↦ hJ ⟨h, j, hj⟩) (hL j hj)), sum_const,
+      smul_eq_mul, mul_comm]
+  refine funext <| (exists_one_sub_X_pow_pow_mul_mk_eq_iff f _ _).1 ⟨P * ∏ j ∈ J, G j, ?_, ?_⟩
+  · have hprod : (∏ j ∈ J, G j).degree ≤ (∑ j ∈ J, (L - N j) : ℕ) :=
+      Polynomial.natDegree_le_iff_degree_le.1 <|
+        (Polynomial.natDegree_prod_le _ _).trans (sum_le_sum hGdeg)
+    rw [hsum, Nat.cast_add]
+    exact (Polynomial.degree_mul_le _ _).trans_lt <| (add_le_add_right hprod _).trans_lt <|
+      WithBot.add_lt_add_right WithBot.coe_ne_bot hP
+  · have hcoe : ((∏ j ∈ J, G j : R[X]) : R⟦X⟧) = ∏ j ∈ J, (G j : R⟦X⟧) :=
+      map_prod Polynomial.coeToPowerSeries.ringHom G J
+    rw [← prod_eq_pow_card hG, prod_mul_distrib, Polynomial.coe_mul, ← hf, hcoe, mul_right_comm]
+
+end CommRing
 
 end PowerSeries

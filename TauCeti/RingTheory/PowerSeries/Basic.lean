@@ -564,7 +564,9 @@ theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → R[X]) :
     ((∑ i ∈ s, f i : R[X]) : R⟦X⟧) = ∑ i ∈ s, (f i : R⟦X⟧) :=
   map_sum coeToPowerSeries.ringHom f s
 
-/-- The power series of the polynomial `(1 - X ^ N) ^ k` is `(1 - X ^ N) ^ k`. -/
+/-- The power series of the polynomial `(1 - X ^ N) ^ k` is `(1 - X ^ N) ^ k`. The simp lemma
+applies before `Polynomial.coe_pow`, which leaves the coercion of `1 - X ^ N`. -/
+@[simp↓]
 theorem coe_one_sub_X_pow_pow {R : Type*} [Ring R] (N k : ℕ) :
     (((1 - X ^ N : R[X]) ^ k : R[X]) : R⟦X⟧) = (1 - PowerSeries.X ^ N) ^ k := by
   rw [← coeToPowerSeries.ringHom_apply, map_pow, map_sub]

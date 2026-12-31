@@ -207,13 +207,9 @@ then `(1 - X ^ N) ^ k * ∑_{n ≥ 1} f(-n) Xⁿ` is `(-1) ^ (k + 1)` times the 
 theorem one_sub_X_pow_pow_mul_negSeries {N k : ℕ} {f : ℤ → R} (hf : Δ_[(N : ℤ)]^[k] f = 0)
     {P : R[X]} (hP : (1 - X ^ N : R⟦X⟧) ^ k * mk (fun n : ℕ ↦ f n) = P) :
     (1 - X ^ N : R⟦X⟧) ^ k * negSeries f = (-1) ^ (k + 1) * (P.reflect (N * k) : R⟦X⟧) := by
-  have hdeg : (1 - Polynomial.X ^ N : R[X]).natDegree ≤ N := by
-    simpa using Polynomial.natDegree_one_sub_X_pow_pow_le (S := R) N 1
   have hreflect : (((1 - Polynomial.X ^ N : R[X]) ^ k).reflect (N * k) : R⟦X⟧) =
       (-1) ^ k * (1 - X ^ N) ^ k := by
-    have hneg : (1 - Polynomial.X ^ N : R[X]).reflect N = -(1 - Polynomial.X ^ N) := by
-      simp [Polynomial.reflect_sub, Polynomial.reflect_one]
-    rw [mul_comm N, Polynomial.reflect_pow _ hdeg, hneg, neg_pow, Polynomial.coe_mul,
+    rw [Polynomial.reflect_one_sub_X_pow_pow, ← neg_sub, neg_pow, Polynomial.coe_mul,
       Polynomial.coe_one_sub_X_pow_pow]
     simp [← Polynomial.coeToPowerSeries.ringHom_apply]
   have key := coe_reflect_mul_negSeries (Q := (1 - Polynomial.X ^ N) ^ k) (P := P) (f := f)

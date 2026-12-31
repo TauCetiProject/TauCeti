@@ -8,20 +8,20 @@ module
 public import TauCeti.Algebra.Group.ForwardDiff.Basic
 public import TauCeti.Algebra.Polynomial.Quasipolynomial.Basic
 import Mathlib.Data.Nat.Factorial.NatCast
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Group.ForwardDiff.Int
 import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Eval.IntCast
 
 /-!
 # Quasipolynomials and iterated differences
 
 Let `Δ_[N]` be the forward difference `f ↦ (n ↦ f (n + N) - f n)` with step `N`. A quasipolynomial
 on `ℤ` of quasiperiod `N` whose constituents have degree at most `d` is annihilated by
-`Δ_[N]^[d + 1]`, over every commutative ring. Conversely, if `N` and `d!` are invertible, every
-function annihilated by `Δ_[N]^[d + 1]` is such a quasipolynomial. The same criterion holds for
-sequences on `ℕ`, which are then polynomial functions on each residue class modulo `N`. For
-`N > 0`, a function on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values on `ℕ`.
+`Δ_[N]^[d + 1]`, over every ring. Conversely, if `N` and `d!` are invertible, every function
+annihilated by `Δ_[N]^[d + 1]` is such a quasipolynomial. The same criterion holds for sequences on
+`ℕ`, which are then polynomial functions on each residue class modulo `N`. For `N > 0`, a function
+on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values on `ℕ`.
 
 ## Main results
 
@@ -32,8 +32,8 @@ sequences on `ℕ`, which are then polynomial functions on each residue class mo
 * `TauCeti.exists_quasipolynomial_iff_fwdDiff`: over a `ℚ`-algebra, the functions annihilated by
   `Δ_[N]^[d + 1]` are the quasipolynomials of quasiperiod `N` with constituents of degree at most
   `d`; `TauCeti.exists_quasipolynomial_natCast_iff_fwdDiff` is the criterion for sequences on `ℕ`.
-* `TauCeti.mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring`: over a `ℚ`-algebra, `f` has
-  quasiperiod `N` if and only if some iterate of `Δ_[N]` annihilates `f`.
+* `TauCeti.mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring`: over a commutative `ℚ`-algebra,
+  `f` has quasiperiod `N` if and only if some iterate of `Δ_[N]` annihilates `f`.
 
 ## References
 
@@ -57,7 +57,9 @@ open scoped fwdDiff
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] {N : ℕ}
+section Ring
+
+variable {R : Type*} [Ring R] {N : ℕ}
 
 /-- A quasipolynomial of quasiperiod `N` whose constituents have degree less than `m` is annihilated
 by the `m`-th iterate of the difference with step `N`. -/
@@ -69,28 +71,19 @@ theorem fwdDiff_iter_eval_constituent_eq_zero {c : ZMod N → R[X]} {m : ℕ}
   set p : R[X] := (c n).comp (C (N : R) * X + C (n : R))
   have hp : p.natDegree < m :=
     (natDegree_comp_le_of_natDegree_le_one natDegree_linear_le).trans_lt (hc n)
+  have hpk (k : ℕ) : p.eval (k : R) = (c n).eval (n + k * N : R) := by
+    have h := eval_comp_intCast (c n) (C (N : R) * X + C (n : R)) k
+    simp only [Int.cast_natCast, eval_add, eval_C_mul, eval_X, eval_C] at h
+    rw [h, Nat.cast_comm, add_comm]
   have h := congrFun (fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt hp) 0
   rw [Pi.zero_apply, fwdDiff_iter_eq_sum_shift] at h ⊢
   rw [← h]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp [p, mul_comm, add_comm]
+  simp [hpk]
 
-/-- A quasipolynomial of quasiperiod `N` is annihilated by some iterate of the difference with step
-`N`. The converse over a `ℚ`-algebra is
-`TauCeti.mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring`. -/
-theorem mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials {f : ℤ → R}
-    (hf : f ∈ quasipolynomials R N) : f ∈ fwdDiffNilpotentSubring R (N : ℤ) := by
-  rw [mem_fwdDiffNilpotentSubring]
-  rcases eq_or_ne N 0 with rfl | hN
-  · exact ⟨1, by simpa using fwdDiff_iter_zero_step f one_ne_zero⟩
-  have : NeZero N := ⟨hN⟩
-  obtain ⟨c, hc⟩ := mem_quasipolynomials_iff.1 hf
-  exact ⟨_, funext hc ▸ fwdDiff_iter_eval_constituent_eq_zero fun a ↦
-    Nat.lt_succ_iff.2 (Finset.le_sup (f := fun a ↦ (c a).natDegree) (Finset.mem_univ a))⟩
-
-/-- When `N` and `d!` are units in the commutative ring `R`, a sequence `f : ℕ → R` agrees at every
-`n ≥ 0` with a quasipolynomial of quasiperiod `N` with constituents of degree at most `d` if and
-only if `Δ_[N]^[d + 1] f = 0`. -/
+/-- When `N` and `d!` are units in the ring `R`, a sequence `f : ℕ → R` agrees at every `n ≥ 0`
+with a quasipolynomial of quasiperiod `N` with constituents of degree at most `d` if and only if
+`Δ_[N]^[d + 1] f = 0`. -/
 theorem exists_quasipolynomial_natCast_iff_fwdDiff_of_isUnit (f : ℕ → R) (d : ℕ)
     (hN : IsUnit (N : R)) (hd : IsUnit (d.factorial : R)) :
     (∃ c : ZMod N → R[X], (∀ a, (c a).natDegree ≤ d) ∧ ∀ n : ℕ, f n = (c n).eval (n : R)) ↔
@@ -112,12 +105,15 @@ theorem exists_quasipolynomial_natCast_iff_fwdDiff_of_isUnit (f : ℕ → R) (d 
   have hn : ((n / N : ℕ) : R) * N + (n % N : ℕ) = n := by
     rw [← Nat.cast_mul, ← Nat.cast_add, Nat.div_add_mod']
   have hkn : (↑u⁻¹ : R) * n + -(↑u⁻¹ * ((n % N : ℕ) : R)) = (n / N : ℕ) := by
-    linear_combination -(↑u⁻¹ : R) * hn + (n / N : ℕ) * u.inv_mul - ↑u⁻¹ * (n / N : ℕ) * hu
-  simp only [ZMod.val_natCast, eval_comp, eval_add, eval_mul, eval_C, eval_X, hkn, ← hfp,
-    Nat.div_add_mod']
+    rw [← hn, mul_add, add_neg_cancel_right, Nat.cast_comm, ← hu, u.inv_mul_cancel_left]
+  have hcomp := eval_comp_intCast (p (n % N))
+    (C (↑u⁻¹ : R) * X + C (-(↑u⁻¹ * ((n % N : ℕ) : R)))) n
+  simp only [Int.cast_natCast, eval_add, eval_C_mul, eval_C, eval_X, hkn] at hcomp
+  simp only [ZMod.val_natCast]
+  rw [hcomp, ← hfp, Nat.div_add_mod']
 
-/-- When `N` and `d!` are units in the commutative ring `R`, a function `f : ℤ → R` is a
-quasipolynomial of quasiperiod `N` with constituents of degree at most `d` if and only if
+/-- When `N` and `d!` are units in the ring `R`, a function `f : ℤ → R` is a quasipolynomial of
+quasiperiod `N` with constituents of degree at most `d` if and only if
 `Δ_[N]^[d + 1] f = 0`. -/
 theorem exists_quasipolynomial_iff_fwdDiff_of_isUnit (f : ℤ → R) (d : ℕ) (hN : IsUnit (N : R))
     (hd : IsUnit (d.factorial : R)) :
@@ -126,7 +122,7 @@ theorem exists_quasipolynomial_iff_fwdDiff_of_isUnit (f : ℤ → R) (d : ℕ) (
   have hquasi {c : ZMod N → R[X]} (hc : ∀ a, (c a).natDegree ≤ d) :=
     fwdDiff_iter_eval_constituent_eq_zero fun a ↦ Nat.lt_succ_iff.2 (hc a)
   refine ⟨fun ⟨c, hc, hfc⟩ ↦ funext hfc ▸ hquasi hc, fun hf ↦ ?_⟩
-  rcases N.eq_zero_or_pos with rfl | hN0
+  rcases eq_or_ne N 0 with rfl | hN0
   · have := subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (Nat.cast_zero (R := R) ▸ hN))
     exact ⟨0, by simp, fun n ↦ Subsingleton.elim _ _⟩
   -- the constituents of the restriction to `ℕ` are those of `f`
@@ -134,7 +130,7 @@ theorem exists_quasipolynomial_iff_fwdDiff_of_isUnit (f : ℤ → R) (d : ℕ) (
     (fun n : ℕ ↦ f n) d hN hd).2 <| funext fun n ↦ by
       simpa [hf] using fwdDiff_iter_comp_natCast f N (d + 1) n
   exact ⟨c, hc, congrFun <| eq_of_fwdDiff_iter_eq_zero_of_forall_natCast
-    (Nat.cast_pos.2 hN0) hf (hquasi hc) <| by simpa using hfc⟩
+    (Nat.cast_ne_zero.2 hN0) hf (hquasi hc) <| by simpa using hfc⟩
 
 section Algebra
 
@@ -149,7 +145,7 @@ theorem exists_quasipolynomial_iff_fwdDiff (f : ℤ → R) (N d : ℕ) :
       Δ_[(N : ℤ)]^[d + 1] f = 0 := by
   rcases eq_or_ne N 0 with rfl | hN
   · refine iff_of_true ⟨fun a ↦ C (f a.cast), fun a ↦ by simp, fun n ↦ by simp⟩ ?_
-    simpa using fwdDiff_iter_zero_step f d.succ_ne_zero
+    rw [Nat.cast_zero, fwdDiff_iter_zero_step f d.succ_ne_zero]
   · refine exists_quasipolynomial_iff_fwdDiff_of_isUnit f d ?_
       (IsUnit.natCast_factorial_of_algebra ℚ d)
     exact isUnit_natCast_of_ne_zero ℚ hN
@@ -162,13 +158,34 @@ theorem exists_quasipolynomial_natCast_iff_fwdDiff (f : ℕ → R) (N d : ℕ) :
       Δ_[N]^[d + 1] f = 0 := by
   rcases eq_or_ne N 0 with rfl | hN
   · refine iff_of_true ⟨fun a ↦ C (f a.val), fun a ↦ by simp, fun n ↦ by simp⟩ ?_
-    simpa using fwdDiff_iter_zero_step f d.succ_ne_zero
+    exact fwdDiff_iter_zero_step f d.succ_ne_zero
   · exact exists_quasipolynomial_natCast_iff_fwdDiff_of_isUnit f d (isUnit_natCast_of_ne_zero ℚ hN)
       (IsUnit.natCast_factorial_of_algebra ℚ d)
 
-/-- Over a `ℚ`-algebra, `f` is a quasipolynomial of quasiperiod `N` if and only if it is annihilated
-by some iterate of the difference with step `N`. -/
-theorem mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring {f : ℤ → R} :
+end Algebra
+
+end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {N : ℕ}
+
+/-- A quasipolynomial of quasiperiod `N` is annihilated by some iterate of the difference with step
+`N`. The converse over a commutative `ℚ`-algebra is
+`TauCeti.mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring`. -/
+theorem mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials {f : ℤ → R}
+    (hf : f ∈ quasipolynomials R N) : f ∈ fwdDiffNilpotentSubring R (N : ℤ) := by
+  rw [mem_fwdDiffNilpotentSubring]
+  rcases eq_or_ne N 0 with rfl | hN
+  · exact ⟨1, by rw [Nat.cast_zero, fwdDiff_iter_zero_step f one_ne_zero]⟩
+  have : NeZero N := ⟨hN⟩
+  obtain ⟨c, hc⟩ := mem_quasipolynomials_iff.1 hf
+  exact ⟨_, funext hc ▸ fwdDiff_iter_eval_constituent_eq_zero fun a ↦
+    Nat.lt_succ_iff.2 (Finset.le_sup (f := fun a ↦ (c a).natDegree) (Finset.mem_univ a))⟩
+
+/-- Over a commutative `ℚ`-algebra, `f` is a quasipolynomial of quasiperiod `N` if and only if it is
+annihilated by some iterate of the difference with step `N`. -/
+theorem mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring [Algebra ℚ R] {f : ℤ → R} :
     f ∈ quasipolynomials R N ↔ f ∈ fwdDiffNilpotentSubring R (N : ℤ) := by
   refine ⟨mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials, fun hf ↦ ?_⟩
   obtain ⟨m, hm⟩ := mem_fwdDiffNilpotentSubring.1 hf
@@ -176,6 +193,6 @@ theorem mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring {f : ℤ → R} :
     (fwdDiff_iter_eq_zero_of_le hm m.le_succ)
   exact mem_quasipolynomials_iff.2 ⟨c, hc⟩
 
-end Algebra
+end CommRing
 
 end TauCeti
