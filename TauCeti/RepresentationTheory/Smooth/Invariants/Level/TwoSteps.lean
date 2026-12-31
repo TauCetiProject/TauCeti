@@ -23,9 +23,9 @@ the composite `χ : U' → S → R`, as representations of `R`.
 
 If `U` is open in `G`, the same holds for the derived functors, for complexes of smooth
 representations without a bound: the functor `V ↦ V^{ker φ}` then has an exact left adjoint, so it
-preserves K-injective complexes. For a normal subgroup `N` of `U`, the quotient map `φ : U → U ⧸ N`
-`S = Q` and `R` the trivial group, this is the isomorphism `RΓ(U, L) ≅ RΓ(U ⧸ N, RΓ(N, L))` behind
-the Hochschild–Serre spectral sequence.
+preserves K-injective complexes. For a normal subgroup `N` of `U`, the quotient map `φ : U → U ⧸ N`,
+`S = U ⧸ N` and `R` the trivial group, this is the isomorphism `RΓ(U, L) ≅ RΓ(U ⧸ N, RΓ(N, L))`
+behind the Hochschild–Serre spectral sequence.
 
 ## Main definitions
 
