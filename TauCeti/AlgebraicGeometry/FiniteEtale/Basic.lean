@@ -241,6 +241,7 @@ theorem finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor :
     (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme R).functor = spec R :=
   (rfl)
 
+variable {R} in
 /-- The forward functor of the finite étale anti-equivalence, followed by the inclusion, is
 Mathlib's `algSpec` on finite étale algebras. -/
 theorem finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι :

@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Galois.IsFundamentalgroup
 public import Mathlib.CategoryTheory.ObjectProperty.Small
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import TauCeti.CategoryTheory.Action.EssentiallySmall
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
 # A profinite group is the fundamental group of its finite continuous actions
@@ -40,8 +41,8 @@ The file also records basic facts about the underlying sets of finite continuous
 (`Action.isContinuous_iff_isOpen_stabilizer`), morphisms are the `G`-maps of underlying sets
 (`ContAction.fiberHomEquiv`), and points of underlying sets lift to pullbacks
 (`ContAction.exists_fiberFunctor_pullback`). A homomorphism with open kernel from `G` to the
-permutations of a finite set gives a finite continuous `G`-set (`ContAction.ofPerm`). For example,
-a finite discrete group acts on itself by left multiplication (`ContAction.leftRegular`).
+permutations of a finite set gives a finite continuous `G`-set (`MonoidHom.toContAction`). For
+example, a finite discrete group acts on itself by left multiplication (`ContAction.leftRegular`).
 
 ## Main results
 
@@ -65,14 +66,17 @@ open CategoryTheory Limits PreGaloisCategory FintypeCatDiscrete
 
 universe u v
 
+/-- The space underlying an action on a finite set is discrete, since `FintypeCatDiscrete` gives
+finite sets the discrete topology. -/
+instance Action.discreteTopology_forget₂_obj {G : Type v} [Monoid G] (X : Action FintypeCat.{u} G) :
+    DiscreteTopology ((forget₂ (Action FintypeCat.{u} G) TopCat).obj X) :=
+  inferInstanceAs (DiscreteTopology X.V)
+
 /-- An action on a finite set is continuous exactly when its stabilizers are open, since the
 underlying space carries the discrete topology. -/
 theorem Action.isContinuous_iff_isOpen_stabilizer {G : Type v} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (X : Action FintypeCat.{u} G) :
     Action.isContinuous FintypeCat G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=
-  -- `FintypeCatDiscrete` gives the underlying space of a finite set the discrete topology.
-  have : DiscreteTopology ((forget₂ (Action FintypeCat.{u} G) TopCat).obj X) :=
-    inferInstanceAs (DiscreteTopology X.V)
   continuousSMul_iff_stabilizer_isOpen (X := (forget₂ (Action FintypeCat.{u} G) TopCat).obj X)
 
 namespace ContAction
@@ -143,83 +147,105 @@ theorem fiberHomEquiv_apply {S T : ContAction FintypeCat.{u} G} (f : S ⟶ T) :
 
 /-- The morphism attached to a `G`-map `u` is `u` on underlying sets. Not `@[simp]`, since `simp`
 unfolds the abbreviation `fiberFunctor`. -/
-theorem fiberFunctor_map_fiberHomEquiv_symm {S T : ContAction FintypeCat.{u} G}
+theorem fiberFunctor_map_fiberHomEquiv_symm (S T : ContAction FintypeCat.{u} G)
     (u : (fiberFunctor G).obj S →[G] (fiberFunctor G).obj T) (s : (fiberFunctor G).obj S) :
     (fiberFunctor G).map (fiberHomEquiv.symm u) s = u s :=
   (rfl)
 
 end
 
-section
-
-variable {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- Stabilizers of points of a finite continuous `G`-set are open. -/
-theorem isOpen_stabilizer (S : ContAction FintypeCat.{u} G) (s : (fiberFunctor G).obj S) :
+/-- Stabilizers of points of a finite continuous `G`-set are open. Here `G` is a group with any
+topology. -/
+theorem isOpen_stabilizer {G : Type v} [Group G] [TopologicalSpace G]
+    (S : ContAction FintypeCat.{u} G) (s : (fiberFunctor G).obj S) :
     IsOpen (MulAction.stabilizer G s : Set G) :=
-  (Action.isContinuous_iff_isOpen_stabilizer S.obj).1 S.property s
+  have : ContinuousSMul G ((forget₂ (Action FintypeCat.{u} G) TopCat).obj S.obj) := S.property
+  stabilizer_isOpen G (X := (forget₂ (Action FintypeCat.{u} G) TopCat).obj S.obj) s
 
-section OfPerm
+end ContAction
 
-variable {A B C : Type u} [Finite A] [Finite B] [Finite C]
+namespace MonoidHom
+
+open ContAction
+
+variable {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  {A B C : Type u} [Finite A] [Finite B] [Finite C]
 
 /-- The finite continuous `G`-set given by a homomorphism `ρ : G →* Equiv.Perm A` with open kernel
 into the permutations of a finite set `A`. -/
-noncomputable def ofPerm (ρ : G →* Equiv.Perm A) (hρ : IsOpen (ρ.ker : Set G)) :
+noncomputable def toContAction (ρ : G →* Equiv.Perm A) (hρ : IsOpen (ρ.ker : Set G)) :
     ContAction FintypeCat.{u} G :=
   have : Fintype A := Fintype.ofFinite A
   let : MulAction G A := .compHom A ρ
-  have h (a : A) : ρ.ker ≤ MulAction.stabilizer G a := fun _ hg ↦
-    MulAction.mem_stabilizer_iff.2 (DFunLike.congr_fun (MonoidHom.mem_ker.1 hg) a)
-  ⟨Action.FintypeCat.ofMulAction G (FintypeCat.of A),
-    (Action.isContinuous_iff_isOpen_stabilizer _).2 fun a ↦ Subgroup.isOpen_mono (h a) hρ⟩
+  ⟨Action.FintypeCat.ofMulAction G (FintypeCat.of A), TauCeti.continuousSMul_of_isOpen_subgroup hρ
+    fun _ hg (a : A) ↦ DFunLike.congr_fun (MonoidHom.mem_ker.1 hg) a⟩
 
 variable (ρ : G →* Equiv.Perm A) (hρ : IsOpen (ρ.ker : Set G))
   {ρ' : G →* Equiv.Perm B} {hρ' : IsOpen (ρ'.ker : Set G)}
   {ρ'' : G →* Equiv.Perm C} {hρ'' : IsOpen (ρ''.ker : Set G)}
 
-/-- The underlying set of `ofPerm ρ hρ` is the set `A` on which `ρ` acts. -/
-noncomputable def ofPermFiberEquiv : (fiberFunctor G).obj (ofPerm ρ hρ) ≃ A :=
+/-- The underlying set of `ρ.toContAction hρ` is the set `A` on which `ρ` acts. -/
+noncomputable def toContActionFiberEquiv : (fiberFunctor G).obj (ρ.toContAction hρ) ≃ A :=
   Equiv.refl _
 
-/-- An element `g` acts on `ofPerm ρ hρ` by the permutation `ρ g`. Not `@[simp]`, since `simp`
-unfolds the abbreviation `fiberFunctor`. -/
-theorem ofPermFiberEquiv_smul (g : G) (x : (fiberFunctor G).obj (ofPerm ρ hρ)) :
-    ofPermFiberEquiv ρ hρ (g • x) = ρ g (ofPermFiberEquiv ρ hρ x) :=
+/-- An element `g` acts on `ρ.toContAction hρ` by the permutation `ρ g`. Not `@[simp]`, since `simp`
+unfolds the abbreviation `ContAction.fiberFunctor`. -/
+theorem toContActionFiberEquiv_smul (g : G) (x : (fiberFunctor G).obj (ρ.toContAction hρ)) :
+    ρ.toContActionFiberEquiv hρ (g • x) = ρ g (ρ.toContActionFiberEquiv hρ x) :=
   (rfl)
 
-variable {ρ hρ}
-
-/-- A map `f : A → B` that intertwines `ρ` and `ρ'` is a morphism `ofPerm ρ hρ ⟶ ofPerm ρ' hρ'`. -/
-noncomputable def ofPermHom (f : A → B) (hf : ∀ g a, f (ρ g a) = ρ' g (f a)) :
-    ofPerm ρ hρ ⟶ ofPerm ρ' hρ' :=
+/-- A map `f : A → B` that intertwines `ρ` and `ρ'` is a morphism from `ρ.toContAction hρ` to
+`ρ'.toContAction hρ'`. -/
+noncomputable def toContActionHom (f : A → B) (hf : ∀ g a, f (ρ g a) = ρ' g (f a)) :
+    ρ.toContAction hρ ⟶ ρ'.toContAction hρ' :=
   fiberHomEquiv.symm ⟨f, hf⟩
 
-/-- On underlying sets, `ofPermHom f hf` is the map `f`. Not `@[simp]`, since `simp` unfolds the
-abbreviation `fiberFunctor`. -/
-theorem ofPermFiberEquiv_map_ofPermHom (f : A → B) (hf : ∀ g a, f (ρ g a) = ρ' g (f a))
-    (x : (fiberFunctor G).obj (ofPerm ρ hρ)) :
-    ofPermFiberEquiv ρ' hρ' ((fiberFunctor G).map (ofPermHom f hf) x) =
-      f (ofPermFiberEquiv ρ hρ x) :=
+/-- On underlying sets, `ρ.toContActionHom hρ f hf` is the map `f`. Not `@[simp]`, since `simp`
+unfolds the abbreviation `ContAction.fiberFunctor`. -/
+theorem toContActionFiberEquiv_map_toContActionHom (f : A → B)
+    (hf : ∀ g a, f (ρ g a) = ρ' g (f a)) (x : (fiberFunctor G).obj (ρ.toContAction hρ)) :
+    ρ'.toContActionFiberEquiv hρ' ((fiberFunctor G).map (ρ.toContActionHom hρ f hf) x) =
+      f (ρ.toContActionFiberEquiv hρ x) :=
   (rfl)
 
 /-- The identity map gives the identity morphism. -/
 @[simp]
-theorem ofPermHom_id : ofPermHom (hρ' := hρ) id (fun _ _ ↦ rfl) = 𝟙 (ofPerm ρ hρ) :=
+theorem toContActionHom_id :
+    ρ.toContActionHom hρ (hρ' := hρ) _root_.id (fun _ _ ↦ rfl) = 𝟙 (ρ.toContAction hρ) :=
   (rfl)
 
 /-- A composite of maps gives the composite of the morphisms. Not `@[simp]`, since the left side
 does not determine the action `ρ'` on `B`, so that `simp` cannot apply the lemma. -/
-theorem ofPermHom_comp (f : A → B) (hf : ∀ g a, f (ρ g a) = ρ' g (f a)) (f' : B → C)
+theorem toContActionHom_comp (f : A → B) (hf : ∀ g a, f (ρ g a) = ρ' g (f a)) (f' : B → C)
     (hf' : ∀ g b, f' (ρ' g b) = ρ'' g (f' b)) :
-    (ofPermHom (f' ∘ f) fun g a ↦ (congrArg f' (hf g a)).trans (hf' g _) :
-      ofPerm ρ hρ ⟶ ofPerm ρ'' hρ'') =
-        ofPermHom (hρ' := hρ') f hf ≫ ofPermHom f' hf' :=
+    (ρ.toContActionHom hρ (f' ∘ f) fun g a ↦ (congrArg f' (hf g a)).trans (hf' g _) :
+      ρ.toContAction hρ ⟶ ρ''.toContAction hρ'') =
+        ρ.toContActionHom hρ (hρ' := hρ') f hf ≫ ρ'.toContActionHom hρ' f' hf' :=
   (rfl)
 
-end OfPerm
+end MonoidHom
 
-end
+namespace ContAction
+
+section LeftRegular
+
+variable (G : Type u) [Group G] [Finite G] [TopologicalSpace G] [DiscreteTopology G]
+
+/-- The left regular `G`-set: a finite discrete group `G` acting on itself by left
+multiplication, as a finite continuous `G`-set. -/
+noncomputable def leftRegular : ContAction FintypeCat.{u} G :=
+  (MulAction.toPermHom G G).toContAction (isOpen_discrete _)
+
+/-- The underlying set of the left regular `G`-set is `G`. -/
+noncomputable def leftRegularFiberEquiv : (fiberFunctor G).obj (leftRegular G) ≃ G :=
+  (MulAction.toPermHom G G).toContActionFiberEquiv _
+
+/-- `G` acts on the underlying set of the left regular `G`-set by left multiplication. -/
+theorem leftRegularFiberEquiv_smul (g : G) (x : (fiberFunctor G).obj (leftRegular G)) :
+    leftRegularFiberEquiv G (g • x) = g * leftRegularFiberEquiv G x :=
+  (MulAction.toPermHom G G).toContActionFiberEquiv_smul _ g x
+
+end LeftRegular
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
@@ -281,26 +307,6 @@ theorem mulActionHom_ext_of_isConnected {A : ContAction FintypeCat.{u} G} [IsCon
   ext b
   obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G a b
   rw [map_smul, map_smul, h]
-
-section LeftRegular
-
-variable (G) [Finite G] [DiscreteTopology G]
-
-/-- The left regular `G`-set: a finite discrete group `G` acting on itself by left
-multiplication, as a finite continuous `G`-set. -/
-noncomputable def leftRegular : ContAction FintypeCat.{u} G :=
-  ofPerm (MulAction.toPermHom G G) (isOpen_discrete _)
-
-/-- The underlying set of the left regular `G`-set is `G`. -/
-noncomputable def leftRegularFiberEquiv : (fiberFunctor G).obj (leftRegular G) ≃ G :=
-  ofPermFiberEquiv _ _
-
-/-- `G` acts on the underlying set of the left regular `G`-set by left multiplication. -/
-theorem leftRegularFiberEquiv_smul (g : G) (x : (fiberFunctor G).obj (leftRegular G)) :
-    leftRegularFiberEquiv G (g • x) = g * leftRegularFiberEquiv G x :=
-  ofPermFiberEquiv_smul _ _ g x
-
-end LeftRegular
 
 variable [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
 

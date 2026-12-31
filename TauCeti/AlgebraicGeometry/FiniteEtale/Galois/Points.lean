@@ -72,7 +72,7 @@ private def functorCompιIso :
     (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).functor ⋙
       (finiteEtaleSchemeProperty (Spec (.of K))).ι ≅
         (CommAlgCat.finiteEtale _).ι.op ⋙ algSpec (.of K) :=
-  eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (.of K))
+  eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (R := .of K))
 
 /-! ### Points in separably closed fields -/
 

@@ -98,7 +98,7 @@ private noncomputable def fiberCompInclIsoFiniteEtaleFiber :
       _ ≪≫
     Functor.isoWhiskerLeft (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).inverse
       (Functor.isoWhiskerRight
-          (eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (.of K))) _ ≪≫
+          (eqToIso (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (R := .of K))) _ ≪≫
         Functor.associator _ _ _ ≪≫ algSpecCompCoyonedaIso (.of K) Ω)
 
 /-- **The geometric fibre of a finite étale scheme over a field is its set of `Ω`-points.**
@@ -121,7 +121,7 @@ private theorem fiberCompInclIsoFiniteEtaleFiber_hom_app_apply
       AlgebraicGeometry.algSpecHomEquivAlgHom _ (.of K Ω) ((fiberCompInclIso _).hom.app X y ≫
         ((finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme (.of K)).counitIso.inv.app X).hom ≫
           eqToHom (Functor.congr_obj
-            (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (.of K)) _)) := by
+            (finiteEtaleCommAlgCatOpEquivFiniteEtaleScheme_functor_comp_ι (R := .of K)) _)) := by
   refine (?_ : _ = (algSpecCompCoyonedaIso (.of K) Ω).hom.app _ _).trans
     (algSpecCompCoyonedaIso_hom_app_apply (.of K) Ω _ _)
   simp [fiberCompInclIsoFiniteEtaleFiber]

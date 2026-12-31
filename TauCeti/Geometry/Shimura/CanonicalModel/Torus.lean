@@ -108,23 +108,23 @@ private theorem levelMap_galoisRep {K K' : (PureDatum.ofTorus T h).Level} (f : K
 /-- The tower of the finite sets `Sh_K(T, h)`, with the Galois action given by reciprocity. -/
 private def galoisSet :
     (PureDatum.ofTorus T h).Level ⥤ ContAction FintypeCat.{0} Gal(AlgebraicClosure E/E) where
-  obj K := ContAction.ofPerm (galoisRep K) (isOpen_ker_galoisRep T h K)
-  map {K' K} f :=
-    ContAction.ofPermHom (AnalyticPoints.levelMap (leOfHom f)) (levelMap_galoisRep T h f)
+  obj K := (galoisRep K).toContAction (isOpen_ker_galoisRep T h K)
+  map {K' K} f := (galoisRep K').toContActionHom (isOpen_ker_galoisRep T h K')
+    (AnalyticPoints.levelMap (leOfHom f)) (levelMap_galoisRep T h f)
   map_id K := by
-    simp only [AnalyticPoints.levelMap_refl, ContAction.ofPermHom_id]
+    simp only [AnalyticPoints.levelMap_refl, MonoidHom.toContActionHom_id]
   map_comp f g := by
-    rw [← ContAction.ofPermHom_comp]
+    rw [← MonoidHom.toContActionHom_comp]
     simp only [AnalyticPoints.levelMap_comp_levelMap]
 
 variable {T h} in
 /-- The underlying set of the Galois set at the level `K` is `Sh_K(T, h)`. In this definition and
-the two lemmas after it, `galoisSet` is unfolded to `ContAction.ofPerm` and
-`ContAction.ofPermHom`. -/
+the two lemmas after it, `galoisSet` is unfolded to `MonoidHom.toContAction` and
+`MonoidHom.toContActionHom`. -/
 private def galoisSetEquiv (K : (PureDatum.ofTorus T h).Level) :
     (ContAction.fiberFunctor _).obj ((galoisSet T h).obj K) ≃
       AnalyticPoints (PureDatum.ofTorus T h) K.toSubgroup :=
-  ContAction.ofPermFiberEquiv (galoisRep K) (isOpen_ker_galoisRep T h K)
+  (galoisRep K).toContActionFiberEquiv (isOpen_ker_galoisRep T h K)
 
 variable {T h} in
 private theorem galoisSetEquiv_smul (K : (PureDatum.ofTorus T h).Level)
@@ -132,15 +132,15 @@ private theorem galoisSetEquiv_smul (K : (PureDatum.ofTorus T h).Level)
     (x : (ContAction.fiberFunctor _).obj ((galoisSet T h).obj K)) :
     galoisSetEquiv K (σ • x) = torusGaloisAction K.isOpen
       (absoluteGaloisGroupAbelianizationRestrict E _ σ) (galoisSetEquiv K x) :=
-  ContAction.ofPermFiberEquiv_smul (galoisRep K) (isOpen_ker_galoisRep T h K) σ x
+  (galoisRep K).toContActionFiberEquiv_smul (isOpen_ker_galoisRep T h K) σ x
 
 variable {T h} in
 private theorem galoisSetEquiv_map {K K' : (PureDatum.ofTorus T h).Level} (f : K' ⟶ K)
     (x : (ContAction.fiberFunctor _).obj ((galoisSet T h).obj K')) :
     galoisSetEquiv K ((ContAction.fiberFunctor _).map ((galoisSet T h).map f) x) =
       AnalyticPoints.levelMap (leOfHom f) (galoisSetEquiv K' x) :=
-  ContAction.ofPermFiberEquiv_map_ofPermHom (hρ' := isOpen_ker_galoisRep T h K) _
-    (levelMap_galoisRep T h f) x
+  (galoisRep K').toContActionFiberEquiv_map_toContActionHom (isOpen_ker_galoisRep T h K')
+    (hρ' := isOpen_ker_galoisRep T h K) _ (levelMap_galoisRep T h f) x
 
 /-- **The canonical models of the Shimura varieties of a torus.** For a torus `T` over `ℚ` and `h`
 with reflex field `E`, the functor that sends a level `K` to the finite étale `E`-scheme `S_K`
