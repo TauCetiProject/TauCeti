@@ -184,10 +184,10 @@ theorem exists_isFoliationChart_generatorFoliation [IsManifold J (n + 1) S] {Q :
 
 /-- **The leaves of the generator foliation are null geodesics.** Let `F : S → M` be a null
 hypersurface of class `C^(n+1)` with a `C¹` null normal `L`, where `S` is Hausdorff and has no
-boundary. The leaf of the
-generator foliation through `y` is the trace of a curve `τ` with `τ 0 = y`, defined on an open
-interval around `0`, whose image `F ∘ τ` is a geodesic of the Levi-Civita connection with initial
-velocity `L y`, and whose velocity is everywhere null, being a positive multiple of `L`. -/
+boundary. The leaf of the generator foliation through `y` is the trace of a curve `τ` with
+`τ 0 = y`, defined on an open interval around `0`, whose image `F ∘ τ` is a geodesic of the
+Levi-Civita connection with initial velocity `L y`, and whose velocity is everywhere null, being a
+positive multiple of `L`. -/
 theorem exists_leaf_generatorFoliation_eq_image [IsManifold J (n + 1) S] [T2Space S]
     [BoundarylessManifold J S] (hL : g.IsNormalOn J F L univ) (hF : g.IsNullHypersurface J F)
     (hcov : g.IsLeviCivitaConnection cov) (hF1 : ContMDiff J I (n + 1) F) (hn : 1 ≤ n)
