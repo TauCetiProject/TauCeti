@@ -38,6 +38,8 @@ moved inside the integral using absolute summability, which is the integrability
 
 * `MeasureTheory.IsFundamentalDomain.measurePreserving_smul_prod_count`: the action map sends the
   restricted measure times counting measure to the original measure.
+* `MeasureTheory.IsFundamentalDomain.integrable_iff_integrable_tsum_norm`: a function is integrable
+  exactly when the orbit sums of its norm are finite and integrable on a fundamental domain.
 * `MeasureTheory.IsFundamentalDomain.integral_quotient_eq_of_ae_eq_tsum`: Weil's integration
   formula on the measured orbit quotient.
 * `MeasureTheory.IsFundamentalDomain.integral_eq_setIntegral_tsum`: the integral of an integrable
@@ -154,8 +156,30 @@ end SquareIntegrable
 section Unfolding
 
 variable {G α E : Type*} [Group G] [MulAction G α] [MeasurableSpace α] [Countable G]
-  [MeasurableConstSMul G α] [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set α} {μ : Measure α}
+  [MeasurableConstSMul G α] [NormedAddCommGroup E] {s : Set α} {μ : Measure α}
   [SMulInvariantMeasure G α μ]
+
+/-- **Integrability read on a fundamental domain.** A strongly measurable function `f` is integrable
+exactly when its orbit sums `∑' g, ‖f (g • x)‖` converge for almost every `x` in a fundamental
+domain and are integrable there. -/
+@[to_additive /-- **Integrability read on an additive fundamental domain.** A strongly measurable
+function `f` is integrable exactly when its orbit sums `∑' g, ‖f (g +ᵥ x)‖` converge for almost
+every `x` in a fundamental domain and are integrable there. -/]
+theorem integrable_iff_integrable_tsum_norm (hs : IsFundamentalDomain G s μ) {f : α → E}
+    (hf : AEStronglyMeasurable f μ) :
+    Integrable f μ ↔ (∀ᵐ x ∂μ.restrict s, Summable fun g : G ↦ ‖f (g • x)‖) ∧
+      Integrable (fun x ↦ ∑' g : G, ‖f (g • x)‖) (μ.restrict s) := by
+  -- the statement does not depend on the discrete `σ`-algebra put on `G`
+  let : MeasurableSpace G := ⊤
+  have : MeasurableSingletonClass G := ⟨fun _ ↦ trivial⟩
+  have hπ := hs.measurePreserving_smul_prod_count
+  rw [← hπ.integrable_comp hf, integrable_prod_iff (hf.comp_measurePreserving hπ)]
+  simp only [Function.comp_apply, integrable_count_iff]
+  refine and_congr_right fun h ↦ integrable_congr ?_
+  filter_upwards [h] with x hx
+  exact integral_count_eq_tsum (integrable_count_iff.2 hx.norm)
+
+variable [NormedSpace ℝ E]
 
 /-- **Unfolding.** For a fundamental domain `s` of a countable group `G` and an integrable
 function `f`, the integral of `f` is the integral over `s` of the orbit sum

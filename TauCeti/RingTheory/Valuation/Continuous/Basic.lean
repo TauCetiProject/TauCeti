@@ -28,8 +28,8 @@ than a topology on `A`, the ratio results need only continuity of right multipli
 (`[ContinuousConstSMul Aᵐᵒᵖ A]`; `isOpen_le_div` also wants the additive side), the translation
 results need `[SeparatelyContinuousAdd A]` — only translation by a *fixed* element is ever
 used, on either side — and `isContinuous_iff_continuous` needs both. `A` is a `Ring`;
-commutativity enters only in `IsContinuous.isClosed_supp`, because Mathlib's `Valuation.supp`
-is an ideal of a commutative ring.
+commutativity enters only in `IsContinuous.isClosed_supp` and `isContinuous_of_isOpen_supp`,
+because Mathlib's `Valuation.supp` is an ideal of a commutative ring.
 
 The codomain is treated the same way. Mathlib's `Valuation` is valued in a
 `LinearOrderedCommMonoidWithZero`, and so is most of this file. A `LinearOrderedCommGroupWithZero`
@@ -47,9 +47,9 @@ equivalence class** of `v`, so it cannot cut out a subset of `Spv A`.
 
 A witness: take `A = ℤ_p`, and let `w : A → (ℝ_{>0} ×ₗ p^ℤ) ∪ {0}` send `a ≠ 0` to `(1, |a|_p)`,
 the order being lexicographic with the first coordinate dominant. Then `w` is equivalent to the
-`p`-adic valuation, but for `γ = (1/2, 1)` — nonzero, yet below every value `w` attains — the set
-`{a | w a < γ}` is `{0}`, which is not open. The `p`-adic valuation into its own value group has
-no such `γ` available.
+`p`-adic valuation, but for `γ = (1/2, 1)` — nonzero, yet below every nonzero value of `w` — the
+set `{a | w a < γ}` is `{0}`, which is not open. The `p`-adic valuation into its own value group
+has no such `γ` available.
 
 So `IsContinuous` is stated by quantifying over the **values** `v b`. Nothing of Wedhorn's
 condition is lost: every element of `Γ_v` is a ratio `v b / v c`, and `IsContinuous.isOpen_lt_div`
@@ -73,14 +73,15 @@ sets are *literally equal* for equivalent valuations, which is
   and as an equivalence.
 * `Valuation.isContinuous_of_continuous` : the easy half of Remark 7.8(1), needing no
   hypothesis on `A` beyond its topology.
-* `Valuation.isContinuous_iff_continuous` : **Remark 7.8(1)**, that once the attained
-  ratios are coinitial in `Γ₀` — in particular on a codomain no larger than `Γ_v ∪ {0}` —
+* `Valuation.isContinuous_iff_continuous` : **Remark 7.8(1)**, that once the nonzero attained
+  ratios are coinitial in `Γ₀ \ {0}` — in particular on a codomain no larger than `Γ_v ∪ {0}` —
   continuity is ordinary continuity into `WithZeroTopology`.
 * `Valuation.isContinuous_iff_of_hasBasis_nhds_zero` : continuity tested against a basis of
   neighbourhoods of `0`, under `[SeparatelyContinuousAdd A]`.
-* `Valuation.IsContinuous.isOpen_le_div` : **Remark 7.8(3)**, the non-strict sets are
-  open too, again over the whole value group; `IsContinuous.isOpen_le` is its attained-value
-  case.
+* `Valuation.IsContinuous.isOpen_le_div` : the forward implication of **Remark 7.8(3)**, that for
+  a continuous valuation the non-strict sets `{a | v a ≤ γ}` are open too, again for every `γ` of
+  the value group; `IsContinuous.isOpen_le` is its attained-value case. The converse is not proved
+  here, and it can fail when the value group is trivial: see `IsContinuous.isOpen_le_div`.
 * `Valuation.isContinuous_of_discreteTopology` : **Remark 7.8(2)**, every valuation on
   a discrete ring is continuous.
 * `Valuation.IsContinuous.isClosed_ge` : attained superlevel sets `{a | v b ≤ v a}` are closed,
@@ -225,10 +226,11 @@ theorem isContinuous_iff_of_hasBasis_nhds_zero [SeparatelyContinuousAdd A]
   exact ⟨fun ho ↦ ho.mem_nhds (by simpa using pos_iff_ne_zero.mpr hb),
     AddSubgroup.isOpen_of_mem_nhds _⟩
 
-/-- **Wedhorn Remark 7.8(3), at an attained value.** The non-strict set `{a | v a ≤ v b}` is
-open: it is a union of translates of the open `{a | v a < v b}`, since adding an element of
-value `< v b` to one of value `≤ v b` keeps the value `≤ v b`. For an arbitrary element of the
-value group — which need not be attained — see `isOpen_le_div`. -/
+/-- **The forward implication of Wedhorn Remark 7.8(3), at a nonzero attained value.** If `v` is
+continuous and `v b ≠ 0`, the non-strict set `{a | v a ≤ v b}` is open: it is a union of translates
+of the open `{a | v a < v b}`, since adding an element of value `< v b` to one of value `≤ v b`
+keeps the value `≤ v b`. For an arbitrary element of the value group — which need not be attained —
+see `isOpen_le_div`. -/
 theorem IsContinuous.isOpen_le [SeparatelyContinuousAdd A] {v : Valuation A Γ₀}
     (hv : v.IsContinuous) {b : A} (hb : v b ≠ 0) : IsOpen {a : A | v a ≤ v b} := by
   refine isOpen_iff_mem_nhds.mpr fun a ha ↦ ?_
@@ -344,10 +346,15 @@ theorem isContinuous_iff_forall_isOpen_lt_div [ContinuousConstSMul Aᵐᵒᵖ A]
   refine ⟨fun hv b _ hc ↦ hv.isOpen_lt_div b hc, fun h b ↦ ?_⟩
   simpa only [map_one, div_one] using h b 1 (by simp)
 
-/-- **Wedhorn Remark 7.8(3) in full.** Remark 7.8(3) quantifies over the whole value group, and
-a general element of it is a ratio `v b / v c` rather than an attained value, so this rather than
-`isOpen_le` is the statement Wedhorn makes. As in `isOpen_lt_div` the set is the preimage of the
-attained-value one under multiplication by `c`. -/
+/-- **The forward implication of Wedhorn Remark 7.8(3).** If `v` is continuous, then `{a | v a ≤ γ}`
+is open for every `γ` of the value group, a general element of which is a ratio `v b / v c` rather
+than an attained value. As in `isOpen_lt_div` the set is the preimage of the attained-value one
+under multiplication by `c`.
+
+Remark 7.8(3) states an equivalence, and prints `≥` where its argument uses `≤`. The converse is
+not proved here, and it needs a nontrivial value group: for the trivial valuation on `ℚ` with its
+usual topology the only such set is all of `ℚ`, which is open, while `{a | v a < 1}` is `{0}`,
+which is not. -/
 theorem IsContinuous.isOpen_le_div [SeparatelyContinuousAdd A] [ContinuousConstSMul Aᵐᵒᵖ A]
     {v : Valuation A Γ₀} (hv : v.IsContinuous) {b c : A} (hb : v b ≠ 0) (hc : v c ≠ 0) :
     IsOpen {a : A | v a ≤ v b / v c} := by
@@ -367,14 +374,15 @@ theorem isContinuous_of_continuous {v : Valuation A Γ₀} (hv : Continuous v) :
 open scoped WithZeroTopology in
 /-- **Wedhorn Remark 7.8(1).** Continuity in the sense of Definition 7.7 is ordinary continuity
 of `v : A → Γ₀` for the topology of Wedhorn's Remark 1.17 — Mathlib's `WithZeroTopology` — as
-soon as the attained ratios `v b / v c` are **coinitial** in `Γ₀`, which is the hypothesis `hΓ`.
+soon as the nonzero attained ratios `v b / v c` are **coinitial** among the nonzero elements of
+`Γ₀`, which is the hypothesis `hΓ`.
 
 Coinitiality, not exact representation, is what the proof needs: below any `γ ≠ 0` it has to find
 *some* basic ratio ball, not the ball of radius exactly `γ`. It holds in particular whenever the
 codomain is no larger than `Γ_v ∪ {0}`, which is Wedhorn's setting.
 
 `hΓ` is not decoration: without it only the reverse implication survives, and the module
-docstring's `ℤ_p` valuation is a witness — its attained ratios all exceed `(1/2, 1)`. -/
+docstring's `ℤ_p` valuation is a witness — its nonzero attained ratios all exceed `(1/2, 1)`. -/
 theorem isContinuous_iff_continuous [SeparatelyContinuousAdd A] [ContinuousConstSMul Aᵐᵒᵖ A]
     {v : Valuation A Γ₀}
     (hΓ : ∀ γ : Γ₀, γ ≠ 0 → ∃ b c : A, v b ≠ 0 ∧ v c ≠ 0 ∧ v b / v c ≤ γ) :
