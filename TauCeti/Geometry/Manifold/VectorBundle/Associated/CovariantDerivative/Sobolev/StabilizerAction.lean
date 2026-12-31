@@ -199,7 +199,10 @@ theorem exists_forall_norm_sobolevGaugeTransform_le [IsIsometricSMul G (AdjointM
   rcases isEmpty_or_nonempty (ManifoldTotalSpace G P) with _ | ⟨⟨x₀⟩⟩
   · refine ⟨1, fun u _ a ↦ ?_⟩
     rw [show u = 1 from Subtype.ext (funext isEmptyElim), sobolevGaugeTransform_one, one_mul]
-  -- The operators `Ad(g)` are isometries of the adjoint module.
+  -- The operators `Ad(g)` are isometries of the adjoint module. `GroupLieAlgebra IG G` unfolds to
+  -- the model space `EG`: the ascription gives `Ad(g)` the operator norm of `EG`, the binder `v`
+  -- ranges over `EG`, and `AdjointModule.norm_of` identifies the adjoint-module norm with the norm
+  -- of `EG`, so the bound is closed by unification across this definitional equality.
   have hρ (g : G) : ‖show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) g‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun (v : GroupLieAlgebra IG G) ↦ by
       have h := (dist_smul g (AdjointModule.of (I := IG) (G := G) v) 0).le
