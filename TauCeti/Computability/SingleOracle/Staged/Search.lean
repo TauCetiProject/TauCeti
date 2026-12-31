@@ -25,7 +25,8 @@ presented partial function.
 
 ## Main results
 
-* `TauCeti.Oracle.Single.Code.searchStagesIndex` and its Boolean specialization
+* `TauCeti.Oracle.Single.Code.searchStagesIndex`, its partial-program membership
+  characterization (`mem_eval_searchStagesIndex`), and its Boolean specialization
   (`eval_searchStagesIndex_bool`, `dom_eval_searchStagesIndex_bool_iff`,
   `eval_searchStagesIndex_bool_eq_some`): least-nonzero-stage search and least-witness search for
   Boolean programs (including partial programs terminating up to the first witness), valid for
@@ -114,6 +115,17 @@ theorem eval_searchStagesIndex (c : Code) (x : ℕ) :
   funext n
   by_cases h : n = 0 <;> simp [Function.comp_apply, h]
 
+/-- `c.searchStagesIndex` returns `s` precisely when `c` returns a nonzero value at stage `s`
+and explicitly returns `0` at every earlier stage. This holds for arbitrary partial oracles and
+for source programs that themselves may diverge. -/
+theorem mem_eval_searchStagesIndex {c : Code} {x s : ℕ} :
+    s ∈ eval O c.searchStagesIndex x ↔
+      (∃ n ∈ eval O c (Nat.pair x s), n ≠ 0) ∧
+        ∀ t < s, 0 ∈ eval O c (Nat.pair x t) := by
+  rw [eval_searchStagesIndex,
+    Nat.mem_rfind (p := fun s => (eval O c (Nat.pair x s)).map (fun n => decide (n ≠ 0)))]
+  simp [Part.mem_map_iff]
+
 /-- Compile a program on paired inputs `Nat.pair x s` returning encoded optional observations.
 The compiled program on `x` returns the first present value when every earlier stage explicitly
 returns encoded `none`. -/
@@ -127,11 +139,9 @@ theorem primrec_searchStages : Primrec searchStages :=
 
 private theorem eval_searchStages_bind (c : Code) (x : ℕ) :
     eval O c.searchStages x =
-      (Nat.rfind fun s => (eval O c (Nat.pair x s)).map (fun n => decide (n ≠ 0))).bind
-        fun s => (eval O c (Nat.pair x s)).map Nat.pred := by
+      (eval O c.searchStagesIndex x).bind fun s => (eval O c (Nat.pair x s)).map Nat.pred := by
   have hout : eval O stageSearchOutput = fun n => Part.some n.pred := funext eval_stageSearchOutput
-  rw [searchStages, eval_comp, eval_pair_of_left_eq_some (eval_pair_left_right x),
-    eval_searchStagesIndex]
+  rw [searchStages, eval_comp, eval_pair_of_left_eq_some (eval_pair_left_right x)]
   refine (Part.bind_map _ _ _).trans ?_
   congr 1
   funext s
@@ -145,26 +155,17 @@ theorem mem_eval_searchStages {c : Code} {x y : ℕ} :
       ∃ s, encode (some y) ∈ eval O c (Nat.pair x s) ∧
         ∀ t < s, encode (none : Option ℕ) ∈ eval O c (Nat.pair x t) := by
   rw [eval_searchStages_bind, Part.mem_bind_iff]
-  simp only [encode_none, encode_some, encode_nat]
+  simp only [mem_eval_searchStagesIndex, Part.mem_map_iff, encode_none, encode_some, encode_nat,
+    Nat.succ_eq_add_one]
   constructor
-  · rintro ⟨s, hfind, hout⟩
-    obtain ⟨n, hn, hne⟩ := (Part.mem_map_iff _).1 (Nat.rfind_spec hfind)
-    obtain ⟨v, hv, hy⟩ := (Part.mem_map_iff _).1 hout
+  · rintro ⟨s, ⟨⟨n, hn, hne⟩, hbefore⟩, v, hv, hy⟩
     have hvn : v = n := Part.mem_unique hv hn
     subst v
-    refine ⟨s, ?_, fun t ht => ?_⟩
-    · have hz : n ≠ 0 := fun h => by simp [h] at hne
-      have he : n = y + 1 :=
-        (Nat.succ_pred_eq_of_pos (Nat.pos_of_ne_zero hz)).symm.trans (congrArg Nat.succ hy)
-      simpa only [he, Nat.succ_eq_add_one] using hn
-    · obtain ⟨m, hm, hzero⟩ := (Part.mem_map_iff _).1 (Nat.rfind_min hfind ht)
-      by_cases h : m = 0
-      · simpa only [h] using hm
-      · simp [h] at hzero
+    have he : n = y + 1 :=
+      (Nat.succ_pred_eq_of_pos (Nat.pos_of_ne_zero hne)).symm.trans (congrArg Nat.succ hy)
+    exact ⟨s, he ▸ hn, hbefore⟩
   · rintro ⟨s, hs, hbefore⟩
-    refine ⟨s, Nat.mem_rfind.2 ⟨?_, fun ht => ?_⟩, (Part.mem_map_iff _).2 ⟨_, hs, rfl⟩⟩
-    · exact (Part.mem_map_iff _).2 ⟨_, hs, by simp⟩
-    · exact (Part.mem_map_iff _).2 ⟨0, hbefore _ ht, by simp⟩
+    exact ⟨s, ⟨⟨y + 1, hs, Nat.succ_ne_zero y⟩, hbefore⟩, y + 1, hs, Nat.pred_succ y⟩
 
 /-- The compiler realizes least-stage search for any source program that computes a total
 table of optional observations relative to the given oracle. -/
@@ -199,15 +200,13 @@ theorem eval_searchStagesIndex_bool_eq_some {c : Code} {a : ℕ} {b : ℕ → Bo
     (hex : ∃ y, b y = true)
     (hc : ∀ y ≤ Nat.find hex, eval O c (Nat.pair a y) = Part.some (encode (b y))) :
     eval O c.searchStagesIndex a = Part.some (Nat.find hex) := by
-  rw [eval_searchStagesIndex, Part.eq_some_iff]
-  refine (Nat.mem_rfind
-    (p := fun s => (eval O c (Nat.pair a s)).map (fun n => decide (n ≠ 0)))).2
-    ⟨?_, fun {m} hm => ?_⟩
+  rw [Part.eq_some_iff, mem_eval_searchStagesIndex]
+  refine ⟨⟨encode true, ?_, by simp⟩, fun t ht => ?_⟩
   · rw [hc _ le_rfl, Nat.find_spec hex]
-    simp
-  · rw [hc m hm.le]
-    have hmin : b m ≠ true := Nat.find_min hex hm
-    cases hb : b m <;> simp_all
+    exact Part.mem_some _
+  · rw [hc t ht.le]
+    have hmin : b t ≠ true := Nat.find_min hex ht
+    cases hb : b t <;> simp_all
 
 /-! ### Uniform prefix search -/
 
