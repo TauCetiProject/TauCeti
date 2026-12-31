@@ -103,6 +103,14 @@ theorem map_eq_comp_piMap :
       (QuaternionAlgebra.equivTuple a' b' c').symm ∘ Pi.map (fun _ : Fin 4 ↦ ⇑f) ∘
         QuaternionAlgebra.equivTuple a b c := (rfl)
 
+/-- The coordinates of the image of `q` are the images of the coordinates of `q`. -/
+@[simp]
+theorem equivTuple_map (q : ℍ[R,a,b,c]) (k : Fin 4) :
+    QuaternionAlgebra.equivTuple a' b' c' (map a b c f ha hb hc q) k =
+      f (QuaternionAlgebra.equivTuple a b c q k) := by
+  rw [map_eq_comp_piMap, Function.comp_apply, Function.comp_apply, Equiv.apply_symm_apply,
+    Pi.map_apply]
+
 /-- Coefficient change reflects and preserves injectivity. -/
 @[simp]
 theorem map_injective_iff : Function.Injective (map a b c f ha hb hc) ↔ Function.Injective f := by

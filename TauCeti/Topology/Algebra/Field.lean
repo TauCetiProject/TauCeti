@@ -26,6 +26,8 @@ This file records basic facts about topological division rings and fields.
 * `RingHom.ext_of_denseRange_div`: continuous ring homomorphisms out of a topological division
   ring `L` into a Hausdorff space agree once they agree on the image of `φ : R →+* L`, provided
   the quotients `φ a / φ b` are dense in `L`.
+* `RingHom.denseRange_of_denseRange_ratCast`: a homomorphism from a division ring to a division
+  ring in which `ℚ` is dense has dense range.
 * `TauCeti.eventually_ne_zero_and_tendsto_div_of_tendsto_sub_mul_div_sub_mul_zero`: in a `T₁`
   topological field, if `x' - σ x` is negligible relative to `x' - ρ x`, then `x' / x → σ`.
 -/
@@ -96,6 +98,12 @@ theorem ext_of_denseRange_div {R L S : Type*} [Semiring R] [DivisionRing L] [Top
   refine RingHom.ext (congrFun (hφ.equalizer hf hg (funext ?_)))
   rintro ⟨a, b⟩
   simp [div_eq_mul_inv, h, eq_on_inv₀ f g (h b)]
+
+/-- If the rational numbers are dense in `L`, for instance if `L` is `ℝ` or `ℚ_[p]`, then every
+homomorphism from a division ring to `L` has dense range. -/
+theorem denseRange_of_denseRange_ratCast {K L : Type*} [DivisionRing K] [DivisionRing L]
+    [TopologicalSpace L] (h : DenseRange ((↑) : ℚ → L)) (f : K →+* L) : DenseRange f :=
+  h.mono (Set.range_subset_iff.2 fun q : ℚ ↦ ⟨(q : K), map_ratCast f q⟩)
 
 end RingHom
 
