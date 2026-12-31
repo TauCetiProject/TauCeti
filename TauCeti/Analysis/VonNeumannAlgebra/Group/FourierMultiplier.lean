@@ -205,6 +205,7 @@ theorem toGNS_groupVonNeumannFourierMultiplier (x : (groupVonNeumannAlgebra Γ).
 
 /-- The `L²` implementer of the Fourier multiplier of `φ` is the diagonal operator with entries `φ`
 in the canonical Hilbert basis of `L²(L(Γ), τ)`. -/
+@[simp]
 theorem gnsMap_groupVonNeumannFourierMultiplier :
     (groupVonNeumannFourierMultiplier hφ).gnsMap
         (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap

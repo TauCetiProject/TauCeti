@@ -19,8 +19,9 @@ the classes `[u_g]` of the left regular unitaries as a Hilbert basis
 (`TauCeti.groupVonNeumannGNSHilbertBasis`). The coordinates of the class `[x]` of `x ∈ L(Γ)` in
 this basis are the Fourier coefficients of `x`
 (`TauCeti.groupVonNeumannGNSHilbertBasis_repr_toGNS`): the GNS space is identified with `ℓ²(Γ)`
-through `[x] ↦ x δ₁`. Operators on `L²(L(Γ), τ)` that act diagonally in this basis, such as the
-`L²` implementers of Fourier multipliers, are thereby diagonal operators.
+through the unitary `[x] ↦ x δ₁` (`TauCeti.groupVonNeumannGNSEquiv`). Operators on
+`L²(L(Γ), τ)` that act diagonally in this basis, such as the `L²` implementers of Fourier
+multipliers, are thereby diagonal operators.
 
 ## References
 
@@ -40,7 +41,7 @@ variable {Γ : Type*} [Group Γ] [MeasurableSpace Γ] [MeasurableMul Γ] [Measur
 variable (Γ) in
 /-- The unitary `[x] ↦ x δ₁` from `L²(L(Γ), τ)` to `ℓ²(Γ)`: the GNS unitary of the cyclic
 vector `δ₁`. -/
-private def groupVonNeumannGNSEquiv :
+def groupVonNeumannGNSEquiv :
     (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.GNS ≃ₗᵢ[ℂ]
       Lp ℂ 2 (Measure.count : Measure Γ) :=
   (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.gnsEquiv
@@ -48,13 +49,24 @@ private def groupVonNeumannGNSEquiv :
     (L2.countHilbertBasis ℂ Γ 1) (isCyclic_groupVonNeumannAlgebra_one Γ).dense
     fun x ↦ by simp [groupVonNeumannTrace_apply, groupVonNeumannCoeff_def]
 
-private theorem groupVonNeumannGNSEquiv_toGNS (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
+/-- The unitary `L²(L(Γ), τ) ≃ ℓ²(Γ)` sends the class of `x ∈ L(Γ)` to `x δ₁`. -/
+-- Not a simp lemma: `toGNS_apply` already rewrites algebra classes to completion embeddings.
+theorem groupVonNeumannGNSEquiv_toGNS (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
     groupVonNeumannGNSEquiv Γ
         ((groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS x) =
       (x : Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ))
         (L2.countHilbertBasis ℂ Γ 1) := by
   rw [PositiveLinearMap.toGNS_apply]
   exact PositiveLinearMap.gnsEquiv_apply_coe _ _ _ _ _ x
+
+/-- The inverse of the unitary `L²(L(Γ), τ) ≃ ℓ²(Γ)` sends `δ_g` to the class of `u_g`. -/
+@[simp]
+theorem groupVonNeumannGNSEquiv_symm_countHilbertBasis (g : Γ) :
+    (groupVonNeumannGNSEquiv Γ).symm (L2.countHilbertBasis ℂ Γ g) =
+      (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS
+        ⟨_, leftRegular_mem_groupVonNeumannAlgebra g⟩ := by
+  rw [LinearIsometryEquiv.symm_apply_eq, groupVonNeumannGNSEquiv_toGNS]
+  simp [Measure.leftRegular_countHilbertBasis]
 
 variable (Γ) in
 /-- The **canonical Hilbert basis of `L²(L(Γ), τ)`**: the GNS classes of the left regular
@@ -70,9 +82,8 @@ theorem groupVonNeumannGNSHilbertBasis_apply (g : Γ) :
     groupVonNeumannGNSHilbertBasis Γ g =
       (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.toGNS
         ⟨_, leftRegular_mem_groupVonNeumannAlgebra g⟩ := by
-  rw [groupVonNeumannGNSHilbertBasis, HilbertBasis.mapₗᵢ_apply, LinearIsometryEquiv.symm_apply_eq,
-    groupVonNeumannGNSEquiv_toGNS]
-  simp [Measure.leftRegular_countHilbertBasis]
+  rw [groupVonNeumannGNSHilbertBasis, HilbertBasis.mapₗᵢ_apply,
+    groupVonNeumannGNSEquiv_symm_countHilbertBasis]
 
 /-- The coordinates of the GNS class of `x ∈ L(Γ)` in the canonical Hilbert basis are the Fourier
 coefficients of `x`. -/
