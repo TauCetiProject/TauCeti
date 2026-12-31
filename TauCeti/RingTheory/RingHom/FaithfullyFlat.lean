@@ -419,7 +419,12 @@ public theorem faithfullyFlat_range_of_flat_of_isClosed {R A B : Type*}
     Module.FaithfullyFlat f.range B := by
   let : Algebra A B := f.toAlgebra
   let : Algebra A f.range := f.rangeRestrict.toAlgebra
-  have : IsScalarTower A f.range B := IsScalarTower.of_algebraMap_eq' rfl
+  -- The algebra map from the range is the ring map of f.range.val. The two local
+  -- algebra structures above use f and its range restriction as their structure maps.
+  have hfac : (algebraMap f.range B).comp f.rangeRestrict.toRingHom = f.toRingHom :=
+    (AlgHom.comp_toRingHom f.range.val f.rangeRestrict).symm.trans
+      (congrArg (fun g : A →ₐ[R] B ↦ g.toRingHom) (AlgHom.val_comp_rangeRestrict f))
+  have : IsScalarTower A f.range B := IsScalarTower.of_algebraMap_eq' hfac.symm
   have : Module.Flat A B := hf
   have : Algebra.IsEpi A f.range :=
     Algebra.isEpi_of_surjective_algebraMap A f.range f.rangeRestrict_surjective
@@ -438,7 +443,7 @@ public theorem faithfullyFlat_range_of_flat_of_isClosed {R A B : Type*}
   obtain ⟨q, hq⟩ := hp
   refine ⟨q, PrimeSpectrum.comap_injective_of_surjective f.rangeRestrict.toRingHom
     f.rangeRestrict_surjective ?_⟩
-  rw [← PrimeSpectrum.comap_comp_apply]
+  rw [← PrimeSpectrum.comap_comp_apply, hfac]
   exact hq
 
 /-- The product of the principal localizations of a finite Zariski cover is a faithfully flat,

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Homomorphisms with open kernel from a dense domain
@@ -32,11 +33,10 @@ variable {D G J : Type*} [TopologicalSpace G] [Group G] [MulOneClass J]
 /-- Two homomorphisms with open kernels that agree on a dense image are equal. -/
 theorem monoidHom_eq_of_comp_eq [MulOneClass D] [SeparatelyContinuousMul G] {ι : D →* G}
     (hι : DenseRange ι) {Φ Ψ : G →* J} (hΦ : IsOpen (Φ.ker : Set G))
-    (hΨ : IsOpen (Ψ.ker : Set G)) (h : Φ.comp ι = Ψ.comp ι) : Φ = Ψ := by
-  let _ : TopologicalSpace J := ⊥
-  have : DiscreteTopology J := ⟨rfl⟩
-  exact DFunLike.coe_injective <| hι.equalizer (Φ.isLocallyConstant_of_isOpen_ker hΦ).continuous
-    (Ψ.isLocallyConstant_of_isOpen_ker hΨ).continuous (funext fun d ↦ DFunLike.congr_fun h d)
+    (hΨ : IsOpen (Ψ.ker : Set G)) (h : Φ.comp ι = Ψ.comp ι) : Φ = Ψ :=
+  DFunLike.coe_injective <| (Φ.isLocallyConstant_of_isOpen_ker hΦ).ext_on
+    (Ψ.isLocallyConstant_of_isOpen_ker hΨ) hι <|
+      Set.forall_mem_range.2 fun d ↦ DFunLike.congr_fun h d
 
 /-- **Extension from a dense domain.** Let `ι : D →* G` have dense image and let `φ : D →* J` be
 trivial on the preimage of a neighbourhood `U` of `1`. Then `φ = Φ ∘ ι` for a homomorphism
