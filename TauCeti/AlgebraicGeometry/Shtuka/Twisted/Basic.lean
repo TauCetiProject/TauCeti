@@ -204,14 +204,18 @@ isomorphism is the canonical one. -/
 @[expose]
 def ofBundle [IsEmpty I] (D : σ → X.IdealSheafData) :
     IwahoriBundle D n ⥤ TwistedShtuka (.ofDivisors ha f S D) c n x μ 0 :=
-  -- Every bundle of a constant chain is the given Iwahori bundle, by definition
-  -- (`IwahoriHeckeChain.bundleFunctor_obj_const_obj`, `bundleFunctor_map_const_map`). So the
-  -- isomorphism below is one between the first and the last bundle of the constant chain.
+  -- The first and the last isomorphism identify the bundles of the constant chain with the given
+  -- Iwahori bundle.
   Inserter.IsoInserter.lift
     (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D ⋙ IwahoriHeckeChain.const _ n _ c _ μ)
-    (Functor.isoWhiskerLeft (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D ⋙
+    (Functor.isoWhiskerLeft (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D)
+        (Functor.isoWhiskerRight (IwahoriHeckeChain.constCompBundleFunctorIso _ n _ c _ μ 0)
+          ((FrobeniusDivisors.ofDivisors ha f S D).frobeniusTwist n ⋙ shiftFunctor _ 0)) ≪≫
+      Functor.isoWhiskerLeft (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D ⋙
         (FrobeniusDivisors.ofDivisors ha f S D).frobeniusTwist n) (shiftFunctorZero _ _) ≪≫
-      FrobeniusDivisors.pullbackIwahoriBundleCompFrobeniusTwist ha f S n D)
+      FrobeniusDivisors.pullbackIwahoriBundleCompFrobeniusTwist ha f S n D ≪≫
+      Functor.isoWhiskerLeft (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D)
+        (IwahoriHeckeChain.constCompBundleFunctorIso _ n _ c _ μ (Fin.last m)).symm)
 
 variable {D : σ → X.IdealSheafData} [IsEmpty I]
 
@@ -235,10 +239,21 @@ theorem ofBundle_obj_frobeniusIso_hom_hom_app (E : IwahoriBundle D n) {d : σ �
       (((FrobeniusDivisors.ofDivisors ha f S D).frobeniusTwist n).obj
           ((FrobeniusDivisors.pullbackIwahoriBundle ha f S n D).obj E)).obj.map g ≫
         ((FrobeniusDivisors.pullbackIwahoriBundleCompFrobeniusTwist ha f S n D).hom.app
-          E).hom.app d :=
-  -- The Frobenius isomorphism is the composite of the comparison of `⟦0⟧` with the identity and of
-  -- the isomorphism on the right-hand side, by definition.
-  congrArg (· ≫ _) (IwahoriBundle.shiftFunctorZero_hom_app_hom_app _ g)
+          E).hom.app d := by
+  let E' := (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D).obj E
+  have h₀ := (congrArg (Scheme.Modules.pullback
+      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
+    (IwahoriHeckeChain.constCompBundleFunctorIso_hom_app_hom_app (U := legsCompl c x) (c := c)
+      (γ := fun i ↦ graphSection (x i)) (μ := μ) 0 E' ((d + 0).mapDomain id))).trans
+    (CategoryTheory.Functor.map_id _ _)
+  have h₁ := IwahoriBundle.shiftFunctorZero_hom_app_hom_app
+    (((FrobeniusDivisors.ofDivisors ha f S D).frobeniusTwist n).obj E') g
+  have h₂ := IwahoriHeckeChain.constCompBundleFunctorIso_inv_app_hom_app (U := legsCompl c x)
+    (c := c) (γ := fun i ↦ graphSection (x i)) (μ := μ) (Fin.last m) E' d
+  -- The Frobenius isomorphism is the composite of these members and of the isomorphism on the
+  -- right-hand side, by definition.
+  exact (congr($h₀ ≫ $h₁ ≫ _ ≫ $h₂)).trans
+    ((Category.id_comp _).trans (congrArg (_ ≫ ·) (Category.comp_id _)))
 
 end Constant
 

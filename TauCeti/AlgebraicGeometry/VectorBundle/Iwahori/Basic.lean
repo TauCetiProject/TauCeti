@@ -284,9 +284,6 @@ theorem toFixedRank_map_eq_iff {E F : IwahoriBundle D n} {φ : E ⟶ F}
 
 /-- The inclusion `E(d) ⟶ E(d')` of members of an Iwahori bundle, as a morphism of vector bundles of
 rank `n`. -/
--- The body is exposed so that the system of vector bundles `E(d)` with these maps has `E.obj` as
--- its underlying system of modules by definition.
-@[expose]
 def toFixedRankMap (E : IwahoriBundle D n) (f : d ⟶ d') :
     (toFixedRank D n d).obj E ⟶ (toFixedRank D n d').obj E :=
   ObjectProperty.homMk (ObjectProperty.homMk (E.obj.map f))

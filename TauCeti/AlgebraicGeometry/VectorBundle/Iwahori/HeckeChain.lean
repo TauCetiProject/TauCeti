@@ -31,7 +31,8 @@ where `C(d)` is the chain of the `E_j(d)`.
 * `IwahoriHeckeChain.bundleFunctor`: the `j`-th Iwahori bundle of a chain;
 * the instance `HasShift (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)`: the fractional twists of all
   bundles of a chain;
-* `IwahoriHeckeChain.const`: the constant chain of an Iwahori bundle, if there are no `γ_i`.
+* `IwahoriHeckeChain.const`: the constant chain of an Iwahori bundle, if there are no `γ_i`, and
+  `IwahoriHeckeChain.constCompBundleFunctorIso`: its bundles are the given Iwahori bundle.
 
 ## References
 
@@ -262,8 +263,11 @@ def const [IsEmpty I] : IwahoriBundle D n ⥤ IwahoriHeckeChain D n U c γ μ wh
           map_id _ := by rw [IwahoriBundle.toFixedRankMap_id, CategoryTheory.Functor.map_id]
           map_comp _ _ := by rw [← IwahoriBundle.toFixedRankMap_comp, Functor.map_comp] }
       property :=
-        { -- The members of the `j`-th bundle of the constant chain are those of `E`, by definition.
-          isIwahoriChain _ := E.property
+        { -- The members of the `j`-th bundle of the constant chain are those of `E`, by definition,
+          -- and its maps are those of `E` by `IwahoriBundle.toFixedRankMap_hom_hom`.
+          isIwahoriChain _ := E.property.of_iso (NatIso.ofComponents (fun d ↦ Iso.refl (E.obj.obj d))
+            fun f ↦ (Category.comp_id _).trans
+              ((E.toFixedRankMap_hom_hom f).symm.trans (Category.id_comp _).symm))
           isElementaryOfSign _ := ModificationChain.isElementaryOfSign_iff.mpr isEmptyElim } }
   map φ := ObjectProperty.homMk
     { app d := (ModificationChain.const n U).map ((IwahoriBundle.toFixedRank D n d).map φ)
@@ -293,17 +297,33 @@ theorem const_map_hom_app [IsEmpty I] {E F : IwahoriBundle D n} (φ : E ⟶ F) (
       (ModificationChain.const n U).map ((IwahoriBundle.toFixedRank D n d).map φ) :=
   (rfl)
 
-/-- Every Iwahori bundle of the constant chain of `E` is `E`. -/
+variable (D n U c γ μ) in
+/-- Every Iwahori bundle of the constant chain of `E` is `E`, functorially in `E`. -/
+def constCompBundleFunctorIso [IsEmpty I] (j : Fin (m + 1)) :
+    const D n U c γ μ ⋙ bundleFunctor D n U c γ μ j ≅ 𝟭 _ :=
+  NatIso.ofComponents (fun E ↦ ObjectProperty.isoMk _ (NatIso.ofComponents
+    -- The members of the two Iwahori bundles agree by definition, see `bundleFunctor_obj_obj_obj`
+    -- and `const_obj_obj_obj`, and their maps agree by `IwahoriBundle.toFixedRankMap_hom_hom`.
+    (fun d ↦ Iso.refl (E.obj.obj d)) fun f ↦ (Category.comp_id _).trans
+      ((E.toFixedRankMap_hom_hom f).trans (Category.id_comp _).symm))) fun φ ↦ by
+    ext d : 3
+    -- Both sides are the component of `φ` at `d` by definition.
+    exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The members of the isomorphism of a bundle of the constant chain of `E` with `E` are
+identities. -/
 @[simp]
-theorem bundleFunctor_obj_const_obj [IsEmpty I] (E : IwahoriBundle D n) (j : Fin (m + 1)) :
-    (bundleFunctor D n U c γ μ j).obj ((const D n U c γ μ).obj E) = E :=
+theorem constCompBundleFunctorIso_hom_app_hom_app [IsEmpty I] (j : Fin (m + 1))
+    (E : IwahoriBundle D n) (d : σ →₀ ℤ) :
+    ((constCompBundleFunctorIso D n U c γ μ j).hom.app E).hom.app d = 𝟙 (E.obj.obj d) :=
   (rfl)
 
-/-- The constant chain of a morphism `φ` acts on every Iwahori bundle by `φ`. -/
+/-- The members of the isomorphism of `E` with a bundle of the constant chain of `E` are
+identities. -/
 @[simp]
-theorem bundleFunctor_map_const_map [IsEmpty I] {E F : IwahoriBundle D n} (φ : E ⟶ F)
-    (j : Fin (m + 1)) :
-    (bundleFunctor D n U c γ μ j).map ((const D n U c γ μ).map φ) = φ :=
+theorem constCompBundleFunctorIso_inv_app_hom_app [IsEmpty I] (j : Fin (m + 1))
+    (E : IwahoriBundle D n) (d : σ →₀ ℤ) :
+    ((constCompBundleFunctorIso D n U c γ μ j).inv.app E).hom.app d = 𝟙 (E.obj.obj d) :=
   (rfl)
 
 end IwahoriHeckeChain
