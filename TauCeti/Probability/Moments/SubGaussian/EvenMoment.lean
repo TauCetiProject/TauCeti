@@ -122,10 +122,12 @@ theorem integral_norm_pow_two_mul_le (h : IsSubgaussianVector x c μ) (m : ℕ) 
         rw [← mul_pow, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         ring
 
-/-- The `L^{2m}` norm, `m ≠ 0`, of a sub-Gaussian vector of variance proxy `c` in a real inner
-product space of finite dimension `d` is at most `√(d e m c)`. -/
-theorem eLpNorm_two_mul_le (h : IsSubgaussianVector x c μ) {m : ℕ} (hm : m ≠ 0) :
+/-- The `L^{2m}` norm of a sub-Gaussian vector of variance proxy `c` in a real inner product space
+of finite dimension `d` is at most `√(d e m c)`, for every `m`. -/
+theorem eLpNorm_two_mul_le (h : IsSubgaussianVector x c μ) (m : ℕ) :
     eLpNorm x (2 * m) μ ≤ ENNReal.ofReal √(finrank ℝ E * exp 1 * m * c) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp [eLpNorm_exponent_zero (h.memLp 1).aestronglyMeasurable]
   have hp0 : ((2 * m : ℕ) : ℝ≥0∞) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero hm
   have hmem : MemLp x (2 * m : ℕ) μ := mod_cast h.memLp (2 * m : ℕ)
   rw [show (2 * m : ℝ≥0∞) = (2 * m : ℕ) by push_cast; rfl,

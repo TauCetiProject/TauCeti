@@ -11,6 +11,7 @@ public import TauCeti.Probability.Moments.SubGaussian.Vector
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.Circle.AddChar
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Moments.SubGaussian.EvenMoment
 
@@ -54,26 +55,8 @@ open scoped ComplexConjugate ENNReal NNReal
 
 namespace MulDissociated
 
-variable {G : Type*} [AddCommGroup G]
-
-/-- A product over `u` of the terms `d ψ * ψ x` and over `v` of their conjugates is a multiple of
-the character `(∏ ψ ∈ u, ψ) / ∏ ψ ∈ v, ψ`. -/
-private theorem prod_mul_prod_conj_eq (u v : Finset (AddChar G Circle)) (d : AddChar G Circle → ℂ)
-    (x : G) :
-    (∏ ψ ∈ u, d ψ * ψ x) * ∏ ψ ∈ v, conj (d ψ * ψ x) =
-      ((∏ ψ ∈ u, d ψ) * ∏ ψ ∈ v, conj (d ψ)) *
-        (((∏ ψ ∈ u, ψ) / ∏ ψ ∈ v, ψ : AddChar G Circle) x : ℂ) := by
-  have hprod (s : Finset (AddChar G Circle)) :
-      (((∏ ψ ∈ s, ψ : AddChar G Circle) x : Circle) : ℂ) = ∏ ψ ∈ s, (ψ x : ℂ) := by
-    rw [AddChar.prod_eq_sum, AddChar.sum_apply]
-    exact map_prod Circle.coeHom _ _
-  rw [AddChar.div_apply', Circle.coe_div, div_eq_mul_inv, ← Circle.coe_inv, Circle.coe_inv_eq_conj,
-    hprod, hprod, map_prod]
-  simp only [map_mul, prod_mul_distrib]
-  ring
-
-variable [MeasurableSpace G] [MeasurableAdd G] {μ : Measure G} [μ.IsAddLeftInvariant]
-  [IsProbabilityMeasure μ] {Δ : Finset (AddChar G Circle)}
+variable {G : Type*} [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd G] {μ : Measure G}
+  [μ.IsAddLeftInvariant] [IsProbabilityMeasure μ] {Δ : Finset (AddChar G Circle)}
 
 /-- For `u ⊆ t ⊆ Δ` with `t` nonempty and `Δ` dissociated, `∏ ψ ∈ u, ψ` and `∏ ψ ∈ t \ u, ψ` are
 different characters, hence orthogonal. -/
@@ -84,12 +67,12 @@ private theorem integral_prod_mul_prod_conj_eq_zero [DecidableEq (AddChar G Circ
   have hne : ∏ ψ ∈ u, ψ ≠ ∏ ψ ∈ t \ u, ψ := fun h ↦
     sdiff_ne_right.2 (.inl ht₀.ne_empty)
       (hΔ (coe_subset.2 (hu.trans ht)) (coe_subset.2 (sdiff_subset.trans ht)) h).symm
-  simp_rw [prod_mul_prod_conj_eq, integral_const_mul]
+  simp_rw [TauCeti.prod_mul_addChar_mul_prod_conj _ _ d (fun ψ ↦ ψ), integral_const_mul]
   rw [AddChar.integral_eq_ite, ite_eq_right (div_eq_one.not.2 hne), mul_zero]
 
-/-- **Riesz products over dissociated characters.** If `Δ` is a finite dissociated set of
-characters of an abelian group with invariant probability measure `μ`, then the factors
-`a ψ + Re (d ψ * ψ x)`, `ψ ∈ Δ`, integrate as if they were independent:
+/-- **Riesz products over dissociated characters.** If `Δ` is a finite dissociated set of almost
+everywhere strongly measurable characters of an abelian group with invariant probability measure
+`μ`, then the factors `a ψ + Re (d ψ * ψ x)`, `ψ ∈ Δ`, integrate as if they were independent:
 `∫ x, ∏ ψ ∈ Δ, (a ψ + Re (d ψ * ψ x)) ∂μ = ∏ ψ ∈ Δ, a ψ`. -/
 theorem integral_prod_add_re_mul (hΔ : MulDissociated (Δ : Set (AddChar G Circle)))
     (hmeas : ∀ ψ ∈ Δ, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ)
@@ -127,8 +110,8 @@ theorem integral_prod_add_re_mul (hΔ : MulDissociated (Δ : Set (AddChar G Circ
       (mem_powerset.1 hu) (ne_empty_iff_nonempty.1 ht₀), mul_zero]
 
 /-- **Exponential moments of a sum of dissociated characters.** If `Δ` is a finite dissociated set
-of characters of an abelian group with invariant probability measure `μ`, then
-`∫ x, exp (Re (∑ ψ ∈ Δ, c ψ * ψ x)) ∂μ ≤ exp ((∑ ψ ∈ Δ, ‖c ψ‖ ^ 2) / 2)`. -/
+of almost everywhere strongly measurable characters of an abelian group with invariant probability
+measure `μ`, then `∫ x, exp (Re (∑ ψ ∈ Δ, c ψ * ψ x)) ∂μ ≤ exp ((∑ ψ ∈ Δ, ‖c ψ‖ ^ 2) / 2)`. -/
 theorem integral_exp_re_sum_mul_le (hΔ : MulDissociated (Δ : Set (AddChar G Circle)))
     (hmeas : ∀ ψ ∈ Δ, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ) (c : AddChar G Circle → ℂ) :
     ∫ x, Real.exp (∑ ψ ∈ Δ, c ψ * ψ x).re ∂μ ≤ Real.exp ((∑ ψ ∈ Δ, ‖c ψ‖ ^ 2) / 2) := by
@@ -169,9 +152,9 @@ theorem integral_exp_re_sum_mul_le (hΔ : MulDissociated (Δ : Set (AddChar G Ci
     _ = Real.exp ((∑ ψ ∈ Δ, ‖c ψ‖ ^ 2) / 2) := by rw [← Real.exp_sum, sum_div]
 
 /-- **A sum of dissociated characters is sub-Gaussian.** If `Δ` is a finite dissociated set of
-characters of an abelian group with invariant probability measure `μ`, then the complex random
-variable `∑ ψ ∈ Δ, c ψ * ψ` is sub-Gaussian with variance proxy `∑ ψ ∈ Δ, ‖c ψ‖ ^ 2`, its second
-moment. -/
+almost everywhere strongly measurable characters of an abelian group with invariant probability
+measure `μ`, then the complex random variable `∑ ψ ∈ Δ, c ψ * ψ` is sub-Gaussian with variance proxy
+`∑ ψ ∈ Δ, ‖c ψ‖ ^ 2`, its second moment. -/
 theorem isSubgaussianVector_sum_mul (hΔ : MulDissociated (Δ : Set (AddChar G Circle)))
     (hmeas : ∀ ψ ∈ Δ, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ) (c : AddChar G Circle → ℂ) :
     TauCeti.IsSubgaussianVector (fun x ↦ ∑ ψ ∈ Δ, c ψ * ψ x) (∑ ψ ∈ Δ, ‖c ψ‖₊ ^ 2) μ := by
@@ -196,8 +179,8 @@ theorem isSubgaussianVector_sum_mul (hΔ : MulDissociated (Δ : Set (AddChar G C
     push_cast
     ring
 
-/-- **Rudin's inequality**, moment form. If `Δ` is a finite dissociated set of characters of an
-abelian group with invariant probability measure `μ`, then
+/-- **Rudin's inequality**, moment form. If `Δ` is a finite dissociated set of almost everywhere
+strongly measurable characters of an abelian group with invariant probability measure `μ`, then
 `∫ x, ‖∑ ψ ∈ Δ, c ψ * ψ x‖ ^ (2m) ∂μ ≤ (2 e m ∑ ψ ∈ Δ, ‖c ψ‖ ^ 2) ^ m` for every `m`. -/
 theorem integral_norm_sum_mul_pow_le (hΔ : MulDissociated (Δ : Set (AddChar G Circle)))
     (hmeas : ∀ ψ ∈ Δ, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ) (c : AddChar G Circle → ℂ)
@@ -207,9 +190,9 @@ theorem integral_norm_sum_mul_pow_le (hΔ : MulDissociated (Δ : Set (AddChar G 
   simpa [Complex.finrank_real_complex] using
     (hΔ.isSubgaussianVector_sum_mul hmeas c).integral_norm_pow_two_mul_le m
 
-/-- **Rudin's inequality.** If `Δ` is a finite dissociated set of characters of an abelian group
-with invariant probability measure `μ`, then every `f = ∑ ψ ∈ Δ, c ψ * ψ` satisfies
-`‖f‖_{2m} ≤ √(2 e m) ‖f‖₂` for every natural number `m`. -/
+/-- **Rudin's inequality.** If `Δ` is a finite dissociated set of almost everywhere strongly
+measurable characters of an abelian group with invariant probability measure `μ`, then every
+`f = ∑ ψ ∈ Δ, c ψ * ψ` satisfies `‖f‖_{2m} ≤ √(2 e m) ‖f‖₂` for every natural number `m`. -/
 theorem eLpNorm_sum_mul_le (hΔ : MulDissociated (Δ : Set (AddChar G Circle)))
     (hmeas : ∀ ψ ∈ Δ, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ) (c : AddChar G Circle → ℂ)
     (m : ℕ) :
@@ -217,11 +200,9 @@ theorem eLpNorm_sum_mul_le (hΔ : MulDissociated (Δ : Set (AddChar G Circle)))
       ENNReal.ofReal √(2 * Real.exp 1 * m) * eLpNorm (fun x ↦ ∑ ψ ∈ Δ, c ψ * ψ x) 2 μ := by
   have hsub := hΔ.isSubgaussianVector_sum_mul hmeas c
   have h2 : MemLp (fun x ↦ ∑ ψ ∈ Δ, c ψ * ψ x) 2 μ := mod_cast hsub.memLp 2
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp [eLpNorm_exponent_zero h2.aestronglyMeasurable]
   rw [MemLp.eLpNorm_two_eq_ofReal_sqrt_integral h2,
-    AddChar.integral_norm_sum_mul_sq hmeas, ← ENNReal.ofReal_mul (Real.sqrt_nonneg _),
+    TauCeti.integral_norm_sum_mul_addChar_sq hmeas, ← ENNReal.ofReal_mul (Real.sqrt_nonneg _),
     ← Real.sqrt_mul (by positivity)]
-  simpa [Complex.finrank_real_complex] using hsub.eLpNorm_two_mul_le hm
+  simpa [Complex.finrank_real_complex] using hsub.eLpNorm_two_mul_le m
 
 end MulDissociated

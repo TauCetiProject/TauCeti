@@ -12,6 +12,8 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Complex.Circle.AddChar
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Integrals and Fourier coefficients of additive characters
@@ -33,7 +35,7 @@ the product of its integrals.
   subgroup on which it is nontrivial vanish.
 * `AddChar.integral_eq_ite`: orthogonality of a `Circle`-valued additive character against any
   right-invariant probability measure.
-* `AddChar.integral_norm_sum_mul_sq`: Parseval's identity for a finite sum of characters.
+* `TauCeti.integral_norm_sum_mul_addChar_sq`: Parseval's identity for a finite sum of characters.
 * `AddChar.tsum_eq_integral_tsum_smul`: term-by-term extraction of the trivial-character sub-sum
   of an absolutely summable Banach-space series.
 * `AddChar.integral_inv_smul_tsum_coe_circle_smul`: extraction at a tested character.
@@ -186,38 +188,6 @@ theorem integral_inv_smul_integral_tsum_coe_circle_smul {X : Type*}
       (hs.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_integral_le_integral_norm _))
   · simp [integral_of_not_completeSpace hE]
 
-/-- **Parseval's identity for a finite character sum.** Distinct characters are orthonormal in
-`L²(μ)` for an invariant probability measure `μ`, so
-`∫ x, ‖∑ ψ ∈ s, c ψ * ψ x‖ ^ 2 ∂μ = ∑ ψ ∈ s, ‖c ψ‖ ^ 2`. -/
-theorem integral_norm_sum_mul_sq {s : Finset (AddChar G Circle)}
-    (hs : ∀ ψ ∈ s, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ) (c : AddChar G Circle → ℂ) :
-    ∫ x, ‖∑ ψ ∈ s, c ψ * ψ x‖ ^ 2 ∂μ = ∑ ψ ∈ s, ‖c ψ‖ ^ 2 := by
-  have hchar (ψ χ : AddChar G Circle) (x : G) :
-      c ψ * ψ x * conj (c χ * χ x) = c ψ * conj (c χ) * ((ψ - χ : AddChar G Circle) x : ℂ) := by
-    rw [sub_apply', Circle.coe_div, map_mul, ← Circle.coe_inv_eq_conj, Circle.coe_inv]
-    ring
-  have hint {ψ χ : AddChar G Circle} (hψ : ψ ∈ s) (hχ : χ ∈ s) :
-      Integrable (fun x ↦ c ψ * ψ x * conj (c χ * χ x)) μ :=
-    .of_bound (((hs ψ hψ).const_mul _).mul
-      (Complex.continuous_conj.comp_aestronglyMeasurable ((hs χ hχ).const_mul _)))
-      (‖c ψ‖ * ‖c χ‖) (.of_forall fun x ↦ by simp)
-  refine Complex.ofReal_injective ?_
-  calc ((∫ x, ‖∑ ψ ∈ s, c ψ * ψ x‖ ^ 2 ∂μ : ℝ) : ℂ)
-      = ∫ x, ∑ ψ ∈ s, ∑ χ ∈ s, c ψ * ψ x * conj (c χ * χ x) ∂μ := by
-        rw [← integral_complex_ofReal]
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        simp only [Complex.ofReal_pow, ← Complex.mul_conj', map_sum, Finset.sum_mul_sum]
-    _ = ∑ ψ ∈ s, ∑ χ ∈ s, if ψ = χ then c ψ * conj (c χ) else 0 := by
-        rw [integral_finsetSum _ fun ψ hψ ↦ integrable_finsetSum _ fun χ hχ ↦ hint hψ hχ]
-        refine Finset.sum_congr rfl fun ψ hψ ↦ ?_
-        rw [integral_finsetSum _ fun χ hχ ↦ hint hψ hχ]
-        refine Finset.sum_congr rfl fun χ _ ↦ ?_
-        simp_rw [hchar, integral_const_mul, integral_eq_ite, one_eq_zero, sub_eq_zero, mul_ite,
-          mul_one, mul_zero]
-    _ = ((∑ ψ ∈ s, ‖c ψ‖ ^ 2 : ℝ) : ℂ) := by
-        rw [Complex.ofReal_sum]
-        exact Finset.sum_congr rfl fun ψ hψ ↦ by simp [hψ, Complex.mul_conj']
-
 end FourierCoefficients
 
 /-- If `f : G → E` satisfies the quasi-periodicity relation `∀ x, c • f (x + a) = f x` and
@@ -278,3 +248,31 @@ theorem integral_convolutionPower (hψ : Measurable ψ) (μ : Measure M) [SFinit
 end Convolution
 
 end AddChar
+
+namespace TauCeti
+
+/-- **Parseval's identity for a finite character sum.** Distinct almost everywhere strongly
+measurable characters are orthonormal in `L²(μ)` for an invariant probability measure `μ`, so
+`∫ x, ‖∑ ψ ∈ s, c ψ * ψ x‖ ^ 2 ∂μ = ∑ ψ ∈ s, ‖c ψ‖ ^ 2` for a finite set `s` of such characters. -/
+theorem integral_norm_sum_mul_addChar_sq {G : Type*} [AddCommGroup G] [MeasurableSpace G]
+    [MeasurableAdd G] {μ : Measure G} [μ.IsAddLeftInvariant] [IsProbabilityMeasure μ]
+    {s : Finset (AddChar G Circle)} (hs : ∀ ψ ∈ s, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ)
+    (c : AddChar G Circle → ℂ) :
+    ∫ x, ‖∑ ψ ∈ s, c ψ * ψ x‖ ^ 2 ∂μ = ∑ ψ ∈ s, ‖c ψ‖ ^ 2 := by
+  have hchar (ψ χ : AddChar G Circle) (x : G) :
+      c χ * χ x * conj (c ψ * ψ x) = c χ * conj (c ψ) * ((χ / ψ : AddChar G Circle) x : ℂ) := by
+    simpa only [Finset.prod_singleton] using
+      prod_mul_addChar_mul_prod_conj {χ} {ψ} c (fun φ ↦ φ) x
+  have hmem (ψ) (hψ : ψ ∈ s) : MemLp (fun x ↦ c ψ * ψ x) 2 μ :=
+    .of_bound ((hs ψ hψ).const_mul _) ‖c ψ‖ (.of_forall fun x ↦ by simp)
+  rw [integral_norm_sum_sq_of_pairwise_integral_inner_eq_zero
+    (fun ψ hψ χ hχ ↦ (hmem ψ hψ).integrable_inner (hmem χ hχ)) fun ψ hψ χ hχ hne ↦ ?_]
+  · simp
+  · have hint : Integrable (fun x ↦ c χ * χ x * conj (c ψ * ψ x)) μ :=
+      (hmem χ hχ).integrable_mul (hmem ψ hψ).star
+    simp_rw [Complex.inner]
+    refine (integral_re hint).trans ?_
+    simp_rw [hchar, integral_const_mul]
+    rw [AddChar.integral_eq_ite, ite_eq_right (div_eq_one.not.2 hne.symm), mul_zero, map_zero]
+
+end TauCeti
