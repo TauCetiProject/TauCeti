@@ -34,9 +34,9 @@ over `k` with kernel `N`, central or not, and give `Γ` a topology for which it 
 the discrete group `G(L)`. For a Galois extension of fields the Krull topology has this property if
 `G` is of finite type or `L/k` is finite. If `G(L) → Q(L)` is surjective, a rational point of `Q`
 defines a class in `H¹(Γ, N(L))`, which is trivial exactly when the point lifts to `G(k)`. So
-`G(k) → Q(k)` is surjective if `G(L) → Q(L)` is and `H¹(Γ, N(L))` is trivial. If `k` is a perfect field and `L` is
-its algebraic closure, the first condition holds for every quotient homomorphism of groups of finite
-type. For the kernels `GLₙ` and `SLₙ` the second one is Hilbert's Theorem 90.
+`G(k) → Q(k)` is surjective if `G(L) → Q(L)` is and `H¹(Γ, N(L))` is trivial. If `k` is a perfect
+field and `L` is its algebraic closure, the first condition holds for every quotient homomorphism of
+groups of finite type. For the kernels `GLₙ` and `SLₙ` the second one is Hilbert's Theorem 90.
 
 ## Main declarations
 
