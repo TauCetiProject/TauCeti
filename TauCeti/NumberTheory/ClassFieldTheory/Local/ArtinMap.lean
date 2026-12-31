@@ -385,6 +385,22 @@ theorem ker_artinMap_eq_iInf :
 
 /-! ### Norm functoriality -/
 
+variable {K} in
+/-- If `σ` represents the absolute Artin symbol of `x ∈ Kˣ` for the local class formation of `K`,
+then its class in `G_K ⧸ V` represents the Artin symbol of `x` in the layer `V ◁ G_K`. -/
+private theorem artinMap_localGroundEquiv_of_absoluteArtinMap_eq
+    (V : OpenNormalSubgroup (AbsoluteGaloisGroup K)) {x : Kˣ} (σ : (ofOpenNormal V).ground)
+    (hσ : (localClassFormation K).absoluteArtinMap
+        (unitsLevelEquiv (Algebra.ofId K (SeparableClosure K))
+          (fixedField_toSubgroup_top_eq_fieldRange K)
+          (Additive.ofMul x)) =
+      Additive.ofMul ((σ : AbsoluteGaloisGroup K) :
+        TopologicalAbelianization (AbsoluteGaloisGroup K))) :
+    (localClassFormation K).artinMap (ofOpenNormal V) (localGroundEquiv K V (Additive.ofMul x)) =
+      Additive.ofMul (Group.Abelianization.of (σ : (ofOpenNormal V).Gal)) := by
+  rw [← groundEquivOfOpenNormal_unitsLevelEquiv,
+    ← ClassFormation.abelianizationRestrict_absoluteArtinMap, hσ, abelianizationRestrict_mk]
+
 section Norm
 
 variable {K} (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L]
@@ -427,13 +443,7 @@ private theorem abelianizationRestrict_absoluteArtinMap_normUnits
       (congrArg (T.groundNorm (unitsFormation K))
         (groundEquiv_localFormationLayerEquiv_localGroundEquiv K L iota V' _).symm)
   -- In the layer `V' ◁ G_L`, the finite Artin symbol of `x` is the class of `τ`.
-  have hL : (localClassFormation L).artinMap (ofOpenNormal V')
-        (localGroundEquiv L V' (Additive.ofMul x)) =
-      Additive.ofMul (Group.Abelianization.of
-        ((⟨τ, hτV'⟩ : (ofOpenNormal V').ground) : (ofOpenNormal V').Gal)) :=
-    (congrArg _ (groundEquivOfOpenNormal_unitsLevelEquiv L V' x).symm).trans
-      (((localClassFormation L).abelianizationRestrict_absoluteArtinMap V' _).symm.trans
-        ((congrArg _ hτ).trans (abelianizationRestrict_mk V' ⟨τ, hτV'⟩)))
+  have hL := artinMap_localGroundEquiv_of_absoluteArtinMap_eq V' ⟨τ, hτV'⟩ hτ
   -- Pass to the layer `V ◁ G_K`, apply the Artin-Tate norm diagram to `hNx`, and compare the two
   -- local class formations to reach `hL`.
   refine ((localClassFormation K).abelianizationRestrict_absoluteArtinMap V _).trans ?_
@@ -520,6 +530,10 @@ private theorem transferHom_layerRestriction_localFormationMap
   let ρ : TopologicalAbelianization (AbsoluteGaloisGroup L) →* Group.Abelianization
       ((ofOpenNormal V').localFormationMap K L iota).Gal :=
     MonoidHom.toAdditive.symm ((E.toAdditive : _ →+ _).comp (abelianizationRestrict V'))
+  have hρ_apply (τ : AbsoluteGaloisGroup L) : ρ (τ : TopologicalAbelianization _) =
+      E (abelianizationRestrict V' (Additive.ofMul
+        (τ : TopologicalAbelianization (AbsoluteGaloisGroup L)))).toMul := by
+    simp [ρ]
   let f : AbsoluteGaloisGroup K →* (ofOpenNormal V).Gal :=
     (galOfOpenNormalEquiv V).symm.toMonoidHom.comp (QuotientGroup.mk' V.toSubgroup)
   have hf (g : (ofOpenNormal V).ground) : f g = (g : (ofOpenNormal V).Gal) :=
@@ -537,9 +551,8 @@ private theorem transferHom_layerRestriction_localFormationMap
     obtain rfl : y = QuotientGroup.mk ⟨_, hτ⟩ := T.galHom_injective <| by
       rw [← hy, hf ⟨_, hground _⟩, LayerRestriction.galHom_mk]
       exact congrArg _ (Subtype.ext (Subgroup.coe_inclusion T.ground_toSubgroup_le ⟨_, hτ⟩).symm)
-    refine Eq.symm ((congrArg E (congrArg Additive.toMul
-      (abelianizationRestrict_mk V' ⟨τ, by simp⟩))).trans ?_)
-    rw [toMul_ofMul, Group.abelianizationCongr_of,
+    rw [hρ_apply, abelianizationRestrict_mk V' ⟨τ, by simp⟩, toMul_ofMul,
+      Group.abelianizationCongr_of,
       localFormationLayerEquiv_galEquiv_mk K L iota _ _ ⟨_, hτ⟩ rfl]
   rw [T.transferHom_of, ← hf, ← MonoidHom.transfer_comp_ofInjective_symm_apply
     (injective_localFormationHom K L iota) T.galHom_injective
@@ -582,13 +595,7 @@ private theorem abelianizationRestrict_absoluteArtinMap_unitsMap
     (groundEquiv_localFormationLayerEquiv_localGroundEquiv K L iota V' _).trans
       (groundInclusion_layerRestriction_localFormationMap K L iota V hV _).symm
   -- In the layer `V ◁ G_K`, the finite Artin symbol of `x` is the class of `σ`.
-  have hK : (localClassFormation K).artinMap (ofOpenNormal V)
-        (localGroundEquiv K V (Additive.ofMul x)) =
-      Additive.ofMul (Group.Abelianization.of
-        ((⟨σ, hσV⟩ : (ofOpenNormal V).ground) : (ofOpenNormal V).Gal)) :=
-    (congrArg _ (groundEquivOfOpenNormal_unitsLevelEquiv K V x).symm).trans
-      (((localClassFormation K).abelianizationRestrict_absoluteArtinMap V _).symm.trans
-        ((congrArg _ hσ).trans (abelianizationRestrict_mk V ⟨σ, hσV⟩)))
+  have hK := artinMap_localGroundEquiv_of_absoluteArtinMap_eq V ⟨σ, hσV⟩ hσ
   -- Pass to the layer over `K` and apply the Artin-Tate diagram for the inclusion of levels.
   refine ((localClassFormation L).abelianizationRestrict_absoluteArtinMap V' _).trans
     ((congrArg ((localClassFormation L).artinMap (ofOpenNormal V'))

@@ -139,9 +139,11 @@ variable (κ) in
 theorem _root_.AlgHom.exists_isLocalWeilMap :
     ∃ φ : WeilGroup (v.adicCompletion K) →* RelativeGlobalWeilGroup K L, IsLocalWeilMap κ φ := by
   obtain ⟨e⟩ := nonempty_equiv_weilQuotientExtension_relativeLocalWeilExtension κ
-  let ψ := (relativeLocalWeilMap K L v w).comp e.toMulEquiv.toMonoidHom
-  refine ⟨ψ.comp (QuotientGroup.mk' _), isLocalWeilMap_iff_exists.2 ⟨ψ, fun _ ↦ rfl, fun x ↦ ?_⟩⟩
-  exact (congrArg _ (congrFun e.inl_comm x)).trans (relativeLocalWeilMap_inl K L v w x)
+  let ψ : WeilQuotient _ _ κ →* RelativeGlobalWeilGroup K L :=
+    (relativeLocalWeilMap K L v w).comp (e : _ →* _)
+  refine ⟨ψ.comp (QuotientGroup.mk' _), isLocalWeilMap_iff_exists.2 ⟨ψ, fun g ↦ ?_, fun x ↦ ?_⟩⟩
+  · rw [MonoidHom.comp_apply ψ, QuotientGroup.mk'_apply]
+  · rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, e.map_inl, relativeLocalWeilMap_inl]
 
 namespace IsLocalWeilMap
 
@@ -158,11 +160,12 @@ theorem exists_eq_conj_relativeLocalWeilMap (h : IsLocalWeilMap κ φ)
         ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
   obtain ⟨ψ, hψ, hinl⟩ := isLocalWeilMap_iff_exists.1 h
   obtain ⟨c, hc⟩ := ClassFieldTheory.exists_eq_conj_relativeLocalWeilMap K L v w
-    (ψ.comp e.toMulEquiv.symm.toMonoidHom) fun b ↦ by
-      rw [← hinl, ← congrFun e.inl_comm b]
-      exact congrArg ψ (e.toMulEquiv.symm_apply_apply _)
-  refine ⟨c, fun g ↦ (hψ g).symm.trans (Eq.trans ?_ (hc (e g)))⟩
-  exact (congrArg ψ (e.toMulEquiv.symm_apply_apply _)).symm
+    (ψ.comp (e : _ ≃* _).symm.toMonoidHom) fun b ↦ by
+      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, e.coe_symm, e.symm.coe_toMulEquiv,
+        e.symm.map_inl, hinl]
+  refine ⟨c, fun g ↦ ?_⟩
+  rw [← hc, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← e.coe_toMulEquiv,
+    MulEquiv.symm_apply_apply, hψ]
 
 /-- **A local Weil map lies over the restriction of Galois groups**: the image of `φ g` in
 `Gal(L/K)` is the restriction to `L` of the image of `g` in `Gal(L_w/K_v)`. -/
@@ -173,8 +176,7 @@ theorem rightHom_apply (h : IsLocalWeilMap κ φ) (g : WeilGroup (v.adicCompleti
   obtain ⟨e⟩ := nonempty_equiv_weilQuotientExtension_relativeLocalWeilExtension κ
   obtain ⟨c, hc⟩ := h.exists_eq_conj_relativeLocalWeilMap e
   rw [hc, map_mul, map_mul, map_inv, GroupExtension.rightHom_inl, one_mul, inv_one, mul_one,
-    rightHom_relativeLocalWeilMap, ← weilQuotientExtension_rightHom_mk]
-  exact congrArg _ (congrFun e.rightHom_comm _)
+    rightHom_relativeLocalWeilMap, e.rightHom_map, weilQuotientExtension_rightHom_mk]
 
 /-- **Local Weil maps are unique up to conjugation by `C_L`.** -/
 theorem exists_eq_conj (h : IsLocalWeilMap κ φ) (h' : IsLocalWeilMap κ φ') :
@@ -229,7 +231,7 @@ theorem ker_eq (h : IsLocalWeilMap κ φ) :
   ext g
   rw [MonoidHom.mem_ker, hc, conj_eq_one_iff,
     map_eq_one_iff _ (relativeLocalWeilMap_injective K L v w), ← QuotientGroup.eq_one_iff]
-  exact map_eq_one_iff e.toMulEquiv e.toMulEquiv.injective
+  exact map_eq_one_iff e (EquivLike.injective e)
 
 /-! ### Compatibility with the map to the idele class group -/
 
@@ -284,8 +286,7 @@ private theorem rightHom_apply_weilTransfer_mem_range [Algebra L M] [IsScalarTow
       (κ.comp (IsScalarTower.toAlgHom _ (w.adicCompletion L) _)) t)) ∈
         (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range := by
   rw [h.rightHom_apply, range_restrictScalarsHom_eq_embeddingSubgroup, mem_embeddingSubgroup_iff]
-  refine fun x ↦ (algebraMap M (u.adicCompletion M)).injective (κ.injective
-    (?_ : κ _ = κ _))
+  refine fun x ↦ (algebraMap M (u.adicCompletion M)).injective (κ.injective ?_)
   -- In the separable closure of `K_v`, the image of `t` fixes the image of `L_w`.
   have ht := (mem_range_absoluteGaloisGroupExtend_iff _ _ _).1
     ⟨_, (weilToAbsolute_weilTransfer (κ.comp (IsScalarTower.toAlgHom _ (w.adicCompletion L) _))
@@ -293,7 +294,9 @@ private theorem rightHom_apply_weilTransfer_mem_range [Algebra L M] [IsScalarTow
   have hx := (mem_galoisSubgroup_iff _ _ _).1 ht (algebraMap L _ x)
   rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
     HeightOneSpectrum.algebraMap_adicCompletionExtension_algebraMap, ← weilRestrict_commutes] at hx
-  exact (congrArg κ (AlgEquiv.restrictNormal_commutes _ M _)).trans hx
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MonoidHom.comp_apply,
+    AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal,
+    AlgEquiv.restrictNormal_commutes, AlgEquiv.restrictScalars_apply, hx]
 
 omit [IsGalois K L] in
 /-- **Restriction of a local Weil map to the Weil group of an intermediate completion.** Let
