@@ -40,6 +40,7 @@ adaptive applications of `Problem.wkl`.
   `TauCeti.ReverseMathematics.Problem.wkl_admitsConeAvoidance`,
   `TauCeti.ReverseMathematics.Problem.wkl_admitsPASolutions`,
   `TauCeti.ReverseMathematics.Problem.wkl_codesPA`,
+  `TauCeti.ReverseMathematics.Problem.wkl_not_admitsPreservation_not_isPAOver`,
   `TauCeti.ReverseMathematics.Problem.wkl_not_codesJump`: basis and PA properties of `WKL`.
 * `TauCeti.ReverseMathematics.admitsPASolutions_iff_computableReducible_wkl`,
   `TauCeti.ReverseMathematics.admitsPASolutions_iff_strongComputableReducible_wkl`,
@@ -126,6 +127,11 @@ theorem wkl_codesPA : wkl.CodesPA := by
 /-- Weak König's lemma does not admit computable solutions. -/
 theorem wkl_not_admitsComputableSolutions : ¬wkl.AdmitsComputableSolutions :=
   wkl_codesPA.not_admitsComputableSolutions
+
+/-- Weak König's lemma does not preserve avoidance of PA degrees over a base set `A`. -/
+theorem wkl_not_admitsPreservation_not_isPAOver (A : Set ℕ) :
+    ¬wkl.AdmitsPreservation {X | ¬IsPAOver X A} :=
+  wkl_codesPA.not_admitsPreservation_not_isPAOver A
 
 /-- Weak König's lemma does not code the jump (it admits low solutions). -/
 theorem wkl_not_codesJump : ¬wkl.CodesJump :=

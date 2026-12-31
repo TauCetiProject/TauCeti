@@ -35,6 +35,7 @@ under `≤_c`, using PA-degree density `IsPAOver.exists_between`), and the `Code
   requiring only `Y ≤_T D`.
 * `TauCeti.ReverseMathematics.Problem.CodesJump.codesPA`,
   `TauCeti.ReverseMathematics.Problem.CodesPA.not_admitsComputableSolutions`,
+  `TauCeti.ReverseMathematics.Problem.CodesPA.not_admitsPreservation_not_isPAOver`,
   `TauCeti.ReverseMathematics.Problem.AdmitsComputableSolutions.admitsPASolutions`: relations among
   complexity predicates.
 * `TauCeti.ReverseMathematics.ComputesInApps.exists_turingReducible_of_isPAOver`,
@@ -113,6 +114,15 @@ theorem CodesPA.not_admitsComputableSolutions (hP : P.CodesPA) :
   obtain ⟨X, hX, hXA, hsol⟩ := hP ∅
   obtain ⟨Y, hY, hYX⟩ := admitsComputableSolutions_iff.1 hc X hX
   exact (hsol Y hY).not_turingReducible (Set.join_turingReducible (hYX.trans hXA) .rfl)
+
+/-- No problem coding PA degrees preserves avoidance of PA degrees over a base set `A`. -/
+theorem CodesPA.not_admitsPreservation_not_isPAOver (hP : P.CodesPA) (A : Set ℕ) :
+    ¬P.AdmitsPreservation {X | ¬IsPAOver X A} := by
+  intro hpres
+  obtain ⟨X, hX, hXA, hsol⟩ := hP A
+  obtain ⟨Y, hY, hnot⟩ := admitsPreservation_iff.1 hpres A
+    (fun h => h.not_turingReducible (TuringReducible.refl _)) X hX hXA
+  exact hnot (hsol Y hY)
 
 /-- Every problem admitting computable solutions admits solutions in PA degrees. -/
 theorem AdmitsComputableSolutions.admitsPASolutions (hP : P.AdmitsComputableSolutions) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.Problem.Cohesive.JockuschStephan
 public import TauCeti.Computability.Problem.Preservation
+import TauCeti.Computability.Problem.WeakKonigLemma
 
 /-!
 # Incomparability of weak König's lemma and cohesiveness
@@ -14,27 +15,27 @@ public import TauCeti.Computability.Problem.Preservation
 This file establishes full `ω`-model and computable incomparability between `Problem.wkl` and
 `Problem.coh`:
 
-* `COH ≰_ω WKL` (and hence `COH ≰_c WKL`): by `exists_low_scottSet` there is a Scott set `S`
-  consisting entirely of low sets. It models `WKL` (`modelsProblem_wkl_iff_isScottSet`), yet cannot
-  model `COH`, because by the Jockusch–Stephan characterization any Turing ideal modelling `COH`
-  contains a set `X` with `X'` of PA degree over `∅'`, contradicting `X' ≤ᵀ ∅'`.
+* `COH ≰_ω WKL` (and hence `COH ≰_c WKL`): `Problem.wkl` admits low solutions
+  (`Problem.wkl_admitsLowSolutions`) while `Problem.coh` does not
+  (`Problem.coh_not_admitsLowSolutions`), and `≤_ω` transfers low solutions downward
+  (`OmegaModelReducible.admitsLowSolutions`).
 * `WKL ≰_ω COH` (and hence `WKL ≰_c COH`): starting from any set `A` that is not of PA degree
   over `∅`, `exists_isPAOver_jump_join_not_isPAOver` (in
   `TauCeti.SecondOrderArithmetic.OmegaModels.PA`) produces a set `X` such that `(X ⊕ A)'` has PA
   degree over `A'` while `X ⊕ A` is still not of PA degree over `∅`. By the Jockusch–Stephan
   characterization, `COH` therefore preserves `{X | ¬ IsPAOver X ∅}`, whereas `WKL` does not
-  (`Problem.not_wkl_admitsPreservation_not_isPAOver` in
-  `TauCeti.SecondOrderArithmetic.OmegaModels.PA`).
+  (`Problem.wkl_not_admitsPreservation_not_isPAOver` in
+  `TauCeti.Computability.Problem.WeakKonigLemma`).
   The general `ω`-model separation theorem yields `WKL ≰_ω COH`.
 
 ## Main results
 
-* `TauCeti.ReverseMathematics.coh_not_omegaModelReducible_wkl`,
-  `TauCeti.ReverseMathematics.coh_not_computableReducible_wkl`: `COH ≰_ω WKL` and `COH ≰_c WKL`.
+* `TauCeti.ReverseMathematics.not_coh_omegaModelReducible_wkl`,
+  `TauCeti.ReverseMathematics.not_coh_computableReducible_wkl`: `COH ≰_ω WKL` and `COH ≰_c WKL`.
 * `TauCeti.ReverseMathematics.Problem.coh_admitsPreservation_not_isPAOver`: `COH` preserves
   avoidance of PA degrees over `∅`.
-* `TauCeti.ReverseMathematics.wkl_not_omegaModelReducible_coh`,
-  `TauCeti.ReverseMathematics.wkl_not_computableReducible_coh`: `WKL ≰_ω COH` and `WKL ≰_c COH`.
+* `TauCeti.ReverseMathematics.not_wkl_omegaModelReducible_coh`,
+  `TauCeti.ReverseMathematics.not_wkl_computableReducible_coh`: `WKL ≰_ω COH` and `WKL ≰_c COH`.
 
 ## References
 
@@ -54,19 +55,14 @@ namespace TauCeti.ReverseMathematics
 
 /-! ### `COH ≰_ω WKL` -/
 
-/-- Cohesiveness is not `ω`-model reducible to weak König's lemma: a low Scott set models `WKL`
-but fails `COH` by the Jockusch–Stephan characterization. -/
-theorem coh_not_omegaModelReducible_wkl : ¬ Problem.coh ≤_ω Problem.wkl := by
-  intro hred
-  obtain ⟨S, hS, hlow⟩ := exists_low_scottSet
-  have hcoh := omegaModelReducible_iff.1 hred S hS.toIsTuringIdeal
-    ((modelsProblem_wkl_iff_isScottSet hS.toIsTuringIdeal).2 hS)
-  obtain ⟨X, hXS, hPA⟩ := (modelsProblem_coh_iff hS.toIsTuringIdeal).1 hcoh ∅ hS.empty_mem
-  exact hPA.not_turingReducible (Set.low_iff_jump_turingReducible.1 (hlow X hXS))
+/-- Cohesiveness is not `ω`-model reducible to weak König's lemma: `WKL` admits low solutions,
+`COH` does not, and `≤_ω` transfers low solutions downward. -/
+theorem not_coh_omegaModelReducible_wkl : ¬ Problem.coh ≤_ω Problem.wkl :=
+  fun h => Problem.coh_not_admitsLowSolutions (h.admitsLowSolutions Problem.wkl_admitsLowSolutions)
 
 /-- Cohesiveness is not computably reducible to weak König's lemma. -/
-theorem coh_not_computableReducible_wkl : ¬ Problem.coh ≤_c Problem.wkl :=
-  fun h => coh_not_omegaModelReducible_wkl h.omegaModelReducible
+theorem not_coh_computableReducible_wkl : ¬ Problem.coh ≤_c Problem.wkl :=
+  fun h => not_coh_omegaModelReducible_wkl h.omegaModelReducible
 
 /-! ### `WKL ≰_ω COH` -/
 
@@ -88,15 +84,15 @@ end Problem
 
 /-- Weak König's lemma is not `ω`-model reducible to cohesiveness (Dzhafarov–Mummert,
 Corollary 4.6.15 and Proposition 8.6.3). -/
-theorem wkl_not_omegaModelReducible_coh : ¬ Problem.wkl ≤_ω Problem.coh :=
+theorem not_wkl_omegaModelReducible_coh : ¬ Problem.wkl ≤_ω Problem.coh :=
   not_omegaModelReducible_of_admitsPreservation (C := {X : Set ℕ | ¬ IsPAOver X ∅})
     (fun _ _ hY hle hX => hY (IsPAOver.mono hX hle (TuringReducible.refl _)))
     Problem.coh_admitsPreservation_not_isPAOver
-    Problem.not_wkl_admitsPreservation_not_isPAOver
+    (Problem.wkl_not_admitsPreservation_not_isPAOver ∅)
 
 /-- Weak König's lemma is not computably reducible to cohesiveness (Dzhafarov–Mummert,
 Corollary 4.2.7). -/
-theorem wkl_not_computableReducible_coh : ¬ Problem.wkl ≤_c Problem.coh :=
-  fun h => wkl_not_omegaModelReducible_coh h.omegaModelReducible
+theorem not_wkl_computableReducible_coh : ¬ Problem.wkl ≤_c Problem.coh :=
+  fun h => not_wkl_omegaModelReducible_coh h.omegaModelReducible
 
 end TauCeti.ReverseMathematics

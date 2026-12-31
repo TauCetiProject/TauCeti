@@ -114,8 +114,7 @@ private theorem isPi_one_jump_infSlice {A R : Set ℕ} (hRA : R.oracle ≤ᵀ A.
   have hmem : IsSigma A 0 fun q : (List Bool × ℕ) × ℕ =>
       Nat.pair q.2 q.1.2 ∈ R ↔ q.1.1.getD q.2 false = true :=
     isSigma_zero_pair_mem_iff (g := fun (σ : List Bool) i => σ.getD i false) hRA
-      (show ComputableIn₂ {A.oracle} fun (σ : List Bool) i => σ.getD i false from
-        (Primrec.list_getD false).computableIn)
+      (Primrec.list_getD false).computableIn₂
   have hslice : IsSigma A 0 fun p : List Bool × ℕ =>
       ({i | Nat.pair i p.2 ∈ R} : Set ℕ).ExtendsBits p.1 :=
     (hmem.forall_lt (Primrec.list_length.computableIn.comp ComputableIn.fst)).of_eq fun p => by
