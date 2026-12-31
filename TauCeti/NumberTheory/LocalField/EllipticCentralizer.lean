@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.NumberTheory.LocalField.Units.Shell
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ContinuousDet
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -117,7 +117,8 @@ theorem exists_isCompact_centralizer_subset_zpowers_scalar_mul (hγ : Irreducibl
 
 variable [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)]
 
-/-- **The centralizer of an elliptic element has finite volume modulo the centre.** -/
+/-- **The centralizer of an elliptic element of `GL₂(F)` has finite volume modulo the
+powers of a scalar uniformizer.** -/
 theorem isFiniteMeasure_cutoffMeasure_centralizer (hγ : Irreducible γ.val.charpoly) {ϖ : Fˣ}
     (hϖ : IsUniformizer F ϖ) (ν : Measure (Subgroup.centralizer {γ})) [ν.IsHaarMeasure] :
     IsFiniteMeasure (((Subgroup.zpowers (scalar (Fin 2) ϖ)).subgroupOf

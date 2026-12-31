@@ -83,9 +83,9 @@ theorem exists_isCompact_subset_zpowers_scalar_mul (hϖ : IsUniformizer F ϖ) {S
   refine Set.mem_biUnion (x := m % Fintype.card ι)
     ⟨Int.emod_nonneg _ hn.ne', Int.emod_lt_of_pos _ hn⟩
     ⟨hS _ (inv_mem (zpow_mem (Subgroup.mem_zpowers _) _)) g hg, ?_⟩
-  rw [← Multiplicative.toAdd.injective.eq_iff, map_mul, map_inv, map_mul, map_inv,
-    normalizedValuation_det_scalar_zpow hϖ, toAdd_mul, toAdd_inv, toAdd_ofAdd, toAdd_ofAdd, ← hm,
-    Int.emod_def]
+  apply Multiplicative.toAdd.injective
+  simp only [map_mul, map_inv, normalizedValuation_det_scalar_zpow hϖ, toAdd_mul, toAdd_inv,
+    toAdd_ofAdd, Int.emod_def, ← hm]
   ring
 
 end TauCeti

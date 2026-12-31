@@ -10,10 +10,15 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Compact containment in the general linear group
+
+Over a Hausdorff topological commutative ring, the inverse of a matrix is its adjugate divided by
+its determinant, so the invertible matrices which lie in a compact set of matrices and have
+determinant in a compact set of units form a compact set
+(`Matrix.GeneralLinearGroup.isCompact_setOf_val_mem_and_det_mem`).
 
 Uniform bounds on the entries of a set of real invertible matrices and
 their inverses put the set inside a compact subset of the unit group. Bounds on the
@@ -24,6 +29,7 @@ For integer powers, bounds on the powers also bound their inverses.
 public section
 
 open Set Topology
+open scoped MatrixGroups
 
 namespace Matrix.GeneralLinearGroup
 
@@ -45,26 +51,39 @@ theorem exists_isCompact_superset_of_bounded_entries {S : Set (GeneralLinearGrou
   have h₂ : (x⁻¹).val ∈ K := fun i j ↦ abs_le.mp (hc i j x hx).2
   exact ⟨h₁, mem_image_of_mem MulOpposite.op h₂⟩
 
+/-- **Compact sets in `GL ι R`.** Over a Hausdorff topological commutative ring, the invertible
+matrices which lie in a compact set of matrices and whose determinant lies in a compact set of units
+form a compact set. -/
+theorem isCompact_setOf_val_mem_and_det_mem {R : Type*} [CommRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] [T2Space R] {M : Set (Matrix ι ι R)}
+    (hM : IsCompact M) {D : Set Rˣ} (hD : IsCompact D) :
+    IsCompact {A : GL ι R | A.val ∈ M ∧ det A ∈ D} := by
+  -- `A⁻¹` is `(det A)⁻¹ • adjugate A`
+  refine (Units.isClosedEmbedding_embedProduct.isCompact_preimage
+    ((hM.prod hD).image (f := fun p : Matrix ι ι R × Rˣ ↦
+      (p.1, MulOpposite.op (((p.2⁻¹ : Rˣ) : R) • p.1.adjugate))) (by fun_prop))).of_isClosed_subset
+    ((hM.isClosed.preimage Units.continuous_val).inter
+      (hD.isClosed.preimage GeneralLinearGroup.continuous_det)) ?_
+  rintro A ⟨hA, hdet⟩
+  have hinv : ((A⁻¹ : GL ι R) : Matrix ι ι R) =
+      (((det A)⁻¹ : Rˣ) : R) • (A : Matrix ι ι R).adjugate := by
+    rw [coe_units_inv, inv_def, ← val_det_apply, Ring.inverse_unit]
+  rw [mem_preimage, Units.embedProduct_apply, hinv]
+  exact mem_image_of_mem _ (mk_mem_prod hA hdet)
+
 /-- The invertible real matrices with bounded entries and with determinant bounded away from zero
 form a compact subset of the general linear group. -/
 theorem isCompact_setOf_abs_apply_le_and_le_abs_det (C : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     IsCompact {x : GeneralLinearGroup ι ℝ |
       (∀ i j, |x.val i j| ≤ C) ∧ δ ≤ |(x : Matrix ι ι ℝ).det|} := by
-  set S := {x : GeneralLinearGroup ι ℝ |
-    (∀ i j, |x.val i j| ≤ C) ∧ δ ≤ |(x : Matrix ι ι ℝ).det|}
-  have hinv (x) (hx : x ∈ S) (i j) : ‖(x⁻¹).val i j‖ ≤
-      δ⁻¹ * ((Fintype.card ι).factorial * max C 1 ^ Fintype.card ι) := by
-    rw [Real.norm_eq_abs, coe_units_inv, inv_def, Ring.inverse_eq_inv', Matrix.smul_apply,
-      smul_eq_mul, abs_mul, abs_inv]
-    exact mul_le_mul (inv_anti₀ hδ hx.2) (abs_adjugate_apply_le hx.1 i j) (abs_nonneg _)
-      (inv_nonneg.2 hδ.le)
-  obtain ⟨K, hK, hSK⟩ := exists_isCompact_superset_of_bounded_entries (S := S) fun i j ↦
-    ⟨_, fun x hx ↦ ⟨(hx.1 i j).trans (le_max_left _ _), (hinv x hx i j).trans (le_max_right _ _)⟩⟩
-  refine hK.of_isClosed_subset ?_ hSK
-  simp only [S, ofPred_and, ofPred_forall]
-  exact (isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_le
-    (Units.continuous_val.matrix_elem i j).abs continuous_const).inter
-      (isClosed_le continuous_const Units.continuous_val.matrix_det.abs)
+  have hM : IsCompact {A : Matrix ι ι ℝ | ∀ i j, A i j ∈ Icc (-C) C} :=
+    isCompact_pi_infinite fun _ ↦ isCompact_pi_infinite fun _ ↦ isCompact_Icc
+  obtain ⟨B, hB⟩ := hM.exists_bound_of_continuousOn (f := Matrix.det) (by fun_prop)
+  convert isCompact_setOf_val_mem_and_det_mem hM
+    (TauCeti.isCompact_setOf_le_norm_val_le (K := ℝ) hδ B) using 1
+  ext x
+  simp only [mem_ofPred_eq, mem_Icc, ← abs_le, val_det_apply, Real.norm_eq_abs]
+  exact and_congr_right fun hx ↦ (and_iff_left (hB _ fun i j ↦ abs_le.1 (hx i j))).symm
 
 /-- An entrywise bound on integer powers gives compact containment in the unit group. -/
 theorem exists_isCompact_forall_zpow_mem_of_bounded_entries {x : GeneralLinearGroup ι ℝ}

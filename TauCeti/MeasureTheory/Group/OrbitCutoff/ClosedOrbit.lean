@@ -59,13 +59,6 @@ theorem isFiniteMeasureOnCompacts_orbitalMeasure {H : Subgroup G} [IsClosed (H :
   have horb : MulAction.orbit (ConjAct G) γ = conjugatesOf γ := by
     ext x
     exact ConjAct.mem_orbit_conjAct.trans isConj_comm
-  -- The topology of `ConjAct G` is by definition that of `G`.
-  have hof : Continuous (ConjAct.ofConjAct : ConjAct G → G) := continuous_id
-  have : LocallyCompactSpace (ConjAct G) := inferInstanceAs (LocallyCompactSpace G)
-  have : SecondCountableTopology (ConjAct G) := inferInstanceAs (SecondCountableTopology G)
-  have : ContinuousSMul (ConjAct G) G := ⟨by
-    simp only [ConjAct.smul_def]
-    fun_prop⟩
   obtain ⟨D, hD, hΩD⟩ := TauCeti.exists_isCompact_subset_image_smul_of_isLocallyClosed
     (G := ConjAct G) (x := γ) (horb ▸ hγ.isLocallyClosed) (K := Ω ∩ conjugatesOf γ)
     (hΩ.inter_right hγ) (horb ▸ inter_subset_right)
@@ -73,7 +66,8 @@ theorem isFiniteMeasureOnCompacts_orbitalMeasure {H : Subgroup G} [IsClosed (H :
   have : LocallyCompactSpace H := ‹IsClosed (H : Set G)›.locallyCompactSpace
   have : ν.IsInvInvariant := isInvInvariant_of_isMulRightInvariant ν
   have : HasOrbitCutoff ν G := Subgroup.hasOrbitCutoff_of_isClosed ν
-  refine cutoffMeasure_lt_top_of_forall_exists_smul_mem (hC.mul (hD.image hof).inv) fun x hx ↦ ?_
+  refine cutoffMeasure_lt_top_of_forall_exists_smul_mem
+    (hC.mul (hD.image TauCeti.continuous_ofConjAct).inv) fun x hx ↦ ?_
   obtain ⟨d, hd, hdx⟩ := hΩD ⟨hx, isConj_iff.2 ⟨x⁻¹, by simp⟩⟩
   simp only [ConjAct.smul_def] at hdx
   -- `x` and `d⁻¹` conjugate `γ` to the same element, so `x d` centralizes `γ`.

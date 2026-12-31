@@ -25,6 +25,11 @@ and that of an edge by minus its inverse volume, with an additional sign at the 
 the edge. There `ζ = -vol(S) f_EP`, where `S` is the stabilizer of the oriented edge `(v, w)`: the
 normalization is different and the sign is opposite.
 
+Throughout, `G` is a second countable topological group whose orbit maps on the vertices are locally
+constant, `H` is a subgroup of the centralizer of `γ`, the measure `μ` on `G` is right invariant and
+invariant under `H`, and the measure `ν` on `H` is invariant under inversion and has an orbit cutoff
+on `G`, so that integrals over `H \ G` are defined.
+
 Suppose that `G` is transitive on the oriented edges of `X`. The orbital integral of `ζ` at `γ`
 counts, with the volumes of their orbits, the edges and the vertices which `γ` stabilizes, so it is
 an Euler characteristic of the fixed points of `γ`. The count is organized by a relation `P`, with
@@ -140,11 +145,6 @@ end Topology
 
 section Orbital
 
-/-- The cardinality of a finite type as an extended nonnegative real. -/
-private theorem toENNReal_card_eq_natCard (α : Type*) [Finite α] :
-    (ENat.card α : ENNReal) = Nat.card α := by
-  rw [ENat.card_eq_coe_natCard, ENat.toENNReal_coe]
-
 variable [TopologicalSpace G] [IsTopologicalGroup G] [SecondCountableTopology G]
   [MeasurableSpace G] [BorelSpace G] {H : Subgroup G} {γ : G} {μ : Measure G} {ν : Measure H}
 
@@ -171,8 +171,9 @@ theorem orbitalMeasure_setOf_apply_eq (hH : H ≤ Subgroup.centralizer {γ})
 variable [SFinite μ] [SMulInvariantMeasure H G μ] [μ.IsMulRightInvariant] [SFinite ν]
   [ν.IsInvInvariant] [HasOrbitCutoff ν G]
 
-/-- Right translation by `g` moves a condition on the images of `ρ g v` and `ρ g w` to one on the
-images of `v` and `w`, and preserves the volume in `H \ G`. -/
+/-- Right translation by `g` moves a condition `Q`, invariant under `H`, on the images of `ρ g v`
+and `ρ g w` to the same condition on the images of `v` and `w`, and preserves the volume in
+`H \ G`. -/
 theorem cutoffMeasure_setOf_apply_apply (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) (g : G)
     (v w : V) {Q : V → V → Prop} (hQ : ∀ h ∈ H, ∀ a b, Q (ρ h a) (ρ h b) ↔ Q a b) :
     ν.cutoffMeasure μ {x | Q (ρ x (ρ g v)) (ρ x (ρ g w))} =
@@ -254,8 +255,8 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_count
   have hN0 : Nonempty (X.neighborSet v) := ⟨⟨w, hvw⟩⟩
   rcases finite_or_infinite (X.neighborSet v) with hN | hN
   · have hN' : (Nat.card (X.neighborSet v) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-    simp only [ENNReal.toReal_mul, toENNReal_card_eq_natCard, ENNReal.toReal_natCast,
-      ENNReal.toReal_ofNat, measure_empty, ENNReal.toReal_zero]
+    simp only [ENNReal.toReal_mul, ENat.card_eq_coe_natCard, ENat.toENNReal_coe,
+      ENNReal.toReal_natCast, ENNReal.toReal_ofNat, measure_empty, ENNReal.toReal_zero]
     field_simp
     ring
   · -- If `v` has infinitely many neighbours, `c` vanishes since `N c` is finite.
@@ -341,6 +342,19 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_eq_zero
   simpa using integral_orbitalMeasure_eulerPoincareFunction_of_parent (O := ∅) hH hρ hvw htrans
     hPX hP (by simp) (fun a _ ↦ hP' a) hPγ hPH hfin
 
+/-- Let the stabilizer of `v` carry `w` to every neighbour of `v`, and let `H` act trivially. For an
+oriented edge `(a, b)`, the set of the `x` which carry `v` to `a` has volume `N` times that of the
+set of the `x` which carry `(v, w)` to `(a, b)`, with `N` the finite number of neighbours of `v`. -/
+private theorem cutoffMeasure_setOf_apply_eq (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x)
+    [Finite (X.neighborSet v)] (htrans : ∀ b, X.Adj v b → ∃ g, ρ g v = v ∧ ρ g w = b)
+    (hH1 : ∀ h ∈ H, ρ h = 1) {a b : V} (hab : X.Adj a b) :
+    ν.cutoffMeasure μ {x | ρ x v = a} =
+      Nat.card (X.neighborSet v) * ν.cutoffMeasure μ {x | ρ x v = a ∧ ρ x w = b} := by
+  rw [← ENat.toENNReal_coe, ← ENat.card_eq_coe_natCard]
+  simpa using cutoffMeasure_setOf_exists (μ := μ) (ν := ν) (w := w) hρ htrans
+    (Q := fun c d ↦ c = a ∧ d = b) (fun h hh c d ↦ by simp [hH1 h hh])
+    (by rintro _ _ ⟨rfl, rfl⟩; exact hab) (fun c d d' hd hd' ↦ hd.2.trans hd'.2.symm)
+
 /-- Let `G` act on a connected graph, transitively on oriented edges, and let the subgroup `H` act
 trivially. If `v` has finitely many neighbours, the sets of the `x` which carry `(v, w)` to a given
 oriented edge all have the same volume in `H \ G`. -/
@@ -356,15 +370,9 @@ theorem cutoffMeasure_setOf_apply_eq_apply_eq (hX : X.Connected)
       (Q := fun c d ↦ c = b ∧ d = a) fun h hh c d ↦ by simp [hH1 h hh]
   -- `E a b` is the volume of the `x` with `x v = a`, divided by the number of neighbours of `v`.
   have hstar {a b b' : V} (hb : X.Adj a b) (hb' : X.Adj a b') : E a b = E a b' := by
-    have hE {b : V} (hb : X.Adj a b) : ν.cutoffMeasure μ {x | ρ x v = a} =
-        ENat.card (X.neighborSet v) * E a b := by
-      simpa using cutoffMeasure_setOf_exists (μ := μ) (ν := ν) (w := w) hρ
-        (fun b hb ↦ htrans v b hb) (Q := fun c d ↦ c = a ∧ d = b)
-        (fun h hh c d ↦ by simp [hH1 h hh]) (by rintro _ _ ⟨rfl, rfl⟩; exact hb)
-        (fun c d d' hd hd' ↦ hd.2.trans hd'.2.symm)
     have hN : Nat.card (X.neighborSet v) ≠ 0 := Nat.card_ne_zero.2 ⟨⟨w, hvw⟩, inferInstance⟩
-    have h := (hE hb).symm.trans (hE hb')
-    rw [toENNReal_card_eq_natCard] at h
+    have h := (cutoffMeasure_setOf_apply_eq (μ := μ) (ν := ν) hρ (htrans v) hH1 hb).symm.trans
+      (cutoffMeasure_setOf_apply_eq hρ (htrans v) hH1 hb')
     exact (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 hN) (ENNReal.natCast_ne_top _)).1 h
   have key {a : V} (ha : Relation.ReflTransGen X.Adj v a) : ∀ b, X.Adj a b → E a b = E v w := by
     induction ha with
@@ -401,18 +409,12 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_apply_eq (hX : 
   have hedge : ν.cutoffMeasure μ {x | ρ x v = o ∧ ρ x w = o'} =
       ν.cutoffMeasure μ {x | ρ x v = v ∧ ρ x w = w} :=
     cutoffMeasure_setOf_apply_eq_apply_eq hX.connected hρ hvw htrans hH1 hoo'
-  have hcount := cutoffMeasure_setOf_exists (μ := μ) (ν := ν) (w := w) hρ
-    (fun b hb ↦ htrans v b hb) (Q := fun a b ↦ a = o ∧ b = o')
-    (fun h hh a b ↦ by simp [hH1 h hh]) (by rintro _ _ ⟨rfl, rfl⟩; exact hoo')
-    (fun a b c hb hc ↦ hb.2.trans hc.2.symm)
-  have hset : {x | ρ γ (ρ x v) = ρ x v ∧ ρ x v ∈ ({o} : Set V)} =
-      {x | ∃ b, ρ x v = o ∧ b = o'} := by
+  have hset : {x | ρ γ (ρ x v) = ρ x v ∧ ρ x v ∈ ({o} : Set V)} = {x | ρ x v = o} := by
     ext x
-    simp only [mem_singleton_iff, mem_ofPred_eq, exists_and_left, exists_eq, and_true]
     exact ⟨And.right, fun h ↦ ⟨by rw [h, ho], h⟩⟩
   have hN : (Nat.card (X.neighborSet v) : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (Nat.card_ne_zero.2 ⟨⟨w, hvw⟩, inferInstance⟩)
-  rw [hparent, hset, measureReal_def, hcount, hedge, toENNReal_card_eq_natCard]
+  rw [hparent, hset, measureReal_def, cutoffMeasure_setOf_apply_eq hρ (htrans v) hH1 hoo', hedge]
   simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, measureReal_def]
   field_simp
 

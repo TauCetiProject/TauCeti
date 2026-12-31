@@ -128,11 +128,8 @@ theorem toLin'_smul_stdLattice_eq_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
     {g : SpecialLinearGroup ι K} :
     SpecialLinearGroup.toLin' g • stdLattice O K ι = stdLattice O K ι ↔
       g ∈ (SpecialLinearGroup.map (n := ι) (algebraMap O K)).range := by
-  have hg : SpecialLinearGroup.toLin' g = LinearMap.GeneralLinearGroup.generalLinearEquiv K _
-      (GeneralLinearGroup.toLin (SpecialLinearGroup.toGL g)) := by
-    ext v i
-    simp [SpecialLinearGroup.toLin'_apply]
-  rw [hg, generalLinearEquiv_toLin_smul_stdLattice_eq_iff]
+  rw [← SpecialLinearGroup.generalLinearEquiv_toLin_toGL,
+    generalLinearEquiv_toLin_smul_stdLattice_eq_iff]
   constructor
   · -- The entries of `g` are those of a matrix over `O`.
     rintro ⟨A, hA⟩
@@ -208,6 +205,14 @@ theorem glToGraphIso_apply (g : GL ι K) (x : LatticeClass O K (ι → K)) :
     glToGraphIso O K ι g x =
       LinearMap.GeneralLinearGroup.generalLinearEquiv K _ (GeneralLinearGroup.toLin g) • x :=
   toGraphIso_apply _ x
+
+/-- On `SL_ι(K)` the action of `GL_ι(K)` on lattice classes is that through `toLin'`. -/
+@[simp]
+theorem glToGraphIso_toGL (g : SpecialLinearGroup ι K) :
+    glToGraphIso O K ι (SpecialLinearGroup.toGL g) =
+      toGraphIso O K (ι → K) (SpecialLinearGroup.toLin' g) :=
+  RelIso.ext fun x ↦ by
+    rw [glToGraphIso_apply, SpecialLinearGroup.generalLinearEquiv_toLin_toGL, toGraphIso_apply]
 
 /-- Scalar matrices act trivially on lattice classes. -/
 @[simp]

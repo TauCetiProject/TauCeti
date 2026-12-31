@@ -88,7 +88,7 @@ theorem isCompact_setOf_glToGraphIso_apply_eq (x y : LatticeClass 𝒪[F] F (ι 
   rintro g ⟨hg, hdet⟩
   have hfix : glToGraphIso 𝒪[F] F ι (h'⁻¹ * g * h) (mk (stdLattice 𝒪[F] F ι)) =
       mk (stdLattice 𝒪[F] F ι) := by
-    rw [map_mul, map_mul, map_inv, RelIso.mul_apply, RelIso.mul_apply, hg, RelIso.inv_apply_self]
+    simp [hg]
   obtain ⟨a, k, hk, hak⟩ := glToGraphIso_apply_mk_stdLattice_eq_iff.1 hfix
   have hval := congrArg (fun g ↦ (normalizedValuation F (det g)).toAdd) hak
   simp only [map_mul, map_inv, hdet, GeneralLinearGroup.det_scalar, map_pow,
