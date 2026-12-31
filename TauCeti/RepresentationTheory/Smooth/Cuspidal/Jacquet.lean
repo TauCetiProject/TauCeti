@@ -142,7 +142,8 @@ theorem exists_isParabolic_forall_lt_subsingleton_coinvariants [Algebra.Smooth F
 
 /-- **Maps out of a representation with vanishing smaller Jacquet modules.** Let `P` be a parabolic
 subgroup of `G` such that the Jacquet module of `V` is zero for all parabolic subgroups strictly
-contained in `P`, for instance a minimal one with nonzero Jacquet module, and let `P → M` be a quotient homomorphism with smooth kernel, for instance a Levi quotient
+contained in `P`, for instance a minimal one with nonzero Jacquet module, and let `P → M` be a
+quotient homomorphism with smooth kernel, for instance a Levi quotient
 (`TauCeti.HopfIdeal.IsLeviQuotient.smooth_kernel`). Let `W` be a representation of `M(F)`, and let
 `π : V → W` be a linear map that is compatible with the actions of the rational points of the
 unipotent radicals of the parabolic subgroups of `G` strictly contained in `P`. Then the image of
@@ -182,10 +183,11 @@ theorem apply_mem_coinvariantsKer_of_forall_lt
 
 /-- **Quotients of a minimal nonzero Jacquet module are quasi-cuspidal.** Let `P` be a parabolic
 subgroup of `G` such that the Jacquet module of `V` is zero for all parabolic subgroups strictly
-contained in `P`, for instance a minimal one with nonzero Jacquet module, and let `P → M` be a quotient homomorphism with smooth kernel, for instance a Levi quotient. Let `W`
-be a smooth representation of `M(F)` with a surjective linear map `π : V → W`. If `π` is compatible
-with the actions of the rational points of the unipotent radicals of the parabolic subgroups of `G`
-strictly contained in `P`, then `W` is quasi-cuspidal. -/
+contained in `P`, for instance a minimal one with nonzero Jacquet module, and let `P → M` be a
+quotient homomorphism with smooth kernel, for instance a Levi quotient. Let `W` be a smooth
+representation of `M(F)` with a surjective linear map `π : V → W`. If `π` is compatible with the
+actions of the rational points of the unipotent radicals of the parabolic subgroups of `G` strictly
+contained in `P`, then `W` is quasi-cuspidal. -/
 theorem IsQuasiCuspidal.of_forall_lt [TopologicalSpace F] [IsSmooth σ]
     (hI : I.IsParabolic F G.obj) (hV : ∀ K : HopfIdeal F G, K.IsParabolic F G.obj → I < K →
       Subsingleton (Coinvariants (ρ.comp K.unipotentRadicalPoints.subtype)))
@@ -222,12 +224,12 @@ include hI hX hp hN
 /-- **Maps into twisted parabolically induced representations have cuspidal inducing data.** Let `X`
 be a smooth representation of `G(F)`, let `P` be a parabolic subgroup such that the Jacquet module
 of `X` is zero for all parabolic subgroups strictly contained in `P`, for instance a minimal one
-with nonzero Jacquet module, and let `P → M` be a quotient homomorphism with smooth kernel,
-for instance a Levi quotient. Let `δ` be a smooth character of `P(F)` that is trivial on the
-rational points of the unipotent radical of each parabolic subgroup of `G` strictly contained in
-`P`. If `σ` is an irreducible smooth representation of `M(F)` with a nonzero map
-`X → Ind (δ ⊗ σ)`, then `σ` is cuspidal. For `δ = 1` this is unnormalised parabolic induction. If
-`X` is irreducible, the map is an embedding. -/
+with nonzero Jacquet module, and let `P → M` be a quotient homomorphism with smooth kernel, for
+instance a Levi quotient. Let `δ` be a smooth character of `P(F)` that is trivial on the rational
+points of the unipotent radical of each parabolic subgroup of `G` strictly contained in `P`. If `σ`
+is an irreducible smooth representation of `M(F)` with a nonzero map `X → Ind (δ ⊗ σ)`, then `σ` is
+cuspidal. For `δ = 1` this is unnormalised parabolic induction. If `X` is irreducible, the map is an
+embedding. -/
 theorem isCuspidal_of_hom_twistedParabolicInd_ne_zero
     {δ : CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of F F) →* Aˣ}
     (hδ : IsSmoothCharacter δ)
@@ -238,9 +240,9 @@ theorem isCuspidal_of_hom_twistedParabolicInd_ne_zero
     {f : X ⟶ (twistedParabolicInd.{a, u, u, w} A _ (PointTopology.quotientPointsMap F p) hδ).obj σ}
     (hf : f ≠ 0) : IsCuspidal σ.obj.ρ := by
   -- Frobenius reciprocity: `π x = f x 1` is linear, compatible with the smaller unipotent radicals
-  -- and nonzero. The representation `Y` has the same underlying module as `σ`, so `π` is also a linear
-  -- map to `σ`, and `twistedParabolicInd` is an abbreviation for the composite whose last factor is
-  -- `indFunctor`, so `f` is a map from `X` to `(indFunctor A _).obj Y`.
+  -- and nonzero. The representation `Y` has the same underlying module as `σ`, so `π` is also a
+  -- linear map to `σ`, and `twistedParabolicInd` is an abbreviation for the composite whose last
+  -- factor is `indFunctor`, so `f` is a map from `X` to `(indFunctor A _).obj Y`.
   let Y := (twist δ hδ).obj ((resFunctor A (PointTopology.quotientPointsMap F p)).obj σ)
   let π := ((resIndHomEquiv X Y).symm f).hom
   obtain ⟨x, hx⟩ : ∃ x, π x ≠ 0 := by
@@ -250,19 +252,20 @@ theorem isCuspidal_of_hom_twistedParabolicInd_ne_zero
     exact ((resIndHomEquiv_symm_apply_hom_apply (0 : X ⟶ (indFunctor A _).obj Y) x).trans
       (by simp)).symm
   refine .of_forall_mem_coinvariantsKer hx fun J hJ hJ' ↦
-    apply_mem_coinvariantsKer_of_forall_lt hI hX hp hN π.toLinearMap (fun K hK hIK g hg x ↦ ?_) hJ hJ' x
+    apply_mem_coinvariantsKer_of_forall_lt hI hX hp hN π.toLinearMap
+      (fun K hK hIK g hg x ↦ ?_) hJ hJ' x
   refine (π.isIntertwining _ _ g x).trans ((twist_obj_obj_ρ_apply δ hδ _ g _).trans ?_)
   rw [hδ' K hK hIK g hg, one_smul, ← PointTopology.coe_quotientPointsMap]
   exact congr($(resFunctor_obj_obj_ρ_apply (PointTopology.quotientPointsMap F p) σ g) (π x))
 
 /-- **Maps into normalized parabolically induced representations have cuspidal inducing data.** Let
 `F` be a nonarchimedean local field of residue characteristic `ℓ`, let `X` be a smooth
-representation of `G(F)`, let `P` be a parabolic subgroup such that the Jacquet module of `X` is zero
-for all parabolic subgroups strictly contained in `P`, for instance a minimal one with nonzero
-Jacquet module, and let `P → M` be a quotient homomorphism with smooth kernel, for instance a
-Levi quotient. If `σ` is an irreducible smooth representation of `M(F)` with a nonzero map from `X`
-to the normalized parabolic induction of `σ`, then `σ` is cuspidal. The normalization uses a unit
-`r` of the coefficient ring. If `r` is a square root of `ℓ`, the twist is `δ_P^{1/2}`. If `X` is
+representation of `G(F)`, let `P` be a parabolic subgroup such that the Jacquet module of `X` is
+zero for all parabolic subgroups strictly contained in `P`, for instance a minimal one with nonzero
+Jacquet module, and let `P → M` be a quotient homomorphism with smooth kernel, for instance a Levi
+quotient. If `σ` is an irreducible smooth representation of `M(F)` with a nonzero map from `X` to
+the normalized parabolic induction of `σ`, then `σ` is cuspidal. The normalization uses a unit `r`
+of the coefficient ring. If `r` is a square root of `ℓ`, the twist is `δ_P^{1/2}`. If `X` is
 irreducible, the map is an embedding. -/
 theorem isCuspidal_of_hom_normalizedParabolicInd_ne_zero [ValuativeRel F]
     [IsNonarchimedeanLocalField F] (ℓ : ℕ) [CharP 𝓀[F] ℓ] (r : Aˣ)

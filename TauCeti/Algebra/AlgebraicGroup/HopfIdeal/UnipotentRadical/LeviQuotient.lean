@@ -75,8 +75,8 @@ variable {I : HopfIdeal F G} {p : M.obj ⟶ CommHopfAlgCat.quotient G.obj I}
 
 namespace IsLeviQuotient
 
-/-- **The universal property of a Levi quotient** `P → M`: a homomorphism from `P` to an affine group
-factors uniquely through `P → M` exactly when its kernel contains `R_u(P)`. -/
+/-- **The universal property of a Levi quotient** `P → M`: a homomorphism from `P` to an affine
+group factors uniquely through `P → M` exactly when its kernel contains `R_u(P)`. -/
 theorem existsUnique_comp_iff (hp : I.IsLeviQuotient p) {K : _root_.CommHopfAlgCat.{u} F}
     (g : K ⟶ CommHopfAlgCat.quotient G.obj I) :
     (∃! ψ : K ⟶ M.obj, ψ ≫ p = g) ↔ CommHopfAlgCat.kernelHopfIdeal g ≤

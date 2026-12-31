@@ -31,8 +31,8 @@ class of `H¹(Γ, Z(L))`.
 For a homomorphism `G → Q` with kernel `N`, central or not, a rational point of `Q` that lifts to
 `G(L)` for a Galois extension `L/k` defines a class in `H¹(Γ, N(L))`, which is trivial exactly when
 the point lifts to `G(k)`. So `G(k) → Q(k)` is surjective if `G(L) → Q(L)` is and `H¹(Γ, N(L))` is
-trivial. Over a perfect field and for `L = k̄` the first condition holds for every quotient
-homomorphism. For the kernels `GLₙ` and `SLₙ` the second one is Hilbert's Theorem 90.
+trivial. If `k` is perfect and `L` is its algebraic closure, the first condition holds for every
+quotient homomorphism. For the kernels `GLₙ` and `SLₙ` the second one is Hilbert's Theorem 90.
 
 ## Main declarations
 
@@ -234,8 +234,9 @@ theorem Hom.mapDomain_surjective_of_map_surjective {k : Type u} [Field k]
 
 /-- **Quotients by groups with trivial `H¹` are surjective on rational points** over a perfect field
 `k`. Let `f` be the coordinate map of a homomorphism `G → Q` of affine groups, where `G` is of
-finite type. If `f` is injective, so that `G → Q` is a quotient homomorphism, and the kernel `N`
-satisfies `H¹(Gal(k̄/k), N(k̄)) = 1`, then `G(k) → Q(k)` is surjective. -/
+finite type. If `f` is injective, so that `G → Q` is a quotient homomorphism, and the kernel `N` has
+trivial `H¹(Gal(L/k), N(L))` for the algebraic closure `L` of `k`, then `G(k) → Q(k)` is surjective.
+-/
 theorem Hom.mapDomain_surjective_of_subsingleton_nonabelianH1 {k : Type u} [Field k]
     [PerfectField k] {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k K] (f : H ⟶ K)
     (hf : Function.Injective f.hom)
