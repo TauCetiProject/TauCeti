@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Multiquadratic.Quadratic.GenusCharacter.SumTwoSquares
+public import TauCeti.NumberTheory.NumberField.NarrowClassGroup.Basic
+public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
+import TauCeti.NumberTheory.Multiquadratic.Quadratic.GenusCharacter.SumTwoSquares
 import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt2.Units
 
@@ -94,9 +96,6 @@ theorem card_narrowClassGroup_eq_two_mul_card_classGroup_of_minpoly_eq_X_sq_sub_
 
 /-! ### `ℚ(√7)` -/
 
-private theorem squarefree_seven : Squarefree (7 : ℤ) :=
-  Int.squarefree_natCast.mpr Nat.prime_seven.squarefree
-
 /-- **The narrow class of `(√7)` is not a square.** Let `K` be a number field and `θ` an algebraic
 integer with `minpoly ℤ θ = X² − 7` (`hmin`), and suppose `θ` generates `K` over `ℚ` (`hgen`). The
 discriminant of `K = ℚ(√7)` is `28`, which is divisible by the prime `7 ≡ 3 (mod 4)`, so the narrow
@@ -105,7 +104,7 @@ theorem not_isSquare_mkPrincipal_gen_of_minpoly_eq_X_sq_sub_seven
     (hmin : minpoly ℤ θ = X ^ 2 - C (7 : ℤ)) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     ¬ IsSquare (NarrowClassGroup.mkPrincipal (Units.mk0 (θ : K) (coe_gen_ne_zero hmin))) := by
   rw [isSquare_mkPrincipal_gen_iff_forall_prime_dvd_mod_four_ne_three hmin hgen
-    squarefree_seven (by norm_num)]
+    (Int.squarefree_natCast.mpr Nat.prime_seven.squarefree) (by norm_num)]
   intro h
   exact h 7 Nat.prime_seven (by
     rw [fundamentalDiscriminant_of_mod_four_ne_one (by decide : (7 : ℤ) % 4 ≠ 1)]
@@ -119,7 +118,7 @@ theorem norm_ne_neg_one_of_minpoly_eq_X_sq_sub_seven
     (hmin : minpoly ℤ θ = X ^ 2 - C (7 : ℤ)) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     (z : 𝓞 K) : Algebra.norm ℚ (z : K) ≠ -1 :=
   TauCeti.NumberField.norm_ne_neg_one_of_mod_four_eq_three_of_dvd (p := 7) hmin hgen
-    squarefree_seven (by decide) dvd_rfl z
+    (Int.squarefree_natCast.mpr Nat.prime_seven.squarefree) (by decide) dvd_rfl z
 
 /-- **The narrow class number of `ℚ(√7)` is twice its class number.** Let `K` be a number field and
 `θ` an algebraic integer with `minpoly ℤ θ = X² − 7` (`hmin`), and suppose `θ` generates `K` over
@@ -129,7 +128,7 @@ theorem card_narrowClassGroup_eq_two_mul_card_classGroup_of_minpoly_eq_X_sq_sub_
     (hmin : minpoly ℤ θ = X ^ 2 - C (7 : ℤ)) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     Nat.card (NarrowClassGroup K) = 2 * Nat.card (ClassGroup (𝓞 K)) :=
   card_narrowClassGroup_eq_two_mul_card_classGroup_of_dvd_of_mod_four_eq_three hmin hgen
-    squarefree_seven (by norm_num) (p := 7) (by
+    (Int.squarefree_natCast.mpr Nat.prime_seven.squarefree) (by norm_num) (p := 7) (by
       rw [fundamentalDiscriminant_of_mod_four_ne_one (by decide : (7 : ℤ) % 4 ≠ 1)]
       norm_num) (by decide)
 
