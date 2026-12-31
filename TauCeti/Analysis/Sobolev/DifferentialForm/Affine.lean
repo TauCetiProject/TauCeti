@@ -108,9 +108,11 @@ theorem coeFn_pullbackFormLp (u : Lp (Covector E k) p (μ.restrict V)) :
 /-- The degree-dependent affine scaling bound, valid also for `p = ∞`. -/
 theorem norm_pullbackFormLp_le (u : Lp (Covector E k) p (μ.restrict V)) :
     ‖B.pullbackFormLp b hUV u‖ ≤
-      ‖(B : E →L[ℝ] E)‖ ^ k * |(B : E →L[ℝ] E).det| ^ (-1 / p.toReal) * ‖u‖ :=
-  B.norm_le_of_ae_eq_affine_comp b hUV (Covector.norm_pullbackL_le k _)
-    (B.coeFn_pullbackFormLp b hUV u)
+      ‖(B : E →L[ℝ] E)‖ ^ k * |(B : E →L[ℝ] E).det| ^ (-1 / p.toReal) * ‖u‖ := by
+  refine B.norm_le_of_ae_le_mul_affine_comp b hUV (by positivity) ?_
+  filter_upwards [B.coeFn_pullbackFormLp b hUV u] with x hx
+  rw [hx]
+  exact ContinuousLinearMap.le_of_opNorm_le _ (Covector.norm_pullbackL_le k _) _
 
 /-- For a dilation followed by translation the pullback bound is exact on the full preimage.
 The exponent is `k - dim E / p`, with the second term zero for `p = ∞`. -/
@@ -247,8 +249,10 @@ theorem norm_pullbackWpForm_le (u : WpForm μ V p k) :
       max (‖(B : E →L[ℝ] E)‖ ^ k) (‖(B : E →L[ℝ] E)‖ ^ (k + 1)) *
         |(B : E →L[ℝ] E).det| ^ (-1 / p.toReal) * ‖u‖ := by
   rw [← Submodule.norm_coe (B.pullbackWpForm b hUV u), ← Submodule.norm_coe u]
-  refine B.norm_le_of_ae_eq_affine_comp b hUV ?_ (u := u.val)
-    (v := (B.pullbackWpForm b hUV u).val) (B.coeFn_pullbackWpForm b hUV u)
+  refine B.norm_le_of_ae_le_mul_affine_comp b hUV (by positivity) ?_
+  filter_upwards [B.coeFn_pullbackWpForm b hUV u] with x hx
+  rw [hx]
+  apply ContinuousLinearMap.le_of_opNorm_le
   rw [ContinuousLinearMap.norm_withLpProdMap]
   exact max_le_max (Covector.norm_pullbackL_le _ _) (Covector.norm_pullbackL_le _ _)
 
