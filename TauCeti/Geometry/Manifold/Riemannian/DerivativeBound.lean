@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Bounds for manifold derivatives on compact sets
@@ -25,13 +28,54 @@ on the part of its source mapped into a compact subset of its target
 
 Over a compact set where the identifications `T_xM = E` of the tangent spaces with the model space
 are continuous, a continuous Riemannian metric is uniformly equivalent to the norm of `E`
-(`IsCompact.exists_norm_tangentSpace_le`).
+(`IsCompact.exists_norm_tangentSpace_le`). Near a point, the differential of the extended chart
+there and its inverse are bounded for a continuous Riemannian metric
+(`Bundle.ContinuousRiemannianMetric.exists_eventually_norm_mvfderiv_extChartAt_le`).
 -/
 
 public section
 
 open Bundle ContinuousLinearMap Filter Set
-open scoped Manifold Topology
+open scoped Manifold NNReal Topology
+
+section Chart
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+
+attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
+  normedSpaceTangentSpaceVectorSpace in
+/-- Near `p`, the differential of the extended chart at `p` and its inverse are bounded for a
+continuous Riemannian metric. -/
+theorem Bundle.ContinuousRiemannianMetric.exists_eventually_norm_mvfderiv_extChartAt_le
+    (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) (p : M) :
+    ∃ K : ℝ≥0, ∀ᶠ y in 𝓝 p, ∀ v : TangentSpace I y,
+      ‖mvfderiv I (extChartAt I p) y v‖ ≤ K * √(g.inner y v v) ∧
+        √(g.inner y v v) ≤ K * ‖mvfderiv I (extChartAt I p) y v‖ := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  obtain ⟨C, hC, h₁⟩ := eventually_norm_mfderiv_extChartAt_lt I p
+  obtain ⟨D, _, h₂⟩ := eventually_norm_symmL_trivializationAt_lt E (TangentSpace I : M → Type _) p
+  have hnorm (y : M) (v : TangentSpace I y) : √(g.inner y v v) = ‖v‖ :=
+    (RiemannianMetric.norm_eq_sqrt_inner g.toRiemannianMetric y v).symm
+  refine ⟨⟨max C D, hC.le.trans (le_max_left _ _)⟩, ?_⟩
+  filter_upwards [h₁, h₂, extChartAt_source_mem_nhds (I := I) p] with y hy₁ hy₂ hy v
+  rw [hnorm]
+  constructor
+  · exact (ContinuousLinearMap.le_of_opNorm_le _ hy₁.le v).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  · -- the inverse of the differential of the chart is that of the trivialization
+    have hinv : (trivializationAt E (TangentSpace I) p).symmL ℝ y
+        (mvfderiv I (extChartAt I p) y v) = v := by
+      have h := (trivializationAt E (TangentSpace I) p).symmL_continuousLinearMapAt (R := ℝ)
+        (by simpa using hy) v
+      rwa [TangentBundle.continuousLinearMapAt_trivializationAt (by simpa using hy)] at h
+    calc ‖v‖ = ‖(trivializationAt E (TangentSpace I) p).symmL ℝ y
+          (mvfderiv I (extChartAt I p) y v)‖ := by rw [hinv]
+      _ ≤ D * ‖mvfderiv I (extChartAt I p) y v‖ := ContinuousLinearMap.le_of_opNorm_le _ hy₂.le _
+      _ ≤ max C D * ‖mvfderiv I (extChartAt I p) y v‖ :=
+        mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)
+
+end Chart
 
 variable {E F H G M N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E]

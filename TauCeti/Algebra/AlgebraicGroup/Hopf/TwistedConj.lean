@@ -157,6 +157,12 @@ noncomputable def mkHom : WithConv (H →ₐ[R] A) →* σ.TwistedConjClasses H 
 theorem mkHom_apply (b : WithConv (H →ₐ[R] A)) : mkHom σ b = .mk _ b :=
   MonoidHom.TwistedConjClasses.mkHom_apply (A := WithConv (H →ₐ[R] A)) b
 
+/-- The class of `b` is trivial exactly when `b` has the form `u / σ(u)`. -/
+theorem mkHom_eq_one_iff {b : WithConv (H →ₐ[R] A)} :
+    mkHom σ b = 1 ↔ b ∈ Set.range (MonoidHom.commutatorMap (mapValue (H := H) σ)) := by
+  rw [mkHom_apply]
+  exact MonoidHom.TwistedConjClasses.mk_eq_one_iff (A := WithConv (H →ₐ[R] A)) (σ := mapValue σ)
+
 variable (σ) in
 /-- For commutative affine groups, the map on `σ`-conjugacy classes of points induced by a morphism
 of coordinate rings, as a homomorphism. -/

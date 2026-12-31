@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Analysis.Sobolev.QuasilinearSection
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
@@ -13,6 +14,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Sobolev.QuasilinearSection.Uniform
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 
@@ -47,7 +49,11 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   (`TauCeti.SymplecticForm.contDiffOn_uncurry_floerConformalZerothOrder`), and like `G` it is
   affine in the perturbation `K_s`: a variation `δK` changes it by `-ρ^(-1/2) X_{δK}`
   (`TauCeti.SymplecticForm.floerConformalZerothOrder_add_apply`,
-  `TauCeti.SymplecticForm.floerConformalZerothOrder_add_sum_mul`).
+  `TauCeti.SymplecticForm.floerConformalZerothOrder_add_sum_mul`). For Hamiltonians multiplied by a
+  function `χ` of the target it vanishes off the support of `χ`
+  (`TauCeti.SymplecticForm.floerConformalZerothOrder_mul_eq_zero`), and where both Hamiltonians are
+  multiples of one function it is computed by
+  `TauCeti.SymplecticForm.floerConformalZerothOrder_eq_of_eq_const_mul`.
 * **The section.** It is defined on any space `X` of `Lᵖ(μ)` jets whose values have continuous
   representatives `e`, as `TauCeti.SymplecticForm.floerSection` is, and for the flat weight `ρ = 1`
   it is that section (`TauCeti.SymplecticForm.floerConformalSection_one`). Under bounds on the
@@ -73,7 +79,10 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   `TauCeti.quasilinearLinearization` of its coefficients
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection`), hence `C¹`; with bounded,
   uniformly continuous second derivatives it is `C²`
-  (`TauCeti.SymplecticForm.contDiff_two_floerConformalSection`).
+  (`TauCeti.SymplecticForm.contDiff_two_floerConformalSection`). For coefficients that are uniformly
+  `C^(n+1)` in the value over `U` it is `C^(n+1)`
+  (`TauCeti.SymplecticForm.contDiff_floerConformalSection_of_isUniformlyContDiffOn`); there the
+  bounds are needed over `U` only.
 * **Variations.** For a jointly `C²` variation `δK` with compact support over `U`, the change
   `-ρ^(-1/2) X_{δK}` of the zeroth-order term is continuous on `U × V`
   (`TauCeti.SymplecticForm.continuousOn_floerConformalZerothOrder_add`), and its target
@@ -118,7 +127,9 @@ not continuous on the whole plane, such as the cylindrical weight of the pair of
 bounded geometry on `ℂ ∖ {0, 1}` (`TauCeti.Floer.hasBoundedGeometry_cylindricalWeight`) and takes
 the junk value of the inverse at the punctures, as well as the cylindrical weight of a PSS plane
 (`TauCeti.Floer.PSSPlane.hasBoundedGeometry_cylindricalWeight`). The reference map is still asked
-to have `ρ^(-1/2) ∂t w` bounded at every point.
+to have `ρ^(-1/2) ∂t w` bounded at every point, except in
+`TauCeti.SymplecticForm.contDiff_floerConformalSection_of_isUniformlyContDiffOn`, which needs the
+bound on `U` only.
 
 ## References
 
@@ -156,6 +167,31 @@ theorem floerConformalZerothOrder_def (ω : SymplecticForm V) (ρ : ℝ × ℝ �
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (z : ℝ × ℝ) (y : V) :
     ω.floerConformalZerothOrder ρ J Ks Kt z y = (√(ρ z))⁻¹ • ω.floerZerothOrder J Ks Kt z y :=
   (rfl)
+
+/-- If the Hamiltonians `K_s(z) = a k` and `K_t(z) = b k` at `z` are multiples of one function `k`,
+the zeroth-order term in the orthonormal frame is `-(ρ^(-1/2) a) X_k - J ((ρ^(-1/2) b) X_k)`. For
+instance, this holds on a cylindrical end, where the perturbation is `H(t) dt` and `a`, `b` are the
+components of `dt`. -/
+theorem floerConformalZerothOrder_eq_of_eq_const_mul (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks Kt : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ} {a b : ℝ} {k : V → ℝ}
+    (hs : Ks z = fun y ↦ a * k y) (ht : Kt z = fun y ↦ b * k y) (y : V) :
+    ω.floerConformalZerothOrder ρ J Ks Kt z y =
+      -(((√(ρ z))⁻¹ * a) • ω.hamiltonianVectorField k y) -
+        J z y (((√(ρ z))⁻¹ * b) • ω.hamiltonianVectorField k y) := by
+  simp only [floerConformalZerothOrder_def, floerZerothOrder_def, hs, ht,
+    hamiltonianVectorField_const_mul, smul_sub, smul_neg, map_smul]
+  module
+
+/-- The zeroth-order term in the orthonormal frame, for Hamiltonians multiplied by a function `χ` of
+the target point, vanishes off the support of `χ`. -/
+theorem floerConformalZerothOrder_mul_eq_zero (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (z : ℝ × ℝ) {χ : V → ℝ} {y : V}
+    (hy : y ∉ tsupport χ) :
+    ω.floerConformalZerothOrder ρ J (fun z y ↦ χ y * Ks z y) (fun z y ↦ χ y * Kt z y) z y = 0 := by
+  have hX (k : V → ℝ) : ω.hamiltonianVectorField (fun y ↦ χ y * k y) y = 0 :=
+    ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦ hy (tsupport_mul_subset_left h)
+  simp only [floerConformalZerothOrder_def, floerZerothOrder_def, hX, map_zero, neg_zero, sub_zero,
+    smul_zero]
 
 /-- The derivative in the value of the zeroth-order term in the orthonormal frame is `ρ^(-1/2)`
 times that of `G = -X_{K_s} - J X_{K_t}`. -/
@@ -513,7 +549,7 @@ theorem floerConformalSection_congr_ae (ω : SymplecticForm V) (ρ : ℝ × ℝ 
     (hdw : ∀ᵐ z ∂μ, fderiv ℝ w z (0, 1) = fderiv ℝ w' z (0, 1)) :
     ω.floerConformalSection ρ e J Ks Kt w = ω.floerConformalSection ρ e J Ks Kt w' := by
   rw [floerConformalSection_def, floerConformalSection_def]
-  exact quasilinearSection_congr_ae hw (hdw.mono fun z hz ↦ by simp only [hz])
+  exact quasilinearSection_congr_ae .rfl .rfl hw (hdw.mono fun z hz ↦ by simp only [hz])
 
 /-- For the flat weight `ρ = 1`, the conformal Floer section is the Floer section
 `TauCeti.SymplecticForm.floerSection`. -/
@@ -761,6 +797,23 @@ theorem contDiff_two_floerConformalSection
     hJ'c hG'c hJ''c hG''c hw
     (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w (0, 1)) hwB hJC hJ hJ'K hJ' hJ''K hJ''u hG
     hG'K hG' hG''K hG''u
+
+/-- **The conformal Floer section is `C^(n+1)`.** Let `e` give continuous representatives of the
+values of the elements of `X`, let the set `U` carry almost all of `μ`, let `ρ` be almost
+everywhere measurable, and let the measurable map `w` and `ρ^(-1/2) ∂t w` be bounded on `U`. Let `J`
+and the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame be uniformly `C^(n+1)` in the value
+over `U`, with `J` bounded on `U × V`. Then the conformal Floer section is `C^(n+1)`, the regularity
+the Sard–Smale theorem asks of it for Fredholm problems of index at most `n`. Nothing is asked of
+the data outside `U`. -/
+theorem contDiff_floerConformalSection_of_isUniformlyContDiffOn
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hρ : AEMeasurable ρ μ) (hw : AEStronglyMeasurable w μ) {R B C : ℝ}
+    (hwR : ∀ z ∈ U, ‖w z‖ ≤ R) (hwB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hJC : ∀ z ∈ U, ∀ y, ‖J z y‖ ≤ C) {n : ℕ} (hJ : IsUniformlyContDiffOn (n + 1) U Set.univ J)
+    (hG : IsUniformlyContDiffOn (n + 1) U Set.univ (ω.floerConformalZerothOrder ρ J Ks Kt)) :
+    ContDiff ℝ (n + 1) (ω.floerConformalSection ρ e J Ks Kt w) :=
+  contDiff_quasilinearSection_of_isUniformlyContDiffOn he hU hw
+    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w (0, 1)) hwR hwB hJC hJ hG
 
 /-- **The conformal Floer section of a variation is `C²`.** Let the data `(J, K_s, K_t)` satisfy
 the hypotheses of `TauCeti.SymplecticForm.contDiff_two_floerConformalSection`, for a conformal
