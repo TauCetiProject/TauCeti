@@ -61,10 +61,16 @@ theorem norm_integral_Ioi_sin_mul_div_smul_le (hf : BoundedVariationOn f (Ici δ
       (mul_le_mul_of_nonneg_left (add_le_add_right
         (ENNReal.toReal_mono hf (eVariationOn.mono f hs)) _) (by positivity))
 
+private theorem integrable_sin_mul_div_smul (hi : Integrable f) (T : ℝ) :
+    Integrable fun v ↦ (sin (T * v) / v) • f v := by
+  refine hi.bdd_smul |T| (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [Measure.ae_ne volume (0 : ℝ)] with v hv
+  rw [Real.norm_eq_abs, abs_div, div_le_iff₀ (abs_pos.mpr hv), ← abs_mul]
+  exact abs_sin_le_abs
+
 variable [CompleteSpace E]
 
 private theorem half_error (hf : BoundedVariationOn f univ) (hi : Integrable f)
-    (hk : Integrable fun v ↦ (sin (T * v) / v) • f v)
     {l : E} (hl : Tendsto f (𝓝[>] 0) (𝓝 l)) (hδ : 0 < δ) (hT : 0 < T) :
     ‖(∫ v in Ioi (0 : ℝ), (sin (T * v) / v) • f v) - (π / 2) • l‖ ≤
       4 * sineIntegral π * (eVariationOn f (Ioc 0 δ)).toReal +
@@ -81,6 +87,7 @@ private theorem half_error (hf : BoundedVariationOn f univ) (hi : Integrable f)
     (hf.tendsto_atTop_zero_of_integrable hi) hδ hT).trans
       (mul_le_mul_of_nonneg_left (ENNReal.toReal_mono hf
         (eVariationOn.mono f (subset_univ _))) (by positivity))
+  have hk := integrable_sin_mul_div_smul hi T
   rw [← intervalIntegral.integral_interval_add_Ioi hk.integrableOn
     (hk.integrableOn (s := Ioi δ))]
   rw [show ∀ a b : E, a + b - (π / 2) • l =
@@ -91,14 +98,13 @@ private theorem half_error (hf : BoundedVariationOn f univ) (hi : Integrable f)
 
 private theorem translated_half_error (hf : BoundedVariationOn f univ)
     {φ : ℝ → ℝ} {s : Set ℝ} {l : E} (hl : Tendsto (f ∘ φ) (𝓝[>] 0) (𝓝 l))
-    (hφ : Integrable (f ∘ φ)) (hk : Integrable fun v ↦ (sin (T * v) / v) • f (φ v))
-    (hδ : 0 < δ) (hT : 0 < T)
+    (hφ : Integrable (f ∘ φ)) (hδ : 0 < δ) (hT : 0 < T)
     (hglobal : eVariationOn (f ∘ φ) univ ≤ eVariationOn f univ)
     (hlocal : eVariationOn (f ∘ φ) (Ioc 0 δ) ≤ eVariationOn f s) :
     ‖(∫ v in Ioi (0 : ℝ), (sin (T * v) / v) • f (φ v)) - (π / 2) • l‖ ≤
       4 * π * (eVariationOn f s).toReal + 4 * (eVariationOn f univ).toReal / (T * δ) := by
   have hb : BoundedVariationOn (f ∘ φ) univ := ne_top_of_le_ne_top hf hglobal
-  refine (half_error hb hφ hk hl hδ hT).trans ?_
+  refine (half_error hb hφ hl hδ hT).trans ?_
   have := sineIntegral_pi_nonneg
   gcongr
   · exact sineIntegral_pi_le_pi
@@ -114,24 +120,20 @@ theorem norm_dirichletKernel_integral_sub_mean_le (hf : BoundedVariationOn f uni
         (2 : ℝ)⁻¹ • (Function.leftLim f x + Function.rightLim f x)‖ ≤
       4 * ((eVariationOn f (Ioc x (x + δ))).toReal +
         (eVariationOn f (Ico (x - δ) x)).toReal + (eVariationOn f univ).toReal / (T * δ)) := by
-  have hk : Integrable fun v ↦ (sin (T * v) / v) • f (x - v) := by
-    refine (hi.comp_sub_left x).bdd_smul |T| (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-    filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with v hv
-    rw [Real.norm_eq_abs, abs_div, div_le_iff₀ (abs_pos.mpr (show v ≠ 0 from hv)), ← abs_mul]
-    exact abs_sin_le_abs
+  have hk : Integrable fun v ↦ (sin (T * v) / v) • f (x - v) :=
+    integrable_sin_mul_div_smul (hi.comp_sub_left x) T
   have hsub : Antitone (x - ·) := fun _ _ h ↦ sub_le_sub_left h x
   have hadd : Monotone (x + ·) := fun _ _ h ↦ add_le_add_right h x
   have hleft := translated_half_error hf (φ := (x - ·)) (s := Ico (x - δ) x)
     ((hf.tendsto_leftLim_of_mem_nhdsLT (x := x) univ_mem).comp
       (by rw [Tendsto, map_subLeft_nhdsGT, sub_zero] : Tendsto (x - ·) (𝓝[>] 0) (𝓝[<] x)))
-    (hi.comp_sub_left x) hk hδ hT
+    (hi.comp_sub_left x) hδ hT
     (eVariationOn.comp_le_of_antitoneOn f _ (hsub.antitoneOn _) (mapsTo_univ _ _))
     (eVariationOn.comp_le_of_antitoneOn f _ (hsub.antitoneOn _) fun v hv ↦
       ⟨hsub hv.2, sub_lt_self _ hv.1⟩)
   have hright := translated_half_error hf (φ := (x + ·)) (s := Ioc x (x + δ))
     ((hf.tendsto_rightLim_of_mem_nhdsGT univ_mem).comp (TauCeti.tendsto_const_add_nhdsGT_zero x))
-    (hi.comp_add_left x)
-    (by simpa only [mul_neg, sin_neg, neg_div_neg_eq, sub_neg_eq_add] using hk.comp_neg) hδ hT
+    (hi.comp_add_left x) hδ hT
     (eVariationOn.comp_le_of_monotoneOn f _ (hadd.monotoneOn _) (mapsTo_univ _ _))
     (eVariationOn.comp_le_of_monotoneOn f _ (hadd.monotoneOn _) fun v hv ↦
       ⟨lt_add_of_pos_right _ hv.1, hadd hv.2⟩)
