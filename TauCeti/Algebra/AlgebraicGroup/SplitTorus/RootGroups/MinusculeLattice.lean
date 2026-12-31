@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
-import TauCeti.GroupTheory.BruhatTits.LatticeClass
+import TauCeti.Algebra.Module.Lattice.Conjugate
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 
 /-!
@@ -45,10 +45,10 @@ isomorphic.
 For every weight `x` the two lattices meet the weight space `V_x` in full lattices of `V_x`, which
 are free of the same rank. So a linear automorphism of `V_x` carries one to the other. For dominant
 `x` these automorphisms extend to an automorphism of the representation
-(`BialgHom.exists_bijective_comoduleHom_forall_mem_dominantChamber`). It carries one lattice to the
-other because a stable lattice is determined by its vectors of dominant weight
-(`BialgHom.subcomodule_map_eq_of_forall_mem_dominantChamber`), also over `R`. No hypothesis on the
-characteristic of `K` is needed.
+(`BialgHom.exists_bijective_comoduleHom_forall_mem_dominantChamber_of_forall_isMinuscule`). It
+carries one lattice to the other because a stable lattice is determined by its vectors of dominant
+weight (`BialgHom.subcomodule_map_eq_of_forall_mem_dominantChamber`), also over `R`. No hypothesis
+on the characteristic of `K` is needed.
 
 ## Main result
 
@@ -137,9 +137,10 @@ theorem exists_bijective_map_eq_of_forall_isMinuscule
   -- The two lattices meet every weight space in full lattices, which are free of the same rank.
   choose φ hφ using fun x ↦ M.toSubmodule.exists_linearEquiv_forall_coe_mem_iff M'.toSubmodule
     (weightSpace V πK.toCoalgHom x)
-  obtain ⟨f, hf, hfφ⟩ := BialgHom.exists_bijective_comoduleHom_forall_mem_dominantChamber (π := πK)
-    (D.nontrivialAdjointWeights_baseChange_subset_range_root K) hψ hV hV
-    (T.baseChange K).surjective (fun i _ ↦ hWK i) fun x _ ↦ φ (.ofAdd x)
+  obtain ⟨f, hf, hfφ⟩ :=
+    BialgHom.exists_bijective_comoduleHom_forall_mem_dominantChamber_of_forall_isMinuscule
+      (π := πK) (D.nontrivialAdjointWeights_baseChange_subset_range_root K) hψ hV hV
+      (T.baseChange K).surjective (fun i _ ↦ hWK i) fun x _ ↦ φ (.ofAdd x)
   refine ⟨f, hf, BialgHom.subcomodule_map_eq_of_forall_mem_dominantChamber π T.surjective b
     (fun i _ ↦ hW i) _ fun x hx ↦ ?_⟩
   ext w
@@ -147,8 +148,7 @@ theorem exists_bijective_map_eq_of_forall_isMinuscule
     Subcomodule.mem_toSubmodule, Comodule.Hom.coe_toLinearMap, Comodule.Hom.restrictScalars_apply]
   constructor
   · rintro ⟨v, ⟨hvM, hv⟩, rfl⟩
-    rw [hfφ x hx ⟨v, hv⟩]
-    exact ⟨(hφ _ _).mpr hvM, Subtype.property _⟩
+    exact hfφ x hx ⟨v, hv⟩ ▸ ⟨(hφ _ _).mpr hvM, Subtype.property _⟩
   · rintro ⟨hwM, hw⟩
     obtain ⟨v, hv⟩ := (φ (.ofAdd x)).surjective ⟨w, hw⟩
     obtain rfl : (φ (.ofAdd x) v : V) = w := congrArg Subtype.val hv

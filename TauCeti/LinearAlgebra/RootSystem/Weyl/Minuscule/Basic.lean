@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.WeightOrbitSum
-import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Minuscule weights of a root datum
@@ -118,70 +119,42 @@ theorem IsMinuscule.exists_toLinearMap_le_sub_of_mem_orbit_of_ne [Finite ι] (hx
   refine ⟨i, hi, hxi, ?_⟩
   rwa [reflection_apply, hxi, one_smul, map_sub, LinearMap.sub_apply] at hle
 
-/-- If `⟨x, α^∨⟩ < ⟨y, α^∨⟩` for minuscule weights `x` and `y`, then `α` can be subtracted from
-`y - x` by moving the weights inside their Weyl orbits. -/
-private theorem IsMinuscule.exists_sub_eq_sub_sub_root {y : M} (hx : P.IsMinuscule x)
-    (hy : P.IsMinuscule y) {i : ι} (h : 0 < P.coroot' i (y - x)) :
-    ∃ x' ∈ MulAction.orbit P.weylGroup x, ∃ y' ∈ MulAction.orbit P.weylGroup y,
-      y' - x' = y - x - P.root i := by
-  have hx' := abs_le.mp (isMinuscule_iff.mp hx i)
-  have hy' := abs_le.mp (isMinuscule_iff.mp hy i)
-  rw [map_sub] at h
-  have hs (z : M) : weylGroup.ofIdx P i • z = z - P.coroot' i z • P.root i := by
-    rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply]
-  -- Either `⟨y, α^∨⟩ = 1` or `⟨x, α^∨⟩ = -1`; the reflection moves that weight by `α`.
-  obtain h1 | h1 : P.coroot' i y = 1 ∨ P.coroot' i x = -1 := by omega
-  · refine ⟨x, MulAction.mem_orbit_self x, _, MulAction.mem_orbit y (weylGroup.ofIdx P i), ?_⟩
-    rw [hs, h1, one_smul, sub_right_comm]
-  · refine ⟨_, MulAction.mem_orbit x (weylGroup.ofIdx P i), y, MulAction.mem_orbit_self y, ?_⟩
-    rw [hs, h1, neg_one_smul, sub_neg_eq_add, sub_add_eq_sub_sub]
-
 /-- **The Weyl orbits of minuscule weights are their classes modulo the root lattice**: two
 minuscule weights are conjugate under the Weyl group if and only if their difference lies in the
 root lattice. -/
 theorem IsMinuscule.mem_orbit_iff_sub_mem_rootSpan [Finite ι] {y : M}
     (hx : P.IsMinuscule x) (hy : P.IsMinuscule y) :
     y ∈ MulAction.orbit P.weylGroup x ↔ y - x ∈ P.rootSpan ℤ := by
-  classical
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨w, rfl⟩
     exact weylGroup.smul_sub_mem_rootSpan w x
   have := Fintype.ofFinite ι
-  obtain ⟨f, hf⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp h
-  -- Induction on the sum of the absolute values of the coefficients of `y - x`.
-  induction hn : ∑ i, (f i).natAbs using Nat.strong_induction_on generalizing x y f with
-  | _ n ih =>
-  by_cases h0 : y - x = 0
-  · rw [sub_eq_zero.mp h0]
-    exact MulAction.mem_orbit_self x
-  obtain ⟨i, hi⟩ : ∃ i, 0 < f i * P.coroot' i (y - x) := by
-    by_contra! hle
-    refine h0 (hf ▸ P.sum_smul_root_eq_zero_of_forall_mul_coroot'_nonpos fun i _ ↦ ?_)
-    rw [hf]
-    exact hle i
-  -- Changing the coefficient of `αᵢ` by one towards `0` makes the sum smaller.
-  have key {x' y' : M} (hx' : x' ∈ MulAction.orbit P.weylGroup x)
-      (hy' : y' ∈ MulAction.orbit P.weylGroup y) (c : ℤ) (hc : (f i - c).natAbs < (f i).natAbs)
-      (hxy : y' - x' = y - x - c • P.root i) : y ∈ MulAction.orbit P.weylGroup x := by
-    have hsum : ∑ j, (f - Pi.single i c : ι → ℤ) j • P.root j = y' - x' := by
-      simp [sub_smul, Finset.sum_sub_distrib, hf, hxy, Pi.single_apply, ite_smul]
-    have hlt : ∑ j, ((f - Pi.single i c : ι → ℤ) j).natAbs < n := by
-      rw [← hn]
-      refine Finset.sum_lt_sum (fun j _ ↦ ?_) ⟨i, Finset.mem_univ i, by simpa using hc⟩
-      obtain rfl | hj := eq_or_ne j i
-      · simpa using hc.le
-      · simp [hj]
-    have h' := ih _ hlt (hx.of_mem_orbit hx') (hy.of_mem_orbit hy')
-      (hsum ▸ sum_mem fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)) _ hsum rfl
-    rw [← MulAction.orbit_eq_iff] at h' hx' hy' ⊢
-    rw [← hy', h', hx']
-  obtain ⟨hfi, hpos⟩ | ⟨hfi, hneg⟩ := pos_and_pos_or_neg_and_neg_of_mul_pos hi
-  · obtain ⟨x', hx', y', hy', hxy⟩ := hx.exists_sub_eq_sub_sub_root hy hpos
-    exact key hx' hy' 1 (by omega) (by rw [hxy, one_smul])
-  · rw [← neg_pos, ← map_neg, neg_sub] at hneg
-    obtain ⟨y', hy', x', hx', hxy⟩ := hy.exists_sub_eq_sub_sub_root hx hneg
-    refine key hx' hy' (-1) (by omega) ?_
-    rw [← neg_sub x' y', hxy]
-    module
+  -- Choose the weight `z = w • x` in the orbit of `x` that is nearest to `y` for the root form.
+  let q (w : P.weylGroup) : ℕ := (P.RootForm (y - w • x) (y - w • x)).toNat
+  obtain ⟨w, hw⟩ : ∃ w, ∀ w', q w ≤ q w' := ⟨_, fun w' ↦ Function.argmin_le q w'⟩
+  refine ⟨w, (sub_eq_zero.mp ?_).symm⟩
+  have hmem : y - w • x ∈ P.flip.corootSpan ℤ := by
+    rw [← rootSpan_flip, flip_flip, ← sub_sub_sub_cancel_right y (w • x) x]
+    exact sub_mem h (weylGroup.smul_sub_mem_rootSpan w x)
+  -- As `y - z` is in the root lattice, it is zero once every coroot is `-1`, `0` or `1` on it.
+  refine P.flip.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two hmem fun i ↦ ?_
+  rw [flip_root', map_sub]
+  -- The reflection in `αᵢ` does not move `z` nearer to `y`, so `⟨y, αᵢ^∨⟩ ⟨z, αᵢ^∨⟩ ≥ 0`.
+  have hsign : 0 ≤ P.coroot' i y * P.coroot' i (w • x) := by
+    have hle := hw (weylGroup.ofIdx P i * w)
+    rw [Int.toNat_le, Int.toNat_of_nonneg (P.zero_le_rootForm _), mul_smul, weylGroup.ofIdx_smul,
+      Equiv.reflection_smul, reflection_apply, ← sub_add] at hle
+    have hroot := P.rootForm_root_self_mul_coroot' i (y - w • x)
+    have hsymm := P.rootForm_symmetric.eq (P.root i) (y - w • x)
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+      RingHom.id_apply] at hle hsymm
+    rw [map_sub] at hroot
+    refine nonneg_of_mul_nonneg_right (a := P.RootForm (P.root i) (P.root i)) ?_
+      (P.zero_lt_rootForm_root_root_iff.mpr (by simp))
+    linear_combination hle + P.coroot' i (w • x) * (-hroot - hsymm)
+  have hy' := abs_le.mp (hy i)
+  have hx' := abs_le.mp (hx.smul w i)
+  rw [abs_lt]
+  constructor <;> nlinarith
 
 end RootPairing
