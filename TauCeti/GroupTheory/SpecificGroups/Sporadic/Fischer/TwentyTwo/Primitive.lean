@@ -34,12 +34,18 @@ That each set lies in one orbit of the stabilizer of `0` is shown by a descent w
 s = a⁻³ b a b⁻¹ a²,    t = a⁻¹ b⁻¹ a⁻¹ b a⁻¹ b a b
 ```
 
-of the model, which fix `0`. Each point other than `0`, `1` and `694` is moved by `s` or by `t` to a
-point of the same set that is one step nearer to the representative, and a table records the number
-of these steps, at most `14`, for each point. This is one check on the tables of the two
-permutations (`Equiv.Perm.isPreprimitive_of_descentCheck`). The two elements and the numbers of
-steps were found by a computer search. They are private computation data: only the kernel-checked
-descent enters the proof. Neither the order of the model nor its simplicity is asserted here.
+of the model, which fix `0`. A table records a depth for each point: the number of steps by `s` and
+`t` from the point to the representative of its set, at most `14`. The two elements and the depths
+were found by a computer search outside Lean. That the depths are numbers of steps is not checked:
+what the kernel checks, on the tables of the two permutations, is that `s` and `t` fix `0` and that
+each point other than `0`, `1` and `694` is moved by `s` or by `t` to a point of the same set and of
+smaller depth (`Equiv.Perm.isPreprimitive_of_descentCheck`). Neither the order of the model nor its
+simplicity is asserted here.
+
+The label for the set of a point and the count of the points with a given label follow the proof of
+primitivity of the model of the Suzuki sporadic group in the module
+`TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Primitive`, adapted to the model of `Fi₂₂`. The
+descent is not taken from there.
 
 Primitivity is what the action contributes to the simplicity of the model: a nontrivial normal
 subgroup of a primitive group is transitive, so its order is divisible by the degree.
