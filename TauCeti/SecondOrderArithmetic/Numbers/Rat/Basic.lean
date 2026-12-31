@@ -23,9 +23,9 @@ pair code `q = ((a, b), d)` (`L2.RatRep`). Two representatives are compared by c
 code `q` is a canonical coded rational (`L2.IsCodedRat`) when it is the `<`-least representative
 in its `L2.RatEq`-equivalence class.
 
-All three predicates are expressed as bounded `Σ⁰₀` formulas (`L2.ratRepFormula`,
-`L2.ratEqFormula`, `L2.isCodedRatFormula`). Using `Σ⁰₀` minimization, every triple `(a, b, d)`
-with `0 < d` has a unique canonical coded rational in its equivalence class
+The predicates `L2.RatRep`, `L2.RatEq`, and `L2.IsCodedRat` are expressed as bounded `Σ⁰₀` formulas
+(`L2.ratRepFormula`, `L2.ratEqFormula`, `L2.isCodedRatFormula`). Using `Σ⁰₀` minimization, every
+triple `(a, b, d)` with `0 < d` has a unique canonical coded rational in its equivalence class
 (`L2.existsUnique_isCodedRat_ratEq`). Using `Σ⁰₀` comprehension, the collection of all canonical
 coded rationals forms a coded set (`L2.exists_codedSet_isCodedRat`).
 
@@ -44,6 +44,8 @@ coded rationals forms a coded set (`L2.exists_codedSet_isCodedRat`).
 
 * `TauCeti.SecondOrderArithmetic.L2.ratEq_trans`: transitivity of `L2.RatEq` for nonzero middle
   denominator.
+* `TauCeti.SecondOrderArithmetic.L2.ratLt_congr`: `L2.RatLt` respects `L2.RatEq` in both arguments
+  for positive denominators.
 * `TauCeti.SecondOrderArithmetic.L2.IsCodedRat.eq_of_ratEq`: canonical representatives of
   equivalent triples coincide.
 * `TauCeti.SecondOrderArithmetic.L2.isCodedRat_natRep`: the standard codes `((n, 0), 1)` of
@@ -204,6 +206,38 @@ theorem ratEq_trans {a₁ b₁ d₁ a₂ b₂ d₂ a₃ b₃ d₃ : N} (hd₂ : 
 /-- `L2.RatLt` is irreflexive in any model of `basicAxioms` and `Σ⁰₀` induction. -/
 theorem ratLt_irrefl (a b d : N) : ¬ RatLt a b d a b d :=
   lt_irrefl hB hI _
+
+/-- `L2.RatLt` respects `L2.RatEq` in both arguments for positive denominators. -/
+theorem ratLt_congr {a₁ b₁ d₁ a₁' b₁' d₁' a₂ b₂ d₂ a₂' b₂' d₂' : N}
+    (hd₁ : lt zero d₁) (hd₁' : lt zero d₁') (hd₂ : lt zero d₂) (hd₂' : lt zero d₂')
+    (h₁ : RatEq a₁ b₁ d₁ a₁' b₁' d₁') (h₂ : RatEq a₂ b₂ d₂ a₂' b₂' d₂') :
+    RatLt a₁ b₁ d₁ a₂ b₂ d₂ ↔ RatLt a₁' b₁' d₁' a₂' b₂' d₂' := by
+  let := commSemiring hB hI
+  let := linearOrder hB hI
+  have := isStrictOrderedRing hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [ratEq_iff] at h₁ h₂
+  rw [ratLt_iff, ratLt_iff]
+  have hp : (0 : N) < d₁' * d₂' :=
+    mul_pos ((lt_iff _ _).mp (by rwa [zero_eq] at hd₁'))
+      ((lt_iff _ _).mp (by rwa [zero_eq] at hd₂'))
+  have hq : (0 : N) < d₁ * d₂ :=
+    mul_pos ((lt_iff _ _).mp (by rwa [zero_eq] at hd₁))
+      ((lt_iff _ _).mp (by rwa [zero_eq] at hd₂))
+  have hid :
+      (a₁ * d₂ + b₂ * d₁) * (d₁' * d₂') + (a₂' * d₁' + b₁' * d₂') * (d₁ * d₂) =
+        (a₂ * d₁ + b₁ * d₂) * (d₁' * d₂') + (a₁' * d₂' + b₂' * d₁') * (d₁ * d₂) :=
+    calc
+      (a₁ * d₂ + b₂ * d₁) * (d₁' * d₂') + (a₂' * d₁' + b₁' * d₂') * (d₁ * d₂)
+          = (a₁ * d₁' + b₁' * d₁) * (d₂ * d₂') + (a₂' * d₂ + b₂ * d₂') * (d₁ * d₁') := by
+              simp only [_root_.add_mul]; ac_rfl
+      _ = (a₁' * d₁ + b₁ * d₁') * (d₂ * d₂') + (a₂ * d₂' + b₂' * d₂) * (d₁ * d₁') := by
+              rw [h₁, ← h₂]
+      _ = (a₂ * d₁ + b₁ * d₂) * (d₁' * d₂') + (a₁' * d₂' + b₂' * d₁') * (d₁ * d₂) := by
+              simp only [_root_.add_mul]; ac_rfl
+  rw [← mul_lt_mul_iff_left₀ hp,
+    ← _root_.add_lt_add_iff_right ((a₂' * d₁' + b₁' * d₂') * (d₁ * d₂)),
+    hid, _root_.add_lt_add_iff_left, mul_lt_mul_iff_left₀ hq]
 
 /-- `L2.RatLt` satisfies trichotomy modulo `L2.RatEq` in any model of `basicAxioms` and `Σ⁰₀`
 induction. -/

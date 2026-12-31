@@ -518,6 +518,18 @@ theorem ofNat_injective : Function.Injective (ofNat hB hI) := by
   rw [← ofNat_zero hB hI]
   exact (ofNat_strictMono hB hI).monotone _root_.zero_le
 
+/-- `ofNat n` is positive in `CodedInt N` iff `0 < n` in the model. -/
+@[simp] theorem ofNat_pos {n : N} :
+    letI := commRing hB hI
+    letI := linearOrder hB hI
+    0 < ofNat hB hI n ↔ L2.lt L2.zero n := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let := commRing hB hI
+  let := linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [← ofNat_zero hB hI, (ofNat_strictMono hB hI).lt_iff_lt, ← L2.lt_iff, ← L2.zero_eq]
+
 /-- Every nonnegative coded integer is in the image of `ofNat`. -/
 theorem exists_ofNat_of_nonneg {x : CodedInt N} :
     letI := commRing hB hI

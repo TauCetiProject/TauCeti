@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.MinimalAxioms
 public import Mathlib.Algebra.Order.Ring.Defs
 public import TauCeti.SecondOrderArithmetic.Numbers.Int.Ring
 public import TauCeti.SecondOrderArithmetic.Numbers.Rat.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -17,11 +18,16 @@ import Mathlib.Tactic.Ring
 This file packages the canonical coded rationals `L2.IsCodedRat` from
 `TauCeti.SecondOrderArithmetic.Numbers.Rat.Basic` as an extensional structure `L2.CodedRat N`
 (avoiding typeclass diamonds with the raw code order on `N`), constructs its `Field` and
-`LinearOrder` structures (`CodedRat.field`, `CodedRat.linearOrder`), proves that it is a strict
-ordered ring (`CodedRat.isStrictOrderedRing`, supplying subtraction, division, and `|·|`), and
-establishes the strictly monotone ring embeddings `CodedRat.ofIntHom : CodedInt N →+* CodedRat N`
-and `CodedRat.ofNatHom : N →+* CodedRat N` inside any model of `basicAxioms` and `Σ⁰₀` induction
-[S, II.4.2].
+`LinearOrder` structures (`CodedRat.field`, which supplies subtraction and division, and
+`CodedRat.linearOrder`, which together with the additive group supplies `|·|`), proves that it is
+a strict ordered ring (`CodedRat.isStrictOrderedRing`, establishing compatibility of arithmetic with
+the order), and establishes the strictly monotone ring embeddings
+`CodedRat.ofIntHom : CodedInt N →+* CodedRat N` and `CodedRat.ofNatHom : N →+* CodedRat N` inside
+any model of `basicAxioms` and `Σ⁰₀` induction [S, II.4.2].
+
+The representative API and ordered-field construction (`CodedRat.mkRep_eq_iff`, `CodedRat.field`,
+`CodedRat.linearOrder`) adapt `CodedInt.mkPair_eq_iff`, `CodedInt.commRing`, and
+`CodedInt.linearOrder` from `TauCeti.SecondOrderArithmetic.Numbers.Int.Ring`.
 
 ## References
 
@@ -194,15 +200,17 @@ theorem ratLt_iff_codedInt {a₁ b₁ d₁ a₂ b₂ d₂ : N} :
     L2.mul_zero hB, L2.zero_add hB hI, L2.add_zero hB, CodedInt.lt_iff,
     CodedInt.lt_mkPair_iff, intLt_def, ratLt_def]
 
-private theorem codedInt_ofNat_pos {d : N} (hd : L2.lt L2.zero d) :
+/-- `L2.RatLe` expressed as cross-multiplied non-strict inequality in `CodedInt N`. -/
+theorem ratLe_iff_codedInt {a₁ b₁ d₁ a₂ b₂ d₂ : N} :
     letI := CodedInt.commRing hB hI
     letI := CodedInt.linearOrder hB hI
-    (0 : CodedInt N) < CodedInt.ofNat hB hI d := by
-  let := L2.commSemiring hB hI
-  let := L2.linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  rw [← CodedInt.ofNat_zero hB hI]
-  exact CodedInt.ofNat_strictMono hB hI ((L2.lt_iff _ _).mp (by rwa [L2.zero_eq] at hd))
+    RatLe a₁ b₁ d₁ a₂ b₂ d₂ ↔
+      CodedInt.mkPair hB hI a₁ b₁ * CodedInt.ofNat hB hI d₂ ≤
+        CodedInt.mkPair hB hI a₂ b₂ * CodedInt.ofNat hB hI d₁ := by
+  let := CodedInt.commRing hB hI
+  let := CodedInt.linearOrder hB hI
+  rw [ratLe_iff_ratLt_or_ratEq, _root_.le_iff_lt_or_eq, ratLt_iff_codedInt hB hI,
+    ratEq_iff_codedInt hB hI]
 
 private theorem codedInt_add_rep (x₁ y₁ e₁ x₂ y₂ e₂ : N) :
     letI := CodedInt.commRing hB hI
@@ -213,39 +221,12 @@ private theorem codedInt_add_rep (x₁ y₁ e₁ x₂ y₂ e₂ : N) :
   simp only [CodedInt.ofNat_eq_mkPair, CodedInt.add_eq, CodedInt.mul_eq, CodedInt.mul_mkPair,
     CodedInt.add_mkPair, L2.mul_zero hB, L2.zero_add hB hI, L2.add_zero hB]
 
-private theorem ratLt_congr {a₁ b₁ d₁ a₁' b₁' d₁' a₂ b₂ d₂ a₂' b₂' d₂' : N}
-    (hd₁ : L2.lt L2.zero d₁) (hd₁' : L2.lt L2.zero d₁')
-    (hd₂ : L2.lt L2.zero d₂) (hd₂' : L2.lt L2.zero d₂')
-    (h₁ : RatEq a₁ b₁ d₁ a₁' b₁' d₁') (h₂ : RatEq a₂ b₂ d₂ a₂' b₂' d₂') :
-    RatLt a₁ b₁ d₁ a₂ b₂ d₂ ↔ RatLt a₁' b₁' d₁' a₂' b₂' d₂' := by
-  let := CodedInt.commRing hB hI
-  let := CodedInt.linearOrder hB hI
-  have := CodedInt.isStrictOrderedRing hB hI
-  rw [ratEq_iff_codedInt hB hI] at h₁ h₂
-  rw [ratLt_iff_codedInt hB hI, ratLt_iff_codedInt hB hI]
-  set p := CodedInt.ofNat hB hI d₁' * CodedInt.ofNat hB hI d₂'
-  set q := CodedInt.ofNat hB hI d₁ * CodedInt.ofNat hB hI d₂
-  have hp : (0 : CodedInt N) < p :=
-    mul_pos (codedInt_ofNat_pos hB hI hd₁') (codedInt_ofNat_pos hB hI hd₂')
-  have hq : (0 : CodedInt N) < q :=
-    mul_pos (codedInt_ofNat_pos hB hI hd₁) (codedInt_ofNat_pos hB hI hd₂)
-  have hl :
-      p * (CodedInt.mkPair hB hI a₁ b₁ * CodedInt.ofNat hB hI d₂) =
-        q * (CodedInt.mkPair hB hI a₁' b₁' * CodedInt.ofNat hB hI d₂') := by
-    calc _ = (CodedInt.mkPair hB hI a₁ b₁ * CodedInt.ofNat hB hI d₁') *
-            (CodedInt.ofNat hB hI d₂ * CodedInt.ofNat hB hI d₂') := by ring
-      _ = (CodedInt.mkPair hB hI a₁' b₁' * CodedInt.ofNat hB hI d₁) *
-            (CodedInt.ofNat hB hI d₂ * CodedInt.ofNat hB hI d₂') := by rw [h₁]
-      _ = _ := by ring
-  have hr :
-      p * (CodedInt.mkPair hB hI a₂ b₂ * CodedInt.ofNat hB hI d₁) =
-        q * (CodedInt.mkPair hB hI a₂' b₂' * CodedInt.ofNat hB hI d₁') := by
-    calc _ = (CodedInt.mkPair hB hI a₂ b₂ * CodedInt.ofNat hB hI d₂') *
-            (CodedInt.ofNat hB hI d₁ * CodedInt.ofNat hB hI d₁') := by ring
-      _ = (CodedInt.mkPair hB hI a₂' b₂' * CodedInt.ofNat hB hI d₂) *
-            (CodedInt.ofNat hB hI d₁ * CodedInt.ofNat hB hI d₁') := by rw [h₂]
-      _ = _ := by ring
-  rw [← mul_lt_mul_iff_right₀ hp, hl, hr, mul_lt_mul_iff_right₀ hq]
+private theorem codedInt_mul_rep (x₁ y₁ x₂ y₂ : N) :
+    letI := CodedInt.commRing hB hI
+    CodedInt.mkPair hB hI (L2.add (L2.mul x₁ x₂) (L2.mul y₁ y₂))
+        (L2.add (L2.mul x₁ y₂) (L2.mul y₁ x₂)) =
+      CodedInt.mkPair hB hI x₁ y₁ * CodedInt.mkPair hB hI x₂ y₂ := by
+  rw [CodedInt.mul_eq hB hI, CodedInt.mul_mkPair hB hI]
 
 /-! ### Operations -/
 
@@ -303,22 +284,11 @@ noncomputable def inv (x : CodedRat N) : CodedRat N :=
   have h₂ : RatEq r₂.1 r₂.2.1 r₂.2.2 a₂ b₂ d₂ := ratEq_rep_mkRep hB hI a₂ b₂ d₂ hd₂
   rw [add, mkRep_eq_iff hB hI, ratEq_iff_codedInt hB hI]
   rw [ratEq_iff_codedInt hB hI] at h₁ h₂
-  rw [codedInt_add_rep hB hI, codedInt_add_rep hB hI,
-    L2.mul_eq, CodedInt.ofNat_mul hB hI, L2.mul_eq, CodedInt.ofNat_mul hB hI]
-  calc (CodedInt.mkPair hB hI r₁.1 r₁.2.1 * CodedInt.ofNat hB hI r₂.2.2 +
-          CodedInt.mkPair hB hI r₂.1 r₂.2.1 * CodedInt.ofNat hB hI r₁.2.2) *
-          (CodedInt.ofNat hB hI d₁ * CodedInt.ofNat hB hI d₂)
-      = (CodedInt.mkPair hB hI r₁.1 r₁.2.1 * CodedInt.ofNat hB hI d₁) *
-            (CodedInt.ofNat hB hI r₂.2.2 * CodedInt.ofNat hB hI d₂) +
-          (CodedInt.mkPair hB hI r₂.1 r₂.2.1 * CodedInt.ofNat hB hI d₂) *
-            (CodedInt.ofNat hB hI r₁.2.2 * CodedInt.ofNat hB hI d₁) := by ring
-    _ = (CodedInt.mkPair hB hI a₁ b₁ * CodedInt.ofNat hB hI r₁.2.2) *
-            (CodedInt.ofNat hB hI r₂.2.2 * CodedInt.ofNat hB hI d₂) +
-          (CodedInt.mkPair hB hI a₂ b₂ * CodedInt.ofNat hB hI r₂.2.2) *
-            (CodedInt.ofNat hB hI r₁.2.2 * CodedInt.ofNat hB hI d₁) := by rw [h₁, h₂]
-    _ = (CodedInt.mkPair hB hI a₁ b₁ * CodedInt.ofNat hB hI d₂ +
-          CodedInt.mkPair hB hI a₂ b₂ * CodedInt.ofNat hB hI d₁) *
-          (CodedInt.ofNat hB hI r₁.2.2 * CodedInt.ofNat hB hI r₂.2.2) := by ring
+  simp only [codedInt_add_rep hB hI]
+  simp only [L2.mul_eq, CodedInt.ofNat_mul hB hI]
+  linear_combination
+    (CodedInt.ofNat hB hI r₂.2.2 * CodedInt.ofNat hB hI d₂) * h₁ +
+    (CodedInt.ofNat hB hI r₁.2.2 * CodedInt.ofNat hB hI d₁) * h₂
 
 @[simp] theorem neg_mkRep {a b d : N} (hd : L2.lt L2.zero d) :
     neg hB hI (mkRep hB hI a b d hd) = mkRep hB hI b a d hd := by
@@ -326,9 +296,9 @@ noncomputable def inv (x : CodedRat N) : CodedRat N :=
   have h := ratEq_rep_mkRep hB hI a b d hd
   rw [neg, mkRep_eq_iff hB hI, ratEq_iff_codedInt hB hI]
   rw [ratEq_iff_codedInt hB hI] at h
-  rw [← CodedInt.neg_mkPair hB hI (rep (mkRep hB hI a b d hd)).1,
-    ← CodedInt.neg_mkPair hB hI a b, ← CodedInt.neg_eq hB hI,
-    ← CodedInt.neg_eq hB hI, neg_mul, neg_mul, h]
+  have hneg := congrArg (fun z : CodedInt N => -z) h
+  rwa [← neg_mul, ← neg_mul, CodedInt.neg_eq hB hI, CodedInt.neg_eq hB hI,
+    CodedInt.neg_mkPair hB hI, CodedInt.neg_mkPair hB hI] at hneg
 
 @[simp] theorem mul_mkRep {a₁ b₁ d₁ a₂ b₂ d₂ : N}
     (hd₁ : L2.lt L2.zero d₁) (hd₂ : L2.lt L2.zero d₂) :
@@ -347,9 +317,8 @@ noncomputable def inv (x : CodedRat N) : CodedRat N :=
   have h₂ : RatEq r₂.1 r₂.2.1 r₂.2.2 a₂ b₂ d₂ := ratEq_rep_mkRep hB hI a₂ b₂ d₂ hd₂
   rw [mul, mkRep_eq_iff hB hI, ratEq_iff_codedInt hB hI]
   rw [ratEq_iff_codedInt hB hI] at h₁ h₂
-  rw [← CodedInt.mul_mkPair hB hI, ← CodedInt.mul_mkPair hB hI,
-    ← CodedInt.mul_eq hB hI, ← CodedInt.mul_eq hB hI,
-    L2.mul_eq, CodedInt.ofNat_mul hB hI, L2.mul_eq, CodedInt.ofNat_mul hB hI]
+  simp only [codedInt_mul_rep hB hI]
+  simp only [L2.mul_eq, CodedInt.ofNat_mul hB hI]
   calc (CodedInt.mkPair hB hI r₁.1 r₁.2.1 * CodedInt.mkPair hB hI r₂.1 r₂.2.1) *
           (CodedInt.ofNat hB hI d₁ * CodedInt.ofNat hB hI d₂)
       = (CodedInt.mkPair hB hI r₁.1 r₁.2.1 * CodedInt.ofNat hB hI d₁) *
@@ -428,34 +397,46 @@ theorem left_distrib (x y z : CodedRat N) :
   simp only [add_mkRep hB hI, mul_mkRep hB hI, mkRep_eq_iff hB hI, ratEq_iff, L2.add_eq, L2.mul_eq]
   ring
 
-theorem mul_inv_cancel (x : CodedRat N) (hx : x ≠ zero hB hI) :
-    mul hB hI x (CodedRat.inv hB hI x) = one hB hI := by
+private theorem mul_mkRep_recip_of_add_left {a b d c : N}
+    (hd : L2.lt L2.zero d) (hc : L2.lt L2.zero c) (h : L2.add b c = a) :
+    mul hB hI (mkRep hB hI a b d hd) (mkRep hB hI d L2.zero c hc) = one hB hI := by
   let := L2.commSemiring hB hI
   let := L2.linearOrder hB hI
   let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  rw [mul_mkRep hB hI, ← mkRep_one hB hI, mkRep_eq_iff hB hI]
+  simp only [ratEq_iff, L2.zero_eq, L2.one_eq, L2.add_eq, L2.mul_eq] at h ⊢
+  rw [← h]; ring
+
+private theorem mul_mkRep_recip_of_add_right {a b d c : N}
+    (hd : L2.lt L2.zero d) (hc : L2.lt L2.zero c) (h : L2.add a c = b) :
+    mul hB hI (mkRep hB hI a b d hd) (mkRep hB hI L2.zero d c hc) = one hB hI := by
+  have hpos := mul_mkRep_recip_of_add_left hB hI hd hc h
+  simpa only [mul_mkRep hB hI, L2.mul_zero hB, L2.zero_add hB hI, L2.add_zero hB] using hpos
+
+theorem mul_inv_cancel (x : CodedRat N) (hx : x ≠ zero hB hI) :
+    mul hB hI x (CodedRat.inv hB hI x) = one hB hI := by
   have hrep := mkRep_rep hB hI x
+  have hd : L2.lt L2.zero (rep x).2.2 := ((ratRep_def _ _ _ _).mp (rep_spec x)).2
   unfold CodedRat.inv
   by_cases h₁ : L2.lt (rep x).2.1 (rep x).1
   · rw [dite_eq_left h₁]
     set k := Classical.choose (exists_eq_add_of_lt hB hI h₁)
-    have hk : (rep x).1 = L2.add (L2.add (rep x).2.1 k) L2.one :=
-      (Classical.choose_spec (exists_eq_add_of_lt hB hI h₁)).2
-    have hmul := congrArg (mul hB hI · (mkRep hB hI (rep x).2.2 L2.zero (L2.add k L2.one)
-      (zero_lt_of_ne_zero hB hI (add_one_ne_zero hB k)))) hrep
-    rw [← hmul, mul_mkRep hB hI, ← mkRep_one hB hI, mkRep_eq_iff hB hI]
-    simp only [ratEq_iff, L2.zero_eq, L2.one_eq, L2.add_eq, L2.mul_eq] at hk ⊢
-    rw [hk]; ring
+    have hk : L2.add (rep x).2.1 (L2.add k L2.one) = (rep x).1 := by
+      rw [← L2.add_assoc hB hI]
+      exact (Classical.choose_spec (exists_eq_add_of_lt hB hI h₁)).2.symm
+    have hmul := mul_mkRep_recip_of_add_left hB hI hd
+      (zero_lt_of_ne_zero hB hI (add_one_ne_zero hB k)) hk
+    rwa [hrep] at hmul
   · rw [dite_eq_right h₁]
     by_cases h₂ : L2.lt (rep x).1 (rep x).2.1
     · rw [dite_eq_left h₂]
       set k := Classical.choose (exists_eq_add_of_lt hB hI h₂)
-      have hk : (rep x).2.1 = L2.add (L2.add (rep x).1 k) L2.one :=
-        (Classical.choose_spec (exists_eq_add_of_lt hB hI h₂)).2
-      have hmul := congrArg (mul hB hI · (mkRep hB hI L2.zero (rep x).2.2 (L2.add k L2.one)
-        (zero_lt_of_ne_zero hB hI (add_one_ne_zero hB k)))) hrep
-      rw [← hmul, mul_mkRep hB hI, ← mkRep_one hB hI, mkRep_eq_iff hB hI]
-      simp only [ratEq_iff, L2.zero_eq, L2.one_eq, L2.add_eq, L2.mul_eq] at hk ⊢
-      rw [hk]; ring
+      have hk : L2.add (rep x).1 (L2.add k L2.one) = (rep x).2.1 := by
+        rw [← L2.add_assoc hB hI]
+        exact (Classical.choose_spec (exists_eq_add_of_lt hB hI h₂)).2.symm
+      have hmul := mul_mkRep_recip_of_add_right hB hI hd
+        (zero_lt_of_ne_zero hB hI (add_one_ne_zero hB k)) hk
+      rwa [hrep] at hmul
     · exfalso
       have heq_ab : (rep x).1 = (rep x).2.1 := by
         rcases L2.lt_trichotomy hB hI (rep x).1 (rep x).2.1 with h | h | h
@@ -512,28 +493,14 @@ theorem inv_mkRep_of_add_left {a b d c : N}
     (hd : L2.lt L2.zero d) (hc : L2.lt L2.zero c) (h : L2.add b c = a) :
     CodedRat.inv hB hI (mkRep hB hI a b d hd) = mkRep hB hI d L2.zero c hc := by
   let := field hB hI
-  let := L2.commSemiring hB hI
-  let := L2.linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  rw [← CodedRat.inv_eq hB hI]
-  apply inv_eq_of_mul_eq_one_right
-  rw [mul_eq hB hI, mul_mkRep hB hI, one_eq hB hI, ← mkRep_one hB hI, mkRep_eq_iff hB hI]
-  simp only [ratEq_iff, L2.zero_eq, L2.one_eq, L2.add_eq, L2.mul_eq] at h ⊢
-  rw [← h]; ring
+  exact inv_eq_of_mul_eq_one_right (mul_mkRep_recip_of_add_left hB hI hd hc h)
 
 /-- Explicit inverse formula for a negative rational representative `(a - (a + c)) / d = -c / d`. -/
 theorem inv_mkRep_of_add_right {a b d c : N}
     (hd : L2.lt L2.zero d) (hc : L2.lt L2.zero c) (h : L2.add a c = b) :
     CodedRat.inv hB hI (mkRep hB hI a b d hd) = mkRep hB hI L2.zero d c hc := by
   let := field hB hI
-  let := L2.commSemiring hB hI
-  let := L2.linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  rw [← CodedRat.inv_eq hB hI]
-  apply inv_eq_of_mul_eq_one_right
-  rw [mul_eq hB hI, mul_mkRep hB hI, one_eq hB hI, ← mkRep_one hB hI, mkRep_eq_iff hB hI]
-  simp only [ratEq_iff, L2.zero_eq, L2.one_eq, L2.add_eq, L2.mul_eq] at h ⊢
-  rw [← h]; ring
+  exact inv_eq_of_mul_eq_one_right (mul_mkRep_recip_of_add_right hB hI hd hc h)
 
 /-- Strict order `CodedRat.lt` is transitive in any model of `basicAxioms` and `Σ⁰₀` induction. -/
 theorem lt_trans {x y z : CodedRat N} (hxy : lt x y) (hyz : lt y z) : lt x z := by
@@ -545,9 +512,9 @@ theorem lt_trans {x y z : CodedRat N} (hxy : lt x y) (hyz : lt y z) : lt x z := 
   let := CodedInt.linearOrder hB hI
   have := CodedInt.isStrictOrderedRing hB hI
   rw [ratLt_iff_codedInt hB hI] at hxy hyz ⊢
-  have hp₁ := codedInt_ofNat_pos hB hI hd₁
-  have hp₂ := codedInt_ofNat_pos hB hI hd₂
-  have hp₃ := codedInt_ofNat_pos hB hI hd₃
+  have hp₁ := (CodedInt.ofNat_pos hB hI).mpr hd₁
+  have hp₂ := (CodedInt.ofNat_pos hB hI).mpr hd₂
+  have hp₃ := (CodedInt.ofNat_pos hB hI).mpr hd₃
   have h1 :
       CodedInt.mkPair hB hI a₁ b₁ * CodedInt.ofNat hB hI d₃ * CodedInt.ofNat hB hI d₂ <
         CodedInt.mkPair hB hI a₂ b₂ * CodedInt.ofNat hB hI d₁ * CodedInt.ofNat hB hI d₃ := by
@@ -611,22 +578,14 @@ private theorem add_le_add_left_aux (x y z : CodedRat N) :
   obtain ⟨a₁, b₁, d₁, hd₁, rfl⟩ := exists_eq_mkRep hB hI x
   obtain ⟨a₂, b₂, d₂, hd₂, rfl⟩ := exists_eq_mkRep hB hI y
   obtain ⟨a₃, b₃, d₃, hd₃, rfl⟩ := exists_eq_mkRep hB hI z
-  rw [add_eq hB hI, add_eq hB hI, add_mkRep hB hI, add_mkRep hB hI,
-    le_mkRep_iff hB hI, ratLe_iff_ratLt_or_ratEq]
-  rw [le_mkRep_iff hB hI, ratLe_iff_ratLt_or_ratEq] at hxy
-  have hpos₃ : (0 : CodedInt N) < CodedInt.ofNat hB hI d₃ := codedInt_ofNat_pos hB hI hd₃
-  have hle : CodedInt.mkPair hB hI a₁ b₁ * CodedInt.ofNat hB hI d₂ ≤
-      CodedInt.mkPair hB hI a₂ b₂ * CodedInt.ofNat hB hI d₁ := by
-    rcases hxy with h | h
-    · exact _root_.le_of_lt ((ratLt_iff_codedInt hB hI).mp h)
-    · exact _root_.le_of_eq ((ratEq_iff_codedInt hB hI).mp h)
+  simp only [add_eq hB hI, add_mkRep hB hI, le_mkRep_iff hB hI, ratLe_iff_codedInt hB hI] at hxy ⊢
+  have hpos₃ : (0 : CodedInt N) < CodedInt.ofNat hB hI d₃ := (CodedInt.ofNat_pos hB hI).mpr hd₃
   let := L2.commSemiring hB hI
   let := L2.linearOrder hB hI
   let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  rw [ratLt_iff_codedInt hB hI, ratEq_iff_codedInt hB hI, ← _root_.le_iff_lt_or_eq,
-    codedInt_add_rep hB hI, codedInt_add_rep hB hI,
-    L2.mul_eq, CodedInt.ofNat_mul hB hI, L2.mul_eq, CodedInt.ofNat_mul hB hI]
-  have hmul := mul_le_mul_of_nonneg_right hle (mul_nonneg hpos₃.le hpos₃.le)
+  simp only [codedInt_add_rep hB hI]
+  simp only [L2.mul_eq, CodedInt.ofNat_mul hB hI]
+  have hmul := mul_le_mul_of_nonneg_right hxy (mul_nonneg hpos₃.le hpos₃.le)
   calc _ = CodedInt.mkPair hB hI a₃ b₃ * CodedInt.ofNat hB hI d₁ *
           CodedInt.ofNat hB hI d₂ * CodedInt.ofNat hB hI d₃ +
         CodedInt.mkPair hB hI a₁ b₁ * CodedInt.ofNat hB hI d₂ *
@@ -638,6 +597,23 @@ private theorem add_le_add_left_aux (x y z : CodedRat N) :
         _root_.add_le_add_right hmul _
     _ = _ := by ring
 
+private theorem zero_lt_mkRep_iff_codedInt {a b d : N} (hd : L2.lt L2.zero d) :
+    letI := field hB hI
+    letI := linearOrder hB hI
+    letI := CodedInt.commRing hB hI
+    letI := CodedInt.linearOrder hB hI
+    (0 : CodedRat N) < mkRep hB hI a b d hd ↔
+      (0 : CodedInt N) < CodedInt.mkPair hB hI a b := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
+  let := CodedInt.commRing hB hI
+  let := CodedInt.linearOrder hB hI
+  rw [zero_eq hB hI, ← mkRep_zero hB hI, lt_iff hB hI, lt_mkRep_iff hB hI,
+    ratLt_iff_codedInt hB hI]
+  simp only [CodedInt.mkPair_zero_zero hB hI, ← CodedInt.zero_eq hB hI,
+    MulZeroClass.zero_mul, L2.one_eq, CodedInt.ofNat_one hB hI, _root_.mul_one]
+
 private theorem mul_pos_aux (x y : CodedRat N) :
     letI := field hB hI; letI := linearOrder hB hI; 0 < x → 0 < y → 0 < x * y := by
   let := field hB hI
@@ -648,16 +624,8 @@ private theorem mul_pos_aux (x y : CodedRat N) :
   intro hx hy
   obtain ⟨a₁, b₁, d₁, hd₁, rfl⟩ := exists_eq_mkRep hB hI x
   obtain ⟨a₂, b₂, d₂, hd₂, rfl⟩ := exists_eq_mkRep hB hI y
-  let := L2.commSemiring hB hI
-  let := L2.linearOrder hB hI
-  let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  rw [zero_eq hB hI, ← mkRep_zero hB hI, lt_iff hB hI, lt_mkRep_iff hB hI,
-    ratLt_iff_codedInt hB hI] at hx hy
-  rw [zero_eq hB hI, mul_eq hB hI, mul_mkRep hB hI, ← mkRep_zero hB hI,
-    lt_iff hB hI, lt_mkRep_iff hB hI, ratLt_iff_codedInt hB hI]
-  rw [CodedInt.mkPair_zero_zero hB hI, ← CodedInt.zero_eq hB hI, MulZeroClass.zero_mul,
-    L2.one_eq, CodedInt.ofNat_one hB hI, _root_.mul_one] at hx hy ⊢
-  rw [← CodedInt.mul_mkPair hB hI, ← CodedInt.mul_eq hB hI]
+  rw [zero_lt_mkRep_iff_codedInt hB hI] at hx hy
+  rw [mul_eq hB hI, mul_mkRep hB hI, zero_lt_mkRep_iff_codedInt hB hI, codedInt_mul_rep hB hI]
   exact mul_pos hx hy
 
 /-- `CodedRat N` is a strict ordered ring (hence an ordered field with `field`) in any model of
@@ -696,8 +664,7 @@ noncomputable def ofInt (z : CodedInt N) : CodedRat N :=
     Classical.choose_spec
       (Classical.choose_spec (CodedInt.exists_eq_mkPair hB hI (CodedInt.mkPair hB hI m n)))
   have heq : IntEq _ _ m n := (CodedInt.mkPair_eq_iff hB hI).mp hspec.symm
-  rw [mkRep_eq_iff hB hI, ratEq_def, L2.mul_one hB hI, L2.mul_one hB hI,
-    L2.mul_one hB hI, L2.mul_one hB hI]
+  simp only [mkRep_eq_iff hB hI, ratEq_def, L2.mul_one hB hI]
   exact (intEq_def _ _ _ _).mp heq
 
 @[simp] theorem ofInt_ofNat (n : N) :
@@ -727,14 +694,6 @@ noncomputable def ofInt (z : CodedInt N) : CodedRat N :=
   simp only [CodedInt.add_eq hB hI, CodedInt.add_mkPair hB hI, ofInt_mkPair hB hI,
     add_eq hB hI, add_mkRep hB hI, L2.mul_one hB hI]
 
-@[simp] theorem ofInt_neg (x : CodedInt N) :
-    letI := CodedInt.commRing hB hI
-    letI := field hB hI
-    ofInt hB hI (-x) = -ofInt hB hI x := by
-  obtain ⟨m, n, rfl⟩ := CodedInt.exists_eq_mkPair hB hI x
-  simp only [CodedInt.neg_eq hB hI, CodedInt.neg_mkPair hB hI, ofInt_mkPair hB hI,
-    neg_eq hB hI, neg_mkRep hB hI]
-
 @[simp] theorem ofInt_mul (x y : CodedInt N) :
     letI := CodedInt.commRing hB hI
     letI := field hB hI
@@ -763,6 +722,14 @@ noncomputable def ofIntHom :
     ofIntHom hB hI z = ofInt hB hI z := by
   dsimp [ofIntHom]
 
+@[simp] theorem ofInt_neg (x : CodedInt N) :
+    letI := CodedInt.commRing hB hI
+    letI := field hB hI
+    ofInt hB hI (-x) = -ofInt hB hI x := by
+  let := CodedInt.commRing hB hI
+  let := field hB hI
+  simpa only [ofIntHom_apply] using (ofIntHom hB hI).map_neg x
+
 /-- The canonical embedding `ofInt : CodedInt N → CodedRat N` is strictly monotone. -/
 theorem ofInt_strictMono :
     letI := CodedInt.linearOrder hB hI
@@ -784,44 +751,6 @@ theorem ofInt_injective : Function.Injective (ofInt hB hI) := by
   let := linearOrder hB hI
   exact (ofInt_strictMono hB hI).injective
 
-@[simp] theorem ofNat_zero :
-    letI := L2.commSemiring hB hI
-    letI := field hB hI
-    ofNat hB hI 0 = 0 := by
-  let := L2.commSemiring hB hI
-  let := CodedInt.commRing hB hI
-  let := field hB hI
-  rw [← ofInt_ofNat hB hI, CodedInt.ofNat_zero hB hI, ofInt_zero hB hI]
-
-@[simp] theorem ofNat_one :
-    letI := L2.commSemiring hB hI
-    letI := field hB hI
-    ofNat hB hI 1 = 1 := by
-  let := L2.commSemiring hB hI
-  let := CodedInt.commRing hB hI
-  let := field hB hI
-  rw [← ofInt_ofNat hB hI, CodedInt.ofNat_one hB hI, ofInt_one hB hI]
-
-@[simp] theorem ofNat_add (x y : N) :
-    letI := L2.commSemiring hB hI
-    letI := field hB hI
-    ofNat hB hI (x + y) = ofNat hB hI x + ofNat hB hI y := by
-  let := L2.commSemiring hB hI
-  let := CodedInt.commRing hB hI
-  let := field hB hI
-  rw [← ofInt_ofNat hB hI, CodedInt.ofNat_add hB hI, ofInt_add hB hI,
-    ofInt_ofNat hB hI, ofInt_ofNat hB hI]
-
-@[simp] theorem ofNat_mul (x y : N) :
-    letI := L2.commSemiring hB hI
-    letI := field hB hI
-    ofNat hB hI (x * y) = ofNat hB hI x * ofNat hB hI y := by
-  let := L2.commSemiring hB hI
-  let := CodedInt.commRing hB hI
-  let := field hB hI
-  rw [← ofInt_ofNat hB hI, CodedInt.ofNat_mul hB hI, ofInt_mul hB hI,
-    ofInt_ofNat hB hI, ofInt_ofNat hB hI]
-
 /-- Ring homomorphism embedding `N` into `CodedRat N`. -/
 noncomputable def ofNatHom :
     letI := L2.commSemiring hB hI
@@ -840,6 +769,38 @@ noncomputable def ofNatHom :
   let := CodedInt.commRing hB hI
   let := field hB hI
   simp [ofNatHom]
+
+@[simp] theorem ofNat_zero :
+    letI := L2.commSemiring hB hI
+    letI := field hB hI
+    ofNat hB hI 0 = 0 := by
+  let := L2.commSemiring hB hI
+  let := field hB hI
+  simpa only [ofNatHom_apply] using (ofNatHom hB hI).map_zero
+
+@[simp] theorem ofNat_one :
+    letI := L2.commSemiring hB hI
+    letI := field hB hI
+    ofNat hB hI 1 = 1 := by
+  let := L2.commSemiring hB hI
+  let := field hB hI
+  simpa only [ofNatHom_apply] using (ofNatHom hB hI).map_one
+
+@[simp] theorem ofNat_add (x y : N) :
+    letI := L2.commSemiring hB hI
+    letI := field hB hI
+    ofNat hB hI (x + y) = ofNat hB hI x + ofNat hB hI y := by
+  let := L2.commSemiring hB hI
+  let := field hB hI
+  simpa only [ofNatHom_apply] using (ofNatHom hB hI).map_add x y
+
+@[simp] theorem ofNat_mul (x y : N) :
+    letI := L2.commSemiring hB hI
+    letI := field hB hI
+    ofNat hB hI (x * y) = ofNat hB hI x * ofNat hB hI y := by
+  let := L2.commSemiring hB hI
+  let := field hB hI
+  simpa only [ofNatHom_apply] using (ofNatHom hB hI).map_mul x y
 
 /-- The canonical embedding `ofNat : N → CodedRat N` is strictly monotone. -/
 theorem ofNat_strictMono :
