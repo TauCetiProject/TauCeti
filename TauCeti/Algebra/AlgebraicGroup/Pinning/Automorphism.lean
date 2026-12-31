@@ -185,8 +185,7 @@ private theorem baseChange_comapOfIso_eq_reindex_characterAction (σ : P.pinnedA
         (CommHopfAlgCat.baseChangeAction S P.pinnedAut.subtype σ).asIso =
       (P.baseChange S).reindex (P.characterAction σ).toAdd := by
   rw [← baseChange_reindex, ← comapOfIso_eq_reindex_characterAction, baseChange_comapOfIso]
-  -- The base change of an action is defined by the functor of base change.
-  rfl
+  exact congrArg (P.baseChange S).comapOfIso (Iso.ext (by simp))
 
 /-- **Base change of pinned automorphisms** along any map `R → S` to a ring with connected
 spectrum: scalar extension of the coordinate maps. -/

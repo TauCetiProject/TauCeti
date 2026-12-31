@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
@@ -47,7 +48,8 @@ already realized over `R`.
 * `TauCeti.SplitMaximalTorus.RootModel.baseChange_torusPoints`: the embedding of the torus of the
   base change on points.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.baseChange`: the base change of a pinned
-  isomorphism is pinned over the same equivalence of root data.
+  isomorphism is pinned over the same equivalence of root data. Along an injective map the converse
+  holds too (`TauCeti.SplitMaximalTorus.RootModel.isPinnedIso_baseChange_iff`).
 
 ## References
 
@@ -70,18 +72,9 @@ section WeylGroup
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base}
   {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R}
-  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {T : SplitMaximalTorus R H r}
-  {B : HopfIdeal R H} (M : T.RootModel B b)
+  [Algebra.Smooth R H] {r : ℕ} {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+  (M : T.RootModel B b)
   (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
-
-omit [Algebra.Smooth R H] in
-/-- The Weyl group of a split maximal torus can only grow under base change. -/
-private theorem weylGroup_le_weylGroup_baseChange (T : SplitMaximalTorus R H r) :
-    BialgHom.weylGroup T.coordinateMap.hom T.surjective ≤
-      BialgHom.weylGroup (T.baseChange S).coordinateMap.hom (T.baseChange S).surjective :=
-  fun _ hw ↦ BialgHom.conj_mem_weylGroup_of_baseChange T.surjective (T.baseChange S).surjective
-    (.refl _) (fun x ↦ (T.baseChange_coordinateMap_hom_one_tmul S x).trans
-      (DFunLike.congr_fun MonoidAlgebra.domCongr_refl _).symm) hw
 
 include M in
 /-- **The Weyl group of a split maximal torus with a root model does not change under base change.**
@@ -92,19 +85,15 @@ theorem weylGroup_baseChange
     BialgHom.weylGroup (T.baseChange S).coordinateMap.hom (T.baseChange S).surjective =
       BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
   have : Nontrivial S := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  refine le_antisymm ?_ (weylGroup_le_weylGroup_baseChange S T)
+  refine le_antisymm ?_ (T.weylGroup_le_weylGroup_baseChange S)
   -- The root datum of the model, on the character lattice of the torus.
   let Q := P.mapDual (.refl ι) M.characterEquiv
   have hrefl (i : ι) : MulDistribMulAction.toMulAut Q.Aut
       (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (RootPairing.Equiv.reflection Q i) ∈
-        BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
-    obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
-    refine (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mpr
-      ⟨g, MulEquiv.ext fun χ ↦ ?_⟩
-    obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
-    refine (hg x).trans (congrArg Multiplicative.ofAdd ?_)
-    refine Eq.trans ?_ (RootPairing.Equiv.reflection_smul Q i (M.characterEquiv x)).symm
-    simp [Q, RootPairing.reflection_apply]
+        BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
+    M.mem_weylGroup_of_apply_eq_reflection i fun x ↦ congrArg Multiplicative.ofAdd <|
+      (RootPairing.Equiv.reflection_smul Q i (M.characterEquiv x)).trans <| by
+        simp [Q, RootPairing.reflection_apply]
   have hroots : Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
       Set.range fun i ↦ Multiplicative.ofAdd (Q.root i) := by
     simp only [← M.range_root_eq, Q, RootPairing.mapDual_root_apply, Equiv.refl_symm,
@@ -113,7 +102,7 @@ theorem weylGroup_baseChange
   obtain ⟨m, hm⟩ := Ideal.exists_maximal S
   let K := S ⧸ m
   let _ : Field K := Ideal.Quotient.field m
-  have hS := weylGroup_le_weylGroup_baseChange K (T.baseChange S)
+  have hS := (T.baseChange S).weylGroup_le_weylGroup_baseChange K
   have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := K)
       (CommHopfAlgCat.baseChange (K := S) H))) :=
     (PrimeSpectrum.homeomorphOfRingEquiv (Algebra.TensorProduct.cancelBaseChange
@@ -123,7 +112,7 @@ theorem weylGroup_baseChange
     (b.map (P.equivMapDual (.refl ι) M.characterEquiv))
     (((T.baseChange S).nontrivialAdjointWeights_baseChange_of_preconnectedSpace K).trans
       ((T.nontrivialAdjointWeights_baseChange_of_preconnectedSpace S).trans hroots))
-    fun i ↦ hS (weylGroup_le_weylGroup_baseChange S T (hrefl i))]
+    fun i ↦ hS (T.weylGroup_le_weylGroup_baseChange S (hrefl i))]
   exact BialgHom.map_weylGroup_le_weylGroup hrefl
 
 end WeylGroup
@@ -131,14 +120,14 @@ end WeylGroup
 variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
   [AddCommGroup Y'] {P : RootDatum ι X Y} {P' : RootDatum ι' X' Y'} {b : P.Base} {b' : P'.Base}
   {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
-  {H H' : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.FiniteType R H']
-  [Algebra.Smooth R H] [Algebra.Smooth R H'] {r : ℕ} {p : Pinning R H r} {p' : Pinning R H' r}
+  {H H' : _root_.CommHopfAlgCat.{u} R} [Algebra.Smooth R H] [Algebra.Smooth R H'] {r : ℕ}
+  {p : Pinning R H r} {p' : Pinning R H' r}
   (M : p.torus.RootModel p.borel b) (M' : p'.torus.RootModel p'.borel b')
   (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
 
 include M in
 /-- The Weyl group of the torus of a pinned group does not change under base change. -/
-private theorem weylGroup_pinning_baseChange :
+theorem weylGroup_pinning_baseChange :
     BialgHom.weylGroup (p.baseChange S).torus.coordinateMap.hom (p.baseChange S).torus.surjective =
       BialgHom.weylGroup p.torus.coordinateMap.hom p.torus.surjective := by
   simp only [Pinning.baseChange_torus]
@@ -157,16 +146,19 @@ def baseChange : (p.baseChange S).torus.RootModel (p.baseChange S).borel b where
     (p.isSimpleRoot_baseChange_iff S _).trans (M.isSimpleRoot_root_iff i)
   weylGroupEquiv :=
     (MulEquiv.subgroupCongr (M.weylGroup_pinning_baseChange S)).trans M.weylGroupEquiv
+  -- `MulEquiv.subgroupCongr` does not change the underlying automorphism of the characters.
   weylGroupEquiv_apply _ x := M.weylGroupEquiv_apply _ x
 
 /-- The base change of a root model identifies the character lattices in the same way. -/
 @[simp]
 theorem baseChange_characterEquiv : (M.baseChange S).characterEquiv = M.characterEquiv := (rfl)
 
-/-- The base change of a root model identifies the Weyl groups with the same action on the
-characters. -/
-theorem coe_baseChange_weylGroupEquiv_symm_apply (w : P.weylGroup) :
-    ((M.baseChange S).weylGroupEquiv.symm w).val = (M.weylGroupEquiv.symm w).val := (rfl)
+/-- The base change of a root model identifies the Weyl group of the torus, which does not change,
+with that of the root datum in the same way. -/
+@[simp]
+theorem baseChange_weylGroupEquiv :
+    (M.baseChange S).weylGroupEquiv =
+      (MulEquiv.subgroupCongr (M.weylGroup_pinning_baseChange S)).trans M.weylGroupEquiv := (rfl)
 
 /-- Base change of root models commutes with transport along isomorphisms of based root data. -/
 @[simp]
@@ -180,31 +172,33 @@ vectors. -/
 theorem baseChange_simpleRootVector (i : b.support) :
     (M.baseChange S).simpleRootVector i =
       Derivation.cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ M.simpleRootVector i) := by
-  rw [simpleRootVector_eq_rootVector, simpleRootVector_eq_rootVector, Pinning.baseChange_rootVector]
-  rfl
+  simp only [simpleRootVector_eq_rootVector, Pinning.baseChange_rootVector,
+    baseChange_characterEquiv]
 
 /-- **The embedding of the torus after base change.** For an `S`-algebra `A`, the point of the torus
 of `G_S` given by a homomorphism `t` on the weights is the point of the torus of `G` given by `t`,
 under the identification of the `A`-points of `G` and of `G_S`. -/
-theorem baseChange_torusPoints {A : Type*} [CommRing A] [Algebra R A] [Algebra S A]
+theorem baseChange_torusPoints {A : Type*} [CommSemiring A] [Algebra R A] [Algebra S A]
     [IsScalarTower R S A] (t : Multiplicative X →* Aˣ) :
     (M.baseChange S).torusPoints t =
       AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (M.torusPoints t) := by
-  -- On characters both sides are given by `t`.
-  have h : (((M.baseChange S).torusPointsMulEquiv t).ofConv.restrictScalars R).comp
-      (MonoidAlgebra.mapAlgHom _ (Algebra.ofId R S)) = (M.torusPointsMulEquiv t).ofConv := by
-    refine MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)
-    obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
-    simp
-  refine WithConv.ofConv_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun f ↦ ?_))
-  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Algebra.TensorProduct.includeRight_apply]
-  have hf : (p.baseChange S).torus.coordinateMap.hom (1 ⊗ₜ[R] f) =
-      MonoidAlgebra.mapAlgHom _ (Algebra.ofId R S) (p.torus.coordinateMap.hom f) := by
-    rw [Pinning.baseChange_torus, baseChange_coordinateMap_hom_one_tmul]
-  rw [AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul, torusPoints_apply, torusPoints_apply,
-    hf, ← h]
-  rfl
+  -- Both root models read `t` as the same homomorphism on the characters in split coordinates.
+  have ht : (DiagonalizableGroup.pointsMulEquiv (R := S)).symm
+      (DiagonalizableGroup.pointsMulEquiv (M.torusPointsMulEquiv (k := R) t)) =
+        (M.baseChange S).torusPointsMulEquiv t := by
+    refine (MulEquiv.symm_apply_eq _).mpr (MonoidHom.ext fun χ ↦ ?_)
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective χ
+    rw [pointsMulEquiv_torusPointsMulEquiv, pointsMulEquiv_torusPointsMulEquiv,
+      baseChange_characterEquiv]
+  have h := DiagonalizableGroup.pointsHomOfBaseChange_toAlgHom
+    (p.torus.coordinateMap.hom.monoidAlgebraBaseChange S) (M.torusPointsMulEquiv t)
+  rw [DiagonalizableGroup.pointsHomOfBaseChange_monoidAlgebraBaseChange, ht,
+    ← SplitMaximalTorus.hom_baseChange_coordinateMap, ← Pinning.baseChange_torus] at h
+  refine (MulEquiv.symm_apply_eq _).mp (WithConv.ofConv_injective (AlgHom.ext fun f ↦ ?_))
+  have hf := DFunLike.congr_fun (congrArg WithConv.ofConv h) f
+  rw [BialgHom.mapDomain_apply_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
+    BialgHom.mapDomain_apply_apply] at hf
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, torusPoints_apply, torusPoints_apply, hf]
 
 /-- The isomorphism of the character lattices given by an equivalence of root data does not change
 under base change. -/
@@ -225,6 +219,15 @@ theorem IsPinnedIso.baseChange (h : M.IsPinnedIso M' g e) :
       ((CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso e) := by
   rw [isPinnedIso_iff, ← Pinning.baseChange_comapOfIso, isPinnedIso_iff.mp h,
     Pinning.baseChange_reindex, baseChange_characterCongr]
+
+/-- **An isomorphism is pinned if its base change along an injective map is pinned**, over the same
+equivalence of root data, and conversely. -/
+@[simp]
+theorem isPinnedIso_baseChange_iff [FaithfulSMul R S] :
+    (M.baseChange S).IsPinnedIso (M'.baseChange S) g
+      ((CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso e) ↔ M.IsPinnedIso M' g e := by
+  rw [isPinnedIso_iff, isPinnedIso_iff, ← Pinning.baseChange_comapOfIso, baseChange_characterCongr,
+    ← Pinning.baseChange_reindex, (Pinning.baseChange_injective S).eq_iff]
 
 variable {Q : Type*} [Monoid Q] {a : Q →* b.basedAut}
 

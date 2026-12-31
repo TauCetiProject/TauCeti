@@ -23,7 +23,7 @@ automorphisms are determined by their action on characters, then base change is 
 pinned automorphisms of `G` to those of `G_S`.
 
 Over a field `k` of characteristic zero these conditions hold by the isomorphism theorem
-(`TauCeti.SplitMaximalTorus.RootModel.existsUnique_pinning_comapOfIso_eq_reindex`). For a domain `S`
+(`TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedIso`). For a domain `S`
 which contains `k` this gives the isomorphism theorem for the base changes to `S` of pinned groups
 over `k`, and it shows that every pinned isomorphism between them is defined over `k`.
 
@@ -38,12 +38,10 @@ over `k`, and it shows that every pinned isomorphism between them is defined ove
   field of characteristic zero to a domain.
 * `TauCeti.SplitMaximalTorus.RootModel.baseChange_pinnedAutEquiv_symm_apply`: the equivalence of
   pinned and based automorphisms is compatible with extension of the base field.
-* `TauCeti.SplitMaximalTorus.RootModel.isPinnedIso_baseChange_iff`: an isomorphism over the field
-  is pinned if and only if its base change is.
 * `TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedIso_baseChange`: the isomorphism theorem
-  over a domain which contains a field of characteristic zero.
-* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.existsUnique_mapIso_eq`: pinned isomorphisms are
-  defined over the base field.
+  for the base changes to a domain of pinned groups over a field of characteristic zero.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.existsUnique_mapIso_eq`: pinned isomorphisms
+  between these base changes are defined over the field.
 
 ## References
 
@@ -63,7 +61,7 @@ section PinnedAutHom
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base}
   {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R}
-  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : Pinning R H r}
+  [Algebra.Smooth R H] {r : ℕ} {p : Pinning R H r}
   (M : p.torus.RootModel p.borel b)
   (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
 
@@ -113,8 +111,8 @@ section Field
 variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
   [AddCommGroup Y'] {P : RootDatum ι X Y} {P' : RootDatum ι' X' Y'} {b : P.Base} {b' : P'.Base}
   {k : Type u} [Field k] [CharZero k]
-  {H H' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.FiniteType k H']
-  [Algebra.Smooth k H] [Algebra.Smooth k H'] {r : ℕ} {p : Pinning k H r} {p' : Pinning k H' r}
+  {H H' : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H] [Algebra.Smooth k H'] {r : ℕ}
+  {p : Pinning k H r} {p' : Pinning k H' r}
   (M : p.torus.RootModel p.borel b) (M' : p'.torus.RootModel p'.borel b')
   (S : Type u) [CommRing S] [IsDomain S] [Algebra k S]
 
@@ -126,8 +124,9 @@ theorem pinnedAutBaseChange_bijective : Function.Bijective (p.pinnedAutBaseChang
   M.pinnedAutBaseChange_bijective_of_surjective S M.pinnedAutHom_surjective
     p.characterAction_injective (p.baseChange S).characterAction_injective
 
-/-- **The pinned automorphisms over a domain containing a field of characteristic zero are the based
-automorphisms of the root datum.** -/
+/-- **The pinned automorphisms of the base change of a pinned group are the based automorphisms of
+the root datum**, for the base change from a field of characteristic zero to a domain. Both the
+pinning and the root model are base changes from the field. -/
 theorem baseChange_pinnedAutHom_bijective :
     Function.Bijective (M.baseChange S).pinnedAutHom :=
   have : CharZero S := charZero_of_injective_algebraMap (algebraMap k S).injective
@@ -137,40 +136,21 @@ theorem baseChange_pinnedAutHom_bijective :
 /-- **The equivalence of pinned and based automorphisms is compatible with extension of the base
 field.** The pinned automorphism of `G_K` attached to a based automorphism `δ` is the base change of
 the pinned automorphism of `G` attached to `δ`. -/
-theorem baseChange_pinnedAutEquiv_symm_apply (K : Type u) [Field K] [CharZero K] [Algebra k K]
+@[simp]
+theorem baseChange_pinnedAutEquiv_symm_apply (K : Type u) [Field K] [Algebra k K]
     (δ : b.basedAut) :
+    haveI : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
     (M.baseChange K).pinnedAutEquiv.symm δ =
       p.pinnedAutBaseChange K (M.pinnedAutEquiv.symm δ) := by
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
   rw [MulEquiv.symm_apply_eq, pinnedAutEquiv_apply, pinnedAutHom_pinnedAutBaseChange,
     pinnedAutHom_pinnedAutEquiv_symm]
-
-/-- **The isomorphism theorem in terms of pinned isomorphisms.** Over a field of characteristic zero
-there is exactly one pinned isomorphism over each isomorphism of based root data. -/
-theorem existsUnique_isPinnedIso (g : P.Equiv P') (h : b.map g = b') :
-    ∃! e : H ≅ H', M.IsPinnedIso M' g e := by
-  have hg : M.characterCongr M' g =
-      (M.characterEquiv.symm.trans (g.weightEquiv.trans M'.characterEquiv)).toAddEquiv :=
-    AddEquiv.ext <| M.characterEquiv.surjective.forall.mpr fun x ↦ by simp
-  simpa only [isPinnedIso_iff, hg] using M.existsUnique_pinning_comapOfIso_eq_reindex M' g h
-
-variable {M M'} in
-/-- An isomorphism of pinned groups over a field of characteristic zero is pinned over `g` if and
-only if its base change to a domain is pinned over `g`. -/
-theorem isPinnedIso_baseChange_iff {g : P.Equiv P'} {e : H ≅ H'} :
-    (M.baseChange S).IsPinnedIso (M'.baseChange S) g
-      ((CommHopfAlgCat.baseChangeFunctor (K := S)).mapIso e) ↔ M.IsPinnedIso M' g e := by
-  refine ⟨fun h ↦ ?_, .baseChange S⟩
-  have : CharZero S := charZero_of_injective_algebraMap (algebraMap k S).injective
-  obtain ⟨e', he', -⟩ := M.existsUnique_isPinnedIso M' g h.map_base_eq
-  have heq : e' = e := Iso.ext <| CommHopfAlgCat.baseChangeMap_injective_hom (K := S)
-    (algebraMap k S).injective (congrArg Iso.hom ((he'.baseChange S).eq h))
-  rwa [← heq]
 
 variable {S} in
 /-- **Pinned isomorphisms are defined over the base field.** Let `G` and `G'` be pinned groups over
 a field `k` of characteristic zero, and let `S` be a domain containing `k`. Every pinned isomorphism
-between their base changes to `S` is the base change of exactly one isomorphism over `k`, and this
-isomorphism is pinned over the same equivalence of root data. -/
+between their base changes to `S`, over an equivalence `g` of root data, is the base change of
+exactly one isomorphism over `k` which is pinned over `g`. -/
 theorem IsPinnedIso.existsUnique_mapIso_eq {g : P.Equiv P'}
     {f : CommHopfAlgCat.baseChange (K := S) H ≅ CommHopfAlgCat.baseChange (K := S) H'}
     (hf : (M.baseChange S).IsPinnedIso (M'.baseChange S) g f) :
@@ -180,10 +160,10 @@ theorem IsPinnedIso.existsUnique_mapIso_eq {g : P.Equiv P'}
   obtain ⟨e, he, -⟩ := M.existsUnique_isPinnedIso M' g hf.map_base_eq
   exact ⟨e, ⟨he, (he.baseChange S).eq hf⟩, fun e' h ↦ h.1.eq he⟩
 
-/-- **The isomorphism theorem over a domain containing a field of characteristic zero.** Let `G` and
-`G'` be pinned groups over a field `k` of characteristic zero, and let `S` be a domain containing
-`k`. Over every isomorphism `g` of the based root data there is exactly one pinned isomorphism
-between the base changes of `G` and `G'` to `S`. -/
+/-- **The isomorphism theorem for base changes from a field of characteristic zero to a domain.**
+Let `G` and `G'` be pinned groups over a field `k` of characteristic zero, and let `S` be a domain
+containing `k`. Over every isomorphism `g` of the based root data there is exactly one pinned
+isomorphism between the base changes of `G` and `G'` to `S`. -/
 theorem existsUnique_isPinnedIso_baseChange (g : P.Equiv P') (h : b.map g = b') :
     ∃! f : CommHopfAlgCat.baseChange (K := S) H ≅ CommHopfAlgCat.baseChange (K := S) H',
       (M.baseChange S).IsPinnedIso (M'.baseChange S) g f := by

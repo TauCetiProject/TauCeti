@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
@@ -55,8 +55,8 @@ matches the Weyl groups of the tori.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.existsUnique_pinning_comapOfIso_eq_reindex`: the isomorphism
-  theorem, over a field of characteristic zero.
+* `TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedIso`: the isomorphism theorem, over a
+  field of characteristic zero.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_equiv_of_comapOfIso_eq_reindex`: an isomorphism of
   groups which matches split maximal tori induces an isomorphism of root data. It is one of based
   root data if the isomorphism also matches the subgroups which determine the bases
@@ -204,17 +204,17 @@ private theorem exists_pinning_comapOfIso_eq_reindex :
 
 /-- **The isomorphism theorem for pinned reductive groups.** Let `G` and `G'` be split reductive
 groups over a field of characteristic zero with pinnings `p` and `q`, whose based root data are
-`(P, b)` and `(Q, c)`. For every isomorphism `e` of based root data there is exactly one isomorphism
-`f : G' ≅ G`, given here on coordinate Hopf algebras, which matches the pinnings and acts on the
-characters of the tori through `e`. -/
-theorem existsUnique_pinning_comapOfIso_eq_reindex {ι' X' Y' : Type*} [AddCommGroup X']
-    [AddCommGroup Y'] {Q : RootDatum ι' X' Y'} {c : Q.Base} (M : p.torus.RootModel p.borel b)
-    (N : q.torus.RootModel q.borel c) (e : P.Equiv Q) (h : b.map e = c) :
-    ∃! f : H ≅ L, q.comapOfIso f = p.reindex
-      (M.characterEquiv.symm.trans (e.weightEquiv.trans N.characterEquiv)).toAddEquiv := by
-  obtain ⟨f, hf⟩ := (M.map e h).exists_pinning_comapOfIso_eq_reindex N
-  simp only [map_characterEquiv, LinearEquiv.trans_symm, LinearEquiv.symm_symm] at hf
-  exact ⟨f, hf, fun f' hf' ↦ q.comapOfIso_injective (hf'.trans hf.symm)⟩
+`(P, b)` and `(Q, c)`. For every isomorphism `g` of based root data there is exactly one isomorphism
+`G' ≅ G`, given here on coordinate Hopf algebras, which is pinned over `g`: it matches the pinnings
+and acts on the characters of the tori through `g`. -/
+theorem existsUnique_isPinnedIso {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {Q : RootDatum ι' X' Y'} {c : Q.Base} (M : p.torus.RootModel p.borel b)
+    (N : q.torus.RootModel q.borel c) (g : P.Equiv Q) (h : b.map g = c) :
+    ∃! e : H ≅ L, M.IsPinnedIso N g e := by
+  obtain ⟨e, he⟩ := (M.map g h).exists_pinning_comapOfIso_eq_reindex N
+  have he' : M.IsPinnedIso N g e := isPinnedIso_iff.mpr <| he.trans <| congrArg p.reindex <|
+    AddEquiv.ext <| M.characterEquiv.surjective.forall.mpr fun x ↦ by simp
+  exact ⟨e, he', fun _ hf ↦ hf.eq he'⟩
 
 end CharZero
 
@@ -248,15 +248,7 @@ private theorem congr_reflection_mem_weylGroup (M : T.RootModel B b) {f : H ≅ 
     (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T.surjective T'.surjective ?_).mpr ?_
   · rw [← hom_comapOfIso_coordinateMap, h, reindex_coordinateMap, CommHopfAlgCat.hom_comp,
       SplitTorus.hom_characterCoordinateRingIso_hom]
-  · have hx (x : X) : AddEquiv.toMultiplicative (M.characterEquiv.symm.trans
-        ((P.reflection i).trans M.characterEquiv)).toAddEquiv (.ofAdd (M.characterEquiv x)) =
-          .ofAdd (M.characterEquiv (P.reflection i x)) := by simp
-    obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
-    refine (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mpr
-      ⟨g, MulEquiv.ext fun χ ↦ ?_⟩
-    obtain ⟨α, rfl⟩ := Multiplicative.ofAdd.surjective χ
-    obtain ⟨x, rfl⟩ := M.characterEquiv.surjective α
-    exact (hg x).trans (hx x).symm
+  · exact M.mem_weylGroup_of_apply_eq_reflection i fun x ↦ by simp
 
 /-- The action on characters of an isomorphism matching two tori carries the roots to the roots. -/
 private theorem image_range_root_eq (M : T.RootModel B b) (N : T'.RootModel B' c) {f : H ≅ L}
@@ -435,13 +427,14 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field 
 /-- Over a field of characteristic zero, every based automorphism of the root datum comes from a
 pinned automorphism of the group, by the isomorphism theorem. -/
 theorem pinnedAutHom_surjective : Function.Surjective M.pinnedAutHom := fun δ ↦ by
-  obtain ⟨f, hf, -⟩ := M.existsUnique_pinning_comapOfIso_eq_reindex M (δ : P.Aut)
+  obtain ⟨f, hf, -⟩ := M.existsUnique_isPinnedIso M (δ : P.Aut)
     (RootPairing.Base.map_eq_of_mem_basedAut δ.property)
-  let σ : p.pinnedAut := ⟨Aut.isoEquiv.symm f, p.mem_pinnedAut_iff.mpr ⟨_, hf⟩⟩
+  let σ : p.pinnedAut := ⟨Aut.isoEquiv.symm f, p.mem_pinnedAut_iff.mpr ⟨_, isPinnedIso_iff.mp hf⟩⟩
   refine ⟨σ, Subtype.ext (eq_of_smul_eq_smul fun x : X ↦ M.characterEquiv.injective ?_)⟩
-  rw [characterEquiv_pinnedAutHom_smul, (p.toAdd_characterAction_eq_iff (σ := σ)).mpr hf,
-    ← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply]
-  simp
+  rw [characterEquiv_pinnedAutHom_smul,
+    (p.toAdd_characterAction_eq_iff (σ := σ)).mpr (isPinnedIso_iff.mp hf),
+    characterCongr_characterEquiv, ← RootPairing.Equiv.weightHom_apply_eq_smul,
+    RootPairing.Equiv.weightHom_apply]
 
 /-- **The pinned automorphisms of a reductive group are the based automorphisms of its root datum**,
 over a field of characteristic zero. The equivalence is the homomorphism

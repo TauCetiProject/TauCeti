@@ -127,8 +127,8 @@ omit [IsNoetherianRing R] in
 /-- **A pinned automorphism of a base change is determined by its action on the characters**, in
 every characteristic, if the base change is to a Noetherian ring with connected spectrum. The
 root groups are only needed over the original base ring, which need not be Noetherian. -/
-theorem baseChange_characterAction_injective_of_rootGroups [Algebra.FiniteType R L]
-    (P : Pinning R L r) {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q)
+theorem baseChange_characterAction_injective_of_rootGroups (P : Pinning R L r)
+    {Q : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : P.torus.RootGroups Q)
     (b : Q.Base) (hb : ∀ i ∈ b.support, P.torus.IsSimpleRoot P.borel (Q.root i)) (S : Type u)
     [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)] [IsNoetherianRing S] :
     Function.Injective (P.baseChange S).characterAction :=

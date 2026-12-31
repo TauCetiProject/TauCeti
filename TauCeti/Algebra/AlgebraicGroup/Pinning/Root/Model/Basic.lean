@@ -174,6 +174,18 @@ theorem exists_normalizerCharacterHom_apply_eq_reflection (i : ι) :
   exact congrArg (fun y ↦ Multiplicative.ofAdd (M.characterEquiv y))
     (RootPairing.Equiv.reflection_smul P i x)
 
+/-- An automorphism of the characters which acts through the identification with the weight lattice
+as a root reflection is in the Weyl group of the torus. -/
+theorem mem_weylGroup_of_apply_eq_reflection (i : ι)
+    {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))}
+    (hw : ∀ x, w (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (P.reflection i x))) :
+    w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
+  obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
+  refine (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mpr
+    ⟨g, MulEquiv.ext fun χ ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
+  exact (hg x).trans (hw x).symm
+
 /-- The action of the automorphisms of the root datum on the characters of the torus, through the
 identification of the weight lattice with the character lattice. -/
 def characterAut : P.Aut →* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
