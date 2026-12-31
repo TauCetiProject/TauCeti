@@ -139,7 +139,7 @@ end Words
 
 section Sign
 
-variable {k A : Type*} [Ring k] [MulAction G A] [Fintype A] [DecidableEq A]
+variable {k A : Type*} [AddGroupWithOne k] [MulAction G A] [Fintype A] [DecidableEq A]
 
 /-- If `G` has prime order `p` and `p = 0` in `k`, then `G` acts on a finite set by permutations
 whose signs, and their powers, are trivial in `k`: the permutations are even for odd `p`, and
