@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.ArithmeticFunction.TwistedDivisorSum
 import TauCeti.NumberTheory.Divisors
 import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.Divisibility
-import Mathlib.GroupTheory.Schreier
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Dilated primitive characters span the periodic functions
@@ -184,16 +184,6 @@ theorem _root_.ZMod.totient_smul_single_eq_sum_dilate (a : ZMod N)
   · have hxa : x ≠ a := fun h ↦ hx (h.symm ▸ ha)
     simp [hx, hxa]
 
-/-- In a domain with enough roots of unity for the exponent of the units modulo M,
-the totient of positive M has nonzero image. -/
-theorem _root_.Nat.cast_totient_ne_zero_of_hasEnoughRootsOfUnity (M : ℕ) [NeZero M]
-    [HasEnoughRootsOfUnity R (Monoid.exponent (ZMod M)ˣ)] : (M.totient : R) ≠ 0 := by
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot R (Monoid.exponent (ZMod M)ˣ)
-  have hcard := card_dvd_exponent_pow_rank (ZMod M)ˣ
-  rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient] at hcard
-  exact ne_zero_of_dvd_ne_zero (by rw [map_pow]; exact pow_ne_zero _ hζ.neZero'.out)
-    (map_dvd (Nat.castRingHom R) hcard)
-
 /-- For positive N and a field K with enough roots of unity for the exponent of (ZMod N)ˣ,
 every K-valued function modulo N is a linear combination of dilated primitive characters
 with conductor times dilation dividing N. -/
@@ -211,7 +201,9 @@ theorem span_dilate_eq_top {K : Type*} [Field K]
   have hd : M ∣ N := Nat.div_dvd_of_dvd (Nat.gcd_dvd_right _ _)
   have := HasEnoughRootsOfUnity.of_dvd K
     (MonoidHom.exponent_dvd (ZMod.unitsMap_surjective hd))
-  have ht := Nat.cast_totient_ne_zero_of_hasEnoughRootsOfUnity (R := K) M
+  have ht : (M.totient : K) ≠ 0 := by
+    simpa only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient] using
+      TauCeti.natCast_card_ne_zero_of_hasEnoughRootsOfUnity K (G := (ZMod M)ˣ)
   refine (Submodule.smul_mem_iff _ ht).mp ?_
   rw [ZMod.totient_smul_single_eq_sum_dilate]
   refine Submodule.sum_mem _ fun χ _ ↦ Submodule.smul_mem _ _ ?_

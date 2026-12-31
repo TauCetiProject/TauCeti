@@ -9,8 +9,8 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Raisi
 import TauCeti.NumberTheory.DirichletCharacter.Dilation
 import TauCeti.NumberTheory.Divisors
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Positive
+import TauCeti.Data.Matrix.Basis
 import TauCeti.Data.ZMod.MulCastHom
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
@@ -72,10 +72,11 @@ private lemma oddSums_mem (h : M * L ∣ N) (F : Matrix (ZMod M) (ZMod L) ℂ) :
       rw [ModularForm.positiveQExpansionLinearMap_apply, a.qExpansion_weightOneForm_coeff n.ne_zero]
   apply Submodule.mem_comap.mp
   apply hle
-  refine Matrix.induction_on F (fun _ _ ↦ add_mem) fun i j c ↦ ?_
-  rw [← mul_one c, ← smul_eq_mul, ← Matrix.smul_single, Matrix.single_eq_single_vecMulVec_single,
-    ← vecMulVecBilin_apply_apply ℂ ℂ]
-  exact Submodule.smul_mem _ _ (Submodule.apply_mem_map₂ _ Submodule.mem_top Submodule.mem_top)
+  suffices Submodule.map₂ (vecMulVecBilin ℂ ℂ) (⊤ : Submodule ℂ (ZMod M → ℂ))
+      (⊤ : Submodule ℂ (ZMod L → ℂ)) = ⊤ by rw [this]; exact Submodule.mem_top
+  refine Matrix.submodule_eq_top_of_single_one_mem fun i j ↦ ?_
+  rw [Matrix.single_eq_single_vecMulVec_single, ← vecMulVecBilin_apply_apply ℂ ℂ]
+  exact Submodule.apply_mem_map₂ _ Submodule.mem_top Submodule.mem_top
 
 /-- The odd part of a residue weight on the factor pairs of N n gives, as n varies,
 a linear combination of the positive coefficient sequences of character series. -/
