@@ -41,6 +41,8 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
   `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_pair_rel`: coded-set existence for
   `Σ⁰₀`-definable binary and ternary relations encoded via `L2.pair` in models of `basicAxioms`,
   `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
+* `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_projection_of_isSigma0_one`: every
+  `Σ⁰₁` predicate is the first projection of a coded relation under the same assumptions.
 * `TauCeti.SecondOrderArithmetic.L2.exists_apply_pair`: every binary function factors through
   `L2.pair`.
 
@@ -334,6 +336,19 @@ theorem exists_codedSet_pair_pair_rel {n s : ℕ} (φ : BareFormula L2 (n + 3) s
     exact ⟨z₁, z₂, z₃, hw ▸ hp, hrel⟩
   · rintro ⟨z₁, z₂, z₃, hp, hrel⟩
     exact ⟨pair z₁ z₂, z₃, hp, z₁, z₂, rfl, hrel⟩
+
+/-- Every `Σ⁰₁` predicate with parameters is the first projection of a coded binary relation.
+Only the relation of inputs to witness bounds needs comprehension. Its projection need not
+itself be a coded set. -/
+theorem exists_codedSet_projection_of_isSigma0_one {n s : ℕ}
+    {φ : BareFormula L2 (n + 1) s} (hφ : φ.IsSigma0 1)
+    (ρ : Fin n → N) (σ : Fin s → CodedSet M) :
+    ∃ A : CodedSet M, ∀ i : N, φ.Realize M (Fin.snoc ρ i) σ ↔ ∃ u : N, pair i u ∈ A := by
+  obtain ⟨A, hA⟩ := exists_codedSet_pair_rel hB hI hCA φ.boundExN hφ.isSigma00_boundExN
+    ρ σ (fun _ _ => Iff.rfl)
+  refine ⟨A, fun i => ?_⟩
+  rw [BareFormula.Realize, SecondOrder.BoundedFormula.realize_iff_exists_boundExN hB hI]
+  exact exists_congr fun u => by simp [hA, pair_inj hB hI, BareFormula.Realize]
 
 end PairCodedSets
 
