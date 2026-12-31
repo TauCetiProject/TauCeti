@@ -221,10 +221,8 @@ theorem iSup_erealIntegral_kernel_eq (hg : ConcaveOn ℝ (Ioi 0) g)
       simp [Kernel.deterministic_apply]
     refine le_iSup_of_le (Kernel.deterministic X (h𝓔 X hX)) <| le_iSup₂_of_le inferInstance
       (by rwa [hmean]) (le_of_eq ?_)
-    have hUm := hU.measurable
-    rw [Measure.deterministic_comp_eq_map, erealIntegral_def, erealIntegral_def,
-      lintegral_map hUm.ereal_toENNReal (h𝓔 X hX),
-      lintegral_map (f := fun x ↦ (-U x).toENNReal) (by fun_prop) (h𝓔 X hX)]
+    rw [Measure.deterministic_comp_eq_map,
+      erealIntegral_map hU.measurable.aemeasurable (h𝓔 X hX).aemeasurable]
 
 end Kernel
 
