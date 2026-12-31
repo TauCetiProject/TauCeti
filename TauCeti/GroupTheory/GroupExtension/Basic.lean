@@ -46,8 +46,12 @@ This file provides operations on an existing group extension.
   three terms of two extensions into a `GroupExtension.Equiv` after relabelling.
 * `GroupExtension.Section.monoidHomComp`: transports a section along a homomorphism of extensions
   over the identity of the quotient group.
+* `GroupExtension.range_eq_comap_range_of_comp_inl_eq`: the image of a homomorphism of extensions
+  that is surjective on the kernel terms is the inverse image of its image in the quotient group.
 * `GroupExtension.surjective_of_comp_inl_eq`: a homomorphism of extensions over the identity of
   the quotient group is surjective as soon as it is surjective on the kernel terms.
+* `GroupExtension.injective_of_comp_inl_eq`: a homomorphism of extensions is injective as soon as it
+  is injective on the kernel terms and on the quotient groups.
 * `GroupExtension.InducesAction`: the extension conjugates its kernel by a given action of the
   quotient group.
 * `GroupExtension.inducesAction_iff_smul_eq_self`: a central extension induces exactly the trivial
@@ -376,27 +380,59 @@ theorem Section.rightHom_map_section {G' : Type*} [Group G'] {S' : GroupExtensio
     (g : G) : S'.rightHom (φ (σ g)) = β g := by
   rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
 
+/-- **The image of a homomorphism of extensions** that is surjective on the kernel terms is the
+inverse image of the image of the homomorphism `β` of the quotient groups. -/
+@[to_additive
+  /-- **The image of a homomorphism of additive extensions** that is surjective on the kernel terms
+  is the inverse image of the image of the homomorphism `β` of the quotient groups. -/]
+theorem range_eq_comap_range_of_comp_inl_eq {G' : Type*} [Group G'] {S' : GroupExtension N' E' G'}
+    (f : N →* N') (hf : Function.Surjective f) (φ : E →* E') (β : G →* G')
+    (hinl : φ.comp S.inl = S'.inl.comp f) (hright : S'.rightHom.comp φ = β.comp S.rightHom) :
+    φ.range = β.range.comap S'.rightHom := by
+  ext y
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨S.rightHom x, (DFunLike.congr_fun hright x).symm⟩
+  · rintro ⟨g, hg⟩
+    obtain ⟨x, rfl⟩ := S.rightHom_surjective g
+    have hker : (φ x)⁻¹ * y ∈ S'.inl.range := by
+      rw [S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, ← MonoidHom.comp_apply,
+        hright, MonoidHom.comp_apply, hg, inv_mul_cancel]
+    obtain ⟨n, hn⟩ := hker
+    obtain ⟨m, rfl⟩ := hf n
+    refine ⟨x * S.inl m, ?_⟩
+    rw [map_mul, ← MonoidHom.comp_apply φ S.inl, hinl, MonoidHom.comp_apply, hn,
+      mul_inv_cancel_left]
+
 /-- **A homomorphism of extensions over the identity of the quotient group is surjective as soon
-as its restriction `f` to the kernel terms is.** It meets every fibre of the projection, because
-it covers the identity, and within a fibre it reaches every translate of the kernel, because `f`
-is surjective. -/
+as its restriction `f` to the kernel terms is.** -/
 @[to_additive
   /-- **A homomorphism of additive extensions over the identity of the quotient group is surjective
-  as soon as its restriction `f` to the kernel terms is.** It meets every fibre of the projection,
-  because it covers the identity, and within a fibre it reaches every translate of the kernel,
-  because `f` is surjective. -/]
+  as soon as its restriction `f` to the kernel terms is.** -/]
 theorem surjective_of_comp_inl_eq (f : N →* N') (hf : Function.Surjective f) (φ : E →* E')
     (hinl : φ.comp S.inl = S'.inl.comp f) (hright : S'.rightHom.comp φ = S.rightHom) :
     Function.Surjective φ := by
-  intro y
-  obtain ⟨x, hx⟩ := S.rightHom_surjective (S'.rightHom y)
-  have hker : (φ x)⁻¹ * y ∈ S'.inl.range := by
-    rw [S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, ← MonoidHom.comp_apply,
-      hright, hx, inv_mul_cancel]
-  obtain ⟨n, hn⟩ := hker
-  obtain ⟨m, rfl⟩ := hf n
-  refine ⟨x * S.inl m, ?_⟩
-  rw [map_mul, ← MonoidHom.comp_apply φ S.inl, hinl, MonoidHom.comp_apply, hn, mul_inv_cancel_left]
+  rw [← MonoidHom.range_eq_top, range_eq_comap_range_of_comp_inl_eq f hf φ (MonoidHom.id G) hinl
+    (hright.trans (MonoidHom.id_comp _).symm), MonoidHom.range_eq_top.2 Function.surjective_id,
+    Subgroup.comap_top]
+
+/-- A homomorphism of extensions is injective as soon as the homomorphisms `f` of the kernel terms
+and `β` of the quotient groups are. -/
+@[to_additive
+  /-- A homomorphism of additive extensions is injective as soon as the homomorphisms `f` of the
+  kernel terms and `β` of the quotient groups are. -/]
+theorem injective_of_comp_inl_eq {G' : Type*} [Group G'] {S' : GroupExtension N' E' G'}
+    (f : N →* N') (hf : Function.Injective f) (φ : E →* E') (β : G →* G')
+    (hβ : Function.Injective β) (hinl : φ.comp S.inl = S'.inl.comp f)
+    (hright : S'.rightHom.comp φ = β.comp S.rightHom) : Function.Injective φ := by
+  refine (injective_iff_map_eq_one φ).2 fun x hx ↦ ?_
+  have h := DFunLike.congr_fun hright x
+  rw [MonoidHom.comp_apply, hx, map_one, MonoidHom.comp_apply, eq_comm, map_eq_one_iff β hβ] at h
+  obtain ⟨n, rfl⟩ := S.rightHom_eq_one_iff.1 h
+  have hn := DFunLike.congr_fun hinl n
+  rw [MonoidHom.comp_apply, hx, MonoidHom.comp_apply, eq_comm, map_eq_one_iff _ S'.inl_injective,
+    map_eq_one_iff f hf] at hn
+  rw [hn, map_one]
 
 end Hom
 

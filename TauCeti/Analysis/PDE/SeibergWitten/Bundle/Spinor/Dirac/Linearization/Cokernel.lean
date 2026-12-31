@@ -430,8 +430,7 @@ theorem eq_zero_of_forall_integral_inner_gaugeFixedLinearization_eq_zero
   have hN₀ : 0 ≤ fun x ↦ 4 * f x ^ 2 + ‖b♯[β, x]‖ ^ 2 / 2 + ‖χ x‖ ^ 2 := fun x ↦ by positivity
   have hint := le_antisymm (nonpos_of_mul_nonpos_right hle hc) (integral_nonneg hN₀)
   have := isOpenPosMeasure_riemannianVolume (I := IB) (M := B)
-  have hN₁ := (hN.ae_eq_iff_eq (riemannianVolume IB B) continuous_const).1
-    ((integral_eq_zero_iff_of_nonneg hN₀ hN.integrable_of_compactSpace).1 hint)
+  have hN₁ := hN.eq_zero_of_integral_eq_zero_of_nonneg hN₀ hint
   have h (x : B) : f x = 0 ∧ b♯[β, x] = 0 ∧ χ x = 0 := by
     have hx : 4 * f x ^ 2 + ‖b♯[β, x]‖ ^ 2 / 2 + ‖χ x‖ ^ 2 = 0 := congrFun hN₁ x
     refine ⟨sq_eq_zero_iff.1 ?_, norm_eq_zero.1 (sq_eq_zero_iff.1 ?_),

@@ -396,28 +396,21 @@ private theorem projFibrationComparisonCochainMap_copy_changePhantom
     (p : C(E, B)) :
     ((M.changePhantom H).copy m hM').projFibrationComparisonCochainMap p =
       (M.copy m hM).projFibrationComparisonCochainMap p := by
-  refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
-  by_cases hi : ∃ n, ComplexShape.embeddingDownNat.f n = i
-  · obtain ⟨n, hn⟩ := hi
-    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-    refine (ModuleCat.mono_iff_injective (((normalizedCubicalChainComplex R).obj
-      (TopCat.of E)).extendXIso ComplexShape.embeddingDownNat hn).hom).1 inferInstance
-        (cubicalChainModuleLof_injective (G := H) n ?_)
-    -- Both sides are push-forwards of the fibration comparisons, which differ by the change of
-    -- phantom monoid.
-    refine (projFibrationComparisonCochainMap_f_apply _ p hn x).trans <| Eq.trans ?_ <|
-      (congrArg (cubicalChainModulePhantomEquiv E H' H R)
-        (projFibrationComparisonCochainMap_f_apply (M.copy m hM) p hn x).symm).trans
-          (cubicalChainModulePhantomEquiv_lof _)
-    rw [fibrationComparison_copy_changePhantom M hM hM', cubicalChainModulePhantomEquiv_apply,
-      cubicalChainModuleLinearMap_linearMap, cubicalChainModulePhantomEquiv_apply,
-      cubicalChainModuleLinearMap_linearMap, ContinuousMap.comp_id, ContinuousMap.id_comp]
-    -- The two sides differ only in the cocycles `((M.changePhantom H).copy m hM').cocycle` and
-    -- `(M.copy m hM).cocycle` of the equivalences applied to `x`, both `m` by unfolding `copy`
-    -- (`TauCeti.BrownModel.copy_cocycle`). The type of `x` mentions the first one, so
-    -- `copy_cocycle` cannot be rewritten in the goal.
-    rfl
-  · exact (isZero_extend_X _ _ i fun n h ↦ hi ⟨n, h⟩).eq_of_tgt _ _
+  refine hom_extend_normalizedCubicalChainComplex_ext H fun {n i} hn x ↦ ?_
+  -- Both sides are push-forwards of the fibration comparisons, which differ by the change of
+  -- phantom monoid.
+  refine (projFibrationComparisonCochainMap_f_apply _ p hn x).trans <| Eq.trans ?_ <|
+    (congrArg (cubicalChainModulePhantomEquiv E H' H R)
+      (projFibrationComparisonCochainMap_f_apply (M.copy m hM) p hn x).symm).trans
+        (cubicalChainModulePhantomEquiv_lof _)
+  rw [fibrationComparison_copy_changePhantom M hM hM', cubicalChainModulePhantomEquiv_apply,
+    cubicalChainModuleLinearMap_linearMap, cubicalChainModulePhantomEquiv_apply,
+    cubicalChainModuleLinearMap_linearMap, ContinuousMap.comp_id, ContinuousMap.id_comp]
+  -- The two sides differ only in the cocycles `((M.changePhantom H).copy m hM').cocycle` and
+  -- `(M.copy m hM).cocycle` of the equivalences applied to `x`, both `m` by unfolding `copy`
+  -- (`TauCeti.BrownModel.copy_cocycle`). The type of `x` mentions the first one, so
+  -- `copy_cocycle` cannot be rewritten in the goal.
+  rfl
 
 /-- **Brown's theorem survives a change of phantom parameter**: if the fibration comparison of a
 Brown model `M` to the chains on the total space of `p : E → B` is a quasi-isomorphism, so is that
