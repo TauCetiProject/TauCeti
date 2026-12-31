@@ -67,6 +67,9 @@ no shift, `λ₀(Γ)` is the first mixed eigenvalue `TauCeti.PDE.firstMixedEigen
 (`TauCeti.PDE.mixedEigenvalue_zero_eq_firstMixedEigenvalue`). So for `-Δ` on a bounded
 connected Lipschitz domain, and `Γ` missing `Ω` and meeting the boundary in a set of positive
 surface measure, `λ₀(Γ) > 0` and `1 / √λ₀(Γ)` is the optimal Poincaré–Friedrichs constant.
+With no coercivity, for instance for `-Δ` with `Γ = ∅`, `λ₀(Γ)` is still the least Rayleigh quotient
+over `H¹_Γ(Ω)` (`TauCeti.PDE.isLeast_rayleighQuotient_mixedEigenvalue_zero`, in
+`TauCeti.Analysis.PDE.Spectrum.Mixed.Rayleigh`).
 Under the Rellich property, on a nonempty preconnected `Ω` of finite measure and for every `Γ`
 missing `Ω`, `λ₁(Γ) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`, in
 `TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy`): the functions of zero energy are the
@@ -286,8 +289,9 @@ theorem mixedEigenvalue_eq_of_hilbertBasis {omega : ℝ}
     mixedEigenvalue mu Omega Γ a b c k = kappa k :=
   (isLeast_of_hilbertBasis hcoeff hsymm hbdd basis hkappa hvalue heq k).csInf_eq
 
-/-- A form coercive after the shift by `ω` is bounded below by `-ω ‖v‖²_{L²}`. -/
-private theorem neg_mul_norm_sq_le_energyFormH1 {omega : ℝ}
+/-- An energy form coercive on `H¹_Γ(Ω)` after the shift by `ω` is bounded below there:
+`-ω ‖v‖²_{L²} ≤ a(v, v)`. -/
+theorem neg_mul_norm_value_sq_le_energyFormH1 {omega : ℝ}
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hB : IsCoercive (mixedForm hcoeff Γ omega)) (v : W1pVanishingOn mu Omega 2 Γ) :
     -omega * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2 ≤
@@ -368,7 +372,7 @@ theorem exists_hilbertBasis_mixedEigenvalue :
   obtain ⟨basis, kappa, u, hmono, -, hvalue, heq, -⟩ :=
     exists_hilbertBasis_nat_monotone hcoeff hB hΓ hsymm hK hOmega
   have hk := mixedEigenvalue_eq_of_hilbertBasis hcoeff hsymm
-    (neg_mul_norm_sq_le_energyFormH1 hcoeff hB) basis hmono hvalue heq
+    (neg_mul_norm_value_sq_le_energyFormH1 hcoeff hB) basis hmono hvalue heq
   -- Each basis vector is an eigenvector of `S` with eigenvalue `(λₖ + ω)⁻¹`.
   have hS (k : ℕ) : mixedSolutionOperator hcoeff Γ hB (basis k) =
       (mixedEigenvalue mu Omega Γ a b c k + omega)⁻¹ • basis k := by
@@ -402,7 +406,7 @@ theorem isLeast_mixedEigenvalue (k : ℕ) :
           C * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2} (mixedEigenvalue mu Omega Γ a b c k) := by
   obtain ⟨basis, kappa, u, hmono, -, hvalue, heq, -⟩ :=
     exists_hilbertBasis_nat_monotone hcoeff hB hΓ hsymm hK hOmega
-  have hbdd := neg_mul_norm_sq_le_energyFormH1 hcoeff hB
+  have hbdd := neg_mul_norm_value_sq_le_energyFormH1 hcoeff hB
   rw [mixedEigenvalue_eq_of_hilbertBasis hcoeff hsymm hbdd basis hmono hvalue heq]
   exact isLeast_of_hilbertBasis hcoeff hsymm hbdd basis hmono hvalue heq k
 
@@ -417,7 +421,7 @@ private theorem mixedEigenvalue_properties :
     exists_hilbertBasis_nat_monotone hcoeff hB hΓ hsymm hK hOmega
   obtain rfl : mixedEigenvalue mu Omega Γ a b c = kappa :=
     funext <| mixedEigenvalue_eq_of_hilbertBasis hcoeff hsymm
-      (neg_mul_norm_sq_le_energyFormH1 hcoeff hB) basis hmono hvalue heq
+      (neg_mul_norm_value_sq_le_energyFormH1 hcoeff hB) basis hmono hvalue heq
   exact ⟨hmono, htendsto, hiff⟩
 
 /-- The mixed eigenvalues are nondecreasing: `λ₀(Γ) ≤ λ₁(Γ) ≤ ⋯`. -/
