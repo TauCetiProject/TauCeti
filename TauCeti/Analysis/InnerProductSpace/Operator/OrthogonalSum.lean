@@ -95,9 +95,9 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 orthogonal decomposition of `H` into itself, then its operator norm is the supremum of the operator
 norms of its restrictions to the blocks. The family may be infinite, as long as the blocks span `H`
 algebraically; over an empty family `H = 0`, and both sides vanish. -/
-theorem opNorm_eq_iSup_restrict_of_orthogonalFamily {U : ι → Submodule 𝕜 H}
+theorem opNorm_eq_iSup_restrict_of_orthogonalFamily (T : H →L[𝕜] H) {U : ι → Submodule 𝕜 H}
     (hU : OrthogonalFamily 𝕜 (fun i ↦ U i) fun i ↦ (U i).subtypeₗᵢ) (htop : ⨆ i, U i = ⊤)
-    (T : H →L[𝕜] H) (hT : ∀ i, ∀ v ∈ U i, T v ∈ U i) :
+    (hT : ∀ i, ∀ v ∈ U i, T v ∈ U i) :
     ‖T‖ = ⨆ i, ‖T.restrict (hT i)‖ := by
   have hres (i : ι) : ‖T.restrict (hT i)‖ ≤ ‖T‖ :=
     opNorm_le_bound _ (norm_nonneg T) fun v ↦ by simpa using T.le_opNorm v
@@ -108,13 +108,14 @@ theorem opNorm_eq_iSup_restrict_of_orthogonalFamily {U : ι → Submodule 𝕜 H
   obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.1 (htop ▸ Submodule.mem_top (x := v))
   obtain ⟨w, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum U v).1 hs
   have hblock (i : ι) : ‖T (w i)‖ ≤ M * ‖w i‖ :=
-    calc ‖T (w i)‖ = ‖T.restrict (hT i) (w i)‖ := rfl
+    calc ‖T (w i)‖ = ‖T.restrict (hT i) (w i)‖ := by
+          rw [← Submodule.norm_coe, ContinuousLinearMap.coe_restrict_apply]
       _ ≤ ‖T.restrict (hT i)‖ * ‖w i‖ := le_opNorm _ _
       _ ≤ M * ‖w i‖ := by
         gcongr
         exact le_ciSup (f := fun i ↦ ‖T.restrict (hT i)‖) ⟨‖T‖, Set.forall_mem_range.2 hres⟩ i
-  have hTw : ‖∑ i ∈ s, T (w i)‖ ^ 2 = ∑ i ∈ s, ‖T (w i)‖ ^ 2 :=
-    hU.norm_sum (fun i ↦ ⟨T (w i), hT i _ (w i).property⟩) s
+  have hTw : ‖∑ i ∈ s, T (w i)‖ ^ 2 = ∑ i ∈ s, ‖T (w i)‖ ^ 2 := by
+    simpa using hU.norm_sum (fun i ↦ ⟨T (w i), hT i _ (w i).property⟩) s
   have hw : ‖∑ i ∈ s, (w i : H)‖ ^ 2 = ∑ i ∈ s, ‖w i‖ ^ 2 := hU.norm_sum w s
   refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hM (norm_nonneg _))).1 ?_
   rw [map_sum, mul_pow, hTw, hw, Finset.mul_sum]

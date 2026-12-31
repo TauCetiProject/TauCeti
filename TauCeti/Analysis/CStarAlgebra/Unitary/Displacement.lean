@@ -13,7 +13,8 @@ public import Mathlib.Analysis.CStarAlgebra.Basic
 In a C⋆-ring, the distance `‖u - 1‖` of a unitary `u` from the identity behaves like a length
 function on the unitary group:
 
-* `norm_star_sub_one`: `‖star a - 1‖ = ‖a - 1‖`, so that `‖u⁻¹ - 1‖ = ‖u - 1‖` for a unitary `u`;
+* `TauCeti.norm_star_sub_one`: `‖star a - 1‖ = ‖a - 1‖`, so that `‖u⁻¹ - 1‖ = ‖u - 1‖` for a
+  unitary `u`;
 * `Unitary.norm_mul_sub_one_le`: `‖u * a - 1‖ ≤ ‖u - 1‖ + ‖a - 1‖`, from
   `u a - 1 = u (a - 1) + (u - 1)`;
 * `Unitary.norm_mul_mul_star_sub_one`: `‖u * a * star u - 1‖ = ‖a - 1‖`, invariance under
@@ -27,9 +28,13 @@ public section
 
 variable {E : Type*} [NormedRing E] [StarRing E]
 
+namespace TauCeti
+
 /-- Taking adjoints does not change the distance from the identity. -/
 theorem norm_star_sub_one [NormedStarGroup E] (a : E) : ‖star a - 1‖ = ‖a - 1‖ := by
   rw [← norm_star (a - 1), star_sub, star_one]
+
+end TauCeti
 
 namespace Unitary
 

@@ -35,7 +35,7 @@ measure, and in the abelian case they are the usual Bohr sets of a finite set of
   the intersection of the kernels, symmetry, the sum rule for widths, invariance under
   conjugation, closedness, and, for finitely many positive widths, being a neighbourhood of `1`.
   Symmetry, the sum rule and conjugation invariance come from the corresponding facts about the
-  distance `‖u - 1‖` of a unitary operator from the identity, `norm_star_sub_one`,
+  distance `‖u - 1‖` of a unitary operator from the identity, `TauCeti.norm_star_sub_one`,
   `Unitary.norm_mul_sub_one_le` and `Unitary.norm_mul_mul_star_sub_one`.
 * `ContRepresentation.IsUnitary.exists_norm_sub_one_eq_iSup`: for a finite-dimensional continuous
   unitary representation `σ` there are finitely many irreducible models `π j` with
@@ -163,28 +163,14 @@ open TauCeti
 variable {G V : Type*} [Group G] [TopologicalSpace G] [NormedAddCommGroup V]
   [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] {σ : ContRepresentation ℂ G V}
 
-omit [TopologicalSpace G] [FiniteDimensional ℂ V] in
-/-- Transport along a linear isometry equivalence does not change the displacement
-`‖σ x - 1‖`. -/
-private theorem norm_congr_sub_one {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
-    (e : V ≃ₗᵢ[ℂ] W) (x : G) :
-    ‖ContinuousLinearEquiv.congr e.toContinuousLinearEquiv σ x - 1‖ = ‖σ x - 1‖ := by
-  have h : ContinuousLinearEquiv.congr e.toContinuousLinearEquiv σ x - 1 =
-      ((e : V →L[ℂ] W).comp (σ x - 1)).comp (e.symm : W →L[ℂ] V) := by
-    ext w
-    simp
-  rw [h, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv,
-    ContinuousLinearMap.opNorm_linearIsometryEquiv_comp]
-
 /-- **Reduction to irreducible models.** For a finite-dimensional continuous unitary
 representation `σ` there are finitely many irreducible unitary models `π j` such that the operator
-norm of `σ x - 1` is the largest of the operator norms of the `(π j).rep x - 1`, at every `x`.
-
-The models are the irreducible blocks of an orthogonal decomposition of `σ`, transported to the
-standard carriers along orthonormal bases. Over the zero space there are no blocks, and both sides
-vanish. -/
+norm of `σ x - 1` is the largest of the operator norms of the `(π j).rep x - 1`, at every `x`. -/
 theorem exists_norm_sub_one_eq_iSup (hσ : σ.IsUnitary) (hc : Continuous σ) :
     ∃ (n : ℕ) (π : Fin n → IrrepModel ℂ G), ∀ x, ‖σ x - 1‖ = ⨆ j, ‖(π j).rep x - 1‖ := by
+  -- The models are the irreducible blocks of an orthogonal decomposition of `σ`, transported to
+  -- the standard carriers along orthonormal bases. Over the zero space there are no blocks, and
+  -- both sides vanish.
   obtain ⟨n, U, hirr, horth, hint, -⟩ := hσ.exists_orthogonal_irreducible_decomposition
   have hinv (j : Fin n) (g : G) (v : V) (hv : v ∈ (U j).toSubmodule) :
       σ g v ∈ (U j).toSubmodule :=
@@ -200,13 +186,16 @@ theorem exists_norm_sub_one_eq_iSup (hσ : σ.IsUnitary) (hc : Continuous σ) :
       isUnitary := (hσ.subrepresentation (hinv j)).congr _
       isIrreducible := ContinuousLinearEquiv.isIrreducible_congr _
         ((U j).toRepresentation_subrepresentation_toSubmodule ▸ hirr j) }
+  have hπ (j : Fin n) : (π j).rep = ContinuousLinearEquiv.congr
+      (stdOrthonormalBasis ℂ (U j).toSubmodule).repr.toContinuousLinearEquiv
+      (ContRepresentation.subrepresentation σ _ (hinv j)) := rfl
   refine ⟨n, π, fun x ↦ ?_⟩
   have hx (j : Fin n) : ∀ v ∈ (U j).toSubmodule, (σ x - 1) v ∈ (U j).toSubmodule :=
     fun v hv ↦ Submodule.sub_mem _ (hinv j x v hv) hv
-  rw [ContinuousLinearMap.opNorm_eq_iSup_restrict_of_orthogonalFamily horth
-    hint.submodule_iSup_eq_top (σ x - 1) hx]
+  rw [ContinuousLinearMap.opNorm_eq_iSup_restrict_of_orthogonalFamily (σ x - 1) horth
+    hint.submodule_iSup_eq_top hx]
   refine iSup_congr fun j ↦ ?_
-  rw [norm_congr_sub_one]
+  rw [hπ, LinearIsometryEquiv.norm_congr_apply_sub_one]
   congr 1
   ext v
   simp
