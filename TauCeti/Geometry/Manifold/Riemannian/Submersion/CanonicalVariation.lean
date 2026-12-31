@@ -109,23 +109,23 @@ theorem canonicalVariation_inner (x : M) (u v : TangentSpace I x) :
       c * ⟪u, v⟫_ℝ + (1 - c) * ⟪mfderiv I J f x u, mfderiv I J f x v⟫_ℝ := by
   rw [canonicalVariation, ofPositiveDefiniteSection_inner, variationForm_apply]
 
-/-- The canonical variation is jointly smooth in the point and any smooth positive
-scale parameter, including for models with corners. -/
+/-- For a positive `C^n` scale function with `n ≤ ∞`, the canonical variation is jointly
+`C^n` in the parameter and the point, including for models with corners. -/
 theorem contMDiff_canonicalVariation
     {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
     {K : Type*} [TopologicalSpace K] {L : ModelWithCorners ℝ D K}
     {Q : Type*} [TopologicalSpace Q] [ChartedSpace K Q]
-    {a : Q → ℝ} (ha : ContMDiff L 𝓘(ℝ) ∞ a) (ha₀ : ∀ q, 0 < a q) :
-    ContMDiff (L.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+    {n : ℕ∞ω} (hn : n ≤ ∞) {a : Q → ℝ} (ha : ContMDiff L 𝓘(ℝ) n a) (ha₀ : ∀ q, 0 < a q) :
+    ContMDiff (L.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       fun z : Q × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) z.2
         ((h.canonicalVariation (ha₀ z.1)).inner z.2) := by
-  have hs : ContMDiff (L.prod I) I ∞ (Prod.snd : Q × M → M) := contMDiff_snd
-  have ht : ContMDiff (L.prod I) 𝓘(ℝ) ∞ (fun z : Q × M ↦ a z.1) :=
+  have hs : ContMDiff (L.prod I) I n (Prod.snd : Q × M → M) := contMDiff_snd
+  have ht : ContMDiff (L.prod I) 𝓘(ℝ) n (fun z : Q × M ↦ a z.1) :=
     ha.comp contMDiff_fst
-  have h₁ := ht.smul_totalSpace ((h.variationForm 1).contMDiff.comp hs)
+  have h₁ := ht.smul_totalSpace (((h.variationForm 1).contMDiff.of_le hn).comp hs)
   have h₀ := (contMDiff_const (c := (1 : ℝ)) |>.sub ht).smul_totalSpace
-    ((h.variationForm 0).contMDiff.comp hs)
+    (((h.variationForm 0).contMDiff.of_le hn).comp hs)
   refine (h₁.add_sectionAlong h₀).congr fun z ↦ ?_
   congr 1
   let : ∀ y : M, ContinuousAdd (TangentSpace I y →L[ℝ] ℝ) := fun _ ↦ inferInstance
@@ -141,7 +141,7 @@ theorem continuous_canonicalVariation [I.Boundaryless] :
   let U : TopologicalSpace.Opens ℝ := ⟨Set.Ioi 0, isOpen_Ioi⟩
   exact continuous_chartCInftyTopology_of_contMDiff (P := U) (I' := 𝓘(ℝ))
     (g := fun c ↦ h.canonicalVariation c.property)
-    (h.contMDiff_canonicalVariation contMDiff_subtypeVal fun c ↦ c.property)
+    (h.contMDiff_canonicalVariation le_rfl contMDiff_subtypeVal fun c ↦ c.property)
 
 /-- At scale one the canonical variation is the original metric. -/
 @[simp]
