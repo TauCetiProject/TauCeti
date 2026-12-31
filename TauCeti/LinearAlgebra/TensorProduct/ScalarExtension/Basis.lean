@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Combinations with coefficients in the scalar extension of a submodule

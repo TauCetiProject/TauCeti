@@ -416,9 +416,9 @@ theorem expGauge_smul_of_sq_eq_zero {δ : Derivation K B B} {c : B} (hδ : δ c 
 
 /-- **Infinitesimal gauge transformations over a square-zero element.** Let `d` be a derivation of
 `B` that changes the connection `δ + A` by the infinitesimal gauge transformation `δ x + ⁅A, x⁆`,
-and let `ι` and `φ = ι + ε d` be homomorphisms from `B` to a differential algebra, where `ε` is
-horizontal with `ε ^ 2 = 0`. Then the images of `A` under `ι` and `φ` differ by the gauge
-transformation by `exp (-ε x)`. -/
+and let `ι : B → B'` be a homomorphism that intertwines `δ` with a derivation `δ'` of `B'`. Let `φ`
+be another homomorphism, of the form `φ = ι + ε (ι ∘ d)`, where `δ' ε = 0` and `ε ^ 2 = 0`. Then the
+gauge transformation of `δ' + ι(A)` by `exp (-ε ι(x))` is `δ' + φ(A)`. -/
 theorem map_eq_expGauge {δ d : Derivation K B B} {δ' : Derivation K B' B'} {ι φ : B →ₐ[K] B'}
     {ε : B'} (hι : ∀ b, δ' (ι b) = ι (δ b)) (hδ : δ' ε = 0) (hε : ε ^ 2 = 0)
     (hφ : ∀ b, φ b = ι b + ε * ι (d b)) {A x : B ⊗[K] 𝔤}

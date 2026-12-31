@@ -35,11 +35,11 @@ family `y` of power series. The constant coefficient of `P(y)` is a differential
 **The infinitesimal gauge transformations along suitably normalized simple root vectors are the
 screening derivations** (`IsSl2Triple.gaugeDerivation_eq_screening`). Here the triple is principal
 and the `y i` are the coordinates with respect to the negatives of the fundamental coweights, that
-is `y i = -α_i(u)`, where the `α_i` are the simple roots and `u` is the generic element of the Cartan
-subalgebra. The root vector `z` of `α_i` is normalized by the condition that `⁅z, f⁆` is the coroot
-of `α_i`, and `c z` acts by `c` times the screening derivation. The element of weight at least `2`
-for `z` is `s ⊗ z` with `s' = y_i s` and `s(0) = 1`. The minus sign in `y i = -α_i(u)` comes from
-the convention for the screening derivations, which describe the infinitesimal changes
+is `y i = -α_i(u)`, where the `α_i` are the simple roots and `u` is the generic element of the
+Cartan subalgebra. The root vector `z` of `α_i` is normalized by the condition that `⁅z, f⁆` is the
+coroot of `α_i`, and `c z` acts by `c` times the screening derivation. The element of weight at
+least `2` for `z` is `s ⊗ z` with `s' = y_i s` and `s(0) = 1`. The minus sign in `y i = -α_i(u)`
+comes from the convention for the screening derivations, which describe the infinitesimal changes
 `y j ↦ y j + A j i • s` for the solutions `s` of `s' = y i s` with `s ^ 2 = 0`.
 
 Since the simple root vectors generate the positive nilradical, **the image of the Miura pullback is
@@ -147,7 +147,7 @@ theorem range_miuraPullback_eq_iInf_gaugeDerivation :
   let g := t.miuraPullback p fun j ↦ (a j : 𝔤)
   have hcc (F : (DifferentialPolynomial K ν)⟦X⟧) : g (PowerSeries.constantCoeff F) =
       PowerSeries.constantCoeff (PowerSeries.mapAlgHom g F) := by
-    simp [PowerSeries.mapAlgHom_apply]
+    simpa using (DFunLike.congr_fun (PowerSeries.constantCoeffAlgHom_comp_mapAlgHom g) F).symm
   have hg := PowerSeries.derivative_restrictScalars_mapAlgHom g
   refine (hcc _).trans ?_
   rw [map_lift _ (PowerSeries.mapAlgHom g) fun F ↦ (hg F).symm,

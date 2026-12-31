@@ -21,7 +21,8 @@ A derivation of the coefficient algebra extends coefficientwise to the entire fo
 series algebra. The extension satisfies the Leibniz rule and commutes with formal differentiation.
 It is linear in the derivation and preserves brackets (`Derivation.mapCoeffsPowerSeries_lie`). If
 `ι` and `ι + ε D` are homomorphisms of algebras, then they also differ by the extension of `D` on
-power series (`Derivation.mapAlgHom_eq_add_C_mul`).
+power series (`Derivation.mapAlgHom_eq_add_C_mul`). A homomorphism on the coefficients commutes with
+the evaluation at `X = 0` (`PowerSeries.constantCoeffAlgHom_comp_mapAlgHom`).
 It is the action of a constant power series of operators (`Derivation.endEquiv_C_apply`).
 The extension requires no convergence, rank, or characteristic assumption.
 
@@ -30,6 +31,13 @@ Over a `ℚ`-algebra the extension satisfies the chain rule `D (exp (a X)) = D a
 -/
 
 public section
+
+/-- Evaluation at `X = 0` commutes with the change of coefficients along a homomorphism. -/
+theorem PowerSeries.constantCoeffAlgHom_comp_mapAlgHom {R A B : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B] (φ : A →ₐ[R] B) :
+    (constantCoeffAlgHom R).comp (mapAlgHom φ) = φ.comp (constantCoeffAlgHom R) := by
+  ext F
+  simp [mapAlgHom_apply]
 
 namespace Derivation
 

@@ -14,12 +14,9 @@ public import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.LinearAlgebra.Projection.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Range
-import TauCeti.RingTheory.Ideal.Quotient.Defs
-import TauCeti.RingTheory.PowerSeries.DifferentialEquation
+import TauCeti.RingTheory.PowerSeries.DifferentialSystem.Module
 import TauCeti.RingTheory.PowerSeries.Exp.Basic
 import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
@@ -45,7 +42,7 @@ For the proof, let `π` be the projection of `𝔤` to `𝔫` along `𝔭`. The 
 `∑ₙ (ad x)ⁿ x′ / (n + 1)! = π(exp(ad x) a)`. The operator applied to `x′` is unipotent, so this is
 an equation `x′ = Φ(x)`. The construction of `Φ` is natural in the coefficient algebra. Comparison
 with the coefficient algebra `R⟦X⟧ / (Xⁿ)` shows that `Φ` respects congruences modulo `Xⁿ`, and the
-theorem on formal differential equations applies.
+theorem on formal differential equations with values in a module applies.
 
 ## Main results
 
@@ -172,47 +169,35 @@ private theorem IsSolution.map {h : IsCompl 𝔫.toSubmodule 𝔭} {a : C ⊗[K]
 
 end Complement
 
-/-! ### Coordinates -/
-
-section Coordinates
-
-variable {ι : Type*} (c : ι → Module.Dual K 𝔫) (m : ι → 𝔫) {C C' : Type*} [CommRing C]
-  [Algebra K C] [CommRing C'] [Algebra K C']
-
-variable (C) in
-/-- The combination of a family of elements of `𝔫` with coefficients in `C`. -/
-private noncomputable abbrev combC [Fintype ι] (y : ι → C) : C ⊗[K] 𝔫 :=
-  ∑ i, y i ⊗ₜ m i
-
-private theorem rTensor_combC [Fintype ι] (φ : C →ₗ[K] C') (y : ι → C) :
-    φ.rTensor 𝔫 (combC m C y) = combC m C' fun i ↦ φ (y i) := by
-  simp
-
-variable [Algebra ℚ K] {R : Type*} [CommRing R] [Algebra K R]
+/-! ### Congruences modulo powers of the variable -/
 
 /-- The solution `w` of the equation for `z` depends modulo `Xⁿ` only on `z` modulo `Xⁿ`. -/
-private theorem IsSolution.X_pow_dvd_tensorComponent_sub [Fintype ι] {h : IsCompl 𝔫.toSubmodule 𝔭}
-    {a : R⟦X⟧ ⊗[K] 𝔤} {y y' : ι → R⟦X⟧} {w w' : R⟦X⟧ ⊗[K] 𝔫}
-    (hw : IsSolution h a (combC m _ y) w) (hw' : IsSolution h a (combC m _ y') w')
-    (hy : IsNilpotent (ad K _ (inclC 𝔫 _ (combC m _ y))))
-    (hy' : IsNilpotent (ad K _ (inclC 𝔫 _ (combC m _ y')))) {n : ℕ}
-    (hyy' : ∀ i, PowerSeries.X ^ n ∣ y i - y' i) (i : ι) :
-    PowerSeries.X ^ n ∣ LinearMap.tensorComponent (c i) w - LinearMap.tensorComponent (c i) w' := by
+private theorem IsSolution.exists_sub_eq_X_pow_smul [Algebra ℚ K] {R : Type*} [CommRing R]
+    [Algebra K R] {h : IsCompl 𝔫.toSubmodule 𝔭} {a : R⟦X⟧ ⊗[K] 𝔤} {n : ℕ}
+    {z u w w' : R⟦X⟧ ⊗[K] 𝔫} (hw : IsSolution h a z w)
+    (hw' : IsSolution h a (z + (PowerSeries.X ^ n : R⟦X⟧) • u) w')
+    (hz : IsNilpotent (ad K _ (inclC 𝔫 _ z)))
+    (hz' : IsNilpotent (ad K _ (inclC 𝔫 _ (z + (PowerSeries.X ^ n : R⟦X⟧) • u)))) :
+    ∃ v, w' - w = (PowerSeries.X ^ n : R⟦X⟧) • v := by
   let π := Ideal.Quotient.mkₐ K (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})
-  have hπ (u v : R⟦X⟧) : π u = π v ↔ PowerSeries.X ^ n ∣ u - v := by
-    simp only [π, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_span_singleton_eq_iff_dvd]
-  have hmap : ExtendScalars.map π LieHom.id (combC m _ y) =
-      ExtendScalars.map π LieHom.id (combC m _ y') := by
-    simp only [ExtendScalars.map_lieHomId_eq_rTensor, rTensor_combC, AlgHom.toLinearMap_apply,
-      fun i ↦ (hπ _ _).2 (hyy' i)]
-  have hww' : ExtendScalars.map π LieHom.id w = ExtendScalars.map π LieHom.id w' :=
-    (existsUnique_isSolution h _ (isNilpotent_ad_inclC_map π hy)).unique (hw.map hy π)
-      (hmap ▸ hw'.map hy' π)
-  rw [ExtendScalars.map_lieHomId_eq_rTensor, ExtendScalars.map_lieHomId_eq_rTensor] at hww'
-  simpa only [LinearMap.tensorComponent_rTensor, AlgHom.toLinearMap_apply, hπ] using
-    congrArg (LinearMap.tensorComponent (c i)) hww'
-
-end Coordinates
+  -- The kernel of the reduction modulo `Xⁿ` consists of the multiples of `Xⁿ`.
+  have hex : Function.Exact (Algebra.lsmul K K R⟦X⟧ (PowerSeries.X ^ n : R⟦X⟧)) π.toLinearMap :=
+    fun f ↦ by
+      simp only [π, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
+        Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton', Algebra.lsmul_coe, smul_eq_mul,
+        mul_comm, Set.mem_range]
+  have hker (t : R⟦X⟧ ⊗[K] 𝔫) : ExtendScalars.map π LieHom.id t = 0 ↔
+      ∃ v, (PowerSeries.X ^ n : R⟦X⟧) • v = t := by
+    simp only [ExtendScalars.map_lieHomId_eq_rTensor, AlgebraTensorModule.smul_eq_lsmul_rTensor]
+    exact rTensor_exact 𝔫 hex Ideal.Quotient.mk_surjective t
+  have hmap : ExtendScalars.map π LieHom.id (z + (PowerSeries.X ^ n : R⟦X⟧) • u) =
+      ExtendScalars.map π LieHom.id z := by
+    rw [map_add, (hker _).2 ⟨u, rfl⟩, add_zero]
+  obtain ⟨v, hv⟩ := (hker (w' - w)).1 <| by
+    rw [map_sub, sub_eq_zero]
+    exact (existsUnique_isSolution h _ (isNilpotent_ad_inclC_map π hz)).unique
+      (hmap ▸ hw'.map hz' π) (hw.map hz π)
+  exact ⟨v, hv.symm⟩
 
 /-- **Horizontal reductions of a connection on the formal disc.** Let `𝔫` be a Lie subalgebra of
 `𝔤`, finite and projective as a module, let `𝔭` be a complementary submodule, and suppose that the
@@ -230,10 +215,6 @@ theorem _root_.IsCompl.existsUnique_mem_baseChange_expGauge_mem [Algebra ℚ K] 
   let := Algebra.compHom R (algebraMap ℚ K)
   let δ : Derivation K R⟦X⟧ R⟦X⟧ := PowerSeries.derivative.restrictScalars K
   let ε : R⟦X⟧ →ₐ[K] R := PowerSeries.constantCoeffAlgHom K
-  have hε (f : R⟦X⟧) : ε.toLinearMap f = PowerSeries.constantCoeff f :=
-    PowerSeries.constantCoeffAlgHom_apply f
-  have hδ (f : R⟦X⟧) : δ.toLinearMap f = PowerSeries.derivative f := by
-    rw [Derivation.coeFn_coe, Derivation.restrictScalars_apply]
   obtain ⟨z₀, rfl⟩ := mem_baseChange_iff_exists_inclC.1 hx₀
   have hnil (z : R⟦X⟧ ⊗[K] 𝔫) := hnil _ (mem_baseChange_iff_exists_inclC.2 ⟨z, rfl⟩)
   -- The conditions on `x = inclC z` are the equation `δ z = Φ z` and an initial value.
@@ -245,24 +226,12 @@ theorem _root_.IsCompl.existsUnique_mem_baseChange_expGauge_mem [Algebra ℚ K] 
   have h₀ (z : R⟦X⟧ ⊗[K] 𝔫) : ExtendScalars.map ε LieHom.id (inclC 𝔫 _ z) = inclC 𝔫 _ z₀ ↔
       ε.toLinearMap.rTensor 𝔫 z = z₀ := by
     rw [map_inclC, (inclC_injective h).eq_iff, ExtendScalars.map_lieHomId_eq_rTensor]
-  -- Solve the equation in the coordinates of a dual basis.
-  obtain ⟨n, m, c, hcm⟩ := exists_sum_dual_smul_eq (R := K) (M := 𝔫)
-  obtain ⟨y, ⟨hy₀, hy⟩, huniq⟩ := PowerSeries.existsUnique_forall_derivative_eq_of_X_pow_dvd
-    (fun y i ↦ LinearMap.tensorComponent (c i) (Φ (combC m _ y)))
-    (fun i ↦ LinearMap.tensorComponent (c i) z₀) fun _ _ hyy' ↦
-      (hΦ _).X_pow_dvd_tensorComponent_sub c m (hΦ _) (hnil _) (hnil _) hyy'
-  refine ⟨inclC 𝔫 _ (combC m _ y), ⟨mem_baseChange_iff_exists_inclC.2 ⟨_, rfl⟩, (h₀ _).2 ?_,
-    (hiff _).2 ?_⟩, ?_⟩
-  · simp only [rTensor_combC, hε, hy₀]
-    exact LinearMap.sum_tensorComponent_tmul m c hcm z₀
-  · simp only [rTensor_combC, hδ, hy]
-    exact LinearMap.sum_tensorComponent_tmul m c hcm _
-  · rintro x ⟨hx, hx₀, hxa⟩
-    obtain ⟨z, rfl⟩ := mem_baseChange_iff_exists_inclC.1 hx
-    have hz : combC m _ (fun i ↦ LinearMap.tensorComponent (c i) z) = z :=
-      LinearMap.sum_tensorComponent_tmul m c hcm z
-    rw [← huniq (fun i ↦ LinearMap.tensorComponent (c i) z) ⟨fun i ↦ ?_, fun i ↦ ?_⟩, hz]
-    · rw [← (h₀ z).1 hx₀, LinearMap.tensorComponent_rTensor, hε]
-    · rw [hz, ← (hiff z).1 hxa, LinearMap.tensorComponent_rTensor, hδ]
+  obtain ⟨z, ⟨hz₀, hz⟩, huniq⟩ := PowerSeries.existsUnique_rTensor_derivative_eq (Φ := Φ)
+    (fun _ _ _ ↦ (hΦ _).exists_sub_eq_X_pow_smul (hΦ _) (hnil _) (hnil _)) z₀
+  refine ⟨inclC 𝔫 _ z,
+    ⟨mem_baseChange_iff_exists_inclC.2 ⟨z, rfl⟩, (h₀ z).2 hz₀, (hiff z).2 hz⟩, ?_⟩
+  rintro x ⟨hx, hx₀, hxa⟩
+  obtain ⟨w, rfl⟩ := mem_baseChange_iff_exists_inclC.1 hx
+  rw [huniq w ⟨(h₀ w).1 hx₀, (hiff w).1 hxa⟩]
 
 end TauCeti

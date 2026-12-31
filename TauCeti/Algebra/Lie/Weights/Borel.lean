@@ -125,8 +125,10 @@ for free that `⁅H, n⁺⁆ ≤ n⁺`, which is exactly what makes `H + n⁺` a
 of a Lie subalgebra is a plain submodule, so the passage to `Submodule K L` happens at the last
 moment, in `TauCeti.rootSpaceSubalgebra` and `TauCeti.borelSubalgebra`.
 
-The root space product `⁅Lα, Lβ⁆ ≤ L(α + β)` enters the file only through
-`TauCeti.lie_mem_rootSpaceSpan`; everything else about the bracket is derived from that lemma.
+The inclusion `⁅Lα, Lβ⁆ ≤ L(α + β)` enters the file only through `TauCeti.lie_mem_rootSpaceSpan`.
+The generation of `n⁺` by simple root vectors also needs the converse, that every element of
+`L(α + β)` is a bracket when `α`, `β` and `α + β` are roots. This is
+`TauCeti.exists_mem_rootSpace_lie_eq`.
 
 The two nilradicals are *not* obtained from one another by a symmetry of the base, Mathlib's
 `RootPairing.Base` having no negation; instead both are instances of `TauCeti.rootSpaceSubalgebra`,

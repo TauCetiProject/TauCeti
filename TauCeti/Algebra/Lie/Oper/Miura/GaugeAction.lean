@@ -292,16 +292,13 @@ private theorem exists_derivative_add_lie_eq
             ((deriv K μ).formalTaylor (MvPolynomial.X (j, 0)))) ⊗ₜ (a j : 𝔤) := by
   let φ : DifferentialPolynomial K μ →ₐ[K] R :=
     (PowerSeries.constantCoeffAlgHom K).comp (lift (PowerSeries.derivative.restrictScalars K) y)
-  have hcomp : (PowerSeries.constantCoeffAlgHom K).comp (PowerSeries.mapAlgHom φ) =
-      φ.comp (PowerSeries.constantCoeffAlgHom K) := by
-    ext F
-    simp [PowerSeries.mapAlgHom_apply]
   obtain ⟨x, hx, hx0, hxD⟩ := t.isGauge_gaugeDerivation h1 a z
   have hφx : ExtendScalars.map (PowerSeries.mapAlgHom φ) LieHom.id x ∈
       ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⟦X⟧ :=
     ExtendScalars.map_mem_baseChange _ le_rfl hx
   refine ⟨_, hφx, ?_, ?_⟩
-  · rw [ExtendScalars.map_map, hcomp, ← ExtendScalars.map_map, hx0]
+  · rw [ExtendScalars.map_map, PowerSeries.constantCoeffAlgHom_comp_mapAlgHom,
+      ← ExtendScalars.map_map, hx0]
     simp
   · rw [← map_genericMiuraConnection f _ y, ← LieHom.map_lie, Lie.Derivation.ofDerivation_map _
       (PowerSeries.derivative_restrictScalars_mapAlgHom φ), ← map_add, ← hxD,
@@ -430,8 +427,7 @@ private theorem constantCoeff_lift_eq_of_path {B : Type*} [CommRing B] [Algebra 
       PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars K) w P) =
         ε (PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars K) ys P)) := by
     have hειX : (PowerSeries.mapAlgHom ε).comp (PowerSeries.mapAlgHom ι) = AlgHom.id K R⟦X⟧ := by
-      ext F n
-      simpa [PowerSeries.mapAlgHom_apply] using DFunLike.congr_fun hει (PowerSeries.coeff n F)
+      rw [← PowerSeries.mapAlgHom_comp, hει, PowerSeries.mapAlgHom_id]
     have h := t.map_miuraFiberEquiv h1 ε hqι hq (x₀ := xs) (x₀' := v)
       (by simp [ExtendScalars.map_map, hειX])
       (by simp [xs, hv, ExtendScalars.map_map, ExtendScalars.map_smulₛₗ, hει])
