@@ -34,8 +34,9 @@ element of `P ⊗ colim Gᵢ` comes from a stage, and two elements of `P ⊗ G�
 from Mathlib's identifications `TensorProduct.directLimitLeft` and
 `TensorProduct.directLimitRight`; the two-factor statement applies them one factor at a time.
 These are the finiteness arguments needed to descend comodules over a directed colimit of
-coalgebras to a stage. The one-factor statement holds for any module `L` exhibited as the colimit
-by the two conditions of the first part, not only for `Module.DirectLimit G f`
+coalgebras to a stage. A module `L` exhibited as the colimit by the two conditions of the first
+part is identified with `Module.DirectLimit G f` (`TauCeti.DirectLimit.linearEquivOfExhaustive`),
+so the one-factor statement holds for any such `L`
 (`TauCeti.DirectLimit.exists_lTensor_eq_of_lTensor_eq`); this is how injectivity after tensoring,
 and so purity, passes to directed colimits.
 
@@ -251,39 +252,76 @@ end Module.DirectLimit
 
 namespace TauCeti.DirectLimit
 
+section Exhaustive
+
+variable {R : Type*} [Semiring R] {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [DecidableEq ι]
+  {G : ι → Type*} [∀ i, AddCommMonoid (G i)] [∀ i, Module R (G i)]
+  {f : ∀ i j, i ≤ j → G i →ₗ[R] G j} {L : Type*} [AddCommMonoid L] [Module R L]
+  {φ : ∀ i, G i →ₗ[R] L} (hφf : ∀ i j (h : i ≤ j) x, φ j (f i j h x) = φ i x)
+  (hcover : ∀ x : L, ∃ i a, φ i a = x)
+  (hker : ∀ i (a b : G i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, f i j h a = f i j h b)
+
+include hcover hker in
+private theorem bijective_lift_of_exhaustive :
+    Function.Bijective (Module.DirectLimit.lift R ι G f φ hφf) := by
+  have : Nonempty ι := ⟨(hcover 0).choose⟩
+  refine ⟨fun z w hzw ↦ ?_, fun x ↦ ?_⟩
+  · obtain ⟨k, a, b, rfl, rfl⟩ := Module.DirectLimit.exists_of₂ z w
+    rw [Module.DirectLimit.lift_of, Module.DirectLimit.lift_of] at hzw
+    obtain ⟨j, hkj, hj⟩ := hker k a b hzw
+    rw [← Module.DirectLimit.of_f (hij := hkj), ← Module.DirectLimit.of_f (hij := hkj), hj]
+  · obtain ⟨k, a, rfl⟩ := hcover x
+    exact ⟨Module.DirectLimit.of R ι G f k a, Module.DirectLimit.lift_of ..⟩
+
+/-- A module `L` with compatible maps `φ i` from the stages is isomorphic to
+`Module.DirectLimit G f` if every element of `L` comes from a stage and two elements of a stage
+with the same image in `L` agree at a later stage. The isomorphism sends the image of an element
+`a` of stage `i` under `Module.DirectLimit.of` to `φ i a` (`linearEquivOfExhaustive_of`). This is
+the module version of `TauCeti.Ring.DirectLimit.ringEquivOfExhaustive`. -/
+noncomputable def linearEquivOfExhaustive : Module.DirectLimit G f ≃ₗ[R] L :=
+  .ofBijective (Module.DirectLimit.lift R ι G f φ hφf)
+    (bijective_lift_of_exhaustive hφf hcover hker)
+
+/-- `linearEquivOfExhaustive` sends the image of an element of stage `i` in the direct limit to
+its image in `L`. -/
+@[simp]
+theorem linearEquivOfExhaustive_of (i : ι) (a : G i) :
+    linearEquivOfExhaustive hφf hcover hker (Module.DirectLimit.of R ι G f i a) = φ i a := by
+  rw [linearEquivOfExhaustive, LinearEquiv.ofBijective_apply, Module.DirectLimit.lift_of]
+
+/-- The inverse of `linearEquivOfExhaustive` sends the image in `L` of an element of stage `i` to
+its image in the direct limit. -/
+@[simp]
+theorem linearEquivOfExhaustive_symm_apply (i : ι) (a : G i) :
+    (linearEquivOfExhaustive hφf hcover hker).symm (φ i a) = Module.DirectLimit.of R ι G f i a := by
+  rw [LinearEquiv.symm_apply_eq, linearEquivOfExhaustive_of]
+
+end Exhaustive
+
 variable {R : Type*} [CommSemiring R] {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
   {G : ι → Type*} [∀ i, AddCommMonoid (G i)] [∀ i, Module R (G i)]
-  {f : ∀ i j, i ≤ j → G i →ₗ[R] G j} [DirectedSystem G (f · · ·)] {L : Type*} [AddCommMonoid L]
-  [Module R L] {φ : ∀ i, G i →ₗ[R] L}
+  {f : ∀ i j, i ≤ j → G i →ₗ[R] G j} {L : Type*} [AddCommMonoid L] [Module R L]
+  {φ : ∀ i, G i →ₗ[R] L}
 
 /-- Let compatible maps `φᵢ : Gᵢ → L` exhibit `L` as the colimit of a directed system of modules:
 every element of `L` comes from a stage, and two elements of a stage with the same image in `L`
 become equal at a later stage. Then the same holds after tensoring with a module `P`: two elements
 of `P ⊗ Gᵢ` with the same image in `P ⊗ L` have the same image in some later `P ⊗ Gⱼ`. -/
-theorem exists_lTensor_eq_of_lTensor_eq (hφf : ∀ i j (h : i ≤ j) x, φ j (f i j h x) = φ i x)
+theorem exists_lTensor_eq_of_lTensor_eq [DirectedSystem G (f · · ·)]
+    (hφf : ∀ i j (h : i ≤ j) x, φ j (f i j h x) = φ i x)
     (hcover : ∀ x : L, ∃ i a, φ i a = x)
     (hker : ∀ i (a b : G i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, f i j h a = f i j h b)
     (P : Type*) [AddCommMonoid P] [Module R P] {i : ι} {x y : P ⊗[R] G i}
     (h : (φ i).lTensor P x = (φ i).lTensor P y) :
     ∃ j, ∃ hij : i ≤ j, (f i j hij).lTensor P x = (f i j hij).lTensor P y := by
   classical
-  have : Nonempty ι := ⟨i⟩
-  -- The colimit conditions make the map induced on Mathlib's direct limit bijective.
-  let ψ := Module.DirectLimit.lift R ι G f φ hφf
-  have hψ : Function.Bijective ψ := by
-    refine ⟨fun z w hzw ↦ ?_, fun x ↦ ?_⟩
-    · obtain ⟨k, a, b, rfl, rfl⟩ := Module.DirectLimit.exists_of₂ z w
-      simp only [ψ, Module.DirectLimit.lift_of] at hzw
-      obtain ⟨j, hkj, hj⟩ := hker k a b hzw
-      rw [← Module.DirectLimit.of_f (hij := hkj), ← Module.DirectLimit.of_f (hij := hkj), hj]
-    · obtain ⟨k, a, rfl⟩ := hcover x
-      exact ⟨Module.DirectLimit.of R ι G f k a, Module.DirectLimit.lift_of _ _ a⟩
-  let e := LinearEquiv.ofBijective ψ hψ
+  -- Transport along the identification of `L` with Mathlib's direct limit.
+  let e := linearEquivOfExhaustive hφf hcover hker
   have hcomp : (φ i).lTensor P =
       (e.lTensor P).toLinearMap ∘ₗ (Module.DirectLimit.of R ι G f i).lTensor P := by
     rw [LinearEquiv.coe_lTensor, ← LinearMap.lTensor_comp]
     congr 1
-    exact LinearMap.ext fun a ↦ by simp [e, ψ]
+    exact LinearMap.ext fun a ↦ (linearEquivOfExhaustive_of hφf hcover hker i a).symm
   rw [hcomp, LinearMap.comp_apply, LinearMap.comp_apply] at h
   exact Module.DirectLimit.exists_lTensor_eq_of_lTensor_of_eq ((e.lTensor P).injective h)
 

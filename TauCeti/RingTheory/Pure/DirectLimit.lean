@@ -89,27 +89,21 @@ containing the range of `f : M → N`. If each corestriction `M → Nᵢ` of `f`
 pure. -/
 theorem isPure_of_directed {ι : Type*} [Nonempty ι] {f : M →ₗ[R] N} {N' : ι → Submodule R N}
     (hdir : Directed (· ≤ ·) N') (htop : ⨆ i, N' i = ⊤) (hle : ∀ i x, f x ∈ N' i)
-    (hf : ∀ i, (f.codRestrict (N' i) (hle i)).IsPure) : f.IsPure := isPure_iff.mpr fun P _ _ ↦ by
-  rw [lTensor_inj_iff_rTensor_inj, injective_iff_map_eq_zero]
-  intro x hx
-  -- `x` comes from a finitely generated submodule `M₀` of `M`, and its image in `N ⊗ P` vanishes
-  -- already in `Q ⊗ P` for a finitely generated submodule `Q` containing `f(M₀)`.
-  obtain ⟨M₀, hM₀, x₀, rfl⟩ := TensorProduct.exists_of_fg x
-  have hfM₀ : (M₀.map f).subtype ∘ₗ f.submoduleMap M₀ = f ∘ₗ M₀.subtype :=
-    LinearMap.ext fun _ ↦ rfl
-  obtain ⟨Q, hfQ, hQ, hQ₀⟩ := TensorProduct.eq_zero_of_fg_of_subtype_eq_zero (hM₀.map f)
-    (t := (f.submoduleMap M₀).rTensor P x₀) (by
-      rw [← rTensor_comp_apply, hfM₀, rTensor_comp_apply, hx])
-  -- The finitely generated submodule `Q` lies in some `Nⱼ`, and `M → Nⱼ` is pure.
-  obtain ⟨_, ⟨j, rfl⟩, hj⟩ := (isCompactElement_iff_le_of_directed_sSup_le Q).mp
-    ((Submodule.fg_iff_compact Q).mp hQ) (Set.range N') (Set.range_nonempty N')
-    hdir.directedOn_range (by rw [sSup_range, htop]; exact le_top)
-  have hcomp : f.codRestrict (N' j) (hle j) ∘ₗ M₀.subtype =
-      Submodule.inclusion hj ∘ₗ Submodule.inclusion hfQ ∘ₗ f.submoduleMap M₀ :=
-    LinearMap.ext fun _ ↦ rfl
-  apply (hf j).rTensor_injective P
-  rw [map_zero, ← rTensor_comp_apply, hcomp, rTensor_comp_apply, rTensor_comp_apply, hQ₀,
-    map_zero]
+    (hf : ∀ i, (f.codRestrict (N' i) (hle i)).IsPure) : f.IsPure := by
+  -- Order `ι` by inclusion of the `Nᵢ`: then `N` is the colimit of the `Nᵢ` along inclusions.
+  let : Preorder ι := Preorder.lift N'
+  have : IsDirectedOrder ι := ⟨hdir⟩
+  have : DirectedSystem (fun i ↦ N' i) fun _ _ h ↦ Submodule.inclusion h :=
+    { map_self _ _ := rfl
+      map_map _ _ _ _ _ _ := rfl }
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  rw [← subtype_comp_codRestrict f (N' i) (hle i)]
+  refine isPure_comp_of_colimit (G := fun i ↦ N' i) (t := fun _ _ h ↦ Submodule.inclusion h)
+    (u := fun i ↦ f.codRestrict (N' i) (hle i)) (φ := fun i ↦ (N' i).subtype) hf
+    (fun _ _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (fun x ↦ ?_)
+    (fun j _ _ hab ↦ ⟨j, le_rfl, Subtype.val_injective hab⟩) i
+  obtain ⟨j, hj⟩ := (Submodule.mem_iSup_of_directed N' hdir).mp (htop ▸ Submodule.mem_top)
+  exact ⟨j, ⟨x, hj⟩, rfl⟩
 
 section SplitColimit
 
@@ -193,9 +187,7 @@ private instance : DirectedSystem (fun p : Stage f ↦ Mod p) (fun _ _ h ↦ tra
     simp [trans, freeMap]
   map_map _ _ _ _ _ x := by
     induction x using Submodule.Quotient.induction_on with | H y => ?_
-    simp [trans, freeMap, ← Finsupp.mapDomain_comp]
-    -- The composite of the two inclusions of index sets is the inclusion, pointwise.
-    rfl
+    simp [trans, freeMap, ← Finsupp.mapDomain_comp, Set.inclusion]
 
 /-- The map from `M` to a stage. -/
 private noncomputable def ι (p : Stage f) : M →ₗ[R] Mod p := (rel p).mkQ ∘ₗ LinearMap.inl R M _
