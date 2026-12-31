@@ -15,7 +15,6 @@ import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
-import TauCeti.Probability.Distributions.Gaussian.Support
 import TauCeti.Probability.Distributions.Tilted
 import TauCeti.Statistics.ExponentialFamily.Pi
 
@@ -29,7 +28,8 @@ families.
 For known variance `v > 0`, the real Gaussian law `gaussianReal m v` with identity statistic is a
 minimal regular natural exponential family with natural parameter space `univ`, log partition
 function `η ↦ m * η + v * η ^ 2 / 2`, mean map `η ↦ m + v * η`, and unique maximum likelihood
-natural parameter `(t - m) / v` for every observation `t : ℝ`.
+natural parameter `(t - m) / v` for every observation `t : ℝ`. Every observation is interior to the
+convex hull of the support (`TauCeti.Probability.interior_convexHull_support_gaussianReal`).
 
 For unknown mean and variance, an independent sample `x : ι → ℝ` of size `n = Fintype.card ι`
 with base Lebesgue measure and canonical statistic `(T(x), S(x)) = (∑ i, x i, ∑ i, x i ^ 2)`
@@ -48,8 +48,7 @@ maximizer is then unique.
   `TauCeti.naturalParameterSpace_gaussianReal`, `TauCeti.logPartition_gaussianReal`,
   `TauCeti.exponentialFamilyMeasure_gaussianReal`,
   `TauCeti.integral_exponentialFamilyMeasure_gaussianReal`,
-  `TauCeti.isMaxOn_logLikelihood_gaussianReal_iff`,
-  `TauCeti.interior_convexHull_support_gaussianReal`: the known-variance Gaussian family.
+  `TauCeti.isMaxOn_logLikelihood_gaussianReal_iff`: the known-variance Gaussian family.
 * `TauCeti.naturalParameterSpace_volume_prodMk_sq`, `TauCeti.logPartition_volume_prodMk_sq`,
   `TauCeti.exponentialFamilyMeasure_volume_prodMk_sq`,
   `TauCeti.gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq`,
@@ -155,12 +154,6 @@ theorem isMaxOn_logLikelihood_gaussianReal_iff (hv : 0 < v) :
   · rintro rfl
     field_simp
     ring
-
-/-- The interior of the convex hull of the support of a real Gaussian law with positive variance is
-all of `ℝ`, so every observation is interior and has a maximum likelihood natural parameter. -/
-theorem interior_convexHull_support_gaussianReal (m : ℝ) (hv : 0 < v) :
-    interior (convexHull ℝ (gaussianReal m v).support) = univ := by
-  rw [support_gaussianReal, ite_eq_right hv.ne', convexHull_univ, interior_univ]
 
 end KnownVariance
 
