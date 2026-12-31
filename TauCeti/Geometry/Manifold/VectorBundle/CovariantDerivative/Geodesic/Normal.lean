@@ -56,6 +56,8 @@ notion with the exponential map a diffeomorphism; the comparison is
   of a normal neighbourhood**, among all geodesics that stay in it.
 * `CovariantDerivative.IsNormalDomain.segmentDomain_image`: a normal domain is determined by its
   normal neighbourhood, of which it is the segment domain.
+* `CovariantDerivative.isOpen_setOfPred_mem_segmentDomain`: the segment domains of an open set at
+  all points form an open subset of the tangent bundle.
 * `CovariantDerivative.IsNormalDomain.contMDiffAt_log` and
   `CovariantDerivative.IsNormalDomain.contMDiffOn_log`: the logarithm of a `C^n` connection is `C^n`
   where the differential of the exponential map is invertible.
@@ -310,6 +312,25 @@ omit [I.Boundaryless] in
 @[simp]
 theorem zero_mem_segmentDomain_iff : (0 : TangentSpace I p) ∈ cov.segmentDomain p A ↔ p ∈ A :=
   ⟨cov.mem_of_mem_segmentDomain, fun hp ↦ ⟨cov.zero_mem_expDomain p, fun t _ ↦ by simpa using hp⟩⟩
+
+/-- The tangent vectors whose geodesic segment stays in an open set form an open subset of the
+tangent bundle. -/
+theorem isOpen_setOfPred_mem_segmentDomain (hA : IsOpen A) :
+    IsOpen {z : TangentBundle I M | z.snd ∈ cov.segmentDomain z.proj A} := by
+  let D : Set (TangentBundle I M × ℝ) := {x | x.2 ∈ cov.geodesicInterval x.1.proj x.1.snd} ∩
+    (fun x ↦ cov.maximalGeodesic x.1.proj x.1.snd x.2) ⁻¹' A
+  have hD : IsOpen D := (cov.contMDiffOn_maximalGeodesic (n := 1) le_rfl).continuousOn
+    |>.isOpen_inter_preimage cov.isOpen_setOfPred_mem_geodesicInterval hA
+  have hmem (z : TangentBundle I M) :
+      z.snd ∈ cov.segmentDomain z.proj A ↔ ∀ t ∈ Icc (0 : ℝ) 1, (z, t) ∈ D := by
+    simp only [mem_segmentDomain, CovariantDerivative.exp_smul,
+      CovariantDerivative.mem_expDomain_iff]
+    exact ⟨fun h t ht ↦ ⟨(cov.ordConnected_geodesicInterval _ _).out
+      (cov.zero_mem_geodesicInterval _ _) h.1 ht, h.2 t ht⟩,
+      fun h ↦ ⟨(h 1 (right_mem_Icc.2 zero_le_one)).1, fun t ht ↦ (h t ht).2⟩⟩
+  simp only [hmem]
+  exact isOpen_iff_eventually.2 fun z hz ↦ isCompact_Icc.eventually_forall_of_forall_eventually
+    fun t ht ↦ hD.mem_nhds (hz t ht)
 
 end SegmentDomain
 

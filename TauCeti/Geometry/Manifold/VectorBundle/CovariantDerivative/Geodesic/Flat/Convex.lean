@@ -48,6 +48,8 @@ include hcov
 the segment from `p` to `p + v`. -/
 theorem mem_segmentDomain_iff_of_eq_fderiv (p v : E) :
     v ∈ cov.segmentDomain p U ↔ segment ℝ p (p + v) ⊆ U := by
+  -- The tangent space of `E` at `p` is `E`, with the same scalar multiplication, so `hexp` also
+  -- applies to the multiples `t • v` of tangent vectors in `mem_segmentDomain`.
   have hexp (t : ℝ) : cov.exp p (t • v : E) = p + t • v := exp_eq_add_of_eq_fderiv hcov p _
   rw [segment_eq_image', image_subset_iff]
   simp only [add_sub_cancel_left]
@@ -68,6 +70,9 @@ theorem isConvexNormal_iff_of_eq_fderiv :
   · rintro ⟨hUo, hU⟩
     refine cov.isConvexNormal_iff.2 fun p hp ↦ ?_
     have h0 : (0 : E) ∈ (p + ·) ⁻¹' U := by rwa [mem_preimage, add_zero]
+    -- The tangent space of `E` at `p` is `E`, with the same topology and vector space structure, so
+    -- the translate of `U` by `-p` is an open star-shaped set of tangent vectors, and `exp_p` is a
+    -- map from `E` to `E`.
     refine ⟨((p + ·) ⁻¹' U : Set E), (isNormalDomain_univ_of_eq_fderiv hcov p).mono
       (subset_univ _) (hUo.preimage (continuous_const_add p)) h0
       ((hU.translate_preimage_right p).starConvex h0), ?_⟩

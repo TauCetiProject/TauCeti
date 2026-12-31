@@ -10,6 +10,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The exponential map of a connection with a variable base point
@@ -124,17 +125,16 @@ theorem isLocalDiffeomorphAt_prodMk_proj_exp_iff (hn : 1 ≤ n) [ContMDiffCovari
       rw [hw, ← hA] at h0
       exact (Prod.mk.inj (A.injective (h0.trans (map_zero A).symm))).2
     -- Both tangent spaces are the model space `E`, so their dimensions agree.
-    have : FiniteDimensional ℝ (TangentSpace I q) := inferInstanceAs (FiniteDimensional ℝ E)
     have : FiniteDimensional ℝ (TangentSpace I (cov.exp q v)) :=
       inferInstanceAs (FiniteDimensional ℝ E)
     have hdim : Module.finrank ℝ (TangentSpace I q) =
       Module.finrank ℝ (TangentSpace I (cov.exp q v)) := rfl
-    exact ⟨(LinearMap.linearEquivOfInjective (cov.mfderivExp q v).toLinearMap hinj
-      hdim).toContinuousLinearEquiv, ContinuousLinearMap.ext fun w ↦
-        LinearMap.linearEquivOfInjective_apply hinj hdim w⟩
+    exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2 hinj
   · intro h
     -- A vector killed by the differential is killed by that of the projection, so it is vertical,
     -- and on vertical vectors the differential is that of `exp_q`, which is injective.
+    -- The final `rfl` compares dimensions: the tangent spaces of `TM` and of `M × M` are both the
+    -- model space `E × E`.
     refine isLocalDiffeomorphAt_of_injective_mfderiv hF hopen hv
       BoundarylessManifold.isInteriorPoint hn' ?_ rfl
     refine (injective_iff_map_eq_zero _).2 fun ξ hξ ↦ ?_
