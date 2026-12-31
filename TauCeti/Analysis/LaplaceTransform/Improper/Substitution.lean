@@ -130,14 +130,11 @@ theorem improperLaplace_comp_mul_left (ha : 0 < a) :
 and only if that of `f` converges at `s - w` to `F`. -/
 theorem hasImproperLaplace_cexp_mul_smul_iff :
     HasImproperLaplace (fun t : ℝ ↦ cexp (w * t) • f t) s F ↔ HasImproperLaplace f (s - w) F := by
-  have hmul (z : ℂ) {h : ℝ → E} (hh : LocallyIntegrableOn h (Ici 0)) :
-      LocallyIntegrableOn (fun t : ℝ ↦ cexp (z * t) • h t) (Ici 0) :=
-    hh.continuousOn_smul isClosed_Ici.isLocallyClosed (by fun_prop)
   have hloc : LocallyIntegrableOn (fun t : ℝ ↦ cexp (w * t) • f t) (Ici 0) ↔
-      LocallyIntegrableOn f (Ici 0) := by
-    refine ⟨fun h ↦ ?_, hmul w⟩
-    simpa only [smul_smul, ← Complex.exp_add, neg_mul, neg_add_cancel, Complex.exp_zero,
-      one_smul] using hmul (-w) h
+      LocallyIntegrableOn f (Ici 0) :=
+    ⟨fun h ↦ h.of_continuousOn_smul Subset.rfl isClosed_Ici.isLocallyClosed (by fun_prop)
+      (fun _ _ ↦ Complex.exp_ne_zero _),
+      fun h ↦ h.continuousOn_smul isClosed_Ici.isLocallyClosed (by fun_prop)⟩
   have hexp (t : ℝ) : cexp (-s * t) • cexp (w * t) • f t = cexp (-(s - w) * t) • f t := by
     rw [smul_smul, ← Complex.exp_add]
     congr 2
