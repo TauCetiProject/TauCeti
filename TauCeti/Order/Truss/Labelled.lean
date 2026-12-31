@@ -57,7 +57,7 @@ variable {T : Type*} {S : Type*} {U : Type*}
 /-- The **collage** of a relation `R` from `T` to `S`: the disjoint union `T ⊕ S`, with `T` on the
 left and `S` on the right, carrying the partial order of `OneTruss.Collage.partialOrder` when `R`
 is a bordism. -/
-@[ext] structure Collage (R : T → S → Prop) where
+@[expose, ext] structure Collage (R : T → S → Prop) where
   /-- The underlying element of the disjoint union. -/
   val : T ⊕ S
 
@@ -192,7 +192,7 @@ variable {C : Type u} [Category.{v} C]
 `L` and the target labelling `L'` into the category `C`. Here `t` and `s` are the 1-trusses on
 `T` and `S`. The associated functor on the collage is
 `OneTruss.LabelledBordism.collageFunctor`. -/
-structure LabelledBordism (t : OneTruss T) (s : OneTruss S) (L : T ⥤ C) (L' : S ⥤ C)
+@[expose] structure LabelledBordism (t : OneTruss T) (s : OneTruss S) (L : T ⥤ C) (L' : S ⥤ C)
     (R : T → S → Prop) where
   /-- The underlying relation is a bordism. -/
   isBordism : t.IsBordism s R
@@ -341,7 +341,7 @@ lemma collageFunctor_map_inl_inr (F : LabelledBordism t s L L' R) {a : T} {b : S
 end LabelledBordism
 
 /-- The identity labelled bordism: the face order, labelled by the given functor. -/
-def LabelledBordism.id [Nonempty T] (t : OneTruss T) (L : T ⥤ C) :
+@[expose] def LabelledBordism.id [Nonempty T] (t : OneTruss T) (L : T ⥤ C) :
     LabelledBordism t t L L (· ≤ ·) where
   isBordism := t.isBordism_le
   mapRel {_ _} h := L.map (homOfLE h)
@@ -418,7 +418,7 @@ lemma LabelledBordism.mapRel_comp_indep [Finite T] [Finite S] [Finite U]
 
 /-- **Composition of labelled bordisms.** The composite morphism is the composite of the two
 label morphisms through any intermediate element. -/
-noncomputable def LabelledBordism.comp [Finite T] [Finite S] [Finite U]
+@[expose] noncomputable def LabelledBordism.comp [Finite T] [Finite S] [Finite U]
     (F : t.LabelledBordism s L L' R) (F' : s.LabelledBordism u L' L'' R') :
     t.LabelledBordism u L L'' (Relation.Comp R R') where
   isBordism := F.isBordism.comp F'.isBordism
@@ -521,7 +521,7 @@ open CategoryTheory OneTruss
 
 /-- A **`C`-labelled coordinate 1-truss**: a nonempty coordinate 1-truss in `TBord` together with a
 functor from its face order to the category `C` of labels. Its morphisms are labelled bordisms. -/
-@[ext] structure LBord (C : Type u) [Category.{v} C] where
+@[expose, ext] structure LBord (C : Type u) [Category.{v} C] where
   /-- The underlying coordinate 1-truss. -/
   toTBord : TBord
   /-- The labelling of the face order. -/
@@ -532,10 +532,10 @@ namespace LBord
 variable {C : Type u} [Category.{v} C]
 
 /-- The coordinate 1-truss underlying a labelled object. -/
-noncomputable abbrev truss (X : LBord C) : OneTruss X.toTBord.Carrier := X.toTBord.truss
+@[expose] noncomputable abbrev truss (X : LBord C) : OneTruss X.toTBord.Carrier := X.toTBord.truss
 
 /-- A morphism of labelled coordinate 1-trusses: a labelled bordism. -/
-@[ext] structure Hom (X Y : LBord C) where
+@[expose, ext] structure Hom (X Y : LBord C) where
   /-- The underlying relation. -/
   rel : X.toTBord.Carrier → Y.toTBord.Carrier → Prop
   /-- The relation is a labelled bordism. -/
@@ -609,7 +609,7 @@ variable {T S : Type*} [PartialOrder T] [PartialOrder S]
 variable {t : OneTruss T} {s : OneTruss S} {L : T ⥤ C} {L' : S ⥤ C} {R : T → S → Prop}
 
 /-- Change of labels along a functor, on a labelled bordism. -/
-def LabelledBordism.mapLabels (G : C ⥤ D) (F : t.LabelledBordism s L L' R) :
+@[expose] def LabelledBordism.mapLabels (G : C ⥤ D) (F : t.LabelledBordism s L L' R) :
     t.LabelledBordism s (L ⋙ G) (L' ⋙ G) R where
   isBordism := F.isBordism
   mapRel := fun {_ _} h => G.map (F.mapRel h)
@@ -672,7 +672,7 @@ lemma mapLabels_comp {E : Type*} [Category E] (G : C ⥤ D) (H : D ⥤ E) :
 
 /-- The identity labelled bordism of `X`, followed by a component of a natural transformation of
 labels. -/
-noncomputable def mapLabelsNatIsoApp {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C) :
+@[expose] noncomputable def mapLabelsNatIsoApp {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C) :
     (mapLabels G).obj X ⟶ (mapLabels G').obj X where
   rel := (· ≤ ·)
   labelled :=
@@ -709,7 +709,7 @@ noncomputable def mapLabelsNatIsoApp {G G' : C ⥤ D} (e : G ≅ G') (X : LBord 
           homOfLE_comp] }
 
 /-- The inverse of `mapLabelsNatIsoApp`. -/
-noncomputable def mapLabelsNatIsoAppInv {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C) :
+@[expose] noncomputable def mapLabelsNatIsoAppInv {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C) :
     (mapLabels G').obj X ⟶ (mapLabels G).obj X :=
   mapLabelsNatIsoApp e.symm X
 
@@ -748,7 +748,7 @@ lemma mapLabelsNatIsoApp_inv_hom_id {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C
 
 /-- A natural isomorphism of labelling functors induces a natural isomorphism of change-of-label
 functors. -/
-noncomputable def mapLabelsNatIso {G G' : C ⥤ D} (e : G ≅ G') : mapLabels G ≅ mapLabels G' :=
+@[expose] noncomputable def mapLabelsNatIso {G G' : C ⥤ D} (e : G ≅ G') : mapLabels G ≅ mapLabels G' :=
   NatIso.ofComponents (fun X =>
     { hom := mapLabelsNatIsoApp e X
       inv := mapLabelsNatIsoAppInv e X
@@ -879,7 +879,7 @@ namespace LBord
 
 /-- The coordinate 1-truss `X` with every element labelled by the same object `c` of `Fin 2`,
 where `Fin 2` is the walking arrow `0 ⟶ 1`. -/
-abbrev constLabelled (X : TBord) (c : Fin 2) : LBord (Fin 2) :=
+@[expose] abbrev constLabelled (X : TBord) (c : Fin 2) : LBord (Fin 2) :=
   ⟨X, { obj := fun _ => c, map := fun _ => 𝟙 c }⟩
 
 /-- Every element of a constantly labelled 1-truss has the chosen label. -/
@@ -915,7 +915,7 @@ theorem isEmpty_constLabelled_one_zero :
   exact (by decide : ¬ (1 : Fin 2) ≤ 0) h
 
 /-- The open 1-truss `𝕋(3, 1)`: two regular endpoints and one singular middle element. -/
-def threeOpen : TBord := ⟨3, 1, by decide⟩
+@[expose] def threeOpen : TBord := ⟨3, 1, by decide⟩
 
 /-- `LBord.threeOpen` has three elements. -/
 @[simp] lemma threeOpen_card : threeOpen.card = 3 := (rfl)
