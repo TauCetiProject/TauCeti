@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.OfColCounts
+public import TauCeti.Combinatorics.Young.ColumnDiagram
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
@@ -61,9 +61,9 @@ stage `j + 1`.
   `TauCeti.OneSidedBound.AdmissibleData.upperChainWeightRep_zero`,
   `TauCeti.OneSidedBound.AdmissibleData.upperChainLevelForms_zero`: stage `0` agrees with the
   source level, weight, representation, and forms.
-* `TauCeti.OneSidedBound.AdmissibleData.upperChainWeightDiagram_eq_ofColCounts`,
+* `TauCeti.OneSidedBound.AdmissibleData.upperChainWeightDiagram_eq_columnDiagram`,
   `TauCeti.OneSidedBound.AdmissibleData.card_filter_colLen_upperChainWeightDiagram`: the stage-`j`
-  weight diagram agrees with `YoungDiagram.ofColCounts` of `upperChainColumnCount j`, and its
+  weight diagram agrees with `YoungDiagram.columnDiagram` of `upperChainColumnCount j`, and its
   columns of height `h` are counted by `upperChainColumnCount j v h`.
 * `TauCeti.OneSidedBound.AdmissibleData.rowLen_upperChainWeightDiagram_succ_of_lt`,
   `TauCeti.OneSidedBound.AdmissibleData.rowLen_upperChainWeightDiagram_succ_of_le`,
@@ -345,16 +345,16 @@ theorem upperChainWeightDiagram_succ (j : ℕ) (v : InfinitePlace E) :
         (D.cutoffWeight (P.hostPlaceEquiv s v))
         (((3 : ℕ) ^ D.e') ^ 8) := (rfl)
 
-/-- For every stage `j`, the weight diagram is built from the column multiplicities
-`upperChainColumnCount j v` up to rank `n_j`. -/
-theorem upperChainWeightDiagram_eq_ofColCounts (j : ℕ) (v : InfinitePlace E) :
+/-- For every stage `j`, the weight diagram is the column diagram built from the column
+multiplicities `upperChainColumnCount j v` up to rank `n_j`. -/
+theorem upperChainWeightDiagram_eq_columnDiagram (j : ℕ) (v : InfinitePlace E) :
     D.upperChainWeightDiagram j v =
-      YoungDiagram.ofColCounts (D.upperChainRank j) (D.upperChainColumnCount j v) := by
+      YoungDiagram.columnDiagram (D.upperChainRank j) (D.upperChainColumnCount j v) := by
   cases j with
   | zero =>
     refine YoungDiagram.rowLen_injective (funext fun i ↦ ?_)
     rw [upperChainWeightDiagram_zero, upperChainRank_zero, sourceWeightDiagram_def,
-      YoungDiagram.rowLen_rect, YoungDiagram.rowLen_ofColCounts]
+      YoungDiagram.rowLen_rect, YoungDiagram.rowLen_columnDiagram]
     simp only [upperChainColumnCount_zero, sum_ite_eq', mem_Ioo, D.one_lt_sourceRank, and_true,
       Nat.lt_one_iff]
     split_ifs <;> simp_all [mem_aPlaces]
@@ -365,12 +365,12 @@ theorem upperChainWeightDiagram_eq_ofColCounts (j : ℕ) (v : InfinitePlace E) :
     have hs : 0 < halfStep := by
       have : 1 ≤ 3 ^ D.e' := Nat.one_le_pow _ _ (by decide)
       omega
-    have hdiag := ThetaLift.liftDiagram_eq_ofColCounts hr hs
+    have hdiag := ThetaLift.liftDiagram_eq_columnDiagram hr hs
       (if P.hostPlaceEquiv s v ∈ D.aPlaces then x * D.b else 0)
       (D.cutoffWeight (P.hostPlaceEquiv s v)) (((3 : ℕ) ^ D.e') ^ 8)
     rw [D.two_mul_halfStep] at hdiag
     rw [upperChainWeightDiagram_succ, hdiag, upperChainRank_def]
-    refine congrArg (YoungDiagram.ofColCounts _) (funext fun h ↦ ?_)
+    refine congrArg (YoungDiagram.columnDiagram _) (funext fun h ↦ ?_)
     rw [upperChainColumnCount_def, D.liftWeight_eq_cutoffWeight_add]
 
 /-- Uniform stage-to-stage row recursion for `upperChainWeightDiagram`: on rows `i < n_j`,
@@ -380,8 +380,8 @@ theorem rowLen_upperChainWeightDiagram_succ_of_lt (j : ℕ) (v : InfinitePlace E
     (D.upperChainWeightDiagram (j + 1) v).rowLen i =
       (D.upperChainWeightDiagram j v).rowLen i +
         D.upperChainColumnCount (j + 1) v (D.upperChainRank j) := by
-  rw [upperChainWeightDiagram_eq_ofColCounts, upperChainWeightDiagram_eq_ofColCounts,
-    YoungDiagram.rowLen_ofColCounts, YoungDiagram.rowLen_ofColCounts]
+  rw [upperChainWeightDiagram_eq_columnDiagram, upperChainWeightDiagram_eq_columnDiagram,
+    YoungDiagram.rowLen_columnDiagram, YoungDiagram.rowLen_columnDiagram]
   have hlt : D.upperChainRank j < D.upperChainRank (j + 1) :=
     D.upperChainRank_strictMono (Nat.lt_succ_self j)
   rw [← sum_subset (Ioc_subset_Ioo_right hlt) (fun h hh hout ↦ ?_),
@@ -406,8 +406,12 @@ theorem colLen_zero_upperChainWeightDiagram_succ_le (j : ℕ) (v : InfinitePlace
 /-- At every stage `j`, the weight diagram has fewer than `n_j` rows. -/
 theorem colLen_zero_upperChainWeightDiagram_lt (j : ℕ) (v : InfinitePlace E) :
     (D.upperChainWeightDiagram j v).colLen 0 < D.upperChainRank j := by
-  rw [upperChainWeightDiagram_eq_ofColCounts]
-  exact YoungDiagram.colLen_zero_ofColCounts_lt (D.upperChainRank_pos j) _
+  have hle : (D.upperChainWeightDiagram j v).colLen 0 ≤ D.upperChainRank j - 1 :=
+    YoungDiagram.rowLen_eq_zero_iff.mp <| by
+      rw [upperChainWeightDiagram_eq_columnDiagram, YoungDiagram.rowLen_columnDiagram]
+      exact sum_eq_zero fun h hh ↦ by rw [mem_Ioo] at hh; omega
+  have := D.upperChainRank_pos j
+  omega
 
 /-- The number of columns of height `h` in `upperChainWeightDiagram j v` is
 `upperChainColumnCount j v h`, for every `h : ℕ`. -/
@@ -423,7 +427,8 @@ theorem card_filter_colLen_upperChainWeightDiagram (j : ℕ) (v : InfinitePlace 
     omega
   rcases lt_or_ge h (D.upperChainRank j) with hlt | hge
   · rw [YoungDiagram.card_filter_colLen_eq_columnMultiplicity _ hh,
-      upperChainWeightDiagram_eq_ofColCounts, YoungDiagram.columnMultiplicity_ofColCounts _ hh hlt]
+      upperChainWeightDiagram_eq_columnDiagram,
+      YoungDiagram.columnMultiplicity_columnDiagram _ hh hlt]
   · have hlhs : #{i : Fin ((D.upperChainWeightDiagram j v).rowLen 0) |
         (D.upperChainWeightDiagram j v).colLen i = h} = 0 :=
       card_eq_zero.2 <| filter_eq_empty_iff.2 fun i _ hi ↦

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.OfColCounts
+public import TauCeti.Combinatorics.Young.ColumnDiagram
 public import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Columns
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
 import Mathlib.Tactic.Ring
@@ -259,17 +259,17 @@ theorem rowLen_liftDiagram_eq_sum_definiteColumnCount (k step j a κ g i : ℕ) 
   rw [rowLen_liftDiagram_eq_zero (le_of_not_gt hi), Ioc_eq_empty hi, sum_empty]
 
 /-- For positive current rank and positive half-increment, the lift diagram at step `j` is the
-Young diagram built from the definite column counts of `j + 1` lifts up to the next rank. -/
-theorem liftDiagram_eq_ofColCounts {k step j : ℕ}
+column diagram built from the definite column counts of `j + 1` lifts up to the next rank. -/
+theorem liftDiagram_eq_columnDiagram {k step j : ℕ}
     (hr : 0 < k + j * (2 * step)) (hs : 0 < step) (a κ g : ℕ) :
     liftDiagram k (2 * step) j a κ g =
-      YoungDiagram.ofColCounts (k + (j + 1) * (2 * step))
+      YoungDiagram.columnDiagram (k + (j + 1) * (2 * step))
         (definiteColumnCount k step (j + 1) a (κ + 3 * g - (k / 2 + step)) (2 * (g - step))) := by
   refine YoungDiagram.rowLen_injective (funext fun i ↦ ?_)
   have hlt : k + j * (2 * step) < k + (j + 1) * (2 * step) := by
     rw [Nat.add_mul j 1, one_mul]
     omega
-  rw [YoungDiagram.rowLen_ofColCounts, rowLen_liftDiagram_eq_sum_definiteColumnCount]
+  rw [YoungDiagram.rowLen_columnDiagram, rowLen_liftDiagram_eq_sum_definiteColumnCount]
   refine sum_subset (Ioc_subset_Ioo_right hlt) fun h hh hout ↦ ?_
   have hgt : k + j * (2 * step) < h :=
     lt_of_not_ge fun hle ↦ hout (mem_Ioc.mpr ⟨(mem_Ioo.mp hh).1, hle⟩)
@@ -286,8 +286,8 @@ theorem definiteTopWeight_eq_rowLen_liftDiagram {k step j : ℕ}
   have hn : 0 < k + (j + 1) * (2 * step) := by
     rw [Nat.add_mul j 1, one_mul]
     omega
-  rw [definiteTopWeight_apply, columnHighestWeight_def, liftDiagram_eq_ofColCounts hr hs,
-    YoungDiagram.rowLen_ofColCounts, Nat.cast_sum, add_comm]
+  rw [definiteTopWeight_apply, columnHighestWeight_def, liftDiagram_eq_columnDiagram hr hs,
+    YoungDiagram.rowLen_columnDiagram, Nat.cast_sum, add_comm]
   simp only [Nat.sub_add_cancel hn]
 
 /-- On the old rows, the next diagram is the current weight plus the next lift weight

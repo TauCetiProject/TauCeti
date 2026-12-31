@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.ColumnDiagram
 public import TauCeti.Combinatorics.Young.Rect.Partitions
 import TauCeti.Combinatorics.Young.OfRowLens
 import Mathlib.Algebra.BigOperators.Intervals
@@ -30,7 +29,6 @@ of height `h` leaves a column of height `n - h`.
 ## Main results
 
 * `YoungDiagram.rowLen_ofColCounts`: its row lengths are `∑ h ∈ Ioo i n, c h`.
-* `YoungDiagram.columnMultiplicity_ofColCounts`: its column multiplicity at `0 < h < n` is `c h`.
 * `YoungDiagram.colLen_zero_ofColCounts_lt`: it has fewer than `n` rows.
 * `YoungDiagram.colLen_zero_ofColCounts_le`, `YoungDiagram.card_ofColCounts_le`: bounds on its
   rows and cells from vanishing and bounded column counts.
@@ -59,14 +57,6 @@ theorem rowLen_ofColCounts (n : ℕ) (c : ℕ → ℕ) (i : ℕ) :
     (ofColCounts n c).rowLen i = ∑ h ∈ Ioo i n, c h :=
   rowLen_ofRowLensFin_of_eq_zero_of_le (g := fun i ↦ ∑ h ∈ Ioo i n, c h) _
     (fun _ hi ↦ by rw [Ioo_eq_empty_of_le hi, sum_empty]) i
-
-/-- For `0 < h < n`, the diagram `ofColCounts n c` has `c h` columns of height `h`. -/
-@[simp]
-theorem columnMultiplicity_ofColCounts {n h : ℕ} (c : ℕ → ℕ) (hh : 0 < h) (hn : h < n) :
-    (ofColCounts n c).columnMultiplicity h = c h := by
-  have h : ofColCounts n c = columnDiagram n c :=
-    rowLen_injective (funext fun i ↦ by rw [rowLen_ofColCounts, rowLen_columnDiagram])
-  rw [h, columnMultiplicity_columnDiagram c hh hn]
 
 /-- If `c` vanishes at the heights in `(m, n)`, the diagram of the column counts `c` has at most
 `m` rows. -/
