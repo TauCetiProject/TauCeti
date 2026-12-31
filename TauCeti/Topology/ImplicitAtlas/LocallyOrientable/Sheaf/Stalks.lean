@@ -21,9 +21,10 @@ Let `𝒜` be a locally orientable implicit atlas on `X`, with virtual orientati
   line `o_x(X_I) ⊗ o(E_I)^∨` of each regular lift `x` of `y`. The point is that every element of
   such a line extends to a section near `y`
   (`TauCeti.ImplicitAtlas.IsLocallyOrientable.exists_isLocallyRepresentedSection`): extend its value
-  at an orientation of `E_I` to a locally represented family on `X_I`. Near `x` this family is
-  invariant under the elements of `Γ_I` which identify two points near `x`, because they fix `x`
-  and the atlas is locally orientable, so it descends to `X`.
+  at an orientation of `E_I` to a locally represented family on `X_I`. As the atlas is locally
+  orientable, `x` has a neighbourhood such that the transport along any `g ∈ Γ_I` preserves this
+  family at every `z` for which both `z` and `g z` lie in the neighbourhood, so the family descends
+  to `X`.
 * **Local triviality.** The sheaf `o_X` is locally constant of rank one: near every point it has a
   section of which every section over a smaller open set is a unique locally constant integer
   multiple
@@ -55,6 +56,8 @@ universe u
 
 namespace TauCeti.ImplicitAtlas.IsLocallyOrientable
 
+open Core
+
 variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
   {E : A → Type} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
   [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}
@@ -63,8 +66,9 @@ variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [
   {X : Type u} [TopologicalSpace X] {d : ℤ}
   {𝒜 : ImplicitAtlas Γ E ρ T act X d} {I J : Finset A} {U V : Opens X}
 
-/-- A locally represented family `c` on `X_I` near a regular zero `x` is locally represented and
-invariant under `Γ_I` on an open neighbourhood `N` of `x`. -/
+/-- A locally represented family `c` on `X_I` near a regular zero `x` is locally represented on an
+open neighbourhood `N` of `x`, and preserved by the transport along every `g ∈ Γ_I` from a point of
+`N` to a point of `N`. -/
 private theorem exists_isOpen_forall_orientationTransport_eq (h𝒜 : 𝒜.IsLocallyOrientable) {x : T I}
     (hx : x ∈ 𝒜.regLocus I) (hx₀ : x ∈ kuranishiZeroSet 𝒜.kuranishi ∅ I) {n : ℕ}
     (hn : (n : ℤ) = d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ))
@@ -134,7 +138,7 @@ theorem exists_isLocallyRepresentedSection (h𝒜 : 𝒜.IsLocallyOrientable) {y
     exact int_smul_eq_zsmul _ _ _
   · refine (OrientationLine.evalEquiv x.val rfl o₀ n).injective ?_
     rw [OrientationLine.evalEquiv_apply, OrientationLine.evalEquiv_apply, ← hcx]
-    have hkey := key ⟨x, hx, hyV⟩ hxN
+    have hkey := key ⟨x, mem_regularZerosOver.2 ⟨hx, hyV⟩⟩ hxN
     rwa [sectionReading_def] at hkey
 
 /-- An element of the line of a regular lift is zero if its value at a local orientation is. -/
@@ -251,7 +255,8 @@ private theorem bijective_zsmul (h𝒜 : 𝒜.IsLocallyOrientable)
     (o₀ : LocalOrientation ((α : ↥(I \ ∅)) → E α) 0 (finrank ℝ ((α : ↥(I \ ∅)) → E α)))
     (h : IsLocalOrientation z.val.val _ (sectionReading s z o₀.val)) :
     Function.Bijective fun c : ℤ ↦ c • s (regularZerosOver.base z) := by
-  obtain ⟨e⟩ := 𝒜.nonempty_localHomology_iso_of_mem_regLocus z.property.1
+  obtain ⟨e⟩ := 𝒜.nonempty_localHomology_iso_of_mem_regLocus (ModuleCat.of ℤ (ULift.{0} ℤ))
+    (mem_regularZerosOver.1 z.property).1
   let F := (h𝒜.virtualOrientationFiberEquiv (regularZerosOver.lift z)).trans
     (OrientationLine.evalEquiv _ rfl o₀ _)
   refine (Function.Bijective.of_comp_iff' F.bijective _).1 ?_
@@ -271,7 +276,8 @@ theorem exists_forall_bijective_zsmul (h𝒜 : 𝒜.IsLocallyOrientable) (y₀ :
   obtain ⟨p⟩ := (inferInstance : Nonempty (𝒜.RegularLift y₀))
   obtain ⟨o₀⟩ := LocalOrientation.nonempty (M := (α : ↥(p.idx \ ∅)) → E α)
     (E := (α : ↥(p.idx \ ∅)) → E α) rfl 0
-  obtain ⟨e⟩ := 𝒜.nonempty_localHomology_iso_of_mem_regLocus p.mem_regLocus
+  obtain ⟨e⟩ := 𝒜.nonempty_localHomology_iso_of_mem_regLocus (ModuleCat.of ℤ (ULift.{0} ℤ))
+    p.mem_regLocus
   -- A section whose value at the lift `p` takes `o₀` to a generator.
   obtain ⟨U, hy, s, hs, hsp⟩ := h𝒜.exists_isLocallyRepresentedSection p
     ((OrientationLine.evalEquiv _ rfl o₀ _).symm (e.inv 1))
@@ -293,11 +299,12 @@ theorem exists_forall_bijective_zsmul (h𝒜 : 𝒜.IsLocallyOrientable) (y₀ :
   rintro ⟨_, _, ⟨z, hz, rfl⟩, rfl⟩
   exact h𝒜.bijective_zsmul s z o₀ (hW hz)
 
-/-- Let `s` be a section over `U` which generates every fibre freely. A multiple `f • s` by a
-function `f : U → ℤ` is a section exactly when `f` is locally constant. -/
+/-- Let `s` be a section over `U` whose value at every point has infinite order, for instance a
+nonzero multiple of a local generator. A multiple `f • s` by a function `f : U → ℤ` is a section
+exactly when `f` is locally constant. -/
 theorem isLocallyRepresentedSection_zsmul_iff (h𝒜 : 𝒜.IsLocallyOrientable)
     {s : ∀ y : U, 𝒜.virtualOrientationFiber y.val} (hs : IsLocallyRepresentedSection s)
-    (hbij : ∀ y, Function.Bijective fun c : ℤ ↦ c • s y) (f : U → ℤ) :
+    (hinj : ∀ y, Function.Injective fun c : ℤ ↦ c • s y) (f : U → ℤ) :
     IsLocallyRepresentedSection (fun y ↦ f y • s y) ↔ IsLocallyConstant f := by
   constructor
   · intro hf
@@ -308,10 +315,10 @@ theorem isLocallyRepresentedSection_zsmul_iff (h𝒜 : 𝒜.IsLocallyOrientable)
     filter_upwards [h𝒜.eventually_apply_eq_zero (mem_virtualOrientationSections.1 hdiff)
       (y₀ := y₀) (by rw [Pi.sub_apply, Pi.smul_apply, sub_self])] with y hy
     rw [Pi.sub_apply, Pi.smul_apply, sub_eq_zero] at hy
-    exact (hbij y).1 hy
+    exact hinj y hy
   · intro hf
     refine isLocallyRepresentedSection_iff.2 fun I z₀ o ↦ ?_
-    have hcont := regularZerosOver.continuous_base (𝒜 := 𝒜) (I := I) (U := U)
+    have hcont := regularZerosOver.continuous_base (𝒜 := 𝒜.toCore) (I := I) (U := U)
     refine ((isLocallyRepresentedSection_iff.1 hs I z₀ o).smul
       (f (regularZerosOver.base z₀))).congr ?_
     filter_upwards [hcont.continuousAt.eventually ((IsLocallyConstant.iff_eventually_eq f).1 hf _)]
@@ -333,7 +340,7 @@ theorem exists_forall_existsUnique_locallyConstant (h𝒜 : 𝒜.IsLocallyOrient
   refine ⟨V, hV, ⟨s, mem_virtualOrientationSections.2 hs⟩, fun W hW t ↦ ?_⟩
   choose f hf using fun y : W ↦ (hbij (inclusion hW y)).2 (t.val y)
   have hfc : IsLocallyConstant f := (h𝒜.isLocallyRepresentedSection_zsmul_iff (hs.mono hW)
-    (fun y ↦ hbij (inclusion hW y)) f).1
+    (fun y ↦ (hbij (inclusion hW y)).1) f).1
       ((funext hf : (fun y ↦ f y • s (inclusion hW y)) = t.val) ▸
         mem_virtualOrientationSections.1 t.property)
   exact ⟨⟨f, hfc⟩, fun y ↦ (hf y).symm, fun f' hf' ↦ LocallyConstant.ext fun y ↦
@@ -385,13 +392,17 @@ def homToVirtualOrientationSheaf (h𝒜 : 𝒜.IsLocallyOrientable) : F ⟶ h�
           (TopCat.Presheaf.germ_res_apply F.presheaf i.unop y.val y.property s) }
 
 /-- The morphism `TauCeti.ImplicitAtlas.IsLocallyOrientable.homToVirtualOrientationSheaf` is `φ y`
-on the stalks at `y`. -/
+on the stalks at `y`. The stalk map is written as a homomorphism between the types
+`TopCat.Presheaf.stalk _ y`, the simp normal form of `(TopCat.Presheaf.stalkFunctor _ y).obj _`. -/
+@[simp]
 theorem virtualOrientationStalkEquiv_map_homToVirtualOrientationSheaf
     (h𝒜 : 𝒜.IsLocallyOrientable) (y : X)
     (t : (TopCat.Presheaf.stalk (X := TopCat.of X) F.presheaf y : AddCommGrpCat.{u})) :
     h𝒜.virtualOrientationStalkEquiv y
-      ((TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} (X := TopCat.of X) y).map
-        (h𝒜.homToVirtualOrientationSheaf F φ hφ).hom t) = φ y t := by
+      (ConcreteCategory.hom (X := TopCat.Presheaf.stalk (X := TopCat.of X) F.presheaf y)
+        (Y := TopCat.Presheaf.stalk (X := TopCat.of X) h𝒜.virtualOrientationSheaf.presheaf y)
+        ((TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} (X := TopCat.of X) y).map
+          (h𝒜.homToVirtualOrientationSheaf F φ hφ).hom) t) = φ y t := by
   obtain ⟨U, hy, s, rfl⟩ := TopCat.Presheaf.exists_germ_eq F.presheaf (x := y) t
   rw [TopCat.Presheaf.stalkFunctor_map_germ_apply]
   exact (h𝒜.virtualOrientationStalkEquiv_germ hy _).trans

@@ -38,8 +38,9 @@ sheaves of the regular loci.
   reflect locally represented families
   (`TauCeti.ImplicitAtlas.IsLocallyOrientable.isLocallyRepresentedAt_liftTransport_iff`), because an
   element fixing a regular zero `x` fixes the germs at `x` of locally represented families
-  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.eventually_orientationTransport_eq`). So such a
-  family is invariant under all of `Γ_I` near `x`
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.eventually_orientationTransport_eq`). So `x` has a
+  neighbourhood such that the transport along any `g ∈ Γ_I` preserves the family at every `z` for
+  which both `z` and `g z` lie in the neighbourhood
   (`TauCeti.ImplicitAtlas.IsLocallyOrientable.eventually_prod_orientationTransport_eq`).
 
 The sheaf `o_X` is constructed from these identifications in
@@ -250,23 +251,16 @@ theorem isLocallyRepresentedAt_liftTransport (h𝒜 : 𝒜.IsLocallyOrientable)
   rw [hg₀] at ha
   have hpg : Tendsto (fun y ↦ act I g₀ (p y).val) (𝓝 y₀) (𝓝 (p' y₀).val) :=
     hg₀ ▸ (act I g₀).continuous.continuousAt.comp hpv
-  -- For `y` near `y₀`, every `g` with `g (p y) = p' y` also satisfies `g (p y₀) = p' y₀`, so
-  -- `g g₀⁻¹` fixes `p' y₀` and hence the germ of `a`.
+  -- For `y` near `y₀`, both `g₀ (p y)` and `p' y` are near `p' y₀`. If `g (p y) = p' y`, then
+  -- `g g₀⁻¹` carries the first to the second, and so preserves the values of `a`.
   have key : ∀ᶠ y in 𝓝 y₀, ∀ (g : (α : I) → Γ α) (hg : act I g (p y).val = (p' y).val),
       orientationTransport ρ g hg n (c y) = a (p' y).val := by
-    refine eventually_all.2 fun g ↦ ?_
-    by_cases hg : act I g (p y₀).val = (p' y₀).val
-    · have hfix : act I (g * g₀⁻¹) (p' y₀).val = (p' y₀).val :=
-        Homeomorph.map_mul_apply_eq (Homeomorph.map_inv_apply_eq hg₀) hg
-      filter_upwards [hac, hpg.eventually
-        (h𝒜.eventually_orientationTransport_eq hreg' (p' y₀).property hfix hn ha)] with y hy hya hgy
-      have hgy' : act I (g * g₀⁻¹) (act I g₀ (p y).val) = (p' y).val :=
-        Homeomorph.map_mul_apply_eq (Homeomorph.map_inv_apply_eq rfl) hgy
-      rw [← hya _ hgy', hy, ← ConcreteCategory.comp_apply, orientationTransport_comp,
-        orientationTransport_congr ρ (inv_mul_cancel_right g g₀)]
-    · have hgp : ContinuousAt (fun y ↦ act I g (p y).val) y₀ :=
-        (act I g).continuous.continuousAt.comp hpv
-      exact ((hgp.ne_iff_eventually_ne hpv').1 hg).mono fun y hy hgy ↦ absurd hgy hy
+    filter_upwards [hac, (hpg.prodMk_nhds hpv').eventually
+      (h𝒜.eventually_prod_orientationTransport_eq hreg' (p' y₀).property hn ha)] with y hy hya g hgy
+    have hgy' : act I (g * g₀⁻¹) (act I g₀ (p y).val) = (p' y).val :=
+      Homeomorph.map_mul_apply_eq (Homeomorph.map_inv_apply_eq rfl) hgy
+    rw [← hya _ hgy', hy, ← ConcreteCategory.comp_apply, orientationTransport_comp,
+      orientationTransport_congr ρ (inv_mul_cancel_right g g₀)]
   refine (ha.comp (q := fun y ↦ (p' y).val) hpv').congr (key.mono fun y hy ↦ ?_)
   obtain ⟨g, hg, hgy⟩ := 𝒜.exists_liftTransport_eq (h y) n
   rw [hgy, hy g hg]

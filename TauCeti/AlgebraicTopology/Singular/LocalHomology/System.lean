@@ -761,8 +761,8 @@ theorem isIso_localHomologyRestriction_symm_image [T2Space M] (φ : OpenPartialH
 /-- **Inside a chart, every neighbourhood of a point contains a compact neighbourhood along which
 local homology is constant.** Let `M` be a Hausdorff space, `φ` a partial homeomorphism from `M` to
 a finite-dimensional real normed space with `x ∈ φ.source`, and `U` a neighbourhood of `x`. There is
-a compact neighbourhood `B ⊆ U` of `x`, the image under `φ.symm` of a closed ball, such that the
-restriction `Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})` is an isomorphism for every `y ∈ B`. -/
+a compact neighbourhood `B ⊆ U` of `x` such that the restriction `Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})`
+is an isomorphism for every `y ∈ B`. -/
 theorem exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction_of_mem_source [T2Space M]
     [FiniteDimensional ℝ E] (φ : OpenPartialHomeomorph M E) {x : M} (hx : x ∈ φ.source)
     {U : Set M} (hU : U ∈ 𝓝 x) (k : ℕ) :
@@ -782,8 +782,8 @@ theorem exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction_of_mem_s
 /-- **Every neighbourhood of a point of a manifold contains a compact neighbourhood along which
 local homology is constant.** If `M` is a Hausdorff space modelled on a finite-dimensional real
 normed space and `U` is a neighbourhood of `x ∈ M`, there is a compact neighbourhood `B ⊆ U` of
-`x`, the image under a chart of a closed ball, such that the restriction
-`Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})` is an isomorphism for every `y ∈ B`. -/
+`x` such that the restriction `Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})` is an isomorphism for every
+`y ∈ B`. -/
 theorem exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction [T2Space M]
     [ChartedSpace E M] [FiniteDimensional ℝ E] {x : M} {U : Set M} (hU : U ∈ 𝓝 x) (k : ℕ) :
     ∃ B ∈ 𝓝 x, IsCompact B ∧ B ⊆ U ∧
@@ -793,8 +793,8 @@ theorem exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction [T2Space
 
 /-- **Every point of a manifold has a compact neighbourhood along which local homology is
 constant.** If `M` is a Hausdorff space modelled on a finite-dimensional real normed space, every
-`x ∈ M` has a compact neighbourhood `B`, the image under a chart of a closed ball, such that the
-restriction `Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})` is an isomorphism for every `y ∈ B`. -/
+`x ∈ M` has a compact neighbourhood `B` such that the restriction
+`Hₖ(M, M ∖ B) ⟶ Hₖ(M, M ∖ {y})` is an isomorphism for every `y ∈ B`. -/
 theorem exists_isCompact_mem_nhds_isIso_localHomologyRestriction [T2Space M] [ChartedSpace E M]
     [FiniteDimensional ℝ E] (x : M) (k : ℕ) :
     ∃ B ∈ 𝓝 x, IsCompact B ∧

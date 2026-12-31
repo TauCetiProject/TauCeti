@@ -299,15 +299,8 @@ theorem orientationLineTransition_self_apply
         hr hr hr hm hn hm hn hm hn hnd ℓ')
   let ℓ' : OrientationLine E I x'.val m n := (𝒜.liftTransport h n).hom.toAddMonoidHom.comp ℓ
   refine Eq.trans ?_ (DFunLike.congr_fun (hself ℓ') o)
-  obtain ⟨o₁⟩ := LocalOrientation.nonempty (M := (α : ↥(I \ I)) → E α) hr 0
-  obtain ⟨o, rfl⟩ :=
-    (localHomologySdiffCrossEquiv (Finset.empty_subset I) subset_rfl hr o₁ hm).surjective o
-  rw [localHomologySdiffCrossEquiv_apply, orientationLineTransition_apply,
-    orientationLineTransition_apply]
-  congr 2
-  have := ConcreteCategory.congr_hom (h𝒜.liftTransport_comp hx h
-    (𝒜.footprintMap_eq_footprintMap_footprintLift subset_rfl rfl) hnd) (ℓ o)
-  exact this.symm
+  exact DFunLike.congr_fun
+    (h𝒜.orientationLineTransition_liftTransport subset_rfl hx h rfl hr hm hn hnd ℓ).symm o
 
 /-- **The transitions are locally constant.** In a locally orientable atlas, let `a y ∈ X_I` and
 `b y ∈ X_J` be lifts of the same points of `X` which are continuous at `y₀`, with `a y` regular. Let

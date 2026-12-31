@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.RegularLift
+public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Sheaf.Fiber
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Topology.Sheaves.LocalPredicate
 
@@ -60,53 +60,9 @@ variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type u} [TopologicalSpace X] {d : ℤ}
 
-/-- The points of `X_I` lying over an open subset `U` of `X`: the zeros of `s_I` in the regular
-locus of `X_I` whose image in `X` lies in `U`. -/
-@[expose] def regularZerosOver (𝒜 : ImplicitAtlas Γ E ρ T act X d) (I : Finset A) (U : Opens X) :
-    Set (kuranishiZeroSet 𝒜.kuranishi ∅ I) :=
-  {z | z.val ∈ 𝒜.regLocus I ∧ 𝒜.baseHomeomorph (𝒜.footprintMap (Finset.empty_subset I) z) ∈ U}
+open Core
 
 variable {𝒜 : ImplicitAtlas Γ E ρ T act X d} {I J : Finset A} {U V : Opens X}
-
-/-- Membership in `TauCeti.ImplicitAtlas.regularZerosOver`. -/
-theorem mem_regularZerosOver {z : kuranishiZeroSet 𝒜.kuranishi ∅ I} :
-    z ∈ 𝒜.regularZerosOver I U ↔ z.val ∈ 𝒜.regLocus I ∧
-      𝒜.baseHomeomorph (𝒜.footprintMap (Finset.empty_subset I) z) ∈ U := Iff.rfl
-
-/-- The regular zeros over `U` are open in `Z_∅I`. -/
-theorem isOpen_regularZerosOver : IsOpen (𝒜.regularZerosOver I U) :=
-  ((𝒜.isOpen_regLocus I).preimage continuous_subtypeVal).inter
-    (U.isOpen.preimage (𝒜.baseHomeomorph.continuous.comp
-      (𝒜.continuous_footprintMap (Finset.empty_subset I))))
-
-/-- The regular zeros over a smaller open set are regular zeros over the larger one. -/
-@[gcongr]
-theorem regularZerosOver_mono (h : V ≤ U) :
-    𝒜.regularZerosOver I V ⊆ 𝒜.regularZerosOver I U := fun _ hz ↦ ⟨hz.1, h hz.2⟩
-
-/-- The image in `U` of a regular zero over `U`. -/
-abbrev regularZerosOver.base (z : 𝒜.regularZerosOver I U) : U :=
-  ⟨𝒜.baseHomeomorph (𝒜.footprintMap (Finset.empty_subset I) z), z.property.2⟩
-
-/-- The map from the regular zeros over `U` to `U` is open. -/
-theorem regularZerosOver.isOpenMap_base :
-    IsOpenMap (regularZerosOver.base (𝒜 := 𝒜) (I := I) (U := U)) :=
-  (𝒜.baseHomeomorph.isOpenMap.comp ((𝒜.isOpenMap_footprintMap (Finset.empty_subset I)).comp
-    isOpen_regularZerosOver.isOpenMap_subtypeVal)).subtype_mk _
-
-/-- The map from the regular zeros over `U` to `U` is continuous. -/
-theorem regularZerosOver.continuous_base :
-    Continuous (regularZerosOver.base (𝒜 := 𝒜) (I := I) (U := U)) :=
-  (𝒜.baseHomeomorph.continuous.comp ((𝒜.continuous_footprintMap (Finset.empty_subset I)).comp
-    continuous_subtypeVal)).subtype_mk _
-
-/-- A regular zero over `U`, as a regular lift of its image. -/
-abbrev regularZerosOver.lift (z : 𝒜.regularZerosOver I U) :
-    𝒜.RegularLift (regularZerosOver.base z).val where
-  idx := I
-  pt := z
-  mem_regLocus := z.property.1
-  baseHomeomorph_footprintMap := rfl
 
 /-- The value of a family `s` of elements of the fibres over `U` in the line of the regular zero `z`
 over `U`: the element of `o_z(X_I) ⊗ o(E_I)^∨` corresponding to the value of `s` at the image
@@ -138,11 +94,6 @@ theorem isLocallyRepresentedSection_iff {s : ∀ y : U, 𝒜.virtualOrientationF
       (fun z : 𝒜.regularZerosOver I U ↦ z.val.val) (d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)).toNat
       (fun z ↦ sectionReading s z o) z₀ := Iff.rfl
 
-/-- A regular lift of a point of `U`, as a regular zero over `U`. -/
-abbrev RegularLift.toZerosOver {y : X} (p : 𝒜.RegularLift y) (hy : y ∈ U) :
-    𝒜.regularZerosOver p.idx U :=
-  ⟨p.pt, p.mem_regLocus, p.baseHomeomorph_footprintMap.symm ▸ hy⟩
-
 /-- The value of `s` in the line of a regular lift `p` of `y` is the component at `p` of its value
 at `y`. -/
 theorem sectionReading_toZerosOver (s : ∀ y : U, 𝒜.virtualOrientationFiber y.val) {y : X}
@@ -157,15 +108,16 @@ theorem orientationLineTransition_sectionReading (s : ∀ y : U, 𝒜.virtualOri
     (hIJ : I ⊆ J) (z : 𝒜.regularZerosOver I U) (w : 𝒜.regularZerosOver J U)
     (h : 𝒜.footprintMap (Finset.empty_subset I) z = 𝒜.footprintMap (Finset.empty_subset J) w)
     {r : ℕ} (hr : finrank ℝ ((α : ↥(J \ I)) → E α) = r) (hm) (hn) :
-    𝒜.orientationLineTransition hIJ z.property.1 h hr hm hn (sectionReading s z) =
+    𝒜.orientationLineTransition hIJ (mem_regularZerosOver.1 z.property).1 h hr hm hn
+        (sectionReading s z) =
       sectionReading s w := by
   subst hr
   let q : 𝒜.RegularLift (regularZerosOver.base z).val :=
-    ⟨J, w, w.property.1, congrArg 𝒜.baseHomeomorph h.symm⟩
+    ⟨J, w, (mem_regularZerosOver.1 w.property).1, congrArg 𝒜.baseHomeomorph h.symm⟩
   have hq := mem_virtualOrientationFiber.1 (s (regularZerosOver.base z)).property
     (regularZerosOver.lift z) q hIJ
   rw [RegularLift.transition_def] at hq
-  exact hq.trans (sectionReading_toZerosOver s z.property.2 q).symm
+  exact hq.trans (sectionReading_toZerosOver s (regularZerosOver.base z).property q).symm
 
 /-- In a locally orientable atlas, the values of a family at two regular zeros of one thickening
 with the same image in `X` correspond under the lift transport. -/
@@ -177,8 +129,8 @@ theorem IsLocallyOrientable.sectionReading_eq_liftTransport (h𝒜 : 𝒜.IsLoca
     have : IsEmpty ↥(I \ I) := ⟨fun α ↦ by simpa using α.property⟩
     exact finrank_zero_of_subsingleton
   rw [← orientationLineTransition_sectionReading s subset_rfl z w h hm (zero_add _) (zero_add _),
-    h𝒜.orientationLineTransition_self_apply z.property.1 h hm (zero_add _) (zero_add _)
-      (regularZerosOver.lift z).natCast_toNat]
+    h𝒜.orientationLineTransition_self_apply (mem_regularZerosOver.1 z.property).1 h hm (zero_add _)
+      (zero_add _) (regularZerosOver.lift z).natCast_toNat]
 
 /-- The value of the restriction of a family to `V ≤ U` in the line of a regular zero over `V` is
 the value of the family in the line of that zero, as a regular zero over `U`. -/
@@ -209,11 +161,12 @@ private theorem isLocallyRepresentedAt_sectionReading_comp_iff (h𝒜 : 𝒜.IsL
         (fun z : 𝒜.regularZerosOver I U ↦ z.val.val) (d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)).toNat
         (fun z ↦ sectionReading s z o) (a y₀) := by
   have hd (y : Y) := RegularLift.finrank_add_toNat (p := regularZerosOver.lift (a y))
-    (q := ⟨J, b y, (b y).property.1, congrArg 𝒜.baseHomeomorph (h y).symm⟩) hIJ
+    (q := ⟨J, b y, (mem_regularZerosOver.1 (b y).property).1,
+      congrArg 𝒜.baseHomeomorph (h y).symm⟩) hIJ
   have key := h𝒜.isLocallyRepresentedAt_orientationLineTransition_iff hIJ (y₀ := y₀)
     (a := fun y ↦ (a y).val) (b := fun y ↦ (b y).val)
     (continuous_subtypeVal.comp ha).continuousAt (continuous_subtypeVal.comp hb).continuousAt
-    (fun y ↦ (a y).property.1) h rfl
+    (fun y ↦ (mem_regularZerosOver.1 (a y).property).1) h rfl
     (Module.finrank_pi_sdiff_add_finrank_pi_sdiff (Finset.empty_subset I) hIJ) (hd y₀)
     (regularZerosOver.lift (a y₀)).natCast_toNat (fun y ↦ sectionReading s (a y))
   simp only [orientationLineTransition_sectionReading] at key
@@ -241,8 +194,9 @@ private theorem isLocallyRepresentedAt_sectionReading_iff_same (h𝒜 : 𝒜.IsL
         𝒜.footprintMap (Finset.empty_subset I) (𝒜.zeroSetAct ∅ g w) :=
     (𝒜.footprintMap_eq_footprintMap_iff _ _ _).2 ⟨g, hg, (𝒜.coe_zeroSetAct_apply ∅ g w).symm⟩
   have hmaps : MapsTo (𝒜.zeroSetAct ∅ g) (𝒜.regularZerosOver I U) (𝒜.regularZerosOver I U) :=
-    fun w hw ↦ ⟨(𝒜.coe_zeroSetAct_apply ∅ g w).symm ▸ 𝒜.act_mem_regLocus I g w hw.1,
-      hinv w ▸ hw.2⟩
+    fun w hw ↦ mem_regularZerosOver.2
+      ⟨(𝒜.coe_zeroSetAct_apply ∅ g w).symm ▸ 𝒜.act_mem_regLocus I g w (mem_regularZerosOver.1 hw).1,
+        hinv w ▸ (mem_regularZerosOver.1 hw).2⟩
   have hz : hmaps.restrict _ _ _ z = z' :=
     Subtype.ext (Subtype.ext ((𝒜.coe_zeroSetAct_apply ∅ g z.val).trans hgz))
   exact hz ▸ isLocallyRepresentedAt_sectionReading_comp_iff h𝒜 s subset_rfl continuous_id
@@ -265,9 +219,10 @@ private theorem isLocallyRepresentedAt_sectionReading_iff_of_subset (h𝒜 : �
   let Y : Set (𝒜.regularZerosOver J U) := {v | (𝒜.footprintLift hIJ v.val).val ∈ 𝒜.regLocus I}
   have hY : IsOpen Y := (𝒜.isOpen_regLocus I).preimage (continuous_subtypeVal.comp
     ((𝒜.continuous_footprintLift hIJ).comp continuous_subtypeVal))
-  let a (v : Y) : 𝒜.regularZerosOver I U := ⟨𝒜.footprintLift hIJ v.val.val, v.property,
-    (𝒜.footprintMap_footprintLift hIJ v.val.val).symm ▸ v.val.property.2⟩
-  have hw : w ∈ Y := 𝒜.footprintLift_mem_regLocus hIJ z.property.1 h
+  let a (v : Y) : 𝒜.regularZerosOver I U := ⟨𝒜.footprintLift hIJ v.val.val, mem_regularZerosOver.2
+    ⟨v.property, (𝒜.footprintMap_footprintLift hIJ v.val.val).symm ▸
+      (mem_regularZerosOver.1 v.val.property).2⟩⟩
+  have hw : w ∈ Y := 𝒜.footprintLift_mem_regLocus hIJ (mem_regularZerosOver.1 z.property).1 h
   refine (isLocallyRepresentedAt_sectionReading_comp_iff h𝒜 s hIJ (a := a)
     (((𝒜.continuous_footprintLift hIJ).comp
       (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)
@@ -291,12 +246,13 @@ theorem IsLocallyOrientable.isLocallyRepresentedAt_sectionReading_iff (h𝒜 : �
         (fun z : 𝒜.regularZerosOver J U ↦ z.val.val) (d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ)).toNat
         (fun z ↦ sectionReading s z o) w := by
   let q : 𝒜.RegularLift (regularZerosOver.base z).val :=
-    ⟨J, w, w.property.1, congrArg Subtype.val h.symm⟩
+    ⟨J, w, (mem_regularZerosOver.1 w.property).1, congrArg Subtype.val h.symm⟩
   obtain ⟨r, hr, hr'⟩ := (regularZerosOver.lift z).exists_idx_subset q
-  exact (isLocallyRepresentedAt_sectionReading_iff_of_subset h𝒜 s hr z (r.toZerosOver z.property.2)
+  exact (isLocallyRepresentedAt_sectionReading_iff_of_subset h𝒜 s hr z
+      (r.toZerosOver (regularZerosOver.base z).property)
       ((regularZerosOver.lift z).footprintMap_eq r)).symm.trans
-    (isLocallyRepresentedAt_sectionReading_iff_of_subset h𝒜 s hr' w (r.toZerosOver z.property.2)
-      (q.footprintMap_eq r))
+    (isLocallyRepresentedAt_sectionReading_iff_of_subset h𝒜 s hr' w
+      (r.toZerosOver (regularZerosOver.base z).property) (q.footprintMap_eq r))
 
 /-! ### The sheaf -/
 
@@ -318,7 +274,8 @@ theorem isLocallyRepresentedSection_of_forall_exists
   exact (IsLocallyRepresentedAt.comp_iff
     (p := fun z : 𝒜.regularZerosOver I U ↦ z.val.val) (α := fun z ↦ sectionReading s z o)
     (q := inclusion (regularZerosOver_mono hVU))
-    (z₀ := (⟨z₀.val, z₀.property.1, hV⟩ : 𝒜.regularZerosOver I V))
+    (z₀ := (⟨z₀.val, mem_regularZerosOver.2 ⟨(mem_regularZerosOver.1 z₀.property).1, hV⟩⟩ :
+      𝒜.regularZerosOver I V))
     (continuous_inclusion (regularZerosOver_mono hVU)).continuousAt
     (isOpenMap_iff_nhds_le.1 (isOpen_regularZerosOver.isOpenMap_inclusion _) _)).1
     ((hsV I _ o).congr (.of_forall fun z ↦ by rw [sectionReading_comp_inclusion]))

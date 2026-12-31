@@ -7,18 +7,17 @@ module
 
 public import TauCeti.LinearAlgebra.Dimension.Pi
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Transition
+public import TauCeti.Topology.ImplicitAtlas.RegularLift
 
 /-!
 # The fibres of the virtual orientation sheaf
 
-Let `𝒜` be an implicit atlas on `X` of virtual dimension `d`. A **regular lift** of a point `y` of
-`X` (`TauCeti.ImplicitAtlas.RegularLift`) is a finite set `I` of indices and a zero `x` of `s_I` in
-the regular locus of `X_I` whose image in `X` is `y`. Every point has one, and any two are dominated
-by a third, with a larger set of indices (`TauCeti.ImplicitAtlas.RegularLift.exists_idx_subset`).
-A regular lift `p = (I, x)` has the line `o_x(X_I) ⊗ o(E_I)^∨`
-(`TauCeti.ImplicitAtlas.RegularLift.Line`), and for lifts `p`, `q` with index sets `I ⊆ J` there is
-the transition isomorphism from the line of `p` to the line of `q`
-(`TauCeti.ImplicitAtlas.RegularLift.transition`).
+Let `𝒜` be an implicit atlas on `X` of virtual dimension `d`. A regular lift `p = (I, x)` of a point
+`y` of `X` (`TauCeti.ImplicitAtlas.Core.RegularLift`) is a zero `x` of `s_I` in the regular locus of
+the thickening `X_I` whose image in `X` is `y`. It has the line `o_x(X_I) ⊗ o(E_I)^∨`
+(`TauCeti.ImplicitAtlas.Core.RegularLift.Line`), and for lifts `p`, `q` with index sets `I ⊆ J`
+there is the transition isomorphism from the line of `p` to the line of `q`
+(`TauCeti.ImplicitAtlas.Core.RegularLift.transition`).
 
 The fibre at `y` of the virtual orientation sheaf `o_X` (Pardon, Definition 4.1.3) is the group of
 families of elements of the lines of all regular lifts of `y` which correspond to each other under
@@ -53,69 +52,17 @@ variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] {d : ℤ}
 
-/-- A **regular lift** of a point `y` of `X`: a finite set `idx` of indices and a zero of `s_idx` in
-the regular locus of the thickening `X_idx`, whose image in `X` under the footprint map is `y`. -/
-structure RegularLift (𝒜 : ImplicitAtlas Γ E ρ T act X d) (y : X) where
-  /-- The set of indices of the thickening containing the lift. -/
-  idx : Finset A
-  /-- The lift, as a zero of the Kuranishi map of its thickening. -/
-  pt : kuranishiZeroSet 𝒜.kuranishi ∅ idx
-  /-- The lift lies in the regular locus. -/
-  mem_regLocus : pt.val ∈ 𝒜.regLocus idx
-  /-- The lift lies over `y`. -/
-  baseHomeomorph_footprintMap : 𝒜.baseHomeomorph (𝒜.footprintMap (Finset.empty_subset idx) pt) = y
-
 variable {𝒜 : ImplicitAtlas Γ E ρ T act X d}
 
-namespace RegularLift
+namespace Core.RegularLift
 
 variable {y : X}
-
-/-- Two regular lifts of `y` have the same image under the footprint maps. -/
-theorem footprintMap_eq (p q : 𝒜.RegularLift y) :
-    𝒜.footprintMap (Finset.empty_subset p.idx) p.pt =
-      𝒜.footprintMap (Finset.empty_subset q.idx) q.pt :=
-  𝒜.baseHomeomorph.injective
-    (p.baseHomeomorph_footprintMap.trans q.baseHomeomorph_footprintMap.symm)
-
-instance : Nonempty (𝒜.RegularLift y) :=
-  let ⟨I, x, hx, hxy⟩ := 𝒜.exists_footprintMap_eq y
-  ⟨⟨I, x, hx, hxy⟩⟩
 
 /-- The line `o_x(X_I) ⊗ o(E_I)^∨` of a regular lift `x ∈ X_I`, as the group of homomorphisms from
 `H_m(E_I, E_I ∖ 0; ℤ)` to `Hₙ(X_I, X_I ∖ {x}; ℤ)`, where `m = dim E_I` and `n = d + dim E_I`. -/
 abbrev Line (p : 𝒜.RegularLift y) : Type :=
   OrientationLine E p.idx p.pt.val (finrank ℝ ((α : ↥(p.idx \ ∅)) → E α))
     (d + ∑ α ∈ p.idx, (finrank ℝ (E α) : ℤ)).toNat
-
-/-- **Regular lifts are directed.** Two regular lifts of `y` have a common refinement: a regular
-lift whose set of indices contains both of theirs. -/
-theorem exists_idx_subset (p q : 𝒜.RegularLift y) :
-    ∃ r : 𝒜.RegularLift y, p.idx ⊆ r.idx ∧ q.idx ⊆ r.idx := by
-  obtain ⟨x, hx, hxy⟩ := 𝒜.mem_footprint.1 (𝒜.footprint_inter_footprint_subset_footprint_union
-    p.idx q.idx ⟨𝒜.mem_footprint.2 ⟨p.pt, p.mem_regLocus, p.baseHomeomorph_footprintMap⟩,
-      𝒜.mem_footprint.2 ⟨q.pt, q.mem_regLocus, q.baseHomeomorph_footprintMap⟩⟩)
-  exact ⟨⟨_, x, hx, hxy⟩, Finset.subset_union_left, Finset.subset_union_right⟩
-
-/-- The expected dimension `d + dim E_I` of a thickening `X_I` containing a regular lift is a
-natural number. -/
-theorem natCast_toNat (p : 𝒜.RegularLift y) :
-    ((d + ∑ α ∈ p.idx, (finrank ℝ (E α) : ℤ)).toNat : ℤ) =
-      d + ∑ α ∈ p.idx, (finrank ℝ (E α) : ℤ) :=
-  Int.toNat_of_nonneg (𝒜.nonneg_of_mem_regLocus p.mem_regLocus)
-
-/-- For regular lifts `p` and `q` with index sets `I ⊆ J`, the expected dimensions of the
-thickenings satisfy `dim E_(J ∖ I) + (d + dim E_I) = d + dim E_J`. -/
-theorem finrank_add_toNat {p q : 𝒜.RegularLift y} (h : p.idx ⊆ q.idx) :
-    finrank ℝ ((α : ↥(q.idx \ p.idx)) → E α) +
-        (d + ∑ α ∈ p.idx, (finrank ℝ (E α) : ℤ)).toNat =
-      (d + ∑ α ∈ q.idx, (finrank ℝ (E α) : ℤ)).toNat := by
-  have hdim := congrArg (Nat.cast : ℕ → ℤ)
-    (Module.finrank_pi_sdiff_add_sum_finrank (R := ℝ) (M := E) h)
-  have hp := p.natCast_toNat
-  have hq := q.natCast_toNat
-  push_cast at hdim
-  lia
 
 /-- The transition isomorphism from the line of a regular lift `p` of `y` to the line of a regular
 lift `q` whose set of indices contains that of `p`. It is
@@ -125,7 +72,7 @@ def transition {p q : 𝒜.RegularLift y} (h : p.idx ⊆ q.idx) : p.Line ≃+ q.
     (Module.finrank_pi_sdiff_add_finrank_pi_sdiff (Finset.empty_subset _) h)
     (finrank_add_toNat h)
 
-/-- Unfolding `TauCeti.ImplicitAtlas.RegularLift.transition`. -/
+/-- Unfolding `TauCeti.ImplicitAtlas.Core.RegularLift.transition`. -/
 theorem transition_def {p q : 𝒜.RegularLift y} (h : p.idx ⊆ q.idx) :
     transition h = 𝒜.orientationLineTransition h p.mem_regLocus (p.footprintMap_eq q) rfl
       (Module.finrank_pi_sdiff_add_finrank_pi_sdiff (Finset.empty_subset _) h)
@@ -145,7 +92,9 @@ theorem transition_self (h𝒜 : 𝒜.IsLocallyOrientable) (p : 𝒜.RegularLift
     transition (subset_refl p.idx) ℓ = ℓ :=
   (transition (subset_refl p.idx)).injective (transition_transition h𝒜 _ _ ℓ)
 
-end RegularLift
+end Core.RegularLift
+
+open Core
 
 variable (𝒜) in
 /-- **The fibre at `y` of the virtual orientation sheaf**: the families of elements of the lines of
@@ -206,6 +155,13 @@ lift. -/
 theorem virtualOrientationFiberEquiv_apply (h𝒜 : 𝒜.IsLocallyOrientable) {y : X}
     (p : 𝒜.RegularLift y) (v : 𝒜.virtualOrientationFiber y) :
     h𝒜.virtualOrientationFiberEquiv p v = v.val p := (rfl)
+
+/-- An element `v` of the fibre at `y` is the one with the value `v p` at a regular lift `p`. -/
+@[simp]
+theorem virtualOrientationFiberEquiv_symm_apply (h𝒜 : 𝒜.IsLocallyOrientable) {y : X}
+    (p : 𝒜.RegularLift y) (v : 𝒜.virtualOrientationFiber y) :
+    (h𝒜.virtualOrientationFiberEquiv p).symm (v.val p) = v :=
+  (h𝒜.virtualOrientationFiberEquiv p).symm_apply_apply v
 
 /-- The element of the fibre at `y` with a given value `ℓ` at a regular lift `p` has the value `ℓ`
 at `p`. -/
