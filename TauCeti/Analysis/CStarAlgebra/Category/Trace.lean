@@ -51,7 +51,10 @@ identity of `X` and using two standard solutions for `X`.
   products;
 * `CategoryTheory.ExactPairing.IsStandard.intrinsicDimension_tensor`: over a tensor unit with
   scalar endomorphisms, intrinsic dimension is multiplicative on tensor products of objects with
-  standard solutions.
+  standard solutions;
+* `CategoryTheory.ExactPairing.IsStandard.intrinsicDimension_tensor_eq_sq`: the tensor product of
+  an object with its conjugate has the square of its intrinsic dimension, with no condition on the
+  tensor unit.
 
 ## References
 
@@ -207,6 +210,37 @@ theorem intrinsicDimension_tensor (hC : Function.Surjective (algebraMap ℂ (End
     have key := hP.trace_tensor_tensorHom hQ hC' 1 1
     simp only [hone, trace_one_eq_intrinsicDimension] at key
     exact_mod_cast key
+
+include hP in
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- If `X` and `Y` have a standard pairing, then the intrinsic dimension of `X ⊗ Y` is the square of
+that of `X`. No condition on the unit is needed. -/
+theorem intrinsicDimension_tensor_eq_sq :
+    intrinsicDimension (X ⊗ Y) = intrinsicDimension X ^ 2 := by
+  let := P.dagger
+  -- The loop of the tensor product of `P` and its dagger is the square of the loop `z` of `P`:
+  -- standardness moves the inner loop `z` to the right, out of the outer one.
+  have key : η_ (X ⊗ Y) (X ⊗ Y) ≫ dagger (η_ (X ⊗ Y) (X ⊗ Y)) =
+      (η_ X Y ≫ dagger (η_ X Y)) ≫ (η_ X Y ≫ dagger (η_ X Y)) := by
+    rw [tensor_coevaluation_eq_comp, dagger_coevaluation]
+    simp only [dagger_comp, dagger_whiskerLeft, dagger_whiskerRight, dagger_associator_hom,
+      dagger_associator_inv, dagger_rightUnitor_inv, dagger_dagger, Category.assoc]
+    calc
+      _ = η_ X Y ≫ ((ρ_ X).inv ≫ X ◁ (dagger (ε_ X Y) ≫ ε_ X Y) ≫ (ρ_ X).hom) ▷ Y ≫
+            dagger (η_ X Y) := by monoidal
+      _ = dagger (ε_ X Y) ≫ Y ◁ ((ρ_ X).inv ≫ X ◁ (dagger (ε_ X Y) ≫ ε_ X Y) ≫ (ρ_ X).hom) ≫
+            ε_ X Y := P.isStandard_iff.1 hP _
+      _ = dagger (ε_ X Y) ⊗≫ ((Y ⊗ X) ◁ (dagger (ε_ X Y) ≫ ε_ X Y) ≫ ε_ X Y ▷ 𝟙_ C) ⊗≫ 𝟙 _ := by
+        monoidal
+      _ = (dagger (ε_ X Y) ≫ ε_ X Y) ≫ (dagger (ε_ X Y) ≫ ε_ X Y) := by
+        rw [whisker_exchange]
+        monoidal
+      _ = _ := by rw [← hP.coevaluation_comp_dagger, Category.assoc]
+  have hz : dagger (η_ X Y ≫ dagger (η_ X Y)) = η_ X Y ≫ dagger (η_ X Y) := by simp
+  have hn := CStarCategory.norm_self_comp_dagger (η_ X Y ≫ dagger (η_ X Y))
+  rw [hz, ← key, CStarCategory.norm_self_comp_dagger, CStarCategory.norm_self_comp_dagger] at hn
+  rw [(hP.tensor hP.dagger).intrinsicDimension_eq_norm_coevaluation_sq,
+    hP.intrinsicDimension_eq_norm_coevaluation_sq, hn]
 
 end IsStandard
 

@@ -43,6 +43,9 @@ The canonical comparison `Y* ⊗ X* ≅ (X ⊗ Y)*` sends `ψ ⊗ φ` to the fun
 * `TauCeti.FDHilbertCat.coevaluation_comp_whiskerRight_comp_dagger_coevaluation`,
   `TauCeti.FDHilbertCat.dagger_evaluation_comp_whiskerLeft_comp_evaluation`: closing an endomorphism
   on either side gives its trace.
+* `TauCeti.FDHilbertCat.coevaluation_comp_dagger_coevaluation`,
+  `TauCeti.FDHilbertCat.dagger_evaluation_comp_evaluation`: the two loop values are the Hilbert
+  dimension.
 * `TauCeti.FDHilbertCat.isStandard_exactPairing`: the pairing is standard.
 * `TauCeti.FDHilbertCat.norm_coevaluation_sq`, `TauCeti.FDHilbertCat.norm_evaluation_sq`,
   `TauCeti.FDHilbertCat.intrinsicDimension_eq_finrank`: the squared norms and, over `ℂ`, the
@@ -224,6 +227,24 @@ variable (X)
 solution of the conjugate equations. -/
 theorem isStandard_exactPairing : (exactPairing X).IsStandard :=
   LinearIsometryEquiv.isStandard_exactPairingFDHilbertCat (Y := dual X) (toDual 𝕜 X)
+
+private theorem trace_id_hom :
+    LinearMap.trace 𝕜 X ((𝟙 X : X ⟶ X).hom : X →L[𝕜] X).toLinearMap = finrank 𝕜 X := by
+  rw [ObjectProperty.FullSubcategory.id_hom, HilbertCat.id_eq_id]
+  exact LinearMap.trace_id 𝕜 X
+
+/-- The loop value `coev† coev` of the duality of `X` is the Hilbert dimension of `X`. -/
+theorem coevaluation_comp_dagger_coevaluation :
+    η_ X (dual X) ≫ dagger (η_ X (dual X)) =
+      (finrank 𝕜 X : 𝕜) • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
+  have h := coevaluation_comp_whiskerRight_comp_dagger_coevaluation (𝟙 X)
+  rwa [id_whiskerRight, Category.id_comp, trace_id_hom] at h
+
+/-- The loop value `ev ev†` of the duality of `X` is the Hilbert dimension of `X`. -/
+theorem dagger_evaluation_comp_evaluation :
+    dagger (ε_ X (dual X)) ≫ ε_ X (dual X) =
+      (finrank 𝕜 X : 𝕜) • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
+  rw [← (isStandard_exactPairing X).coevaluation_comp_dagger, coevaluation_comp_dagger_coevaluation]
 
 /-- The squared norm of the coevaluation is the Hilbert dimension. -/
 theorem norm_coevaluation_sq : ‖η_ X (dual X)‖ ^ 2 = finrank 𝕜 X := by
