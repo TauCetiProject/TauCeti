@@ -102,12 +102,11 @@ theorem Topology.IsClosedEmbedding.exists_nonarchAddGroupNorm_eq_norm_rpow {G V 
   have hnorm (x : G) : ‖x‖ = ‖ρ x‖ ^ α := hN x
   have hdist (x y : G) : dist x y = dist (ρ x) (ρ y) ^ α := by
     rw [dist_eq_norm_neg_add, dist_eq_norm_neg_add, ← map_neg, ← map_add, hnorm]
-  have hu : IsUniformInducing ρ := by
-    refine Metric.isUniformInducing_iff.2 ⟨Metric.uniformContinuous_iff.2 fun ε hε ↦
-      ⟨ε ^ α, Real.rpow_pos_of_pos hε α, fun x y h ↦ ?_⟩,
-      fun δ hδ ↦ ⟨δ ^ α⁻¹, Real.rpow_pos_of_pos hδ _, fun {x y} h ↦ ?_⟩⟩
-    · exact (Real.rpow_lt_rpow_iff dist_nonneg hε.le hα).1 (hdist x y ▸ h)
-    · rw [hdist, ← Real.rpow_inv_rpow hδ.le hα.ne']
-      exact Real.rpow_lt_rpow dist_nonneg h hα
+  -- The balls of radius `ε ^ α` for `N` are the preimages of the balls of radius `ε`.
+  have hu : IsUniformInducing ρ := ⟨(Metric.uniformity_basis_dist.comap _).ext
+    (Metric.mk_uniformity_basis (fun ε hε ↦ Real.rpow_pos_of_pos hε α) fun ε hε ↦
+      ⟨ε ^ α⁻¹, Real.rpow_pos_of_pos hε _, (Real.rpow_inv_rpow hε.le hα.ne').le⟩)
+    (fun ε hε ↦ ⟨ε, hε, fun _ h ↦ (Real.rpow_lt_rpow_iff dist_nonneg hε.le hα).1 (hdist .. ▸ h)⟩)
+    fun ε hε ↦ ⟨ε, hε, fun x h ↦ (hdist x.1 x.2).trans_lt (Real.rpow_lt_rpow dist_nonneg h hα)⟩⟩
   refine ⟨N, hN, ?_, (completeSpace_iff_isComplete_range hu).2 hρ.isClosed_range.isComplete⟩
   rw [← hu.comap_uniformSpace, UniformSpace.toTopologicalSpace_comap, ← hρ.isInducing.eq_induced]

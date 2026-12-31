@@ -46,11 +46,11 @@ The constants in the equivalences of norms depend on `n`.
 
 * `TauCeti.RamifiedWittVector.instTopologicalSpaceFixedVectors`: the canonical topology on the fixed
   vectors of a finite projective Frobenius module over `ℛ`.
-* `TauCeti.RamifiedWittVector.twistedInvariants`: the module `Γ_n(M)`. It is the eigenspace of the
-  Frobenius for `πⁿ`, so its image in `M` is given by
+* `TauCeti.RamifiedWittVector.frobeniusTwistedInvariants`: the module `Γ_n(M)`. It is the eigenspace
+  of the Frobenius for `πⁿ`, so its image in `M` is given by
   `TauCeti.FrobeniusModuleCat.mem_range_eigenspaceι_iff` and its universal property by
   `TauCeti.FrobeniusModuleCat.eigenspaceLift`.
-* `TauCeti.RamifiedWittVector.twistedInvariantsFunctor`: the functor `M ↦ Γ_n(M)`.
+* `TauCeti.RamifiedWittVector.frobeniusTwistedInvariantsFunctor`: the functor `M ↦ Γ_n(M)`.
 
 ## Main results
 
@@ -69,8 +69,8 @@ The constants in the equivalences of norms depend on `n`.
   `‖a‖ ≤ 1` for `a` in `O` and `‖π‖ < 1`, acting through the canonical map to `ℛ`. By
   `TauCeti.RamifiedWittVector.exists_nonarchAddGroupNorm_fixedVectors_eq_norm_rpow`, a power of the
   norm on any annulus that defines the topology is such a norm.
-* `TauCeti.RamifiedWittVector.continuous_twistedInvariantsFunctor_map`: morphisms of Frobenius
-  modules act continuously on `Γ_n`.
+* `TauCeti.RamifiedWittVector.continuous_frobeniusTwistedInvariantsFunctor_map`: morphisms of
+  Frobenius modules act continuously on `Γ_n`.
 
 ## References
 
@@ -539,17 +539,18 @@ variable (M : FrobeniusModuleCat
 ring: the eigenspace of the Frobenius for `πⁿ`. The inclusion in `M`, its image and the universal
 property are those of `TauCeti.FrobeniusModuleCat.eigenspace`. For finite projective `M` it has
 the canonical topology of the fixed vectors, of the twist of `M` by `π⁻ⁿ`. -/
-abbrev twistedInvariants : ModuleCat K :=
+abbrev frobeniusTwistedInvariants : ModuleCat K :=
   M.eigenspace e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)
 
 /-- The invariants `Γ_0(M)` are the Frobenius-fixed vectors of `M`. -/
 @[simp]
-theorem twistedInvariants_zero : twistedInvariants e he M 0 = (fixedVectors e he).obj M := by
-  rw [twistedInvariants, zpow_zero, eigenspace_one]
+theorem frobeniusTwistedInvariants_zero :
+    frobeniusTwistedInvariants e he M 0 = (fixedVectors e he).obj M := by
+  rw [frobeniusTwistedInvariants, zpow_zero, eigenspace_one]
 
 /-- **The functor `Γ_n`** from Frobenius modules over the relative Robba ring to `K`-modules, with
-values `TauCeti.RamifiedWittVector.twistedInvariants`. -/
-abbrev twistedInvariantsFunctor : FrobeniusModuleCat φ ⥤ ModuleCat K :=
+values `TauCeti.RamifiedWittVector.frobeniusTwistedInvariants`. -/
+abbrev frobeniusTwistedInvariantsFunctor : FrobeniusModuleCat φ ⥤ ModuleCat K :=
   eigenspaceFunctor e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)
 
 variable {M} {M' : FrobeniusModuleCat
@@ -557,11 +558,12 @@ variable {M} {M' : FrobeniusModuleCat
 
 /-- **Morphisms of Frobenius modules act continuously on `Γ_n`.** -/
 @[fun_prop]
-theorem continuous_twistedInvariantsFunctor_map [Module.Finite ℛ M.carrier]
+theorem continuous_frobeniusTwistedInvariantsFunctor_map [Module.Finite ℛ M.carrier]
     [Module.Projective ℛ M.carrier] [Module.Finite ℛ M'.carrier] [Module.Projective ℛ M'.carrier] :
-    -- The values of the functor are the modules `twistedInvariants` by definition.
-    Continuous (X := twistedInvariants e he M n) (Y := twistedInvariants e he M' n)
-      ((twistedInvariantsFunctor e he n).map g) :=
+    -- The values of the functor are the modules `frobeniusTwistedInvariants` by definition.
+    Continuous (X := frobeniusTwistedInvariants e he M n)
+      (Y := frobeniusTwistedInvariants e he M' n)
+      ((frobeniusTwistedInvariantsFunctor e he n).map g) :=
   LinearMap.continuous_of_fixedVectorsι_apply_eq (M := M.twist _) (M' := M'.twist _) g.hom.f.hom
     (eigenspaceι_map e he _ g)
 
