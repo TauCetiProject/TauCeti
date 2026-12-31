@@ -37,8 +37,8 @@ rule on a circle a certified method for computing Taylor coefficients.
 
 * `DifferentiableOn.hasSum_sampleDFT_circleMap`: the one-sided alias sum for `d_k`.
 * `DiffContOnCl.norm_sampleDFT_circleMap_sub_le`: the geometric bound on the aliasing error.
-* `DiffContOnCl.norm_sampleDFT_sub_taylorCoeff_mul_pow_le`: the same bound after the samples are
-  perturbed.
+* `DiffContOnCl.norm_sampleDFT_sub_taylorCoeff_mul_pow_le`: the aliasing bound plus the averaged
+  sample error `N⁻¹ ∑_{j<N} ε j` when the samples are perturbed.
 * `DiffContOnCl.norm_taylorCoeff_sub_inv_pow_mul_sampleDFT_le`: the resulting enclosure of the
   Taylor coefficient `aₖ`.
 

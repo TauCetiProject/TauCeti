@@ -34,8 +34,8 @@ there is no aliasing: `sampleDFT N f k = c_k` for `2|k| < N`.
 
 * `TauCeti.norm_sub_le_tsum_aliases`: the tail estimate shared by sample and translate aliasing.
 * `TauCeti.hasSum_sampleDFT_and_norm_sub_le`: the aliasing formula and its error bound.
-* `TauCeti.norm_sampleDFT_sub_le`: a pointwise bound on the sample errors bounds the trapezoidal
-  values.
+* `TauCeti.norm_sampleDFT_sub_le`: a pointwise bound `ε j` on the sample differences bounds the
+  difference of the trapezoidal values by `N⁻¹ ∑_{j<N} ε j`.
 * `TauCeti.sampleDFT_eq_of_band`: no aliasing for band-limited data.
 
 ## References
