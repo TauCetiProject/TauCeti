@@ -141,16 +141,18 @@ theorem isIrreducible_tensor (hc : Surjective p.compact) (hl : Surjective p.lie)
     exact nontrivial_of_ne _ _ (PiTensorProduct.tprod_ne_zero hv)
   refine IsIrreducible.mk fun P hP ↦ ?_
   let N : Submodule k (⨂[k] i, V i) := P.toLieSubmodule.toSubmodule
+  have hN (x : ⨂[k] i, V i) : x ∈ (N : Set (⨂[k] i, V i)) ↔ x ∈ P := by simp [N]
   have hρ (i : ι) (h : G i) : (M i).ρ h ∈ slotStabilizer (N : Set (⨂[k] i, V i)) i := by
     refine mem_slotStabilizer.2 fun x hx ↦ ?_
     obtain ⟨g, hg⟩ := hc (Pi.mulSingle i h)
     rw [← p.tensor_ρ_of_compact_eq_mulSingle M hg]
-    exact P.apply_mem g hx
+    exact (hN _).2 (P.apply_mem g ((hN x).1 hx))
   have hlie (i : ι) (Y : 𝔤 i) :
       LieModule.toEnd k (𝔤 i) (V i) Y ∈ slotStabilizer (N : Set (⨂[k] i, V i)) i := by
     refine mem_slotStabilizer.2 fun x hx ↦ ?_
     obtain ⟨X, hX⟩ := hl (Pi.single i Y)
     rw [← p.lie_of_lie_eq_single hX]
+    rw [hN, ← GKSubmodule.mem_toLieSubmodule] at hx ⊢
     exact P.toLieSubmodule.lie_mem hx
   have hirr :=
     Representation.isIrreducible_piExternalTensor_of_algebraMap_intertwiningMap_surjective
@@ -161,6 +163,7 @@ theorem isIrreducible_tensor (hc : Surjective p.compact) (hl : Surjective p.lie)
     { toSubmodule := N
       apply_mem_toSubmodule := fun f x hx ↦ by
         rw [Representation.piExternalTensor_apply]
+        -- By definition `slotRep N i` sends an element of the stabilizer to its underlying operator.
         exact mapsTo_map_of_mapsTo_map_update (fun i ↦ mem_slotStabilizer.1 (f i).property) hx }
   have hS (x : ⨂[k] i, V i) : x ∈ S ↔ x ∈ P := Iff.rfl
   refine GKSubmodule.ext fun x ↦ ?_
@@ -186,12 +189,12 @@ private theorem exists_submodule_tprod_update_mem_iff {j : ι} (N : GKSubmodule 
     rw [p.lie_eq_sum_map_update]
     refine S.sum_mem fun i _ ↦ map_mem_iInf_comap_contractExcept (fun v hv ↦ ?_) hx
     obtain rfl | hi := eq_or_ne j i
-    · rw [update_self]
+    · rw [update_self, Submodule.mem_comap, LieModule.toEnd_apply_apply]
       exact N.toLieSubmodule.lie_mem hv
     · rwa [update_of_ne hi]
   have hρ (g : K) {x : ⨂[k] i, V i} (hx : x ∈ S) : (p.tensor M).ρ g x ∈ S := by
     rw [tensor_ρ_apply]
-    exact map_mem_iInf_comap_contractExcept (fun v hv ↦ N.apply_mem _ hv) hx
+    exact map_mem_iInf_comap_contractExcept (fun v hv ↦ Submodule.mem_comap.2 (N.apply_mem _ hv)) hx
   refine ⟨⟨{ S with lie_mem := hlie _ }, hρ⟩, fun w ↦ ?_⟩
   have hS : PiTensorProduct.tprod k (update v j w) ∈ S ↔
       ∀ ψ : ∀ i, Module.Dual k (V i), (∏ i ∈ Finset.univ.erase j, ψ i (v i)) • w ∈ N := by

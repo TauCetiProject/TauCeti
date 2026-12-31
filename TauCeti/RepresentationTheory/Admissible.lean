@@ -192,12 +192,13 @@ theorem hasFiniteMultiplicities_comp_iff_of_surjective {H : Type*} [Monoid H] {f
   let e (S : Subrepresentation ρ) :=
     IntertwiningMap.resLinearEquivOfSurjective (ρ := S.toRepresentation) (σ := ρ) f hf
   refine ⟨fun h S hS ↦ ?_, fun h U hU ↦ ?_⟩
-  · have : FiniteDimensional k (IntertwiningMap (S.toRepresentation.comp f) (ρ.comp f)) :=
-      h (S.res f) ((f.isIrreducible_comp_surjective_iff hf S.toRepresentation).2 hS)
+  · have := (f.isIrreducible_comp_surjective_iff hf S.toRepresentation).2 hS
+    have := h.finiteDimensional (S.toRepresentation.comp f)
     exact (e S).symm.finiteDimensional
   · obtain ⟨S, rfl⟩ : ∃ S : Subrepresentation ρ, S.res f = U :=
       ⟨f.resSubrepresentationOrderIso ρ (hf.range_comp ρ).ge U,
         Subrepresentation.toSubmodule_injective (by simp)⟩
+    rw [Subrepresentation.toRepresentation_res] at hU ⊢
     have := h S ((f.isIrreducible_comp_surjective_iff hf S.toRepresentation).1 hU)
     exact (e S).finiteDimensional
 
