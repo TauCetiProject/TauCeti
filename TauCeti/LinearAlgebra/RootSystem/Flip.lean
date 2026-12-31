@@ -417,15 +417,16 @@ the automorphisms `e` and `e'`, then `f.flip : Q.flip → P.flip` intertwines th
 theorem autFlip_toHom_comp_flip {e : P.Aut} {e' : Q.Aut} {f : P.Hom Q}
     (h : e'.toHom.comp f = f.comp e.toHom) :
     (autFlip P e).toHom.comp f.flip = f.flip.comp (autFlip Q e').toHom := by
-  have hl : (e'⁻¹).toHom.comp e'.toHom = .id Q := by
-    rw [inv_eq_symm]
-    ext <;> simp
-  have hr : e.toHom.comp (e⁻¹).toHom = .id P := by
-    rw [inv_eq_symm]
-    ext <;> simp
-  rw [autFlip_apply, autFlip_apply, toHom_flip, toHom_flip, ← Hom.flip_comp, ← Hom.flip_comp,
-    ← Hom.comp_id _ _ (f.comp _), ← hl, Hom.comp_assoc, ← Hom.comp_assoc _ f, h, Hom.comp_assoc,
-    hr, Hom.id_comp]
+  -- By definition `e⁻¹` is `symm P P e`, and `toHom` preserves composites and the identity.
+  have hl : (e'⁻¹).toHom.comp e'.toHom = .id Q := congrArg toHom (symm_comp_self e')
+  have hr : e.toHom.comp (e⁻¹).toHom = .id P := congrArg toHom (self_comp_symm e)
+  have key : f.comp (e⁻¹).toHom = (e'⁻¹).toHom.comp f := calc
+    f.comp (e⁻¹).toHom = ((e'⁻¹).toHom.comp e'.toHom).comp (f.comp (e⁻¹).toHom) := by
+      rw [hl, Hom.comp_id]
+    _ = (e'⁻¹).toHom.comp ((e'.toHom.comp f).comp (e⁻¹).toHom) := by simp only [Hom.comp_assoc]
+    _ = (e'⁻¹).toHom.comp (f.comp (e.toHom.comp (e⁻¹).toHom)) := by rw [h, Hom.comp_assoc]
+    _ = (e'⁻¹).toHom.comp f := by rw [hr, Hom.id_comp]
+  rw [autFlip_apply, autFlip_apply, toHom_flip, toHom_flip, ← Hom.flip_comp, ← Hom.flip_comp, key]
 
 /-- **Dualizing preserves correspondence up to the Weyl group**: if `g'` and the conjugate `e g e⁻¹`
 differ by the Weyl group of `Q`, then their duals `autFlip Q g'` and `autFlip P g` correspond under

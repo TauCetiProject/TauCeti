@@ -69,8 +69,21 @@ variable {k : Type u} [Field k] [CharZero k] {H H' : _root_.CommHopfAlgCat.{u} k
 
 variable (h : T'.coordinateMap.hom.comp φ.hom =
     (MonoidAlgebra.mapDomainBialgHom k p).comp T.coordinateMap.hom)
-  (hp : Function.Injective p) [Finite (_ ⧸ p.range)]
-include h hp
+include h
+
+omit [CharZero k] in
+/-- On the tangent vectors of the tori, the differential is that of `D(p)`. -/
+private theorem dualCotangentMap_symm_derivationComp (e) :
+    dualCotangentMap φ.hom
+        (cotangentDualLieEquiv.symm (derivationComp (B := k) T'.coordinateMap.hom e)) =
+      cotangentDualLieEquiv.symm (derivationComp T.coordinateMap.hom
+        (derivationCompLieHom (MonoidAlgebra.mapDomainBialgHom k p) e)) := by
+  rw [cotangentDualLieEquiv_symm_apply, cotangentDualLieEquiv_symm_apply,
+    dualCotangentMap_cotangentLinearEquiv_symm, derivationCompLieHom_apply,
+    ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← derivationComp_comp, ← derivationComp_comp, h]
+
+variable (hp : Function.Injective p) [Finite (_ ⧸ p.range)]
+include hp
 
 /-- The differential maps `Lie T'` onto `Lie T`. -/
 private theorem exists_dualCotangentMap_eq_of_mem_one
@@ -78,16 +91,10 @@ private theorem exists_dualCotangentMap_eq_of_mem_one
     {x : Dual k (Bialgebra.CotangentSpace k H)}
     (hx : x ∈ adjointWeightSpace T.coordinateMap.hom 1) :
     ∃ y, dualCotangentMap φ.hom y = x := by
-  have hx' := (T.mem_adjointWeightSpace_one_iff hH).mp hx
-  rw [T.lieSubalgebra_definingIdeal, LieHom.mem_range] at hx'
-  obtain ⟨e, he⟩ := hx'
+  obtain ⟨e, rfl⟩ := T.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH hx
   obtain ⟨e', rfl⟩ :=
     (DiagonalizableGroup.derivationCompLieHom_mapDomainBialgHom_bijective hp).surjective e
-  refine ⟨cotangentLinearEquiv.symm (derivationCompLieHom (B := k) T'.coordinateMap.hom e'),
-    cotangentLinearEquiv.injective ?_⟩
-  rw [cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply, ← he,
-    ← derivationCompLieHom_apply, ← LieHom.comp_apply, ← LieHom.comp_apply,
-    ← derivationCompLieHom_comp, ← derivationCompLieHom_comp, h]
+  exact ⟨_, dualCotangentMap_symm_derivationComp h e'⟩
 
 /-- The differential is injective on `Lie T'`. -/
 private theorem eq_zero_of_mem_one_of_dualCotangentMap_eq_zero
@@ -95,21 +102,16 @@ private theorem eq_zero_of_mem_one_of_dualCotangentMap_eq_zero
     {x : Dual k (Bialgebra.CotangentSpace k H')}
     (hx : x ∈ adjointWeightSpace T'.coordinateMap.hom 1) (hx₀ : dualCotangentMap φ.hom x = 0) :
     x = 0 := by
-  have hx' := (T'.mem_adjointWeightSpace_one_iff hH').mp hx
-  rw [T'.lieSubalgebra_definingIdeal, LieHom.mem_range] at hx'
-  obtain ⟨e, he⟩ := hx'
-  have h0 : (derivationCompLieHom (B := k) T.coordinateMap.hom)
-      (derivationCompLieHom (B := k) (MonoidAlgebra.mapDomainBialgHom k p) e) = 0 := by
-    rw [← LieHom.comp_apply, ← derivationCompLieHom_comp, ← h, derivationCompLieHom_comp,
-      LieHom.comp_apply, he, derivationCompLieHom_apply, ← cotangentLinearEquiv_dualCotangentMap,
-      hx₀, map_zero]
-  have he₀ : e = 0 :=
-    (DiagonalizableGroup.derivationCompLieHom_mapDomainBialgHom_bijective hp).injective <|
-      derivationCompLieHom_injective_of_surjective _ T.surjective (by rw [h0, map_zero, map_zero])
-  exact cotangentLinearEquiv.injective (by rw [← he, he₀, map_zero, map_zero])
+  obtain ⟨e, rfl⟩ := T'.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH' hx
+  rw [dualCotangentMap_symm_derivationComp h, cotangentDualLieEquiv_symm_apply,
+    LinearEquiv.map_eq_zero_iff,
+    map_eq_zero_iff _ (derivationComp_injective_of_surjective _ T.surjective),
+    map_eq_zero_iff _
+      (DiagonalizableGroup.derivationCompLieHom_mapDomainBialgHom_bijective hp).injective] at hx₀
+  rw [hx₀, map_zero, map_zero]
 
 /-- The differential of a homomorphism from a reductive group is injective if its restriction to
-a split maximal torus has finite kernel. -/
+split maximal tori is an isogeny. -/
 private theorem dualCotangentMap_injective
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H')) :
     Function.Injective (dualCotangentMap φ.hom) := by
@@ -123,11 +125,7 @@ private theorem dualCotangentMap_injective
     obtain ⟨c, hc, y, -, t⟩ := T'.exists_isSl2Triple_of_mem_adjointWeightSpace hH'
       (α := α.toAdd) (fun h0 ↦ hα (toAdd_eq_zero.mp h0)) hx hne
     refine t.h_ne_zero (eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hp hH' hc ?_)
-    apply cotangentLinearEquiv.injective
-    rw [← t.lie_e_f, cotangentLinearEquiv_dualCotangentMap, ← cotangentDualLieEquiv_apply,
-      LieEquiv.map_lie, ← derivationCompLieHom_apply, LieHom.map_lie, derivationCompLieHom_apply,
-      cotangentDualLieEquiv_apply, ← cotangentLinearEquiv_dualCotangentMap, hx₀]
-    simp
+    rw [← t.lie_e_f, dualCotangentMap_lie, hx₀, zero_lie]
   let : DecidableEq (SplitTorus.characterGroup (ULift.{u} (Fin r'))) := Classical.decEq _
   -- The differential respects the decompositions into weight spaces.
   let _ := (isInternal_adjointWeightSpace T'.coordinateMap.hom).chooseDecomposition
@@ -142,7 +140,8 @@ private theorem dualCotangentMap_injective
   intro x y hxy
   exact congrArg Subtype.val (@hinj ⟨x, htop x⟩ ⟨y, htop y⟩ hxy)
 
-/-- The differential is surjective if the roots of `T` go to roots of `T'`. -/
+/-- The differential is surjective if `T' → T` is an isogeny and the roots of `T` go to roots of
+`T'`. -/
 private theorem dualCotangentMap_surjective
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))

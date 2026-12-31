@@ -26,8 +26,6 @@ of pinned groups (`TauCeti.Pinning.comapOfIso_injective`). The existence is not 
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootModel.characterMap`: the homomorphism of the character lattices of
-  the tori of two root models given by a morphism of the root data.
 * `TauCeti.SplitMaximalTorus.RootModel.characterCongr`: the isomorphism of the character lattices of
   the tori of two root models given by an equivalence of the root data.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso`: isomorphisms of pinned groups over an
@@ -35,8 +33,6 @@ of pinned groups (`TauCeti.Pinning.comapOfIso_injective`). The existence is not 
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.mapDomain_torusPointsMulEquiv`: the effect of a morphism of
-  root data on the points of the split tori.
 * `TauCeti.SplitMaximalTorus.RootModel.isPinnedIso_iff_forall`: the description of pinned
   isomorphisms by their effect on the torus, the Borel subgroup and the simple root vectors.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.refl`,
@@ -68,78 +64,7 @@ variable {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup 
   {P' : RootDatum ι' X' Y'} {P'' : RootDatum ι'' X'' Y''} {b : P.Base} {b' : P'.Base}
   {b'' : P''.Base} {k : Type u} [CommRing k] [ConnectedSpace (PrimeSpectrum k)]
   {H H' H'' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.FiniteType k H']
-  [Algebra.FiniteType k H''] {r r' r'' : ℕ}
-
-section CharacterMap
-
-variable [Module.Projective k (Bialgebra.CotangentSpace k H)]
-  [Module.Projective k (Bialgebra.CotangentSpace k H')]
-  [Module.Projective k (Bialgebra.CotangentSpace k H'')]
-  {T : SplitMaximalTorus k H r} {T' : SplitMaximalTorus k H' r'} {T'' : SplitMaximalTorus k H'' r''}
-  {B : HopfIdeal k H} {B' : HopfIdeal k H'} {B'' : HopfIdeal k H''}
-  (M : T.RootModel B b) (M' : T'.RootModel B' b') (M'' : T''.RootModel B'' b'')
-
-/-- **The homomorphism of the character lattices of the tori** of two root models which is given by
-a morphism of the root data on weights. -/
-def characterMap (f : P.Hom P') : (ULift.{u} (Fin r) →₀ ℤ) →+ (ULift.{u} (Fin r') →₀ ℤ) :=
-  (M'.characterEquiv.toLinearMap ∘ₗ f.weightMap ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom
-
-/-- The character of a weight goes to the character of its image. -/
-@[simp]
-theorem characterMap_characterEquiv (f : P.Hom P') (x : X) :
-    M.characterMap M' f (M.characterEquiv x) = M'.characterEquiv (f.weightMap x) := by
-  simp [characterMap]
-
-/-- The character of the root `i` goes to the character of the root `f i`. -/
-theorem characterMap_characterEquiv_root (f : P.Hom P') (i : ι) :
-    M.characterMap M' f (M.characterEquiv (P.root i)) =
-      M'.characterEquiv (P'.root (f.indexEquiv i)) := by
-  rw [characterMap_characterEquiv, RootPairing.Hom.root_weightMap_apply]
-
-/-- The identity of the root datum gives the identity of the character lattice. -/
-@[simp]
-theorem characterMap_id : M.characterMap M (.id P) = .id _ := by
-  refine AddMonoidHom.ext fun x ↦ ?_
-  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
-  simp
-
-/-- The homomorphisms of character lattices compose. -/
-theorem characterMap_comp (f' : P'.Hom P'') (f : P.Hom P') :
-    M.characterMap M'' (f'.comp f) = (M'.characterMap M'' f').comp (M.characterMap M' f) := by
-  refine AddMonoidHom.ext fun x ↦ ?_
-  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
-  simp
-
-/-- The homomorphism of character lattices is injective if the map of weights is. -/
-theorem characterMap_injective {f : P.Hom P'} (hf : Function.Injective f.weightMap) :
-    Function.Injective (M.characterMap M' f) :=
-  M'.characterEquiv.injective.comp (hf.comp M.characterEquiv.symm.injective)
-
-/-- The characters in the image are those of the weights in the image. -/
-theorem range_characterMap (f : P.Hom P') : (M.characterMap M' f).toMultiplicative.range =
-    (M'.quotientCharacter f.weightMap.range).ker := by
-  rw [ker_quotientCharacter]
-  ext x
-  rw [Subgroup.mem_map_equiv]
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact ⟨M.characterEquiv.symm y.toAdd, by simp [characterMap]⟩
-  · rintro ⟨y, hy⟩
-    exact ⟨.ofAdd (M.characterEquiv y), by simp [hy]⟩
-
-/-- **A morphism of root data on the points of the tori.** The homomorphism of split tori given by
-`characterMap` sends the point of a homomorphism `t` on the weights of `P'` to the point of the
-composite of `t` with `f`. -/
-theorem mapDomain_torusPointsMulEquiv {R : Type*} [CommSemiring R] [Algebra k R] (f : P.Hom P')
-    (t : Multiplicative X' →* Rˣ) :
-    BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' f).toMultiplicative)
-        (M'.torusPointsMulEquiv t) =
-      M.torusPointsMulEquiv (t.comp f.weightMap.toAddMonoidHom.toMultiplicative) := by
-  refine WithConv.ofConv_injective (MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _))
-  obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
-  simp
-
-end CharacterMap
+  [Algebra.FiniteType k H''] {r : ℕ}
 
 section CharacterCongr
 

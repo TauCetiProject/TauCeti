@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isogeny
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.GroupTheory.CrossedCocycle.SemidirectLift
 
 /-!
@@ -16,9 +17,10 @@ Let `G₁ → G₂` be a central isogeny of reductive groups, with maximal tori 
 `G₁^∨` and `G₂^∨`. The inclusion `X_*(T₁) → X_*(T₂)` of the cocharacter lattices is a morphism from
 the dual root datum of `G₁` to that of `G₂`. A homomorphism `G₂^∨ → G₁^∨` of pinned dual groups over
 this morphism is unique and equivariant for the actions of the Galois group `Γ`, so it induces a
-homomorphism of L-groups `G₂^∨(K) ⋊ Γ → G₁^∨(K) ⋊ Γ` over `Γ`. In characteristic zero it is a
-central isogeny on dual groups, and the kernel on L-groups is the group of homomorphisms
-`X_*(T₂) ⧸ X_*(T₁) → Kˣ`.
+homomorphism of L-groups `G₂^∨(K) ⋊ Γ → G₁^∨(K) ⋊ Γ` over `Γ`. Over a field of characteristic zero
+it is a central isogeny on dual groups, and the kernel on L-groups is the group of homomorphisms
+`X_*(T₂) ⧸ X_*(T₁) → Kˣ`. Over other base rings this formula for the kernel is proved if the torus
+contains the kernel of the homomorphism of dual groups.
 
 This file treats pinned homomorphisms over an arbitrary morphism `f : P → P'` of root data that
 intertwines two based actions of a group `Γ`. The base ring is a domain of characteristic zero, for
@@ -214,7 +216,8 @@ theorem pinnedHom_surjective {k : Type u} [Field k] [CharZero k]
     (ha : ∀ γ, (a' γ : P'.Aut).toHom.comp f = f.comp (a γ : P.Aut).toHom)
     (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap) :
     Function.Surjective (pinnedHom K h L L' ha) :=
-  map_surjective _ _ _ K ((h.isCentralIsogeny hf hf').isIsogeny.mapPointsFunctor_app_surjective K)
+  map_surjective _ _ _ K
+    (CommHopfAlgCat.mapDomain_surjective_of_injective K φ (h.isCentralIsogeny hf hf').injective)
     Function.surjective_id
 
 end TauCeti.Langlands.LGroup

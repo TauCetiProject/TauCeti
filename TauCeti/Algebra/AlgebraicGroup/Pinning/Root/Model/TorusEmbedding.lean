@@ -24,6 +24,10 @@ which the characters in `S` are trivial. Its restriction map is
 `SplitMaximalTorus.RootModel.quotientCoordinateMap`, and its points are described by
 `SplitMaximalTorus.RootModel.quotientPointsMulEquiv`.
 
+A morphism of root data gives a homomorphism of the character lattices of the tori
+(`SplitMaximalTorus.RootModel.characterMap`), whose effect on points is
+`SplitMaximalTorus.RootModel.mapDomain_torusPointsMulEquiv`.
+
 ## References
 
 * K. Buzzard and T. Gee, *The conjectural connections between automorphic representations
@@ -200,7 +204,116 @@ theorem coe_quotientPointsMulEquiv_apply {A : Type*} [CommSemiring A] [Algebra k
   rw [← mapDomain_quotientCoordinateMap, quotientPointsMulEquiv, MulEquiv.trans_apply,
     MonoidHom.ofInjective_apply]
 
+/-- A point of `D(X ⧸ S)` is the point of the torus given by the homomorphism `X ⧸ S → Aˣ` attached
+to it. -/
+@[simp]
+theorem torusPoints_quotientPointsMulEquiv_symm {A : Type*} [CommSemiring A] [Algebra k A]
+    (g : MonoidHom.range (G := WithConv (MonoidAlgebra k (Multiplicative (X ⧸ S)) →ₐ[k] A))
+      (BialgHom.mapDomain (A := A) (M.quotientCoordinateMap S))) :
+    M.torusPoints (((M.quotientPointsMulEquiv S A).symm g).comp
+      S.mkQ.toAddMonoidHom.toMultiplicative) = g := by
+  rw [← coe_quotientPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- The parametrization of the points of `D(X ⧸ S)` is natural in the `k`-algebra. -/
+theorem mapValue_quotientPointsMulEquiv {A A' : Type*} [CommSemiring A] [Algebra k A]
+    [CommSemiring A'] [Algebra k A'] (f : A →ₐ[k] A') (χ : Multiplicative (X ⧸ S) →* Aˣ) :
+    f.mapValue (M.quotientPointsMulEquiv S A χ : WithConv (H →ₐ[k] A)) =
+      M.quotientPointsMulEquiv S A' ((Units.map f.toMonoidHom).comp χ) := by
+  rw [coe_quotientPointsMulEquiv_apply, coe_quotientPointsMulEquiv_apply, M.mapValue_torusPoints,
+    MonoidHom.comp_assoc]
+
+/-- A point of the torus lies in `D(X ⧸ S)` exactly when the characters in `S` are trivial on it. -/
+theorem torusPoints_mem_range_mapDomain_quotientCoordinateMap_iff {A : Type*} [CommSemiring A]
+    [Algebra k A] (t : Multiplicative X →* Aˣ) :
+    M.torusPoints t ∈ MonoidHom.range
+      (G := WithConv (MonoidAlgebra k (Multiplicative (X ⧸ S)) →ₐ[k] A))
+      (BialgHom.mapDomain (A := A) (M.quotientCoordinateMap S)) ↔ ∀ x ∈ S, t (.ofAdd x) = 1 := by
+  constructor
+  · intro ht x hx
+    rw [← M.torusPoints_injective (M.torusPoints_quotientPointsMulEquiv_symm S ⟨_, ht⟩)]
+    simp [(Submodule.Quotient.mk_eq_zero S).mpr hx]
+  · intro ht
+    let χ := (S.liftQ t.toAdditiveRight.toIntLinearMap fun x hx ↦ by
+      rw [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditiveRight,
+        Function.comp_apply, Function.comp_apply, ht x hx, ofMul_one]).toAddMonoidHom.toMultiplicativeLeft
+    have hχ : χ.comp S.mkQ.toAddMonoidHom.toMultiplicative = t := by
+      ext x
+      simp [χ]
+    rw [← hχ, ← coe_quotientPointsMulEquiv_apply]
+    exact SetLike.coe_mem _
+
 end Quotient
+
+section CharacterMap
+
+variable {ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X'] [AddCommGroup Y'] [AddCommGroup X'']
+  [AddCommGroup Y''] {P' : RootDatum ι' X' Y'} {P'' : RootDatum ι'' X'' Y''} {b' : P'.Base}
+  {b'' : P''.Base} {H' H'' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+  [Algebra.FiniteType k H''] [Module.Projective k (Bialgebra.CotangentSpace k H')]
+  [Module.Projective k (Bialgebra.CotangentSpace k H'')] {r' r'' : ℕ}
+  {T' : SplitMaximalTorus k H' r'} {T'' : SplitMaximalTorus k H'' r''} {B' : HopfIdeal k H'}
+  {B'' : HopfIdeal k H''} (M' : T'.RootModel B' b') (M'' : T''.RootModel B'' b'')
+
+/-- **The homomorphism of the character lattices of the tori** of two root models which is given by
+a morphism of the root data on weights. -/
+def characterMap (f : P.Hom P') : (ULift.{u} (Fin r) →₀ ℤ) →+ (ULift.{u} (Fin r') →₀ ℤ) :=
+  (M'.characterEquiv.toLinearMap ∘ₗ f.weightMap ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom
+
+/-- The character of a weight goes to the character of its image. -/
+@[simp]
+theorem characterMap_characterEquiv (f : P.Hom P') (x : X) :
+    M.characterMap M' f (M.characterEquiv x) = M'.characterEquiv (f.weightMap x) := by
+  simp [characterMap]
+
+/-- The character of the root `i` goes to the character of the root `f i`. -/
+theorem characterMap_characterEquiv_root (f : P.Hom P') (i : ι) :
+    M.characterMap M' f (M.characterEquiv (P.root i)) =
+      M'.characterEquiv (P'.root (f.indexEquiv i)) := by
+  rw [characterMap_characterEquiv, RootPairing.Hom.root_weightMap_apply]
+
+/-- The identity of the root datum gives the identity of the character lattice. -/
+@[simp]
+theorem characterMap_id : M.characterMap M (.id P) = .id _ := by
+  refine AddMonoidHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
+  simp
+
+/-- The homomorphisms of character lattices compose. -/
+theorem characterMap_comp (f' : P'.Hom P'') (f : P.Hom P') :
+    M.characterMap M'' (f'.comp f) = (M'.characterMap M'' f').comp (M.characterMap M' f) := by
+  refine AddMonoidHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
+  simp
+
+/-- The homomorphism of character lattices is injective if the map of weights is. -/
+theorem characterMap_injective {f : P.Hom P'} (hf : Function.Injective f.weightMap) :
+    Function.Injective (M.characterMap M' f) :=
+  M'.characterEquiv.injective.comp (hf.comp M.characterEquiv.symm.injective)
+
+/-- The characters in the image are those of the weights in the image. -/
+theorem range_characterMap (f : P.Hom P') : (M.characterMap M' f).toMultiplicative.range =
+    (M'.quotientCharacter f.weightMap.range).ker := by
+  rw [ker_quotientCharacter]
+  ext x
+  rw [Subgroup.mem_map_equiv]
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact ⟨M.characterEquiv.symm y.toAdd, by simp [characterMap]⟩
+  · rintro ⟨y, hy⟩
+    exact ⟨.ofAdd (M.characterEquiv y), by simp [hy]⟩
+
+/-- **A morphism of root data on the points of the tori.** The homomorphism of split tori given by
+`characterMap` sends the point of a homomorphism `t` on the weights of `P'` to the point of the
+composite of `t` with `f`. -/
+theorem mapDomain_torusPointsMulEquiv (f : P.Hom P') (t : Multiplicative X' →* Rˣ) :
+    BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' f).toMultiplicative)
+        (M'.torusPointsMulEquiv t) =
+      M.torusPointsMulEquiv (t.comp f.weightMap.toAddMonoidHom.toMultiplicative) := by
+  refine WithConv.ofConv_injective (MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _))
+  obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
+  simp
+
+end CharacterMap
 
 /-- The torus embedding of the model transported along `e : P ≃ Q` sends a homomorphism on the
 weights of `Q` to the point of its composite with the map of weights of `e`. -/

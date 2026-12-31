@@ -11,7 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
-import TauCeti.Algebra.AlgebraicGroup.Isogeny.RootSystem
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.Root.System
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
 
@@ -101,9 +101,9 @@ def kernelPointsMulEquiv (A : Type*) [CommRing A] [Algebra k A] :
   (M'.quotientPointsMulEquiv _ A).trans <| MulEquiv.subgroupCongr <| by
     rw [← HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _
       (M'.quotientCoordinateMap_surjective _) (CommAlgCat.of k A)]
-    exact (congrArg (CommHopfAlgCat.quotientPointsSubgroup H' · (CommAlgCat.of k A))
-      (kernelHopfIdeal_eq_kerOfSurjective hφ hker)).symm.trans
-        (CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor φ _)
+    ext g
+    rw [← kernelHopfIdeal_eq_kerOfSurjective hφ hker, MonoidHom.mem_ker, BialgHom.mapDomain_apply]
+    exact (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff φ (CommAlgCat.of k A) g).symm
 
 /-- The point of the kernel attached to `χ : X' ⧸ f X → Aˣ` is the point of the torus given by `χ`
 on the classes of characters. -/
@@ -129,8 +129,8 @@ theorem mapValue_kernelPointsMulEquiv {A A' : Type*} [CommRing A] [Algebra k A] 
     [Algebra k A'] (q : A →ₐ[k] A') (χ : Multiplicative (X' ⧸ f.weightMap.range) →* Aˣ) :
     q.mapValue (kernelPointsMulEquiv hφ hker A χ : WithConv (H' →ₐ[k] A)) =
       kernelPointsMulEquiv hφ hker A' ((Units.map q.toMonoidHom).comp χ) := by
-  rw [coe_kernelPointsMulEquiv_apply, coe_kernelPointsMulEquiv_apply, M'.mapValue_torusPoints,
-    MonoidHom.comp_assoc]
+  simpa only [coe_kernelPointsMulEquiv_apply, coe_quotientPointsMulEquiv_apply] using
+    M'.mapValue_quotientPointsMulEquiv _ q χ
 
 end Kernel
 

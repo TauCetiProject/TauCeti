@@ -48,6 +48,8 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`: the zero weight space is `Lie T`.
+* `TauCeti.SplitMaximalTorus.exists_eq_derivationComp_of_mem_adjointWeightSpace_one`: a vector of
+  weight zero is the image of a tangent vector of `T`.
 * `TauCeti.SplitMaximalTorus.exists_forall_lie_eq_smul`: a vector of weight zero acts on the weight
   space of each character by a scalar which is additive in the character.
 * `TauCeti.SplitMaximalTorus.isSemisimple_ad_of_mem_adjointWeightSpace_one`: a vector of weight zero
@@ -219,7 +221,7 @@ theorem mem_adjointWeightSpace_one_iff
 omit [IsAlgClosed k] in
 /-- In a reductive group over a field of characteristic zero, a vector of weight zero for a split
 maximal torus is the image of a tangent vector of the torus. -/
-private theorem exists_eq_derivationComp_of_mem_adjointWeightSpace_one
+theorem exists_eq_derivationComp_of_mem_adjointWeightSpace_one
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {h : Dual k (Bialgebra.CotangentSpace k H)}
     (hh : h ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1) :

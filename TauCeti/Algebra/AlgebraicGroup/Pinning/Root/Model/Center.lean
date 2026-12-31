@@ -227,8 +227,8 @@ theorem mapValue_centerPointsMulEquiv {A A' : Type*} [CommRing A] [Algebra k A] 
     [Algebra k A'] (f : A →ₐ[k] A') (χ : Multiplicative (X ⧸ P.rootSpan ℤ) →* Aˣ) :
     f.mapValue (M.centerPointsMulEquiv hZ A χ : WithConv (H →ₐ[k] A)) =
       M.centerPointsMulEquiv hZ A' ((Units.map f.toMonoidHom).comp χ) := by
-  rw [coe_centerPointsMulEquiv_apply, coe_centerPointsMulEquiv_apply, M.mapValue_torusPoints,
-    MonoidHom.comp_assoc]
+  simpa only [coe_centerPointsMulEquiv_apply, coe_quotientPointsMulEquiv_apply] using
+    M.mapValue_quotientPointsMulEquiv _ f χ
 
 /-- **The centre of the abstract group of points.** If the split maximal torus contains the centre
 and the rational points are Zariski dense, then for every `k`-algebra `A` the centre of the abstract
