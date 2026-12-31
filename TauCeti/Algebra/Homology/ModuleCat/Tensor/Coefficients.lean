@@ -463,8 +463,7 @@ theorem quasiIso_tensorCoefficients_map_smul_id
   -- multiplication by `r` on `N` is `N ↠ N ⧸ T ≅ r N ↪ N`, where `T` is the `r`-torsion of `N`
   let φ := DistribSMul.toLinearMap A N r
   have hrange : LinearMap.range φ = r • (⊤ : Submodule A N) := by
-    rw [← Submodule.map_top]
-    rfl
+    rw [Submodule.pointwise_smul_def, Submodule.map_top]
   let e : (N ⧸ Submodule.torsionBy A N r) ≃ₗ[A] ↥(r • (⊤ : Submodule A N)) :=
     φ.quotKerEquivRange.trans (LinearEquiv.ofEq _ _ hrange)
   have hfac : r • 𝟙 N = (Submodule.torsionBy A N r).quotientShortComplex.g ≫

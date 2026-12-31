@@ -14,9 +14,9 @@ import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.Algebra.Homology.ModuleCat.BaseChange.Basic
 import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Coefficients
-import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
+import TauCeti.Algebra.Module.Torsion.Ideal.Power
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Invertible
 
 /-!
 # Derived Nakayama for a finitely generated ideal
@@ -43,10 +43,10 @@ multiplication by `f` on `P`. It is a complex of flat modules, and it is derived
 being a cone of derived `I`-complete objects. If `N` is killed by `J`, then the `f`-torsion of `N`
 and `N/fN` are killed by `I`, so `f` acts invertibly on the homology of `N ⊗_A P`
 (`HomologicalComplex.quasiIso_tensorCoefficients_map_smul_id`) and its cone `N ⊗_A P'` is acyclic.
-By induction on the number of generators `P'` is acyclic, so `f` acts invertibly on the cohomology
-of `M`. That cohomology is derived `(f)`-complete, so it vanishes by Nakayama's lemma for derived
-complete modules (`TauCeti.IsDerivedComplete.eq_bot_of_le_pointwise_smul`). With no generators,
-taking `N = A` shows that `P` is acyclic.
+By induction on the number of generators `P'` is acyclic, so `f` acts invertibly on `M`. Then `M`
+has no nonzero map to a derived `(f)`-complete object
+(`TauCeti.leftOrthogonal_derivedCompleteAt_powers_iff`); as `M` is itself derived `(f)`-complete, it
+is zero. With no generators, taking `N = A` shows that `P` is acyclic.
 
 Testing with every module killed by `J`, not only with `A/J`, makes the argument work when `f` is a
 zero divisor modulo `J`: the cone of `f` on `A/J` is then not `A/I`, but its cohomology, the
@@ -74,7 +74,6 @@ public section
 noncomputable section
 
 open CategoryTheory Limits MonoidalCategory Pretriangulated DerivedCategory
-open scoped Pointwise
 
 universe w w' u
 
@@ -109,15 +108,17 @@ variable [HasDerivedCategory.{w} (ModuleCat.{u} A)]
 module `N` killed by `I`, then `P` is acyclic. -/
 theorem isZero_Q_obj_of_isZero_homologyCoefficients {I : Ideal A} (hI : I.FG)
     (hP : ∀ n, Module.Flat A (P.X n)) (hc : TauCeti.derivedComplete I (Q.obj P))
-    (h : ∀ N : ModuleCat.{u} A, I ≤ Module.annihilator A N →
+    (h : ∀ N : ModuleCat.{u} A, Module.IsTorsionBySet A N I →
       ∀ n, IsZero ((P.homologyCoefficients n).obj N)) :
     IsZero (Q.obj P) := by
   classical
   obtain ⟨s, rfl⟩ := hI
   induction s using Finset.induction_on generalizing P with
   | empty =>
-    -- homology with coefficients in `A` is the homology of `P`
-    refine isZero_of_isZero_homology fun n ↦ (h (.of A A) (by simp) n).of_iso ?_
+    -- homology with coefficients in `A` is the homology of `P`; the monoidal unit `𝟙_` of
+    -- `ModuleCat A` is by definition `.of A A`
+    refine isZero_of_isZero_homology fun n ↦
+      (h (.of A A) (by simp [Module.IsTorsionBy]) n).of_iso ?_
     exact (homologyFunctorFactors _ n).app P ≪≫ (P.homologyCoefficientsUnitIso n).symm
   | insert f s _ ih =>
     rw [Finset.coe_insert, Ideal.span_insert] at hc h
@@ -127,32 +128,18 @@ theorem isZero_Q_obj_of_isZero_homologyCoefficients {I : Ideal A} (hI : I.FG)
     have hP' : IsZero (Q.obj (mappingCone (f • 𝟙 P))) := by
       refine ih (fun n ↦ have := hP (n + 1); have := hP n; flat_mappingCone_X _ n)
         (TauCeti.derivedComplete_of_distTriang₃ _ hT hcs hcs) fun N hN ↦
-          isZero_homologyCoefficients_mappingCone_smul hP (fun n ↦ h _ ?_ n) fun n ↦ h _ ?_ n
-      -- the `f`-torsion of `N` and `N/fN` are killed by `f` and by the annihilator of `N`
-      · refine sup_le ((Ideal.span_singleton_le_iff_mem _).2 ?_)
-          (hN.trans ((Submodule.torsionBy A N f).subtype.annihilator_le_of_injective
-            Subtype.val_injective))
-        exact Module.mem_annihilator.2 fun x ↦
-          Subtype.ext ((Submodule.mem_torsionBy_iff f _).1 x.property)
-      · refine sup_le ((Ideal.span_singleton_le_iff_mem _).2 ?_)
-          (hN.trans ((f • (⊤ : Submodule A N)).mkQ.annihilator_le_of_surjective
-            (Submodule.mkQ_surjective _)))
-        refine Module.mem_annihilator.2 fun x ↦ ?_
-        obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-        rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-        exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
-    -- so `f` acts invertibly on `P`, hence on its cohomology
+          -- the `f`-torsion of `N` and `N/fN` are killed by `(f) ⊔ J`, since `N` is killed by `J`
+          isZero_homologyCoefficients_mappingCone_smul hP (h _ (hN.torsionBy f))
+            (h _ (hN.quotSMulTop f))
+    -- so `f` acts invertibly on `P` in `D(A)`
     have hf : IsIso (Q.map (f • 𝟙 P)) := (Triangle.isZero₃_iff_isIso₁ _ hT).1 hP'
     rw [Functor.map_smul, CategoryTheory.Functor.map_id] at hf
-    -- the cohomology is derived `(f)`-complete, so it vanishes by Nakayama's lemma
-    refine isZero_of_isZero_homology fun n ↦ ?_
-    have htop := TauCeti.IsDerivedComplete.eq_bot_of_le_pointwise_smul
-      (TauCeti.derivedComplete_iff_isDerivedComplete_homology.1 hc n)
-      (Ideal.mem_sup_left (Ideal.mem_span_singleton_self f)) (K := ⊤) fun x _ ↦ by
-        obtain ⟨y, rfl⟩ := ((isIso_smul_id_iff_bijective_homology f (Q.obj P)).1 hf n).2 x
-        exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
-    have := Submodule.subsingleton_iff _ |>.1 (subsingleton_of_top_le_bot htop.le)
-    exact ModuleCat.isZero_of_subsingleton _
+    -- `P` is derived `(f)`-complete, so it has no nonzero map to itself
+    have hcf : TauCeti.derivedCompleteAt (.powers f) (Q.obj P) := by
+      rw [TauCeti.derivedCompleteAt_powers]
+      exact TauCeti.derivedComplete_antitone le_sup_left _ hc
+    exact (IsZero.iff_id_eq_zero _).2
+      (TauCeti.leftOrthogonal_derivedCompleteAt_powers_iff.2 hf _ hcf)
 
 end CochainComplex
 
@@ -175,8 +162,7 @@ theorem isZero_of_isZero_derivedReduction (hI : I.FG) {M : DerivedCategory (Modu
     ((derivedComplete I).prop_of_iso e.symm hM) fun N hN n ↦ ?_).of_iso e.symm
   refine CochainComplex.isZero_homologyCoefficients_of_hasCompleteTorAmplitude hP hT (k := 1) ?_
     (by lia)
-  rw [pow_one]
-  exact (Module.isTorsionBySet_iff_subset_annihilator _ _).2 hN
+  rwa [pow_one]
 
 /-- **Derived Nakayama.** Let `I` be a finitely generated ideal of `A`. A derived `I`-complete
 object of `D(A)` is zero if and only if its derived reduction modulo `I` is. -/
@@ -221,6 +207,8 @@ theorem isZero_Q_obj_of_isZero_Q_obj_tensorRight (hI : I.FG)
   refine IsZero.of_iso ?_ (P'.homologyCoefficientsUnitIso n).symm
   refine (P.isZero_homologyCoefficients_restrictScalars_iff (Ideal.Quotient.mk I)
     (𝟙_ (ModuleCat.{u} (A ⧸ I))) n).1 ?_
+  -- the monoidal unit of `ModuleCat (A ⧸ I)` is by definition `.of (A ⧸ I) (A ⧸ I)`, and
+  -- `algebraMap A (A ⧸ I)` is by definition `Ideal.Quotient.mk I` (`Ideal.Quotient.algebraMap_eq`)
   refine IsZero.of_iso ?_ ((P.homologyCoefficients n).mapIso
     (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := A ⧸ I) (A ⧸ I)))
   exact ((Functor.map_isZero _ h).of_iso ((homologyFunctorFactors _ n).app _).symm).of_iso
