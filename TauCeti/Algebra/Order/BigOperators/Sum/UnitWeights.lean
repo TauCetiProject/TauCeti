@@ -32,6 +32,10 @@ that are at least `c ≥ 0` on `s`, give a weighted sum at most the sum of the v
 correction term for the indices outside `s` is added. This is the scalar core of Ky Fan's trace
 inequality for projections.
 
+Weights strictly between `0` and `1` whose sum is a natural number cannot sit at a single index. The
+weights of a non-degenerate box point of a face of a lattice simplex, reduced modulo `1`, have these
+properties, so such a face has at least two vertices.
+
 ## Main results
 
 * `Finset.abs_sum_smul_le_of_forall_subset`: weighted sums are controlled by subset sums.
@@ -39,6 +43,8 @@ inequality for projections.
   matrix.
 * `Finset.sum_mul_add_sum_compl_le`: a weighted sum with weights at most `1` and total mass at most
   `#s`, plus the correction `∑ i ∉ s, (c - lam i) * w i`, is at most `∑ i ∈ s, lam i`.
+* `Finset.Nonempty.nontrivial_of_sum_eq_natCast`: a nonempty finite set with weights strictly
+  between `0` and `1` whose sum is a natural number has at least two elements.
 -/
 
 public section
@@ -125,5 +131,19 @@ theorem sum_mul_add_sum_compl_le {lam w : ι → R} {s : Finset ι} {c : R} (hc 
   linear_combination h1 + mul_le_mul_of_nonneg_left hsum hc - h3 + h4 - h5 + h6 + c * h2
 
 end CommRing
+
+/-- A nonempty finite set with weights strictly between `0` and `1` whose sum is a natural number
+has at least two elements. -/
+theorem Nonempty.nontrivial_of_sum_eq_natCast [Semiring R] [PartialOrder R] [IsStrictOrderedRing R]
+    {s : Finset ι} {w : ι → R} (hs : s.Nonempty) (hw : ∀ i ∈ s, 0 < w i ∧ w i < 1) {k : ℕ}
+    (hk : ∑ i ∈ s, w i = k) : s.Nontrivial := by
+  obtain ⟨p, rfl⟩ | hs := hs.exists_eq_singleton_or_nontrivial
+  · obtain ⟨h₀, h₁⟩ := hw p (mem_singleton_self p)
+    rw [sum_singleton] at hk
+    rw [hk] at h₀ h₁
+    have : 0 < k := by exact_mod_cast h₀
+    have : k < 1 := by exact_mod_cast h₁
+    omega
+  · exact hs
 
 end Finset
