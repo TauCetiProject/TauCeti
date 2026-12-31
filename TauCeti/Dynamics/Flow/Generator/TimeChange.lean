@@ -34,8 +34,8 @@ is positive and `x` lies in a compact invariant set is `Flow.exists_intervalInte
 ## Main results
 
 * `Flow.apply_intervalIntegral_inv`: the orbits of a time change.
-* `Flow.exists_mem_Ioo_apply_eq`: before the time `σ(T, x)` the orbit of `x` under `ψ` is still
-  between `x` and `g^T x`.
+* `Flow.exists_mem_Ioo_apply_eq_of_generator_eq_smul`: before the time `σ(T, x)` the orbit of
+  `x` under `ψ` is still between `x` and `g^T x`.
 * `Flow.exists_apply_eq_of_generator_eq_smul`: every orbit of `ψ` is contained in an orbit of `g`.
 * `IsInvariant.flow_of_generator_eq_smul`: a set invariant under `g` is invariant under `ψ`.
 * `Flow.tangentMap_intervalIntegral_inv`: the linearized time change.
@@ -114,7 +114,8 @@ theorem apply_intervalIntegral_inv (hg : MDifferentiable (𝓘(ℝ).prod I) I (u
 `Flow.apply_intervalIntegral_inv`, at every time strictly between `0` and the time
 `∫₀ᵀ ds / h(g^s x)` at which `ψ` reaches `g^T x` from `x`, `T ≥ 0`, the point `x` has moved to
 `g^t x` with `0 < t < T`. -/
-theorem exists_mem_Ioo_apply_eq (hg : MDifferentiable (𝓘(ℝ).prod I) I (uncurry g.toFun))
+theorem exists_mem_Ioo_apply_eq_of_generator_eq_smul
+    (hg : MDifferentiable (𝓘(ℝ).prod I) I (uncurry g.toFun))
     (hψ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ψ.toFun)) (hh : Continuous h)
     (h0 : ∀ x, h x ≠ 0) (hgen : ∀ x, ψ.generator I x = h x • g.generator I x) {T : ℝ}
     (hT : 0 ≤ T) {x : M} {τ : ℝ} (hτ : τ ∈ Ioo 0 (∫ s in 0..T, (h (g s x))⁻¹)) :

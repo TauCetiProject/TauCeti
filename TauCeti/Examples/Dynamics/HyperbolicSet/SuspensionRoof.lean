@@ -17,14 +17,15 @@ roof `R`, the flow of the field with speed `1 / (c + (R x - c) ρ(s))` at `[s, x
 
 * A roof with values `1` and `√2` at two fixed points of `φ` gives closed orbits of least periods
   `1` and `√2`, which generate a dense subgroup of `ℝ`
-  (`TauCeti.RoofProfile.dense_closure_minimalPeriod`). The periods of the suspension flow with
-  constant roof `1` are integers.
+  (`TauCeti.Examples.SuspensionRoof.dense_addSubgroupClosure_minimalPeriod`). The periods of the
+  suspension flow with constant roof `1` are integers.
 * For the roof `1` and `c = 1 / 2` the speed is `2 / (1 + ρ(s))`, which is not constant, although
-  every return time is `1` (`TauCeti.RoofProfile.speed_mk_of_roof_one`,
-  `TauCeti.RoofProfile.exists_speed_mk_ne`, `TauCeti.RoofProfile.isLeast_return_roof_one`).
+  every return time is `1` (`TauCeti.Examples.SuspensionRoof.speed_mk_of_roof_one`,
+  `TauCeti.Examples.SuspensionRoof.exists_speed_mk_ne`, and `TauCeti.RoofProfile.isLeast_return`
+  for `R = 1`).
 * The condition `c ≤ R` is needed: for `R x = 1` and `c = 2` the denominator `2 - ρ(s)` vanishes
   somewhere when `ρ` is supported in `(1 / 4, 3 / 4)`
-  (`TauCeti.exists_two_add_mul_eq_zero`).
+  (`TauCeti.Examples.SuspensionRoof.exists_two_add_mul_eq_zero`).
 -/
 
 public section
@@ -32,11 +33,9 @@ public section
 open Function MeasureTheory Set
 open scoped Manifold ContDiff
 
-namespace TauCeti
+namespace TauCeti.Examples.SuspensionRoof
 
 open SmoothMappingTorus
-
-namespace RoofProfile
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
@@ -61,7 +60,7 @@ theorem exists_speed_mk_ne (hP : P.base = 1 / 2) (x : M) :
       intervalIntegral.integral_congr fun s hs ↦ h s (by rwa [uIcc_of_le zero_le_one] at hs)
     simp [P.integral_bump] at h₀
   refine ⟨s, hs, fun h ↦ hne ?_⟩
-  rw [P.speed_mk_of_roof_one φ hP hs, P.speed_mk_of_roof_one φ hP (by simp),
+  rw [speed_mk_of_roof_one φ P hP hs, speed_mk_of_roof_one φ P hP (by simp),
     P.bump_eq_zero (s := 0) (by simp)] at h
   have := P.bump_nonneg s
   field_simp at h
@@ -73,7 +72,7 @@ variable [T2Space M] [CompactSpace M] [IsManifold I ∞ M] [BoundarylessManifold
   [CompleteSpace E] (φ : M ≃ₘ⟮I, I⟯ M)
 
 /-- For the roof `1` every first return time is `1`, whatever the profile. -/
-theorem isLeast_return_roof_one (P : RoofProfile fun _ : M ↦ (1 : ℝ)) (x : M) :
+example (P : RoofProfile fun _ : M ↦ (1 : ℝ)) (x : M) :
     IsLeast {τ : ℝ | 0 < τ ∧
       P.suspensionFlow φ contMDiff_const τ (SmoothMappingTorus.mk φ 0 x) ∈
         range (SmoothMappingTorus.mk φ 0)} 1 :=
@@ -81,16 +80,15 @@ theorem isLeast_return_roof_one (P : RoofProfile fun _ : M ↦ (1 : ℝ)) (x : M
 
 /-- A roof with values `1` and `√2` at two fixed points `p` and `q` of `φ` gives closed orbits
 through `[0, p]` and `[0, q]` whose least periods generate a dense subgroup of `ℝ`. -/
-theorem dense_closure_minimalPeriod {R : M → ℝ} (P : RoofProfile R) (hR : ContMDiff I 𝓘(ℝ) 1 R)
-    {p q : M} (hp : IsFixedPt φ p) (hq : IsFixedPt φ q) (hRp : R p = 1) (hRq : R q = √2) :
+theorem dense_addSubgroupClosure_minimalPeriod {R : M → ℝ} (P : RoofProfile R)
+    (hR : ContMDiff I 𝓘(ℝ) 1 R) {p q : M} (hp : IsFixedPt φ p) (hq : IsFixedPt φ q)
+    (hRp : R p = 1) (hRq : R q = √2) :
     Dense (AddSubgroup.closure {(P.suspensionFlow φ hR).minimalPeriod (SmoothMappingTorus.mk φ 0 p),
       (P.suspensionFlow φ hR).minimalPeriod (SmoothMappingTorus.mk φ 0 q)} : Set ℝ) := by
   rw [P.minimalPeriod_suspensionFlow_mk_zero_of_isFixedPt φ hR hp,
     P.minimalPeriod_suspensionFlow_mk_zero_of_isFixedPt φ hR hq, hRp, hRq, pair_comm,
     dense_addSubgroupClosure_pair_iff, div_one]
   exact irrational_sqrt_two
-
-end RoofProfile
 
 /-- The constant `c = 2` is not allowed for a roof with the value `1`: for every continuous `ρ` with
 integral `1` over `[0, 1]` that vanishes outside `(1 / 4, 3 / 4)`, the denominator
@@ -117,4 +115,4 @@ theorem exists_two_add_mul_eq_zero {ρ : ℝ → ℝ} (hρ : Continuous ρ)
     ⟨0, by rw [hsupp 0 (by norm_num)]; exact zero_le_two⟩ ⟨a, ha⟩
   exact ⟨s, by rw [hs]; norm_num⟩
 
-end TauCeti
+end TauCeti.Examples.SuspensionRoof

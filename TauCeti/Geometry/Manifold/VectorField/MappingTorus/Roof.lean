@@ -382,7 +382,7 @@ theorem exists_mem_Ioo_suspensionFlow_mk_zero_eq {n : ℕ} {x : M} {τ : ℝ}
     (hτ : τ ∈ Ioo 0 (birkhoffSum φ R n x)) :
     ∃ t ∈ Ioo (0 : ℝ) n, P.suspensionFlow φ hR τ (SmoothMappingTorus.mk φ 0 x) =
       SmoothMappingTorus.mk φ t x := by
-  have h := Flow.exists_mem_Ioo_apply_eq (I := 𝓘(ℝ).prod I) (g := flow φ)
+  have h := Flow.exists_mem_Ioo_apply_eq_of_generator_eq_smul (I := 𝓘(ℝ).prod I) (g := flow φ)
     (ψ := P.suspensionFlow φ hR) (h := P.speed φ)
     ((contMDiff_uncurry_flow φ).mdifferentiable (by simp))
     ((P.contMDiff_uncurry_suspensionFlow φ (n := 1) le_rfl hR).mdifferentiable one_ne_zero)
