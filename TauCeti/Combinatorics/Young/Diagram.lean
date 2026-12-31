@@ -60,9 +60,10 @@ compares partial sums of decreasingly sorted parts, and the sorted parts of a pa
 row lengths of its Young diagram.
 
 Reading the rows also describes containment: one diagram is contained in another exactly when
-each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
-has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
-locally finite order.  Columns are monotone in
+each of its rows is no longer than the corresponding row of the other
+(`YoungDiagram.le_iff_forall_rowLen_le`).  A diagram has only finitely many sub-diagrams
+(`YoungDiagram.finite_Iic`), so that Young diagrams form a locally finite order.  Columns are
+monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
 `∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  Every column of a diagram has
 positive height (`YoungDiagram.card_filter_colLen_eq_zero`), its columns of height `m + 1`
@@ -460,12 +461,14 @@ theorem card_filter_le_sum_take_rowLens {α : Type*} [Fintype α] (lam : YoungDi
 theorem rowLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (i : ℕ) : ν.rowLen i ≤ μ.rowLen i :=
   le_of_forall_lt fun _ hj => mem_iff_lt_rowLen.mp (h (mem_iff_lt_rowLen.mpr hj))
 
-/-- A Young diagram is contained in another as soon as each of its rows is shorter. -/
+/-- A Young diagram is contained in another as soon as each of its rows is no longer than the
+corresponding row of the other. -/
 theorem le_of_forall_rowLen_le {μ ν : YoungDiagram} (h : ∀ i, ν.rowLen i ≤ μ.rowLen i) : ν ≤ μ := by
   rintro ⟨i, j⟩ hc
   exact mem_iff_lt_rowLen.mpr ((mem_iff_lt_rowLen.mp hc).trans_le (h i))
 
-/-- Containment of Young diagrams is containment of rows. -/
+/-- One Young diagram is contained in another exactly when each of its rows is no longer than the
+corresponding row of the other. -/
 theorem le_iff_forall_rowLen_le {μ ν : YoungDiagram} : ν ≤ μ ↔ ∀ i, ν.rowLen i ≤ μ.rowLen i :=
   ⟨fun h => rowLen_le_of_le h, le_of_forall_rowLen_le⟩
 
