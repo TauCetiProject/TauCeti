@@ -47,6 +47,27 @@ theorem exists_map_eq_of_comm {X Y : D} (g : F.obj X ⟶ F.obj Y)
   exact ⟨(functorToAction F).preimage g', by
     rw [← functorToAction_map, Functor.map_preimage]⟩
 
+omit [PreGaloisCategory D] [FiberFunctor F] in
+/-- Conjugation by `ε : P ⋙ F ≅ Q ⋙ F` carries the automorphism of `P ⋙ F` given by `σ` to the
+automorphism of `Q ⋙ F` given by `σ` exactly when the components of `ε` commute with `σ`. -/
+private theorem conjAut_mapAut_eq_iff {P Q : C ⥤ D} (ε : P ⋙ F ≅ Q ⋙ F) (σ : Aut F) :
+    ε.conjAut (((Functor.whiskeringLeft C D _).obj P).mapAut F σ) =
+        ((Functor.whiskeringLeft C D _).obj Q).mapAut F σ ↔
+      ∀ X, σ.asIso.hom.app (P.obj X) ≫ ε.hom.app X =
+        ε.hom.app X ≫ σ.asIso.hom.app (Q.obj X) := by
+  have hσ (R : C ⥤ D) (X : C) :
+      (((Functor.whiskeringLeft C D _).obj R).mapAut F σ).asIso.hom.app X =
+        σ.asIso.hom.app (R.obj X) := by
+    simp only [Functor.mapAut_apply_asIso, Functor.mapIso_hom, Functor.whiskeringLeft_obj_map,
+      Functor.whiskerLeft_app]
+  have hP (X : C) : (ε.conjAut (((Functor.whiskeringLeft C D _).obj P).mapAut F σ)).asIso.hom.app X
+      = ε.inv.app X ≫ σ.asIso.hom.app (P.obj X) ≫ ε.hom.app X := by
+    simp only [Iso.conjAut_apply, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, hσ]
+  refine ⟨fun h X ↦ ?_, fun h ↦ ?_⟩
+  · rw [← hσ Q, ← h, hP, Iso.hom_inv_id_app_assoc]
+  · ext X : 4
+    rw [hP, hσ, h, Iso.inv_hom_id_app_assoc]
+
 /-- **Natural isomorphisms from equivariant isomorphisms of fibres.** Let `P Q : C ⥤ D` be functors
 to a Galois category with fibre functor `F`. An isomorphism `ε : P ⋙ F ≅ Q ⋙ F` is the image of an
 isomorphism `P ≅ Q` exactly when conjugation by `ε` carries the homomorphism
@@ -57,22 +78,10 @@ theorem exists_isoWhiskerRight_eq_iff {P Q : C ⥤ D} (ε : P ⋙ F ≅ Q ⋙ F)
         ((Functor.whiskeringLeft C D _).obj Q).mapAut F σ := by
   constructor
   · rintro ⟨θ, rfl⟩ σ
-    ext X : 4
-    simp only [Iso.conjAut_apply, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
-      Functor.mapAut_apply_asIso, Functor.mapIso_hom, Functor.whiskeringLeft_obj_map,
-      Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom, Functor.isoWhiskerRight_inv,
-      Functor.whiskerRight_app]
-    rw [← NatTrans.naturality, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.map_id,
-      Category.id_comp]
+    exact (conjAut_mapAut_eq_iff F _ σ).2 fun X ↦ by simp
   · intro h
-    have hε (σ : Aut F) (X : C) : σ.asIso.hom.app (P.obj X) ≫ ε.hom.app X =
-        ε.hom.app X ≫ σ.asIso.hom.app (Q.obj X) := by
-      have h' := congr(($(h σ)).asIso.hom.app X)
-      simp only [Iso.conjAut_apply, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
-        Functor.mapAut_apply_asIso, Functor.mapIso_hom, Functor.whiskeringLeft_obj_map,
-        Functor.whiskerLeft_app] at h'
-      rw [← h', Iso.hom_inv_id_app_assoc]
-    choose f hf using fun X ↦ exists_map_eq_of_comm F (ε.hom.app X) (hε · X)
+    choose f hf using fun X ↦ exists_map_eq_of_comm F (ε.hom.app X) fun σ ↦
+      (conjAut_mapAut_eq_iff F ε σ).1 (h σ) X
     have (X : C) : IsIso (f X) := by
       have : IsIso (F.map (f X)) := by
         rw [hf]
