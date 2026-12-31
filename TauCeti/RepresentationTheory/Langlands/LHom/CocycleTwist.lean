@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
+import Mathlib.Topology.Algebra.Module.TransferInstance
 
 /-!
 # The L-group of an action twisted by a crossed cocycle
@@ -14,10 +15,11 @@ public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 Let `W` act on an affine group `G = Spec B` over `E` through `τ`, and let `a` be a continuous
 crossed cocycle of `W` with values in `G(E)`. The twisted action `ρ`, in which `w` acts by
 `Ad(a(w)) ∘ w`, has the same L-group: `(g, w) ↦ (g a(w), w)` is an isomorphism from `G(E) ⋊ W` for
-`ρ` to
-`G(E) ⋊ W` for `τ`. The file gives it as a pair of inverse L-homomorphisms with the identity as
-homomorphism of affine groups, and as an isomorphism of topological groups. On abstract groups it is
-the inverse of `TauCeti.CrossedCocycle.semidirectProductTwistEquiv`.
+`ρ` to `G(E) ⋊ W` for `τ`. The file gives it as a pair of inverse L-homomorphisms with the identity
+as homomorphism of affine groups, and as a group isomorphism that is a homeomorphism. No continuity
+of the actions is assumed, so the two L-groups need not be topological groups; if one of them is,
+then so is the other. On abstract groups the isomorphism is the inverse of
+`TauCeti.CrossedCocycle.semidirectProductTwistEquiv`.
 
 Through these isomorphisms, a homomorphism `f` that is equivariant for the twisted actions gives an
 L-homomorphism for the original ones. If the actions on source and target are twisted by `a` and
@@ -31,8 +33,13 @@ cocycles.
   L-homomorphisms `(1, a)` and `(1, a⁻¹)` between the twisted and the original action.
 * `TauCeti.Langlands.LHom.ofTwistEquivariant`: the L-homomorphism of a homomorphism that is
   equivariant for the twisted actions.
-* `TauCeti.Langlands.LGroup.cocycleTwistContinuousMulEquiv`: the isomorphism
-  `(g, w) ↦ (g a(w), w)` of topological groups.
+* `TauCeti.Langlands.LGroup.cocycleTwistContinuousMulEquiv`: the group isomorphism
+  `(g, w) ↦ (g a(w), w)`, which is a homeomorphism.
+
+## Main results
+
+* `TauCeti.Langlands.LGroup.isTopologicalGroup_iff_of_cocycleTwist`: the L-group of the twisted
+  action is a topological group exactly when the L-group of the original action is.
 
 ## References
 
@@ -154,7 +161,7 @@ variable [IsTopologicalSemiring E] {τ ρ : W →* Aut B} (a : CrossedCocycle (p
   (hρ : ρ = cocycleTwist τ a) (ha : Continuous a)
 
 /-- **The L-group of a twisted action.** For the action `ρ` twisted by the crossed cocycle `a`, the
-map `(g, w) ↦ (g a(w), w)` is an isomorphism of topological groups from the L-group of `ρ` to the
+map `(g, w) ↦ (g a(w), w)` is a group isomorphism and a homeomorphism from the L-group of `ρ` to the
 L-group of the original action. -/
 def cocycleTwistContinuousMulEquiv : LGroup ρ E ≃ₜ* LGroup τ E where
   toFun := (LHom.ofCocycleTwist a hρ ha).pointHom
@@ -180,6 +187,14 @@ theorem cocycleTwistContinuousMulEquiv_symm_apply (x : LGroup τ E) :
     (cocycleTwistContinuousMulEquiv a hρ ha).symm x = ⟨x.left * (a x.right)⁻¹, x.right⟩ := by
   refine ((LHom.toCocycleTwist a hρ ha).pointHom_apply x).trans ?_
   simp
+
+include hρ ha in
+/-- The L-group of an action twisted by a continuous crossed cocycle is a topological group exactly
+when the L-group of the original action is. -/
+theorem isTopologicalGroup_iff_of_cocycleTwist :
+    IsTopologicalGroup (LGroup ρ E) ↔ IsTopologicalGroup (LGroup τ E) :=
+  ⟨fun _ ↦ (cocycleTwistContinuousMulEquiv a hρ ha).symm.isTopologicalGroup,
+    fun _ ↦ (cocycleTwistContinuousMulEquiv a hρ ha).isTopologicalGroup⟩
 
 end LGroup
 

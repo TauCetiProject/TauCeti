@@ -58,12 +58,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
 
-/-- Distinct scalars give distinct multiples of a simple root vector. -/
-theorem smul_simpleRootVector_injective (i : b.support) :
-    Function.Injective fun c : k ↦ c • M.simpleRootVector i := by
-  rw [simpleRootVector_eq_rootVector]
-  exact p.smul_rootVector_injective _
-
 /-- The inclusion of the torus on points is the map induced by the restriction of coordinate
 functions to the torus. -/
 theorem torusPoints_eq_mapDomain {R : Type*} [CommRing R] [Algebra k R]

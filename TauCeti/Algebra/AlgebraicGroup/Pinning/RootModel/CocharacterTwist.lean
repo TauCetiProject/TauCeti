@@ -42,6 +42,8 @@ roots differ by a character `ε` with values `±1`, and the points `2ρ^∨(ε)`
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.pointsAction_cocharacterTwist_torusPoints`,
   `cocharacterTwist_mem_borel_iff` and `dualCotangentMap_cocharacterTwist_simpleRootVector`:
   the twisted action on the torus, on the Borel subgroup and on the simple root vectors.
+* `cocharacterTwist_eq_cocharacterTwist_iff_isCentralPoint`, in the same namespace: two twists agree
+  exactly when the quotients of the values of their cocycles are central.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.eq_twoWeylTwist`: an action that agrees with the
   pinned action on the torus and sends `X_i` to `κ(q) ^ 2 • X_{q i}` is the twist by `2ρ^∨(κ)`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.twoWeylTwist_eq_of_sq_eq`: the twist by
@@ -175,6 +177,17 @@ theorem cocharacterTwist_of_eq_zero (hy₀ : y = 0) (κ : Q →* kˣ) :
   rw [cocharacterTwist_apply, M.cocharacterPoints_apply, cocharacterHom_zero, one_apply,
     map_one, map_one, one_mul]
 
+/-- The twists by `y(κ)` and `y'(κ')` agree exactly when the points `y(κ q) / y'(κ' q)` are central
+in the group. -/
+theorem cocharacterTwist_eq_cocharacterTwist_iff_isCentralPoint {y' : Y}
+    (hy' : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y' = P.toLinearMap x y') (κ κ' : Q →* kˣ) :
+    L.cocharacterTwist hy κ = L.cocharacterTwist hy' κ' ↔
+      ∀ q, HopfAlgebra.IsCentralPoint
+        (M.cocharacterPoints y (κ q) / M.cocharacterPoints y' (κ' q)) := by
+  refine MonoidHom.ext_iff.trans (forall_congr' fun q ↦ ?_)
+  rw [cocharacterTwist_apply, cocharacterTwist_apply, mul_left_inj,
+    ← _root_.CommHopfAlgCat.innerAut_eq_one_iff, map_div, div_eq_one]
+
 end Cocharacter
 
 /-! ### The twist by the sum of the positive coroots -/
@@ -243,15 +256,12 @@ theorem cocharacterTwist_eq_cocharacterTwist_iff {y' : Y}
     L.cocharacterTwist hy κ = L.cocharacterTwist hy' κ' ↔
       ∀ q, ∀ i ∈ b.support,
         κ q ^ P.toLinearMap (P.root i) y = κ' q ^ P.toLinearMap (P.root i) y' := by
-  constructor
-  · intro h q i hi
-    have h' := L.dualCotangentMap_cocharacterTwist_simpleRootVector hy κ q ⟨i, hi⟩
-    rw [h, dualCotangentMap_cocharacterTwist_simpleRootVector] at h'
-    exact (Units.ext (M.smul_simpleRootVector_injective _ h')).symm
-  · intro h
-    refine L.eq_cocharacterTwist hy' (fun q ↦ ?_) fun q i ↦ ?_
-    · rw [L.pointsAction_cocharacterTwist_torusPoints]
-    · rw [L.dualCotangentMap_cocharacterTwist_simpleRootVector, h q i i.property]
+  rw [cocharacterTwist_eq_cocharacterTwist_iff_isCentralPoint]
+  refine forall_congr' fun q ↦ ?_
+  rw [M.cocharacterPoints_apply, M.cocharacterPoints_apply, ← map_div,
+    M.isCentralPoint_torusPoints_iff]
+  refine forall₂_congr fun i _ ↦ ?_
+  rw [div_apply, cocharacterHom_apply, cocharacterHom_apply, toAdd_ofAdd, div_eq_one]
 
 end Cocharacter
 
