@@ -476,11 +476,10 @@ private theorem exists_companion {ι : Type*} [Fintype ι] (ρ : ι → Measure 
   rw [Finset.prod_mul_distrib, ← Complex.exp_sum, ← Complex.exp_sum]
   have hshift : ((inner ℝ b t : ℝ) : ℂ) * Complex.I =
       ∑ i, (t : ℂ) * (center (ρ i) : ℂ) * Complex.I := by
-    dsimp [b]
-    rw [RCLike.inner_apply, conj_trivial, Finset.mul_sum]
-    push_cast
-    rw [Finset.sum_mul]
-  rw [hshift, mul_comm]
+    have hinner : inner ℝ b t = t * b := (RCLike.inner_apply b t).trans (by rw [conj_trivial])
+    rw [hinner]
+    simp only [b, Complex.ofReal_mul, Complex.ofReal_sum, Finset.mul_sum, Finset.sum_mul]
+  rw [hshift]; exact mul_comm _ _
 
 /-! ### Khintchine's theorem -/
 
