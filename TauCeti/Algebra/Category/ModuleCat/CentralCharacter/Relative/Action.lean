@@ -28,15 +28,15 @@ prescribed by the family is one for the twisting action.
   prescribed by the family to the twisting action.
 * `TauCeti.RelativeEquivariantLift.twistLift`: the value over `R` of a relative equivariant lift of
   the family, as an equivariant lift for the twisting action of `H R`.
-* `TauCeti.RelativeEquivariantLift.twistLiftTransportIso`: its transport functors are those of the
-  relative lift.
 
 ## Main results
 
-* `TauCeti.RelativeEquivariantLift.twistLiftTransportIso_hom_app_comp_transportId`,
-  `TauCeti.RelativeEquivariantLift.twistLiftTransportIso_transportComp_hom_app` and
-  `TauCeti.RelativeEquivariantLift.twistLiftTransportIso_transportCommIso`: this identification is
-  compatible with identities, composition and the actions.
+* `TauCeti.RelativeEquivariantLift.twistLift_eq_mapActions`: this value is the lift over `R`, with
+  its actions changed along `TauCeti.prescribedActionCharacterFamilyTrans`. So its transport
+  functors are those of the relative lift, by
+  `TauCeti.EquivariantGroupoidLift.mapActionsTransportIso`.
+* `TauCeti.RelativeEquivariantLift.isLinear_twistLift_iff`: it is linear precisely when the relative
+  lift over `R` is.
 
 ## References
 
@@ -235,8 +235,7 @@ variable {χ a hR ha hc hz hχ}
 of the family of character fibers `(R, p) ↦ C_R(p)` gives, for each coefficient object `R`, an
 equivariant lift over the category `Γ R` of the actions of `H R` by twists on the categories
 `C_R(p)`. -/
--- Exposed so that `twistLiftTransportIso_eq_mapActionsTransportIso` can be stated.
-@[expose] noncomputable def twistLift :
+noncomputable def twistLift :
     EquivariantGroupoidLift (Γ.obj R) fun p ↦
       letI := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R)
         (hz R)
@@ -246,87 +245,14 @@ equivariant lift over the category `Γ R` of the actions of `H R` by twists on t
     Functor.isEquivalence_refl
 
 /-- The value over `R` for the twisting action is the lift over `R` with its fiber comparisons
-followed by `TauCeti.prescribedActionCharacterFamilyTrans`. -/
+followed by `TauCeti.prescribedActionCharacterFamilyTrans`. The components of this transformation are
+identity functors, so `TauCeti.EquivariantGroupoidLift.mapActionsTransportIso` identifies the
+transport functors of the two lifts, compatibly with identities, composition and the actions. -/
 lemma twistLift_eq_mapActions :
     L.twistLift R = (L.lift R).mapActions
       (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R) fun _ ↦
         Functor.isEquivalence_refl :=
-  rfl
-
-/-- The transport functors of the value over `R` for the twisting action are those of the relative
-lift over `R`. -/
--- The category of the functors is given explicitly: finding it from the prescribed fibers unfolds
--- the family of character fibers, which is slow.
-noncomputable def twistLiftTransportIso {p q : Γ.obj R} (g : p ⟶ q) :
-    Iso (C := (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory ⥤
-        (relativeDiscreteCentralCharacterModules.{u} (χ R q)).FullSubcategory)
-      ((L.twistLift R).transport g) ((L.lift R).transport g) :=
-  -- The components of `prescribedActionCharacterFamilyTrans` are identity functors, by definition.
-  (L.lift R).mapActionsTransportIso (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R)
-    (fun _ ↦ Functor.isEquivalence_refl) g
-
-/-- The identification of the transport functors is the intertwining of
-`TauCeti.EquivariantGroupoidLift.mapActions` by the components of
-`TauCeti.prescribedActionCharacterFamilyTrans`, which are identity functors. -/
-lemma twistLiftTransportIso_eq_mapActionsTransportIso {p q : Γ.obj R} (g : p ⟶ q) :
-    L.twistLiftTransportIso R g =
-      (L.lift R).mapActionsTransportIso (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R)
-        (fun _ ↦ Functor.isEquivalence_refl) g :=
   (rfl)
-
-/-- The identification of the transport functors is compatible with their unit isomorphisms. -/
-@[reassoc]
-lemma twistLiftTransportIso_hom_app_comp_transportId
-    (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) :
-    (L.twistLiftTransportIso R (𝟙 p)).hom.app M ≫ ((L.lift R).transportId p).hom.app M =
-      ((L.twistLift R).transportId p).hom.app M := by
-  -- The components of `prescribedActionCharacterFamilyTrans` are identity functors, by definition.
-  simp only [twistLiftTransportIso_eq_mapActionsTransportIso]
-  exact (L.lift R).mapActionsTransportIso_hom_app_comp_map_transportId
-    (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R) (fun _ ↦ Functor.isEquivalence_refl)
-      p M
-
-/-- The identification of the transport functors is compatible with their composition
-isomorphisms. -/
-@[reassoc]
-lemma twistLiftTransportIso_transportComp_hom_app {p q r : Γ.obj R} (g : p ⟶ q) (h : q ⟶ r)
-    (gh : p ⟶ r) (hgh : g ≫ h = gh)
-    (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) :
-    ((L.twistLift R).transportComp g h gh hgh).hom.app M ≫
-        (L.twistLiftTransportIso R gh).hom.app M =
-      ((L.twistLift R).transport h).map ((L.twistLiftTransportIso R g).hom.app M) ≫
-        (L.twistLiftTransportIso R h).hom.app (((L.lift R).transport g).obj M) ≫
-          ((L.lift R).transportComp g h gh hgh).hom.app M := by
-  -- As for `twistLiftTransportIso_hom_app_comp_transportId`.
-  simp only [twistLiftTransportIso_eq_mapActionsTransportIso]
-  exact (L.lift R).mapActionsTransportIso_transportComp_hom_app
-    (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R) (fun _ ↦ Functor.isEquivalence_refl)
-      g h gh hgh M
-
-/-- The identification of the transport functors commutes with the actions of `H R`, prescribed by
-the family on one side and by twists on the other, through the comparison
-`TauCeti.prescribedActionCharacterFamilyIso` of the two actions. -/
-@[reassoc]
-lemma twistLiftTransportIso_transportCommIso {p q : Γ.obj R} (g : p ⟶ q) (b : H.obj R)
-    (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) :
-    letI := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R q) (hc R) (hR R)
-      (hz R)
-    (L.twistLiftTransportIso R g).hom.app
-          ((EquivariantGroupoidLift.act (prescribedAction
-            (prescribedCharacterFamily χ a hR ha hc hz hχ) R) p b).obj M) ≫
-        ((L.lift R).transportCommIso g b).hom.app M ≫
-          (prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R q b).inv.app
-            (((L.lift R).transport g).obj M) =
-      ((L.twistLift R).transport g).map
-          ((prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R p b).inv.app M) ≫
-        ((L.twistLift R).transportCommIso g b).hom.app M ≫
-          (actionLeft (relativeDiscreteCentralCharacterModules.{u} (χ R q)).FullSubcategory
-            (Discrete.mk b)).map ((L.twistLiftTransportIso R g).hom.app M) := by
-  -- As for `twistLiftTransportIso_hom_app_comp_transportId`.
-  simp only [twistLiftTransportIso_eq_mapActionsTransportIso]
-  exact (L.lift R).mapActionsTransportIso_transportCommIso
-    (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R) (fun _ ↦ Functor.isEquivalence_refl)
-      g b M
 
 /-- The value over `R` for the twisting action is linear over a ring `S` of scalars precisely when
 the relative lift over `R` is. -/

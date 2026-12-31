@@ -37,8 +37,9 @@ commutators over `K[ε, η]/(ε², η²)` are not treated.
 
 * `TauCeti.CurrentAlgebra.ArtinianLift.infinitesimalRestriction`: the restriction of a lift to the
   infinitesimal arrows over `K[ε]`. Its transport functors are those of the pullback of
-  `TauCeti.RelativeEquivariantLift.twistLift`, which
-  `TauCeti.RelativeEquivariantLift.twistLiftTransportIso` identifies with those of the lift.
+  `TauCeti.RelativeEquivariantLift.twistLift`, which are identified with those of the lift by
+  `TauCeti.RelativeEquivariantLift.twistLift_eq_mapActions` and
+  `TauCeti.EquivariantGroupoidLift.mapActionsTransportIso`.
 * `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: the first-order comparisons.
 * `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison.transportIso`: the resulting
   equivariant isomorphisms of transport functors.

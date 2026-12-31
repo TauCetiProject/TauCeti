@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Current.Center
 public import TauCeti.Algebra.Lie.Current.NormalOrder.Basic
 public import TauCeti.Algebra.Lie.Killing.Duality
 
+import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -285,14 +286,7 @@ scalar `-6 / (a dim L)` is not zero. -/
 theorem neg_six_div_mul_finrank_ne_zero [CharZero K] [Nontrivial L]
     (h : (2 * a) • Φ = killingForm K L) : -(6 / (a * Module.finrank K L)) ≠ 0 := by
   have h2 := two_mul_ne_zero_of_smul_eq_killingForm h
-  -- The trace vanishes on an infinite-dimensional space, and the Killing form is not zero.
-  have : FiniteDimensional K L := by
-    by_contra hL
-    refine (LieAlgebra.IsKilling.killingForm_nondegenerate K L).ne_zero ?_
-    ext x y
-    rw [killingForm_apply_apply, LinearMap.trace, dite_eq_right, LinearMap.zero_apply,
-      LinearMap.zero_apply, LinearMap.zero_apply]
-    exact fun ⟨s, ⟨b⟩⟩ ↦ hL (Module.Finite.of_basis b)
+  have : FiniteDimensional K L := finite_of_isKilling
   simp [right_ne_zero_of_mul h2, Module.finrank_pos.ne']
 
 omit [FiniteDimensional K L] in
