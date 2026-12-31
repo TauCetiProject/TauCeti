@@ -68,6 +68,8 @@ sheaf with value a zero object is zero (`CategoryTheory.Sheaf.isZero_constantShe
   with the inverse comparison is the unit of `u^* ⊣ u_*` on sections over `T`.
 * `CategoryTheory.Sheaf.constantSheafCompComposeAndSheafifyIso`: `Sheaf.composeAndSheafify J G`
   sends the constant sheaf with value `X` to the constant sheaf with value `G X`.
+* `CategoryTheory.toSheafify_comp_constantCommuteCompose_inv_app_hom`: the inverse comparison
+  carries the canonical map to the sheafification to the corresponding canonical map.
 * `CategoryTheory.Sheaf.isConstant_constantSheaf_obj`: every constant sheaf
   `(constantSheaf J D).obj X` is constant.
 -/
@@ -137,13 +139,19 @@ lemma toSheafify_comp_constantCommuteCompose_inv_app_hom (M : D) :
       ((constantCommuteCompose J F).inv.app M).hom =
     (Functor.constComp Cᵒᵖ M F).inv ≫
       Functor.whiskerRight (toSheafify J ((Functor.const Cᵒᵖ).obj M)) F := by
+  have h : Functor.whiskerRight (toSheafify J ((Functor.const Cᵒᵖ).obj M)) F ≫
+      ((constantCommuteCompose J F).hom.app M).hom =
+      (Functor.constComp Cᵒᵖ M F).hom ≫
+        toSheafify J ((Functor.const Cᵒᵖ).obj (F.obj M)) := by
+    rw [constantCommuteCompose_hom_app_hom, ← Category.assoc, sheafComposeIso_inv_fac,
+      ← toSheafify_naturality]
+  -- Cancel the comparison isomorphism. The identity on the sheaf is an identity on its
+  -- underlying presheaf by definition, so its composite is reduced by definitional equality.
   rw [← cancel_mono ((constantCommuteCompose J F).hom.app M).hom, Category.assoc]
   rw [← ObjectProperty.FullSubcategory.comp_hom, Iso.inv_hom_id_app,
     ObjectProperty.FullSubcategory.id_hom]
   erw [Category.comp_id]
-  rw [constantCommuteCompose_hom_app_hom, Category.assoc, ← Category.assoc
-    (Functor.whiskerRight _ _), sheafComposeIso_inv_fac, ← toSheafify_naturality]
-  rw [Iso.inv_hom_id_assoc]
+  rw [Category.assoc, h, ← Category.assoc, Iso.inv_hom_id, Category.id_comp]
 
 end ChangeCoefficients
 
