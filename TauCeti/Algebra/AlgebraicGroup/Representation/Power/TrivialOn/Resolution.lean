@@ -127,7 +127,8 @@ such that `P^I` acts trivially on the values of `T` at its terms. Suppose that, 
   followed by an injection, and
 * there are no nonzero morphisms from `T_V(A)` to objects in degrees at most `b`.
 
-Then `P^I` acts trivially on `T_V(A)`. By `tensorThickHull_le_isTrivialOn_mrange`, the condition on
+Then `P^I` acts trivially on `T_V(A)`. If `K` acts FG-continuously on `T_W(A)` through each leg for
+all representations `W` of `G^I`, then by `tensorThickHull_le_isTrivialOn_mrange` the condition on
 the terms of `X` holds if they are in the thick tensor hull of `⨁ i, U_i` for a representation `U`
 of `G` such that `P` acts trivially on `T_U(A)`. -/
 theorem isTrivialOn_mrange_of_isLeftResolution [DecidableEq I] (h𝔞 : IsAdic 𝔞)
