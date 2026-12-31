@@ -17,18 +17,26 @@ import TauCeti.RepresentationTheory.Smooth.Jacquet.Adjunction
 
 Let `P = M ⋉ N` be a parabolic subgroup of a group `G`, given by the projection `φ : P → M` with
 kernel `N` and the inclusion `ι : M → P`. By first adjointness, the normalized Jacquet functor `r_P`
-is left adjoint to normalized parabolic induction `i_P^G`. Therefore
+on smooth representations of `G` is left adjoint to normalized parabolic induction `i_P^G`, if
+conjugation by elements of `N` has modulus `1` on `N`. Therefore
 
 * `i_P^G` preserves injective objects if `r_P` is exact, for instance if `N` is the union of a
   directed family of compact subgroups whose pro-orders are invertible in the coefficient ring;
-* `r_P` preserves projective objects if smooth induction from `P` to `G` is exact, for instance if
-  `G` is locally profinite and `G ⧸ P` is compact.
+* `r_P` preserves projective objects if `i_P^G` is exact, for instance if `G` is locally profinite
+  and `G ⧸ P` is compact.
 
-The first statement needs no section `ι` of `φ`, only that `φ` is a quotient map. So it applies to
-the projection of the rational points of a parabolic subgroup, over a nonarchimedean local field, to
-the quotient by the rational points of its unipotent radical. The second one is a statement about
+There are variants without the condition on the modulus, under stronger exactness hypotheses, on
+functors defined on all smooth representations of `P`: `i_P^G` preserves injective objects if the
+normalized Jacquet functor is exact on smooth representations of `P`, and `r_P` preserves projective
+objects if smooth induction from `P` to `G` is exact. The second one is a statement about
 restriction from `G` to `P`: as a functor on the smooth representations of `P`, the Jacquet functor
 always preserves projective objects.
+
+Inflation along `φ`, and hence unnormalised parabolic induction, preserves injective objects without
+a section `ι` of `φ`: it is enough that `φ` is a quotient map and that the coinvariants of its
+kernel preserve monomorphisms. This applies to the projection of the rational points of a parabolic
+subgroup, over a nonarchimedean local field, to the quotient by the rational points of its unipotent
+radical, if the residue characteristic is a unit in the coefficient ring.
 
 ## Main results
 
@@ -36,16 +44,26 @@ always preserves projective objects.
   `TauCeti.SmoothRep.preservesProjectiveObjects_normalizedJacquetFunctor`: the Jacquet functors on
   smooth representations of `P` preserve projective objects.
 * `TauCeti.SmoothRep.preservesProjectiveObjects_resFunctor_comp_normalizedJacquetFunctor`: `r_P`
-  preserves projective objects on smooth representations of `G`.
+  preserves projective objects on smooth representations of `G` if smooth induction from `P` to `G`
+  preserves epimorphisms.
 * `TauCeti.SmoothRep.preservesInjectiveObjects_normalizedParabolicInd`: `i_P^G` preserves injective
-  objects if `r_P` preserves monomorphisms.
-* `TauCeti.SmoothRep.preservesInjectiveObjects_resFunctor_of_jacquetFunctor`: inflation from `M` to
-  `P` preserves injective objects if the Jacquet functor preserves monomorphisms.
+  objects if the normalized Jacquet functor on smooth representations of `P` preserves
+  monomorphisms.
+* In the namespace `TauCeti.SmoothRep`,
+  `preservesProjectiveObjects_resFunctor_comp_normalizedJacquetFunctor_of_preservesEpimorphisms`
+  and `preservesInjectiveObjects_normalizedParabolicInd_of_preservesMonomorphisms_resFunctor_comp`:
+  `r_P` preserves projective objects if `i_P^G` preserves epimorphisms, and `i_P^G` preserves
+  injective objects if `r_P` preserves monomorphisms. Here `r_P` is a functor on smooth
+  representations of `G`. There are similar results for the unnormalised functors and for twists by
+  any smooth character of `P` that is trivial on `N`.
+* `TauCeti.SmoothRep.preservesInjectiveObjects_resFunctor_of_preservesMonomorphisms_jacquetFunctor`:
+  inflation from `M` to `P` preserves injective objects if the Jacquet functor preserves
+  monomorphisms.
 * `TauCeti.HopfIdeal.preservesInjectiveObjects_resFunctor_leviQuotientMap`,
   `TauCeti.HopfIdeal.preservesInjectiveObjects_parabolicInd`: over a nonarchimedean local field
   whose residue characteristic is a unit in the coefficient ring, inflation from the quotient of the
   rational points of a closed subgroup by those of its unipotent radical preserves injective
-  objects, and so does parabolic induction.
+  objects, and so does unnormalised parabolic induction.
 * `TauCeti.SmoothRep.preservesProjectiveObjects_normalizedJacquetFunctorGL`,
   `TauCeti.SmoothRep.preservesInjectiveObjects_normalizedParabolicIndGL`: the case of `GL m F`.
 
@@ -85,13 +103,69 @@ theorem preservesProjectiveObjects_jacquetFunctor :
 
 /-- **Inflation from the Levi factor preserves injective objects** if the Jacquet functor preserves
 monomorphisms. -/
-theorem preservesInjectiveObjects_resFunctor_of_jacquetFunctor
+theorem preservesInjectiveObjects_resFunctor_of_preservesMonomorphisms_jacquetFunctor
     [(jacquetFunctor.{w} A N ι).PreservesMonomorphisms] :
     (resFunctor.{w} A φ).PreservesInjectiveObjects :=
   Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
     (jacquetResAdjunction A φ ι hι hN)
 
 end Inflation
+
+section Adjunction
+
+variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] {P : Subgroup G} {M : Type v'} [Group M] [TopologicalSpace M]
+  {N : Subgroup P} [N.Normal] (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m)
+  (hN : N = (φ : P →* M).ker)
+
+include hι hN
+
+/-- **The Jacquet functor preserves projective objects** on the smooth representations of `G` if
+unnormalised parabolic induction preserves epimorphisms, for instance if it is exact. -/
+theorem preservesProjectiveObjects_resFunctor_comp_jacquetFunctor_of_preservesEpimorphisms
+    [(parabolicInd.{u, v, v', w} A P φ).PreservesEpimorphisms] :
+    (resFunctor.{max v w} A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G) ⋙
+      jacquetFunctor A N ι).PreservesProjectiveObjects :=
+  Functor.preservesProjectiveObjects_of_adjunction_of_preservesEpimorphisms
+    (jacquetParabolicIndAdjunction.{u, v, v', w} A φ ι hι hN)
+
+/-- **Unnormalised parabolic induction preserves injective objects** if the Jacquet functor on
+smooth representations of `G` preserves monomorphisms, for instance if it is exact. -/
+theorem preservesInjectiveObjects_parabolicInd_of_preservesMonomorphisms_resFunctor_comp
+    [(resFunctor.{max v w} A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G) ⋙
+      jacquetFunctor A N ι).PreservesMonomorphisms] :
+    (parabolicInd.{u, v, v', w} A P φ).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (jacquetParabolicIndAdjunction.{u, v, v', w} A φ ι hι hN)
+
+variable [SeparatelyContinuousMul M] {δ : P →* Aˣ} (hδ : IsSmoothCharacter δ)
+  (hδN : ∀ n ∈ N, δ n = 1)
+
+include hδN
+
+/-- **Twisted Jacquet functors preserve projective objects** on the smooth representations of `G`
+if parabolic induction twisted by `δ` preserves epimorphisms. Here `δ` is a smooth character of `P`
+that is trivial on `N`. -/
+theorem preservesProjectiveObjects_resFunctor_comp_jacquetFunctor_comp_twist
+    [(twistedParabolicInd.{u, v, v', w} A P φ hδ).PreservesEpimorphisms] :
+    (resFunctor.{max v w} A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G) ⋙
+      jacquetFunctor A N ι ⋙
+        twist (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv).PreservesProjectiveObjects :=
+  Functor.preservesProjectiveObjects_of_adjunction_of_preservesEpimorphisms
+    (twistedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hδ hδN)
+
+/-- **Twisted parabolic induction preserves injective objects** if the twisted Jacquet functor on
+smooth representations of `G` preserves monomorphisms. Here the twist is by a smooth character `δ`
+of `P` that is trivial on `N`. -/
+theorem preservesInjectiveObjects_twistedParabolicInd_of_preservesMonomorphisms_resFunctor_comp
+    [(resFunctor.{max v w} A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G) ⋙
+      jacquetFunctor A N ι ⋙
+        twist (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv).PreservesMonomorphisms] :
+    (twistedParabolicInd.{u, v, v', w} A P φ hδ).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (twistedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hδ hδN)
+
+end Adjunction
 
 section Normalized
 
@@ -113,8 +187,8 @@ theorem preservesProjectiveObjects_normalizedJacquetFunctor :
   inferInstance
 
 /-- **The normalized Jacquet functor `r_P` preserves projective objects** on the smooth
-representations of `G` if smooth induction from `P` to `G` preserves epimorphisms. This holds if `G`
-is locally profinite and `G ⧸ P` is compact. -/
+representations of `G` if smooth induction from `P` to `G` preserves epimorphisms, on all smooth
+representations of `P`. This holds if `G` is locally profinite and `G ⧸ P` is compact. -/
 theorem preservesProjectiveObjects_resFunctor_comp_normalizedJacquetFunctor
     [(indFunctor.{u, v, w} A P).PreservesEpimorphisms] :
     (resFunctor.{max v w} A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G) ⋙
@@ -123,7 +197,9 @@ theorem preservesProjectiveObjects_resFunctor_comp_normalizedJacquetFunctor
   inferInstance
 
 /-- **Normalized parabolic induction `i_P^G` preserves injective objects** if the normalized Jacquet
-functor `r_P` preserves monomorphisms, for instance if it is exact. -/
+functor on smooth representations of `P` preserves monomorphisms. This asks more than exactness of
+`r_P` on smooth representations of `G`, but nothing about the modulus of conjugation by elements of
+`N`. -/
 theorem preservesInjectiveObjects_normalizedParabolicInd
     [(normalizedJacquetFunctor.{u, v, v', max v w} A ι hP hq h r).PreservesMonomorphisms] :
     (normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).PreservesInjectiveObjects :=
@@ -132,9 +208,38 @@ theorem preservesInjectiveObjects_normalizedParabolicInd
     Functor.preservesMonomorphisms_of_preserves_of_reflects _
       (twist ((N.modulusChar hP hq h r).comp (ι : M →* P))⁻¹
         ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv)
-  have := preservesInjectiveObjects_resFunctor_of_jacquetFunctor.{u, v, v', max v w} (A := A) φ ι hι
-    hN
+  have := preservesInjectiveObjects_resFunctor_of_preservesMonomorphisms_jacquetFunctor.{u, v, v',
+    max v w} (A := A) φ ι hι hN
   inferInstance
+
+variable (hmod : ∀ p : P, (p : G) ∈ N → N.conjModulus (Subgroup.inclusion hP p) = 1)
+
+include hmod
+
+/-- **The normalized Jacquet functor `r_P` preserves projective objects** on the smooth
+representations of `G` if normalized parabolic induction `i_P^G` preserves epimorphisms, for
+instance if it is exact. Here conjugation by an element of `N` has modulus `1` on `N`, which holds
+if `N` is a union of compact subgroups. -/
+theorem
+    preservesProjectiveObjects_resFunctor_comp_normalizedJacquetFunctor_of_preservesEpimorphisms
+    [(normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).PreservesEpimorphisms] :
+    (resFunctor.{max v w} A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G) ⋙
+      normalizedJacquetFunctor A ι hP hq h r).PreservesProjectiveObjects :=
+  preservesProjectiveObjects_resFunctor_comp_jacquetFunctor_comp_twist.{u, v, v', w} φ ι hι hN
+    (Subgroup.isSmoothCharacter_modulusChar hP hq h r) fun n hn ↦
+      Subgroup.modulusChar_apply_eq_one hP hq h r (hmod n hn)
+
+/-- **Normalized parabolic induction `i_P^G` preserves injective objects** if the normalized Jacquet
+functor `r_P` on smooth representations of `G` preserves monomorphisms, for instance if it is exact.
+Here conjugation by an element of `N` has modulus `1` on `N`, which holds if `N` is a union of
+compact subgroups. -/
+theorem preservesInjectiveObjects_normalizedParabolicInd_of_preservesMonomorphisms_resFunctor_comp
+    [(resFunctor.{max v w} A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G) ⋙
+      normalizedJacquetFunctor A ι hP hq h r).PreservesMonomorphisms] :
+    (normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).PreservesInjectiveObjects :=
+  preservesInjectiveObjects_twistedParabolicInd_of_preservesMonomorphisms_resFunctor_comp.{u, v, v',
+    w} φ ι hι hN (Subgroup.isSmoothCharacter_modulusChar hP hq h r) fun n hn ↦
+      Subgroup.modulusChar_apply_eq_one hP hq h r (hmod n hn)
 
 end Normalized
 
@@ -187,8 +292,8 @@ theorem preservesInjectiveObjects_resFunctor_leviQuotientMap (B : HopfIdeal F G)
   have hcK' (i) : CompactSpace (K' i) :=
     (Subgroup.subgroupOfContinuousMulEquivOfLe (hle i)).symm.toHomeomorph.compactSpace
   exact preservesInjectiveObjects_resFunctor_of_hasUnitProOrder _ (QuotientGroup.isQuotientMap_mk _)
-    (K := K') (Monotone.directed_le fun i j hij ↦ Subgroup.comap_mono (hK hij))
-    ((QuotientGroup.ker_mk' _).trans <|
+    (K := K') (Monotone.directed_le fun i j hij ↦ Subgroup.subgroupOf_mono _ (hK hij))
+    ((QuotientTopGroup.ker_mk _).trans <|
       (congrArg (Subgroup.subgroupOf · _) hN).trans (Subgroup.subgroupOf_iSup hle))
     fun i ↦ (Subgroup.hasUnitProOrder_subgroupOf_iff (hle i)).2 (hKA i).2
 
