@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
 /-!
 # Energies of the kernel of a characteristic function

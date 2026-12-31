@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 import TauCeti.Analysis.Bochner.CharFun.CompactSupport
 import TauCeti.Analysis.Bochner.CharFun.Energy
 import TauCeti.Analysis.Bochner.CharFun.PositiveDefinite
+import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
@@ -156,8 +157,7 @@ end Spectral
 section Separation
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [SecondCountableTopology E] {μ ν Λ : Measure E} [IsFiniteMeasure Λ]
-  {k : E → E → ℝ}
+  [BorelSpace E] {μ ν Λ : Measure E} [IsFiniteMeasure Λ] {k : E → E → ℝ}
 
 /-- **A kernel whose spectral measure charges every nonempty open set separates finite
 measures.** -/
@@ -165,6 +165,9 @@ theorem kernelMeanEmbedding_inj_of_isOpenPosMeasure [Λ.IsOpenPosMeasure]
     (hk : Matrix.PosSemidef k) (hΛ : ∀ x y, (k x y : ℂ) = charFun Λ (x - y)) [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] : hk.kernelMeanEmbedding μ = hk.kernelMeanEmbedding ν ↔ μ = ν := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  -- A finite measure that charges every nonempty open set lives on a second-countable space.
+  have := TauCeti.secondCountableTopology_of_measure_ball_ne_top (μ := Λ)
+    fun _ _ ↦ measure_ne_top Λ _
   have h0 : ∫ q, ‖charFun μ q - charFun ν q‖ ^ 2 ∂Λ = 0 := by
     rw [← hk.mmd_sq_eq_integral_charFun hΛ, hk.mmd_eq_zero_iff.mpr h, zero_pow two_ne_zero]
   have hc : Continuous fun q ↦ ‖charFun μ q - charFun ν q‖ ^ 2 :=

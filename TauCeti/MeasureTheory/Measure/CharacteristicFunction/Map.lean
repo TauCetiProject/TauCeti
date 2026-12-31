@@ -44,9 +44,8 @@ theorem charFun_map_inner (P : Measure E) (u : E) (s : ℝ) :
   rw [charFun_apply_real, charFun_apply, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [inner_smul_right, Complex.ofReal_mul]
 
-omit [OpensMeasurableSpace E] in
 /-- Centring at `m` multiplies the characteristic function by the phase `exp (-i ⟪m, t⟫)`. -/
-theorem _root_.AEMeasurable.charFun_map_sub_const [BorelSpace E] {Ω : Type*} [MeasurableSpace Ω]
+theorem _root_.AEMeasurable.charFun_map_sub_const [MeasurableAdd E] {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → E} (hX : AEMeasurable X P) (m t : E) :
     charFun (P.map fun ω ↦ X ω - m) t =
       Complex.exp (-(⟪m, t⟫ * Complex.I)) * charFun (P.map X) t := by
