@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PositiveTwist
 
@@ -38,8 +39,8 @@ also on the punctured disc.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.existsUnique_mulVec_puncturedDiscFrobenius_sub_eq`: existence and
-  uniqueness of the extension.
+* `existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq`, in the
+  namespace `TauCeti.RamifiedWittVector`: existence and uniqueness of the extension.
 * `TauCeti.RamifiedWittVector.exists_forall_mulVec_puncturedDiscFrobenius_sub_eq`: solutions of
   `π ^ (-n) V φ(x) - x = y` on the punctured disc for all sufficiently large `n`.
 
@@ -132,8 +133,8 @@ Let `M` be a matrix and `y` a vector over `B_(0,r]`. If a vector `x` over the fu
 with exponents in `[r, q r]` satisfies `M φ(x) - x = y` on the circle with exponent `r`, then it is
 the restriction of a unique vector over `B_(0,q r]` that satisfies this equation on the punctured
 disc with exponents in `(0, r]`. -/
-theorem existsUnique_mulVec_puncturedDiscFrobenius_sub_eq {M : Matrix κ κ (D r)} {y : κ → D r}
-    {x : κ → B₁}
+theorem existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq
+    {M : Matrix κ κ (D r)} {y : κ → D r} {x : κ → B₁}
     (hx : M.map res *ᵥ (boundaryFrobenius hpow hπ hc hr ∘ x) -
       boundaryRestrict hpow hπ hc hr ∘ x = res ∘ y) :
     ∃! X : κ → D (q * r), puncturedDiscToInterval hr r≤qr le_rfl ∘ X = x ∧
@@ -159,9 +160,8 @@ theorem existsUnique_mulVec_puncturedDiscFrobenius_sub_eq {M : Matrix κ κ (D r
       exact exists_restrict_eq_of_mul hx hv _ hqv X hX
   choose Y hY using fun k ↦ hext k _ (hu0 k) (hur k) (by field_simp)
   -- The extensions are compatible, because restriction is injective.
-  have hcof (s : ℝ) (hs : 0 < s) (_ : s ≤ q * r) : ∃ k : ℕ, r / q ^ k ≤ s := by
-    obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (r / s) hq
-    exact ⟨k, (div_lt_comm₀ hs (by positivity)).1 hk |>.le⟩
+  have hcof (s : ℝ) (hs : 0 < s) (_ : s ≤ q * r) : ∃ k : ℕ, r / q ^ k ≤ s :=
+    (exists_div_pow_lt r hq hs).imp fun _ ↦ le_of_lt
   have hX (i : κ) := (existsUnique_puncturedDiscToInterval_eq hu0
     (fun k ↦ (hur k).trans r≤qr) hcof (fun k ↦ Y k i) fun k l hkl ↦
       intervalRingRestrict_injective (hur l) r≤qr le_rfl (by
@@ -207,7 +207,8 @@ theorem exists_forall_mulVec_puncturedDiscFrobenius_sub_eq [DecidableEq κ]
   refine ⟨N, fun n hn y ↦ ?_⟩
   obtain ⟨C, hC⟩ := hN n hn
   obtain ⟨x, hx, -⟩ := hC (puncturedDiscToInterval hr le_rfl le_rfl ∘ y)
-  obtain ⟨X, ⟨-, hX⟩, -⟩ := existsUnique_mulVec_puncturedDiscFrobenius_sub_eq hr
+  obtain ⟨X, ⟨-, hX⟩, -⟩ :=
+    existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq hr
     (M := puncturedDiscUniformizer hpow hπ hc r ^ (-n) •
       V.map (puncturedDiscRestrict hpow hπ hc r≤qr)) (y := y) (x := x) (by
     rw [← hx, ← Matrix.smul_mulVec]

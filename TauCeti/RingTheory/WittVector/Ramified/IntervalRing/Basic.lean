@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
-import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
 
@@ -291,6 +291,10 @@ theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
   RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
     (norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs) n x
 
+/-- **The norm of `B_[r,s]` is power-multiplicative.** -/
+theorem isPowMul_norm_intervalRing : IsPowMul (‖·‖ : B → ℝ) :=
+  (IntervalLocalization.isPowMul_norm hpow hπ hc hr hs).completion
+
 /-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
 vectors. -/
 theorem intervalRing_ringHom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]
@@ -337,36 +341,29 @@ theorem algebraMap_intervalRing_eq_zero_or_isUnit (a : O) :
     rw [map_mul, map_pow, norm_algebraMap_self_pow_mul_intervalRing]
     exact mul_le_of_le_one_right (pow_nonneg hc.1.le n) (norm_algebraMap_intervalRing_le_one x)
 
-/-- **The action of `π` multiplies the norm by `c`**, on every seminormed group with a bounded
-action of `B_[r,s]`, for instance on vectors over `B_[r,s]`. The action need not be additive. -/
-@[simp]
-theorem norm_intervalRingUniformizer_smul {E : Type*} [SeminormedAddGroup E]
-    [MulActionWithZero B E] [IsBoundedSMul B E] (v : E) :
-    ‖intervalRingUniformizer hpow hπ hc hr hs • v‖ = c * ‖v‖ := by
-  set u := intervalRingUniformizer hpow hπ hc hr hs with hu
-  have h (x : B) : ‖(u : B) * x‖ = c * ‖x‖ := by
-    rw [hu, coe_intervalRingUniformizer, norm_algebraMap_self_mul_intervalRing]
-  have h₁ : ‖(1 : B)‖ ≤ 1 := by
-    simpa only [map_one] using norm_algebraMap_intervalRing_le_one
-      (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) (1 : O)
-  have hle : ‖(u : B)‖ ≤ c := by
-    simpa only [mul_one] using (h 1).trans_le (mul_le_of_le_one_right hc.1.le h₁)
-  have hle' : ‖((u⁻¹ : Bˣ) : B)‖ ≤ c⁻¹ := by
-    rwa [← mul_one c⁻¹, le_inv_mul_iff₀ hc.1, ← h, Units.mul_inv]
-  refine ((norm_smul_le (u : B) v).trans (by gcongr)).antisymm ?_
-  rw [← le_inv_mul_iff₀ hc.1]
-  calc ‖v‖ = ‖((u⁻¹ : Bˣ) : B) • u • v‖ := by rw [← Units.smul_def, inv_smul_smul]
-    _ ≤ c⁻¹ * ‖u • v‖ := (norm_smul_le _ _).trans (by gcongr)
-
-/-- The action of an integer power `π ^ n` multiplies the norm of a seminormed group with a bounded
-action of `B_[r,s]` by `c ^ n`. -/
+/-- **The action of an integer power `π ^ n` multiplies the norm by `c ^ n`**, on every seminormed
+group with a bounded action of `B_[r,s]`, for instance on vectors over `B_[r,s]`. The action need
+not be additive. -/
 @[simp]
 theorem norm_intervalRingUniformizer_zpow_smul {E : Type*} [SeminormedAddGroup E]
     [MulActionWithZero B E] [IsBoundedSMul B E] (n : ℤ) (v : E) :
     ‖intervalRingUniformizer hpow hπ hc hr hs ^ n • v‖ = c ^ n * ‖v‖ := by
-  simpa [Units.smul_def (Units.mk0 c hc.1.ne' ^ n)] using apply_zpow_smul (f := (‖·‖ : E → ℝ))
-    (a := intervalRingUniformizer hpow hπ hc hr hs) (b := Units.mk0 c hc.1.ne')
-    (norm_intervalRingUniformizer_smul hpow hπ hc hr hs) n v
+  rcases subsingleton_or_nontrivial B with _ | _
+  · have := MulActionWithZero.subsingleton B E
+    simp [Subsingleton.elim v 0]
+  have := (isPowMul_norm_intervalRing hpow hπ hc hr hs).normOneClass
+  have h (x : B) : ‖(intervalRingUniformizer hpow hπ hc hr hs : B) * x‖ = c * ‖x‖ := by
+    rw [coe_intervalRingUniformizer, norm_algebraMap_self_mul_intervalRing]
+  have hu : ‖(intervalRingUniformizer hpow hπ hc hr hs : B)‖ = c := by simpa using h 1
+  rw [Units.smul_def, NormedRing.norm_units_zpow_smul_of_norm_mul (by simpa only [hu] using h), hu]
+
+/-- The action of `π` multiplies the norm of a seminormed group with a bounded action of `B_[r,s]`
+by `c`. -/
+@[simp]
+theorem norm_intervalRingUniformizer_smul {E : Type*} [SeminormedAddGroup E]
+    [MulActionWithZero B E] [IsBoundedSMul B E] (v : E) :
+    ‖intervalRingUniformizer hpow hπ hc hr hs • v‖ = c * ‖v‖ := by
+  simpa only [zpow_one] using norm_intervalRingUniformizer_zpow_smul hpow hπ hc hr hs 1 v
 
 /-- The action of the inverse of `π ^ n` divides the norm of a seminormed group with a bounded
 action of `B_[r,s]` by `c ^ n`. This is the simp-normal form of
@@ -460,10 +457,6 @@ theorem isPseudoUniformizer_teichmuller_intervalRing {a : A} (ha : IsUnit a) (ha
   rw [norm_teichmuller_intervalRing]
   exact max_lt (Real.rpow_lt_one (apply_nonneg f a) ha1 hr)
     (Real.rpow_lt_one (apply_nonneg f a) ha1 hs)
-
-/-- **The norm of `B_[r,s]` is power-multiplicative.** -/
-theorem isPowMul_norm_intervalRing : IsPowMul (‖·‖ : B → ℝ) :=
-  (IntervalLocalization.isPowMul_norm hpow hπ hc hr hs).completion
 
 /-- The power-bounded elements of `B_[r,s]` are those of norm at most `1`. -/
 @[simp]
