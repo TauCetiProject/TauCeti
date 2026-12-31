@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite.Uniform
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
-import TauCeti.Analysis.Matrix.Exponential.Kolmogorov
+import TauCeti.Analysis.ODE.FiniteCodimension
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.RingTheory.Finiteness.Cofinite

@@ -13,9 +13,13 @@ public import TauCeti.Topology.Path.Extend.Real
 
 Time translation on the points of a set `S` defines `Flow.orbitRelOn`, with no separation
 assumption on the phase space; reversing time does not change it (`Flow.orbitRelOn_reverse`). If
-`S` is invariant, flowing a point does not change its class (`Flow.quotient_mk_restrict_apply`),
-and the projection from `S` to the quotient is open (`Flow.isOpenMap_quotient_mk_orbitRelOn`). So
-convergence of classes lifts to convergence of time translates of representatives
+`S` is invariant, flowing a point does not change its class (`Flow.quotient_mk_restrict_apply`), so
+convergence of time translates of points gives convergence of their classes
+(`Flow.tendsto_quotient_mk_of_tendsto_apply`), and the quotient is compact when it is
+pseudometrizable and every sequence has such convergent translates of a subsequence
+(`Flow.compactSpace_quotient_orbitRelOn`). The projection from `S` to the quotient is open
+(`Flow.isOpenMap_quotient_mk_orbitRelOn`). So, conversely, convergence of classes lifts to
+convergence of time translates of representatives
 (`Flow.neBot_comap_fst_inf_comap_of_tendsto_quotient_mk`). For the connecting set
 `S = Wᵘ(p) ∩ Wˢ(q)` the relation `Flow.orbitRelOn` is `Flow.connectingOrbitSetoid`, whose quotient
 represents unparametrized connecting orbits; unions of connecting sets, such as the trajectories
@@ -84,6 +88,34 @@ theorem orbitRelOn_reverse (φ : _root_.Flow ℝ E) (S : Set E) :
 theorem quotient_mk_restrict_apply (hS : IsInvariant φ S) (t : ℝ) (x : ↥S) :
     Quotient.mk (orbitRelOn φ S) (φ.restrict hS t x) = Quotient.mk _ x :=
   Quotient.eq.2 ((orbitRelOn_apply _ _).2 ⟨t, (coe_restrict_apply ..).symm⟩)
+
+/-- **Convergence in the quotient by time translation.** If time translates `φ (τ i) (G i)` of
+points `G i` of an invariant set `S` converge to a point `w` of `S`, then the classes of the `G i`
+converge to the class of `w`. -/
+theorem tendsto_quotient_mk_of_tendsto_apply (hS : IsInvariant φ S) {ι : Type*} {l : Filter ι}
+    {G : ι → S} {τ : ι → ℝ} {w : S} (h : Tendsto (fun i ↦ φ (τ i) (G i).val) l (𝓝 w.val)) :
+    Tendsto (fun i ↦ Quotient.mk (orbitRelOn φ S) (G i)) l (𝓝 (Quotient.mk _ w)) := by
+  have hG : (fun i ↦ Quotient.mk (orbitRelOn φ S) (G i)) =
+      fun i ↦ Quotient.mk _ (φ.restrict hS (τ i) (G i)) :=
+    funext fun i ↦ (quotient_mk_restrict_apply hS _ _).symm
+  rw [hG]
+  exact (continuous_quotient_mk'.tendsto w).comp
+    (tendsto_subtype_rng.2 (by simpa only [coe_restrict_apply] using h))
+
+/-- **Compactness of the quotient by time translation.** If the quotient of an invariant set `S` by
+time translation is pseudometrizable, and every sequence in `S` has a subsequence some time
+translates of which converge to a point of `S`, then the quotient is compact. -/
+theorem compactSpace_quotient_orbitRelOn
+    [TopologicalSpace.PseudoMetrizableSpace (Quotient (orbitRelOn φ S))]
+    (hS : IsInvariant φ S)
+    (h : ∀ G : ℕ → S, ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ (τ : ℕ → ℝ) (w : S),
+      Tendsto (fun n ↦ φ (τ n) (G (ψ n)).val) atTop (𝓝 w.val)) :
+    CompactSpace (Quotient (orbitRelOn φ S)) := by
+  refine isCompact_univ_iff.1 (IsSeqCompact.isCompact fun q _ ↦ ?_)
+  choose G hG using fun k ↦ Quotient.exists_rep (q k)
+  obtain ⟨ψ, hψ, τ, w, hw⟩ := h G
+  refine ⟨Quotient.mk _ w, mem_univ _, ψ, hψ, ?_⟩
+  simpa only [Function.comp_def, hG] using tendsto_quotient_mk_of_tendsto_apply hS hw
 
 /-- The projection from an invariant set `S` to its quotient by time translation is open. -/
 theorem isOpenMap_quotient_mk_orbitRelOn (hS : IsInvariant φ S) :

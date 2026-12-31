@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite
-import TauCeti.Analysis.Matrix.Exponential.Kolmogorov
+import TauCeti.Analysis.ODE.FiniteCodimension
 import TauCeti.Geometry.Lie.Exponential.Generation
 
 /-!

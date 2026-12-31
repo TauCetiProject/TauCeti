@@ -398,6 +398,24 @@ theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^
   apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
   exact D.chainLength_sq_mem.2.trans (by nlinarith only [Nat.mul_le_mul_right x hx₄])
 
+/-- Twice the product of the quadratic discriminant prime and the dyadic chain length is at most
+the short cutoff. -/
+theorem two_mul_d_mul_chainLength_le_x (D : AdmissibleData P vacuumBound x) :
+    2 * P.d * 2 ^ D.e ≤ x := by
+  have hd4 : (P.d : ℝ) ^ 4 ≤ (x : ℝ) :=
+    (pow_le_pow_left₀ (Nat.cast_nonneg _)
+      ((le_max_right _ _).trans (le_max_right _ _)) 4).trans
+      (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
+  have hd4N : P.d ^ 4 ≤ x := by exact_mod_cast hd4
+  have hx256 : 256 ≤ x := (by decide : 256 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
+  apply le_of_pow_le_pow_left₀ (n := 4) (by decide) (Nat.zero_le _)
+  calc (2 * P.d * 2 ^ D.e) ^ 4 = 16 * P.d ^ 4 * ((2 ^ D.e) ^ 2) ^ 2 := by ring
+    _ ≤ 16 * x * (4 * x) ^ 2 :=
+        Nat.mul_le_mul (Nat.mul_le_mul_left 16 hd4N) (Nat.pow_le_pow_left D.chainLength_sq_mem.2 2)
+    _ = 256 * x ^ 3 := by ring
+    _ ≤ x * x ^ 3 := Nat.mul_le_mul_right _ hx256
+    _ = x ^ 4 := by ring
+
 /-- The dyadic chain length is at most the target rank. -/
 theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
   D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
