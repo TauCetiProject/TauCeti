@@ -287,7 +287,7 @@ theorem characterMap_id : M.characterMap M (.id P) = .id _ := by
 
 /-- The homomorphisms of character lattices compose. -/
 @[simp]
-theorem characterMap_comp (f' : P'.Hom P'') (f : P.Hom P') :
+theorem characterMap_comp_characterMap (f' : P'.Hom P'') (f : P.Hom P') :
     (M'.characterMap M'' f').comp (M.characterMap M' f) = M.characterMap M'' (f'.comp f) := by
   refine AddMonoidHom.ext fun x ↦ ?_
   obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x

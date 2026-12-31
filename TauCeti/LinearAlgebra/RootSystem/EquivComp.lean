@@ -39,8 +39,9 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
-* `RootPairing.Equiv.weightEquiv_toLinearMap`: the weight-space equivalence, as a linear map, is the
-  weight map of the underlying morphism.
+* `RootPairing.Equiv.weightEquiv_toLinearMap` and `RootPairing.Equiv.coweightEquiv_toLinearMap`: the
+  weight- and coweight-space equivalences, as linear maps, are the weight and coweight maps of the
+  underlying morphism.
 * `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
@@ -107,6 +108,13 @@ theorem toHom_id : (RootPairing.Equiv.id P).toHom = .id P :=
 theorem weightEquiv_toLinearMap (e : P.Equiv Q) :
     e.weightEquiv.toLinearMap = e.toHom.weightMap :=
   LinearMap.ext e.weightEquiv_apply
+
+/-- As a linear map, the coweight-space equivalence is the coweight map of the underlying
+morphism. -/
+@[simp]
+theorem coweightEquiv_toLinearMap (e : P.Equiv Q) :
+    e.coweightEquiv.toLinearMap = e.toHom.coweightMap :=
+  LinearMap.ext e.coweightEquiv_apply
 
 /-- The inverse of the weight-space equivalence sends the root with the image index to the original
 root. -/

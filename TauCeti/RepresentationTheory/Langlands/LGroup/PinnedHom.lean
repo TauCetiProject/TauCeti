@@ -39,8 +39,9 @@ the dual actions by `RootPairing.Base.dualGaloisAction_toHom_comp_flip`.
 
 * `TauCeti.Langlands.LGroup.pinnedHom_inl_torusPoints`: the homomorphism on the dual tori.
 * `TauCeti.Langlands.LGroup.pinnedHom_eq`: it depends only on the morphism of root data.
-* `TauCeti.Langlands.LGroup.pinnedHom_comp` and `TauCeti.Langlands.LGroup.mapValue_pinnedHom`:
-  compatibility with composition and with change of coefficients.
+* `TauCeti.Langlands.LGroup.pinnedHom_comp_pinnedHom` and
+  `TauCeti.Langlands.LGroup.mapValue_pinnedHom`: compatibility with composition and with change of
+  coefficients.
 * `TauCeti.Langlands.LGroup.pinnedHom_surjective`: over a base field of characteristic zero, a
   pinned homomorphism is surjective on L-groups with coefficients in an algebraically closed field
   if the morphism of root data is injective on weights.
@@ -138,7 +139,7 @@ theorem pinnedHom_id :
 
 /-- **The homomorphisms of L-groups compose.** -/
 @[simp]
-theorem pinnedHom_comp :
+theorem pinnedHom_comp_pinnedHom :
     (pinnedHom K h L L' ha).comp (pinnedHom K h' L' L'' ha') =
       pinnedHom K (h'.comp h) L L'' (fun γ ↦ by
         rw [← RootPairing.Hom.comp_assoc, ha', RootPairing.Hom.comp_assoc, ha,
