@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.Semisimple
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
 public import TauCeti.RingTheory.Jacobson.Semilocal
+import TauCeti.CategoryTheory.Functor.RingEquivEnd
 
 /-!
 # Semilocal preadditive categories
@@ -135,9 +136,7 @@ theorem _root_.CategoryTheory.Functor.isSemilocalCategory_of_fullyFaithful {D : 
     [IsSemilocalCategory D] : IsSemilocalCategory C where
   -- The functor identifies the endomorphism ring of `X` with that of its image.
   isSemilocalRing_end X :=
-    (RingEquiv.ofBijective (F.mapEndRingHom X)
-      ⟨by rw [Functor.coe_mapEndRingHom, Functor.mapEnd_injective_iff]; exact F.map_injective,
-        F.mapEndRingHom_surjective X⟩).symm.isSemilocalRing
+    ((Functor.FullyFaithful.ofFullyFaithful F).ringEquivEnd X).symm.isSemilocalRing
 
 /-- **The one-object category of a ring is semilocal exactly when the ring is semilocal.** -/
 @[simp]

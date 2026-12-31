@@ -40,7 +40,7 @@ Alon, Seymour and Thomas measure distances in a graph made of `k - 1` copies of 
 
 * N. Alon, P. Seymour and R. Thomas, *A separator theorem for nonplanar graphs*,
   J. Amer. Math. Soc. 3 (1990), 801-808, <https://doi.org/10.1090/S0894-0347-1990-1065053-0>,
-  Lemma 2.1.
+  item (2.1).
 -/
 
 public section

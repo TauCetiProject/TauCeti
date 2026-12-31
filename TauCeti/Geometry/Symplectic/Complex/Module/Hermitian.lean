@@ -42,9 +42,21 @@ real part of `H` here.
   `H` is conjugate symmetric.
 * `TauCeti.AlmostComplexStructure.complexFormOfIm_self_pos`: `0 < H (v, v)` when `B v v = 0` (for
   instance for alternating `B`) and `0 < B (J v) v`.
+* `LinearMap.BilinForm.IsAlt.apply_I_smul_comm`: on a complex module, an alternating real form `B`
+  invariant under multiplication by `i` satisfies `B (i v, w) = B (i w, v)`.
 -/
 
 public section
+
+/-- On a complex module, an alternating real bilinear form `B` invariant under multiplication by `i`
+becomes symmetric after multiplying its first argument by `i`: `B (i v, w) = B (i w, v)`. This is
+`TauCeti.AlmostComplexStructure.bilinForm_apply_left_symm` for the complex structure `v ↦ i v`. -/
+theorem LinearMap.BilinForm.IsAlt.apply_I_smul_comm {V : Type*} [AddCommGroup V] [Module ℝ V]
+    [Module ℂ V] [IsScalarTower ℝ ℂ V] {B : LinearMap.BilinForm ℝ V} (hB : B.IsAlt)
+    (hI : ∀ v w, B (Complex.I • v) (Complex.I • w) = B v w) (v w : V) :
+    B (Complex.I • v) w = B (Complex.I • w) v := by
+  simpa using (TauCeti.AlmostComplexStructure.ofComplexModule V).bilinForm_apply_left_symm hB
+    (by simpa using hI) v w
 
 namespace TauCeti.AlmostComplexStructure
 

@@ -8,10 +8,15 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
-# Integrals over growing time windows are càdlàg
+# Integrals and càdlàg functions
+
+## Integrals over growing time windows are càdlàg
 
 For a measure `μ` on `ℝ≥0 × E`, a measurable set `B ⊆ E` and a function `g` integrable on every
 window `(0, t] × B`, dominated convergence over pointwise converging sets
@@ -39,6 +44,14 @@ also after removing a null set of marks from `B`
 (`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`). If `μ` is finite on the windows
 `[0, t] × B` with `ν B < ∞`, for a σ-finite measure `ν` on `E`, then `μ` is σ-finite
 (`MeasureTheory.sigmaFinite_of_measure_Iic_prod_lt_top`).
+
+## Integrability of the left values
+
+The left values `w(s-)` of a càdlàg function `w` on a linear order whose closed intervals are
+compact are integrable on `(a, t]` against every measure which is finite on `(a, t]`
+(`IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio`). They are described, as in
+`TauCeti.Topology.Order.Cadlag`, by a function `w'` with
+`Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s))` for `s ∈ (a, t]`.
 -/
 
 public section
@@ -222,3 +235,30 @@ theorem sigmaFinite_of_measure_Iic_prod_lt_top {ν : Measure E} [SigmaFinite ν]
       iUnion_spanningSets, univ_prod_univ]
 
 end MeasureTheory
+
+open MeasureTheory in
+/-- **The left values of a càdlàg function are integrable** on `(a, t]` against every measure which
+is finite on `(a, t]`. The closed intervals of the time set are assumed to be compact, but its
+topology need not be second countable. For a vector measure, see
+`IsCadlag.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio`. -/
+theorem IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio {X E : Type*}
+    [LinearOrder X] [TopologicalSpace X] [OrderTopology X] [CompactIccSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [NormedAddCommGroup E] {a t : X} {w w' : X → E} (hw : IsCadlag w)
+    (hw' : ∀ s ∈ Ioc a t, Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s))) {ν : Measure X}
+    (hν : ν (Ioc a t) ≠ ⊤) : IntegrableOn w' (Ioc a t) ν := by
+  classical
+  have : IsFiniteMeasure (ν.restrict (Ioc a t)) := isFiniteMeasure_restrict.2 hν
+  -- `w'` is a uniform limit on `(a, t]` of step functions on finite grids.
+  refine integrable_of_forall_exists_norm_sub_le fun ε hε ↦ ?_
+  obtain ⟨P, haP, htP, hP⟩ := hw.exists_finset_forall_gridNext_dist_le hw' hε
+  refine ⟨fun x ↦ ∑ s ∈ {s ∈ P | s ∈ Ico a t}, (Ioc s (P.gridNext s)).indicator (fun _ ↦ w s) x,
+    integrable_finsetSum _ fun s _ ↦ (integrable_const _).indicator measurableSet_Ioc,
+    ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ ?_⟩
+  rw [← Finset.biUnion_Ioc_gridNext haP htP] at hx
+  obtain ⟨s, hs, hxs⟩ := mem_iUnion₂.1 hx
+  have hsP := Finset.mem_filter.1 hs
+  dsimp only
+  rw [Finset.sum_indicator_apply_of_mem
+    (P.pairwiseDisjoint_Ioc_gridNext.subset (Finset.coe_subset.2 (Finset.filter_subset _ _)))
+    hs hxs, ← dist_eq_norm]
+  exact (hP s hsP.1 hsP.2).2 x hxs

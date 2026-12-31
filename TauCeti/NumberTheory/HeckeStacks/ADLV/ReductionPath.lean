@@ -33,6 +33,8 @@ the existence of reduction polynomials.
   the double coset to the other.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_mul_mul_inv_map`: nonemptiness for
   `s w σ(s)⁻¹` implies nonemptiness for `w`, if `s` shortens `w` or commutes with it up to `σ`.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_or_nonempty_of_mul_mul_map`: nonemptiness for
+  `s y σ(s)` implies nonemptiness for `y` or for `y σ(s)`.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_twistedReduces`: nonemptiness propagates
   backwards along a reduction, a sequence of conjugations none of which increases the length.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_hasReductionPath`: nonemptiness propagates
@@ -104,6 +106,32 @@ theorem affineDeligneLusztigPoints_nonempty_of_mul_mul_inv_map (hI : I.map σ = 
       (fun x hx ↦ hI ▸ Subgroup.mem_map_of_mem σ hx) h ?_
     rwa [← mul_assoc]
   · rwa [h, mul_inv_cancel_right] at hne
+
+/-- **Nonemptiness for an element that is shortened from both sides.** Let `σ(I) ⊆ I`. Suppose that
+`σ(s) I σ(s) ⊆ I ∪ I σ(s) I` and `y I σ(s) ⊆ I y σ(s) I`. If the locus of `s y σ(s)` is nonempty,
+then the locus of `y` or the locus of `y σ(s)` is nonempty. For the Iwahori subgroup and a lift `s`
+of a simple reflection this applies if `s y σ(s)` is longer than `y` by two. -/
+theorem affineDeligneLusztigPoints_nonempty_or_nonempty_of_mul_mul_map {y : H}
+    (hI : Set.MapsTo σ I I)
+    (hs : ∀ i ∈ I, σ s * i * σ s ∈ I ∨ σ s * i * σ s ∈ doubleCoset (σ s) I I)
+    (hy : ∀ i ∈ I, y * i * σ s ∈ doubleCoset (y * σ s) I I)
+    (hne : (affineDeligneLusztigPoints σ I b (s * y * σ s)).Nonempty) :
+    (affineDeligneLusztigPoints σ I b y).Nonempty ∨
+      (affineDeligneLusztigPoints σ I b (y * σ s)).Nonempty := by
+  obtain ⟨_, hq⟩ := hne
+  obtain ⟨g, hg, -⟩ := mem_affineDeligneLusztigPoints_iff.1 hq
+  obtain ⟨a, ha, c, hc, hgac⟩ := mem_doubleCoset.1 hg
+  have heq : σ.twistedConjugate b (g * (a * s)) = y * (σ s * (c * σ a) * σ s) := by
+    rw [← twistedConjugate_twistedConjugate, hgac, twistedConjugate_apply]
+    simp [mul_assoc]
+  obtain h | h := hs _ (mul_mem hc (hI ha))
+  · refine .inl ⟨_, mem_affineDeligneLusztigPoints_iff.2 ⟨g * (a * s), ?_, rfl⟩⟩
+    rw [heq]
+    exact mul_mem_doubleCoset_of_mem_right (mem_doubleCoset_self _ _ y) h
+  · refine .inr ⟨_, mem_affineDeligneLusztigPoints_iff.2 ⟨g * (a * s), ?_, rfl⟩⟩
+    obtain ⟨i, hi, j, hj, h⟩ := mem_doubleCoset.1 h
+    rw [heq, h, ← mul_assoc, ← mul_assoc]
+    exact mul_mem_doubleCoset_of_mem_right (hy i hi) hj
 
 section Homomorphism
 
