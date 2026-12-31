@@ -47,7 +47,8 @@ ring of `Γ` in either order gives the algebra of functions `Γ → H`.
 * `TauCeti.ConstantGroup.functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul`: it sends `a ⊗ f`
   to the function `g ↦ a * f g`.
 * `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta`: it sends indicator
-  functions to indicator functions.
+  functions to indicator functions, and
+  `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv_symm_delta`: so does its inverse.
 * `TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso`: the same equivalence as an
   isomorphism of commutative Hopf algebras over `K`.
 * `TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality`: it is natural in
@@ -235,6 +236,13 @@ theorem baseChangeCoordinateBialgEquiv_one_tmul_delta (g : G) :
   rw [functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul, functionAlgEquiv_delta,
     functionAlgEquiv_delta, one_mul]
   exact congrFun (Pi.single_one_eq_algebraMap_comp k (A := K) g).symm h
+
+/-- The inverse of `baseChangeCoordinateBialgEquiv` sends `δ_g` to `1 ⊗ δ_g`, for `δ_g` the
+indicator function of `g`. -/
+@[simp]
+theorem baseChangeCoordinateBialgEquiv_symm_delta (g : G) :
+    (baseChangeCoordinateBialgEquiv k K G).symm (delta K G g) = 1 ⊗ₜ[k] delta k G g := by
+  rw [← baseChangeCoordinateBialgEquiv_one_tmul_delta k K, BialgEquiv.symm_apply_apply]
 
 end BialgEquiv
 
