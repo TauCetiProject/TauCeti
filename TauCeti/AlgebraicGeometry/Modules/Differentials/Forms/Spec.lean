@@ -61,19 +61,22 @@ theorem specFormsHomUnit_def (A : CommRingCat.{u}) [Algebra R A] {d : ℕ}
   (rfl)
 
 /-- On sections over any open `U`, `specFormsHomUnit R A ℓ` sends the form `da₁ ∧ ⋯ ∧ da_d` given
-by elements `a₁, …, a_d` of `A` to the function `ℓ (da₁ ∧ ⋯ ∧ da_d)`. -/
-@[simp]
+by elements `a₁, …, a_d` of `A` to the restriction to `U` of the function
+`ℓ (da₁ ∧ ⋯ ∧ da_d)`. -/
+@[simp↓] -- Apply the formula before `simp` moves the restriction to `U` out of the differentials.
 theorem specFormsHomUnit_app_exteriorPowerMk_d (A : CommRingCat.{u}) [Algebra R A] {d : ℕ}
     (ℓ : ⋀[A]^d Ω[A⁄R] →ₗ[A] A) (U : (Spec A).Opens) (a : Fin d → A) :
     (specFormsHomUnit R A ℓ).app U
         (((Spec A).relativeDifferentials R).exteriorPowerMk (R := (Spec A).sheaf) (op U) fun i ↦
-          ((Spec A).universalDerivation R).d (algebraMap A Γ(Spec A, U) (a i))) =
-      (algebraMap A Γ(Spec A, U)
-        (ℓ (exteriorPower.ιMulti A d fun i ↦ D R A (a i))) : Γ(Spec A, U)) := by
+          ((Spec A).universalDerivation R).d
+            ((Spec A).presheaf.map U.leTop.op ((Scheme.ΓSpecIso A).inv (a i)))) =
+      (Spec A).presheaf.map U.leTop.op
+        ((Scheme.ΓSpecIso A).inv (ℓ (exteriorPower.ιMulti A d fun i ↦ D R A (a i)))) := by
   -- The four factors of `specFormsHomUnit` are evaluated in turn.
   have h₁ := (SheafOfModules.exteriorPower_map_val_app_mk (R := (Spec A).sheaf) d
     (relativeDifferentialsSpecIso R A).hom (op U) fun i ↦
-      ((Spec A).universalDerivation R).d (algebraMap A Γ(Spec A, U) (a i))).trans
+      ((Spec A).universalDerivation R).d
+        ((Spec A).presheaf.map U.leTop.op ((Scheme.ΓSpecIso A).inv (a i)))).trans
     (congrArg ((tilde (.of A Ω[A⁄R])).exteriorPowerMk (R := (Spec A).sheaf) (op U))
       (funext fun i ↦ relativeDifferentialsSpecIso_hom_app_d R A U (a i)))
   have h₂ := tildeExteriorPowerIso_inv_toOpen_mk d (.of A Ω[A⁄R]) U fun i ↦ D R A (a i)

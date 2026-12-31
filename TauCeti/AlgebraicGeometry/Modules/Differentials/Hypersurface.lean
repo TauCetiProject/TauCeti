@@ -67,20 +67,23 @@ theorem jacobianIdealHom_def :
   (rfl)
 
 /-- **The formula for `jacobianIdealHom`.** On sections over any open `U`, it sends the form
-`dp₁ ∧ ⋯ ∧ dpₙ` given by the classes of `p₁, …, pₙ : P` to the class of the determinant of
-`df, dp₁, …, dpₙ` in the basis `b`, that is, to `(df ∧ dp₁ ∧ ⋯ ∧ dpₙ) / (b₀ ∧ ⋯ ∧ bₙ)`. -/
-@[simp]
+`dp₁ ∧ ⋯ ∧ dpₙ` given by the classes of `p₁, …, pₙ : P` to the restriction to `U` of the class of
+the determinant of `df, dp₁, …, dpₙ` in the basis `b`, that is, of
+`(df ∧ dp₁ ∧ ⋯ ∧ dpₙ) / (b₀ ∧ ⋯ ∧ bₙ)`. -/
+@[simp↓] -- Apply the formula before `simp` moves the restriction to `U` out of the differentials.
 theorem jacobianIdealHom_app_exteriorPowerMk_d
     (U : (Spec (.of (P ⧸ Ideal.span {f}))).Opens) (p : Fin n → P) :
     (jacobianIdealHom f b).app U
         (((Spec (.of (P ⧸ Ideal.span {f}))).relativeDifferentials R).exteriorPowerMk
           (R := (Spec (.of (P ⧸ Ideal.span {f}))).sheaf) (op U) fun i ↦
             ((Spec (.of (P ⧸ Ideal.span {f}))).universalDerivation R).d
-              (algebraMap (P ⧸ Ideal.span {f}) Γ(Spec (.of (P ⧸ Ideal.span {f})), U)
-                (Ideal.Quotient.mk _ (p i)))) =
-      (algebraMap (P ⧸ Ideal.span {f}) Γ(Spec (.of (P ⧸ Ideal.span {f})), U)
-        (Ideal.Quotient.mk _ (b.det (Matrix.vecCons (D R P f) fun i ↦ D R P (p i)))) :
-          Γ(Spec (.of (P ⧸ Ideal.span {f})), U)) := by
+              ((Spec (.of (P ⧸ Ideal.span {f}))).presheaf.map U.leTop.op
+                ((Scheme.ΓSpecIso (.of (P ⧸ Ideal.span {f}))).inv
+                  (Ideal.Quotient.mk (Ideal.span {f}) (p i))))) =
+      (Spec (.of (P ⧸ Ideal.span {f}))).presheaf.map U.leTop.op
+        ((Scheme.ΓSpecIso (.of (P ⧸ Ideal.span {f}))).inv
+          (Ideal.Quotient.mk (Ideal.span {f})
+            (b.det (Matrix.vecCons (D R P f) fun i ↦ D R P (p i))))) := by
   rw [jacobianIdealHom, ← jacobianIdealMap_ιMulti_D]
   exact specFormsHomUnit_app_exteriorPowerMk_d R (.of (P ⧸ Ideal.span {f})) _ U _
 
