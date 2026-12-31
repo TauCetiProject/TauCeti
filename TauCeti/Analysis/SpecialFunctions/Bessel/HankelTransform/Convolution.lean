@@ -20,6 +20,10 @@ translates of the second factor, even for the zero default of the Bochner integr
 Translating the first factor instead involves exchanging the integrals. We give this form
 pointwise wherever the double integral converges absolutely.
 
+`hankelTranslation_add` gives pointwise additivity when both weighted integrands are integrable.
+`hankelConvolution_add_left` and `hankelConvolution_add_right` give additivity in each factor
+when both double integrands are integrable.
+
 ## References
 
 * S. K. Upadhyay and J. S. Maurya, *The Bessel Wavelet Transform*, §4.2, pp. 66–67,
@@ -77,6 +81,13 @@ theorem hankelTranslation_smul (ν y : ℝ) (c : ℂ) (f : ℝ → ℂ) :
   funext x
   simp [hankelTranslation_def, mul_assoc, integral_const_mul]
 
+/-- Hankel translation is additive where both weighted integrands are integrable. -/
+theorem hankelTranslation_add
+    (hf : Integrable (fun z ↦ f z * hankelTriangleKernel ν x y z) (hankelMeasure ν))
+    (hg : Integrable (fun z ↦ g z * hankelTriangleKernel ν x y z) (hankelMeasure ν)) :
+    hankelTranslation ν y (f + g) x = hankelTranslation ν y f x + hankelTranslation ν y g x := by
+  simp only [hankelTranslation_def, Pi.add_apply, add_mul, integral_add hf hg]
+
 /-- A translate vanishes when the triangle interval misses the support of the input. -/
 theorem hankelTranslation_eq_zero_of_ae_eq_zero
     (h : f =ᵐ[(hankelMeasure ν).restrict (Ioo |x - y| (x + y))] 0) :
@@ -127,6 +138,26 @@ theorem hankelConvolution_smul_right (ν : ℝ) (c : ℂ) (f g : ℝ → ℂ) :
     hankelConvolution ν f (c • g) = c • hankelConvolution ν f g := by
   funext x
   simp [hankelConvolution_eq_integral_hankelTranslation, mul_left_comm _ c, integral_const_mul]
+
+/-- Hankel convolution is additive in the first factor under absolute convergence. -/
+theorem hankelConvolution_add_left {f' : ℝ → ℂ}
+    (hf : Integrable (Function.uncurry fun y z ↦ f y * g z * hankelTriangleKernel ν x y z)
+      ((hankelMeasure ν).prod (hankelMeasure ν)))
+    (hf' : Integrable (Function.uncurry fun y z ↦ f' y * g z * hankelTriangleKernel ν x y z)
+      ((hankelMeasure ν).prod (hankelMeasure ν))) :
+    hankelConvolution ν (f + f') g x = hankelConvolution ν f g x + hankelConvolution ν f' g x := by
+  simp only [hankelConvolution_def, Pi.add_apply, add_mul]
+  exact integral_integral_add hf hf'
+
+/-- Hankel convolution is additive in the second factor under absolute convergence. -/
+theorem hankelConvolution_add_right {g' : ℝ → ℂ}
+    (hg : Integrable (Function.uncurry fun y z ↦ f y * g z * hankelTriangleKernel ν x y z)
+      ((hankelMeasure ν).prod (hankelMeasure ν)))
+    (hg' : Integrable (Function.uncurry fun y z ↦ f y * g' z * hankelTriangleKernel ν x y z)
+      ((hankelMeasure ν).prod (hankelMeasure ν))) :
+    hankelConvolution ν f (g + g') x = hankelConvolution ν f g x + hankelConvolution ν f g' x := by
+  simp only [hankelConvolution_def, Pi.add_apply, mul_add, add_mul]
+  exact integral_integral_add hg hg'
 
 /-- Convolution of inputs supported up to radii `a` and `b` vanishes at and beyond `a + b`. -/
 theorem hankelConvolution_eq_zero_of_add_le {a b : ℝ}
