@@ -110,6 +110,15 @@ lemma pointsOfDimension_eq_empty_of_neg {k : ℤ} (hk : k < 0) : pointsOfDimensi
   Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨n, _, hn⟩ ↦ by omega
 
 variable {X} in
+/-- The generic point of an irreducible scheme has dimension `n` exactly when the scheme has Krull
+dimension `n`. -/
+theorem genericPoint_mem_pointsOfDimension_iff [IrreducibleSpace X] {n : ℕ} :
+    genericPoint X ∈ pointsOfDimension X n ↔ topologicalKrullDim X = n := by
+  rw [mem_pointsOfDimension, ← (genericPoint_spec X).height_eq_topologicalKrullDim]
+  simp only [Nat.cast_inj, exists_eq_right]
+  norm_cast
+
+variable {X} in
 /-- Irreducible schemes of the same Krull dimension have generic points of the same dimension. -/
 lemma genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq {Y : Scheme.{u}}
     [IrreducibleSpace X] [IrreducibleSpace Y] (h : topologicalKrullDim Y = topologicalKrullDim X)
