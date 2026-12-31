@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Hierarchy.Basic
+import Mathlib.Data.List.GetD
 
 /-!
 # Closure and quantifier contraction for arithmetical pointclasses
@@ -17,6 +18,8 @@ level can be contracted with the leading quantifier, using Mathlib's pairing of 
 the dual statements hold for universal levels. Bounded existential and universal number quantifiers
 with oracle-computable bounds preserve every pointclass: at positive existential levels, universal
 bounded quantification collects a uniform numerical upper bound on the existential witnesses.
+Bounded existential and universal quantification over an oracle-computable list
+(`exists_mem_list`, `forall_mem_list`) likewise preserves every pointclass.
 
 The classes are increasing in the level, and either class at one level is contained in the
 intersection class at the next. All statements retain the oracle and arbitrary primitive-codable
@@ -422,5 +425,79 @@ theorem IsDelta.forall_le {r : α × ℕ → Prop} (hr : IsDelta Z n r)
     IsDelta Z n (fun x => ∀ y ≤ b x, r (x, y)) := by
   obtain ⟨hrS, hrP⟩ := isDelta_iff.1 hr
   exact isDelta_iff.2 ⟨hrS.forall_le hb, hrP.forall_le hb⟩
+
+private theorem sigma_exists_mem_list_and_forall_mem_list {β : Type*} [Primcodable β]
+    {r : α × β → Prop} (hr : IsSigma Z n r) {l : α → List β}
+    (hl : ComputableIn {Z.oracle} l) :
+    IsSigma Z n (fun x => ∃ y ∈ l x, r (x, y)) ∧
+      IsSigma Z n (fun x => ∀ y ∈ l x, r (x, y)) := by
+  by_cases hne : Nonempty β
+  · obtain ⟨b₀⟩ := hne
+    have hpre : IsSigma Z n fun p : α × ℕ => r (p.1, (l p.1).getD p.2 b₀) :=
+      hr.preimage (ComputableIn.fst.pair
+        ((Primrec.list_getD b₀).computableIn.comp
+          ((hl.comp ComputableIn.fst).pair ComputableIn.snd)))
+    have hlen : ComputableIn {Z.oracle} fun x => (l x).length :=
+      Primrec.list_length.computableIn.comp hl
+    refine ⟨(hpre.exists_lt hlen).of_eq fun x => ?_, (hpre.forall_lt hlen).of_eq fun x => ?_⟩
+    · rw [List.exists_mem_iff_getElem]
+      exact exists_congr fun i =>
+        ⟨fun ⟨hi, h⟩ => ⟨hi, by rwa [← List.getD_eq_getElem _ b₀ hi]⟩,
+         fun ⟨hi, h⟩ => ⟨hi, by rwa [List.getD_eq_getElem _ b₀ hi]⟩⟩
+    · rw [List.forall_mem_iff_getElem]
+      exact forall_congr' fun i => forall_congr' fun hi => by
+        rw [List.getD_eq_getElem _ b₀ hi]
+  · refine ⟨((isSigma_zero_iff (p := fun _ : α => False)).2
+        ⟨fun _ => false, ComputableIn.const false, fun _ => by simp⟩).of_le
+        (Nat.zero_le _) |>.of_eq fun _ => ⟨False.elim, fun ⟨y, _, _⟩ => hne ⟨y⟩⟩,
+      ((isSigma_zero_iff (p := fun _ : α => True)).2
+        ⟨fun _ => true, ComputableIn.const true, fun _ => by simp⟩).of_le
+        (Nat.zero_le _) |>.of_eq fun _ => ⟨fun _ y _ => (hne ⟨y⟩).elim, fun _ => trivial⟩⟩
+
+/-- Existential pointclasses are closed under bounded existential quantification over an
+oracle-computable list. -/
+theorem IsSigma.exists_mem_list {β : Type*} [Primcodable β] {r : α × β → Prop}
+    (hr : IsSigma Z n r) {l : α → List β} (hl : ComputableIn {Z.oracle} l) :
+    IsSigma Z n (fun x => ∃ y ∈ l x, r (x, y)) :=
+  (sigma_exists_mem_list_and_forall_mem_list hr hl).1
+
+/-- Existential pointclasses are closed under bounded universal quantification over an
+oracle-computable list. -/
+theorem IsSigma.forall_mem_list {β : Type*} [Primcodable β] {r : α × β → Prop}
+    (hr : IsSigma Z n r) {l : α → List β} (hl : ComputableIn {Z.oracle} l) :
+    IsSigma Z n (fun x => ∀ y ∈ l x, r (x, y)) :=
+  (sigma_exists_mem_list_and_forall_mem_list hr hl).2
+
+/-- Universal pointclasses are closed under bounded existential quantification over an
+oracle-computable list. -/
+theorem IsPi.exists_mem_list {β : Type*} [Primcodable β] {r : α × β → Prop}
+    (hr : IsPi Z n r) {l : α → List β} (hl : ComputableIn {Z.oracle} l) :
+    IsPi Z n (fun x => ∃ y ∈ l x, r (x, y)) :=
+  isSigma_not_iff.1 (((isSigma_not_iff.2 hr).forall_mem_list hl).of_eq fun _ => by simp)
+
+/-- Universal pointclasses are closed under bounded universal quantification over an
+oracle-computable list. -/
+theorem IsPi.forall_mem_list {β : Type*} [Primcodable β] {r : α × β → Prop}
+    (hr : IsPi Z n r) {l : α → List β} (hl : ComputableIn {Z.oracle} l) :
+    IsPi Z n (fun x => ∀ y ∈ l x, r (x, y)) := by
+  classical
+  exact isSigma_not_iff.1
+    (((isSigma_not_iff.2 hr).exists_mem_list hl).of_eq fun _ => by simp)
+
+/-- Intersection pointclasses are closed under bounded existential quantification over an
+oracle-computable list. -/
+theorem IsDelta.exists_mem_list {β : Type*} [Primcodable β] {r : α × β → Prop}
+    (hr : IsDelta Z n r) {l : α → List β} (hl : ComputableIn {Z.oracle} l) :
+    IsDelta Z n (fun x => ∃ y ∈ l x, r (x, y)) := by
+  obtain ⟨hrS, hrP⟩ := isDelta_iff.1 hr
+  exact isDelta_iff.2 ⟨hrS.exists_mem_list hl, hrP.exists_mem_list hl⟩
+
+/-- Intersection pointclasses are closed under bounded universal quantification over an
+oracle-computable list. -/
+theorem IsDelta.forall_mem_list {β : Type*} [Primcodable β] {r : α × β → Prop}
+    (hr : IsDelta Z n r) {l : α → List β} (hl : ComputableIn {Z.oracle} l) :
+    IsDelta Z n (fun x => ∀ y ∈ l x, r (x, y)) := by
+  obtain ⟨hrS, hrP⟩ := isDelta_iff.1 hr
+  exact isDelta_iff.2 ⟨hrS.forall_mem_list hl, hrP.forall_mem_list hl⟩
 
 end TauCeti.ArithmeticalHierarchy

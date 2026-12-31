@@ -12,7 +12,6 @@ public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.Computability.SingleOracle.Characteristic
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Data.List.GetD
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.List
@@ -553,20 +552,12 @@ theorem isPi_one_isExtendable {X : Set ℕ} {T : Set (List Bool)}
     TauCeti.ArithmeticalHierarchy.IsPi X 1 (IsExtendable T) := by
   have hmem : TauCeti.ArithmeticalHierarchy.IsSigma X 0 (· ∈ T) :=
     turingReducible_encodeTree_iff.1 hTc
-  have hidx : Primrec fun q : (List Bool × ℕ) × ℕ =>
-      q.1.1 ++ (List.allBoolLists q.1.2).getD q.2 [] :=
-    Primrec.list_append.comp (Primrec.fst.comp Primrec.fst)
-      ((Primrec.list_getD ([] : List Bool)).comp
-        (Primrec.list_allBoolLists.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd)
-  have hbound : ComputableIn {X.oracle} fun p : List Bool × ℕ => (List.allBoolLists p.2).length :=
-    (Primrec.list_length.comp (Primrec.list_allBoolLists.comp Primrec.snd)).computableIn
   have hmat : TauCeti.ArithmeticalHierarchy.IsSigma X 0
       (fun p : List Bool × ℕ => ∃ τ : List Bool, τ.length = p.2 ∧ p.1 ++ τ ∈ T) :=
-    ((hmem.preimage hidx.computableIn).exists_lt hbound).of_eq fun p => by
-      simp_rw [← List.mem_allBoolLists, List.exists_mem_iff_getElem]
-      exact exists_congr fun i =>
-        ⟨fun ⟨hi, h⟩ => ⟨hi, by rwa [← List.getD_eq_getElem _ [] hi]⟩,
-         fun ⟨hi, h⟩ => ⟨hi, by rwa [List.getD_eq_getElem _ [] hi]⟩⟩
+    ((hmem.preimage (Primrec.list_append.comp (Primrec.fst.comp Primrec.fst)
+        Primrec.snd).computableIn).exists_mem_list
+      (Primrec.list_allBoolLists.computableIn.comp ComputableIn.snd)).of_eq fun _ => by
+      simp only [List.mem_allBoolLists]
   exact TauCeti.ArithmeticalHierarchy.isPi_succ_iff.mpr ⟨_, hmat, fun _ => isExtendable_iff⟩
 
 private theorem exists_computableIn_jump_nextBit {X : Set ℕ} {T : Set (List Bool)}
