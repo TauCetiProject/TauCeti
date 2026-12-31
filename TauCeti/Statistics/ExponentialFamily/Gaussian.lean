@@ -263,14 +263,6 @@ theorem gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq (m : ℝ) {v :
     have hval : (-(2 * -(2 * (v : ℝ))⁻¹))⁻¹ = v := by field_simp
     rw [Real.coe_toNNReal _ (hval.symm ▸ v.coe_nonneg), hval]
 
-/-- The quadratic statistic `x ↦ (x, x²)` is integrable under every real Gaussian law. -/
-private theorem integrable_toLp_prodMk_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
-    Integrable (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) (gaussianReal m v) := by
-  apply Integrable.of_fst_of_snd_prodLp
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
-  exact ⟨by simpa only [pow_one] using integrable_pow_gaussianReal m v 1,
-    integrable_pow_gaussianReal m v 2⟩
-
 /-- The mean map of the single-observation two-parameter Gaussian exponential family at
 `p = (η₁, η₂)` with `η₂ < 0`. -/
 theorem integral_exponentialFamilyMeasure_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)}
