@@ -110,29 +110,17 @@ theorem hasSum_multipleZeta_fin_one (ε : Fin 1 → F) (s : Fin 1 → ℕ) :
 /-! ### The sum over monic tuples -/
 
 omit [Finite F] in
-/-- A summand `ε ^ deg a / a ^ k`, for monic `a`, has `|ε ^ deg a / a ^ k|∞ ≤ q ^ (-k deg a)`. -/
-private theorem inftyValuation_C_mul_inv_pow_le (e : F) {a : F[X]} (ha : a.Monic) (k : ℕ) :
-    RatFunc.inftyValuation F (RatFunc.C e * (algebraMap F[X] (RatFunc F) a)⁻¹ ^ k) ≤
-      WithZero.exp (-(k * (a.natDegree : ℤ))) := by
-  have ha' : RatFunc.inftyValuation F (algebraMap F[X] (RatFunc F) a) =
-      WithZero.exp (a.natDegree : ℤ) := by
-    rw [RatFunc.inftyValuation_apply, RatFunc.inftyValuation.polynomial F ha.ne_zero]
-  rw [map_mul, map_pow, map_inv₀, ha', ← WithZero.exp_neg, ← WithZero.exp_nsmul, nsmul_eq_mul,
-    mul_neg]
-  exact mul_le_of_le_one_left' (RatFunc.inftyValuation_C_le_one e)
-
-omit [Finite F] in
-/-- The summand of `ζ_A(ε; s)` at a tuple of monic polynomials `a` has
+/-- The summand of `ζ_A(ε; s)` at a tuple of polynomials `a` has
 `|∏ ε_i ^ deg a_i / a_i ^ s_i|∞ ≤ q ^ (-s₁ deg a₁)`. -/
 private theorem inftyValuation_prod_C_mul_inv_pow_le (ε : Fin (r + 1) → F) (s : Fin (r + 1) → ℕ)
-    {a : Fin (r + 1) → F[X]} (ha : ∀ i, (a i).Monic) :
+    (a : Fin (r + 1) → F[X]) :
     RatFunc.inftyValuation F (∏ i, RatFunc.C (ε i ^ (a i).natDegree) *
       (algebraMap F[X] (RatFunc F) (a i))⁻¹ ^ s i) ≤
         WithZero.exp (-(s 0 * ((a 0).natDegree : ℤ))) := by
   rw [map_prod, Fin.prod_univ_succ]
   refine (mul_le_of_le_one_right' (Finset.prod_le_one fun i _ ↦ ?_)).trans
-    (inftyValuation_C_mul_inv_pow_le F _ (ha 0) _)
-  exact (inftyValuation_C_mul_inv_pow_le F _ (ha i.succ) _).trans
+    (RatFunc.inftyValuation_C_mul_inv_pow_le _ _ _)
+  exact (RatFunc.inftyValuation_C_mul_inv_pow_le _ _ _).trans
     (WithZero.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity)))
 
 /-- The family of terms of `ζ_A(ε; s)` indexed by all tuples of polynomials: the summand
@@ -150,15 +138,16 @@ private theorem tendsto_monicTupleTerm (ε : Fin (r + 1) → F) {s : Fin (r + 1)
     (hs : 0 < s 0) : Tendsto (monicTupleTerm F ε s) cofinite (𝓝 0) := by
   classical
   refine tendsto_zero_of_forall_valued_lt fun γ hγ ↦ ?_
+  rw [Filter.eventually_cofinite]
   refine ((Finset.range (1 - WithZero.log γ).toNat).biUnion
     fun d ↦ monicTuples F (r + 1) d).finite_toSet.subset fun a ha ↦ ?_
-  replace ha : ¬ Valued.v (monicTupleTerm F ε s a) < γ := ha
+  rw [Set.mem_ofPred_eq] at ha
   by_cases haT : (∀ i, (a i).Monic) ∧ StrictAnti (fun i ↦ (a i).natDegree)
   · have hdeg : (a 0).natDegree < (1 - WithZero.log γ).toNat := by
       by_contra! hN
       refine ha ?_
       rw [monicTupleTerm, Set.indicator_of_mem haT, RatFunc.CompletionAtInfty.valued_algebraMap]
-      refine (inftyValuation_prod_C_mul_inv_pow_le F ε s haT.1).trans_lt
+      refine (inftyValuation_prod_C_mul_inv_pow_le F ε s a).trans_lt
         ((WithZero.lt_log_iff_exp_lt hγ).mp ?_)
       have : ((a 0).natDegree : ℤ) ≤ s 0 * (a 0).natDegree :=
         le_mul_of_one_le_left (by positivity) (by exact_mod_cast hs)

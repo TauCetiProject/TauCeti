@@ -53,8 +53,10 @@ are proved once at that generality.
   sums agree when every exponent lies between `1` and `q`.
 * `TauCeti.DrinfeldModules.inftyValuation_multiplePowerSum_le` and
   `TauCeti.DrinfeldModules.inftyValuation_multiplePowerSumLT_le_one`: at infinity,
-  `|S_d(ε; s)|∞ ≤ q ^ (-s₁ d)` and `|S_{<d}(ε; s)|∞ ≤ 1`. These bounds make the zeta series
-  `∑_d S_d(ε; s)` converge in the completion at infinity.
+  `|S_d(ε; s)|∞ ≤ q ^ (-s₁ d)` for nonempty arrays and `|S_{<d}(ε; s)|∞ ≤ 1`.
+* `TauCeti.DrinfeldModules.inftyValuation_multiplePowerSum_le_exp_neg`: `|S_d(ε; s)|∞ ≤ q ^ (-d)`
+  for every array and every `d ≥ 0`, including `s₁ = 0` and the empty array. This bound makes the
+  zeta series `∑_d S_d(ε; s)` converge in the completion at infinity.
 
 ## References
 
@@ -526,8 +528,8 @@ theorem inftyValuation_multiplePowerSumLT_le_one [DecidableEq (RatFunc F)] (ε :
   valuation_degreeTupleSumLT_le_one _
     (fun i n ↦ inftyValuation_C_pow_mul_powerSum_le_one F (ε i) n (s i)) d
 
-/-- The bound `|S_d(ε; s)|∞ ≤ q ^ (-s₁ d)` for a nonempty array, which makes the zeta series
-converge even when `s₁ = 1`. -/
+/-- The bound `|S_d(ε; s)|∞ ≤ q ^ (-s₁ d)` for a nonempty array; for `s₁ ≥ 1` this already makes
+the zeta series converge, even when `s₁ = 1`. -/
 theorem inftyValuation_multiplePowerSum_le [DecidableEq (RatFunc F)] (ε : Fin (r + 1) → F)
     (s : Fin (r + 1) → ℕ) (d : ℤ) :
     RatFunc.inftyValuation F (multiplePowerSum F ε s d) ≤ WithZero.exp (-(s 0 * d)) := by
