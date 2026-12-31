@@ -73,25 +73,6 @@ variable {X : Type*} [TopologicalSpace X]
 
 /-! ### The cocycle theorem -/
 
-/-- Let two disjoint closed sets `d` and `e` cover the complement of a set `k`. A preconnected set
-which meets `k` can reach `d` only through `closure k`: if it misses `closure k ∩ d`, it misses
-`d`. -/
-private theorem IsPreconnected.disjoint_of_disjoint_closure_inter {r k d e : Set X}
-    (hr : IsPreconnected r) (hd : IsClosed d) (he : IsClosed e) (hde : Disjoint d e)
-    (hk : kᶜ ⊆ d ∪ e) (hrk : (r ∩ k).Nonempty) (h : Disjoint r (closure k ∩ d)) :
-    Disjoint r d := by
-  have hdisj : Disjoint r ((closure k ∪ e) ∩ d) := by
-    rwa [union_inter_distrib_right, hde.symm.inter_eq, union_empty]
-  have hcov : r ⊆ (closure k ∪ e) ∪ d := fun y _ ↦ by
-    by_cases hy : y ∈ k
-    · exact .inl (.inl (subset_closure hy))
-    · exact (hk hy).elim .inr fun hye ↦ .inl (.inr hye)
-  obtain hr' | hr' := isPreconnected_iff_subset_of_disjoint_closed.1 hr _ _
-    (isClosed_closure.union he) hd hcov hdisj.inter_eq
-  · exact disjoint_left.2 fun y hy hyd ↦ disjoint_left.1 hdisj hy ⟨hr' hy, hyd⟩
-  · obtain ⟨y, hy, hyk⟩ := hrk
-    exact (disjoint_left.1 h hy ⟨subset_closure hyk, hr' hy⟩).elim
-
 section Cocycle
 
 variable {G : Type*} [TopologicalSpace G] {U V : Set X} {g : X → G}
