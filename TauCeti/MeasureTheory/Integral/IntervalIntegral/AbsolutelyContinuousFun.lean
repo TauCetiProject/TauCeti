@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -713,6 +714,33 @@ theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : �
   rw [← Nat.cast_one, ← Nat.cast_add] at h
   simp only [Real.rpow_natCast] at h
   rwa [Nat.cast_add, Nat.cast_one] at h
+
+/-- Integrating the primitive of `‖f‖` against `‖f‖` gives half the square of the integral
+of `‖f‖`, expressed using lower integrals on `(a, b]`. -/
+theorem IntervalIntegrable.lintegral_ofReal_integral_norm_mul_eNorm
+    {G : Type*} [SeminormedAddGroup G] {f : ℝ → G} {a b : ℝ}
+    (hf : IntervalIntegrable (fun t ↦ ‖f t‖) volume a b) :
+    ∫⁻ x in Ioc a b, ENNReal.ofReal (∫ t in a..x, ‖f t‖) * ‖f x‖ₑ =
+      (∫⁻ x in Ioc a b, ‖f x‖ₑ) ^ 2 / 2 := by
+  rcases lt_or_ge b a with hab | hab
+  · simp [Ioc_eq_empty (not_lt.2 hab.le)]
+  have hHi : IntervalIntegrable (fun x ↦ ‖f x‖ * ∫ t in a..x, ‖f t‖) volume a b :=
+    hf.mul_continuousOn (hf.absolutelyContinuousOnInterval_intervalIntegral
+      left_mem_uIcc).continuousOn
+  have hH0 (x : ℝ) (hx : a ≤ x) : 0 ≤ ∫ t in a..x, ‖f t‖ :=
+    intervalIntegral.integral_nonneg hx fun t _ ↦ norm_nonneg _
+  have hD : ∫⁻ x in Ioc a b, ‖f x‖ₑ = ENNReal.ofReal (∫ t in a..b, ‖f t‖) := by
+    rw [intervalIntegral.integral_of_le hab]
+    rw [ofReal_integral_eq_lintegral_ofReal hf.1 (ae_of_all _ fun _ ↦ norm_nonneg _)]
+    simp only [ofReal_norm]
+  have hHH := hf.integral_mul_pow_integral 1
+  norm_num only [pow_one] at hHH
+  rw [hD, ← ENNReal.ofReal_pow (hH0 b hab), ← ENNReal.ofReal_ofNat 2,
+    ← ENNReal.ofReal_div_of_pos two_pos, ← hHH, intervalIntegral.integral_of_le hab]
+  simpa only [mul_comm] using
+    (TauCeti.MeasureTheory.ofReal_integral_norm_mul_eq_lintegral_eNorm_mul
+      (f := f) (g := fun x ↦ ∫ t in a..x, ‖f t‖) hHi.1
+      ((ae_restrict_mem measurableSet_Ioc).mono fun x hx ↦ hH0 x hx.1.le)).symm
 
 /-- For `g` interval integrable and almost everywhere nonnegative between `c` and `d`, with
 primitive `G s = ∫ u in c..s, g u`, the integral of `g * |G| ^ k` over `c..d` has absolute value
