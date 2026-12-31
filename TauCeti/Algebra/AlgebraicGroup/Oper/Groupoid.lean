@@ -82,32 +82,13 @@ variable {R H : Type u} {ι : Type v} {M : Type w} {N : Type x} [CommRing R]
 
 /-- The property of an isomorphism of the connections underlying two opers that it is an
 isomorphism of opers: its gauge transformation belongs to `T(B) N(B)`. -/
-def operGauge : MorphismProperty (D.OperIsomonodromyGroupoid e) :=
-  fun _ _ f ↦ IsomonodromyGroupoid.gauge f ∈ π.operGaugeGroup b B
-
-variable {D e} in
-@[simp]
-theorem operGauge_iff {A A' : D.OperIsomonodromyGroupoid e} (f : A ⟶ A') :
-    operGauge D e f ↔ IsomonodromyGroupoid.gauge f ∈ π.operGaugeGroup b B :=
-  Iff.rfl
-
-instance : (operGauge D e).IsMultiplicative where
-  id_mem _ := by rw [operGauge_iff, IsomonodromyGroupoid.gauge_id]; exact one_mem _
-  comp_mem _ _ hf hg := by
-    rw [operGauge_iff, IsomonodromyGroupoid.gauge_comp]
-    exact mul_mem hg hf
+abbrev operGauge : MorphismProperty (D.OperIsomonodromyGroupoid e) :=
+  IsomonodromyGroupoid.gaugeMem (π.operGaugeGroup b B)
 
 /-- **The groupoid of opers** on the trivial torsor over `B`: its objects are the opers, and an
 arrow `A ⟶ A'` is an element `g` of `T(B) N(B)` with `gauge g A = A'`. -/
 abbrev OperGroupoid : Type _ :=
   WideSubcategory (operGauge D e)
-
-noncomputable instance : Groupoid (D.OperGroupoid e) where
-  inv f := ⟨Groupoid.inv f.hom, by
-    rw [operGauge_iff, Groupoid.inv_eq_inv, IsomonodromyGroupoid.gauge_inv]
-    exact inv_mem f.property⟩
-  inv_comp f := WideSubcategory.hom_ext _ (Groupoid.inv_comp f.hom)
-  comp_inv f := WideSubcategory.hom_ext _ (Groupoid.comp_inv f.hom)
 
 namespace OperGroupoid
 
@@ -140,7 +121,7 @@ theorem gauge_hom {a b' : D.OperGroupoid e} (f : a ⟶ b') :
 /-- The gauge transformations labelling the arrows belong to `T(B) N(B)`. -/
 @[simp]
 theorem gauge_mem {a b' : D.OperGroupoid e} (f : a ⟶ b') : gauge f ∈ π.operGaugeGroup b B :=
-  f.property
+  (IsomonodromyGroupoid.gaugeMem_iff f.hom).1 f.property
 
 /-- An arrow `a ⟶ b'` carries the connection of `a` to that of `b'`. -/
 @[simp]
@@ -158,8 +139,9 @@ variable {A A' : {A : Derivation R H (Bialgebra.CounitAlgebra R H B) // IsOper e
 /-- The arrow `A ⟶ A'` given by an element `g` of `T(B) N(B)` with `gauge g A = A'`. -/
 noncomputable def homMk (g : WithConv (H →ₐ[R] B)) (hg : g ∈ π.operGaugeGroup b B)
     (h : D.pointGauge g A = A') : objEquiv D e A ⟶ objEquiv D e A' :=
-  ⟨IsomonodromyGroupoid.homMk g h, (operGauge_iff (IsomonodromyGroupoid.homMk g h)).mpr <| by
-    rwa [IsomonodromyGroupoid.gauge_homMk]⟩
+  ⟨IsomonodromyGroupoid.homMk g h,
+    (IsomonodromyGroupoid.gaugeMem_iff (IsomonodromyGroupoid.homMk g h)).mpr <| by
+      rwa [IsomonodromyGroupoid.gauge_homMk]⟩
 
 @[simp]
 theorem gauge_homMk (g : WithConv (H →ₐ[R] B)) (hg : g ∈ π.operGaugeGroup b B)
@@ -277,7 +259,8 @@ noncomputable def map : D.OperGroupoid e ⥤ D'.OperGroupoid e :=
       (fun A ↦ ⟨Derivation.mapValue φ A.val, A.property.mapValue φ⟩) fun _ ↦ rfl
   { obj a := ⟨F.obj a.obj⟩
     map f := ⟨F.map f.hom, by
-      rw [operGauge_iff, IsomonodromyGroupoid.gauge_map]
+      refine (IsomonodromyGroupoid.gaugeMem_iff _).2 ?_
+      rw [IsomonodromyGroupoid.gauge_map]
       exact BialgHom.operGaugeGroup_le_comap φ (gauge_mem f)⟩
     map_id a := WideSubcategory.hom_ext _ (F.map_id a.obj)
     map_comp f f' := WideSubcategory.hom_ext _ (F.map_comp f.hom f'.hom) }

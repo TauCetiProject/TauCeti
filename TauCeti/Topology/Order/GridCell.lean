@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Topology.Order.LeftRightNhds
+import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
@@ -17,7 +18,9 @@ an interval `J` of a linear order. They become fine in `J` along `l` if every ri
 within `J` of a point `s ∈ J` eventually contains a point `u k i ≥ s` of the grid. This condition
 does not use a distance. If `s` is isolated on the right in `J`, for instance if it has an immediate
 successor or is the greatest element of `J`, it says that the grid eventually contains `s`. In a
-second countable order such grids exist by `IsLeast.exists_seq_monotone_grid`.
+second countable order such grids exist by `IsLeast.exists_seq_monotone_grid`. For a distance whose
+topology is the order topology of a conditionally complete linear order, grids from `a` to `b` whose
+mesh tends to `0` become fine in `[a, b]`.
 
 This file describes the cells `(u k j, u k (j + 1)]` of such grids that contain a given time `s`
 of `J` after some `r ∈ J`. They eventually exist, their left endpoints tend to `atTop` in
@@ -30,6 +33,9 @@ in distinct cells. It also computes the limit of sums over all the cells of the 
   in `[a, b]` if every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a grid point.
 * `TauCeti.eventually_exists_mem_Ico`: fine grids eventually have a point in `[b, c)`, for `b ∈ J`
   and `b < c`.
+* `TauCeti.eventually_exists_mem_of_dist_le`: grids from `a` to `b` whose mesh tends to
+  `0` become fine in `[a, b]`, for a distance defining the order topology, if closed intervals are
+  compact.
 * `TauCeti.exists_forall_eventually_mem_Ioc`: every time of `J` after `r` eventually lies in a cell
   of the grids.
 * `TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc`: the left endpoint of the cell containing `s` tends
@@ -80,6 +86,28 @@ theorem eventually_exists_mem_of_forall_mem_Ico {a b : X} (hb : ∀ k, u k (N k)
     with k ⟨i, hi, hsi, hid⟩
   exact ⟨i, hi, hsi, hVU ⟨hdV ⟨hsi, hid.trans_le (min_le_left _ _)⟩,
     ⟨hs.1.trans hsi, hid.le.trans (min_le_right _ _)⟩, hsi⟩⟩
+
+/-- **Grids of vanishing mesh become fine.** Let `u k 0 = a ≤ ⋯ ≤ u k (N k) = b` be grids whose
+mesh tends to `0`, for a distance defining the order topology and for which closed intervals are
+compact. Then every neighbourhood of `s ∈ [a, b]` within `[s, b]` eventually contains a point of the
+grid, which is `b` if `s = b`. -/
+theorem eventually_exists_mem_of_dist_le {X : Type*} [LinearOrder X]
+    [PseudoMetricSpace X] [OrderTopology X] [CompactIccSpace X] {u : κ → ℕ → X} {a b : X}
+    {δ : κ → ℝ} (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (h0 : ∀ k, u k 0 = a)
+    (hN : ∀ k, u k (N k) = b) (hmesh : ∀ k, ∀ i < N k, dist (u k i) (u k (i + 1)) ≤ δ k)
+    (hδ : Tendsto δ l (𝓝 0)) {s : X} (hs : s ∈ Icc a b) {U : Set X}
+    (hU : U ∈ 𝓝[Icc a b ∩ Ici s] s) : ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U := by
+  refine eventually_exists_mem_of_forall_mem_Ico hN (fun c d hac hcd hdb ↦ ?_) s hs U hU
+  -- The left end of the cell containing `d` is close to `[d, b]`, hence after `c`.
+  obtain ⟨ε, hε, hεc⟩ := (isCompact_Icc (a := d) (b := b)).exists_thickening_subset_open
+    (isOpen_Ioi (a := c)) fun x hx ↦ hcd.trans_le hx.1
+  filter_upwards [hδ.eventually (gt_mem_nhds hε)] with k hk
+  obtain ⟨j, hj, hjd⟩ := exists_lt_mem_Ioc_of_mem_Ioc (τ := u k) (n := N k) (t := d)
+    (by rw [h0, hN]; exact ⟨hac.trans_lt hcd, hdb⟩)
+  have hjb : u k (j + 1) ≤ b := hN k ▸ hu k (mem_Iic.2 hj) (mem_Iic.2 le_rfl) hj
+  have hcj : c < u k j := hεc <|
+    Metric.mem_thickening_iff.2 ⟨_, ⟨hjd.2, hjb⟩, (hmesh k j hj).trans_lt hk⟩
+  exact ⟨j, hj.le, hcj.le, hjd.1⟩
 
 /-- If the grids become fine in `J`, one can choose for every time `s ∈ S` of `J` after `r` a cell
 of each grid which eventually contains `s`. -/

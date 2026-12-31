@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.OpenMapping
+public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.GroupAction.Transitive
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import Mathlib.Topology.Algebra.ProperAction.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Topological orbit-stabilizer for transitive actions
@@ -49,6 +52,9 @@ topology on `X` for which some orbit map is a quotient map.
 * `TauCeti.orbitTopology`: the finest topology for which the orbit maps are continuous.
 * `IsOpenMap.isOpen_orbit`: if some orbit map is open and surjective, the orbits of an open subgroup
   are open.
+* `IsOpenMap.isLocallyConstant_orbitRel_mk`: then the projection to the orbit space of an open
+  subgroup is locally constant. In particular this holds on a coset space `G ⧸ H`
+  (`QuotientGroup.isLocallyConstant_orbitRel_mk`).
 * `TauCeti.isOpenQuotientMap_smul_orbitTopology`: for a transitive action the orbit maps are open
   quotient maps onto `X` with the orbit topology.
 * `Topology.IsQuotientMap.eq_orbitTopology`: a topology for which some orbit map is a quotient map
@@ -235,6 +241,24 @@ theorem _root_.IsOpenMap.isOpen_orbit [SeparatelyContinuousMul G] [TopologicalSp
     Set.image_eq_range (fun g : G ↦ g • y) (H : Set G)
   have h := isOpen_orbitTopology_iff.1 (himage ▸ isOpenMap_smul_orbitTopology y _ hH) x
   exact Set.image_preimage_eq (orbit H y) hs ▸ hx _ h
+
+/-- If the orbit map `g ↦ g • x` is open and surjective, the projection of `X` to the orbit space of
+an open subgroup of `G` is locally constant. -/
+theorem _root_.IsOpenMap.isLocallyConstant_orbitRel_mk [SeparatelyContinuousMul G]
+    [TopologicalSpace X] {x : X} (hx : IsOpenMap fun g : G ↦ g • x)
+    (hs : Function.Surjective fun g : G ↦ g • x) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    IsLocallyConstant (Quotient.mk'' : X → orbitRel.Quotient H X) :=
+  (IsLocallyConstant.iff_exists_open _).2 fun y ↦
+    ⟨orbit H y, hx.isOpen_orbit hs hH y, mem_orbit_self y, fun _ hz ↦ Quotient.sound' hz⟩
+
+/-- The projection of a coset space `G ⧸ H` to the orbit space of an open subgroup of `G` is locally
+constant. -/
+theorem _root_.QuotientGroup.isLocallyConstant_orbitRel_mk [SeparatelyContinuousMul G]
+    (H : Subgroup G) (K : OpenSubgroup G) :
+    IsLocallyConstant (Quotient.mk'' : G ⧸ H → orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) := by
+  refine IsOpenMap.isLocallyConstant_orbitRel_mk (x := ((1 : G) : G ⧸ H)) ?_ ?_ K.isOpen <;>
+    rw [QuotientGroup.smul_mk_one_eq_mk]
+  exacts [QuotientGroup.isOpenMap_coe, QuotientGroup.mk_surjective]
 
 /-- For a transitive action the orbit maps are open quotient maps for the orbit topology. -/
 theorem isOpenQuotientMap_smul_orbitTopology [SeparatelyContinuousMul G] [IsPretransitive G X]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.MaxJump
-public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
+public import TauCeti.Probability.Process.SkorokhodSpace.Path.Inf
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Restriction
 
