@@ -25,6 +25,11 @@ variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translat
 variable `x` (`MeasureTheory.lintegral_mul_lintegral_translate`). The proof combines Tonelli's
 theorem with left and right invariance of `μ`.
 
+For a left invariant measure, the integral over a set `K` of averages of a function over left
+translates by elements of a set `C` is bounded by an integral over `C * K`
+(`MeasureTheory.setLIntegral_lintegral_mul_left_le`, additive form
+`MeasureTheory.setLIntegral_lintegral_add_left_le`).
+
 When the right translates of a set `K` by a countable family cover `G`, the integral
 over `G` is at most the integral over `K` of the sum over the translates
 (`MeasureTheory.lintegral_le_setLIntegral_tsum_mul`, additive form
@@ -96,6 +101,25 @@ theorem lintegral_mul_lintegral_translate {G P : Type*} [Group G] [MeasurableSpa
       lintegral_lintegral_swap (by fun_prop)
     _ = ∫⁻ x, (∫⁻ h, g ((b h.1)⁻¹ * (x * h.2)) ∂π) * f x ∂μ :=
       lintegral_congr fun x ↦ lintegral_mul_const _ (by fun_prop)
+
+open scoped Pointwise in
+/-- **Averages over left translates.** Let `μ` be a left invariant s-finite measure on `G`, and let
+`φ` take values in `C` almost everywhere for an s-finite measure `ρ`. Then the integral over `K` of
+`g ↦ ∫ F(φ(a) g) dρ(a)` is at most the total mass of `ρ` times the integral of `F` over `C * K`. -/
+@[to_additive /-- **Averages over left translates.** Let `μ` be a left invariant s-finite measure on
+`G`, and let `φ` take values in `C` almost everywhere for an s-finite measure `ρ`. Then the integral
+over `K` of `g ↦ ∫ F(φ(a) + g) dρ(a)` is at most the total mass of `ρ` times the integral of `F`
+over `C + K`. -/]
+theorem setLIntegral_lintegral_mul_left_le {G α : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] [MeasurableSpace α] (μ : Measure G) [μ.IsMulLeftInvariant] [SFinite μ]
+    {ρ : Measure α} [SFinite ρ] {φ : α → G} (hφ : Measurable φ) {C : Set G}
+    (hC : ∀ᵐ a ∂ρ, φ a ∈ C) (K : Set G) {F : G → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ g in K, ∫⁻ a, F (φ a * g) ∂ρ ∂μ ≤ ρ Set.univ * ∫⁻ g in C * K, F g ∂μ := by
+  rw [lintegral_lintegral_swap (by fun_prop), mul_comm, ← lintegral_const]
+  refine lintegral_mono_ae (hC.mono fun a ha ↦ ?_)
+  rw [(measurePreserving_mul_left μ (φ a)).setLIntegral_comp_emb
+    (measurableEmbedding_mulLeft (φ a)) F K]
+  exact lintegral_mono_set (Set.image_subset_iff.2 fun g hg ↦ Set.mul_mem_mul ha hg)
 
 /-- For a kernel `k` of finite integral, a finite function `g` and a right-invariant measure `μ`
 with restriction `ν` to `Ω`, the integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` against the

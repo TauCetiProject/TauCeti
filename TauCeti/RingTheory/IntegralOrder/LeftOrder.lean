@@ -29,6 +29,8 @@ The lattice statement rests on clearing denominators, `Submodule.FG.exists_smul_
 * `Submodule.leftOrder M`: the left order `{x ∈ E | x * M ⊆ M}` of an `R`-submodule `M` of `E`.
 * `Submodule.leftOrderIdeal M`: the left ideal `M ∩ O_l(M)` of the left order (equal to `M` when
   `M ⊆ O_l(M)`).
+* `Submodule.instModuleLeftOrder`, `NonUnitalSubalgebra.instModuleLeftOrder`: the action of `O_l(M)`
+  on `M` by left multiplication, for a submodule and for a nonunital subalgebra.
 
 ## Main results
 
@@ -87,6 +89,47 @@ variable {M : Submodule R E}
 @[simp]
 theorem mem_leftOrder_iff {x : E} : x ∈ M.leftOrder ↔ ∀ m ∈ M, x * m ∈ M :=
   Iff.rfl
+
+/-- The left order of `M` acts on `M` by left multiplication. -/
+instance instModuleLeftOrder (M : Submodule R E) : Module M.leftOrder M where
+  smul x m := ⟨x * m, mem_leftOrder_iff.1 x.property m m.property⟩
+  one_smul m := Subtype.ext (one_mul (m : E))
+  mul_smul x y m := Subtype.ext (mul_assoc (x : E) y m)
+  smul_zero x := Subtype.ext (mul_zero (x : E))
+  smul_add x m n := Subtype.ext (mul_add (x : E) m n)
+  add_smul x y m := Subtype.ext (add_mul (x : E) y m)
+  zero_smul m := Subtype.ext (zero_mul (m : E))
+
+@[simp]
+theorem coe_leftOrder_smul (x : M.leftOrder) (m : M) : ((x • m : M) : E) = x * m :=
+  (rfl)
+
+instance instIsScalarTowerLeftOrder (M : Submodule R E) : IsScalarTower R M.leftOrder M where
+  smul_assoc r x m := Subtype.ext (smul_mul_assoc r (x : E) m)
+
+section NonUnitalSubalgebra
+
+variable (S : NonUnitalSubalgebra R E)
+
+/-- The left order of a nonunital subalgebra `S` acts on `S` by left multiplication. -/
+instance _root_.NonUnitalSubalgebra.instModuleLeftOrder : Module S.toSubmodule.leftOrder S :=
+  inferInstanceAs (Module S.toSubmodule.leftOrder S.toSubmodule)
+
+variable {S} in
+@[simp]
+theorem _root_.NonUnitalSubalgebra.coe_leftOrder_smul (x : S.toSubmodule.leftOrder) (y : S) :
+    ((x • y : S) : E) = x * y :=
+  (rfl)
+
+instance _root_.NonUnitalSubalgebra.instIsScalarTowerLeftOrder :
+    IsScalarTower R S.toSubmodule.leftOrder S :=
+  inferInstanceAs (IsScalarTower R S.toSubmodule.leftOrder S.toSubmodule)
+
+instance _root_.NonUnitalSubalgebra.instIsScalarTowerLeftOrderSelf :
+    IsScalarTower S.toSubmodule.leftOrder S S where
+  smul_assoc x y z := Subtype.ext (mul_assoc (x : E) y z)
+
+end NonUnitalSubalgebra
 
 /-- **Universal property of the left order.** A subalgebra `Λ` lies in the left order of `M` exactly
 when `Λ * M ≤ M`, so `O_l(M)` is the largest subalgebra over which `M` is a left module. -/
