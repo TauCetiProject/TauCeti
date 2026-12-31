@@ -222,11 +222,12 @@ variable [TopologicalSpace X] [TopologicalSpace M] [TopologicalSpace V]
 /-- **Continuity of the collapse of a one-point compactification.** For an open embedding
 `e : X → M` into a Hausdorff space and a proper map `g`, the collapse of `OnePoint M` onto
 `OnePoint V` along `(↑) ∘ e` and `g` is continuous. Unlike `TauCeti.continuous_onePointCollapse`
-applied to `OnePoint M`, this needs no local compactness of `M`: the complement of the preimage of
-a neighbourhood of `∞` is the image of a compact subset of `M`, which is closed in `M`. -/
+applied to `OnePoint M`, this needs no local compactness of `M`. -/
 theorem continuous_onePointCollapse_coe_comp [T2Space M] (he : IsOpenEmbedding e)
     (hg : IsProperMap g) :
     Continuous (onePointCollapse (((↑) : M → OnePoint M) ∘ e) g) := by
+  -- The complement of the preimage of a neighbourhood of `∞` is the image of a compact subset of
+  -- `M`, which is closed in `M`.
   have hinj : Injective (((↑) : M → OnePoint M) ∘ e) := coe_injective.comp he.injective
   refine continuous_def.2 fun s hs ↦ ?_
   by_cases hinf : ∞ ∈ s

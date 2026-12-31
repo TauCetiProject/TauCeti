@@ -19,7 +19,7 @@ Its elements are classes of triples `(E, F, σ)` of bundles over `X⁺` with an 
 `σ : E_∞ ≅ F_∞`, and all of the API of `TauCeti.RelativeTopologicalKZero` applies to it. Since the
 point at infinity is a retract of `X⁺`, `K_c(X)` is also the reduced group `Kred(X⁺)`
 (`TauCeti.RelativeTopologicalKZero.addEquivReduced`). This is the group in which the symbol of an
-elliptic operator on a manifold `M` has its class, for `X` the cotangent bundle of `M`.
+elliptic operator on a closed manifold `M` has its class, for `X` the cotangent bundle of `M`.
 
 Compactly supported `K⁰` is contravariant for proper maps and covariant for open embeddings:
 
@@ -277,11 +277,11 @@ theorem forgetSupport_extend_coe [LocallyCompactSpace X] [T2Space X]
     ContinuousMap.ext fun x ↦ congrFun onePointCollapse_coe_id x
   rw [forgetSupport_extend, h, TopologicalKZero.pullback_id, AddMonoidHom.id_apply]
 
-/-- Extension along the inclusion `X → X⁺` is injective: forgetting the support of the extended
-class recovers the difference class on `X⁺`, which determines the class since the point at infinity
-is a retract of `X⁺`. -/
+/-- Extension along the inclusion `X → X⁺` is injective. -/
 theorem extend_coe_injective [LocallyCompactSpace X] [T2Space X] :
     Function.Injective (extend 𝕜 ((↑) : X → OnePoint X) isOpenEmbedding_coe) := fun a b h ↦
+  -- Forgetting the support of the extended class recovers the difference class on `X⁺`, which
+  -- determines the class since the point at infinity is a retract of `X⁺`.
   toTopologicalKZero_injective <| by simpa using congrArg (forgetSupport 𝕜 (OnePoint X)) h
 
 /-- **Base change of extension.** Let `e : U → X'` and `e' : V → X` be open embeddings into

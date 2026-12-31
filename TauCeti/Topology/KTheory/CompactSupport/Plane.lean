@@ -21,7 +21,8 @@ resulting computations, which pin down the conventions of compactly supported `K
   `β` (`TauCeti.CompactlySupportedTopologicalKZero.planeAddEquivInt`);
 * forgetting the support `K_c(ℂ) → K⁰(ℂ)` is zero, since `ℂ` is contractible
   (`TauCeti.CompactlySupportedTopologicalKZero.forgetSupport_plane_eq_zero`). So forgetting the
-  support is not injective on a noncompact space, and `K_c` is not `K⁰` there;
+  support need not be injective when the space is not compact: on `ℂ` it is the zero map out of a
+  group isomorphic to `ℤ`;
 * extension along the open inclusion `ℂ → S²` followed by the identification `K_c(S²) = K⁰(S²)` of
   the compact sphere is injective and sends the generator to `β`
   (`TauCeti.CompactlySupportedTopologicalKZero.forgetSupportAddEquiv_extend_planeBottClass`); its
@@ -77,9 +78,10 @@ theorem planeAddEquivInt_symm_apply (n : ℤ) : planeAddEquivInt.symm n = n • 
 theorem planeAddEquivInt_planeBottClass : planeAddEquivInt planeBottClass = 1 := by
   rw [← AddEquiv.eq_symm_apply, planeAddEquivInt_symm_apply, one_zsmul]
 
-/-- **Forgetting the support is zero on `K_c(ℂ)`.** The restriction of a compactly supported class
-to `ℂ` has rank zero, and `ℂ` is contractible. -/
+/-- **Forgetting the support is zero on `K_c(ℂ)`.** Every class of `K_c(ℂ)` restricts to zero in
+`K⁰(ℂ)`. -/
 theorem forgetSupport_plane_eq_zero : forgetSupport ℂ ℂ = 0 := by
+  -- The restriction of a compactly supported class to `ℂ` has rank zero, and `ℂ` is contractible.
   refine AddMonoidHom.ext fun a ↦ ?_
   obtain ⟨k, rfl⟩ := bijective_zsmul_planeBottClass.2 a
   have hβ : forgetSupport ℂ ℂ planeBottClass ∈ reduced ℂ (0 : ℂ) := by
