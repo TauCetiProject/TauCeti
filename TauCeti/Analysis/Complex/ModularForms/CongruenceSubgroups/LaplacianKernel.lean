@@ -56,7 +56,8 @@ So for `Γ` of finite index the kernel of `Δ` is the line of the constants, and
 
 public section
 
-open MeasureTheory MulAction Set Filter Topology TopologicalSpace TauCeti.UpperHalfPlane
+open MeasureTheory MulAction Set Filter Topology TopologicalSpace TauCeti.ModularGroup
+  TauCeti.UpperHalfPlane
 open UpperHalfPlane hiding I
 open scoped MatrixGroups InnerProductSpace Distributions ENNReal CompactlySupported
 
@@ -194,7 +195,7 @@ private theorem tendsto_periodizeLp_hyperbolicLaplacian_cutoff_zero
     (hφ : ∀ n, Γ.periodize (restrictTestFunction (φ n)) = Γ.quotientCuspCutoff n) :
     Tendsto (fun n ↦ Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ n))) atTop (𝓝 0) := by
   obtain ⟨C, hC0, hC⟩ :=
-    TauCeti.ModularGroup.exists_norm_periodize_hyperbolicLaplacianTestFunction_le
+    exists_norm_periodize_hyperbolicLaplacianTestFunction_le_of_periodize_eq_quotientCuspCutoff
   have hbound (n : ℕ) : ∀ᵐ x ∂Γ.quotientVolume,
       ‖Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ n)) x‖ ≤ C / (n + 1) := by
     filter_upwards [Γ.coeFn_periodizeLp (hyperbolicLaplacianTestFunction (φ n))] with x hx

@@ -45,8 +45,8 @@ are periodizations of nonnegative test functions on `ℍ`.
 * `Subgroup.quotientCuspCutoff`: the cutoffs `χ_n` as functions on `Γ \ ℍ`; for `Γ` of finite index
   they have compact support (`Subgroup.hasCompactSupport_quotientCuspCutoff`) and are periodizations
   of nonnegative test functions (`Subgroup.exists_periodize_eq_quotientCuspCutoff`), with Laplacians
-  of size `O(1 / n)`
-  (`TauCeti.ModularGroup.exists_norm_periodize_hyperbolicLaplacianTestFunction_le`).
+  of size `O(1 / n)`, by the following theorem in the namespace `TauCeti.ModularGroup`:
+  `exists_norm_periodize_hyperbolicLaplacianTestFunction_le_of_periodize_eq_quotientCuspCutoff`.
 -/
 
 public section
@@ -348,7 +348,8 @@ open scoped Distributions
 /-- **The cutoffs in the cusps of `Γ \ ℍ` have small Laplacian**: there is a constant `C`,
 independent of `Γ` and `n`, such that `|Δ χ_n| ≤ C / (n + 1)`, where `Δ χ_n` is the periodization of
 `Δ φ` for any test function `φ` on `ℍ` whose periodization is the cutoff `χ_n`. -/
-theorem exists_norm_periodize_hyperbolicLaplacianTestFunction_le :
+theorem exists_norm_periodize_hyperbolicLaplacianTestFunction_le_of_periodize_eq_quotientCuspCutoff
+    :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Γ : Subgroup SL(2, ℤ)} {n : ℕ} {φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)},
       Γ.periodize (restrictTestFunction φ) = Γ.quotientCuspCutoff n →
         ∀ x, ‖Γ.periodize (hyperbolicLaplacianTestFunction φ) x‖ ≤ C / (n + 1) := by

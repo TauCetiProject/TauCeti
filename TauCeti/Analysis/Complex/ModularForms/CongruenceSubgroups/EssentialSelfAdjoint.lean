@@ -10,6 +10,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.CuspCutoff
 import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Hypoelliptic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
@@ -52,7 +53,8 @@ special role in it.
 
 public section
 
-open MeasureTheory MulAction Set Filter Topology TopologicalSpace TauCeti.UpperHalfPlane
+open MeasureTheory MulAction Set Filter Topology TopologicalSpace TauCeti.ModularGroup
+  TauCeti.UpperHalfPlane
 open UpperHalfPlane hiding I
 open scoped CompactlySupported ComplexConjugate Distributions InnerProductSpace LinearPMap
   MatrixGroups
@@ -98,7 +100,8 @@ private theorem two_mul_re_integral_norm_sq_mul_le {lam : ℝ} {g : ℍ → ℂ}
   have hN : ContDiffOn ℝ 2 ((fun z ↦ ((‖g z‖ ^ 2 : ℝ) : ℂ)) ∘ ofComplex) upperHalfPlaneSet :=
     Complex.ofRealCLM.contDiff.comp_contDiffOn (hg2.norm_sq ℝ)
   have hint {k : ℍ → ℂ} (hk : Continuous k) : Integrable fun z ↦ k z * conj (φ z) := by
-    simpa using integrable_mul_conj hk (restrictTestFunction φ)
+    simpa using (restrictTestFunction φ).continuous.integrable_inner_of_hasCompactSupport_left
+      (𝕜 := ℂ) hk (restrictTestFunction φ).hasCompactSupport
   have h1 := hint (continuous_of_contDiffOn_comp_ofComplex hN)
   have h2 := hint (continuous_hyperbolicLaplacian hN)
   have hpoint (z : ℍ) :
@@ -143,7 +146,7 @@ private theorem exists_two_mul_re_integral_mul_quotientCuspCutoff_le {lam : ℝ}
     filter_upwards [hug] with z hz
     rw [hz]
   obtain ⟨C, -, hC⟩ :=
-    TauCeti.ModularGroup.exists_norm_periodize_hyperbolicLaplacianTestFunction_le
+    exists_norm_periodize_hyperbolicLaplacianTestFunction_le_of_periodize_eq_quotientCuspCutoff
   refine ⟨C, fun n ↦ ?_⟩
   obtain ⟨φ, hφ, hφ0⟩ := Γ.exists_periodize_eq_quotientCuspCutoff n
   have hle := two_mul_re_integral_norm_sq_mul_le hg hΔ hφ0

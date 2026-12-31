@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Energy
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.Analysis.Distribution.WaveFrontSet.DivergenceForm
 import TauCeti.MeasureTheory.Function.LocalRepresentative
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Elliptic regularity for the hyperbolic Laplacian on the upper half-plane
@@ -61,8 +62,13 @@ theorem hyperbolicLaplacian_add_mul_eq_of_forall_integral {V : ℍ → ℝ} (hV 
     sub_eq_zero.1 (congrFun ((hv.ae_eq_iff_eq volume continuous_const).1 H) z)
   refine ae_eq_zero_of_forall_integral_mul_conj_testFunction_eq_zero hv.locallyIntegrable fun φ ↦ ?_
   have hint {k : ℍ → ℂ} (hk : Continuous k) : Integrable fun z ↦ k z * conj (φ z) := by
-    simpa using integrable_mul_conj hk (restrictTestFunction φ)
-  have hgΔ := integrable_mul_conj hgc (hyperbolicLaplacianTestFunction φ)
+    simpa using (restrictTestFunction φ).continuous.integrable_inner_of_hasCompactSupport_left
+      (𝕜 := ℂ) hk (restrictTestFunction φ).hasCompactSupport
+  have hgΔ : Integrable fun z ↦ g z * conj (hyperbolicLaplacianTestFunction φ z) := by
+    simpa only [RCLike.inner_apply] using
+      Continuous.integrable_inner_of_hasCompactSupport_left (𝕜 := ℂ)
+        (map_continuous (hyperbolicLaplacianTestFunction φ)) hgc
+        (hyperbolicLaplacianTestFunction φ).hasCompactSupport
   calc ∫ z, (hyperbolicLaplacian g z + V z * g z - f z) * conj (φ z)
       = (∫ z, hyperbolicLaplacian g z * conj (φ z)) + (∫ z, V z * g z * conj (φ z)) -
           ∫ z, f z * conj (φ z) := by
@@ -96,9 +102,11 @@ private theorem integral_divergenceFormCLM_smul_comp_ofComplex {V : ℍ → ℝ}
     ((tsupport_comp_subset ofReal_zero φ).trans φ.tsupport_subset).trans
       (hΩ.trans coe_upperHalfPlaneOpens.superset)⟩
   have hΦ (w : ℂ) : Φ w = φ w := congrFun TestFunction.coe_mk w
+  have hΦ' : (Φ : ℂ → ℂ) = ofRealCLM ∘ φ :=
+    funext fun w ↦ by rw [hΦ, Function.comp_apply, ofRealCLM_apply]
   have hΔ (w : ℂ) : Δ ⇑Φ w = (Δ ⇑φ w : ℂ) := by
     have h2 : ContDiffAt ℝ 2 φ w := φ.contDiff.contDiffAt.of_le (by simp)
-    rw [show (Φ : ℂ → ℂ) = ofRealCLM ∘ φ from funext hΦ, h2.laplacian_CLM_comp_left]
+    rw [hΦ', h2.laplacian_CLM_comp_left]
     simp
   have hU : MeasurableSet upperHalfPlaneSet := isOpen_upperHalfPlaneSet.measurableSet
   calc _ = ∫ w in upperHalfPlaneSet, TestFunction.divergenceFormCLM Ω orthonormalBasisOneI
@@ -169,11 +177,8 @@ theorem MeasureTheory.LocallyIntegrable.exists_isSmoothOnUpperHalfPlane_ae_eq_of
     (isSmoothOnUpperHalfPlane_iff _).2 <| hG.congr fun w hw ↦ by
       simp [ofComplex_apply_of_im_pos (show 0 < w.im from hw)]
   have hae : u =ᵐ[volume] fun z ↦ G z := by
-    rw [Filter.EventuallyEq, ae_restrict_iff' isOpen_upperHalfPlaneSet.measurableSet] at huG
-    have hG' : ∀ᵐ z : ℍ, (z : ℂ) ∈ upperHalfPlaneSet → (u ∘ ofComplex) z = G z :=
-      mem_ae_iff.2 (volume_preimage_coe_null (mem_ae_iff.1 huG))
-    filter_upwards [hG'] with z hz
-    simpa using hz z.im_pos
+    filter_upwards [ae_coe_iff.2 huG] with z hz
+    simpa using hz
   refine ⟨_, hsmooth, hae, hyperbolicLaplacian_add_mul_eq_of_forall_integral ?_
     (((isSmoothOnUpperHalfPlane_iff _).1 hsmooth).of_le (by simp)) hf.continuous fun φ ↦ ?_⟩
   · simpa [Function.comp_def] using

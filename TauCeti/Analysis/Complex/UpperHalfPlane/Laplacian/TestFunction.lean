@@ -150,13 +150,6 @@ theorem hyperbolicLaplacianTestFunction_eq_laplacian (φ : 𝓓(upperHalfPlaneOp
   rw [hyperbolicLaplacianTestFunction_apply, hyperbolicLaplacian_apply,
     (InnerProductSpace.laplacian_congr_nhds h).self_of_nhds]
 
-/-- The product of a continuous function on `ℍ` with the conjugate of a compactly supported one is
-integrable. -/
-theorem integrable_mul_conj {k : ℍ → ℂ} (hk : Continuous k) (θ : C_c(ℍ, ℂ)) :
-    Integrable fun z ↦ k z * conj (θ z) :=
-  (hk.mul (Complex.continuous_conj.comp θ.continuous)).integrable_of_hasCompactSupport
-    (θ.hasCompactSupport.comp_left (map_zero _)).mul_left
-
 /-- **The hyperbolic Laplacian is symmetric against test functions**:
 `∫_ℍ (Δ g) · conj φ dμ = ∫_ℍ g · conj (Δ φ) dμ` for `g` of class `C²` on `ℍ` and a test function `φ`
 on `ℍ`. -/
