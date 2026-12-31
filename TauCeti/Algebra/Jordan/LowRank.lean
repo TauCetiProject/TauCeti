@@ -67,8 +67,8 @@ variable (K : Type*) [Field K] [IsRealClosed K]
 
 /-- For a finite-dimensional formally real unital commutative Jordan algebra `J` over a real
 closed field `K`, if `1 : J` is primitive, then `Submodule.span K {(1 : J)} = ⊤`. -/
-theorem span_one_eq_top_of_isPrimitiveIdempotent (h1 : IsPrimitiveIdempotent (1 : J)) :
-    Submodule.span K {(1 : J)} = ⊤ :=
+theorem span_singleton_one_eq_top_of_isPrimitiveIdempotent_one
+    (h1 : IsPrimitiveIdempotent (1 : J)) : Submodule.span K {(1 : J)} = ⊤ :=
   (h1.peirceSpace_one_eq_span K).symm.trans (peirceSpace_one_one K)
 
 /-- **Rank-one classification.** For a finite-dimensional formally real unital commutative
@@ -77,7 +77,8 @@ the canonical `K`-linear equivalence `J ≃ₗ[K] K` inverse to `t ↦ t • 1`.
 def rankOneEquiv (h1 : IsPrimitiveIdempotent (1 : J)) : J ≃ₗ[K] K :=
   (LinearEquiv.ofBijective (LinearMap.toSpanSingleton K J (1 : J)) (by
     refine ⟨smul_left_injective K h1.ne_zero, LinearMap.range_eq_top.mp ?_⟩
-    rw [LinearMap.range_toSpanSingleton, span_one_eq_top_of_isPrimitiveIdempotent K h1])).symm
+    rw [LinearMap.range_toSpanSingleton,
+      span_singleton_one_eq_top_of_isPrimitiveIdempotent_one K h1])).symm
 
 /-- In a finite-dimensional formally real unital commutative Jordan algebra over a real closed
 field `K`, if the unit of `J` is primitive, the inverse of `rankOneEquiv` sends `t` to `t • 1`.
@@ -249,14 +250,15 @@ theorem rankTwoForm_apply (c : Fin 2 → J)
     (p q : K × peirceBlock K c s(0, 1)) :
     rankTwoForm K c p q =
       p.fst * q.fst + (⅟(2 : K) / mulTrace K (c 0)) * traceForm K p.snd.val q.snd.val := by
-  rw [rankTwoForm, LinearMap.BilinForm.prod_apply]
-  rfl
+  rw [rankTwoForm, LinearMap.BilinForm.prod_apply, LinearMap.mul_apply', LinearMap.smul_apply,
+    LinearMap.smul_apply, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+    smul_eq_mul]
 
 /-- For any pair `c` in a unital commutative, possibly nonassociative algebra over a field `K`
 with `2` invertible, `rankTwoForm K c` is symmetric. -/
 theorem isSymm_rankTwoForm (c : Fin 2 → J) : (rankTwoForm K c).IsSymm :=
   LinearMap.BilinForm.isSymm_prod_iff.mpr ⟨⟨mul_comm⟩,
-    ⟨fun u v ↦ congrArg _ (traceForm_comm K u.val v.val)⟩⟩
+    (LinearMap.BilinForm.IsSymm.restrict ⟨traceForm_comm K⟩ _).smul _⟩
 
 /-- For any pair `c` in a unital commutative, possibly nonassociative algebra over a field `K`
 with `2` invertible, this instance supplies symmetry of `rankTwoForm K c` for `SpinFactor`. -/

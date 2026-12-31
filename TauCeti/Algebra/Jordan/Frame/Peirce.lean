@@ -642,10 +642,9 @@ theorem mul_eq_smul_add_smul_of_mem_peirceBlock (hc : IsJordanFrame c) {i j : ι
       hk, map_smul, LinearMap.smul_apply, smul_eq_mul]
   obtain ⟨hi, hj⟩ := (mem_peirceBlock_offDiag hij).mp hu
   rw [key hi (t := a) ?_, key hj (t := b) ?_, huv]
-  · rw [← huv, traceForm_apply, mul_add, mul_smul_comm, mul_smul_comm, hc.orthogonal hij.symm,
-      (hc.isIdempotentElem j).eq, smul_zero, zero_add, map_smul, smul_eq_mul]
-  · rw [← huv, traceForm_apply, mul_add, mul_smul_comm, mul_smul_comm, hc.orthogonal hij,
-      (hc.isIdempotentElem i).eq, smul_zero, add_zero, map_smul, smul_eq_mul]
+  all_goals simp only [← huv, traceForm_apply, mul_add, mul_smul_comm, hc.orthogonal hij,
+    hc.orthogonal hij.symm, (hc.isIdempotentElem i).eq, (hc.isIdempotentElem j).eq, smul_zero,
+    zero_add, add_zero, map_smul, smul_eq_mul]
 
 end JordanFrame
 
