@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.ProperAction.Orbit
-import Mathlib.Topology.LocalAtTarget
+import TauCeti.Topology.Algebra.GroupAction.SliceChart
 
 /-!
 # Injectivity of slice maps of proper actions, and slice charts of orbit spaces
@@ -50,10 +50,10 @@ embedding of `V ∩ S` into `X ⧸ G` for an open neighbourhood `V` of `x`.
 The argument has two steps. Properness forces a group element carrying a point of `S` near `x` to
 another such point to lie near `1`, so it is `1`; in particular `y ↦ γ y • y` fixes `S` near `x`
 (`ProperSMul.exists_isOpen_forall_smul_mem_eq_one`). Then the orbits through an open part of the
-slice pull back to an open set of `X` (`MulAction.isOpenEmbedding_quotientMk_of_gauge`). Both steps
-allow a gauge defined only on a subset `A` of `X`, such as a space of solutions of an equation, and
-the second gives charts of the orbit spaces of all `G`-spaces over `X` at once, such as `X × Y` for
-a second `G`-space `Y`.
+slice pull back to an open set of `X` (`TauCeti.MulAction.isOpenEmbedding_quotientMk_of_gauge`,
+which uses no properness). Both steps allow a gauge defined only on a subset `A` of `X`, such as a
+space of solutions of an equation, and the second gives charts of the orbit spaces of all
+`G`-spaces over `X` at once, such as `X × Y` for a second `G`-space `Y`.
 
 ## References
 
@@ -189,76 +189,6 @@ theorem exists_isOpen_forall_smul_mem_eq_one {A S U : Set X} {x : X}
   exact ⟨hone hyW hyU hy.1.2 hyr (hγS y hyU),
     fun g hg ↦ hone hyW hyU hy.1.2 (interior_subset hg.1.2) hg.2⟩
 
-end ProperSMul
-
-namespace MulAction
-
-variable {G X E : Type*} [Group G] [MulAction G X] [TopologicalSpace G] [TopologicalSpace X]
-  [TopologicalSpace E] [MulAction G E] [ContinuousSMul G E]
-
-/-- **Slices chart the orbit spaces of all spaces over `X`.** Let `S`, `A ⊆ X` and an open set `V`
-be such that no element of `G` other than `1` moves a point of `V ∩ S ∩ A` into `V ∩ S`, and let
-`γ : X → G` be continuous on `V ∩ A`, equal to `1` on `V ∩ S ∩ A`, with `γ y • y ∈ S` for
-`y ∈ V ∩ A`. Let `π : E → X` be a continuous equivariant map, and let `𝓔` be a set of orbits in `E`
-all of whose points lie over `A`. Then `e ↦ [e]` is an open embedding into `𝓔` of the set of those
-points of the orbits in `𝓔` that lie over `V ∩ S`.
-
-For `E = X` this is a chart of a subspace of the orbit space of `X`. For `E = X × Y` and `π` the
-projection, it identifies a part of the orbit space of `X × Y` with a product of the slice and
-`Y`. -/
-@[to_additive /-- **Slices chart the orbit spaces of all spaces over `X`.** Let `S`, `A ⊆ X` and an
-open set `V` be such that no element of `G` other than `0` moves a point of `V ∩ S ∩ A` into
-`V ∩ S`, and let `γ : X → G` be continuous on `V ∩ A`, equal to `0` on `V ∩ S ∩ A`, with
-`γ y +ᵥ y ∈ S` for `y ∈ V ∩ A`. Let `π : E → X` be a continuous equivariant map, and let `𝓔` be a
-set of orbits in `E` all of whose points lie over `A`. Then `e ↦ [e]` is an open embedding into `𝓔`
-of the set of those points of the orbits in `𝓔` that lie over `V ∩ S`.
-
-For `E = X` this is a chart of a subspace of the orbit space of `X`. For `E = X × Y` and `π` the
-projection, it identifies a part of the orbit space of `X × Y` with a product of the slice and
-`Y`. -/]
-theorem isOpenEmbedding_quotientMk_of_gauge {A S V : Set X} (hV : IsOpen V) {γ : X → G}
-    (hγ : ContinuousOn γ (V ∩ A)) (hγS : ∀ y ∈ V ∩ A, γ y • y ∈ S)
-    (hone : ∀ y ∈ V ∩ S ∩ A, γ y = 1 ∧ ∀ g : G, g • y ∈ V ∩ S → g = 1)
-    {π : E → X} (hπ : Continuous π) (hπG : ∀ (g : G) (e : E), π (g • e) = g • π e)
-    {𝓔 : Set (orbitRel.Quotient G E)} (h𝓔 : ∀ e : E, Quotient.mk _ e ∈ 𝓔 → π e ∈ A) :
-    IsOpenEmbedding fun e : {e : E | Quotient.mk (orbitRel G E) e ∈ 𝓔 ∧ π e ∈ V ∩ S} ↦
-      (⟨Quotient.mk (orbitRel G E) e, e.property.1⟩ : 𝓔) := by
-  refine .of_continuous_injective_isOpenMap
-    ((continuous_quot_mk.comp continuous_subtypeVal).subtype_mk _) ?_ ?_
-  · rintro ⟨e, he𝓔, he⟩ ⟨e', he'𝓔, he'⟩ hee'
-    obtain ⟨g, rfl⟩ := mem_orbit_iff.mp
-      (orbitRel_apply.mp (Quotient.exact (congrArg Subtype.val hee')))
-    have hg : g = 1 := (hone _ ⟨he', h𝓔 _ he'𝓔⟩).2 g (by rwa [← hπG])
-    simp [hg]
-  · rintro _ ⟨t, ht, rfl⟩
-    -- The orbits through `t` are those through the points `e` with `γ (π e) • e` in `t`.
-    set B : Set E := Quotient.mk (orbitRel G E) ⁻¹' 𝓔
-    have hγB : ContinuousOn (fun e : B ↦ γ (π e) • (e : E)) {e : B | π e ∈ V} :=
-      (hγ.comp (hπ.comp continuous_subtypeVal).continuousOn fun e he ↦ ⟨he, h𝓔 _ e.property⟩).smul
-        continuous_subtypeVal.continuousOn
-    have hVB : IsOpen {e : B | π e ∈ V} := hV.preimage (hπ.comp continuous_subtypeVal)
-    have hopen := hγB.isOpen_inter_preimage hVB (ht.inter (hV.preimage hπ))
-    have hmap :=
-      (isOpenQuotientMap_quotientMk (Γ := G) (T := E)).isOpenMap.restrictPreimage 𝓔 _ hopen
-    convert hmap using 1
-    ext q
-    constructor
-    · rintro ⟨⟨e, he𝓔, he⟩, het, rfl⟩
-      refine ⟨⟨e, he𝓔⟩, ⟨he.1, ?_⟩, rfl⟩
-      simpa [(hone _ ⟨he, h𝓔 _ he𝓔⟩).1] using And.intro het he.1
-    · rintro ⟨⟨e, he𝓔⟩, ⟨heV, het, heV'⟩, rfl⟩
-      have hmk : Quotient.mk (orbitRel G E) (γ (π e) • e) = Quotient.mk _ e :=
-        Quotient.sound (orbitRel_apply.mpr (mem_orbit e (γ (π e))))
-      exact ⟨⟨γ (π e) • e, hmk.symm ▸ he𝓔, heV', hπG _ e ▸ hγS _ ⟨heV, h𝓔 e he𝓔⟩⟩, het,
-        Subtype.ext hmk⟩
-
-end MulAction
-
-namespace ProperSMul
-
-variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace G] [TopologicalSpace X]
-  [ProperSMul G X]
-
 /-- **Slices cut out by a gauge condition chart the orbit space.** Let `G` act properly on `X`, let
 `x` be a point of trivial stabilizer, and let `S` be a set, the slice. Suppose that near `x` every
 point is moved into `S` by a continuous choice of group element: on a neighbourhood `U` of `x`
@@ -283,7 +213,7 @@ theorem exists_isOpen_isOpenEmbedding_quotientMk_inter {S U : Set X} {x : X}
     (by rwa [nhdsWithin_univ]) hγ hγx hγS hN huniq
   rw [inter_univ] at hVU
   refine ⟨V, hV, hxV, hVU, ?_⟩
-  have h := MulAction.isOpenEmbedding_quotientMk_of_gauge (A := univ) (𝓔 := univ) hV
+  have h := TauCeti.MulAction.isOpenEmbedding_quotientMk_of_gauge (A := univ) (𝓔 := univ) hV
     (hγ.mono (by simpa using hVU)) (fun y hy ↦ hγS y (hVU hy.1)) hone continuous_id (fun _ _ ↦ rfl)
     fun _ _ ↦ mem_univ _
   -- Remove the trivial conditions `[y] ∈ univ` and `y ∈ univ` from the domain and the codomain.

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.DistinctTriples
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.UnparametrizedMap
+import TauCeti.Topology.Algebra.GroupAction.SliceChart
 import TauCeti.Topology.Algebra.ProperAction.TransverseSlice
 
 /-!
@@ -27,7 +28,7 @@ Möbius transformation `γ v` carrying the points `ζ i v` to the points `b i` d
 `g • v` both satisfy them and `g` is close to `1`, then `g⁻¹ • b i = ζ i v = b i` for all `i`, so
 `g = 1`. Since the action is proper, the slice is a chart of the orbit space `A / PSL(2, 𝕜)`
 (`ProperSMul.exists_isOpen_forall_smul_mem_eq_one`,
-`MulAction.isOpenEmbedding_quotientMk_of_gauge`).
+`TauCeti.MulAction.isOpenEmbedding_quotientMk_of_gauge`).
 
 The same slice charts the orbit space of pairs `(v, z)` of a map and a marked point: near `[u]` it
 is the product of the slice with the projective line.
@@ -151,10 +152,10 @@ theorem exists_isOpen_isOpenEmbedding_quotientMk_of_incidence
           (⟨Quotient.mk _ p, p.property.1⟩ : 𝓜')) := by
   obtain ⟨V, hV, huV, γ, hγ, hγS, hone⟩ := exists_isOpen_gauge_of_incidence hfree hu b hH
   exact ⟨V, hV, huV,
-    MulAction.isOpenEmbedding_quotientMk_of_gauge hV hγ hγS hone continuous_id (fun _ _ ↦ rfl)
-      fun _ h ↦ h,
-    MulAction.isOpenEmbedding_quotientMk_of_gauge hV hγ hγS hone continuous_fst (fun _ _ ↦ rfl)
-      fun ⟨_, _⟩ h ↦ by
+    TauCeti.MulAction.isOpenEmbedding_quotientMk_of_gauge hV hγ hγS hone continuous_id
+      (fun _ _ ↦ rfl) fun _ h ↦ h,
+    TauCeti.MulAction.isOpenEmbedding_quotientMk_of_gauge hV hγ hγS hone continuous_fst
+      (fun _ _ ↦ rfl) fun ⟨_, _⟩ h ↦ by
         have := h𝓜' h
         rw [MarkedUnparametrizedMap.forget_mk] at this
         exact this⟩

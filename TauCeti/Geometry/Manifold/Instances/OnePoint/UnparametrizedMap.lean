@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.ProperAction.CompactlyGenerated
 public import Mathlib.Topology.Compactness.CountablyCompact
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Reparametrization
-public import TauCeti.Geometry.Manifold.Instances.OnePoint.SimpleSphere
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Topology.ContinuousMap.UnparametrizedMap
 
@@ -41,8 +40,7 @@ then proper too, because a proper action times a continuous one is proper
 (`t2Space_quotient_mulAction_of_properSMul`).
 
 Freeness of the action on maps with an injective point is
-`Matrix.ProjectiveSpecialLinearGroup.eq_of_forall_apply_smul_eq_apply_smul`. For `𝕜 = ℂ`, simple
-spheres have trivial stabilizer (`TauCeti.IsSimpleSphere.stabilizer_eq_bot`). The properness proved
+`Matrix.ProjectiveSpecialLinearGroup.eq_of_forall_apply_smul_eq_apply_smul`. The properness proved
 here passes to every invariant subspace with the subspace topology
 (`Topology.IsEmbedding.properSMul`). The sequential statement
 `OnePoint.exists_tendsto_psl_of_smul_eq` also applies to sequences converging in any finer
@@ -55,8 +53,6 @@ topology, such as a `C^∞` topology on pseudoholomorphic spheres.
 * `OnePoint.instProperSMulNonconstantMap`: the reparametrization action on nonconstant maps into
   a metrizable space is proper, so `TauCeti.UnparametrizedMap PSL(2, 𝕜) (OnePoint 𝕜) X` and
   `TauCeti.MarkedUnparametrizedMap PSL(2, 𝕜) (OnePoint 𝕜) X` are Hausdorff.
-* `TauCeti.IsSimpleSphere.stabilizer_eq_bot`: a continuous simple sphere has trivial stabilizer
-  under the reparametrization action.
 
 ## References
 
@@ -114,14 +110,3 @@ instance instProperSMulNonconstantMap [MetrizableSpace X] :
   exact ⟨g₀, ⟨v₀, ⟨u₀, hu₀, hg₀⟩, hv₀⟩, φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), hconv₃⟩
 
 end OnePoint
-
-/-! ### Simple spheres -/
-
-/-- A continuous simple sphere with values in a Hausdorff space, as a point of the space of
-nonconstant maps, has trivial stabilizer under the reparametrization action. -/
-theorem TauCeti.IsSimpleSphere.stabilizer_eq_bot {X : Type*} [TopologicalSpace X] [T2Space X]
-    {u : NonconstantMap (OnePoint ℂ) X} (hu : IsSimpleSphere u) :
-    MulAction.stabilizer PSL(2, ℂ) u = ⊥ := by
-  refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦
-    hu.eq_one_of_forall_apply_smul_eq (map_continuous u) fun w ↦ ?_
-  conv_lhs => rw [← MulAction.mem_stabilizer_iff.1 hg, NonconstantMap.smul_apply_smul]
