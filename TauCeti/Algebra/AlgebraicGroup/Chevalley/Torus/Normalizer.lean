@@ -100,7 +100,6 @@ private theorem torus_conj_bruhat_eq_of_mem_normalizer (n : D.weylSubgroup K)
 /-- **Torus normalizer in the extended elementary Chevalley group.** Over an infinite field,
 the normalizer of the actual character-lattice torus inside `D.extendedElementarySubgroup K`
 is precisely the Weyl subgroup `D.weylSubgroup K`. -/
-@[simp]
 theorem extendedElementarySubgroup_inf_normalizer_range_torusPoints :
     D.extendedElementarySubgroup K ⊓ Subgroup.normalizer (Set.range (D.torusPoints K)) =
       D.weylSubgroup K := by

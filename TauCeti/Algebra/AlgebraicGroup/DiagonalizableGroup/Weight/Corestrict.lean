@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Projection
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 
 /-!
@@ -22,6 +22,9 @@ representation to a diagonalizable group.
 
 * `TauCeti.DiagonalizableGroup.weightSpace_eq_weightSpace_corestrict_obj`: the two descriptions of
   the weight spaces agree.
+* `CoalgHom.hasWeightsIn_corestrict_obj_iff`: the weights of an object of `TauCeti.FGComoduleCat`
+  lie in a finite set `T` exactly when the projection `π.weightSum T` onto the weights in `T` is
+  its identity.
 
 ## References
 
@@ -43,5 +46,16 @@ theorem weightSpace_eq_weightSpace_corestrict_obj {R : Type u} [CommSemiring R] 
   -- The comodule underlying `(FGComoduleCat.corestrict π).obj V` is by definition `V` with the
   -- comodule structure `Comodule.Corestrict π`.
   weightSpace_eq_comoduleWeightSpace V π g
+
+/-- The weights of a finitely generated comodule `V` along `π` lie in the finite set `T` if and only
+if `π.weightSum T` acts on `V` as the identity. -/
+theorem _root_.CoalgHom.hasWeightsIn_corestrict_obj_iff {R : Type u} [CommSemiring R] {C : Type v}
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] {X : Type w} (π : C →ₗc[R] MonoidAlgebra R X)
+    (V : FGComoduleCat.{u, v, x} R C) (T : Finset X) :
+    Comodule.HasWeightsIn R X ((FGComoduleCat.corestrict π).obj V) T ↔
+      ∀ v : V, Comodule.convolutionAction (π.weightSum T) v = v :=
+  -- The comodule underlying `(FGComoduleCat.corestrict π).obj V` is by definition `V` with the
+  -- comodule structure `Comodule.Corestrict π`.
+  π.hasWeightsIn_corestrict_iff T V
 
 end TauCeti.DiagonalizableGroup

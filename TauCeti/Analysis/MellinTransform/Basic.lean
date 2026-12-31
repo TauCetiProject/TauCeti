@@ -753,6 +753,14 @@ theorem mellinConvergent_ofReal_iff_integrable_exp_smul (f : ℝ → E) (c : ℝ
   rw [mellinConvergent_iff_integrable_exp_smul]
   simp only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← ofReal_exp, Complex.coe_smul]
 
+/-- Absolute Mellin convergence gives integrability of the power-weighted function
+in logarithmic coordinates. -/
+theorem _root_.MellinConvergent.integrable_exp_neg_rpow_smul {f : ℝ → E} {c : ℝ}
+    (hf : MellinConvergent f c) :
+    Integrable (fun u ↦ Real.exp (-u) ^ c • f (Real.exp (-u))) := by
+  simpa only [← Real.exp_mul, neg_mul, mul_comm c] using
+    (mellinConvergent_ofReal_iff_integrable_exp_smul f c).1 hf
+
 /-- The Mellin transform in logarithmic coordinates: `𝓜f(s) = ∫_ℝ e^{-su} f(e^{-u}) du`. -/
 theorem mellin_eq_integral_exp_smul (f : ℝ → E) (s : ℂ) :
     mellin f s = ∫ u : ℝ, cexp (-s * u) • f (Real.exp (-u)) := by

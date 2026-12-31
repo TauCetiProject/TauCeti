@@ -50,9 +50,14 @@ of bounded Fredholm operators applies. The bounded operator has the same range a
 * `LinearPMap.IsClosed.hasCore_of_denseRange_toGraphSpace`: a submodule of a closed
   operator's domain with dense graph-space image is a core; conversely, the graph vectors of a
   core are dense in the graph space (`LinearPMap.HasCore.denseRange_toGraphSpace`).
+* `LinearPMap.IsClosable.mem_closure_range_toGraphSpace_iff`: an element of the graph space lies in
+  the closure of the graph vectors over a submodule `S` exactly when its first coordinate lies in
+  the domain of the closure of `f` restricted to `S`.
 * `LinearPMap.graphFst` and `LinearPMap.graphSnd`: the inclusion of the graph space into `E` and
   the operator `f` itself, as continuous linear maps of norm at most one.
-* `LinearPMap.isClosed_graphSpace_iff`: the graph space is closed exactly when `f` is.
+* `LinearPMap.isClosed_graphSpace_iff`: the graph space is closed exactly when `f` is; for closable
+  `f` its closure is the graph space of the closure of `f`
+  (`LinearPMap.IsClosable.closure_graphSpace`).
 * `LinearPMap.IsClosed.completeSpace_graphSpace`: the graph space of a closed operator between
   complete spaces is complete; between Hilbert spaces it is a Hilbert space.
 * `LinearPMap.isClosed_iff_completeSpace_graphSpace`: between Banach spaces, `f` is closed exactly
@@ -314,6 +319,18 @@ theorem isClosed_graphSpace_iff :
     simpa [Set.preimage_preimage] using h.preimage (WithLp.prod_continuous_toLp 2 E F),
     fun h ↦ h.preimage (WithLp.prod_continuous_ofLp 2 E F)⟩
 
+/-- The closure of the graph space of a closable operator is the graph space of its closure. -/
+theorem IsClosable.closure_graphSpace {f : E →ₗ.[𝕜] F} (hf : f.IsClosable) :
+    _root_.closure (f.graphSpace : Set (WithLp 2 (E × F))) = f.closure.graphSpace := by
+  refine (closure_minimal (fun z hz ↦ ?_)
+    (f.closure.isClosed_graphSpace_iff.2 hf.closure_isClosed)).antisymm fun z hz ↦ ?_
+  · exact f.closure.mem_graphSpace_iff.2 (le_graph_of_le f.le_closure (f.mem_graphSpace_iff.1 hz))
+  · have h : (z.fst, z.snd) ∈ _root_.closure (f.graph : Set (E × F)) := by
+      rw [← Submodule.topologicalClosure_coe, hf.graph_closure_eq_closure_graph]
+      exact f.closure.mem_graphSpace_iff.1 hz
+    exact map_mem_closure (WithLp.prod_continuous_toLp 2 E F) h
+      fun p hp ↦ f.toLp_mem_graphSpace_iff.2 hp
+
 /-- **The graph space of a closed operator is complete.** For a closed operator between Banach
 spaces the graph space is a Banach space, and a Hilbert space when `E` and `F` are. -/
 theorem IsClosed.completeSpace_graphSpace [CompleteSpace E] [CompleteSpace F] {f : E →ₗ.[𝕜] F}
@@ -402,6 +419,44 @@ theorem HasCore.denseRange_toGraphSpace {T : E →ₗ.[𝕜] F} {S : Submodule �
   obtain ⟨u, hu, h₁, h₂⟩ := hS.exists_seq_tendsto x
   exact mem_closure_of_tendsto (tendsto_toGraphSpace_iff.2 ⟨h₁, h₂⟩)
     (.of_forall fun k ↦ ⟨⟨u k, hu k⟩, rfl⟩)
+
+/-- The graph vectors `(x, T x)` over a subspace `S` of the domain of `T` make up the graph space of
+the restriction of `T` to `S`. -/
+theorem image_range_toGraphSpace {T : E →ₗ.[𝕜] F} {S : Submodule 𝕜 E} (hS : S ≤ T.domain) :
+    ((↑) : T.graphSpace → WithLp 2 (E × F)) ''
+      (Set.range fun x : S ↦ T.toGraphSpace ⟨x, hS x.property⟩) = (T.domRestrict S).graphSpace := by
+  ext w
+  simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and, coe_toGraphSpace, SetLike.mem_coe,
+    mem_graphSpace_iff, mem_graph_iff]
+  constructor
+  · rintro ⟨x, rfl⟩
+    let y : (T.domRestrict S).domain := ⟨x, Submodule.mem_inf.2 ⟨x.property, hS x.property⟩⟩
+    exact ⟨y, by simp [y], domRestrict_apply (x := y) (y := ⟨x, hS x.property⟩) rfl⟩
+  · rintro ⟨x, hx, hTx⟩
+    have hxS := Submodule.mem_inf.1 x.property
+    refine ⟨⟨x, hxS.1⟩, ?_⟩
+    rw [← domRestrict_apply (x := x) (y := ⟨x, hxS.2⟩) rfl]
+    exact WithLp.ofLp_injective 2 (Prod.ext hx hTx)
+
+/-- **The closure of a restriction in the graph norm.** Let `T` be closable and `S` a subspace of
+its domain. A vector of the graph space of `T` is a limit, for the graph norm, of graph vectors
+`(x, T x)` with `x ∈ S` exactly when its first coordinate lies in the domain of the closure of the
+restriction of `T` to `S`. -/
+theorem IsClosable.mem_closure_range_toGraphSpace_iff {T : E →ₗ.[𝕜] F} (hT : T.IsClosable)
+    {S : Submodule 𝕜 E} (hS : S ≤ T.domain) {z : T.graphSpace} :
+    z ∈ _root_.closure (Set.range fun x : S ↦ T.toGraphSpace ⟨x, hS x.property⟩) ↔
+      T.graphFst z ∈ (T.domRestrict S).closure.domain := by
+  have hTS : (T.domRestrict S).IsClosable := hT.leIsClosable domRestrict_le
+  rw [closure_subtype, image_range_toGraphSpace hS, hTS.closure_graphSpace, SetLike.mem_coe,
+    mem_graphSpace_iff, graphFst_apply]
+  refine ⟨fun h ↦ mem_domain_of_mem_graph (y := (z : WithLp 2 (E × F)).snd) h, fun h ↦ ?_⟩
+  -- The closure of the restriction takes the same value as `T` at the first coordinate of `z`.
+  have hle : (T.domRestrict S).closure.graph ≤ T.closure.graph :=
+    le_graph_of_le (hT.closure_mono domRestrict_le)
+  have hz : ((z : WithLp 2 (E × F)).fst, (z : WithLp 2 (E × F)).snd) ∈ T.closure.graph :=
+    le_graph_of_le T.le_closure ((T.mem_graphSpace_iff).1 z.property)
+  have h' := (T.domRestrict S).closure.mem_graph ⟨_, h⟩
+  rwa [T.closure.mem_graph_snd_inj (hle h') hz rfl] at h'
 
 end LinearPMap
 

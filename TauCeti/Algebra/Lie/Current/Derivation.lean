@@ -8,10 +8,13 @@ module
 public import TauCeti.Algebra.Lie.BaseChange.Cancel
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.Derivation.Basic
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 -- Private: the dual numbers appear only in the construction below, never in a statement.
 import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.Lie.BaseChange.Basic
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 
 /-!
 # Vector fields and the degree derivation on currents and level enveloping algebras
@@ -74,8 +77,14 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
   the residue pairing.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_residueProductPairing`: the residue pairing is the
   residue product pairing against the derivative `d/dt`.
+* `TauCeti.CurrentAlgebra.residueProductPairing_vectorFieldDerivation_one_left` and
+  `TauCeti.CurrentAlgebra.relativeResidueProductPairing_smul_vectorFieldDerivation_add_lie_left`:
+  integration by parts, and the residue product pairing with a covariant derivative, for a
+  connection over a commutative `R`-algebra.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_envelopingι`: the lift acts by `h d/dt`
   on the current generators.
+* `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_mk`: the lift is induced by a derivation
+  of `U(ĝ)`.
 * `TauCeti.CurrentAlgebra.lie_vectorFieldDerivation` and
   `TauCeti.CurrentAlgebra.lie_vectorFieldEnvelopingDerivation`: the commutator of the vector fields
   of `h₁` and `h₂` is the vector field of `h₁ h₂' - h₂ h₁'`.
@@ -244,6 +253,48 @@ theorem residuePairing_eq_residueProductPairing (Φ : LinearMap.BilinForm R L) (
     | tmul g y =>
       rw [vectorFieldDerivation_tmul, one_mul, residuePairing_tmul, residueProductPairing_tmul,
         LaurentSeries.residuePairing_eq_residueProductPairing]
+
+/-- **Integration by parts for the residue product pairing**: `Res Φ(u', v) dt = -Res Φ(u, dv)`, for
+every bilinear form `Φ`. -/
+theorem residueProductPairing_vectorFieldDerivation_one_left (Φ : LinearMap.BilinForm R L)
+    (u v : C) :
+    residueProductPairing R L Φ (vectorFieldDerivation R L 1 u) v = -residuePairing R L Φ u v := by
+  induction u using TensorProduct.inductionOn with
+  | add u₁ u₂ hu₁ hu₂ => simp only [map_add, LinearMap.add_apply, hu₁, hu₂, neg_add]
+  | tmul f x =>
+    induction v using TensorProduct.inductionOn with
+    | add v₁ v₂ hv₁ hv₂ => simp only [map_add, hv₁, hv₂, neg_add]
+    | tmul g y =>
+      -- The case of two Laurent series, from the skew-symmetry of `Res(f dg)`.
+      have h : LaurentSeries.residueProductPairing R (LaurentSeries.derivative R f) g =
+          -LaurentSeries.residuePairing R f g := by
+        rw [LaurentSeries.residuePairing_eq_neg_swap, neg_neg, LaurentSeries.residuePairing_apply,
+          LaurentSeries.residueProductPairing_apply, mul_comm]
+      simpa using congr($h * Φ x y)
+
+/-- **The covariant derivative and the residue pairings.** For an invariant form `Φ`, a scalar `c`
+of a commutative `R`-algebra `S`, a current `A` over `S` and currents `u` and `v` over `R`,
+`Res Φ(c u' + [A, u], v) dt = Res Φ(A, [u, v]) dt - c Res Φ(u, dv)`. On the left `u` and `u'` are
+regarded as currents over `S`. -/
+theorem relativeResidueProductPairing_smul_vectorFieldDerivation_add_lie_left
+    {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) {S : Type*} [CommRing S] [Algebra R S]
+    (c : S) (A : S⸨X⸩ ⊗[R] L) (u v : C) :
+    relativeResidueProductPairing Φ S
+        (c • LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId R S)) LieHom.id
+            (vectorFieldDerivation R L 1 u) +
+          ⁅A, LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId R S)) LieHom.id u⁆)
+        v =
+      relativeResidueProductPairing Φ S A ⁅u, v⁆ -
+        c * algebraMap R S (residuePairing R L Φ u v) := by
+  -- The invariance of the `S⸨X⸩`-bilinear extension of `Φ`.
+  have h : relativeResidueProductPairing Φ S ⁅A, LieAlgebra.ExtendScalars.map
+      (HahnSeries.mapAlgHom (Algebra.ofId R S)) LieHom.id u⁆ v =
+        relativeResidueProductPairing Φ S A ⁅u, v⁆ := by
+    rw [← lie_skew, map_neg, LinearMap.neg_apply]
+    simp only [relativeResidueProductPairing_apply,
+      ← LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, LieHom.map_lie, hΦ.baseChange S⸨X⸩ _ A,
+      HahnSeries.coeff_neg, neg_neg]
+  simp [h, residueProductPairing_vectorFieldDerivation_one_left, neg_add_eq_sub, Algebra.ofId_apply]
 
 /-- **Monomial vector fields on modes**: `tᵐ d/dt` sends `x_n = r tⁿ ⊗ x` to `n x_{m + n - 1}`. -/
 theorem vectorFieldDerivation_single_single_tmul (m n : ℤ) (r : R) (x : L) :
@@ -460,6 +511,20 @@ theorem vectorFieldEnvelopingDerivation_ι (h : R⸨X⸩) (x : ofTwoCocycle c) :
   rw [ι_ofProd, map_add, vectorFieldEnvelopingDerivation_envelopingι,
     vectorFieldExtensionDerivation_ofProd, ι_ofProd, Algebra.algebraMap_eq_smul_one, map_smul,
     derivationLieAlgebra.apply_one_eq_zero, smul_zero, map_zero, mul_zero, map_zero]
+
+/-- The lift to `U(ĝ) / (ι K - a)` is induced by the derivation of `U(ĝ)` extending the lift to the
+residue central extension. -/
+theorem vectorFieldEnvelopingDerivation_mk (h : R⸨X⸩)
+    (u : UniversalEnvelopingAlgebra R (ofTwoCocycle c)) :
+    (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK)
+        (CentralQuotient.mk (centralElement c) a u) =
+      CentralQuotient.mk (centralElement c) a
+        ((envelopingDerivation R (ofTwoCocycle c) (vectorFieldExtensionDerivation Φ hΦ hΦs h) :
+          Module.End R (UniversalEnvelopingAlgebra R (ofTwoCocycle c))) u) :=
+  (algHom_envelopingDerivation R _ (CentralQuotient.mk (centralElement c) a) _ _
+    (fun x ↦ by
+      rw [← CentralQuotient.ι_apply, ← CentralQuotient.ι_apply,
+        vectorFieldEnvelopingDerivation_ι]) u).symm
 
 /-- A vector field of order at least `P` carries `I_N` into `I_(min N (P + N - 1))`.
 The minimum accounts for differentiating the left factor in a left-ideal generator. -/

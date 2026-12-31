@@ -26,6 +26,7 @@ This file sets up that bookkeeping for an arbitrary first-order language.
 * `FirstOrder.Language.Formula.fiber`: the fibre `φ(M; b)` of `φ : L.Formula (α ⊕ β)` at
   `b : β → M`. It is definable over the parameters, and every set definable over a set `A` of
   parameters is a fibre at `A` itself (`Set.definable_iff_exists_fiber_eq`).
+* `FirstOrder.Language.Formula.fiberMem` tests membership of a tuple of terms in a fibre.
 * `FirstOrder.Language.Formula.DefinesFamily`: `φ` defines the family `𝓕` with empty failed
   fibres, that is, every member of `𝓕` is a fibre and every fibre is a member of `𝓕` or empty.
 * `FirstOrder.Language.Formula.guard`: the guard `φ(x; y) ∧ G(y)` of `φ` by a parameter formula
@@ -71,6 +72,23 @@ def fiber (φ : L.Formula (α ⊕ β)) (b : β → M) : Set (α → M) :=
 theorem mem_fiber {φ : L.Formula (α ⊕ β)} {b : β → M} {x : α → M} :
     x ∈ φ.fiber b ↔ φ.Realize (Sum.elim x b) :=
   Iff.rfl
+
+/-- Test whether a tuple of terms in the parameters and extra variables belongs to the
+fibre at those parameters. -/
+def fiberMem {γ : Type*} (φ : L.Formula (α ⊕ β)) (t : α → L.Term (β ⊕ γ)) :
+    L.Formula (β ⊕ γ) :=
+  φ.subst (Sum.elim t (Term.var ∘ Sum.inl))
+
+@[simp]
+theorem realize_fiberMem {γ : Type*} {φ : L.Formula (α ⊕ β)} {t : α → L.Term (β ⊕ γ)}
+    {b : β → M} {v : γ → M} :
+    (φ.fiberMem t).Realize (Sum.elim b v) ↔
+      (fun i ↦ (t i).realize (Sum.elim b v)) ∈ φ.fiber b := by
+  rw [fiberMem, mem_fiber, Formula.Realize, BoundedFormula.realize_subst, Formula.Realize]
+  apply iff_of_eq
+  congr 1
+  funext i
+  cases i <;> simp
 
 /-- A fibre of a formula is definable over its parameters. -/
 theorem definable_fiber (φ : L.Formula (α ⊕ β)) (b : β → M) :
