@@ -689,10 +689,12 @@ open scoped ENNReal SchwartzMap
 variable {E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {μ : Measure E} [μ.HasTemperateGrowth]
 
-/-- **Moving weights into `Lᵖ` families.** Let `Uₖ` and `U'ⱼ` be tempered distributions and `wₖ > 0`
-weights, and suppose that whenever the `Uₖ` are `Lᵖ` functions `fₖ`, the `U'ⱼ` are `Lᵖ` functions
-`f'ⱼ` with `wⱼ ‖f'ⱼ‖_p ≤ Bⱼ (wₖ ‖fₖ‖_p)ₖ`. Then whenever the `wₖ Uₖ` are `Lᵖ` functions `vₖ`, the
-`wⱼ U'ⱼ` are `Lᵖ` functions `v'ⱼ` with `‖v'ⱼ‖_p ≤ Bⱼ (‖vₖ‖_p)ₖ`. -/
+/-- **Moving weights into `Lᵖ` families.** Let `Uₖ`, `k ∈ ι`, and `U'ⱼ`, `j ∈ κ`, be tempered
+distributions, let `wₖ > 0` and `w'ⱼ ≥ 0` be weights, and let each `Bⱼ` be an arbitrary real
+function of a real family indexed by `ι`. Suppose that whenever the `Uₖ` are `Lᵖ` functions `fₖ`,
+the `U'ⱼ` are `Lᵖ` functions `f'ⱼ` with `w'ⱼ ‖f'ⱼ‖_p ≤ Bⱼ (wₖ ‖fₖ‖_p)ₖ`. Then whenever the
+`wₖ Uₖ` are `Lᵖ` functions `vₖ`, the `w'ⱼ U'ⱼ` are `Lᵖ` functions `v'ⱼ` with
+`‖v'ⱼ‖_p ≤ Bⱼ (‖vₖ‖_p)ₖ`. -/
 theorem exists_eq_smul_and_norm_le_of_exists_eq_and_mul_norm_le {ι κ : Type*} {p : ℝ≥0∞}
     [Fact (1 ≤ p)] {w : ι → ℝ} (hw : ∀ k, 0 < w k) {w' : κ → ℝ} (hw' : ∀ j, 0 ≤ w' j)
     {U : ι → 𝓢'(E, F)} {U' : κ → 𝓢'(E, F)} (B : κ → (ι → ℝ) → ℝ)
