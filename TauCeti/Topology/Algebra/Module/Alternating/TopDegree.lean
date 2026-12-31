@@ -17,11 +17,10 @@ Top-degree continuous alternating maps over a commutative ring, with values in a
 determined by their value on a basis (`ContinuousAlternatingMap.apply_eq_det_smul`), which vanishes
 only for the zero map (`ContinuousAlternatingMap.map_basis_eq_zero_iff`). Any scalar-valued
 top-degree form `ω` and module-valued top-degree map `ω'` satisfy `ω u • ω' v = ω v • ω' u`
-(`ContinuousAlternatingMap.apply_smul_apply_comm`). On a finite free module of rank the degree, a
-top-degree map `φ` satisfies `φ v = ω v • φ b` for any scalar form `ω` with `ω b = 1`
-(`ContinuousAlternatingMap.apply_eq_smul_of_apply_eq_one`). Proportionality on a basis extends to
-every tuple even across an equivalence of finite index types
-(`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`, with a `Fin.cast`
+(`ContinuousAlternatingMap.apply_smul_apply_comm`). On a free module of rank the degree, `ω u = 1`
+turns this into `ω' v = ω v • ω' u` (`ContinuousAlternatingMap.apply_eq_smul_of_apply_eq_one`).
+Moreover, proportionality on a basis extends to every tuple even across an equivalence of finite
+index types (`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`, with a `Fin.cast`
 specialization `ContinuousAlternatingMap.apply_comp_fin_cast_eq_smul_of_apply_basis`). Pullback by
 a continuous linear endomorphism scales the map by its determinant
 (`ContinuousAlternatingMap.compContinuousLinearMap_eq_det_smul`), and pullback along a continuous
@@ -49,8 +48,9 @@ module-valued top-degree map `ω'` satisfies `ω' v = (ω v / ω u) • ω' u`
 
 A top-degree form on a product `V × W` that agrees with a product of top-degree forms on `V` and
 `W` on one block basis `((B₁, 0), (0, B₂))` agrees with it on every block family
-`((u, 0), (0, w))` (`ContinuousAlternatingMap.apply_sumElim_eq_mul_of_apply_basis` and
-`ContinuousAlternatingMap.apply_append_eq_mul_of_apply_basis`).
+`((u, 0), (0, w))` (`ContinuousAlternatingMap.apply_sumElim_eq_smul_of_apply_basis` and
+`ContinuousAlternatingMap.apply_append_eq_smul_of_apply_basis`). Here the form on `W`, and with it
+the form on `V × W`, may take values in any module.
 
 No compatibility between the topology and the module structure is required for those statements,
 except that writing the pullback as a scalar multiple of the map needs continuous scalar
@@ -87,6 +87,14 @@ theorem apply_smul_apply_comm [TopologicalSpace R] [Finite ι] (b : Module.Basis
     (ω : E [⋀^ι]→L[R] R) (ω' : E [⋀^ι]→L[R] F) (u v : ι → E) :
     ω u • ω' v = ω v • ω' u :=
   AlternatingMap.apply_smul_apply_comm b ω.toAlternatingMap ω'.toAlternatingMap u v
+
+/-- **A top-degree map is determined by its value where a scalar form takes the value `1`**: on a
+free module whose rank is the number of variables, `φ v = ω v • φ b` whenever `ω b = 1`, for `φ`
+with values in any module. -/
+theorem apply_eq_smul_of_apply_eq_one [TopologicalSpace R] [Fintype ι] [Module.Free R E]
+    (h : Module.finrank R E = Fintype.card ι) (φ : E [⋀^ι]→L[R] F) (ω : E [⋀^ι]→L[R] R)
+    {b : ι → E} (hb : ω b = 1) (v : ι → E) : φ v = ω v • φ b :=
+  AlternatingMap.apply_eq_smul_of_apply_eq_one h φ.toAlternatingMap ω.toAlternatingMap hb v
 
 /-- Proportionality of top-degree continuous alternating maps on a basis extends to every tuple,
 even when their finite index types are identified by an equivalence. -/
@@ -146,22 +154,6 @@ theorem map_basis_eq_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] F) (b : Module
 theorem map_basis_ne_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] F) (b : Module.Basis ι R E) :
     ω b ≠ 0 ↔ ω ≠ 0 :=
   not_congr (ω.map_basis_eq_zero_iff b)
-
-/-- **A top-degree form is determined by its value where a scalar form takes the value `1`**: on a
-finite free module of rank the number of variables, `φ v = ω v • φ b` whenever `ω b = 1`, for `φ`
-with values in any module. -/
-theorem apply_eq_smul_of_apply_eq_one [TopologicalSpace R] [Fintype ι]
-    [StrongRankCondition R] [Module.Free R E] [Module.Finite R E]
-    (h : Module.finrank R E = Fintype.card ι) (φ : E [⋀^ι]→L[R] F) (ω : E [⋀^ι]→L[R] R)
-    {b : ι → E} (hb : ω b = 1) (v : ι → E) : φ v = ω v • φ b := by
-  classical
-  let e := (Module.finBasisOfFinrankEq R E h).reindex (Fintype.equivFin ι).symm
-  have hφ (w : ι → E) : φ w = e.det w • φ e := by
-    simpa using congr($(AlternatingMap.eq_basis_det_smulRight e φ.toAlternatingMap) w)
-  rw [ω.apply_eq_det_mul e] at hb
-  rw [hφ v, hφ b, ω.apply_eq_det_mul e v, smul_smul]
-  congr 1
-  linear_combination (-e.det v) * hb
 
 /-- A top-degree form on `ι → R` with values in any module, which is the determinant form times
 a fixed vector `c`, vanishes exactly when `c` does. -/
@@ -248,32 +240,34 @@ section Prod
 variable {R V W : Type*} [CommRing R] [TopologicalSpace R]
   [AddCommGroup V] [Module R V] [TopologicalSpace V]
   [AddCommGroup W] [Module R W] [TopologicalSpace W]
+  {N : Type*} [AddCommGroup N] [Module R N] [TopologicalSpace N]
 
 /-- **Top-degree forms on a product are multiplicative on block families once they are on one
-block basis.** Let `Φ`, `Φ₁`, and `Φ₂` be top-degree forms on `V × W`, `V`, and `W`. If
-`Φ((B₁, 0), (0, B₂)) = Φ₁(B₁) · Φ₂(B₂)` for bases `B₁` of `V` and `B₂` of `W`, then
-`Φ((u, 0), (0, w)) = Φ₁(u) · Φ₂(w)` for all families `u` in `V` and `w` in `W`. -/
-theorem apply_sumElim_eq_mul_of_apply_basis {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]
-    (Φ : (V × W) [⋀^ι₁ ⊕ ι₂]→L[R] R) (Φ₁ : V [⋀^ι₁]→L[R] R) (Φ₂ : W [⋀^ι₂]→L[R] R)
+block basis.** Let `Φ`, `Φ₁`, and `Φ₂` be top-degree forms on `V × W`, `V`, and `W`, where `Φ₁` is
+scalar-valued and `Φ` and `Φ₂` take values in the same module. If
+`Φ((B₁, 0), (0, B₂)) = Φ₁(B₁) • Φ₂(B₂)` for bases `B₁` of `V` and `B₂` of `W`, then
+`Φ((u, 0), (0, w)) = Φ₁(u) • Φ₂(w)` for all families `u` in `V` and `w` in `W`. -/
+theorem apply_sumElim_eq_smul_of_apply_basis {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]
+    (Φ : (V × W) [⋀^ι₁ ⊕ ι₂]→L[R] N) (Φ₁ : V [⋀^ι₁]→L[R] R) (Φ₂ : W [⋀^ι₂]→L[R] N)
     (B₁ : Module.Basis ι₁ R V) (B₂ : Module.Basis ι₂ R W)
-    (h : Φ (Sum.elim (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j))) = Φ₁ B₁ * Φ₂ B₂)
+    (h : Φ (Sum.elim (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j))) = Φ₁ B₁ • Φ₂ B₂)
     (u : ι₁ → V) (w : ι₂ → W) :
-    Φ (Sum.elim (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j))) = Φ₁ u * Φ₂ w :=
-  AlternatingMap.apply_sumElim_eq_mul_of_apply_basis Φ.toAlternatingMap Φ₁.toAlternatingMap
+    Φ (Sum.elim (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j))) = Φ₁ u • Φ₂ w :=
+  AlternatingMap.apply_sumElim_eq_smul_of_apply_basis Φ.toAlternatingMap Φ₁.toAlternatingMap
     Φ₂.toAlternatingMap B₁ B₂ h u w
 
-/-- `Fin.append` form of `ContinuousAlternatingMap.apply_sumElim_eq_mul_of_apply_basis`: if a
-top-degree form `Φ` on `V × W` agrees with `Φ₁ · Φ₂` on the concatenated block basis
-`((B₁, 0), (0, B₂))`, then it agrees with `Φ₁ · Φ₂` on every concatenated block family
+/-- `Fin.append` form of `ContinuousAlternatingMap.apply_sumElim_eq_smul_of_apply_basis`: if a
+top-degree form `Φ` on `V × W` agrees with `Φ₁ • Φ₂` on the concatenated block basis
+`((B₁, 0), (0, B₂))`, then it agrees with `Φ₁ • Φ₂` on every concatenated block family
 `((u, 0), (0, w))`. -/
-theorem apply_append_eq_mul_of_apply_basis {k l K : ℕ} (hK : K = k + l)
-    (Φ : (V × W) [⋀^Fin K]→L[R] R) (Φ₁ : V [⋀^Fin k]→L[R] R) (Φ₂ : W [⋀^Fin l]→L[R] R)
+theorem apply_append_eq_smul_of_apply_basis {k l K : ℕ} (hK : K = k + l)
+    (Φ : (V × W) [⋀^Fin K]→L[R] N) (Φ₁ : V [⋀^Fin k]→L[R] R) (Φ₂ : W [⋀^Fin l]→L[R] N)
     (B₁ : Module.Basis (Fin k) R V) (B₂ : Module.Basis (Fin l) R W)
     (h : Φ (fun r ↦ Fin.append (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j))
-      (Fin.cast hK r)) = Φ₁ B₁ * Φ₂ B₂) (u : Fin k → V) (w : Fin l → W) :
+      (Fin.cast hK r)) = Φ₁ B₁ • Φ₂ B₂) (u : Fin k → V) (w : Fin l → W) :
     Φ (fun r ↦ Fin.append (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j)) (Fin.cast hK r)) =
-      Φ₁ u * Φ₂ w :=
-  AlternatingMap.apply_append_eq_mul_of_apply_basis hK Φ.toAlternatingMap Φ₁.toAlternatingMap
+      Φ₁ u • Φ₂ w :=
+  AlternatingMap.apply_append_eq_smul_of_apply_basis hK Φ.toAlternatingMap Φ₁.toAlternatingMap
     Φ₂.toAlternatingMap B₁ B₂ h u w
 
 end Prod

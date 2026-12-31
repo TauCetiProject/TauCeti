@@ -155,7 +155,7 @@ private theorem wedgePow_fst_add_snd_apply_append_of_finrank (hn : finrank ℝ V
   rw [← Basis.coe_reindex_finProdFinEquiv _ (Nat.mul_comm _ 2)] at hv₁ hv₂ hv
   rw [Basis.coe_reindex_prod_finProdFinEquiv d₁ d₂ (Nat.mul_comm n 2) (Nat.mul_comm m 2) _
     (Nat.mul_add 2 n m)] at hv
-  have key := apply_append_eq_mul_of_apply_basis (Nat.mul_add 2 n m)
+  have key := apply_append_eq_smul_of_apply_basis (Nat.mul_add 2 n m)
     (((n + m).factorial : ℝ)⁻¹ • ω.wedgePow (n + m)) (((n.factorial : ℝ)⁻¹ • ω₁.wedgePow n))
     (((m.factorial : ℝ)⁻¹ • ω₂.wedgePow m))
     (d₁.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2))))

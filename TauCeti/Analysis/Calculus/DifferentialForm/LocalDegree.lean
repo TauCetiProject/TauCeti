@@ -67,8 +67,11 @@ private theorem compContinuousLinearMap_apply_eq_linearMapSign_mul (b : Basis (F
       (L' := (C.symm : W →L[ℝ] V).toLinearMap) C.symm.bijective
     rw [hC, mul_one] at h
     exact h
-  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis_map _ b _ C, hCb, ← hs,
-    ← mul_assoc, b.orientation.linearMapSign_mul_abs_det (finrank_eq_card_basis b).symm]
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply_basis_map _ b _ C.toLinearEquiv, hCb,
+    smul_eq_mul, ← hs, ← mul_assoc,
+    b.orientation.linearMapSign_mul_abs_det (finrank_eq_card_basis b).symm,
+    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+    ContinuousLinearEquiv.toLinearEquiv_symm]
 
 /-- **One sheet of the local degree formula.** Where the derivative of `G` is invertible, `G` is a
 diffeomorphism of small neighbourhoods, and the change of variables formula computes the integral of

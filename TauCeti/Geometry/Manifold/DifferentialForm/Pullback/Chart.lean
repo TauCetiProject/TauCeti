@@ -308,14 +308,8 @@ theorem inChartAt_mpullback_apply_basis_eq_det_mul (φ : RoughForm J N ℝ k)
     simpa only [(extChartAt I β).left_inv hx] using hfx
   rw [inChartAt_mpullback_eq_compContinuousLinearMap φ β α hz hfz hgα,
     ContinuousAlternatingMap.compContinuousLinearMap_apply_basis_map _ _ _ C.toLinearEquiv,
-    smul_eq_mul, (extChartAt I β).left_inv hx, ContinuousLinearMap.det]
-  have hcomp :
-      (C.toLinearEquiv.symm : E' →ₗ[ℝ] E) ∘ₗ
-          (fderivWithin ℝ (extChartAt J α ∘ f ∘ (extChartAt I β).symm) (range I)
-            (extChartAt I β x) : E →ₗ[ℝ] E') =
-        (((C.symm : E' →L[ℝ] E) ∘L fderivWithin ℝ (extChartAt J α ∘ f ∘ (extChartAt I β).symm)
-          (range I) (extChartAt I β x)) : E →ₗ[ℝ] E) :=
-    LinearMap.ext fun v ↦ by simp
-  rw [hcomp]
+    smul_eq_mul, (extChartAt I β).left_inv hx, ContinuousLinearMap.det,
+    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+    ContinuousLinearEquiv.toLinearEquiv_symm]
 
 end TauCeti.RoughForm

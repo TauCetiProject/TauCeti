@@ -16,7 +16,6 @@ import Mathlib.Tactic.FinCases
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Alternating.Basic
-import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
@@ -47,12 +46,14 @@ An alternating map of top degree with values in any module vanishes exactly when
 basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathlib's
 `AlternatingMap.map_basis_eq_zero_iff`. Over a commutative ring, any scalar-valued top-degree form
 `ω` and module-valued top-degree map `ω'` satisfy `ω u • ω' v = ω v • ω' u`
-(`AlternatingMap.apply_smul_apply_comm`), proportionality on a basis extends to every tuple even
-across an equivalence of finite index types
-(`AlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`),
-and a top-degree form on a product `V × W` agreeing with a product of top-degree forms on one block
-basis agrees with it on every block family (`AlternatingMap.apply_sumElim_eq_mul_of_apply_basis`
-and `AlternatingMap.apply_append_eq_mul_of_apply_basis`). Over a field, if `ω u ≠ 0` then
+(`AlternatingMap.apply_smul_apply_comm`); on a free module of rank the degree, `ω u = 1` turns this
+into `ω' v = ω v • ω' u` (`AlternatingMap.apply_eq_smul_of_apply_eq_one`). Moreover, proportionality
+on a basis extends to every tuple even across an equivalence of finite index types
+(`AlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`, with a `Fin.cast` specialization
+`AlternatingMap.apply_comp_fin_cast_eq_smul_of_apply_basis`), and a top-degree form on a product
+`V × W` agreeing with a product of top-degree forms on one block basis agrees with it on every block
+family (`AlternatingMap.apply_sumElim_eq_smul_of_apply_basis` and
+`AlternatingMap.apply_append_eq_smul_of_apply_basis`). Over a field, if `ω u ≠ 0` then
 `ω' v = (ω v / ω u) • ω' u` (`AlternatingMap.apply_eq_div_smul`).
 
 Above the top degree, over any domain, an alternating map valued in a torsion-free module vanishes
@@ -119,6 +120,21 @@ theorem apply_smul_apply_comm [Finite ι] (b : Basis ι R M)
   congr 1
   ring
 
+/-- **A top-degree alternating map is determined by its value where a scalar form takes the value
+`1`.** On a free module whose rank is the number of variables, `φ v = ω v • φ b` whenever
+`ω b = 1`, for `φ` with values in any module. -/
+theorem apply_eq_smul_of_apply_eq_one [Fintype ι] [Module.Free R M]
+    (h : finrank R M = Fintype.card ι) (φ : M [⋀^ι]→ₗ[R] N) (ω : M [⋀^ι]→ₗ[R] R)
+    {b : ι → M} (hb : ω b = 1) (v : ι → M) : φ v = ω v • φ b := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · have := Module.subsingleton R N
+    exact Subsingleton.elim _ _
+  rcases isEmpty_or_nonempty ι with _ | _
+  · rw [Subsingleton.elim v b, hb, one_smul]
+  have := Module.finite_of_finrank_pos (h.symm ▸ Fintype.card_pos)
+  let e := (Module.finBasisOfFinrankEq R M h).reindex (Fintype.equivFin ι).symm
+  rw [← apply_smul_apply_comm e ω φ b v, hb, one_smul]
+
 /-- Proportionality of top-degree alternating maps on a basis extends to every tuple, even when
 their finite index types are identified by an equivalence. -/
 theorem apply_comp_equiv_eq_smul_of_apply_basis {ι' : Type*} [Finite ι] (e : ι' ≃ ι)
@@ -145,16 +161,17 @@ theorem apply_comp_fin_cast_eq_smul_of_apply_basis {m n : ℕ} (h : m = n)
       (by simpa only [hcast] using hB) v
 
 /-- **Top-degree alternating forms on a product are multiplicative on block families once they are
-on one block basis.** Let `Φ`, `Φ₁`, and `Φ₂` be top-degree forms on `V × W`, `V`, and `W`. If
-`Φ((B₁, 0), (0, B₂)) = Φ₁(B₁) · Φ₂(B₂)` for bases `B₁` of `V` and `B₂` of `W`, then
-`Φ((u, 0), (0, w)) = Φ₁(u) · Φ₂(w)` for all families `u` in `V` and `w` in `W`. -/
-theorem apply_sumElim_eq_mul_of_apply_basis {V W ι₁ ι₂ : Type*} [AddCommGroup V] [Module R V]
+on one block basis.** Let `Φ`, `Φ₁`, and `Φ₂` be top-degree forms on `V × W`, `V`, and `W`, where
+`Φ₁` is scalar-valued and `Φ` and `Φ₂` take values in the same module. If
+`Φ((B₁, 0), (0, B₂)) = Φ₁(B₁) • Φ₂(B₂)` for bases `B₁` of `V` and `B₂` of `W`, then
+`Φ((u, 0), (0, w)) = Φ₁(u) • Φ₂(w)` for all families `u` in `V` and `w` in `W`. -/
+theorem apply_sumElim_eq_smul_of_apply_basis {V W ι₁ ι₂ : Type*} [AddCommGroup V] [Module R V]
     [AddCommGroup W] [Module R W] [Finite ι₁] [Finite ι₂]
-    (Φ : (V × W) [⋀^ι₁ ⊕ ι₂]→ₗ[R] R) (Φ₁ : V [⋀^ι₁]→ₗ[R] R) (Φ₂ : W [⋀^ι₂]→ₗ[R] R)
+    (Φ : (V × W) [⋀^ι₁ ⊕ ι₂]→ₗ[R] N) (Φ₁ : V [⋀^ι₁]→ₗ[R] R) (Φ₂ : W [⋀^ι₂]→ₗ[R] N)
     (B₁ : Basis ι₁ R V) (B₂ : Basis ι₂ R W)
-    (h : Φ (Sum.elim (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j))) = Φ₁ B₁ * Φ₂ B₂)
+    (h : Φ (Sum.elim (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j))) = Φ₁ B₁ • Φ₂ B₂)
     (u : ι₁ → V) (w : ι₂ → W) :
-    Φ (Sum.elim (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j))) = Φ₁ u * Φ₂ w := by
+    Φ (Sum.elim (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j))) = Φ₁ u • Φ₂ w := by
   classical
   let : Fintype ι₁ := Fintype.ofFinite ι₁
   let : Fintype ι₂ := Fintype.ofFinite ι₂
@@ -168,43 +185,26 @@ theorem apply_sumElim_eq_mul_of_apply_basis {V W ι₁ ι₂ : Type*} [AddCommGr
   have hΦ₁ := congr($(eq_basis_det_smulRight B₁ Φ₁) u)
   have hΦ₂ := congr($(eq_basis_det_smulRight B₂ Φ₂) w)
   simp only [smulRight_apply, smul_eq_mul, hB, h] at hΦ hΦ₁ hΦ₂
-  rw [hΦ, huw, B₁.prod_det_sumElim B₂ u w, hΦ₁, hΦ₂]
-  ring
+  rw [hΦ, huw, B₁.prod_det_sumElim B₂ u w, hΦ₁, hΦ₂, smul_smul, smul_smul, mul_right_comm]
 
-/-- `Fin.append` form of `AlternatingMap.apply_sumElim_eq_mul_of_apply_basis`: if a top-degree
-form `Φ` on `V × W` agrees with `Φ₁ · Φ₂` on the concatenated block basis `((B₁, 0), (0, B₂))`,
-then it agrees with `Φ₁ · Φ₂` on every concatenated block family `((u, 0), (0, w))`. -/
-theorem apply_append_eq_mul_of_apply_basis {V W : Type*} [AddCommGroup V] [Module R V]
+/-- `Fin.append` form of `AlternatingMap.apply_sumElim_eq_smul_of_apply_basis`: if a top-degree
+form `Φ` on `V × W` agrees with `Φ₁ • Φ₂` on the concatenated block basis `((B₁, 0), (0, B₂))`,
+then it agrees with `Φ₁ • Φ₂` on every concatenated block family `((u, 0), (0, w))`. -/
+theorem apply_append_eq_smul_of_apply_basis {V W : Type*} [AddCommGroup V] [Module R V]
     [AddCommGroup W] [Module R W] {k l K : ℕ} (hK : K = k + l)
-    (Φ : (V × W) [⋀^Fin K]→ₗ[R] R) (Φ₁ : V [⋀^Fin k]→ₗ[R] R) (Φ₂ : W [⋀^Fin l]→ₗ[R] R)
+    (Φ : (V × W) [⋀^Fin K]→ₗ[R] N) (Φ₁ : V [⋀^Fin k]→ₗ[R] R) (Φ₂ : W [⋀^Fin l]→ₗ[R] N)
     (B₁ : Basis (Fin k) R V) (B₂ : Basis (Fin l) R W)
     (h : Φ (fun r ↦ Fin.append (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j))
-      (Fin.cast hK r)) = Φ₁ B₁ * Φ₂ B₂) (u : Fin k → V) (w : Fin l → W) :
+      (Fin.cast hK r)) = Φ₁ B₁ • Φ₂ B₂) (u : Fin k → V) (w : Fin l → W) :
     Φ (fun r ↦ Fin.append (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j)) (Fin.cast hK r)) =
-      Φ₁ u * Φ₂ w := by
-  let B := (B₁.prod B₂).reindex (finSumFinEquiv.trans (finCongr hK.symm))
-  have hB : ⇑B = fun r ↦ Fin.append (fun i ↦ (B₁ i, (0 : W))) (fun j ↦ ((0 : V), B₂ j))
-      (Fin.cast hK r) :=
-    Basis.coe_prod_reindex_finSumFinEquiv_trans_finCongr B₁ B₂ hK.symm
-  have huw :
-      (fun r ↦ Fin.append (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j)) (Fin.cast hK r)) ∘
-          ⇑(finSumFinEquiv.trans (finCongr hK.symm)) =
-        Sum.elim (LinearMap.inl R V W ∘ u) (LinearMap.inr R V W ∘ w) := by
-    have h1 :
-        (fun r ↦ Fin.append (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j)) (Fin.cast hK r)) ∘
-            ⇑(finSumFinEquiv.trans (finCongr hK.symm)) =
-          Fin.append (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j)) ∘ finSumFinEquiv := by
-      funext s
-      simp
-    rw [h1, Fin.append_comp_finSumFinEquiv]
-    ext (i | j) <;> simp
-  have hΦ := congr($(eq_basis_det_smulRight B Φ)
-    (fun r ↦ Fin.append (fun i ↦ (u i, (0 : W))) (fun j ↦ ((0 : V), w j)) (Fin.cast hK r)))
-  have hΦ₁ := congr($(eq_basis_det_smulRight B₁ Φ₁) u)
-  have hΦ₂ := congr($(eq_basis_det_smulRight B₂ Φ₂) w)
-  simp only [smulRight_apply, smul_eq_mul, hB, h] at hΦ hΦ₁ hΦ₂
-  rw [hΦ, Basis.det_reindex, huw, B₁.prod_det_sumElim B₂ u w, hΦ₁, hΦ₂]
-  ring
+      Φ₁ u • Φ₂ w := by
+  -- `Φ'` is `Φ` with its variables indexed by the two blocks.
+  let Φ' := Φ.domDomCongr ((finCongr hK).trans finSumFinEquiv.symm)
+  have hΦ' (a : Fin k → V × W) (b : Fin l → V × W) :
+      Φ' (Sum.elim a b) = Φ fun r ↦ Fin.append a b (Fin.cast hK r) := by
+    simp [Φ', ← Fin.sumElim_comp_finSumFinEquiv_symm, Function.comp_def]
+  rw [← hΦ'] at h ⊢
+  exact apply_sumElim_eq_smul_of_apply_basis Φ' Φ₁ Φ₂ B₁ B₂ h u w
 
 /-- **Rank-two expansion for an alternating 2-form.** On a free module of rank two, every
 alternating 2-form `f` satisfies `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`. -/
@@ -342,15 +342,8 @@ theorem apply_eq_div_smul {N ι : Type*} [AddCommGroup N] [Module K N] [Fintype 
     (hV : finrank K V = Fintype.card ι) (ω : V [⋀^ι]→ₗ[K] K) (ω' : V [⋀^ι]→ₗ[K] N)
     {u : ι → V} (hω : ω u ≠ 0) (v : ι → V) :
     ω' v = (ω v / ω u) • ω' u := by
-  rcases isEmpty_or_nonempty ι with _ | _
-  · rw [Subsingleton.elim v u, div_self hω, one_smul]
-  · have : Module.Finite K V := Module.finite_of_finrank_pos (hV.symm ▸ Fintype.card_pos)
-    have hli : LinearIndependent K u := by
-      by_contra hli
-      exact hω (ω.map_linearDependent u hli)
-    let b := basisOfLinearIndependentOfCardEqFinrank hli hV.symm
-    have h := apply_smul_apply_comm b ω ω' u v
-    rw [div_eq_inv_mul, mul_smul, ← h, inv_smul_smul₀ hω]
+  simpa [div_eq_inv_mul] using
+    apply_eq_smul_of_apply_eq_one hV ω' ((ω u)⁻¹ • ω) (by simp [hω]) v
 
 /-- In dimension `n + 1`, if every `u i` lies in `ker f`, then
 `f W • ω (Matrix.vecCons W' u) = f W' • ω (Matrix.vecCons W u)`.
