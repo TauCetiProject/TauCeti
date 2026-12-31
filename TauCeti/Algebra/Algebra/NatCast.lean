@@ -43,8 +43,8 @@ as a scalar.
 * `TauCeti.natCast_mul_algebraMap_inv`, `TauCeti.ofNat_mul_algebraMap_inv`: `m · (1 / m) = 1` in a
   `K`-algebra, for a natural number or a numeral `m` with `(m : K) ≠ 0`;
   `TauCeti.algebraMap_inv_mul_ofNat` is the numeral form `(1 / m) · m = 1`.
-* `TauCeti.map_inv_natCast_smul_eq_mul`: a ring homomorphism from a `K`-algebra sends
-  `(1 / m) • y` to `v · φ y` for every left inverse `v` of `m` in its target.
+* `TauCeti.map_inv_natCast_smul_of_mul_eq_one`: an additive map from a `K`-module sends
+  `(1 / m) • y` to `v • φ y` for every left inverse `v` of `m` in a semiring acting on its target.
 * `TauCeti.half_add_one_mul_self_sub_half_sub_one_mul_self`: when `2 ≠ 0` in `K`, every element
   of a `K`-algebra is a difference of two squares, `a = ((a + 1) / 2)² - ((a - 1) / 2)²`.
 * `TauCeti.algebraMap_mul_algebraMap_inv`: `a · (1 / a) = 1` in `A` for `a` in the base `R` of a
@@ -115,24 +115,28 @@ theorem natCast_mul_algebraMap_inv {K A : Type*} [Semifield K] [Semiring A] [Alg
     (hm : (m : K) ≠ 0) : (m : A) * algebraMap K A (m : K)⁻¹ = 1 := by
   simpa using algebraMap_mul_algebraMap_inv (R := ℕ) (A := A) (by simpa using hm)
 
-/-- A ring homomorphism `φ` from an algebra over a semifield `K` sends the scalar multiple
-`(m : K)⁻¹ • y` to `v * φ y`, for every left inverse `v` of `m` in the target. The target need not
-be a `K`-algebra: for instance `φ` can map a `ℚ`-algebra to a ring of Laurent series over a ring in
-which only some natural numbers are units. -/
-theorem map_inv_natCast_smul_eq_mul {K R T F : Type*} [Semifield K] [Semiring R] [Algebra K R]
-    [Semiring T] [FunLike F R T] [RingHomClass F R T] (φ : F) {m : ℕ} {v : T} (hv : v * m = 1)
-    (y : R) : φ ((m : K)⁻¹ • y) = v * φ y := by
+/-- An additive map `φ` from a module over a division semiring `K` sends the scalar multiple
+`(m : K)⁻¹ • y` to `v • φ y`, for every left inverse `v` of `m` in a semiring `S` acting on the
+target. Unlike `map_inv_natCast_smul`, the target need not be a `K`-module, and `v` can be any given
+left inverse of `m`, for instance one coming from a subring `S` in which only some natural numbers
+are units. -/
+theorem map_inv_natCast_smul_of_mul_eq_one {K S M M₂ F : Type*} [DivisionSemiring K] [Semiring S]
+    [AddCommMonoid M] [Module K M] [AddCommMonoid M₂] [Module S M₂] [FunLike F M M₂]
+    [AddMonoidHomClass F M M₂] (φ : F) {m : ℕ} {v : S} (hv : v * m = 1) (y : M) :
+    φ ((m : K)⁻¹ • y) = v • φ y := by
+  -- `m • ·` is cancelled by `v • ·` on the target.
+  have hcancel (z : M₂) : v • m • z = z := by
+    rw [← Nat.cast_smul_eq_nsmul S, smul_smul, hv, one_smul]
   rcases eq_or_ne (m : K) 0 with hm | hm
-  · -- If `m = 0` in `K`, then `m = 0` in `T`, which is therefore the zero ring.
-    have h0 : (m : T) = 0 := by
-      rw [← map_natCast φ, ← map_natCast (algebraMap K R), hm, map_zero, map_zero]
-    have : Subsingleton T := subsingleton_of_zero_eq_one (by rw [← hv, h0, mul_zero])
-    exact Subsingleton.elim _ _
-  -- `m` cancels `m⁻¹ • y` already in `R`.
-  have h : (m : R) * ((m : K)⁻¹ • y) = y := by
-    rw [Algebra.smul_def, ← mul_assoc, natCast_mul_algebraMap_inv hm, one_mul]
-  calc φ ((m : K)⁻¹ • y) = v * (m * φ ((m : K)⁻¹ • y)) := by rw [← mul_assoc, hv, one_mul]
-    _ = v * φ y := by rw [← map_natCast φ, ← map_mul, h]
+  · -- If `m = 0` in `K`, then `m • ·` kills `M`, so `φ y = v • φ (m • y) = 0`: both sides vanish.
+    have h0 : φ y = 0 := calc
+      φ y = v • φ (m • y) := by rw [map_nsmul, hcancel]
+      _ = 0 := by rw [← Nat.cast_smul_eq_nsmul K, hm, zero_smul, map_zero, smul_zero]
+    simp [hm, h0]
+  -- `m` cancels `m⁻¹ • y` already in `M`.
+  have h : m • ((m : K)⁻¹ • y) = y := by
+    rw [← Nat.cast_smul_eq_nsmul K, smul_smul, mul_inv_cancel₀ hm, one_smul]
+  rw [← hcancel (φ ((m : K)⁻¹ • y)), ← map_nsmul, h]
 
 /-- Multiplying by a numeral `n` and by the image of `n⁻¹ : K` cancel in an algebra over a
 semifield `K`, provided `n` is nonzero in `K`; for instance `2 · (1 / 2) = 1` in a `ℚ`-algebra. -/

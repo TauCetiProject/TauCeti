@@ -20,8 +20,8 @@ Let `R` be a commutative `ℚ`-algebra with an action `ψ` of the positive integ
 endomorphisms, let `q` be a unit of `R` with `ψ_r q = q ^ r`, and let `F` be a power series over `R`
 with constant coefficient `1`. For a positive integer `p`, write `F(t ^ p, q ^ p)` for `ψ_p F`. The
 *Dwork logarithm* `log F(t ^ p, q ^ p) - p log F(t, q)` keeps only the terms of the plethystic
-expansion of `log F` whose index `ℓ` is prime to `p`: if `q - 1` is a unit, then in terms of the
-plethystic coefficients `L_n` of `F`
+expansion of `log F` whose index `ℓ` is not divisible by `p`: if `q - 1` is a unit, then in terms
+of the plethystic coefficients `L_n` of `F`
 
 ```
 log F(t ^ p, q ^ p) - p log F(t, q) =
@@ -31,11 +31,12 @@ log F(t ^ p, q ^ p) - p log F(t, q) =
 The terms of `p log F(t, q)` with `p ∣ ℓ` cancel against `log F(t ^ p, q ^ p)`.
 
 If `F` is admissible, so that every `L_n` is a Laurent polynomial in `q` with integer coefficients,
-this identity makes the Dwork logarithm integral at roots of unity of order prime to `p`. Let `S` be
-a commutative ring in which every natural number prime to `p` is a unit, for instance `ℤ_(p)[ζ]`,
-and let `ζ ∈ S` be a root of the cyclotomic polynomial `Φ_m`, where `m` is a unit of `S` (as it is
-when `p ∤ m`). Expand `q = ζ + x` by a ring homomorphism `φ` from `R` to the Laurent series in `x`
-over an `S`-algebra `K`, for instance from `ℚ(q)` to `ℚ(ζ)⸨x⸩`. Then the Dwork logarithm lies in
+this identity makes the Dwork logarithm integral at roots of unity of order not divisible by `p`.
+Let `S` be a commutative ring in which every natural number not divisible by `p` is a unit, for
+instance `ℤ_(p)[ζ]` for a prime `p` (where not divisible by `p` means prime to `p`), and let
+`ζ ∈ S` be a root of the cyclotomic polynomial `Φ_m`, where `m` is a unit of `S` (as it is when
+`p ∤ m`). Expand `q = ζ + x` by a ring homomorphism `φ` from `R` to the Laurent series in `x` over
+an `S`-algebra `K`, for instance from `ℚ(q)` to `ℚ(ζ)⸨x⸩`. Then the Dwork logarithm lies in
 `(p / x) S⟦x⟧` in every degree in `t`. Apart from the integral `L_n(q ^ ℓ)`, the terms have the
 denominators `ℓ`, a unit of `S`, and `1 - (ζ + x) ^ ℓ`, which is `x` times a unit of `S⟦x⟧` if
 `m ∣ ℓ` and a unit otherwise. So a simple pole at `x = 0` remains, and it can be nonzero.
@@ -163,10 +164,10 @@ private theorem exists_X_mul_map_coeff_adamsExpand_plethysticLog_eq {q : Rˣ}
 variable {ψ}
 
 /-- **Integrality of the Dwork logarithm.** Let `F` be admissible, let `ζ` be a root of the
-cyclotomic polynomial `Φ_m` in a commutative ring `S`, and suppose that `m` and every natural number
-prime to `p` are units of `S`. If a ring homomorphism `φ` expands `q` as `ζ + x` in the Laurent
-series over an `S`-algebra `K`, then the expansion of the coefficient of `t ^ n` in the Dwork
-logarithm `log F(t ^ p, q ^ p) - p log F(t, q)` is `p / x` times a power series over `S`. -/
+cyclotomic polynomial `Φ_m` in a commutative ring `S`, and suppose that `m` and every natural
+number not divisible by `p` are units of `S`. If a ring homomorphism `φ` expands `q` as `ζ + x` in
+the Laurent series over an `S`-algebra `K`, then the expansion of the coefficient of `t ^ n` in the
+Dwork logarithm `log F(t ^ p, q ^ p) - p log F(t, q)` is `p / x` times a power series over `S`. -/
 theorem IsPlethysticAdmissible.exists_map_coeff_logOf_adamsExpand_sub_nsmul_logOf_eq {q : Rˣ}
     (hq : ∀ r : ℕ+, ψ r q = (q : R) ^ (r : ℕ)) {F : MvPowerSeries σ R}
     (hF : IsPlethysticAdmissible ψ q F) {p : ℕ+} (hp : ∀ r : ℕ, ¬(p : ℕ) ∣ r → IsUnit (r : S))
@@ -206,7 +207,8 @@ theorem IsPlethysticAdmissible.exists_map_coeff_logOf_adamsExpand_sub_nsmul_logO
       1 := by
     simp [← hur, ← map_natCast (ofPowerSeries ℤ K), ← map_natCast (PowerSeries.C (R := K)),
       ← map_natCast (algebraMap S K), ← map_mul]
-  rw [TauCeti.map_inv_natCast_smul_eq_mul φ hinv, mul_left_comm (ofPowerSeries ℤ K _),
+  rw [TauCeti.map_inv_natCast_smul_of_mul_eq_one φ hinv, smul_eq_mul,
+    mul_left_comm (ofPowerSeries ℤ K _),
     hg r (by rw [PNat.toPNat'_coe (hs hr).1, ← hur]; exact Units.isUnit _)]
 
 /-- **Integrality of the Dwork logarithm**, for the whole series: under the hypotheses of
