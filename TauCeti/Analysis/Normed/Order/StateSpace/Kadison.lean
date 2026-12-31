@@ -130,15 +130,8 @@ space is the order-unit norm of `a`. The compactness instance is supplied by
 `compactSpace_stateSpace`. -/
 theorem norm_kadisonMap (h : IsOrderUnitNorm e) (a : E) :
     ‖OrderUnit.kadisonMap e a‖ = ‖a‖ := by
-  have : Nonempty (OrderUnit.stateSpace e) :=
-    let ⟨φ, hφ⟩ := stateSpace_nonempty h
-    ⟨⟨φ, hφ⟩⟩
-  refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg a)).2 fun φ => ?_) ?_
-  · exact (Real.norm_eq_abs _).trans_le (abs_apply_le_of_mem_stateSpace h φ.property a)
-  · rw [norm_eq_iSup_states h]
-    refine ciSup_le fun φ => ?_
-    simpa [OrderUnit.kadisonMap_apply_apply, Real.norm_eq_abs] using
-      ContinuousMap.norm_coe_le_norm (OrderUnit.kadisonMap e a) φ
+  rw [ContinuousMap.norm_eq_iSup_norm, norm_eq_iSup_states h a]
+  simp only [OrderUnit.kadisonMap_apply_apply, Real.norm_eq_abs]
 
 /-- **Kadison's representation as a linear isometry** into continuous functions on the state
 space. The compactness instance is supplied by `compactSpace_stateSpace`. -/
@@ -152,11 +145,6 @@ def kadisonEmbedding (h : IsOrderUnitNorm e) :
 theorem kadisonEmbedding_apply (h : IsOrderUnitNorm e) (a : E) :
     kadisonEmbedding h a = OrderUnit.kadisonMap e a :=
   (rfl)
-
-/-- Kadison's linear isometry is unital. -/
-theorem kadisonEmbedding_orderUnit (h : IsOrderUnitNorm e) :
-    kadisonEmbedding h e = 1 :=
-  OrderUnit.kadisonMap_orderUnit e
 
 end Compact
 

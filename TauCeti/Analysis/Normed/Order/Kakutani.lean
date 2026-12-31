@@ -179,9 +179,9 @@ omit [IsOrderedAddMonoid E] in
 lattice states. -/
 private noncomputable def evaluationOnLatticeStates (e : E) :
     E →ₗ[ℝ] C(latticeStateSpace e, ℝ) :=
-  let incl : C(latticeStateSpace e, stateSpace e) :=
-    ⟨Set.inclusion latticeStateSpace_subset_stateSpace, continuous_inclusion _⟩
-  (ContinuousMap.compCLM ℝ ℝ incl).toLinearMap ∘ₗ OrderUnit.kadisonMap e
+  (ContinuousMap.compCLM ℝ ℝ
+    (ContinuousMap.inclusion latticeStateSpace_subset_stateSpace)).toLinearMap ∘ₗ
+      OrderUnit.kadisonMap e
 
 omit [IsOrderedAddMonoid E] in
 @[simp] private theorem evaluationOnLatticeStates_apply (x : E) (φ : latticeStateSpace e) :
