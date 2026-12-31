@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ModObj
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.CategoryTheory.Monoidal.Mod.Faithful
 
 /-!
@@ -29,6 +31,9 @@ points (`specModObj_smul_map`) use `algSpec`.
 
 * `TauCeti.ComoduleAlgebra.specModObj`: the action of `Spec H` on `Spec A` of a coaction.
 * `TauCeti.ComoduleAlgebra.specModObj_smul_map`: this action on points with values in an algebra.
+* `TauCeti.ComoduleAlgebra.toUnit_comp_smul`,
+  `TauCeti.ComoduleAlgebra.smul_eq_iff_pointAct_inv_eq` and
+  `TauCeti.ComoduleAlgebra.exists_smul_eq_iff_exists_pointAct_eq`: this action on rational points.
 * `AlgHom.specModObj_isModHom_iff`: a morphism of affine schemes is equivariant if
   and only if the algebra homomorphism is colinear.
 * `TauCeti.ComoduleAlgebra.specModObjEquiv`: actions of `Spec H` on `Spec A` are comodule algebra
@@ -117,6 +122,72 @@ theorem specModObj_smul_map (T : Type u) [CommRing T] [Algebra R T]
   apply CommAlgCat.hom_ext
   simp only [unop_comp, Quiver.Hom.unop_op, CommAlgCat.hom_comp, CommAlgCat.lift_unop_hom,
     Hom.inv_def, CommAlgCat.inv_op_of_unop_hom, CommAlgCat.hom_ofHom]
+
+section RationalPoints
+
+attribute [local instance] specModObj
+
+variable {R H A} {x y : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of R))) ⟶
+    (AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R A))}
+  {g : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of R))) ⟶
+    ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))).X}
+  {p q : A →ₐ[R] R} {u : H →ₐ[R] R}
+
+/-- **The action on rational points.** Let the rational points `x` of `Spec A` and `g` of `Spec H`
+correspond to `p : A → R` and `u : H → R`. Then `g • x` corresponds to the translate of `p` by
+`u⁻¹`: the scheme action is a left action, and the action on points of a comodule algebra is a right
+action. -/
+theorem toUnit_comp_smul
+    (hx : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ x =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op)
+    (hg : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ g =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom u).op) :
+    toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ (g • x) =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map
+        (CommAlgCat.ofHom (p.pointAct (WithConv.toConv u)⁻¹)).op := by
+  have hu : u.comp (HopfAlgebra.antipodeAlgHom R H) = (WithConv.toConv u)⁻¹.ofConv :=
+    AlgHom.ext fun h ↦ (WithConv.algHom_inv_apply (WithConv.toConv u) h).symm
+  refine (ModObj.comp_smul _ _ _).trans ?_
+  rw [hg, hx, AlgHom.pointAct_def, ← hu]
+  exact specModObj_smul_map R H A R u p
+
+/-- Let the rational points `x`, `y` and `g` correspond to `p`, `q` and `u`. Then `g` moves `x` to
+`y` if and only if the translate of `p` by `u⁻¹` is `q`. -/
+theorem smul_eq_iff_pointAct_inv_eq
+    (hx : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ x =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op)
+    (hy : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ y =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op)
+    (hg : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ g =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom u).op) :
+    g • x = y ↔ p.pointAct (WithConv.toConv u)⁻¹ = q := by
+  have h := toUnit_comp_smul hx hg
+  constructor
+  · rintro rfl
+    exact congrArg CommAlgCat.Hom.hom (Quiver.Hom.op_inj
+      ((AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).map_injective
+        (h.symm.trans hy)))
+  · rintro rfl
+    exact (existsUnique_toUnit_comp_eq_algSpec_map R _).unique h hy
+
+/-- Let the rational points `x` and `y` correspond to `p` and `q`. Then `y` is a translate of `x` if
+and only if `q` is a translate of `p`. -/
+theorem exists_smul_eq_iff_exists_pointAct_eq
+    (hx : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ x =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op)
+    (hy : toUnit ((AlgebraicGeometry.algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ y =
+      (AlgebraicGeometry.algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op) :
+    (∃ g : 𝟙_ (Over (AlgebraicGeometry.Spec (CommRingCat.of R))) ⟶
+      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))).X,
+        g • x = y) ↔ ∃ g : WithConv (H →ₐ[R] R), p.pointAct g = q := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
+  · obtain ⟨u, hu⟩ := exists_toUnit_comp_eq_algSpec_map R g
+    exact ⟨_, (smul_eq_iff_pointAct_inv_eq hx hy hu).mp hg⟩
+  · obtain ⟨g, hg, -⟩ := existsUnique_toUnit_comp_eq_algSpec_map R (CommAlgCat.ofHom u⁻¹.ofConv)
+    exact ⟨g, (smul_eq_iff_pointAct_inv_eq hx hy hg).mpr
+      (by rwa [WithConv.toConv_ofConv, inv_inv])⟩
+
+end RationalPoints
 
 variable {R H A} {B : Type u} [CommRing B] [Algebra R B] [ComoduleAlgebra R H B]
 

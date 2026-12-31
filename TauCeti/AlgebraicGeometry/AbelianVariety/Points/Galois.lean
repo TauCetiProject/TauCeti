@@ -263,7 +263,7 @@ theorem basePointCoeff_apply (P : A.Points L) :
   (rfl)
 
 theorem basePointCoeff_injective : Function.Injective (A.basePointCoeff L) :=
-  (A.pointCoeffEquiv L).injective.comp (Points.map_injective _)
+  (A.pointCoeffEquiv L).injective.comp (Points.map_injective _ (algebraMap L _).injective)
 
 /-- **A point of `A(Lˢ)` is fixed by `G_L` exactly when it comes from `A(L)`.** -/
 theorem mem_H0_pointCoeff_iff {P : A.PointCoeff L} :
@@ -343,7 +343,8 @@ theorem pointCoeffBaseChange_injective : Function.Injective (A.pointCoeffBaseCha
     obtain ⟨P, rfl⟩ := (A.pointCoeffEquiv L).surjective P
     obtain ⟨Q, rfl⟩ := (A.pointCoeffEquiv L).surjective Q
     rw [pointCoeffBaseChange_pointCoeffEquiv, pointCoeffBaseChange_pointCoeffEquiv] at hPQ
-    rw [Points.map_injective _ ((A.pointCoeffEquiv M).injective hPQ)]
+    rw [Points.map_injective _ (τ.restrictScalars K).injective
+      ((A.pointCoeffEquiv M).injective hPQ)]
 
 /-- **Points over a separable extension come from the separable closure.** Let `F` be a separable
 extension of `L`. The image in `A(Mˢ)` of a point of `A` over `F`, along an embedding of `F` in `Mˢ`

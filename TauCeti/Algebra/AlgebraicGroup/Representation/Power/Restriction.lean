@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Trivial
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 
 /-!
 # Restriction of representations of the powers of an affine group to a subgroup

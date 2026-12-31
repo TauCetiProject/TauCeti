@@ -69,6 +69,8 @@ complex. In particular `ℚ` has no CM type.
 * `TauCeti.CMType.nonempty_iff`: `E` has a CM type iff no embedding `E →+* ℂ` is real, and
   `TauCeti.CMType.nonempty_iff_isTotallyComplex`: a field has a CM type iff it is totally
   complex. In particular every CM field has a CM type.
+* `TauCeti.CMType.evaluation_injective`: for a field with a complex embedding, `a ↦ (φ a)_φ` is
+  injective.
 * `TauCeti.CMType.induced_induced`, `TauCeti.CMType.star_induced`: inducing is transitive and
   commutes with conjugation.
 * `TauCeti.CMType.induced_algebraMap_injective`: inducing along an algebraic extension of fields
@@ -273,6 +275,13 @@ theorem coe_evaluationLatticeEquiv_apply {R : Type*} [Ring R] [Module R E] (Φ :
     (Λ : Submodule R E) (h : Function.Injective Φ.evaluation) (a : Λ) :
     (Φ.evaluationLatticeEquiv Λ h a : Φ → ℂ) = Φ.evaluation (a : E) :=
   Submodule.coe_equivMapOfInjective_apply (Φ.evaluation : E →+ (Φ → ℂ)).toIntLinearMap h _ _
+
+/-- For a field with a complex embedding, the simultaneous evaluation at a CM type is injective. -/
+theorem evaluation_injective {K : Type*} [Field K] [Nonempty (K →+* ℂ)] (Φ : CMType K) :
+    Function.Injective Φ.evaluation := by
+  obtain ⟨φ, hφ⟩ := Set.ne_empty_iff_nonempty.1 Φ.coe_ne_empty
+  have : Nonempty Φ := ⟨⟨φ, hφ⟩⟩
+  exact Φ.evaluation.injective
 
 /-! ### The complementary type -/
 

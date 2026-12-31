@@ -179,16 +179,36 @@ theorem tendsto_mul_integral_inv_sub_mul_cobounded {𝕜 : Type*} [RCLike 𝕜] 
     rw [show 1 - (x : 𝕜) * z⁻¹ = z⁻¹ * (z - x) by field_simp, mul_inv, inv_inv, mul_assoc]
 
 /-- The geometric expansion of the real resolvent kernel in powers of `z⁻¹`. -/
-private lemma resolvent_add_sum_eq {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) (r : ℕ) :
+private lemma resolvent_add_sum_eq {z : ℂ} (hz : z ≠ 0) {x : ℝ} (hx : (x : ℂ) ≠ z)
+    (r : ℕ) :
     resolvent z x + ∑ k ∈ range r, (x : ℂ) ^ k * z⁻¹ ^ (k + 1) =
       z⁻¹ ^ r * ((x : ℂ) ^ r * resolvent z x) := by
-  have hz₀ : z ≠ 0 := fun h ↦ hz (by simp [h])
-  have hxz : (x : ℂ) - z ≠ 0 := fun h ↦ hz (by simpa using (congrArg Complex.im h).symm)
+  have hxz := sub_ne_zero.mpr hx
   have hg := geom_sum_mul ((x : ℂ) * z⁻¹) r
   simp_rw [pow_succ, ← mul_assoc, ← sum_mul, ← mul_pow]
   rw [resolvent_real_eq_inv]
   field_simp at hg ⊢
   linear_combination hg
+
+/-- The exact resolvent expansion needs only the moments below order `r` if the kernel
+is integrable and its pole is avoided almost everywhere. -/
+theorem resolventTransform_add_sum_eq_of_integrable {r : ℕ} {z : ℂ} (hz : z ≠ 0)
+    (hne : ∀ᵐ x : ℝ ∂μ, (x : ℂ) ≠ z) (hi : Integrable (resolvent z) μ)
+    (hm : ∀ k < r, Integrable (fun x : ℝ ↦ x ^ k) μ) :
+    resolventTransform μ z + ∑ k ∈ range r, ((∫ x, x ^ k ∂μ : ℝ) : ℂ) * z⁻¹ ^ (k + 1) =
+      z⁻¹ ^ r * ∫ x, (x : ℂ) ^ r * resolvent z x ∂μ := by
+  have hk (k : ℕ) (hk : k ∈ range r) :
+      Integrable (fun x : ℝ ↦ (x : ℂ) ^ k * z⁻¹ ^ (k + 1)) μ := by
+    simpa using
+      ((hm k (mem_range.mp hk)).ofReal (𝕜 := ℂ)).mul_const (z⁻¹ ^ (k + 1))
+  have hsum (k : ℕ) : ((∫ x, x ^ k ∂μ : ℝ) : ℂ) * z⁻¹ ^ (k + 1) =
+      ∫ x, (x : ℂ) ^ k * z⁻¹ ^ (k + 1) ∂μ := by
+    rw [integral_mul_const, ← integral_complex_ofReal]
+    push_cast
+    rfl
+  simp_rw [hsum, resolventTransform_apply, ← integral_finsetSum _ hk,
+    ← integral_add hi (integrable_finsetSum _ hk), ← integral_const_mul]
+  exact integral_congr_ae (hne.mono fun _ hx ↦ resolvent_add_sum_eq hz hx r)
 
 /-- **Finite moment expansion of the resolvent transform.** If `μ` is a finite measure on `ℝ`
 with finite `r`th absolute moment and `z` is off the real axis, then
@@ -197,22 +217,13 @@ theorem resolventTransform_add_sum_eq [IsFiniteMeasure μ] {r : ℕ}
     (hr : Integrable (fun x : ℝ ↦ x ^ r) μ) {z : ℂ} (hz : z.im ≠ 0) :
     resolventTransform μ z + ∑ k ∈ range r, ((∫ x, x ^ k ∂μ : ℝ) : ℂ) * z⁻¹ ^ (k + 1) =
       z⁻¹ ^ r * ∫ x, (x : ℂ) ^ r * resolvent z x ∂μ := by
-  have hk (k : ℕ) (hk : k ∈ range r) :
-      Integrable (fun x : ℝ ↦ (x : ℂ) ^ k * z⁻¹ ^ (k + 1)) μ := by
-    -- The `r`th absolute moment controls the lower ones, since `μ` is finite.
-    have hnorm := integrable_norm_pow_of_le (f := id) aestronglyMeasurable_id
-      (mem_range.1 hk).le (by simpa only [id, norm_pow] using hr.norm)
-    refine (hnorm.ofReal (𝕜 := ℂ)).mul_const (z⁻¹ ^ (k + 1)) |>.mono (by fun_prop)
-      (ae_of_all _ fun x ↦ ?_)
-    simp
-  have hsum (k : ℕ) : ((∫ x, x ^ k ∂μ : ℝ) : ℂ) * z⁻¹ ^ (k + 1) =
-      ∫ x, (x : ℂ) ^ k * z⁻¹ ^ (k + 1) ∂μ := by
-    rw [integral_mul_const, ← integral_complex_ofReal]
-    push_cast
-    rfl
-  simp_rw [hsum, resolventTransform_apply, ← integral_finsetSum _ hk,
-    ← integral_add (integrable_resolvent_of_im_ne_zero hz) (integrable_finsetSum _ hk),
-    ← integral_const_mul, resolvent_add_sum_eq hz]
+  refine resolventTransform_add_sum_eq_of_integrable (fun h ↦ hz (by simp [h]))
+    (ae_of_all _ fun x hx ↦ hz (by rw [← hx, ofReal_im]))
+    (integrable_resolvent_of_im_ne_zero hz) ?_
+  intro k hk
+  have hnorm := integrable_norm_pow_of_le (f := id) aestronglyMeasurable_id
+    hk.le (by simpa only [id, norm_pow] using hr.norm)
+  exact (integrable_norm_iff (by fun_prop)).mp (by simpa only [id, norm_pow] using hnorm)
 
 /-- Multiplication of the measure by `xʳ` when `xʳ ≥ 0` almost everywhere removes the first
 `r` terms from the resolvent expansion and shifts the remaining orders down by `r`. -/
