@@ -13,24 +13,25 @@ import TauCeti.RingTheory.Node.Coordinate.Quotient
 import TauCeti.RingTheory.Node.Flat
 
 /-!
-# The algebra `xy = a` over a normal domain is a normal domain
+# For `a ≠ 0`, the algebra `xy = a` over a normal domain is a normal domain
 
 Let `a` be a nonzero element of a domain `R`. Then `R[x, y] ⧸ (xy - a)` is a domain, and it is
 integrally closed if `R` is. No finiteness hypothesis on `R` is made. For `a = 0` both statements
 fail: `x` and `y` are then zero divisors, and the two branches of the node are separated by an
 integral element (`TauCeti.NodeAlgebra.not_isIntegrallyClosed`).
 
-Inverting either coordinate gives the Laurent polynomial ring over `R`, which is a normal domain,
-and each coordinate is a nonzerodivisor modulo the other, so the nodal algebra is the intersection
-of these two localizations.
+Inverting either coordinate gives the Laurent polynomial ring over `R`, which is a normal domain if
+`R` is, and each coordinate is a nonzerodivisor modulo the other. For `a ≠ 0` the coordinates are
+also nonzerodivisors, and the nodal algebra is the intersection of these two localizations in its
+fraction field, hence normal if `R` is.
 
 ## Main results
 
 * `TauCeti.NodeAlgebra.isDomain`: over a domain, the algebra of `xy = a` with `a ≠ 0` is a domain.
 * `TauCeti.NodeAlgebra.isIntegrallyClosed_of_isLocalizationAway_coord`: over an integrally closed
   domain, the localization at a coordinate is integrally closed, for every `a`.
-* `TauCeti.NodeAlgebra.isIntegrallyClosed`: over an integrally closed domain, it is integrally
-  closed.
+* `TauCeti.NodeAlgebra.isIntegrallyClosed`: over an integrally closed domain, the algebra of
+  `xy = a` with `a ≠ 0` is integrally closed.
 
 ## References
 
@@ -68,8 +69,8 @@ theorem isIntegrallyClosed_of_isLocalizationAway_coord [IsIntegrallyClosed R] (a
     (IsLocalization.algEquiv (.powers (coord a i)) _ S).toRingEquiv
   exact .of_equiv e
 
-/-- **The algebra of `xy = a` is normal.** Over an integrally closed domain, the algebra of
-`xy = a` with `a ≠ 0` is integrally closed. -/
+/-- **The algebra of `xy = a` with `a ≠ 0` is normal.** Over an integrally closed domain, this
+algebra is integrally closed. -/
 theorem isIntegrallyClosed [IsIntegrallyClosed R] (ha : a ≠ 0) :
     IsIntegrallyClosed (NodeAlgebra R a) := by
   have := isDomain ha

@@ -67,19 +67,11 @@ theorem asIdeal_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
     (plane k hj : Spec (.of (NodeRing k))).asIdeal = planeIdeal k j :=
   CodimensionOnePoint.asIdeal_ofMemMinimalPrimes _ _
 
-/-- Restriction of functions on the threefold node to the plane on which `x` and the coordinate `j`
-are free coordinates, and the two other coordinates vanish. -/
-private theorem exists_restriction (hj : j = 2 ∨ j = 3) :
-    ∃ r : NodeRing k →ₐ[k] MvPolynomial (Fin 2) k, r (coord k 0) = X 0 ∧ r (coord k j) = X 1 := by
-  rcases hj with rfl | rfl
-  · exact ⟨lift (X 0) 0 (X 1) 0 (by simp), by simp, by simp⟩
-  · exact ⟨lift (X 0) 0 0 (X 1) (by simp), by simp, by simp⟩
-
 /-- **The planes in the threefold node are not ℚ-Cartier**: over a Noetherian domain, no
 positive multiple of the plane `V(x, z)` or `V(x, w)` is a Cartier divisor. -/
 theorem not_isQCartier_plane [IsDomain k] [IsNoetherianRing k] (hj : j = 2 ∨ j = 3) :
     ¬SchemeWeilDivisor.IsQCartier (WeilDivisor.ofPoint (plane k hj)) := by
-  obtain ⟨r, hr₀, hrj⟩ := exists_restriction k hj
+  obtain ⟨r, hr₀, hrj, -⟩ := exists_restriction k hj
   let R : CommRingCat := .of (NodeRing k)
   let B : CommRingCat := .of (MvPolynomial (Fin 2) k)
   let r' : R ⟶ B := CommRingCat.ofHom r.toRingHom

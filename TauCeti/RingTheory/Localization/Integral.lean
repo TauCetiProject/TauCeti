@@ -54,8 +54,8 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
   `R` at nonzerodivisors which is integral over `R` lies in `P⁻¹R` for every submonoid `P` with
   `P⁻¹R` integrally closed.
 * `IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral`: if inverting `x` gives an
-  integrally closed ring, integral elements of the total ring of fractions have a power of `x` as a
-  denominator.
+  integrally closed ring, multiplication by some power of `x` carries a given integral element of
+  the total ring of fractions into the image of `R`.
 * `RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero`: for `K` the fraction ring of
   `R`, integral dependence over `K[y₁, …, y_e]` gives an equation over `R[y₁, …, y_e]` whose
   leading coefficient is a nonzerodivisor of `R`.
@@ -338,9 +338,10 @@ end IsIntegral
 
 end TauCeti
 
-/-- **Integral fractions have denominators at `x`.** If inverting `x` in a commutative ring `R`
-gives an integrally closed ring, then every element of the total ring of fractions integral over
-`R` is carried into `R` by a power of `x`. -/
+/-- **Powers of `x` carry integral fractions into `R`.** If inverting `x` in a commutative ring `R`
+gives an integrally closed ring, then for every element of the total ring of fractions integral over
+`R`, multiplication by some power of `x` carries it into the image of `R`. The element `x` may be a
+zero divisor, so this need not exhibit a power of `x` as a denominator. -/
 theorem IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral {R K : Type*} (S : Type*)
     [CommRing R] [CommRing S] [Algebra R S] [IsIntegrallyClosed S] [CommRing K] [Algebra R K]
     [IsFractionRing R K] {x : R} [IsLocalization.Away x S] {f : K} (hf : IsIntegral R f) :
