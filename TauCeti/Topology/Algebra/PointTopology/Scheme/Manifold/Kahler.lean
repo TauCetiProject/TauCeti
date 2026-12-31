@@ -135,9 +135,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isKahlerMetric_fubiniStudyMetric :
 theorem _root_.AlgebraicGeometry.Scheme.Hom.fundamentalForm_fubiniStudyMetric :
     (g.fubiniStudyMetric (m := m) hg).fundamentalForm
         (g.isKahlerMetric_fubiniStudyMetric hg).inner_I_smul = g.fubiniStudyForm hg :=
-  SmoothBundleForm.ext_eval₂ fun x v w ↦ by
-    rw [ContMDiffRiemannianMetric.eval₂_fundamentalForm, g.fubiniStudyMetric_inner hg]
-    exact (g.isKahler_fubiniStudyForm hg).compatible.invariant.apply x v w
+  ContMDiffRiemannianMetric.fundamentalForm_eq_of_inner_eq _ _ (g.fubiniStudyMetric_inner hg)
 
 /-- **Smooth projective complex schemes are Kähler.** The complex manifold of complex points of a
 smooth projective scheme over `ℂ` carries a Kähler metric. It is compact by

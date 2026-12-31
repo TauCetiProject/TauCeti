@@ -21,8 +21,8 @@ is a homeomorphism over any topological field, for the quotient topology on the 
 the topology `TauCeti.SchemePointTopology.topology` on the points.
 
 Consequently a morphism `g : X ⟶ Proj (Sym_K (ι → K))` over `Spec K` gives a map
-`X(K) → ℙ K (ι → K)`. If `g` is a closed immersion and the topology of `K` is T1, this is a closed
-embedding.
+`X(K) → ℙ K (ι → K)`, which is continuous over a topological field `K`. If the topology of `K` is T1
+it is an embedding if `g` is an immersion, and a closed embedding if `g` is a closed immersion.
 
 For `K` complete and nontrivially normed the bijection is an analytic diffeomorphism, as proved in
 `TauCeti/Topology/Algebra/PointTopology/Scheme/Manifold/Projectivization.lean`.
@@ -40,8 +40,11 @@ For `K` complete and nontrivially normed the bijection is an analytic diffeomorp
 
 * `TauCeti.SchemePointTopology.projectivizationEquivPoints_symm_chartPoint`: on the standard chart
   `D₊(X_k)` the line of a point is spanned by the values of the functions `X_j / X_k`.
-* `AlgebraicGeometry.Scheme.Hom.isClosedEmbedding_toProjectivization`: over a T1 topological field
-  the map to the space of lines given by a closed immersion is a closed embedding.
+* `AlgebraicGeometry.Scheme.Hom.continuous_toProjectivization`,
+  `AlgebraicGeometry.Scheme.Hom.isEmbedding_toProjectivization`,
+  `AlgebraicGeometry.Scheme.Hom.isClosedEmbedding_toProjectivization`: over a topological field the
+  map to the space of lines given by a morphism is continuous, and if the field is T1 that of an
+  immersion is an embedding and that of a closed immersion a closed embedding.
 
 ## References
 
@@ -129,11 +132,9 @@ theorem continuous_projectivizationEquivPoints_symm :
   swap
   · -- then `K`, and with it the space of lines, is indiscrete
     have := DivisionRing.indiscreteTopology_of_not_t1Space hK
-    have : IndiscreteTopology (ℙ K (ι → K)) := .of_forall_inseparable fun x y ↦ by
-      induction x with | h v hv
-      induction y with | h w hw
-      exact (Inseparable.all (⟨v, hv⟩ : {v : ι → K // v ≠ 0}) ⟨w, hw⟩).map
-        Projectivization.continuous_mk'
+    have : IndiscreteTopology (ℙ K (ι → K)) :=
+      .of_forall_inseparable <| Projectivization.isQuotientMap_mk'.surjective.forall₂.2
+        fun v w ↦ (Inseparable.all v w).map Projectivization.continuous_mk'
     exact continuous_of_indiscreteTopology
   refine continuous_iff_continuousAt.2 fun x ↦ ?_
   obtain ⟨v, hv, k, hk, rfl⟩ := exists_projPoint_eq x
@@ -215,14 +216,41 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.toProjectivization_eq_mk_iff {x : Po
   rw [← projectivizationEquivPoints_mk, ← g.projectivizationEquivPoints_toProjectivization hg,
     EmbeddingLike.apply_eq_iff_eq]
 
+section Topology
+
+variable [TopologicalSpace K] [IsTopologicalDivisionRing K]
+
+/-- Over a topological field the map to the space of lines given by a morphism to projective space
+is continuous. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.continuous_toProjectivization :
+    Continuous (g.toProjectivization hg) := by
+  by_cases hK : T1Space K
+  · rw [g.toProjectivization_def]
+    exact continuous_projectivizationEquivPoints_symm.comp (continuous_map g hg)
+  · -- then `K`, and with it the space of lines, is indiscrete
+    have := DivisionRing.indiscreteTopology_of_not_t1Space hK
+    have : IndiscreteTopology (ℙ K (ι → K)) :=
+      .of_forall_inseparable <| Projectivization.isQuotientMap_mk'.surjective.forall₂.2
+        fun v w ↦ (Inseparable.all v w).map Projectivization.continuous_mk'
+    exact continuous_of_indiscreteTopology
+
+/-- Over a T1 topological field the map to the space of lines given by an immersion into projective
+space is an embedding. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isEmbedding_toProjectivization [T1Space K]
+    [IsImmersion g] : IsEmbedding (g.toProjectivization hg) := by
+  rw [g.toProjectivization_def, ← coe_projectivizationHomeomorphPoints_symm]
+  exact (projectivizationHomeomorphPoints K ι).symm.isEmbedding.comp (g.isEmbedding_pointsMap hg)
+
 /-- **A closed subscheme of projective space has closed image** in the space of lines over a T1
 topological field, and its points carry the subspace topology. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isClosedEmbedding_toProjectivization
-    [TopologicalSpace K] [IsTopologicalDivisionRing K] [T1Space K] [IsClosedImmersion g] :
+    [T1Space K] [IsClosedImmersion g] :
     IsClosedEmbedding (g.toProjectivization hg) := by
   rw [g.toProjectivization_def, ← coe_projectivizationHomeomorphPoints_symm]
   exact (projectivizationHomeomorphPoints K ι).symm.isClosedEmbedding.comp
     (isClosedEmbedding_of_isClosedImmersion g hg)
+
+end Topology
 
 end ToProjectivization
 
