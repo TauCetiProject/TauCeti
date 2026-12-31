@@ -17,15 +17,17 @@ Mathlib attaches to a height one prime `v` of a Dedekind domain `R` a homomorphi
 `v.valuationOfNeZero : Kˣ →* Multiplicative ℤ`, the `v`-adic valuation of a unit of the fraction
 field read without the adjoined zero, and relates it to `v.valuation K`:
 `valuationOfNeZero_eq` coerces it into `ℤᵐ⁰`, and `valuationOfNeZero_eq_iff` turns that into a
-rewriting rule, which this file marks `@[simp]`. This file supplies its `m = 1` case, together
-with two lemmas transporting the valuation along a compatible pair of embeddings of Dedekind
-domains and their fraction fields.
+rewriting rule, which this file marks `@[simp]`. This file supplies its `m = 1` case, the
+surjectivity of the additive form of the valuation, and lemmas transporting the valuation along a
+compatible pair of embeddings of Dedekind domains and their fraction fields.
 
 ## Main results
 
 * `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_one_iff`: the `m = 1` case of
   Mathlib's `valuationOfNeZero_eq_iff`, that a unit
   has trivial `v`-adic `valuationOfNeZero` exactly when its `v`-adic valuation is `1`.
+* `IsDedekindDomain.HeightOneSpectrum.toAdditiveLeft_valuationOfNeZero_surjective`: read
+  additively, the valuation is a surjection from `Kˣ` onto `ℤ`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_valuationOfNeZero_map_eq`: along a pair of compatible
   embeddings `ψ : B →+* C` of Dedekind domains and `φ : L →+* N` of their fraction fields, the
   `w`-adic valuation of `φ u` is the valuation of `u` at the contracted prime raised to a fixed
@@ -75,6 +77,15 @@ attribute [simp] valuationOfNeZero_eq_iff
 theorem valuationOfNeZero_eq_one_iff (v : HeightOneSpectrum R) (x : Kˣ) :
     v.valuationOfNeZero x = 1 ↔ v.valuation K x = 1 := by
   simp only [valuationOfNeZero_eq_iff, WithZero.coe_one]
+
+variable (K) in
+/-- The `v`-adic valuation of units of the fraction field, read additively, is surjective onto `ℤ`.
+This is the additive form of `valuationOfNeZero_surjective`. -/
+theorem toAdditiveLeft_valuationOfNeZero_surjective (v : HeightOneSpectrum R) :
+    Function.Surjective (v.valuationOfNeZero (K := K)).toAdditiveLeft := by
+  rw [MonoidHom.coe_toAdditiveLeft]
+  exact Multiplicative.toAdd.surjective.comp
+    ((v.valuationOfNeZero_surjective K).comp Additive.toMul.surjective)
 
 section Transport
 

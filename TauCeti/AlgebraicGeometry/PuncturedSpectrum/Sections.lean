@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.Depth.WeaklyRegular
 import TauCeti.RingTheory.IntegralClosure.GoingDown
+import TauCeti.RingTheory.Localization.DimensionOne
 import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.QuasiFinite.Height
 
@@ -53,6 +54,10 @@ punctured base are identified with the local ring.
 In the flat and in the finite normal case, the same bijectivity says that the base change of
 `Spec B` to the punctured spectrum of `A` has `B` as its ring of global functions.
 
+In dimension at most one the sections are larger: if `𝔪` contains a non-zero-divisor, the punctured
+spectrum of `A` is a basic open `D(t)`, and its ring of functions is the total ring of fractions
+of `A`.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.Spec.presheaf_map_leTop_bijective_of_flat`: the flat case.
@@ -71,6 +76,8 @@ In the flat and in the finite normal case, the same bijectivity says that the ba
 * `TauCeti.IsLocalRing.isIso_appTop_pullback_fst_puncturedSpectrum_of_flat` and
   `TauCeti.IsLocalRing.algEquivAppTopPullbackPuncturedSpectrum`: the flat case, in the same form
   and as an isomorphism of `A`-algebras.
+* `TauCeti.IsLocalRing.isFractionRing_of_eq_puncturedSpectrum`: in dimension at most one, the
+  functions on the punctured spectrum form the total ring of fractions.
 
 ## References
 
@@ -158,6 +165,23 @@ end TauCeti.AlgebraicGeometry.Spec
 namespace TauCeti.IsLocalRing
 
 open CategoryTheory.Limits
+
+/-- Let `A` be a local ring of dimension at most one whose maximal ideal contains a
+non-zero-divisor. If an open subscheme `U` of `Spec A` is the punctured spectrum, its ring of
+functions is the total ring of fractions of `A`, as an `A`-algebra through restriction from
+`Spec A`. -/
+theorem isFractionRing_of_eq_puncturedSpectrum {A : Type u} [CommRing A] [IsLocalRing A]
+    (hdim : ringKrullDim A ≤ 1) (h : ∃ t ∈ maximalIdeal A, t ∈ nonZeroDivisors A)
+    {U : (Spec (.of A)).Opens} (hU : U = puncturedSpectrum A) :
+    letI := ((Scheme.ΓSpecIso (.of A)).inv ≫ U.ι.appTop).hom.toAlgebra
+    IsFractionRing A Γ(U.toScheme, ⊤) := by
+  let := ((Scheme.ΓSpecIso (.of A)).inv ≫ U.ι.appTop).hom.toAlgebra
+  obtain ⟨t, htm, ht⟩ := h
+  have := TauCeti.AlgebraicGeometry.Spec.isLocalization_away_of_eq_basicOpen
+    (hU.trans (puncturedSpectrum_eq_basicOpen A
+      (radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim htm ht)))
+  exact (Submonoid.isLocalization_iff_isFractionRing_of_ringKrullDim_le_one (.powers t) hdim
+    (Submonoid.powers_le.mpr ht) ⟨t, Submonoid.mem_powers t, (mem_maximalIdeal t).mp htm⟩ _).mp this
 
 variable (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
 

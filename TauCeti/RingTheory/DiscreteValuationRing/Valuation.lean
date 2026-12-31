@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
+import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.Valuation.AddValuation
@@ -34,6 +36,10 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
   is a uniformizer.
 * `TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal`: `R` is the ring of integers of
   the valuation of `K`.
+* `TauCeti.IsDiscreteValuationRing.valuationOfNeZero_eq_one_iff_exists_units_map`: the elements of
+  `Kˣ` of valuation one are the units of `R`.
+* `TauCeti.IsDiscreteValuationRing.quotientUnitsAddEquivInt`: the isomorphism `Kˣ / Rˣ ≃ ℤ` given by
+  the logarithm of the normalized valuation, which is `-1` on uniformizers.
 * `TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible`: a homomorphism of discrete
   valuation rings with an irreducible element in its image preserves the valuations of the fraction
   fields.
@@ -102,6 +108,49 @@ theorem integers_valuation_maximalIdeal : ((maximalIdeal R).valuation K).Integer
   hom_inj := IsFractionRing.injective R K
   map_le_one := (maximalIdeal R).valuation_le_one
   exists_of_le_one _ := exists_lift_of_le_one
+
+variable {K} in
+/-- An element of `Kˣ` has normalized valuation one exactly when it is the image of a unit of the
+discrete valuation ring `R`. -/
+theorem valuationOfNeZero_eq_one_iff_exists_units_map {x : Kˣ} :
+    (maximalIdeal R).valuationOfNeZero x = 1 ↔
+      ∃ r : Rˣ, Units.map (algebraMap R K : R →* K) r = x := by
+  refine ⟨fun h ↦ ?_, fun ⟨r, hr⟩ ↦ hr ▸ HeightOneSpectrum.valuation_of_unit_eq _ r⟩
+  have hv := integers_valuation_maximalIdeal (R := R) K
+  rw [HeightOneSpectrum.valuationOfNeZero_eq_one_iff] at h
+  obtain ⟨r, hr⟩ := hv.exists_of_le_one h.le
+  have hu : IsUnit r := hv.isUnit_of_one (hr ▸ x.isUnit) (hr ▸ h)
+  exact ⟨hu.unit, Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, hu.unit_spec, hr])⟩
+
+variable (R) in
+/-- The units of a discrete valuation ring `R` are the kernel of the logarithm of the normalized
+valuation on `Kˣ`. -/
+private lemma range_units_map_eq_ker_valuationOfNeZero :
+    (Units.map (algebraMap R K : R →* K)).toAdditive.range =
+      ((maximalIdeal R).valuationOfNeZero (K := K)).toAdditiveLeft.ker := by
+  ext x
+  rw [AddMonoidHom.mem_ker, MonoidHom.toAdditiveLeft_apply_apply, toAdd_eq_zero,
+    valuationOfNeZero_eq_one_iff_exists_units_map, MonoidHom.coe_toAdditive_range,
+    Additive.mem_toAddSubgroup, MonoidHom.mem_range]
+
+variable (R) in
+/-- **`Kˣ / Rˣ ≃ ℤ`** for a discrete valuation ring `R` with fraction field `K`, sending the class
+of `x` to the logarithm of its normalized multiplicative valuation. The class of a uniformizer goes
+to `-1`, so this is the negative of the normalized additive valuation. -/
+noncomputable def quotientUnitsAddEquivInt :
+    Additive Kˣ ⧸ (Units.map (algebraMap R K : R →* K)).toAdditive.range ≃+ ℤ :=
+  QuotientAddGroup.liftEquiv _
+    ((maximalIdeal R).toAdditiveLeft_valuationOfNeZero_surjective K)
+    (range_units_map_eq_ker_valuationOfNeZero R K)
+
+/-- `quotientUnitsAddEquivInt` sends the class of `x` to the logarithm of its valuation. -/
+-- Not `@[simp]`: `simp` rewrites the subgroup in the type of the class by
+-- `MonoidHom.coe_toAdditive_range`, so the left-hand side is not in simp normal form.
+theorem quotientUnitsAddEquivInt_mk (x : Additive Kˣ) :
+    quotientUnitsAddEquivInt R K (QuotientAddGroup.mk x) =
+      ((maximalIdeal R).valuationOfNeZero x.toMul).toAdd := by
+  rw [quotientUnitsAddEquivInt, QuotientAddGroup.liftEquiv_mk,
+    MonoidHom.toAdditiveLeft_apply_apply]
 
 variable {K} in
 /-- Let `φ : R → S` be a homomorphism of discrete valuation rings which maps some `π` to an
