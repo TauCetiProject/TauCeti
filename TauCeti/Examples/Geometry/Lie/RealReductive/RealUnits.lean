@@ -38,6 +38,7 @@ def cartan : CartanInvolution 𝓘(ℝ, ℝ) ℝˣ :=
   (CartanInvolution.generalLinear 1).congr 𝓘(ℝ, ℝ) (uniqueContinuousMulEquiv (Fin 1) ℝ)
 
 /-- The Cartan involution of `ℝˣ` is inversion. -/
+@[simp]
 theorem cartan_θ_apply (u : ℝˣ) : cartan.θ u = u⁻¹ := by
   rw [cartan, CartanInvolution.congr_θ_apply, CartanInvolution.generalLinear_θ_apply, map_inv,
     inv_inj]
@@ -64,6 +65,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [LieGroup I ∞ (Units.posSubgroup ℝ)]
 
 /-- The restricted Cartan involution of the positive units is inversion. -/
+@[simp]
 theorem restrict_cartan_θ_apply (u : Units.posSubgroup ℝ) :
     (cartan.restrict I Units.isOpen_posSubgroup_real).θ u = u⁻¹ :=
   Subtype.ext <| by

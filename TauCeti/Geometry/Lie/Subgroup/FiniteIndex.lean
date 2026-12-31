@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.ContinuousFunctor
 public import TauCeti.Geometry.Lie.Subgroup.CartanChart
-public import TauCeti.Geometry.Lie.Subgroup.Differential
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.Topology.Algebra.OpenSubgroup
-import TauCeti.Geometry.Lie.Subgroup.Kernel
+import TauCeti.Geometry.Lie.Covering
 
 /-!
 # Open subgroups and subgroups of finite index through their Lie algebras
@@ -91,6 +92,7 @@ theorem finrank_lieSubalgebraOfSubgroup_of_isOpen {K : Subgroup G} (hK : IsOpen 
   rw [lieSubalgebraOfSubgroup_eq_top_of_isOpen hK, LieSubalgebra.top_toSubmodule, finrank_top,
     finrank_leftInvariantDerivation_eq_modelVectorSpace BoundarylessManifold.isInteriorPoint]
 
+omit [T2Space G] in
 /-- **The inclusion of an open subgroup `K` of `G` identifies the Lie algebras of `K` and `G`**, for
 every finite-dimensional Lie group structure on the topological group `K`. -/
 theorem bijective_lieMap_subgroupSubtype_of_isOpen {E' : Type*} [NormedAddCommGroup E']
@@ -99,12 +101,10 @@ theorem bijective_lieMap_subgroupSubtype_of_isOpen {E' : Type*} [NormedAddCommGr
     (hK : IsOpen (K : Set G)) :
     Function.Bijective (ContinuousMonoidHom.lieMap (I := I') (I' := I)
       (ContinuousMonoidHom.subgroupSubtype K)) := by
-  have : DiscreteTopology (ContinuousMonoidHom.subgroupSubtype K).ker := by
-    rw [(MonoidHom.ker_eq_bot_iff _).2 Subtype.val_injective]
-    infer_instance
-  refine ⟨ContinuousMonoidHom.lieMap_injective_of_discreteTopology_ker _, ?_⟩
-  rw [← LieHom.range_eq_top, range_lieMap_subgroupSubtype,
-    lieSubalgebraOfSubgroup_eq_top_of_isOpen hK]
+  rw [ContinuousMonoidHom.lieMap_def]
+  refine (ContMDiffMonoidMorphism.isLocalHomeomorph_iff_lieMap_bijective _).1 ?_
+  rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
+  exact hK.isOpenEmbedding_subtypeVal.isLocalHomeomorph
 
 /-- **A closed subgroup `T` has finite index in a compact subgroup `K` exactly when it contains
 the Lie algebra of `K`.** If it contains `Lie(K)`, then `T ∩ K` is open in the compact group `K`

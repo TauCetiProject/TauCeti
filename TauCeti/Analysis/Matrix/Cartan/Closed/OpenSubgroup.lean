@@ -217,6 +217,9 @@ theorem restrict_compactSubgroup :
   Subgroup.ext fun u ↦ by
     rw [Subgroup.mem_subgroupOf, mem_compactSubgroup_iff, mem_compactSubgroup_iff,
       coe_restrict_π_apply]
+    -- The two sides differ only in the matrix size: `(M.restrict hU).N` reduces to `M.N`, since
+    -- `restrict` is exposed. The type of the matrices depends on it, so `restrict_N` cannot
+    -- rewrite it.
     rfl
 
 /-- **The Cartan automorphism of the restricted model** is the restriction of that of the model. -/
@@ -228,9 +231,10 @@ theorem coe_restrict_cartanInvolution_apply (u : U) :
   have h := (M.restrict hU).eq_cartanInvolution (θ := fun u ↦ ⟨M.cartanInvolution u, hmem u⟩)
     ((M.continuous_cartanInvolution.comp continuous_subtypeVal).subtype_mk _)
     (fun u ↦ Subtype.ext (by
-      rw [Subgroup.coe_restrictStarInv_apply]
-      exact (congrArg Subtype.val (M.map_cartanInvolution u)).trans
-        (Subgroup.coe_restrictStarInv_apply _ _)))
+      rw [Subgroup.coe_restrictStarInv_apply, coe_restrict_π_apply, coe_restrict_π_apply,
+        map_cartanInvolution, Subgroup.coe_restrictStarInv_apply]
+      -- as in `restrict_compactSubgroup`, the sides differ only in the matrix size
+      rfl))
     fun u hu ↦ Subtype.ext (M.cartanInvolution_of_mem (by
       rwa [restrict_compactSubgroup, Subgroup.mem_subgroupOf] at hu))
   exact (congrArg Subtype.val (congrFun h u)).symm

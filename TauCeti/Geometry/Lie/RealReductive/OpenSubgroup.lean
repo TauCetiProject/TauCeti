@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.OpenSubgroup
 public import TauCeti.Geometry.Lie.RealReductive.Conjugation
-public import TauCeti.Geometry.Lie.RealReductive.Polar
 public import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.Subgroup.FiniteIndex
@@ -84,8 +83,10 @@ theorem connectedComponentOfOne_inf_fixedSubgroup :
   rw [fixedSubgroup_eq_compactSubgroup]
   exact D.model.connectedComponentOfOne_inf_compactSubgroup
 
-/-- **`G⁰ = K⁰ · exp 𝔭`**: for `k ∈ K` and `X ∈ 𝔭`, the element `k * exp X` lies in the identity
-component of `G` exactly when `k` lies in the identity component of `K`. -/
+/-- **The identity component in Cartan coordinates**: for `k ∈ K` and any `X` in the Lie algebra of
+`G`, the element `k * exp X` lies in the identity component `G⁰` exactly when `k` lies in the
+identity component `K⁰`. With the Cartan decomposition `G = K · exp 𝔭` this gives
+`G⁰ = K⁰ · exp 𝔭`. -/
 theorem mul_lieExp_mem_connectedComponentOfOne_iff [FiniteDimensional ℝ E] [T2Space G] {k : G}
     (hk : k ∈ D.fixedSubgroup) (X : LeftInvariantDerivation I G) :
     k * lieExp X ∈ Subgroup.connectedComponentOfOne G ↔
@@ -150,6 +151,7 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
 
 /-- The differential of the inclusion `U → G` intertwines the differentials of the restricted
 Cartan involution and of the Cartan involution. -/
+@[simp]
 theorem lieMap_subgroupSubtype_restrict_differential (X : LeftInvariantDerivation I' U) :
     (ContinuousMonoidHom.subgroupSubtype U).lieMap (I' := I) ((D.restrict I' hU).differential X) =
       D.differential ((ContinuousMonoidHom.subgroupSubtype U).lieMap X) :=
@@ -160,7 +162,6 @@ involution and of the Cartan involution. -/
 theorem lieMap_subgroupSubtype_mem_cartanP_iff {X : LeftInvariantDerivation I' U} :
     (ContinuousMonoidHom.subgroupSubtype U).lieMap X ∈ D.differential.cartanP ↔
       X ∈ (D.restrict I' hU).differential.cartanP :=
-  have := I.t2Space_of_lieGroup (G := G) ∞
   lieMap_mem_cartanP_iff (D.coe_restrict_θ_apply I' hU)
     (bijective_lieMap_subgroupSubtype_of_isOpen hU).injective
 
@@ -170,7 +171,6 @@ theorem lieMap_subgroupSubtype_mem_fixedSubalgebra_iff {X : LeftInvariantDerivat
     (ContinuousMonoidHom.subgroupSubtype U).lieMap X ∈
         D.differential.toLieHom.fixedSubalgebra ↔
       X ∈ (D.restrict I' hU).differential.toLieHom.fixedSubalgebra :=
-  have := I.t2Space_of_lieGroup (G := G) ∞
   lieMap_mem_fixedSubalgebra_iff (D.coe_restrict_θ_apply I' hU)
     (bijective_lieMap_subgroupSubtype_of_isOpen hU).injective
 
@@ -200,8 +200,7 @@ structure on the topological group `U`. The form is that of `D`, on the Lie alge
 identified with that of `G` by the differential of the inclusion. -/
 def restrict : ReductiveCartanDatum I' U :=
   D.comap (D.toCartanInvolution.restrict I' hU) (ContinuousMonoidHom.subgroupSubtype U)
-    (have := I.t2Space_of_lieGroup (G := G) ∞
-     (bijective_lieMap_subgroupSubtype_of_isOpen hU).injective)
+    (bijective_lieMap_subgroupSubtype_of_isOpen hU).injective
     (D.coe_restrict_θ_apply I' hU)
 
 @[simp]

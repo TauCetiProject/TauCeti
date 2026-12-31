@@ -294,6 +294,16 @@ theorem congr_form_apply (e : G ≃ₜ* G') (X Y : LeftInvariantDerivation I' G'
   rw [ContinuousMulEquiv.lieEquiv_apply, ContinuousMulEquiv.lieEquiv_apply]
   exact D.comap_form_apply ..
 
+-- High priority, so that `simp` tries this before unfolding `B_θ` with `innerForm_apply`.
+/-- The inner product of the transported datum is the pullback of the inner product along the
+inverse of the isomorphism of Lie algebras. -/
+@[simp high]
+theorem congr_innerForm_apply (e : G ≃ₜ* G') (X Y : LeftInvariantDerivation I' G') :
+    (D.congr I' e).innerForm X Y =
+      D.innerForm (e.symm.lieEquiv I' I X) (e.symm.lieEquiv I' I Y) := by
+  rw [ContinuousMulEquiv.lieEquiv_apply, ContinuousMulEquiv.lieEquiv_apply]
+  exact D.comap_innerForm_apply ..
+
 @[simp]
 theorem congr_refl : D.congr I (ContinuousMulEquiv.refl G) = D := by
   refine ext (by simp) (LinearMap.ext₂ fun X Y ↦ ?_)
@@ -330,6 +340,17 @@ theorem conj_form (g : G) : (D.conj g).form = D.form := by
   refine LinearMap.ext₂ fun X Y ↦ ?_
   rw [conj, congr_form_apply, ← ContinuousMulEquiv.lieEquiv_symm, ContinuousAut.lieEquiv_conj,
     ← D.form_Ad g, LieEquiv.apply_symm_apply, LieEquiv.apply_symm_apply]
+
+-- High priority, so that `simp` tries this before unfolding `B_θ` with `innerForm_apply`.
+/-- The inner product of the conjugated datum is the pullback of the inner product by `Ad g⁻¹`. The
+form does not change (`ReductiveCartanDatum.conj_form`), but the Cartan involution does. -/
+@[simp high]
+theorem conj_innerForm_apply (g : G) (X Y : LeftInvariantDerivation I G) :
+    (D.conj g).innerForm X Y =
+      D.innerForm (Ad (I := I) g⁻¹ X) (Ad (I := I) g⁻¹ Y) := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  rw [conj, congr_innerForm_apply, ← ContinuousMulEquiv.lieEquiv_symm,
+    ContinuousAut.lieEquiv_conj, map_inv, LieEquiv.inv_eq_symm]
 
 @[simp]
 theorem conj_one : D.conj 1 = D := by
