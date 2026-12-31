@@ -17,13 +17,15 @@ import TauCeti.RingTheory.Ideal.Operations
 
 For a left projective idempotent ideal `J`, restriction from `A ⧸ J` to `A` cannot decrease
 projective dimension. The resolution of `A ⧸ J` by `J` and `A` gives the required vanishing of
-positive Ext from the regular quotient module. Coproducts and dimension shifting then
-handle arbitrary left modules, including infinitely generated ones. The resolution
+positive Ext from the regular quotient module to every left `A ⧸ J`-module, both
+restricted to `A`. Coproducts and dimension shifting then handle arbitrary left
+`A ⧸ J`-modules, including infinitely generated ones. The resolution
 uses `Shrink` to represent the ideal, ring and quotient in the module universe.
 
 This gives the quotient estimate used in the induction of V. Dlab and C. M. Ringel,
 *Quasi-hereditary algebras*, Illinois J. Math. 33 (1989), 280–291, Theorem 2.
-We use the left module version of Statements 2–4 on pp. 285–286.
+We prove the left-module version of Statement 4 on p. 286 using the Hom vanishing
+of Statement 2 and the regular-module case of Statement 3 on p. 285.
 -/
 
 public section
@@ -36,8 +38,9 @@ namespace TwoSidedIdeal
 
 variable {A : Type u} [Ring A] [Small.{v} A] (J : TwoSidedIdeal A)
 
-/-- All positive Ext groups from the regular quotient module to any quotient module
-vanish over the original ring if the ideal is idempotent and projective on the left. -/
+/-- If `J` is idempotent and projective as a left ideal, all positive Ext groups over
+`A` from the regular `A ⧸ J`-module to any left `A ⧸ J`-module vanish. Both modules
+are viewed as `A`-modules by restriction of scalars. -/
 theorem ext_restrictScalars_quotient_eq_zero (hJ : IsIdempotentElem J.asIdeal)
     (hp : Module.Projective A J.asIdeal) (Y : ModuleCat.{v} (A ⧸ J)) (n : ℕ)
     (e : Ext.{v} ((ModuleCat.restrictScalars (Quotient.mkRingHom J)).obj

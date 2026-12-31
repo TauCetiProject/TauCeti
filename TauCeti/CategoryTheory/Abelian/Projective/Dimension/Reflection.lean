@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
+import TauCeti.Algebra.Homology.Ext.Map.Injective
 
 /-!
 # Reflecting projective dimension bounds
@@ -32,16 +33,14 @@ variable {C D : Type*} [Category* C] [Abelian C] [Category* D] [Abelian D]
 /-- For a fully faithful exact functor `F`, if `Ext¹(F X, F Y)` vanishes for every object
 `Y` in the source category, then `X` is projective. -/
 theorem projective_of_ext_one_obj_eq_zero {X : C}
-    (h : ∀ Y : C, ∀ e : Ext.{w} (F.obj X) (F.obj Y) 1, e = 0) : Projective X where
-  factors {E Z} f p _ := by
-    have hs := (TauCeti.kernelSequence_shortExact p).map_of_exact F
-    obtain ⟨s, he⟩ := (hs.mk₀_comp_extClass_eq_zero_iff (F.map f)).mp
-      (h (Limits.kernel p) _)
-    -- Expose the middle object of the mapped kernel sequence so preimage can infer E.
-    change F.obj X ⟶ F.obj E at s
-    refine ⟨F.preimage s, F.map_injective ?_⟩
-    rw [F.map_comp, F.map_preimage]
-    exact he
+    (h : ∀ Y : C, ∀ e : Ext.{w} (F.obj X) (F.obj Y) 1, e = 0) : Projective X := by
+  let := HasExt.standard C
+  let := F.additive_of_preserves_binary_products
+  apply projective_iff_subsingleton_ext_one.mpr
+  intro Y
+  have : Subsingleton (Ext.{w} (F.obj X) (F.obj Y) 1) := subsingleton_of_forall_eq 0 (h Y)
+  exact (F.mapExt_one_injective_of_map_surjective X Y (fun _ ↦ F.map_surjective)
+    F.map_injective).subsingleton
 
 /-- A fully faithful exact functor reflects projective dimension bounds if each object
 admits an epimorphism from an object whose image has vanishing positive Ext to every
@@ -53,10 +52,8 @@ theorem projectiveDimension_le_obj_of_exists_epi
   refine projectiveDimension_le_projectiveDimension_iff.mpr fun n hn ↦ ?_
   cases n with
   | zero =>
-    rw [hasProjectiveDimensionLT_zero_iff_isZero, IsZero.iff_id_eq_zero]
-    apply F.map_injective
-    rw [F.map_id, F.map_zero]
-    exact ((hasProjectiveDimensionLT_zero_iff_isZero _).mp hn).eq_of_src _ _
+    rw [hasProjectiveDimensionLT_zero_iff_isZero] at hn ⊢
+    exact IsZero.of_full_of_faithful_of_isZero F X hn
   | succ n =>
     suffices ∀ X : C, (∀ Y : C, ∀ e : Ext.{w} (F.obj X) (F.obj Y) (n + 1), e = 0) →
         HasProjectiveDimensionLT X (n + 1) from
