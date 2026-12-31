@@ -50,6 +50,8 @@ the program relative to every oracle extending those answers.
   the same output and use against answers supplying the same values below its use.
 * `TauCeti.Oracle.Single.Code.evaln_eq_of_eqOn`: two answer tables agreeing below the fuel produce
   the same bounded run, including failure.
+* `TauCeti.Oracle.Single.Code.evaln_setAnswers_eq_some_of_forall_mem_iff`: a run against
+  `setAnswers A` persists unchanged against `setAnswers B` when `A` and `B` agree below its use.
 * `TauCeti.Oracle.Single.Code.evaln_eq_of_use_eq_zero`: if a program halts with use `0` against
   some answer table, its bounded run at any fuel does not depend on the oracle answers.
 * `TauCeti.Oracle.Single.Code.evaln_sound`: the output of a successful run is a value of the
@@ -506,6 +508,14 @@ theorem evaln_eq_of_eqOn {τ : ℕ → Option ℕ} {c : Code} (h : Set.EqOn σ �
   refine Option.ext fun d => ⟨fun hd => ?_, fun hd => ?_⟩
   · exact evaln_eq_some_of_eqOn hd (h.mono (Set.Iio_subset_Iio (evaln_use_le hd)))
   · exact evaln_eq_some_of_eqOn hd (h.symm.mono (Set.Iio_subset_Iio (evaln_use_le hd)))
+
+/-- A successful run against `setAnswers A` persists unchanged against `setAnswers B` when
+`A` and `B` agree below the run's use. -/
+theorem evaln_setAnswers_eq_some_of_forall_mem_iff {A B : Set ℕ} {k n : ℕ} {c : Code}
+    {d : Halt} (heval : evaln (setAnswers A) k c n = some d)
+    (hagree : ∀ z < d.use, z ∈ A ↔ z ∈ B) :
+    evaln (setAnswers B) k c n = some d :=
+  evaln_eq_some_of_eqOn heval <| eqOn_setAnswers_iff.2 fun z hz => hagree z (Set.mem_Iio.1 hz)
 
 /-- A finite family of raw runs persists at the original or any larger fuels when the
 answers agree below the largest recorded use. -/

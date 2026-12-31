@@ -33,6 +33,8 @@ of a disjoint c.e. splitting of `B` have join of the same degree as `B`.
 * `Computable.oneOneReducible_image`: a set one-one reduces to its image under a computable
   injection.
 * `Set.mem_join`: membership in the join, read off from the parity and the half of a number.
+* `Set.mem_join_iff_of_lt`: agreement of two joins below `2 * min N K` from agreement of their
+  components below `N` and `K`.
 * `Set.getD_map_range_indicator_join_two_mul_add_one_eq_one_iff`: odd coordinates of a prefix of
   the indicator of `A.join B` decide membership in `B`.
 * `Set.oneOneReducible_join_left`, `Set.oneOneReducible_join_right`: each set one-one reduces to
@@ -93,6 +95,14 @@ theorem two_mul_mem_join {x : ℕ} : 2 * x ∈ A.join B ↔ x ∈ A := by
 @[simp]
 theorem two_mul_add_one_mem_join {x : ℕ} : 2 * x + 1 ∈ A.join B ↔ x ∈ B := by
   simp [mem_join, Nat.mul_add_div]
+
+/-- If `A` agrees with `A'` below `N` and `B` agrees with `B'` below `K`, then their parity
+joins `A ⊕ B` and `A' ⊕ B'` agree below `2 * min N K`. -/
+theorem mem_join_iff_of_lt {A A' B B' : Set ℕ} {N K : ℕ}
+    (hA : ∀ x < N, x ∈ A ↔ x ∈ A') (hB : ∀ y < K, y ∈ B ↔ y ∈ B')
+    {p : ℕ} (hp : p < 2 * min N K) :
+    p ∈ A.join B ↔ p ∈ A'.join B' := by
+  simp only [mem_join, hA (p / 2) (by omega), hB (p / 2) (by omega)]
 
 /-- The odd coordinate `2 * q + 1` of a length-`L` prefix of `(A.join B).indicator 1` equals `1`
 iff `q ∈ B`, whenever `2 * q + 1 < L`. -/
