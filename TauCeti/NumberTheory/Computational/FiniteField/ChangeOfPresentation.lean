@@ -7,12 +7,12 @@ module
 
 public import TauCeti.RingTheory.AdjoinRoot.Comp
 import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.RingTheory.FiniteType
 import Mathlib.RingTheory.IsAdjoinRoot
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.FieldTheory.Finite.Irreducible
+import TauCeti.RingTheory.AdjoinRoot.Bijective
 
 /-!
 # Changes of presentation of a finite field, with an explicit inverse
@@ -163,18 +163,8 @@ include hf hg hdeg
 
 /-- For monic `f` and `g` with `deg g ≤ deg f`, the inverse map of a change of presentation is
 bijective: it is a surjection from a free module of rank `deg g` onto one of rank `deg f`. -/
-theorem invAlgHom_bijective : Function.Bijective P.invAlgHom := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · have := Module.subsingleton R (AdjoinRoot g)
-    exact ⟨fun _ _ _ => Subsingleton.elim _ _, P.invAlgHom_surjective⟩
-  have := hf.free_adjoinRoot
-  have := hf.finite_adjoinRoot
-  have := hg.free_adjoinRoot
-  have := hg.finite_adjoinRoot
-  refine OrzechProperty.bijective_of_surjective_of_finrank_le P.invAlgHom.toLinearMap
-    P.invAlgHom_surjective ?_
-  exact ((finrank_quotient_span_eq_natDegree' hg).trans_le hdeg).trans_eq
-    (finrank_quotient_span_eq_natDegree' hf).symm
+theorem invAlgHom_bijective : Function.Bijective P.invAlgHom :=
+  bijective_of_surjective_of_natDegree_le hg hf hdeg P.invAlgHom P.invAlgHom_surjective
 
 /-- For monic `f` and `g` with `deg g ≤ deg f`, the map of a change of presentation is a left
 inverse of its inverse map. -/
@@ -331,8 +321,7 @@ theorem nonempty_iff_natDegree_eq [Finite F] (hf : Irreducible f) (hg : Irreduci
   refine ⟨fun ⟨P⟩ => P.natDegree_eq_of_irreducible hg, fun h => ?_⟩
   have := Fact.mk hf
   have := Fact.mk hg
-  have := (powerBasis hg.ne_zero).finite
-  have := Module.finite_of_finite F (M := AdjoinRoot g)
+  have := AdjoinRoot.finite_of_ne_zero hg.ne_zero
   have hrank : Module.finrank F (AdjoinRoot f) = Module.finrank F (AdjoinRoot g) :=
     (finrank_quotient_span_eq_natDegree.trans h).trans finrank_quotient_span_eq_natDegree.symm
   obtain ⟨φ⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (dvd_of_eq hrank)
