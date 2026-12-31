@@ -169,6 +169,20 @@ theorem twistedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk (φ : P �
   exact (h₁.trans (congrArg (fun x ↦ f.hom.hom (Coinvariants.mk _ x))
     (LinearMap.congr_fun (map_one V.obj.ρ) v))).symm
 
+/-- The counit of twisted Frobenius reciprocity is evaluation at `1`: it sends the class of
+`f ∈ Ind_P^G(δ ⊗ W)` to `f 1`. -/
+theorem twistedJacquetAdjunction_counit_app_hom_hom_apply_mk (φ : P →ₜ* M) (ι : M →ₜ* P)
+    (hι : ∀ m, φ (ι m) = m) (hN : N = (φ : P →* M).ker) {δ : P →* Aˣ} (hδ : IsSmoothCharacter δ)
+    (hδN : ∀ n ∈ N, δ n = 1) (W : SmoothRep.{max v w} A M)
+    (f : ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj) :
+    ((twistedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hδ hδN).counit.app W).hom.hom
+      (Coinvariants.mk (((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
+        ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W)).obj.ρ.comp N.subtype) f) =
+      f.val.val 1 := by
+  rw [← Adjunction.homEquiv_symm_id]
+  exact twistedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN hδ
+    hδN (𝟙 _) f
+
 end Twisted
 
 section Functor
@@ -264,6 +278,15 @@ noncomputable def normalizedJacquetAdjunction :
     (Subgroup.isSmoothCharacter_modulusChar hP hq h r) fun n hn ↦
       Subgroup.modulusChar_apply_eq_one hP hq h r (hmod n hn)
 
+/-- Normalized Frobenius reciprocity is twisted Frobenius reciprocity for the character
+`δ_P^{1/2}`. -/
+theorem normalizedJacquetAdjunction_def :
+    normalizedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hP hmod hq h r =
+      twistedJacquetAdjunction.{u, v, v', w} A φ ι hι hN
+        (Subgroup.isSmoothCharacter_modulusChar hP hq h r) fun n hn ↦
+          Subgroup.modulusChar_apply_eq_one hP hq h r (hmod n hn) :=
+  (rfl)
+
 variable {A}
 
 /-- Normalized Frobenius reciprocity sends `f : r_P(V) ⟶ W` to `v ↦ (g ↦ f [g v])`. -/
@@ -287,6 +310,16 @@ theorem normalizedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk
         (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj V).obj.ρ.comp
           (N.subgroupOf P).subtype) v) = (F.hom.hom v).val.val 1 :=
   twistedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN _ _ F v
+
+/-- The counit of normalized Frobenius reciprocity is evaluation at `1`: it sends the class of
+`f ∈ i_P^G(W)` to `f 1`. -/
+theorem normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk (W : SmoothRep.{max v w} A M)
+    (f : ((normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).obj W).obj) :
+    ((normalizedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hP hmod hq h r).counit.app W).hom.hom
+      (Coinvariants.mk (((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
+        ((normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).obj W)).obj.ρ.comp
+          (N.subgroupOf P).subtype) f) = f.val.val 1 :=
+  twistedJacquetAdjunction_counit_app_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN _ _ W f
 
 end Adjunction
 

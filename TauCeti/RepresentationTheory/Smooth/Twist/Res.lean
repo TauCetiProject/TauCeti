@@ -20,6 +20,8 @@ restriction of `V` by the character `χ ∘ φ` of `H`. Both are the module of `
 
 * `TauCeti.SmoothRep.twistCompResIso`: the natural isomorphism between the two functors. Its
   components are identities of the underlying modules.
+* `TauCeti.IsSmoothCharacter.resSmoothRepIso`: the restriction along `φ` of the character line of
+  `χ` is the character line of `χ ∘ φ`.
 -/
 
 public section
@@ -64,5 +66,13 @@ theorem twistCompResIso_hom_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj
 theorem twistCompResIso_inv_app_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj.V) :
     ((twistCompResIso hχ φ hψ h).inv.app V).hom.hom v = v :=
   (rfl)
+
+/-- **The restriction of a character line** `A(χ)` along `φ : H →ₜ* G` is the line `A(χ ∘ φ)`. The
+isomorphism is the identity of `A`. -/
+noncomputable def _root_.TauCeti.IsSmoothCharacter.resSmoothRepIso {A : Type u} [CommRing A]
+    {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) (φ : H →ₜ* G) :
+    (resFunctor A φ).obj hχ.smoothRep ≅ (hχ.comp φ.continuous).smoothRep :=
+  mkIso (LinearEquiv.refl A A) fun h ↦
+    DFunLike.congr_fun (Representation.ofLinearCharacter_comp χ (φ : H →* G)) h
 
 end TauCeti.SmoothRep

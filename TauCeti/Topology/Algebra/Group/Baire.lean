@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Baire.BaireMeasurable
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import Mathlib.Topology.UniformSpace.Cauchy
+import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Metrizable.CompletelyMetrizable
 import TauCeti.Topology.Algebra.Group.Pointwise
@@ -45,6 +46,8 @@ first-countable groups and topological vector spaces use the Baire category theo
 
 ## Main results
 
+* `Subgroup.exists_isOpen_of_iUnion_eq_univ` (and its additive form): if a Baire group is the union
+  of countably many closed subgroups, then one of them is open.
 * `BaireMeasurableSet.mul_inv_mem_nhds_one`, `BaireMeasurableSet.div_mem_nhds_one`,
   `BaireMeasurableSet.inv_mul_mem_nhds_one` (and additive forms): Pettis's theorem in a Baire
   topological group.
@@ -85,6 +88,16 @@ theorem IsSigmaCompact.isMeagre_of_group {G : Type*} [Group G] [TopologicalSpace
   refine isMeagre_iUnion fun n ↦ IsNowhereDense.isMeagre ?_
   rw [isNowhereDense_iff_forall_notMem_nhds]
   exact fun _ _ h ↦ hG ((hK n).closure.locallyCompactSpace_of_mem_nhds_of_group h)
+
+/-- If a Baire group is the union of countably many closed subgroups, then one of them is open. -/
+@[to_additive /-- If an additive Baire group is the union of countably many closed subgroups, then
+one of them is open. -/]
+theorem Subgroup.exists_isOpen_of_iUnion_eq_univ {G ι : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [BaireSpace G] [Countable ι] {K : ι → Subgroup G}
+    (hK : ∀ i, IsClosed (K i : Set G)) (h : ⋃ i, (K i : Set G) = univ) :
+    ∃ i, IsOpen (K i : Set G) :=
+  let ⟨i, _, hg⟩ := nonempty_interior_of_iUnion_of_closed hK h
+  ⟨i, (K i).isOpen_of_mem_nhds (mem_interior_iff_mem_nhds.1 hg)⟩
 
 namespace BaireMeasurableSet
 

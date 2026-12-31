@@ -31,6 +31,7 @@ homeomorphism from `N` to `𝔫`. It turns conjugation by `p ∈ P` into the lin
   module topology.
 * `TauCeti.unitriangularHomeomorph_normalizerConj`, `TauCeti.unitriangularHomeomorph_mul`:
   conjugation and translation in the coordinate `u - 1`.
+* `TauCeti.isClosed_unitriangularSubgroup`: `N` is closed in `GL m R`.
 * `TauCeti.locallyCompactSpace_strictBlockTriangularSubmodule`,
   `TauCeti.locallyCompactSpace_unitriangularSubgroup`: `𝔫` and `N` are locally compact if `R` is.
 -/
@@ -110,6 +111,18 @@ theorem unitriangularHomeomorph_mul (u v : unitriangularSubgroup b R) :
       ((mem_unitriangularSubgroup b).1 u.property).blockTriangular.strictMulLeftRight
         blockTriangular_one (unitriangularHomeomorph R b v) + unitriangularHomeomorph R b u :=
   Subtype.ext <| by simp [Matrix.mul_sub]
+
+omit [IsTopologicalRing R] in
+/-- The block upper unitriangular matrices are closed in the general linear group. -/
+theorem isClosed_unitriangularSubgroup [T1Space R] :
+    IsClosed (unitriangularSubgroup b R : Set (GL m R)) := by
+  have h : (unitriangularSubgroup b R : Set (GL m R)) =
+      Units.val ⁻¹' {M : Matrix m m R | ∀ i j, b j ≤ b i → M i j = (1 : Matrix m m R) i j} :=
+    Set.ext fun _ ↦ (mem_unitriangularSubgroup b).trans blockUnitriangular_iff_forall_le
+  rw [h]
+  simp only [Set.ofPred_forall]
+  exact .preimage Units.continuous_val <| isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
+    isClosed_iInter fun _ ↦ isClosed_singleton.preimage (continuous_id.matrix_elem i j)
 
 /-- The block upper unitriangular group over a locally compact ring is locally compact. -/
 instance locallyCompactSpace_unitriangularSubgroup [LocallyCompactSpace R] :

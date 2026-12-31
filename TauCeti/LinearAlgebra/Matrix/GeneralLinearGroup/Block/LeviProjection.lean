@@ -34,6 +34,8 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
   `TauCeti.leviProjection_mem_unitriangularSubgroup_iff`: for a finer ranking `b'`, a block
   triangular matrix lies in the parabolic subgroup of `b'`, or in its unipotent radical, exactly
   when its projection does.
+* `TauCeti.isMulCommutative_leviSubgroup_of_injective`: the Levi subgroup is commutative if the
+  ranking is injective.
 -/
 
 public section
@@ -137,5 +139,16 @@ theorem leviProjection_eq_one_iff (p : blockTriangularGroup R b) :
 theorem ker_leviProjection :
     (leviProjection b R).ker = (unitriangularSubgroup b R).subgroupOf (blockTriangularGroup R b) :=
   Subgroup.ext leviProjection_eq_one_iff
+
+omit [LinearOrder α] in
+/-- If the ranking is injective, then the Levi subgroup consists of diagonal matrices, and so it is
+commutative. -/
+theorem isMulCommutative_leviSubgroup_of_injective (hb : Function.Injective b) :
+    IsMulCommutative (leviSubgroup b R) := by
+  have hd {g : GL m R} (hg : g ∈ leviSubgroup b R) : (g : Matrix m m R).IsDiag := fun i j hij ↦
+    (mem_leviSubgroup b).1 hg i j (hb.ne hij)
+  refine .of_setLike_mul_comm fun g hg h hh ↦ Units.ext ?_
+  rw [Units.val_mul, Units.val_mul, ← (hd hg).diagonal_diag, ← (hd hh).diagonal_diag]
+  exact commute_diagonal _ _
 
 end TauCeti
