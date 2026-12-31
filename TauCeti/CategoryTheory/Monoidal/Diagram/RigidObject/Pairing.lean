@@ -382,6 +382,40 @@ theorem rightMate_rightDualExactPairing_leftDual_id (f : α → C) (L : WindingW
   rw [Category.comp_id, rightMate_id, rightMate_leftDualExactPairing_id] at hc
   exact ((eqToHom_comp_iff _ _ _).mp hc.symm).trans (Category.comp_id _)
 
+open ExactPairing in
+/-- For the nested left pairings, the left mate of the inverse splitting splits the
+left dual word in reverse order. -/
+theorem leftMate_evalAppendIso_inv (f : α → C) (A B : WindingWord α) :
+    leftMate (@ExactPairing.tensor C _ _ _ _ _ _ (leftDualExactPairing f B)
+        (leftDualExactPairing f A)) (leftDualExactPairing f (A ++ B))
+        (evalAppendIso f A B).inv =
+      eqToHom (congrArg (eval f) (leftDual_append A B)) ≫
+        (evalAppendIso f B.leftDual A.leftDual).hom := by
+  refine (congrArg (leftMate _ _) ?_).trans (leftMate_rightMate _ _ _)
+  symm
+  -- Undo the splitting of the left dual word and take right mates of the composite.
+  have h := comp_rightMate (leftDualExactPairing f (A ++ B))
+    (@ExactPairing.tensor C _ _ _ _ _ _ (leftDualExactPairing f B) (leftDualExactPairing f A))
+    (rightDualExactPairing f (B.leftDual ++ A.leftDual))
+    (eqToHom (congrArg (eval f) (leftDual_append A B)) ≫
+      (evalAppendIso f B.leftDual A.leftDual).hom) (evalAppendIso f B.leftDual A.leftDual).inv
+  have k := comp_rightMate
+    (@ExactPairing.tensor C _ _ _ _ _ _ (leftDualExactPairing f B) (leftDualExactPairing f A))
+    (@ExactPairing.tensor C _ _ _ _ _ _ (rightDualExactPairing f B.leftDual)
+      (rightDualExactPairing f A.leftDual))
+    (rightDualExactPairing f (B.leftDual ++ A.leftDual)) (𝟙 _)
+    (evalAppendIso f B.leftDual A.leftDual).inv
+  rw [Category.id_comp, rightMate_evalAppendIso_inv, ← id_tensorHom_id, rightMate_tensorHom,
+    rightMate_leftDualExactPairing_id, rightMate_leftDualExactPairing_id,
+    ← evalAppendIso_inv_comp_eqToHom_comp_hom f (rightDual_leftDual A) (rightDual_leftDual B),
+    Category.assoc, Iso.hom_inv_id_assoc] at k
+  rw [Category.assoc, Iso.hom_inv_id, Category.comp_id, k,
+    rightMate_rightDualExactPairing_congr _ f (leftDual_append A B).symm,
+    eqToHom_trans, eqToHom_refl, rightMate_leftDualExactPairing_id] at h
+  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc] at h
+  rw [← cancel_epi (evalAppendIso f A B).hom, Iso.hom_inv_id]
+  exact (eqToHom_comp_iff _ _ _).mp h.symm |>.trans (by simp)
+
 section DualPow
 
 open ExactPairing
