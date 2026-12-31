@@ -23,11 +23,11 @@ Given a formula `φ` with parameters `α` and distinguished free variables `(x, 
 set `g` is the graph of a function on a transitive domain `d` containing `x` satisfying
 `φ(z, g ↾ z, g(z))` at every `z ∈ d` and having `⟨x, y⟩ ∈ g`. In `M`, this defines a unique
 function `F : M → M` with `F ↾ x ∈ M` and `M ⊨ φ(x, F ↾ x, F x)` for every `x ∈ M`
-(`ZFClass.IsTransitive.existsUnique_fun_of_recursion`). If `M ⊆ N` are classes with `M`
-transitive and `φ` is preserved upward from `M` to `N`, then `φ.recursion` is preserved upward as
-well (`ZFClass.IsTransitive.realize_recursion_inclusion`); if in addition `M ⊨ Theory.zf`, `N` is
-transitive, `φ` is total on `M` for function graphs, and `φ` is single-valued on `N` for function
-graphs, then `φ.recursion` is absolute between `M` and `N`
+(`ZFClass.IsTransitive.existsUnique_fun_of_recursion`). If `M ⊆ N` are classes with `M` transitive
+and `φ` is preserved upward from `M` to `N` on function graphs, then `φ.recursion` is preserved
+upward as well (`ZFClass.IsTransitive.realize_recursion_inclusion`); if in addition `M ⊨ Theory.zf`,
+`N` is transitive, `φ` is total on `M` for function graphs, and `φ` is single-valued on `N` for
+function graphs, then `φ.recursion` is absolute between `M` and `N`
 (`ZFClass.IsTransitive.realize_recursion_inclusion_iff`).
 
 ## Main declarations
@@ -238,22 +238,9 @@ private theorem IsRecApprox.realize_isFuncOnFormula {hM : M.IsTransitive}
     {φ : Language.set.Formula (α ⊕ Fin 3)} {v : α → M} {d g : ZFSet.{u}}
     (ha : IsRecApprox M hM φ v d g) {x : M} (hsub : (x : ZFSet.{u}) ⊆ d)
     (hfM : ZFSet.restrictGraph g x ∈ M) :
-    set.isFuncOnFormula.Realize ![x, (⟨ZFSet.restrictGraph g x, hfM⟩ : M)] := by
-  rw [hM.realize_isFuncOnFormula]
-  refine ⟨fun p hp ↦ let ⟨_, a, ha', b, he⟩ := ZFSet.mem_restrictGraph.1 hp; ⟨a, ha', b, he⟩,
-    fun a ha' ↦ ?_⟩
-  obtain ⟨b, hb, hbu⟩ := ha.existsUnique_of_mem a (hsub ha')
-  exact ⟨b, ZFSet.pair_mem_restrictGraph.2 ⟨hb, ha'⟩,
-    fun b' hb' ↦ hbu b' (ZFSet.pair_mem_restrictGraph.1 hb').1⟩
-
-private theorem IsTransitive.realize_isFuncOnFormula_range (hM : M.IsTransitive)
-    (x : M) (F : x.val → ZFSet.{u})
-    (hf : (ZFSet.range fun z : x.val ↦ ZFSet.pair z.val (F z)) ∈ M) :
-    set.isFuncOnFormula.Realize ![x, (⟨_, hf⟩ : M)] := by
-  rw [hM.realize_isFuncOnFormula]
-  refine ⟨fun p hp ↦ let ⟨z, he⟩ := ZFSet.mem_range.1 hp; ⟨z.val, z.prop, F z, he.symm⟩,
-    fun a ha' ↦ ⟨F ⟨a, ha'⟩, ZFSet.pair_mem_range_pair.2 ⟨ha', rfl⟩,
-      fun b hb ↦ (ZFSet.pair_mem_range_pair.1 hb).2⟩⟩
+    set.isFuncOnFormula.Realize ![x, (⟨ZFSet.restrictGraph g x, hfM⟩ : M)] :=
+  let ⟨hg, hdom⟩ := ZFSet.isFunction_and_relDom_eq_iff.2 ⟨ha.pair_of_mem, ha.existsUnique_of_mem⟩
+  hM.realize_isFuncOnFormula_restrictGraph hg (hdom.symm ▸ hsub) hfM
 
 private theorem IsRecApprox.restrictGraph_eq_range {hM : M.IsTransitive}
     {φ : Language.set.Formula (α ⊕ Fin 3)} {v : α → M} {d g z : ZFSet.{u}}
@@ -295,7 +282,8 @@ private theorem realize_recursion_iff_exists_class {K : ZFClass.{u}}
 private theorem IsTransitive.realize_isRecApproxFormula_inclusion
     (hM : M.IsTransitive) (hMN : M ⊆ N)
     {φ : Language.set.Formula (α ⊕ Fin 3)} {v : α → M}
-    (himp : ∀ x f y : M, φ.Realize (Sum.elim v ![x, f, y]) →
+    (himp : ∀ x f y : M, set.isFuncOnFormula.Realize ![x, f] →
+      φ.Realize (Sum.elim v ![x, f, y]) →
       φ.Realize (Sum.elim (Set.inclusion hMN ∘ v)
         ![Set.inclusion hMN x, Set.inclusion hMN f, Set.inclusion hMN y]))
     {d g : M}
@@ -311,8 +299,21 @@ private theorem IsTransitive.realize_isRecApproxFormula_inclusion
       (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_isFuncOnFormula (v := ![d, g])).2 hfg
   · let zM : M := ⟨z.val, hM.mem_trans hz d.prop⟩
     obtain ⟨h, hh, w, hw, hφ⟩ := hstep zM hz
+    have hfun : set.isFuncOnFormula.Realize ![zM, h] := by
+      have hfg' : (∀ p ∈ (g : ZFSet.{u}), ∃ a ∈ (d : ZFSet.{u}), ∃ b, p = ZFSet.pair a b) ∧
+          ∀ a ∈ (d : ZFSet.{u}), ∃! b, ZFSet.pair a b ∈ (g : ZFSet.{u}) :=
+        (hM.realize_isFuncOnFormula ![d, g]).1 hfg
+      obtain ⟨hgfun, hdom⟩ := ZFSet.isFunction_and_relDom_eq_iff.2 hfg'
+      have hheq : (h : ZFSet.{u}) = ZFSet.restrictGraph g zM :=
+        ZFSet.ext fun p ↦ ((hM.realize_restrictFormula ![g, zM, h]).1 hh p).trans
+          ZFSet.mem_restrictGraph.symm
+      have harg : (⟨ZFSet.restrictGraph g zM, hheq ▸ h.prop⟩ : M) = h := Subtype.ext hheq.symm
+      have hzsub : (zM : ZFSet.{u}) ⊆ ZFSet.relDom g :=
+        hdom.symm ▸ ((hM.realize_isTransitiveFormula ![d]).1 hdT) zM.val hz
+      simpa only [harg] using
+        hM.realize_isFuncOnFormula_restrictGraph hgfun hzsub (hheq ▸ h.prop)
     have hz_eq : Set.inclusion hMN zM = z := rfl
-    refine ⟨Set.inclusion hMN h, ?_, Set.inclusion hMN w, ?_, himp zM h w hφ⟩
+    refine ⟨Set.inclusion hMN h, ?_, Set.inclusion hMN w, ?_, himp zM h w hfun hφ⟩
     · simpa only [Matrix.comp_vec3, hz_eq] using
         (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_restrictFormula
           (v := ![g, zM, h])).2 hh
@@ -416,30 +417,24 @@ private theorem isRecApprox_eq_of_dom_eq
       φ.Realize (Sum.elim v ![x, f, y₁]) → φ.Realize (Sum.elim v ![x, f, y₂]) → y₁ = y₂)
     {d g₁ g₂ : ZFSet.{u}}
     (h₁ : IsRecApprox M hM φ v d g₁) (h₂ : IsRecApprox M hM φ v d g₂) : g₁ = g₂ := by
-  ext p
-  constructor
-  · intro hp
-    obtain ⟨a, ha, b, rfl⟩ := h₁.pair_of_mem p hp
-    obtain ⟨b', hb', -⟩ := h₂.existsUnique_of_mem a ha
-    rwa [isRecApprox_agree huniq h₁ h₂ hp hb']
-  · intro hp
-    obtain ⟨a, ha, b, rfl⟩ := h₂.pair_of_mem p hp
-    obtain ⟨b', hb', -⟩ := h₁.existsUnique_of_mem a ha
-    rwa [isRecApprox_agree huniq h₂ h₁ hp hb']
+  have hself {g} (h : IsRecApprox M hM φ v d g) : ZFSet.restrictGraph g d = g :=
+    ZFSet.ext fun p ↦ ZFSet.mem_restrictGraph.trans (and_iff_left_of_imp (h.pair_of_mem p))
+  rw [← hself h₁, ← hself h₂]
+  exact ZFSet.restrictGraph_eq_of_agree
+    (fun a ha ↦ (h₁.existsUnique_of_mem a ha).exists)
+    (fun a ha ↦ (h₂.existsUnique_of_mem a ha).exists)
+    (fun _ _ _ _ hb₁ hb₂ ↦ isRecApprox_agree huniq h₁ h₂ hb₁ hb₂)
 
 private theorem IsRecApprox.restrict [M ⊨ Theory.zf] {d g d₀ : ZFSet.{u}}
     (h : IsRecApprox M hM φ v d g) (hd₀M : d₀ ∈ M) (hd₀T : d₀.IsTransitive) (hsub : d₀ ⊆ d) :
     IsRecApprox M hM φ v d₀ (ZFSet.restrictGraph g d₀) := by
-  refine ⟨hd₀M, hM.restrictGraph_mem h.graph_mem hd₀M, hd₀T,
-    fun p hp ↦ let ⟨_, a, ha, b, he⟩ := ZFSet.mem_restrictGraph.1 hp; ⟨a, ha, b, he⟩, ?_, ?_⟩
-  · intro a ha
-    obtain ⟨b, hb, hbu⟩ := h.existsUnique_of_mem a (hsub ha)
-    exact ⟨b, ZFSet.pair_mem_restrictGraph.2 ⟨hb, ha⟩,
-      fun b' hb' ↦ hbu b' (ZFSet.pair_mem_restrictGraph.1 hb').1⟩
-  · intro z hz
-    obtain ⟨f, hf, w, hw, hφ⟩ := h.step z (hsub hz)
-    exact ⟨f, by rw [hf, ZFSet.restrictGraph_restrictGraph_of_subset (hd₀T z hz)],
-      w, ZFSet.pair_mem_restrictGraph.2 ⟨hw, hz⟩, hφ⟩
+  have hg : ZFSet.restrictGraph g d₀ ∈ M := hM.restrictGraph_mem h.graph_mem hd₀M
+  obtain ⟨hpairs, huniq⟩ :=
+    (hM.realize_isFuncOnFormula _).1 (h.realize_isFuncOnFormula (x := ⟨d₀, hd₀M⟩) hsub hg)
+  refine ⟨hd₀M, hg, hd₀T, hpairs, huniq, fun z hz ↦ ?_⟩
+  obtain ⟨f, hf, w, hw, hφ⟩ := h.step z (hsub hz)
+  exact ⟨f, by rw [hf, ZFSet.restrictGraph_restrictGraph_of_subset (hd₀T z hz)],
+    w, ZFSet.pair_mem_restrictGraph.2 ⟨hw, hz⟩, hφ⟩
 
 private theorem exists_min_isRecApprox [M ⊨ Theory.zf] {d g z : ZFSet.{u}}
     (h : IsRecApprox M hM φ v d g) (hz : z ∈ d) :
@@ -831,11 +826,13 @@ theorem IsTransitive.realize_recursion_relabel_empty (hM : M.IsTransitive) [M �
 /-! ### Upward preservation and absoluteness of recursion -/
 
 /-- **Upward preservation of recursion.** If `M ⊆ N` with `M` transitive and `φ` is preserved
-upward from `M` to `N`, then `φ.recursion` is preserved upward from `M` to `N`. -/
+upward from `M` to `N` on function graphs, then `φ.recursion` is preserved upward from `M` to
+`N`. -/
 theorem IsTransitive.realize_recursion_inclusion
     (hM : M.IsTransitive) (hMN : M ⊆ N)
     {φ : Language.set.Formula (α ⊕ Fin 3)} {v : α → M}
-    (himp : ∀ x f y : M, φ.Realize (Sum.elim v ![x, f, y]) →
+    (himp : ∀ x f y : M, set.isFuncOnFormula.Realize ![x, f] →
+      φ.Realize (Sum.elim v ![x, f, y]) →
       φ.Realize (Sum.elim (Set.inclusion hMN ∘ v)
         ![Set.inclusion hMN x, Set.inclusion hMN f, Set.inclusion hMN y]))
     {x y : M}
@@ -852,8 +849,8 @@ theorem IsTransitive.realize_recursion_inclusion
 
 /-- **Absoluteness of recursion between transitive classes.** If `M ⊆ N` are transitive classes,
 `M ⊨ Theory.zf`, `φ` is total on `M` for function graphs, `φ` is single-valued on `N` for function
-graphs, and `φ` is preserved upward from `M` to `N`, then `φ.recursion` has the same truth value in
-`M` and in `N` at all elements of `M`. -/
+graphs, and `φ` is preserved upward from `M` to `N` on function graphs, then `φ.recursion` has the
+same truth value in `M` and in `N` at all elements of `M`. -/
 theorem IsTransitive.realize_recursion_inclusion_iff
     (hM : M.IsTransitive) (hN : N.IsTransitive) [M ⊨ Theory.zf]
     (hMN : M ⊆ N) (φ : Language.set.Formula (α ⊕ Fin 3)) (v : α → M)
@@ -862,7 +859,8 @@ theorem IsTransitive.realize_recursion_inclusion_iff
     (huniqN : ∀ x f : N, set.isFuncOnFormula.Realize ![x, f] → ∀ y₁ y₂ : N,
       φ.Realize (Sum.elim (Set.inclusion hMN ∘ v) ![x, f, y₁]) →
       φ.Realize (Sum.elim (Set.inclusion hMN ∘ v) ![x, f, y₂]) → y₁ = y₂)
-    (himp : ∀ x f y : M, φ.Realize (Sum.elim v ![x, f, y]) →
+    (himp : ∀ x f y : M, set.isFuncOnFormula.Realize ![x, f] →
+      φ.Realize (Sum.elim v ![x, f, y]) →
       φ.Realize (Sum.elim (Set.inclusion hMN ∘ v)
         ![Set.inclusion hMN x, Set.inclusion hMN f, Set.inclusion hMN y]))
     (x y : M) :
@@ -877,7 +875,7 @@ theorem IsTransitive.realize_recursion_inclusion_iff
         (by simpa only [Matrix.comp_vec2] using
           (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_isFuncOnFormula
             (v := ![a, f])).2 hf)
-        _ _ (himp a f y₁ h₁) (himp a f y₂ h₂)
+        _ _ (himp a f y₁ hf h₁) (himp a f y₂ hf h₂)
   obtain ⟨y', hy', -⟩ := hM.realize_recursion_existsUnique φ v
     (fun a f hf ↦ let ⟨b, hb⟩ := hφM a f hf; ⟨b, hb, fun b' hb' ↦ huniqM a f hf b' b hb' hb⟩) x
   have heq : Set.inclusion hMN y = Set.inclusion hMN y' :=
@@ -885,13 +883,14 @@ theorem IsTransitive.realize_recursion_inclusion_iff
       (hM.realize_recursion_inclusion hMN himp hy')
   exact Set.inclusion_injective hMN heq ▸ hy'
 
-/-- If `M ⊆ N` with `M` transitive, `φ` is preserved upward from `M` to `N`, `φ.recursion` holds
-at `(x, FM x)` in `M`, and `φ.recursion` in `N` forces equality with `FN`, then `FN` extends
-`FM`. -/
+/-- If `M ⊆ N` with `M` transitive, `φ` is preserved upward from `M` to `N` on function graphs,
+`φ.recursion` holds at `(x, FM x)` in `M`, and `φ.recursion` in `N` forces equality with `FN`,
+then `FN` extends `FM`. -/
 theorem IsTransitive.recursion_fun_inclusion_eq
     (hM : M.IsTransitive) (hMN : M ⊆ N)
     {φ : Language.set.Formula (α ⊕ Fin 3)} {v : α → M}
-    (himp : ∀ x f y : M, φ.Realize (Sum.elim v ![x, f, y]) →
+    (himp : ∀ x f y : M, set.isFuncOnFormula.Realize ![x, f] →
+      φ.Realize (Sum.elim v ![x, f, y]) →
       φ.Realize (Sum.elim (Set.inclusion hMN ∘ v)
         ![Set.inclusion hMN x, Set.inclusion hMN f, Set.inclusion hMN y]))
     {FM : M → M} {FN : N → N}

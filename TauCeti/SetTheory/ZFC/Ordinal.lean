@@ -245,13 +245,13 @@ theorem isOrdinal_sUnion {x : ZFSet.{u}} (hx : ∀ y ∈ x, y.IsOrdinal) : (⋃�
 membership. -/
 theorem existsUnique_least_isOrdinal {P : ZFSet.{u} → Prop}
     (h : ∃ a : ZFSet.{u}, a.IsOrdinal ∧ P a) :
-    ∃! a : ZFSet.{u}, a.IsOrdinal ∧ P a ∧ ∀ b : ZFSet.{u}, b.IsOrdinal → b ∈ a → ¬ P b := by
+    ∃! a : ZFSet.{u}, a.IsOrdinal ∧ P a ∧ ∀ b ∈ a, ¬ P b := by
   obtain ⟨a, ⟨haO, haP⟩, hmin⟩ := mem_wf.has_min {a : ZFSet.{u} | a.IsOrdinal ∧ P a} h
-  refine ⟨a, ⟨haO, haP, fun b hbO hba hbP ↦ hmin b ⟨hbO, hbP⟩ hba⟩,
+  refine ⟨a, ⟨haO, haP, fun b hba hbP ↦ hmin b ⟨haO.mem hba, hbP⟩ hba⟩,
     fun a' ⟨ha'O, ha'P, hmin'⟩ ↦ ?_⟩
   rcases ha'O.mem_trichotomous haO with hlt | rfl | hgt
   · exact (hmin a' ⟨ha'O, ha'P⟩ hlt).elim
   · rfl
-  · exact (hmin' a haO hgt haP).elim
+  · exact (hmin' a hgt haP).elim
 
 end ZFSet

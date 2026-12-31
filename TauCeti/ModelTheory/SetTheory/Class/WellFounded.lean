@@ -115,8 +115,7 @@ private def wfLeastFormula : Language.set.Formula (Unit ⊕ Fin 2) :=
     BoundedFormula.relabel (k := 0)
       (Sum.elim (Sum.inl ∘ Sum.inl) ![Sum.inl (Sum.inr 1), Sum.inl (Sum.inr 0)])
       wfMemAFormula ⊓
-    (BoundedFormula.relabel (k := 0) ![Sum.inr 0] set.isOrdinalFormula ⟹
-      (BoundedFormula.relabel (k := 0)
+    ((BoundedFormula.relabel (k := 0)
         (Sum.elim (Sum.inl ∘ Sum.inl) ![Sum.inr 0, Sum.inl (Sum.inr 0)])
         wfMemAFormula).not).allMem (Term.var (Sum.inl (Sum.inr 1)))) ⊔
   (∀' (BoundedFormula.relabel (k := 0) ![Sum.inr 0] set.isOrdinalFormula ⟹
@@ -174,7 +173,7 @@ private theorem IsTransitive.realize_wfLeastFormula (hM : M.IsTransitive)
     wfLeastFormula.Realize (Sum.elim (fun _ : Unit ↦ r) ![t, a]) ↔
       (∃ ha : (a : ZFSet.{u}) ∈ M, (a : ZFSet.{u}).IsOrdinal ∧
           (t : ZFSet.{u}) ∈ (A ⟨a, ha⟩ : ZFSet.{u}) ∧
-          ∀ b : ZFSet.{u}, ∀ hb : b ∈ M, b.IsOrdinal → b ∈ (a : ZFSet.{u}) →
+          ∀ b : ZFSet.{u}, ∀ hb : b ∈ M, b ∈ (a : ZFSet.{u}) →
             (t : ZFSet.{u}) ∉ (A ⟨b, hb⟩ : ZFSet.{u})) ∨
         ((¬∃ b : ZFSet.{u}, ∃ hb : b ∈ M, b.IsOrdinal ∧
             (t : ZFSet.{u}) ∈ (A ⟨b, hb⟩ : ZFSet.{u})) ∧
@@ -191,8 +190,8 @@ private theorem IsTransitive.realize_wfLeastFormula (hM : M.IsTransitive)
     Sum.elim_comp_inl, Matrix.comp_vec2, h1, h1', Sum.elim_inl, Sum.elim_inr,
     Matrix.cons_val_zero, Matrix.cons_val_one, realize_wfMemAFormula hArec, Subtype.forall]
   refine or_congr ?_ ?_
-  · exact ⟨fun ⟨⟨haO, hta⟩, hmin⟩ ↦ ⟨a.prop, haO, hta, fun b hb hbO hba ↦ hmin b hb hba hbO⟩,
-      fun ⟨_, haO, hta, hmin⟩ ↦ ⟨⟨haO, hta⟩, fun b hb hba hbO ↦ hmin b hb hbO hba⟩⟩
+  · exact ⟨fun ⟨⟨haO, hta⟩, hmin⟩ ↦ ⟨a.prop, haO, hta, hmin⟩,
+      fun ⟨_, haO, hta, hmin⟩ ↦ ⟨⟨haO, hta⟩, hmin⟩⟩
   · exact ⟨fun ⟨hnone, hemp⟩ ↦ ⟨fun ⟨b, hb, hbO, htb⟩ ↦ hnone b hb hbO htb, hemp⟩,
       fun ⟨hnone, hemp⟩ ↦ ⟨fun b hb hbO htb ↦ hnone ⟨b, hb, hbO, htb⟩, hemp⟩⟩
 
@@ -209,7 +208,7 @@ private theorem IsTransitive.wfLeast_range_mem (hM : M.IsTransitive) [M ⊨ Theo
   let P (t a : ZFSet.{u}) : Prop := ∃ ha : a ∈ M, t ∈ (A ⟨a, ha⟩ : ZFSet.{u})
   have hGex (t : ZFSet.relField r) :
       ∃ g : M, (g : ZFSet.{u}).IsOrdinal ∧
-        ((P t.val g ∧ ∀ b : ZFSet.{u}, b.IsOrdinal → b ∈ (g : ZFSet.{u}) → ¬ P t.val b) ∨
+        ((P t.val g ∧ ∀ b ∈ (g : ZFSet.{u}), ¬ P t.val b) ∨
           ((¬ ∃ a, a.IsOrdinal ∧ P t.val a) ∧ (g : ZFSet.{u}) = ∅)) := by
     by_cases h : ∃ a, a.IsOrdinal ∧ P t.val a
     · obtain ⟨a, ⟨haO, ⟨haM, hta⟩, hmin⟩, -⟩ := ZFSet.existsUnique_least_isOrdinal h
@@ -231,10 +230,10 @@ private theorem IsTransitive.wfLeast_range_mem (hM : M.IsTransitive) [M ⊨ Theo
       constructor
       · rintro ⟨haM, haO, hta, hmin⟩
         exact Subtype.ext ((ZFSet.existsUnique_least_isOrdinal h).unique
-          ⟨haO, ⟨haM, hta⟩, fun b hbO hba ⟨hbM, htb⟩ ↦ hmin b hbM hbO hba htb⟩
+          ⟨haO, ⟨haM, hta⟩, fun b hba ⟨hbM, htb⟩ ↦ hmin b hbM hba htb⟩
           ⟨hGord t, hG⟩)
       · rintro rfl
-        exact ⟨(G t).prop, hGord t, hG.1.2, fun b hbM hbO hba htb ↦ hG.2 b hbO hba ⟨hbM, htb⟩⟩
+        exact ⟨(G t).prop, hGord t, hG.1.2, fun b hbM hba htb ↦ hG.2 b hba ⟨hbM, htb⟩⟩
     · have hG := (hGspec t).resolve_left (fun hc ↦ h ⟨_, hGord t, hc.1⟩)
       simp only [h, not_false_eq_true, true_and]
       exact ⟨fun hc ↦ hc.elim

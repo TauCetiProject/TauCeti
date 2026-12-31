@@ -36,14 +36,16 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
   value.
 * `ZFSet.IsFunction`: predicate for function graphs without fixed domain and codomain, with
   `ZFSet.isFunction_iff`, `ZFSet.IsFunction.exists_pair_eq`, `ZFSet.IsFunction.eq_of_pair_mem`,
-  `ZFSet.IsFunc.isFunction`, and `ZFSet.isFunction_iff_exists_isFunc`.
+  `ZFSet.IsFunc.isFunction`, `ZFSet.isFunction_iff_exists_isFunc`, and
+  `ZFSet.IsFunction.restrictGraph`.
 * `ZFSet.restrictGraph`, `ZFSet.restrictGraph_def`, `ZFSet.mem_restrictGraph`,
   `ZFSet.pair_mem_restrictGraph`, `ZFSet.restrictGraph_eq_range`,
   `ZFSet.restrictGraph_insert_pair_of_notMem`, `ZFSet.restrictGraph_restrictGraph_of_subset`,
   `ZFSet.restrictGraph_eq_of_agree`: restriction of a graph of ordered pairs to a domain set.
 * `ZFSet.pair_mem_range_pair`, `ZFSet.exists_mem_pair_mem_range_pair_iff`: membership and
   existential projection for graphs built with `ZFSet.range` and `ZFSet.pair`.
-* `ZFSet.relDom`, `ZFSet.relDom_def`, `ZFSet.mem_relDom`, `ZFSet.isFunction_and_relDom_eq_iff`,
+* `ZFSet.relDom`, `ZFSet.relDom_def`, `ZFSet.mem_relDom`, `ZFSet.relDom_restrictGraph`,
+  `ZFSet.isFunction_and_relDom_eq_iff`,
   `ZFSet.relField`, `ZFSet.relField_def`, `ZFSet.mem_relField`: the domain and field of a set of
   ordered pairs.
 -/
@@ -213,6 +215,13 @@ theorem pair_mem_restrictGraph {g z a b : ZFSet.{u}} :
   obtain ⟨rfl, rfl⟩ := pair_inj.1 he
   exact ha'
 
+/-- Restricting a function graph to any set yields a function graph. -/
+theorem IsFunction.restrictGraph {g : ZFSet.{u}} (hg : IsFunction g) (z : ZFSet.{u}) :
+    IsFunction (ZFSet.restrictGraph g z) :=
+  ⟨fun _ hp ↦ let ⟨_, a, _, b, he⟩ := mem_restrictGraph.1 hp; ⟨a, b, he⟩,
+    fun _ _ _ hb hb' ↦
+      hg.eq_of_pair_mem (pair_mem_restrictGraph.1 hb).1 (pair_mem_restrictGraph.1 hb').1⟩
+
 /-- If `g` has a pair for every `a ∈ z` and every pair `⟨a, b⟩ ∈ g` with `a ∈ z` satisfies
 `b = F ⟨a, ha⟩`, then `restrictGraph g z` is the range of `a ↦ ⟨a, F a⟩` on `z`. -/
 theorem restrictGraph_eq_range {g z : ZFSet.{u}} {F : z → ZFSet.{u}}
@@ -305,6 +314,14 @@ theorem relDom_def (r : ZFSet.{u}) :
 theorem mem_relDom {r a : ZFSet.{u}} : a ∈ relDom r ↔ ∃ b, pair a b ∈ r :=
   ⟨fun ha ↦ (mem_sep.1 ha).2,
     fun ⟨b, hb⟩ ↦ mem_sep.2 ⟨mem_sUnion_sUnion_of_pair_mem_left hb, b, hb⟩⟩
+
+/-- The domain of a restricted graph is the intersection of the original domain with the
+restriction set. -/
+@[simp]
+theorem relDom_restrictGraph (g z : ZFSet.{u}) :
+    relDom (restrictGraph g z) = relDom g ∩ z := by
+  ext a
+  simp only [mem_relDom, mem_inter, pair_mem_restrictGraph, exists_and_right]
 
 /-- A set `g` is a function graph with domain `d` exactly when every element of `g` is an ordered
 pair with first entry in `d` and each element of `d` has a unique image under `g`. -/

@@ -562,6 +562,28 @@ theorem IsTransitive.realize_isFuncOnFormula (hC : C.IsTransitive) (v : Fin 2 �
     ZFSet.realize_isFuncOnFormula]
   rfl
 
+/-- In a transitive class `C`, restricting a function graph `g` to a subset `x ⊆ relDom g`
+yields a graph satisfying `set.isFuncOnFormula` at `x`, whenever the restriction belongs to
+`C`. -/
+theorem IsTransitive.realize_isFuncOnFormula_restrictGraph (hC : C.IsTransitive)
+    {g : ZFSet.{u}} (hg : ZFSet.IsFunction g) {x : C}
+    (hsub : (x : ZFSet.{u}) ⊆ ZFSet.relDom g)
+    (hf : ZFSet.restrictGraph g x ∈ C) :
+    set.isFuncOnFormula.Realize ![x, (⟨ZFSet.restrictGraph g x, hf⟩ : C)] := by
+  rw [hC.realize_isFuncOnFormula, ← ZFSet.isFunction_and_relDom_eq_iff]
+  exact ⟨hg.restrictGraph x, by simp [hsub]⟩
+
+/-- In a transitive class `C`, any range-encoded graph `range (fun z : x ↦ ⟨z, F z⟩)` belonging
+to `C` satisfies `set.isFuncOnFormula` at `x`. -/
+theorem IsTransitive.realize_isFuncOnFormula_range (hC : C.IsTransitive)
+    (x : C) (F : x.val → ZFSet.{u})
+    (hf : (ZFSet.range fun z : x.val ↦ ZFSet.pair z.val (F z)) ∈ C) :
+    set.isFuncOnFormula.Realize ![x, (⟨_, hf⟩ : C)] := by
+  rw [hC.realize_isFuncOnFormula]
+  refine ⟨fun p hp ↦ let ⟨z, he⟩ := ZFSet.mem_range.1 hp; ⟨z.val, z.prop, F z, he.symm⟩,
+    fun a ha' ↦ ⟨F ⟨a, ha'⟩, ZFSet.pair_mem_range_pair.2 ⟨ha', rfl⟩,
+      fun b hb ↦ (ZFSet.pair_mem_range_pair.1 hb).2⟩⟩
+
 /-- Absoluteness of being the range of a set for transitive classes. -/
 theorem IsTransitive.realize_ranFormula (hC : C.IsTransitive) (v : Fin 2 → C) :
     set.ranFormula.Realize v ↔

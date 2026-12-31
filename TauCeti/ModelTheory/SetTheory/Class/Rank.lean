@@ -40,9 +40,11 @@ cumulative hierarchy `V_α ∩ M`, and all three sets belong to `M`.
 
 ## Implementation notes
 
-The recursive characterizations of rank and the cumulative-hierarchy slices generalize
-`ZFSet.toZFSet_rank_eq_union_sUnion` and `ZFSet.IsTransitive.inter_vonNeumann_rank_eq_sep` in
-`TauCeti.SetTheory.ZFC.Rank` from transitive sets to transitive classes.
+The rank construction uses the existing unrestricted rank identity
+`ZFSet.toZFSet_rank_eq_union_sUnion` in `TauCeti.SetTheory.ZFC.Rank`, while the
+cumulative-hierarchy construction adapts the transitive-set slice characterization
+`ZFSet.IsTransitive.inter_vonNeumann_rank_eq_sep` in `TauCeti.SetTheory.ZFC.Rank` to transitive
+classes.
 
 ## References
 
