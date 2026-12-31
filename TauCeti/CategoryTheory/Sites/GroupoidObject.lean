@@ -34,7 +34,7 @@ whose stackification is the quotient stack `[X/R]`.
 
 The basic example is the action groupoid `MulActionSheaf.actionGroupoid` of a sheaf of groups `G`
 acting on a sheaf of sets `X`: its presheaf of arrows is the sheaf `G × X`, with `(g, x)` an
-arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schemes).
+arrow from `x` to `g • x` (Stacks, Lemma 39.16.1 (0234), there for group schemes).
 
 ## Main declarations
 
@@ -60,7 +60,7 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 ## References
 
 * [Stacks Project, Definition 39.13.1](https://stacks.math.columbia.edu/tag/0231)
-* [Stacks Project, Section 39.15](https://stacks.math.columbia.edu/tag/0234)
+* [Stacks Project, Lemma 39.16.1](https://stacks.math.columbia.edu/tag/0234)
 -/
 
 public section
@@ -366,7 +366,7 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {G : Sheaf J
 /-- The action groupoid of a sheaf of sets `X` with an action of a sheaf of groups `G`: the
 presheaf of objects is `X`, the presheaf of arrows is `G × X`, an arrow `(g, x)` goes from `x` to
 `g • x`, the composite of `(g, x)` followed by `(h, g • x)` is `(h * g, x)`, the identity of `x`
-is `(1, x)` and the inverse of `(g, x)` is `(g⁻¹, g • x)` (Stacks, Section 39.15 (0234)).
+is `(1, x)` and the inverse of `(g, x)` is `(g⁻¹, g • x)` (Stacks, Lemma 39.16.1 (0234)).
 
 It is an abbreviation because the sections of the presheaves of objects and of arrows are, by
 definition, the sections of `X` and the pairs of sections of `G` and `X`; statements about the
