@@ -63,11 +63,8 @@ theorem tendsto_nhds_iff_natCast_le {α : Type*} {l : Filter α} {f : α → ℕ
     · lift a to ℕ using ha
       rw [nhds_natCast, tendsto_pure]
       filter_upwards [h a, h (a + 1)] with x hxm hxm1
-      have h1 : (a : ℕ∞) ≤ f x := hxm.2 le_rfl
-      have h2 : f x < (a : ℕ∞) + 1 := by
-        refine lt_of_not_ge fun hge ↦ ?_
-        have hle : a + 1 ≤ a := Nat.cast_le.1 (hxm1.1 (by simpa using hge))
-        omega
-      exact le_antisymm (ENat.lt_natCast_add_one_iff.1 h2) h1
+      refine le_antisymm ?_ (hxm.2 le_rfl)
+      rw [← ENat.lt_natCast_add_one_iff, ← Nat.cast_one, ← Nat.cast_add]
+      exact lt_of_not_ge fun hge ↦ Nat.not_succ_le_self a (Nat.cast_le.1 (hxm1.1 hge))
 
 end ENat

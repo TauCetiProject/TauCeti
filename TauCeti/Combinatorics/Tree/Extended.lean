@@ -35,16 +35,16 @@ The type `TauCeti.ExtendedTree`, the addresses of a degree function and the prun
 
 ## Main statements
 
-* `TauCeti.continuous_extendedPrune`: pruning is continuous. The corresponding map
-  `TauCeti.prune` on degree functions with values in `ℕ` is its restriction
-  (`TauCeti.extendedPrune_natCast`).
+* `TauCeti.continuous_extendedPrune` and `TauCeti.isClosed_setOf_isExtendedCanonical`: pruning is a
+  continuous retraction onto the closed set of canonical fields. It commutes with casting
+  natural-valued fields to `ℕ∞` (`TauCeti.extendedPrune_natCast`).
 * `TauCeti.ExtendedTree.compactSpace` and `TauCeti.ExtendedTree.polishSpace`: the space of extended
   trees is compact and Polish. Its σ-algebra, induced by the product σ-algebra, is the Borel
   σ-algebra; this is found by instance search.
 * `TauCeti.ExtendedTree.tendsto_nhds_iff_isVertex`: trees converge exactly when the presence of each
   address is eventually that of the limit.
 * `TauCeti.ExtendedTree.subtree_subtree` and `TauCeti.subtree_extendedPrune`: subtrees of subtrees
-  and of pruned degree functions.
+  and of pruned degree functions, with the latter restriction taken at a present address.
 * `TauCeti.isEmbedding_extendLocal` and `TauCeti.range_extendLocal`: the locally finite trees are
   embedded, as the trees all of whose degrees are finite.
 
@@ -66,12 +66,6 @@ namespace TauCeti
 
 /-! ### Topology and measurability -/
 
-private theorem isClopen_setOf_one_le_and_natCast_le (u : List ℕ) (j : ℕ) :
-    IsClopen {d : List ℕ → ℕ∞ | 1 ≤ j ∧ (j : ℕ∞) ≤ d u} := by
-  rw [Set.ofPred_and]
-  have h : IsClopen { _d : List ℕ → ℕ∞ | 1 ≤ j } := ⟨isClosed_const, isOpen_const⟩
-  exact h.inter ((ENat.isClopen_Ici (ENat.natCast_ne_top j)).preimage (continuous_apply u))
-
 /-- Being an address of `d` is an open and closed condition on `d`, for pointwise convergence: it
 compares the degrees at the proper prefixes of the address with finite thresholds. -/
 theorem isClopen_setOf_isExtendedAddress {u : List ℕ} :
@@ -81,19 +75,10 @@ theorem isClopen_setOf_isExtendedAddress {u : List ℕ} :
     simp only [isExtendedAddress_nil, Set.ofPred_true]
     exact isClopen_univ
   | append_singleton u j ih =>
-    simp only [isExtendedAddress_append_singleton]
-    rw [Set.ofPred_and]
-    exact ih.inter (isClopen_setOf_one_le_and_natCast_le u j)
-
-/-- The set of canonical degree functions is closed for the topology of pointwise convergence. -/
-theorem isClosed_setOf_isExtendedCanonical :
-    IsClosed {d : List ℕ → ℕ∞ | IsExtendedCanonical d} := by
-  simp only [isExtendedCanonical_iff, Set.ofPred_forall]
-  refine isClosed_iInter fun u ↦ isClosed_iInter fun j ↦ ?_
-  have hB : IsClosed {d : List ℕ → ℕ∞ | d (u ++ [j]) = 0} :=
-    isClosed_eq (continuous_apply (u ++ [j])) continuous_const
-  simp only [← Classical.or_iff_not_imp_left, Set.ofPred_or]
-  exact (isClopen_setOf_one_le_and_natCast_le u j).isClosed.union hB
+    simp only [isExtendedAddress_append_singleton, Set.ofPred_and]
+    have h : IsClopen { _d : List ℕ → ℕ∞ | 1 ≤ j } := ⟨isClosed_const, isOpen_const⟩
+    exact ih.inter (h.inter ((ENat.isClopen_Ici (ENat.natCast_ne_top j)).preimage
+      (continuous_apply u)))
 
 /-- Pruning a degree function to the tree of its addresses is continuous. -/
 @[continuity, fun_prop]
@@ -102,6 +87,13 @@ theorem continuous_extendedPrune : Continuous extendedPrune := by
   simpa only [Function.comp_apply, val_extendedPrune_apply] using
     (continuous_apply u).if (p := fun d ↦ IsExtendedAddress d u)
       (by simp [isClopen_setOf_isExtendedAddress.frontier_eq]) continuous_const
+
+/-- The set of canonical degree functions is closed for the topology of pointwise convergence. -/
+theorem isClosed_setOf_isExtendedCanonical :
+    IsClosed {d : List ℕ → ℕ∞ | IsExtendedCanonical d} := by
+  rw [← Subtype.range_val_subtype]
+  exact Function.LeftInverse.isClosed_range extendedPrune_eq_self
+    continuous_extendedPrune continuous_subtypeVal
 
 /-- Pruning a degree function to the tree of its addresses is measurable. -/
 @[fun_prop]
@@ -243,9 +235,10 @@ theorem isVertex_append {u v : List ℕ} :
 subtree at `[j]`. -/
 @[simp] theorem isVertex_cons {j : ℕ} {u : List ℕ} :
     T.IsVertex (j :: u) ↔ 1 ≤ j ∧ (j : ℕ∞) ≤ T.val [] ∧ (T.subtree [j]).IsVertex u := by
-  have h : (T.subtree [j]).val = fun v ↦ T.val (j :: v) :=
-    funext fun v ↦ by simp [val_subtree_apply]
-  simpa only [isVertex_iff, h] using isExtendedAddress_cons T.val j u
+  change T.IsVertex ([j] ++ u) ↔ _
+  rw [isVertex_append]
+  simpa only [List.nil_append, and_assoc] using
+    and_congr_left' (isVertex_append_singleton_iff_le (T := T) (u := []) (j := j))
 
 /-- At an address that is not a vertex, the subtree has the zero degree function: it is the
 one-vertex tree. -/
@@ -259,9 +252,9 @@ theorem val_subtree_eq_zero_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u)
 @[continuity, fun_prop]
 theorem continuous_subtree {u : List ℕ} : Continuous fun T : ExtendedTree ↦ T.subtree u := by
   refine continuous_induced_rng.2 ?_
-  convert (Pi.continuous_precomp (X := ℕ∞) (u ++ ·)).comp
-    (continuous_subtypeVal (p := IsExtendedCanonical)) using 1
-  exact funext fun T ↦ funext (val_subtree_apply T u)
+  change Continuous (fun (T : ExtendedTree) (v : List ℕ) ↦ T.val (u ++ v))
+  exact (Pi.continuous_precomp (X := ℕ∞) (u ++ ·)).comp
+    (continuous_subtypeVal (p := IsExtendedCanonical))
 
 /-- The subtree at a fixed address is a measurable function of the tree. -/
 @[fun_prop]
@@ -331,18 +324,15 @@ theorem measurable_extendLocal : Measurable extendLocal :=
 /-- The locally finite trees are the extended trees all of whose degrees are finite. -/
 theorem range_extendLocal :
     range extendLocal = {T : ExtendedTree | ∀ u, T.val u ≠ ⊤} := by
+  have hr : range extendLocal = Subtype.val ⁻¹'
+      (Pi.map fun _ : List ℕ ↦ ((↑) : ℕ → ℕ∞)) '' {d | IsCanonical d} :=
+    MapsTo.range_restrict _ _ _ (fun _ hd ↦ isExtendedCanonical_natCast.2 hd)
+  have hs : {d : List ℕ → ℕ | IsCanonical d} =
+      (Pi.map fun _ : List ℕ ↦ ((↑) : ℕ → ℕ∞)) ⁻¹' {d | IsExtendedCanonical d} :=
+    Set.ext fun _ ↦ isExtendedCanonical_natCast.symm
+  rw [hr, hs, image_preimage_eq_range_inter, range_piMap]
   ext T
-  constructor
-  · rintro ⟨S, rfl⟩ u
-    simp [val_extendLocal_apply]
-  · intro hT
-    have hcast : (fun u ↦ ((T.val u).toNat : ℕ∞)) = T.val :=
-      funext fun u ↦ ENat.natCast_toNat (hT u)
-    refine ⟨⟨fun u ↦ (T.val u).toNat, ?_⟩, ?_⟩
-    · rw [← isExtendedCanonical_natCast, hcast]
-      exact T.property
-    · refine Subtype.ext (funext fun u ↦ ?_)
-      rw [val_extendLocal_apply]
-      exact congrFun hcast u
+  change T.val ∈ (pi univ fun _ ↦ range ((↑) : ℕ → ℕ∞)) ∩ {d | IsExtendedCanonical d} ↔ _
+  simp [lt_top_iff_ne_top]
 
 end TauCeti

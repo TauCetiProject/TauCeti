@@ -65,9 +65,8 @@ theorem tendsto_extendLocal_star :
 
 -- The infinite star is not locally finite.
 example : infiniteStar ∉ range extendLocal := by
-  intro h
-  rw [range_extendLocal] at h
-  exact (h []) (by rw [val_infiniteStar_apply]; simp)
+  rw [range_extendLocal, mem_ofPred_eq, not_forall]
+  exact ⟨[], by simp [val_infiniteStar_apply]⟩
 
 -- For finite `k`, having at least `k` children at the root is an open and closed condition.
 example (k : ℕ) : IsClopen {T : ExtendedTree | (k : ℕ∞) ≤ T.val []} :=

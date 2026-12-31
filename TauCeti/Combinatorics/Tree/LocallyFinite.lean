@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Set.Card.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Instances
@@ -156,9 +155,7 @@ function of the subtree at `[j]`. -/
     IsExtendedAddress (fun v ↦ (d v : ℕ∞)) u ↔ IsAddress d u := by
   induction u generalizing d with
   | nil => simp
-  | cons j u ih =>
-    rw [isExtendedAddress_cons, isAddress_cons, ih (d := fun v ↦ d (j :: v))]
-    simp [Nat.cast_le]
+  | cons j u ih => simp only [isExtendedAddress_cons, isAddress_cons, Nat.cast_le, ih]
 
 instance (d : List ℕ → ℕ) (u : List ℕ) : Decidable (IsAddress d u) :=
   decidable_of_iff _ isExtendedAddress_natCast
@@ -239,9 +236,9 @@ theorem val_extendedPrune_natCast (d : List ℕ → ℕ) :
 /-- `prune` is the identity on canonical degree functions. -/
 @[simp] theorem IsCanonical.val_prune {d : List ℕ → ℕ} (hd : IsCanonical d) :
     (prune d).val = d := by
-  have h := (isExtendedCanonical_natCast.2 hd).val_extendedPrune
-  rw [val_extendedPrune_natCast] at h
-  exact funext fun u ↦ Nat.cast_injective (congrFun h u)
+  exact Function.Injective.piMap
+    (f := fun _ : List ℕ ↦ ((↑) : ℕ → ℕ∞)) (fun _ ↦ Nat.cast_injective)
+    ((val_extendedPrune_natCast d).symm.trans (isExtendedCanonical_natCast.2 hd).val_extendedPrune)
 
 /-- Pruning a locally finite tree gives it back. -/
 @[simp] theorem prune_eq_self (T : LocallyFiniteTree) : prune T.val = T :=

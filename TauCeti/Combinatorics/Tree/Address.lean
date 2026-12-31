@@ -103,9 +103,7 @@ theorem isExtendedAddress_append (d : List ℕ → ℕ∞) (u v : List ℕ) :
       IsExtendedAddress d u ∧ IsExtendedAddress (fun w ↦ d (u ++ w)) v := by
   induction u generalizing d with
   | nil => simp
-  | cons k u ih =>
-    simp only [List.cons_append, isExtendedAddress_cons, ih]
-    tauto
+  | cons k u ih => simp only [List.cons_append, isExtendedAddress_cons, ih, and_assoc]
 
 /-- The addresses of a degree function are closed under taking prefixes. -/
 theorem IsExtendedAddress.of_append {d : List ℕ → ℕ∞} {u v : List ℕ}
@@ -145,10 +143,8 @@ theorem IsExtendedCanonical.eq_zero_of_not_isExtendedAddress {d : List ℕ → �
     refine hd u j fun hj ↦ hu ?_
     by_cases hu' : IsExtendedAddress d u
     · exact (isExtendedAddress_append_singleton d u j).2 ⟨hu', hj⟩
-    · have hj0 : (j : ℕ∞) = 0 :=
-        le_antisymm (by simpa [ih hu'] using hj.2) (zero_le)
-      have hj' : j = 0 := Nat.cast_eq_zero.1 hj0
-      omega
+    · have hj0 : (j : ℕ∞) ≤ 0 := ih hu' ▸ hj.2
+      exact (Nat.not_succ_le_zero _ (hj.1.trans (by exact_mod_cast hj0))).elim
 
 /-! ### Pruning -/
 
@@ -185,10 +181,8 @@ elsewhere. -/
 @[simp] theorem IsExtendedCanonical.val_extendedPrune {d : List ℕ → ℕ∞}
     (hd : IsExtendedCanonical d) : (extendedPrune d).val = d := by
   funext u
-  rw [val_extendedPrune_apply]
-  split_ifs with hu
-  · rfl
-  · exact (hd.eq_zero_of_not_isExtendedAddress hu).symm
+  rw [val_extendedPrune_apply, ite_eq_left_iff]
+  exact fun hu ↦ (hd.eq_zero_of_not_isExtendedAddress hu).symm
 
 /-- Pruning an extended tree gives it back. -/
 @[simp] theorem extendedPrune_eq_self (T : ExtendedTree) : extendedPrune T.val = T :=
@@ -207,8 +201,7 @@ theorem extendedPrune_eq_extendedPrune_iff {d d' : List ℕ → ℕ∞} :
     have haddr (u : List ℕ) : IsExtendedAddress d u ↔ IsExtendedAddress d' u :=
       (isExtendedAddress_iff_of_forall_prefix_eq fun v _ _ hv ↦ (h v hv).symm).symm
     ext u
-    by_cases hu : IsExtendedAddress d u
-    · simp [hu, (haddr u).1 hu, h u hu]
-    · simp [hu, mt (haddr u).2 hu]
+    simp only [val_extendedPrune_apply]
+    exact if_ctx_congr (haddr u) (fun hu ↦ h u ((haddr u).2 hu)) (fun _ ↦ rfl)
 
 end TauCeti
