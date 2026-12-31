@@ -21,6 +21,10 @@ module, a finite spanning family exists, so when the finite copowers of `P` exis
 epimorphism from, and when projective is a retract of, a finite coproduct of copies of `P`. Only
 these copowers are assumed, not arbitrary finite coproducts.
 
+A separator also detects the zero object: if `P ⟶ X` is a subsingleton then `X` is zero
+(`CategoryTheory.IsSeparator.isZero_of_subsingleton`), and the empty spanning family is the
+special case of that criterion.
+
 These are the spanning-family counterparts of `CategoryTheory.IsSeparator.retractSigma` and of
 Mathlib's `CategoryTheory.isSeparator_iff_epi`, whose coproducts are indexed by every morphism
 `P ⟶ X`.
@@ -38,17 +42,19 @@ section ZeroMorphisms
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] {P X : C}
 
-/-- The empty family gives an epimorphism when `P` is a separator and `P ⟶ X` is subsingleton:
-every morphism `P ⟶ X` is then zero. -/
+/-- A separator detects the zero object: if `P` admits only one morphism to `X`, then `X` is a
+zero object. -/
+lemma isZero_of_subsingleton (hP : IsSeparator P) [Subsingleton (P ⟶ X)] : IsZero X :=
+  (IsZero.iff_id_eq_zero X).2 <| hP.def _ _ fun t ↦ by
+    rw [Subsingleton.elim t 0]; simp
+
+/-- The empty family gives an epimorphism when `P` is a separator and `P ⟶ X` is subsingleton.
+This is the case `Y = ∐ fun _ : Fin 0 ↦ P` of `isZero_of_subsingleton`, which makes every
+morphism into `X` an epimorphism. -/
 lemma epi_sigmaDesc_empty (hP : IsSeparator P) [Subsingleton (P ⟶ X)]
     [HasCoproduct fun _ : Fin 0 ↦ P] :
-    Epi (Sigma.desc (fun i : Fin 0 ↦ (Fin.elim0 i : P ⟶ X))) := by
-  constructor
-  intro Y f g _
-  apply hP.def
-  intro t
-  obtain rfl : t = 0 := Subsingleton.elim _ _
-  simp
+    Epi (Sigma.desc (fun i : Fin 0 ↦ (Fin.elim0 i : P ⟶ X))) :=
+  hP.isZero_of_subsingleton.epi _
 
 end ZeroMorphisms
 
