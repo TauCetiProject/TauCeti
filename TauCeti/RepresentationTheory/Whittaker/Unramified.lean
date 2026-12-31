@@ -13,6 +13,8 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 
 /-!
 # Whittaker functions invariant under `GLₙ(𝒪)`
@@ -47,6 +49,7 @@ function is determined by `z` and its value at `1`.
   weights there is such a `W` with `W(π^λ) = c(λ)`.
 * `TauCeti.IsWhittakerFunction.eq_of_apply_diagonal_zpow_eq`: `W` is determined by its values at
   `π^λ` for the dominant weights `λ`.
+* `TauCeti.isUnramifiedWhittakerFunction_comp_perm_iff`: the order of the parameters does not matter.
 * `TauCeti.exists_isUnramifiedWhittakerFunction`: for all parameters `z` there is a function `W` as
   above with `W(1) = 1`.
 * `TauCeti.IsUnramifiedWhittakerFunction.eq_of_apply_one_eq`: `W` is determined by `z` and `W(1)`.
@@ -210,6 +213,31 @@ theorem IsUnramifiedWhittakerFunction.apply_diagonal_zpow_of_isPolynomial {z : F
       ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (∑ i : Fin (n + 1), (2 * (i : ℤ) - n) * l.val i) *
         eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.shape) * W 1 := by
   rw [hW.apply_diagonal_zpow, eval_diagramSchurPoly_shape hl]
+
+/-- The parameters of an unramified Whittaker function are unordered: a permutation of them does not
+change the condition. -/
+@[simp]
+theorem isUnramifiedWhittakerFunction_comp_perm_iff {z : Fin (n + 1) → ℂˣ}
+    (σ : Equiv.Perm (Fin (n + 1))) :
+    IsUnramifiedWhittakerFunction π ψ (z ∘ σ) W ↔ IsUnramifiedWhittakerFunction π ψ z W := by
+  have hprod : ∏ i, (z ∘ σ) i = ∏ i, z i := Equiv.prod_comp σ z
+  have heval (μ : YoungDiagram) : eval (fun i ↦ ((z ∘ σ) i : ℂ)) (diagramSchurPoly (n + 1) ℂ μ) =
+      eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ μ) :=
+    (isSymmetric_diagramSchurPoly (n + 1) ℂ μ).eval₂_comp_perm (.id ℂ) σ fun i ↦ (z i : ℂ)
+  refine ⟨fun h ↦ ⟨h.isWhittakerFunction, h.apply_mul_of_mem, fun l ↦ ?_⟩,
+    fun h ↦ ⟨h.isWhittakerFunction, h.apply_mul_of_mem, fun l ↦ ?_⟩⟩
+  · rw [h.apply_diagonal_zpow, hprod, heval]
+  · rw [h.apply_diagonal_zpow, hprod, heval]
+
+/-- Unramified Whittaker functions with the same parameters can be added. -/
+theorem IsUnramifiedWhittakerFunction.add {z : Fin (n + 1) → ℂˣ} {W' : GL (Fin (n + 1)) F → ℂ}
+    (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ z W') :
+    IsUnramifiedWhittakerFunction π ψ z (W + W') where
+  isWhittakerFunction := hW.isWhittakerFunction.add hW'.isWhittakerFunction
+  apply_mul_of_mem g k hk := by
+    rw [Pi.add_apply, Pi.add_apply, hW.apply_mul_of_mem g hk, hW'.apply_mul_of_mem g hk]
+  apply_diagonal_zpow l := by
+    rw [Pi.add_apply, Pi.add_apply, hW.apply_diagonal_zpow l, hW'.apply_diagonal_zpow l, mul_add]
 
 /-- Unramified Whittaker functions with given parameters can be multiplied by scalars. -/
 theorem IsUnramifiedWhittakerFunction.const_smul {z : Fin (n + 1) → ℂˣ}

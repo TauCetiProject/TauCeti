@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Unimodular
 public import TauCeti.NumberTheory.Modular.CosetTriple
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Transitive
 import TauCeti.Data.ZMod.GCD
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
