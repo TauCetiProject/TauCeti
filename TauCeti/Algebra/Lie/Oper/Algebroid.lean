@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Derivation.BaseChange
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
 
@@ -57,6 +58,8 @@ in `B ⊗ F_0`.
 
 * `IsSl2Triple.exists_mem_range_ad_e_add_adConnection_mem_ker_ad_e`: modulo the image under `∇` of
   the range of `ad e`, every element lies in the centralizer of `e`.
+* `IsSl2Triple.mem_baseChange_layer_add_two_of_mem_range_ad_e_of_adConnection_mem`: on the range of
+  `ad e`, a lower bound `i` for the weight of `∇ x` gives the lower bound `i + 2` for that of `x`.
 * `IsSl2Triple.mem_baseChange_layer_two_iff`: if `∇ x` has nonnegative weight, then `x` has weight
   at least `2` if and only if its pairings with `ker (ad e)` vanish.
 * `IsSl2Triple.exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq`: for a linearly
@@ -109,38 +112,38 @@ theorem exists_mem_range_ad_e_add_adConnection_mem_ker_ad_e {i : ℤ} {y : B ⊗
   rw [neg_apply, AddMonoidHom.coe_ofClass] at hxy
   exact ⟨-x, neg_mem hx, by rwa [map_neg]⟩
 
-/-- An element `x` of the range of `ad e` for which `∇ x` has nonnegative weight has weight at least
-`2`. -/
-theorem mem_baseChange_layer_two_of_mem_range_ad_e {x : B ⊗[K] 𝔤}
+/-- **The adjoint connection lowers the weights on `[e, 𝔤]` by at most `2`**: an element `x` of the
+range of `ad e` for which `∇ x` has weight at least `i` has weight at least `i + 2`. -/
+theorem mem_baseChange_layer_add_two_of_mem_range_ad_e_of_adConnection_mem {i : ℤ} {x : B ⊗[K] 𝔤}
     (hx : x ∈ (ad K 𝔤 e).range.baseChange B)
     (hxa : (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈
-      ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
-    x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B := by
+      ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
+    x ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).baseChange B := by
   obtain ⟨M, _, hM, -⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
-  -- A lower bound `i ≤ 0` for the weight of `x` can be improved to `i + 2`.
-  have step {i j : ℤ} (hi : i ≤ 0) (hij : i + 2 = j)
-      (hxi : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
-      x ∈ ((LieFiltration.ofEigenspaceAd K h).layer j).baseChange B := by
-    refine hij ▸ t.mem_baseChange_layer_add_two_of_mem_range_ad_e_of_lie_mem hx ?_
-    have hxf := sub_mem (Submodule.baseChange_mono B (LieFiltration.antitone _ hi) hxa)
-      (δ.ofDerivation_adConnection_sub_lie_mem_baseChange_layer ha hxi)
+  -- A lower bound `k ≤ i` for the weight of `x` can be improved to `k + 2`.
+  have step {k : ℤ} (hk : k ≤ i)
+      (hxk : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer k).baseChange B) :
+      x ∈ ((LieFiltration.ofEigenspaceAd K h).layer (k + 2)).baseChange B := by
+    refine t.mem_baseChange_layer_add_two_of_mem_range_ad_e_of_lie_mem hx ?_
+    have hxf := sub_mem (Submodule.baseChange_mono B (LieFiltration.antitone _ hk) hxa)
+      (δ.ofDerivation_adConnection_sub_lie_mem_baseChange_layer ha hxk)
     rw [sub_sub_cancel] at hxf
     rw [← lie_skew x (1 ⊗ₜ f)]
     exact neg_mem hxf
-  suffices key : ∀ (m : ℕ) (i : ℤ), 0 ≤ i + m →
-      x ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B →
-        x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B from
-    key (-M).toNat M (by omega) (by rw [hM, Submodule.baseChange_top]; exact Submodule.mem_top)
+  suffices key : ∀ (m : ℕ) (k : ℤ), i ≤ k + m →
+      x ∈ ((LieFiltration.ofEigenspaceAd K h).layer k).baseChange B →
+        x ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2)).baseChange B from
+    key (i - M).toNat M (by omega) (by rw [hM, Submodule.baseChange_top]; exact Submodule.mem_top)
   intro m
   induction m with
   | zero =>
-    exact fun i hi hxi ↦ step le_rfl (zero_add 2)
-      (Submodule.baseChange_mono B (LieFiltration.antitone _ (by simpa using hi)) hxi)
+    exact fun k hk hxk ↦ step le_rfl
+      (Submodule.baseChange_mono B (LieFiltration.antitone _ (by simpa using hk)) hxk)
   | succ m ih =>
-    intro i hi hxi
-    obtain hi' | hi' := le_total 0 i
-    · exact ih i (by omega) hxi
-    · exact ih (i + 2) (by push_cast at hi; omega) (step hi' rfl hxi)
+    intro k hk hxk
+    obtain hk' | hk' := le_total i k
+    · exact ih k (by omega) hxk
+    · exact ih (k + 2) (by push_cast at hk; omega) (step hk' hxk)
 
 end
 
@@ -161,8 +164,11 @@ noncomputable def quotientAdConnection :
     (B ⊗[K] 𝔤 ⧸ (((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B).restrictScalars K) →ₗ[K]
       B ⊗[K] 𝔤 ⧸ (((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B).restrictScalars K :=
   Submodule.mapQ _ _ ((Lie.Derivation.ofDerivation 𝔤 δ).adConnection a).toLinearMap <|
-    le_iff_mem_imp_mem.2 fun _ hx ↦
-      δ.ofDerivation_adConnection_mem_baseChange_layer zero_le_two t.f_mem_ofEigenspaceAd_layer_neg_two ha hx
+    le_iff_mem_imp_mem.2 fun x hx ↦ by
+      rw [Submodule.restrictScalars_mem] at hx
+      rw [Submodule.mem_comap, LieDerivation.coeFn_coe, Submodule.restrictScalars_mem]
+      simpa only [sub_self] using δ.ofDerivation_adConnection_mem_baseChange_layer zero_le_two
+        t.f_mem_ofEigenspaceAd_layer_neg_two ha hx
 
 omit [CharZero K] [FiniteDimensional K 𝔤] in
 /-- The induced map sends the class of `x` to the class of `δ x + [a, x]`. -/
@@ -229,8 +235,9 @@ theorem mem_baseChange_layer_two_iff {p : ν → 𝔤}
   have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
   ⟨fun h j ↦ t.baseChange_apply_one_tmul_eq_zero_of_mem_layer_two hκ h
     (hp ▸ Submodule.subset_span ⟨j, rfl⟩), fun h ↦
-    t.mem_baseChange_layer_two_of_mem_range_ad_e δ ha
-      ((hκ.mem_baseChange_range_ad_iff (LinearMap.flip_bijective_iff₂.2 hκb) hp).2 h) hx⟩
+    by simpa only [zero_add] using
+      t.mem_baseChange_layer_add_two_of_mem_range_ad_e_of_adConnection_mem δ ha
+        ((hκ.mem_baseChange_range_ad_iff (LinearMap.flip_bijective_iff₂.2 hκb) hp).2 h) hx⟩
 
 variable (B) in
 /-- The pairings `(κ(x, p j))_j` with a family in the centralizer of `e`, as a linear map on the

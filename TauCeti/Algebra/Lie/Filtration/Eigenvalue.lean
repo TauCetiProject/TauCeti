@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.InvariantForm
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.Algebra.Lie.Filtration.Basic
-public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Dual
@@ -181,6 +182,8 @@ theorem LinearMap.BilinForm.lieInvariant.baseChange_apply_eq_zero_of_mem_ofEigen
       LinearMap.ker (LinearMap.flip (Φ.baseChange A) y) by
     simpa only [LinearMap.mem_ker, LinearMap.flip_apply] using hle hx
   refine Submodule.baseChange_le_iff_le_comap.2 fun u hu ↦ ?_
+  rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply,
+    LinearMap.mem_ker, LinearMap.flip_apply]
   suffices hle : ((LieFiltration.ofEigenspaceAd R h).layer j).baseChange A ≤
       LinearMap.ker (Φ.baseChange A (1 ⊗ₜ u)) from LinearMap.mem_ker.1 (hle hy)
   refine Submodule.baseChange_le_iff_le_comap.2 fun v hv ↦ ?_

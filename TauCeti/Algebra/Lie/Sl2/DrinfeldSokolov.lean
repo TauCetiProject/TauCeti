@@ -317,15 +317,15 @@ theorem exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e (t : IsSl2Triple h 
 /-- The elements of positive weight lie in `[e, 𝔤]`. -/
 theorem ofEigenspaceAd_layer_one_le_range_ad_e (t : IsSl2Triple h e f) :
     (LieFiltration.ofEigenspaceAd K h).layer 1 ≤ (ad K 𝔤 e).range := by
-  intro y hy
-  obtain ⟨u, hu, z, hz, rfl⟩ :=
-    Submodule.mem_sup.1 (t.ofEigenspaceAd_layer_le_inf_range_ad_e_sup_ker_ad_f 1 hy)
-  -- The kernel of `ad f` has nonpositive weights, so `z = 0`.
-  have hdisj := (t.isCompl_ofEigenspaceAd_layer_layer_neg (K := K) 0).disjoint
-  rw [zero_add, neg_zero] at hdisj
-  rw [Submodule.disjoint_def.1 hdisj z ((add_mem_cancel_left hu.1).1 hy)
-    (t.symm.ker_ad_e_le_layer_zero hz), add_zero]
-  exact hu.2
+  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj ↦ ?_
+  have hj' : ((j - 2 : ℤ) : K) + 2 = j := by push_cast; ring
+  -- `ad e` maps the eigenspace at `j - 2` onto the one at `j`, as `j` is positive.
+  have hmap := t.map_toEnd_e_eigenspace (K := K) (M := 𝔤) (μ := ((j - 2 : ℤ) : K)) fun n hn ↦ by
+    rw [hj'] at hn
+    have : j = -n := by exact_mod_cast hn
+    omega
+  rw [hj', ← ad_eq_toEnd] at hmap
+  exact hmap ▸ LinearMap.map_le_range
 
 /-- **Bracketing with `f` lowers the weights on `[e, 𝔤]` by at most `2`.** If `y ∈ B ⊗ [e, 𝔤]` and
 `⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
