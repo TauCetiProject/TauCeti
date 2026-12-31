@@ -76,14 +76,13 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C] [P
 
 section CenterSemisimple
 
-variable [SphericalCategory C] [Abelian C] [MonoidalPreadditive C]
-  [IsFiniteSemisimpleCategory (Center C)]
+variable [SphericalCategory C] [Abelian (Center C)] [IsFiniteSemisimpleCategory (Center C)]
 
 /-- **The centre of a spherical category is ribbon** (Müger). For a spherical category `C` whose
 centre is a finite semisimple category, the twist induced on `Center C` by
 its braiding and its pivotal structure is ribbon. The twist is the one built from the pivotal
-structure induced from `C`, not an arbitrary twist of the centre, and the abelian, rigid and pivotal
-structures of the centre are the canonical ones. -/
+structure induced from `C`, not an arbitrary twist of the centre, and the rigid and pivotal
+structures of the centre are the canonical ones. No abelian structure on `C` is assumed. -/
 theorem ribbonCategory_of_sphericalCategory :
     letI := balancedOfBraidedPivotal (Center C)
     RibbonCategory (Center C) :=

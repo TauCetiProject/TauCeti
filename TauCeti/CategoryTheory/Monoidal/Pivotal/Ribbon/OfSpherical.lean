@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Ribbon.Basic
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Nondegenerate
+import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.HomExt
+import TauCeti.CategoryTheory.Semisimple.Object
 
 /-!
 # Spherical semisimple categories are ribbon
@@ -68,7 +70,7 @@ theorem sphericalCategory_pivotalOfBalanced_iff_ribbonCategory_of_unit_hom_ext
   have h : BalancedCategory.twist.hom.app X =
       ExactPairing.leftMate (inferInstance : ExactPairing X Xᘁ)
         (inferInstance : ExactPairing X Xᘁ) (BalancedCategory.twist.hom.app (Xᘁ : C)) :=
-    hom_ext_of_rightTrace hunit fun f => by
+    hom_ext_of_rightTrace (fun _ _ h => hunit h) fun f => by
       rw [← leftTrace_twist_comp (X := X), SphericalCategory.leftTrace_eq_rightTrace]
   apply ExactPairing.rightHom_ext (X := X) (Y := Xᘁ)
   rw [rightAdjointMate_comp_evaluation (X := X) (Y := X)
@@ -79,7 +81,8 @@ structure is spherical. -/
 theorem sphericalCategory_pivotalOfBalanced_iff_ribbonCategory [Abelian C]
     [IsFiniteSemisimpleCategory C] : SphericalCategory C ↔ RibbonCategory C :=
   sphericalCategory_pivotalOfBalanced_iff_ribbonCategory_of_unit_hom_ext
-    fun _ _ _ ↦ hom_ext_of_forall_comp_eq
+    fun _ _ _ ↦ (IsFiniteSemisimpleCategory.isSemisimpleObject _).hom_ext_of_forall_comp_eq
+      (IsFiniteSemisimpleCategory.isSemisimpleObject _)
 
 end Balanced
 
@@ -112,7 +115,9 @@ variable [Abelian C] [IsFiniteSemisimpleCategory C]
 is ribbon exactly when that structure is spherical. -/
 theorem sphericalCategory_iff_ribbonCategory :
     SphericalCategory C ↔ (letI := balancedOfBraidedPivotal C; RibbonCategory C) :=
-  sphericalCategory_iff_ribbonCategory_of_unit_hom_ext fun _ _ _ ↦ hom_ext_of_forall_comp_eq
+  sphericalCategory_iff_ribbonCategory_of_unit_hom_ext fun _ _ _ ↦
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _).hom_ext_of_forall_comp_eq
+      (IsFiniteSemisimpleCategory.isSemisimpleObject _)
 
 /-- **Spherical implies ribbon.** The twist induced by a spherical structure on a finite
 semisimple braided category is ribbon. The balanced structure here is the induced one, not an
