@@ -103,7 +103,15 @@ def IsLocalTransfer (φ : LHom σ τ) (c : LocalClasses σ (ι : W' →* W) I E)
 variable {ι ι' I} {φ : LHom σ τ} {ψ : LHom τ υ} {c : LocalClasses σ (ι : W' →* W) I E}
   {d d' : LocalClasses τ (ι : W' →* W) I E} {e : LocalClasses υ (ι : W' →* W) I E}
 
-/-- The definition of transfer at a place, if `I` is known to act trivially. -/
+/-- The definition of transfer at a place. If `I` is known to act trivially, use
+`TauCeti.Langlands.LHom.isLocalTransfer_iff`. -/
+theorem isLocalTransfer_iff_exists :
+    φ.IsLocalTransfer ι I c d ↔ ∃ (hσ : I ≤ (σ.comp (ι : W' →* W)).ker)
+      (hτ : I ≤ (τ.comp (ι : W' →* W)).ker) (h : I ≤ (φ.comap ι).cocycle.ker),
+        (c hσ).Nonempty ∧ Set.MapsTo (φ.atPlace hσ hτ h).mapConjClass (c hσ) (d hτ) :=
+  .rfl
+
+/-- Transfer at a place, if `I` is known to act trivially. -/
 theorem isLocalTransfer_iff (hσ : I ≤ (σ.comp (ι : W' →* W)).ker)
     (hτ : I ≤ (τ.comp (ι : W' →* W)).ker) :
     φ.IsLocalTransfer ι I c d ↔ ∃ h : I ≤ (φ.comap ι).cocycle.ker, (c hσ).Nonempty ∧
@@ -117,6 +125,18 @@ theorem isLocalTransfer_iff_of_eq_singleton {hσ : I ≤ (σ.comp (ι : W' →* 
     φ.IsLocalTransfer ι I c d ↔
       ∃ h : I ≤ (φ.comap ι).cocycle.ker, (φ.atPlace hσ hτ h).mapConjClass x = y := by
   simp [isLocalTransfer_iff hσ hτ, hc, hd]
+
+/-- An L-homomorphism with a transfer at a place is unramified there. -/
+theorem IsLocalTransfer.le_ker_comap_cocycle (h : φ.IsLocalTransfer ι I c d) :
+    I ≤ (φ.comap ι).cocycle.ker :=
+  have ⟨_, _, h, _⟩ := h
+  h
+
+/-- A set of classes with a transfer at a place is not empty. -/
+theorem IsLocalTransfer.exists_nonempty_source (h : φ.IsLocalTransfer ι I c d) :
+    ∃ hσ, (c hσ).Nonempty :=
+  have ⟨hσ, _, _, hc, _⟩ := h
+  ⟨hσ, hc⟩
 
 /-- A transfer at a place is not empty. -/
 theorem IsLocalTransfer.exists_nonempty (h : φ.IsLocalTransfer ι I c d) :
@@ -135,7 +155,7 @@ theorem IsLocalTransfer.exists_nonempty_inter (h : φ.IsLocalTransfer ι I c d)
 @[simp]
 theorem isLocalTransfer_id_iff :
     (LHom.id σ).IsLocalTransfer ι I c c ↔ ∃ hσ, (c hσ).Nonempty :=
-  ⟨fun ⟨hσ, _, _, hc, _⟩ ↦ ⟨hσ, hc⟩, fun ⟨hσ, hc⟩ ↦
+  ⟨IsLocalTransfer.exists_nonempty_source, fun ⟨hσ, hc⟩ ↦
     ⟨hσ, hσ, le_ker_comap_cocycle_id, hc, by simpa using Set.mapsTo_id _⟩⟩
 
 /-- **Transfers at a place compose.** -/
@@ -274,7 +294,12 @@ theorem isWeakTransfer_congr (hc : ∀ᶠ v in cofinite, c v = c' v)
 /-- Along an L-homomorphism with a weak transfer, almost all places are unramified. -/
 theorem IsWeakTransfer.eventually_le_ker_comap_cocycle (h : φ.IsWeakTransfer ι I c d) :
     ∀ᶠ v in cofinite, I v ≤ (φ.comap (ι v)).cocycle.ker :=
-  h.mono fun _ ⟨_, _, h, _⟩ ↦ h
+  h.mono fun _ ↦ IsLocalTransfer.le_ker_comap_cocycle
+
+/-- A system with a weak transfer has classes at almost all places. -/
+theorem IsWeakTransfer.eventually_exists_nonempty_source (h : φ.IsWeakTransfer ι I c d) :
+    ∀ᶠ v in cofinite, ∃ hσ, (c v hσ).Nonempty :=
+  h.mono fun _ ↦ IsLocalTransfer.exists_nonempty_source
 
 /-- A weak transfer has classes at almost all places. -/
 theorem IsWeakTransfer.eventually_exists_nonempty (h : φ.IsWeakTransfer ι I c d) :
@@ -347,11 +372,14 @@ theorem IsWeaklyFunctorial.mono (h : φ.IsWeaklyFunctorial ι I 𝒜 ℬ) (h𝒜
   h.of_eventually_eq (fun c hc ↦ ⟨c, h𝒜 hc, .of_forall fun _ ↦ rfl⟩)
     fun d hd ↦ ⟨d, hℬ hd, .of_forall fun _ ↦ rfl⟩
 
-/-- **Weak functoriality along the identity** holds if the systems have classes at almost all
-places: every system is a weak transfer of itself. -/
-theorem isWeaklyFunctorial_id (h : ∀ c ∈ 𝒜, ∀ᶠ v in cofinite, ∃ hσ, (c v hσ).Nonempty) :
-    (LHom.id σ).IsWeaklyFunctorial ι I 𝒜 𝒜 :=
-  fun c hc ↦ ⟨c, hc, isWeakTransfer_id_iff.2 (h c hc)⟩
+/-- **Weak functoriality along the identity** holds exactly if the systems have classes at almost
+all places. In this case every system is a weak transfer of itself. -/
+@[simp]
+theorem isWeaklyFunctorial_id_iff :
+    (LHom.id σ).IsWeaklyFunctorial ι I 𝒜 𝒜 ↔
+      ∀ c ∈ 𝒜, ∀ᶠ v in cofinite, ∃ hσ, (c v hσ).Nonempty :=
+  ⟨fun h c hc ↦ have ⟨_, _, hcd⟩ := h c hc; hcd.eventually_exists_nonempty_source,
+    fun h c hc ↦ ⟨c, hc, isWeakTransfer_id_iff.2 (h c hc)⟩⟩
 
 /-- **Weak functoriality and composition**: weak functoriality along `φ` and along `ψ` implies weak
 functoriality along `ψ ∘ φ`. -/

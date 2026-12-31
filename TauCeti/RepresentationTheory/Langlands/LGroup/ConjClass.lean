@@ -76,18 +76,13 @@ variable {k : Type u} [CommRing k] {H H' : _root_.CommHopfAlgCat.{u} k} {W W' : 
 
 /-- **Isomorphic actions have the same conjugacy classes.** This is the bijection of conjugacy
 classes induced by the isomorphism `TauCeti.Langlands.LGroup.congr` of L-groups. -/
-noncomputable def congr : ConjClass σ K ≃ ConjClass σ' K where
-  toFun := InlConjClasses.map (LGroup.congr e f h K : _ →* _) fun _ ↦ by simp
-  invFun := InlConjClasses.map ((LGroup.congr e f h K).symm : _ →* _) fun _ ↦ by simp
-  left_inv c := by
-    induction c using InlConjClasses.ind with | h x => simp [-congr_symm]
-  right_inv c := by
-    induction c using InlConjClasses.ind with | h x => simp [-congr_symm]
+noncomputable def congr : ConjClass σ K ≃ ConjClass σ' K :=
+  InlConjClasses.congr (LGroup.congr e f h K) (fun _ ↦ by simp) fun _ ↦ by simp
 
 @[simp]
 theorem congr_mk (x : LGroup σ K) :
     ConjClass.congr e f h K (.mk x) = .mk (LGroup.congr e f h K x) :=
-  InlConjClasses.map_mk ..
+  InlConjClasses.congr_mk ..
 
 /-- The bijection of conjugacy classes is the map on classes induced by the homomorphism of L-groups
 for the inverse of `e` and `f`. So `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.map` and
