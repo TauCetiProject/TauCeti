@@ -102,9 +102,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 local notation "gℝ" => ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
   (IB := 𝓘(ℝ)) (n := n) (F := ℝ) (V := (TangentSpace 𝓘(ℝ) : ℝ → Type _))
 
-local instance : IsContinuousRiemannianBundle ℝ (TangentSpace 𝓘(ℝ) : ℝ → Type _) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ)) (n := ∞)
-
 /-- The volume of an intrinsic ball in the product with the standard real line is at most
 `2r` times the volume of the factor ball of the same radius `r`. -/
 theorem riemannianVolume_eball_real_prodTangentSpace_le
@@ -184,8 +181,6 @@ theorem le_riemannianVolume_riemannianEDist_lt_cylinder [IsManifold I ∞ M]
   let e : RiemannianIsometry 𝓘(ℝ) 𝓘(ℝ) (WithMetric gℓ) ℝ :=
     riemannianIsometryOfInner gℓ fun x v w ↦ by
       rw [ofLE_inner, riemannianMetricVectorSpace_inner, Manifold.inner_tangentSpace_vectorSpace]
-  let : IsContinuousRiemannianBundle ℝ (TangentSpace 𝓘(ℝ) : ℝ → Type _) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ)) (n := ∞)
   have h := e.riemannianVolume_riemannianEDist_lt (toWithMetric gℓ p.2) (ENNReal.ofReal s)
   simp only [e, riemannianIsometryOfInner_apply,
     riemannianVolume_riemannianEDist_lt_real] at h

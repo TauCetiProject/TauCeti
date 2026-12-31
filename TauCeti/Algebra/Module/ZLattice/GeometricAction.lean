@@ -26,8 +26,6 @@ geometrically by translations exactly when it is a full lattice. -/
 theorem Submodule.isGeometricAddAction_iff_isZLattice {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] (L : Submodule ℤ E) [DiscreteTopology L] :
     IsGeometricAddAction L E ↔ IsZLattice ℝ L := by
-  have : IsIsometricVAdd L E := ⟨fun l ↦ by
-    simpa only [Submodule.vadd_def] using isometry_vadd E (l : E)⟩
   constructor
   · intro h
     -- Transfer compactness of the orbit space to the additive quotient.

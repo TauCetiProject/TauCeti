@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Geometry.Manifold.Orientation.Pullback
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.NormDet
 import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
@@ -49,7 +50,8 @@ it need not be.
 * `ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt`: a `C¹` map of a compact manifold
   that preserves orientations at every point is quasiregular.
 * `TauCeti.IsLocalRiemannianIsometry.isKQuasiregularMap_one`: a local Riemannian isometry that
-  preserves orientations at every point is `1`-quasiregular.
+  preserves orientations at every point is `1`-quasiregular, and
+  `TauCeti.IsLocalRiemannianIsometry.outerDistortion_eq_one` gives its outer distortion.
 * `LinearIsometryEquiv.isKQuasiregularMap_one_neg_right`: a reflection of a Euclidean space is
   `1`-quasiregular from any orientation to the opposite one.
 
@@ -277,6 +279,15 @@ theorem TauCeti.IsLocalRiemannianIsometry.isKQuasiregularMap_one
     one_pos le_rfl (fun x v ↦ by rw [one_mul, hf.norm_mfderiv])
     (fun x v ↦ by rw [one_mul, hf.norm_mfderiv])
 
+/-- A local Riemannian isometry that preserves orientations at every point has outer distortion
+one. -/
+theorem TauCeti.IsLocalRiemannianIsometry.outerDistortion_eq_one
+    (hf : IsLocalRiemannianIsometry I J f) (hpres : ∀ x, IsOrientationPreservingAt oM oN f x) :
+    oM.outerDistortion oN f = 1 :=
+  le_antisymm (by simpa using
+    isKQuasiregularMap_iff_outerDistortion_le_ofReal.1 (hf.isKQuasiregularMap_one hpres))
+    one_le_outerDistortion
+
 /-- A `C¹` map of a compact manifold that preserves orientations at every point is quasiregular. -/
 theorem ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt [CompactSpace M]
     (hf : ContMDiff I J 1 f) (hpres : ∀ x, IsOrientationPreservingAt oM oN f x) :
@@ -303,8 +314,6 @@ theorem LinearIsometryEquiv.isKQuasiregularMap_one_neg_right {V : Type*} [Normed
     (L : V ≃ₗᵢ[ℝ] V) (hL : LinearMap.det (L.toContinuousLinearEquiv : V →ₗ[ℝ] V) < 0)
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, V) V (Fin n)) :
     IsKQuasiregularMap o (-o) 1 L := by
-  have : IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := 1)
   have hiso : IsLocalRiemannianIsometry 𝓘(ℝ, V) 𝓘(ℝ, V) L := by
     have h := L.toAffineIsometryEquiv.toRiemannianIsometry.isLocalRiemannianIsometry
     rwa [AffineIsometryEquiv.coe_toRiemannianIsometry,

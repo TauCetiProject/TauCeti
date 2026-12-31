@@ -36,8 +36,10 @@ of one oriented manifold can be compared.
   because `simp` rewrites the underlying functions to `ofWithMetric` and `toWithMetric g`.
 * `TauCeti.Manifold.Orientation.eq_withMetric_iff`: `o.withMetric g` is the only orientation of
   `WithMetric g` for which the tautological map to `M` preserves orientations.
-* `TauCeti.Manifold.Orientation.isOrientationPreservingAt_diffeomorphWithMetric`: so does the
-  identity diffeomorphism between the copies carrying two metrics.
+* `TauCeti.Manifold.Orientation.nonempty_orientation_withMetric_iff`: `WithMetric g` carries an
+  orientation exactly when `M` does.
+* `TauCeti.Manifold.Orientation.isOrientationPreservingAt_diffeomorphWithMetric`: the identity
+  diffeomorphism between the copies carrying two metrics preserves orientations.
 -/
 
 public section
@@ -121,6 +123,16 @@ theorem isOrientationPreservingAt_diffeomorph_symm (m : ℕ∞ω) (x : M) :
     IsOrientationPreservingAt o (o.withMetric g) (WithMetric.diffeomorph g m).symm x := by
   rw [WithMetric.coe_diffeomorph_symm]
   exact o.isOrientationPreservingAt_toWithMetric g x
+
+omit o in
+/-- The copy of `M` carrying `g` has an orientation exactly when `M` does. -/
+@[simp]
+theorem nonempty_orientation_withMetric_iff :
+    Nonempty (Manifold.Orientation I (WithMetric g) ι) ↔
+      Nonempty (Manifold.Orientation I M ι) := by
+  refine ⟨fun ⟨o⟩ ↦ ?_, fun ⟨o⟩ ↦ ⟨o.withMetric g⟩⟩
+  have hd := (WithMetric.diffeomorph g 1).symm.isLocalDiffeomorph
+  exact ⟨o.pullback hd.contMDiff (hd.isInvertible_mfderiv one_ne_zero) o.card_eq⟩
 
 /-- The identity diffeomorphism from the copy of `M` carrying `g` to the copy carrying `g'`
 preserves orientations. -/
