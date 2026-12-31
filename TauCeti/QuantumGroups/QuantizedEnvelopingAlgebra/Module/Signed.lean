@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedAction
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SignTwist
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Algebra.Ring.Int.Units.MonoidHom
@@ -38,6 +39,9 @@ In characteristic two all the signs act as `1`, and `σ` cannot be recovered.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsSignedWeightModule`: signed modules of sign `σ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.SignModule`: the one-dimensional module `k_σ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.SignTwist`: the pullback of a module along `τ_σ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.toSignTwist`,
+  `TauCeti.QuantizedEnvelopingAlgebra.ofSignTwist`: the identity maps between a module and its sign
+  twist, the first one linear over `K` and the second one semilinear for `τ_σ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.signTwistTensorEquiv`: the pullback of `M` along `τ_σ` is
   `k_σ ⊗ M`.
 * `TauCeti.QuantizedEnvelopingAlgebra.typeOneEquivalenceSigned`: the pullback along `τ_σ` as an
@@ -50,6 +54,8 @@ In characteristic two all the signs act as `1`, and `σ` cannot be recovered.
   by `±αᵢ` and preserve the sign.
 * `TauCeti.QuantizedEnvelopingAlgebra.isSignedWeightModule_signTwist_iff`: the twist by `σ` has
   sign `τ` if and only if the module has sign `στ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_signTwist_iff`: the sign twist
+  preserves local finiteness of the positive half.
 * `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_eq_units_iff`: for generic `q`, if every
   `q^⟨μ, y⟩` is a sign, then `μ = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.injective_sign_mul_zpow_pairing`: for generic `q` in
@@ -241,6 +247,46 @@ theorem smul_toSignTwist (u : QuantizedEnvelopingAlgebra D q) (m : M) :
     (m : M) : k D q y • toSignTwist D q σ M m =
       toSignTwist D q σ M (((σ (.ofAdd y) : ℤ) : K) • k D q y • m) := by
   rw [smul_toSignTwist, signTwist_k, smul_assoc]
+
+variable (M) in
+/-- The identity map from the sign twist of `M` to `M`, as an equivalence that is semilinear for
+`τ_σ`. Its inverse is `toSignTwist`, and `M` need not be given as a `K`-module. -/
+noncomputable def ofSignTwist : SignTwist D q σ M ≃ₛₗ[
+    (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q)] M :=
+  let f : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q := signTwist D q σ
+  (RingHomInvPair.toRingEquiv f f).restrictScalarsSemilinearEquiv
+    (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M)
+
+@[simp]
+theorem ofSignTwist_toSignTwist (m : M) :
+    ofSignTwist D q σ M (toSignTwist D q σ M m) = m := by
+  let f : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q := signTwist D q σ
+  exact RingEquiv.restrictScalarsSemilinearEquiv_apply (RingHomInvPair.toRingEquiv f f)
+    (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M) m
+
+@[simp]
+theorem ofSignTwist_symm_apply (m : M) :
+    (ofSignTwist D q σ M).symm m = toSignTwist D q σ M m := by
+  let f : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q := signTwist D q σ
+  exact RingEquiv.restrictScalarsSemilinearEquiv_symm_apply (RingHomInvPair.toRingEquiv f f)
+    (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M) m
+
+@[simp]
+theorem toSignTwist_ofSignTwist (m : SignTwist D q σ M) :
+    toSignTwist D q σ M (ofSignTwist D q σ M m) = m := by
+  rw [← ofSignTwist_symm_apply, LinearEquiv.symm_apply_apply]
+
+omit [Module K M] in
+/-- `ofSignTwist` is semilinear for `τ_σ`. -/
+theorem ofSignTwist_smul (u : QuantizedEnvelopingAlgebra D q) (m : SignTwist D q σ M) :
+    ofSignTwist D q σ M (u • m) = signTwist D q σ u • ofSignTwist D q σ M m :=
+  (ofSignTwist D q σ M).map_smulₛₗ u m
+
+omit [Module K M] in
+/-- The inverse of `ofSignTwist` is semilinear for `τ_σ`. -/
+theorem ofSignTwist_symm_smul (u : QuantizedEnvelopingAlgebra D q) (m : M) :
+    (ofSignTwist D q σ M).symm (u • m) = signTwist D q σ u • (ofSignTwist D q σ M).symm m :=
+  (ofSignTwist D q σ M).symm.map_smulₛₗ u m
 
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
@@ -533,6 +579,33 @@ theorem typeOneEquivalenceSigned_inverse_map_hom (σ : Multiplicative Y →* ℤ
   rfl
 
 end Category
+
+/-! ### Local finiteness of the positive half on sign twists -/
+
+section LocallyFinite
+
+variable {D q} {σ : Multiplicative Y →* ℤˣ} {M : Type*} [AddCommGroup M]
+  [Module (QuantizedEnvelopingAlgebra D q) M]
+
+/-- The positive half acts locally finitely on the sign twist of a module on which it acts locally
+finitely. -/
+private theorem IsPositiveLocallyFinite.signTwist (σ : Multiplicative Y →* ℤˣ)
+    (h : IsPositiveLocallyFinite D q M) : IsPositiveLocallyFinite D q (SignTwist D q σ M) := by
+  refine isPositiveLocallyFinite_iff.mpr fun m =>
+    (isPositiveLocallyFinite_iff.mp h (ofSignTwist D q σ M m)).subset fun γ ⟨x, hx, hxm⟩ =>
+      ⟨_, halfScale_mem_halfGradedPiece _ _ (fun i => ((σ (.ofAdd (D.simpleTorus i)) : ℤ) : K)) hx,
+        fun h0 => hxm ((ofSignTwist D q σ M).injective ?_)⟩
+  rw [ofSignTwist_smul, signTwist_positiveHalf, h0, map_zero]
+
+/-- The positive half acts locally finitely on the sign twist of a module if and only if it does so
+on the module. -/
+@[simp]
+theorem isPositiveLocallyFinite_signTwist_iff :
+    IsPositiveLocallyFinite D q (SignTwist D q σ M) ↔ IsPositiveLocallyFinite D q M := by
+  let g := (ofSignTwist D q σ (SignTwist D q σ M)).trans (ofSignTwist D q σ M)
+  exact ⟨fun h => (h.signTwist σ).of_surjective g.toLinearMap g.surjective, .signTwist σ⟩
+
+end LocallyFinite
 
 /-! ### Uniqueness of the sign and the weight -/
 
