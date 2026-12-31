@@ -182,33 +182,6 @@ end Adjunction
 
 end Conjugate
 
-section Whiskering
-
-variable {A B E F : Type*} [Category* A] [Category* B] [Category* E] [Category* F]
-  {G G' : A ⥤ E} {H H' : B ⥤ F} {L₁ : A ⥤ B} {R₁ : B ⥤ A}
-  {L₂ : E ⥤ F} {R₂ : F ⥤ E} (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂)
-
-/-- Taking mates sends whiskering on the top edge to whiskering on the right edge. -/
-theorem mateEquiv_whiskerTop (α : TwoSquare G L₁ L₂ H) (τ : G' ⟶ G) :
-    mateEquiv adj₁ adj₂ (α.whiskerTop τ) = (mateEquiv adj₁ adj₂ α).whiskerRight τ := by
-  ext d : 2
-  apply (adj₂.homEquiv _ _).symm.injective
-  simp only [TwoSquare.whiskerRight_app, Adjunction.homEquiv_counit, mateEquiv_counit,
-    TwoSquare.whiskerTop_app, Functor.map_comp, Category.assoc, Functor.comp_obj]
-
-/-- Taking mates sends whiskering on the bottom edge to whiskering on the left edge. -/
-theorem mateEquiv_whiskerBottom (α : TwoSquare G L₁ L₂ H) (σ : H ⟶ H') :
-    mateEquiv adj₁ adj₂ (α.whiskerBottom σ) = (mateEquiv adj₁ adj₂ α).whiskerLeft σ := by
-  ext d : 2
-  apply (adj₂.homEquiv _ _).symm.injective
-  simp only [TwoSquare.whiskerLeft_app, Adjunction.homEquiv_counit, mateEquiv_counit,
-    TwoSquare.whiskerBottom_app, Functor.map_comp, Category.assoc, Functor.comp_obj]
-  rw [← Functor.comp_map, adj₂.counit.naturality]
-  simp only [Functor.id_map, reassoc_of% (mateEquiv_counit adj₁ adj₂ α d),
-    σ.naturality]
-
-end Whiskering
-
 section MateCoherence
 
 namespace Adjunction
