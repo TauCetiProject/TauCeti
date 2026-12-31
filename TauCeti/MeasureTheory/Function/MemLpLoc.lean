@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
@@ -360,16 +361,9 @@ theorem memLpLoc_natCast_iff_locallyIntegrableOn_norm_pow [LocallyCompactSpace X
     MemLpLoc n U f μ ↔ LocallyIntegrableOn (fun x ↦ ‖f x‖ ^ n) U μ := by
   rw [memLpLoc_iff, locallyIntegrableOn_iff hU]
   refine forall₃_congr fun K hK hc ↦ ?_
-  have hfK : AEStronglyMeasurable f (μ.restrict K) :=
-    hf.mono_measure (Measure.restrict_mono hK le_rfl)
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp only [Nat.cast_zero, pow_zero]
-    exact iff_of_true (memLp_zero_iff.2
-      ⟨hfK, (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hc.measure_lt_top)⟩)
-      (integrableOn_const hc.measure_lt_top.ne)
-  · rw [← integrable_norm_rpow_iff hfK (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n),
-      IntegrableOn]
-    simp only [ENNReal.toReal_natCast, Real.rpow_natCast]
+  have : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hc.measure_lt_top.ne
+  exact (hf.mono_measure (Measure.restrict_mono hK le_rfl)).memLp_natCast_iff_integrable_norm_pow
+    fun _ ↦ measure_ne_top _ _
 
 variable [NormedSpace ℝ F] [NormedSpace ℝ G]
 
