@@ -63,8 +63,8 @@ theorem Pi.single_decidableEq {I : Type*} {M : I → Type*} [∀ i, Zero (M i)]
 
 /-- An element of a product of monoids is the product of an element which commutes with the factor
 at `i` and of an element of this factor. -/
-@[to_additive /-- An element of a product of additive monoids is the sum of an element which commutes
-with the factor at `i` and of an element of this factor. -/]
+@[to_additive /-- An element of a product of additive monoids is the sum of an element which
+commutes with the factor at `i` and of an element of this factor. -/]
 theorem Pi.exists_eq_mul_mulSingle {I : Type*} [DecidableEq I] {M : I → Type*}
     [∀ i, MulOneClass (M i)] (x : ∀ i, M i) (i : I) :
     ∃ y g, x = y * MonoidHom.mulSingle M i g ∧ ∀ h, Commute y (MonoidHom.mulSingle M i h) := by
