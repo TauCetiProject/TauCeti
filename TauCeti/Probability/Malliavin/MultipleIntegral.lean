@@ -11,17 +11,17 @@ public import TauCeti.Analysis.InnerProductSpace.L2.Pi
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Multiple Wiener–Itô integrals
 
-For a σ-finite measure space `(T, μ)` and an isonormal Gaussian process `W` indexed by
-`H = L²(T, μ)`, the multiple Wiener–Itô integral of order `q` is a continuous linear map
-`I_q : L²(μ^q) → L²(P)` on the kernels of order `q`. Here it is characterised by its values on
-the tensor powers `h^{⊗q}(t) = ∏ᵢ h(tᵢ)`, which go to the Wick powers `:W(h)^q:`, and by
-vanishing on the kernels orthogonal to the symmetric kernels, the closed span of the tensor
-powers. This characterisation needs no atomlessness of `μ`.
+For a measure space `(T, μ)` and an isonormal Gaussian process `W` indexed by `H = L²(T, μ)`, the
+multiple Wiener–Itô integral of order `q` is a continuous linear map `I_q : L²(μ^q) → L²(P)` on the
+kernels of order `q`. Here it is characterised by its values on the tensor powers
+`h^{⊗q}(t) = ∏ᵢ h(tᵢ)`, which go to the Wick powers `:W(h)^q:`, and by vanishing on the kernels
+orthogonal to the symmetric kernels, the closed span of the tensor powers. This characterisation
+needs neither atomlessness nor σ-finiteness of `μ`.
 
 Since `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q` and `E[:W(h)^q: :W(g)^q:] = q! ⟪h, g⟫^q`, the assignment
 `h^{⊗q} ↦ :W(h)^q:` scales norms by `√q!` on linear combinations of tensor powers. So it extends to
@@ -43,6 +43,10 @@ symmetric kernels onto the Wiener chaos of order `q`.
 
 * `TauCeti.kernelTensorPow_zero`, `TauCeti.kernelTensorPow_one`, `TauCeti.kernelTensorPow_smul`:
   `h^{⊗0} = 1`, `h^{⊗1}(t) = h(t₀)` and `(c h)^{⊗q} = c^q h^{⊗q}`.
+* `TauCeti.compMeasurePreserving_append_swap_of_mem_symmetricKernels`: a symmetric kernel does not
+  change when the first `m` and the last `k` of its variables are exchanged.
+* `MeasureTheory.Lp.coeFn_compMeasurePreserving_append_kernelTensorPow`:
+  the tensor power `h^{⊗(m+k)}`, read on `T^m × T^k`, is the product of `h^{⊗m}` and `h^{⊗k}`.
 * `TauCeti.inner_kernelTensorPow`: `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q`.
 * `TauCeti.IsIsonormal.existsUnique_isMultipleWienerIntegral`: the multiple Wiener–Itô integrals
   exist and are unique.
@@ -52,6 +56,8 @@ symmetric kernels onto the Wiener chaos of order `q`.
   orthogonal.
 * `TauCeti.IsMultipleWienerIntegral.inner_eq`: isometry on symmetric kernels and orthogonality
   across orders.
+* `TauCeti.IsMultipleWienerIntegral.injOn_symmetricKernels`: `I_q` is injective on the symmetric
+  kernels.
 * `TauCeti.IsMultipleWienerIntegral.map_symmetricKernels`: `I_q` maps the symmetric kernels onto
   the Wiener chaos of order `q`.
 
@@ -74,7 +80,7 @@ namespace TauCeti
 variable {T : Type*} [MeasurableSpace T] (μ : Measure T)
 
 /-- The tensor power `h^{⊗q}(t) = ∏ᵢ h(tᵢ)` of `h ∈ L²(μ)`, as a kernel of order `q` in
-`L²(μ^q)`. For σ-finite `μ` it is represented by that product (`TauCeti.coeFn_kernelTensorPow`). -/
+`L²(μ^q)`. It is represented by that product (`TauCeti.coeFn_kernelTensorPow`). -/
 noncomputable def kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) : Lp ℝ 2 (kernelMeasure μ q) :=
   toL2 _ fun t ↦ ∏ i, h (t i)
 
@@ -135,20 +141,15 @@ instance hasOrthogonalProjection_symmetricKernels (q : ℕ) :
   have := (isClosed_symmetricKernels μ q).completeSpace_coe
   exact Submodule.HasOrthogonalProjection.ofCompleteSpace _
 
-section SigmaFinite
-
-variable [SigmaFinite μ]
-
-/-- For σ-finite `μ`, the tensor power `h^{⊗q}` is the product `L2piMul` of `q` copies of `h`
+/-- The tensor power `h^{⊗q}` is the product `L2piMul` of `q` copies of `h`
 (`kernelMeasure μ q` is `Measure.pi fun _ ↦ μ` by definition). -/
 theorem kernelTensorPow_eq_L2piMul (h : Lp ℝ 2 μ) (q : ℕ) :
     kernelTensorPow μ h q = L2piMul (fun _ : Fin q ↦ h) := by
   rw [kernelTensorPow_def]
-  have hm : MemLp (fun t : Fin q → T ↦ ∏ i, h (t i)) 2 (kernelMeasure μ q) :=
-    memLp_pi_prod fun _ ↦ Lp.memLp h
+  have hm := memLp_pi_prod fun _ : Fin q ↦ Lp.memLp h
   exact Lp.ext (hm.coeFn_toL2.trans (coeFn_L2piMul _).symm)
 
-/-- For σ-finite `μ`, the tensor power `h^{⊗q}` is represented by `t ↦ ∏ᵢ h(tᵢ)`. -/
+/-- The tensor power `h^{⊗q}` is represented by `t ↦ ∏ᵢ h(tᵢ)`. -/
 theorem coeFn_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) :
     kernelTensorPow μ h q =ᵐ[kernelMeasure μ q] fun t ↦ ∏ i, h (t i) := by
   rw [kernelTensorPow_eq_L2piMul]
@@ -166,6 +167,57 @@ theorem inner_kernelTensorPow (h g : Lp ℝ 2 μ) (q : ℕ) :
 theorem norm_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) : ‖kernelTensorPow μ h q‖ = ‖h‖ ^ q := by
   rw [kernelTensorPow_eq_L2piMul]
   exact (norm_L2piMul _).trans (by simp)
+
+section SigmaFinite
+
+variable [SigmaFinite μ]
+
+variable {μ} in
+/-- For σ-finite `μ`, a tensor power `h^{⊗N}`, read on `T^m × T^k` for `N = m + k`, is the product
+of `h^{⊗m}` and `h^{⊗k}`. -/
+theorem _root_.MeasureTheory.Lp.coeFn_compMeasurePreserving_append_kernelTensorPow
+    (h : Lp ℝ 2 μ) {m k N : ℕ}
+    (hN : N = m + k) :
+    Lp.compMeasurePreserving _ (measurePreserving_append_kernelMeasure μ hN)
+        (kernelTensorPow μ h N) =ᵐ[(kernelMeasure μ m).prod (kernelMeasure μ k)]
+      fun z ↦ (∏ i, h (z.1 i)) * ∏ j, h (z.2 j) := by
+  have e := measurePreserving_append_kernelMeasure μ hN
+  filter_upwards [Lp.coeFn_compMeasurePreserving (kernelTensorPow μ h N) e,
+    e.quasiMeasurePreserving.ae_eq_comp (coeFn_kernelTensorPow μ h N)] with z h₁ h₂
+  rw [h₁, h₂]
+  subst hN
+  simp [Fin.prod_univ_add]
+
+variable {μ} in
+/-- **Exchange of blocks.** For σ-finite `μ` and a symmetric kernel `f` of order `N = m + k`,
+`f(s, u) = f(u, s)` for almost all `u ∈ T^k` and `s ∈ T^m`. -/
+theorem compMeasurePreserving_append_swap_of_mem_symmetricKernels {m k N : ℕ} (hN : N = m + k)
+    {f : Lp ℝ 2 (kernelMeasure μ N)} (hf : f ∈ symmetricKernels μ N) :
+    Lp.compMeasurePreserving _
+        ((measurePreserving_append_kernelMeasure μ hN).comp Measure.measurePreserving_swap) f =
+      Lp.compMeasurePreserving _
+        (measurePreserving_append_kernelMeasure μ (hN.trans (add_comm m k))) f := by
+  have e := measurePreserving_append_kernelMeasure μ hN
+  have hs := Measure.measurePreserving_swap (μ := kernelMeasure μ k) (ν := kernelMeasure μ m)
+  have hN' : N = k + m := hN.trans (add_comm m k)
+  have e' := measurePreserving_append_kernelMeasure μ hN'
+  have htensor (h : Lp ℝ 2 μ) : Lp.compMeasurePreserving _ (e.comp hs) (kernelTensorPow μ h N) =
+      Lp.compMeasurePreserving _ e' (kernelTensorPow μ h N) := by
+    refine Lp.ext ?_
+    filter_upwards [Lp.coeFn_compMeasurePreserving (kernelTensorPow μ h N) (e.comp hs),
+      hs.quasiMeasurePreserving.ae_eq_comp
+        (Lp.coeFn_compMeasurePreserving (kernelTensorPow μ h N) e),
+      hs.quasiMeasurePreserving.ae_eq_comp
+        (Lp.coeFn_compMeasurePreserving_append_kernelTensorPow h hN),
+      Lp.coeFn_compMeasurePreserving_append_kernelTensorPow h hN'] with z h₁ h₂ h₃ h₄
+    rw [h₁, h₄, mul_comm]
+    exact h₂.symm.trans h₃
+  -- The kernels with the asserted property form a closed subspace.
+  have hmem := symmetricKernels_le (ContinuousLinearMap.isClosed_eqLocus
+    (Lp.compMeasurePreservingₗᵢ ℝ _ (e.comp hs)).toContinuousLinearMap
+    (Lp.compMeasurePreservingₗᵢ ℝ _ e').toContinuousLinearMap)
+    (fun h ↦ by simpa [Lp.compMeasurePreservingₗᵢ_apply] using htensor h) hf
+  simpa [Lp.compMeasurePreservingₗᵢ_apply] using hmem
 
 end SigmaFinite
 
@@ -222,8 +274,6 @@ theorem inner_apply_apply_of_ne (hW : IsIsonormal W P) (hI : IsMultipleWienerInt
   (hW.isOrtho_wienerChaos hpq).inner_eq (hI.apply_mem_wienerChaos p f)
     (hI.apply_mem_wienerChaos q g)
 
-variable [SigmaFinite μ]
-
 /-- **The isometry property.** For symmetric `f` and arbitrary `g`,
 `E[I_q(f) I_q(g)] = q! ⟪f, g⟫`. -/
 theorem inner_apply_apply (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I)
@@ -252,14 +302,14 @@ theorem inner_apply_apply (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral 
   rwa [hI.apply_starProjection, ← Submodule.inner_starProjection_left_eq_right,
     Submodule.starProjection_eq_self_iff.mpr hf] at projected
 
-/-- **The isometry and orthogonality relations.** On symmetric kernels
+/-- **The isometry and orthogonality relations.** For symmetric `f` and arbitrary `g`,
 `E[I_q(f) I_q(g)] = q! ⟪f, g⟫`, and multiple integrals of different orders are orthogonal. -/
 theorem inner_eq (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I) :
     (∀ q (f g : Lp ℝ 2 (kernelMeasure μ q)), f ∈ symmetricKernels μ q →
-      g ∈ symmetricKernels μ q → ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫) ∧
+      ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫) ∧
     ∀ p q (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)), p ≠ q →
       ⟪I p f, I q g⟫ = 0 :=
-  ⟨fun _ _ g hf _ ↦ hI.inner_apply_apply hW hf g,
+  ⟨fun _ _ g hf ↦ hI.inner_apply_apply hW hf g,
     fun _ _ f g hpq ↦ hI.inner_apply_apply_of_ne hW hpq f g⟩
 
 /-- On symmetric kernels, `‖I_q(f)‖² = q! ‖f‖²`. -/
@@ -276,6 +326,12 @@ theorem norm_le_norm_apply (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral
   refine le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) ?_
   rw [hI.norm_apply_sq hW hf]
   exact le_mul_of_one_le_left (sq_nonneg _) (mod_cast q.factorial_pos)
+
+/-- The multiple integral `I_q` is injective on the symmetric kernels. -/
+theorem injOn_symmetricKernels (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I)
+    (q : ℕ) : Set.InjOn (I q) (symmetricKernels μ q) := fun f hf g hg hfg ↦ by
+  have h := hI.norm_le_norm_apply hW (sub_mem hf hg)
+  rwa [map_sub, hfg, sub_self, norm_zero, norm_le_zero_iff, sub_eq_zero] at h
 
 /-- **The range of the multiple integral.** `I_q` maps the symmetric kernels of order `q` onto the
 Wiener chaos of order `q`. -/
@@ -300,8 +356,8 @@ theorem map_symmetricKernels (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegr
 end IsMultipleWienerIntegral
 
 /-- **Existence and uniqueness of the multiple Wiener–Itô integrals** of an isonormal process
-indexed by `L²(μ)`, for σ-finite `μ`. -/
-theorem IsIsonormal.existsUnique_isMultipleWienerIntegral [SigmaFinite μ] {P : Measure Ω}
+indexed by `L²(μ)`. -/
+theorem IsIsonormal.existsUnique_isMultipleWienerIntegral {P : Measure Ω}
     {W : Lp ℝ 2 μ → Ω → ℝ} (hW : IsIsonormal W P) : ∃! I, IsMultipleWienerIntegral μ W P I := by
   refine existsUnique_of_exists_of_unique ?_ fun I J hI hJ ↦ hI.unique hJ
   -- `√q! h^{⊗q} ↦ :W(h)^q:` preserves inner products, hence norms of linear combinations.

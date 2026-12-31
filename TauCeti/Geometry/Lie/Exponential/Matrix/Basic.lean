@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Exponential.Units.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # Matrix exponentials as units
@@ -19,13 +20,15 @@ transpose. The first statement uses Mathlib's scoped `L∞` operator norm, and a
 over any complete normed commutative rational algebra. The second is for real or complex matrices
 with the scoped `L²` operator norm. The norm is part of the data of `TauCeti.expUnit`, so neither
 statement can be used for the other norm. Also for the `L²` operator norm, the entries of
-`s ↦ exp (s X)` have the entries of `X` as derivatives at `0`.
+`s ↦ exp (s X)` have the entries of `X` as derivatives at `0`, and the exponential of a real matrix
+has positive determinant.
 
 ## Main results
 
 * `Matrix.inverseTranspose_expUnit`: inverse transpose sends `expUnit X` to `expUnit (-Xᵀ)`.
 * `Matrix.inverseTranspose_expUnit_l2`: the same for the `L²` operator norm.
 * `Matrix.hasDerivAt_expUnit_smul_entry`: the derivatives of the entries of `exp (s X)` at `0`.
+* `Matrix.expUnit_mem_GLPos`: `det (exp X) > 0` for a real matrix `X`.
 -/
 
 public section
@@ -81,6 +84,12 @@ theorem hasDerivAt_expUnit_smul_entry {𝕜 : Type*} [RCLike 𝕜] (X : Matrix n
   have h := (LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ 𝕜 i j)).hasFDerivAt
     |>.comp_hasDerivAt (0 : ℝ) (hasDerivAt_exp_smul_const X (0 : ℝ))
   simpa [Function.comp_def, TauCeti.expUnit_coe] using h
+
+/-- The exponential of a real matrix has positive determinant. -/
+theorem expUnit_mem_GLPos (X : Matrix n n ℝ) : (TauCeti.expUnit X : GL n ℝ) ∈ GLPos n ℝ := by
+  rw [mem_glpos, GeneralLinearGroup.val_det_apply, TauCeti.expUnit_coe, det_exp,
+    ← Real.exp_eq_exp_ℝ]
+  exact Real.exp_pos _
 
 end L2
 

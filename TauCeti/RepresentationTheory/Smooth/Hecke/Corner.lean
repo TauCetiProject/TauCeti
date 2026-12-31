@@ -53,6 +53,9 @@ average of `ρ g v` for a `U`-invariant vector `v` is the Hecke translate `v * a
 * `TauCeti.HeckeAlgebraLevel.nonempty_equiv_iff_nonempty_invariants_equiv`: two irreducible smooth
   representations with nonzero `U`-invariants are equivalent if and only if their `U`-invariants
   are isomorphic right `H(G, U; k)`-modules.
+* `TauCeti.HeckeAlgebraLevel.forall_rank_invariants_le_iff`: a bound for the `U`-invariants of all
+  irreducible smooth representations is the same as a bound for all simple right
+  `H(G, U; k)`-modules.
 
 ## References
 
@@ -476,6 +479,28 @@ theorem nonempty_equiv_iff_nonempty_invariants_equiv [ρ.IsIrreducible]
   exact ⟨IntertwiningMap.equivOfSurjectiveOfKerEq ψ χ hψs hχs hker⟩
 
 end Irreducible
+
+/-- **Bounds for invariants and for simple Hecke modules.** Let `U` be a compact open subgroup of
+pro-order invertible in the field `k`. A cardinal bounds the dimension of `V^U` for all irreducible
+smooth representations `V` of `G` exactly when it bounds the dimension of all simple right modules
+over the Hecke algebra `H(G, U; k)`. -/
+theorem forall_rank_invariants_le_iff {k : Type u} [Field k] {G : Type v} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {U : Subgroup G}
+    [FiniteStabilizerOrbits G (G ⧸ U)] [CompactSpace U] (hUo : IsOpen (U : Set G))
+    (hU : HasUnitProOrder k U) (C : Cardinal.{max u v w}) :
+    (∀ (V : Type (max u v w)) [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+      [IsSmooth ρ] [ρ.IsIrreducible], Module.rank k (invariants (ρ.comp U.subtype)) ≤ C) ↔
+    ∀ (M : Type (max u v w)) [AddCommGroup M] [Module k M] [Module (HeckeAlgebraLevel G U k)ᵐᵒᵖ M]
+      [IsScalarTower k (HeckeAlgebraLevel G U k)ᵐᵒᵖ M]
+      [IsSimpleModule (HeckeAlgebraLevel G U k)ᵐᵒᵖ M], Module.rank k M ≤ C := by
+  refine ⟨fun h M _ _ _ _ _ ↦ ?_, fun h V _ _ ρ _ _ ↦ ?_⟩
+  · obtain ⟨W, _, _, σ, _, _, ⟨e⟩⟩ :=
+      exists_isIrreducible_invariants_equiv.{u, v, max u v w} hUo hU M
+    exact (e.restrictScalars k).rank_eq ▸ h W σ
+  · rcases subsingleton_or_nontrivial (invariants (ρ.comp U.subtype)) with hV | hV
+    · simp [rank_subsingleton']
+    · have := isSimpleModule_invariants hUo hU (ρ := ρ)
+      exact h _
 
 end HeckeAlgebraLevel
 

@@ -27,6 +27,8 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
 
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus`: the ideal
   `span {D.auxiliaryLevelFactor} ^ c * ξ.modulusIdeal`.
+* `TauCeti.OneSidedBound.AdmissibleData.reduceTwistModulus`: the reduction from the quotient by the
+  twist modulus to the quotient by `span {D.auxiliaryLevelFactor} ^ c`.
 * `TauCeti.OneSidedBound.AdmissibleData.gridRayModulus`: the grid modulus `ϖ ^ b · Q(ξ)` as a ray
   class modulus with empty infinite part.
 * `TauCeti.OneSidedBound.AdmissibleData.liftChar`: the twisted lift character `μ_j⁰ ξ`, the
@@ -114,6 +116,19 @@ theorem twistModulus_def {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
     D.twistModulus ξ c = span {D.auxiliaryLevelFactor} ^ c * ξ.modulusIdeal :=
   (rfl)
 
+/-- Reduction from `𝓞 E ⧸ D.twistModulus ξ c` to the quotient
+`𝓞 E ⧸ span {D.auxiliaryLevelFactor} ^ c` by its auxiliary factor. -/
+def reduceTwistModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : ℕ) :
+    (𝓞 E ⧸ D.twistModulus ξ c) →+* (𝓞 E ⧸ span {D.auxiliaryLevelFactor} ^ c) :=
+  Ideal.Quotient.factor (by rw [D.twistModulus_def]; exact Ideal.mul_le_left)
+
+/-- `reduceTwistModulus` sends the residue class of `a` modulo `D.twistModulus ξ c` to its
+residue class modulo `span {D.auxiliaryLevelFactor} ^ c`. -/
+@[simp] theorem reduceTwistModulus_mk {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : ℕ)
+    (a : 𝓞 E) :
+    D.reduceTwistModulus ξ c (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ a :=
+  Ideal.Quotient.factor_mk _ a
+
 /-- At exponent `0`, the twist modulus is `ξ.modulusIdeal`. -/
 @[simp] theorem twistModulus_zero {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
     D.twistModulus ξ 0 = ξ.modulusIdeal := by
@@ -160,6 +175,17 @@ theorem conjPlace_ne_of_mem_union {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ 
     v.conjPlace ≠ w := fun h ↦
   HeightOneSpectrum.conjPlace_notMem_of_disjoint
     (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) hv (h.symm ▸ hw)
+
+/-- The places `ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus` are pairwise
+non-conjugate. -/
+theorem conjPlace_ne_columnFixingPlaces {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (i j : D.auxiliaryPrimePlaces ⊕ ξ.modulus) :
+    (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i).conjPlace ≠
+      ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus j :=
+  D.conjPlace_ne_of_mem_union ξ
+    (by cases i with | inl w => exact Or.inl w.prop | inr w => exact Or.inr w.prop)
+    (by cases j with | inl w => exact Or.inl w.prop | inr w => exact Or.inr w.prop)
 
 end
 

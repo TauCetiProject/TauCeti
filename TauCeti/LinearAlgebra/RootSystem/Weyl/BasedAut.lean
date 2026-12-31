@@ -183,6 +183,11 @@ theorem coe_basedAutSupportPerm_symm_apply (δ : b.basedAut) (i : b.support) :
     ((b.basedAutSupportPerm δ).symm i : ι) = (δ : P.Aut).indexEquiv.symm i := by
   rw [basedAutSupportPerm_apply, coe_supportPerm_symm_apply]
 
+/-- Every set of simple roots is stable under a trivial based action. -/
+theorem mapsTo_basedAutSupportPerm_of_eq_one {W : Type*} [Monoid W] {a : W →* b.basedAut}
+    (ha : a = 1) (J : Set b.support) (w : W) : Set.MapsTo (b.basedAutSupportPerm (a w)) J J := by
+  simp [ha, Set.mapsTo_id]
+
 /-- **Transitive action on the components.** Suppose that `σ` permutes the connected components of
 the graph of nonorthogonal simple roots, the underlying graph of the Dynkin diagram, transitively.
 If `λ` is not orthogonal to all roots, then every nonempty `σ`-stable set `J` of simple roots that

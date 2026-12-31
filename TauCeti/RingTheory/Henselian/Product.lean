@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.Eval.Pi
 public import TauCeti.RingTheory.Henselian.Basic
 import Mathlib.Algebra.Group.Pi.Units
+import TauCeti.RingTheory.Jacobson.Pi
 
 /-!
 # Products of henselian pairs
@@ -38,13 +39,8 @@ variable {ι : Type*} {R : ι → Type*} [∀ i, CommRing (R i)] (I : ∀ i, Ide
 /-- Products of henselian pairs are henselian, including infinite and empty products. -/
 instance henselianRing_pi [∀ i, HenselianRing (R i) (I i)] :
     HenselianRing (∀ i, R i) (pi I) := by
-  have hjac : pi I ≤ Ring.jacobson (∀ i, R i) := by
-    intro x hx
-    rw [Ring.mem_jacobson_iff]
-    intro y
-    rw [Pi.isUnit_iff]
-    intro i
-    exact Ring.mem_jacobson_iff.1 (HenselianRing.jac (hx i)) (y i)
+  have hjac : pi I ≤ Ring.jacobson (∀ i, R i) :=
+    fun x hx ↦ Pi.mem_ringJacobson_iff.mpr fun i ↦ HenselianRing.jac (hx i)
   refine ⟨hjac, ?_⟩
   intro f hf a₀ ha hu
   classical
@@ -66,14 +62,8 @@ since the converse instance `henselianRing_pi` would create an instance-search l
 theorem henselianRing_of_pi [HenselianRing (∀ i, R i) (pi I)] (i : ι) :
     HenselianRing (R i) (I i) := by
   classical
-  have hjac : I i ≤ Ring.jacobson (R i) := by
-    intro x hx
-    rw [Ring.mem_jacobson_iff]
-    intro y
-    have hsingle : Pi.single i x ∈ pi I := single_mem_pi hx
-    have hu := (Ring.mem_jacobson_iff.1 (HenselianRing.jac hsingle)
-      (Pi.single i y)).map (Pi.evalRingHom R i)
-    simpa using hu
+  have hjac : I i ≤ Ring.jacobson (R i) := fun x hx ↦ by
+    simpa using Pi.mem_ringJacobson_iff.mp (HenselianRing.jac (single_mem_pi hx)) i
   refine ⟨hjac, fun f _ a₀ ha hu ↦ ?_⟩
   have := _root_.isLocalHom_of_le_jacobson hjac
   have hunit : IsUnit (f.derivative.eval a₀) := isUnit_of_map_unit _ _ hu

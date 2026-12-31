@@ -18,8 +18,8 @@ instances with number and set parameters [S, IV.4.4].
 This is the internal analogue of `separatingTree` in
 `TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree`. We use coded witness relations
 in place of oracle computations. A node of length `k` must respect witnesses below `k`
-at coordinates below `k`. Bounded comprehension suffices to test this condition and to
-form the graph of a finite approximation, even for nonstandard `k`.
+at coordinates below `k`. Bounded comprehension forms the tree, and `Σ⁰₁` induction
+codes the finite approximation at each level, even for nonstandard `k`.
 
 ## References
 
@@ -77,34 +77,29 @@ private theorem exists_separatingTree (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma
 
 -- At level k set a bit precisely when the first relation has a witness below k.
 private theorem exists_separatorNode (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (hCA : M ⊨ sigma0kCA 0) {A B : CodedSet M} (k : N)
+    {A B : CodedSet M} (k : N)
     (hd : ∀ i u v : N, L2.lt i k → L2.lt u k → L2.lt v k →
       L2.pair i u ∈ A → L2.pair i v ∉ B) :
     ∃ s : N, L2.IsBinarySeqCode s k ∧ SeparatesBelow A B s k := by
-  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
   let P (i : N) := ∃ u : N, L2.lt u k ∧ L2.pair i u ∈ A
+  let R (i j : N) := (P i ∧ j = L2.one) ∨ (¬ P i ∧ j = L2.zero)
   let ψ : BareFormula L2 3 1 := L2.exLtN (&0) (.bdMem (L2.pairTerm (&1) (&3)) 0)
   let φ : BareFormula L2 3 1 := (ψ ⊓ (&2 =' 1)) ⊔ (∼ψ ⊓ (&2 =' 0))
-  have hr : ∀ i j : N, φ.Realize M (Fin.snoc (Fin.snoc ![k] i) j) ![A] ↔
-      (P i ∧ j = L2.one) ∨ (¬ P i ∧ j = L2.zero) := by
-    intro i j
-    simp [φ, ψ, P]
-  obtain ⟨G, hG⟩ := L2.exists_codedSet_pair_rel hB hI0 hCA φ (by simp [φ, ψ]) ![k] ![A] hr
-  have hpair : ∀ i j : N, L2.pair i j ∈ G ↔ (P i ∧ j = L2.one) ∨ (¬ P i ∧ j = L2.zero) :=
-    fun i j => by simp [hG, L2.pair_inj hB hI0]
-  have hfun : ∀ i : N, L2.lt i k → ∃! j : N, L2.pair i j ∈ G := by
+  have hfun : ∀ i : N, L2.lt i k → ∃! j : N, R i j := by
     intro i _
-    by_cases h : P i <;> simp [hpair, h]
-  obtain ⟨s, ⟨hs, hat⟩, -⟩ := L2.existsUnique_seqCode hB hI hCA k G hfun
+    by_cases h : P i <;> simp [R, h]
+  obtain ⟨s, ⟨hs, hat⟩, -⟩ :=
+    L2.existsUnique_isSeqCode_of_isSigma01 hB hI φ (.of_isSigma00 (by simp [φ, ψ]))
+      ![k] ![A] (fun _ _ _ => by simp [φ, ψ, R, P]) hfun
   refine ⟨s, (L2.isBinarySeqCode_def s k).mpr ⟨hs, fun i j hi hij => ?_⟩, fun i hi u hu => ?_⟩
-  · rw [hat i j hi, hpair] at hij
+  · rw [hat i j hi] at hij
     exact hij.elim (fun h => .inr h.2) (fun h => .inl h.2)
-  · rw [hat i L2.one hi, hpair]
-    simp only [L2.one_ne_zero hB, and_false, or_false, and_true]
+  · rw [hat i L2.one hi]
+    simp only [R, L2.one_ne_zero hB, and_false, or_false, and_true]
     exact ⟨fun ha => ⟨u, hu, ha⟩, fun hb ⟨v, hv, ha⟩ => hd i v u hi hv hu ha hb⟩
 
 private theorem isPath_iff_separates (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (hCA : M ⊨ sigma0kCA 0) {A B T : CodedSet M}
+    {A B T : CodedSet M}
     (hT : ∀ s : N, s ∈ T ↔ ∃ k : N, L2.IsBinarySeqCode s k ∧ SeparatesBelow A B s k)
     (f : CodedSet M) :
     f.IsPath T ↔ f.IsNatSeq ∧ (∀ i j : N, L2.pair i j ∈ f → j = L2.zero ∨ j = L2.one) ∧
@@ -129,7 +124,7 @@ private theorem isPath_iff_separates (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0
     exact ⟨fun ⟨u, ha⟩ => (hboth u).1 ha, fun ⟨u, hb⟩ => (hboth u).2 hb⟩
   · rintro ⟨hf, hb, hsep⟩
     refine ⟨⟨hf, fun k => ?_⟩, hb⟩
-    obtain ⟨s, ⟨hs, hagree⟩, -⟩ := hf.existsUnique_prefix hB hI hCA k
+    obtain ⟨s, ⟨hs, hagree⟩, -⟩ := hf.existsUnique_prefix hB hI k
     have hbin := (L2.isBinarySeqCode_def s k).mpr
       ⟨hs, fun i j hi hij => hb i j ((hagree i j hi).mp hij)⟩
     refine ⟨s, (hT s).mpr ⟨k, hbin, ?_⟩, hs, fun i j hi => (hagree i j hi).symm⟩
@@ -153,10 +148,10 @@ theorem exists_isInfiniteBinaryTree_isPath_iff_separates_of_isSigma0_one
   obtain ⟨B, hB'⟩ := L2.exists_codedSet_projection_of_isSigma0_one hB hI0 hCA h₁ ρ σ
   obtain ⟨T, ht, hT⟩ := exists_separatingTree hB hI0 hCA A B
   refine ⟨T, (CodedSet.isInfiniteBinaryTree_def T).mpr ⟨ht, fun k => ?_⟩, fun f => ?_⟩
-  · obtain ⟨t, hk, hsep⟩ := exists_separatorNode hB hI hCA (A := A) (B := B) k
+  · obtain ⟨t, hk, hsep⟩ := exists_separatorNode hB hI (A := A) (B := B) k
       (fun i u v _ _ _ ha hb => hd ⟨i, (hA i).mpr ⟨u, ha⟩, (hB' i).mpr ⟨v, hb⟩⟩)
     exact ⟨t, (hT t).mpr ⟨k, hk, hsep⟩, hk⟩
-  · simpa only [hA, hB'] using isPath_iff_separates hB hI hCA hT f
+  · simpa only [hA, hB'] using isPath_iff_separates hB hI hT f
 
 /-- The binary path principle implies `Σ⁰₁` separation [S, IV.4.4]. Only bounded
 comprehension and `Σ⁰₁` induction are needed over the basic arithmetic axioms. -/

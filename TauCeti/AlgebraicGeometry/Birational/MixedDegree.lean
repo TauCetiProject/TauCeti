@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Mixed
 import TauCeti.AlgebraicGeometry.Birational.Graph.Degree
 import TauCeti.AlgebraicGeometry.Birational.Graph.Map
 import TauCeti.AlgebraicGeometry.Birational.Graph.Morphism
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
@@ -71,20 +70,13 @@ namespace AlgebraicGeometry.Scheme.RationalMap
 variable {ι ι' κ κ' : Type*} [Fintype ι] [Fintype ι'] [Fintype κ] [Fintype κ']
   (K : Type u) [Field K] {X Y : Scheme.{u}} [X.Over (Spec (.of K))]
 
-/-- The graph of a rational map `f : X ⤏ Y` as a scheme over `K`, through its first projection. This
-is not an instance. If `X` is reduced and `f` is a `K`-rational map, the second projection gives the
-same structure (`AlgebraicGeometry.Scheme.RationalMap.graphFst_comp_eq_graphSnd_comp`). For
-nonreduced `X` this can fail, since the graph can depend on the chosen representative of `f`. -/
-abbrev graphOver (f : X ⤏ Y) : (graph f).Over (Spec (.of K)) :=
-  ⟨graphFst f ≫ X ↘ Spec (.of K)⟩
-
 /-- The **mixed degree form** of a rational map `f : X ⤏ Y`: the intersection number
 `(∏ᵢ π_1^* ωᵢ · ∏ⱼ π_2^* ηⱼ)_{Γ_f}` on the graph of `f`, a scheme over `K` through `π_1`, as a
 multilinear form in the real classes `ωᵢ` on `X` with values in multilinear forms in the real
 classes `ηⱼ` on `Y`. -/
 def mixedDegreeForm (f : X ⤏ Y) :
     (ι → LineBundleClass X →₀ ℝ) →ₘₗ[ℝ] (κ → LineBundleClass Y →₀ ℝ) →ₘₗ[ℝ] ℝ :=
-  letI := graphOver K f
+  letI := graphOver (Spec (.of K)) f
   formalMixedIntersectionForm K (graphFst f) (graphSnd f)
 
 /-- The **mixed degree** `deg(f; ω^p | η^q) = (π_1^* ω^p · π_2^* η^q)_{Γ_f}` of a rational map
@@ -108,7 +100,7 @@ theorem mixedDegreeForm_def [hG : (graph f).Over (Spec (.of K))]
     mixedDegreeForm (ι := ι) (κ := κ) K f =
       formalMixedIntersectionForm K (graphFst f) (graphSnd f) := by
   -- the structure on the graph is determined by its structure morphism
-  obtain rfl : hG = graphOver K f :=
+  obtain rfl : hG = graphOver (Spec (.of K)) f :=
     congrArg OverClass.ofHom (comp_over (graphFst f) (Spec (.of K))).symm
   rfl
 
@@ -142,7 +134,7 @@ theorem mixedDegreeForm_single [(graph f).Over (Spec (.of K))]
 /-- **Integrality.** The mixed degrees with respect to line bundles are integers. -/
 theorem exists_intCast_eq_mixedDegree_single (a : LineBundleClass X) (b : LineBundleClass Y)
     (p q : ℕ) : ∃ n : ℤ, mixedDegree K f (.single a 1) (.single b 1) p q = n := by
-  let := graphOver K f
+  let := graphOver (Spec (.of K)) f
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
   exact ⟨eulerIntersectionNumber K
     (Sum.elim (fun _ : Fin p ↦ LineBundleClass.pullback (graphFst f) a)
@@ -154,7 +146,7 @@ degree. -/
 theorem mixedDegreeForm_comp_equiv (ω : ι → LineBundleClass X →₀ ℝ)
     (η : κ → LineBundleClass Y →₀ ℝ) (e : ι' ≃ ι) (e' : κ' ≃ κ) :
     mixedDegreeForm K f (fun i ↦ ω (e i)) (fun j ↦ η (e' j)) = mixedDegreeForm K f ω η := by
-  let := graphOver K f
+  let := graphOver (Spec (.of K)) f
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
   rw [mixedDegreeForm_def, mixedDegreeForm_def, formalMixedIntersectionForm_comp_equiv]
 
@@ -172,15 +164,7 @@ theorem mixedDegree_smul_smul (ω : LineBundleClass X →₀ ℝ) (η : LineBund
 section Proper
 
 variable [Y.Over (Spec (.of K))] [IsProper (X ↘ Spec (.of K))] [IsProper (Y ↘ Spec (.of K))]
-  [IsReduced X] [f.IsOver (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
-
-/-- For a `K`-rational map between proper schemes over `K`, with reduced source, the graph is proper
-over `K`. -/
-theorem isProper_graphFst_comp_over : IsProper (graphFst f ≫ X ↘ Spec (.of K)) := by
-  have := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
-  infer_instance
-
-variable [IrreducibleSpace X]
+  [IsReduced X] [IrreducibleSpace X] [f.IsOver (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
 
 /-- **The mixed degree depends only on the real classes**, for a `K`-rational map between proper
 schemes over `K`, with `X` reduced and irreducible, and at least `dim X` classes. -/
@@ -190,9 +174,9 @@ theorem mixedDegreeForm_congr
     (hω : ∀ i, X.formalToRealPicard (ω i) = X.formalToRealPicard (ω' i))
     (hη : ∀ j, Y.formalToRealPicard (η j) = Y.formalToRealPicard (η' j)) :
     mixedDegreeForm K f ω η = mixedDegreeForm K f ω' η' := by
-  let := graphOver K f
+  let := graphOver (Spec (.of K)) f
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
-  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over K f
+  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over (Spec (.of K)) f
   rw [mixedDegreeForm_def]
   refine formalMixedIntersectionForm_congr K _ _ ?_ hω hη
   rwa [topologicalKrullDim_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
@@ -213,9 +197,9 @@ theorem mixedDegreeForm_eq_zero_of_lt
     (hX : topologicalKrullDim X < (Fintype.card ι + Fintype.card κ : ℕ))
     (ω : ι → LineBundleClass X →₀ ℝ) (η : κ → LineBundleClass Y →₀ ℝ) :
     mixedDegreeForm K f ω η = 0 := by
-  let := graphOver K f
+  let := graphOver (Spec (.of K)) f
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
-  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over K f
+  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over (Spec (.of K)) f
   rw [mixedDegreeForm_def]
   refine formalMixedIntersectionForm_eq_zero_of_lt K _ _ ?_ ω η
   rwa [topologicalKrullDim_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
@@ -245,15 +229,12 @@ theorem formalMixedIntersectionForm_eq_topologicalDegree_mul_mixedDegreeForm {W 
       q₁.toRationalMap.topologicalDegree * mixedDegreeForm K f ω η := by
   have : Y.IsSeparated := .of_isSeparated (Y ↘ Spec (.of K))
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of K))
-  let := graphOver K f
+  let := graphOver (Spec (.of K)) f
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
-  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over K f
-  have := isModification_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
+  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over (Spec (.of K)) f
   -- `(q₁, q₂)` factors through a dominant morphism to the graph, of the same degree as `q₁`
-  obtain ⟨e, rfl, rfl⟩ := exists_hom_graph_of_toRationalMap_eq_comp f q₁ q₂ h
-  have : IsDominant e := IsModification.isDominant_of_isDominant_comp (graphFst f) e
-  have : e.IsOver (Spec (.of K)) :=
-    homIsOver_of_comp_eq (S := Spec (.of K)) (graphFst f) (f := e ≫ graphFst f) rfl
+  obtain ⟨e, rfl, rfl, _, _⟩ :=
+    exists_isDominant_hom_graph_of_toRationalMap_eq_comp (Spec (.of K)) f q₁ q₂ h
   rw [mixedDegreeForm_def, formalMixedIntersectionForm_comp_eq_topologicalDegree_mul K _ _ e hW,
     Hom.topologicalDegree_comp, topologicalDegree_graphFst, mul_one]
 
@@ -263,9 +244,9 @@ theorem mixedDegreeForm_of_isEmpty_right [IsEmpty κ]
     (hX : topologicalKrullDim X ≤ Fintype.card ι) (ω : ι → LineBundleClass X →₀ ℝ)
     (η : κ → LineBundleClass Y →₀ ℝ) :
     mixedDegreeForm K f ω η = formalEulerIntersectionForm K ω := by
-  let := graphOver K f
+  let := graphOver (Spec (.of K)) f
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
-  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over K f
+  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over (Spec (.of K)) f
   rw [mixedDegreeForm_def, formalMixedIntersectionForm_of_isEmpty_right,
     formalEulerIntersectionForm_mapDomain_pullback_eq_topologicalDegree_mul K (graphFst f)
       (by rwa [topologicalKrullDim_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]),
@@ -277,11 +258,11 @@ theorem mixedDegreeForm_of_isEmpty_left [IsIntegral Y] [f.IsDominant] [IsEmpty �
     (hX : topologicalKrullDim X ≤ Fintype.card κ) (ω : ι → LineBundleClass X →₀ ℝ)
     (η : κ → LineBundleClass Y →₀ ℝ) :
     mixedDegreeForm K f ω η = f.topologicalDegree * formalEulerIntersectionForm K η := by
-  let := graphOver K f
+  let := graphOver (Spec (.of K)) f
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
   have : (graphSnd f).IsOver (Spec (.of K)) :=
     ⟨(graphFst_comp_eq_graphSnd_comp f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))).symm⟩
-  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over K f
+  have : IsProper (graph f ↘ Spec (.of K)) := isProper_graphFst_comp_over (Spec (.of K)) f
   rw [mixedDegreeForm_def, formalMixedIntersectionForm_of_isEmpty_left,
     formalEulerIntersectionForm_mapDomain_pullback_eq_topologicalDegree_mul K (graphSnd f)
       (by rwa [topologicalKrullDim_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]),
@@ -317,7 +298,7 @@ theorem mixedDegreeForm_toRationalMap [Y.IsSeparated] (g : X ⟶ Y)
     mixedDegreeForm K g.toRationalMap ω η =
       formalEulerIntersectionForm K
         (Sum.elim ω fun j ↦ (η j).mapDomain (LineBundleClass.pullback g)) := by
-  let := graphOver K g.toRationalMap
+  let := graphOver (Spec (.of K)) g.toRationalMap
   have : (graphFst g.toRationalMap).IsOver (Spec (.of K)) := ⟨rfl⟩
   rw [mixedDegreeForm_def, Hom.graphSnd_toRationalMap,
     formalMixedIntersectionForm_comp_right_of_isIso]
@@ -425,8 +406,8 @@ theorem mixedDegreeForm_eq_of_ker_eq {f : X ⤏ Y} {g : Y ⤏ X}
     (hk : (graphLift f ≫ (pullbackSymmetry _ _).hom).ker = (graphLift g).ker)
     (ω : ι → LineBundleClass X →₀ ℝ) (η : κ → LineBundleClass Y →₀ ℝ) :
     mixedDegreeForm K g η ω = mixedDegreeForm K f ω η := by
-  let := graphOver K f
-  let := graphOver K g
+  let := graphOver (Spec (.of K)) f
+  let := graphOver (Spec (.of K)) g
   have : (graphFst f).IsOver (Spec (.of K)) := ⟨rfl⟩
   have : (graphFst g).IsOver (Spec (.of K)) := ⟨rfl⟩
   have : (graphSnd f).IsOver (Spec (.of K)) :=
