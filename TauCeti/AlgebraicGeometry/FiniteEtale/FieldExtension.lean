@@ -169,8 +169,9 @@ theorem essSurj_pullback_of_isPurelyInseparable [IsPurelyInseparable k K]
     (sq : IsPullback v u (Spec.algebraMap k K) p) : (pullback u).EssSurj := by
   have := u.isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable k K sq.flip
   refine ⟨fun Y ↦ ?_⟩
-  obtain ⟨U, w, a, _, sqU⟩ := (u.mem_essImage_smallEtaleBaseChange_iff (Scheme.Etale.mk Y.obj.hom)).mp
-    (Functor.EssSurj.mem_essImage _ _)
+  obtain ⟨U, w, a, _, sqU⟩ :=
+    (u.mem_essImage_smallEtaleBaseChange_iff (Scheme.Etale.mk Y.obj.hom)).mp
+      (Functor.EssSurj.mem_essImage _ _)
   -- Finiteness of `w` descends along `u`, which is a base change of `Spec K ⟶ Spec k`.
   have : Surjective u := MorphismProperty.of_isPullback sq inferInstance
   have : Flat u := MorphismProperty.of_isPullback sq inferInstance
