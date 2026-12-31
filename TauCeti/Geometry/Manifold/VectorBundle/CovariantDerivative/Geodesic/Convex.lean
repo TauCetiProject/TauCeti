@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Normal
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Geometry.Manifold.ExtChartAt.NhdsBasis
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Exponential.VariableBase
 import TauCeti.Topology.IsLocalHomeomorph.Basic
@@ -355,28 +356,6 @@ private theorem exists_isOpen_convexOn_norm_sq_extChartAt (p : M) :
       ← sub_eq_add_neg, sub_nonneg]
     exact (le_abs_self _).trans (abs_inner_apply_apply_self_le T hN.le hK.le _)
 
-omit [T2Space M] [IsManifold I ∞ M] [I.Boundaryless] [ContMDiffCovariantDerivative cov 1] in
-/-- Every neighbourhood of `p` contains an open Euclidean ball around `p` in the chart at `p`. -/
-private theorem exists_isOpen_mem_iff_norm_sq_extChartAt_lt {G : Set M} (hG : G ∈ 𝓝 p) :
-    ∃ U ⊆ G, IsOpen U ∧ p ∈ U ∧ ∃ r : ℝ, ∀ y ∈ (extChartAt I p).source,
-      (y ∈ U ↔ ‖toEuclidean (extChartAt I p y) - toEuclidean (extChartAt I p p)‖ ^ 2 < r) := by
-  let φ := extChartAt I p
-  let T := toEuclidean (E := E)
-  have hcenter : (φ.symm ∘ T.symm) (T (φ p)) = p := by
-    rw [comp_apply, T.symm_apply_apply, φ.left_inv (mem_extChartAt_source p)]
-  have hcont : ContinuousAt (φ.symm ∘ T.symm) (T (φ p)) := by
-    refine ContinuousAt.comp ?_ T.symm.continuous.continuousAt
-    rw [T.symm_apply_apply]
-    exact continuousAt_extChartAt_symm p
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 (hcont.preimage_mem_nhds (hcenter.symm ▸ hG))
-  refine ⟨φ.source ∩ (T ∘ φ) ⁻¹' Metric.ball (T (φ p)) δ, fun y hy ↦ by
-      simpa [φ.left_inv hy.1] using hball hy.2,
-    (T.continuous.comp_continuousOn (continuousOn_extChartAt p)).isOpen_inter_preimage
-      (isOpen_extChartAt_source p) Metric.isOpen_ball,
-    ⟨mem_extChartAt_source p, Metric.mem_ball_self hδ⟩, δ ^ 2, fun y hy ↦ ?_⟩
-  rw [sq_lt_sq₀ (norm_nonneg _) hδ.le, ← dist_eq_norm]
-  exact and_iff_right hy
-
 /-- Let `S` be an open, fibrewise star-shaped set of tangent vectors on which the map
 `(x, v) ↦ (x, exp_x v)` is injective, the differentials of the exponential maps are invertible, and
 `exp` takes values in `W`. Let `f` be convex along geodesics in `W`, and let the open set `U` be
@@ -451,12 +430,13 @@ theorem exists_isConvexNormal_subset {G : Set M} (hG : G ∈ 𝓝 p) :
     (hSo.preimage (Trivialization.continuous_zeroSection ℝ)).mem_nhds hz₀
   -- `U` is a small Euclidean ball around `p` in the chart at `p`. The normal domain at `q ∈ U`
   -- consists of the vectors in `S` which `exp_q` maps into `U`.
-  obtain ⟨U, hUsub, hUo, hpU, r, hU⟩ := exists_isOpen_mem_iff_norm_sq_extChartAt_lt (I := I)
-    (Filter.inter_mem hG (Filter.inter_mem (Filter.inter_mem hW₁ hW₂) hzero))
+  obtain ⟨U, hUsub, hUo, hpU, r, hr, hU⟩ := exists_isOpen_mem_iff_norm_toEuclidean_extChartAt_lt
+    (I := I) (Filter.inter_mem hG (Filter.inter_mem (Filter.inter_mem hW₁ hW₂) hzero))
   have hnormal (q : M) (hq : q ∈ U) :=
     isNormalDomain_inter_preimage_of_convexOn hSo (VectorBundle.starConvex_radialCore O')
       (hinj.mono fun z hz ↦ (hSsub hz).1) (fun z hz ↦ (hSsub hz).2.1) hinv
-      (fun z hz ↦ (hSsub hz).2.2.1) hconv hUo (fun y hy ↦ hU y (hWφ hy)) hq (hUsub hq).2.2
+      (fun z hz ↦ (hSsub hz).2.2.1) hconv hUo (fun y hy ↦ (hU y).trans <|
+        (and_iff_right (hWφ hy)).trans (sq_lt_sq₀ (norm_nonneg _) hr.le).symm) hq (hUsub hq).2.2
   have himage (q : M) (hq : q ∈ U) :
       cov.exp q '' ({v | (⟨q, v⟩ : TangentBundle I M) ∈ S} ∩ cov.exp q ⁻¹' U) = U := by
     refine Subset.antisymm (image_subset_iff.2 fun v hv ↦ hv.2) fun q' hq' ↦ ?_

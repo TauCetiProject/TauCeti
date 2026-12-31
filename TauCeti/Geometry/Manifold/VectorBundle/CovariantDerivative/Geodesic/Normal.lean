@@ -56,6 +56,9 @@ notion with the exponential map a diffeomorphism; the comparison is
   of a normal neighbourhood**, among all geodesics that stay in it.
 * `CovariantDerivative.IsNormalDomain.segmentDomain_image`: a normal domain is determined by its
   normal neighbourhood, of which it is the segment domain.
+* `CovariantDerivative.starConvex_segmentDomain` and `CovariantDerivative.subset_segmentDomain`: the
+  segment domain of `A` is the largest star-shaped subset of the domain of `exp_p` which `exp_p`
+  maps into `A`.
 * `CovariantDerivative.isOpen_setOfPred_mem_segmentDomain`: the segment domains of an open set at
   all points form an open subset of the tangent bundle.
 * `CovariantDerivative.IsNormalDomain.contMDiffAt_log` and
@@ -132,6 +135,19 @@ theorem segmentDomain_subset_expDomain : cov.segmentDomain p A ⊆ cov.expDomain
 @[gcongr]
 theorem segmentDomain_mono (h : A ⊆ B) : cov.segmentDomain p A ⊆ cov.segmentDomain p B :=
   fun _ hv ↦ ⟨hv.1, fun t ht ↦ h (hv.2 t ht)⟩
+
+/-- **The segment domain is the largest star-shaped set** in the domain of the exponential map which
+`exp_p` maps into `A`: it contains every such set. It is one itself by
+`CovariantDerivative.starConvex_segmentDomain` and
+`CovariantDerivative.mapsTo_exp_segmentDomain`. -/
+theorem subset_segmentDomain {V : Set (TangentSpace I p)} (hV : StarConvex ℝ 0 V)
+    (hVexp : V ⊆ cov.expDomain p) (hmaps : MapsTo (cov.exp p) V A) :
+    V ⊆ cov.segmentDomain p A :=
+  fun _ hv ↦ ⟨hVexp hv, fun _ ht ↦ hmaps (starConvex_zero_iff.1 hV hv ht.1 ht.2)⟩
+
+/-- The exponential map at `p` maps the segment domain of `A` into `A`. -/
+theorem mapsTo_exp_segmentDomain : MapsTo (cov.exp p) (cov.segmentDomain p A) A :=
+  fun v hv ↦ by simpa only [one_smul] using hv.2 1 (right_mem_Icc.2 zero_le_one)
 
 /-- The segment domain of an intersection is the intersection of the segment domains. -/
 @[simp]
@@ -313,6 +329,14 @@ omit [I.Boundaryless] in
 theorem zero_mem_segmentDomain_iff : (0 : TangentSpace I p) ∈ cov.segmentDomain p A ↔ p ∈ A :=
   ⟨cov.mem_of_mem_segmentDomain, fun hp ↦ ⟨cov.zero_mem_expDomain p, fun t _ ↦ by simpa using hp⟩⟩
 
+/-- **The segment domain is star-shaped** about the zero vector. -/
+theorem starConvex_segmentDomain (p : M) (A : Set M) :
+    StarConvex ℝ (0 : TangentSpace I p) (cov.segmentDomain p A) :=
+  starConvex_zero_iff.2 fun v hv t ht₀ ht₁ ↦
+    ⟨starConvex_zero_iff.1 (cov.starConvex_expDomain p) hv.1 ht₀ ht₁, fun s hs ↦ by
+      rw [smul_smul]
+      exact hv.2 (s * t) (unitInterval.mul_mem hs ⟨ht₀, ht₁⟩)⟩
+
 /-- The tangent vectors whose geodesic segment stays in an open set form an open subset of the
 tangent bundle. -/
 theorem isOpen_setOfPred_mem_segmentDomain (hA : IsOpen A) :
@@ -481,10 +505,8 @@ whose radial geodesic `t ↦ exp_p (t v)`, `0 ≤ t ≤ 1`, stays in the normal 
 @[simp]
 theorem segmentDomain_image (h : cov.IsNormalDomain p U) :
     cov.segmentDomain p (cov.exp p '' U) = U := by
-  ext v
-  rw [mem_segmentDomain]
-  refine ⟨fun ⟨hv, hmaps⟩ ↦ ?_, fun hv ↦ ⟨h.subset_expDomain hv, fun t ht ↦ mem_image_of_mem _
-    (h.smul_mem hv ht.1 ht.2)⟩⟩
+  refine Subset.antisymm (fun v ⟨hv, hmaps⟩ ↦ ?_)
+    (cov.subset_segmentDomain h.starConvex h.subset_expDomain (mapsTo_image _ _))
   have hsub : Icc 0 1 ⊆ cov.geodesicInterval p v :=
     (cov.ordConnected_geodesicInterval p v).out (cov.zero_mem_geodesicInterval p v)
       (cov.mem_expDomain_iff.1 hv)
