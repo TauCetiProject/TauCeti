@@ -46,7 +46,7 @@ and the maximal compact subgroup `GLₙ(R)`.
   these values.
 * `Matrix.GeneralLinearGroup.mem_centerMulRange_iff`: the characterization of `Z(A) GLₙ(R)` by
   equations, for a local ring `R`.
-* `Matrix.GeneralLinearGroup.eq_one_of_forall_mem_center_centerMulRange`: for a semilocal
+* `Matrix.GeneralLinearGroup.centerMulRange_hom_eq_one_of_forall_mem_center`: for a semilocal
   ring `R`, a homomorphism from `Z(A) GLₙ(R)` to a torsion-free commutative group that is trivial on
   `Z(A)` is trivial.
 -/
@@ -159,14 +159,14 @@ theorem centerMulRange_hom_ext {M : Type*} [Monoid M] {φ ψ : centerMulRange n 
 /-- Let `φ` be a homomorphism from the group of products of a scalar matrix over `A` and an
 invertible matrix over `R` to a torsion-free commutative group, where `R` has finitely many maximal
 ideals. If `φ` is trivial on scalar matrices, then it is trivial. -/
-theorem eq_one_of_forall_mem_center_centerMulRange [Finite (MaximalSpectrum R)] {M : Type*}
+theorem centerMulRange_hom_eq_one_of_forall_mem_center [Finite (MaximalSpectrum R)] {M : Type*}
     [CommGroup M] [IsMulTorsionFree M]
     {φ : centerMulRange n R A →* M}
     (hφ : ∀ z : centerMulRange n R A, (z : GL n A) ∈ Subgroup.center (GL n A) → φ z = 1) :
     φ = 1 := by
   let j : GL n R →* centerMulRange n R A :=
     (map (algebraMap R A)).codRestrict _ map_mem_centerMulRange
-  have hj : φ.comp j = 1 := eq_one_of_forall_scalar fun u ↦
+  have hj : φ.comp j = 1 := hom_eq_one_of_forall_scalar fun u ↦
     hφ _ (map_center_le (algebraMap R A) (TauCeti.scalar_mem_center u))
   exact centerMulRange_hom_ext (fun u ↦ hφ _ (TauCeti.scalar_mem_center u)) (DFunLike.congr_fun hj)
 

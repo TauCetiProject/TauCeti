@@ -63,7 +63,7 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
-* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over a semilocal commutative ring, a
+* `Matrix.GeneralLinearGroup.hom_eq_one_of_forall_scalar`: over a semilocal commutative ring, a
   homomorphism from `GLₙ` to a torsion-free commutative group that is trivial on scalar matrices is
   trivial.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
@@ -124,7 +124,7 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
 /-- A homomorphism from `GLₙ(R)`, for a commutative ring `R` with finitely many maximal ideals, for
 instance a local ring, to a torsion-free commutative group that is trivial on scalar matrices is
 trivial. -/
-theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {R M : Type*} [CommRing R]
+theorem _root_.Matrix.GeneralLinearGroup.hom_eq_one_of_forall_scalar {R M : Type*} [CommRing R]
     [Finite (MaximalSpectrum R)] [CommGroup M] [IsMulTorsionFree M] {φ : GL ι R →* M}
     (hφ : ∀ u, φ (GeneralLinearGroup.scalar ι u) = 1) : φ = 1 := by
   -- The inverse square of a transvection is a commutator with a diagonal matrix of entries `±1`.

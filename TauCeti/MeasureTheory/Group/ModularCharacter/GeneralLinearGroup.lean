@@ -29,13 +29,14 @@ The modular character of `GLₙ(K)` is trivial on matrices of determinant one, b
 in a torsion-free commutative group, and on the centre; and `gⁿ` is the product of a scalar matrix
 and a matrix of determinant one. That of `N` is invariant under conjugation by diagonal matrices,
 which rescales the transvections generating `N`; the proof uses this for infinite `K`, as `N` is
-finite for a finite field. The argument for `GLₙ` also applies to the group `Z(A) GLₙ(R)` of
-products of a scalar matrix over a topological algebra `A` and an invertible matrix over a semilocal
-ring `R`.
+finite for a finite field. The argument for `GLₙ` applies to every semilocal commutative topological
+ring for which `GLₙ` is locally compact, and to the group `Z(A) GLₙ(R)` of products of a scalar
+matrix over a topological algebra `A` and an invertible matrix over a semilocal ring `R`.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular.
+* `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(R)` is unimodular if it is locally
+  compact, for a semilocal commutative topological ring `R`, for instance `K`.
 * `Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one`: for a topological algebra
   `A` over a semilocal ring `R`, the group `Z(A) GLₙ(R)` is unimodular if it is locally compact.
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_mem_centerMulRange`: the modular character
@@ -56,13 +57,13 @@ open Matrix MeasureTheory Measure
 
 open scoped NNReal
 
-variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
-  [T2Space K]
-
-/-- **The general linear group over a locally compact field is unimodular.** -/
-theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
-    (modularCharacter : GL ι K →* ℝ≥0) = 1 := by
-  have h : (modularCharacter : GL ι K →* ℝ≥0).toHomUnits = 1 := eq_one_of_forall_scalar fun _ ↦
+/-- **The general linear group over a semilocal commutative topological ring is unimodular** if it
+is locally compact. In particular `GLₙ` of a locally compact Hausdorff field is unimodular. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {R ι : Type*} [CommRing R]
+    [Finite (MaximalSpectrum R)] [TopologicalSpace R] [IsTopologicalRing R] [Fintype ι]
+    [DecidableEq ι] [LocallyCompactSpace (GL ι R)] :
+    (modularCharacter : GL ι R →* ℝ≥0) = 1 := by
+  have h : (modularCharacter : GL ι R →* ℝ≥0).toHomUnits = 1 := hom_eq_one_of_forall_scalar fun _ ↦
     Units.ext (TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _))
   exact MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
 
@@ -78,7 +79,7 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one_of_mem_centerMulRange
     modularCharacter g = 1 := by
   have h : ((modularCharacter : GL ι A →* ℝ≥0).comp
       (GeneralLinearGroup.centerMulRange ι R A).subtype).toHomUnits = 1 :=
-    eq_one_of_forall_mem_center_centerMulRange fun z hz ↦ Units.ext <|
+    centerMulRange_hom_eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
       TauCeti.modularCharacter_eq_one_of_mem_center hz
   exact congrArg Units.val (DFunLike.congr_fun h ⟨g, hg⟩)
 
@@ -89,7 +90,7 @@ matrix over `A` and an invertible matrix over `R` is locally compact, then it is
 theorem Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one :
     (modularCharacter : GeneralLinearGroup.centerMulRange ι R A →* ℝ≥0) = 1 := by
   have h : (modularCharacter : GeneralLinearGroup.centerMulRange ι R A →* ℝ≥0).toHomUnits = 1 :=
-    eq_one_of_forall_mem_center_centerMulRange fun z hz ↦ Units.ext <|
+    centerMulRange_hom_eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
       TauCeti.modularCharacter_eq_one_of_mem_center <|
         Subgroup.comap_center_le_center (Subgroup.subtype_injective _) (Subgroup.mem_comap.2 hz)
   exact MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
@@ -105,6 +106,9 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_coe_centerMulRange
 end Rational
 
 namespace TauCeti.UpperUnitriangularGroup
+
+variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
+  [T2Space K]
 
 /-- If `K` has an element other than `0` and `1`, then the modular character of the group of
 upper-unitriangular matrices is `1` at every transvection. -/
