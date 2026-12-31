@@ -10,6 +10,9 @@ public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Slice
 import Mathlib.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.RingTheory.MvPolynomial.Triangular
 
 /-!
 # The slice of companion matrices for the adjoint action of `sl_n`
@@ -34,6 +37,8 @@ slice.
 
 * `TauCeti.bijective_slCompanionSlice_comp_aeval_charpoly_coeff`: the coefficients of the
   characteristic polynomial parametrize the slice.
+* `TauCeti.bijective_slCompanionSlice_comp_aeval_trace_pow`: if `(m + 1)!` is invertible, then so do
+  the traces of the powers with exponents `2, …, m + 1`.
 * `TauCeti.sliceTangentSpan_slCompanionSlice_eq_top`: the companion matrices with trace
   zero are transversal to the adjoint orbits.
 
@@ -121,6 +126,57 @@ theorem bijective_slCompanionSlice_comp_aeval_charpoly_coeff :
     ext i : 1
     simp [hf]
   exact Function.Involutive.bijective (DFunLike.congr_fun h)
+
+omit [Invertible (Fintype.card (Fin (m + 1)) : R)] in
+/-- The coefficients of `det (1 - X C)` for the general trace-zero companion matrix `C`. -/
+private theorem coeff_charpolyRev_slCompanion (i : Fin m) :
+    (slCompanion R m).charpolyRev.coeff (m + 1 - i) = -.X i := by
+  have h := (slCompanion R m).coeff_charpolyRev_card_sub (k := i) (by simp; omega)
+  rw [Fintype.card_fin] at h
+  rw [h, charpoly_slCompanion]
+  simp [Polynomial.coeff_X_pow, (i.isLt.trans (Nat.lt_succ_self m)).ne, Fin.val_inj]
+
+omit [Invertible (Fintype.card (Fin (m + 1)) : R)] in
+/-- By Newton's identities, `tr (C ^ (m + 1 - i))` is `(m + 1 - i) Xᵢ` plus a polynomial in the
+variables `Xⱼ` with `j > i`, for the general trace-zero companion matrix `C`. -/
+private theorem isTriangular_trace_pow_slCompanion (hR : IsUnit ((m + 1).factorial : R)) :
+    MvPolynomial.IsTriangular (· > ·) fun i : Fin m ↦
+      (slCompanion R m ^ (m + 1 - i : ℕ)).trace := by
+  refine MvPolynomial.isTriangular_iff_supported.2 fun i ↦ ?_
+  have hu : IsUnit ((m + 1 - i : ℕ) : R) :=
+    isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_factorial (by omega) (Nat.sub_le _ _))) hR
+  refine ⟨hu.unit, _, (slCompanion R m).trace_pow_add_mul_coeff_charpolyRev_mem
+    (MvPolynomial.supported R {j | j > i}) (r := m + 1 - i) fun j hj hji ↦ ?_, ?_⟩
+  · obtain rfl | hj1 := eq_or_ne j 1
+    · simp [coeff_charpolyRev_eq_neg_trace]
+    · have h := coeff_charpolyRev_slCompanion R m ⟨m + 1 - j, by omega⟩
+      rw [show m + 1 - (m + 1 - j) = j by omega] at h
+      rw [h]
+      refine neg_mem (Algebra.subset_adjoin ⟨_, ?_, rfl⟩)
+      simp only [Set.mem_ofPred_eq, gt_iff_lt, Fin.lt_def]
+      omega
+  · simp [coeff_charpolyRev_slCompanion]
+
+/-- **The slice is parametrized by the traces of the powers.** If `(m + 1)!` is invertible in `R`,
+then the traces of the powers with exponents `2, …, m + 1` of the generic trace-zero matrix restrict
+to polynomial coordinates on the slice. -/
+theorem bijective_slCompanionSlice_comp_aeval_trace_pow (hR : IsUnit ((m + 1).factorial : R)) :
+    Function.Bijective ((slCompanionSlice R m).comp (MvPolynomial.aeval fun i : Fin m ↦
+      (genericSlMatrix R (Fin (m + 1)) ^ (i + 2 : ℕ)).trace)) := by
+  have h (k : ℕ) : slCompanionSlice R m (genericSlMatrix R (Fin (m + 1)) ^ k).trace =
+      (slCompanion R m ^ k).trace := by
+    rw [← AlgHom.coe_toRingHom, RingHom.map_trace_pow, AlgHom.coe_toRingHom,
+      map_genericSlMatrix_slCompanionSlice]
+  -- The exponent `i + 2` belongs to the variable with index `m - 1 - i`.
+  have hcomp : (slCompanionSlice R m).comp (MvPolynomial.aeval fun i : Fin m ↦
+      (genericSlMatrix R (Fin (m + 1)) ^ (i + 2 : ℕ)).trace) =
+        (MvPolynomial.aeval fun i : Fin m ↦ (slCompanion R m ^ (m + 1 - i : ℕ)).trace).comp
+          (MvPolynomial.renameEquiv R Fin.revPerm).toAlgHom := by
+    ext i : 1
+    simp [h, show m + 1 - (m - (i + 1 : ℕ)) = i + 2 by omega]
+  rw [hcomp, AlgHom.coe_comp]
+  exact ((isTriangular_trace_pow_slCompanion R m hR).aeval_bijective wellFounded_gt).comp
+    (MvPolynomial.renameEquiv R Fin.revPerm).bijective
 
 local notation "adDer" =>
   SymmetricAlgebra.lieModuleDerivation R (sl (Fin (m + 1)) R) (sl (Fin (m + 1)) R)

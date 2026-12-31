@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -17,6 +18,9 @@ public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.Topology.Algebra.IsOpenUnits
 public import TauCeti.Topology.PiCurry
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
@@ -47,7 +51,8 @@ matrix-valued and a vector-valued function (`ContinuousOn.matrix_mulVec`). The V
 varies continuously with its nodes (`Continuous.matrix_vandermonde`).
 
 Matrices whose entries are continuous functions are equal when their values at every point are
-(`Matrix.ext_map_evalRingHom`).
+(`Matrix.ext_map_evalRingHom`), and these values depend continuously on the point
+(`Matrix.continuous_map_evalRingHom`).
 
 The same product topology gives entrywise control of a matrix-valued map into any pseudo-metric
 space near a point of continuity, again without a matrix norm
@@ -103,7 +108,8 @@ diagonal form a closed set (`Matrix.isClosed_setOfPred_nonneg_diag`), and over a
 matrices with prescribed entries at the positions satisfying a predicate
 (`Matrix.isClosed_setOfPred_forall_apply_eq`).
 
-The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
+The matrices whose entries all lie in a closed set form a closed set (`IsClosed.matrix`), and those
+whose entries all lie in a dense set are dense (`Dense.matrix`). These are the closed and the dense
 counterpart of Mathlib's `IsOpen.matrix`.
 
 `Matrix.replicateColHomeomorph` bundles `Matrix.replicateCol` as a homeomorphism from vectors to
@@ -122,6 +128,31 @@ bijection and yielding continuity of `piMatrixLinearEquiv` and its inverse.
 -/
 
 public section
+
+namespace TauCeti
+
+/-- Multiplication by a continuous rectangular matrix family preserves coordinatewise locally
+uniform convergence if the limiting coordinates are continuous on the domain. -/
+theorem tendstoLocallyUniformlyOn_mulVec
+    {X m n R κ : Type*} [TopologicalSpace X] [Fintype n] [NormedRing R]
+    (P : X → Matrix m n R) {s : Set X} (hP : ContinuousOn P s)
+    {u : κ → X → n → R} {v : X → n → R} {l : Filter κ}
+    (hcont : ∀ j, ContinuousOn (fun z ↦ v z j) s)
+    (hv : ∀ j, TendstoLocallyUniformlyOn (fun k z ↦ u k z j) (fun z ↦ v z j) l s) :
+    TendstoLocallyUniformlyOn (fun k z ↦ (P z).mulVec (u k z))
+      (fun z ↦ (P z).mulVec (v z)) l s := by
+  apply tendstoLocallyUniformlyOn_pi
+  intro i
+  have hterm (j : n) : TendstoLocallyUniformlyOn (fun k z ↦ P z i j * u k z j)
+      (fun z ↦ P z i j * v z j) l s := by
+    have hentry : ContinuousOn (fun z ↦ P z i j) s :=
+      (continuous_id.matrix_elem i j).comp_continuousOn hP
+    exact ((tendstoUniformlyOn_const (fun z ↦ P z i j) l s).tendstoLocallyUniformlyOn).mul₀
+      (hv j) hentry (hcont j)
+  simpa only [Matrix.mulVec, dotProduct] using
+    TendstoLocallyUniformlyOn.finsetSum Finset.univ (fun j _hj ↦ hterm j)
+
+end TauCeti
 
 namespace TauCeti
 
@@ -195,6 +226,12 @@ theorem ext_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemi
     [TopologicalSpace A] [IsTopologicalSemiring A] {M N : Matrix m n C(X, A)}
     (h : ∀ x, M.map (FunLike.evalRingHom _ x) = N.map (FunLike.evalRingHom _ x)) : M = N :=
   Matrix.ext fun i j ↦ ContinuousMap.ext fun x ↦ by simpa using congr_fun₂ (h x) i j
+
+/-- The value at `x` of a matrix of continuous functions depends continuously on `x`. -/
+theorem continuous_map_evalRingHom {X m n A : Type*} [TopologicalSpace X] [NonAssocSemiring A]
+    [TopologicalSpace A] [IsTopologicalSemiring A] (M : Matrix m n C(X, A)) :
+    Continuous fun x ↦ M.map (FunLike.evalRingHom C(X, A) x) :=
+  continuous_matrix fun i j ↦ by simpa using (M i j).continuous
 
 /-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
 single column of a matrix as a vector. -/
@@ -712,6 +749,13 @@ theorem tendsto_toMatrix₂_iff {R M₁ M₂ N₂ n m α : Type*} [CommSemiring 
   simp only [Matrix.tendsto_iff_tendsto_apply, toMatrix₂_apply]
 
 end LinearMap
+
+/-- The matrices whose entries all lie in a closed set `S` form a closed set. -/
+theorem IsClosed.matrix {m n R : Type*} [TopologicalSpace R] {S : Set R} (hS : IsClosed S) :
+    IsClosed (S.matrix : Set (Matrix m n R)) := by
+  rw [Set.matrix_eq_pi]
+  exact (isClosed_set_pi fun _ _ ↦ isClosed_set_pi fun _ _ ↦ hS).preimage
+    Matrix.ofHomeomorph.symm.continuous
 
 /-- The matrices whose entries all lie in a dense set `S` form a dense set. -/
 theorem Dense.matrix {m n R : Type*} [TopologicalSpace R] {S : Set R} (hS : Dense S) :

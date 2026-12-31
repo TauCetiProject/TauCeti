@@ -10,7 +10,8 @@ public import TauCeti.Analysis.Semigroups.Orbit.Estimates
 /-! # Orbit estimates and fixed vectors of semigroups
 
 This file develops orbit increments, fixed-vector algebra, and norm estimates at nonnegative
-times. The contraction subclass also preserves norms before an orbit returns to its start.
+times. The contraction subclass has nonincreasing orbit norms and preserves norms before an orbit
+returns to its start.
 -/
 
 public section
@@ -94,9 +95,7 @@ theorem fixed_sub_of_le (S :
     StronglyContinuousSemigroup X) {s t : ℝ≥0} {x : X} (h : s ≤ t) (hs : S s x = x) (ht : S t x
     = x) :
     S (t - s) x = x := by
-  have h2 : (t - s) + s = t := tsub_add_cancel_of_le h
-  rw [← h2, S.map_add_apply, hs] at ht
-  exact ht
+  simpa only [hs, ht] using S.map_tsub_apply_apply h x
 
 /-- The orbit of a vector fixed at a given time remains fixed at that time. -/
 theorem fixed_orbit (S :
@@ -145,6 +144,14 @@ theorem norm_apply_le (S : ContractionSemigroup X) (t : ℝ≥0) (x : X) :
   _ ≤ 1 * ‖x‖ := mul_le_mul_of_nonneg_right (S.contracting t) (norm_nonneg x)
   _ = ‖x‖ := one_mul _
 
+/-- The norm of an orbit of a contraction semigroup is nonincreasing in time. -/
+theorem antitone_norm_apply (S : ContractionSemigroup X) (x : X) : Antitone fun t ↦ ‖S t x‖ := by
+  intro s t hst
+  obtain ⟨r, rfl⟩ := exists_add_of_le hst
+  dsimp only
+  rw [add_comm, ← toStronglyContinuousSemigroup_apply, StronglyContinuousSemigroup.map_add_apply]
+  exact S.norm_apply_le r (S s x)
+
 /-- The norm bound controls the separation of two orbits at a fixed time. -/
 theorem norm_orbit_sub_le (S : ContractionSemigroup X) (t : ℝ≥0) (x y : X) :
     ‖S t x - S t y‖ ≤ ‖x - y‖ := by
@@ -177,12 +184,10 @@ theorem orbit_ball (S : ContractionSemigroup X) (t :
 theorem norm_eq_of_return (S : ContractionSemigroup X)
     {s t : ℝ≥0} (h : s ≤ t) {x : X} (hx : S t x = x) :
     ‖S s x‖ = ‖x‖ := by
-  have hts : (t - s) + s = t := by
-    rw [add_comm, add_tsub_cancel_of_le h]
-  have hsg : S ((t - s) + s) x = S (t - s) (S s x) :=
-    (S.toStronglyContinuousSemigroup).map_add_apply (t - s) s x
+  have hst : S (t - s) (S s x) = S t x :=
+    S.toStronglyContinuousSemigroup.map_tsub_apply_apply h x
   have hge : ‖x‖ ≤ ‖S s x‖ := by
-    calc ‖x‖ = ‖S (t - s) (S s x)‖ := by rw [← hsg, hts, hx]
+    calc ‖x‖ = ‖S (t - s) (S s x)‖ := by rw [hst, hx]
       _ ≤ ‖S s x‖ := S.norm_apply_le (t - s) (S s x)
   exact le_antisymm (S.norm_apply_le s x) hge
 

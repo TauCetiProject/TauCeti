@@ -20,9 +20,11 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 This file develops the real distribution formulas for `MeasureTheory.Measure.atomMixture`, whose
 generic measure and integration API is in `TauCeti.MeasureTheory.Measure.AtomMixture`. For a
 probability measure, the results compute the cdf, mean, variance, moment-generating function, and
-characteristic function. They also compute the quantile: above the mixture's cdf at the atom it is
-the base quantile at the level obtained by removing and rescaling the added weight, and when the
-base law has no mass below the atom, it stays at the atom through the combined mass there. These
+characteristic function. They also compute the quantile: above the mixture's cdf at the atom, or
+when the atom is not to the right of the result, it is the base quantile at the level obtained by
+removing and rescaling the added weight, and when the base law has no mass below the atom, it stays
+at the atom through the combined mass there. The upper quantile is likewise a base upper quantile
+when the atom is not to the left of it. These
 formulas allow atomic and continuous parts to be handled without pretending that the whole
 mixture has a density.
 
@@ -161,7 +163,7 @@ theorem charFun_atomMixture (μ : Measure ℝ) [IsFiniteMeasure μ] (c : ℝ)
     μ.integral_atomMixture c w (fun x : ℝ => Complex.exp (t * x * Complex.I))
       (TauCeti.integrable_exp_mul_mul_I t)
 
-/-! ### Quantiles at a lower support boundary -/
+/-! ### Quantiles -/
 
 section Quantile
 
@@ -190,6 +192,29 @@ theorem quantile_atomMixture_eq_atom (hμ : μ (Iio c) = 0)
             cdf_atomMixture_of_lt μ c hμ w (lt_of_not_ge hx)]
     _ = c := quantile_dirac c hu hu_one
 
+/-- If the base cdf stays below the rescaled level `(u - w) / (1 - w)` strictly to the left of the
+added atom, the quantile of the atom mixture at level `u` is the quantile of the base law at the
+rescaled level. -/
+theorem quantile_atomMixture_of_forall_cdf_lt
+    (h : ∀ x < c, cdf μ x < (u - (w : ℝ)) / (1 - (w : ℝ))) :
+    (μ.atomMixture c w).quantile u =
+      μ.quantile ((u - (w : ℝ)) / (1 - (w : ℝ))) := by
+  have hden : 0 < 1 - (w : ℝ) := by
+    refine (sub_nonneg.2 (unitInterval.le_one w)).lt_of_ne' fun h0 => ?_
+    have := h (c - 1) (by linarith)
+    rw [h0, div_zero] at this
+    exact this.not_ge (cdf_nonneg μ _)
+  refine quantile_eq_of_le_cdf_iff _ _ fun x => ?_
+  rw [μ.cdf_atomMixture]
+  by_cases hx : c ≤ x
+  · rw [ite_eq_left hx, div_le_iff₀ hden]
+    constructor <;> intro h <;> linarith
+  · have hlt := h x (not_le.1 hx)
+    refine iff_of_false (fun hu => ?_) hlt.not_ge
+    rw [ite_eq_right hx] at hu
+    rw [lt_div_iff₀ hden] at hlt
+    linarith [unitInterval.nonneg w]
+
 /-- Above the mixture's cdf at the added atom, remove the added weight and rescale the probability
 level to obtain the quantile of the base law. -/
 theorem quantile_atomMixture_of_lt (hu : u ≤ 1)
@@ -197,21 +222,54 @@ theorem quantile_atomMixture_of_lt (hu : u ≤ 1)
     (μ.atomMixture c w).quantile u =
       μ.quantile ((u - (w : ℝ)) / (1 - (w : ℝ))) := by
   have hw : w ≠ 1 := by
-    intro hw
-    subst w
+    rintro rfl
     norm_num at hlt
-    exact (not_lt_of_ge hu) hlt
+    exact hlt.not_ge hu
   have hden : 0 < 1 - (w : ℝ) := sub_pos.mpr (unitInterval.lt_one_iff_ne_one.mpr hw)
-  apply quantile_eq_of_le_cdf_iff
-  intro x
-  rw [μ.cdf_atomMixture, div_le_iff₀ hden]
-  by_cases hx : c ≤ x
-  · rw [ite_eq_left hx, mul_one]
-    constructor <;> intro h <;> nlinarith
-  · have hFx : cdf μ x ≤ cdf μ c := monotone_cdf μ (lt_of_not_ge hx).le
-    rw [ite_eq_right hx, mul_zero, zero_add]
-    have := unitInterval.nonneg w
-    constructor <;> intro h <;> nlinarith
+  refine quantile_atomMixture_of_forall_cdf_lt fun x hx =>
+    (monotone_cdf μ hx.le).trans_lt ((lt_div_iff₀ hden).2 ?_)
+  linarith
+
+/-- Above the added weight, an atom which is not to the right of the base quantile at the rescaled
+level `(u - w) / (1 - w)` leaves that quantile: it is the quantile of the atom mixture at level `u`.
+For `u > 1`, and for `u = 1` when the base cdf does not reach `1`, both quantiles have the junk
+value `0`. -/
+theorem quantile_atomMixture_of_le_quantile (hwu : (w : ℝ) < u)
+    (hc : c ≤ μ.quantile ((u - (w : ℝ)) / (1 - (w : ℝ)))) :
+    (μ.atomMixture c w).quantile u =
+      μ.quantile ((u - (w : ℝ)) / (1 - (w : ℝ))) := by
+  rcases (unitInterval.le_one w).eq_or_lt with hw | hw
+  · rw [quantile_of_one_lt _ (hw ▸ hwu), hw, sub_self, div_zero, quantile_of_nonpos μ le_rfl]
+  · refine quantile_atomMixture_of_forall_cdf_lt fun x hx => not_le.1 fun h => ?_
+    exact (hx.trans_le hc).not_ge ((quantile_le_iff_of_nonempty μ
+      (div_pos (sub_pos.2 hwu) (sub_pos.2 hw)) ⟨x, h⟩).2 h)
+
+/-- Below the level `1 - w`, an atom of weight `w ≠ 1` which is not to the left of the base upper
+quantile at the rescaled level `u / (1 - w)` leaves that upper quantile: it is the upper quantile
+of the atom mixture at level `u`. For `u < 0`, and for `u = 0` when the base cdf is positive, both
+have the junk value `0`. -/
+theorem upperQuantile_atomMixture_of_upperQuantile_le (hw : w ≠ 1) (hu : u < 1 - (w : ℝ))
+    (hc : μ.upperQuantile (u / (1 - (w : ℝ))) ≤ c) :
+    (μ.atomMixture c w).upperQuantile u = μ.upperQuantile (u / (1 - (w : ℝ))) := by
+  have hden : 0 < 1 - (w : ℝ) := sub_pos.mpr (unitInterval.lt_one_iff_ne_one.mpr hw)
+  rw [upperQuantile_def] at hc
+  rw [upperQuantile_def, upperQuantile_def]
+  set S := {x | u / (1 - (w : ℝ)) < cdf μ x} with hS
+  have hmem : ∀ x, x ∈ S ↔ u < (1 - (w : ℝ)) * cdf μ x := fun x => by
+    rw [hS, mem_ofPred_eq, div_lt_iff₀ hden, mul_comm]
+  have hne : S.Nonempty := nonempty_setOf_lt_cdf μ ((div_lt_one hden).2 hu)
+  have hsub : S ⊆ {x | u < cdf (μ.atomMixture c w) x} := fun x hx => by
+    rw [mem_ofPred_eq, μ.cdf_atomMixture]
+    refine ((hmem x).1 hx).trans_le (le_add_of_nonneg_left (mul_nonneg (unitInterval.nonneg w) ?_))
+    split_ifs <;> simp
+  by_cases hb : BddBelow S
+  · have hle : ∀ x, u < cdf (μ.atomMixture c w) x → sInf S ≤ x := fun x hx => by
+      rcases le_or_gt c x with hcx | hcx
+      · exact hc.trans hcx
+      · rw [μ.cdf_atomMixture, ite_eq_right hcx.not_ge, mul_zero, zero_add] at hx
+        exact csInf_le hb ((hmem x).2 hx)
+    exact le_antisymm (csInf_le_csInf ⟨_, hle⟩ hne hsub) (le_csInf (hne.mono hsub) hle)
+  · rw [Real.sInf_of_not_bddBelow hb, Real.sInf_of_not_bddBelow fun h => hb (h.mono hsub)]
 
 /-- The quantile of an atom mixture at a lower support boundary: it is the boundary point through
 the combined atom there and otherwise is the rescaled quantile of the base law. This includes the

@@ -36,7 +36,9 @@ class (`TauCeti.Floer.SphericalCapClass.tendsto_rectangleIntegral_area_transport
   where `A_H(γ, κ)` is the capped action `TauCeti.Floer.SphericalCapClass.action`. So when the
   energy density is integrable this is the energy of `u`
   (`integral_floerEnergyDensity_eq_action_sub_action` in the namespace
-  `TauCeti.SmoothTwoForm.IsNondegenerate`). For a Floer cylinder, `K = H dt` and `R_K = 0`; for a
+  `TauCeti.SmoothTwoForm.IsNondegenerate`, and
+  `integral_floerEnergyDensity_eq_action_sub_action_of_hasLoopLimit` when the loops converge in `C¹`
+  without lying in charts). For a Floer cylinder, `K = H dt` and `R_K = 0`; for a
   continuation cylinder, `K = H_s dt` and `R_K = ∂_s H`. No integrability of `u^* σ` is needed.
 * **The energy cutoff and the lower area bound.** When `u` solves the Floer equation for almost
   complex structures tamed by `ω`, its energy density is nonnegative and its energies over the
@@ -84,8 +86,8 @@ variable {E G V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace G M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
   {ω : SmoothTwoForm I M} {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
@@ -96,9 +98,29 @@ variable {E G V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
   {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
   {x₀ x₁ : M} {γ₀ : Path x₀ x₀} {γ₁ : Path x₁ x₁}
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- If the ends of `u` converge in `C¹` through charts of `M`, their loops converge in `C¹`. -/
+private theorem hasLoopLimit_of_partialDiffeomorph
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u)
+    (hξ₀ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₀) (hξp₀ : Periodic ξ₀ 1)
+    (hξΦ₀ : ∀ t, ξ₀ t ∈ Φ₀.target) (hsrc₀ : ∀ᶠ s in atTop, ∀ t, u (-s, t) ∈ Φ₀.source)
+    (hconv₀ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₀ (u (-s, t)) - ξ₀ t‖ +
+      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ₀ (u (-z.1, z.2))) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₀ t)‖ ≤ ε)
+    (hξ₁ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₁) (hξp₁ : Periodic ξ₁ 1)
+    (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target) (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (s, t) ∈ Φ₁.source)
+    (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (s, t)) - ξ₁ t‖ +
+      ‖fderiv ℝ (Φ₁ ∘ u) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε) :
+    HasLoopLimit I (fun z ↦ u (-z.1, z.2)) (Φ₀.symm ∘ ξ₀) ∧ HasLoopLimit I u (Φ₁.symm ∘ ξ₁) :=
+  have hu₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u := hu.of_le (by simp)
+  have hneg : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) 1 fun z : ℝ × ℝ ↦ (-z.1, z.2) :=
+    (contDiff_neg.prodMap contDiff_id).contMDiff
+  ⟨.of_partialDiffeomorph (a := 0) (hu₁.comp hneg).contMDiffOn hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀,
+    .of_partialDiffeomorph (a := 0) hu₁.contMDiffOn hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁⟩
+
 /-- **The energies over growing rectangles.** Under the hypotheses of
-`integral_floerEnergyDensity_eq_action_sub_action`, without integrability of the energy density,
-the energies of `u` over the rectangles `[-T, T] × [0, 1]` converge to
+`integral_floerEnergyDensity_eq_action_sub_action_of_hasLoopLimit`, without integrability of the
+energy density, the energies of `u` over the rectangles `[-T, T] × [0, 1]` converge to
 `A_{H₁}(γ₁, κ₁) - A_{H₀}(γ₀, κ₀) + a(κ₁ ⊔_u -ᵥ κ₀) - ∫ R_K(u)`. -/
 private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNondegenerate)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
@@ -110,15 +132,7 @@ private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNond
     (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) (univ ×ˢ Icc 0 1))
     (h₀ : Tendsto (cylinderLoops u hu.continuous) atBot (𝓝 γ₀.toContinuousMap))
     (h₁ : Tendsto (cylinderLoops u hu.continuous) atTop (𝓝 γ₁.toContinuousMap))
-    (hξ₀ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₀) (hξp₀ : Periodic ξ₀ 1)
-    (hξΦ₀ : ∀ t, ξ₀ t ∈ Φ₀.target) (hsrc₀ : ∀ᶠ s in atTop, ∀ t, u (-s, t) ∈ Φ₀.source)
-    (hconv₀ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₀ (u (-s, t)) - ξ₀ t‖ +
-      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ₀ (u (-z.1, z.2))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₀ t)‖ ≤ ε)
-    (hξ₁ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₁) (hξp₁ : Periodic ξ₁ 1)
-    (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target) (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (s, t) ∈ Φ₁.source)
-    (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (s, t)) - ξ₁ t‖ +
-      ‖fderiv ℝ (Φ₁ ∘ u) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
+    {g₀ g₁ : ℝ → M} (hg₀ : HasLoopLimit I (fun z ↦ u (-z.1, z.2)) g₀) (hg₁ : HasLoopLimit I u g₁)
     (ha₀ : ∀ b, a (hurewiczIntHom M x₀ 1 b) = sphereIntegralHom x₀ hσ hdσ b)
     (ha₁ : ∀ b, a (hurewiczIntHom M x₁ 1 b) = sphereIntegralHom x₁ hσ hdσ b)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
@@ -136,7 +150,7 @@ private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNond
     continuous_uncurry_of_eq hKt.continuous fun t ↦ hK₁ (c₀, t) le_rfl
   -- The symplectic area over `[-T, T] × [0, 1]` converges to the change of area along `u`.
   have hA := SphericalCapClass.tendsto_rectangleIntegral_area_transportAlong_sub_area hu hup h₀ h₁
-    hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ ha₀ ha₁ hc₀ hc₁ κ₁
+    hg₀ hg₁ ha₀ ha₁ hc₀ hc₁ κ₁
   -- The Hamiltonian terms at the two ends converge to those of the asymptotic loops.
   have hh₁ := tendsto_intervalIntegral_of_tendsto_cylinderLoops hH₁c hu.continuous h₁
   have hh₀ := (tendsto_intervalIntegral_of_tendsto_cylinderLoops hH₀c hu.continuous h₀).comp
@@ -158,6 +172,40 @@ private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNond
     simp only [eval₂_mfderiv_stdComplexLine ω, id, comp_apply]
     rw [← (hσ.of_le (by norm_num)).setIntegral_eq_rectangleIntegral (hu.of_le (by simp))
       (Prod.mk_le_mk.2 ⟨by linarith, zero_le_one⟩), ← Icc_prod_Icc]
+
+/-- **The energy identity of a cylinder at cap classes of its asymptotic loops, for `C¹` convergence
+of the loops.** This is
+`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_action_sub_action` with the
+convergence of the ends through charts of `M` replaced by the `C¹` convergence of their loops
+(`TauCeti.Floer.HasLoopLimit`): those of `u` as `s → ∞`, and those of `(s, t) ↦ u(-s, t)`. This
+applies when the asymptotic loops do not lie in charts. -/
+theorem integral_floerEnergyDensity_eq_action_sub_action_of_hasLoopLimit
+    (hω : ω.IsNondegenerate)
+    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt))
+    (hK₀ : ∀ z : ℝ × ℝ, z.1 ≤ -c₀ → Kt z = H₀ z.2) (hK₁ : ∀ z : ℝ × ℝ, c₀ ≤ z.1 → Kt z = H₁ z.2)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u)
+    (hup : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (hKsu : ∀ s, Ks (s, 1) (u (s, 1)) = Ks (s, 0) (u (s, 0)))
+    (hE : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (univ ×ˢ Icc 0 1))
+    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) (univ ×ˢ Icc 0 1))
+    (h₀ : Tendsto (cylinderLoops u hu.continuous) atBot (𝓝 γ₀.toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu.continuous) atTop (𝓝 γ₁.toContinuousMap))
+    {g₀ g₁ : ℝ → M} (hg₀ : HasLoopLimit I (fun z ↦ u (-z.1, z.2)) g₀) (hg₁ : HasLoopLimit I u g₁)
+    (ha₀ : ∀ b, a (hurewiczIntHom M x₀ 1 b) = sphereIntegralHom x₀ hσ hdσ b)
+    (ha₁ : ∀ b, a (hurewiczIntHom M x₁ 1 b) = sphereIntegralHom x₁ hσ hdσ b)
+    (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
+    (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁) :
+    ∫ z in univ ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z =
+      SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ -
+        SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ +
+        PeriodGroup.area _ _ (SphericalCapClass.transportAlong (cylinderLoopHomotopy hu.continuous
+          (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) -
+        ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) :=
+  tendsto_nhds_unique
+    (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id measurableSet_Icc hE)
+    (tendsto_setIntegral_floerEnergyDensity_Icc_prod hω hKs hKt hK₀ hK₁ hu hup hKsu hR h₀ h₁ hg₀ hg₁
+      ha₀ ha₁ hc₀ hc₁ κ₀ κ₁)
 
 /-- **The energy identity of a Floer cylinder at cap classes of its asymptotic loops.** Let `ω` be
 a closed nondegenerate two-form on a compact manifold `M`, and `a` a homomorphism on `H₂(M; ℤ)`
@@ -206,10 +254,10 @@ theorem integral_floerEnergyDensity_eq_action_sub_action (hω : ω.IsNondegenera
         PeriodGroup.area _ _ (SphericalCapClass.transportAlong (cylinderLoopHomotopy hu.continuous
           (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) -
         ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) :=
-  tendsto_nhds_unique
-    (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id measurableSet_Icc hE)
-    (tendsto_setIntegral_floerEnergyDensity_Icc_prod hω hKs hKt hK₀ hK₁ hu hup hKsu hR h₀ h₁ hξ₀
-      hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ ha₀ ha₁ hc₀ hc₁ κ₀ κ₁)
+  have hg := hasLoopLimit_of_partialDiffeomorph hu hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁
+    hconv₁
+  integral_floerEnergyDensity_eq_action_sub_action_of_hasLoopLimit hω hKs hKt hK₀ hK₁ hu hup hKsu hE
+    hR h₀ h₁ hg.1 hg.2 ha₀ ha₁ hc₀ hc₁ κ₀ κ₁
 
 /-- **The energy cutoff of a Floer cylinder at cap classes of its asymptotic loops.** Under the
 hypotheses of `integral_floerEnergyDensity_eq_action_sub_action`, without integrability of the
@@ -257,8 +305,10 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add
             (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) + C := by
   have hnn : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, 0 ≤ ω.floerEnergyDensity Ks Kt u z :=
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
+  have hg := hasLoopLimit_of_partialDiffeomorph hu hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁
+    hconv₁
   have hlim := tendsto_setIntegral_floerEnergyDensity_Icc_prod hω hKs hKt hK₀ hK₁ hu hup hKsu hR h₀
-    h₁ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ ha₀ ha₁ hc₀ hc₁ κ₀ κ₁
+    h₁ hg.1 hg.2 ha₀ ha₁ hc₀ hc₁ κ₀ κ₁
   -- The energies over `[-n, n] × [0, 1]` converge, so they are bounded, and the energy density is
   -- integrable.
   have hE : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (univ ×ˢ Icc 0 1) :=

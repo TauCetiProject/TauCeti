@@ -12,7 +12,8 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
-import TauCeti.CategoryTheory.Monoidal.Cartesian.LocalizedYoneda
+import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Points
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 
 /-!
 # The group of points of an abelian variety
@@ -37,6 +38,7 @@ extensions of `K` whose image is the set of elements fixed by a family `S` of en
 
 * `AbelianVariety.Points`: the additive group `A(L)`.
 * `AbelianVariety.Points.map`: the map `A(L) → A(M)` of a `K`-algebra homomorphism `L → M`.
+* `AbelianVariety.Points.mapEquiv`: the isomorphism `A(L) ≃ A(M)` of an isomorphism `L ≃ M`.
 * `AbelianVariety.Points.mapHom`: the map `A(L) → B(L)` of a homomorphism `A ⟶ B`.
 * `AbelianVariety.Points.baseChangeEquiv`: for a tower `K → L → M`, the points of `A.baseChange L`
   over `M` are the points of `A` over `M`.
@@ -117,6 +119,22 @@ theorem map_map (g : M →ₐ[K] N) (f : L →ₐ[K] M) (P : A.Points L) :
 /-- The map on points depends only on the values of the algebra homomorphism. -/
 theorem map_congr {f g : L →ₐ[K] M} (h : ∀ x, f x = g x) (P : A.Points L) : map f P = map g P := by
   rw [AlgHom.ext h]
+
+/-- **The isomorphism `A(L) ≃ A(M)`** induced by an isomorphism `e : L ≃ₐ[K] M` of
+`K`-algebras. -/
+noncomputable def mapEquiv (e : L ≃ₐ[K] M) : A.Points L ≃+ A.Points M :=
+  AddMonoidHom.toAddEquiv (map e.toAlgHom) (map e.symm.toAlgHom)
+    (AddMonoidHom.ext fun P ↦ by simp) (AddMonoidHom.ext fun P ↦ by simp)
+
+/-- The isomorphism of points induced by `e` is extension of scalars along `e`. -/
+@[simp]
+theorem mapEquiv_apply (e : L ≃ₐ[K] M) (P : A.Points L) : mapEquiv e P = map e.toAlgHom P :=
+  (rfl)
+
+/-- The inverse of the isomorphism of points induced by `e` is induced by the inverse of `e`. -/
+@[simp]
+theorem mapEquiv_symm (e : L ≃ₐ[K] M) : (mapEquiv (A := A) e).symm = mapEquiv e.symm :=
+  (rfl)
 
 open scoped CategoryTheory.Over in
 /-- Extension of scalars along an automorphism `σ` of `L` over `K` is the action of `σ` on the
@@ -232,25 +250,16 @@ variable (A) (L M : Type u) [Field L] [Algebra K L] [CommRing M] [Algebra K M] [
 `K → L → M`, the group `(A.baseChange L)(M)` is `A(M)`, by projection to `A`. -/
 noncomputable def baseChangeEquiv : (A.baseChange L).Points M ≃+ A.Points M :=
   ((baseChangePointMulEquiv A L _).trans
-    ((yonedaGrpObj A.toOver).mapIso
-      (overMapObjOverMkIsoOverMk K L M).symm.op).groupIsoToMulEquiv).toAdditive
+    (Hom.mulEquivCongrLeft (overMapObjOverMkIsoOverMk K L M) A.toOver)).toAdditive
 
 variable {A L M}
-
-/-- The comparison of points is the adjunction between extension and restriction of the base,
-followed by the identification of the two structures of `Spec M` over `Spec K`. -/
-private theorem toMul_baseChangeEquiv (P : (A.baseChange L).Points M) :
-    (baseChangeEquiv A L M P).toMul =
-      (overMapObjOverMkIsoOverMk K L M).inv ≫ baseChangePointMulEquiv A L _ P.toMul :=
-  rfl
 
 /-- The comparison of points composes a point of `A.baseChange L` with the projection to `A`. -/
 @[simp]
 theorem toMul_baseChangeEquiv_left (P : (A.baseChange L).Points M) :
     (baseChangeEquiv A L M P).toMul.left = P.toMul.left ≫ A.baseChangeπ L := by
-  rw [toMul_baseChangeEquiv, Over.comp_left, overMapObjOverMkIsoOverMk_inv_left,
-    ← baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ]
-  exact Category.id_comp _
+  unfold baseChangeEquiv
+  simp
 
 /-- The comparison of points commutes with extension of scalars. -/
 theorem baseChangeEquiv_map [Algebra L N] [IsScalarTower K L N]

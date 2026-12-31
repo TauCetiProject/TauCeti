@@ -244,6 +244,15 @@ lemma mem_quotientPointsSubgroup_iff (H : _root_.CommHopfAlgCat.{v} R)
     g ∈ quotientPointsSubgroup H I A ↔ ∀ h : H, h ∈ I → g.ofConv h = 0 :=
   mem_range_quotientPointsHom_iff H I A g
 
+/-- The composite of a point of `H ⧸ I` with the quotient map lies in the subgroup of points cut out
+by `I`. -/
+lemma toConv_comp_mkₐ_mem_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{v} R)
+    (I : HopfIdeal R H) (A : CommAlgCat.{w} R) (q : H ⧸ I.toIdeal →ₐ[R] A) :
+    toConv (q.comp (Ideal.Quotient.mkₐ R I.toIdeal)) ∈ quotientPointsSubgroup H I A :=
+  (mem_quotientPointsSubgroup_iff H I A _).mpr fun h hh ↦ by
+    rw [ofConv_toConv, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hh), map_zero]
+
 /-- Membership in the subgroup of points cut out by a Hopf ideal is containment of the ideal in
 the kernel of the point. -/
 lemma mem_quotientPointsSubgroup_iff_toIdeal_le_ker (H : _root_.CommHopfAlgCat.{v} R)

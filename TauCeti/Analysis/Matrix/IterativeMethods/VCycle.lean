@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.Multigrid
 public import TauCeti.Analysis.Matrix.IterativeMethods.WeightedApproximation
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Order
+import TauCeti.Analysis.Matrix.PosSemidef.WeightedBound
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.WeightedPower
 
 /-!
@@ -33,9 +36,13 @@ The estimate is proved in the Loewner order, in the form
 * `TauCeti.LevelHierarchy.posSemidef_mul_multigridMatrix` and
   `TauCeti.LevelHierarchy.posSemidef_smul_sub_mul_multigridMatrix`: the two-sided bound
   `0 ≤ A_ℓ M_ℓ ≤ C / (C + 2 m) A_ℓ`. The lower bound holds for any number of coarse cycles.
+* `TauCeti.LevelHierarchy.vCycle_energyOpNorm_le`: the energy norm of `M_ℓ` is at most
+  `C / (C + 2 m)` at every level, if `C ≥ 0`.
 * `TauCeti.LevelHierarchy.vCycle_energyOpNorm`: **V-cycle convergence**.
 * `TauCeti.LevelHierarchy.energyNorm_iterate_vCycle_sub_le`: `k` V-cycles reduce the energy norm of
   the error by the factor `(C / (C + 2 m)) ^ k`.
+* `TauCeti.LevelHierarchy.vCycle_energyOpNorm_le_richardson`: the bound `C / (C + 2 m)` for
+  Richardson smoothing `N = Λ⁻¹ I`, under `‖A‖ ≤ Λ` and `Λ ‖A⁻¹ - p A_c⁻¹ r‖ ≤ C`.
 
 ## References
 
@@ -64,22 +71,13 @@ theorem IsSymmetricSmoother.posSemidef_sub_conjTranspose_smoother_pow_mul [AddLe
     (H.A (ℓ + 1) - (H.smoother (ℓ + 1) ^ m)ᴴ *
       (H.A (ℓ + 1) + (2 * m) • (H.A (ℓ + 1) * (W (ℓ + 1))⁻¹ * H.A (ℓ + 1))) *
         H.smoother (ℓ + 1) ^ m).PosSemidef := by
-  have hP := hW.conjTranspose_smoother_pow_mul m
-  set S := H.smoother (ℓ + 1) with hS
-  have hAS : H.A (ℓ + 1) * (W (ℓ + 1))⁻¹ * H.A (ℓ + 1) = H.A (ℓ + 1) * (1 - S) := by
-    rw [hS, smoother_def, hW.N_eq, sub_sub_cancel, Matrix.mul_assoc]
-  have hcomm : Commute (1 + (2 * m) • (1 - S)) (S ^ m) :=
-    (Commute.one_left _).add_left
-      (((Commute.one_left _).sub_left (Commute.self_pow S m)).smul_left (2 * m))
-  have h : (S ^ m)ᴴ * (H.A (ℓ + 1) + (2 * m) • (H.A (ℓ + 1) * (1 - S))) * S ^ m =
-      H.A (ℓ + 1) * S ^ (2 * m) * (1 + (2 * m) • (1 - S)) := by
-    calc
-      _ = (S ^ m)ᴴ * H.A (ℓ + 1) * ((1 + (2 * m) • (1 - S)) * S ^ m) := by
-        simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
-          Matrix.one_mul, Matrix.mul_assoc]
-      _ = H.A (ℓ + 1) * S ^ m * (S ^ m * (1 + (2 * m) • (1 - S))) := by rw [hP, hcomm.eq]
-      _ = _ := by simp only [two_mul, pow_add, Matrix.mul_assoc]
-  rw [hAS, h]
+  set S := H.smoother (ℓ + 1)
+  have hcomm : Commute (1 + (2 * m) • (1 - S)) S :=
+    (Commute.one_left _).add_left (((Commute.one_left _).sub_left (Commute.refl S)).smul_left _)
+  have h : H.A (ℓ + 1) + (2 * m) • (H.A (ℓ + 1) * (1 - S)) =
+      H.A (ℓ + 1) * (1 + (2 * m) • (1 - S)) := by
+    rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]
+  rw [hW.mul_inv_weight_mul, h, hW.conjTranspose_smoother_pow_mul_mul hcomm m]
   exact hA.sub_mul_pow_mul_one_add_nsmul (hW.posSemidef_mul_smoother hA) (2 * m)
 
 /-- At a Galerkin level with a symmetric smoother, the recursion for the matrix `M_ℓ` of the
@@ -195,6 +193,20 @@ theorem posSemidef_smul_sub_mul_multigridMatrix (hG : ∀ ℓ, H.IsGalerkinLevel
     simpa using (hG 0).posDef_coarse.posSemidef.smul (by positivity : 0 ≤ C / (C + 2 * m))
   | succ ℓ ih => exact (hG ℓ).posSemidef_smul_sub_mul_multigridMatrix_succ (hW ℓ) (hC ℓ) ih
 
+/-- **The V-cycle bound in the energy norm.** Suppose that every level is Galerkin and has a
+symmetric smoother with weight `W`, and that `A_{ℓ+1}⁻¹ - p A_ℓ⁻¹ r ≤ C W_{ℓ+1}⁻¹` in the Loewner
+order at every level, with `C ≥ 0`. Then the symmetric V-cycle with `m` pre- and `m` post-smoothing
+steps has energy norm at most `C / (C + 2 m)` at every level, including the empty ones. -/
+theorem vCycle_energyOpNorm_le (hG : ∀ ℓ, H.IsGalerkinLevel ℓ)
+    (hW : ∀ ℓ, H.IsSymmetricSmoother W ℓ) (hC0 : 0 ≤ C)
+    (hC : ∀ ℓ, (C • (W (ℓ + 1))⁻¹ -
+      ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ)).PosSemidef) (m ℓ : ℕ) :
+    energyOpNorm (H.A ℓ) (H.multigridMatrix m m 1 ℓ) ≤ C / (C + 2 * m) := by
+  have hρ : 0 ≤ C / (C + 2 * m) := by positivity
+  exact energyOpNorm_le_of_posSemidef hρ
+    (((hG ℓ).posDef_coarse.posSemidef.smul hρ).add (posSemidef_mul_multigridMatrix hG hW m 1 ℓ))
+    (posSemidef_smul_sub_mul_multigridMatrix hG hW hC m ℓ)
+
 /-- **V-cycle convergence** (Hackbusch, Theorem 11.59). Suppose that every level is Galerkin and has
 a symmetric smoother with weight `W`, and that `A_{ℓ+1}⁻¹ - p A_ℓ⁻¹ r ≤ C W_{ℓ+1}⁻¹` in the Loewner
 order at every level. Then at every nonempty level the energy norm of the iteration matrix of the
@@ -210,12 +222,9 @@ theorem vCycle_energyOpNorm (hG : ∀ ℓ, H.IsGalerkinLevel ℓ) (hW : ∀ ℓ,
   have : Nonempty (Fin (H.size ℓ)) := Fin.pos_iff_nonempty.1 hsize
   have hC0 : 0 ≤ C := (hG ℓ).nonneg_of_posSemidef_smul_inv_sub (hW ℓ) (hC ℓ)
     (hsize.trans_le (hG ℓ).size_le)
-  have hρ : 0 ≤ C / (C + 2 * m) := by positivity
-  have hA := (hG ℓ).posDef_coarse
-  have hlower := posSemidef_mul_multigridMatrix hG hW m 1 ℓ
-  exact ⟨hA.isGreatest_energyOpNorm hlower.isHermitian,
-    energyOpNorm_le_of_posSemidef hρ ((hA.posSemidef.smul hρ).add hlower)
-      (posSemidef_smul_sub_mul_multigridMatrix hG hW hC m ℓ)⟩
+  exact ⟨(hG ℓ).posDef_coarse.isGreatest_energyOpNorm
+    (posSemidef_mul_multigridMatrix hG hW m 1 ℓ).isHermitian,
+    vCycle_energyOpNorm_le hG hW hC0 hC m ℓ⟩
 
 /-- Under the hypotheses of `TauCeti.LevelHierarchy.vCycle_energyOpNorm`, `k` symmetric V-cycles
 with `m` pre- and `m` post-smoothing steps for `A_ℓ x = b` reduce the energy norm of the error by
@@ -235,6 +244,31 @@ theorem energyNorm_iterate_vCycle_sub_le (hG : ∀ ℓ, H.IsGalerkinLevel ℓ)
     mul_le_mul_of_nonneg_right
       (pow_le_pow_left₀ (energyOpNorm_nonneg _ _) (vCycle_energyOpNorm hG hW hC hsize).2 k)
       (energyNorm_nonneg _ _)
+
+open scoped Matrix.Norms.L2Operator in
+/-- **V-cycle convergence with Richardson smoothing.** Suppose that every level is Galerkin, that
+`N_{ℓ+1} = Λ_{ℓ+1}⁻¹ I` with `‖A_{ℓ+1}‖ ≤ Λ_{ℓ+1}`, and that
+`Λ_{ℓ+1} ‖A_{ℓ+1}⁻¹ - p A_ℓ⁻¹ r‖ ≤ C` at every level, in the Euclidean operator norm. Then the
+symmetric V-cycle with `m` pre- and `m` post-smoothing steps has energy norm at most `C / (C + 2 m)`
+at every level. -/
+theorem vCycle_energyOpNorm_le_richardson {Λ : ℕ → ℝ} (hG : ∀ ℓ, H.IsGalerkinLevel ℓ)
+    (hΛ : ∀ ℓ, ‖H.A (ℓ + 1)‖ ≤ Λ (ℓ + 1)) (hN : ∀ ℓ, H.N (ℓ + 1) = (Λ (ℓ + 1))⁻¹ • 1)
+    (hC : ∀ ℓ, Λ (ℓ + 1) *
+      ‖(H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ‖ ≤ C) (m ℓ : ℕ) :
+    energyOpNorm (H.A ℓ) (H.multigridMatrix m m 1 ℓ) ≤ C / (C + 2 * m) := by
+  have hΛ0 (ℓ) : 0 ≤ Λ (ℓ + 1) := (norm_nonneg _).trans (hΛ ℓ)
+  have hW (ℓ) : H.IsSymmetricSmoother (fun ℓ ↦ Λ ℓ • 1) ℓ :=
+    isSymmetricSmoother_richardson
+      (Matrix.le_iff.1 ((hG ℓ).posDef_fine.isHermitian.le_smul_one_of_l2_opNorm_le (hΛ ℓ))) (hN ℓ)
+  refine vCycle_energyOpNorm_le hG hW ((mul_nonneg (hΛ0 0) (norm_nonneg _)).trans (hC 0))
+    (fun ℓ ↦ ?_) m ℓ
+  refine ((hW ℓ).posDef_weight (hG ℓ).posDef_fine).posSemidef_smul_inv_sub_of_norm_mul_le
+    (posSemidef_inv_sub_coarse (hG ℓ)).isHermitian ((mul_le_mul_of_nonneg_right ?_
+      (norm_nonneg _)).trans (hC ℓ))
+  let : NormedAlgebra ℝ (Matrix (Fin (H.size (ℓ + 1))) (Fin (H.size (ℓ + 1))) 𝕜) :=
+    Matrix.l2OpNormedAlgebraReal
+  rw [norm_smul, Real.norm_of_nonneg (hΛ0 ℓ)]
+  exact mul_le_of_le_one_right (hΛ0 ℓ) l2_opNorm_one_le
 
 end RCLike
 

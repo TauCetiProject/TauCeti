@@ -49,7 +49,7 @@ Borel restrictions.
 
 * H. Federer, *Geometric Measure Theory*, §4.2.1 (slicing normal currents by a Lipschitz
   function).
-* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §5 (slicing).
+* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §4 (slicing).
 -/
 
 public section

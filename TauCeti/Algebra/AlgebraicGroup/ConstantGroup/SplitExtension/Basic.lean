@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.RestrictTranslation
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Automorphism
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.RightTransversal
 
 /-!
 # Split extensions of a finite group by an affine group
@@ -26,13 +27,19 @@ coordinate ring `A ⊗[R] C` is not by definition that of a semidirect product.
 ## Main definitions
 
 * `TauCeti.ConstantGroup.IsSplitExtension`: the condition above.
-* `TauCeti.ConstantGroup.IsSplitExtension.algEquiv`: the coordinate ring of `L` is `Γ → D`.
 
 ## Main results
 
+* `TauCeti.ConstantGroup.IsSplitExtension.isRightTransversal`: the elements of `Γ` are a right
+  transversal of `N` in `L`. So the coordinate ring of `L` is `Γ → D`, by
+  `BialgHom.IsRightTransversal.algEquiv`.
 * `TauCeti.ConstantGroup.IsSplitExtension.baseChange`: stability under base change.
 * `TauCeti.ConstantGroup.isSplitExtension_semidirectProduct`: the semidirect product of an affine
   group scheme with a finite constant group is a split extension.
+* `TauCeti.ConstantGroup.isSplitExtension_semidirectProduct_monoidAlgebraAut`: the case of the
+  diagonalizable group `D(G)`, for an action of the finite group on `G`.
+* `TauCeti.ConstantGroup.isSplitExtension_counitBialgHom`: a finite constant group is a split
+  extension of itself by the trivial group.
 
 ## References
 
@@ -72,19 +79,26 @@ variable {R C D Γ : Type*} [CommSemiring R] [CommSemiring C] [HopfAlgebra R C]
     [CommSemiring D] [Bialgebra R D] [Monoid Γ] {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)}
     {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
 
-/-- A function on `L` is a family of functions on `N` indexed by `Γ`. -/
-noncomputable def algEquiv : C ≃ₐ[R] (Γ → D) :=
-  .ofBijective (AlgHom.pi fun γ ↦ f.restrictMulRight (s γ)) h.bijective
-
-/-- The component at `γ` of the function `x` on `L` is `n ↦ x (n * γ)`. -/
-@[simp]
-theorem algEquiv_apply (x : C) (γ : Γ) : h.algEquiv x γ = f.restrictMulRight (s γ) x :=
-  (rfl)
+include h in
+/-- The elements of `Γ` are a right transversal of `N` in `L`. -/
+theorem isRightTransversal : f.IsRightTransversal s :=
+  BialgHom.isRightTransversal_iff.mpr h.bijective
 
 include h in
 /-- The coordinate ring of `L` is free if that of `N` is. -/
 theorem free [Finite Γ] [Module.Free R D] : Module.Free R C :=
-  .of_equiv h.algEquiv.toLinearEquiv.symm
+  .of_equiv h.isRightTransversal.algEquiv.toLinearEquiv.symm
+
+/-- Split extensions do not change under an isomorphism `e` of the coordinate ring of `L`. -/
+theorem comp_of_bijective (h : IsSplitExtension f s ρ) {C' : Type*} [CommSemiring C']
+    [HopfAlgebra R C'] {e : C' →ₐc[R] C} (he : Function.Bijective e) :
+    IsSplitExtension (f.comp e) ((BialgHom.mapDomain e).comp s) ρ where
+  bijective := by
+    simp only [MonoidHom.comp_apply, BialgHom.restrictMulRight_comp]
+    exact h.bijective.comp he
+  restrictMulRight_eq γ x := by
+    rw [MonoidHom.comp_apply, BialgHom.restrictMulRight_comp, BialgHom.restrictMulLeft_comp,
+      h.restrictMulRight_eq]
 
 end Basic
 
@@ -105,7 +119,7 @@ theorem baseChange [Finite Γ] (h : IsSplitExtension f s ρ) (e : A ⊗[R] D ≃
     classical
     let := Fintype.ofFinite Γ
     let E : A ⊗[R] C ≃ₗ[A] (Γ → D') :=
-      (h.algEquiv.toLinearEquiv.baseChange R A C (Γ → D)).trans
+      (h.isRightTransversal.algEquiv.toLinearEquiv.baseChange R A C (Γ → D)).trans
         ((TensorProduct.piRight R A A fun _ : Γ ↦ D).trans
           (LinearEquiv.piCongrRight fun _ ↦ e.toLinearEquiv))
     convert E.bijective using 1
@@ -128,6 +142,35 @@ theorem baseChange [Finite Γ] (h : IsSplitExtension f s ρ) (e : A ⊗[R] D ≃
 end BaseChange
 
 end IsSplitExtension
+
+section TrivialGroup
+
+variable {R Γ : Type*} [CommRing R] [Finite Γ] [Group Γ]
+
+/-- The restriction of a function on the constant group to the translate of the trivial group by an
+element is the value at this element. -/
+theorem restrictMulRight_counitBialgHom (γ : Γ) (x : coordinateRing R Γ) :
+    (Bialgebra.counitBialgHom R (coordinateRing R Γ)).restrictMulRight (toPoints R Γ γ) x =
+      eval R Γ γ x :=
+  (CommSemiring.counit_apply R _).symm.trans
+    ((BialgHom.counit_restrictMulRight (Bialgebra.counitBialgHom R _) (toPoints R Γ γ) x).trans
+      (DFunLike.congr_fun (toPoints_apply R Γ γ) x))
+
+variable (R Γ) in
+/-- A finite constant group is a split extension of itself by the trivial group. -/
+theorem isSplitExtension_counitBialgHom :
+    IsSplitExtension (Bialgebra.counitBialgHom R (coordinateRing R Γ)) (toPoints R Γ)
+      (Representation.trivial R Γ R) where
+  bijective := by
+    convert (functionAlgEquiv R Γ).bijective using 1
+    ext x y
+    exact (restrictMulRight_counitBialgHom y x).trans (eval_apply R Γ y x)
+  restrictMulRight_eq y x := by
+    rw [Representation.trivial_apply, restrictMulRight_counitBialgHom, ← toPoints_apply,
+      ← BialgHom.counit_restrictMulLeft (Bialgebra.counitBialgHom R _)]
+    exact CommSemiring.counit_apply R _
+
+end TrivialGroup
 
 section SemidirectProduct
 
@@ -170,6 +213,18 @@ theorem isSplitExtension_semidirectProduct (ρ : Representation R Γ H)
     rw [MonoidHom.comp_apply, restrictMulRight_semidirectPoint_inr,
       restrictMulLeft_semidirectPoint_inr, hρ]
     simp
+
+/-- For an action of a finite group `Γ` on a commutative group `G` by automorphisms, `D(G) ⋊ Γ` is a
+split extension of `Γ` by `D(G)`. -/
+theorem isSplitExtension_semidirectProduct_monoidAlgebraAut (R : Type u) [CommRing R] (Γ : Type u)
+    [Group Γ] [Finite Γ] (G : Type u) [CommGroup G] [MulDistribMulAction Γ G] :
+    IsSplitExtension (action (DiagonalizableGroup.monoidAlgebraAut R Γ G)).coordinateInl.hom
+      ((semidirectPoint _ R).comp SemidirectProduct.inr) (.ofMulAction R Γ G) :=
+  isSplitExtension_semidirectProduct _ _ fun γ x ↦ by
+    induction x using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+    | single g r => simp
 
 end SemidirectProduct
 

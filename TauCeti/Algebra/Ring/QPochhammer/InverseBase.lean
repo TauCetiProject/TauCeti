@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.QPochhammer.Quotient
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Nat.Triangle
 
 /-!
 # Inverting the base of regular quotients of q-Pochhammer products
@@ -23,10 +25,18 @@ the base `q`.
 Inverting the parameters and the base does not change the domain: an index is admissible for
 the inverted parameters exactly when it is admissible for the original ones.
 
+Over a field, the terms of the q-binomial series and of Euler's series are rewritten the same way,
+with the argument rescaled so that the scalar factor disappears. For `‖q‖ > 1` this turns these
+series into series in the small base `q⁻¹`, whose sums are known.
+
 ## Main results
 
 * `List.mem_qPochhammerRatioDomain_map_inv_iff`, `List.qPochhammerRatio_map_inv`: the domain and
   the inverse-base identity for regular quotients of parameter lists.
+* `TauCeti.qPochhammer_inv_mul_pow_div_qPochhammer_inv`: for `a ≠ 0` and `q ≠ 0` in a field,
+  `(a⁻¹; q⁻¹)_n (a z / q) ^ n / (q⁻¹; q⁻¹)_n = (a; q)_n z ^ n / (q; q)_n`.
+* `TauCeti.neg_one_pow_mul_inv_pow_choose_two_mul_div_pow_div_qPochhammer_inv`: for `q ≠ 0` in a
+  field, `(-1) ^ n q⁻¹ ^ (n (n - 1) / 2) (z / q) ^ n / (q⁻¹; q⁻¹)_n = z ^ n / (q; q)_n`.
 
 ## References
 
@@ -139,3 +149,41 @@ theorem qPochhammerRatio_map_inv {A B : List Rˣ} {q : Rˣ} {j : ℤ}
     ring
 
 end List
+
+namespace TauCeti
+
+variable {K : Type*} [Field K]
+
+/-- **Inverse-base identity for the terms of the q-binomial series.** For `a ≠ 0` and `q ≠ 0` in
+a field, the `n`-th term of the q-binomial series in the base `q⁻¹`, with parameter `a⁻¹` and
+argument `a z / q`, is the `n`-th term in the base `q`, with parameter `a` and argument `z`:
+`(a⁻¹; q⁻¹)_n (a z / q) ^ n / (q⁻¹; q⁻¹)_n = (a; q)_n z ^ n / (q; q)_n`. -/
+theorem qPochhammer_inv_mul_pow_div_qPochhammer_inv {a q : K} (ha : a ≠ 0) (hq : q ≠ 0) (z : K)
+    (n : ℕ) :
+    qPochhammer a⁻¹ q⁻¹ n * (a * z / q) ^ n / qPochhammer q⁻¹ q⁻¹ n =
+      qPochhammer a q n * z ^ n / qPochhammer q q n := by
+  have h₁ := qPochhammer_inv (Units.mk0 a ha) (Units.mk0 q hq) n
+  have h₂ := qPochhammer_inv_self (Units.mk0 q hq) n
+  simp only [Units.val_inv_eq_inv_val, Units.val_mk0] at h₁ h₂
+  rcases eq_or_ne (qPochhammer q q n) 0 with h | h
+  · simp [h₂, h]
+  rw [h₁, h₂, Nat.mul_succ_div_two_eq_add_mul_sub_one_div_two, pow_add]
+  simp only [inv_pow, div_pow, mul_pow]
+  field_simp
+
+/-- **Inverse-base identity for the terms of Euler's series.** For `q ≠ 0` in a field, the `n`-th
+term `(-1) ^ n q⁻¹ ^ (n (n - 1) / 2) (z / q) ^ n / (q⁻¹; q⁻¹)_n` of Euler's expansion of
+`(z / q; q⁻¹)_∞` in the base `q⁻¹` is `z ^ n / (q; q)_n`. -/
+theorem neg_one_pow_mul_inv_pow_choose_two_mul_div_pow_div_qPochhammer_inv {q : K} (hq : q ≠ 0)
+    (z : K) (n : ℕ) :
+    (-1) ^ n * q⁻¹ ^ n.choose 2 * (z / q) ^ n / qPochhammer q⁻¹ q⁻¹ n =
+      z ^ n / qPochhammer q q n := by
+  have h₂ := qPochhammer_inv_self (Units.mk0 q hq) n
+  simp only [Units.val_inv_eq_inv_val, Units.val_mk0] at h₂
+  rcases eq_or_ne (qPochhammer q q n) 0 with h | h
+  · simp [h₂, h]
+  rw [h₂, Nat.mul_succ_div_two_eq_add_mul_sub_one_div_two, ← Nat.choose_two_right, pow_add]
+  simp only [inv_pow, div_pow]
+  field_simp
+
+end TauCeti

@@ -46,11 +46,17 @@ The same grouping applies to the complex embeddings of a single number field: an
   `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
 * `NumberField.InfinitePlace.sum_mult_eq_mult_mul_finrank`: `∑_{w ∣ v} m_w = m_v [L : K]`.
 * `NumberField.InfinitePlace.prod_comap_pow_mult`:
-  `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`.
+  `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`, with the additive form
+  `NumberField.InfinitePlace.sum_comap_nsmul_mult`.
 * `NumberField.InfinitePlace.prod_placesAbove_pow_mult`: the same grouping over the places
   `NumberField.InfinitePlace.placesAbove L S` of `L` above a finite set `S` of places of `K`.
 * `NumberField.InfinitePlace.prod_comp_mk`: `∏_φ g(w_φ) = ∏_w g(w) ^ m_w` over the complex
   embeddings `φ` of a number field.
+* `NumberField.InfinitePlace.prod_mult_pow_mult`: `∏_w m_w ^ m_w = 4 ^ r₂` for a number field with
+  `r₂` complex places, and its square root `NumberField.InfinitePlace.prod_sqrt_mult_pow_mult`:
+  `∏_w √m_w ^ m_w = 2 ^ r₂`.
+* `NumberField.InfinitePlace.prod_pow_mult_ne_zero_iff`: `∏_w g(w) ^ m_w` is nonzero exactly when
+  every `g(w)` is.
 
 ## References
 
@@ -155,6 +161,9 @@ variable [NumberField K] [NumberField L]
 /-- Grouping the infinite places of `L` by their restriction to `K`: a product over the infinite
 places `w` of `L` of `g (w|_K) ^ m_w` is the product over the infinite places `v` of `K` of
 `g v ^ (m_v [L : K])`. -/
+@[to_additive /-- Grouping the infinite places of `L` by their restriction to `K`: a sum over the
+infinite places `w` of `L` of `m_w • g (w|_K)` is the sum over the infinite places `v` of `K` of
+`(m_v [L : K]) • g v`. -/]
 theorem prod_comap_pow_mult {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
     ∏ w : InfinitePlace L, g (w.comap (algebraMap K L)) ^ w.mult =
       ∏ v : InfinitePlace K, g v ^ (v.mult * finrank K L) := by
@@ -218,5 +227,34 @@ theorem prod_comp_mk {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   rw [Finset.prod_congr rfl fun φ hφ ↦ congrArg g (Finset.mem_filter.1 hφ).2, Finset.prod_const,
     card_filter_mk_eq]
+
+variable (K) in
+/-- The multiplicities of the infinite places satisfy `∏_w m_w ^ m_w = 4 ^ r₂`: a real place
+contributes `1 ^ 1` and a complex place `2 ^ 2`. -/
+theorem prod_mult_pow_mult (R : Type*) [CommSemiring R] :
+    ∏ w : InfinitePlace K, (w.mult : R) ^ w.mult = 4 ^ nrComplexPlaces K := by
+  classical
+  rw [prod_eq_prod_mul_prod]
+  simp only [mult_isReal, mult_isComplex, Nat.cast_one, one_pow, Finset.prod_const_one, one_mul,
+    Finset.prod_const, Finset.card_univ, nrComplexPlaces]
+  norm_num
+
+variable (K) in
+/-- The square roots of the multiplicities satisfy `∏_w √m_w ^ m_w = 2 ^ r₂`: a real place
+contributes `√1 ^ 1` and a complex place `√2 ^ 2`. -/
+theorem prod_sqrt_mult_pow_mult :
+    ∏ w : InfinitePlace K, √(w.mult : ℝ) ^ w.mult = 2 ^ nrComplexPlaces K := by
+  classical
+  simp [prod_eq_prod_mul_prod, mult_isReal, mult_isComplex]
+
+/-- The product of `g w ^ m_w` over the infinite places of a number field is nonzero exactly when
+every `g w` is nonzero, since the multiplicities are positive. -/
+theorem prod_pow_mult_ne_zero_iff {M : Type*} [CommMonoidWithZero M] [NoZeroDivisors M]
+    {g : InfinitePlace K → M} :
+    ∏ w, g w ^ w.mult ≠ 0 ↔ ∀ w, g w ≠ 0 := by
+  -- in the zero ring both sides fail, since `K` has an infinite place
+  rcases subsingleton_or_nontrivial M with hM | hM
+  · simp [Subsingleton.elim _ (0 : M)]
+  simp only [Finset.prod_ne_zero_iff, Finset.mem_univ, true_imp_iff, pow_ne_zero_iff mult_ne_zero]
 
 end NumberField.InfinitePlace

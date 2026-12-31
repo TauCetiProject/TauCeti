@@ -10,13 +10,23 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Interval
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 
 /-!
-# Differentiating integrals of time-dependent functions along maps of the plane
+# Differentiating interval integrals of time-dependent functions on a manifold
 
-Let `G : ℝ → M → F` be a time-dependent function on a manifold `M`, jointly `C¹` on `ℝ × M`, and
-`w : ℝ × ℝ → M` a `C¹` map of the plane, with coordinates `(s, t)`. This file differentiates in
-`s` the integral over `t` of `G` along `w`:
+Let `G : ℝ → M → F` be a time-dependent function on a manifold `M`, jointly `C¹` on `ℝ × M`. This
+file differentiates integrals of `G` over an interval of times under the integral sign.
+
+The differential of the function `x ↦ ∫_a^b G(t, x) dt` on `M` is `∫_a^b dG_t dt`, the integral of
+the differentials (`TauCeti.Manifold.mvfderiv_intervalIntegral`). This is proved in a chart, by
+differentiating under the integral within a convex subset of the model range, so it also holds at
+boundary points.
+
+Let moreover `w : ℝ × ℝ → M` be a `C¹` map of the plane, with coordinates `(s, t)`. The derivative
+in `s` of the integral over `t` of `G` along `w` is
 `d/ds ∫_a^b G(t, w(s, t)) dt = ∫_a^b dG_t(∂_s w(s, t)) dt`
 (`TauCeti.Manifold.hasDerivAt_intervalIntegral_apply_comp`). It is the manifold form of
 `TauCeti.hasDerivAt_intervalIntegral_of_contDiffOn`, whose partial derivative `∂_s` is identified
@@ -29,12 +39,15 @@ with the manifold differential of `G_t` applied to the partial derivative `∂_s
 * `TauCeti.Manifold.continuous_mvfderiv_apply_mfderiv`: this partial derivative is continuous
   in `t`.
 * `TauCeti.Manifold.hasDerivAt_intervalIntegral_apply_comp`: differentiation under the integral.
+* `TauCeti.Manifold.mvfderiv_intervalIntegral`: the differential of `x ↦ ∫_a^b G(t, x) dt` is the
+  integral of the differentials, and `TauCeti.Manifold.mvfderiv_intervalIntegral_apply` is its value
+  `∫_a^b dG_t(v) dt` at a tangent vector `v`.
 -/
 
 public section
 
-open Function Set
-open scoped Manifold Interval ContDiff
+open Function MeasureTheory Set
+open scoped Manifold Interval ContDiff Topology
 
 namespace TauCeti.Manifold
 
@@ -86,5 +99,72 @@ theorem hasDerivAt_intervalIntegral_apply_comp
   obtain ⟨-, hd⟩ := hasDerivAt_intervalIntegral_of_contDiffOn isOpen_univ
     (contDiff_apply_comp hG hw).contDiffOn (subset_univ ({s₀} ×ˢ [[a, b]])) (x₀ := s₀)
   simpa only [fderiv_apply_comp_apply hG hw] using hd
+
+section Slice
+
+variable [IsManifold I 1 M] {x : M}
+
+/-- **Differentiation under the integral on a manifold.** For a jointly `C¹` time-dependent
+function `G`, the differential of `x ↦ ∫_a^b G(t, x) dt` at `x` is the integral `∫_a^b dG_t dt` of
+the differentials at `x`, as continuous linear maps on the model space `E` of `T_xM`. The point `x`
+may lie on the boundary. -/
+theorem mvfderiv_intervalIntegral (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) 1 (uncurry G))
+    (a b : ℝ) (x : M) :
+    mvfderiv I (fun x ↦ ∫ t in a..b, G t x) x =
+      intervalIntegral (E := E →L[ℝ] F) (fun t ↦ mvfderiv I (G t) x) a b volume := by
+  wlog hab : a ≤ b with h
+  · have hneg : (fun x ↦ ∫ t in a..b, G t x) = -fun x ↦ ∫ t in b..a, G t x :=
+      funext fun x ↦ intervalIntegral.integral_symm b a
+    rw [hneg, mvfderiv_neg, h hG b a x (le_of_not_ge hab)]
+    -- `TangentSpace I x` is by definition the model space `E`, whose norm the integral uses.
+    exact (intervalIntegral.integral_symm (E := E →L[ℝ] F) b a).symm
+  set φ := extChartAt I x
+  -- Near `φ x` the target of the chart contains a convex set `s` with unique derivatives.
+  obtain ⟨ε, hε, hεt⟩ := Metric.mem_nhdsWithin_iff.1 (extChartAt_target_mem_nhdsWithin (I := I) x)
+  set s := range I ∩ Metric.ball (φ x) ε
+  have hs : UniqueDiffOn ℝ s := I.uniqueDiffOn.inter Metric.isOpen_ball
+  have hxs : φ x ∈ s := ⟨mem_range_self _, Metric.mem_ball_self hε⟩
+  have hF : ContDiffOn ℝ 1 (fun p : E × ℝ ↦ G p.2 (φ.symm p.1)) (s ×ˢ univ) :=
+    contMDiffOn_iff_contDiffOn.1 <| hG.comp_contMDiffOn <|
+      contDiff_snd.contMDiff.contMDiffOn.prodMk <|
+        (contMDiffOn_extChartAt_symm x).comp contDiff_fst.contMDiff.contMDiffOn
+          fun p (hp : p ∈ s ×ˢ univ) ↦ hεt ⟨hp.1.2, hp.1.1⟩
+  let D (t : ℝ) : E →L[ℝ] F := fderivWithin ℝ (fun y ↦ G t (φ.symm y)) s (φ x)
+  have hD (t : ℝ) : D t = mvfderiv I (G t) x :=
+    (fderivWithin_inter (Metric.ball_mem_nhds _ hε)).trans (mvfderiv_eq_fderivWithin_range
+      ((hG.comp (contMDiff_const.prodMk contMDiff_id) x).mdifferentiableAt one_ne_zero)).symm
+  -- Differentiate within `s`, for parameters in the compact space `[a, b]`.
+  set μ : Measure (Icc a b) := (volume.restrict (Icc a b)).comap Subtype.val
+  have hι : MeasurableEmbedding (Subtype.val : Icc a b → ℝ) := .subtypeVal measurableSet_Icc
+  have hμ : μ.map Subtype.val = volume.restrict (Ioc a b) := by
+    rw [hι.map_comap, Subtype.range_coe, Measure.restrict_restrict measurableSet_Icc, inter_self,
+      restrict_Ioc_eq_restrict_Icc]
+  have hμG (y : E) : ∫ t in a..b, G t (φ.symm y) = ∫ t : Icc a b, G t (φ.symm y) ∂μ := by
+    rw [intervalIntegral.integral_of_le hab, ← hμ, hι.integral_map]
+  have hd := ((I.convex_range.inter (convex_ball _ _)).hasFDerivWithinAt_integral_smul_of_contDiffOn
+    (μ := μ) (g := fun _ ↦ (1 : ℝ)) (integrable_const 1) continuous_subtypeVal
+    (hs.prod uniqueDiffOn_univ) hF (fun _ hx _ ↦ ⟨hx, mem_univ _⟩) hxs
+    (hs _ hxs)).mono_of_mem_nhdsWithin (inter_mem_nhdsWithin _ (Metric.ball_mem_nhds _ hε))
+  simp only [one_smul] at hd
+  have hd' : HasFDerivWithinAt (fun y ↦ ∫ t in a..b, G t (φ.symm y)) (∫ t : Icc a b, D t ∂μ)
+      (range I) (φ x) :=
+    hd.congr (fun y _ ↦ hμG y) (hμG _)
+  rw [mvfderiv_eq_fderivWithin_range
+    ((hG.parametric_intervalIntegral (n := 1) a b x).mdifferentiableAt one_ne_zero)]
+  refine (hd'.fderivWithin (I.uniqueDiffOn _ (mem_range_self _))).trans ?_
+  simp only [← hD]
+  rw [intervalIntegral.integral_of_le hab, ← hμ, hι.integral_map]
+
+/-- For a jointly `C¹` time-dependent function `G`, the differential of `x ↦ ∫_a^b G(t, x) dt` sends
+a tangent vector `v` to `∫_a^b dG_t(v) dt`. -/
+theorem mvfderiv_intervalIntegral_apply
+    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) 1 (uncurry G)) (a b : ℝ) (v : TangentSpace I x) :
+    mvfderiv I (fun x ↦ ∫ t in a..b, G t x) x v = ∫ t in a..b, mvfderiv I (G t) x v := by
+  rw [mvfderiv_intervalIntegral hG a b x]
+  -- `TangentSpace I x` is by definition the model space `E`, whose norm the integral uses.
+  exact ContinuousLinearMap.intervalIntegral_apply (F := E)
+    ((continuous_mvfderiv hG x).intervalIntegrable a b) v
+
+end Slice
 
 end TauCeti.Manifold

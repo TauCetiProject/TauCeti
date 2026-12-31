@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.RestrictScalars
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
@@ -41,6 +42,10 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   (g.restrictScalars R)`.
 * `TauCeti.IsScalarTower.toAlgHom_self`: the structure map from an algebra to itself is the
   identity as a homomorphism over the base.
+* `IsScalarTower.toAlgHom_eq_ofId`: the structure map of the trivial tower `R → R → A` is
+  `Algebra.ofId R A`.
+* `IsScalarTower.restrictScalars_toAlgHom`: for a tower `R → S → A → B`, the structure map
+  `A → B` over `S`, restricted to `R`, is the structure map over `R`.
 * `IsScalarTower.of_algebraMap_rightInverse`: a tower `R → S → M` gives a tower `S → R → M` when
   `algebraMap S R` is a right inverse of `algebraMap R S`.
 * `Algebra.restrictScalars_eq`: an `R`-algebra structure on `A` compatible with the `S`-algebra
@@ -102,6 +107,25 @@ end LinearMap
 theorem TauCeti.IsScalarTower.toAlgHom_self (R S : Type*) [CommSemiring R] [CommSemiring S]
     [Algebra R S] : IsScalarTower.toAlgHom R S S = AlgHom.id R S :=
   AlgHom.ext fun s ↦ Algebra.algebraMap_self_apply s
+
+/-- For the trivial tower `R → R → A`, the structure map `IsScalarTower.toAlgHom R R A` is
+`Algebra.ofId R A`. -/
+-- Not `simp`: lemmas on the structure map of a tower `R → S → A` are stated for
+-- `IsScalarTower.toAlgHom R S A`, and rewriting would keep them from applying when `S = R`.
+theorem IsScalarTower.toAlgHom_eq_ofId (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] :
+    IsScalarTower.toAlgHom R R A = Algebra.ofId R A :=
+  Subsingleton.elim _ _
+
+/-- For a tower `R → S → A → B`, the structure map `A → B` as a homomorphism of `S`-algebras
+restricts to the structure map as a homomorphism of `R`-algebras. -/
+@[simp]
+theorem IsScalarTower.restrictScalars_toAlgHom (R S A B : Type*) [CommSemiring R] [CommSemiring S]
+    [CommSemiring A] [Semiring B] [Algebra R S] [Algebra R A] [Algebra R B] [Algebra S A]
+    [Algebra S B] [Algebra A B] [IsScalarTower R S A] [IsScalarTower R S B] [IsScalarTower R A B]
+    [IsScalarTower S A B] :
+    (IsScalarTower.toAlgHom S A B).restrictScalars R = IsScalarTower.toAlgHom R A B :=
+  AlgHom.ext fun a ↦ by
+    rw [AlgHom.restrictScalars_apply, IsScalarTower.toAlgHom_apply, IsScalarTower.toAlgHom_apply]
 
 variable {R S A B C : Type*} [CommSemiring R] [CommSemiring S] [Semiring A] [Semiring B]
   [Semiring C] [Algebra R S] [Algebra S A] [Algebra S B] [Algebra S C] [Algebra R A] [Algebra R B]
@@ -175,6 +199,29 @@ theorem AlgHom.isScalarTower_compHom {R A B M : Type*} [CommSemiring R] [Semirin
   let : Module A M := Module.compHom M f.toRingHom
   exact IsScalarTower.of_algebraMap_smul fun r m ↦ by
     simp [MulAction.compHom_smul_def, algebraMap_smul]
+
+namespace AlgHom
+
+variable {K : Type*} [Semiring K] [Algebra R K]
+
+/-- The right `K`-module structure `a · k = a γ(k)` on `A`. -/
+@[implicit_reducible]
+def rightModule (γ : K →ₐ[R] A) : Module Kᵐᵒᵖ A :=
+  Module.compHom A (AlgHom.op γ).toRingHom
+
+/-- The right action along `γ` is right multiplication by its image. -/
+@[simp]
+theorem rightModule_op_smul (γ : K →ₐ[R] A) (k : K) (a : A) :
+    letI := rightModule γ
+    MulOpposite.op k • a = a * γ k := (rfl)
+
+/-- The right action along `γ` respects the scalar tower. -/
+theorem rightModule_isScalarTower (γ : K →ₐ[R] A) :
+    letI := rightModule γ
+    IsScalarTower R Kᵐᵒᵖ A :=
+  (AlgHom.op γ).isScalarTower_compHom (M := A)
+
+end AlgHom
 
 /-- Making `M` an `A`-module through a representation `φ : A →ₐ[R] Module.End R M`, the action
 `Algebra.lsmul R R M` of `A` on `M` is `φ` itself. -/

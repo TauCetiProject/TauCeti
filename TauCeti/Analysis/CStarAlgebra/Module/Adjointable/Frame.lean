@@ -50,7 +50,8 @@ it is also projective.
 
 ## Main declarations
 
-* `CStarModule.IsParsevalFrame A x`: the reconstruction formula `∑ i, ⟪x i, z⟫_A • x i = z`.
+* `CStarModule.IsParsevalFrame A x`: the reconstruction formula `∑ i, ⟪x i, z⟫_A • x i = z`, and
+  `CStarModule.IsParsevalFrame.sum_inner_smul_map`: its image under an `A`-linear map.
 * `TauCeti.AdjointableMap.synthesis A x` and `TauCeti.AdjointableMap.analysis A x`: the synthesis
   and analysis operators, with `adjoint_synthesis`, `adjoint_analysis`, and
   `synthesis_comp_analysis` (`(synthesis A x).comp (analysis A y) = ∑ i, θ_{x i, y i}`).
@@ -114,6 +115,14 @@ def IsParsevalFrame (A : Type*) {E ι : Type*} [Fintype ι] [AddCommMonoid E] [S
 theorem isParsevalFrame_iff {A E ι : Type*} [Fintype ι] [AddCommMonoid E] [SMul A E] [Inner A E]
     {x : ι → E} : IsParsevalFrame A x ↔ ∀ z : E, ∑ i, inner A (x i) z • x i = z :=
   Iff.rfl
+
+/-- An `A`-linear map is determined by its values on a Parseval frame `x` of its domain:
+`T z = ∑ i, ⟪x i, z⟫_A • T (x i)`. -/
+theorem IsParsevalFrame.sum_inner_smul_map {A E F ι : Type*} [Semiring A] [Fintype ι]
+    [AddCommMonoid E] [Module A E] [Inner A E] [AddCommMonoid F] [Module A F] {x : ι → E}
+    (hx : IsParsevalFrame A x) (T : E →ₗ[A] F) (z : E) :
+    ∑ i, inner A (x i) z • T (x i) = T z := by
+  simp_rw [← map_smul, ← map_sum, isParsevalFrame_iff.mp hx z]
 
 end CStarModule
 
@@ -286,6 +295,16 @@ theorem isStarProjection_analysis_comp_synthesis (hx : IsParsevalFrame A x) :
     IsStarProjection ((analysis A x).comp (synthesis A x)) := by
   rw [← adjoint_analysis]
   refine isStarProjection_self_comp_adjoint_of_adjoint_comp_self_eq_id ?_
+  rw [adjoint_analysis]
+  exact hx.synthesis_comp_analysis_eq_id
+
+/-- The projection of a Parseval frame on the standard module has the range of the analysis
+operator. -/
+theorem rangeSubmodule_analysis_comp_synthesis (hx : IsParsevalFrame A x) :
+    ((analysis A x).comp (synthesis A x)).rangeSubmodule = (analysis A x).rangeSubmodule := by
+  refine SetLike.coe_injective ?_
+  rw [coe_rangeSubmodule, coe_rangeSubmodule, ← adjoint_analysis]
+  refine range_self_comp_adjoint_of_adjoint_comp_self_eq_id ?_
   rw [adjoint_analysis]
   exact hx.synthesis_comp_analysis_eq_id
 

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Chebotarev.Density.ResidueDegree
 public import TauCeti.NumberTheory.Chebotarev.SplitsCompletely
 import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.NormalClosure
-import TauCeti.RingTheory.Ideal.PrimesOver
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 
 /-!
 # Bauer's splitting criteria for inclusion of number fields
@@ -97,8 +97,8 @@ theorem le_iff_eventually_splitCompletely_imp_splitCompletely (E F : Intermediat
   have := IsGalois.of_algEquiv f
   rw [hle, le_iff_eventually_splitCompletely_imp_splitCompletely_of_isGalois E' F']
   apply eventually_congr <| Eventually.of_forall fun v ↦ ?_
-  rw [Ideal.ncard_primesOver_congr (RingOfIntegers.mapAlgEquiv e),
-    Ideal.ncard_primesOver_congr (RingOfIntegers.mapAlgEquiv f),
+  rw [v.asIdeal.ncard_primesOver_congr (RingOfIntegers.mapAlgEquiv e),
+    v.asIdeal.ncard_primesOver_congr (RingOfIntegers.mapAlgEquiv f),
     ← e.toLinearEquiv.finrank_eq, ← f.toLinearEquiv.finrank_eq]
 
 /-- **Cox Proposition 8.20(ii)** (the degree-one criterion). When `E/K` is Galois, `E ≤ F`
@@ -116,7 +116,8 @@ theorem le_iff_eventually_exists_inertiaDeg_eq_one_imp_splitCompletely (E F : In
   have := IsGalois.of_algEquiv e
   rw [hle, le_iff_eventually_exists_inertiaDeg_eq_one_imp_splitCompletely_of_isGalois E' F']
   apply eventually_congr <| Eventually.of_forall fun v ↦ ?_
-  rw [f.exists_inertiaDeg_eq_congr, Ideal.ncard_primesOver_congr (RingOfIntegers.mapAlgEquiv e),
+  rw [f.exists_inertiaDeg_eq_congr,
+    v.asIdeal.ncard_primesOver_congr (RingOfIntegers.mapAlgEquiv e),
     ← e.toLinearEquiv.finrank_eq]
 
 end IntermediateField

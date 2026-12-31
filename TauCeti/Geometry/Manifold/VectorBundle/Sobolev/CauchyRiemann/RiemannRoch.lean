@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Evaluation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.LineReduction
@@ -17,6 +18,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Holomorphic
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Orientation
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.ModelFiber
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Trivial.Index
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
 
@@ -39,7 +41,8 @@ sphere, `χ(M) = 2`, the line-bundle formula reads `ind D = 2 (d + 1)`. On the h
 bundle, `c₁(TM)[M] = χ(M)`
 (`TauCeti.evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar`), so every operator
 has index `χ(M) + 2 χ(M) = 3 χ(M)`. On the sphere this is `6`, and the operator is onto with a
-kernel of real dimension `6`.
+kernel of real dimension `6`; for `χ(M) > 0` the operator `∂bar` on the tangent bundle is also
+onto on smooth sections (`TauCeti.dbarSmoothL_tangentSpace_surjective_of_eulerChar_pos`).
 
 The proof does not twist the operator at points. Call an integer `i` an index in degree `d` if some
 smooth real Cauchy–Riemann operator on some smooth complex line bundle of degree `d` has index `i`.
@@ -87,8 +90,7 @@ embedded pseudoholomorphic curve `C` of any genus it gives the normal index
 `χ(C) + 2 c₁(N)[C]`, which by the adjunction formula is `C · C - κ · C`. On the sphere, for
 `c₁(N)[C] ≥ -1`, it supplies the hypothesis `2 (d + 1) ≤ ind D` of the automatic regularity
 results of `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Evaluation` and of the
-incidence sign (`TauCeti.IsRealCauchyRiemannOperator.`
-`incidenceSign_of_isComplexLinearOperator_of_le_index`).
+incidence sign (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_one_of_le_index`).
 
 ## Main results
 
@@ -104,6 +106,8 @@ incidence sign (`TauCeti.IsRealCauchyRiemannOperator.`
   `finrank_ker_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two`:
   on the tangent bundle of the sphere, `ind D = 6`, the cokernel vanishes and the kernel has
   dimension `6`.
+* `TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq_of_eulerChar_eq_two`: on the sphere,
+  the smooth vector fields `a` with `∂bar a = 0` take every value at every point.
 
 ## References
 
@@ -596,6 +600,44 @@ theorem finrank_ker_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two (hχ : eule
   (ContinuousLinearMap.finrank_ker_eq_iff_index_eq (hD.sobolevL A hDs volume p)
     (sobolevL_tangentSpace_surjective_of_eulerChar_pos A hD hDs (by omega) hp hp_top)).2 <| by
       exact_mod_cast index_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two A hD hDs hχ hp hp_top
+
+/-- **`∂bar` on the tangent bundle is onto on smooth sections.** On a compact connected Riemann
+surface `M` with `χ(M) > 0`, every smooth `(0,1)`-form with values in the holomorphic tangent bundle
+is `∂bar a` for a smooth vector field `a`. -/
+theorem _root_.TauCeti.dbarSmoothL_tangentSpace_surjective_of_eulerChar_pos
+    (hχ : 0 < eulerChar M) :
+    Function.Surjective (dbarSmoothL ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type)) := by
+  have : ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) 𝓘(ℝ, ℂ) :=
+    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ (𝕜' := ℂ) inferInstance
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ)
+    (V := (TangentSpace 𝓘(ℂ, ℂ) : M → Type))
+  rw [dbarSmoothL_def, IsRealCauchyRiemannOperator.smoothL_surjective_iff_sobolevL_surjective A _ _
+    (p := 2) (by norm_num) (by norm_num)]
+  exact IsRealCauchyRiemannOperator.sobolevL_tangentSpace_surjective_of_eulerChar_pos A _ _ hχ
+    (by norm_num) (by norm_num)
+
+/-- **Holomorphic vector fields on the sphere with a prescribed value.** On a compact connected
+Riemann surface `M` with `χ(M) = 2`, every tangent vector `v` at a point `y` is the value at `y` of
+a smooth vector field `a` with `∂bar a = 0`. -/
+theorem _root_.TauCeti.exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq_of_eulerChar_eq_two
+    (hχ : eulerChar M = 2) (y : M) (v : TangentSpace 𝓘(ℂ, ℂ) y) :
+    ∃ a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, (TangentSpace 𝓘(ℂ, ℂ) : M → Type)⟯,
+      dbarSmoothL ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) a = 0 ∧ a y = v := by
+  have : ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) 𝓘(ℝ, ℂ) :=
+    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ (𝕜' := ℂ) inferInstance
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ)
+    (V := (TangentSpace 𝓘(ℂ, ℂ) : M → Type))
+  have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
+  have hd := contMDiffCovariantDerivativeOn_dbarSection (E := ℂ) (F := ℂ) (n := ∞)
+    (V := (TangentSpace 𝓘(ℂ, ℂ) : M → Type)) (by simp) le_rfl
+  have hind := index_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two A
+    isRealCauchyRiemannOperator_dbarSection hd hχ (p := 2) (by norm_num) (by norm_num)
+  obtain ⟨s, hs, hs0, hsy⟩ := exists_contMDiff_apply_eq_of_le_index A
+    isRealCauchyRiemannOperator_dbarSection hd (p := 2)
+    evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar (by norm_num) (by omega)
+    (by rw [hind, hχ]; norm_num) y v
+  exact ⟨⟨s, hs⟩, Subtype.ext (ContMDiffSection.ext fun x ↦
+    (ContMDiffSection.dbarSmoothL_apply _ x).trans (hs0 x)), hsy⟩
 
 end Tangent
 

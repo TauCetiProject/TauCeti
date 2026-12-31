@@ -13,7 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
@@ -37,10 +37,15 @@ where `Hh₀` is `TauCeti.repeatedGaussianIntegral` of order zero. We use
 
 ## Main results
 
+* `Complex.integrable_cexp_neg_sq_div_four_add_mul`: `s ↦ e^{−s²/4 + izs}` is integrable on `ℝ`
+  for every complex `z`.
 * `TauCeti.integral_Ioi_cexp_neg_sq_div_four_add_mul_eq_faddeeva`:
   `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)` for every complex `z`.
 * `TauCeti.faddeeva_eq_integral`, `TauCeti.faddeeva_eq_integral_Ioi`: DLMF 7.7.2, both forms.
 * `TauCeti.Complex.erfc_eq_mul_integral`: DLMF 7.7.1.
+* `TauCeti.Complex.norm_erfc_le_one`: `|erfc z| ≤ 1` for `|ph z| ≤ π/4`.
+* `TauCeti.integral_cexp_neg_sq_mul_sq_div_sq_add_sq`: its scaled form
+  `∫₀^∞ e^{−w²t²}/(t² + x²) dt = π/(2x) e^{w²x²} erfc(wx)` for real `x > 0`.
 
 ## References
 
@@ -64,6 +69,15 @@ open Complex MeasureTheory Set Filter
 open scoped Real Topology
 
 namespace TauCeti
+
+/-- The integrand `e^{−s²/4 + izs}` of the half-line Gaussian integral of the Faddeeva function is
+integrable on the whole line, for every complex `z`. -/
+theorem _root_.Complex.integrable_cexp_neg_sq_div_four_add_mul (z : ℂ) :
+    Integrable fun s : ℝ ↦ cexp (-(s : ℂ) ^ 2 / 4 + I * z * s) := by
+  refine (integrable_cexp_quadratic' (b := -(1 / 4)) (by norm_num) (I * z) 0).congr
+    (.of_forall fun s ↦ ?_)
+  dsimp only
+  ring_nf
 
 /-- **The half-line Gaussian integral of the Faddeeva function**: for every complex `z`,
 `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)`. -/
@@ -237,8 +251,7 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
       2 / π * cexp (-z ^ 2) * ∫ t in Ioi (0 : ℝ), cexp (-z ^ 2 * t ^ 2) / (t ^ 2 + 1) := by
   have hre : 0 ≤ z.re := (abs_nonneg _).trans hz
   have hre2 : 0 ≤ (z ^ 2).re := by
-    rw [sq, mul_re]
-    nlinarith [abs_le.1 hz]
+    simpa only [sq, mul_re, sub_nonneg] using sq_le_sq.2 (hz.trans (le_abs_self _))
   -- the points `z + ε`, `ε > 0`, lie in the open sector
   have hpos (ε : ℝ) (hε : 0 < ε) : 0 < (z + ε).re ∧ 0 < ((z + ε) ^ 2).re := by
     refine ⟨by rw [add_re, ofReal_re]; linarith, ?_⟩
@@ -272,5 +285,52 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
   refine tendsto_nhds_unique (hc _ Complex.differentiable_erfc.continuous) (hR.congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with ε hε
   exact (Complex.erfc_eq_mul_integral_of_re_pos (hpos ε hε).1 (hpos ε hε).2).symm
+
+/-- `|erfc z| ≤ 1` in the closed sector `|ph z| ≤ π/4`. -/
+theorem Complex.norm_erfc_le_one {z : ℂ} (hz : |z.im| ≤ z.re) : ‖Complex.erfc z‖ ≤ 1 := by
+  have hre : 0 ≤ (z * √2).re := by
+    rw [re_mul_ofReal]
+    exact mul_nonneg ((abs_nonneg _).trans hz) (Real.sqrt_nonneg 2)
+  have hexp : Real.exp (((z * √2).im ^ 2 - (z * √2).re ^ 2) / 2) ≤ 1 := by
+    rw [Real.exp_le_one_iff, im_mul_ofReal, re_mul_ofReal, mul_pow, mul_pow]
+    have hsq : z.im ^ 2 ≤ z.re ^ 2 := sq_le_sq.2 (hz.trans (le_abs_self _))
+    have h2 : z.im ^ 2 * √2 ^ 2 ≤ z.re ^ 2 * √2 ^ 2 := by gcongr
+    linarith
+  have hc : 0 < √(π / 2) := by positivity
+  have h := norm_repeatedGaussianIntegral_le 0 hre
+  rw [repeatedGaussianIntegral_zero_eq_erfc, repeatedGaussianIntegral_zero_zero, ofReal_re,
+    mul_div_cancel_right₀ z (Complex.ofReal_sqrt_ne_zero two_pos), norm_mul, norm_real,
+    Real.norm_of_nonneg hc.le, mul_comm] at h
+  exact (le_of_mul_le_mul_right h hc).trans hexp
+
+/-- **The scaled form of DLMF 7.7.1**: for real `x > 0` and `|ph w| ≤ π/4`, written as
+`|Im w| ≤ Re w`, `∫₀^∞ e^{−w²t²}/(t² + x²) dt = π/(2x) e^{w²x²} erfc(wx)`. -/
+theorem integral_cexp_neg_sq_mul_sq_div_sq_add_sq {w : ℂ} (hw : |w.im| ≤ w.re) {x : ℝ}
+    (hx : 0 < x) :
+    ∫ t in Ioi (0 : ℝ), cexp (-w ^ 2 * t ^ 2) / (t ^ 2 + x ^ 2) =
+      π / (2 * x) * cexp (w ^ 2 * x ^ 2) * Complex.erfc (w * x) := by
+  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
+  have hwx : |(w * x).im| ≤ (w * x).re := by
+    rw [im_mul_ofReal, re_mul_ofReal, abs_mul, abs_of_pos hx]
+    gcongr
+  -- the substitution `t = x s`
+  have hsub := integral_comp_mul_left_Ioi
+    (fun t : ℝ ↦ cexp (-w ^ 2 * t ^ 2) / (t ^ 2 + x ^ 2)) 0 hx
+  rw [mul_zero, real_smul, ofReal_inv, eq_inv_mul_iff_mul_eq₀ hx0] at hsub
+  have hcongr (s : ℝ) : cexp (-w ^ 2 * (x * s : ℝ) ^ 2) / ((x * s : ℝ) ^ 2 + x ^ 2) =
+      (x ^ 2 : ℂ)⁻¹ * (cexp (-(w * x) ^ 2 * s ^ 2) / (s ^ 2 + 1)) := by
+    push_cast
+    rw [show ((x : ℂ) * s) ^ 2 + x ^ 2 = x ^ 2 * (s ^ 2 + 1) by ring, div_mul_eq_div_div_swap,
+      div_eq_inv_mul _ ((x : ℂ) ^ 2)]
+    ring_nf
+  have hE : cexp (w ^ 2 * x ^ 2) * cexp (-(w * x) ^ 2) = 1 := by
+    rw [← Complex.exp_add, mul_pow, add_neg_cancel, Complex.exp_zero]
+  rw [← hsub, Complex.erfc_eq_mul_integral hwx]
+  simp only [hcongr, integral_const_mul]
+  generalize ∫ s in Ioi (0 : ℝ), cexp (-(w * x) ^ 2 * s ^ 2) / (s ^ 2 + 1) = A
+  generalize cexp (w ^ 2 * x ^ 2) = E at *
+  generalize cexp (-(w * x) ^ 2) = F at *
+  field_simp
+  linear_combination -A * hE
 
 end TauCeti

@@ -26,7 +26,9 @@ That `AC*` and `ACG*` functions are `VBG*` (`TauCeti.AbsContStarOn.isVBGStarOn`,
 `TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation`. With these, the results here are
 the forward half of B. S. Thomson, *Real Functions*, LNM 1170, Springer 1985, Theorem (45.3),
 p. 106, characterization (ii) (`ACG*` is `VBG*` together with property (N)), which Thomson
-attributes to S. Saks, *Theory of the Integral*, Chapter VII. None of them needs `F` to be
+attributes to S. Saks, *Theory of the Integral*, Chapter VII; the converse is
+`TauCeti.isACGStarOn_iff_isVBGStarOn_and_hasLusinN` in
+`TauCeti.Analysis.BoxIntegral.Descriptive.BanachZarecki`. None of the results here needs `F` to be
 continuous outside `E`, nor `E` to be bounded or closed.
 
 ## Main results

@@ -8,10 +8,12 @@ module
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Tower
-import TauCeti.AlgebraicGeometry.GroupScheme.Separated
+import all TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Iterated
 import TauCeti.CategoryTheory.Functor.InverseSystem
 import TauCeti.CategoryTheory.Functor.OfSequence
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Zpow
 
 /-!
 # Barsotti–Tate groups
@@ -28,6 +30,8 @@ definition.
 * `TauCeti.AlgebraicGeometry.BarsottiTate S p h`: Barsotti–Tate groups of height `h` over `S`.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.diagram`: the inductive system `ℕ ⥤ _` of levels.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.mulP`: multiplication by `p` from `Gᵥ₊₁` to `Gᵥ`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.mulPDiagram`: the projective system `ℕᵒᵖ ⥤ _` of levels,
+  with these multiplications by `p` as transitions.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.baseChange`: base change along a morphism of schemes.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.ofTorsion`: the Barsotti–Tate group `G[p^∞]` of a
   commutative group scheme `G` whose `p ^ v`-torsion is finite locally free of rank `p ^ (h * v)`
@@ -37,13 +41,20 @@ definition.
 
 * `TauCeti.AlgebraicGeometry.BarsottiTate.exists_comp_transition_iff`: a point of `Gᵥ₊₁` comes
   from `Gᵥ` exactly when it is killed by `p ^ v`.
-* `TauCeti.AlgebraicGeometry.BarsottiTate.exists_comp_diagram_map_iff`: more generally, a point
-  of `Gᵥ₊ₖ` comes from `Gᵥ` exactly when it is killed by `p ^ v`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.exists_comp_diagram_map_iff`,
+  `TauCeti.AlgebraicGeometry.BarsottiTate.isPullback_diagram_map`: more generally, for `v ≤ w`, a
+  point of `G_w` comes from `Gᵥ` exactly when it is killed by `p ^ v`, that is, `Gᵥ` is the
+  scheme-theoretic kernel of multiplication by `p ^ v` on `G_w`.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.isPullback_mulP`: the multiplications by `p` from `Gᵥ₊₁`
+  to `Gᵥ` are base changes of one another along the inclusions of the levels.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.isClosedImmersion_transition_hom_hom_hom_left`: the
   transitions are closed immersions.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.zpow_eq_one`: the level `Gᵥ` is killed by `p ^ v`.
 * `TauCeti.AlgebraicGeometry.BarsottiTate.isIso_level_zero_structureMap`: the level `G₀` is the
   trivial group scheme.
+* `TauCeti.AlgebraicGeometry.BarsottiTate.baseChange_diagram_map`,
+  `TauCeti.AlgebraicGeometry.BarsottiTate.baseChange_mulPDiagram_map`: formation of the inductive
+  and of the projective system of levels commutes with base change.
 
 ## Implementation notes
 
@@ -99,14 +110,6 @@ instance mono_transition (v : ℕ) : Mono (G.transition v) :=
   (FiniteFlatCommGroupScheme.toGrp S ⋙ Grp.forget (Over S)).mono_of_mono_map
     (G.mono_transition_hom_hom_hom v)
 
-/-- **The transitions of a Barsotti–Tate group are closed immersions** on underlying schemes:
-each is the fibre over the unit section of the finite, hence separated, group scheme `Gᵥ₊₁`. -/
-instance isClosedImmersion_transition_hom_hom_hom_left (v : ℕ) :
-    IsClosedImmersion (G.transition v).hom.hom.hom.left :=
-  have : IsSeparated (G.level (v + 1)).toOver.hom := .of_isAffineHom (G.level (v + 1)).structureMap
-  MorphismProperty.of_isPullback ((G.isPullback_transition v).map (Over.forget S)).flip
-    (isClosedImmersion_one_of_isSeparated _)
-
 /-- **The points of a level of a Barsotti–Tate group.** A point of `Gᵥ₊₁` factors through the
 transition `Gᵥ ⟶ Gᵥ₊₁` if and only if it is killed by `p ^ v`. -/
 theorem exists_comp_transition_iff {v : ℕ} {Z : Over S} (x : Z ⟶ (G.level (v + 1)).toOver) :
@@ -138,7 +141,7 @@ instance isIso_level_zero_structureMap : IsIso (G.level 0).structureMap := by
   rw [G.finrank_level, Nat.mul_zero, pow_zero, Pi.one_apply]
 
 /-- **The inductive system of levels** `G₀ ⟶ G₁ ⟶ G₂ ⟶ ⋯` of a Barsotti–Tate group. -/
-@[expose]
+@[expose, implicit_reducible]
 noncomputable def diagram : ℕ ⥤ FiniteFlatCommGroupScheme S :=
   Functor.ofSequence G.transition
 
@@ -153,39 +156,44 @@ theorem diagram_map_homOfLE_succ (v : ℕ) :
     G.diagram.map (homOfLE (Nat.le_succ v)) = G.transition v :=
   Functor.ofSequence_map_homOfLE_succ _ v
 
-/-- The arrow `v ⟶ v + (k + 1)` of the inductive system of levels is the arrow `v ⟶ v + k`
-followed by the transition `Gᵥ₊ₖ ⟶ Gᵥ₊ₖ₊₁`. -/
-theorem diagram_map_homOfLE_add_succ (v k : ℕ) :
-    G.diagram.map (homOfLE (Nat.le_add_right v (k + 1))) =
-      G.diagram.map (homOfLE (Nat.le_add_right v k)) ≫ G.transition (v + k) :=
-  Functor.ofSequence_map_homOfLE_le_succ G.transition (Nat.le_add_right v k)
+/-- For `v ≤ w`, the arrow `v ⟶ w + 1` of the inductive system of levels is the arrow `v ⟶ w`
+followed by the transition from `G_w` to `G_{w+1}`. -/
+theorem diagram_map_homOfLE_le_succ {v w : ℕ} (hvw : v ≤ w) :
+    G.diagram.map (homOfLE (hvw.trans w.le_succ)) = G.diagram.map (homOfLE hvw) ≫ G.transition w :=
+  Functor.ofSequence_map_homOfLE_le_succ G.transition hvw
+
+/-- The underlying morphism of schemes over `S` of every arrow of the inductive system of levels is
+a monomorphism. -/
+instance mono_diagram_map_hom_hom_hom {v w : ℕ} (f : v ⟶ w) :
+    Mono (G.diagram.map f).hom.hom.hom :=
+  MorphismProperty.ofSequence_map_mem ((MorphismProperty.monomorphisms (Over S)).inverseImage
+    (FiniteFlatCommGroupScheme.toGrp S ⋙ Grp.forget (Over S))) G.mono_transition_hom_hom_hom f
 
 /-- Every arrow of the inductive system of levels is a monomorphism. -/
-instance mono_diagram_map {v w : ℕ} (f : v ⟶ w) : Mono (G.diagram.map f) := by
-  -- dually, the opposite tower `G.diagram.op` has epimorphic transitions
-  rw [← op_epi_iff]
-  refine Functor.epi_map_homOfLE_op (F := G.diagram.op) (fun n ↦ (op_epi_iff _).2 ?_) (leOfHom f)
-  rw [Quiver.Hom.unop_op, diagram_map_homOfLE_succ]
-  exact G.mono_transition n
+instance mono_diagram_map {v w : ℕ} (f : v ⟶ w) : Mono (G.diagram.map f) :=
+  (FiniteFlatCommGroupScheme.toGrp S ⋙ Grp.forget (Over S)).mono_of_mono_map
+    (G.mono_diagram_map_hom_hom_hom f)
 
-/-- **The points of a level of a Barsotti–Tate group, in every later level.** A point of `Gᵥ₊ₖ`
-factors through the arrow `Gᵥ ⟶ Gᵥ₊ₖ` of the inductive system if and only if it is killed by
+/-- **The points of a level of a Barsotti–Tate group, in every later level.** For `v ≤ w`, a point
+of `G_w` factors through the arrow `Gᵥ ⟶ G_w` of the inductive system if and only if it is killed by
 `p ^ v`. -/
-theorem exists_comp_diagram_map_iff {v k : ℕ} {Z : Over S}
-    (x : Z ⟶ (G.diagram.obj (v + k)).toOver) :
-    (∃ y : Z ⟶ (G.diagram.obj v).toOver,
-      y ≫ (G.diagram.map (homOfLE (Nat.le_add_right v k))).hom.hom.hom = x) ↔
+theorem exists_comp_diagram_map_iff {v w : ℕ} (f : v ⟶ w) {Z : Over S}
+    (x : Z ⟶ (G.level w).toOver) :
+    (∃ y : Z ⟶ (G.level v).toOver, y ≫ (G.diagram.map f).hom.hom.hom = x) ↔
       x ^ ((p : ℤ) ^ v) = 1 := by
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨y, rfl⟩
     have hy : y ^ ((p : ℤ) ^ v) = 1 := G.zpow_eq_one (v := v) y
     rw [← GrpObj.zpow_comp, hy, MonObj.one_comp]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f)
+  obtain rfl := Subsingleton.elim f (homOfLE (Nat.le_add_right v k))
   induction k with
   | zero =>
     refine ⟨x, ?_⟩
     rw [Subsingleton.elim (homOfLE (Nat.le_add_right v 0)) (𝟙 v),
       CategoryTheory.Functor.map_id]
-    simp
+    -- the identity of a level is the identity of its underlying scheme by definition
+    exact Category.comp_id x
   | succ k ih =>
     have hx' : x ^ ((p : ℤ) ^ (v + k)) = 1 := by
       obtain ⟨c, hc⟩ := pow_dvd_pow (p : ℤ) (Nat.le_add_right v k)
@@ -196,12 +204,39 @@ theorem exists_comp_diagram_map_iff {v k : ℕ} {Z : Over S}
       exact hx
     obtain ⟨z, rfl⟩ := ih y hy
     refine ⟨z, ?_⟩
-    rw [diagram_map_homOfLE_add_succ]
+    rw [G.diagram_map_homOfLE_le_succ (Nat.le_add_right v k)]
     -- the forgetful functor to `Over S` sends a homomorphism `φ` to `φ.hom.hom.hom`, and the
-    -- targets `G.diagram.obj (v + (k + 1))` and `G.level (v + k + 1)` agree (`diagram_obj`)
+    -- objects `G.diagram.obj w` and `G.level w` agree (`diagram_obj`)
     exact (congrArg (z ≫ ·) ((FiniteFlatCommGroupScheme.toGrp S ⋙ Grp.forget (Over S)).map_comp
       (G.diagram.map (homOfLE (Nat.le_add_right v k))) (G.transition (v + k)))).trans
         (Category.assoc _ _ _).symm
+
+/-- **The level `Gᵥ` is the `p ^ v`-torsion of every later level**: for `v ≤ w`, the arrow
+`Gᵥ ⟶ G_w` of the inductive system is the fibre of multiplication by `p ^ v` on `G_w` over the unit
+section. -/
+theorem isPullback_diagram_map {v w : ℕ} (f : v ⟶ w) :
+    IsPullback (G.diagram.map f).hom.hom.hom (toUnit (G.level v).toOver)
+      (𝟙 (G.level w).toOver ^ ((p : ℤ) ^ v)) η[(G.level w).toOver] := by
+  have key {Z : Over S} (x : Z ⟶ (G.level w).toOver) :
+      x ≫ 𝟙 _ ^ ((p : ℤ) ^ v) = toUnit Z ≫ η ↔
+        ∃ y : Z ⟶ (G.level v).toOver, y ≫ (G.diagram.map f).hom.hom.hom = x := by
+    rw [GrpObj.comp_zpow, Category.comp_id, ← Hom.one_def, exists_comp_diagram_map_iff]
+  refine .mk' (((key _).2 ⟨𝟙 _, Category.id_comp _⟩).trans (toUnit_unique _ _ =≫ _))
+    (fun _ _ _ h _ ↦ (cancel_mono _).1 h) fun Z x u hx ↦ ?_
+  obtain ⟨y, hy⟩ := (key x).1 (hx.trans (toUnit_unique _ _ =≫ _))
+  exact ⟨y, hy, toUnit_unique _ _⟩
+
+/-- **The arrows of the inductive system of levels are closed immersions** on underlying schemes,
+being finite monomorphisms. -/
+instance isClosedImmersion_diagram_map_hom_hom_hom_left {v w : ℕ} (f : v ⟶ w) :
+    IsClosedImmersion (G.diagram.map f).hom.hom.hom.left :=
+  (IsClosedImmersion.iff_isFinite_and_mono _).mpr ⟨inferInstance, inferInstance⟩
+
+/-- **The transitions of a Barsotti–Tate group are closed immersions** on underlying schemes. -/
+instance isClosedImmersion_transition_hom_hom_hom_left (v : ℕ) :
+    IsClosedImmersion (G.transition v).hom.hom.hom.left := by
+  rw [← diagram_map_homOfLE_succ]
+  infer_instance
 
 /-! ### Multiplication by `p` -/
 
@@ -234,9 +269,100 @@ theorem mulP_hom_hom_hom_transition (v : ℕ) :
 multiplication by `p` on `Gᵥ`. -/
 @[reassoc (attr := simp)]
 theorem transition_hom_hom_hom_mulP (v : ℕ) :
-    (G.transition v).hom.hom.hom ≫ (G.mulP v).hom.hom.hom = 𝟙 (G.level v).toOver ^ (p : ℤ) := by
-  rw [← cancel_mono (G.transition v).hom.hom.hom, Category.assoc, mulP_hom_hom_hom_transition,
-    GrpObj.comp_zpow, GrpObj.zpow_comp, Category.comp_id, Category.id_comp]
+    (G.transition v).hom.hom.hom ≫ (G.mulP v).hom.hom.hom = 𝟙 (G.level v).toOver ^ (p : ℤ) :=
+  GrpObj.comp_eq_id_zpow_of_comp_eq_id_zpow (G.mulP_hom_hom_hom_transition v)
+
+/-- **The projective system of levels** `⋯ ⟶ G₂ ⟶ G₁ ⟶ G₀` of a Barsotti–Tate group, with
+transitions the multiplications by `p` from `Gᵥ₊₁` to `Gᵥ`. The arrow `G_w ⟶ G_t`, for `t ≤ w`, is
+induced by multiplication by `p ^ (w - t)` on `G_w`. -/
+@[expose, implicit_reducible]
+noncomputable def mulPDiagram : ℕᵒᵖ ⥤ FiniteFlatCommGroupScheme S :=
+  -- `Functor.ofOpSequence` is not reducible: `delta%` unfolds it, so that the values of the functor
+  -- are recognized as the levels.
+  delta% Functor.ofOpSequence G.mulP
+
+/-- The projective system of levels has the levels as its values. -/
+@[simp]
+theorem mulPDiagram_obj (v : ℕᵒᵖ) : G.mulPDiagram.obj v = G.level v.unop :=
+  (rfl)
+
+/-- The arrow `v + 1 ⟶ v` of the projective system of levels is multiplication by `p` from `Gᵥ₊₁`
+to `Gᵥ`. -/
+@[simp]
+theorem mulPDiagram_map_homOfLE_succ (v : ℕ) :
+    G.mulPDiagram.map (homOfLE (Nat.le_succ v)).op = G.mulP v :=
+  Functor.ofOpSequence_map_homOfLE_succ _ v
+
+/-- For `t ≤ w`, the arrow `w + 1 ⟶ t` of the projective system of levels is multiplication by `p`
+from `G_{w+1}` to `G_w` followed by the arrow `w ⟶ t`. -/
+theorem mulPDiagram_map_homOfLE_le_succ {t w : ℕ} (htw : t ≤ w) :
+    G.mulPDiagram.map (homOfLE (htw.trans w.le_succ)).op =
+      G.mulP w ≫ G.mulPDiagram.map (homOfLE htw).op := by
+  rw [← mulPDiagram_map_homOfLE_succ, G.mulPDiagram.map_homOfLE_op_comp_map_homOfLE_op]
+
+/-- For `t ≤ w`, the arrow `G_w ⟶ G_t` of the projective system of levels, followed by the arrow
+`G_t ⟶ G_w` of the inductive system, is multiplication by `p ^ (w - t)` on `G_w`. -/
+@[reassoc (attr := simp)]
+theorem mulPDiagram_map_hom_hom_hom_diagram_map {t w : ℕ} (f : t ⟶ w) :
+    (G.mulPDiagram.map f.op).hom.hom.hom ≫ (G.diagram.map f).hom.hom.hom =
+      𝟙 (G.level w).toOver ^ ((p : ℤ) ^ (w - t)) := by
+  suffices H : ∀ (w : ℕ) (hw : t ≤ w), (G.mulPDiagram.map (homOfLE hw).op).hom.hom.hom ≫
+      (G.diagram.map (homOfLE hw)).hom.hom.hom = 𝟙 (G.level w).toOver ^ ((p : ℤ) ^ (w - t)) from
+    H w (leOfHom f)
+  intro w hw
+  induction w, hw using Nat.le_induction with
+  | base =>
+    simp only [homOfLE_refl, op_id, CategoryTheory.Functor.map_id, Nat.sub_self, pow_zero, zpow_one]
+    -- the identity of a level is the identity of its underlying scheme by definition
+    exact Category.id_comp _
+  | succ n hn ih =>
+    rw [G.mulPDiagram_map_homOfLE_le_succ hn, G.diagram_map_homOfLE_le_succ hn]
+    simp only [FiniteFlatCommGroupScheme.comp_hom, Grp.comp_hom_hom, Category.assoc]
+    rw [reassoc_of% ih, GrpObj.zpow_comp, Category.id_comp (G.transition n).hom.hom.hom,
+      GrpObj.comp_zpow, mulP_hom_hom_hom_transition, ← zpow_mul, Nat.succ_sub hn, pow_succ']
+
+/-- For `t ≤ w`, the arrow `G_t ⟶ G_w` of the inductive system of levels, followed by the arrow
+`G_w ⟶ G_t` of the projective system, is multiplication by `p ^ (w - t)` on `G_t`. -/
+@[reassoc (attr := simp)]
+theorem diagram_map_hom_hom_hom_mulPDiagram_map {t w : ℕ} (f : t ⟶ w) :
+    (G.diagram.map f).hom.hom.hom ≫ (G.mulPDiagram.map f.op).hom.hom.hom =
+      𝟙 (G.level t).toOver ^ ((p : ℤ) ^ (w - t)) :=
+  GrpObj.comp_eq_id_zpow_of_comp_eq_id_zpow (G.mulPDiagram_map_hom_hom_hom_diagram_map f)
+
+/-- For `v ≤ w`, the arrow `Gᵥ₊ₖ ⟶ Gᵥ` induced by multiplication by `p ^ k` is the base change of
+the arrow `G_{w+k} ⟶ G_w` along the inclusion `Gᵥ ⟶ G_w`. Thus multiplication by `p ^ k` on the
+union of the levels restricts to the arrow `Gᵥ₊ₖ ⟶ Gᵥ` over the level `Gᵥ`. -/
+theorem isPullback_mulPDiagram_map {v w v' w' k : ℕ} (hv : v + k = v') (hw : w + k = w')
+    (f : v ⟶ w) (f' : v' ⟶ w') (a : v ⟶ v') (b : w ⟶ w') :
+    IsPullback (G.diagram.map f').hom.hom.hom (G.mulPDiagram.map a.op).hom.hom.hom
+      (G.mulPDiagram.map b.op).hom.hom.hom (G.diagram.map f).hom.hom.hom := by
+  -- `Gᵥ` and `Gᵥ₊ₖ` are kernels of powers of `p` on `G_{w+k}`, where the claim is formal
+  refine .of_comp_mono (G.diagram.map b).hom.hom.hom ?_
+  have hfb : (G.diagram.map f).hom.hom.hom ≫ (G.diagram.map b).hom.hom.hom =
+      (G.diagram.map (f ≫ b)).hom.hom.hom := by
+    rw [Functor.map_comp, FiniteFlatCommGroupScheme.comp_hom, Grp.comp_hom_hom]
+  have haf : (G.diagram.map a).hom.hom.hom ≫ (G.diagram.map f').hom.hom.hom =
+      (G.diagram.map (f ≫ b)).hom.hom.hom := by
+    rw [Subsingleton.elim (f ≫ b) (a ≫ f'), Functor.map_comp, FiniteFlatCommGroupScheme.comp_hom,
+      Grp.comp_hom_hom]
+  have hα : (G.mulPDiagram.map a.op).hom.hom.hom ≫ (G.diagram.map (f ≫ b)).hom.hom.hom =
+      (G.diagram.map f').hom.hom.hom ^ ((p : ℤ) ^ k) := by
+    rw [← haf, mulPDiagram_map_hom_hom_hom_diagram_map_assoc, GrpObj.zpow_comp,
+      show v' - v = k by lia]
+    -- `G.diagram.obj v'` and `G.level v'` agree (`diagram_obj`)
+    exact congrArg (· ^ _) (Category.id_comp _)
+  have hA' := G.isPullback_diagram_map f'
+  rw [show (p : ℤ) ^ v' = p ^ k * p ^ v by rw [← hv, Nat.add_comm, pow_add]] at hA'
+  rw [mulPDiagram_map_hom_hom_hom_diagram_map, hfb, show w' - w = k by lia]
+  exact GrpObj.isPullback_id_zpow hα (G.isPullback_diagram_map (f ≫ b)) hA'
+
+/-- For `v ≤ w`, multiplication by `p` from `Gᵥ₊₁` to `Gᵥ` is the base change of multiplication by
+`p` from `G_{w+1}` to `G_w` along the inclusion `Gᵥ ⟶ G_w`. -/
+theorem isPullback_mulP {v w : ℕ} (f : v ⟶ w) (f' : v + 1 ⟶ w + 1) :
+    IsPullback (G.diagram.map f').hom.hom.hom (G.mulP v).hom.hom.hom
+      (G.mulP w).hom.hom.hom (G.diagram.map f).hom.hom.hom := by
+  rw [← mulPDiagram_map_homOfLE_succ, ← mulPDiagram_map_homOfLE_succ]
+  exact G.isPullback_mulPDiagram_map rfl rfl f f' _ _
 
 /-! ### Base change -/
 
@@ -246,7 +372,7 @@ variable {T : Scheme.{u}} (f : T ⟶ S)
 
 /-- **Base change of a Barsotti–Tate group** along a morphism of schemes `f : T ⟶ S`: its levels
 are the base changes of the levels, with the base-changed transitions. -/
-@[expose]
+@[expose, implicit_reducible]
 noncomputable def baseChange : BarsottiTate T p h where
   level v := (G.level v).baseChange f
   transition v := (FiniteFlatCommGroupScheme.baseChangeFunctor f).map (G.transition v)
@@ -279,6 +405,41 @@ theorem baseChange_transition (v : ℕ) :
     (G.baseChange f).transition v =
       (FiniteFlatCommGroupScheme.baseChangeFunctor f).map (G.transition v) :=
   (rfl)
+
+-- The next three lemmas are not simp lemmas: `simp` would go on to unfold the base-changed arrow
+-- (`FiniteFlatCommGroupScheme.baseChangeFunctor_map_hom`), and the simp lemmas about the arrows of
+-- the systems of levels would no longer apply to `G.baseChange f`.
+
+/-- The arrows of the inductive system of levels of the base change are the base changes of the
+arrows of the inductive system of levels. -/
+theorem baseChange_diagram_map {v w : ℕ} (i : v ⟶ w) :
+    (G.baseChange f).diagram.map i =
+      (FiniteFlatCommGroupScheme.baseChangeFunctor f).map (G.diagram.map i) :=
+  (Functor.map_ofSequence_map (FiniteFlatCommGroupScheme.baseChangeFunctor f) G.transition i).symm
+
+/-- Multiplication by `p` between consecutive levels of the base change is the base change of
+multiplication by `p` between the levels. -/
+theorem baseChange_mulP (v : ℕ) :
+    (G.baseChange f).mulP v = (FiniteFlatCommGroupScheme.baseChangeFunctor f).map (G.mulP v) := by
+  rw [← cancel_mono ((G.baseChange f).transition v)]
+  conv_rhs => rw [baseChange_transition, ← Functor.map_comp]
+  refine FiniteFlatCommGroupScheme.hom_ext _ _ (Grp.hom_ext _ _ ?_)
+  -- on group objects, base change is `Over.pullback f`, which preserves multiplication by `p`
+  rw [FiniteFlatCommGroupScheme.comp_hom, Grp.comp_hom_hom, mulP_hom_hom_hom_transition,
+    FiniteFlatCommGroupScheme.map_grp, Functor.mapGrp_map_hom_hom,
+    FiniteFlatCommGroupScheme.comp_hom, Grp.comp_hom_hom, mulP_hom_hom_hom_transition]
+  -- the base-changed level is the image of the level by definition (`grpMk_baseChange`)
+  exact ((Over.pullback f).map_id_zpow (G.level (v + 1)).toOver _).symm
+
+/-- The arrows of the projective system of levels of the base change are the base changes of the
+arrows of the projective system of levels. -/
+theorem baseChange_mulPDiagram_map {a b : ℕᵒᵖ} (i : a ⟶ b) :
+    (G.baseChange f).mulPDiagram.map i =
+      (FiniteFlatCommGroupScheme.baseChangeFunctor f).map (G.mulPDiagram.map i) :=
+  -- `mulPDiagram` is `Functor.ofOpSequence` of the maps `mulP` by definition
+  (congrArg (β := (G.baseChange f).level a.unop ⟶ (G.baseChange f).level b.unop)
+    (fun m ↦ (Functor.ofOpSequence m).map i) (funext (G.baseChange_mulP f))).trans
+    (Functor.map_ofOpSequence_map (FiniteFlatCommGroupScheme.baseChangeFunctor f) G.mulP i).symm
 
 end BaseChange
 

@@ -247,7 +247,7 @@ theorem isStrictlyTopologicallyFiniteType_of_isAdic (hI : IsAdic I) (hfg : I.FG)
     hI.continuous_of_map_le_radical hB hfg Ideal.le_radical
   have hbdd : IsWeightBounded (algebraMap A B) (fun _ : Fin k ↦ ({1} : Set A)) b :=
     (isWeightBounded_one_weight_iff_forall_isPowerBounded _ _).mpr fun i ↦
-      isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
+      isPowerBounded_of_isLinearTopology _
   let ψ : restrictedMvPowerSeriesCompletion k A →+* B :=
     weightedEvalHomCompletion isWeightFamily_one_weight hcont.continuousAt hbdd
   have hψc : Continuous ψ := continuous_weightedEvalHomCompletion _ _ _

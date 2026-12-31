@@ -9,8 +9,10 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -31,6 +33,10 @@ totalized coordinate by coordinate.
 
 * `TauCeti.inner_toLp_sub_integral` identifies the `L²` inner product of centred observables
   with their covariance.
+* `TauCeti.covariance_add_sub` computes the covariance of the sum and the difference of two
+  square-integrable variables as the difference of their variances.
+* `TauCeti.sq_covariance_le_variance_mul_variance` is the Cauchy–Schwarz inequality for
+  covariances.
 * `TauCeti.covariance_sub_sub_sum_mul_right` expands covariance with a finite affine
   combination.
 * `TauCeti.variance_inner_eq_inner_integral_rankOne` expresses the variance of a projection as
@@ -41,6 +47,8 @@ totalized coordinate by coordinate.
 * `TauCeti.posSemidef_covMatrix` and `TauCeti.posSemidef_covMatrix_map` prove that covariance
   matrices of finite measures and laws of random vectors are positive semidefinite under the same
   moment hypotheses.
+* `TauCeti.memLp_two_id_of_covMatrix_diag_ne_zero` derives a finite second moment from a nowhere
+  vanishing diagonal of the covariance matrix.
 * `TauCeti.integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix` computes the mean
   of a quadratic form of the centred variable as a trace against the covariance matrix.
 * `TauCeti.integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix_map` is the same
@@ -87,6 +95,26 @@ theorem inner_toLp_sub_integral {Ω : Type*} [MeasurableSpace Ω] {P : Measure �
   filter_upwards [(hX.sub (memLp_const P[X])).coeFn_toLp,
     (hY.sub (memLp_const P[Y])).coeFn_toLp] with ω h₁ h₂
   rw [h₁, h₂, Pi.sub_apply, Pi.sub_apply, Real.inner_apply]
+
+/-- The covariance of the sum and the difference of two square-integrable random variables is the
+difference of their variances. -/
+theorem covariance_add_sub {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    {X Y : Ω → ℝ} (hX : MemLp X 2 P) (hY : MemLp Y 2 P) :
+    cov[X + Y, X - Y; P] = Var[X; P] - Var[Y; P] := by
+  rw [covariance_add_left hX hY (hX.sub hY), covariance_sub_right hX hX hY,
+    covariance_sub_right hY hX hY, covariance_comm Y X,
+    covariance_self hX.aestronglyMeasurable.aemeasurable,
+    covariance_self hY.aestronglyMeasurable.aemeasurable]
+  ring
+
+/-- **The Cauchy–Schwarz inequality for covariances**: the square of the covariance of two
+square-integrable random variables is at most the product of their variances. -/
+theorem sq_covariance_le_variance_mul_variance {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {X Y : Ω → ℝ} (hX : MemLp X 2 P) (hY : MemLp Y 2 P) :
+    cov[X, Y; P] ^ 2 ≤ Var[X; P] * Var[Y; P] := by
+  rw [covariance, variance_eq_integral hX.aemeasurable, variance_eq_integral hY.aemeasurable]
+  exact sq_integral_mul_le_integral_sq_mul_integral_sq (hX.sub (memLp_const _))
+    (hY.sub (memLp_const _))
 
 /-- The covariance of `X` with the error `ψ − c − ∑ wⱼ Yⱼ` of an affine predictor is
 `Cov(X, ψ) − ∑ wⱼ Cov(X, Yⱼ)`. -/
@@ -246,6 +274,15 @@ theorem posSemidef_covMatrix_map [Fintype ι] {Ω : Type*} [MeasurableSpace Ω] 
     [IsFiniteMeasure P] {X : Ω → EuclideanSpace ℝ ι} (hX : MemLp X 2 P) :
     (covMatrix (P.map X)).PosSemidef :=
   posSemidef_covMatrix _ hX.id_map
+
+/-- A finite measure whose covariance matrix has no zero on its diagonal, for instance a positive
+definite one, has a finite second moment: the variance of a coordinate that is not square integrable
+is `0` by convention. -/
+theorem memLp_two_id_of_covMatrix_diag_ne_zero [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasure μ] (h : ∀ i, covMatrix μ i i ≠ 0) : MemLp id 2 μ :=
+  MemLp.of_eval_piLp fun i ↦ memLp_two_of_variance_ne_zero (by fun_prop) <| by
+    simpa [covariance_self (by fun_prop : AEMeasurable (fun z : EuclideanSpace ℝ ι ↦ z i) μ)]
+      using h i
 
 /-- Pushing forward a real measure along `u ↦ u • v` yields the rank-one covariance matrix
 `Var[id; μ] • Matrix.vecMulVec v v`. -/

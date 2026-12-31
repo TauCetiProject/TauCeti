@@ -34,7 +34,9 @@ This file computes the trivializations and charts in coordinates. The canonical 
 tangent case of `TauCeti.dual_trivializationAt_apply_snd`), and it is the identity over `x` itself
 (`TauCeti.CotangentBundle.inCoordinates_self`,
 `TauCeti.CotangentBundle.continuousLinearMapAt_trivializationAt_self`,
-`TauCeti.CotangentBundle.symmL_trivializationAt_self`). The preferred chart at a covector over
+`TauCeti.CotangentBundle.symmL_trivializationAt_self`). Its inverse reads a model covector `p` as
+`p` on the coordinates of tangent vectors in the tangent trivialization at `x`
+(`TauCeti.CotangentBundle.symmL_trivializationAt_apply`). The preferred chart at a covector over
 `x₀` sends a covector `p` at `x` to `(φ₀ x, p ∘ d(φ₀⁻¹))`, where `φ₀` is the extended chart of `M`
 at `x₀` (`TauCeti.CotangentBundle.extChartAt_apply`,
 `TauCeti.CotangentBundle.extChartAt_symm_apply`).
@@ -61,9 +63,10 @@ the differential does. It gives the smoothness of the cotangent lift of a diffeo
 (`TauCeti.CotangentBundle.contMDiffAt_mk_comp_mfderiv_uncurry`), as the slice inclusions of a
 product manifold do. Over an arbitrary topological parameter space, pulling back a continuous
 family of covectors along a `C¹` map gives a continuous family
-(`TauCeti.CotangentBundle.continuousAt_mk_comp_mfderiv`), and pairing a continuous family of
-covectors at `f x` with the images under `df_x` of a continuous family of tangent vectors at `x` is
-continuous when `f` is `C¹` (`TauCeti.CotangentBundle.continuousAt_snd_apply_mfderiv`).
+(`TauCeti.CotangentBundle.continuousAt_mk_comp_mfderiv`), and likewise for limits of covectors along
+an arbitrary filter (`TauCeti.CotangentBundle.tendsto_mk_comp_mfderiv`). Pairing a continuous family
+of covectors at `f x` with the images under `df_x` of a continuous family of tangent vectors at `x`
+is continuous when `f` is `C¹` (`TauCeti.CotangentBundle.continuousAt_snd_apply_mfderiv`).
 
 Pairing a covector field along a map `u` with the image of a tangent field under a section `B` of
 `End(TM)` is continuous wherever both fields are continuous into their bundles
@@ -169,6 +172,15 @@ theorem symmL_trivializationAt_self (x : M) (p : E →L[𝕜] 𝕜) :
     (Trivialization.symmL_continuousLinearMapAt (R := 𝕜) _
       (FiberBundle.mem_baseSet_trivializationAt (E →L[𝕜] 𝕜)
         (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x) p)
+
+/-- The inverse of the canonical trivialization at `x` reads a model covector `p` as the covector
+that is `p` on the coordinates of tangent vectors in the tangent trivialization at `x`: the tangent
+case of `TauCeti.dual_trivializationAt_symmL_apply`. At `x` itself this is
+`TauCeti.CotangentBundle.symmL_trivializationAt_self`. -/
+theorem symmL_trivializationAt_apply (x y : M) (p : E →L[𝕜] 𝕜) :
+    (trivializationAt (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) x).symmL 𝕜 y p =
+      p ∘L (trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 y :=
+  dual_trivializationAt_symmL_apply (TangentSpace I) x y p
 
 /-- The preferred chart of the cotangent bundle at `z₀` sends a covector `z` to the chart image of
 its base point and to the covector precomposed with the inverse of the tangent chart at `z₀`. -/
@@ -417,6 +429,27 @@ theorem continuousAt_mk_comp_mfderiv {S : Type*} [TopologicalSpace S]
   have hd := (hf.mfderiv_const (m := 0) (by simp)).continuousAt.comp hg
   exact ⟨hg, (hΨ.2.clm_comp hd).congr_of_eventuallyEq
     (eventuallyEq_inCoordinates_comp_mfderiv (f := fun _ ↦ f) hΨg (hf.continuousAt.comp hg))⟩
+
+open Filter in
+/-- **Pulling converging covectors back along a `C¹` map.** Let `x i → x₀` and let `η i` be
+covectors at `f (x i)` converging to a covector `η₀` at `f x₀`. If `f` is `C¹` at `x₀`, then
+`η i ∘ D f(x i)` converges to `η₀ ∘ D f(x₀)` in the cotangent bundle. -/
+theorem tendsto_mk_comp_mfderiv {ι : Type*} {l : Filter ι} {f : M → N} {x : ι → M} {x₀ : M}
+    {η : ∀ i, TangentSpace J (f (x i)) →L[𝕜] 𝕜} {η₀ : TangentSpace J (f x₀) →L[𝕜] 𝕜}
+    (hf : ContMDiffAt I J 1 f x₀) (hx : Tendsto x l (𝓝 x₀))
+    (hη : Tendsto (fun i ↦ (TotalSpace.mk (f (x i)) (η i) : CotangentBundle J N)) l
+      (𝓝 (TotalSpace.mk (f x₀) η₀))) :
+    Tendsto (fun i ↦ (TotalSpace.mk (x i) (η i ∘L mfderiv I J f (x i)) : CotangentBundle I M)) l
+      (𝓝 (TotalSpace.mk x₀ (η₀ ∘L mfderiv I J f x₀))) := by
+  -- Apply the continuity statement over the space of pairs `(x, η)` with `η` a covector at `f x`.
+  let S := {z : M × CotangentBundle J N // z.2.proj = f z.1}
+  have hlim : Tendsto (fun i ↦ (⟨(x i, TotalSpace.mk (f (x i)) (η i)), rfl⟩ : S)) l
+      (𝓝 ⟨(x₀, TotalSpace.mk (f x₀) η₀), rfl⟩) :=
+    tendsto_subtype_rng.2 (hx.prodMk_nhds hη)
+  exact (continuousAt_mk_comp_mfderiv (Ψ := fun z : S ↦ z.val.2) (g := fun z : S ↦ z.val.1)
+    (z₀ := ⟨(x₀, TotalSpace.mk (f x₀) η₀), rfl⟩) (fun z ↦ z.property)
+    (continuous_snd.comp continuous_subtypeVal).continuousAt
+    (continuous_fst.comp continuous_subtypeVal).continuousAt hf).tendsto.comp hlim
 
 /-- **Pulling covectors back along a family of maps is smooth.** Let `Ψ z` be a covector at
 `f z (g z)`, depending on a parameter `z`. Its pullback along the differential of `f z` at `g z`,

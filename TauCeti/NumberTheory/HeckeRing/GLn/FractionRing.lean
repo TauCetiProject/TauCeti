@@ -52,6 +52,9 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 
 * `HeckeRing.GLn.mem_integralGL_iff`: `g ∈ GL_ι(R)` exactly when `g` is the image of an integral
   matrix with unit determinant.
+* `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
+  `μ ∘ det` is trivial on `GL_ι(R)` exactly when `μ` is trivial on `Rˣ`
+  (`HeckeRing.GLn.integralGL_le_ker_comp_det_iff`).
 * `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
   right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
@@ -163,6 +166,24 @@ theorem mem_integralGL_of_map_eq (hinj : Function.Injective (algebraMap R K)) {g
   rw [hinj h]
   exact u.isUnit
 
+/-- **`det GL_ι(R) = Rˣ`** for nonempty `ι`: the determinants of the integral points are the images
+of the units of `R`. -/
+theorem map_det_integralGL [Nonempty ι] :
+    (integralGL R K ι).map GeneralLinearGroup.det =
+      (Units.map (algebraMap R K : R →* K)).range := by
+  have h : (GeneralLinearGroup.det (n := ι)).comp (GeneralLinearGroup.map (algebraMap R K)) =
+      (Units.map (algebraMap R K : R →* K)).comp GeneralLinearGroup.det :=
+    MonoidHom.ext fun g ↦ GeneralLinearGroup.map_det _ g
+  rw [integralGL, ← MonoidHom.range_comp, h, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.2 GeneralLinearGroup.det_surjective, ← MonoidHom.range_eq_map]
+
+/-- For nonempty `ι`, a homomorphism `μ` on `Kˣ` composed with the determinant is trivial on
+`GL_ι(R)` exactly when `μ` is trivial on the units of `R`. -/
+theorem integralGL_le_ker_comp_det_iff [Nonempty ι] {M : Type*} [MulOneClass M] {μ : Kˣ →* M} :
+    integralGL R K ι ≤ (μ.comp GeneralLinearGroup.det).ker ↔
+      (Units.map (algebraMap R K : R →* K)).range ≤ μ.ker := by
+  rw [← map_det_integralGL (ι := ι), Subgroup.map_le_iff_le_comap, MonoidHom.comap_ker]
+
 /-- The determinant of an element of `GL_ι(R)` is the image of a unit of `R`. -/
 theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
     ∃ u : Rˣ, (g : Matrix ι ι K).det = algebraMap R K u := by
@@ -198,16 +219,8 @@ theorem inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
     (hγ : (γ : Matrix ι ι R) = 1 + (b * c) • C) :
     g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
   refine inv_mul_map_mul_mem_integralGL_of_map_eq hinj (A := 1 + B * C * A) ?_
-  -- `g⁻¹ γ g = g⁻¹ (1 + b c C) g = 1 + (c g⁻¹) C (b g) = 1 + B C A`
-  have hg : (↑g⁻¹ : Matrix ι ι K) * g = 1 := by
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  rw [← RingHom.mapMatrix_apply, map_add, map_one, map_mul, map_mul]
-  simp only [RingHom.mapMatrix_apply]
-  rw [hA, hB, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply, hγ,
-    Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _),
-    Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def], mul_add, add_mul,
-    Matrix.mul_one, hg]
-  simp only [smul_mul_assoc, mul_smul_comm, smul_smul, Matrix.mul_assoc]
+  rw [Matrix.map_one_add_mul_mul_eq hA hB g.inv_mul, Units.val_mul, Units.val_mul,
+    GeneralLinearGroup.val_map_apply, hγ]
 
 section Residue
 

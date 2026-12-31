@@ -10,7 +10,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Highes
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 import TauCeti.Algebra.Star.Pi
-import TauCeti.Data.Finset.Card
+import TauCeti.Data.Fin.StrictAnti
+import TauCeti.Order.Preorder.StrictRank
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Dual
 
@@ -41,6 +42,8 @@ linear forms `⟨v⁺_l, ρ(z)·⟩` span its dual: `v⁺_l` is cyclic.
 
 * `TauCeti.DualWeylModule.highestArray_eq_permMatrix`: for `l` with distinct entries, the highest
   array is the permutation matrix of `highestPerm l`.
+* `TauCeti.DualWeylModule.highestArray_of_strictAnti`: for strictly decreasing `l`, the highest
+  array is the identity matrix.
 * `TauCeti.DualWeylModule.star_highestVector_dotProduct_prodGramMatrix_mulVec_self`:
   `⟨v⁺_l, v⁺_l⟩ = 1`.
 * `TauCeti.DualWeylModule.span_range_kroneckerPiConjSchurRep_highestVector_eq_top`: the
@@ -88,21 +91,16 @@ theorem highestArray_map {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
 /-- For `l` with distinct entries, the permutation sending `i` to the position
 `#{j | l i < l j}` of `l i` in the decreasing order of `l`. -/
 noncomputable def highestPerm (l : Fin n → α) (hl : Function.Injective l) : Equiv.Perm (Fin n) :=
-  Equiv.ofBijective (fun i ↦ ⟨#{j | l i < l j},
-    by simpa using card_lt_univ_of_notMem (s := {j | l i < l j}) (x := i) (by simp)⟩) <|
-    Finite.injective_iff_bijective.mp fun i i' h ↦ by
-      by_contra hne
-      have h' := congrArg Fin.val h
-      dsimp only at h'
-      rcases (hl.ne hne).lt_or_gt with hii' | hii'
-      · exact (card_filter_lt_lt_of_lt (mem_univ i') hii').ne' h'
-      · exact (card_filter_lt_lt_of_lt (mem_univ i) hii').ne h'
+  Equiv.ofBijective (fun i ↦ ⟨strictRank (OrderDual.toDual ∘ l) i,
+    (strictRank_lt_card _ i).trans_eq (Fintype.card_fin n)⟩) <|
+    Finite.injective_iff_bijective.mp fun _ _ h ↦
+      hl ((strictRank_eq_strictRank_iff (x := OrderDual.toDual ∘ l)).mp (congrArg Fin.val h))
 
 /-- `highestPerm l hl` sends `i` to `#{j | l i < l j}`. -/
 @[simp]
 theorem coe_highestPerm_apply (l : Fin n → α) (hl : Function.Injective l) (i : Fin n) :
     (highestPerm l hl i : ℕ) = #{j | l i < l j} :=
-  (rfl)
+  strictRank_def _ i
 
 /-- For `l` with distinct entries, the highest array of `l` is the permutation matrix of
 `highestPerm l`. -/
@@ -110,6 +108,12 @@ theorem highestArray_eq_permMatrix (R : Type*) [Zero R] [One R] {l : Fin n → �
     (hl : Function.Injective l) : highestArray R l = (highestPerm l hl).permMatrix R := by
   ext i c
   simp [Fin.ext_iff, eq_comm]
+
+/-- For strictly decreasing `l : Fin n → α`, the highest array of `l` is the identity matrix. -/
+theorem highestArray_of_strictAnti (R : Type*) [Zero R] [One R] {l : Fin n → α}
+    (hl : StrictAnti l) : highestArray R l = 1 := by
+  ext i c
+  simp [Matrix.one_apply, hl.card_filter_lt_apply, Fin.ext_iff, eq_comm]
 
 end HighestArray
 

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Distance
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Support.Convergence
 public import TauCeti.Topology.MetricSpace.RealTree.Star
 import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.LowerBounds
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 import TauCeti.Topology.UnitInterval.Distance
@@ -151,6 +152,13 @@ theorem tendsto_rootedGHPEDist_leafLaw :
       atTop (𝓝 0) :=
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds tendsto_ofReal_two_div_add_one
     (fun _ ↦ zero_le) rootedGHPEDist_leafLaw_le
+
+/-- The class of `T n` converges to that of the stem in the rooted Gromov–Hausdorff–Prokhorov
+space. -/
+example : Tendsto (fun n ↦ toRootedGHPSpace (Tree n) (root n) (leafLaw n)) atTop
+    (𝓝 (toRootedGHPSpace I 0 (diracProba 1))) := by
+  simpa only [tendsto_toRootedGHPSpace_iff_tendsto_rootedGHPEDist, diracProba_toMeasure] using
+    tendsto_rootedGHPEDist_leafLaw
 
 /-- **The supports forget the stem.** On supports, `T n` converges to a one-point space, and as well
 to the stem with its unit mass at `1`, whose support is a point. -/

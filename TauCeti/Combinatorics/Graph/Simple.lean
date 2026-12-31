@@ -36,6 +36,8 @@ induced subgraph predicates, simplicity, and edge-set finiteness, along with can
 
 ## Main declarations
 
+* `Graph.mem_edgeSet_map_toSimpleGraph`: the edges of the image of the underlying simple graph
+  under a map on the vertices, by the ends of the actual edges.
 * `Graph.edgeEndsEquiv`: actual edges of a simple multigraph are the edges of its underlying
   simple graph.
 * `Graph.ofSimpleGraphEdgeSetEquiv`: actual edges of the multigraph built from a simple graph
@@ -73,6 +75,26 @@ variable {V : Type u} {E : Type v} {G : Graph V E}
 theorem IsLink.toSimpleGraph_adj {x y : V} {e : E} (h : G.IsLink e x y)
     (hxy : x ≠ y) : G.toSimpleGraph.Adj ⟨x, h.left_mem⟩ ⟨y, h.right_mem⟩ :=
   ⟨fun heq ↦ hxy (Subtype.mk.inj heq), h.adj⟩
+
+/-- For a map `p` on the vertices of a multigraph, the edges of the image of the underlying simple
+graph under `p` are the pairs of distinct elements which `p` assigns to the two ends of an edge. -/
+theorem mem_edgeSet_map_toSimpleGraph {ι : Type*} {p : V(G) → ι} {z : Sym2 ι} :
+    z ∈ (G.toSimpleGraph.map p).edgeSet ↔ ¬ z.IsDiag ∧ ∃ e : E(G), (G.edgeEnds e).map p = z := by
+  induction z with
+  | mk i j =>
+    rw [SimpleGraph.mem_edgeSet, SimpleGraph.map_adj', Sym2.mk_isDiag_iff]
+    refine and_congr_right fun hij ↦ ⟨?_, ?_⟩
+    · rintro ⟨x, y, ⟨-, e, he⟩, rfl, rfl⟩
+      exact ⟨⟨e, he.edge_mem⟩, by rw [(G.edgeEnds_eq_iff_isLink _ x y).mpr he, Sym2.map_mk]⟩
+    · rintro ⟨e, he⟩
+      induction hz : G.edgeEnds e with
+      | mk x y =>
+        have hxy := (G.edgeEnds_eq_iff_isLink _ x y).mp hz
+        rw [hz, Sym2.map_mk, Sym2.eq_iff] at he
+        obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := he
+        · exact ⟨x, y, hxy.toSimpleGraph_adj fun h ↦ hij (congrArg p (Subtype.ext h)), rfl, rfl⟩
+        · exact ⟨y, x, hxy.symm.toSimpleGraph_adj fun h ↦ hij (congrArg p (Subtype.ext h)),
+            rfl, rfl⟩
 
 /-- The neighbours of an actual vertex `x` in the underlying simple graph, viewed in `V`, are the
 vertices other than `x` adjacent to `x` in `G`. A loop at `x` contributes no neighbour. -/

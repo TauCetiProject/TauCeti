@@ -1,0 +1,264 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedAction
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Family
+
+/-!
+# Rigid Floer planes are finite in number, by index
+
+Let `F` be a finite-dimensional complex inner product space of complex dimension `n`, with the
+symplectic form `ω = Im ⟪·, ·⟫`. On the plane `ℂ`, in the real coordinates `ℝ × ℝ ≃ ℂ`, fix a
+smooth perturbation `K` which is `H(t) dt` far out on the end, in the end lift of the positive PSS
+plane, and smooth almost complex structures `J(z, x)`, compatible with `ω`, which far out on the end
+depend only on `t` and `x`. Let `B` be a compact set in which all one-periodic orbits of `H` are
+nondegenerate, and suppose that the suspended Hamiltonian vector field of `H` is globally Lipschitz,
+so that its evolution is defined.
+
+Let `x` be a one-periodic orbit of `H` with `CZ(H, x) = -n`. This is the condition that the
+solutions of the Floer equation `(du - X_K)^{0,1} = 0` on the plane with end `x` have index zero.
+Suppose that the data are regular: the linearized operators of all planes, and of all nonstationary
+connecting trajectories of the end data, are surjective. This file proves that there are only
+finitely many solutions in `B`, of energy at most `E`, with end `x`
+(`TauCeti.SymplecticForm.finite_floerPlanes_of_orbitConleyZehnderIndex_eq`).
+
+* **Breaking.** A sequence of solutions with end `x` has a subsequence that converges in `C¹`,
+  locally uniformly on `ℂ`, to a solution `v` with some end `y`, and `y` and `x` are joined by a
+  finite chain of nonstationary connecting trajectories.
+* **Index.** Each member of the chain raises the Conley–Zehnder index by at least one, as its
+  operator is surjective with a nonzero element `∂_s w` in the kernel, so `y = x` or
+  `CZ(H, y) + 1 ≤ CZ(H, x)`
+  (`TauCeti.SymplecticForm.exists_subseq_tendsto_floerPlanes_and_orbitConleyZehnderIndex_le`). The
+  operator `D_v` is Fredholm of index `n + CZ(H, y)`
+  (`isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes`, in the
+  namespace `TauCeti.SymplecticForm`). It is surjective, so this is at least `0 = n + CZ(H, x)`, and
+  the chain has no member: `y = x`.
+* **Isolation.** So `v` is one of the solutions with end `x`, and `D_v` is surjective of index zero,
+  hence bijective. Then `v` is isolated, and a sequence of distinct solutions cannot converge to it.
+
+For the PSS planes of a Hamiltonian `H` the condition on the orbit is `CZ(H, x) = -n` for the
+positive plane and `CZ(H, x) = n` for the negative plane. The rigid negative planes are those
+counted by the unit cycle of Hamiltonian Floer homology.
+
+This is the case of a one-point space of parameters of the finiteness for families of data in
+`TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Family`, where the steps are carried out.
+
+In `TauCeti/Geometry/Symplectic/Floer/Plane/Rigid/Finite.lean` breaking is excluded by a gap in the
+action instead of by the index, and index zero is a hypothesis on every operator instead of a
+condition on the orbit.
+
+## Main results
+
+In the namespace `TauCeti.SymplecticForm`:
+
+* `finite_floerPlanes_of_orbitConleyZehnderIndex_eq`: finiteness of the regular Floer planes of
+  index zero.
+* `finite_floerPlanes_perturbation_positive_of_orbitConleyZehnderIndex_eq` and
+  `finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq`: finiteness for the PSS
+  planes.
+
+## References
+
+* S. Piunikhin, D. Salamon and M. Schwarz, *Symplectic Floer–Donaldson theory and quantum
+  cohomology*, in *Contact and symplectic geometry*, Publ. Newton Inst. 8 (1996), 171–200, on the
+  moduli spaces of PSS planes, their index and their counts.
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 3, on the finiteness of the moduli spaces for regular data.
+-/
+
+public section
+
+open Filter Set Function Topology
+open TauCeti.Complex (realChart)
+open TauCeti.ConformalSobolev TauCeti.Floer TauCeti.Floer.PSSPlane
+open scoped NNReal Manifold
+
+namespace TauCeti.SymplecticForm
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+  {ω : SymplecticForm F} {K : ℂ → F → ℂ →L[ℝ] ℝ} {H : ℝ → F → ℝ} {T₀ : ℝ}
+  {J : ℝ × ℝ → F → AlmostComplexStructure F} {Je : ℝ → F → AlmostComplexStructure F} {B : Set F}
+
+attribute [local instance] InnerProductSpace.complexToReal
+
+/-- **Rigid Floer planes are finite in number.** Let `F` be a finite-dimensional complex inner
+product space with the symplectic form `ω = Im ⟪·, ·⟫`. Let `K` be equal to `H(t) dt` beyond the
+height `T₀` of the end, for a `1`-periodic Hamiltonian `H`, and let the perturbation and `J(z, x)`
+be smooth, with `J(z, x)` compatible with `ω`. Suppose that beyond `T₀` the structures `J(z, x)`
+read in the end lift are `J_e(t, x)`, that the suspended Hamiltonian vector field of `H` is globally
+Lipschitz, so that its evolution is defined, and that every `1`-periodic orbit of `H` in the compact
+set `B` is nondegenerate.
+
+Suppose that the data are regular: the linearized operator on `W^{1,2}` of every Floer plane in `B`
+of energy at most `E` is surjective (`hreg`), and so is that of every nonstationary connecting
+trajectory in `B` for `(H, J_e)` (`hregEnd`).
+
+Let `x` be an orbit of `H` with `CZ(H, x) = -dim_ℂ F`. Then there are only finitely many Floer
+planes in `B`, of energy at most `E`, whose loops along the end converge uniformly to `x`. The
+hypothesis `hHs` follows from the smoothness of the perturbation; it is there because the
+Conley–Zehnder index in the statement refers to it. -/
+theorem finite_floerPlanes_of_orbitConleyZehnderIndex_eq
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H)) (hB : IsCompact B)
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJc : ∀ z x, ω.Compatible (J z x)) {E : ℝ}
+    (hreg : ∀ b, ∀ u ∈ ω.floerPlanes K J H B E b, Surjective
+      (ω.floerConformalSobolevOperator univ cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u))
+    (hregEnd : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H Je B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) →
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) v))
+    {x : ℝ → F} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hindex : ω.orbitConleyZehnderIndex hHs
+      (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) = -Module.finrank ℂ F) :
+    {u ∈ ω.floerPlanes K J H B E (ω.hamiltonianAction H x) |
+      TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x
+        atTop}.Finite := by
+  -- These are the second components of the solutions of the constant family of data over a point.
+  refine ((finite_floerPlanes_family_of_orbitConleyZehnderIndex_add_finrank_eq (P := Unit)
+    (K := fun _ ↦ K) (J := fun _ ↦ J) hω isOpen_univ (fun _ _ ↦ hKH) hH hHs hB (fun _ _ ↦ hJeq) hL
+    hnd (hKs.contDiffOn.comp_prodMap_snd univ) (hKt.contDiffOn.comp_prodMap_snd univ)
+    (hJ.contDiffOn.comp_prodMap_snd univ)
+    (fun _ _ ↦ hJc) isCompact_univ subset_rfl
+    (fun _ _ b u hu ↦ by
+      rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
+      exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
+    (by rw [Module.finrank_zero_of_subsingleton, Nat.cast_zero, add_zero, hindex])).image
+      Prod.snd).subset ?_
+  exact fun u hu ↦ ⟨((), u), ⟨mem_univ _, hu⟩, rfl⟩
+
+/-! ### PSS planes -/
+
+/-- **Rigid positive PSS planes are finite in number.** Let `F` be a finite-dimensional complex
+inner product space with the symplectic form `ω = Im ⟪·, ·⟫`. Let `H` be a smooth `1`-periodic
+Hamiltonian with globally Lipschitz suspended vector field whose `1`-periodic orbits in a compact
+set `B` are nondegenerate. Let `J(z, x)` be smooth almost complex structures, compatible with `ω`,
+which beyond the height `T₀` of the end are `J_e(t, x)` in the end lift. Suppose that the linearized
+operators of the positive PSS planes of `H` in `B` of energy at most `E`, and of the nonstationary
+connecting trajectories in `B` for `(H, J_e)`, are surjective.
+
+Let `x` be an orbit of `H` with `CZ(H, x) = -dim_ℂ F`. Then there are only finitely many positive
+PSS planes of `H` in `B`, of energy at most `E`, whose loops along the end converge uniformly
+to `x`. -/
+theorem finite_floerPlanes_perturbation_positive_of_orbitConleyZehnderIndex_eq
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : Periodic H 1)
+    (hHs : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hB : IsCompact B)
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJc : ∀ z x, ω.Compatible (J z x)) {E : ℝ}
+    (hreg : ∀ b, ∀ u ∈ ω.floerPlanes (positive.perturbation H) J H B E b, Surjective
+      (ω.floerConformalSobolevOperator univ cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u))
+    (hregEnd : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H Je B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) →
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) v))
+    {x : ℝ → F} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hindex : ω.orbitConleyZehnderIndex (hHs.of_le (by simp))
+      (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) = -Module.finrank ℂ F) :
+    {u ∈ ω.floerPlanes (positive.perturbation H) J H B E (ω.hamiltonianAction H x) |
+      TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x
+        atTop}.Finite :=
+  -- The perturbation is `H(t) dt` beyond the height `2`.
+  finite_floerPlanes_of_orbitConleyZehnderIndex_eq (T₀ := max T₀ 2) hω
+    (fun w x _ hw ↦ positive.perturbation_eq_smul_endAngularForm
+      (by simpa using (le_max_right _ _).trans hw) x) hH _ hB
+    (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ)) hL hnd
+    (contDiff_uncurry_perturbation (p := positive) hH hHs 1)
+    (contDiff_uncurry_perturbation (p := positive) hH hHs Complex.I) hJ hJc hreg hregEnd hx hindex
+
+/-- **Rigid negative PSS planes are finite in number.** Let `F` be a finite-dimensional complex
+inner product space with the symplectic form `ω = Im ⟪·, ·⟫`. Let `H` be a smooth `1`-periodic
+Hamiltonian with globally Lipschitz suspended vector field whose `1`-periodic orbits in a compact
+set `B` are nondegenerate. Let `J(z, x)` be smooth almost complex structures, compatible with `ω`,
+which on the part `s ≤ -T₀` of the end are `J_e(t, x)` in the end lift
+`φ⁻(s, t) = exp (-2π (s + i t))` of the negative plane.
+
+Suppose that the linearized operators of the negative PSS planes of `H` in `B` of energy at most `E`
+are surjective (`hreg`), and so are those of the nonstationary connecting trajectories in `B` for
+`(H, J_e)` (`hregEnd`).
+
+Let `x` be an orbit of `H` with `CZ(H, x) = dim_ℂ F`. Then there are only finitely many negative PSS
+planes of `H` in `B`, of energy at most `E`, whose loops along the end converge uniformly to `x` as
+`s → -∞`. The action of `x` for the reversed Hamiltonian, by which
+`TauCeti.SymplecticForm.floerPlanes` is indexed, is the negative of its `H`-action. The unit cycle
+of Floer homology counts these planes. -/
+theorem finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : Periodic H 1)
+    (hHs : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hB : IsCompact B)
+    (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → F, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJc : ∀ z x, ω.Compatible (J z x)) {E : ℝ}
+    (hreg : ∀ b, ∀ u ∈ ω.floerPlanes (negative.perturbation H) J (fun t x ↦ -H (-t) x) B E b,
+      Surjective (ω.floerConformalSobolevOperator univ cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u))
+    (hregEnd : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H Je B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) →
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) v))
+    {x : ℝ → F} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hindex : ω.orbitConleyZehnderIndex (hHs.of_le (by simp))
+      (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) = Module.finrank ℂ F) :
+    {u ∈ ω.floerPlanes (negative.perturbation H) J (fun t x ↦ -H (-t) x) B E
+        (-ω.hamiltonianAction H x) |
+      TendstoUniformly (fun s t ↦ (u ∘ realChart negative.cylindricalEndLift) (s, t)) x
+        atBot}.Finite := by
+  -- These are the second components of the solutions of the constant family of data over a point.
+  -- The perturbation is `H(t) dt` beyond the height `2`.
+  refine ((finite_floerPlanes_family_negative_of_orbitConleyZehnderIndex_eq (P := Unit)
+    (T₀ := max T₀ 2) (K := fun _ ↦ negative.perturbation H) (J := fun _ ↦ J) hω isOpen_univ
+    (fun _ _ w x _ hw ↦ negative.perturbation_eq_smul_endAngularForm
+      (by rw [endSign_negative]; linarith [le_max_right T₀ 2]) x) hH _ hB
+    (fun _ _ ζ hζ ↦ hJeq ζ (hζ.trans (neg_le_neg (le_max_left _ _)))) hL hnd
+    ((contDiff_uncurry_perturbation (p := negative) hH hHs 1).contDiffOn.comp_prodMap_snd univ)
+    ((contDiff_uncurry_perturbation (p := negative) hH hHs
+      Complex.I).contDiffOn.comp_prodMap_snd univ)
+    (hJ.contDiffOn.comp_prodMap_snd univ) (fun _ _ ↦ hJc) isCompact_univ subset_rfl
+    (fun _ _ b u hu ↦ by
+      rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
+      exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
+    (by rw [hindex, Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero,
+      add_zero])).image Prod.snd).subset ?_
+  exact fun u hu ↦ ⟨((), u), ⟨mem_univ _, hu⟩, rfl⟩
+
+end TauCeti.SymplecticForm

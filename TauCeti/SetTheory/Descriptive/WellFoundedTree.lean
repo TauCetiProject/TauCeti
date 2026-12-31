@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Descriptive.Tree
+import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
 /-!
 # Bodies of descriptive trees, strict extension and the tree representation of analytic sets
@@ -92,6 +93,17 @@ lemma initialSegment_succ (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = initialSegment x n ++ [x n] := by
   simpa [initialSegment] using List.ofFn_succ' (fun i : Fin (n + 1) ↦ x i)
 
+/-- Applying a map to a sequence maps its initial segments pointwise. -/
+@[simp]
+theorem initialSegment_comp {B : Type*} (f : B → A) (x : ℕ → B) (n : ℕ) :
+    initialSegment (f ∘ x) n = (initialSegment x n).map f := by
+  simp [initialSegment_def, List.map_ofFn, Function.comp_def]
+
+/-- A nonempty initial segment splits into its first entry and the initial segment of the tail. -/
+theorem initialSegment_succ' (x : ℕ → A) (n : ℕ) :
+    initialSegment x (n + 1) = x 0 :: initialSegment (fun k => x (k + 1)) n := by
+  simp [initialSegment_def, List.ofFn_succ]
+
 /-- Shorter initial segments are prefixes of longer ones. -/
 theorem initialSegment_prefix_initialSegment (x : ℕ → A) {m n : ℕ} (h : m ≤ n) :
     initialSegment x m <+: initialSegment x n := by
@@ -140,11 +152,23 @@ lemma nil_mem_of_isBranch {x : ℕ → A} (hx : IsBranch T x) : [] ∈ T := by
 theorem body_bot : body (⊥ : tree A) = ∅ :=
   eq_empty_of_forall_notMem fun _ hx => nil_mem_of_isBranch hx
 
+/-- Every infinite sequence is a branch of the full tree. -/
+@[simp]
+theorem body_top : body (⊤ : tree A) = Set.univ := by
+  ext x
+  simp
+
 /-- A tree is well-founded exactly when it has no infinite branch. -/
 theorem isWellFounded_iff_body_eq_empty : IsWellFounded T ↔ body T = ∅ := by
   rw [isWellFounded_iff_forall_exists_notMem, eq_empty_iff_forall_notMem]
   simp only [mem_body, not_forall]
   rfl
+
+/-- The full tree on `A` is well-founded if and only if `A` is empty. -/
+@[simp]
+theorem isWellFounded_top_iff : IsWellFounded (⊤ : tree A) ↔ IsEmpty A := by
+  rw [isWellFounded_iff_body_eq_empty, body_top, Set.univ_eq_empty_iff, isEmpty_fun]
+  exact and_iff_right inferInstance
 
 /-- The body of a tree is the intersection of the sets of sequences with a given initial segment
 in the tree. -/
@@ -272,14 +296,9 @@ the projection of the body of a tree on `Bool × ℕ`: `x ∈ A` iff some `y : �
 sequence `n ↦ (x n, y n)` a branch. -/
 theorem exists_tree_of_analyticSet_cantor {A : Set (ℕ → Bool)} (hA : AnalyticSet A) :
     ∃ T : tree (Bool × ℕ), A = {x | ∃ y : ℕ → ℕ, (fun n => (x n, y n)) ∈ body T} := by
-  obtain ⟨β, _, _, f₀, hf₀, rfl⟩ := analyticSet_iff_exists_polishSpace_range.1 hA
-  rcases isEmpty_or_nonempty β with hβ | hβ
-  · exact ⟨⊥, by simpa using hβ⟩
-  obtain ⟨g, hg, hgs⟩ := PolishSpace.exists_nat_nat_continuous_surjective β
-  have hrange : range f₀ = range (f₀ ∘ g) := (hgs.range_comp f₀).symm
-  rw [hrange]
-  have hf : Continuous (f₀ ∘ g) := hf₀.comp hg
-  set f := f₀ ∘ g
+  rcases A.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨⊥, by simp⟩
+  obtain ⟨f, hf, rfl⟩ := hA.exists_nat_nat_continuous_range_eq hne
   let G : Set (ℕ → Bool × ℕ) := {z | f (fun n => (z n).2) = fun n => (z n).1}
   have hG : IsClosed G := isClosed_eq
     (hf.comp (continuous_pi fun n => continuous_snd.comp (continuous_apply n)))

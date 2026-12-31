@@ -34,6 +34,8 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
 * `TauCeti.Matrix.SpecialLinearGroup.closure_S_T_mul_S`: `S` and `T S` generate `SL₂(ℤ)`; this
   follows from Mathlib's `Matrix.SpecialLinearGroup.SL2Z_generators` for `S` and `T`, since
   `T = (T S) S⁻¹`. In particular `SL₂(ℤ)` is finitely generated (`Group.FG`).
+* `TauCeti.Matrix.SpecialLinearGroup.closure_S_transvection`: `S` and the lower shear
+  `!![1, 0; 1, 1]` generate `SL₂(ℤ)`, since `T = S L⁻¹ S⁻¹`.
 * `TauCeti.Matrix.SpecialLinearGroup.submonoidClosure_S_T`: `S` and `T` generate `SL₂(ℤ)` already as
   a monoid, since `S⁻¹ = S³` and `T⁻¹ = S² (S T)² S`.
 * `TauCeti.Matrix.SpecialLinearGroup.apply_smul_eq_of_S_smul_of_T_smul`: a function on an
@@ -61,6 +63,8 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
 * `Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S`, `Matrix.SpecialLinearGroup.coe_S_mul_mul_S_inv`:
   over any commutative ring, conjugation by `S` is inverse transpose,
   `S⁻¹ γ S = (γ⁻¹)ᵀ = S γ S⁻¹`.
+* `Matrix.SpecialLinearGroup.mapGL_S_mul_diagonal_mul_inv`: in `GL₂(R)`, conjugation by `S`
+  swaps the entries of a diagonal matrix, `S diag(a, b) S⁻¹ = diag(b, a)`.
 -/
 
 public section
@@ -115,6 +119,26 @@ theorem coe_S_mul_mul_S_inv {R : Type*} [CommRing R] (γ : SL(2, R)) :
   rw [inv_inv, conj_inv, ← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul,
     inv_mul_cancel_right] at h
   rw [h, Matrix.transpose_transpose]
+
+/-- The modular inversion conjugates every symmetric determinant-one matrix to its inverse.
+In particular this applies to the diagonal torus. -/
+theorem S_mul_mul_S_inv_of_isSymm {R : Type*} [CommRing R] {γ : SL(2, R)}
+    (hγ : γ.val.IsSymm) :
+    (_root_.ModularGroup.S : SL(2, R)) * γ * (_root_.ModularGroup.S : SL(2, R))⁻¹ = γ⁻¹ := by
+  apply Subtype.ext
+  rw [coe_S_mul_mul_S_inv, coe_inv]
+  exact hγ.adjugate.eq
+
+/-- **The modular inversion swaps the entries of a diagonal matrix.** In `GL₂(R)`,
+`S diag(a, b) S⁻¹ = diag(b, a)`; for instance `S diag(p, 1) S⁻¹ = diag(1, p)`. -/
+theorem mapGL_S_mul_diagonal_mul_inv {R : Type*} [CommRing R] (a b : Rˣ) :
+    mapGL R ModularGroup.S * GeneralLinearGroup.diagonal ![a, b] * (mapGL R ModularGroup.S)⁻¹ =
+      GeneralLinearGroup.diagonal ![b, a] := by
+  rw [← map_inv]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [mapGL_coe_matrix, SL2_inv_expl, ModularGroup.coe_S, Matrix.mul_apply, Fin.sum_univ_two,
+      GeneralLinearGroup.coe_diagonal_apply]
 
 end Matrix.SpecialLinearGroup
 
@@ -171,6 +195,23 @@ theorem closure_S_T_mul_S : Subgroup.closure {S, T * S} = (⊤ : Subgroup SL(2, 
   have hU : T * S ∈ Subgroup.closure {S, T * S} := Subgroup.subset_closure (by simp)
   -- `T = (T S) S⁻¹`
   exact Set.pair_subset hS (by simpa using mul_mem hU (inv_mem hS))
+
+open ModularGroup in
+/-- `S` and the lower shear `L = !![1, 0; 1, 1]` generate `SL₂(ℤ)`, since `T = S L⁻¹ S⁻¹`. -/
+theorem closure_S_transvection :
+    Subgroup.closure {S, SpecialLinearGroup.transvection (by decide : (1 : Fin 2) ≠ 0) (1 : ℤ)} =
+      (⊤ : Subgroup SL(2, ℤ)) := by
+  set L := SpecialLinearGroup.transvection (by decide : (1 : Fin 2) ≠ 0) (1 : ℤ)
+  have hT : T = S * L⁻¹ * S⁻¹ := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [L, coe_S, coe_T, _root_.Matrix.SpecialLinearGroup.coe_inv, adjugate_fin_two,
+        _root_.Matrix.SpecialLinearGroup.transvection_coe,
+        Matrix.mul_apply, Fin.sum_univ_two]
+  rw [eq_top_iff, ← SpecialLinearGroup.SL2Z_generators, Subgroup.closure_le]
+  have hS : S ∈ Subgroup.closure {S, L} := Subgroup.subset_closure (by simp)
+  have hL : L ∈ Subgroup.closure {S, L} := Subgroup.subset_closure (by simp)
+  exact Set.pair_subset hS (hT ▸ mul_mem (mul_mem hS (inv_mem hL)) (inv_mem hS))
 
 open ModularGroup in
 /-- `S` and `T` generate `SL₂(ℤ)` as a monoid: no inverses are needed, because `S⁻¹ = S³` and

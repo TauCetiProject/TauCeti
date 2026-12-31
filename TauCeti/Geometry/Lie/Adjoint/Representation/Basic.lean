@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
 public import TauCeti.RepresentationTheory.Continuous.Transport
+public import TauCeti.Topology.Algebra.Lie.Automorphism
 import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
@@ -25,6 +26,8 @@ then derives joint smoothness of the action by evaluation.
 ## Main results
 
 * `TauCeti.Lie.contMDiff_Ad_apply`: the joint action `(g, X) ↦ Ad g X` is smooth.
+* `TauCeti.Lie.continuous_Ad`: `Ad : G → Aut(𝔤)` is continuous for the topology of `Aut(𝔤)` as a
+  subgroup of `GL(𝔤)`.
 * `TauCeti.Lie.continuous_repr_Ad`: the coordinates of `Ad g Y` in a real basis of the Lie algebra
   are continuous in `g`.
 * `TauCeti.Lie.continuous_continuousAdjointRepresentation_apply`: the joint action, read through
@@ -148,5 +151,19 @@ theorem continuous_continuousAdjointRepresentation_apply :
         p.1 p.2 := by
   simpa only [ContRepresentation.toRepresentation_apply, continuousAdjointRepresentation_apply]
     using (contMDiff_Ad_apply (I := I) (G := G)).continuous
+
+omit [T2Space G] in
+/-- **The adjoint representation is continuous** as a map to the automorphism group of the Lie
+algebra. -/
+@[fun_prop]
+theorem continuous_Ad : Continuous (Ad (I := I) (G := G)) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : IsModuleTopology ℝ (LeftInvariantDerivation I G) := isModuleTopologyOfFiniteDimensional
+  have h : Continuous fun g : G ↦ (Ad (I := I) g : Module.End ℝ (LeftInvariantDerivation I G)) :=
+    ((Module.finBasis ℝ _).continuous_iff_apply _).mpr fun _ ↦
+      (contMDiff_Ad_apply (I := I) (G := G)).continuous.comp (continuous_id.prodMk continuous_const)
+  refine continuous_lieEquiv_iff.mpr ⟨h, (h.comp continuous_inv).congr fun g ↦ ?_⟩
+  simp [map_inv, LieEquiv.inv_eq_symm]
 
 end TauCeti.Lie

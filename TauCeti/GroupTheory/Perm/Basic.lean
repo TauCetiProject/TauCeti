@@ -16,6 +16,7 @@ import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.Perm.ViaEmbedding
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.BigOperators.Module
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
@@ -32,8 +33,9 @@ identity between transpositions, a permutation transporting two points outside a
 another such pair, the values of the three-cycle written as a product of two transpositions
 sharing a point, a characterization of permutations with a unique fixed point, functions constant
 on a permutation orbit, properties invariant under a permutation
-(`Equiv.Perm.zpow_apply_iff_of_apply_iff`), the orbit relation of an involution, a positive-power
-representative of a relation inside a periodic orbit, a function whose difference
+(`Equiv.Perm.zpow_apply_iff_of_apply_iff`), the cycle of two exchanged points
+(`Equiv.Perm.sameCycle_iff_mem_pair_of_exchange`), the orbit relation of an involution, a
+positive-power representative of a relation inside a periodic orbit, a function whose difference
 `z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
 (`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), the
 vanishing sum of such a difference over a finite type and summation by parts along a permutation
@@ -535,6 +537,20 @@ theorem eq_one_of_forall_ne_apply_eq_self (x : α) (h : ∀ y ≠ x, σ y = y) :
     exact hne (σ.injective (h (σ y) hne))
   · exact h y hy
 
+variable {σ} {a b x : α} in
+/-- Two points exchanged by a permutation form a whole cycle. -/
+theorem sameCycle_iff_mem_pair_of_exchange (ha : σ a = b) (hb : σ b = a) :
+    σ.SameCycle x a ↔ x ∈ ({a, b} : Set α) := by
+  constructor
+  · intro h
+    obtain ⟨i, rfl⟩ := h.symm
+    simpa only [Set.mem_insert_iff, Set.mem_singleton_iff, ha] using
+      zpow_apply_eq_of_apply_apply_eq_self (f := σ) (x := a) (by rw [ha, hb]) i
+  · rintro (rfl | rfl)
+    · exact SameCycle.refl _ _
+    · rw [← ha]
+      exact (SameCycle.refl _ _).apply_left
+
 variable {σ} in
 /-- A transposition is an involution. -/
 theorem IsSwap.mul_self_eq_one [DecidableEq α] (hσ : σ.IsSwap) : σ * σ = 1 := by
@@ -686,15 +702,8 @@ one is the image of the other. -/
 theorem _root_.Function.Involutive.sameCycle_iff {α : Type*} {f : Equiv.Perm α}
     (hf : Function.Involutive f) (x y : α) :
     f.SameCycle x y ↔ x = y ∨ x = f y := by
-  constructor
-  · intro h
-    obtain ⟨i, hi⟩ := h.symm
-    rcases Equiv.Perm.zpow_apply_eq_of_apply_apply_eq_self (f := f) (x := y) (hf y) i with h | h
-    · exact Or.inl (hi.symm.trans h)
-    · exact Or.inr (hi.symm.trans h)
-  · rintro (rfl | rfl)
-    · exact Equiv.Perm.SameCycle.rfl
-    · exact ⟨1, by simpa using hf y⟩
+  simpa only [Set.mem_insert_iff, Set.mem_singleton_iff] using
+    Equiv.Perm.sameCycle_iff_mem_pair_of_exchange (σ := f) (x := x) (a := y) rfl (hf y)
 
 /-- An involutive permutation of an infinite type has infinitely many orbits, since each orbit has
 at most two points. -/
@@ -863,12 +872,13 @@ theorem sum_sign_smul_sum_sign_smul_eq_card_nsmul {β M : Type*} [Fintype β] [D
     (T : Perm α → M) :
     ∑ σ : Perm α, sign σ • ∑ τ : Perm β, sign τ • T (σ * ext τ) =
       Fintype.card (Perm β) • ∑ σ : Perm α, sign σ • T σ := by
-  rw [← Finset.card_univ, ← Finset.sum_const]
-  simp_rw [Finset.smul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun τ _ => ?_
-  refine Fintype.sum_equiv (Equiv.mulRight (ext τ)) _ _ fun σ => ?_
-  rw [Equiv.coe_mulRight, sign_mul, hext, mul_smul, smul_comm]
+  have h (τ : Perm β) : (Units.coeHom ℤ).comp sign (ext τ)⁻¹ * (sign τ : ℤ) = 1 := by
+    simp [hext, ← Units.val_mul]
+  have key := ((Units.coeHom ℤ).comp sign).sum_map_smul_sum_smul_mul_right .univ ext
+    (fun τ ↦ (sign τ : ℤ)) T fun _ ↦ .all _ _
+  rw [Finset.sum_congr rfl fun τ _ ↦ h τ, Finset.sum_const, Finset.card_univ, nsmul_one,
+    natCast_zsmul] at key
+  simpa only [MonoidHom.comp_apply, Units.coeHom_apply, ← Units.smul_def] using key
 
 /-- Expansion of a signed sum over the permutations of `Fin (n + 1)` along the slot that receives
 the first entry: rearranging `Fin.cons x w` by all permutations is the same as inserting `x` at

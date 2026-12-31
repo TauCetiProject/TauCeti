@@ -5,11 +5,13 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Poisson.Basic
+public import TauCeti.Probability.PointProcess.Poisson.Construction
+public import TauCeti.Probability.StochasticOrder.UpperSets
 public import TauCeti.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Topology.UnitInterval.NNReal
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
 # Poisson acceptance regions and monotone coupling
@@ -23,6 +25,12 @@ Using the same Poisson measure for two ordered densities gives an ordered pair o
 measures on the original sample space. This is the acceptance-region construction of monotone
 Poisson coupling; it does not assert independence of the two outputs or construct the driver.
 No simplicity, atomlessness of the ground intensity, or topology on its space is required.
+
+For σ-finite intensities `Λ ≤ Λ'`, the coupling applied to the densities of `Λ` and of `Λ'` with
+respect to `Λ'` shows that the Poisson law increases with its intensity in the stochastic order
+`TauCeti.StochasticLE` (`TauCeti.stochasticLE_poissonLaw_of_le`): an event that persists when
+points are added, an upper set of configurations, is at least as likely for the larger intensity.
+The multiples `c • Λ` of one intensity are the case `TauCeti.stochasticLE_poissonLaw_smul_of_le`.
 
 The construction follows G. Last and M. Penrose, *Lectures on the Poisson Process* (2018),
 Chapter 5 (restriction, mapping, and thinning).
@@ -127,3 +135,34 @@ theorem IsPoissonRandomMeasure.exists_monotone_coupling
     ((M ω).restrict_mono_set fun p hp ↦ hp.trans (hfg p.1)) measurable_fst
 
 end TauCeti.Probability
+
+namespace TauCeti
+
+open MeasureTheory.Measure TauCeti.Probability
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- **Monotone coupling**: the Poisson law increases stochastically with its intensity. So an
+event of configurations that persists when points are added is at least as likely for the larger
+intensity. -/
+theorem stochasticLE_poissonLaw_of_le {Λ Λ' : Measure X} [SigmaFinite Λ] [SigmaFinite Λ']
+    (h : Λ ≤ Λ') : StochasticLE Λ.poissonLaw Λ'.poissonLaw := by
+  -- Both intensities have densities with respect to `Λ'`, namely some `f ≤ 1` and `1`.
+  obtain ⟨f, hf, -, hf1, hΛ⟩ :=
+    exists_eq_withDensity_of_le_smul (μ := Λ) (ν := Λ') (M := 1) zero_le_one (by simpa using h)
+  obtain ⟨N₁, N₂, hN₁, hN₂, hle⟩ :=
+    (isPoissonRandomMeasure_poissonLaw (Λ'.prod nnvolume)).exists_monotone_coupling
+      hf.ennreal_ofReal measurable_one fun x ↦ ENNReal.ofReal_le_one.2 (hf1 x)
+  rw [← hΛ] at hN₁
+  rw [withDensity_one] at hN₂
+  rw [← hN₁.hasLaw_poissonLaw.map_eq, ← hN₂.hasLaw_poissonLaw.map_eq]
+  exact stochasticLE_map_of_ae_le hN₁.hasLaw_poissonLaw.aemeasurable
+    hN₂.hasLaw_poissonLaw.aemeasurable (.of_forall hle)
+
+/-- The Poisson laws of the multiples `c • Λ` of a σ-finite intensity increase stochastically
+with `c`. -/
+theorem stochasticLE_poissonLaw_smul_of_le (Λ : Measure X) [SigmaFinite Λ] {c c' : ℝ≥0}
+    (h : c ≤ c') : StochasticLE (c • Λ).poissonLaw (c' • Λ).poissonLaw :=
+  stochasticLE_poissonLaw_of_le (by gcongr)
+
+end TauCeti

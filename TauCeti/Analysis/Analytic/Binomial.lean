@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Binomial
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.RingTheory.PowerSeries.Binomial
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -68,14 +69,14 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + y) ^ a * (1 + y) ^ b = (1 + y) ^ (a + b)` for the sums of the binomial series.
 * `TauCeti.binomialSeries_sum_natCast` — for a natural number `n` the binomial series sums to
   `(1 + y) ^ n`.
-* `Complex.summable_norm_and_hasSum_rescale_binomialSeries` — the rescaled formal binomial
-  series converges absolutely to the principal complex power.
 * `Real.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) xⁿ = (1 + x) ^ a` for `|x| < 1`.
 * `Real.hasSum_ringChoose_two_mul_mul_pow_two_mul` — its even part,
   `∑ₖ (a choose 2k) x²ᵏ = ((1 + x) ^ a + (1 - x) ^ a) / 2` for `|x| < 1`.
 * `Complex.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) zⁿ = (1 + z) ^ a` on the open unit disk.
 * `TauCeti.differentiable_ringChoose` — the generalized binomial coefficient `Ring.choose r k` is
   an entire function of `r`.
+* `TauCeti.hasDerivAt_ringChoose` — its derivative,
+  `d/dr (r choose k) = ∑_{j < k} (-1) ^ (k - j - 1) / (k - j) * (r choose j)`.
 -/
 
 public section
@@ -350,6 +351,49 @@ theorem differentiable_ringChoose {𝕜 : Type*} [NontriviallyNormedField 𝕜] 
   simp_rw [Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
   exact (Polynomial.differentiable _).const_mul _
 
+section Deriv
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
+
+/-- The derivative of `r ↦ (r choose (k + 1))` at `0` is `(-1) ^ k / (k + 1)`. -/
+private theorem hasDerivAt_ringChoose_succ_zero (k : ℕ) :
+    HasDerivAt (fun r : 𝕜 ↦ Ring.choose r (k + 1)) ((-1) ^ k / (k + 1)) 0 := by
+  have hk : (k : 𝕜) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
+  have h := ((hasDerivAt_id (0 : 𝕜)).mul
+    ((differentiable_ringChoose (𝕜 := 𝕜) k (0 - 1)).hasDerivAt.comp_sub_const 0 1)).div_const
+      ((k : 𝕜) + 1)
+  refine (h.congr_deriv ?_).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
+  · simp
+  · simp [eq_div_iff hk, mul_comm (Ring.choose r (k + 1)), Ring.add_one_mul_choose_add_one]
+
+/-- **The derivative of a generalized binomial coefficient in its upper argument**:
+`d/dr (r choose k) = ∑_{j < k} (-1) ^ (k - j - 1) / (k - j) * (r choose j)`. This is the coefficient
+of `t ^ k` in `d/dr (1 + t) ^ r = log (1 + t) (1 + t) ^ r`. -/
+theorem hasDerivAt_ringChoose (r : 𝕜) (k : ℕ) :
+    HasDerivAt (fun r : 𝕜 ↦ Ring.choose r k)
+      (∑ j ∈ Finset.range k, (-1) ^ (k - j - 1) / ((k : 𝕜) - j) * Ring.choose r j) r := by
+  -- By Chu–Vandermonde `(r + h choose k) = ∑ⱼ (r choose j) (h choose (k - j))`; differentiate at
+  -- `h = 0`, where the term `j = k` is constant.
+  have hsum : HasDerivAt
+      (fun h : 𝕜 ↦ ∑ j ∈ Finset.range (k + 1), Ring.choose r j * Ring.choose h (k - j))
+      (∑ j ∈ Finset.range k, (-1) ^ (k - j - 1) / ((k : 𝕜) - j) * Ring.choose r j) (r - r) := by
+    rw [sub_self]
+    simp_rw [Finset.sum_range_succ, Nat.sub_self, Ring.choose_zero_right]
+    refine (HasDerivAt.fun_sum fun j hj ↦ ?_).add_const _
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt (Finset.mem_range.1 hj)
+    have h := (hasDerivAt_ringChoose_succ_zero (𝕜 := 𝕜) m).const_mul (Ring.choose r j)
+    rw [show j + m + 1 - j = m + 1 by omega, Nat.add_sub_cancel, mul_comm]
+    convert h using 3
+    push_cast
+    ring
+  refine (hsum.comp_sub_const r r).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
+  dsimp only
+  rw [← Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j ↦ Ring.choose r i * Ring.choose (s - r) j),
+    ← Ring.add_choose_eq k (Commute.all r (s - r)), add_sub_cancel]
+
+end Deriv
+
 end TauCeti
 
 namespace Real
@@ -386,29 +430,6 @@ theorem hasSum_ringChoose_two_mul_mul_pow_two_mul (a : ℝ) {x : ℝ} (hx : |x| 
 end Real
 
 namespace Complex
-
-/-- The rescaled formal binomial series converges absolutely to the principal complex power
-`(1 - h * ζ) ^ a` whenever `‖h * ζ‖ < 1`. -/
-theorem summable_norm_and_hasSum_rescale_binomialSeries (a : ℂ) {h ζ : ℂ} (hζ : ‖h * ζ‖ < 1) :
-    Summable (fun n => ‖PowerSeries.coeff n
-      (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n‖) ∧
-      HasSum (fun n => PowerSeries.coeff n
-        (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n) ((1 - h * ζ) ^ a) := by
-  have hF := Complex.one_add_cpow_hasFPowerSeriesOnBall_zero (a := a)
-  have hmem : -(h * ζ) ∈ Metric.eball (0 : ℂ) 1 := by
-    simpa only [mem_eball_zero_iff, ← ofReal_norm, ENNReal.ofReal_lt_one, norm_neg] using hζ
-  have hterm (n : ℕ) : _root_.binomialSeries ℂ a n (fun _ => -(h * ζ)) =
-      PowerSeries.coeff n (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n := by
-    simp only [_root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
-      PowerSeries.coeff_rescale, PowerSeries.binomialSeries_coeff, smul_eq_mul]
-    rw [neg_pow, neg_pow, mul_pow]
-    ring
-  refine ⟨?_, ?_⟩
-  · simpa only [hterm] using (_root_.binomialSeries ℂ a).summable_norm_apply
-      (Metric.eball_subset_eball hF.r_le hmem)
-  · have := hF.hasSum hmem
-    rw [zero_add, ← sub_eq_add_neg] at this
-    simpa only [hterm] using this
 
 /-- **The complex binomial series**: `∑ₙ (a choose n) zⁿ = (1 + z) ^ a` for the principal power,
 for every complex `a` and `‖z‖ < 1`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.EvenGluedBasis
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.OddGluedBasis
+public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
 
 /-!
 # The glued basis of a graded space for either parity of the string
@@ -31,12 +32,19 @@ are `0`, `1`, `-1` and `-N`, so it is defined over any ring containing `N`. It i
 
 ## Main results
 
+* `TauCeti.gradedGluedBasis_eq_diagonal_of_even`: the explicit diagonal entries of the even basis.
 * `TauCeti.isUnit_gradedGluedBasis`: the glued basis is invertible.
 * `TauCeti.conjTranspose_gradedGluedBasis_mul_gradedGram_mul`: if `N = π * star π`, the
   graded Gram matrix in the glued basis is `gradedGluedGram X s N`.
 * `TauCeti.gradedGluedGram_map`, `TauCeti.isHermitian_gradedGluedGram`,
   `TauCeti.isUnit_det_gradedGluedGram`: the glued Gram matrix is compatible with ring
   homomorphisms, hermitian for self-adjoint `N`, and unimodular.
+* `TauCeti.gradedGluedBasis_apply_inl_of_even`: for even `s`, the definite rows of the glued basis
+  are those of the identity matrix.
+* `TauCeti.gradedGluedBasis_mulVec_inl_inl`, `TauCeti.gradedGluedBasis_mulVec_inl_inr_of_odd`,
+  `TauCeti.gradedGluedBasis_mulVec_inr_of_odd`: the action of the glued basis on vectors.
+* `TauCeti.gradedGluedBasis_mem_weightSubmodule_zero`: the glued basis has weight zero for the
+  grading `TauCeti.gradedGrade`.
 
 ## Attribution
 
@@ -135,6 +143,19 @@ theorem gradedGluedBasis_of_even [Fintype X] [Semiring R] [StarMul R] (hs : Even
       (gradedGluedEvenEquiv X s hs) (gradedGluedEvenEquiv X s hs) :=
   by simp only [gradedGluedBasis, hs, ↓reduceDIte]
 
+/-- At even string length, the glued basis is diagonal. Its definite entries are `1`, and the
+string entries are `u * a⁻¹` in the first half and `u * star a` in the second half. -/
+@[simp]
+theorem gradedGluedBasis_eq_diagonal_of_even [Fintype X] [Semiring R] [StarMul R]
+    (hs : Even s) (u : unitary R) (a π : Rˣ) :
+    gradedGluedBasis X s u a π = diagonal (fun
+      | .inl _ => 1
+      | .inr b => (u : R) * (if b.val < s / 2 then ↑a⁻¹ else star (a : R))) := by
+  rw [gradedGluedBasis_of_even hs, evenGluedBasis_val, submatrix_diagonal_equiv]
+  congr 1
+  funext i
+  rcases i with i | b <;> simp [gradedGluedEvenEquiv_apply]
+
 /-- For odd `s` the glued basis is the odd glued basis. -/
 theorem gradedGluedBasis_of_not_even [Fintype X] [Semiring R] [StarMul R] (hs : ¬ Even s)
     (u : unitary R) (a π : Rˣ) :
@@ -207,5 +228,86 @@ theorem isUnit_det_gradedGluedGram [Fintype X] [CommRing R] (N : R) :
     exact isUnit_det_gradedGram_of_even hs N
   · rw [gradedGluedGram_of_not_even hs, det_submatrix_equiv_self]
     exact isUnit_det_oddGluedGram (s / 2) N
+
+/-- For even `s`, the rows of the glued basis at the definite indices `X ⊕ Unit` are those of
+the identity matrix. -/
+theorem gradedGluedBasis_apply_inl_of_even [Fintype X] [Semiring R] [StarMul R] (hs : Even s)
+    (u : unitary R) (a π : Rˣ) (i : X ⊕ Unit) (j : (X ⊕ Unit) ⊕ Fin s) :
+    gradedGluedBasis X s u a π (.inl i) j = if (.inl i : (X ⊕ Unit) ⊕ Fin s) = j then 1 else 0 := by
+  simp [hs, diagonal_apply]
+
+/-- The glued basis acts as the identity on the ordinary definite coordinates `X`, for any string
+length `s`. -/
+@[simp]
+theorem gradedGluedBasis_mulVec_inl_inl [Fintype X] [Semiring R] [StarMul R]
+    (u : unitary R) (a π : Rˣ) (y : (X ⊕ Unit) ⊕ Fin s → R) (i : X) :
+    (gradedGluedBasis X s u a π *ᵥ y) (.inl (.inl i)) = y (.inl (.inl i)) := by
+  by_cases hs : Even s
+  · simp [mulVec, dotProduct, gradedGluedBasis_apply_inl_of_even hs]
+  · rw [gradedGluedBasis_of_not_even hs, submatrix_mulVec_equiv, oddGluedBasis_mulVec]
+    simp [gradedGluedOddEquiv]
+
+/-- For odd `s`, the glued basis scales the last definite coordinate by `star π⁻¹`. -/
+theorem gradedGluedBasis_mulVec_inl_inr_of_odd [Fintype X] [Semiring R] [StarMul R] (hs : Odd s)
+    (u : unitary R) (a π : Rˣ) (y : (X ⊕ Unit) ⊕ Fin s → R) :
+    (gradedGluedBasis X s u a π *ᵥ y) (.inl (.inr ())) = star (↑π⁻¹ : R) * y (.inl (.inr ())) := by
+  rw [gradedGluedBasis_of_not_even (Nat.not_even_iff_odd.2 hs), submatrix_mulVec_equiv,
+    oddGluedBasis_mulVec]
+  simp [gradedGluedOddEquiv]
+
+/-- For odd `s`, the glued basis scales each string coordinate by `u`, and at the middle string
+vector `2 * b + 1 = s` adds `u * (π⁻¹ * star π⁻¹)` times the last definite coordinate. -/
+theorem gradedGluedBasis_mulVec_inr_of_odd [Fintype X] [Semiring R] [StarMul R] (hs : Odd s)
+    (u : unitary R) (a π : Rˣ) (y : (X ⊕ Unit) ⊕ Fin s → R) (b : Fin s) :
+    (gradedGluedBasis X s u a π *ᵥ y) (.inr b) =
+      if 2 * b.val + 1 = s then
+        (u : R) * y (.inr b) + (u : R) * (↑π⁻¹ * star (↑π⁻¹ : R)) * y (.inl (.inr ()))
+      else (u : R) * y (.inr b) := by
+  have hs_eq : 2 * (s / 2) + 1 = s := Nat.two_mul_div_two_add_one_of_odd hs
+  have hb_lt : b.val < s := b.isLt
+  rw [gradedGluedBasis_of_not_even (Nat.not_even_iff_odd.2 hs), submatrix_mulVec_equiv,
+    oddGluedBasis_mulVec]
+  simp only [Function.comp_apply, gradedGluedOddEquiv_apply, Sum.map_inr, oddGluedIndexEquiv_inr,
+    Fin.val_cast]
+  split_ifs with hlt hmid hmid'
+  · omega
+  · simp [gradedGluedOddEquiv]
+  · simp [gradedGluedOddEquiv,
+      show (⟨s / 2, by omega⟩ : Fin s) = b from Fin.ext (by dsimp; omega)]
+  · omega
+  · omega
+  · simp [gradedGluedOddEquiv,
+      show (⟨2 * (s / 2) - (2 * (s / 2) - b.val), by omega⟩ : Fin s) = b from
+        Fin.ext (by dsimp; omega)]
+
+/-- The glued basis has weight zero for the grading `gradedGrade`: its entries between indices of
+different grades vanish. In an odd string the last definite vector and the middle string vector,
+which can mix, both have grade zero. -/
+theorem gradedGluedBasis_mem_weightSubmodule_zero [Fintype X] [Semiring R] [StarMul R]
+    (u : unitary R) (a π : Rˣ) :
+    gradedGluedBasis X s u a π ∈ weightSubmodule R (gradedGrade (X ⊕ Unit) s) 0 := by
+  by_cases hs : Even s
+  · rw [gradedGluedBasis_of_even hs, evenGluedBasis_val, submatrix_diagonal_equiv]
+    exact diagonal_mem_weightSubmodule_zero _ _
+  have ho : Odd s := Nat.not_even_iff_odd.mp hs
+  refine mem_weightSubmodule.mpr fun i j hij ↦ ?_
+  have hne : i ≠ j := fun h ↦ hij (by rw [h, sub_self])
+  have hsingle : Pi.single (M := fun _ ↦ R) j 1 i = 0 := by
+    rw [Pi.single_eq_of_ne hne]
+  rw [← col_apply (gradedGluedBasis X s u a π) j i, ← mulVec_single_one]
+  rcases i with (i | ⟨⟩) | b
+  · rw [gradedGluedBasis_mulVec_inl_inl, hsingle]
+  · rw [gradedGluedBasis_mulVec_inl_inr_of_odd ho, hsingle, mul_zero]
+  · rw [gradedGluedBasis_mulVec_inr_of_odd ho, hsingle, mul_zero]
+    by_cases hb : 2 * b.val + 1 = s
+    · have hgrade : gradedGrade (X ⊕ Unit) s (.inr b) = 0 := by
+        rw [gradedGrade_inr]
+        omega
+      have hlast : (.inl (.inr ()) : (X ⊕ Unit) ⊕ Fin s) ≠ j := by
+        intro h
+        apply hij
+        rw [← h, hgrade, gradedGrade_inl, sub_self]
+      simp only [ite_eq_left hb, Pi.single_eq_of_ne hlast, mul_zero, zero_add]
+    · simp only [ite_eq_right hb]
 
 end TauCeti

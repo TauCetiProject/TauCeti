@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.Order.Setoid.Partition
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Analysis.SpecificLimits.ZPow
 
 /-!
 # Dyadic systems on pseudometric measure spaces
@@ -30,8 +31,14 @@ parameters `κ > 0` and `Cbd ≥ 0`, and for every level `k : ℤ` a countable s
   partition and the unique centre whose cube contains a given point.
 * `TauCeti.DyadicSystem.cube_subset_ball_of_mem`: a cube lies in the ball of radius `2 C₀ δᵏ` around
   each of its points.
+* `TauCeti.DyadicSystem.mem_closedBall_of_cube_inter_ball_nonempty`: the centre of a cube meeting
+  `B(x, r)` lies in the closed ball of radius `r + C₀ δ ^ k` about `x`.
+* `TauCeti.DyadicSystem.cube_subset_ball_of_inter_ball_nonempty`: a cube meeting `B(x, r)` lies in
+  the ball of radius `r + 2 C₀ δ ^ k` about `x`.
 * `TauCeti.DyadicSystem.mem_cube_iff_eq_centerOf`: uniqueness of the level-`k` cube containing a
   given point.
+* `TauCeti.DyadicSystem.le_dist_of_ne`: centres of distinct cubes at the same level are at distance
+  at least `c₀ δ ^ k`.
 * `TauCeti.DyadicSystem.parent_eq_centerOf`, `TauCeti.DyadicSystem.parent_centerOf`,
   `TauCeti.DyadicSystem.parent_eq_iff`, `TauCeti.DyadicSystem.iUnion_cube_parent_eq`:
   characterization of `parent` and decomposition of each cube into its children.
@@ -54,8 +61,8 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory Metric Set
-open scoped ENNReal
+open MeasureTheory Metric Set Filter
+open scoped ENNReal Topology
 
 /-- A **dyadic system** on a pseudometric measurable space `(X, d, μ)` in the sense of Christ
 (1990) and Hytönen–Kairema (2012): for each level `k : ℤ`, a countable measurable partition of `X`
@@ -120,6 +127,25 @@ theorem C₀_pos : 0 < 𝒟.C₀ := 𝒟.c₀_pos.trans_le 𝒟.c₀_le_C₀
 /-- `0 < δ ^ k` for every `k : ℤ`. -/
 theorem δ_zpow_pos (k : ℤ) : 0 < 𝒟.δ ^ k := zpow_pos 𝒟.δ_pos k
 
+/-- The scale of a dyadic system tends to infinity at the coarse end. -/
+theorem tendsto_δ_zpow_atBot_atTop : Tendsto (fun k : ℤ ↦ 𝒟.δ ^ k) atBot atTop := by
+  have h := tendsto_zpow_atTop_atTop_of_one_lt ((one_lt_inv₀ 𝒟.δ_pos).2 𝒟.δ_lt_one)
+  simpa only [Function.comp_def, inv_zpow, zpow_neg, inv_inv] using h.comp tendsto_neg_atBot_atTop
+
+/-- On a bounded space every sufficiently coarse cube is the whole space. -/
+theorem eventually_cube_eq_univ (h : Bornology.IsBounded (univ : Set X)) :
+    ∀ᶠ k in atBot, ∀ z, 𝒟.cube k z = univ := by
+  obtain ⟨R, hR⟩ := Metric.isBounded_iff.1 h
+  filter_upwards [𝒟.tendsto_δ_zpow_atBot_atTop.eventually (eventually_gt_atTop (R / 𝒟.c₀))]
+    with k hk z
+  refine eq_univ_of_forall fun x ↦ 𝒟.ball_subset_cube k z (mem_ball.2 ?_)
+  exact (hR (mem_univ x) (mem_univ z.val)).trans_lt ((div_lt_iff₀' 𝒟.c₀_pos).1 hk)
+
+/-- The scale tends to zero from above at the fine end of the system. -/
+theorem tendsto_δ_zpow_atTop_nhdsGT_zero : Tendsto (fun k : ℤ ↦ 𝒟.δ ^ k) atTop (𝓝[>] 0) :=
+  tendsto_nhdsWithin_iff.2 ⟨tendsto_zpow_atTop_nhds_zero_of_lt_one 𝒟.δ_pos.le 𝒟.δ_lt_one,
+    .of_forall 𝒟.δ_zpow_pos⟩
+
 /-- Every cube contains its centre. -/
 @[simp]
 theorem center_mem_cube (k : ℤ) (z : 𝒟.centers k) : z.val ∈ 𝒟.cube k z :=
@@ -130,6 +156,28 @@ theorem cube_subset_ball_of_mem {k : ℤ} {z : 𝒟.centers k} {x : X} (hx : x �
     𝒟.cube k z ⊆ ball x (2 * 𝒟.C₀ * 𝒟.δ ^ k) :=
   (𝒟.cube_subset_ball k z).trans
     (ball_subset_ball' (by linarith [mem_ball'.1 (𝒟.cube_subset_ball k z hx)]))
+
+/-- The centre of a level-`k` cube meeting `B(x, r)` lies in the closed ball of radius
+`r + C₀ δ ^ k` about `x`. -/
+theorem mem_closedBall_of_cube_inter_ball_nonempty {x : X} {r : ℝ} {k : ℤ}
+    {z : 𝒟.centers k} (hz : (𝒟.cube k z ∩ ball x r).Nonempty) :
+    z.val ∈ closedBall x (r + 𝒟.C₀ * 𝒟.δ ^ k) :=
+  mem_closedBall.2 (add_comm r _ ▸ dist_lt_add_of_nonempty_ball_inter_ball
+    (hz.mono (inter_subset_inter (𝒟.cube_subset_ball k z) Subset.rfl))).le
+
+/-- A level-`k` cube meeting `B(x, r)` lies in the ball of radius `r + 2 C₀ δ ^ k` about `x`. -/
+theorem cube_subset_ball_of_inter_ball_nonempty {x : X} {r : ℝ} {k : ℤ}
+    {z : 𝒟.centers k} (hz : (𝒟.cube k z ∩ ball x r).Nonempty) :
+    𝒟.cube k z ⊆ ball x (r + 2 * 𝒟.C₀ * 𝒟.δ ^ k) := by
+  obtain ⟨y, hyc, hyb⟩ := hz
+  exact (𝒟.cube_subset_ball_of_mem hyc).trans (ball_subset_ball' (by linarith [mem_ball.1 hyb]))
+
+/-- Centres of distinct cubes at level `k` are at distance at least `c₀ δ ^ k`. -/
+theorem le_dist_of_ne {k : ℤ} {z₁ z₂ : 𝒟.centers k} (hne : z₁ ≠ z₂) :
+    𝒟.c₀ * 𝒟.δ ^ k ≤ dist z₁.val z₂.val := by
+  by_contra! hlt
+  have hmem : z₁.val ∈ 𝒟.cube k z₂ := 𝒟.ball_subset_cube k z₂ (mem_ball.2 hlt)
+  exact Set.disjoint_left.1 (𝒟.pairwiseDisjoint_cube k hne) (𝒟.center_mem_cube k z₁) hmem
 
 /-- The cubes at level `k` form an indexed partition of `X`, indexed by the level-`k` centres. -/
 noncomputable def partition (k : ℤ) : IndexedPartition (𝒟.cube k) :=

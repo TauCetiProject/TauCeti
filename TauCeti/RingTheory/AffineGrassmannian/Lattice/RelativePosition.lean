@@ -5,17 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Monotone.Monovary
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.Chain
+import Mathlib.Algebra.Order.Monovary
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # The relative position of two lattices
@@ -56,6 +62,10 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
 ## Main results
 
 * `TauCeti.ProjectiveLattice.hasRelativePosition_smul_standard_iff`: the double coset form.
+* `TauCeti.ProjectiveLattice.hasRelativePosition_standard_iff`: the lattices in a given relative
+  position to the standard lattice form one orbit of `GLₙ(B)`.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.eq_scalar_smul`: lattices in a constant relative
+  position `(m, …, m)` differ by the scalar `ξ ^ m`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
@@ -68,6 +78,9 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   `TauCeti.ProjectiveLattice.exists_monotone_hasRelativePosition`,
   `TauCeti.ProjectiveLattice.HasRelativePosition.exists_perm`: over a discrete valuation ring the
   relative position exists and is unique up to permutation.
+* `TauCeti.ProjectiveLattice.hasRelativePosition_baseChange_iff`,
+  `TauCeti.ProjectiveLattice.hasRelativePositionLE_baseChange_iff`: descent along extensions of
+  discrete valuation rings.
 * `TauCeti.ProjectiveLattice.hasRelativePosition_iff_latticeElementaryDivisors_eq`: it is given by
   the elementary divisors.
 * `TauCeti.ProjectiveLattice.hasRelativePositionLE_iff_isTypeLE`: over a discrete valuation ring,
@@ -78,6 +91,11 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   `TauCeti.ProjectiveLattice.hasRelativePositionLE_standard_natCast_iff`,
   `TauCeti.ProjectiveLattice.hasRelativePosition_standard_natCast_iff`: comparison with the type
   of the quotient.
+* `TauCeti.ProjectiveLattice.HasRelativePositionLE.trans`,
+  `TauCeti.ProjectiveLattice.hasRelativePositionLE_of_chain`: over a discrete valuation ring, the
+  bounds add along a chain of lattices when they are ordered the same way.
+* `TauCeti.ProjectiveLattice.HasRelativePositionLE.exists_chain`: conversely, over any base ring,
+  lattices in relative position at most a sum are joined by a chain with the summands as bounds.
 
 ## References
 
@@ -132,6 +150,11 @@ theorem hasRelativePosition_standard_diagonal :
     HasRelativePosition hξ a (standard B K n) (diagonal a hξ) :=
   ⟨1, one_smul _ _, one_smul _ _⟩
 
+/-- The lattices `diag(ξ^a) Bⁿ` and `diag(ξ^b) Bⁿ` are in relative position `b - a`. -/
+theorem hasRelativePosition_diagonal_diagonal (a b : n → ℤ) :
+    HasRelativePosition hξ (b - a) (diagonal a hξ) (diagonal b hξ) :=
+  ⟨_, diagGL_smul_standard a hξ, by rw [diagGL_smul_diagonal, add_sub_cancel]⟩
+
 /-- Exchanging the two lattices negates the relative position. -/
 theorem HasRelativePosition.symm (h : HasRelativePosition hξ a Λ Λ') :
     HasRelativePosition hξ (-a) Λ' Λ := by
@@ -159,6 +182,14 @@ theorem hasRelativePosition_zero_iff [IsLocalRing B] (S : Submonoid B) [IsLocali
   obtain ⟨g, hg⟩ := exists_GL_smul_standard_eq S Λ
   exact ⟨g, hg, by rw [diagonal_zero, hg]⟩
 
+/-- If `ξ'` is a unit multiple of `ξ ^ d`, then the relative position `a` with respect to `ξ'` is
+the relative position `d a` with respect to `ξ`. -/
+theorem hasRelativePosition_congr_of_associated_pow {ξ' : B} {d : ℕ} (h : Associated ξ' (ξ ^ d))
+    {hξ' : IsUnit (algebraMap B K ξ')} :
+    HasRelativePosition hξ' a Λ Λ' ↔ HasRelativePosition hξ (d • a) Λ Λ' := by
+  rw [hasRelativePosition_iff, hasRelativePosition_iff,
+    diagonal_eq_diagonal_nsmul_of_associated_pow h a hξ' hξ]
+
 /-- Rescaling the second lattice by `ξ ^ m` adds `m` to every exponent of the relative position. -/
 theorem hasRelativePosition_scalar_smul_iff (m : ℤ) :
     HasRelativePosition hξ (fun i ↦ a i + m) Λ
@@ -170,6 +201,16 @@ theorem hasRelativePosition_scalar_smul_iff (m : ℤ) :
     congr 2
     exact funext fun i ↦ add_comm _ _
   simp only [hasRelativePosition_iff, key, smul_left_cancel_iff]
+
+/-- Lattices in relative position `(m, …, m)` differ by the scalar `ξ ^ m`. -/
+theorem HasRelativePosition.eq_scalar_smul {m : ℤ} (h : HasRelativePosition hξ (fun _ ↦ m) Λ Λ') :
+    Λ' = GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ := by
+  have h' : HasRelativePosition hξ (fun i ↦ (0 : n → ℤ) i + m) Λ
+      (GeneralLinearGroup.scalar n (hξ.unit ^ m) •
+        (GeneralLinearGroup.scalar n (hξ.unit ^ m))⁻¹ • Λ') := by
+    simpa using h
+  rw [hasRelativePosition_scalar_smul_iff] at h'
+  rw [h'.eq, smul_inv_smul]
 
 /-- **The double coset form of the relative position.** The lattices `g Bⁿ` and `g' Bⁿ` are in
 relative position `a` exactly when `g⁻¹ g'` lies in `GLₙ(B) diag(ξ^a) GLₙ(B)`. -/
@@ -193,6 +234,21 @@ theorem hasRelativePosition_smul_standard_iff {g g' : GL n K} :
       convert inv_mem hy using 1
       rw [show g' = g * (x * _ * y) from by rw [← h]; group]
       group
+
+/-- The lattices in relative position `a` to the standard lattice are the translates of
+`diag(ξ^a) Bⁿ` by `GLₙ(B)`. -/
+theorem hasRelativePosition_standard_iff : HasRelativePosition hξ a (standard B K n) Λ ↔
+    ∃ g : GL n B, GeneralLinearGroup.map (algebraMap B K) g • diagonal a hξ = Λ := by
+  simp only [hasRelativePosition_iff, ← MulAction.mem_stabilizer_iff, stabilizer_standard,
+    MonoidHom.mem_range, exists_exists_eq_and]
+
+/-- The relative position to the standard lattice is invariant under `GLₙ(B)`. -/
+@[simp]
+theorem hasRelativePosition_standard_map_smul_iff (g : GL n B) :
+    HasRelativePosition hξ a (standard B K n) (GeneralLinearGroup.map (algebraMap B K) g • Λ) ↔
+      HasRelativePosition hξ a (standard B K n) Λ := by
+  conv_lhs => rw [← map_smul_standard g]
+  exact hasRelativePosition_smul_iff _
 
 /-- The relative position is only defined up to permutation of the exponents. -/
 @[simp]
@@ -304,6 +360,19 @@ theorem hasRelativePositionLE_iff_of_subsingleton [Subsingleton n] :
     simpa only [Fintype.sum_subsingleton _ i] using haμ.sum
   exact ha
 
+/-- Relative position at most zero is relative position zero. -/
+@[simp]
+theorem hasRelativePositionLE_zero_iff_hasRelativePosition_zero :
+    HasRelativePositionLE hξ 0 Λ Λ' ↔ HasRelativePosition hξ 0 Λ Λ' := by
+  simp only [hasRelativePositionLE_iff, majorizes_zero_iff, exists_eq_right]
+
+/-- If `ξ` is not a unit and `Λ` and `Λ'` are in relative position `a`, then `Λ'` is contained in
+`Λ` exactly when the entries of `a` are nonnegative. -/
+theorem HasRelativePosition.ge_iff_nonneg (ha : HasRelativePosition hξ a Λ Λ')
+    (hξB : ¬ IsUnit ξ) : Λ' ≤ Λ ↔ 0 ≤ a := by
+  obtain ⟨g, rfl, rfl⟩ := ha
+  rw [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ, diagonal_le_diagonal_iff hξB]
+
 /-- If the bound has nonnegative entries, the second lattice is contained in the first. -/
 theorem HasRelativePositionLE.ge (h : HasRelativePositionLE hξ μ Λ Λ') (hμ : 0 ≤ μ) : Λ' ≤ Λ := by
   obtain ⟨_, ⟨g, rfl, rfl⟩, haμ⟩ := h
@@ -316,6 +385,13 @@ at most `μ`. -/
 theorem hasRelativePositionLE_smul_iff (g : GL n K) :
     HasRelativePositionLE hξ μ (g • Λ) (g • Λ') ↔ HasRelativePositionLE hξ μ Λ Λ' := by
   simp only [hasRelativePositionLE_iff, hasRelativePosition_smul_iff]
+
+/-- Bounds on the relative position to the standard lattice are invariant under `GLₙ(B)`. -/
+@[simp]
+theorem hasRelativePositionLE_standard_map_smul_iff (g : GL n B) :
+    HasRelativePositionLE hξ μ (standard B K n) (GeneralLinearGroup.map (algebraMap B K) g • Λ) ↔
+      HasRelativePositionLE hξ μ (standard B K n) Λ := by
+  simp only [hasRelativePositionLE_iff, hasRelativePosition_standard_map_smul_iff]
 
 /-- Exchanging the two lattices negates the bound on the relative position. -/
 theorem hasRelativePositionLE_comm :
@@ -364,6 +440,23 @@ theorem hasRelativePositionLE_scalar_smul_iff (m : ℤ) :
   · rintro ⟨a, ha, haμ⟩
     exact ⟨_, (hasRelativePosition_scalar_smul_iff m).mpr ha, (majorizes_add_const_iff m).mpr haμ⟩
 
+/-- **Bounded chains reach every pair within the summed bound.** Lattices in relative position at
+most `∑ j, μ j` are the end points of a chain of lattices whose `j`-th step has relative position at
+most `μ j`. The bounds need not be ordered the same way. -/
+theorem HasRelativePositionLE.exists_chain {m : ℕ} {μ : Fin m → n → ℤ}
+    (h : HasRelativePositionLE hξ (∑ j, μ j) Λ Λ') :
+    ∃ Γ : Fin (m + 1) → ProjectiveLattice B K (n → K), Γ 0 = Λ ∧ Γ (Fin.last m) = Λ' ∧
+      ∀ j, HasRelativePositionLE hξ (μ j) (Γ j.castSucc) (Γ j.succ) := by
+  obtain ⟨_, ⟨g, rfl, rfl⟩, haμ⟩ := h
+  -- Split the relative position into summands `x j` bounded by the `μ j`.
+  obtain ⟨x, rfl, hx⟩ := haμ.exists_eq_sum
+  refine ⟨fun j ↦ g • diagonal (Fin.partialSum x j) hξ, ?_, ?_, fun j ↦ ?_⟩
+  · simp
+  · simp [Fin.partialSum_last]
+  · rw [hasRelativePositionLE_smul_iff, Fin.partialSum_succ]
+    exact ⟨x j, ⟨_, diagGL_smul_standard _ _, diagGL_smul_diagonal _ _ _⟩,
+      hx j (Finset.mem_univ j)⟩
+
 end Basic
 
 section DiscreteValuationRing
@@ -373,8 +466,8 @@ variable {R K : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Co
 
 section Fintype
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {a b μ : ι → ℤ}
-  {Λ Λ' : ProjectiveLattice R K (ι → K)}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {a b μ ν : ι → ℤ}
+  {Λ Λ' Λ'' : ProjectiveLattice R K (ι → K)}
 
 /-- Over a discrete valuation ring with uniformizer `ϖ`, the exponents of a relative position are
 the elementary divisors of the pair of lattices. -/
@@ -427,14 +520,8 @@ theorem exists_hasRelativePosition (hϖ : Irreducible ϖ) :
   let e := Fintype.equivFin ι
   obtain ⟨a, -, h⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hξ.unit_spec.symm
     (GeneralLinearGroup.reindex K e (g⁻¹ * g'))
-  have hdiag : GeneralLinearGroup.reindex K e.symm
-      (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ a i) =
-        GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ (a ∘ e) i := by
-    ext i j
-    simp [diagonal_apply]
-  have h := GeneralLinearGroup.reindex_mem_doubleCoset_map_range e.symm (algebraMap R K) h
-  rw [← GeneralLinearGroup.symm_reindex, MulEquiv.symm_apply_apply,
-    GeneralLinearGroup.symm_reindex, hdiag] at h
+  have h := GeneralLinearGroup.reindex_mem_doubleCoset_diagonal e.symm (algebraMap R K) h
+  rw [← GeneralLinearGroup.symm_reindex, MulEquiv.symm_apply_apply] at h
   exact ⟨a ∘ e, hasRelativePosition_smul_standard_iff.mpr h⟩
 
 /-- Over a discrete valuation ring with uniformizer `ϖ`, two lattices are in relative position `a`
@@ -474,6 +561,57 @@ theorem HasRelativePosition.hasRelativePositionLE_iff_majorizes
   (hasRelativePositionLE_iff_isTypeLE hϖ).trans
     (Submodule.isTypeLE_iff_majorizes (ha.latticeElementaryDivisors_eq hϖ))
 
+/-- **The relative position descends along extensions of discrete valuation rings** `R → R'`,
+ramified or not, and for exponents of any element `ϖ` that is invertible in `K`: two lattices in
+`Kⁿ` are in relative position `b` as soon as their base changes to `R'` are. -/
+theorem hasRelativePosition_baseChange_iff {R' K' : Type*} [CommRing R'] [IsDomain R']
+    [IsDiscreteValuationRing R'] [CommRing K'] [Algebra R' K'] [IsFractionRing R' K']
+    [Algebra R R'] [Algebra K K'] [Algebra R K'] [IsScalarTower R K K'] [IsScalarTower R R' K']
+    (S : Submonoid R) [IsLocalization S K] [IsLocalization (Algebra.algebraMapSubmonoid R' S) K']
+    {hξ' : IsUnit (algebraMap R' K' (algebraMap R R' ϖ))} :
+    HasRelativePosition hξ' b (Λ.baseChange R' S (.finitePow ι (.linearMap K K')))
+      (Λ'.baseChange R' S (.finitePow ι (.linearMap K K'))) ↔ HasRelativePosition hξ b Λ Λ' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.baseChange S hξ'⟩
+  let := IsFractionRing.toField R (K := K)
+  let := IsFractionRing.toField R' (K := K')
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  obtain ⟨π', hπ'⟩ := IsDiscreteValuationRing.exists_irreducible R'
+  have hπK : IsUnit (algebraMap R K π) := by simpa using hπ.ne_zero
+  have hπK' : IsUnit (algebraMap R' K' π') := by simpa using hπ'.ne_zero
+  have hπ₀ : IsUnit (algebraMap R' K' (algebraMap R R' π)) := by
+    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply R K K']
+    exact hπK.map _
+  obtain ⟨d, hd⟩ := IsDiscreteValuationRing.associated_pow_irreducible
+    (fun h ↦ by simp [h] at hξ : ϖ ≠ 0) hπ
+  obtain ⟨e, he⟩ := IsDiscreteValuationRing.associated_pow_irreducible
+    (fun h ↦ by simp [h] at hπ₀ : algebraMap R R' π ≠ 0) hπ'
+  have he₀ : e ≠ 0 := by
+    rintro rfl
+    exact hπ.not_isUnit_algebraMap_of_isLocalization (IsDiscreteValuationRing.not_isField R') S K'
+      (associated_one_iff_isUnit.mp (by simpa using he))
+  obtain ⟨a, ha⟩ := exists_hasRelativePosition hπK Λ Λ' hπ
+  have hd' : Associated (algebraMap R R' ϖ) (algebraMap R R' π ^ d) := by
+    simpa using hd.map (algebraMap R R')
+  rw [hasRelativePosition_congr_of_associated_pow hd' (hξ := hπ₀),
+    hasRelativePosition_congr_of_associated_pow he (hξ := hπK')] at h
+  have ha' := (hasRelativePosition_congr_of_associated_pow he (hξ := hπK')).mp (ha.baseChange S hπ₀)
+  obtain ⟨σ, hσ⟩ := ha'.exists_perm h hπ'
+  rw [hasRelativePosition_congr_of_associated_pow hd (hξ := hπK)]
+  exact (ha.hasRelativePosition_iff_exists_perm hπ).mpr ⟨σ, smul_right_injective _ he₀ hσ⟩
+
+/-- **The bound on the relative position descends along extensions of discrete valuation rings**
+`R → R'`, ramified or not: two lattices in `Kⁿ` are in relative position at most `b` as soon as
+their base changes to `R'` are. -/
+theorem hasRelativePositionLE_baseChange_iff {R' K' : Type*} [CommRing R'] [IsDomain R']
+    [IsDiscreteValuationRing R'] [CommRing K'] [Algebra R' K'] [IsFractionRing R' K']
+    [Algebra R R'] [Algebra K K'] [Algebra R K'] [IsScalarTower R K K'] [IsScalarTower R R' K']
+    (S : Submonoid R) [IsLocalization S K] [IsLocalization (Algebra.algebraMapSubmonoid R' S) K']
+    {hξ' : IsUnit (algebraMap R' K' (algebraMap R R' ϖ))} :
+    HasRelativePositionLE hξ' b (Λ.baseChange R' S (.finitePow ι (.linearMap K K')))
+      (Λ'.baseChange R' S (.finitePow ι (.linearMap K K'))) ↔
+        HasRelativePositionLE hξ b Λ Λ' :=
+  exists_congr fun _ ↦ and_congr_left' (hasRelativePosition_baseChange_iff S)
+
 /-- **Exact relative position from the bounded ones.** Over a discrete valuation ring, two lattices
 are in relative position `μ` exactly when they are in relative position at most `μ` but not at
 most any `ν` strictly majorized by `μ`. -/
@@ -506,11 +644,7 @@ theorem hasRelativePositionLE_natCast_iff_sum_min_le (hϖ : Irreducible ϖ) (hΛ
     HasRelativePositionLE hξ (fun i ↦ (μ i : ℤ)) Λ Λ' ↔
       ∑ i, μ i = ∑ l, ν l ∧ ∀ k, ∑ i, min k (μ i) ≤ ∑ l, min k (ν l) := by
   obtain ⟨a, ha⟩ := exists_hasRelativePosition hξ Λ Λ' hϖ
-  have ha₀ : 0 ≤ a := by
-    obtain ⟨g, rfl, rfl⟩ := ha
-    rwa [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ,
-      diagonal_le_diagonal_iff hϖ.not_isUnit] at hΛ
-  lift a to ι → ℕ using ha₀
+  lift a to ι → ℕ using (ha.ge_iff_nonneg hϖ.not_isUnit).mp hΛ
   obtain ⟨e'⟩ := ha.nonempty_relQuotient_equiv_maximalIdeal hϖ
   -- Both `f` and `e'` decompose `Λ ⧸ Λ'`, and the condition on the truncated sums depends only on
   -- this module: it says that a Demazure filtration of type `μ` exists. So `a` may replace `ν`.
@@ -543,6 +677,58 @@ theorem hasRelativePosition_standard_natCast_iff (hϖ : Irreducible ϖ) {μ : ι
     (hasRelativePositionLE_natCast_iff_sum_min_le hϖ hΛ f).mp ha.hasRelativePositionLE
   exact (ha.hasRelativePosition_iff_exists_perm hϖ).mpr (majorizes_both_iff_exists_perm.mp
     ⟨haμ, majorizes_natCast_iff_forall_sum_min_le.mpr ⟨hsum.symm, hmin⟩⟩)
+
+/-- **Triangle inequality for relative positions.** Over a discrete valuation ring with uniformizer
+`ϖ`, if `Λ` and `Λ'` are in relative position at most `μ`, and `Λ'` and `Λ''` at most `ν`, then `Λ`
+and `Λ''` are in relative position at most `μ + ν`, provided `μ` and `ν` are ordered the same way,
+for example both dominant. Without this condition the bound fails: for `μ = (1, 0)` and
+`ν = (0, 1)` both steps can multiply the same basis vector by `ϖ`. -/
+theorem HasRelativePositionLE.trans (h : HasRelativePositionLE hξ μ Λ Λ')
+    (h' : HasRelativePositionLE hξ ν Λ' Λ'') (hϖ : Irreducible ϖ) (hμν : Monovary μ ν) :
+    HasRelativePositionLE hξ (μ + ν) Λ Λ'' := by
+  let := IsFractionRing.toField R (K := K)
+  obtain ⟨a, ha, haμ⟩ := hasRelativePositionLE_iff.mp h
+  obtain ⟨b, hb, hbν⟩ := hasRelativePositionLE_iff.mp h'
+  obtain ⟨c, hc⟩ := exists_hasRelativePosition hξ Λ Λ'' hϖ
+  refine hasRelativePositionLE_iff.mpr ⟨c, hc, ?_⟩
+  obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (nonZeroDivisors R) Λ
+  obtain ⟨g', rfl⟩ := exists_GL_smul_standard_eq (nonZeroDivisors R) Λ'
+  obtain ⟨g'', rfl⟩ := exists_GL_smul_standard_eq (nonZeroDivisors R) Λ''
+  rw [hasRelativePosition_smul_standard_iff] at ha hb hc
+  -- After numbering the coordinates, the positions are permutations of the Cartan exponents.
+  let e := Fintype.equivFin ι
+  have key {x : GL ι K} {d : ι → ℤ}
+      (hd : x ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ d i)
+        (GeneralLinearGroup.map (n := ι) (algebraMap R K)).range
+        (GeneralLinearGroup.map (n := ι) (algebraMap R K)).range) :
+      (GeneralLinearGroup.reindex K e x).cartanExponents R =
+        (d ∘ e.symm) ∘ Tuple.sort (d ∘ e.symm) :=
+    GeneralLinearGroup.cartanExponents_eq_comp_sort_of_mem_doubleCoset hϖ hξ.unit_spec.symm
+      (GeneralLinearGroup.reindex_mem_doubleCoset_diagonal e (algebraMap R K) hd)
+  have h := GeneralLinearGroup.majorizes_cartanExponents_mul (R := R)
+    (GeneralLinearGroup.reindex K e (g⁻¹ * g')) (GeneralLinearGroup.reindex K e (g'⁻¹ * g''))
+  rw [← map_mul, show g⁻¹ * g' * (g'⁻¹ * g'') = g⁻¹ * g'' by group, key ha, key hb, key hc] at h
+  rw [← majorizes_comp_equiv_iff e.symm, ← majorizes_comp_perm_left_iff (Tuple.sort (c ∘ e.symm))]
+  refine h.trans (Majorizes.add_of_monovary ?_ ?_ (hμν.comp_right e.symm))
+  · exact (majorizes_comp_perm_left_iff _).mpr ((majorizes_comp_equiv_iff e.symm).mpr haμ)
+  · exact (majorizes_comp_perm_left_iff _).mpr ((majorizes_comp_equiv_iff e.symm).mpr hbν)
+
+/-- **The end points of a bounded chain.** Over a discrete valuation ring with uniformizer `ϖ`, if
+the `j`-th step of a chain of lattices has relative position at most `μ j`, and the bounds are
+ordered the same way, then the end points are in relative position at most `∑ j, μ j`. -/
+theorem hasRelativePositionLE_of_chain {m : ℕ} {μ : Fin m → ι → ℤ}
+    {Λ : Fin (m + 1) → ProjectiveLattice R K (ι → K)}
+    (h : ∀ j, HasRelativePositionLE hξ (μ j) (Λ j.castSucc) (Λ j.succ)) (hϖ : Irreducible ϖ)
+    (hμ : Pairwise fun i j ↦ Monovary (μ i) (μ j)) :
+    HasRelativePositionLE hξ (∑ j, μ j) (Λ 0) (Λ (Fin.last m)) := by
+  induction m with
+  | zero => simp [hasRelativePosition_zero_iff (nonZeroDivisors R)]
+  | succ m ih =>
+    rw [Fin.sum_univ_castSucc]
+    refine (ih (Λ := Λ ∘ Fin.castSucc) (fun j ↦ h j.castSucc)
+      (hμ.comp_of_injective (Fin.castSucc_injective m))).trans (h (Fin.last m)) hϖ ?_
+    exact Finset.sum_induction _ (Monovary · (μ (Fin.last m))) (fun _ _ ↦ Monovary.add_left)
+      (monovary_const_left _ _) fun j _ ↦ hμ (Fin.castSucc_ne_last j)
 
 end Fintype
 

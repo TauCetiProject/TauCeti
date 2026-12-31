@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Quantile
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Real
@@ -36,6 +37,8 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
   `MeasureTheory.Measure.frechetLower_le_measureReal_Iic` and their conjunction
   `MeasureTheory.Measure.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
   `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
+* `TauCeti.IsCopula.frechetLower_le_measureReal_Iic`: the lower bound `W(u) ≤ C(u)` for a copula
+  `C`, at every `u` with all coordinates at most `1`;
 * `TauCeti.IsCopula.map_comp` and `MeasureTheory.Measure.measureReal_map_comp_equiv_Iic`:
   reindexing the coordinates keeps a copula a copula, and along a bijection it reindexes the
   joint distribution function;
@@ -48,6 +51,10 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
 * `MeasureTheory.Measure.map_eval_zero_countermonotoneLaw` and
   `MeasureTheory.Measure.map_eval_one_countermonotoneLaw`: the margins of the countermonotone law
   of probability measures `μ₁` and `μ₂` are `μ₁` and `μ₂`;
+* `ProbabilityTheory.HasLaw.measureReal_le_and_le_le_comonotoneLaw` and
+  `ProbabilityTheory.HasLaw.measureReal_countermonotoneLaw_le_and_le_le`: the bounds for a pair of
+  random variables with laws `μ` and `ν`, whose joint distribution function lies between those of
+  the countermonotone and the comonotone law;
 * `TauCeti.isCopula_comonotoneLaw_uniform` and `TauCeti.isCopula_countermonotoneLaw_uniform`:
   with uniform margins on `[0, 1]`, the comonotone and countermonotone laws are copulas;
 * `TauCeti.frechetHoeffding_attained`: the conjunction of the three attainment
@@ -108,6 +115,13 @@ theorem IsCopula.cdf_map_eval [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCop
     (ht : t ∈ Icc (0 : ℝ) 1) : cdf (C.map fun u ↦ u i) t = t := by
   rw [hC.map_eval i]
   exact Probability.cdf_volume_restrict_Icc_zero_one ht
+
+/-- Almost every point for a copula has all its coordinates strictly between `0` and `1`. -/
+theorem IsCopula.ae_mem_Ioo [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) :
+    ∀ᵐ u ∂C, ∀ i, u i ∈ Ioo (0 : ℝ) 1 := by
+  refine ae_all_iff.2 fun i ↦ ae_of_ae_map (measurable_pi_apply i).aemeasurable ?_
+  rw [hC.map_eval i, ← restrict_Ioo_eq_restrict_Icc]
+  exact ae_restrict_mem measurableSet_Ioo
 
 /-- Reindexing the coordinates of a copula along any map `f : ι → ι'` gives a copula: the `i`-th
 margin of the image law is the `f i`-th margin of `C`. -/
@@ -192,6 +206,14 @@ theorem frechetLower_nonneg [Fintype ι] (u : ι → ℝ) : 0 ≤ frechetLower u
   rw [frechetLower_def]
   exact le_max_right _ _
 
+/-- The lower Fréchet-Hoeffding bound is monotone in the coordinatewise order. -/
+@[gcongr]
+theorem frechetLower_mono [Fintype ι] {u v : ι → ℝ} (h : u ≤ v) :
+    frechetLower u ≤ frechetLower v := by
+  rw [frechetLower_def, frechetLower_def]
+  gcongr with i
+  exact h i
+
 /-- In two coordinates, `W(u) = max (u 0 + u 1 - 1) 0`. -/
 @[simp]
 theorem frechetLower_fin_two (u : Fin 2 → ℝ) : frechetLower u = max (u 0 + u 1 - 1) 0 := by
@@ -245,6 +267,16 @@ theorem _root_.MeasureTheory.Measure.frechetLower_le_measureReal_Iic (ν : Measu
   simp_rw [Measure.cdf_map ν _ (measurable_pi_apply _).aemeasurable, hIic]
   simpa using ν.sum_measureReal_sub_le_measureReal_iInter fun i ↦
     (measurableSet_Iic.preimage (measurable_pi_apply i)).nullMeasurableSet
+
+/-- **The lower Fréchet-Hoeffding bound for a copula.** The distribution function of a copula is at
+least `W` at every point `u` with all coordinates at most `1`, in particular on the cube. -/
+theorem IsCopula.frechetLower_le_measureReal_Iic {C : Measure (ι → ℝ)} (hC : IsCopula C)
+    {u : ι → ℝ} (hu : u ≤ 1) : frechetLower u ≤ C.real (Iic u) := by
+  have := hC.isProbabilityMeasure
+  refine (frechetLower_mono fun i ↦ ?_).trans (C.frechetLower_le_measureReal_Iic u)
+  rcases le_total 0 (u i) with h | h
+  · exact (hC.cdf_map_eval i ⟨h, hu i⟩).ge
+  · exact h.trans (cdf_nonneg _ _)
 
 /-- **The Fréchet-Hoeffding bounds.** For every law `ν` on `ι → ℝ` with marginal distribution
 functions `F i` and every `x`, `W(F(x)) ≤ H(x) ≤ F i (x i)` for each `i`. -/
@@ -381,6 +413,49 @@ theorem _root_.MeasureTheory.Measure.measureReal_countermonotoneLaw_Iic (μ₁ �
       (cdf_le_one _ _), ENNReal.toReal_ofReal']
   congr 1
   ring
+
+section Pair
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X Y : Ω → ℝ}
+  {μ ν : Measure ℝ}
+
+/-- The two Fréchet-Hoeffding bounds for a pair of random variables. -/
+private theorem measureReal_le_and_le_bounds (hX : HasLaw X μ P) (hY : HasLaw Y ν P) (x y : ℝ) :
+    (μ.countermonotoneLaw ν).real {z | z 0 ≤ x ∧ z 1 ≤ y} ≤ P.real {ω | X ω ≤ x ∧ Y ω ≤ y} ∧
+      P.real {ω | X ω ≤ x ∧ Y ω ≤ y} ≤ (comonotoneLaw ![μ, ν]).real {z | z 0 ≤ x ∧ z 1 ≤ y} := by
+  have hIic : {z : Fin 2 → ℝ | z 0 ≤ x ∧ z 1 ≤ y} = Iic ![x, y] := by
+    ext z
+    simp [Pi.le_def, Fin.forall_fin_two]
+  have hv : AEMeasurable (fun ω ↦ ![X ω, Y ω]) P :=
+    aemeasurable_pi_iff.2 (Fin.forall_fin_two.2 ⟨hX.aemeasurable, hY.aemeasurable⟩)
+  have h₀ : (P.map fun ω ↦ ![X ω, Y ω]).map (fun z ↦ z 0) = μ :=
+    (AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply 0).aemeasurable hv).trans hX.map_eq
+  have h₁ : (P.map fun ω ↦ ![X ω, Y ω]).map (fun z ↦ z 1) = ν :=
+    (AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply 1).aemeasurable hv).trans hY.map_eq
+  have hP : (P.map fun ω ↦ ![X ω, Y ω]).real (Iic ![x, y]) = P.real {ω | X ω ≤ x ∧ Y ω ≤ y} := by
+    rw [map_measureReal_apply_of_aemeasurable hv measurableSet_Iic]
+    simp [preimage, Pi.le_def, Fin.forall_fin_two]
+  have := (Measure.isProbabilityMeasure_map_iff hv).2 ‹_›
+  have h := (P.map fun ω ↦ ![X ω, Y ω]).frechetHoeffding_bounds ![x, y]
+  rw [hP, frechetLower_fin_two, Fin.forall_fin_two, h₀, h₁] at h
+  rw [hIic, Measure.measureReal_countermonotoneLaw_Iic, measureReal_comonotoneLaw_Iic]
+  exact ⟨h.1, by simpa [Fin.forall_fin_two] using h.2⟩
+
+/-- **The upper Fréchet-Hoeffding bound for a pair.** The joint distribution function of random
+variables with laws `μ` and `ν` is at most that of the comonotone law. -/
+theorem _root_.ProbabilityTheory.HasLaw.measureReal_le_and_le_le_comonotoneLaw
+    (hX : HasLaw X μ P) (hY : HasLaw Y ν P) (x y : ℝ) :
+    P.real {ω | X ω ≤ x ∧ Y ω ≤ y} ≤ (comonotoneLaw ![μ, ν]).real {z | z 0 ≤ x ∧ z 1 ≤ y} :=
+  (measureReal_le_and_le_bounds hX hY x y).2
+
+/-- **The lower Fréchet-Hoeffding bound for a pair.** The joint distribution function of random
+variables with laws `μ` and `ν` is at least that of the countermonotone law. -/
+theorem _root_.ProbabilityTheory.HasLaw.measureReal_countermonotoneLaw_le_and_le_le
+    (hX : HasLaw X μ P) (hY : HasLaw Y ν P) (x y : ℝ) :
+    (μ.countermonotoneLaw ν).real {z | z 0 ≤ x ∧ z 1 ≤ y} ≤ P.real {ω | X ω ≤ x ∧ Y ω ≤ y} :=
+  (measureReal_le_and_le_bounds hX hY x y).1
+
+end Pair
 
 /-- **Attainment of the Fréchet-Hoeffding bounds.** The comonotone law with margins `μ i` has
 margins `μ i` and joint distribution function `min_i cdf (μ i) (x i)`; for two coordinates the

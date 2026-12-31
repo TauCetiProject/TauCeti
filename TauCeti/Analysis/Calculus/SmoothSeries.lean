@@ -31,8 +31,9 @@ with `0 ≤ q < 1`, then `∑ⱼ Gⱼ` is `C^k`, its derivatives through order `
 derivatives, and its `m`-th derivative is bounded by `B m / (1 - q)`.
 
 * `TauCeti.contDiff_tsum_of_norm_iteratedFDeriv_le_geometric`: the sum is `C^k`.
-* `TauCeti.iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric`: its derivatives through
-  order `k` are the sums of the derivatives.
+* `TauCeti.iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric`,
+  `TauCeti.iteratedDeriv_tsum_of_norm_iteratedDeriv_le_geometric`: its derivatives through order `k`
+  are the sums of the derivatives.
 * `TauCeti.norm_iteratedFDeriv_tsum_le_of_geometric`: the bound `B m / (1 - q)` on them.
 
 ## Bounds for all but finitely many terms
@@ -72,6 +73,9 @@ converges to a smooth function, although no `f n` needs to be smooth.
 * `TauCeti.contDiffOn_one_tsum_of_isPreconnected`: a series of functions with continuous
   derivatives on an open preconnected set, summable at one point and with summable bounds on the
   derivatives over the set, is `C¹` there.
+* `TauCeti.fderiv_fderiv_tsum_of_isPreconnected`: on an open preconnected set, the second
+  derivative of a series of `C²` functions with summable bounds on their first and second
+  derivatives over the set is the sum of the second derivatives.
 
 ## Composition with a smooth map
 
@@ -118,6 +122,21 @@ theorem iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric (hG : ∀ j, Con
     iteratedFDeriv 𝕜 i (fun x ↦ ∑' j, G j x) = fun x ↦ ∑' j, iteratedFDeriv 𝕜 i (G j) x :=
   iteratedFDeriv_tsum hG (fun m _ ↦ (summable_geometric_of_lt_one hq0 hq1).mul_left (B m))
     (fun m j x hm ↦ hbd m (by exact_mod_cast hm) j x) (by exact_mod_cast hi)
+
+/-- For a series of `C^k` functions of one variable whose derivatives of order `m ≤ k` are bounded
+by `B m * q ^ j`, with `0 ≤ q < 1`, the derivatives of the sum through order `k` are the sums of the
+derivatives. -/
+theorem iteratedDeriv_tsum_of_norm_iteratedDeriv_le_geometric {G : ℕ → 𝕜 → F}
+    (hG : ∀ j, ContDiff 𝕜 k (G j)) (hq0 : 0 ≤ q) (hq1 : q < 1)
+    (hbd : ∀ m ≤ k, ∀ j x, ‖iteratedDeriv m (G j) x‖ ≤ B m * q ^ j) {i : ℕ} (hi : i ≤ k) :
+    iteratedDeriv i (fun x ↦ ∑' j, G j x) = fun x ↦ ∑' j, iteratedDeriv i (G j) x := by
+  simp only [← norm_iteratedFDeriv_eq_norm_iteratedDeriv] at hbd
+  ext x
+  have hsum : Summable fun j ↦ iteratedFDeriv 𝕜 i (G j) x :=
+    .of_norm_bounded ((summable_geometric_of_lt_one hq0 hq1).mul_left (B i)) fun j ↦ hbd i hi j x
+  simp only [iteratedDeriv_eq_iteratedFDeriv]
+  rw [iteratedFDeriv_tsum_of_norm_iteratedFDeriv_le_geometric hG hq0 hq1 hbd hi,
+    tsum_apply hsum]
 
 /-- For a series of `C^k` functions whose derivatives of order `m ≤ k` are bounded by
 `B m * q ^ j`, with `0 ≤ q < 1`, the `i`-th derivative of the sum, `i ≤ k`, is bounded by
@@ -340,6 +359,30 @@ theorem contDiffOn_one_tsum_of_isPreconnected (hu : Summable u) (hs : IsOpen s)
   (contDiffAt_one_iff.2 ⟨fun y ↦ ∑' n, f' n y, s, hs.mem_nhds hx,
     continuousOn_tsum hf'c hu hf', fun _ hy ↦
       hasFDerivAt_tsum_of_isPreconnected hu hs h's hf hf' hx₀ hf0 hy⟩).contDiffWithinAt
+
+/-- **The second derivative of a series on an open set.** Let `s` be an open preconnected set on
+which every term `f n` of a series is `C²`, with first and second derivatives bounded on `s` by
+`u n` and `v n` for summable `u` and `v`. If the series converges at one point of `s`, then at
+every point of `s` the second derivative of its sum is the sum of the second derivatives. Neither
+the terms nor the bounds are asked for outside `s`. -/
+theorem fderiv_fderiv_tsum_of_isPreconnected {v : α → ℝ} {x : E} (hu : Summable u)
+    (hv : Summable v) (hs : IsOpen s) (h's : IsPreconnected s) (hf : ∀ n, ContDiffOn 𝕜 2 (f n) s)
+    (hf' : ∀ n x, x ∈ s → ‖fderiv 𝕜 (f n) x‖ ≤ u n)
+    (hf'' : ∀ n x, x ∈ s → ‖fderiv 𝕜 (fderiv 𝕜 (f n)) x‖ ≤ v n) (hx₀ : x₀ ∈ s)
+    (hf0 : Summable fun n ↦ f n x₀) (hx : x ∈ s) :
+    fderiv 𝕜 (fderiv 𝕜 fun y ↦ ∑' n, f n y) x = ∑' n, fderiv 𝕜 (fderiv 𝕜 (f n)) x := by
+  have hd : ∀ n y, y ∈ s → HasFDerivAt (f n) (fderiv 𝕜 (f n) y) y := fun n y hy ↦
+    (((hf n).contDiffAt (hs.mem_nhds hy)).differentiableAt (by norm_num)).hasFDerivAt
+  have hdd : ∀ n y, y ∈ s → HasFDerivAt (fderiv 𝕜 (f n)) (fderiv 𝕜 (fderiv 𝕜 (f n)) y) y :=
+    fun n y hy ↦ ((((hf n).contDiffAt (hs.mem_nhds hy)).fderiv_right (m := 1)
+      (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
+  -- On `s`, the derivative of the sum is the sum of the derivatives.
+  have h1 : fderiv 𝕜 (fun y ↦ ∑' n, f n y) =ᶠ[𝓝 x] fun y ↦ ∑' n, fderiv 𝕜 (f n) y :=
+    Filter.eventually_of_mem (hs.mem_nhds hx) fun y hy ↦
+      (hasFDerivAt_tsum_of_isPreconnected hu hs h's hd hf' hx₀ hf0 hy).fderiv
+  rw [h1.fderiv_eq]
+  exact (hasFDerivAt_tsum_of_isPreconnected hv hs h's hdd hf'' hx₀
+    (.of_norm_bounded hu fun n ↦ hf' n x₀ hx₀) hx).fderiv
 
 end OpenSet
 

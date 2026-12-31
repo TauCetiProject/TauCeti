@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
 public import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 
 /-!
 # The joint Taylor map
@@ -48,6 +49,8 @@ coefficients, whatever the topologies on the `A_m(R)`.
   collection of additive expansions of `x` in multiplicative coordinates, and a collection consists
   of the additive expansions of some `x` exactly when it lies in the image of `ι` after the change
   of variable.
+* `TauCeti.CycloCompletion.multiplicativeCoordinates_sub_iota_mem_weightIdeal_iff`: the same for
+  congruences modulo the weighted filtration.
 * `TauCeti.CycloCompletion.coeff_iota_of_proj_eq_mk`: the coefficient of `u ^ k` in order `m` is
   `(-z_m) ^ k D_k g(z_m)` for every polynomial `g` representing the element modulo a multiple of
   `Φ_m ^ (k + 1)`.
@@ -114,6 +117,19 @@ theorem multiplicativeCoordinates_mem_range_iota_iff {f : TaylorProduct R} :
         ∀ m : ℕ+, taylorAt m.pos _ (aeval_root_cyclotomic R R m) x = f m := by
   simp only [Set.mem_range, iota_eq_multiplicativeCoordinates, EmbeddingLike.apply_eq_iff_eq,
     funext_iff]
+
+/-- **Congruence in additive coordinates.** A family `f`, after the change of variable `X = -z_m u`
+in every order, is congruent to `ι(x)` modulo `P_{R,N}` exactly when its coefficients of weight less
+than `N` are those of the additive Taylor expansions of `x` at the `z_m`. -/
+theorem multiplicativeCoordinates_sub_iota_mem_weightIdeal_iff {N : ℕ} {f : TaylorProduct R}
+    {x : CycloCompletion R {n | 0 < n}} :
+    TaylorProduct.multiplicativeCoordinates R f - iota R x ∈ TaylorProduct.weightIdeal R N ↔
+      ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N → PowerSeries.coeff k (f m) =
+        PowerSeries.coeff k (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) := by
+  rw [iota_eq_multiplicativeCoordinates, ← map_sub,
+    TaylorProduct.multiplicativeCoordinates_mem_weightIdeal_iff,
+    PowerSeries.mem_weightIdeal_iff_coeff_eq_zero]
+  simp only [Pi.sub_apply, map_sub, sub_eq_zero]
 
 /-- The coefficient of `u ^ k` in the order-`m` component of `ι(x)` is `(-z_m) ^ k D_k g(z_m)` for
 any polynomial `g` representing `x` modulo an index divisible by `Φ_m ^ (k + 1)`. -/
@@ -199,20 +215,13 @@ over `R'` of the coefficient change of `x` is the coefficient change of the join
 theorem iota_map {R' : Type*} [CommRing R'] (φ : R →+* R') (x : CycloCompletion R {n | 0 < n}) :
     iota R' (CycloCompletion.map φ {n | 0 < n} x) = TaylorProduct.map φ (iota R x) := by
   funext m
+  -- The coefficient change `A_m(R) → A_m(R')` carries the universal root to the universal root.
+  have h := taylorAt_map (φ := φ) (ψ := AdjoinRoot.map φ _ _ (map_cyclotomic m φ).symm.dvd) m.pos
+    (RingHom.ext fun r ↦ by simp [AdjoinRoot.algebraMap_eq])
+    (ζ := AdjoinRoot.root _) (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) x
+  simp only [AdjoinRoot.map_root] at h
   ext k
-  obtain ⟨g, hg⟩ := AdjoinRoot.mk_surjective (proj (⟨cyclotomic (m : ℕ) R ^ (k + 1),
-    cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩ : cycloIndex R {n | 0 < n}) x)
-  have hg' : proj (⟨cyclotomic (m : ℕ) R' ^ (k + 1),
-      cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩ : cycloIndex R' {n | 0 < n})
-      (CycloCompletion.map φ {n | 0 < n} x) = AdjoinRoot.mk _ (g.map φ) := by
-    rw [proj_map φ (f := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩)
-      (f' := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩)
-      (by rw [Polynomial.map_pow, map_cyclotomic]), ← hg, AdjoinRoot.map_mk]
-  -- `by exact` postpones `dvd_rfl` until the index is known from the representative.
-  rw [TaylorProduct.map_apply, PowerSeries.coeff_map,
-    coeff_iota_of_proj_eq_mk (by exact dvd_rfl) hg', coeff_iota_of_proj_eq_mk (by exact dvd_rfl)
-      hg.symm]
-  simp [hasseDeriv_map]
+  simp [iota_apply, h, PowerSeries.coeff_rescale]
 
 open scoped PowerSeries.WithPiTopology in
 /-- The joint Taylor map is continuous for the product topology on the coefficients, whatever the

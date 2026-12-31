@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplex
 public import TauCeti.RingTheory.Connection.DeRham
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.ExteriorAlgebra.ModuleValued
 
 /-!
@@ -228,9 +228,9 @@ noncomputable def filteredDeRhamComplexMap {c : ModuleConnection d M}
     c.filteredDeRhamComplex hD hc hF hcF ⟶ c'.filteredDeRhamComplex hD' hc' hF' hcF' :=
   CochainComplex.ofHom
     (fun _ ↦ ModuleCat.ofHom
-      (((TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ)).toLinearMapOfMapAlgebraMap
+      (((TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ)).restrictScalarsₛₗ
         fun a ↦ RingHom.congr_fun hg a).restrict fun _ hx ↦ by
-          rw [LinearMap.coe_toLinearMapOfMapAlgebraMap]
+          rw [LinearMap.coe_restrictScalarsₛₗ]
           exact map_semilinearMapLinear_mem_filteredForms φ hfF hx))
     (fun _ ↦ by
       ext x : 2
@@ -239,9 +239,9 @@ noncomputable def filteredDeRhamComplexMap {c : ModuleConnection d M}
       -- `d∇` and of the map of forms, which `map_extDeriv` relates once the map of forms in it
       -- is rewritten to its `R`-linear form.
       have h := hf.map_extDeriv hD hD' hφD x.val
-      rw [← LinearMap.coe_toLinearMapOfMapAlgebraMap
-        (TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ))
-        fun a ↦ RingHom.congr_fun hg a] at h
+      rw [← LinearMap.coe_restrictScalarsₛₗ (σ := g) (τ := RingHom.id R)
+        (fun a ↦ RingHom.congr_fun hg a)
+        (TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ))] at h
       exact Subtype.ext h)
 
 variable {c : ModuleConnection d M} {c' : ModuleConnection d' Q} (hD : d.IsExtDeriv D)
@@ -258,7 +258,7 @@ theorem filteredDeRhamComplexMap_f_apply (hg : g.comp (algebraMap R A) = algebra
     (hfF : ∀ j, ∀ m ∈ F j, f m ∈ F' j) (n : ℤ) (x : (c.filteredDeRhamComplex hD hc hF hcF).X n) :
     (((filteredDeRhamComplexMap hD hD' hc hc' hF hF' hcF hcF' hg hf hφD hfF).f n).hom x).val =
       TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ) x.val :=
-  congrFun (LinearMap.coe_toLinearMapOfMapAlgebraMap _ _) x.val
+  LinearMap.restrictScalarsₛₗ_apply _ _ x.val
 
 /-- The identity of `M` induces the identity of its filtered de Rham complex. -/
 @[simp]

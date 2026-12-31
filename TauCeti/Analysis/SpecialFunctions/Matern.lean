@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
+import Mathlib.Analysis.Calculus.Deriv.Abs
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The Matérn correlation function
@@ -35,6 +37,12 @@ three-term recurrence of `K_ν` in the order, for `ν ≠ 0, 1`.
   `TauCeti.maternCorrelation_neg`, `TauCeti.maternCorrelation_abs`,
   `TauCeti.maternCorrelation_of_nonpos`: the values at `0` and off `0`, evenness in `t`, and the
   value `0` for `θ ≤ 0` and `t ≠ 0`.
+* `TauCeti.maternCorrelation_eq_two_div_Gamma_mul`: the normalization
+  `φ_{ν,θ}(t) = 2 / Γ(ν) (x / 2)^ν K_ν(x)`, `x = |t| / θ`, for `t ≠ 0`.
+* `TauCeti.continuousAt_maternCorrelation_zero`: continuity at `t = 0`, for `ν, θ > 0`.
+* `TauCeti.hasDerivAt_maternCorrelation_add_one`,
+  `TauCeti.hasDerivAt_maternCorrelation_add_one_of_ne_zero`: the derivative at `t ≠ 0` of the
+  correlation of order `ν + 1`, in terms of `K_ν`, and in terms of `φ_{ν,θ}` for `ν ≠ 0`.
 * `TauCeti.maternCorrelation_add_one`: the recurrence in the order, for `ν ≠ 0, 1`.
 * For `θ > 0` and `t ≥ 0`, `TauCeti.maternCorrelation_half` gives
   `φ_{1/2,θ}(t) = e^{-t/θ}`.
@@ -61,6 +69,8 @@ file `MSSS/RandomFields/Matern/Basic.lean` (<https://github.com/bjbraams/lean-MS
 public section
 
 open Complex (positiveAxisBesselK)
+open Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -109,6 +119,32 @@ theorem maternCorrelation_of_nonpos (ν : ℝ) {θ t : ℝ} (hθ : θ ≤ 0) (ht
   rw [maternCorrelation_of_ne_zero ν θ ht, Complex.positiveAxisBesselK_of_nonpos _
     (div_nonpos_of_nonneg_of_nonpos (abs_nonneg t) hθ), Complex.zero_re, mul_zero]
 
+/-- The Matérn correlation off `t = 0`, normalized as in the small-argument limit of `K_ν`:
+`φ_{ν,θ}(t) = 2 / Γ(ν) (x / 2)^ν K_ν(x)` with `x = |t| / θ`. -/
+theorem maternCorrelation_eq_two_div_Gamma_mul (ν θ : ℝ) {t : ℝ} (ht : t ≠ 0) :
+    maternCorrelation ν θ t = 2 / Real.Gamma ν *
+      ((|t| / θ / 2) ^ ν * (positiveAxisBesselK ν (|t| / θ)).re) := by
+  rcases le_or_gt θ 0 with hθ | hθ
+  · rw [maternCorrelation_of_nonpos ν hθ ht, Complex.positiveAxisBesselK_of_nonpos _
+      (div_nonpos_of_nonneg_of_nonpos (abs_nonneg t) hθ), Complex.zero_re, mul_zero, mul_zero]
+  rw [maternCorrelation_of_ne_zero ν θ ht, Real.div_rpow (by positivity) zero_le_two,
+    Real.rpow_sub two_pos, Real.rpow_one]
+  ring
+
+/-- For `ν, θ > 0` the Matérn correlation is continuous at `t = 0`. -/
+theorem continuousAt_maternCorrelation_zero {ν θ : ℝ} (hν : 0 < ν) (hθ : 0 < θ) :
+    ContinuousAt (maternCorrelation ν θ) 0 := by
+  have hx : Tendsto (fun t : ℝ ↦ |t| / θ) (𝓝[≠] 0) (𝓝[>] 0) :=
+    ((tendsto_const_mul_nhdsGT_zero (inv_pos.2 hθ)).congr
+      (fun t ↦ inv_mul_eq_div θ t)).comp tendsto_abs_nhdsNE_zero
+  have h := ((Complex.tendsto_rpow_mul_re_positiveAxisBesselK_nhdsGT_zero hν).comp hx).const_mul
+    (2 / Real.Gamma ν)
+  rw [div_mul_div_cancel₀ (Real.Gamma_pos_of_pos hν).ne', div_self two_ne_zero] at h
+  rw [continuousAt_iff_punctured_nhds, maternCorrelation_zero]
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  rw [maternCorrelation_eq_two_div_Gamma_mul ν θ ht, Function.comp_apply]
+
 /-- **The recurrence of the Matérn correlation in the order.** For `ν ≠ 0, 1`,
 `φ_{ν+1,θ}(t) = φ_{ν,θ}(t) + (t/θ)² / (4 ν (ν - 1)) φ_{ν-1,θ}(t)`, for all `θ` and `t`. -/
 theorem maternCorrelation_add_one {ν : ℝ} (hν₀ : ν ≠ 0) (hν₁ : ν ≠ 1) (θ t : ℝ) :
@@ -142,6 +178,39 @@ theorem maternCorrelation_add_one {ν : ℝ} (hν₀ : ν ≠ 0) (hν₁ : ν �
   have hx0 : |t| / θ ≠ 0 := hx.ne'
   generalize |t| / θ = x at hx0 ⊢
   field_simp
+  ring
+
+/-- The derivative of the Matérn correlation of order `ν + 1` at `t ≠ 0`, in terms of `K_ν`, for
+all `ν` and `θ`: `φ_{ν+1,θ}'(t) = -(t / θ²) 2^{-ν} / Γ(ν + 1) x^ν K_ν(x)` with `x = |t| / θ`. -/
+theorem hasDerivAt_maternCorrelation_add_one (ν θ : ℝ) {t : ℝ} (ht : t ≠ 0) :
+    HasDerivAt (maternCorrelation (ν + 1) θ)
+      (-(t / θ ^ 2) * (2 ^ (-ν) / Real.Gamma (ν + 1) * (|t| / θ) ^ ν *
+        (positiveAxisBesselK ν (|t| / θ)).re)) t := by
+  have he : maternCorrelation (ν + 1) θ =ᶠ[𝓝 t] fun s ↦ 2 ^ (-ν) / Real.Gamma (ν + 1) *
+      ((|s| / θ) ^ (ν + 1) * (positiveAxisBesselK ((ν + 1 : ℝ) : ℂ) (|s| / θ)).re) := by
+    filter_upwards [isOpen_ne.mem_nhds ht] with s hs
+    rw [maternCorrelation_of_ne_zero _ _ hs, mul_assoc, sub_add_cancel_right]
+  refine HasDerivAt.congr_of_eventuallyEq ?_ he
+  rcases eq_or_ne θ 0 with rfl | hθ
+  · simpa only [div_zero, Complex.positiveAxisBesselK_of_nonpos _ le_rfl, Complex.zero_re,
+      mul_zero] using hasDerivAt_const t (0 : ℝ)
+  have hx : |t| / θ ≠ 0 := div_ne_zero (abs_ne_zero.2 ht) hθ
+  refine (((Complex.hasDerivAt_rpow_mul_re_positiveAxisBesselK (ν + 1) hx).scomp t
+    ((hasDerivAt_abs ht).div_const θ)).const_mul _).congr_deriv ?_
+  rw [Complex.ofReal_add, Complex.ofReal_one, add_sub_cancel_right, Real.rpow_add_one hx,
+    smul_eq_mul]
+  linear_combination (-(2 ^ (-ν) / Real.Gamma (ν + 1) * (|t| / θ) ^ ν *
+    (positiveAxisBesselK ν (|t| / θ)).re) / θ ^ 2) * sign_mul_abs t
+
+/-- **The derivative of the Matérn correlation** lowers the order by one: for `ν ≠ 0` and `t ≠ 0`,
+`φ_{ν+1,θ}'(t) = -t / (2 ν θ²) φ_{ν,θ}(t)`. -/
+theorem hasDerivAt_maternCorrelation_add_one_of_ne_zero {ν : ℝ} (hν : ν ≠ 0) (θ : ℝ) {t : ℝ}
+    (ht : t ≠ 0) :
+    HasDerivAt (maternCorrelation (ν + 1) θ)
+      (-(t / (2 * ν * θ ^ 2)) * maternCorrelation ν θ t) t := by
+  refine (hasDerivAt_maternCorrelation_add_one ν θ ht).congr_deriv ?_
+  rw [maternCorrelation_of_ne_zero ν θ ht, Real.Gamma_add_one hν, sub_eq_neg_add,
+    Real.rpow_add_one two_ne_zero]
   ring
 
 /-- **The Matérn correlation of order `1/2`** is the exponential correlation: for `θ > 0` and

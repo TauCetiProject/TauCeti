@@ -35,6 +35,8 @@ norm-free `C^n` section calculus on `Bundle.Trivial M W`:
 * `ContMDiffSection.modelEquiv`: `C^n⟮I, M; 𝕜⟯`-linear equivalence between `C^n` sections of
   `Bundle.Trivial M W` and `C^n` maps `M → TauCeti.TrivialModel 𝕜 W`.
 * `ContMDiffSection.modelConst`: constant `C^n` sections of `Bundle.Trivial M W`.
+* `ContMDiffSection.contMDiff_coe_model`: for a finite-dimensional normed fibre `F`, a `C^n` section
+  with model fibre `TauCeti.TrivialModel 𝕜 F` is a `C^n` map `M → F`.
 * `ContMDiffSection.modelCoord`: coordinates of a `C^n` section in a basis of `W`, yielding finite
   basis expansions (`ContMDiffSection.eq_sum_modelCoord_smul_modelConst`).
 * `ContMDiffSection.modelMap`: pushforward of `C^n` sections along a `𝕜`-linear map `W →ₗ[𝕜] W'`.
@@ -91,6 +93,15 @@ def trivialConst : F →ₗ[𝕜] Cₛ^n⟮I; F, Bundle.Trivial M F⟯ :=
 
 @[simp] theorem trivialEquiv_trivialConst (v : F) :
     trivialEquiv (trivialConst I M n v) = ContMDiffMap.const v := (rfl)
+
+/-- A `C^n` function `f` with values in a normed field extension `𝕜'` of `𝕜`, read as a section of
+the trivial line bundle `M × 𝕜'`, is `f` times the constant section `1`. -/
+@[simp] theorem smul_trivialConst_one {𝕜' : Type*} [NontriviallyNormedField 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) :
+    f • trivialConst I M n (1 : 𝕜') = trivialEquiv.symm f := by
+  ext x
+  rw [smul_apply_of_normedAlgebra]
+  simp
 
 theorem trivialConst_injective [Nonempty M] :
     Function.Injective (trivialConst I M n (F := F)) := fun _ _ h ↦ by
@@ -423,4 +434,16 @@ theorem modelDeriv_eq_mvfderiv {F : Type*} [NormedAddCommGroup F] [NormedSpace �
     ((modelEquiv s).contMDiff.mdifferentiableAt hn) v).symm
 
 end TrivialModel
+
+section NormedModel
+variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+
+/-- A `C^n` section of `Bundle.Trivial M F` with model fibre `TauCeti.TrivialModel 𝕜 F` is `C^n` as
+a map `M → F` when the fibre `F` is a finite-dimensional normed space. -/
+theorem contMDiff_coe_model (s : Cₛ^n⟮I; TrivialModel 𝕜 F, Bundle.Trivial M F⟯) :
+    ContMDiff I 𝓘(𝕜, F) n ⇑s :=
+  ((TrivialModel.equiv 𝕜 F).symm.toContinuousLinearMap.contMDiff.comp
+    (modelEquiv s).contMDiff).congr fun x ↦ ((TrivialModel.equiv 𝕜 F).symm_apply_apply (s x)).symm
+
+end NormedModel
 end ContMDiffSection

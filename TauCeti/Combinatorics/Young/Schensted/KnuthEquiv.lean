@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Words.Plactic
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
+public import TauCeti.Combinatorics.Young.Schensted.DualRowInsertion
 import Mathlib.Order.UpperLower.Basic
 
 /-!
@@ -25,6 +26,15 @@ in two ways:
   (`List.IsTableauRows.robinsonSchensted_rowsKnuthReadingWord`), so a tableau is determined by its
   reading word (`TauCeti.injOn_rowsKnuthReadingWord`).
 
+The insertion of a word into a row (`TauCeti.knuthEquiv_append_of_forall₂_lt`) gives the two-row
+exchange (`TauCeti.knuthEquiv_two_row_exchange`), by which a letter moves from a row to the row
+above it.
+
+Dual row insertion, which bumps the first entry at least the inserted letter, is also a sequence of
+Knuth relations when every row is strictly increasing, for the words that read the rows from top to
+bottom, each from right to left: there the inserted letter is put in front of the word
+(`TauCeti.knuthEquiv_reverse_rowsKnuthReadingWord_dualRowInsert`).
+
 Knuth equivalent words have the same insertion tableau
 (`List.KnuthEquiv.robinsonSchensted_fst_eq`): for the two sides of a Knuth relation, insertion into
 a weakly increasing row gives the same row, and the words of bumped letters are equal or again
@@ -38,7 +48,10 @@ related by a Knuth relation. Hence:
   (`TauCeti.Plactic.coe_equivTableauRows_mul`);
 * the insertion tableau of the letters of a word less than `k` is the part of its insertion tableau
   with entries less than `k` (`TauCeti.robinsonSchensted_filter_lt_fst`), and likewise for the
-  letters in any lower set (`TauCeti.robinsonSchensted_filter_fst`).
+  letters in any lower set (`TauCeti.robinsonSchensted_filter_fst`);
+* deleting all copies of the smallest letter of a word amounts, in its insertion tableau, to
+  inserting the other entries of the first row into the lower rows
+  (`TauCeti.robinsonSchensted_filter_gt_fst`).
 
 ## Main definitions
 
@@ -50,10 +63,11 @@ related by a Knuth relation. Hence:
 * D. E. Knuth, *Permutations, matrices, and generalized Young tableaux*, Pacific J. Math. 34 (1970),
   for the characterization of Knuth equivalence by insertion tableaux.
 * A. Lascoux, M.-P. Schützenberger, *Le monoïde plaxique*, Quad. Ric. Sci. 109 (1981).
-* W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 2.1.
+* W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 2.1, and Appendix A.2 for
+  the dual insertion, there in the form of column insertion.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press (1999),
-  Appendix 1, Theorems A1.1.4 and A1.1.6, Lemmas A1.1.8 and A1.1.10, and the proof of
-  Corollary A1.1.12.
+  Appendix 1, Theorems A1.1.4 and A1.1.6, Lemmas A1.1.8 and A1.1.10, the proof of
+  Corollary A1.1.12, and p. 421 for the two-row exchange.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The reading word is
@@ -62,7 +76,14 @@ related by a Knuth relation. Hence:
   tableaux with repeated entries, the following theorems of namespace `EnumerativeCombinatorics` in
   `EnumerativeCombinatorics/YoungTableau/GreeneTheorem.lean`: `knuthEquiv_cons_append_singleton`,
   `knuthEquiv_append_cons_cons`, `knuthEquiv_append_rowBump`, `knuthEquiv_readingWord_rowInsert` and
-  `knuthEquiv_readingWord_insertWord`. `TauCeti.knuthEquiv_of_robinsonSchensted_fst_eq` follows
+  `knuthEquiv_readingWord_insertWord`. In this file the comparison that decides which entry is
+  bumped is a parameter, so that the proof also covers dual row insertion.
+  `TauCeti.knuthEquiv_two_row_exchange` is `EnumerativeCombinatorics.knuthEquiv_two_row_exchange` in
+  `EnumerativeCombinatorics/YoungTableau/Knuth/TwoRowExchange.lean`, there for words with distinct
+  letters. The insertion of a word into two rows on which that proof rests is
+  `EnumerativeCombinatorics.foldl_rowInsert_two_rows`, and corresponds to
+  `TauCeti.knuthEquiv_append_of_forall₂_lt`.
+  `TauCeti.knuthEquiv_of_robinsonSchensted_fst_eq` follows
   `EnumerativeCombinatorics.knuthEquiv_iff_insertWord_eq` in
   `EnumerativeCombinatorics/YoungTableau/Knuth/KnuthEquivalence.lean`. With other proofs,
   `List.IsTableauRows.robinsonSchensted_rowsKnuthReadingWord` and
@@ -153,56 +174,183 @@ namespace TauCeti
 
 open List
 
-variable {α : Type*} [LinearOrder α]
+variable {α : Type*}
 
-/-- A letter `x` smaller than the first letter `y` of a weakly increasing word `y :: row` moves
-from the end of the word to the place after `y`, up to Knuth equivalence. -/
-private theorem knuthEquiv_cons_append_singleton {x y : α} {row : List α}
-    (hrow : (y :: row).SortedLE) (hxy : x < y) :
-    KnuthEquiv (y :: (row ++ [x])) (y :: x :: row) := by
+/-! ### Insertion by Knuth relations -/
+
+/-- What is needed of a relation `R` between words so that appending a letter to the reading word of
+a list of rows is related by `R` to inserting it, when a letter `x` bumps the first `y` with
+`r x y` and the entries of each row increase for the relation `s`. For `r = (<)` and `s = (≤)` this
+holds for Knuth equivalence, and for `r = (≤)` and `s = (<)` it holds for Knuth equivalence of the
+reversed words. -/
+private structure RespectsBumping (r s : α → α → Prop) (R : List α → List α → Prop) : Prop where
+  /-- A letter that bumps `y` also bumps the letters that follow `y` in a row. -/
+  rel_of_rel_of_row {x y z : α} : r x y → s y z → r x z
+  /-- A letter that is bumped by `x` is also bumped by the letters that precede `x` in a row. -/
+  rel_of_row_of_rel {x y z : α} : s x y → r y z → r x z
+  /-- Every word is related to itself. -/
+  refl (u : List α) : R u u
+  /-- The relation is transitive. -/
+  trans {u v w : List α} : R u v → R v w → R u w
+  /-- The relation is compatible with concatenation. -/
+  append (p q : List α) {u v : List α} : R u v → R (p ++ u ++ q) (p ++ v ++ q)
+  /-- A letter `x` that bumps `y` moves to the left of a letter `z` that follows `y` in a row. -/
+  move_inserted {x y z : α} : r x y → s y z → R [y, z, x] [y, x, z]
+  /-- A letter `y` bumped by `x` moves to the left of a letter `z` that precedes `x` in a row. -/
+  move_bumped {x y z : α} : s z x → r x y → R [z, y, x] [y, z, x]
+
+namespace RespectsBumping
+
+variable {r s : α → α → Prop} {R : List α → List α → Prop}
+
+/-- Let `y :: row` be a row whose entries increase for `s`. A letter `x` that bumps `y`
+moves from the end of the word `y :: row ++ [x]` to the place after `y`. -/
+private theorem cons_append_singleton (hR : RespectsBumping r s R) {x y : α} {row : List α}
+    (hrow : (y :: row).Pairwise s) (hxy : r x y) :
+    R (y :: (row ++ [x])) (y :: x :: row) := by
   induction row generalizing y with
-  | nil => exact .refl _
+  | nil => exact hR.refl _
   | cons z row ih =>
-    obtain ⟨hy, hrow⟩ := sortedLE_cons.mp hrow
-    have hyz : y ≤ z := hy z mem_cons_self
-    exact ((ih hrow (hxy.trans_le hyz)).cons y).trans
-      (KnuthMove.yxz [] row hxy hyz).knuthEquiv.symm
+    obtain ⟨hy, hrow⟩ := pairwise_cons.mp hrow
+    have hyz : s y z := hy z mem_cons_self
+    have h := hR.append [y] [] (ih hrow (hR.rel_of_rel_of_row hxy hyz))
+    exact hR.trans (by simpa using h) (hR.append [] row (hR.move_inserted hxy hyz))
 
-/-- A letter `y` greater than the last letter `x` of a weakly increasing word `row ++ [x]` moves
-from the place before `x` to the front of the word, up to Knuth equivalence. -/
-private theorem knuthEquiv_append_cons_cons {x y : α} {row : List α}
-    (hrow : (row ++ [x]).SortedLE) (hxy : x < y) :
-    KnuthEquiv (row ++ [y, x]) (y :: (row ++ [x])) := by
+/-- Let `row ++ [x]` be a row whose entries increase for `s`. A letter `y` bumped by `x` moves from
+the place before `x` to the front of the word. -/
+private theorem append_cons_cons (hR : RespectsBumping r s R) {x y : α} {row : List α}
+    (hrow : (row ++ [x]).Pairwise s) (hxy : r x y) :
+    R (row ++ [y, x]) (y :: (row ++ [x])) := by
   induction row with
-  | nil => exact .refl _
+  | nil => exact hR.refl _
   | cons z row ih =>
-    obtain ⟨hz, hrow⟩ := sortedLE_cons.mp hrow
-    refine ((ih hrow).cons z).trans ?_
+    obtain ⟨hz, hrow⟩ := pairwise_cons.mp hrow
+    have h := hR.append [z] [] (ih hrow)
+    refine hR.trans (by simpa using h) ?_
     -- The letter after `y` is the first letter of `row ++ [x]`.
     cases row with
-    | nil => exact (KnuthMove.xzy [] [] (hz x (by simp)) hxy).knuthEquiv
+    | nil => exact hR.move_bumped (hz x (by simp)) hxy
     | cons a row =>
-      have hax : a ≤ x := (sortedLE_cons.mp hrow).1 x (by simp)
-      exact (KnuthMove.xzy [] (row ++ [x]) (hz a (by simp)) (hax.trans_lt hxy)).knuthEquiv
+      have hay : r a y := hR.rel_of_row_of_rel ((pairwise_cons.mp hrow).1 x (by simp)) hxy
+      exact hR.append [] (row ++ [x]) (hR.move_bumped (hz a (by simp)) hay)
+
+/-- Let `y :: after` and `before ++ [x]` be rows whose entries increase for `s`, where `x` bumps
+`y`. Then the row `before ++ y :: after` followed by `x` is related to `y` followed by the row with
+`x` in the place of `y`. -/
+private theorem append_cons_append_singleton (hR : RespectsBumping r s R) {x y : α}
+    {before after : List α} (hafter : (y :: after).Pairwise s)
+    (hbefore : (before ++ [x]).Pairwise s) (hxy : r x y) :
+    R (before ++ y :: after ++ [x]) (y :: (before ++ x :: after)) := by
+  -- First `x` moves left to the place after `y`, then `y` moves left to the front.
+  have h₁ := hR.append before [] (hR.cons_append_singleton hafter hxy)
+  have h₂ := hR.append [] after (hR.append_cons_cons hbefore hxy)
+  exact hR.trans (by simpa using h₁) (by simpa using h₂)
+
+/-- Let `row` be a row whose entries increase for `s`, where `s a b` holds whenever `b` does not
+bump `a`. Then `row` followed by the letter `x` is related to the letter bumped by `x`, if there is
+one, followed by the new row. -/
+private theorem append_bumpFirst [DecidableRel r] (hR : RespectsBumping r s R)
+    (hrs : ∀ {a b : α}, ¬ r b a → s a b) (x : α) {row : List α} (hrow : row.Pairwise s) :
+    R (row ++ [x]) ((bumpFirst (r x) x row).2.toList ++ (bumpFirst (r x) x row).1) := by
+  cases hb : (bumpFirst (r x) x row).2 with
+  | none =>
+    simpa [bumpFirst_of_forall_not x row ((bumpFirst_snd_eq_none_iff _ x row).mp hb)] using
+      hR.refl _
+  | some y =>
+    obtain ⟨before, after, rfl, hout, hle, hxy⟩ :=
+      (bumpFirst_eq_some_iff x y row _).mp (Prod.ext rfl hb)
+    obtain ⟨hbefore, hafter, -⟩ := pairwise_append.mp hrow
+    have hbeforex : (before ++ [x]).Pairwise s :=
+      pairwise_append.mpr ⟨hbefore, pairwise_singleton _ _, by
+        simpa using fun a ha => hrs (hle a ha)⟩
+    simpa [hout] using hR.append_cons_append_singleton hafter hbeforex hxy
+
+/-- Let `rows` be a list of rows whose entries increase for `s`, where `s a b` holds whenever `b`
+does not bump `a`. Then the reading word of `rows` followed by the letter `x` is related to the
+reading word of the rows with `x` inserted. -/
+private theorem rowsKnuthReadingWord_rowInsertBy [DecidableRel r] (hR : RespectsBumping r s R)
+    (hrs : ∀ {a b : α}, ¬ r b a → s a b) (x : α) {rows : List (List α)}
+    (hrows : ∀ row ∈ rows, row.Pairwise s) :
+    R (rows.rowsKnuthReadingWord ++ [x]) (rowInsertBy r x rows).rowsKnuthReadingWord := by
+  induction rows generalizing x with
+  | nil => simpa using hR.refl [x]
+  | cons row rows ih =>
+    obtain ⟨hrow, hrows⟩ := forall_mem_cons.mp hrows
+    have h := hR.append rows.rowsKnuthReadingWord [] (hR.append_bumpFirst hrs x hrow)
+    cases hb : (bumpFirst (r x) x row).2 with
+    | none => simpa [rowInsertBy_cons_of_eq_none rows hb, hb] using h
+    | some y =>
+      -- First `x` bumps `y` out of `row`, then `y` is inserted into the remaining rows.
+      have h₂ := hR.append [] (bumpFirst (r x) x row).1 (ih y hrows)
+      simpa [rowInsertBy_cons_of_eq_some rows hb] using hR.trans (by simpa [hb] using h) h₂
+
+end RespectsBumping
+
+section Preorder
+
+variable [Preorder α]
+
+/-- Knuth equivalence respects the bumping of row insertion. -/
+private theorem respectsBumping_lt : RespectsBumping (α := α) (· < ·) (· ≤ ·) KnuthEquiv where
+  rel_of_rel_of_row := lt_of_lt_of_le
+  rel_of_row_of_rel := lt_of_le_of_lt
+  refl := .refl
+  trans := .trans
+  append p q _ _ h := (h.append_left p).append_right q
+  move_inserted hxy hyz := (KnuthMove.yxz [] [] hxy hyz).knuthEquiv.symm
+  move_bumped hzx hxy := (KnuthMove.xzy [] [] hzx hxy).knuthEquiv
+
+/-- Knuth equivalence of the reversed words respects the bumping of dual row insertion. -/
+private theorem respectsBumping_le :
+    RespectsBumping (α := α) (· ≤ ·) (· < ·) fun u v => KnuthEquiv u.reverse v.reverse where
+  rel_of_rel_of_row h h' := h.trans h'.le
+  rel_of_row_of_rel h h' := h.le.trans h'
+  refl _ := .refl _
+  trans := .trans
+  append p q _ _ h := by simpa using (h.append_left q.reverse).append_right p.reverse
+  move_inserted hxy hyz := (KnuthMove.xzy [] [] hxy hyz).knuthEquiv
+  move_bumped hzx hxy := (KnuthMove.yxz [] [] hzx hxy).knuthEquiv.symm
+
+/-- **Row bumping by a word**: let `U W` and `A X` be weakly increasing words, where `X` is as long
+as `U` and each letter of `X` is less than the letter of `U` in the same position. Then the row
+`A U W` followed by `X` is Knuth equivalent to the bumped letters `U` followed by the new row
+`A X W`. -/
+theorem knuthEquiv_append_of_forall₂_lt {A U W X : List α} (hU : (U ++ W).SortedLE)
+    (hX : (A ++ X).SortedLE) (hXU : Forall₂ (· < ·) X U) :
+    KnuthEquiv (A ++ U ++ W ++ X) (U ++ (A ++ X ++ W)) := by
+  induction hXU generalizing A with
+  | nil => simp
+  | @cons x u X U hxu _ ih =>
+    have hX' : (A ++ [x] ++ X).SortedLE := by simpa using hX
+    -- First `x` bumps `u`, then the rest of `X` bumps the rest of `U`.
+    have h := (respectsBumping_lt.append_cons_append_singleton hU.pairwise
+      (pairwise_append.mp hX'.pairwise).1 hxu).append_right X
+    have h' := (ih hU.pairwise.of_cons.sortedLE hX').cons u
+    exact (by simpa using h : KnuthEquiv _ _).trans (by simpa using h')
+
+/-- **The two-row exchange**: let `U k V` and `X k Y` be weakly increasing rows, where `X` is as
+long as `U`, with each letter less than the letter of `U` in the same position, and `Y` is related
+to `V` in the same way. In the word of a lower row `U k V` and an upper row `X Y`, moving the letter
+`k` to the upper row, between `X` and `Y`, gives a Knuth equivalent word. -/
+theorem knuthEquiv_two_row_exchange {U V X Y : List α} {k : α} (hUV : (U ++ k :: V).SortedLE)
+    (hXY : (X ++ k :: Y).SortedLE) (hXU : Forall₂ (· < ·) X U) (hYV : Forall₂ (· < ·) Y V) :
+    KnuthEquiv ((U ++ k :: V) ++ (X ++ Y)) ((U ++ V) ++ (X ++ k :: Y)) := by
+  have hX : X.SortedLE := (pairwise_append.mp hXY.pairwise).1.sortedLE
+  have hV : V.SortedLE := (pairwise_append.mp hUV.pairwise).2.1.of_cons.sortedLE
+  have h₁ := (knuthEquiv_append_of_forall₂_lt (A := []) hUV hX hXU).append_right Y
+  have h₂ := (knuthEquiv_append_of_forall₂_lt (A := X ++ [k]) (W := []) (by simpa using hV)
+    (by simpa using hXY) hYV).append_left U
+  exact (by simpa using h₁ : KnuthEquiv _ _).trans (by simpa using h₂)
+
+end Preorder
+
+variable [LinearOrder α]
 
 /-- **Row bumping by Knuth relations**: a weakly increasing row followed by the letter `x` is Knuth
 equivalent to the letter bumped by `x`, if there is one, followed by the new row. -/
 theorem knuthEquiv_append_rowBump (x : α) {row : List α} (hrow : row.SortedLE) :
     KnuthEquiv (row ++ [x]) ((rowBump x row).2.toList ++ (rowBump x row).1) := by
-  cases hb : (rowBump x row).2 with
-  | none => simp [rowBump_of_forall_le x row ((rowBump_snd_eq_none_iff x row).mp hb)]
-  | some y =>
-    obtain ⟨before, after, rfl, hout, hle, hxy⟩ :=
-      (rowBump_eq_some_iff x y row _).mp (Prod.ext rfl hb)
-    obtain ⟨hbefore, hafter, -⟩ := sortedLE_append.mp hrow
-    have hbeforex : (before ++ [x]).SortedLE := by
-      simpa only [concat_eq_append] using sortedLE_concat.mpr ⟨hle, hbefore⟩
-    -- First `x` moves left to the place after `y`, then `y` moves left to the front.
-    have h₁ : KnuthEquiv (before ++ y :: after ++ [x]) (before ++ y :: x :: after) := by
-      simpa using (knuthEquiv_cons_append_singleton hafter hxy).append_left before
-    have h₂ : KnuthEquiv (before ++ y :: x :: after) (y :: (before ++ x :: after)) := by
-      simpa using (knuthEquiv_append_cons_cons hbeforex hxy).append_right after
-    simpa [hout] using h₁.trans h₂
+  simpa only [rowBump_def] using respectsBumping_lt.append_bumpFirst le_of_not_gt x hrow.pairwise
 
 /-- **Row insertion by Knuth relations**: appending a letter `x` to the reading word of a tableau
 gives a word Knuth equivalent to the reading word of the tableau with `x` inserted. Only weakly
@@ -210,22 +358,31 @@ increasing rows are needed. -/
 theorem knuthEquiv_rowsKnuthReadingWord_rowInsert (x : α) {rows : List (List α)}
     (hrows : ∀ row ∈ rows, row.SortedLE) :
     KnuthEquiv (rows.rowsKnuthReadingWord ++ [x]) (rowInsert x rows).rowsKnuthReadingWord := by
-  induction rows generalizing x with
-  | nil => simp
-  | cons row rows ih =>
-    obtain ⟨hrow, hrows⟩ := forall_mem_cons.mp hrows
-    have h := (knuthEquiv_append_rowBump x hrow).append_left rows.rowsKnuthReadingWord
-    cases hb : (rowBump x row).2 with
-    | none => simpa [rowInsert_cons_of_eq_none rows hb, hb] using h
-    | some y =>
-      -- First `x` bumps `y` out of `row`, then `y` is inserted into the remaining rows.
-      have h₁ : KnuthEquiv (rows.rowsKnuthReadingWord ++ (row ++ [x]))
-          (rows.rowsKnuthReadingWord ++ [y] ++ (rowBump x row).1) := by
-        simpa [hb] using h
-      have h₂ : KnuthEquiv (rows.rowsKnuthReadingWord ++ [y] ++ (rowBump x row).1)
-          ((rowInsert y rows).rowsKnuthReadingWord ++ (rowBump x row).1) :=
-        (ih y hrows).append_right _
-      simpa [rowInsert_cons_of_eq_some rows hb] using h₁.trans h₂
+  simpa only [rowInsert_def] using respectsBumping_lt.rowsKnuthReadingWord_rowInsertBy
+    le_of_not_gt x fun row hrow => (hrows row hrow).pairwise
+
+/-- **Dual row bumping by Knuth relations**: the letter `x` followed by a strictly increasing row
+read backwards is Knuth equivalent to the new row read backwards, followed by the letter bumped by
+`x`, if there is one. -/
+theorem knuthEquiv_cons_reverse_dualRowBump (x : α) {row : List α} (hrow : row.SortedLT) :
+    KnuthEquiv (x :: row.reverse)
+      ((dualRowBump x row).1.reverse ++ (dualRowBump x row).2.toList) := by
+  have h := respectsBumping_le.append_bumpFirst lt_of_not_ge x hrow.pairwise
+  rw [← dualRowBump_def] at h
+  cases hb : (dualRowBump x row).2 <;> simpa [hb] using h
+
+/-- **Dual row insertion by Knuth relations**: let the word of a list of rows consist of the rows
+from top to bottom, each from right to left. Putting a letter `x` in front of it gives a word Knuth
+equivalent to that of the rows after dual row insertion of `x`. Only strictly increasing rows are
+needed. -/
+theorem knuthEquiv_reverse_rowsKnuthReadingWord_dualRowInsert (x : α) {rows : List (List α)}
+    (hrows : ∀ row ∈ rows, row.SortedLT) :
+    KnuthEquiv (x :: rows.rowsKnuthReadingWord.reverse)
+      (dualRowInsert x rows).rowsKnuthReadingWord.reverse := by
+  simpa [dualRowInsert_def] using respectsBumping_le.rowsKnuthReadingWord_rowInsertBy
+    lt_of_not_ge x fun row hrow => (hrows row hrow).pairwise
+
+/-! ### Reading words and insertion tableaux -/
 
 /-- **Every word is Knuth equivalent to the reading word of its insertion tableau.** -/
 theorem knuthEquiv_rowsKnuthReadingWord_robinsonSchensted (w : List α) :
@@ -417,6 +574,29 @@ theorem robinsonSchensted_filter_lt_fst (w : List α) (k : α) :
       ((robinsonSchensted w).1.map (List.filter (· < k))).filter (!·.isEmpty) :=
   robinsonSchensted_filter_fst
     (by simpa only [decide_eq_true_eq, Set.Iio_def] using IsLowerSet.Iio k) w
+
+/-- **Deleting the smallest letters**: if `a` is a lower bound for the letters of a word, then
+deleting all letters `a` from the word amounts, in its insertion tableau, to inserting the entries
+larger than `a` of the first row into the lower rows. -/
+theorem robinsonSchensted_filter_gt_fst {w : List α} {a : α} (ha : ∀ x ∈ w, a ≤ x) :
+    (robinsonSchensted (w.filter (a < ·))).1 =
+      (((robinsonSchensted w).1.headD []).filter (a < ·)).foldl (fun T y => rowInsert y T)
+        (robinsonSchensted w).1.tail := by
+  have hIoi : {x | decide (a < x) = true}.OrdConnected := by
+    simpa only [decide_eq_true_eq, Set.Ioi_def] using Set.ordConnected_Ioi
+  rw [((knuthEquiv_rowsKnuthReadingWord_robinsonSchensted w).filter hIoi).robinsonSchensted_fst_eq]
+  have hflat (z) (hz : z ∈ (robinsonSchensted w).1.flatten) : a ≤ z :=
+    ha z ((flatten_robinsonSchensted_fst_perm w).subset hz)
+  have hT := isTableauRows_robinsonSchensted_fst w
+  generalize (robinsonSchensted w).1 = T at *
+  obtain _ | ⟨_ | ⟨c, row⟩, rows⟩ := T
+  · simp
+  · exact absurd mem_cons_self hT.nil_notMem
+  have hrows (z) (hz : z ∈ rows.rowsKnuthReadingWord) : a < z :=
+    (hflat c (by simp)).trans_lt (hT.lt_of_mem_flatten (by simpa using hz))
+  rw [rowsKnuthReadingWord_cons, filter_append,
+    filter_eq_self.mpr fun z hz => decide_eq_true (hrows z hz), robinsonSchensted_append_fst,
+    hT.tail.robinsonSchensted_rowsKnuthReadingWord, headD_cons, tail_cons]
 
 /-! ### The plactic monoid and tableaux -/
 

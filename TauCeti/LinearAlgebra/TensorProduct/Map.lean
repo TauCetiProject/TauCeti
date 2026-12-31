@@ -5,21 +5,39 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
-# Tensor products of semilinear maps, and evaluating `Hom(M, P) ⊗ Q` at a point
+# Linear and semilinear maps of tensor products, and evaluating `Hom(M, P) ⊗ Q` at a point
+
+The linear map `TensorProduct.lift f` induced by a bilinear map `f` commutes with scalar
+multiplication in `f` (`TensorProduct.lift_smul`).
 
 Tensor products of semilinear maps commute with the associator
 (`TensorProduct.assoc_map_map`, the semilinear version of Mathlib's `TensorProduct.map_map_assoc`).
 For a semilinear map `g : R → S`, the product `g ⊗ f` commutes with the left unitor up to the scalar
 `g 1` (`TensorProduct.lid_map`).
 
+For an `R`-algebra `S`, an `S`-linear map on the left factor of a tensor product over `R` commutes
+with an `R`-linear map on the right factor
+(`TensorProduct.AlgebraTensorModule.rTensor_comp_lTensor_comm`), and maps of `S`-modules that
+compose to a scalar still do so after tensoring on the right with an `R`-module
+(`TensorProduct.AlgebraTensorModule.rTensor_comp_rTensor_eq_smul_id`).
+
 The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` sends
 `f ⊗ q` to `m ↦ f m ⊗ q`, for semilinear maps `f`. Evaluating its value at `m` is the same as
 tensoring the evaluation map `f ↦ f m` with `Q`
 (`TensorProduct.rTensorHomToHomRTensor_apply_eq_rTensor`).
+Exchanging the tensor factors turns it into `TensorProduct.lTensorHomToHomLTensor`
+(`TensorProduct.lTensorHomToHomLTensor_comm_apply`).
 A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is turned by
 `F ⊗ 1` into `g ⊗ 1` on the values at `m` and `m'`
 (`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`). For linear maps, evaluation
@@ -28,6 +46,11 @@ A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is tu
 (`TensorProduct.rTensor_lift_id_rTensor_mk`). These identities let one compute with
 elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of linear maps,
 pointwise in `m`.
+
+If an iterate of the tensor product `Φ ⊗ Ψ` of two semilinear endomorphisms multiplies
+`∑ i, x i ⊗ e i` by a scalar, for a basis `e` whose members are eigenvectors of the iterate of `Ψ`,
+then the coefficients `x i` satisfy the corresponding equations
+(`TensorProduct.smul_iterate_apply_of_iterate_map_sum`).
 -/
 
 public section
@@ -35,6 +58,14 @@ public section
 open TensorProduct
 
 namespace TensorProduct
+
+/-- The linear map out of a tensor product induced by a scalar multiple `s • f` of a bilinear map
+`f` is the scalar multiple by `s` of the one induced by `f`. -/
+theorem lift_smul {R R₂ S M N P : Type*} [CommSemiring R] [CommSemiring R₂] {σ : R →+* R₂}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R₂ P]
+    [Monoid S] [DistribMulAction S P] [SMulCommClass R₂ S P] (s : S) (f : M →ₛₗ[σ] N →ₛₗ[σ] P) :
+    lift (s • f) = s • lift f :=
+  TensorProduct.ext' fun m n ↦ by simp
 
 variable {R R' S M M' P P' Q : Type*} [CommSemiring R] [CommSemiring R'] [CommSemiring S]
   {σ : R →+* S} {σ' : R' →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M']
@@ -84,6 +115,15 @@ theorem rTensorHomToHomRTensor_rTensor_apply {F : (M →ₛₗ[σ] P) →ₗ[S] 
   | tmul f q => simp [h]
   | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
 
+/-- Exchanging the tensor factors turns the canonical map `Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` into
+`Q ⊗ Hom(M, P) → Hom(M, Q ⊗ P)`. -/
+theorem lTensorHomToHomLTensor_comm_apply (z : (M →ₛₗ[σ] P) ⊗[S] Q) (m : M) :
+    lTensorHomToHomLTensor σ M Q P (TensorProduct.comm S _ Q z) m =
+      TensorProduct.comm S P Q (rTensorHomToHomRTensor σ M P Q z m) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul f q => simp
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+
 section Evaluation
 
 variable {R M P Q : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid P]
@@ -110,4 +150,81 @@ theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
 
 end Evaluation
 
+/-- **Coefficients of an eigenvector of `Φ ⊗ Ψ`.** Let `e` be a basis of `N`. If `(Φ ⊗ Ψ) ^ n`
+multiplies `∑ i, x i ⊗ e i` by `d`, and `Ψ ^ n` multiplies each `e i` that occurs in the sum by
+`β i`, then `β i • Φ ^ n (x i) = d • x i`. -/
+theorem smul_iterate_apply_of_iterate_map_sum {R M N ι : Type*} [CommSemiring R] {σ : R →+* R}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {Φ : M →ₛₗ[σ] M}
+    {Ψ : N →ₛₗ[σ] N} {e : Module.Basis ι R N} {x : ι →₀ M} {n : ℕ} {β : ι → R} {d : R}
+    (he : ∀ i ∈ x.support, Ψ^[n] (e i) = β i • e i)
+    (hx : (map Φ Ψ)^[n] (x.sum fun i m ↦ m ⊗ₜ e i) = d • x.sum fun i m ↦ m ⊗ₜ e i)
+    (i : ι) : β i • Φ^[n] (x i) = d • x i := by
+  classical
+  by_cases hi : i ∈ x.support
+  swap
+  · rw [Finsupp.notMem_support_iff.1 hi, iterate_map_zero, smul_zero, smul_zero]
+  -- Compare the coefficients of `e i`.
+  have h := congrArg (LinearMap.tensorComponent (M := M) (e.coord i)) hx
+  simp only [Finsupp.sum, TauCeti.iterate_map_sum, iterate_map_tmul, map_sum, map_smul,
+    LinearMap.tensorComponent_tmul] at h
+  rw [Finset.sum_eq_single_of_mem i hi fun j hj hij ↦ by simp [he j hj, hij],
+    Finset.sum_eq_single_of_mem i hi fun j _ hij ↦ by simp [hij]] at h
+  simpa [he i hi] using h
+
+section BaseChange
+
+variable {A B Ω Ω' M N : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+  [AddCommMonoid Ω] [Module A Ω] [AddCommMonoid Ω'] [Module B Ω']
+  [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+
+/-- Evaluation at `1 ⊗ m` commutes with base change of Hom-valued one-forms via
+`LinearMap.tensorProduct`. -/
+theorem rTensorHomToHomRTensor_rTensor_tensorProduct_one_tmul (φ : B ⊗[A] Ω →ₗ[B] Ω') (b : B)
+    (t : (M →ₗ[A] N) ⊗[A] Ω) (m : M) :
+    rTensorHomToHomRTensor (.id B) (B ⊗[A] M) (B ⊗[A] N) Ω'
+        ((LinearMap.tensorProduct A B M N).rTensor Ω'
+          (φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B (M →ₗ[A] N) Ω (b ⊗ₜ t))))
+        (1 ⊗ₜ m) =
+      φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B N Ω
+        (b ⊗ₜ rTensorHomToHomRTensor (.id A) M N Ω t m)) := by
+  rw [rTensorHomToHomRTensor_apply_eq_rTensor, ← LinearMap.rTensor_comp_apply]
+  have hcomp :
+      (LinearMap.id (R := B) (M := B ⊗[A] M →ₗ[B] B ⊗[A] N)).flip (1 ⊗ₜ[A] m) ∘ₗ
+        LinearMap.tensorProduct A B M N =
+      ((LinearMap.id (R := A) (M := M →ₗ[A] N)).flip m).baseChange B := by
+    ext f
+    simp
+  rw [hcomp, rTensor_baseChange_lTensor_distribBaseChange, rTensorHomToHomRTensor_apply_eq_rTensor]
+
+end BaseChange
+
 end TensorProduct
+
+namespace TensorProduct.AlgebraTensorModule
+
+section RTensor
+
+variable {R S M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N]
+
+/-- An `S`-linear map on the left factor of a tensor product over `R` commutes with an `R`-linear
+map on the right factor, as `S`-linear maps. -/
+theorem rTensor_comp_lTensor_comm [Semiring S] [Algebra R S] [Module S M] [IsScalarTower R S M]
+    [Module S N] [IsScalarTower R S N] {P Q : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid Q] [Module R Q] (f : M →ₗ[S] N) (g : P →ₗ[R] Q) :
+    rTensor R Q f ∘ₗ lTensor S M g = lTensor S N g ∘ₗ rTensor R P f :=
+  AlgebraTensorModule.ext fun _ _ ↦ by simp
+
+/-- If `g ∘ₗ f = s • id`, then the same holds after tensoring on the right with an
+`R`-module `P`. -/
+theorem rTensor_comp_rTensor_eq_smul_id [CommSemiring S] [Algebra R S] [Module S M]
+    [IsScalarTower R S M] [Module S N] [IsScalarTower R S N] (P : Type*) [AddCommMonoid P]
+    [Module R P]
+    {f : M →ₗ[S] N} {g : N →ₗ[S] M} {s : S} (h : g ∘ₗ f = s • LinearMap.id) :
+    rTensor R P g ∘ₗ rTensor R P f = s • LinearMap.id := by
+  refine AlgebraTensorModule.ext fun x y ↦ ?_
+  simpa [smul_tmul'] using congrArg (· ⊗ₜ[R] y) (LinearMap.congr_fun h x)
+
+end RTensor
+
+end TensorProduct.AlgebraTensorModule

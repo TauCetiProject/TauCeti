@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
-public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
-public import Mathlib.Topology.Algebra.Order.Archimedean
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Add
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
+import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
 # Diffusion triples
@@ -57,6 +59,10 @@ The proofs never use the density of `A₀`: an element `F` of `A₀` with `∫ h
 * `TauCeti.DiffusionTriple.comp_mul_mem`, `TauCeti.DiffusionTriple.Γ_comp_mul`:
   `φ(f₁, …, f_k) h ∈ A₀` for smooth `φ`, also when `φ 0 ≠ 0`, and its diffusion property.
 * `TauCeti.DiffusionTriple.L_comp`: the chain rule for `L`.
+* `TauCeti.DiffusionTriple.L_comp_of_contDiff`: `L ψ(f) = ψ'(f) Lf + ψ''(f) Γ(f, f)` for a smooth
+  `ψ` of one variable with `ψ 0 = 0`.
+* `TauCeti.DiffusionTriple.Γ_comp_mul_left`, `TauCeti.DiffusionTriple.L_comp_mul`: `Γ` and `L` on
+  `φ(f) h` for a smooth `φ` of one variable, also when `φ 0 ≠ 0`.
 * `TauCeti.DiffusionTriple.L_mul`: the fundamental identity `L(fg) = f Lg + g Lf + 2 Γ(f, g)`.
 * `TauCeti.DiffusionTriple.Γ_sq_le`: the Cauchy–Schwarz inequality for `Γ`.
 * `TauCeti.DiffusionTriple.abs_integral_Γ_le`: the `L²` estimate `|∫ Γ(f, g) dμ| ≤ ‖Lf‖₂ ‖g‖₂`.
@@ -361,8 +367,7 @@ theorem Γ_comp_left {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (
     (hg : g ∈ T.A₀) : T.Γ (ψ ∘ f) g =ᵐ[T.μ] fun x ↦ deriv ψ (f x) * T.Γ f g x := by
   have hd (z : Fin 1 → ℝ) :
       fderiv ℝ (fun z : Fin 1 → ℝ ↦ ψ (z 0)) z (Pi.single 0 1) = deriv ψ (z 0) := by
-    have h := (hψ.differentiable (by simp) (z 0)).hasFDerivAt.comp z (hasFDerivAt_apply 0 z)
-    simpa [Function.comp_def] using congrArg (· (Pi.single 0 1)) h.fderiv
+    simp [(hψ.differentiable (by simp) (z 0)).hasDerivAt.hasFDerivAt_comp_eval.fderiv]
   simpa only [Fin.sum_univ_one, hd, Function.comp_def] using
     T.Γ_comp (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0)) hψ0 (fun _ ↦ f)
       (fun _ ↦ hf) g hg
@@ -536,6 +541,79 @@ theorem L_mul (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
     Pi.single_eq_of_ne zero_ne_one, Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
+/-! ### Smooth functions of one test function -/
+
+/-- `A₀` absorbs smooth functions of a test function: `φ(f) h ∈ A₀` for smooth `φ : ℝ → ℝ`, with
+no condition on `φ 0`. -/
+theorem comp_mul_mem_of_contDiff {φ : ℝ → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hf : f ∈ T.A₀)
+    (hh : h ∈ T.A₀) : φ ∘ f * h ∈ T.A₀ :=
+  comp_mul_mem (φ := fun z : Fin 1 → ℝ ↦ φ (z 0)) (hφ.comp (contDiff_apply ℝ _ 0))
+    (f := fun _ ↦ f) (fun _ ↦ hf) hh
+
+/-- The diffusion property for `φ(f) h`, with `φ : ℝ → ℝ` smooth but not necessarily vanishing at
+the origin: `Γ(φ(f) h, g) = φ(f) Γ(h, g) + φ'(f) h Γ(f, g)`. -/
+theorem Γ_comp_mul_left {φ : ℝ → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hf : f ∈ T.A₀) (hh : h ∈ T.A₀)
+    (hg : g ∈ T.A₀) : T.Γ (φ ∘ f * h) g =ᵐ[T.μ] fun x ↦
+      φ (f x) * T.Γ h g x + deriv φ (f x) * h x * T.Γ f g x := by
+  filter_upwards [Γ_comp_mul (φ := fun z : Fin 1 → ℝ ↦ φ (z 0)) (hφ.comp (contDiff_apply ℝ _ 0))
+    (f := fun _ ↦ f) (fun _ ↦ hf) hh hg] with x hx
+  have hd := (hφ.differentiable (by simp) (f x)).hasDerivAt.hasFDerivAt_comp_eval
+    (y := fun _ : Fin 1 ↦ f x) (i := 0)
+  simp only [Fin.sum_univ_one, hd.fderiv, smul_apply, ContinuousLinearMap.proj_apply,
+    Pi.single_eq_same, smul_eq_mul, mul_one] at hx
+  rw [Pi.mul_def]
+  simp only [Function.comp_apply, hx]
+  ring
+
+/-- The diffusion property for `φ(f) h` in the second argument,
+`Γ(g, φ(f) h) = φ(f) Γ(g, h) + φ'(f) h Γ(g, f)`. -/
+theorem Γ_comp_mul_right {φ : ℝ → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hg : g ∈ T.A₀) (hf : f ∈ T.A₀)
+    (hh : h ∈ T.A₀) : T.Γ g (φ ∘ f * h) =ᵐ[T.μ] fun x ↦
+      φ (f x) * T.Γ g h x + deriv φ (f x) * h x * T.Γ g f x := by
+  filter_upwards [T.Γ_comm g hg _ (comp_mul_mem_of_contDiff hφ hf hh),
+    Γ_comp_mul_left hφ hf hh hg, T.Γ_comm h hh g hg, T.Γ_comm f hf g hg] with x h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
+
+/-- The chain rule for the generator and a function `ψ` of one variable,
+`L ψ(f) = ψ'(f) Lf + ψ''(f) Γ(f, f)`. -/
+theorem L_comp_of_contDiff {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0)
+    (hf : f ∈ T.A₀) : T.L (ψ ∘ f) =ᵐ[T.μ] fun x ↦
+      deriv ψ (f x) * T.L f x + deriv (deriv ψ) (f x) * T.Γ f f x := by
+  have hψ' := (contDiff_infty_iff_deriv.1 hψ).2
+  let π : (Fin 1 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj 0
+  -- the first two derivatives of `z ↦ ψ (z 0)` on `Fin 1 → ℝ`
+  have h₁ : fderiv ℝ (fun z : Fin 1 → ℝ ↦ ψ (z 0)) = fun z ↦ deriv ψ (z 0) • π :=
+    funext fun z ↦ (hψ.differentiable (by simp) (z 0)).hasDerivAt.hasFDerivAt_comp_eval.fderiv
+  have h₂ (z : Fin 1 → ℝ) : fderiv ℝ (fun z : Fin 1 → ℝ ↦ deriv ψ (z 0) • π) z =
+      (deriv (deriv ψ) (z 0) • π).smulRight π :=
+    ((hψ'.differentiable (by simp) (z 0)).hasDerivAt.hasFDerivAt_comp_eval.smul_const π).fderiv
+  simpa [h₁, h₂, π, Function.comp_def] using
+    L_comp (fun z : Fin 1 → ℝ ↦ ψ (z 0)) (hψ.comp (contDiff_apply ℝ _ 0)) hψ0
+      (f := fun _ ↦ f) fun _ ↦ hf
+
+/-- The generator on `φ(f) h`, with `φ : ℝ → ℝ` smooth but not necessarily vanishing at the origin:
+`L(φ(f) h) = φ(f) Lh + h (φ'(f) Lf + φ''(f) Γ(f, f)) + 2 φ'(f) Γ(f, h)`. -/
+theorem L_comp_mul {φ : ℝ → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hf : f ∈ T.A₀) (hh : h ∈ T.A₀) :
+    T.L (φ ∘ f * h) =ᵐ[T.μ] fun x ↦ φ (f x) * T.L h x +
+      h x * (deriv φ (f x) * T.L f x + deriv (deriv φ) (f x) * T.Γ f f x) +
+        2 * deriv φ (f x) * T.Γ f h x := by
+  have hφ' : ContDiff ℝ (⊤ : ℕ∞) fun y ↦ φ y - φ 0 := hφ.sub contDiff_const
+  have hm := comp_mem_of_contDiff hφ' (sub_self _) hf
+  have hd : deriv (fun y ↦ φ y - φ 0) = deriv φ := deriv_sub_const_fun _
+  -- split `φ(f) h` into products of test functions
+  have e : φ ∘ f * h = (fun y ↦ φ y - φ 0) ∘ f * h + φ 0 • h := by
+    ext x
+    simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, Function.comp_apply, smul_eq_mul]
+    ring
+  rw [e]
+  filter_upwards [L_add (mul_mem hm hh) (SMulMemClass.smul_mem (φ 0) hh), L_mul hm hh,
+    L_smul (φ 0) hh, L_comp_of_contDiff hφ' (sub_self _) hf, Γ_comp_left hφ' (sub_self _) hf hh]
+    with x h₁ h₂ h₃ h₄ h₅
+  simp only [Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, Function.comp_apply]
+    at h₁ h₂ h₃
+  rw [h₁, h₂, h₃, h₄, h₅, hd]
+  ring
+
 /-! ### Almost everywhere congruence of `Γ` -/
 
 /-- On `A₀`, `Γ(f, g)` depends only on the almost everywhere class of `g`. -/
@@ -571,23 +649,15 @@ private theorem Γ_add_smul_self (c : ℝ) (hf : f ∈ T.A₀) (hg : g ∈ T.A�
 /-- The Cauchy–Schwarz inequality `Γ(f, g)² ≤ Γ(f, f) Γ(g, g)`. -/
 theorem Γ_sq_le (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
     T.Γ f g ^ 2 ≤ᵐ[T.μ] T.Γ f f * T.Γ g g := by
-  -- nonnegativity of `Γ(f + q g)` for all rational `q` at once, then for all real `q`
+  -- nonnegativity of `Γ(f + q g)` for all rational `q` at once
   have hq : ∀ᵐ x ∂T.μ, ∀ q : ℚ,
-      0 ≤ T.Γ g g x * ((q : ℝ) * q) + 2 * T.Γ f g x * q + T.Γ f f x := by
+      0 ≤ T.Γ f f x + 2 * q * T.Γ f g x + q ^ 2 * T.Γ g g x := by
     rw [ae_all_iff]
     intro q
     filter_upwards [T.Γ_self_nonneg _ (add_mem hf (SMulMemClass.smul_mem (q : ℝ) hg)),
       Γ_add_smul_self q hf hg] with x h₁ h₂
-    rw [Pi.zero_apply, h₂] at h₁
-    linarith
-  filter_upwards [hq] with x hx
-  have hclosed : IsClosed {t : ℝ | 0 ≤ T.Γ g g x * (t * t) + 2 * T.Γ f g x * t + T.Γ f f x} :=
-    isClosed_le continuous_const (by fun_prop)
-  have hall : ∀ t : ℝ, 0 ≤ T.Γ g g x * (t * t) + 2 * T.Γ f g x * t + T.Γ f f x := fun t ↦
-    hclosed.closure_subset_iff.2 (Set.range_subset_iff.2 hx) (Rat.denseRange_cast t)
-  have := discrim_le_zero hall
-  simp only [discrim, Pi.pow_apply, Pi.mul_apply] at this ⊢
-  nlinarith
+    rwa [Pi.zero_apply, h₂] at h₁
+  filter_upwards [hq] with x hx using sq_le_mul_of_forall_rat_nonneg hx
 
 /-! ### The Dirichlet form -/
 

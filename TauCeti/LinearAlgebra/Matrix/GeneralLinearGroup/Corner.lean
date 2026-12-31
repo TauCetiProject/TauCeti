@@ -47,12 +47,13 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   matrix.
 * `TauCeti.range_uncurry_leftCornerGL`, `TauCeti.range_uncurry_rightCornerGL`: the corner matrices
   are the invertible matrices fixing the last standard row, respectively the first standard
-  column.
+  column, and `TauCeti.mem_range_uncurry_leftCornerGL_iff`: the first statement, by entries.
 * `TauCeti.inv_mul_mem_range_uncurry_rightCornerGL_iff`: `M⁻¹ g` is a right corner matrix exactly
   when `M` and `g` have the same first column.
 * `TauCeti.coe_leftCornerGL_fin_three`, `TauCeti.coe_rightCornerGL_fin_three`: the corner matrices
   of size three, by their entries.
-* `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`.
+* `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`, and
+  `TauCeti.rightCornerGL_zero`: `R(b, 0)` is the extension `1 ⊕ b`.
 * `TauCeti.transvectionUnit_succ_eq_rightCornerGL`,
   `TauCeti.transvectionUnit_castSucc_last_eq_leftCornerGL`,
   `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
@@ -62,8 +63,18 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   exchanging two indices other than `0`.
 * `TauCeti.leftCornerGL_mem_elementarySubgroup`, `TauCeti.rightCornerGL_mem_elementarySubgroup`:
   corner matrices with an elementary block are elementary.
-* `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`: compatibility with ring
-  homomorphisms, and `TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`,
+* `TauCeti.leftCornerGL_diagGL`, `TauCeti.rightCornerGL_diagGL`: corner matrices with a
+  diagonal block are diagonal.
+* `TauCeti.transvectionUnit_mem_of_forall_leftCornerGL`: for `n ≥ 2`, a subgroup stable under
+  conjugation by elementary matrices contains all elementary matrices with parameter `t` as soon as
+  it contains the corner matrices `L(e_{i,j}(t), 0)`.
+* `TauCeti.leftCornerGL_one_mem`, `TauCeti.rightCornerGL_one_mem`: a subgroup that contains the
+  elementary matrices of the last column, respectively the first row, contains the unipotent corner
+  matrices `L(1, y)`, respectively `R(1, p)`.
+* `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`,
+  `TauCeti.generalLinearGroupMap_leftCornerGL`,
+  `TauCeti.generalLinearGroupMap_rightCornerGL`: compatibility with ring homomorphisms, and
+  `TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_rightCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff`: the congruence
   conditions, and `TauCeti.leftCornerGL_mem_ker_map_quotientMk_iff`,
@@ -231,6 +242,13 @@ theorem range_uncurry_leftCornerGL :
     induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
       simp [g', toBlocks₁₁, hg, (Fin.castSucc_ne_last _).symm]
 
+/-- A matrix is a left corner matrix exactly when its last row is the last standard row. -/
+theorem mem_range_uncurry_leftCornerGL_iff {g : GL (Fin (n + 1)) A} :
+    g ∈ Set.range (Function.uncurry (leftCornerGL : GL (Fin n) A → (Fin n → A) → _)) ↔
+      ∀ j, (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j =
+        (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) j := by
+  simp [range_uncurry_leftCornerGL, mem_columnRowFixingSubgroup_iff]
+
 /-! ## The right corner matrices `R(b, p)` -/
 
 /-- The **right corner matrix** `R(b, p) = [[1, p], [0, b]]` of size `n + 1`: the invertible
@@ -318,6 +336,13 @@ theorem rightCornerGL_inj {a b : GL (Fin n) A} {p q : Fin n → A} :
     simpa using congr(($h : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i.succ j.succ)
   · ext j
     simpa using congr(($h : Matrix (Fin (n + 1)) (Fin (n + 1)) A) 0 j.succ)
+
+/-- The right corner matrix `R(b, 0)` is the extension `1 ⊕ b` of `b` by the identity. -/
+theorem rightCornerGL_zero (b : GL (Fin n) A) :
+    rightCornerGL b 0 = (Fin.succEmb n).extendGL A b := by
+  refine (Function.Embedding.extendGL_apply_eq_iff.mpr ⟨fun i j ↦ by simp, fun i j h ↦ ?_⟩).symm
+  induction i using Fin.cases <;> induction j using Fin.cases <;>
+    simp_all [(Fin.succ_ne_zero _).symm]
 
 /-- A right corner matrix with an elementary block is elementary. -/
 theorem rightCornerGL_mem_elementarySubgroup {b : GL (Fin n) A}
@@ -441,6 +466,78 @@ theorem coe_leftCornerGL_mul_transvectionUnit_mul_rightCornerGL_last_zero (a : G
     coe_leftCornerGL_mul_apply_last]
   simp
 
+/-! ## Diagonal matrices as corner matrices -/
+
+/-- The left corner matrix `L(d, 0)` of a diagonal matrix `d` is diagonal, with last entry `1`. -/
+theorem leftCornerGL_diagGL (u : Fin n → Aˣ) :
+    leftCornerGL (GeneralLinearGroup.diagonal u) 0 =
+      GeneralLinearGroup.diagonal (Fin.snoc u 1 : Fin (n + 1) → Aˣ) := by
+  ext i j
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+    simp [(Fin.castSucc_ne_last _).symm]
+
+/-- The right corner matrix `R(d, 0)` of a diagonal matrix `d` is diagonal, with first entry
+`1`. -/
+theorem rightCornerGL_diagGL (u : Fin n → Aˣ) :
+    rightCornerGL (GeneralLinearGroup.diagonal u) 0 =
+      GeneralLinearGroup.diagonal (Fin.cons 1 u : Fin (n + 1) → Aˣ) := by
+  ext i j
+  induction i using Fin.cases <;> induction j using Fin.cases <;>
+    simp [(Fin.succ_ne_zero _).symm]
+
+/-! ## Subgroups containing corner matrices -/
+
+open scoped commutatorElement in
+/-- A subgroup of `GL_{n+1}(A)`, `n ≥ 2`, that is stable under conjugation by elementary matrices
+and contains the corner matrices `L(e_{i,j}(t), 0)` of the elementary matrices of size `n` with
+parameter `t` contains all elementary matrices with parameter `t`, by the relation
+`⁅e_{i,j}(a), e_{j,l}(b)⁆ = e_{i,l}(a b)` with an auxiliary index `j` among the first `n`. -/
+theorem transvectionUnit_mem_of_forall_leftCornerGL (hn : 2 ≤ n) {H : Subgroup (GL (Fin (n + 1)) A)}
+    (hE : ∀ e ∈ elementarySubgroup (Fin (n + 1)) A, ∀ h ∈ H, e * h * e⁻¹ ∈ H) {t : A}
+    (hH : ∀ {i j : Fin n} (hij : i ≠ j), leftCornerGL (transvectionUnit hij t) 0 ∈ H)
+    {i j : Fin (n + 1)} (hij : i ≠ j) : transvectionUnit hij t ∈ H := by
+  have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
+  have hcomm {e h : GL (Fin (n + 1)) A} (he : e ∈ elementarySubgroup (Fin (n + 1)) A)
+      (hh : h ∈ H) : ⁅e, h⁆ ∈ H := mul_mem (hE e he h hh) (inv_mem hh)
+  -- `L(e_{i,j}(t), 0)` is the elementary matrix at the same two indices among the first `n`
+  have hcast {i j : Fin n} (hij : i.castSucc ≠ j.castSucc) : transvectionUnit hij t ∈ H := by
+    have hij' : i ≠ j := fun h ↦ hij (congrArg _ h)
+    simpa [leftCornerGL_zero, stabilizeGL_transvectionUnit] using hH hij'
+  induction i using Fin.lastCases with
+  | last =>
+    obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hij.symm
+    obtain ⟨l, hl⟩ := exists_ne j
+    have hlj := (Fin.castSucc_injective n).ne hl
+    rw [← one_mul t, ← commutatorElement_transvectionUnit (Fin.castSucc_ne_last l).symm hlj hij 1 t]
+    exact hcomm (transvectionUnit_mem_elementarySubgroup _ _) (hcast hlj)
+  | cast i =>
+    induction j using Fin.lastCases with
+    | last =>
+      obtain ⟨l, hl⟩ := exists_ne i
+      have hil := (Fin.castSucc_injective n).ne hl.symm
+      rw [← mul_one t, ← commutatorElement_transvectionUnit hil (Fin.castSucc_ne_last l) hij t 1,
+        ← commutatorElement_inv]
+      exact inv_mem (hcomm (transvectionUnit_mem_elementarySubgroup _ _) (hcast hil))
+    | cast j => exact hcast hij
+
+/-- A subgroup that contains the elementary matrices `e_{i,n}(yᵢ)` of the last column contains
+their product `L(1, y)`. -/
+theorem leftCornerGL_one_mem {H : Subgroup (GL (Fin (n + 1)) A)} {y : Fin n → A}
+    (h : ∀ i, transvectionUnit (Fin.castSucc_ne_last i) (y i) ∈ H) : leftCornerGL 1 y ∈ H := by
+  rw [← Finset.univ_sum_single y]
+  refine Finset.sum_induction _ (fun z ↦ leftCornerGL 1 z ∈ H) (fun z z' hz hz' ↦ ?_)
+    (by simp) fun i _ ↦ by rw [← transvectionUnit_castSucc_last_eq_leftCornerGL]; exact h i
+  simpa [add_comm] using mul_mem hz hz'
+
+/-- A subgroup that contains the elementary matrices `e_{0,j+1}(pⱼ)` of the first row contains
+their product `R(1, p)`. -/
+theorem rightCornerGL_one_mem {H : Subgroup (GL (Fin (n + 1)) A)} {p : Fin n → A}
+    (h : ∀ j, transvectionUnit (Fin.succ_ne_zero j).symm (p j) ∈ H) : rightCornerGL 1 p ∈ H := by
+  rw [← Finset.univ_sum_single p]
+  refine Finset.sum_induction _ (fun q ↦ rightCornerGL 1 q ∈ H) (fun q q' hq hq' ↦ ?_)
+    (by simp) fun j _ ↦ by rw [← transvectionUnit_zero_succ_eq_rightCornerGL]; exact h j
+  simpa [add_comm] using mul_mem hq hq'
+
 /-! ## Change of rings -/
 
 section Map
@@ -454,12 +551,32 @@ theorem leftCornerGL_map (f : A →+* B) (a : GL (Fin n) A) (y : Fin n → A) :
   ext i j
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp
 
+/-- Over commutative rings, `L(f a, f y)` is the image of `L(a, y)` under
+`Matrix.GeneralLinearGroup.map f`: this is `leftCornerGL_map`, stated with
+`Matrix.GeneralLinearGroup.map`. -/
+@[simp]
+theorem generalLinearGroupMap_leftCornerGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (a : GL (Fin n) R) (y : Fin n → R) :
+    GeneralLinearGroup.map f (leftCornerGL a y) =
+      leftCornerGL (GeneralLinearGroup.map f a) (f ∘ y) :=
+  (leftCornerGL_map f a y).symm
+
 /-- Applying a ring homomorphism to the entries of `R(b, p)` gives `R(f b, f p)`. -/
 theorem rightCornerGL_map (f : A →+* B) (b : GL (Fin n) A) (p : Fin n → A) :
     rightCornerGL (Units.map (f.mapMatrix (m := Fin n)).toMonoidHom b) (f ∘ p) =
       Units.map (f.mapMatrix (m := Fin (n + 1))).toMonoidHom (rightCornerGL b p) := by
   ext i j
   induction i using Fin.cases <;> induction j using Fin.cases <;> simp
+
+/-- Over commutative rings, `R(f b, f p)` is the image of `R(b, p)` under
+`Matrix.GeneralLinearGroup.map f`: this is `rightCornerGL_map`, stated with
+`Matrix.GeneralLinearGroup.map`. -/
+@[simp]
+theorem generalLinearGroupMap_rightCornerGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (b : GL (Fin n) R) (p : Fin n → R) :
+    GeneralLinearGroup.map f (rightCornerGL b p) =
+      rightCornerGL (GeneralLinearGroup.map f b) (f ∘ p) :=
+  (rightCornerGL_map f b p).symm
 
 /-- `L(a, y)` is sent to the identity by a ring homomorphism `f` exactly when `a` is and `f`
 kills the entries of `y`. For the quotient map by an ideal `I`, this says that `L(a, y)` is
@@ -596,28 +713,11 @@ variable {A : Type*} [CommRing A] {C : Type*} [MulOneClass C] {n : ℕ} {I : Ide
       (x : GL (Fin (n + 1)) A) = transvectionUnit hij c → κ x = 1)
 
 include hkill in
-/-- If `κ` kills the elementary matrices at level `I`, it kills the values at vectors with entries
-in `I` of a homomorphism `U` from the additive group of vectors to `GL_{n+1}(A)` that carries the
-vectors with one nonzero entry to elementary matrices. -/
-private theorem map_eq_one_of_forall_single
-    (U : Multiplicative (Fin n → A) →* GL (Fin (n + 1)) A)
-    (hU : ∀ i t, ∃ (k l : Fin (n + 1)) (hkl : k ≠ l),
-      U (.ofAdd (Pi.single i t)) = transvectionUnit hkl t)
-    {y : Fin n → A} (hy : ∀ i, y i ∈ I)
-    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin (n + 1)) A) = U (.ofAdd y)) : κ x = 1 := by
-  suffices h : ∃ x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
-      (x' : GL (Fin (n + 1)) A) = U (.ofAdd y) ∧ κ x' = 1 by
-    obtain ⟨x', hx', h⟩ := h
-    rwa [Subtype.ext (hx.trans hx'.symm)]
-  rw [← Finset.univ_sum_single y]
-  refine Finset.sum_induction _ (fun z ↦ ∃ x' : (GeneralLinearGroup.map (n := Fin (n + 1))
-    (Ideal.Quotient.mk I)).ker, (x' : GL (Fin (n + 1)) A) = U (.ofAdd z) ∧ κ x' = 1) ?_
-    ⟨1, by simp⟩ fun i _ ↦ ?_
-  · rintro z z' ⟨x₁, h₁, h₁'⟩ ⟨x₂, h₂, h₂'⟩
-    exact ⟨x₁ * x₂, by simp [h₁, h₂], by simp [h₁', h₂']⟩
-  · obtain ⟨k, l, hkl, h⟩ := hU i (y i)
-    exact ⟨⟨_, transvectionUnit_mem_ker_map_quotientMk hkl (hy i)⟩, h.symm, hkill hkl _ rfl⟩
+/-- If `κ` kills the elementary matrices at level `I`, their image in `GL_{n+1}(A)` lies in the
+image of the kernel of `κ`. -/
+private theorem transvectionUnit_mem_map_ker {i j : Fin (n + 1)} (hij : i ≠ j) {c : A}
+    (hc : c ∈ I) : transvectionUnit hij c ∈ κ.ker.map (Subgroup.subtype _) :=
+  ⟨⟨_, transvectionUnit_mem_ker_map_quotientMk hij hc⟩, hkill hij _ rfl, rfl⟩
 
 include hkill in
 /-- If `κ` kills the elementary matrices at level `I`, it kills the left corner matrices
@@ -625,14 +725,11 @@ include hkill in
 elementary matrices `e_{i,n}(yᵢ)`. -/
 theorem map_eq_one_of_coe_eq_leftCornerGL_one {y : Fin n → A}
     (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL 1 y) : κ x = 1 :=
-  map_eq_one_of_forall_single hkill
-    { toFun := fun y ↦ leftCornerGL 1 y.toAdd
-      map_one' := leftCornerGL_one_zero
-      map_mul' := fun y z ↦ by simp [leftCornerGL_mul_leftCornerGL, add_comm] }
-    (fun i t ↦ ⟨_, _, Fin.castSucc_ne_last i,
-      (transvectionUnit_castSucc_last_eq_leftCornerGL i t).symm⟩)
-    ((leftCornerGL_mem_ker_map_quotientMk_iff I 1 y).1 (hx ▸ x.property)).2 x hx
+    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL 1 y) : κ x = 1 := by
+  have hy := ((leftCornerGL_mem_ker_map_quotientMk_iff I 1 y).1 (hx ▸ x.property)).2
+  obtain ⟨x', hx', h⟩ := leftCornerGL_one_mem fun i ↦
+    transvectionUnit_mem_map_ker hkill (Fin.castSucc_ne_last i) (hy i)
+  rwa [Subtype.ext (hx.trans h.symm)]
 
 include hkill in
 /-- If `κ` kills the elementary matrices at level `I`, it kills the right corner matrices
@@ -640,13 +737,10 @@ include hkill in
 matrices `e_{0,j+1}(pⱼ)`. -/
 theorem map_eq_one_of_coe_eq_rightCornerGL_one {p : Fin n → A}
     (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL (Fin (n + 1)) A) = rightCornerGL 1 p) : κ x = 1 :=
-  map_eq_one_of_forall_single hkill
-    { toFun := fun p ↦ rightCornerGL 1 p.toAdd
-      map_one' := rightCornerGL_one_zero
-      map_mul' := fun p q ↦ by simp [rightCornerGL_mul_rightCornerGL, add_comm] }
-    (fun j t ↦ ⟨_, _, (Fin.succ_ne_zero j).symm,
-      (transvectionUnit_zero_succ_eq_rightCornerGL j t).symm⟩)
-    ((rightCornerGL_mem_ker_map_quotientMk_iff I 1 p).1 (hx ▸ x.property)).2 x hx
+    (hx : (x : GL (Fin (n + 1)) A) = rightCornerGL 1 p) : κ x = 1 := by
+  have hp := ((rightCornerGL_mem_ker_map_quotientMk_iff I 1 p).1 (hx ▸ x.property)).2
+  obtain ⟨x', hx', h⟩ := rightCornerGL_one_mem fun j ↦
+    transvectionUnit_mem_map_ker hkill (Fin.succ_ne_zero j).symm (hp j)
+  rwa [Subtype.ext (hx.trans h.symm)]
 
 end Ideal

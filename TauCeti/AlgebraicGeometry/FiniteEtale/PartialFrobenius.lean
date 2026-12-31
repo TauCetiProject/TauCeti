@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Fixed
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
-import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
+import TauCeti.AlgebraicGeometry.FiniteEtale.ComplementaryFrobenius
+import TauCeti.AlgebraicGeometry.FiniteEtale.ConnectedProduct
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
@@ -34,14 +35,17 @@ The quotient of an equivariant cover `T` is its quotient by the endomorphism amo
 affine over `X`, a relative coequalizer. Over an affine open of `X` its functions are the functions
 on `T` fixed by the partial Frobenius, and Drinfeld's lemma for algebras
 (`TauCeti.PartialFrobenius.isPushout_of_forall_mem_range_iff`) shows that `T` is the base change of
-the quotient. Finiteness and étaleness of the quotient follow by faithfully flat descent. For full
-faithfulness, `X` itself is the quotient of `S` by the partial Frobenius
-(`AlgebraicGeometry.Scheme.isIso_relativeCoequalizerToBase_partialFrobenius`).
+the quotient. Finiteness and étaleness of the quotient follow by faithfully flat descent. Full
+faithfulness holds with any connected scheme in place of `Spec Ω`
+(`TauCeti.FiniteEtaleScheme.full_pullbackEquivariant_partialFrobenius`).
 
 ## Main results
 
 * `TauCeti.FiniteEtaleScheme.isEquivalence_pullbackEquivariant_partialFrobenius`: Drinfeld's lemma
   for the product of a scheme with a geometric point.
+* `TauCeti.FiniteEtaleScheme.Equivariant.exists_isPullback_snd_of_isAlgClosed` and
+  `TauCeti.FiniteEtaleScheme.Equivariant.exists_isPullback_fst_of_isAlgClosed`: over a geometric
+  point of one factor, an equivariant cover of a product `X ×_K Y` comes from the other factor.
 
 ## References
 
@@ -160,11 +164,9 @@ private theorem isPushout_quotientπ_appLE [IsAffineHom fst] {U : X.Opens} (hU :
     RingHom.etale_algebraMap.mp (by
       rw [RingHom.algebraMap_toAlgebra, ← Scheme.Hom.appLE_eq_app]
       exact T.cover.obj.hom.etale_appLE hS (hS.preimage _) le_rfl)
-  -- The partial Frobenius is flat and surjective, as a base change of the Frobenius of `Spec Ω`.
+  -- The partial Frobenius is flat, as a base change of the Frobenius of `Spec Ω`.
   have hP := Scheme.isPullback_partialFrobenius h ha
   have : Flat (Scheme.partialFrobenius h ha) := MorphismProperty.of_isPullback hP.flip inferInstance
-  have : Surjective (Scheme.partialFrobenius h ha) :=
-    MorphismProperty.of_isPullback hP.flip inferInstance
   exact CommRingCat.isPushout_iff_isPushout.mpr
     (PartialFrobenius.isPushout_of_forall_mem_range_iff K Ω Γ(S, fst ⁻¹ᵁ U) (φ := φ)
       (fun c ↦ congr($hψ (algebraMap Ω Γ(S, fst ⁻¹ᵁ U) c)).trans congr(T.cover.obj.hom.app _
@@ -180,63 +182,6 @@ private theorem isPullback_quotientπ [IsAffineHom fst] :
     isPushout_quotientπ_appLE h ha T U.property _
 
 end Field
-
-section Full
-
-variable [ConnectedSpace (PrimeSpectrum Ω)] (h : IsPullback fst snd f g) {a : ℕ}
-  (ha : Nat.card K = p ^ a)
-
-/-- A morphism over `S` between base changes to `S` of finite étale `X`-schemes which commutes with
-the partial Frobenius descends to `X`, since `Y` is the quotient of `Y ×_X S` by its partial
-Frobenius. -/
-private theorem exists_comp_eq_of_mapSnd_comp_eq {Y Y' : FiniteEtaleScheme X}
-    (α : Limits.pullback Y.obj.hom fst ⟶ Limits.pullback Y'.obj.hom fst)
-    (hα : α ≫ pullback.snd _ _ = pullback.snd _ _)
-    (hact : pullback.mapSnd Y.obj.hom fst fst _ (Scheme.partialFrobenius_fst h ha) ≫ α =
-      α ≫ pullback.mapSnd Y'.obj.hom fst fst _ (Scheme.partialFrobenius_fst h ha)) :
-    ∃ β : Y.obj.left ⟶ Y'.obj.left,
-      β ≫ Y'.obj.hom = Y.obj.hom ∧ pullback.fst _ _ ≫ β = α ≫ pullback.fst _ _ := by
-  have hY := (IsPullback.of_hasPullback Y.obj.hom fst).paste_vert h
-  have : IsAffineHom (pullback.fst Y.obj.hom fst) :=
-    MorphismProperty.of_isPullback (P := @IsAffineHom) hY.flip inferInstance
-  -- Over `Y`, the morphism `α` is a morphism from `Y ×_X S` to `Y' ×_X Y`.
-  let u : Limits.pullback Y.obj.hom fst ⟶ Limits.pullback Y'.obj.hom Y.obj.hom :=
-    pullback.lift (α ≫ pullback.fst _ _) (pullback.fst _ _)
-      (by rw [Category.assoc, pullback.condition, reassoc_of% hα, pullback.condition])
-  have hu : Scheme.partialFrobenius hY ha ≫ u = 𝟙 _ ≫ u := by
-    rw [Scheme.partialFrobenius_paste_vert h]
-    apply pullback.hom_ext
-    · simp [u, reassoc_of% hact]
-    · simp [u]
-  have := Scheme.isIso_relativeCoequalizerToBase_partialFrobenius hY ha
-  let r := Scheme.Hom.relativeCoequalizerToBase (Scheme.partialFrobenius hY ha) (𝟙 _)
-    (pullback.fst Y.obj.hom fst) (by simp)
-  let d := Scheme.Hom.relativeCoequalizerDesc (Scheme.partialFrobenius hY ha) (𝟙 _)
-    (pullback.fst Y.obj.hom fst) (by simp) (pullback.snd Y'.obj.hom Y.obj.hom) u
-    (pullback.lift_snd _ _ _) hu
-  have hd : d ≫ pullback.snd _ _ = r := Scheme.Hom.relativeCoequalizerDesc_comp ..
-  have hr : pullback.fst Y.obj.hom fst ≫ inv r = Scheme.Hom.relativeCoequalizerπ _ _ _ _ :=
-    (IsIso.comp_inv_eq r).mpr (Scheme.Hom.relativeCoequalizerπ_toBase _ _ _ _).symm
-  refine ⟨inv r ≫ d ≫ pullback.fst _ _, ?_, ?_⟩
-  · rw [Category.assoc, Category.assoc, pullback.condition, reassoc_of% hd,
-      IsIso.inv_hom_id_assoc]
-  · rw [reassoc_of% hr, Scheme.Hom.relativeCoequalizerπ_desc_assoc, pullback.lift_fst]
-
-/-- Morphisms between base changes commuting with the partial Frobenius descend to `X`. -/
-private theorem full_pullbackEquivariant :
-    (pullbackEquivariant fst (Scheme.partialFrobenius_fst h ha)).Full where
-  map_surjective {Y Y'} α := by
-    have hα : α.hom.hom.left ≫ pullback.snd Y'.obj.hom fst = pullback.snd Y.obj.hom fst :=
-      Over.w α.hom.hom
-    obtain ⟨β, hβ, hβ'⟩ := exists_comp_eq_of_mapSnd_comp_eq h ha α.hom.hom.left hα α.comm
-    refine ⟨ObjectProperty.homMk (Over.homMk β hβ),
-      Equivariant.hom_ext (ObjectProperty.hom_ext _ (Over.OverMorphism.ext ?_))⟩
-    refine (Over.pullback_map_left ..).trans ?_
-    apply pullback.hom_ext
-    · exact (pullback.lift_fst _ _ _).trans hβ'
-    · exact (pullback.lift_snd _ _ _).trans hα.symm
-
-end Full
 
 variable {Ω : Type u} [Field Ω] [IsAlgClosed Ω] {snd : S ⟶ Spec (.of Ω)}
   {g : Spec (.of Ω) ⟶ Spec (.of K)} (h : IsPullback fst snd f g) {a : ℕ} (ha : Nat.card K = p ^ a)
@@ -282,10 +227,93 @@ field `K` and `Ω` an algebraically closed extension of `K`. Base change along t
 `S`-schemes equivariant for the partial Frobenius `id × Frob_Ω`. -/
 theorem isEquivalence_pullbackEquivariant_partialFrobenius :
     (pullbackEquivariant fst (Scheme.partialFrobenius_fst h ha)).IsEquivalence := by
-  have := full_pullbackEquivariant h ha
+  have := full_pullbackEquivariant_partialFrobenius h ha
+  have := faithful_pullbackEquivariant_partialFrobenius h ha
   have := essSurj_pullbackEquivariant h ha
-  have : Flat fst := MorphismProperty.of_isPullback h.flip inferInstance
-  have : Surjective fst := MorphismProperty.of_isPullback h.flip inferInstance
   exact {}
+
+namespace Equivariant
+
+variable {P X Y : Scheme.{u}} {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Spec (.of K)}
+  {g : Y ⟶ Spec (.of K)} (h : IsPullback fst snd f g) {a : ℕ} (ha : Nat.card K = p ^ a)
+  (T : Equivariant (Scheme.partialFrobenius h ha))
+
+/-- **An equivariant cover over a geometric point of the second factor.** Let `T` be a finite étale
+cover of `X ×_K Y` equivariant for the partial Frobenius `id × Frob_Y`, and `c` a geometric point of
+`Y`. There is a finite étale cover `U₀` of `X` with `T ×_Y c ≅ U₀ ×_K c` over `X`, compatibly with
+the partial Frobenius. The isomorphism is given by the cartesian square of `δ`. -/
+theorem exists_isPullback_snd_of_isAlgClosed {Ω : Type u} [Field Ω] [IsAlgClosed Ω]
+    (c : Spec (.of Ω) ⟶ Y) :
+    ∃ U₀ : FiniteEtaleScheme X, ∀ {R : Scheme.{u}} {pr₁ : R ⟶ U₀.obj.left} {pr₂ : R ⟶ Spec (.of Ω)}
+      (hR : IsPullback pr₁ pr₂ (U₀.obj.hom ≫ f) (c ≫ g)), ∃ δ : R ⟶ T.cover.obj.left,
+        δ ≫ T.cover.obj.hom ≫ fst = pr₁ ≫ U₀.obj.hom ∧
+        IsPullback δ pr₂ (T.cover.obj.hom ≫ snd) c ∧
+        Scheme.partialFrobenius hR ha ≫ δ = δ ≫ T.act := by
+  -- the restriction of `T` to `X × Spec Ω`
+  let hQ := IsPullback.of_hasPullback f (c ≫ g)
+  let q : Limits.pullback f (c ≫ g) ⟶ P := h.lift (pullback.fst _ _) (pullback.snd _ _ ≫ c) (by
+    rw [Category.assoc, pullback.condition])
+  have hq₁ : q ≫ fst = pullback.fst _ _ := h.lift_fst _ _ _
+  have hq₂ : q ≫ snd = pullback.snd _ _ ≫ c := h.lift_snd _ _ _
+  have hq := Scheme.partialFrobenius_naturality h ha hQ (hq₁.trans (Category.comp_id _).symm) hq₂
+  have := isEquivalence_pullbackEquivariant_partialFrobenius hQ ha
+  obtain ⟨U₀, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
+    (F := pullbackEquivariant _ (Scheme.partialFrobenius_fst hQ ha)) ((baseChange q hq).obj T)
+  refine ⟨U₀, fun {R pr₁ pr₂} hR ↦ ?_⟩
+  -- The isomorphism `e` on underlying schemes. These are the pullbacks below, with structure
+  -- morphism `pullback.snd` and the endomorphisms of `pullbackEquivariant_obj_act` and
+  -- `baseChange_obj_act`, only by unfolding `pullbackEquivariant` and `baseChange`.
+  let e' : Limits.pullback U₀.obj.hom (pullback.fst f (c ≫ g)) ⟶
+      Limits.pullback T.cover.obj.hom q :=
+    e.hom.hom.hom.left
+  have : IsIso e' := isIso_hom_left e.hom
+  have he' : e' ≫ pullback.snd _ _ = pullback.snd _ _ := Over.w e.hom.hom.hom
+  have hact : pullback.mapSnd U₀.obj.hom _ _ _ (Scheme.partialFrobenius_fst hQ ha) ≫ e' =
+      e' ≫ pullback.map _ _ _ _ T.act _ _ T.act_hom.symm hq.symm := e.hom.comm
+  have h' := (IsPullback.of_hasPullback U₀.obj.hom (pullback.fst f (c ≫ g))).paste_vert hQ
+  let ρ := hR.isoIsPullback _ _ h'
+  have hρ₁ : ρ.hom ≫ pullback.fst _ _ = pr₁ := hR.isoIsPullback_hom_fst _ _ h'
+  have hρ₂ : ρ.hom ≫ pullback.snd _ _ ≫ pullback.snd _ _ = pr₂ := hR.isoIsPullback_hom_snd _ _ h'
+  refine ⟨ρ.hom ≫ e' ≫ pullback.fst _ _, ?_, ?_, ?_⟩
+  · simp only [Category.assoc]
+    rw [pullback.condition_assoc, reassoc_of% he', hq₁, ← pullback.condition, reassoc_of% hρ₁]
+  · have hsq : IsPullback q (pullback.snd _ _) snd c := .of_right
+      (by rw [hq₁]; exact hQ.flip.flip) hq₂ h
+    have h₁ : IsPullback (ρ.hom ≫ e') pr₂ (pullback.snd _ _ ≫ pullback.snd _ _) (𝟙 _) :=
+      .of_horiz_isIso ⟨by rw [Category.assoc, reassoc_of% he', hρ₂, Category.comp_id]⟩
+    simpa using h₁.paste_horiz ((IsPullback.of_hasPullback T.cover.obj.hom q).paste_vert hsq)
+  · have h₁ := Scheme.partialFrobenius_naturality h' ha hR (φ := ρ.hom) (u := 𝟙 _) (v := 𝟙 _)
+      (by simp [hρ₁]) (by simp [hρ₂])
+    rw [Scheme.partialFrobenius_paste_vert hQ] at h₁
+    simp only [Category.assoc]
+    rw [reassoc_of% h₁, reassoc_of% hact, pullback.map, pullback.lift_fst]
+
+/-- **An equivariant cover over a geometric point of the first factor.** Let `T` be a finite étale
+cover of `X ×_K Y` equivariant for the partial Frobenius `id × Frob_Y`, and `c` a geometric point of
+`X`. There is a finite étale cover `V` of `Y` with `T ×_X c ≅ c ×_K V` over `Y`, compatibly with the
+partial Frobenius. The isomorphism is given by the cartesian square of `ε`. -/
+theorem exists_isPullback_fst_of_isAlgClosed {Ω : Type u} [Field Ω] [IsAlgClosed Ω]
+    (c : Spec (.of Ω) ⟶ X) :
+    ∃ V : FiniteEtaleScheme Y, ∀ {R : Scheme.{u}} {pr₁ : R ⟶ Spec (.of Ω)} {pr₂ : R ⟶ V.obj.left}
+      (hR : IsPullback pr₁ pr₂ (c ≫ f) (V.obj.hom ≫ g)), ∃ ε : R ⟶ T.cover.obj.left,
+        ε ≫ T.cover.obj.hom ≫ snd = pr₂ ≫ V.obj.hom ∧
+        IsPullback ε pr₁ (T.cover.obj.hom ≫ fst) c ∧
+        Scheme.partialFrobenius hR ha ≫ ε = ε ≫ T.act := by
+  obtain ⟨V, hV⟩ := exists_isPullback_snd_of_isAlgClosed h.flip ha
+    ((partialFrobeniusFlipEquivalence h ha).functor.obj T) c
+  refine ⟨V, fun {R pr₁ pr₂} hR ↦ ?_⟩
+  -- The flipped cover is `T` with the endomorphism `complementAct`, by
+  -- `complementFunctor_obj_cover` and `complementFunctor_obj_act`. The type of `ε` and the use of
+  -- `hε₃` below match only by unfolding `partialFrobeniusFlipEquivalence` and `complementFunctor`.
+  obtain ⟨(ε : R ⟶ T.cover.obj.left), hε₁, hε₂, hε₃⟩ := hV hR.flip
+  have hsq : ε ≫ T.cover.obj.hom ≫ fst = pr₁ ≫ c := hε₂.w
+  refine ⟨ε, hε₁, hε₂, T.comp_act_eq_of_comp_complementAct_eq _ ε ?_ hε₃
+    ((Scheme.partialFrobenius_comp_partialFrobenius_flip hR ha).trans
+      (Scheme.qPowerFrobenius_eq_iterated ..))⟩
+  rw [← Category.assoc ε]
+  exact Scheme.partialFrobenius_naturality h ha hR (u := c) (v := V.obj.hom)
+    (by rw [Category.assoc, hsq]) (by rw [Category.assoc]; exact hε₁)
+
+end Equivariant
 
 end TauCeti.FiniteEtaleScheme

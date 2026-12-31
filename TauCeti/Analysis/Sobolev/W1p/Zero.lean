@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Function.L2Space
@@ -51,6 +52,7 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
   `W^{1,p}(Ω)`.
 * `TauCeti.w1p0Submodule` and `TauCeti.W1p0`: the space `W^{1,p}_0(Ω)`, complete for the graph
   norm.
+* `TauCeti.W1p0.instSeparableSpaceTwo`: the space `W^{1,2}_0(Ω)` is separable.
 * `TauCeti.W1p0.valueL`, `TauCeti.W1p0.valueL_injective` and `TauCeti.W1p0.norm_valueL_le_one`:
   the canonical continuous value map into `Lᵖ(Ω)`, its injectivity, and its operator norm at most
   one.
@@ -63,6 +65,8 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
 * `TauCeti.w1p0Submodule_subset_of_isClosed`: a closed set containing every test-function jet
   contains `W^{1,p}_0(Ω)`, which is how a property is extended from test functions to the whole
   space.
+* `TauCeti.W1p.setIntegral_inner_gradient_mul_value_eq_neg`: integration by parts of
+  `f ∈ W^{1,p}(Ω)` against `g ∈ W^{1,q}_0(Ω)` for Hölder conjugate exponents.
 * `TauCeti.W1p.w1p0Submodule_le_ker_of_ae_mem_frontier`: a bounded operator into `L^q` of a
   measure carried by `frontier Ω` that sends every function continuous up to the boundary to its
   restriction vanishes on `W^{1,p}_0(Ω)`; this is how every trace operator kills `W^{1,p}_0(Ω)`.
@@ -277,6 +281,61 @@ theorem w1p0Submodule_subset_of_isClosed {s : Set (W1p mu Omega p)} (hs : IsClos
   rw [coe_w1p0Submodule]
   exact closure_minimal (by rintro _ ⟨phi, rfl⟩; exact h phi) hs
 
+/-- **Integration by parts in `W^{1,p} × W^{1,q}_0`.** For `f ∈ W^{1,p}(Ω)` and `g ∈ W^{1,q}_0(Ω)`
+with Hölder conjugate exponents and a direction `v`, `∫_Ω ⟪∇f, v⟫ g = -∫_Ω f ⟪∇g, v⟫`. The open set
+`Ω` may be unbounded and its frontier arbitrary. -/
+theorem W1p.setIntegral_inner_gradient_mul_value_eq_neg {q : ENNReal} [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (f : W1p mu Omega p) {g : W1p mu Omega q}
+    (hg : g ∈ w1p0Submodule mu Omega q) (v : E) :
+    ∫ x in Omega, ⟪W1p.gradient f x, v⟫_ℝ * W1p.value g x ∂mu =
+      -∫ x in Omega, W1p.value f x * ⟪W1p.gradient g x, v⟫_ℝ ∂mu := by
+  -- Both sides are continuous linear functionals of `g ∈ W^{1,q}(Ω)`.
+  let A : W1p mu Omega q →L[ℝ] ℝ :=
+    ((ContinuousLinearMap.mul ℝ ℝ).lpPairing (mu.restrict Omega) p q
+      (W1p.directionalGradientL v f)).comp W1p.value
+  let B : W1p mu Omega q →L[ℝ] ℝ :=
+    ((ContinuousLinearMap.mul ℝ ℝ).lpPairing (mu.restrict Omega) p q
+      (W1p.value f)).comp (W1p.directionalGradientL v)
+  have hA (h : W1p mu Omega q) : A h =
+      ∫ x in Omega, ⟪W1p.gradient f x, v⟫_ℝ * W1p.value h x ∂mu := by
+    simp only [A, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral]
+    refine integral_congr_ae ?_
+    filter_upwards [W1p.coeFn_directionalGradientL v f] with x hx
+    rw [ContinuousLinearMap.mul_apply', hx, real_inner_comm]
+  have hB (h : W1p mu Omega q) : B h =
+      ∫ x in Omega, W1p.value f x * ⟪W1p.gradient h x, v⟫_ℝ ∂mu := by
+    simp only [B, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral]
+    refine integral_congr_ae ?_
+    filter_upwards [W1p.coeFn_directionalGradientL v h] with x hx
+    rw [ContinuousLinearMap.mul_apply', hx, real_inner_comm]
+  -- They agree on test functions, by the definition of the weak gradient of `f`.
+  have htest (φ : 𝓓(Omega, ℝ)) :
+      A (W1p.ofTestFunctionₗ mu Omega q φ) = -B (W1p.ofTestFunctionₗ mu Omega q φ) := by
+    have hvalue := W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := q) φ
+    have hgradient := gradientTestFunctionLp_apply_ae (mu := mu) q φ
+    rw [← W1p.gradient_ofTestFunctionₗ] at hgradient
+    have hAφ : A (W1p.ofTestFunctionₗ mu Omega q φ) =
+        ∫ x in Omega, φ x • innerSL ℝ (W1p.gradient f x) v ∂mu := by
+      rw [hA]
+      refine integral_congr_ae ?_
+      filter_upwards [hvalue] with x hx
+      rw [hx, smul_eq_mul, mul_comm, innerSL_apply_apply]
+    have hBφ : B (W1p.ofTestFunctionₗ mu Omega q φ) =
+        ∫ x in Omega, lineDeriv ℝ φ x v • W1p.value f x ∂mu := by
+      rw [hB]
+      refine integral_congr_ae ?_
+      filter_upwards [hgradient] with x hx
+      rw [hx, TestFunction.lineDeriv_eq_fderiv _ le_top, smul_eq_mul, mul_comm, inner_gradient_left]
+    have h := ((W1p.hasWeakFDerivOn f).hasWeakLineDerivOn v)
+      |>.integral_lineDeriv_smul_eq_neg_integral_smul φ
+    rw [← setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul,
+      ← setIntegral_smul_eq_integral_smul] at h
+    rw [hAφ, hBφ, h, neg_neg]
+  -- Hence they agree on the closure `W^{1,q}_0(Ω)` of the test functions.
+  have key : A g = -B g :=
+    w1p0Submodule_subset_of_isClosed (isClosed_eq A.continuous B.continuous.neg) htest hg
+  rwa [hA, hB] at key
+
 section Frontier
 
 variable {q : ENNReal} [Fact (1 ≤ q)] {sigma : Measure E}
@@ -349,6 +408,11 @@ noncomputable instance instNormedSpaceW1p0 : NormedSpace ℝ (W1p0 mu Omega p) :
 
 /-- The zero-boundary Sobolev space contains the zero function. -/
 instance W1p0.instNonempty : Nonempty (w1p0Submodule mu Omega p) := ⟨0⟩
+
+/-- `W^{1,2}_0(Ω)` is separable, as a subspace of the second-countable `L²` space of jets. -/
+instance W1p0.instSeparableSpaceTwo : SeparableSpace (W1p0 mu Omega 2) :=
+  have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
+  inferInstance
 
 /-- **The canonical value map of `W^{1,p}_0(Ω)`**, the value component of the Sobolev jet read
 off a zero-boundary function, as a continuous linear map into `Lᵖ(Ω)`. -/

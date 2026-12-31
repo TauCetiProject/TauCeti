@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Truncation
 
 /-!
 # Curvature control for independent perturbations on the compact core
@@ -34,6 +36,9 @@ symplectic vector space target is its specialization to the constant form
 * `Floer.pairOfPantsPerturbation_add_eq_smul_endAngularForm`: a perturbation supported in the core
   leaves the datum `H_q(t) dt` beyond the height `2` on an end `q` whose longitudinal coordinate is
   at most `1` on the support.
+* `Floer.exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm`: adding `h ds`, for a
+  function `h` that vanishes off a compact subset of `S × X`, to any datum that is `H_q(t) dt` far
+  out on the ends leaves it so, beyond a height that depends only on the compact set.
 * `Floer.exists_eq_pairOfPantsPerturbation_add`: the perturbed datum `K + δ` as a one-form on `ℂ`,
   equal to `H_q(t) dt` beyond the height `2` on such an end.
 * `Floer.exists_forall_eq_pairOfPantsPerturbation_add`: the same for a family of core
@@ -51,6 +56,8 @@ symplectic vector space target is its specialization to the constant form
 * `exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le`, in the namespace
   `SmoothTwoForm.IsNondegenerate` for a manifold target and in `SymplecticForm` for a vector-space
   target: the uniform bound for a compact family of core perturbations.
+* `exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le`, in the same two
+  namespaces: the resulting uniform bound on the integral of the curvature.
 
 ## References
 
@@ -76,15 +83,37 @@ theorem pairOfPantsPerturbation_add_eq_smul_endAngularForm {M : Type*}
     (hcore : ∀ z ∈ D, (positiveEndCoord q z).1 ≤ 1)
     (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) {w : ℂ}
     (hw : 2 ≤ q.endSign * (q.endCoord w).re) (x : M) :
-    pairOfPantsPerturbation H w x + (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) =
+    pairOfPantsPerturbation H w x + perturbationOfComponents δs δt w x =
       H q (q.endCoord w).im x • q.endAngularForm w := by
   have hwD : Complex.equivRealProdCLM w ∉ D := fun hwD ↦ by
     have := hcore _ hwD
     rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply] at this
     linarith
-  simp only [congrFun (hs _ hwD) x, congrFun (ht _ hwD) x, Pi.zero_apply, zero_smul, add_zero,
-    pairOfPantsPerturbation_eq_smul_endAngularForm hw]
+  rw [perturbationOfComponents_eq (L := 0) (congrFun (hs _ hwD) x) (congrFun (ht _ hwD) x),
+    add_zero, pairOfPantsPerturbation_eq_smul_endAngularForm hw]
+
+/-- **Perturbing over a compact part of the pair of pants keeps the ends.** Let `K` be `H_q(t) dt`
+beyond the height `T₀` on every end `q` of the pair of pants `S = ℂ ∖ {0, 1}`, and let `C` be a
+compact subset of `S × X`. Then there is a height `T₁ ≥ T₀` such that for every function `h` which
+vanishes off `C`, the perturbation `K + h ds` is `H_q(t) dt` beyond `T₁` on every end `q`. -/
+theorem exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm {X : Type*}
+    [TopologicalSpace X] {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → X → ℝ} {T₀ : ℝ}
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    {C : Set ((ℝ × ℝ) × X)} (hC : IsCompact C) (hCS : C ⊆ thricePuncturedSphereReal ×ˢ univ) :
+    ∃ T₁, T₀ ≤ T₁ ∧ ∀ h : (ℝ × ℝ) × X → ℝ, (∀ p ∉ C, h p = 0) →
+      ∀ q w x, T₁ ≤ q.endSign * (q.endCoord w).re →
+        K w x + perturbationOfComponents (fun z x ↦ h (z, x)) 0 w x =
+          H q (q.endCoord w).im x • q.endAngularForm w := by
+  obtain ⟨T, hT⟩ := exists_subset_preimage_truncation (hC.image continuous_fst)
+    (by rintro _ ⟨p, hp, rfl⟩; exact (hCS hp).1)
+  refine ⟨T₀ ⊔ (T + 1), le_sup_left, fun h hh q w x hw ↦ ?_⟩
+  have h0 : h (Complex.equivRealProdCLM w, x) = 0 := hh _ fun hmem ↦ by
+    have hle := (mem_truncation.1 (hT (mem_image_of_mem Prod.fst hmem))).2.2 q
+    rw [ContinuousLinearEquiv.symm_apply_apply] at hle
+    linarith [le_sup_right.trans hw]
+  rw [hKH q w x (le_sup_left.trans hw), perturbationOfComponents_eq (L := 0) (by simpa using h0)
+    (by simp), add_zero]
 
 /-- **A core-perturbed datum as a one-form.** If `δ = δ_s ds + δ_t dt` vanishes off a set `D` on
 which the signed longitudinal coordinate of the end `q` is at most `1`, then `K + δ` is a one-form
@@ -102,9 +131,7 @@ theorem exists_eq_pairOfPantsPerturbation_add {M : Type*} {H : Puncture → ℝ 
           δt z x) ∧
       ∀ w x, 2 ≤ q.endSign * (q.endCoord w).re →
         K w x = H q (q.endCoord w).im x • q.endAngularForm w :=
-  ⟨fun w x ↦ pairOfPantsPerturbation H w x +
-      (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-        δt (Complex.equivRealProdCLM w) x • Complex.imCLM),
+  ⟨fun w x ↦ pairOfPantsPerturbation H w x + perturbationOfComponents δs δt w x,
     by funext z x; simp, by funext z x; simp,
     fun _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm hcore hs ht hw x⟩
 
@@ -145,8 +172,7 @@ theorem exists_forall_eq_pairOfPantsPerturbation_add_of_forall_puncture {P M : T
         pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt p z x) ∧
       ∀ p ∈ A, ∀ q w x, 2 ≤ q.endSign * (q.endCoord w).re →
         K p w x = H q (q.endCoord w).im x • q.endAngularForm w :=
-  ⟨fun p w x ↦ pairOfPantsPerturbation H w x + (δs p (Complex.equivRealProdCLM w) x •
-      Complex.reCLM + δt p (Complex.equivRealProdCLM w) x • Complex.imCLM),
+  ⟨fun p w x ↦ pairOfPantsPerturbation H w x + perturbationOfComponents (δs p) (δt p) w x,
     fun _ _ _ ↦ by simp, fun _ _ _ ↦ by simp,
     fun p hp q _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm
       (fun z hz ↦ hcore z hz q) (hs p hp) (ht p hp) hw x⟩
@@ -163,14 +189,9 @@ theorem contMDiffAt_pairOfPantsPerturbation_add {E G M : Type*} [NormedAddCommGr
     (w : ThricePuncturedSphere) (x : M) :
     ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
       (fun p : ℂ × M ↦ pairOfPantsPerturbation H p.1 p.2 +
-        (δs (Complex.equivRealProdCLM p.1) p.2 • Complex.reCLM +
-          δt (Complex.equivRealProdCLM p.1) p.2 • Complex.imCLM)) ((w : ℂ), x) := by
-  have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
-      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
-    (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  exact (contMDiffAt_pairOfPantsPerturbation hH hHs w x).add
-    (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
-      ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
+        perturbationOfComponents δs δt p.1 p.2) ((w : ℂ), x) :=
+  (contMDiffAt_pairOfPantsPerturbation hH hHs w x).add
+    (contMDiff_perturbationOfComponents hδs hδt).contMDiffAt
 
 end TauCeti.Floer
 
@@ -274,6 +295,38 @@ theorem IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsP
   exact (ω.lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH hHs hB
     hD.isClosed hU hDU hcore (hs p hp) (ht p hp) u).trans (add_le_add le_rfl (hbound p hp u hu))
 
+/-- **The integrated curvature of core perturbations is bounded, uniformly over a compact family.**
+Under the hypotheses of
+`IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le` there
+is a constant `C ≥ 0` such that, for every `p ∈ A` and every map `u` which sends `D` into `Q`, the
+integral over `S` of the curvature of the perturbed datum along `u` is at most `B₀ + B₁ + B_∞ + C`
+in absolute value. -/
+theorem IsNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    (hB : ∀ q t x, |H q t x| ≤ B q) {δs δt : N → ℝ × ℝ → M → ℝ}
+    (hδs : ContMDiff ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun q : (N × (ℝ × ℝ)) × M ↦ δs q.1.1 q.1.2 q.2))
+    (hδt : ContMDiff ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun q : (N × (ℝ × ℝ)) × M ↦ δt q.1.1 q.1.2 q.2))
+    {A : Set N} {D U : Set (ℝ × ℝ)} {Q : Set M}
+    (hA : IsCompact A) (hD : IsCompact D) (hQ : IsCompact Q) (hU : IsOpen U) (hDU : D ⊆ U)
+    (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ A, ∀ u : ℝ × ℝ → M, (∀ z ∈ D, u z ∈ Q) →
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
+          δt p z x) z (u z)| ≤ (∑ q, B q) + C := by
+  obtain ⟨C, hC, hbound⟩ :=
+    hω.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH hHs hB hδs hδt
+      hA hD hQ hU hDU hcore hs ht
+  refine ⟨C, hC, fun p hp u hu ↦ ?_⟩
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg (Finset.sum_nonneg fun q _ ↦
+    (abs_nonneg _).trans (hB q 0 (u 0))) hC), ← Real.eNorm_eq_ofReal_abs]
+  exact (eNorm_integral_le_lintegral_eNorm _).trans
+    ((setLIntegral_le_lintegral _ _).trans (hbound p hp u hu))
+
 end TauCeti.SmoothTwoForm
 
 namespace TauCeti.SymplecticForm
@@ -305,6 +358,36 @@ theorem exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_
           δt p z x) z (u z)‖ₑ ≤ ENNReal.ofReal ((∑ q, B q) + C) := by
   simpa only [hamiltonianCurvature_constSmooth] using (isNondegenerate_constSmooth ω)
     |>.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hB
+      (contMDiff_prod_prod_modelWithCornersSelf_iff.2
+        (contMDiff_prod_modelWithCornersSelf_iff.2 hδs.contMDiff))
+      (contMDiff_prod_prod_modelWithCornersSelf_iff.2
+        (contMDiff_prod_modelWithCornersSelf_iff.2 hδt.contMDiff)) hA hD hQ hU hDU hcore hs ht
+
+/-- **The integrated curvature of core perturbations is bounded, uniformly over a compact family,
+for a symplectic vector space target.** Under the hypotheses of
+`exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le` there is a constant
+`C ≥ 0` such that, for every `p ∈ A` and every map `u` which sends `D` into `Q`, the integral over
+`S` of the curvature of the perturbed datum along `u` is at most `B₀ + B₁ + B_∞ + C` in absolute
+value. -/
+theorem exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ}
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
+    {δs δt : P → ℝ × ℝ → V → ℝ}
+    (hδs : ContDiff ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦ δs q.1.1 q.1.2 q.2))
+    (hδt : ContDiff ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦ δt q.1.1 q.1.2 q.2))
+    {A : Set P} {D U : Set (ℝ × ℝ)} {Q : Set V}
+    (hA : IsCompact A) (hD : IsCompact D) (hQ : IsCompact Q) (hU : IsOpen U) (hDU : D ⊆ U)
+    (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ A, ∀ u : ℝ × ℝ → V, (∀ z ∈ D, u z ∈ Q) →
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
+          δt p z x) z (u z)| ≤ (∑ q, B q) + C := by
+  simpa only [hamiltonianCurvature_constSmooth] using (isNondegenerate_constSmooth ω)
+    |>.exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH
       (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hB
       (contMDiff_prod_prod_modelWithCornersSelf_iff.2
         (contMDiff_prod_modelWithCornersSelf_iff.2 hδs.contMDiff))

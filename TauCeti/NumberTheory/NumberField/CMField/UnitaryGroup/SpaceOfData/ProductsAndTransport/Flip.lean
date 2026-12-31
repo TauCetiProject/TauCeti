@@ -49,6 +49,8 @@ ideles: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹` since `g` and `h` are unitary, and 
   a Fock vector, and so finite moments.
 * `TauCeti.WeilData.pairFlip_finEquiv_smul`: the finite part is conjugate-linear over the finite
   adeles.
+* `TauCeti.WeilData.star_pairFlip_finEquiv_dotProduct`: `(c y*)* (c x*) = -x* y`.
+* `TauCeti.WeilData.semichar_pairFlip_finEquiv`: `semi(c z*) = semi(z)⁻¹`.
 * `TauCeti.WeilData.star_pairFlipScalar_mul_self`: `conj κ · κ = -1`.
 * `TauCeti.WeilData.pairFlip_equiv_adelicUncurry`: on adelic matrices the flip is
   `Y ↦ (ε_{s′} Y_∞* ε_s, (c α / conj α) Y_f*)`.
@@ -199,6 +201,19 @@ theorem pairFlip_finEquiv_smul (a : 𝔸ᶠ[E]) (z : n × n' → 𝔸ᶠ[E]) :
   funext p
   rw [Pi.smul_apply, pairFlip_finEquiv_apply, pairFlip_finEquiv_apply, Pi.smul_apply,
     smul_eq_mul, smul_eq_mul, star_mul', mul_left_comm]
+
+/-- The finite part of the flip negates the hermitian dot product:
+`(c y*)* (c x*) = -x* y`. -/
+theorem star_pairFlip_finEquiv_dotProduct (x y : n × n' → 𝔸ᶠ[E]) :
+    star ((W.pairFlip hc s s').finEquiv y) ⬝ᵥ (W.pairFlip hc s s').finEquiv x = -(star x ⬝ᵥ y) :=
+  star_flipFinEquiv_dotProduct hc x y
+
+/-- The finite part of the flip inverts the semicharacter: `semi(c z*) = semi(z)⁻¹`. -/
+@[simp]
+theorem semichar_pairFlip_finEquiv (z : n × n' → 𝔸ᶠ[E]) :
+    W.semichar ((W.pairFlip hc s s').finEquiv z) = (W.semichar z)⁻¹ := by
+  rw [semichar_apply, semichar_apply, ← dotProduct, ← dotProduct, ← Pi.star_def, ← Pi.star_def,
+    star_pairFlip_finEquiv_dotProduct, mul_neg, AddChar.map_neg_eq_inv]
 
 /-- On the adelic vector of an adelic `n × n′` matrix `Y`, the flip is
 `Y ↦ (ε_{s′} Y_∞* ε_s, κ Y_f*)`, with `κ = α c conj α⁻¹`. -/

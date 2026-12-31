@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Stabilizer
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.InductiveLimit
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Path
 
 /-!
 # Paths and compact families in the compactly supported isotopy stabilizer
@@ -64,13 +64,7 @@ theorem pathConnectedSpace_compactIsotopyStabilizer :
     obtain ⟨Φ, ⟨K, hK, hΦK⟩, hΦ, rfl⟩ := mem_compactIsotopyStabilizer.1 hφ
     let u : unitInterval → compactIsotopyStabilizer σ := fun t ↦
       ⟨Φ.timeSlice t, timeSlice_mem_compactIsotopyStabilizer hK hΦK hΦ t⟩
-    have hu : Continuous u :=
-      Diffeomorph.continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK
-        (fun t ↦ Diffeomorph.mem_fixingSubgroup_of_forall fun x hx ↦ by
-          simpa only [u, Diffeotopy.timeSlice_apply, id_eq] using hΦK t hx)
-        (ContMDiff.continuous_manifoldWeakWhitney (I' := 𝓡∂ 1) <| by
-          simpa only [u, Diffeomorph.coe_toContMDiffMap, Diffeotopy.timeSlice_apply,
-            Prod.mk.eta] using Φ.contMDiff)
+    have hu : Continuous u := Φ.continuous_timeSlice_compactSupportTopology hK hΦK _
     exact ⟨⟨⟨u, hu⟩, Subtype.ext Φ.timeSlice_zero, Subtype.ext Φ.final_def.symm⟩⟩
   exact ⟨⟨1⟩, fun φ ψ ↦ (hjoin φ).symm.trans (hjoin ψ)⟩
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Transfer
+import TauCeti.Algebra.Star.Subalgebra
 
 /-!
 # The continuous functional calculus of a closed star subalgebra
@@ -168,7 +169,7 @@ theorem StarAlgHom.continuousFunctionalCalculus_of_isClosedEmbedding (φ : A →
   have : IsClosed (φ.range : Set B) := hφ.isClosed_range
   have := φ.range.continuousFunctionalCalculus
   let e := StarAlgEquiv.ofInjective φ hφ.injective
-  have he (y : φ.range) : φ (e.symm y) = y := congr_arg Subtype.val (e.apply_symm_apply y)
+  have he (y : φ.range) : φ (e.symm y) = y := StarAlgHom.apply_ofInjective_symm _ y
   .transfer e.symm (hφ.isInducing.continuous_iff.2 <| by
       simpa [Function.comp_def, he] using continuous_subtypeVal)
     fun y ↦ by rw [hpq, he]

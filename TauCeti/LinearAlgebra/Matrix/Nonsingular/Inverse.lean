@@ -31,7 +31,9 @@ Locality is needed: `ℤ →+* ℚ` is not local, and the `1 × 1` matrix `2` ov
 while its image in `ℚ` has inverse `1 / 2`. Every ring homomorphism from a field to a nontrivial
 ring is local, so the statement applies, for instance, to the casts `ℚ → ℝ` and `ℝ → ℂ`: an
 inverse computed over `ℚ` is the inverse over `ℝ`. Consequently the entrywise map `f.mapMatrix` of
-a local homomorphism is again local (`Matrix.isLocalHom_mapMatrix`).
+a local homomorphism is again local (`Matrix.isLocalHom_mapMatrix`). For an invertible matrix
+locality is not needed: its inverse commutes with every ring homomorphism
+(`Matrix.map_nonsing_inv_of_isUnit`).
 
 `Matrix.inv_submatrix_mul_row_eq_single` normalizes the rows of a matrix whose columns off a pivot
 set vanish to coordinate vectors, by the inverse of its pivot submatrix.
@@ -50,6 +52,11 @@ Scaling a square matrix by a semifield scalar scales its nonsingular inverse by 
 When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either order, returns it
 (`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`); for invertible `A`,
 `A *ᵥ (z - A⁻¹ *ᵥ b) = -(b - A *ᵥ z)` (`Matrix.mulVec_sub_nonsing_inv_mulVec`).
+
+For every square matrix `C` over a commutative star ring, `Cᴴ * (C * Cᴴ)⁻¹ = C⁻¹`
+(`Matrix.conjTranspose_mul_nonsing_inv_mul_conjTranspose`) and `C⁻¹ * A * C⁻ᴴ * Cᴴ = C⁻¹ * A`
+(`Matrix.nonsing_inv_mul_mul_conjTranspose_nonsing_inv_mul_conjTranspose`); for singular `C`
+both sides are zero.
 
 For invertible `P`, the powers of `P * A * P⁻¹` are the conjugates `P * A ^ m * P⁻¹`
 (`Matrix.conj_pow`), and likewise for `P⁻¹ * A * P` (`Matrix.conj_pow'`).
@@ -95,6 +102,13 @@ theorem map_nonsing_inv (f : F) [IsLocalHom f] (A : Matrix n n R) :
   rw [inv_def, inv_def, ← hdet, ← hadj, ← map_ringInverse f]
   ext i j
   simp
+
+/-- Any ring homomorphism applied entrywise commutes with the inverse of an invertible square
+matrix. For a local homomorphism invertibility is not needed (`Matrix.map_nonsing_inv`). -/
+theorem map_nonsing_inv_of_isUnit (f : F) {A : Matrix n n R} (hA : IsUnit A) :
+    A⁻¹.map f = (A.map f)⁻¹ := by
+  simpa only [← nonsing_inv_eq_ringInverse, RingHom.mapMatrix_apply, RingHom.coe_coe] using
+    hA.map_ringInverse (f : R →+* S).mapMatrix
 
 /-- The determinant of the entrywise image under a local ring homomorphism is a unit
 if and only if the original determinant is a unit. -/
@@ -348,6 +362,28 @@ theorem isUnit_det_of_mul_nonsing_inv_mulVec_injective {m : Type*} {A : Matrix n
   have h1 : (1 : R) = 0 := by
     simpa using congrFun (h (a₁ := Pi.single a 1) (a₂ := 0) (by simp)) a
   exact h0 (haveI := subsingleton_of_zero_eq_one h1.symm; isUnit_of_subsingleton _)
+
+section ConjTranspose
+
+variable [StarRing R]
+
+/-- `Cᴴ * (C * Cᴴ)⁻¹ = C⁻¹` for every square matrix `C`; for singular `C` both sides are zero. -/
+theorem conjTranspose_mul_nonsing_inv_mul_conjTranspose (C : Matrix n n R) :
+    Cᴴ * (C * Cᴴ)⁻¹ = C⁻¹ := by
+  by_cases hC : IsUnit C.det
+  · rw [mul_inv_rev, mul_nonsing_inv_cancel_left _ _ (by rwa [det_conjTranspose, isUnit_star])]
+  · simp [mul_inv_rev, nonsing_inv_apply_not_isUnit C hC]
+
+/-- `C⁻¹ * A * C⁻ᴴ * Cᴴ = C⁻¹ * A` for all square matrices `A` and `C`; for singular `C` both
+sides are zero. -/
+theorem nonsing_inv_mul_mul_conjTranspose_nonsing_inv_mul_conjTranspose (C A : Matrix n n R) :
+    C⁻¹ * A * (C⁻¹)ᴴ * Cᴴ = C⁻¹ * A := by
+  by_cases hC : IsUnit C.det
+  · rw [conjTranspose_nonsing_inv,
+      nonsing_inv_mul_cancel_right _ _ (by rwa [det_conjTranspose, isUnit_star])]
+  · simp [nonsing_inv_apply_not_isUnit C hC]
+
+end ConjTranspose
 
 end Matrix
 

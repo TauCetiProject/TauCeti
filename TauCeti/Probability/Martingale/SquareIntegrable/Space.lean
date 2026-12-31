@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.AEEqProcess
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.SetLIntegral
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
 
@@ -53,6 +55,10 @@ values: the integral extends from simple to predictable integrands by continuity
 * `TauCeti.SquareIntegrable.tendsto_eLpNorm`: `‖X_t‖_{L²}` tends to `‖X‖` as `t → ∞`.
 * `TauCeti.SquareIntegrable.eLpNorm_iSup_eNorm_le`: Doob's inequality
   `‖sup_t ‖X_t‖‖_{L²} ≤ 2 ‖X‖`, for a finite measure.
+* `TauCeti.SquareIntegrable.lintegral_iSup_lt_le`: Doob's inequality for a process which coincides
+  with a square-integrable martingale strictly before a random time.
+* `TauCeti.SquareIntegrable.continuous_setLIntegral_eNorm_sub_sq`: the second moment over an event
+  of an increment of `X` is a continuous function of `X`.
 
 ## References
 
@@ -67,6 +73,9 @@ The definitions of `IsAESquareIntegrable`, `squareIntegrableSubmodule` and `Squa
 commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
 `BrownianMotion/StochasticIntegral/SquareIntegrable.lean` by Rémy Degenne, with code by Etienne
 Marion and Yongxi Lin. There the norm is defined as the `L²` norm of the terminal value.
+The proof of `lintegral_iSup_lt_le` is adapted from that of
+`IsSquareIntegrable.lintegral_iSup_lt_le` in the same repository and commit, Copyright (c) 2026
+Rémy Degenne: file `BrownianMotion/MartingaleStructure/MaximalInequality.lean` by Rémy Degenne.
 -/
 
 public section
@@ -125,6 +134,12 @@ theorem uniformIntegrable [IsFiniteMeasure P] (hX : IsAESquareIntegrable X 𝓕 
   let ⟨_, hZ, hXZ⟩ := hX
   hZ.uniformIntegrable.ae_eq fun t ↦ (hXZ.ae_eq_eval t).symm
 
+/-- A strongly adapted process which is a.e. square integrable is a martingale. -/
+theorem martingale [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P)
+    (hX' : StronglyAdapted 𝓕 X) : Martingale X 𝓕 P :=
+  let ⟨_, hZ, hXZ⟩ := hX
+  hZ.martingale.congr hX' fun t ↦ (hXZ.ae_eq_eval t).symm
+
 /-- A strongly adapted process with càdlàg paths which is a.e. square integrable is a
 square-integrable martingale. -/
 theorem isSquareIntegrable [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P)
@@ -143,6 +158,20 @@ theorem _root_.MeasureTheory.Filtration.isAESquareIntegrable_zero (𝓕 : Filtra
 theorem _root_.MeasureTheory.Filtration.isAESquareIntegrable_const (𝓕 : Filtration ι mΩ)
     (P : Measure Ω) [IsFiniteMeasure P] (c : E) : IsAESquareIntegrable (fun _ _ ↦ c) 𝓕 P :=
   (𝓕.isSquareIntegrable_const P c).isAESquareIntegrable
+
+/-- The process constant in time, equal to the initial value of an a.e. square-integrable process,
+is a.e. square integrable. The measure is arbitrary: if it is not σ-finite on the initial σ-algebra
+`𝓕 ⊥`, then the initial value vanishes almost everywhere. -/
+theorem const_bot [OrderBot ι] (hX : IsAESquareIntegrable X 𝓕 P) :
+    IsAESquareIntegrable (fun _ : ι ↦ X ⊥) 𝓕 P := by
+  obtain ⟨Z, hZ, hXZ⟩ := hX
+  by_cases hσ : SigmaFinite (P.trim (𝓕.le ⊥))
+  · have : SigmaFiniteFiltration P 𝓕 := ⟨fun t ↦ sigmaFiniteTrim_mono (𝓕.le t) (𝓕.mono bot_le)⟩
+    exact ⟨_, (hZ.martingale.stronglyAdapted ⊥).isSquareIntegrable_const_fun
+      (hZ.martingale.integrable' ⊥) (hZ.memLp_two ⊥), hXZ.mono fun _ h _ ↦ h ⊥⟩
+  · refine (𝓕.isAESquareIntegrable_zero P).congr ?_
+    filter_upwards [hXZ, hZ.martingale.ae_eq_zero_of_not_sigmaFinite hσ] with ω h h0 _
+    exact ((h ⊥).trans h0).symm
 
 /-- The sum of two a.e. square-integrable processes is a.e. square integrable. -/
 theorem add [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P)
@@ -293,6 +322,15 @@ theorem coeFn_add (X Y : SquareIntegrable E P 𝓕) : ⇑(X + Y) ≡ᵐ[P] ⇑X 
     simpa using (AEEqProcess.coeFn_add _ _).trans
       ((coeFn_toAEEqProcess X).add (coeFn_toAEEqProcess Y))
 
+theorem coeFn_finsetSum {κ : Type*} (s : Finset κ) (X : κ → SquareIntegrable E P 𝓕) :
+    ⇑(∑ k ∈ s, X k) ≡ᵐ[P] ∑ k ∈ s, ⇑(X k) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using coeFn_zero
+  | insert k s hk ih =>
+    rw [Finset.sum_insert hk, Finset.sum_insert hk]
+    exact (coeFn_add _ _).trans (.add .rfl ih)
+
 theorem coeFn_neg (X : SquareIntegrable E P 𝓕) : ⇑(-X) ≡ᵐ[P] -⇑X :=
   (coeFn_toAEEqProcess _).symm.trans <| by
     simpa using (AEEqProcess.coeFn_neg _).trans (coeFn_toAEEqProcess X).neg
@@ -436,6 +474,28 @@ theorem eLpNorm_iSup_eNorm_le [IsFiniteMeasure P] (X : SquareIntegrable E P 𝓕
     (ae_of_all _ fun ω ↦ (X.isSquareIntegrable.isCadlag ω).isRightContinuous)
     ENNReal.one_lt_two ENNReal.ofNat_ne_top
 
+/-- **Doob's `L²` inequality strictly before a random time.** If a process `M` almost surely
+coincides with a square-integrable martingale `X` strictly before a random time `τ`, then
+`E sup_{t < τ} ‖M_t‖² ≤ 4 ‖X‖²`. -/
+theorem lintegral_iSup_lt_le [IsFiniteMeasure P] {M : ι → Ω → E} {τ : Ω → WithTop ι}
+    (X : SquareIntegrable E P 𝓕) (hM : ∀ᵐ ω ∂P, ∀ t : ι, t < τ ω → M t ω = X t ω) :
+    ∫⁻ ω, ⨆ (t : ι) (_ : t < τ ω), ‖M t ω‖ₑ ^ 2 ∂P ≤ 4 * ‖X‖ₑ ^ 2 := by
+  calc ∫⁻ ω, ⨆ (t : ι) (_ : t < τ ω), ‖M t ω‖ₑ ^ 2 ∂P
+      ≤ ∫⁻ ω, (⨆ t, ‖X t ω‖ₑ) ^ 2 ∂P := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hM] with ω hω
+        refine iSup₂_le fun t ht ↦ ?_
+        rw [hω t ht]
+        gcongr
+        exact le_iSup (‖X · ω‖ₑ) t
+    _ ≤ 4 * ⨆ t, ∫⁻ ω, ‖X t ω‖ₑ ^ 2 ∂P := X.isSquareIntegrable.lintegral_iSup_eNorm_sq_le
+    _ ≤ 4 * ‖X‖ₑ ^ 2 := by
+        gcongr
+        refine iSup_le fun t ↦ ?_
+        rw [← eLpNorm_two_sq_eq_lintegral (X.isSquareIntegrable.memLp_two t).aestronglyMeasurable]
+        gcongr
+        exact X.eLpNorm_apply_le t
+
 /-! ### The value at a fixed time -/
 
 variable (E P 𝓕) in
@@ -507,6 +567,19 @@ the last time is a linear isometry. -/
 theorem norm_evalL2_top [OrderTop ι] (X : SquareIntegrable E P 𝓕) :
     ‖evalL2 E P 𝓕 ⊤ X‖ = ‖X‖ := by
   rw [← toReal_eNorm, eNorm_evalL2, ← eNorm_eq_eLpNorm_top, toReal_eNorm]
+
+/-- The second moment over an event of an increment of `X` is a continuous function of
+`X ∈ ℳ²(E)`. -/
+theorem continuous_setLIntegral_eNorm_sub_sq (s t : ι) (A : Set Ω) :
+    Continuous fun X : SquareIntegrable E P 𝓕 ↦ ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P := by
+  have h (X : SquareIntegrable E P 𝓕) : ∫⁻ ω in A, ‖X t ω - X s ω‖ₑ ^ 2 ∂P =
+      ∫⁻ ω in A, ‖(evalL2 E P 𝓕 t X - evalL2 E P 𝓕 s X : Lp E 2 P) ω‖ₑ ^ 2 ∂P := by
+    refine lintegral_congr_ae (ae_restrict_of_ae ?_)
+    filter_upwards [Lp.coeFn_sub (evalL2 E P 𝓕 t X) (evalL2 E P 𝓕 s X), coeFn_evalL2 t X,
+      coeFn_evalL2 s X] with ω h ht hs
+    rw [h, Pi.sub_apply, ht, hs]
+  simp_rw [h]
+  exact (Lp.continuous_setLIntegral_eNorm_sq A).comp (by fun_prop)
 
 end SquareIntegrable
 

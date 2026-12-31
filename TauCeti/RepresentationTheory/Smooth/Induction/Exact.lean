@@ -14,6 +14,7 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.RepresentationTheory.Coinduced.Invariants
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
@@ -22,22 +23,27 @@ import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 Let `G` be a locally profinite group (a nonarchimedean, weakly locally compact topological group),
 `H` a subgroup of `G` and `A` a commutative ring. This file proves that the induction functors on
-smooth representations are exact under the standard hypotheses:
+smooth representations are exact under the standard hypotheses. The statements for an open subgroup
+and for the trivial subgroup hold over every ring `A`:
 
-* compact induction `c-Ind_H^G` is exact, for every subgroup `H`;
+* compact induction `c-Ind_H^G` is exact, for every subgroup `H`; if `H` is open, it is exact for
+  every topological group `G` with separately continuous multiplication, since it is then left
+  adjoint to restriction, hence right exact, and it always preserves monomorphisms;
 * smooth induction `Ind_H^G` is exact when `G ⧸ H` is compact, since it then agrees with compact
   induction;
+* smooth induction from the trivial subgroup is exact for every topological group `G` with
+  separately continuous multiplication, since a function on `G` lifts value by value;
 * smooth induction `Ind_H^G` is exact when `H` is closed and every compact open subgroup of `H`
   has invertible pro-order in `A` (for instance over a field of characteristic zero).
 
 Smooth induction is moreover always left exact, being right adjoint to restriction.
 
-Each statement comes from a lifting property. Let `φ : σ → τ` be a map of representations of `H`
-and `F : G → τ` an induced function whose values lie in the range of `φ`. Choose a compact open
-subgroup `K` of `G` fixing `F`, and representatives `c` of the double cosets `H c K`. The value
-`F c` is fixed by `H ∩ c K c⁻¹`, and any function `F' : G → σ` invariant under an open subgroup
-`K'` is determined by its values at representatives of `H \ G / K'`, which only need to be fixed
-by the subgroups `H ∩ c' K' c'⁻¹`.
+Apart from the case of an open subgroup, each statement comes from a lifting property. Let
+`φ : σ → τ` be a map of representations of `H` and `F : G → τ` an induced function whose values lie
+in the range of `φ`. Choose a compact open subgroup `K` of `G` fixing `F`, and representatives `c`
+of the double cosets `H c K`. The value `F c` is fixed by `H ∩ c K c⁻¹`, and any function
+`F' : G → σ` invariant under an open subgroup `K'` is determined by its values at representatives
+of `H \ G / K'`, which only need to be fixed by the subgroups `H ∩ c' K' c'⁻¹`.
 
 * Under the pro-order hypothesis, `H ∩ c K c⁻¹` is compact open in `H`: averaging a lift of `F c`
   over it gives a lift fixed by it, since `φ` commutes with the averaging projector
@@ -57,9 +63,17 @@ Exactness of a complex of smooth representations is computed on the underlying m
 * `TauCeti.SmoothRep.preservesFiniteLimits_indFunctor`: smooth induction is left exact.
 * `TauCeti.SmoothRep.exact_map_cIndFunctor`, `TauCeti.SmoothRep.preservesHomology_cIndFunctor`:
   compact induction is exact.
+* `TauCeti.SmoothRep.preservesHomology_cIndFunctor_of_isOpen`: compact induction from an open
+  subgroup is exact, without a hypothesis of local profiniteness.
+* `OpenSubgroup.preservesFiniteLimits_cIndFunctor_openSubgroup`,
+  `OpenSubgroup.preservesFiniteColimits_cIndFunctor_openSubgroup`: the same exactness, as
+  preservation of finite limits and of finite colimits.
 * `TauCeti.SmoothRep.exact_map_indFunctor_of_compactSpace`,
   `TauCeti.SmoothRep.preservesHomology_indFunctor_of_compactSpace`: smooth induction is exact
   when `G ⧸ H` is compact.
+* `CategoryTheory.ShortComplex.Exact.map_indFunctor_bot`,
+  `TauCeti.SmoothRep.preservesHomology_indFunctor_bot`: smooth induction from the trivial subgroup
+  is exact, without a hypothesis of local profiniteness.
 * `TauCeti.SmoothRep.exact_map_indFunctor_of_hasUnitProOrder`,
   `TauCeti.SmoothRep.preservesHomology_indFunctor_of_hasUnitProOrder`: smooth induction from a
   closed subgroup whose compact open subgroups have invertible pro-order is exact.
@@ -214,7 +228,7 @@ namespace TauCeti.SmoothRep
 
 universe u v w
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
 
 /-- Let `Φ` be a functor on smooth representations of a subgroup `H` whose values are spaces of
 coinduced functions on `G`, embedded by `ι` and acted on by postcomposition. Then `Φ` sends an
@@ -245,14 +259,7 @@ private theorem exact_map_of_lift [SeparatelyContinuousMul G] {H : Subgroup G}
 
 section Induction
 
-variable [SeparatelyContinuousMul G] (A) (H : Subgroup G)
-
-/-- **Smooth induction is left exact**, being right adjoint to restriction. -/
-instance preservesFiniteLimits_indFunctor : PreservesFiniteLimits (indFunctor.{u, v, w} A H) :=
-  have := (resIndAdjunction A H).rightAdjoint_preservesLimits.{0, 0}
-  PreservesLimitsOfSize.preservesFiniteLimits.{0, 0} _
-
-variable {A H}
+variable [SeparatelyContinuousMul G] {H : Subgroup G}
 
 /-- Smooth induction sends an exact sequence `X₁ → X₂ → X₃` to an exact sequence as soon as every
 smooth coinduced function with values in the image of `X₁ → X₂` lifts to `X₁`. -/
@@ -268,7 +275,44 @@ private theorem exact_map_indFunctor_of_lift {S : ShortComplex (SmoothRep.{max v
       let ⟨F', hF', e⟩ := hlift F.val F.property hF
       ⟨⟨F', hF'⟩, e⟩
 
-variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
+/-- **Smooth induction from the trivial subgroup is exact**: it sends exact sequences of smooth
+representations of the trivial subgroup to exact sequences. The group `G` need not be locally
+profinite, and no compactness is assumed. -/
+theorem _root_.CategoryTheory.ShortComplex.Exact.map_indFunctor_bot
+    {S : ShortComplex (SmoothRep.{max v w} A (⊥ : Subgroup G))}
+    (hS : S.Exact) : (S.map (indFunctor A (⊥ : Subgroup G))).Exact :=
+  exact_map_indFunctor_of_lift hS fun F hF hφF ↦ by
+    -- a preimage that depends only on the value, so that `s ∘ F` has the stabilizer of `F`
+    let s : S.X₂.obj → S.X₁.obj := Function.invFun S.f.hom.hom
+    obtain ⟨K, hK⟩ := Representation.mem_smoothVectors_iff_exists_openSubgroup.1 hF
+    refine ⟨⟨fun g ↦ s (F.val g), fun h g ↦ ?_⟩,
+      Representation.mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, fun k hk ↦ ?_⟩,
+      fun g ↦ Function.invFun_eq (hφF g)⟩
+    · rw [Subsingleton.elim h 1, map_one, map_one, one_mul, one_apply_eq_self]
+    · have e : S.X₂.obj.ρ.coind (⊥ : Subgroup G).subtype k F = F := hK hk
+      exact Subtype.ext (funext fun g ↦ congrArg s (congrFun (congrArg Subtype.val e) g))
+
+/-- **Smooth induction from the trivial subgroup preserves homology.** Unlike in
+`preservesHomology_indFunctor_of_compactSpace`, the topological group `G` need not be locally
+profinite. -/
+instance preservesHomology_indFunctor_bot :
+    (indFunctor.{u, v, w} A (⊥ : Subgroup G)).PreservesHomology := by
+  refine ((Functor.exact_tfae (indFunctor.{u, v, w} A (⊥ : Subgroup G))).out 2 3).1 ?_
+  exact fun _ hS ↦ hS.map_indFunctor_bot
+
+end Induction
+
+section Induction
+
+variable {A : Type u} [CommRing A] [SeparatelyContinuousMul G]
+
+variable (A) (H : Subgroup G) in
+/-- **Smooth induction is left exact**, being right adjoint to restriction. -/
+instance preservesFiniteLimits_indFunctor : PreservesFiniteLimits (indFunctor.{u, v, w} A H) :=
+  have := (resIndAdjunction A H).rightAdjoint_preservesLimits.{0, 0}
+  PreservesLimitsOfSize.preservesFiniteLimits.{0, 0} _
+
+variable {H : Subgroup G} [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 
 /-- **Smooth induction is exact** from a closed subgroup `H` of a locally profinite group whose
 compact open subgroups have invertible pro-order in `A`: it sends exact sequences of smooth
@@ -307,7 +351,8 @@ end Induction
 
 section CompactInduction
 
-variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] {H : Subgroup G}
+variable {A : Type u} [CommRing A] [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
+  {H : Subgroup G}
 
 /-- **Compact induction is exact**: for any subgroup `H` of a locally profinite group, compact
 induction sends exact sequences of smooth representations of `H` to exact sequences. -/
@@ -325,5 +370,30 @@ instance preservesHomology_cIndFunctor : (cIndFunctor.{u, v, w} A H).PreservesHo
   exact fun _ hS ↦ exact_map_cIndFunctor hS
 
 end CompactInduction
+
+/-- **Compact induction from an open subgroup preserves homology.** Unlike in
+`preservesHomology_cIndFunctor`, the topological group `G` need not be locally profinite. -/
+theorem preservesHomology_cIndFunctor_of_isOpen [SeparatelyContinuousMul G] {H : Subgroup G}
+    (hH : IsOpen (H : Set G)) : (cIndFunctor.{u, v, w} A H).PreservesHomology :=
+  have := (cIndResAdjunction.{u, v, w} (A := A) hH).leftAdjoint_preservesColimits
+  Functor.preservesHomology_of_preservesMonos_and_cokernels _
+
+section OpenSubgroup
+
+variable [SeparatelyContinuousMul G] (U : OpenSubgroup G)
+
+/-- Compact induction from an open subgroup preserves finite limits. -/
+theorem _root_.OpenSubgroup.preservesFiniteLimits_cIndFunctor_openSubgroup :
+    PreservesFiniteLimits (cIndFunctor.{u, v, w} A (U : Subgroup G)) :=
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, w} (A := A) U.isOpen
+  Functor.preservesFiniteLimits_of_preservesHomology _
+
+/-- Compact induction from an open subgroup preserves finite colimits. -/
+theorem _root_.OpenSubgroup.preservesFiniteColimits_cIndFunctor_openSubgroup :
+    PreservesFiniteColimits (cIndFunctor.{u, v, w} A (U : Subgroup G)) :=
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, w} (A := A) U.isOpen
+  Functor.preservesFiniteColimits_of_preservesHomology _
+
+end OpenSubgroup
 
 end TauCeti.SmoothRep

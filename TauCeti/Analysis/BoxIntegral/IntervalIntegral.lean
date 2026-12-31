@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.BoxIntegral.Integrability
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # One-dimensional box integrals and interval integrals
@@ -15,8 +17,12 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 and every box on `Fin 1` is the interval box of its endpoints
 (`BoxIntegral.Box.eq_intervalBox_lower_upper`). The volume weights in an integral sum
 are interval lengths (`BoxIntegral.TaggedPrepartition.integralSum_volume_fin_one`).
+The intervals of a Henstock prepartition subordinate to a gauge contain their tags and extend
+from them by at most the gauge (`BoxIntegral.TaggedPrepartition.IsHenstock.bounds_fin_one`).
 `BoxIntegral.Box.exists_radius_norm_sum_sub_le_of_continuousWithinAt` bounds the
 error on sufficiently fine Henstock prepartitions with a common tag.
+`BoxIntegral.Box.exists_gauge_norm_sum_sub_le_of_hasDerivWithinAt` controls the error
+when the integrand is the derivative of the primitive at each tag within the interval.
 For a Bochner integrable function, the box integral agrees with its interval integral for
 any non-Riemann integration parameters, in particular Henstock–Kurzweil parameters.
 -/
@@ -104,6 +110,17 @@ theorem splitUpper_intervalBox (hac : a < c) (hcb : c < b) :
     mem_intervalBox, mem_Ioc]
   grind
 
+/-- The boxes of a prepartition of a one-dimensional box give intervals with pairwise disjoint
+interiors. -/
+theorem _root_.BoxIntegral.Prepartition.pairwiseDisjoint_Ioo_fin_one {I : Box (Fin 1)}
+    (π : Prepartition I) :
+    (π.boxes : Set (Box (Fin 1))).PairwiseDisjoint fun J ↦ Ioo (J.lower 0) (J.upper 0) := by
+  intro J hJ K hK hJK
+  refine disjoint_left.2 fun t htJ htK ↦ ?_
+  have hmem {L : Box (Fin 1)} (ht : t ∈ Ioo (L.lower 0) (L.upper 0)) : (fun _ ↦ t) ∈ L :=
+    L.mem_def.2 (Fin.forall_fin_one.2 (Ioo_subset_Ioc_self ht))
+  exact disjoint_left.1 (π.disjoint_coe_of_mem hJ hK hJK) (hmem htJ) (hmem htK)
+
 /-- The endpoint differences of `G` telescope over a partition of a one-dimensional box. -/
 theorem _root_.BoxIntegral.Prepartition.IsPartition.sum_sub_lower_upper_fin_one
     {A : Type*} [AddCommGroup A] {I : Box (Fin 1)} {π : Prepartition I}
@@ -126,6 +143,23 @@ theorem _root_.BoxIntegral.TaggedPrepartition.integralSum_volume_fin_one
     integralSum (fun x ↦ f (x 0)) BoxAdditiveMap.volume π =
       ∑ J ∈ π.boxes, (J.upper 0 - J.lower 0) • f (π.tag J 0) := by
   simp only [integralSum, BoxAdditiveMap.volume_apply, Fin.prod_univ_one]
+
+/-- Each interval `(c, d]` of a Henstock prepartition of a one-dimensional box, subordinate to a
+gauge `r`, lies between the endpoints of that box, and its tag `t` satisfies `c ≤ t ≤ d`,
+`t - c ≤ r t` and `d - t ≤ r t`. -/
+theorem _root_.BoxIntegral.TaggedPrepartition.IsHenstock.bounds_fin_one {I J : Box (Fin 1)}
+    {π : TaggedPrepartition I} {r : (Fin 1 → ℝ) → Ioi (0 : ℝ)} (hH : π.IsHenstock)
+    (hs : π.IsSubordinate r) (hJ : J ∈ π) :
+    I.lower 0 ≤ J.lower 0 ∧ J.upper 0 ≤ I.upper 0 ∧
+      π.tag J 0 ∈ Icc (J.lower 0) (J.upper 0) ∧
+      π.tag J 0 - J.lower 0 ≤ r (π.tag J) ∧ J.upper 0 - π.tag J 0 ≤ r (π.tag J) := by
+  have hle := Box.le_iff_bounds.1 (π.le_of_mem hJ)
+  have ht := hH J hJ
+  rw [Box.Icc_def] at ht
+  have hdist {z : Fin 1 → ℝ} (hz : z ∈ Box.Icc J) : |z 0 - π.tag J 0| ≤ r (π.tag J) :=
+    (dist_le_pi_dist z (π.tag J) 0).trans (Metric.mem_closedBall.1 (hs J hJ hz))
+  exact ⟨hle.1 0, hle.2 0, ⟨ht.1 0, ht.2 0⟩, (abs_sub_le_iff.1 (hdist J.lower_mem_Icc)).2,
+    (abs_sub_le_iff.1 (hdist J.upper_mem_Icc)).1⟩
 
 open Metric in
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f G : ℝ → E} in
@@ -167,6 +201,54 @@ theorem _root_.BoxIntegral.Box.exists_radius_norm_sum_sub_le_of_continuousWithin
   · rw [Finset.sum_const, nsmul_eq_mul]
     have hc' : (π.boxes.card : ℝ) ≤ 2 := by exact_mod_cast hc
     nlinarith
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f G : ℝ → E} in
+/-- On sufficiently fine Henstock prepartitions tagged where `G` has derivative `f` within
+the interval, the Riemann sum of `f` approximates the sum of the increments of `G`. -/
+theorem _root_.BoxIntegral.Box.exists_gauge_norm_sum_sub_le_of_hasDerivWithinAt
+    (I : Box (Fin 1)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r : (Fin 1 → ℝ) → Ioi (0 : ℝ), ∀ π : TaggedPrepartition I,
+      π.IsHenstock → π.IsSubordinate r →
+      (∀ J ∈ π, HasDerivWithinAt G (f (π.tag J 0)) (Icc (I.lower 0) (I.upper 0)) (π.tag J 0)) →
+      ‖∑ J ∈ π.boxes,
+        ((J.upper 0 - J.lower 0) • f (π.tag J 0) - (G (J.upper 0) - G (J.lower 0)))‖ ≤ ε := by
+  let S := Icc (I.lower 0) (I.upper 0)
+  let c := ε / (I.upper 0 - I.lower 0)
+  have hlen := sub_pos.2 (I.lower_lt_upper 0)
+  have hc : 0 < c := div_pos hε hlen
+  -- Allocate error in proportion to length, using the derivative at each tag.
+  have hδ (x : ℝ) : ∃ δ > 0, HasDerivWithinAt G (f x) S x →
+      ∀ y ∈ S, |y - x| ≤ δ → ‖G y - G x - (y - x) • f x‖ ≤ c * |y - x| := by
+    by_cases hx : HasDerivWithinAt G (f x) S x
+    · obtain ⟨δ, hδ, h⟩ := Metric.nhds_basis_closedBall.eventually_iff.1
+        (eventually_nhdsWithin_iff.1 (hx.isLittleO.def hc))
+      exact ⟨δ, hδ, fun _ y hy hd ↦ h (Metric.mem_closedBall.2 hd) hy⟩
+    · exact ⟨1, one_pos, fun h ↦ (hx h).elim⟩
+  choose δ hδ hG using hδ
+  refine ⟨fun x ↦ ⟨δ (x 0), hδ _⟩, fun π hH hs ht ↦ ?_⟩
+  have hJ (J : Box (Fin 1)) (hJ : J ∈ π.boxes) :
+      ‖(J.upper 0 - J.lower 0) • f (π.tag J 0) - (G (J.upper 0) - G (J.lower 0))‖ ≤
+        c * (J.upper 0 - J.lower 0) := by
+    obtain ⟨ha, hb, ⟨hlt, htu⟩, hl, hu⟩ := hH.bounds_fin_one hs hJ
+    have h₁ := hG _ (ht J hJ) (J.upper 0) ⟨ha.trans (J.lower_le_upper 0), hb⟩
+      (by rwa [abs_of_nonneg (sub_nonneg.2 htu)])
+    have h₂ := hG _ (ht J hJ) (J.lower 0) ⟨ha, (J.lower_le_upper 0).trans hb⟩
+      (by rwa [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hlt)])
+    rw [abs_of_nonneg (sub_nonneg.2 htu)] at h₁
+    rw [abs_sub_comm (J.lower 0), abs_of_nonneg (sub_nonneg.2 hlt)] at h₂
+    refine le_trans (le_of_eq ?_) ((norm_sub_le _ _).trans ((add_le_add h₂ h₁).trans ?_))
+    · congr 1
+      simp only [sub_smul]
+      abel
+    · exact le_of_eq (by ring)
+  refine (norm_sum_le_of_le _ hJ).trans ?_
+  rw [← Finset.mul_sum]
+  have hsum := sum_sub_le_of_pairwiseDisjoint_Ioo (s := π.boxes)
+    (I := fun J ↦ (J.lower 0, J.upper 0)) (I.lower_le_upper 0)
+    (fun J hJ ↦ by
+      obtain ⟨hl, hu, -⟩ := hH.bounds_fin_one hs hJ
+      exact ⟨hl, J.lower_le_upper 0, hu⟩) π.pairwiseDisjoint_Ioo_fin_one
+  exact (mul_le_mul_of_nonneg_left hsum hc.le).trans_eq (div_mul_cancel₀ _ hlen.ne')
 
 variable {E : Type*} [TopologicalSpace E] [ENormedAddMonoid E]
 

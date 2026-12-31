@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+import TauCeti.Analysis.Distribution.TemperedDistribution.HaarMeasure
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.DyadicWeight
@@ -246,6 +247,15 @@ def toLpCLM (hs : 0 < s) : BesovSpace F φ s p q →L[ℂ] Lp F p (volume : Meas
 @[simp] theorem coe_toLpCLM (hs : 0 < s) (u : BesovSpace F φ s p q) :
     (toLpCLM F φ p q hs u : 𝓢'(E, F)) = u.toDistr :=
   (exists_hasSum_block_and_norm_le hs u).choose_spec.2.1
+
+/-- For any additive Haar measure `μ`, each element of `B^s_{p,q}` with `s > 0` is represented
+by a function in `Lᵖ(μ; F)`. -/
+theorem exists_toTemperedDistribution_eq_toDistr (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hs : 0 < s) (w : BesovSpace F φ s p q) :
+    ∃ f : Lp F p μ, (f : 𝓢'(E, F)) = w.toDistr := by
+  obtain ⟨_, hC⟩ := Lp.exists_toTemperedDistribution_eq_and_norm_le (F := F) (p := p) volume μ
+  obtain ⟨f, hf, -⟩ := hC (toLpCLM F φ p q hs w)
+  exact ⟨f, hf.trans (coe_toLpCLM hs w)⟩
 
 /-- For `s > 0`, the blocks `Δⱼ u` sum in `Lᵖ` to `toLpCLM F φ p q hs u`. -/
 theorem hasSum_block (hs : 0 < s) (u : BesovSpace F φ s p q) :

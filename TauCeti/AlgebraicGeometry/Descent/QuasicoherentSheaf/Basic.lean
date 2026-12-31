@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
@@ -256,51 +256,15 @@ lemma qcohPseudofunctor_map_toFunctor {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} 
     (qcohPseudofunctor.map f).toFunctor = QuasicoherentSheaf.pullback f.as.unop :=
   (QuasicoherentSheaf.pullback_def f.as.unop).symm
 
-open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
-/-- Pullback by the quasi-coherent pseudofunctor preserves the tensor unit. -/
-noncomputable def qcohPseudofunctorPullbackUnitIso {A B : Scheme.{u}} (p : A ⟶ B) :
-    (qcohPseudofunctor.map p.op.toLoc).toFunctor.obj (𝟙_ (QuasicoherentSheaf B)) ≅
-      𝟙_ (QuasicoherentSheaf A) :=
-  eqToIso (C := QuasicoherentSheaf A) (congrArg (·.obj (𝟙_ (QuasicoherentSheaf B)))
-      (qcohPseudofunctor_map_toFunctor p.op.toLoc)) ≪≫
-    (Functor.Monoidal.εIso (QuasicoherentSheaf.pullback p)).symm
+/-- The fibres of the pseudofunctor of quasi-coherent modules are preadditive. -/
+noncomputable instance (T : LocallyDiscrete Scheme.{u}ᵒᵖ) : Preadditive (qcohPseudofunctor.obj T) :=
+  inferInstanceAs (Preadditive (QuasicoherentSheaf T.as.unop))
 
-open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
-/-- The underlying morphism of the quasi-coherent unit comparison is the module unit
-comparison after identifying the two pullback objects. -/
-@[simp]
-lemma qcohPseudofunctorPullbackUnitIso_hom_hom {A B : Scheme.{u}} (p : A ⟶ B) :
-    (qcohPseudofunctorPullbackUnitIso p).hom.hom =
-      eqToHom (qcohPseudofunctor_map_toFunctor_obj_obj p.op.toLoc (𝟙_ (QuasicoherentSheaf B))) ≫
-        (Scheme.Modules.pullbackObjUnitIso p).hom := by
-  let F : QuasicoherentSheaf B ⥤ QuasicoherentSheaf A :=
-    (qcohPseudofunctor.map p.op.toLoc).toFunctor
-  let h : F.obj (𝟙_ _) = (QuasicoherentSheaf.pullback p).obj (𝟙_ _) :=
-    congrArg (·.obj (𝟙_ (QuasicoherentSheaf B))) (qcohPseudofunctor_map_toFunctor p.op.toLoc)
-  have h₁ := ObjectProperty.eqToHom_hom h
-  have h₂ := QuasicoherentSheaf.pullback_η_hom p
-  refine (congrArg₂ (· ≫ ·) h₁ h₂).trans ?_
-  exact (Category.assoc _ _ _).symm.trans
-    (congrArg (· ≫ (Scheme.Modules.pullbackObjUnitIso p).hom) (eqToHom_trans _ _))
-
-open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
-/-- The inverse quasi-coherent unit comparison has the inverse module comparison as its
-underlying morphism, followed by transport to the quasi-coherent pullback. -/
-@[simp]
-lemma qcohPseudofunctorPullbackUnitIso_inv_hom {A B : Scheme.{u}} (p : A ⟶ B) :
-    (qcohPseudofunctorPullbackUnitIso p).inv.hom =
-      (Scheme.Modules.pullbackObjUnitIso p).inv ≫
-        eqToHom (qcohPseudofunctor_map_toFunctor_obj_obj p.op.toLoc
-          (𝟙_ (QuasicoherentSheaf B))).symm := by
-  let F : QuasicoherentSheaf B ⥤ QuasicoherentSheaf A :=
-    (qcohPseudofunctor.map p.op.toLoc).toFunctor
-  let h : F.obj (𝟙_ _) = (QuasicoherentSheaf.pullback p).obj (𝟙_ _) :=
-    congrArg (·.obj (𝟙_ (QuasicoherentSheaf B))) (qcohPseudofunctor_map_toFunctor p.op.toLoc)
-  have h₁ := QuasicoherentSheaf.pullback_ε_hom p
-  have h₂ := ObjectProperty.eqToHom_hom h.symm
-  refine (congrArg₂ (· ≫ ·) h₁ h₂).trans ?_
-  exact (Category.assoc _ _ _).trans
-    (congrArg ((Scheme.Modules.pullbackObjUnitIso p).inv ≫ ·) (eqToHom_trans _ _))
+/-- The transition functors of the pseudofunctor of quasi-coherent modules are additive. -/
+instance {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} (f : T ⟶ T') :
+    (qcohPseudofunctor.map f).toFunctor.Additive := by
+  rw [qcohPseudofunctor_map_toFunctor]
+  exact QuasicoherentSheaf.pullback_additive _
 
 /-- The unit isomorphisms of `qcohPseudofunctor` are those of pullback of modules. -/
 @[simp]
@@ -472,6 +436,22 @@ lemma qcohPseudofunctor_toDescentData_obj_hom {ι : Type*} {S Y : Scheme.{u}} {X
   -- `modulesPseudofunctor` for the underlying module.
   modulesPseudofunctor_toDescentData_obj_hom f _ rfl sq.w.symm M.obj
 
+/-- For morphisms `σ : L ⟶ L'` and `τ : M ⟶ M'` of quasi-coherent modules, and `d : f^* L ⟶ g^* M`
+and `e : f^* L' ⟶ g^* M'`, the square formed by the pullbacks `f^* σ` and `g^* τ` and by `d` and
+`e` commutes precisely when the square of underlying modules commutes. -/
+lemma qcohPseudofunctor_map_comp_eq_comp_map_iff {A B T : LocallyDiscrete Scheme.{u}ᵒᵖ} {f : A ⟶ T}
+    {g : B ⟶ T} {L L' : QuasicoherentSheaf A.as.unop} {M M' : QuasicoherentSheaf B.as.unop}
+    (σ : L ⟶ L') (τ : M ⟶ M')
+    (d : (qcohPseudofunctor.map f).toFunctor.obj L ⟶ (qcohPseudofunctor.map g).toFunctor.obj M)
+    (e : (qcohPseudofunctor.map f).toFunctor.obj L' ⟶ (qcohPseudofunctor.map g).toFunctor.obj M') :
+    (qcohPseudofunctor.map f).toFunctor.map σ ≫ e = d ≫ (qcohPseudofunctor.map g).toFunctor.map τ ↔
+      (Scheme.Modules.pullback f.as.unop).map σ.hom ≫ e.hom =
+        d.hom ≫ (Scheme.Modules.pullback g.as.unop).map τ.hom :=
+  let I := ObjectProperty.ι (SheafOfModules.isQuasicoherent T.as.unop.ringCatSheaf)
+  (I.map_injective_iff _ _).symm.trans (Eq.congr
+    ((I.map_comp _ e).trans (congrArg (· ≫ e.hom) (qcohPseudofunctor_map_toFunctor_map_hom f σ)))
+    ((I.map_comp d _).trans (congrArg (d.hom ≫ ·) (qcohPseudofunctor_map_toFunctor_map_hom g τ))))
+
 open Pseudofunctor.LocallyDiscreteOpToCat in
 /-- For morphisms from the components of the canonical descent datum, the overlap square
 commutes precisely when the underlying module square with the comparison of composite
@@ -491,16 +471,8 @@ lemma qcohPseudofunctor_toDescentData_obj_hom_comp_iff {ι : Type*} {S Y : Schem
     (Scheme.Modules.pullback a).map σ.hom ≫ e.hom =
       (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app P.obj ≫
         (Scheme.Modules.pullback b).map τ.hom := by
-  let F := (qcohPseudofunctor.map a.op.toLoc).toFunctor
-  let G := (qcohPseudofunctor.map b.op.toLoc).toFunctor
-  let tr := ((qcohPseudofunctor.toDescentData f).obj P).hom (a ≫ f i) a b rfl sq.w.symm
-  have hLeft := (ObjectProperty.FullSubcategory.comp_hom _ (F.map σ) e).trans
-    (congrArg (· ≫ e.hom) (qcohPseudofunctor_map_toFunctor_map_hom a.op.toLoc σ))
-  have hRight := (ObjectProperty.FullSubcategory.comp_hom _ tr (G.map τ)).trans
-    (congrArg₂ (· ≫ ·) (qcohPseudofunctor_toDescentData_obj_hom f sq P)
-      (qcohPseudofunctor_map_toFunctor_map_hom b.op.toLoc τ))
-  exact ⟨fun h ↦ hLeft.symm.trans ((congrArg InducedCategory.Hom.hom h).trans hRight),
-    fun h ↦ ObjectProperty.hom_ext _ (hLeft.trans (h.trans hRight.symm))⟩
+  rw [← qcohPseudofunctor_toDescentData_obj_hom f sq P]
+  exact qcohPseudofunctor_map_comp_eq_comp_map_iff σ τ _ e
 
 section DescentDataHom
 
@@ -699,6 +671,21 @@ lemma qcohPseudofunctor_toDescentData_map_hom_hom {Z : Scheme.{u}} {ι : Type v}
   exact (congrArg InducedCategory.Hom.hom
     (Pseudofunctor.toDescentData_map_hom qcohPseudofunctor d φ i)).trans
       (qcohPseudofunctor_map_toFunctor_map_hom (d i).op.toLoc φ)
+
+/-- A morphism of quasi-coherent descent data along a family `d` is determined by the morphisms of
+sheaves of modules underlying its components. -/
+lemma qcohDescentData_hom_ext {Z : Scheme.{u}} {ι : Type v} {Y : ι → Scheme.{u}}
+    {d : ∀ i, Y i ⟶ Z} {A B : qcohPseudofunctor.DescentData d} {f g : A ⟶ B}
+    (h : ∀ i, (f.hom i).hom = (g.hom i).hom) : f = g :=
+  DescentData.hom_ext fun i ↦ ObjectProperty.hom_ext _ (h i)
+
+/-- The components of a composite of morphisms of quasi-coherent descent data along a family `d`
+are, on underlying modules, the composites of the components. -/
+lemma qcohDescentData_comp_hom_hom {Z : Scheme.{u}} {ι : Type v} {Y : ι → Scheme.{u}}
+    {d : ∀ i, Y i ⟶ Z} {A B C : qcohPseudofunctor.DescentData d} (f : A ⟶ B) (g : B ⟶ C) (i : ι) :
+    ((f ≫ g).hom i).hom = (f.hom i).hom ≫ (g.hom i).hom :=
+  (congrArg InducedCategory.Hom.hom (DescentData.comp_hom f g i)).trans
+    (ObjectProperty.FullSubcategory.comp_hom _ _ _)
 
 /-- An isomorphism of quasi-coherent descent data gives isomorphisms between the underlying
 modules of the components. -/

@@ -23,9 +23,9 @@ import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 A curve over a field is an integral scheme that is proper and one-dimensional over that field.
 Its function field is therefore an algebraic function field of one variable. The two-chart model
 of any algebraic function field provides a regular proper curve with that function field. A
-rational point of a curve is a point of codimension one, that is, the generic point of a prime
-divisor. A curve has more than one point, so it is not affine: an integral affine scheme proper
-over a field is a single point.
+rational section of a curve defines a point of codimension one, that is, the generic point of a
+prime divisor. A curve has more than one point, so it is not affine: an integral affine scheme
+proper over a field is a single point.
 -/
 
 public section
@@ -167,5 +167,20 @@ theorem IsCurveOver.coheight_section_eq_one [X.IsCurveOver k] {s : Spec (.of k) 
     rfl
   rw [← TauCeti.topologicalKrullDim_eq_iSup_coheight, hX] at this
   exact absurd this (by decide)
+
+variable (k) in
+/-- The codimension-one point given by a section of the structure morphism of a curve. -/
+noncomputable def IsCurveOver.codimensionOnePointOfSection [X.IsCurveOver k]
+    {s : Spec (.of k) ⟶ X}
+    (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) : TauCeti.AlgebraicGeometry.CodimensionOnePoint X :=
+  ⟨s (IsLocalRing.closedPoint k), IsCurveOver.coheight_section_eq_one k hs⟩
+
+variable (k) in
+/-- The underlying point of `codimensionOnePointOfSection` is the image of the field's point. -/
+@[simp]
+theorem IsCurveOver.coe_codimensionOnePointOfSection [X.IsCurveOver k]
+    {s : Spec (.of k) ⟶ X} (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) :
+    (IsCurveOver.codimensionOnePointOfSection k hs : X) = s (IsLocalRing.closedPoint k) := by
+  rfl
 
 end AlgebraicGeometry.Scheme

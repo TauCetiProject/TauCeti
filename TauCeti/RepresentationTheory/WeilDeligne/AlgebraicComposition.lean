@@ -201,9 +201,9 @@ theorem ker_r_le_ker_ofLinear_algebraicComp_r :
 /-- The composite of a parameter with finite inertia image has finite inertia image. -/
 theorem finite_image_ofLinear_algebraicComp_r_ker (hI : (D.r '' (deg.ker : Set W)).Finite) :
     (((ofLinear D b).algebraicComp M).r '' (deg.ker : Set W)).Finite := by
-  refine ((D.finite_image_matrixHom_ker b hI).image (matrixAction M)).subset ?_
-  rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, ⟨w, hw, rfl⟩, (ofLinear_algebraicComp_r D b M w).symm⟩
+  refine finite_image_algebraicComp_r_ker M ?_
+  simpa only [Set.image_image, ← ofLinear_φ] using
+    (D.finite_image_matrixHom_ker b hI).image (generalLinearToPoint (R := E) n)
 
 /-- **The monodromy of the composite through exponentials**: `ρ(exp(tN)) = exp(t dρ(N))` for every
 `t` in the coefficient field. -/

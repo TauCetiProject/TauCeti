@@ -36,14 +36,6 @@ section Complete
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- On `n` vertices, every vertex of the complete graph with unit conductances has weight
-`n - 1`. -/
-theorem weight_unitNetwork_top (x : V) :
-    (⊤ : SimpleGraph V).unitNetwork.weight x = Fintype.card V - 1 := by
-  have : Nonempty V := ⟨x⟩
-  rw [SimpleGraph.weight_unitNetwork, SimpleGraph.complete_graph_degree,
-    Nat.cast_pred Fintype.card_pos]
-
 /-- **The lower bound is sharp on complete graphs**: for two distinct vertices of the complete
 graph with unit conductances, `(c(x) + c(x, y))⁻¹ + (c(y) + c(x, y))⁻¹ = R(x ↔ y)`, both sides
 being `2 / n` on `n` vertices. -/
@@ -51,8 +43,8 @@ theorem inv_add_inv_eq_effResistance_unitNetwork_top {x y : V} (hxy : x ≠ y) :
     ((⊤ : SimpleGraph V).unitNetwork.weight x + (⊤ : SimpleGraph V).unitNetwork.cond x y)⁻¹ +
         ((⊤ : SimpleGraph V).unitNetwork.weight y + (⊤ : SimpleGraph V).unitNetwork.cond x y)⁻¹ =
       (⊤ : SimpleGraph V).unitNetwork.effResistance x y := by
-  rw [SimpleGraph.effResistance_unitNetwork_top hxy, weight_unitNetwork_top,
-    weight_unitNetwork_top]
+  rw [SimpleGraph.effResistance_unitNetwork_top hxy, SimpleGraph.weight_unitNetwork_top,
+    SimpleGraph.weight_unitNetwork_top]
   simp [SimpleGraph.unitNetwork_cond, hxy]
   ring
 

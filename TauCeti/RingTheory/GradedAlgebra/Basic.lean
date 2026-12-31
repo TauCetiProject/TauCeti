@@ -42,6 +42,8 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
 * `TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft`: for a grading by a
   left-cancellative monoid, so that `k ↦ i + k` is injective, if `a ∈ 𝒜 i` is not a left zero
   divisor and `a * b ∈ 𝒜 (i + j)`, then `b ∈ 𝒜 j`.
+* `TauCeti.GradedAlgebra.exists_mem_eq_mul_of_dvd`: for a grading by a left-cancellative monoid,
+  if `a ∈ 𝒜 i` divides `x ∈ 𝒜 (i + j)`, then `x = a * b` for some `b ∈ 𝒜 j`.
 * `TauCeti.GradedAlgebra.mem_of_mul_mul_eq_self`: if `a` has degree `i`, `a * b` and `b * a` have
   degree `0` and `b * a * b = b`, then `b` is homogeneous of every degree `j` with `i + j = 0`;
   `TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap` is the case of an inverse up to a scalar.
@@ -96,6 +98,19 @@ theorem gradedMonoid_map {ι R A B : Type*} [AddMonoid ι] [CommSemiring R] [Sem
     obtain ⟨a, ha', rfl⟩ := Submodule.mem_map.mp ha
     obtain ⟨b, hb', rfl⟩ := Submodule.mem_map.mp hb
     exact Submodule.mem_map.mpr ⟨a * b, SetLike.mul_mem_graded ha' hb', map_mul f a b⟩
+
+/-- The preimages of a multiplicative family of submodules under an algebra homomorphism again form
+a multiplicative family. -/
+theorem gradedMonoid_comap {ι R A B : Type*} [AddMonoid ι] [CommSemiring R] [Semiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] (ℬ : ι → Submodule R B) [SetLike.GradedMonoid ℬ]
+    (f : A →ₐ[R] B) : SetLike.GradedMonoid fun i ↦ (ℬ i).comap f.toLinearMap where
+  one_mem := by
+    rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, map_one]
+    exact SetLike.one_mem_graded ℬ
+  mul_mem _ _ _ _ ha hb := by
+    rw [Submodule.mem_comap, AlgHom.toLinearMap_apply] at ha hb ⊢
+    rw [map_mul]
+    exact SetLike.mul_mem_graded ha hb
 
 section Nonneg
 
@@ -189,6 +204,15 @@ theorem mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft {a b : A} {i j : ι} (ha :
   · exact SetLike.coe_mem _
   · rw [hk k hkj]
     exact zero_mem _
+
+/-- **A homogeneous divisor has a homogeneous cofactor.** Let the grading monoid be left
+cancellative. If `a` is homogeneous of degree `i` and divides an element `x` of degree `i + j`, then
+`x = a * b` for some `b` homogeneous of degree `j`. The element `a` may be a zero divisor. -/
+theorem exists_mem_eq_mul_of_dvd {a x : A} {i j : ι} (ha : a ∈ 𝒜 i) (hx : x ∈ 𝒜 (i + j))
+    (h : a ∣ x) : ∃ b ∈ 𝒜 j, x = a * b := by
+  obtain ⟨c, rfl⟩ := h
+  exact ⟨decompose 𝒜 c j, SetLike.coe_mem _, by
+    rw [← coe_decompose_mul_add_of_left_mem 𝒜 ha, decompose_of_mem_same 𝒜 hx]⟩
 
 end Regular
 

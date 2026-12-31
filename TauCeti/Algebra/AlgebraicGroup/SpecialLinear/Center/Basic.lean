@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Scalar
 
 /-!
 # The center of the special linear group
@@ -34,6 +35,9 @@ isogeny from `SLₙ` toward its adjoint form.
 
 * `TauCeti.SpecialLinear.rootsOfUnityScalarPoints`: the scalar-matrix map from `μₙ`-points to
   `SLₙ`-points.
+* `TauCeti.SpecialLinear.centerCoordinateMap`: the coordinate map `O(SLₙ) → R[ℤ/n]` of the subgroup
+  `μₙ` of scalar matrices, over every commutative ring `R` and for every `n`; on points it is
+  `rootsOfUnityScalarPoints` (`TauCeti.SpecialLinear.mapDomain_centerCoordinateMap`).
 * `TauCeti.SpecialLinear.rootsOfUnityScalarCenterNatIso`: the natural isomorphism from `μₙ`-points
   to the represented center of `SLₙ`.
 * `TauCeti.SpecialLinear.centerCoordinateIsoGroupAlgebra`: the center coordinate Hopf algebra of
@@ -58,30 +62,16 @@ variable (n : ℕ)
 
 /-- The scalar-matrix homomorphism from `n`th roots of unity to `SL(Fin n, A)`. -/
 noncomputable def rootsOfUnityScalarSL {A : Type v} [CommRing A] :
-    rootsOfUnity n A →* Matrix.SpecialLinearGroup (Fin n) A where
-  toFun ζ := (⟨Matrix.scalar (Fin n) ((ζ : Aˣ) : A), by
-    rw [Matrix.scalar_apply, Matrix.det_diagonal]
-    simpa using congrArg Units.val ζ.property⟩ :
-      Matrix.SpecialLinearGroup (Fin n) A)
-  map_one' := by
-    apply Matrix.SpecialLinearGroup.ext
-    intro i j
-    simp [Matrix.scalar_apply]
-  map_mul' ζ ξ := by
-    apply Subtype.ext
-    -- After subtype extensionality, expose the record's `toFun`; all matrix algebra is then
-    -- discharged by the scalar-matrix simp lemmas.
-    change Matrix.scalar (Fin n) ((((ζ * ξ : rootsOfUnity n A) : Aˣ) : A)) =
-      Matrix.scalar (Fin n) (((ζ : Aˣ) : A)) *
-        Matrix.scalar (Fin n) (((ξ : Aˣ) : A))
-    simp
+    rootsOfUnity n A →* Matrix.SpecialLinearGroup (Fin n) A :=
+  (TauCeti.Matrix.SpecialLinearGroup.scalarRootsOfUnity (Fin n) A).comp
+    (MulEquiv.subgroupCongr (by rw [Fintype.card_fin])).toMonoidHom
 
 /-- The underlying matrix of `rootsOfUnityScalarSL` is the corresponding scalar matrix. -/
 @[simp]
 theorem coe_rootsOfUnityScalarSL {A : Type v} [CommRing A] (ζ : rootsOfUnity n A) :
     ((rootsOfUnityScalarSL n ζ : Matrix.SpecialLinearGroup (Fin n) A) :
-      Matrix (Fin n) (Fin n) A) = Matrix.scalar (Fin n) ((ζ : Aˣ) : A) :=
-  (rfl)
+      Matrix (Fin n) (Fin n) A) = Matrix.scalar (Fin n) ((ζ : Aˣ) : A) := by
+  simp [rootsOfUnityScalarSL]
 
 /-- Send a roots-of-unity point to the corresponding scalar special-linear point. -/
 noncomputable def rootsOfUnityScalarPoints
@@ -153,6 +143,57 @@ theorem mapValue_rootsOfUnityScalarPoints
   by_cases hij : i = j <;>
     simp [hij, RootsOfUnityGroup.pointsMulEquiv_apply]
 
+section CoordinateMap
+
+/-- The scalar matrices of roots of unity, as a natural map of group-valued points. -/
+private noncomputable def rootsOfUnityScalarPointsMap (R : Type u) [CommRing R] (n : ℕ) :
+    HopfAlgebra.pointsFunctor (R := R) (H := MonoidAlgebra R (Multiplicative (ZMod n))) ⟶
+      HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R n) where
+  app A := GrpCat.ofHom (rootsOfUnityScalarPoints (A := A) n)
+  naturality _ _ φ := by
+    ext q
+    -- `HopfAlgebra.pointsFunctor_map_eq_mapValue` holds by definition, and so does the evaluation
+    -- on `q` of composites and of `GrpCat.ofHom`. The square is thus the naturality of
+    -- `rootsOfUnityScalarPoints` in the value algebra.
+    exact (mapValue_rootsOfUnityScalarPoints n φ.hom q).symm
+
+variable {R : Type u} [CommRing R] {n : ℕ}
+
+/-- On a point, `rootsOfUnityScalarPointsMap` is `rootsOfUnityScalarPoints`, by definition. -/
+private theorem rootsOfUnityScalarPointsMap_app_apply (A : CommAlgCat.{v} R)
+    (f : HopfAlgebra.points (R := R) (H := MonoidAlgebra R (Multiplicative (ZMod n))) A) :
+    (rootsOfUnityScalarPointsMap R n).app A f = rootsOfUnityScalarPoints n f :=
+  rfl
+
+/-- **The coordinate map `O(SLₙ) → R[ℤ/n]` of the central subgroup `μₙ`** of scalar matrices. -/
+noncomputable def centerCoordinateMap (R : Type u) [CommRing R] (n : ℕ) :
+    coordinateHopfAlgebra R n →ₐc[R] MonoidAlgebra R (Multiplicative (ZMod n)) :=
+  (CommHopfAlgCat.homOfPointsMap (H := .of R (MonoidAlgebra R (Multiplicative (ZMod n))))
+    (rootsOfUnityScalarPointsMap.{u, u} R n)).hom
+
+-- Not `@[simp]`: `BialgHom.mapDomain_apply` rewrites the left-hand side.
+/-- On points, `centerCoordinateMap` sends a root of unity to its scalar matrix. -/
+theorem mapDomain_centerCoordinateMap {A : Type v} [CommRing A] [Algebra R A]
+    (f : WithConv (MonoidAlgebra R (Multiplicative (ZMod n)) →ₐ[R] A)) :
+    BialgHom.mapDomain (centerCoordinateMap R n) f = rootsOfUnityScalarPoints n f := by
+  have h := CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app
+    (H := .of R (MonoidAlgebra R (Multiplicative (ZMod n))))
+    (rootsOfUnityScalarPointsMap.{u, u} R n) (CommAlgCat.of R A) f
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, rootsOfUnityScalarPointsMap_app_apply,
+    mapValue_rootsOfUnityScalarPoints, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
+    toConv_ofConv] at h
+  rw [BialgHom.mapDomain_apply, centerCoordinateMap]
+  exact h
+
+/-- The point of `SLₙ` given by `centerCoordinateMap` is the scalar matrix of the universal root of
+unity. -/
+theorem toConv_centerCoordinateMap :
+    toConv (centerCoordinateMap R n).toAlgHom = rootsOfUnityScalarPoints n
+      (toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative (ZMod n))))) := by
+  rw [← mapDomain_centerCoordinateMap, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp]
+
+end CoordinateMap
+
 section Center
 
 variable {S : Type u} [CommRing S]
@@ -168,6 +209,8 @@ theorem isCentralPoint_rootsOfUnityScalarPoints
   rw [map_mul, map_mul, mapValue_rootsOfUnityScalarPoints,
     pointsMulEquiv_rootsOfUnityScalarPoints]
   apply Subtype.ext
+  rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul,
+    coe_rootsOfUnityScalarSL]
   exact (Matrix.scalar_commute _ (fun r ↦ Commute.all _ r)
     (SpecialLinear.pointsMulEquiv (R := S) (A := B) n g).val).eq
 

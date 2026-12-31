@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.Module
 public import TauCeti.RingTheory.Connection.Basic
+import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # Bases of horizontal sections
@@ -22,6 +23,11 @@ coordinates. Together with Cartier descent, this describes the connections with 
 * `TauCeti.ModuleConnection.apply_eq_sum_of_basis`: a connection in a basis of horizontal sections.
 * `TauCeti.ModuleConnection.apply_eq_zero_iff_of_basis`: its horizontal sections.
 * `TauCeti.ModuleConnection.span_eq_top_iff_exists_basis`: the criterion over a local ring.
+
+The matrix criterion `TauCeti.ModuleConnection.isHorizontal_iff_of_bases`
+tests a map in horizontal bases of arbitrary cardinality. In local horizontal frames it
+gives vanishing of the relative derivatives of the matrix entries. Showing that such
+entries come from the base requires a separate description of the kernel of the derivation.
 
 ## References
 
@@ -59,6 +65,15 @@ theorem apply_eq_zero_iff_of_basis {m : M} : c m = 0 ↔ ∀ i, d (b.repr m i) =
   rw [← (TensorProduct.equivFinsuppOfBasisLeft b).map_eq_zero_iff, Finsupp.ext_iff]
   simp [h]
 
+/-- In horizontal bases, a linear map is horizontal exactly when the derivation
+annihilates every coefficient of its matrix. -/
+theorem isHorizontal_iff_of_bases {N κ : Type*} [AddCommMonoid N] [Module A N]
+    (c' : ModuleConnection d N) (b' : Module.Basis κ A N) (hb' : ∀ j, c' (b' j) = 0)
+    (f : M →ₗ[A] N) :
+    c.IsHorizontal c' f ↔ ∀ i j, d (b'.repr (f (b i)) j) = 0 := by
+  rw [isHorizontal_iff_of_span_eq_top c c' f b.span_eq, Set.forall_mem_range]
+  simp only [hb, map_zero, c'.apply_eq_zero_iff_of_basis b' hb']
+
 end Basis
 
 /-- Over a local ring, a finite flat module with a connection is spanned by its
@@ -68,18 +83,8 @@ theorem span_eq_top_iff_exists_basis {R A Ω M : Type*} [CommSemiring R] [CommRi
     [Module.Finite A M] [Module.Flat A M] {d : Derivation R A Ω}
     (c : ModuleConnection d M) : Submodule.span A {m | c m = 0} = ⊤ ↔
       ∃ b : Module.Basis (Fin (Module.finrank A M)) A M, ∀ i, c (b i) = 0 := by
-  constructor
-  · intro h
-    have : Module.Free A M := Module.free_of_flat_of_isLocalRing
-    have : Module.FinitePresentation A M := Module.finitePresentation_of_projective A M
-    obtain ⟨κ, a, b, hb⟩ := Module.exists_basis_of_span_of_flat
-      (Subtype.val : {m | c m = 0} → M) (by rwa [Subtype.range_coe])
-    have := Module.Finite.finite_basis b
-    have := Fintype.ofFinite κ
-    refine ⟨b.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm), fun i ↦ ?_⟩
-    rw [Module.Basis.reindex_apply, hb]
-    exact (a _).property
-  · rintro ⟨b, hb⟩
-    exact top_le_iff.mp (b.span_eq ▸ Submodule.span_mono (Set.range_subset_iff.mpr hb))
+  refine ⟨IsLocalRing.exists_basis_forall_mem_of_span_eq_top, ?_⟩
+  rintro ⟨b, hb⟩
+  exact top_le_iff.mp (b.span_eq ▸ Submodule.span_mono (Set.range_subset_iff.mpr hb))
 
 end TauCeti.ModuleConnection

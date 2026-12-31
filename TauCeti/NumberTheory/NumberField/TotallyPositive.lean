@@ -42,7 +42,8 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
 ## Main definitions and results
 
 * `NumberField.IsTotallyPositive`: strict positivity at every real place, with
-  `isTotallyPositive_iff` its introduction/elimination form.
+  `isTotallyPositive_iff` its introduction/elimination form, and
+  `isTotallyPositive_iff_forall_ringHom`: strict positivity under every ring homomorphism to `ℝ`.
 * `NumberField.isTotallyPositive_one`, `IsTotallyPositive.mul`, `IsTotallyPositive.inv`,
   `IsTotallyPositive.map`, `isTotallyPositive_sq`: the multiplicative and functorial structure,
   including that nonzero squares are totally positive, and `IsTotallyPositive.add`: closure under
@@ -117,6 +118,14 @@ positivity at every real infinite place. -/
 @[simp, grind =] theorem isTotallyPositive_iff {x : K} :
     IsTotallyPositive x ↔ ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < embedding_of_isReal hw x :=
   Iff.rfl
+
+/-- Total positivity is strict positivity under every ring homomorphism `K →+* ℝ`: each such
+homomorphism is the real embedding of a real infinite place. -/
+theorem isTotallyPositive_iff_forall_ringHom {x : K} :
+    IsTotallyPositive x ↔ ∀ σ : K →+* ℝ, 0 < σ x := by
+  refine ⟨fun hx σ ↦ ?_, fun hx w hw ↦ hx _⟩
+  obtain ⟨w, hw, rfl⟩ := InfinitePlace.exists_embedding_of_isReal_eq σ
+  exact hx w hw
 
 /-- The element `1` is totally positive: every real embedding sends it to `1 > 0`. -/
 theorem isTotallyPositive_one : IsTotallyPositive (1 : K) :=
@@ -216,7 +225,7 @@ trace. -/
 theorem IsTotallyPositive.norm_le_trace [NumberField K] [IsTotallyReal K] {x : K}
     (hx : IsTotallyPositive x) (φ : K →+* ℂ) : ‖φ x‖ ≤ Algebra.trace ℚ K x := by
   have hw := IsTotallyReal.isReal (InfinitePlace.mk φ)
-  rw [← InfinitePlace.apply, ← norm_embedding_of_isReal hw, Real.norm_of_nonneg (hx _ hw).le,
+  rw [← InfinitePlace.apply, apply_eq_embedding_of_isReal_of_nonneg hw (hx _ hw).le,
     ← TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace]
   exact Finset.single_le_sum (f := fun w ↦ embedding_of_isReal (IsTotallyReal.isReal w) x)
     (fun w _ ↦ (hx w _).le) (Finset.mem_univ _)

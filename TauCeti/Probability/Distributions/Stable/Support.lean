@@ -6,10 +6,13 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Stable.DensityConvolution
+public import TauCeti.Probability.InfinitelyDivisible.Stable
 import Mathlib.MeasureTheory.Measure.Portmanteau
+import TauCeti.Analysis.Bochner.CharFun.Support
 import TauCeti.Analysis.Convolution.Positivity
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Stable.Approximation.Centering
+import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Compensation
 import TauCeti.Probability.Distributions.Stable.SmallJump.Limit
 
@@ -53,6 +56,8 @@ even before either density is known to be positive in the interior of its suppor
   `TauCeti.Probability.stablePDFReal_one_pos_iff_of_lt_one`, and
   `TauCeti.Probability.stablePDFReal_neg_one_pos_iff_of_lt_one` give strict density positivity
   on the support interior.
+* `TauCeti.IsStableLawWithIndex.charFunDensity_pos`: the continuous density of a stable law of index
+  at least one is positive everywhere.
 
 ## References
 
@@ -337,8 +342,8 @@ private theorem stablePDFReal_pos_iff_mem_interior_add_support {m : ℝ} {r : �
   have hf := continuous_stablePDFReal α β r c
   have hf0 := stablePDFReal_nonneg α β r c
   have hsupp : tsupport (stablePDFReal α β r c) = (stableMeasure α β r c).support := by
-    rw [← Measure.support_withDensity_ofReal (μ := volume) hf hf0,
-      ← funext (stablePDF_eq_ofReal α β r c), ← stableMeasure_eq_withDensity α β hr c]
+    rw [funext (stablePDFReal_def α β r c)]
+    exact Measure.tsupport_charFunDensity (integrable_charFun_stableMeasure α β hr c)
   rw [← congrFun hconv x, ← hsupp]
   exact convolution_pos_iff_mem_interior_add_tsupport hf hf hf0 hf0
     (hsupp ▸ hconvex) (hsupp ▸ hconvex)
@@ -367,6 +372,15 @@ theorem stablePDFReal_pos_of_one_le (hα : α ∈ Icc 1 2) (hβ : |β| ≤ 1)
     (hs : 0 < s) (m x : ℝ) : 0 < stablePDFReal α β s m x :=
   stablePDFReal_pos_of_support_eq_univ ⟨by linarith [hα.1], hα.2⟩ hβ hs m x fun _ c hr ↦
     support_stableMeasure_of_one_le hα hβ hr c
+
+/-- The continuous density of a stable law of index at least one is strictly positive at every real
+point. Below index one this fails: a law of index `α < 1` and skewness `1` is carried by a
+half-line. -/
+theorem _root_.TauCeti.IsStableLawWithIndex.charFunDensity_pos {μ : Measure ℝ}
+    (h : IsStableLawWithIndex α μ) (hα : 1 ≤ α) (x : ℝ) : 0 < μ.charFunDensity x := by
+  obtain ⟨hα', β, hβ, s, hs, m, rfl⟩ := isStableLawWithIndex_iff_exists_eq_stableMeasure.1 h
+  rw [← stablePDFReal_def]
+  exact stablePDFReal_pos_of_one_le ⟨hα, hα'.2⟩ hβ hs m x
 
 /-- Below shape one, the continuous density of a positive-scale stable law of skewness `1` is
 strictly positive exactly to the right of its `S₁` location. -/

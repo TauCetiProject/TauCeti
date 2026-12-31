@@ -15,8 +15,12 @@ Let `R` be a complete ultrametric norm-one commutative ring with field residue r
 multiplicative pseudo-uniformiser `ϖ` whose norm generates the nonzero scalar norms. Every
 complete ultrametric normed `R`-module with contractive scalar action is potentially
 orthonormalisable, without a countable-type hypothesis. It is isometrically orthonormalisable
-precisely when its norms also lie in `‖ϖ‖ ^ ℤ ∪ {0}`. In particular, both statements apply to
-complete discretely normed fields.
+precisely when its norms also lie in `‖ϖ‖ ^ ℤ ∪ {0}`.
+
+The hypotheses force `R` to be a field, although it is not assumed to be one. A nonzero `a : R` has
+norm `‖ϖ‖ ^ n` for some `n : ℤ`, so `ϖ ^ (-n) * a` has norm one. Its image in the residue field is
+nonzero, and by completeness it is a unit. So the statements are those for complete discretely
+normed fields.
 
 The isometric statement is Serre's residue-basis criterion: over the field residue ring every
 residue module is free. For potential orthonormalisability, round the module norm upwards to
@@ -42,7 +46,7 @@ variable {R : Type*} [NormedCommRing R] [NormOneClass R] [IsUltrametricDist R]
 /-- Over a complete discretely normed ultrametric norm-one commutative ring with field residue
 ring, a Banach module is isometrically orthonormalisable exactly when its norms lie in the
 scalar value group (or are zero). The fixed-point condition for `zpowCeil` expresses membership
-in `‖ϖ‖ ^ ℤ ∪ {0}`. -/
+in `‖ϖ‖ ^ ℤ ∪ {0}`. The hypotheses force `R` to be a field; see the module docstring. -/
 theorem isONable_iff_discrete_norm (ϖ : NormedRing.PseudoUniformizer R)
     (hR : ∀ a : R, zpowCeil ‖(ϖ.unit : R)‖ ‖a‖ = ‖a‖) :
     IsONable R M ↔ ∀ m : M, zpowCeil ‖(ϖ.unit : R)‖ ‖m‖ = ‖m‖ := by
@@ -62,8 +66,9 @@ theorem isONable_iff_discrete_norm (ϖ : NormedRing.PseudoUniformizer R)
 
 /-- **Serre's potential orthonormalisation theorem.** Every Banach module over a complete
 ultrametric norm-one commutative ring with discrete scalar norms and field residue ring is
-continuously linearly equivalent to a native model space `C₀(I, R)`. In particular this applies
-to complete discretely normed fields. The index type need not be countable. -/
+continuously linearly equivalent to a native model space `C₀(I, R)`. The hypotheses force `R` to be
+a complete discretely normed field; see the module docstring. The index type need not be
+countable. -/
 theorem isPotentiallyONable_of_discrete_norm {R : Type*} [NormedCommRing R] [NormOneClass R]
     [IsUltrametricDist R] [CompleteSpace R] [(unitBallIdeal R).IsMaximal]
     {E : Type*} [NormedAddCommGroup E] [Module R E] [IsBoundedSMul R E]

@@ -91,6 +91,12 @@ local notation "Bf" => halfPairingWithNorms (cartanBraiding D q) (cartanBraiding
 def borelPairingCoord : LinearMap.BilinForm K (H ⊗[K] AddMonoidAlgebra K Y) :=
   LinearMap.BilinForm.tmul Bf (AddChar.addMonoidAlgebraBilinForm β)
 
+/-- The Borel pairing in coordinates is the tensor product of Lusztig's form on `f` and the form of
+`β` on `K[Y]`. -/
+theorem borelPairingCoord_def :
+    borelPairingCoord D γ β = LinearMap.BilinForm.tmul Bf (AddChar.addMonoidAlgebraBilinForm β) :=
+  (rfl)
+
 @[simp]
 theorem borelPairingCoord_tmul (x z : H) (a b : AddMonoidAlgebra K Y) :
     borelPairingCoord D γ β (x ⊗ₜ a) (z ⊗ₜ b) =
@@ -160,6 +166,19 @@ theorem borelPairing_k_k (y w : Y) :
     borelPairing D hq γ β ⟨k D q y, k_mem_positiveBorel D q y⟩
         ⟨k D q w, k_mem_negativeBorel D q w⟩ = β y w := by
   simp [borelPairing_apply]
+
+/-- **The Borel pairing on the torus** is the bilinear extension of `β` to `K[Y]`. -/
+@[simp]
+theorem borelPairing_torusAlgHom_torusAlgHom (a b : AddMonoidAlgebra K Y) :
+    borelPairing D hq γ β ⟨torusAlgHom D q a, torusAlgHom_mem_positiveBorel D q a⟩
+        ⟨torusAlgHom D q b, torusAlgHom_mem_negativeBorel D q b⟩ =
+      AddChar.addMonoidAlgebraBilinForm β a b := by
+  have ha : (⟨torusAlgHom D q a, torusAlgHom_mem_positiveBorel D q a⟩ : positiveBorel D q) =
+      positiveBorelEquiv hq (1 ⊗ₜ a) := Subtype.ext (by simp)
+  have hb : (⟨torusAlgHom D q b, torusAlgHom_mem_negativeBorel D q b⟩ : negativeBorel D q) =
+      negativeBorelEquiv hq (1 ⊗ₜ b) := Subtype.ext (by simp)
+  rw [ha, hb, borelPairing_positiveBorelEquiv_negativeBorelEquiv]
+  simp
 
 /-- `φ(Eᵢ, K_w) = 0`. -/
 @[simp]
@@ -261,14 +280,6 @@ private theorem map_comul (a a' : positiveBorel D q) (b : negativeBorel D q) :
 
 /-! ### Degrees -/
 
-local notation "wt" ν => Finsupp.linearCombination ℤ D.root
-  (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
-
-omit [DecidableEq ι] in
-private theorem wt_neg (ν : ι →₀ ℕ) :
-    Finsupp.linearCombination ℤ D.root (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
-      = -(wt ν) := map_neg _ _
-
 local notation "ℋ" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
 
 /-! ### Reduction to homogeneous tensors -/
@@ -325,9 +336,9 @@ omit [DecidableEq ι] in
 simple roots. -/
 private theorem bichar_degreeTorus_eq_zpow (hq : q ≠ 0) (ν : ι →₀ ℕ) (y : Y) :
     ((∀ i, β (D.simpleTorus i) y = q ^ (-D.pairing (D.root i) y)) →
-        β (D.degreeTorus ν) y = q ^ (-D.pairing (wt ν) y)) ∧
+        β (D.degreeTorus ν) y = q ^ (-D.pairing (D.degreeWeight ν) y)) ∧
       ((∀ i, β y (D.simpleTorus i) = q ^ (-D.pairing (D.root i) y)) →
-        β y (D.degreeTorus ν) = q ^ (-D.pairing (wt ν) y)) := by
+        β y (D.degreeTorus ν) = q ^ (-D.pairing (D.degreeWeight ν) y)) := by
   have hu (n : ℤ) : q ^ (-n) = ((Units.mk0 q hq)⁻¹ ^ n : Kˣ) := by
     rw [inv_zpow', Units.val_zpow_eq_zpow_val, Units.val_mk0]
   simp only [hu]
@@ -440,18 +451,18 @@ private theorem mul'_comp_map_extRight_negativeBorelComul (x : H) (y : Y) {n : �
         (negativeBorelComul D hq ψ' hψ').toLinearMap ∘ₗ
         (halfBraidedFlip (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
           (cartanBraiding_inv_mul_cancel D hq) ψq ψ' hψq hψ').toLinearMap =
-      (q ^ D.pairing (wt n) y * β y w * β y' w) • (LinearMap.BilinForm.tmul Bf Bf (x ⊗ₜ x') ∘ₗ
-        (BraidedTensorProduct.ofLinearEquiv ℋ ℋ ψq).symm.toLinearMap) := by
+      (q ^ D.pairing (D.degreeWeight n) y * β y w * β y' w) •
+        (LinearMap.BilinForm.tmul Bf Bf (x ⊗ₜ x') ∘ₗ
+          (BraidedTensorProduct.ofLinearEquiv ℋ ℋ ψq).symm.toLinearMap) := by
   refine BraidedTensorProduct.linearMap_ext_of_mem ℋ ℋ ψq fun i j a₁ ha₁ a₂ ha₂ => ?_
   have hscalar := AddChar.apply_swap_mul_apply_eq_one_of_mul_eq_one (cartanBraiding_symm D q)
     (cartanBraiding_inv_mul_cancel D hq) hψq hψ' i j
   rw [bicharacter_eq_zpow_pairing D q hq ψq hψq j i] at hscalar
   have h₁ : k D q (-D.degreeTorus j) * negativeHalf D q a₁ * k D q w =
-      q ^ D.pairing (wt i) (D.degreeTorus j) •
+      q ^ D.pairing (D.degreeWeight i) (D.degreeTorus j) •
         negativeBorelMap D q (a₁ ⊗ₜ AddMonoidAlgebra.single (-D.degreeTorus j + w) 1) := by
-    rw [k_mul_of_mem_gradedPiece _ (negativeHalf_mem_gradedPiece ha₁), wt_neg,
-      show D.pairing (-(wt i)) = -(D.pairing (wt i)) from map_neg _ _, LinearMap.neg_apply,
-      map_neg, neg_neg]
+    rw [k_mul_of_mem_gradedPiece _ (negativeHalf_mem_gradedPiece ha₁),
+      map_neg (Finsupp.linearCombination ℤ D.root), D.linearCombination_root_mapRange_natCast]
     simp [mul_assoc]
   have h₂ : negativeHalf D q a₂ * k D q w =
       negativeBorelMap D q (a₂ ⊗ₜ AddMonoidAlgebra.single w 1) := by
@@ -473,7 +484,7 @@ private theorem mul'_comp_map_extRight_negativeBorelComul (x : H) (y : Y) {n : �
     rw [AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv,
       (bichar_degreeTorus_eq_zpow β hq j y).2 (hβr · y), zpow_neg, inv_inv]
     linear_combination (Bf x a₁ * Bf x' a₂ * (β y) w * (β y') w *
-      q ^ D.pairing (wt j) y) * hscalar
+      q ^ D.pairing (D.degreeWeight j) y) * hscalar
   · rw [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne _ _ _ (Ne.symm hj) hx' ha₂]
     ring
 

@@ -14,14 +14,14 @@ import TauCeti.Data.Matrix.Mul
 
 A linear form `l` on the polynomials in the entries of the generic `n × n` matrix gives, in each
 degree `d`, the matrix `blockSchurMap τ d l` on the `d`-th tensor power: `l` applied to the
-entries of the Kronecker power of the generic block matrix of the labelling `τ`. This file
-computes this matrix for a form defined on all polynomials.
+entries of the Kronecker power of the generic block matrix of the labelling `τ`. Starting from the
+formula `TauCeti.GeneralLinear.blockSchurMap_comp_subtype_apply` for its entries, this file
+computes the rows, the trace and the conjugates of this matrix for a form defined on all
+polynomials.
 
-* `TauCeti.GeneralLinear.blockSchurMap_comp_subtype_apply`: the entry `(a, b)` is `l` at the
-  monomial `∏ k, X (a k, b k)` when `τ (a k) = τ (b k)` for all `k`, and zero otherwise.
-* `TauCeti.GeneralLinear.blockSchurMap_comp_subtype_mulVec_single_eq_zero`: for weights `ρ` of the
-  indices, the column of a basis tensor `b` only involves the values of `l` at the monomials whose
-  column weight is the weight of `b`.
+* `TauCeti.GeneralLinear.single_vecMul_blockSchurMap_comp_subtype_eq_zero`: for weights `ρ` of the
+  indices, the row of a basis tensor `b` only involves the values of `l` at the monomials whose
+  row weight is the weight of `b`.
 * `TauCeti.GeneralLinear.trace_blockSchurMap_comp_subtype`: the trace is `l` at the `d`-th power
   of the trace `∑ i, X (i, i)` of the generic matrix.
 * `TauCeti.GeneralLinear.blockSchurMap_comp_mvPolynomialMatrixRep`: precomposing `l` with the
@@ -67,35 +67,17 @@ private theorem blockSchurMap_comp_subtype (l : Module.Dual R (MvPolynomial (n �
   ext a b
   simp [ambientGeneric, kroneckerPower_apply, map_prod]
 
-/-- The entry `(a, b)` of the block Schur map of a form `l` on all polynomials is `l` at the
-monomial `∏ k, X (a k, b k)` if each pair `(a k, b k)` lies in a block of `τ`, and zero
-otherwise. -/
-theorem blockSchurMap_comp_subtype_apply (l : Module.Dual R (MvPolynomial (n × n) R))
-    (a b : Fin d → n) :
-    blockSchurMap τ d (l ∘ₗ (homogeneousSubmodule (n × n) R d).subtype) a b =
-      if ∀ k, τ (a k) = τ (b k) then l (monomial (∑ k, Finsupp.single (a k, b k) 1) 1)
-      else 0 := by
-  rw [blockSchurMap_comp_subtype, Matrix.map_apply, kroneckerPower_apply]
-  simp only [ambientGeneric_apply]
-  split_ifs with h
-  · -- Each factor is a variable, which is by definition the monomial of a single exponent.
-    rw [Finset.prod_congr rfl fun k _ ↦ ite_eq_left (h k), monomial_sum_one]
-    simp only [X]
-  · push Not at h
-    obtain ⟨k, hk⟩ := h
-    rw [Finset.prod_eq_zero (Finset.mem_univ k) (ite_eq_right hk), map_zero]
-
-/-- Weigh the indices by `ρ`. The column of the basis tensor `b` of the block Schur map of a form
-`l` on all polynomials only involves the values of `l` at the monomials whose column weight
-`∑ γ (i, j) • ρ j` is the weight `∑ k, ρ (b k)` of `b`: it vanishes if `l` vanishes there. -/
-theorem blockSchurMap_comp_subtype_mulVec_single_eq_zero [Fintype n] [DecidableEq n]
+/-- Weigh the indices by `ρ`. The row of the basis tensor `b` of the block Schur map of a form
+`l` on all polynomials only involves the values of `l` at the monomials whose row weight
+`∑ γ (i, j) • ρ i` is the weight `∑ k, ρ (b k)` of `b`: it vanishes if `l` vanishes there. -/
+theorem single_vecMul_blockSchurMap_comp_subtype_eq_zero [Fintype n] [DecidableEq n]
     {M : Type*} [AddCommMonoid M] (ρ : n → M) (l : Module.Dual R (MvPolynomial (n × n) R))
     {b : Fin d → n}
-    (hl : ∀ γ : n × n →₀ ℕ, Finsupp.weight (fun ij : n × n ↦ ρ ij.2) γ = ∑ k, ρ (b k) →
+    (hl : ∀ γ : n × n →₀ ℕ, Finsupp.weight (fun ij : n × n ↦ ρ ij.1) γ = ∑ k, ρ (b k) →
       l (monomial γ 1) = 0) :
-    blockSchurMap τ d (l ∘ₗ (homogeneousSubmodule (n × n) R d).subtype) *ᵥ Pi.single b 1 = 0 := by
+    Pi.single b 1 ᵥ* blockSchurMap τ d (l ∘ₗ (homogeneousSubmodule (n × n) R d).subtype) = 0 := by
   ext a
-  rw [mulVec_single_one, col_apply, blockSchurMap_comp_subtype_apply, Pi.zero_apply]
+  rw [single_one_vecMul, row_apply, blockSchurMap_comp_subtype_apply, Pi.zero_apply]
   split_ifs
   · exact hl _ (by simp [map_sum, Finsupp.weight_single])
   · rfl

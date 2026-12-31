@@ -8,7 +8,13 @@ module
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.Algebra.Group.MixedDifference
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Twist
+import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.Combinatorics.Enumerative.Inversion
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -45,9 +51,18 @@ along `Z` is the numerical intersection number of the restrictions `i^* aᵢ` on
   support of `M` has dimension less than `|ι|`.
 * `AlgebraicGeometry.Scheme.Modules.eulerIntersectionForm`: for `M` with support of dimension at
   most `|ι|`, the number as a `ℤ`-multilinear form on the Picard group.
+* `AlgebraicGeometry.Scheme.Modules.coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff`: the
+  number `(a^{|ι|} · M)` is `|ι|!` times the coefficient of `n^{|ι|}` in `χ(X, M ⊗ aⁿ)`.
 * `AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_eq_add`: additivity in `M`.
+* `AlgebraicGeometry.Scheme.Modules.eulerIntersectionNumber_eq_of_bijective_stalkₗ`: invariance
+  under a morphism of coherent modules that is bijective on stalks off a set of dimension less than
+  `|ι|`.
+* `AlgebraicGeometry.Scheme.Hom.eulerIntersectionNumber_pushforward_of_isAffineHom`: for an affine
+  morphism `f`, `(∏ᵢ aᵢ · f_* M) = (∏ᵢ f^* aᵢ · M)`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerIntersectionNumber`: the number `(∏ᵢ aᵢ)` on `X`
   itself, the case `M = 𝒪_X`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.eulerIntersectionNumber_pullback_of_isIso`: invariance
+  under isomorphisms over `k`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.exists_mvPolynomial_coeff_eq_eulerIntersectionNumber`:
   on a proper `X` of dimension at most `|ι|` it is the coefficient of `∏ᵢ nᵢ` in the polynomial
   `χ(X, ∏ᵢ aᵢ^{nᵢ})`.
@@ -125,6 +140,14 @@ theorem eulerIntersectionNumber_option (L : InvertibleSheaf X) (a : ι → LineB
     eulerIntersectionNumber_def, mixedDifference_option, mixedDifference_sub]
   simp only [← twistedEulerChar_tensor]
 
+/-- **Free sheaves.** For a finite type `I`, the numerical intersection numbers with the free sheaf
+`𝒪_X^I` are `|I|` times those with `𝒪_X`. -/
+theorem eulerIntersectionNumber_free (I : Type u) [Fintype I] (a : ι → LineBundleClass X) :
+    eulerIntersectionNumber k (FiniteLocallyFreeSheaf.free X I).obj a =
+      Fintype.card I * eulerIntersectionNumber k (InvertibleSheaf.trivial X).obj a := by
+  simp only [eulerIntersectionNumber_eq_sum, twistedEulerChar_free, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
 variable {M}
 
 /-- **The numerical intersection number is the coefficient of `∏ᵢ nᵢ`.** If a polynomial `p` of
@@ -145,6 +168,28 @@ theorem coe_eulerIntersectionNumber_eq_coeff {a : ι → LineBundleClass X} {p :
   congr 3
   rw [← Finset.prod_subset s.subset_univ fun i _ hi ↦ by simp [hi]]
   exact Finset.prod_congr rfl fun i hi ↦ by simp [hi]
+
+/-- **The self-intersection number of one class is `|ι|!` times the coefficient of `X^{|ι|}`.** If a
+polynomial `q` of degree at most `|ι|` satisfies `q(n) = χ(X, M ⊗ aⁿ)` for all `n ≤ |ι|`, then
+`(a^{|ι|} · M)` is `|ι|!` times the coefficient of `X^{|ι|}` in `q`. For `X` proper and `M` coherent
+with support of dimension at most `|ι|`, such a `q` exists by
+`AlgebraicGeometry.Scheme.Modules.exists_polynomial_eval_eq_twistedEulerChar`. -/
+theorem coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff {a : LineBundleClass X}
+    {q : Polynomial ℚ} (hq : q.natDegree ≤ Fintype.card ι)
+    (hqa : ∀ n ≤ Fintype.card ι, q.eval (n : ℚ) = twistedEulerChar k M (a ^ n)) :
+    (eulerIntersectionNumber k M (fun _ : ι ↦ a) : ℚ) =
+      (Fintype.card ι).factorial * q.coeff (Fintype.card ι) := by
+  classical
+  -- The mixed difference of the constant family is the `|ι|`-th forward difference of `q` at `0`,
+  -- which is `|ι|! q_{|ι|}`.
+  rw [← Polynomial.fwdDiff_iter_eval_of_natDegree_le hq 0, fwdDiff_iter_eq_sum_shift,
+    eulerIntersectionNumber_eq_sum]
+  have h := Finset.sum_powerset_neg_one_pow_card_sdiff_smul (Finset.univ : Finset ι)
+    fun j ↦ q.eval (j : ℚ)
+  simp only [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Finset.powerset_univ] at h
+  simp only [zero_add, nsmul_one, ← h, Int.cast_sum]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [Finset.prod_const, hqa _ s.card_le_univ, zsmul_eq_mul, Int.cast_mul]
 
 section Proper
 
@@ -185,6 +230,34 @@ theorem eulerIntersectionNumber_eq_zero_of_lt
         ext
         simp
       simp [this, h]
+
+/-- **Invariance under morphisms that are isomorphisms off a small set.** If a morphism
+`φ : M ⟶ N` of coherent modules is bijective on stalks outside a set `Z` of dimension less than
+`|ι|`, then `M` and `N` have the same numerical intersection numbers: the kernel and the cokernel
+of `φ` are supported in `Z`. -/
+theorem eulerIntersectionNumber_eq_of_bijective_stalkₗ {N : X.Modules} [N.IsFinitePresentation]
+    (φ : M ⟶ N) {Z : Set X} (hZ : topologicalKrullDim Z < Fintype.card ι)
+    (hφ : ∀ x ∉ Z, Function.Bijective (φ.stalkₗ x)) (a : ι → LineBundleClass X) :
+    eulerIntersectionNumber k M a = eulerIntersectionNumber k N a := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  -- A module whose stalks vanish outside `Z` has support of dimension less than `|ι|`.
+  have hdim {P : X.Modules} (hP : ∀ x ∉ Z, Subsingleton (P.presheaf.stalk x)) :
+      topologicalKrullDim {x : X | Nontrivial (P.presheaf.stalk x)} < Fintype.card ι := by
+    have hsub : {x : X | Nontrivial (P.presheaf.stalk x)} ⊆ Z := fun x hx ↦ by
+      by_contra hxZ
+      exact not_subsingleton_iff_nontrivial.mpr hx (hP x hxZ)
+    exact ((Topology.IsEmbedding.inclusion hsub).isInducing.topologicalKrullDim_le).trans_lt hZ
+  have hK := eulerIntersectionNumber_eq_zero_of_lt k
+    (hdim fun x hx ↦ φ.subsingleton_stalk_kernel_of_injective_stalkₗ (hφ x hx).1) a
+  have hC := eulerIntersectionNumber_eq_zero_of_lt k
+    (hdim fun x hx ↦ φ.subsingleton_stalk_cokernel_of_surjective_stalkₗ (hφ x hx).2) a
+  have h : twistedEulerChar k M = fun c ↦ (twistedEulerChar k N c +
+      twistedEulerChar k (Limits.kernel φ) c) - twistedEulerChar k (Limits.cokernel φ) c := by
+    ext c
+    linarith [twistedEulerChar_add_cokernel k φ c]
+  rw [eulerIntersectionNumber_def, h, mixedDifference_sub, mixedDifference_add,
+    ← eulerIntersectionNumber_def, ← eulerIntersectionNumber_def, ← eulerIntersectionNumber_def,
+    hK, hC, add_zero, sub_zero]
 
 variable (hM : topologicalKrullDim {x : X | Nontrivial (M.presheaf.stalk x)} ≤ Fintype.card ι)
 
@@ -244,6 +317,14 @@ theorem eulerIntersectionNumber_update_inv [DecidableEq ι] (a : ι → LineBund
       -eulerIntersectionNumber k M (Function.update a i b) := by
   simpa using eulerIntersectionNumber_update_zpow k hM a i b (-1)
 
+/-- Raising each class `aᵢ` to the power `nᵢ` multiplies the numerical intersection number by
+`∏ᵢ nᵢ`. -/
+theorem eulerIntersectionNumber_zpow (a : ι → LineBundleClass X) (n : ι → ℤ) :
+    eulerIntersectionNumber k M (fun i ↦ a i ^ n i) =
+      (∏ i, n i) * eulerIntersectionNumber k M a := by
+  simpa only [eulerIntersectionForm_apply, toMul_zsmul, toMul_ofMul, smul_eq_mul,
+    RingHom.id_apply] using (eulerIntersectionForm k hM).map_smul_univ n fun i ↦ .ofMul (a i)
+
 end Proper
 
 end AlgebraicGeometry.Scheme.Modules
@@ -261,6 +342,16 @@ theorem eulerIntersectionNumber_pushforward (M : X.Modules) (a : ι → LineBund
     Modules.eulerIntersectionNumber k ((Modules.pushforward i).obj M) a =
       Modules.eulerIntersectionNumber k M fun j ↦ LineBundleClass.pullback i (a j) := by
   simp only [Modules.eulerIntersectionNumber_eq_sum, twistedEulerChar_pushforward,
+    ← LineBundleClass.pullbackHom_apply, map_prod]
+
+/-- For an affine morphism `f : X ⟶ Y` over `k` and a quasi-coherent module `M` on `X`,
+intersecting classes on `Y` with `f_* M` is intersecting their pullbacks along `f` with `M`. -/
+@[simp]
+theorem eulerIntersectionNumber_pushforward_of_isAffineHom (f : X ⟶ Y) [IsAffineHom f]
+    [f.IsOver (Spec (.of k))] (M : X.Modules) [M.IsQuasicoherent] (a : ι → LineBundleClass Y) :
+    Modules.eulerIntersectionNumber k ((Modules.pushforward f).obj M) a =
+      Modules.eulerIntersectionNumber k M fun j ↦ LineBundleClass.pullback f (a j) := by
+  simp only [Modules.eulerIntersectionNumber_eq_sum, twistedEulerChar_pushforward_of_isAffineHom,
     ← LineBundleClass.pullbackHom_apply, map_prod]
 
 end AlgebraicGeometry.Scheme.Hom
@@ -318,6 +409,30 @@ theorem eulerIntersectionNumber_option (L : InvertibleSheaf X) (a : ι → LineB
   rw [eulerIntersectionNumber_def, eulerIntersectionNumber_def,
     Scheme.Modules.eulerIntersectionNumber_option, Scheme.Modules.eulerIntersectionNumber_congr
       (whiskerRightIso (InvertibleSheaf.trivialObjIsoUnit X) L.obj ≪≫ λ_ L.obj)]
+
+/-- **The self-intersection number of one class is `|ι|!` times the coefficient of `X^{|ι|}`.** If a
+polynomial `q` of degree at most `|ι|` satisfies `q(n) = χ(X, aⁿ)` for all `n ≤ |ι|`, then
+`(a^{|ι|})` is `|ι|!` times the coefficient of `X^{|ι|}` in `q`. -/
+theorem coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff {a : LineBundleClass X}
+    {q : Polynomial ℚ} (hq : q.natDegree ≤ Fintype.card ι)
+    (hqa : ∀ n ≤ Fintype.card ι, q.eval (n : ℚ) =
+      Scheme.Modules.twistedEulerChar k (InvertibleSheaf.trivial X).obj (a ^ n)) :
+    (eulerIntersectionNumber k (fun _ : ι ↦ a) : ℚ) =
+      (Fintype.card ι).factorial * q.coeff (Fintype.card ι) :=
+  Scheme.Modules.coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff k hq hqa
+
+/-- An isomorphism over `k` preserves numerical intersection numbers. -/
+@[simp]
+theorem eulerIntersectionNumber_pullback_of_isIso (f : X ⟶ Y) [IsIso f] [f.IsOver (Spec (.of k))]
+    (a : ι → LineBundleClass Y) :
+    eulerIntersectionNumber k (fun j ↦ pullback f (a j)) = eulerIntersectionNumber k a := by
+  rw [eulerIntersectionNumber_def, eulerIntersectionNumber_def,
+    ← f.eulerIntersectionNumber_pushforward k]
+  have := f.isIso_unitToPushforwardObjUnit_of_isIso_app inferInstance
+  exact Scheme.Modules.eulerIntersectionNumber_congr
+    ((Scheme.Modules.pushforward f).mapIso (InvertibleSheaf.trivialObjIsoUnit X) ≪≫
+      (asIso (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom)).symm ≪≫
+        (InvertibleSheaf.trivialObjIsoUnit Y).symm) a
 
 section Proper
 
@@ -384,6 +499,14 @@ theorem eulerIntersectionNumber_update_inv [DecidableEq ι]
       -eulerIntersectionNumber k (Function.update a i b) :=
   Scheme.Modules.eulerIntersectionNumber_update_inv k
     ((topologicalKrullDim_subspace_le X _).trans hX) a i b
+
+/-- Raising each class `aᵢ` to the power `nᵢ` multiplies the numerical intersection number by
+`∏ᵢ nᵢ`, on a proper scheme of dimension at most `|ι|`. -/
+theorem eulerIntersectionNumber_zpow (hX : topologicalKrullDim X ≤ Fintype.card ι)
+    (a : ι → LineBundleClass X) (n : ι → ℤ) :
+    eulerIntersectionNumber k (fun i ↦ a i ^ n i) = (∏ i, n i) * eulerIntersectionNumber k a :=
+  Scheme.Modules.eulerIntersectionNumber_zpow k ((topologicalKrullDim_subspace_le X _).trans hX)
+    a n
 
 end Proper
 
