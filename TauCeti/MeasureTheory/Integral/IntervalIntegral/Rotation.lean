@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.IntervalIntegral.Rotation
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Integrable.TaylorRemainder
+import TauCeti.Analysis.Optimization.LipschitzSmooth.Integrability
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
@@ -44,11 +44,9 @@ theorem ContDiff.integral_sub_integral_eq_integral_fderiv_rotation
   swap
   · simp [integral_of_not_completeSpace hF, intervalIntegral.integral_of_le (by positivity :
       (0 : ℝ) ≤ π / 2)]
-  have hint {Z : Ω → E} (hZ : MemLp Z 2 μ) : Integrable (fun ω ↦ f (Z ω)) μ := by
-    have hrem := hZ.integrable_add_sub_sub_fderiv (hf.differentiable one_ne_zero) hL 0
-    have hlin := (fderiv ℝ f 0).integrable_comp (hZ.integrable one_le_two)
-    simpa only [zero_add, sub_add_cancel] using (hrem.fun_add hlin).fun_add (integrable_const (f 0))
-  rw [← integral_sub (hint hY) (hint hX)]
+  have hsmooth := TauCeti.LipschitzSmoothWith.of_lipschitzWith_fderiv
+    (hf.differentiable one_ne_zero) hL
+  rw [← integral_sub (hsmooth.integrable_comp hY) (hsmooth.integrable_comp hX)]
   have hrot (ω : Ω) := hf.sub_eq_integral_fderiv_rotation (X ω, Y ω)
   simp only [ContinuousLinearMap.rotation_apply] at hrot
   simp_rw [hrot]

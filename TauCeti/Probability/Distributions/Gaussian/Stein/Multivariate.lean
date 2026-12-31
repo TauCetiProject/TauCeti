@@ -12,7 +12,6 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
@@ -21,6 +20,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Rotation
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
+import TauCeti.Probability.Stein.Multivariate
 
 /-!
 # Multivariate normal approximation by a Stein identity
@@ -44,51 +44,10 @@ open MeasureTheory ProbabilityTheory Real
 
 namespace TauCeti.Probability
 
-variable {Ω Ω' ι : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
-  {P : Measure Ω} {Q : Measure Ω'}
+variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [Fintype ι] [DecidableEq ι]
-  {X : Ω → EuclideanSpace ℝ ι} {Y : Ω' → EuclideanSpace ℝ ι}
+  {X : Ω → EuclideanSpace ℝ ι}
   {τ : ι → ι → Ω → ℝ} {C : Matrix ι ι ℝ}
-
-/-- Apply one row of the Stein identity after adding an independent random vector. -/
-private lemma integral_coord_mul_comp_smul_add [IsFiniteMeasure P] [IsFiniteMeasure Q]
-    (hX : MemLp X 2 P) (hY : MemLp Y 2 Q)
-    (i : ι) (hτ : ∀ j, Integrable (τ i j) P)
-    (hS : ∀ φ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ 1 φ → (∃ B, ∀ x, ‖fderiv ℝ φ x‖ ≤ B) →
-      ∫ ω, X ω i * φ (X ω) ∂P =
-        ∑ j, ∫ ω, fderiv ℝ φ (X ω) (EuclideanSpace.single j 1) * τ i j ω ∂P)
-    {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ 1 φ) {B : ℝ}
-    (hB : ∀ x, ‖fderiv ℝ φ x‖ ≤ B) (a b : ℝ) :
-    Integrable (fun z ↦ X z.1 i * φ (a • X z.1 + b • Y z.2)) (P.prod Q) ∧
-    (∀ j, Integrable (fun z ↦
-      fderiv ℝ φ (a • X z.1 + b • Y z.2) (EuclideanSpace.single j 1) * τ i j z.1)
-      (P.prod Q)) ∧
-    (∫ z, X z.1 i * φ (a • X z.1 + b • Y z.2) ∂P.prod Q) =
-      a * ∑ j, ∫ z, fderiv ℝ φ (a • X z.1 + b • Y z.2) (EuclideanSpace.single j 1) *
-        τ i j z.1 ∂P.prod Q := by
-  have hZ := ((hX.comp_fst Q).const_smul a).add ((hY.comp_snd P).const_smul b)
-  have hlip := lipschitzWith_of_norm_fderiv_le (hφ.differentiable one_ne_zero) hB
-  have hint : Integrable (fun z ↦ X z.1 i * φ (a • X z.1 + b • Y z.2)) (P.prod Q) :=
-    ((memLp_piLp_iff.1 hX i).comp_fst Q).integrable_mul
-      (hlip.comp_memLp_of_isFiniteMeasure hZ)
-  have hj (j : ι) : Integrable (fun z ↦
-      fderiv ℝ φ (a • X z.1 + b • Y z.2) (EuclideanSpace.single j 1) * τ i j z.1)
-      (P.prod Q) := by
-    refine ((hτ j).comp_fst Q).bdd_mul (c := B)
-      (((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp_aestronglyMeasurable
-        hZ.aestronglyMeasurable) (.of_forall fun z ↦ ?_)
-    exact (ContinuousLinearMap.le_opNorm _ _).trans (by simpa using hB _)
-  refine ⟨hint, hj, ?_⟩
-  rw [integral_prod_symm _ hint]
-  simp_rw [fun j ↦ integral_prod_symm _ (hj j)]
-  rw [← integral_finsetSum _ fun j _ ↦ (hj j).integral_prod_right, ← integral_const_mul]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  have he := hS (fun x ↦ φ (b • Y y + a • x)) (by fun_prop) ⟨‖a‖ * B, fun x ↦ by
-    rw [fderiv_comp_add_smul, norm_smul]
-    exact mul_le_mul_of_nonneg_left (hB _) (norm_nonneg _)⟩
-  simp_rw [fderiv_comp_add_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-    add_comm (b • Y y), mul_assoc, integral_const_mul, ← Finset.mul_sum] at he
-  exact he
 
 /-- A centred Gaussian vector satisfies the Stein identity with the constant matrix `C`. -/
 private lemma integral_coord_mul_gaussian (hC : C.PosSemidef) (i : ι)
@@ -129,9 +88,11 @@ private lemma abs_integral_velocity_mul_le [IsFiniteMeasure P]
   have hB (x) : ‖fderiv ℝ φ x‖ ≤ ∑ _j : ι, K :=
     ((fderiv ℝ φ x).opNorm_le_sum_norm_apply_orthonormalBasis
       (EuclideanSpace.basisFun ι ℝ)).trans (Finset.sum_le_sum fun j _ ↦ by simpa using hK x j)
-  obtain ⟨h₁, hj₁, e₁⟩ := integral_coord_mul_comp_smul_add hX hY i hτ hS hφ hB a b
-  obtain ⟨h₂, hj₂, e₂⟩ := integral_coord_mul_comp_smul_add (τ := fun k j _ ↦ C k j)
-    hY hX i (fun j ↦ integrable_const _) (integral_coord_mul_gaussian hC i) hφ hB b a
+  obtain ⟨h₁, hj₁, e₁⟩ :=
+    hX.integral_coord_mul_comp_smul_add_of_stein_identity hY i hτ hS hφ hB a b
+  obtain ⟨h₂, hj₂, e₂⟩ :=
+    hY.integral_coord_mul_comp_smul_add_of_stein_identity (τ := fun k j _ ↦ C k j) hX i
+      (fun j ↦ integrable_const _) (integral_coord_mul_gaussian hC i) hφ hB b a
   simp only [add_comm (b • _)] at h₂ hj₂ e₂
   simp_rw [← integral_prod_swap (μ := Q) (ν := P), Prod.fst_swap, Prod.snd_swap] at e₂
   have hi : Integrable (fun z ↦ z.2 i * φ (a • X z.1 + b • z.2)) (P.prod Q) := h₂.swap
