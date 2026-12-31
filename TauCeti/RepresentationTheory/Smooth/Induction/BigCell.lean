@@ -62,6 +62,8 @@ measure, so that the coefficients can be any commutative ring.
 * `TauCeti.SmoothRep.coinvariantsMk_cellSection_eq_zero_iff`: the map `x ↦ [f_{U,x}]` is injective.
 * `TauCeti.SmoothRep.exists_coinvariantsMk_cellSection_eq`: its image contains the class of every
   `f` with `f 1 = 0` and with compact support modulo `P`.
+* `TauCeti.SmoothRep.nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell`: if `N`
+  acts trivially on `X`, then `(Ind_P^G X)_N` is, as a module, the sum of two copies of `X`.
 
 ## References
 
@@ -534,6 +536,42 @@ theorem exists_coinvariantsMk_cellSection_eq (hUN : U ≤ N)
     (K l).subtype) (hKA l) f).val.val w), ?_⟩
   rw [map_smul, map_smul, ← coinvariantsMk_cellSection_eq_relIndex_smul h hUl hlN ho hc (hKo l)
     (hKc l), ← hav, coinvariantsMk_smoothAverage _ (hKA l) hlN]
+
+include h hK hN hKo hKc hKA in
+/-- If `N` acts trivially on `X` and `G ⧸ P` is compact, then the coinvariants of `N` in `Ind_P^G X`
+are, as a module, the sum of two copies of `X`: evaluation at `1` maps them onto `X`, the classes of
+the cell sections `f_{U,x}` are the kernel, and the classes of their translates by `w` give a linear
+section. -/
+theorem nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell [CompactSpace (G ⧸ P)]
+    (hX : ∀ p : P, (p : G) ∈ N → X.obj.ρ p = 1) :
+    Nonempty (Coinvariants (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ≃ₗ[A]
+      X.obj × X.obj) := by
+  obtain ⟨i⟩ := ‹Nonempty κ›
+  have hUN : K i ≤ N := hN ▸ le_iSup K i
+  set ρ := ((indFunctor.{u, v, w'} A P).obj X).obj.ρ
+  let f := Coinvariants.mk (ρ.comp N.subtype) ∘ₗ cellSection h hUN (hKo i) (hKc i)
+  -- Evaluation at `1` is invariant under `N`, so it descends to the coinvariants.
+  have hinv (n : N) : indEval P X 1 ∘ₗ (ρ.comp N.subtype) n = indEval P X 1 := by
+    ext k
+    have hk := indFunctor_obj_apply_mul X k ⟨n, h.le n.property⟩ 1
+    rw [mul_one, hX _ n.property, one_apply_eq_self] at hk
+    rw [LinearMap.comp_apply, indEval_apply, indEval_apply, MonoidHom.comp_apply,
+      indFunctor_obj_ρ_apply_val_val, one_mul]
+    exact hk
+  let g := Coinvariants.lift (ρ.comp N.subtype) (indEval P X 1) hinv
+  have hf : Injective f := (injective_iff_map_eq_zero f).2 fun x ↦
+    (coinvariantsMk_cellSection_eq_zero_iff h hK hN hKo hKc hKA hUN (hKo i) (hKc i)).1
+  have hex : Exact f g := fun y ↦ by
+    obtain ⟨k, rfl⟩ := Coinvariants.mk_surjective _ y
+    rw [Coinvariants.lift_mk, indEval_apply]
+    refine ⟨fun hk ↦ exists_coinvariantsMk_cellSection_eq h hK hN hKo hKc hKA hUN (hKo i) (hKc i)
+      (isClosed_coindSupport_of_mem_smoothVectors k.property).isCompact hk, fun ⟨x, hx⟩ ↦ ?_⟩
+    rw [← indEval_apply, ← Coinvariants.lift_mk (ρ.comp N.subtype) (indEval P X 1) hinv, ← hx,
+      LinearMap.comp_apply, Coinvariants.lift_mk, indEval_apply, cellSection_apply_one]
+  refine ⟨(hex.splitSurjectiveEquiv hf ⟨Coinvariants.mk (ρ.comp N.subtype) ∘ₗ ρ w ∘ₗ
+    cellSection h hUN (hKo i) (hKc i), LinearMap.ext fun x ↦ ?_⟩).val⟩
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, Coinvariants.lift_mk,
+    indEval_apply, ρ_weyl_cellSection_apply_one, LinearMap.id_apply]
 
 end Exhaustion
 

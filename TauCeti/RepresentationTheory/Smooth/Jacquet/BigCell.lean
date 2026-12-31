@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.BigCell
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized
 public import TauCeti.RepresentationTheory.Smooth.Twist.Res
 import TauCeti.Algebra.Homology.Ext.Realization
+import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.RepresentationTheory.Smooth.Center.Ext
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Twist
 
@@ -360,42 +361,38 @@ theorem shortExact_normalizedBigCellHom_counit [CompactSpace (G ⧸ P)]
       (normalizedJacquetAdjunction_def A φ ι hι hN hP hmodN hq hmod r)).trans
         (Category.comp_id _).symm)
 
-include h hι hα hN hr hinv hmodN hK hNK hKo hKc hKA in
+include h hN hmodN hK hNK hKo hKc hKA in
 /-- The normalized Jacquet module of `i_P^G W` is, as a module, the sum of two copies of the module
-of `W`, under the hypotheses of `shortExact_normalizedBigCellHom_counit`. A linear section of the
-counit sends `x` to the class of the translate by `w` of the cell section `f_{U,x}`. -/
+of `W`, if `G ⧸ P` is compact and `N` is a directed union of compact open subgroups of invertible
+pro-order. This holds for every unit `r`, for instance for the unnormalized functors with
+`r = 1`. -/
 theorem nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell
     [CompactSpace (G ⧸ P)] (W : SmoothRep.{max v w'} A M) :
     Nonempty (((normalizedJacquetFunctor A ι hP hq hmod r).obj
       ((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
         ((normalizedParabolicInd.{u, v, v', w'} A φ hP hq hmod r).obj W))).obj ≃ₗ[A]
           W.obj × W.obj) := by
-  obtain ⟨i⟩ := ‹Nonempty κ›
-  have hUN : K i ≤ N := hNK ▸ le_iSup K i
-  have hS := shortExact_normalizedBigCellHom_counit.{u, v, v', w'} h hUN (hKo i) (hKc i) φ ι hι hP
-    hq hmod α hα hN hK hNK hKo hKc hKA hr hinv hmodN W
-  -- The source of `f` is the module of `W^α`, a restriction of `W`. It is the module of `W` by
-  -- unfolding `resFunctor` (`resFunctor_obj_obj`), and this gives the first copy of `W`.
-  let f : W.obj →ₗ[A] _ := ((normalizedBigCellHom.{u, v, v', w'} h hUN (hKo i) (hKc i) φ ι hι hP hq
-    hmod α hα hr hinv).app W).hom.hom.toLinearMap
-  let g := ((normalizedJacquetAdjunction.{u, v, v', w'} A φ ι hι hN hP hmodN hq hmod r).counit.app
-    W).hom.hom.toLinearMap
-  have hex : Function.Exact f g := (exact_iff_function_exact _).1 hS.exact
-  have hf : Function.Injective f := (mono_iff_injective _).1 hS.mono_f
-  -- The class of the translate by `w` of the cell section of `x` is a linear section of `g`.
-  let X := (twist _ (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r)).obj ((resFunctor A φ).obj
-    W)
-  let s := mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N] ∘ₗ
-    ((indFunctor.{u, v, w'} A P).obj X).obj.ρ w ∘ₗ cellSection h hUN (hKo i) (hKc i)
-  have hs (x : X.obj) : g (s x) = x :=
-    (normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk φ ι hι hN hP hmodN hq hmod r W
-      _).trans (ρ_weyl_cellSection_apply_one h hUN (hKo i) (hKc i) x)
-  exact ⟨(hex.splitSurjectiveEquiv hf ⟨s, LinearMap.ext hs⟩).val⟩
+  have hδ := Subgroup.isSmoothCharacter_modulusChar hP hq hmod r
+  let X := (twist _ hδ).obj ((resFunctor A φ).obj W)
+  -- On `N` the character is trivial and `φ` is `1`. The module of `X` is that of `W` by unfolding
+  -- `twist` and `resFunctor`, so the equations are composed as terms and not by `rw`.
+  have hX (p : P) (hp : (p : G) ∈ N) : X.obj.ρ p = 1 := LinearMap.ext fun x ↦ by
+    have h₁ (y : W.obj) : N.modulusChar hP hq hmod r p • W.obj.ρ (φ p) y = y := by
+      rw [Subgroup.modulusChar_apply_eq_one hP hq hmod r (hmodN p hp), one_smul,
+        show φ p = 1 from hN.le (Subgroup.mem_subgroupOf.2 hp), map_one, one_apply_eq_self]
+    exact ((twist_obj_resFunctor_obj_ρ_apply hδ φ W p x).trans (h₁ x)).trans
+      (one_apply_eq_self x).symm
+  obtain ⟨e⟩ := nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell.{u, v, w'} h hK
+    hNK hKo hKc hKA hX
+  -- By unfolding the functors, the module of the Jacquet module is that of the coinvariants of
+  -- `N.subgroupOf P`, and the module of `X` is that of `W`.
+  exact ⟨(Submodule.quotEquivOfEq _ _ (coinvariantsKer_comp_subtype_subgroupOf
+    ((indFunctor.{u, v, w'} A P).obj X).obj.ρ h.le)).trans e⟩
 
-include h hι hα hN hr hinv hmodN hK hNK hKo hKc hKA in
+include h hN hmodN hK hNK hKo hKc hKA in
 /-- If `W` is free over a nontrivial ring, then the rank of the normalized Jacquet module of
 `i_P^G W` is twice the rank of `W`, under the hypotheses of
-`shortExact_normalizedBigCellHom_counit`. -/
+`nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell`. -/
 theorem finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCell [Nontrivial A]
     [CompactSpace (G ⧸ P)] (W : SmoothRep.{max v w'} A M) [Module.Free A W.obj] :
     Module.finrank A ((normalizedJacquetFunctor A ι hP hq hmod r).obj
@@ -404,12 +401,8 @@ theorem finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCel
           2 * Module.finrank A W.obj := by
   obtain ⟨e⟩ :=
     nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell
-      h φ ι hι hP hq hmod α hα hN hK hNK hKo hKc hKA hr hinv hmodN W
-  rw [e.finrank_eq]
-  by_cases hW : Module.Finite A W.obj
-  · rw [Module.finrank_prod, two_mul]
-  · rw [Module.finrank_of_not_finite hW, Module.finrank_of_not_finite fun h' ↦ hW
-      (Module.Finite.of_surjective (LinearMap.fst A W.obj W.obj) Prod.fst_surjective), mul_zero]
+      h φ ι hP hq hmod hN hK hNK hKo hKc hKA hmodN W (r := r)
+  rw [e.finrank_eq, Module.finrank_prod_self]
 
 /-! ### The sequence for a character -/
 

@@ -40,6 +40,9 @@ Over a field this is the condition `χ^w ≠ χ`. The sequence need not split if
 
 * `TauCeti.SmoothRep.shortExact_gl2NormalizedBigCellHom_counit`: the exact sequence for a smooth
   representation of `T`.
+* `nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two_linearEquiv_prod`, in the
+  namespace `TauCeti.SmoothRep`: the module of `r_B(i_B W)` is `W × W` if `q` is a unit in `A`, for
+  every unit `r`.
 * `TauCeti.SmoothRep.finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two`: if `W` is
   free, then the rank of `r_B(i_B W)` is twice the rank of `W`.
 * `TauCeti.SmoothRep.shortExact_gl2NormalizedBigCellHom_counit_smoothRep`: the exact sequence for a
@@ -74,8 +77,8 @@ variable {F : Type v} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarch
   {A : Type u} [CommRing A] {r : Aˣ}
 
 /-- The upper unitriangular matrices in `GL₂(F)` are a directed union of compact open subgroups of
-pro-order invertible in `A`, since `q = r²` is a unit in `A`. -/
-private theorem exists_exhaustion_of_sq_eq (hr : (r : A) ^ 2 = Nat.card 𝓀[F]) :
+pro-order invertible in `A`, if `q` is a unit in `A`. -/
+private theorem exists_exhaustion (hq : IsUnit (Nat.card 𝓀[F] : A)) :
     ∃ K : ℕ → Subgroup (GL (Fin 2) F), Directed (· ≤ ·) K ∧
       unitriangularSubgroup (id : Fin 2 → Fin 2) F = ⨆ i, K i ∧
       (∀ i, IsOpen ((K i).subgroupOf (unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
@@ -83,7 +86,7 @@ private theorem exists_exhaustion_of_sq_eq (hr : (r : A) ^ 2 = Nat.card 𝓀[F])
       (∀ i, IsCompact (K i : Set (GL (Fin 2) F))) ∧ ∀ i, HasUnitProOrder A (K i) :=
   let ⟨K, hK, hNK, hKi⟩ :=
     exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F)
-      (id : Fin 2 → Fin 2) (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
+      (id : Fin 2 → Fin 2) (FiniteField.isUnit_natCast_natCard_iff.1 hq)
   ⟨K, hK.directed_le, hNK, fun i ↦ (hKi i).1, fun i ↦ (hKi i).2.1, fun i ↦ (hKi i).2.2⟩
 
 section BigCell
@@ -144,45 +147,41 @@ theorem shortExact_gl2NormalizedBigCellHom_counit
     (W : SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F)) :
     (ShortComplex.mk _ _
       (gl2NormalizedBigCellHom_app_comp_counit_app.{u, v, w} hUN ho hc hr W)).ShortExact := by
-  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion_of_sq_eq hr
+  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion (hr ▸ r.isUnit.pow 2)
   simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
   exact shortExact_normalizedBigCellHom_counit _ _ _ _ _ _ _ _ _ _ _ _ _ hK hNK hKo hKc hKA _ _ _
     W
 
 end BigCell
 
-/-- The Jacquet module of `i_B W` is, as a module, the sum of two copies of the module of `W`. -/
+/-- The Jacquet module of `i_B W` is, as a module, the sum of two copies of the module of `W`, if
+`q` is a unit in `A`. The unit `r` in the normalization is arbitrary. -/
 theorem nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two_linearEquiv_prod
-    (hr : (r : A) ^ 2 = Nat.card 𝓀[F])
+    (hq : IsUnit (Nat.card 𝓀[F] : A))
     (W : SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F)) :
     Nonempty (((normalizedJacquetFunctorGL.{u, v, 0, max v w} A id r).obj
       ((normalizedParabolicIndGL.{u, v, 0, w} A (id : Fin 2 → Fin 2) r).obj W)).obj ≃ₗ[A]
         W.obj × W.obj) := by
-  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion_of_sq_eq hr
+  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion hq
   exact
     nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell.{u,
-      v, v, w} hasOpenBigCell_gl2WeylElement _ _ (fun g ↦ (continuousLeviProjection_apply _).trans
-        (leviProjection_inclusion g)) _ _ _ (gl2WeylConj F) gl2WeylElement_mul_eq_gl2WeylConj_mul
-          (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) hK hNK hKo hKc hKA hr
-            conjModulus_gl2WeylConj (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp)
-              W
+      v, v, w} hasOpenBigCell_gl2WeylElement _ _ _ _ _
+        (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) hK hNK hKo hKc hKA
+          (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp) W
 
-/-- If `W` is free over a nontrivial ring, then the rank of the Jacquet module of `i_B W` is twice
-the rank of `W`. -/
+/-- If `W` is free over a nontrivial ring in which `q` is a unit, then the rank of the Jacquet
+module of `i_B W` is twice the rank of `W`. -/
 theorem finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two [Nontrivial A]
-    (hr : (r : A) ^ 2 = Nat.card 𝓀[F])
+    (hq : IsUnit (Nat.card 𝓀[F] : A))
     (W : SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F)) [Module.Free A W.obj] :
     Module.finrank A ((normalizedJacquetFunctorGL.{u, v, 0, max v w} A id r).obj
       ((normalizedParabolicIndGL.{u, v, 0, w} A (id : Fin 2 → Fin 2) r).obj W)).obj =
         2 * Module.finrank A W.obj := by
-  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion_of_sq_eq hr
+  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion hq
   exact finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCell.{u, v, v, w}
-    hasOpenBigCell_gl2WeylElement _ _
-      (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g)) _ _ _
-        (gl2WeylConj F) gl2WeylElement_mul_eq_gl2WeylConj_mul
-          (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) hK hNK hKo hKc hKA hr
-            conjModulus_gl2WeylConj (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp)
-              W
+    hasOpenBigCell_gl2WeylElement _ _ _ _ _
+      (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) hK hNK hKo hKc hKA
+        (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp) W
 
 section Characters
 
@@ -210,7 +209,7 @@ of normalized Frobenius reciprocity. -/
 theorem shortExact_gl2NormalizedBigCellHom_counit_smoothRep :
     (ShortComplex.mk _ _ (resSmoothRepIso_inv_gl2NormalizedBigCellHom_app_comp_counit_app.{v, w}
       hUN ho hc hr hχ)).ShortExact := by
-  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion_of_sq_eq hr
+  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion (hr ▸ r.isUnit.pow 2)
   simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
   exact shortExact_normalizedBigCellHom_counit_smoothRep _ _ _ _ _ _ _ _ _ _ _ _ _ hK hNK hKo
     hKc _ _ _ hχ hKA
@@ -222,7 +221,7 @@ theorem nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_su
     Nonempty (ShortComplex.mk _ _
       (resSmoothRepIso_inv_gl2NormalizedBigCellHom_app_comp_counit_app.{v, w}
         hUN ho hc hr hχ)).Splitting := by
-  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion_of_sq_eq hr
+  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion (hr ▸ r.isUnit.pow 2)
   have := isMulCommutative_leviSubgroup_of_injective (Function.injective_id (α := Fin 2)) F
   simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
   exact nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_isUnit_sub _ _ _ _ _ _ _ _ _ _
@@ -246,15 +245,16 @@ theorem
     hUN ho hc hr hχ t ht
   ⟨s.isoBinaryBiproduct⟩
 
-/-- Over a nontrivial ring, the Jacquet module of a principal series of `GL₂` has rank two. -/
+/-- Over a nontrivial ring in which `q` is a unit, the Jacquet module of a principal series of `GL₂`
+has rank two. -/
 theorem finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two_smoothRep [Nontrivial A]
-    (hr : (r : A) ^ 2 = Nat.card 𝓀[F]) (hχ : IsSmoothCharacter χ) :
+    (hq : IsUnit (Nat.card 𝓀[F] : A)) (hχ : IsSmoothCharacter χ) :
     Module.finrank A ((normalizedJacquetFunctorGL.{max v w, v, 0, max v w} A id r).obj
         ((normalizedParabolicIndGL.{max v w, v, 0, w} A (id : Fin 2 → Fin 2) r).obj
           hχ.smoothRep)).obj = 2 := by
   -- The module of `hχ.smoothRep` is `A`.
   have : Module.Free A hχ.smoothRep.obj := inferInstanceAs (Module.Free A A)
-  exact (finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two.{max v w, v, w} hr
+  exact (finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two.{max v w, v, w} hq
     hχ.smoothRep).trans (congrArg (2 * ·) (Module.finrank_self A))
 
 variable {k : Type max v w} [Field k] {r : kˣ} {χ : leviSubgroup (id : Fin 2 → Fin 2) F →* kˣ}
@@ -270,7 +270,7 @@ theorem nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_ne
     Nonempty (ShortComplex.mk _ _
       (resSmoothRepIso_inv_gl2NormalizedBigCellHom_app_comp_counit_app.{v, w}
         hUN ho hc hr hχ)).Splitting := by
-  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion_of_sq_eq hr
+  obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion (hr ▸ r.isUnit.pow 2)
   have := isMulCommutative_leviSubgroup_of_injective (Function.injective_id (α := Fin 2)) F
   simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
   exact nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_ne _ _ _ _ _ _ _ _ _ _ _ _ _
