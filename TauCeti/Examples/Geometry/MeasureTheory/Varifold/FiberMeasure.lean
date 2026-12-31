@@ -67,9 +67,8 @@ theorem ae_fiberMeasure_lineVarifold_add (P Q : grassmannian ℝ E k)
     set μ := (volume : Measure ℝ).map fun t ↦ (⟨a + t • u, by simp⟩ : (⊤ : Opens E))
     have hfst : (μ.prod (Measure.dirac P) + μ.prod (Measure.dirac Q)).fst = (2 : ℝ≥0∞) • μ := by
       rw [Measure.fst_add, Measure.fst_prod, Measure.fst_prod, two_smul]
-    rw [hfst, Measure.prod_smul_left, Measure.prod_add, Measure.prod_smul_right,
-      Measure.prod_smul_right, smul_add, smul_smul, smul_smul,
-      ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_smul, one_smul]
+    simp only [hfst, Measure.prod_smul_left, Measure.prod_add, Measure.prod_smul_right, smul_smul,
+      ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_smul]
   filter_upwards [compProd_eq_iff_ae_eq_fiberMeasure.1 h] with x hx
   rw [← hx, Kernel.const_apply]
 

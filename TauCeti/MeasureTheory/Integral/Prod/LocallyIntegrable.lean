@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Topology.ContinuousMap.Compact
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Parameter integrals of locally integrable functions
@@ -79,15 +79,15 @@ theorem Continuous.integrableAtFilter_comap_fst {X Y F : Type*} [TopologicalSpac
     [NormedAddCommGroup F] [SecondCountableTopologyEither (X × Y) F] {f : X × Y → F}
     (hf : Continuous f) (ρ : Measure (X × Y)) [IsLocallyFiniteMeasure ρ.fst] (x : X) :
     IntegrableAtFilter f ((𝓝 x).comap Prod.fst) ρ := by
-  let g : C(X, C(Y, F)) := ContinuousMap.curry ⟨f, hf⟩
-  have hbdd : ∀ᶠ z in 𝓝 x, ‖g z‖ < ‖g x‖ + 1 :=
-    g.continuous.norm.continuousAt.eventually_lt_const (lt_add_one _)
+  obtain ⟨C, hC⟩ := exists_gt ‖ContinuousMap.curry ⟨f, hf⟩ x‖
+  have hbdd : ∀ᶠ z in 𝓝 x, ∀ y, ‖f (z, y)‖ < C :=
+    ContinuousMap.eventually_forall_norm_lt_of_norm_curry_lt ⟨f, hf⟩ hC
   obtain ⟨s, hs, hsfin⟩ := ρ.fst.finiteAt_nhds x
   obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 (inter_mem hs hbdd)
   have htfin : ρ (Prod.fst ⁻¹' t) ≠ ⊤ := by
     rw [← Measure.fst_apply ht.measurableSet]
     exact ((measure_mono (hts.trans inter_subset_left)).trans_lt hsfin).ne
-  refine ⟨_, preimage_mem_comap (ht.mem_nhds hxt), Measure.integrableOn_of_bounded
-    (M := ‖g x‖ + 1) htfin hf.aestronglyMeasurable
+  refine ⟨_, preimage_mem_comap (ht.mem_nhds hxt), Measure.integrableOn_of_bounded (M := C)
+    htfin hf.aestronglyMeasurable
     ((ae_restrict_iff' (measurable_fst ht.measurableSet)).2 (Eventually.of_forall fun p hp ↦ ?_))⟩
-  exact ((g p.1).norm_coe_le_norm p.2).trans (le_of_lt (hts hp).2)
+  exact ((hts hp).2 p.2).le

@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.Kernel.Finite
 import Mathlib.Probability.Kernel.MeasurableIntegral
-import Mathlib.Topology.ContinuousMap.Compact
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Integration against kernels
@@ -73,15 +73,15 @@ theorem _root_.Continuous.locallyIntegrable_integral_kernel {X Y F : Type*} [Top
     [NormedAddCommGroup F] [NormedSpace ℝ F] [SecondCountableTopologyEither (X × Y) F]
     {f : X × Y → F} (hf : Continuous f) (κ : Kernel X Y) [IsFiniteKernel κ] (μ : Measure X)
     [IsLocallyFiniteMeasure μ] : LocallyIntegrable (fun x ↦ ∫ y, f (x, y) ∂κ x) μ := fun x ↦ by
-  let g : C(X, C(Y, F)) := ContinuousMap.curry ⟨f, hf⟩
-  have hbdd : ∀ᶠ z in 𝓝 x, ‖g z‖ < ‖g x‖ + 1 :=
-    g.continuous.norm.continuousAt.eventually_lt_const (lt_add_one _)
+  obtain ⟨C, hC⟩ := exists_gt ‖ContinuousMap.curry ⟨f, hf⟩ x‖
+  have hbdd : ∀ᶠ z in 𝓝 x, ∀ y, ‖f (z, y)‖ < C :=
+    ContinuousMap.eventually_forall_norm_lt_of_norm_curry_lt ⟨f, hf⟩ hC
   refine (μ.finiteAt_nhds x).integrableAtFilter
     hf.stronglyMeasurable.integral_kernel_prod_right'.stronglyMeasurableAtFilter
-    (isBoundedUnder_of_eventually_le (a := κ.bound.toReal * (‖g x‖ + 1)) ?_)
+    (isBoundedUnder_of_eventually_le (a := κ.bound.toReal * C) ?_)
   filter_upwards [hbdd] with z hz
-  exact κ.norm_integral_le_bound_mul (by positivity)
-    (Eventually.of_forall fun y ↦ ((g z).norm_coe_le_norm y).trans hz.le)
+  exact κ.norm_integral_le_bound_mul ((norm_nonneg _).trans hC.le)
+    (Eventually.of_forall fun y ↦ (hz y).le)
 
 /-- The integrals of a jointly measurable function `f` over the sections of a measurable set `D`,
 against an s-finite kernel `κ`, depend measurably on the point `a`. Mathlib's

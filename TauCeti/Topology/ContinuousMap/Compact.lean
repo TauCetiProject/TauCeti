@@ -44,6 +44,9 @@ when the domain is nonempty. A real-valued one is bounded in absolute value by i
 norm. Consequently a cost `f x + f y - 2 m`, whose level `m` moves by at most the supremum norm
 of the change of `f`, moves by at most four times that norm.
 
+If `Y` is compact, a strict bound for the norm of a continuous function on `{x} × Y` also holds on
+`{z} × Y` for all `z` near `x`.
+
 Between pseudometric spaces, with compact domain, the continuous maps which have two points at
 distance at most `δ` with images at distance at least `η` form a closed set.
 
@@ -66,6 +69,8 @@ distance at most `δ` with images at distance at least `η` form a closed set.
   supremum norm when the level `m` is `1`-Lipschitz.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
+* `ContinuousMap.eventually_forall_norm_lt_of_norm_curry_lt`: for `Y` compact and `f` continuous on
+  `X × Y`, a strict bound for `‖f (x, ·)‖` bounds `‖f (z, y)‖` for all `y` and all `z` near `x`.
 * `ContinuousMap.isClosed_setOf_exists_dist_le_and_le_dist`: the maps with two points at distance
   at most `δ` whose images are at distance at least `η` form a closed set.
 * `Homeomorph.compLinearIsometryEquiv`: precomposition with a homeomorphism `X ≃ₜ Y` of compact
@@ -189,6 +194,14 @@ theorem exists_norm_coe_eq_norm {E : Type*} [CompactSpace X] [Nonempty X]
     isCompact_univ.exists_isMaxOn Set.univ_nonempty f.continuous.norm.continuousOn
   exact ⟨x, le_antisymm (f.norm_coe_le_norm x)
     (f.norm_le_of_nonempty.mpr fun y ↦ hx (Set.mem_univ y))⟩
+
+/-- Let `Y` be compact and `f` continuous on `X × Y`. If the supremum norm of `f (x, ·)` is less
+than `C`, then `‖f (z, y)‖ < C` for all `z` near `x` and all `y`. -/
+theorem eventually_forall_norm_lt_of_norm_curry_lt {Y E : Type*} [TopologicalSpace Y]
+    [CompactSpace Y] [SeminormedAddCommGroup E] (f : C(X × Y, E)) {x : X} {C : ℝ}
+    (hC : ‖f.curry x‖ < C) : ∀ᶠ z in nhds x, ∀ y, ‖f (z, y)‖ < C :=
+  (f.curry.continuous.norm.continuousAt.eventually_lt_const hC).mono fun z hz y ↦
+    ((f.curry z).norm_coe_le_norm y).trans_lt hz
 
 /-- Point evaluation on `C(K, E)` has operator norm at most `1`. -/
 theorem norm_evalCLM_le_one {K 𝕜 E : Type*} [TopologicalSpace K] [CompactSpace K]
