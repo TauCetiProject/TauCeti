@@ -91,9 +91,13 @@ it is a corollary of the analytic density theorem, proved in
   `0`.
 * `TauCeti.mul_mem_representativeSubmodule`, `TauCeti.star_mem_representativeSubmodule`: the same
   closure properties for their span.
+* `TauCeti.comp_mulRight_mem_representativeSubmodule`,
+  `TauCeti.comp_mulLeft_mem_representativeSubmodule`: `𝓡(G)` is stable under translation on either
+  side.
 * `ContRepresentation.character_mem_representativeSubmodule`: characters lie in `𝓡(G)`.
 * `TauCeti.finiteDimensional_span_range_comp_mulRight`: the right translates of a function in
   `𝓡(G)` span a finite-dimensional space.
+* `TauCeti.finiteDimensional_span_range_comp_mulLeft`: so do its left translates.
 
 The uniform density of this algebra in `C(G)` is the analytic core of Peter-Weyl. The mathematical
 development follows Daniel Bump, *Lie Groups*, second edition, Chapter 2, and
@@ -175,28 +179,52 @@ section Translation
 
 variable {𝕜 G : Type*} [RCLike 𝕜] [Monoid G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 
+omit [SeparatelyContinuousMul G] in
+/-- If the composites of every matrix coefficient with the maps `φ i` lie in a finite-dimensional
+space, then so do those of every function in `𝓡(G)`. -/
+private theorem finiteDimensional_span_range_comp {ι : Type*} (φ : ι → C(G, G))
+    (h : ∀ (n : ℕ) (π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin n))) (hπ : Continuous π)
+      (v w : EuclideanSpace 𝕜 (Fin n)), ∃ W : Submodule 𝕜 C(G, 𝕜), FiniteDimensional 𝕜 W ∧
+        ∀ i, (matrixCoeff π hπ v w).comp (φ i) ∈ W)
+    {f : C(G, 𝕜)} (hf : f ∈ representativeSubmodule 𝕜 G) :
+    FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range fun i ↦ f.comp (φ i))) := by
+  suffices hle : representativeSubmodule 𝕜 G ≤ finiteSpanRangeSubmodule fun i ↦
+      (ContinuousMap.compRightAlgHom 𝕜 𝕜 (φ i)).toLinearMap by
+    have hT : (fun i ↦ (ContinuousMap.compRightAlgHom 𝕜 𝕜 (φ i)).toLinearMap f) =
+        fun i ↦ f.comp (φ i) := by simp
+    have h := mem_finiteSpanRangeSubmodule.1 (hle hf)
+    rwa [hT] at h
+  refine Submodule.span_le.2 ?_
+  rintro _ ⟨n, π, hπ, v, w, rfl⟩
+  obtain ⟨W, _, hW⟩ := h n π hπ v w
+  rw [SetLike.mem_coe, mem_finiteSpanRangeSubmodule]
+  refine Submodule.finiteDimensional_of_le (S₂ := W) (Submodule.span_le.2 ?_)
+  rintro _ ⟨i, rfl⟩
+  simpa using hW i
+
 /-- **The right translates of a function in `𝓡(G)` span a finite-dimensional space.** For a
 matrix coefficient of a representation on `V`, they are matrix coefficients of the same
 representation with the same second vector, so their span has dimension at most `dim V`. -/
 theorem finiteDimensional_span_range_comp_mulRight {f : C(G, 𝕜)}
     (hf : f ∈ representativeSubmodule 𝕜 G) :
     FiniteDimensional 𝕜
-      (Submodule.span 𝕜 (Set.range fun g : G => f.comp (ContinuousMap.mulRight g))) := by
-  suffices hle : representativeSubmodule 𝕜 G ≤ finiteSpanRangeSubmodule fun g : G =>
-      (ContinuousMap.compRightAlgHom 𝕜 𝕜 (ContinuousMap.mulRight g)).toLinearMap by
-    have hT : (fun g : G =>
-        (ContinuousMap.compRightAlgHom 𝕜 𝕜 (ContinuousMap.mulRight g)).toLinearMap f) =
-        fun g => f.comp (ContinuousMap.mulRight g) := by
-      simp
-    have h := mem_finiteSpanRangeSubmodule.1 (hle hf)
-    rwa [hT] at h
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨n, π, hπ, v, w, rfl⟩
-  rw [SetLike.mem_coe, mem_finiteSpanRangeSubmodule]
-  refine Submodule.finiteDimensional_of_le (S₂ := LinearMap.range ((matrixCoeffₛₗ π hπ).flip w))
-    (Submodule.span_le.2 ?_)
-  rintro _ ⟨g, rfl⟩
-  exact ⟨π g v, by simp⟩
+      (Submodule.span 𝕜 (Set.range fun g : G => f.comp (ContinuousMap.mulRight g))) :=
+  finiteDimensional_span_range_comp _ (fun _ π hπ v w ↦
+    ⟨LinearMap.range ((matrixCoeffₛₗ π hπ).flip w), inferInstance,
+      fun g ↦ by exact ⟨π g v, by simp⟩⟩) hf
+
+/-- **The left translates of a function in `𝓡(G)` span a finite-dimensional space.** For a
+matrix coefficient of a representation on `V`, they are matrix coefficients of the same
+representation with the same first vector, so their span has dimension at most `dim V`. The
+translates are by any family `g` of elements, such as `g ↦ g⁻¹` on a group. -/
+theorem finiteDimensional_span_range_comp_mulLeft {f : C(G, 𝕜)}
+    (hf : f ∈ representativeSubmodule 𝕜 G) {ι : Type*} (g : ι → G) :
+    FiniteDimensional 𝕜
+      (Submodule.span 𝕜 (Set.range fun i ↦ f.comp (ContinuousMap.mulLeft (g i)))) :=
+  finiteDimensional_span_range_comp _ (fun _ π hπ v w ↦
+    ⟨LinearMap.range (matrixCoeffₛₗ π hπ v), inferInstance, fun i ↦
+      ⟨(π (g i)).adjoint w, by
+        rw [matrixCoeffₛₗ_apply_apply, matrixCoeff_comp_mulLeft_adjoint]⟩⟩) hf
 
 end Translation
 
@@ -258,6 +286,22 @@ theorem mem_representativeSubmodule_iff {f : C(G, 𝕜)} :
     obtain ⟨n, π, hπ, v, w, rfl⟩ := isRepresentative_iff.1 hf
     rw [← matrixCoeff_smul_right]
     exact isRepresentative_matrixCoeff _ _ _ _
+
+/-- **`𝓡(G)` is stable under right translation.** -/
+theorem comp_mulRight_mem_representativeSubmodule [SeparatelyContinuousMul G] {f : C(G, 𝕜)}
+    (hf : f ∈ representativeSubmodule 𝕜 G) (g : G) :
+    f.comp (ContinuousMap.mulRight g) ∈ representativeSubmodule 𝕜 G := by
+  obtain ⟨n, π, hπ, v, w, rfl⟩ := mem_representativeSubmodule_iff.1 hf
+  rw [matrixCoeff_comp_mulRight]
+  exact matrixCoeff_mem_representativeSubmodule _ _ _ _
+
+/-- **`𝓡(G)` is stable under left translation.** -/
+theorem comp_mulLeft_mem_representativeSubmodule [SeparatelyContinuousMul G] {f : C(G, 𝕜)}
+    (hf : f ∈ representativeSubmodule 𝕜 G) (g : G) :
+    f.comp (ContinuousMap.mulLeft g) ∈ representativeSubmodule 𝕜 G := by
+  obtain ⟨n, π, hπ, v, w, rfl⟩ := mem_representativeSubmodule_iff.1 hf
+  rw [matrixCoeff_comp_mulLeft_adjoint]
+  exact matrixCoeff_mem_representativeSubmodule _ _ _ _
 
 /-- **A product of representative functions is representative**: the product of a matrix coefficient
 of `π` and one of `ρ` is a matrix coefficient of `π ⊗ ρ`. -/

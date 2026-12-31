@@ -43,12 +43,9 @@ parameters the reading fails; at `k = 0` the exponent `q ^ 2` is `1` and the fix
 of `A`. Only the containment is proved; no reverse containment is claimed, and nothing here
 asserts that either fixed group is finite, is perfect, or is simple.
 
-The value ring is taken in `Type`, matching `TauCeti.SlStd.graphAutomorphismPoints`. That is
-inherited rather than chosen here: the coordinate automorphism the graph automorphism descends from
-is recovered through the full faithfulness of the points functor on `CommAlgCat.{0} ℤ`, so
-`TauCeti.GeneralLinear.pointsMulEquiv_comp_typeAGraphCoordinateIso` and every point-level
-consequence of it are stated at universe `0`. `TauCeti.SlStd.frobenius`, which is
-universe-polymorphic, is specialized to that universe here.
+The value ring is taken in `Type`, because `TauCeti.SlStd.graphAutomorphismPoints` is stated for
+value rings in `Type`. `TauCeti.SlStd.frobenius`, which is universe-polymorphic, is specialized to
+that universe here.
 
 ## Main definitions
 

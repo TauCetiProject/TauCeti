@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Lazy
+public import TauCeti.Probability.MarkovChain.HitBefore
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.MarkovChain.Recurrence
 public import TauCeti.Probability.Process.HittingTime.Basic
@@ -59,11 +60,6 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
   chains, the mean hitting times of `f ⁻¹' B` are those of `B`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_of_mem`: `E_x τ_A = 0` for `x ∈ A`;
   `ProbabilityTheory.Kernel.meanHittingTime_empty`: `E_ν τ_∅ = ⊤` for `ν ≠ 0`.
-* `TauCeti.Probability.lintegral_markovChainLaw_dirac_hittingAfter_one` and
-  `TauCeti.Probability.lintegral_markovChainLaw_dirac_hittingAfter_of_notMem`: first-step analysis
-  for any function of the first entrance time after time one, and of the first entrance time from
-  a state outside `A`; `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_le_add_one_of_notMem`
-  is the form for the probability of entering `A` by a given time.
 * `ProbabilityTheory.Kernel.add_one_mul_markovChainLaw_lt_hittingAfter_le_meanHittingTime`:
   Markov's inequality, `(m + 1) * ℙ_ν(m < τ_A) ≤ E_ν τ_A`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_of_notMem`: first-step analysis,
@@ -96,58 +92,6 @@ public section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal
-
-namespace TauCeti.Probability
-
-variable {S : Type*} [MeasurableSpace S] {κ : Kernel S S} [IsMarkovKernel κ] {A : Set S}
-
-/-- **Hitting after time one, for functionals of the hitting time.** The first entrance time of
-`A` after time one is one more than the first entrance time of `A` by the path seen from time one,
-including the value `⊤`. So for the chain started at `x`, the mean of any function `F` of the first
-entrance time of `A` after time one is the mean of `F (τ_A + 1)` for the chain started at the first
-step, averaged over the first step. -/
-theorem lintegral_markovChainLaw_dirac_hittingAfter_one (hA : MeasurableSet A) (x : S)
-    (F : WithTop ℕ → ℝ≥0∞) :
-    ∫⁻ ω, F (Function.hittingAfter ω A 1) ∂markovChainLaw (Measure.dirac x) κ =
-      ∫⁻ y, ∫⁻ ω, F (Function.hittingAfter ω A 0 + 1)
-        ∂markovChainLaw (Measure.dirac y) κ ∂κ x := by
-  have hF : Measurable fun ω : ℕ → S => F (Function.hittingAfter ω A 0 + 1) :=
-    (measurable_of_countable fun t : WithTop ℕ => F (t + 1)).comp
-      (measurable_hittingAfter_coord hA 0)
-  simp_rw [hittingAfter_coord_succ A 0]
-  rw [← Function.iterate_one (shift S), lintegral_markovChainLaw_dirac_comp_shift_iterate κ 1 hF,
-    pow_one]
-
-/-- **First-step analysis for functionals of a hitting time.** Started at a state `x ∉ A`, the
-chain enters `A` at the same time as it does after time one. So the mean of any function `F` of
-the first entrance time of `A` from `x` is the mean of `F (τ_A + 1)` for the chain started at the
-first step, averaged over the first step. -/
-theorem lintegral_markovChainLaw_dirac_hittingAfter_of_notMem (hA : MeasurableSet A) {x : S}
-    (hxA : x ∉ A) (F : WithTop ℕ → ℝ≥0∞) :
-    ∫⁻ ω, F (Function.hittingAfter ω A 0) ∂markovChainLaw (Measure.dirac x) κ =
-      ∫⁻ y, ∫⁻ ω, F (Function.hittingAfter ω A 0 + 1)
-        ∂markovChainLaw (Measure.dirac y) κ ∂κ x := by
-  rw [← lintegral_markovChainLaw_dirac_hittingAfter_one hA x F]
-  refine lintegral_congr_ae ?_
-  filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω
-  rw [hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → S) ↦ ω n) ((not_congr hω).2 hxA)]
-
-/-- **First-step analysis of the law of a hitting time.** For a state `x ∉ A`, the probability that
-the chain started at `x` enters `A` by time `m + 1` is the probability of entering `A` by time `m`,
-averaged over the first step. -/
-theorem markovChainLaw_dirac_hittingAfter_le_add_one_of_notMem (hA : MeasurableSet A) {x : S}
-    (hxA : x ∉ A) (m : ℕ) :
-    markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 0 ≤ m + 1} =
-      ∫⁻ y, markovChainLaw (Measure.dirac y) κ {ω | Function.hittingAfter ω A 0 ≤ m} ∂κ x := by
-  have h := lintegral_markovChainLaw_dirac_hittingAfter_of_notMem (κ := κ) hA hxA
-    ((Set.Iic (m + 1 : WithTop ℕ)).indicator fun _ ↦ 1)
-  have hF (t : WithTop ℕ) : (Set.Iic (m + 1 : WithTop ℕ)).indicator (fun _ ↦ (1 : ℝ≥0∞)) (t + 1) =
-      (Set.Iic (m : WithTop ℕ)).indicator (fun _ ↦ 1) t := by
-    simp only [Set.indicator_apply, Set.mem_Iic, WithTop.add_le_add_iff_right WithTop.one_ne_top]
-  simpa only [hF, lintegral_indicator_const_comp (measurable_hittingAfter_coord hA 0)
-    measurableSet_Iic, one_mul, Set.preimage, Set.mem_Iic] using h
-
-end TauCeti.Probability
 
 namespace ProbabilityTheory.Kernel
 

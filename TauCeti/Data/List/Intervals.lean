@@ -10,8 +10,9 @@ public import Mathlib.Data.List.Intervals
 public import Mathlib.Order.Interval.Finset.Nat
 
 /-!
-# Products over the lists `List.Ico a b`
+# Natural number intervals as lists
 
+`List.filter_finRange_map_val` describes a filtered finite range as a list interval.
 The product of a function over the list `List.Ico a b` of natural numbers is its product over the
 finite set `Finset.Ico a b` (`List.prod_map_Ico`, and `List.sum_map_Ico` for sums).
 -/
@@ -19,6 +20,15 @@ finite set `Finset.Ico a b` (`List.prod_map_Ico`, and `List.sum_map_Ico` for sum
 public section
 
 namespace List
+
+/-- Filtering `finRange n` to indices in `[a, m)` gives the interval truncated at `n`
+after taking values. -/
+theorem filter_finRange_map_val (n a m : ℕ) :
+    ((finRange n).filter fun j ↦ a ≤ j.val ∧ j.val < m).map Fin.val =
+      Ico a (min n m) := by
+  rw [← Nat.zero_max a, ← Ico.filter_le, ← Ico.filter_lt, Ico.zero_bot,
+    ← map_coe_finRange_eq_range, filter_filter, filter_map]
+  simp [Function.comp_def]
 
 /-- The product of `f` over the list `List.Ico a b` is its product over `Finset.Ico a b`. -/
 @[to_additive /-- The sum of `f` over the list `List.Ico a b` is its sum over `Finset.Ico a b`. -/]
