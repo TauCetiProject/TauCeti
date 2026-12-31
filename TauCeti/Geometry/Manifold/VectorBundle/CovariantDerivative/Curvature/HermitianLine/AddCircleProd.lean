@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.Loop
-public import TauCeti.AlgebraicTopology.Cohomology.Cup.Pairing
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.CircleProduct
-public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice.FundamentalClass
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.SurfaceIntegral
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Torus
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 
@@ -32,14 +30,11 @@ cohomology:
 
 * `f` pulls back to zero along the map `(s, t) ↦ (s, γ t)` of a torus, for every differentiable
   loop `γ` of `Y` (`TauCeti.mpullback_prodMap_id_eq_zero_of_interior_eq_zero`);
-* the curvature integral of a Hermitian line over a closed oriented surface `g : N → X` is
-  `∫_N g^* f = -2π ⟨e(V), g_*[N]⟩`
+* the curvature integral of a Hermitian line over a torus `g : ℝ / pℤ × ℝ / ℤ → X` is
+  `∫ g^* f = -2π ⟨e(V), g_*([ℝ / pℤ] × [ℝ / ℤ])⟩`
   (`CovariantDerivative.IsHermitianLine.`
-  `integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass`).
-  Applied to the Riemann surface `N = ℂ ⧸ (pℤ + iℤ)`, whose fundamental class is carried to
-  `[ℝ / pℤ] × [ℝ / ℤ]` by `[z] ↦ ([Re z], [Im z])`
-  (`TauCeti.singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass`), this
-  gives `⟨e(V), [ℝ / pℤ] × γ_*[ℝ / ℤ]⟩ = 0` for every smooth loop `γ`, and by Whitney
+  `integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_singularKronecker_addCircleProd`).
+  This gives `⟨e(V), [ℝ / pℤ] × γ_*[ℝ / ℤ]⟩ = 0` for every smooth loop `γ`, and by Whitney
   approximation for every continuous loop
   (`CovariantDerivative.IsHermitianLine.`
 `singularKronecker_uliftIntegralCohomologyEquiv_eulerClass_singularHomologyCrossBilinear_eq_zero`);
@@ -122,48 +117,23 @@ theorem
   obtain ⟨γ', hγ', hγγ'⟩ := γ.exists_contMDiff_homotopic_of_isCompact_closure_range
     (I := 𝓘(ℝ)) (J := I) ⊤ (isCompact_range γ.continuous).closure
   rw [ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1 hγγ']
-  -- The torus `ℂ ⧸ (pℤ + iℤ) ≃ (ℝ / pℤ) × (ℝ / ℤ)` with its complex orientation, mapped into
-  -- `(ℝ / pℤ) × Y` by `(s, t) ↦ (s, γ' t)`.
-  let Φ := rectangularLatticeQuotientDiffeomorph p 1 ∞
-  let oN : Manifold.Orientation 𝓘(ℝ, ℂ) (ℂ ⧸ rectangularLattice p 1) (Fin 2) :=
-    (complexManifoldOrientation ℂ (ℂ ⧸ rectangularLattice p 1)).reindex
-      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))
+  -- The torus `(s, t) ↦ (s, γ' t)`.
   have hγs : ContMDiff 𝓘(ℝ) I ∞ γ' := hγ'
-  let g : C^∞⟮𝓘(ℝ, ℂ), ℂ ⧸ rectangularLattice p 1; 𝓘(ℝ).prod I, AddCircle p × Y⟯ :=
-    ⟨Prod.map id γ' ∘ Φ, (contMDiff_id.prodMap hγs).comp Φ.contMDiff⟩
-  -- By construction, `g` is `(s, t) ↦ (s, γ' t)` after `Φ`, as a function and as a continuous map.
-  have hgΦ : (g : ℂ ⧸ rectangularLattice p 1 → AddCircle p × Y) = Prod.map id γ' ∘ Φ := rfl
-  have hgc : ((ContinuousMap.id (AddCircle p)).prodMap γ').comp Φ.toHomeomorph.toContinuousMap =
-      ContinuousMap.ofClass g := rfl
-  -- The curvature form pulls back to zero on the torus.
-  have hpull : mpullback 𝓘(ℝ, ℂ) (𝓘(ℝ).prod I) g (cov.lineCurvatureForm J) = 0 := by
-    funext z
-    rw [hgΦ, mpullback_comp_at (Φ.contMDiff.mdifferentiable (by simp) z)
-        ((contMDiff_id.prodMap hγs).mdifferentiable (by simp) _),
-      mpullback_prodMap_id_eq_zero_of_interior_eq_zero hι (hγs.mdifferentiable (by simp)),
-      map_zero]
-  -- So the Euler class vanishes on the image of the fundamental class of the torus.
+  let g : C^∞⟮𝓘(ℝ).prod 𝓘(ℝ), AddCircle p × UnitAddCircle; 𝓘(ℝ).prod I, AddCircle p × Y⟯ :=
+    ⟨Prod.map id γ', contMDiff_id.prodMap hγs⟩
+  -- By construction, `g` is `(s, t) ↦ (s, γ' t)`, as a function and as a continuous map.
+  have hg : (g : AddCircle p × UnitAddCircle → AddCircle p × Y) = Prod.map id γ' := rfl
+  have hgc : (ContinuousMap.id (AddCircle p)).prodMap γ' = ContinuousMap.ofClass g := rfl
+  -- The curvature form pulls back to zero on the torus, so the first Chern class vanishes on its
+  -- class.
   have h :=
-    integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
-      Complex.finrank_real_complex oN hL o hJo g
-  rw [hpull, integralTopForm_zero, zero_eq_neg] at h
+    integralTopForm_mpullback_lineCurvatureForm_eq_neg_two_pi_mul_singularKronecker_addCircleProd hL
+      o hJo g
+  rw [hg, mpullback_prodMap_id_eq_zero_of_interior_eq_zero hι (hγs.mdifferentiable (by simp)),
+    integralTopForm_zero, zero_eq_neg] at h
   have h₀ := (mul_eq_zero.1 h).resolve_left (by positivity)
-  have hcx : oN.toHomologicalOrientation Complex.finrank_real_complex =
-      complexHomologicalOrientation (ℂ ⧸ rectangularLattice p 1) :=
-    complexHomologicalOrientation_def.symm
-  rw [hcx] at h₀
-  -- The class of the torus is `g_*[N]` for the complex orientation of `N`.
-  have htorus :=
-    singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_intFundamentalClass
-      p 1 γ' ∞
-  rw [← htorus, hgc,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-    TopCat.uliftIntegralCohomologyEquiv_apply]
-  -- Evaluating with unit coefficients on `g_*[N]` is evaluating the class itself.
-  refine (HomologicalOrientation.evalFundamentalClass_eq_singularKronecker_integralCohomologyEquiv
-    _ _ _ _).symm.trans ?_
-  rw [HomologicalOrientation.evalFundamentalClass_singularCohomologyValueMap,
-    integralCoeffIso_hom_apply]
+  rw [← hgc, addCircleProdFundamentalClass_def,
+    TopCat.singularHomologyCrossBilinear_naturality_right] at h₀
   exact_mod_cast h₀
 
 attribute [local instance 1100] ModuleCat.instLinear in

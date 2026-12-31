@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 public import TauCeti.Topology.Covering.AutomorphyBundle
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
@@ -15,7 +16,8 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
 
 For a smooth quotient covering, smoothness of an automorphy factor gives smoothness of the
 bundle transitions. The regularity of a section is the regularity of its equivariant function
-on the cover, tested in the chart through each lift.
+on the cover, tested in the chart through each lift. This also holds for regularity over a smaller
+field, for instance for the real regularity of sections of a complex automorphy bundle.
 -/
 
 public section
@@ -28,6 +30,37 @@ namespace IsQuotientCoveringMap
 
 variable {E X G : Type*} [TopologicalSpace E] [TopologicalSpace X] [Group G] [MulAction G E]
   {p : E → X} (hp : IsQuotientCoveringMap p G) {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+section SectionRegularityRestrictScalars
+
+attribute [local instance low] VectorBundleCore.moduleFiberRestrictScalars
+  VectorBundleCore.vectorBundleRestrictScalars
+
+variable {𝕜₀ : Type*} [NontriviallyNormedField 𝕜₀] [NormedAlgebra 𝕜₀ 𝕜]
+  {EE : Type*} [NormedAddCommGroup EE] [NormedSpace 𝕜₀ EE] {HE : Type*} [TopologicalSpace HE]
+  {IE : ModelWithCorners 𝕜₀ EE HE}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜₀ EB] {HB : Type*} [TopologicalSpace HB]
+  {IB : ModelWithCorners 𝕜₀ EB HB} [ChartedSpace HE E] [ChartedSpace HB X] {m n : ℕ∞ω}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace 𝕜₀ F] [IsScalarTower 𝕜₀ 𝕜 F]
+  (J : AutomorphyFactor G E (F →L[𝕜] F)ˣ) (hJ : ∀ g, Continuous fun y ↦ (J g y).val)
+  [hbundle : ContMDiffVectorBundle m F (hp.automorphyCore J hJ).Fiber IB]
+
+/-- Let `𝕜` be a normed algebra over `𝕜₀`, for instance `𝕜₀ = ℝ` and `𝕜 = ℂ`. If `p` is a `C^n`
+local diffeomorphism over `𝕜₀` at `y` and `m ≤ n`, a section of the automorphy bundle, whose fibres
+are spaces over `𝕜`, is `C^m` over `𝕜₀` at `p y` exactly when the corresponding equivariant function
+is `C^m` over `𝕜₀` at `y`. -/
+theorem contMDiffAt_section_automorphyCore_iff_restrictScalars {y : E}
+    (hpd : IsLocalDiffeomorphAt IE IB n p y) (hm : m ≤ n)
+    {σ : ∀ x, (hp.automorphyCore J hJ).Fiber x} :
+    ContMDiffAt IB (IB.prod 𝓘(𝕜₀, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
+      ContMDiffAt IE 𝓘(𝕜₀, F) m (hp.automorphySectionEquiv J hJ σ : E → F) y := by
+  have : MemTrivializationAtlas ((hp.automorphyCore J hJ).localTriv y) := ⟨⟨y, rfl⟩⟩
+  rw [Trivialization.contMDiffAt_section_iff ((hp.automorphyCore J hJ).localTriv y)
+      (hp.mem_automorphyCore_baseSet_self J hJ y),
+    ← hpd.contMDiffAt_comp_iff hm]
+  exact (hp.eventuallyEq_localTriv_automorphySectionEquiv J hJ σ y).contMDiffAt_iff
+
+end SectionRegularityRestrictScalars
 
 section SmoothCore
 
@@ -64,12 +97,14 @@ theorem contMDiffAt_section_automorphyCore_iff {y : E}
     (hpd : IsLocalDiffeomorphAt IE IB n p y) (hm : m ≤ n)
     {σ : ∀ x, (hp.automorphyCore J hJ).Fiber x} :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) (p y) ↔
-      ContMDiffAt IE 𝓘(𝕜, F) m (hp.automorphySectionEquiv J hJ σ : E → F) y := by
-  have : MemTrivializationAtlas ((hp.automorphyCore J hJ).localTriv y) := ⟨⟨y, rfl⟩⟩
-  rw [Trivialization.contMDiffAt_section_iff ((hp.automorphyCore J hJ).localTriv y)
-      (hp.mem_automorphyCore_baseSet_self J hJ y),
-    ← hpd.contMDiffAt_comp_iff hm]
-  exact (hp.eventuallyEq_localTriv_automorphySectionEquiv J hJ σ y).contMDiffAt_iff
+      ContMDiffAt IE 𝓘(𝕜, F) m (hp.automorphySectionEquiv J hJ σ : E → F) y :=
+  -- The general lemma asks for a smooth bundle with the fibre action
+  -- `VectorBundleCore.moduleFiberRestrictScalars 𝕜`. For `𝕜₀ = 𝕜` this is by definition the
+  -- action `VectorBundleCore.moduleFiber` of the core, for which the instance is known: both are
+  -- the action of `𝕜` on `F`. Instance search does not unfold the two actions far enough to
+  -- identify them, so the instance is given explicitly.
+  hp.contMDiffAt_section_automorphyCore_iff_restrictScalars (𝕜₀ := 𝕜) J hJ hpd hm
+    (hbundle := inferInstanceAs (ContMDiffVectorBundle m F (hp.automorphyCore J hJ).Fiber IB))
 
 /-- If `p` is a `C^n` local diffeomorphism and `m ≤ n`, a section of the automorphy bundle is
 `C^m` exactly when the corresponding equivariant function is `C^m`. -/
