@@ -48,7 +48,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α β x : ι → ℝ}
 
 /-- For a positive vector `x` whose coordinates are not all equal, the Muirhead sum
 `α ↦ muirheadSum α x` is strictly convex on the exponent vectors with a given total. If
-`∏ i, x i = 1`, it is constant along the direction `(1, …, 1)`, so the total has to be fixed. -/
+`∏ i, x i = 1`, it is constant along the direction `(1, …, 1)`, so strict convexity
+on the whole exponent space fails in general. -/
 theorem strictConvexOn_muirheadSum (hx : ∀ i, 0 < x i) (hx' : ∃ i j, x i ≠ x j) (c : ℝ) :
     StrictConvexOn ℝ {α : ι → ℝ | ∑ i, α i = c} fun α ↦ muirheadSum α x := by
   simp only [muirheadSum_eq_sum_exp hx]

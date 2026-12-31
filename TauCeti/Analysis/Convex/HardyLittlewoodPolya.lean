@@ -208,16 +208,8 @@ theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜
     (hxy : Majorizes x y) {s : Set 𝕜} {φ : 𝕜 → β} (hφ : StrictConvexOn 𝕜 s φ)
     (hy : ∀ i, y i ∈ s) :
     ∑ i, φ (x i) = ∑ i, φ (y i) ↔ ∃ σ : Equiv.Perm ι, x = y ∘ σ := by
-  have hsum : StrictConvexOn 𝕜 (Set.univ.pi fun _ : ι ↦ s)
-      (fun z ↦ ∑ i, φ (z i)) := by
-    have hs : Convex 𝕜 (Set.univ.pi fun _ : ι ↦ s) := convex_pi fun _ _ ↦ hφ.1
-    refine hs.strictConvexOn_sum (fun j _ ↦ ⟨hs, ?_⟩) ?_
-    · exact fun _ hu _ hv _ _ ha hb hab ↦
-        hφ.convexOn.2 (Set.mem_univ_pi.mp hu j) (Set.mem_univ_pi.mp hv j) ha hb hab
-    · intro u hu v hv hne a b ha hb hab
-      obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
-      exact ⟨i, mem_univ _, hφ.2 (Set.mem_univ_pi.mp hu i) (Set.mem_univ_pi.mp hv i) hi ha hb hab⟩
-  exact hxy.map_eq_map_iff_of_strictConvexOn hsum (fun σ ↦ Set.mem_univ_pi.mpr fun i ↦ hy (σ i))
+  exact hxy.map_eq_map_iff_of_strictConvexOn hφ.sum_pi
+    (fun σ ↦ Set.mem_univ_pi.mpr fun i ↦ hy (σ i))
     (fun σ ↦ Equiv.sum_comp σ fun i ↦ φ (y i))
 
 end TauCeti

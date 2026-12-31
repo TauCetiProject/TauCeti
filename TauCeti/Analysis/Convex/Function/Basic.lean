@@ -58,7 +58,9 @@ If a convex function `f` maps its domain into a set on which `g` is convex and m
 
 A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
 It is strictly convex if each interior chord inequality is strict for some summand
-(`Convex.strictConvexOn_sum`). A pointwise supremum of convex functions is convex where the
+(`Convex.strictConvexOn_sum`). In particular, summing a strictly convex function over the
+coordinates gives a strictly convex function on the product domain (`StrictConvexOn.sum_pi`).
+A pointwise supremum of convex functions is convex where the
 family is bounded above at each point
 (`TauCeti.convexOn_ciSup`), and the positive part `x ↦ max (x - t) 0` of `x - t` is convex on a
 linearly ordered ring (`TauCeti.convexOn_max_sub_zero`).
@@ -358,6 +360,21 @@ theorem _root_.Convex.strictConvexOn_sum {𝕜 E β ι : Type*}
   rw [Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_lt_sum (fun i hi ↦ (hF i hi).2 hx hy ha.le hb.le hab)
     (hlt hx hy hne ha hb hab)
+
+/-- Summing a strictly convex function over the coordinates of a finite product gives a
+strictly convex function on the product domain. -/
+theorem _root_.StrictConvexOn.sum_pi {𝕜 E β ι : Type*} [Fintype ι]
+    [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+    [AddCommMonoid β] [PartialOrder β] [IsOrderedCancelAddMonoid β] [Module 𝕜 β]
+    {s : Set E} {φ : E → β} (hφ : StrictConvexOn 𝕜 s φ) :
+    StrictConvexOn 𝕜 (univ.pi fun _ : ι ↦ s) fun z ↦ ∑ i, φ (z i) := by
+  have hs : Convex 𝕜 (univ.pi fun _ : ι ↦ s) := convex_pi fun _ _ ↦ hφ.1
+  refine hs.strictConvexOn_sum (fun j _ ↦ ⟨hs, ?_⟩) ?_
+  · exact fun _ hu _ hv _ _ ha hb hab ↦
+      hφ.convexOn.2 (mem_univ_pi.mp hu j) (mem_univ_pi.mp hv j) ha hb hab
+  · intro u hu v hv hne a b ha hb hab
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+    exact ⟨i, Finset.mem_univ _, hφ.2 (mem_univ_pi.mp hu i) (mem_univ_pi.mp hv i) hi ha hb hab⟩
 
 /-- **A pointwise supremum of convex functions is convex.** If the functions `f i` of a nonempty
 family are convex on `s` and the family is bounded above at each point of `s`, then
