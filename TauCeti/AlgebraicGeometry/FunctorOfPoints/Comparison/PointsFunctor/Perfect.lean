@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
 import TauCeti.AlgebraicGeometry.Scheme.Characteristic
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
 
 /-!
 # The points of a perfect scheme over perfect algebras
@@ -160,37 +161,22 @@ over `R`, in which `p` need not vanish, there are a perfect scheme `T` over `R` 
 theorem exists_isPerfect_isIso_perfectPointsFunctor_map :
     ∃ (T : Over (Spec (CommRingCat.of R))) (f : T ⟶ X), Scheme.IsPerfect T.left p ∧
       IsIso ((perfectPointsFunctor p R).map f) := by
-  let I : Ideal R := Ideal.span {(p : R)}
-  let q : R →+* R ⧸ I := Ideal.Quotient.mk I
-  let i : Spec (.of (R ⧸ I)) ⟶ Spec (.of R) := Spec.map (CommRingCat.ofHom q)
-  have : IsClosedImmersion i := .spec_of_surjective _ Ideal.Quotient.mk_surjective
-  let Y : Over (Spec (.of R)) := Over.mk (Limits.pullback.fst X.hom i ≫ X.hom)
-  let j : Y ⟶ X := Over.homMk (Limits.pullback.fst X.hom i) rfl
-  have hI : (p : R ⧸ I) = 0 :=
-    (map_natCast q p).symm.trans <|
-      Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self _)
-  have hY : (p : Γ(Y.left, ⊤)) = 0 :=
-    Scheme.natCast_eq_zero_of_hom (Limits.pullback.snd X.hom i)
-      (((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero (.of (R ⧸ I))).2
-        hI).natCast_eq_zero ⊤)
+  -- The closed subscheme `Y` of `X` on which `p = 0` has the same points over perfect algebras.
+  obtain ⟨X₀, i, _, hY, hfac⟩ := X.left.exists_isClosedImmersion_natCast_eq_zero p
+  let Y : Over (Spec (.of R)) := Over.mk (i ≫ X.hom)
+  let j : Y ⟶ X := Over.homMk i rfl
   have hj : IsIso ((perfectPointsFunctor p R).map j) := by
     refine (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2
       ⟨fun a b hab ↦ Over.OverMorphism.ext ?_, fun g ↦ ?_⟩
-    · exact (cancel_mono (Limits.pullback.fst X.hom i)).1 <|
-        (perfectPointsFunctor_map_app_apply_left j a).symm.trans <|
-          congr(Over.Hom.left $hab).trans (perfectPointsFunctor_map_app_apply_left j b)
-    · -- As `p = 0` in `A`, the structure map of `Spec A` factors through `Spec (R ⧸ p)`.
-      let φ : R ⧸ I →+* A.obj := Ideal.Quotient.lift I (algebraMap R A.obj) fun a ha ↦ by
-        obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
-        rw [map_mul, map_natCast, A.property.natCast_eq_zero, mul_zero]
-      have hφ : Over.Hom.left g ≫ X.hom = Spec.map (CommRingCat.ofHom φ) ≫ i := by
-        refine (Over.w g).trans (Eq.trans ?_ (Spec.map_comp _ _))
-        exact congrArg (fun ψ ↦ Spec.map (CommRingCat.ofHom ψ))
-          (Ideal.Quotient.lift_comp_mk _ _ _).symm
-      refine ⟨Over.homMk (Limits.pullback.lift (Over.Hom.left g) _ hφ) ?_,
-        Over.OverMorphism.ext ((perfectPointsFunctor_map_app_apply_left j _).trans
-          (Limits.pullback.lift_fst _ _ hφ))⟩
-      exact (Limits.pullback.lift_fst_assoc _ _ hφ _).trans (Over.w g)
+    · exact (cancel_mono i).1 <| (perfectPointsFunctor_map_app_apply_left j a).symm.trans <|
+        congr(Over.Hom.left $hab).trans (perfectPointsFunctor_map_app_apply_left j b)
+    · obtain ⟨g₀, hg₀⟩ := hfac (Over.Hom.left g)
+        ((TauCeti.AlgebraicGeometry.SchemeCharP.spec_iff_natCast_eq_zero (.of A.obj)).2
+          A.property.natCast_eq_zero |>.natCast_eq_zero ⊤)
+      refine ⟨Over.homMk g₀ ?_,
+        Over.OverMorphism.ext ((perfectPointsFunctor_map_app_apply_left j _).trans hg₀)⟩
+      simp only [Y, Over.mk_hom, reassoc_of% hg₀]
+      exact Over.w g
   have := isIso_perfectPointsFunctor_map_fromPerfection p Y hY
   refine ⟨Over.mk (Y.left.fromPerfection p hY ≫ Y.hom),
     Over.homMk (Y.left.fromPerfection p hY) rfl ≫ j, Y.left.isPerfect_perfection p hY, ?_⟩

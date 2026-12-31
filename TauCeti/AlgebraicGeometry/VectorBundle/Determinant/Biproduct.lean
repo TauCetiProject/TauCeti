@@ -21,16 +21,12 @@ finite direct sums (`TauCeti.apply_biproduct_eq_sum`).
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_congr`: isomorphic sheaves have the same
-  determinant class;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_eq_one_of_isZero`: the zero sheaf has trivial
   determinant;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_biproduct`: for a finite family `F` of finite
   locally free sheaves, `[det (⨁ F)] = ∏ j, [det (F j)]`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_of_iso_biproduct`: the same for a finite
-  locally free sheaf whose underlying sheaf of modules is the direct sum of the `(F j).obj`;
-* `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_free`: a finite free sheaf has trivial
-  determinant.
+  locally free sheaf whose underlying sheaf of modules is the direct sum of the `(F j).obj`.
 
 ## References
 
@@ -49,13 +45,6 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 open _root_.AlgebraicGeometry FiniteLocallyFreeSheaf
 
 variable {X : Scheme.{u}}
-
-/-- The class of the determinant of a finite locally free sheaf depends only on the isomorphism
-class of the underlying sheaf of modules. -/
-theorem mk_det_congr {E F : FiniteLocallyFreeSheaf X} (e : E.obj ≅ F.obj) :
-    mk (det E) = mk (det F) :=
-  mk_eq_mk_iff.2 ⟨(SheafOfModules.isInvertible X).ι.mapIso
-    (detCongr (ObjectProperty.isoMk _ e))⟩
 
 /-- **The zero sheaf has trivial determinant.** If the underlying sheaf of modules of a finite
 locally free sheaf `E` is zero, then `det E` is the trivial line-bundle class. -/
@@ -90,14 +79,5 @@ theorem mk_det_of_iso_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocally
     mk (det E) = ∏ j, mk (det (F j)) := by
   rw [← mk_det_biproduct]
   exact mk_det_congr (e ≪≫ ((Scheme.Modules.isFiniteLocallyFree X).ι.mapBiproduct F).symm)
-
-/-- **A finite free sheaf has trivial determinant.** -/
-@[simp]
-theorem mk_det_free (I : Type u) [Finite I] : mk (det (free X I)) = 1 := by
-  let e : I ≃ ULift.{u} (Fin (Nat.card I)) := (Finite.equivFin I).trans Equiv.ulift.symm
-  rw [mk_det_congr (F := (FixedRank.free X (Nat.card I)).obj)
-    (_root_.SheafOfModules.freeFunctor.mapIso e.toIso), ← mk_trivial, mk_eq_mk_iff]
-  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso
-    (detIsoDeterminant (FixedRank.free X _) ≪≫ determinantFreeIso X _)⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

@@ -256,6 +256,7 @@ variable [IsIso ((perfectPointsFunctor p R).map f)] {E' : T.left.Modules} [E'.Is
 
 /-- `perfectPointsFunctorGrassmannianOverIso` is composition with the morphism
 `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianPullbackHom`. -/
+@[simp]
 theorem perfectPointsFunctorGrassmannianOverIso_hom :
     (perfectPointsFunctorGrassmannianOverIso p f d i).hom =
       (perfectPointsFunctor p R).map (Over.homMk (i.hom.grassmannianPullbackHom d) (by simp) :
@@ -272,6 +273,7 @@ theorem perfectPointsFunctorGrassmannianOverIso_hom_comp_toBase :
   rw [perfectPointsFunctorGrassmannianOverIso_hom, ← Functor.map_comp, ← Functor.map_comp]
   exact congrArg _ (Over.OverMorphism.ext (by simp))
 
+/-- The inverse of `perfectPointsFunctorGrassmannianOverIso` lies over `f` as well. -/
 @[reassoc]
 theorem perfectPointsFunctorGrassmannianOverIso_inv_comp_toBase :
     (perfectPointsFunctorGrassmannianOverIso p f d i).inv ≫

@@ -170,10 +170,10 @@ noncomputable def wittDemazureResolutionIsoGrassmannianPoints :
 
 /-- The morphism `Spec S ⟶ G(d, kⁿ)` attached to a chain over `S` is the one classifying the point
 `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannian` attached to this chain. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem wittDemazureResolutionIsoGrassmannianPoints_hom_app_left {S : PerfectFpAlgCat.{u} p k}
     (y : (perfectAlgebraWittDemazureResolution p n ν k).obj S) :
-    Over.Hom.left ((wittDemazureResolutionIsoGrassmannianPoints p n k hν hd).hom.app S y) ≫
+    dsimp% Over.Hom.left ((wittDemazureResolutionIsoGrassmannianPoints p n k hν hd).hom.app S y) ≫
         (Scheme.Modules.grassmannianTildeIso (ModuleCat.of (CommRingCat.of k) (Fin n → k)) d).hom =
       Module.Grassmannian.toSchemeHom
         ((wittDemazureResolutionIsoGrassmannian p n k hν hd).hom.app S y) := by
@@ -185,18 +185,19 @@ theorem wittDemazureResolutionIsoGrassmannianPoints_hom_app_left {S : PerfectFpA
         Module.Grassmannian.toSchemeHom N ≫ i.inv :=
     (perfectPointsFunctor_map_app_apply_left _ _).trans
       (congrArg (· ≫ i.inv) (grassmannianFunctorIsoPointsFunctor_hom_app_left N))
-  rw [h]
-  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) i.inv_hom_id).trans (Category.comp_id _))
+  exact i.eq_comp_inv.1 h
 
 /-- The chain attached to a morphism `x : Spec S ⟶ G(d, kⁿ)` corresponds, under
 `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannian`, to the point which `x`
 classifies. -/
+@[simp]
 theorem toSchemeHom_hom_app_wittDemazureResolutionIsoGrassmannianPoints_inv_app
     {S : PerfectFpAlgCat.{u} p k} (x : ((perfectPointsFunctor p k).obj (Over.mk
       (Scheme.Modules.grassmannianToBase
         (tilde (ModuleCat.of (CommRingCat.of k) (Fin n → k))) d))).obj S) :
-    Module.Grassmannian.toSchemeHom ((wittDemazureResolutionIsoGrassmannian p n k hν hd).hom.app S
-        ((wittDemazureResolutionIsoGrassmannianPoints p n k hν hd).inv.app S x)) =
+    dsimp% Module.Grassmannian.toSchemeHom
+        ((wittDemazureResolutionIsoGrassmannian p n k hν hd).hom.app S
+          ((wittDemazureResolutionIsoGrassmannianPoints p n k hν hd).inv.app S x)) =
       Over.Hom.left x ≫
         (Scheme.Modules.grassmannianTildeIso (ModuleCat.of (CommRingCat.of k) (Fin n → k)) d).hom :=
     by

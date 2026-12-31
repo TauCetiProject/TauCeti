@@ -86,15 +86,14 @@ theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime
   let B : Over (Spec (.of k)) :=
     Over.mk (projectiveBundle.projection (projectiveLine k) E ≫ L.hom)
   let π : B ⟶ L := Over.homMk (projectiveBundle.projection (projectiveLine k) E)
-  have hg : (Scheme.Modules.grassmannianOneIso E).hom ≫ projectiveBundle.projection _ E =
-      Scheme.Modules.grassmannianToBase E 1 := Scheme.Modules.grassmannianOneIso_hom_projection E
   let g : E.grassmannianOver L 1 ≅ B := Over.isoMk (Scheme.Modules.grassmannianOneIso E)
-    ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ L.hom) hg))
+    (Scheme.Modules.grassmannianOneIso_hom_projection_assoc E L.hom)
+  have hg : g.hom ≫ π = E.grassmannianOverToBase L 1 := Over.OverMorphism.ext <| by
+    simp only [g, π, Over.comp_left, Over.isoMk_hom_left, Over.homMk_left]
+    exact Scheme.Modules.grassmannianOneIso_hom_projection E
   refine ⟨w, e ≪≫ c.symm ≪≫ (perfectPointsFunctor p k).mapIso g, ?_⟩
-  have h : g.hom ≫ π ≫ w.hom = E.grassmannianOverToBase L 1 ≫ w.hom :=
-    (Category.assoc _ _ _).symm.trans (congrArg (· ≫ w.hom) (Over.OverMorphism.ext hg))
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Category.assoc]
-  rw [← Functor.map_comp, h, Functor.map_comp,
+  rw [← Functor.map_comp, reassoc_of% hg, Functor.map_comp,
     Scheme.Modules.perfectPointsFunctorGrassmannianOverIso_inv_comp_toBase, he]
 
 end TauCeti.AffineGrassmannian

@@ -104,6 +104,8 @@ private theorem classifiedQuotientπ_eq_zero_iff (U : X.left.affineOpens)
       congr(Over.Hom.left $h).trans <| (perfectPointsFunctor_map_app_apply_left F _).trans
         (congrArg (· ≫ f) U.property.fromSpecOver_left)
     rw [← wittDemazureResolutionIsoGrassmannianPoints_hom_app_left, h']
+    -- The source of these morphisms is `((algSpec _).obj _).left`, which is `Spec Γ(X, U)` only by
+    -- unfolding `algSpec`, so `rw [Category.assoc]` does not apply.
     exact Category.assoc _ _ _
   have h := X.hom.ker_appₗ_grassmannianClassifiedQuotientπ_tilde _ d f hf U N hN
   rw [← LinearMap.mem_ker, h]

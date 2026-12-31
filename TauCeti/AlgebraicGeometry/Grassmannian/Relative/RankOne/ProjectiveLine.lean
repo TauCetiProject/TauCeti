@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.RankOne.UniversalQ
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.ProjectiveLine
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Subbundle
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
+import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
 
 /-!
 # The projective line as the Grassmannian of rank-one quotients of `R²`
