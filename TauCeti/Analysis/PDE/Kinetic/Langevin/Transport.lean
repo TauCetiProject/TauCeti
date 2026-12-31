@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
 public import TauCeti.Analysis.PDE.Kinetic.Langevin.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.PDE.Kinetic.Langevin.MicroscopicCoercivity
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 import TauCeti.Probability.OrnsteinUhlenbeck.Isotropic
 import TauCeti.Topology.Algebra.Support
 
@@ -171,6 +173,58 @@ theorem _root_.ContDiff.continuous_langevinAnti (hf : ContDiff ℝ 1 f) (hΦ : C
     Continuous (langevinAnti Φ β f) :=
   (ContDiff.langevinAnti (n := 0) (by simpa using hf) (by simpa using hΦ)).continuous
 
+/-- The Langevin generator vanishes on constants. -/
+@[simp]
+theorem langevinOp_const (α c : ℝ) :
+    langevinOp Φ α β (fun _ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ c) = 0 := by
+  ext z
+  simp [langevinOp_def, langevinSym_def]
+
+/-- On a function `g (x)` of the position, `L g (x, ω) = Dg(x) ω`. -/
+@[simp]
+theorem langevinOp_comp_fst (α : ℝ) (g : EuclideanSpace ℝ ι → ℝ) :
+    langevinOp Φ α β (fun z ↦ g z.1) = fun z ↦ fderiv ℝ g z.1 z.2 := by
+  ext z
+  simp [langevinOp_def]
+
+/-- The Langevin generator is additive at `z` on functions of class `C²` at `z`. -/
+theorem langevinOp_add (α : ℝ) (hf : ContDiffAt ℝ 2 f z) (hg : ContDiffAt ℝ 2 g z) :
+    langevinOp Φ α β (f + g) z = langevinOp Φ α β f z + langevinOp Φ α β g z := by
+  have hslice {h : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ} (hh : ContDiffAt ℝ 2 h z) :
+      ContDiffAt ℝ 2 (fun w ↦ h (z.1, w)) z.2 :=
+    hh.comp z.2 (contDiff_prodMk_right z.1).contDiffAt
+  rw [langevinOp_def, langevinSym_add α β (hslice hf) (hslice hg),
+    langevinAnti_add (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero),
+    langevinOp_def, langevinOp_def]
+  ring
+
+/-- The Langevin generator commutes with multiplication by a constant. -/
+@[simp]
+theorem langevinOp_smul (α c : ℝ) (f : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ) :
+    langevinOp Φ α β (c • f) = c • langevinOp Φ α β f := by
+  ext z
+  simp [langevinOp_def, mul_sub]
+
+/-- `L f z` depends only on the values of `f` near `z`. -/
+theorem langevinOp_congr (α : ℝ) (h : f =ᶠ[𝓝 z] g) :
+    langevinOp Φ α β f z = langevinOp Φ α β g z := by
+  rw [langevinOp_def, langevinOp_def, langevinSym_congr α β h, langevinAnti_congr h]
+
+/-- If `f` has compact support, so has `L f`. -/
+theorem _root_.HasCompactSupport.langevinOp (Φ : EuclideanSpace ℝ ι → ℝ) (α β : ℝ)
+    (hf : HasCompactSupport f) : HasCompactSupport (langevinOp Φ α β f) :=
+  (hf.langevinSym α β).sub (hf.langevinAnti Φ β)
+
+/-- `L f` is of class `Cⁿ` for `f` of class `Cⁿ⁺²` and `Φ` of class `Cⁿ⁺¹`. -/
+theorem _root_.ContDiff.langevinOp (α : ℝ) {n : WithTop ℕ∞} (hf : ContDiff ℝ (n + 2) f)
+    (hΦ : ContDiff ℝ (n + 1) Φ) : ContDiff ℝ n (langevinOp Φ α β f) :=
+  (hf.langevinSym α β).sub ((hf.of_le (add_le_add_right (by norm_num) n)).langevinAnti hΦ)
+
+/-- `L f` is continuous for `f` of class `C²` and `Φ` of class `C¹`. -/
+theorem _root_.ContDiff.continuous_langevinOp (α : ℝ) (hf : ContDiff ℝ 2 f)
+    (hΦ : ContDiff ℝ 1 Φ) : Continuous (langevinOp Φ α β f) :=
+  (ContDiff.langevinOp α (n := 0) (by simpa using hf) (by simpa using hΦ)).continuous
+
 /-! ### The macroscopic identities -/
 
 /-- On the image under `A` of a function of the position, `S` acts as multiplication by `-α`. -/
@@ -221,8 +275,16 @@ theorem velocityAverage_langevinAnti_langevinAnti_comp_fst (hβ : 0 ≤ β)
   have hΔ : Δ g x = ∑ i, B (EuclideanSpace.single i 1) (EuclideanSpace.single i 1) := by
     simp [laplacian_eq_iteratedFDeriv_orthonormalBasis g (EuclideanSpace.basisFun ι ℝ),
       iteratedFDeriv_two_apply, B]
-  have hmean := integral_apply_sub_apply_sub_multivariateGaussian_smul_one (inv_nonneg.2 hβ) 0 B
-  simp only [sub_zero] at hmean
+  have hmean : ∫ ω, B ω ω ∂multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)) =
+      β⁻¹ * ∑ i, B (EuclideanSpace.single i 1) (EuclideanSpace.single i 1) := by
+    -- `B ω ω = ⟪ω, Θ ω⟫` for the matrix `Θ` of `B`, and its mean is `tr(Θ β⁻¹ I)`.
+    have hΘ (y : EuclideanSpace ℝ ι) : B y y = ⟪y - 0, (Matrix.of fun i j ↦
+        B (EuclideanSpace.single j 1) (EuclideanSpace.single i 1)).toEuclideanLin (y - 0)⟫ := by
+      conv_lhs => rw [← (EuclideanSpace.basisFun ι ℝ).sum_repr y]
+      simp [PiLp.inner_apply, Matrix.mulVec, dotProduct, Finset.mul_sum, mul_comm]
+    rw [integral_congr_ae (.of_forall hΘ), integral_inner_toEuclideanLin_sub_multivariateGaussian 0
+      (.smul .one (inv_nonneg.2 hβ)), Matrix.trace, Finset.mul_sum]
+    simp
   simp_rw [velocityAverage_def, langevinAnti_langevinAnti_comp_fst (z := (x, _)) hg]
   rw [integral_sub hB (integrable_const _), hmean, integral_const, gibbsGenerator_apply, hΔ,
     ← inner_gradient_left, real_inner_comm]
@@ -330,11 +392,11 @@ theorem integral_langevinOp_mul_self (α : ℝ) (hβ : 0 ≤ β) (hΦ : ContDiff
       hf.continuous).integrable_of_hasCompactSupport hfc.mul_left),
     integral_langevinAnti_mul_self hβ hΦ (hf.of_le one_le_two) hfc, sub_zero]
 
-/-- **`‖A P f‖² = β⁻¹ ‖∇ f_S‖²`.** For `β ≥ 0` and a function `g` of class `C¹` of the position,
+/-- **`‖A P f‖² = β⁻¹ ‖∇ f_S‖²`.** For `β ≥ 0` and a function `g` of the position,
 `∫ (A g)² dμ_{Φ,β} = β⁻¹ ∫ ‖Dg‖² dμ_Φ`. When `‖Dg‖²` is not `μ_Φ`-integrable, both integrals are
 zero by convention. -/
 theorem integral_langevinAnti_comp_fst_sq (hβ : 0 ≤ β) (Φ : EuclideanSpace ℝ ι → ℝ)
-    {g : EuclideanSpace ℝ ι → ℝ} (hg : ContDiff ℝ 1 g) :
+    (g : EuclideanSpace ℝ ι → ℝ) :
     ∫ z, langevinAnti Φ β (fun z ↦ g z.1) z ^ 2 ∂langevinMeasure Φ β =
       β⁻¹ * ∫ x, ‖fderiv ℝ g x‖ ^ 2 ∂gibbsMeasure Φ := by
   set N := multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))
@@ -347,14 +409,13 @@ theorem integral_langevinAnti_comp_fst_sq (hβ : 0 ≤ β) (Φ : EuclideanSpace 
       exact pow_le_pow_left₀ (norm_nonneg _) ((fderiv ℝ g x).le_opNorm ω) 2)
   have hfib (x : EuclideanSpace ℝ ι) :
       ∫ ω, fderiv ℝ g x ω ^ 2 ∂N = β⁻¹ * ‖fderiv ℝ g x‖ ^ 2 := by
-    have h := integral_apply_sub_apply_sub_multivariateGaussian_smul_one (inv_nonneg.2 hβ) 0
-      ((ContinuousLinearMap.mul ℝ ℝ).bilinearComp (fderiv ℝ g x) (fderiv ℝ g x))
-    have hL (i : ι) : fderiv ℝ g x (EuclideanSpace.single i 1) = (∇ g x) i := by
-      simp [← inner_gradient_left, EuclideanSpace.inner_single_right]
-    simp only [sub_zero, ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.mul_apply',
-      hL] at h
-    rw [← norm_gradient_eq_norm_fderiv, EuclideanSpace.norm_sq_eq]
-    simpa [sq] using h
+    -- This is the variance `⟪a, β⁻¹ a⟫` of `⟪a, ω⟫` for `a = ∇ g(x)`.
+    have h := covarianceBilin_apply (μ := multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)))
+      IsGaussian.memLp_two_id (∇ g x) (∇ g x)
+    simp only [id, integral_id_multivariateGaussian, sub_zero, ← sq, inner_gradient_left,
+      covarianceBilin_multivariateGaussian (.smul .one (inv_nonneg.2 hβ))] at h
+    rw [← h, ← norm_gradient_eq_norm_fderiv, EuclideanSpace.norm_sq_eq, Finset.mul_sum]
+    simp [Matrix.smul_mulVec, dotProduct, sq, mul_left_comm]
   simp only [langevinAnti_comp_fst, neg_sq, langevinMeasure_def]
   by_cases hF : Integrable
       (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ fderiv ℝ g z.1 z.2 ^ 2)
@@ -366,33 +427,13 @@ theorem integral_langevinAnti_comp_fst_sq (hβ : 0 ≤ β) (Φ : EuclideanSpace 
     rw [integral_undef, mul_zero]
     -- If `‖Dg‖²` were integrable, so would be `(Dg(x) ω)²`, by Fubini's theorem.
     intro hint
-    have hc : Continuous
-        fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ fderiv ℝ g z.1 z.2 ^ 2 :=
-      (((hg.continuous_fderiv one_ne_zero).comp continuous_fst).clm_apply continuous_snd).pow 2
-    refine hF ((integrable_prod_iff hc.aestronglyMeasurable).2
+    have hm : Measurable fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ fderiv ℝ g z.1 z.2 :=
+      Continuous.measurable2 (c := fun (L : EuclideanSpace ℝ ι →L[ℝ] ℝ) w ↦ L w)
+        isBoundedBilinearMap_apply.continuous ((measurable_fderiv ℝ g).comp measurable_fst)
+        measurable_snd
+    refine hF ((integrable_prod_iff (hm.pow_const 2).aestronglyMeasurable).2
       ⟨.of_forall hfibint, (hint.const_mul β⁻¹).congr (.of_forall fun x ↦ ?_)⟩)
     simp only [norm_pow, Real.norm_eq_abs, sq_abs, hfib]
-
-/-- `S` against a linear function of the velocity, at a fixed position: for `F` of class `C²` with
-compact support, `∫ ⟪a, ω⟫ (S F)(ω) dN(0, β⁻¹ I) = -α ∫ ⟪a, ω⟫ F(ω) dN(0, β⁻¹ I)`. -/
-private theorem integral_inner_mul_langevinSym_slice (α : ℝ) (hβ : 0 ≤ β)
-    {F : EuclideanSpace ℝ ι → ℝ} (hF : ContDiff ℝ 2 F) (hFc : HasCompactSupport F)
-    (a : EuclideanSpace ℝ ι) :
-    ∫ ω, ⟪a, ω⟫ * (α / β * Δ F ω - α * fderiv ℝ F ω ω)
-        ∂multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)) =
-      -α * ∫ ω, ⟪a, ω⟫ * F ω ∂multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ)) := by
-  have hG := integral_mul_laplacian_sub_fderiv_multivariateGaussian_of_hasCompactSupport
-    (inv_nonneg.2 hβ) (g := fun ω ↦ ⟪a, ω⟫) (innerSL ℝ a).contDiff hF hFc
-  simp only [gradient_inner_const_left, inner_gradient_right, conj_trivial] at hG
-  have hfun : (fun ω ↦ ⟪a, ω⟫ * (α / β * Δ F ω - α * fderiv ℝ F ω ω)) =
-      fun ω ↦ α * (⟪a, ω⟫ * (β⁻¹ * Δ F ω - fderiv ℝ F ω ω)) := by
-    ext ω
-    ring
-  have h := integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian_of_hasCompactSupport
-    (inv_nonneg.2 hβ) 0 (hF.of_le one_le_two) hFc a
-  simp only [sub_zero] at h
-  rw [hfun, integral_const_mul, hG, ← h]
-  ring
 
 /-- **`P A S = -α P A`**, in weak form: for `β ≥ 0`, `Φ` of class `C¹`, `f` of class `C³` with
 compact support and a function `g` of class `C¹` of the position,
@@ -421,8 +462,13 @@ theorem integral_langevinAnti_langevinSym_mul_comp_fst (α : ℝ) (hβ : 0 ≤ �
   rw [integral_prod _ hI₁, integral_prod _ hI₂, ← integral_const_mul]
   congr 1 with x
   simp_rw [langevinSym_def, ← inner_gradient_left (f := g)]
-  exact integral_inner_mul_langevinSym_slice α hβ (F := fun w ↦ f (x, w))
-    ((hf.of_le (by norm_num)).comp (contDiff_prodMk_right x)) (hfc.comp_prodMk_right x) (∇ g x)
+  -- In the velocity, linear functions are eigenfunctions of the Ornstein–Uhlenbeck generator.
+  have h := integral_inner_mul_laplacian_sub_fderiv_multivariateGaussian (inv_nonneg.2 hβ) (∇ g x)
+    (f := fun w ↦ f (x, w)) ((hf.of_le (by norm_num)).comp (contDiff_prodMk_right x))
+    (hfc.comp_prodMk_right x)
+  rw [neg_mul, ← mul_neg, ← h, ← integral_const_mul]
+  congr 1 with ω
+  ring
 
 end Integral
 

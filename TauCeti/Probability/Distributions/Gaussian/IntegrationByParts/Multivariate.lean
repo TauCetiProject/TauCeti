@@ -67,9 +67,6 @@ along the selected coordinate suffices, with the same two integrability conditio
 * `TauCeti.Probability.integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian` and its
   version `..._of_hasCompactSupport` for compactly supported `f`: Stein's identity along a
   direction, `E[⟪a, X - θ⟫ f(X)] = v E[Df(X) a]` for `X ~ N(θ, v I)`.
-* `TauCeti.Probability.integral_apply_sub_apply_sub_multivariateGaussian`: the mean of a quadratic
-  form, `E[B (X - m) (X - m)] = ∑ᵢ ∑ⱼ Sᵢⱼ B eⱼ eᵢ` for `X ~ N(m, S)`, and its isotropic version
-  `..._smul_one`, `E[B (X - m) (X - m)] = v ∑ᵢ B eᵢ eᵢ` for `X ~ N(m, v I)`.
 
 ## Implementation notes
 
@@ -488,54 +485,6 @@ theorem integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian_of_ha
   exact integral_inner_sub_mul_eq_mul_integral_fderiv_multivariateGaussian hv
     (hf.differentiable one_ne_zero) a (hc.integrable_of_hasCompactSupport hfc.norm.mul_left)
     ((hf.continuous_fderiv one_ne_zero).norm.integrable_of_hasCompactSupport (hfc.fderiv ℝ).norm)
-
-/-- **The mean of a quadratic form** under `N(m, S)`: for a continuous bilinear form `B` and a
-positive-semidefinite `S`, `E[B (X - m) (X - m)] = ∑ᵢ ∑ⱼ Sᵢⱼ B eⱼ eᵢ`. -/
-theorem integral_apply_sub_apply_sub_multivariateGaussian (m : EuclideanSpace ℝ ι)
-    {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
-    (B : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) :
-    ∫ x, B (x - m) (x - m) ∂multivariateGaussian m S =
-      ∑ i, ∑ j, S i j * B (EuclideanSpace.single j 1) (EuclideanSpace.single i 1) := by
-  set P := multivariateGaussian m S
-  set b := EuclideanSpace.basisFun ι ℝ
-  have hb (i : ι) : b i = EuclideanSpace.single i 1 := EuclideanSpace.basisFun_apply ι ℝ i
-  have hsq : Integrable (fun x ↦ ‖x - m‖ ^ 2) P :=
-    (IsGaussian.memLp_two_id.sub (memLp_const m)).integrable_norm_pow two_ne_zero
-  -- The function `x ↦ B (x - m) eᵢ` is affine, with derivative `h ↦ B h eᵢ`.
-  have hd (i : ι) (x : EuclideanSpace ℝ ι) :
-      HasFDerivAt (fun y ↦ B (y - m) (b i)) (B.flip (b i)) x :=
-    (B.flip (b i)).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const m)
-  have hA (i : ι) : Integrable (fun x ↦ (x i - m i) • B (x - m) (b i)) P := by
-    refine (hsq.const_mul ‖B‖).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
-    calc ‖(x i - m i) • B (x - m) (b i)‖ = ‖x i - m i‖ * ‖B (x - m) (b i)‖ := norm_smul _ _
-      _ ≤ ‖x - m‖ * (‖B‖ * ‖x - m‖) := by
-        gcongr
-        · simpa using PiLp.norm_apply_le (x - m) i
-        · exact (B.le_opNorm₂ _ _).trans (by simp [b])
-      _ = ‖B‖ * ‖x - m‖ ^ 2 := by ring
-  -- Expand the second argument of `B` in the standard basis.
-  have hlhs (y : EuclideanSpace ℝ ι) : B y y = ∑ i, y i • B y (b i) := by
-    rw [show B y y = B y (∑ i, b.repr y i • b i) by rw [b.sum_repr]]
-    simp [b]
-  simp_rw [hlhs, PiLp.sub_apply]
-  rw [integral_finsetSum _ fun i _ ↦ hA i]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := integral_sub_smul_eq_sum_smul_integral_fderiv_multivariateGaussian m hS _
-    (fun x ↦ (hd i x).differentiableAt) i (hA i)
-    (fun j ↦ by simp_rw [fun x ↦ (hd i x).fderiv]; exact integrable_const _)
-  simp_rw [fun x ↦ (hd i x).fderiv] at h
-  rw [h]
-  simp [hb]
-
-/-- **The mean of a quadratic form** under `N(m, v I)`, `v ≥ 0`: for a continuous bilinear form `B`,
-`E[B (X - m) (X - m)] = v ∑ᵢ B eᵢ eᵢ`, that is `v` times the trace of `B`. -/
-theorem integral_apply_sub_apply_sub_multivariateGaussian_smul_one {v : ℝ} (hv : 0 ≤ v)
-    (m : EuclideanSpace ℝ ι) (B : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) :
-    ∫ x, B (x - m) (x - m) ∂multivariateGaussian m (v • (1 : Matrix ι ι ℝ)) =
-      v * ∑ i, B (EuclideanSpace.single i 1) (EuclideanSpace.single i 1) := by
-  rw [integral_apply_sub_apply_sub_multivariateGaussian m (Matrix.PosSemidef.one.smul hv),
-    Finset.mul_sum]
-  simp [Matrix.one_apply]
 
 end Isotropic
 
