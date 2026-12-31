@@ -77,30 +77,27 @@ def lowerPoleOrder (j : ι) : (ι → ℕ →₀ ℂ) →ₗ[ℂ] ι → ℕ →
 @[simp]
 theorem raisePoleOrder_apply_self_zero (j : ι) (p : ι → ℕ →₀ ℂ) :
     raisePoleOrder j p j 0 = 0 := by
-  rw [raisePoleOrder, LinearMap.coe_piMap, Pi.map_apply, update_self, Finsupp.lmapDomain_apply]
-  exact Finsupp.mapDomain_of_notMem_range _ _ (by simp)
+  simpa [raisePoleOrder] using Finsupp.mapDomain_of_notMem_range (p j) 0 (by simp)
 
 @[simp]
 theorem raisePoleOrder_apply_self_succ (j : ι) (p : ι → ℕ →₀ ℂ) (n : ℕ) :
     raisePoleOrder j p j (n + 1) = p j n := by
-  rw [raisePoleOrder, LinearMap.coe_piMap, Pi.map_apply, update_self, Finsupp.lmapDomain_apply]
-  exact Finsupp.mapDomain_apply_of_injective Nat.succ_injective _ n
+  simpa [raisePoleOrder] using Finsupp.mapDomain_apply_of_injective Nat.succ_injective (p j) n
 
 @[simp]
 theorem raisePoleOrder_apply_of_ne {i j : ι} (h : i ≠ j) (p : ι → ℕ →₀ ℂ) :
     raisePoleOrder j p i = p i := by
-  rw [raisePoleOrder, LinearMap.coe_piMap, Pi.map_apply, update_of_ne h, LinearMap.id_apply]
+  simp [raisePoleOrder, h]
 
 @[simp]
 theorem lowerPoleOrder_apply_self (j : ι) (p : ι → ℕ →₀ ℂ) (n : ℕ) :
     lowerPoleOrder j p j n = p j (n + 1) := by
-  rw [lowerPoleOrder, LinearMap.coe_piMap, Pi.map_apply, update_self,
-    Finsupp.lcomapDomain_apply, Finsupp.comapDomain_apply]
+  simp [lowerPoleOrder]
 
 @[simp]
 theorem lowerPoleOrder_apply_of_ne {i j : ι} (h : i ≠ j) (p : ι → ℕ →₀ ℂ) :
     lowerPoleOrder j p i = p i := by
-  rw [lowerPoleOrder, LinearMap.coe_piMap, Pi.map_apply, update_of_ne h, LinearMap.id_apply]
+  simp [lowerPoleOrder, h]
 
 /-- `R_j C_j = 1`. -/
 @[simp]
@@ -202,8 +199,8 @@ def gaugeCokernelLower : (PP ⧸ LinearMap.range P₁) →ₗ[ℂ] PP ⧸ Linear
 @[simp]
 theorem gaugeCokernelLower_mk (p : PP) :
     gaugeCokernelLower (k := k) hη j (Submodule.Quotient.mk p) =
-      Submodule.Quotient.mk (lowerPoleOrder j p) :=
-  (rfl)
+      Submodule.Quotient.mk (lowerPoleOrder j p) := by
+  rw [gaugeCokernelLower, Submodule.mapQ_apply]
 
 local notation "f₁" => LinearMap.domRestrict (gaugeCoeffLinearMap k ρ η hη j 1) (LinearMap.ker P₀)
 local notation "f₂" => Submodule.mkQ (LinearMap.range P₁) ∘ₗ
@@ -220,8 +217,8 @@ row `j`. -/
 theorem exact_inclusion_gaugeCoeff :
     Exact (Submodule.inclusion (ker_gaugePrincipalMap_add_single_le hη j)) f₁ := by
   rw [LinearMap.exact_iff, LinearMap.ker_domRestrict, Submodule.range_inclusion,
-    ker_gaugePrincipalMap_add_single hη j, Submodule.comap_inf, Submodule.comap_subtype_self,
-    top_inf_eq]
+    ker_gaugePrincipalMap_add_single hη j]
+  simp
 
 /-- Exactness at `ℂ`: a multiple `t e_j` is a principal part in the gauge `η + e_j` exactly
 when `t = a_H(1)` for some `H ∈ ker P_η`. -/
@@ -240,8 +237,8 @@ theorem exact_gaugeCoeff_mkQ : Exact f₁ f₂ := by
     simp
   · rintro ⟨⟨H, hH⟩, rfl⟩
     refine ⟨H, ?_⟩
-    rw [gaugePrincipalMap_add_single_apply hη j, LinearMap.mem_ker.mp hH, map_zero, zero_add,
-      LinearMap.domRestrict_apply, gaugeCoeffLinearMap_apply]
+    rw [gaugePrincipalMap_add_single_apply hη j, LinearMap.mem_ker.mp hH]
+    simp
 
 /-- Exactness at `PP ⧸ range P_(η + e_j)`: a class is killed by `R_j` exactly when it is the
 class of a multiple of `e_j`. -/
@@ -266,8 +263,8 @@ theorem exact_mkQ_gaugeCokernelLower : Exact f₂ (gaugeCokernelLower hη j) := 
       Submodule.Quotient.eq] at ht
     obtain ⟨F, hF⟩ := ht
     refine ⟨-F, ?_⟩
-    rw [map_neg, ← lowerPoleOrder_gaugePrincipalMap_add_single hη j, hF, map_sub,
-      lowerPoleOrder_single_zero, zero_sub, neg_neg]
+    rw [map_neg, ← lowerPoleOrder_gaugePrincipalMap_add_single hη j, hF]
+    simp
 
 /-- Exactness at `PP ⧸ range P_η`: the map induced by `R_j` is surjective. -/
 theorem gaugeCokernelLower_surjective : Surjective (gaugeCokernelLower (k := k) hη j) := by
