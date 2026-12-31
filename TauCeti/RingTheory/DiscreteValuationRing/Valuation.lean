@@ -28,6 +28,8 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
   integer power of an irreducible element.
 * `TauCeti.IsDiscreteValuationRing.valuation_algebraMap_le_exp_neg_iff`: the powers of the maximal
   ideal of `R` in terms of the valuation.
+* `TauCeti.IsDiscreteValuationRing.valuation_le_exp_neg_iff_exists_eq_algebraMap`: divisibility by a
+  power of an irreducible element in terms of the valuation, for elements of `K`.
 * `TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible`: an irreducible element
   is a uniformizer.
 * `TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal`: `R` is the ring of integers of
@@ -68,6 +70,23 @@ theorem valuation_algebraMap_le_exp_neg_iff {x : R} {n : ℕ} :
       x ∈ IsLocalRing.maximalIdeal R ^ n := by
   rw [HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.intValuation_le_pow_iff_mem,
     asIdeal_maximalIdeal]
+
+/-- An element of the fraction field of a discrete valuation ring with uniformizer `π` has
+normalized valuation at most `exp (-n)` exactly when it belongs to the ring and is divisible by
+`π ^ n`. -/
+theorem valuation_le_exp_neg_iff_exists_eq_algebraMap {π : R} (hπ : Irreducible π) {x : K} {n : ℕ} :
+    (maximalIdeal R).valuation K x ≤ WithZero.exp (-(n : ℤ)) ↔
+      ∃ c, x = algebraMap R K (π ^ n * c) := by
+  have key {y : R} : (maximalIdeal R).valuation K (algebraMap R K y) ≤ WithZero.exp (-(n : ℤ)) ↔
+      π ^ n ∣ y := by
+    rw [valuation_algebraMap_le_exp_neg_iff, hπ.maximalIdeal_eq, Ideal.span_singleton_pow,
+      Ideal.mem_span_singleton]
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · obtain ⟨y, rfl⟩ := exists_lift_of_le_one
+      (hx.trans <| WithZero.exp_zero (M := ℤ) ▸ WithZero.exp_le_exp.2 (by omega))
+    exact (key.1 hx).imp fun c hc ↦ congrArg _ hc
+  · rintro ⟨c, rfl⟩
+    exact key.2 (dvd_mul_right _ _)
 
 /-- An irreducible element of a discrete valuation ring is a uniformizer of the normalized discrete
 valuation of the fraction field. -/
