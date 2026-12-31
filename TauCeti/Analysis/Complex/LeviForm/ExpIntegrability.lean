@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.LeviForm.Basic
 import TauCeti.Analysis.Complex.LeviForm.Laplacian
 import TauCeti.Analysis.PDE.GreenFunction.Representation.ExpIntegrability
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Integral.HaarToSphere.Slice
 
 /-!
@@ -37,8 +38,8 @@ Laplacian `4 Re (leviForm u z ξ ξ) ≥ 0` (`TauCeti.laplacian_comp_add_smul`) 
 at the centre. So the one-variable estimate
 (`TauCeti.setLIntegral_exp_neg_mul_le_of_laplacian_nonneg`) bounds its integral over the disc of
 radius `r`, uniformly in `ξ`, and polar coordinates along complex lines
-(`TauCeti.setLIntegral_ball_eq_lintegral_toSphere_setLIntegral_ball`) integrate these bounds over
-the unit sphere. For the second statement, the bound on the integral of `-u` provides a point `x₀`
+(`TauCeti.setLIntegral_ball_le_of_forall_setLIntegral_ball_le`) integrate these bounds over the unit
+sphere. For the second statement, the bound on the integral of `-u` provides a point `x₀`
 near `c` at which `u` is not too negative.
 
 ## References
@@ -88,60 +89,38 @@ theorem setLIntegral_exp_neg_mul_le_of_re_leviForm_nonneg [Nontrivial E] {u : E 
         (hu x (ball_subset_closedBall (ball_subset_ball
           (hrR'.trans hR'R).le hx))).continuousAt.continuousWithinAt))) measurableSet_ball
   -- The one-variable estimate on the slice in the direction of a unit vector `ξ`.
-  have hslice (ξ : sphere (0 : E) 1) :
-      ∫⁻ t in ball (0 : ℂ) r, ENNReal.ofReal (‖t‖ ^ (2 * finrank ℂ E - 2)) *
-        ENNReal.ofReal (Real.exp (-α * u (x₀ + t • (ξ : E)))) ≤
-      ENNReal.ofReal (r ^ (2 * finrank ℂ E - 2) * K) := by
-    have hdist (t : ℂ) : dist (x₀ + t • (ξ : E)) x₀ = dist t 0 := by simp [norm_smul]
-    have hd (t : ℂ) (ht : t ∈ closedBall 0 R) : ContDiffAt ℝ 2 u (x₀ + t • (ξ : E)) :=
+  have hslice (ξ : E) (hξ : ‖ξ‖ = 1) :
+      ∫⁻ t in ball (0 : ℂ) r, ENNReal.ofReal (Real.exp (-α * u (x₀ + t • ξ))) ≤
+        ENNReal.ofReal K := by
+    have hdist (t : ℂ) : dist (x₀ + t • ξ) x₀ = dist t 0 := by simp [norm_smul, hξ]
+    have hd (t : ℂ) (ht : t ∈ closedBall 0 R) : ContDiffAt ℝ 2 u (x₀ + t • ξ) :=
       hu _ (by rwa [mem_closedBall, hdist])
-    have hone := setLIntegral_exp_neg_mul_le_of_laplacian_nonneg (c := 0) (A := A) (α := α)
-      (v := fun t : ℂ ↦ u (x₀ + t • (ξ : E))) hrR' hR'R
-      (fun t ht ↦ (hd t ht).comp t (by fun_prop))
+    exact setLIntegral_exp_neg_mul_le_of_laplacian_nonneg (c := 0) (A := A)
+      (v := fun t : ℂ ↦ u (x₀ + t • ξ)) hrR' hR'R (fun t ht ↦ (hd t ht).comp t (by fun_prop))
       (fun t ht ↦ by
         rw [laplacian_comp_add_smul (hd t (ball_subset_closedBall ht))]
         exact mul_nonneg zero_le_four (hL _ (by rwa [mem_ball, hdist]) _))
       (fun t ht ↦ hu0 _ (by rwa [mem_sphere, hdist])) (by simpa using hA) hαA
-    rw [ENNReal.ofReal_mul (by positivity)]
-    refine le_trans ?_ (mul_le_mul_right hone _)
-    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine setLIntegral_mono' measurableSet_ball fun t ht ↦ ?_
-    gcongr
-    exact (mem_ball_zero_iff.1 ht).le
-  calc ∫⁻ x in ball x₀ r, ENNReal.ofReal (Real.exp (-α * u x)) ∂μ
-      ≤ (ENNReal.ofReal (2 * π))⁻¹ * ∫⁻ _ : sphere (0 : E) 1,
-          ENNReal.ofReal (r ^ (2 * finrank ℂ E - 2) * K) ∂μ.toSphere := by
-        rw [setLIntegral_ball_eq_lintegral_toSphere_setLIntegral_ball hm]
-        gcongr with ξ
-        exact hslice ξ
-    _ = ENNReal.ofReal ((2 * π)⁻¹ * (r ^ (2 * finrank ℂ E - 2) * K *
-          (2 * finrank ℂ E * μ.real (ball 0 1)))) := by
-        rw [lintegral_const, ← ofReal_measureReal, Measure.toSphere_real_apply_univ,
-          finrank_real_of_complex, ← ENNReal.ofReal_mul (by positivity),
-          ← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-        push_cast
-        rfl
-    _ = _ := by
-        rw [hK]
-        congr 1
-        field_simp
+  refine (setLIntegral_ball_le_of_forall_setLIntegral_ball_le hm (by positivity) hslice).trans_eq ?_
+  rw [hK]
+  congr 1
+  field_simp
 
-/-- A function whose negative part has integral at most `A` over a ball is at least
-`-(A / μ(ball c r))` somewhere in that ball. -/
-private theorem exists_mem_ball_neg_div_le {u : E → ℝ} {c : E} {r A : ℝ} (hr : 0 < r) (hA : 0 ≤ A)
-    (hu : ContinuousOn u (ball c r))
-    (hint : ∫⁻ x in ball c r, ENNReal.ofReal (-u x) ∂μ ≤ ENNReal.ofReal A) :
-    ∃ x ∈ ball c r, -(A / μ.real (ball c r)) ≤ u x := by
-  have hpos : 0 < μ.real (ball c r) := ENNReal.toReal_pos (measure_ball_pos μ c hr).ne' measure_ball_lt_top.ne
-  obtain ⟨x, hx, hle⟩ := exists_le_setLAverage (μ := μ) (measure_ball_pos μ c hr).ne'
-    measure_ball_lt_top.ne
-    (ENNReal.continuous_ofReal.comp_continuousOn hu.neg |>.aemeasurable measurableSet_ball)
-  refine ⟨x, hx, neg_le.1 ?_⟩
-  rw [setLAverage_eq, ← ofReal_measureReal] at hle
-  refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 (hle.trans ?_)
-  rw [ENNReal.ofReal_div_of_pos hpos]
-  gcongr
-  exact hint
+/-- If `u` is continuous on `ball c R` and `∫_{ball c R} (-u) ≤ A`, then `u` is at least
+`-(max A 1 / μ(ball 0 δ))` somewhere in every smaller concentric ball `ball c δ`. The bound does not
+depend on `c`. -/
+private theorem exists_mem_ball_neg_max_div_le {u : E → ℝ} {c : E} {δ R A : ℝ} (hδ : 0 < δ)
+    (hδR : δ ≤ R) (hu : ContinuousOn u (ball c R))
+    (hint : ∫⁻ z in ball c R, ENNReal.ofReal (-u z) ∂μ ≤ ENNReal.ofReal A) :
+    ∃ x ∈ ball c δ, -(max A 1 / μ.real (ball (0 : E) δ)) ≤ u x := by
+  have hsub : ball c δ ⊆ ball c R := ball_subset_ball hδR
+  obtain ⟨x, hx, hle⟩ := exists_mem_le_div_of_setLIntegral_ofReal_le (f := fun z ↦ -u z)
+    (measure_ball_pos μ c hδ).ne' measure_ball_lt_top.ne
+    ((hu.mono hsub).neg.aemeasurable measurableSet_ball)
+    (zero_le_one.trans (le_max_right A 1)) ((lintegral_mono_set hsub).trans
+      (hint.trans (ENNReal.ofReal_le_ofReal (le_max_left A 1))))
+  rw [Measure.real, Measure.addHaar_ball_center] at hle
+  exact ⟨x, hx, neg_le.1 hle⟩
 
 /-- **Local exponential integrability of plurisubharmonic functions.** On a finite-dimensional
 complex normed space with an additive Haar measure `μ`, let `r < R`. There is a constant `C`, and
@@ -161,23 +140,17 @@ theorem exists_lintegral_exp_le_of_plurisubharmonic (μ : Measure E) [μ.IsAddHa
   obtain ⟨δ, hδ, rfl⟩ : ∃ δ : ℝ, 0 < δ ∧ R = r + 4 * δ := ⟨(R - r) / 4, by linarith, by ring⟩
   set q := (r + 3 * δ) / (r + 2 * δ)
   have hq : 0 < Real.log q := Real.log_pos ((one_lt_div (by positivity)).2 (by linarith))
-  have hm : 0 < μ.real (ball (0 : E) δ) := ENNReal.toReal_pos (measure_ball_pos μ 0 hδ).ne' measure_ball_lt_top.ne
+  have hm : 0 < μ.real (ball (0 : E) δ) :=
+    ENNReal.toReal_pos (measure_ball_pos μ 0 hδ).ne' measure_ball_lt_top.ne
   -- For `A' = max A 1`, the exponent `α = log q / (A' / μ (ball 0 δ))` works at every point `x₀`
   -- of `ball c δ` with `u x₀ ≥ -(A' / μ (ball 0 δ))`, and there is such a point.
   have hα (A : ℝ) : 0 < Real.log q / (max A 1 / μ.real (ball (0 : E) δ)) := by positivity
   have hαA (A : ℝ) : Real.log q / (max A 1 / μ.real (ball (0 : E) δ)) *
       (max A 1 / μ.real (ball (0 : E) δ)) = Real.log q := div_mul_cancel₀ _ (by positivity)
-  have hpt (A : ℝ) (c : E) (u : E → ℝ) (hu : ContDiffOn ℝ 2 u (ball c (r + 4 * δ)))
-      (hint : ∫⁻ z in ball c (r + 4 * δ), ENNReal.ofReal (-u z) ∂μ ≤ ENNReal.ofReal A) :
-      ∃ x ∈ ball c δ, -(max A 1 / μ.real (ball (0 : E) δ)) ≤ u x := by
-    have hsub : ball c δ ⊆ ball c (r + 4 * δ) := ball_subset_ball (by linarith)
-    simpa only [Measure.real, Measure.addHaar_ball_center μ c] using
-      exists_mem_ball_neg_div_le hδ (by positivity) (hu.continuousOn.mono hsub)
-        ((lintegral_mono_set hsub).trans (hint.trans (ENNReal.ofReal_le_ofReal (le_max_left A 1))))
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- On the trivial space `u` is the constant `u x₀`.
     refine ⟨q * μ.real (ball (0 : E) r), fun A ↦ ⟨_, hα A, fun c u hu _ _ hint ↦ ?_⟩⟩
-    obtain ⟨x₀, -, hx₀⟩ := hpt A c u hu hint
+    obtain ⟨x₀, -, hx₀⟩ := exists_mem_ball_neg_max_div_le hδ (by linarith) hu.continuousOn hint
     have hq0 : 0 < q := by positivity
     calc ∫⁻ z in ball c r, ENNReal.ofReal
           (Real.exp (-(Real.log q / (max A 1 / μ.real (ball (0 : E) δ))) * u z)) ∂μ
@@ -191,7 +164,7 @@ theorem exists_lintegral_exp_le_of_plurisubharmonic (μ : Measure E) [μ.IsAddHa
   · refine ⟨8 * finrank ℂ E * (r + δ) ^ (2 * finrank ℂ E - 2) * (r + 2 * δ) ^ 2 *
       μ.real (ball 0 1) * q ^ ((r + 2 * δ + (r + δ)) / (r + 2 * δ - (r + δ))),
       fun A ↦ ⟨_, hα A, fun c u hu hL hu0 hint ↦ ?_⟩⟩
-    obtain ⟨x₀, hx₀, hAx₀⟩ := hpt A c u hu hint
+    obtain ⟨x₀, hx₀, hAx₀⟩ := exists_mem_ball_neg_max_div_le hδ (by linarith) hu.continuousOn hint
     have hsub : closedBall x₀ (r + 3 * δ) ⊆ ball c (r + 4 * δ) :=
       closedBall_subset_ball' (by linarith [mem_ball.1 hx₀])
     refine (lintegral_mono_set (ball_subset_ball' ?_ : ball c r ⊆ ball x₀ (r + δ))).trans

@@ -36,6 +36,8 @@ functions of several.
   functions.
 * `TauCeti.setLIntegral_ball_eq_lintegral_toSphere_setLIntegral_ball`: the same over a ball with an
   arbitrary centre, whose slices are discs.
+* `TauCeti.setLIntegral_ball_le_of_forall_setLIntegral_ball_le`: a uniform bound on the integrals
+  over the discs through the centre of a ball bounds the integral over the ball.
 -/
 
 public section
@@ -45,26 +47,30 @@ open scoped ENNReal Real
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [MeasurableSpace E] [BorelSpace E]
+  {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- The surface measure of the unit sphere of a complex normed space is invariant under
 multiplication by a complex number `c` of modulus one. -/
-theorem lintegral_toSphere_smul {c : ℂ} (hc : ‖c‖ = 1) {f : E → ℝ≥0∞} (hf : Measurable f) :
+theorem lintegral_toSphere_smul {c : ℂ} (hc : ‖c‖ = 1) (f : E → ℝ≥0∞) :
     ∫⁻ u : sphere (0 : E) 1, f (c • (u : E)) ∂μ.toSphere =
       ∫⁻ u : sphere (0 : E) 1, f u ∂μ.toSphere := by
+  by_cases hE : FiniteDimensional ℂ E
+  swap
+  · -- In infinite dimension the surface measure is zero by convention.
+    have h0 : finrank ℝ E = 0 := by rw [finrank_real_of_complex, finrank_of_not_finite hE, mul_zero]
+    simp [Measure.toSphere, h0]
   have hc0 : c ≠ 0 := norm_ne_zero_iff.1 (by simp [hc])
   let e : E ≃ₗᵢ[ℝ] E :=
     { (LinearEquiv.smulOfNeZero ℂ E c hc0).restrictScalars ℝ with
       norm_map' := fun x ↦ by simp [norm_smul, hc] }
-  have he (x : E) : e x = c • x := rfl
-  have hm : Measurable (Subtype.map e fun x hx ↦ by simpa using hx :
-      sphere (0 : E) 1 → sphere (0 : E) 1) := e.continuous.measurable.subtype_map _
-  conv_rhs => rw [← e.map_addHaar μ, ← e.map_toSphere μ,
-    lintegral_map (by fun_prop) hm]
-  simp [Subtype.map, he]
+  let g : sphere (0 : E) 1 ≃ₜ sphere (0 : E) 1 := e.toHomeomorph.subtype fun x ↦ by simp
+  have hg : μ.toSphere.map g = μ.toSphere :=
+    (e.map_toSphere μ).trans (by rw [e.map_addHaar μ])
+  conv_rhs => rw [← hg, g.measurableEmbedding.lintegral_map]
+  simp [g, e]
 
-variable [Nontrivial E]
+variable [FiniteDimensional ℂ E] [Nontrivial E]
 
 /-- **Polar coordinates along complex lines**, for nonnegative functions. On a complex normed space
 of dimension `n`, a measurable function is integrated by first integrating over each complex line
@@ -92,11 +98,8 @@ theorem lintegral_eq_lintegral_toSphere_lintegral_complex {f : E → ℝ≥0∞}
   have hray (ζ : sphere (0 : ℂ) 1) : ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
       ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * f (r • ((ζ : ℂ) • (u : E)))) ∂μ.toSphere =
         ∫⁻ x, f x ∂μ := by
-    have hm : Measurable fun x : E ↦
-        ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * f (r • x) :=
-      Measurable.lintegral_prod_right' (f := fun p : E × ℝ ↦
-        ENNReal.ofReal (p.2 ^ (finrank ℝ E - 1)) * f (p.2 • p.1)) (by fun_prop)
-    rw [lintegral_toSphere_smul (norm_eq_of_mem_sphere ζ) hm,
+    rw [lintegral_toSphere_smul (norm_eq_of_mem_sphere ζ) fun x ↦ ∫⁻ r in Ioi (0 : ℝ),
+        ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * f (r • x),
       lintegral_eq_lintegral_toSphere_lintegral_Ioi hf]
   have hm : Measurable fun p : (sphere (0 : E) 1 × sphere (0 : ℂ) 1) ↦
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (finrank ℝ E - 1)) *
@@ -131,5 +134,40 @@ theorem setLIntegral_ball_eq_lintegral_toSphere_setLIntegral_ball {f : E → ℝ
   by_cases ht : t ∈ ball (0 : ℂ) r
   · rw [indicator_of_mem ht, indicator_of_mem (hmem.2 ht)]
   · rw [indicator_of_notMem ht, indicator_of_notMem (mt hmem.1 ht), mul_zero]
+
+/-- **Integrating a bound on complex lines.** If the integral of a nonnegative function over every
+disc `{c + t • u | ‖t‖ < r}`, `‖u‖ = 1`, of an `n`-dimensional complex normed space is at most `K`,
+then its integral over the ball `ball c r` is at most `n / π * r ^ (2 * n - 2) * μ(ball 0 1) * K`. -/
+theorem setLIntegral_ball_le_of_forall_setLIntegral_ball_le {f : E → ℝ≥0∞} {c : E} {r K : ℝ}
+    (hf : Measurable ((ball c r).indicator f)) (hK : 0 ≤ K)
+    (h : ∀ u : E, ‖u‖ = 1 → ∫⁻ t in ball (0 : ℂ) r, f (c + t • u) ≤ ENNReal.ofReal K) :
+    ∫⁻ x in ball c r, f x ∂μ ≤
+      ENNReal.ofReal (finrank ℂ E / π * r ^ (2 * finrank ℂ E - 2) * μ.real (ball 0 1) * K) := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  have hslice (u : sphere (0 : E) 1) :
+      ∫⁻ t in ball (0 : ℂ) r, ENNReal.ofReal (‖t‖ ^ (2 * finrank ℂ E - 2)) * f (c + t • (u : E)) ≤
+        ENNReal.ofReal (r ^ (2 * finrank ℂ E - 2) * K) := by
+    rw [ENNReal.ofReal_mul (by positivity)]
+    refine le_trans ?_ (mul_le_mul_right (h u (norm_eq_of_mem_sphere u)) _)
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine setLIntegral_mono' measurableSet_ball fun t ht ↦ ?_
+    gcongr
+    exact (mem_ball_zero_iff.1 ht).le
+  calc ∫⁻ x in ball c r, f x ∂μ
+      ≤ (ENNReal.ofReal (2 * π))⁻¹ * ∫⁻ _ : sphere (0 : E) 1,
+          ENNReal.ofReal (r ^ (2 * finrank ℂ E - 2) * K) ∂μ.toSphere := by
+        rw [setLIntegral_ball_eq_lintegral_toSphere_setLIntegral_ball hf]
+        gcongr with u
+        exact hslice u
+    _ = ENNReal.ofReal ((2 * π)⁻¹ * (r ^ (2 * finrank ℂ E - 2) * K *
+          ((2 * finrank ℂ E : ℕ) * μ.real (ball 0 1)))) := by
+        rw [lintegral_const, ← ofReal_measureReal, Measure.toSphere_real_apply_univ,
+          finrank_real_of_complex, ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    _ = _ := by
+        congr 1
+        push_cast
+        field_simp
 
 end TauCeti

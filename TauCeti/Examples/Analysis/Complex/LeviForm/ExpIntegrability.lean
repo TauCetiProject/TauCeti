@@ -98,8 +98,8 @@ private theorem exists_lt_setLIntegral_ball_of_tendsto {E : Type*} [NormedAddCom
           obtain ⟨k, hk⟩ := hb.exists
           exact hk.trans (h k)
   have hint : IntegrableOn (fun x : E ↦ κ * ‖x‖ ^ s) (ball 0 1) μ :=
-    ⟨Measurable.aestronglyMeasurable (by fun_prop), (hasFiniteIntegral_iff_ofReal (.of_forall fun x ↦ by positivity)).2
-      (hfin.trans_lt ENNReal.ofReal_lt_top)⟩
+    ⟨Measurable.aestronglyMeasurable (by fun_prop),
+      (hasFiniteIntegral_iff_ofReal (.of_forall fun x ↦ by positivity)).2 (hfin.trans_lt ENNReal.ofReal_lt_top)⟩
   have hint' : IntegrableOn (fun x : E ↦ ‖x‖ ^ s) (ball 0 1) μ :=
     (integrable_const_mul_iff hκ.ne'.isUnit _).1 hint
   exact hs.not_gt ((integrableOn_norm_rpow_ball_iff one_pos).1 hint')
@@ -107,11 +107,13 @@ private theorem exists_lt_setLIntegral_ball_of_tendsto {E : Type*} [NormedAddCom
 /-- The integral over `ball 0 2` of a nonnegative function dominated away from the origin by the
 multiple `c ‖x‖ ^ (-1)` is at most `c ∫_{ball 0 2} ‖x‖ ^ (-1)`, in dimension at least two. -/
 private theorem setLIntegral_ball_le_of_le_mul_rpow_neg_one {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
     {μ : Measure E} [μ.IsAddHaarMeasure] (hE : 2 ≤ finrank ℝ E) {f : E → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (hf : ∀ x ∈ ball (0 : E) 2, x ≠ 0 → f x ≤ c * ‖x‖ ^ (-1 : ℝ)) :
     ∫⁻ x in ball (0 : E) 2, ENNReal.ofReal (f x) ∂μ ≤
       ENNReal.ofReal (c * ∫ x in ball (0 : E) 2, ‖x‖ ^ (-1 : ℝ) ∂μ) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
   have hdim : -(finrank ℝ E : ℝ) < -1 := by
     have : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hE
     linarith
@@ -144,7 +146,7 @@ private theorem re_leviForm_logFamily_nonneg {c ε : ℝ} (hc : 0 ≤ c) (hε : 
     simp [logFamily, sub_eq_add_neg]
   rw [hfun, leviForm_smul, leviForm_add hlog contDiffAt_const, leviForm_const, add_zero]
   simpa only [LinearMap.smul_apply, smul_eq_mul, Complex.re_ofReal_mul] using
-    mul_nonneg hc (re_leviForm_log_norm_sq_add_nonneg hε z v)
+    mul_nonneg hc (re_leviForm_log_norm_sq_add_nonneg hε.le (by positivity) v)
 
 omit [InnerProductSpace ℂ E] in
 private theorem logFamily_nonpos {c ε : ℝ} (hc : 0 ≤ c) (hε : 0 < ε) {z : E}
@@ -182,7 +184,8 @@ variable [FiniteDimensional ℂ E] [Nontrivial E] [MeasurableSpace E] [BorelSpac
 inner product space there is a constant `K` such that for `α > 0` and `A` with `α A ≥ K`, the
 integrals `∫_{B(0,1)} e^{-αu}` are unbounded over the smooth plurisubharmonic functions `u` on the
 whole space with `u ≤ 0` on `B(0, 2)` and `∫_{B(0,2)} (-u) ≤ A`. So the exponent in
-`TauCeti.exists_lintegral_exp_le_of_plurisubharmonic` is less than `K / A`. -/
+`TauCeti.exists_lintegral_exp_le_of_plurisubharmonic`, for the radii `1 < 2` and a bound `A > 0`,
+is less than `K / A`. -/
 theorem exists_forall_exists_lt_lintegral_exp :
     ∃ K : ℝ, ∀ α A : ℝ, 0 < α → K ≤ α * A → ∀ C : ℝ, ∃ u : E → ℝ, ContDiff ℝ ∞ u ∧
       (∀ z v, 0 ≤ (leviForm u z v v).re) ∧ (∀ z ∈ ball (0 : E) 2, u z ≤ 0) ∧
@@ -319,6 +322,16 @@ theorem exists_forall_exists_laplacian_nonneg_lt_lintegral_exp [MeasurableSpace 
     setLIntegral_ball_le_of_le_mul_rpow_neg_one (by omega) zero_le_one fun x _ hx0 ↦ ?_, hk⟩
   rw [neg_neg, one_mul, ← hinv]
   exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith [hε k]) (by norm_num)
+
+-- The counterexample on `ℂ²`, a real inner product space of dimension four.
+attribute [local instance] InnerProductSpace.complexToReal in
+example : ∃ A : ℝ, ∀ α : ℝ, 0 < α → ∀ C : ℝ, ∃ u : EuclideanSpace ℂ (Fin 2) → ℝ,
+    ContDiff ℝ ∞ u ∧ (∀ x, 0 ≤ Δ u x) ∧ (∀ x, u x ≤ 0) ∧
+      ∫⁻ x in ball (0 : EuclideanSpace ℂ (Fin 2)) 2, ENNReal.ofReal (-u x) ≤ ENNReal.ofReal A ∧
+      ENNReal.ofReal C <
+        ∫⁻ x in ball (0 : EuclideanSpace ℂ (Fin 2)) 1, ENNReal.ofReal (Real.exp (-α * u x)) :=
+  exists_forall_exists_laplacian_nonneg_lt_lintegral_exp volume
+    (by rw [finrank_real_of_complex, finrank_euclideanSpace_fin]; norm_num)
 
 end Subharmonic
 

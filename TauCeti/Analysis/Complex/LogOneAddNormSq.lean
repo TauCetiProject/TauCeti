@@ -147,14 +147,13 @@ section InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
-/-- **The Levi form of `log (‖z‖² + C)`** on a complex inner product space, for `C > 0`:
-`L_x(v, w) = ⟪v, w⟫ / (‖x‖² + C) - ⟪v, x⟫ ⟪x, w⟫ / (‖x‖² + C)²`. -/
-theorem leviForm_log_norm_sq_add_apply {C : ℝ} (hC : 0 < C) (x v w : E) :
+/-- **The Levi form of `log (‖z‖² + C)`** on a complex inner product space, at a point `x` with
+`‖x‖² + C ≠ 0`: `L_x(v, w) = ⟪v, w⟫ / (‖x‖² + C) - ⟪v, x⟫ ⟪x, w⟫ / (‖x‖² + C)²`. -/
+theorem leviForm_log_norm_sq_add_apply {C : ℝ} {x : E} (hx : ‖x‖ ^ 2 + C ≠ 0) (v w : E) :
     leviForm (fun z : E ↦ Real.log (‖z‖ ^ 2 + C)) x v w =
       inner ℂ v w / (‖x‖ ^ 2 + C : ℂ) - inner ℂ v x * inner ℂ x w / (‖x‖ ^ 2 + C : ℂ) ^ 2 := by
-  have hpos : 0 < ‖x‖ ^ 2 + C := by positivity
   have h := leviForm_scalar_comp_apply (f := fun z : E ↦ ‖z‖ ^ 2) (x := x)
-    (φ := fun t ↦ Real.log (t + C)) ((contDiffAt_id.add contDiffAt_const).log hpos.ne')
+    (φ := fun t ↦ Real.log (t + C)) ((contDiffAt_id.add contDiffAt_const).log hx)
     (contDiff_norm_sq ℂ).contDiffAt v w
   simp only [Function.comp_def] at h
   rw [h, leviForm_norm_sq]
@@ -163,27 +162,24 @@ theorem leviForm_log_norm_sq_add_apply {C : ℝ} (hC : 0 < C) (x v w : E) :
   simp [extendRCLike_fderiv_norm_sq, inner_conj_symm, map_ofNat]
   ring
 
-/-- For `C > 0`, the function `log (‖z‖² + C)` on a complex inner product space is
-plurisubharmonic: the diagonal of its Levi form is nonnegative. -/
-theorem re_leviForm_log_norm_sq_add_nonneg {C : ℝ} (hC : 0 < C) (x v : E) :
+/-- For `C ≥ 0`, the function `log (‖z‖² + C)` on a complex inner product space is plurisubharmonic
+where it is smooth: the diagonal of its Levi form is nonnegative at every `x` with
+`‖x‖² + C ≠ 0`. -/
+theorem re_leviForm_log_norm_sq_add_nonneg {C : ℝ} (hC : 0 ≤ C) {x : E} (hx : ‖x‖ ^ 2 + C ≠ 0)
+    (v : E) :
     0 ≤ (leviForm (fun z : E ↦ Real.log (‖z‖ ^ 2 + C)) x v v).re := by
   have hval : (leviForm (fun z : E ↦ Real.log (‖z‖ ^ 2 + C)) x v v).re =
       (‖v‖ ^ 2 * (‖x‖ ^ 2 + C) - ‖(inner ℂ x v : ℂ)‖ ^ 2) / (‖x‖ ^ 2 + C) ^ 2 := by
     have hvx : (inner ℂ v x * inner ℂ x v : ℂ) = ((‖(inner ℂ x v : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
-      rw [← inner_conj_symm v x, Complex.conj_mul']
-      push_cast
-      rfl
-    have hvv : (inner ℂ v v : ℂ) = ((‖v‖ ^ 2 : ℝ) : ℂ) := by
-      rw [inner_self_eq_norm_sq_to_K]
-      push_cast
-      rfl
-    rw [leviForm_log_norm_sq_add_apply hC, hvx, hvv]
+      rw [← inner_conj_symm v x, Complex.conj_mul', Complex.ofReal_pow]
+    have hvv : (inner ℂ v v : ℂ) = ((‖v‖ ^ 2 : ℝ) : ℂ) := by simp
+    rw [leviForm_log_norm_sq_add_apply hx, hvx, hvv]
     norm_cast
     field_simp
   rw [hval]
   have hcs : ‖(inner ℂ x v : ℂ)‖ ^ 2 ≤ (‖x‖ * ‖v‖) ^ 2 :=
     pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm x v) 2
-  exact div_nonneg (by nlinarith [mul_nonneg (sq_nonneg ‖v‖) hC.le]) (by positivity)
+  exact div_nonneg (by nlinarith [mul_nonneg (sq_nonneg ‖v‖) hC]) (by positivity)
 
 end InnerProductSpace
 
