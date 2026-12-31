@@ -13,6 +13,8 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.SecondOrderExpansion
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Regularity of solutions to first-order ODEs
@@ -33,6 +35,8 @@ The same holds for a linear equation `f' = A_t f` whose coefficient `A` is `C^n`
 (`TauCeti.contDiff_succ_of_hasDerivAt_clm_apply`).
 For a field that is Lipschitz in time and state, a bound on the speed of a solution gives
 a Lipschitz constant for its velocity (`IsIntegralCurveOn.lipschitzOnWith_velocity`).
+At the left end point of a time interval a solution with differentiable velocity has a second order
+Taylor expansion (`IsIntegralCurveOn.isLittleO_const_add_sub_taylor_two`).
 
 For a real time set, `IsIntegralCurveOn.contDiffOn_succ` specializes
 `TauCeti.contDiffOn_succ_of_hasFDerivWithinAt_comp` to fields regular on the solution graph.
@@ -48,7 +52,7 @@ a separate uniform Lipschitz bound `L` on the field in the state variable.
 public section
 
 open Set
-open scoped ContDiff NNReal Topology
+open scoped Asymptotics ContDiff NNReal Topology
 
 /-- On a convex time set, a solution with speed at most `B` has `(K + L * B)`-Lipschitz
 velocity if the field is `K`-Lipschitz in time and `L`-Lipschitz in state along the solution's
@@ -97,6 +101,20 @@ theorem contDiffOn_velocity (hy : IsIntegralCurveOn y f s)
     (hf : ContDiffOn ℝ n (uncurry f) ((fun t ↦ (t, y t)) '' s)) :
     ContDiffOn ℝ n (fun t ↦ f t (y t)) s :=
   hf.comp (contDiffOn_id.prodMk (hy.contDiffOn_succ hf).of_succ) (mapsTo_image _ _)
+
+/-- **The second order Taylor expansion of a solution** at the left end point of an interval, if its
+velocity has the derivative `v` there:
+`y (a + h) = y a + h • f a (y a) + (h ^ 2 / 2) • v + o(h ^ 2)` as `h → 0⁺`. -/
+theorem isLittleO_const_add_sub_taylor_two {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {y : ℝ → E} {f : ℝ → E → E} {v : E} {a b : ℝ} (hy : IsIntegralCurveOn y f (Icc a b))
+    (hab : a < b) (hv : HasDerivWithinAt (fun r ↦ f r (y r)) v (Icc a b) a) :
+    (fun h ↦ y (a + h) - (y a + h • f a (y a)) - (h ^ 2 / 2) • v)
+      =o[𝓝[>] 0] fun h : ℝ ↦ h ^ 2 := by
+  refine (((convex_Icc a b).isLittleO_sub_taylor_two (left_mem_Icc.2 hab.le) hy hv).comp_tendsto
+    (TauCeti.tendsto_const_add_nhdsGT_nhdsWithin_Icc hab)).congr (fun h ↦ ?_) fun h ↦ ?_
+  · simp only [comp_apply, add_sub_cancel_left]
+    module
+  · simp
 
 /-- Acceleration along a solution is the total derivative of the field applied to the
 time-velocity pair. Only differentiability at the point in question is needed. -/

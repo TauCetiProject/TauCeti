@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -25,6 +26,9 @@ maps rescale logarithmic strip coordinates to arbitrary boundary heights.
 The symmetric strip `|Im z| < a` is open and convex (`TauCeti.isOpen_setOf_abs_im_lt`,
 `TauCeti.convex_setOf_abs_im_lt`), hence preconnected. More generally `|r Im z + c| < a` defines a
 convex set for all real `r` and `c` (`TauCeti.convex_setOf_abs_mul_im_add_lt`).
+
+For `0 < Im τ`, every point has a translate by an integer multiple of `τ` in the closed strip
+`|Im z| ≤ Im τ / 2` (`Complex.exists_abs_im_sub_intCast_mul_le`).
 
 On the closed strip `|Im w| ≤ π` the exponential satisfies `|arg (exp w)| = |Im w|`
 (`Complex.abs_arg_exp_of_abs_im_le`), so it maps horizontal strips about the real axis onto sectors
@@ -48,6 +52,23 @@ says that `u z` tends to `V` as `|ℜ z| → ∞`
 -/
 
 public section
+
+namespace Complex
+
+/-- For `0 < Im τ`, subtracting a suitable integer multiple of `τ` moves any point into the
+closed strip `|Im z| ≤ Im τ / 2`. -/
+theorem exists_abs_im_sub_intCast_mul_le {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
+    ∃ j : ℤ, |(t - j * τ).im| ≤ 1 / 2 * τ.im := by
+  refine ⟨round (t.im / τ.im), ?_⟩
+  have h := abs_sub_round (t.im / τ.im)
+  have he : (t - (round (t.im / τ.im) : ℂ) * τ).im =
+      τ.im * (t.im / τ.im - round (t.im / τ.im)) := by
+    simp only [sub_im, mul_im, intCast_re, intCast_im, zero_mul, add_zero]
+    field_simp
+  rw [he, abs_mul, abs_of_pos hτ]
+  nlinarith
+
+end Complex
 
 namespace TauCeti
 

@@ -20,6 +20,7 @@ import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Analysis.SpecialFunctions.Exp.Lipschitz
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Hopf's boundary-point lemma with a flux term inside the divergence
@@ -590,10 +591,8 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg
     exists_memLp_top_forall_setIntegral_inner_gradient_eq_zero (hhol.continuousOn hα)
       (he.continuousOn hα) hGc hdivG
   have huM : MemLp (W1p.value uU) ⊤ (volume.restrict (U : Set 𝔼)) :=
-    memLp_top_of_bound (Lp.aestronglyMeasurable _) Mg (by
-      filter_upwards [huU, ae_restrict_mem hUm] with x h hx
-      rw [h]
-      exact hMg x (ball_subset_closedBall hx))
+    memLp_top_of_bound (Lp.aestronglyMeasurable _) Mg
+      (ae_restrict_norm_le_of_ae_eq hUm.nullMeasurableSet ball_subset_closedBall huU hMg)
   -- The supersolution inequality for `v`.
   have hv := forall_energyFormH1_exp_mul_nonneg hfin hq2 hqn
     ((hell.mono_set (subset_refl (U : Set 𝔼))).memLp_energyIntegrand_zero_zero (mu := volume)

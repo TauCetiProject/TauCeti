@@ -50,6 +50,8 @@ functions, `LipschitzWith.integral_lineDeriv_mul_eq`.
   exponents is integrable with integral the sum of two `Lᵖ`-`L^q` pairings.
 * `TauCeti.W1p.setIntegral_directionalProductIntegrand_eq_zero`: this integral vanishes for
   `w ∈ W^{1,q}_0(Ω)`.
+* `TauCeti.W1p.inner_gradient_value_eq_neg`: on an open set `Ω ⊆ ℝ`, the identity
+  `⟪u', w⟫ = -⟪u, w'⟫` in `L²(Ω)` for `u ∈ H¹(Ω)` and `w ∈ H¹₀(Ω)`.
 * `TauCeti.W1p.setIntegral_sum_gradient_mul_value_eq_neg`: integration by parts for the divergence,
   `∫_Ω (div v) u = -∫_Ω ∇u · v` for `u ∈ W^{1,p}(Ω)` and `v` with components in `W^{1,q}_0(Ω)`, for
   Hölder conjugate exponents.
@@ -284,6 +286,15 @@ theorem W1p.setIntegral_directionalProductIntegrand_eq_zero {q : ENNReal} [Fact 
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [W1p.directionalProductIntegrand_apply, real_inner_comm v]
   ring
+
+/-- **Integration by parts on an open subset of the line**, as an identity of `L²(Ω)` inner
+products: `⟪u', w⟫ = -⟪u, w'⟫` for `u ∈ H¹(Ω)` and `w ∈ H¹₀(Ω)`, where `Ω ⊆ ℝ`. -/
+theorem W1p.inner_gradient_value_eq_neg {nu : Measure ℝ} [nu.IsAddHaarMeasure] {U : Opens ℝ}
+    (u : W1p nu U 2) {w : W1p nu U 2} (hw : w ∈ w1p0Submodule nu U 2) :
+    ⟪W1p.gradient u, W1p.value w⟫_ℝ = -⟪W1p.value u, W1p.gradient w⟫_ℝ := by
+  have h := W1p.setIntegral_inner_gradient_mul_value_eq_neg u hw 1
+  rw [L2.inner_def, L2.inner_def]
+  simpa only [Real.inner_apply, mul_one] using h
 
 section Divergence
 

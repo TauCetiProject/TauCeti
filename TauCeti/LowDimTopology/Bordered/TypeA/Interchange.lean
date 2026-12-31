@@ -120,13 +120,14 @@ theorem typeABoxMap_typeABoxMapOfHom_add_of_isBounded [CharP R 2] (hN : N.IsBoun
   rw [← morphismDifferential_withUnitIdem] at hF'
   have hC := isBounded_cone_withUnitIdem hN hN' hF'
   -- Bounds on the operations of `M`, of `M'` and of the mapping cone of `f`, along the cone of `F`.
-  obtain ⟨K, hK⟩ := hC.exists_matrixAct_fromBlocks_eq_zero Mm
-  obtain ⟨K', hK'⟩ := hC.exists_matrixAct_fromBlocks_eq_zero Mm'
-  obtain ⟨K'', hK''⟩ := hC.exists_matrixAct_fromBlocks_eq_zero f.cone
+  rw [← isBounded_withUnitIdem_iff] at hN hN'
+  obtain ⟨K, hK⟩ := hN.exists_matrixAct_fromBlocks_eq_zero hN' Mm
+  obtain ⟨K', hK'⟩ := hN.exists_matrixAct_fromBlocks_eq_zero hN' Mm'
+  obtain ⟨K'', hK''⟩ := hN.exists_matrixAct_fromBlocks_eq_zero hN' f.cone
   -- The map induced by `f` commutes with the box tensor differentials of the mapping cone.
   have h := typeABoxDifferential_typeABoxMapOfHom_of_isBounded _ f hC (Sum.elim φ 0)
-  rw [typeABoxMapOfHom_cone_sumElim hK'', typeABoxDifferential_cone_sumElim hK',
-    typeABoxDifferential_cone_sumElim hK, typeABoxMapOfHom_cone_sumElim hK'',
+  rw [typeABoxMapOfHom_cone_sumElim (hK'' F), typeABoxDifferential_cone_sumElim (hK' F),
+    typeABoxDifferential_cone_sumElim (hK F), typeABoxMapOfHom_cone_sumElim (hK'' F),
     map_zero, map_zero, add_zero, add_zero] at h
   have hz := congrArg (· ∘ Sum.inr) h
   simp only [Sum.elim_comp_inr, typeABoxDifferential_withUnitIdem, typeABoxMap_withUnitIdem,

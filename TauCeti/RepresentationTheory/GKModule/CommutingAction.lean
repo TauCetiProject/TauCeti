@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
+public import TauCeti.RepresentationTheory.GKModule.Trivial
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Algebra.Lie.IdealOperations
 
@@ -23,9 +25,28 @@ from a `G`-stable `(𝔤, K)`-submodule. For an irreducible target a nonzero map
 At each compact open level, admissibility tests the multiplicity of each `K`-type.
 The fixed space at that level may itself be infinite-dimensional.
 
+The stable submodules are closed under sums and intersections of arbitrary families, and the
+additional action passes to the quotient by a stable submodule.
+
 The occurrence condition is invariant under a bijective joint intertwiner of the
 candidate. A joint subquotient of a smooth ambient representation is smooth,
 even when the ambient representation fails the compact multiplicity test.
+
+Every monoid acts trivially on a trivial `(𝔤, K)`-module
+(`TauCeti.GKModule.CommutingAction.trivial`).
+
+A commuting action can be restricted along a homomorphism
+(`TauCeti.GKModule.CommutingAction.comp`). The central elements of `K` that act trivially on `𝔤`
+give a commuting action on every `(𝔤, K)`-module
+(`TauCeti.GKModule.CommutingAction.centerInfKerAction`), which commutes with all others.
+
+The three actions are given by a family of operators indexed by `𝔤 ⊕ K ⊕ G`
+(`TauCeti.GKModule.CommutingAction.operator`). The joint intertwiners are the linear maps commuting
+with the operators (`Representation.IsIntertwiningMap.gkModuleHom_apply_operator` and
+`TauCeti.GKModule.CommutingAction.homOfMapOperator`). Irreducibility only involves the subspaces
+stable under these operators, and occurrence as a joint subquotient only involves these
+subspaces and the linear maps commuting with the operators, so results on modules over an
+algebra apply to joint actions through the free algebra on `𝔤 ⊕ K ⊕ G`.
 
 ## References
 
@@ -66,6 +87,49 @@ theorem ext {A A' : CommutingAction M G} (h : A.ρ = A'.ρ) : A = A' := by
   cases A'
   congr
 
+/-- An element of `G` acts by an endomorphism of the `(𝔤, K)`-module. -/
+def toHom (g : G) : M.Hom M where
+  toLinearMap := A.ρ g
+  map_lie' := A.map_lie g _ _
+  map_ρ := A.map_ρ g
+
+@[simp]
+theorem toHom_apply (g : G) (v : V) : A.toHom g v = A.ρ g v :=
+  (rfl)
+
+@[simp]
+theorem toHom_one : A.toHom 1 = Hom.id M :=
+  Hom.ext fun v ↦ by simp
+
+@[simp]
+theorem toHom_mul (g h : G) : A.toHom (g * h) = (A.toHom g).comp (A.toHom h) :=
+  Hom.ext fun v ↦ by simp
+
+/-- The commuting action of a monoid `H` obtained by restriction along `φ : H →* G`. -/
+def comp {H : Type*} [Monoid H] (φ : H →* G) : CommutingAction M H where
+  ρ := A.ρ.comp φ
+  map_lie h := A.map_lie (φ h)
+  map_ρ h := A.map_ρ (φ h)
+
+@[simp]
+theorem comp_ρ {H : Type*} [Monoid H] (φ : H →* G) : (A.comp φ).ρ = A.ρ.comp φ :=
+  (rfl)
+
+@[simp]
+theorem comp_id : A.comp (MonoidHom.id G) = A :=
+  ext (by simp)
+
+@[simp]
+theorem comp_comp {H H' : Type*} [Monoid H] [Monoid H'] (φ : H →* G) (ψ : H' →* H) :
+    (A.comp φ).comp ψ = A.comp (φ.comp ψ) :=
+  ext (by simp [MonoidHom.comp_assoc])
+
+/-- Actions that commute still commute after one is restricted along a homomorphism. -/
+theorem commute_comp {A : CommutingAction M G} {H : Type*} [Monoid H] {C : CommutingAction M H}
+    (hC : ∀ h g, Commute (C.ρ h) (A.ρ g)) {H' : Type*} [Monoid H'] (ψ : H' →* H) (h : H')
+    (g : G) : Commute ((C.comp ψ).ρ h) (A.ρ g) := by
+  simpa using hC (ψ h) g
+
 /-- A `(𝔤, K)`-submodule is stable if the additional action preserves it. -/
 def IsStable (U : GKSubmodule M) : Prop :=
   ∀ (g : G) ⦃v : V⦄, v ∈ U → A.ρ g v ∈ U
@@ -88,12 +152,126 @@ theorem submodule_ρ_apply_coe (U : GKSubmodule M) (hU : A.IsStable U) (g : G)
     (v : U.toLieSubmodule) : ((A.submodule U hU).ρ g v : V) = A.ρ g v :=
   (rfl)
 
+variable {A} in
+/-- A stable submodule remains stable when the action is restricted along a homomorphism. -/
+theorem IsStable.comp {U : GKSubmodule M} (hU : A.IsStable U) {H : Type*} [Monoid H]
+    (φ : H →* G) : (A.comp φ).IsStable U :=
+  fun h _ hv ↦ by simpa using hU (φ h) hv
+
+/-- Restriction along a homomorphism commutes with passing to a stable submodule. -/
+theorem submodule_comp (U : GKSubmodule M) (hU : A.IsStable U) {H : Type*} [Monoid H]
+    (φ : H →* G) : (A.comp φ).submodule U (hU.comp φ) = (A.submodule U hU).comp φ :=
+  ext (MonoidHom.ext fun h ↦ LinearMap.ext fun v ↦ Subtype.ext (by simp))
+
 /-- The inclusion of a stable submodule intertwines the extra action. -/
 theorem isIntertwiningMap_incl (U : GKSubmodule M) (hU : A.IsStable U) :
     (A.submodule U hU).ρ.IsIntertwiningMap A.ρ U.incl.toLieModuleHom.toLinearMap := by
   refine ⟨fun g v ↦ ?_⟩
   rw [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, GKSubmodule.coe_incl]
   exact A.submodule_ρ_apply_coe U hU g v
+
+@[simp]
+theorem isStable_bot : A.IsStable ⊥ := fun g v hv ↦ by
+  rw [GKSubmodule.mem_bot] at hv ⊢
+  rw [hv, map_zero]
+
+@[simp]
+theorem isStable_top : A.IsStable ⊤ := fun _ _ _ ↦ GKSubmodule.mem_top _
+
+variable {A} in
+theorem IsStable.inf {U U' : GKSubmodule M} (hU : A.IsStable U) (hU' : A.IsStable U') :
+    A.IsStable (U ⊓ U') := fun g _ hv ↦
+  GKSubmodule.mem_inf.2 ((GKSubmodule.mem_inf.1 hv).imp (@hU g _) (@hU' g _))
+
+variable {A} in
+theorem IsStable.sup {U U' : GKSubmodule M} (hU : A.IsStable U) (hU' : A.IsStable U') :
+    A.IsStable (U ⊔ U') := fun g v hv ↦ by
+  obtain ⟨x, hx, y, hy, rfl⟩ := GKSubmodule.mem_sup.1 hv
+  rw [map_add]
+  exact GKSubmodule.mem_sup.2 ⟨_, hU g hx, _, hU' g hy, rfl⟩
+
+variable {A} in
+theorem isStable_sInf {S : Set (GKSubmodule M)} (hS : ∀ U ∈ S, A.IsStable U) :
+    A.IsStable (sInf S) := fun g _ hv ↦
+  GKSubmodule.mem_sInf.2 fun U hU ↦ hS U hU g (GKSubmodule.mem_sInf.1 hv U hU)
+
+variable {A} in
+theorem isStable_iInf {ι : Sort*} {U : ι → GKSubmodule M} (hU : ∀ i, A.IsStable (U i)) :
+    A.IsStable (⨅ i, U i) :=
+  isStable_sInf (Set.forall_mem_range.2 hU)
+
+variable {A} in
+theorem isStable_iSup {ι : Sort*} {U : ι → GKSubmodule M} (hU : ∀ i, A.IsStable (U i)) :
+    A.IsStable (⨆ i, U i) := fun g v hv ↦ by
+  rw [← GKSubmodule.mem_toLieSubmodule] at hv ⊢
+  rw [GKSubmodule.toLieSubmodule_iSup] at hv ⊢
+  refine LieSubmodule.iSup_induction _ (motive := fun v ↦ A.ρ g v ∈ ⨆ i, (U i).toLieSubmodule) hv
+    (fun i v hv ↦ LieSubmodule.mem_iSup_of_mem i (hU i g hv)) ?_ fun v w hv hw ↦ ?_
+  · rw [map_zero]
+    exact zero_mem _
+  · rw [map_add]
+    exact add_mem hv hw
+
+variable {A} in
+theorem isStable_sSup {S : Set (GKSubmodule M)} (hS : ∀ U ∈ S, A.IsStable U) :
+    A.IsStable (sSup S) := by
+  rw [sSup_eq_iSup']
+  exact isStable_iSup fun U ↦ hS U U.property
+
+/-- The commuting action on the quotient by a stable submodule. -/
+def quotient (U : GKSubmodule M) (hU : A.IsStable U) : (M.quotient U).CommutingAction G where
+  ρ := A.ρ.quotient U.toLieSubmodule.toSubmodule fun g _ hv ↦ hU g hv
+  map_lie g x v := by
+    obtain ⟨v, rfl⟩ := LieSubmodule.Quotient.surjective_mk' _ v
+    -- Both sides reduce to the image of the corresponding side of `A.map_lie g x v`: the Lie
+    -- quotient and the quotient module of the representation agree only up to unfolding.
+    exact congrArg (Submodule.Quotient.mk (p := U.toLieSubmodule.toSubmodule)) (A.map_lie g x v)
+  map_ρ g a v := by
+    obtain ⟨v, rfl⟩ := LieSubmodule.Quotient.surjective_mk' _ v
+    rw [LieSubmodule.Quotient.mk'_apply, M.quotient_ρ_apply_mk]
+    -- As above, for the two sides of `A.map_ρ g a v`.
+    exact (congrArg (Submodule.Quotient.mk (p := U.toLieSubmodule.toSubmodule))
+      (A.map_ρ g a v)).trans (M.quotient_ρ_apply_mk U a (A.ρ g v)).symm
+
+@[simp]
+theorem quotient_ρ_apply_mk (U : GKSubmodule M) (hU : A.IsStable U) (g : G) (v : V) :
+    (A.quotient U hU).ρ g (LieSubmodule.Quotient.mk v) = LieSubmodule.Quotient.mk (A.ρ g v) :=
+  (rfl)
+
+/-- Restriction along a homomorphism commutes with passing to the quotient by a stable submodule. -/
+theorem quotient_comp (U : GKSubmodule M) (hU : A.IsStable U) {H : Type*} [Monoid H]
+    (φ : H →* G) : (A.comp φ).quotient U (hU.comp φ) = (A.quotient U hU).comp φ := by
+  refine ext (MonoidHom.ext fun h ↦ LinearMap.ext fun v ↦ ?_)
+  obtain ⟨v, rfl⟩ := LieSubmodule.Quotient.surjective_mk' _ v
+  simp
+
+/-- The projection onto the quotient by a stable submodule intertwines the extra action. -/
+theorem isIntertwiningMap_mkQ (U : GKSubmodule M) (hU : A.IsStable U) :
+    A.ρ.IsIntertwiningMap (A.quotient U hU).ρ U.mkQ.toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, GKSubmodule.mkQ_apply,
+    quotient_ρ_apply_mk]
+
+variable (Ad G) in
+/-- The trivial action of `G` on a trivial `(𝔤, K)`-module. -/
+def trivial (U : Type*) [AddCommGroup U] [Module k U] :
+    (GKModule.trivial Ad U).CommutingAction G where
+  ρ := Representation.trivial k G _
+  map_lie _ x v := by simp
+  map_ρ _ a v := by simp
+
+theorem trivial_ρ (U : Type*) [AddCommGroup U] [Module k U] :
+    (trivial Ad G U).ρ = Representation.trivial k G (TrivialLieModule k 𝔤 U) :=
+  (rfl)
+
+@[simp]
+theorem trivial_ρ_apply (U : Type*) [AddCommGroup U] [Module k U] (g : G)
+    (u : TrivialLieModule k 𝔤 U) : (trivial Ad G U).ρ g u = u := by
+  rw [trivial_ρ, Representation.trivial_apply]
+
+instance (U : Type*) [AddCommGroup U] [Module k U] : (trivial Ad G U).ρ.IsTrivial := by
+  rw [trivial_ρ]
+  infer_instance
 
 /-- Irreducibility for the joint action of `𝔤`, `K` and `G`. -/
 structure IsIrreducible : Prop where
@@ -126,15 +304,74 @@ theorem isIntertwiningMap_id (A : CommutingAction M G) :
   refine ⟨fun g v ↦ ?_⟩
   simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, Hom.id_apply]
 
+/-- A joint intertwiner, as a function on the `(𝔤, K)`-module, commutes with the additional
+action. -/
+theorem _root_.Representation.IsIntertwiningMap.isIntertwining_gkModuleHom {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) (g : G) (v : V) :
+    f (A.ρ g v) = B.ρ g (f v) := by
+  simpa only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom] using hf.isIntertwining g v
+
+/-- The zero morphism is a joint intertwiner. -/
+theorem isIntertwiningMap_zero (A : CommutingAction M G) (B : CommutingAction N G) :
+    A.ρ.IsIntertwiningMap B.ρ (0 : M.Hom N).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp
+
+/-- The sum of two joint intertwiners is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.add_gkModuleHom {f f' : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
+    (hf' : A.ρ.IsIntertwiningMap B.ρ f'.toLieModuleHom.toLinearMap) :
+    A.ρ.IsIntertwiningMap B.ρ (f + f').toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp [hf.isIntertwining_gkModuleHom g v, hf'.isIntertwining_gkModuleHom g v]
+
+/-- The negative of a joint intertwiner is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.neg_gkModuleHom {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) :
+    A.ρ.IsIntertwiningMap B.ρ (-f).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp [hf.isIntertwining_gkModuleHom g v]
+
+/-- The difference of two joint intertwiners is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.sub_gkModuleHom {f f' : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
+    (hf' : A.ρ.IsIntertwiningMap B.ρ f'.toLieModuleHom.toLinearMap) :
+    A.ρ.IsIntertwiningMap B.ρ (f - f').toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp [hf.isIntertwining_gkModuleHom g v, hf'.isIntertwining_gkModuleHom g v]
+
+/-- A scalar multiple of a joint intertwiner is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.smul_gkModuleHom {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) (c : k) :
+    A.ρ.IsIntertwiningMap B.ρ (c • f).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp [hf.isIntertwining_gkModuleHom g v]
+
+/-- A finite sum of joint intertwiners is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.sum_gkModuleHom {ι : Type*} {s : Finset ι}
+    {f : ι → M.Hom N}
+    (hf : ∀ i ∈ s, A.ρ.IsIntertwiningMap B.ρ (f i).toLieModuleHom.toLinearMap) :
+    A.ρ.IsIntertwiningMap B.ρ (∑ i ∈ s, f i).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp [Finset.sum_congr rfl fun i hi ↦ (hf i hi).isIntertwining_gkModuleHom g v]
+
+/-- If two actions on a `(𝔤, K)`-module commute, the operators of one are joint endomorphisms for
+the other. -/
+theorem isIntertwiningMap_toHom {H : Type*} [Monoid H] (C : CommutingAction M H) {h : H}
+    (hC : ∀ g, Commute (C.ρ h) (A.ρ g)) :
+    A.ρ.IsIntertwiningMap A.ρ (C.toHom h).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, toHom_apply]
+  simpa using LinearMap.congr_fun (hC g).eq v
+
 /-- The composition of joint intertwiners is a joint intertwiner. -/
 theorem _root_.Representation.IsIntertwiningMap.comp_gkModuleHom {q : N.Hom P} {f : M.Hom N}
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) :
     A.ρ.IsIntertwiningMap C.ρ (q.comp f).toLieModuleHom.toLinearMap := by
   refine ⟨fun g v ↦ ?_⟩
-  have h : Function.Semiconj f (A.ρ g) (B.ρ g) := hf.isIntertwining g
-  rw [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, Hom.coe_comp]
-  exact h.trans (hq.isIntertwining g) v
+  rw [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, Hom.comp_apply, Hom.comp_apply,
+    hf.isIntertwining_gkModuleHom, hq.isIntertwining_gkModuleHom]
 
 /-- A joint intertwiner with image in a stable submodule intertwines the restricted action. -/
 theorem _root_.Representation.IsIntertwiningMap.codRestrict_gkModuleHom {f : M.Hom N}
@@ -145,24 +382,66 @@ theorem _root_.Representation.IsIntertwiningMap.codRestrict_gkModuleHom {f : M.H
   apply Subtype.ext
   simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom,
     submodule_ρ_apply_coe, Hom.codRestrict_apply_coe]
-  exact hf.isIntertwining g v
+  exact hf.isIntertwining_gkModuleHom g v
 
 /-- The image of a joint intertwiner is stable under the additional action. -/
 theorem _root_.Representation.IsIntertwiningMap.isStable_range {f : M.Hom N}
     (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) :
     B.IsStable f.range := by
   intro g w hw
-  have h : Function.Semiconj f (A.ρ g) (B.ρ g) := hf.isIntertwining g
+  have h : Function.Semiconj f (A.ρ g) (B.ρ g) := hf.isIntertwining_gkModuleHom g
   exact Hom.mem_range.mpr (h.mapsTo_range (Hom.mem_range.mp hw))
+
+/-- A joint intertwiner stays one when its codomain is restricted to its range. -/
+theorem _root_.Representation.IsIntertwiningMap.rangeRestrict_gkModuleHom {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) :
+    A.ρ.IsIntertwiningMap (B.submodule f.range hf.isStable_range).ρ
+      f.rangeRestrict.toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ Subtype.ext ?_⟩
+  simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom,
+    submodule_ρ_apply_coe, Hom.rangeRestrict_apply_coe]
+  exact hf.isIntertwining_gkModuleHom g v
 
 /-- The inverse image of a stable submodule under a joint intertwiner is stable. -/
 theorem _root_.Representation.IsIntertwiningMap.isStable_comap {f : M.Hom N}
     (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
     {U : GKSubmodule N} (hU : B.IsStable U) : A.IsStable (U.comap f) := by
   intro g v hv
-  have e : f (A.ρ g v) = B.ρ g (f v) := hf.isIntertwining g v
-  rw [GKSubmodule.mem_comap, e]
+  rw [GKSubmodule.mem_comap, hf.isIntertwining_gkModuleHom]
   exact hU g (GKSubmodule.mem_comap.mp hv)
+
+/-- The kernel of a joint intertwiner is stable under the additional action. -/
+theorem _root_.Representation.IsIntertwiningMap.isStable_ker {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) : A.IsStable f.ker := by
+  intro g v hv
+  rw [Hom.mem_ker] at hv ⊢
+  rw [hf.isIntertwining_gkModuleHom, hv, map_zero]
+
+/-- Subtracting a scalar from a joint endomorphism gives a joint endomorphism. -/
+theorem _root_.Representation.IsIntertwiningMap.sub_smul_id_gkModuleHom {f : M.Hom M}
+    (hf : A.ρ.IsIntertwiningMap A.ρ f.toLieModuleHom.toLinearMap) (c : k) :
+    A.ρ.IsIntertwiningMap A.ρ (f - c • Hom.id M).toLieModuleHom.toLinearMap :=
+  hf.sub_gkModuleHom (A.isIntertwiningMap_id.smul_gkModuleHom c)
+
+/-- The eigenspaces of a joint endomorphism are stable under the additional action. -/
+theorem _root_.Representation.IsIntertwiningMap.isStable_eigenspace {f : M.Hom M}
+    (hf : A.ρ.IsIntertwiningMap A.ρ f.toLieModuleHom.toLinearMap) (c : k) :
+    A.IsStable (f.eigenspace c) := by
+  intro g v hv
+  rw [Hom.mem_eigenspace, hf.isIntertwining_gkModuleHom, Hom.mem_eigenspace.mp hv, map_smul]
+
+/-- A joint intertwiner that factors through a surjective joint intertwiner has a factor which
+is a joint intertwiner. -/
+theorem _root_.Representation.IsIntertwiningMap.liftOfSurjective_gkModuleHom {q : M.Hom P}
+    {f : M.Hom N} (hq : A.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
+    (hs : Function.Surjective q) (h : q.ker ≤ f.ker) :
+    C.ρ.IsIntertwiningMap B.ρ (q.liftOfSurjective hs f h).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g w ↦ ?_⟩
+  obtain ⟨v, rfl⟩ := hs w
+  rw [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, ← hq.isIntertwining_gkModuleHom,
+    Hom.liftOfSurjective_apply, Hom.liftOfSurjective_apply]
+  exact hf.isIntertwining_gkModuleHom g v
 
 /-- Any nonzero joint intertwiner to an irreducible target is surjective. -/
 theorem IsIrreducible.surjective_of_exists_ne_zero (hB : B.IsIrreducible) {f : M.Hom N}
@@ -201,6 +480,24 @@ theorem IsSubquotientOf.of_surjective (h : B.IsSubquotientOf A) (q : N.Hom P)
   rw [Hom.coe_comp]
   exact hs.comp hf'
 
+/-- An element of `G` acting on the ambient module by a scalar acts on every joint subquotient by
+the same scalar. -/
+theorem IsSubquotientOf.apply_eq_smul (h : B.IsSubquotientOf A) {g : G} {c : k}
+    (hc : ∀ v, A.ρ g v = c • v) (w : W) : B.ρ g w = c • w := by
+  obtain ⟨U, hU, f, hf, hs⟩ := h
+  obtain ⟨v, rfl⟩ := hs w
+  rw [← hf.isIntertwining_gkModuleHom, ← map_smul]
+  congr 1
+  exact Subtype.ext (by rw [submodule_ρ_apply_coe, hc, LieSubmodule.coe_smul])
+
+/-- Occurrence as a joint subquotient is preserved by restriction along a homomorphism `H →* G`. -/
+theorem IsSubquotientOf.comp (h : B.IsSubquotientOf A) {H : Type*} [Monoid H] (φ : H →* G) :
+    (B.comp φ).IsSubquotientOf (A.comp φ) := by
+  obtain ⟨U, hU, f, hf, hs⟩ := h
+  refine ⟨U, hU.comp φ, f, ?_, hs⟩
+  rw [submodule_comp]
+  exact ⟨fun h v ↦ by simpa using hf.isIntertwining (φ h) v⟩
+
 /-- An irreducible joint action stays irreducible on a nonzero quotient. -/
 theorem IsIrreducible.of_surjective [Nontrivial D] (hB : B.IsIrreducible)
     (q : N.Hom P) (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
@@ -229,7 +526,7 @@ theorem isIntertwiningMap_inverse (q : N.Hom P)
     C.ρ.IsIntertwiningMap B.ρ (q.inverse hb).toLieModuleHom.toLinearMap := by
   refine ⟨fun g ↦ ?_⟩
   rw [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom]
-  exact Function.Semiconj.inverse_left (hq.isIntertwining g)
+  exact Function.Semiconj.inverse_left (hq.isIntertwining_gkModuleHom g)
     (q.inverse_apply_apply hb) (q.apply_inverse_apply hb)
 
 /-- Changing the candidate by a bijective joint intertwiner preserves occurrence. -/
@@ -243,19 +540,10 @@ theorem isSubquotientOf_iff_of_bijective (q : N.Hom P)
 theorem isSubquotientOf_of_injective (q : N.Hom P)
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (hi : Function.Injective q) : B.IsSubquotientOf C := by
-  let i := q.codRestrict q.range (fun w ↦ Hom.mem_range.mpr ⟨w, rfl⟩)
-  let e : Set.range q ≃ q.range.toLieSubmodule :=
-    Equiv.subtypeEquivRight fun w ↦ (Hom.mem_range (φ := q) (w := w)).symm
-  have hi' : Function.Bijective i := by
-    have hi' := e.bijective.comp (Set.rangeFactorization_bijective.mpr hi)
-    convert hi' using 1
-    funext w
-    apply Subtype.ext
-    exact q.codRestrict_apply_coe _ _ w
-  have hs := hq.isStable_range
-  have h : B.ρ.IsIntertwiningMap (C.submodule q.range hs).ρ i.toLieModuleHom.toLinearMap :=
-    hq.codRestrict_gkModuleHom hs (fun w ↦ Hom.mem_range.mpr ⟨w, rfl⟩)
-  exact ⟨_, hs, i.inverse hi', isIntertwiningMap_inverse i h hi', (i.inverse_bijective hi').2⟩
+  have hb := Hom.rangeRestrict_bijective hi
+  exact ⟨_, hq.isStable_range, q.rangeRestrict.inverse hb,
+    isIntertwiningMap_inverse _ hq.rangeRestrict_gkModuleHom hb,
+    (q.rangeRestrict.inverse_bijective hb).2⟩
 
 /-- Every stable submodule occurs as a joint subquotient. -/
 theorem isSubquotientOf_submodule (A : CommutingAction M G) (U : GKSubmodule M)
@@ -279,6 +567,23 @@ theorem IsSubquotientOf.of_injective (h : B.IsSubquotientOf A) (q : M.Hom P)
     (by rw [Hom.coe_comp]; exact hi.comp U.incl_injective)
   exact he.of_surjective f hf hs
 
+/-- Every quotient by a stable submodule occurs as a joint subquotient. -/
+theorem isSubquotientOf_quotient (A : CommutingAction M G) (U : GKSubmodule M)
+    (hU : A.IsStable U) : (A.quotient U hU).IsSubquotientOf A :=
+  (IsSubquotientOf.refl A).of_surjective U.mkQ (A.isIntertwiningMap_mkQ U hU) U.mkQ_surjective
+
+/-- Occurrence in a stable submodule passes to a larger one. -/
+theorem IsSubquotientOf.of_le {U U' : GKSubmodule M} {hU : A.IsStable U}
+    (h : B.IsSubquotientOf (A.submodule U hU)) (hU' : A.IsStable U') (hle : U ≤ U') :
+    B.IsSubquotientOf (A.submodule U' hU') := by
+  have hm (v : U.toLieSubmodule) : U.incl v ∈ U' := by
+    rw [GKSubmodule.coe_incl]
+    exact hle v.property
+  refine h.of_injective (U.incl.codRestrict U' hm)
+    ((A.isIntertwiningMap_incl U hU).codRestrict_gkModuleHom hU' hm) fun v w hvw ↦ ?_
+  simpa only [Hom.codRestrict_apply_coe, GKSubmodule.coe_incl, SetLike.coe_eq_coe]
+    using congrArg Subtype.val hvw
+
 /-- Subquotients of subquotients are subquotients. -/
 theorem IsSubquotientOf.trans (h : B.IsSubquotientOf A) (h' : A.IsSubquotientOf C) :
     B.IsSubquotientOf C := by
@@ -300,11 +605,152 @@ theorem IsSubquotientOf.trans (h : B.IsSubquotientOf A) (h' : A.IsSubquotientOf 
   exact (hpre.of_injective T.incl (C.isIntertwiningMap_incl T hT)
     T.incl_injective).of_surjective f hf sf
 
+/-! ### The operators of a joint action -/
+
+/-- The operators of a joint action, indexed by the disjoint union of `𝔤`, `K` and `G`. A joint
+submodule is a subspace stable under these operators, and a joint intertwiner is a linear map
+commuting with them. -/
+def operator (A : CommutingAction M G) : 𝔤 ⊕ K ⊕ G → Module.End k V :=
+  Sum.elim (LieModule.toEnd k 𝔤 V) (Sum.elim M.ρ A.ρ)
+
+@[simp]
+theorem operator_inl (A : CommutingAction M G) (x : 𝔤) :
+    A.operator (.inl x) = LieModule.toEnd k 𝔤 V x :=
+  (rfl)
+
+@[simp]
+theorem operator_inr_inl (A : CommutingAction M G) (g : K) :
+    A.operator (.inr (.inl g)) = M.ρ g :=
+  (rfl)
+
+@[simp]
+theorem operator_inr_inr (A : CommutingAction M G) (g : G) :
+    A.operator (.inr (.inr g)) = A.ρ g :=
+  (rfl)
+
+/-- For commutative `𝔤` and `G` and commuting operators of `K`, with `K` acting trivially on `𝔤`,
+the operators of the joint action commute. -/
+theorem commute_operator [IsLieAbelian 𝔤] [Ad.IsTrivial] [IsMulCommutative G]
+    (A : CommutingAction M G) (hK : ∀ a b, Commute (M.ρ a) (M.ρ b)) (i j : 𝔤 ⊕ K ⊕ G) :
+    Commute (A.operator i) (A.operator j) := by
+  refine LinearMap.ext fun v ↦ ?_
+  obtain x | a | g := i <;> obtain y | b | h := j
+  · simp [leibniz_lie x y v, trivial_lie_zero]
+  · simp [M.map_lie, Representation.isTrivial_apply]
+  · simp [A.map_lie]
+  · simp [M.map_lie, Representation.isTrivial_apply]
+  · simpa using LinearMap.congr_fun (hK a b).eq v
+  · simp [A.map_ρ]
+  · simp [A.map_lie]
+  · simp [A.map_ρ]
+  · simp [← map_mul, mul_comm' g h]
+
+/-- The operators of the joint action on a stable submodule are the restrictions of the operators
+on the ambient module. -/
+@[simp]
+theorem submodule_operator_apply_coe (A : CommutingAction M G) (U : GKSubmodule M)
+    (hU : A.IsStable U) (i : 𝔤 ⊕ K ⊕ G) (v : U.toLieSubmodule) :
+    ((A.submodule U hU).operator i v : V) = A.operator i v := by
+  obtain x | g | g := i <;> simp
+
+/-- A joint intertwiner commutes with the operators of the joint actions. -/
+theorem _root_.Representation.IsIntertwiningMap.gkModuleHom_apply_operator {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) (i : 𝔤 ⊕ K ⊕ G) (v : V) :
+    f (A.operator i v) = B.operator i (f v) := by
+  obtain x | g | g := i
+  · simp
+  · simp
+  · simpa using hf.isIntertwining g v
+
+/-- The morphism of `(𝔤, K)`-modules given by a linear map commuting with the operators of the
+joint actions. It is a joint intertwiner by `isIntertwiningMap_homOfMapOperator`. -/
+def homOfMapOperator (A : CommutingAction M G) (B : CommutingAction N G) (f : V →ₗ[k] W)
+    (hf : ∀ i v, f (A.operator i v) = B.operator i (f v)) : M.Hom N where
+  toLieModuleHom := { f with map_lie' := fun {x v} ↦ by simpa using hf (.inl x) v }
+  map_ρ g v := by simpa using hf (.inr (.inl g)) v
+
+@[simp]
+theorem coe_homOfMapOperator (f : V →ₗ[k] W)
+    (hf : ∀ i v, f (A.operator i v) = B.operator i (f v)) : ⇑(A.homOfMapOperator B f hf) = f :=
+  (rfl)
+
+/-- A linear map commuting with the operators of the joint actions is a joint intertwiner. -/
+theorem isIntertwiningMap_homOfMapOperator (f : V →ₗ[k] W)
+    (hf : ∀ i v, f (A.operator i v) = B.operator i (f v)) :
+    A.ρ.IsIntertwiningMap B.ρ (A.homOfMapOperator B f hf).toLieModuleHom.toLinearMap :=
+  ⟨fun g v ↦ by simpa using hf (.inr (.inr g)) v⟩
+
+/-- The operators of a joint action preserve every stable `(𝔤, K)`-submodule. -/
+theorem IsStable.operator_mem {A : CommutingAction M G} {U : GKSubmodule M} (hU : A.IsStable U)
+    (i : 𝔤 ⊕ K ⊕ G) {v : V} (hv : v ∈ U) : A.operator i v ∈ U := by
+  obtain x | g | g := i
+  · simpa using U.toLieSubmodule.lie_mem hv
+  · simpa using U.apply_mem g hv
+  · simpa using hU g hv
+
+/-- The `(𝔤, K)`-submodule given by a subspace stable under the operators of a joint action. -/
+def gkSubmoduleOfOperatorMem (A : CommutingAction M G) (U : Submodule k V)
+    (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) : GKSubmodule M where
+  toLieSubmodule := { U with lie_mem := fun {x v} hv ↦ by simpa using hU (.inl x) v hv }
+  apply_mem g v hv := by simpa using hU (.inr (.inl g)) v hv
+
+@[simp]
+theorem mem_gkSubmoduleOfOperatorMem {A : CommutingAction M G} {U : Submodule k V}
+    {hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U} {v : V} :
+    v ∈ A.gkSubmoduleOfOperatorMem U hU ↔ v ∈ U :=
+  Iff.rfl
+
+theorem isStable_gkSubmoduleOfOperatorMem (A : CommutingAction M G) (U : Submodule k V)
+    (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) : A.IsStable (A.gkSubmoduleOfOperatorMem U hU) :=
+  fun g v hv ↦ by simpa using hU (.inr (.inr g)) v hv
+
+/-- Irreducibility in terms of the operators of the joint action. -/
+theorem isIrreducible_iff_operator : A.IsIrreducible ↔ Nontrivial V ∧
+    ∀ U : Submodule k V, (∀ i, ∀ v ∈ U, A.operator i v ∈ U) → U ≠ ⊥ → U = ⊤ := by
+  refine ⟨fun h ↦ ⟨h.nontrivial, fun U hU hne ↦ ?_⟩, fun h ↦ ⟨h.1, fun U hU hne ↦ ?_⟩⟩
+  · have := h.eq_top _ (A.isStable_gkSubmoduleOfOperatorMem U hU) fun h0 ↦ hne <|
+      (Submodule.eq_bot_iff U).2 fun v hv ↦
+        GKSubmodule.mem_bot.1 (h0 ▸ mem_gkSubmoduleOfOperatorMem.2 hv)
+    exact eq_top_iff.2 fun v _ ↦ mem_gkSubmoduleOfOperatorMem.1 (this ▸ GKSubmodule.mem_top v)
+  · have := h.2 U.toLieSubmodule.toSubmodule (fun i v hv ↦ hU.operator_mem i hv) fun h0 ↦ hne <|
+      GKSubmodule.ext fun v ↦ by
+        rw [GKSubmodule.mem_bot, ← Submodule.mem_bot k, ← h0, LieSubmodule.mem_toSubmodule,
+          GKSubmodule.mem_toLieSubmodule]
+    refine GKSubmodule.toLieSubmodule_injective (LieSubmodule.toSubmodule_injective ?_)
+    rw [this, GKSubmodule.toLieSubmodule_top, LieSubmodule.top_toSubmodule]
+
+/-- Occurrence as a joint subquotient in terms of the operators of the joint actions. -/
+theorem isSubquotientOf_iff_operator : B.IsSubquotientOf A ↔
+    ∃ (U : Submodule k V) (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) (f : U →ₗ[k] W),
+      (∀ i (u : U), f ⟨A.operator i u, hU i u u.property⟩ = B.operator i (f u)) ∧
+        Function.Surjective f := by
+  constructor
+  · rintro ⟨U, hU, f, hf, hs⟩
+    exact ⟨U.toLieSubmodule.toSubmodule, fun i v hv ↦ hU.operator_mem i hv,
+      f.toLieModuleHom.toLinearMap, fun i u ↦
+        (congrArg f (Subtype.ext (A.submodule_operator_apply_coe U hU i u).symm)).trans
+          (hf.gkModuleHom_apply_operator i u), hs⟩
+  · rintro ⟨U, hU, f, hf, hs⟩
+    -- The submodule `U'` has the same elements as `U`, so `f` is also a linear map on `U'`.
+    let U' := A.gkSubmoduleOfOperatorMem U hU
+    have hU' : A.IsStable U' := A.isStable_gkSubmoduleOfOperatorMem U hU
+    let f' : U'.toLieSubmodule →ₗ[k] W := f
+    have hf' (i) (u : U'.toLieSubmodule) :
+        f' ((A.submodule U' hU').operator i u) = B.operator i (f' u) :=
+      (congrArg f (Subtype.ext (A.submodule_operator_apply_coe U' hU' i u))).trans (hf i u)
+    exact ⟨U', hU', homOfMapOperator _ B f' hf', isIntertwiningMap_homOfMapOperator f' hf', hs⟩
+
 end Monoid
 
 section Group
 
 variable [Group G] (A : CommutingAction M G) (B : CommutingAction N G)
+
+/-- An element of `H` mapping into the centre of `G` acts by an operator commuting with `G`. -/
+theorem commute_comp_of_mem_center {H : Type*} [Monoid H] {φ : H →* G} {h : H}
+    (hh : φ h ∈ Subgroup.center G) (g : G) : Commute ((A.comp φ).ρ h) (A.ρ g) := by
+  rw [comp_ρ, MonoidHom.comp_apply]
+  exact ((commute_iff_eq _ _).mpr (Subgroup.mem_center_iff.mp hh g).symm).map A.ρ
 
 /-- The vectors fixed by the additional action of a subgroup `J` form a `(𝔤, K)`-submodule. -/
 noncomputable def invariants (J : Subgroup G) : GKSubmodule M where
@@ -332,7 +778,7 @@ noncomputable def invariantsMap (q : N.Hom P)
     (J : Subgroup G) : (N.submodule (B.invariants J)).Hom (P.submodule (C.invariants J)) :=
   (q.comp (B.invariants J).incl).codRestrict (C.invariants J) fun v ↦ by
     rw [Hom.comp_apply, GKSubmodule.coe_incl]
-    exact C.mem_invariants.mpr fun g ↦ (hq.isIntertwining g.val v.val).symm.trans
+    exact C.mem_invariants.mpr fun g ↦ (hq.isIntertwining_gkModuleHom g.val v.val).symm.trans
       (congrArg q (B.mem_invariants.mp v.property g))
 
 @[simp]
@@ -377,6 +823,11 @@ structure IsAdmissible : Prop where
   /-- At each compact open level all the compact multiplicities are finite. -/
   hasFiniteMultiplicities_invariants : ∀ J : OpenSubgroup G, IsCompact (J : Set G) →
     (M.submodule (A.invariants J.toSubgroup)).ρ.HasFiniteMultiplicities
+
+/-- A finite-dimensional module is admissible for every smooth commuting action. -/
+theorem isAdmissible_of_finiteDimensional [FiniteDimensional k V] [A.ρ.IsSmooth] :
+    A.IsAdmissible :=
+  ⟨inferInstance, fun _ _ ↦ Representation.hasFiniteMultiplicities_of_finiteDimensional _⟩
 
 /-- An irreducible admissible subquotient for all three actions. -/
 structure IsIrreducibleAdmissibleSubquotientOf
@@ -435,6 +886,66 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_of_bijective (q : N.Hom P)
       ho.of_surjective (q.inverse hb) ht ht'.2⟩
 
 end Group
+
+section CenterInfKer
+
+variable {K : Type*} [Group K] {Ad : Representation k K 𝔤} [Representation.IsLieAction Ad]
+
+/-- The commuting action on a `(𝔤, K)`-module of the central elements of `K` that act trivially on
+`𝔤`. For `K = O(n)` in `GL n ℝ` it contains the action of `-1`. -/
+def centerInfKerAction (M : GKModule Ad V) :
+    CommutingAction M (Subgroup.center K ⊓ Ad.ker : Subgroup K) where
+  ρ := M.ρ.comp (Subgroup.subtype _)
+  map_lie a x v := by
+    have ha : Ad a = 1 := MonoidHom.mem_ker.mp (Subgroup.mem_inf.mp a.property).2
+    simp [M.map_lie, ha]
+  map_ρ a b v := by
+    have ha : Commute (a : K) b := (commute_iff_eq _ _).mpr
+      (Subgroup.mem_center_iff.mp (Subgroup.mem_inf.mp a.property).1 b).symm
+    simpa using LinearMap.congr_fun (ha.map M.ρ).eq v
+
+@[simp]
+theorem centerInfKerAction_ρ (M : GKModule Ad V) :
+    (centerInfKerAction M).ρ = M.ρ.comp (Subgroup.center K ⊓ Ad.ker).subtype :=
+  (rfl)
+
+/-- The central elements of `K` that act trivially on `𝔤` commute with every commuting action. -/
+theorem commute_centerInfKerAction {M : GKModule Ad V} [Monoid G] (A : CommutingAction M G)
+    (a : (Subgroup.center K ⊓ Ad.ker : Subgroup K)) (g : G) :
+    Commute ((centerInfKerAction M).ρ a) (A.ρ g) :=
+  (commute_iff_eq _ _).mpr (LinearMap.ext fun v ↦ by simp [A.map_ρ])
+
+/-- Every `(𝔤, K)`-submodule is stable under the central elements of `K` that act trivially on
+`𝔤`. -/
+theorem isStable_centerInfKerAction {M : GKModule Ad V} (U : GKSubmodule M) :
+    (centerInfKerAction M).IsStable U :=
+  fun a _ hv ↦ by simpa using U.apply_mem a hv
+
+/-- The action of `centerInfKerAction` on a `(𝔤, K)`-submodule is that of the submodule itself. -/
+@[simp]
+theorem submodule_centerInfKerAction {M : GKModule Ad V} (U : GKSubmodule M) :
+    (centerInfKerAction M).submodule U (isStable_centerInfKerAction U) =
+      centerInfKerAction (M.submodule U) :=
+  ext (MonoidHom.ext fun a ↦ LinearMap.ext fun v ↦ Subtype.ext (by simp))
+
+/-- Every morphism of `(𝔤, K)`-modules commutes with the central elements of `K` that act trivially
+on `𝔤`. -/
+theorem isIntertwiningMap_centerInfKerAction {M : GKModule Ad V} {N : GKModule Ad W}
+    (f : M.Hom N) : (centerInfKerAction M).ρ.IsIntertwiningMap (centerInfKerAction N).ρ
+      f.toLieModuleHom.toLinearMap :=
+  ⟨fun a v ↦ by simp⟩
+
+/-- A joint subquotient is also a subquotient for the central elements of `K` that act trivially on
+`𝔤`. -/
+theorem IsSubquotientOf.centerInfKerAction {M : GKModule Ad V} {N : GKModule Ad W} [Monoid G]
+    {A : CommutingAction M G} {B : CommutingAction N G} (h : B.IsSubquotientOf A) :
+    (centerInfKerAction N).IsSubquotientOf (centerInfKerAction M) := by
+  obtain ⟨U, -, f, -, hs⟩ := h
+  refine ⟨U, isStable_centerInfKerAction U, f, ?_, hs⟩
+  rw [submodule_centerInfKerAction]
+  exact isIntertwiningMap_centerInfKerAction f
+
+end CenterInfKer
 
 end CommutingAction
 

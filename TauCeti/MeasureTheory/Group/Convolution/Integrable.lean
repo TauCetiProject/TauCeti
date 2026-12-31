@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.MeasureTheory.Group.Convolution.Submultiplicative
 
 /-!
 # Moments of convolutions
@@ -26,7 +27,9 @@ independent `X` and `Y`.
 
 For convolution powers, `MeasureTheory.Measure.integrable_mconvolutionPower_of_le_add` says that a
 nonnegative measurable subadditive function, such as a length function on a group, that is
-integrable under a finite measure `μ` is integrable under every convolution power of `μ`.
+integrable under a finite measure `μ` is integrable under every convolution power of `μ`. It is the
+result for submultiplicative functions,
+`MeasureTheory.Measure.integrable_mconvolutionPower_of_le_mul`, applied to `1 + ℓ`.
 -/
 
 public section
@@ -117,13 +120,12 @@ theorem integrable_mconvolutionPower_of_le_add {α : Type*} [Monoid α] [Measura
     [MeasurableMul₂ α] {μ : Measure α} [IsFiniteMeasure μ] {ℓ : α → ℝ} (hℓm : Measurable ℓ)
     (h0 : ∀ a, 0 ≤ ℓ a) (hmul : ∀ a b, ℓ (a * b) ≤ ℓ a + ℓ b) (hℓ : Integrable ℓ μ) (n : ℕ) :
     Integrable ℓ (μ.mconvolutionPower n) := by
-  induction n with
-  | zero => exact mconvolutionPower_zero μ ▸ integrable_dirac' hℓm.stronglyMeasurable (by simp)
-  | succ n ih =>
-    rw [mconvolutionPower_succ, Measure.mconv,
-      integrable_map_measure hℓm.aestronglyMeasurable (by fun_prop)]
-    refine ((ih.comp_fst μ).add (hℓ.comp_snd _)).mono'
-      (hℓm.comp measurable_mul).aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
-    simpa [abs_of_nonneg (h0 _)] using hmul p.1 p.2
+  -- `1 + ℓ` is submultiplicative with constant `1` and dominates `ℓ`.
+  refine (integrable_mconvolutionPower_of_le_mul (f := fun a ↦ 1 + ℓ a) (K := 1) (by fun_prop)
+    (fun a ↦ add_nonneg zero_le_one (h0 a)) (fun a b ↦ ?_) (integrable_const_add_iff.2 hℓ) n).mono'
+    hℓm.aestronglyMeasurable (ae_of_all _ fun a ↦ ?_)
+  · linarith [hmul a b, mul_nonneg (h0 a) (h0 b)]
+  · rw [Real.norm_of_nonneg (h0 a)]
+    exact le_add_of_nonneg_left zero_le_one
 
 end MeasureTheory.Measure

@@ -45,6 +45,10 @@ that is positive only almost everywhere, one restricts first to an invariant con
 
 * `TauCeti.isSuspensionRoof_of_le`: a measurable roof bounded below by a positive constant
   satisfies the hypotheses at every point.
+* `TauCeti.SuspensionSpace.toProd_proj_eq_of_nonneg_of_lt`: if `(T^m x, s - S_m r x)` is under
+  the roof for a natural number `m`, it is the projection of `(x, s)`.
+* `TauCeti.SuspensionSpace.exists_toProd_proj_eq`: for `s ≥ 0` the projection of `(x, s)` is
+  `(T^m x, s - S_m r x)` for a natural number `m`, and this point is under the roof.
 * `TauCeti.SuspensionSpace.instMeasurableVAdd₂`: the flow is jointly measurable.
 * `TauCeti.SuspensionSpace.isLeast_return_base` and `TauCeti.SuspensionSpace.roof_vadd_base`: the
   base is a cross-section, whose first return time is `r` and whose first return map is `T`. The
@@ -139,6 +143,15 @@ theorem crossings_eq_iff_sub (h : IsSuspensionRoof T r) {p : X × ℝ} {n : ℤ}
       p.2 - birkhoffSumInt T.toEquiv r n p.1 < r ((T.toEquiv ^ n) p.1) := by
   rw [h.crossings_eq_iff, birkhoffSumInt_add_one_apply, sub_nonneg, sub_lt_iff_lt_add']
 
+/-- A line going upwards from the base crosses the roof a nonnegative number of times. -/
+theorem crossings_nonneg (h : IsSuspensionRoof T r) {p : X × ℝ} (hp : 0 ≤ p.2) :
+    0 ≤ h.crossings p := by
+  by_contra! hneg
+  have hlt := (h.crossings_eq_iff.1 (rfl : h.crossings p = _)).2
+  have hle := (h.strictMono_birkhoffSumInt p.1).monotone (Int.add_one_le_iff.2 hneg)
+  simp only [birkhoffSumInt_zero_apply] at hle
+  exact (hp.trans_lt hlt).not_ge hle
+
 @[fun_prop]
 theorem measurable_crossings (h : IsSuspensionRoof T r) : Measurable h.crossings := by
   refine measurable_to_countable' fun n ↦ ?_
@@ -231,6 +244,30 @@ theorem proj_eq_mk {x : X} {s : ℝ} {n : ℤ}
   have hn : h.crossings (x, s) = n := h.crossings_eq_iff_sub.2 hs
   apply toProd_injective
   rw [toProd_proj, hn, toProd_mk]
+
+/-- If the point `(T^m x, s - S_m r x)` is under the roof for a natural number `m`, it is the
+projection of `(x, s)`. -/
+theorem toProd_proj_eq_of_nonneg_of_lt {x : X} {s : ℝ} {m : ℕ}
+    (h₀ : 0 ≤ s - birkhoffSum T r m x) (h₁ : s - birkhoffSum T r m x < r (T^[m] x)) :
+    (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) := by
+  rw [proj_eq_mk (n := m) (by
+    rw [birkhoffSumInt_natCast_apply, T.toEquiv_zpow_natCast_apply]
+    exact ⟨h₀, h₁⟩), toProd_mk, birkhoffSumInt_natCast_apply,
+    T.toEquiv_zpow_natCast_apply, MeasurableEquiv.coe_toEquiv]
+
+variable (h) in
+/-- The projection of a point `(x, s)` with `s ≥ 0` is `(T^m x, s - S_m r x)` for some natural
+number `m`, and this point is under the roof. Conversely, a natural number `m` with these bounds
+gives the projection, by `TauCeti.SuspensionSpace.toProd_proj_eq_of_nonneg_of_lt`. -/
+theorem exists_toProd_proj_eq (x : X) {s : ℝ} (hs : 0 ≤ s) :
+    ∃ m : ℕ, (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) ∧
+      0 ≤ s - birkhoffSum T r m x ∧ s - birkhoffSum T r m x < r (T^[m] x) := by
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (h.crossings_nonneg (p := (x, s)) hs)
+  have hproj : (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) := by
+    rw [toProd_proj, hm, birkhoffSumInt_natCast_apply, T.toEquiv_zpow_natCast_apply,
+      MeasurableEquiv.coe_toEquiv]
+  exact ⟨m, hproj, by simpa only [hproj] using (proj h (x, s)).snd_nonneg,
+    by simpa only [hproj] using (proj h (x, s)).snd_lt⟩
 
 /-- The projection fixes the points under the roof. -/
 @[simp]

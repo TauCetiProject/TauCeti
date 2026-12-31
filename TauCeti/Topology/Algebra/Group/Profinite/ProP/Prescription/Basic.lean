@@ -26,10 +26,12 @@ continuous character of a free pro-`p` group
 `TauCeti.Topology.Algebra.Group.Profinite.Free.Prescription`). `I(χ)/p` is `ZModTwist χ 1`, the
 module at `i = 1`, with carrier `ZMod (p ^ 1)`.
 
-The property has two cohomological reformulations (Labute, Prop. 6), both read off the long exact
-sequences of the short exact sequences `0 → I(χ)/pⁱ → I(χ)/pⁱ⁺¹ → I(χ)/p → 0`: it says that every
-connecting map `δ¹ : H¹(G, I(χ)/p) → H²(G, I(χ)/pⁱ)` vanishes, and that multiplication by `p` is
-injective on `H²(G, I(χ)/pⁱ) → H²(G, I(χ)/pⁱ⁺¹)` for every `i`. Once it holds, every reduction
+The property is condition (1) of Labute's Proposition 6. It has two reformulations on `H²`, which
+are not among the conditions of that proposition; both are read off the long exact sequences of the
+short exact sequences `0 → I(χ)/pⁱ → I(χ)/pⁱ⁺¹ → I(χ)/p → 0`, when the multiplication of `G` is
+continuous. The property is equivalent to the vanishing of every connecting map
+`δ¹ : H¹(G, I(χ)/p) → H²(G, I(χ)/pⁱ)`, and to the injectivity of multiplication by `p` on
+`H²(G, I(χ)/pⁱ) → H²(G, I(χ)/pⁱ⁺¹)` for every `i`. Once it holds, every reduction
 `H¹(G, I(χ)/pⁿ) → H¹(G, I(χ)/pʲ)` between two levels is surjective, not only those onto the bottom
 level, so that a class at one level lifts through the whole tower of coefficients; this is the form
 in which compatible systems of crossed homomorphisms are built.
@@ -40,8 +42,8 @@ in which compatible systems of crossed homomorphisms are built.
 
 ## Main results
 
-* `TauCeti.HasPrescriptionProperty.surjective_explicitCoeff1_reduce`: every reduction
-  `H¹(G, I(χ)/pⁿ) → H¹(G, I(χ)/pʲ)`, `j ≤ n`, is surjective.
+* `TauCeti.HasPrescriptionProperty.surjective_explicitCoeff1_reduce`: under the prescription
+  property every reduction `H¹(G, I(χ)/pⁿ) → H¹(G, I(χ)/pʲ)`, `j ≤ n`, is surjective.
 * `TauCeti.HasPrescriptionProperty.exists_forall_reduce_eq`: under the prescription property a
   continuous `1`-cocycle with values in `I(χ)/pʲ` is the pointwise reduction of one with values in
   `I(χ)/pⁿ`, for `j ≤ n`, exactly and not only up to a coboundary.
@@ -52,8 +54,8 @@ in which compatible systems of crossed homomorphisms are built.
 
 ## References
 
-* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
-  Proposition 6 and Theorem 4.
+* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
+  Proposition 6 (condition (1) is the prescription property) and Theorem 4.
 -/
 
 public section
@@ -66,8 +68,8 @@ open ContCohomology
 
 variable {p : ℕ} [Fact p.Prime] {G : Type u} [Group G] [TopologicalSpace G]
 
-/-- **The prescription property** of a continuous character `χ : G →ₜ* ℤ_pˣ` (Labute's condition
-on the orientation of a Demushkin group): every reduction `H¹(G, I(χ)/pⁱ) → H¹(G, I(χ)/p)`, for
+/-- **The prescription property** of a continuous character `χ : G →ₜ* ℤ_pˣ` (Labute, Prop. 6,
+condition (1)): every reduction `H¹(G, I(χ)/pⁱ) → H¹(G, I(χ)/p)`, for
 `i ≥ 1`, is surjective. In cocycle terms, every continuous crossed homomorphism `G → I(χ)/p` is,
 modulo principal ones, the reduction of a continuous crossed homomorphism `G → I(χ)/pⁱ`. -/
 def HasPrescriptionProperty (χ : G →ₜ* ℤ_[p]ˣ) : Prop :=
@@ -180,11 +182,13 @@ theorem injective_explicitCoeff2_mulPow [ContinuousMul G] {i j n : ℕ} (h : i +
 
 end HasPrescriptionProperty
 
-/-! ### The cohomological reformulations (Labute, Prop. 6) -/
+/-! ### The reformulations on `H²`
+
+These are consequences of the long exact sequence in continuous cohomology. -/
 
 /-- **The prescription property is the vanishing of the connecting maps**
 `δ¹ : H¹(G, I(χ)/p) → H²(G, I(χ)/pⁱ)` of the sequences `0 → I(χ)/pⁱ → I(χ)/pⁱ⁺¹ → I(χ)/p → 0`, for
-every `i` (Labute, Prop. 6). -/
+every `i`. -/
 theorem hasPrescriptionProperty_iff_forall_explicitDelta1_eq_zero [ContinuousMul G]
     (χ : G →ₜ* ℤ_[p]ˣ) :
     HasPrescriptionProperty χ ↔
@@ -197,7 +201,7 @@ theorem hasPrescriptionProperty_iff_forall_explicitDelta1_eq_zero [ContinuousMul
   exact hS
 
 /-- **The prescription property is the injectivity of multiplication by `p` on `H²`**,
-`H²(G, I(χ)/pⁱ) → H²(G, I(χ)/pⁱ⁺¹)`, for every `i` (Labute, Prop. 6). -/
+`H²(G, I(χ)/pⁱ) → H²(G, I(χ)/pⁱ⁺¹)`, for every `i`. -/
 theorem hasPrescriptionProperty_iff_forall_injective_explicitCoeff2_mulPow [ContinuousMul G]
     (χ : G →ₜ* ℤ_[p]ˣ) :
     HasPrescriptionProperty χ ↔ ∀ (i n : ℕ) (h : i + 1 = n),

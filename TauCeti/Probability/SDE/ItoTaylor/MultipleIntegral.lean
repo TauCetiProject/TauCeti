@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Square
 import TauCeti.Probability.BrownianMotion.Predictable
@@ -73,9 +72,6 @@ are locally integrable in time, and it has a predictable representative with an 
 * `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero`: a multiple Itô integral against
   pre-Brownian motions relative to the filtration, with at least one Itô integration, has mean zero
   at time `t` if its integrand is square integrable on `(0, t] × Ω`.
-* `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero_of_abs_le`: under the same conditions
-  on the processes `W j` and the multi-index, the mean is zero at every time if the integrand is
-  bounded and strongly progressive.
 
 ## References
 
@@ -336,20 +332,8 @@ theorem IsMultipleItoIntegral.memLp_uncurry
           simp [Function.uncurry, min_eq_left hp.2])).memLp_two_prod_of_ae_lintegral_le
       (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := T)) hfin)
       ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ ?_)
-    -- the Cauchy–Schwarz inequality in time
-    calc ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ‖∫ s, K s ω ∂timeMeasure t‖ₑ ^ 2 ∂P :=
-          lintegral_congr_ae ((hJ.ae_eq_eval t).fun_comp (fun x : ℝ ↦ ‖x‖ₑ ^ 2))
-      _ ≤ ∫⁻ ω, T * ∫⁻ s, ‖K s ω‖ₑ ^ 2 ∂timeMeasure T ∂P := by
-          refine lintegral_mono fun ω ↦ ?_
-          have h := TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero
-            (μ := timeMeasure t) (S := Set.univ) (g := (K · ω)) (by simp)
-          rw [Measure.restrict_univ, timeMeasure_univ] at h
-          exact h.trans (mul_le_mul' (by exact_mod_cast ht.2)
-            (lintegral_mono' (timeMeasure_mono ht.2) le_rfl))
-      _ = T * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P := by
-          rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top,
-            lintegral_prod_symm (fun p : ℝ≥0 × Ω ↦ ‖K p.1 p.2‖ₑ ^ 2)
-              (hK₂.aestronglyMeasurable.eNorm.pow_const 2)]
+    exact lintegral_eNorm_integral_timeMeasure_sq_le ht.2 (hJ.ae_eq_eval t)
+      (hK₂.aestronglyMeasurable.eNorm.pow_const 2)
   | noise α j K H J _ hH hJ ih =>
     have hWj := hW j (by simp)
     have hH₂ : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) :=
@@ -364,7 +348,7 @@ theorem IsMultipleItoIntegral.memLp_uncurry
 
 /-- A multi-index with a nonzero component integrates against some pre-Brownian motion, so the
 underlying measure is a probability measure. -/
-private theorem isProbabilityMeasure_of_exists_ne_zero
+theorem isProbabilityMeasure_of_exists_ne_zero
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P) (hα : ∃ k ∈ α, k ≠ 0) :
     IsProbabilityMeasure P := by
   obtain ⟨k, hk, hk0⟩ := hα
@@ -401,19 +385,5 @@ theorem integral_isMultipleItoIntegral_eq_zero
       (hK.memLp_uncurry (fun j hj ↦ hW j (by simp [hj])) hg).ae_eq (hH t)
     exact hJ.integral_eq_zero_of_lintegral_ne_top hWj
       (hH₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hH₂).ne
-
-/-- **Multiple Itô integrals of bounded integrands have mean zero** (Kloeden–Platen,
-Lemma 5.7.1). If `g` is bounded and strongly progressive, `W j` is a pre-Brownian motion relative
-to the filtration for every `j` whose component `j.succ` occurs in `α`, and `α` has a nonzero
-component, then every multiple Itô integral of `g` for `α` has mean zero at every time. -/
-theorem integral_isMultipleItoIntegral_eq_zero_of_abs_le
-    (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hg : IsStronglyProgressive ℱ g) {C : ℝ} (hgC : ∀ t ω, |g t ω| ≤ C)
-    (hα : ∃ k ∈ α, k ≠ 0) (hJ : IsMultipleItoIntegral ℱ P W g α J) (t : ℝ≥0) :
-    ∫ ω, J t ω ∂P = 0 := by
-  have := isProbabilityMeasure_of_exists_ne_zero hW hα
-  refine integral_isMultipleItoIntegral_eq_zero hW ?_ hα hJ
-  exact .of_bound (IsStronglyProgressive.stronglyMeasurable_uncurry hg).aestronglyMeasurable C
-    (.of_forall fun ⟨s, ω⟩ ↦ by simpa using hgC s ω)
 
 end TauCeti.Probability
