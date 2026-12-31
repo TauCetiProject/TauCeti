@@ -158,17 +158,11 @@ theorem corestrict {H' X' : Type*} [CommRing H'] [HopfAlgebra R H'] [CommGroup X
     letI : Comodule R H' V := Comodule.Corestrict φ.toCoalgHom
     π'.IsHighestWeightVector ψ (f x) v := by
   let _ : Comodule R H' V := Comodule.Corestrict φ.toCoalgHom
-  have hψ : ((BialgHom.id R (MonoidAlgebra R X')).cocharacter ψ).comp
-      (MonoidAlgebra.mapDomainBialgHom R f) =
-        (BialgHom.id R (MonoidAlgebra R X)).cocharacter (ψ.comp f) := by
-    ext; simp [-cocharacter_id_comp]
-  have hc : (π'.cocharacter ψ).comp φ = π.cocharacter (ψ.comp f) := by
-    rw [cocharacter_comp, h, ← cocharacter_id_comp, ← BialgHom.comp_assoc, hψ, cocharacter_id_comp]
   refine ⟨hv.ne_zero, ?_, ?_⟩
   · rw [weightSpace_corestrict, ← comp_toCoalgHom, h, comp_toCoalgHom]
     exact weightSpace_le_weightSpace_mapDomainBialgHom_comp V _ f x hv.mem_weightSpace
   · have hu := hv.lTensor_coact_eq_tmul_one
-    rw [← hc] at hu
+    rw [← cocharacter_comp_of_comp_eq π' h ψ] at hu
     -- Functions on the dynamic unipotent subgroup of `G` pull back to that of `G'`.
     have hle : ((π'.cocharacter ψ).comp φ).unipotentDefiningHopfIdeal.toIdeal ≤
         (π'.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal.comap (φ : H →ₐ[R] H') :=
