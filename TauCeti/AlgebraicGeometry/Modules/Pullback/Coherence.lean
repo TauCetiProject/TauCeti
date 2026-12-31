@@ -13,7 +13,8 @@ import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 
 These formulas describe conjugation by the canonical comparisons for identities,
 composites, pasted squares, cubes of open restrictions over a commutative square,
-and squares with a section.
+and squares with a section. Conjugation around a commutative square also respects factorizations of
+pulled back morphisms (`AlgebraicGeometry.Scheme.Modules.pullback_map_pullback_map_eq`).
 -/
 
 public section
@@ -112,6 +113,22 @@ theorem pullbackCompIsoOfCommSq_conjugate_paste {X X' : Scheme.{u}} (h : X' ⟶ 
   have hnat := (pullbackCompIsoOfCommSq ha).hom.naturality ψ
   dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
   rw [reassoc_of% hnat]
+
+/-- Let `φ : j^* M ⟶ j^* N`, and suppose that `φ` after the restriction of `u : A ⟶ M` is the
+restriction of `a : A ⟶ N`. For a commutative square with bottom side `g : X' ⟶ X`, the same holds
+for the pullbacks of `φ`, `u` and `a` to `X'`. -/
+theorem pullback_map_pullback_map_eq {X U X' U' : Scheme.{u}} {j : U ⟶ X} {j' : U' ⟶ X'}
+    {g : X' ⟶ X} {g' : U' ⟶ U} (sq : CommSq g' j' j g) {A M N : X.Modules}
+    {φ : (pullback j).obj M ⟶ (pullback j).obj N} {a : A ⟶ N} {u : A ⟶ M}
+    (h : (pullback j).map a = (pullback j).map u ≫ φ) :
+    (pullback j').map ((pullback g).map a) = (pullback j').map ((pullback g).map u) ≫
+      (pullbackCompIsoOfCommSq sq).inv.app M ≫
+        (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N := by
+  have h₁ := (pullbackCompIsoOfCommSq sq).inv.naturality a
+  have h₂ := (pullbackCompIsoOfCommSq sq).inv.naturality u
+  dsimp only [Functor.comp_map, Functor.comp_obj] at h₁ h₂
+  rw [reassoc_of% h₂, ← Functor.map_comp_assoc, ← h, ← reassoc_of% h₁]
+  simp
 
 open Scheme.Opens (ι)
 open Scheme.Hom (resLE_comp_ι)

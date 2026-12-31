@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 public import TauCeti.RepresentationTheory.Smooth.Dual.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear
-public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.GeneralLinear
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Modulus
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Nonarchimedean
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 
 /-!
 # The smooth dual of normalized parabolic induction for `GL m F`
@@ -181,7 +181,7 @@ theorem nonempty_normalizedParabolicIndGL_comp_smoothDualFunctor_iso :
         (normalizedParabolicIndGL.{u, v, v', max u w} A b r).op) := by
   have hq : IsUnit (Nat.card 𝓀[F] : A) := hr ▸ r.isUnit.pow 2
   obtain ⟨U₀, hU₀, hA, -⟩ := hasCofinalUnitProOrder_iff.1
-    (hasCofinalUnitProOrder_generalLinearGroup m hq) Set.univ Filter.univ_mem
+    (GeneralLinear.hasCofinalUnitProOrder F m hq) Set.univ Filter.univ_mem
   exact ⟨normalizedParabolicIndGLCompSmoothDualIso.{w} hU₀ hA b hr⟩
 
 end TauCeti.SmoothRep

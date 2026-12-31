@@ -18,18 +18,20 @@ import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
-# The general linear group and its upper-unitriangular subgroup are unimodular
+# The general linear group, its quotients and its upper-unitriangular subgroup are unimodular
 
-Let `K` be a locally compact Hausdorff field. The modular characters of `GLₙ(K)` and of its subgroup
-`N` of upper-unitriangular matrices are trivial. Consequently, if `K` is moreover
+Let `K` be a locally compact Hausdorff field. The modular characters of `GLₙ(K)`, of its quotient by
+any normal subgroup, such as the centre, and of its subgroup `N` of upper-unitriangular matrices are
+trivial. Consequently, if `K` is moreover
 second countable, as every local field is, and `GLₙ(K)` carries its Borel measurable structure,
 there is a nonzero measure on `N \ GLₙ(K)` that is finite on compact sets and invariant under right
 translation by `GLₙ(K)`. It is unique up to scaling by `Subgroup.exists_eq_smul_quotientMeasure`.
 
 The modular character of `GLₙ(K)` is trivial on the centre, hence trivial
-(`TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar`). That of `N` is invariant under
-conjugation by diagonal matrices, which rescales the transvections generating `N`. The proof uses
-this for infinite `K`: for a finite field `N` is finite.
+(`TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar`). The same argument applies to the quotients
+of `GLₙ(K)`, in which the images of the scalar matrices are central. The modular character of `N` is
+invariant under conjugation by diagonal matrices, which rescales the transvections generating `N`.
+The proof uses this for infinite `K`: for a finite field `N` is finite.
 
 ## Main results
 
@@ -38,6 +40,9 @@ this for infinite `K`: for a finite field `N` is finite.
   `GLₙ(R)` is unimodular if it is a locally compact group.
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: this holds if `R` has finitely many maximal
   ideals. In particular `GLₙ(K)` is unimodular.
+* `Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one_of_elementarySubgroup_eq_ker_det`,
+  `Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one`: under the same hypotheses, so is the
+  quotient of `GLₙ(R)` by any normal subgroup.
 * `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
   `N \ GLₙ(K)`.
@@ -73,6 +78,26 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one [Finite (MaximalSpectr
     (modularCharacter : GL ι R →* ℝ≥0) = 1 :=
   modularCharacter_eq_one_of_elementarySubgroup_eq_ker_det
     (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum ι)
+
+/-- **The quotient of the general linear group by any normal subgroup is unimodular** over a
+commutative ring over which the transvections generate the matrices of determinant one, if the
+general linear group is a locally compact group. -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one_of_elementarySubgroup_eq_ker_det
+    (h : TauCeti.elementarySubgroup ι R = GeneralLinearGroup.det.ker) (N : Subgroup (GL ι R))
+    [N.Normal] : (modularCharacter : GL ι R ⧸ N →* ℝ≥0) = 1 :=
+  QuotientGroup.monoidHom_ext _ <| TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar h fun c ↦
+    TauCeti.modularCharacter_eq_one_of_mem_center <|
+      Subgroup.map_center_le_center (QuotientGroup.mk'_surjective N)
+        (Subgroup.mem_map_of_mem _ (TauCeti.scalar_mem_center c))
+
+/-- **The quotient of the general linear group by any normal subgroup is unimodular** over a
+commutative ring with finitely many maximal ideals, if the general linear group is a locally compact
+group, for instance over a locally compact Hausdorff field. -/
+@[simp]
+theorem Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one [Finite (MaximalSpectrum R)]
+    (N : Subgroup (GL ι R)) [N.Normal] : (modularCharacter : GL ι R ⧸ N →* ℝ≥0) = 1 :=
+  modularCharacter_quotient_eq_one_of_elementarySubgroup_eq_ker_det
+    (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum ι) N
 
 end GeneralLinearGroup
 

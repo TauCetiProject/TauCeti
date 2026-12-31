@@ -71,31 +71,18 @@ private theorem norm_cutoffCoeff_heightWeight_sub_le (hρ : IsWeight U ρ) (hτ 
       δ * B * ‖heightWeight τ δ x z • v‖ := by
   have hs := Real.sqrt_pos.2 (hρ.pos z hz)
   have hw := heightWeight_pos τ δ x z
-  have hB0 : 0 ≤ B := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hB z hz)) hs
-  have hd (e : ℝ × ℝ) (he : ‖e‖ ≤ 1) :
-      ‖(fderiv ℝ (heightWeight τ δ x) z e / √(ρ z)) • v.1‖ ≤
-        δ * B * ‖heightWeight τ δ x z • v‖ := by
-    rw [norm_smul, norm_smul, norm_div, Real.norm_of_nonneg hs.le, Real.norm_of_nonneg hw.le,
-      ← mul_assoc]
-    gcongr
-    · rw [div_le_iff₀ hs]
-      calc ‖fderiv ℝ (heightWeight τ δ x) z e‖ ≤ ‖fderiv ℝ (heightWeight τ δ x) z‖ * 1 :=
-            (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
-        _ ≤ δ * (B * √(ρ z)) * heightWeight τ δ x z := by
-            rw [mul_one]
-            refine (hτ.norm_fderiv_heightWeight_le hρ.isOpen hδ x hz).trans ?_
-            gcongr
-            exact hB z hz
-        _ = _ := by ring
-    · exact norm_fst_le v
-  have h : cutoffCoeff V ρ (heightWeight τ δ x) z v - heightWeight τ δ x z • v =
-      (0, (fderiv ℝ (heightWeight τ δ x) z (1, 0) / √(ρ z)) • v.1,
-        (fderiv ℝ (heightWeight τ δ x) z (0, 1) / √(ρ z)) • v.1) := by
-    rw [cutoffCoeff_apply]
-    exact Prod.ext (by simp) (Prod.ext (by simp) (by simp))
-  rw [h]
-  exact norm_prod_le_iff.2 ⟨by simp only [norm_zero]; positivity,
-    norm_prod_le_iff.2 ⟨hd _ (by simp), hd _ (by simp)⟩⟩
+  calc _ ≤ (√(ρ z))⁻¹ * ‖fderiv ℝ (heightWeight τ δ x) z‖ * ‖v.1‖ :=
+        norm_cutoffCoeff_sub_smul_le _ z v
+    _ ≤ (√(ρ z))⁻¹ * (δ * (B * √(ρ z)) * heightWeight τ δ x z) * ‖v‖ := by
+        have h₁ : ‖fderiv ℝ (heightWeight τ δ x) z‖ ≤ δ * (B * √(ρ z)) * heightWeight τ δ x z :=
+          (hτ.norm_fderiv_heightWeight_le hρ.isOpen hδ x hz).trans
+            (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hB z hz) hδ) hw.le)
+        have hB0 : 0 ≤ B := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hB z hz)) hs
+        exact mul_le_mul (mul_le_mul_of_nonneg_left h₁ (by positivity)) (norm_fst_le v)
+          (norm_nonneg _) (by positivity)
+    _ = δ * B * ‖heightWeight τ δ x z • v‖ := by
+        rw [norm_smul, Real.norm_of_nonneg hw.le]
+        field_simp
 
 /-- For a jet `f`, the jet `h = (w ξ, w ξ_s + …, w ξ_t + …)` of the product of `ξ` with an
 exponential weight `w` is in `L²` if `w f` is, and the `L²` norm of `h - w f` is at most the rate,

@@ -90,8 +90,6 @@ non-discrete totally disconnected topological group admitting a compact open pro
   pro-order is nonarchimedean and locally compact.
 * `TauCeti.hasCofinalUnitProOrder_of_discreteTopology`: discrete groups have cofinal unit pro-order
   over every semiring.
-* `TauCeti.HasUnitProOrder.hasCofinalUnitProOrder_of_isCompact`: a totally disconnected topological
-  group with one compact open subgroup of invertible pro-order has cofinal unit pro-order.
 * `TauCeti.hasCofinalUnitProOrder_iff_isUnit_of_isProP`: for a non-discrete totally disconnected
   topological group with a compact open pro-`p` subgroup (`p` prime), `HasCofinalUnitProOrder A G`
   holds if and only if `IsUnit (p : A)`.
@@ -860,16 +858,6 @@ theorem HasUnitProOrder.hasCofinalUnitProOrder [IsTopologicalGroup G] [CompactSp
   exact ⟨N.toOpenSubgroup, N.toOpenSubgroup.isClosed.isCompact,
     hG.openSubgroup N.toOpenSubgroup, hNW.trans hWs⟩
 
-/-- If a totally disconnected topological group `G` has a compact open subgroup of invertible
-pro-order in `A`, then `HasCofinalUnitProOrder A G` holds. -/
-theorem HasUnitProOrder.hasCofinalUnitProOrder_of_isCompact [IsTopologicalGroup G]
-    [TotallyDisconnectedSpace G] {U₀ : OpenSubgroup G} (h : HasUnitProOrder A U₀)
-    (hU₀ : IsCompact (U₀ : Set G)) : HasCofinalUnitProOrder A G := by
-  have : IsTopologicalGroup U₀ :=
-    Topology.IsInducing.subtypeVal.isTopologicalGroup U₀.toSubgroup.subtype
-  have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
-  exact U₀.hasCofinalUnitProOrder_iff.mp h.hasCofinalUnitProOrder
-
 /-- **Locally pro-`p` criterion for `HasCofinalUnitProOrder`.** Let `G` be a non-discrete totally
 disconnected topological group admitting a compact open pro-`p` subgroup `U₀` (with `p` prime).
 Then `HasCofinalUnitProOrder A G` holds if and only if `(p : A)` is a unit. -/
@@ -880,8 +868,9 @@ theorem hasCofinalUnitProOrder_iff_isUnit_of_isProP {p : ℕ} [Fact p.Prime]
   have : IsTopologicalGroup U₀ :=
     Topology.IsInducing.subtypeVal.isTopologicalGroup U₀.toSubgroup.subtype
   have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
-  refine ⟨fun h ↦ ?_, fun hp ↦ (hproP.hasUnitProOrder hp).hasCofinalUnitProOrder_of_isCompact hU₀⟩
-  obtain ⟨K, -, hKu, -⟩ := h.openSubgroup U₀ Set.univ Filter.univ_mem
+  rw [← U₀.hasCofinalUnitProOrder_iff]
+  refine ⟨fun h ↦ ?_, fun hp ↦ (hproP.hasUnitProOrder hp).hasCofinalUnitProOrder⟩
+  obtain ⟨K, -, hKu, -⟩ := h Set.univ Filter.univ_mem
   have : IsTopologicalGroup K :=
     Topology.IsInducing.subtypeVal.isTopologicalGroup K.toSubgroup.subtype
   have : CompactSpace K := isCompact_iff_compactSpace.mp K.isClosed.isCompact
