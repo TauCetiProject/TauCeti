@@ -44,10 +44,10 @@ the latter is composed with `uliftFunctor`.
   type over a Dedekind domain.
 * `TauCeti.HopfAlgebra.exists_mono_loopGrassmannianMap_coordinateHopfAlgebra`: in the last case some
   homomorphism `G ⟶ GLₙ` induces a monomorphism of loop Grassmannians.
-* `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap_of_mono`,
-  `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap_of_mono`: the comparison along a
-  homomorphism `G' ⟶ G` that induces a monomorphism of loop Grassmannians, over a commutative ring,
-  if some homomorphism `G ⟶ GLₙ` induces a monomorphism of loop Grassmannians;
+* `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap_of_mono_loopGrassmannianMap`,
+  `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap_of_mono_loopGrassmannianMap`:
+  the comparison along a homomorphism `G' ⟶ G` that induces a monomorphism of loop Grassmannians,
+  over a commutative ring, if some homomorphism `G ⟶ GLₙ` induces a monomorphism of loop Grassmannians;
   `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap`,
   `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap`: the case of `G` flat of finite
   type over a Dedekind domain.
@@ -176,21 +176,22 @@ affine group schemes over a commutative ring `k` that induces a monomorphism of 
 and suppose that some homomorphism `ψ : G ⟶ GLₙ` does so too, such as the inclusion of a closed
 subgroup. If a proper scheme `X` over `k` has a monomorphism to `Gr_G'`, the composite
 `X ⟶ Gr_G' ⟶ Gr_G` is a closed immersion. -/
-theorem isClosedImmersion_comp_loopGrassmannianMap_of_mono
+theorem isClosedImmersion_comp_loopGrassmannianMap_of_mono_loopGrassmannianMap
     (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
       (loopGrassmannian k K).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion (p ≫ φ.loopGrassmannianMap.hom) :=
   have : Mono φ.loopGrassmannianMap.hom := (sheafToPresheaf _ _).map_mono φ.loopGrassmannianMap
   isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap ψ _
 
-/-- In the situation of `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap_of_mono`, let
-`Z` be a subfunctor of `Gr_G'` represented by a proper scheme. Its image in `Gr_G` is a closed
+/-- In the situation of
+`CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap_of_mono_loopGrassmannianMap`, let `Z`
+be a subfunctor of `Gr_G'` represented by a proper scheme. Its image in `Gr_G` is a closed
 subfunctor. -/
-theorem isClosedSubfunctor_image_loopGrassmannianMap_of_mono
+theorem isClosedSubfunctor_image_loopGrassmannianMap_of_mono_loopGrassmannianMap
     {Z : Subfunctor (loopGrassmannian k K).obj}
     (e : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ≅ Z.toFunctor) :
     FunctorOfPoints.IsClosedSubfunctor (Z.image φ.loopGrassmannianMap.hom) := by
-  have h := (φ.isClosedImmersion_comp_loopGrassmannianMap_of_mono ψ
+  have h := (φ.isClosedImmersion_comp_loopGrassmannianMap_of_mono_loopGrassmannianMap ψ
     (e.hom ≫ Z.ι)).isClosedSubfunctor_range
   rwa [Subfunctor.range_comp, Subfunctor.range_comp, Subfunctor.range_eq_top,
     Subfunctor.image_top, Subfunctor.range_ι] at h
@@ -208,7 +209,7 @@ theorem isClosedImmersion_comp_loopGrassmannianMap
       (loopGrassmannian k K).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion (p ≫ φ.loopGrassmannianMap.hom) := by
   obtain ⟨n, ψ, _⟩ := exists_mono_loopGrassmannianMap_coordinateHopfAlgebra H
-  exact φ.isClosedImmersion_comp_loopGrassmannianMap_of_mono ψ p
+  exact φ.isClosedImmersion_comp_loopGrassmannianMap_of_mono_loopGrassmannianMap ψ p
 
 /-- In the situation of `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap`, let `Z` be
 a subfunctor of `Gr_G'` represented by a proper scheme. Its image in `Gr_G` is a closed
@@ -217,7 +218,7 @@ theorem isClosedSubfunctor_image_loopGrassmannianMap {Z : Subfunctor (loopGrassm
     (e : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ≅ Z.toFunctor) :
     FunctorOfPoints.IsClosedSubfunctor (Z.image φ.loopGrassmannianMap.hom) := by
   obtain ⟨n, ψ, _⟩ := exists_mono_loopGrassmannianMap_coordinateHopfAlgebra H
-  exact φ.isClosedSubfunctor_image_loopGrassmannianMap_of_mono ψ e
+  exact φ.isClosedSubfunctor_image_loopGrassmannianMap_of_mono_loopGrassmannianMap ψ e
 
 end CommHopfAlgCat.Hom
 

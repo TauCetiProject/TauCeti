@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.IndScheme.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
-import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.ClosedSubfunctor
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Sheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Closed immersions into ind-schemes
@@ -120,9 +120,7 @@ theorem isClosedImmersion_of_mono (h : F.IsIndSchemeOf P) (hP : ∀ Y, P Y → I
   have := hP Y hY
   have := mono_of_mono ((pointsFunctor R).map f) q
   have : Mono f := (pointsFunctor R).mono_of_mono_map this
-  have : IsProper (f.left ≫ Y.hom) := by rw [Over.w]; infer_instance
-  have : IsClosedImmersion f.left :=
-    (IsClosedImmersion.iff_isProper_and_mono _).2 ⟨.of_comp _ Y.hom, inferInstance⟩
+  have := f.isClosedImmersion_left
   exact (isClosedImmersion_pointsFunctor_map f).comp hq
 
 /-- **Closed subfunctors of ind-schemes are ind-schemes.** Let `F` be an ind-scheme over `R`

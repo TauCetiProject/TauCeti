@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
+
+/-!
+# Points of a scheme as morphisms of schemes
+
+Let `X` be an LRS-scheme over `Spec R`. A point of `X` with values in an `R`-algebra `A` has an
+underlying morphism of schemes `Spec A ⟶ X`. Conversely, a morphism `g : Spec B ⟶ X` from the
+spectrum of a ring `B` makes `B` an `R`-algebra and is then a point of `X` with values in `B`. The
+points of `X` whose underlying morphism factors through `g` are the restrictions of this point.
+
+## Main declarations
+
+* `TauCeti.CommAlgCat.pointHom`: the morphism of schemes underlying a point.
+* `TauCeti.CommAlgCat.mem_range_pointsFunctor_map_iff`: a point of `X` comes from a point of `Y`
+  along `f : Y ⟶ X` iff its scheme map factors through `f`.
+* `TauCeti.CommAlgCat.pointOfHom`: a morphism of schemes `g : Spec B ⟶ X` as a point of `X`, for the
+  `R`-algebra structure on `B` given by `g`.
+* `TauCeti.CommAlgCat.exists_map_pointOfHom_eq`: a point of `X` whose scheme map factors through `g`
+  is a restriction of the point given by `g`.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry Opposite
+
+universe u
+
+namespace TauCeti.CommAlgCat
+
+open _root_.CommAlgCat
+
+variable {R : Type u} [CommRing R] {X : Over (Spec (CommRingCat.of R))}
+
+/-- The underlying morphism of schemes `Spec A ⟶ X` of a point of `X` with values in `A`. -/
+noncomputable abbrev pointHom {A : CommAlgCat.{u} R}
+    (x : ((pointsFunctor R).obj X).obj (op (op A))) :
+    Spec (CommRingCat.of A) ⟶ X.left :=
+  x.left
+
+/-- Restricting a point along `φ : A ⟶ B` precomposes its scheme map with `Spec φ`. -/
+@[simp]
+theorem pointHom_map {A B : CommAlgCat.{u} R} (x : ((pointsFunctor R).obj X).obj (op (op A)))
+    (φ : A ⟶ B) :
+    pointHom (((pointsFunctor R).obj X).map φ.op.op x) =
+      Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫ pointHom x :=
+  (rfl)
+
+/-- A point `x` of `X` with values in `A` comes from a point of `Y` along `f : Y ⟶ X` iff its scheme
+map `Spec A ⟶ X` factors through `f`; the factorization is then a map over `Spec R`. -/
+theorem mem_range_pointsFunctor_map_iff {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
+    {A : CommAlgCat.{u} R} (x : ((pointsFunctor R).obj X).obj (op (op A))) :
+    x ∈ (Subfunctor.range ((pointsFunctor R).map f)).obj _ ↔
+      ∃ g : Spec (CommRingCat.of A) ⟶ Y.left, g ≫ f.left = pointHom x := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨pointHom y, congrArg pointHom hy⟩, fun ⟨g, hg⟩ ↦ ?_⟩
+  have h : g ≫ Y.hom = pointHom x ≫ X.hom := by rw [← Over.w f, reassoc_of% hg]
+  exact ⟨Over.homMk g (h.trans (Over.w x)), Over.OverMorphism.ext hg⟩
+
+/-! ### Points given by morphisms of schemes -/
+
+/-- The `R`-algebra structure on a ring `B` given by a morphism `g : Spec B ⟶ X`, through
+`Spec B ⟶ X ⟶ Spec R`. -/
+noncomputable abbrev algebraOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) : Algebra R B :=
+  (Spec.preimage (g ≫ X.hom)).hom.toAlgebra
+
+/-- The source ring `B` of a morphism `g : Spec B ⟶ X`, as an `R`-algebra. -/
+noncomputable abbrev algOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) : CommAlgCat.{u} R :=
+  letI := algebraOfHom g
+  CommAlgCat.of R B
+
+/-- A morphism of schemes `g : Spec B ⟶ X` as a point of `X`, where `B` is an `R`-algebra through
+`Spec B ⟶ X ⟶ Spec R`. -/
+noncomputable def pointOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) :
+    ((pointsFunctor R).obj X).obj (op (op (algOfHom g))) :=
+  Over.homMk g (Spec.map_preimage _).symm
+
+@[simp]
+theorem pointHom_pointOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) :
+    pointHom (pointOfHom g) = g :=
+  (rfl)
+
+/-- A point `Spec A ⟶ Spec B ⟶ X` given by a ring map `ψ : B ⟶ A` is the restriction along `ψ` of
+the point `g : Spec B ⟶ X`, and `ψ` is a map of `R`-algebras. -/
+theorem exists_map_pointOfHom_eq {B : CommRingCat.{u}} (g : Spec B ⟶ X.left)
+    {A : CommAlgCat.{u} R} (y : ((pointsFunctor R).obj X).obj (op (op A))) (ψ : B ⟶ .of A)
+    (hψ : Spec.map ψ ≫ g = pointHom y) :
+    ∃ φ : algOfHom g ⟶ A, (∀ b : B, φ.hom b = ψ.hom b) ∧
+      ((pointsFunctor R).obj X).map φ.op.op (pointOfHom g) = y := by
+  let _ := algebraOfHom g
+  have halg : Spec.map (CommRingCat.ofHom (algebraMap R B)) = g ≫ X.hom := Spec.map_preimage _
+  have hR : CommRingCat.ofHom (algebraMap R B) ≫ ψ =
+      CommRingCat.ofHom (algebraMap R A) := Spec.map_injective <| by
+    rw [Spec.map_comp, halg, reassoc_of% hψ]
+    exact (Over.w y).trans (algSpec_obj_hom _)
+  let φ : algOfHom g ⟶ A := ofHom { ψ.hom with commutes' := fun r ↦ congr($(hR).hom r) }
+  have hφ (b : B) : φ.hom b = ψ.hom b := by simp [φ]
+  have hφψ : CommRingCat.ofHom φ.hom.toRingHom = ψ := CommRingCat.hom_ext (RingHom.ext hφ)
+  exact ⟨φ, hφ, Over.OverMorphism.ext <| (pointHom_map _ φ).trans <| by
+    rw [hφψ, pointHom_pointOfHom, hψ]⟩
+
+end TauCeti.CommAlgCat

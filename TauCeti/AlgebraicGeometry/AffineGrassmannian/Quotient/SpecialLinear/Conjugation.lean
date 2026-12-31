@@ -114,7 +114,7 @@ theorem isClosedImmersion_comp_loopGrassmannianMap_conjugationMap
       (loopGrassmannian k (coordinateHopfAlgebra k n)).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion (p ≫ (conjugationMap n k).loopGrassmannianMap.hom) :=
   have := mono_loopGrassmannianMap_conjugationMap n hn
-  (conjugationMap n k).isClosedImmersion_comp_loopGrassmannianMap_of_mono
+  (conjugationMap n k).isClosedImmersion_comp_loopGrassmannianMap_of_mono_loopGrassmannianMap
     (CommHopfAlgCat.mkQuotient _ (ProjectiveGeneralLinear.definingHopfIdeal n k)) p
 
 /-- Let `n` be invertible in the commutative ring `k`, and let `Z` be a subfunctor of `Gr_{SLₙ}`
@@ -125,7 +125,7 @@ theorem isClosedSubfunctor_image_loopGrassmannianMap_conjugationMap
     FunctorOfPoints.IsClosedSubfunctor
       (Z.image (conjugationMap n k).loopGrassmannianMap.hom) :=
   have := mono_loopGrassmannianMap_conjugationMap n hn
-  (conjugationMap n k).isClosedSubfunctor_image_loopGrassmannianMap_of_mono
+  (conjugationMap n k).isClosedSubfunctor_image_loopGrassmannianMap_of_mono_loopGrassmannianMap
     (CommHopfAlgCat.mkQuotient _ (ProjectiveGeneralLinear.definingHopfIdeal n k)) e
 
 end Comparison
