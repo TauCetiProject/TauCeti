@@ -159,22 +159,6 @@ theorem isZero_stalk_extendByZero_obj [HasZeroObject A] (F : Y.Sheaf A) {z : Z}
     (hz : z ∉ Set.range k) : IsZero (((hk.extendByZero A).obj F).presheaf.stalk z) :=
   hk.opensRange.isZero_stalk_extendByZero_obj _ hz
 
-omit [((Opens.grothendieckTopology Z).overPullback A hk.opensRange).IsRightAdjoint] in
-/-- A morphism of sheaves on `Z` whose restriction along the open embedding `k` is an isomorphism
-induces an isomorphism of stalks at each point `k y` of the range of `k`. -/
-theorem isIso_stalkFunctor_map_of_isIso_sheafPullback_map {F G : Z.Sheaf A} (c : F ⟶ G)
-    [IsIso ((hk.sheafPullback A).map c)] (y : Y) :
-    IsIso ((TopCat.Presheaf.stalkFunctor A (k y)).map c.hom) :=
-  -- restriction along `k` is restriction to the open range followed by an equivalence, so `c` is an
-  -- isomorphism over the open range
-  have h := (NatIso.isIso_map_iff (hk.sheafRestrictCompSheafPullbackIso A) c).2 inferInstance
-  have : IsIso (hk.opensRange.sheafRestrict.map c) :=
-    (isIso_iff_of_reflects_iso _
-      ((hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence.sheafCongr
-        (Opens.grothendieckTopology Y)
-        (Opens.grothendieckTopology ((Opens.toTopCat Z).obj hk.opensRange)) A).inverse).1 h
-  hk.opensRange.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map c ⟨y, rfl⟩
-
 open TopCat.Presheaf in
 variable [HasLimits A] [HasZeroObject A]
   {FC : A → A → Type*} {CC : A → Type u} [∀ B D, FunLike (FC B D) (CC B) (CC D)]

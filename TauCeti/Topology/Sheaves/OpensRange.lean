@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Homeomorph
+public import TauCeti.Topology.Sheaves.Stalks
 
 /-!
 # Sheaves on the open range of an open embedding
@@ -22,18 +23,26 @@ carry over to open embeddings. Sheaves are transported along the homeomorphism b
   (`Topology.IsOpenEmbedding.sheafRestrictCompSheafPullbackIso`).
 * Equivalently, the restriction of a presheaf to the open range is the direct image of its
   restriction along `k` (`Topology.IsOpenEmbedding.restrictOpensRangeIso`).
+* A morphism of sheaves whose restriction along `k` is an isomorphism induces isomorphisms of stalks
+  at the points of the range of `k`
+  (`Topology.IsOpenEmbedding.isIso_stalkFunctor_map_of_isIso_sheafPullback_map`).
 
 ## Main definitions
 
 * `Topology.IsOpenEmbedding.restrictOpensRangeIso`,
   `Topology.IsOpenEmbedding.sheafRestrictCompSheafPullbackIso`: the two comparisons above.
+
+## Main results
+
+* `Topology.IsOpenEmbedding.isIso_stalkFunctor_map_of_isIso_sheafPullback_map`: the stalk criterion
+  above.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory Opposite TopologicalSpace Topology
+open CategoryTheory Limits Opposite TopologicalSpace Topology
 
 universe u
 
@@ -101,5 +110,20 @@ theorem sheafRestrictCompSheafPullbackIso_hom_app_hom_app (A : Type*) [Category.
   -- the statement reads the open range as an object of `TopCat`, which `rw` and `simp` do not
   -- identify with the subspace of the continuity instances, so the `simps` lemma is used as a term
   Functor.sheafPushforwardContinuousComp'_hom_app_hom_app _ _ _ _ _ _ _
+
+/-- A morphism of sheaves on `Z` whose restriction along the open embedding `k` is an isomorphism
+induces an isomorphism of stalks at each point `k y` of the range of `k`. -/
+theorem isIso_stalkFunctor_map_of_isIso_sheafPullback_map {A : Type*} [Category.{u} A]
+    [HasColimits A] {F G : Z.Sheaf A} (c : F ⟶ G) [IsIso ((hk.sheafPullback A).map c)] (y : Y) :
+    IsIso ((TopCat.Presheaf.stalkFunctor A (k y)).map c.hom) :=
+  -- restriction along `k` is restriction to the open range followed by an equivalence, so `c` is an
+  -- isomorphism over the open range
+  have h := (NatIso.isIso_map_iff (hk.sheafRestrictCompSheafPullbackIso A) c).2 inferInstance
+  have : IsIso (hk.opensRange.sheafRestrict.map c) :=
+    (isIso_iff_of_reflects_iso _
+      ((hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence.sheafCongr
+        (Opens.grothendieckTopology Y)
+        (Opens.grothendieckTopology ((Opens.toTopCat Z).obj hk.opensRange)) A).inverse).1 h
+  hk.opensRange.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map c ⟨y, rfl⟩
 
 end Topology.IsOpenEmbedding
