@@ -33,7 +33,10 @@ subdiagram that eventually exhausts a directed diagram has the same colimit
 Conversely, every element of a filtered colimit of modules comes from some member of the diagram
 (`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints, and an element
 vanishing in the colimit already vanishes further along the diagram
-(`TauCeti.ModuleCat.colimit_rep_eq_zero`), when the forgetful functor preserves the colimit.
+(`TauCeti.ModuleCat.colimit_rep_eq_zero`), when the forgetful functor preserves the colimit. Over
+a directed order in `Type`, such as `ℕ`, this holds for every colimit cocone of modules in every
+universe, and characterizes the elements vanishing in the colimit
+(`TauCeti.ModuleCat.isColimit_eq_zero_iff`).
 For an ideal `K`, membership in `K • ⊤` in the colimit is already visible at a stage
 (`TauCeti.ModuleCat.exists_map_mem_smul_top_of_isColimit`).
 Bilinear maps of these colimits are in `TauCeti.Algebra.Category.ModuleCat.SiftedColimits`.
@@ -121,6 +124,29 @@ theorem colimit_rep_eq_zero [IsFiltered J] [HasColimit F]
   obtain ⟨j, f, _, h⟩ :=
     Concrete.colimit_exists_of_rep_eq F x (0 : F.obj i) (hx.trans (map_zero _).symm)
   exact ⟨j, f, h.trans (map_zero _)⟩
+
+/-- **An element of a directed colimit of modules vanishes in the colimit exactly when it vanishes
+further along the diagram.** This is a converse of
+`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`. There are no universe bounds on the
+ring or the modules. The index order, such as `ℕ`, lies in `Type`, so that abelian groups in every
+universe have colimits over it, which the forgetful functor to `AddCommGrpCat` preserves. -/
+theorem isColimit_eq_zero_iff {ι : Type} [Preorder ι] [IsDirectedOrder ι]
+    {F : ι ⥤ _root_.ModuleCat.{v} R} {c : Cocone F} (hc : IsColimit c) {i : ι} (x : F.obj i) :
+    c.ι.app i x = 0 ↔ ∃ (j : ι) (hij : i ≤ j), F.map (homOfLE hij) x = 0 := by
+  have : Nonempty ι := ⟨i⟩
+  constructor
+  · intro hx
+    -- The forgetful functor preserves filtered colimits in every universe, as it does for abelian
+    -- groups. The instance is supplied by hand, as instance search gets stuck on universe
+    -- constraints.
+    have : PreservesColimitsOfShape ι (forget (_root_.ModuleCat.{v} R)) :=
+      inferInstanceAs (PreservesColimitsOfShape ι (forget₂ (_root_.ModuleCat.{v} R)
+        _root_.AddCommGrpCat.{v} ⋙ forget _root_.AddCommGrpCat.{v}))
+    obtain ⟨j, f, _, h⟩ :=
+      Concrete.isColimit_exists_of_rep_eq F hc x (0 : F.obj i) (hx.trans (map_zero _).symm)
+    exact ⟨j, leOfHom f, h.trans (map_zero _)⟩
+  · rintro ⟨j, hij, hx⟩
+    rw [← c.w (homOfLE hij), ConcreteCategory.comp_apply, hx, map_zero]
 
 /-- In a filtered colimit of modules, if the image in the colimit of an element `x` of a stage lies
 in `K • ⊤` for an ideal `K`, then this holds for the image of `x` at some later stage. -/

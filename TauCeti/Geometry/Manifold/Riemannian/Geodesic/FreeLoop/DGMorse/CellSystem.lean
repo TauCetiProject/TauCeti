@@ -50,8 +50,10 @@ under quasi-isomorphisms of DG local systems are proved there, in the namespace
 abbreviations.
 
 When `1` is the only unit of the ring, the homology is that of the DG Morse systems of the file
-cited above (`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoCellSystem`). So the
-homology of these does not depend on the DG Morse data either
+cited above (`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoCellSystem`), by the
+comparison for arbitrary sequences of regions
+(`TauCeti.DGMorseRegionDatum.CellChains.directSystemLimitIso`). So the homology of these does not
+depend on the DG Morse data either
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.nonempty_homologyFunctor_iso`).
 
 The independence of the cut-off, and the comparison with the homology of spaces over `𝓛M`, are not
@@ -195,58 +197,24 @@ abbrev toCellSystem : FreeLoopDGMorseCellSystem hr S.sqrt_two_mul_cutoff_lt γ�
   cellChains n := (S.datum n).latourCellChains
 
 open scoped Classical in
-/-- The direct maps of the direct map data of a DG Morse system induce in homology the direct maps
-of its cell system. -/
-theorem toCellSystem_transition_app (p : ℤ) (n : ℕ)
-    (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k) :
-    (S.toCellSystem.transition p n).app 𝓕 =
-      HomologicalComplex.homologyMap ((S.directMapDatum n).hom.app 𝓕) (-p) :=
-  -- The direct map datum acts on complexes; `whiskerRight` applies the homology functor to it.
-  (congrArg (fun α ↦ α.app 𝓕) ((S.directMapDatum n).whiskerRight_hom
-    (S.toCellSystem.cellChains n) (S.toCellSystem.cellChains (n + 1))
-    (S.toCellSystem.isSublevelRegion (n + 1)) (-p))).symm
-
-open scoped Classical in
-/-- The maps from the finite approximations to the homology of a DG Morse system are compatible with
-the direct maps of its cell system. -/
-private theorem toCellSystem_transition_comp_toHomology (p : ℤ) (n : ℕ) :
-    S.toCellSystem.transition.{uM} p n ≫ S.toHomology (n + 1) p = S.toHomology n p := by
-  ext1
-  ext1 𝓕
-  rw [NatTrans.comp_app, toCellSystem_transition_app]
-  exact S.homologyMap_hom_comp_toHomology n p 𝓕
+/-- The maps from the finite approximations to the homology of a DG Morse system are the maps to
+the direct limit of its direct system. -/
+private theorem toHomology_eq_toDirectSystemLimit (n : ℕ) (p : ℤ) :
+    S.toHomology.{uM} n p = DGMorseRegionDatum.toDirectSystemLimit S.directMapDatum (-p) n :=
+  NatTrans.ext <| funext fun 𝓕 ↦
+    (S.toHomology_app n p 𝓕).trans (DGMorseRegionDatum.toDirectSystemLimit_app _ _ n 𝓕).symm
 
 open scoped Classical in
 /-- **Direct limits along counts of continuation trajectories**: over a ring whose only unit is `1`,
 the DG Morse homology of a DG Morse system, whose direct maps count continuation trajectories, is
-that of its cell system, naturally in the DG local system. The isomorphism is compatible with the
-maps from the finite approximations (`toHomology_comp_homologyFunctorIsoCellSystem_hom`). -/
+that of its cell system, naturally in the DG local system. This is
+`TauCeti.DGMorseRegionDatum.CellChains.directSystemLimitIso` for the finite approximations of the
+free loop space. The isomorphism is compatible with the maps from the finite approximations
+(`toHomology_comp_homologyFunctorIsoCellSystem_hom`). -/
 def homologyFunctorIsoCellSystem (p : ℤ) :
-    S.homologyFunctor.{uM} p ≅ S.toCellSystem.homologyFunctor p where
-  hom :=
-    { app := fun 𝓕 ↦ S.desc (fun n ↦ (S.toCellSystem.toHomology n p).app 𝓕) fun n ↦ by
-          rw [← toCellSystem_transition_app, ← NatTrans.comp_app,
-            FreeLoopDGMorseCellSystem.transition_comp_toHomology]
-      naturality := fun 𝓕 𝓖 f ↦ S.hom_ext fun n ↦ by
-        rw [← (S.toHomology n p).naturality_assoc, toHomology_desc, toHomology_desc_assoc,
-          (S.toCellSystem.toHomology n p).naturality] }
-  inv := directLimitHomologyDesc (fun n ↦ S.toHomology n p)
-    (S.toCellSystem_transition_comp_toHomology p)
-  hom_inv_id := by
-    ext1
-    ext1 𝓕
-    refine S.hom_ext fun n ↦ ?_
-    rw [NatTrans.comp_app, toHomology_desc_assoc, ← NatTrans.comp_app, toDirectLimitHomology_desc,
-      NatTrans.id_app, Category.comp_id]
-  inv_hom_id := by
-    refine directLimitHomology_hom_ext fun n ↦ ?_
-    rw [toDirectLimitHomology_desc_assoc, Category.comp_id]
-    ext1
-    ext1 𝓕
-    rw [NatTrans.comp_app]
-    -- The component at `𝓕` of the map in the field `hom` is `S.desc` by definition. Rewriting with
-    -- `toHomology_desc` would first have to unfold this field, and times out.
-    exact S.toHomology_desc _ _ n
+    S.homologyFunctor.{uM} p ≅ S.toCellSystem.homologyFunctor p :=
+  directSystemLimitIso S.toCellSystem.cellChains S.toCellSystem.isSublevelRegion S.directMapDatum
+    (-p)
 
 open scoped Classical in
 /-- The comparison of the two DG Morse homologies is compatible with the maps from the finite
@@ -255,12 +223,8 @@ approximations. -/
 theorem toHomology_comp_homologyFunctorIsoCellSystem_hom (n : ℕ) (p : ℤ) :
     S.toHomology n p ≫ (S.homologyFunctorIsoCellSystem.{uM} p).hom =
       S.toCellSystem.toHomology n p := by
-  ext1
-  ext1 𝓕
-  rw [NatTrans.comp_app, homologyFunctorIsoCellSystem]
-  -- The component at `𝓕` of the map in the field `hom` is `S.desc` by definition. Rewriting with
-  -- `toHomology_desc` would first have to unfold this field, and times out.
-  exact S.toHomology_desc _ _ n
+  rw [toHomology_eq_toDirectSystemLimit]
+  exact toDirectSystemLimit_comp_directSystemLimitIso_hom ..
 
 open scoped Classical in
 /-- The inverse of the comparison of the two DG Morse homologies is compatible with the maps from
@@ -269,7 +233,8 @@ the finite approximations. -/
 theorem toHomology_comp_homologyFunctorIsoCellSystem_inv (n : ℕ) (p : ℤ) :
     S.toCellSystem.toHomology n p ≫ (S.homologyFunctorIsoCellSystem.{uM} p).inv =
       S.toHomology n p := by
-  rw [homologyFunctorIsoCellSystem, toDirectLimitHomology_desc]
+  rw [toHomology_eq_toDirectSystemLimit]
+  exact toDirectLimitHomology_comp_directSystemLimitIso_inv ..
 
 /-- **The DG Morse homology of a DG Morse system depends only on its cut-off**, over a ring whose
 only unit is `1`: two DG Morse systems with the same cut-off, and with arbitrary DG Morse data and

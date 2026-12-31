@@ -316,29 +316,11 @@ open scoped Classical in
 exactly when it vanishes in a later approximation, under the transition map of the direct system. -/
 theorem toHomology_app_eq_zero_iff {n : ℕ} (y : ((S.datum n).complexFunctor.obj 𝓕).homology (-p)) :
     (S.toHomology n p).app 𝓕 y = 0 ↔ ∃ m, ∃ h : n ≤ m,
-      (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)).map (homOfLE h) y = 0 := by
-  set F := S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)
-  -- The forgetful functor preserves the colimits of sequences in every universe, as it does for
-  -- abelian groups. The instance is supplied by hand, as instance search gets stuck on universe
-  -- constraints.
-  have : PreservesColimitsOfShape ℕ (forget (ModuleCat.{uM} k)) :=
-    inferInstanceAs (PreservesColimitsOfShape ℕ
-      (forget₂ (ModuleCat.{uM} k) AddCommGrpCat ⋙ forget AddCommGrpCat))
-  have key (z : F.obj n) :
-      colimit.ι F n z = 0 ↔ ∃ m, ∃ h : n ≤ m, F.map (homOfLE h) z = 0 := by
-    constructor
-    · intro hz
-      obtain ⟨m, g, hg⟩ := TauCeti.ModuleCat.colimit_rep_eq_zero z hz
-      exact ⟨m, leOfHom g, hg⟩
-    · rintro ⟨m, h, hz⟩
-      -- By `toHomology_app`, the goal is `(S.toHomology n p).app 𝓕 z = 0`, and `z` is mapped to
-      -- `0` by the transition map, through which `(S.toHomology n p).app 𝓕` factors.
-      exact (ConcreteCategory.congr_hom
-        (S.directSystem_homologyFunctor_map_comp_toHomology h p 𝓕) z).symm.trans
-          ((congrArg (fun w ↦ (S.toHomology m p).app 𝓕 w) hz).trans (map_zero _))
-  -- By `toHomology_app`, this is `key y`: the homology of the DG Morse complex of `S.datum n` is
-  -- the object `F.obj n` of the direct system by definition, but `rw` cannot retype `y`.
-  exact key y
+      (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)).map (homOfLE h) y = 0 :=
+  -- By `toHomology_app`, the map from the approximation is the inclusion into the colimit, and the
+  -- homology of the DG Morse complex of `S.datum n` is the object of the direct system at `n`.
+  TauCeti.ModuleCat.isColimit_eq_zero_iff
+    (colimit.isColimit (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p))) y
 
 end DirectLimit
 
