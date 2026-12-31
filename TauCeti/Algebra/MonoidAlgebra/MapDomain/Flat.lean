@@ -18,8 +18,8 @@ import TauCeti.RingTheory.RingHom.Flat
 For an injective integral homomorphism `f : M → N` of commutative monoids with cancellative
 target, `R[N]` is flat over `R[M]` for any commutative ring `R`.
 This applies to local monomial charts of toroidal morphisms when the map of characteristic
-monoids is injective and integral. Conversely, for cancellative monoids, flatness over any
-nonzero commutative coefficient ring implies integrality. The converse follows by applying
+monoids is injective and integral. Conversely, if the target is cancellative, flatness over
+any nonzero commutative ring implies integrality. The converse follows by applying
 the equational criterion for flatness to a two-term relation between monomials.
 
 Each finite set of exponents is covered by disjoint translates of the image of `f`.
@@ -103,15 +103,15 @@ theorem IsIntegral.flat_mapDomainRingHom {f : M →* N} (hint : f.IsIntegral)
   simpa only [RingHom.toModule_smul, mapDomainRingHom_apply, mapDomain_single,
     single_mul_single, mul_one] using P.smul_mem (single a (x.coeff (f a * y))) h
 
-variable {R : Type*} [CommRing R] [Nontrivial R] [IsCancelMul M]
+variable {R : Type*} [CommRing R] [Nontrivial R]
 
-/-- For a homomorphism of cancellative commutative monoids, flatness of the induced map of
-monoid algebras over a nonzero commutative ring implies Kato's factorization criterion,
+/-- For a homomorphism of commutative monoids with cancellative target, flatness of the induced
+map of monoid algebras over a nonzero commutative ring implies Kato's factorization criterion,
 even without assuming injectivity. -/
 @[to_additive (dont_translate := R)
-  /-- For a homomorphism of cancellative additive commutative monoids, flatness of the induced
-  map of additive monoid algebras over a nonzero commutative ring implies Kato's factorization
-  criterion, even without assuming injectivity. -/]
+  /-- For a homomorphism of additive commutative monoids with cancellative target, flatness of
+  the induced map of additive monoid algebras over a nonzero commutative ring implies Kato's
+  factorization criterion, even without assuming injectivity. -/]
 theorem isIntegral_of_flat_mapDomainRingHom (f : M →* N) (hf : (mapDomainRingHom R f).Flat) :
     f.IsIntegral := by
   classical
@@ -129,15 +129,20 @@ theorem isIntegral_of_flat_mapDomainRingHom (f : M →* N) (hf : (mapDomainRingH
   obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum.trans_ne one_ne_zero)
   obtain ⟨u, hu, b, -, hub⟩ := Finset.mem_mul.mp
     (support_coeff_mul_subset _ _ (Finsupp.mem_support_iff.mpr hj))
-  rw [coeff_mapDomain] at hu
-  obtain ⟨a₃, ha₃, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hu)
+  -- Translate in the cancellative target before lifting a surviving exponent to the source.
+  have hmem : f a₁ * u ∈ (mapDomain f (single a₁ (1 : R) * c 0 j)).coeff.support := by
+    rw [mapDomain_mul, mapDomain_single, Finsupp.mem_support_iff, coeff_single_mul_mul, one_mul]
+    exact Finsupp.mem_support_iff.mp hu
+  rw [coeff_mapDomain] at hmem
+  obtain ⟨m, hm, hfm⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hmem)
+  obtain ⟨a₃, -, rfl⟩ := Finset.mem_image.mp (support_coeff_single_mul_subset _ _ _ hm)
+  rw [map_mul, mul_right_inj] at hfm
+  subst u
   -- Its matching exponent in the same column gives the other factor.
   have heq : single a₁ (1 : R) * c 0 j = single a₂ 1 * c 1 j := by
     simpa [Fin.sum_univ_two, neg_mul, ← sub_eq_add_neg, sub_eq_zero] using hc j
-  have hmem : a₁ * a₃ ∈ (single a₂ (1 : R) * c 1 j).coeff.support := by
-    rw [← heq, Finsupp.mem_support_iff, coeff_single_mul_mul, one_mul]
-    exact Finsupp.mem_support_iff.mp ha₃
-  obtain ⟨a₄, -, ha⟩ := Finset.mem_image.mp (support_coeff_single_mul_subset _ _ _ hmem)
+  rw [heq] at hm
+  obtain ⟨a₄, -, ha⟩ := Finset.mem_image.mp (support_coeff_single_mul_subset _ _ _ hm)
   refine ⟨a₃, a₄, b, hub.symm, mul_left_cancel (a := f a₂) ?_, ha.symm⟩
   calc
     f a₂ * b₂ = f a₁ * (f a₃ * b) := by rw [hub, h]
