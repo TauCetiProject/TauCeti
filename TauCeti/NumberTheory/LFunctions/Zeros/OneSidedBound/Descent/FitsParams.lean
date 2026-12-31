@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.ColumnCount
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Parameter
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Signature
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
 import TauCeti.RepresentationTheory.DiscreteSeries.CenterSystem
 
 /-!
@@ -29,10 +30,6 @@ as the stem of a one-center `TauCeti.DiscreteSeries.CenterSystem`, inserting the
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.negCount_descentPair`: the `j`-th descent pair has
-  `m - j` negative signs.
-* `TauCeti.OneSidedBound.AdmissibleData.card_signs_one_descentPair`: the `j`-th descent pair has
-  `k + j - 1` positive signs when `j ≤ m`.
 * `TauCeti.OneSidedBound.AdmissibleData.paramV_descentPair`: explicit formula for the doubled
   parameter `paramV` of `D.descentPair ξ W j`.
 * `TauCeti.OneSidedBound.AdmissibleData.fitsParams_descentPair`: `D.paramW` fits
@@ -78,6 +75,8 @@ private theorem targetRow_add_liftWeight_gap {j : ℕ} (τ : InfinitePlace E) (q
   set k := 3 ^ D.e' + 1 - 2 ^ D.e
   set κ := D.cutoffWeight (P.hostPlaceEquiv s τ)
   set g := (3 ^ D.e') ^ 8
+  have hcast : ((κ + (2 * j + 1) * g : ℕ) : ℤ) = κ + (2 * (j : ℤ) + 1) * g := by
+    push_cast; ring
   split_ifs with hq
   · by_cases hstem : q + 1 < k
     · rw [targetParameter_of_succ_lt _ _ hstem]
@@ -87,12 +86,10 @@ private theorem targetRow_add_liftWeight_gap {j : ℕ} (τ : InfinitePlace E) (q
       have hkh : (0 : ℤ) ≤ (k : ℤ) / 2 := Int.ediv_nonneg (Nat.cast_nonneg _) (by norm_num)
       push_cast
       linarith
-    · rw [Nat.cast_add, Nat.cast_mul, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
-        targetParameter_add_liftWeight_of_le_succ κ g j (by omega)]
+    · rw [hcast, targetParameter_add_liftWeight_of_le_succ κ g j (by omega)]
       have h1 : (1 : ℤ) ≤ 2 * ((j : ℤ) - ((q : ℤ) + 2 - k)) + 1 := by omega
       simpa only [one_mul] using mul_le_mul_of_nonneg_right h1 (Nat.cast_nonneg g)
-  · rw [Nat.cast_add, Nat.cast_mul, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
-      targetParameter_add_liftWeight_of_le_succ κ g j (by omega)]
+  · rw [hcast, targetParameter_add_liftWeight_of_le_succ κ g j (by omega)]
     have h1 : 2 * ((j : ℤ) - ((q : ℤ) + 2 - k)) + 1 ≤ -1 := by omega
     simpa only [neg_one_mul] using mul_le_mul_of_nonneg_right h1 (Nat.cast_nonneg g)
 
@@ -117,15 +114,20 @@ private theorem five_hundred_mul_cube_add_le_two_mul_halfGap :
   have h1 : 500 * (r + (r + 5 * r)) ^ 3 = 171500 * r ^ 3 := by ring
   omega
 
-/-- On admissible data, `5 r + 1 ≤ r ^ 8` for `r = 3 ^ D.e'`. -/
-private theorem five_mul_rank_add_one_le_halfGap :
-    5 * 3 ^ D.e' + 1 ≤ (3 ^ D.e') ^ 8 := by
-  have h1 := D.five_hundred_mul_cube_add_le_two_mul_halfGap
-  have _ : 1 ≤ 3 ^ D.e' := Nat.one_le_pow _ _ (by norm_num)
-  have h2 : 5 * 3 ^ D.e' + 2 ≤ 500 * (3 ^ D.e' + (3 ^ D.e' + 5 * 3 ^ D.e')) ^ 3 := by
-    have : 1 ≤ (3 ^ D.e' + (3 ^ D.e' + 5 * 3 ^ D.e')) ^ 2 := by nlinarith
-    nlinarith
-  omega
+/-- Above the negative-sign count `2 ^ D.e - j`, the diagram `k⁻` has no columns. -/
+private theorem colsMinusAt_eq_zero_of_lt (j : ℕ) (τ : InfinitePlace E) {i : ℕ}
+    (hi : 2 ^ D.e - j < i) : D.colsMinusAt j τ i = 0 := by
+  by_cases hri : 3 ^ D.e' ≤ i
+  · exact D.colsMinusAt_eq_zero_of_le j τ hri
+  · have hmr : 2 ^ D.e ≤ 3 ^ D.e' := D.chainLength_le_rank
+    have _ : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
+    have hfar := D.targetRow_add_liftWeight_gap (j := j) τ (3 ^ D.e' - i)
+    rw [ite_eq_left (by omega)] at hfar
+    have htg : 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 8 := D.five_mul_rank_le_halfGap
+    rw [colsMinusAt_def, Int.toNat_eq_zero]
+    have := min_le_right (D.targetRow τ (3 ^ D.e' - i - 1))
+      (-(D.liftWeight j (P.hostPlaceEquiv s τ) : ℤ) - ((5 * 3 ^ D.e' - 1) / 2 : ℕ))
+    omega
 
 /-- The one-center system at `τ` for the `j`-th descent pair: stem `2 ς_τ` of rank `r` and one
 down center `-κ_j(τ)` of length `t = 5 r`. -/
@@ -147,7 +149,7 @@ private theorem isSeparated_descentCenterSystem (j : ℕ) (τ : InfinitePlace E)
   have hcard := D.card_stem_descentCenterSystem j τ
   have hr_odd : Odd (3 ^ D.e') := Odd.pow (by decide)
   have htg : 5 * 3 ^ D.e' ≤ 2 * (3 ^ D.e') ^ 8 := by
-    have := D.five_hundred_mul_cube_add_le_two_mul_halfGap; omega
+    have := D.five_mul_rank_le_halfGap; omega
   refine ⟨fun _ ↦ ?_, fun y hy ↦ ?_, fun _ y hy ↦ ?_,
     fun c c' hne ↦ absurd (Subsingleton.elim c c') hne⟩
   · rw [hcard]; exact ⟨3 * 3 ^ D.e', by dsimp [descentCenterSystem]; ring⟩
@@ -202,19 +204,27 @@ private def targetParamShift (j : ℕ) (τ : InfinitePlace E) (u : ℕ) : ℤ :=
   else D.targetRow τ (u - 5 * 3 ^ D.e') + D.liftWeight j (P.hostPlaceEquiv s τ)
 
 /-- Step identity for `targetParamShift` before the sign cut `a = k + j - 1`. -/
-private theorem targetParamShift_step_of_lt {j : ℕ} (hj : j ≤ 2 ^ D.e) (τ : InfinitePlace E)
+private theorem targetParamShift_step_of_lt {j : ℕ} (τ : InfinitePlace E)
     {q : ℕ} (hqa : q < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) :
     2 * ((D.colsPlusAt j τ (q + 1) : ℤ) + D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1))) +
       2 = 2 * (D.targetParamShift j τ q - D.targetParamShift j τ (q + 1)) := by
   have hmr : 2 ^ D.e ≤ 3 ^ D.e' := D.chainLength_le_rank
-  have hm : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
+  have _ : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
   have ht_odd : (5 * 3 ^ D.e') % 2 = 1 :=
     Nat.odd_iff.1 ((by decide : Odd 5).mul (Odd.pow (by decide)))
   have ht_sub : (5 * 3 ^ D.e' - 1) / 2 = 5 * 3 ^ D.e' / 2 := by omega
-  have htg : 5 * 3 ^ D.e' + 1 ≤ (3 ^ D.e') ^ 8 := D.five_mul_rank_add_one_le_halfGap
+  have htg : 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 8 := D.five_mul_rank_le_halfGap
   have hfar := D.targetRow_add_liftWeight_gap (j := j) τ
-  have hminus : D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)) = 0 :=
-    D.colsMinusAt_eq_zero_of_le j τ (by omega)
+  have hminus : D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)) = 0 := by
+    by_cases hpos : 2 ^ D.e - j < 3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)
+    · exact D.colsMinusAt_eq_zero_of_lt j τ hpos
+    · have hzero : 3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1) = 0 := by omega
+      have hfar0 := hfar (3 ^ D.e')
+      rw [ite_eq_left (by omega)] at hfar0
+      rw [hzero, colsMinusAt_def, Nat.sub_zero, Int.toNat_eq_zero]
+      have := min_le_right (D.targetRow τ (3 ^ D.e' - 1))
+        (-(D.liftWeight j (P.hostPlaceEquiv s τ) : ℤ) - ((5 * 3 ^ D.e' - 1) / 2 : ℕ))
+      omega
   have hfq := hfar q; rw [ite_eq_left hqa] at hfq
   have hfq1 := hfar (q + 1)
   have hanti : D.targetRow τ (q + 1) < D.targetRow τ q := D.strictAnti_targetRow τ q.lt_add_one
@@ -239,21 +249,14 @@ private theorem targetParamShift_step_of_le {j : ℕ} (τ : InfinitePlace E) {q 
   have ht_odd : (5 * 3 ^ D.e') % 2 = 1 :=
     Nat.odd_iff.1 ((by decide : Odd 5).mul (Odd.pow (by decide)))
   have ht_sub : (5 * 3 ^ D.e' - 1) / 2 = 5 * 3 ^ D.e' / 2 := by omega
-  have htg : 5 * 3 ^ D.e' + 1 ≤ (3 ^ D.e') ^ 8 := D.five_mul_rank_add_one_le_halfGap
+  have htg : 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 8 := D.five_mul_rank_le_halfGap
   have hfar := D.targetRow_add_liftWeight_gap (j := j) τ
   have hplus : D.colsPlusAt j τ (q + 1) = 0 := D.colsPlusAt_eq_zero_of_le j τ (by omega)
   rw [hplus, Nat.cast_zero, zero_add]
   dsimp only [targetParamShift]
   by_cases hq1 : q + 1 < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 + 5 * 3 ^ D.e'
-  · have hzero : D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)) = 0 := by
-      by_cases hle : 3 ^ D.e' ≤ 3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)
-      · exact D.colsMinusAt_eq_zero_of_le j τ hle
-      · have hfu := hfar (3 ^ D.e' - (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)))
-        rw [ite_eq_left (by omega)] at hfu
-        rw [colsMinusAt_def, Int.toNat_eq_zero]
-        have := min_le_right (D.targetRow τ (3 ^ D.e' - (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)) - 1))
-          (-(D.liftWeight j (P.hostPlaceEquiv s τ) : ℤ) - ((5 * 3 ^ D.e' - 1) / 2 : ℕ))
-        omega
+  · have hzero : D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1)) = 0 :=
+      D.colsMinusAt_eq_zero_of_lt j τ (by omega)
     rw [hzero, Nat.cast_zero, ite_eq_right (not_lt.2 hqa), ite_eq_left (by omega),
       ite_eq_right (by omega), ite_eq_left hq1]
     omega
@@ -279,31 +282,10 @@ section DescentPair
 variable [IsCMField (P.hostField (22 * D.e))] {m : ℕ}
   (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) m)
 
-/-- The `j`-th descent pair of `D` has `2 ^ D.e - j` negative signs. -/
-theorem negCount_descentPair (W : WeilData (P.hostCMType s)) (j : ℕ) :
-    (D.descentPair ξ W j).negCount = 2 ^ D.e - j := by
-  rw [ThetaLift.DescentPair.negCount_def, Fintype.card_subtype,
-    ← D.card_filter_descent_cut_eq_neg_one j]
-  congr 1
-  ext i
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, descentPair_signs,
-    descentCutSign_eq_neg_one_iff]
-  split_ifs with h <;> simp <;> omega
-
-/-- The `j`-th descent pair of `D` has `(3 ^ D.e' + 1 - 2 ^ D.e) + j - 1` positive signs when
-`j ≤ 2 ^ D.e`. -/
-theorem card_signs_one_descentPair (W : WeilData (P.hostCMType s)) {j : ℕ} (hj : j ≤ 2 ^ D.e) :
-    Fintype.card {c // (D.descentPair ξ W j).signs c = 1} =
-      (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 := by
-  have hsum := (D.descentPair ξ W j).card_signs_eq_one_add_negCount
-  rw [D.negCount_descentPair ξ W j, Fintype.card_fin] at hsum
-  have hmr : 2 ^ D.e ≤ 3 ^ D.e' := D.chainLength_le_rank
-  omega
-
 /-- Above the sign cut `a = k + j - 1`, the sum of the column counts of `D.descentPair ξ W j`
 equals the total number of `k⁻`-columns. -/
-private theorem sum_Ioo_columnWeight_descentPair (W : WeilData (P.hostCMType s)) {j : ℕ}
-    (hj : j ≤ 2 ^ D.e) (τ : InfinitePlace E) :
+private theorem sum_Ioo_columnWeight_descentPair (W : WeilData (P.hostCMType s)) (j : ℕ)
+    (τ : InfinitePlace E) :
     ∑ i ∈ Finset.Ioo ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) (3 ^ D.e' + 5 * 3 ^ D.e'),
         (D.descentPair ξ W j).columnWeight τ i =
       ∑ i ∈ Finset.Ico 1 (3 ^ D.e' + 5 * 3 ^ D.e'), (D.descentPair ξ W j).colsMinus τ i := by
@@ -318,19 +300,14 @@ private theorem sum_Ioo_columnWeight_descentPair (W : WeilData (P.hostCMType s))
     · simp only [Finset.mem_sdiff, Finset.mem_Ico, Finset.mem_Ioo, not_and, not_lt] at hi
       by_cases hmem : N - i ∈ Set.Ioo 0 N
       · rw [D.descentPair_colsMinus ξ W j hmem τ]
-        exact D.colsMinusAt_eq_zero_of_le j τ (by omega)
+        exact D.colsMinusAt_eq_zero_of_lt j τ (by omega)
       · exact (D.descentPair ξ W j).colsMinus_eq_zero_of_notMem τ hmem
     · simp only [Finset.mem_Ioo] at hi
       rw [ThetaLift.DescentPair.columnWeight_def,
         D.descentPair_colsPlus ξ W j ⟨by omega, hi.2⟩ τ,
         D.colsPlusAt_eq_zero_of_le j τ (by omega), zero_add]
-  rw [h1]
-  refine Finset.sum_bij (fun i _ ↦ N - i) (fun i hi ↦ ?_) (fun i₁ hi₁ i₂ hi₂ h ↦ ?_)
-    (fun b hb ↦ ⟨N - b, ?_, ?_⟩) (fun _ _ ↦ rfl)
-  · simp only [Finset.mem_Ico] at hi ⊢; omega
-  · simp only [Finset.mem_Ico] at hi₁ hi₂; omega
-  · simp only [Finset.mem_Ico] at hb ⊢; omega
-  · simp only [Finset.mem_Ico] at hb; omega
+  rw [h1, Finset.sum_Ico_reflect _ _ (Nat.le_succ N), Nat.add_sub_cancel_left,
+    Nat.add_sub_cancel]
 
 /-- **Doubled parameter of the `j`-th descent pair.** For `j ≤ 2 ^ D.e` and `p < r + t`,
 `paramV` at `p` is `r - 2 a + 2 ℓ(p)` where `a = k + j - 1` and `ℓ(p)` is `ς_p + κ_j` for `p < a`,
@@ -346,7 +323,7 @@ theorem paramV_descentPair (W : WeilData (P.hostCMType s)) {j : ℕ} (hj : j ≤
           else
             D.targetRow τ ((p : ℕ) - 5 * 3 ^ D.e') + D.liftWeight j (P.hostPlaceEquiv s τ)) := by
   have hmr : 2 ^ D.e ≤ 3 ^ D.e' := D.chainLength_le_rank
-  have hm : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
+  have _ : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
   have ht_odd : (5 * 3 ^ D.e') % 2 = 1 :=
     Nat.odd_iff.1 ((by decide : Odd 5).mul (Odd.pow (by decide)))
   let a := (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1
@@ -354,21 +331,18 @@ theorem paramV_descentPair (W : WeilData (P.hostCMType s)) {j : ℕ} (hj : j ≤
     ((D.descentPair ξ W j).columnWeight τ) ((D.descentPair ξ W j).detWeight τ) q
   let L (q : ℕ) : ℤ := ((3 ^ D.e' : ℕ) : ℤ) - 2 * a + 2 * D.targetParamShift j τ q
   have h_agree : f a = L a := by
-    dsimp only [f]
-    rw [doubledHCParameter_eq, ThetaLift.DescentPair.detWeight_def]
-    have hsum := congrArg (Nat.cast (R := ℤ)) (D.sum_Ioo_columnWeight_descentPair ξ W hj τ)
+    have hsum := congrArg (Nat.cast (R := ℤ)) (D.sum_Ioo_columnWeight_descentPair ξ W j τ)
     push_cast at hsum
-    rw [hsum, neg_add_cancel, mul_zero, zero_add]
-    have ha_lt : a < a + 5 * 3 ^ D.e' := by omega
-    dsimp only [L, targetParamShift]
-    rw [ite_eq_right (lt_irrefl _), ite_eq_left ha_lt]
+    dsimp only [f, L, targetParamShift]
+    rw [doubledHCParameter_eq, ThetaLift.DescentPair.detWeight_def, hsum, neg_add_cancel,
+      mul_zero, zero_add, ite_eq_right (lt_irrefl _), ite_eq_left (by omega)]
     omega
   have h_step (q : ℕ) (hq : q + 1 < 3 ^ D.e' + 5 * 3 ^ D.e') :
       f q - f (q + 1) = L q - L (q + 1) := by
     have hs : 2 * ((D.colsPlusAt j τ (q + 1) : ℤ) +
         D.colsMinusAt j τ (3 ^ D.e' + 5 * 3 ^ D.e' - (q + 1))) + 2 =
         2 * (D.targetParamShift j τ q - D.targetParamShift j τ (q + 1)) :=
-      if hqa : q < a then D.targetParamShift_step_of_lt hj τ hqa
+      if hqa : q < a then D.targetParamShift_step_of_lt τ hqa
       else D.targetParamShift_step_of_le τ hq (not_lt.1 hqa)
     dsimp only [f, L]
     rw [doubledHCParameter_def, doubledHCParameter_def,
@@ -385,12 +359,14 @@ theorem paramV_descentPair (W : WeilData (P.hostCMType s)) {j : ℕ} (hj : j ≤
       Finset.sum_congr rfl fun k hk ↦ h_step (p + k) (by rw [Finset.mem_range] at hk; omega)
     rw [Finset.sum_range_sub' (fun k ↦ f (p + k)), Finset.sum_range_sub' (fun k ↦ L (p + k)),
       Nat.add_zero, Nat.add_sub_cancel' hpa, h_agree, sub_left_inj] at hsum
+    dsimp only [f, L, targetParamShift] at hsum
     exact hsum
   · have hsum : ∑ k ∈ Finset.range (p - a), (f (a + k) - f (a + (k + 1))) =
         ∑ k ∈ Finset.range (p - a), (L (a + k) - L (a + (k + 1))) :=
       Finset.sum_congr rfl fun k hk ↦ h_step (a + k) (by rw [Finset.mem_range] at hk; omega)
     rw [Finset.sum_range_sub' (fun k ↦ f (a + k)), Finset.sum_range_sub' (fun k ↦ L (a + k)),
       Nat.add_zero, Nat.add_sub_cancel' hap, h_agree, sub_right_inj] at hsum
+    dsimp only [f, L, targetParamShift] at hsum
     exact hsum
 
 /-- The shifted `paramV` of `D.descentPair ξ W j` lists `2 ς_τ` and the centered block at
@@ -433,7 +409,7 @@ private theorem isParam_paramV_descentCenterSystem (W : WeilData (P.hostCMType s
         CenterSystem.sign_univ, mul_one, Pi.one_apply]⟩
   · rw [Fintype.card_fin, CenterSystem.rank_insert (K := D.descentCenterSystem j τ)
       (Finset.notMem_empty ()), CenterSystem.rank_empty, hcard]
-    rfl
+    simp [descentCenterSystem]
   · rw [hlow, CenterSystem.entries_insert, CenterSystem.entries_empty]
     ext y
     simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_union,
@@ -492,6 +468,7 @@ private theorem isBlockRule_descentPair (W : WeilData (P.hostCMType s)) {j : ℕ
           (3 ^ D.e' / 2 : ℕ)) + 2 * u) = (D.descentPair ξ W j).paramV τ :=
     funext fun p ↦ sub_add_cancel _ _
   rw [hneg, hwt, hfn] at hshifted
+  rw [descentPair_signs]
   exact hshifted
 
 /-- The numbering of `D.descentPair ξ W j` orders vectors of each sign by decreasing `±paramW`. -/
@@ -533,7 +510,7 @@ theorem fitsParams_descentPair (W : WeilData (P.hostCMType s)) {j : ℕ} (hj : j
   have _ : 1 ≤ 2 ^ D.e := Nat.one_le_two_pow
   refine ⟨D.isBlockRule_descentPair ξ W hj, D.numbering_descentPair_eq ξ W j,
     fun τ i hi ↦ ?_, fun τ i hi ↦ ?_⟩
-  · rw [D.card_signs_one_descentPair ξ W hj] at hi
+  · rw [D.card_signs_eq_one_descentPair ξ W hj] at hi
     by_cases hmem : i ∈ Set.Ioo 0 (3 ^ D.e' + 5 * 3 ^ D.e')
     · rw [D.descentPair_colsPlus ξ W j hmem τ]
       exact D.colsPlusAt_eq_zero_of_le j τ (by omega)
@@ -541,16 +518,7 @@ theorem fitsParams_descentPair (W : WeilData (P.hostCMType s)) {j : ℕ} (hj : j
   · rw [D.negCount_descentPair ξ W j] at hi
     by_cases hmem : i ∈ Set.Ioo 0 (3 ^ D.e' + 5 * 3 ^ D.e')
     · rw [D.descentPair_colsMinus ξ W j hmem τ]
-      by_cases hri : 3 ^ D.e' ≤ i
-      · exact D.colsMinusAt_eq_zero_of_le j τ hri
-      · have hfar := D.targetRow_add_liftWeight_gap (j := j) τ (3 ^ D.e' - i)
-        rw [ite_eq_left (by omega)] at hfar
-        have _ : 5 * 3 ^ D.e' ≤ 2 * (3 ^ D.e') ^ 8 := by
-          have := D.five_hundred_mul_cube_add_le_two_mul_halfGap; omega
-        rw [colsMinusAt_def, Int.toNat_eq_zero]
-        have := min_le_right (D.targetRow τ (3 ^ D.e' - i - 1))
-          (-(D.liftWeight j (P.hostPlaceEquiv s τ) : ℤ) - ((5 * 3 ^ D.e' - 1) / 2 : ℕ))
-        omega
+      exact D.colsMinusAt_eq_zero_of_lt j τ hi
     · exact (D.descentPair ξ W j).colsMinus_eq_zero_of_notMem τ hmem
 
 /-- **Parameter correspondence for the `j`-th descent pair.** For `j ≤ 2 ^ D.e`, `D.paramW` and
