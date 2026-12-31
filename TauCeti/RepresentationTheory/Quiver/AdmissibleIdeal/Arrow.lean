@@ -57,8 +57,9 @@ theorem span_mk_ofArrow_le_iff (h : I ≤ arrowIdeal k Q ^ 2) {i : Q}
 local notation "A" => pathAlgebra k Q ⧸ I
 local notation "π" => Ideal.Quotient.mk I
 
-/-- Two distinct outgoing arrows make the left vertex projective nonuniserial,
-even when the two branches have zero intersection. -/
+/-- Over a nontrivial commutative ring, suppose all relations lie in the square
+of the arrow ideal. Two distinct arrows leaving `i` then make the left projective
+at `i` nonuniserial, even if the two branches have zero intersection. -/
 theorem not_submodule_le_total_span_vertexIdempotent (ha : I ≤ arrowIdeal k Q ^ 2)
     {i : Q} {a b : Σ j : Q, i ⟶ j} (hab : a ≠ b) :
     ¬ Std.Total (α := Submodule A (Ideal.span {π (vertexIdempotent k i)})) (· ≤ ·) := by

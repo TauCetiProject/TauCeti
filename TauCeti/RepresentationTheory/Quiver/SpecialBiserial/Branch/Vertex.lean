@@ -99,8 +99,9 @@ variable (hu : HasUniqueContinuation I) (ha : IsAdmissibleIdeal I)
 
 include hu ha
 
-/-- A nonzero intersection of distinct outgoing branches spans the socle of the
-left vertex projective, viewed inside the algebra. -/
+/-- In an admissible presentation over a field with unique continuation, suppose
+at most two arrows leave `i`. Any nonzero vector common to two distinct outgoing
+branches spans the socle of the left projective at `i`, viewed in the algebra. -/
 theorem restrictScalars_map_socle_eq_span {i : Q}
     (hout : ENat.card (Σ j : Q, i ⟶ j) ≤ 2) {a b : Σ j : Q, i ⟶ j} (hab : a ≠ b)
     {z : A} (hz : z ∈ Ideal.span {π (ofArrow a.2)} ⊓ Ideal.span {π (ofArrow b.2)})
@@ -119,8 +120,9 @@ theorem restrictScalars_map_socle_eq_span {i : Q}
   exact hu.mem_span_of_mem_sup_of_forall_ofArrow_mul_eq_zero hd hz hne hx
     (fun c ↦ hk _ ((ha.mk_mem_jacobson_iff _).mpr (ofArrow_mem_arrowIdeal c)))
 
-/-- A nonzero intersection of distinct incoming branches spans the socle of the
-right vertex projective, viewed inside the opposite algebra. -/
+/-- In an admissible presentation over a field with unique continuation, suppose
+at most two arrows enter `j`. Any nonzero vector common to two distinct incoming
+branches spans the socle of the right projective at `j`, viewed in the opposite algebra. -/
 theorem restrictScalars_map_socle_eq_span_op {j : Q}
     (hin : ENat.card (Σ i : Q, i ⟶ j) ≤ 2) {a b : Σ i : Q, i ⟶ j} (hab : a ≠ b)
     {z : Aᵐᵒᵖ} (hz : z ∈ Ideal.span {op (π (ofArrow a.2))} ⊓ Ideal.span {op (π (ofArrow b.2))})

@@ -33,8 +33,9 @@ is everything exactly when the module is semisimple.
 * `TauCeti.le_socle_iff_isSemisimpleModule`: a submodule lies in the socle exactly when it is
   semisimple, so the socle is the largest semisimple submodule.
 * `TauCeti.socle_eq_top_iff`: the socle is everything exactly for a semisimple module.
-* `TauCeti.exists_smul_eq_of_socle_le_span` recovers a socle generator as a scalar multiple
-  of any nonzero element of a submodule with atomic submodule lattice.
+* `TauCeti.exists_smul_eq_of_socle_le_span` applies when the submodule lattice of `N` is
+  atomic and the socle of `N` lies in the span of `z` over a division semiring. Then
+  every nonzero element of `N` has `z` as a nonzero `R`-multiple.
 -/
 
 public section

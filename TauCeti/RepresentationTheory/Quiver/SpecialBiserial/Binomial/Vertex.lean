@@ -43,8 +43,9 @@ variable [CommRing k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 local notation "A" => pathAlgebra k Q ⧸ I
 local notation "π" => Ideal.Quotient.mk I
 
-/-- The projective at the common source is not uniserial. The two outgoing
-arrow ideals are incomparable already modulo the square of the arrow ideal. -/
+/-- If all relations lie in the square of the arrow ideal, the projective at the
+source of a binomial pair is nonuniserial. The two outgoing arrow ideals are
+incomparable already modulo the square of the arrow ideal. -/
 theorem not_submodule_le_total {r : Quiver.TotalPath Q} {y : pathAlgebra k Q}
     (hp : IsBinomialPair I (ofPath r) y) (ha : I ≤ arrowIdeal k Q ^ 2) :
     ¬ Std.Total (α := Submodule A (Ideal.span {π (vertexIdempotent k r.1)})) (· ≤ ·) := by
@@ -118,10 +119,11 @@ namespace IsBinomialPair
 
 variable {r : Quiver.TotalPath Q} {y : pathAlgebra k Q}
 
-/-- A path in a binomial pair spans the left socle at its source and the right
-socle at its target if at most two arrows leave the source and at most two enter
-the target. The two inclusions place both lines in the regular modules. -/
-theorem vertex_socles (hp : IsBinomialPair I (ofPath r) y)
+/-- In an admissible presentation over a field with unique continuation, suppose
+at most two arrows leave the source of a binomial pair and at most two enter its
+target. Either path spans the socle of the left projective at the source and of
+the right projective at the target, viewed in the respective regular modules. -/
+theorem restrictScalars_map_socle_eq_span_and_op (hp : IsBinomialPair I (ofPath r) y)
     (ha : IsAdmissibleIdeal I) (hu : HasUniqueContinuation I)
     (hout : ENat.card (Σ j : Q, r.1 ⟶ j) ≤ 2)
     (hin : ENat.card (Σ i : Q, i ⟶ r.2.1) ≤ 2) :

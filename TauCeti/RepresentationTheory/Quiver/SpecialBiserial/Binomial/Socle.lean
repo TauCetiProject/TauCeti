@@ -66,7 +66,8 @@ private theorem mul_arrow_eq_zero_of_mem_span_ofArrow {i j s t : Q} {a : i ⟶ j
 
 variable [IsCancelMulZero k] [Module.IsTorsionFree k (pathAlgebra k Q ⧸ I)]
 
-/-- Each arrow kills a path from a binomial pair on both sides. -/
+/-- Assume unique continuation, cancellation by nonzero scalars in `k` and a torsion-free
+quotient over `k`. Each arrow kills a path from a binomial pair on both sides. -/
 theorem IsBinomialPair.ofArrow_mul_and_mul_ofArrow_eq_zero {x y : pathAlgebra k Q}
     (h : IsBinomialPair I x y) (hu : HasUniqueContinuation I) {s t : Q} (d : s ⟶ t) :
     Ideal.Quotient.mk I (ofArrow d) * Ideal.Quotient.mk I x = 0 ∧

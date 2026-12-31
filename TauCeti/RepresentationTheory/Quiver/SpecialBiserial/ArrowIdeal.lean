@@ -497,8 +497,9 @@ variable [CommRing k] [IsCancelMulZero k] {I : Ideal (pathAlgebra k Q)} [I.IsTwo
 
 include h
 
-/-- Multiplication by a fixed arrow sends distinct left branches to subspaces
-with zero intersection. -/
+/-- Assume unique continuation, cancellation by nonzero scalars in `k` and a
+torsion-free quotient over `k`. Left multiplication by a fixed arrow sends
+distinct left branches to submodules with zero intersection. -/
 theorem ofArrow_mul_eq_zero_of_eq (hab : a ≠ b) {x y : pathAlgebra k Q ⧸ I}
     (hx : x ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a.2.2)})
     (hy : y ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow b.2.2)}) {i j : Q} (c : i ⟶ j)
@@ -510,7 +511,9 @@ theorem ofArrow_mul_eq_zero_of_eq (hab : a ≠ b) {x y : pathAlgebra k Q ⧸ I}
     (unique_arrow_mul h.successor) (fun _ ↦ rfl) (arrow_expansions_op h.predecessor)
     (unique_arrow_mul_op h.predecessor) hab hx hy ⟨i, j, c⟩ he
 
-/-- Right multiplication by a fixed arrow separates the two right branches. -/
+/-- Assume unique continuation, cancellation by nonzero scalars in `k` and a
+torsion-free quotient over `k`. Right multiplication by a fixed arrow sends
+distinct right branches to submodules with zero intersection. -/
 theorem ofArrow_mul_eq_zero_of_eq_op (hab : a ≠ b) {x y : (pathAlgebra k Q ⧸ I)ᵐᵒᵖ}
     (hx : x ∈ Ideal.span {op (Ideal.Quotient.mk I (ofArrow a.2.2))})
     (hy : y ∈ Ideal.span {op (Ideal.Quotient.mk I (ofArrow b.2.2))}) {i j : Q} (c : i ⟶ j)
@@ -520,14 +523,16 @@ theorem ofArrow_mul_eq_zero_of_eq_op (hab : a ≠ b) {x y : (pathAlgebra k Q ⧸
     (unique_arrow_mul_op h.predecessor) (fun _ ↦ rfl) (arrow_expansions h.successor)
     (unique_arrow_mul h.successor) hab hx hy ⟨i, j, c⟩ he
 
-/-- Every arrow kills the intersection of the left ideals of two distinct arrows on the left. -/
+/-- Under the hypotheses of `ofArrow_mul_eq_zero_of_eq`, every arrow kills the
+intersection of two distinct left branches by left multiplication. -/
 theorem ofArrow_mul_eq_zero_of_mem_inf (hab : a ≠ b) {x : pathAlgebra k Q ⧸ I}
     (hx : x ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a.2.2)} ⊓
       Ideal.span {Ideal.Quotient.mk I (ofArrow b.2.2)}) {i j : Q} (c : i ⟶ j) :
     Ideal.Quotient.mk I (ofArrow c) * x = 0 :=
   h.ofArrow_mul_eq_zero_of_eq hab hx.1 hx.2 c rfl
 
-/-- Every arrow kills the intersection of the right ideals of two distinct arrows on the right. -/
+/-- Under the hypotheses of `ofArrow_mul_eq_zero_of_eq_op`, every arrow kills the
+intersection of two distinct right branches by right multiplication. -/
 theorem ofArrow_mul_eq_zero_of_mem_inf_op (hab : a ≠ b) {x : (pathAlgebra k Q ⧸ I)ᵐᵒᵖ}
     (hx : x ∈ Ideal.span {op (Ideal.Quotient.mk I (ofArrow a.2.2))} ⊓
       Ideal.span {op (Ideal.Quotient.mk I (ofArrow b.2.2))}) {i j : Q} (c : i ⟶ j) :
@@ -559,8 +564,8 @@ theorem inf_span_ofArrow_eq_bot_or_isAtom_op (hab : a ≠ b) :
   inf_eq_bot_or_isAtom_of_killed (arrow_expansions_op h.predecessor) a b
     fun _ hx l ↦ h.ofArrow_mul_eq_zero_of_mem_inf_op hab hx l.2.2
 
-/-- When two distinct left branches meet in a nonzero vector, it spans the subspace
-of their sum killed on the left by every arrow. -/
+/-- Over a field with unique continuation, a nonzero vector common to two distinct
+left branches spans the subspace of their sum killed on the left by every arrow. -/
 theorem mem_span_of_mem_sup_of_forall_ofArrow_mul_eq_zero (hab : a ≠ b)
     {z x : pathAlgebra k Q ⧸ I}
     (hz : z ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a.2.2)} ⊓
@@ -573,7 +578,8 @@ theorem mem_span_of_mem_sup_of_forall_ofArrow_mul_eq_zero (hab : a ≠ b)
     (fun _ hu _ hv i ↦ h.ofArrow_mul_eq_zero_of_eq hab hu hv i.2.2) hz hne hx
     (fun i ↦ hk i.2.2)
 
-/-- The right-handed version for two right branches with a common nonzero vector. -/
+/-- Over a field with unique continuation, a nonzero vector common to two distinct
+right branches spans the subspace of their sum killed on the right by every arrow. -/
 theorem mem_span_of_mem_sup_of_forall_ofArrow_mul_eq_zero_op (hab : a ≠ b)
     {z x : (pathAlgebra k Q ⧸ I)ᵐᵒᵖ}
     (hz : z ∈ Ideal.span {op (Ideal.Quotient.mk I (ofArrow a.2.2))} ⊓
