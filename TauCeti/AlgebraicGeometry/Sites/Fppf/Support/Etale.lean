@@ -21,8 +21,8 @@ underlying set `Z`. Then restriction along `f` is an isomorphism
 `Hⁿ_Z(T, F) ≃ Hⁿ_{f⁻¹ Z}(V, F)`
 
 for every abelian sheaf `F` on the big fppf site of `S`. So the cohomology with supports in `Z` only
-depends on an étale neighbourhood of `Z`. For the inclusion of an open containing `Z` this is
-`AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.excisionAddEquiv`.
+depends on an étale neighbourhood of `Z`. The inclusion of an open `V ⊇ Z` is such a morphism, with
+`z = f`, since the base change of a monomorphism along itself is an isomorphism.
 
 ## Main declarations
 
@@ -51,7 +51,7 @@ private lemma isIso_relativeCokernelMap_overComplMap :
       (overOpensι V (Z.preimage f.left.continuous).compl) (overOpensι T Z.compl)
       (overComplMap f (by simp)) f (overComplMap_comp_overOpensι f (by simp)).symm) :=
   isIso_relativeCokernelMap_of_etale _ z (by simpa using hz) fun _ k₁ k₂ hk ↦
-    exists_comp_overOpensι_preimage_eq f k₁ k₂ hk
+    exists_comp_overOpensι_eq f k₁ k₂ hk
 
 /-- **Étale excision**: `Hⁿ_Z(T, F) ≃ Hⁿ_{f⁻¹ Z}(V, F)` through restriction along an étale morphism
 `f : V ⟶ T` that is an isomorphism over `Z`, meaning that its base change along some `z : Y ⟶ T`
@@ -70,6 +70,23 @@ lemma etaleExcisionAddEquiv_apply {n : ℕ} (x : fppfCohomologyWithSupport F T Z
   have := isIso_relativeCokernelMap_overComplMap f z hz
   rw [restrict_apply]
   exact RelativeExt.mapAddEquiv_apply _ _ _ _ _ _ _ x
+
+variable {F} in
+/-- The inverse of étale excision cancels restriction along `f`. -/
+@[simp]
+lemma etaleExcisionAddEquiv_symm_restrict {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
+    (etaleExcisionAddEquiv F f z hz n).symm
+      (restrict F f (Z := Z) (Z' := Z.preimage f.left.continuous) (by simp) n x) = x := by
+  rw [← etaleExcisionAddEquiv_apply f z hz, AddEquiv.symm_apply_apply]
+
+variable {F} in
+/-- Restriction along `f` cancels the inverse of étale excision. -/
+@[simp]
+lemma restrict_etaleExcisionAddEquiv_symm {n : ℕ}
+    (y : fppfCohomologyWithSupport F V (Z.preimage f.left.continuous) n) :
+    restrict F f (Z := Z) (Z' := Z.preimage f.left.continuous) (by simp) n
+      ((etaleExcisionAddEquiv F f z hz n).symm y) = y := by
+  rw [← etaleExcisionAddEquiv_apply f z hz, AddEquiv.apply_symm_apply]
 
 include z hz in
 /-- **Étale excision**: restriction `Hⁿ_Z(T, F) ⟶ Hⁿ_{f⁻¹ Z}(V, F)` along an étale morphism

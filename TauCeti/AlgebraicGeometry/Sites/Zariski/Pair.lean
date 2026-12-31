@@ -8,8 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.AlgebraicGeometry.Over.Opens
+import TauCeti.AlgebraicGeometry.Sites.MorphismProperty
+import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.Pair
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Two-member Zariski covers
@@ -29,34 +30,17 @@ universe w u
 
 namespace AlgebraicGeometry.Scheme
 
-/-- The inclusions of two opens that cover a scheme generate a Zariski covering sieve. -/
-theorem ofTwoArrows_mem_zariskiTopology {X : Scheme.{u}} {U V : X.Opens} (h : U ⊔ V = ⊤) :
-    Sieve.ofTwoArrows U.ι V.ι ∈ zariskiTopology X := by
-  let opens := pairFunction U V
-  have cover : TopologicalSpace.IsOpenCover opens := by
-    unfold TopologicalSpace.IsOpenCover
-    rw [← WalkingPair.equivBool.symm.surjective.iSup_comp opens]
-    simpa only [iSup_bool_eq, Function.comp_apply, WalkingPair.equivBool_symm_apply_true,
-      WalkingPair.equivBool_symm_apply_false, opens, pairFunction_left, pairFunction_right] using h
-  let 𝒰 := X.openCoverOfIsOpenCover opens cover
-  refine GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.mpr ?_)
-    𝒰.mem_grothendieckTopology
-  intro j
-  cases j
-  · exact Sieve.ofArrows_mk _ _ WalkingPair.left
-  · exact Sieve.ofArrows_mk _ _ WalkingPair.right
-
 /-- Two open immersions whose images cover a scheme generate a Zariski covering sieve. -/
 theorem ofTwoArrows_mem_zariskiTopology_of_isOpenImmersion {U V X : Scheme.{u}} (f : U ⟶ X)
     (g : V ⟶ X) [IsOpenImmersion f] [IsOpenImmersion g] (h : f.opensRange ⊔ g.opensRange = ⊤) :
-    Sieve.ofTwoArrows f g ∈ zariskiTopology X := by
-  refine GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.mpr ?_)
-    (ofTwoArrows_mem_zariskiTopology h)
-  rintro (_ | _)
-  · exact (Sieve.mem_ofArrows_iff _ _ _).mpr
-      ⟨.left, f.isoOpensRange.inv, (f.isoOpensRange_inv_comp).symm⟩
-  · exact (Sieve.mem_ofArrows_iff _ _ _).mpr
-      ⟨.right, g.isoOpensRange.inv, (g.isoOpensRange_inv_comp).symm⟩
+    Sieve.ofTwoArrows f g ∈ zariskiTopology X :=
+  ofTwoArrows_mem_grothendieckTopology f g ‹_› ‹_› (by
+    simpa using congrArg (fun W : X.Opens ↦ (W : Set X)) h)
+
+/-- The inclusions of two opens that cover a scheme generate a Zariski covering sieve. -/
+theorem ofTwoArrows_mem_zariskiTopology {X : Scheme.{u}} {U V : X.Opens} (h : U ⊔ V = ⊤) :
+    Sieve.ofTwoArrows U.ι V.ι ∈ zariskiTopology X :=
+  ofTwoArrows_mem_zariskiTopology_of_isOpenImmersion U.ι V.ι (by simpa using h)
 
 /-- **Gluing along two open immersions.** Let `J` be a topology on schemes finer than the Zariski
 topology, `P` a sheaf on the big site `J.over S` and `g₁ : T₁ ⟶ T`, `g₂ : T₂ ⟶ T` open immersions of

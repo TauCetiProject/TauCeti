@@ -10,8 +10,9 @@ public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.Sites.LocallyFullyFaithful
 public import Mathlib.CategoryTheory.Sites.Over
 import TauCeti.AlgebraicGeometry.Over.Opens
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
-import TauCeti.CategoryTheory.Sites.Pair
+import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
@@ -23,16 +24,11 @@ isomorphism over the complement of `U`: there is a morphism `z : Z ⟶ T` whose 
 inclusion of a closed subscheme with underlying set `T ∖ U`. The square formed by `U`, `V`, `T` and
 `U ×_T V` is then an elementary distinguished square of the Nisnevich topology.
 
-This file provides the two facts about such a pair that gluing and excision need:
-
-* `AlgebraicGeometry.Scheme.ofTwoArrows_mem_etaleTopology`: two jointly surjective étale morphisms
-  generate an étale covering sieve;
-* `AlgebraicGeometry.Scheme.equalizer_sup_pullback_mem_over`: two morphisms to `V` with the same
-  composite to `T` agree Zariski locally, away from the preimage of `U`. This is because
-  `V ×_T V` is covered by the preimage of `U` and the diagonal, which is open.
-
-They are the hypotheses of `CategoryTheory.Presieve.IsSheaf.existsUnique_map_eq_of_ofTwoArrows_mem`,
-which glues sections of a sheaf over `U` and `V` to a section over `T`.
+Two morphisms to `V` with the same composite to `T` agree Zariski locally, away from the preimage of
+`U` (`AlgebraicGeometry.Scheme.equalizer_sup_pullback_mem_over`), because `V ×_T V` is covered by
+the preimage of `U` and the diagonal, which is open. This is the local hypothesis of
+`CategoryTheory.Presieve.IsSheaf.existsUnique_map_eq_of_ofTwoArrows_mem`, which glues sections of a
+sheaf over `U` and `V` to a section over `T`.
 -/
 
 public section
@@ -42,41 +38,6 @@ open CategoryTheory Limits
 universe u
 
 namespace AlgebraicGeometry.Scheme
-
-/-- Two étale morphisms that are jointly surjective generate an étale covering sieve. -/
-theorem ofTwoArrows_mem_etaleTopology {U V X : Scheme.{u}} (f : U ⟶ X) (g : V ⟶ X) [Etale f]
-    [Etale g] (h : Set.range f ∪ Set.range g = Set.univ) :
-    Sieve.ofTwoArrows f g ∈ etaleTopology X := by
-  refine Precoverage.generate_mem_toGrothendieck
-    ((ofArrows_mem_precoverage_iff _).2 ⟨fun x ↦ ?_, ?_⟩)
-  · obtain hx | hx := h.ge (Set.mem_univ x)
-    exacts [⟨.left, hx⟩, ⟨.right, hx⟩]
-  · rintro (_ | _)
-    exacts [‹Etale f›, ‹Etale g›]
-
-/-- Let `f : V ⟶ T` be a morphism whose base change along `z : Z ⟶ T` is a monomorphism. Then every
-point of `V ×_T V` lying over the image of `z` lies on the diagonal. -/
-theorem mem_range_diagonal_of_mono_pullback_snd {V T Z : Scheme.{u}} (f : V ⟶ T) (z : Z ⟶ T)
-    [Mono (pullback.snd f z)] {x : ↥(pullback f f)}
-    (hx : (pullback.fst f f ≫ f) x ∈ Set.range z) : x ∈ Set.range (pullback.diagonal f) := by
-  obtain ⟨y, hy⟩ := hx
-  obtain ⟨w, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback x y hy.symm
-  let q := pullback.fst (pullback.fst f f ≫ f) z
-  let r := pullback.snd (pullback.fst f f ≫ f) z
-  have h₁ : (q ≫ pullback.fst f f) ≫ f = r ≫ z := by
-    simpa only [Category.assoc] using pullback.condition (f := pullback.fst f f ≫ f) (g := z)
-  have h₂ : (q ≫ pullback.snd f f) ≫ f = r ≫ z := by
-    rw [← h₁, Category.assoc, Category.assoc]
-    exact congrArg (q ≫ ·) pullback.condition.symm
-  have hq : q ≫ pullback.fst f f = q ≫ pullback.snd f f := by
-    have h : pullback.lift _ _ h₁ = pullback.lift _ _ h₂ := by
-      simp only [← cancel_mono (pullback.snd f z), pullback.lift_snd]
-    simpa only [pullback.lift_fst] using congrArg (· ≫ pullback.fst f z) h
-  have hd : (q ≫ pullback.fst f f) ≫ pullback.diagonal f = q := by
-    ext1
-    · simp
-    · simpa using hq
-  exact ⟨(q ≫ pullback.fst f f) w, by rw [← Scheme.Hom.comp_apply, hd]⟩
 
 /-- Let `i : U ⟶ T` be an open immersion of `S`-schemes and `f : V ⟶ T` an unramified morphism, and
 suppose that the base change of `f` along a morphism `z : Z ⟶ T` with image containing the
@@ -96,14 +57,16 @@ theorem equalizer_sup_pullback_mem_over {J : GrothendieckTopology Scheme.{u}}
     refine eq_top_iff.2 fun y _ ↦ TopologicalSpace.Opens.mem_sup.2 ?_
     by_cases hy : (k₁ ≫ f).left y ∈ Set.range i.left
     · exact .inr hy
-    · refine .inl (mem_range_diagonal_of_mono_pullback_snd f.left z ?_)
+    · refine .inl (Scheme.Pullback.mem_range_diagonal_of_mono_pullback_snd f.left z ?_)
       rw [← Scheme.Hom.comp_apply, pullback.lift_fst_assoc, ← Over.comp_left]
       exact hz hy
   refine GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.2 ?_)
     ((J.ofTwoArrows_mem_over_iff (overOpensι Y W₁) (overOpensι Y W₂)).2
       (hJ _ (ofTwoArrows_mem_zariskiTopology hW)))
   rintro (_ | _)
-  · refine Or.inl (Over.OverMorphism.ext ?_)
+  · refine (Sieve.union_apply _).2 (.inl ?_)
+    rw [Sieve.equalizer_apply]
+    refine Over.OverMorphism.ext ?_
     let l := IsOpenImmersion.lift (pullback.diagonal f.left) (W₁.ι ≫ d) (by
       rintro _ ⟨y, rfl⟩
       exact y.property)
@@ -120,6 +83,8 @@ theorem equalizer_sup_pullback_mem_over {J : GrothendieckTopology Scheme.{u}}
     let g : overOpens Y W₂ ⟶ U := Over.homMk l (by
       dsimp only [overOpens, Over.mk_hom]
       rw [← Over.w i, reassoc_of% hl, Over.w])
-    exact Or.inr ⟨U, g, i, ⟨⟩, Over.OverMorphism.ext hl⟩
+    refine (Sieve.union_apply _).2 (.inr ?_)
+    rw [Sieve.pullback_apply, Sieve.generate_apply]
+    exact ⟨U, g, i, ⟨⟩, Over.OverMorphism.ext hl⟩
 
 end AlgebraicGeometry.Scheme

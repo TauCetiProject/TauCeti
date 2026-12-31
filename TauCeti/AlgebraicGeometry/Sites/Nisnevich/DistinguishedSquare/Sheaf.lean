@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.DistinguishedSquare
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Nisnevich sheaves on elementary distinguished squares
@@ -83,14 +83,8 @@ theorem isNisnevichCovering_diagonal : IsNisnevichCovering Q.diagonalArrows := b
   · refine ⟨true, ?_⟩
     have hz : (Limits.pullback.fst Q.p Q.p ≫ Q.p) w ∈ Set.range I.subschemeι :=
       (mem_range_subschemeι_vanishingIdeal_opensRange_compl_iff _ _).2 hw
-    obtain ⟨z, hz⟩ := hz
-    obtain ⟨w', hw', -⟩ := AlgebraicGeometry.Scheme.Pullback.exists_preimage_pullback w z hz.symm
-    have hd := Limits.pullback.fst_eq_comp_diagonal_of_mono_snd Q.p I.subschemeι
-    refine ⟨(Limits.pullback.fst (Limits.pullback.fst Q.p Q.p ≫ Q.p) I.subschemeι ≫
-      Limits.pullback.fst Q.p Q.p) w', ?_⟩
-    rw [← hw']
-    conv_rhs => rw [hd]
-    exact (AlgebraicGeometry.Scheme.Hom.comp_apply _ _ _).symm
+    exact AlgebraicGeometry.Scheme.Pullback.mem_range_diagonal_of_mono_pullback_snd Q.p
+      I.subschemeι hz
 
 variable {F : AlgebraicGeometry.Scheme.{u}ᵒᵖ ⥤ Type v} (hF : Presieve.IsSheaf nisnevichTopology F)
 include hF

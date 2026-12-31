@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.LocallyFullyFaithful
-public import Mathlib.CategoryTheory.Sites.Over
-import TauCeti.CategoryTheory.Sites.Over.Basic
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Gluing along a cover by two morphisms
@@ -35,17 +32,6 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C]
 
-/-- Two morphisms of `Over S` generate a covering sieve for `J.over S` if and only if the underlying
-morphisms of `C` generate a covering sieve for `J`. -/
-theorem GrothendieckTopology.ofTwoArrows_mem_over_iff (J : GrothendieckTopology C) {S : C}
-    {U V X : Over S} (f : U ⟶ X) (g : V ⟶ X) :
-    Sieve.ofTwoArrows f g ∈ J.over S X ↔ Sieve.ofTwoArrows f.left g.left ∈ J X.left := by
-  rw [J.ofArrows_mem_over_iff]
-  refine Iff.of_eq (congrArg (· ∈ J X.left) (le_antisymm ?_ ?_)) <;>
-    refine Sieve.ofArrows_le_iff.2 ?_ <;> rintro (_ | _)
-  exacts [Sieve.ofArrows_mk _ _ WalkingPair.left, Sieve.ofArrows_mk _ _ WalkingPair.right,
-    Sieve.ofArrows_mk _ _ WalkingPair.left, Sieve.ofArrows_mk _ _ WalkingPair.right]
-
 /-- **Gluing along a cover by two morphisms.** Let `i : U ⟶ X` be a monomorphism and `f : V ⟶ X` a
 morphism that together generate a covering sieve, and suppose that for any two morphisms
 `k₁ k₂ : Y ⟶ V` with the same composite to `X`, the object `Y` is covered by morphisms that equalize
@@ -64,7 +50,8 @@ theorem Presieve.IsSheaf.existsUnique_map_eq_of_ofTwoArrows_mem {J : Grothendiec
     refine (hP.isSeparated _ (hf k₁ k₂ hk)).ext fun A g hg ↦ ?_
     rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
     obtain hg | ⟨_, l, _, ⟨⟩, hl⟩ := (Sieve.union_apply _).1 hg
-    · rw [show g ≫ k₁ = g ≫ k₂ from hg]
+    · rw [Sieve.equalizer_apply] at hg
+      rw [hg]
     · rw [← h l (g ≫ k₁) (by rw [hl, Category.assoc]),
         h l (g ≫ k₂) (by rw [hl, hk, Category.assoc])]
   obtain ⟨t, ht, huniq⟩ := (Presieve.isSheafFor_arrows_iff _ _).1

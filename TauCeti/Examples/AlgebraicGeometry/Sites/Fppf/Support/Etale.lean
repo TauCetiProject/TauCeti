@@ -17,6 +17,7 @@ Let `T` be a scheme over `S`, `Z ⊆ T` closed and `f : V ⟶ T` étale.
   along `f` is an isomorphism on fppf cohomology with supports in `Z`.
 * In degree zero this says that a section over `V` that vanishes off `f⁻¹ Z` is the restriction of a
   unique section over `T` that vanishes off `Z`.
+* The inclusion of an open `V ⊇ Z` satisfies the hypothesis: this is excision for opens.
 -/
 
 public section
@@ -55,5 +56,14 @@ theorem existsUnique_section_of_isIso_reduced (s : F.obj.obj (op V))
   obtain ⟨y, hy⟩ := e.surjective ⟨t, ht⟩
   have hty : t = e y := by rw [hy]
   rw [hty, hb.injective (((hr y).1 (hty ▸ ht')).trans hx.symm)]
+
+omit [IsIso (pullback.snd f.left (IdealSheafData.vanishingIdeal Z).subschemeι)] in
+/-- **Excision** for an open `V ⊆ T` containing `Z`: restriction `Hⁿ_Z(T, F) ⟶ Hⁿ_{Z ∩ V}(V, F)` is
+bijective. The base change of the open immersion `V ⟶ T` along itself is an isomorphism. -/
+theorem restrict_overOpensι_bijective (V : T.left.Opens) (hV : (Z : Set T.left) ⊆ V) (n : ℕ) :
+    Function.Bijective (fppfCohomologyWithSupport.restrict F (overOpensι T V) (Z := Z)
+      (Z' := Z.preimage V.ι.continuous) (preimage_overOpensι_subset Z V) n) :=
+  fppfCohomologyWithSupport.restrict_bijective_of_etale F (overOpensι T V) (overOpensι T V).left
+    (by simpa using hV) n
 
 end TauCeti.AlgebraicGeometry.FppfEtaleExcisionExamples

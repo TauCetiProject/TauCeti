@@ -10,7 +10,8 @@ public import TauCeti.Algebra.Homology.Ext.Relative
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Etale.DistinguishedSquare
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
-import TauCeti.CategoryTheory.Sites.Pair
+import TauCeti.AlgebraicGeometry.Sites.MorphismProperty
+import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Excision
 
 /-!
@@ -66,7 +67,8 @@ theorem isIso_relativeCokernelMap_of_etale {U' V' U V : Over S} {i' : U' ⟶ V'}
   refine (uliftFreeYonedaSheafSections.{u + 1}
     (fppfTopology.over S)).isIso_relativeCokernelMap_of_ofTwoArrows_mem w
       ((GrothendieckTopology.ofTwoArrows_mem_over_iff _ i b).2
-        (etaleTopology_le_fppfTopology _ (ofTwoArrows_mem_etaleTopology i.left b.left ?_)))
+        (etaleTopology_le_fppfTopology _ (ofTwoArrows_mem_grothendieckTopology i.left b.left
+          (inferInstanceAs (Etale i.left)) (inferInstanceAs (Etale b.left)) ?_)))
       (fun _ k₁ k₂ hk ↦ equalizer_sup_pullback_mem_over zariskiTopology_le_fppfTopology i b z hz
         k₁ k₂ hk) h
   refine Set.eq_univ_of_forall fun x ↦ or_iff_not_imp_left.2 fun hx ↦ ?_
