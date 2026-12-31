@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.Intervals
+public import TauCeti.Combinatorics.Young.ReadingOrder
 public import TauCeti.Combinatorics.Young.Schensted.WordShape
 public import TauCeti.Combinatorics.Young.SkewTableau.Basic
 
@@ -32,7 +32,9 @@ word is that of the list of rows of the tableau, in the sense of `List.rowsKnuth
 The word of a row (`TauCeti.SkewSemistandardYoungTableau.rowKnuthReadingWord`) can be split into
 segments of the row (`TauCeti.SkewSemistandardYoungTableau.rowSegment`), and the word of the tableau
 can be split at a row
-(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_append`).
+(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_append`). The word lists the entries
+along the cells of the shape in reading order, `YoungDiagram.skewReadingCells`
+(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_map_skewReadingCells`).
 
 For a tableau of straight shape, the insertion tableau of the word has the rows of the tableau
 (`TauCeti.SkewSemistandardYoungTableau.robinsonSchensted_knuthReadingWord_fst`). So two tableaux of
@@ -244,6 +246,12 @@ theorem knuthReadingWord_eq_rowsKnuthReadingWord (T : SkewSemistandardYoungTable
     T.knuthReadingWord =
       rowsKnuthReadingWord ((range (outer.colLen 0)).map T.rowKnuthReadingWord) := by
   rw [knuthReadingWord_def, rowsKnuthReadingWord_def, ← map_reverse, flatMap_def]
+
+/-- The Knuth reading word lists the entries of the cells of the skew shape in reading order. -/
+theorem knuthReadingWord_eq_map_skewReadingCells (T : SkewSemistandardYoungTableau inner outer) :
+    T.knuthReadingWord = (inner.skewReadingCells outer).map fun c => T c.1 c.2 := by
+  simp [YoungDiagram.skewReadingCells_def, knuthReadingWord_def,
+    funext (rowKnuthReadingWord_def T), rowSegment_def, map_flatMap, Function.comp_def]
 
 /-- The Knuth reading word contains each letter as often as the tableau does. -/
 @[simp]
