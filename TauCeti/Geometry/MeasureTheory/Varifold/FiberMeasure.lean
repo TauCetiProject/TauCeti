@@ -188,12 +188,6 @@ variable [BorelSpace E]
 
 /-! ### Fibre measures of restrictions to open subsets -/
 
-/-- The first marginal of the restriction of a varifold to an open subset is σ-finite. -/
-instance sigmaFinite_fst_restrictOpens [SigmaFinite V.fst] {W' : Opens E} (h : W' ≤ W) :
-    SigmaFinite (restrictOpens V h).fst := by
-  rw [fst_restrictOpens]
-  exact .comap _ (W'.isOpen.measurableSet.measurableEmbedding_inclusion h).measurable.nullMeasurable
-
 /-- The restriction of `V` to an open `W' ⊆ W` has the fibre measures of `V` at almost every point
 of `W'` for its weight. -/
 theorem ae_fiberMeasure_restrictOpens [SigmaFinite V.fst] {W' : Opens E} (h : W' ≤ W) :
