@@ -169,7 +169,7 @@ theorem IsCell.isConnected {R : Type*} [ConditionallyCompleteLinearOrder R] [Den
         IsPreconnected (C.imageFactorization Fin.tail ⁻¹' {y}) := by
       intro y _
       rw [← Topology.IsInducing.subtypeVal.isPreconnected_image,
-        Fin.image_val_preimage_imageFactorization_tail]
+        Set.image_val_preimage_imageFactorization_tail]
       exact (h.ordConnected_setOf_cons_mem y.val).isPreconnected.image _ (by fun_prop)
     have hpre : IsPreconnected (univ : Set C) := by
       simpa only [preimage_univ] using

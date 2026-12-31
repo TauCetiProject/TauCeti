@@ -128,7 +128,7 @@ theorem _root_.Set.Finite.ncard_image_connectedComponentIn_sUnion_le {s : Set X}
 /-- The ambient carriers of the connected components of `s` are the sets
 `connectedComponentIn s x` for `x ∈ s`. -/
 @[simp]
-theorem _root_.ConnectedComponents.range_carrierIn (s : Set X) :
+theorem _root_.ConnectedComponents.range_carrierIn {s : Set X} :
     range (ConnectedComponents.carrierIn (s := s)) = connectedComponentIn s '' s := by
   rw [← (ConnectedComponents.surjective_coe (X := s)).range_comp ConnectedComponents.carrierIn,
     image_eq_range]
@@ -136,7 +136,7 @@ theorem _root_.ConnectedComponents.range_carrierIn (s : Set X) :
 
 /-- The number of connected components of `s` equals the number of distinct ambient connected
 component sets `connectedComponentIn s x` for `x ∈ s`. -/
-theorem natCard_connectedComponents_eq_ncard_image_connectedComponentIn (s : Set X) :
+theorem natCard_connectedComponents_eq_ncard_image_connectedComponentIn {s : Set X} :
     Nat.card (ConnectedComponents s) = (connectedComponentIn s '' s).ncard := by
   rw [← Set.ncard_range_of_injective ConnectedComponents.carrierIn_injective,
     ConnectedComponents.range_carrierIn]

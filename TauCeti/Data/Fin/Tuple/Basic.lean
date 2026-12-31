@@ -145,7 +145,7 @@ set of the earlier ones.
 * `Fin.exists_tuple_forall_image_Iio`: finite dependent choice, building a tuple each of whose
   entries is chosen relative to the set of the earlier entries.
 * `Fin.range_fin_two`: the range of a pair `u : Fin 2 → α` is `{u 0, u 1}`.
-* `Fin.image_val_preimage_imageFactorization_tail`: the fibre of `s.imageFactorization Fin.tail`
+* `Set.image_val_preimage_imageFactorization_tail`: the fibre of `s.imageFactorization Fin.tail`
   over `y`, viewed in the ambient tuple space, is the image of `{t | Fin.cons t y.val ∈ s}` under
   `Fin.cons · y.val`.
 -/
@@ -1094,7 +1094,7 @@ theorem existsUnique_last_eq_and_forall_castSucc_eq {m : ℕ} {α : Fin (m + 1) 
 
 /-- The fibre of `s.imageFactorization Fin.tail` over `y`, viewed in the ambient tuple space, is the
 image of `{t | Fin.cons t y.val ∈ s}` under `Fin.cons · y.val`. -/
-theorem image_val_preimage_imageFactorization_tail {n : ℕ} {α : Fin (n + 1) → Type*}
+theorem _root_.Set.image_val_preimage_imageFactorization_tail {n : ℕ} {α : Fin (n + 1) → Type*}
     (s : Set (∀ i, α i)) (y : tail '' s) :
     Subtype.val '' (s.imageFactorization tail ⁻¹' {y}) =
       (fun t : α 0 => cons t y.val) '' {t : α 0 | cons t y.val ∈ s} := by
