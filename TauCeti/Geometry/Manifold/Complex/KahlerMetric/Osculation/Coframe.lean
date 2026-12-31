@@ -10,10 +10,10 @@ public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Osculation.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
 public import TauCeti.Geometry.Manifold.DifferentialForm.PointwiseRegularity
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Analysis.Calculus.DifferentialForm.ZeroDerivative
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
+import TauCeti.Geometry.Manifold.DifferentialForm.Regularity.Pointwise
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
@@ -72,15 +72,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 namespace Bundle.ContMDiffRiemannianMetric
 
-/-- Over the model space, a one-form that is smooth at a point as a function into the space of
-alternating maps is smooth there as a form. -/
-private theorem isContMDiffAt_of_contDiffAt_modelSpace {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {θ : RoughForm 𝓘(ℝ, V) V ℂ 1} {w : V}
-    (hθ : ContDiffAt ℝ (E := V) (F := V [⋀^Fin 1]→L[ℝ] ℂ) ∞ θ w) : θ.IsContMDiffAt ∞ w := by
-  refine contMDiffAt_form_of_contDiffWithinAt_inChartAt_self ?_
-  rw [RoughForm.inChartAt_modelSpace, extChartAt_model_space_eq_id, PartialEquiv.refl_coe, id_eq]
-  exact ContDiffAt.contDiffWithinAt hθ
-
 variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
   (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
 
@@ -102,6 +93,11 @@ private theorem coordinateForm₁_apply (k : Fin n) (v : Fin 1 → E) :
 private def modelCoframe (ψ : E → M) (j : Fin n) (w : E) : E [⋀^Fin 1]→L[ℝ] ℂ :=
   ∑ k, (g.metricMatrix b ψ w).upperCholesky j k • coordinateForm₁ b k
 
+private theorem modelCoframe_apply (ψ : E → M) (j : Fin n) (w : E) (v : Fin 1 → E) :
+    g.modelCoframe b ψ j w v =
+      ∑ k, (g.metricMatrix b ψ w).upperCholesky j k * b.repr (v 0) k := by
+  simp [modelCoframe, coordinateForm₁_apply]
+
 /-- The **unitary coframe** of a Hermitian metric `g` in a holomorphic chart `e`, obtained by
 Gram-Schmidt. For the coordinates `w k` of `e` in the basis `b`, it consists of the one-forms
 `φ j = ∑ k, A j k • dw k`, where `A` is the upper triangular Cholesky factor of the matrix `H` of
@@ -115,10 +111,8 @@ variable {e : OpenPartialHomeomorph M E} {x : M}
 theorem unitaryCoframe_apply (e : OpenPartialHomeomorph M E) (j : Fin n) (x : M)
     (v : TangentSpace 𝓘(ℝ, E) x) :
     g.unitaryCoframe b e j x ![v] = ∑ k, (g.metricMatrix b e.symm (e x)).upperCholesky j k *
-      b.repr (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x v) k := by
-  refine (mpullback_apply_one _ _ x v).trans ?_
-  refine (sum_apply (F := E [⋀^Fin 1]→L[ℝ] ℂ) _ _ _).trans (Finset.sum_congr rfl fun k _ ↦ ?_)
-  exact congrArg (_ * ·) (coordinateForm₁_apply b k _)
+      b.repr (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x v) k :=
+  (mpullback_apply_one _ _ x v).trans (g.modelCoframe_apply b e.symm j (e x) _)
 
 /-- Where the metric matrix of a chart is the identity, the unitary coframe of the chart consists of
 the coordinate differentials `dw j`. -/
@@ -147,61 +141,21 @@ theorem isOfType_unitaryCoframe (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E)
   exact (congrArg (_ * ·) hk).trans (mul_smul_comm _ _ _)
 
 include hg in
-/-- In a holomorphic chart, the matrix of a Hermitian metric is positive definite at every point of
-the target. -/
-private theorem posDef_metricMatrix_symm (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) {w : E}
-    (hw : w ∈ e.target) : (g.metricMatrix b e.symm w).PosDef :=
-  posDef_metricMatrix hg ((contMDiffAt_symm_of_mem_maximalAtlas he hw).mdifferentiableAt (by simp))
-    ((e.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-      (IsManifold.maximalAtlas_subset_restrictScalars ℝ he) hw).mfderivToContinuousLinearEquiv
-        (by simp)).injective b.linearIndependent
-
-include hg in
 /-- The unitary coframe of a holomorphic chart is unitary on the source of the chart: the Hermitian
 form of the metric is `h(u, v) = ∑ j, conj (φ j u) * φ j v`. -/
 theorem sum_conj_unitaryCoframe_mul_unitaryCoframe [FiniteDimensional ℂ E]
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) (hx : x ∈ e.source) (u v : E) :
     ∑ j, conj (g.unitaryCoframe b e j x ![u]) * g.unitaryCoframe b e j x ![v] =
       twoFormHermitianForm E (g.fundamentalForm hg).val x u v := by
-  have hex := e.map_source hx
-  have heℝ := IsManifold.maximalAtlas_subset_restrictScalars ℝ he
-  have hψ := (contMDiffAt_symm_of_mem_maximalAtlas he hex).mdifferentiableAt (by simp)
-  have hinv (v : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x v) = v :=
-    e.mfderiv_symm_apply_mfderiv_apply hx
-      ((contMDiffAt_of_mem_maximalAtlas heℝ hx).mdifferentiableAt (by simp))
-      ((contMDiffAt_symm_of_mem_maximalAtlas heℝ hex).mdifferentiableAt (by simp)) v
   set H := g.metricMatrix b e.symm (e x) with hH
-  have hpos : H.PosDef := g.posDef_metricMatrix_symm hg b he hex
-  -- Read in the chart, the Hermitian form of the metric is sesquilinear with matrix `H`.
-  have hα (u v : E) : (g.fundamentalForm hg).val x ![Complex.I • u, Complex.I • v] =
-      (g.fundamentalForm hg).val x ![u, v] :=
-    (g.fundamentalForm_apply_eq_inner_I_smul hg x ![Complex.I • u, Complex.I • v]).trans
-      ((hg x _ _).trans (g.fundamentalForm_apply_eq_inner_I_smul hg x ![u, v]).symm)
-  let L : E →ₗ[ℂ] E := (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) e.symm (e x)).toLinearMap
-  have hL (v : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x) v = L v :=
-    hψ.mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ v
-  let S : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ :=
-    ((twoFormSesqForm E (g.fundamentalForm hg).val x hα).comp L).compl₂ L
-  have hS (j k : Fin n) : S (b j) (b k) = H j k := by
-    refine .trans ?_ (g.metricMatrix_apply_eq_twoFormHermitianForm hg b hψ j k).symm
-    rw [e.left_inv hx]
-    exact (twoFormSesqForm_apply hα _ _).trans (congrArg₂ _ (hL _).symm (hL _).symm)
-  set u' : E := mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x u with hu'
-  set v' : E := mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x v with hv'
-  have hSuv : S u' v' = twoFormHermitianForm E (g.fundamentalForm hg).val x u v :=
-    (twoFormSesqForm_apply hα _ _).trans
-      (congrArg₂ _ ((hL _).symm.trans (hinv u)) ((hL _).symm.trans (hinv v)))
-  have hexp : S u' v' = ∑ i, ∑ k, conj (b.repr u' i) * (b.repr v' k * H i k) := by
-    rw [← LinearMap.sum_repr_mul_repr_mulₛₗ b b u' v']
-    simp [Finsupp.sum_fintype, hS]
-  rw [← hSuv, hexp]
+  have hpos : H.PosDef := g.posDef_metricMatrix_symm hg b.linearIndependent he (e.map_source hx)
   have hA (i k : Fin n) : H i k = ∑ j, conj (H.upperCholesky j i) * H.upperCholesky j k := by
     conv_lhs => rw [← hpos.conjTranspose_upperCholesky_mul_self]
     simp [Matrix.mul_apply]
+  rw [g.twoFormHermitianForm_eq_sum_metricMatrix hg b he hx]
   refine (Finset.sum_congr rfl fun j _ ↦ congrArg₂ (fun a c : ℂ ↦ conj a * c)
     (g.unitaryCoframe_apply b e j x u) (g.unitaryCoframe_apply b e j x v)).trans ?_
-  simp_rw [← hH, ← hu', ← hv', hA, map_sum, map_mul, Finset.sum_mul_sum, Finset.mul_sum]
+  simp_rw [← hH, hA, map_sum, map_mul, Finset.sum_mul_sum, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_comm]
@@ -213,9 +167,9 @@ include hg in
 private theorem contDiffAt_modelCoframe (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) {w : E}
     (hw : w ∈ e.target) (j : Fin n) : ContDiffAt ℝ ∞ (g.modelCoframe b e.symm j) w := by
   refine ContDiffAt.sum fun k _ ↦ ContDiffAt.fun_smul ?_ contDiffAt_const
-  exact (g.posDef_metricMatrix_symm hg b he hw).contDiffAt_upperCholesky_apply
+  exact (g.posDef_metricMatrix_symm hg b.linearIndependent he hw).contDiffAt_upperCholesky_apply
     (eventually_of_mem (e.open_target.mem_nhds hw) fun y hy ↦
-      (g.posDef_metricMatrix_symm hg b he hy).isHermitian)
+      (g.posDef_metricMatrix_symm hg b.linearIndependent he hy).isHermitian)
     (g.contDiffAt_metricMatrix_apply b (contMDiffAt_symm_of_mem_maximalAtlas
       (IsManifold.maximalAtlas_subset_restrictScalars ℝ he) hw)) j k
 
@@ -224,7 +178,7 @@ include hg in
 private theorem isContMDiffAt_modelCoframe (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) {w : E}
     (hw : w ∈ e.target) (j : Fin n) :
     RoughForm.IsContMDiffAt (I := 𝓘(ℝ, E)) ∞ (g.modelCoframe b e.symm j) w :=
-  isContMDiffAt_of_contDiffAt_modelSpace (g.contDiffAt_modelCoframe hg b he hw j)
+  RoughForm.isContMDiffAt_modelSpace_iff.2 (g.contDiffAt_modelCoframe hg b he hw j)
 
 include hg in
 /-- The unitary coframe of a holomorphic chart is smooth on the source of the chart. -/
@@ -243,21 +197,16 @@ theorem mextDeriv_unitaryCoframe_eq_zero (he : e ∈ IsManifold.maximalAtlas �
     (j : Fin n) : mextDeriv (g.unitaryCoframe b e j) x = 0 := by
   have hex := e.map_source hx
   have hA (k : Fin n) :=
-    (g.posDef_metricMatrix_symm hg b he hex).hasFDerivAt_upperCholesky_apply_zero
+    (g.posDef_metricMatrix_symm hg b.linearIndependent he hex).hasFDerivAt_upperCholesky_apply_zero
       (eventually_of_mem (e.open_target.mem_nhds hex) fun y hy ↦
-        (g.posDef_metricMatrix_symm hg b he hy).isHermitian) hd j k
+        (g.posDef_metricMatrix_symm hg b.linearIndependent he hy).isHermitian) hd j k
   have hθ : HasFDerivAt (𝕜 := ℝ) (g.modelCoframe b e.symm j) 0 (e x) := by
     have h := HasFDerivAt.fun_sum (u := Finset.univ)
       fun k _ ↦ (hA k).smul_const (coordinateForm₁ b k)
     simp only [ContinuousLinearMap.zero_smulRight, Finset.sum_const_zero] at h
     exact h
-  have hθ' : mextDeriv (I := 𝓘(ℝ, E)) (M := E) (g.modelCoframe b e.symm j) (e x) = 0 := by
-    refine (mextDeriv_eq_extDeriv _ _).trans ?_
-    rw [extDeriv, hθ.fderiv]
-    refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    refine (ContinuousAlternatingMap.alternatizeUncurryFin_apply _ _).trans (.trans ?_
-      (zero_apply (F := E [⋀^Fin 2]→L[ℝ] ℂ) v).symm)
-    simp
+  have hθ' : mextDeriv (I := 𝓘(ℝ, E)) (M := E) (g.modelCoframe b e.symm j) (e x) = 0 :=
+    (mextDeriv_eq_extDeriv _ _).trans (extDeriv_eq_zero_of_fderiv_eq_zero hθ.fderiv)
   rw [unitaryCoframe, ← mpullback_mextDeriv_at
     ((contMDiffAt_of_mem_maximalAtlas (IsManifold.maximalAtlas_subset_restrictScalars ℝ he)
       hx).of_le (by simp))
@@ -289,7 +238,6 @@ theorem mextDeriv_fundamentalForm_eq_zero_of_unitary [FiniteDimensional ℂ E]
     (hu : ∀ᶠ x in 𝓝 p, ∀ u v : E, ∑ j, conj (φ j x ![u]) * φ j x ![v] =
       twoFormHermitianForm E (g.fundamentalForm hg).val x u v)
     (hd : ∀ j, mextDeriv (φ j) p = 0) : mextDeriv (g.fundamentalForm hg).val p = 0 := by
-  classical
   let η (j : ι) : RoughForm 𝓘(ℝ, E) M ℝ 2 := (φ j).wedgeWith imPairing (φ j)
   have hη (j : ι) : DifferentiableWithinAt ℝ ((η j).inChartAt p) (range 𝓘(ℝ, E))
       (extChartAt 𝓘(ℝ, E) p p) := by
@@ -300,15 +248,6 @@ theorem mextDeriv_fundamentalForm_eq_zero_of_unitary [FiniteDimensional ℂ E]
     refine (mextDeriv_wedgeWith imPairing (hφ j) (hφ j) v).trans ?_
     rw [RoughForm.wedgeWith_apply, RoughForm.wedgeWith_apply, hd j]
     simp
-  have hsum (s : Finset ι) : DifferentiableWithinAt ℝ ((∑ j ∈ s, η j).inChartAt p)
-      (range 𝓘(ℝ, E)) (extChartAt 𝓘(ℝ, E) p p) ∧ mextDeriv (∑ j ∈ s, η j) p = 0 := by
-    induction s using Finset.induction_on with
-    | empty =>
-      rw [Finset.sum_empty, RoughForm.inChartAt_zero]
-      exact ⟨differentiableWithinAt_const _, congrFun mextDeriv_zero p⟩
-    | insert j s hj ih =>
-      rw [Finset.sum_insert hj, RoughForm.inChartAt_add]
-      exact ⟨(hη j).add ih.1, by rw [mextDeriv_add (hη j) ih.1, hηd j, ih.2, add_zero]⟩
   have hω : ∀ᶠ x in 𝓝 p, (g.fundamentalForm hg).val x = (∑ j, η j) x := by
     filter_upwards [hu] with x hx
     ext v
@@ -324,7 +263,8 @@ theorem mextDeriv_fundamentalForm_eq_zero_of_unitary [FiniteDimensional ℂ E]
     refine (Finset.sum_congr rfl fun j _ ↦ (hηa j).symm).trans ?_
     rw [Finset.sum_apply]
     exact (sum_apply (F := E [⋀^Fin 2]→L[ℝ] ℝ) _ _ _).symm
-  rw [mextDeriv_congr_of_eventuallyEq hω, (hsum _).2]
+  rw [mextDeriv_congr_of_eventuallyEq hω, mextDeriv_sum_apply fun j _ ↦ hη j]
+  exact Finset.sum_eq_zero fun j _ ↦ hηd j
 
 /-- **Unitary coframes with vanishing exterior derivative at a point.** For a Hermitian metric `g`
 and a fixed point `p`, there are smooth one-forms `φ j` of type `(1,0)`, unitary near `p`, with

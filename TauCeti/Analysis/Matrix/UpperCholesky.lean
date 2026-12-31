@@ -30,7 +30,9 @@ component `⟪u j, f i⟫` of `f i` along the `j`th vector of the orthonormalize
 smoothly on the Hermitian form, with the vectors held fixed.
 
 The proof of smoothness applies the inverse function theorem to the triangular Gram map
-`TauCeti.SelfAdjointMatrix.lowerGram`, whose derivative has positive determinant.
+`TauCeti.SelfAdjointMatrix.lowerGram`, whose derivative has positive determinant. That map is
+defined for matrices indexed by `Fin m`; the order isomorphism with `Fin m` gives the result for
+every finite linear order.
 
 ## Main definitions
 
@@ -43,9 +45,11 @@ The proof of smoothness applies the inverse function theorem to the triangular G
   `Matrix.PosDef.upperCholesky_apply_self_pos`: the defining properties of the factor.
 * `Matrix.IsUpperTriangular.eq_upperCholesky`: these properties determine the factor.
 * `Matrix.upperCholesky_gram_apply`: the factor of a Gram matrix is given by Gram–Schmidt.
+* `Matrix.upperCholesky_submatrix_orderIso`: the factor is compatible with relabelling the indices
+  by an order isomorphism.
 * `Matrix.upperCholesky_coe_posDefMatrix`: over `ℝ` it is the transpose of `TauCeti.cholesky`.
-* `Matrix.PosDef.contDiffAt_upperCholesky_apply`: the factor of a `C^n` family of Hermitian matrices
-  is `C^n` at the parameters where the matrix is positive definite.
+* `Matrix.PosDef.contDiffAt_upperCholesky_apply`: the factor of a `C^r` family of Hermitian matrices
+  is `C^r` at the parameters where the matrix is positive definite.
 * `Matrix.PosDef.hasFDerivAt_upperCholesky_apply_zero`: if the derivative of such a family vanishes
   at a parameter, then so does that of the factor.
 -/
@@ -141,6 +145,23 @@ theorem upperCholesky_gram_apply {E : Type*} [NormedAddCommGroup E] [InnerProduc
   have := hne j
   field_simp
 
+/-- The Cholesky factor is compatible with relabelling the indices by an order isomorphism. -/
+@[simp]
+theorem upperCholesky_submatrix_orderIso {m : Type*} [Fintype m] [LinearOrder m]
+    [LocallyFiniteOrderBot m] (S : Matrix n n 𝕜) (e : m ≃o n) :
+    (S.submatrix e e).upperCholesky = S.upperCholesky.submatrix e e := by
+  by_cases hS : S.PosDef
+  · have hU : (S.upperCholesky.submatrix e e).IsUpperTriangular :=
+      fun i j hij ↦ S.isUpperTriangular_upperCholesky (e.lt_iff_lt.2 hij)
+    refine (hU.eq_upperCholesky (fun i ↦ hS.upperCholesky_apply_self_pos (e i)) ?_).symm
+    rw [conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ e.bijective,
+      hS.conjTranspose_upperCholesky_mul_self]
+  · rw [upperCholesky_of_not_posDef hS, upperCholesky_of_not_posDef fun h ↦ hS ?_]
+    · rfl
+    · have h' := h.submatrix e.symm.injective
+      have he : e ∘ e.symm = id := funext e.apply_symm_apply
+      rwa [submatrix_submatrix, he, submatrix_id_id] at h'
+
 open TauCeti in
 /-- For real symmetric matrices, the upper triangular factor is the transpose of the lower
 triangular Cholesky factor `TauCeti.cholesky`. -/
@@ -160,9 +181,9 @@ section Smooth
 variable {m : ℕ}
 
 open TauCeti TauCeti.SelfAdjointMatrix in
-/-- Near a positive definite matrix the Cholesky factor of Hermitian matrices is the restriction of
-an analytic map on all matrices. -/
-private theorem PosDef.exists_contDiffAt_upperCholesky_eq {S : Matrix (Fin m) (Fin m) 𝕜}
+/-- Near a positive definite matrix the Cholesky factor of Hermitian matrices, indexed by `Fin m`,
+is the restriction of an analytic map on all matrices. -/
+private theorem PosDef.exists_contDiffAt_upperCholesky_eq_fin {S : Matrix (Fin m) (Fin m) 𝕜}
     (hS : S.PosDef) :
     ∃ Φ : (Fin m → Fin m → 𝕜) → Fin m → Fin m → 𝕜, ContDiffAt ℝ ω Φ (of.symm S) ∧
       ∀ᶠ T in 𝓝 (of.symm S), (of T).IsHermitian → (of T).upperCholesky = of (Φ T) := by
@@ -205,17 +226,36 @@ private theorem PosDef.exists_contDiffAt_upperCholesky_eq {S : Matrix (Fin m) (F
     rwa [conjTranspose_apply, (IsSelfAdjoint.of_nonneg hpos.le).star_eq]
   · rw [conjTranspose_conjTranspose, ← coe_lowerGram, hT.1, hP hTH]
 
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {f : X → Matrix (Fin m) (Fin m) 𝕜}
-  {x : X}
+variable {n : Type*} [Fintype n] [LinearOrder n] [LocallyFiniteOrderBot n]
+
+/-- Near a positive definite matrix the Cholesky factor of Hermitian matrices, indexed by any finite
+linear order, is the restriction of an analytic map on all matrices. -/
+private theorem PosDef.exists_contDiffAt_upperCholesky_eq {S : Matrix n n 𝕜} (hS : S.PosDef) :
+    ∃ Φ : (n → n → 𝕜) → n → n → 𝕜, ContDiffAt ℝ ω Φ (of.symm S) ∧
+      ∀ᶠ T in 𝓝 (of.symm S), (of T).IsHermitian → (of T).upperCholesky = of (Φ T) := by
+  let e : Fin (Fintype.card n) ≃o n := Fintype.orderIsoFinOfCardEq n rfl
+  obtain ⟨Φ, hΦ, h⟩ := (hS.submatrix e.injective).exists_contDiffAt_upperCholesky_eq_fin
+  have hR : ContDiff ℝ ω fun (T : n → n → 𝕜) i j ↦ T (e i) (e j) :=
+    contDiff_pi.2 fun i ↦ contDiff_pi.2 fun j ↦
+      contDiff_pi.1 (contDiff_pi.1 contDiff_id (e i)) (e j)
+  refine ⟨fun T i j ↦ Φ (fun i j ↦ T (e i) (e j)) (e.symm i) (e.symm j),
+    contDiffAt_pi.2 fun i ↦ contDiffAt_pi.2 fun j ↦ contDiffAt_pi.1 (contDiffAt_pi.1
+      (hΦ.comp (of.symm S) hR.contDiffAt) (e.symm i)) (e.symm j), ?_⟩
+  filter_upwards [hR.continuous.continuousAt.eventually h] with T hT hTH
+  have key := (upperCholesky_submatrix_orderIso (of T) e).symm.trans (hT (hTH.submatrix e))
+  ext i j
+  simpa using congrFun₂ key (e.symm i) (e.symm j)
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {f : X → Matrix n n 𝕜} {x : X}
 
 /-- **The Cholesky factor depends smoothly on the matrix.** If the entries of a family `f` of
-Hermitian matrices are `C^n` at a parameter where `f` is positive definite, then so are the entries
+Hermitian matrices are `C^r` at a parameter where `f` is positive definite, then so are the entries
 of the Cholesky factor. -/
-theorem PosDef.contDiffAt_upperCholesky_apply {n : ℕ∞ω} (hx : (f x).PosDef)
-    (hH : ∀ᶠ y in 𝓝 x, (f y).IsHermitian) (hf : ∀ i j, ContDiffAt ℝ n (fun y ↦ f y i j) x)
-    (i j : Fin m) : ContDiffAt ℝ n (fun y ↦ (f y).upperCholesky i j) x := by
+theorem PosDef.contDiffAt_upperCholesky_apply {r : ℕ∞ω} (hx : (f x).PosDef)
+    (hH : ∀ᶠ y in 𝓝 x, (f y).IsHermitian) (hf : ∀ i j, ContDiffAt ℝ r (fun y ↦ f y i j) x)
+    (i j : n) : ContDiffAt ℝ r (fun y ↦ (f y).upperCholesky i j) x := by
   obtain ⟨Φ, hΦ, h⟩ := hx.exists_contDiffAt_upperCholesky_eq
-  have hf' : ContDiffAt ℝ n (fun y ↦ of.symm (f y)) x :=
+  have hf' : ContDiffAt ℝ r (fun y ↦ of.symm (f y)) x :=
     contDiffAt_pi.2 fun i ↦ contDiffAt_pi.2 (hf i)
   refine (contDiffAt_pi.1 (contDiffAt_pi.1 ((hΦ.of_le le_top).comp x hf') i) j)
     |>.congr_of_eventuallyEq ?_
@@ -226,7 +266,7 @@ theorem PosDef.contDiffAt_upperCholesky_apply {n : ℕ∞ω} (hx : (f x).PosDef)
 where `f` is positive definite, then so do the entries of the Cholesky factor. -/
 theorem PosDef.hasFDerivAt_upperCholesky_apply_zero (hx : (f x).PosDef)
     (hH : ∀ᶠ y in 𝓝 x, (f y).IsHermitian)
-    (hf : ∀ i j, HasFDerivAt (𝕜 := ℝ) (fun y ↦ f y i j) 0 x) (i j : Fin m) :
+    (hf : ∀ i j, HasFDerivAt (𝕜 := ℝ) (fun y ↦ f y i j) 0 x) (i j : n) :
     HasFDerivAt (𝕜 := ℝ) (fun y ↦ (f y).upperCholesky i j) 0 x := by
   obtain ⟨Φ, hΦ, h⟩ := hx.exists_contDiffAt_upperCholesky_eq
   have hf' : HasFDerivAt (𝕜 := ℝ) (fun y ↦ of.symm (f y)) 0 x :=
