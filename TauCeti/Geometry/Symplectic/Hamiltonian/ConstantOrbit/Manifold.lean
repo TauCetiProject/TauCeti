@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -63,8 +62,6 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   critical point is injective exactly when the critical point is nondegenerate.
 * `eventually_isNondegenerateFixedPt_flowOf_hamiltonianVectorField`: a nondegenerate critical point
   is a nondegenerate fixed point of the time-`t` maps of `X_F` for small `t ≠ 0`.
-* `timeDependentFlowOf_hamiltonianVectorField_smul`: the flow of `ε F` from time `s` to time `t` is
-  the time-`(t - s) * ε` map of `X_F`, even if `X_F` is incomplete.
 * `exists_pos_forall_isNondegenerateFixedPt_timeDependentFlowOf_smul`: for a Morse function `F` on
   a compact manifold, every 1-periodic orbit of `ε F` is nondegenerate for small `ε > 0`.
 * `exists_pos_forall_encard_fixedPoints_eq_and_isNondegenerateFixedPt_timeDependentFlowOf_smul`:
@@ -174,22 +171,6 @@ theorem eventually_isNondegenerateFixedPt_flowOf_hamiltonianVectorField (h : σ.
     (h.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hF.of_le (by norm_num)))
     (h.hamiltonianVectorField_eq_zero_iff.2 hcrit)
     ((injective_fderiv_mpullbackWithin_hamiltonianVectorField_iff h hF2 hcrit).2 hp)
-
-omit [I.Boundaryless] in
-/-- **The flow of `ε F` is a rescaled flow of `X_F`.** For a nondegenerate two-form, a `C²`
-function `F` and all `ε s t`, flowing the autonomous Hamiltonian `ε F` from time `s` to time `t` is
-the time-`(t - s) * ε` map of the Hamiltonian vector field of `F`. The field need not be
-complete. -/
-theorem timeDependentFlowOf_hamiltonianVectorField_smul (h : σ.IsNondegenerate)
-    (hF : ContMDiff I 𝓘(ℝ) 2 F) (ε s t : ℝ) :
-    timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) s t =
-      flowOf (σ.hamiltonianVectorField F) ((t - s) * ε) := by
-  have hv : CMDiff 1 (fun y ↦ (⟨y, σ.hamiltonianVectorField F y⟩ : TangentBundle I M)) :=
-    h.contMDiff_hamiltonianVectorField (n := 1) (by simp) (hF.of_le (by norm_num))
-  have hεF : σ.hamiltonianVectorField (ε • F) = ε • σ.hamiltonianVectorField F :=
-    funext (hamiltonianVectorField_const_smul ε)
-  rw [hεF]
-  exact timeDependentFlowOf_const_smul hv ε s t
 
 /-- **Small multiples of a Morse function have nondegenerate 1-periodic orbits.** Let `σ` be a
 nondegenerate two-form on a compact boundaryless manifold modelled on a finite-dimensional space,

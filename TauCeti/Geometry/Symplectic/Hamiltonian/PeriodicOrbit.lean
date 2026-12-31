@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.ShortPeriod
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 
 /-!
 # One-periodic orbits of time-dependent Hamiltonians on manifolds
@@ -71,6 +72,10 @@ homology.
   time turns the 1-periodic orbits of the reversed Hamiltonian `-H(-t)` into those of `H`, so
   isolated orbits of `H` give isolated orbits of `-H(-t)`
   (`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq`).
+* `TauCeti.SmoothTwoForm.IsNondegenerate.timeDependentFlowOf_hamiltonianVectorField_smul`: the flow
+  of `ε F` from time `s` to time `t` is the time-`(t - s) * ε` map of `X_F`, even if `X_F` is
+  incomplete. `timeDependentFlowOf_hamiltonianVectorField_smul_of_isInvertible`, in the namespace
+  `TauCeti.SmoothTwoForm`, assumes instead of finite dimension that the flat maps are invertible.
 * `isNondegenerateFixedPt_timeDependentFlowOf_comp_add_right_iff` and
   `forall_isNondegenerateFixedPt_contractiblePeriodicSolutions_comp_add_right_iff`, both in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: shifting the time of a `1`-periodic
@@ -164,6 +169,26 @@ theorem forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq {E
   funext t
   simpa only [neg_neg] using congrFun h' (-t)
 
+/-- **The flow of `ε F` is a rescaled flow of `X_F`.** On a Hausdorff manifold modelled on a
+normed space, if every flat map of `σ` is invertible and `F` is `C²`, then for all `ε s t`, flowing
+the autonomous Hamiltonian `ε F` from time `s` to time `t` is the time-`(t - s) * ε` map of the
+Hamiltonian vector field of `F`. The field need not be complete. -/
+theorem timeDependentFlowOf_hamiltonianVectorField_smul_of_isInvertible {E H' M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'}
+    [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I ∞ M] [T2Space M]
+    {σ : SmoothTwoForm I M} (hσ : ∀ x, (σ.flat x).IsInvertible) {F : M → ℝ}
+    (hF : ContMDiff I 𝓘(ℝ) 2 F) (ε s t : ℝ) :
+    timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) s t =
+      flowOf (σ.hamiltonianVectorField F) ((t - s) * ε) := by
+  have hεF : σ.hamiltonianVectorField (ε • F) = ε • σ.hamiltonianVectorField F :=
+    funext (hamiltonianVectorField_const_smul ε)
+  rw [hεF]
+  funext x
+  -- An invertible flat map makes the model space complete.
+  have : CompleteSpace E := σ.completeSpace_of_isInvertible_flat (hσ x)
+  exact congrFun ((contMDiff_hamiltonianVectorField_of_isInvertible hσ (n := 1) (by simp)
+    (hF.of_le (by norm_num))).timeDependentFlowOf_const_smul ε s t) x
+
 end SmoothTwoForm
 
 namespace SmoothTwoForm.IsNondegenerate
@@ -187,6 +212,17 @@ theorem contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField (h : σ.IsNondeg
   contMDiff_succ_of_forall_hasMFDerivAt_timeDependent n
     (h.contMDiff_hamiltonianVectorField_uncurry (n := n) (by exact_mod_cast le_top)
       (by exact_mod_cast hH)) hγ
+
+omit [BoundarylessManifold I M] in
+/-- **The flow of `ε F` is a rescaled flow of `X_F`.** For a nondegenerate two-form on a Hausdorff
+manifold modelled on a finite-dimensional space, a `C²` function `F` and all `ε s t`, flowing the
+autonomous Hamiltonian `ε F` from time `s` to time `t` is the time-`(t - s) * ε` map of the
+Hamiltonian vector field of `F`. The field need not be complete. -/
+theorem timeDependentFlowOf_hamiltonianVectorField_smul (h : σ.IsNondegenerate) {F : M → ℝ}
+    (hF : ContMDiff I 𝓘(ℝ) 2 F) (ε s t : ℝ) :
+    timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) s t =
+      flowOf (σ.hamiltonianVectorField F) ((t - s) * ε) :=
+  timeDependentFlowOf_hamiltonianVectorField_smul_of_isInvertible h.isInvertible_flat hF ε s t
 
 section Isolation
 

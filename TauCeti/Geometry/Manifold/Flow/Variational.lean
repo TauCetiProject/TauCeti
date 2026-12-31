@@ -241,7 +241,7 @@ theorem hasDerivAt_mfderiv_extChartAt_comp_flowOf (h : (t, x) ∈ flowDomain v)
           (extChartAt I z (flowOf v t x))).comp
         (mfderiv I 𝓘(ℝ, E) (extChartAt I z ∘ flowOf v t) x)) t := by
   have hflow : flowOf v = timeDependentFlowOf (fun _ ↦ v) 0 :=
-    funext fun u ↦ by rw [timeDependentFlowOf_const hv, sub_zero]
+    funext fun u ↦ by rw [hv.timeDependentFlowOf_const, sub_zero]
   rw [hflow] at hz ⊢
   exact hasDerivAt_mfderiv_extChartAt_comp_timeDependentFlowOf
     (hv.comp contMDiff_snd) (mem_timeDependentFlowDomain_const_iff.2 (by rwa [sub_zero])) hz
@@ -258,7 +258,7 @@ theorem hasDerivAt_mfderiv_extChartAt_flowOf_apply (h : (t, x) ∈ flowDomain v)
           (extChartAt I z (flowOf v t x))
         (mfderiv I 𝓘(ℝ, E) (extChartAt I z) (flowOf v t x) (mfderiv I I (flowOf v t) x w))) t := by
   have hflow : flowOf v = timeDependentFlowOf (fun _ ↦ v) 0 :=
-    funext fun u ↦ by rw [timeDependentFlowOf_const hv, sub_zero]
+    funext fun u ↦ by rw [hv.timeDependentFlowOf_const, sub_zero]
   rw [hflow] at hz ⊢
   exact hasDerivAt_mfderiv_extChartAt_timeDependentFlowOf_apply
     (hv.comp contMDiff_snd) (mem_timeDependentFlowDomain_const_iff.2 (by rwa [sub_zero])) hz w

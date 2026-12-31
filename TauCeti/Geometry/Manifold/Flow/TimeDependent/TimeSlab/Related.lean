@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.TimeSlab
 import TauCeti.Geometry.Manifold.Flow.Related
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 
 /-!
 # Naturality and restriction of time-dependent flows on open time slabs
@@ -254,7 +253,7 @@ theorem mem_timeDependentFlowDomainOn_const_iff {v : (x : M) → TangentSpace I 
   · have htop := ((mem_timeDependentFlowDomainOn_comp_inclusion_iff
       (X := fun _ : (⊤ : Opens ℝ) ↦ v) le_top).1 h).1
     have h2 := (mem_timeDependentFlowDomainOn_top_iff (X := fun _ ↦ v)).1 htop
-    exact mem_flowDomain_of_mem_timeDependentFlowDomain_const h2
+    exact mem_timeDependentFlowDomain_const_iff.1 h2
   -- An integral curve of `v` through `x`, read at the elapsed time, solves the equation of `v`.
   obtain ⟨γ, α, β, hγ, hγ0, h0, ht, -⟩ :=
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 h)

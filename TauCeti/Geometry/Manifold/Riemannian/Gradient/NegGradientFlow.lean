@@ -106,10 +106,9 @@ theorem negGradientFlow_ofLE (hm : 1 ≤ m) (hmn : m ≤ n) :
 theorem negGradientFlow_neg :
     g.negGradientFlow hn (f := -f) hf.neg = (g.negGradientFlow hn hf).reverse := by
   let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  ext t y
   have hneg : mgradient I (-f) = -mgradient I f := funext fun _ ↦ mgradient_neg
-  rw [Flow.reverse_apply, negGradientFlow, negGradientFlow, globalFlow_apply, globalFlow_apply,
-    ← flowOf_apply, ← flowOf_apply, hneg, (g.contMDiff_neg_mgradient_one hn hf).flowOf_neg]
+  simp only [negGradientFlow, hneg]
+  exact globalFlow_neg _ _
 
 /-- The rest points of the negative gradient flow of `f` are the critical points of `f`. -/
 theorem forall_negGradientFlow_eq_self_iff (x : M) :

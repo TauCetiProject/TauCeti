@@ -32,7 +32,8 @@ use is a compact invariant region of a field that blows up elsewhere, such as th
 ## Main declarations
 
 * `TauCeti.globalFlow`: the flow of a complete `C¹` vector field;
-  `TauCeti.flowOf_eq_globalFlow`: it agrees with the maximal flow `flowOf`.
+  `TauCeti.flowOf_eq_globalFlow`: it agrees with the maximal flow `flowOf`;
+  `TauCeti.globalFlow_neg`: the flow of `-v` is the reversed flow of `v`.
 * `TauCeti.isMIntegralCurve_globalFlow`: its orbits are integral curves of the field.
 * `TauCeti.apply_globalFlow_eq_sub`: a function `f` with `df(v) = -1` on a band decreases at unit
   speed along the flow while the flow stays in the band;
@@ -108,6 +109,13 @@ theorem globalFlow_apply (t : ℝ) (x : M) :
 theorem flowOf_eq_globalFlow : flowOf v = globalFlow v hv hcomplete := by
   funext t x
   rw [flowOf_apply, globalFlow_apply]
+
+/-- The flow of the opposite field is the reversed flow. -/
+theorem globalFlow_neg :
+    globalFlow (-v) hv.neg_section hcomplete.neg = (globalFlow v hv hcomplete).reverse := by
+  ext t x
+  rw [Flow.reverse_apply, globalFlow_apply, globalFlow_apply, ← flowOf_apply, ← flowOf_apply,
+    hv.flowOf_neg]
 
 /-- The orbits of the flow are integral curves of the field. -/
 theorem isMIntegralCurve_globalFlow (x : M) :

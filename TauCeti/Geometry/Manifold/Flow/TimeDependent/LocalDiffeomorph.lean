@@ -156,7 +156,7 @@ theorem isLocalDiffeomorphAt_flowOf {v : (x : M) → TangentSpace I x}
   have hv1 := hv.of_le (m := 1) (by exact_mod_cast hn)
   have h := isLocalDiffeomorphAt_timeDependentFlowOf hn (X := fun _ ↦ v) (hv.comp contMDiff_snd)
     (s := 0) (mem_timeDependentFlowDomain_const_iff.2 (by rwa [sub_zero]))
-  rwa [timeDependentFlowOf_const hv1, sub_zero] at h
+  rwa [hv1.timeDependentFlowOf_const, sub_zero] at h
 
 /-! ### Following a partial diffeomorphism by a time map at a rest point -/
 

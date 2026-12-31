@@ -26,8 +26,8 @@ fibre bundles. The results here describe its trajectories: each is determined by
 a trajectory of `W`, and its value at time `0` in a fibre. For convergence assume that
 both manifolds are boundaryless. A trajectory of `V` over a trajectory of `W` running from a
 nondegenerate critical point `x` of `g` to another one `y` converges
-exponentially fast to a point of the fibre over `y` as `t → ∞` when it stays in a compact set,
-and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
+exponentially fast to a point of the fibre over `y` as `t → ∞`, and to a point of the fibre over
+`x` as `t → -∞`, when it stays in a compact set.
 
 * **Projection.** `f` maps integral curves of `V` to integral curves of `W`
   (`TauCeti.IsRiemannianSubmersion.isMIntegralCurveOn_comp`), so the maximal flow of `V` covers
@@ -43,8 +43,8 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   nondegenerate critical point `x` of `g` and the forward trajectory of `V` through `z` stays in a
   compact set, then the latter converges to a point of `f ⁻¹' {x}`, exponentially fast in the
   Riemannian distance (`TauCeti.IsRiemannianSubmersion.` +
-  `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`), and on
-  a compact `M` the same holds in backward time (`TauCeti.IsRiemannianSubmersion.` +
+  `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`), and
+  the same holds for backward trajectories (`TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`).
   The critical fibre need not be a single point, so the Morse decay estimates do not apply to `V`
   directly. Instead the tail length of the lift equals that of the base trajectory, which the
@@ -378,16 +378,19 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
         rw [Real.sqrt_mul hC.le, ← Real.exp_half, mul_assoc]
         ring_nf
 
-/-- **Lifted trajectories converge into the critical fibre in backward time too.** On a compact
-manifold, if the trajectory of `-grad g` through `f z` converges as `t → -∞` to a nondegenerate
-critical point `x` of `g`, then the trajectory `γ` of `-grad (g ∘ f)` through `z` converges as
-`t → -∞` to a point `z'` of the fibre over `x`, and the Riemannian distance from `γ t` to `z'` is
-at most `C * exp (μ * t)` for some `μ, C > 0` and all `t` near `-∞`. -/
+/-- **Lifted trajectories converge into the critical fibre in backward time too.** Let the maximal
+trajectory of `-grad g` through `f z` converge as `t → -∞` to a nondegenerate critical point `x` of
+`g`, and let the backward maximal trajectory `γ` of `-grad (g ∘ f)` through `z` stay in a compact
+set `K`. Then `γ` converges as `t → -∞` to a point `z'` of `K` in the fibre over `x`, and the
+Riemannian distance from `γ t` to `z'` is at most `C * exp (μ * t)` for some `μ, C > 0` and all `t`
+near `-∞`. -/
 theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-    [CompactSpace M] (hg : ContMDiff J 𝓘(ℝ) 2 g) {x : N}
-    (hx : IsManifoldNondegenerateCriticalPoint J g x) {z : M}
-    (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atBot (𝓝 x)) :
-    ∃ z' ∈ f ⁻¹' {x},
+    (hg : ContMDiff J 𝓘(ℝ) 2 g) {x : N} (hx : IsManifoldNondegenerateCriticalPoint J g x)
+    {z : M} (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atBot (𝓝 x))
+    {K : Set M} (hK : IsCompact K)
+    (hmem : MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
+      (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Iic 0) K) :
+    ∃ z' ∈ K, f z' = x ∧
       Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atBot (𝓝 z') ∧
       ∃ μ > 0, ∃ C > 0, ∀ᶠ t in atBot,
         Manifold.riemannianEDist I (maximalIntegralCurve (-mgradient I (g ∘ f)) z t) z' ≤
@@ -399,22 +402,27 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
   have hV1 := contMDiff_neg_mgradient_one (h.contMDiff_comp hg)
   -- Reversing time turns trajectories of `-grad φ` into trajectories of `-grad (-φ)`.
   have hg' : ContMDiff J 𝓘(ℝ) 2 (-g) := hg.neg
+  have hneg : mgradient I ((-g) ∘ f) = -mgradient I (g ∘ f) := by
+    rw [Pi.neg_comp]
+    exact funext fun _ ↦ mgradient_neg
   have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = fun t ↦ γ (-t) := by
-    have hneg : mgradient I ((-g) ∘ f) = -mgradient I (g ∘ f) := by
-      rw [Pi.neg_comp]
-      exact funext fun _ ↦ mgradient_neg
     funext t
     rw [hneg, ← flowOf_apply, hV1.flowOf_neg, flowOf_apply]
   have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = fun t ↦ c (-t) := by
     have hneg : mgradient J (-g) = -mgradient J g := funext fun _ ↦ mgradient_neg
     funext t
     rw [hneg, ← flowOf_apply, (contMDiff_neg_mgradient_one hg).flowOf_neg, flowOf_apply]
-  obtain ⟨z', -, hz', hlim, μ, hμ, C, hC, hrate⟩ :=
+  have hmem' : MapsTo (maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z)
+      (maximalIntegralCurveInterval (-mgradient I ((-g) ∘ f)) z ∩ Ici 0) K := by
+    rintro t ⟨ht, ht0⟩
+    rw [hneg, ← mem_flowDomain, mem_flowDomain_neg_iff, mem_flowDomain] at ht
+    rw [hγrev]
+    exact hmem ⟨ht, neg_nonpos.2 ht0⟩
+  obtain ⟨z', hz'K, hz', hlim, μ, hμ, C, hC, hrate⟩ :=
     h.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-      hg' hx.neg (z := z) (by rw [hcrev]; exact hconv.comp tendsto_neg_atTop_atBot) isCompact_univ
-      (mapsTo_univ _ _)
+      hg' hx.neg (by rw [hcrev]; exact hconv.comp tendsto_neg_atTop_atBot) hK hmem'
   rw [hγrev] at hlim hrate
-  refine ⟨z', hz', ?_, μ, hμ, C, hC, ?_⟩
+  refine ⟨z', hz'K, hz', ?_, μ, hμ, C, hC, ?_⟩
   · simpa [Function.comp_def] using hlim.comp tendsto_neg_atBot_atTop
   · filter_upwards [tendsto_neg_atBot_atTop.eventually hrate] with t ht
     simpa [Function.comp_def, mul_comm μ t] using ht
@@ -455,9 +463,9 @@ theorem setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp [Comp
   refine ⟨fun ⟨z', hz', hγ⟩ ↦ ?_, fun hconv ↦ ?_⟩
   · exact mem_singleton_iff.1 hz' ▸ h.tendsto_maximalIntegralCurve_of_tendsto hg
       (Eventually.of_forall (hV.mem_maximalIntegralCurveInterval z)) hγ
-  · obtain ⟨z', hz', hγ, -⟩ :=
+  · obtain ⟨z', -, hz', hγ, -⟩ :=
       h.exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-        hg hx hconv
+        hg hx hconv isCompact_univ (mapsTo_univ _ _)
     exact ⟨z', hz', hγ⟩
 
 end Convergence
