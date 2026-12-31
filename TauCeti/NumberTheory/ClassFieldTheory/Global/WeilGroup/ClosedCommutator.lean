@@ -126,8 +126,10 @@ theorem _root_.AlgHom.isOpenQuotientMap_globalWeilToIdeleClass :
     rw [hw, GroupExtension.rightHom_inl]
   · refine (hi.isOpenMap_iff).2 ?_
     have h := hp.isOpenMap.comp (ι.fieldRange.isOpen_globalWeilSubgroup).isOpenMap_subtypeVal
-    exact (funext ι.inl_globalWeilToIdeleClass :
-      (relativeGlobalWeilExtension K L).inl ∘ ι.globalWeilToIdeleClass = _) ▸ h
+    have hcomp : (relativeGlobalWeilExtension K L).inl ∘ ι.globalWeilToIdeleClass =
+        ι.globalWeilToRelative ∘ Subtype.val :=
+      funext ι.inl_globalWeilToIdeleClass
+    rwa [hcomp]
 
 /-- **Conjugation on `W_L` corresponds to the Galois action on `C_L`**: for `g ∈ W_K` and
 `w ∈ W_L`, the class `r_L (g w g⁻¹)` is the image of `r_L w` under the restriction of `g` to `L`. -/
@@ -362,13 +364,11 @@ theorem _root_.AlgHom.ideleClassExtension_globalWeilToIdeleClass
   · rw [GroupExtension.transfer_def]
     refine (MonoidHom.transfer_apply_of_surjective_mk _
       (QuotientGroup.mk_surjective.comp hf) (fun w ↦ ?_) _ (fun w ↦ ?_) w).symm
-    · rw [GroupExtension.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, Subgroup.mem_subgroupOf,
-        ι.mem_globalWeilSubgroup_fieldRange_iff, Subtype.ext_iff,
-        GroupExtension.restrict_rightHom, Subgroup.coe_one, hf_apply]
+    · simp [S, GroupExtension.range_inl_eq_ker_rightHom, Subgroup.mem_subgroupOf, Subtype.ext_iff,
+        hf_apply, ← ι.ker_restrictNormalHom]
     · refine (MulEquiv.symm_apply_eq _).2 (Subtype.ext (Subtype.ext ?_))
-      rw [MonoidHom.ofInjective_apply, GroupExtension.restrict_inl, hf_apply,
-        MonoidHom.comp_apply, MonoidHom.coe_ofClass, ι.inl_globalWeilToIdeleClass,
-        MulEquiv.coe_toMonoidHom, Subgroup.subgroupOfEquivOfLe_apply_coe]
+      rw [MonoidHom.ofInjective_apply]
+      simp [S, hf_apply]
 
 end Tower
 
