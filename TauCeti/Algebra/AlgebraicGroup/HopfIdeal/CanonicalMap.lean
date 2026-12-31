@@ -29,7 +29,7 @@ characterizes injectivity: the canonical map is injective exactly when `I` is ge
 coinvariants on which the counit vanishes, that is, when `N` is the scheme-theoretic fibre of
 `G → Spec B` over the identity. Faithful flatness of `H` over `B` is a separate question.
 The pointwise criterion `TauCeti.HopfIdeal.canonicalMap_injective_of_fibre_iff` gives
-injectivity when the fibres of an affine morphism are the cosets of `N`.
+injectivity without flatness when the fibres of an affine morphism are the cosets of `N`.
 
 ## References
 
@@ -235,34 +235,49 @@ open WithConv
 
 universe u v
 
-/-- Let a map from a flat affine group have the cosets of the subgroup cut out by `I`
-as its fibres on points over all algebras. Then the canonical map for `I` is injective.
-The fibre over the image of the identity cuts out the subgroup. -/
+/-- If the fibres of an affine morphism on points over all algebras are the cosets of
+the subgroup cut out by `I`, then the canonical map for `I` is injective. The ratio of the
+two universal points gives a left inverse, without flatness over the base. -/
 theorem canonicalMap_injective_of_fibre_iff {R : Type u} [CommRing R]
-    {H : _root_.CommHopfAlgCat.{v} R} [Module.Flat R H] {I : HopfIdeal R H}
+    {H : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
     {A : Type*} [CommRing A] [Algebra R A] (f : A →ₐ[R] H)
     (hfibre : ∀ (S : CommAlgCat.{v} R) (g h : HopfAlgebra.points (R := R) (H := H) S),
       g.ofConv.comp f = h.ofConv.comp f ↔ g⁻¹ * h ∈ CommHopfAlgCat.quotientPointsSubgroup H I S) :
     Function.Injective I.canonicalMap := by
   have hr := range_le_coinvariants_of_constant_on_cosets (I := I) f fun S g h ↦ (hfibre S g h).mpr
-  let J := Ideal.span {x : H | x ∈ I.coinvariants ∧ Coalgebra.counit (R := R) x = 0}
-  let S := CommAlgCat.of R (H ⧸ J)
-  let q : WithConv (H →ₐ[R] S) := toConv (Ideal.Quotient.mkₐ R J)
-  have hq : q ∈ CommHopfAlgCat.quotientPointsSubgroup H I S := by
-    have h := (hfibre S 1 q).mp (by
-      ext a
-      have hx : f a ∈ I.coinvariants := hr (f.mem_range_self a)
-      have hz : f a - algebraMap R H (Coalgebra.counit (R := R) (f a)) ∈ J :=
-        Ideal.subset_span ⟨I.coinvariants.sub_mem hx (I.coinvariants.algebraMap_mem _),
-          by rw [map_sub, Bialgebra.counit_algebraMap, sub_self]⟩
-      have hm := (Ideal.Quotient.eq_zero_iff_mem (I := J)).mpr hz
-      rw [map_sub, sub_eq_zero] at hm
-      rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.convOne_apply]
-      exact (((Ideal.Quotient.mkₐ R J).commutes _).symm.trans hm.symm))
-    simpa only [inv_one, one_mul] using h
-  apply canonicalMap_injective_of_le_span I
-  intro x hx
-  exact Ideal.Quotient.eq_zero_iff_mem.mp
-    ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I S q).mp hq x (mem_toIdeal.mp hx))
+  let T := H ⊗[I.coinvariants] H
+  let g : H →ₐ[R] T := includeLeft
+  let h : H →ₐ[R] T := includeRight.restrictScalars R
+  have hn := (hfibre (.of R T) (toConv g) (toConv h)).mp (by
+    apply AlgHom.ext
+    intro a
+    exact RingHom.congr_fun
+      (includeLeftRingHom_comp_algebraMap (R := I.coinvariants) (A := H) (B := H))
+      ⟨f a, hr (f.mem_range_self a)⟩)
+  obtain ⟨q, hq⟩ := hn
+  let b : H ⧸ I.toIdeal →ₐ[R] T := q.ofConv
+  have hratio : toConv (b.comp (Ideal.Quotient.mkₐ R I.toIdeal)) = (toConv g)⁻¹ * toConv h :=
+    (CommHopfAlgCat.quotientPointsHom_apply H I (.of R T) q).symm.trans hq
+  let t := lift g b (fun _ _ ↦ .all _ _)
+  have ht (x : H) :
+      t (Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R I.toIdeal)
+        (Coalgebra.comul (R := R) x)) = h x := by
+    unfold t
+    rw [← AlgHom.toConv_comp_convMul_toConv_comp_apply, AlgHom.comp_id, hratio]
+    exact congrArg (fun p : WithConv (H →ₐ[R] T) ↦ p.ofConv x)
+      (mul_inv_cancel_left (toConv g) (toConv h))
+  have hi : Function.LeftInverse t I.canonicalMap := by
+    intro (z : H ⊗[I.coinvariants] H)
+    induction z using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+    | tmul x y =>
+      rw [canonicalMap_tmul, map_mul, ht]
+      simp only [t, lift_tmul, map_one, mul_one]
+      have hxy : (x ⊗ₜ[I.coinvariants] (1 : H)) * ((1 : H) ⊗ₜ[I.coinvariants] y) =
+          x ⊗ₜ[I.coinvariants] y := by
+        simpa only [mul_one, one_mul] using
+          (tmul_mul_tmul (R := I.coinvariants) x (1 : H) (1 : H) y)
+      exact hxy
+  exact hi.injective
 
 end TauCeti.HopfIdeal

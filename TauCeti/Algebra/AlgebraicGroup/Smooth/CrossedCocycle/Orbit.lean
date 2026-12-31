@@ -310,9 +310,9 @@ theorem faithfullyFlat_range_crossedCocycleOrbitHom
     (h : IsUnit (Nat.card Γ : k)) (c : CrossedCocycle (pointsAction ρ k)) :
     (crossedCocycleOrbitHom e c).range.val.toRingHom.FaithfullyFlat := by
   exact RingHom.faithfullyFlat_algebraMap_iff.mpr
-    ((crossedCocycleOrbitHom e c).faithfullyFlat_range_of_flat_of_isClopen
+    ((crossedCocycleOrbitHom e c).faithfullyFlat_range_of_flat_of_isClosed
       (e.smooth_crossedCocycleOrbitHom h c).flat
-      (e.isClopen_range_comap_crossedCocycleOrbitHom h.ne_zero c))
+      (e.isClopen_range_comap_crossedCocycleOrbitHom h.ne_zero c).isClosed)
 
 end IsAlgClosed
 

@@ -11,8 +11,11 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 public import TauCeti.RingTheory.Spectrum.Prime.Topology
 
+import Mathlib.Algebra.Algebra.Epi
+import Mathlib.Algebra.Algebra.Subalgebra.Operations
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
 import Mathlib.Tactic.Algebraize
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.RingHom.Flat
@@ -67,7 +70,7 @@ faithful flatness of its finite-type stages.
   whose prime-spectrum map hits every maximal ideal is faithfully flat.
 * `RingHom.FaithfullyFlat.isLocalizationAway_lift`: a flat ring homomorphism whose image on prime
   spectra is the basic open set `D(a)` is faithfully flat over the localization at `a`.
-* `AlgHom.faithfullyFlat_range_of_flat_of_isClopen`: a flat algebra map with clopen image
+* `AlgHom.faithfullyFlat_range_of_flat_of_isClosed`: a flat algebra map with closed image
   on prime spectra is faithfully flat over its range.
 * `RingHom.FaithfullyFlat.of_forall_finite_exists_restrict`: faithful flatness is detected on
   subrings containing any prescribed finite sets, by `RingHom.Flat.of_forall_finite_exists_restrict`
@@ -407,31 +410,36 @@ end TauCeti
 
 namespace AlgHom
 
-/-- If an algebra map is flat and its image on prime spectra is clopen, the target
+/-- If an algebra map is flat and its image on prime spectra is closed, the target
 is faithfully flat over the range of the map. -/
-public theorem faithfullyFlat_range_of_flat_of_isClopen {R A B : Type*}
+public theorem faithfullyFlat_range_of_flat_of_isClosed {R A B : Type*}
     [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     (f : A →ₐ[R] B) (hf : f.toRingHom.Flat)
-    (hc : IsClopen (Set.range (PrimeSpectrum.comap f.toRingHom))) :
+    (hc : IsClosed (Set.range (PrimeSpectrum.comap f.toRingHom))) :
     Module.FaithfullyFlat f.range B := by
-  obtain ⟨a, ha₀, ha⟩ := PrimeSpectrum.exists_idempotent_basicOpen_eq_of_isClopen hc
-  let L := Localization.Away a
-  have hu : IsUnit (f a) := (PrimeSpectrum.range_comap_subset_basicOpen_iff _ a).mp ha.subset
-  let l : L →ₐ[R] B := IsLocalization.Away.liftAlgHom (f := f) a hu
-  have hl : l.toRingHom.FaithfullyFlat := by
-    unfold l
-    rw [IsLocalization.Away.liftAlgHom_toRingHom]
-    exact RingHom.FaithfullyFlat.isLocalizationAway_lift hf ha L
-  have hl' (x : A) : l (algebraMap A L x) = f x := by
-    unfold l
-    rw [IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-  have hr : f.range = l.range := by
-    apply SetLike.coe_injective
-    have hs := IsLocalization.Away.algebraMap_surjective_of_isIdempotentElem (S := L) a ha₀
-    exact (congrArg Set.range (funext hl')).symm.trans (hs.range_comp l)
-  rw [hr]
-  exact RingHom.FaithfullyFlat.range (f := l) hl
+  let : Algebra A B := f.toAlgebra
+  let : Algebra A f.range := f.rangeRestrict.toAlgebra
+  have : IsScalarTower A f.range B := IsScalarTower.of_algebraMap_eq' rfl
+  have : Module.Flat A B := hf
+  have : Algebra.IsEpi A f.range :=
+    Algebra.isEpi_of_surjective_algebraMap A f.range f.rangeRestrict_surjective
+  have : Module.Flat f.range B :=
+    Module.Flat.of_linearEquiv (TensorProduct.lid' A f.range B).symm
+  apply Module.FaithfullyFlat.of_comap_surjective
+  intro p
+  have hp : PrimeSpectrum.comap f.rangeRestrict.toRingHom p ∈
+      Set.range (PrimeSpectrum.comap f.toRingHom) := by
+    have hker : RingHom.ker f.rangeRestrict.toRingHom = RingHom.ker f.toRingHom :=
+      AlgHom.ker_rangeRestrict f
+    rw [← hc.closure_eq, PrimeSpectrum.closure_range_comap, ← hker,
+      ← range_comap_of_surjective _ f.rangeRestrict.toRingHom
+        f.rangeRestrict_surjective]
+    exact Set.mem_range_self p
+  obtain ⟨q, hq⟩ := hp
+  refine ⟨q, PrimeSpectrum.comap_injective_of_surjective f.rangeRestrict.toRingHom
+    f.rangeRestrict_surjective ?_⟩
+  rw [← PrimeSpectrum.comap_comp_apply]
+  exact hq
 
 /-- The product of the principal localizations of a finite Zariski cover is a faithfully flat,
 finitely presented algebra extension. -/

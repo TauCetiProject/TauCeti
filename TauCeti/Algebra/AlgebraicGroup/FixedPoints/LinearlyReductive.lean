@@ -56,7 +56,7 @@ theorem linearlyReductiveCommHopfAlgProperty_fixedPoints
     ((fixedPointsHopfIdeal fun θ ↦ (ρ θ).asIso.hom).isLinearlyReductive_quotient_of_faithfullyFlat
       ((linearlyReductiveCommHopfAlgProperty_iff _ _).mp hL)
       (faithfullyFlat_coinvariants_fixedPointsHopfIdeal ρ hΘ)
-      (injective_canonicalMap_fixedPointsHopfIdeal ρ))
+      (injective_canonicalMap_fixedPointsHopfIdeal fun θ ↦ (ρ θ).asIso.hom))
 
 end CommHopfAlgCat
 

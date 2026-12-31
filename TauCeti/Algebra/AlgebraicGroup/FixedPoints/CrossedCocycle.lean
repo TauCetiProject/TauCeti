@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.FixedPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Descent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Orbit
 
@@ -27,7 +28,7 @@ the stabilizer is the fixed subgroup of the original action.
 * `range_mapDomain_mkFixedPoints_cocycleTwist`: the fixed points of the twisted action
   represent the stabilizer of the cocycle.
 * `injective_canonicalMap_fixedPointsHopfIdeal`: the canonical map for the fixed subgroup
-  of any monoid acting on a flat affine group over a commutative ring is injective.
+  of any family of endomorphisms of an affine group over a commutative ring is injective.
 * `range_crossedCocycleOrbitHom_eq_coinvariants`: the orbit ring of any cocycle is the
   coinvariant algebra of its stabilizer under the effectiveness hypothesis above.
 * `faithfullyFlat_coinvariants_fixedPointsHopfIdeal`: for a smooth affine group over a field
@@ -47,7 +48,7 @@ open _root_.CommHopfAlgCat (innerAut innerAut_asIso)
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u w w'
+universe u v w w'
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} {Θ : Type w} [Monoid Θ]
 
@@ -88,24 +89,41 @@ private theorem orbit_fibre_iff (e : (cocycleFunctor ρ).CorepresentableBy A)
     (CommAlgCat.hom_ext hgh)).symm, fun hgh ↦
     congrArg (fun c ↦ ((e.homEquiv (Y := .of R S)).symm c).hom) hgh.symm⟩
 
-/-- Let a monoid act on a flat affine group `Spec H` over a commutative ring `R`.
-For the ideal `I` of the fixed subgroup and its coinvariant algebra `B`, the canonical map
-`H ⊗[B] H → H ⊗[R] (H ⧸ I)` is injective. -/
-theorem injective_canonicalMap_fixedPointsHopfIdeal [Module.Flat R H]
-    (ρ : Θ →* Aut H) :
-    Function.Injective (fixedPointsHopfIdeal fun θ ↦ (ρ θ).asIso.hom).canonicalMap := by
-  -- The image monoid acts with the same fixed points and lies in the universe of H.
-  let σ : MonoidHom.mrange ρ →* Aut H := (MonoidHom.mrange ρ).subtype
-  have hI : fixedPointsHopfIdeal (fun θ ↦ (ρ θ).asIso.hom) =
-      fixedPointsHopfIdeal (fun γ ↦ (σ γ).asIso.hom) := by
-    rw [fixedPointsHopfIdeal_def, fixedPointsHopfIdeal_def]
-    exact ρ.mrangeRestrict_surjective.iSup_comp fun γ : MonoidHom.mrange ρ ↦
-      equalizerHopfIdeal (σ γ).asIso.hom (𝟙 H)
-  rw [hI]
-  let e := (cocycleFunctor.{u, u, u, u} σ).corepresentableBy
-  apply HopfIdeal.canonicalMap_injective_of_fibre_iff (crossedCocycleOrbitHom e 1)
+/-- For any family of endomorphisms of an affine group over a commutative ring, the
+canonical map over the coinvariants of the fixed subgroup is injective. For each endomorphism
+`F`, the displacement `g ↦ g * (F g)⁻¹` detects whether two points differ by a fixed point. -/
+theorem injective_canonicalMap_fixedPointsHopfIdeal {K : _root_.CommHopfAlgCat.{v} R}
+    {ι : Type w} (f : ι → (K ⟶ K)) :
+    Function.Injective (fixedPointsHopfIdeal f).canonicalMap := by
+  let I := fixedPointsHopfIdeal f
+  let d (i : ι) : WithConv (K →ₐ[R] K) :=
+    toConv (AlgHom.id R K) * (toConv ((f i).hom : K →ₐ[R] K))⁻¹
+  have hd (i : ι) (S : CommAlgCat.{v} R) (g : WithConv (K →ₐ[R] S)) :
+      toConv (g.ofConv.comp (d i).ofConv) = g * (BialgHom.mapDomain (f i).hom g)⁻¹ := by
+    rw [← AlgHom.mapValue_apply]
+    unfold d
+    rw [map_mul, map_inv, ← BialgHom.mapDomain_toConv, AlgHom.mapValue_apply,
+      ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+  have hf (i : ι) (S : CommAlgCat.{v} R) (g h : WithConv (K →ₐ[R] S)) :
+      g.ofConv.comp (d i).ofConv = h.ofConv.comp (d i).ofConv ↔
+        BialgHom.mapDomain (f i).hom (g⁻¹ * h) = g⁻¹ * h := by
+    rw [← toConv_injective.eq_iff, hd, hd, map_mul, map_inv, eq_mul_inv_iff_mul_eq,
+      mul_assoc, eq_inv_mul_iff_mul_eq]
+  have hr (i : ι) : (d i).ofConv.range ≤ I.coinvariants := by
+    apply HopfIdeal.range_le_coinvariants_of_constant_on_cosets
+    intro S g h hn
+    exact (hf i S g h).mpr
+      ((mem_quotientPointsSubgroup_fixedPointsHopfIdeal_iff f S _).mp hn i)
+  apply HopfIdeal.canonicalMap_injective_of_fibre_iff (I := I) I.coinvariants.val
   intro S g h
-  simpa only [cocycleTwist_one] using orbit_fibre_iff e 1 S g h
+  refine ⟨fun hgh ↦ ?_, fun hn ↦ AlgHom.ext fun x ↦ ?_⟩
+  · apply (mem_quotientPointsSubgroup_fixedPointsHopfIdeal_iff f S _).mpr
+    intro i
+    apply (hf i S g h).mp
+    exact AlgHom.ext fun a ↦ AlgHom.congr_fun hgh ⟨_, hr i ((d i).ofConv.mem_range_self a)⟩
+  · have he := HopfIdeal.ofConv_mul_apply_of_mem_coinvariants x.property g hn
+    rw [mul_inv_cancel_left] at he
+    exact he.symm
 
 -- Not a simp rule: the inclusion of the orbit ring must be effective.
 /-- If the inclusion of the orbit ring of a crossed cocycle is effective, the orbit ring
@@ -120,8 +138,7 @@ theorem range_crossedCocycleOrbitHom_eq_coinvariants
   symm
   apply HopfIdeal.coinvariants_eq_range_of_isEffective f.range.val hf
   intro S g h
-  rw [← AlgHom.cancel_right f.rangeRestrict_surjective, AlgHom.comp_assoc, AlgHom.comp_assoc,
-    f.val_comp_rangeRestrict, orbit_fibre_iff e c S g h]
+  rw [AlgHom.comp_val_range_eq_iff, orbit_fibre_iff e c S g h]
 
 variable {k : Type u} [Field k] {G : _root_.CommHopfAlgCat.{u} k}
   {Γ : Type w} [Group Γ] [Algebra.Smooth k G]

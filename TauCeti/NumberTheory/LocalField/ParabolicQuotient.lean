@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
@@ -27,6 +28,8 @@ parabolic induction from `P` is exact.
 
 * `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition.
 * `TauCeti.compactSpace_quotient_blockTriangularGroup`: `GL m F ⧸ P` is compact.
+* `TauCeti.compactSpace_quotient_glTitsSystem_subgroupB`: the full flag variety, described by the
+  standard Tits system of `GLₙ₊₁(F)`, is compact.
 -/
 
 public section
@@ -60,5 +63,13 @@ instance compactSpace_quotient_blockTriangularGroup {F : Type*} [Field F] [Valua
   refine Set.eq_univ_of_forall fun g ↦ ?_
   obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g
   exact Set.mul_mem_mul hk hp
+
+/-- The full flag variety `GLₙ₊₁(F) ⧸ B`, in its description by the Tits system, is compact. -/
+instance compactSpace_quotient_glTitsSystem_subgroupB {F : Type*} [Field F] [ValuativeRel F]
+    [TopologicalSpace F] [IsNonarchimedeanLocalField F] (n : ℕ) :
+    CompactSpace (GL (Fin (n + 1)) F ⧸ (glTitsSystem F n).subgroupB) := by
+  rw [glTitsSystem_subgroupB, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono
+    strictMono_id]
+  infer_instance
 
 end TauCeti
