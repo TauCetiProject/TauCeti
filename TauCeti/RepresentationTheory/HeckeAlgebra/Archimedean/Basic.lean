@@ -35,8 +35,9 @@ map `U(𝔤_ℂ) ⊗ 𝓡(K) → H(𝔤, K)`.
 
 ## Main results
 
-* `TauCeti.ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra`,
-  `TauCeti.mul_ofEnvelopingAlgebra_mem_archimedeanHeckeAlgebra`: stability under `U(𝔤_ℂ)`.
+* `TauCeti.ofLieAlgebra_mul_mem_archimedeanHeckeAlgebra`,
+  `TauCeti.ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra`,
+  `TauCeti.mul_ofEnvelopingAlgebra_mem_archimedeanHeckeAlgebra`: stability under `𝔤` and `U(𝔤_ℂ)`.
 * `TauCeti.haarDensity_mem_archimedeanHeckeAlgebra`: the densities of representative functions
   belong to `H(𝔤, K)`.
 
@@ -113,6 +114,18 @@ theorem mem_archimedeanHeckeAlgebra_iff {T : CompactlySupportedDistribution I G}
   rw [← Representation.mem_gFiniteSubmodule, ← Representation.mem_gFiniteSubmodule]
   exact Iff.rfl
 
+/-! The next two instances can be inferred. They are stated as shortcuts: without them, instance
+search does not find the ring structure of the unitization `ℂ ⊕ H(𝔤, K)` when it elaborates the type
+of linear maps between `H(𝔤, K)`-modules. -/
+
+instance archimedeanHeckeAlgebra.instIsScalarTower :
+    IsScalarTower ℂ (archimedeanHeckeAlgebra I K) (archimedeanHeckeAlgebra I K) :=
+  inferInstance
+
+instance archimedeanHeckeAlgebra.instSMulCommClass :
+    SMulCommClass ℂ (archimedeanHeckeAlgebra I K) (archimedeanHeckeAlgebra I K) :=
+  inferInstance
+
 /-- The Hecke algebra is stable under left translation by `K`. -/
 theorem delta_mul_mem_archimedeanHeckeAlgebra {k : G} (hk : k ∈ K)
     {T : CompactlySupportedDistribution I G}
@@ -164,7 +177,8 @@ private theorem supportedOn_ofLieAlgebra (X : GroupLieAlgebra I G) :
     ofLieAlgebra X ∈ supportedOn (K : Set G) :=
   supportedOn_mono (singleton_subset_iff.2 K.one_mem) (ofLieAlgebra_mem_supportedOn X)
 
-private theorem ofLieAlgebra_mul_mem (X : GroupLieAlgebra I G)
+/-- The Hecke algebra is stable under left multiplication by the Lie algebra. -/
+theorem ofLieAlgebra_mul_mem_archimedeanHeckeAlgebra (X : GroupLieAlgebra I G)
     {T : CompactlySupportedDistribution I G}
     (hT : T ∈ archimedeanHeckeAlgebra I K) :
     ofLieAlgebra X * T ∈ archimedeanHeckeAlgebra I K := by
@@ -204,7 +218,8 @@ theorem ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra
     ofEnvelopingAlgebra u * T ∈ archimedeanHeckeAlgebra I K :=
   Submodule.mem_leftOrder_iff.1 (ofEnvelopingAlgebra_mem
     (A := (archimedeanHeckeAlgebra I K).toSubmodule.leftOrder)
-    (fun X ↦ Submodule.mem_leftOrder_iff.2 fun _ ↦ ofLieAlgebra_mul_mem X) u) T hT
+    (fun X ↦ Submodule.mem_leftOrder_iff.2 fun _ ↦
+      ofLieAlgebra_mul_mem_archimedeanHeckeAlgebra X) u) T hT
 
 /-- The Hecke algebra is stable under multiplication by the enveloping algebra on the right. -/
 theorem mul_ofEnvelopingAlgebra_mem_archimedeanHeckeAlgebra {T : CompactlySupportedDistribution I G}

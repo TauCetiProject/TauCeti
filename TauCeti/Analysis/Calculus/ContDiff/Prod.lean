@@ -33,7 +33,8 @@ slice `f (χ t)` along a `Cⁿ` map `χ` of a family `f` jointly `Cⁿ` on `U ×
 `(t, x) ↦ f t x` pulled back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ`
 (`ContDiff.uncurry_comp_snd`), and so are its reflection in time `(t, x) ↦ -f (-t) x`
 (`ContDiff.uncurry_neg_comp_neg`) and its translate in time `(t, x) ↦ f (t + a) x`
-(`ContDiff.uncurry_comp_add_right`).
+(`ContDiff.uncurry_comp_add_right`). The spatial differential `(t, x) ↦ fderiv (f t) x` of a `Cⁿ`
+family is jointly `Cᵐ` for `m + 1 ≤ n` (`ContDiff.uncurry_fderiv`).
 
 The second and third derivatives of a product map `Prod.map g₁ g₂` act factorwise
 (`TauCeti.fderiv_fderiv_prodMap` and `TauCeti.fderiv_fderiv_fderiv_prodMap_apply`).
@@ -252,6 +253,14 @@ is moved by `a` is jointly `Cⁿ` when `H` is. -/
 theorem uncurry_comp_add_right {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f)) (a : T) :
     ContDiff 𝕜 n (Function.uncurry fun t ↦ f (t + a)) :=
   hf.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)
+
+/-- **The spatial differential of a jointly smooth family is jointly smooth**: if `(t, x) ↦ f t x`
+is `Cⁿ`, then `(t, x) ↦ fderiv 𝕜 (f t) x` is `Cᵐ` for `m + 1 ≤ n`. This is the global form of
+`ContDiffAt.fderiv_slice`. -/
+theorem uncurry_fderiv {m : WithTop ℕ∞} {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f))
+    (hmn : m + 1 ≤ n) : ContDiff 𝕜 m (Function.uncurry fun t ↦ fderiv 𝕜 (f t)) :=
+  ContDiff.fderiv (f := fun q : T × E ↦ f q.1)
+    (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd hmn
 
 end ContDiff
 

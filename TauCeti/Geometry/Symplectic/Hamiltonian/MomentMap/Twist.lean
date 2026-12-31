@@ -156,7 +156,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
 
-variable (I G) in
+omit [I.Boundaryless] in
+variable (I G) [BoundarylessManifold I G] in
 /-- The **moment twist** `x ↦ exp (k (μ x)) • x` of a map `k : 𝔤* → 𝔤`, for an action of a
 commutative Lie group `G` with Lie algebra `𝔤 = E` on `M` with moment map `μ : M → 𝔤*`: each point
 is moved by the group element that `k` assigns to its moment value. -/
@@ -165,28 +166,30 @@ def momentTwist (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (k : StrongDu
   mulInvariantExp (I := I) (G := G)
     (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra I G) • x
 
-omit [TopologicalSpace M] in
+omit [TopologicalSpace M] [I.Boundaryless] in
 /-- The moment twist of `k` moves `x` by `exp (k (μ x))`. -/
 @[simp]
-theorem momentTwist_apply (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (k : StrongDual ℝ E → E)
-    (x : M) :
+theorem momentTwist_apply [BoundarylessManifold I G] (μ : M → Module.Dual ℝ (GroupLieAlgebra I G))
+    (k : StrongDual ℝ E → E) (x : M) :
     momentTwist I G μ k x = mulInvariantExp (I := I) (G := G)
       (k (LinearMap.toContinuousLinearMap (μ x)) : GroupLieAlgebra I G) • x :=
   (rfl)
 
-omit [TopologicalSpace M] in
+omit [TopologicalSpace M] [I.Boundaryless] in
 /-- The moment twist of `k` fixes every point `x` at whose moment value `k` vanishes. -/
-theorem momentTwist_apply_of_eq_zero {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-    {k : StrongDual ℝ E → E} {x : M} (hx : k (LinearMap.toContinuousLinearMap (μ x)) = 0) :
+theorem momentTwist_apply_of_eq_zero [BoundarylessManifold I G]
+    {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} {k : StrongDual ℝ E → E} {x : M}
+    (hx : k (LinearMap.toContinuousLinearMap (μ x)) = 0) :
     momentTwist I G μ k x = x := by
   rw [momentTwist_apply, hx]
   -- The zero of `E` is the zero of the Lie algebra `𝔤 = E`.
   exact (congrArg (· • x) (mulInvariantExp_zero (I := I) (G := G))).trans (one_smul G x)
 
-omit [TopologicalSpace M] in
+omit [TopologicalSpace M] [I.Boundaryless] in
 /-- The moment twist of the zero map is the identity. -/
 @[simp]
-theorem momentTwist_zero (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) :
+theorem momentTwist_zero [BoundarylessManifold I G]
+    (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) :
     momentTwist I G μ 0 = id :=
   funext fun _ ↦ momentTwist_apply_of_eq_zero rfl
 
@@ -260,7 +263,9 @@ theorem mfderiv_momentTwist {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 section Invariant
 
-variable {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+omit [I.Boundaryless]
+
+variable [BoundarylessManifold I G] {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 omit [TopologicalSpace M] in
 /-- A moment twist preserves an invariant moment map. -/
