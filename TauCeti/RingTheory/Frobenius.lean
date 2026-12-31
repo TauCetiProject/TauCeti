@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Frobenius
 
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Invariant.Orbit.Finite
+import TauCeti.RingTheory.IntegralClosure.Action.Basic
 
 /-!
 # Frobenius elements for a group acting on a ring extension

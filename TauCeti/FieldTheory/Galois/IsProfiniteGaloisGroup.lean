@@ -11,10 +11,10 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.OpenSubgroup
-import TauCeti.FieldTheory.Fixed
 import TauCeti.FieldTheory.Galois.FiniteOrbit
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.GroupTheory.GroupAction.Effective
+import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
@@ -157,7 +157,10 @@ theorem fixedPoints_of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [Topological
     [FaithfulSMul Γ Ω]
     (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) :
     IsProfiniteGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω := by
-  have := TauCeti.FixedPoints.isGaloisGroup_subfield Γ Ω
+  -- The fixed ℤ-subalgebra and the fixed subfield have the same carrier of fixed points.
+  -- Both restrict the field operations and use the inclusion as algebra map.
+  have : IsGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω :=
+    TauCeti.FixedPoints.isGaloisGroup_subalgebra ℤ Ω Γ
   exact of_isOpen_stabilizer Γ (FixedPoints.subfield Γ Ω) Ω h
 
 section Basic

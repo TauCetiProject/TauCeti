@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.MellinTransform
+public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.Analysis.MellinTransform.Basic
 
 /-!
@@ -107,6 +107,19 @@ theorem mellinWeightedENorm_const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [Mod
     mellinWeightedENorm c (k • f) = ‖k‖ₑ * mellinWeightedENorm c f := by
   simp only [mellinWeightedENorm_def, Pi.smul_apply, eNorm_smul, mul_left_comm _ ‖k‖ₑ]
   exact lintegral_const_mul' _ _ eNorm_ne_top
+
+/-- The norm of `X_c` is the `L¹(ℝ)` norm of `x ^ c g(x)` in the variable `u = -log x`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.eLpNorm_one_exp_neg_rpow_smul
+    [NormedSpace ℝ E] {g : ℝ → E} (hg : AEStronglyMeasurable g multHaar) (c : ℝ) :
+    eLpNorm (fun u ↦ Real.exp (-u) ^ c • g (Real.exp (-u))) 1 volume =
+      mellinWeightedENorm c g := by
+  have hm : AEStronglyMeasurable (fun x : ℝ ↦ x ^ c • g x) multHaar :=
+    (by fun_prop : Measurable fun x : ℝ ↦ x ^ c).aestronglyMeasurable.smul hg
+  rw [eLpNorm_comp_exp_neg fun x ↦ x ^ c • g x, eLpNorm_one_eq_lintegral_eNorm hm,
+    mellinWeightedENorm_def, lintegral_multHaar_eq_setLIntegral]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
+  rw [eNorm_smul, Real.eNorm_of_nonneg (by positivity), ← mul_assoc,
+    ← ENNReal.ofReal_mul (by positivity), Real.rpow_sub_one hx.ne', inv_mul_eq_div]
 
 variable [NormedSpace ℂ E]
 

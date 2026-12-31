@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Invariant.Orbit.Finite
 
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.GroupTheory.GroupAction.Orbit.Finset
+import TauCeti.RingTheory.IntegralClosure.Action.Basic
 
 /-!
 # Minimal polynomials over a ring of invariants

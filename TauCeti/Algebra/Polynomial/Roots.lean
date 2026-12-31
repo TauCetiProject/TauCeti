@@ -128,6 +128,9 @@ Over a domain in which `-1` is not a square, for instance a semireal one (throug
 every degree `d` and number `e ≤ d` of roots with `d - e` even is attained, by
 `X ^ e * (X ^ 2 + 1) ^ ((d - e) / 2)` (`Polynomial.exists_natDegree_eq_and_card_roots_eq`).
 
+For a monoid acting on a domain by algebra endomorphisms, the orbit of a root of a polynomial
+over the base ring consists of roots of the same polynomial (`Polynomial.orbit_subset_rootSet`).
+
 Over an ordered ring, every root of `p` lies strictly inside the interval of radius one more than
 the sum of the absolute values of the distinct roots (`Polynomial.abs_lt_sum_abs_roots_add_one`).
 -/
@@ -924,6 +927,15 @@ theorem prod_X_sub_C_dvd_iff {R : Type*} [CommRing R] [NoZeroDivisors R] {s : Fi
 end Finset
 
 namespace Polynomial
+
+/-- In a domain, the orbit of a root under a monoid acting by algebra endomorphisms consists
+of roots of the same polynomial. -/
+theorem orbit_subset_rootSet {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+    [IsDomain B] {G : Type*} [Monoid G]
+    [MulSemiringAction G B] [SMulCommClass G A B] (p : A[X]) {x : B}
+    (hx : x ∈ p.rootSet B) : MulAction.orbit G x ⊆ p.rootSet B := by
+  rintro _ ⟨g, rfl⟩
+  exact smul_mem_rootSet g hx
 
 /-- The product of the linear factors at a finite family of distinct roots of `p` in a domain `S`
 divides the base change of `p` to `S`. -/

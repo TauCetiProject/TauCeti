@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # Group actions on integral closures
@@ -20,6 +21,8 @@ action on `integralClosure A L`, so that faithfulness passes from `L ≃ₐ[K] L
 
 ## Main results
 
+* `IsIntegral.finite_orbit`: in a domain, an integral element has finite orbit under a monoid
+  acting by algebra endomorphisms.
 * `AlgEquiv.restrictScalars_smul_integralClosure`: restricting scalars of `σ : L ≃ₐ[E] L` does
   not change its action on `integralClosure A L`.
 * `TauCeti.faithfulSMul_algEquiv_integralClosure_of_isScalarTower`: in a tower `L / E / K`, a
@@ -34,6 +37,14 @@ action on `integralClosure A L`, so that faithfulness passes from `L ≃ₐ[K] L
 -/
 
 public section
+
+/-- **In a domain, an integral element has a finite orbit** under every monoid acting by algebra
+endomorphisms. -/
+theorem IsIntegral.finite_orbit {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+    [IsDomain B] (G : Type*) [Monoid G] [MulSemiringAction G B]
+    [SMulCommClass G A B] {x : B} (hx : IsIntegral A x) : (MulAction.orbit G x).Finite := by
+  obtain ⟨p, hp, hpx⟩ := hx
+  exact (p.rootSet B).toFinite.subset (p.orbit_subset_rootSet (hp.mem_rootSet.mpr hpx))
 
 /-- Restricting the scalars of an automorphism along `L / E / K` does not change its action on
 `integralClosure A L`. -/

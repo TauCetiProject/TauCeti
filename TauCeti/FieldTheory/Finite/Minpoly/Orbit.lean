@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.FrobeniusOrbit
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.Data.Nat.ModEq
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.RingTheory.IntegralClosure.Action.Basic
 import TauCeti.RingTheory.Invariant.Minpoly
 
 /-!

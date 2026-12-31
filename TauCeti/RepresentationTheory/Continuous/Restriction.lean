@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.TopRep
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # Restriction of continuous representations
@@ -15,6 +16,7 @@ along monoid homomorphisms.
 
 ## Main results
 
+* `ContRepresentation.toRepresentation_restrict`: restriction commutes with forgetting continuity.
 * `ContRepresentation.restrict_trivial`: restriction of a trivial representation is trivial on
   the nose.
 * `TopRep.full_res`: restriction along a surjective monoid homomorphism is full; it is always
@@ -38,6 +40,14 @@ to this equality gives the corresponding equality of objects of `TopRep`. -/
 @[simp]
 lemma restrict_trivial {H : Type*} [Monoid H] (f : H →* G) :
     (trivial R G V).restrict f = trivial R H V := (rfl)
+
+variable {R G V} in
+/-- The representation underlying a restriction is the composite with the homomorphism. -/
+@[simp]
+theorem toRepresentation_restrict {H : Type*} [Monoid H] (π : ContRepresentation R G V)
+    (f : H →* G) : (π.restrict f).toRepresentation = π.toRepresentation.comp f := by
+  ext h v
+  rw [toRepresentation_apply, restrict_apply_apply, MonoidHom.comp_apply, toRepresentation_apply]
 
 end ContRepresentation
 

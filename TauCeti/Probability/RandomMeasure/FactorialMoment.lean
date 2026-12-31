@@ -16,7 +16,6 @@ import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.PointMeasure.Factorial
 
@@ -344,39 +343,22 @@ theorem isProductDensity_iff_factorialCountMoment {P : Measure Ω}
     .of_forall fun ω ↦ ((measure_mono subset_closure).trans_lt (hBc j).measure_lt_top).ne
   refine ⟨fun h m B c hB hd ↦
     h.lintegral_factorialCountMoment hN (fun j ↦ (hB j).1) (fun j ↦ (hB j).2) hd c, fun h ↦ ?_⟩
-  refine ⟨hρ, ?_⟩
-  set α := P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) n
-  set ν := (Measure.pi fun _ : Fin n ↦ μ).withDensity ρ
   -- Cut the windows down to the closures of a compact covering, so that they are bounded.
-  set V : ℕ → Set S := fun k ↦ W k ∩ closure (compactCovering S k)
   have hCmono : Monotone fun k ↦ closure (compactCovering S k) :=
     (monotone_closure S).comp (compactCovering_subset S)
-  have hVboxU : ⋃ k, univ.pi (fun _ : Fin n ↦ V k) = univ := by
-    rw [iUnion_univ_pi_of_monotone fun _ ↦ hWmono.inter hCmono,
-      iUnion_inter_of_monotone hWmono hCmono, hWU, iUnion_closure_compactCovering, inter_univ,
-      Set.pi_univ]
-  refine (ext_iff_of_iUnion_eq_univ hVboxU).2 fun k ↦ ?_
-  have hVm : MeasurableSet (V k) := (hWm k).inter isClosed_closure.measurableSet
-  have : IsFiniteMeasure (ν.restrict (univ.pi fun _ : Fin n ↦ V k)) := by
-    refine isFiniteMeasure_restrict.2
-      ((measure_mono (Set.pi_mono fun _ _ ↦ inter_subset_left)).trans_lt ?_).ne
-    rw [withDensity_apply _ (.univ_pi fun _ ↦ hWm k)]
-    exact hWfin k
-  refine (ext_pi (μ := ν.restrict (univ.pi fun _ : Fin n ↦ V k))
-      (ν := α.restrict (univ.pi fun _ : Fin n ↦ V k)) fun A hA ↦ ?_).symm
+  refine ⟨hρ, (ext_of_univ_pi_of_disjoint (W := fun k ↦ W k ∩ closure (compactCovering S k))
+    (fun k ↦ (hWm k).inter isClosed_closure.measurableSet) (hWmono.inter hCmono)
+    (by rw [iUnion_inter_of_monotone hWmono hCmono, hWU, iUnion_closure_compactCovering,
+      inter_univ])
+    (fun k ↦ ((measure_mono (Set.pi_mono fun _ _ ↦ inter_subset_left)).trans_lt
+      (by rw [withDensity_apply _ (.univ_pi fun _ ↦ hWm k)]; exact hWfin k)).ne)
+    fun k m B c hBm hBW hBd ↦ ?_).symm⟩
+  have hBc (j : Fin m) : IsCompact (closure (B j)) :=
+    (isCompact_compactCovering S k).closure.closure_of_subset ((hBW j).trans inter_subset_right)
   symm
-  refine apply_univ_pi_eq_of_disjoint hA fun m B c hB hd ↦ ?_
-  have hBm (j : Fin m) : MeasurableSet (B j ∩ V k) := (hB j).inter hVm
-  have hBc (j : Fin m) : IsCompact (closure (B j ∩ V k)) :=
-    (isCompact_compactCovering S k).closure.closure_of_subset
-      (inter_subset_right.trans inter_subset_right)
-  have hBd : Pairwise (Function.onFun Disjoint fun j ↦ B j ∩ V k) :=
-    hd.mono fun _ _ hdj ↦ hdj.mono inter_subset_left inter_subset_left
-  rw [restrict_apply (.univ_pi fun i ↦ hB (c i)), restrict_apply (.univ_pi fun i ↦ hB (c i)),
-    ← pi_inter_distrib,
-    factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN hBm
+  rw [factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN hBm
       (hfin_of_compact hBc) hBd c,
-    h m (fun j ↦ B j ∩ V k) c (fun j ↦ ⟨hBm j, hBc j⟩) hBd,
+    h m B c (fun j ↦ ⟨hBm j, hBc j⟩) hBd,
     withDensity_apply _ (.univ_pi fun i ↦ hBm (c i))]
 
 open TauCeti

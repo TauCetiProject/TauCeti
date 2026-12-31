@@ -7,12 +7,13 @@ module
 
 public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.FieldTheory.Relrank
+public import TauCeti.FieldTheory.Galois.FiniteOrbit
 public import TauCeti.FieldTheory.Galois.FixedField
 
 import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.FieldTheory.Galois.FiniteOrbit
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.RingTheory.Invariant.Minpoly
 
 /-!
 # Fixed fields of subgroups of finite index
@@ -26,8 +27,8 @@ In particular, whenever `M` is algebraic over `M^U`, the extension `M / M^U` is 
 minimal polynomial over the fixed field of a finite group, with finiteness of the group replaced by
 finiteness of a single orbit. The integrality criterion is the fixed-field case of
 `TauCeti.RingTheory.Invariant.Orbit.Finite`. The minimal polynomial, root set, degree and
-separability statements specialize `TauCeti.RingTheory.Invariant.Minpoly`. The Galois statement
-specializes `TauCeti.FieldTheory.Galois.FiniteOrbit`.
+separability statements specialize `TauCeti.RingTheory.Invariant.Minpoly`. The Galois instance
+is in `TauCeti.FieldTheory.Galois.FiniteOrbit`.
 
 For subgroups `V ≤ U` with `[U : V]` finite, every element of `M^V` has stabilizer containing
 `V`, so its degree over `M^U` divides `[U : V]`. By the primitive element theorem `M^V / M^U` is
@@ -42,8 +43,6 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 
 ## Main results
 
-* `IntermediateField.isGalois_fixedField_of_isAlgebraic`: if `M` is algebraic over `M^U` (in
-  particular whenever `M / K` is algebraic), then `M / M^U` is Galois.
 * `IntermediateField.isSeparable_extendScalars_fixedField`: for `V ≤ U`, an integral
   `M^V / M^U` is separable.
 * `IntermediateField.finiteDimensional_fixedField_of_relIndex_ne_zero` and
@@ -72,15 +71,6 @@ open Polynomial MulAction
 namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
-
-variable (U : Subgroup (M ≃ₐ[K] M)) in
-/-- **Infinite Artin's theorem**: if `M` is algebraic over the fixed field `M^U` of a subgroup `U`
-of `Aut_K(M)` (in particular whenever `M / K` is algebraic), then `M / M^U` is Galois. Every
-element of `M` is integral over `M^U`, so its `U`-orbit is finite and its minimal polynomial over
-`M^U` splits as the separable product of `X - y` over that orbit. -/
-instance (priority := low) isGalois_fixedField_of_isAlgebraic
-    [Algebra.IsAlgebraic (fixedField U) M] : IsGalois (fixedField U) M :=
-  TauCeti.Algebra.IsInvariant.isGalois_of_isAlgebraic _ U
 
 section FiniteIndex
 
