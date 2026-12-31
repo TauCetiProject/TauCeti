@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Group
 import TauCeti.Order.Filter.AtTopBot.Finset
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Empty-domain, finite-support, Cauchy-vanishing, and regrouping lemmas for `HasProdUniformlyOn`
@@ -47,6 +49,11 @@ uniform and locally uniform infinite products and sums on a set `s`:
   equivalence preserves uniform and locally uniform convergence to the same limit function.
 * `HasProdLocallyUniformlyOn.congr_of_eqOn` / `HasSumLocallyUniformlyOn.congr_of_eqOn`: locally
   uniform convergence passes to factors (terms) and limits that agree on `s`.
+* `HasSumUniformlyOn.clm_apply_of_isCompact`: applying a jointly continuous family of continuous
+  linear maps termwise preserves uniform convergence of a series on a compact set where its sum is
+  continuous.
+* `HasSumUniformlyOn.prodMk_same`: two series converging uniformly on `s` over the same index type
+  converge jointly, as a series of pairs, to the pair of their sums.
 -/
 
 public section
@@ -223,3 +230,26 @@ theorem HasProdLocallyUniformlyOn.congr_of_eqOn {ι β α : Type*} [CommMonoid �
     (h : HasProdLocallyUniformlyOn f g s) (hf : ∀ i, EqOn (f i) (f' i) s) (hg : EqOn g g' s) :
     HasProdLocallyUniformlyOn f' g' s :=
   (TendstoLocallyUniformlyOn.congr h (eqOn_fun_finsetProd hf)).congr_right hg
+
+/-- Applying a jointly continuous family of continuous linear maps to a series converging uniformly
+on a compact set, where its sum is continuous, preserves uniform convergence there. -/
+theorem HasSumUniformlyOn.clm_apply_of_isCompact {ι α R E H : Type*} [UniformSpace α]
+    [Semiring R] [AddCommMonoid E] [UniformSpace E] [Module R E]
+    [AddCommMonoid H] [UniformSpace H] [Module R H]
+    {u : ι → α → E} {v : α → E} {L : α → E →L[R] H} {s : Set α}
+    (h : HasSumUniformlyOn u v s) (hs : IsCompact s)
+    (hL : Continuous (fun q : α × E ↦ L q.1 q.2)) (hv : ContinuousOn v s) :
+    HasSumUniformlyOn (fun n x ↦ L x (u n x)) (fun x ↦ L x (v x)) s := by
+  apply hasSumUniformlyOn_iff_tendstoUniformlyOn.mpr
+  simpa only [map_sum] using
+    hs.tendstoUniformlyOn_comp_prodMk_of_continuous hL hv h.tendstoUniformlyOn
+
+/-- Two series converging uniformly on `s` over the same index type converge jointly on `s`, as a
+series of pairs, to the pair of their sums. -/
+theorem HasSumUniformlyOn.prodMk_same {ι α E H : Type*} [AddCommMonoid E] [UniformSpace E]
+    [AddCommMonoid H] [UniformSpace H] {u : ι → α → E} {v : α → E}
+    {u' : ι → α → H} {v' : α → H} {s : Set α} (h : HasSumUniformlyOn u v s)
+    (h' : HasSumUniformlyOn u' v' s) :
+    HasSumUniformlyOn (fun n x ↦ (u n x, u' n x)) (fun x ↦ (v x, v' x)) s := by
+  apply hasSumUniformlyOn_iff_tendstoUniformlyOn.mpr
+  simpa only [← prod_mk_sum] using h.tendstoUniformlyOn.prodMk_same h'.tendstoUniformlyOn

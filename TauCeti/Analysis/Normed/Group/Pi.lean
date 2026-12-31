@@ -23,6 +23,9 @@ preserves the norm (`Pi.norm_mul_of_forall_norm_eq_one`). Replacing a coordinate
 closed ball of radius `R` about `0` by an element of norm at most `R` stays in that ball
 (`Pi.norm_update_le`).
 
+If `r * ‖u i‖ ≤ C` for every coordinate `i`, with `0 < r` and `0 ≤ C`, then `‖u‖ ≤ C / r`
+(`TauCeti.pi_norm_le_div_of_forall_mul_norm_le`).
+
 Over an arbitrary index type, every coordinate of `Pi.single i c` has norm at most `‖c‖`
 (`Pi.norm_single_apply_le`).
 
@@ -46,6 +49,15 @@ satisfies `x i ^ 2 ≤ x ⬝ᵥ x`, so `x ⬝ᵥ x ≤ B ^ 2` with `0 ≤ B` giv
 -/
 
 public section
+
+/-- If `r * ‖u i‖ ≤ C` for all `i`, where `0 < r` and `0 ≤ C`, then the sup norm satisfies
+`‖u‖ ≤ C / r`. -/
+theorem TauCeti.pi_norm_le_div_of_forall_mul_norm_le {ι : Type*} [Fintype ι] {E : ι → Type*}
+    [∀ i, SeminormedAddGroup (E i)] {u : ∀ i, E i} {C r : ℝ} (hC0 : 0 ≤ C) (hr : 0 < r)
+    (h : ∀ i, r * ‖u i‖ ≤ C) :
+    ‖u‖ ≤ C / r := by
+  refine (pi_norm_le_iff_of_nonneg (div_nonneg hC0 hr.le)).2 fun i ↦ ?_
+  exact (le_div_iff₀ hr).2 (by simpa [mul_comm] using h i)
 
 /-- The norm on a nonempty finite product of seminormed groups is attained at some coordinate. -/
 theorem Pi.exists_norm_apply_eq_norm {ι : Type*} [Fintype ι] [Nonempty ι] {E : ι → Type*}
@@ -138,7 +150,8 @@ theorem Pi.abs_sub_eq_two_mul_norm_single_sub_single {ι : Type*} [Fintype ι] [
   rw [← dist_eq_norm, dist_single_single i j _ _ hij]
   norm_num [hij, hij.symm]
 
-/-- In the sup norm, a row of coefficients against a vector: `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖`. -/
+/-- The norm of a finite sum of coordinatewise products is bounded by the sum of the coefficient
+norms times the sup norm of the vector. -/
 theorem Pi.norm_sum_mul_le {ι : Type*} [Fintype ι] {E : Type*} [NonUnitalSeminormedRing E]
     (a w : ι → E) :
     ‖∑ j, a j * w j‖ ≤ (∑ j, ‖a j‖) * ‖w‖ := by

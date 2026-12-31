@@ -1,0 +1,457 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.Analytic
+public import Mathlib.Analysis.Fourier.AddCircle
+public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+public import TauCeti.Topology.Algebra.Module.Matrix
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Topology.ContinuousOn.Prod
+import TauCeti.Topology.Algebra.InfiniteSum.UniformOn
+
+/-!
+# Fourier recovery for the common parabolic gauge
+
+This file proves coefficient decay and pointwise or locally uniform Fourier recovery for the
+common periodic gauge and then transports the undifferentiated series back to the actual function.
+-/
+
+public section
+
+noncomputable section
+
+open Complex Filter Laplacian MeasureTheory Set
+open scoped ContDiff Interval Matrix Matrix.Norms.Elementwise UpperHalfPlane
+
+namespace TauCeti.ParabolicFourierODE
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- Joint smoothness restricted to one period rectangle. -/
+theorem IsRealAnalytic.gaugeIntegrand_contDiffOn {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F)
+    (B : Matrix ι ι ℂ) (w : ℝ) :
+    ContDiffOn ℝ ∞ (fun p : ℝ × ℝ ↦ gaugeIntegrand B F p.1 p.2)
+      (Ioi 0 ×ˢ [[0, w]]) :=
+  (hF.gaugeIntegrand_contDiffOn_global B).mono fun p hp ↦ ⟨hp.1, Set.mem_univ p.2⟩
+
+/-- The width-normalized coefficient obtained by integrating one gauged period. -/
+public def modeCoeff (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) : ι → ℂ :=
+  ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x
+
+/-- Equation for the width-normalized mode coefficient. -/
+theorem modeCoeff_def (w : ℝ) (B : Matrix ι ι ℂ) (F : ℍ → ι → ℂ) (y : ℝ) :
+    modeCoeff w B F y =
+      ((w : ℂ)⁻¹) • ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x :=
+  modeCoeff.eq_def w B F y
+
+/-- A shifted matrix-mode coefficient is the ordinary scalar Fourier coefficient of each
+coordinate of the common zero-mode gauge, whenever the shifted gauged slice is interval integrable
+over one period. -/
+theorem modeCoeff_apply_eq_fourierCoeffOn {F : ℍ → ι → ℂ} {w : ℝ} (hw : 0 < w)
+    (A : Matrix ι ι ℂ) {y : ℝ} (n : ℤ)
+    (hint : IntervalIntegrable (gaugeIntegrand (modeMatrix w A n) F y) volume 0 w) (i : ι) :
+    modeCoeff w (modeMatrix w A n) F y i =
+      AddCircle.fourierCoeffOn hw
+        (fun x : ℝ ↦ gaugeIntegrand (modeMatrix w A 0) F y x i) n := by
+  rw [modeCoeff_def, AddCircle.fourierCoeffOn_eq_integral]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  congr 1
+  · norm_num
+  let L := ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) i
+  have hproj := L.intervalIntegral_comp_comm hint
+  simp only [L, ContinuousLinearMap.proj_apply] at hproj
+  rw [← hproj]
+  apply intervalIntegral.integral_congr
+  intro x _hx
+  simp only
+  rw [gaugeIntegrand_def, gaugeIntegrand_def, gaugeKernel_modeMatrix_eq, Matrix.smul_mulVec]
+  simp only [Pi.smul_apply, smul_eq_mul, AddCircle.fourier_coe_apply, Int.cast_neg]
+  congr 1
+  push_cast
+  ring_nf
+
+/-- For an actual real-analytic function, a shifted matrix-mode coefficient is the ordinary scalar
+Fourier coefficient of each coordinate of the common zero-mode gauge. -/
+theorem IsRealAnalytic.modeCoeff_apply_eq_fourierCoeffOn {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w) (A : Matrix ι ι ℂ)
+    {y : ℝ} (hy : 0 < y) (n : ℤ) (i : ι) :
+    modeCoeff w (modeMatrix w A n) F y i =
+      AddCircle.fourierCoeffOn hw
+        (fun x : ℝ ↦ gaugeIntegrand (modeMatrix w A 0) F y x i) n :=
+  TauCeti.ParabolicFourierODE.modeCoeff_apply_eq_fourierCoeffOn hw A n
+    ((hF.gaugeIntegrand_contDiff (modeMatrix w A n) hy).continuous.intervalIntegrable 0 w) i
+
+/-- The Fourier coefficient of the first horizontal derivative of the common gauge is the
+shifted coefficient multiplied by the scalar Fourier frequency. -/
+theorem IsRealAnalytic.fourierCoeffOn_gaugeHorizontalDerivative_apply
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y)
+    (n : ℤ) (i : ι) :
+    AddCircle.fourierCoeffOn hw
+        (fun x : ℝ ↦ gaugeHorizontalDerivative (modeMatrix w A 0) F y x i) n =
+      (2 * Real.pi * I * n / w : ℂ) * modeCoeff w (modeMatrix w A n) F y i := by
+  let p : ℝ → ℂ := fun x ↦ gaugeIntegrand (modeMatrix w A 0) F y x i
+  have hp : Function.Periodic p w := fun x ↦ by
+    exact congrFun (hcov.gaugeIntegrand_add_width hw.ne' 0 x y hy) i
+  have hsmooth : ContDiff ℝ 1 p :=
+    (contDiff_pi.1 (hF.gaugeIntegrand_contDiff (modeMatrix w A 0) hy) i).of_le (by simp)
+  have hd : iteratedDeriv 1 p =
+      fun x ↦ gaugeHorizontalDerivative (modeMatrix w A 0) F y x i := by
+    funext x
+    simp only [iteratedDeriv_one]
+    have hi := hasDerivAt_pi.1
+      (hF.hasDerivAt_gaugeIntegrand_horizontal (modeMatrix w A 0) hy x) i
+    simpa only [p] using hi.deriv
+  have hrel := TauCeti.fourierCoeffOn_iteratedDeriv (hT := ⟨hw⟩)
+    hsmooth hp 0 n (j := 1) le_rfl
+  rw [hd] at hrel
+  simpa only [zero_add, pow_one,
+    hF.modeCoeff_apply_eq_fourierCoeffOn hw A hy n i] using hrel
+
+/-- The Fourier coefficient of the second horizontal derivative of the common gauge is the
+shifted coefficient multiplied by the square of the scalar Fourier frequency. -/
+theorem IsRealAnalytic.fourierCoeffOn_gaugeHorizontalSecondDerivative_apply
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y)
+    (n : ℤ) (i : ι) :
+    AddCircle.fourierCoeffOn hw
+        (fun x : ℝ ↦ gaugeHorizontalSecondDerivative (modeMatrix w A 0) F y x i) n =
+      (2 * Real.pi * I * n / w : ℂ) ^ 2 * modeCoeff w (modeMatrix w A n) F y i := by
+  let p : ℝ → ℂ := fun x ↦ gaugeIntegrand (modeMatrix w A 0) F y x i
+  have hp : Function.Periodic p w := fun x ↦ by
+    exact congrFun (hcov.gaugeIntegrand_add_width hw.ne' 0 x y hy) i
+  have hsmooth : ContDiff ℝ 2 p :=
+    (contDiff_pi.1 (hF.gaugeIntegrand_contDiff (modeMatrix w A 0) hy) i).of_le (by simp)
+  have hd1 : deriv p =
+      fun x ↦ gaugeHorizontalDerivative (modeMatrix w A 0) F y x i := by
+    funext x
+    have hi := hasDerivAt_pi.1
+      (hF.hasDerivAt_gaugeIntegrand_horizontal (modeMatrix w A 0) hy x) i
+    simpa only [p] using hi.deriv
+  have hd2 : iteratedDeriv 2 p =
+      fun x ↦ gaugeHorizontalSecondDerivative (modeMatrix w A 0) F y x i := by
+    funext x
+    rw [show (2 : ℕ) = 1 + 1 by norm_num, iteratedDeriv_succ, iteratedDeriv_one, hd1]
+    have hi := hasDerivAt_pi.1
+      (hF.hasDerivAt_gaugeHorizontalDerivative (modeMatrix w A 0) hy x) i
+    exact hi.deriv
+  have hrel := TauCeti.fourierCoeffOn_iteratedDeriv (hT := ⟨hw⟩)
+    hsmooth hp 0 n (j := 2) le_rfl
+  rw [hd2] at hrel
+  simpa only [zero_add,
+    hF.modeCoeff_apply_eq_fourierCoeffOn hw A hy n i] using hrel
+
+/-- The frequency-weighted shifted coefficients recover the first horizontal derivative of the
+common gauge at every real horizontal coordinate. -/
+theorem IsRealAnalytic.hasSum_fourier_smul_frequency_modeCoeff
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y)
+    (x : ℝ) :
+    HasSum (fun n : ℤ ↦ AddCircle.fourier n (x : AddCircle (w - 0)) •
+        ((2 * Real.pi * I * n / w : ℂ) • modeCoeff w (modeMatrix w A n) F y))
+      (gaugeHorizontalDerivative (modeMatrix w A 0) F y x) := by
+  refine Pi.hasSum.2 fun i ↦ ?_
+  let p : ℝ → ℂ := fun t ↦ gaugeHorizontalDerivative (modeMatrix w A 0) F y t i
+  have hp : Function.Periodic p w := fun t ↦ by
+    exact congrFun (hF.gaugeHorizontalDerivative_add_width hw.ne' hcov 0 t y hy) i
+  have hsmooth : ContDiff ℝ ∞ p :=
+    contDiff_pi.1 (hF.gaugeHorizontalDerivative_contDiff (modeMatrix w A 0) hy) i
+  have hseries := hp.hasSum_fourier_smul_fourierCoeffOn_of_contDiff hw
+    (hsmooth.of_le (by simp)) x
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hw p n =
+      (2 * Real.pi * I * n / w : ℂ) * modeCoeff w (modeMatrix w A n) F y i := by
+    simpa only [p] using hF.fourierCoeffOn_gaugeHorizontalDerivative_apply hw hcov hy n i
+  simpa only [Pi.smul_apply, smul_eq_mul, hcoeff, p] using hseries
+
+/-- The square-frequency-weighted shifted coefficients recover the second horizontal derivative
+of the common gauge at every real horizontal coordinate. -/
+theorem IsRealAnalytic.hasSum_fourier_smul_frequency_sq_modeCoeff
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y)
+    (x : ℝ) :
+    HasSum (fun n : ℤ ↦ AddCircle.fourier n (x : AddCircle (w - 0)) •
+        ((2 * Real.pi * I * n / w : ℂ) ^ 2 • modeCoeff w (modeMatrix w A n) F y))
+      (gaugeHorizontalSecondDerivative (modeMatrix w A 0) F y x) := by
+  refine Pi.hasSum.2 fun i ↦ ?_
+  let p : ℝ → ℂ := fun t ↦ gaugeHorizontalSecondDerivative (modeMatrix w A 0) F y t i
+  have hp : Function.Periodic p w := fun t ↦ by
+    exact congrFun (hF.gaugeHorizontalSecondDerivative_add_width hw.ne' hcov 0 t y hy) i
+  have hsmooth : ContDiff ℝ ∞ p :=
+    contDiff_pi.1 (hF.gaugeHorizontalSecondDerivative_contDiff (modeMatrix w A 0) hy) i
+  have hseries := hp.hasSum_fourier_smul_fourierCoeffOn_of_contDiff hw
+    (hsmooth.of_le (by simp)) x
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hw p n =
+      (2 * Real.pi * I * n / w : ℂ) ^ 2 * modeCoeff w (modeMatrix w A n) F y i := by
+    simpa only [p] using hF.fourierCoeffOn_gaugeHorizontalSecondDerivative_apply hw hcov hy n i
+  simpa only [Pi.smul_apply, smul_eq_mul, hcoeff, p] using hseries
+
+/-- At every positive height, each coordinate of the shifted matrix-mode coefficients is
+absolutely summable over the integer frequencies. -/
+theorem IsRealAnalytic.summable_modeCoeff_apply {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w) {A : Matrix ι ι ℂ}
+    (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y) (i : ι) :
+    Summable (fun n : ℤ ↦ modeCoeff w (modeMatrix w A n) F y i) := by
+  let p : ℝ → ℂ := fun x ↦ gaugeIntegrand (modeMatrix w A 0) F y x i
+  have hp : Function.Periodic p w := fun x ↦ by
+    exact congrFun (hcov.gaugeIntegrand_add_width hw.ne' 0 x y hy) i
+  have hsmooth : ContDiff ℝ 2 p :=
+    (contDiff_pi.1 (hF.gaugeIntegrand_contDiff (modeMatrix w A 0) hy) i).of_le (by simp)
+  refine (summable_fourierCoeffOn_of_contDiff hw hp hsmooth).congr fun n ↦ ?_
+  simpa only [p] using (hF.modeCoeff_apply_eq_fourierCoeffOn hw A hy n i).symm
+
+/-- At every real horizontal coordinate, the scalar Fourier series of the common zero-mode gauge
+recovers each coordinate pointwise. -/
+theorem IsRealAnalytic.hasSum_fourier_mul_modeCoeff_apply {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w) {A : Matrix ι ι ℂ}
+    (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y) (x : ℝ) (i : ι) :
+    HasSum (fun n : ℤ ↦ AddCircle.fourier n (x : AddCircle (w - 0)) *
+        modeCoeff w (modeMatrix w A n) F y i)
+      (gaugeIntegrand (modeMatrix w A 0) F y x i) := by
+  let p : ℝ → ℂ := fun t ↦ gaugeIntegrand (modeMatrix w A 0) F y t i
+  have hp : Function.Periodic p w := fun t ↦
+    congrFun (hcov.gaugeIntegrand_add_width hw.ne' 0 t y hy) i
+  have hsmooth : ContDiff ℝ ∞ p :=
+    contDiff_pi.1 (hF.gaugeIntegrand_contDiff (modeMatrix w A 0) hy) i
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hw p n =
+      modeCoeff w (modeMatrix w A n) F y i := by
+    simpa only [p] using (hF.modeCoeff_apply_eq_fourierCoeffOn hw A hy n i).symm
+  have hseries := hp.hasSum_fourier_smul_fourierCoeffOn_of_contDiff hw
+    (hsmooth.of_le (by simp)) x
+  simpa only [smul_eq_mul, hcoeff, p] using hseries
+
+/-- Vector-valued gauged recovery at every real horizontal coordinate, assembled from the coordinate
+Fourier series. -/
+theorem IsRealAnalytic.hasSum_fourier_smul_modeCoeff {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w) {A : Matrix ι ι ℂ}
+    (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y) (x : ℝ) :
+    HasSum (fun n : ℤ ↦ AddCircle.fourier n (x : AddCircle (w - 0)) •
+        modeCoeff w (modeMatrix w A n) F y)
+      (gaugeIntegrand (modeMatrix w A 0) F y x) := by
+  refine Pi.hasSum.2 fun i ↦ ?_
+  simpa only [Pi.smul_apply, smul_eq_mul] using
+    hF.hasSum_fourier_mul_modeCoeff_apply hw hcov hy x i
+
+/-- On every closed positive-height strip, the fourth-power weighted scalar mode coefficients
+have one bound, uniform in the height, frequency, and coordinate. -/
+theorem IsRealAnalytic.exists_abs_pow_four_mul_norm_modeCoeff_apply_le
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b : ℝ}
+    (ha : 0 < a) :
+    ∃ C, 0 ≤ C ∧ ∀ y ∈ Icc a b, ∀ n : ℤ, ∀ i : ι,
+      |(n : ℝ)| ^ 4 * ‖modeCoeff w (modeMatrix w A n) F y i‖ ≤ C := by
+  have hK : IsCompact (Icc a b ×ˢ Icc (0 : ℝ) w) := isCompact_Icc.prod isCompact_Icc
+  have hKW : Icc a b ×ˢ Icc (0 : ℝ) w ⊆ Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ) := by
+    rintro p ⟨hp1, _⟩
+    exact ⟨ha.trans_le hp1.1, Set.mem_univ p.2⟩
+  have hsmooth : ∀ i : ι, ContDiffOn ℝ 4
+      (fun p : ℝ × ℝ ↦ gaugeIntegrand (modeMatrix w A 0) F p.1 p.2 i)
+      (Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ)) := fun i ↦
+    (contDiffOn_pi.1 ((hF.gaugeIntegrand_contDiffOn_global (modeMatrix w A 0)).of_le
+      (by simp)) i)
+  choose M hM0 hM using fun i ↦
+    (hsmooth i).exists_nonneg_bound_iteratedFDeriv_of_isOpen
+      (isOpen_Ioi.prod isOpen_univ) hK hKW
+  let S : ℝ := ∑ i, M i
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ hM0 i
+  refine ⟨(w / (2 * Real.pi)) ^ 4 * S, mul_nonneg (by positivity) hS0, ?_⟩
+  intro y hy n i
+  let p : ℝ → ℂ := fun x ↦ gaugeIntegrand (modeMatrix w A 0) F y x i
+  have hp : Function.Periodic p w := fun x ↦ by
+    exact congrFun (hcov.gaugeIntegrand_add_width hw.ne' 0 x y (ha.trans_le hy.1)) i
+  have hpi : ContDiff ℝ 4 p :=
+    (contDiff_pi.1 (hF.gaugeIntegrand_contDiff (modeMatrix w A 0) (ha.trans_le hy.1)) i).of_le
+      (by simp)
+  have hderiv (x : ℝ) (hx : x ∈ Ioc (0 : ℝ) w) : ‖iteratedDeriv 4 p x‖ ≤ S := by
+    have hxK : (y, x) ∈ Icc a b ×ˢ Icc (0 : ℝ) w :=
+      ⟨hy, Set.Ioc_subset_Icc_self hx⟩
+    have hMx := hM i 4 (by norm_num) (y, x) hxK
+    have hjointAt := (hsmooth i).contDiffAt
+      ((isOpen_Ioi.prod isOpen_univ).mem_nhds (hKW hxK))
+    have hslice := hjointAt.norm_iteratedFDeriv_prod_right_le 4 le_rfl
+    rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv] at hslice
+    exact (show ‖iteratedDeriv 4 p x‖ ≤ _ by simpa only [p] using hslice).trans
+      (hMx.trans (Finset.single_le_sum (fun j _ ↦ hM0 j) (Finset.mem_univ i)))
+  have hcoeff : AddCircle.fourierCoeffOn hw p n =
+      modeCoeff w (modeMatrix w A n) F y i := by
+    simpa only [p] using (hF.modeCoeff_apply_eq_fourierCoeffOn hw A
+      (ha.trans_le hy.1) n i).symm
+  simpa only [hcoeff] using TauCeti.abs_pow_mul_norm_fourierCoeffOn_le hw hp hpi hderiv n
+
+private theorem IsRealAnalytic.hasSumUniformlyOn_of_quadratic_modeCoeff_bound
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a)
+    {f : ℤ → ℝ × ℝ → ι → ℂ} {g : ℝ × ℝ → ι → ℂ} {K : ℝ}
+    (hbound : ∀ n : ℤ, n ≠ 0 → ∀ p ∈ Icc c d ×ˢ Icc a b,
+      ‖f n p‖ ≤ K * |(n : ℝ)| ^ 2 * ‖modeCoeff w (modeMatrix w A n) F p.2‖)
+    (hsum : ∀ p ∈ Icc c d ×ˢ Icc a b, HasSum (fun n ↦ f n p) (g p)) :
+    HasSumUniformlyOn f g (Icc c d ×ˢ Icc a b) := by
+  obtain ⟨C, hC0, hC⟩ := hF.exists_abs_pow_four_mul_norm_modeCoeff_apply_le hw hcov ha
+  let K' := max K 0
+  have _hK : 0 ≤ K' := le_max_right _ _
+  let q : ℤ → ℝ := fun n ↦ K' * C / (n : ℝ) ^ 2
+  have hq : Summable q := by
+    simpa [q, div_eq_mul_inv] using
+      (Real.summable_one_div_int_pow.mpr one_lt_two).mul_left (K' * C)
+  refine (HasSumUniformlyOn.of_norm_le_summable_eventually hq ?_).congr_right
+    (fun p hp ↦ (hsum p hp).tsum_eq)
+  filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
+  intro p hp
+  have hn4 : 0 < |(n : ℝ)| ^ 4 := by positivity
+  have hcoeff := TauCeti.pi_norm_le_div_of_forall_mul_norm_le hC0 hn4 (hC p.2 hp.2 n)
+  calc
+    ‖f n p‖ ≤ K * |(n : ℝ)| ^ 2 * ‖modeCoeff w (modeMatrix w A n) F p.2‖ :=
+      hbound n hn p hp
+    _ ≤ K' * |(n : ℝ)| ^ 2 * ‖modeCoeff w (modeMatrix w A n) F p.2‖ := by
+      gcongr
+      exact le_max_left K 0
+    _ ≤ K' * |(n : ℝ)| ^ 2 * (C / |(n : ℝ)| ^ 4) := by gcongr
+    _ = q n := by
+      simp only [q, pow_abs, abs_of_nonneg (sq_nonneg (n : ℝ)),
+        abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ 4)]
+      field_simp
+
+/-- The gauged parabolic Fourier expansion converges uniformly on every closed rectangle at
+positive height. -/
+theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :
+    HasSumUniformlyOn
+      (fun (n : ℤ) (p : ℝ × ℝ) ↦
+        AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
+          modeCoeff w (modeMatrix w A n) F p.2)
+      (fun p ↦ gaugeIntegrand (modeMatrix w A 0) F p.2 p.1)
+      (Icc c d ×ˢ Icc a b) := by
+  apply hF.hasSumUniformlyOn_of_quadratic_modeCoeff_bound hw hcov ha
+    (K := 1)
+  · intro n hn p _hp
+    have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
+    have ht : |(n : ℝ)| ≤ |(n : ℝ)| ^ 2 := by
+      simpa [pow_two] using le_mul_of_one_le_right (abs_nonneg (n : ℝ)) hn1
+    rw [norm_smul]
+    simp only [AddCircle.fourier_apply, Circle.norm_coe, one_mul]
+    simpa only [one_mul] using le_mul_of_one_le_left (norm_nonneg _) (hn1.trans ht)
+  · intro p hp
+    exact hF.hasSum_fourier_smul_modeCoeff hw hcov (ha.trans_le hp.2.1) p.1
+
+/-- The once horizontally differentiated gauged Fourier series converges uniformly on every
+closed rectangle at positive height. -/
+theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_frequency_modeCoeff_of_Icc
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :
+    HasSumUniformlyOn
+      (fun (n : ℤ) (p : ℝ × ℝ) ↦
+        AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
+          ((2 * Real.pi * I * n / w : ℂ) • modeCoeff w (modeMatrix w A n) F p.2))
+      (fun p ↦ gaugeHorizontalDerivative (modeMatrix w A 0) F p.2 p.1)
+      (Icc c d ×ˢ Icc a b) := by
+  apply hF.hasSumUniformlyOn_of_quadratic_modeCoeff_bound hw hcov ha
+    (K := 2 * Real.pi / w)
+  · intro n hn p _hp
+    have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
+    have ht : |(n : ℝ)| ≤ |(n : ℝ)| ^ 2 := by
+      simpa [pow_two] using le_mul_of_one_le_right (abs_nonneg (n : ℝ)) hn1
+    rw [norm_smul, norm_smul, TauCeti.norm_two_pi_I_mul_intCast_div hw n]
+    simp only [AddCircle.fourier_apply, Circle.norm_coe, one_mul]
+    gcongr
+  · intro p hp
+    exact hF.hasSum_fourier_smul_frequency_modeCoeff hw hcov (ha.trans_le hp.2.1) p.1
+
+/-- The twice horizontally differentiated gauged Fourier series converges uniformly on every
+closed rectangle at positive height. -/
+theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_frequency_sq_modeCoeff_of_Icc
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :
+    HasSumUniformlyOn
+      (fun (n : ℤ) (p : ℝ × ℝ) ↦
+        AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
+          ((2 * Real.pi * I * n / w : ℂ) ^ 2 •
+            modeCoeff w (modeMatrix w A n) F p.2))
+      (fun p ↦ gaugeHorizontalSecondDerivative (modeMatrix w A 0) F p.2 p.1)
+      (Icc c d ×ˢ Icc a b) := by
+  apply hF.hasSumUniformlyOn_of_quadratic_modeCoeff_bound hw hcov ha
+    (K := (2 * Real.pi / w) ^ 2)
+  · intro n _hn p _hp
+    rw [norm_smul, norm_smul, norm_pow, TauCeti.norm_two_pi_I_mul_intCast_div hw n]
+    simp only [AddCircle.fourier_apply, Circle.norm_coe, one_mul]
+    simp only [mul_pow]
+    exact le_rfl
+  · intro p hp
+    exact hF.hasSum_fourier_smul_frequency_sq_modeCoeff hw hcov (ha.trans_le hp.2.1) p.1
+
+/-- Multiplying the gauged Fourier series by the inverse gauge recovers the actual
+parabolically covariant function at every real horizontal coordinate. -/
+theorem IsRealAnalytic.hasSum_modeKernel_mulVec_modeCoeff {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w) {A : Matrix ι ι ℂ}
+    (hcov : IsParabolicCovariant w A F) {y : ℝ} (hy : 0 < y) (x : ℝ) :
+    HasSum (fun n : ℤ ↦ modeKernel (modeMatrix w A n) x *ᵥ
+        modeCoeff w (modeMatrix w A n) F y)
+      (F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))) := by
+  have hseries := hF.hasSum_fourier_smul_modeCoeff hw hcov hy x
+  let L : (ι → ℂ) →L[ℂ] (ι → ℂ) :=
+    (modeKernel (modeMatrix w A 0) x).mulVecCLM
+  have hmap := hseries.mapL L
+  have hresult : L (gaugeIntegrand (modeMatrix w A 0) F y x) =
+      F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I)) := by
+    simp only [L, Matrix.mulVecCLM_apply, gaugeIntegrand_def,
+      Matrix.mulVec_mulVec, modeKernel_mul_gaugeKernel, Matrix.one_mulVec]
+  rw [hresult] at hmap
+  refine hmap.congr_fun fun n ↦ ?_
+  simp only [L, Matrix.mulVecCLM_apply,
+    Matrix.mulVec_smul]
+  rw [modeKernel_modeMatrix_eq w A n x, Matrix.smul_mulVec]
+  congr 1
+  rw [AddCircle.fourier_coe_apply]
+  push_cast
+  ring_nf
+
+/-- The actual positive-exponential matrix-mode expansion converges uniformly to `F` on every
+closed rectangle at positive height. -/
+theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeff_of_Icc
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a) :
+    HasSumUniformlyOn
+      (fun (n : ℤ) (p : ℝ × ℝ) ↦ modeKernel (modeMatrix w A n) p.1 *ᵥ
+        modeCoeff w (modeMatrix w A n) F p.2)
+      (fun p ↦ F (UpperHalfPlane.ofComplex ((p.1 : ℂ) + (p.2 : ℂ) * I)))
+      (Icc c d ×ˢ Icc a b) := by
+  let B := modeMatrix w A 0
+  let L : ℝ × ℝ → (ι → ℂ) →L[ℂ] (ι → ℂ) := fun p ↦ (modeKernel B p.1).mulVecCLM
+  have hL : Continuous (fun q : (ℝ × ℝ) × (ι → ℂ) ↦ L q.1 q.2) :=
+    ((Matrix.continuous_mulVecCLM.comp
+      ((modeKernel_contDiff B).continuous.comp continuous_fst)).comp continuous_fst).clm_apply
+      continuous_snd
+  have hg : ContinuousOn (fun p : ℝ × ℝ ↦ gaugeIntegrand B F p.2 p.1)
+      (Icc c d ×ˢ Icc a b) :=
+    (hF.gaugeIntegrand_contDiffOn_global B).continuousOn.comp_swap
+      (prod_mono (fun _ hy ↦ ha.trans_le hy.1) (subset_univ _))
+  have hseries := hF.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
+    (b := b) (c := c) (d := d) hw hcov ha
+  have hmap := hseries.clm_apply_of_isCompact (isCompact_Icc.prod isCompact_Icc) hL hg
+  have hterms (n : ℤ) (p : ℝ × ℝ) :
+      L p (AddCircle.fourier n (p.1 : AddCircle (w - 0)) •
+        modeCoeff w (modeMatrix w A n) F p.2) =
+      modeKernel (modeMatrix w A n) p.1 *ᵥ modeCoeff w (modeMatrix w A n) F p.2 := by
+    rw [modeKernel_modeMatrix_eq w A n p.1, Matrix.smul_mulVec]
+    simp only [L, B, Matrix.mulVecCLM_apply, Matrix.mulVec_smul]
+    congr 1
+    rw [AddCircle.fourier_coe_apply]
+    push_cast
+    ring_nf
+  have hmap' := hmap.congr (.of_forall fun t p _ ↦ Finset.sum_congr rfl
+    (fun n _ ↦ hterms n p))
+  exact hmap'.congr_right fun p hp ↦
+    (hmap'.hasSum hp).unique (hF.hasSum_modeKernel_mulVec_modeCoeff hw hcov
+      (ha.trans_le hp.2.1) p.1)
+
+end TauCeti.ParabolicFourierODE
