@@ -941,7 +941,7 @@ open scoped Topology
 
 /-- The argument `(1 - z) / 2` of the hypergeometric function in the Ferrers function of the first
 kind and in `P^μ_ν(z)` lies in its cut plane exactly when `1 + z` lies in the slit plane. -/
-theorem one_sub_one_sub_div_two_mem_slitPlane_iff {z : ℂ} :
+@[simp] theorem one_sub_one_sub_div_two_mem_slitPlane_iff {z : ℂ} :
     1 - (1 - z) / 2 ∈ slitPlane ↔ 1 + z ∈ slitPlane := by
   rw [show 1 - (1 - z) / 2 = (1 + z) / 2 by ring]
   simp [mem_slitPlane_iff]

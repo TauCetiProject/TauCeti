@@ -265,9 +265,7 @@ private theorem differentiable_cpow_mul_legendre_order (ν : ℂ) {z b : ℂ}
       ((differentiable_const (ν + 1)).regularizedGaussHypergeometric
         (differentiable_const (-ν)) (differentiable_const 1 |>.sub differentiable_fun_id)
         ((1 - z) / 2))
-  · simp only [regularizedGaussHypergeometric_one_sub_div_two_of_one_add_notMem_slitPlane hz₂,
-      mul_zero]
-    exact differentiable_const 0
+  · simp [hz₂]
 
 /-- For `z ≠ 1`, `ferrersP ν μ z` is entire in the order `μ`. -/
 theorem differentiable_ferrersP_order (ν : ℂ) {z : ℂ} (hz : z ≠ 1) :
@@ -311,10 +309,7 @@ theorem ferrersP_conj (ν μ : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
       conj_cpow_div_two hw, map_mul]
   · have hz₂' : 1 + conj z ∉ slitPlane := by
       rwa [← map_one (starRingEnd ℂ), ← map_add, conj_mem_slitPlane]
-    simp only [ferrersP_def,
-      regularizedGaussHypergeometric_one_sub_div_two_of_one_add_notMem_slitPlane hz₂,
-      regularizedGaussHypergeometric_one_sub_div_two_of_one_add_notMem_slitPlane hz₂',
-      mul_zero, map_zero]
+    simp [ferrersP_def, hz₂, hz₂']
 
 /-- **Conjugation** (DLMF §14.21(i)):
 `associatedLegendreP (conj ν) (conj μ) (conj z) = conj (associatedLegendreP ν μ z)` on the cut

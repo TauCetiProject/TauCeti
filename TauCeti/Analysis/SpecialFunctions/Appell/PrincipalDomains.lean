@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Convex.Star
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Convex.PathConnected
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 
 /-!

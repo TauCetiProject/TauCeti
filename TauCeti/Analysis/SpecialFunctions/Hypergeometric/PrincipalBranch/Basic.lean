@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Shift
 import Mathlib.Data.Set.UnionLift
 import TauCeti.Analysis.Complex.RealIdentity
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
@@ -182,13 +181,6 @@ theorem IsEulerContinuation.regularizedGaussHypergeometric_eq {G : ℂ → ℂ �
 @[simp] theorem regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane {a b c z : ℂ}
     (hz : 1 - z ∉ slitPlane) : regularizedGaussHypergeometric a b c z = 0 := by
   simp [regularizedGaussHypergeometric, hz]
-
-/-- If `1 + z ∉ slitPlane`, the Gauss function at `(1 - z) / 2` is the junk value `0`. -/
-@[simp] theorem regularizedGaussHypergeometric_one_sub_div_two_of_one_add_notMem_slitPlane
-    {z : ℂ} (hz : 1 + z ∉ slitPlane) (a b c : ℂ) :
-    regularizedGaussHypergeometric a b c ((1 - z) / 2) = 0 :=
-  regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane
-    (mt one_sub_one_sub_div_two_mem_slitPlane_iff.1 hz)
 
 /-- Off the cut plane, `F` has the junk value `0`. -/
 @[simp] theorem gaussHypergeometric_of_one_sub_notMem_slitPlane {a b c z : ℂ}
