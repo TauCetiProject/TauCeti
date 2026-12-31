@@ -51,6 +51,9 @@ equal endpoints repeats the value at the two distinct parameters `0` and `1`.
 * `Path.exists_isJordanCurve_range_subpath_union_range_subpath` — two injective paths
   with common endpoints contain subarcs whose union is a Jordan curve whenever a point on the
   first path lies outside the range of the second.
+* `TauCeti.range_eq_of_forall_not_isJordanCurve` — in a Hausdorff space, two arcs with the same
+  endpoints whose union contains no Jordan curve are equal as sets. So in a Hausdorff space without
+  Jordan curves an arc is determined by its endpoints.
 * `TauCeti.IsJordanCurve.exists_injective_path_range_union_eq_and_inter_eq_pair` — split a
   Jordan curve into two injective paths between given distinct points.
 
@@ -185,6 +188,21 @@ theorem _root_.Path.exists_isJordanCurve_range_subpath_union_range_subpath
   have hJ := isJordanCurve_range_union_range_of_inter_eq_pair
     (Path.injective_subpath hγ (hat.trans htb).ne) hiβ hmβ
   rwa [hβ] at hJ
+
+/-- **Arcs are determined by their endpoints where there is no Jordan curve.** In a Hausdorff space,
+two injective paths with the same endpoints have the same range if the union of their ranges
+contains no Jordan curve; in particular, this holds if the space contains none. -/
+theorem range_eq_of_forall_not_isJordanCurve {y : X} {γ δ : Path x y}
+    (h : ∀ C ⊆ range γ ∪ range δ, ¬ IsJordanCurve C)
+    (hγ : Function.Injective γ) (hδ : Function.Injective δ) : range γ = range δ := by
+  have key {γ δ : Path x y} (h : ∀ C ⊆ range γ ∪ range δ, ¬ IsJordanCurve C)
+      (hγ : Function.Injective γ) (hδ : Function.Injective δ) : range γ ⊆ range δ := by
+    rintro _ ⟨t, rfl⟩
+    by_contra ht
+    obtain ⟨a, b, c, d, -, -, -, -, hJ⟩ :=
+      γ.exists_isJordanCurve_range_subpath_union_range_subpath δ hγ hδ ht
+    exact h _ (union_subset_union (γ.range_subpath_subset a b) (δ.range_subpath_subset c d)) hJ
+  exact (key h hγ hδ).antisymm (key (union_comm (range γ) _ ▸ h) hδ hγ)
 
 omit [T2Space X] in
 /-- For distinct points `x, y ∈ C` on a Jordan curve `C`, there exist two injective paths

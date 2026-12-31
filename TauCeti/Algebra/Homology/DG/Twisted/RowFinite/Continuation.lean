@@ -190,11 +190,8 @@ def refl (m : RowFiniteTwistingCocycle 𝒜 d P indP) (hA : IsDGAlgebra 𝒜 d) 
     RowFiniteContinuationCocycle m m where
   ν x := Finsupp.single x 1
   mem_graded x y := by
-    classical
-    by_cases hxy : x = y
-    · subst y
-      simpa using SetLike.one_mem_graded 𝒜
-    · simp [Finsupp.single_eq_of_ne (Ne.symm hxy)]
+    simpa only [neg_add_eq_sub] using
+      (mem_rowFiniteTotalGrading_iff _ _).1 (single_one_mem_rowFiniteTotalGrading 𝒜 indP x) y
   continuation x := by
     rw [m.differential_single_one hA]
     simp [Finsupp.linearCombination_apply]
@@ -250,11 +247,8 @@ def ofMapDomain (e : P → Q) (hind : ∀ x, indQ (e x) = indP x)
     RowFiniteContinuationCocycle mP mQ where
   ν x := Finsupp.single (e x) 1
   mem_graded x y := by
-    classical
-    by_cases hxy : e x = y
-    · subst y
-      simpa [hind] using SetLike.one_mem_graded 𝒜
-    · simp [Finsupp.single_eq_of_ne (Ne.symm hxy)]
+    simpa only [neg_add_eq_sub, hind] using
+      (mem_rowFiniteTotalGrading_iff _ _).1 (single_one_mem_rowFiniteTotalGrading 𝒜 indQ (e x)) y
   continuation x := by
     rw [mQ.differential_single_one hA, hm, Finsupp.linearCombination_single_one_eq_mapDomain]
 

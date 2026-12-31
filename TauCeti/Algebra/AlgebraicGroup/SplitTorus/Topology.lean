@@ -53,18 +53,14 @@ noncomputable def pointsContinuousMulEquiv :
     -- The coordinate at `i` is the value of the character `Finsupp.single i 1`.
     (DiagonalizableGroup.continuous_pointsMulEquiv_apply (.ofAdd (.single i 1))).congr fun f ↦
       Units.ext (by simp)
-  continuous_invFun := by
-    refine continuous_withConv_iff.2 fun a ↦ ?_
-    simp only [MulEquiv.invFun_eq_symm, pointsMulEquiv_symm_apply]
-    induction a using MonoidAlgebra.induction_on with
-    | of m =>
-      obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective m
-      simp only [MonoidAlgebra.of_apply, DiagonalizableGroup.point_single_one,
-        freeAbelianCharEquiv_symm_apply_ofAdd]
-      exact Units.continuous_val.comp <|
-        continuous_finsetProd _ fun i _ ↦ (continuous_apply i).zpow _
-    | add a b ha hb => simpa only [map_add] using! ha.add hb
-    | smul r a ha => simpa only [map_smul] using! ha.const_smul r
+  continuous_invFun := DiagonalizableGroup.continuous_iff_pointsMulEquiv.2 fun m ↦ by
+    obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective m
+    have h : Continuous fun u : σ → Aˣ ↦ m.prod fun i n ↦ u i ^ n :=
+      continuous_finsetProd _ fun i _ ↦ (continuous_apply i).zpow (m i)
+    refine h.congr fun u ↦ ?_
+    simp only [MulEquiv.invFun_eq_symm, pointsMulEquiv_symm_apply,
+      DiagonalizableGroup.pointsMulEquiv_apply, DiagonalizableGroup.charOfPoint_point,
+      freeAbelianCharEquiv_symm_apply_ofAdd]
 
 /-- The underlying group isomorphism of `pointsContinuousMulEquiv` is `pointsMulEquiv`. -/
 @[simp]
