@@ -566,7 +566,7 @@ lemma isEmpty_hom_ofLength_one_zero : IsEmpty (ofLength 1 ⟶ ofLength 0) :=
 
 /-- There is a unique bordism from the open 1-truss of length `0` to the open 1-truss of
 length `1`. -/
-noncomputable instance uniqueHom_ofLength_zero_one : Unique (ofLength 0 ⟶ ofLength 1) where
+noncomputable instance uniqueHomOfLengthZeroOne : Unique (ofLength 0 ⟶ ofLength 1) where
   default :=
     homOfSingOrderHom
       { toFun i := (Fin.cast (length_ofLength 0) i).elim0
