@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Quasiregular.Elliptic
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Orientation
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Quasiregular.Postcomposition
+import TauCeti.Geometry.Manifold.Quasiregular.WithMetric
 
 /-!
 # Quasiregular ellipticity under local diffeomorphisms and changes of metric
@@ -133,18 +134,8 @@ theorem IsKQuasiregularlyElliptic.withMetric (h : IsKQuasiregularlyElliptic (o.w
   have : BorelSpace F := ⟨rfl⟩
   let : MeasureSpace F := ⟨Measure.addHaar⟩
   have : (volume : Measure F).IsAddHaarMeasure := inferInstanceAs (Measure.addHaar).IsAddHaarMeasure
-  have hq := (WithMetric.diffeomorphWithMetric g g' 1).isLocalDiffeomorph
-  refine h.of_isLocalDiffeomorph hq (hq.contMDiff.isKQuasiregularMap_of_isOrientationPreservingAt
-    (o.isOrientationPreservingAt_diffeomorphWithMetric g g' 1) hα hαβ (fun x v ↦ ?_)
-    fun x v ↦ ?_)
-  · refine le_of_sq_le_sq ?_ (norm_nonneg _)
-    rw [mul_pow, WithMetric.norm_sq_mfderiv_diffeomorphWithMetric g' one_ne_zero,
-      WithMetric.norm_sq_eq_inner]
-    exact hlower _ _
-  · refine le_of_sq_le_sq ?_ (mul_nonneg (hα.le.trans hαβ) (norm_nonneg _))
-    rw [mul_pow, WithMetric.norm_sq_mfderiv_diffeomorphWithMetric g' one_ne_zero,
-      WithMetric.norm_sq_eq_inner]
-    exact hupper _ _
+  exact h.of_isLocalDiffeomorph (WithMetric.diffeomorphWithMetric g g' 1).isLocalDiffeomorph
+    (isKQuasiregularMap_diffeomorphWithMetric hα hαβ hlower hupper)
 
 variable [CompactSpace N]
 
