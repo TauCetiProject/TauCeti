@@ -88,9 +88,12 @@ private theorem homEquiv_symm_smul_apply {a : A}
     ((e.homEquiv (Y := S)).symm (n • c)).hom a = ((e.homEquiv (Y := S)).symm c).hom a := by
   let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
   obtain ⟨g, hg⟩ : ∃ g : WithConv (H →ₐ[k] S), (ν.app S).hom g = n⁻¹ := hν S n⁻¹
-  have h := pointAct_homEquiv_symm N φ hφ ν η e c g
+  have h := gaugeAction_act_homEquiv_symm N φ hφ ν η e c g
   rw [hg, inv_inv] at h
-  exact (AlgHom.congr_fun h a).symm.trans (pointAct_apply_of_mem_coinvariants ha _ g)
+  exact (AlgHom.congr_fun h a).symm.trans <|
+    (AlgHom.congr_fun (NaturalAction.pointAct_toComoduleAlgebra
+      (gaugeAction N φ hφ ν η e) _ g) a).symm.trans
+        (pointAct_apply_of_mem_coinvariants ha _ g)
 
 /-- **Gauge invariant functions are coinvariants.** If `Spec A` represents the crossed cocycles,
 and if each gauge transformation comes from a point of `Spec H`, then the algebra of the gauge

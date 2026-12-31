@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
-public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.ClosedOrbit
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.CartanDecomposition

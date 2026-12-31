@@ -18,11 +18,11 @@ for example the diagonal torus of `GLₙ`
 ring of a field `K` over `k`. The Cartan decomposition says that `G(K) = G(V) D(X)(K) G(V)`. This
 file defines the property that this holds for all such `K` and `V`.
 
-For a group of finite type over an algebraically closed field, this property is the only other
-condition on `G` in the Hilbert–Mumford criterion, which does not ask that `G` is reductive. There a
-point of `G(K)` describes a specialization in an orbit, and the decomposition replaces this point by
-a point of the torus. The valuation rings are arbitrary, so the property covers also the valuations
-of rank more than one.
+For a group of finite type over an algebraically closed field and a finitely generated group `X`,
+this property is the only other condition in the Hilbert–Mumford criterion, which does not ask that
+`G` is reductive. There a point of `G(K)` describes a specialization in an orbit, and the
+decomposition replaces this point by a point of the torus. The valuation rings are arbitrary, so the
+property covers also the valuations of rank more than one.
 
 ## Main definitions
 
@@ -49,8 +49,8 @@ universe u v w
 
 namespace BialgHom
 
-variable {k : Type u} {H : Type v} {X : Type w} [CommSemiring k] [CommRing H] [Bialgebra k H]
-  [CommGroup X]
+variable {k : Type u} {H : Type v} {X : Type w} [CommSemiring k] [CommSemiring H]
+  [Bialgebra k H] [CommGroup X]
 
 /-- Let `π` present a homomorphism `D(X) → G = Spec H` from a diagonalizable group. The pair has a
 **Cartan decomposition** if `G(K) = G(V) D(X)(K) G(V)` for each valuation subring `V` of a field `K`
@@ -84,7 +84,7 @@ theorem hasCartanDecomposition_of_surjective (h : ∀ (K : Type v) [Field K] [Al
     exact ⟨1, 1, d, by rw [map_one, one_mul, mul_one]⟩
 
 /-- A diagonalizable group has a Cartan decomposition for itself. -/
-theorem hasCartanDecomposition_id {k : Type u} [CommRing k] :
+theorem hasCartanDecomposition_id {k : Type u} [CommSemiring k] :
     (BialgHom.id k (MonoidAlgebra k X)).HasCartanDecomposition :=
   hasCartanDecomposition_of_surjective fun K _ _ g ↦ ⟨g, by simp⟩
 

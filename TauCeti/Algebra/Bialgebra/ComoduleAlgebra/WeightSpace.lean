@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
-public import Mathlib.RingTheory.Ideal.Operations
 import TauCeti.Algebra.Coalgebra.Subcomodule.Corestrict
 
 /-!
@@ -33,7 +32,7 @@ When `M` and `A` are commutative this is an action of the diagonalizable monoid 
   a homomorphism `D(M) → Spec H` preserve the ideals that are stable for `Spec H`.
 * `AlgHom.pointAct_apply_of_mem_weightSpace`: the action of `D(M)` on the value of a function of a
   given weight.
-* `TauCeti.ComoduleAlgebra.coeff_orbitAlgHom`: the coefficients of the orbit map of a point.
+* `AlgHom.coeff_orbitAlgHom`: the coefficients of the orbit map of a point.
 -/
 
 public section
@@ -116,8 +115,8 @@ theorem _root_.AlgHom.pointAct_apply_of_mem_weightSpace {S : Type*} [CommSemirin
 /-- The coefficients of the orbit map of a point `q` for an action of `D(M)` are the values at `q`
 of the weight components. -/
 @[simp]
-theorem coeff_orbitAlgHom {M : Type*} [CommMonoid M] [ComoduleAlgebra R (MonoidAlgebra R M) A]
-    (q : A →ₐ[R] R) (a : A) (m : M) :
+theorem _root_.AlgHom.coeff_orbitAlgHom {M : Type*} [CommMonoid M]
+    [ComoduleAlgebra R (MonoidAlgebra R M) A] (q : A →ₐ[R] R) (a : A) (m : M) :
     (orbitAlgHom (MonoidAlgebra R M) q a).coeff m = q (weightProj R M A m a) := by
   rw [orbitAlgHom_apply, ← monoidCoeff_apply, LinearMap.apply_matrixCoefficient,
     coactComponent_apply, ← weightProj_apply, AlgHom.toLinearMap_apply]

@@ -342,13 +342,13 @@ theorem mapPointsFunctor_diagonalTorusCoordinateMap_app
     exact h
   rw [← hfp, ← hnat, hp, mapValue_diagonalTorusPoints]
 
-/-- **Precomposition by the diagonal-torus coordinate morphism** sends a point of the split torus to
-the point of `GL_N` given by the diagonal matrix of its coordinates. -/
-theorem mapDomain_diagonalTorusCoordinateMap {A : Type w} [CommRing A] [Algebra R A]
-    (f : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A)) :
-    BialgHom.mapDomain (diagonalTorusCoordinateMap (R := R) (N := N)).hom f =
-      diagonalTorusPoints f :=
-  (BialgHom.mapDomain_apply _ f).trans <|
+/-- **Precomposition by the diagonal-torus coordinate morphism** is the diagonal embedding on
+points: it sends a point of the split torus to the point of `GL_N` given by the diagonal matrix of
+its coordinates. -/
+theorem mapDomain_diagonalTorusCoordinateMap {A : Type w} [CommRing A] [Algebra R A] :
+    BialgHom.mapDomain (diagonalTorusCoordinateMap (R := R) (N := N)).hom =
+      diagonalTorusPoints (A := A) :=
+  MonoidHom.ext fun f ↦ (BialgHom.mapDomain_apply _ f).trans <|
     (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply diagonalTorusCoordinateMap (.of R A)
       f).symm.trans (mapPointsFunctor_diagonalTorusCoordinateMap_app (.of R A) f)
 

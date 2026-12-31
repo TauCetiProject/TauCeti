@@ -169,9 +169,9 @@ private theorem exists_crossedCocycle_apply_eq {F : Γ → WithConv (H →ₐ[k]
       (pointsAction ρ (LaurentPolynomial A) (η γ) (genericPoint A l))⁻¹) :
     ∃ E : CrossedCocycle ((pointsAction ρ (Polynomial A)).comp η), ∀ γ, E γ = F γ := by
   obtain ⟨e, he⟩ := exists_forall_apply_eq l c
+  have h (γ : Γ) : ofPolyPoint A (F γ) = e γ := (hF γ).trans (he γ).symm
   refine ⟨⟨F, fun γ δ ↦ ofPolyPoint_injective A ?_⟩, fun _ ↦ rfl⟩
-  rw [map_mul, MonoidHom.comp_apply, ofPolyPoint_pointsAction, hF, hF, hF, ← he, ← he, ← he,
-    e.apply_mul, MonoidHom.comp_apply]
+  simpa only [map_mul, MonoidHom.comp_apply, ofPolyPoint_pointsAction, h] using e.apply_mul γ δ
 
 /-- **The limit as a value of a crossed cocycle over the affine line.** The crossed cocycle `d` is
 the limit of `c` along `λ` exactly when there is a crossed cocycle over `A[X]` that is `λ(t) • c`

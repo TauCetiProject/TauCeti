@@ -17,8 +17,9 @@ Let the affine group `G = Spec H` act on `Spec A` from the right, by a comodule 
 along `λ`** if the morphism `t ↦ p · λ(t)` from `𝔾ₘ` to `Spec A` extends to the affine line, with
 the value `q` at `t = 0`.
 
-For the action of `G` on itself by conjugation, these are the limits that define the dynamic
-parabolic subgroups.
+The action is a right action, so for the action `p · g = g⁻¹ p g` of `G` on itself by conjugation
+the translate of `p` by `λ(t)` is `λ(t)⁻¹ p λ(t)`. The dynamic parabolic subgroup `P(λ)` asks for
+the limit of `λ(t) p λ(t)⁻¹`. This is the limit of `p` along the opposite cocharacter `λ⁻¹`.
 
 Let `λ` be a cocharacter of a diagonalizable group `D(X) → G`. The weights `χ` such that the
 `χ`-component of some function does not vanish at `p` decide whether the limit exists: it exists if
@@ -26,19 +27,18 @@ and only if `λ` pairs nonnegatively with each of these weights.
 
 ## Main definitions
 
-* `TauCeti.ComoduleAlgebra.IsCocharacterLimit`: the point `q` is the limit of `p` along `λ`.
+* `BialgHom.IsCocharacterLimit`: the point `q` is the limit of `p` along `λ`.
 
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.IsCocharacterLimit.unique`: the limit is unique.
-* `TauCeti.ComoduleAlgebra.isCocharacterLimit_conjCocharacter_iff`: limits along a conjugate
-  cocharacter.
-* `TauCeti.ComoduleAlgebra.IsCocharacterLimit.ker_orbitAlgHom_le`: the limit of a rational point
-  lies in the closure of its orbit.
-* `TauCeti.ComoduleAlgebra.exists_isCocharacterLimit_cocharacter_iff`: the existence of a limit, in
-  terms of weights.
-* `TauCeti.ComoduleAlgebra.exists_isCocharacterLimit_cocharacter`: the existence of a limit in a
-  given closed subscheme, in terms of weights.
+* `BialgHom.IsCocharacterLimit.unique`: the limit is unique.
+* `BialgHom.isCocharacterLimit_conjCocharacter_iff`: limits along a conjugate cocharacter.
+* `BialgHom.IsCocharacterLimit.ker_orbitAlgHom_le`: the limit of a rational point lies in the
+  closure of its orbit.
+* `BialgHom.exists_isCocharacterLimit_cocharacter_iff`: the existence of a limit, in terms of
+  weights.
+* `BialgHom.exists_isCocharacterLimit_cocharacter`: the existence of a limit in a given
+  closed subscheme, in terms of weights.
 
 ## References
 
@@ -49,10 +49,10 @@ and only if `λ` pairs nonnegatively with each of these weights.
 
 public section
 
-open Polynomial TauCeti.Cocharacter WithConv
+open Polynomial TauCeti TauCeti.Cocharacter TauCeti.ComoduleAlgebra WithConv
 open scoped TensorProduct
 
-namespace TauCeti.ComoduleAlgebra
+namespace BialgHom
 
 section Limit
 
@@ -118,14 +118,14 @@ theorem IsCocharacterLimit.conjCocharacter {g : WithConv (H →ₐ[R] R)}
       (q.pointAct (AlgHom.mapValue (Algebra.ofId R S) g⁻¹)) := by
   obtain ⟨F, hF, rfl⟩ := h
   refine ⟨F.pointAct (AlgHom.mapValue (Algebra.ofId R S[X]) g⁻¹), ?_, ?_⟩
-  · rw [AlgHom.comp_pointAct, hF, BialgHom.genericPoint_conjCocharacter, AlgHom.pointAct_mul,
-      AlgHom.pointAct_mul, AlgHom.comp_pointAct, AlgHom.mapValue_mapValue_ofId,
-      AlgHom.mapValue_mapValue_ofId, map_inv]
+  · simp only [AlgHom.comp_pointAct, hF, BialgHom.genericPoint_conjCocharacter,
+      AlgHom.pointAct_mul, AlgHom.mapValue_mapValue_ofId, map_inv]
   · rw [AlgHom.comp_pointAct, AlgHom.mapValue_mapValue_ofId]
 
 /-- **Limits along a conjugate cocharacter.** The point `q` is the limit of `p` along `gλg⁻¹`
 exactly when `q · g` is the limit of `p · g` along `λ`. -/
-theorem isCocharacterLimit_conjCocharacter_iff (g : WithConv (H →ₐ[R] R)) :
+theorem isCocharacterLimit_conjCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] R)) :
     IsCocharacterLimit (l.conjCocharacter g) p q ↔
       IsCocharacterLimit l (p.pointAct (AlgHom.mapValue (Algebra.ofId R S) g))
         (q.pointAct (AlgHom.mapValue (Algebra.ofId R S) g)) := by
@@ -153,7 +153,7 @@ theorem pointAct_genericPoint_cocharacter_apply {χ : X} {a : A}
         (genericPoint S (π.cocharacter ψ)) a =
       LaurentPolynomial.C (p a) * LaurentPolynomial.T (ψ χ).toAdd := by
   let := Corestrict (A := A) π
-  rw [genericPoint_eq_pointsHom, BialgHom.pointsHom_cocharacter, ← pointAct_corestrict,
+  rw [genericPoint_eq_pointsHom, BialgHom.pointsHom_cocharacter, ← BialgHom.pointAct_corestrict,
     AlgHom.pointAct_apply_of_mem_weightSpace ha, ← LaurentPolynomial.genericUnit_zpow_val]
   have h := congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom
     (R := k) ψ (LaurentPolynomial.genericUnit S) χ)
@@ -213,4 +213,4 @@ theorem exists_isCocharacterLimit_cocharacter_iff :
 
 end Weights
 
-end TauCeti.ComoduleAlgebra
+end BialgHom

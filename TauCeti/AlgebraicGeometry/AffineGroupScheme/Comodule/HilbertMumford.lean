@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
@@ -20,9 +19,10 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 # Closed orbits and limits along cocharacters
 
 Let an affine group scheme `G` act on an affine scheme `Spec A`, both of finite type over an
-algebraically closed field, and let `G` have a Cartan decomposition for a torus. This file proves
-that the orbit of a rational point `x` of `Spec A` is closed if and only if each limit of `x` along
-a cocharacter of `G` is in the orbit of `x`.
+algebraically closed field, and let `D(X) → G` have a Cartan decomposition, where `X` is finitely
+generated, for example a torus of `G`. This file proves that the orbit of a rational point `x` of
+`Spec A` is closed if and only if each limit of `x` along a cocharacter of `G` is in the orbit of
+`x`.
 
 If the orbit is not closed, then its closure contains a closed orbit, and the Hilbert–Mumford
 criterion gives a cocharacter that moves `x` into this closed orbit.
@@ -31,8 +31,8 @@ criterion gives a cocharacter that moves `x` into this closed orbit.
 
 * `TauCeti.ComoduleAlgebra.isClosed_orbit_iff_forall_isCocharacterLimit`: the characterization of
   closed orbits by limits along cocharacters.
-* `TauCeti.ComoduleAlgebra.IsCocharacterLimit.exists_pointAct_eq_of_isClosed_orbit`: a closed orbit
-  contains its limits, without a Cartan decomposition.
+* `BialgHom.IsCocharacterLimit.exists_pointAct_eq_of_isClosed_orbit`: a closed orbit contains
+  its limits, without a Cartan decomposition.
 
 ## References
 
@@ -68,8 +68,8 @@ variable {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [CommRing A] 
 /-- **A closed orbit contains its limits.** Let `G = Spec H`, of finite type over an algebraically
 closed field, act on `Spec A`. If the orbit of a rational point is closed, then each limit of the
 point along a cocharacter of `G` is a translate of the point. -/
-theorem IsCocharacterLimit.exists_pointAct_eq_of_isClosed_orbit {l : H →ₐc[k] LaurentPolynomial k}
-    {r : A →ₐ[k] k} (hr : IsCocharacterLimit l q r)
+theorem _root_.BialgHom.IsCocharacterLimit.exists_pointAct_eq_of_isClosed_orbit
+    {l : H →ₐc[k] LaurentPolynomial k} {r : A →ₐ[k] k} (hr : l.IsCocharacterLimit q r)
     (hq : toUnit 𝐗[k, k] ≫ x = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op)
     (hx : IsClosed (SchemeAction.orbit 𝐆[k, H] x)) :
     ∃ g : WithConv (H →ₐ[k] k), q.pointAct g = r := by
@@ -85,13 +85,14 @@ variable [Algebra.FiniteType k A]
   {X : Type v} [CommGroup X] [Group.FG X] {π : H →ₐc[k] MonoidAlgebra k X}
 
 /-- **Closed orbits and limits along cocharacters.** Let `G = Spec H` act on `Spec A`, both of
-finite type over an algebraically closed field, and let `D(X) → G` have a Cartan decomposition, for
-example the diagonal torus of `GLₙ`. The orbit of a rational point is closed if and only if it
-contains each limit of the point along a cocharacter of `G`. -/
+finite type over an algebraically closed field, and let `D(X) → G` have a Cartan decomposition,
+where the character group `X` is finitely generated, for example the diagonal torus of `GLₙ`. The
+orbit of a rational point is closed if and only if it contains each limit of the point along a
+cocharacter of `G`. -/
 theorem isClosed_orbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDecomposition)
     (hq : toUnit 𝐗[k, k] ≫ x = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op) :
     IsClosed (SchemeAction.orbit 𝐆[k, H] x) ↔
-      ∀ (l : H →ₐc[k] LaurentPolynomial k) (r : A →ₐ[k] k), IsCocharacterLimit l q r →
+      ∀ (l : H →ₐc[k] LaurentPolynomial k) (r : A →ₐ[k] k), l.IsCocharacterLimit q r →
         ∃ g : WithConv (H →ₐ[k] k), q.pointAct g = r := by
   refine ⟨fun hx l r hr ↦ hr.exists_pointAct_eq_of_isClosed_orbit hq hx, fun h ↦ ?_⟩
   let a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left :=

@@ -192,12 +192,8 @@ theorem IsValuationPair.exists_eq_map_mul_diagonal_mul_map (hR : R.IsValuationPa
   have hdu : IsUnit (diagonal d) := by
     have h := g.isUnit
     rwa [hd, Units.isUnit_mul_units, Units.isUnit_units_mul] at h
-  choose u hu using Pi.isUnit_iff.1 (isUnit_diagonal.1 hdu)
-  refine ⟨k, k', u, Units.ext ?_⟩
-  have hD : (GeneralLinearGroup.diagonal u : Matrix n n A) = diagonal d := by
-    ext i j
-    simp [diagonal_apply, hu]
-  rw [Units.val_mul, Units.val_mul, hD, hd]
+  obtain ⟨u, rfl⟩ := isUnit_diagonal.1 hdu
+  exact ⟨k, k', MulEquiv.piUnits u, Units.ext hd⟩
 
 end Subring
 

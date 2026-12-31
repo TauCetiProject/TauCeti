@@ -41,8 +41,7 @@ the action of `G` by change of gauge.
   points.
 * `AlgHom.pointAct_mem_of_coact_mem`: the group acts on the points of the closed subscheme of a
   stable ideal.
-* `TauCeti.ComoduleAlgebra.pointAct_corestrict`: the action on points through a homomorphism of
-  groups.
+* `BialgHom.pointAct_corestrict`: the action on points through a homomorphism of groups.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_pointAct`: the coinvariants are the
   functions which are invariant on points with values in every commutative `R`-algebra in
   `Type (max v w)`.
@@ -154,8 +153,8 @@ theorem _root_.AlgHom.pointAct_mem_of_coact_mem {J : Ideal A} {a : A}
 
 /-- A point `g` of `Spec K` acts on `Spec A` through a homomorphism `Spec K → Spec H` in the same
 way as its image in `Spec H`. -/
-theorem pointAct_corestrict {K : Type*} [Semiring K] [Bialgebra R K] (f : H →ₐc[R] K)
-    (p : A →ₐ[R] S) (g : WithConv (K →ₐ[R] S)) :
+theorem _root_.BialgHom.pointAct_corestrict {K : Type*} [Semiring K] [Bialgebra R K]
+    (f : H →ₐc[R] K) (p : A →ₐ[R] S) (g : WithConv (K →ₐ[R] S)) :
     letI := Corestrict (A := A) f
     p.pointAct g = p.pointAct (BialgHom.mapDomain f g) := by
   let := Corestrict (A := A) f

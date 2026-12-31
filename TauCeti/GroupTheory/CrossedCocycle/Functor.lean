@@ -45,8 +45,8 @@ transformations can be composed.
   along `P f`.
 * `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply`: the values of the crossed cocycle that a
   composite classifies, if the functor is corepresentable.
-* `TauCeti.crossedCocycleFunctor.homEquiv_symm_comp_eq_iff`: the comparison of a composite with the
-  morphism that a crossed cocycle classifies.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_comp_eq_iff_forall_map_apply`: the
+  comparison of a composite with the morphism that a crossed cocycle classifies.
 * `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply_of_homEquiv_apply_eq`: if `t` classifies the
   restriction along `f` of the universal crossed cocycle, then `t ≫ p` classifies the restriction
   of the crossed cocycle of `p`.
@@ -127,9 +127,11 @@ theorem crossedCocycleFunctor.homEquiv_comp_apply {A S T : C}
     ((e.homEquiv_comp g p).trans (crossedCocycleFunctor_map_eq_map _ _ _ g _))).trans
       (CrossedCocycle.map_apply _ _ _ γ)
 
+variable {P φ hφ} in
 /-- Let `p` and `q` classify the crossed cocycles `c` and `d`. Then `p ≫ g = q` if and only if the
 values of `d` are the values of `c`, mapped along `P g`. -/
-theorem crossedCocycleFunctor.homEquiv_symm_comp_eq_iff {A S T : C}
+theorem _root_.CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_comp_eq_iff_forall_map_apply
+    {A S T : C}
     (e : (crossedCocycleFunctor P φ hφ).CorepresentableBy A) (g : S ⟶ T)
     {c : CrossedCocycle (φ S)} {d : CrossedCocycle (φ T)} :
     (e.homEquiv (Y := S)).symm c ≫ g = (e.homEquiv (Y := T)).symm d ↔
