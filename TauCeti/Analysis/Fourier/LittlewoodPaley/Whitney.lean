@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Analysis.Fourier.Multiplier.Whitney
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Indicator
 
 /-!
 # Sharp Littlewood–Paley estimates for Whitney cubes and shells
@@ -74,10 +75,8 @@ theorem FourierMultiplierBound.randomized_dyadicWhitney_le
     (ContinuousLinearMap.id ℂ X)).mono ContinuousLinearMap.nnNorm_id_le
   have hu := hid.randomized_whitney_cutoff_inv_fourier_shiftCorrelation_haarStep_pow_le
     (ν := ν) (.inl h) hp ht 0 hj k (fun _ ↦ g) hi hm
-  have he (S : Set (EuclideanSpace ℝ d)) (ξ : EuclideanSpace ℝ d) :
-      (S.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ) (g ξ) = S.indicator g ξ := by
-    by_cases hξ : ξ ∈ S <;> simp [hξ]
-  simp only [pow_zero, one_smul, he, zero_add, pow_one, mul_one] at hu
+  simp only [pow_zero, one_smul, Set.indicator_continuousLinearMap_id_apply, zero_add,
+    pow_one, mul_one] at hu
   rw [ENNReal.coe_mul (9 * C ^ Fintype.card d), mul_assoc]
   exact hu.trans (mul_le_mul_right hb _)
 
@@ -127,7 +126,7 @@ theorem FourierMultiplierBound.randomized_biUnion_dyadicWhitney_le
       𝓕⁻ ((WithLp.ofLp ⁻¹' ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)).indicator g)
         z.1) = ∑ s ∈ dyadicWhitneyShapes, F s := by
     funext z
-    simp only [fourierInv_biUnion_dyadicWhitney _ _ hg, Finset.smul_sum,
+    simp only [fourierInv_biUnion_dyadicWhitney _ _ hg.integrableOn, Finset.smul_sum,
       Finset.sum_apply, F, Finset.sum_filter]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun i _ ↦ by

@@ -85,11 +85,17 @@ private theorem whitney_core_bounds [DecidableEq d]
     ENNReal.toReal_ofReal (steinhausMoment_nonneg _)] using
     And.intro (ENNReal.toReal_mono (by finiteness) hu) (ENNReal.toReal_mono (by finiteness) hl)
 
-private theorem whitney_series_of_core [DecidableEq d] {ι : Type*}
+/-- For `1 < p < ∞` on a complex UMD space, suppose each component of `D` cuts out a
+group of Whitney cubes at one scale on the inverse Fourier core. A shape may occur in
+different groups only at distinct scales. If finite sums of the component ranges are dense,
+then `D` reconstructs unconditionally. With one independent uniform phase per group the
+series converges in product `Lᵖ` with two-sided bounds independent of the grouping. -/
+theorem ProjectionFamily.unconditional_and_exists_steinhausSeries_of_biUnion_dyadicWhitney
+    [DecidableEq d] {ι : Type*}
+    (D : ProjectionFamily ι ℂ (Lp X (.ofReal p) (volume : Measure (EuclideanSpace ℝ d))))
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞)
     (k : ι → ℤ) (S : ι → Finset (d → Fin 4)) (hS : ∀ i, S i ⊆ dyadicWhitneyShapes)
     (hk : ∀ s ∈ dyadicWhitneyShapes, InjOn k {i | s ∈ S i})
-    (D : ProjectionFamily ι ℂ (Lp X (.ofReal p) (volume : Measure (EuclideanSpace ℝ d))))
     (hd : Dense D.finiteSumsOfRanges)
     (hD : ∀ i (a : EuclideanSpace ℝ d → X) (_ha : Integrable a)
       (hap : MemLp (𝓕⁻ a) (.ofReal p) volume),
@@ -164,8 +170,9 @@ theorem exists_unconditional_dyadicFrequencyShell_steinhausSeries [Nonempty d]
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
   obtain ⟨D, -, hD, hd⟩ := exists_dyadicFrequencyShellProjectionFamily (d := d) h
     (ENNReal.one_lt_ofReal.mpr hp) ENNReal.ofReal_ne_top
-  refine ⟨D, hD, whitney_series_of_core hp hX id (fun _ ↦ dyadicWhitneyShapes)
-    (fun _ ↦ Finset.Subset.refl _) (fun _ _ ↦ injOn_id _) D hd ?_⟩
+  refine ⟨D, hD, D.unconditional_and_exists_steinhausSeries_of_biUnion_dyadicWhitney
+    hp hX id (fun _ ↦ dyadicWhitneyShapes)
+    (fun _ ↦ Finset.Subset.refl _) (fun _ _ ↦ injOn_id _) hd ?_⟩
   intro k a ha hap
   rw [id_eq, ← dyadicFrequencyShell_eq_biUnion]
   simpa only [dyadicFrequencyShellProjectionSymbol_apply_eq_indicator] using hD k a ha hap
@@ -198,8 +205,9 @@ theorem exists_unconditional_dyadicWhitney_steinhausSeries [DecidableEq d] [None
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
   obtain ⟨D, -, hD, hd⟩ := exists_dyadicWhitneyProjectionFamily (d := d) h
     (ENNReal.one_lt_ofReal.mpr hp) ENNReal.ofReal_ne_top
-  refine ⟨D, hD, whitney_series_of_core hp hX Prod.fst (fun i ↦ {i.2.val})
-    (fun i ↦ Finset.singleton_subset_iff.mpr i.2.property) ?_ D hd ?_⟩
+  refine ⟨D, hD, D.unconditional_and_exists_steinhausSeries_of_biUnion_dyadicWhitney
+    hp hX Prod.fst (fun i ↦ {i.2.val})
+    (fun i ↦ Finset.singleton_subset_iff.mpr i.2.property) ?_ hd ?_⟩
   · intro s _ i hi j hj hij
     exact Prod.ext hij (Subtype.ext ((Finset.mem_singleton.mp hi).symm.trans
       (Finset.mem_singleton.mp hj)))

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction.Proje
 import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Fourier.Multiplier.ProjectionFamily
 import TauCeti.Analysis.Fourier.Multiplier.Whitney
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Indicator
 
 /-!
 # Sharp Whitney cube projections on Bochner spaces
@@ -62,10 +63,8 @@ theorem orthogonalIdempotents_of_dyadicWhitney (hp : p ≠ ∞)
     simpa only [Pi.one_def, ContinuousLinearMap.one_def, ContinuousLinearMap.mul_def] using
       hd.indicator_one_mul_indicator_one (M₀ := X →L[ℂ] X) i j ξ
   · intro i a ha hap
-    refine (hD i a ha hap).trans (.of_eq ?_)
-    congr 1
-    funext ξ
-    by_cases hξ : WithLp.ofLp ξ ∈ dyadicCube i.1 (dyadicWhitneyPosition i.2.val) <;> simp [A, hξ]
+    rw [Set.indicator_continuousLinearMap_id_apply]
+    exact hD i a ha hap
 
 /-- At each scale the sum over all Whitney shapes is the sharp shell projection.
 The identity holds on the entire Bochner space for any bounded realizations of
@@ -93,7 +92,7 @@ theorem sum_dyadicWhitney_eq_dyadicFrequencyShell (hp : p ≠ ∞) (k : ℤ)
   refine (Lp.coeFn_fun_finsetSum _ _).trans (EventuallyEq.trans ?_ (hQ a ha hap).symm)
   rw [dyadicFrequencyShellProjectionSymbol_apply_eq_indicator, dyadicFrequencyShell_eq_biUnion]
   filter_upwards [ae_all_iff.mpr (fun s ↦ hP s a ha hap)] with x hx
-  rw [fourierInv_biUnion_dyadicWhitney k _ ha,
+  rw [fourierInv_biUnion_dyadicWhitney k _ ha.integrableOn,
     ← Finset.sum_coe_sort (dyadicWhitneyShapes (ι := d))]
   exact Finset.sum_congr rfl fun s _ ↦ hx s
 

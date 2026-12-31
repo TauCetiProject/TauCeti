@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.LowFrequency
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Topology.Algebra.Group.Telescoping
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Indicator
 
 /-!
 # Reconstruction by sharp cubic frequency shells
@@ -72,8 +73,7 @@ theorem dyadicFrequencyCubeProjectionSymbol_apply_eq_indicator (k : ℤ)
     (a : EuclideanSpace ℝ d → X) :
     (fun ξ ↦ dyadicFrequencyCubeProjectionSymbol X k ξ (a ξ)) =
       (WithLp.ofLp ⁻¹' dyadicFrequencyCube k).indicator a := by
-  funext ξ
-  by_cases hξ : WithLp.ofLp ξ ∈ dyadicFrequencyCube k <;> simp [hξ]
+  rw [dyadicFrequencyCubeProjectionSymbol, Set.indicator_continuousLinearMap_id_apply]
 
 /-- Half-open cube symbols agree almost everywhere with the corresponding open rectangle
 symbols, including in dimension zero. -/
@@ -104,8 +104,7 @@ theorem dyadicFrequencyShellProjectionSymbol_apply_eq_indicator (k : ℤ)
     (a : EuclideanSpace ℝ d → X) :
     (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X k ξ (a ξ)) =
       (WithLp.ofLp ⁻¹' dyadicFrequencyShell k).indicator a := by
-  funext ξ
-  by_cases hξ : WithLp.ofLp ξ ∈ dyadicFrequencyShell k <;> simp [hξ]
+  rw [dyadicFrequencyShellProjectionSymbol, Set.indicator_continuousLinearMap_id_apply]
 
 omit [Fintype d] in
 /-- A sharp shell is exactly the difference of the outer and inner cube symbols. -/

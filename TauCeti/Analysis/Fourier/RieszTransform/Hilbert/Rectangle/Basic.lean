@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Prod
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Indicator
 
 /-!
 # Rectangular frequency projections from Hilbert transforms
@@ -57,8 +58,7 @@ theorem rectangleProjectionSymbol_apply_eq_indicator (a b : d → ℝ)
     (g : EuclideanSpace ℝ d → X) :
     (fun ξ ↦ rectangleProjectionSymbol X a b ξ (g ξ)) =
       {ξ : EuclideanSpace ℝ d | ∀ j, a j < ξ j ∧ ξ j < b j}.indicator g := by
-  ext ξ
-  by_cases hξ : ∀ j, a j < ξ j ∧ ξ j < b j <;> simp [rectangleProjectionSymbol, hξ]
+  rw [rectangleProjectionSymbol, Set.indicator_continuousLinearMap_id_apply]
 
 /-- Composing an operator with the rectangle symbol restricts the constant operator
 family to the open rectangle. -/

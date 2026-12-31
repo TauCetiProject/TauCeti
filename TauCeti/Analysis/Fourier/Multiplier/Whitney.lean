@@ -41,9 +41,10 @@ variable {d X Y : Type*} [Fintype d] [DecidableEq d] [Nonempty d]
 
 omit [DecidableEq d] [Nonempty d] in
 /-- The inverse transform restricted in frequency to a group of cubes at one scale
-is the sum of the individual inverse transforms. -/
+is the sum of the individual inverse transforms. Integrability on the union suffices. -/
 theorem fourierInv_biUnion_dyadicWhitney {g : EuclideanSpace ℝ d → Y}
-    (k : ℤ) (S : Finset (d → Fin 4)) (hg : Integrable g)
+    (k : ℤ) (S : Finset (d → Fin 4))
+    (hg : IntegrableOn g (WithLp.ofLp ⁻¹' ⋃ s ∈ S, dyadicCube k (dyadicWhitneyPosition s)))
     (x : EuclideanSpace ℝ d) :
     𝓕⁻ ((WithLp.ofLp ⁻¹' ⋃ s ∈ S, dyadicCube k (dyadicWhitneyPosition s)).indicator g) x =
       ∑ s ∈ S, 𝓕⁻ ((WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)).indicator g) x := by
@@ -51,10 +52,12 @@ theorem fourierInv_biUnion_dyadicWhitney {g : EuclideanSpace ℝ d → Y}
     WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)
   have hd : (S : Set (d → Fin 4)).PairwiseDisjoint Q := fun _ _ _ _ h ↦
     Disjoint.preimage _ (disjoint_dyadicCube.mpr (dyadicWhitneyPosition_injective.ne h))
-  have hi (s) : Integrable ((Q s).indicator g) :=
-    hg.indicator ((measurableSet_dyadicCube _ _).preimage (PiLp.continuous_ofLp 2 _).measurable)
+  have hi (s) (hs : s ∈ S) : Integrable ((Q s).indicator g) := by
+    apply (integrable_indicator_iff ((measurableSet_dyadicCube _ _).preimage
+      (PiLp.continuous_ofLp 2 _).measurable)).2
+    exact hg.mono_set (preimage_mono (subset_iUnion₂_of_subset s hs Subset.rfl))
   simp only [preimage_iUnion]
-  rw [Real.fourierInv_indicator_biUnion S Q hd (fun s _ ↦ hi s), Finset.sum_apply]
+  rw [Real.fourierInv_indicator_biUnion S Q hd hi, Finset.sum_apply]
 
 /-- At every spatial point, summing over all scales and noncentral shapes recovers
 the inverse Fourier integral. The half-open Whitney cubes assign each nonzero frequency
