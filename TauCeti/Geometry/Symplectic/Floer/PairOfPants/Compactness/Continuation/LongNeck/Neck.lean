@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Reading
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
+import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
 /-!
 # Continuation cylinders breaking off along the necks of the continuation family
@@ -61,6 +62,8 @@ signed longitudinal coordinate is the first coordinate `s`, at the neck position
 * `isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_neck_pantsContinuation`, in the
   namespace `TauCeti.SmoothTwoForm.Compatible`: the reading at the neck position of a solution of
   the family solves the continuation equation of `C'_q` and `J^c_q(s, ±t)`.
+* `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_neck_pantsContinuation_le`: the energy of
+  the reading at the neck position is at most the energy of `u` over `S`, whether finite or not.
 * `exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pantsContinuation_neck`,
   in the namespace `TauCeti.SmoothTwoForm.Compatible`: for neck positions `Lₖ q → ∞`, a
   subsequence of the readings at the neck positions converges locally uniformly after applying a
@@ -161,6 +164,61 @@ private theorem perturbationPullback_stdComplexLine_neck (L : Puncture → ℝ) 
   · simp [stdComplexLineImag_eq]
 
 end TauCeti.Floer
+
+namespace TauCeti.SmoothTwoForm
+
+open Floer
+
+variable {E X M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace X]
+  {I : ModelWithCorners ℝ E X} [TopologicalSpace M] [ChartedSpace X M] [IsManifold I (⊤ : ℕ∞) M]
+  {G H : Puncture → ℝ → M → ℝ}
+
+/-- **The energy of a neck is at most the energy of the solution.** Let `G`, `H` be period-one
+`C¹` Hamiltonians, and `u` a map differentiable on `S`. The energy of the reading
+`w(z) = u(φ'_q(z + (L_q, 0)))` at the neck position over a half-cylinder `(a, ∞) × [0, 1]` with
+`2 ≤ a + L_q`, for the continuation homotopy `C'_q(s, t) dt`, is at most the energy of `u` over `S`
+for the datum of the continuation family at the neck positions `L`. -/
+theorem setLIntegral_floerEnergyDensity_neck_pantsContinuation_le
+    (σ : SmoothTwoForm I M) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {q : Puncture}
+    {L : Puncture → ℝ} {a : ℝ} (ha : 2 ≤ a + L q) {u : ℝ × ℝ → M}
+    (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal) :
+    ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (σ.floerEnergyDensity (fun _ _ ↦ 0)
+        (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q))
+        (fun z ↦ u (positiveEndChart q (z + (L q, 0)))) z) ≤
+      ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x Complex.I)
+        u z) := by
+  have h2 (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ico (0 : ℝ) 1) : 2 ≤ z.1 + L q := by
+    linarith [mem_Ioi.1 hz.1]
+  have hS (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ico (0 : ℝ) 1) :
+      positiveEndChart q (z + (L q, 0)) ∈ thricePuncturedSphereReal :=
+    positiveEndChart_mem_thricePuncturedSphereReal (by rw [Prod.fst_add]; linarith [h2 z hz])
+  -- The closed band differs from the half-open one by a null set.
+  have hae : (Ioi a ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] Ioi a ×ˢ Ico 0 1 := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc.symm
+  -- Change variables along `z ↦ φ'_q(z + (L_q, 0))`, which pulls the datum back to `C'_q(s, t) dt`.
+  rw [setLIntegral_congr hae, ← lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul
+    (φ := fun z ↦ positiveEndChart q (z + (L q, 0))) (measurableSet_Ioi.prod measurableSet_Ico)
+    ((injOn_positiveEndChart_add q (L q) 0).mono (prod_mono (subset_univ _) (by rw [zero_add])))
+    (fun w _ ↦ (hasFDerivAt_positiveEndChart_add q (L q, 0) w).differentiableAt)
+    fun w hw ↦ ?_]
+  · exact lintegral_mono_set (by rintro _ ⟨w, hw, rfl⟩; exact hS w hw)
+  · obtain ⟨hs, ht⟩ := perturbationPullback_stdComplexLine_neck L (hG q) (hH q) (h2 w hw)
+    have hφ := hasFDerivAt_positiveEndChart_add q (L q, 0) w
+    rw [abs_of_pos (by rw [hφ.fderiv]; exact det_fderiv_positiveEndChart_pos q _),
+      ← σ.floerEnergyDensity_perturbationPullback hφ.differentiableAt
+        ((hu _ (hS w hw)).mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds (hS w hw)))
+        (mdifferentiableAt_pairOfPantsContinuationPerturbation_target hG hH hGs hHs L (hS w hw) _ 1)
+        (mdifferentiableAt_pairOfPantsContinuationPerturbation_target hG hH hGs hHs L (hS w hw) _
+          Complex.I)]
+    exact σ.floerEnergyDensity_congr_perturbation
+      (u ∘ fun z ↦ positiveEndChart q (z + (L q, 0))) hs.symm ht.symm
+
+end TauCeti.SmoothTwoForm
 
 namespace TauCeti.SmoothTwoForm.Compatible
 
@@ -330,34 +388,18 @@ private theorem contDiffOn_almostComplexInChartAt_and_tames_continuationAlmostCo
     (∀ z x, (h₀.isNondegenerate.symplecticFormAt x).Tames (J z x)) ∧
     (∀ s t, J (s, t + 1) = J (s, t)) ∧ (∀ s t, s ≤ 0 → J (s, t) = J (0, t)) ∧
     ∀ s t, 1 ≤ s → J (s, t) = J (1, t) := by
+  obtain ⟨hJs, hJt, hJper, hJ₀, hJ₁'⟩ :=
+    contDiffOn_almostComplexInChartAt_and_tames_continuationAlmostComplex_endSign_mul h₀ J₁ J₂ hJ₁
+      hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hJ
   subst hJ
   have hω := h₀.isNondegenerate
-  have hJn₀ (s t : ℝ) (hs : s ≤ 0) := h₀.continuationAlmostComplex_of_nonpos (J₁ q) (J₂ q) (hJ₁ q)
-    (hJ₂ q) (z := (s, q.endSign * t)) hs
-  have hJn₁ (s t : ℝ) (hs : 1 ≤ s) := h₀.continuationAlmostComplex_of_one_le (J₁ q) (J₂ q) (hJ₁ q)
-    (hJ₂ q) (z := (s, q.endSign * t)) hs
-  -- Joint smoothness in `(s, t)` and the point, from that of the end structures along `t ↦ ±t`.
-  have hg : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod I) 3
-      (fun p : (ℝ × ℝ) × M ↦ (q.endSign * p.1.2, p.2)) :=
-    ((contDiff_const.mul contDiff_snd).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  refine ⟨fun α ↦ (contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
-      (fun _ _ _ ↦ h₀.contMDiffAt_continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q)
-        (z := fun p : (ℝ × ℝ) × M ↦ (p.1.1, q.endSign * p.1.2)) contMDiffAt_snd
-        (contDiff_fst.contMDiff.comp contMDiff_fst).contMDiffAt (hJ₁s.comp hg).contMDiffAt
-        (hJ₂s.comp hg).contMDiffAt) α).of_le (by norm_num),
-    fun α ↦ ?_, fun α ↦ ?_,
-    fun z y ↦ hω.tames_iff.mp (h₀.tames_continuationAlmostComplex _ _ _ _ _) y,
-    fun s t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt
-      (periodic_comp_endSign_mul (q := q)
-        (h₀.periodic_continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q) hJ₁p hJ₂p s) t),
-    fun s t hs ↦ by simp only [hJn₀ s t hs, hJn₀ 0 t le_rfl],
-    fun s t hs ↦ by simp only [hJn₁ s t hs, hJn₁ 1 t le_rfl]⟩
-  · simpa only [hJn₀ 0 _ le_rfl] using
-      (hω.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le q (hJ₁ q) hJ₁p hJ₁s
-        he).1 α
-  · simpa only [hJn₁ 1 _ le_rfl] using
-      (hω.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le q (hJ₂ q) hJ₂p hJ₂s
-        he).1 α
+  refine ⟨fun α ↦ (hJs α).of_le (by norm_num), fun α ↦ ?_, fun α ↦ ?_, hJt, hJper, hJ₀, hJ₁'⟩
+  · simpa only [h₀.continuationAlmostComplex_of_nonpos _ _ _ _ (z := (0, q.endSign * _)) le_rfl]
+      using (hω.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le q (hJ₁ q) hJ₁p
+        hJ₁s he).1 α
+  · simpa only [h₀.continuationAlmostComplex_of_one_le _ _ _ _ (z := (1, q.endSign * _)) le_rfl]
+      using (hω.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le q (hJ₂ q) hJ₂p
+        hJ₂s he).1 α
 
 /-- **Continuation cylinders break off along the necks at the long-neck end of the continuation
 family.** Let `σ` be a two-form on a closed manifold `M` compatible with a smooth almost complex

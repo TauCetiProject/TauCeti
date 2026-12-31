@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
 /-!
 # The Riemannian distance on a normal ball
@@ -58,14 +59,17 @@ In the namespace `TauCeti.Manifold.IsNormalDomain`:
   at distance less than the radius.
 * `isCompact_closedEBall` and `isCompact_closedBall`: a closed metric ball whose tangent ball
   lies in a normal domain is compact, without any completeness assumption.
-* `contMDiffOn_toReal_edist_sq` and `contMDiffOn_dist_sq`: the squared distance from the centre is
-  smooth on a metric normal ball.
+* `contMDiffOn_toReal_edist_sq`, `contMDiffAt_toReal_edist_sq` and `contMDiffOn_dist_sq`: the
+  squared distance from the centre is smooth on a metric normal ball.
+* `contMDiffAt_toReal_edist`: the extended distance from the centre, read as a real number, is
+  smooth at each noncentral point of a normal ball.
 * `mvfderiv_norm_riemannianLog_sq_riemannianExp_apply`, `mvfderiv_norm_riemannianLog_sq_apply`,
   `mgradient_norm_riemannianLog_sq`, `mvfderiv_toReal_edist_sq_apply`,
   `mgradient_toReal_edist_sq`, `mvfderiv_dist_sq_apply`, and `mgradient_dist_sq`: the differential
   and gradient of the squared distance at a point `q` in a normal ball about `p` are expressed via
   the reversed logarithm `-2 • log_q p`.
-* `contMDiffOn_dist` and `contMDiffAt_dist`: the distance is smooth off the centre.
+* `contMDiffOn_dist` and `contMDiffAt_dist`: the distance from the centre is smooth on a metric
+  normal ball away from its centre.
 * `mvfderiv_dist_sq_riemannianExp`: the squared-distance differential is dual to twice the
   radial velocity.
 * `mgradient_dist_riemannianExp`: the distance gradient is the unit radial velocity.
@@ -108,6 +112,7 @@ In the namespace `TauCeti.Manifold`:
 public section
 
 open Bundle Filter Manifold Metric Set
+open CovariantDerivative (leviCivitaConnection)
 open scoped ContDiff ENNReal InnerProductSpace Manifold Topology
 
 noncomputable section
@@ -134,26 +139,29 @@ theorem mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (h : IsNormalDomain I
     (w : TangentSpace I (riemannianExp I M p v)) :
     mvfderiv I (fun x ↦ ‖riemannianLog I M p U x‖ ^ 2) (riemannianExp I M p v) w =
       2 * inner ℝ (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v) w := by
-  have hq : riemannianExp I M p v ∈ riemannianExp I M p '' U := mem_image_of_mem _ hv
-  let u : TangentSpace I p := mvfderiv I (riemannianLog I M p U) (riemannianExp I M p v) w
-  have hd : mvfderiv I (fun x ↦ ‖riemannianLog I M p U x‖ ^ 2) (riemannianExp I M p v) w =
-      2 * inner ℝ v u := by
-    have h0 := DFunLike.congr_fun
-      (TauCeti.mvfderiv_norm_sq_comp (h.mdifferentiableAt_riemannianLog hq)) w
-    simp only [smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, nsmul_eq_mul,
-      Nat.cast_ofNat, h.riemannianLog_riemannianExp hv] at h0
-    exact h0
-  have hu : u = mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
-      (riemannianExp I M p v) w :=
-    (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
-      (NormedSpace.fromTangentSpace_apply _ _)
-  have hcomp : mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v u = w := by
-    rw [hu]
-    exact DFunLike.congr_fun (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog hv) w
-  have hgauss : inner ℝ (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v)
-      (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v u) = inner ℝ v u :=
-    inner_mfderiv_riemannianExp_radial (h.subset_expDomain hv)
-  exact hd.trans (congrArg (2 * ·) (hgauss.symm.trans (congrArg (inner ℝ _) hcomp)))
+  obtain ⟨hU, hinv⟩ := isNormalDomain_iff_leviCivitaConnection_and_isInvertible.1 h
+  have hexp := congrFun (riemannianExp_eq_exp_leviCivitaConnection (I := I) (M := M) p) v
+  let g := ContMDiffNondegenerateMetric.ofRiemannianBundle I M
+  have hg : g.IsLeviCivitaConnection (leviCivitaConnection I M) :=
+    ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M
+  have := hg.contMDiffCovariantDerivative (n := 2) (by simp) (by simp)
+  have hq : (fun x ↦ ‖riemannianLog I M p U x‖ ^ 2) =
+      g.normalQuadratic (leviCivitaConnection I M) p U := funext fun x ↦ by
+    rw [ContMDiffNondegenerateMetric.normalQuadratic_apply,
+      ContMDiffNondegenerateMetric.ofRiemannianBundle_apply,
+      ← riemannianLog_eq_log_leviCivitaConnection, real_inner_self_eq_norm_sq]
+  -- Both sides of the general formula depend on its base point only through the model space `E`.
+  have hgauss {x : M} (hx : x = (leviCivitaConnection I M).exp p v) (a : TangentSpace I x) :
+      mvfderiv I (g.normalQuadratic (leviCivitaConnection I M) p U) x a =
+        2 * g x ((leviCivitaConnection I M).positionField p U x) a := by
+    subst hx
+    exact hg.mvfderiv_normalQuadratic (by simp) hU hv (hinv v hv) a
+  have hP : ((leviCivitaConnection I M).positionField p U (riemannianExp I M p v) : E) =
+      mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v := by
+    rw [mfderiv_riemannianExp_eq_mfderivExp (h.subset_expDomain hv) v, ← hU.positionField_exp hv,
+      hexp]
+  rw [hq, hgauss hexp, g.apply_congr rfl hP rfl,
+    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply]
 
 /-- If both `p` and `q ∈ exp_p '' ball 0 r` admit normal domains containing the tangent ball of
 radius `r`, the differential of `x ↦ ‖log_p x‖ ^ 2` at `q` is `-2 * ⟪log_q p, ·⟫`. -/
@@ -450,6 +458,22 @@ theorem contMDiffOn_toReal_edist_sq (h : IsNormalDomain I M p U) (hU : Metric.ba
     (h.contMDiffOn_riemannianLog.mono hsub)).congr fun q hq ↦ ?_
   simp only [Function.comp_apply, h.toReal_edist_eq_norm_riemannianLog_of_mem_eball hU hq]
 
+/-- The squared distance from the centre is smooth at each point of a normal ball. -/
+theorem contMDiffAt_toReal_edist_sq (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : q ∈ eball p (ENNReal.ofReal r)) :
+    ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ (edist p y).toReal ^ 2) q :=
+  (h.contMDiffOn_toReal_edist_sq hU).contMDiffAt (isOpen_eball.mem_nhds hq)
+
+/-- The distance from the centre is smooth at each noncentral point of a normal ball. -/
+theorem contMDiffAt_toReal_edist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : q ∈ eball p (ENNReal.ofReal r)) (hne : q ≠ p) :
+    ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ (edist p y).toReal) q := by
+  have hpos : 0 < (edist p q).toReal :=
+    ENNReal.toReal_pos (edist_pos.2 hne.symm).ne' (mem_eball'.1 hq).ne_top
+  have hsq := h.contMDiffAt_toReal_edist_sq hU hq
+  have := (Real.contDiffAt_sqrt (n := ∞) (pow_pos hpos 2).ne').contMDiffAt.comp q hsq
+  exact this.congr_of_eventuallyEq (.of_forall fun y ↦ (Real.sqrt_sq ENNReal.toReal_nonneg).symm)
+
 /-- **Differential of the squared Riemannian distance.** If the open tangent ball of radius `r`
 lies in normal domains `U` at `p` and `V` at `q`, and `edist p q < ENNReal.ofReal r`, then the
 differential of `x ↦ (edist p x).toReal ^ 2` at `q` is `-2 * ⟪log_q p, ·⟫`. -/
@@ -677,19 +701,9 @@ namespace IsNormalDomain
 theorem contMDiffOn_dist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U) :
     ContMDiffOn I 𝓘(ℝ) ∞ (fun x ↦ dist p x) (Metric.ball p r \ {p}) := by
   intro q hq
-  have hq' : q ∈ riemannianExp I M p '' U := by
-    apply image_mono hU
-    rw [h.image_riemannianExp_ball_eq_ball hU]
-    exact hq.1
-  have hlog := h.contMDiffOn_riemannianLog.contMDiffAt (h.isOpen_image.mem_nhds hq')
-  have hzero : riemannianLog I M p U q ≠ 0 := by
-    apply norm_ne_zero_iff.1
-    rw [← h.dist_eq_norm_riemannianLog_of_mem_ball hU hq.1]
-    exact dist_ne_zero.2 (Ne.symm hq.2)
-  apply ContMDiffAt.contMDiffWithinAt
-  apply ((contDiffAt_norm ℝ hzero).contMDiffAt.comp q hlog).congr_of_eventuallyEq
-  filter_upwards [isOpen_ball.mem_nhds hq.1] with x hx
-  exact h.dist_eq_norm_riemannianLog_of_mem_ball hU hx
+  simp only [dist_edist]
+  have hq' : q ∈ eball p (ENNReal.ofReal r) := by rw [Metric.eball_ofReal]; exact hq.1
+  exact (h.contMDiffAt_toReal_edist hU hq' hq.2).contMDiffWithinAt
 
 /-- The distance from the centre is smooth at each noncentral point of a metric normal ball. -/
 theorem contMDiffAt_dist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
@@ -705,7 +719,6 @@ theorem mvfderiv_dist_sq_riemannianExp (h : IsNormalDomain I M p U)
     (w : TangentSpace I (riemannianExp I M p v)) :
     mvfderiv I (fun x ↦ dist p x ^ 2) (riemannianExp I M p v) w =
       2 * ⟪mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v, w⟫_ℝ := by
-  have hvU := hU hv
   have hq : riemannianExp I M p v ∈ Metric.ball p r :=
     h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hv
   have heq : (fun x ↦ dist p x ^ 2) =ᶠ[𝓝 (riemannianExp I M p v)]
@@ -713,23 +726,7 @@ theorem mvfderiv_dist_sq_riemannianExp (h : IsNormalDomain I M p U)
     filter_upwards [isOpen_ball.mem_nhds hq] with x hx
     rw [h.dist_eq_norm_riemannianLog_of_mem_ball hU hx]
   rw [heq.mvfderiv_eq]
-  have hi := DFunLike.congr_fun (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog hvU) w
-  have hg := inner_mfderiv_riemannianExp_radial (I := I) (M := M) (p := p) (v := v)
-    (h.subset_expDomain hvU)
-    (w := mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
-      (riemannianExp I M p v) w)
-  -- The model-space tangent at `v` is definitionally `TangentSpace I p`; `change` exposes
-  -- this identification so rewriting can match the applied derivative in the Gauss lemma.
-  change mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v
-    (mfderiv I 𝓘(ℝ, TangentSpace I p) (riemannianLog I M p U)
-      (riemannianExp I M p v) w) = w at hi
-  rw [hi] at hg
-  rw [mvfderiv_norm_sq_comp (h.mdifferentiableAt_riemannianLog (mem_image_of_mem _ hvU)),
-    h.riemannianLog_riemannianExp hvU]
-  simp only [two_smul, hg, two_mul]
-  -- Evaluation of the sum and composition of dual maps is definitional, as is the
-  -- identification of `mvfderiv` into the model space with the applied `mfderiv`.
-  rfl
+  exact h.mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (hU hv) w
 
 /-- The gradient of the distance from the centre of a metric normal ball at `exp_p v` is the
 unit radial velocity `‖v‖⁻¹ • d(exp_p)_v v`. For `v = 0` both sides vanish. -/

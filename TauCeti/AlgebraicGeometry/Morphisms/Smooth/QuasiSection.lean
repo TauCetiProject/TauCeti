@@ -8,8 +8,12 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 public import Mathlib.FieldTheory.Separable
 import Mathlib.AlgebraicGeometry.AffineSpace
+import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SeparablePoint
 import TauCeti.AlgebraicGeometry.ResidueField
@@ -56,6 +60,11 @@ required étale surjection.
 * `AlgebraicGeometry.Smooth.exists_etale_surjective_comp_eq`,
   `AlgebraicGeometry.Smooth.exists_etale_surjective_pullback_section`: a smooth surjective
   morphism has a section after base change along an étale surjective morphism.
+* `AlgebraicGeometry.Smooth.exists_etale_surjective_pullback_map_comp_eq`: for a universally
+  closed and universally injective morphism `Z ⟶ S`, such as a closed immersion, a smooth surjective
+  `S`-scheme `X` and a surjective morphism `q : X ×_S Z ⟶ P` over `Z`, a morphism `T ×_S Z ⟶ P`
+  lifts along `q` to a morphism `T ⟶ X` étale locally on `T`, if the locus where the two agree is
+  open. This holds for every such morphism if `P` is unramified and locally of finite type over `Z`.
 
 ## References
 
@@ -182,7 +191,8 @@ smooth, and let `x` be a point of `X` whose residue field `κ(x)` is separable a
 étale morphism `g : W ⟶ S`, a morphism `σ : W ⟶ X` over `S`, that is, a section of the base change
 of `f` along `g`, and a point `w` of `W` with `σ w = x` such that `σ` induces an isomorphism
 `κ(x) ≅ κ(w)` of residue fields. In particular `g w = f x`, and `κ(w) ≅ κ(x)` over `κ(f x)`.
-This is Stacks Tag 057G. -/
+This is a weak form of Stacks Tag 057G, which moreover makes `σ` an immersion and `w` the only point
+of `W` over `f x`. -/
 theorem Smooth.exists_etale_isIso_residueFieldMap (f : X ⟶ S) [Smooth f] (x : X)
     (hsep : letI := (f.residueFieldMap x).hom.toAlgebra
       Algebra.IsSeparable (S.residueField (f x)) (X.residueField x)) :
@@ -277,5 +287,53 @@ theorem Smooth.exists_etale_surjective_pullback_section (f : X ⟶ S) [Smooth f]
   obtain ⟨S', g, σ, hg, hgs, hσ⟩ := exists_etale_surjective_comp_eq f
   exact ⟨S', g, pullback.lift σ (𝟙 S') (by rw [hσ, Category.id_comp]), hg, hgs,
     pullback.lift_snd _ _ _⟩
+
+section RestrictionLifting
+
+open MonoidalCategory CartesianMonoidalCategory TauCeti.AlgebraicGeometry
+
+variable {S Z : Scheme.{u}} (i : Z ⟶ S) {P : Over Z}
+
+/-- **Lifting points along a map from the base change of a smooth scheme.**
+Let `i : Z ⟶ S` be universally closed and universally injective, for instance a closed immersion.
+Let `X` be a smooth surjective `S`-scheme, `q : X ×_S Z ⟶ P` a surjective morphism over `Z` and
+`ξ : T ×_S Z ⟶ P` a morphism over `Z`, for an `S`-scheme `T`. Suppose that the locus in
+`X ×_S T ×_S Z` where `q` and `ξ` agree is open, for instance because `P` is unramified and locally
+of finite type over `Z`. Then `ξ` is, étale locally on `T`, the composite with `q` of the
+restriction of a morphism `σ : T ⟶ X` over `S`. -/
+theorem Smooth.exists_etale_surjective_pullback_map_comp_eq [UniversallyClosed i]
+    [UniversallyInjective i] {X T : Over S} [Smooth X.hom] [Surjective X.hom]
+    (q : (Over.pullback i).obj X ⟶ P) [Surjective q.left] (ξ : (Over.pullback i).obj T ⟶ P)
+    [IsOpenImmersion (equalizer.ι ((Over.pullback i).map (fst X T) ≫ q)
+      ((Over.pullback i).map (snd X T) ≫ ξ)).left] :
+    ∃ (T' : Over S) (g : T' ⟶ T) (σ : T' ⟶ X), Etale g.left ∧ Surjective g.left ∧
+      (Over.pullback i).map σ ≫ q = (Over.pullback i).map g ≫ ξ := by
+  let a := (Over.pullback i).map (fst X T) ≫ q
+  let b := (Over.pullback i).map (snd X T) ≫ ξ
+  -- The condition that `x : X` and `t : T` satisfy `q(x) = ξ(t)` whenever they lie over `Z` cuts
+  -- out an open subscheme `U` of `X ×_S T`. It is smooth and surjective over `T`, so it has
+  -- sections étale locally on `T`.
+  let U := (pullback.fst (X ⊗ T).hom i).fiberSubsetOpen (equalizer.ι a b).left.opensRange
+  have hsm : Smooth (snd X T).left := by
+    rw [Over.snd_left]
+    infer_instance
+  have hsurj : Surjective (U.ι ≫ (snd X T).left) :=
+    surjective_fiberSubsetOpen_equalizer_ι_comp_snd i q ξ
+  obtain ⟨T', g, σ, hg, hgs, hσ⟩ := Smooth.exists_etale_surjective_comp_eq (U.ι ≫ (snd X T).left)
+  let s : Over.mk (g ≫ T.hom) ⟶ X ⊗ T := Over.homMk (σ ≫ U.ι) (by
+    simp only [Over.mk_hom, ← hσ, Category.assoc, Over.w])
+  have hs : (s ≫ snd X T).left = g := by
+    simpa only [s, Over.comp_left, Over.homMk_left, Category.assoc] using hσ
+  refine ⟨_, s ≫ snd X T, s ≫ fst X T, by rwa [hs], by rwa [hs], ?_⟩
+  simp only [Functor.map_comp, Category.assoc]
+  refine Over.OverMorphism.ext ((comp_left_eq_iff_range_subset_equalizer a b
+    ((Over.pullback i).map s).left).2 ?_)
+  rintro _ ⟨y, rfl⟩
+  refine (Scheme.Hom.mem_fiberSubsetOpen _ _ _).1 (σ (pullback.fst _ i y)).property _ ?_
+  rw [← Scheme.Hom.comp_apply, (Over.isPullback_pullback_map_left i s).w, Scheme.Hom.comp_apply]
+  simp only [s, Over.homMk_left, Scheme.Hom.comp_apply]
+  exact U.ι_apply _
+
+end RestrictionLifting
 
 end AlgebraicGeometry

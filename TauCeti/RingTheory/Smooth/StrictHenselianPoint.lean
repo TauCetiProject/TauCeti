@@ -9,10 +9,19 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Henselian.Strict
+import Mathlib.Algebra.Module.PID
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Separation.Flat
 import TauCeti.RingTheory.Henselian.SmoothSection
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Smooth.SeparablePoint
 import TauCeti.RingTheory.TensorProduct.Quotient
 
@@ -43,6 +52,13 @@ in `B`. This is the Bruhat–Tits extension principle for smooth affine schemes.
   in `𝔪_S`.
 * `TauCeti.IsStrictlyHenselianLocalRing.algebraMap_dvd_iff_forall_algHom`: over a discrete
   valuation ring, divisibility by a nonzero scalar is tested at `S`-points.
+* `TauCeti.IsStrictlyHenselianLocalRing.eq_zero_iff_forall_lTensor_algHom` and
+  `TauCeti.IsStrictlyHenselianLocalRing.mem_range_rTensor_subtype_iff_forall_algHom`: the analogous
+  statements for `A` with coefficients in a torsion module, and for membership in `N ⊗[O] A` of an
+  element of `M ⊗[O] A`, where `M / N` is torsion.
+* `TauCeti.IsStrictlyHenselianLocalRing.bijective_of_baseChange_bijective_of_forall_exists_comp_eq`:
+  a map from `A` to a torsion-free algebra that is bijective on generic fibers is bijective if all
+  `S`-points of `A` factor through it.
 * `TauCeti.IsStrictlyHenselianLocalRing.mem_range_includeRight_iff_forall_algHom`: the elements of
   the generic fiber that come from `A` are those with integral values at integral points.
 * `TauCeti.IsStrictlyHenselianLocalRing.existsUnique_map_eq_iff_forall_algHom`: a map of generic
@@ -102,6 +118,17 @@ section DiscreteValuationRing
 variable {O A : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   [CommRing A] [Algebra O A] [Algebra.Smooth O A]
 
+private theorem uniformizer_dvd_of_forall_algHom (S : Type*) [CommRing S]
+    [IsStrictlyHenselianLocalRing S] [Algebra O S] [IsLocalHom (algebraMap O S)]
+    {ϖ : O} (hϖ : Irreducible ϖ) {a : A}
+    (h : ∀ x : A →ₐ[O] S, algebraMap O S ϖ ∣ x a) : algebraMap O A ϖ ∣ a := by
+  have ha : a ∈ (maximalIdeal O).map (algebraMap O A) := by
+    refine (mem_map_maximalIdeal_iff_forall_algHom S).mpr fun x ↦ ?_
+    have hS : algebraMap O S ϖ ∈ maximalIdeal S :=
+      map_nonunit (algebraMap O S) ϖ ((mem_maximalIdeal ϖ).mpr hϖ.not_isUnit)
+    exact Ideal.mem_of_dvd _ (h x) hS
+  rwa [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton] at ha
+
 /-- **Divisibility on a smooth algebra is tested at strictly henselian points.** Let `A` be a smooth
 algebra over a discrete valuation ring `O`, and `S` a torsion-free strictly henselian local
 `O`-algebra with `O → S` local. A nonzero `r : O` divides `a : A` exactly when it divides the value
@@ -119,12 +146,8 @@ theorem algebraMap_dvd_iff_forall_algHom (S : Type*) [CommRing S] [IsStrictlyHen
   | zero => simp
   | succ n ih =>
     -- The values of `a` lie in `𝔪_S`, so `a = ϖ b`; cancel `ϖ` in the values of `a`.
-    have ha : a ∈ (maximalIdeal O).map (algebraMap O A) := by
-      refine (mem_map_maximalIdeal_iff_forall_algHom S).mpr fun x ↦ ?_
-      have hS : algebraMap O S ϖ ∈ maximalIdeal S :=
-        map_nonunit (algebraMap O S) ϖ ((mem_maximalIdeal ϖ).mpr hϖ.not_isUnit)
-      exact Ideal.mem_of_dvd _ ((dvd_pow_self _ n.succ_ne_zero).trans (h x)) hS
-    rw [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton] at ha
+    have ha := uniformizer_dvd_of_forall_algHom S hϖ (fun x ↦
+      (dvd_pow_self _ n.succ_ne_zero).trans (h x))
     obtain ⟨b, rfl⟩ := ha
     rw [pow_succ']
     refine mul_dvd_mul_left _ (ih fun x ↦ ?_)
@@ -134,6 +157,108 @@ theorem algebraMap_dvd_iff_forall_algHom (S : Type*) [CommRing S] [IsStrictlyHen
       (IsRegular.of_ne_zero hϖ.ne_zero).isSMulRegular
     apply hreg
     simpa [Algebra.smul_def, pow_succ', mul_assoc] using hs
+
+/-- The cyclic case of `eq_zero_iff_forall_lTensor_algHom`. -/
+private theorem eq_zero_of_forall_lTensor_algHom_quotient (S : Type*) [CommRing S]
+    [IsStrictlyHenselianLocalRing S] [Algebra O S] [IsLocalHom (algebraMap O S)]
+    [Module.IsTorsionFree O S] {r : O} (hr : r ≠ 0) {z : (O ⧸ Ideal.span {r}) ⊗[O] A}
+    (h : ∀ x : A →ₐ[O] S, x.toLinearMap.lTensor _ z = 0) : z = 0 := by
+  obtain ⟨a, rfl⟩ := TensorProduct.exists_one_tmul_eq _ z
+  obtain ⟨y, rfl⟩ : algebraMap O A r ∣ a :=
+    (algebraMap_dvd_iff_forall_algHom S hr).mpr fun x ↦ by
+      have hx := h x
+      rw [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply] at hx
+      obtain ⟨y, hy⟩ := (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq r (x a)).mp hx
+      exact ⟨y, by rw [← hy, Algebra.smul_def]⟩
+  exact (TensorProduct.one_tmul_eq_zero_iff_exists_smul_eq _ _).mpr ⟨y, Algebra.smul_def r y⟩
+
+/-- **Tensors with a torsion module are tested at strictly henselian points.** Let `A` be a smooth
+algebra over a discrete valuation ring `O`, and `S` a torsion-free strictly henselian local
+`O`-algebra with `O → S` local. If `Q` is a torsion `O`-module, an element of `Q ⊗[O] A` vanishes
+exactly when its image in `Q ⊗[O] S` vanishes for every point `A → S` over `O`. For `Q = O / r` this
+is `algebraMap_dvd_iff_forall_algHom`. -/
+theorem eq_zero_iff_forall_lTensor_algHom (S : Type*) [CommRing S] [IsStrictlyHenselianLocalRing S]
+    [Algebra O S] [IsLocalHom (algebraMap O S)] [Module.IsTorsionFree O S] {Q : Type*}
+    [AddCommGroup Q] [Module O Q] (hQ : Module.IsTorsion O Q) {z : Q ⊗[O] A} :
+    z = 0 ↔ ∀ x : A →ₐ[O] S, x.toLinearMap.lTensor Q z = 0 := by
+  refine ⟨fun h x ↦ by rw [h, map_zero], fun h ↦ ?_⟩
+  -- `z` comes from `T ⊗ A` for a finitely generated submodule `T` of `Q`.
+  obtain ⟨T, _, hT⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite {z}
+    (Set.finite_singleton z)
+  obtain ⟨t, rfl⟩ := hT rfl
+  have ht (x : A →ₐ[O] S) : x.toLinearMap.lTensor T t = 0 := by
+    apply Module.Flat.rTensor_preserves_injective_linearMap (M := S) T.subtype T.injective_subtype
+    rw [map_zero, ← h x, LinearMap.lTensor_rTensor_comm]
+  -- `T` is a finite sum of cyclic modules `O / pᵢ ^ eᵢ`; test each component of `t`.
+  obtain ⟨ι, _, p, hp, e, ⟨φ⟩⟩ := Module.equiv_directSum_of_isTorsion (R := O) (M := T)
+    (hQ.of_injective T.injective_subtype)
+  rw [tensor_eq_zero_of_forall_rTensor_eq_zero_of_flat
+    (fun i ↦ DirectSum.component O ι _ i ∘ₗ φ.toLinearMap)
+    (fun m hm ↦ φ.map_eq_zero_iff.mp (DirectSum.ext_component O fun i ↦ by simpa using hm i))
+    (fun _ ↦ Set.toFinite _) t fun i ↦ ?_, map_zero]
+  refine eq_zero_of_forall_lTensor_algHom_quotient S (pow_ne_zero _ (hp i).ne_zero) fun x ↦ ?_
+  rw [LinearMap.lTensor_rTensor_comm, ht x, map_zero]
+
+/-- **Submodules of a scalar extension are tested at strictly henselian points.** Let `A` be a
+smooth algebra over a discrete valuation ring `O`, and `S` a torsion-free strictly henselian local
+`O`-algebra with `O → S` local. Let `N` be a submodule of an `O`-module `M` such that `M / N` is
+torsion. An element of `M ⊗[O] A` comes from `N ⊗[O] A` exactly when its image in `M ⊗[O] S` comes
+from `N ⊗[O] S` for every point `A → S` over `O`. -/
+theorem mem_range_rTensor_subtype_iff_forall_algHom (S : Type*) [CommRing S]
+    [IsStrictlyHenselianLocalRing S] [Algebra O S] [IsLocalHom (algebraMap O S)]
+    [Module.IsTorsionFree O S] {M : Type*} [AddCommGroup M] [Module O M] {N : Submodule O M}
+    (hN : Module.IsTorsion O (M ⧸ N)) {z : M ⊗[O] A} :
+    z ∈ LinearMap.range (N.subtype.rTensor A) ↔
+      ∀ x : A →ₐ[O] S, x.toLinearMap.lTensor M z ∈ LinearMap.range (N.subtype.rTensor S) := by
+  simp only [← Submodule.rTensor_mkQ_apply_eq_zero_iff, eq_zero_iff_forall_lTensor_algHom S hN,
+    LinearMap.lTensor_rTensor_comm]
+
+section Recovery
+
+variable (S : Type*) [CommRing S] [IsStrictlyHenselianLocalRing S] [Algebra O S]
+  [IsLocalHom (algebraMap O S)] {C : Type*} [CommRing C] [Algebra O C]
+  [Module.IsTorsionFree O C] {f : A →ₐ[O] C}
+
+/-- **Surjectivity is tested at strictly henselian points.** Let `A` be a smooth algebra over a
+discrete valuation ring `O`, and `S` a strictly henselian local `O`-algebra with `O → S` local.
+A map `f : A → C` to a torsion-free `O`-algebra is surjective if every element of `C` has a nonzero
+`O`-multiple in the range of `f` and every point `A → S` over `O` factors through `f`. -/
+theorem surjective_of_forall_exists_comp_eq
+    (hC : ∀ c : C, ∃ r : O, r ≠ 0 ∧ r • c ∈ f.range)
+    (h : ∀ x : A →ₐ[O] S, ∃ y : C →ₐ[O] S, y.comp f = x) : Function.Surjective f := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  refine TauCeti.surjective_of_injective_quotSMulTop_map (f := f.toLinearMap)
+    (IsRegular.of_ne_zero hϖ.ne_zero).isSMulRegular (fun c ↦ ?_)
+    (QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr ?_)
+  · obtain ⟨r, hr, hrc⟩ := hC c
+    obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hr hϖ
+    rw [mul_smul] at hrc
+    exact ⟨n, (Submodule.smul_mem_iff_of_isUnit _ u.isUnit).mp hrc⟩
+  · intro a ha
+    obtain ⟨c, _, hc⟩ := (Submodule.mem_smul_pointwise_iff_exists (f a) ϖ ⊤).mp ha
+    obtain ⟨b, hb⟩ := uniformizer_dvd_of_forall_algHom S hϖ (a := a) fun x ↦ by
+      obtain ⟨y, rfl⟩ := h x
+      rw [AlgHom.comp_apply, ← hc, map_smul, Algebra.smul_def]
+      exact dvd_mul_right _ _
+    exact (Submodule.mem_smul_pointwise_iff_exists a ϖ ⊤).mpr
+      ⟨b, Submodule.mem_top, by rw [Algebra.smul_def, hb]⟩
+
+/-- **Integral recovery from strictly henselian points.** Let `A` be a smooth algebra over a
+discrete valuation ring `O` with fraction field `K`, and `S` a strictly henselian local `O`-algebra
+with `O → S` local. A map `f : A → C` to a torsion-free `O`-algebra is bijective if it is bijective
+after base change to `K` and every point `A → S` over `O` factors through `f`. -/
+theorem bijective_of_baseChange_bijective_of_forall_exists_comp_eq (K : Type*) [CommRing K]
+    [Algebra O K] [IsFractionRing O K]
+    (hf : Function.Bijective (f.toLinearMap.baseChange K))
+    (h : ∀ x : A →ₐ[O] S, ∃ y : C →ₐ[O] S, y.comp f = x) : Function.Bijective f := by
+  obtain ⟨hinj, htors⟩ :=
+    (LinearMap.baseChange_bijective_iff_injective_and_isTorsion'_coker _ K le_rfl).mp hf
+  refine ⟨hinj, surjective_of_forall_exists_comp_eq S (fun c ↦ ?_) h⟩
+  obtain ⟨r, hr, hrc⟩ := (Submodule.isTorsion'_quotient_iff _ _).mp htors c
+  obtain ⟨a, ha⟩ := LinearMap.mem_range.mp hrc
+  exact ⟨r, nonZeroDivisors.ne_zero hr, f.mem_range.mpr ⟨a, ha⟩⟩
+
+end Recovery
 
 variable {K L : Type*} [Field K] [Algebra O K] [IsFractionRing O K] [CommRing L] [Algebra K L]
   [Algebra O L] [IsScalarTower O K L] (B : Subalgebra O L) [IsStrictlyHenselianLocalRing B]

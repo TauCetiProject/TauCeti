@@ -33,9 +33,7 @@ namespace TauCeti.Examples.CadlagExtrema
 
 /-- The path `1_{[a, ∞)}` is nondecreasing, so it is its own running supremum. -/
 theorem runningSup_unitStep (a : ℝ≥0) : (unitStep a).runningSup = unitStep a :=
-  (runningSup_eq_self_iff _).2 fun s t hst ↦ by
-    simp only [unitStep_apply]
-    split_ifs with h1 h2 <;> first | exact absurd (h1.trans hst) h2 | norm_num
+  (runningSup_eq_self_iff _).2 (monotone_unitStep a)
 
 -- The running supremum of `1_{[1, ∞)} - 1_{[2, ∞)}`, which is `1_{[1, ∞)}` before the time `2` and
 -- `0` from then on, is `1_{[1, ∞)}`.

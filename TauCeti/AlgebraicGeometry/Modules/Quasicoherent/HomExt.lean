@@ -16,12 +16,15 @@ morphisms `M ⟶ N` agreeing after precomposition with every `𝒪_X ⟶ M` are 
 (`AlgebraicGeometry.Scheme.Modules.hom_ext_of_forall_unitHom_comp_eq`).
 
 Over a non-affine scheme this can fail: on the projective line, `𝒪(−1)` has no nonzero global
-section although its identity is nonzero.
+section although its identity is nonzero. There one compares sections over the members of an affine
+open cover instead (`AlgebraicGeometry.Scheme.Modules.hom_ext_of_iSup_eq_top_of_isAffineOpen`).
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.hom_ext_of_forall_unitHom_comp_eq`: morphisms out of a
   quasicoherent module on an affine scheme are determined by their values on global sections.
+* `AlgebraicGeometry.Scheme.Modules.hom_ext_of_iSup_eq_top_of_isAffineOpen`: morphisms out of a
+  quasicoherent module are determined by their values on sections over an affine open cover.
 
 ## References
 
@@ -49,5 +52,23 @@ theorem hom_ext_of_forall_unitHom_comp_eq {M N : X.Modules} [M.IsQuasicoherent] 
   obtain ⟨s, rfl⟩ := M.unitHomEquivTop.surjective t
   exact (unitHomEquivTop_comp M s f).symm.trans
     ((congrArg N.unitHomEquivTop (h s)).trans (unitHomEquivTop_comp M s g))
+
+omit [IsAffine X] in
+/-- **Morphisms out of a quasicoherent module are determined by their values on sections over the
+members of an affine open cover.** The target is an arbitrary module. -/
+theorem hom_ext_of_iSup_eq_top_of_isAffineOpen {ι : Type*} {U : ι → X.Opens} (hU : iSup U = ⊤)
+    (hU' : ∀ i, IsAffineOpen (U i)) {M N : X.Modules} [M.IsQuasicoherent] {f g : M ⟶ N}
+    (h : ∀ i, f.app (U i) = g.app (U i)) : f = g := by
+  refine hom_ext_of_iSup_eq_top U hU fun i ↦ ?_
+  have : IsAffine (U i) := hU' i
+  have key : ((restrictFunctor (U i).ι).map f).app ⊤ = ((restrictFunctor (U i).ι).map g).app ⊤ := by
+    rw [← cancel_mono (N.restrictAppTopIso (U i)).hom,
+      restrictFunctor_map_app_restrictAppTopIso_hom,
+      restrictFunctor_map_app_restrictAppTopIso_hom, h i]
+  refine (sectionsFunctor_map_top_bijective _ _).injective
+    (ModuleCat.hom_ext (LinearMap.ext fun t ↦ ?_))
+  exact (sectionsFunctor_map_hom_apply ⊤ ((restrictFunctor (U i).ι).map f) t).trans
+    ((ConcreteCategory.congr_hom key t).trans
+      (sectionsFunctor_map_hom_apply ⊤ ((restrictFunctor (U i).ι).map g) t).symm)
 
 end AlgebraicGeometry.Scheme.Modules

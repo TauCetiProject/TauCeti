@@ -43,7 +43,7 @@ with an `Lᵖ` orthonormal jet is one.
 * **Small elements.** Consequently, if maps `f k` that are `C²` on `S` have orthonormal jets whose
   `Lᵖ` norms tend to zero, then for every `r > 0` their jets are eventually elements of
   `W^{1,p}_0(S, V)` of norm at most `r`
-  (`TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`, given this
+  (`Filter.Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le`, given this
   membership). This is the form of the
   hypothesis `‖ξ‖ ≤ r` of the gluing theorem above, and the pair-of-pants counterpart of
   `TauCeti.CylinderSobolev.eventually_exists_ae_eq_jet_and_norm_le` on the cylinder, which the

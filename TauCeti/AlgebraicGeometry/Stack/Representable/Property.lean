@@ -27,8 +27,11 @@ condition is not vacuous.
 
 * `TauCeti.AlgebraicGeometry.RepresentableProperty`: the morphisms representable by algebraic
   spaces all of whose base changes to schemes have `P`.
+* `TauCeti.AlgebraicGeometry.representableProperty_inf_iff`: the representable property `P ⊓ Q`.
 * `TauCeti.AlgebraicGeometry.representableProperty_iff_forall_exists`: for a property respecting
   isomorphisms, one presentation of each base change with the property suffices.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap`: a
+  morphism from an fppf sheaf to a scheme has `P` if the morphism of stacks it induces does.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.representableProperty_ofSheafMap_iff`: for a morphism
   of fppf sheaves, the property is read on its base changes to schemes in presheaves.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.baseChange`: the property is stable under base
@@ -166,6 +169,14 @@ lemma of_isEquivalence (hP : MorphismProperty.isomorphisms _ ≤ P) (f : X ⟶ Y
 
 end RepresentableProperty
 
+/-- A morphism has the representable property `P ⊓ Q` exactly when it has both `P` and `Q`. -/
+theorem representableProperty_inf_iff {P Q : MorphismProperty SchemePresheaf.{u}}
+    {X Y : SchPseudofunctor.{u}} {f : X ⟶ Y} :
+    RepresentableProperty (P ⊓ Q) f ↔ RepresentableProperty P f ∧ RepresentableProperty Q f := by
+  refine ⟨fun h ↦ ⟨h.of_le inf_le_left, h.of_le inf_le_right⟩, fun ⟨hP, hQ⟩ ↦
+    (representableProperty_iff _ _).2 ⟨hP.isRepresentableBySpaces, fun T y F φ α hφ hα ↦ ?_⟩⟩
+  exact ⟨hP.prop y φ α hα, hQ.prop y φ α hα⟩
+
 /-- A fiberwise equivalence of stacks in groupoids has the representable property `P` for every
 property `P` containing the isomorphisms. -/
 lemma StackInGroupoids.Hom.IsFiberwiseEquiv.representableProperty
@@ -206,6 +217,23 @@ theorem representableProperty_iff_forall_exists {P : MorphismProperty SchemePres
 namespace StackInGroupoids
 
 open Limits
+
+/-- If the morphism of stacks induced by a morphism `g` of fppf sheaves to a scheme has the
+representable property `P`, then `g` has `P`. -/
+theorem prop_hom_of_representableProperty_ofSheafMap
+    {P : MorphismProperty SchemePresheaf.{u}} {F : Sheaf Scheme.fppfTopology.{u} (Type u)}
+    {T : Scheme.{u}} {g : F ⟶ Scheme.fppfTopology.yoneda.obj T}
+    (h : RepresentableProperty P (ofSheafMap g)) : P g.hom := by
+  -- The sheaf `F` presents the base change of `g` along `𝟙 T`, with projection `g` to `T`.
+  let q : (ofSheaf F).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor := ofSheafMap g
+  let s := twoFiberProduct.lift.{u + 1, u} (𝟙 _) q q (𝟙 _) (ρ_ _ ≪≫ (λ_ _).symm)
+  have hs (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (s.app S).toFunctor.IsEquivalence :=
+    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso s (twoFiberProduct.snd.{u + 1, u} _ q)
+      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
+  -- Isomorphic morphisms to the stack of a scheme are equal, since its fibres are discrete.
+  exact ((representableProperty_iff _ _).1 h).2 (𝟙 _) s g hs
+    (Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+      (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
 
 /-- **Morphisms of sheaves.** For a property `P` respecting isomorphisms, the morphism of stacks
 induced by a morphism `g : F ⟶ G` of fppf sheaves has the representable property `P` exactly when,

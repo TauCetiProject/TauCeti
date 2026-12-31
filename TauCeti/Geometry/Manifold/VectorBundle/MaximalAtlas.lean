@@ -48,8 +48,9 @@ maximal atlas.
   member of the maximal atlas is a member exactly when the gauge is bi-`C^n`.
 * `Bundle.Trivialization.mem_maximalAtlas_of_eq_on_baseSet`: a trivialization agreeing on its base
   set with a member of `G.maximalAtlas` also belongs to `G.maximalAtlas`.
-* `Bundle.Trivialization.contMDiffOn_of_mem_maximalAtlas`: members of the maximal atlas are
-  smooth on their source.
+* `Bundle.Trivialization.contMDiffOn_of_mem_maximalAtlas`,
+  `Bundle.Trivialization.contMDiffOn_symm_of_mem_maximalAtlas`: members of the maximal atlas are
+  smooth on their source, and their inverses are smooth on their target.
 * `Bundle.Trivialization.contMDiffWithinAt_iff_of_mem_maximalAtlas`,
   `Bundle.Trivialization.contMDiffAt_section_iff_of_mem_maximalAtlas`: smoothness of maps into
   the total space and of sections can be read off in any member of the maximal atlas.
@@ -469,6 +470,19 @@ theorem contMDiffOn_of_mem_maximalAtlas
   refine (h.1.prodMk h.2).congr (fun q hq ↦ ?_) ?_
   · exact Prod.ext (e.coe_fst hq) rfl
   · exact Prod.ext (e.coe_fst hp) rfl
+
+/-- The inverse of a member of the maximal atlas of smooth bundle trivializations is smooth on its
+target, as a map from base times model fibre to the native total-space manifold. -/
+theorem contMDiffOn_symm_of_mem_maximalAtlas
+    (he : e.toOpenPartialHomeomorph ∈
+      (contMDiffFiberwiseLinear B F IB n).maximalAtlas (TotalSpace F E)) :
+    ContMDiffOn (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F)) n e.toOpenPartialHomeomorph.symm e.target := by
+  intro p hp
+  rw [Trivialization.contMDiffWithinAt_iff_of_mem_maximalAtlas he (e.map_target hp)]
+  refine ⟨contMDiffWithinAt_fst.congr (fun q hq ↦ e.proj_symm_apply hq) (e.proj_symm_apply hp),
+    contMDiffWithinAt_snd.congr (fun q hq ↦ ?_) ?_⟩
+  · rw [e.apply_symm_apply hq]
+  · rw [e.apply_symm_apply hp]
 
 /-- A section of a `C^n` vector bundle is `C^n` within a set at a point of the base set of a member
 of the maximal atlas of `C^n` trivializations exactly when its coordinate in that member is. -/

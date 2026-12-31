@@ -34,6 +34,8 @@ of cofaces as differentials.
   alternating sums of any family of coface maps satisfying the first cosimplicial identity compose
   to zero, without codegeneracies. This builds cochain complexes, such as the Davydov–Yetter
   complex, whose cofaces are given explicitly.
+* `AlgebraicTopology.alternatingCofaceMapComplexCompMapHomologicalComplexIso` shows that the
+  alternating coface map complex commutes with the application of an additive functor.
 * `AlgebraicTopology.AlternatingCofaceMapComplex.ε` is the natural cochain map from the
   augmentation object, placed in degree `0`, to the alternating coface map complex of an augmented
   cosimplicial object. Its degree `0` component is the augmentation. It is the cosimplicial
@@ -137,6 +139,44 @@ lemma alternatingCofaceMapComplex_obj_d (X : CosimplicialObject C) (n : ℕ) :
 /-- The alternating coface map complex of a morphism is the morphism in each degree. -/
 lemma alternatingCofaceMapComplex_map_f {X Y : CosimplicialObject C} (f : X ⟶ Y) (n : ℕ) :
     ((alternatingCofaceMapComplex C).map f).f n = f.app ⦋n⦌ := (rfl)
+
+/-- The alternating coface map complex commutes with the application of an additive functor `F`: the
+cosimplicial counterpart of Mathlib's
+`AlgebraicTopology.alternatingFaceMapComplexCompMapHomologicalComplexIso`. -/
+def alternatingCofaceMapComplexCompMapHomologicalComplexIso {D : Type*} [Category* D]
+    [Preadditive D] (F : C ⥤ D) [F.Additive] :
+    alternatingCofaceMapComplex C ⋙ F.mapHomologicalComplex _ ≅
+      (CosimplicialObject.whiskering C D).obj F ⋙ alternatingCofaceMapComplex D :=
+  NatIso.ofComponents
+    (fun X ↦ HomologicalComplex.Hom.isoOfComponents (fun n ↦ Iso.refl (F.obj (X.obj ⦋n⦌))) (by
+      rintro n _ rfl
+      -- both differentials are the alternating sum of the images of the cofaces of `X` under `F`
+      refine (id_comp _).trans (Eq.trans ?_ (comp_id _).symm)
+      refine (AlternatingCofaceMapComplex.obj_d_eq
+        (((CosimplicialObject.whiskering C D).obj F).obj X) n).trans (Eq.symm ?_)
+      refine (congrArg F.map (AlternatingCofaceMapComplex.obj_d_eq X n)).trans
+        ((F.map_sum (fun i : Fin (n + 2) ↦ (-1 : ℤ) ^ (i : ℕ) • X.δ i) _).trans ?_)
+      exact Finset.sum_congr rfl fun _ _ ↦ F.map_zsmul))
+    fun f ↦ by
+      ext n
+      -- the components of the comparison are identities by definition
+      exact (comp_id _).trans (id_comp _).symm
+
+/-- In every degree the comparison is the identity. -/
+@[simp]
+lemma alternatingCofaceMapComplexCompMapHomologicalComplexIso_hom_app_f {D : Type*} [Category* D]
+    [Preadditive D] (F : C ⥤ D) [F.Additive] (X : CosimplicialObject C) (n : ℕ) :
+    ((alternatingCofaceMapComplexCompMapHomologicalComplexIso F).hom.app X).f n =
+      𝟙 (F.obj (X.obj ⦋n⦌)) :=
+  (rfl)
+
+/-- In every degree the inverse of the comparison is the identity. -/
+@[simp]
+lemma alternatingCofaceMapComplexCompMapHomologicalComplexIso_inv_app_f {D : Type*} [Category* D]
+    [Preadditive D] (F : C ⥤ D) [F.Additive] (X : CosimplicialObject C) (n : ℕ) :
+    ((alternatingCofaceMapComplexCompMapHomologicalComplexIso F).inv.app X).f n =
+      𝟙 (F.obj (X.obj ⦋n⦌)) :=
+  (rfl)
 
 namespace AlternatingCofaceMapComplex
 

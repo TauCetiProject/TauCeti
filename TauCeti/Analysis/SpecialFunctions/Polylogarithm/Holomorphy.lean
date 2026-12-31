@@ -10,6 +10,7 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
@@ -53,8 +54,13 @@ polylogarithms. In weight one the domain `{z | 1 - z ∈ Complex.slitPlane}` is 
   monomial `w ↦ c * w ^ m`, which scales by `m`.
 * `TauCeti.Polylog.hasDerivAt_polylog_exp_mul`: in the exponential variable,
   `t ↦ polylog n (exp (c * t) * z)` has derivative `c * polylog (n - 1) (exp (c * t) * z)`.
+* `TauCeti.Polylog.tendsto_polylog_exp_mul_atTop_nhds_zero`: for `c < 0`,
+  `polylog n (exp (c * t) * z)` tends to `0` as `t → ∞`.
 * `TauCeti.Polylog.exists_norm_polylog_ofReal_mul_le`: `‖polylog n (t * z)‖ ≤ C * t` for
   `t ∈ [0, 1]`, uniformly for `z` in a compact subset of the principal domain.
+* `TauCeti.Polylog.exists_norm_polylog_exp_neg_mul_sub_sum_le`: Taylor's formula
+  `polylog n (exp (-u) * w) = ∑ l < k, (-u) ^ l / l! * polylog (n - l) w + O(‖u‖ ^ k)`, uniformly
+  for paths `t ↦ exp (-t * u) * w` in a compact subset of the principal domain.
 * `TauCeti.Polylog.intervalIntegrable_polylog_div`, `TauCeti.Polylog.polylog_eq_integral`, and
   `TauCeti.Polylog.polylog_add_one_eq_integral`: the recursive radial integral on the principal
   domain for all `n : ℤ`.
@@ -72,7 +78,7 @@ polylogarithms. In weight one the domain `{z | 1 - z ∈ Complex.slitPlane}` is 
 public section
 
 open Filter MeasureTheory Metric Set
-open scoped Topology
+open scoped Topology Nat
 
 namespace TauCeti.Polylog
 
@@ -229,6 +235,16 @@ theorem hasDerivAt_polylog_exp_mul (n : ℤ) {c t : ℝ} {z : ℂ}
   simp only [id_eq, mul_one, Complex.ofReal_mul]
   ring
 
+/-- For `c < 0`, every integer-weight polylogarithm tends to `0` along `t ↦ exp (c * t) * z` as
+`t → ∞`. -/
+theorem tendsto_polylog_exp_mul_atTop_nhds_zero (n : ℤ) {c : ℝ} (hc : c < 0) (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ polylog n ((Real.exp (c * t) : ℂ) * z)) atTop (𝓝 0) := by
+  have h : Tendsto (fun t : ℝ ↦ (Real.exp (c * t) : ℂ) * z) atTop (𝓝 0) := by
+    have := Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg hc)
+    simpa using ((Complex.continuous_ofReal.tendsto 0).comp this).mul_const z
+  simpa [Function.comp_def] using
+    (differentiableAt_polylog n (z := 0) (by simp)).continuousAt.tendsto.comp h
+
 /-- On a compact subset `K` of the principal domain, every integer-weight polylogarithm vanishes
 at least linearly along the segments from `0` to the points of `K`, uniformly in `K`. -/
 theorem exists_norm_polylog_ofReal_mul_le (n : ℤ) {K : Set ℂ} (hK : IsCompact K)
@@ -247,6 +263,46 @@ theorem exists_norm_polylog_ofReal_mul_le (n : ℤ) {K : Set ℂ} (hK : IsCompac
       (by simpa using (hasDerivAt_id s).ofReal_comp.mul_const z)).hasDerivWithinAt)
     (fun s hs ↦ hC (s, z) ⟨Ico_subset_Icc_self hs, hz⟩) t ht
   simpa using h
+
+/-- **Taylor's formula for polylogarithms along `u ↦ exp (-u) w`.** If the path
+`t ↦ exp (-t u) w`, `0 ≤ t ≤ 1`, stays in a compact subset `K` of `ℂ ∖ [1, ∞)`, then
+`Li_n(exp (-u) w) = ∑_{l < k} (-u) ^ l / l! Li_{n - l}(w) + O(‖u‖ ^ k)`, where the constant depends
+only on `n`, `k` and `K`. -/
+theorem exists_norm_polylog_exp_neg_mul_sub_sum_le (n : ℤ) (k : ℕ) {K : Set ℂ}
+    (hK : IsCompact K) (hKΩ : K ⊆ {z : ℂ | 1 - z ∈ Complex.slitPlane}) :
+    ∃ C, 0 ≤ C ∧ ∀ u w : ℂ, (∀ t ∈ Icc (0 : ℝ) 1, Complex.exp (-(t * u)) * w ∈ K) →
+      ‖polylog n (Complex.exp (-u) * w) -
+        ∑ l ∈ Finset.range k, (-u) ^ l / l ! * polylog (n - l) w‖ ≤ C * ‖u‖ ^ k := by
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn
+    ((analyticOnNhd_polylog (n - k)).continuousOn.mono hKΩ)
+  refine ⟨|C|, abs_nonneg C, fun u w huw ↦ ?_⟩
+  -- The successive derivatives of `t ↦ polylog n (exp (-t u) w)`.
+  let W (l : ℕ) (t : ℝ) : ℂ := (-u) ^ l * polylog (n - l) (Complex.exp (-(t * u)) * w)
+  have hW (l : ℕ) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
+      HasDerivWithinAt (W l) (W (l + 1) t) (Icc 0 1) t := by
+    have hlin : HasDerivAt (fun t : ℝ ↦ -(t * u)) (-u) t := by
+      simpa using ((hasDerivAt_id t).ofReal_comp.mul_const u).fun_neg
+    refine (((differentiableAt_polylog (n - l) (hKΩ (huw t ht))).hasDerivAt.comp t
+      (hlin.cexp.mul_const w)).const_mul ((-u) ^ l)).hasDerivWithinAt.congr_deriv ?_
+    simp only [W]
+    rw [show n - (l + 1 : ℕ) = n - l - 1 by push_cast; ring,
+      ← mul_deriv_polylog (n - l) (hKΩ (huw t ht))]
+    ring
+  have hb (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖W k t‖ ≤ |C| * ‖u‖ ^ k := by
+    rw [norm_mul, norm_pow, norm_neg, mul_comm]
+    gcongr
+    exact (hC _ (huw t ht)).trans (le_abs_self C)
+  rcases k with _ | k
+  · simpa [W] using hb 1 (by simp)
+  have hL : LipschitzOnWith (.mk (|C| * ‖u‖ ^ (k + 1)) (by positivity)) (W k) (Icc 0 1) :=
+    (convex_Icc 0 1).lipschitzOnWith_of_nnNorm_hasDerivWithin_le (hW k) fun t ht ↦
+      NNReal.coe_le_coe.1 (hb t ht)
+  have h := norm_sub_sum_smul_le_of_lipschitzOnWith (fun l _ ↦ hW l) hL (s := 0) (u := 1)
+    (by simp) (by simp)
+  rw [NNReal.coe_mk, sub_zero, abs_one, one_pow, mul_one] at h
+  refine (Eq.trans_le ?_ h).trans (div_le_self (by positivity)
+    (by exact_mod_cast (k + 1).factorial_pos))
+  simp [W, div_eq_inv_mul, mul_assoc]
 
 private lemma polylog_sub_one_div_eq_mul_deriv_on_Ioc (n : ℤ) {z : ℂ}
     (hz : 1 - z ∈ Complex.slitPlane) {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) :

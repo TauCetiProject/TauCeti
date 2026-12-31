@@ -38,13 +38,13 @@ No regularity of the coefficients is needed, since the argument is pointwise. Th
 conditions contain bounded coefficients: a uniformly elliptic `a` with `ξᵀ a ξ ≤ Λ' ‖ξ‖²` has
 `tr a ≤ n Λ'`, and `tr a ≤ Λ`, `‖b‖ ≤ β` imply the bounds above with the same `Λ`, `β`. They
 also allow unbounded coefficients such as the Ornstein–Uhlenbeck drift `b(x) = -x`. If a
-classical solution `u`, bounded above, satisfies `P u ≤ F` and `u(·, 0) ≤ M`, where `0 ≤ γ`,
+classical solution `u`, bounded above, satisfies `P u ≤ F` and `u(0, ·) ≤ M`, where `0 ≤ γ`,
 `0 ≤ M` and `0 ≤ F`, then
 
 `u(t, x) ≤ exp (γ t) (M + t F)`.
 
-Taking `γ = C₊ = max (0, sup c)`, `M = sup u(·, 0)⁺` and `F = sup (P u)⁺` gives
-`sup u⁺ ≤ exp (C₊ T) (sup u(·, 0)⁺ + T sup (P u)⁺)`. The comparison principle and uniqueness for
+Taking `γ = C₊ = max (0, sup c)`, `M = sup u(0, ·)⁺` and `F = sup (P u)⁺` gives
+`sup u⁺ ≤ exp (C₊ T) (sup u(0, ·)⁺ + T sup (P u)⁺)`. The comparison principle and uniqueness for
 the Cauchy problem among classical solutions with bounded difference follow. These are the
 whole-space analogues of the maximum principle on bounded cylinders
 (`TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.NonDivergence`); on `ℝⁿ` the parabolic boundary
@@ -53,7 +53,7 @@ condition.
 
 ## The argument
 
-First let `c ≤ 0`, `P u ≤ 0` and `u(·, 0) ≤ 0`. The barrier `ψ(t, x) = exp (K t) (1 + ‖x‖²)` with
+First let `c ≤ 0`, `P u ≤ 0` and `u(0, ·) ≤ 0`. The barrier `ψ(t, x) = exp (K t) (1 + ‖x‖²)` with
 `K = 2 |Λ| + 3 |β| + 1` satisfies `P ψ > 0` wherever `u > 0`, because
 `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼ‖x‖² = 2 tr a ≤ 2 |Λ| (1 + ‖x‖²)` and `2 ⟪x, b⟫ ≤ 3 |β| (1 + ‖x‖²)`. Since `u` is
 bounded above, `u - ε ψ` is negative outside a ball, so if it were positive somewhere on
@@ -158,7 +158,7 @@ private theorem not_forall_sub_mul_exp_mul_le
   have hpos : 0 < ε * e * (1 + q ^ 2) := by positivity
   nlinarith [mul_le_mul_of_nonneg_left htr' hεe.le, mul_le_mul_of_nonneg_left hinner hεe.le]
 
-/-- The perturbed bound behind the maximum principle: if `c ≤ 0`, `P u ≤ 0` and `u(·, 0) ≤ 0`,
+/-- The perturbed bound behind the maximum principle: if `c ≤ 0`, `P u ≤ 0` and `u(0, ·) ≤ 0`,
 then `u ≤ ε exp (K t) (1 + ‖x‖²)` below the top slice, for every `ε > 0`, where
 `K = 2 |Λ| + 3 |β| + 1`. -/
 private theorem le_mul_exp_mul_of_deriv_le_of_nonpos
@@ -254,7 +254,7 @@ private theorem nonpos_of_deriv_le_of_nonpos
 `P u = ∂ₜu - ∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu - bⁱ ∂ᵢu - c u` where, for `0 < t < T`, the matrix `a(t, x)` has
 nonnegative quadratic form and trace at most `Λ (1 + ‖x‖²)`, `‖b(t, x)‖ ≤ β (1 + ‖x‖)` and
 `c(t, x) ≤ γ` with `0 ≤ γ`. Let `u` be continuous on `[0, T] × ℝⁿ` and bounded above there, `C²`
-in space and differentiable in time for `0 < t < T`, with `P u ≤ F` there and `u(·, 0) ≤ M`,
+in space and differentiable in time for `0 < t < T`, with `P u ≤ F` there and `u(0, ·) ≤ M`,
 where `0 ≤ M` and `0 ≤ F`. Then `u(t, x) ≤ exp (γ t) (M + t F)` on `[0, T] × ℝⁿ`. -/
 theorem le_exp_mul_mul_add_mul_of_deriv_le_sum_mul_fderiv_fderiv_add_fderiv_add_mul_add
     (ha : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ x (ξ : EuclideanSpace ℝ ι), 0 ≤ (a t x).toQuadraticForm' ξ)
@@ -309,7 +309,7 @@ theorem le_exp_mul_mul_add_mul_of_deriv_le_sum_mul_fderiv_fderiv_add_fderiv_add_
 hypotheses on `a`, `b`, `c` of
 `le_exp_mul_mul_add_mul_of_deriv_le_sum_mul_fderiv_fderiv_add_fderiv_add_mul_add`, a function `u`
 that is continuous and bounded on `[0, T] × ℝⁿ`, `C²` in space and differentiable in time for
-`0 < t < T`, with `|P u| ≤ F` there and `|u(·, 0)| ≤ M`, satisfies
+`0 < t < T`, with `|P u| ≤ F` there and `|u(0, ·)| ≤ M`, satisfies
 `|u(t, x)| ≤ exp (γ t) (M + t F)`. -/
 theorem abs_le_exp_mul_mul_add_mul_of_abs_deriv_sub_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le
     (ha : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ x (ξ : EuclideanSpace ℝ ι), 0 ≤ (a t x).toQuadraticForm' ξ)
@@ -361,7 +361,7 @@ theorem abs_le_exp_mul_mul_add_mul_of_abs_deriv_sub_sum_mul_fderiv_fderiv_add_fd
 in `le_exp_mul_mul_add_mul_of_deriv_le_sum_mul_fderiv_fderiv_add_fderiv_add_mul_add` and let `c` be
 bounded above for `0 < t < T`. Let `u` and `v` be continuous on `[0, T] × ℝⁿ`, `C²` in space and
 differentiable in time for `0 < t < T`, with `u - v` bounded above. If
-`P u ≤ P v` for `0 < t < T` and `u(·, 0) ≤ v(·, 0)`, then `u ≤ v` on `[0, T] × ℝⁿ`. -/
+`P u ≤ P v` for `0 < t < T` and `u(0, ·) ≤ v(0, ·)`, then `u ≤ v` on `[0, T] × ℝⁿ`. -/
 theorem le_of_deriv_sub_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_le_initial
     (ha : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ x (ξ : EuclideanSpace ℝ ι), 0 ≤ (a t x).toQuadraticForm' ξ)
     (htr : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ x, (a t x).trace ≤ Lam * (1 + ‖x‖ ^ 2))
@@ -414,7 +414,7 @@ theorem le_of_deriv_sub_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_le_initia
 /-- **Uniqueness for the Cauchy problem on the whole space.** With `a`, `b`, `c` as in
 `le_of_deriv_sub_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_le_initial`, two functions that are
 continuous on `[0, T] × ℝⁿ` with bounded difference there, `C²` in space and differentiable in
-time for `0 < t < T`, with `P u = P v` there and `u(·, 0) = v(·, 0)`, agree on `[0, T] × ℝⁿ`. -/
+time for `0 < t < T`, with `P u = P v` there and `u(0, ·) = v(0, ·)`, agree on `[0, T] × ℝⁿ`. -/
 theorem eqOn_of_deriv_sub_sum_mul_fderiv_fderiv_add_fderiv_add_mul_eq_of_eqOn_initial
     (ha : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ x (ξ : EuclideanSpace ℝ ι), 0 ≤ (a t x).toQuadraticForm' ξ)
     (htr : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ x, (a t x).trace ≤ Lam * (1 + ‖x‖ ^ 2))

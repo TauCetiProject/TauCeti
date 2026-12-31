@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.DeltaRing.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.AddPDerivation.Torsion
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # `p`-torsion in `δ`-rings

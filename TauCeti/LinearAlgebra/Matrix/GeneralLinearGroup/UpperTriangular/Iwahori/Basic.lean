@@ -37,10 +37,16 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.iwahori`, `TauCeti.iwahoriOne`: the subgroups `Iw` and `Iw₁` of `GL_m(R)`.
 * `TauCeti.comap_generalLinearGroupMap_residue_upperTriangularGroup`: `Iw` is the preimage of
   the upper-triangular subgroup of `GL_m(k)`.
+* `TauCeti.map_iwahori_of_surjective`, `TauCeti.map_map_algebraMap_iwahori_of_surjective`: a
+  surjective homomorphism of local rings maps `Iw` onto `Iw`, also inside `GL_m` of algebras over
+  the two rings.
 * `TauCeti.index_iwahori`: `[GL_m(R) : Iw]` is the index of the upper-triangular subgroup of
   `GL_m(k)`.
 * `TauCeti.index_iwahori_eq_qFactorial`: `[GL_m(R) : Iw]` is the q-factorial of `#m`.
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
+* `TauCeti.iwahoriDiag`: the diagonal modulo `𝔪`, as a homomorphism `Iw →* (m → kˣ)`, surjective
+  (`TauCeti.iwahoriDiag_surjective`) with kernel `Iw₁` (`TauCeti.ker_iwahoriDiag`); a homomorphism
+  out of `Iw` trivial on `Iw₁` only depends on it (`TauCeti.apply_eq_of_iwahoriDiag_eq`).
 * `TauCeti.iwahoriQuotientEquiv`: `Iw ⧸ Iw₁ ≃* (m → kˣ)`.
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
 * `TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot`: `Iw₁` lies in the line-stabilizer
@@ -130,6 +136,35 @@ theorem comap_generalLinearGroupMap_residue_upperUnitriangularGroup :
       iwahoriOne m R := by
   rw [comap_generalLinearGroupMap_upperUnitriangularGroup, ker_residue]
 
+/-- The kernel of change of scalars to a nontrivial ring is contained in the standard Iwahori. -/
+theorem _root_.RingHom.ker_map_le_iwahori {S : Type*} [CommRing S] [Nontrivial S] (f : R →+* S) :
+    (GeneralLinearGroup.map f : GL m R →* GL m S).ker ≤ iwahori m R := by
+  refine (MonoidHom.ker_le_comap _ (upperTriangularGroup m S)).trans ?_
+  rw [comap_generalLinearGroupMap_upperTriangularGroup]
+  exact upperTriangularCongruenceSubgroup_mono (IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top f))
+
+/-- A surjective homomorphism of local rings maps the Iwahori subgroup onto the Iwahori subgroup. -/
+theorem map_iwahori_of_surjective {S : Type*} [CommRing S] [IsLocalRing S] {f : R →+* S}
+    (hf : Function.Surjective f) :
+    (iwahori m R).map (GeneralLinearGroup.map f) = iwahori m S := by
+  have : IsLocalHom f := .of_surjective f hf
+  rw [iwahori, ← maximalIdeal_comap f, map_upperTriangularCongruenceSubgroup_comap hf]
+
+/-- Let `K` and `L` be algebras over local rings `R` and `S`, for instance their fraction fields,
+and let `g : K → L` extend a surjective homomorphism `f : R → S`. Then `g` maps the Iwahori
+subgroup of `GL_m(R)`, as a subgroup of `GL_m(K)`, onto the one of `GL_m(S)`, as a subgroup of
+`GL_m(L)`. In particular the Iwahori subgroup is stable under an endomorphism of `K` which
+restricts to a surjective endomorphism of `R`, such as a Frobenius lift
+(`TauCeti.IsLocalRing.surjective_of_residue_eq_pow`). -/
+theorem map_map_algebraMap_iwahori_of_surjective {S K L : Type*} [CommRing S] [IsLocalRing S]
+    [CommRing K] [Algebra R K] [CommRing L] [Algebra S L] {f : R →+* S} {g : K →+* L}
+    (hg : ∀ x, g (algebraMap R K x) = algebraMap S L (f x)) (hf : Function.Surjective f) :
+    ((iwahori m R).map (GeneralLinearGroup.map (algebraMap R K))).map (GeneralLinearGroup.map g) =
+      (iwahori m S).map (GeneralLinearGroup.map (algebraMap S L)) := by
+  have h : g.comp (algebraMap R K) = (algebraMap S L).comp f := RingHom.ext hg
+  rw [← map_iwahori_of_surjective hf, Subgroup.map_map, Subgroup.map_map,
+    ← GeneralLinearGroup.map_comp, ← GeneralLinearGroup.map_comp, h]
+
 /-- The index of the Iwahori subgroup in `GL_m(R)` is the index of the upper-triangular subgroup
 in `GL_m` of the residue field. -/
 theorem index_iwahori :
@@ -160,6 +195,41 @@ theorem index_iwahori_fin_two [Finite (ResidueField R)] :
   rw [index_iwahori, GL2Borel.index_eq, Nat.card_eq_fintype_card]
 
 variable (m R) in
+/-- The **diagonal modulo the maximal ideal** of an element of the Iwahori subgroup, as a
+homomorphism to `m → kˣ` for the residue field `k`. This is
+`TauCeti.UpperTriangularCongruenceSubgroup.diag` stated over the residue field. -/
+def iwahoriDiag : iwahori m R →* (m → (ResidueField R)ˣ) :=
+  -- `ResidueField R` is `R ⧸ maximalIdeal R` by definition.
+  diag (maximalIdeal R)
+
+/-- The `i`-th coordinate of the diagonal modulo the maximal ideal is the `i`-th diagonal entry,
+reduced to the residue field. -/
+@[simp]
+theorem iwahoriDiag_apply_val (g : iwahori m R) (i : m) :
+    ((iwahoriDiag m R g i : (ResidueField R)ˣ) : ResidueField R) =
+      residue R (((g : GL m R) : Matrix m m R) i i) :=
+  -- `ResidueField R` is `R ⧸ maximalIdeal R` by definition.
+  diag_apply_val g i
+
+/-- The kernel of the diagonal modulo the maximal ideal is the pro-`p` Iwahori subgroup. -/
+theorem ker_iwahoriDiag : (iwahoriDiag m R).ker = (iwahoriOne m R).subgroupOf (iwahori m R) :=
+  ker_diag
+
+/-- A homomorphism out of the Iwahori subgroup which is trivial on the pro-`p` Iwahori subgroup only
+depends on the diagonal modulo the maximal ideal. -/
+theorem apply_eq_of_iwahoriDiag_eq {H : Type*} [Monoid H] {f : iwahori m R →* H}
+    (hf : ∀ g : iwahori m R, (g : GL m R) ∈ iwahoriOne m R → f g = 1) {g h : iwahori m R}
+    (hgh : iwahoriDiag m R g = iwahoriDiag m R h) : f g = f h := by
+  rw [MonoidHom.eq_iff, ker_iwahoriDiag] at hgh
+  exact f.eq_iff.mpr (hf _ (Subgroup.mem_subgroupOf.mp hgh))
+
+/-- The diagonal modulo the maximal ideal is surjective: every family of units of the residue field
+is the reduced diagonal of an element of the Iwahori subgroup. -/
+theorem iwahoriDiag_surjective : Function.Surjective (iwahoriDiag m R) :=
+  -- `ResidueField R` is `R ⧸ maximalIdeal R` by definition.
+  diag_surjective (ringJacobson_eq_maximalIdeal R).ge
+
+variable (m R) in
 /-- The diagonal modulo the maximal ideal identifies the quotient of the Iwahori subgroup by the
 pro-`p` Iwahori subgroup with `m → kˣ`, for the residue field `k`. -/
 noncomputable def iwahoriQuotientEquiv :
@@ -167,18 +237,13 @@ noncomputable def iwahoriQuotientEquiv :
   -- `ResidueField R` is `R ⧸ maximalIdeal R` by definition.
   quotientEquiv (ringJacobson_eq_maximalIdeal R).ge
 
-/-- The identification of the Iwahori quotient sends a class to the diagonal entries of a
-representative, reduced to the residue field. -/
+/-- The identification of the Iwahori quotient sends a class to the diagonal modulo the maximal
+ideal of a representative. -/
 @[simp]
-theorem iwahoriQuotientEquiv_mk_apply_val (g : iwahori m R) (i : m) :
-    ((iwahoriQuotientEquiv m R
-        (g : iwahori m R ⧸ (iwahoriOne m R).subgroupOf (iwahori m R)) i : (ResidueField R)ˣ) :
-      ResidueField R) = residue R (((g : GL m R) : Matrix m m R) i i) := by
-  -- `iwahoriQuotientEquiv` is `quotientEquiv` with its codomain restated over `ResidueField R`,
-  -- which is `R ⧸ maximalIdeal R` by definition; `change` states the goal over the quotient.
-  change ((quotientEquiv _ (g : iwahori m R ⧸ _) i : (R ⧸ maximalIdeal R)ˣ) : R ⧸ maximalIdeal R) =
-    residue R _
-  rw [quotientEquiv_mk, diag_apply_val, residue_def]
+theorem iwahoriQuotientEquiv_mk (g : iwahori m R) :
+    iwahoriQuotientEquiv m R (g : iwahori m R ⧸ (iwahoriOne m R).subgroupOf (iwahori m R)) =
+      iwahoriDiag m R g :=
+  quotientEquiv_mk _ g
 
 /-- The index of the pro-`p` Iwahori subgroup in the Iwahori subgroup is `(q - 1) ^ #m`, where `q`
 is the cardinality of the residue field. -/

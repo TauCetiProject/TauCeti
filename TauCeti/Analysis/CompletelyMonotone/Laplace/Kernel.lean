@@ -24,6 +24,8 @@ depend on each other.
 * `TauCeti.laplaceKernelBoundedContinuous`: the kernel as a bounded continuous function.
 * `TauCeti.integrable_exp_neg_mul`: the kernel is integrable against any finite measure.
 * `TauCeti.laplaceTransformENN`: the extended-nonnegative-valued Laplace transform of a measure.
+* `TauCeti.tendsto_laplaceTransformENN_atTop`: for a finite measure `μ`, the transform tends to
+  `μ{0}` at infinity.
 * `ProbabilityTheory.Kernel.laplaceTransform`: the fibrewise Laplace transform
   `q ↦ ∫⁻ p, exp (-t p) ∂(κ q)` of a transition kernel `κ` into `ℝ≥0`.
 -/
@@ -138,6 +140,23 @@ theorem laplaceTransformENN_le_apply_univ (μ : Measure ℝ≥0) (t : ℝ≥0) :
 theorem laplaceTransformENN_ne_top (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (t : ℝ≥0) :
     laplaceTransformENN μ t ≠ ⊤ :=
   ((laplaceTransformENN_le_apply_univ μ t).trans_lt (measure_lt_top _ _)).ne
+
+/-- At infinity, the extended-nonnegative-valued Laplace transform of a finite measure `μ` tends
+to the mass `μ{0}` of the atom at `0`, by dominated convergence. -/
+theorem tendsto_laplaceTransformENN_atTop (μ : Measure ℝ≥0) [IsFiniteMeasure μ] :
+    Tendsto (laplaceTransformENN μ) atTop (𝓝 (μ {0})) := by
+  rw [funext (laplaceTransformENN_apply μ), ← lintegral_indicator_one (measurableSet_singleton 0)]
+  refine tendsto_lintegral_filter_of_dominated_convergence 1 (.of_forall fun t ↦ by fun_prop)
+    (.of_forall fun t ↦ .of_forall fun p ↦ ?_) (by simp) (.of_forall fun p ↦ ?_)
+  · rw [Pi.one_apply, ENNReal.ofReal_le_one, Real.exp_le_one_iff, neg_mul, neg_nonpos]
+    positivity
+  · rcases eq_or_ne p 0 with rfl | hp
+    · simp
+    have hp' : (0 : ℝ) < p := by positivity
+    rw [Set.indicator_of_notMem (by simpa using hp), ← ENNReal.ofReal_zero]
+    simp_rw [neg_mul]
+    exact ENNReal.tendsto_ofReal (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      ((NNReal.tendsto_coe_atTop.2 tendsto_id).atTop_mul_const hp'))
 
 end Transform
 

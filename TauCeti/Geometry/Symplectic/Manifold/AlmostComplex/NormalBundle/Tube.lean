@@ -34,8 +34,7 @@ of `N_f(φ 0)` read on `ℂ` through `Ψ 0`, which orients `ℂ` as usual. This 
 
 In local homology, a framed chart sending only the origin to `f (φ 0)` therefore carries the cross
 product of the complex local orientations of the two factors `ℂ` to the complex local orientation
-of `X` (`TauCeti.SmoothEmbedding.localHomologyMap_tube_frame_localHomologyCross`): the Koszul sign
-of the product orientation is `(-1) ^ (2 * 2) = 1`.
+of `X` (`TauCeti.SmoothEmbedding.localHomologyMap_tube_frame_localHomologyCross`).
 -/
 
 public section
@@ -188,8 +187,7 @@ theorem localHomologyMap_tube_frame_localHomologyCross (f : SmoothEmbedding 𝓘
   rw [HomologicalOrientation.coe_prod_apply,
     toHomologicalOrientation_orientation_ofComplexManifold,
     complexHomologicalOrientation_complex_zero,
-    Manifold.Orientation.toHomologicalOrientation_model_zero,
-    show (-1 : ℤ) ^ ((1 + 1) * (1 + 1)) = 1 by norm_num, one_smul] at key
+    Manifold.Orientation.toHomologicalOrientation_model_zero] at key
   exact key
 
 end TauCeti.SmoothEmbedding

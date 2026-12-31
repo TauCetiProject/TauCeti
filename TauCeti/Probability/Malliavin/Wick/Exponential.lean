@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.MeasureTheory.Function.L2Space.ToL2
 public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.Probability.Martingale.Convergence
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Exponential
 import TauCeti.Probability.Malliavin.Exponential
@@ -39,6 +41,7 @@ martingale. If the projections of `h` converge in `H`, then it converges almost 
 
 ## Main results
 
+* `TauCeti.wickExp_toLp`: the formula `exp (W u - ½ ∫ u²)` for a function `u` in `L²(μ)`.
 * `TauCeti.IsIsonormal.integral_wickExp_rpow`: the `p`-th power has mean
   `exp (p (p - 1) ‖h‖² / 2)`, for every real `p`.
 * `TauCeti.IsIsonormal.integral_wickExp_mul`: the product for `h` and `g` has mean `exp ⟪h, g⟫`.
@@ -89,6 +92,12 @@ theorem wickExp_def (W : H → Ω → ℝ) (h : H) (ω : Ω) :
     wickExp W h ω = exp (W h ω - ‖h‖ ^ 2 / 2) := by
   rw [wickExp]
 
+/-- The Wick exponential of `h` is the multiple `exp (-‖h‖² / 2)` of `exp (W h)`. -/
+theorem wickExp_eq_smul (W : H → Ω → ℝ) (h : H) :
+    wickExp W h = exp (-(‖h‖ ^ 2 / 2)) • fun ω ↦ exp (W h ω) := by
+  ext ω
+  rw [wickExp_def, Pi.smul_apply, smul_eq_mul, ← exp_add, neg_add_eq_sub]
+
 /-- Wick exponentials are positive. -/
 theorem wickExp_pos (W : H → Ω → ℝ) (h : H) (ω : Ω) : 0 < wickExp W h ω := by
   rw [wickExp_def]
@@ -102,6 +111,14 @@ theorem measurable_wickExp_blockSigma {S : Set H} {h : H} (hh : h ∈ S) :
 
 end Norm
 
+/-- If `W` is indexed by `L²(μ)`, the Wick exponential of a square integrable function `u` is
+`exp (W u - ½ ∫ u²)`. -/
+theorem wickExp_toLp {α : Type*} [MeasurableSpace α] {μ : Measure α} (W : Lp ℝ 2 μ → Ω → ℝ)
+    {u : α → ℝ} (hu : MemLp u 2 μ) :
+    wickExp W (hu.toLp u) = fun ω ↦ exp (W (hu.toLp u) ω - (∫ x, u x ^ 2 ∂μ) / 2) := by
+  ext ω
+  rw [wickExp_def, L2.norm_sq_eq_integral_sq_of_ae_eq hu.coeFn_toLp]
+
 variable [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 namespace IsIsonormal
@@ -113,8 +130,8 @@ theorem measurable_wickExp (hW : IsIsonormal W P) (h : H) : Measurable (wickExp 
 /-- Wick exponentials have moments of all finite orders. -/
 theorem memLp_wickExp (hW : IsIsonormal W P) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (wickExp W h) p P := by
-  convert (hW.memLp_exp h hp).const_mul (exp (-(‖h‖ ^ 2 / 2))) using 2 with ω
-  rw [wickExp_def, ← exp_add, neg_add_eq_sub]
+  rw [wickExp_eq_smul]
+  exact (hW.memLp_exp h hp).const_smul _
 
 /-- Wick exponentials have mean one. -/
 theorem integral_wickExp (hW : IsIsonormal W P) (h : H) : ∫ ω, wickExp W h ω ∂P = 1 := by
@@ -322,6 +339,23 @@ theorem ae_tendsto_wickExp_starProjection (hW : IsIsonormal W P) {K : ℕ → Su
   filter_upwards [tendsto_ae_condExp (ℱ := 𝓕) (wickExp W h),
     ae_all_iff.2 fun n ↦ hW.condExp_wickExp (K n) h] with ω hω he
   exact ⟨_, hω.congr he⟩
+
+/-- **Wick exponentials are total.** Two square-integrable functionals of `W` with the same inner
+products with all Wick exponentials are equal. -/
+theorem eq_of_forall_inner_toL2_wickExp_eq (hW : IsIsonormal W P) {F G : Lp ℝ 2 P}
+    (hF : F ∈ gaussianL2 W P) (hG : G ∈ gaussianL2 W P)
+    (h : ∀ u, ⟪F, toL2 P (wickExp W u)⟫ = ⟪G, toL2 P (wickExp W u)⟫) : F = G := by
+  have hexp (u : H) := hW.memLp_exp u (p := 2) ENNReal.ofNat_ne_top
+  refine sub_eq_zero.1 <| Lp.eq_zero_iff_ae_eq_zero.2 <|
+    hW.ae_eq_zero_of_forall_integral_mul_exp_eq_zero (mem_gaussianL2_iff.1 (sub_mem hF hG))
+      (fun u ↦ (Lp.memLp _).integrable_mul (hexp u)) fun u ↦ ?_
+  -- `exp (W u)` is a multiple of the Wick exponential of `u`.
+  have hzero : ⟪F - G, toL2 P fun ω ↦ Real.exp (W u ω)⟫ = 0 := by
+    have hu := h u
+    rw [← sub_eq_zero, ← inner_sub_left, wickExp_eq_smul, toL2_smul, inner_smul_right] at hu
+    exact (mul_eq_zero.1 hu).resolve_left (Real.exp_ne_zero _)
+  rw [← hzero, ← Lp.toL2_coeFn (F - G), (Lp.memLp _).inner_toL2 (hexp u), Lp.toL2_coeFn]
+  simp only [Real.inner_apply]
 
 end IsIsonormal
 

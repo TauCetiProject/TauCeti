@@ -95,7 +95,7 @@ private instance : (chain A).IsWellOrderContinuous :=
     ((monotone_strictSup A).functor ⋙ Subobject.representative) fun m hm ↦ by
       dsimp
       simpa only [Subobject.mk_arrow] using
-        TauCeti.biSup_lt_eq_iSup_Iio_biSup_lt A hm.isSuccPrelimit
+        hm.isSuccPrelimit.biSup_lt_eq_iSup_Iio_biSup_lt A
 
 /-- The cocone over the chain `i ↦ ⋃_{j < i} A j` with vertex `X`, given by the inclusions. -/
 private noncomputable def coconeTop :

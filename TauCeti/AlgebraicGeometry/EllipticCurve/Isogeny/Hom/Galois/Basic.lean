@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Galois
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 -- Proof-only: the dual commutes with base change.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.BaseChange
@@ -37,6 +38,10 @@ over `F` are fixed by it.
   `TauCeti.Isogeny.Hom.galoisConj_comp`: conjugation is an action, additive and functorial.
 * `TauCeti.Isogeny.Hom.degree_galoisConj` and `TauCeti.Isogeny.Hom.dual_galoisConj`: conjugation
   preserves degrees and commutes with duals.
+* `TauCeti.Isogeny.Hom.differentialScalar_galoisConj`: conjugation acts on the differential scalar
+  through the automorphism, `[f^σ] = σ([f])`.
+* `TauCeti.Isogeny.Hom.galoisConj_eq_self_iff`: in characteristic zero, a morphism is fixed by
+  conjugation exactly when its differential scalar is.
 * `TauCeti.Isogeny.Hom.pointMap_galoisConj`: the conjugate of `f` sends `σ(P)` to `σ(f P)`.
 * `TauCeti.Isogeny.Hom.galoisConj_map_algebraMap`: morphisms defined over `F` are fixed.
 
@@ -272,6 +277,36 @@ theorem dual_galoisConj (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : 
   rw [dual_map] at h
   exact eq_of_heq ((heq_dual (Affine.map_baseChange W₁.toAffine σ.toAlgHom)
     (Affine.map_baseChange W₂.toAffine σ.toAlgHom) (heq_map_galoisConj W₁ W₂ f σ)).symm.trans h)
+
+section DifferentialScalar
+
+variable {E₁ E₂ : WeierstrassCurve F} [E₁.IsElliptic] [E₂.IsElliptic]
+
+/-- **Conjugation acts on the differential scalar through the automorphism**: `[f^σ] = σ([f])`
+(compare Silverman, *Advanced Topics*, II.2.2(a)). -/
+@[simp]
+theorem differentialScalar_galoisConj (f : Hom (E₁⁄K).toAffine (E₂⁄K).toAffine)
+    (σ : K ≃ₐ[F] K) :
+    (f.galoisConj E₁ E₂ σ).differentialScalar = σ f.differentialScalar := by
+  apply smul_left_injective K (invariantDifferential_ne_zero (E₁⁄K).toAffine)
+  dsimp only
+  rw [← pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
+  rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
+  · simp
+  rw [galoisConj_ofIsogeny, pullbackDifferential_ofIsogeny]
+  refine Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul E₁ E₂ φ σ ?_
+  rw [← pullbackDifferential_ofIsogeny,
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
+
+/-- In characteristic zero a morphism is fixed by `σ` exactly when its differential scalar is. -/
+theorem galoisConj_eq_self_iff [CharZero F]
+    {f : Hom (E₁⁄K).toAffine (E₂⁄K).toAffine} {σ : K ≃ₐ[F] K} :
+    f.galoisConj E₁ E₂ σ = f ↔ σ f.differentialScalar = f.differentialScalar := by
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
+  rw [← (differentialScalar_injective (W₁ := (E₁⁄K).toAffine)
+      (W₂ := (E₂⁄K).toAffine)).eq_iff, differentialScalar_galoisConj]
+
+end DifferentialScalar
 
 /-- **The conjugate of `f` by `σ` sends `σ(P)` to `σ(f P)`**: conjugation intertwines the actions
 on points with the action of `σ` on coordinates. -/

@@ -42,7 +42,8 @@ universe u
 
 attribute [local instance] standardComodule
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {N : ℕ} (w : Fin N → k) (hw : IsUnimodular k w)
+variable {k : Type u} [Field k] [IsAlgClosed k] {N : ℕ} (w : Fin N → k)
+  (hw : Module.IsUnimodular k w)
 
 /-- **The projective orbit of any line of `kᴺ` under `GL_N` is the whole projective space.**
 Over an algebraically closed field, the inclusion of the orbit scheme of `[w]` into `P(kᴺ)` is
