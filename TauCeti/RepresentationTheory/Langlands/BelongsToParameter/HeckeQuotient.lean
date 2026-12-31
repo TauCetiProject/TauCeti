@@ -189,10 +189,11 @@ theorem exists_isInternal_maxGenCharSubmodule_quotientSMulTop [IsAlgClosed K] [C
 closed of characteristic zero, let `V` be finitely generated over the commutative ring `S`, and let
 `g : V →ₗ[H] M` be a nonzero map to an `H`-module. Let the annihilator `J` of `M` in `S` have finite
 codimension. This holds if `M` has finite dimension and the actions of `K` and `S` on `M` are
-compatible (`IsScalarTower K S M`), by `Module.isNoetherian_quotient_annihilator`. Then there is a semisimple homomorphism `σ : Γ →* GL_d(K)` such that `M` receives a nonzero map from
-the block of `V ⧸ J V` for `σ`. If an element of `H` acts on `V` as an element `a` of the invariant
-word algebra, and on `M` as a scalar, then the scalar is the evaluation of `a` at `σ`. If `a` is the
-excursion operator of the trace at `γ`, then this is `tr (σ γ)`, by
+compatible (`IsScalarTower K S M`), by `Module.isNoetherian_quotient_annihilator`. Then there is a
+semisimple homomorphism `σ : Γ →* GL_d(K)` such that `M` receives a nonzero map from the block of
+`V ⧸ J V` for `σ`. If an element of `H` acts on `V` as an element `a` of the invariant word algebra,
+and on `M` as a scalar, then the scalar is the evaluation of `a` at `σ`. If `a` is the excursion
+operator of the trace at `γ`, then this is `tr (σ γ)`, by
 `TauCeti.GeneralLinear.evalInvariantWord_ι_traceInvariant`. -/
 theorem exists_isSemisimpleRepresentation_maxGenCharSubmodule_linearMap_ne_zero [IsAlgClosed K]
     [CharZero K] [Module.Finite S V] [AddCommGroup M] [Module K M] [Module S M] [Module H M]
