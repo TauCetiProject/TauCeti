@@ -51,7 +51,7 @@ theorem eLpNorm_rpow_smul_mellinConv_multHaar_le (f : ℝ → ℂ) {g : ℝ → 
     (hf.comp_measurePreserving measurePreserving_exp_neg) hp
   simp only [Function.comp_def] at h
   rw [← eLpNorm_comp_exp_neg fun x ↦ x ^ c • mellinConv f g x,
-    ← eLpNorm_comp_exp_neg fun x ↦ x ^ c • f x, mul_comm, ← eLpNorm_one_exp_neg_rpow_smul c hg',
+    ← eLpNorm_comp_exp_neg fun x ↦ x ^ c • f x, mul_comm, ← hg'.eLpNorm_one_exp_neg_rpow_smul c,
     funext (exp_neg_rpow_smul_mellinConv f g c)]
   refine h.trans ?_
   gcongr

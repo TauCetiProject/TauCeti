@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.MellinTransform
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.Analysis.MellinTransform.Basic
 
@@ -110,8 +109,8 @@ theorem mellinWeightedENorm_const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [Mod
   exact lintegral_const_mul' _ _ eNorm_ne_top
 
 /-- The norm of `X_c` is the `L¹(ℝ)` norm of `x ^ c g(x)` in the variable `u = -log x`. -/
-theorem eLpNorm_one_exp_neg_rpow_smul [NormedSpace ℝ E] {g : ℝ → E} (c : ℝ)
-    (hg : AEStronglyMeasurable g multHaar) :
+theorem _root_.MeasureTheory.AEStronglyMeasurable.eLpNorm_one_exp_neg_rpow_smul
+    [NormedSpace ℝ E] {g : ℝ → E} (hg : AEStronglyMeasurable g multHaar) (c : ℝ) :
     eLpNorm (fun u ↦ Real.exp (-u) ^ c • g (Real.exp (-u))) 1 volume =
       mellinWeightedENorm c g := by
   have hm : AEStronglyMeasurable (fun x : ℝ ↦ x ^ c • g x) multHaar :=
