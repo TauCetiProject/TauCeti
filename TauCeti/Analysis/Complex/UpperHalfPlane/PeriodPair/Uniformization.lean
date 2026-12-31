@@ -11,19 +11,17 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.Analysis.Normed.Field.ZPowers
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
-import TauCeti.Algebra.Module.ZLattice.Quotient
-import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic.Manifold
 
 /-!
 # Holomorphic uniformization of the multiplicative elliptic quotient
 
 For a complex unit `q` of norm less than one, `UpperHalfPlane.latticeQuotientDiffeomorphZPowers`
-identifies the torus of periods `1, τ` with the multiplicative quotient by exponentiation,
-giving the quotient its compactness instance. The construction uses the discreteness of the
-powers of `q` from `TauCeti.instDiscreteTopologyZPowersOfNormLtOne` and the local biholomorphism
-property of the coset projection from `Subgroup.isLocalDiffeomorph_quotientMk`. The normalized
-period lattice is independent of the logarithm choice by
+identifies the torus of periods `1, τ` with the multiplicative quotient by exponentiation. The
+quotient is compact by `TauCeti.instCompactSpaceQuotientZPowers`. The construction uses the
+discreteness of the powers of `q` from `TauCeti.instDiscreteTopologyZPowersOfNormLtOne` and the
+local biholomorphism property of the coset projection from `Subgroup.isLocalDiffeomorph_quotientMk`.
+The normalized period lattice is independent of the logarithm choice by
 `UpperHalfPlane.lattice_periodPair_eq_of_exp_two_pi_I_eq`.
 
 ## References
@@ -78,18 +76,3 @@ theorem latticeQuotientDiffeomorphZPowers_mk (τ : ℍ)
   exact congrArg Additive.toMul (latticeQuotientEquivZPowers_mk τ hq x)
 
 end UpperHalfPlane
-
-namespace TauCeti
-
-variable {q : ℂˣ} [Fact (‖(q : ℂ)‖ < 1)]
-
-/-- The multiplicative elliptic quotient is compact. -/
-instance instCompactSpaceQuotientZPowers : CompactSpace (ℂˣ ⧸ Subgroup.zpowers q) := by
-  have hq : ‖(q : ℂ)‖ < 1 := Fact.out
-  obtain ⟨τ, hτ⟩ := (TauCeti.UpperHalfPlane.exists_qParam_eq_iff zero_lt_one).mpr ⟨q.ne_zero, hq⟩
-  have hexp : (q : ℂ) = cexp (2 * π * I * τ) := by
-    simpa [Periodic.qParam] using hτ.symm
-  let e := _root_.UpperHalfPlane.latticeQuotientDiffeomorphZPowers τ hexp
-  exact e.surjective.compactSpace e.continuous
-
-end TauCeti

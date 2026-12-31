@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.Labelled.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Tower
 
 /-!
 # Extending scalars in a labelled period space
@@ -86,7 +86,7 @@ theorem map_labeledPeriodSpace_baseChange :
   obtain ⟨t, ht⟩ : ∃ t : Finset S,
       cancelBaseChange R S C C V (mapOfCompatibleSMul S F C C (S ⊗[R] V) x) =
         ∑ i ∈ t, i • mapOfCompatibleSMul R F C C V ((j i).toLinearMap.baseChange C x) :=
-    (eventually_sum_cancelBaseChange C id s hs x).exists
+    (eventually_cancelBaseChange_eq_sum C id s hs x).exists
   rw [ht]
   refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_of_tower_mem _ _ ?_
   apply ρ.mapOfCompatibleSMul_mem_labeledPeriodSpace C χ

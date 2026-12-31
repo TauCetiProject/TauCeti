@@ -493,6 +493,15 @@ theorem mem_submodule_stableFiltration_top_iff {N : Submodule R M} {x : Polynomi
     x ∈ ((⊤ : Ideal R).stableFiltration N).submodule ↔ ∀ n, x.coeff n ∈ N := by
   simp only [mem_submodule_stableFiltration_iff, Ideal.top_pow, Submodule.top_smul]
 
+variable (I) in
+/-- The constant vectors in `N` generate its adic Rees module over the Rees algebra. -/
+theorem submodule_stableFiltration_eq_span (N : Submodule R M) :
+    (I.stableFiltration N).submodule =
+      Submodule.span (reesAlgebra I) (single R 0 '' (N : Set M)) := by
+  have h := ((I.stableFiltration N).submodule_eq_span_le_iff_stable_ge 0).mpr
+    (fun n _ ↦ by rw [stableFiltration_N, stableFiltration_N, ← Submodule.mul_smul, pow_succ'])
+  simpa [stableFiltration_N] using h
+
 variable (R M) in
 /-- For the unit ideal, the Rees module of `M` is the whole polynomial module `M[t]`. -/
 @[simp]

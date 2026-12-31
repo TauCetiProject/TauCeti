@@ -41,6 +41,8 @@ types.
 * `DividedPowerAlgebra.span_range_dp_at_one` and `DividedPowerAlgebra.linearIndependent_dp_at_one`:
   the `γₙ` span `Γ_R(R)` and are linearly independent.
 * `DividedPowerAlgebra.basisDpAtOne`: the resulting basis `n ↦ dp R n 1` of `Γ_R(R)`.
+* `DividedPowerAlgebra.dp_ne_zero_of_apply_pow_ne_zero`: in any `Γ_R(M)`, `dp R n m ≠ 0` when some
+  linear functional `f` has `f m ^ n ≠ 0`.
 * `DividedPowerAlgebra.dp_one_mul_dp`: `γ₁ γₙ = (n + 1) • γₙ₊₁`, in any divided power algebra.
 * `DividedPowerAlgebra.integralFormEquiv`: the isomorphism
   `Γ_R(R) ≃ₐ[R] R ⊗[ℤ] TauCeti.Associative.dividedPowerIntegralForm X`, taking `γₙ` to the
@@ -181,6 +183,16 @@ theorem basisDpAtOne_apply (n : ℕ) : basisDpAtOne R n = dp R n (1 : R) :=
 /-- Over a nonzero ring no divided power `γₙ` vanishes, even when `n!` does. -/
 theorem dp_at_one_ne_zero [Nontrivial R] (n : ℕ) : dp R n (1 : R) ≠ 0 := by
   simpa using (basisDpAtOne R).ne_zero n
+
+variable {R} in
+/-- A divided power `dp R n m` is nonzero as soon as some linear functional `f` has
+`f m ^ n ≠ 0`, for instance `f m = 1` over a nonzero ring. -/
+theorem dp_ne_zero_of_apply_pow_ne_zero {M : Type*} [AddCommMonoid M] [Module R M]
+    {f : M →ₗ[R] R} {m : M} {n : ℕ} (h : f m ^ n ≠ 0) : dp R n m ≠ 0 := by
+  intro h₀
+  apply h
+  simpa [map_apply_dp, dp_eq_smul_dp_at_one n (f m), ← basisDpAtOne_apply] using
+    congr((basisDpAtOne R).repr (map R f $h₀) n)
 
 /-- The rank-one divided power algebra `Γ_R(R)` is the scalar extension of the integral lattice
 spanned by the `Xⁿ / n!` in `ℚ[X]`: the isomorphism takes `γₙ` to the specialization

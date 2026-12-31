@@ -369,6 +369,15 @@ theorem Equiv.rootLE_weightMap_iff (e : P.Equiv Q) (c : Q.Base)
     simp only [map_sum, map_nsmul, Hom.root_weightMap_apply]
   rw [← hsum, ← map_sub, e.bijective_weightMap.injective.eq_iff]
 
+/-- An equivalence of root pairings transports integral root dominance for a base to that for the
+transported base. -/
+@[simp↓]
+theorem Equiv.rootLE_weightEquiv_map_iff (e : P.Equiv Q) (x y : M) :
+    Q.rootLE (b.map e) (e.weightEquiv x) (e.weightEquiv y) ↔ P.rootLE b x y := by
+  classical
+  rw [Equiv.weightEquiv_apply, Equiv.weightEquiv_apply]
+  exact e.rootLE_weightMap_iff (b.map e) (by simp [Base.support_map_eq]) x y
+
 end Equiv
 
 section RationalCone

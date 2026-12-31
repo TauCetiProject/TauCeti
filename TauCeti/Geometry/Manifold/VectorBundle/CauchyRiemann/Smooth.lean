@@ -38,9 +38,9 @@ a set to `C^n` sections of `Hom(TM, V)` there.
 * `TauCeti.contMDiffCovariantDerivativeOn_sectionComplexLinearPart`: the complex linear part of a
   smooth operator is smooth.
 * `TauCeti.contMDiffCovariantDerivativeOn_sectionTransport`: the transport of a smooth operator
-  along a smooth bundle isomorphism (`TauCeti.sectionTransport`) is smooth, and
-  `ContMDiff.mdifferentiableAt_clm_bundle_symm_apply` gives the differentiability hypothesis of
-  `TauCeti.IsRealCauchyRiemannOperator.transport`
+  along a smooth bundle isomorphism (`TauCeti.sectionTransport`) is smooth, and the smoothness of
+  the inverse isomorphism (`ContMDiff.clm_bundle_equiv_symm`) gives the differentiability hypothesis
+  of `TauCeti.IsRealCauchyRiemannOperator.transport`
   (`TauCeti.IsRealCauchyRiemannOperator.transport_of_contMDiff`).
 * `TauCeti.contMDiffCovariantDerivativeOn_operatorCompression`: the restriction of a smooth operator
   to an invariant subbundle, that is its compression `σ ↦ r ∘ D (i σ)`
@@ -147,18 +147,6 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
   [VectorBundle ℝ F V] [VectorBundle ℝ G W] [CompleteSpace F] {Φ : ∀ x, V x ≃L[ℂ] W x}
 
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
-/-- The inverse of a `Cⁿ` complex bundle isomorphism, `n ≠ 0`, preserves differentiability of
-sections. -/
-theorem _root_.ContMDiff.mdifferentiableAt_clm_bundle_symm_apply {n : WithTop ℕ∞}
-    (hΦ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n fun x ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) (hn : n ≠ 0) {σ : ∀ x, W x} {x : M}
-    (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, G)) (fun y ↦ TotalSpace.mk' G y (σ y)) x) :
-    MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y ((Φ y).symm (σ y))) x := by
-  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] using
-    ((hΦ.clm_bundle_coe_symm_restrictScalars x).mdifferentiableAt hn).clm_bundle_apply hσ
-
 omit [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- **Transport preserves smoothness.** If an operator `D` sends sections of `V` that are
 `C^(k + 1)` on a set `u` to `V`-valued one-forms that are `Cᵏ` on `u`, then its transport along a
@@ -170,8 +158,9 @@ theorem contMDiffCovariantDerivativeOn_sectionTransport {k : WithTop ℕ∞} {u 
     (hDs : ContMDiffCovariantDerivativeOn F k D u) :
     ContMDiffCovariantDerivativeOn G k (sectionTransport Φ D) u where
   contMDiff {σ} hσ := by
-    have hτ := ContMDiffOn.clm_bundle_apply hΦ.clm_bundle_coe_symm_restrictScalars.contMDiffOn hσ
-    simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] at hτ
+    have hτ := hΦ.clm_bundle_equiv_symm.contMDiffOn.clm_bundle_apply hσ
+    simp only [ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.coe_restrictScalars'_symm] at hτ
     simp only [sectionTransport_apply]
     exact fun x hx ↦ ((hΦ.clm_bundle_coe_restrictScalars x).of_le
       le_self_add).contMDiffWithinAt.clm_bundle_comp (hDs.contMDiff hτ x hx)
@@ -190,14 +179,17 @@ theorem _root_.ContMDiffCovariantDerivativeOn.sectionTransport_of_contMDiff {k :
 omit [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- The transport of a real Cauchy–Riemann operator along a smooth bundle isomorphism is a real
 Cauchy–Riemann operator: `IsRealCauchyRiemannOperator.transport`, with the differentiability of
-`Φ⁻¹` on sections supplied by `ContMDiff.mdifferentiableAt_clm_bundle_symm_apply`. -/
+`Φ⁻¹` on sections supplied by `ContMDiff.clm_bundle_equiv_symm`. -/
 theorem IsRealCauchyRiemannOperator.transport_of_contMDiff
     (hD : IsRealCauchyRiemannOperator F j D)
     (hΦ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
       TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
         ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) :
     IsRealCauchyRiemannOperator G j (sectionTransport Φ D) :=
-  hD.transport fun _ _ ↦ hΦ.mdifferentiableAt_clm_bundle_symm_apply (by simp)
+  hD.transport fun _ x hσ ↦ by
+    simpa only [ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.coe_restrictScalars'_symm] using
+      (hΦ.clm_bundle_equiv_symm.mdifferentiableAt (by simp)).clm_bundle_apply hσ
 
 end Transport
 
