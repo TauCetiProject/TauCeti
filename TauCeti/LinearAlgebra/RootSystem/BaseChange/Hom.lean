@@ -135,15 +135,15 @@ theorem toHom_baseChange (e : P.Equiv Q) : (e.baseChange S).toHom = e.toHom.base
 /-- The weight equivalence of `e.baseChange S` is the extension of the weight equivalence of `e`. -/
 theorem weightEquiv_baseChange (e : P.Equiv Q) (x : S ⊗[R] M) :
     (e.baseChange S).weightEquiv x = (e.weightEquiv : M →ₗ[R] M₂).baseChange S x := by
-  rw [weightEquiv_apply, toHom_baseChange, Hom.weightMap_baseChange]
-  exact congr(LinearMap.baseChange S $(LinearMap.ext fun y ↦ (e.weightEquiv_apply y).symm) x)
+  rw [weightEquiv_apply, toHom_baseChange, Hom.weightMap_baseChange,
+    coe_weightEquiv]
 
 /-- The coweight equivalence of `e.baseChange S` is the extension of the coweight equivalence
 of `e`. -/
 theorem coweightEquiv_baseChange (e : P.Equiv Q) (y : S ⊗[R] N₂) :
     (e.baseChange S).coweightEquiv y = (e.coweightEquiv : N₂ →ₗ[R] N).baseChange S y := by
-  rw [coweightEquiv_apply, toHom_baseChange, Hom.coweightMap_baseChange]
-  exact congr(LinearMap.baseChange S $(LinearMap.ext fun z ↦ (e.coweightEquiv_apply z).symm) y)
+  rw [coweightEquiv_apply, toHom_baseChange, Hom.coweightMap_baseChange,
+    coe_coweightEquiv]
 
 /-- The extension of the contragredient action of an equivalence `e` on the coweights carries the
 root functionals of the extensions as `e` carries the roots. -/

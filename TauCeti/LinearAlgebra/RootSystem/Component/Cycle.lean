@@ -626,6 +626,7 @@ theorem weightMap_componentCycleSum (e : P.Equiv Q) {σ : P.Aut} {τ : Q.Aut}
     (C : P.Component) (x : M) :
     e.weightMap (σ.componentCycleSum C x) =
       τ.componentCycleSum (e.componentEquiv C) (e.weightMap x) := by
+  rw [coe_weightEquiv] at hw
   rw [componentCycleSum_apply, componentCycleSum_apply, map_sum,
     minimalPeriod_componentEquiv_of_indexEquiv e
       (e.toHom.indexEquiv_apply_of_weightMap_comp hw)]
@@ -683,6 +684,7 @@ theorem componentPairingEquiv_weightEquiv_comp_componentReturn
       (τ.componentReturn D).weightMap ∘ₗ
         (e.componentPairingEquiv C hD).weightEquiv.toLinearMap := by
   subst hD
+  rw [coe_weightEquiv] at hw
   refine LinearMap.ext fun x ↦ Subtype.ext ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, weightEquiv_apply,
     coe_componentPairingEquiv_weightMap_apply, coe_componentReturn_weightMap_apply,

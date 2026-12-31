@@ -42,6 +42,8 @@ permutations of products and powers of automorphisms is recorded.
 ## Main results
 
 * `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
+* `RootPairing.Equiv.coe_weightEquiv` and `RootPairing.Equiv.coe_coweightEquiv`: the linear maps
+  underlying the weight- and coweight-space equivalences are the weight and coweight maps.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
@@ -104,6 +106,19 @@ root. -/
 theorem weightEquiv_symm_root (e : P.Equiv Q) (i : ι) :
     e.weightEquiv.symm (Q.root (e.indexEquiv i)) = P.root i := by
   rw [← Hom.root_weightMap_apply P Q i e.toHom, weightEquiv_symm_weightMap]
+
+/-- The linear map underlying the weight-space equivalence is the weight map.
+
+Not a `simp` lemma: it would hide the linear equivalence from `simp` lemmas such as
+`LinearEquiv.comp_symm`. -/
+theorem coe_weightEquiv (e : P.Equiv Q) : (e.weightEquiv : M →ₗ[R] M₂) = e.weightMap :=
+  LinearMap.ext e.weightEquiv_apply
+
+/-- The linear map underlying the coweight-space equivalence is the coweight map.
+
+Not a `simp` lemma, for the same reason as `RootPairing.Equiv.coe_weightEquiv`. -/
+theorem coe_coweightEquiv (e : P.Equiv Q) : (e.coweightEquiv : N₂ →ₗ[R] N) = e.coweightMap :=
+  LinearMap.ext e.coweightEquiv_apply
 
 /-- An equivalence of root pairings composed with its inverse is the identity of the target. -/
 @[simp]
@@ -199,8 +214,10 @@ automorphism group. -/
 theorem autCongr_eq_mul_mul_inv (f g : Aut Q) : autCongr f g = f * g * f⁻¹ := by
   rw [autCongr_apply, mul_assoc, mul_eq_comp, mul_eq_comp, inv_eq_symm]
 
-/-- The inverse of conjugation by `e` is conjugation by `e⁻¹`. -/
-@[simp]
+/-- The inverse of conjugation by `e` is conjugation by `e⁻¹`.
+
+Not a `simp` lemma: it would rewrite `e.autCongr.symm` before `MulEquiv.symm_apply_apply` and
+`MulEquiv.apply_symm_apply` can cancel it. -/
 theorem autCongr_symm (e : P.Equiv Q) :
     e.autCongr.symm = (RootPairing.Equiv.symm P Q e).autCongr :=
   MulEquiv.ext fun h ↦ e.autCongr.injective (by ext x <;> simp [autCongr_apply])

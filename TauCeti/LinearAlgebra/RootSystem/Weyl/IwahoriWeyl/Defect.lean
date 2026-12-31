@@ -219,9 +219,7 @@ theorem negOnePow_defect [P.IsReduced] [Module.Finite ℤ N] (b : P.Base) :
     (by
       rw [← hcoweight, ← Hom.coweightMap_pow, ← Hom.coweightMap_pow, ← Equiv.toHom_pow,
         ← Equiv.toHom_pow, hpow]) ?_
-  · have hcoe : ((u : P.Aut).coweightEquiv : N →ₗ[ℤ] N) = (u : P.Aut).coweightMap :=
-      LinearMap.ext fun x ↦ Equiv.coweightEquiv_apply _ x
-    rw [← hcoweight, ← hcoe, det_coweightEquiv P b u] at hdet
+  · rw [← hcoweight, ← Equiv.coe_coweightEquiv, det_coweightEquiv P b u] at hdet
     rw [defect_def, ← hu, Int.negOnePow_sub, Int.negOnePow_def, Int.negOnePow_def]
     ext
     simpa [pow_add] using hdet.symm

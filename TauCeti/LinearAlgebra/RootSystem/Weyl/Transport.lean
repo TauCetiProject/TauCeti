@@ -143,8 +143,7 @@ theorem _root_.RootPairing.Equiv.mul_inv_autCongr_symm_mem_weylGroup (e : P.Equi
     (RootPairing.Equiv.symm P Q e).map_weylGroup ▸ Subgroup.mem_map_of_mem
       ((RootPairing.Equiv.symm P Q e).autCongr : Aut Q →* Aut P) (inv_mem h)
   have hg : (RootPairing.Equiv.symm P Q e).autCongr (e.autCongr g) = g := by
-    rw [← MulEquiv.trans_apply, ← RootPairing.Equiv.autCongr_comp,
-      RootPairing.Equiv.symm_comp_self, RootPairing.Equiv.autCongr_id, MulEquiv.refl_apply]
+    rw [← RootPairing.Equiv.autCongr_symm, MulEquiv.symm_apply_apply]
   rwa [mul_inv_rev, inv_inv, map_mul, map_inv, hg] at he
 
 /-- **The Weyl group transported along an equivalence of root pairings.** Conjugation by `e`
