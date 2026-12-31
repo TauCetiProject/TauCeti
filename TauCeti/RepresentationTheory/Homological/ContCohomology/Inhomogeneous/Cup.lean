@@ -197,37 +197,8 @@ theorem continuousInhomogeneousCochainsHomologyIso_hom_cup [LocallyCompactSpace 
           (((continuousInhomogeneousCochains X hX).homologyπ m).hom za))
         ((continuousInhomogeneousCochainsHomologyIso Y hY n).hom
           (((continuousInhomogeneousCochains Y hY).homologyπ n).hom zb)) := by
-  -- Transport an inhomogeneous cocycle to a homogeneous one and record both its class and its
-  -- dehomogenization.
-  have lift : ∀ (W : TopRep.{max v w} R G)
-      (hW : Continuous fun p : G × W.V ↦ W.ρ p.1 p.2) (q : ℕ)
-      (z : (continuousInhomogeneousCochains W hW).cycles q),
-      ∃ w : ContinuousCohomology.cocycles W q,
-        homogeneousCochainsLinearEquiv W hW q ((homogeneousCochains W).iCycles q w) =
-          ((continuousInhomogeneousCochains W hW).iCycles q).hom z := by
-    intro W hW q z
-    let e := ((homogeneousCochains W).sc q).mapCyclesIso
-      (forget₂ (TopModuleCat R) (ModuleCat R))
-    let z' := (HomologicalComplex.cyclesMap (continuousInhomogeneousCochainsIso W hW).hom q).hom z
-    have hw : ((homogeneousCochains W).iCycles q).hom (e.hom z') =
-        (homogeneousCochainsLinearEquiv W hW q).symm
-          (((continuousInhomogeneousCochains W hW).iCycles q).hom z) := by
-      calc
-        ((homogeneousCochains W).iCycles q).hom (e.hom z') =
-            ((((forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex _).obj
-              (homogeneousCochains W)).iCycles q).hom (e.inv (e.hom z')) :=
-          (ConcreteCategory.congr_hom (ShortComplex.mapCyclesIso_inv_comp_iCycles
-            ((homogeneousCochains W).sc q) (forget₂ (TopModuleCat R) (ModuleCat R)))
-              (e.hom z')).symm
-        _ = ((((forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex _).obj
-              (homogeneousCochains W)).iCycles q).hom z' := by
-          rw [Iso.hom_inv_id_apply]
-        _ = _ := by
-          refine (ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i _ q) z).trans ?_
-          exact continuousInhomogeneousCochainsIso_hom_f_apply hW q _
-    exact ⟨e.hom z', by rw [hw, LinearEquiv.apply_symm_apply]⟩
-  obtain ⟨wa, ha⟩ := lift X hX m za
-  obtain ⟨wb, hb⟩ := lift Y hY n zb
+  obtain ⟨wa, ha⟩ := exists_cocycle_homogeneousCochainsLinearEquiv_iCycles_eq hX m za
+  obtain ⟨wb, hb⟩ := exists_cocycle_homogeneousCochainsLinearEquiv_iCycles_eq hY n zb
   rw [continuousInhomogeneousCochainsHomologyIso_hom_homologyπ hX m za wa ha.symm,
     continuousInhomogeneousCochainsHomologyIso_hom_homologyπ hY n zb wb hb.symm,
     P.cup_π]
@@ -253,7 +224,11 @@ private theorem ofDiscreteModuleMulPairing_bil_eq_mul
   have h₁ : (ofDiscreteModuleMulPairing R G A).bil u ((ofDiscreteModule R G A).ρ z v) =
       (ofDiscreteModuleMulPairing R G A).bil u' ((ofDiscreteModule R G A).ρ z v') := by
     rw [hu, hv]
-  exact h₁.trans (ofDiscreteModuleMulPairing_bil_apply R G A u' (z • v'))
+  -- The action of the discrete representation is the given action on `A`.
+  have h₂ : (ofDiscreteModuleMulPairing R G A).bil u' ((ofDiscreteModule R G A).ρ z v') =
+      (ofDiscreteModuleMulPairing R G A).bil u' (z • v') :=
+    congrArg ((ofDiscreteModuleMulPairing R G A).bil u') (ofDiscreteModule_ρ_apply_apply z v')
+  exact (h₁.trans h₂).trans (ofDiscreteModuleMulPairing_bil_apply R G A u' (z • v'))
 
 /-- For a discrete `G`-algebra `A`, dehomogenization carries the Alexander–Whitney cup product
 given by multiplication in `A` to the inhomogeneous cup product `ContinuousMap.inhomogeneousCup`. -/
