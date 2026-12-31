@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Inverse transpose on a transpose-stable closed subgroup of `GLₙ`
@@ -63,13 +64,11 @@ theorem mem_hopfIdealPointsSubgroup_comapOfSurjective_inverseTransposeCoordinate
         (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso R n).hom).2) A ↔
       Matrix.GeneralLinearGroup.inverseTranspose g ∈ hopfIdealPointsSubgroup n I A := by
   obtain ⟨q, rfl⟩ := (pointsMulEquiv (R := R) n).surjective g
-  rw [← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, mem_hopfIdealPointsSubgroup_iff,
-    mem_hopfIdealPointsSubgroup_iff, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply]
-  simp only [HopfIdeal.mem_comapOfSurjective, AlgHom.comp_apply, BialgHom.coe_toAlgHom]
-  refine ⟨fun h x hx ↦ h _ ?_, fun h x hx ↦ ?_⟩
-  · rwa [inverseTransposeCoordinateIso_hom_hom_apply_apply]
-  · rw [← inverseTransposeCoordinateIso_hom_hom_apply_apply x]
-    exact h _ hx
+  rw [← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso,
+    pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff, pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff]
+  simpa only [inverseTransposeCoordinateIso_symm] using
+    HopfIdeal.mem_quotientPointsSubgroup_comapOfSurjective_symm_iff
+      (inverseTransposeCoordinateIso R n) I (CommAlgCat.of R A) q
 
 /-- The Hopf ideal `I` is stable under the inverse-transpose coordinate automorphism as soon as it
 contains its inverse image, since the automorphism is an involution. -/

@@ -53,8 +53,8 @@ reduced and defined over `ℝ`, it is stable under transpose.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.exists_forall_star_matrixHom_mulVec_eq`: a real vector with closed complex
-  orbit has a real translate whose complex stabilizer is stable under conjugate transpose.
+* `TauCeti.GeneralLinear.exists_forall_matrixHom_star_mulVec_eq`: a vector of `ℝᵐ` with closed orbit
+  under `GLₙ(ℝ)` has a translate whose stabilizer in `GLₙ(ℂ)` is stable under conjugate transpose.
 * `TauCeti.GeneralLinear.exists_comapOfSurjective_conjugate_stabilizerHopfIdeal_eq`: a real
   conjugate of the stabilizer is stable under transpose.
 * `TauCeti.GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal`: the stabilizer has
@@ -126,21 +126,19 @@ private theorem exists_representation_inner_star_left {q : GL (Fin m) ℂ}
   · rw [hT, toLpLin_apply, hψ]
     simp [mulVec_mulVec, Matrix.mul_assoc]
 
-/-- **The stabilizer of a minimal vector is stable under conjugate transpose.** Let `φ` be a
-representation of `GLₙ` on `ℝᵐ` and `w` a real vector whose orbit under `GLₙ(ℂ)` is closed. There is
+/-- **A real vector with closed orbit has a translate with star-stable stabilizer.** Let `φ` be a
+representation of `GLₙ` on `ℝᵐ` and `w` a real vector whose orbit under `GLₙ(ℝ)` is closed. There is
 a real matrix `a` such that the stabilizer of `a w` in `GLₙ(ℂ)` is stable under conjugate
 transpose. -/
-theorem exists_forall_star_matrixHom_mulVec_eq {w : Fin m → ℝ}
-    (h : IsClosed (Set.range fun g ↦
-      (matrixHom φ ℂ g : Matrix (Fin m) (Fin m) ℂ) *ᵥ (Complex.ofReal ∘ w))) :
+theorem exists_forall_matrixHom_star_mulVec_eq {w : Fin m → ℝ}
+    (h : IsClosed (Set.range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w)) :
     ∃ a : GL (Fin n) ℝ, ∀ g : GL (Fin n) ℂ,
       (matrixHom φ ℂ g).val *ᵥ (Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ w)) =
           Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ w) →
         (matrixHom φ ℂ (star g)).val *ᵥ (Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ w)) =
           Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ w) := by
   obtain ⟨q, hq⟩ := exists_forall_star_conj_matrixHom φ
-  obtain ⟨a, ha⟩ := exists_forall_norm_mulVec_le φ q
-    (isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ h)
+  obtain ⟨a, ha⟩ := exists_forall_norm_mulVec_le φ q h
   refine ⟨a, ?_⟩
   set w' := (matrixHom φ ℝ a).val *ᵥ w
   set Q := map (algebraMap ℝ ℂ) q with hQ
@@ -231,8 +229,9 @@ private theorem exists_comapOfSurjective_conjugate_eq_of_finite [Module.Finite �
         (Comodule.stabilizerHopfIdeal ℝ (coordinateHopfAlgebra ℝ n) v).conjugate a := by
   let b := Module.finBasis ℝ V
   let φ := Comodule.coordinateBialgHom (H := coordinateHopfAlgebra ℝ n) b
-  obtain ⟨a, ha⟩ := exists_forall_star_matrixHom_mulVec_eq φ
-    (isClosed_range_matrixHom_coordinateBialgHom_mulVec b hv)
+  obtain ⟨a, ha⟩ := exists_forall_matrixHom_star_mulVec_eq φ
+    (isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ
+      (isClosed_range_matrixHom_coordinateBialgHom_mulVec b hv))
   refine ⟨(pointsMulEquiv n).symm a, ?_⟩
   rw [comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem,
     ← Comodule.stabilizerHopfIdeal_basePointsRepresentation]
