@@ -23,7 +23,8 @@ polynomial over `R` with the same zero locus on `R`-points
 For polynomials over a multivariate polynomial ring,
 `Submonoid.exists_polynomial_mvPolynomial_map_eq_smul` clears denominators
 in a localization.
-`Polynomial.exists_ne_zero_map_eval_eq_C_mul` gives the resulting identity at integral points.
+`Polynomial.exists_mem_nonZeroDivisors_map_eval_eq_C_mul`
+gives the identity at integral points with a denominator in the non-zero-divisors.
 -/
 
 public section
@@ -82,15 +83,15 @@ theorem Submonoid.exists_polynomial_mvPolynomial_map_eq_smul {A S σ : Type*}
   simp only [MvPolynomial.C_eq_algebraMap, IsScalarTower.algebraMap_smul]
 
 /-- Clearing denominators in a polynomial `H` over `K[T_σ]`, where `K` is the total ring of
-fractions of `O`: there are a nonzero `c ∈ O` and a single polynomial `G ∈ O[T_σ][Y]` such that
+fractions of `O`. There are `c ∈ O⁰` and a single polynomial `G ∈ O[T_σ][Y]` such that
 `G(t, Y) = c H(t, Y)` in `K[Y]` for every `t ∈ O^σ`. -/
-theorem Polynomial.exists_ne_zero_map_eval_eq_C_mul (O : Type*) {K σ : Type*} [CommRing O]
-    [Nontrivial O] [CommRing K] [Algebra O K] [IsFractionRing O K] (H : (MvPolynomial σ K)[X]) :
-    ∃ c : O, c ≠ 0 ∧ ∃ G : (MvPolynomial σ O)[X], ∀ t : σ → O,
+theorem Polynomial.exists_mem_nonZeroDivisors_map_eval_eq_C_mul (O : Type*) {K σ : Type*}
+    [CommRing O] [CommRing K] [Algebra O K] [IsFractionRing O K] (H : (MvPolynomial σ K)[X]) :
+    ∃ c ∈ O⁰, ∃ G : (MvPolynomial σ O)[X], ∀ t : σ → O,
       (G.map (MvPolynomial.eval t)).map (algebraMap O K) =
         C (algebraMap O K c) * H.map (MvPolynomial.eval fun i ↦ algebraMap O K (t i)) := by
   obtain ⟨c, G, hG⟩ := O⁰.exists_polynomial_mvPolynomial_map_eq_smul H
-  refine ⟨c, nonZeroDivisors.ne_zero c.property, G, fun t ↦ ?_⟩
+  refine ⟨c, c.property, G, fun t ↦ ?_⟩
   have h := congrArg (map (MvPolynomial.eval fun i ↦ algebraMap O K (t i))) hG
   rw [Polynomial.map_map] at h
   rw [Polynomial.map_map]

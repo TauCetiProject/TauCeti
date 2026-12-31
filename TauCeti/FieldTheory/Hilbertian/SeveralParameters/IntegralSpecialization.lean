@@ -92,8 +92,8 @@ theorem infinite_setOf_forall_not_isRoot_map_eval {H : (MvPolynomial σ K)[X]}
     (hirr : Irreducible (H.map (MvPolynomial.eval fun i ↦ (t₀ i : K)))) :
     {𝔭 : HeightOneSpectrum (𝓞 K) | ∀ t : σ → 𝓞 K, (∀ i, t i - t₀ i ∈ 𝔭.asIdeal) →
       ∀ z : K, ¬ (H.map (MvPolynomial.eval fun i ↦ (t i : K))).IsRoot z}.Infinite := by
-  obtain ⟨c, hc, G, hmap⟩ := exists_ne_zero_map_eval_eq_C_mul (𝓞 K) H
-  have hc0 : (c : K) ≠ 0 := NumberField.RingOfIntegers.coe_ne_zero_iff.2 hc
+  obtain ⟨c, hc, G, hmap⟩ := exists_mem_nonZeroDivisors_map_eval_eq_C_mul (𝓞 K) H
+  have hc0 : (c : K) ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hc
   set f := G.map (MvPolynomial.eval t₀)
   have hfirr : Irreducible (f.map (algebraMap (𝓞 K) K)) := by
     rw [hmap, irreducible_isUnit_mul (isUnit_C.2 hc0.isUnit)]
