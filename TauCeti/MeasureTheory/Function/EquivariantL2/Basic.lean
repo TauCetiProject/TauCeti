@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.MeasureTheory.Group.Action
 import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Variation
@@ -104,8 +106,7 @@ theorem norm_apply_out_mk (hf : IsEquivariantL2 ω ρ f) (x : X) :
 invariant. -/
 theorem inner_map_smul (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) (h : H) (x : X) :
     ⟪f (h • x), g (h • x)⟫_𝕜 = ⟪f x, g x⟫_𝕜 := by
-  rw [hf.map_smul, hg.map_smul, inner_smul_left, inner_smul_right, ← mul_assoc]
-  rw [starRingEnd_apply, Unitary.coe_star_mul_self, one_mul]
+  rw [hf.map_smul, hg.map_smul, inner_smul_smul_of_norm_eq_one (CStarRing.norm_coe_unitary _)]
 
 /-- The inner product of two functions in the space is integrable over the orbit space. -/
 theorem integrable_inner (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) :
@@ -151,6 +152,19 @@ protected theorem neg (hf : IsEquivariantL2 ω ρ f) : IsEquivariantL2 ω ρ (-f
 protected theorem sub (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) :
     IsEquivariantL2 ω ρ (f - g) := by
   simpa only [← sub_eq_add_neg] using hf.add hg.neg
+
+/-- Let `L` act on `X` by measurable maps, commuting with `H` and preserving the measure on the
+orbit space. Then translation by an element of `L` preserves the functions that are square
+integrable modulo `H` with character `ω`. -/
+theorem comp_smul {L : Type*} [SMul L X] [SMulCommClass L H X]
+    [MeasurableConstSMul L X] [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ]
+    (hf : IsEquivariantL2 ω ρ f) (l : L) : IsEquivariantL2 ω ρ fun x ↦ f (l • x) where
+  stronglyMeasurable := hf.stronglyMeasurable.comp_measurable (measurable_const_smul l)
+  map_smul h x := by rw [smul_comm, hf.map_smul]
+  memLp_norm := by
+    have h := MulAction.apply_smul_out_of_smul_invariant (F := fun x ↦ ‖f x‖) hf.norm_map_smul l
+    simpa only [h, Function.comp_def] using
+      hf.memLp_norm.comp_measurePreserving (measurePreserving_smul l ρ)
 
 end IsEquivariantL2
 
@@ -318,14 +332,20 @@ protected theorem sum {ι : Type*} (s : Finset ι) {f : ι → X → E}
     mem_equivariantL2Submodule.2 (hf i hi)
 
 theorem toEquivariantL2_sum {ι : Type*} (s : Finset ι) {f : ι → X → E}
-    (hf : ∀ i, IsEquivariantL2 ω ρ (f i)) :
-    (IsEquivariantL2.sum s fun i _ ↦ hf i).toEquivariantL2 = ∑ i ∈ s, (hf i).toEquivariantL2 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    simp only [Finset.sum_insert ha, ← ih]
-    exact EquivariantL2.toEquivariantL2_add _ _
+    (hf : ∀ i ∈ s, IsEquivariantL2 ω ρ (f i)) :
+    (IsEquivariantL2.sum s hf).toEquivariantL2 =
+      ∑ i ∈ s.attach, (hf i i.property).toEquivariantL2 := by
+  let φ : equivariantL2Submodule ω ρ E →+ EquivariantL2 ω ρ E :=
+    { toFun k := (mem_equivariantL2Submodule.1 k.property).toEquivariantL2
+      map_zero' := EquivariantL2.toEquivariantL2_zero _
+      map_add' k l := EquivariantL2.toEquivariantL2_add _ _ }
+  let F (i : s) : equivariantL2Submodule ω ρ E :=
+    ⟨f i, mem_equivariantL2Submodule.2 (hf i i.property)⟩
+  have h : ((∑ i ∈ s.attach, F i : equivariantL2Submodule ω ρ E) : X → E) = ∑ i ∈ s, f i := by
+    rw [AddSubmonoidClass.coe_finsetSum]
+    exact Finset.sum_attach s f
+  simp only [← h]
+  exact map_sum φ F s.attach
 
 end IsEquivariantL2
 
@@ -377,8 +397,8 @@ instance instCompleteSpace [CompleteSpace E] : CompleteSpace (EquivariantL2 ω �
       fun n ↦ ?_⟩
   have hsum := IsEquivariantL2.sum (Finset.range n) fun i _ ↦ hf i
   have h : ∑ i ∈ Finset.range n, u i - hg.toEquivariantL2 = (hsum.sub hg).toEquivariantL2 := by
-    rw [toEquivariantL2_sub hsum hg, IsEquivariantL2.toEquivariantL2_sum _ hf]
-    simp only [hfu]
+    rw [toEquivariantL2_sub hsum hg, IsEquivariantL2.toEquivariantL2_sum _ fun i _ ↦ hf i]
+    simp only [hfu, Finset.sum_attach _ u]
   rw [h, eNorm_toEquivariantL2]
   exact eLpNorm_mono_ae (hsum.sub hg).memLp_norm.aestronglyMeasurable
     (hle.mono fun q hq ↦ by simpa only [norm_norm, Pi.sub_apply] using hq n)

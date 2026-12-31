@@ -85,7 +85,6 @@ a separable space. -/
 theorem separableSpace [IsSeparable m] [TopologicalSpace.SeparableSpace E] :
     TopologicalSpace.SeparableSpace (EquivariantL2 ω ρ E) := by
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
-  have : SecondCountableTopology (Lp E 2 m) := UniformSpace.secondCountable_of_separable _
   have := (toLp (𝕜 := 𝕜) (ω := ω) (E := E) hm).isometry.isEmbedding.secondCountableTopology
   infer_instance
 

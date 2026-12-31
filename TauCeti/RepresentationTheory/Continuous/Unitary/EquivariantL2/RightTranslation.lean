@@ -68,18 +68,6 @@ variable {𝕜 G H X E : Type*} [RCLike 𝕜] [Group H] [MulAction H X] [Measura
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {ω : H →* unitary 𝕜}
   {ρ : Measure (orbitRel.Quotient H X)} {f : X → E}
 
-/-- Let `L` act on `X` by measurable maps, commuting with `H` and preserving the measure on the
-orbit space. Then translation by an element of `L` preserves the functions that are square integrable modulo `H` with character `ω`. -/
-theorem IsEquivariantL2.comp_smul {L : Type*} [SMul L X] [SMulCommClass L H X]
-    [MeasurableConstSMul L X] [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ]
-    (hf : IsEquivariantL2 ω ρ f) (l : L) : IsEquivariantL2 ω ρ fun x ↦ f (l • x) where
-  stronglyMeasurable := hf.stronglyMeasurable.comp_measurable (measurable_const_smul l)
-  map_smul h x := by rw [smul_comm, hf.map_smul]
-  memLp_norm := by
-    have h := MulAction.apply_smul_out_of_smul_invariant (F := fun x ↦ ‖f x‖) hf.norm_map_smul l
-    simpa only [h, Function.comp_def] using
-      hf.memLp_norm.comp_measurePreserving (measurePreserving_smul l ρ)
-
 namespace EquivariantL2
 
 variable [Group G] [MulAction Gᵐᵒᵖ X] [SMulCommClass Gᵐᵒᵖ H X]

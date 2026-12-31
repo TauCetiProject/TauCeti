@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.MeasureTheory.Function.EquivariantL2.GeneralLinearGroup
 public import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.GeneralLinearGroup
