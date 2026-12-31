@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.Algebra.Central.Star
-public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.RingTheory.Semisimple.PositiveInvolution
 
 import TauCeti.NumberTheory.NumberField.CMField.Trace
