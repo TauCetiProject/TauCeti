@@ -7,38 +7,44 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
+public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # Discrete Weyl (clock-and-shift) unitaries and partial-trace averaging
 
-Given a type `n`, a positive modulus `d : ℕ` (`[NeZero d]`), and an equivalence `e : n ≃ ZMod d`,
-the discrete Weyl (clock-and-shift) matrix `TauCeti.weylMatrix e a b`, with clock parameter
-`a : ZMod d` and shift parameter `b : ZMod d`, has `(i, j)` entry `ZMod.stdAddChar (a * e i)` when
-`e j = e i + b` and `0` otherwise. Each `weylMatrix e a b` is unitary, and when `m` and `n` are
-finite, summing conjugation by `1 ⊗ₖ weylMatrix e a b` over `(a, b) ∈ ZMod d × ZMod d` yields
+For `e : n ≃ ZMod d` (`[NeZero d]`), `TauCeti.weylMatrix e a b` (clock `a`, shift `b`) has `(i, j)`
+entry `ZMod.stdAddChar (a * e i)` if `e j = e i + b`, else `0`. Reindexed by `e`, it equals the
+`LinearMap.polarizedSchroedinger` operator of `(0, (b, a))` for multiplication on `ZMod d`, giving
+its identity, product, and adjoint laws. Averaging conjugation by `1 ⊗ₖ weylMatrix e a b` yields
 `d • (Tr₂ Y ⊗ₖ 1)`.
 
 ## Main definitions
-
-* `TauCeti.weylMatrix`: the discrete Weyl (clock-and-shift) matrix indexed by `a, b : ZMod d`.
+* `TauCeti.weylMatrix`: the discrete Weyl matrix indexed by `a, b : ZMod d`.
 
 ## Main results
-
 * `TauCeti.weylMatrix_apply`: entry formula for `weylMatrix`.
+* `TauCeti.weylMatrix_eq_submatrix_toMatrix'_polarizedSchroedinger`: bridge to
+  `LinearMap.polarizedSchroedinger` at `(0, (b, a))`.
+* `TauCeti.weylMatrix_zero_zero`: `weylMatrix e 0 0 = 1`.
+* `TauCeti.weylMatrix_mul`: `W(a₁, b₁) W(a₂, b₂) = χ(a₂ b₁) W(a₁ + a₂, b₁ + b₂)`
+  (`χ = ZMod.stdAddChar`).
 * `TauCeti.weylMatrix_mem_unitary`: each discrete Weyl matrix is unitary.
-* `TauCeti.sum_weylMatrix_conj_eq`: summing conjugation by `1 ⊗ₖ weylMatrix e a b` yields
-  `d • (Tr₂ Y ⊗ₖ 1)`.
+* `TauCeti.conjTranspose_weylMatrix`: `W(a, b)ᴴ = χ(a b) W(-a, -b)` (`χ = ZMod.stdAddChar`).
+* `TauCeti.sum_weylMatrix_conj_eq`: averaging conjugation yields `d • (Tr₂ Y ⊗ₖ 1)`.
 -/
 
 public section
 
-open Matrix
+open Matrix Multiplicative
 open scoped Kronecker
 
 namespace TauCeti
+
+attribute [local instance] trivialMulDistribMulAction
 
 variable {m n : Type*}
 
@@ -60,12 +66,69 @@ theorem weylMatrix_apply [DecidableEq n] {d : ℕ} [NeZero d]
   refine if_congr ?_ rfl rfl
   rw [eq_comm, Equiv.symm_apply_eq, sub_eq_iff_eq_add]
 
+/-- `weylMatrix e a b` is the `e`-reindexing of `LinearMap.toMatrix'` of the
+`LinearMap.polarizedSchroedinger` operator of `(0, (b, a))` for `LinearMap.mul (ZMod d) (ZMod d)`
+with character `ZMod.stdAddChar`. -/
+theorem weylMatrix_eq_submatrix_toMatrix'_polarizedSchroedinger [DecidableEq n] {d : ℕ}
+    [NeZero d] (e : n ≃ ZMod d) (a b : ZMod d) :
+    weylMatrix e a b =
+      (LinearMap.toMatrix'
+        ((LinearMap.mul (ZMod d) (ZMod d)).polarizedSchroedinger ZMod.stdAddChar ℂ
+          ⟨ofAdd 0, ofAdd (b, a)⟩)).submatrix e e := by
+  ext i j
+  simp only [weylMatrix_apply, submatrix_apply, LinearMap.toMatrix'_apply,
+    LinearMap.polarizedSchroedinger_apply, toAdd_ofAdd, zero_add, LinearMap.mul_apply',
+    Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, mul_comm (e i) a]
+  exact if_congr eq_comm rfl rfl
+
+/-- `weylMatrix e 0 0 = 1`. -/
+@[simp]
+theorem weylMatrix_zero_zero [DecidableEq n] {d : ℕ} [NeZero d] (e : n ≃ ZMod d) :
+    weylMatrix e 0 0 = 1 := by
+  rw [weylMatrix_eq_submatrix_toMatrix'_polarizedSchroedinger]
+  have h1 : (⟨ofAdd 0, ofAdd ((0 : ZMod d), (0 : ZMod d))⟩ :
+      (LinearMap.mul (ZMod d) (ZMod d)).polarizedForm.bilinearFactorSet.Extension) = 1 :=
+    FactorSet.Extension.ext rfl rfl
+  rw [h1, map_one, LinearMap.toMatrix'_one, submatrix_one_equiv]
+
+/-- **Projective multiplication law:**
+`weylMatrix e a₁ b₁ * weylMatrix e a₂ b₂ = χ(a₂ * b₁) • weylMatrix e (a₁ + a₂) (b₁ + b₂)`
+with `χ = ZMod.stdAddChar`. -/
+theorem weylMatrix_mul [Fintype n] [DecidableEq n] {d : ℕ} [NeZero d]
+    (e : n ≃ ZMod d) (a₁ b₁ a₂ b₂ : ZMod d) :
+    weylMatrix e a₁ b₁ * weylMatrix e a₂ b₂ =
+      ZMod.stdAddChar (a₂ * b₁) • weylMatrix e (a₁ + a₂) (b₁ + b₂) := by
+  let B := LinearMap.mul (ZMod d) (ZMod d)
+  let ρ := B.polarizedSchroedinger ZMod.stdAddChar ℂ
+  have hmul : (⟨ofAdd 0, ofAdd (b₁, a₁)⟩ : B.polarizedForm.bilinearFactorSet.Extension) *
+      ⟨ofAdd 0, ofAdd (b₂, a₂)⟩ =
+      FactorSet.inl _ (ofAdd (a₂ * b₁)) * ⟨ofAdd 0, ofAdd (b₁ + b₂, a₁ + a₂)⟩ := by
+    refine FactorSet.Extension.ext (toAdd.injective ?_) (toAdd.injective ?_) <;>
+      simp [B, mul_comm]
+  rw [weylMatrix_eq_submatrix_toMatrix'_polarizedSchroedinger e a₁ b₁,
+    weylMatrix_eq_submatrix_toMatrix'_polarizedSchroedinger e a₂ b₂,
+    weylMatrix_eq_submatrix_toMatrix'_polarizedSchroedinger e (a₁ + a₂) (b₁ + b₂),
+    submatrix_mul_equiv _ _ _ e e, ← LinearMap.toMatrix'_mul, ← map_mul ρ, hmul, map_mul,
+    LinearMap.polarizedSchroedinger_inl, smul_mul_assoc, ← Module.End.one_eq_id, one_mul,
+    map_smul, submatrix_smul]
+  simp only [Pi.smul_apply, ρ, B]
+
 /-- Every discrete Weyl matrix `weylMatrix e a b` is unitary. -/
 theorem weylMatrix_mem_unitary [Fintype n] [DecidableEq n] {d : ℕ} [NeZero d]
     (e : n ≃ ZMod d) (a b : ZMod d) :
     weylMatrix e a b ∈ unitary (Matrix n n ℂ) := by
   rw [weylMatrix, submatrix_equiv_mem_unitary, diagonal_mem_unitary, Pi.mem_unitary_iff]
   exact fun i => by rw [ZMod.stdAddChar_apply]; exact Circle.coe_mem_unitary _
+
+/-- Adjoint: `(weylMatrix e a b)ᴴ = ZMod.stdAddChar (a * b) • weylMatrix e (-a) (-b)`. -/
+theorem conjTranspose_weylMatrix [DecidableEq n] {d : ℕ} [NeZero d]
+    (e : n ≃ ZMod d) (a b : ZMod d) :
+    (weylMatrix e a b)ᴴ = ZMod.stdAddChar (a * b) • weylMatrix e (-a) (-b) := by
+  let := Fintype.ofEquiv (ZMod d) e.symm
+  refine left_inv_eq_right_inv (a := weylMatrix e a b) ?_ ?_
+  · simpa only [star_eq_conjTranspose] using
+      Unitary.star_mul_self_of_mem (weylMatrix_mem_unitary e a b)
+  · rw [Matrix.mul_smul, weylMatrix_mul, smul_smul, ← AddChar.map_add_eq_mul]; simp
 
 private theorem weylMatrix_conj_apply [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
     {d : ℕ} [NeZero d] (e : n ≃ ZMod d) (Y : Matrix (m × n) (m × n) ℂ)
@@ -75,24 +138,10 @@ private theorem weylMatrix_conj_apply [Fintype m] [Fintype n] [DecidableEq m] [D
     (ZMod.stdAddChar (a * e j₁) * star (ZMod.stdAddChar (a * e j₂))) *
       Y (i₁, e.symm (e j₁ + b)) (i₂, e.symm (e j₂ + b)) := by
   simp only [Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply, Matrix.one_apply,
-    conjTranspose_apply, weylMatrix_apply]
-  rw [Finset.sum_eq_single i₂]
-  · rw [Finset.sum_eq_single (e.symm (e j₂ + b))]
-    · rw [Finset.sum_eq_single i₁]
-      · rw [Finset.sum_eq_single (e.symm (e j₁ + b))]
-        · simp; ring
-        · intro k₁ _ hk₁
-          have : e k₁ ≠ e j₁ + b := fun h => hk₁ (e.injective (by rw [h]; simp))
-          simp [this]
-        · simp
-      · intro k₁ _ hk₁; simp [hk₁.symm]
-      · simp
-    · intro k₂ _ hk₂
-      have : e k₂ ≠ e j₂ + b := fun h => hk₂ (e.injective (by rw [h]; simp))
-      simp [this]
-    · simp
-  · intro k₂ _ hk₂; simp [hk₂]
-  · simp
+    conjTranspose_apply, weylMatrix_apply, ← Equiv.eq_symm_apply, star_ite, star_zero,
+    ite_mul, zero_mul, mul_ite, mul_zero, one_mul, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte]
+  ring
 
 /-- **Discrete Weyl averaging identity.** Summing conjugation by `1 ⊗ₖ weylMatrix e a b` over all
 `(a, b) ∈ ZMod d × ZMod d` yields `d • (Tr₂ Y ⊗ₖ 1)`. -/
@@ -121,11 +170,9 @@ theorem sum_weylMatrix_conj_eq [Fintype m] [Fintype n] [DecidableEq m] [Decidabl
   simp only [Matrix.smul_apply, kronecker_apply, Matrix.one_apply, smul_eq_mul]
   by_cases hj : j₁ = j₂
   · subst hj
-    simp only [↓reduceIte, mul_one, partialTraceRight_apply, Finset.mul_sum]
-    have hbij : ∑ b : ZMod d, Y (i₁, e.symm (e j₁ + b)) (i₂, e.symm (e j₁ + b)) =
-        ∑ k : n, Y (i₁, k) (i₂, k) :=
-      Equiv.sum_comp ((Equiv.addLeft (e j₁)).trans e.symm) fun k => Y (i₁, k) (i₂, k)
-    rw [← Finset.mul_sum, hbij, Finset.mul_sum]
+    simp only [↓reduceIte, mul_one, partialTraceRight_apply, ← Finset.mul_sum]
+    exact congrArg ((d : ℂ) * ·)
+      (Equiv.sum_comp ((Equiv.addLeft (e j₁)).trans e.symm) fun k => Y (i₁, k) (i₂, k))
   · simp [hj]
 
 end TauCeti

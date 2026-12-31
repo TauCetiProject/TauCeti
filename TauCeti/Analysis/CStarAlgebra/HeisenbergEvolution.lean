@@ -98,6 +98,7 @@ variable [CompleteSpace B] {H H₁ H₂ : ℝ → B}
 
 /-- **Cocycle law for the Heisenberg evolution:** for a continuous family `H`,
 `τ_{s,r}(τ_{r,t}(x)) = τ_{s,t}(x)`. -/
+@[simp]
 theorem heisenbergEvolution_heisenbergEvolution (hH : Continuous H) (s r t : ℝ) (x : B) :
     heisenbergEvolution H s r (heisenbergEvolution H r t x) = heisenbergEvolution H s t x := by
   simp only [heisenbergEvolution_apply, ← hamiltonianPropagator_comp_const_add_cocycle hH 1 s r t,
@@ -237,9 +238,9 @@ theorem hasDerivAt_heisenbergEvolution_apply (hH : Continuous H)
       (heisenbergEvolution H s r (g' + I • (H r * g r - g r * H r))) r := by
   have hd := hasDerivAt_propagator_one hH s r
   have hds := hasDerivAt_star_propagator_one hH hsa s r
-  refine ((hds.mul hg).mul hd).congr_deriv ?_
-  rw [heisenbergEvolution_apply]
-  simp only [Pi.mul_apply, add_mul, mul_add, mul_sub, sub_mul, smul_mul_assoc, mul_smul_comm,
+  simp_rw [heisenbergEvolution_apply]
+  refine ((hds.fun_mul hg).fun_mul hd).congr_deriv ?_
+  simp only [add_mul, mul_add, mul_sub, sub_mul, smul_mul_assoc, mul_smul_comm,
     neg_smul, mul_neg, smul_sub, mul_assoc]
   abel
 

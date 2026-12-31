@@ -122,6 +122,7 @@ theorem timeEvolutionPropagator_mem_unitary {Φ : ℝ → Interaction ℂ L S} {
 
 /-- **Cocycle law for the propagator:** for a continuous local Hamiltonian path,
 `U(r, t) * U(s, r) = U(s, t)`. -/
+@[simp]
 theorem timeEvolutionPropagator_mul_timeEvolutionPropagator {Φ : ℝ → Interaction ℂ L S}
     {Λ : Finset L} (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ) :
     timeEvolutionPropagator Φ Λ r t * timeEvolutionPropagator Φ Λ s r =
@@ -131,6 +132,7 @@ theorem timeEvolutionPropagator_mul_timeEvolutionPropagator {Φ : ℝ → Intera
 
 /-- **Cocycle law for the Heisenberg evolution:** for a continuous local Hamiltonian path,
 `τ_{s,r}(τ_{r,t}(X)) = τ_{s,t}(X)`. -/
+@[simp]
 theorem timeEvolution_timeEvolution {Φ : ℝ → Interaction ℂ L S} {Λ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ) (s r t : ℝ)
     (X : Matrix (Λ → S) (Λ → S) ℂ) :
@@ -169,6 +171,7 @@ theorem eq_timeEvolutionPropagator_mul {Φ : ℝ → Interaction ℂ L S} {Λ : 
 
 /-- For `Λ₁ ⊆ Λ₂`, the propagator of `Φ.restrict Λ₁` on `Λ₂` equals the inclusion of the
 propagator of `Φ` on `Λ₁`. -/
+@[simp]
 theorem timeEvolutionPropagator_restrict {Φ : ℝ → Interaction ℂ L S} {Λ₁ Λ₂ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ₁) (h : Λ₁ ⊆ Λ₂) (s t : ℝ) :
     timeEvolutionPropagator (fun r => (Φ r).restrict Λ₁) Λ₂ s t =
@@ -279,6 +282,7 @@ theorem continuous_timeEvolution_left {Φ : ℝ → Interaction ℂ L S} {Λ : F
 
 /-- **Restriction compatibility:** for `Λ₁ ⊆ Λ₂`, the evolution on `Λ₂` of `Φ.restrict Λ₁` agrees
 on observables localized in `Λ₁` with the included evolution on `Λ₁`. -/
+@[simp]
 theorem timeEvolution_restrict {Φ : ℝ → Interaction ℂ L S} {Λ₁ Λ₂ : Finset L}
     (hΦ : Continuous fun r => (Φ r).localHamiltonian Λ₁) (h : Λ₁ ⊆ Λ₂) (s t : ℝ)
     (X : Matrix (Λ₁ → S) (Λ₁ → S) ℂ) :
