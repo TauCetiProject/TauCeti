@@ -40,9 +40,6 @@ operator which the family of roots gives.
 
 ## Main results
 
-* `AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single`: for the action of any product
-  of rings, the conditions `u v = 0` and `⋀ ^ k u = 0` in terms of the components of `u` and `v`, if
-  `v` is `1` outside one index.
 * `AlgHom.apply_single_mk_eq_zero_iff` and
   `AlgHom.exteriorPower_map_apply_single_mk_eq_zero_iff`: the action of the class of a polynomial in
   one factor `R[X] ⧸ (p i)`, or its exterior power, is zero if and only if this holds for the
@@ -212,41 +209,6 @@ theorem tensorAlgEquivPi_tmul
   simp [tensorAlgEquivPi, Algebra.smul_def, Algebra.ofId_apply]
 
 end IsAdjoinRoot
-
-section Product
-
-variable {R ι : Type*} [CommSemiring R] [_root_.Finite ι] [DecidableEq ι] {i₀ : ι}
-  {S : ι → Type*} [∀ i, Semiring (S i)] [∀ i, Algebra R (S i)] {A L : Type*} [CommRing A]
-  [Algebra R A] [AddCommGroup L] [Module R L] [Module A L] [IsScalarTower R A L]
-
-/-- **Eisenstein conditions over a product of rings.** Let a product of rings `S i` act on a
-module `L` over an `R`-algebra `A`, and let `v` be a family with `v i = 1` for `i ≠ i₀`. Then `u v`
-and `⋀ ^ k u` act as zero on `L` if and only if the same holds for the components of `u v` and of
-`u` at `i₀`, and the component of `u` at every other index acts as zero. -/
-theorem AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single
-    (ρ : (∀ i, S i) →ₐ[R] Module.End A L) (u : ∀ i, S i) {v : ∀ i, S i} (hv : ∀ i ≠ i₀, v i = 1)
-    (k : ℕ) :
-    (ρ (u * v) = 0 ∧ exteriorPower.map k (ρ u) = 0) ↔
-      (∀ i ≠ i₀, ρ (Pi.single i (u i)) = 0) ∧ ρ (Pi.single i₀ (u i₀ * v i₀)) = 0 ∧
-        exteriorPower.map k (ρ (Pi.single i₀ (u i₀))) = 0 := by
-  have := Fintype.ofFinite ι
-  have hsum (y : ∀ i, S i) : ρ y = ∑ i, ρ (Pi.single i (y i)) := by
-    rw [← map_sum, Finset.univ_sum_single]
-  -- the condition `ρ y = 0` can be tested on the components of `y`
-  have hcomp (y : ∀ i, S i) : ρ y = 0 ↔ ∀ i, ρ (Pi.single i (y i)) = 0 := by
-    refine ⟨fun H i ↦ ?_, fun H ↦ by rw [hsum]; exact Finset.sum_eq_zero fun i _ ↦ H i⟩
-    rw [show Pi.single i (y i) = y * Pi.single i 1 by rw [← Pi.single_mul_right, mul_one],
-      map_mul, H, zero_mul]
-  have hsplit : (∀ i, ρ (Pi.single i ((u * v) i)) = 0) ↔
-      (∀ i ≠ i₀, ρ (Pi.single i (u i)) = 0) ∧ ρ (Pi.single i₀ (u i₀ * v i₀)) = 0 := by
-    refine ⟨fun H ↦ ⟨fun i hi ↦ by simpa [hv i hi] using H i, H i₀⟩, fun H i ↦ ?_⟩
-    obtain rfl | hi := eq_or_ne i i₀
-    exacts [H.2, by simpa [hv i hi] using H.1 i hi]
-  rw [hcomp, hsplit, and_assoc]
-  refine and_congr_right fun H ↦ ?_
-  rw [hsum u, Finset.sum_eq_single i₀ (fun i _ hi ↦ H i hi) (by simp)]
-
-end Product
 
 namespace AlgHom
 

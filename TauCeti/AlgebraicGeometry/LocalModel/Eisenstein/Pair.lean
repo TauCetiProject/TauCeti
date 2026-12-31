@@ -11,7 +11,6 @@ import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
 import TauCeti.RingTheory.Flat.Ideal
-import TauCeti.RingTheory.Flat.Rank.Basic
 
 /-!
 # Eisenstein pairs
@@ -91,18 +90,6 @@ theorem finite_quotient_range_lsmul [Module.Finite O P] :
   have := h.finite_quotient
   have : Module.Finite R ((O ⧸ Ideal.span {u}) ⊗[O] P) := .trans (O ⧸ Ideal.span {u}) _
   .equiv (quotSpanTensorEquivQuotRangeLsmul R P u)
-
-/-- If a finite projective `O`-module `P` has constant rank `m`, then the rank of `P ⧸ u P` over `R`
-is `m` times the rank of `O ⧸ (u)`. -/
-theorem rankAtStalk_quotient_range_lsmul [Module.Finite O P] [Module.Projective O P] {m : ℕ}
-    (hm : ∀ q, Module.rankAtStalk (R := O) P q = m) (p : PrimeSpectrum R) :
-    Module.rankAtStalk (R := R) (P ⧸ range (Algebra.lsmul R R P u)) p =
-      m * Module.rankAtStalk (R := R) (O ⧸ Ideal.span {u}) p := by
-  have := h.finite_quotient
-  have := h.projective_quotient
-  rw [← Module.rankAtStalk_eq_of_equiv (quotSpanTensorEquivQuotRangeLsmul R P u)]
-  exact TauCeti.Module.rankAtStalk_eq_mul_of_rankAtStalk_eq
-    (fun q ↦ by rw [Module.rankAtStalk_baseChange, hm]) p
 
 /-- For a projective `O`-module `P`, the quotient `P ⧸ u P` is projective over `R`. -/
 theorem projective_quotient_range_lsmul [Module.Projective O P] :

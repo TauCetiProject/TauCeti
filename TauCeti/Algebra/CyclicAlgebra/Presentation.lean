@@ -389,6 +389,19 @@ theorem coord_baseChange_tmul (s : S) (d : D) (j : Fin n) :
   conv_lhs => rw [← h.sum_ι_coord_mul_gen_pow d]
   simp [coord_symm_apply, tmul_sum, Algebra.TensorProduct.tmul_pow]
 
+/-- If `1` is a combination of the elements `b k` in `D`, with coefficients in `Z`, then it is a
+combination of the elements `1 ⊗ b k` in `S ⊗[R] D`, with coefficients in a `Z`-algebra `A`. -/
+theorem one_mem_span_range_baseChange_ι {Z A κ : Type*} [CommSemiring Z] [Algebra Z R] [Algebra Z D]
+    [IsScalarTower Z R D] [CommSemiring A] [Algebra Z A] [Algebra A S] [Algebra Z S]
+    [IsScalarTower Z A S] [IsScalarTower Z R S] {b : κ → B}
+    (hb : 1 ∈ Submodule.span Z (Set.range fun k ↦ h.ι (b k))) :
+    1 ∈ Submodule.span A (Set.range fun k ↦ (h.baseChange S).ι (1 ⊗ₜ b k)) := by
+  have := Submodule.mem_map_of_mem (f := ((Algebra.TensorProduct.includeRight :
+    D →ₐ[R] S ⊗[R] D).restrictScalars Z).toLinearMap) hb
+  rw [Submodule.map_span, ← Set.range_comp] at this
+  simpa [Function.comp_def, Algebra.TensorProduct.one_def] using
+    Submodule.span_le_restrictScalars Z A _ this
+
 end BaseChange
 
 end CyclicAlgebraPresentation

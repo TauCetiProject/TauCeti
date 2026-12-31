@@ -29,10 +29,10 @@ products `a i` and `c i`. The product of the rings `R[X] ⧸ (p i)` is then the 
 the ring of integers of `F`, by `IsAdjoinRoot.bijective_productLeftAlgHom_toPiAdjoinRoot`.
 
 The Eisenstein conditions of Rapoport and Zink are stated for each index `i` separately. By
-`AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single`,
-`AlgHom.apply_single_mk_eq_zero_iff` and `AlgHom.exteriorPower_map_apply_single_mk_eq_zero_iff`, in
-`TauCeti.RingTheory.AdjoinRoot.Pi`, they are equivalent to the two conditions `u v = 0` and
-`⋀ ^ k u = 0` on the whole quotient.
+`AlgHom.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single` in
+`TauCeti.LinearAlgebra.ExteriorPower.Pi`, and `AlgHom.apply_single_mk_eq_zero_iff` and
+`AlgHom.exteriorPower_map_apply_single_mk_eq_zero_iff` in `TauCeti.RingTheory.AdjoinRoot.Pi`, they
+are equivalent to the two conditions `u v = 0` and `⋀ ^ k u = 0` on the whole quotient.
 
 ## Main results
 
