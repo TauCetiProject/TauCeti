@@ -80,6 +80,7 @@ geometric series as `j → -∞` because `s < n/p`. At high frequencies, `|D|^{-
   `∑ⱼ |D|^s Pⱼ v = w` in `𝓢'`, then `Pᵢ w = |D|^s Pᵢ v` for every `i`.
 * `TemperedDistribution.exists_inner_eq_zero_of_eq_rieszDerivBlock`: for functions with values in a
   Hilbert space, the pieces `|D|^s Pⱼ u` are almost orthogonal in `L²`.
+* `TemperedDistribution.inner_eq_inner_of_eq_rieszDerivBlock`: `|D|^s Pⱼ` is symmetric on `L²`.
 * `TemperedDistribution.exists_hasSum_rieszDerivBlock_neg`: for `g ∈ Lᵖ` and `s < n / p`, `n` the
   dimension of `E`, the series `∑ⱼ |D|^{-s} Pⱼ g` converges in `𝓢'` to an element of `𝓢'_h`.
 
@@ -510,6 +511,30 @@ theorem exists_inner_eq_zero_of_eq_rieszDerivBlock :
     omega
   rw [← ContinuousLinearMap.adjoint_inner_right, (Lp.isSelfAdjoint_fourierMultiplierCLM
     (Lp.star_eq_self_of_ae_eq_ofReal (hm i))).adjoint_eq, h0, inner_zero_right]
+
+/-- **The Riesz derivative of a block is symmetric on `L²`**, since its symbol is real:
+`⟪|D|^s Pⱼ f, g⟫ = ⟪f, |D|^s Pⱼ g⟫` for `f, g ∈ L²`. -/
+theorem inner_eq_inner_of_eq_rieszDerivBlock {φ : ContDiffBump (0 : E)} {s : ℝ} {j : ℤ}
+    {f g f' g' : Lp G 2 (volume : Measure E)}
+    (hf : (f' : 𝓢'(E, G)) = rieszDerivBlock G φ s j f)
+    (hg : (g' : 𝓢'(E, G)) = rieszDerivBlock G φ s j g) : ⟪f', g⟫_ℂ = ⟪f, g'⟫_ℂ := by
+  set σ : 𝓢(E, ℂ) := φ.littlewoodPaleyPiece (TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow s) j
+  have hσ : MemLp σ ∞ (volume : Measure E) := σ.memLp ∞ ENNReal.top_ne_zero
+  have hmul (f f' : Lp G 2 (volume : Measure E))
+      (hf : (f' : 𝓢'(E, G)) = rieszDerivBlock G φ s j f) :
+      f' = Lp.fourierMultiplierCLM G (hσ.toLp σ) f := by
+    refine Lp.toTemperedDistribution_injective ?_
+    dsimp only
+    rw [hf, rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+      Lp.fourierMultiplierCLM_toTemperedDistribution_eq f σ.hasTemperateGrowth hσ]
+  have hreal : star (hσ.toLp σ) = hσ.toLp σ := by
+    refine Lp.star_eq_self_of_ae_eq_ofReal
+      (u := fun ξ ↦ φ.littlewoodPaley j ξ * (2 * Real.pi * ‖ξ‖) ^ s) ?_
+    filter_upwards [hσ.coeFn_toLp] with ξ hξ
+    rw [hξ]
+    simp [σ]
+  rw [hmul f f' hf, hmul g g' hg, ← ContinuousLinearMap.adjoint_inner_right,
+    (Lp.isSelfAdjoint_fourierMultiplierCLM hreal).adjoint_eq]
 
 end L2
 
