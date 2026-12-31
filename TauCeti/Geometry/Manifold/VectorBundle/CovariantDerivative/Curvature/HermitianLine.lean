@@ -10,11 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Form
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
-import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 
 /-!
@@ -217,8 +214,8 @@ theorem phaseForm_apply_eq_add (hL : cov.IsHermitianLine J) {e u : Π x : M, V x
   linear_combination (inner ℝ (J x (e x)) (cov e x v)) * hz
 
 /-- For a complex Hermitian line, changing the section by a differentiable unit phase changes
-the phase form by the imaginary part of the logarithmic derivative of that phase. The unit norm
-of the section and of the phase is required only at the point. -/
+the phase form by the imaginary part of the logarithmic derivative of that phase. This is
+`CovariantDerivative.phaseForm_sub_eq_logDeriv`, since the connection commutes with `i`. -/
 theorem phaseForm_sub_eq_logDeriv [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
     [∀ x, InnerProductSpace ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℂ F V]
     (hL : cov.IsHermitianLine J) (hJ : ∀ x a, J x a = Complex.I • a)
@@ -228,22 +225,12 @@ theorem phaseForm_sub_eq_logDeriv [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
     cov.phaseForm J s' x v - cov.phaseForm J s x v =
       ((g x)⁻¹ * mvfderiv I g x v).im := by
   have hsJ : (fun y ↦ J y (s y)) = Complex.I • s := funext fun y ↦ hJ y (s y)
-  have hcomm : cov (Complex.I • s) x = Complex.I • cov s x := by
+  have hI : cov (Complex.I • s) x = Complex.I • cov s x := by
     rw [← hsJ]
     apply ContinuousLinearMap.ext
     intro w
     rw [hL.apply_comm hs, hJ, _root_.smul_apply]
-  have hgs : MDiffAt (T% (g • s)) x := hg.smul_totalSpace hs
-  have hc := cov.isCovariantDerivativeOnUniv
-  have hd : cov s' x v = g x • cov s x v + mvfderiv I g x v • s x := by
-    rw [← hc.congr_of_eventuallyEq_of_mem hgs (hev.mono fun y hy ↦ hy.symm),
-      hc.leibniz_complex hs hg hcomm]
-    simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.smulRight_apply]
-  have hx : s' x = g x • s x := hev.self_of_nhds
-  have hss : inner ℂ (s x) (s x) = 1 := inner_self_eq_one_of_norm_eq_one hs₁
-  rw [phaseForm_apply_eq_im_inner cov J s' hJ, phaseForm_apply_eq_im_inner cov J s hJ,
-    hd, hx, inner_add_right, inner_smul_smul_of_norm_eq_one hg₁, inner_smul_left,
-    inner_smul_right, hss, mul_one, Complex.inv_eq_conj hg₁, Complex.add_im, add_sub_cancel_left]
+  exact cov.phaseForm_sub_eq_logDeriv J hJ hI hs hg hev hg₁ hs₁ v
 
 end IsHermitianLine
 

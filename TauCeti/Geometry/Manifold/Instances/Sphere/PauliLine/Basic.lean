@@ -140,11 +140,18 @@ theorem pauliProjection_neg (ε : ℤˣ) (x : S²) :
     halfOneAdd_neg_eq_one_sub]
 
 /-- Opposite-sign projections have vanishing product. -/
+@[simp]
 theorem pauliProjection_apply_neg_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
     pauliProjection ε x (pauliProjection (-ε) x w) = 0 := by
   rw [pauliProjection_neg]
   exact congrArg (fun f : ℂ² →L[ℂ] ℂ² ↦ f w)
     (isIdempotentElem_pauliProjection ε x).mul_one_sub_self
+
+/-- Opposite-sign projections have vanishing product, in the other order. -/
+@[simp]
+theorem pauliProjection_neg_apply_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
+    pauliProjection (-ε) x (pauliProjection ε x w) = 0 := by
+  simpa only [neg_neg] using pauliProjection_apply_neg_apply (-ε) x w
 
 /-- The projections `P_ε(x)` are self-adjoint. -/
 theorem inner_pauliProjection (ε : ℤˣ) (x : S²) (v w : ℂ²) :
@@ -332,6 +339,11 @@ def pauliConnection (ε : ℤˣ) : CovariantDerivative (𝓡 2) ℂ (PauliLine �
   rangeConnection (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
     (nonempty_pauliLineEquiv ε) (by simp)
 
+/-- The Pauli connection is the connection of the range bundle of `P_ε`. -/
+theorem pauliConnection_eq_rangeConnection (ε : ℤˣ) :
+    pauliConnection ε = rangeConnection (contMDiff_pauliProjection ε)
+      (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) (by simp) := (rfl)
+
 /-- The Pauli connection is the one induced on the summand `L_ε` of `S² × ℂ²`. -/
 theorem pauliConnection_eq_summand (ε : ℤˣ) :
     pauliConnection ε = (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²).summand
@@ -360,12 +372,12 @@ def pauliComplexStructure (ε : ℤˣ) (x : S²) : PauliLine ε x →L[ℝ] Paul
   (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap
 
 /-- Multiplication by `i` acts intrinsically on the eigenline fibre. -/
+@[simp]
 theorem pauliComplexStructure_apply (ε : ℤˣ) (x : S²) (a : PauliLine ε x) :
     pauliComplexStructure ε x a = I • a := by
   rw [pauliComplexStructure, ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply]
 
 /-- Multiplication by `i` on `L_ε` is that of `ℂ²`. -/
-@[simp]
 theorem coe_pauliComplexStructure_apply (ε : ℤˣ) (x : S²) (a : PauliLine ε x) :
     (pauliComplexStructure ε x a : ℂ²) = I • (a : ℂ²) := by
   rw [pauliComplexStructure_apply, Submodule.coe_smul]

@@ -8,9 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.Sphere.PauliLine.Basic
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
 import TauCeti.Algebra.Ring.Int.Units
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Summand
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Trivial
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.IdempotentRange
 
 /-!
 # The curvature and flux of the Pauli eigenlines
@@ -49,26 +47,6 @@ namespace TauCeti
 /-- A tangent vector of `S²`, read in `ℝ³`. -/
 local notation "dι" => mvfderiv (𝓡 2) ((↑) : S² → ℝ³)
 
-/-- The derivative of the projection `P_ε` along `v` is `(ε / 2) v ⬝ σ`. -/
-private theorem hom_pauliProjection_apply (ε : ℤˣ) (x : S²) (v : TangentSpace (𝓡 2) x) (w : ℂ²) :
-    (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²).hom
-        (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²)
-        (fun y ↦ (rangeInclusion ℝ (pauliProjection ε) y).comp
-          (rangeRetraction ℝ (pauliProjection ε) y)) x v w =
-      (((ε : ℤ) : ℝ) / 2) • pauliCLM (dι x v) w := by
-  have hP := (contMDiff_pauliInclusion ε).clm_bundle_comp (contMDiff_pauliRetraction ε)
-  have h := CovariantDerivative.hom_apply (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²)
-    (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²)
-    (hP.mdifferentiable (by simp) x) (Bundle.Trivial.mdifferentiableAt_mk_const w) v
-  refine h.trans ?_
-  rw [CovariantDerivative.trivial_apply, CovariantDerivative.trivial_apply, mvfderiv_const]
-  have hcomp : (fun y : S² ↦ (rangeInclusion ℝ (pauliProjection ε) y).comp
-      (rangeRetraction ℝ (pauliProjection ε) y) w) = fun y ↦ pauliProjection ε y w := by
-    funext y
-    rw [rangeInclusion_comp_rangeRetraction, ContinuousLinearMap.coe_restrictScalars']
-  rw [hcomp, mvfderiv_pauliProjection_apply]
-  simp
-
 /-- The scaled Pauli commutator evaluated on a signed eigenline vector. -/
 private theorem pauliProjection_commutator_apply (ε : ℤˣ) (x : S²)
     (u v : TangentSpace (𝓡 2) x) (a : PauliLine ε x) :
@@ -98,31 +76,23 @@ theorem curvatureTensor_pauliConnection (ε : ℤˣ) (x : S²) (u v : TangentSpa
         (pauliConnection ε) x u v a =
       (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) •
         pauliComplexStructure ε x a := by
-  -- Reduce the curvature to the generic summand formula.
-  have hρι (x : S²) (a : PauliLine ε x) :=
-    rangeRetraction_rangeInclusion ℝ (isIdempotentElem_pauliProjection ε x) a
+  -- The curvature of `P ∘ d` is `P [dP, dP]`.
   let D : CovariantDerivative (𝓡 2) ℂ (PauliLine ε) :=
-    (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²).summand
-      (rangeInclusion ℝ (pauliProjection ε)) (rangeRetraction ℝ (pauliProjection ε))
-      ((contMDiff_pauliInclusion ε).mdifferentiable (by simp)) hρι
-  have hD : pauliConnection ε = D := pauliConnection_eq_summand ε
+    rangeConnection (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
+      (nonempty_pauliLineEquiv ε) (by simp)
+  have hD : pauliConnection ε = D := pauliConnection_eq_rangeConnection ε
   have : CovariantDerivative.ContMDiffCovariantDerivative D ∞ := by
     rw [← hD]
     infer_instance
   rw [CovariantDerivative.curvatureTensor_congr (pauliConnection ε) (cov' := D)
     (fun σ _ y ↦ by rw [hD])]
-  refine (CovariantDerivative.curvatureTensor_summand
-    (CovariantDerivative.trivial (I := 𝓡 2) (M := S²) ℂ²) (contMDiff_pauliInclusion ε)
-    (contMDiff_pauliRetraction ε) hρι x u v a).trans ?_
-  -- Evaluate the commutator of the two derivatives of the projector.
-  rw [CovariantDerivative.curvatureTensor_trivial, LinearMap.zero_apply, LinearMap.zero_apply,
-    LinearMap.zero_apply, zero_add, hom_pauliProjection_apply, hom_pauliProjection_apply,
-    hom_pauliProjection_apply, hom_pauliProjection_apply, rangeInclusion_apply]
-  refine Subtype.ext ?_
-  rw [Submodule.coe_smul_of_tower, coe_pauliComplexStructure_apply, coe_rangeRetraction_apply]
+  refine Subtype.ext ((coe_curvatureTensor_rangeConnection (contMDiff_pauliProjection ε)
+    (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) x u v a).trans ?_)
+  rw [Submodule.coe_smul_of_tower, coe_pauliComplexStructure_apply]
+  simp only [mvfderiv_pauliProjection_apply]
   -- Project the scaled commutator back to the eigenline.
-  refine (congrArg (pauliProjection ε x) (pauliProjection_commutator_apply ε x u v a)).trans ?_
-  rw [ContinuousLinearMap.map_smul_of_tower, map_smul, pauliProjection_coe]
+  rw [pauliProjection_commutator_apply, ContinuousLinearMap.map_smul_of_tower, map_smul,
+    pauliProjection_coe]
 
 /-- **The curvature form of the Pauli eigenline `L_ε` is `(ε / 2) σ`**, for the area form `σ` of
 `S²`. -/
