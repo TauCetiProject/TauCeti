@@ -26,8 +26,9 @@ No algebraic group is needed. The hypotheses are that `G` is locally profinite w
 subgroup of pro-order invertible in the coefficient ring `A`, that `P` is closed with `G ⧸ P`
 compact, that `φ` is a continuous open homomorphism with kernel `N`, that `G` and `M` are
 unimodular, and that the modulus of conjugation on `N` takes values in the powers of `q`, where
-`q = r²` for a unit `r` of `A`. The statement for two characters `δ`, `δ'` of `P` whose product is
-the relative modulus `δ_P / δ_G` needs no unimodularity.
+`q = r²` for a unit `r` of `A`. Unimodularity is only needed for the elements of `P` and for their
+images in `M`, except in the formula for the pairing. The statement for two characters `δ`, `δ'` of
+`P` whose product is the relative modulus `δ_P / δ_G` needs no unimodularity.
 
 The isomorphism comes from a `G`-invariant pairing of `i_P^G(σ^∨)` with `i_P^G(σ)`. For functions
 `ψ` and `f` fixed by a small compact open subgroup `K` it is the sum of `ψ(g)(f(g))` over
@@ -265,8 +266,8 @@ section Normalized
 
 variable [NonarchimedeanGroup M] [WeaklyLocallyCompactSpace M]
   {N : Subgroup G} [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
-  (hG : rightTranslationCharacter A hU₀ hA = 1)
-  (hM : ∀ x : M, ContinuousAut.modulus M (ContinuousAut.conj x) = 1) (hNP : N ≤ P) {φ : P →ₜ* M}
+  (hGP : ∀ p : P, rightTranslationCharacter A hU₀ hA p = 1) (hNP : N ≤ P) {φ : P →ₜ* M}
+  (hM : ∀ p : P, ContinuousAut.modulus M (ContinuousAut.conj (φ p)) = 1)
   (hφ : IsOpenMap φ) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1)
   (hPN : P ≤ Subgroup.normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
   (hmod : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hPN p) = (q : ℚ≥0) ^ k)
@@ -276,14 +277,16 @@ variable [CompactSpace (G ⧸ P)]
 
 /-- **Normalized parabolic induction commutes with the smooth dual**: `i_P^G(W)^∨ ≅ i_P^G(W^∨)`.
 Here `P` is a closed subgroup of `G` with `G ⧸ P` compact, with a continuous open homomorphism
-`φ : P → M` with kernel `N`, the groups `G` and `M` are unimodular, and `r² = q`. -/
+`φ : P → M` with kernel `N`, and `r² = q`. The character of right translation of `G` is trivial on
+`P`, and conjugation by `φ p` has modulus `1` on `M` for all `p ∈ P`; both hold if `G` and `M` are
+unimodular. -/
 noncomputable def smoothDualNormalizedParabolicIndIso (W : SmoothRep.{max u v w} A M) :
     smoothDualObj.{max v w}
         ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj W) ≅
       (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj
         (smoothDualObj.{max v w} W) :=
   smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ _ _
-    ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hG hM hNP (φ := (φ : P →* M))
+    ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hGP hNP hM (φ := (φ : P →* M))
       φ.continuous hφ hN hPN hq hmod hr) W
 
 /-- **The function attached to a linear form.** The isomorphism
@@ -295,7 +298,7 @@ theorem smoothDualNormalizedParabolicIndIso_hom_hom_hom_apply_val_val_val
     (W : SmoothRep.{max u v w} A M)
     (l : (smoothDualObj.{max v w}
       ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj W)).obj) (g : G) :
-    (((smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr
+    (((smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hGP hNP hM hφ hN hPN hq hmod hr
         W).hom.hom.hom l).val.val g).val =
       (((smoothDualIndIso.{w} hU₀ hA hP ((twist (N.modulusChar hPN hq hmod r)
         (Subgroup.isSmoothCharacter_modulusChar hPN hq hmod r)).obj
@@ -303,13 +306,14 @@ theorem smoothDualNormalizedParabolicIndIso_hom_hom_hom_apply_val_val_val
   rw [smoothDualNormalizedParabolicIndIso,
     smoothDualTwistedParabolicIndIso_hom_hom_hom_apply_val_val_val]
 
-/-- **The pairing of `i_P^G(W^∨)` with `i_P^G(W)`.** Let `K` be a compact open subgroup of
-invertible pro-order that fixes `ψ` and `f`, let `c q` represent the double coset `q ∈ P \ G / K`,
-and let `P_q = P ∩ c q K (c q)⁻¹`. The linear form attached to `ψ` takes at `f` the value
-`∑_q μ_G(K) μ_P(P_q)⁻¹ ψ(c q)(f(c q))`, for the Haar measures of `G` and `P` normalised on `U₀` and
-`U₀ ∩ P`. -/
+/-- **The pairing of `i_P^G(W^∨)` with `i_P^G(W)`**, for unimodular `G`. Let `K` be a compact open
+subgroup of invertible pro-order that fixes `ψ` and `f`, let `c q` represent the double coset
+`q ∈ P \ G / K`, and let `P_q = P ∩ c q K (c q)⁻¹`. The linear form attached to `ψ` takes at `f` the
+value `∑_q μ_G(K) μ_P(P_q)⁻¹ ψ(c q)(f(c q))`, for the Haar measures of `G` and `P` normalised on
+`U₀` and `U₀ ∩ P`. -/
 theorem smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val
-    (W : SmoothRep.{max u v w} A M) {K : OpenSubgroup G} (hK : IsCompact (K : Set G))
+    (hG : rightTranslationCharacter A hU₀ hA = 1) (W : SmoothRep.{max u v w} A M)
+    {K : OpenSubgroup G} (hK : IsCompact (K : Set G))
     (hKA : HasUnitProOrder A K) {c : DoubleCoset.Quotient (P : Set G) (K : Subgroup G) → G}
     (hc : ∀ q, DoubleCoset.mk P (K : Subgroup G) (c q) = q)
     (ψ : ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj
@@ -317,8 +321,8 @@ theorem smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val
     (hψ : ∀ k ∈ K, ∀ g, ψ.val.val (g * k) = ψ.val.val g)
     (f : ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj W).obj)
     (hf : ∀ k ∈ K, ∀ g, f.val.val (g * k) = f.val.val g) :
-    ((smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr
-        W).inv.hom.hom ψ).val f =
+    ((smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP (fun p ↦ by rw [hG, one_apply]) hNP hM hφ hN
+        hPN hq hmod hr W).inv.hom.hom ψ).val f =
       ∑ᶠ q, normalized A U₀ hU₀ hA (K.toCompactOpens hK) *
         Ring.inverse (normalized A (U₀.comap P.subtype continuous_subtypeVal)
           (OpenSubgroup.isCompact_comap_subtype hU₀ hP) (hA.comap_subtype hU₀ P)
@@ -336,8 +340,8 @@ theorem smoothDualObjMap_normalizedParabolicInd_comp_smoothDualNormalizedParabol
     {V W : SmoothRep.{max u v w} A M} (t : V ⟶ W) :
     smoothDualObjMap.{max v w}
         ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).map t) ≫
-        (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr V).hom =
-      (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr W).hom ≫
+        (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hGP hNP hM hφ hN hPN hq hmod hr V).hom =
+      (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hGP hNP hM hφ hN hPN hq hmod hr W).hom ≫
         (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).map
           (smoothDualObjMap.{max v w} t) := by
   rw [smoothDualNormalizedParabolicIndIso, smoothDualNormalizedParabolicIndIso,
@@ -350,26 +354,28 @@ noncomputable def normalizedParabolicIndCompSmoothDualIso :
       smoothDualFunctor.{max v w} A M ⋙
         (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).op :=
   compSmoothDualFunctorIso.{max v w}
-    (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr)
+    (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hGP hNP hM hφ hN hPN hq hmod hr)
     (smoothDualObjMap_normalizedParabolicInd_comp_smoothDualNormalizedParabolicIndIso_hom.{w} hU₀ hA
-      hP hG hM hNP hφ hN hPN hq hmod hr)
+      hP hGP hNP hM hφ hN hPN hq hmod hr)
 
 /-- The components of `normalizedParabolicIndCompSmoothDualIso` are the inverses of
 `smoothDualNormalizedParabolicIndIso`. -/
 @[simp]
 theorem normalizedParabolicIndCompSmoothDualIso_hom_app (W : SmoothRep.{max u v w} A M) :
-    (normalizedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr).hom.app
-        W =
-      (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr W).inv.op :=
+    (normalizedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hGP hNP hM hφ hN hPN hq hmod
+        hr).hom.app W =
+      (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hGP hNP hM hφ hN hPN hq hmod hr
+        W).inv.op :=
   compSmoothDualFunctorIso_hom_app.{max v w} _ _ W
 
 /-- The components of the inverse of `normalizedParabolicIndCompSmoothDualIso` are given by
 `smoothDualNormalizedParabolicIndIso`. -/
 @[simp]
 theorem normalizedParabolicIndCompSmoothDualIso_inv_app (W : SmoothRep.{max u v w} A M) :
-    (normalizedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr).inv.app
-        W =
-      (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hG hM hNP hφ hN hPN hq hmod hr W).hom.op :=
+    (normalizedParabolicIndCompSmoothDualIso.{w} hU₀ hA hP hGP hNP hM hφ hN hPN hq hmod
+        hr).inv.app W =
+      (smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hGP hNP hM hφ hN hPN hq hmod hr
+        W).hom.op :=
   compSmoothDualFunctorIso_inv_app.{max v w} _ _ W
 
 end Normalized

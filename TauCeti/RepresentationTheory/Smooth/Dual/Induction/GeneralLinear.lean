@@ -73,8 +73,9 @@ noncomputable def smoothDualNormalizedParabolicIndGLIso
       (normalizedParabolicIndGL.{u, v, v', max u w} A b r).obj (smoothDualObj.{max v v' w} W) :=
   smoothDualNormalizedParabolicIndIso.{w, u, max v v', max v v'} hU₀ hA
     isClosed_blockTriangularGroup
-    (rightTranslationCharacter_eq_one hU₀ hA GeneralLinearGroup.modulus_conj_eq_one)
-    modulus_conj_leviSubgroup_eq_one (unitriangularSubgroup_le_blockTriangularGroup _)
+    (fun p ↦ by rw [rightTranslationCharacter_eq_one hU₀ hA GeneralLinearGroup.modulus_conj_eq_one,
+      one_apply])
+    (unitriangularSubgroup_le_blockTriangularGroup _) (fun _ ↦ modulus_conj_leviSubgroup_eq_one _)
     isOpenQuotientMap_continuousLeviProjection.isOpenMap
     (fun p ↦ (continuousLeviProjection_eq_one_iff p).symm) _ _ _ hr W
 
@@ -126,7 +127,9 @@ theorem smoothDualNormalizedParabolicIndGLIso_inv_hom_hom_apply_val
               (ψ.val.val (c q)).val (f.val.val (c q)) := by
   rw [smoothDualNormalizedParabolicIndGLIso]
   exact smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val.{w, u, max v v', max v v'} hU₀ hA
-    _ _ _ _ _ _ _ _ _ hr W hK hKA hc ψ hψ f hf
+    _ _ _ _ _ _ _ _ hr
+    (rightTranslationCharacter_eq_one hU₀ hA GeneralLinearGroup.modulus_conj_eq_one) W hK hKA hc ψ
+    hψ f hf
 
 /-- **The isomorphism `i_P^G(W)^∨ ≅ i_P^G(W^∨)` is natural in `W`.** -/
 @[reassoc]
