@@ -12,11 +12,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Group.TypeTags.Hom
-import TauCeti.RingTheory.Pure.Basic
 import TauCeti.Data.Rat.ZMultiples
 
 /-!
@@ -294,10 +294,10 @@ theorem isCentralPoint_character_comp_iff {R H : Type*} [CommRing R] [CommRing H
     (l : H →ₐc[R] LaurentPolynomial R) {q : ℚ} (hq : q ≠ 0) :
     HopfAlgebra.IsCentralPoint (toConv ((character R q).comp l).toAlgHom) ↔
       HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) := by
-  obtain ⟨ρ, hρ⟩ := exists_comp_character_eq_id R hq
-  rw [← HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective
-    ((LinearMap.isPure_of_comp_eq_id hρ).rTensor_injective H) (g := toConv l.toAlgHom),
-    AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom]
+  rw [character_def, toDiagonalizable_def, BialgHom.comp_assoc,
+    BialgHom.isCentralPoint_mapDomainBialgHom_comp_iff _
+      ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (smul_left_injective ℤ hq)),
+    BialgHom.isCentralPoint_bialgEquiv_comp_iff]
 
 /-- A nonzero rational multiple `r ν` of a homomorphism `ν` from the slope protorus is central if
 and only if `ν` is central. -/
@@ -305,13 +305,8 @@ theorem isCentralPoint_scale_comp_iff {R H : Type*} [CommRing R] [CommRing H] [B
     (ν : H →ₐc[R] CoordinateRing R) {r : ℚ} (hr : r ≠ 0) :
     HopfAlgebra.IsCentralPoint (toConv ((scale R r).comp ν).toAlgHom) ↔
       HopfAlgebra.IsCentralPoint (toConv ν.toAlgHom) := by
-  have hinv : (scale R r⁻¹ : CoordinateRing R →ₐ[R] CoordinateRing R).toLinearMap ∘ₗ
-      (scale R r : CoordinateRing R →ₐ[R] CoordinateRing R).toLinearMap = .id := by
-    rw [← AlgHom.comp_toLinearMap, ← BialgHom.comp_toAlgHom, scale_comp_scale, mul_inv_cancel₀ hr,
-      scale_one, BialgHom.id_toAlgHom, AlgHom.toLinearMap_id]
-  rw [← HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective
-    ((LinearMap.isPure_of_comp_eq_id hinv).rTensor_injective H) (g := toConv ν.toAlgHom),
-    AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom]
+  rw [scale_def, toDiagonalizable_def, BialgHom.isCentralPoint_mapDomainBialgHom_comp_iff _
+    ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (mul_left_injective₀ hr))]
 
 /-- If a multiple `r ν` of a central homomorphism `ν : D → G` is a cocharacter `l`, then `l` is
 central. -/

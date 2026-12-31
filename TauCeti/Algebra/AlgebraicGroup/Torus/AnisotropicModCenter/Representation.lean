@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AnisotropicModCenter.Basic
-import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Coordinate
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.CentralPoint
-import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.Order.SupIndep
 
 /-!
 # Representations and anisotropy modulo the center
@@ -19,9 +16,9 @@ import TauCeti.Order.SupIndep
 Let `T → G` be a homomorphism of affine groups over a commutative ring `R`, and let `V` be a
 faithful representation of `G`. Suppose that `V` is not the direct sum of two nonzero submodules
 which are stable under all endomorphisms of the `T`-representation `V`. This file proves that
-`T → G` is anisotropic modulo the center. Indeed, `V` is the direct sum of the weight spaces of a
-cocharacter of `T`, and these are stable under all endomorphisms, so the cocharacter has only one
-weight on `V`, and is therefore central in `G`.
+`T → G` is anisotropic modulo the center. This is the case of cocharacters of
+`BialgHom.isCentralPoint_comp_of_forall_isCompl`, which says that the composite `D(X) → T → G` is
+central for every homomorphism from a diagonalizable group to `T`.
 
 In particular this applies to `T → GL(V)`. For example, let `K` be a finite extension of a field `k`
 and let `T = Res_{K/k} 𝔾ₘ` act on `V = K`. The multiplications by elements of `K` are endomorphisms,
@@ -51,34 +48,18 @@ variable {R : Type u} [CommRing R] {V : Type u} [AddCommMonoid V] [Module R V]
 If `V` is not the direct sum of two nonzero submodules which are stable under all endomorphisms of
 the `T`-representation `V`, then `T → G` is anisotropic modulo the center. -/
 theorem BialgHom.isAnisotropicModCenter_of_forall_isCompl {H' : Type u} {H : Type v} [CommRing H']
-    [HopfAlgebra R H'] [CommRing H] [Bialgebra R H] [Comodule R H' V]
+    [HopfAlgebra R H'] [Semiring H] [Bialgebra R H] [Comodule R H' V]
     (hV : Comodule.IsFaithful (k := R) (H := H') (V := V)) (φ : H' →ₐc[R] H)
     (h : letI : Comodule R H V := Comodule.Corestrict φ.toCoalgHom
       ∀ W W' : Submodule R V, IsCompl W W' →
         (∀ f : Comodule.Hom R H V V, W ≤ W.comap f.toLinearMap) →
         (∀ f : Comodule.Hom R H V V, W' ≤ W'.comap f.toLinearMap) → W = ⊥ ∨ W = ⊤) :
     φ.IsAnisotropicModCenter := by
+  -- A cocharacter is a homomorphism from the diagonalizable group with character group `ℤ`.
   refine isAnisotropicModCenter_iff.2 fun l ↦ ?_
-  -- some weight space of `l` on `V` is everything
-  obtain ⟨a, ha⟩ : ∃ a, (l.comp φ).cocharacterWeightSpace V a = ⊤ := by
-    by_contra! hne
-    let _ : Comodule R H V := Comodule.Corestrict φ.toCoalgHom
-    have hstab (a : ℤ) (f : Comodule.Hom R H V V) :
-        l.cocharacterWeightSpace V a ≤ (l.cocharacterWeightSpace V a).comap f.toLinearMap :=
-      fun _ hv ↦ l.map_mem_cocharacterWeightSpace f hv
-    have hcompl := (l.isInternal_cocharacterWeightSpace V).submodule_iSupIndep.isCompl_biSup_ne
-      (l.iSup_cocharacterWeightSpace_eq_top V)
-    have hbot (a : ℤ) : l.cocharacterWeightSpace V a = ⊥ :=
-      (h _ _ (hcompl a) (hstab a) fun f ↦ iSup₂_le fun b hb ↦ (hstab b f).trans <|
-        Submodule.comap_mono (le_iSup₂_of_le b hb le_rfl)).resolve_right <| by
-          rw [l.cocharacterWeightSpace_corestrict]
-          exact hne a
-    have htop := (l.isInternal_cocharacterWeightSpace V).submodule_eq_top_of_forall_ne (i := 0)
-      fun b _ ↦ hbot b
-    rw [l.cocharacterWeightSpace_corestrict] at htop
-    exact hne 0 htop
-  exact HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul hV fun v ↦
-    ((l.comp φ).mem_cocharacterWeightSpace_iff_endOfPoint).1 (ha ▸ Submodule.mem_top)
+  have hl := isCentralPoint_comp_of_forall_isCompl hV φ h
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+  rwa [comp_assoc, isCentralPoint_bialgEquiv_comp_iff] at hl
 
 /-- **A criterion for `T → GL_n` to be anisotropic modulo the center.** Let `V` be a representation
 of `T` with basis `b`. If `V` is not the direct sum of two nonzero submodules which are stable under

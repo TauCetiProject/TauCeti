@@ -85,9 +85,8 @@ theorem kottwitzInvariant_mapDomain_multiplicativeGroupComodule
         ((Algebra.TensorProduct.comm E (Breve E) B).symm
           (WeilRestriction.multiplicativeGroupPoints E B (Breve E) t))) := by
   let _ := WeilRestriction.multiplicativeGroupComodule E B
-  rw [AlgHom.TwistedConjClasses.mapDomain_mk, GeneralLinear.twistedConjClassesEquiv_mk]
-  refine (MonoidHom.TwistedConjClasses.kottwitzInvariant_mk _ _).trans ?_
-  rw [WeilRestriction.det_pointsMulEquiv_multiplicativeGroupComodule]
+  rw [AlgHom.TwistedConjClasses.mapDomain_mk, kottwitzInvariant_twistedConjClassesEquiv_mk,
+    WeilRestriction.det_pointsMulEquiv_multiplicativeGroupComodule]
 
 /-- **The image of `B(Res_{B/E} 𝔾ₘ)` in `B(GL_n)` consists of basic classes** if `0` and `1` are the
 only idempotents of `B`, for instance if `B` is a field. -/
@@ -116,6 +115,9 @@ theorem mapDomain_multiplicativeGroupComodule_mem_acceptableClasses_iff {π : �
         (frobenius E : Breve E →ₐ[E] Breve E) (AlgHom.TwistedConjClasses.mapDomain _
           (Comodule.coordinateBialgHom b) x)) = ∑ i, μ i := by
   let _ := WeilRestriction.multiplicativeGroupComodule E B
+  -- `kottwitzInvariant E` is defined for the coercion of `frobenius E` to a ring homomorphism, and
+  -- the class here for the coercion through `E`-algebra homomorphisms. They agree by `rfl`, see
+  -- `AlgEquiv.toAlgHom_toRingHom`.
   exact ((isBasic_iff_isBasic_twistedConjClassesEquiv hπ _).1
     (isBasic_mapDomain_multiplicativeGroupComodule b hB x)).mem_acceptableClasses_iff
       (discreteNormalization_frobenius E) (discreteNormalization_algebraMap_of_irreducible hπ)

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.StandardComodule
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.CentralPoint
 
 /-!
@@ -23,13 +24,14 @@ The proofs use only that `D` has no zero divisors and is finite free as a module
 may be any commutative ring. So the results also apply to an order in a division algebra that is
 free over its base ring.
 
-Let `D(X) → G` be a homomorphism from a diagonalizable group, and decompose the standard
-representation of `G` on `D` into weight spaces for `D(X)`. Right multiplications by elements of `D`
-commute with `G`, so each weight space is a right ideal of `D`
-(`TauCeti.UnitGroup.mul_mem_weightSpace`). If `a` and `b` are nonzero elements of `D`, then some
-multiple `b * c` is a nonzero scalar multiple of `a`. So any two nonzero weight spaces meet, and
-there is only one weight (`TauCeti.UnitGroup.exists_weightSpace_eq_top`). Hence `D(X)` acts by
-scalars, and it is central because the representation is faithful.
+Right multiplications by elements of `D` are endomorphisms of the standard representation of `G` on
+`D`, so a submodule which is stable under all endomorphisms is a right ideal of `D`. If `a` and `b`
+are nonzero elements of `D`, then some multiple `b * c` is a nonzero scalar multiple of `a`. So any
+two nonzero right ideals meet, and `D` is not the direct sum of two of them. Hence every
+homomorphism `D(X) → G` from a diagonalizable group has only one weight on `D`
+(`TauCeti.DiagonalizableGroup.exists_weightSpace_eq_top_of_forall_isCompl`,
+`TauCeti.UnitGroup.exists_weightSpace_eq_top`). So `D(X)` acts by scalars, and it is central because
+the representation is faithful.
 
 In particular every cocharacter `λ` of `G` is of the form `t ↦ tⁿ`, so its dynamic parabolic
 subgroup `P(λ)` and its dynamic Levi subgroup `Z(λ)` are both the whole of `G`. By the theorem of
@@ -79,20 +81,19 @@ theorem exists_weightSpace_eq_top {X : Type*}
     ∃ x, DiagonalizableGroup.weightSpace D π x = ⊤ := by
   have hinj := FaithfulSMul.algebraMap_injective R D
   have : Nontrivial R := Module.nontrivial R D
-  obtain ⟨x, hx⟩ := DiagonalizableGroup.exists_weightSpace_ne_bot D π
-  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hx
-  let := Classical.decEq X
-  have h := DiagonalizableGroup.isInternal_weightSpace D π
-  refine ⟨x, eq_top_iff.mpr (h.submodule_iSup_eq_top.ge.trans (iSup_le fun y b hb ↦ ?_))⟩
-  rcases eq_or_ne b 0 with rfl | hb0
-  · exact zero_mem _
+  have : Nonempty X := (DiagonalizableGroup.exists_weightSpace_ne_bot D π).nonempty
+  refine DiagonalizableGroup.exists_weightSpace_eq_top_of_forall_isCompl π fun W W' hWW' _ hW' ↦
+    or_iff_not_imp_left.2 fun hne ↦ ?_
+  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  suffices W' = ⊥ from eq_top_of_isCompl_bot (this ▸ hWW')
+  refine (Submodule.eq_bot_iff _).2 fun b hb ↦ by_contra fun hb0 ↦ ?_
   -- Two nonzero elements of `D` have a common nonzero right multiple up to a scalar.
   obtain ⟨c, d, hd, hcd⟩ := Algebra.IsAlgebraic.exists_smul_eq_mul R a hb0
   have hda : d • a ≠ 0 := by
     rw [Algebra.smul_def]
     exact mul_ne_zero ((map_ne_zero_iff _ hinj).mpr hd) ha0
-  rwa [DiagonalizableGroup.eq_of_mem_weightSpace hda (Submodule.smul_mem _ d ha)
-    (hcd ▸ mul_mem_weightSpace hb c)]
+  have hbc : b * c ∈ W' := by simpa using hW' (mulRightHom R c) hb
+  exact hda (Submodule.disjoint_def.1 hWW'.disjoint _ (W.smul_mem d ha) (hcd ▸ hbc))
 
 /-- A cocharacter of the unit group of a division algebra `D` has only one weight on the standard
 representation. -/
