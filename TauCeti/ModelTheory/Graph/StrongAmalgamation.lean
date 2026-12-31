@@ -103,8 +103,13 @@ private noncomputable def freeAmalgamRoot :
 
 /-- The free amalgam of two graph structures over embeddings of a common base: the two images of
 the base are identified, and no edges are added between the new vertices of the two factors. -/
-@[expose] noncomputable def freeAmalgamGraph : SimpleGraph (N ⊕ Σ _ : Unit, ↥(range g)ᶜ) :=
+noncomputable def freeAmalgamGraph : SimpleGraph (N ⊕ Σ _ : Unit, ↥(range g)ᶜ) :=
   freeAmalgam fun _ : Unit => freeAmalgamRoot f g
+
+/-- The free amalgam graph is the free amalgam of simple graphs along the root. -/
+private theorem freeAmalgamGraph_def :
+    freeAmalgamGraph f g = freeAmalgam fun _ : Unit => freeAmalgamRoot f g :=
+  (rfl)
 
 /-- The free amalgam of models of the theory of simple graphs is again a model of that theory,
 when its vertices carry the structure of the free amalgam. -/
