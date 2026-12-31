@@ -5,72 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
-public import TauCeti.NumberTheory.SecondMoment.LatticeGroup
-public import TauCeti.NumberTheory.SecondMoment.LevelForms
-public import TauCeti.NumberTheory.SecondMoment.Scales
+public import TauCeti.NumberTheory.SecondMoment.Terms
 import Mathlib.Topology.DiscreteSubset
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import Mathlib.Topology.Instances.Matrix
 import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
-# Archimedean rescaling, terms over classes, and class unipotent lattices of filling data
+# Finiteness, discreteness, and orbit cutoffs for class unipotent lattices
 
 Fix filling data `S` over a CM field `E` (`TauCeti.SecondMoment.Filling`), with `ϱ` hyperbolic
-planes, definite index set `κ` with distinguished element `k₀`, prime `N`, level primes `p₀, p₁`
-and a CM type `Φ`.
+planes, definite index set `κ` with distinguished element `k₀`, prime `N`, level primes `p₀, p₁`,
+and a CM type `Φ`. Building on the rescaled infinite embedding `S.ratToInf Φ : G(E) →* ∏_v G₁`,
+class translates `S.translateByClassReps`, and class unipotent subgroups `U_c(M) = S.classUnipotent`
+defined in `TauCeti.NumberTheory.SecondMoment.Terms`:
 
-At the infinite places, embedding the rational unitary group `G(E)` at each `v` via `Φ.embedding v`
-and conjugating by the diagonal rescaling `S.basisScaleGL Φ v` yields the injective homomorphism
-`S.ratToInf Φ : G(E) →* ∏_v G₁` into the product of normalised real unitary groups.
-
-At the finite places, choosing a representative `c.out` for each rational class `c : S.Classes`
-defines the lattice-basis class point `h_c = S.classRep k₀ c = S.inclHFin k₀ c.out`. For classes
-`c, c'` and a rational point `γ ∈ G(E)`, the conjugate `h_c⁻¹ γ_f h_{c'}` is
-`S.translateByClassReps k₀ c c' γ`. The **terms over `(c, s, c')`** (`S.termsOver k₀ c s c'`) are
-the rational `γ` for which this translate lies in the lattice stabiliser `K` and reduces to
-`s ∈ S.ResidueGL`. The **class unipotent lattice** `U_c(M) = S.classUnipotent k₀ c` is the
-subgroup of rational unipotent elements `u ∈ U(E)` with `h_c⁻¹ u_f h_c ∈ K(M)`, and
-`U⁰_c(M) = S.classUnipotent₀ k₀ c` is its subgroup fixing every frame vector.
-
-Because `E` is discrete in `𝔸[E]` and `K` is entrywise integral, only finitely many `f`-submatrices
-of `S.ratToInf Φ γ`, for rational `γ` with `h_c⁻¹ γ_f h_{c'} ∈ K`, lie in a given compact set (for
-`f = id`, by injectivity of `ratToInf`, finitely many such `γ`). In particular, the image of any
-subgroup of `U_c(M)` under `S.ratToInf Φ` is discrete in `∏_v G₁` and therefore admits a measurable
-orbit cutoff for counting measure.
-
-## Main definitions
-
-* `TauCeti.SecondMoment.Filling.ratToInf`: the rescaled embedding `G(E) →* ∏_v G₁`.
-* `TauCeti.SecondMoment.Filling.classRep`: the finite-adelic class representative `h_c ∈ GFin`.
-* `TauCeti.SecondMoment.Filling.translateByClassReps`: the translate `h_c⁻¹ γ_f h_{c'}`.
-* `TauCeti.SecondMoment.Filling.termsOver`: the set of rational terms over `(c, s, c')`.
-* `TauCeti.SecondMoment.Filling.classUnipotent`: the level-restricted unipotent group `U_c(M)`.
-* `TauCeti.SecondMoment.Filling.classUnipotent₀`: the frame-fixing subgroup `U⁰_c(M)`.
+* At each infinite place `v`, `S.ratToInf Φ u v` lies in the real Bessel unipotent group `U₁` if
+  and only if `u` belongs to the rational Bessel unipotent group `U(E)`
+  (`TauCeti.SecondMoment.Filling.ratToInf_apply_mem_besselU_iff`).
+* Because `E` is discrete in `𝔸[E]` and the lattice stabiliser `K` is entrywise integral, only
+  finitely many `f`-submatrices of `S.ratToInf Φ γ`, for rational `γ` with `h_c⁻¹ γ_f h_{c'} ∈ K`,
+  lie in a given compact set (`finite_inter_compact_of_mem_latticeStabilizer`, and in particular
+  `finite_classUnipotent_inter_compact` for `u ∈ U_c(M)`).
+* Consequently, the image of any subgroup of `U_c(M)` under `S.ratToInf Φ` is discrete in `∏_v G₁`
+  (`discreteTopology_map_ratToInf`). When the open sets of `G₁` are measurable
+  (`OpensMeasurableSpace`), this image is closed and countable and therefore admits a measurable
+  orbit cutoff for counting measure (`hasOrbitCutoff_count_map_ratToInf`,
+  `exists_cutoff_classUnipotent`).
 
 ## Main results
 
-* `TauCeti.SecondMoment.Filling.coe_ratToInf`, `ratToInf_apply`, `ratToInf_injective`: matrix
-  formulas and injectivity of `ratToInf`.
+* `TauCeti.SecondMoment.Filling.ratToInf_apply_mem_besselU_iff`: at each infinite place `v`,
+  `S.ratToInf Φ u v` lies in the real Bessel unipotent group iff `u` belongs to the rational Bessel
+  unipotent group `U(E)`.
 * `TauCeti.SecondMoment.Filling.finite_inter_compact_of_mem_latticeStabilizer`,
   `finite_classUnipotent_inter_compact`: compactness bounds at infinity meet the rational elements
   with integral class translates (and in particular `U_c(M)`) in finitely many matrices.
 * `TauCeti.SecondMoment.Filling.discreteTopology_map_ratToInf`: the image of any subgroup of
   `U_c(M)` in `∏_v G₁` is discrete.
 * `TauCeti.SecondMoment.Filling.hasOrbitCutoff_count_map_ratToInf`,
-  `exists_cutoff_classUnipotent`: existence of an orbit cutoff on `∏_v G₁` for the image of any
+  `exists_cutoff_classUnipotent`: when open sets of `G₁` are measurable (`OpensMeasurableSpace`),
+  there exists a measurable orbit cutoff on `∏_v G₁` for counting measure on the image of any
   subgroup of `U_c(M)`.
 
 ## References
 
-* Adapted from `New.Filling.ratToInf`, `New.Filling.ratToInf_apply`, `New.Filling.classRep`,
-  `New.Filling.translateByClassReps`, `New.Filling.termsOver`, `New.Filling.classUnipotent`,
-  `New.Filling.classUnipotent₀`, `New.Filling.finite_classUnipotent_inter_compact`,
-  `New.Filling.discreteTopology_map_ratToInf` and `New.Filling.exists_cutoff_classUnipotent` in
+* Adapted from `New.Filling.finite_classUnipotent_inter_compact`,
+  `New.Filling.discreteTopology_map_ratToInf`, and `New.Filling.exists_cutoff_classUnipotent` in
   `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
   revision `72fead102f663d5c7a407964a13dc0cf9d977207`, file
   `grh/src/New/Spanning/Unfolding/Setup.lean`.
@@ -90,152 +74,23 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ}
   {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))}
   (S : Filling E ϱ κ μ μq)
 
-/-! ### The rescaled archimedean embedding `ratToInf` -/
+/-! ### Preservation of the Bessel unipotent subgroup -/
 
-/-- The homomorphism `G(E) →* ∏_v G₁` sending a rational element of the unitary group to its tuple
-of rescaled images at all infinite places of `E`, embedded via the CM type `Φ` and conjugated by
-`S.basisScaleGL Φ v`. -/
-def ratToInf (Φ : CMType E) :
-    unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E))) →*
-      (InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) :=
-  MonoidHom.pi fun v ↦
-    (unitaryGroupOf.frameEquiv
-      (by
-        rw [star_eq_conjTranspose]
-        exact S.conjTranspose_basisScaleGL_mul_splitGram_mul Φ v)).toMonoidHom.comp <|
-    (MulEquiv.subgroupCongr (congrArg unitaryGroupOf <| by
-      rw [map_splitGram, map_middleGram, map_natCast])).toMonoidHom.comp
-      (unitaryGroupOf.map (f := Φ.embedding v) (complexEmbedding_star (Φ.embedding v)))
+/-- At every infinite place `v`, `S.ratToInf Φ u v` lies in the real Bessel unipotent group if and
+only if `u` belongs to the rational Bessel unipotent group `U(E)`. -/
+theorem ratToInf_apply_mem_besselU_iff (Φ : CMType E)
+    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} (v : InfinitePlace E) :
+    S.ratToInf Φ u v ∈ besselU ϱ (middleGram (κ := κ) (1 : ℂ)) ↔
+      u ∈ besselU ϱ (middleGram (κ := κ) (S.N : E)) := by
+  simp only [mem_besselU_iff_forall_le, S.ratToInf_apply_entry]
+  refine forall₃_congr fun i j _ ↦ ?_
+  by_cases hij : i = j
+  · subst hij
+    rw [div_self (S.basisScale_ne_zero Φ v i), mul_one, Matrix.one_apply_eq, Matrix.one_apply_eq,
+      ← map_one (Φ.embedding v), (Φ.embedding v).injective.eq_iff]
+  · simp [Matrix.one_apply_ne hij, S.basisScale_ne_zero Φ v i, S.basisScale_ne_zero Φ v j]
 
-/-- The matrix of `S.ratToInf Φ γ v` in `GL_r(ℂ)` is the conjugate by `S.basisScaleGL Φ v` of the
-image of `γ` under `Φ.embedding v`. -/
-theorem coe_ratToInf (Φ : CMType E)
-    (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) (v : InfinitePlace E) :
-    (S.ratToInf Φ γ v : GL (BesselIndex ϱ κ) ℂ) =
-      (S.basisScaleGL Φ v)⁻¹ *
-        GeneralLinearGroup.map (Φ.embedding v) (γ : GL (BesselIndex ϱ κ) E) *
-        S.basisScaleGL Φ v := by
-  simp [ratToInf, unitaryGroupOf.coe_frameEquiv, unitaryGroupOf.coe_map]
-
-/-- The `(i, j)` entry of `S.ratToInf Φ γ v` is `Φ.embedding v (γ i j)` times the ratio
-`S.basisScale Φ v j / S.basisScale Φ v i`. -/
-@[simp]
-theorem ratToInf_apply (Φ : CMType E)
-    (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E))))
-    (v : InfinitePlace E) (i j : BesselIndex ϱ κ) :
-    ((S.ratToInf Φ γ v : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j =
-      Φ.embedding v (((γ : GL (BesselIndex ϱ κ) E) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) i j) *
-        (S.basisScale Φ v j / S.basisScale Φ v i) := by
-  rw [coe_ratToInf, Units.val_mul, Units.val_mul, S.coe_basisScaleGL Φ v,
-    S.coe_basisScaleGL_inv Φ v, mul_diagonal, diagonal_mul]
-  simp only [GeneralLinearGroup.map_apply]
-  ring
-
-/-- The rescaled archimedean embedding `ratToInf` is injective. -/
-theorem ratToInf_injective (Φ : CMType E) : Function.Injective (S.ratToInf Φ) := by
-  intro γ₁ γ₂ h
-  obtain ⟨v⟩ := (inferInstance : Nonempty (InfinitePlace E))
-  have hv := congrArg (fun f ↦ (f v : GL (BesselIndex ϱ κ) ℂ)) h
-  simp only [coe_ratToInf, mul_left_inj, mul_right_inj] at hv
-  exact Subtype.ext <| GeneralLinearGroup.map_injective (Φ.embedding v).injective hv
-
-/-! ### Class representatives, translates, terms and class unipotent groups -/
-
-/-- For a double coset class `c : S.Classes`, the image `h_c ∈ GFin` of its chosen representative
-`c.out` in the lattice-basis finite adelic unitary group. -/
-def classRep (k₀ : κ) (c : S.Classes) : S.latticeUnitaryGroup k₀ :=
-  S.inclHFin k₀ c.out
-
-/-- Unfolds `classRep` as `S.inclHFin k₀ c.out`. -/
-theorem classRep_def (k₀ : κ) (c : S.Classes) :
-    S.classRep k₀ c = S.inclHFin k₀ c.out :=
-  (rfl)
-
-/-- The element `h_c⁻¹ γ_f h_{c'}` of the lattice-basis finite adelic unitary group, for classes
-`c, c'` and a rational element `γ ∈ G(E)`. -/
-def translateByClassReps (k₀ : κ) (c c' : S.Classes)
-    (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
-    S.latticeUnitaryGroup k₀ :=
-  (S.classRep k₀ c)⁻¹ * S.ratToFin k₀ γ * S.classRep k₀ c'
-
-/-- Unfolds `translateByClassReps` as `h_c⁻¹ γ_f h_{c'}`. -/
-theorem translateByClassReps_def (k₀ : κ) (c c' : S.Classes)
-    (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
-    S.translateByClassReps k₀ c c' γ =
-      (S.classRep k₀ c)⁻¹ * S.ratToFin k₀ γ * S.classRep k₀ c' :=
-  (rfl)
-
-/-- The translate of `1` between equal classes is `1`. -/
-@[simp]
-theorem translateByClassReps_one (k₀ : κ) (c : S.Classes) :
-    S.translateByClassReps k₀ c c 1 = 1 := by
-  simp [translateByClassReps_def]
-
-/-- Translates compose along a product of rational elements. -/
-theorem translateByClassReps_mul (k₀ : κ) (c c' c'' : S.Classes)
-    (γ₁ γ₂ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
-    S.translateByClassReps k₀ c c'' (γ₁ * γ₂) =
-      S.translateByClassReps k₀ c c' γ₁ * S.translateByClassReps k₀ c' c'' γ₂ := by
-  simp only [translateByClassReps_def, map_mul]
-  group
-
-/-- Inverting a rational element swaps the classes and inverts the translate. -/
-theorem translateByClassReps_inv (k₀ : κ) (c c' : S.Classes)
-    (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
-    S.translateByClassReps k₀ c' c γ⁻¹ = (S.translateByClassReps k₀ c c' γ)⁻¹ := by
-  simp [translateByClassReps_def, mul_assoc]
-
-/-- The set of **terms over `(c, s, c')`**: rational elements `γ ∈ G(E)` whose class translate
-`h_c⁻¹ γ_f h_{c'}` lies in the lattice stabiliser `K` and reduces to `s ∈ S.ResidueGL`. -/
-def termsOver (k₀ : κ) (c : S.Classes) (s : S.ResidueGL) (c' : S.Classes) :
-    Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :=
-  {γ | ∃ k : S.latticeStabilizer k₀,
-    S.reduction k₀ k = s ∧ (k : S.latticeUnitaryGroup k₀) = S.translateByClassReps k₀ c c' γ}
-
-/-- Membership in `termsOver k₀ c s c'`. -/
-theorem mem_termsOver_iff {k₀ : κ} {c : S.Classes} {s : S.ResidueGL} {c' : S.Classes}
-    {γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} :
-    γ ∈ S.termsOver k₀ c s c' ↔
-      ∃ k : S.latticeStabilizer k₀,
-        S.reduction k₀ k = s ∧ (k : S.latticeUnitaryGroup k₀) = S.translateByClassReps k₀ c c' γ :=
-  Iff.rfl
-
-/-- The **class unipotent lattice** `U_c(M)`: the subgroup of rational unipotent elements
-`u ∈ U(E)` such that `h_c⁻¹ u_f h_c ∈ K(M)`. -/
-def classUnipotent (k₀ : κ) (c : S.Classes) :
-    Subgroup (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :=
-  besselU ϱ (middleGram (κ := κ) (S.N : E)) ⊓
-    ((S.principalLevel k₀).comap (MulAut.conj (S.classRep k₀ c)⁻¹).toMonoidHom).comap
-      (S.ratToFin k₀)
-
-/-- Membership in `U_c(M)`: `u` is rational unipotent and `h_c⁻¹ u_f h_c ∈ K(M)`. -/
-theorem mem_classUnipotent_iff {k₀ : κ} {c : S.Classes}
-    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} :
-    u ∈ S.classUnipotent k₀ c ↔
-      u ∈ besselU ϱ (middleGram (κ := κ) (S.N : E)) ∧
-        S.translateByClassReps k₀ c c u ∈ S.principalLevel k₀ := by
-  simp [classUnipotent, translateByClassReps_def]
-
-/-- The frame-fixing subgroup `U⁰_c(M)` of `U_c(M)`. -/
-def classUnipotent₀ (k₀ : κ) (c : S.Classes) :
-    Subgroup (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :=
-  S.classUnipotent k₀ c ⊓ besselU0 ϱ (middleGram (κ := κ) (S.N : E))
-
-/-- Membership in `U⁰_c(M)`: `u ∈ U_c(M)` and `u ∈ U⁰(E)`. -/
-theorem mem_classUnipotent₀_iff {k₀ : κ} {c : S.Classes}
-    {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} :
-    u ∈ S.classUnipotent₀ k₀ c ↔
-      u ∈ S.classUnipotent k₀ c ∧ u ∈ besselU0 ϱ (middleGram (κ := κ) (S.N : E)) :=
-  Iff.rfl
-
-/-- `U⁰_c(M) ≤ U_c(M)`. -/
-theorem classUnipotent₀_le_classUnipotent (k₀ : κ) (c : S.Classes) :
-    S.classUnipotent₀ k₀ c ≤ S.classUnipotent k₀ c :=
-  inf_le_left
-
-/-! ### Discreteness and orbit cutoffs -/
+/-! ### Finiteness, discreteness, and orbit cutoffs -/
 
 private theorem translateByClassReps_recover_fin (k₀ : κ) (c c' : S.Classes)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
@@ -255,57 +110,6 @@ private theorem translateByClassReps_recover_fin (k₀ : κ) (c c' : S.Classes)
     group
   simpa only [← Units.val_mul] using congrArg Units.val hGL
 
-/-- For fixed `i, j : m`, the `(f i, f j)`-entries of rational `γ ∈ G(E)` with
-`h_c⁻¹ γ_f h_{c'} ∈ K` whose `f`-submatrix of `S.ratToInf Φ γ` lies in a compact set `C` form a
-finite set in `E`. -/
-private theorem finite_entry_of_mem_latticeStabilizer (Φ : CMType E) (k₀ : κ) (c c' : S.Classes)
-    {m : Type*} (f : m → BesselIndex ϱ κ)
-    {C : Set (InfinitePlace E → Matrix m m ℂ)} (hC : IsCompact C) (i j : m) :
-    {x : E | ∃ γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E))),
-      S.translateByClassReps k₀ c c' γ ∈ S.latticeStabilizer k₀ ∧
-      (fun v : InfinitePlace E ↦ ((S.ratToInf Φ γ v : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ).submatrix f f) ∈ C ∧
-      ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)
-        (f i) (f j) = x}.Finite := by
-  let L : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
-    (besselLatticeBasis κ k₀ ϱ S.π * (S.classRep k₀ c : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-      GL (BesselIndex ϱ κ) 𝔸ᶠ[E])
-  let R : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
-    (((besselLatticeBasis κ k₀ ϱ S.π * (S.classRep k₀ c' : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]))⁻¹ :
-      GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])
-  let Kmat : Set (Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) :=
-    Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ FiniteAdeleRing.integralAdeles (𝓞 E) E
-  have (w : HeightOneSpectrum (𝓞 E)) : CompactSpace (w.adicCompletionIntegers E) :=
-    w.compactSpace_adicCompletionIntegers
-  have hKmat : IsCompact Kmat :=
-    isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ FiniteAdeleRing.isCompact_integralAdeles
-  let entry (p : (InfinitePlace E → Matrix m m ℂ) ×
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) : 𝔸[E] :=
-    (fun v ↦ (Φ.completionRingEquiv v).symm
-      (p.1 v i j * S.basisScale Φ v (f i) / S.basisScale Φ v (f j)),
-      (L * p.2 * R) (f i) (f j))
-  have hcont : Continuous entry :=
-    (continuous_pi fun v ↦ (Φ.isometry_completionRingEquiv_symm v).continuous.comp <|
-      ((((continuous_apply v).comp continuous_fst).matrix_elem i j).mul
-        continuous_const).div_const _).prodMk
-      (((continuous_const.mul continuous_snd).mul continuous_const).matrix_elem (f i) (f j))
-  refine (GlobalNumberFields.finite_preimage_algebraMap_of_isCompact
-    ((hC.prod hKmat).image hcont)).subset ?_
-  rintro _ ⟨γ, hγK, hC_mem, rfl⟩
-  refine ⟨(_, ((S.translateByClassReps k₀ c c' γ : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])),
-    ⟨hC_mem, fun r _ s _ ↦ (S.mem_latticeStabilizer_iff).1 hγK r s⟩, Prod.ext ?_ ?_⟩
-  · funext w
-    apply (Φ.completionRingEquiv w).injective
-    rw [RingEquiv.apply_symm_apply, AdeleRing.algebraMap_fst_def (𝓞 E) E,
-      InfiniteAdeleRing.algebraMap_apply, CMType.completionRingEquiv_apply,
-      CMType.completionEmbedding_coe]
-    simp only [Matrix.of_apply, ratToInf_apply]
-    field_simp [S.basisScale_ne_zero Φ w (f i), S.basisScale_ne_zero Φ w (f j)]
-  · dsimp only [entry, L, R]
-    rw [S.translateByClassReps_recover_fin k₀ c c' γ, GeneralLinearGroup.map_apply,
-      AdeleRing.algebraMap_snd_def (𝓞 E) E]
-
 /-- Only finitely many tuples of `m × m` complex matrices in a compact set `C` arise as submatrices
 on rows and columns `f` of `S.ratToInf Φ γ` for rational `γ ∈ G(E)` whose class translate
 `h_c⁻¹ γ_f h_{c'}` lies in the lattice stabiliser `K`. -/
@@ -316,19 +120,57 @@ theorem finite_inter_compact_of_mem_latticeStabilizer (Φ : CMType E) (k₀ : κ
       (v : InfinitePlace E) ↦
         ((S.ratToInf Φ γ.val v : GL (BesselIndex ϱ κ) ℂ) :
           Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ).submatrix f f).Finite := by
-  let pre (a : Set.range f) : m := a.property.choose
-  have hpre (a : Set.range f) : f (pre a) = a.val := a.property.choose_spec
-  let build (g : Set.range f → Set.range f → E) (v : InfinitePlace E) (i j : m) : ℂ :=
-    Φ.embedding v (g ⟨f i, i, rfl⟩ ⟨f j, j, rfl⟩) *
+  let unscale (A : InfinitePlace E → Matrix m m ℂ) :
+      Matrix (Set.range f) (Set.range f) (InfiniteAdeleRing E) :=
+    Matrix.of fun a b v ↦ (Φ.completionRingEquiv v).symm
+      (A v (Set.rangeSplitting f a) (Set.rangeSplitting f b) *
+        S.basisScale Φ v a.val / S.basisScale Φ v b.val)
+  have hcont_unscale : Continuous unscale :=
+    continuous_pi fun a ↦ continuous_pi fun b ↦ continuous_pi fun v ↦
+      (Φ.isometry_completionRingEquiv_symm v).continuous.comp <|
+        ((((continuous_apply v).matrix_elem
+          (Set.rangeSplitting f a) (Set.rangeSplitting f b)).mul
+          continuous_const).div_const _)
+  let L : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
+    (besselLatticeBasis κ k₀ ϱ S.π * (S.classRep k₀ c : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
+      GL (BesselIndex ϱ κ) 𝔸ᶠ[E])
+  let R : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
+    (((besselLatticeBasis κ k₀ ϱ S.π * (S.classRep k₀ c' : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]))⁻¹ :
+      GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])
+  let recover (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
+      Matrix (Set.range f) (Set.range f) 𝔸ᶠ[E] :=
+    (L * M * R).submatrix Subtype.val Subtype.val
+  have hcont_recover : Continuous recover :=
+    continuous_pi fun a ↦ continuous_pi fun b ↦
+      ((continuous_const.mul continuous_id).mul continuous_const).matrix_elem a.val b.val
+  have (w : HeightOneSpectrum (𝓞 E)) : CompactSpace (w.adicCompletionIntegers E) :=
+    w.compactSpace_adicCompletionIntegers
+  have hD₂ := ((FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix
+    (m := BesselIndex ϱ κ) (n := BesselIndex ϱ κ)).image hcont_recover
+  let build (X : Matrix (Set.range f) (Set.range f) E) (v : InfinitePlace E) (i j : m) : ℂ :=
+    Φ.embedding v (X ⟨f i, i, rfl⟩ ⟨f j, j, rfl⟩) *
       (S.basisScale Φ v (f j) / S.basisScale Φ v (f i))
-  refine ((Set.Finite.pi' fun a : Set.range f ↦ Set.Finite.pi' fun b : Set.range f ↦
-    S.finite_entry_of_mem_latticeStabilizer Φ k₀ c c' f hC (pre a) (pre b)).image build).subset ?_
+  refine ((GlobalNumberFields.finite_setOf_map_mem_of_isCompact_prod
+    (hC.image hcont_unscale) hD₂).image build).subset ?_
   rintro _ ⟨hC_mem, ⟨γ, hγK⟩, rfl⟩
-  refine ⟨fun a b ↦ ((γ : GL (BesselIndex ϱ κ) E) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) a.val b.val,
-    fun a b ↦ ⟨γ, hγK, hC_mem, by simp [hpre]⟩, ?_⟩
-  funext v i j
-  simp only [build, Matrix.submatrix_apply, ratToInf_apply]
+  refine ⟨((γ : GL (BesselIndex ϱ κ) E) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E).submatrix Subtype.val Subtype.val,
+    ⟨⟨_, hC_mem, ?_⟩,
+      ⟨_, Set.mem_matrix.2 fun r s ↦ (S.mem_latticeStabilizer_iff).1 hγK r s, ?_⟩⟩,
+    ?_⟩
+  · ext a b
+    funext v
+    apply (Φ.completionRingEquiv v).injective
+    simp only [unscale, Matrix.of_apply, Matrix.map_apply, Matrix.submatrix_apply,
+      RingEquiv.apply_symm_apply, InfiniteAdeleRing.algebraMap_apply,
+      CMType.completionRingEquiv_apply, CMType.completionEmbedding_coe,
+      Set.apply_rangeSplitting f, S.ratToInf_apply_entry]
+    field_simp [S.basisScale_ne_zero Φ v a.val, S.basisScale_ne_zero Φ v b.val]
+  · ext a b
+    simp only [recover, L, R, Matrix.submatrix_apply, Matrix.map_apply,
+      S.translateByClassReps_recover_fin k₀ c c' γ, GeneralLinearGroup.map_apply]
+  · funext v i j
+    simp only [build, Matrix.submatrix_apply, S.ratToInf_apply_entry]
 
 /-- Only finitely many tuples of `m × m` complex matrices in a compact set `C` arise as submatrices
 on rows and columns `f` of `S.ratToInf Φ u` for `u ∈ U_c(M)`. -/
@@ -367,7 +209,8 @@ instance discreteTopology_map_ratToInf (Φ : CMType E) (k₀ : κ) {c : S.Classe
   simp [toMatrices, Matrix.submatrix_id_id, MonoidHom.domRestrict_apply]
 
 /-- The counting measure on the image in `∏_v G₁` of any subgroup `K` of `U_c(M)` under
-`S.ratToInf Φ` admits an orbit cutoff on `∏_v G₁`: this image is discrete, hence closed. -/
+`S.ratToInf Φ` admits an orbit cutoff on `∏_v G₁` when open sets of `G₁` are measurable: this image
+is discrete, hence closed and countable. -/
 instance hasOrbitCutoff_count_map_ratToInf
     [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
     (Φ : CMType E) (k₀ : κ) {c : S.Classes} (K : Subgroup (S.classUnipotent k₀ c)) :
@@ -377,15 +220,13 @@ instance hasOrbitCutoff_count_map_ratToInf
       (InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) := by
   let Γ := K.map ((S.ratToInf Φ).domRestrict (S.classUnipotent k₀ c))
   have : Countable Γ := Γ.countable_of_discreteTopology
-  have : BorelSpace Γ :=
-    ⟨le_antisymm (by rw [borel_eq_top_of_discrete]; exact le_top) OpensMeasurableSpace.borel_le⟩
   have : IsClosed (Γ : Set (InfinitePlace E →
       unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))) :=
     Γ.isClosed_of_discreteTopology
   exact Subgroup.hasOrbitCutoff_of_isClosed (Measure.count : Measure Γ)
 
-/-- For any subgroup `K` of `U_c(M)`, its image in `∏_v G₁` under `S.ratToInf Φ` admits an orbit
-cutoff `β : (∏_v G₁) → ℝ≥0∞` for counting measure, so that
+/-- For any subgroup `K` of `U_c(M)`, when open sets of `G₁` are measurable, its image in `∏_v G₁`
+under `S.ratToInf Φ` admits an orbit cutoff `β : (∏_v G₁) → ℝ≥0∞` for counting measure, so that
 `∑' u : K, β (S.ratToInf Φ u * y) = 1` for every `y`. -/
 theorem exists_cutoff_classUnipotent
     [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
