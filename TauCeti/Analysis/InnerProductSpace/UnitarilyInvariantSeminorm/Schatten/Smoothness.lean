@@ -205,7 +205,7 @@ private theorem sum_abs_rpow_mul_sq_norm_apply_le (hp : 2 ≤ p) (hp' : p ≠ �
   rcases hr.eq_or_lt with h2 | hr2
   · rw [← h2] at hD ⊢
     simpa using hD
-  have hconj := (Real.HolderConjugate.div_two_div_sub_two hr2).symm
+  have hconj := (Real.HolderConjugate.div_div_sub two_pos hr2).symm
   refine (Real.inner_le_Lp_mul_Lq_of_nonneg Finset.univ hconj (fun i _ ↦ by positivity)
     fun i _ ↦ by positivity).trans ?_
   have h₁ (i : Fin n) : (|a i| ^ (r - 2)) ^ (r / (r - 2)) = |a i| ^ r := by

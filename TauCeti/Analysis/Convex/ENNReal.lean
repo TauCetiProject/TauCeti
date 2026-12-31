@@ -91,9 +91,10 @@ with weights in `ℝ≥0`. -/
 theorem ConvexOn.ennreal_ofReal {E : Type*} [AddCommMonoid E] [Module ℝ E] {s : Set E} {g : E → ℝ}
     (hg : ConvexOn ℝ s g) : ConvexOn ℝ≥0 s fun x ↦ ENNReal.ofReal (g x) := by
   refine ⟨NNReal.convex_iff.mpr hg.1, fun x hx y hy a b _ _ hab ↦ ?_⟩
-  calc ENNReal.ofReal (g (a • x + b • y)) ≤ ENNReal.ofReal (a * g x + b * g y) :=
-        ENNReal.ofReal_le_ofReal
-          (hg.2 hx hy a.coe_nonneg b.coe_nonneg (by exact_mod_cast hab))
+  calc ENNReal.ofReal (g (a • x + b • y)) ≤ ENNReal.ofReal (a * g x + b * g y) := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        simpa only [NNReal.smul_def, smul_eq_mul] using
+          hg.2 hx hy a.coe_nonneg b.coe_nonneg (by exact_mod_cast hab)
     _ ≤ ENNReal.ofReal (a * g x) + ENNReal.ofReal (b * g y) := ENNReal.ofReal_add_le
     _ = a • ENNReal.ofReal (g x) + b • ENNReal.ofReal (g y) := by
         simp only [ENNReal.ofReal_mul, NNReal.coe_nonneg, ENNReal.ofReal_coe_nnreal,

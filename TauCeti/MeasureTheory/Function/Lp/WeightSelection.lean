@@ -127,8 +127,9 @@ private theorem exists_mem_closedBall_sum_mul_toReal_le {h : ι → α → ℝ�
   have hB (i : ι) : ∫⁻ x, h i x * v x ∂μ ≠ ∞ := by
     simpa only [eNorm_eq_self] using lintegral_enorm_mul_enorm_ne_top (hh i) hvR
   have hu_eq (i : ι) : ∫ x, (h i x).toReal * u x ∂μ = (∫⁻ x, h i x * v x ∂μ).toReal := by
-    rw [← integral_toReal_mul_toReal ((aestronglyMeasurable_of_eLpNorm_ne_top
-      (hh i)).aemeasurable.mul (aestronglyMeasurable_of_eLpNorm_ne_top hvR).aemeasurable) (hB i)]
+    have hm : AEMeasurable (fun x ↦ h i x * v x) μ := (aestronglyMeasurable_of_eLpNorm_ne_top
+      (hh i)).aemeasurable.mul (aestronglyMeasurable_of_eLpNorm_ne_top hvR).aemeasurable
+    rw [← integral_toReal_mul_toReal hm (ae_lt_top' hm (hB i))]
     exact integral_congr_ae (huv.mono fun x hx ↦ by simp only [hx])
   refine ⟨u, hu, ?_⟩
   have key := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top

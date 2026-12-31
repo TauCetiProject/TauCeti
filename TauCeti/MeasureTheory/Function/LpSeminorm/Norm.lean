@@ -13,7 +13,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 Passing from an almost everywhere strongly measurable function `f` to its pointwise norms
 `x ↦ ‖f x‖` does not change the `Lᵖ` seminorm, for values in any seminormed additive group
 (`MeasureTheory.eLpNorm_norm_of_seminormedAddGroup`). Mathlib's `MeasureTheory.eLpNorm_norm`
-states this for normed additive commutative groups only. Similarly, the `Lᵖ` seminorm of a finite
+states this for normed additive commutative groups only. For the pointwise extended norms
+`x ↦ ‖f x‖ₑ`, the inequality `≤` between the `Lᵖ` seminorms needs no measurability
+(`MeasureTheory.eLpNorm_eNorm_le`). Similarly, the `Lᵖ` seminorm of a finite
 sum of almost everywhere nonnegative real functions is that of the sum of their `ℝ≥0∞`-valued
 versions (`MeasureTheory.eLpNorm_sum_ofReal`), a finite-sum form of Mathlib's
 `MeasureTheory.eLpNorm_ofReal`. Multiplying the summands by vectors of extended norm one
@@ -47,6 +49,14 @@ theorem eLpNorm_norm_of_seminormedAddGroup (f : α → E) (hf : AEStronglyMeasur
     eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
   eLpNorm_congr_eNorm_ae (continuous_norm.comp_aestronglyMeasurable hf) hf
     (.of_forall fun _ => eNorm_eq_iff_norm_eq.2 (Real.norm_of_nonneg (norm_nonneg _)))
+
+/-- The extended norm of a function has `Lᵖ` seminorm at most that of the function. For almost
+everywhere strongly measurable functions there is equality, see `MeasureTheory.eLpNorm_eNorm`. -/
+theorem eLpNorm_eNorm_le {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] (g : α → ε) :
+    eLpNorm (fun x ↦ ‖g x‖ₑ) p μ ≤ eLpNorm g p μ := by
+  by_cases hg : AEStronglyMeasurable g μ
+  · exact (eLpNorm_eNorm g hg).le
+  · exact le_top.trans_eq (eLpNorm_of_not_aestronglyMeasurable hg).symm
 
 /-- For a nonzero measure, a function whose values almost everywhere have norm `c` has the
 same `Lᵖ` seminorm as the constant function `c`, for every `p ≠ 0`. This is the almost everywhere

@@ -24,9 +24,6 @@ nonnegative coefficients of functions with finite seminorm have finite seminorm.
   (`MeasureTheory.memLp_toReal`). Conversely, the positive part of a real function has `Lᵖ` seminorm
   at most that of the function (`MeasureTheory.eLpNorm_ofReal_le`). The two comparisons of seminorms
   do not require measurability.
-* The extended norm of a function has `Lᵖ` seminorm at most that of the function
-  (`MeasureTheory.eLpNorm_eNorm_le`). Equality holds if the function is almost everywhere strongly
-  measurable, by Mathlib's `MeasureTheory.eLpNorm_eNorm`.
 * For `a > 0` one has `‖f ^ a‖_p = ‖f‖_{p a} ^ a` (`MeasureTheory.eLpNorm_ennreal_rpow`). Unlike the
   version `MeasureTheory.eLpNorm_eNorm_rpow` for functions with values in a space with an extended
   norm, this does not require `f` to be measurable. So a bound between seminorms of `a`-th roots is
@@ -70,13 +67,6 @@ theorem eLpNorm_ofReal_le (u : α → ℝ) :
   · exact eLpNorm_mono_eNorm_ae hu.aemeasurable.ennreal_ofReal.aestronglyMeasurable
       (.of_forall fun _ ↦ (eNorm_eq_self _).trans_le (Real.ofReal_le_eNorm _))
   · exact le_top.trans_eq (eLpNorm_of_not_aestronglyMeasurable hu).symm
-
-/-- The extended norm of a function has `Lᵖ` seminorm at most that of the function. For almost
-everywhere strongly measurable functions there is equality, see `MeasureTheory.eLpNorm_eNorm`. -/
-theorem eLpNorm_eNorm_le (g : α → ε) : eLpNorm (fun x ↦ ‖g x‖ₑ) p μ ≤ eLpNorm g p μ := by
-  by_cases hg : AEStronglyMeasurable g μ
-  · exact (eLpNorm_eNorm g hg).le
-  · exact le_top.trans_eq (eLpNorm_of_not_aestronglyMeasurable hg).symm
 
 /-- The `Lᵖ` seminorm of a positive power of a `[0, ∞]`-valued function. No measurability is
 needed. -/

@@ -30,10 +30,10 @@ the weighted form also covers `s = 0`. For a family `u i` in a commutative monoi
 one-step hypothesis holds for left multiplication by `u` whenever `‖u * x‖ = ‖u‖ * ‖x‖` for
 every `x` and `‖u‖ * s = r`.
 
-If real scalars act with `‖r • x‖ = ‖r‖ * ‖x‖`, then the action of the nonnegative real numbers
-satisfies `‖c • x‖ₑ = c * ‖x‖ₑ` for the extended norm (`NNReal.instENormSMulClass`). So statements
-for the action of `ℝ≥0` on a space with an extended norm apply to real normed spaces as well as to
-`ℝ≥0∞`.
+If real scalars act with `‖r • x‖ₑ = ‖r‖ₑ * ‖x‖ₑ` for an extended norm, then the action of the
+nonnegative real numbers satisfies `‖c • x‖ₑ = c * ‖x‖ₑ` (`NNReal.instENormSMulClass`). So
+statements for the action of `ℝ≥0` on a space with an extended norm apply to real normed spaces as
+well as to `ℝ≥0∞`.
 
 ## Main results
 
@@ -163,9 +163,9 @@ end TauCeti
 
 namespace NNReal
 
-/-- If the norm is strictly multiplicative for the action of `ℝ`, as in a real normed space, then
-the extended norm is strictly multiplicative for the action of `ℝ≥0`. -/
-instance instENormSMulClass {E : Type*} [SeminormedAddGroup E] [SMul ℝ E] [NormSMulClass ℝ E] :
+/-- If an extended norm is strictly multiplicative for the action of `ℝ`, as in a real normed space,
+then it is strictly multiplicative for the action of `ℝ≥0`. -/
+instance instENormSMulClass {E : Type*} [ENorm E] [SMul ℝ E] [ENormSMulClass ℝ E] :
     ENormSMulClass NNReal E where
   eNorm_smul c x := by
     rw [NNReal.smul_def, _root_.eNorm_smul, Real.eNorm_of_nonneg c.coe_nonneg,

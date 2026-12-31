@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.One
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ENNReal
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 
 /-!
 # Hölder estimates for pointwise pairings
