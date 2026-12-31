@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Trivial
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
@@ -34,6 +35,8 @@ not vanish at `f`.
 
 ## Main results
 
+* `AbelianVariety.homPairing`: the bimultiplicative pairing `⟨g, f⟩_L` on `Hom(A, B)`, with
+  `AbelianVariety.pairing_toOverHom_self` identifying `⟨f, f⟩_L` with `f^* (L ⊗ [-1]^* L)`.
 * `AbelianVariety.not_numericallyTrivial_pullback_toSchemeHom`: the pullback of an ample class
   along a nonzero homomorphism is not numerically trivial.
 * `AbelianVariety.injective_dual_eval_hom`: additive functionals separate the points of
@@ -57,6 +60,32 @@ open scoped CategoryTheory.MonObj Hom
 universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K}
+
+/-- The **cube pairing on homomorphisms**: for a class `c` on `B` and homomorphisms
+`x, y : A ⟶ B`, the class `⟨x, y⟩_c = (x + y)^* c ⊗ (x^* c)⁻¹ ⊗ (y^* c)⁻¹` on `A`. By the theorem of
+the cube it is bimultiplicative, that is, biadditive in the additively written group
+`Hom(A, B)`. -/
+noncomputable def homPairing (c : LineBundleClass B.toScheme) :
+    (A ⟶ B) →* (A ⟶ B) →* LineBundleClass A.toScheme :=
+  ((pairingHom (cubeClass_eq_one c) A.toOver).compl₂
+    (MonoidHom.mk' Hom.toOverHom Hom.toOverHom_mul)).comp
+      (MonoidHom.mk' Hom.toOverHom Hom.toOverHom_mul)
+
+@[simp]
+theorem homPairing_apply (c : LineBundleClass B.toScheme) (x y : A ⟶ B) :
+    homPairing c x y = pairing c (Hom.toOverHom x) (Hom.toOverHom y) := by
+  simp only [homPairing, MonoidHom.comp_apply, MonoidHom.compl₂_apply, MonoidHom.mk'_apply,
+    pairingHom_apply]
+
+/-- For a class `c` on `B` and a homomorphism `f : A ⟶ B`, the cube pairing of `f` with itself,
+`⟨f, f⟩_c = (f + f)^* c ⊗ (f^* c)⁻²`, is the pullback of `c ⊗ [-1]^* c` along `f`. -/
+theorem pairing_toOverHom_self (c : LineBundleClass B.toScheme) (f : A ⟶ B) :
+    pairing c (Hom.toOverHom f) (Hom.toOverHom f) =
+      pullback (Hom.toSchemeHom f) (c * pullback ι[B.toOver].left c) := by
+  have h1 : pullback (1 : A.toOver ⟶ B.toOver).left c = 1 :=
+    pullback_one_point (Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _)
+  rw [pairing_self_of_cubeClass_eq_one (cubeClass_eq_one _), h1, div_one, div_one,
+    pullback_inv_point, pullback_mul]
 
 /-- The pullback of an ample class along a nonzero homomorphism of abelian varieties is not
 numerically trivial. The zero homomorphism is written as `1`. -/
@@ -85,24 +114,14 @@ theorem injective_dual_eval_hom (A B : AbelianVariety K) :
   refine TauCeti.Module.Dual.injective_eval_iff.2 fun f hf ↦ ?_
   induction f using Additive.rec with | ofMul f
   obtain ⟨c, hc⟩ := B.exists_isAmple
-  have hcube : cubeClass (G := B.toOver) c = 1 := cubeClass_eq_one _
-  have hself : pairing (G := B.toOver) c (Hom.toOverHom f) (Hom.toOverHom f) =
-      pullback (Hom.toSchemeHom f) (c * pullback ι[B.toOver].left c) := by
-    have h1 : pullback (1 : A.toOver ⟶ B.toOver).left c = 1 :=
-      pullback_one_point (Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _)
-    rw [pairing_self_of_cubeClass_eq_one hcube, h1, div_one, div_one, pullback_inv_point,
-      pullback_mul]
   have h := not_numericallyTrivial_pullback_toSchemeHom (f := f) hf
     (hc.mul_pullback (f := ι[B.toOver].left) hc)
-  rw [← hself, numericallyTrivial_iff] at h
+  rw [← pairing_toOverHom_self, numericallyTrivial_iff] at h
   push Not at h
   obtain ⟨C, _, _, i, _, hi, hC, hne⟩ := h
   have : IsProper (C ↘ Spec (.of K)) := hi ▸ inferInstance
   have : RelativeDimensionLE 1 (C ↘ Spec (.of K)) := (relativeDimensionLE_iff_of_field _).2 hC.le
-  let ψ : (A ⟶ B) →* LineBundleClass A.toScheme :=
-    ((pairingHom hcube A.toOver).flip (Hom.toOverHom f)).comp
-      (MonoidHom.mk' Hom.toOverHom Hom.toOverHom_mul)
-  exact ⟨((intersectionNumberHom K i).comp (MonoidHom.toAdditive ψ)).toIntLinearMap,
-    by simpa [ψ] using hne⟩
+  exact ⟨((intersectionNumberHom K i).comp
+    (MonoidHom.toAdditive ((homPairing c).flip f))).toIntLinearMap, by simpa using hne⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
