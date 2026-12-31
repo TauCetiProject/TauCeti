@@ -180,15 +180,15 @@ theorem unitsMap_congr_complexNorm {L : Type*} [Field L] {w : InfinitePlace L} {
   have hvw : v = w.comap (e : K →+* L) := InfinitePlace.ext _ _ fun x ↦ by simp [he]
   have hc (x : v.Completion) : extensionEmbeddingOf w (σ.comp (e.symm : L →+* K))
       (AbsoluteValue.Completion.congr e he x) = extensionEmbeddingOf v σ x := by
-    refine DFunLike.congr_fun (eq_extensionEmbeddingOf h (f := (extensionEmbeddingOf w _).comp
+    rw [← eq_extensionEmbeddingOf h (f := (extensionEmbeddingOf w (σ.comp (e.symm : L →+* K))).comp
         (AbsoluteValue.Completion.congr e he : v.Completion →+* w.Completion))
       ((continuous_extensionEmbeddingOf w _).comp (AbsoluteValue.Completion.continuous_congr he))
-      fun y ↦ ?_) x
-    refine (congrArg _ (AbsoluteValue.Completion.congr_algebraMap he y)).trans ?_
-    refine (extensionEmbeddingOf_algebraMap hw _).trans ?_
+      fun y ↦ ?_, RingHom.comp_apply, RingHom.coe_coe]
+    rw [RingHom.comp_apply, RingHom.coe_coe, AbsoluteValue.Completion.congr_algebraMap,
+      extensionEmbeddingOf_algebraMap hw]
     simp
   refine Units.ext ((extensionEmbeddingOf w (σ.comp (e.symm : L →+* K))).injective ?_)
-  refine (hc _).trans ?_
+  rw [Units.coe_map, RingEquiv.toMonoidHom, RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom, hc]
   rcases v.isReal_or_isComplex with hv | hv
   · rw [extensionEmbeddingOf_complexNorm_of_isReal _ hv,
       extensionEmbeddingOf_complexNorm_of_isReal _ ((isReal_comap_iff e).1 (hvw ▸ hv))]

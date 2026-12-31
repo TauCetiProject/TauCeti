@@ -141,9 +141,10 @@ theorem extensionEmbeddingOf_algebraMap_completion (h : mk τ = w) (x : v.Comple
       extensionEmbeddingOf v (τ.comp (algebraMap K L)) x := by
   have hv : mk (τ.comp (algebraMap K L)) = v := by
     rw [← comap_mk, h, LiesOver.comap_eq w v]
-  refine DFunLike.congr_fun (eq_extensionEmbeddingOf hv
+  rw [← eq_extensionEmbeddingOf hv
     (f := (extensionEmbeddingOf w τ).comp (algebraMap v.Completion w.Completion))
-    ((continuous_extensionEmbeddingOf w τ).comp (continuous_algebraMap _ _)) fun y ↦ ?_) x
+    ((continuous_extensionEmbeddingOf w τ).comp (continuous_algebraMap _ _)) fun y ↦ ?_,
+    RingHom.comp_apply]
   rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply K v.Completion w.Completion,
     IsScalarTower.algebraMap_apply K L w.Completion, extensionEmbeddingOf_algebraMap h,
     RingHom.comp_apply]

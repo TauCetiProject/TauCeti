@@ -175,9 +175,10 @@ theorem extensionEmbeddingOf_ofReal (σ : K →+* ℂ) (r : ℝ) :
 /-- **Uniqueness of `ofReal`**: it is the only continuous ring homomorphism from `ℝ` to an
 archimedean completion. -/
 theorem eq_ofReal_of_continuous {f : ℝ →+* w.Completion} (hf : Continuous f) : f = ofReal w :=
-  RingHom.ext fun r ↦ (eq_ofReal_iff w).2 <|
-    DFunLike.congr_fun (Complex.ringHom_eq_ofReal_of_continuous
-      (f := (extensionEmbedding w).comp f) ((isometry_extensionEmbedding w).continuous.comp hf)) r
+  RingHom.ext fun r ↦ (eq_ofReal_iff w).2 <| by
+    rw [← RingHom.comp_apply, Complex.ringHom_eq_ofReal_of_continuous
+      (f := (extensionEmbedding w).comp f) ((isometry_extensionEmbedding w).continuous.comp hf),
+      Complex.ofRealHom_eq_coe]
 
 variable {L : Type*} [Field L] {w' : InfinitePlace L}
 
@@ -185,19 +186,21 @@ variable {L : Type*} [Field L] {w' : InfinitePlace L}
 `ℝ`. -/
 @[simp]
 theorem congr_ofReal {e : K ≃+* L} (h : ∀ x, w' (e x) = w x) (r : ℝ) :
-    AbsoluteValue.Completion.congr e h (ofReal w r) = ofReal w' r :=
-  DFunLike.congr_fun (eq_ofReal_of_continuous
+    AbsoluteValue.Completion.congr e h (ofReal w r) = ofReal w' r := by
+  rw [← eq_ofReal_of_continuous
     (f := (AbsoluteValue.Completion.congr e h : w.Completion →+* w'.Completion).comp (ofReal w))
-    ((AbsoluteValue.Completion.continuous_congr h).comp (continuous_ofReal w))) r
+    ((AbsoluteValue.Completion.continuous_congr h).comp (continuous_ofReal w)),
+    RingHom.comp_apply, RingHom.coe_coe]
 
 /-- For a place `w'` of an extension above `w`, the map of completions is the identity on the copies
 of `ℝ`. -/
 @[simp]
 theorem map_ofReal [Algebra K L] [w'.LiesOver w] (r : ℝ) :
-    AbsoluteValue.Completion.map w.val w'.val (ofReal w r) = ofReal w' r :=
-  DFunLike.congr_fun (eq_ofReal_of_continuous
+    AbsoluteValue.Completion.map w.val w'.val (ofReal w r) = ofReal w' r := by
+  rw [← eq_ofReal_of_continuous
     (f := (AbsoluteValue.Completion.map w.val w'.val).comp (ofReal w))
-    ((AbsoluteValue.Completion.isometry_map _ _).continuous.comp (continuous_ofReal w))) r
+    ((AbsoluteValue.Completion.isometry_map _ _).continuous.comp (continuous_ofReal w)),
+    RingHom.comp_apply]
 
 end Completion
 

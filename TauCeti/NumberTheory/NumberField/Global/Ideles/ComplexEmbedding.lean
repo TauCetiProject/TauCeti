@@ -92,9 +92,10 @@ theorem realIdeleClassMap_apply (v : InfinitePlace K) (r : ℝˣ) :
 
 /-- The homomorphism `ℝˣ → C_K` of an infinite place is injective. -/
 theorem realIdeleClassMap_injective (v : InfinitePlace K) :
-    Function.Injective (realIdeleClassMap v) :=
-  (IdeleClassGroup.ofCompletion_injective (RingOfIntegers.not_isField K) v).comp
-    (Units.map_injective (Completion.ofReal v).injective)
+    Function.Injective (realIdeleClassMap v) := fun r r' h ↦ by
+  rw [realIdeleClassMap_apply, realIdeleClassMap_apply] at h
+  exact Units.map_injective (Completion.ofReal v).injective
+    (IdeleClassGroup.ofCompletion_injective (RingOfIntegers.not_isField K) v h)
 
 /-- An infinite place is determined by its homomorphism `ℝˣ → C_K`. -/
 @[simp]
@@ -140,9 +141,10 @@ theorem complexIdeleClassMap_ofReal {τ : K →+* ℂ} (hτ : ¬ComplexEmbedding
 
 /-- An embedding that is not real gives an injective homomorphism `ℂˣ → C_K`. -/
 theorem complexIdeleClassMap_injective {τ : K →+* ℂ} (hτ : ¬ComplexEmbedding.IsReal τ) :
-    Function.Injective (complexIdeleClassMap τ) :=
-  (IdeleClassGroup.ofCompletion_injective (RingOfIntegers.not_isField K) _).comp
-    (complexNorm_injective τ (isComplex_mk_iff.2 hτ))
+    Function.Injective (complexIdeleClassMap τ) := fun z z' h ↦ by
+  rw [complexIdeleClassMap_apply rfl, complexIdeleClassMap_apply rfl] at h
+  exact complexNorm_injective τ (isComplex_mk_iff.2 hτ)
+    (IdeleClassGroup.ofCompletion_injective (RingOfIntegers.not_isField K) _ h)
 
 /-- An embedding is determined by its homomorphism `ℂˣ → C_K`. -/
 @[simp]
