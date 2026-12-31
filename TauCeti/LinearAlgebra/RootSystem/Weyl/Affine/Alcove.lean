@@ -440,29 +440,26 @@ variable [LinearOrder R] [IsStrictOrderedRing R] {P : RootPairing ι R M N} (b :
 namespace Base
 
 /-- **No affine root hyperplane separates two points of the image of the closed fundamental alcove
-under a map that permutes the affine roots.** Let `f` be a map such that each `αⱼ ∘ f` is a root
-functional plus an integer. For `x`, `y` in the closed fundamental alcove, if `αᵢ` is above the
-integer `m` at `f x`, then it is at least `m` at `f y`. -/
-theorem intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast {f : N → N}
-    (hf : ∀ j, ∃ (j' : ι) (m : ℤ), ∀ x, P.root' j (f x) = P.root' j' x + m)
-    {x y : N} (hx : x ∈ closedFundamentalAlcove P b) (hy : y ∈ closedFundamentalAlcove P b) {i : ι}
+under a map that permutes the affine roots.** More precisely, let `f` be a map such that `αᵢ ∘ f` is
+a root functional plus an integer. For `x`, `y` in the closed fundamental alcove, if `αᵢ` is above
+the integer `m` at `f x`, then it is at least `m` at `f y`. -/
+theorem intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast {f : N → N} {i : ι}
+    (hf : ∃ (j : ι) (n : ℤ), ∀ x, P.root' i (f x) = P.root' j x + n)
+    {x y : N} (hx : x ∈ closedFundamentalAlcove P b) (hy : y ∈ closedFundamentalAlcove P b)
     {m : ℤ} (h : m < P.root' i (f x)) : m ≤ P.root' i (f y) := by
-  obtain ⟨j, n, hn⟩ := hf i
   by_contra! hlt
-  have : (j, m - n) ∈ P.separatingAffineRoots x y := by
-    rw [mem_separatingAffineRoots, Int.cast_sub]
-    constructor <;> linarith [hn x, hn y]
-  simp [separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove hx hy] at this
+  exact (root'_apply_le_intCast_of_separatingAffineRoots_eq_empty hf
+    (separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove hy hx) hlt).not_gt h
 
-/-- Let `f` be a map such that each `αⱼ ∘ f` is a root functional plus an integer. For `x`, `y` in
+/-- Let `f` be a map such that `αᵢ ∘ f` is a root functional plus an integer. For `x`, `y` in
 the closed fundamental alcove, if `αᵢ` is below the integer `m` at `f x`, then it is at most `m` at
 `f y`. -/
-theorem root'_apply_le_intCast_of_exists_root'_apply_eq_add_intCast {f : N → N}
-    (hf : ∀ j, ∃ (j' : ι) (m : ℤ), ∀ x, P.root' j (f x) = P.root' j' x + m)
-    {x y : N} (hx : x ∈ closedFundamentalAlcove P b) (hy : y ∈ closedFundamentalAlcove P b) {i : ι}
-    {m : ℤ} (h : P.root' i (f x) < m) : P.root' i (f y) ≤ m := by
-  by_contra! hlt
-  exact (b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast hf hy hx hlt).not_gt h
+theorem root'_apply_le_intCast_of_exists_root'_apply_eq_add_intCast {f : N → N} {i : ι}
+    (hf : ∃ (j : ι) (n : ℤ), ∀ x, P.root' i (f x) = P.root' j x + n)
+    {x y : N} (hx : x ∈ closedFundamentalAlcove P b) (hy : y ∈ closedFundamentalAlcove P b)
+    {m : ℤ} (h : P.root' i (f x) < m) : P.root' i (f y) ≤ m :=
+  root'_apply_le_intCast_of_separatingAffineRoots_eq_empty hf
+    (separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove hx hy) h
 
 /-- **No affine root hyperplane separates two points of the image of the closed fundamental alcove
 under the affine Weyl group.** For `f` in the affine Weyl group and `x`, `y` in the closed
@@ -471,7 +468,7 @@ theorem intCast_le_root'_apply_of_mem_affineWeylGroup {f : N ≃ᵃ[R] N} (hf : 
     {x y : N} (hx : x ∈ closedFundamentalAlcove P b) (hy : y ∈ closedFundamentalAlcove P b) {i : ι}
     {m : ℤ} (h : m < P.root' i (f x)) : m ≤ P.root' i (f y) :=
   b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast
-    (P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf) hx hy h
+    (P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf i) hx hy h
 
 /-- For `f` in the affine Weyl group and `x`, `y` in the closed fundamental alcove, if `αᵢ` is below
 the integer `m` at `f x`, then it is at most `m` at `f y`. -/
@@ -479,7 +476,7 @@ theorem root'_apply_le_intCast_of_mem_affineWeylGroup {f : N ≃ᵃ[R] N} (hf : 
     {x y : N} (hx : x ∈ closedFundamentalAlcove P b) (hy : y ∈ closedFundamentalAlcove P b) {i : ι}
     {m : ℤ} (h : P.root' i (f x) < m) : P.root' i (f y) ≤ m :=
   b.root'_apply_le_intCast_of_exists_root'_apply_eq_add_intCast
-    (P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf) hx hy h
+    (P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf i) hx hy h
 
 end Base
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 
