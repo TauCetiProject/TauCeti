@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduc
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.Bialgebra.Tensor.Product
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.RingTheory.Kaehler.Section
 
 /-!
 # The cotangent space of a product
@@ -99,24 +100,11 @@ instance projective_cotangentSpace_tensorProduct [Module.Projective R (Cotangent
     Module.Projective R (CotangentSpace R (H₁ ⊗[R] H₂)) :=
   .of_equiv cotangentSpaceTensorProductEquiv.symm
 
-/-- The cotangent space of the trivial group is zero. -/
-theorem subsingleton_cotangentSpace_of_surjective_algebraMap
-    (h : Function.Surjective (algebraMap R H₁)) : Subsingleton (CotangentSpace R H₁) := by
-  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  obtain ⟨a, rfl⟩ := cotangentMap_surjective R H₁ x
-  obtain ⟨r, rfl⟩ := h a
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, cotangentMap_one, smul_zero]
-
 section Finite
 
 universe u w
 
 variable {R : Type u} [CommRing R] {ι : Type*} [Finite ι] {H : ι → CommHopfAlgCat.{max u w} R}
-
-private theorem subsingleton_cotangentSpace_of_algEquiv {X : Type*} [CommRing X] [Bialgebra R X]
-    (e : X ≃ₐ[R] R) : Subsingleton (CotangentSpace R X) :=
-  subsingleton_cotangentSpace_of_surjective_algebraMap fun x ↦
-    ⟨e x, e.injective (by rw [e.commutes, Algebra.algebraMap_self_apply])⟩
 
 /-- The cotangent space of a finite product of groups with finite cotangent spaces is finite. -/
 instance finite_cotangentSpace_iteratedTensorProduct
@@ -124,7 +112,7 @@ instance finite_cotangentSpace_iteratedTensorProduct
     Module.Finite R (CotangentSpace R (CommHopfAlgCat.iteratedTensorProduct.{u, w} R H)) :=
   CommHopfAlgCat.iteratedTensorProduct_induction.{u, w} R H
     (P := fun X ↦ Module.Finite R (CotangentSpace R X))
-    (fun _ e ↦ have := subsingleton_cotangentSpace_of_algEquiv e; inferInstance)
+    (fun _ e ↦ have : Algebra.FormallyUnramified R _ := .of_equiv e.symm; inferInstance)
     (fun X Y _ _ ↦ finite_cotangentSpace_tensorProduct (H₁ := X) (H₂ := Y)) h
 
 /-- The cotangent space of a finite product of groups with projective cotangent spaces is
@@ -134,7 +122,7 @@ instance projective_cotangentSpace_iteratedTensorProduct
     Module.Projective R (CotangentSpace R (CommHopfAlgCat.iteratedTensorProduct.{u, w} R H)) :=
   CommHopfAlgCat.iteratedTensorProduct_induction.{u, w} R H
     (P := fun X ↦ Module.Projective R (CotangentSpace R X))
-    (fun _ e ↦ have := subsingleton_cotangentSpace_of_algEquiv e; inferInstance)
+    (fun _ e ↦ have : Algebra.FormallyUnramified R _ := .of_equiv e.symm; inferInstance)
     (fun X Y _ _ ↦ projective_cotangentSpace_tensorProduct (H₁ := X) (H₂ := Y)) h
 
 end Finite

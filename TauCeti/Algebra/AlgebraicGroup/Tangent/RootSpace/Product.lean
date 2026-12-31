@@ -174,41 +174,12 @@ variable {R : Type u} [CommRing R] {κ : Type*} [Finite κ] [DecidableEq κ]
   {r : κ → ℕ} {n : ℕ} (T : ∀ k, SplitMaximalTorus R (H k) (r k))
   (φ : (∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ))
 
-/-- The inclusion of the character lattice of the factor `k`, written multiplicatively. -/
-private noncomputable def factorCharacter (k : κ) :
-    Multiplicative (ULift.{u} (Fin (r k)) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin n) →₀ ℤ) :=
-  AddMonoidHom.toMultiplicative
-    (φ.toAddMonoidHom.comp (AddMonoidHom.single (fun k ↦ ULift.{u} (Fin (r k)) →₀ ℤ) k))
-
-omit [Finite κ] in
-private theorem factorCharacter_ofAdd (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ) :
-    factorCharacter φ k (.ofAdd α) = .ofAdd (φ (Pi.single k α)) :=
-  rfl
-
-omit [Finite κ] in
-private theorem factorCharacter_injective (k : κ) : Function.Injective (factorCharacter φ k) :=
-  fun _ _ h ↦ congrArg Multiplicative.ofAdd
-    (Pi.single_injective k (φ.injective (congrArg Multiplicative.toAdd h)))
-
-omit [Finite κ] in
-private theorem disjoint_range_factorCharacter :
-    Pairwise fun j k ↦ Disjoint (factorCharacter φ j).range (factorCharacter φ k).range := by
-  refine fun j k h ↦ Subgroup.disjoint_def.2 ?_
-  rintro _ ⟨α, rfl⟩ ⟨β, hβ⟩
-  obtain ⟨α, rfl⟩ := Multiplicative.ofAdd.surjective α
-  obtain ⟨β, rfl⟩ := Multiplicative.ofAdd.surjective β
-  rw [factorCharacter_ofAdd, factorCharacter_ofAdd] at hβ
-  have := congrFun (φ.injective (Multiplicative.ofAdd.injective hβ)) j
-  rw [Pi.single_eq_of_ne h, Pi.single_eq_same] at this
-  rw [← this, ofAdd_zero, map_one]
-
 omit [∀ k, Module.Projective R (Bialgebra.CotangentSpace R (H k))] in
 private theorem pi_coordinateMap_comp_includeFactor (k : κ) :
     (pi T φ).coordinateMap.hom.comp (includeFactor.{u, u} R H k).hom =
-      (MonoidAlgebra.mapDomainBialgHom R (factorCharacter φ k)).comp (T k).coordinateMap.hom := by
-  have h : (SplitTorus.piInclusion φ k).hom.hom = factorCharacter φ k :=
-    MonoidHom.ext fun α ↦ SplitTorus.piInclusion_ofAdd φ k α.toAdd
-  exact h ▸ congrArg CommHopfAlgCat.Hom.hom (includeFactor_pi_coordinateMap T φ k)
+      (MonoidAlgebra.mapDomainBialgHom R (SplitTorus.piInclusion φ k).hom.hom).comp
+        (T k).coordinateMap.hom :=
+  congrArg CommHopfAlgCat.Hom.hom (includeFactor_pi_coordinateMap T φ k)
 
 /-- **The root spaces of a product.** For a nonzero character `α` of the torus `T k`, the weight
 space of the product torus at `α`, extended by zero to the other factors, is the weight space of
@@ -217,10 +188,11 @@ theorem adjointWeightSpace_pi_single (k : κ) {α : ULift.{u} (Fin (r k)) →₀
     adjointWeightSpace (pi T φ).coordinateMap.hom (.ofAdd (φ (Pi.single k α))) =
       (adjointWeightSpace (T k).coordinateMap.hom (.ofAdd α)).map
         (dualCotangentMap (projectFactor.{u, u} R H k).hom) :=
-  adjointWeightSpace_eq_map_dualCotangentMap_projectFactor
-    (pi_coordinateMap_comp_includeFactor T φ) (factorCharacter_injective φ k)
-    (fun _ h ↦ disjoint_range_factorCharacter φ h)
-    (α := Multiplicative.ofAdd (α := ULift.{u} (Fin (r k)) →₀ ℤ) α) (mt ofAdd_eq_one.1 hα)
+  (congrArg (adjointWeightSpace _) (SplitTorus.piInclusion_ofAdd φ k α)).symm.trans <|
+    adjointWeightSpace_eq_map_dualCotangentMap_projectFactor
+      (pi_coordinateMap_comp_includeFactor T φ) (SplitTorus.piInclusion_injective φ k)
+      (fun _ h ↦ SplitTorus.disjoint_range_piInclusion φ h)
+      (α := Multiplicative.ofAdd (α := ULift.{u} (Fin (r k)) →₀ ℤ) α) (mt ofAdd_eq_one.1 hα)
 
 /-- **The nontrivial weights of a product** are the nontrivial weights of the factors, extended by
 zero. -/
@@ -228,9 +200,15 @@ theorem mem_nontrivialAdjointWeights_pi_iff {χ : ULift.{u} (Fin n) →₀ ℤ} 
     Multiplicative.ofAdd χ ∈ nontrivialAdjointWeights (pi T φ).coordinateMap.hom ↔
       ∃ (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ),
         Multiplicative.ofAdd α ∈ nontrivialAdjointWeights (T k).coordinateMap.hom ∧
-          φ (Pi.single k α) = χ :=
-  mem_nontrivialAdjointWeights_iff_exists_factor (pi_coordinateMap_comp_includeFactor T φ)
-    (factorCharacter_injective φ)
+          φ (Pi.single k α) = χ := by
+  refine (mem_nontrivialAdjointWeights_iff_exists_factor (pi_coordinateMap_comp_includeFactor T φ)
+    (SplitTorus.piInclusion_injective φ)).trans (exists_congr fun k ↦ ⟨?_, ?_⟩)
+  · rintro ⟨(α : Multiplicative (_ →₀ ℤ)), hα, h⟩
+    obtain ⟨α, rfl⟩ := Multiplicative.ofAdd.surjective α
+    exact ⟨α, hα, Multiplicative.ofAdd.injective
+      ((SplitTorus.piInclusion_ofAdd φ k α).symm.trans h)⟩
+  · rintro ⟨α, hα, rfl⟩
+    exact ⟨_, hα, SplitTorus.piInclusion_ofAdd φ k α⟩
 
 /-- A character of the factor `k`, extended by zero, is a nontrivial weight of the product exactly
 when it is a nontrivial weight of the factor. -/

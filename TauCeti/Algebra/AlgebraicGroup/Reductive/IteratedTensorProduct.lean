@@ -41,19 +41,11 @@ universe u
 group, is reductive. -/
 theorem reductiveCommHopfAlgPropertyOver_of_surjective_algebraMap {R : Type u} [CommRing R]
     {H : FiniteTypeCommHopfAlgCat.{u, u} R} (hH : Function.Surjective (algebraMap R H)) :
-    reductiveCommHopfAlgPropertyOver R H := by
+    reductiveCommHopfAlgPropertyOver R H :=
   -- The trivial group is the split torus of rank zero.
-  let G := SplitTorus.characterGroup (ULift.{u} (Fin 0))
-  have hT : Function.Surjective (algebraMap R (DiagonalizableGroup.coordinateRing R G)) := by
-    have : Subsingleton G := inferInstanceAs (Subsingleton (Multiplicative (_ →₀ ℤ)))
-    let _ : Unique G := uniqueOfSubsingleton 1
-    let e : DiagonalizableGroup.coordinateRing R G ≃ₐ[R] R := MonoidAlgebra.uniqueAlgEquiv R G
-    exact fun x ↦ ⟨e x, by
-      rw [← e.symm.commutes, Algebra.algebraMap_self_apply, e.symm_apply_apply]⟩
-  let i : DiagonalizableGroup.coordinateRing R G ≅ H := ObjectProperty.isoMk _ <|
-    _root_.CommHopfAlgCat.isoMk <| (Bialgebra.counitBialgEquivOfSurjective hT).trans
-      (Bialgebra.counitBialgEquivOfSurjective hH).symm
-  exact (reductiveCommHopfAlgPropertyOver R).prop_of_iso i
+  (reductiveCommHopfAlgPropertyOver R).prop_of_iso
+    (rankZeroSplitTorusIso R ≪≫ ObjectProperty.isoMk _
+      (_root_.CommHopfAlgCat.isoMk (Bialgebra.counitBialgEquivOfSurjective hH).symm))
     (SplitTorus.reductiveCommHopfAlgPropertyOver_coordinateRing R 0)
 
 /-- **A finite product of reductive group schemes over a ring is reductive.** The product of the

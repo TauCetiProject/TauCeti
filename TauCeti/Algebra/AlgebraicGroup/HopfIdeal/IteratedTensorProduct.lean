@@ -104,31 +104,22 @@ theorem kerOfSurjective_iteratedTensorProductMap_mkQuotient (I : ∀ i, HopfIdea
         (iteratedTensorProductMap_surjective.{u, w} R _ fun _ ↦ mkQuotient_surjective _ _) =
       pi.{u, w} I := by
   rw [kerOfSurjective_iteratedTensorProductMap _ fun _ ↦ mkQuotient_surjective _ _]
-  refine congrArg pi (funext fun i ↦ HopfIdeal.ext fun x ↦ ?_)
-  rw [mem_kerOfSurjective, mkQuotient_eq_zero_iff]
+  simp only [hom_mkQuotient, kerOfSurjective_mkBialgHom]
 
 /-- **The coordinate algebra of a product of closed subgroups** is the tensor product of those of
 the factors. -/
 noncomputable def quotientPiIso (I : ∀ i, HopfIdeal R (H i)) :
     quotient (iteratedTensorProduct.{u, w} R H) (pi.{u, w} I) ≅
       iteratedTensorProduct.{u, w} R fun i ↦ quotient (H i) (I i) :=
-  eqToIso (congrArg _ (kerOfSurjective_iteratedTensorProductMap_mkQuotient I).symm) ≪≫
-    Hom.quotientKerOfSurjectiveIso _
-      (iteratedTensorProductMap_surjective.{u, w} R _ fun _ ↦ mkQuotient_surjective _ _)
+  Hom.quotientIsoOfKerOfSurjectiveEq _ _ (kerOfSurjective_iteratedTensorProductMap_mkQuotient I)
 
 /-- The identification of the coordinate algebra of a product of closed subgroups is induced by the
 product of the quotient maps. -/
 @[reassoc (attr := simp)]
 theorem mkQuotient_quotientPiIso_hom (I : ∀ i, HopfIdeal R (H i)) :
     mkQuotient (iteratedTensorProduct.{u, w} R H) (pi.{u, w} I) ≫ (quotientPiIso I).hom =
-      iteratedTensorProductMap.{u, w} R fun i ↦ mkQuotient (H i) (I i) := by
-  have h (J : HopfIdeal R (iteratedTensorProduct.{u, w} R H)) (hJ : pi.{u, w} I = J) :
-      mkQuotient _ (pi.{u, w} I) ≫ eqToHom (congrArg (quotient _) hJ) = mkQuotient _ J := by
-    subst hJ
-    exact Category.comp_id _
-  rw [quotientPiIso, Iso.trans_hom, eqToIso.hom, ← Category.assoc, h _
-    (kerOfSurjective_iteratedTensorProductMap_mkQuotient I).symm,
-    Hom.mkQuotient_comp_quotientKerOfSurjectiveIso_hom]
+      iteratedTensorProductMap.{u, w} R fun i ↦ mkQuotient (H i) (I i) :=
+  Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom _ _ _
 
 /-! ### Intersections with the factors and projections to them -/
 
