@@ -21,16 +21,14 @@ Schützenberger's theorem holds for them: for a shape with `n` cells, `ε` and `
 
 ## Main definitions
 
-* `TauCeti.StandardYoungTableau.promotion μ`, `TauCeti.StandardYoungTableau.evacuation μ`,
-  `TauCeti.StandardYoungTableau.dualEvacuation μ`: the operators `∂`, `ε` and `ε*` on the standard
-  tableaux of shape `μ`.
+* `YoungDiagram.promotion μ`, `YoungDiagram.evacuation μ`, `YoungDiagram.dualEvacuation μ`: the
+  operators `∂`, `ε` and `ε*` on the standard tableaux of shape `μ`.
 
 ## Main results
 
-* `TauCeti.StandardYoungTableau.evacuation_mul_self`,
-  `TauCeti.StandardYoungTableau.dualEvacuation_mul_self`,
-  `TauCeti.StandardYoungTableau.promotion_pow_card_eq_dualEvacuation_mul_evacuation`,
-  `TauCeti.StandardYoungTableau.promotion_mul_evacuation_mul_promotion`: Schützenberger's theorem.
+* `YoungDiagram.evacuation_mul_self`, `YoungDiagram.dualEvacuation_mul_self`,
+  `YoungDiagram.promotion_pow_card_eq_dualEvacuation_mul_evacuation`,
+  `YoungDiagram.promotion_mul_evacuation_mul_promotion`: Schützenberger's theorem.
 
 ## References
 
@@ -42,11 +40,9 @@ Schützenberger's theorem holds for them: for a shape with `n` cells, `ε` and `
 
 public section
 
-namespace TauCeti.StandardYoungTableau
+namespace YoungDiagram
 
-open Equiv
-
-section Defs
+open Equiv TauCeti TauCeti.StandardYoungTableau
 
 variable (μ : YoungDiagram)
 
@@ -64,6 +60,15 @@ noncomputable def evacuation : Perm (StandardYoungTableau μ) :=
 the poset of cells of `μ`. -/
 noncomputable def dualEvacuation : Perm (StandardYoungTableau μ) :=
   linearExtensionEquiv.symm.permCongrHom (LinExt.dualEvacuation ↥μ.cells μ.card)
+
+theorem promotion_def : promotion μ =
+    linearExtensionEquiv.symm.permCongrHom (LinExt.promotion ↥μ.cells μ.card) := (rfl)
+
+theorem evacuation_def : evacuation μ =
+    linearExtensionEquiv.symm.permCongrHom (LinExt.evacuation ↥μ.cells μ.card) := (rfl)
+
+theorem dualEvacuation_def : dualEvacuation μ =
+    linearExtensionEquiv.symm.permCongrHom (LinExt.dualEvacuation ↥μ.cells μ.card) := (rfl)
 
 /-- **Schützenberger's theorem** for tableaux: evacuation is an involution. -/
 @[simp]
@@ -103,28 +108,30 @@ theorem promotion_mul_evacuation_mul_promotion :
     promotion μ * evacuation μ * promotion μ = evacuation μ := by
   rw [promotion, evacuation, ← map_mul, ← map_mul, LinExt.promotion_mul_evacuation_mul_promotion]
 
-/-- The dual form of `TauCeti.StandardYoungTableau.promotion_mul_evacuation_mul_promotion`:
+/-- The dual form of `YoungDiagram.promotion_mul_evacuation_mul_promotion`:
 `∂ ∘ ε* ∘ ∂ = ε*`. -/
 theorem promotion_mul_dualEvacuation_mul_promotion :
     promotion μ * dualEvacuation μ * promotion μ = dualEvacuation μ := by
   rw [promotion, dualEvacuation, ← map_mul, ← map_mul,
     LinExt.promotion_mul_dualEvacuation_mul_promotion]
 
-end Defs
+end YoungDiagram
+
+namespace TauCeti.StandardYoungTableau
 
 variable {μ : YoungDiagram} (T : StandardYoungTableau μ)
 
 /-- The linear extension of the promotion of a tableau is the promotion of its linear extension. -/
 @[simp]
 theorem linearExtensionEquiv_promotion :
-    linearExtensionEquiv (promotion μ T) = LinExt.promotion _ _ (linearExtensionEquiv T) := by
-  simp [promotion]
+    linearExtensionEquiv (μ.promotion T) = LinExt.promotion _ _ (linearExtensionEquiv T) := by
+  simp [YoungDiagram.promotion_def]
 
 /-- The linear extension of the inverse promotion of a tableau is the inverse promotion of its
 linear extension. -/
 @[simp]
 theorem linearExtensionEquiv_promotion_symm :
-    linearExtensionEquiv ((promotion μ).symm T) =
+    linearExtensionEquiv (μ.promotion.symm T) =
       (LinExt.promotion _ _).symm (linearExtensionEquiv T) := by
   rw [Equiv.eq_symm_apply, ← linearExtensionEquiv_promotion, Equiv.apply_symm_apply]
 
@@ -132,33 +139,33 @@ theorem linearExtensionEquiv_promotion_symm :
 extension. -/
 @[simp]
 theorem linearExtensionEquiv_evacuation :
-    linearExtensionEquiv (evacuation μ T) = LinExt.evacuation _ _ (linearExtensionEquiv T) := by
-  simp [evacuation]
+    linearExtensionEquiv (μ.evacuation T) = LinExt.evacuation _ _ (linearExtensionEquiv T) := by
+  simp [YoungDiagram.evacuation_def]
 
 /-- The linear extension of the dual evacuation of a tableau is the dual evacuation of its linear
 extension. -/
 @[simp]
 theorem linearExtensionEquiv_dualEvacuation :
-    linearExtensionEquiv (dualEvacuation μ T) =
+    linearExtensionEquiv (μ.dualEvacuation T) =
       LinExt.dualEvacuation _ _ (linearExtensionEquiv T) := by
-  simp [dualEvacuation]
+  simp [YoungDiagram.dualEvacuation_def]
 
 @[simp]
-theorem evacuation_evacuation : evacuation μ (evacuation μ T) = T :=
-  congr($(evacuation_mul_self μ) T)
+theorem evacuation_evacuation : μ.evacuation (μ.evacuation T) = T :=
+  congr($(μ.evacuation_mul_self) T)
 
 @[simp]
-theorem dualEvacuation_dualEvacuation : dualEvacuation μ (dualEvacuation μ T) = T :=
-  congr($(dualEvacuation_mul_self μ) T)
+theorem dualEvacuation_dualEvacuation : μ.dualEvacuation (μ.dualEvacuation T) = T :=
+  congr($(μ.dualEvacuation_mul_self) T)
 
 @[simp]
 theorem promotion_evacuation_promotion :
-    promotion μ (evacuation μ (promotion μ T)) = evacuation μ T :=
-  congr($(promotion_mul_evacuation_mul_promotion μ) T)
+    μ.promotion (μ.evacuation (μ.promotion T)) = μ.evacuation T :=
+  congr($(μ.promotion_mul_evacuation_mul_promotion) T)
 
 @[simp]
 theorem promotion_dualEvacuation_promotion :
-    promotion μ (dualEvacuation μ (promotion μ T)) = dualEvacuation μ T :=
-  congr($(promotion_mul_dualEvacuation_mul_promotion μ) T)
+    μ.promotion (μ.dualEvacuation (μ.promotion T)) = μ.dualEvacuation T :=
+  congr($(μ.promotion_mul_dualEvacuation_mul_promotion) T)
 
 end TauCeti.StandardYoungTableau

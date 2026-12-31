@@ -143,7 +143,7 @@ private theorem shapeTriangle_zero_left_of_foldl_tau_range {m : ℕ} (hm : m < �
     obtain ⟨V, hV⟩ := linearExtensionEquiv.surjective
       ((range m).foldl LinExt.tau (linearExtensionEquiv T))
     replace ih := ih (by omega) hV
-    rw [range_succ, foldl_append, foldl_cons, foldl_nil, ← hV] at hU
+    rw [range_succ, foldl_concat, ← hV] at hU
     obtain rfl | hj := eq_or_ne j (m + 1)
     · rw [ite_eq_left le_rfl]
       refine shapeTriangle_zero_left_of_tau hU fun ν => ?_
@@ -179,9 +179,8 @@ private theorem shapeTriangle_zero_left_of_foldl_tau_flatMap {r : ℕ} (hr : r <
   | succ r ih =>
     obtain ⟨V, hV⟩ := linearExtensionEquiv.surjective
       ((range (r + 1)).foldl LinExt.tau (linearExtensionEquiv T))
-    rw [range_succ, reverse_append, reverse_singleton, singleton_append, flatMap_cons,
-      foldl_append, ← hV] at hU
-    rw [ih (by omega) hU]
+    rw [range_succ] at hU
+    rw [ih (by omega) (by simpa [← hV] using hU)]
     obtain hj | rfl | hj := lt_trichotomy j (r + 2)
     · rw [ite_eq_left (by omega), ite_eq_left (by omega),
         shapeTriangle_of_foldl_tau_range hr hV _ le_rfl, ← Nat.sub_add_comm (by omega)]
@@ -198,7 +197,7 @@ cells, the diagram at `(k, j)` in the triangle of `∂T` is the one at `(k + 1, 
 triangle of `T`. -/
 @[simp]
 theorem shapeTriangle_promotion (k : ℕ) {j : ℕ} (hj : j < μ.card) :
-    (promotion μ T).shapeTriangle k j = T.shapeTriangle (k + 1) (j + 1) :=
+    (μ.promotion T).shapeTriangle k j = T.shapeTriangle (k + 1) (j + 1) :=
   shapeTriangle_of_foldl_tau_range (m := μ.card - 1) (by omega)
     (by rw [linearExtensionEquiv_promotion, LinExt.promotion_apply]) k (by omega)
 
@@ -206,9 +205,9 @@ theorem shapeTriangle_promotion (k : ℕ) {j : ℕ} (hj : j < μ.card) :
 `(k, j)` in the triangle of `εT` is the one at `(n - j, n - k)` in the triangle of `T`. -/
 @[simp]
 theorem shapeTriangle_evacuation (k j : ℕ) :
-    (evacuation μ T).shapeTriangle k j = T.shapeTriangle (μ.card - j) (μ.card - k) := by
+    (μ.evacuation T).shapeTriangle k j = T.shapeTriangle (μ.card - j) (μ.card - k) := by
   obtain ⟨E, hE, -⟩ := T.existsUnique_shapeTriangle_reflect
-  have hT : evacuation μ T = E := eq_iff_forall_shapeTriangle_zero_left_eq.mpr fun j hj => by
+  have hT : μ.evacuation T = E := eq_iff_forall_shapeTriangle_zero_left_eq.mpr fun j hj => by
     have h := shapeTriangle_zero_left_of_foldl_tau_flatMap (T := T) (r := μ.card - 1) (by omega)
       (by rw [linearExtensionEquiv_evacuation, LinExt.evacuation_apply]) j
     rw [Nat.sub_add_cancel (by omega), ite_eq_left hj.le] at h
@@ -218,14 +217,14 @@ theorem shapeTriangle_evacuation (k j : ℕ) :
 /-- **Evacuation by insertion**: the rows of `εT` are those of the insertion tableau of the reverse
 complement of the reading word of `T`, in which the letters `x` are replaced by `n - 1 - x` and the
 result is read backwards. Here `n` is the number of cells. -/
-theorem toRows_evacuation : (evacuation μ T).toRows =
+theorem toRows_evacuation : (μ.evacuation T).toRows =
     (robinsonSchensted (T.toRows.rowsKnuthReadingWord.map Fin.rev).reverse).1 :=
   forall_shapeTriangle_eq_reflect_iff.mp fun k j _ _ => T.shapeTriangle_evacuation k j
 
 /-- **The labels of the promotion**: for `j` less than the number of cells, the cells labelled below
 `j` in `∂T` are those of the diagram at `(1, j + 1)` in the triangle of `T`. -/
 theorem promotion_apply_lt_iff (c : ↥μ.cells) {j : ℕ} (hj : j < μ.card) :
-    (promotion μ T c : ℕ) < j ↔ (c : ℕ × ℕ) ∈ T.shapeTriangle 1 (j + 1) := by
+    (μ.promotion T c : ℕ) < j ↔ (c : ℕ × ℕ) ∈ T.shapeTriangle 1 (j + 1) := by
   have h := congr((c : ℕ × ℕ) ∈ $(T.shapeTriangle_promotion 0 hj))
   rw [mem_shapeTriangle_zero_left, zero_add] at h
   simpa using h
@@ -233,7 +232,7 @@ theorem promotion_apply_lt_iff (c : ↥μ.cells) {j : ℕ} (hj : j < μ.card) :
 /-- **The labels of the evacuation**: for a tableau `T` with `n` cells, the cells labelled below `j`
 in `εT` are those of the diagram at `(n - j, n)` in the triangle of `T`. -/
 theorem evacuation_apply_lt_iff (c : ↥μ.cells) (j : ℕ) :
-    (evacuation μ T c : ℕ) < j ↔ (c : ℕ × ℕ) ∈ T.shapeTriangle (μ.card - j) μ.card := by
+    (μ.evacuation T c : ℕ) < j ↔ (c : ℕ × ℕ) ∈ T.shapeTriangle (μ.card - j) μ.card := by
   have h := congr((c : ℕ × ℕ) ∈ $(T.shapeTriangle_evacuation 0 j))
   rw [mem_shapeTriangle_zero_left, Nat.sub_zero] at h
   simpa using h
