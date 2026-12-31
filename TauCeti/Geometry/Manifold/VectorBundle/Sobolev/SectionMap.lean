@@ -114,10 +114,7 @@ private theorem exists_sectionMapL : ∃ L : SobolevSection B μ p k →L[ℝ] S
     (hf := hφ) (hfs := hφs) (w := bundleMapL B hB hc μ p k w) (s := fun y ↦ c y (s y))
     (chartValueL_bundleMapL_ae_coord hs)
   rw [funext (hTcr s)]
-  exact fun i ↦ (A.ae_eq_sectionChartData_coord_iff μ).1
-    (SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord
-      (hf := A.isCoeffMap_ofBaseSet_bundleMap hA hr) (fun i ↦
-        ((A.ofBaseSet hA).ae_eq_sectionChartData_coord_iff μ).2 (h i)) i)
+  exact Represents.mapL (A.isCoeffMap_ofBaseSet_bundleMap hA hr) h
 
 /-- **Smooth maps of sections act on Sobolev sections.** The continuous linear map
 `W^{k,p}(N, V) → W^{k,p}(M, W)` induced by a smooth map of sections `T` covering a surjective local
