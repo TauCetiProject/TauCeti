@@ -156,6 +156,9 @@ theorem toSection_left (q : A →ₐ[R] R) :
     q.toSection.left = Spec.map (CommRingCat.ofHom (q : A →+* R)) := by
   have h := congrArg Over.Hom.left q.toUnit_comp_toSection
   rw [Over.comp_left, algSpec_map_left, Over.toUnit_left] at h
+  -- Expose the ring map of `q` in the under-category projection left by `algSpec_map_left`.
+  simp only [commAlgCatEquivUnder, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom,
+    AlgHom.toUnder, Under.homMk_right] at h
   -- The structure morphism of `Spec R` over itself is `Spec.map` of `algebraMap R R`, which is the
   -- identity by definition.
   have h₁ : ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))).hom = 𝟙 _ :=
