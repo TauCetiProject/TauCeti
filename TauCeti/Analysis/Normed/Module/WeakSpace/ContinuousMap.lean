@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Topology.ContinuousMap.Compact
+import TauCeti.Analysis.Normed.Module.WeakSpace.DoubleLimit
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Dual
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.Topology.ContinuousMap.DoubleLimit
-import TauCeti.Topology.MapClusterPt
 
 /-!
 # Weak convergence and weak compactness in `C(K)`
@@ -43,8 +43,8 @@ The space `K` need not be Hausdorff.
 * `TauCeti.isCompact_closure_toWeakSpace_iff_isBounded_and_forall_exists_subseq`: a set is
   relatively weakly compact iff it is norm bounded and each of its sequences has a subsequence
   converging pointwise to a continuous function.
-* `IsCompact.iterated_limits_eq_of_closure_toWeakSpace`: iterated limits agree on relatively weakly
-  compact sets.
+* `IsCompact.iterated_limits_eval_eq_of_closure_toWeakSpace`: iterated limits of point evaluations
+  agree on relatively weakly compact sets.
 * `Dense.isCompact_closure_toWeakSpace_iff_forall_tendsto`: Grothendieck's criterion.
 
 ## References
@@ -129,24 +129,19 @@ theorem TauCeti.isCompact_closure_toWeakSpace_iff_isBounded_and_forall_exists_su
       ⟨hS.subset (range_subset_iff.2 fun n ↦ hf (σ n)), hlim⟩⟩
 
 /-- If `S ⊆ C(K, 𝕜)` has weakly compact closure, with `K` compact, then the iterated limits of
-`f n (x m)` agree whenever they exist, for all sequences `f` in `S` and `x` in `K`. -/
-theorem IsCompact.iterated_limits_eq_of_closure_toWeakSpace {S : Set C(K, 𝕜)}
-    (hS : IsCompact (closure (toWeakSpace 𝕜 C(K, 𝕜) '' S))) {f : ℕ → C(K, 𝕜)}
-    (hf : ∀ n, f n ∈ S) {x : ℕ → K} {u v : ℕ → 𝕜} {a b : 𝕜}
-    (hu : ∀ n, Tendsto (fun m ↦ f n (x m)) atTop (𝓝 (u n))) (ha : Tendsto u atTop (𝓝 a))
-    (hv : ∀ m, Tendsto (fun n ↦ f n (x m)) atTop (𝓝 (v m))) (hb : Tendsto v atTop (𝓝 b)) :
-    a = b := by
-  obtain ⟨g, σ, hσ, hg⟩ :=
-    (TauCeti.isCompact_closure_toWeakSpace_iff_isBounded_and_forall_exists_subseq.1 hS).2 f hf
-  -- Both limits are the value of `g` at a cluster point `y` of `x`.
-  obtain ⟨y, -, hy⟩ := isCompact_univ.exists_mapClusterPt (f := atTop) (u := x) (by simp)
-  have hval (h : C(K, 𝕜)) {c : 𝕜} (hc : Tendsto (fun m ↦ h (x m)) atTop (𝓝 c)) : h y = c :=
-    hc.mapClusterPt_iff_eq.1 (hy.continuousAt_comp h.continuous.continuousAt)
-  have hga : g y = a := tendsto_nhds_unique (hg y) <| by
-    simpa only [Function.comp_def, hval _ (hu _)] using ha.comp hσ.tendsto_atTop
-  have hgv : (fun m ↦ g (x m)) = v :=
-    funext fun m ↦ tendsto_nhds_unique (hg (x m)) ((hv m).comp hσ.tendsto_atTop)
-  exact hga.symm.trans (hval g (hgv ▸ hb))
+`f n (x m)` agree whenever they exist, for all families `f` in `S` and `x` in `K`. This is
+`IsCompact.iterated_limits_eq_of_closure_toWeakSpace` for the point evaluations. -/
+theorem IsCompact.iterated_limits_eval_eq_of_closure_toWeakSpace {S : Set C(K, 𝕜)}
+    (hS : IsCompact (closure (toWeakSpace 𝕜 C(K, 𝕜) '' S))) {ι κ : Type*} {l : Filter ι} [l.NeBot]
+    {l' : Filter κ} [l'.NeBot] {f : ι → C(K, 𝕜)} (hf : ∀ n, f n ∈ S) {x : κ → K} {u : ι → 𝕜}
+    {v : κ → 𝕜} {a b : 𝕜}
+    (hu : ∀ n, Tendsto (fun m ↦ f n (x m)) l' (𝓝 (u n))) (ha : Tendsto u l (𝓝 a))
+    (hv : ∀ m, Tendsto (fun n ↦ f n (x m)) l (𝓝 (v m))) (hb : Tendsto v l' (𝓝 b)) :
+    a = b :=
+  hS.iterated_limits_eq_of_closure_toWeakSpace hf (φ := fun m ↦ ContinuousMap.evalCLM 𝕜 (x m))
+    (isBounded_iff_forall_norm_le.2 ⟨1, forall_mem_range.2 fun m ↦
+      ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun h ↦ by
+        simpa using h.norm_coe_le_norm (x m)⟩) hu ha hv hb
 
 /-- **Grothendieck's double-limit criterion.** Let `K` be compact, `D ⊆ K` dense and `S ⊆ C(K, 𝕜)`
 bounded. Then `S` has weakly compact closure if and only if, for all sequences `f` in `S` and `x` in
@@ -161,7 +156,7 @@ theorem Dense.isCompact_closure_toWeakSpace_iff_forall_tendsto {D : Set K} (hD :
           (∀ m, Tendsto (fun n ↦ f n (x m)) atTop (𝓝 (v m))) → Tendsto v atTop (𝓝 b) →
           a = b := by
   refine ⟨fun h f x hf _ u v a b hu ha hv hb ↦
-    h.iterated_limits_eq_of_closure_toWeakSpace hf hu ha hv hb, fun h ↦ ?_⟩
+    h.iterated_limits_eval_eq_of_closure_toWeakSpace hf hu ha hv hb, fun h ↦ ?_⟩
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hS
   exact TauCeti.isCompact_closure_toWeakSpace_iff_isBounded_and_forall_exists_subseq.2
     ⟨hS, fun f hf ↦ (isCompact_closedBall (0 : 𝕜) C).exists_subseq_tendsto_of_iterated_limits_eq

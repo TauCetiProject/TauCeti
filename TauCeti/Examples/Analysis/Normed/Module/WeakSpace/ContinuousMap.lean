@@ -15,7 +15,7 @@ public import TauCeti.Analysis.Normed.Module.WeakSpace.ContinuousMap
 On the compact space `ℕ∞`, homeomorphic to `{0} ∪ {1 / n | n ≥ 1}`, the step functions
 `step n = 1_{[n, ∞]}` are continuous and bounded by one. Along the points `m : ℕ`,
 `limₙ limₘ step n m = 1` while `limₘ limₙ step n m = 0`. So
-`IsCompact.iterated_limits_eq_of_closure_toWeakSpace` shows that they do not form a relatively
+`IsCompact.iterated_limits_eval_eq_of_closure_toWeakSpace` shows that they do not form a relatively
 weakly compact subset of `C(ℕ∞, ℂ)`. Their pointwise limit, the indicator of `{∞}`, is not
 continuous.
 -/
@@ -47,7 +47,7 @@ theorem step_apply (n : ℕ) (x : ℕ∞) : step n x = if (n : ℕ∞) ≤ x the
 theorem not_isCompact_closure_toWeakSpace_range_step :
     ¬ IsCompact (closure (toWeakSpace ℂ C(ℕ∞, ℂ) '' range step)) := fun h ↦ by
   refine one_ne_zero (α := ℂ) <|
-    h.iterated_limits_eq_of_closure_toWeakSpace (f := step)
+    h.iterated_limits_eval_eq_of_closure_toWeakSpace (l := atTop) (l' := atTop) (f := step)
       mem_range_self (x := fun m : ℕ ↦ (m : ℕ∞)) (u := 1) (v := 0) (fun n ↦ ?_)
       tendsto_const_nhds (fun m ↦ ?_) tendsto_const_nhds
   · refine tendsto_const_nhds.congr' ?_
