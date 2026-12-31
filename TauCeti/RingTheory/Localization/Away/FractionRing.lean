@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
@@ -33,9 +32,7 @@ version of Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`.
   `algebraMap R K` along the localization;
 * `Localization.Away.isScalarTower_of_isFractionRing : IsScalarTower R (Localization.Away f) K`,
   saying that lift extends `algebraMap R K`;
-* `Localization.Away.isFractionRing : IsFractionRing (Localization.Away f) K`;
-* `IsLocalization.Away.isFractionRing_of_forall_dvd_pow`: if every non-zero-divisor of `R` divides a
-  power of `f`, the localization of `R` away from `f` is itself a fraction ring of `R`.
+* `Localization.Away.isFractionRing : IsFractionRing (Localization.Away f) K`.
 -/
 
 public section
@@ -69,14 +66,5 @@ theorem isFractionRing (hf : f ∈ nonZeroDivisors R) :
   (Submonoid.powers f).isFractionRing_of_isLocalization _ _
 
 end Localization.Away
-
-/-- If every non-zero-divisor of `R` divides a power of the non-zero-divisor `f`, then the
-localization of `R` away from `f` is a fraction ring of `R`. -/
-theorem IsLocalization.Away.isFractionRing_of_forall_dvd_pow {R C : Type*} [CommSemiring R]
-    [CommSemiring C] [Algebra R C] {f : R} [IsLocalization.Away f C] (hf : f ∈ nonZeroDivisors R)
-    (hdvd : ∀ a ∈ nonZeroDivisors R, ∃ n : ℕ, a ∣ f ^ n) : IsFractionRing R C :=
-  IsLocalization.of_le_of_exists_dvd (.powers f) _ (Submonoid.powers_le.mpr hf) fun a ha ↦
-    have ⟨n, hn⟩ := hdvd a ha
-    ⟨f ^ n, pow_mem (Submonoid.mem_powers f) n, hn⟩
 
 end

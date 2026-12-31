@@ -16,7 +16,7 @@ import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.Depth.WeaklyRegular
 import TauCeti.RingTheory.IntegralClosure.GoingDown
-import TauCeti.RingTheory.Localization.Away.FractionRing
+import TauCeti.RingTheory.Localization.DimensionOne
 import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.QuasiFinite.Height
 
@@ -180,8 +180,8 @@ theorem isFractionRing_of_eq_puncturedSpectrum {A : Type u} [CommRing A] [IsLoca
   have := TauCeti.AlgebraicGeometry.Spec.isLocalization_away_of_eq_basicOpen
     (hU.trans (puncturedSpectrum_eq_basicOpen A
       (radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim htm ht)))
-  exact IsLocalization.Away.isFractionRing_of_forall_dvd_pow ht fun _ ha ↦
-    exists_dvd_pow_of_ringKrullDim_le_one hdim ha htm
+  exact (Submonoid.isLocalization_iff_isFractionRing_of_ringKrullDim_le_one (.powers t) hdim
+    (Submonoid.powers_le.mpr ht) ⟨t, Submonoid.mem_powers t, (mem_maximalIdeal t).mp htm⟩ _).mp this
 
 variable (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
 

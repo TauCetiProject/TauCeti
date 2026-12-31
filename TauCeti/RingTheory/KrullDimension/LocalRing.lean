@@ -16,7 +16,8 @@ import TauCeti.RingTheory.Jacobson.Associated
 A non-zero-divisor `x` in the maximal ideal of a local ring of dimension at most one generates an
 ideal whose radical is the maximal ideal. For a local domain of dimension one this is the other half
 of Mathlib's characterisation `ringKrullDim_eq_one_iff_of_isLocalRing_isDomain`, which gives only
-that the radical contains the maximal ideal.
+that the radical contains the maximal ideal. This and the resulting divisibility hold for local
+semirings.
 
 ## Main results
 
@@ -37,15 +38,11 @@ namespace TauCeti
 
 open _root_.IsLocalRing
 
-universe u
-
-variable {A : Type u} [CommRing A] [IsLocalRing A]
-
-/-- A non-zero-divisor `x` in the maximal ideal of a local ring of dimension at most one
+/-- A non-zero-divisor `x` in the maximal ideal of a local semiring of dimension at most one
 generates an ideal whose radical is the maximal ideal. -/
 theorem radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one
-    (hdim : ringKrullDim A ≤ 1) {x : A} (hxm : x ∈ maximalIdeal A)
-    (hx : x ∈ nonZeroDivisors A) :
+    {A : Type*} [CommSemiring A] [IsLocalRing A] (hdim : ringKrullDim A ≤ 1) {x : A}
+    (hxm : x ∈ maximalIdeal A) (hx : x ∈ nonZeroDivisors A) :
     (Ideal.span {x}).radical = maximalIdeal A := by
   have : Ring.KrullDimLE 1 A := Ring.krullDimLE_iff.mpr hdim
   refine le_antisymm ?_ ?_
@@ -65,9 +62,9 @@ namespace TauCeti.IsLocalRing
 
 open _root_.IsLocalRing
 
-/-- In a local ring of dimension at most one, every non-zero-divisor `a` divides a power of each
+/-- In a local semiring of dimension at most one, every non-zero-divisor `a` divides a power of each
 element `t` of the maximal ideal. -/
-theorem exists_dvd_pow_of_ringKrullDim_le_one {R : Type*} [CommRing R] [IsLocalRing R]
+theorem exists_dvd_pow_of_ringKrullDim_le_one {R : Type*} [CommSemiring R] [IsLocalRing R]
     (hdim : ringKrullDim R ≤ 1) {a t : R} (ha : a ∈ nonZeroDivisors R) (ht : t ∈ maximalIdeal R) :
     ∃ n : ℕ, a ∣ t ^ n := by
   by_cases hu : IsUnit a
