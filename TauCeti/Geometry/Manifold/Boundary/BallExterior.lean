@@ -321,55 +321,44 @@ theorem contMDiff_subtypeVal_ballExteriorChartedSpace {k : WithTop ℕ∞}
 
 /-- **The boundary of a ball exterior is the round sphere.** The radial parametrization
 `u ↦ φ (r • u)` identifies the intrinsic boundary of `TauCeti.ballExterior φ r` with the unit
-sphere by a `C^k` diffeomorphism when `φ` is an open embedding and a `C^k` local diffeomorphism,
-`k ≤ ∞`, and `r > 0`. Its forward map reads the first component of the inverse bicollar; the
+sphere by a `C^k` diffeomorphism when `X` is a `C^k` manifold, `φ` is an open embedding and
+`r > 0`. Its forward map reads the first component of the inverse bicollar; the
 inverse is the radial parametrization. -/
 def ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞} [IsManifold (𝓡 (n + 1)) k X]
-    (hφ : IsOpenEmbedding φ) (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ)
-    (hk : k ≤ ∞) (hr : 0 < r) :
+    (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     letI := hφ.ballExteriorChartedSpace (n := n) hr
     (𝓡∂ (n + 1)).boundary (ballExterior φ r) ≃ₘ^k⟮𝓡 n, 𝓡 n⟯
       sphere (0 : E) 1 := by
   letI := hφ.ballExteriorChartedSpace (n := n) hr
   letI : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  letI : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
-    (Fact.out : Module.finrank ℝ E = n + 1)
-  letI : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
-  exact (hφ.isBicollar_sphereBicollar hr).sideBoundaryDiffeomorph
-    (isLocalDiffeomorph_sphereBicollar hφd hk hr.ne')
+  exact (hφ.isBicollar_sphereBicollar hr).sideBoundaryDiffeomorph (n := n) (k := k)
     (preimage_sphereBicollar_ballExterior hφ.injective hr)
     (hφ.isOpen_ballExterior_sdiff_range hr)
 
 /-- The inverse of the ball-exterior boundary diffeomorphism is the radial embedding. -/
 @[simp]
 theorem coe_ballExteriorBoundaryDiffeomorph_symm_apply {k : WithTop ℕ∞}
-    [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ)
-    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) (hk : k ≤ ∞) (hr : 0 < r)
+    [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (u : sphere (0 : E) 1) :
     letI := hφ.ballExteriorChartedSpace (n := n) hr
-    ((hφ.ballExteriorBoundaryDiffeomorph hφd hk hr).symm u : X) = φ (r • (u : E)) := by
+    ((hφ.ballExteriorBoundaryDiffeomorph (n := n) (k := k) hr).symm u : X) = φ (r • (u : E)) := by
   let := hφ.ballExteriorChartedSpace (n := n) hr
   let : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  let : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
-    (Fact.out : Module.finrank ℝ E = n + 1)
-  let : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
-  exact (hφ.isBicollar_sphereBicollar hr).coe_sideBoundaryDiffeomorph_symm_apply
-    (isLocalDiffeomorph_sphereBicollar hφd hk hr.ne')
+  exact (hφ.isBicollar_sphereBicollar hr).coe_sideBoundaryDiffeomorph_symm_apply (n := n) (k := k)
     (preimage_sphereBicollar_ballExterior hφ.injective hr)
     (hφ.isOpen_ballExterior_sdiff_range hr) u
 
 /-- The radial embedding of the forward image of a boundary point is that point. -/
 theorem apply_ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞}
-    [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ)
-    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) (hk : k ≤ ∞) (hr : 0 < r) :
+    [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     letI := hφ.ballExteriorChartedSpace (n := n) hr
     ∀ x : (𝓡∂ (n + 1)).boundary (ballExterior φ r),
-      φ (r • ((hφ.ballExteriorBoundaryDiffeomorph hφd hk hr x : sphere (0 : E) 1) : E)) =
+      φ (r • ((hφ.ballExteriorBoundaryDiffeomorph (n := n) (k := k) hr x : sphere (0 : E) 1) : E)) =
         (x : X) := by
   let := hφ.ballExteriorChartedSpace (n := n) hr
   intro x
-  rw [← hφ.coe_ballExteriorBoundaryDiffeomorph_symm_apply hφd hk hr]
+  rw [← hφ.coe_ballExteriorBoundaryDiffeomorph_symm_apply (n := n) (k := k) hr]
   exact congrArg (fun y : (𝓡∂ (n + 1)).boundary (ballExterior φ r) => (y : X))
-    ((hφ.ballExteriorBoundaryDiffeomorph hφd hk hr).symm_apply_apply x)
+    ((hφ.ballExteriorBoundaryDiffeomorph (n := n) (k := k) hr).symm_apply_apply x)
 
 end Topology.IsOpenEmbedding

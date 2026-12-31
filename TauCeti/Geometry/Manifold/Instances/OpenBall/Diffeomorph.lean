@@ -34,7 +34,8 @@ the whole model vector space, sending the point to `0`.
 ## Main definitions
 
 * `TauCeti.unitBallDiffeomorph`: the diffeomorphism between the open unit ball and the whole space.
-* `TauCeti.ballDiffeomorph`: the radial diffeomorphism onto an open ball of positive radius.
+* `TauCeti.ballDiffeomorph`: the radial diffeomorphism onto an open ball of positive radius,
+  with `coe_ballDiffeomorph_apply` and `ballDiffeomorph_symm_apply` giving both radial formulas.
 * `TauCeti.doubleBallDiffeomorph`: a radial diffeomorphism to the open ball of radius two
   fixing the unit sphere.
 
@@ -114,6 +115,21 @@ theorem coe_ballDiffeomorph_apply {r : ℝ} (hr : 0 < r) (x : E) :
   simp only [vadd_eq_add, add_zero, OpenPartialHomeomorph.univUnitBall_apply, smul_smul,
     div_eq_mul_inv]
 
+/-- The inverse radial diffeomorphism is the inverse of `OpenPartialHomeomorph.univBall`. -/
+@[simp]
+theorem ballDiffeomorph_symm_apply {r : ℝ} (hr : 0 < r) (y : ballOpens E r) :
+    (ballDiffeomorph hr).symm y =
+      (√(r ^ 2 - ‖(y : E)‖ ^ 2))⁻¹ • (y : E) := by
+  apply (ballDiffeomorph hr).injective
+  apply Subtype.ext
+  simp only [Diffeomorph.coe_toEquiv, Diffeomorph.apply_symm_apply,
+    coe_ballDiffeomorph_apply]
+  have h := (OpenPartialHomeomorph.univBall (0 : E) r).right_inv (by
+    rw [OpenPartialHomeomorph.univBall_target (0 : E) hr]
+    exact mem_ball_zero_iff.mpr (mem_ballOpens.mp y.property))
+  rw [OpenPartialHomeomorph.univBall_symm_apply hr] at h
+  simpa only [dist_zero_right, vsub_eq_sub, sub_zero] using h.symm
+
 /-- A radial diffeomorphism onto the open ball of radius two fixing the unit sphere. -/
 def doubleBallDiffeomorph : E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ ballOpens E 2 :=
   (Diffeomorph.smulAdd ∞ (Real.sqrt 3)⁻¹ 0 (by positivity)).trans
@@ -130,14 +146,13 @@ theorem coe_doubleBallDiffeomorph_apply (v : E) :
     rw [← Real.sqrt_mul (by positivity)]
     congr 1
     ring
-  simp only [doubleBallDiffeomorph, ballDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
-    Diffeomorph.subtype_apply_coe,
-    Diffeomorph.smulAdd_apply, add_zero, coe_unitBallDiffeomorph_symm_apply, univUnitBall_apply,
-    hnorm, smul_smul]
+  simp only [doubleBallDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
+    Diffeomorph.smulAdd_apply, add_zero, coe_ballDiffeomorph_apply,
+    OpenPartialHomeomorph.univBall_apply two_pos, vadd_eq_add, add_zero, hnorm, smul_smul]
   rw [← hsqrt]
   congr 1
   simp only [div_eq_mul_inv, mul_inv_rev]
-  rw [mul_comm (Real.sqrt 3)⁻¹]
+  rw [mul_comm (Real.sqrt 3)⁻¹, mul_assoc]
 
 /-- The radial diffeomorphism fixes the origin. -/
 @[simp]
@@ -170,21 +185,10 @@ theorem norm_doubleBallDiffeomorph_sq (v : E) :
 factor `√3 / √(4 - ‖w‖²)`. -/
 theorem doubleBallDiffeomorph_symm_apply (w : ballOpens E 2) :
     doubleBallDiffeomorph.symm w = (Real.sqrt 3 / Real.sqrt (4 - ‖(w : E)‖ ^ 2)) • (w : E) := by
-  have hf : 0 ≤ 4 - ‖(w : E)‖ ^ 2 := by
-    nlinarith [mem_ballOpens.1 w.property, norm_nonneg (w : E)]
-  have hn : ‖(2 : ℝ)⁻¹ • (w : E)‖ ^ 2 = ‖(w : E)‖ ^ 2 / 4 := by
-    rw [norm_smul, Real.norm_of_nonneg (by norm_num : 0 ≤ (2 : ℝ)⁻¹)]; ring
-  have hs : Real.sqrt (1 - ‖(w : E)‖ ^ 2 / 4) * 2 = Real.sqrt (4 - ‖(w : E)‖ ^ 2) := by
-    rw [show (1 : ℝ) - ‖(w : E)‖ ^ 2 / 4 = (4 - ‖(w : E)‖ ^ 2) / 4 by ring,
-      Real.sqrt_div hf, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num),
-      div_mul_cancel₀ _ two_ne_zero]
-  simp only [doubleBallDiffeomorph, ballDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
-    Function.comp_apply,
-    Diffeomorph.subtype_symm_apply_coe, Diffeomorph.smulAdd_symm_apply, sub_zero,
-    Diffeomorph.symm_symm,
-    unitBallDiffeomorph_apply, univUnitBall_symm_apply, inv_inv,
-    hn, smul_smul]
-  rw [← hs, div_eq_mul_inv (Real.sqrt 3), mul_inv_rev, mul_comm (2 : ℝ)⁻¹]
+  simp only [doubleBallDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.coe_trans,
+    Function.comp_apply, Diffeomorph.smulAdd_symm_apply, sub_zero,
+    ballDiffeomorph_symm_apply, inv_inv, show (2 : ℝ) ^ 2 = 4 by norm_num,
+    smul_smul, div_eq_mul_inv]
 
 /-- Radial rescaling preserves the closed unit ball. -/
 @[simp]
