@@ -197,22 +197,19 @@ lemma relativeSpecLift_comp_pushforwardStructureAlgebraMap (g : T' ⟶ T) (hg : 
     relativeSpecLift (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g hg) =
       g ≫ relativeSpecLift φ := by
   subst hg
-  refine Scheme.Cover.hom_ext (T'.openCoverOfIsOpenCover (fun U : X.AffineZariskiSite ↦
-    (g ≫ q) ⁻¹ᵁ U.toOpens) ((g ≫ q).iSup_preimage_eq_top (iSup_affineOpens_eq_top X))) _ _
-    fun (U : X.AffineZariskiSite) ↦ ?_
+  refine (eq_relativeGluingDataLift A.coequifibered_toSectionsPresheaf (g ≫ q)
+    (liftSections (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g rfl))
+    (liftSections_naturality _) fun U ↦ ?_).symm
   let r := g.resLE (q ⁻¹ᵁ U.toOpens) ((g ≫ q) ⁻¹ᵁ U.toOpens) (Scheme.Hom.comp_preimage g q _).le
   have h : ((g ≫ q) ⁻¹ᵁ U.toOpens).toSpecΓ ≫
       Spec.map (liftSections (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g rfl) U) =
         r ≫ (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map (liftSections φ U) := by
     rw [liftSections_comp, Spec.map_comp, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc]
-  have h₁ := ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf (g ≫ q)
-    (liftSections (φ ≫ Scheme.Hom.pushforwardStructureAlgebraMap g rfl))
-    (liftSections_naturality _) U
   have h₂ := ι_relativeGluingDataLift A.coequifibered_toSectionsPresheaf q (liftSections φ)
     (liftSections_naturality φ) U
   -- Composed as terms, since the source of the chart over `U` is the spectrum of `Γ(A.X, U)` only
   -- after unfolding `A.sectionsPresheaf`, which `rw` does not do.
-  exact h₁.trans <| (Category.assoc _ _ _).symm.trans <|
+  exact Eq.symm <| (Category.assoc _ _ _).symm.trans <|
     (congrArg (· ≫ relativeGluingDataChart A.coequifibered_toSectionsPresheaf U) h).trans <|
     (Category.assoc _ _ _).trans <| (congrArg (r ≫ ·)
       ((Category.assoc _ _ _).trans h₂.symm)).trans (Scheme.Hom.resLE_comp_ι_assoc _ _ _)

@@ -35,11 +35,16 @@ of the relative spectrum: `CategoryTheory.CommMon.relativeSpecLift` is an instan
 * `Scheme.AffineZariskiSite.relativeGluingDataSectionsIso`: the functions over `U` are `F(U)`,
   compatibly with restriction (`relativeGluingDataSectionsIso_hom_naturality`).
 * `Scheme.AffineZariskiSite.relativeGluingDataLift`: the morphism `T ⟶ (relativeGluingData H).glued`
-  induced by ring homomorphisms `F(U) → Γ(T, q⁻¹ U)`.
+  induced by ring homomorphisms `F(U) → Γ(T, q⁻¹ U)`, which is determined by its restrictions to
+  the `q⁻¹ U` (`eq_relativeGluingDataLift`).
 * `Scheme.AffineZariskiSite.exists_ι_comp_eq_of_comp_toBase`: every morphism over `X` has this form
   over each affine open.
 * `Scheme.AffineZariskiSite.relativeGluingDataFunction`: the function given by a compatible family
-  of elements.
+  of elements. A function is determined by its pullbacks to the charts
+  (`relativeGluingData_function_ext`).
+* `Scheme.AffineZariskiSite.hom_ext_of_preimage` and
+  `Scheme.AffineZariskiSite.function_ext_of_preimage`: for `q : T ⟶ X`, morphisms from `T` and
+  functions on `T` are determined by their restrictions to the `q⁻¹ U`.
 
 ## References
 
@@ -62,7 +67,39 @@ noncomputable section
 variable {X T : Scheme.{u}} {F : X.AffineZariskiSiteᵒᵖ ⥤ CommRingCat.{u}}
   {α : (toOpensFunctor X).op ⋙ X.presheaf ⟶ F} (H : α.Coequifibered)
 
+/-! ### Restriction to the inverse images of the affine opens -/
+
+/-- For `q : T ⟶ X`, morphisms from `T` are equal if they agree on the inverse images of the affine
+opens of `X`. -/
+lemma hom_ext_of_preimage (q : T ⟶ X) {Z : Scheme.{u}} {f g : T ⟶ Z}
+    (h : ∀ U : X.AffineZariskiSite, (q ⁻¹ᵁ U.toOpens).ι ≫ f = (q ⁻¹ᵁ U.toOpens).ι ≫ g) : f = g :=
+  Scheme.Cover.hom_ext (T.openCoverOfIsOpenCover (fun U : X.AffineZariskiSite ↦ q ⁻¹ᵁ U.toOpens)
+    (q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X))) _ _ h
+
+/-- For `q : T ⟶ X`, global functions on `T` are equal if they agree on the inverse images of the
+affine opens of `X`. -/
+lemma function_ext_of_preimage (q : T ⟶ X) {s t : Γ(T, ⊤)}
+    (h : ∀ U : X.AffineZariskiSite,
+      T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op s =
+        T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op t) : s = t := by
+  refine T.IsSheaf.section_ext fun x _ ↦ ?_
+  obtain ⟨U : X.AffineZariskiSite, hxU⟩ := TopologicalSpace.Opens.mem_iSup.mp
+    ((q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X)).ge (Set.mem_univ x))
+  exact ⟨q ⁻¹ᵁ U.toOpens, le_top, hxU, h U⟩
+
 /-! ### Functions on the glued scheme -/
+
+/-- Global functions on the glued scheme are equal if their pullbacks to the charts agree. -/
+lemma relativeGluingData_function_ext {s t : Γ((relativeGluingData H).glued, ⊤)}
+    (h : ∀ U, (relativeGluingDataChart H U).appTop s = (relativeGluingDataChart H U).appTop t) :
+    s = t := by
+  -- A function is a morphism to `Spec ℤ[x]`, and morphisms are determined on the charts.
+  have h' : (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm (fun _ ↦ s) =
+      (AffineSpace.toSpecMvPolyIntEquiv (ULift.{u} Unit)).symm fun _ ↦ t :=
+    relativeGluingData_hom_ext H fun U ↦ by
+      rw [AffineSpace.comp_toSpecMvPolyIntEquiv_symm, AffineSpace.comp_toSpecMvPolyIntEquiv_symm,
+        Function.comp_def, Function.comp_def, h U]
+  exact congrFun ((AffineSpace.toSpecMvPolyIntEquiv _).symm.injective h') (ULift.up ())
 
 /-- The chart of the glued scheme over an affine open `U` of `X` lies over `U`. -/
 lemma top_le_preimage_relativeGluingDataChart (U : X.AffineZariskiSite) :
@@ -232,14 +269,20 @@ lemma ι_relativeGluingDataLift (U : X.AffineZariskiSite) :
   exact Scheme.OpenCover.map_glueMorphismsOfLocallyDirected ((directedCover X).pullback₁ q) _
     (glue_compat H q ψ hψ) (U : ((directedCover X).pullback₁ q).I₀)
 
+/-- A morphism which over every affine open `U` of `X` is the spectrum of `F(U) → Γ(T, q⁻¹ U)`
+followed by the chart over `U` is `relativeGluingDataLift H q ψ hψ`. -/
+lemma eq_relativeGluingDataLift {f : T ⟶ (relativeGluingData H).glued}
+    (hf : ∀ U : X.AffineZariskiSite, (q ⁻¹ᵁ U.toOpens).ι ≫ f =
+      (q ⁻¹ᵁ U.toOpens).toSpecΓ ≫ Spec.map (ψ U) ≫ relativeGluingDataChart H U) :
+    f = relativeGluingDataLift H q ψ hψ :=
+  hom_ext_of_preimage q fun U ↦ (hf U).trans (ι_relativeGluingDataLift H q ψ hψ U).symm
+
 /-- The morphism `relativeGluingDataLift H q ψ hψ` lies over `X` if the homomorphisms
 `F(U) → Γ(T, q⁻¹ U)` are compatible with the structure maps. -/
 @[reassoc]
 lemma relativeGluingDataLift_toBase (h : ∀ U, α.app (op U) ≫ ψ U = q.app U.toOpens) :
     relativeGluingDataLift H q ψ hψ ≫ (relativeGluingData H).toBase = q := by
-  refine Scheme.Cover.hom_ext (T.openCoverOfIsOpenCover (fun U : X.AffineZariskiSite ↦
-    q ⁻¹ᵁ U.toOpens) (q.iSup_preimage_eq_top (iSup_affineOpens_eq_top X))) _ _
-      fun (U : X.AffineZariskiSite) ↦ ?_
+  refine hom_ext_of_preimage q fun U ↦ ?_
   refine (ι_relativeGluingDataLift_assoc H q ψ hψ U _).trans ?_
   have hU : IsAffineOpen U.toOpens := U.property
   -- The structure map, with its source stated as the ring of functions on `U`.

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
 import TauCeti.RingTheory.ReesAlgebra.Extended.Lift
@@ -86,9 +86,7 @@ theorem deformationSpace_hom_ext {f g : T ⟶ I.deformationSpace}
     rw [← I.deformationSpaceToAffineLine_appTop_coord (ULift.up ()), ← ConcreteCategory.comp_apply,
       ← ConcreteCategory.comp_apply, ← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h]
   let q := g ≫ I.deformationSpaceToBase
-  refine Scheme.Cover.hom_ext (T.openCoverOfIsOpenCover (fun U : Y.AffineZariskiSite ↦
-    q ⁻¹ᵁ U.toOpens) (q.iSup_preimage_eq_top (iSup_affineOpens_eq_top Y))) _ _
-      fun (U : Y.AffineZariskiSite) ↦ ?_
+  refine hom_ext_of_preimage q fun U ↦ ?_
   obtain ⟨φ, hφ, hφf⟩ := exists_ι_comp_eq_of_comp_toBase I.coequifibered_toExtendedReesPresheaf hq U
   obtain ⟨ψ, hψ, hψg⟩ :=
     exists_ι_comp_eq_of_comp_toBase I.coequifibered_toExtendedReesPresheaf (q := q) rfl U
@@ -197,14 +195,11 @@ lemma deformationSpaceLift_toBase :
 /-- The morphism `deformationSpaceLift I q s h` pulls the parameter back to `s`. -/
 @[simp]
 lemma deformationSpaceLift_appTop_parameter :
-    (I.deformationSpaceLift q s h).appTop I.deformationSpaceParameter = s := by
-  refine T.IsSheaf.section_ext fun x _ ↦ ?_
-  obtain ⟨U : Y.AffineZariskiSite, hxU⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((q.iSup_preimage_eq_top (iSup_affineOpens_eq_top Y)).ge (Set.mem_univ x))
-  refine ⟨q ⁻¹ᵁ U.toOpens, le_top, hxU, ?_⟩
-  exact (I.apply_tInv (ι_relativeGluingDataLift I.coequifibered_toExtendedReesPresheaf q
-    (I.liftSections q s h) (I.liftSections_naturality q s h) U)).symm.trans
-      (Ideal.extendedReesAlgebra.lift_tInv _ _ _)
+    (I.deformationSpaceLift q s h).appTop I.deformationSpaceParameter = s :=
+  function_ext_of_preimage q fun U ↦
+    (I.apply_tInv (ι_relativeGluingDataLift I.coequifibered_toExtendedReesPresheaf q
+      (I.liftSections q s h) (I.liftSections_naturality q s h) U)).symm.trans
+        (Ideal.extendedReesAlgebra.lift_tInv _ _ _)
 
 /-- The composite of `deformationSpaceLift I q s h` with the morphism to the affine line over `Y` is
 given by `q` and `s`. -/
