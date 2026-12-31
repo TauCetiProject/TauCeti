@@ -8,8 +8,7 @@ module
 public import TauCeti.LinearAlgebra.End.Stable
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Jacquet
-public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
-public import TauCeti.Topology.Algebra.Group.ContractingLevel
+public import TauCeti.RepresentationTheory.Smooth.UOperator.ContractingLevel
 
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Group.Subgroup.OrderedProduct
@@ -57,11 +56,9 @@ they apply to every model of the Jacquet module.
 * `Representation.IntertwiningMap.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero`:
   the kernel of `pr` on `V^K`.
 * `Representation.IntertwiningMap.exists_apply_eq_apply_pow_apply`: the image of `V^K` under `pr`.
-* `Representation.invariantsUOperator_pow_of_isContractingLevel`,
-  `Representation.eventually_exists_invariantsUOperator_pow_apply_eq_of_isContractingLevel`,
-  `Representation.IntertwiningMap.map_invariantsUOperator_pow_apply_of_isContractingLevel`: the
-  powers of `U` for a contracting level `K` (`Subgroup.IsContractingLevel`), and their images
-  under `pr`.
+* `Representation.IntertwiningMap.map_invariantsUOperator_pow_apply_of_isContractingLevel`:
+  `pr (U ^ k v) = a ^ k (pr v)` on `V^K` for a contracting level `K`
+  (`Subgroup.IsContractingLevel`).
 * `Representation.IntertwiningMap.eventually_apply_uOperator_pow_apply_eq_of_isContractingLevel`:
   for a contracting level `K` and large `k`, a `φ⁻¹(K)`-invariant linear map on `V_N` has the same
   value at `pr (e_K (ρ(φ(a) ^ k) v))` as at `a ^ k (pr v)`, for every `v` in `V`.
@@ -223,7 +220,8 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
     obtain ⟨k, hk⟩ :=
       (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hK hev hv').exists
     have hpow := ρ.invariantsUOperator_pow K hK
-      (Subgroup.exists_eq_mul_forall_inv_pow_conj_mem hdec hLK ha haN hL) k
+      (Subgroup.exists_eq_mul_forall_inv_pow_conj_mem hdec hLK ha
+        (fun n hn ↦ (Subgroup.mem_inf.1 (haN n hn)).1) hL) k
     exact ⟨k, Subtype.ext (by rw [hpow, coe_invariantsUOperator_apply, hk, ZeroMemClass.coe_zero])⟩
   · rintro ⟨k, hk⟩
     have h := pr.map_invariantsUOperator_pow_apply hker.ge hK
@@ -353,61 +351,6 @@ end IntertwiningMap
 section ContractingLevel
 
 variable {N' : Subgroup G}
-
-omit [SeparatelyContinuousMul G] [CompactSpace K] in
-variable (ρ) in
-/-- Let `K` be a contracting level for `N`, `N'` and `a`. For every vector `v` and all large `k`,
-the vector `ρ (φ(a) ^ k) v` is fixed by `K ∩ N'`. -/
-theorem eventually_forall_apply_pow_apply_eq_of_isContractingLevel
-    (hl : K.IsContractingLevel N N' φ a) (v : V) :
-    ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ⊓ N', ρ n' (ρ (φ a ^ k) v) = ρ (φ a ^ k) v := by
-  filter_upwards [hl.eventually_forall_inv_pow_conj_mem
-    ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))] with k hk n' hn'
-  calc ρ n' (ρ (φ a ^ k) v) = ρ (φ a ^ k) (ρ ((φ a ^ k)⁻¹ * n' * φ a ^ k) v) := by
-        simp only [map_mul, mul_apply_eq_comp, self_inv_apply]
-    _ = ρ (φ a ^ k) v := congrArg _ (mem_stabilizer.1 (hk n' hn'))
-
-variable (ρ) in
-/-- Let `K` be a contracting level for `N`, `N'` and `a`, and let conjugation by `a⁻¹` preserve
-`φ⁻¹(K)`. The powers of `U = e_K ∘ ρ(φ a)` on `V^K` are the operators of the powers of `φ a`. -/
-theorem invariantsUOperator_pow_of_isContractingLevel (hK : TauCeti.HasUnitProOrder A K)
-    (hl : K.IsContractingLevel N N' φ a) (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) (k : ℕ) :
-    ρ.invariantsUOperator K hK (φ a) ^ k = ρ.invariantsUOperator K hK (φ a ^ k) :=
-  ρ.invariantsUOperator_pow K hK (Subgroup.exists_eq_mul_forall_inv_pow_conj_mem
-    (L := (K ⊓ N' : Subgroup G)) hl.exists_eq_mul (fun _ h ↦ (Subgroup.mem_inf.1 h).1) ha
-    hl.conj_mem hl.inv_conj_mem) k
-
-variable (ρ) in
-/-- Let `K` be a contracting level for `N`, `N'` and `a`, and let `a` normalize `φ⁻¹(K)`. For every
-vector `v` and all large `k`, the average of `ρ (φ(a) ^ k) v` over `K` lies in the range of any
-given power of `U = e_K ∘ ρ(φ a)` on `V^K`. -/
-theorem eventually_exists_invariantsUOperator_pow_apply_eq_of_isContractingLevel
-    (hK : TauCeti.HasUnitProOrder A K) (hl : K.IsContractingLevel N N' φ a)
-    (ha : a ∈ Subgroup.normalizer (K.comap φ : Set M)) (j : ℕ) (v : V) :
-    ∀ᶠ k : ℕ in atTop, ∃ y : invariants (ρ.comp K.subtype),
-      ((ρ.invariantsUOperator K hK (φ a) ^ j) y : V) = ρ.uOperator K hK (φ a ^ k) v := by
-  obtain ⟨i, hi⟩ := eventually_atTop.1
-    (ρ.eventually_forall_apply_pow_apply_eq_of_isContractingLevel hl v)
-  filter_upwards [eventually_ge_atTop (j + i)] with k hk
-  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hk
-  -- `ρ (φ(a) ^ j)` does not see the average of `ρ (φ(a) ^ (i + r)) v` over `K`.
-  have hfac : ∀ c ∈ K, ∃ x y : G, c = x * y ∧ φ a ^ j * x * (φ a ^ j)⁻¹ ∈ K ∧
-      ρ y (ρ (φ a ^ (i + r)) v) = ρ (φ a ^ (i + r)) v := fun c hc ↦ by
-    obtain ⟨n, hn, m, hm, n', hn', h⟩ := hl.exists_eq_mul c hc
-    exact ⟨n * φ m, n', h, hl.pow_conj_mul_mem
-      (fun m hm ↦ (Subgroup.mem_normalizer_iff.1 ha m).1 hm) j hn hm,
-      hi _ (Nat.le_add_right i r) n' hn'⟩
-  refine ⟨⟨_, ρ.uOperator_apply_mem_invariants K hK (φ a ^ (i + r)) v⟩, ?_⟩
-  calc ((ρ.invariantsUOperator K hK (φ a) ^ j) ⟨_, _⟩ : V)
-      = ρ.uOperator K hK (φ a ^ j) (ρ.uOperator K hK (φ a ^ (i + r)) v) := by
-        rw [ρ.invariantsUOperator_pow_of_isContractingLevel hK hl fun m hm ↦
-          (Subgroup.mem_normalizer_iff''.1 ha m).1 hm, coe_invariantsUOperator_apply]
-    _ = smoothAverage (ρ.comp K.subtype) hK (ρ (φ a ^ j) (ρ (φ a ^ (i + r)) v)) := by
-        rw [uOperator_apply, uOperator_apply]
-        exact map_apply_smoothAverage_of_factor ρ K hK (smoothAverage (ρ.comp K.subtype) hK)
-          (fun c hc w ↦ smoothAverage_apply_apply (ρ.comp K.subtype) hK ⟨c, hc⟩ w) hfac
-    _ = ρ.uOperator K hK (φ a ^ (j + i + r)) v := by
-        rw [uOperator_apply, add_assoc, pow_add (φ a) j, map_mul, mul_apply_eq_comp]
 
 /-- Let `K` be a contracting level for `N`, `N'` and `a`, let conjugation by `a⁻¹` preserve
 `φ⁻¹(K)`, and let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr` intertwines the powers of

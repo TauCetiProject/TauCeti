@@ -151,19 +151,19 @@ theorem mul_mul_mem_iff_of_injective {U M V K : Subgroup G}
   exact ⟨this.1 ▸ hu'.2, this.2.1 ▸ ha'.2, this.2.2 ▸ hv'.2⟩
 
 /-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) L` with `L ⊆ K`, let conjugation by `a⁻¹` preserve `φ⁻¹(K)`
-and conjugation by `φ(a)⁻¹` preserve `L`, and let conjugation by `φ(a)` preserve `K ∩ N`. Then every
+and conjugation by `φ(a)⁻¹` preserve `L`, and let `φ(a)` conjugate `K ∩ N` into `K`. Then every
 element of `K` is a product `x * y` such that `φ(a)` conjugates `x` into `K` and all powers of
 `φ(a)⁻¹` conjugate `y` into `K`. -/
 theorem exists_eq_mul_forall_inv_pow_conj_mem {M : Type*} [Group M] {K N : Subgroup G}
     {φ : M →* G} {L : Set G} {a : M}
     (hdec : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l) (hLK : L ⊆ K)
     (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    (haN : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ L) :
+    (haN : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ L) :
     ∀ c ∈ K, ∃ x y : G, c = x * y ∧ φ a * x * (φ a)⁻¹ ∈ K ∧
       ∀ k : ℕ, (φ a ^ k)⁻¹ * y * φ a ^ k ∈ K := by
   intro c hc
   obtain ⟨n, hn, m, hm, l, hl, rfl⟩ := hdec c hc
-  refine ⟨n, φ m * l, mul_assoc _ _ _, (mem_inf.1 (haN n hn)).left, fun k ↦ ?_⟩
+  refine ⟨n, φ m * l, mul_assoc _ _ _, haN n hn, fun k ↦ ?_⟩
   have h₁ : φ ((a ^ k)⁻¹ * m * a ^ k) ∈ K :=
     Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) ha k m hm
   have h₂ := hLK (Set.inv_pow_mul_mul_mem_of_forall hL k l hl)
