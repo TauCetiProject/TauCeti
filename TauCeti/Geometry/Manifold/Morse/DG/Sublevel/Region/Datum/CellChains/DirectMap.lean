@@ -358,14 +358,8 @@ variable {Γ₀ : D₀.CellChains} {Γ₁ : D₁.CellChains} {Γ₂ : D₂.CellC
 variable (Γ₀ Γ₁ f) in
 /-- **Direct cocycles exist** for every map over `Y` into a sublevel region. -/
 theorem exists_isDirectCocycle (h₁ : D₁.IsSublevelRegion) : ∃ ν, Γ₀.IsDirectCocycle Γ₁ f ν := by
-  have hd (x) : Finsupp.linearCombination (loopChainAlgebra Y y₀ k)
-      (cubicalChainModuleLinearMap k (f.pathMap y₀) ∘ Γ₀.evaluatedChain)
-        (D₀.cocycle.toRowFinite.m x) =
-      cubicalChainModuleDifferential (MoorePathPullback D₁.eval y₀) Unit k
-        ((cubicalChainModuleLinearMap k (f.pathMap y₀) ∘ Γ₀.evaluatedChain) x) := by
-    rw [Function.comp_apply, cubicalChainModuleDifferential_linearMap,
-      ← Γ₀.linearCombination_evaluatedChain x,
-      cubicalChainModuleLinearMap_linearCombination _ f.pathMap_smul]
+  have hd (x) := linearCombination_cubicalChainModuleLinearMap_comp_eq_differential (H' := Unit)
+    (f.pathMap y₀) f.pathMap_smul (Γ₀.linearCombination_evaluatedChain x)
   obtain ⟨ν, hν⟩ := exists_rowFiniteContinuationCocycle_homotopy
     D₀.cocycle.wellFounded_mem_support_toRowFinite
     (cubicalChainModule_isDGLeftModule (MooreLoopSpace Y y₀) (MoorePathPullback D₁.eval y₀) Unit k)

@@ -92,8 +92,8 @@ theorem injective_homologyMap_proj_comp_pullbackSnd_iff {X Y : Type u} [Topologi
   let hm {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) :=
     HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom f)) n
   have hm_comp {X Y Z : Type u} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
-      (f : C(X, Y)) (g : C(Y, Z)) : hm (g.comp f) = hm f ≫ hm g := by
-    simp only [hm, TopCat.ofHom_comp, Functor.map_comp, HomologicalComplex.homologyMap_comp]
+      (f : C(X, Y)) (g : C(Y, Z)) : hm (g.comp f) = hm f ≫ hm g :=
+    (homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap f g n).symm
   have hm_homotopic {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {f g : C(X, Y)}
       (h : f.Homotopic g) : hm f = hm g :=
     TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex (f := TopCat.ofHom f)
