@@ -38,15 +38,6 @@ section
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{v} R}
   {I : HopfIdeal R H} {l : H →ₐc[R] LaurentPolynomial R}
 
-private theorem parabolicDefiningHopfIdeal_liftBialgHom
-    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
-    parabolicDefiningHopfIdeal (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI) =
-      (parabolicDefiningHopfIdeal l).map (Bialgebra.Quotient.mkBialgHom I.toIdeal) := by
-  simpa only [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] using
-    parabolicDefiningHopfIdeal_eq_map_of_surjective _
-      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
-      (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
-
 /-- A smooth closed subgroup containing the cocharacter meets the ambient dynamic parabolic
 in a smooth subgroup over any commutative ring. -/
 theorem smoothCommHopfAlgProperty_quotient_sup_parabolicDefiningHopfIdeal
@@ -56,15 +47,6 @@ theorem smoothCommHopfAlgProperty_quotient_sup_parabolicDefiningHopfIdeal
   rw [(smoothCommHopfAlgProperty R).prop_quotient_sup_iff,
     ← parabolicDefiningHopfIdeal_liftBialgHom hI]
   exact (smoothCommHopfAlgProperty_iff _).mpr inferInstance
-
-private theorem leviDefiningHopfIdeal_liftBialgHom
-    (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom) :
-    leviDefiningHopfIdeal (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI) =
-      (leviDefiningHopfIdeal l).map (Bialgebra.Quotient.mkBialgHom I.toIdeal) := by
-  simpa only [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] using
-    leviDefiningHopfIdeal_eq_map_of_surjective _
-      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
-      (Bialgebra.Quotient.liftBialgHom I.toIdeal l hI)
 
 /-- A smooth closed subgroup containing the cocharacter meets the ambient dynamic Levi
 in a smooth subgroup over any commutative ring. -/
