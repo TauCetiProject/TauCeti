@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Normal
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Morphism
@@ -29,7 +30,7 @@ by an integral Hodge embedding, and it is the argument of [KPZ], §3.1.9.
 The proof factors `f` as `X ⟶ f.image ⟶ Y`.
 
 * The morphism `f` is finite, since `f_k` is locally quasi-finite
-  (`TauCeti.isFinite_of_locallyQuasiFinite_specialFiber`).
+  (`AlgebraicGeometry.Scheme.Hom.isFinite_of_locallyQuasiFinite_specialFiber`).
 * The morphism `X ⟶ f.image` is an isomorphism over the generic fibre of `Y`. This generic fibre is
   open in `Y`, and its preimage in the flat scheme `X` is dense. Hence `X ⟶ f.image` is a
   modification.
@@ -38,14 +39,16 @@ The proof factors `f` as `X ⟶ f.image ⟶ Y`.
 
 The Hodge embedding is called *good* if `f` is a closed immersion. This is a stronger property: it
 holds exactly when the image is normal, and exactly when `f_k` is a closed immersion
-(`TauCeti.tfae_isClosedImmersion_of_genericFiber`). For instance, over `ℤ_p` the finite morphism
-`𝔸¹ ⟶ 𝔸²`, `t ↦ (p t, t ^ p)` is a closed immersion on the generic fibre and universally injective
-on the special fibre, but it is not a closed immersion, and its image is not normal.
+(`AlgebraicGeometry.Scheme.Hom.tfae_isClosedImmersion_of_genericFiber`). For instance, over `ℤ_p`
+the finite morphism `𝔸¹ ⟶ 𝔸²`, `t ↦ (p t, t ^ p)` is a closed immersion on the generic fibre and
+universally injective on the special fibre, but it is not a closed immersion, and its image is not
+normal.
 
 If `f_k` is injective on geometric points, then `f` is universally injective, by
-`TauCeti.universallyInjective_iff_genericFiber_and_specialFiber`, so `X ⟶ f.image` is a universal
-homeomorphism, by `AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_toImage`. For the maps of
-local models induced by embeddings of groups this is [FHLR], Lemma 5.27. The scheme-theoretic image
+`AlgebraicGeometry.Scheme.Hom.universallyInjective_iff_genericFiber_and_specialFiber`, so
+`X ⟶ f.image` is a universal homeomorphism, by
+`AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_toImage`. For the maps of local models
+induced by embeddings of groups this is [FHLR], Lemma 5.27. The scheme-theoretic image
 is flat over `R` by `AlgebraicGeometry.Scheme.Hom.flat_imageι_comp_of_flat_comp`, and `f` is
 determined by `f_K` by `TauCeti.ext_of_genericFiberι_eq`.
 
@@ -54,11 +57,12 @@ determined by `f_K` by `TauCeti.ext_of_genericFiberι_eq`.
 * `AlgebraicGeometry.Scheme.Hom.isModification_toImage`: a proper morphism which is a closed
   immersion over an open `U` of its target with dense preimage is a modification of its
   scheme-theoretic image.
-* `TauCeti.isModification_toImage_of_genericFiber`: this applies to the generic fibre of `Y` if
-  `f_K` is a closed immersion.
-* `TauCeti.existsUnique_iso_normalization_image`: `X` is the normalization of the scheme-theoretic
-  image of `f`, by a unique isomorphism over it.
-* `TauCeti.tfae_isClosedImmersion_of_genericFiber`: criteria for `f` to be a closed immersion.
+* `AlgebraicGeometry.Scheme.Hom.isModification_toImage_of_genericFiber`: this applies
+  to the generic fibre of `Y` if `f_K` is a closed immersion.
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_iso_normalization_image`: `X` is the normalization
+  of the scheme-theoretic image of `f`, by a unique isomorphism over it.
+* `AlgebraicGeometry.Scheme.Hom.tfae_isClosedImmersion_of_genericFiber`: criteria for `f` to be a
+  closed immersion.
 
 ## References
 
@@ -71,7 +75,7 @@ determined by `f_K` by `TauCeti.ext_of_genericFiberι_eq`.
 
 public section
 
-open CategoryTheory Limits IsLocalRing TauCeti.AlgebraicGeometry
+open CategoryTheory Limits IsLocalRing TauCeti TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -90,14 +94,8 @@ theorem isModification_toImage [IsProper f] {U : Y.Opens} (hU : Dense (f ⁻¹�
   rintro _ ⟨x, hx, rfl⟩
   rwa [← hp] at hx
 
-end AlgebraicGeometry.Scheme.Hom
-
-open AlgebraicGeometry
-
-namespace TauCeti
-
-variable {X Y : Scheme.{u}} {R K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [CommRing K] [Algebra R K] [IsFractionRing R K] (f : X ⟶ Y)
+variable {R K : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  [CommRing K] [Algebra R K] [IsFractionRing R K]
   {p : Y ⟶ Spec (.of R)} {q : X ⟶ Spec (.of R)} (hf : f ≫ p = q)
 
 /-- Let `f : X ⟶ Y` be a proper morphism over a discrete valuation ring `R`, with `X` flat over
@@ -171,4 +169,4 @@ theorem tfae_isClosedImmersion_of_genericFiber [IsFinite f]
   tfae_have 4 → 1 := fun _ ↦ f.toImage_imageι ▸ inferInstance
   tfae_finish
 
-end TauCeti
+end AlgebraicGeometry.Scheme.Hom

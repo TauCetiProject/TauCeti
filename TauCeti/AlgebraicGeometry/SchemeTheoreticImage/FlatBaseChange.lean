@@ -77,8 +77,9 @@ theorem ker_eq_comap_of_isPullback_of_flat (f : X ⟶ Y) {g : Y' ⟶ Y}
 `X ⟶ f.image ⟶ Y` of `f` along a flat morphism `u : Y' ⟶ Y`. If `g ≫ i` is a closed immersion, then
 `g` is an isomorphism: over `Y'`, the source of `f` is its scheme-theoretic image. -/
 theorem isIso_of_isPullback_toImage (f : X ⟶ Y) [QuasiCompact f] {Z : Scheme.{u}} {u : Y' ⟶ Y}
-    [Flat u] {a : X' ⟶ X} {g : X' ⟶ Z} {b : Z ⟶ f.image} {i : Z ⟶ Y'} (hg : IsPullback a g f.toImage b)
-    (hi : IsPullback b i f.imageι u) (h : IsClosedImmersion (g ≫ i)) : IsIso g := by
+    [Flat u] {a : X' ⟶ X} {g : X' ⟶ Z} {b : Z ⟶ f.image} {i : Z ⟶ Y'}
+    (hg : IsPullback a g f.toImage b) (hi : IsPullback b i f.imageι u)
+    (h : IsClosedImmersion (g ≫ i)) : IsIso g := by
   have : Flat b := MorphismProperty.of_isPullback hi.flip ‹_›
   have : IsClosedImmersion i := MorphismProperty.of_isPullback hi inferInstance
   have : IsSchemeTheoreticallyDominant g := .of_isPullback hg

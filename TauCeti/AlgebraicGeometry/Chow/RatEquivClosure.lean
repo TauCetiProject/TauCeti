@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FunctionField
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 
 /-!
 # The closure of a rational equivalence

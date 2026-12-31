@@ -10,6 +10,7 @@ import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.GenericFiber
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Norm
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.Topology.LocallyFinite.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 
 /-!
 # Proper pushforward on Chow groups

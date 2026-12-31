@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Fibers
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
 /-!
 # Models by scheme-theoretic closure
@@ -57,18 +58,6 @@ section GenericFiber
 variable {R K : Type u} [CommRing R] [CommRing K] [Algebra R K]
 variable {C P : Scheme.{u}} {toR : P ⟶ Spec (.of R)} (i : C ⟶ (genericFiber R K toR).left)
 
-/-- The generic fibre of the closure maps to the generic fibre of `P`, by base change of the
-closed immersion of the closure into `P`. -/
-private def genericFiberToGenericFiber :
-    (genericFiber R K ((i ≫ genericFiberι R K toR).imageι ≫ toR)).left ⟶
-      (genericFiber R K toR).left :=
-  (pullbackRightPullbackFstIso toR _ (i ≫ genericFiberι R K toR).imageι).inv ≫
-    pullback.snd _ _
-
-private instance : IsClosedImmersion (genericFiberToGenericFiber i) := by
-  rw [genericFiberToGenericFiber]
-  infer_instance
-
 variable {toK : C ⟶ Spec (.of K)}
 
 private lemma comp_genericFiberι_comp (hi : i ≫ (genericFiber R K toR).hom = toK) :
@@ -96,16 +85,6 @@ private lemma toGenericFiber_hom :
       toK :=
   pullback.lift_snd _ _ _
 
-private lemma toGenericFiber_genericFiberToGenericFiber :
-    toGenericFiber i hi ≫ genericFiberToGenericFiber i = i := by
-  apply pullback.hom_ext
-  · simp only [genericFiberToGenericFiber, Over.mk_left, Over.mk_hom, Over.pullback_obj_left,
-      Category.assoc, pullbackRightPullbackFstIso_inv_snd_fst]
-    rw [← Category.assoc, toGenericFiber_genericFiberι i hi, Scheme.Hom.toImage_imageι]
-  · simp only [genericFiberToGenericFiber, Over.mk_left, Over.mk_hom, Over.pullback_obj_left,
-      Category.assoc, pullbackRightPullbackFstIso_inv_snd_snd]
-    exact (toGenericFiber_hom i hi).trans hi.symm
-
 end GenericFiber
 
 variable {R K : Type u} [CommRing R] [Field K] [Algebra R K]
@@ -115,29 +94,16 @@ variable (i : C ⟶ (genericFiber R K toR).left) (hi : i ≫ (genericFiber R K t
 
 private lemma isIso_toGenericFiber [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K]
     [IsClosedImmersion i] : IsIso (toGenericFiber i hi) := by
+  let f := i ≫ genericFiberι R K toR
   have := isOpenImmersion_genericFiberι R K toR
-  have := isOpenImmersion_genericFiberι R K ((i ≫ genericFiberι R K toR).imageι ≫ toR)
-  have : IsOpenImmersion (toGenericFiber i hi ≫
-      genericFiberι R K ((i ≫ genericFiberι R K toR).imageι ≫ toR)) := by
-    rw [toGenericFiber_genericFiberι]
-    infer_instance
-  have : IsOpenImmersion (toGenericFiber i hi) := .of_comp _
-    (genericFiberι R K ((i ≫ genericFiberι R K toR).imageι ≫ toR))
-  have : IsClosedImmersion (toGenericFiber i hi ≫ genericFiberToGenericFiber i) := by
-    rw [toGenericFiber_genericFiberToGenericFiber]
-    infer_instance
-  have : IsClosedImmersion (toGenericFiber i hi) :=
-    .of_comp_isClosedImmersion _ (genericFiberToGenericFiber i)
-  -- The range is closed, and dense because the closure is the image of `C`.
-  refine isIso_of_isOpenImmersion_of_opensRange_eq_top _ (TopologicalSpace.Opens.ext ?_)
-  have hdense : Dense (Set.range (toGenericFiber i hi)) := by
-    refine ((i ≫ genericFiberι R K toR).toImage.denseRange.preimage
-      (genericFiberι R K _).isOpenEmbedding.isOpenMap).mono ?_
-    rintro x ⟨c, hc⟩
-    refine ⟨c, (genericFiberι R K _).isOpenEmbedding.injective ?_⟩
-    rw [← hc, ← Scheme.Hom.comp_apply, toGenericFiber_genericFiberι]
-  simpa using (toGenericFiber i hi).isClosedEmbedding.isClosed_range.closure_eq.symm.trans
-    hdense.closure_eq
+  have := isOpenImmersion_genericFiberι R K (f.imageι ≫ toR)
+  -- the comparison map followed by the generic fibre of the closed immersion into `P` is `i`
+  have h : toGenericFiber i hi ≫ genericFiberMapOfHom R K f.imageι rfl = i := by
+    rw [← cancel_mono (genericFiberι R K toR), Category.assoc, genericFiberMapOfHom_genericFiberι,
+      toGenericFiber_genericFiberι_assoc, Scheme.Hom.toImage_imageι]
+  exact f.isIso_of_isPullback_toImage (a := 𝟙 C)
+    (.of_horiz_isIso_mono ⟨by rw [Category.id_comp, toGenericFiber_genericFiberι]⟩)
+    (isPullback_genericFiberMapOfHom R K f.imageι rfl).flip (by rwa [h])
 
 variable [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [IsClosedImmersion i]
 

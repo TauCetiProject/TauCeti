@@ -37,7 +37,7 @@ the canonical model of `V(J)` over `S`.
 *Images of morphisms.* If a quasi-compact morphism `f` of schemes over a ring `R` becomes a closed
 immersion after extension of scalars to a flat `R`-algebra `K`, for instance the fraction field of a
 domain, then its source and its scheme-theoretic image have the same scalar extension to `K`
-(`TauCeti.isIso_genericFiberMapOfHom_toImage`).
+(`AlgebraicGeometry.Scheme.Hom.isIso_genericFiberMapOfHom_toImage`).
 
 On points, a prime of `𝒪_{X,x}` over the zero ideal of `𝒪_{S,p x}` is a generization of `x` in the
 generic fibre (`AlgebraicGeometry.Scheme.fromSpecStalk_mem_range_of_comap_stalkMap_eq_bot`).
@@ -205,16 +205,13 @@ end Scheme
 
 end AlgebraicGeometry
 
-open AlgebraicGeometry
-
-namespace TauCeti
-
+open TauCeti in
 /-- **The generic fibre of the image.** Let `f : X ⟶ Y` be a quasi-compact morphism over a ring `R`
 and `K` a flat `R`-algebra. If the scalar extension `f_K` is a closed immersion, then the scalar
 extension to `K` of the morphism from `X` to the scheme-theoretic image of `f` is an isomorphism. -/
-theorem isIso_genericFiberMapOfHom_toImage {X Y : Scheme.{u}} {R K : Type u} [CommRing R]
-    [CommRing K] [Algebra R K] [Module.Flat R K] (f : X ⟶ Y) {p : Y ⟶ Spec (.of R)}
-    {q : X ⟶ Spec (.of R)} (hf : f ≫ p = q) [QuasiCompact f]
+theorem AlgebraicGeometry.Scheme.Hom.isIso_genericFiberMapOfHom_toImage {X Y : Scheme.{u}}
+    {R K : Type u} [CommRing R] [CommRing K] [Algebra R K] [Module.Flat R K] (f : X ⟶ Y)
+    {p : Y ⟶ Spec (.of R)} {q : X ⟶ Spec (.of R)} (hf : f ≫ p = q) [QuasiCompact f]
     (hK : IsClosedImmersion (genericFiberMapOfHom R K f hf)) :
     IsIso (genericFiberMapOfHom R K f.toImage ((f.toImage_imageι_assoc p).trans hf)) := by
   have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R K))) :=
@@ -222,5 +219,3 @@ theorem isIso_genericFiberMapOfHom_toImage {X Y : Scheme.{u}} {R K : Type u} [Co
   refine f.isIso_of_isPullback_toImage (isPullback_genericFiberMapOfHom R K f.toImage _).flip
     (isPullback_genericFiberMapOfHom R K f.imageι rfl).flip ?_
   simpa only [← genericFiberMapOfHom_comp, f.toImage_imageι]
-
-end TauCeti

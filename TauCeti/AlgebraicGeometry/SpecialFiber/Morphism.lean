@@ -33,18 +33,21 @@ of `f` along an arbitrary `R`-algebra.
 
 ## Main results
 
-* `TauCeti.fiberToSpecResidueField_mem_of_genericFiber_of_specialFiber`: the fibres of `f` inherit
-  base-change-stable properties from `f_K` and `f_k`.
-* `TauCeti.universallyInjective_iff_genericFiber_and_specialFiber`: universal injectivity.
-* `TauCeti.isFinite_of_locallyQuasiFinite_specialFiber`: finiteness from the special fibre.
-* `TauCeti.isClosedImmersion_iff_specialFiber`: closed immersions are detected on the special fibre.
+* `AlgebraicGeometry.Scheme.Hom.fiberToSpecResidueField_mem_of_genericFiber_of_specialFiber`: the
+  fibres of `f` inherit base-change-stable properties from `f_K` and `f_k`.
+* `AlgebraicGeometry.Scheme.Hom.universallyInjective_iff_genericFiber_and_specialFiber`: universal
+  injectivity.
+* `AlgebraicGeometry.Scheme.Hom.isFinite_of_locallyQuasiFinite_specialFiber`: finiteness from
+  the special fibre.
+* `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_iff_specialFiber`: closed immersions are detected
+  on the special fibre.
 -/
 
 public section
 
-open CategoryTheory Limits IsLocalRing AlgebraicGeometry
+open CategoryTheory Limits IsLocalRing TauCeti
 
-namespace TauCeti
+namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
@@ -136,4 +139,4 @@ theorem isClosedImmersion_iff_specialFiber :
   exact (isClosedImmersion_iff_pullback_closedFiber f p).trans
     (pullback_snd_fiberι_closedPoint_mem_iff f rfl @IsClosedImmersion)
 
-end TauCeti
+end AlgebraicGeometry.Scheme.Hom
