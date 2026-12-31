@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.SpecialIsoge
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Canonical.AmbientGroup
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Canonical.Frobenius
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Canonical.HalfFrobenius.CharacterMap
-import TauCeti.Algebra.Group.IterateOneParameter
+import TauCeti.GroupTheory.SpecificGroups.CFSG.OddPowerSteinberg
 
 /-!
 # Half-Frobenius Steinberg maps on the canonical ambient group
@@ -51,10 +51,14 @@ pulls characters of the torus back by the weight map of the root-datum Steinberg
 * `TauCeti.SuzukiReeIndex.canonicalHalfFrobenius_canonicalHalfFrobenius`: `τ ∘ τ = Frob_p`.
 * `TauCeti.SuzukiReeIndex.isCharacterMap_canonicalHalfFrobenius`: `τ` pulls characters back by the
   weight map of the root-datum special isogeny.
+* `TauCeti.SuzukiReeIndex.canonicalHalfFrobenius_canonicalTorus`: the values of `τ` on the canonical
+  torus.
 * `TauCeti.SuzukiReeIndex.canonicalSteinberg_canonicalRootSubgroup_simpleIndex` and
   `TauCeti.SuzukiReeIndex.canonicalSteinberg_canonicalRootSubgroup_reflectionPerm_simpleIndex`:
   the values of `Fᶜ` on the positive and negative simple root subgroups.
 * `TauCeti.SuzukiReeIndex.canonicalSteinberg_canonicalSteinberg`: `Fᶜ ∘ Fᶜ = Frob_q`.
+* `TauCeti.SuzukiReeIndex.canonicalSteinberg_canonicalTorus`: the values of `Fᶜ` on the canonical
+  torus.
 * `TauCeti.SuzukiReeIndex.isCharacterMap_canonicalSteinberg`: `Fᶜ` pulls characters back by the
   weight map of `TauCeti.SuzukiReeIndex.datumSteinberg`.
 
@@ -104,16 +108,8 @@ def canonicalHalfFrobenius :
         (d := ⟨_, hv⟩) characteristic_tits
       f4ChevalleyGroupSpecialIsogeny _ _
 
-/-- The exponent of a simple root, as the conditional expression in which the exceptional
-isogenies of the three types state their values. -/
-private theorem exponent_eq_ite (d : SuzukiReeIndex) (i : Fin d.val.rank) :
-    d.exponent i = if d.val.dynkinType.IsLongSimpleRoot i then 1 else d.val.characteristic := by
-  by_cases hi : d.val.dynkinType.IsLongSimpleRoot i
-  · simp only [exponent_of_isLongSimpleRoot d i hi, hi, ite_true]
-  · simp only [exponent_of_not_isLongSimpleRoot d i hi, hi, ite_false]
-
-/-- The values of the canonical half-Frobenius on both signs of the simple root subgroups, proved
-once for each of the four families from the values of the exceptional isogeny of its type. -/
+/-- The values of the canonical half-Frobenius on both signs of the simple root subgroups:
+`τ (x_{±αᵢ}(u)) = x_{±α_{σ i}}(u ^ eᵢ)`. -/
 private theorem canonicalHalfFrobenius_simpleIndex_and_reflectionPerm_simpleIndex
     (d : SuzukiReeIndex) :
     (∀ i (u : d.val.Closure),
@@ -132,6 +128,7 @@ private theorem canonicalHalfFrobenius_simpleIndex_and_reflectionPerm_simpleInde
             (d.val.dynkinType.simpleIndex d.val.dynkinType_valid (d.lengthPerm i))
             (d.val.dynkinType.simpleIndex d.val.dynkinType_valid (d.lengthPerm i)))
           (Multiplicative.ofAdd (u ^ d.exponent i))) := by
+  -- Each family is handled by the values of the exceptional isogeny of its type.
   have hσ := d.isSpecialNodePerm_lengthPerm
   simp only [ValidLieTypeIndex.canonicalRootSubgroup_def, exponent_eq_ite]
   -- On each family the canonical half-Frobenius is the exceptional isogeny of its type, by the
@@ -166,42 +163,46 @@ variable (d : SuzukiReeIndex)
 index, `1` on a long and the defining characteristic on a short simple root. -/
 @[simp]
 theorem canonicalHalfFrobenius_canonicalRootSubgroup_simpleIndex (i : Fin d.val.rank)
-    (u : d.val.Closure) :
+    (u : Multiplicative d.val.Closure) :
     d.canonicalHalfFrobenius (d.val.canonicalRootSubgroup
-        (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i) (Multiplicative.ofAdd u)) =
+        (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i) u) =
       d.val.canonicalRootSubgroup
         (d.val.dynkinType.simpleIndex d.val.dynkinType_valid (d.lengthPerm i))
-        (Multiplicative.ofAdd (u ^ d.exponent i)) :=
-  (canonicalHalfFrobenius_simpleIndex_and_reflectionPerm_simpleIndex d).1 i u
+        (Multiplicative.ofAdd (Multiplicative.toAdd u ^ d.exponent i)) := by
+  have h := (canonicalHalfFrobenius_simpleIndex_and_reflectionPerm_simpleIndex d).1 i
+    (Multiplicative.toAdd u)
+  rwa [ofAdd_toAdd] at h
 
 /-- **The canonical half-Frobenius on a negative simple root subgroup**:
 `τ (x_{-αᵢ}(u)) = x_{-α_{σ i}}(u ^ eᵢ)`, for `σ` the length permutation and `eᵢ` the exponent of
 the index. -/
 @[simp]
 theorem canonicalHalfFrobenius_canonicalRootSubgroup_reflectionPerm_simpleIndex
-    (i : Fin d.val.rank) (u : d.val.Closure) :
+    (i : Fin d.val.rank) (u : Multiplicative d.val.Closure) :
     d.canonicalHalfFrobenius (d.val.canonicalRootSubgroup
         ((d.val.dynkinType.simplyConnectedRootDatum d.val.dynkinType_valid).reflectionPerm
           (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i)
-          (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i)) (Multiplicative.ofAdd u)) =
+          (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i)) u) =
       d.val.canonicalRootSubgroup
         ((d.val.dynkinType.simplyConnectedRootDatum d.val.dynkinType_valid).reflectionPerm
           (d.val.dynkinType.simpleIndex d.val.dynkinType_valid (d.lengthPerm i))
           (d.val.dynkinType.simpleIndex d.val.dynkinType_valid (d.lengthPerm i)))
-        (Multiplicative.ofAdd (u ^ d.exponent i)) :=
-  (canonicalHalfFrobenius_simpleIndex_and_reflectionPerm_simpleIndex d).2 i u
+        (Multiplicative.ofAdd (Multiplicative.toAdd u ^ d.exponent i)) := by
+  have h := (canonicalHalfFrobenius_simpleIndex_and_reflectionPerm_simpleIndex d).2 i
+    (Multiplicative.toAdd u)
+  rwa [ofAdd_toAdd] at h
 
 /-- **The square of the canonical half-Frobenius is the prime-field Frobenius**:
-`τ (τ g) = Frob_p g`, for `p` the defining characteristic of the index. Both sides send
-`x_{±αᵢ}(u)` to `x_{±αᵢ}(u ^ p)`, because the length permutation is an involution and
-`eᵢ e_{σ i} = p`; the signed simple root subgroups generate the canonical ambient group. -/
+`τ (τ g) = Frob_p g`, for `p` the defining characteristic of the index and `Frob_p` the entrywise
+`p`-power Frobenius `TauCeti.ValidLieTypeIndex.canonicalFrobenius` with exponent `1`. -/
 @[simp]
 theorem canonicalHalfFrobenius_canonicalHalfFrobenius (g : d.val.CanonicalAmbientGroup) :
     d.canonicalHalfFrobenius (d.canonicalHalfFrobenius g) = d.val.canonicalFrobenius 1 g := by
+  -- Both sides send `x_{±αᵢ}(u)` to `x_{±αᵢ}(u ^ p)`, because the length permutation is an
+  -- involution and `eᵢ e_{σ i} = p`, and these elements generate the canonical ambient group.
   have h : d.canonicalHalfFrobenius.comp d.canonicalHalfFrobenius = d.val.canonicalFrobenius 1 := by
     refine d.val.canonicalAmbientGroup_hom_ext (fun i u => ?_) (fun i u => ?_) <;>
-    · rw [← ofAdd_toAdd u]
-      simp only [MonoidHom.comp_apply, canonicalHalfFrobenius_canonicalRootSubgroup_simpleIndex,
+    · simp only [MonoidHom.comp_apply, canonicalHalfFrobenius_canonicalRootSubgroup_simpleIndex,
         canonicalHalfFrobenius_canonicalRootSubgroup_reflectionPerm_simpleIndex,
         ValidLieTypeIndex.canonicalFrobenius_canonicalRootSubgroup, lengthPerm_lengthPerm,
         ← pow_mul, exponent_mul_exponent_lengthPerm, pow_one, toAdd_ofAdd]
@@ -234,6 +235,29 @@ theorem isCharacterMap_canonicalHalfFrobenius :
     rw [Pi.one_apply, inv_one, Units.val_one, one_mul]
     exact h
 
+/-- **The canonical half-Frobenius on the canonical torus**: in fundamental-weight coordinates,
+`τ (T s) = T (j ↦ s (σ j) ^ e_{σ j})`, for `σ` the length permutation and `e` the exponent of the
+index. -/
+@[simp]
+theorem canonicalHalfFrobenius_canonicalTorus (s : Fin d.val.rank → d.val.Closureˣ) :
+    d.canonicalHalfFrobenius (d.val.canonicalTorus s) =
+      d.val.canonicalTorus (fun j => s (d.lengthPerm j) ^ d.exponent (d.lengthPerm j)) := by
+  rw [d.isCharacterMap_canonicalHalfFrobenius.map_apply]
+  congr 1
+  funext j
+  -- The special isogeny pulls the basic character at `j` back to `e_{σ j}` times the basic
+  -- character at `σ j`.
+  have h : d.datumSpecialIsogeny.weightMap (Pi.single j 1) =
+      Pi.single (d.lengthPerm j) (d.exponent (d.lengthPerm j) : ℤ) := by
+    funext i
+    rw [datumSpecialIsogeny_weightMap_apply]
+    by_cases hi : i = d.lengthPerm j
+    · subst hi
+      simp [lengthPerm_lengthPerm]
+    · have hj : d.lengthPerm i ≠ j := fun hij => hi (by rw [← hij, lengthPerm_lengthPerm])
+      simp [hi, hj]
+  rw [torusPointMap_apply, h, torusCharacter_single, zpow_natCast]
+
 /-! ### The canonical Steinberg map -/
 
 /-- **The canonical Steinberg map of a Suzuki--Ree index**: the odd power `τ ^ (2m + 1)` of the
@@ -251,62 +275,51 @@ theorem canonicalSteinberg_def :
         d.val.fieldExponent :=
   (rfl)
 
-/-- The canonical Steinberg map is the iterate of the canonical half-Frobenius with the field
-exponent of the index. -/
-theorem coe_canonicalSteinberg :
-    ⇑d.canonicalSteinberg = (⇑d.canonicalHalfFrobenius)^[d.val.fieldExponent] := by
-  rw [canonicalSteinberg_def]
-  exact Monoid.End.coe_pow (M := d.val.CanonicalAmbientGroup) _ _
-
-/-- The canonical half-Frobenius twice raises every root parameter of a root subgroup to the
-power `p`. -/
-private theorem canonicalHalfFrobenius_canonicalHalfFrobenius_canonicalRootSubgroup
-    (γ : Fin d.val.dynkinType.numRoots) (t : d.val.Closure) :
-    d.canonicalHalfFrobenius (d.canonicalHalfFrobenius
-        (d.val.canonicalRootSubgroup γ (Multiplicative.ofAdd t))) =
-      d.val.canonicalRootSubgroup γ (Multiplicative.ofAdd (t ^ d.val.characteristic)) := by
-  rw [canonicalHalfFrobenius_canonicalHalfFrobenius,
-    ValidLieTypeIndex.canonicalFrobenius_canonicalRootSubgroup, toAdd_ofAdd, pow_one]
-
 /-- **The canonical Steinberg map on a positive simple root subgroup**:
 `Fᶜ (x_{αᵢ}(u)) = x_{α_{σ i}}(u ^ (p ^ m eᵢ))`, for `σ` the length permutation, `eᵢ` the exponent of
 the index and `2m + 1` its field exponent. -/
 @[simp]
 theorem canonicalSteinberg_canonicalRootSubgroup_simpleIndex (i : Fin d.val.rank)
-    (u : d.val.Closure) :
+    (u : Multiplicative d.val.Closure) :
     d.canonicalSteinberg (d.val.canonicalRootSubgroup
-        (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i) (Multiplicative.ofAdd u)) =
+        (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i) u) =
       d.val.canonicalRootSubgroup
         (d.val.dynkinType.simpleIndex d.val.dynkinType_valid (d.lengthPerm i))
-        (Multiplicative.ofAdd (u ^ (d.val.characteristic ^ d.halfExponent * d.exponent i))) := by
-  rw [coe_canonicalSteinberg, fieldExponent_eq_two_mul_halfExponent_add_one]
-  refine (iterate_two_mul_add_one_apply_of_apply_eq
-    (y := fun t => d.val.canonicalRootSubgroup _ (Multiplicative.ofAdd t))
-    (d.canonicalHalfFrobenius_canonicalRootSubgroup_simpleIndex i u)
-    (d.canonicalHalfFrobenius_canonicalHalfFrobenius_canonicalRootSubgroup _) _).trans ?_
-  rw [← pow_mul']
+        (Multiplicative.ofAdd (Multiplicative.toAdd u ^
+          (d.val.characteristic ^ d.halfExponent * d.exponent i))) := by
+  rw [canonicalSteinberg_def]
+  -- The odd-power lemmas evaluate `τ ^ (2m + 1)` through the coercion of `Monoid.End`, which is
+  -- definitionally that of the bundled homomorphism `Fᶜ`.
+  exact d.pow_fieldExponent_apply_lengthPerm
+    (x := fun j => d.val.canonicalRootSubgroup
+      (d.val.dynkinType.simpleIndex d.val.dynkinType_valid j))
+    d.canonicalHalfFrobenius_canonicalRootSubgroup_simpleIndex i u
 
 /-- **The canonical Steinberg map on a negative simple root subgroup**:
 `Fᶜ (x_{-αᵢ}(u)) = x_{-α_{σ i}}(u ^ (p ^ m eᵢ))`, for `σ` the length permutation, `eᵢ` the
 exponent of the index and `2m + 1` its field exponent. -/
 @[simp]
 theorem canonicalSteinberg_canonicalRootSubgroup_reflectionPerm_simpleIndex
-    (i : Fin d.val.rank) (u : d.val.Closure) :
+    (i : Fin d.val.rank) (u : Multiplicative d.val.Closure) :
     d.canonicalSteinberg (d.val.canonicalRootSubgroup
         ((d.val.dynkinType.simplyConnectedRootDatum d.val.dynkinType_valid).reflectionPerm
           (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i)
-          (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i)) (Multiplicative.ofAdd u)) =
+          (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i)) u) =
       d.val.canonicalRootSubgroup
         ((d.val.dynkinType.simplyConnectedRootDatum d.val.dynkinType_valid).reflectionPerm
           (d.val.dynkinType.simpleIndex d.val.dynkinType_valid (d.lengthPerm i))
           (d.val.dynkinType.simpleIndex d.val.dynkinType_valid (d.lengthPerm i)))
-        (Multiplicative.ofAdd (u ^ (d.val.characteristic ^ d.halfExponent * d.exponent i))) := by
-  rw [coe_canonicalSteinberg, fieldExponent_eq_two_mul_halfExponent_add_one]
-  refine (iterate_two_mul_add_one_apply_of_apply_eq
-    (y := fun t => d.val.canonicalRootSubgroup _ (Multiplicative.ofAdd t))
-    (d.canonicalHalfFrobenius_canonicalRootSubgroup_reflectionPerm_simpleIndex i u)
-    (d.canonicalHalfFrobenius_canonicalHalfFrobenius_canonicalRootSubgroup _) _).trans ?_
-  rw [← pow_mul']
+        (Multiplicative.ofAdd (Multiplicative.toAdd u ^
+          (d.val.characteristic ^ d.halfExponent * d.exponent i))) := by
+  rw [canonicalSteinberg_def]
+  -- The odd-power lemmas evaluate `τ ^ (2m + 1)` through the coercion of `Monoid.End`, which is
+  -- definitionally that of the bundled homomorphism `Fᶜ`.
+  exact d.pow_fieldExponent_apply_lengthPerm
+    (x := fun j => d.val.canonicalRootSubgroup
+      ((d.val.dynkinType.simplyConnectedRootDatum d.val.dynkinType_valid).reflectionPerm
+        (d.val.dynkinType.simpleIndex d.val.dynkinType_valid j)
+        (d.val.dynkinType.simpleIndex d.val.dynkinType_valid j)))
+    d.canonicalHalfFrobenius_canonicalRootSubgroup_reflectionPerm_simpleIndex i u
 
 /-- **The square of the canonical Steinberg map is the `q`-power Frobenius**: `Fᶜ (Fᶜ g)` is the
 canonical Frobenius of `g` for the field exponent of the index. -/
@@ -314,12 +327,40 @@ canonical Frobenius of `g` for the field exponent of the index. -/
 theorem canonicalSteinberg_canonicalSteinberg (g : d.val.CanonicalAmbientGroup) :
     d.canonicalSteinberg (d.canonicalSteinberg g) =
       d.val.canonicalFrobenius d.val.fieldExponent g := by
-  rw [coe_canonicalSteinberg,
-    iterate_iterate_apply d.canonicalHalfFrobenius_canonicalHalfFrobenius]
-  have h := congrArg (fun F : Monoid.End d.val.CanonicalAmbientGroup => F g)
-    (d.val.canonicalFrobenius_pow 1 d.val.fieldExponent)
-  rw [one_mul] at h
-  exact (congrFun (Monoid.End.coe_pow (M := d.val.CanonicalAmbientGroup) _ _) g).symm.trans h
+  have h := d.pow_fieldExponent_pow_fieldExponent d.canonicalHalfFrobenius_canonicalHalfFrobenius g
+  rw [d.val.canonicalFrobenius_pow 1 d.val.fieldExponent, one_mul] at h
+  rw [canonicalSteinberg_def]
+  -- The odd-power lemmas evaluate `τ ^ (2m + 1)` through the coercion of `Monoid.End`, which is
+  -- definitionally that of the bundled homomorphism `Fᶜ`.
+  exact h
+
+/-- **The canonical Steinberg map on the canonical torus**: in fundamental-weight coordinates,
+`Fᶜ (T s) = T (j ↦ s (σ j) ^ (p ^ m e_{σ j}))`, for `σ` the length permutation, `e` the exponent of
+the index and `2m + 1` its field exponent. -/
+@[simp]
+theorem canonicalSteinberg_canonicalTorus (s : Fin d.val.rank → d.val.Closureˣ) :
+    d.canonicalSteinberg (d.val.canonicalTorus s) =
+      d.val.canonicalTorus (fun j => s (d.lengthPerm j) ^
+        (d.val.characteristic ^ d.halfExponent * d.exponent (d.lengthPerm j))) := by
+  -- The torus is a one-parameter map with parameters in `Fin r → Kˣ`: `τ` carries it to the
+  -- relabelled and rescaled torus, with parameter exponent `1`, on which `τ ∘ τ = Frob_p`.
+  have h := d.pow_fieldExponent_apply_pow (τ := d.canonicalHalfFrobenius) (c := 1)
+    (x := d.val.canonicalTorus)
+    (y := fun t => d.val.canonicalTorus fun j => t (d.lengthPerm j) ^ d.exponent (d.lengthPerm j))
+    (fun t => by
+      rw [pow_one]
+      exact d.canonicalHalfFrobenius_canonicalTorus t)
+    (fun t => (d.canonicalHalfFrobenius_canonicalHalfFrobenius _).trans
+      ((d.val.canonicalFrobenius_canonicalTorus 1 _).trans (by
+        rw [pow_one]
+        congr 1
+        funext j
+        simp only [Pi.pow_apply, ← pow_mul, mul_comm]))) s
+  rw [mul_one] at h
+  simp only [Pi.pow_apply, ← pow_mul] at h
+  rw [canonicalSteinberg_def]
+  -- As above, through the coercion of `Monoid.End`.
+  exact h
 
 /-- **The character map of the canonical Steinberg map**: on the canonical torus, `Fᶜ` pulls
 characters back by the weight map of the root-datum Steinberg map

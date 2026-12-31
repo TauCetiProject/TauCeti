@@ -391,13 +391,9 @@ theorem hom_ext_of_weightLattice_eq_top (hD : D.weightLattice = ⊤) {M : Type*}
           (t.simpleIndex ht i) (t.simpleIndex ht i)) A u) =
         g (D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
           (t.simpleIndex ht i) (t.simpleIndex ht i)) A u)) :
-    f = g := by
-  refine MonoidHom.eq_of_eqOn_dense
-    (D.closure_simpleRootPair_eq_top_of_weightLattice_eq_top A hD) ?_
-  rintro _ hx
-  obtain ⟨i, ⟨u, rfl⟩ | ⟨u, rfl⟩⟩ := Set.mem_iUnion.mp hx
-  · exact hpos i u
-  · exact hneg i u
+    f = g :=
+  MonoidHom.ext fun x => D.eqOn_elementarySubgroup_of_rootSubgroupPoints hpos hneg
+    (D.elementarySubgroup_eq_top_of_weightLattice_eq_top A hD ▸ Subgroup.mem_top x)
 
 end LocalRing
 

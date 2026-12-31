@@ -183,8 +183,12 @@ theorem closure_canonicalRootSubgroup_eq_top :
         Set.range (d.canonicalRootSubgroup
           ((d.dynkinType.simplyConnectedRootDatum d.dynkinType_valid).reflectionPerm
             (d.dynkinType.simpleIndex d.dynkinType_valid i)
-            (d.dynkinType.simpleIndex d.dynkinType_valid i)))) = ⊤ :=
-  ChevalleyDatum.closure_simpleRootPair_eq_top_of_weightLattice_eq_top
+            (d.dynkinType.simpleIndex d.dynkinType_valid i)))) = ⊤ := by
+  simp only [canonicalRootSubgroup_def]
+  -- The canonical ambient group is the datum's group of points with its carrier indexed by
+  -- `scWeightBasisCard` rather than the datum's `dim`, so the datum statement is applied to the
+  -- unfolded root subgroups rather than rewritten into the goal.
+  exact ChevalleyDatum.closure_simpleRootPair_eq_top_of_weightLattice_eq_top
     (d.dynkinType.scChevalleyDatum d.dynkinType_valid) d.Closure
     (d.dynkinType.scChevalleyDatum_weightLattice d.dynkinType_valid)
 
@@ -203,9 +207,12 @@ theorem canonicalAmbientGroup_hom_ext {M : Type*} [Monoid M] {f g : d.CanonicalA
           ((d.dynkinType.simplyConnectedRootDatum d.dynkinType_valid).reflectionPerm
             (d.dynkinType.simpleIndex d.dynkinType_valid i)
             (d.dynkinType.simpleIndex d.dynkinType_valid i)) u)) :
-    f = g :=
-  (d.dynkinType.scChevalleyDatum d.dynkinType_valid).hom_ext_of_weightLattice_eq_top d.Closure
-    (d.dynkinType.scChevalleyDatum_weightLattice d.dynkinType_valid) hpos hneg
+    f = g := by
+  simp only [canonicalRootSubgroup_def] at hpos hneg
+  -- As in `closure_canonicalRootSubgroup_eq_top`, the datum statement is applied up to the
+  -- identification of the carrier indices `scWeightBasisCard` and `dim`.
+  exact (d.dynkinType.scChevalleyDatum d.dynkinType_valid).hom_ext_of_weightLattice_eq_top
+    d.Closure (d.dynkinType.scChevalleyDatum_weightLattice d.dynkinType_valid) hpos hneg
 
 end
 

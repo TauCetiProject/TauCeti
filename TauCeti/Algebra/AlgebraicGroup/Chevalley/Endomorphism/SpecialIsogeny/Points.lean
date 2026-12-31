@@ -94,7 +94,9 @@ private theorem extendEnd_apply_apply {p k : ℕ} [ExpChar K p]
       (t.scChevalleyDatum ht).frobenius p k K g)
     (g : t.chevalleyGroup ht K) :
     extendEnd τ (extendEnd τ g) = (t.scChevalleyDatum ht).frobenius p k K g :=
-  h ⟨g, mem_elementarySubgroup g⟩
+  -- By definition `extendEnd τ g` is the point underlying `τ ⟨g, _⟩`, on which the second
+  -- `extendEnd τ` is `τ` again by `extendEnd_coe`.
+  (extendEnd_coe τ (τ ⟨g, mem_elementarySubgroup g⟩)).trans (h ⟨g, mem_elementarySubgroup g⟩)
 
 private theorem extendEnd_bijective
     {τ : (t.scChevalleyDatum ht).elementarySubgroup K →*
@@ -106,6 +108,19 @@ private theorem extendEnd_bijective
   have h : (extendEnd τ : t.chevalleyGroup ht K → t.chevalleyGroup ht K) = e ∘ τ ∘ e.symm := rfl
   rw [h]
   exact e.bijective.comp (hτ.comp e.symm.bijective)
+
+/-- A character map of an endomorphism of the elementary subgroup on its torus is a character map
+of its extension to all points on the torus of the datum. -/
+private theorem isCharacterMap_extendEnd
+    {τ : (t.scChevalleyDatum ht).elementarySubgroup K →*
+      (t.scChevalleyDatum ht).elementarySubgroup K} {φ : Module.End ℤ (Fin t.rank → ℤ)}
+    (h : IsCharacterMap (t.scElementaryTorusPoints ht K) τ φ) :
+    IsCharacterMap ((t.scChevalleyDatum ht).torusPoints K) (extendEnd τ) φ :=
+  isCharacterMap_iff.mpr fun s => by
+    rw [← t.coe_scElementaryTorusPoints ht K, ← t.coe_scElementaryTorusPoints ht K]
+    -- The point carrier of `G_sc` is indexed by `scWeightBasisCard` and that of the datum by its
+    -- `dim`, so the restriction lemma is applied up to this unfolding rather than rewritten.
+    exact (extendEnd_coe τ _).trans (congrArg Subtype.val (isCharacterMap_iff.mp h s))
 
 end Extension
 
@@ -138,7 +153,8 @@ theorem b2ChevalleyGroupSpecialIsogeny_rootSubgroupPoints (γ : Fin (B 2).numRoo
         (((B 2).scChevalleyDatum ht).rootSubgroupPoints γ K (ofAdd u)) =
       ((B 2).scChevalleyDatum ht).rootSubgroupPoints (b2SpecialRootPerm γ) K
         (ofAdd (u ^ b2SpecialRootExponent γ)) :=
-  congrArg Subtype.val (b2ChevalleySpecialIsogeny_rootSubgroupPoints ht K γ u)
+  (b2ChevalleyGroupSpecialIsogeny_coe ht K _).trans
+    (congrArg Subtype.val (b2ChevalleySpecialIsogeny_rootSubgroupPoints ht K γ u))
 
 /-- **The exceptional isogeny on the positive simple root subgroups**:
 `τ (x_{α_i}(u)) = x_{α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `B₂` and
@@ -149,7 +165,8 @@ theorem b2ChevalleyGroupSpecialIsogeny_simpleIndex {σ : Equiv.Perm (Fin (B 2).r
         (((B 2).scChevalleyDatum ht).rootSubgroupPoints ((B 2).simpleIndex ht i) K (ofAdd u)) =
       ((B 2).scChevalleyDatum ht).rootSubgroupPoints ((B 2).simpleIndex ht (σ i)) K
         (ofAdd (u ^ if (B 2).IsLongSimpleRoot i then 1 else 2)) :=
-  congrArg Subtype.val (b2ChevalleySpecialIsogeny_simpleIndex ht K hσ i u)
+  (b2ChevalleyGroupSpecialIsogeny_coe ht K _).trans
+    (congrArg Subtype.val (b2ChevalleySpecialIsogeny_simpleIndex ht K hσ i u))
 
 /-- **The exceptional isogeny on the negative simple root subgroups**:
 `τ (x_{-α_i}(u)) = x_{-α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `B₂` and
@@ -165,7 +182,8 @@ theorem b2ChevalleyGroupSpecialIsogeny_reflectionPerm_simpleIndex
         (((B 2).simplyConnectedRootDatum ht).reflectionPerm ((B 2).simpleIndex ht (σ i))
           ((B 2).simpleIndex ht (σ i))) K
         (ofAdd (u ^ if (B 2).IsLongSimpleRoot i then 1 else 2)) :=
-  congrArg Subtype.val (b2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex ht K hσ i u)
+  (b2ChevalleyGroupSpecialIsogeny_coe ht K _).trans
+    (congrArg Subtype.val (b2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex ht K hσ i u))
 
 /-- **The character map of the exceptional isogeny of `G_sc(B₂)`**: on the torus it pulls
 characters back by the weight map of the special isogeny `TauCeti.DynkinType.b2SpecialIsogeny` of
@@ -173,13 +191,7 @@ the root datum. -/
 theorem isCharacterMap_b2ChevalleyGroupSpecialIsogeny :
     IsCharacterMap (((B 2).scChevalleyDatum ht).torusPoints K) (b2ChevalleyGroupSpecialIsogeny ht K)
       b2SpecialIsogeny.weightMap :=
-  isCharacterMap_iff.mpr fun s => by
-    rw [← (B 2).coe_scElementaryTorusPoints ht K, ← (B 2).coe_scElementaryTorusPoints ht K]
-    -- The point carrier of `G_sc` is indexed by `scWeightBasisCard` and that of the datum by its
-    -- `dim`, so the restriction lemma is applied up to this unfolding rather than rewritten.
-    exact (b2ChevalleyGroupSpecialIsogeny_coe ht K _).trans
-      (congrArg Subtype.val
-        (isCharacterMap_iff.mp (isCharacterMap_b2ChevalleySpecialIsogeny ht K) s))
+  isCharacterMap_extendEnd (isCharacterMap_b2ChevalleySpecialIsogeny ht K)
 
 /-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
 the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
@@ -228,7 +240,8 @@ theorem f4ChevalleyGroupSpecialIsogeny_simpleIndex {σ : Equiv.Perm (Fin F4.rank
         ((F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht i) K (ofAdd u)) =
       (F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht (σ i)) K
         (ofAdd (u ^ if F4.IsLongSimpleRoot i then 1 else 2)) :=
-  congrArg Subtype.val (f4ChevalleySpecialIsogeny_simpleIndex ht K hσ i u)
+  (f4ChevalleyGroupSpecialIsogeny_coe ht K _).trans
+    (congrArg Subtype.val (f4ChevalleySpecialIsogeny_simpleIndex ht K hσ i u))
 
 /-- **The exceptional isogeny on the negative simple root subgroups**:
 `τ (x_{-α_i}(u)) = x_{-α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `F₄` and
@@ -243,7 +256,8 @@ theorem f4ChevalleyGroupSpecialIsogeny_reflectionPerm_simpleIndex {σ : Equiv.Pe
         ((F4.simplyConnectedRootDatum ht).reflectionPerm (F4.simpleIndex ht (σ i))
           (F4.simpleIndex ht (σ i))) K
         (ofAdd (u ^ if F4.IsLongSimpleRoot i then 1 else 2)) :=
-  congrArg Subtype.val (f4ChevalleySpecialIsogeny_reflectionPerm_simpleIndex ht K hσ i u)
+  (f4ChevalleyGroupSpecialIsogeny_coe ht K _).trans
+    (congrArg Subtype.val (f4ChevalleySpecialIsogeny_reflectionPerm_simpleIndex ht K hσ i u))
 
 /-- **The character map of the exceptional isogeny of `G_sc(F₄)`**: on the torus it pulls
 characters back by the weight map of the special isogeny `TauCeti.DynkinType.f4SpecialIsogeny` of
@@ -251,13 +265,7 @@ the root datum. -/
 theorem isCharacterMap_f4ChevalleyGroupSpecialIsogeny :
     IsCharacterMap ((F4.scChevalleyDatum ht).torusPoints K) (f4ChevalleyGroupSpecialIsogeny ht K)
       f4SpecialIsogeny.weightMap :=
-  isCharacterMap_iff.mpr fun s => by
-    rw [← F4.coe_scElementaryTorusPoints ht K, ← F4.coe_scElementaryTorusPoints ht K]
-    -- The point carrier of `G_sc` is indexed by `scWeightBasisCard` and that of the datum by its
-    -- `dim`, so the restriction lemma is applied up to this unfolding rather than rewritten.
-    exact (f4ChevalleyGroupSpecialIsogeny_coe ht K _).trans
-      (congrArg Subtype.val
-        (isCharacterMap_iff.mp (isCharacterMap_f4ChevalleySpecialIsogeny ht K) s))
+  isCharacterMap_extendEnd (isCharacterMap_f4ChevalleySpecialIsogeny ht K)
 
 /-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
 the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
@@ -305,7 +313,8 @@ theorem g2ChevalleyGroupSpecialIsogeny_simpleIndex {σ : Equiv.Perm (Fin G2.rank
         ((G2.scChevalleyDatum ht).rootSubgroupPoints (G2.simpleIndex ht i) K (ofAdd u)) =
       (G2.scChevalleyDatum ht).rootSubgroupPoints (G2.simpleIndex ht (σ i)) K
         (ofAdd (u ^ if G2.IsLongSimpleRoot i then 1 else 3)) :=
-  congrArg Subtype.val (g2ChevalleySpecialIsogeny_simpleIndex ht K hσ i u)
+  (g2ChevalleyGroupSpecialIsogeny_coe ht K _).trans
+    (congrArg Subtype.val (g2ChevalleySpecialIsogeny_simpleIndex ht K hσ i u))
 
 /-- **The exceptional isogeny on the negative simple root subgroups**:
 `τ (x_{-α_i}(u)) = x_{-α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `G₂` and
@@ -320,7 +329,8 @@ theorem g2ChevalleyGroupSpecialIsogeny_reflectionPerm_simpleIndex {σ : Equiv.Pe
         ((G2.simplyConnectedRootDatum ht).reflectionPerm (G2.simpleIndex ht (σ i))
           (G2.simpleIndex ht (σ i))) K
         (ofAdd (u ^ if G2.IsLongSimpleRoot i then 1 else 3)) :=
-  congrArg Subtype.val (g2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex ht K hσ i u)
+  (g2ChevalleyGroupSpecialIsogeny_coe ht K _).trans
+    (congrArg Subtype.val (g2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex ht K hσ i u))
 
 /-- **The character map of the exceptional isogeny of `G_sc(G₂)`**: on the torus it pulls
 characters back by the weight map of the special isogeny `TauCeti.DynkinType.g2SpecialIsogeny` of
@@ -328,13 +338,7 @@ the root datum. -/
 theorem isCharacterMap_g2ChevalleyGroupSpecialIsogeny :
     IsCharacterMap ((G2.scChevalleyDatum ht).torusPoints K) (g2ChevalleyGroupSpecialIsogeny ht K)
       g2SpecialIsogeny.weightMap :=
-  isCharacterMap_iff.mpr fun s => by
-    rw [← G2.coe_scElementaryTorusPoints ht K, ← G2.coe_scElementaryTorusPoints ht K]
-    -- The point carrier of `G_sc` is indexed by `scWeightBasisCard` and that of the datum by its
-    -- `dim`, so the restriction lemma is applied up to this unfolding rather than rewritten.
-    exact (g2ChevalleyGroupSpecialIsogeny_coe ht K _).trans
-      (congrArg Subtype.val
-        (isCharacterMap_iff.mp (isCharacterMap_g2ChevalleySpecialIsogeny ht K) s))
+  isCharacterMap_extendEnd (isCharacterMap_g2ChevalleySpecialIsogeny ht K)
 
 /-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
 the Frobenius `x ↦ x ^ 3` of the matrix entries. -/
