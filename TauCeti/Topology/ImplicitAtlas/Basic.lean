@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Maps.OpenQuotient
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 public import TauCeti.RepresentationTheory.Pi.External
+import Mathlib.Topology.LocalAtTarget
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Topology.Homeomorph.Action
 
@@ -539,18 +540,19 @@ theorem continuous_footprintLift {I J : Finset A} (hIJ : I ⊆ J) :
 /-- The map `ψ_IJ : Z_∅J → Z_∅I` on the lifts of the points of `X` is open. -/
 theorem isOpenMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J) :
     IsOpenMap (𝒜.footprintLift hIJ) := by
-  -- `Z_∅J`, as a subset of `Z_IJ`, is the preimage of `Z_∅I`.
-  intro U hU
-  obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.1 hU
-  refine isOpen_induced_iff.2 ⟨𝒜.footprintMap hIJ '' (Subtype.val ⁻¹' V),
-    𝒜.isOpenMap_footprintMap hIJ _ (hV.preimage continuous_subtypeVal), ?_⟩
-  ext z
-  constructor
-  · rintro ⟨x, hxV, hxz⟩
-    exact ⟨⟨x.val, (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ x).2 (hxz ▸ z.property)⟩, hxV,
-      Subtype.ext hxz⟩
-  · rintro ⟨x, hxV, rfl⟩
-    exact ⟨𝒜.liftToZeroSet I x, hxV, rfl⟩
+  -- `Z_∅J`, as a subset of `Z_IJ`, is the preimage of `Z_∅I` under `ψ_IJ`, and `footprintLift` is
+  -- the restriction of `ψ_IJ` to it.
+  let e : kuranishiZeroSet 𝒜.kuranishi ∅ J ≃ₜ
+      𝒜.footprintMap hIJ ⁻¹' kuranishiZeroSet 𝒜.kuranishi ∅ I :=
+    { toFun x := ⟨𝒜.liftToZeroSet I x,
+        (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ _).1 x.property⟩
+      invFun x := ⟨x.val.val,
+        (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ x.val).2 x.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
+      continuous_toFun := (𝒜.continuous_liftToZeroSet I).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
+  exact ((𝒜.isOpenMap_footprintMap hIJ).restrictPreimage _).comp e.isOpenMap
 
 /-- **Regularity is open near a regular point.** Let `x ∈ Z_SJ` lie over the regular locus
 `X_S^reg`. Then there is a neighbourhood `W` of `x` in `X_J` such that every point `y ∈ W` of the

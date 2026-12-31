@@ -29,9 +29,12 @@ Let `𝒜` be a locally orientable implicit atlas on `X`, with virtual orientati
   multiple
   (`TauCeti.ImplicitAtlas.IsLocallyOrientable.exists_forall_existsUnique_locallyConstant`). Such a
   section is a local choice of orientation. A global one need not exist.
-* **Uniqueness.** A sheaf whose stalks are identified with the orientation lines, compatibly with
-  the transitions and with sections, is isomorphic to `o_X` by a unique isomorphism compatible with
-  the identifications
+* **Uniqueness.** Maps from the stalks of a sheaf `F` to the fibres of `o_X` which carry sections
+  to sections are the stalk maps of a unique morphism `F ⟶ o_X`
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.homToVirtualOrientationSheaf`,
+  `TauCeti.ImplicitAtlas.IsLocallyOrientable.eq_homToVirtualOrientationSheaf`). So a sheaf whose
+  stalks are identified with the orientation lines, compatibly with the transitions and with
+  sections, is isomorphic to `o_X` by a unique isomorphism compatible with the identifications
   (`TauCeti.ImplicitAtlas.IsLocallyOrientable.existsUnique_iso_virtualOrientationSheaf`).
 
 ## References
@@ -59,19 +62,6 @@ variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type u} [TopologicalSpace X] {d : ℤ}
   {𝒜 : ImplicitAtlas Γ E ρ T act X d} {I J : Finset A} {U V : Opens X}
-
-/-- The values of a family at two regular zeros of one thickening with the same image in `X`
-correspond under the lift transport. -/
-theorem sectionReading_eq_liftTransport (h𝒜 : 𝒜.IsLocallyOrientable)
-    (s : ∀ y : U, 𝒜.virtualOrientationFiber y.val) (z w : 𝒜.regularZerosOver I U)
-    (h : 𝒜.footprintMap (Finset.empty_subset I) z = 𝒜.footprintMap (Finset.empty_subset I) w)
-    (o) : sectionReading s w o = 𝒜.liftTransport h _ (sectionReading s z o) := by
-  have hm : finrank ℝ ((α : ↥(I \ I)) → E α) = 0 := by
-    have : IsEmpty ↥(I \ I) := ⟨fun α ↦ by simpa using α.property⟩
-    exact finrank_zero_of_subsingleton
-  rw [← orientationLineTransition_sectionReading s subset_rfl z w h hm (zero_add _) (zero_add _),
-    h𝒜.orientationLineTransition_self_apply z.property.1 h hm (zero_add _) (zero_add _)
-      (regularZerosOver.lift z).natCast_toNat]
 
 /-- A locally represented family `c` on `X_I` near a regular zero `x` is locally represented and
 invariant under `Γ_I` on an open neighbourhood `N` of `x`. -/
@@ -116,8 +106,8 @@ theorem exists_isLocallyRepresentedSection (h𝒜 : 𝒜.IsLocallyOrientable) {y
     (h𝒜.virtualOrientationFiberEquiv (q y)).symm
       ((OrientationLine.evalEquiv _ rfl o₀ n).symm (c (z y).val))
   have hsq (y : V) : (s y).val (q y) o₀.val = c (z y).val := by
-    rw [← h𝒜.virtualOrientationFiberEquiv_apply, AddEquiv.apply_symm_apply,
-      ← OrientationLine.evalEquiv_apply _ rfl, AddEquiv.apply_symm_apply]
+    rw [virtualOrientationFiberEquiv_symm_apply_self, ← OrientationLine.evalEquiv_apply _ rfl,
+      AddEquiv.apply_symm_apply]
   -- On all lifts in `N` the section has the values of `c`.
   have key (w : 𝒜.regularZerosOver I V) (hw : w.val.val ∈ N) :
       sectionReading s w o₀.val = c w.val.val := by
@@ -165,7 +155,8 @@ theorem eventually_apply_eq_zero (h𝒜 : 𝒜.IsLocallyOrientable)
   have hz₀ : regularZerosOver.base z₀ = y₀ := Subtype.ext p.baseHomeomorph_footprintMap
   have hzero := (isLocallyRepresentedSection_iff.1 hs p.idx z₀ o₀.val).eventually_eq
     IsLocallyRepresentedAt.zero (continuous_subtypeVal.comp continuous_subtypeVal).continuousAt
-    (by rw [sectionReading_toZerosOver, h₀]; rfl)
+    (by rw [sectionReading_toZerosOver, h₀, ZeroMemClass.coe_zero, Pi.zero_apply,
+      zero_apply])
   -- The image in `X` of a neighbourhood of the lift is a neighbourhood of `y₀`.
   have hev := (isOpenMap_iff_nhds_le.1 regularZerosOver.isOpenMap_base z₀)
     (Filter.image_mem_map hzero)
@@ -182,9 +173,8 @@ theorem eventually_apply_eq_zero (h𝒜 : 𝒜.IsLocallyOrientable)
 private def sectionsEval (h𝒜 : 𝒜.IsLocallyOrientable) (U : Opens X) {y : X} (hy : y ∈ U) :
     (h𝒜.virtualOrientationSheaf.presheaf.obj (op U) : AddCommGrpCat.{u}) →+
       ULift.{u} (𝒜.virtualOrientationFiber y) :=
-  AddMonoidHom.mk' (fun s ↦ ⟨(h𝒜.virtualOrientationSectionsEquiv U s).val ⟨y, hy⟩⟩) fun s t ↦ by
-    rw [map_add]
-    rfl
+  AddMonoidHom.mk' (fun s ↦ ⟨(h𝒜.virtualOrientationSectionsEquiv U s).val ⟨y, hy⟩⟩) fun s t ↦
+    ULift.ext <| by rw [ULift.add_down, map_add, AddSubgroup.coe_add, Pi.add_apply]
 
 private theorem sectionsEval_map (h𝒜 : 𝒜.IsLocallyOrientable) (i : V ⟶ U) {y : X} (hy : y ∈ V)
     (s : h𝒜.virtualOrientationSheaf.presheaf.obj (op U)) :
@@ -222,7 +212,7 @@ private theorem bijective_germEval (h𝒜 : 𝒜.IsLocallyOrientable) (y : X) :
     have hres : h𝒜.virtualOrientationSheaf.presheaf.map (homOfLE hVU).op s = 0 := by
       refine (h𝒜.virtualOrientationSectionsEquiv V).injective (Subtype.ext (funext fun v ↦ ?_))
       obtain ⟨_, v, hv, rfl⟩ := v
-      rw [virtualOrientationSectionsEquiv_map_apply, map_zero]
+      rw [virtualOrientationSectionsEquiv_map_apply, map_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
       exact hV' hv
     have hyV : y ∈ V := ⟨_, hyV', rfl⟩
     rw [← TopCat.Presheaf.germ_res_apply _ (homOfLE hVU) y hyV s, hres, map_zero]
@@ -254,18 +244,6 @@ theorem virtualOrientationStalkEquiv_germ (h𝒜 : 𝒜.IsLocallyOrientable) {y 
 
 /-! ### Local triviality -/
 
-/-- The local homology at a regular point of `X_I`, in the degree `d + dim E_I`, is isomorphic
-to `ℤ`. -/
-private theorem nonempty_localHomology_iso {x : T I} (hx : x ∈ 𝒜.regLocus I) :
-    Nonempty (localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {x}
-      (d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)).toNat ≅ ModuleCat.of ℤ (ULift.{0} ℤ)) := by
-  obtain ⟨n, hn, φ, hφ⟩ := 𝒜.exists_openPartialHomeomorph_of_mem_regLocus hx
-  have hd : finrank ℝ (EuclideanSpace ℝ (Fin n)) =
-      (d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)).toNat := by
-    rw [finrank_euclideanSpace_fin, ← hn, Int.toNat_natCast]
-  rw [← hd]
-  exact ⟨singularHomologyComplSingletonFinrankIso _ φ hφ⟩
-
 /-- The value of a family at the image of `z` generates the fibre freely if its value in the line of
 `z` takes an orientation of `E_I` to a local orientation of `X_I` at `z`. -/
 private theorem bijective_zsmul (h𝒜 : 𝒜.IsLocallyOrientable)
@@ -273,7 +251,7 @@ private theorem bijective_zsmul (h𝒜 : 𝒜.IsLocallyOrientable)
     (o₀ : LocalOrientation ((α : ↥(I \ ∅)) → E α) 0 (finrank ℝ ((α : ↥(I \ ∅)) → E α)))
     (h : IsLocalOrientation z.val.val _ (sectionReading s z o₀.val)) :
     Function.Bijective fun c : ℤ ↦ c • s (regularZerosOver.base z) := by
-  obtain ⟨e⟩ := nonempty_localHomology_iso z.property.1
+  obtain ⟨e⟩ := 𝒜.nonempty_localHomology_iso_of_mem_regLocus z.property.1
   let F := (h𝒜.virtualOrientationFiberEquiv (regularZerosOver.lift z)).trans
     (OrientationLine.evalEquiv _ rfl o₀ _)
   refine (Function.Bijective.of_comp_iff' F.bijective _).1 ?_
@@ -293,7 +271,7 @@ theorem exists_forall_bijective_zsmul (h𝒜 : 𝒜.IsLocallyOrientable) (y₀ :
   obtain ⟨p⟩ := (inferInstance : Nonempty (𝒜.RegularLift y₀))
   obtain ⟨o₀⟩ := LocalOrientation.nonempty (M := (α : ↥(p.idx \ ∅)) → E α)
     (E := (α : ↥(p.idx \ ∅)) → E α) rfl 0
-  obtain ⟨e⟩ := nonempty_localHomology_iso p.mem_regLocus
+  obtain ⟨e⟩ := 𝒜.nonempty_localHomology_iso_of_mem_regLocus p.mem_regLocus
   -- A section whose value at the lift `p` takes `o₀` to a generator.
   obtain ⟨U, hy, s, hs, hsp⟩ := h𝒜.exists_isLocallyRepresentedSection p
     ((OrientationLine.evalEquiv _ rfl o₀ _).symm (e.inv 1))
@@ -328,8 +306,9 @@ theorem isLocallyRepresentedSection_zsmul_iff (h𝒜 : 𝒜.IsLocallyOrientable)
       sub_mem (mem_virtualOrientationSections.2 hf)
         (zsmul_mem (mem_virtualOrientationSections.2 hs) _)
     filter_upwards [h𝒜.eventually_apply_eq_zero (mem_virtualOrientationSections.1 hdiff)
-      (y₀ := y₀) (sub_self _)] with y hy
-    exact (hbij y).1 (sub_eq_zero.1 hy)
+      (y₀ := y₀) (by rw [Pi.sub_apply, Pi.smul_apply, sub_self])] with y hy
+    rw [Pi.sub_apply, Pi.smul_apply, sub_eq_zero] at hy
+    exact (hbij y).1 hy
   · intro hf
     refine isLocallyRepresentedSection_iff.2 fun I z₀ o ↦ ?_
     have hcont := regularZerosOver.continuous_base (𝒜 := 𝒜) (I := I) (U := U)
@@ -337,7 +316,8 @@ theorem isLocallyRepresentedSection_zsmul_iff (h𝒜 : 𝒜.IsLocallyOrientable)
       (f (regularZerosOver.base z₀))).congr ?_
     filter_upwards [hcont.continuousAt.eventually ((IsLocallyConstant.iff_eventually_eq f).1 hf _)]
       with z hz
-    rw [sectionReading_def, sectionReading_def, ← hz]
+    rw [sectionReading_smul, ← hz]
+    -- The multiple of a homomorphism is evaluated pointwise, by `zsmul` in the target.
     exact int_smul_eq_zsmul _ _ _
 
 /-- **The virtual orientation sheaf is locally constant of rank one.** Every point of `X` has an
@@ -417,6 +397,30 @@ theorem virtualOrientationStalkEquiv_map_homToVirtualOrientationSheaf
   exact (h𝒜.virtualOrientationStalkEquiv_germ hy _).trans
     (sectionsEquiv_homToVirtualOrientationSheafApp F φ hφ h𝒜 s ⟨y, hy⟩)
 
+/-- The morphism `TauCeti.ImplicitAtlas.IsLocallyOrientable.homToVirtualOrientationSheaf` takes a
+section `s` of `F` to the family `y ↦ φ y (s_y)`. -/
+@[simp]
+theorem virtualOrientationSectionsEquiv_homToVirtualOrientationSheaf_app
+    (h𝒜 : 𝒜.IsLocallyOrientable) (s : F.presheaf.obj (op U)) (y : U) :
+    (h𝒜.virtualOrientationSectionsEquiv U
+      ((h𝒜.homToVirtualOrientationSheaf F φ hφ).hom.app (op U) s)).val y =
+      φ y.val (F.presheaf.germ U y.val y.property s) :=
+  sectionsEquiv_homToVirtualOrientationSheafApp F φ hφ h𝒜 s y
+
+/-- **Uniqueness of morphisms to the virtual orientation sheaf.** A morphism `F ⟶ o_X` which is
+`φ y` on the stalks at every `y` is
+`TauCeti.ImplicitAtlas.IsLocallyOrientable.homToVirtualOrientationSheaf`. -/
+theorem eq_homToVirtualOrientationSheaf (h𝒜 : 𝒜.IsLocallyOrientable)
+    (g : F ⟶ h𝒜.virtualOrientationSheaf)
+    (hg : ∀ (y : X) (t : (TopCat.Presheaf.stalk (X := TopCat.of X) F.presheaf y :
+      AddCommGrpCat.{u})), h𝒜.virtualOrientationStalkEquiv y
+        ((TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} (X := TopCat.of X) y).map g.hom t) =
+        φ y t) :
+    g = h𝒜.homToVirtualOrientationSheaf F φ hφ :=
+  TopCat.Sheaf.hom_ext_of_stalkFunctor_map_eq fun y ↦ ConcreteCategory.hom_ext _ _ fun t ↦
+    (h𝒜.virtualOrientationStalkEquiv y).injective ((hg y t).trans
+      (h𝒜.virtualOrientationStalkEquiv_map_homToVirtualOrientationSheaf F φ hφ y t).symm)
+
 end Uniqueness
 
 /-- **Uniqueness of the virtual orientation sheaf.** Let `F` be a sheaf of abelian groups on `X`
@@ -444,13 +448,6 @@ theorem existsUnique_iso_virtualOrientationSheaf (h𝒜 : 𝒜.IsLocallyOrientab
     refine (Function.Bijective.of_comp_iff' (h𝒜.virtualOrientationStalkEquiv y).bijective _).1 ?_
     exact (funext (hf y) : h𝒜.virtualOrientationStalkEquiv y ∘ _ = φ y) ▸ (φ y).bijective
   have := TopCat.Presheaf.isIso_of_stalkFunctor_map_iso f
-  refine ⟨asIso f, hf, fun e he ↦ Iso.ext (ObjectProperty.hom_ext _ ?_)⟩
-  -- Sections of `o_X` are determined by their germs, on which `e` and `f` agree.
-  ext U s
-  refine TopCat.Presheaf.section_ext h𝒜.virtualOrientationSheaf U.unop _ _ fun y hy ↦ ?_
-  have := (h𝒜.virtualOrientationStalkEquiv y).injective
-    ((he y (F.presheaf.germ U.unop y hy s)).trans (hf y _).symm)
-  rwa [TopCat.Presheaf.stalkFunctor_map_germ_apply,
-    TopCat.Presheaf.stalkFunctor_map_germ_apply] at this
+  exact ⟨asIso f, hf, fun e he ↦ Iso.ext (h𝒜.eq_homToVirtualOrientationSheaf F _ hφ e.hom he)⟩
 
 end TauCeti.ImplicitAtlas.IsLocallyOrientable

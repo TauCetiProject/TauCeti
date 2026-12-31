@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.RegularLift
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Topology.Sheaves.LocalPredicate
-public import Mathlib.Topology.Sheaves.Sheafify
 
 /-!
 # The virtual orientation sheaf of a locally orientable implicit atlas
@@ -168,6 +167,32 @@ theorem orientationLineTransition_sectionReading (s : ∀ y : U, 𝒜.virtualOri
   rw [RegularLift.transition_def] at hq
   exact hq.trans (sectionReading_toZerosOver s z.property.2 q).symm
 
+/-- In a locally orientable atlas, the values of a family at two regular zeros of one thickening
+with the same image in `X` correspond under the lift transport. -/
+theorem IsLocallyOrientable.sectionReading_eq_liftTransport (h𝒜 : 𝒜.IsLocallyOrientable)
+    (s : ∀ y : U, 𝒜.virtualOrientationFiber y.val) (z w : 𝒜.regularZerosOver I U)
+    (h : 𝒜.footprintMap (Finset.empty_subset I) z = 𝒜.footprintMap (Finset.empty_subset I) w)
+    (o) : sectionReading s w o = 𝒜.liftTransport h _ (sectionReading s z o) := by
+  have hm : finrank ℝ ((α : ↥(I \ I)) → E α) = 0 := by
+    have : IsEmpty ↥(I \ I) := ⟨fun α ↦ by simpa using α.property⟩
+    exact finrank_zero_of_subsingleton
+  rw [← orientationLineTransition_sectionReading s subset_rfl z w h hm (zero_add _) (zero_add _),
+    h𝒜.orientationLineTransition_self_apply z.property.1 h hm (zero_add _) (zero_add _)
+      (regularZerosOver.lift z).natCast_toNat]
+
+/-- The value of the restriction of a family to `V ≤ U` in the line of a regular zero over `V` is
+the value of the family in the line of that zero, as a regular zero over `U`. -/
+theorem sectionReading_comp_inclusion (s : ∀ y : U, 𝒜.virtualOrientationFiber y.val) (h : V ≤ U)
+    (z : 𝒜.regularZerosOver I V) :
+    sectionReading (fun y : V ↦ s (inclusion h y)) z =
+      sectionReading s (inclusion (regularZerosOver_mono h) z) := (rfl)
+
+/-- The value of a multiple `y ↦ f y • s y` of a family by integers in the line of a regular zero
+`z` is the multiple of the value of `s` by `f` at the image of `z`. -/
+theorem sectionReading_smul (f : U → ℤ) (s : ∀ y : U, 𝒜.virtualOrientationFiber y.val)
+    (z : 𝒜.regularZerosOver I U) :
+    sectionReading (fun y ↦ f y • s y) z = f (regularZerosOver.base z) • sectionReading s z := (rfl)
+
 /-- Let `a` and `b` be continuous open maps to the regular zeros of `X_I` and `X_J`, for `I ⊆ J`,
 with the same image in `X`. A family of elements of the fibres is locally represented in `X_J` at
 `b y₀` exactly when it is locally represented in `X_I` at `a y₀`. -/
@@ -279,8 +304,9 @@ theorem IsLocallyOrientable.isLocallyRepresentedAt_sectionReading_iff (h𝒜 : �
 theorem IsLocallyRepresentedSection.mono {s : ∀ y : U, 𝒜.virtualOrientationFiber y.val}
     (hs : IsLocallyRepresentedSection s) (h : V ≤ U) :
     IsLocallyRepresentedSection fun y : V ↦ s (inclusion h y) := fun I z₀ o ↦
-  (hs I (inclusion (regularZerosOver_mono h) z₀) o).comp
-    (continuous_inclusion (regularZerosOver_mono h)).continuousAt
+  ((hs I (inclusion (regularZerosOver_mono h) z₀) o).comp
+    (continuous_inclusion (regularZerosOver_mono h)).continuousAt).congr
+    (.of_forall fun z ↦ by rw [sectionReading_comp_inclusion])
 
 /-- A family of elements of the fibres which is a section near every point is a section. -/
 theorem isLocallyRepresentedSection_of_forall_exists
@@ -294,7 +320,8 @@ theorem isLocallyRepresentedSection_of_forall_exists
     (q := inclusion (regularZerosOver_mono hVU))
     (z₀ := (⟨z₀.val, z₀.property.1, hV⟩ : 𝒜.regularZerosOver I V))
     (continuous_inclusion (regularZerosOver_mono hVU)).continuousAt
-    (isOpenMap_iff_nhds_le.1 (isOpen_regularZerosOver.isOpenMap_inclusion _) _)).1 (hsV I _ o)
+    (isOpenMap_iff_nhds_le.1 (isOpen_regularZerosOver.isOpenMap_inclusion _) _)).1
+    ((hsV I _ o).congr (.of_forall fun z ↦ by rw [sectionReading_comp_inclusion]))
 
 variable (𝒜) in
 /-- The sections of the virtual orientation sheaf, as a local predicate. -/
@@ -318,6 +345,11 @@ theorem sectionReading_add (s t : ∀ y : U, 𝒜.virtualOrientationFiber y.val)
 @[simp]
 theorem sectionReading_neg (s : ∀ y : U, 𝒜.virtualOrientationFiber y.val)
     (z : 𝒜.regularZerosOver I U) : sectionReading (-s) z = -sectionReading s z := (rfl)
+
+/-- The value of an integer multiple of a family is the multiple of its value. -/
+@[simp]
+theorem sectionReading_zsmul (n : ℤ) (s : ∀ y : U, 𝒜.virtualOrientationFiber y.val)
+    (z : 𝒜.regularZerosOver I U) : sectionReading (n • s) z = n • sectionReading s z := (rfl)
 
 variable (𝒜) in
 /-- The group of sections of the virtual orientation sheaf over `U`. -/
@@ -353,8 +385,9 @@ namespace IsLocallyOrientable
 Definition 4.1.3). Its sections over `U` are the families of elements of the fibres
 `𝒜.virtualOrientationFiber y`, for `y ∈ U`, which are sections of `o(X_I) ⊗ o(E_I)^∨` when read in
 each thickening `X_I` (`TauCeti.ImplicitAtlas.IsLocallyOrientable.virtualOrientationSectionsEquiv`).
-The construction makes sense for every atlas, but it has the expected stalks only for locally
-orientable ones, so local orientability is an argument. -/
+The construction makes sense for every atlas, but its stalks are identified with the orientation
+lines only under local orientability, which is therefore an argument; nothing is claimed
+otherwise. -/
 def virtualOrientationSheaf (_h𝒜 : 𝒜.IsLocallyOrientable) :
     TopCat.Sheaf AddCommGrpCat.{u} (TopCat.of X) where
   obj := 𝒜.virtualOrientationPresheaf

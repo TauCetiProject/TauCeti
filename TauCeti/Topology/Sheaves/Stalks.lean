@@ -40,7 +40,9 @@ morphisms vanishes on all opens inside `V`, its induced map on stalks vanishes a
 (`TopCat.Presheaf.stalkFunctor_map_eq_zero_of_app_eq_zero`). A sheaf valued in a concrete
 category with zero morphisms, whose forgetful functor preserves limits and filtered colimits,
 vanishes exactly when all its stalks do (`TopCat.Sheaf.isZero_iff_forall_isZero_stalk`); no zero
-on the underlying types is needed. Sheafification does not change stalks
+on the underlying types is needed. If the forgetful functor also reflects isomorphisms, morphisms of
+sheaves are determined by their maps on stalks (`TopCat.Sheaf.hom_ext_of_stalkFunctor_map_eq`).
+Sheafification does not change stalks
 (`TopCat.Presheaf.isIso_stalkFunctor_map_toSheafify`, needing only weak sheafification), so the
 sheafification of a presheaf valued in a concrete category with zero morphisms whose objects carry
 a zero preserved by the morphisms vanishes exactly when every section is locally zero
@@ -202,6 +204,19 @@ theorem _root_.TopCat.Sheaf.isZero_iff_forall_isZero_stalk [HasZeroMorphisms C]
   exact Qt.eq_of_locally_eq' V U.unop iU (fun x hx ↦ Opens.mem_iSup.2 ⟨⟨x, hx⟩, hxV _⟩) s t
     fun x ↦ (hst x).trans
       (congrArg (fun i : V x ⟶ U.unop ↦ Q.presheaf.map i.op t) (Subsingleton.elim _ _))
+
+/-- Two morphisms of sheaves valued in a concrete category, whose forgetful functor preserves limits
+and filtered colimits and reflects isomorphisms, are equal if they induce the same maps on all
+stalks. -/
+theorem _root_.TopCat.Sheaf.hom_ext_of_stalkFunctor_map_eq [HasLimits C]
+    [PreservesLimits (forget C)] [(forget C).ReflectsIsomorphisms] {F G : TopCat.Sheaf C X}
+    {f g : F ⟶ G} (h : ∀ x : X, (stalkFunctor C x).map f.hom = (stalkFunctor C x).map g.hom) :
+    f = g := by
+  refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun U ↦ ConcreteCategory.hom_ext _ _
+    fun s ↦ section_ext G U.unop _ _ fun x hx ↦ ?_))
+  -- The germs of the images of `s` are the images of the germ of `s` under the stalk maps.
+  have := ConcreteCategory.congr_hom (h x) (F.presheaf.germ U.unop x hx s)
+  rwa [stalkFunctor_map_germ_apply, stalkFunctor_map_germ_apply] at this
 
 /-- The sheafification of a presheaf valued in a concrete category with zero morphisms whose
 objects carry a zero preserved by the morphisms vanishes if and only if every section of the

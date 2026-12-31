@@ -26,7 +26,7 @@ the transitions (`TauCeti.ImplicitAtlas.virtualOrientationFiber`). If the atlas 
 orientable, the transitions are functorial, and the fibre projects isomorphically to the line of
 each regular lift (`TauCeti.ImplicitAtlas.IsLocallyOrientable.virtualOrientationFiberEquiv`), so no
 lift is preferred. Without local orientability the transition from a regular lift to another lift in
-the same thickening depends on the choice of a group element, and nothing is claimed about the
+the same thickening may depend on the choice of a group element, and nothing is claimed about the
 fibre. The sheaf with these fibres is constructed in
 `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Sheaf.Basic`.
 
@@ -110,7 +110,12 @@ theorem finrank_add_toNat {p q : 𝒜.RegularLift y} (h : p.idx ⊆ q.idx) :
     finrank ℝ ((α : ↥(q.idx \ p.idx)) → E α) +
         (d + ∑ α ∈ p.idx, (finrank ℝ (E α) : ℤ)).toNat =
       (d + ∑ α ∈ q.idx, (finrank ℝ (E α) : ℤ)).toNat := by
-  exact_mod_cast (natCast_finrank_add_eq_add_sum h rfl p.natCast_toNat).trans q.natCast_toNat.symm
+  have hdim := congrArg (Nat.cast : ℕ → ℤ)
+    (Module.finrank_pi_sdiff_add_sum_finrank (R := ℝ) (M := E) h)
+  have hp := p.natCast_toNat
+  have hq := q.natCast_toNat
+  push_cast at hdim
+  lia
 
 /-- The transition isomorphism from the line of a regular lift `p` of `y` to the line of a regular
 lift `q` whose set of indices contains that of `p`. It is
@@ -163,7 +168,7 @@ namespace IsLocallyOrientable
 
 /-- In a locally orientable atlas, every element of the line of a regular lift of `y` extends to a
 family in the fibre at `y`. -/
-theorem exists_mem_virtualOrientationFiber (h𝒜 : 𝒜.IsLocallyOrientable) {y : X}
+private theorem exists_mem_virtualOrientationFiber (h𝒜 : 𝒜.IsLocallyOrientable) {y : X}
     (p : 𝒜.RegularLift y) (ℓ : p.Line) :
     ∃ v ∈ 𝒜.virtualOrientationFiber y, v p = ℓ := by
   choose r hpr hqr using fun q ↦ p.exists_idx_subset q
@@ -190,8 +195,8 @@ def virtualOrientationFiberEquiv (h𝒜 : 𝒜.IsLocallyOrientable) {y : X} (p :
     · refine Subtype.ext (funext fun q ↦ ?_)
       obtain ⟨r, hpr, hqr⟩ := p.exists_idx_subset q
       refine (RegularLift.transition hqr).injective ?_
-      rw [v.property q r hqr, ← v.property p r hpr, hv, map_zero]
-      exact (map_zero _).symm
+      rw [v.property q r hqr, ← v.property p r hpr, hv, map_zero, ZeroMemClass.coe_zero,
+        Pi.zero_apply, map_zero]
     · obtain ⟨v, hv, hvp⟩ := h𝒜.exists_mem_virtualOrientationFiber p ℓ
       exact ⟨⟨v, hv⟩, hvp⟩
 
@@ -201,6 +206,22 @@ lift. -/
 theorem virtualOrientationFiberEquiv_apply (h𝒜 : 𝒜.IsLocallyOrientable) {y : X}
     (p : 𝒜.RegularLift y) (v : 𝒜.virtualOrientationFiber y) :
     h𝒜.virtualOrientationFiberEquiv p v = v.val p := (rfl)
+
+/-- The element of the fibre at `y` with a given value `ℓ` at a regular lift `p` has the value `ℓ`
+at `p`. -/
+@[simp]
+theorem virtualOrientationFiberEquiv_symm_apply_self (h𝒜 : 𝒜.IsLocallyOrientable) {y : X}
+    (p : 𝒜.RegularLift y) (ℓ : p.Line) :
+    ((h𝒜.virtualOrientationFiberEquiv p).symm ℓ).val p = ℓ :=
+  (h𝒜.virtualOrientationFiberEquiv p).apply_symm_apply ℓ
+
+/-- The element of the fibre at `y` with a given value `ℓ` at a regular lift `p` has, at a regular
+lift `q` whose set of indices contains that of `p`, the image of `ℓ` under the transition. -/
+theorem virtualOrientationFiberEquiv_symm_apply_of_subset (h𝒜 : 𝒜.IsLocallyOrientable) {y : X}
+    {p q : 𝒜.RegularLift y} (h : p.idx ⊆ q.idx) (ℓ : p.Line) :
+    ((h𝒜.virtualOrientationFiberEquiv p).symm ℓ).val q = RegularLift.transition h ℓ := by
+  rw [← ((h𝒜.virtualOrientationFiberEquiv p).symm ℓ).property p q h,
+    virtualOrientationFiberEquiv_symm_apply_self]
 
 /-- The identifications of the fibre at `y` with the lines of the regular lifts of `y` are
 compatible with the transitions. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Cocycle
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # Transitions between the orientation lines of an implicit atlas
@@ -84,17 +85,6 @@ variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [
   {T : Finset A → Type} [∀ I, TopologicalSpace (T I)] [∀ I, T2Space (T I)]
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] {d : ℤ} (𝒜 : ImplicitAtlas Γ E ρ T act X d) {I J K : Finset A}
-
-/-- The expected dimensions `d + dim E_I` and `d + dim E_J` of the thickenings `X_I` and `X_J`, for
-`I ⊆ J`, differ by `dim E_(J ∖ I)`. -/
-theorem natCast_finrank_add_eq_add_sum (hIJ : I ⊆ J) {r n : ℕ}
-    (hr : finrank ℝ ((α : ↥(J \ I)) → E α) = r)
-    (hnd : (n : ℤ) = d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)) :
-    ((r + n : ℕ) : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ) := by
-  have hsum := Finset.sum_sdiff hIJ (f := fun α ↦ (finrank ℝ (E α) : ℤ))
-  rw [finrank_pi_fintype, Finset.sum_coe_sort (J \ I) fun α ↦ finrank ℝ (E α)] at hr
-  push_cast [← hr]
-  lia
 
 /-- **The transition between orientation lines.** Let `I ⊆ J`, and let `x ∈ X_I` and `y ∈ X_J` lift
 the same point of `X`, with `x` regular. The transition is the isomorphism from the line of `x` to
@@ -202,7 +192,11 @@ theorem liftTransport_orientationLineTransition (h𝒜 : 𝒜.IsLocallyOrientabl
         (𝒜.orientationLineTransition hIJ hx h hr hm hn ℓ) =
       𝒜.orientationLineTransition hIJ hx (h.trans h') hr hm hn ℓ := by
   subst hm hn
-  have hnd' := natCast_finrank_add_eq_add_sum hIJ hr hnd
+  have hnd' : ((r + n : ℕ) : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ) := by
+    have hdim := congrArg (Nat.cast : ℕ → ℤ)
+      (Module.finrank_pi_sdiff_add_sum_finrank (R := ℝ) (M := E) hIJ)
+    push_cast [hr] at hdim ⊢
+    lia
   obtain ⟨o'⟩ := LocalOrientation.nonempty (M := (α : ↥(J \ I)) → E α) hr 0
   have hmaps : 𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) n ≫
         𝒜.localHomologyCoordinateChange hIJ (𝒜.liftToZeroSet I y)
@@ -243,7 +237,11 @@ theorem orientationLineTransition_orientationLineTransition
       𝒜.orientationLineTransition (hIJ.trans hJK) hx (h.trans h') ht hm'' hn'' ℓ := by
   obtain rfl : t = s + r := by omega
   subst hm hn hm' hn'
-  have hnd' := natCast_finrank_add_eq_add_sum hIJ hr hnd
+  have hnd' : ((r + n : ℕ) : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ) := by
+    have hdim := congrArg (Nat.cast : ℕ → ℤ)
+      (Module.finrank_pi_sdiff_add_sum_finrank (R := ℝ) (M := E) hIJ)
+    push_cast [hr] at hdim ⊢
+    lia
   obtain ⟨o₁⟩ := LocalOrientation.nonempty (M := (α : ↥(J \ I)) → E α) hr 0
   obtain ⟨o₂⟩ := LocalOrientation.nonempty (M := (α : ↥(K \ J)) → E α) hs 0
   ext w
@@ -280,8 +278,9 @@ theorem orientationLineTransition_orientationLineTransition
         (by rw [hbase]), Category.assoc]
   simpa only [ConcreteCategory.comp_apply] using ConcreteCategory.congr_hom hmaps (ℓ o)
 
-/-- In a locally orientable atlas, the transition between two lifts `x` and `x'` to the same
-thickening is given by the lift transport from `x` to `x'`. -/
+/-- In a locally orientable atlas, let `x` and `x'` in `X_I` lift the same point of `X`, with `x`
+regular. In the degree `n = d + dim E_I` of the orientation lines, the transition from `x` to `x'`
+is given by the lift transport from `x` to `x'`. -/
 theorem orientationLineTransition_self_apply
     (h𝒜 : 𝒜.IsLocallyOrientable) {x x' : kuranishiZeroSet 𝒜.kuranishi ∅ I}
     (hx : x.val ∈ 𝒜.regLocus I)
