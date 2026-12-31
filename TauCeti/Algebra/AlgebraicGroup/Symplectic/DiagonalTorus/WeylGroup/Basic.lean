@@ -419,11 +419,11 @@ theorem diagonalNormalizerQuotientMulEquivWeylGroup_smul_single
       Finsupp.single (ULift.up b) (if s then -n else n) := by
   have hmove : diagonalNormalizerQuotientMulEquivWreathProduct c hc q • (a, false) = (b, s) := by
     apply (signedCoordinateEquiv m).injective
-    simp only [WreathProduct.imprimitive_smul, Equiv.Perm.smul_def]
+    simp only [PermutationWreathProduct.imprimitive_smul, Equiv.Perm.smul_def]
     rw [signedCoordinateEquiv_diagonalNormalizerQuotientMulEquivWreathProduct_apply c hc q
         (a, false),
       signedCoordinateEquiv_false, h]
-  simp only [WreathProduct.imprimitive_smul, Prod.mk.injEq, Equiv.Perm.smul_def] at hmove
+  simp only [PermutationWreathProduct.imprimitive_smul, Prod.mk.injEq, Equiv.Perm.smul_def] at hmove
   rw [diagonalNormalizerQuotientMulEquivWeylGroup, MulEquiv.trans_apply,
     diagonalWreathProductMulEquivWeylGroup_smul_single, hmove.2, hmove.1]
 

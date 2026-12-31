@@ -28,6 +28,8 @@ the fixed-support space of `C` to the bounded operators on `V`.
 
 * `ContRepresentation.exists_norm_lieIntegratedOperator_le`: `‖π(a)‖ ≤ c · sup |a|` for test
   functions supported in a compact set.
+* `ContRepresentation.continuous_lieIntegratedOperator`: `a ↦ π(a)` is continuous on all test
+  functions, for their LF topology.
 
 ## References
 
@@ -95,5 +97,13 @@ theorem lieIntegratedOperatorCLM_apply {C : Set G} (hC : IsCompact C) (a : Fixed
     lieIntegratedOperatorCLM π hπ μ hC a =
       lieIntegratedOperator π hπ μ (FixedSupport.inclusion I G C a) :=
   (rfl)
+
+/-- **The integrated operator is continuous**: `a ↦ π(a)` is continuous from the test functions with
+their LF topology to the bounded operators with the norm topology. -/
+theorem continuous_lieIntegratedOperator :
+    Continuous (lieIntegratedOperator (I := I) π hπ μ) :=
+  (continuous_iff_continuous_comp _).2 fun C ↦
+    (lieIntegratedOperatorCLM π hπ μ C.isCompact).continuous.congr fun a ↦
+      lieIntegratedOperatorCLM_apply π hπ μ C.isCompact a
 
 end ContRepresentation

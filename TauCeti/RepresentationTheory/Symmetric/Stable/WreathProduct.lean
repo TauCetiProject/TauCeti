@@ -86,7 +86,7 @@ theorem of_stablePsumPart_wreathEmbedding {k m : ℕ} (w : WreathProduct (Perm (
   refine ext_specialization fun d ↦ ?_
   simp only [map_prod, specialization_adams, specialization_of,
     coe_stableSymmetricProj_stablePsumPart, h, wreathEmbedding_apply,
-    psumPart_partition_permCongr, psumPart_partition_imprimitiveToPerm]
+    psumPart_partition_permCongr, psumPart_partition_imprimitiveToPerm, Perm.toPerm_eq_self]
 
 /-- **The sum over the base group of `Sₖ ≀ Sₘ` of the power-sum products of the cycle types**,
 weighted by a function `χ` of the cycle products: for a fixed top permutation `v` with `c` cycles,

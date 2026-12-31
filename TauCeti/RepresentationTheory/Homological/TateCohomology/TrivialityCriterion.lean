@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Inflation
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sylow
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.DimensionShift
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Periodic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Restriction
 import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 
 /-!
@@ -124,9 +125,7 @@ private theorem isZero_succ_of_isPGroup (p : ℕ) [Fact p.Prime] {q : ℕ}
     exact lt_mul_right Nat.card_pos (Fact.out : p.Prime).one_lt
   have hTp : IsPGroup p (T.map S.subtype) := IsPGroup.to_le hS (Subgroup.map_subtype_le T)
   have hTzero (m : ℕ) : IsZero (groupCohomology (res T.subtype (res S.subtype A)) (m + 1)) :=
-    (ih _ hlt (T.map S.subtype) hTp m rfl).of_iso <|
-      groupCohomology.mapIso (T.equivMapOfInjective S.subtype S.subtype_injective)
-        (LinearEquiv.refl k _) (fun _ => rfl) (m + 1)
+    (ih _ hlt (T.map S.subtype) hTp m rfl).of_iso (resMapSubtypeIso A T (m + 1))
   -- Inflation from `S ⧸ T` is an isomorphism in every positive degree.
   have e (m : ℕ) := @asIso _ _ _ _ (HInfRes (res S.subtype A) T (m + 1)).f
     (isIso_HInfRes_f (res S.subtype A) m fun i _ => hTzero i)
@@ -147,10 +146,8 @@ theorem isZero_of_forall_isPGroup {q : ℕ}
   refine isZero_of_isZero_sylow (res S.subtype A) n fun p _ _ => ?_
   obtain ⟨P⟩ : Nonempty (Sylow p S) := inferInstance
   -- Restriction to `P ≤ S` is restriction to the image of `P` in `G`.
-  refine ⟨P, (isZero_succ_of_isPGroup A p (h₁ p) (h₂ p) ((P : Subgroup S).map S.subtype)
-    (P.isPGroup.map S.subtype) n).of_iso ?_⟩
-  exact groupCohomology.mapIso ((P : Subgroup S).equivMapOfInjective S.subtype
-    S.subtype_injective) (LinearEquiv.refl k _) (fun _ => rfl) (n + 1)
+  exact ⟨P, (isZero_succ_of_isPGroup A p (h₁ p) (h₂ p) ((P : Subgroup S).map S.subtype)
+    (P.isPGroup.map S.subtype) n).of_iso (resMapSubtypeIso A (P : Subgroup S) (n + 1))⟩
 
 end TauCeti.groupCohomology
 

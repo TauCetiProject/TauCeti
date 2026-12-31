@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
-public import TauCeti.Geometry.Toric.Analytic.Fan.Comparison.SchemePoints
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.ClosedImmersion
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.FiberProduct
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Projective.Space
@@ -25,11 +24,11 @@ compact space. Then the structure morphism `X ⟶ Spec A` induces a proper map
 `X(K) → (Spec A)(K)`, in the sense of Mathlib's `IsProperMap`. Over `A = K` this says that the
 `K`-points of a projective `K`-scheme form a compact space.
 
-The compactness of `ℙⁿ(K)` holds for `K = ℂ`
-(`TauCeti.Toric.compactSpace_points_projToSpec`, through toric geometry) and for every
-nonarchimedean local field `K : Type`
-(`TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isNonarchimedeanLocalField`, by
-normalizing homogeneous coordinates), so both cases are covered.
+The compactness of `ℙⁿ(K)` holds for every normed field with compact closed balls, such as `K = ℂ`
+(`TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_properSpace`), and for every
+nonarchimedean local field
+(`TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isNonarchimedeanLocalField`), in
+both cases by normalizing homogeneous coordinates.
 
 The proof factors the structure morphism through closed immersions
 `X ⟶ Proj (Sym_A M) ⟶ ℙⁿ_A`, where `ℙⁿ_A = Proj (Sym_A (A ⊗[K] K^{n+1}))` is induced by a
@@ -51,8 +50,7 @@ All three assume that the `K`-points of every `ℙⁿ_K` are compact.
   `K`-algebra `A` has a proper map of `K`-points to `Spec A`.
 * `TauCeti.SchemePointTopology.compactSpace_of_isProjectiveOver`: the `K`-points of a
   projective `K`-scheme are compact; in particular the complex points of a projective
-  `ℂ`-scheme and the `K`-points of a projective scheme over a nonarchimedean local field
-  `K : Type`.
+  `ℂ`-scheme and the `K`-points of a projective scheme over a nonarchimedean local field `K`.
 
 ## References
 
@@ -151,8 +149,9 @@ theorem isProperMap_map_of_isProjectiveOver {X : Scheme.{u}} [X.Over (Spec (.of 
     (isClosedEmbedding_of_isClosedImmersion j hj').isProperMap
 
 /-- **The `K`-points of a projective `K`-scheme are compact.** When the `K`-points of every `ℙⁿ_K`
-are compact, the `K`-points of a projective `K`-scheme are compact. This applies to `K = ℂ` and to
-every nonarchimedean local field `K : Type`. -/
+are compact, the `K`-points of a projective `K`-scheme are compact. This applies to every normed
+field with compact closed balls, such as `ℂ` or `ULift ℂ`, and to every nonarchimedean local
+field. -/
 instance compactSpace_of_isProjectiveOver {X : Scheme.{u}} [X.Over (Spec (.of K))]
     [X.IsProjectiveOver K] : CompactSpace (Points (R := K) (X ↘ Spec (.of K))) := by
   have hid : Spec.algebraMap K K = 𝟙 _ := by simp

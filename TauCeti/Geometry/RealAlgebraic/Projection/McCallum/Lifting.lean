@@ -19,7 +19,9 @@ A squarefree polynomial basis, in particular an irreducible basis, is analytical
 over a connected analytic submanifold when none of its fibers is nullified and the McCallum
 projection is order-invariant there. Every input polynomial reconstructed from the basis then
 has constant ambient order, and hence constant sign, on every section and sector of the
-resulting stack.
+resulting stack. A common delineation exists even when some members are nullified
+(`TauCeti.nonempty_delineation_of_mcCallumProjection`), but then ambient orders need not be
+constant on its cells.
 
 This is the non-nullified lifting step of McCallum's projection-correctness argument, used at
 each positive-dimensional cell whose base is already order-invariant for the projection.
@@ -78,6 +80,27 @@ theorem exists_delineation_orderAt_prod_eq_of_mcCallumProjection
   obtain ⟨e, hxe, he⟩ := hS.exists_isAnalyticChart x hx
   exact ⟨e, he, hxe, he.exists_delineation_orderAt_prod_eq (P := fun b : A ↦ b.val) hxe hx
     (fun b ↦ hfiber b b.property) hdegree hp_discr_ne hp_discr⟩
+
+/-- **McCallum delineability.** A squarefree basis has a common delineation over a preconnected
+analytic submanifold on which the McCallum projection is order-invariant. Members may be
+nullified: they are then nullified on the whole base and contribute no roots. -/
+theorem nonempty_delineation_of_mcCallumProjection
+    (hB : F.IsSquarefreeBasis B) (hS : IsAnalyticSubmanifold d S) (hconn : IsPreconnected S)
+    (hproj : ∀ q ∈ F.mcCallumProjection B, ∀ x ∈ S, ∀ y ∈ S, q.orderAt x = q.orderAt y) :
+    Nonempty (Delineation fun (b : B) (x : S) ↦ b.val.map (MvPolynomial.eval x.val)) := by
+  classical
+  -- delineate the members that are nowhere nullified, then adjoin the others
+  obtain ⟨D, -⟩ := exists_delineation_orderAt_prod_eq_of_mcCallumProjection hB
+    (Finset.filter_subset (fun b ↦ ∀ x ∈ S, b.map (MvPolynomial.eval x) ≠ 0) B) hS hconn
+    (fun b hb ↦ (Finset.mem_filter.1 hb).2) hproj
+  refine D.nonempty_of_forall_eq_zero_or_exists_eq (fun b ↦ ?_)
+    fun b ↦ ⟨⟨b.val, (Finset.mem_filter.1 b.property).1⟩, fun _ ↦ rfl⟩
+  by_cases h : ∀ x ∈ S, b.val.map (MvPolynomial.eval x) ≠ 0
+  · exact .inr ⟨⟨b.val, Finset.mem_filter.2 ⟨b.property, h⟩⟩, fun _ ↦ rfl⟩
+  · push Not at h
+    obtain ⟨x, hx, hbx⟩ := h
+    exact .inl fun y ↦ (Finset.map_eq_zero_iff_of_mcCallumProjection (fun q hq ↦
+      eval_eq_zero_iff_of_orderAt_eq (hproj q hq x hx y y.property)) b.property).1 hbx
 
 end TauCeti
 
