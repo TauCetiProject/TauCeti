@@ -142,7 +142,7 @@ theorem norm_lowPassLp_mFourierCoeff_le (m : ℕ)
   rcases m with _ | m
   · simpa using mul_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) (norm_nonneg f)
   have hm : (2 : ℝ) ^ m ≠ 0 := by positivity
-  obtain ⟨g, hg, hgn⟩ := exists_mFourierCoeff_eq_mul_and_norm_le (φ.lowPassSchwartz hm) f
+  obtain ⟨g, hg, hgn⟩ := (φ.lowPassSchwartz hm).exists_mFourierCoeff_eq_mul_and_norm_le f
   rw [φ.coe_lowPassSchwartz,
     integral_norm_fourierInv_comp_smul (fun ξ ↦ (φ ξ : ℂ)) (inv_ne_zero hm)] at hgn
   rwa [eq_of_mFourierCoeff_eq (f := lowPassLp φ p (m + 1) (mFourierCoeff f)) (g := g) <|
@@ -184,8 +184,8 @@ theorem exists_lowPassLp_succ_eq_add_and_norm_le (M : ℕ) :
   obtain ⟨σ, τ, hστ, hσ, hτ⟩ := hsplit t ht ht'
   have hm : ((2 : ℝ) ^ m)⁻¹ ≠ 0 := by positivity
   -- Rescale the decomposition of the symbol `φ` to the frequency `2^m`.
-  obtain ⟨g, hg, hgn⟩ := exists_mFourierCoeff_eq_mul_and_norm_le (σ.dilate hm) f
-  obtain ⟨h, hh, -⟩ := exists_mFourierCoeff_eq_mul_and_norm_le (τ.dilate hm) f
+  obtain ⟨g, hg, hgn⟩ := (σ.dilate hm).exists_mFourierCoeff_eq_mul_and_norm_le f
+  obtain ⟨h, hh, -⟩ := (τ.dilate hm).exists_mFourierCoeff_eq_mul_and_norm_le f
   refine ⟨g, h, eq_of_mFourierCoeff_eq (funext fun n ↦ ?_), ?_, fun n hn ↦ ?_⟩
   · have hsym := DFunLike.congr_fun hστ (((2 : ℝ) ^ m)⁻¹ • latticePoint n)
     simp only [ContDiffBump.lowPassSchwartz_apply, inv_one, one_smul, add_apply] at hsym

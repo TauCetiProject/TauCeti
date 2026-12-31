@@ -9,7 +9,6 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.AlmostDiagonal
-import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
@@ -87,18 +86,6 @@ theorem exists_littlewoodPaleyBlockLp_eq_zero_of_ball (b : ℝ) :
     _ ≤ 2 ^ (j + N + i) * φ.rIn :=
       mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (by omega)) φ.rIn_pos.le
 
-/-- The block `Δₖ c` vanishes as soon as `c` vanishes on the frequencies `n` with
-`‖n‖ < 2^k φ.rOut`. -/
-theorem littlewoodPaleyBlockLp_eq_zero_of_forall_norm_lt {k : ℕ} {c : (d → ℤ) → ℂ}
-    (hc : ∀ n, ‖latticePoint n‖ < 2 ^ k * φ.rOut → c n = 0) :
-    littlewoodPaleyBlockLp φ p k c = 0 := by
-  rw [← map_zero (littlewoodPaleyBlockLp φ p k)]
-  refine littlewoodPaleyBlockLp_congr fun n ↦ ?_
-  rcases lt_or_ge ‖latticePoint n‖ (2 ^ k * φ.rOut) with hn | hn
-  · rw [hc n hn, Pi.zero_apply]
-  · rw [φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm hn, Complex.ofReal_zero, zero_mul,
-      zero_mul]
-
 variable (φ) in
 /-- **Low blocks of high-frequency functions vanish.** For every `a > 0` there is `N` such that
 `Δₖ c = 0` for `k + N ≤ j` whenever the frequencies of `c` satisfy `‖n‖ ≥ 2^j a`. -/
@@ -133,30 +120,15 @@ theorem exists_norm_littlewoodPaleyBlockLp_le_of_eq_add {a : ℝ} (ha : 0 < a) (
   have hrOut := φ.rOut_pos
   set B : ℝ := φ.rOut / a with hB
   have hB0 : 0 < B := by positivity
-  set D : ℝ := max (2 * B) (2 ^ L)
-  have hBD : 2 * B ≤ D := le_max_left _ _
-  refine ⟨K * D ^ M, by positivity, fun {p} _ x j P hxP hxb hsplit k ↦ ?_⟩
+  refine ⟨K * max (2 * B) (2 ^ (L : ℝ)) ^ M, by positivity, fun {p} _ x j P hxP hxb hsplit k ↦ ?_⟩
   have hP : 0 ≤ P := (norm_nonneg _).trans hxP
-  -- It suffices to bound the block by `K (D e) ^ M P` with `e = 2^{-|k - j|}`.
-  obtain ⟨e, he0, he, hlt, hge⟩ : ∃ e : ℝ, 0 < e ∧ (2 : ℝ) ^ (-(M * |(k : ℝ) - j|)) = e ^ M ∧
-      (k < j → e = 2 ^ k / 2 ^ j) ∧ (j ≤ k → e = 2 ^ j / 2 ^ k) := by
-    rcases lt_or_ge k j with hkj | hjk
-    · exact ⟨2 ^ k / 2 ^ j, by positivity,
-        by rw [abs_sub_comm, Real.pow_div_pow_pow_eq_rpow_of_le two_pos hkj.le], fun _ ↦ rfl,
-        fun h ↦ absurd hkj h.not_gt⟩
-    · exact ⟨2 ^ j / 2 ^ k, by positivity,
-        by rw [Real.pow_div_pow_pow_eq_rpow_of_le two_pos hjk], fun h ↦ absurd h hjk.not_gt,
-        fun _ ↦ rfl⟩
-  rw [he, mul_assoc K, ← mul_pow, mul_assoc]
-  rcases le_or_gt 1 (D * e) with hDe | hDe
-  · refine (hKf p k x).trans ?_
-    gcongr
-    exact hxP.trans (le_mul_of_one_le_left hP (one_le_pow₀ hDe))
-  rcases lt_or_ge k j with hkj | hjk
-  · -- Below the spectrum, split at `t = B e`.
-    obtain ⟨y, z, rfl, hy, hz⟩ := hsplit (B * e) (by positivity) (by nlinarith)
+  refine Real.le_mul_max_pow_mul_rpow_neg_mul_abs_sub one_le_two hK hP (by positivity)
+    ((hKf p k x).trans (by gcongr)) (fun _ ht ↦ ?_) fun hjk ↦ ?_
+  · -- Below the spectrum, split at `t = B 2^{k - j}`.
+    set e : ℝ := 2 ^ ((k : ℝ) - j) with he
+    obtain ⟨y, z, rfl, hy, hz⟩ := hsplit (B * e) (by positivity) (by linarith)
     have h2 : 2 ^ j * (a * (B * e)) = 2 ^ k * φ.rOut := by
-      rw [hB, hlt hkj]
+      rw [hB, he, Real.rpow_sub two_pos, Real.rpow_natCast, Real.rpow_natCast]
       field_simp
     rw [littlewoodPaleyBlockLp_mFourierCoeff_add, littlewoodPaleyBlockLp_eq_zero_of_forall_norm_lt
       (c := mFourierCoeff z) fun n hn ↦ hz n (h2 ▸ hn), add_zero]
@@ -165,16 +137,8 @@ theorem exists_norm_littlewoodPaleyBlockLp_le_of_eq_add {a : ℝ} (ha : 0 < a) (
     refine hy.trans ?_
     gcongr
     linarith
-  · -- Above the spectrum, `D e < 1` forces `k ≥ j + L`, and the block vanishes.
-    rw [hL p hxb, norm_zero]
-    · positivity
-    · by_contra! hk
-      refine hDe.not_ge ?_
-      rw [hge hjk]
-      calc (1 : ℝ) ≤ 2 ^ L * (2 ^ j / 2 ^ k) := by
-            rw [← mul_div_assoc, one_le_div (by positivity), ← pow_add]
-            exact pow_le_pow_right₀ one_le_two (by omega)
-        _ ≤ D * (2 ^ j / 2 ^ k) := by gcongr; exact le_max_right _ _
+  · -- Far above the spectrum, the block vanishes.
+    rw [hL p hxb (by exact_mod_cast hjk), norm_zero]
 
 namespace BesovSpace
 
@@ -204,23 +168,14 @@ theorem exists_hasSum_coeff_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 0 <
     mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ by positivity), fun {p q} _ _ f w hb hlow hw ↦
     exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_le (lt_add_one |s|)
       (by positivity) _ w fun k j ↦ ?_⟩
-  have hwj : 0 ≤ w j := (by positivity : (0 : ℝ) ≤ 2 ^ (s * j) * ‖f j‖).trans (hw j)
-  by_cases hjk : k + L ≤ j ∨ j + L ≤ k
-  · -- Only the pieces with `|j - k| < L` contribute to the block `Δₖ`.
-    have h0 : littlewoodPaleyBlockLp φ p k (mFourierCoeff (f j)) = 0 := by
-      rcases hjk with hj | hj
-      · exact hN₂ p (fun n ↦ hlow j n (by omega)) (by omega)
-      · exact hN₁ p (hb j) (by omega)
-    rw [h0, norm_zero, mul_zero]
-    positivity
-  · -- In the window `|k - j| < L` the decay factor is bounded below.
-    have hd : |(k : ℝ) - j| ≤ L := by
-      rw [abs_le]
-      have h₁ : (j : ℝ) ≤ k + L := by exact_mod_cast (by omega : j ≤ k + L)
-      have h₂ : (k : ℝ) ≤ j + L := by exact_mod_cast (by omega : k ≤ j + L)
-      constructor <;> linarith
-    exact Real.two_rpow_mul_le_of_abs_sub_le (by positivity) hK (norm_nonneg _) hd (hKf p k (f j))
-      (hw j)
+  refine Real.rpow_mul_le_of_add_le_imp_eq_zero one_le_two (by positivity) hK (norm_nonneg _)
+    (fun hjk ↦ ?_) (hKf p k (f j)) (hw j)
+  -- Only the pieces with `|j - k| < L` contribute to the block `Δₖ`.
+  replace hjk : k + L ≤ j ∨ j + L ≤ k := by exact_mod_cast hjk
+  rw [norm_eq_zero]
+  rcases hjk with hj | hj
+  · exact hN₂ p (fun n ↦ hlow j n (by omega)) (by omega)
+  · exact hN₁ p (hb j) (by omega)
 
 variable (φ) in
 /-- **Series with spectra in dyadic balls.** For `s > 0` and `b` there is `C ≥ 0`, depending only

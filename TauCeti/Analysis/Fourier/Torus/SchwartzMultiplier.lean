@@ -61,7 +61,7 @@ It remains to bound `‖K‖₁`. By Poisson summation the lift of `K` to `ℝ�
 * `TauCeti.UnitAddTorus.eLpNorm_tsum_mul_mFourierCoeff_mul_mFourier_le`: the same bound for the
   multiplied Fourier series `∑ₙ σ(n) f̂(n) eₙ` of any `f ∈ Lᵖ(𝕋ᵈ)`, which need not lie in
   `L²(𝕋ᵈ)` when `p < 2`.
-* `TauCeti.UnitAddTorus.exists_mFourierCoeff_eq_mul_and_norm_le`: the function in `Lᵖ(𝕋ᵈ)` with
+* `SchwartzMap.exists_mFourierCoeff_eq_mul_and_norm_le`: the function in `Lᵖ(𝕋ᵈ)` with
   Fourier coefficients `σ(n) f̂(n)`, and its norm.
 
 ## References
@@ -279,7 +279,7 @@ theorem eLpNorm_tsum_mul_mFourierCoeff_mul_mFourier_le {p : ℝ≥0∞} (hp : 1 
 /-- **Schwartz multipliers act on `Lᵖ(𝕋ᵈ)`.** Let `σ` be a Schwartz function on `ℝᵈ` and let
 `1 ≤ p ≤ ∞`. For every `f ∈ Lᵖ(𝕋ᵈ)` there is `g ∈ Lᵖ(𝕋ᵈ)` with Fourier coefficients
 `ĝ(n) = σ(n) f̂(n)`, and `‖g‖_p ≤ ‖𝓕⁻ σ‖_{L¹(ℝᵈ)} ‖f‖_p`. -/
-theorem exists_mFourierCoeff_eq_mul_and_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+theorem _root_.SchwartzMap.exists_mFourierCoeff_eq_mul_and_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
     ∃ g : Lp ℂ p (volume : Measure (UnitAddTorus d)),
       (∀ n, mFourierCoeff g n = σ (latticePoint n) * mFourierCoeff f n) ∧

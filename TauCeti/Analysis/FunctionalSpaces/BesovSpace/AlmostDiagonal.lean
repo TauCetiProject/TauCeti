@@ -29,7 +29,7 @@ distributions to an element of `B^s_{p,q}` of norm `O(‖w‖)`
 weighted interaction `2^{js} 2^{-N |j - k|} 2^{-ks}` of the blocks `j` and `k` is at most
 `r^{|j - k|}` with `r = 2^{|s| - N} < 1`, so the weighted blocks of the sum are the row sums of a
 matrix with geometric decay away from the diagonal, applied to the sequence `w`, and these lie in
-`ℓ^q` (`lp.exists_two_rpow_mul_norm_tsum_le_of_offDiagonal`).
+`ℓ^q` (`lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le`).
 
 Multiplication by a smooth function and pullback by a diffeomorphism with bounded derivatives are
 almost diagonal in this sense, and this is how they are shown to be bounded on Besov spaces. For
@@ -185,7 +185,7 @@ private theorem exists_hasSum_of_littlewoodPaleyBlock_le {N : ℝ} (hN : |s| < N
           linear_combination (-(2 ^ (s' * j) * ‖v j k‖)) * h2
       _ ≤ r ^ k * (K * 1 * ‖w‖) := by
           refine mul_le_mul_of_nonneg_left
-            ((Real.two_rpow_mul_two_rpow_mul_le hK (norm_nonneg _) (hvn j k) s').trans ?_)
+            ((Real.rpow_mul_rpow_mul_le one_le_two hK (hvn j k) s').trans ?_)
             (by positivity)
           gcongr
           exact lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' w k
@@ -213,7 +213,8 @@ theorem exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
   obtain ⟨U, hU⟩ := exists_hasSum_of_littlewoodPaleyBlock_le hN hK u w hu
   choose v hv hvn using hu
   -- The weighted blocks of the sum are the row sums of a matrix with geometric decay.
-  obtain ⟨hsum, a, ha, han⟩ := lp.exists_two_rpow_mul_norm_tsum_le_of_offDiagonal hN hK w hvn
+  obtain ⟨hsum, a, ha, han⟩ :=
+    lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le hN hK w hvn
   have hblock (j : ℕ) : littlewoodPaleyBlock F φ j U =
       ((∑' k, v j k : Lp F p (volume : Measure E)) : 𝓢'(E, F)) :=
     ((hU.map (littlewoodPaleyBlock F φ j) (littlewoodPaleyBlock F φ j).continuous).congr_fun

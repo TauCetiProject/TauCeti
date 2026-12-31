@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.AlmostDiagonal
-import TauCeti.Analysis.Normed.Lp.DyadicWeight
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Reconstruction from pieces with spectra in dyadic annuli
@@ -83,24 +83,16 @@ theorem exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero (s : �
   obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
   set K := max C₀ 0 * 2 ^ ((|s| + 1) * L)
   refine ⟨K * ∑' d : ℤ, ((2 : ℝ) ^ (|s| - (|s| + 1))) ^ d.natAbs,
-    mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ by positivity), fun u w hL huw ↦ ?_⟩
+    mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ by positivity), fun {p} _ {q} _ u w hL huw ↦ ?_⟩
   refine exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le (lt_add_one |s|)
     (by positivity) _ w fun k j ↦ ?_
-  have hw : 0 ≤ w j := (by positivity : (0 : ℝ) ≤ 2 ^ (s * j) * ‖u j‖).trans (huw j)
-  by_cases hjk : k + L ≤ j ∨ j + L ≤ k
-  · refine ⟨0, by rw [hL j k hjk, Lp.toTemperedDistribution_zero], ?_⟩
-    rw [norm_zero, mul_zero]
-    positivity
-  · -- In the window `|k - j| < L` the decay factor is bounded below.
-    obtain ⟨x, hx, hxn⟩ := hC₀ k (u j)
-    refine ⟨x, hx, ?_⟩
-    have hd : |(k : ℝ) - j| ≤ L := by
-      rw [abs_le]
-      have h₁ : (j : ℝ) ≤ k + L := by exact_mod_cast (by omega : j ≤ k + L)
-      have h₂ : (k : ℝ) ≤ j + L := by exact_mod_cast (by omega : k ≤ j + L)
-      constructor <;> linarith
-    exact Real.two_rpow_mul_le_of_abs_sub_le (by positivity) (le_max_right _ _) (norm_nonneg _) hd
-      (hxn.trans (by gcongr; exact le_max_left _ _)) (huw j)
+  obtain ⟨x, hx, hxn⟩ := hC₀ k (u j)
+  refine ⟨x, hx, Real.rpow_mul_le_of_add_le_imp_eq_zero one_le_two (by positivity)
+    (le_max_right _ _) (norm_nonneg _) (fun hjk ↦ ?_)
+    (hxn.trans (by gcongr; exact le_max_left _ _)) (huw j)⟩
+  have hx0 : (x : 𝓢'(E, F)) = (0 : Lp F p (volume : Measure E)) := by
+    rw [← hx, hL j k (by exact_mod_cast hjk), Lp.toTemperedDistribution_zero]
+  exact norm_eq_zero.2 (Lp.toTemperedDistribution_injective hx0)
 
 /-- **Reconstruction from pieces with spectra in dyadic annuli** (Bahouri–Chemin–Danchin,
 Lemma 2.69). Let `s : ℝ`, `a > 0` and `b : ℝ`. There is `C`, depending only on `φ`, `a`, `b` and

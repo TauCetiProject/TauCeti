@@ -28,9 +28,9 @@ in the tempered distributions replaced by convergence of the Fourier coefficient
 The weighted interaction `2^{js} 2^{-N |j - k|} 2^{-ks}` of the blocks `j` and `k` is at most
 `r^{|j - k|}` with `r = 2^{|s| - N} < 1`, so the weighted blocks of the sum are the row sums of a
 matrix with geometric decay away from the diagonal
-(`lp.exists_two_rpow_mul_norm_tsum_le_of_offDiagonal`). A Fourier coefficient of `uₖ` is a sum of
-coefficients of finitely many blocks, whose number depends on the frequency but not on `k`, so the
-convergence of the rows gives that of the coefficients.
+(`lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le`). A Fourier coefficient of
+`uₖ` is a sum of coefficients of finitely many blocks, whose number depends on the frequency but not
+on `k`, so the convergence of the rows gives that of the coefficients.
 
 ## References
 
@@ -67,7 +67,8 @@ theorem exists_hasSum_coeff_and_norm_le_of_littlewoodPaleyBlockLp_le {N : ℝ} (
       K * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * w k) :
     ∃ v : BesovSpace φ s p q, HasSum u v.coeff ∧
       ‖v‖ ≤ K * (∑' d : ℤ, ((2 : ℝ) ^ (|s| - N)) ^ d.natAbs) * ‖w‖ := by
-  obtain ⟨hrow, a, ha, han⟩ := lp.exists_two_rpow_mul_norm_tsum_le_of_offDiagonal hN hK w hu
+  obtain ⟨hrow, a, ha, han⟩ :=
+    lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le hN hK w hu
   -- A coefficient of `uₖ` is a sum of coefficients of finitely many blocks, uniformly in `k`.
   have hsum : HasSum u fun n ↦ ∑' k, u k n := Pi.hasSum.2 fun n ↦ Summable.hasSum <| by
     obtain ⟨J, hJ⟩ := φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖

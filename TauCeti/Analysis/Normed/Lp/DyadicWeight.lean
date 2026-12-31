@@ -27,10 +27,10 @@ dyadic scales, and a discrete Hardy inequality for the partial sums of such sequ
   `2^{sk} ‖xₖ‖` are bounded by `w ∈ ℓ^q`, then so are the weighted norms `2^{sj} ‖∑_{k < j - N} xₖ‖`
   of the partial sums, by a sequence of norm at most `(2^{-s} - 1)⁻¹ ‖w‖`. For `xₖ = Δₖ u` these are
   the low-frequency cut-offs of an element of a Besov space of negative regularity.
-* `lp.exists_two_rpow_mul_norm_tsum_le_of_offDiagonal`: the weighted row sums of a matrix whose
-  entries decay like `2^{-N |j - k|}`, `N > |s|`, away from the diagonal lie in `ℓ^q`. This is the
-  sequence estimate behind series of functions whose `k`-th term is concentrated, up to such
-  tails, on the `k`-th Littlewood–Paley block.
+* `lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le`: the weighted row sums of a
+  matrix whose entries decay like `2^{-N |j - k|}`, `N > |s|`, away from the diagonal lie in `ℓ^q`.
+  This is the sequence estimate behind series of functions whose `k`-th term is concentrated, up to
+  such tails, on the `k`-th Littlewood–Paley block.
 -/
 
 public section
@@ -97,48 +97,13 @@ theorem lp.exists_two_rpow_mul_norm_sum_range_sub_le {s : ℝ} (hs : s < 0) {q :
         gcongr
         exact hx k
 
-/-- **Moving a dyadic weight across an off-diagonal decay.** If a number `x ≥ 0` attached to the
-indices `j` and `k` satisfies `2^{sk} x ≤ K 2^{-N |j - k|} y`, then changing the part `2^{tk}` of
-the weight into `2^{tj}` costs at most a factor `2^{|t| |j - k|}`. -/
-theorem Real.two_rpow_mul_two_rpow_mul_le {s N K x y : ℝ} (hK : 0 ≤ K) (hx : 0 ≤ x) {j k : ℕ}
-    (h : 2 ^ (s * k) * x ≤ K * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * y) (t : ℝ) :
-    2 ^ (t * j) * (2 ^ ((s - t) * k) * x) ≤ K * 2 ^ ((|t| - N) * |(j : ℝ) - k|) * |y| := by
-  have ht : t * (j - k) ≤ |t| * |(j : ℝ) - k| := (le_abs_self _).trans_eq (abs_mul _ _)
-  calc 2 ^ (t * j) * (2 ^ ((s - t) * k) * x)
-      = 2 ^ (t * (j - k)) * (2 ^ (s * k) * x) := by
-        rw [← mul_assoc, ← mul_assoc, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
-        ring_nf
-    _ ≤ 2 ^ (|t| * |(j : ℝ) - k|) * (K * 2 ^ (-(N * |(j : ℝ) - k|)) * |y|) := by
-        refine mul_le_mul (Real.rpow_le_rpow_of_exponent_le one_le_two ht)
-          (h.trans ?_) (by positivity) (by positivity)
-        gcongr
-        exact le_abs_self _
-    _ = K * 2 ^ ((|t| - N) * |(j : ℝ) - k|) * |y| := by
-        rw [show (|t| - N) * |(j : ℝ) - k| = |t| * |(j : ℝ) - k| + -(N * |(j : ℝ) - k|) by ring,
-          Real.rpow_add two_pos]
-        ring
-
-/-- **Off-diagonal decay in a window.** For indices with `|j - k| ≤ L` the factor `2^{-N |j - k|}`
-is at least `2^{-N L}`, so if `2^{sk} y ≤ w`, a bound `x ≤ K y` gives the decay
-`2^{sk} x ≤ K 2^{N L} 2^{-N |j - k|} w`. -/
-theorem Real.two_rpow_mul_le_of_abs_sub_le {s N K L x y w : ℝ} (hN : 0 ≤ N) (hK : 0 ≤ K)
-    (hy : 0 ≤ y) {j k : ℕ} (hjk : |(j : ℝ) - k| ≤ L) (hxy : x ≤ K * y)
-    (hyw : 2 ^ (s * k) * y ≤ w) :
-    2 ^ (s * k) * x ≤ K * 2 ^ (N * L) * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * w := by
-  calc 2 ^ (s * k) * x ≤ 2 ^ (s * k) * (K * y) := by gcongr
-    _ = K * 1 * (2 ^ (s * k) * y) := by ring
-    _ ≤ K * 2 ^ (N * L + -(N * |(j : ℝ) - k|)) * w := by
-        gcongr
-        exact Real.one_le_rpow one_le_two (by nlinarith [mul_le_mul_of_nonneg_left hjk hN])
-    _ = _ := by rw [Real.rpow_add two_pos, ← mul_assoc]
-
 /-- **Row sums of an almost diagonal matrix.** Let `|s| < N` and let the entries `v j k` of an
 infinite matrix in a Banach space satisfy `2^{sk} ‖v j k‖ ≤ K 2^{-N |j - k|} wₖ` for a sequence
 `w ∈ ℓ^q`. Then every row is summable, and the weighted row sums `2^{sj} ‖∑ₖ v j k‖` are bounded by
 a sequence in `ℓ^q` of norm at most `K ∑_{d ∈ ℤ} r^{|d|} ‖w‖`, where `r = 2^{|s| - N} < 1`. -/
-theorem lp.exists_two_rpow_mul_norm_tsum_le_of_offDiagonal {G : Type*} [NormedAddCommGroup G]
-    [CompleteSpace G] {s N K : ℝ} (hN : |s| < N) (hK : 0 ≤ K) {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (w : lp (fun _ : ℕ ↦ ℝ) q) {v : ℕ → ℕ → G}
+theorem lp.exists_two_rpow_mul_norm_tsum_le_of_two_rpow_mul_norm_le {G : Type*}
+    [NormedAddCommGroup G] [CompleteSpace G] {s N K : ℝ} (hN : |s| < N) (hK : 0 ≤ K) {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] (w : lp (fun _ : ℕ ↦ ℝ) q) {v : ℕ → ℕ → G}
     (hv : ∀ j k : ℕ, 2 ^ (s * k) * ‖v j k‖ ≤ K * (2 : ℝ) ^ (-(N * |(j : ℝ) - k|)) * w k) :
     (∀ j, Summable (v j)) ∧ ∃ a : lp (fun _ : ℕ ↦ ℝ) q,
       (∀ j : ℕ, 2 ^ (s * j) * ‖∑' k, v j k‖ ≤ a j) ∧
@@ -152,7 +117,7 @@ theorem lp.exists_two_rpow_mul_norm_tsum_le_of_offDiagonal {G : Type*} [NormedAd
       rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, Nat.cast_natAbs, Int.cast_abs,
         abs_sub_comm, Int.cast_sub, Int.cast_natCast, Int.cast_natCast]
     rw [Real.norm_of_nonneg (by positivity), hr]
-    simpa using Real.two_rpow_mul_two_rpow_mul_le hK (norm_nonneg _) (hv j k) s
+    simpa using Real.rpow_mul_rpow_mul_le one_le_two hK (hv j k) s
   obtain ⟨a, ha, han⟩ := lp.exists_hasSum_and_norm_le_of_summable w
     (fun d ↦ by positivity) (TauCeti.summable_pow_natAbs hr0 hr1) hK _ hentry
   have hsum (j : ℕ) : Summable fun k ↦ ‖v j k‖ :=

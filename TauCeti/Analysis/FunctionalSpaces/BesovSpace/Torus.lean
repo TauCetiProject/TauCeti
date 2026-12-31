@@ -357,6 +357,17 @@ theorem littlewoodPaleyBlockLp_succ_eq_zero {p : ℝ≥0∞} [Fact (1 ≤ p)] {j
   · simp [φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le hn]
   · simp [hc n hn]
 
+/-- The block `Δⱼ c` vanishes as soon as `c` vanishes on the frequencies `n` with
+`‖n‖ < 2^j φ.rOut`. -/
+theorem littlewoodPaleyBlockLp_eq_zero_of_forall_norm_lt {p : ℝ≥0∞} [Fact (1 ≤ p)] {j : ℕ}
+    {c : (d → ℤ) → ℂ} (hc : ∀ n, ‖latticePoint n‖ < 2 ^ j * φ.rOut → c n = 0) :
+    littlewoodPaleyBlockLp φ p j c = 0 := by
+  rw [← map_zero (littlewoodPaleyBlockLp φ p j)]
+  refine littlewoodPaleyBlockLp_congr fun n ↦ ?_
+  rcases lt_or_ge ‖latticePoint n‖ (2 ^ j * φ.rOut) with hn | hn
+  · simp [hc n hn]
+  · simp [φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm hn]
+
 /-- The block `Δⱼ c` has frequencies in the ball of radius `2^j φ.rOut`. -/
 theorem mFourierCoeff_littlewoodPaleyBlockLp_eq_zero_of_lt_norm {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {j : ℕ} {c : (d → ℤ) → ℂ} {n : d → ℤ} (hn : 2 ^ j * φ.rOut < ‖latticePoint n‖) :
@@ -461,7 +472,7 @@ theorem norm_littlewoodPaleyBlockLp_le_of_mul_eq {p : ℝ≥0∞} [Fact (1 ≤ p
       σ (latticePoint n) * mFourierCoeff f n) :
     ‖littlewoodPaleyBlockLp φ p j c‖ ≤
       (∫ x, ‖𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) x‖) * ‖f‖ := by
-  obtain ⟨g, hg, hgn⟩ := exists_mFourierCoeff_eq_mul_and_norm_le σ f
+  obtain ⟨g, hg, hgn⟩ := σ.exists_mFourierCoeff_eq_mul_and_norm_le f
   rwa [eq_of_mFourierCoeff_eq (f := littlewoodPaleyBlockLp φ p j c) (g := g) <| funext fun n ↦ by
     rw [mFourierCoeff_littlewoodPaleyBlockLp, h, hg]]
 
