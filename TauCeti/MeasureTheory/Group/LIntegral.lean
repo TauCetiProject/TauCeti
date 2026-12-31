@@ -51,7 +51,9 @@ sends into `s`, integrated over `x`, is `μ s * μ t`
 Similarly, for measurable `A` and `B` the measures `μ (A ∩ x • B⁻¹)` of the sets of
 representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measurably on `x`
 (`MeasureTheory.measurable_measure_inter_smul_inv`) and integrate to `μ A * μ B`
-(`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption.
+(`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption. Their integral
+over a measurable set `P` is the measure of the set of pairs `(a, b) ∈ A ×ˢ B` with `a * b ∈ P`
+(`MeasureTheory.setLIntegral_measure_inter_smul_inv`).
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
@@ -257,23 +259,31 @@ theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : Measurabl
     measurable_measure_prodMk_left (ν := μ) (measurableSet_setOf_mem_and_inv_mul_mem hA hB)
 
 /-- The measures `μ (A ∩ x • B⁻¹)` of the sets of representations `x = a * b` with `a ∈ A` and
+`b ∈ B`, integrated over `x ∈ P`, give the measure of the set of pairs `(a, b) ∈ A ×ˢ B` with
+`a * b ∈ P`. -/
+@[to_additive /-- The measures `μ (A ∩ (x +ᵥ -B))` of the sets of representations `x = a + b`
+with `a ∈ A` and `b ∈ B`, integrated over `x ∈ P`, give the measure of the set of pairs
+`(a, b) ∈ A ×ˢ B` with `a + b ∈ P`. -/]
+theorem setLIntegral_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B)
+    {P : Set G} (hP : MeasurableSet P) :
+    ∫⁻ x in P, μ (A ∩ x • B⁻¹) ∂μ = (μ.prod μ) (A ×ˢ B ∩ {p | p.1 * p.2 ∈ P}) := by
+  have hE := measurableSet_setOf_mem_and_inv_mul_mem hA hB
+  have hmp := Measure.measurePreserving_swap.comp (measurePreserving_prod_mul μ μ)
+  simp_rw [← preimage_prodMk_setOf_mem_and_inv_mul_mem A B, ← Measure.prod_apply hE]
+  rw [Measure.restrict_prod_eq_prod_univ, Measure.restrict_apply hE,
+    ← hmp.measure_preimage (hE.inter (hP.prod .univ)).nullMeasurableSet]
+  congr 1
+  ext p
+  simp
+
+/-- The measures `μ (A ∩ x • B⁻¹)` of the sets of representations `x = a * b` with `a ∈ A` and
 `b ∈ B` integrate to `μ A * μ B`. This is the `ℝ≥0∞`-valued form of
 `MeasureTheory.integral_indicator_one_mconvolution_indicator_one` and needs no finiteness. -/
 @[to_additive /-- The measures `μ (A ∩ (x +ᵥ -B))` of the sets of representations `x = a + b`
 with `a ∈ A` and `b ∈ B` integrate to `μ A * μ B`. -/]
 theorem lintegral_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
     ∫⁻ x, μ (A ∩ x • B⁻¹) ∂μ = μ A * μ B := by
-  have hE := measurableSet_setOf_mem_and_inv_mul_mem hA hB
-  have hslice (y : G) : μ ((·, y) ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B}) =
-      A.indicator (fun _ ↦ μ B) y := by
-    by_cases hy : y ∈ A
-    · rw [indicator_of_mem hy, ← measure_preimage_mul μ y⁻¹ B]
-      congr 1
-      ext x
-      simp [hy]
-    · simp [hy]
-  simp_rw [← preimage_prodMk_setOf_mem_and_inv_mul_mem A B, ← Measure.prod_apply hE,
-    Measure.prod_apply_symm hE, hslice, lintegral_indicator_const hA, mul_comm]
+  simpa using setLIntegral_measure_inter_smul_inv (μ := μ) hA hB .univ
 
 end InterSmulInv
 

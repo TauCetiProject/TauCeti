@@ -41,6 +41,9 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
   `(1_A ⋆ₘ[μ] 1_B) x = μ.real (A ∩ x • B⁻¹)`.
 * `MeasureTheory.support_indicator_one_mconvolution_indicator_one_subset`: the convolution of
   indicators is supported in `A * B`.
+* `MeasureTheory.indicator_one_mconvolution_indicator_one_le_measureReal`,
+  `MeasureTheory.indicator_one_mconvolution_indicator_one_le_measureReal_right`: it is at most
+  `μ.real A` and, if `μ` is also inversion-invariant, at most `μ.real B`.
 * `MeasureTheory.integral_indicator_one_mconvolution_indicator_one`: its integral is
   `μ.real A * μ.real B`.
 * `MeasureTheory.integrable_indicator_one_mconvolution_indicator_one`,
@@ -113,6 +116,18 @@ theorem indicator_one_mconvolution_indicator_one_le_measureReal (hAfin : μ A �
   rw [mconvolution_def, indicator_one_mul_indicator_one_inv_mul]
   exact integral_le_measureReal hAfin
     (.of_forall (indicator_le_indicator_of_subset inter_subset_left fun _ ↦ zero_le_one))
+
+/-- The convolution of the indicators of sets `A` and `B`, where `B` has finite (outer) measure,
+is at most `μ.real B` for a measure invariant under left translation and inversion. Neither set
+needs to be measurable. -/
+theorem indicator_one_mconvolution_indicator_one_le_measureReal_right [MeasurableMul G]
+    [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (hBfin : μ B ≠ ∞) (x : G) :
+    (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x ≤ μ.real B := by
+  have hxB : μ (x • B⁻¹) = μ B := by rw [measure_smul, measure_inv]
+  rw [mconvolution_def, indicator_one_mul_indicator_one_inv_mul,
+    show μ.real B = μ.real (x • B⁻¹) by rw [measureReal_def, measureReal_def, hxB]]
+  exact integral_le_measureReal (hxB ▸ hBfin)
+    (.of_forall (indicator_le_indicator_of_subset inter_subset_right fun _ ↦ zero_le_one))
 
 variable [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant]
 
