@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -36,16 +37,21 @@ theorem MemLp.comp_abs {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
     exact add_le_add_right (Measure.restrict_mono_set μ Ioi_subset_Ici_self) _
   exact hm.comp_of_map (by fun_prop)
 
-/-- The even extension of an `Lᵖ` function with values in a normed additive group on the positive
-half-line is in `Lᵖ` for a reflection-invariant measure with finite mass at zero. -/
+/-- The even extension of an `Lᵖ` function on the positive half-line is in `Lᵖ` for a
+reflection-invariant measure with finite mass at zero, provided the value at zero has finite
+extended norm. -/
 theorem MemLp.comp_abs_of_measure_singleton_ne_top {E : Type*}
-    [NormedAddCommGroup E] {μ : Measure ℝ} [μ.IsNegInvariant]
+    [TopologicalSpace E] [ESeminormedAddMonoid E] {μ : Measure ℝ} [μ.IsNegInvariant]
     {f : ℝ → E} {p : ℝ≥0∞} (hf : MemLp f p (μ.restrict (Ioi 0)))
-    (h0 : μ {0} ≠ ∞) :
+    (h0 : μ {0} ≠ ∞) (hf0 : ‖f 0‖ₑ ≠ ∞ := by finiteness) :
     MemLp (fun x ↦ f |x|) p μ := by
   apply MemLp.comp_abs
-  rw [← Ioi_union_left, Measure.restrict_union (by simp) (measurableSet_singleton _),
-    Measure.restrict_singleton]
-  exact hf.add_measure ((memLp_dirac eNorm_lt_top).smul_measure h0)
+  have hpos : MemLp f p ((μ.restrict (Ici 0)).restrict (Ioi 0)) := by
+    rwa [Measure.restrict_restrict_of_subset Ioi_subset_Ici_self]
+  have hzero : MemLp f p ((μ.restrict (Ici 0)).restrict (Ioi 0)ᶜ) := by
+    rw [compl_Ioi, Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ici, Icc_self,
+      Measure.restrict_singleton]
+    exact (memLp_dirac hf0.lt_top).smul_measure h0
+  simpa only [piecewise_same] using MemLp.piecewise measurableSet_Ioi.nullMeasurableSet hpos hzero
 
 end MeasureTheory

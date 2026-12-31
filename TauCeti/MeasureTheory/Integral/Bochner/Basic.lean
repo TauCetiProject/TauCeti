@@ -662,13 +662,13 @@ line whenever the original function is integrable on the positive half-line, for
 reflection-invariant measure with finite mass at zero, provided the value at zero has finite
 extended norm. -/
 theorem integrable_comp_abs {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
-    [TopologicalSpace.PseudoMetrizableSpace E] {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
+    {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
     (hf : IntegrableOn f (Set.Ioi 0) μ)
     (h0 : μ {0} ≠ ∞ := by exact isCompact_singleton.measure_lt_top.ne)
     (hf0 : ‖f 0‖ₑ ≠ ∞ := by finiteness) :
     Integrable (fun x : ℝ => f |x|) μ := by
-  have h := (integrableOn_Ici_iff_integrableOn_Ioi' h0 hf0).mpr hf
-  exact memLp_one_iff_integrable.mp (memLp_one_iff_integrable.mpr h).comp_abs
+  exact memLp_one_iff_integrable.mp
+    ((memLp_one_iff_integrable.mpr hf).comp_abs_of_measure_singleton_ne_top h0 hf0)
 
 /-- A function whose norm is eventually at least a positive constant at `atTop` is not integrable
 on any right half-line: it is bounded below in norm on a set of infinite measure. -/
