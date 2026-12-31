@@ -129,20 +129,33 @@ private theorem shearBraidHom_apply_eq_self {x : H} (hU : upperShear q t n c 1 x
   | mul b b' hb hb' => rw [map_mul, AlgEquiv.mul_apply, hb', hb]
   | inv b hb => rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq, hb]
 
+/-- Every braid fixes all integral powers of the finite Hecke generators. -/
+@[simp]
+theorem shearBraidHom_zpow_T (b : BraidGroup 3) (i : Fin n) (r : ℤ) :
+    shearBraidHom q t n c b ↑((D).T i ^ r) = ↑((D).T i ^ r) :=
+  shearBraidHom_apply_eq_self q t n c (upperShear_zpow_T q t n c 1 i r)
+    (lowerShear_zpow_T q t n c⁻¹ (-1) i r) b
+
 /-- Every braid fixes the finite Hecke generators. -/
 @[simp]
 theorem shearBraidHom_T (b : BraidGroup 3) (i : Fin n) :
-    shearBraidHom q t n c b ((D).T i) = (D).T i :=
-  shearBraidHom_apply_eq_self q t n c (by simp) (by simp) b
+    shearBraidHom q t n c b ((D).T i) = (D).T i := by
+  simpa only [zpow_one] using shearBraidHom_zpow_T q t n c b i 1
+
+/-- Every braid fixes the inverse finite Hecke generators. -/
+@[simp]
+theorem shearBraidHom_inv_T (b : BraidGroup 3) (i : Fin n) :
+    shearBraidHom q t n c b ↑((D).T i)⁻¹ = ↑((D).T i)⁻¹ := by
+  simpa only [zpow_neg_one] using shearBraidHom_zpow_T q t n c b i (-1)
 
 /-- Every braid fixes the finite Hecke subalgebra, and in particular every finite Hecke
 symmetrizer. -/
 theorem shearBraidHom_eq_self_of_mem_adjoin (b : BraidGroup 3) {x : H}
-    (hx : x ∈ Algebra.adjoin k (Set.range fun i ↦ ((D).T i : H))) :
+    (hx : x ∈ Algebra.adjoin k (Set.range fun p : Fin n × ℤ ↦ (↑((D).T p.1 ^ p.2) : H))) :
     shearBraidHom q t n c b x = x := by
   refine (AlgHom.eqOn_adjoin_iff (φ := (shearBraidHom q t n c b).toAlgHom)
     (ψ := AlgHom.id k H)).mpr ?_ hx
-  rintro _ ⟨i, rfl⟩
+  rintro _ ⟨p, rfl⟩
   simp
 
 /-! ### The half twist -/
