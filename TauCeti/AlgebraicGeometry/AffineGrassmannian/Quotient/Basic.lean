@@ -482,6 +482,18 @@ theorem loopGrassmannianMap_app_projection_app (φ : H ⟶ K) (A : ((CommAlgCat.
   cosetSheaf.map_app_π_app.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
     (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H) _ _ A g
 
+/-- The induced map sends the class of a loop `g`, given as a point `K → A⸨t⸩`, to the class of
+`g ∘ φ`. This is `loopGrassmannianMap_app_projection_app` with the image of `g` as a point. -/
+theorem loopGrassmannianMap_app_projection_app_eq_mapDomain (φ : H ⟶ K)
+    (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : WithConv (K →ₐ[k] A.unop.unop⸨X⸩)) :
+    (loopGrassmannianMap φ).hom.app A ((loopGrassmannianProjection k K).app A (ULift.up g)) =
+      (loopGrassmannianProjection k H).app A (ULift.up (BialgHom.mapDomain φ.hom g)) :=
+  -- A term, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  (loopGrassmannianMap_app_projection_app φ A g).trans
+    (congrArg (fun x ↦ (loopGrassmannianProjection k H).app A (ULift.up x))
+      (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op A.unop.unop g))
+
 /-- The induced map sends the class of a loop `g : K → R⸨t⸩` to the class of `g ∘ φ`. -/
 @[simp]
 theorem loopGrassmannianMap_app_loopGrassmannianClass (φ : H ⟶ K) {R : Type u} [CommRing R]
@@ -489,11 +501,7 @@ theorem loopGrassmannianMap_app_loopGrassmannianClass (φ : H ⟶ K) {R : Type u
     (loopGrassmannianMap φ).hom.app (op (op (.of k R))) (loopGrassmannianClass g) =
       loopGrassmannianClass (BialgHom.mapDomain φ.hom g) := by
   rw [loopGrassmannianClass_def, loopGrassmannianClass_def]
-  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
-  -- unfolding.
-  exact (loopGrassmannianMap_app_projection_app φ (op (op (.of k R))) g).trans
-    (congrArg (fun x ↦ (loopGrassmannianProjection k H).app (op (op (.of k R))) (ULift.up x))
-      (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op (.of k R) g))
+  exact loopGrassmannianMap_app_projection_app_eq_mapDomain φ (op (op (.of k R))) g
 
 /-- The induced map preserves base points. -/
 @[simp]

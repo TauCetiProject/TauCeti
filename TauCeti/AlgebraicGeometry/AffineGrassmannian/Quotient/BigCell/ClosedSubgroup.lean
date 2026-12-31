@@ -89,14 +89,6 @@ namespace CommHopfAlgCat.Hom
 
 variable {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k} (φ : H ⟶ K)
 
-/-- `loopGrassmannianMap_app_loopGrassmannianClass` in terms of the projection `LG ⟶ Gr_G`. -/
-private theorem loopGrassmannianMap_app_projection_app_eq_mapDomain
-    (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : WithConv (K →ₐ[k] A.unop.unop⸨X⸩)) :
-    (loopGrassmannianMap φ).hom.app A ((loopGrassmannianProjection k K).app A (ULift.up g)) =
-      (loopGrassmannianProjection k H).app A (ULift.up (BialgHom.mapDomain φ.hom g)) := by
-  have h := loopGrassmannianMap_app_loopGrassmannianClass φ g
-  rwa [loopGrassmannianClass_def, loopGrassmannianClass_def] at h
-
 /-- The map `Gr_G ⟶ Gr_{G'}` induced by a homomorphism of affine groups sends the big cell into the
 big cell. -/
 theorem loopGrassmannianBigCell_le_preimage :

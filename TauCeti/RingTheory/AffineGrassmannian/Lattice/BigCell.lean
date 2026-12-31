@@ -323,48 +323,36 @@ private theorem piLatticeQuotientEquiv_mk_mem_coeffSubmodule_iff (hΛ : Λ.IsBou
   rw [coeffSubmodule, ← LinearEquiv.coe_toLinearMap, Submodule.mem_map_equiv,
     LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, mk_mem_boundedEquiv_apply_iff]
 
-/-- The class modulo the coefficients of the lattice of the coefficients of a vector of
-`X ^ (-N) A⟦X⟧^ι`. Its kernel is the lattice. -/
-private noncomputable def coeffClass (hΛ : Λ.IsBounded N) :
-    (piLattice A ι (-N : ℤ)).restrictScalars A →ₗ[A]
+/-- For a lattice `Λ` bounded by `N`, the quotient `X ^ (-N) A⟦X⟧^ι / Λ` in terms of coefficients. -/
+private noncomputable def quotientCoeffEquiv (hΛ : Λ.IsBounded N) :
+    ((piLattice A ι (-N : ℤ)).restrictScalars A).Subquotient (Λ.toSubmodule.restrictScalars A) ≃ₗ[A]
       (ι → Finset.Ico (-N : ℤ) N → A) ⧸ coeffSubmodule hΛ :=
-  (coeffSubmodule hΛ).mkQ ∘ₗ (piLatticeQuotientEquiv A ι (-N : ℤ) N).toLinearMap ∘ₗ
-    { toFun v := Submodule.Quotient.mk ⟨v.val, v.property⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+  (Submodule.Quotient.restrictScalarsEquiv A
+    (Λ.toSubmodule.comap (piLattice A ι (-N : ℤ)).subtype)).trans <|
+      (quotientJetEquiv (isBounded_iff.1 hΛ).1).symm.trans <|
+        Submodule.Quotient.equiv _ _ (piLatticeQuotientEquiv A ι (-N : ℤ) N) <| by
+          rw [coeffSubmodule, coe_boundedEquiv_apply]
 
-private theorem coeffClass_apply (hΛ : Λ.IsBounded N) (v : piLattice A ι (-N : ℤ)) :
-    coeffClass hΛ ⟨v.val, v.property⟩ =
-      Submodule.Quotient.mk (piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk v)) :=
-  rfl
-
-private theorem coeffClass_surjective (hΛ : Λ.IsBounded N) :
-    Function.Surjective (coeffClass hΛ) := by
-  intro q
-  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  obtain ⟨q, rfl⟩ := (piLatticeQuotientEquiv A ι (-N : ℤ) N).surjective f
-  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  exact ⟨_, coeffClass_apply hΛ v⟩
-
-private theorem ker_coeffClass (hΛ : Λ.IsBounded N) :
-    LinearMap.ker (coeffClass hΛ) = (Λ.toSubmodule.restrictScalars A).comap
-      ((piLattice A ι (-N : ℤ)).restrictScalars A).subtype := by
-  ext ⟨v, hv⟩
-  rw [LinearMap.mem_ker, coeffClass_apply hΛ ⟨v, hv⟩, Submodule.Quotient.mk_eq_zero,
-    piLatticeQuotientEquiv_mk_mem_coeffSubmodule_iff, Submodule.mem_comap, Submodule.subtype_apply,
-    Submodule.restrictScalars_mem, mem_toSubmodule]
+private theorem quotientCoeffEquiv_mk (hΛ : Λ.IsBounded N) (v : piLattice A ι (-N : ℤ)) :
+    quotientCoeffEquiv hΛ (Submodule.Quotient.mk ⟨v.val, v.property⟩) =
+      Submodule.Quotient.mk (piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk v)) := by
+  have h := (LinearEquiv.symm_apply_eq _).2 (quotientJetEquiv_mk_mk (isBounded_iff.1 hΛ).1 v).symm
+  have hW : ((jetSubmodule N Λ.toSubmodule).restrictScalars A).map
+      (piLatticeQuotientEquiv A ι (-N : ℤ) N).toLinearMap = coeffSubmodule hΛ := by
+    rw [coeffSubmodule, coe_boundedEquiv_apply]
+  exact congrArg (Submodule.Quotient.equiv _ _ (piLatticeQuotientEquiv A ι (-N : ℤ) N) hW) h
 
 /-- The projection of a vector `y` of `X⁻¹ A[X⁻¹]^ι` to `X ^ (-N) A⟦X⟧^ι` has the same coefficients
 as `y` at the exponents in `[-N, 0)`, and no others. -/
-private theorem coeffClass_projectionOnto (hΛ : Λ.IsBounded N)
+private theorem quotientCoeffEquiv_mk_projectionOnto (hΛ : Λ.IsBounded N)
     (hc : IsCompl ((piLattice A ι (-N : ℤ)).restrictScalars A)
       (piPrincipalPartSubmodule A ι (-N : ℤ))) (y : piPrincipalPartSubmodule A ι 0) :
-    coeffClass hΛ (Submodule.projectionOnto _ _ hc y) =
+    quotientCoeffEquiv hΛ (Submodule.Quotient.mk (Submodule.projectionOnto _ _ hc y)) =
       (coeffSubmodule hΛ).mkQ (extendNegative A ι N (negativeCoeff A ι N y)) := by
   have hy := Submodule.projection_add_projection_eq_self hc (y : ι → A⸨X⸩)
   have hz := Submodule.projection_mem_of_le hc (piPrincipalPartSubmodule_neg_le N) y.property
   rw [← Submodule.coe_projectionOnto_apply] at hy hz
-  refine (coeffClass_apply hΛ _).trans (congrArg _ ?_)
+  refine (quotientCoeffEquiv_mk hΛ _).trans (congrArg _ ?_)
   refine (piLatticeQuotientEquiv_mk_eq_extendNegative _ hz).trans (congrArg _ ?_)
   funext i m
   have h0 := coeff_eq_zero_of_mem_principalPartSubmodule (mem_piPrincipalPartSubmodule_iff.1
@@ -387,17 +375,15 @@ private theorem mem_bigCell_iff_bijective (hΛ : Λ.IsBounded N) :
     (piPrincipalPartSubmodule_neg_le N) hc]
   let e₁ := (Submodule.quotEquivOfEq _ _ (ker_negativeCoeff A ι N).symm).trans
     ((negativeCoeff A ι N).quotKerEquivOfSurjective (negativeCoeff_surjective N))
-  let e₂ := (Submodule.quotEquivOfEq _ _ (ker_coeffClass hΛ).symm).trans
-    ((coeffClass hΛ).quotKerEquivOfSurjective (coeffClass_surjective hΛ))
   have hsq : ((coeffSubmodule hΛ).mkQ ∘ₗ extendNegative A ι N) ∘ e₁ =
-      e₂ ∘ Submodule.subquotientProjection hc := by
+      quotientCoeffEquiv hΛ ∘ Submodule.subquotientProjection hc := by
     funext z
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-    simp only [Function.comp_apply, e₁, e₂, LinearEquiv.trans_apply,
+    simp only [Function.comp_apply, e₁, LinearEquiv.trans_apply,
       Submodule.subquotientProjection_mk, Submodule.quotEquivOfEq_mk,
       LinearMap.quotKerEquivOfSurjective_apply_mk]
-    exact (coeffClass_projectionOnto hΛ hc y).symm
-  rw [← e₁.bijective.of_comp_iff, hsq, e₂.bijective.of_comp_iff']
+    exact (quotientCoeffEquiv_mk_projectionOnto hΛ hc y).symm
+  rw [← e₁.bijective.of_comp_iff, hsq, (quotientCoeffEquiv hΛ).bijective.of_comp_iff']
 
 attribute [local instance] instAlgebraPowerSeries instAlgebraLaurentSeries
   instIsScalarTowerPowerSeriesLaurentSeries
