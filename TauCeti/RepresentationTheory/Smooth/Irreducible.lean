@@ -72,14 +72,12 @@ theorem IsIrreducible.apply_eq_zero_of_forall_mem_invariants [ρ.IsIrreducible]
   swap
   · simp [hf]
   have := IsSmooth.of_surjective f hf
-  let S : Subrepresentation ρ :=
-    ⟨(LinearMap.ker h.toLinearMap).map f.toLinearMap, fun g v ⟨z, hz, hzv⟩ ↦
-      ⟨τ g z, by simp_all [IntertwiningMap.isIntertwining]⟩⟩
+  let S : Subrepresentation ρ := (f.comp h.ker.subtype).range
   have hS : S ≠ ⊤ := fun hS ↦ by
     obtain ⟨w, hwC, hw⟩ := (Submodule.ne_bot_iff _).1 hρ
     have hwS : w ∈ S := hS ▸ Subrepresentation.mem_top
-    obtain ⟨z, hz, hzw⟩ := Submodule.mem_map.1 (Subrepresentation.mem_toSubmodule.2 hwS)
-    rw [IntertwiningMap.toLinearMap_apply] at hzw
+    obtain ⟨⟨z, hz⟩, hzw⟩ := (IntertwiningMap.mem_range _ _ _ _).1 hwS
+    rw [IntertwiningMap.comp_apply, Subrepresentation.coe_subtype] at hzw
     refine hw ?_
     have hez : smoothAverage (τ.comp C.subtype) hC z = 0 :=
       hh _ (smoothAverage_apply_mem_invariants _ hC z)
@@ -88,8 +86,8 @@ theorem IsIrreducible.apply_eq_zero_of_forall_mem_invariants [ρ.IsIrreducible]
     simp only [IntertwiningMap.coe_res, hez, map_zero] at this
     rw [← smoothAverage_apply_of_mem_invariants _ hC hwC, ← hzw]
     exact this.symm
-  have hx' : f x ∈ S := Subrepresentation.mem_toSubmodule.1 (Submodule.mem_map.2
-    ⟨x, LinearMap.mem_ker.2 hx, IntertwiningMap.toLinearMap_apply _ _ f x⟩)
+  have hx' : f x ∈ S := (IntertwiningMap.mem_range _ _ _ _).2
+    ⟨⟨x, (IntertwiningMap.mem_ker _ _ _ _).2 hx⟩, by simp⟩
   rwa [(IsSimpleOrder.eq_bot_or_eq_top S).resolve_right hS, Subrepresentation.mem_bot] at hx'
 
 /-- **Two irreducible quotients seen by the same `C`-invariants are equivalent.** If a smooth

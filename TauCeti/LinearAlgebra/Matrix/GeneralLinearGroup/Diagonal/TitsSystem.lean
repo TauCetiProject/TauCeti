@@ -46,6 +46,7 @@ its simple reflections are the adjacent transpositions.
   represented by the permutation matrices of the adjacent transpositions, and
   `TauCeti.glTitsSystemSimple` names the `i`-th one. For `GL₂` there is only one
   (`TauCeti.subsingleton_glTitsSystem_one_simple`).
+* `TauCeti.nonempty_glTitsSystem_simple`: for `n ≠ 0` there is a simple reflection.
 * `TauCeti.glTitsSystem_simple_eq_preimage`: under the Weyl-group identification, the simple
   reflections are the adjacent transpositions.
 * `TauCeti.mem_glTitsSystem_one_standardParabolic_empty_iff`: for `GL₂(k)`, the standard parabolic
@@ -296,6 +297,10 @@ theorem coe_glTitsSystemSimple (i : Fin n) :
     (glTitsSystemSimple k n i : (glTitsSystem k n).WeylGroup) =
       QuotientGroup.mk (glTitsSystemSimpleRep k n i) :=
   (rfl)
+
+/-- The standard Tits system of `GLₙ₊₁(k)` has a simple reflection if `n ≠ 0`. -/
+instance nonempty_glTitsSystem_simple [NeZero n] : Nonempty (glTitsSystem k n).simple :=
+  ⟨glTitsSystemSimple k n 0⟩
 
 /-- The standard Tits system of `GL₂(k)` has only one simple reflection. -/
 instance subsingleton_glTitsSystem_one_simple : Subsingleton (glTitsSystem k 1).simple where

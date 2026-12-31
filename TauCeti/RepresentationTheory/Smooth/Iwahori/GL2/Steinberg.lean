@@ -14,6 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.V
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear
+import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.Compact
@@ -31,7 +33,8 @@ element of a uniformizer `ϖ`.
 
 The group `I` has two orbits on `GL₂(F) ⧸ B`, which `w` exchanges. So the class of the
 characteristic function of one of them is an `I`-fixed vector `v` of the Steinberg representation
-with `w v = -v`. The group `K` is transitive, so there is no `K`-fixed vector. The representation is
+with `w v = -v`. The group `K` is transitive, so there is no nonzero `K`-fixed vector
+(`Representation.invariants_integralGL_generalizedSteinberg`). The representation is
 irreducible: a nonconstant function generates, together with the constants, the characteristic
 function of an `I`-orbit, and this function generates all locally constant functions. These
 properties determine the Steinberg representation among the irreducible representations.
@@ -46,8 +49,6 @@ representation.
 
 * `TauCeti.GL2.isIrreducible_generalizedSteinberg_empty`: the Steinberg representation is
   irreducible.
-* `TauCeti.GL2.invariants_integralGL_generalizedSteinberg_empty`: it has no nonzero `K`-fixed
-  vector.
 * `exists_mem_invariants_iwahori_generalizedSteinberg_empty_atkinLehnerUnitGL_apply_eq_neg`
   and `finrank_invariants_iwahori_generalizedSteinberg_empty`, in the namespace `TauCeti.GL2`: its
   `I`-fixed vectors are a line, on which `w` acts by `-1`.
@@ -371,8 +372,7 @@ of `D o` by `K ⧸ D` partition `GL₂(F) ⧸ B`, and a given function is consta
 o` is small enough. -/
 private theorem eq_top_of_orbitFun_mem [Nontrivial k] [CompactSpace (GL (Fin 2) F ⧸ B)]
     (hϖ : IsUniformizer F ϖ) (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
-    {N : Submodule k (LocallyConstant (GL (Fin 2) F ⧸ B) k)}
-    (hN : ∀ g, ∀ f ∈ N, locallyConstantRep k (GL (Fin 2) F) (GL (Fin 2) F ⧸ B) k g f ∈ N)
+    {N : Subrepresentation (locallyConstantRep k (GL (Fin 2) F) (GL (Fin 2) F ⧸ B) k)}
     (h0 : orbitFun k hB ∈ N) : N = ⊤ := by
   classical
   refine eq_top_iff.2 fun f _ ↦ ?_
@@ -394,7 +394,8 @@ private theorem eq_top_of_orbitFun_mem [Nontrivial k] [CompactSpace (GL (Fin 2) 
   -- `f` is the sum over `a ∈ K ⧸ D` of `f (a o)` times the characteristic function of `a D o`.
   suffices hf : f = ∑ q : 𝓚 ⧸ D, f ((q.out.val : GL (Fin 2) F) : GL (Fin 2) F ⧸ B) • σ q.out h by
     rw [hf]
-    exact N.sum_mem fun q _ ↦ N.smul_mem _ (hN _ _ (hth ▸ hN _ _ h0))
+    exact N.toSubmodule.sum_mem fun q _ ↦ N.toSubmodule.smul_mem _
+      (N.apply_mem_toSubmodule _ (hth ▸ N.apply_mem_toSubmodule _ h0))
   refine LocallyConstant.ext fun x ↦ ?_
   obtain ⟨a, ha, rfl⟩ := exists_mem_integralGL_fin_two_mk_eq hB x
   have hsum (q : 𝓚 ⧸ D) : σ q.out h (a : GL (Fin 2) F ⧸ B) =
@@ -490,22 +491,20 @@ point, modulo constants.** Otherwise the averages over the Iwahori subgroup of a
 are constant functions, with the same value, and the values of `f` are among theirs. -/
 private theorem orbitFun_mem_of_mem {k : Type*} [Field k] [CompactSpace (GL (Fin 2) F ⧸ B)]
     (hϖ : IsUniformizer F ϖ) (hK : HasUnitProOrder k 𝓚) (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
-    {N : Submodule k (LocallyConstant (GL (Fin 2) F ⧸ B) k)}
-    (hN : ∀ g, ∀ f ∈ N, locallyConstantRep k (GL (Fin 2) F) (GL (Fin 2) F ⧸ B) k g f ∈ N)
+    {N : Subrepresentation (locallyConstantRep k (GL (Fin 2) F) (GL (Fin 2) F ⧸ B) k)}
     (hc : ∀ c, LocallyConstant.const _ c ∈ N) {f : LocallyConstant (GL (Fin 2) F ⧸ B) k}
     (hfN : f ∈ N) (hf : ∀ c, f ≠ LocallyConstant.const _ c) : orbitFun k hB ∈ N := by
   have hI : HasUnitProOrder k 𝓘 := hK.map_iwahori_integer
   let σ := locallyConstantRep k (GL (Fin 2) F) (GL (Fin 2) F ⧸ B) k
-  let S : Subrepresentation σ := ⟨N, fun g f hf ↦ hN g f hf⟩
   by_contra h0
   have hconst (g : GL (Fin 2) F) : ∃ c, σ.uOperator 𝓘 hI g f = LocallyConstant.const _ c := by
-    have hS : σ.uOperator 𝓘 hI g f ∈ N := uOperator_apply_mem_subrepresentation σ 𝓘 hI S g hfN
+    have hS : σ.uOperator 𝓘 hI g f ∈ N := uOperator_apply_mem_subrepresentation σ 𝓘 hI N g hfN
     obtain ⟨a, b, hab⟩ := eq_const_add_smul_orbitFun hB (f := σ.uOperator 𝓘 hI g f)
       fun c hc ↦ uOperator_apply_mem_invariants σ 𝓘 hI g f ⟨c, hc⟩
     refine ⟨a, ?_⟩
-    have hb : b = 0 := by_contra fun hb ↦ h0 <| (N.smul_mem_iff hb).1 <| by
+    have hb : b = 0 := by_contra fun hb ↦ h0 <| (N.toSubmodule.smul_mem_iff hb).1 <| by
       rw [hab] at hS
-      exact (N.add_mem_iff_right (hc a)).1 hS
+      exact (N.toSubmodule.add_mem_iff_right (hc a)).1 hS
     rw [hab, hb, zero_smul, add_zero]
   choose c hc using hconst
   refine hf (c 1) (LocallyConstant.ext fun x ↦ ?_)
@@ -519,20 +518,6 @@ end ProjectiveLine
 
 section Steinberg
 
-omit [ValuativeRel F] [IsNonarchimedeanLocalField F] in
-/-- A function on the projective line vanishes in the Steinberg representation if and only if it is
-constant. -/
-private theorem mk_eq_zero_iff [IsTopologicalRing F] [CommRing k]
-    {f : LocallyConstant (GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅) k} :
-    (Submodule.Quotient.mk f : _ ⧸ (glTitsSystem F 1).steinbergRelations k k ∅) = 0 ↔
-      ∃ c, f = LocallyConstant.const _ c := by
-  have h : (glTitsSystem F 1).steinbergRelations k k ∅ =
-      LinearMap.range (LocallyConstant.constₗ k) :=
-    compl_singleton_glTitsSystemSimple_one_zero_eq_empty F ▸
-      TitsSystem.steinbergRelations_compl_singleton (R := k) (M := k) (glTitsSystemSimple F 1 0)
-  rw [Submodule.Quotient.mk_eq_zero, h]
-  exact exists_congr fun _ ↦ eq_comm
-
 variable (k) in
 /-- **The Iwahori-fixed vectors of the Steinberg representation of `GL₂`**: they contain a nonzero
 vector on which the Atkin–Lehner element of a uniformizer acts by `-1`. -/
@@ -540,43 +525,18 @@ theorem exists_mem_invariants_iwahori_generalizedSteinberg_empty_atkinLehnerUnit
     [CommRing k] [Nontrivial k] (hϖ : IsUniformizer F ϖ) :
     ∃ v ≠ 0, v ∈ invariants ((𝓢t).comp (𝓘).subtype) ∧ 𝓢t (atkinLehnerUnitGL ϖ) v = -v := by
   have hB (g : GL (Fin 2) F) := mem_glTitsSystem_one_standardParabolic_empty_iff (g := g)
-  refine ⟨Submodule.Quotient.mk (orbitFun k hB), fun h0 ↦ ?_, fun c ↦ ?_, ?_⟩
-  · obtain ⟨c, hc⟩ := mk_eq_zero_iff.1 h0
+  refine ⟨(glTitsSystem F 1).generalizedSteinbergMk k k ∅ (orbitFun k hB), fun h0 ↦ ?_,
+    fun c ↦ ?_, ?_⟩
+  · obtain ⟨c, hc⟩ := TitsSystem.generalizedSteinbergMk_empty_eq_zero_iff.1 h0
     have h1 := LocallyConstant.congr_fun hc ((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ _)
     have h2 := LocallyConstant.congr_fun hc
       ((permutationGL (Equiv.swap 0 1) : GL (Fin 2) F) : GL (Fin 2) F ⧸ _)
     rw [orbitFun_mk] at h1 h2
-    exact one_ne_zero ((by simpa using h1 : (1 : k) = c).trans (by simpa using h2.symm : c = 0))
-  · exact (TitsSystem.generalizedSteinberg_apply_mk ∅ c.val _).trans
-      (congrArg _ (rep_orbitFun_of_mem_iwahori hB c.property))
-  · rw [TitsSystem.generalizedSteinberg_apply_mk, rep_atkinLehnerUnitGL_orbitFun hϖ hB,
-      Submodule.Quotient.mk_sub, mk_eq_zero_iff.2 ⟨1, rfl⟩, zero_sub]
-
-/-- **The Steinberg representation of `GL₂` has no spherical vector.** -/
-theorem invariants_integralGL_generalizedSteinberg_empty [CommRing k]
-    (hK : HasUnitProOrder k 𝓚) :
-    invariants ((𝓢t).comp (𝓚).subtype) = ⊥ := by
-  have := Subgroup.compactSpace_quotient_of_le
-    ((glTitsSystem F 1).subgroupB_le_standardParabolic ∅)
-  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
-  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  rw [← smoothAverage_apply_of_mem_invariants _ hK hx]
-  have hav := (((glTitsSystem F 1).generalizedSteinbergMk k k ∅).res
-    (𝓚).subtype).map_smoothAverage _ hK f
-  simp only [IntertwiningMap.coe_res, TitsSystem.generalizedSteinbergMk_apply] at hav
-  rw [← hav, mk_eq_zero_iff]
-  -- The average of `f` over `K` is constant, as `K` is transitive on the projective line.
-  set f' := smoothAverage ((locallyConstantRep k _ _ k).comp (𝓚).subtype) hK f
-  refine ⟨f' ((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ _), LocallyConstant.ext fun x ↦ ?_⟩
-  obtain ⟨a, ha, rfl⟩ := exists_mem_integralGL_fin_two_mk_eq
-    (fun _ ↦ mem_glTitsSystem_one_standardParabolic_empty_iff) x
-  have h1 := LocallyConstant.congr_fun (smoothAverage_apply_mem_invariants
-    ((locallyConstantRep k _ _ k).comp (𝓚).subtype) hK f ⟨a, ha⟩)
-    (a : GL (Fin 2) F ⧸ (glTitsSystem F 1).standardParabolic ∅)
-  rw [MonoidHom.comp_apply, Subgroup.subtype_apply, locallyConstantRep_apply_mk,
-    inv_mul_cancel] at h1
-  rw [LocallyConstant.coe_const, Function.const_apply]
-  exact h1.symm
+    exact one_ne_zero ((by simpa using h1.symm : (1 : k) = c).trans (by simpa using h2 : c = 0))
+  · rw [MonoidHom.comp_apply, Subgroup.subtype_apply, ← IntertwiningMap.isIntertwining,
+      rep_orbitFun_of_mem_iwahori hB c.property]
+  · rw [← IntertwiningMap.isIntertwining, rep_atkinLehnerUnitGL_orbitFun hϖ hB, map_sub,
+      TitsSystem.generalizedSteinbergMk_empty_eq_zero_iff.2 ⟨1, rfl⟩, zero_sub]
 
 variable [Field k]
 
@@ -588,25 +548,19 @@ theorem isIrreducible_generalizedSteinberg_empty (hK : HasUnitProOrder k 𝓚) :
   have := Subgroup.compactSpace_quotient_of_le
     ((glTitsSystem F 1).subgroupB_le_standardParabolic ∅)
   have hB (g : GL (Fin 2) F) := mem_glTitsSystem_one_standardParabolic_empty_iff (g := g)
+  -- The inverse image of a nonzero subrepresentation in the functions on the projective line
+  -- contains the constants and a nonconstant function, so it is everything.
   have key (S : Subrepresentation 𝓢t) (hS : S ≠ ⊥) : S = ⊤ := by
-    let N := S.toSubmodule.comap ((glTitsSystem F 1).steinbergRelations k k ∅).mkQ
-    have hmem (f) : f ∈ N ↔ Submodule.Quotient.mk f ∈ S.toSubmodule := by
-      rw [Submodule.mem_comap, Submodule.mkQ_apply]
-    have hN : ∀ g, ∀ f ∈ N, locallyConstantRep k _ _ k g f ∈ N := fun g f hf ↦ by
-      rw [hmem, ← TitsSystem.generalizedSteinberg_apply_mk]
-      exact S.apply_mem_toSubmodule g ((hmem f).1 hf)
     obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).1
       (mt (fun h ↦ Subrepresentation.toSubmodule_injective h) hS)
-    obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    have hconst (c : k) : LocallyConstant.const _ c ∈ N := by
-      rw [hmem, mk_eq_zero_iff.2 ⟨c, rfl⟩]
-      exact zero_mem _
-    have htop : N = ⊤ := eq_top_of_orbitFun_mem hϖ hB hN <|
-      orbitFun_mem_of_mem hϖ hK hB hN hconst ((hmem f).2 hx) fun c hc ↦
-        hx0 (mk_eq_zero_iff.2 ⟨c, hc⟩)
-    refine eq_top_iff.2 fun y _ ↦ ?_
-    obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    exact (hmem g).1 (htop.ge Submodule.mem_top)
+    obtain ⟨f, rfl⟩ := TitsSystem.generalizedSteinbergMk_surjective ∅ x
+    refine (Subrepresentation.comap_eq_top_iff
+      (TitsSystem.generalizedSteinbergMk_surjective ∅)).1 <| eq_top_of_orbitFun_mem hϖ hB <|
+        orbitFun_mem_of_mem hϖ hK hB (fun c ↦ ?_) (Subrepresentation.mem_comap.2 hx) fun c hc ↦
+          hx0 (TitsSystem.generalizedSteinbergMk_empty_eq_zero_iff.2 ⟨c, hc.symm⟩)
+    rw [Subrepresentation.mem_comap,
+      TitsSystem.generalizedSteinbergMk_empty_eq_zero_iff.2 ⟨c, rfl⟩]
+    exact S.toSubmodule.zero_mem
   obtain ⟨v, hv0, -, -⟩ :=
     exists_mem_invariants_iwahori_generalizedSteinberg_empty_atkinLehnerUnitGL_apply_eq_neg k hϖ
   exact
@@ -622,7 +576,7 @@ theorem finrank_invariants_iwahori_generalizedSteinberg_empty (hK : HasUnitProOr
   obtain ⟨v, hv0, hv, hwv⟩ :=
     exists_mem_invariants_iwahori_generalizedSteinberg_empty_atkinLehnerUnitGL_apply_eq_neg k hϖ
   rw [IsIrreducible.invariants_iwahori_eq_span_singleton (ε := -1) hϖ hK
-    (invariants_integralGL_generalizedSteinberg_empty hK)
+    (invariants_integralGL_generalizedSteinberg Set.empty_ne_univ hK)
     hv0 hv (by simpa), finrank_span_singleton hv0]
 
 end Steinberg
@@ -656,7 +610,8 @@ theorem IsIrreducible.nonempty_equiv_generalizedSteinberg_empty_iff
       by simpa only [Equiv.res_apply] using
         (e.symm.res (𝓘).subtype).apply_mem_invariants_iff.2 hv₀I, ?_⟩
     · rw [map_zero]
-      refine (Submodule.eq_bot_iff _).1 (invariants_integralGL_generalizedSteinberg_empty hK) _ ?_
+      refine (Submodule.eq_bot_iff _).1
+        (invariants_integralGL_generalizedSteinberg Set.empty_ne_univ hK) _ ?_
       simpa only [Equiv.res_apply] using
         (e.res (𝓚).subtype).apply_mem_invariants_iff.2 hv
     · exact fun h ↦ hv₀ (e.symm.injective (h.trans (map_zero e.symm).symm))
@@ -665,8 +620,8 @@ theorem IsIrreducible.nonempty_equiv_generalizedSteinberg_empty_iff
       exact map_neg e.symm v₀
   · rintro ⟨hρK, v, hv, hvI, hwv⟩
     exact nonempty_equiv_of_invariants_integralGL_eq_bot_of_atkinLehnerUnitGL_apply_eq_smul
-      (ε := -1) hϖ hK hρK (invariants_integralGL_generalizedSteinberg_empty hK) hv hv₀ hvI
-      hv₀I (by simpa) (by simpa)
+      (ε := -1) hϖ hK hρK (invariants_integralGL_generalizedSteinberg Set.empty_ne_univ hK) hv hv₀
+      hvI hv₀I (by simpa) (by simpa)
 
 open scoped Classical in
 /-- **The Steinberg projector difference, on dimensions.** Let `ρ` be an irreducible representation
