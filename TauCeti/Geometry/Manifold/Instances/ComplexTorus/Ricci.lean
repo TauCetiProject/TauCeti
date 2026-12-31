@@ -30,7 +30,7 @@ constant, so its Ricci form `-i∂∂bar log det H` vanishes.
 
 public section
 
-open Function TauCeti Module
+open TauCeti Module
 open scoped ContDiff Manifold TauCeti.ComplexManifold
 
 namespace Submodule
@@ -46,13 +46,15 @@ theorem ricciForm_eq_zero_of_fundamentalForm_eq
     (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
     {σ : SymplecticForm E} (hσ : g.fundamentalForm hg = L.orbitRelQuotientSymplecticForm σ) :
     g.ricciForm hg = 0 := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  obtain ⟨z, rfl⟩ := _root_.Quotient.mk_surjective x
+  refine SmoothBundleForm.ext_eval₂ fun x (v w : E) ↦ ?_
   let ψ : E → AddAction.orbitRel.Quotient L E := _root_.Quotient.mk (AddAction.orbitRel L E)
+  obtain ⟨z, rfl⟩ : ∃ z, ψ z = x := _root_.Quotient.mk_surjective x
   have hψ : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ ψ :=
     (isLocalDiffeomorph_addQuotientMk (I := 𝓘(ℂ, E)) (n := ∞)).contMDiff
-  have hd (y : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ y = ContinuousLinearMap.id ℝ E :=
-    L.mfderiv_orbitRelQuotient_mk y
+  have hd (y a : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ y a = a := by
+    rw [L.mfderiv_orbitRelQuotient_mk y]
+    -- The identity is stated on the tangent space of `E / L` at `ψ y`, which is `E` by definition.
+    rfl
   -- The matrix of the metric in the coordinates `ψ` is constant.
   have hM (y : E) : g.metricMatrix (finBasis ℂ E) ψ y = Matrix.of fun j k ↦
       ⟨σ (finBasis ℂ E j) (Complex.I • finBasis ℂ E k), σ (finBasis ℂ E j) (finBasis ℂ E k)⟩ := by
@@ -60,16 +62,16 @@ theorem ricciForm_eq_zero_of_fundamentalForm_eq
     have hω (a b : E) : (L.orbitRelQuotientSymplecticForm σ).val (ψ y) ![a, b] = σ a b :=
       (SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans
         (L.eval₂_orbitRelQuotientSymplecticForm_mk σ y a b)
-    rw [g.metricMatrix_apply_eq_twoFormHermitianForm hg _ (hψ.mdifferentiable (by simp) y), hd, hσ]
+    rw [g.metricMatrix_apply_eq_twoFormHermitianForm hg _ (hψ.mdifferentiable (by simp) y), hσ]
+    simp only [hd]
     exact (twoFormHermitianForm_def _ _).trans (congrArg₂ Complex.mk (hω _ _) (hω _ _))
   have hconst : g.logDet (finBasis ℂ E) ψ = fun _ ↦ g.logDet (finBasis ℂ E) ψ 0 := by
     funext y
     rw [g.logDet_def, g.logDet_def, hM, hM]
   have h := Bundle.ContMDiffRiemannianMetric.ricciForm_apply_mfderiv hg (finBasis ℂ E) (hψ z)
-    (by rw [hd]; exact injective_id) v w
-  rw [hconst, ddbarForm_const, hd] at h
-  rw [SmoothBundleForm.eval₂_apply]
-  refine h.trans ?_
-  simp
+    (fun a b hab ↦ (hd z a).symm.trans (hab.trans (hd z b))) v w
+  rw [hconst, ddbarForm_const, hd, hd, Pi.zero_apply, _root_.zero_apply, neg_zero] at h
+  exact (SmoothBundleForm.eval₂_apply _ _ v w).trans
+    (h.trans (SmoothBundleForm.eval₂_zero (V := Bundle.Trivial _ ℝ) (ψ z) v w).symm)
 
 end Submodule

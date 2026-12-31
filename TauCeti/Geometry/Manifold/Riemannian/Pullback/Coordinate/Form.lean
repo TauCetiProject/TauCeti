@@ -112,7 +112,9 @@ theorem coordinateForm_comp_of_inner_eq {F' : Type*} [NormedAddCommGroup F'] [No
         g.inner (ψ w) u v) :
     h.coordinateForm (f ∘ ψ) w = g.coordinateForm ψ w := by
   ext u v
-  rw [coordinateForm_apply, coordinateForm_apply, mfderiv_comp w hf hψ]
+  have hd (a : V) : mfderiv 𝓘(ℝ, V) J' (f ∘ ψ) w a =
+      mfderiv J J' f (ψ w) (mfderiv 𝓘(ℝ, V) J ψ w a) := mfderiv_comp_apply w hf hψ a
+  rw [coordinateForm_apply, coordinateForm_apply, hd, hd]
   exact hinner _ _
 
 /-- A `C^n` metric read through a map that is `C^(n+1)` at `w` is a field of bilinear forms that is

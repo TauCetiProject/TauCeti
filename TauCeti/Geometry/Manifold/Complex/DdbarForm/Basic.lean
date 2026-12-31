@@ -11,7 +11,9 @@ public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 
 /-!
 # The real (1,1)-form `i∂∂bar u` on a complex manifold
@@ -30,6 +32,8 @@ expression is alternating for every `u`, and it is `2·Im L_u(x)(v, w)` as soon 
 ## Main definitions
 
 * `TauCeti.ddbarForm E u`: the real two-form `i∂∂bar u`.
+* `TauCeti.negHalfCompI`: the map `A ↦ -(1/2) A(i ·)` on real covectors, which sends `du` to
+  `(1/2) dᶜ u`.
 
 ## Main results
 
@@ -46,6 +50,8 @@ expression is alternating for every `u`, and it is `2·Im L_u(x)(v, w)` as soon 
   `TauCeti.ddbarForm_smul`: `i∂∂bar c = 0` and `i∂∂bar` is real linear on `C²` functions.
 * `TauCeti.ddbarForm_modelSpace_apply_of_contDiffAt`: on a complex vector space, for `C²` `u`,
   `(i∂∂bar u)(v, w) = (D²u(w, i v) - D²u(v, i w)) / 2`.
+* `TauCeti.ddbarForm_eq_extDeriv`: on a complex vector space, for `C²` `u`,
+  `i∂∂bar u = d(-(1/2) du(i ·))`.
 * `TauCeti.ddbarForm_norm_sq`: on a complex inner product space,
   `(i∂∂bar |z|²)(v, w) = 2·Im ⟪v, w⟫`.
 
@@ -289,6 +295,34 @@ theorem ddbarForm_modelSpace_apply_of_contDiffAt {u : E → ℝ} {z : E} (hu : C
   have hsymm := hu.isSymmSndFDerivAt (by simp)
   rw [ddbarForm_modelSpace_apply, im_leviForm_apply, im_leviForm_apply, hsymm (I • v) w,
     hsymm (I • w) v]
+  ring
+
+/-- The real-linear map `A ↦ (v ↦ -(1/2) A (i • v))` on real covectors. It sends the differential
+`du` of a real function to the covector of the one-form `(1/2) dᶜ u`. -/
+def negHalfCompI : (E →L[ℝ] ℝ) →L[ℝ] E →L[ℝ] ℝ :=
+  (-2⁻¹ : ℝ) • (ContinuousLinearMap.compL ℝ E E ℝ).flip (I • ContinuousLinearMap.id ℝ E)
+
+@[simp]
+theorem negHalfCompI_apply_apply (A : E →L[ℝ] ℝ) (v : E) :
+    negHalfCompI A v = -2⁻¹ * A (I • v) := by
+  simp [negHalfCompI]
+
+/-- **`i∂∂bar u = d ((1/2) dᶜ u)`** on a complex vector space, where `u` is `C²`. -/
+theorem ddbarForm_eq_extDeriv {u : E → ℝ} {z : E} (hu : ContDiffAt ℝ 2 u z) :
+    (ddbarForm E u z : E [⋀^Fin 2]→L[ℝ] ℝ) = extDeriv (fun y ↦
+      ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (negHalfCompI (fderiv ℝ u y))) z := by
+  have hd : HasFDerivAt (fderiv ℝ u) (fderiv ℝ (fderiv ℝ u) z) z :=
+    ((hu.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
+  have hL : HasFDerivAt (fun y ↦ negHalfCompI (fderiv ℝ u y))
+      (negHalfCompI ∘L fderiv ℝ (fderiv ℝ u) z) z := negHalfCompI.hasFDerivAt.comp z hd
+  have hD (a b : E) : fderiv ℝ (fun y ↦ negHalfCompI (fderiv ℝ u y)) z a b =
+      -2⁻¹ * fderiv ℝ (fderiv ℝ u) z a (I • b) := by
+    rw [hL.fderiv, ContinuousLinearMap.comp_apply, negHalfCompI_apply_apply]
+  refine _root_.ContinuousAlternatingMap.ext fun (v : Fin 2 → E) ↦ ?_
+  rw [← FinVec.etaExpand_eq v]
+  refine (ddbarForm_modelSpace_apply_of_contDiffAt hu (v 0) (v 1)).trans
+    (Eq.trans ?_ (extDeriv_ofSubsingletonLIE_apply_pair z (v 0) (v 1)).symm)
+  rw [hD, hD]
   ring
 
 /-- **`i∂∂bar |z|² = 2ω`.** On a complex inner product space,

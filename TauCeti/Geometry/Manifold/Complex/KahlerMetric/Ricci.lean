@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Smooth
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Determinant
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.SelfModel
-import TauCeti.Geometry.Manifold.MFDeriv.Germ
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
 
@@ -82,27 +82,6 @@ variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ Tangen
 
 /-! ### Independence of the coordinates -/
 
-omit [IsManifold 𝓘(ℂ, E) ∞ M] in
-/-- If `ψ = ψ₀ ∘ τ` near `w` is immersive at `w`, then so are `τ` at `w` and `ψ₀` at `τ w`, because
-`τ` is a map between spaces of the same finite dimension. -/
-private theorem injective_mfderiv_and_injective_fderiv_of_comp {ψ ψ₀ : E → M} {τ : E → E} {w : E}
-    (hψ₀ : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ₀ (τ w)) (hτ : DifferentiableAt ℂ τ w)
-    (hψτ : ψ =ᶠ[𝓝 w] ψ₀ ∘ τ) (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)) :
-    Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ₀ (τ w)) ∧ Injective (fderiv ℂ τ w) := by
-  have hcomp : ⇑(mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (ψ₀ ∘ τ) w) =
-      mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ₀ (τ w) ∘ fderiv ℂ τ w := by
-    funext a
-    refine (mfderiv_comp_apply w (hψ₀.restrictScalars_modelWithCornersSelf ℝ)
-      (hτ.restrictScalars ℝ).mdifferentiableAt a).trans ?_
-    rw [mfderiv_eq_fderiv, hτ.fderiv_restrictScalars ℝ]
-    -- Restricting the scalars of `fderiv ℂ τ w` does not change its values.
-    rfl
-  have h := hψτ.injective_mfderiv_iff.1 hinj
-  rw [hcomp] at h
-  have hτinj : Injective (fderiv ℂ τ w) := h.of_comp
-  exact ⟨h.of_comp_right (LinearMap.injective_iff_surjective
-    (f := (fderiv ℂ τ w).toLinearMap).1 hτinj), hτinj⟩
-
 variable {g} in
 include hg in
 /-- **The complex Hessian of `log det H` does not depend on the coordinates.** Let `ψ` and `ψ₀` be
@@ -121,8 +100,9 @@ theorem leviForm_logDet_apply_fderiv (b b₀ : Basis ι ℂ E) {ψ ψ₀ : E →
     (hψ₀.comp w hτ.contMDiffAt).congr_of_eventuallyEq hψτ
   have hJ : ContDiffAt ℂ 2 J w :=
     ContDiffAt.det_toMatrix_fderiv (hτ.of_le (WithTop.coe_le_coe.2 le_top)) b b₀
-  obtain ⟨hinj₀, hτinj⟩ := injective_mfderiv_and_injective_fderiv_of_comp
-    (hψ₀.mdifferentiableAt (by simp)) (hτ.differentiableAt (by simp)) hψτ hinj
+  obtain ⟨hinj₀, hτinj⟩ :=
+    (hψ₀.mdifferentiableAt (by simp)).injective_mfderiv_and_injective_fderiv_of_comp
+      (hτ.differentiableAt (by simp)) hψτ hinj
   have hJw : J w ≠ 0 :=
     (LinearEquiv.isUnit_det (.ofInjectiveEndo (fderiv ℂ τ w).toLinearMap hτinj) b b₀).ne_zero
   have hD := contDiffAt_logDet hg b.linearIndependent hψ hinj
@@ -353,13 +333,12 @@ theorem mpullback_ricciForm {N : Type*} [TopologicalSpace N] [ChartedSpace E N]
   have hd (a : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (f ∘ e.symm) w a =
       mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (e.symm w) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm w a) :=
     mfderiv_comp_apply w (hfℝ _) (hψℝ hw) a
-  -- The coordinates `f ∘ e.symm` on `N` are immersive, because `f` preserves positive norms.
+  -- The coordinates `f ∘ e.symm` on `N` are immersive, because `f` preserves inner products.
   have hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (f ∘ e.symm) w) := by
-    refine (injective_iff_map_eq_zero _).2 fun (a : E) ha ↦ by_contra fun h0 ↦ ?_
-    have hpos := g.coordinateForm_apply_self_pos hbij.injective h0
-    rw [← coordinateForm_comp_of_inner_eq (hfℝ _) (hψℝ hw) (hinner _),
-      h.coordinateForm_apply (f ∘ e.symm) w a a, ha, map_zero] at hpos
-    exact lt_irrefl _ hpos
+    let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) := ⟨g.toRiemannianMetric⟩
+    let : RiemannianBundle (fun y : N ↦ TangentSpace 𝓘(ℝ, E) y) := ⟨h.toRiemannianMetric⟩
+    exact injective_mfderiv_comp (injective_mfderiv_of_inner_mfderiv fun v ↦ hinner _ v v)
+      hbij.injective
   have hL : h.logDet b (f ∘ e.symm) =ᶠ[𝓝 w] g.logDet b e.symm := by
     filter_upwards [e.open_target.mem_nhds hw] with y hy
     exact logDet_comp_of_inner_eq b (hfℝ _) (hψℝ hy) (hinner _)
@@ -410,8 +389,10 @@ theorem ricciForm_eq_sub_ddbarSmoothForm {F : M → ℝ} (hF : ContMDiff 𝓘(�
   have hB : (g.ricciForm hg - ddbarSmoothForm F hF).val x = -A - B := by
     have hs : (g.ricciForm hg - ddbarSmoothForm F hF).val =
         (g.ricciForm hg).val - (ddbarSmoothForm F hF).val := AddSubgroupClass.coe_sub _ _
-    rw [hs, val_ddbarSmoothForm]
-    exact congrArg (· - B) (g.val_ricciForm_apply hg x)
+    rw [hs, val_ddbarSmoothForm, Pi.sub_apply, val_ricciForm_apply]
+    -- As in `hA`, the two sides are the same form, stated through the tangent space of `M` at `x`
+    -- and on `E`, which is that tangent space by definition.
+    rfl
   exact hA.trans (((neg_add A B).trans (sub_eq_add_neg (-A) B).symm).trans hB.symm)
 
 /-- **The Ricci form is invariant under scaling.** Hermitian metrics which are constant multiples of
