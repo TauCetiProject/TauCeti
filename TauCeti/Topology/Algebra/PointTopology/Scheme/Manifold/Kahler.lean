@@ -70,13 +70,13 @@ scheme `X`, smooth of relative dimension `m`, of the Fubini–Study form of proj
 noncomputable def _root_.AlgebraicGeometry.Scheme.Hom.fubiniStudyForm :
     SmoothTwoForm 𝓘(ℝ, Fin m → ℂ) (Points (R := ℂ) f) :=
   SmoothForm.mpullback (g.toProjectivization hg)
-    ((g.contMDiff_toProjectivization_real hg).of_le le_top)
+    ((g.contMDiff_toProjectivization_restrictScalars hg ℝ).of_le le_top)
     (ComplexProjectiveSpace.projectivizationFubiniStudyForm n)
 
 /-- The Fubini–Study form of `X ⟶ ℙⁿ_ℂ` is the pullback of that of projective space. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.fubiniStudyForm_def :
     g.fubiniStudyForm (m := m) hg = SmoothForm.mpullback (g.toProjectivization hg)
-      ((g.contMDiff_toProjectivization_real hg).of_le le_top)
+      ((g.contMDiff_toProjectivization_restrictScalars hg ℝ).of_le le_top)
       (ComplexProjectiveSpace.projectivizationFubiniStudyForm n) :=
   (rfl)
 
@@ -114,7 +114,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isKahler_fubiniStudyForm :
     (g.fubiniStudyForm (m := m) hg).IsKahler
       (SmoothAlmostComplexStructure.ofComplexManifold (Fin m → ℂ) (Points (R := ℂ) f)) := by
   refine (ComplexProjectiveSpace.isKahler_projectivizationFubiniStudyForm n)
-    |>.mpullback_ofComplexManifold ((g.contMDiff_toProjectivization_real hg).of_le le_top)
+    |>.mpullback_ofComplexManifold
+      ((g.contMDiff_toProjectivization_restrictScalars hg ℝ).of_le le_top)
       ((g.contMDiff_toProjectivization hg).mdifferentiable (by simp)) fun x ↦ ?_
   have hinj := injective_mfderiv_restrictScalars ℝ
     (g.injective_mfderiv_toProjectivization (m := m) hg x)

@@ -49,9 +49,9 @@ closed (`AlgebraicGeometry.Scheme.Hom.isClosedEmbedding_toProjectivization`).
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization`,
-  `AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization_real`: the map to projective space of a
-  morphism from a scheme smooth of relative dimension `m` is analytic, and for `K = ℂ` also for the
-  underlying real manifolds.
+  `AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization_restrictScalars`: the map to projective
+  space of a morphism from a scheme smooth of relative dimension `m` is analytic, also for the
+  underlying manifolds over a subfield of `K`, such as `ℝ` for `K = ℂ`.
 * `AlgebraicGeometry.Scheme.Hom.injective_mfderiv_toProjectivization`: that of a formally unramified
   morphism from such a scheme has injective differential.
 * `AlgebraicGeometry.Scheme.Hom.isSmoothEmbedding_toProjectivization`: that of an immersion of such
@@ -190,6 +190,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization :
   rw [g.toProjectivization_def]
   exact contMDiff_projectivizationEquivPoints_symm.comp (contMDiff_map g hg)
 
+/-- The map to the space of lines given by a morphism to projective space from a scheme smooth of
+relative dimension `m` is analytic also for the underlying manifolds over a subfield `𝕜` of `K`. For
+`K = ℂ` and `𝕜 = ℝ` it is real analytic, hence smooth. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization_restrictScalars
+    (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 K] :
+    ContMDiff 𝓘(𝕜, Fin m → K) 𝓘(𝕜, Fin n → K) ω (g.toProjectivization hg) := by
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    (g.contMDiff_toProjectivization (m := m) hg).restrictScalars 𝕜
+
 /-- A formally unramified morphism to projective space, for instance an immersion, from a scheme
 smooth of relative dimension `m` gives a map to the space of lines with injective derivative at
 every point. -/
@@ -229,21 +238,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isMAnalyticSubmanifold_range_toProje
   (g.isSmoothEmbedding_toProjectivization hg).isMAnalyticSubmanifold_range (.refl K _) _
 
 end CharZero
-
-section Real
-
-variable {m n : ℕ} {X : Scheme.{0}} (g : X ⟶ Proj (homogeneousSubmodule ℂ (Fin (n + 1) → ℂ)))
-  {f : X ⟶ Spec (.of ℂ)} (hg : g ≫ projToSpec ℂ _ = f) [SmoothOfRelativeDimension m f]
-
-/-- The map to the space of lines given by a morphism to projective space from a scheme smooth of
-relative dimension `m` over `ℂ` is, on complex points, real analytic, hence smooth, for the
-underlying real manifolds. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization_real :
-    ContMDiff 𝓘(ℝ, Fin m → ℂ) 𝓘(ℝ, Fin n → ℂ) ω (g.toProjectivization hg) := by
-  simpa only [modelWithCornersSelf_restrictScalars] using
-    (g.contMDiff_toProjectivization (m := m) hg).restrictScalars ℝ
-
-end Real
 
 end ToProjectivization
 
