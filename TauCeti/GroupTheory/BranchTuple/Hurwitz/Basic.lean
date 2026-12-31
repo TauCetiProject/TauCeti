@@ -54,6 +54,10 @@ relative to any group of automorphisms.
   conjugate to the entry of `t` at position `(permHom r b)⁻¹ k`; in particular pure braids
   preserve ordered class conditions
   (`TauCeti.BranchTuple.isConj_hurwitzAction_apply_of_mem_pureSubgroup`).
+* `TauCeti.BranchTuple.orderOf_hurwitzAction_apply_eq`: the order of the entry at position `k`
+  after a braid is the order of the entry at position `(permHom r b)⁻¹ k` before it.
+* `TauCeti.BranchTuple.exists_hurwitzAction_eq`: any two braids applied to a tuple give
+  braid-equivalent tuples.
 * `TauCeti.BranchTuple.hurwitzAction_apply_mem`: the action preserves tuples with entries in a
   conjugation-invariant set.
 * `TauCeti.BranchTuple.ofFn_hurwitzMove`: the list of entries of a Hurwitz move.
@@ -400,6 +404,18 @@ theorem isConj_hurwitzAction_apply (b : BraidGroup r) (t : BranchTuple r G) (k :
     simp only [Equiv.Perm.inv_def, Equiv.symm_apply_apply, Equiv.apply_symm_apply] at h
     rw [map_inv, map_inv, inv_inv, Equiv.Perm.inv_def]
     exact h.symm
+
+/-- The order of the entry at position `k` after a braid is the order of the entry at position
+`(permHom r b)⁻¹ k` before it. -/
+theorem orderOf_hurwitzAction_apply_eq (b : BraidGroup r) (t : BranchTuple r G) (k : Fin r) :
+    orderOf (hurwitzAction b t k) = orderOf (t ((permHom r b)⁻¹ k)) :=
+  (isConj_hurwitzAction_apply b t k).orderOf_eq.symm
+
+/-- Any two braids applied to a tuple give braid-equivalent tuples: the second is obtained from
+the first by the braid `b₂ * b₁⁻¹`. -/
+theorem exists_hurwitzAction_eq (b₁ b₂ : BraidGroup r) (t : BranchTuple r G) :
+    ∃ c : BraidGroup r, hurwitzAction c (hurwitzAction b₁ t) = hurwitzAction b₂ t :=
+  ⟨b₂ * b₁⁻¹, by simp [map_mul]⟩
 
 /-- The Hurwitz action preserves every conjugation-invariant set of entries: if every entry of `t`
 lies in `c`, so does every entry of `b • t`. -/
