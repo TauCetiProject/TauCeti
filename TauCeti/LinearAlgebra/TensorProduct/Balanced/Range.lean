@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
 # Images of balanced tensor maps
@@ -42,17 +43,13 @@ theorem range_map {Q : Type*} [AddCommGroup Q] [Module k Q] [Module S Q]
     (hf : ∀ (s : S) m, f (op s • m) = op s • f m)
     (hg : ∀ (s : S) n, g (s • n) = s • g n) :
     (map f g hf hg).range = Submodule.map₂ (mk k S) f.range g.range := by
-  apply le_antisymm
-  · rintro _ ⟨z, rfl⟩
-    induction z using BalancedTensorProduct.induction_on with
-    | ht m n =>
-      rw [map_tmul, ← mk_apply]
-      exact Submodule.apply_mem_map₂ _ (LinearMap.mem_range_self f m)
-        (LinearMap.mem_range_self g n)
-    | ha x y hx hy => simpa only [map_add] using Submodule.add_mem _ hx hy
-  · refine Submodule.map₂_le.2 ?_
-    rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩
-    exact ⟨tmul k S m n, by rw [map_tmul, mk_apply]⟩
+  have hcomp : (map f g hf hg).comp (mkQ k S) = (mkQ k S).comp (TensorProduct.map f g) := by
+    apply TensorProduct.ext'
+    intro m n
+    simp only [LinearMap.comp_apply, mkQ_tmul, map_tmul, TensorProduct.map_tmul]
+  rw [← LinearMap.range_comp_of_range_eq_top (map f g hf hg)
+    (LinearMap.range_eq_top.mpr (mkQ_surjective k S (M := M) (N := N))),
+    hcomp, LinearMap.range_comp, TensorProduct.range_map, Submodule.map_map₂, mk_def]
 
 /-- The range of `f ⊗ 1` is spanned by pure tensors from the range of `f`. -/
 theorem range_rTensor [LinearMap.CompatibleSMul M P k Sᵐᵒᵖ] (f : M →ₗ[Sᵐᵒᵖ] P) :
