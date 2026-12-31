@@ -61,6 +61,9 @@ subgroup scheme is the inverse image of `Z` along the composite of `s` with `L_T
   finite locally free subgroup schemes of rank `k`**; the morphisms `T ⟶ L` over `X` correspond to
   the closed subgroup schemes of `G ×_X T` which are finite locally free of constant rank `k` over
   `T`.
+* `CategoryTheory.Over.grassmannianHopfIdealLocusHomEquiv_comp_coe`: this bijection is natural in
+  `T`, so that `L` with its universal subgroup represents the functor of such subgroup schemes; and
+  `CategoryTheory.Over.grassmannianHopfIdealLocusHomEquiv_symm_apply_eq_iff` describes its inverse.
 
 ## References
 
@@ -269,5 +272,41 @@ theorem grassmannianHopfIdealLocusHomEquiv_apply_coe {T : Scheme.{u}} (g : T ⟶
       (G.grassmannianHopfIdealLocusFamilyToGrp k).left.ker.comap
         (pullback.map G.hom g G.hom _ (𝟙 _) f.val (𝟙 _) (by simp) (by simp [f.property])) :=
   (rfl)
+
+/-- `CategoryTheory.Over.grassmannianHopfIdealLocusHomEquiv` is natural in `T`: for `h : T' ⟶ T`,
+the subgroup scheme of `G ×_X T'` classified by `h ≫ f` is the inverse image, along
+`G ×_X T' ⟶ G ×_X T`, of the subgroup scheme of `G ×_X T` classified by `f`. -/
+theorem grassmannianHopfIdealLocusHomEquiv_comp_coe {T T' : Scheme.{u}} (g : T ⟶ X) (h : T' ⟶ T)
+    (f : {f : T ⟶ (G.grassmannianHopfIdealLocus k).subscheme //
+        f ≫ (G.grassmannianHopfIdealLocus k).subschemeι ≫
+          Scheme.Modules.grassmannianToBase _ k = g}) :
+    (G.grassmannianHopfIdealLocusHomEquiv k (h ≫ g) ⟨h ≫ f.val, by simp [f.property]⟩).val =
+      (G.grassmannianHopfIdealLocusHomEquiv k g f).val.comap
+        (pullback.map G.hom (h ≫ g) G.hom g (𝟙 _) h (𝟙 _) (by simp) (by simp)) := by
+  rw [grassmannianHopfIdealLocusHomEquiv_apply_coe, grassmannianHopfIdealLocusHomEquiv_apply_coe,
+    comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left,
+    comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left, ← comap_comp]
+  congr 1
+  exact pullback.hom_ext (by simp) (by simp)
+
+/-- The inverse of `CategoryTheory.Over.grassmannianHopfIdealLocusHomEquiv` sends a closed subgroup
+scheme `V(J)` of `G ×_X T` to the unique morphism `f : T ⟶ L` over `X` along which the inverse
+image of the universal family over `L` is `V(J)`. -/
+theorem grassmannianHopfIdealLocusHomEquiv_symm_apply_eq_iff {T : Scheme.{u}} (g : T ⟶ X)
+    (J : {J : (Limits.pullback G.hom g).IdealSheafData //
+        (∃ _ : GrpObj (Over.mk (J.subschemeι ≫ pullback.snd G.hom g)),
+          IsMonHom (Over.homMk J.subschemeι :
+            Over.mk (J.subschemeι ≫ pullback.snd G.hom g) ⟶ (Over.pullback g).obj G)) ∧
+        IsFinite (J.subschemeι ≫ pullback.snd G.hom g) ∧
+        AlgebraicGeometry.Flat (J.subschemeι ≫ pullback.snd G.hom g) ∧
+        ∀ x, (J.subschemeι ≫ pullback.snd G.hom g).finrank x = k})
+    (f : {f : T ⟶ (G.grassmannianHopfIdealLocus k).subscheme //
+        f ≫ (G.grassmannianHopfIdealLocus k).subschemeι ≫
+          Scheme.Modules.grassmannianToBase _ k = g}) :
+    (G.grassmannianHopfIdealLocusHomEquiv k g).symm J = f ↔
+      (G.grassmannianHopfIdealLocusFamilyToGrp k).left.ker.comap
+        (pullback.map G.hom g G.hom _ (𝟙 _) f.val (𝟙 _) (by simp) (by simp [f.property])) =
+          J.val := by
+  rw [Equiv.symm_apply_eq, Subtype.ext_iff, grassmannianHopfIdealLocusHomEquiv_apply_coe, eq_comm]
 
 end CategoryTheory.Over
