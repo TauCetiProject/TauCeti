@@ -166,6 +166,19 @@ theorem explorationSurplus_le_explorationOpportunities (b : ℕ × ℕ) :
     G.explorationSurplus b ≤ G.explorationOpportunities b :=
   sum_le_sum fun i _ ↦ (G.explorationState i).card_surplusNeighbors_le_slots G
 
+variable (G) in
+/-- A degenerate or reversed interval has no surplus edges. -/
+@[simp]
+theorem explorationSurplus_of_le {b : ℕ × ℕ} (h : b.2 ≤ b.1) : G.explorationSurplus b = 0 := by
+  rw [explorationSurplus_def, Ico_eq_empty_of_le h, sum_empty]
+
+variable (G) in
+/-- A degenerate or reversed interval has no surplus opportunities. -/
+@[simp]
+theorem explorationOpportunities_of_le {b : ℕ × ℕ} (h : b.2 ≤ b.1) :
+    G.explorationOpportunities b = 0 := by
+  rw [explorationOpportunities_def, Ico_eq_empty_of_le h, sum_empty]
+
 /-- Every step before the final one belongs to exactly one block. -/
 theorem existsUnique_mem_explorationBlocks_of_lt {i : ℕ} (hi : i < Fintype.card V) :
     ∃! b, b ∈ G.explorationBlocks ∧ i ∈ Ico b.1 b.2 := by
@@ -206,6 +219,28 @@ theorem sum_explorationBlocks_sub : ∑ b ∈ G.explorationBlocks, (b.2 - b.1) =
     refine Finset.disjoint_left.2 fun i hi hi' ↦ hne ?_
     have hi₀ := (mem_Ico.1 hi).2.trans_le (mem_explorationBlocks.1 hb).2.1
     exact (existsUnique_mem_explorationBlocks_of_lt hi₀).unique ⟨hb, hi⟩ ⟨hb', hi'⟩
+
+variable (G) in
+/-- There are at most as many blocks as vertices. -/
+theorem card_explorationBlocks_le : #G.explorationBlocks ≤ Fintype.card V := by
+  calc #G.explorationBlocks
+      = ∑ _ ∈ G.explorationBlocks, 1 := by simp
+    _ ≤ ∑ b ∈ G.explorationBlocks, (b.2 - b.1) :=
+      sum_le_sum fun b hb ↦ by have := (mem_explorationBlocks.1 hb).1; omega
+    _ = Fintype.card V := G.sum_explorationBlocks_sub
+
+variable (G) in
+/-- There are no exploration blocks exactly when the graph has no vertices. -/
+@[simp]
+theorem explorationBlocks_eq_empty_iff : G.explorationBlocks = ∅ ↔ IsEmpty V := by
+  constructor
+  · intro h
+    have hcard := G.sum_explorationBlocks_sub
+    rw [h, sum_empty] at hcard
+    exact Fintype.card_eq_zero_iff.1 hcard.symm
+  · intro _
+    rw [← card_eq_zero]
+    exact Nat.eq_zero_of_le_zero (G.card_explorationBlocks_le.trans (by simp))
 
 /-! ### The vertices of a block -/
 
