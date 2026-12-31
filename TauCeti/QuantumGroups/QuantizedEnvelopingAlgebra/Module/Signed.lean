@@ -294,12 +294,6 @@ theorem ofSignTwist_smul (u : QuantizedEnvelopingAlgebra D q) (m : SignTwist D q
     ofSignTwist D q σ M (u • m) = signTwist D q σ u • ofSignTwist D q σ M m :=
   (ofSignTwist D q σ M).map_smulₛₗ u m
 
-omit [Module K M] in
-/-- The inverse of `ofSignTwist` is semilinear for `τ_σ`. -/
-theorem ofSignTwist_symm_smul (u : QuantizedEnvelopingAlgebra D q) (m : M) :
-    (ofSignTwist D q σ M).symm (u • m) = signTwist D q σ u • (ofSignTwist D q σ M).symm m :=
-  (ofSignTwist D q σ M).symm.map_smulₛₗ u m
-
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 instance : IsScalarTower K (QuantizedEnvelopingAlgebra D q) (SignTwist D q σ M) where
