@@ -668,8 +668,6 @@ theorem cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap (s : S)
 section Tower
 
 variable {A : Type*} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
-variable [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
 
 /-- Transported through the base-change comparison, an `A`-valued tangent vector of `H` becomes the
 `A`-valued tangent vector of `S ⊗[R] H` whose value on `1 ⊗ h` is its value on `h`. -/
@@ -786,8 +784,6 @@ across the tower identification `T ⊗[S] (S ⊗[R] H) ≃ T ⊗[R] H`, with ext
 `Spec (T ⊗[R] H)` in one step. -/
 theorem dualCotangentMap_baseChangeTowerBialgEquiv_cotangentDualBaseChangeEquiv_tmul
     {T : Type*} [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-    [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-    [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
     (t : T) (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
     dualCotangentMap (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).toBialgHom
         (cotangentDualBaseChangeEquiv R T H (t ⊗ₜ x)) =

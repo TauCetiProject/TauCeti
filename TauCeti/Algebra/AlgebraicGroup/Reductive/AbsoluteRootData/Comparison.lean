@@ -149,8 +149,7 @@ private theorem nontrivialAdjointWeights_taggedTorusRestriction :
   obtain ⟨χ, rfl⟩ := D.characterTag.surjective χ
   have hχ := D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)
   rw [toMul_ofMul, ← torusRestriction_def] at hχ
-  rw [(BialgHom.isConjugationEquiv_domCongr _ _).apply_mem_nontrivialAdjointWeights_iff, ← hχ,
-    D.mem_absoluteRoots_iff]
+  rw [MulEquiv.mem_nontrivialAdjointWeights_domCongr_iff, ← hχ, D.mem_absoluteRoots_iff]
   refine exists_congr fun i ↦ ?_
   simp only [mapDual_root_apply, _root_.Equiv.refl_symm, _root_.Equiv.refl_apply,
     MulEquiv.multiplicativeAdditive_symm_apply, Multiplicative.ofAdd.injective.eq_iff]
@@ -184,7 +183,8 @@ theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
   have hsmooth : Algebra.Smooth k H.obj := hH.1
   have hconn : ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] H.obj)) :=
     hH.2.1.connectedSpace_algebraicClosureBaseChange
-  rw [key, BialgHom.weylGroup_eq_map_weylGroup (D.base.map D.characterDatumEquiv)
+  have := D.characterDatumEquiv.isReduced
+  rw [key, BialgHom.weylGroup_eq_map_weylGroup
     D.nontrivialAdjointWeights_taggedTorusRestriction hrefl, Subgroup.mem_map_iff_mem
       MulDistribMulAction.toMulAut_multiplicative_injective,
     ← D.characterDatumEquiv.map_weylGroup]
