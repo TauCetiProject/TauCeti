@@ -459,6 +459,70 @@ end RankZero
 end Facet
 
 
+/-! ### Facets and depth-zero root groups -/
+
+namespace Apartment
+
+/-- The depth-zero root groups detect the face relation. -/
+theorem facet_le_of_filtration_ge {x y : Apartment φ}
+    (h : ∀ i, y.val.filtration i 0 ≤ x.val.filtration i 0) : x.facet ≤ y.facet := by
+  refine Facet.le_def.mpr fun α ↦ ?_
+  rw [Facet.sign_facet, Facet.sign_facet]
+  rcases lt_trichotomy (α.eval x) 0 with hx | hx | hx
+  · have hy : α.eval y < 0 := by
+      contrapose! hx
+      exact (α.rootSubgroup_le_filtration_iff x 0).mp
+        (((α.rootSubgroup_le_filtration_iff y 0).mpr hx).trans (h _))
+    exact Or.inr ((sign_eq_neg_one_iff.mpr hx).trans (sign_eq_neg_one_iff.mpr hy).symm)
+  · exact Or.inl (sign_eq_zero_iff.mpr hx)
+  · have hy := (α.rootSubgroup_le_filtrationGT_iff y 0).mp
+      (((α.rootSubgroup_le_filtrationGT_iff x 0).mpr hx).trans
+        (filtrationGT_le_iff.mpr (by rw [neg_zero]; exact h _)))
+    exact Or.inr ((sign_eq_one_iff.mpr hx).trans (sign_eq_one_iff.mpr hy).symm)
+
+variable [Finite ι]
+
+/-- Passing to a face enlarges each depth-zero group, and conversely. -/
+theorem facet_le_iff_filtration_ge {x y : Apartment φ} :
+    x.facet ≤ y.facet ↔ ∀ i, y.val.filtration i 0 ≤ x.val.filtration i 0 := by
+  refine ⟨fun h i ↦ filtration_le_iff.mpr fun k hk hy ↦ ?_, facet_le_of_filtration_ge⟩
+  obtain ⟨α, c, hc, -, eval⟩ := Valuation.exists_affineRoot_of_mem_valueSet hk
+  have hα := Facet.le_def.mp h α
+  rw [Facet.sign_facet, Facet.sign_facet, eval, eval] at hα
+  apply (mul_nonneg_iff_of_pos_left hc).mp
+  rw [← sign_nonneg_iff]
+  rcases hα with e | e
+  · exact e.ge
+  · rw [e, sign_nonneg_iff]
+    exact mul_nonneg hc.le hy
+
+/-- Two points have the same depth-zero root groups exactly on the same facet. -/
+theorem facet_eq_facet_iff_filtration_eq {x y : Apartment φ} :
+    x.facet = y.facet ↔ ∀ i, x.val.filtration i 0 = y.val.filtration i 0 := by
+  simp only [le_antisymm_iff, facet_le_iff_filtration_ge, forall_and, and_comm]
+
+/-- The facet of a point is an alcove exactly when there is no jump at depth zero
+in any root direction. -/
+theorem isAlcove_facet_iff_filtration_eq_filtrationGT {x : Apartment φ} :
+    x.facet.IsAlcove ↔ ∀ i, x.val.filtration i 0 = x.val.filtrationGT i 0 := by
+  rw [Facet.isAlcove_facet_iff, Facet.mem_wall_iff]
+  constructor
+  · intro hx i
+    refine le_antisymm (fun g hg ↦ ?_) (x.val.filtrationGT_le_filtration i 0)
+    obtain ⟨hu, hv⟩ := x.val.mem_filtration_iff.mp hg
+    refine x.val.mem_filtrationGT_iff.mpr ⟨hu, hv.lt_of_ne fun he ↦ hx ?_⟩
+    have hk := x.val.apply_mem_valueSet (u := ⟨g, hu⟩) he.symm
+    rw [val_def, Valuation.valueSet_shift] at hk
+    obtain ⟨k, hk, heq⟩ := hk
+    obtain ⟨α, c, -, -, eval⟩ := Valuation.exists_affineRoot_of_mem_valueSet hk
+    have hz : P.root' i x.displacement + k = 0 := (add_comm _ _).trans heq
+    exact ⟨α, by rw [eval, hz, mul_zero]⟩
+  · rintro h ⟨α, hα⟩
+    obtain ⟨hle, hn⟩ := (α.mem_wall_iff_rootSubgroup_le x).mp (AffineRoot.mem_wall_iff.mpr hα)
+    exact hn (hle.trans_eq (h _))
+
+end Apartment
+
 /-! ### Special points -/
 
 namespace Apartment

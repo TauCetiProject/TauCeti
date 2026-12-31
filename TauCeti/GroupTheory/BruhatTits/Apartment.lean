@@ -215,6 +215,63 @@ theorem val_transport (b x : Apartment φ) : (transport b x).val = x.val := by
   simp only [val_def, displacement_transport, Valuation.shift_shift]
   rw [add_sub_cancel]
 
+-- In testing inclusion it suffices to consider the nonidentity elements, which
+-- have finite value at the reference point of the apartment.
+private theorem le_of_forall_apply_eq_coe {i : ι} {H K : Subgroup G} (hle : H ≤ D.U i)
+    (h : ∀ (u : D.U i) (k : ℝ), φ i u = k → (u : G) ∈ H → (u : G) ∈ K) : H ≤ K := by
+  intro g hg
+  by_cases hg1 : g = 1
+  · exact hg1.symm ▸ one_mem _
+  let u : D.U i := ⟨g, hle hg⟩
+  obtain ⟨k, hk⟩ := φ.exists_apply_eq_coe (u := u) (fun e ↦ hg1 (congrArg Subtype.val e))
+  exact h u k hk hg
+
+/-- Filtration inclusion is equivalent to the implication between depth tests at every jump. -/
+theorem filtration_le_iff {x y : Apartment φ} {i : ι} {r s : ℝ} :
+    x.val.filtration i r ≤ y.val.filtration i s ↔
+      ∀ k ∈ φ.valueSet i, r ≤ P.root' i x.displacement + k →
+        s ≤ P.root' i y.displacement + k := by
+  have mem (z : Apartment φ) (t : ℝ) (u : D.U i) {k : ℝ} (hu : φ i u = k) :
+      (u : G) ∈ z.val.filtration i t ↔ t ≤ P.root' i z.displacement + k := by
+    rw [z.val.coe_mem_filtration_iff, val_apply, hu, ← WithTop.coe_add,
+      WithTop.coe_le_coe, add_comm]
+  constructor
+  · intro h k hk hx
+    obtain ⟨u, hu⟩ := φ.mem_valueSet_iff.mp hk
+    exact (mem y s u hu).mp (h ((mem x r u hu).mpr hx))
+  · intro h
+    refine le_of_forall_apply_eq_coe (φ := φ) (x.val.filtration_le_U i r) fun u k hk hg ↦ ?_
+    exact (mem y s u hk).mpr (h k (φ.apply_mem_valueSet hk) ((mem x r u hk).mp hg))
+
+/-- Opposite roots exchange weak and strict tests, negating depths and reversing inclusion. -/
+theorem filtrationGT_le_iff {x y : Apartment φ} {i : ι} {r s : ℝ} :
+    x.val.filtrationGT i r ≤ y.val.filtrationGT i s ↔
+      y.val.filtration (P.reflectionPerm i i) (-s) ≤
+        x.val.filtration (P.reflectionPerm i i) (-r) := by
+  have opp (z : Apartment φ) (t : ℝ) (k : ℝ) :
+      -t ≤ P.root' (P.reflectionPerm i i) z.displacement + -k ↔
+        ¬ t < P.root' i z.displacement + k := by
+    simp only [RootPairing.root', P.root_reflectionPerm, P.reflection_apply_self, map_neg,
+      LinearMap.neg_apply, not_lt]
+    rw [← neg_add, neg_le_neg_iff]
+  have mem (z : Apartment φ) (t : ℝ) (u : D.U i) {k : ℝ} (hu : φ i u = k) :
+      (u : G) ∈ z.val.filtrationGT i t ↔ t < P.root' i z.displacement + k := by
+    rw [z.val.coe_mem_filtrationGT_iff, val_apply, hu, ← WithTop.coe_add,
+      WithTop.coe_lt_coe, add_comm]
+  rw [filtration_le_iff, φ.valueSet_neg]
+  constructor
+  · intro h k hk
+    obtain ⟨u, hu⟩ := φ.mem_valueSet_iff.mp (Set.mem_neg.mp hk)
+    rw [← neg_neg k, opp, opp, ← mem y s u hu, ← mem x r u hu]
+    exact mt (@h _)
+  · intro h
+    refine le_of_forall_apply_eq_coe (φ := φ)
+      ((x.val.filtrationGT_le_filtration i r).trans (x.val.filtration_le_U i r))
+      fun u k hk hg ↦ ?_
+    have hn := h (-k) (Set.mem_neg.mpr (by rw [neg_neg]; exact φ.apply_mem_valueSet hk))
+    rw [opp, opp, ← mem y s u hk, ← mem x r u hk] at hn
+    exact not_imp_not.mp hn hg
+
 end Apartment
 
 /-! ### Compatibility and the action of `T` -/
