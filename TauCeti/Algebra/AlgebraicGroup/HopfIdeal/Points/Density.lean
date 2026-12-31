@@ -220,7 +220,7 @@ theorem vanishingIdeal_top_eq_bot_of_charZero {k H : Type u} [Field k] [CharZero
   have hT := (torusCommHopfAlgProperty_quotient_algebraicHullHopfIdeal_singleton (H := .of k H)
     hM (h M).2).vanishingIdeal_top_eq_bot
   refine lieSubalgebra_antitone (fun x hx ↦ ?_)
-    (Set.subset_lieSubalgebra_algebraicHullHopfIdeal {s} rfl)
+    (Set.subset_lieSubalgebra_algebraicHullHopfIdeal {s} (Set.mem_singleton s))
   rw [← CommHopfAlgCat.mkQuotient_eq_zero_iff (H := .of k H), ← mem_bot (R := k)]
   refine hT.le ((mem_vanishingIdeal _ _).mpr fun g ↦ ?_)
   rw [← BialgHom.mapDomain_apply_apply]

@@ -55,7 +55,7 @@ universe u v w
 
 namespace TauCeti.Tannaka
 
-variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H]
+variable {k : Type u} [CommRing k] {H : Type v} [Ring H] [Bialgebra k H]
   {K : Type u} [Field K] [PerfectField K] [Algebra k K]
 
 /-- **The Jordan decomposition of a tensor derivation.** Over a perfect field, the nilpotent parts

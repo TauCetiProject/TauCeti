@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Module.Submodule.Union
 
 /-!
@@ -257,20 +258,26 @@ theorem eq_of_forall_cocharacter_id_apply_eq
   let s := a.coeff.support ∪ b.coeff.support
   let f (p : (s ×ˢ s).filter fun p ↦ p.1 ≠ p.2) : Additive (X →* Multiplicative ℤ) →+ ℤ :=
     (MonoidHom.eval (p.val.1 / p.val.2)).toAdditiveLeft
+  have hf (p) (ψ : Additive (X →* Multiplicative ℤ)) :
+      f p ψ = (ψ.toMul (p.val.1 / p.val.2)).toAdd := by
+    rw [MonoidHom.toAdditiveLeft_apply_apply, MonoidHom.eval_apply_apply]
   obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_forall_apply_ne_zero f fun p hp ↦
-    (Finset.mem_filter.mp p.property).2 <| div_eq_one.mp <| hX _ fun ψ ↦
-      Multiplicative.toAdd.injective (DFunLike.congr_fun hp (.ofMul ψ))
+    (Finset.mem_filter.mp p.property).2 <| div_eq_one.mp <| hX _ fun ψ ↦ by
+      rw [← toAdd_eq_zero, ← toMul_ofMul ψ, ← hf, hp, _root_.zero_apply]
   have hs : Set.InjOn ψ.toMul (s : Set X) := fun x hx y hy hxy ↦ by
     by_contra hne
     refine hψ ⟨(x, y), by simpa [hne] using And.intro hx hy⟩ ?_
-    -- By definition, `f (x, y) ψ` is the exponent of `ψ (x / y)`.
-    change (ψ.toMul (x / y)).toAdd = 0
-    rw [map_div, hxy, div_self', toAdd_one]
-  have hψ' : MonoidAlgebra.mapDomain ψ.toMul a = MonoidAlgebra.mapDomain ψ.toMul b :=
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.injective (h ψ.toMul)
+    rw [hf, map_div, hxy, div_self', toAdd_one]
+  have hψ' : MonoidAlgebra.mapDomain ψ.toMul a = MonoidAlgebra.mapDomain ψ.toMul b := by
+    have h := h ψ.toMul
+    simp only [cocharacter, BialgHom.comp_apply, BialgHom.id_apply,
+      BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
+      MonoidAlgebra.coe_mapDomainBialgHom] at h
+    exact (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.injective h
   exact MonoidAlgebra.coeff_injective <| Finsupp.mapDomain_injOn _ hs
     (Finset.coe_subset.mpr Finset.subset_union_left)
-    (Finset.coe_subset.mpr Finset.subset_union_right) (congrArg MonoidAlgebra.coeff hψ')
+    (Finset.coe_subset.mpr Finset.subset_union_right) <| by
+      rw [← MonoidAlgebra.coeff_mapDomain, hψ', MonoidAlgebra.coeff_mapDomain]
 
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
 theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]

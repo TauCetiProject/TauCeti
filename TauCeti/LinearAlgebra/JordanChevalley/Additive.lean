@@ -7,8 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Semisimple
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.RingTheory.TensorProduct.Finite
+public import Mathlib.LinearAlgebra.TensorProduct.Map
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.End.TensorProduct
@@ -37,10 +36,6 @@ infinite.
 
 ## Main results
 
-* `Module.End.IsSemisimple.baseChange`: over a perfect field, a semisimple endomorphism stays
-  semisimple after an extension of fields.
-* `Module.End.isSemisimple_add_of_commute`: over a perfect field, the sum of two commuting
-  semisimple endomorphisms is semisimple.
 * `Module.End.comp_eq_comp_of_locallyNilpotent_of_isSemisimple`: linear maps that intertwine two
   endomorphisms intertwine their nilpotent parts and their semisimple parts.
 * `Module.End.comp_rTensor_add_lTensor_eq_comp_of_locallyNilpotent_of_isSemisimple`: the version for
@@ -59,51 +54,6 @@ namespace Module.End
 
 variable {K V W U : Type*} [Field K] [PerfectField K] [AddCommGroup V] [Module K V]
   [AddCommGroup W] [Module K W] [AddCommGroup U] [Module K U]
-
-/-- **Semisimplicity is preserved by extension of a perfect field**, in any dimension. The converse,
-which holds over every field, is `Module.End.IsSemisimple.of_baseChange`. -/
-theorem IsSemisimple.baseChange {f : End K V} (hf : f.IsSemisimple) (L : Type*) [Field L]
-    [Algebra K L] : IsSemisimple (LinearMap.baseChange L f) := by
-  -- `L ⊗ V` is the sum of the images of `L ⊗ p v` for finite-dimensional stable subspaces `p v`.
-  choose p hp hfg hv using isLocallyFinite_bot_iff.mp hf.isLocallyFinite
-  let i (v : V) := (p v).subtype.baseChange L
-  have hi (v : V) : i v ∘ₗ (f.restrict (hp v)).baseChange L = f.baseChange L ∘ₗ i v := by
-    rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp]
-    exact congrArg (LinearMap.baseChange L) (LinearMap.subtype_comp_restrict (hp v))
-  have hr (v : V) : LinearMap.range (i v) ∈ invtSubmodule (f.baseChange L) := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨_, LinearMap.congr_fun (hi v) x⟩
-  refine isSemisimple_of_iSup_eq_top _ hr (fun v ↦ ?_) (eq_top_iff.mpr fun x _ ↦ ?_)
-  · -- On a finite-dimensional subspace the minimal polynomial is separable, so it stays squarefree.
-    have : FiniteDimensional K (p v) := .of_fg (hfg v)
-    have h := (PerfectField.separable_iff_squarefree.mpr
-      (hf.restrict (hp v)).minpoly_squarefree).map (f := algebraMap K L)
-    have hs : IsSemisimple ((f.restrict (hp v)).baseChange L) := by
-      refine isSemisimple_of_squarefree_aeval_eq_zero h.squarefree ?_
-      have h₀ := Polynomial.aeval_algHom_apply (baseChangeHom K L (p v)) (f.restrict (hp v))
-        (minpoly K (f.restrict (hp v)))
-      rw [minpoly.aeval, map_zero] at h₀
-      rwa [Polynomial.aeval_map_algebraMap]
-    exact hs.of_surjective (i v).rangeRestrict (i v).surjective_rangeRestrict
-      (LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun (hi v) x))
-  · induction x using TensorProduct.inductionOn with
-    | tmul a v => exact Submodule.mem_iSup_of_mem v ⟨a ⊗ₜ ⟨v, hv v⟩, by simp [i]⟩
-    | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
-
-/-- The sum of two commuting semisimple endomorphisms over a perfect field is semisimple, in any
-dimension. Mathlib's `Module.End.IsSemisimple.add_of_commute` is the finite-dimensional case. -/
-theorem isSemisimple_add_of_commute {f g : End K V} (hf : f.IsSemisimple) (hg : g.IsSemisimple)
-    (h : Commute f g) : (f + g).IsSemisimple := by
-  refine isSemisimple_of_forall_exists_isSemisimple_restrict fun v ↦ ?_
-  obtain ⟨N, hNf, hNg, hN, hv⟩ := IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute h
-    hf.isLocallyFinite hg.isLocallyFinite (Submodule.fg_span_singleton v)
-  have : FiniteDimensional K N := .of_fg hN
-  have hc : Commute (f.restrict hNf) (g.restrict hNg) :=
-    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun h.eq (x : V))
-  have hs : IsSemisimple (f.restrict hNf + g.restrict hNg) :=
-    (hf.restrict hNf).add_of_commute hc (hg.restrict hNg)
-  exact ⟨N, fun x hx ↦ add_mem (hNf hx) (hNg hx),
-    (Submodule.span_singleton_le_iff_mem _ _).mp hv, hs⟩
 
 /-- **The additive Jordan–Chevalley decomposition is functorial.** A linear map that intertwines
 two endomorphisms over a perfect field also intertwines their nilpotent parts and their semisimple

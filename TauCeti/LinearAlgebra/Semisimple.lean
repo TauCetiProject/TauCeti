@@ -44,6 +44,8 @@ internal direct sum of its kernel and its range.
   `Module.End.isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple`: over a field, the
   semisimple endomorphisms are the locally finite endomorphisms that are semisimple on every
   finite-dimensional stable subspace.
+* `Module.End.isSemisimple_add_of_commute`: over a perfect field, the sum of two commuting
+  semisimple endomorphisms is semisimple.
 * `Module.End.IsSemisimple.isCompl_ker_range`: the kernel and the range of a semisimple
   endomorphism are complementary submodules.
 -/
@@ -202,6 +204,21 @@ theorem isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple :
     f.IsSemisimple ↔ f.IsLocallyFinite ⊥ ∧ f.IsFinitelySemisimple :=
   ⟨fun hf ↦ ⟨hf.isLocallyFinite, hf.isFinitelySemisimple⟩,
     fun h ↦ h.2.isSemisimple_of_isLocallyFinite h.1⟩
+
+/-- The sum of two commuting semisimple endomorphisms over a perfect field is semisimple, in any
+dimension. Mathlib's `Module.End.IsSemisimple.add_of_commute` is the finite-dimensional case. -/
+theorem isSemisimple_add_of_commute [PerfectField K] {g : End K V} (hf : f.IsSemisimple)
+    (hg : g.IsSemisimple) (h : Commute f g) : (f + g).IsSemisimple := by
+  refine isSemisimple_of_forall_exists_isSemisimple_restrict fun v ↦ ?_
+  obtain ⟨N, hNf, hNg, hN, hv⟩ := IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute h
+    hf.isLocallyFinite hg.isLocallyFinite (Submodule.fg_span_singleton v)
+  have : FiniteDimensional K N := .of_fg hN
+  have hc : Commute (f.restrict hNf) (g.restrict hNg) :=
+    LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun h.eq (x : V))
+  have hs : IsSemisimple (f.restrict hNf + g.restrict hNg) :=
+    (hf.restrict hNf).add_of_commute hc (hg.restrict hNg)
+  exact ⟨N, fun x hx ↦ add_mem (hNf hx) (hNg hx),
+    (Submodule.span_singleton_le_iff_mem _ _).mp hv, hs⟩
 
 end Field
 

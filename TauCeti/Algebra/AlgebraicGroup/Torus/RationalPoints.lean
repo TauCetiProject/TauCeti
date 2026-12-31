@@ -70,11 +70,11 @@ theorem torusCommHopfAlgProperty.vanishingIdeal_top_eq_bot {k : Type u} [Field k
       fun x ↦ IsGalois.splits k x
     have hμ (σ : E ≃ₐ[k] E) (hσ : σ • AlgHom.id k E = AlgHom.id k E) :
         μ.scalarConjCocharacter σ = μ := by
-      obtain rfl : σ = 1 := AlgEquiv.ext fun y ↦ DFunLike.congr_fun hσ y
+      obtain rfl : σ = 1 := AlgEquiv.ext fun y ↦ by simpa using DFunLike.congr_fun hσ y
       exact BialgHom.scalarConjCocharacter_one μ
     let ν := Algebra.WeilRestriction.cocharacterNorm (AlgHom.id k E) μ hμ
-    have hν : ν x = 0 := Algebra.WeilRestriction.eq_of_forall_algHom_apply_eq fun g ↦
-      (hx (g.comp ν.toAlgHom)).trans (map_zero g).symm
+    have hν : ν x = 0 := Algebra.WeilRestriction.eq_of_forall_algHom_apply_eq fun g ↦ by
+      simpa using hx (g.comp ν.toAlgHom)
     have h := DFunLike.congr_fun
       (Algebra.WeilRestriction.multiplicativeGroupCocharacter_comp_map_cocharacterNorm
         (AlgHom.id k E) μ hμ) (1 ⊗ₜ x)
@@ -86,9 +86,10 @@ theorem torusCommHopfAlgProperty.vanishingIdeal_top_eq_bot {k : Type u} [Field k
   refine Algebra.TensorProduct.includeRight_injective (R := k) (A := E) (B := T)
     (algebraMap k E).injective (.trans (e.symm.injective (a₂ := 0) ?_) (map_zero _).symm)
   refine Eq.trans ?_ (map_zero π).symm
-  refine BialgHom.eq_of_forall_cocharacter_id_apply_eq (fun χ hχ ↦ ?_) fun ψ ↦ ?_
+  refine BialgHom.eq_of_forall_cocharacter_id_apply_eq
+    (X := Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) (fun χ hχ ↦ ?_) fun ψ ↦ ?_
   · refine Multiplicative.toAdd.injective (Finsupp.ext fun j ↦ ?_)
-    exact hχ (FunLike.evalAddMonoidHom (ULift.{u} (Fin n) →₀ ℤ) j).toMultiplicative
+    simpa using hχ (FunLike.evalAddMonoidHom (ULift.{u} (Fin n) →₀ ℤ) j).toMultiplicative
   · have h := key (BialgHom.cocharacter (R := E) (H := E ⊗[k] T) π ψ)
     rw [← BialgHom.cocharacter_id_comp, BialgHom.comp_apply] at h
     exact h.trans (map_zero _).symm

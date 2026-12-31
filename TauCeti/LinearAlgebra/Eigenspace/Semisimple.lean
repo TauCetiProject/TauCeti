@@ -43,6 +43,8 @@ onto the submodule that commutes with the endomorphism.
 * `Module.End.IsSemisimple.exists_equivariant_retraction` gives this retraction.
 * `Module.End.IsSemisimple.of_baseChange`: an endomorphism of a vector space is semisimple if an
   extension of scalars of it is.
+* `Module.End.IsSemisimple.baseChange`: over a perfect field, a semisimple endomorphism stays
+  semisimple after an extension of fields.
 * `TauCeti.isSemisimple_of_iSup_eigenspace_eq_top`: an endomorphism of a semisimple module whose
   eigenspaces span the module is semisimple.
 * `Module.End.IsSemisimple.mul_of_commute_of_iSup_eigenspace_eq_top`: the product of a semisimple
@@ -168,6 +170,38 @@ theorem IsSemisimple.of_baseChange {K V : Type*} (L : Type*) [Field K] [CommRing
   have hc : Commute P f :=
     hPf f ((commute_iff_eq _ _).mpr (LinearMap.ext fun x ↦ by simpa using hQf x))
   exact ⟨P.ker, ((LinearMap.IsIdempotentElem.commute_iff hP.isIdempotentElem).mp hc).2, hP.isCompl⟩
+
+open scoped TensorProduct in
+/-- **Semisimplicity is preserved by extension of a perfect field**, in any dimension. The converse,
+which holds over every field, is `Module.End.IsSemisimple.of_baseChange`. -/
+theorem IsSemisimple.baseChange {K V : Type*} [Field K] [PerfectField K]
+    [AddCommGroup V] [Module K V] {f : End K V} (hf : f.IsSemisimple) (L : Type*) [Field L]
+    [Algebra K L] : IsSemisimple (LinearMap.baseChange L f) := by
+  -- `L ⊗ V` is the sum of the images of `L ⊗ p v` for finite-dimensional stable subspaces `p v`.
+  choose p hp hfg hv using isLocallyFinite_bot_iff.mp hf.isLocallyFinite
+  let i (v : V) := (p v).subtype.baseChange L
+  have hi (v : V) : i v ∘ₗ (f.restrict (hp v)).baseChange L = f.baseChange L ∘ₗ i v := by
+    rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp]
+    exact congrArg (LinearMap.baseChange L) (LinearMap.subtype_comp_restrict (hp v))
+  have hr (v : V) : LinearMap.range (i v) ∈ invtSubmodule (f.baseChange L) := by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨_, LinearMap.congr_fun (hi v) x⟩
+  refine isSemisimple_of_iSup_eq_top _ hr (fun v ↦ ?_) (eq_top_iff.mpr fun x _ ↦ ?_)
+  · -- On a finite-dimensional subspace the minimal polynomial is separable, so it stays squarefree.
+    have : FiniteDimensional K (p v) := .of_fg (hfg v)
+    have h := (PerfectField.separable_iff_squarefree.mpr
+      (hf.restrict (hp v)).minpoly_squarefree).map (f := algebraMap K L)
+    have hs : IsSemisimple ((f.restrict (hp v)).baseChange L) := by
+      refine isSemisimple_of_squarefree_aeval_eq_zero h.squarefree ?_
+      have h₀ := Polynomial.aeval_algHom_apply (baseChangeHom K L (p v)) (f.restrict (hp v))
+        (minpoly K (f.restrict (hp v)))
+      rw [minpoly.aeval, map_zero] at h₀
+      rwa [Polynomial.aeval_map_algebraMap]
+    exact hs.of_surjective (i v).rangeRestrict (i v).surjective_rangeRestrict
+      (LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun (hi v) x))
+  · induction x using TensorProduct.inductionOn with
+    | tmul a v => exact Submodule.mem_iSup_of_mem v ⟨a ⊗ₜ ⟨v, hv v⟩, by simp [i]⟩
+    | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
 
 open Polynomial in
 /-- **A diagonalizable endomorphism is killed by exactly the polynomials vanishing at its
