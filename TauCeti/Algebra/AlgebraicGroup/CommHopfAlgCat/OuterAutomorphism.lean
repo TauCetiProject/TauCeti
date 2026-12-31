@@ -41,7 +41,7 @@ noncomputable section
 
 open CategoryTheory
 
-open _root_.CommHopfAlgCat (innerAut_asIso)
+open _root_.CommHopfAlgCat (innerAut_asIso innerConjugationIso_inv_point)
 
 namespace TauCeti.CommHopfAlgCat
 
@@ -91,17 +91,28 @@ theorem outerAutCongr_symm (e : H ≅ L) : (outerAutCongr e).symm = outerAutCong
   refine MulEquiv.ext fun x ↦ (MulEquiv.symm_apply_eq _).mpr ?_
   simp [← MulEquiv.trans_apply]
 
+/-- An automorphism `σ` acts on the outer automorphisms by conjugation with its class. -/
+@[simp]
+theorem outerAutCongr_asIso (σ : Aut H) :
+    outerAutCongr σ.asIso = MulAut.conj (QuotientGroup.mk σ : Aut H ⧸ H.innerAut.range) := by
+  ext x
+  induction x using QuotientGroup.induction_on with | _ τ =>
+  simp
+
 /-- An inner automorphism acts trivially on the outer automorphisms. -/
 @[simp]
 theorem outerAutCongr_innerConjugationIso (g : WithConv (H →ₐ[R] R)) :
     outerAutCongr (H.innerConjugationIso g) = .refl _ := by
-  ext x
-  induction x using QuotientGroup.induction_on with | _ σ =>
   have hσ : H.innerConjugationIso g = (H.innerAut g⁻¹).asIso := by rw [innerAut_asIso, inv_inv]
   have hg : (QuotientGroup.mk (H.innerAut g⁻¹) : Aut H ⧸ H.innerAut.range) = 1 :=
     (QuotientGroup.eq_one_iff _).mpr ⟨_, rfl⟩
-  rw [hσ, outerAutCongr_mk, Aut.asIso_conjAut]
-  simp [hg, -map_inv]
+  rw [hσ, outerAutCongr_asIso, hg, map_one, MulAut.one_def]
+
+/-- The inverse of an inner automorphism acts trivially on the outer automorphisms. -/
+@[simp]
+theorem outerAutCongr_innerConjugationIso_symm (g : WithConv (H →ₐ[R] R)) :
+    outerAutCongr (H.innerConjugationIso g).symm = .refl _ := by
+  rw [← innerConjugationIso_inv_point, outerAutCongr_innerConjugationIso]
 
 /-- **Isomorphisms which differ by an inner automorphism transport outer automorphisms in the same
 way.** -/
@@ -118,5 +129,15 @@ outer automorphisms in the same way. -/
 theorem outerAutCongr_trans_innerConjugationIso (e : H ≅ L) (g : WithConv (L →ₐ[R] R)) :
     outerAutCongr (e ≪≫ L.innerConjugationIso g) = outerAutCongr e := by
   rw [trans_innerConjugationIso, outerAutCongr_innerConjugationIso_trans]
+
+@[simp]
+theorem outerAutCongr_innerConjugationIso_symm_trans (g : WithConv (H →ₐ[R] R)) (e : H ≅ L) :
+    outerAutCongr ((H.innerConjugationIso g).symm ≪≫ e) = outerAutCongr e := by
+  rw [← innerConjugationIso_inv_point, outerAutCongr_innerConjugationIso_trans]
+
+@[simp]
+theorem outerAutCongr_trans_innerConjugationIso_symm (e : H ≅ L) (g : WithConv (L →ₐ[R] R)) :
+    outerAutCongr (e ≪≫ (L.innerConjugationIso g).symm) = outerAutCongr e := by
+  rw [← innerConjugationIso_inv_point, outerAutCongr_trans_innerConjugationIso]
 
 end TauCeti.CommHopfAlgCat

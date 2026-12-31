@@ -45,6 +45,10 @@ commutes with the action. Otherwise they can have different outer actions.
   representative.
 * `TauCeti.Pinning.pinnedIso_refl`, `TauCeti.Pinning.pinnedIso_symm` and
   `TauCeti.Pinning.pinnedIso_trans`: compatibility with the groupoid structure.
+* `TauCeti.Pinning.pinnedIso_eq_pinnedIso_iff`: two isomorphisms have the same pinned
+  representative exactly when they differ by an inner automorphism.
+* `TauCeti.Pinning.pinnedIso_asIso`: for an automorphism the pinned representative is given by
+  `TauCeti.Pinning.outerAutEquivPinnedAut`.
 * `TauCeti.Pinning.conjAut_eq_of_comapOfIso_eq_reindex`: over a domain of characteristic zero,
   isomorphisms which match two pinnings are equivariant for pinned automorphisms with corresponding
   outer classes.
@@ -67,7 +71,8 @@ noncomputable section
 
 open CategoryTheory
 
-open CommHopfAlgCat (innerAut_asIso innerConjugationIso_mul innerConjugationIso_one)
+open CommHopfAlgCat (innerAut_asIso innerConjugationIso_inv_point innerConjugationIso_mul
+  innerConjugationIso_one)
 
 open TauCeti.CommHopfAlgCat (outerAutCongr outerAutCongr_mk trans_innerConjugationIso)
 
@@ -184,6 +189,49 @@ the coordinate map. -/
 theorem pinnedIso_trans_innerConjugationIso (e : H ≅ L) (g : WithConv (L →ₐ[k] k)) :
     P.pinnedIso Q (e ≪≫ L.innerConjugationIso g) = P.pinnedIso Q e := by
   rw [trans_innerConjugationIso, pinnedIso_innerConjugationIso_trans]
+
+@[simp]
+theorem pinnedIso_innerConjugationIso_symm_trans (g : WithConv (H →ₐ[k] k)) (e : H ≅ L) :
+    P.pinnedIso Q ((H.innerConjugationIso g).symm ≪≫ e) = P.pinnedIso Q e := by
+  rw [← innerConjugationIso_inv_point, pinnedIso_innerConjugationIso_trans]
+
+@[simp]
+theorem pinnedIso_trans_innerConjugationIso_symm (e : H ≅ L) (g : WithConv (L →ₐ[k] k)) :
+    P.pinnedIso Q (e ≪≫ (L.innerConjugationIso g).symm) = P.pinnedIso Q e := by
+  rw [← innerConjugationIso_inv_point, pinnedIso_trans_innerConjugationIso]
+
+/-- For two pinnings of one group, all inner automorphisms have the same pinned representative. -/
+@[simp]
+theorem pinnedIso_innerConjugationIso (P' : Pinning k H r) (g : WithConv (H →ₐ[k] k)) :
+    P.pinnedIso P' (H.innerConjugationIso g) = P.pinnedIso P' (Iso.refl H) := by
+  rw [← P.pinnedIso_innerConjugationIso_trans P' g (Iso.refl H), Iso.trans_refl]
+
+@[simp]
+theorem pinnedIso_innerConjugationIso_symm (P' : Pinning k H r) (g : WithConv (H →ₐ[k] k)) :
+    P.pinnedIso P' (H.innerConjugationIso g).symm = P.pinnedIso P' (Iso.refl H) := by
+  rw [← innerConjugationIso_inv_point, pinnedIso_innerConjugationIso]
+
+variable {P Q} in
+/-- **Two isomorphisms have the same pinned representative exactly when they differ by an inner
+automorphism.** -/
+theorem pinnedIso_eq_pinnedIso_iff {e f : H ≅ L} :
+    P.pinnedIso Q e = P.pinnedIso Q f ↔ ∃ g, f = H.innerConjugationIso g ≪≫ e := by
+  refine ⟨fun h ↦ ?_, fun ⟨g, hg⟩ ↦ by rw [hg, pinnedIso_innerConjugationIso_trans]⟩
+  obtain ⟨x, hx⟩ := P.exists_pinnedIso_eq Q e
+  obtain ⟨y, hy⟩ := P.exists_pinnedIso_eq Q f
+  refine ⟨y⁻¹ * x, ?_⟩
+  rw [innerConjugationIso_mul, Iso.trans_assoc, ← hx, h, hy, innerConjugationIso_inv_point,
+    Iso.symm_self_id_assoc]
+
+/-- **The pinned representative of an automorphism** is the pinned automorphism in its class modulo
+inner automorphisms. -/
+@[simp]
+theorem pinnedIso_asIso (σ : Aut H) :
+    P.pinnedIso P σ.asIso = (P.outerAutEquivPinnedAut (QuotientGroup.mk σ) : Aut H).asIso := by
+  obtain ⟨g, hg⟩ := P.outerAutEquivPinnedAut_mk_eq_iff.mp (Eq.refl (P.outerAutEquivPinnedAut σ))
+  refine pinnedIso_eq_iff.mpr
+    ⟨P.mem_pinnedAut_iff.mp (P.outerAutEquivPinnedAut σ).property, g⁻¹, ?_⟩
+  rw [← innerAut_asIso, ← Aut.mul_asIso, hg, mul_inv_cancel_left]
 
 /-- The pinned representative of the identity, for one pinning, is the identity. -/
 @[simp]

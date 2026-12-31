@@ -46,6 +46,8 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
 * `TauCeti.CommHopfAlgCat.trans_innerConjugationIso` and `TauCeti.CommHopfAlgCat.conjAut_innerAut`:
   an isomorphism of affine groups carries inner automorphisms to inner automorphisms.
+* `TauCeti.CommHopfAlgCat.mapDomain_innerConjugationIso_hom`: its action on algebra-valued points in
+  terms of `BialgHom.mapDomain`.
 * `CommHopfAlgCat.innerConjugationIso_tensorProduct`: inner conjugation on a product group is
   the product of the inner conjugations on the factors.
 * `CommHopfAlgCat.mapPointsFunctor_innerConjugationIso_hom`: its natural action on
@@ -303,24 +305,30 @@ theorem conjAut_innerAut {L : _root_.CommHopfAlgCat.{u} R} (e : H ≅ L) (g : Wi
   rw [Iso.conjAut_apply, innerAut_asIso, ← Iso.trans_assoc, h]
   simp only [innerAut_asIso, Iso.trans_assoc, Iso.symm_self_id, Iso.trans_refl]
 
+/-- The coordinate isomorphism of conjugation by `g` induces conjugation by `g` on points. -/
+theorem mapDomain_innerConjugationIso_hom (A : Type w') [CommRing A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] R)) (x : WithConv (H →ₐ[R] A)) :
+    BialgHom.mapDomain (H.innerConjugationIso g).hom.hom x =
+      AlgHom.mapValue (Algebra.ofId R A) g * x * (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
+  rw [H.innerConjugationIso_hom_hom, HopfAlgebra.mapDomain_pointConjugationBialgEquiv]
+
+/-- The inverse of the coordinate isomorphism of conjugation by `g` induces conjugation by `g⁻¹` on
+points. -/
+theorem mapDomain_innerConjugationIso_inv (A : Type w') [CommRing A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] R)) (x : WithConv (H →ₐ[R] A)) :
+    BialgHom.mapDomain (H.innerConjugationIso g).inv.hom x =
+      (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ * x * AlgHom.mapValue (Algebra.ofId R A) g := by
+  rw [← Iso.symm_hom, ← H.innerConjugationIso_inv_point, mapDomain_innerConjugationIso_hom, map_inv,
+    inv_inv]
+
 /-- The inner automorphism of `g` acts on points by conjugation with `g`. -/
 @[simp]
 theorem pointsAction_innerAut (A : Type w') [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] R))
     (x : WithConv (H →ₐ[R] A)) :
     pointsAction H.innerAut A g x =
       AlgHom.mapValue (Algebra.ofId R A) g * x * (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
-  rw [← HopfAlgebra.comp_pointConjugationAlgHom]
-  ext h
-  rw [pointsAction_apply_apply, ← map_inv H.innerAut, innerAut_asIso, inv_inv, ofConv_toConv,
-    AlgHom.comp_apply,
-    ← H.innerConjugationIso_hom_toAlgHom, BialgHom.coe_toAlgHom]
-
-/-- The inverse of the coordinate isomorphism of `innerAut g` is conjugation by `g` on points. -/
-theorem mapDomain_innerAut_asIso_inv (A : Type w') [CommRing A] [Algebra R A]
-    (g : WithConv (H →ₐ[R] R)) (x : WithConv (H →ₐ[R] A)) :
-    BialgHom.mapDomain (H.innerAut g).asIso.inv.hom x =
-      AlgHom.mapValue (Algebra.ofId R A) g * x * (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
-  rw [← pointsAction_innerAut, pointsAction_apply, Aut.inv_asIso, Iso.symm_hom]
+  rw [pointsAction_apply, ← map_inv H.innerAut, innerAut_asIso, inv_inv,
+    mapDomain_innerConjugationIso_hom]
 
 /-- The inner automorphism of the point `θ g` is the conjugate with `θ` of the inner automorphism
 of `g`. -/

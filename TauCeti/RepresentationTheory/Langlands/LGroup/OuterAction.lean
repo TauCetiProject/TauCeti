@@ -65,9 +65,10 @@ noncomputable section
 
 open CategoryTheory SemidirectProduct TauCeti.Pinning
 
-open TauCeti.CommHopfAlgCat (outerAutCongr outerAutCongr_innerConjugationIso_trans outerAutCongr_mk
-  outerAutCongr_refl outerAutCongr_symm outerAutCongr_trans
-  outerAutCongr_trans_innerConjugationIso)
+open TauCeti.CommHopfAlgCat (outerAutCongr outerAutCongr_innerConjugationIso_symm_trans
+  outerAutCongr_innerConjugationIso_trans outerAutCongr_mk outerAutCongr_refl outerAutCongr_symm
+  outerAutCongr_trans outerAutCongr_trans_innerConjugationIso
+  outerAutCongr_trans_innerConjugationIso_symm)
 
 namespace TauCeti.Langlands.LGroup
 
@@ -132,6 +133,24 @@ theorem outerCongr_trans_innerConjugationIso (g : WithConv (H' →ₐ[k] k))
         (fun γ ↦ by rw [← outerAutCongr_trans_innerConjugationIso e g, hg]) K :=
   MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp) (by simp)
 
+@[simp]
+theorem outerCongr_innerConjugationIso_symm_trans (g : WithConv (H →ₐ[k] k))
+    (hg : ∀ γ, outerAutCongr ((H.innerConjugationIso g).symm ≪≫ e) (QuotientGroup.mk (σ γ)) =
+      QuotientGroup.mk (σ' γ)) :
+    outerCongr hσ hσ' ((H.innerConjugationIso g).symm ≪≫ e) hg K =
+      outerCongr hσ hσ' e
+        (fun γ ↦ by rw [← outerAutCongr_innerConjugationIso_symm_trans g e, hg]) K :=
+  MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp) (by simp)
+
+@[simp]
+theorem outerCongr_trans_innerConjugationIso_symm (g : WithConv (H' →ₐ[k] k))
+    (hg : ∀ γ, outerAutCongr (e ≪≫ (H'.innerConjugationIso g).symm) (QuotientGroup.mk (σ γ)) =
+      QuotientGroup.mk (σ' γ)) :
+    outerCongr hσ hσ' (e ≪≫ (H'.innerConjugationIso g).symm) hg K =
+      outerCongr hσ hσ' e
+        (fun γ ↦ by rw [← outerAutCongr_trans_innerConjugationIso_symm e g, hg]) K :=
+  MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp) (by simp)
+
 /-- For one pinning, the identity gives the identity of the L-group. -/
 @[simp]
 theorem outerCongr_refl :
@@ -182,8 +201,8 @@ theorem outerCongr_refl_left {P₂ : Pinning k H r} {σ₂ : Γ →* Aut H}
     (outerCongr hσ hσ₂ (Iso.refl H) h₂ K z).left =
       AlgHom.mapValue (Algebra.ofId k K) x * z.left *
         (AlgHom.mapValue (Algebra.ofId k K) x)⁻¹ := by
-  rw [outerCongr_left, pinnedIso_refl_eq_innerAut_iff.mpr hx,
-    CommHopfAlgCat.mapDomain_innerAut_asIso_inv]
+  rw [outerCongr_left, pinnedIso_refl_eq_innerAut_iff.mpr hx, CommHopfAlgCat.innerAut_asIso,
+    CommHopfAlgCat.mapDomain_innerConjugationIso_inv, map_inv, inv_inv]
 
 section RootModel
 
