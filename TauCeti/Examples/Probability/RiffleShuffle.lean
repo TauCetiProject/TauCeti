@@ -125,22 +125,23 @@ end ThreeCards
 
 section FourCards
 
-/-- The arrangement `[2, 0, 3, 1]` of four cards, whose inverse is `[1, 3, 0, 2]`. -/
-def perm2031 : Equiv.Perm (Fin 4) :=
-  ⟨![2, 0, 3, 1], ![1, 3, 0, 2], by decide, by decide⟩
-
-/-- The arrangement `[2, 0, 3, 1]` has two descents, while its inverse has one. -/
-example : perm2031.descentCount = 2 ∧ perm2031⁻¹.descentCount = 1 := by
-  simp only [Equiv.Perm.descentCount_succ]
-  decide
-
 variable {_ : MeasurableSpace (Equiv.Perm (Fin 4))} [MeasurableSingletonClass (Equiv.Perm (Fin 4))]
 
-/-- One `2`-shuffle of four cards gives the arrangement `[2, 0, 3, 1]` the mass `1 / 16`, which is
-governed by the single descent of its inverse. -/
-example : (riffleShuffle 2 4).real {perm2031} = 1 / 16 := by
-  rw [riffleShuffle_real_singleton, Equiv.Perm.card_descentSet, Equiv.Perm.descentCount_succ,
-    show #{i : Fin 3 | perm2031⁻¹ i.succ < perm2031⁻¹ i.castSucc} = 1 by decide]
+/-- The arrangement `w = [2, 0, 3, 1]` of four cards, whose inverse is `[1, 3, 0, 2]`, has two
+descents, while its inverse has one. One `2`-shuffle of four cards gives `w` the mass `1 / 16`,
+which is governed by the single descent of its inverse. -/
+example :
+    let w : Equiv.Perm (Fin 4) := ⟨![2, 0, 3, 1], ![1, 3, 0, 2], by decide, by decide⟩
+    w.descentCount = 2 ∧ w⁻¹.descentCount = 1 ∧ (riffleShuffle 2 4).real {w} = 1 / 16 := by
+  intro w
+  have hw : w.descentCount = 2 := by
+    rw [Equiv.Perm.descentCount_succ]
+    decide
+  have hinv : w⁻¹.descentCount = 1 := by
+    rw [Equiv.Perm.descentCount_succ]
+    decide
+  refine ⟨hw, hinv, ?_⟩
+  rw [riffleShuffle_real_singleton, Equiv.Perm.card_descentSet, hinv]
   norm_num [Nat.choose]
 
 end FourCards
