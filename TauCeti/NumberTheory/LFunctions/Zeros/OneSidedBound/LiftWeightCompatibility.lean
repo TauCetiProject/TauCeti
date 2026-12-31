@@ -47,6 +47,10 @@ every tame family trivial on the `q₁`-torsion of the residue fields is compati
 
 * `AdmissibleData.liftWeight_eq_cutoffWeight_add`: `κ_j(v) = cutoffWeight v + (2 j + 1) g`, with
   half-gap `g = (3 ^ D.e') ^ 8`.
+* `AdmissibleData.cutoffWeight_add_five_mul_rank_le_liftWeight`:
+  `cutoffWeight v + 5 · 3 ^ D.e' ≤ κ_j(v)`.
+* `AdmissibleData.liftWeight_le_cutoffWeight_add_pow`: `κ_j(v) ≤ cutoffWeight v + x ^ 42` for
+  `j ≤ 2 m`.
 * `AdmissibleData.two_mul_sq_add_lt_liftWeight`: `2 g ² + 5 · 3 ^ D.e' < κ_j(v)`.
 
 * `AdmissibleData.prod_hostEmbedding_zpow_initialLiftWeight_eq_one`: at a `q₁`th root of unity
@@ -130,6 +134,22 @@ theorem liftWeight_eq_cutoffWeight_add (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
     D.liftWeight j v = D.cutoffWeight v + (2 * j + 1) * ((3 : ℕ) ^ D.e') ^ 8 := by
   rw [liftWeight_def, initialLiftWeight_def, cutoffWeight_def]
   ring
+
+/-- Every lift weight exceeds the cutoff weight by at least `5 r`, with rank `r = 3 ^ D.e'`. -/
+theorem cutoffWeight_add_five_mul_rank_le_liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
+    D.cutoffWeight v + 5 * 3 ^ D.e' ≤ D.liftWeight j v := by
+  rw [D.liftWeight_eq_cutoffWeight_add]
+  have h5 := D.five_mul_rank_le_halfGap
+  have hg : ((3 : ℕ) ^ D.e') ^ 8 ≤ (2 * j + 1) * ((3 : ℕ) ^ D.e') ^ 8 :=
+    Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
+  omega
+
+/-- Through lift index `2 m`, the lift weight exceeds the cutoff weight by at most `x ^ 42`. -/
+theorem liftWeight_le_cutoffWeight_add_pow {j : ℕ} (hj : j ≤ 2 * 2 ^ D.e)
+    (v : (ZMod (P.q₁ s))ˣ) :
+    D.liftWeight j v ≤ D.cutoffWeight v + x ^ 42 := by
+  rw [D.liftWeight_eq_cutoffWeight_add]
+  exact (D.shiftedWeight_mem_Icc (D.cutoffWeight v) (by omega : 2 * j ≤ 4 * 2 ^ D.e)).2
 
 /-- Every lift weight exceeds `2 g ² + 5 r`, with rank `r = 3 ^ D.e'` and half-gap `g = r ^ 8`. -/
 theorem two_mul_sq_add_lt_liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) :
