@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Basic
-import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
-import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -185,33 +183,9 @@ theorem ae_hopfDifferential_eq_zero_of_parametricAreaOn_eq [IsManifold J 1 N]
     (hU : IsOpen U) (hf : ContMDiffOn 𝓘(ℝ, ℂ) J 1 f U) (hsU : s ⊆ U)
     (hE : mapDirichletEnergyOn J f s ≠ ⊤)
     (hA : parametricAreaOn J f s = mapDirichletEnergyOn J f s) :
-    ∀ᵐ z ∂volume.restrict s, hopfDifferential J f z = 0 := by
-  let b := stdOrthonormalBasis ℝ ℂ
-  -- Match the classical `DecidableEq` fixed by `parametricAreaOn_eq_lintegral`.
-  let : DecidableEq (Fin (Module.finrank ℝ ℂ)) := Classical.decEq _
-  -- The energy density is continuous on `U`, hence almost everywhere measurable on `U ⊇ s`.
-  have hcont : ContinuousOn (mapDirichletEnergyDensity J f) U := by
-    have h1 := hf.continuousOn_norm_mfderiv le_rfl hU (1 : ℂ)
-    have hI := hf.continuousOn_norm_mfderiv le_rfl hU Complex.I
-    exact (((h1.pow 2).add (hI.pow 2)).div_const 2).congr fun z _ ↦
-      mapDirichletEnergyDensity_eq_norm_sq_add_norm_sq_div_two f z
-  have hmeas : AEMeasurable (fun z ↦ ENNReal.ofReal (mapDirichletEnergyDensity J f z))
-      (volume.restrict s) :=
-    ENNReal.measurable_ofReal.comp_aemeasurable
-      ((hcont.aemeasurable hU.measurableSet).mono_measure (Measure.restrict_mono hsU le_rfl))
-  -- The area density is at most the energy density and has the same finite integral on `s`.
-  have hae := ae_eq_of_ae_le_of_lintegral_le
-    (f := fun z ↦ ENNReal.ofReal (riemannianJacobian (I := J) b.toBasis f z))
-    (.of_forall fun z ↦ ENNReal.ofReal_le_ofReal <| by
-      rw [riemannianJacobian_eq_sqrt_sub_four_mul_norm_sq_hopfDifferential b]
-      exact (Real.sqrt_le_sqrt (sub_le_self _ (by positivity))).trans_eq
-        (Real.sqrt_sq (mapDirichletEnergyDensity_nonneg f z)))
-    (by rwa [← parametricAreaOn_eq_lintegral b, hA]) hmeas
-    (by rw [← parametricAreaOn_eq_lintegral b, hA, mapDirichletEnergyOn_eq_lintegral])
-  filter_upwards [hae] with z hz
-  refine (riemannianJacobian_eq_mapDirichletEnergyDensity_iff_hopfDifferential_eq_zero b f z).1 ?_
-  exact (ENNReal.ofReal_eq_ofReal_iff (riemannianJacobian_nonneg _ _ _)
-    (mapDirichletEnergyDensity_nonneg _ _)).1 hz
+    ∀ᵐ z ∂volume.restrict s, hopfDifferential J f z = 0 :=
+  (ae_inner_eq_zero_and_norm_eq_of_parametricAreaOn_eq Complex.orthonormalBasisOneI hU hf hsU hE
+    hA).mono fun z hz ↦ hopfDifferential_eq_zero_iff.2 (by simpa using hz)
 
 open scoped ComplexConjugate in
 /-- **The Hopf differential of a real-linear map of the flat plane.** Every real-linear map of `ℂ`

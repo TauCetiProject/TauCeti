@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
@@ -16,9 +17,10 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
 The parametric area of a map from a finite-dimensional Euclidean domain is the integral
 of the Riemannian Jacobian. Its Dirichlet energy density is half the squared Frobenius
-norm of its manifold derivative. In dimension two area is at most energy. Area only depends on
-the germs of the map at almost every point of the carrier, vanishes for constant maps, and is
-invariant under linear changes of parameters.
+norm of its manifold derivative. In dimension two area is at most energy. They are equal when
+the derivative columns are almost everywhere orthogonal and of equal length, and for a `C¹` map
+of finite energy only then. Area only depends on the germs of the map at almost every point of
+the carrier, vanishes for constant maps, and is invariant under linear changes of parameters.
 If the parametrization is differentiable almost everywhere on the carrier and the outer map is
 differentiable with differential norm at most `C` at the corresponding image points, the area
 of the composite is at most `C ^ dim F` times the original area.
@@ -366,6 +368,44 @@ theorem parametricAreaOn_eq_mapDirichletEnergyOn_of_ae
   exact lintegral_congr_ae (h.mono fun x hx ↦ congrArg ENNReal.ofReal
     (by simpa only [riemannianJacobian_eq_normDet] using
       (riemannianJacobian_eq_mapDirichletEnergyDensity_iff b f x).2 hx))
+
+/-- **Equality of area and finite energy forces weak conformality.** Let `f` be `C¹` on an open
+set `U` of a two-dimensional domain, into a manifold with a continuous Riemannian metric. If the
+energy of `f` on a subset `s ⊆ U` is finite and equal to its area there, then almost everywhere
+on `s` the derivative columns in any orthonormal basis are orthogonal and have equal length.
+The converse, with no hypotheses, is
+`TauCeti.parametricAreaOn_eq_mapDirichletEnergyOn_of_ae`. -/
+theorem ae_inner_eq_zero_and_norm_eq_of_parametricAreaOn_eq [IsManifold I 1 M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (b : OrthonormalBasis (Fin 2) ℝ F) {f : F → M} {U s : Set F} (hU : IsOpen U)
+    (hf : ContMDiffOn 𝓘(ℝ, F) I 1 f U) (hsU : s ⊆ U) (hE : mapDirichletEnergyOn I f s ≠ ⊤)
+    (hA : parametricAreaOn I f s = mapDirichletEnergyOn I f s) :
+    ∀ᵐ x ∂volume.restrict s,
+      ⟪mfderiv 𝓘(ℝ, F) I f x (b 0), mfderiv 𝓘(ℝ, F) I f x (b 1)⟫_ℝ = 0 ∧
+        ‖mfderiv 𝓘(ℝ, F) I f x (b 0)‖ = ‖mfderiv 𝓘(ℝ, F) I f x (b 1)‖ := by
+  -- The energy density is continuous on `U`, hence almost everywhere measurable on `U ⊇ s`.
+  have hcont : ContinuousOn (mapDirichletEnergyDensity I f) U := by
+    have h0 := hf.continuousOn_norm_mfderiv le_rfl hU (b 0)
+    have h1 := hf.continuousOn_norm_mfderiv le_rfl hU (b 1)
+    exact (((h0.pow 2).add (h1.pow 2)).div_const 2).congr fun x _ ↦ by
+      simp [mapDirichletEnergyDensity_eq_sum b, Fin.sum_univ_two]
+  have hmeas : AEMeasurable (fun x ↦ ENNReal.ofReal (mapDirichletEnergyDensity I f x))
+      (volume.restrict s) :=
+    ENNReal.measurable_ofReal.comp_aemeasurable
+      ((hcont.aemeasurable hU.measurableSet).mono_measure (Measure.restrict_mono hsU le_rfl))
+  -- The area density is at most the energy density and has the same finite integral on `s`.
+  have hint : ∫⁻ x in s, ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x) =
+      mapDirichletEnergyOn I f s := by
+    simpa only [riemannianJacobian_eq_normDet] using
+      (parametricAreaOn_eq_lintegral b f s).symm.trans hA
+  have hae := ae_eq_of_ae_le_of_lintegral_le
+    (.of_forall fun x ↦ ENNReal.ofReal_le_ofReal
+      (riemannianJacobian_le_mapDirichletEnergyDensity b f x))
+    (hint.trans_ne hE) hmeas (hint.trans (mapDirichletEnergyOn_eq_lintegral f s)).ge
+  filter_upwards [hae] with x hx
+  exact (riemannianJacobian_eq_mapDirichletEnergyDensity_iff b f x).1
+    ((ENNReal.ofReal_eq_ofReal_iff (riemannianJacobian_nonneg _ _ _)
+      (mapDirichletEnergyDensity_nonneg _ _)).1 hx)
 
 end TauCeti
 
