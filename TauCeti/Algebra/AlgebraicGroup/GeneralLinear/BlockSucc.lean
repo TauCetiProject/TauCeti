@@ -56,13 +56,14 @@ private theorem map_comul_blockSucc_genericMatrix :
         (Bialgebra.comulAlgHom R (coordinateHopfAlgebra R n)) =
       (blockSucc (genericMatrix R n)).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
         (blockSucc (genericMatrix R n)).map (Algebra.TensorProduct.includeRight (R := R)) := by
-  rw [map_blockSucc, map_blockSucc, map_blockSucc, map_comul_genericMatrix, blockSucc_mul]
+  rw [map_blockSucc (map_zero _) (map_one _), map_blockSucc (map_zero _) (map_one _),
+    map_blockSucc (map_zero _) (map_one _), map_comul_genericMatrix, blockSucc_mul]
 
 /-- The matrix `diag(X, 1)` built from the generic matrix of `GLₙ` is unital. -/
 private theorem map_counit_blockSucc_genericMatrix :
     (blockSucc (genericMatrix R n)).map
       (Bialgebra.counitAlgHom R (coordinateHopfAlgebra R n)) = 1 := by
-  rw [map_blockSucc, map_counit_genericMatrix, blockSucc_one]
+  rw [map_blockSucc (map_zero _) (map_one _), map_counit_genericMatrix, blockSucc_one]
 
 /-- **The coordinate morphism of the block inclusion** `GLₙ → GLₙ₊₁`, `g ↦ diag(g, 1)`: the
 morphism of coordinate Hopf algebras `O(GLₙ₊₁) → O(GLₙ)` sending the generic matrix of `GLₙ₊₁` to

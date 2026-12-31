@@ -16,8 +16,8 @@ import TauCeti.Analysis.Normed.Module.Ball.OpenEmbedding
 
 Every compact Hausdorff surface without boundary is covered by the interiors of finitely many tame
 closed discs whose frontiers have finite pairwise intersections
-(`TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover`). This is the first step in the proof of
-Radó's theorem that such a surface can be triangulated.
+(`TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover_of_isCompact`). This is the first step in
+the proof of Radó's theorem that such a surface can be triangulated.
 
 The discs are chosen one after the other. Suppose that finitely many discs have been chosen, and let
 `G` be the union of their frontiers. Given a chart, we need a disc that contains a given smaller
@@ -35,8 +35,10 @@ disc. In this way no chosen disc has to be moved again.
   finitely often.
 * `TauCeti.HasFiniteCrossings.exists_isTameDisc`: a tame disc around a given disc in a chart whose
   frontier has finite intersection with a given closed set that can be crossed finitely often.
-* `TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover`: the covering by finitely many tame
-  discs.
+* `TauCeti.IsLocallyPlanar.exists_finite_isTameDisc_cover_of_isCompact`: the covering of a compact
+  subset of a surface by finitely many tame discs in given neighbourhoods, whose frontiers have
+  finite intersection with each other and with a given closed set that can be crossed finitely
+  often.
 -/
 
 public section
@@ -78,13 +80,14 @@ theorem IsTameDisc.hasFiniteCrossings_frontier (hX : IsLocallyPlanar X) (hD : Is
 /-- **A disc whose frontier has finitely many crossings.** Let `G` be a closed set in a Hausdorff
 space `X` with finitely many exceptional points in the sense of `TauCeti.HasFiniteCrossings`. For
 every open embedding `e` of the plane in `X`, the image of the closed unit disc lies in the interior
-of a tame disc whose frontier meets `G` in finitely many points. -/
+of a tame disc in the range of `e` whose frontier meets `G` in finitely many points. -/
 theorem HasFiniteCrossings.exists_isTameDisc (h : HasFiniteCrossings G) (hG : IsClosed G)
     {e : ℂ → X} (he : IsOpenEmbedding e) :
-    ∃ D, IsTameDisc D ∧ e '' closedBall 0 1 ⊆ interior D ∧ (frontier D ∩ G).Finite := by
+    ∃ D, IsTameDisc D ∧ D ⊆ range e ∧ e '' closedBall 0 1 ⊆ interior D ∧
+      (frontier D ∩ G).Finite := by
   obtain ⟨C, hC, hball, hfin⟩ := (h.preimage he).exists_isJordanCurve (hG.preimage he.continuous)
   obtain ⟨hD, hDf⟩ := he.isTameDisc_image_filledHull hC
-  refine ⟨_, hD, ?_, ?_⟩
+  refine ⟨_, hD, image_subset_range _ _, ?_, ?_⟩
   · rintro _ ⟨z, hz, rfl⟩
     refine (mem_interior_iff_notMem_frontier (mem_image_of_mem e (hball hz).1)).2 ?_
     rw [hDf, he.injective.mem_set_image]
@@ -92,40 +95,55 @@ theorem HasFiniteCrossings.exists_isTameDisc (h : HasFiniteCrossings G) (hG : Is
   · rw [hDf, ← image_inter_preimage]
     exact hfin.image e
 
-/-- **A compact surface is covered by finitely many discs in general position.** A compact Hausdorff
-space that is locally planar is covered by the interiors of finitely many tame discs, such that the
-frontiers of any two different discs have only finitely many common points. -/
-theorem IsLocallyPlanar.exists_finite_isTameDisc_cover [CompactSpace X] (hX : IsLocallyPlanar X) :
-    ∃ 𝓓 : Set (Set X), 𝓓.Finite ∧ (∀ D ∈ 𝓓, IsTameDisc D) ∧
-      (𝓓.Pairwise fun D D' ↦ (frontier D ∩ frontier D').Finite) ∧ ⋃ D ∈ 𝓓, interior D = univ := by
-  choose e he he0 using isLocallyPlanar_iff.1 hX
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ e x '' ball 0 1)
+/-- **A compact subset of a surface is covered by finitely many discs in general position.** Let `S`
+be a compact subset of a locally planar Hausdorff space, let `U x` be a neighbourhood of `x` for
+every `x ∈ S`, and let `G` be a closed set that can be crossed finitely often. Then `S` is covered
+by the interiors of finitely many tame discs, each of which lies in one of the sets `U x`, whose
+frontiers meet each other and `G` in finitely many points. -/
+theorem IsLocallyPlanar.exists_finite_isTameDisc_cover_of_isCompact (hX : IsLocallyPlanar X)
+    {S : Set X} (hS : IsCompact S) (hG : IsClosed G) (hGc : HasFiniteCrossings G) {U : X → Set X}
+    (hU : ∀ x ∈ S, U x ∈ 𝓝 x) :
+    ∃ 𝓓 : Set (Set X), 𝓓.Finite ∧ (∀ D ∈ 𝓓, IsTameDisc D) ∧ (∀ D ∈ 𝓓, ∃ x ∈ S, D ⊆ U x) ∧
+      (∀ D ∈ 𝓓, (frontier D ∩ G).Finite) ∧
+      (𝓓.Pairwise fun D D' ↦ (frontier D ∩ frontier D').Finite) ∧ S ⊆ ⋃ D ∈ 𝓓, interior D := by
+  have hchart (x : S) := hX.exists_isOpenEmbedding_range_subset isOpen_interior
+    (mem_interior_iff_mem_nhds.2 (hU x x.property))
+  choose e he he0 heU using hchart
+  obtain ⟨t, ht⟩ := hS.elim_finite_subcover (fun x ↦ e x '' ball 0 1)
     (fun x ↦ (he x).isOpenMap _ isOpen_ball)
-    fun x _ ↦ mem_iUnion.2 ⟨x, 0, mem_ball_self zero_lt_one, he0 x⟩
+    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, 0, mem_ball_self zero_lt_one, he0 ⟨x, hx⟩⟩
   suffices h : ∃ 𝓓 : Set (Set X), 𝓓.Finite ∧ (∀ D ∈ 𝓓, IsTameDisc D) ∧
+      (∀ D ∈ 𝓓, ∃ x ∈ S, D ⊆ U x) ∧ (∀ D ∈ 𝓓, (frontier D ∩ G).Finite) ∧
       (𝓓.Pairwise fun D D' ↦ (frontier D ∩ frontier D').Finite) ∧
       ⋃ x ∈ t, e x '' ball 0 1 ⊆ ⋃ D ∈ 𝓓, interior D by
-    obtain ⟨𝓓, h₁, h₂, h₃, h₄⟩ := h
-    exact ⟨𝓓, h₁, h₂, h₃, univ_subset_iff.1 (ht.trans h₄)⟩
+    obtain ⟨𝓓, h₁, h₂, h₃, h₄, h₅, h₆⟩ := h
+    exact ⟨𝓓, h₁, h₂, h₃, h₄, h₅, ht.trans h₆⟩
   clear ht
   classical
   induction t using Finset.induction_on with
-  | empty => exact ⟨∅, finite_empty, by simp, pairwise_empty _, by simp⟩
+  | empty => exact ⟨∅, finite_empty, by simp, by simp, by simp, pairwise_empty _, by simp⟩
   | insert x t _ ih =>
-    obtain ⟨𝓓, hfin, htame, hpw, hcov⟩ := ih
-    -- The union of the frontiers chosen so far can be crossed finitely often.
-    have hcl : ∀ A ∈ frontier '' 𝓓, IsClosed A := forall_mem_image.2 fun _ _ ↦ isClosed_frontier
-    have hG : HasFiniteCrossings (⋃₀ (frontier '' 𝓓)) := by
-      refine .sUnion (hfin.image _) hX.hasFiniteCrossings_empty hcl ?_ <|
-        forall_mem_image.2 fun D hD ↦ (htame D hD).hasFiniteCrossings_frontier hX
+    obtain ⟨𝓓, hfin, htame, hsubU, hDG, hpw, hcov⟩ := ih
+    -- The union of `G` and the frontiers chosen so far can be crossed finitely often.
+    let 𝒜 : Set (Set X) := insert G (frontier '' 𝓓)
+    have h𝒜 : 𝒜.Finite := (hfin.image _).insert G
+    have hcl : ∀ A ∈ 𝒜, IsClosed A :=
+      forall_mem_insert.2 ⟨hG, forall_mem_image.2 fun _ _ ↦ isClosed_frontier⟩
+    have h𝒜c : HasFiniteCrossings (⋃₀ 𝒜) := by
+      refine .sUnion h𝒜 hX.hasFiniteCrossings_empty hcl ?_ <| forall_mem_insert.2
+        ⟨hGc, forall_mem_image.2 fun D hD ↦ (htame D hD).hasFiniteCrossings_frontier hX⟩
+      refine Pairwise.insert ?_ (forall_mem_image.2 fun D hD _ ↦
+        ⟨inter_comm (frontier D) G ▸ hDG D hD, hDG D hD⟩)
       rintro _ ⟨D, hD, rfl⟩ _ ⟨D', hD', rfl⟩ hne
       exact hpw hD hD' fun h ↦ hne (h ▸ rfl)
-    obtain ⟨D, hD, hsub, hDG⟩ := hG.exists_isTameDisc ((hfin.image _).isClosed_sUnion hcl) (he x)
+    obtain ⟨D, hD, hDe, hsub, hD𝒜⟩ := h𝒜c.exists_isTameDisc (h𝒜.isClosed_sUnion hcl) (he x)
+    have hDA : ∀ A ∈ 𝒜, (frontier D ∩ A).Finite := fun A hA ↦
+      hD𝒜.subset (inter_subset_inter_right _ (subset_sUnion_of_mem hA))
     have hDD' : ∀ D' ∈ 𝓓, (frontier D ∩ frontier D').Finite := fun D' hD' ↦
-      hDG.subset (inter_subset_inter_right _ (subset_sUnion_of_mem (mem_image_of_mem _ hD')))
-    refine ⟨insert D 𝓓, hfin.insert D, ?_, ?_, ?_⟩
-    · rintro D' (rfl | hD')
-      exacts [hD, htame D' hD']
+      hDA _ (mem_insert_of_mem _ (mem_image_of_mem _ hD'))
+    refine ⟨insert D 𝓓, hfin.insert D, forall_mem_insert.2 ⟨hD, htame⟩, forall_mem_insert.2
+      ⟨⟨x, x.property, (hDe.trans (heU x)).trans interior_subset⟩, hsubU⟩,
+      forall_mem_insert.2 ⟨hDA G (mem_insert _ _), hDG⟩, ?_, ?_⟩
     · exact hpw.insert fun D' hD' _ ↦ ⟨hDD' D' hD', inter_comm (frontier D) _ ▸ hDD' D' hD'⟩
     · rw [biUnion_insert, Finset.set_biUnion_insert]
       exact union_subset_union ((image_mono ball_subset_closedBall).trans hsub) hcov

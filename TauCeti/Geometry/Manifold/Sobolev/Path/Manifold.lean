@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.Path.Chart
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Geometry.Manifold.ChartedSpace.Core
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
@@ -40,6 +41,8 @@ of these assumptions.
 
 * `TauCeti.SobolevPathSpace.instIsManifold`: `P^{1,p}(x, y)` is a smooth Banach manifold.
 * `TauCeti.SobolevPathSpace.contMDiff_eval`: the evaluation at a time is smooth.
+* `TauCeti.IsPathTube.bijective_mvfderiv_iff`: the derivative of a map on the path space is
+  bijective exactly when its derivative in the chart of a tube is.
 * `TauCeti.IsPathTube.toZeroAtInfty_mvfderiv_sobolevChart_apply`: the chart of a tube reads a
   tangent vector of the path space through the derivatives of the evaluations, in the coordinates
   of the tube.
@@ -167,6 +170,19 @@ theorem _root_.TauCeti.IsPathTube.contMDiffOn_sobolevChart
   obtain ⟨e, he, hΘ⟩ := h.exists_mem_atlas_toPartialEquiv_eq (hp := hp)
   rw [← hΘ]
   exact contMDiffOn_of_mem_maximalAtlas (IsManifold.subset_maximalAtlas he)
+
+/-- The derivative of a map on the path space at a path in the domain of the chart of a tube is
+bijective exactly when its derivative in the chart of the tube is. -/
+theorem _root_.TauCeti.IsPathTube.bijective_mvfderiv_iff {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ)
+    {β : SobolevPathSpace J hp x y} (hβ : β ∈ (h.sobolevChart hp).source)
+    (g : SobolevPathSpace J hp x y → F) :
+    Function.Bijective (mvfderiv 𝓘(ℝ, SobolevPath p E) g β) ↔
+      Function.Bijective (fderiv ℝ (g ∘ (h.sobolevChart hp).symm) (h.sobolevChart hp β)) := by
+  obtain ⟨e, he, heq⟩ := h.exists_mem_atlas_toPartialEquiv_eq (hp := hp)
+  rw [← heq] at hβ ⊢
+  exact bijective_mvfderiv_iff_bijective_fderiv_comp_symm (IsManifold.maximalAtlas_subset_of_le
+    (by simp) (IsManifold.subset_maximalAtlas (n := ∞) he)) hβ g
 
 /-- **The evaluation at a time is smooth.** -/
 theorem contMDiff_eval (s : ℝ) :
