@@ -29,8 +29,10 @@ For a natural number `m`, a base point `a`, coefficients `d : ℕ → ℝ` and a
 `TauCeti.taylorRep m a d u` is the function
 $$x \mapsto \sum_{j < m} d_j \frac{(x - a)^j}{j!}
   + \int_a^x \frac{(x - s)^{m-1}}{(m-1)!} u(s)\,ds.$$
-When `u` is the `m`-th derivative of a function `f` of class `C^m` and `d_j = f^{(j)}(a)`, this is
-Taylor's formula with integral remainder. For `m ≥ 1` and integrable `u` it describes the
+For `m ≥ 1`, when `u` is the `m`-th derivative of a function `f` of class `C^m` and
+`d_j = f^{(j)}(a)`, this is Taylor's formula with integral remainder. For `m = 0` the sum is empty
+and the formula is the primitive `x ↦ ∫_a^x u`, which is not `f` in general; the statements below
+that need the Taylor reading assume `m ≠ 0`. For `m ≥ 1` and integrable `u` it describes the
 functions whose derivative of order `m - 1` is absolutely continuous, with `m`-th derivative `u`
 almost everywhere; with `u ∈ Lᵖ[a, b]` these are the Sobolev functions `W^{m,p}[a, b]`. Statements
 about such functions on an interval can therefore be phrased through the data `(d, u)`, without
@@ -38,8 +40,10 @@ weak derivatives, as in the Jackson estimates of spline approximation.
 
 This file develops the representation:
 
-* it depends only on the coefficients `d j`, `j < m`, and on the class of `u` almost everywhere,
-  and it is linear in the data `(d, u)`;
+* it depends only on the coefficients `d j`, `j < m`, and on the class of `u` almost everywhere
+  (on an interval with endpoint `a`, only on the class of `u` almost everywhere on that interval),
+  and it is linear in the data `(d, u)`: additive at every `x` such that the densities are
+  integrable between `a` and `x`, and homogeneous without hypotheses;
 * it is continuous on every interval with endpoint `a` on which `u` is integrable;
 * the base point can be moved: for `m ≥ 1`, if `u` is integrable between `a` and `α` and between
   `α` and `x`, then `taylorRep m a d u x = taylorRep m α e u x`, where
@@ -62,10 +66,13 @@ The estimate is the elementary one-dimensional form of the Bramble–Hilbert lem
 
 ## Main results
 
-* `TauCeti.taylorRep_congr_ae`, `TauCeti.taylorRep_congr_coeff`: dependence only on the relevant
-  data.
-* `TauCeti.taylorRep_add`, `TauCeti.taylorRep_sub`, `TauCeti.taylorRep_smul`: linearity in the
-  data.
+* `TauCeti.eqOn_taylorRep_of_ae_eq`, `TauCeti.taylorRep_congr_ae`,
+  `TauCeti.taylorRep_congr_coeff`: dependence only on the relevant data, on an interval with
+  endpoint `a` or globally.
+* `TauCeti.taylorRep_add`, `TauCeti.taylorRep_sub`: additivity in the data at `x`, for densities
+  integrable between `a` and `x`; `TauCeti.taylorRep_smul`: homogeneity in the data.
+* `TauCeti.integral_pow_div_factorial_mul_eq_sum`: the remainder kernel `(x - s)^n / n!` expanded
+  around another point, inside the integral.
 * `TauCeti.continuousOn_taylorRep`: continuity on an interval of integrability with endpoint `a`.
 * `TauCeti.taylorRep_eq_taylorRep`: change of base point.
 * `TauCeti.hasDerivAt_taylorRep`, `TauCeti.eqOn_iteratedDeriv_taylorRep`,
@@ -134,13 +141,23 @@ theorem taylorRep_self {m : ℕ} (hm : m ≠ 0) (a : ℝ) (d : ℕ → ℝ) (u :
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
   simp [taylorRep_def, Finset.sum_range_succ']
 
-/-- `taylorRep m a d u` depends on `u` only through its class almost everywhere. -/
-theorem taylorRep_congr_ae (m : ℕ) (a : ℝ) (d : ℕ → ℝ) {u v : ℝ → ℝ} (h : u =ᵐ[volume] v) :
-    taylorRep m a d u = taylorRep m a d v := by
-  ext x
+/-- On an interval `[a, b]` with endpoint the base point, `taylorRep m a d u` depends on `u` only
+through its class almost everywhere on that interval. -/
+theorem eqOn_taylorRep_of_ae_eq (m : ℕ) {a b : ℝ} (d : ℕ → ℝ) {u v : ℝ → ℝ}
+    (h : u =ᵐ[volume.restrict (uIcc a b)] v) :
+    EqOn (taylorRep m a d u) (taylorRep m a d v) (uIcc a b) := by
+  intro x hx
   simp only [taylorRep_def]
   congr 1
-  exact intervalIntegral.integral_congr_ae (h.mono fun s hs _ ↦ by rw [hs])
+  rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_uIcc] at h
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [h] with s hs hsx
+  rw [hs (uIcc_subset_uIcc_left hx (uIoc_subset_uIcc hsx))]
+
+/-- `taylorRep m a d u` depends on `u` only through its class almost everywhere. -/
+theorem taylorRep_congr_ae (m : ℕ) (a : ℝ) (d : ℕ → ℝ) {u v : ℝ → ℝ} (h : u =ᵐ[volume] v) :
+    taylorRep m a d u = taylorRep m a d v :=
+  funext fun _ ↦ eqOn_taylorRep_of_ae_eq m d (ae_restrict_of_ae h) right_mem_uIcc
 
 /-- `taylorRep m a d u` depends on `d` only through the coefficients `d j`, `j < m`. -/
 theorem taylorRep_congr_coeff (m : ℕ) (a : ℝ) {d e : ℕ → ℝ} (h : ∀ j < m, d j = e j)
@@ -180,10 +197,12 @@ theorem taylorRep_smul (m : ℕ) (a c : ℝ) (d : ℕ → ℝ) (u : ℝ → ℝ)
   · exact Finset.sum_congr rfl fun j _ ↦ by ring
   · exact intervalIntegral.integral_congr fun s _ ↦ by ring
 
-/-- The integral remainder against the kernel `(x - s)^n / n!`, expanded around a point `α`:
-the integral over `[b, c]` is a polynomial in `x - α` whose coefficients are integrals against
-the kernels `(α - s)^(n-i) / (n-i)!`. -/
-private theorem integral_pow_div_factorial_mul_eq_sum {u : ℝ → ℝ} {b c : ℝ}
+/-- **Moving the centre of the remainder kernel.** If `u` is integrable between `b` and `c`, the
+integral of `u` against the Taylor remainder kernel `(x - s)^n / n!`, expanded around a point `α`,
+is a polynomial in `x - α` whose coefficients are the integrals of `u` against the kernels
+`(α - s)^(n-i) / (n-i)!`. This is the kernel-level identity behind the change of base point
+`TauCeti.taylorRep_eq_taylorRep` and the continuity of `TauCeti.taylorRep`. -/
+theorem integral_pow_div_factorial_mul_eq_sum {u : ℝ → ℝ} {b c : ℝ}
     (hu : IntervalIntegrable u volume b c) (n : ℕ) (x α : ℝ) :
     ∫ s in b..c, (x - s) ^ n / n ! * u s =
       ∑ i ∈ range (n + 1), (x - α) ^ i / i ! *
