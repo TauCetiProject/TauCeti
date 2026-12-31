@@ -39,7 +39,7 @@ variable {I k k' : Type*} [Fintype I] [DecidableEq I] [CommRing k] [CommRing k']
 
 /-- The rank of a homogeneous piece at any prime is its generic rank over the universal
 homogeneous coefficient ring. -/
-theorem rankAtStalk_contentGradedPiece_eq_universal (n : ℕ) (ν : I →₀ ℕ) (d : ℤ)
+theorem rankAtStalk_contentGradedPiece_eq_universalHomogeneous (n : ℕ) (ν : I →₀ ℕ) (d : ℤ)
     (p : PrimeSpectrum k) :
     Module.rankAtStalk (contentGradedPiece P Λ (n := n) ν d) p =
       Module.finrank (HomogeneousCoefficients A)
@@ -63,7 +63,8 @@ theorem rankAtStalk_contentGradedPiece_eq (n : ℕ) (ν : I →₀ ℕ) (d : ℤ
     (p : PrimeSpectrum k) (p' : PrimeSpectrum k') :
     Module.rankAtStalk (contentGradedPiece P Λ (n := n) ν d) p =
       Module.rankAtStalk (contentGradedPiece P' Λ (n := n) ν d) p' := by
-  rw [rankAtStalk_contentGradedPiece_eq_universal, rankAtStalk_contentGradedPiece_eq_universal]
+  rw [rankAtStalk_contentGradedPiece_eq_universalHomogeneous,
+    rankAtStalk_contentGradedPiece_eq_universalHomogeneous]
 
 /-- The Laurent polynomial giving the graded dimension of a cyclotomic block is independent
 of the field and of the homogeneous parameters. -/
