@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Span.UnitsSMul
+import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
 
@@ -22,6 +24,10 @@ by diagonal matrices.
 
 * `Module.Basis.smulOfIsRightRegular` rescales the vectors of a basis by right-regular weights
   to give a basis of their span over a possibly noncommutative semiring.
+* `Module.Basis.dvd_repr_of_mem_span_smul`: every coordinate of a vector in the span of the
+  `w i • b i` is divisible by its weight `w i`.
+* `Module.Basis.finiteIndex_span_smul`: over `ℤ`, with finitely many nonzero weights, the span of
+  the `w i • b i` has finite index.
 * `Module.Basis.span_image_unitsSMul`: the vectors of `v.unitsSMul u` indexed by a set `S` span
   the same submodule as the vectors of `v` indexed by `S`.
 * `LinearMap.toMatrix_unitsSMul_unitsSMul`: rescaling the bases of the source and the target by
@@ -59,12 +65,46 @@ theorem repr_coe_eq_smulOfIsRightRegular_repr_mul (x : L) (i : ι) :
 
 end Regular
 
+/-- Every coordinate of a vector in the span of the rescaled basis vectors `w i • b i` is divisible
+by its weight. -/
+theorem dvd_repr_of_mem_span_smul {S N : Type*} [CommSemiring S] [AddCommMonoid N] [Module S N]
+    (b : Basis ι S N) (w : ι → S) {x : N}
+    (hx : x ∈ Submodule.span S (Set.range fun i ↦ w i • b i)) (i : ι) : w i ∣ b.repr x i := by
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨j, rfl⟩ := hy
+    classical
+    rw [map_smul, repr_self, _root_.smul_apply, smul_eq_mul, Finsupp.single_apply]
+    split_ifs with h
+    · exact h ▸ Dvd.intro 1 rfl
+    · exact (mul_zero (w j)).symm ▸ dvd_zero _
+  | zero => simp
+  | add y z _ _ hy hz => simpa using dvd_add hy hz
+  | smul r y _ hy => simpa using hy.mul_left r
+
 open Submodule in
 /-- Rescaling the vectors of a basis by units does not change the span of the vectors indexed by
 any set `S`. -/
 theorem span_image_unitsSMul (v : Basis ι R M) (u : ι → Rˣ) (S : Set ι) :
     span R (v.unitsSMul u '' S) = span R (v '' S) := by
   simpa only [← unitsSMul_apply] using span_image_units_smul (v : ι → M) u S
+
+/-- Rescaling finitely many vectors of a basis of a `ℤ`-module by nonzero integers spans a
+subgroup of finite index. -/
+theorem finiteIndex_span_smul {N : Type*} [Finite ι] [AddCommGroup N] (b : Basis ι ℤ N)
+    {w : ι → ℤ} (hw : ∀ i, w i ≠ 0) :
+    (Submodule.span ℤ (Set.range fun i ↦ w i • b i)).toAddSubgroup.FiniteIndex := by
+  have := Fintype.ofFinite ι
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  let b' := b.smulOfIsRightRegular w (fun i _ _ h ↦ mul_right_cancel₀ (hw i) h) rfl
+  have hr : Module.finrank ℤ (Submodule.span ℤ (Set.range fun i ↦ w i • b i)) =
+      Module.finrank ℤ N := by
+    rw [Module.finrank_eq_card_basis b', Module.finrank_eq_card_basis b]
+  have : Finite (N ⧸ Submodule.span ℤ (Set.range fun i ↦ w i • b i)) :=
+    Submodule.finiteQuotientOfFreeOfRankEq _ hr
+  have : Finite (N ⧸ (Submodule.span ℤ (Set.range fun i ↦ w i • b i)).toAddSubgroup) := this
+  exact AddSubgroup.finiteIndex_of_finite_quotient
 
 end Module.Basis
 

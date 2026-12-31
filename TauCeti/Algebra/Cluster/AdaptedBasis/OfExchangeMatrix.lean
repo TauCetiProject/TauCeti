@@ -8,8 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Algebra.Cluster.AdaptedBasis.ExchangeMatrix
 
-import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.GCDMonoid.Finset
 import TauCeti.LinearAlgebra.Basis.SMul
 
 /-!
@@ -25,10 +25,10 @@ form between frozen basis vectors.
 
 This construction, `TauCeti.ExchangeMatrix.fzToLattice`, is a right inverse of
 `TauCeti.SkewLatticeDatum.AdaptedBasis.latticeToFZ` on matrices. The symmetrizer of
-`latticeToFZ` is always the quotient of `L` by the mutable weights, so it has greatest common
-divisor one; accordingly the round trip divides `(s_k)` by its greatest common divisor, and it is
-the identity exactly when this divisor is one (for a nonempty mutable set). When there is a
-mutable index, the mutable weights of `fzToLattice` are coprime.
+`latticeToFZ` is always the least common multiple of the mutable weights divided by `d_k`, so it
+has greatest common divisor one; accordingly the round trip divides `(s_k)` by its greatest
+common divisor, and it is the identity exactly when this divisor is one (for a nonempty mutable
+set). When there is a mutable index, the mutable weights of `fzToLattice` are coprime.
 
 The frozen–frozen block of the form and the frozen weights are not functions of `B`; this
 construction chooses the zero form and unit weights there.
@@ -88,6 +88,11 @@ theorem symmetrizerLcm_dvd_iff {n : ℕ} :
 theorem symmetrizer_dvd_symmetrizerLcm (k : K) : B.symmetrizer k ∣ B.symmetrizerLcm :=
   B.symmetrizerLcm_dvd_iff.mp dvd_rfl k
 
+/-- With no mutable indices the least common multiple of the symmetrizer is one. -/
+@[simp]
+theorem symmetrizerLcm_eq_one_of_isEmpty [IsEmpty K] : B.symmetrizerLcm = 1 := by
+  simp [symmetrizerLcm]
+
 /-- The least common multiple of the symmetrizer is positive. -/
 theorem symmetrizerLcm_pos : 0 < B.symmetrizerLcm :=
   Nat.pos_of_ne_zero (Finset.lcm_ne_zero_iff.mpr fun k _ ↦
@@ -133,30 +138,20 @@ theorem latticeWeight_pos (i : I) : 0 < B.latticeWeight i := by
     rw [← B.latticeWeight_mul_toNat_symmetrizer ⟨i, hi⟩, h, zero_mul]
   · simp [hi]
 
-/-- The mutable weights of the lattice presentation are coprime. -/
+/-- The mutable weights, as the cofactors `L / s_k` of the symmetrizer in its least common
+multiple. -/
+private theorem latticeWeight_comp_coe :
+    (fun k : {i // i ∈ U} ↦ B.latticeWeight k) =
+      fun k ↦ (Finset.univ.lcm fun l ↦ (B.symmetrizer l).toNat) / (B.symmetrizer k).toNat :=
+  funext fun k ↦ B.latticeWeight_of_mem k.property
+
+/-- When there is a mutable index, the mutable weights of the lattice presentation are
+coprime. -/
 theorem gcd_latticeWeight_eq_one (hU : U.Nonempty) :
     (Finset.univ : Finset {i // i ∈ U}).gcd (fun k ↦ B.latticeWeight k) = 1 := by
-  set g := (Finset.univ : Finset {i // i ∈ U}).gcd (fun k ↦ B.latticeWeight k)
-  have hg (k : {i // i ∈ U}) : g ∣ B.latticeWeight k := Finset.gcd_dvd (Finset.mem_univ k)
-  obtain ⟨i, hi⟩ := hU
-  have hg0 : g ≠ 0 := fun h ↦
-    (B.latticeWeight_pos i).ne' (Nat.eq_zero_of_zero_dvd (h ▸ hg ⟨i, hi⟩))
-  -- Each `s_k` divides `L / g`, so `L ∣ L / g` and hence `g = 1`.
-  have hL : B.symmetrizerLcm ∣ B.symmetrizerLcm / g := by
-    refine B.symmetrizerLcm_dvd_iff.mpr fun k ↦ ?_
-    obtain ⟨t, ht⟩ := hg k
-    have hLg : B.symmetrizerLcm / g = t * (B.symmetrizer k).toNat := by
-      rw [← B.latticeWeight_mul_toNat_symmetrizer k, ht, mul_assoc,
-        Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hg0)]
-    rw [hLg, Nat.cast_mul, Int.toNat_of_nonneg (B.symmetrizer_pos k).le]
-    exact dvd_mul_left _ _
-  obtain ⟨c, hc⟩ := hL
-  have hgL : g ∣ B.symmetrizerLcm :=
-    (hg ⟨i, hi⟩).trans ⟨_, (B.latticeWeight_mul_toNat_symmetrizer ⟨i, hi⟩).symm⟩
-  have h1 : B.symmetrizerLcm * (g * c) = B.symmetrizerLcm * 1 := by
-    conv_rhs => rw [mul_one, ← Nat.mul_div_cancel' hgL, hc]
-    ring
-  exact Nat.eq_one_of_mul_eq_one_right (Nat.eq_of_mul_eq_mul_left B.symmetrizerLcm_pos h1)
+  rw [latticeWeight_comp_coe]
+  exact Finset.gcd_lcm_div_eq_one (Finset.univ_nonempty_iff.mpr hU.to_subtype)
+    fun k _ ↦ Int.toNat_eq_zero.not.mpr (B.symmetrizer_pos k).not_ge
 
 /-- The Gram matrix `{e_i, e_j}` of the skew form of the lattice presentation: `B_ji / d_j` for
 mutable `i`, `-B_ij / d_i` for frozen `i` and mutable `j`, and zero between frozen indices. -/
@@ -166,11 +161,13 @@ def latticeForm : Matrix I I ℚ :=
     else if hj : j ∈ U then -((B.matrix i ⟨j, hj⟩ : ℚ) / B.latticeWeight i) else 0
 
 /-- A mutable row of the Gram matrix: `{e_i, e_j} = B_ji / d_j`. -/
+@[simp]
 theorem latticeForm_apply_of_mem {i : I} (hi : i ∈ U) (j : I) :
     B.latticeForm i j = (B.matrix j ⟨i, hi⟩ : ℚ) / B.latticeWeight j := by
   simp [latticeForm, hi]
 
 /-- A frozen row of the Gram matrix at a mutable column: `{e_i, e_j} = -B_ij`. -/
+@[simp]
 theorem latticeForm_apply_of_notMem_of_mem {i j : I} (hi : i ∉ U) (hj : j ∈ U) :
     B.latticeForm i j = -(B.matrix i ⟨j, hj⟩ : ℚ) := by
   simp [latticeForm, hi, hj]
@@ -224,37 +221,12 @@ private theorem exists_latticeForm_mul_latticeWeight_eq (i : I) {j : I} (hj : j 
       push_cast
       ring⟩
 
-/-- The weighted standard basis vectors are right regular. -/
-private theorem isRightRegular_latticeWeight (i : I) :
-    IsRightRegular (B.latticeWeight i : ℤ) :=
-  fun _ _ h ↦ mul_right_cancel₀ (Int.natCast_ne_zero.mpr (B.latticeWeight_pos i).ne') h
-
-/-- The basis of the span of the weighted standard basis vectors. -/
-private def weightedBasisFun :
-    Module.Basis I ℤ (Submodule.span ℤ
-      (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i)) :=
-  (Pi.basisFun ℤ I).smulOfIsRightRegular (fun i ↦ (B.latticeWeight i : ℤ))
-    B.isRightRegular_latticeWeight (by simp only [natCast_zsmul])
-
 /-- Every coordinate of a vector in the span of the `d_i e_i` is divisible by its weight. -/
 private theorem dvd_of_mem_span_weighted {y : I → ℤ}
     (hy : y ∈ Submodule.span ℤ (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i))
     (i : I) : (B.latticeWeight i : ℤ) ∣ y i := by
-  refine ⟨B.weightedBasisFun.repr ⟨y, hy⟩ i, ?_⟩
-  rw [mul_comm, ← Pi.basisFun_repr ℤ I y i]
-  exact (Pi.basisFun ℤ I).repr_coe_eq_smulOfIsRightRegular_repr_mul _ _ _ ⟨y, hy⟩ i
-
-/-- The span of the weighted standard basis vectors has finite index. -/
-private theorem finiteIndex_span_weighted :
-    (Submodule.span ℤ
-      (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i)).toAddSubgroup.FiniteIndex := by
-  have : Finite ((I → ℤ) ⧸
-      Submodule.span ℤ (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i)) :=
-    Submodule.finiteQuotientOfFreeOfRankEq _ (by
-      rw [Module.finrank_eq_card_basis B.weightedBasisFun, Module.finrank_fintype_fun_eq_card])
-  have : Finite ((I → ℤ) ⧸ (Submodule.span ℤ
-      (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i)).toAddSubgroup) := this
-  exact AddSubgroup.finiteIndex_of_finite_quotient
+  simpa using (Pi.basisFun ℤ I).dvd_repr_of_mem_span_smul (fun i ↦ (B.latticeWeight i : ℤ))
+    (by simpa only [natCast_zsmul] using hy) i
 
 variable [DecidableEq I]
 
@@ -332,7 +304,9 @@ def latticeDatum : SkewLatticeDatum (I → ℤ) where
       Pi.basisFun_repr, smul_eq_mul] at hi ⊢
     exact mul_ne_zero (nonZeroDivisors.ne_zero hr) hi
   dualSublattice := Submodule.span ℤ (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i)
-  dualSublattice_finiteIndex := B.finiteIndex_span_weighted
+  dualSublattice_finiteIndex := by
+    simpa only [natCast_zsmul] using (Pi.basisFun ℤ I).finiteIndex_span_smul
+      (w := fun i ↦ (B.latticeWeight i : ℤ)) fun i ↦ by simpa using (B.latticeWeight_pos i).ne'
   form := Matrix.toLinearMap₂' ℤ B.latticeForm
   form_skew := B.toLinearMap₂'_latticeForm_skew
   form_unfrozen_dualSublattice_den_eq_one := B.den_toLinearMap₂'_latticeForm_eq_one_of_mem
@@ -381,30 +355,32 @@ theorem latticeDatum_form_single (i j : I) :
     B.latticeDatum.form (Pi.single i 1) (Pi.single j 1) = B.latticeForm i j := by
   simp [latticeDatum_form, Matrix.toLinearMap₂'_apply, Pi.single_apply]
 
+/-- The lattice exchange matrix of the lattice presentation is `ε_ij = {e_i, e_j} d_j`. -/
+theorem fzToLattice_exchangeMatrix_apply (i j : I) :
+    B.fzToLattice.exchangeMatrix i j = B.latticeForm i j * B.latticeWeight j := by
+  rw [SkewLatticeDatum.AdaptedBasis.exchangeMatrix_apply, fzToLattice_basis,
+    Pi.basisFun_apply, Pi.basisFun_apply, latticeDatum_form_single, fzToLattice_weight]
+
 /-- The mutable rows of the lattice exchange matrix `ε_ij = {e_i, e_j} d_j` form the transpose
 of the extended exchange matrix. -/
+@[simp]
 theorem fzToLattice_exchangeMatrix_of_mem {i : I} (hi : i ∈ U) (j : I) :
     B.fzToLattice.exchangeMatrix i j = B.matrix j ⟨i, hi⟩ := by
-  rw [SkewLatticeDatum.AdaptedBasis.exchangeMatrix_apply, fzToLattice_basis,
-    Pi.basisFun_apply, Pi.basisFun_apply, latticeDatum_form_single, fzToLattice_weight,
-    B.latticeForm_apply_of_mem hi, div_mul_cancel₀]
+  rw [fzToLattice_exchangeMatrix_apply, B.latticeForm_apply_of_mem hi, div_mul_cancel₀]
   exact_mod_cast (B.latticeWeight_pos j).ne'
 
 /-- A frozen row of the lattice exchange matrix at a mutable column `j` is the negative of
 the corresponding entry of the extended exchange matrix times the weight `d_j`. -/
+@[simp]
 theorem fzToLattice_exchangeMatrix_of_notMem_of_mem {i j : I} (hi : i ∉ U) (hj : j ∈ U) :
     B.fzToLattice.exchangeMatrix i j = -(B.matrix i ⟨j, hj⟩ * B.latticeWeight j : ℚ) := by
-  rw [SkewLatticeDatum.AdaptedBasis.exchangeMatrix_apply, fzToLattice_basis,
-    Pi.basisFun_apply, Pi.basisFun_apply, latticeDatum_form_single, fzToLattice_weight,
-    B.latticeForm_apply_of_notMem_of_mem hi hj, neg_mul]
+  rw [fzToLattice_exchangeMatrix_apply, B.latticeForm_apply_of_notMem_of_mem hi hj, neg_mul]
 
 /-- The lattice exchange matrix vanishes between frozen indices. -/
 @[simp]
 theorem fzToLattice_exchangeMatrix_of_notMem_of_notMem {i j : I} (hi : i ∉ U) (hj : j ∉ U) :
     B.fzToLattice.exchangeMatrix i j = 0 := by
-  rw [SkewLatticeDatum.AdaptedBasis.exchangeMatrix_apply, fzToLattice_basis,
-    Pi.basisFun_apply, Pi.basisFun_apply, latticeDatum_form_single,
-    B.latticeForm_apply_of_notMem_of_notMem hi hj, zero_mul]
+  rw [fzToLattice_exchangeMatrix_apply, B.latticeForm_apply_of_notMem_of_notMem hi hj, zero_mul]
 
 /-- The round trip through the lattice presentation recovers the extended exchange matrix. -/
 @[simp]
@@ -419,46 +395,36 @@ common divisor. -/
 theorem latticeToFZ_fzToLattice_symmetrizer (k : {i // i ∈ U}) :
     B.fzToLattice.latticeToFZ.symmetrizer k =
       B.symmetrizer k / Finset.univ.gcd B.symmetrizer := by
-  set G := Finset.univ.gcd B.symmetrizer
-  set M := B.fzToLattice.unfrozenWeightLcm
-  rw [SkewLatticeDatum.AdaptedBasis.latticeToFZ_symmetrizer, fzToLattice_weight]
-  have hdM (l : {i // i ∈ U}) : B.latticeWeight l ∣ M :=
-    B.fzToLattice.weight_dvd_unfrozenWeightLcm l
-  have hd0 (l : {i // i ∈ U}) : (B.latticeWeight l : ℤ) ≠ 0 :=
-    Int.natCast_ne_zero.mpr (B.latticeWeight_pos l).ne'
-  -- `M ∣ L`, and with `h = L / M` every symmetrizer entry is `(M / d_l) * h`.
-  have hML : M ∣ B.symmetrizerLcm :=
-    B.fzToLattice.unfrozenWeightLcm_dvd_iff.mpr fun l ↦
-      ⟨_, (B.latticeWeight_mul_toNat_symmetrizer l).symm⟩
-  obtain ⟨h, hh⟩ := hML
-  have hs (l : {i // i ∈ U}) :
-      B.symmetrizer l = ((M / B.latticeWeight l : ℕ) : ℤ) * h := by
-    apply mul_left_cancel₀ (hd0 l)
-    rw [B.natCast_latticeWeight_mul_symmetrizer, hh, ← mul_assoc, ← Nat.cast_mul,
-      Nat.mul_div_cancel' (hdM l), Nat.cast_mul]
-  -- `h` is the greatest common divisor `G` of the symmetrizer.
-  have hhG : (h : ℤ) ∣ G := Finset.dvd_gcd fun l _ ↦ ⟨_, (hs l).trans (mul_comm _ _)⟩
-  have hGs (l : {i // i ∈ U}) : G ∣ B.symmetrizer l := Finset.gcd_dvd (Finset.mem_univ l)
-  have hG0 : G ≠ 0 := fun h0 ↦ (B.symmetrizer_pos k).ne' (zero_dvd_iff.mp (h0 ▸ hGs k))
-  have hGL : G ∣ (B.symmetrizerLcm : ℤ) := (hGs k).trans (B.symmetrizer_dvd_symmetrizerLcm k)
-  have hMG : (M : ℤ) ∣ B.symmetrizerLcm / G := by
-    rw [← Int.dvd_natAbs, Int.natCast_dvd_natCast]
-    refine B.fzToLattice.unfrozenWeightLcm_dvd_iff.mpr fun l ↦ ?_
-    rw [← Int.natCast_dvd, fzToLattice_weight]
-    obtain ⟨u, hu⟩ := hGs l
-    refine ⟨u, ?_⟩
-    rw [← B.natCast_latticeWeight_mul_symmetrizer l, hu, mul_left_comm,
-      Int.mul_ediv_cancel_left _ hG0]
-  have hGh : G ∣ h := by
-    obtain ⟨c, hc⟩ := hMG
-    have hM0 : (M : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr B.fzToLattice.unfrozenWeightLcm_pos.ne'
-    refine ⟨c, mul_left_cancel₀ hM0 ?_⟩
-    rw [← Nat.cast_mul, ← hh, ← Int.ediv_mul_cancel hGL, hc]
-    ring
-  have hG : G = h :=
-    Int.dvd_antisymm (Int.nonneg_of_normalize_eq_self (Finset.normalize_gcd ..))
-      (Int.natCast_nonneg h) hGh hhG
-  rw [hs k, hG, Int.mul_ediv_cancel _ (hG ▸ hG0)]
+  set f : {i // i ∈ U} → ℕ := fun l ↦ (B.symmetrizer l).toNat
+  have hf (l : {i // i ∈ U}) : (f l : ℤ) = B.symmetrizer l :=
+    Int.toNat_of_nonneg (B.symmetrizer_pos l).le
+  set G := Finset.univ.gcd f
+  -- The least common multiple of the mutable weights `L / s_l` is `L / G`.
+  have hM : B.fzToLattice.unfrozenWeightLcm = Finset.univ.lcm f / G := by
+    rw [← Finset.lcm_lcm_div_eq_lcm_div_gcd (Finset.univ_nonempty_iff.mpr ⟨k⟩),
+      ← B.latticeWeight_comp_coe]
+    exact Nat.dvd_antisymm
+      (B.fzToLattice.unfrozenWeightLcm_dvd_iff.mpr fun (l : {i // i ∈ U}) ↦
+        Finset.dvd_lcm (Finset.mem_univ l))
+      (Finset.lcm_dvd fun l _ ↦ B.fzToLattice.weight_dvd_unfrozenWeightLcm l)
+  have hG : Finset.univ.gcd B.symmetrizer = (G : ℤ) := by
+    rw [Finset.natCast_gcd]
+    exact congrArg _ (funext fun l ↦ (hf l).symm)
+  rw [SkewLatticeDatum.AdaptedBasis.latticeToFZ_symmetrizer, fzToLattice_weight, hM, hG, ← hf k,
+    ← Int.natCast_div]
+  congr 1
+  -- With `L = d_k s_k` and `s_k = G u`, both sides are `u`.
+  obtain ⟨u, hu⟩ : G ∣ f k := Finset.gcd_dvd (Finset.mem_univ k)
+  have hG0 : 0 < G := Nat.pos_of_ne_zero fun h0 ↦
+    (B.symmetrizer_pos k).ne' (by rw [← hf k, hu, h0, zero_mul, Nat.cast_zero])
+  have hw : B.latticeWeight k = Finset.univ.lcm f / f k := congrFun B.latticeWeight_comp_coe k
+  have hd0 := B.latticeWeight_pos k
+  rw [hw] at hd0 ⊢
+  generalize hd : Finset.univ.lcm f / f k = d at hd0
+  have hL : Finset.univ.lcm f = d * f k := by
+    rw [← hd, Nat.div_mul_cancel (Finset.dvd_lcm (Finset.mem_univ k))]
+  rw [hL, hu, mul_left_comm, Nat.mul_div_cancel_left _ hG0, Nat.mul_div_cancel_left _ hd0,
+    Nat.mul_div_cancel_left _ hG0]
 
 /-- `latticeToFZ ∘ fzToLattice` is the identity on extended exchange matrices whose symmetrizer
 has greatest common divisor one. -/

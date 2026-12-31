@@ -35,6 +35,10 @@ entries (`Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`). In a normalized G
 finite family's gcd vanishes exactly when the family is zero (`Finset.gcd_univ_eq_zero_iff`), and
 the gcd of a two-entry family is the binary gcd (`Finset.gcd_fin_two`).
 
+For a family of natural numbers with least common multiple `L`, the cofactors `L / f i` are coprime
+when the family is nonempty and has no zero entry (`Finset.gcd_lcm_div_eq_one`), and their least
+common multiple is `L / s.gcd f` (`Finset.lcm_lcm_div_eq_lcm_div_gcd`).
+
 ## Main results
 
 * `Finset.gcd_eq_one_iff_exists_sum_natCast_mul_eq_one`: `s.gcd f = 1` in `ℕ` if and only if
@@ -47,6 +51,10 @@ the gcd of a two-entry family is the binary gcd (`Finset.gcd_fin_two`).
 * `Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`: a primitive family with sum `> 1` has two
   distinct positive entries.
 * `Finset.gcd_fin_two`: `univ.gcd ![a, b] = gcd a b`.
+* `Finset.gcd_lcm_div_eq_one`: `s.gcd (fun i ↦ s.lcm f / f i) = 1` for nonempty `s` and nonzero
+  `f i`.
+* `Finset.lcm_lcm_div_eq_lcm_div_gcd`: `s.lcm (fun i ↦ s.lcm f / f i) = s.lcm f / s.gcd f` for
+  nonempty `s`.
 * `Finset.gcd_prod_dvd_prod_gcd`: `gcd b (∏ i ∈ s, a i) ∣ ∏ i ∈ s, gcd b (a i)`.
 * `Finset.associated_prod_gcd_of_dvd_prod`: `∏ i ∈ s, gcd b (a i)` is associated to `b` if `b`
   divides `∏ i ∈ s, a i` and the `a i` are pairwise relatively prime.
@@ -140,6 +148,55 @@ theorem gcd_fin_two {α : Type*} [CommMonoidWithZero α] [NormalizedGCDMonoid α
       simp
     _ = GCDMonoid.gcd a b := by
       rw [← gcd_zero_right b, ← gcd_assoc, gcd_zero_right, _root_.normalize_gcd]
+
+/-- The cofactors `L / f i` of a nonempty family of nonzero natural numbers in its least common
+multiple `L` are coprime. -/
+theorem gcd_lcm_div_eq_one {ι : Type*} {s : Finset ι} {f : ι → ℕ} (hs : s.Nonempty)
+    (hf : ∀ i ∈ s, f i ≠ 0) : s.gcd (fun i ↦ s.lcm f / f i) = 1 := by
+  set L := s.lcm f
+  set g := s.gcd (fun i ↦ L / f i)
+  have hL0 : L ≠ 0 := lcm_ne_zero_iff.mpr hf
+  have hfL (i : ι) (hi : i ∈ s) : L / f i * f i = L := Nat.div_mul_cancel (dvd_lcm hi)
+  obtain ⟨i₀, hi₀⟩ := hs
+  have hgL : g ∣ L := (gcd_dvd hi₀).trans (Nat.div_dvd_of_dvd (dvd_lcm hi₀))
+  have hg0 : g ≠ 0 := fun h ↦ hL0 (Nat.eq_zero_of_zero_dvd (h ▸ hgL))
+  -- Each `f i` divides `L / g`, so `L ∣ L / g`, which forces `g = 1`.
+  have hLg : L ∣ L / g := lcm_dvd fun i hi ↦ by
+    obtain ⟨t, ht⟩ := gcd_dvd (f := fun i ↦ L / f i) hi
+    refine ⟨t, ?_⟩
+    rw [← hfL i hi, ht, mul_assoc, Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hg0), mul_comm]
+  have h1 : L / g = L := le_antisymm (Nat.div_le_self _ _) (Nat.le_of_dvd
+    (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hL0) hgL) (Nat.pos_of_ne_zero hg0)) hLg)
+  exact (Nat.div_eq_self.mp h1).resolve_left hL0
+
+/-- The cofactors `L / f i` of a nonempty family of natural numbers in its least common multiple
+`L` have least common multiple `L / s.gcd f`. -/
+theorem lcm_lcm_div_eq_lcm_div_gcd {ι : Type*} {s : Finset ι} (hs : s.Nonempty) (f : ι → ℕ) :
+    s.lcm (fun i ↦ s.lcm f / f i) = s.lcm f / s.gcd f := by
+  set L := s.lcm f
+  set G := s.gcd f
+  set M := s.lcm (fun i ↦ L / f i)
+  by_cases hL0 : L = 0
+  · obtain ⟨i, hi, -⟩ := lcm_eq_zero_iff.mp hL0
+    rw [hL0, Nat.zero_div]
+    exact lcm_eq_zero_iff.mpr ⟨i, hi, by simp [hL0]⟩
+  have hfL (i : ι) (hi : i ∈ s) : L / f i * f i = L := Nat.div_mul_cancel (dvd_lcm hi)
+  -- `M ∣ L`; with `h = L / M`, each `f i` is `M / (L / f i) * h`, so `h ∣ G`.
+  obtain ⟨h, hh⟩ : M ∣ L := lcm_dvd fun i hi ↦ Nat.div_dvd_of_dvd (dvd_lcm hi)
+  have hhG : h ∣ G := dvd_gcd fun i hi ↦ by
+    obtain ⟨c, hc⟩ : L / f i ∣ M := dvd_lcm (f := fun i ↦ L / f i) hi
+    have hd0 : L / f i ≠ 0 := fun h0 ↦ hL0 (by rw [← hfL i hi, h0, zero_mul])
+    refine ⟨c, Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hd0) ?_⟩
+    rw [hfL i hi]
+    conv_lhs => rw [hh, hc]
+    ring
+  obtain ⟨i₀, hi₀⟩ := hs
+  have hGL : G ∣ L := (gcd_dvd hi₀).trans (dvd_lcm hi₀)
+  -- Conversely `L / f i ∣ L / G` for each `i`, so `M ∣ L / G ∣ L / h = M`.
+  refine Nat.dvd_antisymm (lcm_dvd fun i hi ↦ Nat.div_dvd_div_left (dvd_lcm hi) (gcd_dvd hi)) ?_
+  have hLh : L / h = M := by
+    rw [hh, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero fun h0 ↦ hL0 (by rw [hh, h0, mul_zero]))]
+  exact hLh ▸ Nat.div_dvd_div_left hGL hhG
 
 section Prod
 
