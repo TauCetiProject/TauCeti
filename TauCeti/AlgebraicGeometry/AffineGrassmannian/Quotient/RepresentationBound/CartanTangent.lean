@@ -181,16 +181,13 @@ theorem sum_algEquivSelf_mem_lattice_of_loopGrassmannianDeformation_mem_positive
       (d (MonoidAlgebra.single (x i) 1)) ∈ lattice k R (∑ i ∈ s, pairing (x i) ψ - m) := by
   classical
   let : LinearOrder ι := linearOrderOfSTO WellOrderingRel
-  have hprod (s : Finset ι) (ψ : X →* Multiplicative ℤ) :
-      pairing (∏ i ∈ s, x i) ψ = ∑ i ∈ s, pairing (x i) ψ := by
-    simp [pairing_def, toAdd_prod]
   have hw (y : X) := (e.exteriorPower n).diagonalizableGroupWeightSpace_ne_bot_iff π.toCoalgHom
     (e.exteriorPower_mem_diagonalizableGroupWeightSpace π he) (x := y)
-  rw [← d.algEquivSelf_apply_single_prod, ← hprod]
+  rw [← d.algEquivSelf_apply_single_prod, ← pairing_prod_left]
   refine algEquivSelf_mem_lattice_of_loopGrassmannianDeformation_mem_positiveLoopOrbitClosure
     (V := ⋀[k]^n V) (fun y hy ↦ ?_) h ((hw _).mpr ⟨⟨s, hs⟩, rfl⟩)
   obtain ⟨t, rfl⟩ := (hw y).mp hy
-  exact hprod _ ψ' ▸ hm _ t.property
+  exact pairing_prod_left _ x ψ' ▸ hm _ t.property
 
 /-- **Characters of `G` are regular on the tangent vectors of an affine Schubert variety.** Let the
 character `c` of `G` restrict to the character `x` of `D(X)`. If the deformation `(1 + ε d) t^ψ` of
