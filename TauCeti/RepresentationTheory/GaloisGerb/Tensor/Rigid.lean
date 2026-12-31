@@ -15,8 +15,9 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
 # Rigidity of gerb representations
 
 The contragredient representation, with weights negated, is both a right and a left
-dual. The graded evaluation and coevaluation give the right pairing. The faithful
-monoidal functor to vector spaces detects both triangle identities.
+dual. The graded evaluation and coevaluation give the right pairing. The braiding
+reverses the tensor factors for the left pairing. The faithful monoidal functor to
+vector spaces detects both triangle identities.
 
 The construction follows the faithful functor argument of
 `TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Rigid` (at revision
@@ -98,6 +99,14 @@ theorem evaluation_eq : ε_ V Vᘁ = V.evaluation := (rfl)
 /-- The categorical coevaluation for the chosen right dual is the graded coevaluation. -/
 theorem coevaluation_eq : η_ V Vᘁ = V.coevaluation := (rfl)
 
+/-- The left evaluation swaps the factors before graded evaluation. -/
+theorem evaluation_leftDual_eq :
+    ε_ (ᘁV) V = (braiding V V.dual).hom ≫ V.evaluation := (rfl)
+
+/-- The left coevaluation swaps the factors after graded coevaluation. -/
+theorem coevaluation_leftDual_eq :
+    η_ (ᘁV) V = V.coevaluation ≫ (braiding V.dual V).inv := (rfl)
+
 -- Keep the generic triangle identities available. Simplify only after applying the maps.
 @[simp↓] theorem evaluation_apply (φ : V.dual.toEquivariant) (v : V.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
@@ -111,5 +120,27 @@ theorem coevaluation_eq : η_ V Vᘁ = V.coevaluation := (rfl)
       (SemilinearTensor.equiv K V.toEquivariant (Module.Dual K V.toEquivariant) K).symm
         (coevaluationTensor K V.toEquivariant) :=
   V.coevaluation_apply a
+
+@[simp↓] theorem evaluation_leftDual_apply (v : V.toEquivariant) (φ : V.dual.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (ε_ (ᘁV) V).hom.hom (SemilinearTensor.tmul K v φ) =
+      DFunLike.coe (F := Module.Dual K V.toEquivariant) φ v := by
+  let := MulSemiringAction.compHom K S.rightHom
+  rw [evaluation_leftDual_eq, comp_hom, EquivariantModuleCat.comp_hom]
+  -- The carrier of V ⊗ ᘁV is the semilinear tensor with the contragredient.
+  erw [LinearMap.comp_apply, braiding_hom_tmul V V.dual v φ]
+  exact V.evaluation_tmul φ v
+
+@[simp↓] theorem coevaluation_leftDual_apply (a : K) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (η_ (ᘁV) V).hom.hom a = a • SemilinearTensor.comm K V.toEquivariant V.dual.toEquivariant
+      ((SemilinearTensor.equiv K V.toEquivariant (Module.Dual K V.toEquivariant) K).symm
+        (coevaluationTensor K V.toEquivariant)) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  rw [coevaluation_leftDual_eq, braiding_inv, comp_hom, EquivariantModuleCat.comp_hom,
+    braiding_hom_hom_hom]
+  -- The tensor unit has carrier K, and the graded swap acts on the semilinear tensor.
+  erw [LinearMap.comp_apply, V.coevaluation_apply a, LinearEquiv.coe_toLinearMap]
+  exact map_smul (SemilinearTensor.comm K V.toEquivariant V.dual.toEquivariant) a _
 
 end GroupExtension.GerbRep

@@ -43,6 +43,7 @@ theorem forgetToEquivariant_comp_forget_map_braiding :
   apply ModuleCat.MonoidalCategory.tensor_ext
   intro v w
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [ModuleCat.MonoidalCategory.braiding_hom_apply]
   -- The composite forgetful functor retains the underlying linear map.
   erw [forgetToEquivariant_comp_forget_μ_tmul V W v w]
   exact (braiding_hom_tmul V W v w).trans (forgetToEquivariant_comp_forget_μ_tmul W V w v).symm
