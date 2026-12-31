@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Twist.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.SmoothConjugate
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.ChargeConjugation
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equiv
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Tensor
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.SmoothOfComp
 
 /-!
@@ -22,21 +22,23 @@ Let `s` be a `Spinᶜ(n)` structure with principal bundle `P` over a manifold, a
 * `conj (s ⊗ E) ≃ s ⊗ ((P ×_{det⁻¹} U(1)) ⊗ E⁻¹)`
   (`TauCeti.SpinCStructure.chargeConjTwistEquivTwist`).
 
+The second is the case `ψ = (e ↦ [e, 1])` of the equivalence `conj (s ⊗ E) ≃ conj s ⊗ E'`
+(`TauCeti.SpinCStructure.chargeConjTwistEquiv`) for a principal `U(1)`-bundle `E'` and a map
+`ψ : E → E'` inverting the action.
+
 These are equivalences of topological principal bundles. This file shows that they are smooth on
-the total spaces, charted through the fibres, and that twisting preserves smooth equivalences. In
-each case the equivalence is equivariant, and its composite with the smooth canonical map from `P`
-or `P ×_B E` is given by an explicit formula in smooth maps. Inverses are smooth by
-`TauCeti.PrincipalBundle.contMDiff_symm_of_equivariant`.
+the total spaces, charted through the fibres. In each case the equivalence is equivariant, and its
+composite with the smooth canonical map from `P` or `P ×_B E` is given by an explicit formula in
+smooth maps. Inverses are smooth by `TauCeti.PrincipalBundle.contMDiff_symm_of_equivariant`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_twistEquiv`: twists of smoothly equivalent
-  `Spinᶜ` structures by smoothly equivalent bundles are smoothly equivalent.
 * `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjEquivTwist`,
-  `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjTwistEquiv`,
   `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjTwistEquivInverse`,
-  `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjTwistEquivTwist`: the equivalences above
-  are smooth.
+  `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjTwistEquivTwist`: the three equivalences
+  above are smooth.
+* `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjTwistEquiv`: the equivalence
+  `conj (s ⊗ E) ≃ conj s ⊗ E'` is smooth when the map `ψ : E → E'` inverting the action is smooth.
 * `TauCeti.SpinCStructure.contMDiffFiberBundle_inverseDeterminantBundle`: the inverse determinant
   bundle `P ×_{det⁻¹} U(1)` of a smooth `Spinᶜ` structure is smooth.
 
@@ -88,45 +90,16 @@ local notation "μ" => spinCGroup.mulCircle (realCliffordForm n 0) hQ
 /-- Multiplication by the central circle is continuous. -/
 local notation "hμ" => spinCGroup.continuous_mulCircle (realCliffordForm n 0) hQ
 
-/-- The inverse determinant character `Spinᶜ(n) → U(1)`, `g ↦ (det g)⁻¹`. -/
-local notation "δ" => (spinCGroup.det (realCliffordForm n 0) hQ)⁻¹
-
-/-- The inverse determinant character is continuous. -/
+/-- The inverse determinant character `Spinᶜ(n) → U(1)`, `g ↦ (det g)⁻¹`, is continuous. -/
 local notation "hδ" => spinCGroup.continuous_inv_det (realCliffordForm n 0) hQ
 
-/-! ### Twists of smooth equivalences -/
-
-/-- **Twisting preserves smooth equivalences**: if the equivalences `φ : s ≃ t` of `Spinᶜ`
-structures and `ψ : L ≃ L'` of principal `U(1)`-bundles are smooth, so is the equivalence of
-twists `[(p, l), a] ↦ [(φ p, ψ l), a]`. -/
-theorem contMDiff_fiberwiseMap_twistEquiv {s t : SpinCStructure F V n} {φ : s.Equiv t}
-    {ψ : PrincipalBundle.Equiv Circle L L'}
-    (hφ : ContMDiff (IB.prod IC) (IB.prod IC) ∞
-      (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦ φ.toEquiv x))
-    (hψ : ContMDiff (IB.prod (𝓡 1)) (IB.prod (𝓡 1)) ∞
-      (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ ψ.toEquiv x)) :
-    ContMDiff (IB.prod IC) (IB.prod IC) ∞
-      (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦ (twistEquiv φ ψ).toEquiv x) := by
-  refine contMDiff_fiberwiseMap_of_comp contMDiff_id
-    (fun b q g ↦ (twistEquiv φ ψ).map_smul b q g) s.contMDiff_fiberwiseMap_twistInl ?_
-  convert (t.contMDiff_fiberwiseMap_twistInl (L := L')).fiberwiseMap_comp
-    (PrincipalBundle.Equiv.contMDiff_fiberwiseMap_fiberProd
-      (φ := φ.toPrincipalBundleEquiv) hφ hψ) using 2
-  funext x z
-  simp only [Function.comp_apply, twistInl_def]
-  exact OrthonormalFrameLift.twistEquiv_toEquiv_inl _ _ _ _ _ φ ψ x z.fst z.snd
-
 /-! ### The inverse determinant bundle -/
-
-/-- The inverse determinant character of `Spinᶜ(n)` is smooth. -/
-private theorem contMDiff_inv_det : ContMDiff IC (𝓡 1) ∞ δ :=
-  (contMDiff_realDet n hQ).inv
 
 /-- **The inverse determinant bundle of a smooth `Spinᶜ` structure is smooth.** -/
 instance contMDiffFiberBundle_inverseDeterminantBundle (s : SpinCStructure F V n)
     [ContMDiffFiberBundle ∞ SpinC s.P IB IC] :
     ContMDiffFiberBundle ∞ Circle s.inverseDeterminantBundle IB (𝓡 1) :=
-  Extend.contMDiffFiberBundle IC contMDiff_inv_det
+  Extend.contMDiffFiberBundle IC (contMDiff_real_inv_det n hQ)
 
 /-! ### Charge conjugates as twists -/
 
@@ -140,14 +113,14 @@ theorem contMDiff_fiberwiseMap_chargeConjEquivTwist (s : SpinCStructure F V n) :
   convert (s.contMDiff_fiberwiseMap_twistInl (L := s.inverseDeterminantBundle)).fiberwiseMap_comp
     (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
       ⟨contMDiff_id.congr (congrFun ManifoldTotalSpace.fiberwiseMap_id),
-        Extend.contMDiff_fiberwiseMap_inl hδ contMDiff_inv_det⟩) using 2
+        Extend.contMDiff_fiberwiseMap_inl hδ (contMDiff_real_inv_det n hQ)⟩) using 2
   funext x p
   simp only [Function.comp_apply, twistInl_def, chargeConjInl_def]
   exact s.chargeConjEquivTwist_toEquiv_inl x p
 
 /-- An equivalence `Ψ : conj (s ⊗ L) ≃ t` is smooth when the map `(p, l) ↦ Ψ [[(p, l), 1], 1]` on
 the fibre product `P ×_B L` is, because `(p, l) ↦ [[(p, l), 1], 1]` is smooth. -/
-theorem contMDiff_fiberwiseMap_of_chargeConj_twist {s t : SpinCStructure F V n}
+theorem contMDiff_fiberwiseMap_of_apply_chargeConjInl_twistInl {s t : SpinCStructure F V n}
     {Ψ : (s.twist L).chargeConj.Equiv t} {φ : ∀ x, FiberProd s.P L x → t.P x}
     (hφ : ContMDiff (IB.prod (ModelWithCorners.prod IC (𝓡 1))) (IB.prod IC) ∞
       (fiberwiseMap (F := SpinC × Circle) (F' := SpinC) φ))
@@ -176,7 +149,7 @@ theorem contMDiff_fiberwiseMap_chargeConjTwistEquiv (s : SpinCStructure F V n)
     ContMDiff (IB.prod IC) (IB.prod IC) ∞
       (fiberwiseMap (F := SpinC) (F' := SpinC)
         fun x ↦ (s.chargeConjTwistEquiv ψ hψ hψc).toEquiv x) := by
-  refine contMDiff_fiberwiseMap_of_chargeConj_twist
+  refine contMDiff_fiberwiseMap_of_apply_chargeConjInl_twistInl
     ((s.chargeConj.contMDiff_fiberwiseMap_twistInl (L := L')).fiberwiseMap_comp
       (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
         ⟨s.contMDiff_fiberwiseMap_chargeConjInl.fiberwiseMap_comp
@@ -193,32 +166,25 @@ theorem contMDiff_fiberwiseMap_chargeConjTwistEquivInverse (s : SpinCStructure F
     ContMDiff (IB.prod IC) (IB.prod IC) ∞
       (fiberwiseMap (F := SpinC) (F' := SpinC)
         fun x ↦ (s.chargeConjTwistEquivInverse L).toEquiv x) := by
-  refine contMDiff_fiberwiseMap_of_chargeConj_twist
-    ((s.chargeConj.contMDiff_fiberwiseMap_twistInl (L := Inverse Circle L)).fiberwiseMap_comp
-      (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
-        ⟨s.contMDiff_fiberwiseMap_chargeConjInl.fiberwiseMap_comp
-            FiberProd.contMDiff_fiberwiseMap_fst,
-          contMDiff_fiberwiseMap_inverseInl.fiberwiseMap_comp
-            FiberProd.contMDiff_fiberwiseMap_snd⟩)) fun x p l ↦ ?_
-  simp only [Function.comp_apply, twistInl_def, chargeConjInl_def, FiberProd.fst_mk,
-    FiberProd.snd_mk]
-  exact s.chargeConjTwistEquivInverse_toEquiv_inl L x p l
+  rw [chargeConjTwistEquivInverse_def]
+  exact s.contMDiff_fiberwiseMap_chargeConjTwistEquiv _ _ contMDiff_fiberwiseMap_inl_inverse
 
 /-- **The equivalence `conj (s ⊗ L) ≃ s ⊗ ((P ×_{det⁻¹} U(1)) ⊗ L⁻¹)` is smooth.** -/
 theorem contMDiff_fiberwiseMap_chargeConjTwistEquivTwist (s : SpinCStructure F V n) :
     ContMDiff (IB.prod IC) (IB.prod IC) ∞
       (fiberwiseMap (F := SpinC) (F' := SpinC)
         fun x ↦ (s.chargeConjTwistEquivTwist L).toEquiv x) := by
-  refine contMDiff_fiberwiseMap_of_chargeConj_twist
+  refine contMDiff_fiberwiseMap_of_apply_chargeConjInl_twistInl
     ((s.contMDiff_fiberwiseMap_twistInl
       (L := Tensor Circle s.inverseDeterminantBundle (Inverse Circle L))).fiberwiseMap_comp
       (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
         ⟨FiberProd.contMDiff_fiberwiseMap_fst,
           contMDiff_fiberwiseMap_tensorMk.fiberwiseMap_comp
             (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
-              ⟨(Extend.contMDiff_fiberwiseMap_inl hδ contMDiff_inv_det).fiberwiseMap_comp
-                  FiberProd.contMDiff_fiberwiseMap_fst,
-                contMDiff_fiberwiseMap_inverseInl.fiberwiseMap_comp
+              ⟨(Extend.contMDiff_fiberwiseMap_inl hδ
+                  (contMDiff_real_inv_det n hQ)).fiberwiseMap_comp
+                    FiberProd.contMDiff_fiberwiseMap_fst,
+                contMDiff_fiberwiseMap_inl_inverse.fiberwiseMap_comp
                   FiberProd.contMDiff_fiberwiseMap_snd⟩)⟩)) fun x p l ↦ ?_
   simp only [Function.comp_apply, twistInl_def, Tensor.mk_def, FiberProd.fst_mk, FiberProd.snd_mk]
   exact s.chargeConjTwistEquivTwist_toEquiv_inl L x p l

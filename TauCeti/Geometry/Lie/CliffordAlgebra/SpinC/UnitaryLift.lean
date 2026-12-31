@@ -22,7 +22,8 @@ structure of `U(ℝ⁴, J₀)` given by any data of an embedded Lie subgroup of 
 
 ## Main definitions
 
-* `TauCeti.centralizerLieSubgroupData`: the centralizer `U(ℝ⁴, J₀)` as an embedded Lie subgroup.
+* `TauCeti.centralizerEmbeddedLieSubgroupData`: the centralizer `U(ℝ⁴, J₀)` as an embedded Lie
+  subgroup.
 
 ## Main results
 
@@ -59,7 +60,7 @@ variable {J₀ : unitary (ℝ⁴ →L[ℝ] ℝ⁴)}
 variable (J₀) in
 /-- The unitary group `U(ℝ⁴, J₀)`, the centralizer of `J₀` in the orthogonal group of `ℝ⁴`, is
 closed, hence an embedded Lie subgroup. -/
-noncomputable def centralizerLieSubgroupData :
+noncomputable def centralizerEmbeddedLieSubgroupData :
     Lie.EmbeddedLieSubgroupData IO (Subgroup.centralizer {J₀})
       (Lie.lieSubalgebraOfSubgroup (I := IO) (Subgroup.centralizer {J₀})).toSubmodule :=
   .ofIsClosed (Set.isClosed_centralizer _)

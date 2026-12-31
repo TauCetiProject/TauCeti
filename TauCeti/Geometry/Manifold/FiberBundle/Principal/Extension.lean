@@ -20,7 +20,9 @@ and the smoothness proof `ContMDiff IG IH n ρ` cannot be recovered by typeclass
 locally (e.g. `haveI := Extend.contMDiffFiberBundle IG hρ'`).
 
 We prove `C^n` smoothness of `(p, h) ↦ [p, h]` and `p ↦ [p, 1]` in fibre charts, `C^n` smoothness of
-maps `[p, h] ↦ φ p · σ h` out of an extension (`contMDiff_fiberwiseMap_of_apply_mk`), smooth
+maps `[p, h] ↦ φ p · σ h` out of an extension (`contMDiff_fiberwiseMap_of_apply_mk`), in particular
+of the extension `[p, h] ↦ [ψ p, h]` of a `C^n` equivalence `ψ`
+(`TauCeti.PrincipalBundle.Equiv.contMDiff_fiberwiseMap_extend`), smooth
 universal comparison (`diffeomorphOfEquivariant`), congruence (`congrDiffeomorph`), functoriality
 under identity and composition (`idDiffeomorph`, `compDiffeomorph`), pullback
 (`pullbackDiffeomorph`), associated-bundle identification (`associatedDiffeomorph`), and
@@ -142,6 +144,14 @@ theorem contMDiff_inl {ρ : G →* H} (hρ : Continuous ρ) (hρ' : ContMDiff IG
       simp only [TotalSpace.eta, Homeomorph.apply_symm_apply, id_eq]).totalSpaceMk_extendMk
       hρ contMDiff_const hρ'
 
+/-- The canonical map `p ↦ [p, 1]` to the extension along a `C^n` homomorphism, as a map of the
+fibres, is `C^n`. This is `TauCeti.PrincipalBundle.Extend.contMDiff_inl` for `fiberwiseMap`. -/
+theorem contMDiff_fiberwiseMap_inl {ρ : G →* H} (hρ : Continuous ρ) (hρ' : ContMDiff IG IH n ρ) :
+    ContMDiff (IB.prod IG) (IB.prod IH) n
+      (fiberwiseMap (F := G) (F' := H) fun b (p : P b) ↦ inl ρ hρ p) := by
+  rw [fiberwiseMap_eq]
+  exact contMDiff_inl hρ hρ'
+
 section EquivariantMap
 variable {K EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] [TopologicalSpace HK]
   {IK : ModelWithCorners 𝕜 EK HK} [Group K] [TopologicalSpace K] [ChartedSpace HK K]
@@ -183,6 +193,22 @@ theorem contMDiff_fiberwiseMap_of_apply_mk {ρ : G →* H} {hρ : Continuous ρ}
       one_mul]
 end EquivariantMap
 end TauCeti.PrincipalBundle.Extend
+
+omit [ContinuousMul H] in
+/-- **Extension of the structure group preserves `C^n` equivalences**: if `ψ : P ≃ P'` and the
+homomorphism `ρ` are `C^n`, so is the equivalence `[p, h] ↦ [ψ p, h]` of extensions. -/
+theorem TauCeti.PrincipalBundle.Equiv.contMDiff_fiberwiseMap_extend [IsTopologicalGroup H]
+    {P' : B → Type*} [TopologicalSpace (TotalSpace G P')] [∀ b, TopologicalSpace (P' b)]
+    [FiberBundle G P'] [∀ b, MulAction Gᵐᵒᵖ (P' b)] [PrincipalBundle G P']
+    {ψ : PrincipalBundle.Equiv G P P'}
+    (hψ : ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ ψ.toEquiv b))
+    {ρ : G →* H} (hρ : Continuous ρ) (hρ' : ContMDiff IG IH n ρ) :
+    ContMDiff (IB.prod IH) (IB.prod IH) n
+      (fiberwiseMap (F := H) (F' := H) fun b ↦ (ψ.extend ρ hρ).toEquiv b) :=
+  Extend.contMDiff_fiberwiseMap_of_apply_mk (σ := id) contMDiff_id
+    ((Extend.contMDiff_fiberwiseMap_inl hρ hρ').fiberwiseMap_comp hψ) fun b p h ↦ by
+      rw [extend_toEquiv_mk, Function.comp_apply, id, Extend.smul_inl]
 end SmoothExtend
 
 namespace TauCeti.PrincipalBundle.Extend

@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.LabelConjugation
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
+import TauCeti.Geometry.Manifold.FiberBundle.Associated.EquivariantMap
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equivariant
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.EquivariantMap
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.AlmostComplex.ChargeConjugation
 
 /-!
@@ -24,13 +27,18 @@ structure over a manifold, `K` its canonical line, and `E` the Hermitian line of
 (`TauCeti.OrthonormalFrameBundle.halfSpinorBundleChargeConjTwistEquiv`). Since Taubes's
 isomorphism is smooth
 (`TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_chargeConjTwistEquivTwistCanonicalBundle`),
-`Θ` preserves smoothness of spinor fields in both directions. This gives the real-linear
-equivalence of the spaces of smooth spinors of the two labels.
+`Θ` preserves smoothness of spinor fields in both directions. This gives the equivalence of the
+spaces of smooth spinors of the two labels: charge conjugation of smooth spinors
+(`TauCeti.SpinCStructure.halfSpinorSectionChargeConjEquiv`) followed by transport along the smooth
+isomorphism of half-spinor bundles induced by Taubes's isomorphism
+(`TauCeti.ContMDiffSection.mapEquiv`).
 
 ## Main definitions
 
-* `TauCeti.OrthonormalFrameBundle.halfSpinorSectionChargeConjTwistEquiv`: the equivalence
-  `Γ(W^ε(s_ω ⊗ E)) ≃ Γ(W^ε'(s_ω ⊗ (K ⊗ E⁻¹)))` of smooth spinors.
+* `TauCeti.OrthonormalFrameBundle.halfSpinorSectionChargeConjTwistEquiv`: the real-linear
+  equivalence `Γ(W^ε(s_ω ⊗ E)) ≃ Γ(W^ε'(s_ω ⊗ (K ⊗ E⁻¹)))` of smooth spinors.
+* `TauCeti.OrthonormalFrameBundle.halfSpinorSectionChargeConjTwistLinearEquiv`: the same map, as an
+  equivalence linear over the smooth real functions.
 
 ## Main results
 
@@ -120,31 +128,31 @@ theorem contMDiffAt_halfSpinorBundleChargeConjTwistEquiv_iff (hε : starRingEnd 
 variable (IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj) in
 /-- **Charge conjugation of smooth spinors from the label `E` to the label `K ⊗ E⁻¹`**: the
 real-linear equivalence `Γ(W^ε(s_ω ⊗ E)) ≃ Γ(W^ε'(s_ω ⊗ (K ⊗ E⁻¹)))`, `ε' = conj ε`, applying
-`TauCeti.OrthonormalFrameBundle.halfSpinorBundleChargeConjTwistEquiv` at every point. -/
+`TauCeti.OrthonormalFrameBundle.halfSpinorBundleChargeConjTwistEquiv` at every point. It is charge
+conjugation of smooth spinors followed by transport along the isomorphism of half-spinor bundles
+induced by Taubes's isomorphism, which is smooth with smooth inverse because Taubes's isomorphism
+is. -/
 def halfSpinorSectionChargeConjTwistEquiv (hε : starRingEnd ℂ ε = ε') :
     Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ ε⟯ ≃ₗ[ℝ]
       Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε',
-        ((𝔰).twist (𝔨)).halfSpinorBundle o hQ b ρ hρ ε'⟯ where
-  toFun ψ := ⟨fun x ↦ halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L
-      hε x (ψ x),
-    fun _ ↦ (contMDiffAt_halfSpinorBundleChargeConjTwistEquiv_iff L hε).2 (ψ.contMDiff _)⟩
-  invFun φ := ⟨fun x ↦ (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L
-      hε x).symm (φ x),
-    fun _ ↦ (contMDiffAt_halfSpinorBundleChargeConjTwistEquiv_iff (hj := hj) L hε).1 <| by
-      simpa only [LinearIsometryEquiv.apply_symm_apply] using φ.contMDiff _⟩
-  map_add' ψ φ := ContMDiffSection.ext fun x ↦
-    (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x).map_add
-      (ψ x) (φ x)
-  map_smul' c ψ := ContMDiffSection.ext fun x ↦
-    map_real_smul (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x)
-      (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x).continuous
-      c (ψ x)
-  left_inv ψ := ContMDiffSection.ext fun x ↦
-    (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε
-      x).symm_apply_apply (ψ x)
-  right_inv φ := ContMDiffSection.ext fun x ↦
-    (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε
-      x).apply_symm_apply (φ x)
+        ((𝔰).twist (𝔨)).halfSpinorBundle o hQ b ρ hρ ε'⟯ :=
+  (((𝔰).twist L).halfSpinorSectionChargeConjEquiv IB hρ hρ j hj hε).trans
+    (ContMDiffSection.mapEquiv
+      (fun x ↦ ((𝔱).associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε')
+        x).toLinearEquiv.restrictScalars ℝ)
+      (ContMDiff.associatedBundle_of_apply_mk_eq_mk (f := id)
+        (Ψ := fun x ↦ (𝔱).associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε') x)
+        (contMDiff_fiberwiseMap_chargeConjTwistEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ L)
+        contDiff_id (fun _ p v ↦ (𝔱).associatedContinuousLinearEquiv_mk p v) contMDiff_id)
+      (ContMDiff.associatedBundle_of_apply_mk_eq_mk (f := id)
+        (Ψ := fun x ↦
+          ((𝔱).associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε') x).symm)
+        (contMDiff_symm_of_equivariant (fun x ↦ (𝔱).toEquiv x) (fun x g p ↦ (𝔱).map_smul x p g)
+          (contMDiff_fiberwiseMap_chargeConjTwistEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂
+            L))
+        contDiff_id (fun x q v ↦ by
+          conv_lhs => rw [← ((𝔱).toEquiv x).apply_symm_apply q]
+          exact (𝔱).associatedContinuousLinearEquiv_symm_mk _ v) contMDiff_id))
 
 /-- Charge conjugation of smooth spinors between the two labels is taken pointwise. -/
 @[simp]
@@ -152,8 +160,12 @@ theorem halfSpinorSectionChargeConjTwistEquiv_apply (hε : starRingEnd ℂ ε = 
     (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε,
       ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ ε⟯) (x : X) :
     halfSpinorSectionChargeConjTwistEquiv IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε ψ x =
-      halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x (ψ x) :=
-  (rfl)
+      halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x (ψ x) := by
+  delta halfSpinorSectionChargeConjTwistEquiv
+  refine (ContMDiffSection.mapEquiv_apply _ _ _ _ x).trans ?_
+  rw [halfSpinorBundleChargeConjTwistEquiv_apply,
+    ← SpinCStructure.halfSpinorSectionChargeConjEquiv_apply]
+  rfl
 
 /-- The inverse of charge conjugation of smooth spinors between the two labels is taken
 pointwise. -/
@@ -163,8 +175,10 @@ theorem halfSpinorSectionChargeConjTwistEquiv_symm_apply (hε : starRingEnd ℂ 
       ((𝔰).twist (𝔨)).halfSpinorBundle o hQ b ρ hρ ε'⟯) (x : X) :
     (halfSpinorSectionChargeConjTwistEquiv IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε).symm φ x =
       (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x).symm
-        (φ x) :=
-  (rfl)
+        (φ x) := by
+  apply (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x).injective
+  rw [LinearIsometryEquiv.apply_symm_apply, ← halfSpinorSectionChargeConjTwistEquiv_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- Charge conjugation of smooth spinors between the two labels is linear over the smooth real
 functions. -/
@@ -181,5 +195,38 @@ theorem halfSpinorSectionChargeConjTwistEquiv_smul_function (hε : starRingEnd �
   exact map_real_smul _
     (halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x).continuous
     _ _
+
+variable (IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj) in
+/-- **Charge conjugation of smooth spinors from the label `E` to the label `K ⊗ E⁻¹`, linear over
+the smooth functions**: the equivalence
+`TauCeti.OrthonormalFrameBundle.halfSpinorSectionChargeConjTwistEquiv` as an isomorphism of modules
+over the smooth real functions. -/
+def halfSpinorSectionChargeConjTwistLinearEquiv (hε : starRingEnd ℂ ε = ε') :
+    Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ ε⟯
+      ≃ₗ[C^∞⟮IB, X; ℝ⟯] Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε',
+        ((𝔰).twist (𝔨)).halfSpinorBundle o hQ b ρ hρ ε'⟯ :=
+  (halfSpinorSectionChargeConjTwistEquiv IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L
+    hε).toAddEquiv.toLinearEquiv (halfSpinorSectionChargeConjTwistEquiv_smul_function L hε)
+
+/-- The equivalence linear over the smooth functions is charge conjugation of smooth spinors between
+the two labels. -/
+@[simp]
+theorem halfSpinorSectionChargeConjTwistLinearEquiv_apply (hε : starRingEnd ℂ ε = ε')
+    (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε,
+      ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ ε⟯) :
+    halfSpinorSectionChargeConjTwistLinearEquiv IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε ψ =
+      halfSpinorSectionChargeConjTwistEquiv IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε ψ :=
+  (rfl)
+
+/-- The inverse of the equivalence linear over the smooth functions is the inverse of charge
+conjugation of smooth spinors between the two labels. -/
+@[simp]
+theorem halfSpinorSectionChargeConjTwistLinearEquiv_symm_apply (hε : starRingEnd ℂ ε = ε')
+    (φ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε',
+      ((𝔰).twist (𝔨)).halfSpinorBundle o hQ b ρ hρ ε'⟯) :
+    (halfSpinorSectionChargeConjTwistLinearEquiv IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε).symm
+        φ =
+      (halfSpinorSectionChargeConjTwistEquiv IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε).symm φ :=
+  (rfl)
 
 end TauCeti.OrthonormalFrameBundle

@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.AlmostComplex
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Twist.ChargeConjugation
 public import TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.ChargeConjugation
 import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.UnitaryLift
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equiv
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Tensor
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.SmoothOfComp
 
 /-!
@@ -26,22 +26,28 @@ isomorphism
 Seiberg–Witten equations of the labels `E` and `K ⊗ E⁻¹`. It is constructed as an equivalence of
 topological principal `Spinᶜ(4)`-bundles. This file shows that it is smooth, which is
 what is needed to transport smooth spinors and connections along it, and that `K` is a smooth bundle
-when `J` is smooth.
+when the vector bundle, its metric and `J` are smooth.
 
-In the unitary frame bundle `P` of `J`, the isomorphism is
-`[[([p, 1], q), 1], 1] ↦ [([p, 1], [p, 1] ⊗ [q, 1]), 1]`. Both sides are smooth in
-`(p, q) ∈ P ×_X E`, since `P` is a principal bundle for the Lie group `U(2)` and the characters
-defining `s_ω` and `K` are smooth. An equivariant map is smooth when its composite with one smooth
-map of fibres is (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_of_comp`). The inverse is smooth
-by `TauCeti.PrincipalBundle.contMDiff_symm_of_equivariant`.
+Taubes's isomorphism is the equivalence `conj (s ⊗ E) ≃ s ⊗ (L⁻¹ ⊗ E⁻¹)`, smooth for every `Spinᶜ`
+structure `s` (`TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjTwistEquivTwist`),
+followed by the twist of `s_ω` by `L⁻¹ ⊗ E⁻¹ ≃ K ⊗ E⁻¹`. Twisting and extending the structure group
+preserve smooth equivalences, so it remains to see that `L⁻¹ ≃ K` is smooth. In the unitary frame
+bundle `P` of `J`, it is `[[p, 1], 1] ↦ [p, 1]`. Both sides are smooth in `p`, since `P` is a
+principal bundle for the Lie group `U(2)` and the homomorphisms defining `s_ω`, `L⁻¹` and `K` are
+smooth. An equivariant map is smooth when its composite with one smooth map of fibres is
+(`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_of_comp`). The inverses are smooth by
+`TauCeti.PrincipalBundle.contMDiff_symm_of_equivariant`.
 
 Smoothness of the equivalences refers to the charts of the total spaces through the fibres and
-needs no smoothness of `J`. When `J` is smooth, the bundles compared are smooth.
+needs no smoothness of `J`. When the vector bundle, its metric, `J` and `E` are smooth, the bundles
+compared are smooth.
 
 ## Main results
 
 * `TauCeti.OrthonormalFrameBundle.contMDiffFiberBundle_canonicalBundle`: the canonical circle bundle
   of a `C^n` complex structure `J` is `C^n`, `n ≤ ∞`.
+* `TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_inverseDeterminantBundleEquivCanonicalBundle`:
+  the equivalence `L⁻¹ ≃ K` is smooth.
 * `TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_chargeConjEquivTwistCanonicalBundle`:
   the equivalence `conj s_ω ≃ s_ω ⊗ K` is smooth.
 * `TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_chargeConjTwistEquivTwistCanonicalBundle`:
@@ -79,6 +85,9 @@ local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
 local notation "IO" => Unitary.model (ℝ⁴ →L[ℝ] ℝ⁴)
 local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
+/-- The inverse determinant character `Spinᶜ(4) → U(1)`, `g ↦ (det g)⁻¹`, is continuous. -/
+local notation "hδ" => spinCGroup.continuous_inv_det (realCliffordForm 4 0) hpos
+
 namespace OrthonormalFrameBundle
 
 variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
@@ -111,35 +120,17 @@ theorem contMDiffFiberBundle_canonicalBundle {n : ℕ∞ω} [ENat.LEInfty n]
     (hJs : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
       fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E)) :
     ContMDiffFiberBundle n Circle (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂) IB (𝓡 1) := by
-  let d := centralizerLieSubgroupData J₀
+  let d := centralizerEmbeddedLieSubgroupData J₀
   let := d.chartedSpace
   have := d.lieGroup
   have := contMDiffFiberBundle_unitaryFrameLift hJ hJ₂ hJ₀ hF hJs d
   exact Extend.contMDiffFiberBundle _
     ((contMDiff_canonicalLineCharacter hJ₀ e h₀ h₂ d).of_le ENat.LEInfty.out)
 
-/-! ### Charge conjugation of the canonical `Spinᶜ` structure -/
-
-section UnitaryFrames
-
-variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  (d : Lie.EmbeddedLieSubgroupData IO (Subgroup.centralizer {J₀}) E')
-
-/-- The canonical map `p ↦ [p, 1]` from the unitary frame bundle to the principal bundle of the
-canonical `Spinᶜ` structure is smooth. -/
-theorem contMDiff_fiberwiseMap_canonicalSpinCStructureInl :
-    letI := d.chartedSpace
-    ContMDiff (IB.prod 𝓘(ℝ, E')) (IB.prod IC) ∞
-      (fiberwiseMap (F := Subgroup.centralizer {J₀}) (F' := SpinC)
-        fun x (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) ↦
-          canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p) := by
-  let := d.chartedSpace
-  exact Extend.contMDiff_fiberwiseMap_inl (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
-    (contMDiff_unitarySpinCLift hJ₀ e h₀ h₂ d)
-
 /-- The canonical map `p ↦ [p, 1]` from the unitary frame bundle to the canonical circle bundle is
-smooth. -/
-theorem contMDiff_fiberwiseMap_canonicalBundleInl :
+smooth, for any data of `U(ℝ⁴, J₀)` as an embedded Lie subgroup. -/
+theorem contMDiff_fiberwiseMap_inl_canonicalBundle {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] (d : Lie.EmbeddedLieSubgroupData IO (Subgroup.centralizer {J₀}) E') :
     letI := d.chartedSpace
     ContMDiff (IB.prod 𝓘(ℝ, E')) (IB.prod (𝓡 1)) ∞
       (fiberwiseMap (F := Subgroup.centralizer {J₀}) (F' := Circle)
@@ -147,28 +138,39 @@ theorem contMDiff_fiberwiseMap_canonicalBundleInl :
   let := d.chartedSpace
   exact Extend.contMDiff_fiberwiseMap_inl hκ (contMDiff_canonicalLineCharacter hJ₀ e h₀ h₂ d)
 
-end UnitaryFrames
+/-- **The equivalence `L⁻¹ ≃ K` is smooth**, from the inverse determinant bundle of the canonical
+`Spinᶜ` structure to the canonical circle bundle. -/
+theorem contMDiff_fiberwiseMap_inverseDeterminantBundleEquivCanonicalBundle :
+    ContMDiff (IB.prod (𝓡 1)) (IB.prod (𝓡 1)) ∞ (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦
+      (inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂).toEquiv x) := by
+  let d := centralizerEmbeddedLieSubgroupData J₀
+  let := d.chartedSpace
+  have := d.lieGroup
+  -- On `[[p, 1], 1]` the equivalence is `p ↦ [p, 1]`.
+  refine contMDiff_fiberwiseMap_of_comp contMDiff_id
+    (fun x q g ↦
+      (inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂).map_smul x q g)
+    ((Extend.contMDiff_fiberwiseMap_inl (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P)
+      hδ (contMDiff_real_inv_det 4 hpos)).fiberwiseMap_comp
+        (contMDiff_fiberwiseMap_canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ d)) ?_
+  convert contMDiff_fiberwiseMap_inl_canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ d using 2
+  funext x p
+  exact inverseDeterminantBundleEquivCanonicalBundle_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ p
+
+/-! ### Charge conjugation of the canonical `Spinᶜ` structure -/
 
 /-- **The equivalence `conj s_ω ≃ s_ω ⊗ K` is smooth.** -/
 theorem contMDiff_fiberwiseMap_chargeConjEquivTwistCanonicalBundle :
     ContMDiff (IB.prod IC) (IB.prod IC) ∞ (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦
       (chargeConjEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂).toEquiv x) := by
-  let d := centralizerLieSubgroupData J₀
-  let := d.chartedSpace
-  have := d.lieGroup
-  let s := canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
-  have hσ := contMDiff_fiberwiseMap_canonicalSpinCStructureInl (IB := IB) hJ hJ₂ hJ₀ hF e h₀ h₂ d
-  refine contMDiff_fiberwiseMap_of_comp contMDiff_id
-    (fun x q g ↦ (chargeConjEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂).map_smul x q g)
-    (s.contMDiff_fiberwiseMap_chargeConjInl.fiberwiseMap_comp hσ) ?_
-  -- On `[[p, 1], 1]` the equivalence is `p ↦ [([p, 1], [p, 1]), 1]`.
-  convert (s.contMDiff_fiberwiseMap_twistInl
-    (L := canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)).fiberwiseMap_comp
-    (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
-      ⟨hσ, contMDiff_fiberwiseMap_canonicalBundleInl hJ hJ₂ hJ₀ hF e h₀ h₂ d⟩) using 2
-  funext x p
-  simp only [Function.comp_apply, SpinCStructure.twistInl_def, SpinCStructure.chargeConjInl_def]
-  exact chargeConjEquivTwistCanonicalBundle_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ p
+  rw [chargeConjEquivTwistCanonicalBundle_def]
+  simp only [OrthonormalFrameLift.Equiv.trans_toEquiv, _root_.Equiv.coe_trans]
+  refine (SpinCStructure.contMDiff_fiberwiseMap_twistEquiv ?_
+    (contMDiff_fiberwiseMap_inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)
+    ).fiberwiseMap_comp
+      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).contMDiff_fiberwiseMap_chargeConjEquivTwist
+  simpa only [OrthonormalFrameLift.Equiv.refl_toEquiv] using
+    ManifoldTotalSpace.contMDiff_fiberwiseMap_refl
 
 variable (Q : X → Type) [TopologicalSpace (TotalSpace Circle Q)] [∀ x, TopologicalSpace (Q x)]
   [FiberBundle Circle Q] [∀ x, MulAction Circleᵐᵒᵖ (Q x)] [PrincipalBundle Circle Q]
@@ -177,64 +179,30 @@ variable (Q : X → Type) [TopologicalSpace (TotalSpace Circle Q)] [∀ x, Topol
 theorem contMDiff_fiberwiseMap_chargeConjTwistEquivTwistCanonicalBundle :
     ContMDiff (IB.prod IC) (IB.prod IC) ∞ (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦
       (chargeConjTwistEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ Q).toEquiv x) := by
-  let d := centralizerLieSubgroupData J₀
-  let := d.chartedSpace
-  have := d.lieGroup
-  let s := canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
-  let I₀ := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := IO) (Subgroup.centralizer {J₀})).toSubmodule)
-  -- The canonical maps from the fibre product of the unitary frame bundle and `Q` to `s_ω` and `K`.
-  have hp := FiberProd.contMDiff_fiberwiseMap_fst (n := ∞) (IB := IB) (IG := I₀)
-    (IH := 𝓡 1) (G := Subgroup.centralizer {J₀}) (H := Circle)
-    (P := (unitaryFrameLift hJ hJ₂ hJ₀ hF).P) (Q := Q)
-  have hq := FiberProd.contMDiff_fiberwiseMap_snd (n := ∞) (IB := IB) (IG := I₀)
-    (IH := 𝓡 1) (G := Subgroup.centralizer {J₀}) (H := Circle)
-    (P := (unitaryFrameLift hJ hJ₂ hJ₀ hF).P) (Q := Q)
-  have hσ := (contMDiff_fiberwiseMap_canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂
-    d).fiberwiseMap_comp hp
-  have hK := (contMDiff_fiberwiseMap_canonicalBundleInl hJ hJ₂ hJ₀ hF e h₀ h₂
-    d).fiberwiseMap_comp hp
-  refine contMDiff_fiberwiseMap_of_comp contMDiff_id
-    (fun x q g ↦
-      (chargeConjTwistEquivTwistCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ Q).map_smul x q g)
-    ((s.twist Q).contMDiff_fiberwiseMap_chargeConjInl.fiberwiseMap_comp
-      (s.contMDiff_fiberwiseMap_twistInl.fiberwiseMap_comp
-        (FiberProd.contMDiff_fiberwiseMap_mk_iff.2 ⟨hσ, hq⟩))) ?_
-  -- On `[[([p, 1], q), 1], 1]` it is `(p, q) ↦ [([p, 1], [p, 1] ⊗ [q, 1]), 1]`.
-  convert (s.contMDiff_fiberwiseMap_twistInl
-    (L := Tensor Circle (canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂) (Inverse Circle Q))
-    ).fiberwiseMap_comp (FiberProd.contMDiff_fiberwiseMap_mk_iff.2 ⟨hσ,
-      contMDiff_fiberwiseMap_tensorMk.fiberwiseMap_comp (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
-        ⟨hK, contMDiff_fiberwiseMap_inverseInl.fiberwiseMap_comp hq⟩)⟩) using 2
-  funext x z
-  simp only [Function.comp_apply, SpinCStructure.twistInl_def, Tensor.mk_def, FiberProd.fst_mk,
-    FiberProd.snd_mk]
-  refine (congrArg _ (SpinCStructure.chargeConjInl_def (s.twist Q) x _)).trans ?_
-  exact chargeConjTwistEquivTwistCanonicalBundle_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ Q z.fst z.snd
+  rw [chargeConjTwistEquivTwistCanonicalBundle_def]
+  simp only [OrthonormalFrameLift.Equiv.trans_toEquiv, _root_.Equiv.coe_trans]
+  -- The second factor is the twist by the tensor product of `L⁻¹ ≃ K` with the identity of `E⁻¹`.
+  refine (SpinCStructure.contMDiff_fiberwiseMap_twistEquiv ?_
+    (PrincipalBundle.Equiv.contMDiff_fiberwiseMap_extend
+      (PrincipalBundle.Equiv.contMDiff_fiberwiseMap_fiberProd
+        (contMDiff_fiberwiseMap_inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂)
+        ManifoldTotalSpace.contMDiff_fiberwiseMap_refl) _ (contMDiff_mul (𝓡 1) ∞))
+    ).fiberwiseMap_comp
+      (SpinCStructure.contMDiff_fiberwiseMap_chargeConjTwistEquivTwist Q
+        (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂))
+  simpa only [OrthonormalFrameLift.Equiv.refl_toEquiv] using
+    ManifoldTotalSpace.contMDiff_fiberwiseMap_refl
 
 /-- **The equivalence `s_ω ⊗ (K ⊗ (K ⊗ E⁻¹)⁻¹) ≃ s_ω ⊗ E` is smooth.** -/
 theorem contMDiff_fiberwiseMap_twistTensorInverseTensorInverseEquiv :
     ContMDiff (IB.prod IC) (IB.prod IC) ∞ (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦
       (twistTensorInverseTensorInverseEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ Q).toEquiv x) := by
-  let s := canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
-  let K := canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂
-  refine contMDiff_fiberwiseMap_of_comp contMDiff_id
-    (fun x q g ↦ (twistTensorInverseTensorInverseEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ Q).map_smul x q g)
-    (s.contMDiff_fiberwiseMap_twistInl
-      (L := Tensor Circle K (Inverse Circle (Tensor Circle K (Inverse Circle Q))))) ?_
-  -- On `[(y, t), 1]` it is `(y, t) ↦ [(y, ε t), 1]`, for `ε : K ⊗ (K ⊗ E⁻¹)⁻¹ ≃ E`.
-  convert (s.contMDiff_fiberwiseMap_twistInl (L := Q)).fiberwiseMap_comp
-    (PrincipalBundle.Equiv.contMDiff_fiberwiseMap_fiberProd (φ := .refl SpinC s.P)
-      ManifoldTotalSpace.contMDiff_fiberwiseMap_refl
-      (contMDiff_fiberwiseMap_tensorInverseTensorInverseEquiv (Q := K) (R := Q))) using 2
-  funext x z
-  -- Write `t = k ⊗ [k ⊗ [q, 1], 1]` for a point `k` of `K`, with `q = ε t`.
-  obtain ⟨k⟩ : Nonempty (K x) := nonempty_fiber_of_nonempty Circle K x
-  obtain ⟨y, t, rfl⟩ : ∃ y t, z = FiberProd.mk y t := ⟨z.fst, z.snd, (FiberProd.mk_fst_snd z).symm⟩
-  obtain ⟨q, rfl⟩ := ((tensorInverseTensorInverseEquiv K Q).toEquiv x).symm.surjective t
-  simp only [Function.comp_apply, SpinCStructure.twistInl_def,
-    PrincipalBundle.Equiv.fiberProd_toEquiv_mk, _root_.Equiv.apply_symm_apply]
-  rw [tensorInverseTensorInverseEquiv_toEquiv_symm_apply k q]
-  exact twistTensorInverseTensorInverseEquiv_toEquiv_inl hJ hJ₂ hJ₀ hF e h₀ h₂ Q y k q
+  rw [twistTensorInverseTensorInverseEquiv_def]
+  refine SpinCStructure.contMDiff_fiberwiseMap_twistEquiv ?_
+    (contMDiff_fiberwiseMap_tensorInverseTensorInverseEquiv
+      (P := canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂) (Q := Q))
+  simpa only [OrthonormalFrameLift.Equiv.refl_toEquiv] using
+    ManifoldTotalSpace.contMDiff_fiberwiseMap_refl
 
 end OrthonormalFrameBundle
 

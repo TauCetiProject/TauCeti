@@ -26,7 +26,9 @@ Conversely, fibrewise maps `φ : R → P` and `ψ : R → Q` from a third bundle
 `r ↦ (φ r, ψ r)` into the fibre product, which is smooth exactly when `φ` and `ψ` are
 (`TauCeti.PrincipalBundle.FiberProd.contMDiff_fiberwiseMap_mk_iff`), and equivariant along
 `(ρ, χ) : K →* G × H` when `φ` is equivariant along `ρ` and `ψ` along `χ`
-(`TauCeti.PrincipalBundle.FiberProd.fiberwiseMap_mk_op_smul`).
+(`TauCeti.PrincipalBundle.FiberProd.fiberwiseMap_mk_op_smul`). In particular, fibre products of
+`C^n` equivalences of principal bundles are `C^n`
+(`TauCeti.PrincipalBundle.Equiv.contMDiff_fiberwiseMap_fiberProd`).
 -/
 
 public section
@@ -177,3 +179,27 @@ theorem fiberwiseMap_mk_op_smul {K : Type*} [Group K] {R : B → Type*}
       simp only [hφ, hψ, unop_op, MonoidHom.prod_apply, op_smul_mk]) (op k) x
 
 end TauCeti.PrincipalBundle.FiberProd
+
+namespace TauCeti.PrincipalBundle.Equiv
+
+variable [Group G] [Group H] {P' Q' : B → Type*}
+  [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
+  [TopologicalSpace (TotalSpace G P')] [∀ b, TopologicalSpace (P' b)] [FiberBundle G P']
+  [∀ b, MulAction Gᵐᵒᵖ (P' b)]
+  [TopologicalSpace (TotalSpace H Q')] [∀ b, TopologicalSpace (Q' b)] [FiberBundle H Q']
+  [∀ b, MulAction Hᵐᵒᵖ (Q' b)]
+
+/-- **Fibre products of `C^n` equivalences are `C^n`**: the equivalence `(p, q) ↦ (φ p, ψ q)` is
+`C^n` when `φ` and `ψ` are. -/
+theorem contMDiff_fiberwiseMap_fiberProd {φ : Equiv G P P'} {ψ : Equiv H Q Q'}
+    (hφ : ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) fun b ↦ φ.toEquiv b))
+    (hψ : ContMDiff (IB.prod IH) (IB.prod IH) n
+      (fiberwiseMap (F := H) (F' := H) fun b ↦ ψ.toEquiv b)) :
+    ContMDiff (IB.prod (IG.prod IH)) (IB.prod (IG.prod IH)) n
+      (fiberwiseMap (F := G × H) (F' := G × H) fun b ↦ (φ.fiberProd ψ).toEquiv b) :=
+  FiberProd.contMDiff_fiberwiseMap_mk_iff.2
+    ⟨hφ.fiberwiseMap_comp FiberProd.contMDiff_fiberwiseMap_fst,
+      hψ.fiberwiseMap_comp FiberProd.contMDiff_fiberwiseMap_snd⟩
+
+end TauCeti.PrincipalBundle.Equiv
