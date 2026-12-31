@@ -17,8 +17,8 @@ import TauCeti.RingTheory.Length.Support
 
 For an ideal `I` of a commutative ring `A` and a prime `p` of `A`, the length of `A_p ⧸ I A_p` over
 the local ring `A_p` measures the subscheme `V(I)` of `Spec A` near `p`. It is zero exactly when
-`p` does not lie on `V(I)`, and over a Noetherian ring it is finite and nonzero exactly when `p` is
-the generic point of an irreducible component of `V(I)`. For a closed point `p` this is the
+`p` does not lie on `V(I)`, and if `A ⧸ I` is Noetherian it is finite and nonzero exactly when `p`
+is the generic point of an irreducible component of `V(I)`. For a closed point `p` this is the
 multiplicity of an isolated point of `V(I)`; for a minimal prime `p` of `I` it is the multiplicity
 of the component `V(p)` in `V(I)`.
 
@@ -31,7 +31,7 @@ of the component `V(p)` in `V(I)`.
 * `Ideal.localMultiplicity_eq_length_localizedModule`: the multiplicity is the length of the
   localization at `p` of the `A`-module `A ⧸ I`.
 * `Ideal.localMultiplicity_eq_zero_iff`: the multiplicity vanishes exactly off `V(I)`.
-* `Ideal.localMultiplicity_ne_top_iff`: over a Noetherian ring and at a prime `p ⊇ I`, the
+* `Ideal.localMultiplicity_ne_top_iff`: if `A ⧸ I` is Noetherian, at a prime `p ⊇ I` the
   multiplicity is finite if and only if `p` is minimal over `I`.
 * `Ideal.localMultiplicity_map_of_surjective`: for a surjection `f : A →+* B`, the multiplicity of
   `I B` at a prime of `B` is the multiplicity of `I + ker f` at its preimage in `A`.
@@ -89,25 +89,6 @@ theorem mem_minimalPrimes_of_localMultiplicity_ne_top (hIp : I ≤ p.asIdeal)
   rwa [IsLocalization.minimalPrimes_map p.asIdeal.primeCompl, Set.mem_preimage,
     Localization.AtPrime.under_maximalIdeal] at this
 
-/-- Over a Noetherian ring, the local multiplicity of `I` is finite at the minimal primes of `I`. -/
-theorem localMultiplicity_ne_top_of_mem_minimalPrimes [IsNoetherianRing A]
-    (h : p.asIdeal ∈ I.minimalPrimes) : I.localMultiplicity p ≠ ⊤ := by
-  have hfin := Module.isFiniteLength_localizedModule_of_mem_minimalPrimes
-    (M := A ⧸ I) (by rwa [Ideal.annihilator_quotient])
-  rwa [localMultiplicity_eq_length_localizedModule, Module.length_ne_top_iff]
-
-/-- Over a Noetherian ring and at a prime containing `I`, the local multiplicity of `I` is finite
-if and only if the prime is minimal over `I`. -/
-theorem localMultiplicity_ne_top_iff [IsNoetherianRing A] (hIp : I ≤ p.asIdeal) :
-    I.localMultiplicity p ≠ ⊤ ↔ p.asIdeal ∈ I.minimalPrimes :=
-  ⟨mem_minimalPrimes_of_localMultiplicity_ne_top hIp, localMultiplicity_ne_top_of_mem_minimalPrimes⟩
-
-/-- Over a Noetherian ring, a minimal prime of `I` has positive multiplicity as a natural number. -/
-theorem toNat_localMultiplicity_pos [IsNoetherianRing A] (h : p.asIdeal ∈ I.minimalPrimes) :
-    0 < (I.localMultiplicity p).toNat := by
-  rw [pos_iff_ne_zero, Ne, ENat.toNat_eq_zero, not_or]
-  exact ⟨by simpa using h.1.2, localMultiplicity_ne_top_of_mem_minimalPrimes h⟩
-
 /-- Along a surjection `f : A →+* B`, the local multiplicity of `I B` at a prime `q` of `B` is the
 local multiplicity of `I + ker f` at the preimage of `q`. -/
 theorem localMultiplicity_map_of_surjective {B : Type*} [CommRing B] {f : A →+* B}
@@ -131,5 +112,33 @@ theorem localMultiplicity_map_of_surjective {B : Type*} [CommRing B] {f : A →+
     ← Module.length_localizedModule_under_of_surjective (B ⧸ I.map f) hf q.asIdeal]
   exact IsLocalizedModule.length_eq_length_localizedModule (q.asIdeal.under A).primeCompl
     (LocalizedModule.mkLinearMap (q.asIdeal.under A).primeCompl (B ⧸ I.map f) ∘ₗ e.toLinearMap)
+
+/-- If `A ⧸ I` is Noetherian, the local multiplicity of `I` is finite at the minimal primes of
+`I`. -/
+theorem localMultiplicity_ne_top_of_mem_minimalPrimes [IsNoetherianRing (A ⧸ I)]
+    (h : p.asIdeal ∈ I.minimalPrimes) : I.localMultiplicity p ≠ ⊤ := by
+  -- `p` is the preimage of a minimal prime `q` of `A ⧸ I`, at which the zero ideal has the same
+  -- multiplicity
+  rw [Ideal.minimalPrimes_eq_comap] at h
+  obtain ⟨q, hq, hqp⟩ := h
+  obtain rfl : PrimeSpectrum.comap (Ideal.Quotient.mk I) ⟨q, hq.1.1⟩ = p := PrimeSpectrum.ext hqp
+  have key := localMultiplicity_map_of_surjective Ideal.Quotient.mk_surjective I ⟨q, hq.1.1⟩
+  rw [Ideal.mk_ker, sup_idem, Ideal.map_quotient_self] at key
+  have hfin := Module.isFiniteLength_localizedModule_of_mem_minimalPrimes
+    (M := (A ⧸ I) ⧸ (⊥ : Ideal (A ⧸ I))) (by rwa [Ideal.annihilator_quotient])
+  rwa [← key, localMultiplicity_eq_length_localizedModule, Module.length_ne_top_iff]
+
+/-- If `A ⧸ I` is Noetherian, the local multiplicity of `I` at a prime containing `I` is finite if
+and only if the prime is minimal over `I`. -/
+theorem localMultiplicity_ne_top_iff [IsNoetherianRing (A ⧸ I)] (hIp : I ≤ p.asIdeal) :
+    I.localMultiplicity p ≠ ⊤ ↔ p.asIdeal ∈ I.minimalPrimes :=
+  ⟨mem_minimalPrimes_of_localMultiplicity_ne_top hIp, localMultiplicity_ne_top_of_mem_minimalPrimes⟩
+
+/-- If `A ⧸ I` is Noetherian, a minimal prime of `I` has positive multiplicity as a natural
+number. -/
+theorem toNat_localMultiplicity_pos [IsNoetherianRing (A ⧸ I)]
+    (h : p.asIdeal ∈ I.minimalPrimes) : 0 < (I.localMultiplicity p).toNat := by
+  rw [pos_iff_ne_zero, Ne, ENat.toNat_eq_zero, not_or]
+  exact ⟨by simpa using h.1.2, localMultiplicity_ne_top_of_mem_minimalPrimes h⟩
 
 end Ideal

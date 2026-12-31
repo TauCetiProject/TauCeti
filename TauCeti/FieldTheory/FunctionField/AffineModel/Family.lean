@@ -324,15 +324,15 @@ private theorem finrank_mul_toNat_localMultiplicity_eq_finsum_of_isMaximal
 
 /-- **The multiplicity of a fibre at a minimal prime as a sum of orders at places.** Let `p` be a
 prime minimal over `I + (t - ε)`, that is, the generic point of an irreducible component of the
-fibre `t = ε`, for instance an isolated closed point of the fibre. Let `t - ε` be a nonzerodivisor
-on `A_p ⧸ I A_p`.
+fibre `t = ε`, for instance an isolated closed point of the fibre. If `p` is closed, suppose that
+`t - ε` is a nonzerodivisor on `A_p ⧸ I A_p`.
 The multiplicity of the fibre at `p` times the residue degree `[A ⧸ p : k]` is the sum, over the
 horizontal components `V(q)`, of the multiplicity of `V(I)` along `V(q)` times the sum of the orders
 of `t - ε` at the places of `V(q)` centred at `p`, weighted by the degrees of the places.
 If `p` is not closed, its residue degree is infinite and counts as zero, and both sides vanish. -/
 theorem finrank_mul_toNat_localMultiplicity_eq_finsum {p : PrimeSpectrum A}
     (hp : p.asIdeal ∈ (I ⊔ Ideal.span {t - algebraMap k A ε}).minimalPrimes)
-    (hreg : IsSMulRegular (Localization.AtPrime p.asIdeal ⧸
+    (hreg : p.asIdeal.IsMaximal → IsSMulRegular (Localization.AtPrime p.asIdeal ⧸
         I.map (algebraMap A (Localization.AtPrime p.asIdeal)))
       (algebraMap A (Localization.AtPrime p.asIdeal) (t - algebraMap k A ε))) :
     (Module.finrank k (A ⧸ p.asIdeal) : ℤ) *
@@ -343,7 +343,7 @@ theorem finrank_mul_toNat_localMultiplicity_eq_finsum {p : PrimeSpectrum A}
           (P.degree : ℤ) *
             P.ord (algebraMap A (FractionRing (A ⧸ q.asIdeal)) (t - algebraMap k A ε)) := by
   by_cases hmax : p.asIdeal.IsMaximal
-  · exact finrank_mul_toNat_localMultiplicity_eq_finsum_of_isMaximal hp hreg
+  · exact finrank_mul_toNat_localMultiplicity_eq_finsum_of_isMaximal hp (hreg hmax)
   have hfin : ¬Module.Finite k (A ⧸ p.asIdeal) := fun _ ↦ hmax <|
     Ideal.Quotient.maximal_of_isField _ <|
       isField_of_isIntegral_of_isField' (Field.toIsField k)
@@ -361,14 +361,15 @@ theorem finrank_mul_toNat_localMultiplicity_eq_finsum {p : PrimeSpectrum A}
 variable (I) in
 /-- **Conservation of number**, for a finite set `s` of primes minimal over `I + (t - ε)`, that is,
 of generic points of irreducible components of the fibre `t = ε`, for instance isolated closed
-points of the fibre, at which `t - ε` is a nonzerodivisor on `V(I)`: the multiplicities of the fibre
-at the points of `s`, weighted by the residue degrees, and the orders of `t - ε` at its zeros on the
-horizontal components not centred at a point of `s`, weighted by the degrees of the places and the
-multiplicities of the components, add up to the horizontal degree. The points of `s` that are not
-closed contribute zero, since their residue degrees are infinite and count as zero. -/
+points of the fibre, such that `t - ε` is a nonzerodivisor on `V(I)` at the closed points in `s`:
+the multiplicities of the fibre at the points of `s`, weighted by the residue degrees, and the
+orders of `t - ε` at its zeros on the horizontal components not centred at a point of `s`, weighted
+by the degrees of the places and the multiplicities of the components, add up to the horizontal
+degree. The points of `s` that are not closed contribute zero, since their residue degrees are
+infinite and count as zero. -/
 theorem sum_finrank_mul_toNat_localMultiplicity_add_finsum (s : Finset (PrimeSpectrum A))
     (hs : ∀ p ∈ s, p.asIdeal ∈ (I ⊔ Ideal.span {t - algebraMap k A ε}).minimalPrimes)
-    (hreg : ∀ p ∈ s, IsSMulRegular (Localization.AtPrime p.asIdeal ⧸
+    (hreg : ∀ p ∈ s, p.asIdeal.IsMaximal → IsSMulRegular (Localization.AtPrime p.asIdeal ⧸
         I.map (algebraMap A (Localization.AtPrime p.asIdeal)))
       (algebraMap A (Localization.AtPrime p.asIdeal) (t - algebraMap k A ε))) :
     ∑ p ∈ s, (Module.finrank k (A ⧸ p.asIdeal) : ℤ) *
@@ -429,7 +430,7 @@ theorem isolatedFiberLength_add_finsum (hreg : IsRegularAtIsolatedPoints I t ε)
   have hs := finite_setOf_isMaximal_and_mem_minimalPrimes_sup I t ε
   have key := I.sum_finrank_mul_toNat_localMultiplicity_add_finsum (ε := ε) hs.toFinset
     (fun p hp ↦ (hs.mem_toFinset.mp hp).2)
-    fun p hp ↦ hreg p (hs.mem_toFinset.mp hp).1 (hs.mem_toFinset.mp hp).2
+    fun p hp hmax ↦ hreg p hmax (hs.mem_toFinset.mp hp).2
   have hlost (q : PrimeSpectrum A) (P : Place k (FractionRing (A ⧸ q.asIdeal))) :
       (0 < P.ord (algebraMap A (FractionRing (A ⧸ q.asIdeal)) (t - algebraMap k A ε)) ∧
         ∀ p ∈ hs.toFinset, ¬P.integers.IsCenteredAt p.asIdeal) = IsLostZero I t ε q P :=

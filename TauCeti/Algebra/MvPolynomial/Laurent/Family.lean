@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.Specialization
 public import TauCeti.Algebra.MvPolynomial.Laurent.TorusMultiplicity
 public import TauCeti.FieldTheory.FunctionField.AffineModel.Family
 public import TauCeti.FieldTheory.FunctionField.Place.Degree
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.FieldTheory.FunctionField.Place.Center
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
@@ -33,11 +34,11 @@ zeros of `h_0` are isolated, the second cannot happen at `ε = 0`, and the first
 branches at infinity (`TauCeti.LaurentRing.branchWeight`). This gives the two results of the file:
 if no branch of the family over `0` escapes to infinity, then `h_0` has at least as many zeros as
 every `h_ε` has isolated ones, where a zero of `h_0` that is not isolated has multiplicity `⊤`; if
-the family has a rational section `ψ` that escapes to infinity over `0`, and at some `ε₁` the
-coordinates of `ψ` have nonzero values and the zero set of `h_{ε₁}` is finite, then `h_0` has
-strictly fewer isolated zeros than some `h_ε`.
-The condition at `ε₁` ensures that `ψ` passes through an isolated zero of `h_{ε₁}`; a section inside
-a positive-dimensional family of zeros can escape without any isolated zero being lost.
+the family has a rational section `ψ` that escapes to infinity over `0` and passes through an
+isolated zero of some `h_{ε₁}`, then `h_0` has strictly fewer isolated zeros than some `h_ε`.
+The section passes through such a zero if its coordinates have nonzero values at `ε₁` and the zero
+set of `h_{ε₁}` is finite; a section inside a positive-dimensional family of zeros can escape
+without any isolated zero being lost.
 
 The common zeros of `h` form a scheme over the affine line, to whose fibres the conservation of
 number of `TauCeti/FieldTheory/FunctionField/AffineModel/Family.lean` applies.
@@ -62,15 +63,18 @@ number of `TauCeti/FieldTheory/FunctionField/AffineModel/Family.lean` applies.
   variables, `X - ε` is regular at the isolated points of the fibre over `ε`.
 * `TauCeti.LaurentRing.exists_isCenteredAt_familyPoint`: a rational place over `ε` at which the
   coordinates have order zero is centred at a point of the torus.
+* `AlgHom.exists_ker_le_familyPoint`: over any field, a rational section whose coordinates have
+  nonzero values at `ε` passes through a point `familyPoint ε x`.
 * `TauCeti.LaurentRing.exists_isolatedTorusRootCount_specialize_le_and_finite`: the isolated root
   count of `h_ε` is bounded by its value for general `ε`, which it takes outside a finite set.
 * `TauCeti.LaurentRing.isolatedTorusRootCount_le_of_branchWeight_eq_zero`: if every branch killing
   `h` over `0` has weight `0`, no `h_ε` has more isolated zeros than `h_0` has zeros, counted with
   multiplicity.
-* `TauCeti.LaurentRing.exists_isolatedTorusRootCount_lt_of_ratFunc`: a rational section of the
-  family that escapes to infinity over `0`, and whose coordinates have nonzero values at some `ε₁`
-  for which `h_{ε₁}` has finitely many zeros, forces some `h_ε` to have more isolated zeros than
-  `h_0`.
+* `TauCeti.LaurentRing.exists_isolatedTorusRootCount_lt_of_ker_le_familyPoint`: a rational section
+  of the family that escapes to infinity over `0`, and that passes through a zero of finite
+  multiplicity of some `h_{ε₁}`, forces some `h_ε` to have more isolated zeros than `h_0`.
+* `TauCeti.LaurentRing.exists_isolatedTorusRootCount_lt_of_ratFunc`: this applies if the coordinates
+  of the section have nonzero values at some `ε₁` for which `h_{ε₁}` has finitely many zeros.
 
 ## References
 
@@ -219,6 +223,36 @@ theorem exists_isCenteredAt_familyPoint {F : Type*} [Field F] [Algebra k F]
   obtain ⟨x, hx⟩ := χ.exists_familyPoint_eq_ker hε
   exact ⟨x, by rwa [hx]⟩
 
+/-- **Specialization of a rational section.** Let `ψ` be a `k`-algebra map to `k(X)` that sends the
+parameter to `X`, that is, a rational section of the torus over the affine line. If all coordinates
+of `ψ` have nonzero values at `ε`, the closure of the section passes through a point of the torus in
+the fibre over `ε`. -/
+theorem _root_.AlgHom.exists_ker_le_familyPoint (ψ : LaurentRing k[X] K →ₐ[k] RatFunc k)
+    (hX : ψ (single 0 Polynomial.X) = RatFunc.X) {ε : k}
+    (hε : ∀ i, RatFunc.eval (RingHom.id k) ε (ψ (X i)) ≠ 0) :
+    ∃ x, RingHom.ker (ψ : LaurentRing k[X] K →+* RatFunc k) ≤ (familyPoint ε x).asIdeal := by
+  -- the place `X = ε` of `k(X)` is centred at a point of the torus
+  let := (ψ : LaurentRing k[X] K →+* RatFunc k).toAlgebra
+  have hψmap (a : LaurentRing k[X] K) : algebraMap (LaurentRing k[X] K) (RatFunc k) a = ψ a := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
+  have : IsScalarTower k (LaurentRing k[X] K) (RatFunc k) :=
+    .of_algebraMap_eq fun c ↦ by rw [hψmap, ψ.commutes]
+  let P := Place.adicOfIrreducible (irreducible_X_sub_C ε)
+  have hT : P.valuation (algebraMap (LaurentRing k[X] K) (RatFunc k)
+      (single 0 Polynomial.X - algebraMap k _ ε)) < 1 := by
+    have hsub : ψ (single 0 Polynomial.X - algebraMap k _ ε) = RatFunc.X - RatFunc.C ε := by
+      rw [map_sub, hX, ψ.commutes, RatFunc.algebraMap_eq_C]
+    rw [hψmap, hsub, P.valuation_lt_one_iff_ord_pos (TauCeti.RatFunc.X_sub_C_ne_zero ε),
+      Place.ord_adicOfIrreducible_X_sub_C_self]
+    exact one_pos
+  obtain ⟨x, hx⟩ := exists_isCenteredAt_familyPoint P
+    (Place.degree_adicOfIrreducible_X_sub_C ε) hT fun i ↦ by
+      rw [hψmap]
+      exact RationalSpecialization.ord_adicOfIrreducible_eq_zero_of_eval_ne_zero (hε i)
+  have hle := hx.ker_algebraMap_le
+  rw [RingHom.algebraMap_toAlgebra] at hle
+  exact ⟨x, hle⟩
+
 /-- On the scheme of common zeros of at most as many Laurent polynomials as variables, the function
 `X - ε` is regular at the isolated points of the fibre over `ε`. -/
 theorem isRegularAtIsolatedPoints_span_range [Finite ι] (hι : Nat.card ι ≤ Nat.card K)
@@ -295,25 +329,10 @@ theorem isolatedTorusRootCount_specialize_eq_isolatedFiberLength [IsAlgClosed k]
     · refine Ideal.localMultiplicity_eq_zero_iff.mpr fun hle ↦ hx ⟨isMaximal_familyPoint ε x, ?_⟩
       exact Ideal.mem_minimalPrimes_of_localMultiplicity_ne_top hle htop
 
-variable [IsAlgClosed k] [Finite ι] {h : ι → LaurentRing k[X] K}
+end FiniteVariables
 
-/-- **The isolated root count in a one-parameter family is generically constant, and drops on the
-exceptional fibres.** For a system `h` of at most as many Laurent polynomials as variables with
-coefficients in `k[X]`, there is a number `N` such that every specialization `h_ε` has at most `N`
-isolated common zeros on the torus, counted with multiplicity, and all but finitely many of them
-have exactly `N`. -/
-theorem exists_isolatedTorusRootCount_specialize_le_and_finite (hι : Nat.card ι ≤ Nat.card K)
-    (h : ι → LaurentRing k[X] K) :
-    ∃ N : ℕ, (∀ ε, isolatedTorusRootCount (fun j ↦ specialize ε (h j)) ≤ N) ∧
-      {ε | isolatedTorusRootCount (fun j ↦ specialize ε (h j)) ≠ N}.Finite := by
-  refine ⟨(Ideal.span (Set.range h)).horizontalDegree k (single 0 Polynomial.X), fun ε ↦ ?_, ?_⟩
-  · rw [isolatedTorusRootCount_specialize_eq_isolatedFiberLength]
-    exact_mod_cast Ideal.isolatedFiberLength_le_horizontalDegree
-      (isRegularAtIsolatedPoints_span_range hι h ε)
-  · simpa only [isolatedTorusRootCount_specialize_eq_isolatedFiberLength, Ne, Nat.cast_inj] using
-      Ideal.finite_setOf_isolatedFiberLength_ne (Ideal.span (Set.range h)) (single 0 Polynomial.X)
+variable {h : ι → LaurentRing k[X] K}
 
-omit [Finite K] [IsAlgClosed k] [Finite ι] in
 /-- A common zero of `h_ε` of finite multiplicity is an isolated point of the fibre over `ε`. -/
 theorem familyPoint_mem_minimalPrimes_of_torusMultiplicity_ne_top {ε : k} {x : K → kˣ}
     (hx : ∀ j, aeval x (specialize ε (h j)) = 0)
@@ -326,9 +345,8 @@ theorem familyPoint_mem_minimalPrimes_of_torusMultiplicity_ne_top {ε : k} {x : 
     simp
   · rwa [← torusMultiplicity_specialize]
 
-omit [Finite ι] in
 /-- If `h_ε` has finitely many zeros, each of them is an isolated point of the fibre over `ε`. -/
-theorem familyPoint_mem_minimalPrimes_of_finite {ε : k}
+theorem familyPoint_mem_minimalPrimes_of_finite [IsAlgClosed k] [Finite K] {ε : k}
     (hfin : {x : K → kˣ | ∀ j, aeval x (specialize ε (h j)) = 0}.Finite) {x : K → kˣ}
     (hx : ∀ j, aeval x (specialize ε (h j)) = 0) :
     (familyPoint ε x).asIdeal ∈ (Ideal.span (Set.range h) ⊔
@@ -336,7 +354,39 @@ theorem familyPoint_mem_minimalPrimes_of_finite {ε : k}
   familyPoint_mem_minimalPrimes_of_torusMultiplicity_ne_top hx
     (torusMultiplicity_ne_top_of_finite hfin x)
 
-omit [Finite K] in
+/-- For a system of at most as many equations as variables, a point of finite multiplicity can only
+exist in finitely many variables: otherwise there are no equations, and every point of the torus has
+infinite multiplicity. -/
+private theorem finite_of_torusMultiplicity_ne_top [Finite ι] (hι : Nat.card ι ≤ Nat.card K)
+    {f : ι → LaurentRing k K} {x : K → kˣ} (hx : torusMultiplicity f x ≠ ⊤) : Finite K := by
+  by_contra hK
+  rw [not_finite_iff_infinite] at hK
+  have : IsEmpty ι := Finite.card_eq_zero_iff.mp (by simpa using hι)
+  exact hx (torusMultiplicity_eq_top_of_isEmpty f x)
+
+variable [IsAlgClosed k] [Finite ι]
+
+/-- **The isolated root count in a one-parameter family is generically constant, and drops on the
+exceptional fibres.** For a system `h` of at most as many Laurent polynomials as variables with
+coefficients in `k[X]`, there is a number `N` such that every specialization `h_ε` has at most `N`
+isolated common zeros on the torus, counted with multiplicity, and all but finitely many of them
+have exactly `N`. -/
+theorem exists_isolatedTorusRootCount_specialize_le_and_finite (hι : Nat.card ι ≤ Nat.card K)
+    (h : ι → LaurentRing k[X] K) :
+    ∃ N : ℕ, (∀ ε, isolatedTorusRootCount (fun j ↦ specialize ε (h j)) ≤ N) ∧
+      {ε | isolatedTorusRootCount (fun j ↦ specialize ε (h j)) ≠ N}.Finite := by
+  obtain _ | _ := finite_or_infinite K
+  swap
+  · -- there are no equations, and every point of the torus has infinite multiplicity
+    have : IsEmpty ι := Finite.card_eq_zero_iff.mp (by simpa using hι)
+    exact ⟨0, by simp [isolatedTorusRootCount_def, torusMultiplicity_eq_top_of_isEmpty]⟩
+  refine ⟨(Ideal.span (Set.range h)).horizontalDegree k (single 0 Polynomial.X), fun ε ↦ ?_, ?_⟩
+  · rw [isolatedTorusRootCount_specialize_eq_isolatedFiberLength]
+    exact_mod_cast Ideal.isolatedFiberLength_le_horizontalDegree
+      (isRegularAtIsolatedPoints_span_range hι h ε)
+  · simpa only [isolatedTorusRootCount_specialize_eq_isolatedFiberLength, Ne, Nat.cast_inj] using
+      Ideal.finite_setOf_isolatedFiberLength_ne (Ideal.span (Set.range h)) (single 0 Polynomial.X)
+
 /-- **No zeros are gained if none escape.** Let `h` be a system of at most as many Laurent
 polynomials as variables with coefficients in `k[X]`. Suppose that every branch killing `h`, on
 which the parameter has positive order, has weight `0`, that is, converges in the torus. Then no
@@ -353,13 +403,7 @@ theorem isolatedTorusRootCount_le_of_branchWeight_eq_zero (hι : Nat.card ι ≤
   · obtain ⟨x, hx⟩ := htop
     exact le_top.trans_eq (torusRootCount_eq_top_of_torusMultiplicity_eq_top hx).symm
   push Not at htop
-  -- so there are finitely many variables: otherwise there are no equations, and every point of the
-  -- torus has infinite multiplicity
-  have : Finite K := by
-    by_contra hK
-    rw [not_finite_iff_infinite] at hK
-    have : IsEmpty ι := Finite.card_eq_zero_iff.mp (by simpa using hι)
-    exact htop 1 (torusMultiplicity_eq_top_of_isEmpty _ 1)
+  have : Finite K := finite_of_torusMultiplicity_ne_top hι (htop 1)
   rw [← isolatedTorusRootCount_eq_torusRootCount htop,
     isolatedTorusRootCount_specialize_eq_isolatedFiberLength,
     isolatedTorusRootCount_specialize_eq_isolatedFiberLength,
@@ -390,49 +434,27 @@ theorem isolatedTorusRootCount_le_of_branchWeight_eq_zero (hι : Nat.card ι ≤
 /-- **Zeros escaping to infinity are lost.** Let `h` be a system of at most as many Laurent
 polynomials as variables with coefficients in `k[X]`, and let `ψ` be a rational section of its
 common zeros: a `k`-algebra map to `k(X)` that sends the parameter to `X` and kills every `h j`.
-Suppose that some coordinate `ψ xᵢ` has a zero or a pole at `0`, and that at some `ε₁` all
-coordinates of `ψ` have nonzero values while `h_{ε₁}` has finitely many common zeros. Then some
-specialization `h_ε` has strictly more isolated common zeros than `h_0`, counted with multiplicity.
-(Mondal, Proposition C.9 (4).) -/
-theorem exists_isolatedTorusRootCount_lt_of_ratFunc (hι : Nat.card ι ≤ Nat.card K)
+Suppose that some coordinate `ψ xᵢ` has a zero or a pole at `0`, and that the closure of the section
+passes through a point `x` of the torus over some `ε₁` at which `h_{ε₁}` has finite multiplicity.
+Then some specialization `h_ε` has strictly more isolated common zeros than `h_0`, counted with
+multiplicity. -/
+theorem exists_isolatedTorusRootCount_lt_of_ker_le_familyPoint (hι : Nat.card ι ≤ Nat.card K)
     (ψ : LaurentRing k[X] K →ₐ[k] RatFunc k) (hX : ψ (single 0 Polynomial.X) = RatFunc.X)
     (hψ : ∀ j, ψ (h j) = 0) (hord : ∃ i, ((ψ (X i) : RatFunc k) : LaurentSeries k).order ≠ 0)
-    {ε₁ : k} (hε₁ : ∀ i, RatFunc.eval (RingHom.id k) ε₁ (ψ (X i)) ≠ 0)
-    (hfin : {x : K → kˣ | ∀ j, aeval x (specialize ε₁ (h j)) = 0}.Finite) :
+    {ε₁ : k} {x : K → kˣ}
+    (hx : RingHom.ker (ψ : LaurentRing k[X] K →+* RatFunc k) ≤ (familyPoint ε₁ x).asIdeal)
+    (htop : torusMultiplicity (fun j ↦ specialize ε₁ (h j)) x ≠ ⊤) :
     ∃ ε, isolatedTorusRootCount (fun j ↦ specialize 0 (h j)) <
       isolatedTorusRootCount fun j ↦ specialize ε (h j) := by
+  have : Finite K := finite_of_torusMultiplicity_ne_top hι htop
   have hI : Ideal.span (Set.range h) ≤ RingHom.ker (ψ : LaurentRing k[X] K →+* RatFunc k) :=
     Ideal.span_le.mpr (Set.range_subset_iff.mpr fun j ↦ RingHom.mem_ker.mpr (hψ j))
-  -- the place `X = ε₁` of `k(X)` is centred at the point `ψ(ε₁)` of the fibre over `ε₁`
-  obtain ⟨x, hx⟩ : ∃ x, RingHom.ker (ψ : LaurentRing k[X] K →+* RatFunc k) ≤
-      (familyPoint ε₁ x).asIdeal := by
-    let := (ψ : LaurentRing k[X] K →+* RatFunc k).toAlgebra
-    have hψmap (a : LaurentRing k[X] K) : algebraMap (LaurentRing k[X] K) (RatFunc k) a = ψ a := by
-      rw [RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
-    have : IsScalarTower k (LaurentRing k[X] K) (RatFunc k) :=
-      .of_algebraMap_eq fun c ↦ by rw [hψmap, ψ.commutes]
-    let P := Place.adicOfIrreducible (irreducible_X_sub_C ε₁)
-    have hT : P.valuation (algebraMap (LaurentRing k[X] K) (RatFunc k)
-        (single 0 Polynomial.X - algebraMap k _ ε₁)) < 1 := by
-      have hsub : ψ (single 0 Polynomial.X - algebraMap k _ ε₁) = RatFunc.X - RatFunc.C ε₁ := by
-        rw [map_sub, hX, ψ.commutes, RatFunc.algebraMap_eq_C]
-      rw [hψmap, hsub, P.valuation_lt_one_iff_ord_pos (TauCeti.RatFunc.X_sub_C_ne_zero ε₁),
-        Place.ord_adicOfIrreducible_X_sub_C_self]
-      exact one_pos
-    obtain ⟨x, hx⟩ := exists_isCenteredAt_familyPoint P
-      (P.degree_eq_one_of_isAlgClosed_of_isFunctionField (IsFunctionField.ratFunc k)) hT
-      fun i ↦ by
-        rw [hψmap]
-        exact RationalSpecialization.ord_adicOfIrreducible_eq_zero_of_eval_ne_zero (hε₁ i)
-    have hle := hx.ker_algebraMap_le
-    rw [RingHom.algebraMap_toAlgebra] at hle
-    exact ⟨x, hle⟩
   obtain ⟨i, hi⟩ := hord
   have : IsNoetherianRing (LaurentRing k[X] K) := Algebra.FiniteType.isNoetherianRing k _
   obtain ⟨q, hq, P, hP⟩ := (Ideal.span (Set.range h)).exists_isLostZero_of_ratFunc ψ
     (fun _ ha ↦ RingHom.mem_ker.mp (hI ha)) hX
-    (familyPoint_mem_minimalPrimes_of_finite hfin
-      (span_range_le_familyPoint_iff.mp (hI.trans hx))) hx (isUnit_X i) hi
+    (familyPoint_mem_minimalPrimes_of_torusMultiplicity_ne_top
+      (span_range_le_familyPoint_iff.mp (hI.trans hx)) htop) hx (isUnit_X i) hi
   have hlt : (Ideal.span (Set.range h)).isolatedFiberLength k (single 0 Polynomial.X) 0 <
       (Ideal.span (Set.range h)).horizontalDegree k (single 0 Polynomial.X) :=
     have hreg := isRegularAtIsolatedPoints_span_range hι h 0
@@ -446,6 +468,29 @@ theorem exists_isolatedTorusRootCount_lt_of_ratFunc (hι : Nat.card ι ≤ Nat.c
     isolatedTorusRootCount_specialize_eq_isolatedFiberLength, not_not.mp hε]
   exact_mod_cast hlt
 
-end FiniteVariables
+/-- **Zeros escaping to infinity are lost**, for a section through a fibre with finitely many zeros.
+Let `h` be a system of at most as many Laurent polynomials as variables with coefficients in `k[X]`,
+and let `ψ` be a rational section of its common zeros: a `k`-algebra map to `k(X)` that sends the
+parameter to `X` and kills every `h j`. Suppose that some coordinate `ψ xᵢ` has a zero or a pole at
+`0`, and that at some `ε₁` all coordinates of `ψ` have nonzero values while `h_{ε₁}` has finitely
+many common zeros. Then some specialization `h_ε` has strictly more isolated common zeros than
+`h_0`, counted with multiplicity. (Mondal, Proposition C.9 (4).) -/
+theorem exists_isolatedTorusRootCount_lt_of_ratFunc (hι : Nat.card ι ≤ Nat.card K)
+    (ψ : LaurentRing k[X] K →ₐ[k] RatFunc k) (hX : ψ (single 0 Polynomial.X) = RatFunc.X)
+    (hψ : ∀ j, ψ (h j) = 0) (hord : ∃ i, ((ψ (X i) : RatFunc k) : LaurentSeries k).order ≠ 0)
+    {ε₁ : k} (hε₁ : ∀ i, RatFunc.eval (RingHom.id k) ε₁ (ψ (X i)) ≠ 0)
+    (hfin : {x : K → kˣ | ∀ j, aeval x (specialize ε₁ (h j)) = 0}.Finite) :
+    ∃ ε, isolatedTorusRootCount (fun j ↦ specialize 0 (h j)) <
+      isolatedTorusRootCount fun j ↦ specialize ε (h j) := by
+  have : Finite K := by
+    -- otherwise there are no equations, so every point of the infinite torus is a zero of `h_{ε₁}`
+    by_contra hK
+    rw [not_finite_iff_infinite] at hK
+    have : IsEmpty ι := Finite.card_eq_zero_iff.mp (by simpa using hι)
+    have : Infinite k := IsAlgClosed.instInfinite
+    exact Set.infinite_univ (α := K → kˣ) (by simpa using hfin)
+  obtain ⟨x, hx⟩ := ψ.exists_ker_le_familyPoint hX hε₁
+  exact exists_isolatedTorusRootCount_lt_of_ker_le_familyPoint hι ψ hX hψ hord hx
+    (torusMultiplicity_ne_top_of_finite hfin x)
 
 end TauCeti.LaurentRing
