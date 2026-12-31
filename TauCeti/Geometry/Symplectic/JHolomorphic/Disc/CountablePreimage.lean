@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
+import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.PrescribedPoints
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
@@ -26,7 +27,7 @@ import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 # Pseudoholomorphic discs through given points, with countable preimage of a set of finite area
 
 Let `J` be a `C¹` almost complex structure near a point `x₀` of a real vector space `E` of dimension
-at least `4`, and let `Z ⊆ E` have finite two-dimensional Hausdorff measure. A given small
+at least `4`, and let `Z ⊆ E` have finite two-dimensional Hausdorff measure near `x₀`. A given small
 `J`-holomorphic disc `V` may meet `Z` in an uncountable set. This file moves it slightly, keeping
 any finite set of its points fixed, to a `J`-holomorphic disc that meets `Z` in a countable set. The
 disc `V` is assumed close to a complex line, in the sense that its derivative is close to a nonzero
@@ -92,15 +93,11 @@ private theorem norm_mul_add_norm_mul_le (h : IsNearLinearFamily U p v η s ρ) 
     ‖v‖ * ‖z - z'‖ + ‖p z‖ * ‖c - c'‖ ≤ 4 * ‖U c z - U c' z'‖ := by
   have hv : (‖v‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 h.ne_zero)
   have h1 := h.norm_sub_sub_le c hc c' hc' z hz
-  have h2 : ‖U c' z - U c' z' - (z - z') • v‖ ≤ 4⁻¹ * ‖v‖ * ‖z - z'‖ := by
-    have hlin (x : ℂ) : HasFDerivAt (𝕜 := ℝ) (fun x : ℂ ↦ x • v)
-        ((ContinuousLinearMap.id ℝ ℂ).smulRight v) x := (hasFDerivAt_id x).smul_const v
-    have := (convex_closedBall (0 : ℂ) s).norm_image_sub_le_of_norm_hasFDerivWithin_le
-      (f := fun x ↦ U c' x - x • v) (C := 4⁻¹ * ‖v‖)
-      (fun x hx ↦ ((h.differentiableAt c' hc' x hx).hasFDerivAt.sub (hlin x)).hasFDerivWithinAt)
-      (fun x hx ↦ ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦
-        h.norm_fderiv_sub_le c' hc' x hx w) hz' hz
-    rwa [sub_sub_sub_comm, ← sub_smul] at this
+  have h2 : ‖U c' z - U c' z' - (z - z') • v‖ ≤ 4⁻¹ * ‖v‖ * ‖z - z'‖ :=
+    (convex_closedBall (0 : ℂ) s).norm_image_sub_le_of_norm_fderiv_le'
+      (φ := (ContinuousLinearMap.id ℝ ℂ).smulRight v) (h.differentiableAt c' hc')
+      (fun x hx ↦ ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+        (h.norm_fderiv_sub_le c' hc' x hx)) hz' hz
   have h3 : ‖v‖ * ‖z - z'‖ + ‖p z‖ * ‖c - c'‖ ≤ 2 * ‖(z - z') • v + p z • ((c - c') • η)‖ := by
     have := norm_add_norm_le_two_mul_norm_smul_add_smul (𝕜 := ℂ) (x := (‖v‖ : ℂ)⁻¹ • v)
       (by rw [norm_smul, norm_inv, norm_real, norm_norm,
@@ -252,21 +249,6 @@ section Coordinates
 variable {F E : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [NormedAddCommGroup E]
   [NormedSpace ℝ E]
 
-/-- A real-linear map `L : ℂ → E` which is complex linear for `J₀`, in complex coordinates `Φ` on
-`(E, J₀)`: it is `w ↦ w v` for the vector `v` corresponding to `L 1`. -/
-private theorem apply_eq_apply_smul {J₀ : E →L[ℝ] E} (hJ₀ : ∀ v, J₀ (J₀ v) = -v) (Φ : F ≃L[ℝ] E)
-    (hΦ : ∀ v, Φ (I • v) = J₀ (Φ v)) {L : ℂ →L[ℝ] E} (hL : L 1 + J₀ (L I) = 0) (w : ℂ) :
-    L w = Φ (w • Φ.symm (L 1)) := by
-  have h1 : J₀ (L 1) = L I := by
-    have h := congrArg J₀ hL
-    rwa [map_add, map_zero, hJ₀, add_neg_eq_zero] at h
-  have h2 : w • Φ.symm (L 1) = w.re • Φ.symm (L 1) + w.im • I • Φ.symm (L 1) := by
-    conv_lhs => rw [← re_add_im w, add_smul, mul_smul]
-    rw [Complex.coe_smul, Complex.coe_smul]
-  rw [h2, map_add, map_smul, map_smul, hΦ, Φ.apply_symm_apply, h1, ← map_smul, ← map_smul,
-    ← map_add]
-  simp
-
 /-- A map close to `L` has, in complex coordinates `Φ`, derivative close to `w ↦ w v`. -/
 private theorem norm_symm_apply_sub_smul_le (Φ : F ≃L[ℝ] E) {L D : ℂ →L[ℝ] E} {v : F}
     (hLv : ∀ w, L w = Φ (w • v))
@@ -316,16 +298,17 @@ end Coordinates
 
 /-- **A pseudoholomorphic disc through given points of a disc, with countable preimage of a set of
 finite area.** Let `J` be a `C¹` almost complex structure near a point `x₀` of a real normed space
-`E` of dimension at least `4`, and let `Z ⊆ E` have finite two-dimensional Hausdorff measure. Let
-`V` be a `J`-holomorphic disc that is close to `x₀`, has small derivative, and has derivative close
-to a nonzero `J(x₀)`-linear map `L : ℂ → E`, relative to `‖L‖`. Then for every finite set `T` of
-parameters in the plane, every `s < 1` and every `δ > 0` there is a `J`-holomorphic disc `u` within
-`δ` of `V` that agrees with `V` on `T` and meets `Z` for only countably many parameters `‖z‖ ≤ s`.
--/
+`E` of dimension at least `4`, and let `Z ⊆ E` have finite two-dimensional Hausdorff measure in some
+ball about `x₀`. Let `V` be a `J`-holomorphic disc that is close to `x₀`, has small derivative, and
+has derivative close to a nonzero `J(x₀)`-linear map `L : ℂ → E`, relative to `‖L‖`. Then for every
+finite set `T` of parameters in the plane, every `s < 1` and every `δ > 0` there is a
+`J`-holomorphic disc `u` within `δ` of `V` that agrees with `V` on `T` and meets `Z` for only
+countably many parameters `‖z‖ ≤ s`. -/
 theorem exists_pos_forall_exists_forall_eq_and_countable {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] (hE : 4 ≤ finrank ℝ E)
     {J : E → E →L[ℝ] E} {x₀ : E} (hJ : ContDiffAt ℝ 1 J x₀)
-    (hJsq : ∀ᶠ x in 𝓝 x₀, ∀ v, J x (J x v) = -v) {Z : Set E} (hZ : μH[2] Z ≠ ∞) :
+    (hJsq : ∀ᶠ x in 𝓝 x₀, ∀ v, J x (J x v) = -v) {Z : Set E} {R : ℝ} (hR : 0 < R)
+    (hZ : μH[2] (Z ∩ ball x₀ R) ≠ ∞) :
     ∃ r > 0, ∃ κ > 0, ∀ (V : ℂ → E) (L : ℂ →L[ℝ] E), L ≠ 0 → L 1 + J x₀ (L I) = 0 →
       ContDiffOn ℝ 1 V (ball 0 1) → (∀ z ∈ ball (0 : ℂ) 1, ‖V z - x₀‖ < r) →
       (∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ V z‖ ≤ r) →
@@ -338,8 +321,8 @@ theorem exists_pos_forall_exists_forall_eq_and_countable {E : Type*} [NormedAddC
         {z | ‖z‖ ≤ s ∧ u z ∈ Z}.Countable := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   obtain ⟨n, Φ, J', hΦJ, hJ', hJ'0, hJJ', htr, r₁, hr₁, -, hZ'⟩ :=
-    hJ.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top hJsq one_pos
-      zero_le_two (ne_top_of_le_ne_top hZ (measure_mono inter_subset_left))
+    hJ.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top hJsq hR
+      zero_le_two hZ
   have hF : 2 ≤ finrank ℂ (EuclideanSpace ℂ (Fin n)) := by
     have h := (finrank_real_of_complex _).symm.trans Φ.toLinearEquiv.finrank_eq
     omega
@@ -354,9 +337,9 @@ theorem exists_pos_forall_exists_forall_eq_and_countable {E : Type*} [NormedAddC
     linarith [Ψ.le_opNorm x, norm_nonneg x]
   -- The disc `V` and the linear map `L` in the coordinates.
   set v := Ψ (L 1)
-  have hLv : ∀ w, L w = Φ (w • v) := apply_eq_apply_smul (hJsq.self_of_nhds) Φ
-    (fun w ↦ by simpa [hJ'0] using hΦJ 0 w) hLJ
-  have hv : v ≠ 0 := fun h ↦ hL (ContinuousLinearMap.ext fun w ↦ by simp [hLv, h])
+  have hΦI (w) : Φ (I • w) = J x₀ (Φ w) := by simpa [hJ'0] using hΦJ 0 w
+  have hLv := Φ.apply_smul_symm_apply_one hJsq.self_of_nhds hΦI hLJ
+  have hv : v ≠ 0 := Φ.symm_apply_one_ne_zero hJsq.self_of_nhds hΦI hLJ hL
   have hdV (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
       fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z = Ψ ∘L fderiv ℝ V z :=
     (Ψ.hasFDerivAt.comp z (((hV.differentiableOn one_ne_zero).differentiableAt
@@ -372,7 +355,7 @@ theorem exists_pos_forall_exists_forall_eq_and_countable {E : Type*} [NormedAddC
   have hVv (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) (w : ℂ) :
       ‖fderiv ℝ (fun w ↦ Ψ (V w - x₀)) z w - w • v‖ ≤ 8⁻¹ * ‖v‖ * ‖w‖ := by
     rw [hdV z hz]
-    exact norm_symm_apply_sub_smul_le Φ hLv (hVL z hz) w
+    exact norm_symm_apply_sub_smul_le Φ (fun w ↦ (hLv w).symm) (hVL z hz) w
   obtain ⟨u, hu, hucr, huT, huV, hcount⟩ := H (fun w ↦ Ψ (V w - x₀)) v hv
     (Ψ.contDiff.comp_contDiffOn (hV.sub contDiffOn_const))
     (fun z hz ↦ (hsmall (hVr z hz)).trans_le (min_le_left _ _)) hDV' hcr' hVv T hZ' hs

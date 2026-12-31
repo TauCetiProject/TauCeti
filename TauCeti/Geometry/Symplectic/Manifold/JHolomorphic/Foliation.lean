@@ -17,6 +17,7 @@ import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Radial.Contraction
 import TauCeti.Geometry.Manifold.ExtChartAt.HausdorffMeasure
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LocalFoliation
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 import TauCeti.MeasureTheory.Function.Coarea.UnitDisc
@@ -231,30 +232,14 @@ as the chart `e` has a differentiable inverse. -/
 theorem leafDeriv_ne_zero (h : IsDiscFoliation J e) {p : N × ℂ} (hp : p ∈ chartSource I e y) :
     leafDeriv I e y p ≠ 0 := by
   have : IsManifold I 1 Y := .of_le (n := ∞) (by simp)
-  -- The inverse of the foliation chart, read in the chart at `y`, is a left inverse.
-  have hx : extChartAt I y (e p) ∈ (extChartAt I y).target := (extChartAt I y).map_source hp.2
-  have hsymm : MDifferentiableWithinAt 𝓘(ℝ, E) I (extChartAt I y).symm (range I)
-      (extChartAt I y (e p)) := mdifferentiableWithinAt_extChartAt_symm hx
-  have hinv : MDifferentiableAt I 𝓘(ℝ, N × ℂ) e.symm
-      ((extChartAt I y).symm (extChartAt I y (e p))) := by
-    rw [(extChartAt I y).left_inv hp.2]
-    exact (h.contMDiffOn_symm.mdifferentiableOn one_ne_zero).mdifferentiableAt
-      (e.open_target.mem_nhds (e.map_source hp.1))
-  have hd := (mdifferentiableWithinAt_iff_differentiableWithinAt.1
-    (hinv.comp_mdifferentiableWithinAt _ hsymm)).hasFDerivWithinAt.comp_hasFDerivAt p
-    ((h.contDiffOn_chart.differentiableOn one_ne_zero).differentiableAt
-      (isOpen_chartSource.mem_nhds hp)).hasFDerivAt
-    (.of_forall fun q ↦ (mem_range_self _ : extChartAt I y (e q) ∈ range I))
-  have hid : (e.symm ∘ (extChartAt I y).symm) ∘ (extChartAt I y ∘ e) =ᶠ[𝓝 p] id := by
-    filter_upwards [isOpen_chartSource.mem_nhds hp] with q hq
-    simp only [Function.comp_apply, (extChartAt I y).left_inv hq.2, e.left_inv hq.1, id]
-  have hcomp := hd.unique ((hasFDerivAt_id p).congr_of_eventuallyEq hid)
+  have he : e.MDifferentiable 𝓘(ℝ, N × ℂ) I :=
+    ⟨h.contMDiffOn.mdifferentiableOn one_ne_zero, h.contMDiffOn_symm.mdifferentiableOn one_ne_zero⟩
   intro h0
-  have h1 : fderiv ℝ (extChartAt I y ∘ e) p (0, 1) = 0 := by
-    rw [← leafDeriv_apply, h0, zero_apply]
-  have h2 := DFunLike.congr_fun hcomp (0, 1)
-  rw [ContinuousLinearMap.comp_apply, h1, map_zero] at h2
-  exact zero_ne_one (α := ℂ) (congrArg Prod.snd h2)
+  have h1 : mfderiv 𝓘(ℝ, N × ℂ) I e p (0, 1) = 0 :=
+    ((e.continuousAt hp.1).fderiv_extChartAt_comp_apply_eq_zero_iff hp.2 _).1
+      (by rw [← leafDeriv_apply, h0, zero_apply])
+  exact zero_ne_one (α := ℂ) (congrArg Prod.snd (he.mfderiv_injective hp.1
+    (h1.trans (map_zero _).symm))).symm
 
 /-- The centre `0` of the parameter domain maps into the chart at `e 0`. -/
 theorem zero_mem_chartSource (h : IsDiscFoliation J e) :

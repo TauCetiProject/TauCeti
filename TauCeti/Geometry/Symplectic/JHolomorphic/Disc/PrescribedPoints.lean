@@ -18,7 +18,9 @@ import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.Autonomous
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lp
 import TauCeti.Analysis.Complex.Beltrami.Semilinear
-import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.Analysis.Normed.Group.UniformConvergence
+import TauCeti.Analysis.Polynomial.Rescaling
+import TauCeti.Analysis.Sobolev.Leibniz
 
 /-!
 # Pseudoholomorphic discs through prescribed points of a given disc
@@ -543,51 +545,23 @@ private theorem norm_solutionDeriv_le (hV : IsSmallDisc J V R a ℓ b) (hz : z �
     (twist J V P z ∘L wirtingerPartsCLM (k z) (h z)), hV.norm_fderiv_disc_le z hz]
 
 private theorem hasWeakFDerivOn_solution (hV : IsSmallDisc J V R a ℓ b)
-    (hT : Continuous (cauchyTransform h))
-    (hDg : MemLp (fun z ↦ wirtingerPartsCLM (k z) (h z)) 3)
     (hD : HasWeakFDerivOn volume ⟨ball (0 : ℂ) 1, isOpen_ball⟩ (cauchyTransform h)
       fun z ↦ wirtingerPartsCLM (k z) (h z)) :
     HasWeakFDerivOn volume ⟨ball (0 : ℂ) 1, isOpen_ball⟩ (solution J V P c h)
       (solutionDeriv J V P c h k) := by
   have : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
-  have hΨ := hV.contDiffOn_twist (P := P)
-  have hDΨ := hΨ.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl
-  have hg : Continuous fun z ↦ c + cauchyTransform h z := continuous_const.add hT
-  have hweak : HasWeakFDerivOn volume ⟨ball (0 : ℂ) 1, isOpen_ball⟩
-      (fun z ↦ c + cauchyTransform h z) fun z ↦ wirtingerPartsCLM (k z) (h z) := by
-    have h := (hasWeakFDerivOn_const (μ := volume) (Ω := ⟨ball (0 : ℂ) 1, isOpen_ball⟩) c).add hD
-    exact h.congr_ae_deriv (.of_forall fun z ↦ zero_add _)
-  have hB := HasWeakFDerivOn.bilin_of_holderTriple (ContinuousLinearMap.id ℝ (F →L[ℝ] F))
-    (r := 3) (s := 3) (t := ∞) (by norm_num) hΨ.hasWeakFDerivOn_fderiv hweak
-    (fun K hK hKU ↦ memLpLoc_iff.1 hΨ.continuousOn.memLpLoc K hKU hK)
-    (fun K hK hKU ↦ memLpLoc_iff.1 hDΨ.memLpLoc K hKU hK)
-    (fun K hK hKU ↦ memLpLoc_iff.1 hg.continuousOn.memLpLoc K hKU hK)
-    (fun K _ _ ↦ hDg.restrict K)
-  exact (hV.disc.hasWeakFDerivOn_fderiv.add hB).congr_ae_deriv (.of_forall fun z ↦ rfl)
-
-private theorem aestronglyMeasurable_solutionDeriv (hV : IsSmallDisc J V R a ℓ b)
-    (hT : Continuous (cauchyTransform h))
-    (hDg : MemLp (fun z ↦ wirtingerPartsCLM (k z) (h z)) 3) :
-    AEStronglyMeasurable (solutionDeriv J V P c h k) (volume.restrict (ball 0 1)) := by
-  have : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
-  have hΨ := hV.contDiffOn_twist (P := P)
-  have hDΨ := hΨ.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl
-  have hDV := hV.disc.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl
-  have hg : Continuous fun z ↦ c + cauchyTransform h z := continuous_const.add hT
-  have hflip : ContinuousOn (fun z ↦ (fderiv ℝ (twist J V P) z).flip (c + cauchyTransform h z))
-      (ball 0 1) :=
-    ((ContinuousLinearMap.flipₗᵢ ℝ ℂ F F).continuous.comp_continuousOn hDΨ).clm_apply
-      hg.continuousOn
-  exact (hDV.aestronglyMeasurable measurableSet_ball).add
-    ((hflip.aestronglyMeasurable measurableSet_ball).add
-      ((ContinuousLinearMap.compL ℝ ℂ F F).aestronglyMeasurable_comp₂
-        (hΨ.continuousOn.aestronglyMeasurable measurableSet_ball)
-        hDg.aestronglyMeasurable.restrict))
+  have hweak := (hasWeakFDerivOn_const (μ := volume) (Ω := ⟨ball (0 : ℂ) 1, isOpen_ball⟩) c).add hD
+  refine (hV.disc.hasWeakFDerivOn_fderiv.add
+    (hweak.contDiffOn_clm_apply_of_ne_zero hV.contDiffOn_twist one_ne_zero)).congr_ae_deriv
+      (.of_forall fun z ↦ ?_)
+  simp only [solutionDeriv, Pi.add_apply, zero_add]
+  rw [add_comm (twist J V P z ∘L _)]
 
 /-- The `L³` bound of the weak derivative depends on the constants only. -/
 private theorem eLpNorm_solutionDeriv_le (hV : IsSmallDisc J V R a ℓ b)
-    (hT : Continuous (cauchyTransform h))
     (hDg : MemLp (fun z ↦ wirtingerPartsCLM (k z) (h z)) 3)
+    (hD : HasWeakFDerivOn volume ⟨ball (0 : ℂ) 1, isOpen_ball⟩ (cauchyTransform h)
+      fun z ↦ wirtingerPartsCLM (k z) (h z))
     (hP : ∀ z ∈ ball (0 : ℂ) 1, ‖P.eval z‖ ≤ ρ)
     (hP' : ∀ z ∈ ball (0 : ℂ) 1, ‖P.derivative.eval z‖ ≤ ρ)
     (hg : ∀ z ∈ ball (0 : ℂ) 1, ‖c + cauchyTransform h z‖ ≤ 1) :
@@ -599,7 +573,9 @@ private theorem eLpNorm_solutionDeriv_le (hV : IsSmallDisc J V R a ℓ b)
         (2 * ρ) • fun z ↦ ‖wirtingerPartsCLM (k z) (h z)‖) z :=
     (ae_restrict_mem measurableSet_ball).mono fun z hz ↦
       hV.norm_solutionDeriv_le hz (hP z hz) (hP' z hz) (hg z hz)
-  refine (eLpNorm_mono_ae_real (hV.aestronglyMeasurable_solutionDeriv hT hDg) hle).trans
+  have hmeas : AEStronglyMeasurable (solutionDeriv J V P c h k) (volume.restrict (ball 0 1)) :=
+    (hV.hasWeakFDerivOn_solution hD).locallyIntegrableOn_deriv.aestronglyMeasurable
+  refine (eLpNorm_mono_ae_real hmeas hle).trans
     ((eLpNorm_add_le (by norm_num)).trans ?_)
   rw [eLpNorm_const_smul, eLpNorm_norm _ hDg.aestronglyMeasurable.restrict]
   gcongr
@@ -630,8 +606,8 @@ private theorem contDiffOn_solution (hV : IsSmallDisc J V R a ℓ b) (hρR : 4 *
   have hcont : ContinuousOn (solution J V P c h) (ball 0 1) :=
     hV.disc.continuousOn.add
       (hV.contDiffOn_twist.continuousOn.clm_apply (continuous_const.add hT).continuousOn)
-  have hweak := hV.hasWeakFDerivOn_solution (P := P) (c := c) hT hDg hD
-  have hle := hV.eLpNorm_solutionDeriv_le hT hDg hP hP' hg
+  have hweak := hV.hasWeakFDerivOn_solution (P := P) (c := c) hD
+  have hle := hV.eLpNorm_solutionDeriv_le hDg hD hP hP' hg
   have hLp : MemLp (solutionDeriv J V P c h k) 3 (volume.restrict (ball 0 1)) := by
     refine (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (hle.trans_lt ?_)
     have : IsFiniteMeasure (volume.restrict (ball (0 : ℂ) 1)) :=
@@ -743,13 +719,9 @@ private theorem tendstoLocallyUniformlyOn_fderiv (hV : IsSmallDisc J V R a ℓ b
     TendstoLocallyUniformlyOn (fun c ↦ fderiv ℝ (u c)) (fderiv ℝ V) (𝓝 0) (ball 0 1) := by
   have : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
   have hlim : TendstoUniformlyOn u V (𝓝 0) (ball 0 1) := by
-    rw [Metric.tendstoUniformlyOn_iff]
-    intro δ hδ
     have hA : Tendsto (fun c : F ↦ A * ‖c‖) (𝓝 0) (𝓝 0) := by
       simpa using (tendsto_norm_zero (E := F)).const_mul A
-    filter_upwards [huV, hA.eventually_lt_const hδ] with c hc hcδ z hz
-    rw [dist_comm, dist_eq_norm]
-    exact (hc z hz).trans_lt hcδ
+    exact tendstoUniformlyOn_of_norm_sub_le hA huV
   rw [tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball]
   refine fun K hK hKc ↦ tendstoUniformlyOn_of_seq_tendstoUniformlyOn fun c hc ↦ ?_
   have h := tendstoLocallyUniformlyOn_fderiv_of_fderiv_add_eq_zero_of_eLpNorm_fderiv_le
@@ -835,28 +807,6 @@ private theorem exists_ball_bounds (hJ : ContDiffAt ℝ 1 J 0)
     fun x hx ↦ mem_closedBall_iff_norm.1 (hmem hx).2.2, C + 1, by positivity,
     fun x hx ↦ (hmem hx).2.1.trans (by simp)⟩
 
-/-- A nonzero polynomial has a small nonzero multiple, with small derivative, on the disc. -/
-private theorem exists_pos_forall_norm_eval_le (P : ℂ[X]) {ρ : ℝ} (hρ : 0 < ρ) :
-    ∃ t : ℝ, 0 < t ∧ ∀ z ∈ ball (0 : ℂ) 1, ‖(Polynomial.C (t : ℂ) * P).eval z‖ ≤ ρ ∧
-      ‖(Polynomial.C (t : ℂ) * P).derivative.eval z‖ ≤ ρ := by
-  have hbd (Q : ℂ[X]) : ∃ A, ∀ z ∈ closedBall (0 : ℂ) 1, ‖Q.eval z‖ ≤ A :=
-    (isCompact_closedBall _ _).exists_bound_of_continuousOn Q.continuous.continuousOn
-  obtain ⟨A, hA⟩ := hbd P
-  obtain ⟨A', hA'⟩ := hbd P.derivative
-  have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA 0 (by simp))
-  have hA0' : 0 ≤ A' := (norm_nonneg _).trans (hA' 0 (by simp))
-  have hden : 0 < A + A' + 1 := by positivity
-  refine ⟨ρ / (A + A' + 1), by positivity, fun z hz ↦ ?_⟩
-  have key {q : ℂ} {B : ℝ} (hq : ‖q‖ ≤ B) (hB : B ≤ A + A' + 1) :
-      ‖((ρ / (A + A' + 1) : ℝ) : ℂ) * q‖ ≤ ρ := by
-    rw [norm_mul, Complex.norm_of_nonneg (by positivity), div_mul_eq_mul_div,
-      div_le_iff₀ hden]
-    gcongr
-    exact hq.trans hB
-  simp only [Polynomial.derivative_C_mul, Polynomial.eval_C_mul]
-  exact ⟨key (hA z (ball_subset_closedBall hz)) (by linarith),
-    key (hA' z (ball_subset_closedBall hz)) (by linarith)⟩
-
 /-- The family of discs for a polynomial `P` which is small on the disc. -/
 private theorem exists_family_of_small (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJsq : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) {κ : ℝ} (hκ : 0 < κ) :
@@ -938,25 +888,25 @@ theorem _root_.ContDiffAt.exists_pos_forall_exists_forall_eq_of_eval_eq_zero
         TendstoLocallyUniformlyOn (fun c ↦ fderiv ℝ (u c)) (fderiv ℝ V) (𝓝 0) (ball 0 1) := by
   obtain ⟨r, hr, ρ, hρ, H⟩ := exists_family_of_small hJ hJ0 hJsq hκ
   refine ⟨r, hr, fun V hV hVr hDV hcr P hP0 ↦ ?_⟩
-  obtain ⟨t, ht, htP⟩ := exists_pos_forall_norm_eval_le P hρ
-  have htC : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
-  obtain ⟨u, h1, h2, h3, h4, h5, h6⟩ := H V hV hVr hDV hcr (Polynomial.C (t : ℂ) * P)
-    (mul_ne_zero (Polynomial.C_ne_zero.2 htC) hP0) htP
-  have hnorm (c : F) : ‖(t : ℂ)⁻¹ • c‖ = t⁻¹ * ‖c‖ := by
-    rw [norm_smul, norm_inv, Complex.norm_of_nonneg ht.le]
-  have hle {c : F} (hc : ‖c‖ ≤ t / 2) : ‖(t : ℂ)⁻¹ • c‖ ≤ 2⁻¹ := by
+  obtain ⟨t, ht0, htP⟩ :=
+    P.exists_ne_zero_forall_norm_eval_C_mul_le (isCompact_closedBall (0 : ℂ) 1) hρ
+  have ht : 0 < ‖t‖ := norm_pos_iff.2 ht0
+  obtain ⟨u, h1, h2, h3, h4, h5, h6⟩ := H V hV hVr hDV hcr (Polynomial.C t * P)
+    (mul_ne_zero (Polynomial.C_ne_zero.2 ht0) hP0) fun z hz ↦ htP z (ball_subset_closedBall hz)
+  have hnorm (c : F) : ‖t⁻¹ • c‖ = ‖t‖⁻¹ * ‖c‖ := by rw [norm_smul, norm_inv]
+  have hle {c : F} (hc : ‖c‖ ≤ ‖t‖ / 2) : ‖t⁻¹ • c‖ ≤ 2⁻¹ := by
     rw [hnorm, inv_mul_le_iff₀ ht]
     linarith
-  refine ⟨t / 2, by positivity, fun c ↦ u ((t : ℂ)⁻¹ • c), fun c ↦ h1 _, fun c ↦ h2 _,
+  refine ⟨‖t‖ / 2, by positivity, fun c ↦ u (t⁻¹ • c), fun c ↦ h1 _, fun c ↦ h2 _,
     fun c z hz ↦ h3 _ z (by simp [hz]), fun c c' hc hc' z hz ↦ ?_, by simpa using h5,
     fun s hs z hz ↦ ?_⟩
   · have h := h4 _ _ (hle hc) (hle hc') z hz
     rw [← smul_sub, Polynomial.eval_C_mul, smul_smul, hnorm, norm_mul,
-      Complex.norm_of_nonneg ht.le, mul_right_comm, mul_inv_cancel₀ htC, one_mul] at h
+      mul_right_comm, mul_inv_cancel₀ ht0, one_mul] at h
     exact h.trans_eq (by field_simp)
   · obtain ⟨T, hT, h⟩ := h6 s hs z hz
-    have hlim : Tendsto (fun c : F ↦ (t : ℂ)⁻¹ • c) (𝓝 0) (𝓝 0) := by
-      simpa using (continuous_const_smul (t : ℂ)⁻¹).tendsto (0 : F)
+    have hlim : Tendsto (fun c : F ↦ t⁻¹ • c) (𝓝 0) (𝓝 0) := by
+      simpa using (continuous_const_smul t⁻¹).tendsto (0 : F)
     exact ⟨T, hT, hlim.eventually h⟩
 
 end Solution

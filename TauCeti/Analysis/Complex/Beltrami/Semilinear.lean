@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Pompeiu.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Beurling.Basic
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.MetricSpace.Contracting
 
 /-!
@@ -85,6 +86,10 @@ private theorem discCauchy_sub (hp : 2 < p) (u v : Lp E p (volume : Measure ℂ)
   rw [discCauchy_congr (Lp.coeFn_sub u v), discCauchy, indicator_sub']
   exact cauchyTransform_sub_of_memLp_of_two_lt hp (memLp_indicator_ball (Lp.memLp u))
     (support_indicator_ball _) (memLp_indicator_ball (Lp.memLp v)) (support_indicator_ball _)
+
+private theorem discCauchy_zero (hp : 2 < p) :
+    discCauchy (0 : Lp E p (volume : Measure ℂ)) = 0 := by
+  simpa using discCauchy_sub hp (0 : Lp E p (volume : Measure ℂ)) 0
 
 /-- On the unit disc the Cauchy transform is bounded by the `Lᵖ` norm of the data. -/
 private theorem exists_norm_discCauchy_le (E : Type*) [NormedAddCommGroup E]
@@ -177,87 +182,108 @@ private theorem norm_rightSide_sub_le (hp : 2 < p) (hε : 0 ≤ ε) (hC : 0 ≤ 
     ‖f - f'‖ ≤ ε * lipConst S C * (‖c - c'‖ + ‖u - v‖) := by
   set κ := indicatorConstLp p (measurableSet_ball (x := (0 : ℂ)) (ε := 1))
     (measure_ball_lt_top (μ := (volume : Measure ℂ))).ne (1 : ℝ)
-  -- The pointwise norm of an element of `Lᵖ(E)`, as an element of `Lᵖ(ℝ)`.
-  let n (w : Lp E p (volume : Measure ℂ)) : Lp ℝ p (volume : Measure ℂ) :=
-    (Lp.memLp w).norm.toLp _
-  have hn (w : Lp E p (volume : Measure ℂ)) : ‖n w‖ = ‖w‖ := by
-    rw [Lp.norm_toLp, eLpNorm_norm _ (Lp.aestronglyMeasurable w), Lp.norm_def]
   set s := ‖c - c'‖ + C * ‖u - v‖
   have hs : 0 ≤ s := by positivity
-  have hle : ‖f - f'‖ ≤ ‖ε • (s • (κ + n u + n (S u)) + n (u - v) + n (S (u - v)))‖ := by
-    refine Lp.norm_le_norm_of_ae_le ?_
+  have hle : ‖f - f'‖ ≤ ε * s * ‖κ + Lp.normLp u + Lp.normLp (S u)‖ + ε * ‖u - v‖ +
+      ε * ‖S (u - v)‖ := by
+    refine Lp.norm_le_add_add_of_ae_norm_le (mul_nonneg hε hs) hε hε ?_
     have hκ := indicatorConstLp_coeFn (p := p) (hs := measurableSet_ball (x := (0 : ℂ)) (ε := 1))
       (hμs := (measure_ball_lt_top (μ := (volume : Measure ℂ))).ne) (c := (1 : ℝ))
     filter_upwards [hf, hf', Lp.coeFn_sub f f', Lp.coeFn_sub u v, Lp.coeFn_sub (S u) (S v), hκ,
-      Lp.coeFn_smul ε (s • (κ + n u + n (S u)) + n (u - v) + n (S (u - v))),
-      Lp.coeFn_add (s • (κ + n u + n (S u)) + n (u - v)) (n (S (u - v))),
-      Lp.coeFn_add (s • (κ + n u + n (S u))) (n (u - v)),
-      Lp.coeFn_smul s (κ + n u + n (S u)), Lp.coeFn_add (κ + n u) (n (S u)),
-      Lp.coeFn_add κ (n u), (Lp.memLp u).norm.coeFn_toLp, (Lp.memLp (S u)).norm.coeFn_toLp,
-      (Lp.memLp (u - v)).norm.coeFn_toLp, (Lp.memLp (S (u - v))).norm.coeFn_toLp]
-      with z h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16
-    -- First the pointwise values of the `Lᵖ` combinations, then those of `u - v` and `S (u - v)`.
-    simp only [κ, n, h1, h2, h3, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, Pi.add_apply,
-      Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    simp only [h4, map_sub, h5, Pi.sub_apply]
+      Lp.coeFn_add (κ + Lp.normLp u) (Lp.normLp (S u)), Lp.coeFn_add κ (Lp.normLp u),
+      Lp.coeFn_normLp u, Lp.coeFn_normLp (S u)] with z h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
+    simp only [κ, map_sub, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, Pi.add_apply, Pi.sub_apply]
     by_cases hz : z ∈ ball (0 : ℂ) 1
-    · rw [rightSide, rightSide, indicator_of_mem hz, indicator_of_mem hz, indicator_of_mem hz]
-      refine (hN z hz _ _ _ _ _ _ (hu z hz) (hv z hz)).trans ((le_abs_self _).trans' ?_)
+    · rw [rightSide, rightSide, indicator_of_mem hz, indicator_of_mem hz, indicator_of_mem hz,
+        mul_assoc, ← mul_add, ← mul_add, Real.norm_of_nonneg (by positivity)]
+      refine (hN z hz _ _ _ _ _ _ (hu z hz) (hv z hz)).trans ?_
       gcongr
       have h := congrFun (discCauchy_sub hp u v) z
       rw [Pi.sub_apply] at h
       rw [add_sub_add_comm, ← h]
       exact (norm_add_le _ _).trans (add_le_add le_rfl (hCu _ z hz))
     · rw [rightSide, rightSide, indicator_of_notMem hz, indicator_of_notMem hz, sub_zero, norm_zero]
-      exact norm_nonneg _
-  refine hle.trans ?_
+      positivity
   have hSu : ‖S u‖ ≤ ‖S‖ := (S.le_opNorm u).trans (mul_le_of_le_one_right (norm_nonneg _) hu1)
-  rw [norm_smul, Real.norm_of_nonneg hε, mul_assoc, lipConst]
-  gcongr
-  calc _ ≤ s * (‖κ‖ + ‖u‖ + ‖S u‖) + ‖u - v‖ + ‖S (u - v)‖ := by
-        refine (norm_add₃_le).trans ?_
-        rw [hn, hn, norm_smul, Real.norm_of_nonneg hs]
+  calc _ ≤ ε * (s * (‖κ‖ + 1 + ‖S‖) + ‖u - v‖ + ‖S‖ * ‖u - v‖) := by
+        refine hle.trans ?_
+        rw [mul_assoc, ← mul_add, ← mul_add]
         gcongr
-        exact (norm_add₃_le).trans_eq (by rw [hn, hn])
-    _ ≤ s * (‖κ‖ + 1 + ‖S‖) + ‖u - v‖ + ‖S‖ * ‖u - v‖ := by
+        · refine norm_add₃_le.trans ?_
+          rw [Lp.norm_normLp, Lp.norm_normLp]
+          gcongr
+        · exact S.le_opNorm _
+    _ ≤ ε * (lipConst S C * (‖c - c'‖ + ‖u - v‖)) := by
+        rw [lipConst]
         gcongr
-        exact S.le_opNorm _
-    _ ≤ _ := add_mul_add_mul_le hC (norm_nonneg _) (norm_nonneg _) (by positivity) (by positivity)
+        exact add_mul_add_mul_le hC (norm_nonneg _) (norm_nonneg _) (by positivity) (by positivity)
+    _ = _ := (mul_assoc _ _ _).symm
 
-omit [InnerProductSpace ℂ E] in
-/-- The fixed points of maps `Φ c` of a small ball of `X`, for `‖c‖ ≤ 1 / 2`, which are Lipschitz in
-both variables with a small constant and satisfy `Φ 0 0 = 0`. -/
-private theorem exists_forall_apply_eq_self {X : Type*} [NormedAddCommGroup X] [CompleteSpace X]
-    {r K : ℝ} (hr : 0 < r) (hr2 : r ≤ 2⁻¹) (hK : 0 ≤ K) (hKr : K ≤ r) {Φ : E → X → X}
-    (hΦ : ∀ c c' u v, ‖c‖ ≤ 2⁻¹ → ‖c'‖ ≤ 2⁻¹ → ‖u‖ ≤ r → ‖v‖ ≤ r →
-      ‖Φ c u - Φ c' v‖ ≤ K * (‖c - c'‖ + ‖u - v‖)) (hΦ0 : Φ 0 0 = 0) :
-    ∃ w : E → X, (∀ c, ‖c‖ ≤ 2⁻¹ → ‖w c‖ ≤ r ∧ Φ c (w c) = w c) ∧
-      (∀ c c', ‖c‖ ≤ 2⁻¹ → ‖c'‖ ≤ 2⁻¹ → ‖w c - w c'‖ ≤ 2 * K * ‖c - c'‖) ∧ w 0 = 0 := by
-  simp only [← mem_closedBall_zero_iff (E := X) (r := r),
-    ← mem_closedBall_zero_iff (E := E) (r := 2⁻¹)] at hΦ ⊢
-  have h0 : (0 : E) ∈ closedBall (0 : E) 2⁻¹ := mem_closedBall_self (by norm_num)
-  have h0' : (0 : X) ∈ closedBall (0 : X) r := mem_closedBall_self hr.le
-  have hmaps (c : E) (hc : c ∈ closedBall 0 2⁻¹) :
-      MapsTo (Φ c) (closedBall 0 r) (closedBall 0 r) := fun u hu ↦ by
-    have h := hΦ c 0 u 0 hc h0 hu h0'
-    rw [hΦ0, sub_zero, sub_zero, sub_zero] at h
-    rw [mem_closedBall_zero_iff] at hc hu ⊢
-    exact h.trans ((mul_le_mul_of_nonneg_right hKr (by positivity)).trans
-      (mul_le_of_le_one_right hr.le (by linarith)))
-  obtain ⟨w, hlip, hw⟩ := exists_lipschitzOnWith_forall_fixedPt (T := Φ) (K := 2⁻¹) (C := K)
-    (isClosed_closedBall (x := (0 : X)) (ε := r)).isComplete ⟨0, h0'⟩ (by norm_num) hmaps
+private theorem rightSide_zero (hp : 2 < p) (hN0 : ∀ z ∈ ball (0 : ℂ) 1, N z 0 0 0 = 0) :
+    rightSide S N 0 0 =ᵐ[volume] 0 := by
+  filter_upwards [Lp.coeFn_zero E p (volume : Measure ℂ)] with z hz
+  by_cases hzD : z ∈ ball (0 : ℂ) 1
+  · rw [rightSide, indicator_of_mem hzD, map_zero, hz, discCauchy_zero hp]
+    simpa using hN0 z hzD
+  · rw [rightSide, indicator_of_notMem hzD, Pi.zero_apply]
+
+/-- The solutions `w c` of the fixed-point equation, for `‖c‖ ≤ 1 / 2`, in a small ball of `Lᵖ`:
+the right side is a contraction there, and depends on `c` with a small Lipschitz constant. -/
+private theorem exists_forall_ae_eq_rightSide [CompleteSpace E] (hp : 2 < p)
+    (hmeas : ∀ g h k : ℂ → E, Continuous g → (∀ z ∈ ball (0 : ℂ) 1, ‖g z‖ ≤ 1) →
+      AEStronglyMeasurable h volume → AEStronglyMeasurable k volume →
+      AEStronglyMeasurable (fun z ↦ N z (g z) (h z) (k z)) (volume.restrict (ball 0 1)))
+    (hN0 : ∀ z ∈ ball (0 : ℂ) 1, N z 0 0 0 = 0) (hε : 0 ≤ ε) (hC : 0 ≤ C)
+    (hCu : ∀ u : Lp E p (volume : Measure ℂ), ∀ z ∈ ball (0 : ℂ) 1, ‖discCauchy u z‖ ≤ C * ‖u‖)
+    (hN : ∀ z ∈ ball (0 : ℂ) 1, ∀ g g' h h' k k' : E, ‖g‖ ≤ 1 → ‖g'‖ ≤ 1 →
+      ‖N z g h k - N z g' h' k'‖ ≤
+        ε * (‖g - g'‖ * (1 + ‖h‖ + ‖k‖) + ‖h - h'‖ + ‖k - k'‖))
+    {r : ℝ} (hr : 0 < r) (hr2 : r ≤ 2⁻¹) (hεr : ε * lipConst S C ≤ r)
+    (hbd : ∀ {c : E}, ‖c‖ ≤ 2⁻¹ → ∀ {u : Lp E p (volume : Measure ℂ)}, ‖u‖ ≤ r →
+      ∀ z ∈ ball (0 : ℂ) 1, ‖c + discCauchy u z‖ ≤ 1) :
+    ∃ w : E → Lp E p (volume : Measure ℂ),
+      (∀ c, ‖c‖ ≤ 2⁻¹ → ‖w c‖ ≤ r ∧ w c =ᵐ[volume] rightSide S N c (w c)) ∧
+      (∀ c c', ‖c‖ ≤ 2⁻¹ → ‖c'‖ ≤ 2⁻¹ →
+        ‖w c - w c'‖ ≤ 2 * (ε * lipConst S C) * ‖c - c'‖) ∧ w 0 = 0 := by
+  classical
+  let Φ (c : E) (u : Lp E p (volume : Measure ℂ)) : Lp E p (volume : Measure ℂ) :=
+    if h : MemLp (rightSide S N c u) p volume then h.toLp _ else 0
+  have hΦ {c : E} (hc : ‖c‖ ≤ 2⁻¹) {u : Lp E p (volume : Measure ℂ)} (hu : ‖u‖ ≤ r) :
+      Φ c u =ᵐ[volume] rightSide S N c u := by
+    have h := memLp_rightSide (S := S) hp hmeas hN0 hε hN (hbd hc hu)
+    simp only [Φ, h, ↓reduceDIte]
+    exact h.coeFn_toLp
+  have hΦ0 : Φ 0 0 = 0 :=
+    Lp.ext (((hΦ (by simp) (by simpa using hr.le)).trans (rightSide_zero hp hN0)).trans
+      (Lp.coeFn_zero E p volume).symm)
+  set K := (ε * lipConst S C).toNNReal
+  have hK : (K : ℝ) = ε * lipConst S C :=
+    Real.coe_toNNReal _ (mul_nonneg hε (lipConst_pos hC).le)
+  have hKr : (K : ℝ) ≤ r := hK.trans_le hεr
+  have hΦlip {c c' : E} {u v : Lp E p (volume : Measure ℂ)} (hc : ‖c‖ ≤ 2⁻¹) (hc' : ‖c'‖ ≤ 2⁻¹)
+      (hu : ‖u‖ ≤ r) (hv : ‖v‖ ≤ r) : ‖Φ c u - Φ c' v‖ ≤ K * (‖c - c'‖ + ‖u - v‖) := by
+    rw [hK]
+    exact norm_rightSide_sub_le hp hε hC hCu hN (hu.trans (hr2.trans (by norm_num))) (hbd hc hu)
+      (hbd hc' hv) (hΦ hc hu) (hΦ hc' hv)
+  obtain ⟨w, hlip, hw⟩ := exists_lipschitzOnWith_closedBall_forall_fixedPt (T := Φ) (K := K)
+    (C := K) (r₀ := 0) (x₀ := 0) (δ := 2⁻¹) (ρ := r) hr.le K.coe_nonneg
+    (NNReal.coe_lt_one.1 (by linarith [hKr])) (by nlinarith [hKr, K.coe_nonneg]) hΦ0
     (fun c hc u hu v hv ↦ by
-      have h := hΦ c c u v hc hc hu hv
-      rw [sub_self, norm_zero, zero_add] at h
-      rw [dist_eq_norm, dist_eq_norm, NNReal.coe_inv, NNReal.coe_ofNat]
-      exact h.trans (mul_le_mul_of_nonneg_right (hKr.trans hr2) (norm_nonneg _)))
-    fun c hc c' hc' u hu ↦ by simpa [dist_eq_norm] using hΦ c c' u u hc hc' hu hu
-  refine ⟨w, fun c hc ↦ ⟨(hw c hc).1, (hw c hc).2.1⟩, fun c c' hc hc' ↦ ?_,
-    ((hw 0 h0).2.2 0 h0' hΦ0).symm⟩
-  have h := hlip.dist_le_mul c hc c' hc'
-  rw [dist_eq_norm, dist_eq_norm, NNReal.coe_inv, NNReal.coe_ofNat,
-    Real.coe_toNNReal _ (div_nonneg hK (by norm_num))] at h
-  exact h.trans_eq (by ring)
+      rw [mem_closedBall_zero_iff] at hc hu hv
+      simpa [dist_eq_norm] using hΦlip hc hc hu hv)
+    fun c hc c' hc' u hu ↦ by
+      rw [mem_closedBall_zero_iff] at hc hc' hu
+      simpa [dist_eq_norm] using hΦlip hc hc' hu hu
+  simp only [mem_closedBall_zero_iff] at hw
+  refine ⟨w, fun c hc ↦ ⟨(hw c hc).1, ?_⟩, fun c c' hc hc' ↦ ?_,
+    ((hw 0 (by simp)).2.2 0 (by simpa using hr.le) hΦ0).symm⟩
+  · simpa only [(hw c hc).2.1] using hΦ hc (hw c hc).1
+  · have h := hlip.dist_le_mul c (mem_closedBall_zero_iff.2 hc) c' (mem_closedBall_zero_iff.2 hc')
+    have h1 : (0 : ℝ) < 1 - K := by linarith [hKr]
+    rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (by positivity)] at h
+    refine h.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    rw [← hK, div_le_iff₀ h1]
+    nlinarith [hKr, K.coe_nonneg]
 
 /-- A solution of the fixed-point equation, cut off to the disc. -/
 private theorem exists_memLp_indicator_ae_eq {c : E} {v : Lp E p (volume : Measure ℂ)}
@@ -333,38 +359,22 @@ theorem exists_pos_forall_exists_ae_eq_indicator_apply_add_cauchyTransform (E : 
       (hz : z ∈ ball (0 : ℂ) 1) : ‖c + discCauchy u z‖ ≤ 1 := by
     have h := (hCu u z hz).trans ((mul_le_mul_of_nonneg_left hu hC).trans hrC)
     linarith [norm_add_le c (discCauchy u z)]
-  let Φ (c : E) (u : Lp E p (volume : Measure ℂ)) : Lp E p (volume : Measure ℂ) :=
-    if h : MemLp (rightSide S N c u) p volume then h.toLp _ else 0
-  have hΦ {c : E} (hc : ‖c‖ ≤ 2⁻¹) {u : Lp E p (volume : Measure ℂ)} (hu : ‖u‖ ≤ r) :
-      Φ c u =ᵐ[volume] rightSide S N c u := by
-    have h := memLp_rightSide (S := S) hp hmeas hN0 hε hN (hbd hc hu)
-    simp only [Φ, h, ↓reduceDIte]
-    exact h.coeFn_toLp
-  have hT0 : discCauchy (0 : Lp E p (volume : Measure ℂ)) = 0 := by
-    simpa using discCauchy_sub hp (0 : Lp E p (volume : Measure ℂ)) 0
-  have hΦ0 : Φ 0 0 = 0 := by
-    refine Lp.ext ((hΦ (by simp) (by simpa using hr.le)).trans ?_)
-    filter_upwards [Lp.coeFn_zero E p (volume : Measure ℂ)] with z hz
-    by_cases hzD : z ∈ ball (0 : ℂ) 1
-    · rw [rightSide, indicator_of_mem hzD, map_zero, hz, hT0]
-      simpa using hN0 z hzD
-    · rw [rightSide, indicator_of_notMem hzD, hz, Pi.zero_apply]
-  obtain ⟨w, hw, hlip, hw0⟩ := exists_forall_apply_eq_self hr hr2 (mul_nonneg hε hL.le)
-    ((le_div_iff₀ hL).1 hεr) (fun c c' u v hc hc' hu hv ↦ norm_rightSide_sub_le hp hε hC hCu hN
-      (hu.trans (hr2.trans (by norm_num))) (hbd hc hu) (hbd hc' hv) (hΦ hc hu) (hΦ hc' hv)) hΦ0
+  obtain ⟨w, hw, hwlip, hw0⟩ := exists_forall_ae_eq_rightSide (S := S) hp hmeas hN0 hε hC hCu hN hr
+    hr2 ((le_div_iff₀ hL).1 hεr) hbd
   refine ⟨fun c ↦ (ball 0 1).indicator (w c), fun c hc ↦ ?_, fun c c' hc hc' z hz ↦ ?_,
     fun z _ ↦ ?_⟩
   · obtain ⟨hh, h1, h2⟩ := exists_memLp_indicator_ae_eq (S := S) (N := N) (c := c) (v := w c)
       ((hw c hc).1.trans (hr2.trans (by norm_num)))
-      (by simpa only [(hw c hc).2] using hΦ hc (hw c hc).1)
+      (hw c hc).2
     exact ⟨hh, h1, support_indicator_ball _, hbd hc (hw c hc).1, h2⟩
   · have hT := congrFun (discCauchy_sub hp (w c) (w c')) z
     rw [Pi.sub_apply] at hT
     beta_reduce
     rw [← discCauchy, ← discCauchy, ← hT]
     calc _ ≤ C * (2 * (ε * lipConst S C) * ‖c - c'‖) :=
-          (hCu _ z hz).trans (by gcongr; exact hlip c c' hc hc')
+          (hCu _ z hz).trans (by gcongr; exact hwlip c c' hc hc')
       _ = 2 * C * lipConst S C * ε * ‖c - c'‖ := by ring
-  · exact congrFun ((congrArg (fun v : Lp E p (volume : Measure ℂ) ↦ discCauchy v) hw0).trans hT0) z
+  · exact congrFun ((congrArg (fun v : Lp E p (volume : Measure ℂ) ↦ discCauchy v) hw0).trans
+      (discCauchy_zero hp)) z
 
 end TauCeti

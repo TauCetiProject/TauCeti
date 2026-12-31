@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Foliation
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Complex.UnitDisc.Basic
+import TauCeti.Analysis.Complex.UnitDisc.Subdisc
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.CountablePreimage
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 
@@ -36,6 +37,9 @@ contradiction.
 
 ## Main results
 
+* `TauCeti.PositiveCohomologyAssignment.exists_pos_forall_finite_preimage_of_chart`: a small
+  `J`-holomorphic disc in a chart, with derivative close to one nonzero complex linear map, meets
+  `Z` in a finite set if it meets it in a compact set.
 * `TauCeti.PositiveCohomologyAssignment.exists_pos_forall_finite_preimage_leaf`: small discs in the
   leaves of a foliation, near its centre, meet `Z` in finite sets if they meet it in compact sets.
 
@@ -177,12 +181,8 @@ private theorem card_le_charge_of_segment (hZc : IsClosed Z) {U : Set Y} {r : �
     (continuousOn_extChartAt_symm y).comp_continuous
       ((hcomp hu.continuousOn).comp_continuous continuous_coe hmem)
         fun z ↦ (hball (hur (hs₁z (hmem z)))).1⟩
-  have hK₁ : IsCompact ((σ.comp (subdisc 0 s₁ h0 hs₁)) ⁻¹' Z) := by
-    refine (Complex.UnitDisc.isCompact_setOf_norm_le ((div_lt_one hs₁).2 hs₀₁)).of_isClosed_subset
-      (hZc.preimage (ContinuousMap.continuous _)) fun z hz ↦ ?_
-    have h := hKs _ hz
-    rw [coe_subdisc_apply, zero_add, hnorm] at h
-    exact (le_div_iff₀' hs₁).2 h.le
+  have hK₁ : IsCompact ((σ.comp (subdisc 0 s₁ h0 hs₁)) ⁻¹' Z) :=
+    isCompact_subdisc_preimage hK fun z hz ↦ by simpa using ((hKs z hz).trans hs₀₁).ne
   obtain ⟨hτK, hτ⟩ := A.charge_eq_of_segment hZc ((div_lt_one hs₁).2 hs₀₁) (hcomp hV)
     (hcomp hu.continuousOn) (fun z hz t ht ↦ ⟨(hball (hseg _ (hs₁z hz) t ht).1).1, fun h ↦
       (le_div_iff₀' hs₁).2 ((hnorm z).symm.trans_le ((hseg _ (hs₁z hz) t ht).2 h))⟩)
@@ -210,8 +210,16 @@ private theorem card_le_charge_of_segment (hZc : IsClosed Z) {U : Set Y} {r : �
   exact (Nat.cast_le.2 hle).trans
     (A.card_le_charge hτK _ hτu hhol hfin.toFinset fun z ↦ by simp)
 
-/-- **A small pseudoholomorphic disc meets the support finitely often, if compactly.** -/
-private theorem exists_pos_forall_finite_preimage_of_chart (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
+/-- **A small pseudoholomorphic disc meets the support finitely often, if compactly.** Let `Z` be a
+closed subset of an almost complex manifold `(Y, J)` without boundary, modelled on a space of
+dimension at least `4`, carrying a positive cohomology assignment, and let `Z` have finite
+two-dimensional Hausdorff measure near `y`, in the chart there. Then there are `r > 0` and `κ > 0`
+with the following property. Let `V` be a disc in the chart at `y` that satisfies the Cauchy–Riemann
+equation for `J` read in the chart. Suppose that `V` stays within `r` of the image of `y`, that its
+derivative has norm at most `r`, and that its derivative differs by at most `κ ‖L‖` from one nonzero
+map `L : ℂ → E` that is complex linear for the structure at `y`. If the disc `σ` in `Y` given by `V`
+meets `Z` in a compact set, it meets `Z` in a finite set. -/
+theorem exists_pos_forall_finite_preimage_of_chart (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
     {U : Set Y} (hU : U ∈ 𝓝 y) (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
     ∃ r > 0, ∃ κ > 0, ∀ (V : ℂ → E) (L : ℂ →L[ℝ] E), L ≠ 0 →
       L 1 + J.inChart y (extChartAt I y y) (L Complex.I) = 0 → ContDiffOn ℝ 1 V (ball 0 1) →
@@ -225,7 +233,8 @@ private theorem exists_pos_forall_finite_preimage_of_chart (hE : 4 ≤ finrank �
   obtain ⟨r₀, hr₀, κ, hκ, H⟩ := exists_pos_forall_exists_forall_eq_and_countable hE
     ((J.contDiffAt_inChart y (mem_extChartAt_target y)).of_le (by simp))
     (by filter_upwards [extChartAt_target_mem_nhds (I := I) y] with z hz w
-        using J.inChart_inChart y hz w) hZ
+        using J.inChart_inChart y hz w) one_pos
+    (ne_top_of_le_ne_top hZ (measure_mono inter_subset_left))
   obtain ⟨r₁, hr₁, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem
     (extChartAt_target_mem_nhds (I := I) y) (extChartAt_preimage_mem_nhds (I := I) hU))
   refine ⟨min r₀ r₁, lt_min hr₀ hr₁, κ, hκ, fun V L hL hLJ hV hVr hDV hcr hVL σ hσ hK ↦ ?_⟩
