@@ -77,7 +77,8 @@ degrees, `DNC₂` functions, or separating sets for disjoint `Σ⁰₁` pairs.
   `TauCeti.SecondOrderArithmetic.isScottSet_iff_forall_exists_separating`: characterizations of
   Scott sets.
 * `TauCeti.SecondOrderArithmetic.exists_computableIn_initialSegment_of_isPi_one_selector`:
-  building a computable sequence preserving a `Π⁰₁` predicate via a binary selector.
+  building a `P`-computable sequence preserving a `Π⁰₁(X)` predicate from `P`-computable binary
+  selectors.
 * `TauCeti.SecondOrderArithmetic.exists_isPAOver_jump_join_not_isPAOver`: given `A` not of PA
   degree over `∅`, an `A''`-computable finite-extension construction — using an `A'`-computable
   avoidance step followed by coding one bit of `A''` at each stage — produces a set `X` with
