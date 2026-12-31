@@ -39,6 +39,8 @@ equivalence has no such restriction.
 ## Main declarations
 
 * `TauCeti.AdditiveGroup.coordinateHopfAlgebraBaseChangeIso`: the bundled isomorphism.
+* `TauCeti.AdditiveGroup.hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom`: the base
+  change of a homomorphism `𝔾ₐ → G`, read in the standard coordinates, as a bialgebra morphism.
 * `TauCeti.AdditiveGroup.connectedSpace_primeSpectrum_baseChange_coordinateHopfAlgebra`:
   the base-changed coordinate algebra has connected prime spectrum over a domain.
 * `TauCeti.AdditiveGroup.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra`:
@@ -67,6 +69,17 @@ variable (k : Type u) (K : Type max u v) [CommRing k] [CommRing K] [Algebra k K]
 noncomputable abbrev coordinateHopfAlgebraBaseChangeIso :
     CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra k) ≅ coordinateHopfAlgebra K :=
   _root_.CommHopfAlgCat.isoMk (gaScalarTensorBialgEquiv (k := k) (K := K))
+
+/-- The bialgebra morphism underlying the base change of a homomorphism `𝔾ₐ → G`, read in the
+standard coordinates of `𝔾ₐ` over the new base. -/
+theorem hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom
+    {H : _root_.CommHopfAlgCat.{u} k} (x : H ⟶ coordinateHopfAlgebra k) :
+    (CommHopfAlgCat.baseChangeMap (K := K) x ≫
+        (coordinateHopfAlgebraBaseChangeIso k K).hom).hom =
+      (gaScalarTensorBialgEquiv (k := k) (K := K)).toBialgHom.comp
+        (Bialgebra.TensorProduct.map (BialgHom.id K K) x.hom) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_baseChangeMap,
+    _root_.CommHopfAlgCat.isoMk_hom, _root_.CommHopfAlgCat.hom_ofHom]
 
 /-- The base change of the coordinate Hopf algebra of `𝔾ₐ` has connected prime spectrum
 when the extension ring is a domain. -/

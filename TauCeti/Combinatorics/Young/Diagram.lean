@@ -94,7 +94,9 @@ minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`),
 sum of the contents of the cells (`YoungDiagram.sum_cellContent_transpose`), the product of
 `n + j - i` over the cells is the same whether the subtraction is truncated or not
 (`YoungDiagram.natCast_prod_cells_add_sub`), and `YoungDiagram.transposeCellsEquiv` identifies the
-cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Deleting the first
+cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Likewise
+`YoungDiagram.sdiffBotCellsEquiv` identifies the cells of the skew shape `μ / ⊥` with those of `μ`,
+and `YoungDiagram.sigmaRowCellsEquiv` enumerates the cells of `μ` row by row.  Deleting the first
 `q` rows gives `YoungDiagram.dropRows μ q`, whose membership, row lengths, and column lengths are
 described by `YoungDiagram.mem_dropRows`, `YoungDiagram.mem_dropRows_sub`,
 `YoungDiagram.rowLen_dropRows`, and `YoungDiagram.colLen_dropRows` (adapted from
@@ -756,6 +758,45 @@ theorem transposeCellsEquiv_apply (μ : YoungDiagram) (c : ↥μ.transpose.cells
 @[simp]
 theorem transposeCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
     μ.transposeCellsEquiv.symm c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mpr c.property⟩ :=
+  (rfl)
+
+/-- The cells of the skew shape `μ / ⊥` are the cells of `μ`. -/
+def sdiffBotCellsEquiv (μ : YoungDiagram) :
+    ↥(μ.cells \ (⊥ : YoungDiagram).cells) ≃ ↥μ.cells :=
+  Equiv.subtypeEquivRight fun _ => by simp
+
+-- This lemma and the next are not `@[simp]`: `YoungDiagram.cells_bot` rewrites the type of the
+-- skew cells, so their left-hand sides are not in simp normal form.
+/-- `YoungDiagram.sdiffBotCellsEquiv` keeps the coordinates of a cell. -/
+theorem sdiffBotCellsEquiv_apply (μ : YoungDiagram)
+    (c : ↥(μ.cells \ (⊥ : YoungDiagram).cells)) :
+    μ.sdiffBotCellsEquiv c = ⟨c, (Finset.mem_sdiff.mp c.property).1⟩ :=
+  (rfl)
+
+/-- The inverse of `YoungDiagram.sdiffBotCellsEquiv` keeps the coordinates of a cell. -/
+theorem sdiffBotCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
+    μ.sdiffBotCellsEquiv.symm c = ⟨c, by simp⟩ :=
+  (rfl)
+
+/-- The cells of `μ`, enumerated row by row: position `j` in row `i` is the cell `(i, j)`. -/
+def sigmaRowCellsEquiv (μ : YoungDiagram) :
+    (Σ i : Fin (μ.colLen 0), Fin (μ.rowLen i)) ≃ ↥μ.cells where
+  toFun x := ⟨(x.1, x.2), mem_iff_lt_rowLen.mpr x.2.isLt⟩
+  invFun c := ⟨⟨c.val.1, μ.lt_colLen_zero_of_mem c.property⟩,
+    ⟨c.val.2, mem_iff_lt_rowLen.mp c.property⟩⟩
+
+/-- Position `j` in row `i` is the cell `(i, j)`. -/
+@[simp]
+theorem sigmaRowCellsEquiv_apply (μ : YoungDiagram)
+    (x : Σ i : Fin (μ.colLen 0), Fin (μ.rowLen i)) :
+    μ.sigmaRowCellsEquiv x = ⟨(x.1, x.2), mem_iff_lt_rowLen.mpr x.2.isLt⟩ :=
+  (rfl)
+
+/-- The cell `(i, j)` is at position `j` in row `i`. -/
+@[simp]
+theorem sigmaRowCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
+    μ.sigmaRowCellsEquiv.symm c = ⟨⟨c.val.1, μ.lt_colLen_zero_of_mem c.property⟩,
+      ⟨c.val.2, mem_iff_lt_rowLen.mp c.property⟩⟩ :=
   (rfl)
 
 /-- The Young diagram obtained by removing the first `q` rows of `μ`. -/

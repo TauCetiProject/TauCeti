@@ -118,6 +118,8 @@ The convergence hypotheses follow from uniform convergence of the end loops to c
 * `TauCeti.Floer.SphericalCapClass.pairOfPantsGlue_vadd_left`,
   `TauCeti.Floer.SphericalCapClass.pairOfPantsGlue_vadd_right`: the glued cap class is
   equivariant in each input.
+* `TauCeti.Floer.SphericalCapClass.pairOfPantsGlue_congrLoop`: gluing along `u` is compatible with
+  the identification of the cap classes of equal input loops.
 * `TauCeti.Floer.RawCap.exists_path_transportAlong_pantsGlue_eq`: gluing discs along maps of the
   pair of pants commutes with images.
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom_congr`,
@@ -298,7 +300,7 @@ theorem pairOfPantsInputHomotopy_apply_of_mem_Ioo (hu : ContinuousOn u thricePun
 
 /-- The collared concatenation of the loops of `u` along the input circles at height `0` runs
 along the core chart at `s = 0`. -/
-private theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
+theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
     (t : I) :
     u (pairOfPantsCoreChart (0, t)) =
       (pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
@@ -360,7 +362,7 @@ private theorem tendsto_apply_pairOfPantsOutputSweep_atTop_family {Z : Type*} {l
 
 /-- The loops of `u` along the output sweep converge, as `s → +∞`, to the asymptotic loop of the
 output end. -/
-private theorem tendsto_pairOfPantsOutputSweep_atTop {y : X} {γ : Path y y}
+theorem tendsto_pairOfPantsOutputSweep_atTop {y : X} {γ : Path y y}
     (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) (t : I) :
     Tendsto (u ∘ pairOfPantsOutputSweep) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
   (tendsto_apply_pairOfPantsOutputSweep_atTop_family (l := (⊤ : Filter Unit)) (v := fun _ ↦ u)
@@ -842,6 +844,25 @@ theorem pairOfPantsGlue_def (κ₀ : SphericalCapClass ω c γ₀) (κ₁ : Sphe
       (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) κ₀)
       (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) κ₁) :=
   (rfl)
+
+omit hu hγ₀ hγ₁ hγ in
+/-- Gluing cap classes along a map does not see the identification of the cap classes of equal
+loops. -/
+theorem pairOfPantsGlue_congrLoop {y₀' y₁' : X} (hy₀ : y₀ = y₀') (hy₁ : y₁ = y₁')
+    {γ₀' : Path y₀' y₀'} {γ₁' : Path y₁' y₁'} (h₀ : ∀ t, γ₀ t = γ₀' t) (h₁ : ∀ t, γ₁ t = γ₁' t)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hγ₀' : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀' t)))
+    (hγ₁' : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁' t)))
+    (κ₀ : SphericalCapClass ω c γ₀) (κ₁ : SphericalCapClass ω c γ₁) :
+    pairOfPantsGlue hu hγ₀' hγ₁' hγ (congrLoop hy₀ h₀ κ₀) (congrLoop hy₁ h₁ κ₁) =
+      pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ := by
+  subst hy₀ hy₁
+  obtain rfl : γ₀ = γ₀' := Path.ext (funext h₀)
+  obtain rfl : γ₁ = γ₁' := Path.ext (funext h₁)
+  rw [congrLoop_refl, congrLoop_refl]
 
 variable [PathConnectedSpace X]
 

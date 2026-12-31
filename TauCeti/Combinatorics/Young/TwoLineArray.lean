@@ -37,6 +37,8 @@ when the matrix is symmetric.
   bottom letter is the corresponding row or column sum.
 * `TauCeti.countP_fst_eq_snd_eq_trace_twoLineArrayEquivMatrix`: the number of pairs of equal letters
   is the trace.
+* `TauCeti.perm_map_swap_iff_twoLineArrayEquivMatrix_eq_transpose`: swapping the two lines
+  corresponds to transposing the matrix.
 * `TauCeti.perm_map_swap_iff_isSymm_twoLineArrayEquivMatrix`: symmetric two-line arrays
   correspond to symmetric matrices.
 
@@ -118,15 +120,23 @@ theorem countP_fst_eq_snd_eq_trace_twoLineArrayEquivMatrix
   rw [Finset.sum_diag] at h
   simpa [Matrix.trace] using h.symm
 
+/-- One two-line array is obtained from another, up to order, by swapping the two lines exactly when
+its matrix is the transpose of the matrix of the other. -/
+theorem perm_map_swap_iff_twoLineArrayEquivMatrix_eq_transpose
+    (vs : {vs : List (β × α) // (vs.map toLex).SortedLE})
+    (ws : {ws : List (α × β) // (ws.map toLex).SortedLE}) :
+    vs.val.Perm (ws.val.map Prod.swap) ↔
+      twoLineArrayEquivMatrix vs = (twoLineArrayEquivMatrix ws).transpose := by
+  rw [perm_iff_count, ← Matrix.ext_iff, Prod.forall]
+  refine forall₂_congr fun j i => ?_
+  rw [← Prod.swap_prod_mk, count_map_of_injective _ _ Prod.swap_injective, Prod.swap_prod_mk]
+  simp
+
 /-- A two-line array is unchanged, up to order, by swapping its two lines exactly when its matrix
 is symmetric. -/
 theorem perm_map_swap_iff_isSymm_twoLineArrayEquivMatrix
     (ws : {ws : List (α × α) // (ws.map toLex).SortedLE}) :
-    ws.val.Perm (ws.val.map Prod.swap) ↔ (twoLineArrayEquivMatrix ws).IsSymm := by
-  rw [perm_iff_count, Matrix.IsSymm.ext_iff, Prod.forall]
-  refine forall₂_congr fun i j => ?_
-  simp only [twoLineArrayEquivMatrix_apply]
-  rw [← Prod.swap_prod_mk, count_map_of_injective _ _ Prod.swap_injective, Prod.swap_prod_mk]
-  exact eq_comm
+    ws.val.Perm (ws.val.map Prod.swap) ↔ (twoLineArrayEquivMatrix ws).IsSymm :=
+  (perm_map_swap_iff_twoLineArrayEquivMatrix_eq_transpose ws ws).trans eq_comm
 
 end TauCeti

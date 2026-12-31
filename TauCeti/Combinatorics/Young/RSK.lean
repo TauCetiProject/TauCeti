@@ -175,9 +175,8 @@ private theorem rskMap_surjective {n : ℕ} : Function.Surjective (rskMap (n := 
   have hcontent : rows.flatten.Perm (finRange n) :=
     flatten_castRows_perm (YoungDiagram.card_ofPartition μ).symm P.flatten_toRows_perm
   have hshape (i : ℕ) : (rows.getD i []).length = Q.rowWord.count i := by
-    rw [Q.count_rowWord, ← YoungDiagram.getD_rowLens,
-      ← P.map_length_toRows, ← map_length_castRows]
-    exact (getD_map rows [] (n := i) length).symm
+    rw [Q.count_rowWord, YoungDiagram.length_getD_of_map_length_eq_rowLens]
+    rw [map_length_castRows, P.map_length_toRows]
   obtain ⟨w, hwRS⟩ := (exists_robinsonSchensted_eq_iff (p := (rows, Q.rowWord))).mpr
     ⟨hrows, Q.isLatticeWord_rowWord, hshape⟩
   have hw : w.Perm (finRange n) := by

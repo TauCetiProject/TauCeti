@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.Schensted.Basic
 public import TauCeti.Data.List.Transpose
 public import Mathlib.Combinatorics.Young.YoungDiagram
 import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.Combinatorics.Young.FillingRows
 import TauCeti.Data.List.GetD
 
 /-!
@@ -46,9 +47,8 @@ beyond the last one being read as empty. -/
 @[simp]
 theorem rowLen_tableauShape {α : Type*} [Preorder α]
     (rows : List (List α)) (hrows : rows.IsTableauRows) (i : ℕ) :
-    (tableauShape rows hrows).rowLen i = (rows.getD i []).length := by
-  rw [← YoungDiagram.getD_rowLens, rowLens_tableauShape]
-  exact getD_map rows [] length
+    (tableauShape rows hrows).rowLen i = (rows.getD i []).length :=
+  (YoungDiagram.length_getD_of_map_length_eq_rowLens (rowLens_tableauShape rows hrows).symm i).symm
 
 /-- The first column of the shape inferred from tableau rows has as many cells as there are
 rows. -/
